@@ -85,6 +85,18 @@ private lemma generateFrom_windowSets :
     ⟨sigmaFiniteCover, sigmaFiniteCover_mem, iUnion_sigmaFiniteCover⟩, generateFrom_markSets,
     ← h₁]
 
+/-- A finite family of sets of `windowSets` consists of rectangles `[0, t i] × B i`, and the sets
+`B i \ {0}` are measurable and bounded away from `0`. -/
+private lemma exists_eq_Iic_prod_of_mem_windowSets {A : Fin k → Set (ℝ≥0 × ℝ)}
+    (hA : ∀ i, A i ∈ windowSets) :
+    ∃ (t : Fin k → ℝ≥0) (B : Fin k → Set ℝ), (∀ i, B i ∈ markSets) ∧
+      (∀ i, MeasurableSet (B i \ {0})) ∧ (∀ i, ∀ᶠ r in 𝓝 0, r ∉ B i \ {0}) ∧
+        A = fun i ↦ Iic (t i) ×ˢ B i := by
+  choose S hS B hB hSB using hA
+  choose t ht using hS
+  exact ⟨t, B, hB, fun i ↦ MeasurableSet.diff (hB i).1 (measurableSet_singleton 0),
+    fun i ↦ (hB i).2, funext fun i ↦ by rw [ht i]; exact (hSB i).symm⟩
+
 /-- The numbers of jumps in the rectangles of `windowSets` in terms of windows `(0, t]` and of jump
 sizes bounded away from `0`. -/
 private lemma levyJumpMeasure_Iic_prod_eq_ofReal {t : Fin k → ℝ≥0} (hB : ∀ i, B i ∈ markSets) :
@@ -125,16 +137,12 @@ theorem map_levyJumpMeasure_eq_of_forall_identDistrib_measureReal [IsFiniteMeasu
   refine Measure.map_eq_of_forall_map_eval_eq_of_isPiSystem generateFrom_windowSets
     (isPiSystem_Iic.prod isPiSystem_markSets) windowCover_mem iUnion_windowCover hX hN
     (fun n ↦ ae_of_all _ fun ω ↦ levyJumpMeasure_windowCover_ne_top ω n) fun n A hA ↦ ?_
-  choose S hS B hB hSB using hA
-  choose t ht using hS
-  obtain rfl : (fun i ↦ Iic (t i) ×ˢ B i) = A := funext fun i ↦ by rw [ht i]; exact hSB i
-  have hB' (i : Fin n) : MeasurableSet (B i \ {0}) :=
-    MeasurableSet.diff (hB i).1 (measurableSet_singleton 0)
-  have hid := (h n _ hB' fun i ↦ (hB i).2).comp
+  obtain ⟨t, B, hB, hB', hB0, rfl⟩ := exists_eq_Iic_prod_of_mem_windowSets hA
+  have hid := (h n _ hB' hB0).comp
     (u := fun (y : ℝ≥0 → Fin n → ℝ) i ↦ ENNReal.ofReal (y (t i) i)) (by fun_prop)
   have hN' : (fun ω i ↦ N ω (Iic (t i) ×ˢ B i)) =ᵐ[Q] fun ω i ↦
       ENNReal.ofReal ((N ω).real (Ioc 0 (t i) ×ˢ (B i \ {0}))) := by
-    filter_upwards [h0, h0', ae_all_iff.2 fun i ↦ hfin _ (hB' i) (hB i).2 (t i)] with ω h0 h0' hω
+    filter_upwards [h0, h0', ae_all_iff.2 fun i ↦ hfin _ (hB' i) (hB0 i) (t i)] with ω h0 h0' hω
     funext i
     rw [measure_Iic_prod_eq_measure_Ioc_prod_sdiff h0 h0', ofReal_measureReal (hω i).ne]
   rw [levyJumpMeasure_Iic_prod_eq_ofReal hB, Measure.map_congr hN']
@@ -153,13 +161,9 @@ theorem indepFun_levyJumpMeasure_of_forall_indepFun_measureReal [IsZeroOrProbabi
   refine Measure.indepFun_of_forall_indepFun_eval_of_isPiSystem generateFrom_windowSets
     (isPiSystem_Iic.prod isPiSystem_markSets) windowCover_mem iUnion_windowCover hN
     (fun n ↦ ae_of_all _ fun ω ↦ levyJumpMeasure_windowCover_ne_top ω n) fun n A hA ↦ ?_
-  choose S hS B hB hSB using hA
-  choose t ht using hS
-  obtain rfl : (fun i ↦ Iic (t i) ×ˢ B i) = A := funext fun i ↦ by rw [ht i]; exact hSB i
-  have hB' (i : Fin n) : MeasurableSet (B i \ {0}) :=
-    MeasurableSet.diff (hB i).1 (measurableSet_singleton 0)
+  obtain ⟨t, B, hB, hB', hB0, rfl⟩ := exists_eq_Iic_prod_of_mem_windowSets hA
   rw [levyJumpMeasure_Iic_prod_eq_ofReal hB]
-  exact (h n _ hB' fun i ↦ (hB i).2).comp (φ := id)
+  exact (h n _ hB' hB0).comp (φ := id)
     (ψ := fun (y : ℝ≥0 → Fin n → ℝ) i ↦ ENNReal.ofReal (y (t i) i)) measurable_id (by fun_prop)
 
 end TauCeti

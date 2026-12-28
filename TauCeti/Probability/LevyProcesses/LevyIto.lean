@@ -289,8 +289,7 @@ private lemma tendsto_exponent_add_integral_cutoff (T : LevyTriplet) {h : ℝ �
   have hS := measurableSet_smallJumpShell n
   have hr : Integrable ((smallJumpShell n).indicator fun r ↦ (r : ℂ)) T.levyMeasure :=
     (integrable_indicator_iff hS).2 (integrableOn_id_smallJumpShell
-      ((measure_mono fun _ hx ↦ (mem_smallJumpShell.1 hx).1).trans_lt
-        (T.measure_abs_gt_lt_top (by positivity : 0 < ((n : ℝ) + 1)⁻¹)))).ofReal
+      (measure_smallJumpShell_lt_top T.setLIntegral_sq_lt_top n)).ofReal
   have h₁ : Integrable (fun x ↦ cexp (h x * I) - 1 -
       (smallJumpShell n).indicator (levyIntegrand u) x) T.levyMeasure := hE.sub (hL.indicator hS)
   have h₂ : Integrable (fun x ↦ cexp (h x * I) - 1 -
@@ -313,18 +312,13 @@ private lemma measurable_gaussianPart (hX : IsLevyProcess X P) (hc : ∀ ω, IsC
     (ν : Measure ℝ) (t : ℝ≥0) : Measurable (levyGaussianPart X ν t) :=
   measurable_levyGaussianPart (hX.measurable t) (measurable_levyJumpMeasure hX.measurable hc) ν
 
-/-- Almost surely, the shell sums of the jumps of a Lévy process converge at every time, and the
-compensated sum of the small jumps has càdlàg paths. -/
+/-- Almost surely, the shell sums of the jumps of a Lévy process converge at every time. -/
 private lemma ae_tendsto_compensatedShellSum (hX : IsLevyProcess X P)
     (hc : ∀ ω, IsCadlag fun t ↦ X t ω) (hT : HasLevyTriplet (P.map (X 1)) T) :
-    ∀ᵐ ω ∂P, (∀ t, Tendsto (fun n ↦ compensatedShellSum (levyJumpMeasure X) T.levyMeasure n t ω)
-      atTop (𝓝 (compensatedSmallJumps (levyJumpMeasure X) T.levyMeasure t ω))) ∧
-        IsCadlag fun t ↦ compensatedSmallJumps (levyJumpMeasure X) T.levyMeasure t ω := by
-  have hν := T.setLIntegral_sq_lt_top
-  have hN := hX.isPoissonRandomMeasure_levyJumpMeasure hc hT
-  filter_upwards [hN.ae_tendstoUniformlyOn_compensatedShellSum hν,
-    hN.ae_isCadlag_compensatedSmallJumps hν] with ω h₁ h₂
-  exact ⟨fun t ↦ (h₁ t).tendsto_at self_mem_Iic, h₂⟩
+    ∀ᵐ ω ∂P, ∀ t, Tendsto (fun n ↦ compensatedShellSum (levyJumpMeasure X) T.levyMeasure n t ω)
+      atTop (𝓝 (compensatedSmallJumps (levyJumpMeasure X) T.levyMeasure t ω)) :=
+  ((hX.isPoissonRandomMeasure_levyJumpMeasure hc hT).ae_tendstoUniformlyOn_compensatedShellSum
+    T.setLIntegral_sq_lt_top).mono fun _ h t ↦ (h t).tendsto_at self_mem_Iic
 
 /-- The joint characteristic function of an increment without the jumps larger than `1 / (n + 1)`,
 where those of size at most `1` are compensated, and of a sum over the jumps in the same window. -/
@@ -396,7 +390,7 @@ private lemma integral_cexp_levyGaussianPart_sub (hX : IsLevyProcess X P)
   · rw [norm_exp_ofReal_mul_I]
   · filter_upwards [hX.ae_tendsto_compensatedShellSum hc hT] with ω hω
     exact (((continuous_ofReal.tendsto _).comp
-      (((tendsto_cutoffIncrement hω.1 hab).const_mul u).add_const _)).mul_const I).cexp
+      (((tendsto_cutoffIncrement hω hab).const_mul u).add_const _)).mul_const I).cexp
   · congr 2
     push_cast
     ring
@@ -490,7 +484,7 @@ private lemma hasIndepIncrements_levyGaussianPart_prodMk (hX : IsLevyProcess X P
         (Measurable.of_eval hΨm), fun _ ↦ ?_⟩
     filter_upwards [hX.ae_tendsto_compensatedShellSum hc hT] with ω hω
     refine Prod.ext ?_ (funext fun i ↦ ?_)
-    · refine (((tendsto_cutoffIncrement hω.1 hab).congr fun n ↦ ?_).limUnder_eq).symm
+    · refine (((tendsto_cutoffIncrement hω hab).congr fun n ↦ ?_).limUnder_eq).symm
       rw [cutoffIncrement, hΦ n X ω (hc ω)]
     · exact (measureReal_Ioc_prod_sub_measureReal_Ioc_prod (hB i) hab
         (levyJumpMeasure_Ioc_prod_lt_top X ω (hB i) (hB0 i) 0 b)).trans (hΨ i X ω (hc ω))
@@ -555,10 +549,10 @@ theorem isLevyProcess_levyGaussianPart (hX : IsLevyProcess X P)
         (r * T.gaussVar : ℝ≥0) * u ^ 2 / 2) := by fun_prop
     simpa using this.tendsto 0
   ae_isCadlag := by
-    have hL := (hX.isPoissonRandomMeasure_levyJumpMeasure hc hT).isLevyProcess_largeJumpSum
-      (T.measure_abs_gt_lt_top one_pos)
-    filter_upwards [hX.ae_tendsto_compensatedShellSum hc hT, hL.ae_isCadlag] with ω hω hL
-    exact ((hc ω).sub hω.2).sub hL
+    have hN := hX.isPoissonRandomMeasure_levyJumpMeasure hc hT
+    filter_upwards [hN.ae_isCadlag_compensatedSmallJumps T.setLIntegral_sq_lt_top,
+      (hN.isLevyProcess_largeJumpSum (T.measure_abs_gt_lt_top one_pos)).ae_isCadlag] with ω hM hL
+    exact ((hc ω).sub hM).sub hL
 
 /-- The law at time `1` of the Gaussian part of a Lévy process with triplet `(b, σ², ν)` has the
 triplet `(b, σ², 0)`. -/

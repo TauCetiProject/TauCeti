@@ -29,10 +29,10 @@ window of times holds only finitely many jumps with size in a set bounded away f
 contains no point `(s, 0)` is null for the jump measure exactly when it contains no point
 `(s, ΔX_s)` (`IsCadlag.levyJumpMeasure_apply_eq_zero_iff`).
 
-The integral over a window `(a, b]` of a function vanishing near `0` depends measurably on the
-centred path `s ↦ X s - X a` on `[a, b]`
-(`TauCeti.exists_stronglyMeasurable_setIntegral_levyJumpMeasure_eq`), and so does the number of
-jumps with sizes in a measurable set bounded away from `0`
+On càdlàg paths, the integral over a window `(a, b]` of a strongly measurable function vanishing
+near `0` is a strongly measurable function of the centred path `s ↦ X s - X a` on `[a, b]`
+(`TauCeti.exists_stronglyMeasurable_setIntegral_levyJumpMeasure_eq`), and the number of jumps with
+sizes in a measurable set bounded away from `0` is a measurable function of it
 (`TauCeti.exists_measurable_measureReal_levyJumpMeasure_eq`). Every linear functional of the numbers
 of jumps with sizes in finitely many measurable sets bounded away from `0` is such an integral
 (`TauCeti.exists_setIntegral_levyJumpMeasure_eq_linearMap`).
@@ -130,7 +130,8 @@ theorem setLIntegral_levyJumpMeasure_Ioc_prod (hc : IsCadlag fun t ↦ X t ω) {
   simpa only [levyJumpMeasure_def, Cadlag.coe_ofFun hc] using
     (Cadlag.ofFun fun t ↦ X t ω).setLIntegral_jumpPointMeasure_Ioc_prod hh h0 a b
 
-/-- A function of the jump size which vanishes near `0` is integrable over the jumps in a window. -/
+/-- A strongly measurable function of the jump size which vanishes near `0` is integrable over the
+jumps in a window. -/
 theorem integrableOn_levyJumpMeasure_Ioc_prod {F : Type*} [SeminormedAddCommGroup F]
     (X : ℝ≥0 → Ω → E) (ω : Ω) {h : E → F} (hh : StronglyMeasurable h)
     (h0 : ∀ᶠ r in 𝓝 0, h r = 0) (a b : ℝ≥0) :
@@ -147,9 +148,9 @@ theorem _root_.IsCadlag.setIntegral_levyJumpMeasure_Ioc_prod {F : Type*} [Normed
   simpa only [levyJumpMeasure_def, Cadlag.coe_ofFun hc] using
     (Cadlag.ofFun fun t ↦ X t ω).setIntegral_jumpPointMeasure_Ioc_prod hh h0 a b
 
-/-- A linear functional of the numbers of jumps in a window with sizes in finitely many sets bounded
-away from `0` is the integral over the jumps in the window of a step function `h` vanishing near
-`0`. The same `h` serves for all processes, outcomes and windows. -/
+/-- A linear functional of the numbers of jumps in a window with sizes in finitely many measurable
+sets bounded away from `0` is the integral over the jumps in the window of a step function `h`
+vanishing near `0`. The same `h` serves for all processes, outcomes and windows. -/
 theorem exists_setIntegral_levyJumpMeasure_eq_linearMap {ι : Type*} [Finite ι] {B : ι → Set E}
     (hB : ∀ i, MeasurableSet (B i)) (hB0 : ∀ i, ∀ᶠ r in 𝓝 0, r ∉ B i) (L : (ι → ℝ) →ₗ[ℝ] ℝ) :
     ∃ h : E → ℝ, StronglyMeasurable h ∧ (∀ᶠ r in 𝓝 0, h r = 0) ∧

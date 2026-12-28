@@ -191,7 +191,8 @@ theorem setLIntegral_jumpPointMeasure_Ioc_prod (x : Cadlag E) {h : E → ℝ≥0
     rw [support_indicator] at hs
     exact ⟨hs.1, fun h ↦ hs.2 (ENNReal.coe_eq_zero.2 h)⟩
 
-/-- A function of the jump size which vanishes near `0` is integrable over the jumps in a window. -/
+/-- A strongly measurable function of the jump size which vanishes near `0` is integrable over the
+jumps in a window. -/
 theorem integrableOn_jumpPointMeasure_Ioc_prod {F : Type*} [SeminormedAddCommGroup F]
     (x : Cadlag E) {h : E → F} (hh : StronglyMeasurable h) (h0 : ∀ᶠ r in 𝓝 0, h r = 0)
     (a b : ℝ≥0) :
