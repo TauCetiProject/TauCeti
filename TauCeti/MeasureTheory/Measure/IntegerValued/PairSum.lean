@@ -164,7 +164,7 @@ theorem pairSum_eq_lintegral_factorialMeasure (hμ : μ.IsIntegerValued) (f : X 
     simp only [hx, lintegral_sum_measure, lintegral_dirac]
     refine tsum_congr fun i ↦ ?_
     have he : MeasurableEmbedding (t (x i)) :=
-      (show Measurable (t (x i)) from ht.comp measurable_prodMk_left).measurableEmbedding
+      (ht.of_uncurry_left (x := x i)).measurableEmbedding
         fun a b h ↦ by simpa only [ht1] using congrFun h 1
     exact he.lintegral_map g
   let d (a : X) := t a a
@@ -175,9 +175,12 @@ theorem pairSum_eq_lintegral_factorialMeasure (hμ : μ.IsIntegerValued) (f : X 
     refine Measure.ext_of_lintegral _ fun g hg ↦ ?_
     have hm : Measurable fun p : (Fin 1 → X) × X ↦ g (Fin.snoc p.1 p.2) :=
       hg.comp (measurable_finSnoc 1 (α := X))
-    rw [lintegral_add_measure, hint g, lintegral_map hg hd,
-      hμ.pairSum_add_lintegral_diag, factorialMeasure_one, lintegral_map hg (measurable_finSnoc _),
-      lintegral_prod _ hm.aemeasurable, lintegral_map hm.lintegral_prod_right' hc]
+    calc
+      _ = ∫⁻ a, ∫⁻ b, g (t a b) ∂μ ∂μ := by
+        rw [factorialMeasure_one, lintegral_map hg (measurable_finSnoc _),
+          lintegral_prod _ hm.aemeasurable, lintegral_map hm.lintegral_prod_right' hc]
+      _ = _ := by
+        rw [lintegral_add_measure, hint g, lintegral_map hg hd, hμ.pairSum_add_lintegral_diag]
   -- Cancel the diagonal locally, where its mass is finite.
   have : SigmaFinite (μ.map d) :=
     (hd.measurableEmbedding fun a b h ↦ by simpa only [d, ht1] using congrFun h 1).sigmaFinite_map
