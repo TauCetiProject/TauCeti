@@ -58,6 +58,8 @@ does not need the unit-drop condition. The case with all corners active is
   `TauCeti.CombinatorialMap.closureRotation_false_of_closureSucc_eq_some`,
   `TauCeti.CombinatorialMap.closureRotation_false_of_closureSucc_eq_none`: the values of the
   closure rotation in the four cases.
+* `TauCeti.CombinatorialMap.exists_closureRotation_false_eq_of_closureSucc_eq_none`: the rotation
+  around an extra vertex stays among the corners without successor of one face.
 * `TauCeti.CombinatorialMap.closureCorner_closureTarget`,
   `TauCeti.CombinatorialMap.closureCorner_closureRotation_true_of_mem`,
   `TauCeti.CombinatorialMap.closureCorner_closureRotation_false`: the corners at which a closure
@@ -308,6 +310,17 @@ theorem closureRotation_false_of_closureSucc_eq_none {i : A}
     rw [heq] at hnone
     cases hnone
   · rfl
+
+/-- The rotation sends the arriving end of a corner without successor to the arriving end of a
+corner without successor of the same face. -/
+theorem exists_closureRotation_false_eq_of_closureSucc_eq_none {i : A}
+    (hi : T.closureSucc ℓ A i.val = none) :
+    ∃ i' : A, T.closureRotation ℓ A (i, false) = (i', false) ∧
+      T.closureSucc ℓ A i'.val = none ∧ T.faceOf i'.val = T.faceOf i.val := by
+  have hmem := mapsTo_inducedMap T.facePerm.symm {x | x ∈ A ∧ T.closureSucc ℓ A x = none}
+    ⟨i.property, hi⟩
+  exact ⟨⟨_, hmem.1⟩, closureRotation_false_of_closureSucc_eq_none T ℓ A hi, hmem.2,
+    apply_inducedMap_of_comp_eq T.faceOf_facePerm_symm _ _⟩
 
 /-- A departing end whose next corner `σ d` is active sits at the active corner `σ d` after the
 rotation. -/
