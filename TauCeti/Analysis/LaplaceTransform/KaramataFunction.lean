@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.Tauberian
-import TauCeti.Analysis.Asymptotics.Integration
+import TauCeti.Analysis.SpecificLimits.Cesaro.Integral
+import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.NNReal
 
 /-!
@@ -17,12 +19,13 @@ Let `g ≥ 0` almost everywhere on `(0, ∞)`, with `e^{-xt} g(t)` integrable on
 `L` slowly varying, `F(x) / (x ^ (-ρ) L(1/x)) → c` as `x → 0+` if and only if
 `∫₀^t g / (t ^ ρ L(t)) → c / Γ(1 + ρ)` as `t → ∞`. It is the measure form
 `TauCeti.tendsto_laplaceTransform_div_iff` for the measure `g(t) dt` on `ℝ≥0`, whose mass function
-is `x ↦ ∫₀^x g`.
+is `x ↦ ∫₀^x g` for `x ≥ 0`.
 
 The *Cesàro form* follows for `g(t) = t ^ β f(t)`: if `f ≥ 0` is integrable on `[0, 1]`,
 `β > -1`, the integrals below converge absolutely for `x > 0`, and
 `x ^ (β + 1) / Γ(β + 1) ∫₀^∞ e^{-xt} t ^ β f(t) dt → c` as `x → 0+`, then the Cesàro means
-`T⁻¹ ∫₀^T f` tend to `c`. Karamata's theorem gives `∫₀^t u ^ β f(u) du ∼ c t ^ (β + 1) / (β + 1)`,
+`T⁻¹ ∫₀^T f` tend to `c`. Karamata's theorem gives
+`∫₀^t u ^ β f(u) du / t ^ (β + 1) → c / (β + 1)`,
 and an integration by parts against `u ^ (-β)` passes to `∫₀^T f`. Positivity cannot be dropped:
 `f(t) = 1 + t sin t` has `x ∫₀^∞ e^{-xt} f(t) dt → 1`, but its Cesàro means diverge.
 
@@ -65,10 +68,10 @@ almost everywhere measurable. -/
 private theorem aemeasurable_toNNReal_of_integrableOn
     (hint : IntegrableOn (fun t ↦ exp (-(1 * t)) * g t) (Ioi 0)) :
     AEMeasurable (fun p : ℝ≥0 ↦ (g p).toNNReal) nnvolume := by
-  have h := (integrable_nnvolume_comp_coe_iff.mpr hint).aestronglyMeasurable.aemeasurable
-  have he : Measurable fun p : ℝ≥0 ↦ exp (1 * (p : ℝ)) := by fun_prop
-  refine ((he.aemeasurable.mul h).congr (.of_forall fun p ↦ ?_)).real_toNNReal
-  simp only [Pi.mul_apply, ← mul_assoc, ← exp_add, add_neg_cancel, exp_zero, one_mul]
+  have h :=
+    (locallyIntegrableOn_of_integrableOn_exp_neg_mul_smul (f := g) hint).aestronglyMeasurable
+  rw [← map_coe_nnvolume] at h
+  exact (h.comp_measurable measurable_coe_nnreal_real).aemeasurable.real_toNNReal
 
 /-- Integrals against `densityMeasure g` are integrals against `g(t) dt` on `(0, ∞)`. -/
 private theorem integral_densityMeasure (hg : 0 ≤ᵐ[volume.restrict (Ioi 0)] g)
@@ -180,15 +183,14 @@ theorem tendsto_average_of_tendsto_rpow_mul_integral_exp_neg_mul {f : ℝ → �
     (isRegularlyVarying_const one_pos) (c := c * Gamma (β + 1))).mp ?_
   · rw [add_comm 1, Gamma_add_one hβ1.ne', mul_div_mul_right c _ hΓ] at hK
     simp only [mul_one] at hK
-    have hg₀ : IntervalIntegrable (fun t ↦ t ^ β * f t) volume 0 1 := by
-      have hi : IntegrableOn (fun t ↦ exp (-(1 * t)) * (t ^ β * f t)) (Icc 0 1) :=
-        (integrableOn_Icc_iff_integrableOn_Ioc).mpr ((hint 1 one_pos).mono_set Ioc_subset_Ioi_self)
-      refine (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).mpr
-        ((hi.continuousOn_mul (g := fun t ↦ exp (1 * t)) (by fun_prop) isCompact_Icc).congr_fun
-          (fun t _ ↦ ?_) measurableSet_Icc)
-      simp only [← mul_assoc, ← exp_add, add_neg_cancel, exp_zero, one_mul]
-    simpa only [mul_div_cancel₀ c hβ1.ne'] using
-      tendsto_average_of_tendsto_intervalIntegral_rpow_mul_div hf₀ hg₀ hK
+    have hg₀ : IntervalIntegrable (fun t ↦ t ^ β * f t) volume 0 1 :=
+      (locallyIntegrableOn_of_integrableOn_exp_neg_mul_smul
+        (f := fun t ↦ t ^ β * f t) (hint 1 one_pos)).intervalIntegrable
+        (by rw [uIcc_of_le zero_le_one]; exact Icc_subset_Ici_self)
+    simpa only [smul_eq_mul, mul_div_cancel₀ c hβ1.ne'] using
+      tendsto_average_of_tendsto_inv_smul_intervalIntegral_rpow_smul (β := β) hf₀ hg₀
+        (by simpa only [smul_eq_mul, inv_mul_eq_div] using hK :
+          Tendsto _ atTop (𝓝 (c / (β + 1))))
   · refine (h.mul_const (Gamma (β + 1))).congr' ?_
     filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
     rw [mul_one, rpow_neg hx.le, div_inv_eq_mul]

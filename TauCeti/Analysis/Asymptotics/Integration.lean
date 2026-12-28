@@ -13,8 +13,6 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.Asymptotics
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -50,12 +48,6 @@ integrability alone does not preserve equivalence.
   `Asymptotics.IsEquivalent.intervalIntegral_inv` (it is `∼ log x` if `ν = -1`) and
   `Asymptotics.IsEquivalent.intervalIntegral_cpow` (it is `∼ x ^ (ν + 1) / (ν + 1)` if
   `-1 < Re ν`); these two assume that `f` is locally integrable on `[a, ∞)`.
-* `Filter.Tendsto.cesaro_intervalIntegral`: if `φ(s) → A`, then the Cesàro means
-  `T⁻¹ ∫ₐ^T φ` tend to `A`.
-* `TauCeti.intervalIntegral_eq_rpow_neg_mul_sub_add`: integration by parts against `u ^ (-β)` on
-  `[a, T]` with `0 < a`, for a primitive of `u ^ β f(u)`.
-* `TauCeti.tendsto_average_of_tendsto_intervalIntegral_rpow_mul_div`: for every real `β`, if
-  `∫₀^t u ^ β f(u) du / t ^ (β + 1) → A`, then the Cesàro means `T⁻¹ ∫₀^T f` tend to `(β + 1) A`.
 
 The statements of DLMF 2.1.11 and 2.1.12 and the proofs of the comparison of primitives are
 adapted from `DLMFMathlib/Analysis/Asymptotics/IntegralComparison.lean`,
@@ -355,114 +347,3 @@ theorem IsEquivalent.intervalIntegral_inv {f : ℝ → ℂ} {a : ℝ}
   ring
 
 end Asymptotics
-
-/-! ### Cesàro means and weighted primitives -/
-
-/-- **Cesàro means of a convergent function.** If `φ(s) → A` as `s → ∞` and `φ` is interval
-integrable on `[a, T]` for every `T ≥ a`, then `T⁻¹ ∫ₐ^T φ → A`. -/
-theorem Filter.Tendsto.cesaro_intervalIntegral [CompleteSpace E] {φ : ℝ → E} {a : ℝ} {A : E}
-    (hφ : Tendsto φ atTop (𝓝 A)) (hφi : ∀ T, a ≤ T → IntervalIntegrable φ volume a T) :
-    Tendsto (fun T ↦ T⁻¹ • ∫ s in a..T, φ s) atTop (𝓝 A) := by
-  have ho : (fun T ↦ ∫ s in a..T, (φ s - A)) =o[atTop] fun T : ℝ ↦ T ^ ((0 : ℝ) + 1) := by
-    refine Asymptotics.IsLittleO.intervalIntegral_rpow ?_ (by norm_num)
-    simp only [Real.rpow_zero]
-    exact (Asymptotics.isLittleO_one_iff ℝ).mpr (tendsto_sub_nhds_zero_iff.mpr hφ)
-  have hlim := ho.tendsto_inv_smul_nhds_zero.add
-    (((tendsto_const_nhds (x := (1 : ℝ))).sub (tendsto_inv_atTop_zero.const_mul a)).smul_const A)
-  simp only [zero_add, mul_zero, sub_zero, one_smul, Real.rpow_one] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [eventually_ge_atTop a, eventually_gt_atTop 0] with T haT hT
-  rw [intervalIntegral.integral_sub (hφi T haT) intervalIntegrable_const,
-    intervalIntegral.integral_const, smul_sub, smul_smul,
-    show T⁻¹ * (T - a) = 1 - a * T⁻¹ by field_simp, sub_add_cancel]
-
-namespace TauCeti
-
-open Real
-
-/-- **Integration by parts against `u ^ (-β)`.** Let `0 < a ≤ T`, let `a` lie between `c` and
-`T`, and let `u ^ β f(u)` be integrable between `c` and `T`. With `G(s) = ∫_c^s u ^ β f(u) du`,
-`∫ₐ^T f = T ^ (-β) G(T) - a ^ (-β) G(a) + β ∫ₐ^T s ^ (-β - 1) G(s) ds`. -/
-theorem intervalIntegral_eq_rpow_neg_mul_sub_add {f : ℝ → ℝ} {β a c T : ℝ} (ha : 0 < a)
-    (haT : a ≤ T) (hac : a ∈ uIcc c T)
-    (hf : IntervalIntegrable (fun u ↦ u ^ β * f u) volume c T) :
-    ∫ u in a..T, f u = T ^ (-β) * (∫ u in c..T, u ^ β * f u) -
-      a ^ (-β) * (∫ u in c..a, u ^ β * f u) +
-      β * ∫ s in a..T, s ^ (-β - 1) * ∫ u in c..s, u ^ β * f u := by
-  have hpos (x : ℝ) (hx : x ∈ uIcc a T) : 0 < x := by
-    rw [uIcc_of_le haT] at hx
-    exact ha.trans_le hx.1
-  have hsub : uIcc a T ⊆ uIcc c T := uIcc_subset_uIcc hac right_mem_uIcc
-  have hφ : AbsolutelyContinuousOnInterval (fun x : ℝ ↦ x ^ (-β)) a T :=
-    ContDiffOn.absolutelyContinuousOnInterval fun x hx ↦
-      (contDiffAt_rpow_const_of_ne (hpos x hx).ne').contDiffWithinAt
-  have h := hφ.integral_mul_deriv_eq_deriv_mul
-    ((hf.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc).mono hsub)
-  have h₁ : ∫ x in a..T, x ^ (-β) * deriv (fun s ↦ ∫ u in c..s, u ^ β * f u) x =
-      ∫ x in a..T, f x := by
-    refine intervalIntegral.integral_congr_ae ?_
-    filter_upwards [hf.ae_hasDerivAt_integral] with x hx hxI
-    have hxc := uIoc_subset_uIcc hxI
-    rw [(hx (hsub hxc) c left_mem_uIcc).deriv, ← mul_assoc, ← rpow_add (hpos x hxc),
-      neg_add_cancel, rpow_zero, one_mul]
-  have h₂ : ∫ x in a..T, deriv (fun x : ℝ ↦ x ^ (-β)) x * ∫ u in c..x, u ^ β * f u =
-      -β * ∫ x in a..T, x ^ (-β - 1) * ∫ u in c..x, u ^ β * f u := by
-    rw [← intervalIntegral.integral_const_mul]
-    refine intervalIntegral.integral_congr fun x hx ↦ ?_
-    rw [(hasDerivAt_rpow_const (.inl (hpos x hx).ne')).deriv, mul_assoc]
-  rw [h₁, h₂] at h
-  rw [h]
-  ring
-
-/-- **From a weighted primitive to Cesàro means.** Let `f` and `u ^ β f(u)` be integrable on
-`[0, 1]`. If `∫₀^t u ^ β f(u) du / t ^ (β + 1) → A` as `t → ∞`, then the Cesàro means
-`T⁻¹ ∫₀^T f` tend to `(β + 1) A`. -/
-theorem tendsto_average_of_tendsto_intervalIntegral_rpow_mul_div {f : ℝ → ℝ} {β A : ℝ}
-    (hf : IntervalIntegrable f volume 0 1)
-    (hg : IntervalIntegrable (fun u ↦ u ^ β * f u) volume 0 1)
-    (h : Tendsto (fun t ↦ (∫ u in (0 : ℝ)..t, u ^ β * f u) / t ^ (β + 1)) atTop (𝓝 A)) :
-    Tendsto (fun T ↦ T⁻¹ * ∫ t in (0 : ℝ)..T, f t) atTop (𝓝 ((β + 1) * A)) := by
-  have hrpow (p T : ℝ) (hT : 1 ≤ T) : ContinuousOn (fun s : ℝ ↦ s ^ p) (uIcc 1 T) :=
-    fun x hx ↦ (continuousAt_rpow_const x p (.inl (one_pos.trans_le
-      (by rw [uIcc_of_le hT] at hx; exact hx.1)).ne')).continuousWithinAt
-  by_cases! hgi : ∀ T, 1 ≤ T → IntervalIntegrable (fun u ↦ u ^ β * f u) volume 1 T
-  swap
-  · -- Otherwise both primitives vanish near `∞`, and `A = 0`.
-    obtain ⟨T₀, hT₀, hT₀i⟩ := hgi
-    have hT₀' : (0 : ℝ) ≤ T₀ := zero_le_one.trans hT₀
-    have hsub : uIcc 1 T₀ ⊆ uIcc 0 T₀ := uIcc_subset_uIcc_right (mem_uIcc_of_le zero_le_one hT₀)
-    have hG := intervalIntegral.eventually_integral_eq_zero_of_not_intervalIntegrable hT₀'
-      fun hi ↦ hT₀i (hi.mono_set hsub)
-    have hF := intervalIntegral.eventually_integral_eq_zero_of_not_intervalIntegrable
-      (f := f) hT₀' fun hi ↦ hT₀i ((hi.mono_set hsub).continuousOn_mul (hrpow β T₀ hT₀))
-    have hA : A = 0 := tendsto_nhds_unique h <|
-      tendsto_const_nhds.congr' (hG.mono fun t ht ↦ by simp only [ht, zero_div])
-    rw [hA, mul_zero]
-    exact tendsto_const_nhds.congr' (hF.mono fun T hT ↦ by simp only [hT, mul_zero])
-  have h0T (T : ℝ) (hT : 1 ≤ T) := hg.trans (hgi T hT)
-  have hφ : Tendsto (fun s ↦ s ^ (-β - 1) * ∫ u in (0 : ℝ)..s, u ^ β * f u) atTop (𝓝 A) := by
-    refine h.congr' ((eventually_gt_atTop 0).mono fun s hs ↦ ?_)
-    simp only [show -β - 1 = -(β + 1) by ring, rpow_neg hs.le, inv_mul_eq_div]
-  have hcont (T : ℝ) (hT : 1 ≤ T) : IntervalIntegrable
-      (fun s ↦ s ^ (-β - 1) * ∫ u in (0 : ℝ)..s, u ^ β * f u) volume 1 T :=
-    ((hrpow _ T hT).mul ((intervalIntegral.continuousOn_primitive_interval' (h0T T hT)
-      left_mem_uIcc).mono (uIcc_subset_uIcc_right (mem_uIcc_of_le zero_le_one hT))))
-      |>.intervalIntegrable
-  have havg := hφ.cesaro_intervalIntegral hcont
-  simp only [smul_eq_mul] at havg
-  have hfi (T : ℝ) (hT : 1 ≤ T) : IntervalIntegrable f volume 1 T := by
-    refine ((hgi T hT).continuousOn_mul (hrpow (-β) T hT)).congr fun x hx ↦ ?_
-    have hx0 : 0 < x := one_pos.trans (uIoc_of_le hT ▸ hx).1
-    simp only [← mul_assoc, ← rpow_add hx0, neg_add_cancel, rpow_zero, one_mul]
-  have hlim := ((tendsto_inv_atTop_zero.mul_const
-    ((∫ t in (0 : ℝ)..1, f t) - ∫ u in (0 : ℝ)..1, u ^ β * f u)).add hφ).add (havg.const_mul β)
-  rw [zero_mul, zero_add, ← one_add_mul, add_comm 1 β] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [eventually_ge_atTop 1] with T hT
-  rw [← intervalIntegral.integral_add_adjacent_intervals hf (hfi T hT),
-    intervalIntegral_eq_rpow_neg_mul_sub_add one_pos hT (mem_uIcc_of_le zero_le_one hT)
-      (h0T T hT), one_rpow, rpow_sub (one_pos.trans_le hT), rpow_one]
-  field_simp [(one_pos.trans_le hT).ne']
-  ring
-
-end TauCeti
