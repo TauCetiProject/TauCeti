@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Data.Nat.Digits.Defs
 public import Mathlib.GroupTheory.OrderOfElement
+public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.Data.Nat.Bit.Field
-public import TauCeti.GroupTheory.Perm.Fin
 public import TauCeti.GroupTheory.Perm.Table
 
 /-!
