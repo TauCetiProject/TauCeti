@@ -17,7 +17,6 @@ Identity and ordinary-derivative operators, first-order factors, left compositio
 raising, and composition monomials. Zero-padding places all composition monomials at a
 common formal order. Their triangular coefficient identities support finite right division
 of Serre operators.
-
 -/
 
 open Matrix UpperHalfPlane TauCeti.ModularForm
@@ -454,7 +453,7 @@ theorem coeffCovariantOn_serreLeftCompose {r : ℕ} (L : SerreOperator r)
       rw [hw]
       simpa only [ModularForm.SL_slash] using
         (add_slash_eqOn_of_slash_eqOn (g := (γ : GL (Fin 2) ℝ))
-          (by simpa only [ModularForm.SL_slash] using hfirst)
+          (by simpa only [ModularForm.SL_slash, Fin.val_castSucc] using hfirst)
           (by simpa only [ModularForm.SL_slash] using hsecond) hz)
 
 /-- Pure left Serre composition preserves the standard coefficient weights while increasing
@@ -561,7 +560,8 @@ theorem coeffCovariantOn_orderCast {r s : ℕ} (h : r = s) (L : SerreOperator r)
   exact hcov
 
 theorem isMonic_orderCast {r s : ℕ} (h : r = s) (L : SerreOperator r)
-    (hL : L.IsMonic) : (orderCast h L).IsMonic := h ▸ hL
+    (hL : L.IsMonic) : (orderCast h L).IsMonic := by
+  subst s; exact hL
 
 /-- Iterated pure Serre composition on the left. -/
 def serreLeftIterate {r : ℕ} (L : SerreOperator r) :
