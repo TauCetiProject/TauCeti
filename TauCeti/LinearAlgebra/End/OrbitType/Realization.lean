@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.End.OrbitType.Basic
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion.Module
 import TauCeti.Algebra.DirectSum.FiniteSupport
 import TauCeti.Combinatorics.Enumerative.Partition.SigmaParts
-import TauCeti.LinearAlgebra.Charpoly.CyclicDecomposition
+import TauCeti.LinearAlgebra.End.CyclicDecomposition
 import TauCeti.LinearAlgebra.End.OrbitType.Charpoly
 
 /-!
