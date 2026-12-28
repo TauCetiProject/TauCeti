@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Lie.BaseChange.Subalgebra
 public import TauCeti.Algebra.Lie.Current.AffinePoisson
 public import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
 public import TauCeti.Algebra.Lie.Weights.Borel
-public import TauCeti.RingTheory.Poisson.Reduction
 import TauCeti.Algebra.Lie.Dual
 import TauCeti.Topology.Algebra.Algebra.Subalgebra
 import TauCeti.Topology.Algebra.Ring.Ideal
@@ -57,7 +56,7 @@ level set has a unique Drinfeld–Sokolov normal form
 * `TauCeti.CurrentAlgebra.levelIdeal_le_ker_evalConnection_iff`: the zeros of the ideal are the
   connections in the level set.
 * `TauCeti.CurrentAlgebra.levelIdeal_sup_regularIdeal_eq_top`: a criterion for the ideals of the
-  level set and of the connections on the disc to generate the whole algebra.
+  level set and of the regular coordinate tuples to generate the whole algebra.
 * `TauCeti.CurrentAlgebra.isCoisotropic_levelIdeal_iff` and
   `TauCeti.CurrentAlgebra.isCoisotropic_levelIdeal_one_tmul_iff`: the criteria for coisotropy.
 * `TauCeti.CurrentAlgebra.isCoisotropic_levelIdeal_iff_add_mem_levelSet`: infinitesimal gauge
@@ -270,15 +269,15 @@ theorem levelIdeal_eq_of_mem_levelSet {A : currentAlgebra k L} (hA : A ∈ level
   simp [constraint_apply, h]
 
 /-- If a coefficient of `A₀` in a negative degree pairs with an element of `𝔫` to a unit, then the
-ideal of the level set through `d + A₀ dt` and the ideal of regular connections generate the whole
-algebra. -/
+ideal of the level set through `d + A₀ dt` and the ideal of regular coordinate tuples generate the
+whole algebra. -/
 theorem levelIdeal_sup_regularIdeal_eq_top {n : ℤ} (hn : n < 0) {x : L} (hx : x ∈ 𝔫)
     (hu : IsUnit (κ (coeff k L n A₀) x)) :
     levelIdeal b κ 𝔫 A₀ ⊔ regularIdeal ι k = ⊤ := by
   let y : currentAlgebra k L := HahnSeries.single (-1 - n) 1 ⊗ₜ x
   have hy : hamiltonian b y ∈ regularIdeal ι k := mem_regularIdeal_iff.2 <|
     proj_hamiltonian_eq_zero b (single_tmul_mem_orderSubmodule k L (by push_cast; omega) 1 x)
-  -- The constraint function of `y` is a unit constant modulo the ideal of regular connections.
+  -- The constraint function of `y` is a unit constant modulo the ideal of regular tuples.
   have hΦ : constraint b κ A₀ y ∈ levelIdeal b κ 𝔫 A₀ :=
     constraint_mem_levelIdeal b (LieSubalgebra.tmul_mem_baseChange _ hx)
   have hc := sub_mem (Ideal.mem_sup_right hy) (Ideal.mem_sup_left hΦ)

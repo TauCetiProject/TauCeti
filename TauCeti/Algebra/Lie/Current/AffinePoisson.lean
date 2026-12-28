@@ -61,8 +61,8 @@ topology on `S`.
   `TauCeti.CurrentAlgebra.continuous_affinePoisson`, `TauCeti.CurrentAlgebra.eq_affinePoisson`:
   the bracket of linear functions, and its characterization of the affine Poisson bracket.
 * `TauCeti.CurrentAlgebra.affinePoisson_coord_coord`: the brackets of the coordinates.
-* `TauCeti.CurrentAlgebra.isCoisotropic_regularIdeal_affinePoisson`: the connections on the disc are
-  coisotropic.
+* `TauCeti.CurrentAlgebra.isCoisotropic_regularIdeal_affinePoisson`: the ideal of regular coordinate
+  tuples is coisotropic. If `κ` identifies `L` with its dual, these are the connections on the disc.
 * `TauCeti.CurrentAlgebra.evalConnection_hamiltonian`: `H_x(A) = Res κ(A, x) dt`.
 * `TauCeti.CurrentAlgebra.evalConnection_affinePoisson_hamiltonian_hamiltonian`: the bracket at a
   connection.
@@ -336,8 +336,10 @@ theorem eq_affinePoisson {ρ : PoissonBracket k (LaurentCoordinateAlgebra ι k)}
     rw [← hamiltonian_single_tmul b, ← hamiltonian_single_tmul b, h,
       affinePoisson_hamiltonian_hamiltonian]
 
-/-- **Regular connections are coisotropic**: the bracket of two functions vanishing at the
-connections on the disc vanishes at the connections on the disc. -/
+/-- **The ideal of regular coordinate tuples is coisotropic**: the bracket of two functions which
+vanish on the tuples of power series vanishes on the tuples of power series. If `κ` identifies `L`
+with its dual, these tuples are the coordinates of the connections on the disc, so the regular
+connections are coisotropic. -/
 theorem isCoisotropic_regularIdeal_affinePoisson :
     (affinePoisson b hκ hκs).IsCoisotropic (regularIdeal ι k) := by
   rw [← closure_span_coord_eq_regularIdeal, PoissonBracket.isCoisotropic_closure_span_iff _

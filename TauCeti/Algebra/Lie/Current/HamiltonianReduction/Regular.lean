@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.HamiltonianReduction.DrinfeldSokolov
-public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Regular
 public import TauCeti.RingTheory.Poisson.Conormal
 import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Topology.Algebra.Ring.Ideal
@@ -81,8 +80,10 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 section Slice
 
-/-- Functions vanishing on regular connections restrict to functions vanishing on the regular tuples
-of the slice `d + (f + ∑ j, q j ⊗ p j) dt`. -/
+/-- Functions in the ideal of regular coordinate tuples restrict to functions vanishing on the
+regular tuples `q` of the slice `d + (f + ∑ j, q j ⊗ p j) dt`. No condition on `κ` is needed. If `κ`
+identifies `𝔤` with its dual, the regular coordinate tuples are the coordinates of the regular
+connections. -/
 theorem restrictSlice_mem_regularIdeal {ι ν K 𝔤 : Type*} [CommRing K] [LieRing 𝔤]
     [LieAlgebra K 𝔤] [Fintype ν] (c : Basis ι K 𝔤) (κ : LinearMap.BilinForm K 𝔤) (f : 𝔤)
     (p : ν → 𝔤) {g : LaurentCoordinateAlgebra ι K} (hg : g ∈ regularIdeal ι K) :

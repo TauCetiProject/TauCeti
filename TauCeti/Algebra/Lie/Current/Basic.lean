@@ -15,7 +15,6 @@ import TauCeti.Algebra.Lie.BaseChange.MaxTrivSubmodule
 import TauCeti.Algebra.Lie.BaseChange.Perfect
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RingTheory.HahnSeries.Addition
-import TauCeti.RingTheory.HahnSeries.PowerSeries
 import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!

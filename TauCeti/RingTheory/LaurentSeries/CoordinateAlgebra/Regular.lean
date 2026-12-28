@@ -17,9 +17,11 @@ the poles of all members. For finite `ι` every tuple has such a bound. The tupl
 form a closed subspace, the **regular** tuples. This file treats the ideal
 `TauCeti.LaurentCoordinateAlgebra.regularIdeal` of the functions which vanish on it.
 
-For the functions on the space of connections `d + A dt` on the punctured disc, the regular tuples
-are the connections on the disc. For the functions on opers on the punctured disc they are the
-opers on the disc.
+Let `L` be a Lie algebra with a basis `b` and a bilinear form `κ`. A connection `d + A dt` on the
+punctured disc, with values in `L`, has the coordinates `κ(A, b i)`. The coordinates of a connection
+on the disc are regular. If `κ` identifies `L` with its dual, then the regular tuples are exactly
+the coordinates of the connections on the disc. For the functions on opers on the punctured disc, in
+Drinfeld–Sokolov coordinates, the regular tuples are the opers on the disc.
 
 ## Main definitions
 
@@ -105,15 +107,15 @@ theorem sub_stageLift_proj_mem_regularIdeal (f : LaurentCoordinateAlgebra ι k) 
     f - stageLift 0 (proj 0 f) ∈ regularIdeal ι k := by
   rw [mem_regularIdeal_iff, map_sub, proj_stageLift, sub_self]
 
-section Eval
-
-variable {S : Type*} [CommRing S] [Algebra k S]
-
 /-- A tuple of Laurent series has poles bounded by `0` exactly when its members are power series. -/
-theorem isPoleBound_zero_iff {q : ι → S⸨X⸩} :
+theorem isPoleBound_zero_iff {S : Type*} [Semiring S] {q : ι → S⸨X⸩} :
     IsPoleBound q 0 ↔ ∀ i, q i ∈ Set.range (HahnSeries.ofPowerSeries ℤ S) := by
   simp only [isPoleBound_iff, Nat.cast_zero, neg_zero,
     TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff]
+
+section Eval
+
+variable {S : Type*} [CommRing S] [Algebra k S]
 
 variable (k) in
 /-- **The zeros of the ideal of regular tuples** are the tuples of power series. -/
