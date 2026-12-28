@@ -156,17 +156,12 @@ theorem integral_Ioi_poitouTestFunction_mul_cosh {b : ℝ} (hb : 0 ≤ b) :
     inv_inv, smul_eq_mul]
   ring
 
-/-- `|1 - F_b(x)| ≤ 1`, since `0 ≤ F_b(x) ≤ 1`. -/
-private theorem abs_one_sub_poitouTestFunction_le_one (b x : ℝ) :
-    |1 - poitouTestFunction b x| ≤ 1 := by
-  rw [abs_le]
-  constructor <;> linarith [poitouTestFunction_nonneg b x, poitouTestFunction_le_one b x]
-
 /-- `(1 - F_b(x)) / k` is dominated by `k⁻¹` when `k ≥ 0`. -/
 private theorem norm_one_sub_poitouTestFunction_div_le (b x : ℝ) {k : ℝ} (hk : 0 ≤ k) :
     ‖(1 - poitouTestFunction b x) / k‖ ≤ k⁻¹ := by
   rw [Real.norm_eq_abs, abs_div, abs_of_nonneg hk, div_eq_mul_inv]
-  exact mul_le_of_le_one_left (inv_nonneg.2 hk) (abs_one_sub_poitouTestFunction_le_one b x)
+  exact mul_le_of_le_one_left (inv_nonneg.2 hk) (abs_sub_le_of_nonneg_of_le zero_le_one le_rfl
+    (poitouTestFunction_nonneg b x) (poitouTestFunction_le_one b x))
 
 /-- On `[0, 1]`, `|1 - F_b(x)|` is at most a multiple of `x`, since `F_b` is `C¹` with
 `F_b(0) = 1`. -/
