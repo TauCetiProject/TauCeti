@@ -57,8 +57,6 @@ topological K-theory of `CP¹` is made, and the relation `β² = 0` is not prove
   discs, which present it as the bundle clutched along `z`.
 * `TauCeti.ComplexProjectiveSpace.bottClass`: the class `β = [L] - 1`.
 * `TauCeti.ComplexProjectiveSpace.clutchingBoundary T`: the boundary `δ`.
-* `TauCeti.ComplexProjectiveSpace.discRestriction k`: restriction of functions on `CP¹` to the
-  `k`-th closed disc.
 
 ## Main results
 
@@ -241,7 +239,6 @@ theorem clutchingBoundary_ofUnits_map_compRightRingHom (u : C(closedBall (0 : �
   rw [← AlgebraicK1.map_ofUnits, clutchingBoundary_apply, RingHom.milnorBoundary_map_fst, map_zero]
 
 /-- **The boundary of a clutching function is its winding number times the Bott class.** -/
-@[simp]
 theorem clutchingBoundary_ofUnits (v : C(AddCircle T, ℂ)ˣ) :
     clutchingBoundary T (.ofMul (AlgebraicK1.ofUnits _ v)) =
       (ContinuousMap.windingNumberHom T v).toAdd • bottClass := by
@@ -276,6 +273,7 @@ theorem clutchingBoundary_eq_zero_of_toStableComponentGroup_eq_one
 
 /-- **The boundary of a class of `K₁(C(S¹, ℂ))`** is the winding number of its determinant times the
 Bott class. -/
+@[simp]
 theorem clutchingBoundary_ofMul (x : AlgebraicK1 C(AddCircle T, ℂ)) :
     clutchingBoundary T (.ofMul x) =
       (ContinuousMap.windingNumberHom T (AlgebraicK1.det _ x)).toAdd • bottClass := by
@@ -323,46 +321,6 @@ theorem range_clutchingBoundary :
   rintro _ ⟨x, rfl⟩
   exact ⟨_, (clutchingBoundary_ofMul T x.toMul).symm⟩
 
-/-! ### Restriction to the two discs -/
-
-/-- Restriction of continuous functions on `CP¹` to the `k`-th closed disc, embedded by
-`TauCeti.ComplexProjectiveSpace.discParam k`. -/
-def discRestriction (k : Fin 2) : C(ComplexProjectiveSpace 1, ℂ) →+* C(closedBall (0 : ℂ) 1, ℂ) :=
-  (ContinuousMap.compRightAlgHom ℤ ℂ (discParam k)).toRingHom
-
-@[simp]
-theorem discRestriction_apply_apply (k : Fin 2) (f : C(ComplexProjectiveSpace 1, ℂ))
-    (z : closedBall (0 : ℂ) 1) : discRestriction k f z = f (discParam k z) :=
-  (rfl)
-
-/-- On functions glued from the two discs, restriction to the first disc is the first
-projection. -/
-private theorem discRestriction_one_comp : (discRestriction 1).comp
-    (pullbackRingEquivOfHomeomorph ℂ (discPushoutHomeomorph T) :
-      ↥((compRightRingHom ℂ (discBoundaryLeft T)).pullback
-        (compRightRingHom ℂ (discBoundaryRight T))) →+* C(ComplexProjectiveSpace 1, ℂ)) =
-      (compRightRingHom ℂ (discBoundaryLeft T)).pullbackFst
-        (compRightRingHom ℂ (discBoundaryRight T)) := by
-  ext p z
-  have h := pullbackRingEquivOfHomeomorph_apply_apply _ _ ℂ (discPushoutHomeomorph T) p
-    (pushout.inl (discBoundaryLeft T) (discBoundaryRight T) z)
-  rw [discPushoutHomeomorph_inl, continuousMapPushoutRingEquiv_symm_apply_inl] at h
-  simpa [RingHom.pullbackFst] using h
-
-/-- On functions glued from the two discs, restriction to the second disc is the second
-projection. -/
-private theorem discRestriction_zero_comp : (discRestriction 0).comp
-    (pullbackRingEquivOfHomeomorph ℂ (discPushoutHomeomorph T) :
-      ↥((compRightRingHom ℂ (discBoundaryLeft T)).pullback
-        (compRightRingHom ℂ (discBoundaryRight T))) →+* C(ComplexProjectiveSpace 1, ℂ)) =
-      (compRightRingHom ℂ (discBoundaryLeft T)).pullbackSnd
-        (compRightRingHom ℂ (discBoundaryRight T)) := by
-  ext p z
-  have h := pullbackRingEquivOfHomeomorph_apply_apply _ _ ℂ (discPushoutHomeomorph T) p
-    (pushout.inr (discBoundaryLeft T) (discBoundaryRight T) z)
-  rw [discPushoutHomeomorph_inr, continuousMapPushoutRingEquiv_symm_apply_inr] at h
-  simpa [RingHom.pullbackSnd] using h
-
 /-- A class is in the image of the boundary of the two discs exactly when it restricts to zero on
 both discs. -/
 theorem mem_range_clutchingBoundary_iff {x : KZero C(ComplexProjectiveSpace 1, ℂ)} :
@@ -377,7 +335,8 @@ theorem mem_range_clutchingBoundary_iff {x : KZero C(ComplexProjectiveSpace 1, �
       exists_congr fun z ↦ (KZero.mapEquiv e).injective.eq_iff
   rw [hy, ← RingHom.ker_prod_map_eq_range_milnorBoundary, AddMonoidHom.mem_ker,
     AddMonoidHom.prod_apply, Prod.mk_eq_zero, Fin.forall_fin_two, KZero.mapEquiv_apply,
-    KZero.map_map, KZero.map_map, discRestriction_one_comp, discRestriction_zero_comp, and_comm]
+    KZero.map_map, KZero.map_map, discRestriction_one_comp_pullbackRingEquivOfHomeomorph,
+    discRestriction_zero_comp_pullbackRingEquivOfHomeomorph, and_comm]
 
 /-- **The multiples of the Bott class** are the classes that restrict to zero on both discs. -/
 theorem mem_zmultiples_bottClass_iff {x : KZero C(ComplexProjectiveSpace 1, ℂ)} :
