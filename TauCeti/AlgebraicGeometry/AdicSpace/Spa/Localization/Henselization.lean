@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.HuberPair
-public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.UniversalProperty.Basic
-public import TauCeti.RingTheory.Huber.LocalizationTopology.Pair
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.UniversalProperty.Pair
+public import TauCeti.RingTheory.Huber.Pair.Category
 public import TauCeti.RingTheory.Huber.Pair.Henselization
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Integral
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.Surjective
 
 /-!
 # The henselization of a Huber pair along a rational subset
@@ -40,6 +39,8 @@ All in the `TauCeti.Huber.PairOfDefinition` namespace.
 * `rationalHenselizationLift f hf`: the factorisation of `f` through `h`.
 * `rationalHenselizationRestrict`: for `R(T/s) ⊆ R(T'/s')`, the restriction
   `G_A(R(T'/s')) → G_A(R(T/s))`.
+* `rationalHenselizationIso`: for `R(T/s) = R(T'/s')`, the isomorphism
+  `G_A(R(T/s)) ≅ G_A(R(T'/s'))` in `TauCeti.HuberPairCat`.
 
 ## Main results
 
@@ -50,8 +51,10 @@ All in the `TauCeti.Huber.PairOfDefinition` namespace.
   uniqueness `rationalHenselization_hom_ext`.
 * `rationalHenselizationRestrict_self` and
   `rationalHenselizationRestrict_comp_rationalHenselizationRestrict`: restriction is functorial.
-  In particular, if `R(T/s) = R(T'/s')`, the two restrictions are mutually inverse, so `G_A(U)`
-  does not depend on the presentation of `U`, nor on the pair of definition.
+* `rationalHenselizationRestrict_comp_rationalHenselizationRestrict_eq_id`: if
+  `R(T/s) = R(T'/s')`, the two restrictions are mutually inverse, so `G_A(U)` does not depend on
+  the presentation of `U`, nor on the pair of definition. The resulting isomorphism is the only one
+  compatible with the canonical morphisms (`eq_rationalHenselizationIso`).
 
 ## References
 
@@ -66,35 +69,7 @@ public section
 
 namespace TauCeti.Huber
 
-open ValuationSpectrum TauCeti.Localization
-
-/-! ### Morphisms whose adic spectrum lands in a rational subset -/
-
-namespace Pair.Hom
-
-variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
-  {B : Type*} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
-  [IsHenselian B] {U : Pair A} {V : Pair B} {f : Hom U V} {T : Finset A} {s : A}
-
-/-- **The denominator becomes a unit.** If `Spa(f)` lands in `R(T/s)` and the target is a henselian
-Huber pair, then `f s` is a unit (Wedhorn, Proposition 7.52(2)). -/
-theorem isUnit_of_forall_spaComap_mem_rationalSubset
-    (hf : ∀ w : spa V.plus, f.spaComap w ∈ Subtype.val ⁻¹' rationalSubset U.plus T s) :
-    IsUnit (f.toRingHom s) :=
-  isUnit_of_forall_comap_mem_rationalSubset T V.isRingOfIntegralElements fun w hw ↦ by
-    simpa only [Set.mem_preimage, spaComap_val] using hf ⟨w, hw⟩
-
-/-- **The fractions become integral.** If `Spa(f)` lands in `R(T/s)` and the target is a henselian
-Huber pair, then each `f t / f s`, `t ∈ T`, lies in `B⁺` (Wedhorn, Proposition 7.52). -/
-theorem mul_inv_mem_plus_of_forall_spaComap_mem_rationalSubset
-    (hf : ∀ w : spa V.plus, f.spaComap w ∈ Subtype.val ⁻¹' rationalSubset U.plus T s) {t : A}
-    (ht : t ∈ T) :
-    f.toRingHom t * ↑(isUnit_of_forall_spaComap_mem_rationalSubset hf).unit⁻¹ ∈ V.plus :=
-  V.isRingOfIntegralElements.mem_of_forall_vle_one fun w hw ↦
-    vle_one_of_comap_mem_rationalSubset _
-      (by simpa only [Set.mem_preimage, spaComap_val] using hf ⟨w, hw⟩) ht
-
-end Pair.Hom
+open CategoryTheory ValuationSpectrum TauCeti.Localization
 
 namespace PairOfDefinition
 
@@ -146,20 +121,11 @@ theorem spaComap_toRationalHenselizationHom_mem_rationalSubset :
       (toRationalHenselizationHom P U T s S hden).spaComap w ∈
         Subtype.val ⁻¹' rationalSubset U.plus T s :=
   withLoc P T s S hden in fun w ↦ by
-  let ι := algebraMap S (P.localization T s S hden).Henselization
-  have hι (x : S) (hx : x ∈ (locPair P U T s S hden).plus) :
-      ι x ∈ (rationalHenselization P U T s S hden).plus := by
-    simpa only [Pair.Hom.toRingHom_henselizationHom] using
-      ((locPair P U T s S hden).henselizationHom (P.localization T s S hden)).map_mem_plus x hx
-  rw [Set.mem_preimage, Pair.Hom.spaComap_val]
-  refine comap_mem_rationalSubset (toRationalHenselizationHom P U T s S hden).continuous_toRingHom
-    (toRationalHenselizationHom P U T s S hden).map_mem_plus T s
-    (c := ι (IsLocalization.Away.invSelf s)) ?_ (fun t ht ↦ ?_) w.property
-  · rw [toRingHom_toRationalHenselizationHom, RingHom.comp_apply, ← map_mul,
-      IsLocalization.Away.mul_invSelf, map_one]
-  · rw [toRingHom_toRationalHenselizationHom, RingHom.comp_apply, ← map_mul,
-      algebraMap_mul_invSelf]
-    exact hι _ (divBy_mem_locPair_plus P U T s S hden ht)
+  rw [toRationalHenselizationHom, Pair.Hom.spaComap_comp, Function.comp_apply, Set.mem_preimage,
+    Pair.Hom.spaComap_val, toRingHom_toLocHom]
+  refine image_comap_algebraMap_spa_subset_rationalSubset P U.plus T s S hden ⟨_, ?_, rfl⟩
+  rw [← locPair_plus P U T s S hden]
+  exact Subtype.property _
 
 /-! ### The universal property -/
 
@@ -181,6 +147,18 @@ noncomputable def rationalHenselizationLift :
   (locPairLift P U T s S hden f (Pair.Hom.isUnit_of_forall_spaComap_mem_rationalSubset hf)
     fun _ ↦ Pair.Hom.mul_inv_mem_plus_of_forall_spaComap_mem_rationalSubset hf).henselizationLift
       (P.localization T s S hden)
+
+/-- The underlying ring homomorphism of `rationalHenselizationLift` is the continuous extension to
+the henselization of the extension of `f` to the rational localisation. -/
+@[simp]
+theorem toRingHom_rationalHenselizationLift :
+    withLoc P T s S hden in
+    (rationalHenselizationLift P U T s S hden f hf).toRingHom =
+      Henselization.lift (P.localization T s S hden)
+        (locPairLift P U T s S hden f (Pair.Hom.isUnit_of_forall_spaComap_mem_rationalSubset hf)
+          fun _ ↦ Pair.Hom.mul_inv_mem_plus_of_forall_spaComap_mem_rationalSubset hf).toRingHom
+        (Pair.Hom.continuous_toRingHom _) :=
+  withLoc P T s S hden in Pair.Hom.toRingHom_henselizationLift _ _
 
 /-- `rationalHenselizationLift` extends `f` along `h`. -/
 @[simp]
@@ -249,6 +227,18 @@ noncomputable def rationalHenselizationRestrict
   rationalHenselizationLift P' U T' s' S' hden' (toRationalHenselizationHom P U T s S hden)
     fun w ↦ hsub (spaComap_toRationalHenselizationHom_mem_rationalSubset P U T s S hden w)
 
+/-- The underlying ring homomorphism of the restriction `G_A(R(T'/s')) → G_A(R(T/s))` is that of the
+extension of `h : (A, A⁺) → G_A(R(T/s))` to `G_A(R(T'/s'))`. -/
+@[simp]
+theorem toRingHom_rationalHenselizationRestrict
+    (hsub : rationalSubset U.plus T s ⊆ rationalSubset U.plus T' s') :
+    withLoc P T s S hden in withLoc P' T' s' S' hden' in
+    (rationalHenselizationRestrict P U T s S hden P' T' s' S' hden' hsub).toRingHom =
+      (rationalHenselizationLift P' U T' s' S' hden' (toRationalHenselizationHom P U T s S hden)
+        fun w ↦ hsub
+          (spaComap_toRationalHenselizationHom_mem_rationalSubset P U T s S hden w)).toRingHom :=
+  (rfl)
+
 /-- Restriction is compatible with the canonical morphisms from `(A, A⁺)`. -/
 @[simp]
 theorem rationalHenselizationRestrict_comp_toRationalHenselizationHom
@@ -269,8 +259,7 @@ theorem rationalHenselizationRestrict_self
   rationalHenselizationLift_toRationalHenselizationHom P U T s S hden
 
 /-- **Restriction is transitive**: for `R(T/s) ⊆ R(T'/s') ⊆ R(T''/s'')`, restricting from
-`G_A(R(T''/s''))` to `G_A(R(T'/s'))` and then to `G_A(R(T/s))` is restricting directly. In
-particular, if `R(T/s) = R(T'/s')`, the two restrictions are mutually inverse isomorphisms. -/
+`G_A(R(T''/s''))` to `G_A(R(T'/s'))` and then to `G_A(R(T/s))` is restricting directly. -/
 theorem rationalHenselizationRestrict_comp_rationalHenselizationRestrict
     (P'' : PairOfDefinition A) (T'' : Finset A) (s'' : A) (S'' : Type*) [CommRing S'']
     [Algebra A S''] [IsLocalization.Away s'' S''] (hden'' : HasDenominatorPower P'' T'' s'' S'')
@@ -287,7 +276,91 @@ theorem rationalHenselizationRestrict_comp_rationalHenselizationRestrict
       rationalHenselizationRestrict_comp_toRationalHenselizationHom,
       rationalHenselizationRestrict_comp_toRationalHenselizationHom]
 
+/-- **Two presentations of the same rational subset have mutually inverse restrictions**: if
+`R(T/s) = R(T'/s')`, then restricting from `G_A(R(T/s))` to `G_A(R(T'/s'))` and back is the
+identity. Exchanging the two presentations gives the other composite. -/
+@[simp]
+theorem rationalHenselizationRestrict_comp_rationalHenselizationRestrict_eq_id
+    (hsub : rationalSubset U.plus T s ⊆ rationalSubset U.plus T' s')
+    (hsub' : rationalSubset U.plus T' s' ⊆ rationalSubset U.plus T s) :
+    withLoc P T s S hden in withLoc P' T' s' S' hden' in
+    (rationalHenselizationRestrict P U T s S hden P' T' s' S' hden' hsub).comp
+        (rationalHenselizationRestrict P' U T' s' S' hden' P T s S hden hsub') =
+      Pair.Hom.id _ :=
+  (rationalHenselizationRestrict_comp_rationalHenselizationRestrict P U T s S hden P' T' s' S' hden'
+    P T s S hden hsub hsub').trans (rationalHenselizationRestrict_self P U T s S hden _)
+
 end Restrict
+
+/-! ### Independence of the presentation -/
+
+section Iso
+
+universe v
+
+variable (S : Type v) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+  (hden : HasDenominatorPower P T s S) (P' : PairOfDefinition A) (T' : Finset A) (s' : A)
+  (S' : Type v) [CommRing S'] [Algebra A S'] [IsLocalization.Away s' S']
+  (hden' : HasDenominatorPower P' T' s' S')
+  (heq : rationalSubset U.plus T s = rationalSubset U.plus T' s')
+
+/-- **`G_A(U)` depends only on `U`**: if `R(T/s) = R(T'/s')`, the restrictions are an isomorphism
+of Huber pairs `G_A(R(T/s)) ≅ G_A(R(T'/s'))`. It is the only one compatible with the canonical
+morphisms from `(A, A⁺)` (`eq_rationalHenselizationIso`). -/
+noncomputable def rationalHenselizationIso :
+    withLoc P T s S hden in withLoc P' T' s' S' hden' in
+    HuberPairCat.of (rationalHenselization P U T s S hden) ≅
+      HuberPairCat.of (rationalHenselization P' U T' s' S' hden') :=
+  withLoc P T s S hden in withLoc P' T' s' S' hden' in
+  { hom := HuberPairCat.ofHom
+      (rationalHenselizationRestrict P' U T' s' S' hden' P T s S hden heq.ge)
+    inv := HuberPairCat.ofHom
+      (rationalHenselizationRestrict P U T s S hden P' T' s' S' hden' heq.le)
+    hom_inv_id := by
+      rw [← HuberPairCat.ofHom_comp,
+        rationalHenselizationRestrict_comp_rationalHenselizationRestrict_eq_id,
+        HuberPairCat.ofHom_id]
+    inv_hom_id := by
+      rw [← HuberPairCat.ofHom_comp,
+        rationalHenselizationRestrict_comp_rationalHenselizationRestrict_eq_id,
+        HuberPairCat.ofHom_id] }
+
+/-- The forward map of `rationalHenselizationIso` is the restriction
+`G_A(R(T/s)) → G_A(R(T'/s'))`. -/
+@[simp]
+theorem rationalHenselizationIso_hom :
+    withLoc P T s S hden in withLoc P' T' s' S' hden' in
+    (rationalHenselizationIso P U T s S hden P' T' s' S' hden' heq).hom =
+      HuberPairCat.ofHom
+        (rationalHenselizationRestrict P' U T' s' S' hden' P T s S hden heq.ge) :=
+  (rfl)
+
+/-- The inverse map of `rationalHenselizationIso` is the restriction
+`G_A(R(T'/s')) → G_A(R(T/s))`. -/
+@[simp]
+theorem rationalHenselizationIso_inv :
+    withLoc P T s S hden in withLoc P' T' s' S' hden' in
+    (rationalHenselizationIso P U T s S hden P' T' s' S' hden' heq).inv =
+      HuberPairCat.ofHom
+        (rationalHenselizationRestrict P U T s S hden P' T' s' S' hden' heq.le) :=
+  (rfl)
+
+/-- **Uniqueness of the comparison isomorphism**: an isomorphism `G_A(R(T/s)) ≅ G_A(R(T'/s'))`
+compatible with the canonical morphisms from `(A, A⁺)` is `rationalHenselizationIso`. -/
+theorem eq_rationalHenselizationIso :
+    withLoc P T s S hden in withLoc P' T' s' S' hden' in
+    ∀ e : HuberPairCat.of (rationalHenselization P U T s S hden) ≅
+        HuberPairCat.of (rationalHenselization P' U T' s' S' hden'),
+      Pair.Hom.comp e.hom.hom (toRationalHenselizationHom P U T s S hden) =
+        toRationalHenselizationHom P' U T' s' S' hden' →
+      e = rationalHenselizationIso P U T s S hden P' T' s' S' hden' heq :=
+  withLoc P T s S hden in withLoc P' T' s' S' hden' in fun e he ↦ by
+  refine Iso.ext (HuberPairCat.hom_ext (congrArg Pair.Hom.toRingHom ?_))
+  refine rationalHenselization_hom_ext P U T s S hden (he.trans ?_)
+  rw [rationalHenselizationIso_hom, HuberPairCat.hom_ofHom,
+    rationalHenselizationRestrict_comp_toRationalHenselizationHom]
+
+end Iso
 
 end PairOfDefinition
 
