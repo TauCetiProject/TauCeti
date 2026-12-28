@@ -90,7 +90,9 @@ the relation of lying on the same side of each of them
 * `RootPairing.constVAdd_mem_extendedAffineWeylGroup_iff`: the translations in `W_ext` are the
   translations by the coweight lattice.
 * `RootPairing.ker_extendedAffineWeylGroupToQuotient`: the kernel of `W_ext → P∨ / (P∨ ∩ Q∨)` is
-  `W_aff ∩ W_ext`.
+  `W_aff ∩ W_ext`;
+  `RootPairing.extendedAffineWeylGroupToQuotient_inclusion_affineWeylGroup` is the statement that
+  the elements of `W_aff` have trivial class.
 * `RootPairing.exists_root'_apply_eq_add_intCast_of_mem_extendedAffineWeylGroup`: `W_ext`
   permutes the affine roots.
 * `RootPairing.exists_mul_affineCoreflection_mul_inv_eq`: conjugation by an element of `W_ext`
@@ -288,6 +290,15 @@ theorem ker_extendedAffineWeylGroupToQuotient :
     extendedAffineWeylGroupToQuotient_apply, ← ofAdd_zero, Multiplicative.ofAdd.injective.eq_iff,
     Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply]
   exact (and_iff_right (P.mem_extendedAffineWeylGroup_iff.1 f.property).1).symm
+
+/-- The affine Weyl group has trivial class in `P∨ / Q∨`, for a crystallographic pairing. -/
+@[simp]
+theorem extendedAffineWeylGroupToQuotient_inclusion_affineWeylGroup [P.IsCrystallographic]
+    (w : P.affineWeylGroup) :
+    P.extendedAffineWeylGroupToQuotient
+      (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup w) = 1 := by
+  rw [← MonoidHom.mem_ker, ker_extendedAffineWeylGroupToQuotient, Subgroup.mem_subgroupOf]
+  exact w.property
 
 /-- **`W_aff ∩ W_ext` is normal in the extended affine Weyl group**, as the kernel of
 `W_ext → P∨ / (P∨ ∩ Q∨)`. For a crystallographic pairing `W_aff ≤ W_ext`, so this says the affine

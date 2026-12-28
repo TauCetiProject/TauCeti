@@ -38,6 +38,8 @@ For an integral root datum which need not be irreducible the corresponding subgr
   product of an element of `W_J` and a minimal element.
 * `RootPairing.Base.extendedAffineParabolic_le_stabilizer`: `W_J` fixes the points lying on all
   walls in `J`.
+* `RootPairing.Base.map_conjExtendedAffineWeylGroup_extendedAffineParabolic`: the conjugation `σ` by
+  a based automorphism carries `W_J` to `W_(σ J)`.
 * `RootPairing.Base.finite_extendedAffineParabolic`: `W_J` is finite if the walls in `J` have a
   common point.
 * `RootPairing.Base.extendedAffineLength_map_le_of_mem_extendedAffineParabolic`: a homomorphism
@@ -96,6 +98,7 @@ theorem extendedAffineSimple_mem_extendedAffineParabolic {k : Option b.support} 
 
 /-- A subgroup of the extended affine Weyl group contains `W_J` exactly when it contains the affine
 simple reflections at the nodes in `J`. -/
+@[simp]
 theorem extendedAffineParabolic_le_iff {H : Subgroup P.extendedAffineWeylGroup} :
     b.extendedAffineParabolic J ≤ H ↔ ∀ k ∈ J, b.extendedAffineSimple k ∈ H := by
   rw [extendedAffineParabolic, Subgroup.map_le_iff_le_comap, CoxeterSystem.parabolic_le_iff]
@@ -121,6 +124,23 @@ variable (b) in
 theorem extendedAffineParabolic_empty : b.extendedAffineParabolic ∅ = ⊥ := by
   simp [extendedAffineParabolic]
 
+variable (b) in
+/-- The standard parabolic subgroup of the set of all nodes is the affine Weyl group. -/
+@[simp]
+theorem extendedAffineParabolic_univ :
+    b.extendedAffineParabolic univ = P.affineWeylGroup.subgroupOf P.extendedAffineWeylGroup := by
+  rw [extendedAffineParabolic, CoxeterSystem.parabolic_univ, ← MonoidHom.range_eq_map,
+    Subgroup.inclusion_range]
+
+variable (b J) in
+/-- **The conjugation `σ` by a based automorphism carries `W_J` to `W_(σ J)`**, where `σ` permutes
+the affine nodes: it fixes the affine node `none` and carries `αᵢ` to `α_{δ i}`. -/
+theorem map_conjExtendedAffineWeylGroup_extendedAffineParabolic {δ : P.Aut} (hδ : δ ∈ b.basedAut) :
+    (b.extendedAffineParabolic J).map (P.conjExtendedAffineWeylGroup δ).toMonoidHom =
+      b.extendedAffineParabolic (Option.map (b.basedAutSupportPerm ⟨δ, hδ⟩) '' J) := by
+  simp only [extendedAffineParabolic_eq_closure, MonoidHom.map_closure, image_image,
+    MulEquiv.coe_toMonoidHom, b.conjExtendedAffineWeylGroup_extendedAffineSimple hδ]
+
 /-- **The subgroup `W_J` fixes the points lying on all walls in `J`.** -/
 theorem extendedAffineParabolic_le_stabilizer {p : N}
     (hp : ∀ k ∈ J, b.affineSimpleRoot k p = 0) :
@@ -140,9 +160,7 @@ theorem extendedAffineWeylGroupToQuotient_mul_of_mem_extendedAffineParabolic
     (x : P.extendedAffineWeylGroup) :
     P.extendedAffineWeylGroupToQuotient (u * x) = P.extendedAffineWeylGroupToQuotient x := by
   obtain ⟨w, -, rfl⟩ := mem_extendedAffineParabolic_iff.mp hu
-  rw [map_mul, mul_eq_right, ← MonoidHom.mem_ker, P.ker_extendedAffineWeylGroupToQuotient,
-    Subgroup.mem_subgroupOf]
-  exact w.property
+  rw [map_mul, extendedAffineWeylGroupToQuotient_inclusion_affineWeylGroup, one_mul]
 
 /-! ### Lengths in a coset of a standard parabolic subgroup -/
 
