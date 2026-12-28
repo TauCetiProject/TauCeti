@@ -19,7 +19,7 @@ that subfield in the residue field.
 
 ## Main result
 
-* `ValuationSubring.length_le_toENat_trdeg_of_comap_mapResidue_eq_top` gives this bound
+* `LTSeries.length_le_toENat_trdeg_of_comap_mapResidue_eq_top` gives this bound
   when the residue valuation of the smallest subring in the chain is trivial on
   the base field.
 
@@ -37,7 +37,9 @@ public section
 
 open IsLocalRing Order
 
-namespace ValuationSubring
+open ValuationSubring
+
+namespace LTSeries
 
 /-- Let `A` be a valuation subring of a field `K` and let `k` be a field mapping
 to its residue field. If the residue valuation of the smallest member of a strict
@@ -59,4 +61,4 @@ theorem length_le_toENat_trdeg_of_comap_mapResidue_eq_top
   rw [h, ringKrullDim_eq_zero_of_field (⊤ : ValuationSubring k), zero_add] at hd
   exact_mod_cast hdim.trans hd
 
-end ValuationSubring
+end LTSeries
