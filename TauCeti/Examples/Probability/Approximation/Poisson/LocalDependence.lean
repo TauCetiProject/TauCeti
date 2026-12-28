@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Approximation.Poisson.LocalDependence
 public import TauCeti.Probability.RestrictedBoltzmannMachine.Examples
 import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
 /-!
@@ -59,51 +58,6 @@ open TauCeti.RestrictedBoltzmannMachine
 
 namespace TauCeti.Examples
 
-/-- If the `i`-th indicator has probability `1/2` and is almost surely equal to an indicator
-outside `N`, its conditional expectation given the indicators outside `N` is at distance `1/2`
-from its mean. -/
-private theorem integral_abs_condExp_sub_eq_half {ι : Type*} [Finite ι]
-    {ξ : Measure (ι → Bool)} [IsProbabilityMeasure ξ] {N : Finset ι} {i j : ι} (hj : j ∉ N)
-    (hij : ∀ᵐ x ∂ξ, x i = x j) (hi : ξ.real {x | x i = true} = 1 / 2) :
-    ∫ x, |ξ[fun x ↦ ((x i).toNat : ℝ) | MeasurableSpace.comap
-      (fun (x : ι → Bool) (j : {j // j ∉ N}) ↦ x j) inferInstance] x -
-        ξ.real {x | x i = true}| ∂ξ = 1 / 2 := by
-  set ρ := fun (x : ι → Bool) (j : {j // j ∉ N}) ↦ x j
-  have hle : MeasurableSpace.comap ρ inferInstance ≤ MeasurableSpace.pi :=
-    (Measurable.of_eval fun j ↦ measurable_pi_apply j.val).comap_le
-  have hmeas : StronglyMeasurable[MeasurableSpace.comap ρ inferInstance]
-      fun x : ι → Bool ↦ ((x j).toNat : ℝ) :=
-    ((measurable_of_finite fun y : {j // j ∉ N} → Bool ↦
-      ((y ⟨j, hj⟩).toNat : ℝ)).comp (comap_measurable ρ)).stronglyMeasurable
-  -- The `i`-th indicator is almost surely the `j`-th, which is known outside `N`.
-  have hcond := condExp_congr_ae (m := MeasurableSpace.comap ρ inferInstance)
-    (hij.mono fun x hx ↦ congrArg (fun b : Bool ↦ (b.toNat : ℝ)) hx)
-  rw [condExp_of_stronglyMeasurable hle hmeas .of_finite] at hcond
-  have habs : ∀ᵐ x ∂ξ, |ξ[fun x ↦ ((x i).toNat : ℝ) |
-      MeasurableSpace.comap ρ inferInstance] x - ξ.real {x | x i = true}| = 1 / 2 := by
-    filter_upwards [hcond] with x hx
-    rw [hx, hi]
-    cases x j <;> norm_num [abs_of_pos, abs_of_neg]
-  rw [integral_congr_ae habs]
-  simp
-
-/-- The conditional expectation of an indicator given an almost surely constant random element `V`
-is its mean. -/
-private theorem integral_abs_condExp_sub_eq_zero {ι β : Type*} [MeasurableSpace β]
-    {ξ : Measure (ι → Bool)} [IsProbabilityMeasure ξ] {V : (ι → Bool) → β} (hV : Measurable V)
-    {c : β} (hc : ∀ᵐ x ∂ξ, V x = c) (i : ι) :
-    ∫ x, |ξ[fun x ↦ ((x i).toNat : ℝ) | MeasurableSpace.comap V inferInstance] x -
-      ξ.real {x | x i = true}| ∂ξ = 0 := by
-  have hcond := TauCeti.MeasureTheory.condExp_ae_eq_integral_of_forall_zero_or_one (μ := ξ)
-    hV.comap_le (by
-      rintro _ ⟨t, hmt, rfl⟩
-      by_cases ht : c ∈ t
-      · exact .inr ((mem_ae_iff_prob_eq_one (hV hmt)).1 (hc.mono fun x hx ↦ by simpa [hx] using ht))
-      · exact .inl (measure_eq_zero_iff_ae_notMem.2 (hc.mono fun x hx ↦ by simpa [hx] using ht)))
-    fun x ↦ ((x i).toNat : ℝ)
-  refine integral_eq_zero_of_ae (hcond.mono fun x hx ↦ ?_)
-  simp [hx, integral_toNat_apply]
-
 namespace EqualIndicators
 
 /-- The mean number of occurrences is `1`. -/
@@ -119,9 +73,9 @@ theorem sum_integral_abs_condExp_sub_parityLaw :
       (fun (x : Fin 2 → Bool) (j : {j // j ∉ ({i} : Finset (Fin 2))}) ↦ x j) inferInstance] x -
         parityLaw.real {x | x i = true}| ∂parityLaw = 1 := by
   rw [Fin.sum_univ_two,
-    integral_abs_condExp_sub_eq_half (j := 1) (by simp) (ae_eq_parityLaw 0 1) (by simp),
-    integral_abs_condExp_sub_eq_half (j := 0) (by simp) (ae_eq_parityLaw 1 0) (by simp),
-    add_halves]
+    integral_abs_condExp_sub_eq_of_ae_eq (j := 1) (by simp) (ae_eq_parityLaw 0 1),
+    integral_abs_condExp_sub_eq_of_ae_eq (j := 0) (by simp) (ae_eq_parityLaw 1 0)]
+  norm_num
 
 /-- **The term `b₃` cannot be dropped.** With the neighbourhood `{i}` of each index `i`, the law of
 the number of occurrences of `parityLaw` is farther from the Poisson law than
@@ -165,9 +119,26 @@ instance : IsProbabilityMeasure oppositeLaw := by
   rw [oppositeLaw]
   infer_instance
 
+/-- The neighbourhood of `0` is `{0}`. -/
+@[simp]
+theorem nbhd_zero : nbhd 0 = {0} := by rfl
+
+/-- The neighbourhood of `1` is `{1}`. -/
+@[simp]
+theorem nbhd_one : nbhd 1 = {1} := by rfl
+
+/-- The neighbourhood of `2` contains every index. -/
+@[simp]
+theorem nbhd_two : nbhd 2 = Finset.univ := by rfl
+
+/-- The neighbourhood of `2` contains every index, and the other neighbourhoods contain only their
+own index. -/
+theorem mem_nbhd_iff {i j : Fin 3} : j ∈ nbhd i ↔ i = 2 ∨ j = i := by
+  decide +revert
+
 /-- Each index lies in its neighbourhood. -/
-theorem mem_nbhd (i : Fin 3) : i ∈ nbhd i := by
-  fin_cases i <;> simp [nbhd]
+theorem mem_nbhd (i : Fin 3) : i ∈ nbhd i :=
+  mem_nbhd_iff.2 (.inr rfl)
 
 /-- The first two indicators are almost surely equal, and the third is their negation. -/
 theorem ae_eq_oppositeLaw : ∀ᵐ x ∂oppositeLaw, x 0 = x 1 ∧ x 2 = !x 0 := by
@@ -203,7 +174,7 @@ theorem sum_integral_abs_condExp_sum_compl_sub_oppositeLaw :
     ∑ i, ∫ x, |oppositeLaw[fun x ↦ ((x i).toNat : ℝ) | MeasurableSpace.comap
       (fun x : Fin 3 → Bool ↦ ∑ j ∈ (nbhd i)ᶜ, (x j).toNat) inferInstance] x -
         oppositeLaw.real {x | x i = true}| ∂oppositeLaw = 0 := by
-  refine Finset.sum_eq_zero fun i _ ↦ integral_abs_condExp_sub_eq_zero
+  refine Finset.sum_eq_zero fun i _ ↦ integral_abs_condExp_sub_eq_zero_of_ae_eq_const
     (c := ![1, 1, 0] i) (measurable_of_finite _) ?_ i
   filter_upwards [ae_eq_oppositeLaw] with x ⟨h₁, h₂⟩
   have h₀ : ({0}ᶜ : Finset (Fin 3)) = {1, 2} := by decide
@@ -216,22 +187,22 @@ theorem sum_integral_abs_condExp_sub_oppositeLaw :
     ∑ i, ∫ x, |oppositeLaw[fun x ↦ ((x i).toNat : ℝ) | MeasurableSpace.comap
       (fun (x : Fin 3 → Bool) (j : {j // j ∉ nbhd i}) ↦ x j) inferInstance] x -
         oppositeLaw.real {x | x i = true}| ∂oppositeLaw = 1 := by
-  have : IsEmpty {j // j ∉ nbhd 2} := ⟨fun j ↦ j.property (by simp [nbhd])⟩
+  have : IsEmpty {j // j ∉ nbhd 2} := ⟨fun j ↦ j.property (by simp)⟩
   rw [Fin.sum_univ_three,
-    integral_abs_condExp_sub_eq_half (j := 1) (by simp [nbhd])
-      (ae_eq_oppositeLaw.mono fun x hx ↦ hx.1) (by simp),
-    integral_abs_condExp_sub_eq_half (j := 0) (by simp [nbhd])
-      (ae_eq_oppositeLaw.mono fun x hx ↦ hx.1.symm) (by simp),
-    integral_abs_condExp_sub_eq_zero (c := isEmptyElim) (measurable_of_finite _)
+    integral_abs_condExp_sub_eq_of_ae_eq (j := 1) (by simp)
+      (ae_eq_oppositeLaw.mono fun x hx ↦ hx.1),
+    integral_abs_condExp_sub_eq_of_ae_eq (j := 0) (by simp)
+      (ae_eq_oppositeLaw.mono fun x hx ↦ hx.1.symm),
+    integral_abs_condExp_sub_eq_zero_of_ae_eq_const (c := isEmptyElim) (measurable_of_finite _)
       (.of_forall fun x ↦ Subsingleton.elim _ _)]
   norm_num
 
-/-- The terms `b₁ = 5/4` and `b₂ = 0` of `oppositeLaw`. -/
+/-- The terms `b₁` and `b₂` of `oppositeLaw` satisfy `b₁ + b₂ = 5/4`. -/
 theorem sum_add_sum_erase_oppositeLaw :
     ∑ i, ∑ j ∈ nbhd i, oppositeLaw.real {x | x i = true} * oppositeLaw.real {x | x j = true} +
       ∑ i, ∑ j ∈ (nbhd i).erase i, oppositeLaw.real {x | x i = true ∧ x j = true} = 5 / 4 := by
   have h : (Finset.univ : Finset (Fin 3)).erase 2 = {0, 1} := by decide
-  simp [Fin.sum_univ_three, nbhd, h, oppositeLaw_real_apply, Set.indicator]
+  simp [Fin.sum_univ_three, h, oppositeLaw_real_apply, Set.indicator]
   norm_num
 
 /-- The bound of Arratia, Goldstein and Gordon with the term `b₃′ = 0`, for `oppositeLaw`. -/

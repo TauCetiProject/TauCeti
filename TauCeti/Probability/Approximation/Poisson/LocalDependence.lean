@@ -42,6 +42,10 @@ The number of occurrences `TauCeti.Probability.occurrences` and the intensity
   and Gordon with the term `b₃′`.
 * `TauCeti.Probability.integral_abs_condExp_sum_compl_sub_le`: the inequality `b₃′ ≤ b₃`, for each
   index.
+* `TauCeti.Probability.integral_abs_condExp_sub_eq_of_ae_eq` and
+  `TauCeti.Probability.integral_abs_condExp_sub_eq_zero_of_ae_eq_const`: the summand of `b₃` for an
+  indicator that is almost surely equal to one outside its neighbourhood, and the summand of `b₃` or
+  `b₃′` when the conditioning variable is almost surely constant.
 * `TauCeti.Probability.tvDist_le_of_neighbourhoods`: the theorem with the term `b₃`.
 * `TauCeti.Probability.tvDist_le_of_dependencyNeighbourhoods`: the local dependence theorem of
   Arratia, Goldstein and Gordon, with `b₃ = 0`.
@@ -127,7 +131,7 @@ private theorem exists_stein_decomposition [DecidableEq ι] {N : Finset ι} {i :
 /-- The Chen-Stein bound for one index `i ∈ N`, for a function `f` with Lipschitz constant `D`, up
 to the mean of `(pᵢ - xᵢ) f(V + 1)`, where `V` is the count outside `N`. -/
 private theorem abs_integral_stein_summand_le [DecidableEq ι] {ξ : Measure (ι → Bool)}
-    [IsProbabilityMeasure ξ] {N : Finset ι} {i : ι} (hi : i ∈ N)
+    [IsFiniteMeasure ξ] {N : Finset ι} {i : ι} (hi : i ∈ N)
     {f : ℕ → ℝ} {D : ℝ} (hf : ∀ m n : ℕ, |f m - f n| ≤ D * |(m : ℝ) - n|) :
     |∫ x, (ξ.real {x | x i = true} * f (occurrences x + 1) -
         (x i).toNat * f (occurrences x)) ∂ξ| ≤
@@ -153,7 +157,7 @@ private theorem abs_integral_stein_summand_le [DecidableEq ι] {ξ : Measure (ι
 the means of `(pᵢ - xᵢ) f(Vᵢ + 1)`, where `Vᵢ` is the count outside `N i`:
 `|E[λ f(W + 1) - W f(W)]| ≤ D (b₁ + b₂) + ∑ᵢ |E[(pᵢ - xᵢ) f(Vᵢ + 1)]|`. -/
 private theorem abs_integral_stein_le_add [DecidableEq ι] {ξ : Measure (ι → Bool)}
-    [IsProbabilityMeasure ξ] {N : ι → Finset ι} (hN : ∀ i, i ∈ N i)
+    [IsFiniteMeasure ξ] {N : ι → Finset ι} (hN : ∀ i, i ∈ N i)
     {f : ℕ → ℝ} {D : ℝ} (hf : ∀ m n : ℕ, |f m - f n| ≤ D * |(m : ℝ) - n|) :
     |∫ x, ((intensity ξ : ℝ) * f (occurrences x + 1) - occurrences x * f (occurrences x)) ∂ξ| ≤
       D * (∑ i, ∑ j ∈ N i, ξ.real {x | x i = true} * ξ.real {x | x j = true} +
@@ -171,7 +175,7 @@ private theorem abs_integral_stein_le_add [DecidableEq ι] {ξ : Measure (ι →
 is at most `M` times the mean distance between `pᵢ` and the conditional expectation of `xᵢ` given
 `V`. -/
 private theorem abs_integral_sub_toNat_mul_le [DecidableEq ι] {ξ : Measure (ι → Bool)}
-    [IsProbabilityMeasure ξ] {N : Finset ι} {i : ι} {g : ℕ → ℝ} {M : ℝ}
+    [IsFiniteMeasure ξ] {N : Finset ι} {i : ι} {g : ℕ → ℝ} {M : ℝ}
     (hg : ∀ n, |g n| ≤ M) :
     |∫ x, (ξ.real {x | x i = true} - (x i).toNat) *
         g (occurrences fun j ↦ if j ∈ N then false else x j) ∂ξ| ≤
@@ -225,6 +229,62 @@ theorem integral_abs_condExp_sum_compl_sub_le [DecidableEq ι] (ξ : Measure (ι
     (Measurable.of_eval fun j ↦ measurable_pi_apply j.val).comap_le f
     aestronglyMeasurable_const
 
+omit [Fintype ι] in
+/-- If the `i`-th indicator is almost surely determined by the σ-algebra `m`, the mean distance
+between its conditional expectation given `m` and its probability `p` is `2 p (1 - p)`. -/
+theorem integral_abs_condExp_sub_eq_of_aestronglyMeasurable {ξ : Measure (ι → Bool)}
+    [IsProbabilityMeasure ξ] {m : MeasurableSpace (ι → Bool)} (hm : m ≤ MeasurableSpace.pi) {i : ι}
+    (hi : AEStronglyMeasurable[m] (fun x : ι → Bool ↦ ((x i).toNat : ℝ)) ξ) :
+    ∫ x, |ξ[fun x ↦ ((x i).toNat : ℝ) | m] x - ξ.real {x | x i = true}| ∂ξ =
+      2 * ξ.real {x | x i = true} * (1 - ξ.real {x | x i = true}) := by
+  have h₀ : 0 ≤ ξ.real {x | x i = true} := measureReal_nonneg
+  have h₁ : ξ.real {x | x i = true} ≤ 1 := measureReal_le_one
+  have hint : Integrable (fun x : ι → Bool ↦ ((x i).toNat : ℝ)) ξ :=
+    .of_bound (hi.mono hm) 1 (.of_forall fun x ↦ by cases x i <;> simp)
+  have habs : ∀ᵐ x ∂ξ, |ξ[fun x ↦ ((x i).toNat : ℝ) | m] x - ξ.real {x | x i = true}| =
+      ξ.real {x | x i = true} + (1 - 2 * ξ.real {x | x i = true}) * (x i).toNat := by
+    filter_upwards [condExp_of_aestronglyMeasurable' hm hi hint] with x hx
+    rw [hx]
+    cases x i
+    · simp [abs_of_nonneg h₀]
+    · rw [Bool.toNat_true, Nat.cast_one, abs_of_nonneg (by linarith)]
+      ring
+  rw [integral_congr_ae habs, integral_add (integrable_const _) (hint.const_mul _),
+    integral_const_mul, integral_toNat_apply, integral_const, probReal_univ, one_smul]
+  ring
+
+omit [Fintype ι] in
+/-- If the `i`-th indicator is almost surely equal to an indicator outside `N`, the mean distance
+between its conditional expectation given the indicators outside `N` and its probability `p` is
+`2 p (1 - p)`. For `N` the neighbourhood of `i`, this is the `i`-th summand of the term `b₃` of
+Arratia, Goldstein and Gordon. -/
+theorem integral_abs_condExp_sub_eq_of_ae_eq {ξ : Measure (ι → Bool)} [IsProbabilityMeasure ξ]
+    {N : Finset ι} {i j : ι} (hj : j ∉ N) (hij : ∀ᵐ x ∂ξ, x i = x j) :
+    ∫ x, |ξ[fun x ↦ ((x i).toNat : ℝ) | MeasurableSpace.comap
+      (fun (x : ι → Bool) (j : {j // j ∉ N}) ↦ x j) inferInstance] x -
+        ξ.real {x | x i = true}| ∂ξ =
+      2 * ξ.real {x | x i = true} * (1 - ξ.real {x | x i = true}) := by
+  refine integral_abs_condExp_sub_eq_of_aestronglyMeasurable
+    (Measurable.of_eval fun j ↦ measurable_pi_apply j.val).comap_le ?_
+  exact ⟨fun x ↦ ((x j).toNat : ℝ),
+    ((measurable_of_finite fun b : Bool ↦ (b.toNat : ℝ)).comp <|
+      (measurable_pi_apply (⟨j, hj⟩ : {j // j ∉ N})).comp
+        (comap_measurable fun (x : ι → Bool) (j : {j // j ∉ N}) ↦ x j)).stronglyMeasurable,
+    hij.mono fun x hx ↦ congrArg (fun b : Bool ↦ (b.toNat : ℝ)) hx⟩
+
+omit [Fintype ι] in
+/-- The conditional expectation of an indicator given an almost surely constant random element `V`
+is almost surely its probability, so their mean distance is `0`. -/
+theorem integral_abs_condExp_sub_eq_zero_of_ae_eq_const {β : Type*} [MeasurableSpace β]
+    {ξ : Measure (ι → Bool)} [IsProbabilityMeasure ξ] {V : (ι → Bool) → β} (hV : Measurable V)
+    {c : β} (hc : ∀ᵐ x ∂ξ, V x = c) (i : ι) :
+    ∫ x, |ξ[fun x ↦ ((x i).toNat : ℝ) | MeasurableSpace.comap V inferInstance] x -
+      ξ.real {x | x i = true}| ∂ξ = 0 := by
+  refine integral_eq_zero_of_ae ?_
+  filter_upwards [TauCeti.MeasureTheory.condExp_comap_ae_eq_average_of_ae_eq_const hV hc
+    fun x ↦ ((x i).toNat : ℝ)] with x hx
+  simp [hx, average_eq_integral, integral_toNat_apply]
+
 /-- **The Chen-Stein estimate of Arratia, Goldstein and Gordon** with the term `b₃′`, for a test
 function `f` with Lipschitz constant `D` and `|f(n + 1)| ≤ M` for every `n`. Let `ξ` be the law of a
 family of indicators and let each `i` lie in its neighbourhood `N i`, with no independence
@@ -235,9 +295,10 @@ assumed. With `W` the number of occurrences, `λ` the intensity, `pᵢ = P(xᵢ 
 `|E[λ f(W + 1) - W f(W)]| ≤ D (b₁ + b₂) + M b₃′`.
 
 Applied to the solutions of the Stein equation of the Poisson law, this bounds the distance
-between the law of `W` and `Po(λ)`. -/
+between the law of `W` and `Po(λ)`. The estimate holds for every finite measure `ξ`, with
+expectations read as integrals. -/
 theorem abs_integral_stein_le_of_neighbourhoods [DecidableEq ι] (ξ : Measure (ι → Bool))
-    [IsProbabilityMeasure ξ] (N : ι → Finset ι) (hN : ∀ i, i ∈ N i) {f : ℕ → ℝ} {D M : ℝ}
+    [IsFiniteMeasure ξ] (N : ι → Finset ι) (hN : ∀ i, i ∈ N i) {f : ℕ → ℝ} {D M : ℝ}
     (hf : ∀ m n : ℕ, |f m - f n| ≤ D * |(m : ℝ) - n|) (hM : ∀ n : ℕ, |f (n + 1)| ≤ M) :
     |∫ x, ((intensity ξ : ℝ) * f (occurrences x + 1) - occurrences x * f (occurrences x)) ∂ξ| ≤
       D * (∑ i, ∑ j ∈ N i, ξ.real {x | x i = true} * ξ.real {x | x j = true} +
