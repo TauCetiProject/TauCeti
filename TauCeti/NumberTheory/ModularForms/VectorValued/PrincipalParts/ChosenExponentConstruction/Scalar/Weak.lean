@@ -38,10 +38,15 @@ theorem isVectorWeakForm_of_scalar_weak {k : ℤ} {f : ℍ → ℂ}
     exact exists_strip_exp_bound_of_continuous_isBigO hf.mdifferentiable.continuous
       ⟨D, hD'⟩ a b C hC
 
-/-- A level-one modular form as an element of the same actual weak-form space. -/
-def scalarWeakOfModularForm {k : ℤ} (f : _root_.ModularForm 𝒮ℒ k) :
+/-- A level-one modular form as an element of the same actual weak-form space. It takes the
+modular form as its explicit argument, so it lives in Mathlib's root `ModularForm` namespace. -/
+def _root_.ModularForm.toScalarWeakSpace {k : ℤ} (f : _root_.ModularForm 𝒮ℒ k) :
     (actualPrincipalFamily k (1 : Representation 1)).weakSpace :=
   ⟨fun τ _ ↦ f τ, ((actualPrincipalFamily k (1 : Representation 1)).exact_weakSpace _).mpr
     (isVectorWeakForm_of_scalar_weak f.isWeakForm_top)⟩
+
+@[simp] theorem _root_.ModularForm.toScalarWeakSpace_val {k : ℤ} (f : _root_.ModularForm 𝒮ℒ k) :
+    f.toScalarWeakSpace.val = fun τ _ ↦ f τ := by
+  simp only [ModularForm.toScalarWeakSpace]
 
 end TauCeti.ModularForm.VectorValued

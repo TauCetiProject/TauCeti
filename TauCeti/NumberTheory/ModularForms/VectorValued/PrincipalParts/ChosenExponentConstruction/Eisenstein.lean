@@ -28,19 +28,18 @@ open scoped MatrixGroups
 
 namespace TauCeti.ModularForm.VectorValued
 
-/-- A level-one modular form with nonzero constant term realizes all initial scalar parts. -/
-theorem scalar_principalMap_zero_surjective_of_modularForm {k : ℤ}
+/-- A level-one modular form with nonzero constant term realizes all initial scalar parts. It
+takes the modular form as its explicit argument, so it lives in Mathlib's root `ModularForm`
+namespace. -/
+theorem _root_.ModularForm.scalar_principalMap_zero_surjective {k : ℤ}
     (f : _root_.ModularForm 𝒮ℒ k) (hconst : (qExpansion 1 f).coeff 0 ≠ 0) :
     Surjective ((actualPrincipalFamily k (1 : Representation 1)).principalMap (scalarExponent 0)) := by
-  let S := actualPrincipalFamily k (1 : Representation 1)
-  let G : S.weakSpace := ⟨fun τ _ ↦ f τ, (S.exact_weakSpace _).mpr
-    (isVectorWeakForm_of_scalar_weak f.isWeakForm_top)⟩
-  have hgauge : gaugeComponent (scalarExponent 0).value G.val 0 = f := by
+  have hgauge : gaugeComponent (scalarExponent 0).value f.toScalarWeakSpace.val 0 = f := by
     funext τ
-    simp [G, scalarExponent, gaugeComponent_apply]
+    simp [scalarExponent, gaugeComponent_apply]
   have han := ModularFormClass.analyticAt_cuspFunction_zero f one_pos one_mem_strictPeriods_SL
   have hseries := UpperHalfPlane.laurentQExpansion_of_analyticAt han
-  apply principalMap_surjective_of_scalar_multiplier (scalarExponent 0) G
+  apply principalMap_surjective_of_scalar_multiplier (scalarExponent 0) f.toScalarWeakSpace
   · rw [hgauge]
     intro hz
     have hc := congrArg (fun g : LaurentSeries ℂ ↦ g.coeff 0) hseries
@@ -101,7 +100,7 @@ theorem scalar_principalMap_high_injective_of_zero_injective {k : ℤ}
 theorem scalar_principalMap_zero_surjective_of_even_weight {n : ℕ} (hn : 3 ≤ n) (he : Even n) :
     Surjective ((actualPrincipalFamily (n : ℤ) (1 : Representation 1)).principalMap
       (scalarExponent 0)) := by
-  apply scalar_principalMap_zero_surjective_of_modularForm (_root_.ModularForm.E hn)
+  apply (_root_.ModularForm.E hn).scalar_principalMap_zero_surjective
   have hc : (qExpansion 1 (_root_.ModularForm.E hn)).coeff 0 = 1 := by
     simpa using congrArg (fun g : PowerSeries ℂ ↦ g.coeff 0)
       (TauCeti.ModularForm.map_eisensteinQExpansionRat_eq_qExpansion_E hn he).symm

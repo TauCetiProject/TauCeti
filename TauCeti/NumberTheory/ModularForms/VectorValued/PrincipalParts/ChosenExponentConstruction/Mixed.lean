@@ -239,9 +239,7 @@ def mixedConditionalInputs :
 
 /-- The concrete native `E₄, η^8` pair in the actual mixed carrier. -/
 def mixedEisensteinEtaWeak : (actualPrincipalFamily 4 mixedRepresentation).weakSpace :=
-  mixedPair ⟨fun τ _ ↦ _root_.ModularForm.E₄ τ,
-    ((actualPrincipalFamily 4 (1 : Representation 1)).exact_weakSpace _).mpr
-      (isVectorWeakForm_of_scalar_weak _root_.ModularForm.E₄.isWeakForm_top)⟩ (etaWeak 4)
+  mixedPair _root_.ModularForm.E₄.toScalarWeakSpace (etaWeak 4)
 
 /-- The actual mixed witness has a nonzero eta component at every point of the upper half-plane. -/
 theorem mixedEisensteinEtaWeak_second_ne_zero (τ : ℍ) :
