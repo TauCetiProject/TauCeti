@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Differentials.VectorField
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.VectorField.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.DualNumber.Sections
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Affine
 import TauCeti.AlgebraicGeometry.Morphisms.FormallySmooth.Lift.Torsor

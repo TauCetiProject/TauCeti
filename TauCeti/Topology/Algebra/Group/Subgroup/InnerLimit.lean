@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import TauCeti.Topology.Sets.OuterInnerLimit
+public import TauCeti.Topology.Algebra.Group.Connected
 import Mathlib.Order.Filter.AtTopBot.Group
 
 /-!
@@ -18,8 +19,10 @@ is a closed subgroup. This also holds for additive subgroups.
 
 Let `w` map an ordered additive commutative group into a topological group.
 If `w` sends sums to products, its image normalizes the inner limit along
-`atTop` of the conjugates of any subgroup by `w t`. In the measure classification
-argument, the identity component of this limit helps control unipotent symmetries.
+`atTop` of the conjugates of any subgroup by `w t`. The image also normalizes the identity
+component of this limit. A closed set that contains the conjugates for
+arbitrarily large parameters contains this component. These facts help control
+unipotent symmetries.
 
 ## References
 
@@ -106,5 +109,35 @@ theorem mem_normalizer_innerLimit_map_conj (V : Subgroup G)
     rintro _ ⟨a, rfl⟩ x hx
     exact hc a.toAdd hx
   exact hφ ⟨Multiplicative.ofAdd s, rfl⟩
+
+/-- The identity component of the inner limit of conjugates by `a i` as `i` tends to infinity. -/
+noncomputable abbrev connectedConjugateLimit {I : Type*} [Preorder I] (V : Subgroup G)
+    (a : I → G) : Subgroup G :=
+  (innerLimit atTop (fun i ↦ V.map (MulAut.conj (a i)).toMonoidHom)).ambientConnectedComponentOfOne
+
+/-- If a closed set contains the conjugates frequently along `atTop`,
+it contains the identity component of their inner limit. -/
+theorem connectedConjugateLimit_subset {I : Type*} [Preorder I]
+    (V : Subgroup G) {a : I → G} {S : Set G} (hs : IsClosed S)
+    (h : ∃ᶠ i in atTop, ∀ v ∈ V, a i * v * (a i)⁻¹ ∈ S) :
+    (connectedConjugateLimit V a : Set G) ⊆ S := by
+  let H (i : I) := V.map (MulAut.conj (a i)).toMonoidHom
+  refine (SetLike.coe_subset_coe.mpr
+    (ambientConnectedComponentOfOne_le (innerLimit atTop H))).trans ?_
+  rw [coe_innerLimit]
+  refine hs.innerLimit_subset (h.mono fun i hi ↦ ?_)
+  simp only [H, coe_map, image_subset_iff]
+  intro v hv
+  rw [mem_preimage, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+  exact hi v hv
+
+/-- A map that takes sums to products normalizes the identity component of the
+inner limit of the conjugates. It need not be continuous. -/
+theorem mem_normalizer_connectedConjugateLimit (V : Subgroup G)
+    (hm : ∀ s t, w (s + t) = w s * w t) (s : T) :
+    w s ∈ normalizer (connectedConjugateLimit V w : Set G) := by
+  let H := innerLimit atTop (fun t ↦ V.map (MulAut.conj (w t)).toMonoidHom)
+  exact H.normalizer_le_normalizer_ambientConnectedComponentOfOne
+    (mem_normalizer_innerLimit_map_conj V hm s)
 
 end Subgroup

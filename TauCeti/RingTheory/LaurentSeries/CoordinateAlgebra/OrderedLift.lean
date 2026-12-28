@@ -9,7 +9,7 @@ public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Order.Prod.Lex.Basic
 import Mathlib.RingTheory.MvPolynomial.Ideal
 public import TauCeti.Algebra.BigOperators.Finsupp.StandardMonomial
-public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Basic
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential.Basic
 import TauCeti.Order.Filter.AtTopBot.Group
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
@@ -46,9 +46,13 @@ right. Ties are broken by a linear order on `ι`. The map is not multiplicative 
 * `TauCeti.LaurentCoordinateAlgebra.orderedLift_mem`: compatibility with the stages; if the
   `x (i,j)` with `j < -N` lie in a closed left ideal, then so do the values on the kernel of the
   projection to the stage `N`.
+* `TauCeti.LaurentCoordinateAlgebra.orderedLift_mem_subalgebra`: the values lie in every closed
+  subalgebra which contains the `x (i,j)`.
 * `TauCeti.LaurentCoordinateAlgebra.map_orderedLift`: a continuous homomorphism `A → B` such that
   the images of the `x (i,j)` are the values on the `q_(i,j)` of a continuous homomorphism `F → B`
   carries the ordered substitution to this homomorphism.
+* `TauCeti.LaurentCoordinateAlgebra.map_d_eq_map_orderedLift`: the values at exact differentials
+  `dz` of a map on the continuous differentials, in terms of the ordered substitution in `z`.
 
 ## References
 
@@ -245,6 +249,21 @@ theorem orderedLift_mem {U : Submodule A A} (hUc : IsClosed (U : Set A)) {N : �
   rw [orderedLift, extendLinear_ofMvPolynomial]
   exact orderedLiftPoly_mem hU hg
 
+/-- The ordered substitution takes its values in every closed subalgebra which contains the
+elements `x (i,j)`. -/
+theorem orderedLift_mem_subalgebra {S : Subalgebra k A} (hS : IsClosed (S : Set A))
+    (hxS : ∀ p, x p ∈ S) (f : LaurentCoordinateAlgebra ι k) : orderedLift x hx f ∈ S := by
+  refine denseRange_ofMvPolynomial.induction_on (p := fun f ↦ orderedLift x hx f ∈ S) f
+    (hS.preimage (orderedLift x hx).continuous) fun g ↦ ?_
+  have hle : Submodule.span k (Set.range (orderedProd x)) ≤ Subalgebra.toSubmodule S := by
+    rw [Submodule.span_le, Set.range_subset_iff]
+    intro m
+    rw [orderedProd_eq_prod_map_orderedFactors]
+    exact S.list_prod_mem (by simpa using fun i j _ ↦ hxS (i, j))
+  have := IsLinearTopology.continuousConstSMul_of_isScalarTower k A A
+  rw [orderedLift, extendLinear_ofMvPolynomial]
+  exact hle (((basisMonomials (ι × ℤ) k).constr_range k).le (LinearMap.mem_range_self _ g))
+
 /-- **The ordered substitution lifts homomorphisms.** Let `π : A → B` be a continuous homomorphism
 to a Hausdorff algebra, and `c` a continuous homomorphism from the coordinate algebra to `B`. If
 `x (i,j)` lifts `c q_(i,j)`, then the ordered substitution lifts `c`. -/
@@ -262,5 +281,52 @@ theorem map_orderedLift {B : Type*} [Semiring B] [Algebra k B] [TopologicalSpace
       simpa only [orderedProd_coord] using map_orderedProd c (fun p ↦ coord p.1 p.2) m
     simpa using h₁.trans h₂.symm
   exact LinearMap.congr_fun h f
+
+/-- **Exact differentials and the ordered substitution.** Let the elements `x (i,j)` lie in a
+subalgebra `S` of `A` which contains the values of their ordered substitution. Let `D` be a
+continuous map on the continuous differentials, semilinear along `σ`, and let `E` be a continuous
+linear map on `S` with `D (dq_(i,j)) = E (x (i,j))` which satisfies the Leibniz rule for products
+`x (i,j) * v`, where `v` corresponds to an element of the coordinate algebra under a multiplicative
+map `τ` with `τ (x (i,j)) = σ q_(i,j)`. Then `D (dz)` is the value of `E` at the ordered
+substitution in `z`, for all `z`. -/
+theorem map_d_eq_map_orderedLift {R M : Type*} [Semiring R] [AddCommMonoid M] [Module k M]
+    [Module R M] [TopologicalSpace M] [T2Space M] {σ : LaurentCoordinateAlgebra ι k →+* R}
+    (hσ : ∀ (r : k) (m : M), σ (algebraMap k _ r) • m = r • m)
+    {D : CompletedDifferential ι k →ₛₗ[σ] M} (hD : Continuous D) {S : Subalgebra k A}
+    {E : S →ₗ[k] M} (hE : Continuous E) (hE₁ : E 1 = 0) (τ : S →* R) {x : ι × ℤ → S}
+    (hx : Tendsto (fun p ↦ (x p : A)) (comap Prod.snd atBot) (𝓝 0))
+    (hτ : ∀ p, τ (x p) = σ (coord p.1 p.2)) (hDE : ∀ p, D (d ι k (coord p.1 p.2)) = E (x p))
+    (hmul : ∀ p v f, τ v = σ f → E (x p * v) = σ (coord p.1 p.2) • E v + σ f • E (x p))
+    (hS : ∀ z : LaurentCoordinateAlgebra ι k, orderedLift _ hx z ∈ S)
+    (z : LaurentCoordinateAlgebra ι k) : D (d ι k z) = E ⟨orderedLift _ hx z, hS z⟩ := by
+  -- both sides are continuous and linear over `k` in `z`
+  let s : LaurentCoordinateAlgebra ι k →ₗ[k] S :=
+    (orderedLift _ hx).toLinearMap.codRestrict (Subalgebra.toSubmodule S) hS
+  let φ : LaurentCoordinateAlgebra ι k →ₗ[k] M :=
+    { toFun := fun z ↦ D (d ι k z)
+      map_add' := fun z₁ z₂ ↦ by rw [map_add, map_add]
+      map_smul' := fun r z ↦ by
+        rw [Derivation.map_smul, ← algebraMap_smul (LaurentCoordinateAlgebra ι k) r, map_smulₛₗ,
+          hσ, RingHom.id_apply] }
+  -- on products of coordinates the claim follows from the Leibniz rule
+  have hprod (l : List (ι × ℤ)) :
+      D (d ι k (l.map fun p ↦ coord p.1 p.2).prod) = E (l.map x).prod := by
+    induction l with
+    | nil => simp [hE₁]
+    | cons p l ih =>
+      have hl : τ (l.map x).prod = σ (l.map fun p ↦ coord p.1 p.2).prod := by
+        simp only [map_list_prod, List.map_map, Function.comp_def, hτ]
+      rw [List.map_cons, List.prod_cons, List.map_cons, List.prod_cons, Derivation.leibniz, map_add,
+        map_smulₛₗ, map_smulₛₗ, ih, hDE, hmul p _ _ hl]
+  refine LinearMap.congr_fun (linearMap_ext_of_continuous (φ := φ) (ψ := E ∘ₗ s)
+    (hD.comp continuous_d) (hE.comp ((orderedLift _ hx).continuous.subtype_mk hS)) fun m ↦ ?_) z
+  have hsm : s (ofMvPolynomial ι k (monomial m 1)) = ((orderedFactors m).map x).prod := by
+    refine Subtype.ext ((orderedLift_monomial hx m).trans ?_)
+    rw [← orderedProd_eq_prod_map_orderedFactors]
+    exact (map_orderedProd S.val x m).symm
+  rw [LinearMap.comp_apply, hsm, ← hprod, ← orderedProd_eq_prod_map_orderedFactors,
+    orderedProd_coord]
+  -- `φ` is defined as `z ↦ D (dz)`
+  rfl
 
 end TauCeti.LaurentCoordinateAlgebra

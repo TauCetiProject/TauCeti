@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
-import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Distortion.Uniform
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 
 /-!
@@ -58,48 +58,8 @@ theorem eventually_norm_mfderiv_riemannianExp_bounds (p : M) {c : ℝ} (hc : 1 <
     ∀ᶠ v in 𝓝 (0 : TangentSpace I p), ∀ w : TangentSpace I p,
       c⁻¹ * ‖w‖ ≤ ‖mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v w‖ ∧
       ‖mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v w‖ ≤ c * ‖w‖ := by
-  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := E)
-      (V := fun x : M ↦ TangentSpace I x)
-  have hcont := (contMDiffOn_riemannianExp (I := I) (M := M) p).continuousOn_norm_mfderiv_apply
-    (by simp) (isOpen_expDomain p)
-  have hunit : ∀ᶠ v in 𝓝 (0 : TangentSpace I p), ∀ w ∈ Metric.sphere (0 : TangentSpace I p) 1,
-      c⁻¹ < ‖mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v w‖ ∧
-      ‖mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v w‖ < c := by
-    apply (isCompact_sphere (0 : TangentSpace I p) 1).eventually_forall_of_forall_eventually
-    intro w hw
-    have hn : ‖w‖ = 1 := by simpa only [Metric.mem_sphere, dist_zero_right] using hw
-    have hz : expDomain I M p ×ˢ (univ : Set (TangentSpace I p)) ∈ 𝓝 (0, w) :=
-      (isOpen_expDomain p).prod isOpen_univ |>.mem_nhds ⟨zero_mem_expDomain p, mem_univ w⟩
-    refine (hcont.continuousAt hz).eventually (p := fun y ↦ c⁻¹ < y ∧ y < c) ?_
-    simp only [mfderiv_riemannianExp_apply_zero]
-    rw [riemannianExp_zero, hn]
-    exact Ioo_mem_nhds (inv_lt_one_of_one_lt₀ hc) hc
-  filter_upwards [hunit] with v hv w
-  -- Compose with the canonical identification of the tangent space of a normed space;
-  -- this exposes linearity with the fixed source norm rather than its tangent-space copy.
-  let A := (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v).comp
-    (NormedSpace.fromTangentSpace v).symm.toContinuousLinearMap
-  have hA (z : TangentSpace I p) : A z =
-      mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v z := by
-    simp only [A, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-      NormedSpace.fromTangentSpace_symm_apply]
-  rw [← hA]
-  by_cases hw : w = 0
-  · simp [hw]
-  have hn : 0 < ‖w‖ := norm_pos_iff.mpr hw
-  let u := ‖w‖⁻¹ • w
-  have hu : u ∈ Metric.sphere (0 : TangentSpace I p) 1 := by
-    simp [u, norm_smul, hn.ne']
-  have hwu : w = ‖w‖ • u := by simp [u, smul_smul, hn.ne']
-  have h := hv u hu
-  rw [← hA] at h
-  have hAw := A.map_smul ‖w‖ u
-  rw [← hwu] at hAw
-  rw [hAw, norm_smul, Real.norm_eq_abs, abs_of_pos hn]
-  constructor
-  · nlinarith [mul_le_mul_of_nonneg_left h.1.le hn.le]
-  · nlinarith [mul_le_mul_of_nonneg_left h.2.le hn.le]
+  filter_upwards [((FiberBundle.continuous_totalSpaceMk E (TangentSpace I) p).tendsto 0).eventually
+    (eventually_norm_mfderiv_riemannianExp_bounds_tangentBundle p hc)] with v hv using hv.2
 
 /-- Every point has a normal ball on which the differentials of both the exponential map
 and its inverse logarithm distort norms by at most a prescribed factor greater than one. -/

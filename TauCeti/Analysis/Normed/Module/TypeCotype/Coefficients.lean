@@ -13,9 +13,6 @@ import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Analysis.Normed.Module.TypeCotype.Bochner
 import TauCeti.Analysis.Normed.Module.TypeCotype.ContinuousMap
 import TauCeti.MeasureTheory.Function.Lorentz.JointTail
-import TauCeti.MeasureTheory.Function.Lp.PiLp
-import TauCeti.MeasureTheory.Function.LpSeminorm.Count
-import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
 import TauCeti.Probability.RandomSums.FiniteSpace
 import TauCeti.Probability.RandomSums.Norm.Synthesis
 import TauCeti.Probability.RandomSums.UnitRandomization
@@ -282,12 +279,12 @@ variable {𝕜 E Ω : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜}
   [IsProbabilityMeasure ν] {q : ℝ} [MeasurableSpace Ω] {μ : Measure Ω}
 
-/-- On disjoint measurable sets of measure `b`, unit coefficients on the `i`-th set turn the random
-norm of a tuple into a function whose `L^q` norm is `b ^ (1 / q)` times the `ℓ^q` norm of the
-tuple, for a law with `q`-th moment one. -/
+/-- On disjoint measurable sets of finite measure `b`, unit coefficients on the `i`-th set turn the
+random norm of a tuple into a function whose `L^q` norm is `b ^ (1 / q)` times the `ℓ^q` norm of
+the tuple, for a law with `q`-th moment one. -/
 private theorem eLpNorm_lawNorm_indicator_one_smul (hν : eLpNorm id (.ofReal q) ν = 1)
     (hq : 1 ≤ q) {n : ℕ} {s : Fin n → Set Ω} {b : ℝ≥0∞} (hsm : ∀ i, MeasurableSet (s i))
-    (hsd : Pairwise (Disjoint on s)) (hs : ∀ i, μ (s i) = b) (x : Fin n → E) :
+    (hsd : Pairwise (Disjoint on s)) (hs : ∀ i, μ (s i) = b) (hb : b ≠ ∞) (x : Fin n → E) :
     eLpNorm (fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ (s i).indicator (fun _ ↦ (1 : 𝕜)) w • x i))
       (.ofReal q) μ = b ^ (1 / q) * ENNReal.ofReal ‖WithLp.toLp (.ofReal q) x‖ := by
   classical
@@ -307,10 +304,10 @@ private theorem eLpNorm_lawNorm_indicator_one_smul (hν : eLpNorm id (.ofReal q)
     rw [htuple, Finset.comp_sum_indicator hsd (fun i ↦ Pi.single i (x i))
       (φ := lawNorm ν (.ofReal q)) lawNorm_zero w]
     simp only [hmeas.lawNorm_single, hν, one_mul]
-  rw [hg, eLpNorm_sum_indicator_const hp0 ENNReal.ofReal_ne_top hsm hsd, ofReal_norm,
-    ← eLpNorm_count_eq_enorm_toLp, eLpNorm_count_eq_tsum hp0 ENNReal.ofReal_ne_top, tsum_fintype]
-  simp only [hs, ← Finset.mul_sum, ENNReal.toReal_ofReal (zero_le_one.trans hq), one_div]
-  exact ENNReal.mul_rpow_of_nonneg _ _ (by positivity)
+  have hμs (i : Fin n) : μ (s i) ≠ ∞ := (hs i).trans_ne hb
+  rw [hg, ← eNorm_sum_indicatorConstLp_eq_eLpNorm hsm hμs hsd,
+    eNorm_sum_indicatorConstLp_of_forall_measure_eq hp0 ENNReal.ofReal_ne_top hsm hμs hsd hs,
+    ENNReal.toReal_ofReal (zero_le_one.trans hq)]
 
 /-- **Cotype from disjoint tests.** Let `ν` have `q`-th moment one, and let the measure space carry,
 for every `n`, `n` pairwise disjoint measurable sets of a common positive finite measure. If the
@@ -342,7 +339,7 @@ theorem cot_le_of_forall_eLpNorm_lawNorm_smul_le (hν : eLpNorm id (.ofReal q) �
       eNorm_ne_top (by rw [hs i]; exact hb)
   have hJ := setLIntegral_iSup_measure_indicator_le (μ := μ) hq0 (fun i ↦ (hs i).le) (1 : 𝕜)
   rw [eNorm_one, one_mul] at hJ
-  have h := (eLpNorm_lawNorm_indicator_one_smul hν hq hsm hsd hs x).symm.trans_le
+  have h := (eLpNorm_lawNorm_indicator_one_smul hν hq hsm hsd hs hb x).symm.trans_le
     ((hA n _ hf x).trans (mul_le_mul' le_rfl hJ))
   rw [mul_comm (b ^ (1 / q))] at h
   exact (ENNReal.mul_le_mul_iff_left hb0' hb').1 h

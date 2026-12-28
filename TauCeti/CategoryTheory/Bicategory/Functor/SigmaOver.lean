@@ -119,6 +119,34 @@ def pullId {X : Over S} (e : X ⟶ X) (h : e = 𝟙 X) (x : F.obj (.mk (op X))) 
   (Cat.Hom.toNatIso (F.mapId' e.op.toLoc (by rw [h]; rfl))).app x
 
 variable (F) in
+/-- The morphism `pullComp` is a component of the composition comparison of `F`. -/
+lemma pullComp_hom {X Y Z : Over S} (φ : X ⟶ Y) (ψ : Y ⟶ Z) (χ : X ⟶ Z) (h : φ ≫ ψ = χ)
+    (z : F.obj (.mk (op Z))) :
+    (pullComp F φ ψ χ h z).hom = (F.mapComp' ψ.op.toLoc φ.op.toLoc χ.op.toLoc
+      (by rw [← h]; rfl)).hom.toNatTrans.app z :=
+  F.compIso_hom _ _ _ _ z
+
+variable (F) in
+/-- The inverse of `pullComp` is a component of the composition comparison of `F`. -/
+lemma pullComp_inv {X Y Z : Over S} (φ : X ⟶ Y) (ψ : Y ⟶ Z) (χ : X ⟶ Z) (h : φ ≫ ψ = χ)
+    (z : F.obj (.mk (op Z))) :
+    (pullComp F φ ψ χ h z).inv = (F.mapComp' ψ.op.toLoc φ.op.toLoc χ.op.toLoc
+      (by rw [← h]; rfl)).inv.toNatTrans.app z :=
+  F.compIso_inv _ _ _ _ z
+
+variable (F) in
+/-- The morphism `pullId` is a component of the unit comparison of `F`. -/
+lemma pullId_hom {X : Over S} (e : X ⟶ X) (h : e = 𝟙 X) (x : F.obj (.mk (op X))) :
+    (pullId F e h x).hom = (F.mapId' e.op.toLoc (by rw [h]; rfl)).hom.toNatTrans.app x :=
+  (rfl)
+
+variable (F) in
+/-- The inverse of `pullId` is a component of the unit comparison of `F`. -/
+lemma pullId_inv {X : Over S} (e : X ⟶ X) (h : e = 𝟙 X) (x : F.obj (.mk (op X))) :
+    (pullId F e h x).inv = (F.mapId' e.op.toLoc (by rw [h]; rfl)).inv.toNatTrans.app x :=
+  (rfl)
+
+variable (F) in
 @[reassoc]
 lemma pullId_hom_naturality {X : Over S} (e : X ⟶ X) (h : e = 𝟙 X) {x y : F.obj (.mk (op X))}
     (f : x ⟶ y) : (pull F e).map f ≫ (pullId F e h y).hom = (pullId F e h x).hom ≫ f :=
@@ -430,6 +458,58 @@ def map {T' : C} (g : T' ⟶ T) : Obj F T ⥤ Obj F T' where
     simp only [← Functor.map_comp_assoc]
     congr 2
     rw [← pullId_hom_naturality, Functor.map_comp, Category.assoc]
+
+/-- Precomposing with the image under `ι` of a morphism of `F` precomposes the morphism of `F`. -/
+lemma ι_map_comp_fiber {T : C} {a : T ⟶ S} {x y : F.obj (.mk (op (Over.mk a)))} (m : x ⟶ y)
+    {Z : Obj F T} (φ : (ι F a).obj y ⟶ Z) :
+    Hom.fiber ((ι F a).map m ≫ φ) = m ≫ Hom.fiber φ := by
+  have key {b : T ⟶ S} (h : a = b) {z : F.obj (.mk (op (Over.mk b)))}
+      (p : y ⟶ (pull F (vert h)).obj z) :
+      (m ≫ (pullId F (vert rfl) (vert_rfl a) y).inv) ≫ (pull F (vert rfl)).map p ≫
+        (pullComp F (vert rfl) (vert h) (vert h) (by simp) z).inv = m ≫ p := by
+    rw [pullComp_vert_rfl_left, Category.assoc, pullId_inv_naturality_assoc, Iso.symm_inv,
+      Iso.inv_hom_id, Category.comp_id]
+  rw [comp_fiber, ι_map_fiber]
+  -- `((ι F a).obj y).base` and `((ι F a).obj y).fiber` are `a` and `y` by definition (`ι_obj_base`,
+  -- `ι_obj_fiber`). They occur in the types of the morphisms, so they cannot be rewritten.
+  exact key (Hom.base_eq φ) (Hom.fiber φ)
+
+/-- Postcomposing with the image under `ι` of a morphism of `F` postcomposes the morphism of `F`
+with its pullback along the vertical morphism. -/
+lemma comp_ι_map_fiber {T : C} {a : T ⟶ S} {x y : F.obj (.mk (op (Over.mk a)))} (m : x ⟶ y)
+    {Z : Obj F T} (φ : Z ⟶ (ι F a).obj x) :
+    Hom.fiber (φ ≫ (ι F a).map m) = Hom.fiber φ ≫ (pull F (vert (Hom.base_eq φ))).map m := by
+  have key {b : T ⟶ S} (h : b = a) {z : F.obj (.mk (op (Over.mk b)))}
+      (p : z ⟶ (pull F (vert h)).obj x) :
+      p ≫ (pull F (vert h)).map (m ≫ (pullId F (vert rfl) (vert_rfl a) y).inv) ≫
+        (pullComp F (vert h) (vert rfl) (vert h) (by simp) y).inv =
+          p ≫ (pull F (vert h)).map m := by
+    rw [pullComp_vert_rfl_right, Functor.mapIso_inv, Iso.symm_inv, ← Functor.map_comp,
+      Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  rw [comp_fiber, ι_map_fiber]
+  -- `((ι F a).obj x).base` and `((ι F a).obj x).fiber` are `a` and `x` by definition (`ι_obj_base`,
+  -- `ι_obj_fiber`). They occur in the types of the morphisms, so they cannot be rewritten.
+  exact key (Hom.base_eq φ) (Hom.fiber φ)
+
+/-- Pulling back the image under `ι` of a morphism of `F` gives the image of its pullback. -/
+-- The functor `map F g` is reducible, so `simp` unfolds the left-hand side unless it tries this
+-- lemma before simplifying the subterms.
+@[simp↓]
+lemma map_map_ι_map {T T' : C} (g : T' ⟶ T) {a : T ⟶ S} {x y : F.obj (.mk (op (Over.mk a)))}
+    (m : x ⟶ y) :
+    (map F g).map ((ι F a).map m) = (ι F (g ≫ a)).map ((pull F (lift g a)).map m) := by
+  have key : (pull F (lift g a)).map (m ≫ (pullId F (vert rfl) (vert_rfl a) y).inv) ≫
+      (pullComp F (lift g a) (vert rfl) (lift g a) (by ext; simp) y).inv ≫
+        (pullComp F (vert rfl) (lift g a) (lift g a) (by ext; simp) y).hom =
+      (pull F (lift g a)).map m ≫ (pullId F (vert rfl) (vert_rfl (g ≫ a)) _).inv := by
+    rw [pullComp_vert_rfl_right, pullComp_vert_rfl_left, Functor.mapIso_inv, Iso.symm_inv,
+      Iso.symm_hom, ← Functor.map_comp_assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  refine hom_ext ?_
+  rw [map_map_fiber, ι_map_fiber, ι_map_fiber]
+  -- The bases and fibres of `(ι F a).obj x` and of its pullback are those in `key` by definition
+  -- (`ι_obj_base`, `ι_obj_fiber`, `map_obj_base`, `map_obj_fiber`). They occur in the types of the
+  -- morphisms, so they cannot be rewritten.
+  exact key
 
 variable (F) in
 /-- The unit isomorphism of `sigmaOver F`. -/

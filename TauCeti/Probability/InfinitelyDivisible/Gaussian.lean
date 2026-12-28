@@ -26,8 +26,9 @@ mass at `b`.
 * `TauCeti.LevyTriplet.eq_gaussian_of_levyMeasure_eq_zero`: a triplet without jumps is
   `(b, σ², 0)`.
 * `TauCeti.HasLevyTriplet.eq_gaussianReal`: a law with Lévy measure `0` is `N(b, σ²)`.
-* `TauCeti.LevyTriplet.smul_gaussian`: `c • (b, v, 0) = (c b, c v, 0)`, and
-  `TauCeti.LevyTriplet.zero_smul_eq_gaussian`: `0 • T = (0, 0, 0)`.
+* `TauCeti.LevyTriplet.gaussian_zero_zero`, `TauCeti.LevyTriplet.gaussian_add_gaussian` and
+  `TauCeti.LevyTriplet.smul_gaussian`: `(b, v, 0)` depends linearly on `(b, v)`.
+* `TauCeti.hasLevyTriplet_zero_iff`: a law has triplet `0` iff it is the Dirac mass at `0`.
 * `ProbabilityTheory.HasLaw.hasLevyTriplet_map_const_add_const_mul`: if `Y` has law `N(m, v)`,
   then `b + σ Y` has triplet `(b + σ m, σ² v, 0)`.
 -/
@@ -83,10 +84,16 @@ theorem eq_gaussian_of_levyMeasure_eq_zero {T : LevyTriplet} (h : T.levyMeasure 
 theorem smul_gaussian (c : ℝ≥0) : c • gaussian b v = gaussian (c * b) (c * v) := by
   ext <;> simp
 
-/-- Scaling any triplet by `0` gives `(0, 0, 0)`, the triplet of the Dirac mass at `0`. -/
+/-- The sum of `(b, v, 0)` and `(b', v', 0)` is `(b + b', v + v', 0)`. -/
 @[simp]
-theorem zero_smul_eq_gaussian (T : LevyTriplet) : (0 : ℝ≥0) • T = gaussian 0 0 := by
-  ext <;> simp
+theorem gaussian_add_gaussian (b' : ℝ) (v' : ℝ≥0) :
+    gaussian b v + gaussian b' v' = gaussian (b + b') (v + v') := by
+  ext1 <;> simp
+
+/-- The triplet `(0, 0, 0)` is the zero triplet. -/
+@[simp]
+theorem gaussian_zero_zero : gaussian 0 0 = 0 := by
+  ext1 <;> simp
 
 end LevyTriplet
 
@@ -103,6 +110,12 @@ theorem hasLevyTriplet_gaussian_iff {μ : Measure ℝ} {b : ℝ} {v : ℝ≥0} :
     HasLevyTriplet μ (LevyTriplet.gaussian b v) ↔ μ = gaussianReal b v :=
   ⟨fun h ↦ h.measure_eq (hasLevyTriplet_gaussianReal b v),
     fun h ↦ h ▸ hasLevyTriplet_gaussianReal b v⟩
+
+/-- A measure on `ℝ` has the zero triplet iff it is the Dirac mass at `0`. -/
+@[simp]
+theorem hasLevyTriplet_zero_iff {μ : Measure ℝ} :
+    HasLevyTriplet μ 0 ↔ μ = Measure.dirac 0 := by
+  rw [← LevyTriplet.gaussian_zero_zero, hasLevyTriplet_gaussian_iff, gaussianReal_zero_var]
 
 /-- A measure on `ℝ` with a triplet `(b, σ², 0)` without jumps is the Gaussian law `N(b, σ²)`. -/
 theorem HasLevyTriplet.eq_gaussianReal {μ : Measure ℝ} {T : LevyTriplet} (h : HasLevyTriplet μ T)
