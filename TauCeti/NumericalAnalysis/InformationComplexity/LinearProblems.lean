@@ -9,8 +9,8 @@ public import TauCeti.NumericalAnalysis.InformationComplexity.MinimalError
 public import TauCeti.NumericalAnalysis.InformationComplexity.Tractability
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.Algebra.Order.Floor.Extended
-import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.TailSum
 import TauCeti.Analysis.PSeries
+import TauCeti.Analysis.PSeries.Antitone
 
 /-!
 # Tractability of linear problems via approximation numbers
@@ -102,7 +102,7 @@ theorem informationComplexity_closedBall_le_add_tsum_div (S : E →L[ℝ] G) (r 
     have h2 : (k + 1 : ℝ≥0∞) ≤ T / ε ^ r :=
       (ENNReal.le_div_iff_mul_le (Or.inl (ENNReal.rpow_pos (pos_iff_ne_zero.2 hε) hεtop).ne')
         (Or.inl (ENNReal.rpow_ne_top_of_nonneg' (pos_iff_ne_zero.2 hε) hεtop))).2
-        (S.add_one_mul_rpow_le_tsum_of_le_singularValue r m k h)
+        (S.antitone_singularValue.add_one_mul_rpow_le_tsum r m k h)
     exact h2.not_gt (by simpa using (ENat.floor_le (ENat.natCast_ne_top k)).mp hk.ge)
   calc _ ≤ ((m + k : ℕ) : ℝ≥0∞) := by
         exact_mod_cast TauCeti.informationComplexity_le_of_minimalError_lt
@@ -234,26 +234,23 @@ theorem tailConstant_le_iff {S : ∀ d, E' d →L[ℝ] G' d} {C₁ q₁ q₂ τ 
         ((S d).singularValue j : ℝ≥0∞) ^ (2 * τ) else 0) ^ (1 / τ) * (d : ℝ≥0∞) ^ (-q₂) ≤ c := by
   rw [tailConstant_def, iSup₂_le_iff]
 
+private theorem normalized_tail_le_iff {T c : ℝ≥0∞} {q₂ τ : ℝ} (hτ : 0 < τ)
+    {d : ℕ} (hd : 1 ≤ d) :
+    T ^ (1 / τ) * (d : ℝ≥0∞) ^ (-q₂) ≤ c ↔ T ≤ c ^ τ * (d : ℝ≥0∞) ^ (q₂ * τ) := by
+  have hd0 : (0 : ℝ≥0∞) < d := by exact_mod_cast hd
+  have hdtop := ENNReal.natCast_ne_top d
+  rw [one_div, ENNReal.rpow_neg, ← div_eq_mul_inv,
+    ENNReal.div_le_iff (ENNReal.rpow_pos hd0 hdtop).ne'
+      (ENNReal.rpow_ne_top_of_ne_zero hd0.ne' hdtop),
+    ENNReal.rpow_inv_le_iff hτ, ENNReal.mul_rpow_of_nonneg _ _ hτ.le, ← ENNReal.rpow_mul]
+
 /-- For `d ≥ 1` and `τ > 0`, the tail sum is at most `C₂^τ d^{q₂ τ}`. -/
 theorem tsum_le_tailConstant_rpow_mul (S : ∀ d, E' d →L[ℝ] G' d) {C₁ q₁ q₂ τ : ℝ} (hτ : 0 < τ)
     {d : ℕ} (hd : 1 ≤ d) :
     (∑' j : ℕ, if ⌈C₁ * (d : ℝ) ^ q₁⌉₊ ≤ j + 1 then
         ((S d).singularValue j : ℝ≥0∞) ^ (2 * τ) else 0) ≤
       tailConstant E' G' S C₁ q₁ q₂ τ ^ τ * (d : ℝ≥0∞) ^ (q₂ * τ) := by
-  set T := ∑' j : ℕ, if ⌈C₁ * (d : ℝ) ^ q₁⌉₊ ≤ j + 1 then
-    ((S d).singularValue j : ℝ≥0∞) ^ (2 * τ) else 0
-  have hd0 : (d : ℝ≥0∞) ≠ 0 := by exact_mod_cast (Nat.one_le_iff_ne_zero.1 hd)
-  have h' : T ^ (1 / τ) ≤ tailConstant E' G' S C₁ q₁ q₂ τ * (d : ℝ≥0∞) ^ q₂ := calc
-    T ^ (1 / τ) = T ^ (1 / τ) * (d : ℝ≥0∞) ^ (-q₂) * (d : ℝ≥0∞) ^ q₂ := by
-      rw [mul_assoc, ← ENNReal.rpow_add _ _ hd0 (ENNReal.natCast_ne_top d), neg_add_cancel,
-        ENNReal.rpow_zero, mul_one]
-    _ ≤ _ := by
-      gcongr
-      exact tailConstant_le_iff.1 le_rfl d hd
-  calc T = (T ^ (1 / τ)) ^ τ := by
-        rw [← ENNReal.rpow_mul, one_div_mul_cancel hτ.ne', ENNReal.rpow_one]
-    _ ≤ (tailConstant E' G' S C₁ q₁ q₂ τ * (d : ℝ≥0∞) ^ q₂) ^ τ := ENNReal.rpow_le_rpow h' hτ.le
-    _ = _ := by rw [ENNReal.mul_rpow_of_nonneg _ _ hτ.le, ← ENNReal.rpow_mul]
+  exact (normalized_tail_le_iff hτ hd).1 (tailConstant_le_iff.1 le_rfl d hd)
 
 /-- **The tractability bound** (Novak–Wozniakowski, Theorem 5.1). For `τ > 0`, `d ≥ 1` and
 `ε ∈ (0, 1]`, `n(d, ε) ≤ (C₁ + C₂^τ) d^{max(q₁, q₂τ)} ε^{-2τ}`, where `C₁` enters as
@@ -367,16 +364,10 @@ theorem exists_tailConstant_ne_top_of_forall_le (S : ∀ d, E' d →L[ℝ] G' d)
   -- the tail starts beyond `D + 1`
   have htail := (S d).tsum_singularValue_rpow_le_of_forall_informationComplexity_le hP hbound
     (N := ⌈(C' + 2) * (d : ℝ) ^ q'⌉₊) (by nlinarith [Nat.le_ceil ((C' + 2) * (d : ℝ) ^ q')])
-  have hd0 : (d : ℝ≥0∞) ≠ 0 := by exact_mod_cast (Nat.one_le_iff_ne_zero.1 hd)
-  calc _ ≤ (ENNReal.ofReal (2 * C') * (d : ℝ≥0∞) ^ q') ^ (1 / P) * (d : ℝ≥0∞) ^ (-(q' / P)) := by
-        gcongr
-        refine htail.trans_eq ?_
-        rw [← mul_assoc, ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_natCast d,
-          ENNReal.ofReal_rpow_of_pos hdpos]
-    _ = ENNReal.ofReal (2 * C') ^ (1 / P) := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul, mul_assoc,
-          ← ENNReal.rpow_add _ _ hd0 (ENNReal.natCast_ne_top d),
-          show q' * (1 / P) + -(q' / P) = 0 by ring, ENNReal.rpow_zero, mul_one]
+  refine (normalized_tail_le_iff hP hd).2 (htail.trans_eq ?_)
+  rw [one_div, ENNReal.rpow_inv_rpow hP.ne', div_mul_cancel₀ _ hP.ne', ← mul_assoc,
+    ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_natCast d,
+    ENNReal.ofReal_rpow_of_pos hdpos]
 
 /-- **Polynomial tractability criterion** (Novak–Wozniakowski, Theorem 5.1). A family of operators
 on real inner product spaces is polynomially tractable, for the absolute error on the unit balls
