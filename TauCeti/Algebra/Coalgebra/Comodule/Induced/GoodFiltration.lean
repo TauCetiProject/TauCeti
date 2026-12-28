@@ -70,15 +70,6 @@ def IsDirectSumOf : Prop :=
     let _ := Comodule.directSum (R := k) (C := C) W
     Nonempty (M ≅ of k C (⨁ i, W i))
 
-/-- Present a sum of members of `X` by its index type, weights and a comodule isomorphism. -/
-theorem isDirectSumOf_iff :
-    IsDirectSumOf M X ↔
-      ∃ (ι : Type w) (_ : DecidableEq ι) (weight : ι → Λ),
-        let W := fun i ↦ ↥(X (weight i))
-        let _ := Comodule.directSum (R := k) (C := C) W
-        Nonempty (M ≅ of k C (⨁ i, W i)) :=
-  Iff.rfl
-
 /-- A direct sum indexed by weights in `Λ` is a sum of members of `X`. -/
 theorem isDirectSumOf_directSum {ι : Type w} [dec : DecidableEq ι] (weight : ι → Λ) :
     let W := fun i ↦ ↥(X (weight i))
@@ -126,11 +117,6 @@ structure FiltrationBy where
 /-- The comodule `M` has a filtration by `X` whose first stage covers `M`. -/
 def HasOneStepFiltrationBy : Prop :=
   ∃ F : FiltrationBy M X, F.stage 1 = ⊤
-
-/-- Existence of a one-step filtration amounts to having the whole comodule at stage one. -/
-theorem hasOneStepFiltrationBy_iff_exists :
-    HasOneStepFiltrationBy M X ↔ ∃ F : FiltrationBy M X, F.stage 1 = ⊤ :=
-  Iff.rfl
 
 variable {X M} {N : ComoduleCat.{u, v, w} k C}
 
