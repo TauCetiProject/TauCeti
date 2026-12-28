@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Lie.Exponential.Basic
 public import TauCeti.Geometry.Lie.RightInvariantVectorField
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Parametric
-import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Lie.FundamentalVectorField
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related

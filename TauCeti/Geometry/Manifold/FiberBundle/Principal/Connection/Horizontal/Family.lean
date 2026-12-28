@@ -22,7 +22,7 @@ Banach space `F`, with starting points `S c` over `Γ c s` depending `C^n` on `c
 (`TauCeti.PrincipalBundle.IsConnectionForm.contMDiffOn_horizontalLift_param`). The statement is
 local in the base: the paths stay in the base set of one trivialization, which is how it is used to
 build smooth local sections by transport along short paths. At an interior point of a Banach
-manifold, every point `y₀` above it admits a local section, smooth at the base point, whose
+manifold, each point `y₀` above it lies on a local section, smooth at the base point, whose
 values are transports of `y₀` along smooth paths from its base point that rest at their
 endpoints (`TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiffAt_section_eq_horizontalLift`).
 The paths can be chosen independently of the bundle and the connection, as the chart segments
@@ -49,7 +49,7 @@ gives joint `C^n` regularity of the solutions of the group equation.
   Banach manifold, parallel transport along chart segments from an interior point
   (`TauCeti.chartSegment`) is smooth at that point for every connection.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiffAt_section_eq_horizontalLift`: every
-  point over an interior point of a Banach manifold has a local section, smooth at the base
+  point over an interior point of a Banach manifold lies on a local section, smooth at the base
   point, whose values are transports along smooth paths resting at their endpoints.
 
 ## References
@@ -119,10 +119,11 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A) {n : ℕ∞} 
     (A.contDiffOn_apply_mfderiv_param V.isOpen hσ).neg
   -- The starting points in fibre coordinates: `S c = σ (c, s) · k c`.
   set k : F → G := fun c ↦ ManifoldTotalSpace.fiberCoord G P b₀ (S c)
-  have hk : ContMDiffOn 𝓘(ℝ, F) IG n k W := fun c hc ↦ by
-    have hb : proj G P (S c) ∈ (trivializationAt G P b₀).baseSet := (hSΓ c hc).symm ▸ hΓe c hc s
-    exact (((ManifoldTotalSpace.contMDiffAt_fiberCoord hb).of_le hnle).comp c
-      ((hS c hc).contMDiffAt (hW.mem_nhds hc))).contMDiffWithinAt
+  have hk : ContMDiffOn 𝓘(ℝ, F) IG n k W := by
+    have : ContMDiffFiberBundle n G P IB IG := ContMDiffFiberBundle.of_le hnle
+    refine (ManifoldTotalSpace.contMDiffOn_trivialization_snd_comp (trivializationAt G P b₀) hS
+      (fun c hc ↦ by simpa only [← hSΓ c hc] using hΓe c hc s)).congr fun c _ ↦ ?_
+    rw [← ManifoldTotalSpace.fiberCoord_homeomorph, Homeomorph.apply_symm_apply]
   -- Evolve the coefficient on the open parameter manifold itself.
   let U : TopologicalSpace.Opens F := ⟨W, hW⟩
   have ha : ContMDiff (𝓘(ℝ, F).prod 𝓘(ℝ)) 𝓘(ℝ, EG) n (uncurry fun c : U ↦ a c) :=
@@ -204,17 +205,20 @@ namespace IsConnectionForm
 variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
 /-- **Smooth local sections by parallel transport.** Over a Banach manifold, every
-point `y₀` of the total space over an interior point `b₀` admits a local section `σ` near `b₀`,
+point `y₀` of the total space over an interior point `b₀` admits a local section `σ` through `y₀`,
 smooth at `b₀`, whose value at each `b` near `b₀` is the parallel transport of `y₀` along a smooth
 path from `b₀` to `b` which rests at `b₀` up to time `0` and at `b` from time `1` on. -/
 theorem exists_contMDiffAt_section_eq_horizontalLift [CompleteSpace EB]
     (hA : IsConnectionForm A) (y₀ : ManifoldTotalSpace G P)
     (hb₀ : IB.IsInteriorPoint (proj G P y₀)) :
-    ∃ σ : B → ManifoldTotalSpace G P, ContMDiffAt IB (IB.prod IG) ∞ σ (proj G P y₀) ∧
+    ∃ σ : B → ManifoldTotalSpace G P, σ (proj G P y₀) = y₀ ∧
+      ContMDiffAt IB (IB.prod IG) ∞ σ (proj G P y₀) ∧
       ∀ᶠ b in 𝓝 (proj G P y₀), ∃ γ : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB ∞ γ ∧
         (∀ t ≤ 0, γ t = proj G P y₀) ∧ (∀ t, 1 ≤ t → γ t = b) ∧
         σ b = horizontalLift A γ 0 y₀ 1 :=
-  ⟨_, hA.contMDiffAt_horizontalLift_chartSegment hb₀ rfl,
+  ⟨_, by rw [show chartSegment IB (proj G P y₀) (proj G P y₀) = fun _ ↦ proj G P y₀ from
+      funext (chartSegment_self _), hA.horizontalLift_const],
+    hA.contMDiffAt_horizontalLift_chartSegment hb₀ rfl,
     (eventually_contMDiff_chartSegment (n := ⊤) univ_mem).mono
       fun _ h ↦ ⟨_, h.1, h.2.1, h.2.2.1, rfl⟩⟩
 
