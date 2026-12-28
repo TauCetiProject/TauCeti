@@ -49,7 +49,9 @@ to it is not stated here.
 For the proof, the ends of `v` are joined to `x₋` and `x₊` by chains of connecting trajectories
 (`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Chain`), each member of
 which raises the index by at least one, and `v` does not lower the index. So the two chains
-together have at most one member.
+together have at most one member: a nontrivial chain is a single trajectory
+(`orbitConleyZehnderIndex_eq_add_one_and_exists_isConnectingTrajectory_of_reflTransGen`, in the
+namespace `TauCeti.SymplecticForm`).
 
 ## References
 
@@ -72,50 +74,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {ω : SymplecticForm F}
 
 attribute [local instance] InnerProductSpace.complexToReal
-
-/-- **A chain of trajectories along which the index rises by at most one is a single trajectory.**
-For regular data, if two different orbits `y` and `x` are joined by a finite chain of connecting
-trajectories in `K` and the Conley–Zehnder index of `x` is at most that of `y` plus one, then the
-index of `x` is that of `y` plus one, and there is a connecting trajectory in `K` from `y` to
-`x`. -/
-private theorem index_eq_add_one_and_exists_of_reflTransGen {H : ℝ → F → ℝ}
-    {J : ℝ → F → AlmostComplexStructure F} {K : Set F} {L : ℝ≥0}
-    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
-    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
-    (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJc : ∀ t x, ω.Compatible (J t x))
-    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
-    (hnd : ∀ y : ℝ → F, Periodic y 1 →
-      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ K) →
-      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
-    (hreg : ∀ y₀ y₁ v, ω.IsConnectingTrajectory H J K y₀ y₁ v → (∃ s t, v (s, t) ≠ v (0, t)) →
-      Surjective (ω.floerSobolevOperator 2
-        (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v))
-    {x y : ℝ → F} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
-    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t)
-    (h : Relation.ReflTransGen (ω.IsActionIncreasingConnection H J K) y x) (hne : y ≠ x)
-    (hle : ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
-        (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) ≤
-      ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
-        (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) + 1) :
-    ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
-        (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) =
-      ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
-        (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) + 1 ∧
-      ∃ g, ω.IsConnectingTrajectory H J K y x g := by
-  have hchain {a b : ℝ → F} (ha : ∀ t, HasDerivAt a (ω.hamiltonianVectorField (H t) (a t)) t)
-      (hb : ∀ t, HasDerivAt b (ω.hamiltonianVectorField (H t) (b t)) t)
-      (hab : Relation.ReflTransGen (ω.IsActionIncreasingConnection H J K) a b) :=
-    eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hH hHper hJ hJper hK hJc hL hnd
-      hreg hb ha hab
-  refine ⟨hle.antisymm ((hchain hy hx h).resolve_left hne), ?_⟩
-  obtain rfl | ⟨z, hyz, hzx⟩ := h.cases_head
-  · exact absurd rfl hne
-  -- The first member raises the index by one, so nothing is left for the rest of the chain.
-  have h₁ := (hchain hy hyz.hasDerivAt_right (.single hyz)).resolve_left hyz.ne
-  obtain rfl | h₂ := hchain hyz.hasDerivAt_right hx hzx
-  · exact hyz.exists_isConnectingTrajectory
-  · linarith
 
 variable {J : ℝ × ℝ → F → AlmostComplexStructure F}
   {Ks Kt : ℝ × ℝ → F → ℝ} {Jm Jp : ℝ → F → AlmostComplexStructure F} {Hm Hp : ℝ → F → ℝ} {R : ℝ}
@@ -229,20 +187,20 @@ theorem exists_subseq_tendstoUniformly_or_broken_of_orbitConleyZehnderIndex_eq_a
   have hvle := orbitConleyZehnderIndex_le_of_mem_floerCylinderSet hω hcyl hKs hKt hJ hKsper hKtper
     hHm hHp hB hJc hLm hLp hym hyp (hndm ym hymper hym hymB) (hndp yp hypper hyp hypB) hv hvm hvp
     (hreg v hv)
-  by_cases hmne : xm = ym
-  · subst hmne
-    by_cases hpne : yp = xp
-    · subst hpne
-      exact .inl ⟨hvm, hvp, (eq_and_eq_and_tendstoUniformly_of_hamiltonianAction_eq hcyl hKs hKt hJ
+  rcases eq_or_ne xm ym with rfl | hmne
+  · rcases eq_or_ne yp xp with rfl | hpne
+    · exact .inl ⟨hvm, hvp, (eq_and_eq_and_tendstoUniformly_of_hamiltonianAction_eq hcyl hKs hKt hJ
         hKsper hKtper hJper hB hJt (fun n ↦ hw (φ n)) hv hlim hdlim hLm hLp hndm hndp hxm hxp hym
         hyp (fun n ↦ hwm (φ n)) (fun n ↦ hwp (φ n)) hvm hvp rfl rfl).2.2⟩
-    · obtain ⟨_, hg⟩ := index_eq_add_one_and_exists_of_reflTransGen hω hHp₃ hHpper hJp₂ hJpper hB
-        hJpc hLp hndp hregp hxp hyp hcp hpne (by linarith)
-      exact .inr (.inr ⟨yp, hyp, by linarith, hg, hvm, hvp⟩)
+    · obtain ⟨hidx, hg⟩ :=
+        orbitConleyZehnderIndex_eq_add_one_and_exists_isConnectingTrajectory_of_reflTransGen hω
+          hHp₃ hHpper hJp₂ hJpper hB hJpc hLp hndp hregp hxp hyp hcp hpne (by linarith)
+      exact .inr (.inr ⟨yp, hyp, by linarith only [hidx, hindex], hg, hvm, hvp⟩)
   · have hm' := hm.resolve_left hmne
     obtain rfl : yp = xp := hp.resolve_right fun hp' ↦ by linarith
-    obtain ⟨_, hg⟩ := index_eq_add_one_and_exists_of_reflTransGen hω hHm₃ hHmper hJm₂ hJmper hB
-      hJmc hLm hndm hregm hym hxm hcm hmne (by linarith)
-    exact .inr (.inl ⟨ym, hym, by linarith, hg, hvm, hvp⟩)
+    obtain ⟨hidx, hg⟩ :=
+      orbitConleyZehnderIndex_eq_add_one_and_exists_isConnectingTrajectory_of_reflTransGen hω hHm₃
+        hHmper hJm₂ hJmper hB hJmc hLm hndm hregm hym hxm hcm hmne (by linarith)
+    exact .inr (.inl ⟨ym, hym, by linarith only [hidx, hindex], hg, hvm, hvp⟩)
 
 end TauCeti.SymplecticForm

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Connecting
+public import TauCeti.Geometry.Symplectic.Floer.OrbitDegree
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 public import Mathlib.Data.Matrix.Mul
@@ -64,8 +65,10 @@ on action at most `c` are sent to vectors supported on action at most `c + ∫ b
 
 Only cylinders with values in `B` are counted, so the matrix is meant for a compact set `B` that
 satisfies an a priori bound: every finite-energy cylinder between orbits in `B` has its values in
-`B`. The results here do not assume the bound. The matrix commutes with the Floer differentials
-exactly when certain numbers of once-broken cylinders are even
+`B`. The results here do not assume the bound. Under the assumptions of the finiteness result
+above (`ω = Im ⟪·, ·⟫`, nondegenerate orbits and regular data), for data `(J, 0, H)` that are
+cylindrical near the ends, the matrix commutes with the Floer differentials exactly when certain
+numbers of once-broken cylinders are even
 (`floerMatrix_mul_continuationMatrix_eq_iff`, in the namespace `TauCeti.SymplecticForm`). Their
 evenness, for which the bound is needed, is not proved.
 
@@ -138,6 +141,14 @@ theorem orbitConleyZehnderIndex_eq_of_continuationMatrix_ne_zero {x y}
       ω.orbitConleyZehnderIndex hHp (periodicOrbitsIn.continuous y) := by
   by_contra hne
   exact h (continuationMatrix_apply_of_ne hne)
+
+/-- A nonzero entry of the continuation matrix joins orbits of the same degree
+`TauCeti.SymplecticForm.floerDegree`. No nondegeneracy is needed, since the degree is the floor of
+the Conley–Zehnder index. -/
+theorem floerDegree_eq_of_continuationMatrix_ne_zero {x y}
+    (h : ω.continuationMatrix J Ks Kt hHm hHp B x y ≠ 0) :
+    floerDegree hHm x = floerDegree hHp y := by
+  rw [floerDegree_def, floerDegree_def, orbitConleyZehnderIndex_eq_of_continuationMatrix_ne_zero h]
 
 /-- If an entry of the continuation matrix is not zero, there is a Floer cylinder between the two
 orbits. -/
