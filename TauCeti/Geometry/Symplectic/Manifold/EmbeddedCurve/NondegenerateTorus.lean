@@ -75,6 +75,10 @@ variable (T : NormallyFramedTorus J hW)
 /-- The parametrization of a framed torus, lifted to the plane. -/
 private def planeMap (z : ℂ) : X := T.toSmoothEmbedding z
 
+/-- The lifted parametrization at `z` is the parametrization at the class of `z`. -/
+private theorem planeMap_apply (z : ℂ) : T.planeMap z = T.toSmoothEmbedding z :=
+  rfl
+
 /-- The lifted parametrization is the parametrization composed with the quotient map. -/
 private theorem planeMap_eq_comp :
     T.planeMap = T.toSmoothEmbedding ∘ (QuotientAddGroup.mk : ℂ → ℂ ⧸ T.lattice) := by
@@ -113,6 +117,11 @@ private def planeTangent : C(ℂ, TangentBundle I' X) where
     -- `⟨planeMap z, mfderiv planeMap z 1⟩`; both steps hold by definition. `simp` cannot rewrite
     -- the base point here, because the type of the fibre component depends on it.
     rfl
+
+/-- The tangent vector of `planeTangent` at `z` is `df (1)` at `f z`, for `f = planeMap`. -/
+private theorem planeTangent_apply (z : ℂ) :
+    T.planeTangent z = ⟨T.planeMap z, mfderiv 𝓘(ℝ, ℂ) I' T.planeMap z (1 : ℂ)⟩ :=
+  rfl
 
 end NormallyFramedTorus
 
@@ -165,8 +174,9 @@ theorem countable_setOf_embeddedTorusLabel_fst_ne_zero [T2Space X] [SecondCounta
     refine congrArg (T (s n)).toSmoothEmbedding (QuotientAddGroup.mk_add_of_mem z ?_)
     rw [← hP]
     exact AddSubgroup.subset_closure ⟨i, rfl⟩
-  · rw [← NormallyFramedTorus.mfderiv_planeMap]
-    exact (h2.comp tendsto_fst).eval tendsto_snd
+  · have h3 := (h2.comp tendsto_fst).eval (tendsto_snd (f := atTop) (g := 𝓝 z₀))
+    simp only [Function.comp_apply, NormallyFramedTorus.planeTangent_apply] at h3
+    rwa [← NormallyFramedTorus.mfderiv_planeMap, ← NormallyFramedTorus.planeMap_apply]
 
 end Countable
 

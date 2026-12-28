@@ -256,9 +256,12 @@ private theorem eventually_normalClass_fderiv_chartTube
   have hτy := (hτ (y, 0)).mdifferentiableAt (by simp)
   have hslice : ContinuousAt (fun s ↦ τ (y, s)) 0 :=
     hτy.continuousAt.comp (Continuous.prodMk_right y).continuousAt
+  have hcomp : chartTube (I' := I') τ q x ∘ (fun s ↦ (z, s)) = extChartAt I' q ∘ fun s ↦ τ (y, s) :=
+    funext fun _ ↦ by simp only [Function.comp_apply, chartTube, y]
   have h1 : fderiv ℝ (chartTube (I' := I') τ q x) (z, 0) (0, c) =
-      fderiv ℝ (extChartAt I' q ∘ fun s ↦ τ (y, s)) 0 c :=
-    congr($((hd.hasFDerivAt.comp (0 : ℂ) (hasFDerivAt_prodMk_right z 0)).fderiv) c).symm
+      fderiv ℝ (extChartAt I' q ∘ fun s ↦ τ (y, s)) 0 c := by
+    rw [← hcomp, (hd.hasFDerivAt.comp (0 : ℂ) (hasFDerivAt_prodMk_right z 0)).fderiv,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply]
   have h2 := hslice.symmL_fderiv_extChartAt_comp_apply hy c
   rw [← h1, Trivialization.symmL_apply _
     (TangentBundle.mem_trivializationAt_baseSet_of_mem_extChartAt_source hy)] at h2

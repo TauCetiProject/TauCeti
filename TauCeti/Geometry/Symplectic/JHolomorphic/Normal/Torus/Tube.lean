@@ -85,15 +85,8 @@ theorem normalFraming_apply (x : ℂ ⧸ T.lattice) (c : ℂ) :
     letI := T.toSmoothEmbedding.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
     T.normalFraming x c = (T.toSmoothEmbedding.normalComplexStructure (P := ℂ) _ J
       _ T.mapsTo_tangentRange).fiberEquiv x (c • T.frame x) := by
-  let := T.toSmoothEmbedding.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
-  let := T.toSmoothEmbedding.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
-  let JN := T.toSmoothEmbedding.normalComplexStructure (P := ℂ) (by simp) J (by simp [hW])
-    T.mapsTo_tangentRange
-  let e : ℂ ≃L[ℂ] JN.Fiber x := (VectorBundle.lineCoord (F := ℂ) (E := JN.Fiber)
-    (Module.finrank_self ℂ) (T.frame_ne_zero x)).symm
-  exact congrArg (JN.fiberEquiv x) ((congrFun (e.coe_restrictScalars' ℝ) c).trans
-    (VectorBundle.lineCoord_symm_apply (F := ℂ) (E := JN.Fiber) (Module.finrank_self ℂ)
-      (T.frame_ne_zero x) c))
+  rw [normalFraming, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.coe_restrictScalars',
+    VectorBundle.lineCoord_symm_apply]
 
 /-- The normal framing carries multiplication by `I` to the complex structure induced by `J` on the
 normal space. -/
