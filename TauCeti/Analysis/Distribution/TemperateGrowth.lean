@@ -24,6 +24,7 @@ import Mathlib.Topology.Instances.Sign
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.FaaDiBruno
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -72,6 +73,8 @@ have temperate growth.
 
 ## Main results
 
+* `Function.HasTemperateGrowth.of_eventuallyEq_homogeneous`: on a proper space, smooth maps
+  homogeneous off a compact set have temperate growth for every real degree.
 * `ContDiff.exists_bound_iteratedFDeriv_pos_and_hasTemperateGrowth_of_eqOn_affine`:
   smooth maps affine outside a compact set have bounded positive derivatives and temperate growth.
 
@@ -194,6 +197,50 @@ namespace Function.HasTemperateGrowth
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {f : E → F}
+
+open Filter Metric Topology in
+/-- A smooth map agreeing off a compact set with a positively homogeneous map of any
+real degree has temperate growth. The order `n` derivative scales with degree `α - n`
+outside a sufficiently large ball. -/
+theorem of_eventuallyEq_homogeneous [ProperSpace E] {g h : E → F} {α : ℝ}
+    (hg : ContDiff ℝ ∞ g) (hhom : ∀ t : ℝ, 0 < t → ∀ x, h (t • x) = t ^ α • h x)
+    (heq : g =ᶠ[cocompact E] h) : g.HasTemperateGrowth := by
+  obtain ⟨r, hr⟩ := Metric.closedBall_compl_subset_of_mem_cocompact heq (0 : E)
+  let R := max 1 (r + 1)
+  have hR : 1 ≤ R := le_max_left _ _
+  have hgh (x : E) (hx : R ≤ ‖x‖) : g =ᶠ[𝓝 x] h := by
+    have hx' : r < ‖x‖ := (lt_add_one _).trans_le ((le_max_right _ _).trans hx)
+    filter_upwards [continuous_norm.continuousAt.eventually (lt_mem_nhds hx')] with y hy
+    exact hr (by simpa using hy)
+  refine ⟨hg, fun n ↦ ?_⟩
+  obtain ⟨k, hk⟩ := exists_nat_ge (α - n)
+  obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : E) R).exists_bound_of_continuousOn
+    (hg.continuous_iteratedFDeriv (m := n) (by simp)).continuousOn
+  have hR0 : 0 < R := zero_lt_one.trans_le hR
+  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 (mem_closedBall_self hR0.le))
+  refine ⟨k, C, fun x ↦ ?_⟩
+  rcases le_or_gt ‖x‖ R with hx | hx
+  · exact (hC x (by simpa using hx)).trans
+      (le_mul_of_one_le_right hC0 (one_le_pow₀ (by simp)))
+  let t := ‖x‖ / R
+  have ht : 1 < t := (one_lt_div hR0).2 hx
+  have ht0 : 0 < t := zero_lt_one.trans ht
+  let z := t⁻¹ • x
+  have hz : ‖z‖ = R := by
+    dsimp only [z, t]
+    rw [inv_div, div_eq_mul_inv]
+    exact norm_smul_inv_norm' (𝕜 := ℝ) hR0.le (norm_pos_iff.mp (hR0.trans hx))
+  have htz : t • z = x := by simp only [z, smul_inv_smul₀ ht0.ne']
+  have hscale := TauCeti.norm_iteratedFDeriv_smul_of_homogeneous hhom ht0 (j := n) (x := z)
+  rw [htz, ← ((hgh x hx.le).iteratedFDeriv ℝ n).eq_of_nhds,
+    ← ((hgh z hz.ge).iteratedFDeriv ℝ n).eq_of_nhds] at hscale
+  rw [hscale, mul_comm C]
+  refine mul_le_mul ?_ (hC z (by simpa using hz.le)) (norm_nonneg _) (by positivity)
+  calc
+    t ^ (α - n) ≤ t ^ (k : ℝ) := Real.rpow_le_rpow_of_exponent_le ht.le hk
+    _ = t ^ k := Real.rpow_natCast t k
+    _ ≤ (1 + ‖x‖) ^ k := pow_le_pow_left₀ ht0.le
+      ((div_le_self (norm_nonneg _) hR).trans (by simp)) _
 
 /-- A smooth function all of whose iterated derivatives are bounded has temperate growth. -/
 theorem of_norm_iteratedFDeriv_le (hf : ContDiff ℝ ∞ f)
