@@ -41,7 +41,8 @@ quotients of `Δ` over the nonzero mean-zero vectors of its domain form a nonemp
 
 ## Main declarations
 
-* `Subgroup.meanZeroL2_eq_orthogonal_ker_friedrichsLaplacian`: `H⁰ = (ker Δ)ᗮ`.
+* `Subgroup.meanZeroL2_eq_orthogonal_ker_friedrichsLaplacian`,
+  `Subgroup.orthogonal_meanZeroL2_eq_ker_friedrichsLaplacian`: `H⁰ = (ker Δ)ᗮ` and `H⁰ᗮ = ker Δ`.
 * `Subgroup.isReducing_meanZeroL2_friedrichsLaplacian`: `H⁰` reduces `Δ`.
 * `Subgroup.friedrichsLaplacian_starProjection_meanZeroL2`: removing the mean does not change
   `Δ u`.
@@ -73,6 +74,13 @@ hyperbolic Laplacian**, for `Γ` of finite index. -/
 theorem meanZeroL2_eq_orthogonal_ker_friedrichsLaplacian :
     Γ.quotientVolume.meanZeroL2 ℂ = Γ.friedrichsLaplacian.kerᗮ := by
   rw [Measure.meanZeroL2_eq_orthogonal_span_const_one, ker_friedrichsLaplacian]
+
+/-- **The orthogonal complement of the mean-zero subspace of `L²(Γ \ ℍ)` is the kernel of the
+hyperbolic Laplacian**, for `Γ` of finite index: both are the line of the constants. -/
+theorem orthogonal_meanZeroL2_eq_ker_friedrichsLaplacian :
+    (Γ.quotientVolume.meanZeroL2 ℂ)ᗮ = Γ.friedrichsLaplacian.ker := by
+  rw [ker_friedrichsLaplacian, Measure.meanZeroL2_eq_orthogonal_span_const_one,
+    Submodule.orthogonal_orthogonal]
 
 /-- **The mean-zero subspace reduces the hyperbolic Laplacian of `Γ \ ℍ`**, for `Γ` of finite
 index: the projection onto it preserves the domain, and both the subspace and the line of the

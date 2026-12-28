@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.PeriodizedLaplacian
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Friedrichs.SemiboundedForm
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 
@@ -19,7 +20,9 @@ densely defined nonnegative symmetric operator, and its Friedrichs extension
 `Subgroup.friedrichsLaplacian Γ` is a nonnegative self-adjoint operator on `L²(Γ \ ℍ, μ_Γ)`: the
 hyperbolic Laplacian of the orbifold `Γ \ ℍ`. It applies in particular to the congruence quotients
 `Γ₀(N) \ ℍ`. No condition is needed at the elliptic points: a periodization is smooth on `ℍ` and
-invariant, which is what smoothness on the orbifold means.
+invariant, which is what smoothness on the orbifold means. The closure of the energy `⟪Δ u, v⟫`
+on the periodizations is the closed Dirichlet form `Subgroup.dirichletForm Γ`, whose domain consists
+of the vectors of finite energy and whose operator is `Subgroup.friedrichsLaplacian Γ`.
 
 Density is proved by unfolding. If `u ∈ L²(Γ \ ℍ, μ_Γ)` is orthogonal to every periodization, then
 the lift of `u` to `ℍ`, a locally integrable function, integrates to zero against every test
@@ -45,6 +48,10 @@ of `z₀` the value `-2 (im z₀)²` multiplied by the order of the stabilizer o
 * `Subgroup.re_inner_friedrichsLaplacian_self_pos_iff`: `0 < re ⟪Δ u, u⟫` exactly when `Δ u ≠ 0`.
 * `Subgroup.exists_seq_tendsto_inner_friedrichsLaplacian`: every `u` in its domain is a limit of
   periodized test functions, together with the energies.
+* `Subgroup.dirichletForm`: the closed Dirichlet form of `Γ \ ℍ`, the closure of `⟪Δ u, v⟫` on the
+  periodized test functions; it is closed and nonnegative, represents `Δ`
+  (`Subgroup.operator_dirichletForm`) and equals `⟪Δ u, v⟫` on the domain of `Δ`
+  (`Subgroup.dirichletForm_form_eq_inner`).
 * `Subgroup.exists_friedrichsLaplacian_ne_zero`: `Δ u ≠ 0` for some periodized test function `u`.
 
 ## References
@@ -170,6 +177,54 @@ theorem re_inner_friedrichsLaplacian_self_pos_iff {u : Γ.friedrichsLaplacian.do
   rw [(Γ.re_inner_friedrichsLaplacian_self_nonneg u).lt_iff_ne', ne_eq,
     Γ.isSelfAdjoint_friedrichsLaplacian.isFormalAdjoint.re_inner_apply_eq_zero_iff_apply_eq_zero
       Γ.dense_domain_friedrichsLaplacian Γ.re_inner_friedrichsLaplacian_self_nonneg]
+
+/-! ### The closed Dirichlet form -/
+
+/-- **The closed Dirichlet form of `Γ \ ℍ`**: the closure of the energy `⟪Δ u, v⟫` on the
+periodizations of the test functions on `ℍ`. It is a closed nonnegative form on
+`L²(Γ \ ℍ, μ_Γ)` (`Subgroup.isClosed_dirichletForm`, `Subgroup.isLowerBound_dirichletForm`) whose
+operator is the hyperbolic Laplacian (`Subgroup.operator_dirichletForm`); its domain consists of the
+vectors of finite energy. -/
+def dirichletForm : TauCeti.SemiboundedForm ℂ (Lp ℂ 2 Γ.quotientVolume) :=
+  LinearPMap.friedrichsClosedForm Γ.isSymmetricBoundedBelow_periodizedLaplacian
+
+/-- `Subgroup.dirichletForm Γ` is the closure of the form of `Subgroup.periodizedLaplacian Γ`. -/
+theorem dirichletForm_eq_friedrichsClosedForm :
+    Γ.dirichletForm =
+      LinearPMap.friedrichsClosedForm Γ.isSymmetricBoundedBelow_periodizedLaplacian :=
+  (rfl)
+
+/-- **The Dirichlet form of `Γ \ ℍ` is closed.** -/
+theorem isClosed_dirichletForm : Γ.dirichletForm.IsClosed :=
+  LinearPMap.isClosed_friedrichsClosedForm _
+
+/-- **The Dirichlet form of `Γ \ ℍ` is nonnegative**: `0 ≤ re q(u, u)` on its domain. -/
+theorem isLowerBound_dirichletForm : Γ.dirichletForm.IsLowerBound 0 :=
+  LinearPMap.isLowerBound_friedrichsClosedForm _
+
+/-- The domain of the Dirichlet form of `Γ \ ℍ` is dense in `L²(Γ \ ℍ, μ_Γ)`. -/
+theorem dense_domain_dirichletForm :
+    Dense (Γ.dirichletForm.domain : Set (Lp ℂ 2 Γ.quotientVolume)) :=
+  LinearPMap.dense_domain_friedrichsClosedForm _ Γ.dense_domain_periodizedLaplacian
+
+/-- **The Dirichlet form of `Γ \ ℍ` represents the hyperbolic Laplacian.** -/
+theorem operator_dirichletForm :
+    Γ.dirichletForm.operator Γ.dense_domain_dirichletForm = Γ.friedrichsLaplacian :=
+  LinearPMap.operator_friedrichsClosedForm _ _
+
+/-- The domain of the hyperbolic Laplacian of `Γ \ ℍ` lies in the domain of its Dirichlet form. -/
+theorem domain_friedrichsLaplacian_le_domain_dirichletForm :
+    Γ.friedrichsLaplacian.domain ≤ Γ.dirichletForm.domain :=
+  LinearPMap.domain_friedrichsExtension_le_domain_friedrichsClosedForm _ _
+
+/-- On the domain of the hyperbolic Laplacian, the Dirichlet form of `Γ \ ℍ` is the pairing with the
+Laplacian: `q(u, v) = ⟪Δ u, v⟫`. -/
+@[simp]
+theorem dirichletForm_form_eq_inner (u : Γ.friedrichsLaplacian.domain)
+    (v : Γ.dirichletForm.domain) :
+    Γ.dirichletForm.form ⟨u, Γ.domain_friedrichsLaplacian_le_domain_dirichletForm u.property⟩ v =
+      ⟪Γ.friedrichsLaplacian u, (v : Lp ℂ 2 Γ.quotientVolume)⟫_ℂ :=
+  LinearPMap.friedrichsClosedForm_form_eq_inner _ _ u v
 
 /-! ### The Laplacian is not zero -/
 

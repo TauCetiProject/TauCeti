@@ -25,6 +25,13 @@ limits in `E` of sequences `xₙ` of the domain of `S` that are Cauchy for the f
 `re ⟪S (xₙ - xₘ), xₙ - xₘ⟫_𝕜 - γ * ‖xₙ - xₘ‖ ^ 2 → 0`, and along such sequences the closed form is
 the limit of `⟪S xₙ, yₙ⟫_𝕜` (Kato, Chapter VI, §1.4, Theorem 1.17).
 
+The approximation can be kept inside a subspace `U` whose orthogonal complement lies in the kernel
+of the Friedrichs extension `T`, such as `U = (ker T)ᗮ`: projecting onto `U` changes neither `T x`
+nor `⟪T x, x⟫_𝕜`. So the vectors of `U` in the domain of `T` approximate those in the form domain
+together with the form (`LinearPMap.exists_seq_mem_tendsto_inner_friedrichsExtension`), and a lower
+bound of the form on `U` passes from the domain of `T` to the form domain. This is how a spectral
+gap above the kernel, stated on the operator domain, extends to every vector of finite energy.
+
 ## Main declarations
 
 * `LinearPMap.friedrichsClosedForm`: the closure of the form of `S`, a closed semibounded form.
@@ -35,11 +42,19 @@ the limit of `⟪S xₙ, yₙ⟫_𝕜` (Kato, Chapter VI, §1.4, Theorem 1.17).
 * `LinearPMap.isLowerBound_friedrichsClosedForm`, `LinearPMap.isClosed_friedrichsClosedForm` and
   `LinearPMap.dense_domain_friedrichsClosedForm`.
 * `LinearPMap.operator_friedrichsClosedForm`: the closed form represents the Friedrichs extension.
+* `LinearPMap.domain_friedrichsExtension_le_domain_friedrichsClosedForm`,
+  `LinearPMap.friedrichsClosedForm_form_eq_inner`: on the domain of the Friedrichs extension `T`,
+  the closed form is `q(x, v) = ⟪T x, v⟫_𝕜`.
 * `LinearPMap.IsFormCore.dense_toFormSpace`: a form core is dense in every form space.
 * `LinearPMap.mem_domain_friedrichsClosedForm_iff`: the form domain consists of the limits of
   sequences that are Cauchy for the form.
 * `LinearPMap.tendsto_inner_friedrichsClosedForm_form`: the closed form is the limit of the form of
   `S` along such sequences.
+* `LinearPMap.exists_seq_mem_tendsto_inner_friedrichsExtension`,
+  `LinearPMap.mul_norm_sq_le_re_friedrichsClosedForm_form_of_mem`: inside a subspace `U` with
+  `Uᗮ ≤ ker T`, such as `(ker T)ᗮ`, the vectors of `U` in the domain of the Friedrichs extension
+  `T` approximate those in the form domain together with the form, so lower bounds of the form
+  on `U` pass from the operator domain to the form domain.
 
 ## References
 
@@ -149,6 +164,29 @@ theorem operator_friedrichsClosedForm (hdense : Dense (S.domain : Set E)) :
       friedrichsExtension hS hdense :=
   (SemiboundedForm.operator_ofModel _ _ _ _ _ (denseRange_friedrichsInclusion hS hdense)).trans
     (friedrichsExtension_eq_closedFormOperator hS hdense).symm
+
+/-- The domain of the Friedrichs extension lies in the domain of the closed form. -/
+theorem domain_friedrichsExtension_le_domain_friedrichsClosedForm
+    (hdense : Dense (S.domain : Set E)) :
+    (friedrichsExtension hS hdense).domain ≤ (friedrichsClosedForm hS).domain := by
+  rw [← operator_friedrichsClosedForm hS hdense]
+  exact SemiboundedForm.domain_operator_le _ _
+
+/-- On the domain of the Friedrichs extension `T`, the closed form is the pairing with `T`:
+`q(x, v) = ⟪T x, v⟫_𝕜`. -/
+@[simp]
+theorem friedrichsClosedForm_form_eq_inner (hdense : Dense (S.domain : Set E))
+    (x : (friedrichsExtension hS hdense).domain) (v : (friedrichsClosedForm hS).domain) :
+    (friedrichsClosedForm hS).form
+        ⟨x, domain_friedrichsExtension_le_domain_friedrichsClosedForm hS hdense x.property⟩ v =
+      ⟪friedrichsExtension hS hdense x, (v : E)⟫_𝕜 := by
+  obtain ⟨u, hu, -⟩ := (mem_domain_friedrichsExtension_iff hS hdense).1 x.property
+  obtain ⟨w, rfl⟩ := (friedrichsClosedFormDomainEquiv hS).surjective v
+  have hxu : (⟨x, domain_friedrichsExtension_le_domain_friedrichsClosedForm hS hdense x.property⟩ :
+      (friedrichsClosedForm hS).domain) = friedrichsClosedFormDomainEquiv hS u :=
+    Subtype.ext ((coe_friedrichsClosedFormDomainEquiv hS u).trans hu).symm
+  rw [hxu, friedrichsClosedForm_form_friedrichsClosedFormDomainEquiv,
+    coe_friedrichsClosedFormDomainEquiv, inner_friedrichsExtension hS hdense hu]
 
 /-! ### Form cores -/
 
@@ -274,5 +312,69 @@ theorem tendsto_inner_friedrichsClosedForm_form {s t : ℕ → S.domain}
   refine ((hB.tendsto (u, v)).comp (hsu.prodMk_nhds htv)).congr fun n ↦ ?_
   rw [Function.comp_apply, friedrichsForm_toFriedrichsSpace_left,
     friedrichsInclusion_toFriedrichsSpace]
+
+/-! ### Approximation inside a subspace -/
+
+/-- **Approximation inside a subspace.** Let `U` be a subspace whose orthogonal complement lies in
+the kernel of the Friedrichs extension `T` of `S`, for instance `U = (ker T)ᗮ`. Every vector `x` of
+`U` in the domain of the closed form is the limit in `E` of vectors `xₙ` of `U` in the domain of
+`T` whose quadratic forms `⟪T xₙ, xₙ⟫_𝕜` converge to the closed form at `x`. -/
+theorem exists_seq_mem_tendsto_inner_friedrichsExtension (hdense : Dense (S.domain : Set E))
+    {U : Submodule 𝕜 E} [U.HasOrthogonalProjection]
+    (hU : Uᗮ ≤ (friedrichsExtension hS hdense).ker) (x : (friedrichsClosedForm hS).domain)
+    (hx : (x : E) ∈ U) :
+    ∃ y : ℕ → (friedrichsExtension hS hdense).domain, (∀ n, (y n : E) ∈ U) ∧
+      Tendsto (fun n ↦ (y n : E)) atTop (𝓝 x) ∧
+      Tendsto (fun n ↦ ⟪friedrichsExtension hS hdense (y n), (y n : E)⟫_𝕜) atTop
+        (𝓝 ((friedrichsClosedForm hS).form x x)) := by
+  set T := friedrichsExtension hS hdense
+  obtain ⟨u, rfl⟩ := (friedrichsClosedFormDomainEquiv hS).surjective x
+  obtain ⟨w, hw, hwu⟩ := mem_closure_iff_seq_limit.1 (denseRange_toFriedrichsSpace hS u)
+  choose s hs using hw
+  have hsu : Tendsto (fun n ↦ toFriedrichsSpace hS (s n)) atTop (𝓝 u) := by
+    simpa only [hs] using hwu
+  have hle := le_friedrichsExtension hS hdense
+  -- The vectors `s n` lie in the domain of `T`, and so do their components in `Uᗮ ≤ ker T`.
+  let t (n : ℕ) : T.domain := ⟨s n, hle.1 (s n).property⟩
+  have hk (n : ℕ) : (s n : E) - U.starProjection (s n) ∈ T.ker :=
+    hU (U.sub_starProjection_mem_orthogonal _)
+  let k (n : ℕ) : T.domain := ⟨_, ker_le_domain (hk n)⟩
+  have hTt (n : ℕ) : T (t n) = S (s n) := (hle.2 rfl).symm
+  have hTk (n : ℕ) : T (k n) = 0 := coe_mem_ker_iff.1 (hk n)
+  refine ⟨fun n ↦ t n - k n, fun n ↦ ?_, ?_, ?_⟩
+  · simp [t, k]
+  · -- The projections onto `U` of `s n` converge to the projection of `x`, which is `x`.
+    have hsx : Tendsto (fun n ↦ (s n : E)) atTop (𝓝 (friedrichsInclusion hS u)) := by
+      simpa only [Function.comp_def, friedrichsInclusion_toFriedrichsSpace] using
+        ((friedrichsInclusion hS).continuous.tendsto u).comp hsu
+    have hP := (U.starProjection.continuous.tendsto _).comp hsx
+    rw [coe_friedrichsClosedFormDomainEquiv] at hx ⊢
+    rw [Submodule.starProjection_eq_self_iff.2 hx] at hP
+    simpa [t, k, Function.comp_def] using hP
+  · -- Removing the kernel component changes neither `T (s n)` nor its pairing with `s n`.
+    have horth (n : ℕ) : ⟪T (t n), (k n : E)⟫_𝕜 = 0 :=
+      Submodule.inner_left_of_mem_orthogonal (hk n)
+        ((isSelfAdjoint_friedrichsExtension hS hdense).isFormalAdjoint.apply_mem_orthogonal_ker _)
+    have hform : Continuous fun v ↦ friedrichsForm hS v v := by fun_prop
+    rw [friedrichsClosedForm_form_friedrichsClosedFormDomainEquiv]
+    refine ((hform.tendsto u).comp hsu).congr fun n ↦ ?_
+    rw [map_sub, hTk, sub_zero, Submodule.coe_sub, inner_sub_right, horth, sub_zero, hTt,
+      Function.comp_apply, friedrichsForm_toFriedrichsSpace_left,
+      friedrichsInclusion_toFriedrichsSpace]
+
+/-- **Form bounds extend from the domain inside a subspace.** Let `U` be a subspace whose
+orthogonal complement lies in the kernel of the Friedrichs extension `T` of `S`. If
+`c ‖y‖ ^ 2 ≤ re ⟪T y, y⟫_𝕜` for every `y` of `U` in the domain of `T`, then
+`c ‖x‖ ^ 2 ≤ re q(x, x)` for every `x` of `U` in the domain of the closed form `q`. -/
+theorem mul_norm_sq_le_re_friedrichsClosedForm_form_of_mem (hdense : Dense (S.domain : Set E))
+    {U : Submodule 𝕜 E} [U.HasOrthogonalProjection]
+    (hU : Uᗮ ≤ (friedrichsExtension hS hdense).ker) {c : ℝ}
+    (h : ∀ y : (friedrichsExtension hS hdense).domain, (y : E) ∈ U →
+      c * ‖(y : E)‖ ^ 2 ≤ RCLike.re ⟪friedrichsExtension hS hdense y, (y : E)⟫_𝕜)
+    (x : (friedrichsClosedForm hS).domain) (hx : (x : E) ∈ U) :
+    c * ‖(x : E)‖ ^ 2 ≤ RCLike.re ((friedrichsClosedForm hS).form x x) := by
+  obtain ⟨y, hyU, hy, hTy⟩ := exists_seq_mem_tendsto_inner_friedrichsExtension hS hdense hU x hx
+  exact le_of_tendsto_of_tendsto' ((hy.norm.pow 2).const_mul c)
+    ((RCLike.continuous_re.tendsto _).comp hTy) fun n ↦ h (y n) (hyU n)
 
 end LinearPMap
