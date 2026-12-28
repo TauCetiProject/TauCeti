@@ -46,6 +46,8 @@ topology on `X` for which some orbit map is a quotient map.
   group acting continuously on a Hausdorff Baire space, with the same laws.
 * `TauCeti.isOpenQuotientMap_smul_of_sigmaCompact`: the orbit map of such an action is an open
   quotient map.
+* `IsOpenQuotientMap.isOpen_orbit`: if some orbit map is an open quotient map, the orbits of an open
+  subgroup are open.
 * `TauCeti.orbitTopology`: the finest topology for which the orbit maps are continuous.
 * `TauCeti.isOpenQuotientMap_smul_orbitTopology`: for a transitive action the orbit maps are open
   quotient maps onto `X` with the orbit topology.
@@ -67,6 +69,22 @@ topology on `X` for which some orbit map is a quotient map.
 public section
 
 open MulAction
+
+/-- If the orbit map `g ↦ g • x` is an open quotient map onto `X`, every orbit of an open subgroup of
+`G` is open. -/
+theorem IsOpenQuotientMap.isOpen_orbit {G X : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [TopologicalSpace X] [MulAction G X] {x : X}
+    (hx : IsOpenQuotientMap fun g : G ↦ g • x) {H : Subgroup G} (hH : IsOpen (H : Set G)) (y : X) :
+    IsOpen (orbit H y) := by
+  obtain ⟨h, rfl⟩ := hx.surjective y
+  -- The orbit of `h • x` is the image of the open coset `H h`.
+  convert hx.isOpenMap _ (hH.preimage (continuous_mul_const h⁻¹)) using 1
+  ext z
+  constructor
+  · rintro ⟨g, rfl⟩
+    exact ⟨g * h, by rw [Set.mem_preimage, mul_inv_cancel_right]; exact g.property, mul_smul _ _ _⟩
+  · rintro ⟨g, hg, rfl⟩
+    exact ⟨⟨g * h⁻¹, hg⟩, by simp only [Subgroup.smul_def, smul_smul, inv_mul_cancel_right]⟩
 
 namespace TauCeti
 

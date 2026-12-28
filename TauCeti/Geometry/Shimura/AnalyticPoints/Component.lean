@@ -275,7 +275,8 @@ theorem sigmaComponentHomeomorph_apply (hK : IsOpen (K : Set D.FiniteAdelicPoint
       ((c i).toSubMulAction (AdelicPoints.levelArithmetic (a i) K))) :
     sigmaComponentHomeomorph hK c a h ⟨i, x⟩ = componentMap K (c i) (a i) x := by
   have := QuotientGroup.discreteTopology hK
-  rw [sigmaComponentHomeomorph, Homeomorph.trans_apply, Homeomorph.sigmaCongrRight_apply]
+  rw [sigmaComponentHomeomorph, Homeomorph.trans_apply, Homeomorph.sigmaCongrRight_apply,
+    componentMap, Function.comp_apply]
   exact BalancedProduct.sigmaComponentHomeomorph_apply c _ h i _
 
 /-- The decomposition sends the orbit of `x` in the piece of `i` to `[x, a i]_K`. -/

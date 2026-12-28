@@ -262,4 +262,13 @@ theorem doubleCosetSubgroupEquivOrbitRelQuotient_mk (Γ : Subgroup (WithConv (H 
       Quotient.mk'' (x : FiniteAdelicPoints R K H ⧸ U) :=
   doubleCosetRangeEquivOrbitRelQuotient_mk _ _ x
 
+/-- The `Γ`-orbit of the coset `x U` corresponds to the double coset `Γ x U`. (Not a simp lemma, for
+the same reason as `TauCeti.AdelicPoints.doubleCosetEquivOrbitRelQuotient_mk`.) -/
+theorem doubleCosetSubgroupEquivOrbitRelQuotient_symm_mk (Γ : Subgroup (WithConv (H →ₐ[K] K)))
+    (x : FiniteAdelicPoints R K H) :
+    (doubleCosetSubgroupEquivOrbitRelQuotient U Γ).symm
+        (Quotient.mk'' (x : FiniteAdelicPoints R K H ⧸ U)) =
+      DoubleCoset.mk ((finiteDiagonal R K H).domRestrict Γ).range U x :=
+  doubleCosetRangeEquivOrbitRelQuotient_symm_mk _ _ x
+
 end TauCeti.AdelicPoints

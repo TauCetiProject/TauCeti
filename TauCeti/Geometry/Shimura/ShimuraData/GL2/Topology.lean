@@ -59,6 +59,14 @@ theorem realPointsContinuousMulEquiv_apply
       (PointTopology.baseChangePointsContinuousMulEquiv_symm_apply _)).trans
         (realPointsMulEquiv_def g).symm
 
+/-- The inverse of the isomorphism of topological groups with `GL₂(ℝ)` is the inverse of
+`TauCeti.Shimura.PureDatum.gl2.realPointsMulEquiv`. -/
+@[simp]
+theorem realPointsContinuousMulEquiv_symm_apply (g : GL (Fin 2) ℝ) :
+    realPointsContinuousMulEquiv.symm g = realPointsMulEquiv.symm g := by
+  rw [ContinuousMulEquiv.symm_apply_eq, realPointsContinuousMulEquiv_apply,
+    MulEquiv.apply_symm_apply]
+
 /-- **The points of the datum `gl2` are homeomorphic to `ℍ^± = ℂ ∖ ℝ`**, through
 `TauCeti.Shimura.PureDatum.gl2.pointEquiv`. -/
 def pointHomeomorph : gl2.Point ≃ₜ UpperLowerHalfPlane where

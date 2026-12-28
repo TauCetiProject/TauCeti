@@ -135,11 +135,9 @@ theorem componentClass_eq_componentClass_iff {z w : BalancedProduct G E A} :
     componentClass z = componentClass w ↔
       (z : ConnectedComponents (BalancedProduct G E A)) = w := by
   have : ContinuousConstSMul G A := ⟨fun _ ↦ continuous_of_discreteTopology⟩
-  -- The components of `E × A` are the sets `c × {a}`; in particular they are open.
-  have hprod (p : E × A) : connectedComponent p = connectedComponent p.1 ×ˢ {p.2} := by
-    rw [← connectedComponent_eq_singleton p.2, ← connectedComponent_prod]
+  -- The components of `E × A` are the open sets `c × {a}`.
   have : DiscreteTopology (ConnectedComponents (E × A)) :=
-    ConnectedComponents.discreteTopology_iff.2 fun p ↦ hprod p ▸
+    ConnectedComponents.discreteTopology_iff.2 fun p ↦ connectedComponent_prod p.1 p.2 ▸
       (ConnectedComponents.discreteTopology_iff.1 inferInstance p.1).prod (isOpen_discrete _)
   induction z using ind with | h e a
   induction w using ind with | h e' a'
@@ -147,8 +145,8 @@ theorem componentClass_eq_componentClass_iff {z w : BalancedProduct G E A} :
     ConnectedComponents.mk_quotientMk_eq_mk_quotientMk_iff_of_discreteTopology]
   refine exists_congr fun g ↦ ?_
   rw [ConnectedComponents.smul_mk, ConnectedComponents.smul_mk, ConnectedComponents.coe_eq_coe',
-    ConnectedComponents.coe_eq_coe', hprod, mem_prod, mem_singleton_iff]
-  rfl
+    ConnectedComponents.coe_eq_coe', connectedComponent_prod, connectedComponent_eq_singleton a',
+    mem_prod, mem_singleton_iff, Prod.smul_fst, Prod.smul_snd]
 
 /-- **The connected components of a balanced product.** For discrete labels, the connected component
 of `[e, a]` is the image of the quotient `Γ\c` of the connected component `c` of `e`. -/

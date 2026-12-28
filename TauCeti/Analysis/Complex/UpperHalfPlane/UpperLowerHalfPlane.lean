@@ -11,9 +11,9 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
+public import TauCeti.Topology.ConnectedComponents
 import Mathlib.Analysis.Complex.UpperHalfPlane.ProperAction
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.Topology.ConnectedComponents
 
 /-!
 # The Möbius action of `GL(2, ℝ)` on `ℍ^± = ℂ ∖ ℝ`
@@ -55,6 +55,8 @@ so `GL(2, ℝ)^+` acts transitively on `ℍ` with stabilizer `ℝ^× SO(2) ∩ G
   `GL(2, ℝ)^+` on `ℍ` and its stabilizer of `i`.
 * `TauCeti.UpperLowerHalfPlane.connectedComponents_mk_eq_mk_iff`: the connected components of `ℍ^±`
   are the two half-planes.
+* `TauCeti.UpperLowerHalfPlane.mem_stabilizer_connectedComponents_iff`: their stabilizer is
+  `GL(2, ℝ)^+`.
 -/
 
 public section
@@ -345,6 +347,18 @@ theorem connectedComponents_mk_eq_mk_iff {z w : UpperLowerHalfPlane} :
       exact hpos ((im_smul_pos_iff J z).2 (mul_pos_of_neg_of_neg hJ hz))
         ((im_smul_pos_iff J w).2 (mul_pos_of_neg_of_neg hJ hw))
     · exact hpos hz (h.1 hz)
+
+/-- The stabilizer in `GL(2, ℝ)` of a connected component of `ℍ^±` is the group of matrices of
+positive determinant. -/
+theorem mem_stabilizer_connectedComponents_iff {g : GL (Fin 2) ℝ}
+    {c : ConnectedComponents UpperLowerHalfPlane} :
+    g ∈ MulAction.stabilizer (GL (Fin 2) ℝ) c ↔ 0 < g.det.val := by
+  obtain ⟨z, rfl⟩ := ConnectedComponents.surjective_coe c
+  rw [MulAction.mem_stabilizer_iff, ConnectedComponents.smul_mk, connectedComponents_mk_eq_mk_iff,
+    im_smul_pos_iff, mul_pos_iff]
+  have hdet := g.det.ne_zero.lt_or_gt
+  have hz := z.im_ne_zero.lt_or_gt
+  grind
 
 /-- `GL(2, ℝ) ⧸ ℝ^× SO(2)` is homeomorphic to `ℍ^±` through `g ↦ g • i`. Here `ℝ^× SO(2)` is
 the stabilizer of `i` (`smul_I_eq_I_iff_exists_rotation`); the inverse is induced by the

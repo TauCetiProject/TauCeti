@@ -20,8 +20,9 @@ the stabilizer of each of them is the group of rational matrices of positive det
 * `TauCeti.Shimura.PureDatum.gl2.connectedComponents_mk_eq_mk_iff`: two points lie in the same
   component exactly when the imaginary parts of the corresponding points of `ℍ^±` have the same
   sign.
-* `TauCeti.Shimura.PureDatum.gl2.mem_stabilizer_connectedComponents_iff`: the stabilizer of a
-  component in `GL₂(ℚ)` is the group of matrices of positive determinant.
+* `TauCeti.Shimura.PureDatum.gl2.mem_stabilizer_realPoints_connectedComponents_iff` and
+  `TauCeti.Shimura.PureDatum.gl2.mem_stabilizer_connectedComponents_iff`: the stabilizers of a
+  component in `GL₂(ℝ)` and in `GL₂(ℚ)` are the groups of matrices of positive determinant.
 * `GL₂(ℚ)` permutes the components transitively (an instance).
 
 ## References
@@ -32,7 +33,7 @@ the stabilizer of each of them is the group of rational matrices of positive det
 
 public section
 
-open CategoryTheory TensorProduct
+open CategoryTheory MulAction TensorProduct
 
 open scoped MatrixGroups TauCeti.PointTopology
 
@@ -49,48 +50,50 @@ theorem connectedComponents_mk_eq_mk_iff {x y : gl2.Point} :
     ← pointHomeomorph.connectedComponentsCongr_mk, ← pointHomeomorph.connectedComponentsCongr_mk,
     pointHomeomorph.connectedComponentsCongr.injective.eq_iff]
 
-/-- The imaginary part of a rational translate is positive exactly when the determinant and the
-imaginary part have the same sign. -/
-private theorem im_pointEquiv_rational_smul_pos_iff (q : gl2.RationalPoints) (x : gl2.Point) :
-    0 < (pointEquiv (q • x) : ℂ).im ↔
-      0 < (rationalPointsMulEquiv q).det.val * (pointEquiv x : ℂ).im := by
-  rw [rational_smul_def, pointEquiv_smul, UpperLowerHalfPlane.im_smul_pos_iff,
-    realPointsMulEquiv_pointsBaseChange]
-  simp [Matrix.GeneralLinearGroup.map_det]
+/-- The stabilizer in `GL₂(ℝ)` of a connected component of the domain of `gl2` consists of the
+matrices of positive determinant. -/
+theorem mem_stabilizer_realPoints_connectedComponents_iff
+    {g : WithConv (CommHopfAlgCat.baseChange (K := ℝ) gl2.G.obj.obj →ₐ[ℝ] ℝ)}
+    {c : ConnectedComponents gl2.Point} :
+    g ∈ stabilizer (WithConv (CommHopfAlgCat.baseChange (K := ℝ) gl2.G.obj.obj →ₐ[ℝ] ℝ)) c ↔
+      0 < (realPointsMulEquiv g).det.val := by
+  obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
+  rw [mem_stabilizer_iff, ConnectedComponents.smul_mk,
+    ← pointHomeomorph.connectedComponentsCongr.injective.eq_iff,
+    pointHomeomorph.connectedComponentsCongr_mk, pointHomeomorph.connectedComponentsCongr_mk,
+    coe_pointHomeomorph, pointEquiv_smul, ← ConnectedComponents.smul_mk, ← mem_stabilizer_iff,
+    UpperLowerHalfPlane.mem_stabilizer_connectedComponents_iff]
 
 /-- The stabilizer in `GL₂(ℚ)` of a connected component of the domain of `gl2` consists of the
 matrices of positive determinant. -/
 theorem mem_stabilizer_connectedComponents_iff {q : gl2.RationalPoints}
-    {c : ConnectedComponents gl2.Point} : q ∈ MulAction.stabilizer gl2.RationalPoints c ↔
-      0 < (rationalPointsMulEquiv q).det.val := by
-  obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
-  rw [MulAction.mem_stabilizer_iff, ConnectedComponents.smul_mk, connectedComponents_mk_eq_mk_iff,
-    im_pointEquiv_rational_smul_pos_iff]
-  have hdet := (rationalPointsMulEquiv q).det.ne_zero.lt_or_gt
-  have hx := (pointEquiv x).im_ne_zero.lt_or_gt
-  have hpos := mul_pos_iff (a := ((rationalPointsMulEquiv q).det.val : ℝ))
-    (b := (pointEquiv x : ℂ).im)
-  rw [Rat.cast_pos, Rat.cast_lt_zero] at hpos
-  grind
+    {c : ConnectedComponents gl2.Point} :
+    q ∈ stabilizer gl2.RationalPoints c ↔ 0 < (rationalPointsMulEquiv q).det.val := by
+  rw [stabilizer_rationalPoints_connectedComponents, Subgroup.mem_comap,
+    mem_stabilizer_realPoints_connectedComponents_iff, realPointsMulEquiv_pointsBaseChange]
+  simp [Matrix.GeneralLinearGroup.map_det]
 
 /-- The group `GL₂(ℚ)` permutes the connected components of the domain of `gl2` transitively. -/
-instance : MulAction.IsPretransitive gl2.RationalPoints (ConnectedComponents gl2.Point) := by
-  -- The matrix `diag(1, -1)` exchanges the two components.
-  let q := rationalPointsMulEquiv.symm (.mkOfDetNeZero !![1, 0; 0, -1] (by simp))
-  have hq : (rationalPointsMulEquiv q).det.val = -1 := by
-    rw [MulEquiv.apply_symm_apply]
-    simp [Matrix.GeneralLinearGroup.mkOfDetNeZero]
+instance : IsPretransitive gl2.RationalPoints (ConnectedComponents gl2.Point) := by
   refine ⟨fun c d ↦ ?_⟩
+  -- Since `GL₂(ℝ)` is transitive, a rational matrix with the right sign of the determinant suffices.
   obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
   obtain ⟨y, rfl⟩ := ConnectedComponents.surjective_coe d
-  by_cases h : (x : ConnectedComponents gl2.Point) = y
-  · exact ⟨1, by rwa [one_smul]⟩
-  · refine ⟨q, ?_⟩
-    rw [connectedComponents_mk_eq_mk_iff] at h
-    rw [ConnectedComponents.smul_mk, connectedComponents_mk_eq_mk_iff,
-      im_pointEquiv_rational_smul_pos_iff, hq, Rat.cast_neg, Rat.cast_one, neg_one_mul, neg_pos]
-    have := (pointEquiv x).im_ne_zero.lt_or_gt
-    grind
+  obtain ⟨g, rfl⟩ := (isOpenQuotientMap_smul x).surjective y
+  suffices ∃ q : gl2.RationalPoints, 0 < (realPointsMulEquiv g).det.val *
+      (rationalPointsMulEquiv q).det.val by
+    obtain ⟨q, hq⟩ := this
+    refine ⟨q, ?_⟩
+    rw [rational_smul_connectedComponents_def, ← ConnectedComponents.smul_mk,
+      ← inv_smul_eq_iff, smul_smul]
+    refine mem_stabilizer_iff.1 (mem_stabilizer_realPoints_connectedComponents_iff.2 ?_)
+    rw [map_mul, map_inv, realPointsMulEquiv_pointsBaseChange]
+    simpa [Matrix.GeneralLinearGroup.map_det, mul_pos_iff] using hq
+  rcases (realPointsMulEquiv g).det.ne_zero.lt_or_gt with hg | hg
+  · refine ⟨rationalPointsMulEquiv.symm (.mkOfDetNeZero !![1, 0; 0, -1] (by simp)), ?_⟩
+    rw [MulEquiv.apply_symm_apply]
+    simpa [Matrix.GeneralLinearGroup.mkOfDetNeZero] using hg
+  · exact ⟨1, by simpa using hg⟩
 
 end
 

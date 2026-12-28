@@ -14,6 +14,7 @@ import Mathlib.Order.Zorn
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.GroupTheory.GroupAction.Orbit.Invariant
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.GroupAction.Transitive
 import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Maps.OpenQuotient
@@ -691,19 +692,8 @@ theorem IsOpenQuotientMap.connectedComponent_eq_orbit {G X : Type*} [Group G] [T
     [IsTopologicalGroup G] [DiscreteTopology (ConnectedComponents G)] [TopologicalSpace X]
     [MulAction G X] {x : X} (hx : IsOpenQuotientMap fun g : G ↦ g • x) :
     connectedComponent x = orbit (Subgroup.connectedComponentOfOne G) x := by
-  have hone : IsOpen (Subgroup.connectedComponentOfOne G : Set G) :=
-    ConnectedComponents.discreteTopology_iff.1 inferInstance 1
-  -- The orbit of `h • x` is the image of the open coset `G⁰ h`.
-  have hopen (y : X) : IsOpen (orbit (Subgroup.connectedComponentOfOne G) y) := by
-    obtain ⟨h, rfl⟩ := hx.surjective y
-    convert hx.isOpenMap _ (hone.preimage (continuous_mul_const h⁻¹)) using 1
-    ext z
-    constructor
-    · rintro ⟨g, rfl⟩
-      exact ⟨g * h, by rw [mem_preimage, mul_inv_cancel_right]; exact g.property,
-        mul_smul _ _ _⟩
-    · rintro ⟨g, hg, rfl⟩
-      exact ⟨⟨g * h⁻¹, hg⟩, by simp only [Subgroup.smul_def, smul_smul, inv_mul_cancel_right]⟩
+  have hopen := hx.isOpen_orbit (H := Subgroup.connectedComponentOfOne G)
+    (ConnectedComponents.discreteTopology_iff.1 inferInstance 1)
   exact (IsPreconnected.eq_connectedComponent_of_isClopen
     (isPreconnected_range (hx.continuous.comp continuous_subtypeVal :
       Continuous fun g : Subgroup.connectedComponentOfOne G ↦ (g : G) • x))

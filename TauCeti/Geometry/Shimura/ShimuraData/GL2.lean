@@ -455,9 +455,9 @@ theorem realPointsMulEquiv_pointsBaseChange (q : gl2.RationalPoints) :
     realPointsMulEquiv (AlgHom.pointsBaseChange (A := gl2.G.obj.obj) ℝ q) =
       (rationalPointsMulEquiv q).map (algebraMap ℚ ℝ) := by
   refine Units.ext (Matrix.ext fun i j ↦ (realPointsMulEquiv_apply _ i j).trans ?_)
-  refine (AlgHom.pointsBaseChange_apply_tmul ..).trans ?_
-  rw [one_mul]
-  exact congrArg (algebraMap ℚ ℝ) (rationalPointsMulEquiv_apply q i j).symm
+  rw [Matrix.GeneralLinearGroup.map_apply, rationalPointsMulEquiv_apply]
+  -- The coordinates of the group of `gl2` are by definition those of `GL₂`.
+  exact (AlgHom.pointsBaseChange_apply_tmul ..).trans (one_mul _)
 
 /-- Read in `O(GL₂, ℝ)`, a real point of the group of `gl2` has the same matrix. -/
 private theorem pointsMulEquiv_mapDomain_inv
