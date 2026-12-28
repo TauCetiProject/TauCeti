@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Geometry.Manifold.ContMDiffMap
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import Mathlib.Analysis.Normed.Module.Normalize
+public import TauCeti.Analysis.Normed.Module.Normalize
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
@@ -175,9 +176,11 @@ the chord distance induced by the ambient norm.
 * `TauCeti.contMDiff_coe_sphere_compl_zero`, `TauCeti.contMDiff_normalize_sphere`: the inclusion
   of the unit sphere into the punctured space `E \ {0}` and the radial projection
   `x ↦ x / ‖x‖` back onto the sphere are smooth; `TauCeti.contMDiff_normalize_compl_zero` is the
-  radial projection read in `E`, and `TauCeti.contDiffAt_sphereExtend` pulls back `C^m` regularity
-  along the radial projection to the `0`-homogeneous radial extension, and
-  `TauCeti.contDiffAt_sphereCone` to the cone over a map on the sphere.
+  radial projection read in `E`, `TauCeti.contMDiffAt_sphereDirection` gives the smoothness of the
+  total direction map `TauCeti.sphereDirection e` away from the origin, and
+  `TauCeti.contDiffAt_sphereExtend` pulls back `C^m` regularity along the radial projection to the
+  `0`-homogeneous radial extension, and `TauCeti.contDiffAt_sphereCone` to the cone over a map on
+  the sphere.
 * `TauCeti.norm_sub_le_of_norm_fderiv_sphereExtend_le`: a bound on the derivative of the radial
   extension on the annulus `1 / 2 ≤ ‖y‖ ≤ 1` bounds the differences of a map on short chords.
 * `TauCeti.coeSphereMap`, `TauCeti.normalizeSphereMap`: the inclusion of the sphere into `E` and
@@ -1170,6 +1173,17 @@ theorem contMDiff_normalize_sphere :
         (NormedSpace.norm_normalize_eq_one_iff.2 (mem_puncturedSpace.mp x.property))⟩ :
           sphere (0 : E) 1)) :=
   contMDiff_normalize_compl_zero.codRestrict_sphere _
+
+/-- The direction map `sphereDirection e`, which is `x ↦ x / ‖x‖` away from the origin, is smooth
+at every nonzero vector. -/
+theorem contMDiffAt_sphereDirection (e : sphere (0 : E) 1) {x : E} (hx : x ≠ 0) :
+    ContMDiffAt 𝓘(ℝ, E) (𝓡 n) m (sphereDirection e) x := by
+  have hxU : x ∈ puncturedSpace E := mem_puncturedSpace.mpr hx
+  have hcomp : ContMDiffAt 𝓘(ℝ, E) (𝓡 n) m (fun y : puncturedSpace E ↦ sphereDirection e y)
+      ⟨x, hxU⟩ :=
+    (contMDiff_normalize_sphere ⟨x, hxU⟩).congr_of_eventuallyEq <| .of_forall fun y ↦
+      Subtype.ext (coe_sphereDirection_of_ne_zero e (mem_puncturedSpace.mp y.property))
+  exact contMDiffAt_subtype_iff.mp hcomp
 
 /-- Away from the origin, `sphereExtend f` inherits `C^m` regularity from `f` at `x / ‖x‖`. -/
 theorem contDiffAt_sphereExtend {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
