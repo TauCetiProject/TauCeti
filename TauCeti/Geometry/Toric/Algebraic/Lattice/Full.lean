@@ -17,17 +17,19 @@ sense `Submodule.IsFullLattice`, so every result stated for full lattices applie
 integral lattices of toric geometry. Conversely, the inclusion of a full `ℤ`-lattice in a real
 vector space is an integral lattice.
 
-The two notions differ in their hypotheses: an integral lattice is injective with full real span
-and finite free source, whereas a full lattice is a finitely generated submodule whose `ℤ`-linear
-independence is real-linear independence and whose real span is everything. Injectivity alone is
-not enough for an integral lattice: the additive map `ℤ² → ℝ`, `(a, b) ↦ a + b * √2`, is
-injective but its range is not a full lattice.
+The two notions differ in their hypotheses: an integral lattice is a map from a finite free
+`ℤ`-module that exhibits the target as its scalar extension from `ℤ` to `ℝ`. Its injectivity and
+full real span are consequences of this base-change condition, which is essential: the additive
+map `ℤ² → ℝ`, `(a, b) ↦ a + b * √2`, has a finite free source, is injective and has full real
+span, yet it is neither an integral lattice nor is its range a full lattice. A full lattice is a
+finitely generated submodule whose `ℤ`-linear independence is real-linear independence and whose
+real span is everything.
 
 ## Main statements
 
 * `TauCeti.Toric.isFullLattice_range_of_isIntegralLattice`: the range of an integral lattice is a
   full lattice in the ambient real vector space.
-* `TauCeti.Toric.isIntegralLattice_subtype_of_isFullLattice`: conversely, the inclusion of a full
+* `Submodule.isIntegralLattice_subtype_of_isFullLattice`: conversely, the inclusion of a full
   lattice is an integral lattice.
 
 ## References
@@ -56,8 +58,8 @@ theorem isFullLattice_range_of_isIntegralLattice {N V : Type*} [AddCommGroup N]
 /-- **The inclusion of a full lattice is an integral lattice.** A full `ℤ`-lattice `L` in a real
 vector space `E` is a free and finitely generated `ℤ`-module, and its inclusion exhibits `E` as
 the real scalar extension of `L`. -/
-theorem isIntegralLattice_subtype_of_isFullLattice {E : Type*} [AddCommGroup E] [Module ℝ E]
-    (L : Submodule ℤ E) [L.IsFullLattice ℝ] :
+theorem _root_.Submodule.isIntegralLattice_subtype_of_isFullLattice {E : Type*}
+    [AddCommGroup E] [Module ℝ E] (L : Submodule ℤ E) [L.IsFullLattice ℝ] :
     IsIntegralLattice L.subtype.toAddMonoidHom := by
   let _ := Submodule.IsLattice.free (K := ℝ) L
   let _ := Submodule.IsLattice.finite (A := ℝ) L

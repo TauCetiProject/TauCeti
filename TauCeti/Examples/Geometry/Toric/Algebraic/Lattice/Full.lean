@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Real.Irrational
 public import TauCeti.Geometry.Toric.Algebraic.Counterexamples
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Full
 
@@ -14,7 +13,7 @@ public import TauCeti.Geometry.Toric.Algebraic.Lattice.Full
 
 The range of an integral lattice is a full lattice
 (`TauCeti.Toric.isFullLattice_range_of_isIntegralLattice`), and likewise the inclusion of a full
-lattice is an integral lattice (`TauCeti.Toric.isIntegralLattice_subtype_of_isFullLattice`).
+lattice is an integral lattice (`Submodule.isIntegralLattice_subtype_of_isFullLattice`).
 
 * The standard coordinatewise inclusion `ℤ^d → ℝ^d` is an integral lattice, so its range is a
   full lattice (`TauCeti.Examples.ToricLattice.isFullLattice_range_intCast`).
@@ -42,23 +41,9 @@ theorem isFullLattice_range_intCast (d : ℕ) :
     (LinearMap.range ((Int.castAddHom ℝ).compLeft (Fin d)).toIntLinearMap).IsFullLattice ℝ :=
   isFullLattice_range_of_isIntegralLattice (isIntegralLattice_intCast d)
 
-/-- The set `{1, √2}` lies in the range of the additive map `(a, b) ↦ a + b * √2`. -/
-private theorem subset_range_sqrtTwoLineMap :
-    ({1, Real.sqrt 2} : Set ℝ) ⊆
-      (LinearMap.range sqrtTwoLineMap.toIntLinearMap : Submodule ℤ ℝ) := by
-  intro x hx
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
-  rcases hx with rfl | rfl
-  · exact ⟨(1, 0), by simp [sqrtTwoLineMap_apply]⟩
-  · exact ⟨(0, 1), by simp [sqrtTwoLineMap_apply]⟩
-
-/-- The set `{1, √2}` is linearly independent over `ℤ` and lies in the range of the additive map
-`(a, b) ↦ a + b * √2`. -/
+/-- The set `{1, √2}` is linearly independent over `ℤ`. -/
 private theorem linearIndepOn_int_range_sqrtTwoLineMap :
-    ({1, Real.sqrt 2} : Set ℝ) ⊆
-      (LinearMap.range sqrtTwoLineMap.toIntLinearMap : Submodule ℤ ℝ) ∧
     LinearIndepOn ℤ id ({1, Real.sqrt 2} : Set ℝ) := by
-  refine ⟨subset_range_sqrtTwoLineMap, ?_⟩
   rw [LinearIndepOn.pair_iff (i := (1 : ℝ)) (j := Real.sqrt 2) id
     irrational_sqrt_two.ne_one.symm]
   intro c d hcd
@@ -80,8 +65,9 @@ independent pair `1`, `√2`, which is not linearly independent over `ℝ`. -/
 theorem not_isFullLattice_range_sqrtTwoLineMap :
     ¬ (LinearMap.range sqrtTwoLineMap.toIntLinearMap).IsFullLattice ℝ := by
   intro hfull
-  obtain ⟨hsub, hliZ⟩ := linearIndepOn_int_range_sqrtTwoLineMap
-  exact not_linearIndepOn_real_sqrtTwo (hfull.linearIndepOn _ hsub hliZ)
+  exact not_linearIndepOn_real_sqrtTwo
+    (hfull.linearIndepOn _ (Set.pair_subset ⟨(1, 0), by simp⟩ ⟨(0, 1), by simp⟩)
+      linearIndepOn_int_range_sqrtTwoLineMap)
 
 /-- **Injectivity is not enough for an integral lattice.** The additive map `ℤ² → ℝ`,
 `(a, b) ↦ a + b * √2`, is injective but is not an integral lattice. -/
