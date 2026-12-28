@@ -78,6 +78,13 @@ theorem tangentMatrices_mono {F G : Subfunctor (latticeFunctor R n)} (h : F ≤ 
     tangentMatrices F Λ ⊆ tangentMatrices G Λ :=
   fun _ hN ↦ mem_tangentMatrices.mpr (h _ (mem_tangentMatrices.mp hN))
 
+/-- A subfunctor with a tangent matrix at `Λ` contains `Λ`. -/
+theorem mem_of_mem_tangentMatrices {F : Subfunctor (latticeFunctor R n)} {A : CommAlgCat.{u} R}
+    {Λ : (latticeFunctor R n).obj A} {N : Matrix (Fin n) (Fin n) A⸨X⸩}
+    (hN : N ∈ tangentMatrices F Λ) : Λ ∈ F.obj A := by
+  rw [← latticeMap_latticeDeformation (Λ := Λ) (N := N)]
+  exact F.map (dualNumberFst A) (mem_tangentMatrices.mp hN)
+
 /-- Base change along `φ` maps the tangent matrices of `F` at `Λ` to those at the base change of
 `Λ`. -/
 theorem map_mem_tangentMatrices {F : Subfunctor (latticeFunctor R n)} {A B : CommAlgCat.{u} R}

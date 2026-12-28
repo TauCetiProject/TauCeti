@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.MinorBound
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Tangent
+public import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.RootCurve
 import TauCeti.Algebra.Order.BigOperators.Majorization.SubsetSum
 import TauCeti.LinearAlgebra.Determinant.Basic
@@ -39,10 +40,9 @@ finite, and its characteristic plays no role.
 ## The proof
 
 The bound on minors gives linear conditions on `N`, one for each minor. By translation with the
-positive loop group one may assume that `Λ = diag(X^λ) k⟦X⟧ⁿ` with `λ` monotone and majorized by
-`μ`. Up to a matrix that preserves `Λ`, `N` is a finite sum of matrices with monomial entries
-`c X^(-s)`. For `s ≤ 0` these are tangent vectors of curves in the orbit of the positive loop group.
-Let `s > 0`.
+positive loop group one may assume that `Λ = diag(X^λ) k⟦X⟧ⁿ` with `λ` majorized by `μ`. Up to a
+matrix that preserves `Λ`, `N` is a finite sum of matrices with monomial entries `c X^(-s)`. For
+`s ≤ 0` these are tangent vectors of curves in the orbit of the positive loop group. Let `s > 0`.
 
 * A monomial `X^(-s)` can only occur in the entry `(i, j)` with `i ≠ j` if `λ` stays majorized by
   `μ` after the amount `s` is moved from `λⱼ` to `λᵢ`. In this case `X^(-s) Eᵢⱼ` is the tangent
@@ -52,12 +52,20 @@ Let `s > 0`.
   `X^(-s) (Eᵢⱼ + Eⱼⱼ - Eᵢᵢ - Eⱼᵢ)`, so `X^(-s) (Eⱼⱼ - Eᵢᵢ)` lies in the span. The minors impose that
   the sum of the coefficients over certain subsets of the indices vanishes, and an exchange argument
   for subset sums (`TauCeti.sum_eq_zero_of_forall_lt_sum`) then writes the diagonal part as a
-  combination of these matrices for adjacent indices.
+  combination of these matrices for pairs of indices that are adjacent in the order of `λ`.
+
+The statements for `diag(X^λ)` hold over every commutative ring.
 
 ## Main results
 
 * `TauCeti.AffineGrassmannian.latticeDeformation_mem_minorBoundedLatticeSubfunctor_iff`: the linear
   conditions on `N` given by the bound on minors.
+* `TauCeti.AffineGrassmannian.apply_mul_single_mem_lattice_of_mem_tangentMatrices`,
+  `TauCeti.AffineGrassmannian.sum_apply_mul_single_mem_lattice_of_mem_tangentMatrices`: the upper
+  bounds for tangent matrices at `diag(X^λ)` in the root directions and in the diagonal directions.
+* `TauCeti.AffineGrassmannian.single_mem_curveTangentMatrices_diagonal`,
+  `TauCeti.AffineGrassmannian.diagonal_single_mem_span_curveTangentMatrices_diagonal`: the root
+  directions and the diagonal directions given by curves through `diag(X^λ)`.
 * `TauCeti.AffineGrassmannian.coe_span_curveTangentMatrices_schubert_eq_tangentMatrices_minorBounded`:
   the tangent matrices of curves in `Gr_{≤μ}` span the tangent matrices of the bound on minors.
 * `TauCeti.AffineGrassmannian.span_curveTangentMatrices_eq_span_tangentMatrices`,
@@ -190,23 +198,19 @@ section Diagonal
 
 variable {A : CommAlgCat.{u} R} {N : Matrix (Fin n) (Fin n) A⸨X⸩}
 
-/-- The lattice `diag(X^λ) A⟦X⟧ⁿ` as a point of the lattice functor. -/
-private noncomputable abbrev diagPoint (A : CommAlgCat.{u} R) (lam : Fin n → ℤ) :
-    (latticeFunctor R n).obj A :=
-  diagonal lam (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : A⟦X⟧))
-
 /-- A necessary condition for the deformation `(1 + εN) diag(X^λ) A⟦X⟧ⁿ` to satisfy the bound on
 minors: choose the vectors `X^(λ j) eⱼ` for `j` in the image of `e` and the coordinates `f`. -/
 private theorem sum_prod_mul_mem_lattice
-    (hN : N ∈ tangentMatrices (minorBoundedLatticeSubfunctor R n μ) (diagPoint A lam))
-    (hlam : Majorizes lam μ) {r : ℕ} {m : ℤ}
+    (hN : N ∈ tangentMatrices (minorBoundedLatticeSubfunctor R n μ)
+      (diagonal lam (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : A⟦X⟧))))
+    {r : ℕ} {m : ℤ}
     (hm : ∀ s : Finset (Fin n), #s = r → m ≤ ∑ i ∈ s, μ i) {e f : Fin r → Fin n} {d : Fin r → A⸨X⸩}
     (hd : ∀ a b, (if f b = e a then HahnSeries.single (lam (e a)) 1 else 0) =
       if a = b then d a else 0) :
     ∑ a, (∏ b ∈ univ.erase a, d b) *
       (HahnSeries.single (lam (e a)) 1 * N (f a) (e a)) ∈ lattice A A m := by
   have h := (latticeDeformation_mem_minorBoundedLatticeSubfunctor_iff
-    (diagonal_mem_minorBoundedLatticeSubfunctor hlam)).mp (mem_tangentMatrices.mp hN) r m hm f _
+    (mem_of_mem_tangentMatrices hN)).mp (mem_tangentMatrices.mp hN) r m hm f _
       fun a ↦ single_mem_diagonal_X lam (e a)
   have hP : (of fun a b ↦ (Pi.single (e a) (HahnSeries.single (lam (e a)) (1 : A)) :
       Fin n → A⸨X⸩) (f b)) = Matrix.diagonal d := by
@@ -219,11 +223,14 @@ private theorem sum_prod_mul_mem_lattice
   refine Eq.trans ?_ hsum.symm
   simp [adjugate_diagonal, trace, mulVec_single, mul_comm]
 
-/-- The condition on an entry `N i j` off the diagonal, for a subset that contains `j` and not `i`.
--/
-private theorem mul_single_mem_lattice_of_ne
-    (hN : N ∈ tangentMatrices (minorBoundedLatticeSubfunctor R n μ) (diagPoint A lam))
-    (hlam : Majorizes lam μ) {i j : Fin n} {s : Finset (Fin n)} (hj : j ∈ s) (hi : i ∉ s) {m : ℤ}
+/-- **The bound on minors in the root directions.** Let `N` be a tangent matrix of the bound on
+minors at `diag(X^λ) A⟦X⟧ⁿ`, and let `s` be a set of indices that contains `j` and not `i`. Then the
+order of `N i j` is at least `m - ∑ l ∈ s, λ l`, for every lower bound `m` of the sums of `#s`
+entries of `μ`. -/
+theorem apply_mul_single_mem_lattice_of_mem_tangentMatrices
+    (hN : N ∈ tangentMatrices (minorBoundedLatticeSubfunctor R n μ)
+      (diagonal lam (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : A⟦X⟧))))
+    {i j : Fin n} {s : Finset (Fin n)} (hj : j ∈ s) (hi : i ∉ s) {m : ℤ}
     (hm : ∀ t : Finset (Fin n), #t = #s → m ≤ ∑ l ∈ t, μ l) :
     N i j * HahnSeries.single (∑ l ∈ s, lam l) 1 ∈ lattice A A m := by
   classical
@@ -231,7 +238,7 @@ private theorem mul_single_mem_lattice_of_ne
   let a₀ := e.symm ⟨j, hj⟩
   have ha₀ : (e a₀ : Fin n) = j := by simp [a₀]
   have hne (b) : (e b : Fin n) ≠ i := fun h ↦ hi (h ▸ (e b).property)
-  have key := sum_prod_mul_mem_lattice hN hlam hm (e := fun a ↦ (e a : Fin n))
+  have key := sum_prod_mul_mem_lattice hN hm (e := fun a ↦ (e a : Fin n))
     (f := fun b ↦ if b = a₀ then i else e b)
     (d := fun a ↦ if a = a₀ then 0 else HahnSeries.single (lam (e a)) 1) fun a b ↦ by
       by_cases hb : b = a₀
@@ -248,15 +255,18 @@ private theorem mul_single_mem_lattice_of_ne
   rw [hprod, ← mul_assoc, HahnSeries.single_mul_single, ha₀, hsum, mul_one] at key
   simpa [mul_comm] using key
 
-/-- The condition on the diagonal entries of `N`, for each subset. -/
-private theorem sum_mul_single_mem_lattice
-    (hN : N ∈ tangentMatrices (minorBoundedLatticeSubfunctor R n μ) (diagPoint A lam))
-    (hlam : Majorizes lam μ) {s : Finset (Fin n)} {m : ℤ}
+/-- **The bound on minors in the diagonal directions.** Let `N` be a tangent matrix of the bound on
+minors at `diag(X^λ) A⟦X⟧ⁿ`, and let `s` be a set of indices. Then the order of `∑ l ∈ s, N l l` is
+at least `m - ∑ l ∈ s, λ l`, for every lower bound `m` of the sums of `#s` entries of `μ`. -/
+theorem sum_apply_mul_single_mem_lattice_of_mem_tangentMatrices
+    (hN : N ∈ tangentMatrices (minorBoundedLatticeSubfunctor R n μ)
+      (diagonal lam (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : A⟦X⟧))))
+    {s : Finset (Fin n)} {m : ℤ}
     (hm : ∀ t : Finset (Fin n), #t = #s → m ≤ ∑ l ∈ t, μ l) :
     (∑ l ∈ s, N l l) * HahnSeries.single (∑ l ∈ s, lam l) 1 ∈ lattice A A m := by
   classical
   let e := s.equivFin.symm
-  have key := sum_prod_mul_mem_lattice hN hlam hm (e := fun a ↦ (e a : Fin n))
+  have key := sum_prod_mul_mem_lattice hN hm (e := fun a ↦ (e a : Fin n))
     (f := fun a ↦ (e a : Fin n)) (d := fun a ↦ HahnSeries.single (lam (e a)) 1) fun a b ↦ by
       simp [eq_comm]
   simp only [← mul_assoc, HahnSeries.prod_single, prod_const_one,
@@ -265,7 +275,7 @@ private theorem sum_mul_single_mem_lattice
     Equiv.sum_comp e fun i ↦ N i i, sum_coe_sort s fun i ↦ N i i, mul_comm] at key
   exact key
 
-/-- If the bound of the two previous lemmas holds for `x`, a nonzero coefficient of `x` at `-l`
+/-- If the bound of the two previous theorems holds for `x`, a nonzero coefficient of `x` at `-l`
 gives a subset sum of `μ`. -/
 private theorem exists_sum_le_of_coeff_ne_zero {x : A⸨X⸩} {s : Finset (Fin n)} {l : ℤ}
     (h : ∀ m : ℤ, (∀ t : Finset (Fin n), #t = #s → m ≤ ∑ l ∈ t, μ l) →
@@ -279,80 +289,63 @@ private theorem exists_sum_le_of_coeff_ne_zero {x : A⸨X⸩} {s : Finset (Fin n
 
 end Diagonal
 
-/-! ### Curves through the points of diagonal cocharacters over a field -/
+/-! ### Curves through the lattices of diagonal cocharacters -/
 
-section Field
+section DiagonalCurve
 
-variable {k : Type u} [Field k] {i j : Fin n}
+variable {i j : Fin n}
 
-/-- The span of the tangent matrices of curves in `Gr_{≤μ}` through `diag(X^λ) k⟦X⟧ⁿ`. -/
-private noncomputable abbrev curveSpan (μ lam : Fin n → ℤ) :
-    Submodule k (Matrix (Fin n) (Fin n) k⸨X⸩) :=
-  Submodule.span k (curveTangentMatrices (schubertLatticeSubfunctor k n μ)
-    (diagPoint (.of k k) lam))
-
-/-- The lattice `diag(X^λ) A⟦X⟧ⁿ` lies in `Gr_{≤μ}` if `λ` is majorized by `μ`. -/
-private theorem diagPoint_mem (hlam : Majorizes lam μ) (A : CommAlgCat.{u} R) :
-    diagPoint A lam ∈ (schubertLatticeSubfunctor R n μ).obj A :=
-  minorBoundedLatticeSubfunctor_le _ (diagonal_mem_minorBoundedLatticeSubfunctor hlam)
-
-/-- A matrix which preserves `diag(X^λ) k⟦X⟧ⁿ` is a tangent matrix of a curve. -/
-private theorem mem_curveSpan_of_forall_mem_lattice (hlam : Majorizes lam μ)
-    {N : Matrix (Fin n) (Fin n) k⸨X⸩} (hN : ∀ i j, N i j ∈ lattice k k (lam i - lam j)) :
-    N ∈ curveSpan (k := k) μ lam := by
-  refine Submodule.subset_span (mem_curveTangentMatrices_of_forall_mulVec_mem
-    (diagPoint_mem hlam _) fun v hv ↦ ?_)
+/-- **The directions that preserve the lattice.** Let `λ` be majorized by `μ`. A matrix which
+maps `diag(X^λ) R⟦X⟧ⁿ` to itself is a tangent matrix of a curve in `Gr_{≤μ}` through this lattice.
+In terms of entries, the condition is that the order of `N i j` is at least `λᵢ - λⱼ`. -/
+theorem mem_curveTangentMatrices_diagonal_of_forall_mem_lattice (hlam : Majorizes lam μ)
+    {N : Matrix (Fin n) (Fin n) R⸨X⸩} (hN : ∀ i j, N i j ∈ lattice R R (lam i - lam j)) :
+    N ∈ curveTangentMatrices (schubertLatticeSubfunctor R n μ)
+      (diagonal lam (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧))) := by
+  refine mem_curveTangentMatrices_of_forall_mulVec_mem
+    (diagonal_mem_schubertLatticeSubfunctor hlam) fun v hv ↦ ?_
   rw [mem_diagonal_X_iff] at hv ⊢
   intro i
   simp only [mulVec, dotProduct]
   exact sum_mem fun j _ ↦ by simpa using LaurentSeries.mul_mem_lattice (hN i j) (hv j)
 
-/-- The value of the root curve through a diagonal lattice, as a translate of that lattice. -/
-private theorem latticeRootCurve_diagonal_app (hij : i ≠ j) (m : ℤ) (A : CommAlgCat.{u} R) (a : A) :
-    (latticeRootCurve (GeneralLinearGroup.diagonal fun l ↦ (unitX : R⸨X⸩ˣ) ^ lam l) hij m).app A a =
-      transvectionUnit hij (HahnSeries.single (lam i - lam j - m) a) • diagPoint A lam := by
-  rw [latticeRootCurve_app_apply, map_diagGL, diagPoint, ← diagGL_smul_standard, smul_smul,
-    transvectionUnit_mul_diagGL]
-  simp only [map_zpow, LaurentSeries.map_mapRingHom_unitX,
-    LaurentSeries.algebraMap_isUnit_X_unit_eq_unitX, ← _root_.zpow_neg,
-    LaurentSeries.val_unitX_zpow, HahnSeries.single_mul_single, one_mul, mul_one]
-  rw [show -lam i + (lam i - lam j - m) + lam j = -m by ring]
-
-/-- **The root directions.** `X^(-s) Eᵢⱼ` is a tangent matrix of a curve if `λ` stays majorized by
-`μ` when the amount `s` is moved from `λⱼ` to `λᵢ`. -/
-private theorem single_mem_curveSpan (hlam : Majorizes lam μ) (hij : i ≠ j) {s : ℤ}
+/-- **The root directions.** Let `λ` be majorized by `μ`, and let `i ≠ j`. Then `X^(-s) Eᵢⱼ` is a
+tangent matrix of a curve in `Gr_{≤μ}` through `diag(X^λ) R⟦X⟧ⁿ` if `s ≤ 0`, or if `λ` stays
+majorized by `μ` when the amount `s` is moved from `λⱼ` to `λᵢ`. -/
+theorem single_mem_curveTangentMatrices_diagonal (hlam : Majorizes lam μ) (hij : i ≠ j) {s : ℤ}
     (hs : s ≤ 0 ∨ Majorizes (robinHood lam j i s) μ) :
-    Matrix.single i j (HahnSeries.single (-s) 1) ∈ curveSpan (k := k) μ lam := by
+    Matrix.single i j (HahnSeries.single (-s) 1) ∈
+      curveTangentMatrices (schubertLatticeSubfunctor R n μ)
+        (diagonal lam (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧))) := by
   rcases le_or_gt (s + lam i - lam j) 0 with hm | hm
-  · refine mem_curveSpan_of_forall_mem_lattice hlam fun i' j' ↦ ?_
+  · refine mem_curveTangentMatrices_diagonal_of_forall_mem_lattice hlam fun i' j' ↦ ?_
     by_cases h : i = i' ∧ j = j'
     · obtain ⟨rfl, rfl⟩ := h
-      simpa using LaurentSeries.single_mem_lattice (R := k) (by omega) (1 : k)
+      simpa using LaurentSeries.single_mem_lattice (R := R) (by omega) (1 : R)
     · rw [Matrix.single_apply_of_ne _ _ _ _ _ h]
       exact zero_mem _
   · obtain ⟨m, hm'⟩ := Int.eq_ofNat_of_zero_le hm.le
     have hms : lam i - lam j - (m : ℤ) = -s := by omega
-    refine Submodule.subset_span <| mem_curveTangentMatrices.mpr ⟨latticeRootCurve
-      (GeneralLinearGroup.diagonal fun l ↦ (unitX : k⸨X⸩ˣ) ^ lam l) hij m, fun A a ↦ ?_, ?_, ?_⟩
+    refine mem_curveTangentMatrices.mpr ⟨latticeRootCurve
+      (GeneralLinearGroup.diagonal fun l ↦ (unitX : R⸨X⸩ˣ) ^ lam l) hij m, fun A a ↦ ?_, ?_, ?_⟩
     · rcases le_or_gt s 0 with hs0 | hs0
       · -- The transvection lies in the positive loop group.
         obtain ⟨p, hp⟩ := LaurentSeries.mem_lattice_zero_iff.mp
           (LaurentSeries.single_mem_lattice (R := A) (neg_nonneg.mpr hs0) a)
         rw [latticeRootCurve_diagonal_app, hms, ← hp, ← _root_.LaurentSeries.coe_algebraMap,
           ← map_transvectionUnit, map_smul_mem_schubertLatticeSubfunctor_iff]
-        exact diagPoint_mem hlam A
+        exact diagonal_mem_schubertLatticeSubfunctor hlam
       · have hr : robinHood lam i j (m : ℤ) = robinHood lam j i s ∘ Equiv.swap i j := by
           rw [robinHood_eq_robinHood_sub_comp_swap, hms]
           congr 1
           simp only [robinHood_def, Pi.single_neg]
           abel
-        have := latticeRootCurve_app_mem_schubertLatticeSubfunctor (R := k) (lam := lam) (μ := μ) 1
+        have := latticeRootCurve_app_mem_schubertLatticeSubfunctor (R := R) (lam := lam) (μ := μ) 1
           hij (m := m) (by omega)
           (by rw [hr, majorizes_comp_perm_left_iff]; exact hs.resolve_left hs0.not_ge) a
         simpa using this
     · rw [latticeRootCurve_diagonal_app, map_zero, transvectionUnit_zero, one_smul]
-    · rw [latticeRootCurve_diagonal_app, hms, latticeDeformation_def, diagPoint,
-        latticeMap_diagonal]
+    · rw [latticeRootCurve_diagonal_app, hms, latticeDeformation_def, latticeMap_diagonal]
       congr 1
       ext1
       ext i' j' : 1
@@ -362,24 +355,37 @@ private theorem single_mem_curveSpan (hlam : Majorizes lam μ) (hij : i ≠ j) {
         simp [h]
       · by_cases h : i = i' ∧ j = j' <;> simp [h, h']
 
-/-- **The diagonal directions.** Conjugating `x Eᵢⱼ` by the constant matrix `1 + Eⱼᵢ`, which
-preserves the lattice if `λⱼ ≤ λᵢ`, gives `x Eᵢⱼ + x (Eⱼⱼ - Eᵢᵢ) - x Eⱼᵢ`. So if both `x Eᵢⱼ` and
-`x Eⱼᵢ` lie in the span, then `x (Eⱼⱼ - Eᵢᵢ)` does. -/
-private theorem single_sub_single_mem_curveSpan (hij : i ≠ j) (hle : lam j ≤ lam i) {x : k⸨X⸩}
-    (hx : Matrix.single i j x ∈ curveSpan (k := k) μ lam)
-    (hx' : Matrix.single j i x ∈ curveSpan (k := k) μ lam) :
-    Matrix.single j j x - Matrix.single i i x ∈ curveSpan (k := k) μ lam := by
-  let g : GL (Fin n) k⟦X⟧ := transvectionUnit hij.symm 1
-  let g' := GeneralLinearGroup.map (algebraMap k⟦X⟧ k⸨X⸩) g
+/-- **The diagonal directions for a pair of indices.** If `x Eᵢⱼ` and `x Eⱼᵢ` lie in the span of the
+tangent matrices of curves in `Gr_{≤μ}` through `diag(X^λ) R⟦X⟧ⁿ`, then so does `x (Eⱼⱼ - Eᵢᵢ)`. For
+`λⱼ ≤ λᵢ`, conjugation of `x Eᵢⱼ` by the constant matrix `1 + Eⱼᵢ`, which preserves the lattice,
+gives `x Eᵢⱼ + x (Eⱼⱼ - Eᵢᵢ) - x Eⱼᵢ`. -/
+theorem single_sub_single_mem_span_curveTangentMatrices_diagonal {x : R⸨X⸩}
+    (hx : Matrix.single i j x ∈
+      Submodule.span R (curveTangentMatrices (schubertLatticeSubfunctor R n μ)
+        (diagonal lam (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧)))))
+    (hx' : Matrix.single j i x ∈
+      Submodule.span R (curveTangentMatrices (schubertLatticeSubfunctor R n μ)
+        (diagonal lam (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧))))) :
+    Matrix.single j j x - Matrix.single i i x ∈
+      Submodule.span R (curveTangentMatrices (schubertLatticeSubfunctor R n μ)
+        (diagonal lam (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧)))) := by
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  wlog hle : lam j ≤ lam i generalizing i j
+  · rw [← neg_sub]
+    exact neg_mem (this hx' hx hij.symm (le_of_not_ge hle))
+  let g : GL (Fin n) R⟦X⟧ := transvectionUnit hij.symm 1
+  let g' := GeneralLinearGroup.map (algebraMap R⟦X⟧ R⸨X⸩) g
   have hg' : g' = transvectionUnit hij.symm 1 := by
     simp [g', g]
   have hg'' : g'⁻¹ = transvectionUnit hij.symm (-1) := by
     rw [hg', transvectionUnit_inv]
-  have hfix : g' • diagPoint (R := k) (.of k k) lam = diagPoint (.of k k) lam := by
+  have hX : IsUnit (algebraMap R⟦X⟧ R⸨X⸩ PowerSeries.X) := IsLocalization.Away.algebraMap_isUnit _
+  have hfix : g' • diagonal lam hX = diagonal lam hX := by
     refine toSubmodule_injective ?_
     rw [toSubmodule_GL_smul, toSubmodule_diagonal]
     refine (mem_diagonalLatticeStabilizer_iff_map_eq
-      (FaithfulSMul.algebraMap_injective k⟦X⟧ k⸨X⸩) _).mp <| mem_diagonalLatticeStabilizer.mpr <|
+      (FaithfulSMul.algebraMap_injective R⟦X⟧ R⸨X⸩) _).mp <| mem_diagonalLatticeStabilizer.mpr <|
         mem_diagonalLatticeSubalgebra_iff_forall_lt.mpr fun a b hab ↦ ?_
     -- The only entry off the diagonal is at `(j, i)`, where `λⱼ ≤ λᵢ`.
     have hne : a ≠ b := fun h ↦ hab.ne (h ▸ rfl)
@@ -397,84 +403,120 @@ private theorem single_sub_single_mem_curveSpan (hij : i ≠ j) (hle : lam j ≤
   rw [hmat]
   exact add_mem (sub_mem key hx) hx'
 
-/-- A decomposition of a vector `c` into the simple roots `eᵣ - eᵣ₊₁` gives one of the diagonal
-matrix with the entries `X^l c`. -/
-private theorem diagonal_single_eq_sum {l : ℤ} {c : Fin (n + 1) → k} {d : Fin n → k}
-    (hc : ∑ r, d r • zeroSumSimpleRoot n r = c) :
+/-- A decomposition of a permutation `c ∘ σ` of a vector into the simple roots `eᵣ - eᵣ₊₁` gives one
+of the diagonal matrix with the entries `X^l c`. -/
+private theorem diagonal_single_eq_sum {l : ℤ} {c : Fin (n + 1) → R} {d : Fin n → R}
+    {σ : Equiv.Perm (Fin (n + 1))} (hc : ∑ r, d r • zeroSumSimpleRoot n r = c ∘ σ) :
     Matrix.diagonal (fun i ↦ HahnSeries.single l (c i)) = ∑ r, d r •
-      (Matrix.single r.castSucc r.castSucc (HahnSeries.single l (1 : k)) -
-        Matrix.single r.succ r.succ (HahnSeries.single l 1)) := by
-  let L : (Fin (n + 1) → k) →ₗ[k] Matrix (Fin (n + 1)) (Fin (n + 1)) k⸨X⸩ :=
-    Matrix.diagonalLinearMap (Fin (n + 1)) k k⸨X⸩ ∘ₗ
-      (HahnSeries.single.linearMap (R := k) l).compLeft (Fin (n + 1))
-  have hL (i : Fin (n + 1)) : L (Pi.single i 1) = Matrix.single i i (HahnSeries.single l 1) := by
-    have h : (fun j ↦ HahnSeries.single l ((Pi.single i 1 : Fin (n + 1) → k) j)) =
-        Pi.single i (HahnSeries.single l 1) := by
+      (Matrix.single (σ r.castSucc) (σ r.castSucc) (HahnSeries.single l (1 : R)) -
+        Matrix.single (σ r.succ) (σ r.succ) (HahnSeries.single l 1)) := by
+  let L : (Fin (n + 1) → R) →ₗ[R] Matrix (Fin (n + 1)) (Fin (n + 1)) R⸨X⸩ :=
+    Matrix.diagonalLinearMap (Fin (n + 1)) R R⸨X⸩ ∘ₗ
+      (HahnSeries.single.linearMap (R := R) l).compLeft (Fin (n + 1)) ∘ₗ
+        LinearMap.funLeft R R σ.symm
+  have hL (i : Fin (n + 1)) :
+      L (Pi.single i 1) = Matrix.single (σ i) (σ i) (HahnSeries.single l 1) := by
+    have h : (fun j ↦ HahnSeries.single l ((Pi.single i 1 : Fin (n + 1) → R) (σ.symm j))) =
+        Pi.single (σ i) (HahnSeries.single l 1) := by
       ext1 j
-      rcases eq_or_ne j i with rfl | hl <;> simp [*]
+      rcases eq_or_ne j (σ i) with rfl | hj
+      · simp
+      · simp [hj, Equiv.symm_apply_eq]
     exact (congrArg Matrix.diagonal h).trans (Matrix.diagonal_single _ _)
-  refine (congrArg L hc).symm.trans ?_
+  have hLc : L (c ∘ σ) = Matrix.diagonal fun i ↦ HahnSeries.single l (c i) :=
+    congrArg Matrix.diagonal (funext fun i ↦ congrArg (HahnSeries.single l ∘ c)
+      (σ.apply_symm_apply i))
+  rw [← hLc, ← hc]
   simp only [map_sum, map_smul, zeroSumSimpleRoot_eq, map_sub, hL]
 
-/-- A diagonal matrix with entries `X^(-s) c` lies in the span of the tangent matrices of curves if
-the sum of `c` vanishes on every subset for which the bound on minors requires it. -/
-private theorem diagonal_mem_curveSpan (hlam : Majorizes lam μ) (hmono : Monotone lam) {s : ℤ}
-    (hs : 0 < s) {c : Fin n → k}
+/-- **The diagonal directions.** Let `λ` be majorized by `μ`. A diagonal matrix with entries
+`X^(-s) c` lies in the span of the tangent matrices of curves in `Gr_{≤μ}` through
+`diag(X^λ) R⟦X⟧ⁿ` if the sum of `c` vanishes on every subset for which the bound on minors requires
+it, that is, on which the sum of `λ` minus `s` is smaller than all sums of as many entries of `μ`.
+-/
+theorem diagonal_single_mem_span_curveTangentMatrices_diagonal (hlam : Majorizes lam μ)
+    {s : ℤ} {c : Fin n → R}
     (hc : ∀ t : Finset (Fin n), (∀ t' : Finset (Fin n), #t' = #t →
       ∑ l ∈ t, lam l - s < ∑ l ∈ t', μ l) → ∑ l ∈ t, c l = 0) :
-    Matrix.diagonal (fun l ↦ HahnSeries.single (-s) (c l)) ∈ curveSpan (k := k) μ lam := by
+    Matrix.diagonal (fun l ↦ HahnSeries.single (-s) (c l)) ∈
+      Submodule.span R (curveTangentMatrices (schubertLatticeSubfunctor R n μ)
+        (diagonal lam (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧)))) := by
+  rcases le_or_gt s 0 with hs | hs
+  · refine Submodule.subset_span <|
+      mem_curveTangentMatrices_diagonal_of_forall_mem_lattice hlam fun i j ↦ ?_
+    rcases eq_or_ne i j with rfl | hij
+    · simpa using LaurentSeries.single_mem_lattice (R := R) (by omega) _
+    · rw [Matrix.diagonal_apply_ne _ hij]
+      exact zero_mem _
   obtain _ | n := n
   · rw [Subsingleton.elim (Matrix.diagonal _) 0]
     exact zero_mem _
-  -- Adjacent transpositions for which the prefix sum of `c` is not zero give admissible directions.
-  have key (r : Fin n) : prefixSum (r + 1) c • (Matrix.single r.castSucc r.castSucc
-      (HahnSeries.single (-s) (1 : k)) - Matrix.single r.succ r.succ (HahnSeries.single (-s) 1)) ∈
-        curveSpan (k := k) μ lam := by
-    have hne : r.succ ≠ r.castSucc := Fin.castSucc_lt_succ.ne'
-    have hle : lam r.castSucc ≤ lam r.succ := hmono Fin.castSucc_lt_succ.le
-    by_cases h0 : prefixSum (r + 1) c = 0
-    · simp [h0]
-    have hrh : Majorizes (robinHood lam r.castSucc r.succ s) μ := by
+  -- Order the indices so that `λ` is monotone.
+  let σ := Tuple.sort lam
+  have hmono : Monotone (lam ∘ σ) := Tuple.monotone_sort lam
+  -- Adjacent transpositions with a nonzero partial sum of `c` give admissible directions.
+  have key (r : Fin n) : (∑ l ∈ Iic r.castSucc, (c ∘ σ) l) •
+      (Matrix.single (σ r.castSucc) (σ r.castSucc) (HahnSeries.single (-s) (1 : R)) -
+        Matrix.single (σ r.succ) (σ r.succ) (HahnSeries.single (-s) 1)) ∈
+        Submodule.span R (curveTangentMatrices (schubertLatticeSubfunctor R (n + 1) μ)
+          (diagonal lam (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧)))) := by
+    have hne : σ r.succ ≠ σ r.castSucc := σ.injective.ne Fin.castSucc_lt_succ.ne'
+    have hle : lam (σ r.castSucc) ≤ lam (σ r.succ) := hmono Fin.castSucc_lt_succ.le
+    by_cases h0 : ∑ l ∈ Iic r.castSucc, (c ∘ σ) l = 0
+    · rw [h0, zero_smul]
+      exact zero_mem _
+    have hrh : Majorizes (robinHood lam (σ r.castSucc) (σ r.succ) s) μ := by
       refine hlam.robinHood_of_forall_exists_sum_le hs.le fun t hj hi ↦ ?_
       by_contra! ht
-      refine h0 (prefixSum_def (r + 1) c ▸ sum_eq_zero_of_forall_lt_sum hc (i := r.succ)
-        (j := r.castSucc) (fun l hl ↦ hmono ?_) (fun l hl ↦ hmono ?_) hj hi ht)
-      · simpa [Fin.le_def] using hl
-      · simpa [Fin.le_def, Nat.lt_succ_iff] using hl
-    refine Submodule.smul_mem _ _ (single_sub_single_mem_curveSpan hne hle ?_ ?_)
-    · exact single_mem_curveSpan hlam hne (.inr hrh)
-    · refine single_mem_curveSpan hlam hne.symm (.inr (Majorizes.trans ?_ hrh))
-      have := majorizes_robinHood_right (x := robinHood lam r.succ r.castSucc s) (i := r.castSucc)
-        (j := r.succ) (δ := s + s) (by omega) (by
+      refine h0 ((sum_map _ σ.toEmbedding c).symm.trans <| sum_eq_zero_of_forall_lt_sum hc
+        (i := σ r.succ) (j := σ r.castSucc) (fun l hl ↦ ?_) (fun l hl ↦ ?_) hj hi ht)
+      · simpa using hmono (a := r.succ) (b := σ.symm l)
+          (Fin.castSucc_lt_iff_succ_le.mp (by simpa using hl))
+      · simpa using hmono (a := σ.symm l) (b := r.castSucc) (by simpa using hl)
+    refine Submodule.smul_mem _ _ (single_sub_single_mem_span_curveTangentMatrices_diagonal
+      (Submodule.subset_span ?_) (Submodule.subset_span ?_))
+    · exact single_mem_curveTangentMatrices_diagonal hlam hne (.inr hrh)
+    · refine single_mem_curveTangentMatrices_diagonal hlam hne.symm (.inr (Majorizes.trans ?_ hrh))
+      have := majorizes_robinHood_right (x := robinHood lam (σ r.succ) (σ r.castSucc) s)
+        (i := σ r.castSucc) (j := σ r.succ) (δ := s + s) (by omega) (by
           rw [robinHood_apply_left _ hne, robinHood_apply_right _ hne]; omega)
       convert this using 1
       simp only [robinHood_def, Pi.single_add]
       abel
   -- Summation by parts.
-  have hsum : ∑ l, c l = 0 := by
-    refine hc univ fun t ht ↦ ?_
+  have hsum : ∑ l, (c ∘ σ) l = 0 := by
+    refine (Equiv.sum_comp σ c).trans (hc univ fun t ht ↦ ?_)
     rw [(card_eq_iff_eq_univ t).mp (by simpa using ht), hlam.sum]
     omega
-  have hdecomp : ∑ r : Fin n, prefixSum (r + 1) c • zeroSumSimpleRoot n r = c := by
-    simpa only [← prefixSum_val_add_one_eq_sum_Iic, Fin.val_castSucc] using
-      sum_smul_zeroSumSimpleRoot n ((mem_singleParityCheckCode ..).mpr hsum)
-  rw [diagonal_single_eq_sum hdecomp]
+  rw [diagonal_single_eq_sum
+    (sum_smul_zeroSumSimpleRoot n ((mem_singleParityCheckCode ..).mpr hsum))]
   exact sum_mem fun r _ ↦ key r
 
-/-- The case of the lattice `diag(X^λ) k⟦X⟧ⁿ` with `λ` monotone. -/
-private theorem mem_curveSpan (hlam : Majorizes lam μ) (hmono : Monotone lam)
-    {N : Matrix (Fin n) (Fin n) k⸨X⸩}
-    (hN : N ∈ tangentMatrices (minorBoundedLatticeSubfunctor k n μ) (diagPoint (.of k k) lam)) :
-    N ∈ curveSpan (k := k) μ lam := by
+/-- **The curve-spanning theorem at a diagonal lattice**, over every commutative ring `R`. The
+tangent matrices at `diag(X^λ) R⟦X⟧ⁿ` of the bound on minors lie in the span of the tangent matrices
+of curves in `Gr_{≤μ}`. -/
+theorem mem_span_curveTangentMatrices_diagonal_of_mem_tangentMatrices
+    {N : Matrix (Fin n) (Fin n) R⸨X⸩}
+    (hN : N ∈ tangentMatrices (minorBoundedLatticeSubfunctor R n μ)
+      (A := .of R R)
+      (diagonal lam (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧)))) :
+    N ∈ Submodule.span R (curveTangentMatrices (schubertLatticeSubfunctor R n μ)
+      (diagonal lam (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧)))) := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · exact Subsingleton.elim 0 N ▸ zero_mem _
+  have hlam : Majorizes lam μ := diagonal_mem_schubertLatticeSubfunctor_iff.mp <|
+    minorBoundedLatticeSubfunctor_le _ (mem_of_mem_tangentMatrices hN)
   -- Remove a part of large order, and split the rest into monomials.
-  obtain ⟨a, ha⟩ := LaurentSeries.exists_forall_mem_lattice k fun p : Fin n × Fin n ↦ N p.1 p.2
+  obtain ⟨a, ha⟩ := LaurentSeries.exists_forall_mem_lattice R fun p : Fin n × Fin n ↦ N p.1 p.2
   obtain ⟨b, hb⟩ := Finite.bddAbove_range fun p : Fin n × Fin n ↦ lam p.1 - lam p.2
   have hhigh : N - ∑ l ∈ Ico a b, N.map (fun x ↦ HahnSeries.single l (x.coeff l)) ∈
-      curveSpan (k := k) μ lam :=
-    mem_curveSpan_of_forall_mem_lattice hlam fun i j ↦ by
-      have := LaurentSeries.sub_sum_single_mem_lattice (ha (i, j)) b
-      rw [Matrix.sub_apply, Matrix.sum_apply]
-      exact LaurentSeries.lattice_antitone (hb ⟨(i, j), rfl⟩) this
+      Submodule.span R (curveTangentMatrices (schubertLatticeSubfunctor R n μ)
+        (diagonal lam (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧)))) :=
+    Submodule.subset_span <|
+      mem_curveTangentMatrices_diagonal_of_forall_mem_lattice hlam fun i j ↦ by
+        have := LaurentSeries.sub_sum_single_mem_lattice (ha (i, j)) b
+        rw [Matrix.sub_apply, Matrix.sum_apply]
+        exact LaurentSeries.lattice_antitone (hb ⟨(i, j), rfl⟩) this
   rw [← sub_add_cancel N (∑ l ∈ Ico a b, N.map (fun x ↦ HahnSeries.single l (x.coeff l)))]
   refine add_mem hhigh (sum_mem fun l _ ↦ ?_)
   obtain ⟨s, rfl⟩ : ∃ s, l = -s := ⟨-l, by simp⟩
@@ -492,28 +534,31 @@ private theorem mem_curveSpan (hlam : Majorizes lam μ) (hmono : Monotone lam)
     · simp [Matrix.diagonal_apply_ne _ h]
   rw [hsplit]
   refine add_mem ?_ (sum_mem fun i _ ↦ sum_mem fun j _ ↦ ?_)
-  · rcases le_or_gt s 0 with hs | hs
-    · refine mem_curveSpan_of_forall_mem_lattice hlam fun i j ↦ ?_
-      rcases eq_or_ne i j with rfl | hij
-      · simpa using LaurentSeries.single_mem_lattice (R := k) (by omega) _
-      · rw [Matrix.diagonal_apply_ne _ hij]
-        exact zero_mem _
-    · refine diagonal_mem_curveSpan hlam hmono hs fun t ht ↦ ?_
-      by_contra hne
-      obtain ⟨t', ht', hle⟩ := exists_sum_le_of_coeff_ne_zero (A := .of k k) (l := s)
-        (fun m hm ↦ sum_mul_single_mem_lattice hN hlam hm) (by rwa [HahnSeries.coeff_sum])
-      exact (ht t' ht').not_ge hle
+  · refine diagonal_single_mem_span_curveTangentMatrices_diagonal hlam fun t ht ↦ ?_
+    by_contra hne
+    obtain ⟨t', ht', hle⟩ := exists_sum_le_of_coeff_ne_zero (A := .of R R) (l := s)
+      (fun m hm ↦ sum_apply_mul_single_mem_lattice_of_mem_tangentMatrices hN hm)
+      (by rwa [HahnSeries.coeff_sum])
+    exact (ht t' ht').not_ge hle
   · split_ifs with hij
     · exact zero_mem _
     by_cases h0 : (N i j).coeff (-s) = 0
     · simp [h0]
-    have hdir := single_mem_curveSpan (k := k) hlam hij (s := s) <|
+    have hdir := single_mem_curveTangentMatrices_diagonal (R := R) hlam hij (s := s) <|
       (le_or_gt s 0).imp_right fun hs ↦
         hlam.robinHood_of_forall_exists_sum_le hs.le fun t hj hi ↦
-          exists_sum_le_of_coeff_ne_zero (A := .of k k)
-            (fun m hm ↦ mul_single_mem_lattice_of_ne hN hlam hj hi hm) h0
+          exists_sum_le_of_coeff_ne_zero (A := .of R R)
+            (fun m hm ↦ apply_mul_single_mem_lattice_of_mem_tangentMatrices hN hj hi hm) h0
     simpa only [Matrix.smul_single, ← hahnSeries_single_smul, smul_eq_mul, mul_one] using
-      Submodule.smul_mem _ ((N i j).coeff (-s)) hdir
+      Submodule.smul_mem _ ((N i j).coeff (-s)) (Submodule.subset_span hdir)
+
+end DiagonalCurve
+
+/-! ### The curve-spanning theorem over a field -/
+
+section Field
+
+variable {k : Type u} [Field k]
 
 /-- **Curves in `Gr_{≤μ}` span the tangent space given by the bound on minors.** Let `Λ` be a point
 of `Gr_{≤μ}` over a field `k`. The matrices `N` for which `(1 + εN) Λ` satisfies the bound on minors
@@ -531,11 +576,9 @@ theorem coe_span_curveTangentMatrices_schubert_eq_tangentMatrices_minorBounded
         Set.ext fun _ ↦
           mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor_of_isReduced.symm]
     exact Submodule.span_mono (curveTangentMatrices_subset _ Λ)
-  · -- Translate `Λ` to a diagonal lattice with monotone exponents.
+  · -- Translate `Λ` to a diagonal lattice.
     obtain ⟨ν, hν⟩ := exists_mem_schubertCellLatticeSubfunctor Λ
-    have hνμ := (mem_schubertLatticeSubfunctor_iff_majorizes hν).mp hΛ
-    rw [← schubertCellLatticeSubfunctor_comp_perm (Tuple.sort ν),
-      mem_schubertCellLatticeSubfunctor_iff_exists_smul_diagonal] at hν
+    rw [mem_schubertCellLatticeSubfunctor_iff_exists_smul_diagonal] at hν
     obtain ⟨g, rfl⟩ := hν
     intro N hN
     let g' := GeneralLinearGroup.map (algebraMap k⟦X⟧ k⸨X⸩) g
@@ -546,7 +589,7 @@ theorem coe_span_curveTangentMatrices_schubert_eq_tangentMatrices_minorBounded
         map_smul_mem_minorBoundedLatticeSubfunctor_iff]] at hN
     rw [hN']
     exact conj_mem_span_curveTangentMatrices_schubertLatticeSubfunctor g <|
-      mem_curveSpan (majorizes_comp_perm_left_iff _ |>.mpr hνμ) (Tuple.monotone_sort ν) hN
+      mem_span_curveTangentMatrices_diagonal_of_mem_tangentMatrices hN
 
 /-- **The curve-spanning theorem for subfunctors.** Let `F` be a subfunctor of the lattice functor
 over a field `k` which lies in the bound on minors given by `μ` and has the same points as `Gr_{≤μ}`
