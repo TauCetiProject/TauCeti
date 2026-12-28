@@ -43,8 +43,6 @@ Morava `E`-theory.
   are injective.
 * `WeierstrassCurve.autGroupToFormalCoordinate_smul_formalGroup`: `α̂` fixes the formal group law
   of `W`.
-* `WeierstrassCurve.map_formalGroup_baseChange`: base change of the formal group of `W_A` along
-  an algebra homomorphism `A → B` is the formal group of `W_B`.
 
 ## Implementation notes
 
@@ -100,13 +98,6 @@ theorem autGroupToFormalCoordinate_smul_formalGroup (α : W.autGroup) :
   have hα : α.val • W = W := α.property
   rw [autGroupToFormalCoordinate_apply, ← VariableChange.formalGroup_smul, hα]
 
-/-- The base change `σ^* Ê_{W_A}` of the formal group of `W_A` along an `R`-algebra homomorphism
-`σ : A → B` is `Ê_{W_B}`, since `W` is defined over `R`. -/
-theorem map_formalGroup_baseChange {A B : Type*} [CommRing A] [CommRing B] [Algebra R A]
-    [Algebra R B] (σ : A →ₐ[R] B) :
-    (formalGroup (W.baseChange A)).map (σ : A →+* B) = formalGroup (W.baseChange B) := by
-  rw [← map_formalGroup, map_baseChange]
-
 end CommRing
 
 section Galois
@@ -136,17 +127,13 @@ def semilinearAutToFormalGroupSemilinearAutGroup :
   (SemidirectProduct.map
     ((W.baseChange L).autGroupToFormalCoordinate.comp (W.autCoeffEquiv L).symm.toMonoidHom)
     (MulSemiringAction.toRingAut Gal(L/K) L) fun σ ↦ MonoidHom.ext fun α ↦ by
-      simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-        MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
-        FormalCoordinate.mapRingAut_apply, MulSemiringAction.toRingAut_apply,
-        MulSemiringAction.toRingEquiv_algEquiv, AlgEquiv.toRingEquiv_toRingHom,
-        autGroupToFormalCoordinate_autCoeffEquiv_symm_smul]).codRestrict _
+      simp [autGroupToFormalCoordinate_autCoeffEquiv_symm_smul]).codRestrict _
     fun g ↦ FormalGroup.mem_semilinearAutGroup_iff.mpr <| by
-      rw [SemidirectProduct.map_left, SemidirectProduct.map_right, MonoidHom.comp_apply,
-        MulEquiv.coe_toMonoidHom, MulSemiringAction.toRingAut_apply,
-        MulSemiringAction.toRingEquiv_algEquiv, AlgEquiv.toRingEquiv_toRingHom,
-        ← AlgEquiv.toAlgHom_toRingHom, map_formalGroup_baseChange]
-      exact autGroupToFormalCoordinate_smul_formalGroup _ _
+      have hF : (formalGroup (W.baseChange L)).map (g.right : L →+* L) =
+          formalGroup (W.baseChange L) := by
+        simpa only [AlgEquiv.toAlgHom_toRingHom] using
+          W.map_formalGroup_baseChange (g.right : L →ₐ[K] L)
+      simp [hF]
 
 @[simp]
 theorem semilinearAutToFormalGroupSemilinearAutGroup_apply_left (g : W.SemilinearAut L) :
@@ -165,14 +152,10 @@ an element `(α, σ)` acting trivially on `L` and on the formal group is the ide
 theorem semilinearAutToFormalGroupSemilinearAutGroup_injective :
     Function.Injective (W.semilinearAutToFormalGroupSemilinearAutGroup L) := by
   intro g h hgh
-  have hl := congrArg (fun x ↦ x.val.left) hgh
-  have hr := congrArg (fun x ↦ ((x.val.right : RingAut L) : L →+* L)) hgh
-  simp only [semilinearAutToFormalGroupSemilinearAutGroup_apply_left,
-    semilinearAutToFormalGroupSemilinearAutGroup_apply_right, MulSemiringAction.toRingAut_apply,
-    MulSemiringAction.toRingEquiv_algEquiv, AlgEquiv.toRingEquiv_toRingHom] at hl hr
-  exact SemidirectProduct.ext ((W.autCoeffEquiv L).symm.injective
-    ((W.baseChange L).autGroupToFormalCoordinate_injective hl))
-    (AlgEquiv.ext (RingHom.congr_fun hr))
+  refine SemidirectProduct.ext ((W.autCoeffEquiv L).symm.injective
+    ((W.baseChange L).autGroupToFormalCoordinate_injective (congrArg (·.val.left) hgh)))
+    (AlgEquiv.ext fun x ↦ ?_)
+  simpa using congrArg (fun y ↦ (y.val.right : RingAut L) x) hgh
 
 end Galois
 
