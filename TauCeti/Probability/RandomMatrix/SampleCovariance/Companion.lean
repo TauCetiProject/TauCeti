@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Companion
 public import TauCeti.Probability.Moments.SubGaussian.Vector
-import Mathlib.Probability.StrongLaw
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Matrix.Polarization
@@ -20,23 +19,25 @@ import TauCeti.Analysis.SpecificLimits.NatSub
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Independence.Matrix
-import TauCeti.Probability.Moments.Sample.Mean
+import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import TauCeti.Probability.RandomMatrix.QuadraticForm
 import TauCeti.Probability.RandomMatrix.SampleCovariance.Edge
 import TauCeti.Probability.RandomMatrix.SampleCovariance.MarchenkoPastur
+import TauCeti.Probability.StrongLaw
 import TauCeti.Topology.Order.Lattice
 
 /-!
 # The companion of a sample covariance matrix in an independent direction
 
-Let `Xₙ` be a `q(n) × n` data matrix, where `q(n) / n → y > 0`, whose entries are independent with a
-common centred law of unit second absolute moment and finite fourth moment. The companion
-`Xₙᴴ Xₙ / n` of the sample covariance `Xₙ Xₙᴴ / n` has the same largest eigenvalue, which tends to
-the edge `(1 + √y)²` of the Marchenko–Pastur law `MP_y`. Let `uₙ = (v₀, …, v_{n - 1}) / √n`, where
-the `vⱼ` are i.i.d. sub-Gaussian variables independent of the data. Then almost surely the quadratic
-forms `uₙᴴ (Xₙᴴ Xₙ / n - t)⁻¹ uₙ` tend to `E|v₀|² m(t)` at every real `t > (1 + √y)²`, where `m` is
-the companion transform of `MP_y`. In spiked models the `vⱼ` are the entries of further rows of the
-data array, and the limit of the corresponding matrix of sesquilinear forms is `m(t) • 1`.
+Let `Xₙ` be the top-left `q(n) × n` corner of one infinite array, where `q(n) / n → y > 0`. The
+entries of the array are independent with a common centred law of unit second absolute moment and
+finite fourth moment. The companion `Xₙᴴ Xₙ / n` of the sample covariance `Xₙ Xₙᴴ / n` has the same
+largest eigenvalue, which tends to the edge `(1 + √y)²` of the Marchenko–Pastur law `MP_y`. Let
+`uₙ = (v₀, …, v_{n - 1}) / √n`, where the `vⱼ` are i.i.d. sub-Gaussian variables independent of the
+data. Then almost surely the quadratic forms `uₙᴴ (Xₙᴴ Xₙ / n - t)⁻¹ uₙ` tend to `E|v₀|² m(t)` at
+every real `t > (1 + √y)²`, where `m` is the companion transform of `MP_y`. In spiked models the
+`vⱼ` are the entries of further rows of the data array, and the limit of the corresponding matrix of
+sesquilinear forms is `m(t) • 1`.
 
 ## Main results
 
@@ -118,14 +119,6 @@ private lemma min_div_eq_natCast_mul (n : ℕ) (t L η : ℝ) :
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
   {K : ℝ≥0} {y : ℝ≥0} {q : ℕ → ℕ}
 
-/-- Replacing `q(n)` by `max (q(n)) 1` does not change `q(n)` for large `n`. -/
-private lemma eventually_max_one_eq_and_tendsto_div (hy : 0 < y)
-    (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y)) :
-    (∀ᶠ n in atTop, max (q n) 1 = q n) ∧
-      Tendsto (fun n ↦ ((max (q n) 1 : ℕ) : ℝ) / n) atTop (𝓝 y) :=
-  ⟨hq.eventually_max_sub_one_add_eq_of_natCast_div (NNReal.coe_pos.2 hy) 0,
-    hq.natCast_max_sub_one_div (NNReal.coe_pos.2 hy) 0⟩
-
 /-- **The largest eigenvalue of the companion.** Let the entries of an array indexed by `ℕ × ℕ` be
 independent complex variables with a common centred law `ν` of unit second absolute moment and
 finite fourth moment. Let `q(n) / n → y > 0`, and let `Xₙ` be the top-left `q(n) × n` corner. Then
@@ -139,7 +132,10 @@ theorem ae_tendsto_iSup_eigenvalues_companion
         ((Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω)ᴴ *
           Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω)).IsHermitian,
       Tendsto (fun n ↦ ⨆ j, (hC n).eigenvalues j) atTop (𝓝 ((1 + √y) ^ 2)) := by
-  obtain ⟨hev, hq'⟩ := eventually_max_one_eq_and_tendsto_div hy hq
+  have hev : ∀ᶠ n in atTop, max (q n) 1 = q n :=
+    hq.eventually_max_sub_one_add_eq_of_natCast_div (NNReal.coe_pos.2 hy) 0
+  have hq' : Tendsto (fun n ↦ ((max (q n) 1 : ℕ) : ℝ) / n) atTop (𝓝 y) :=
+    hq.natCast_max_sub_one_div (NNReal.coe_pos.2 hy) 0
   have (n : ℕ) : NeZero (max (q n) 1) := ⟨by omega⟩
   filter_upwards [ae_tendsto_eigenvalues₀_zero_sampleCovariance hx hindep hmean hvar h4 hy hq']
     with ω hω hC
@@ -162,7 +158,10 @@ theorem ae_tendsto_normalizedResolventTrace_companion
         ((Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω)ᴴ *
           Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω)) z) atTop
         (𝓝 (marchenkoPasturCompanion y z)) := by
-  obtain ⟨hev, hq'⟩ := eventually_max_one_eq_and_tendsto_div hy hq
+  have hev : ∀ᶠ n in atTop, max (q n) 1 = q n :=
+    hq.eventually_max_sub_one_add_eq_of_natCast_div (NNReal.coe_pos.2 hy) 0
+  have hq' : Tendsto (fun n ↦ ((max (q n) 1 : ℕ) : ℝ) / n) atTop (𝓝 y) :=
+    hq.natCast_max_sub_one_div (NNReal.coe_pos.2 hy) 0
   have (n : ℕ) : NeZero (max (q n) 1) := ⟨by omega⟩
   filter_upwards [marchenkoPastur_ae hx hindep hmean hvar hy hq'] with ω hω z hz
   refine Tendsto.congr' (hev.mono fun n hn ↦
@@ -199,7 +198,7 @@ private lemma measureReal_quadraticForm_sub_mul_normalizedResolventTrace_gt_le
   have hvv (j : Fin n) : ∫ ω, ‖v j ω‖ ^ 2 ∂P = ∫ z, ‖z‖ ^ 2 ∂ν₀ :=
     (hv j).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop)
   have hm : Measurable fun X : Matrix (Fin r) (Fin n) ℂ ↦ (1 / (Fintype.card (Fin n) : ℝ)) •
-      (Xᴴ * X) := (measurable_matrix_conjTranspose_mul continuous_star.measurable).fun_const_smul _
+      (Xᴴ * X) := Continuous.measurable (by fun_prop)
   have h := (hvind.precomp Fin.val_injective)
     |>.measureReal_norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_smul_trace_gt_le
       (fun j ↦ isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1 (hvsub j)) hvv
@@ -240,28 +239,6 @@ private lemma ae_tendsto_quadraticForm_sub_mul_normalizedResolventTrace
   rw [Set.mem_ofPred_eq, dist_zero_right] at hω
   exact (half_lt_self hε).trans_le hω
 
-/-- The squared norms of the normalized directions converge almost surely, by the strong law of
-large numbers. -/
-private lemma ae_tendsto_sum_norm_sq_direction (hv : ∀ j, HasLaw (v j) ν₀ P)
-    (hvind : iIndepFun v P) (hint : Integrable (fun z ↦ ‖z‖ ^ 2) ν₀) :
-    ∀ᵐ ω ∂P, Tendsto (fun n ↦ ∑ j, ‖direction (fun j ↦ v j ω) n j‖ ^ 2) atTop
-      (𝓝 (∫ z, ‖z‖ ^ 2 ∂ν₀)) := by
-  have hY (j : ℕ) : HasLaw (fun ω ↦ ‖v j ω‖ ^ 2) (ν₀.map fun z ↦ ‖z‖ ^ 2) P :=
-    (hasLaw_map (X := fun z : ℂ ↦ ‖z‖ ^ 2) (by fun_prop)).fun_comp (hv j)
-  filter_upwards [strong_law_ae_real (fun j ω ↦ ‖v j ω‖ ^ 2) ((hv 0).integrable_comp hint)
-    (fun i j hij ↦ (hvind.indepFun hij).comp
-      (φ := fun z : ℂ ↦ ‖z‖ ^ 2) (ψ := fun z : ℂ ↦ ‖z‖ ^ 2) (by fun_prop) (by fun_prop))
-    fun j ↦ (hY j).identDistrib (hY 0)] with ω hω
-  have h1 : ∫ ω, ‖v 0 ω‖ ^ 2 ∂P = ∫ z, ‖z‖ ^ 2 ∂ν₀ :=
-    (hv 0).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop)
-  rw [h1] at hω
-  refine hω.congr fun n ↦ ?_
-  rw [Finset.sum_range, Finset.sum_div]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs, inv_pow,
-    Real.sq_sqrt n.cast_nonneg]
-  ring
-
 /-- **The rows of the data matrix have norm asymptotic to `√n`.** Let the entries of an array
 indexed by `ℕ × ℕ` be independent complex variables with a common law of unit second absolute
 moment. Then almost surely, for every row, the vector of the conjugates of its first `n` entries
@@ -271,11 +248,10 @@ theorem ae_forall_tendsto_sum_norm_sq_row (hx : ∀ ij, HasLaw (x ij) ν P) (hin
     ∀ᵐ ω ∂P, ∀ i : ℕ, Tendsto (fun n ↦
       ∑ j : Fin n, ‖(((√n)⁻¹ : ℝ) : ℂ) * star (x (i, j) ω)‖ ^ 2) atTop (𝓝 1) := by
   refine ae_all_iff.2 fun i ↦ ?_
-  have hinj : Function.Injective fun j : ℕ ↦ (i, j) := fun j k h ↦ congrArg Prod.snd h
-  filter_upwards [ae_tendsto_sum_norm_sq_direction (fun j ↦ hx (i, j)) (hindep.precomp hinj)
-    (integrable_of_integral_eq_one hvar)] with ω hω
+  filter_upwards [ae_tendsto_sum_norm_inv_sqrt_smul_sq (fun j ↦ hx (i, j))
+    (fun _ _ h ↦ hindep.indepFun (by simpa using h)) (integrable_of_integral_eq_one hvar)] with ω hω
   rw [hvar] at hω
-  simpa only [norm_mul, norm_star] using hω
+  simpa only [norm_mul, norm_smul, norm_star, Complex.norm_real] using hω
 
 /-- **The isotropic law for the companion in an independent direction.** Let the entries of an array
 indexed by `ℕ × ℕ` be independent complex variables with a common centred law `ν` of unit second
@@ -316,21 +292,18 @@ theorem ae_forall_tendsto_quadraticForm_companion
         (fun ij ↦ (hx ij).aemeasurable) hv hvind hvsub hxv hz] with ω hω _ using hω
   filter_upwards [hD, ae_tendsto_iSup_eigenvalues_companion hx hindep hmean hvar h4 hy hq,
     ae_tendsto_normalizedResolventTrace_companion hx hindep hmean hvar hy hq,
-    ae_tendsto_sum_norm_sq_direction hv hvind hint] with ω hωD hedge htrace hnorm t ht
+    ae_tendsto_sum_norm_inv_sqrt_smul_sq hv (fun _ _ h ↦ hvind.indepFun h) hint]
+    with ω hωD hedge htrace hnorm t ht
   -- Pass from the upper half-plane to the real axis above the edge.
   let U : Set ℂ := {z | 0 < z.im}
   have hU : IsOpen U := isOpen_lt continuous_const Complex.continuous_im
   have hne : (𝓝[U ∩ D] (t : ℂ)).NeBot := by
     rw [← mem_closure_iff_nhdsWithin_neBot]
     refine closure_minimal (hDd.open_subset_closure_inter hU) isClosed_closure ?_
-    rw [Complex.closure_setOfPred_lt_im]
-    simp
-  have hcont : ContinuousAt (marchenkoPasturCompanion y : ℂ → ℂ) (t : ℂ) := by
-    refine (hasDerivAt_marchenkoPasturCompanion ?_ ?_).continuousAt
-    · rintro ⟨s, hs, hst⟩
-      rw [Complex.coe_algebraMap, Complex.ofReal_inj] at hst
-      exact notMem_support_marchenkoPastur_of_lt (hst ▸ ht) hs
-    · exact Complex.ofReal_ne_zero.2 (pos_of_one_add_sqrt_sq_lt ht).ne'
+    simp [U, Complex.closure_setOfPred_lt_im]
+  have hcont : ContinuousAt (marchenkoPasturCompanion y : ℂ → ℂ) (t : ℂ) :=
+    (hasDerivAt_marchenkoPasturCompanion (by simpa using notMem_support_marchenkoPastur_of_lt ht)
+      (Complex.ofReal_ne_zero.2 (pos_of_one_add_sqrt_sq_lt ht).ne')).continuousAt
   rw [Complex.ofReal_mul, ← marchenkoPasturCompanion_ofReal]
   refine tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds
     (fun n ↦ isHermitian_companion (fun ij ↦ x ij ω) (q n) n) (l' := 𝓝[U ∩ D] (t : ℂ))
@@ -356,8 +329,7 @@ private abbrev rowCombination (x : ℕ × ℕ → Ω → ℂ) (a : Fin r → ℂ
 
 private lemma iIndepFun_rowCombination (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P)
     (a : Fin r → ℂ) : iIndepFun (rowCombination x a) P := by
-  have hinj : Function.Injective fun ij : Fin r × ℕ ↦ ((ij.1 : ℕ), ij.2) :=
-    Fin.val_injective.prodMap Function.injective_id
+  have hinj := (Fin.val_injective (n := r)).prodMap (Function.injective_id (α := ℕ))
   exact (iIndepFun.matrix_col (X := fun ω ↦ Matrix.of fun (i : Fin r) (j : ℕ) ↦ x (i, j) ω)
     (hindep.precomp hinj) fun i j ↦ (hx (i, j)).aemeasurable).comp
       (fun _ (c : Fin r → ℂ) ↦ ∑ i, star (c i) * a i) fun _ ↦ by fun_prop
@@ -369,51 +341,6 @@ private lemma hasLaw_rowCombination (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : 
   exact (hasLaw_map (X := fun c : Fin r → ℂ ↦ ∑ i, star (c i) * a i)
     (Measurable.aemeasurable (by fun_prop))).fun_comp
     ((hindep.precomp hinj).hasLaw_pi fun i ↦ hx (i, j))
-
-private lemma isSubgaussianVector_rowCombination (hindep : iIndepFun x P)
-    (hsub : ∀ ij, IsSubgaussianVector (x ij) K P) (a : Fin r → ℂ) (j : ℕ) :
-    IsSubgaussianVector (rowCombination x a j) (∑ i, ‖a i‖₊ ^ 2 * K) P := by
-  have hinj := (Prod.mk_left_injective j).comp (Fin.val_injective (n := r))
-  refine isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 fun u ↦ ?_
-  have h := HasSubgaussianMGF.sum_of_iIndepFun (s := Finset.univ)
-    ((hindep.precomp hinj).comp (fun i z ↦ RCLike.re (star (star u * a i) * z))
-      fun i ↦ by fun_prop)
-    fun i _ ↦ isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.1 (hsub (i, j)) (star u * a i)
-  convert h using 1
-  · funext ω
-    rw [Finset.mul_sum, map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← RCLike.conj_re]
-    congr 1
-    simp only [map_mul, star_mul, RCLike.star_def, RCLike.conj_conj, Function.comp_apply]
-    ring
-  · rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [nnNorm_mul, nnNorm_star]
-    ring
-
-private lemma integral_norm_sq_rowCombination (hx : ∀ ij, HasLaw (x ij) ν P)
-    (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
-    (hsub : ∀ ij, IsSubgaussianVector (x ij) K P) (a : Fin r → ℂ) :
-    ∫ z, ‖z‖ ^ 2 ∂((Measure.pi fun _ : Fin r ↦ ν).map fun c ↦ ∑ i, star (c i) * a i) =
-      ∑ i, ‖a i‖ ^ 2 := by
-  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  have hinj := (Prod.mk_left_injective 0).comp (Fin.val_injective (n := r))
-  have hv (i : Fin r) : ∫ ω, ‖x (i, 0) ω‖ ^ 2 ∂P = 1 :=
-    ((hx (i, 0)).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop)).trans hvar
-  rw [← (hasLaw_rowCombination hx hindep a 0).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop)]
-  simp only [Function.comp_def]
-  rw [integral_norm_sum_sq_of_pairwise_indepFun (s := Finset.univ)
-    (X := fun (i : Fin r) ω ↦ star (x (i, 0) ω) * a i)]
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [norm_mul, norm_star, mul_pow]
-    rw [integral_mul_const, hv, one_mul]
-  · exact fun i _ ↦ ((hsub (i, 0)).memLp 2).star.mul_const (a i)
-  · intro i _
-    rw [integral_mul_const]
-    simp only [Complex.star_def, integral_conj, (hsub (i, 0)).integral_eq_zero, map_zero, zero_mul]
-  · exact fun i _ k _ hik ↦ ((hindep.precomp hinj).indepFun hik).comp
-      (φ := fun z ↦ star z * a i) (ψ := fun z ↦ star z * a k) (by fun_prop) (by fun_prop)
 
 /-- The rows `r, r + 1, …` of the array are independent of the combinations of its first `r`
 rows. -/
@@ -452,13 +379,23 @@ theorem ae_forall_tendsto_conjTranspose_mul_inv_companion_sub_smul_one_mul
   have hν : IsSubgaussianVector id K ν := (hx (0, 0)).isSubgaussianVector_id_iff.2 (hsub (0, 0))
   have hinj : Function.Injective fun ij : ℕ × ℕ ↦ (ij.1 + r, ij.2) :=
     (add_left_injective r).prodMap Function.injective_id
+  have hcol (k : ℕ) := (Prod.mk_left_injective k).comp (Fin.val_injective (n := r))
+  -- The second moment of a combination of the first `r` rows.
+  have hsq (a : Fin r → ℂ) : ∫ z, ‖z‖ ^ 2 ∂((Measure.pi fun _ : Fin r ↦ ν).map
+      fun c ↦ ∑ i, star (c i) * a i) = ∑ i, ‖a i‖ ^ 2 := by
+    have h1 (i : Fin r) : ∫ ω, ‖x (i, 0) ω‖ ^ 2 ∂P = 1 :=
+      ((hx (i, 0)).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop)).trans hvar
+    rw [← (hasLaw_rowCombination hx hindep a 0).integral_comp (by fun_prop)]
+    exact ((hindep.precomp (hcol 0)).integral_norm_sum_star_mul_sq (fun i ↦ (hsub (i, 0)).memLp 2)
+      (fun i ↦ (hsub (i, 0)).integral_eq_zero) a).trans
+        (Finset.sum_congr rfl fun i _ ↦ (congrArg _ (h1 i)).trans (mul_one _))
   let a (i j : Fin r) (c : ℂ) : Fin r → ℂ := Pi.single i 1 + c • Pi.single j 1
   have hdir := ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦
     (ae_ball_iff (Set.toFinite ({0, 1, Complex.I} : Set ℂ)).countable).2 fun c _ ↦
       ae_forall_tendsto_quadraticForm_companion (x := fun ij ↦ x (ij.1 + r, ij.2)) (fun ij ↦ hx _)
         (hindep.precomp hinj) hν.integral_eq_zero hvar (hν.memLp 4) hy hq
-        (hasLaw_rowCombination hx hindep (a i j c))
-        (iIndepFun_rowCombination hx hindep _) (isSubgaussianVector_rowCombination hindep hsub _)
+        (hasLaw_rowCombination hx hindep (a i j c)) (iIndepFun_rowCombination hx hindep _)
+        (fun k ↦ (hindep.precomp (hcol k)).isSubgaussianVector_sum_star_mul (fun i ↦ hsub (i, k)) _)
         fun n ↦ indepFun_rowCombination hx hindep (a i j c) (q n) n
   filter_upwards [hdir] with ω hω t ht
   refine tendsto_of_forall_tendsto_star_dotProduct_mulVec fun i j c hc ↦ ?_
@@ -468,8 +405,8 @@ theorem ae_forall_tendsto_conjTranspose_mul_inv_companion_sub_smul_one_mul
         a i j c := by
     funext k
     simp only [mulVec, dotProduct, of_apply, Finset.mul_sum, mul_assoc]
-  rw [integral_norm_sq_rowCombination hx hindep hvar hsub, Complex.ofReal_mul,
-    ← RCLike.ofReal_eq_complex_ofReal, ofReal_sum_norm_sq_eq_dotProduct_star_self, mul_comm] at h
+  rw [hsq, Complex.ofReal_mul, ← RCLike.ofReal_eq_complex_ofReal,
+    ofReal_sum_norm_sq_eq_dotProduct_star_self, mul_comm] at h
   rw [smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul]
   exact h.congr fun n ↦ (congrArg (fun u ↦ star u ⬝ᵥ _ *ᵥ u) (hd n)).trans
     (Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec _ _ _ _ _).symm

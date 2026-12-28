@@ -12,6 +12,7 @@ import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Resolvent.Secular
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Pi.Coordinates
 
 /-!
@@ -20,13 +21,14 @@ import TauCeti.LinearAlgebra.Pi.Coordinates
 Let `H k` be Hermitian matrices of any sizes whose eigenvalues eventually lie below every `y > b`,
 and let `B k = H k + U k diag(θ) (U k)ᴴ` with a fixed number of columns in `U k`. Suppose that the
 compressed resolvents `(U k)ᴴ (H k - x)⁻¹ U k` tend to `s x • 1` for `x > b`, and that the secular
-function `1 + θ i * s x` changes sign from negative to positive at `ρ i`. Then the outliers of
-`B k`, its eigenvalues that stay separated from the edge `b`, tend to the points `ρ i > b`, counted
-with multiplicity. Other eigenvalues of `B k` may lie above `b`, but these tend to `b`.
+function `1 + θ i * s x` is negative for `b < x < ρ i` and positive for `x > max b (ρ i)`. Then the
+outliers of `B k`, its eigenvalues that stay separated from the edge `b`, tend to the points
+`ρ i > b`, counted with multiplicity. Other eigenvalues of `B k` may lie above `b`, but these tend
+to `b`.
 
 The proof counts eigenvalues by inertia: test vectors `(H - x)⁻¹ U a` show that `B k` has at least
 as many eigenvalues above `x` as there are `ρ i > x`, and completing a square shows that it has at
-most as many.
+most as many. The convergence to the edge follows from rank interlacing with `H k`.
 
 ## Main results
 
@@ -35,9 +37,11 @@ most as many.
   `ρ i > x`.
 * `TauCeti.eventually_forall_eigenvalues_notMem_of_tendsto_resolvent`: a compact set above `b`
   without points `ρ i` eventually contains no eigenvalue.
+* `TauCeti.tendsto_eigenvalues₀_of_rank_sub_le`: for any perturbation of rank at most `r`, the
+  eigenvalue with index `r` tends to the edge.
 * `TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`: the limits of the ordered eigenvalues, both
-  at the outliers and at the edge, with the forms `_of_card_le` for the indices beyond the outliers
-  and `_of_antitone` for outliers listed in decreasing order.
+  at the outliers and at the edge, with the form `_of_antitone` for outliers listed in decreasing
+  order.
 
 ## References
 
@@ -221,7 +225,7 @@ theorem eventually_card_le_card_lt_eigenvalues₀_of_tendsto_resolvent
       ext i
       push_cast
       ring
-    filter_upwards [hx, eventually_forall_re_dotProduct_pos_of_tendsto_diagonal hlim
+    filter_upwards [hx, hlim.eventually_forall_re_dotProduct_pos_of_diagonal
       (S := {i | 1 + θ i * σ < 0}) fun i hi ↦ mul_pos_of_neg_of_neg hσ hi] with k hk hpos
     exact (hH k).card_le_card_lt_eigenvalues₀ hk (U k) _ _
       (fun a ha ↦ hpos a fun i hi ↦ ha i (by simpa using hi)) (hB k)
@@ -272,15 +276,56 @@ theorem eventually_card_le_eigenvalues₀_le_of_tendsto_resolvent
     ext i
     push_cast
     ring
-  filter_upwards [hx, eventually_forall_re_dotProduct_pos_of_tendsto_diagonal hlim
+  filter_upwards [hx, hlim.eventually_forall_re_dotProduct_pos_of_diagonal
     (S := {i | 0 < 1 + θ i * σ}) fun i hi ↦ sub_pos.2 (ht i hi)] with k hk hpos
   exact (hH k).card_le_eigenvalues₀_le hk (U k) _ _ t
     (fun c hc ↦ hpos c fun i hi ↦ hc i (by simpa using hi)) (hB k)
 
+/-! ### Perturbations of bounded rank -/
+
+section Rank
+
+variable {B : ∀ k, Matrix (ι k) (ι k) 𝕜} (hB : ∀ k, (B k).IsHermitian) {r : ℕ} {μ : κ → ℝ}
+  (hμ : ∀ᶠ k in l, ∃ h : r < Fintype.card (ι k), (hB k).eigenvalues₀ ⟨r, h⟩ = μ k)
+
+include hH hμ
+
+/-- If the number of eigenvalues of `H k` above `a` tends to infinity, then every eigenvalue of
+fixed index of a perturbation of bounded rank eventually lies above `a`. -/
+private theorem eventually_lt_of_rank_sub_le {d : ℕ} (hrank : ∀ᶠ k in l, (B k - H k).rank ≤ d)
+    {a : ℝ} (hbulk : Tendsto (fun k ↦ #{j | a < (hH k).eigenvalues₀ j}) l atTop) :
+    ∀ᶠ k in l, a < μ k := by
+  filter_upwards [hμ, hrank, hbulk.eventually_gt_atTop (r + d)] with k ⟨hr, hμk⟩ hd hk
+  have hrd := hk.trans_le ((card_le_univ _).trans_eq (Fintype.card_fin _))
+  rw [← neg_sub, rank_neg] at hd
+  exact ((Tuple.lt_card_gt_iff_apply_gt_of_antitone (j := ⟨r + d, hrd⟩)
+    (hH k).eigenvalues₀_antitone).1 hk).trans_le
+      (((hH k).eigenvalues₀_le_of_rank_sub_le (hB k) hd le_rfl).trans_eq hμk)
+
+/-- **The eigenvalues beyond the rank of a perturbation.** Let the eigenvalues of the Hermitian
+matrices `H k` eventually lie below every `y > b`, and for every `y < b` let the number of those
+greater than `y` tend to infinity. If the Hermitian matrices `B k` eventually differ from `H k` by a
+matrix of rank at most `r`, then the eigenvalue `μ k` with index `r` of `B k`, in decreasing order,
+tends to `b`. Here `μ k` need only be this eigenvalue eventually. -/
+theorem tendsto_eigenvalues₀_of_rank_sub_le
+    (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y)
+    (hbulk : ∀ y, y < b → Tendsto (fun k ↦ #{j | y < (hH k).eigenvalues₀ j}) l atTop)
+    (hrank : ∀ᶠ k in l, (B k - H k).rank ≤ r) : Tendsto μ l (𝓝 b) := by
+  refine tendsto_order.2 ⟨fun a ha ↦ eventually_lt_of_rank_sub_le hH hB hμ hrank (hbulk a ha),
+    fun a ha ↦ ?_⟩
+  filter_upwards [hμ, hrank, hb a ha] with k ⟨hr, hμk⟩ hd hk
+  refine hμk.symm.trans_lt (((hB k).eigenvalues₀_le_of_rank_sub_le (hH k) hd
+    (i := ⟨0, r.zero_le.trans_lt hr⟩) (Nat.zero_add r).le).trans_lt ?_)
+  rw [← (hH k).eigenvalues_apply_equivOfCardEq]
+  exact hk _
+
+end Rank
+
 /-! ### Locating the outliers
 
 From here on the limits `s x` of the isotropic resolvents are known at every real `x > b`, and the
-secular functions `1 + θ i * s x` change sign from negative to positive at the points `ρ i`. -/
+secular functions `1 + θ i * s x` are negative for `b < x < ρ i` and positive for
+`x > max b (ρ i)`. -/
 
 section Outliers
 
@@ -354,16 +399,16 @@ theorem eventually_forall_eigenvalues_notMem_of_tendsto_resolvent {K : Set ℝ} 
 
 /-- **The ordered eigenvalues of a finite-rank perturbation** (Benaych-Georges–Nadakuditi,
 Theorem 2.1). Under the hypotheses of
-`TauCeti.eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent`, suppose that for every `y < b`
-the number of eigenvalues of `H k` greater than `y` tends to infinity. Let `c ≥ b` and let `r` be an
+`TauCeti.eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent`, let `c ≥ b` and let `r` be an
 index such that at most `r` of the points `ρ i` exceed `c` and, if `c > b`, more than `r` of them
 are at least `c`. In other words, `c` has index `r` in the decreasing sequence of the points
-`ρ i > b`, continued by `b, b, …`. Then the eigenvalue `μ k` with index `r` of `H k + U Θ Uᴴ`, in
-decreasing order, tends to `c`. Here `μ k` need only be this eigenvalue eventually, so some of the
-matrices may have size at most `r`. -/
-theorem tendsto_eigenvalues₀_of_tendsto_resolvent
-    (hbulk : ∀ y, y < b → Tendsto (fun k ↦ #{j | y < (hH k).eigenvalues₀ j}) l atTop) {c : ℝ}
-    (hc : b ≤ c) {r : ℕ} (hr : #{i | c < ρ i} ≤ r) (hr' : b < c → r < #{i | c ≤ ρ i}) {μ : κ → ℝ}
+`ρ i > b`, continued by `b, b, …`. In the case `c = b` suppose also that for every `y < b` the
+number of eigenvalues of `H k` greater than `y` tends to infinity. Then the eigenvalue `μ k` with
+index `r` of `H k + U Θ Uᴴ`, in decreasing order, tends to `c`. Here `μ k` need only be this
+eigenvalue eventually, so some of the matrices may have size at most `r`. -/
+theorem tendsto_eigenvalues₀_of_tendsto_resolvent {c : ℝ} (hc : b ≤ c)
+    (hbulk : c = b → ∀ y, y < b → Tendsto (fun k ↦ #{j | y < (hH k).eigenvalues₀ j}) l atTop)
+    {r : ℕ} (hr : #{i | c < ρ i} ≤ r) (hr' : b < c → r < #{i | c ≤ ρ i}) {μ : κ → ℝ}
     (hμ : ∀ᶠ k in l, ∃ h : r < Fintype.card (ι k), (hB k).eigenvalues₀ ⟨r, h⟩ = μ k) :
     Tendsto μ l (𝓝 c) := by
   -- Compare with the number of eigenvalues beyond points `x` that are none of the `ρ i`.
@@ -373,27 +418,17 @@ theorem tendsto_eigenvalues₀_of_tendsto_resolvent
     exact ⟨x, hax, hxa, eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent hH hB hb hiso hneg
       hpos (hba.trans_lt hax) fun i hi ↦ hxρ ⟨i, hi⟩⟩
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
-  · rcases lt_or_ge a b with hab | hab
-    · filter_upwards [hμ, (hbulk a hab).eventually_gt_atTop (r + Fintype.card m)]
-        with k ⟨hrk, hμk⟩ hk
-      refine ((Tuple.lt_card_gt_iff_apply_gt_of_antitone (j := ⟨r, hrk⟩)
-        (hB k).eigenvalues₀_antitone).1 ?_).trans_eq hμk
-      rw [Fin.val_mk]
-      -- A perturbation of rank at most `card m` moves at most `card m` eigenvalues across `a`.
-      have hrank := (hB k).card_eigenvalues₀_le_le_card_add_rank (hH k) a
-      rw [add_sub_cancel_left] at hrank
-      have hm := ((U k * diagonal (fun i ↦ (θ i : 𝕜))).rank_mul_le_left (U k)ᴴ).trans
-        (rank_le_card_width _)
-      have h1 := card_filter_add_card_filter_not (s := univ) fun j ↦ (hB k).eigenvalues₀ j ≤ a
-      have h2 := card_filter_add_card_filter_not (s := univ) fun j ↦ (hH k).eigenvalues₀ j ≤ a
-      simp only [not_le] at h1 h2
-      omega
-    · obtain ⟨x, hax, hxc, hx⟩ := hcount ha hab
+  · rcases hc.eq_or_lt' with rfl | hbc
+    · refine eventually_lt_of_rank_sub_le hH hB hμ (d := Fintype.card m) (.of_forall fun k ↦ ?_)
+        (hbulk rfl a ha)
+      rw [add_sub_cancel_left]
+      exact (rank_mul_le_left _ _).trans (rank_le_card_width _)
+    · obtain ⟨x, hax, hxc, hx⟩ := hcount (max_lt hbc ha) (le_max_left b a)
       filter_upwards [hμ, hx] with k ⟨hrk, hμk⟩ hk
-      refine (hax.trans ((Tuple.lt_card_gt_iff_apply_gt_of_antitone (j := ⟨r, hrk⟩)
-        (hB k).eigenvalues₀_antitone).1 ?_)).trans_eq hμk
+      refine (((le_max_right b a).trans_lt hax).trans ((Tuple.lt_card_gt_iff_apply_gt_of_antitone
+        (j := ⟨r, hrk⟩) (hB k).eigenvalues₀_antitone).1 ?_)).trans_eq hμk
       rw [Fin.val_mk, hk]
-      exact (hr' (hab.trans_lt ha)).trans_le
+      exact (hr' hbc).trans_le
         (card_le_card (monotone_filter_right _ fun _ _ h ↦ hxc.trans_le h))
   · obtain ⟨x, hcx, hxa, hx⟩ := hcount ha hc
     filter_upwards [hμ, hx] with k ⟨hrk, hμk⟩ hk
@@ -401,17 +436,6 @@ theorem tendsto_eigenvalues₀_of_tendsto_resolvent
     have h1 := (Tuple.lt_card_gt_iff_apply_gt_of_antitone (hB k).eigenvalues₀_antitone).2 h
     rw [Fin.val_mk, hk] at h1
     exact h1.not_ge ((card_le_card (monotone_filter_right _ fun _ _ h ↦ hcx.trans h)).trans hr)
-
-/-- **The eigenvalues beyond the outliers.** Under the hypotheses of
-`TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`, the eigenvalues of `H k + U Θ Uᴴ` whose index
-`r`, in decreasing order, is at least the number of columns of `U` tend to the edge `b`. -/
-theorem tendsto_eigenvalues₀_of_tendsto_resolvent_of_card_le
-    (hbulk : ∀ y, y < b → Tendsto (fun k ↦ #{j | y < (hH k).eigenvalues₀ j}) l atTop) {r : ℕ}
-    (hr : Fintype.card m ≤ r) {μ : κ → ℝ}
-    (hμ : ∀ᶠ k in l, ∃ h : r < Fintype.card (ι k), (hB k).eigenvalues₀ ⟨r, h⟩ = μ k) :
-    Tendsto μ l (𝓝 b) :=
-  tendsto_eigenvalues₀_of_tendsto_resolvent hH hB hb hiso hneg hpos hbulk le_rfl
-    ((card_le_univ _).trans hr) (fun h ↦ absurd h (lt_irrefl b)) hμ
 
 end Outliers
 
@@ -427,11 +451,12 @@ theorem tendsto_eigenvalues₀_of_tendsto_resolvent_of_antitone {r : ℕ}
       Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
     (hneg : ∀ i x, b < x → x < ρ i → 1 + θ i * s x < 0)
     (hpos : ∀ i x, b < x → ρ i < x → 0 < 1 + θ i * s x)
-    (hbulk : ∀ y, y < b → Tendsto (fun k ↦ #{j | y < (hH k).eigenvalues₀ j}) l atTop)
-    (hρ : Antitone ρ) {i : Fin r} (hi : b ≤ ρ i) {μ : κ → ℝ}
+    (hρ : Antitone ρ) {i : Fin r} (hi : b ≤ ρ i)
+    (hbulk : ρ i = b → ∀ y, y < b → Tendsto (fun k ↦ #{j | y < (hH k).eigenvalues₀ j}) l atTop)
+    {μ : κ → ℝ}
     (hμ : ∀ᶠ k in l, ∃ h : i < Fintype.card (ι k), (hB k).eigenvalues₀ ⟨i, h⟩ = μ k) :
     Tendsto μ l (𝓝 (ρ i)) :=
-  tendsto_eigenvalues₀_of_tendsto_resolvent hH hB hb hiso hneg hpos hbulk hi
+  tendsto_eigenvalues₀_of_tendsto_resolvent hH hB hb hiso hneg hpos hi hbulk
     (not_lt.1 (mt (Tuple.lt_card_gt_iff_apply_gt_of_antitone hρ).1 (lt_irrefl _)))
     (fun _ ↦ (Tuple.lt_card_ge_iff_apply_ge_of_antitone hρ).2 le_rfl) hμ
 

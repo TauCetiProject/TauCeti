@@ -50,8 +50,6 @@ is a multiple of `A - ρ`.
   multiplicity, lies in `Ω`, the spectral projector is `θ θᴴ` for a unit eigenvector `θ` with
   eigenvalue in `Ω`; `Matrix.IsHermitian.cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul` states this
   for coordinate vectors.
-* `Matrix.IsHermitian.card_eigenvalues_mem_le_one`: an interval contains at most one eigenvalue if
-  it contains the one with index `j` but not its neighbours in the decreasing order.
 * `Matrix.exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec`: if the ordered eigenvalues of a
   family of matrices converge, the spectral projectors near a simple limit are eventually `e eᴴ` for
   the unit eigenvectors `e` with the corresponding index.
@@ -149,24 +147,6 @@ theorem cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul (hA : A.IsHermitian) {Ω : 
   rw [hv, eq_comm, ← RCLike.ofReal_one, RCLike.ofReal_inj] at h
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
 
-/-- If an interval `O` contains the eigenvalue with index `j`, in decreasing order, but not the
-eigenvalues with the neighbouring indices, then it contains at most one eigenvalue. -/
-theorem card_eigenvalues_mem_le_one (hA : A.IsHermitian) {O : Set ℝ} [DecidablePred (· ∈ O)]
-    (hO : O.OrdConnected) {j : Fin (Fintype.card n)} (hj : hA.eigenvalues₀ j ∈ O)
-    (hout : ∀ m : Fin (Fintype.card n), (m : ℕ) + 1 = j ∨ (m : ℕ) = j + 1 →
-      hA.eigenvalues₀ m ∉ O) :
-    #{i | hA.eigenvalues i ∈ O} ≤ 1 := by
-  have hmem (m : Fin (Fintype.card n)) (hm : hA.eigenvalues₀ m ∈ O) : m = j := by
-    rcases lt_trichotomy m j with h | h | h
-    · refine absurd (hO.out hj hm ⟨hA.eigenvalues₀_antitone ?_, hA.eigenvalues₀_antitone ?_⟩)
-        (hout ⟨j - 1, by omega⟩ (.inl ?_)) <;> simp only [Fin.le_def, Fin.lt_def] at h ⊢ <;> omega
-    · exact h
-    · refine absurd (hO.out hm hj ⟨hA.eigenvalues₀_antitone ?_, hA.eigenvalues₀_antitone ?_⟩)
-        (hout ⟨j + 1, by omega⟩ (.inr rfl)) <;> simp only [Fin.le_def, Fin.lt_def] at h ⊢ <;> omega
-  rw [← Fintype.card_subtype, hA.card_eigenvalues_eq_card_eigenvalues₀ (· ∈ O)]
-  refine Finset.card_le_one.2 fun m hm m' hm' ↦ ?_
-  rw [hmem m (by simpa using hm), hmem m' (by simpa using hm')]
-
 /-! ### Functions cut off outside a set of eigenvalues -/
 
 open scoped Matrix.Norms.L2Operator in
@@ -182,13 +162,6 @@ theorem l2_opNorm_cfc_indicator_le (hA : A.IsHermitian) {Ω : Set ℝ} {f : ℝ 
   by_cases hj : hA.eigenvalues j ∈ Ω
   · simpa only [Set.indicator_of_mem hj, Real.norm_eq_abs] using h j hj
   · rwa [Set.indicator_of_notMem hj, norm_zero]
-
-/-- The shift of a Hermitian matrix by a real number, as a function of the matrix. -/
-theorem sub_smul_one_eq_cfc (hA : A.IsHermitian) (ρ : ℝ) :
-    A - (ρ : 𝕜) • 1 = cfc (fun x ↦ x - ρ) A := by
-  rw [cfc_sub (fun x ↦ x) (fun _ ↦ ρ) A, cfc_id' ℝ A hA.isSelfAdjoint,
-    cfc_const ρ A hA.isSelfAdjoint, Algebra.algebraMap_eq_smul_one,
-    RCLike.real_smul_eq_coe_smul (K := 𝕜)]
 
 /-- The product of the spectral projector on `Ω` and the shift `A - ρ` is the function `x ↦ x - ρ`
 of `A`, cut off outside `Ω`. -/

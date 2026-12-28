@@ -205,11 +205,13 @@ theorem Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul {𝕜 κ 
   rw [RCLike.norm_ofReal, abs_of_pos hh] at hnorm
   set R := (H k - (ρ : 𝕜) • 1)⁻¹
   set R' := (H k - ((ρ + h : ℝ) : 𝕜) • 1)⁻¹
+  have hquot : h⁻¹ • (R' - R) = R' * R := by
+    rw [hres, ← RCLike.real_smul_eq_coe_smul, inv_smul_smul₀ hh.ne']
   have hdiff : (U k)ᴴ * (R * R) * U k - h⁻¹ • ((U k)ᴴ * R' * U k - (U k)ᴴ * R * U k) =
       -((U k)ᴴ * ((R' - R) * R) * U k) := by
-    rw [← Matrix.sub_mul, ← Matrix.mul_sub, hres, ← RCLike.real_smul_eq_coe_smul, Matrix.mul_smul,
-      Matrix.smul_mul, inv_smul_smul₀ hh.ne', RCLike.real_smul_eq_coe_smul (K := 𝕜), ← hres]
-    simp only [Matrix.sub_mul, Matrix.mul_sub]
+    have h1 : h⁻¹ • ((U k)ᴴ * R' * U k - (U k)ᴴ * R * U k) = (U k)ᴴ * (R' * R) * U k := by
+      simp only [← hquot, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sub, Matrix.sub_mul]
+    simp only [h1, Matrix.mul_sub, Matrix.sub_mul]
     abel
   rw [dist_eq_norm, hdiff, norm_neg]
   exact l2_opNorm_conjTranspose_mul_mul_le hUk (norm_mul_le_of_le hnorm

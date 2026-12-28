@@ -41,7 +41,8 @@ preserves its membership in `[c, ∞)`. Thus perturbations smaller than a spectr
 preserve the number of eigenvalues above the threshold, counted with multiplicity.
 This is the rank stability used when selecting a spectral subspace by a fixed threshold.
 The norm in these threshold results is the Euclidean operator norm, selected by
-`Matrix.Norms.L2Operator`.
+`Matrix.Norms.L2Operator`. An interval that contains a sorted eigenvalue but not its neighbours in
+the list contains at most one eigenvalue (`Matrix.IsHermitian.card_eigenvalues_mem_le_one`).
 
 The decreasing eigenvalue list is determined by the characteristic polynomial
 (`Matrix.IsHermitian.eigenvalues₀_eq_eigenvalues₀_iff`), so it is unchanged by unitary
@@ -562,6 +563,26 @@ theorem IsHermitian.card_eigenvalues_eq_card_eigenvalues₀ (hA : A.IsHermitian)
     Fintype.card {i // p (hA.eigenvalues i)} = #{i | p (hA.eigenvalues₀ i)} := by
   rw [Fintype.card_subtype, card_filter, card_filter]
   exact hA.sum_comp_eigenvalues (M := ℕ) fun t ↦ if p t then 1 else 0
+
+open Finset in
+/-- If an interval `O` contains the eigenvalue with index `j`, in decreasing order, but not the
+eigenvalues with the neighbouring indices, then it contains at most one eigenvalue. -/
+theorem IsHermitian.card_eigenvalues_mem_le_one (hA : A.IsHermitian) {O : Set ℝ}
+    [DecidablePred (· ∈ O)] (hO : O.OrdConnected) {j : Fin (Fintype.card ι)}
+    (hj : hA.eigenvalues₀ j ∈ O)
+    (hout : ∀ m : Fin (Fintype.card ι), (m : ℕ) + 1 = j ∨ (m : ℕ) = j + 1 →
+      hA.eigenvalues₀ m ∉ O) :
+    #{i | hA.eigenvalues i ∈ O} ≤ 1 := by
+  have hmem (m : Fin (Fintype.card ι)) (hm : hA.eigenvalues₀ m ∈ O) : m = j := by
+    rcases lt_trichotomy m j with h | h | h
+    · refine absurd (hO.out hj hm ⟨hA.eigenvalues₀_antitone ?_, hA.eigenvalues₀_antitone ?_⟩)
+        (hout ⟨j - 1, by omega⟩ (.inl ?_)) <;> simp only [Fin.le_def, Fin.lt_def] at h ⊢ <;> omega
+    · exact h
+    · refine absurd (hO.out hm hj ⟨hA.eigenvalues₀_antitone ?_, hA.eigenvalues₀_antitone ?_⟩)
+        (hout ⟨j + 1, by omega⟩ (.inr rfl)) <;> simp only [Fin.le_def, Fin.lt_def] at h ⊢ <;> omega
+  rw [← Fintype.card_subtype, hA.card_eigenvalues_eq_card_eigenvalues₀ (· ∈ O)]
+  refine Finset.card_le_one.2 fun m hm m' hm' ↦ ?_
+  rw [hmem m (by simpa using hm), hmem m' (by simpa using hm')]
 
 open Finset in
 /-- For a Hermitian matrix, the multiplicity of the eigenvalue `0` plus the rank is the size of

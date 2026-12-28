@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Resolvent.Integrable
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Concentration
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Matrix.Polarization
 import TauCeti.Analysis.Matrix.Resolvent.Secular
 import TauCeti.Analysis.Matrix.Resolvent.Stability
@@ -402,7 +403,7 @@ private lemma ae_forall_tendsto_quadraticForm_gaussianEnsemble
   let u (n : ℕ) : Fin (n + 1) → ℂ :=
     if (U n)ᴴ * U n = 1 then (((√t)⁻¹ : ℝ) : ℂ) • (U n *ᵥ a) else Pi.single 0 1
   have htt : (((√t)⁻¹ : ℝ) : ℂ) * (((√t)⁻¹ : ℝ) : ℂ) = ((t⁻¹ : ℝ) : ℂ) := by
-    rw [← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt ht.le]
+    simpa only [Complex.ofReal_inv] using Complex.inv_ofReal_sqrt_mul_self ht.le
   have hform {n : ℕ} (hn : (U n)ᴴ * U n = 1) (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) :
       star (u n) ⬝ᵥ M *ᵥ u n = ((t⁻¹ : ℝ) : ℂ) * (star a ⬝ᵥ ((U n)ᴴ * M * U n) *ᵥ a) := by
     simp only [u, hn, ↓reduceIte, star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul,

@@ -29,20 +29,23 @@ import TauCeti.Topology.Order.Lattice
 Let `Xₙ` be the top-left `p(n) × n` corner of an array of independent real or complex entries with a
 common sub-Gaussian law of unit second absolute moment, where `p(n) / n → y > 0`, and let `T` be
 diagonal with entries `τ₀ ≥ ⋯ ≥ τ_{r - 1}` and `τᵢ = 1` for `i ≥ r`. This file describes the largest
-eigenvalues of the sample covariance `Sₙ = T^{1/2} Xₙ Xₙᴴ T^{1/2} / n` and their eigenvectors. A
-spike `τⱼ > 1 + √y` creates the outlier `τⱼ (1 + y / (τⱼ - 1))` above the edge `(1 + √y)²` of the
-Marchenko–Pastur law `MP_y`; any other spike sends the `j`-th largest eigenvalue to the edge. The
-spectral projector at an outlier, compressed to finitely many coordinates, tends to a multiple of
-the projector on the coordinates of the spikes that create it. This covers repeated spikes; the
-overlaps of individual eigenvectors are computed for simple spikes only.
+eigenvalues of the sample covariance `Sₙ = T^{1/2} Xₙ Xₙᴴ T^{1/2} / n` and their eigenvectors. Here
+`T^{1/2}` has the entries `√τᵢ`, which are `0` for negative `τᵢ`, so `T^{1/2}` is the square root of
+`T₊ = diag(max τᵢ 0)`. A spike `τⱼ > 1 + √y` creates the outlier `τⱼ (1 + y / (τⱼ - 1))` above the
+edge `(1 + √y)²` of the Marchenko–Pastur law `MP_y`; any other spike sends the `j`-th largest
+eigenvalue to the edge. The spectral projector at an outlier, compressed to finitely many
+coordinates, tends to a multiple of the projector on the coordinates of the spikes that create it.
+This covers repeated spikes; the overlaps of individual eigenvectors are computed for simple spikes
+only.
 
 ## Proof
 
-The companion `Xₙᴴ T Xₙ / n` has the same nonzero eigenvalues as `Sₙ`. It is a perturbation
-`A + U Θ Uᴴ` of the companion `A` of the rows `r, r + 1, …`, where the columns of `U` come from the
-rows `0, …, r - 1` and `Θ` holds the spikes. The isotropic law for `A` in the directions `U` reduces
-the claims to the deterministic theorems on finite-rank perturbations, and a spectral projector of
-`Sₙ` is recovered from the functional calculus of its companion.
+The companion `Xₙᴴ T₊ Xₙ / n` has the same nonzero eigenvalues as `Sₙ`. It is a perturbation
+`A + U Θ₊ Uᴴ` of the companion `A` of the rows `r, r + 1, …`, where the columns of `U` come from the
+rows `0, …, r - 1` and `Θ₊` is the block of `T₊` with the entries `max τᵢ 0`, `i < r`. The isotropic
+law for `A` in the directions `U` reduces the claims to the deterministic theorems on finite-rank
+perturbations, and a spectral projector of `Sₙ` is recovered from the functional calculus of its
+companion.
 
 ## Main results
 
@@ -113,7 +116,7 @@ private lemma spikeLimit_eq_edge (hτ : ∀ i, r ≤ i → τ i = 1) {i : ℕ} (
   rw [hτ i hi]
   exact ite_eq_right (by linarith [Real.sqrt_nonneg (y : ℝ)])
 
-/-- Below the limit of the spike `ℓ`, the secular function of `max ℓ 0` is negative. -/
+/-- Between the edge and the limit of `ℓ`, the secular function of `max ℓ 0` is negative. -/
 private lemma secular_neg_of_lt_spikeLimit {ℓ t : ℝ} (ht : (1 + √(y : ℝ)) ^ 2 < t)
     (h : t < spikeLimit y ℓ) : 1 + max ℓ 0 * marchenkoPasturCompanion y t < 0 := by
   have hℓ : 1 + √(y : ℝ) < ℓ := edge_lt_spikeLimit_iff.1 (ht.trans h)
@@ -121,7 +124,7 @@ private lemma secular_neg_of_lt_spikeLimit {ℓ t : ℝ} (ht : (1 + √(y : ℝ)
   rw [max_eq_left (by linarith [Real.sqrt_nonneg (y : ℝ)])]
   exact (one_add_mul_marchenkoPasturCompanion_neg_iff ht).2 ⟨hℓ, h⟩
 
-/-- Above the limit of the spike `ℓ`, the secular function of `max ℓ 0` is positive. -/
+/-- Above the edge and the limit of `ℓ`, the secular function of `max ℓ 0` is positive. -/
 private lemma secular_pos_of_spikeLimit_lt {ℓ t : ℝ} (ht : (1 + √(y : ℝ)) ^ 2 < t)
     (h : spikeLimit y ℓ < t) : 0 < 1 + max ℓ 0 * marchenkoPasturCompanion y t := by
   have hr := Real.sqrt_nonneg (y : ℝ)
@@ -134,8 +137,8 @@ private lemma secular_pos_of_spikeLimit_lt {ℓ t : ℝ} (ht : (1 + √(y : ℝ)
 
 /-! ### The companion of a data matrix with finitely many spiked rows -/
 
-/-- The top-left `p × n` corner of the array `a`, with its rows scaled by the square roots of the
-population variances `τ`. -/
+/-- The top-left `p × n` corner of the array `a`, with the row `i` scaled by `√(τ i)`, the square
+root of the population variance `max (τ i) 0`. -/
 private abbrev spikedCorner {𝕜 : Type*} [RCLike 𝕜] (τ : ℕ → ℝ) (a : ℕ × ℕ → 𝕜) (p n : ℕ) :
     Matrix (Fin p) (Fin n) 𝕜 :=
   diagonal (fun i : Fin p ↦ ((√(τ i) : ℝ) : 𝕜)) * Matrix.of fun (i : Fin p) (j : Fin n) ↦ a (i, j)
@@ -159,7 +162,7 @@ private lemma isHermitian_bulkCompanion (a : ℕ × ℕ → ℂ) (r s n : ℕ) :
   (isHermitian_conjTranspose_mul_self _).smul (by simp [IsSelfAdjoint])
 
 /-- The companion of the rows `r, …, r + s - 1` plus the finite-rank term of the rows
-`0, …, r - 1`, scaled by their population variances. -/
+`0, …, r - 1`, scaled by their population variances `max (τ i) 0`. -/
 private abbrev spikedCompanion (τ : ℕ → ℝ) (a : ℕ × ℕ → ℂ) (r s n : ℕ) :
     Matrix (Fin n) (Fin n) ℂ :=
   bulkCompanion a r s n +
@@ -175,21 +178,23 @@ private lemma spikeRows_eq_smul (a : ℕ × ℕ → ℂ) (r n : ℕ) :
   ext j i
   simp only [of_apply, Matrix.smul_apply, conjTranspose_apply, Complex.real_smul]
 
+private lemma inv_sqrt_mul_inv_sqrt_natCast (n : ℕ) :
+    (√(n : ℝ))⁻¹ * (√(n : ℝ))⁻¹ = 1 / (Fintype.card (Fin n) : ℝ) := by
+  rw [← mul_inv, Real.mul_self_sqrt n.cast_nonneg, Fintype.card_fin, one_div]
+
 private lemma spikeRows_mul_mul_conjTranspose (a : ℕ × ℕ → ℂ) (r n : ℕ)
     (D : Matrix (Fin r) (Fin r) ℂ) : spikeRows a r n * D * (spikeRows a r n)ᴴ =
       (1 / (Fintype.card (Fin n) : ℝ)) • ((Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))ᴴ * D *
         Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j)) := by
-  rw [spikeRows_eq_smul, conjTranspose_smul, conjTranspose_conjTranspose, star_trivial,
-    Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, ← mul_inv,
-    Real.mul_self_sqrt n.cast_nonneg, Fintype.card_fin, one_div]
+  simp only [spikeRows_eq_smul, conjTranspose_smul, conjTranspose_conjTranspose, star_trivial,
+    Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_sqrt_mul_inv_sqrt_natCast]
 
 private lemma conjTranspose_spikeRows_mul_mul (a : ℕ × ℕ → ℂ) (r n : ℕ)
     (M : Matrix (Fin n) (Fin n) ℂ) : (spikeRows a r n)ᴴ * M * spikeRows a r n =
       (1 / (Fintype.card (Fin n) : ℝ)) • ((Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j)) * M *
         (Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))ᴴ) := by
-  rw [spikeRows_eq_smul, conjTranspose_smul, conjTranspose_conjTranspose, star_trivial,
-    Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, ← mul_inv,
-    Real.mul_self_sqrt n.cast_nonneg, Fintype.card_fin, one_div]
+  simp only [spikeRows_eq_smul, conjTranspose_smul, conjTranspose_conjTranspose, star_trivial,
+    Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_sqrt_mul_inv_sqrt_natCast]
 
 /-- The companion of the spiked data matrix is a finite-rank perturbation of the companion of the
 rows without a spike. -/
@@ -255,13 +260,15 @@ private lemma IsGoodArray.tendsto_eigenvalues₀_spikedCompanion (ha : IsGoodArr
     Tendsto μ atTop (𝓝 (spikeLimit y (τ j))) := by
   rcases lt_or_ge j r with hj | hj
   · exact tendsto_eigenvalues₀_of_tendsto_resolvent_of_antitone _ _ (ha.edge r) (ha.iso r)
-      (fun _ _ ↦ secular_neg_of_lt_spikeLimit) (fun _ _ ↦ secular_pos_of_spikeLimit_lt) (ha.bulk r)
+      (fun _ _ ↦ secular_neg_of_lt_spikeLimit) (fun _ _ ↦ secular_pos_of_spikeLimit_lt)
       (fun i i' h ↦ monotone_spikeLimit y (hanti i.isLt i'.isLt h)) (i := ⟨j, hj⟩)
-      (edge_le_spikeLimit y (τ j)) hμ
+      (edge_le_spikeLimit y (τ j)) (fun _ ↦ ha.bulk r) hμ
   · rw [spikeLimit_eq_edge hτ hj]
-    exact tendsto_eigenvalues₀_of_tendsto_resolvent_of_card_le _ _ (ha.edge r) (ha.iso r)
-      (fun _ _ ↦ secular_neg_of_lt_spikeLimit) (fun _ _ ↦ secular_pos_of_spikeLimit_lt) (ha.bulk r)
-      ((Fintype.card_fin r).trans_le hj) hμ
+    refine tendsto_eigenvalues₀_of_rank_sub_le _ _ hμ (ha.edge r) (ha.bulk r)
+      (.of_forall fun n ↦ ?_)
+    rw [add_sub_cancel_left]
+    exact (rank_mul_le_left _ _).trans
+      ((rank_le_card_width _).trans ((Fintype.card_fin r).trans_le hj))
 
 /-- The eigenvalues of the spiked sample covariances converge. -/
 private lemma IsGoodArray.tendsto_eigenvalues₀ (ha : IsGoodArray y p a)
@@ -302,7 +309,6 @@ private lemma IsGoodArray.tendsto_cfc_indicator_apply (ha : IsGoodArray y p a)
         (((1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) : ℝ) : ℂ) else 0)) := by
   have hO0 : (0 : ℝ) ∉ O := fun h ↦ ((sq_nonneg _).trans_lt (hOb 0 h)).false
   have hψ := one_add_sqrt_sq_lt_mul_one_add_div_sub_one hℓ
-  have hψ0 := pos_of_one_add_sqrt_sq_lt hψ
   -- Treat the coordinates `i` and `j` as spikes, possibly equal to `1`.
   set R := max r (max i j + 1)
   have hτR (k : ℕ) (hk : R ≤ k) : τ k = 1 := hτ k ((le_max_left _ _).trans hk)
@@ -314,15 +320,13 @@ private lemma IsGoodArray.tendsto_cfc_indicator_apply (ha : IsGoodArray y p a)
   have hOρ (i : Fin R) (hi : spikeLimit y (τ i) ∈ O) :
       spikeLimit y (τ i) = ℓ * (1 + y / (ℓ - 1)) := by
     have hτi : 1 + √(y : ℝ) < τ i := edge_lt_spikeLimit_iff.1 (hOb _ hi)
-    refine (hlim _).2 (hOτ i hτi ?_)
-    simpa only [spikeLimit, hτi, ↓reduceIte] using hi
+    exact (hlim _).2 (hOτ i hτi (by simpa only [spikeLimit, hτi, ↓reduceIte] using hi))
   have h := tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent
     (θ := fun i : Fin R ↦ max (τ i) 0) (fun n ↦ isHermitian_bulkCompanion a R _ n) (ha.norm R)
     (ha.edge R) (ha.iso R) (fun _ _ ↦ secular_neg_of_lt_spikeLimit)
     (fun _ _ ↦ secular_pos_of_spikeLimit_lt)
-    ((hasDerivAt_marchenkoPasturCompanion (A := ℝ)
-      (by simpa using notMem_support_marchenkoPastur_of_lt hψ) hψ0.ne').differentiableAt.hasDerivAt)
-    hO hOc hOb hOρ (continuousAt_inv₀ hψ0.ne')
+    (hasDerivAt_marchenkoPasturCompanion_of_lt hψ).differentiableAt.hasDerivAt hO hOc hOb hOρ
+    (continuousAt_inv₀ (pos_of_one_add_sqrt_sq_lt hψ).ne')
   have hent := (tendsto_pi_nhds.1 (tendsto_pi_nhds.1 h ⟨i, hiR⟩) ⟨j, hjR⟩).const_mul
     ((√(τ i) * √(τ j) : ℝ) : ℂ)
   convert hent.congr' ?_ using 2
@@ -466,16 +470,14 @@ theorem ae_tendsto_cfc_indicator_sampleCovariance_diagonal_mul_apply
           (((1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) : ℝ) : 𝕜) else 0)) := by
   filter_upwards [ae_isGoodArray_toComplexStarAlgHom hx hindep hvar hsub hy hp] with
     ω hω ℓ hℓ O hO hOc hOb hOτ i j
-  have hiso : Isometry (toComplexStarAlgHom 𝕜) := isometry_toComplexStarAlgHom 𝕜
-  refine hiso.isEmbedding.tendsto_nhds_iff.2 ?_
+  refine (isometry_toComplexStarAlgHom 𝕜).isEmbedding.tendsto_nhds_iff.2 ?_
   have h := hω.tendsto_cfc_indicator_apply hτ hℓ hO hOc hOb hOτ i j
   have hlim : toComplexStarAlgHom 𝕜 (if i = j ∧ τ i = ℓ then
       (((1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) : ℝ) : 𝕜) else 0) = if i = j ∧ τ i = ℓ then
         (((1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) : ℝ) : ℂ) else 0 := by
     rw [apply_ite (toComplexStarAlgHom 𝕜), map_zero]
     exact congrArg (ite _ · _) ((toComplexStarAlgHom 𝕜).toAlgHom.commutes _)
-  rw [hlim]
-  refine h.congr fun n ↦ ?_
+  refine hlim ▸ h.congr fun n ↦ ?_
   simp only [Function.comp_apply, apply_dite (toComplexStarAlgHom 𝕜), map_zero,
     sampleCovariance_spikedCorner_toComplexStarAlgHom τ (fun ij ↦ x ij ω),
     (isHermitian_sampleCovariance _).cfc_map_starAlgHom, map_apply]

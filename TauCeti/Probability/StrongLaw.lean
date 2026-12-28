@@ -60,6 +60,8 @@ law then controls the averages over these corners.
   the strong and weak laws for statistics of an i.i.d. sequence.
 * `TauCeti.tendsto_finiteMean_ae` — the sample means of a pairwise independent, identically
   distributed, integrable sequence converge almost surely to the common mean.
+* `TauCeti.ae_tendsto_sum_norm_inv_sqrt_smul_sq` — the squared Euclidean norms of the normalized
+  initial segments `(v 0, …, v (n - 1)) / √n` converge almost surely to the second moment.
 * `TauCeti.tendsto_eLpNorm_inv_smul_sum_range` — for `0 < r < ∞`, the `L^r` norms of the sample
   means of a pairwise independent, identically distributed `L^{max r 1}` sequence converge to the
   norm of the mean.
@@ -143,6 +145,23 @@ theorem tendsto_finiteMean_ae {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Meas
   filter_upwards [strong_law_ae Z hZ hind hident] with ω hω
   simpa only [finiteMean_eq_inv_smul_sum, Fintype.card_fin,
     Fin.sum_univ_eq_sum_range fun i ↦ Z i ω] using hω
+
+/-- **The norms of normalized initial segments.** For a pairwise independent sequence `v` with
+common law `ν` on a normed space and `∫ ‖z‖² dν < ∞`, almost surely the sums of the squared norms of
+`v j / √n` over `j < n` tend to `∫ ‖z‖² dν`. -/
+theorem ae_tendsto_sum_norm_inv_sqrt_smul_sq {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {v : ℕ → Ω → E} {ν : Measure E} (hv : ∀ j, HasLaw (v j) ν μ)
+    (hindep : Pairwise fun i j ↦ v i ⟂ᵢ[μ] v j) (hint : Integrable (fun z ↦ ‖z‖ ^ 2) ν) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ ∑ j : Fin n, ‖(√n)⁻¹ • v j ω‖ ^ 2) atTop
+      (𝓝 (∫ z, ‖z‖ ^ 2 ∂ν)) := by
+  have hsq : Measurable fun z : E ↦ ‖z‖ ^ 2 := by fun_prop
+  rw [← (hv 0).integral_comp hsq.aestronglyMeasurable]
+  filter_upwards [tendsto_finiteMean_ae (fun j ω ↦ ‖v j ω‖ ^ 2) ((hv 0).integrable_comp hint)
+    (fun i j hij ↦ (hindep hij).comp hsq hsq) fun j ↦ ((hv j).identDistrib (hv 0)).comp hsq]
+    with ω hω
+  refine hω.congr fun n ↦ ?_
+  simp [finiteMean_eq_inv_smul_sum, norm_smul, mul_pow, Finset.mul_sum]
 
 /-- **Convergence of the moments of sample means.** For a pairwise independent, identically
 distributed sequence with values in a real Banach space and `0 < r < ∞`, if the terms lie in
