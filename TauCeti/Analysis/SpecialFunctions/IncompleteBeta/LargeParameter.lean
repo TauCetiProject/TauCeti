@@ -223,10 +223,11 @@ theorem regularizedIncompleteBeta_large_a_isBigO (hb : 0 < b) (hx0 : 0 < x) (hx1
       (regularizedIncompleteBeta a b x / (Real.Gamma (a + b) * x ^ a * (1 - x) ^ (b - 1)) -
         ∑ k ∈ range n, (x / (1 - x)) ^ k * (Real.Gamma (a + k + 1))⁻¹ * (Real.Gamma (b - k))⁻¹))
       =O[atTop] fun _ => (1 : ℝ) := by
-  refine ((isBigO_refl (fun a : ℝ => Real.Gamma (a + n + 1)) atTop).mul
-    ((hasAsymptoticExpansion_regularizedIncompleteBeta hb hx0 hx1).isBigO n)).congr' ?_ ?_
-  · exact .of_forall fun a => by simp only [smul_eq_mul, mul_left_comm, mul_assoc]
-  · filter_upwards [eventually_gt_atTop 0] with a ha
-    exact mul_inv_cancel₀ (Real.Gamma_pos_of_pos (by positivity)).ne'
+  have hG : ∀ᶠ a : ℝ in atTop, Real.Gamma (a + n + 1) ≠ 0 := by
+    filter_upwards [eventually_gt_atTop 0] with a ha
+    exact (Real.Gamma_pos_of_pos (by positivity)).ne'
+  refine (isBigO_mul_iff_isBigO_div hG).2 ?_
+  simpa only [one_div, smul_eq_mul, mul_left_comm, mul_assoc] using
+    (hasAsymptoticExpansion_regularizedIncompleteBeta hb hx0 hx1).isBigO n
 
 end TauCeti

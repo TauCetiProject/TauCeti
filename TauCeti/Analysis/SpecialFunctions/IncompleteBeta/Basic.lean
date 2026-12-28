@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.Calculus.RealCharts
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 import Mathlib.Topology.Order.MonotoneContinuity
 
 /-!
@@ -154,18 +155,16 @@ theorem abs_incompleteBeta_le (ha : 0 ≤ a) (b : ℝ) (hx0 : 0 ≤ x) (hx1 : x 
     |incompleteBeta a b x| ≤ max 1 ((1 - x) ^ (b - 1)) * (x ^ a / a) := by
   rcases ha.eq_or_lt with rfl | ha
   · simp
-  rw [← incompleteBeta_one_right ha.le, incompleteBeta_def, incompleteBeta_def,
-    ← intervalIntegral.integral_const_mul, ← Real.norm_eq_abs]
-  refine intervalIntegral.norm_integral_le_of_norm_le hx0 (.of_forall fun t ht => ?_) ?_
+  have h := TauCeti.intervalIntegral.norm_integral_le_of_norm_le_mul_sub_rpow_right
+    (f := fun t : ℝ => t ^ (a - 1) * (1 - t) ^ (b - 1)) (K := max 1 ((1 - x) ^ (b - 1)))
+    (by linarith : -1 < a - 1) hx0 (ae_restrict_of_forall_mem measurableSet_Ioc fun t ht => ?_)
+  · simpa only [incompleteBeta_def, Real.norm_eq_abs, sub_zero, sub_add_cancel] using h
   · have hpow : (1 - t) ^ (b - 1) ≤ max 1 ((1 - x) ^ (b - 1)) := by
       simpa [max_comm] using Real.rpow_le_max_mul_rpow (a := 1 - x) (b := 1) (x := 1 - t) (y := 1)
         (sub_pos.2 hx1) zero_le_one (by linarith [ht.2]) (by linarith [ht.1]) (b - 1)
-    rw [sub_self, Real.rpow_zero, mul_one, norm_mul,
-      Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le _),
+    rw [sub_zero, norm_mul, Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le _),
       Real.norm_of_nonneg (Real.rpow_nonneg (by linarith [ht.2]) _), mul_comm]
     exact mul_le_mul_of_nonneg_right hpow (Real.rpow_nonneg ht.1.le _)
-  · simpa using (intervalIntegral.intervalIntegrable_rpow' (by linarith : -1 < a - 1)).const_mul
-      (max 1 ((1 - x) ^ (b - 1)))
 
 /-- At `x = 1` the incomplete beta function is Euler's beta function: `B_1(a, b) = Β(a, b)` for
 `0 ≤ a` and `0 ≤ b`. When a parameter is `0` both sides vanish: the integrand is not integrable,
