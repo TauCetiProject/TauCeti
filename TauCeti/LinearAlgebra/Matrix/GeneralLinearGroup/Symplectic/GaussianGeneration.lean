@@ -41,7 +41,7 @@ invertible upper-left block. Thus the same two subgroup conditions suffice over 
 
 The generation theorems themselves, `TauCeti.GLSymplecticFin.eq_top_of_root_subgroups` and
 `TauCeti.GLSymplecticFin.eq_top_of_adjacent_of_long`, are in
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.EuclideanGeneration`. The module
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Generation`. The module
 `Symplectic.TorusGeneration` shows that opposite long-root subgroups generate a subgroup
 containing the diagonal Levi subgroup.
 

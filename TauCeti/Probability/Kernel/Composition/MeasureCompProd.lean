@@ -22,7 +22,8 @@ that case is the main content of this file. It is the base-side counterpart of M
 
 Restricting the base, by contrast, always commutes with the composition-product, and restricting
 `μ ⊗ₘ κ` to a measurable set before projecting onto the first coordinate weights `μ` by the
-kernel masses of the vertical sections.
+kernel masses of the vertical sections. The composition-product is also monotone in the base and
+in the kernel, and homogeneous in the base.
 
 ## Main statements
 
@@ -57,6 +58,11 @@ kernel masses of the vertical sections.
   integral against the image of `μ ⊗ₘ η` in the vectors indexed by `ι ⊕ κ` is an iterated integral.
 * `MeasureTheory.Measure.quasiMeasurePreserving_fst_compProd` — `Prod.fst` is quasi-measure
   preserving from `μ ⊗ₘ κ` to `μ` without finiteness or Markov hypotheses.
+* `AEMeasurable.lintegral_compProd` — the inner integrals of the iterated integral of an almost
+  everywhere measurable function against `μ ⊗ₘ κ` are almost everywhere measurable for `μ`.
+* `MeasureTheory.Measure.compProd_mono` — `μ ⊗ₘ κ` is monotone in `μ` and in `κ`.
+* `MeasureTheory.Measure.compProd_smul_left'` — `(c • μ) ⊗ₘ κ = c • (μ ⊗ₘ κ)` without
+  s-finiteness hypotheses.
 * `MeasureTheory.Measure.fst_compProd_of_ae_apply_univ` — the first marginal of `μ ⊗ₘ κ` is `μ`
   as soon as `κ s` has mass one for `μ`-almost every `s`.
 * `MeasureTheory.Measure.measureReal_compProd_singleton` and
@@ -144,6 +150,43 @@ theorem quasiMeasurePreserving_fst_compProd (μ : Measure W) (κ : Kernel W Z) :
   rw [map_apply measurable_fst hs, compProd_apply (measurable_fst hs)]
   exact (lintegral_eq_zero_iff (Kernel.measurable_kernel_prodMk_left (measurable_fst hs))).2
     ((measure_eq_zero_iff_ae_notMem.1 hμs).mono fun a ha ↦ by simp [Set.preimage, ha])
+
+/-- If `f` is almost everywhere measurable for `μ ⊗ₘ κ`, then its integral over the kernel fibre is
+almost everywhere measurable for `μ`. -/
+theorem _root_.AEMeasurable.lintegral_compProd {μ : Measure W} [SFinite μ] {κ : Kernel W Z}
+    [IsSFiniteKernel κ] {f : W × Z → ℝ≥0∞} (hf : AEMeasurable f (μ ⊗ₘ κ)) :
+    AEMeasurable (fun x ↦ ∫⁻ z, f (x, z) ∂κ x) μ := by
+  obtain ⟨g, hg, hfg⟩ := hf
+  exact ⟨fun x ↦ ∫⁻ z, g (x, z) ∂κ x, hg.lintegral_kernel_prod_right',
+    (ae_ae_of_ae_compProd hfg).mono fun x hx ↦ lintegral_congr_ae hx⟩
+
+/-- The composition-product is monotone in the base measure and in the kernel. Only the larger base
+measure and the larger kernel have to be s-finite. -/
+theorem compProd_mono {μ ν : Measure W} [SFinite ν] {κ η : Kernel W Z} [IsSFiniteKernel η]
+    (hμν : μ ≤ ν) (hκη : ∀ᵐ x ∂μ, κ x ≤ η x) : μ ⊗ₘ κ ≤ ν ⊗ₘ η := by
+  have : SFinite μ := sfinite_of_absolutelyContinuous hμν.absolutelyContinuous
+  by_cases hκ : IsSFiniteKernel κ
+  swap
+  · simp [hκ, Measure.zero_le]
+  refine Measure.le_iff.2 fun C hC ↦ ?_
+  rw [compProd_apply hC, compProd_apply hC]
+  exact (lintegral_mono_ae (hκη.mono fun x hx ↦ hx _)).trans (lintegral_mono' hμν le_rfl)
+
+/-- Scaling the base measure scales the composition-product. This is Mathlib's
+`MeasureTheory.Measure.compProd_smul_left` without its finiteness hypotheses: if `μ` or `κ` is not
+s-finite, then both sides are `0`. -/
+theorem compProd_smul_left' (c : ℝ≥0∞) (μ : Measure W) (κ : Kernel W Z) :
+    (c • μ) ⊗ₘ κ = c • (μ ⊗ₘ κ) := by
+  by_cases hκ : IsSFiniteKernel κ
+  swap
+  · simp [hκ]
+  by_cases hμ : SFinite μ
+  · exact compProd_smul_left c
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  have hcμ : ¬ SFinite (c • μ) := fun _ ↦ hμ <|
+    sfinite_of_absolutelyContinuous (Measure.absolutelyContinuous_smul hc)
+  simp [hμ, hcμ]
 
 /-- If a kernel factors through a measurable map `f : W → Y`, then pushing the base of the
 composition-product forward along `f` gives back the composition-product over the pushed-forward

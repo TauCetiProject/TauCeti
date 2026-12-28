@@ -56,8 +56,8 @@ theorem groupLieAlgebraPiEquiv_tangentAd (g : ∀ i, G i) (X : GroupLieAlgebra p
     groupLieAlgebraPiEquiv I G (tangentAd (I := prodModel) g X) i =
       tangentAd (I := I i) (g i) (groupLieAlgebraPiEquiv I G X i) := by
   rw [groupLieAlgebraPiEquiv_apply, groupLieAlgebraPiEquiv_apply, tangentAd_apply,
-    tangentAd_apply, adjointContinuousLinearMap_pi, MonoidHom.groupLieAlgebraMap_evalMonoidHom]
-  -- The tangent space at one in the product model reduces to the family of model spaces.
-  erw [ContinuousLinearMap.proj_apply, ContinuousLinearMap.coe_piMap', Pi.map_apply]
+    tangentAd_apply]
+  exact (Pi.evalMonoidHom G i).groupLieAlgebraMap_adjointContinuousLinearMap
+    (I := I i) (J := prodModel) g X
 
 end TauCeti.Lie

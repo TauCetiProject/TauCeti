@@ -64,6 +64,8 @@ theorem mfderiv_mulInvariantVectorField_eq_mulInvariantVectorField
       (mdifferentiableAt_mul_left (I := I) (a := φ g)) hφ (map_one φ) X
     rw [heq] at hleft
     rw [mulInvariantVectorField, mulInvariantVectorField, groupLieAlgebraMap_apply]
+    -- The chain rules use base points g * 1 and φ g * φ 1, while the goal uses g and φ g.
+    -- Each tangent space is definitionally its model space, independently of the base point.
     exact hleft.symm.trans hright
   · have hg : ¬ MDifferentiableAt J I φ g := fun h ↦ hφ (translate h)
     rw [mfderiv_zero_of_not_mdifferentiableAt hg, zero_apply,
