@@ -116,12 +116,6 @@ variable [Module.Free ℤ N] [Module.Finite ℤ N]
 
 local notation "ν" => P.extendedAffineWeylGroup.subtype.newtonPoint σ w
 
-private theorem root'_newtonPoint_nonneg_iff
-    (h : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x) :
-    0 ≤ (P.baseChange ℚ).root' j ν ↔ 0 ≤ P.root' j x := by
-  have hn : (0 : ℚ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero h.ne_zero)
-  rw [root'_newtonPoint h, le_div_iff₀ hn, zero_mul, Int.cast_nonneg_iff]
-
 /-- **Contraction.** The twisted norms of `w` shift the fundamental alcove arbitrarily far along
 every root which is positive on the Newton point of `w`. -/
 theorem tendsto_alcoveShift_twistedNorm_atTop (b : P.Base)

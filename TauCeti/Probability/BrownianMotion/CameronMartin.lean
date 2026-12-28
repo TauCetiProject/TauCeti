@@ -85,6 +85,8 @@ of `u` as the variable that shifts the mean.
   everywhere.
 * `TauCeti.Probability.IsCameronMartinShift.tendsto_sq_div`: `h t ^ 2 / t` tends to `0` as `t`
   decreases to `0`.
+* `TauCeti.Probability.exists_continuousMap_isCameronMartinShift`: every strongly measurable, square
+  integrable velocity on `(0, T]` is that of a continuous path that is constant after `T`.
 
 The Gaussian field law, the singularity theorem and the criteria assume that the random path is
 almost everywhere measurable, which holds for every Brownian motion with almost surely continuous
@@ -120,6 +122,17 @@ structure IsCameronMartinShift (T : ℝ≥0) (h u : ℝ≥0 → ℝ) : Prop wher
 theorem isCameronMartinShift_mul (T : ℝ≥0) (θ : ℝ) :
     IsCameronMartinShift T (fun t ↦ θ * t) fun _ ↦ θ :=
   ⟨stronglyMeasurable_const, memLp_const θ, fun t _ ↦ by simp [measureReal_def, mul_comm]⟩
+
+/-- Every strongly measurable function `u` that is square integrable on `(0, T]` is the velocity on
+`[0, T]` of a continuous path that is constant after `T`. -/
+theorem exists_continuousMap_isCameronMartinShift (hu : StronglyMeasurable u)
+    (hu' : MemLp u 2 (timeMeasure T)) :
+    ∃ h : C(ℝ≥0, ℝ), IsCameronMartinShift T h u ∧ ∀ t, T ≤ t → h t = h T := by
+  have hc := continuousOn_integral_timeMeasure (hu'.integrable one_le_two)
+  refine ⟨⟨fun t ↦ ∫ s, u s ∂timeMeasure (min t T), hc.comp_continuous (by fun_prop)
+    fun t ↦ min_le_right t T⟩, ⟨hu, hu', fun t ht ↦ ?_⟩, fun t ht ↦ ?_⟩
+  · simp [min_eq_left ht]
+  · simp [min_eq_right ht]
 
 namespace IsCameronMartinShift
 
@@ -314,17 +327,9 @@ private theorem linearCombination_ae_eq_wienerIntegral (hB : IsPreBrownianReal B
     (fun ω ↦ linearCombination ℝ (fun t : Iic T ↦ B t ω) a) =ᵐ[P]
       hB.wienerIntegral T (linearCombination ℝ (fun t : Iic T ↦ indicatorConstLp 2
         (measurableSet_Iic (a := (t : ℝ≥0))) (measure_ne_top (timeMeasure T) _) (1 : ℝ)) a) := by
-  have hw : hB.wienerIntegral T (linearCombination ℝ (fun t : Iic T ↦ indicatorConstLp 2
-      (measurableSet_Iic (a := (t : ℝ≥0))) (measure_ne_top (timeMeasure T) _) (1 : ℝ)) a) =
-      linearCombination ℝ (fun t : Iic T ↦ hB.toL2 t) a := by
-    rw [← LinearIsometry.coe_toLinearMap, Finsupp.apply_linearCombination]
-    congr 2
-    ext1 t
-    simp [min_eq_left (show (t : ℝ≥0) ≤ T from t.property)]
-  rw [hw]
-  filter_upwards [Lp.coeFn_linearCombination a fun t : Iic T ↦ hB.toL2 t,
-    eventuallyEq_sum (s := a.support) fun t _ ↦ (hB.coeFn_toL2 t).const_smul (a t)] with ω hω hω'
-  simpa [Finsupp.linearCombination_apply, Finsupp.sum] using (hω.trans hω').symm
+  have hT (t : Iic T) : min (t : ℝ≥0) T = t := min_eq_left t.property
+  simpa [Finsupp.linearCombination_apply, Finsupp.sum, hT] using
+    (hB.coeFn_wienerIntegral_sum_smul_indicatorConstLp_Iic T a.support (↑) a).symm
 
 /-- **Cameron–Martin formula for Brownian motion**, in terms of an exponential tilt: if `h` is a
 Cameron–Martin shift with velocity `u` on `[0, T]`, the law of `B + h` on `[0, T]` is the law of `B`

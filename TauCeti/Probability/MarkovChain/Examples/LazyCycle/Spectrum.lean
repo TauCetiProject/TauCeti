@@ -1,0 +1,299 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Claude Code
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import TauCeti.Probability.MarkovChain.Examples.LazyCycle
+public import TauCeti.Probability.MarkovChain.AbsoluteSpectralGap
+public import TauCeti.Probability.MarkovChain.DirichletForm
+import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.Fourier.ZMod.Matrix
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.RootsOfUnity
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.MarkovChain.Lazy
+import TauCeti.Probability.MarkovChain.RelaxationTime
+
+/-!
+# The spectrum of the lazy walk on the cycle
+
+The transition matrix of the lazy walk `cycleWalk n p` on `ZMod n` is a circulant matrix, so it is
+diagonalized by the characters of `ZMod n`. Its eigenvalues are the numbers
+`(1 + cos θ) / 2 + i (2p - 1) sin θ / 2` with `θ = 2πk/n`, `0 ≤ k < n`. They lie on the ellipse with
+centre `1/2` and half-axes `1/2` and `|2p - 1| / 2`. Without drift, for `p = 1/2`, they are the real
+numbers `(1 + cos (2πk/n)) / 2`.
+
+Two spectral gaps come out of this. For `n ≥ 2` the maximum in the absolute spectral gap
+`γ⋆ = 1 - max {|λ| : λ ≠ 1}` is attained at `k = 1`, and also at `k = n - 1`, which gives the
+complex conjugate eigenvalue. For `n ≥ 3` this gap depends on the drift. The spectral gap `γ` of the
+Dirichlet form never does: the Dirichlet form is `(1/4n) ∑_x (f(x) - f(x+1))²` for every `p`, so
+`γ = (1 - cos (2π/n)) / 2` for every `p`. It is of order `1/n²`, the order of the lower bounds that
+Cheeger's inequality gives in `TauCeti.Probability.one_div_eight_mul_sq_le_spectralGap_cycleWalk`
+and, for a fixed `0 < p < 1`, canonical paths give in
+`TauCeti.Probability.div_le_spectralGap_cycleWalk`.
+
+Since `γ⋆ ≤ π² / n²`, the mixing time of the walk is at least of the order `n²` for every drift, the
+order of the upper bound `t_mix(1/4) ≤ n²` of `TauCeti.Probability.mixingTime_cycleWalk_le`.
+
+## Main statements
+
+* `TauCeti.Probability.spectrum_map_transitionMatrix_cycleWalk`: the complex spectrum.
+* `TauCeti.Probability.spectrum_transitionMatrix_cycleWalk_of_eq_inv_two`: without drift, the
+  spectrum is `{(1 + cos (2πk/n)) / 2 : 0 ≤ k < n}`.
+* `TauCeti.Probability.spectrum_transitionMatrix_cycleWalk_of_ne_inv_two`: with a drift, the only
+  possible real eigenvalue other than `1` is `0`, which occurs exactly when `n` is even.
+* `TauCeti.Probability.absSpectralGap_cycleWalk`: the absolute spectral gap, for `n ≥ 2`.
+* `TauCeti.Probability.dirichletForm_cycleWalk`: the Dirichlet form.
+* `TauCeti.Probability.spectralGap_cycleWalk`: `γ = (1 - cos (2π/n)) / 2`, for every drift.
+* `TauCeti.Probability.ceil_mul_log_le_mixingTime_cycleWalk`:
+  `t_mix(ε) ≥ ⌈(n²/π² - 1) log (1/(2ε))⌉₊` for `ε ≤ 1/2`.
+
+## References
+
+* D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov Chains and Mixing Times*,
+  second edition, American Mathematical Society, 2017, Section 12.3.1 and Example 13.12.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory unitInterval Matrix
+open Real (cos sin)
+open scoped Real
+
+namespace TauCeti.Probability
+
+variable {n : ℕ} [NeZero n]
+
+/-! ### The spectrum -/
+
+/-- **The spectrum of the lazy walk on the cycle.** The complex eigenvalues of the transition
+matrix are `(1 + cos θ) / 2 + i (2p - 1) sin θ / 2` with `θ = 2πk/n`, for `0 ≤ k < n`. -/
+theorem spectrum_map_transitionMatrix_cycleWalk (p : I) :
+    spectrum ℂ ((cycleWalk n p).transitionMatrix.map (algebraMap ℝ ℂ)) =
+      Set.range fun k : Fin n ↦ (((1 + cos (2 * π * k / n)) / 2 : ℝ) : ℂ) +
+        (((2 * p - 1) * sin (2 * π * k / n) / 2 : ℝ) : ℂ) * Complex.I := by
+  have hfun : (fun x ↦ algebraMap ℝ ℂ ((Pi.single 0 2⁻¹ + Pi.single (-1) (p / 2 : ℝ) +
+      Pi.single 1 ((1 - p) / 2 : ℝ) : ZMod n → ℝ) x)) =
+      Pi.single 0 2⁻¹ + Pi.single (-1) (p / 2 : ℂ) + Pi.single 1 ((1 - p) / 2 : ℂ) := by
+    ext x
+    simp [Pi.single_apply, apply_ite ((↑) : ℝ → ℂ)]
+  have hdft (k : ZMod n) :
+      ZMod.dft (Pi.single 0 2⁻¹ + Pi.single (-1) (p / 2 : ℂ) + Pi.single 1 ((1 - p) / 2 : ℂ)) k =
+      (((1 + cos (2 * π * k.val / n)) / 2 : ℝ) : ℂ) +
+        (((2 * p - 1) * sin (2 * π * k.val / n) / 2 : ℝ) : ℂ) * Complex.I := by
+    set θ : ℝ := 2 * π * k.val / n with hθ
+    -- The character of index `k` takes the value `exp (i θ)` at `1`.
+    have hexp : ZMod.stdAddChar k = Complex.exp (θ * Complex.I) := by
+      rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply, hθ]
+      congr 1
+      push_cast
+      ring
+    have hexp' : ZMod.stdAddChar (-k) = Complex.cos θ - Complex.sin θ * Complex.I := by
+      rw [AddChar.map_neg_eq_inv, hexp, ← Complex.exp_neg, ← neg_mul, Complex.exp_mul_I,
+        Complex.cos_neg, Complex.sin_neg, neg_mul, sub_eq_add_neg]
+    rw [Complex.exp_mul_I] at hexp
+    simp only [map_add, dft_single, Pi.add_apply, zero_mul, neg_mul, one_mul, neg_neg, neg_zero,
+      AddChar.map_zero_eq_one, hexp, hexp', smul_eq_mul]
+    push_cast
+    ring
+  rw [transitionMatrix_cycleWalk, map_circulant, hfun, spectrum_circulant]
+  ext z
+  constructor
+  · rintro ⟨k, rfl⟩
+    exact ⟨⟨k.val, k.val_lt⟩, (hdft k).symm⟩
+  · rintro ⟨k, rfl⟩
+    refine ⟨(k : ℕ), ?_⟩
+    rw [hdft, ZMod.val_natCast_of_lt k.is_lt]
+
+/-- **The spectrum of the driftless lazy walk on the cycle.** For `p = 1/2` the eigenvalues of the
+transition matrix are the real numbers `(1 + cos (2πk/n)) / 2`, for `0 ≤ k < n`. -/
+theorem spectrum_transitionMatrix_cycleWalk_of_eq_inv_two {p : I} (hp : (p : ℝ) = 2⁻¹) :
+    spectrum ℝ (cycleWalk n p).transitionMatrix =
+      Set.range fun k : Fin n ↦ (1 + cos (2 * π * k / n)) / 2 := by
+  ext r
+  rw [← Matrix.algebraMap_mem_spectrum_map_iff (L := ℂ), spectrum_map_transitionMatrix_cycleWalk,
+    hp]
+  simp [-Complex.ofReal_div, -Complex.ofReal_add, -Complex.ofReal_cos]
+
+/-- The real eigenvalues of the lazy walk on the cycle with a drift, that is for `p ≠ 1/2`: the
+number `1`, and also `0` if the cycle has even length. -/
+theorem spectrum_transitionMatrix_cycleWalk_of_ne_inv_two {p : I} (hp : (p : ℝ) ≠ 2⁻¹) :
+    spectrum ℝ (cycleWalk n p).transitionMatrix = {r | r = 1 ∨ Even n ∧ r = 0} := by
+  have hn : (n : ℝ) ≠ 0 := NeZero.ne _
+  have hq : 2 * (p : ℝ) - 1 ≠ 0 := fun h ↦ hp (by linarith)
+  ext r
+  rw [← Matrix.algebraMap_mem_spectrum_map_iff (L := ℂ), spectrum_map_transitionMatrix_cycleWalk]
+  simp only [Set.mem_range, Set.mem_ofPred_eq, Complex.coe_algebraMap, Complex.ext_iff,
+    Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.re_ofReal_mul,
+    Complex.im_ofReal_mul, Complex.I_re, Complex.I_im, mul_zero, mul_one, add_zero, zero_add]
+  constructor
+  · rintro ⟨k, rfl, hk⟩
+    -- The eigenvalue is real only if `sin (2πk/n) = 0`, that is if `k = 0` or `2 k = n`.
+    have hsin : sin (2 * π * k / n) = 0 := by simpa [hq] using hk
+    obtain ⟨m, hm⟩ := Real.sin_eq_zero_iff.1 hsin
+    have hmk : m * n = 2 * (k : ℕ) := by
+      rw [eq_div_iff hn] at hm
+      exact_mod_cast mul_right_cancel₀ Real.pi_ne_zero
+        (by linear_combination hm : (m * n : ℝ) * π = (2 * (k : ℕ) : ℝ) * π)
+    have hk' : (k : ℤ) < n := by exact_mod_cast k.is_lt
+    have hm₀ : 0 ≤ m := by nlinarith
+    have hm₂ : m < 2 := by nlinarith
+    rw [← hm]
+    interval_cases m
+    · exact .inl (by norm_num)
+    · refine .inr ⟨⟨k, by omega⟩, by norm_num⟩
+  · rintro (rfl | ⟨⟨m, hm⟩, rfl⟩)
+    · exact ⟨⟨0, NeZero.pos n⟩, by simp, by simp⟩
+    · have hm₀ : (m : ℝ) ≠ 0 := by
+        intro h
+        have : m = 0 := by exact_mod_cast h
+        exact NeZero.ne n (by omega)
+      have hangle : 2 * π * m / n = π := by
+        rw [hm]
+        push_cast
+        field_simp
+        ring
+      exact ⟨⟨m, by have := NeZero.pos n; omega⟩, by simp [hangle], by simp [hangle]⟩
+
+/-! ### The spectral gaps -/
+
+/-- The absolute spectral gap of the lazy walk on the `n`-cycle, for `n ≥ 2` and every drift. The
+eigenvalue of the first nontrivial character has the largest modulus among the eigenvalues other
+than `1`; it need not be the only one, since its complex conjugate is also an eigenvalue. For
+`n = 1` the absolute spectral gap is `1`, by `Kernel.absSpectralGap_of_subsingleton`. -/
+theorem absSpectralGap_cycleWalk (hn : 2 ≤ n) (p : I) :
+    (cycleWalk n p).absSpectralGap =
+      1 - √((1 + cos (2 * π / n)) ^ 2 + ((2 * p - 1) * sin (2 * π / n)) ^ 2) / 2 := by
+  have hnorm (θ : ℝ) : ‖(((1 + cos θ) / 2 : ℝ) : ℂ) + (((2 * p - 1) * sin θ / 2 : ℝ) : ℂ) *
+      Complex.I‖ = √((1 + cos θ) ^ 2 + ((2 * p - 1) * sin θ) ^ 2) / 2 := by
+    rw [Complex.norm_add_mul_I, div_pow, div_pow, ← add_div, Real.sqrt_div' _ (by positivity),
+      Real.sqrt_sq zero_le_two]
+  have hc := Real.cos_two_pi_div_lt_one hn
+  rw [Kernel.absSpectralGap_def, spectrum_map_transitionMatrix_cycleWalk]
+  congr 1
+  refine IsGreatest.csSup_eq ⟨⟨_, ⟨⟨⟨1, hn⟩, rfl⟩, fun h ↦ hc.ne ?_⟩, ?_⟩, ?_⟩
+  · have h' := congrArg Complex.re (Set.mem_singleton_iff.1 h)
+    simp only [Complex.add_re, Complex.ofReal_re, Complex.re_ofReal_mul, Complex.I_re, mul_zero,
+      add_zero, Complex.one_re, Nat.cast_one, mul_one] at h'
+    linarith
+  · rw [hnorm, Nat.cast_one, mul_one]
+  · rintro _ ⟨_, ⟨⟨k, rfl⟩, hk⟩, rfl⟩
+    -- The squared modulus of an eigenvalue increases with the cosine of its angle.
+    have hcos : cos (2 * π * k / n) ≤ cos (2 * π / n) := by
+      have hdvd : ¬(n : ℤ) ∣ (k : ℕ) := fun h ↦
+        hk (by simp [Nat.eq_zero_of_dvd_of_lt (Int.natCast_dvd_natCast.1 h) k.is_lt])
+      exact_mod_cast Real.cos_two_pi_mul_div_le_cos_two_pi_div hdvd
+    have hq : 0 ≤ 1 - (2 * (p : ℝ) - 1) ^ 2 := by nlinarith [nonneg p, le_one p]
+    have h₁ : 0 ≤ 1 + cos (2 * π * k / n) := by linarith [Real.neg_one_le_cos (2 * π * k / n)]
+    rw [hnorm]
+    gcongr ?_ / 2
+    refine Real.sqrt_le_sqrt ?_
+    rw [mul_pow, mul_pow, Real.sin_sq, Real.sin_sq, ← sub_nonneg]
+    -- With `c = cos (2π/n)`, `d = cos (2πk/n)` and `q = 2p - 1`, the difference is
+    -- `(c - d) (2 + (1 - q²) (c + d))`, and `2 + (1 - q²) (c + d) ≥ 2 q²` as `c + d ≥ -2`.
+    calc (0 : ℝ) ≤ (cos (2 * π / n) - cos (2 * π * k / n)) * (2 * (2 * p - 1) ^ 2 +
+          (1 - (2 * p - 1) ^ 2) * ((1 + cos (2 * π / n)) + (1 + cos (2 * π * k / n)))) :=
+          mul_nonneg (sub_nonneg.2 hcos) (add_nonneg (by positivity)
+            (mul_nonneg hq (add_nonneg (h₁.trans (by gcongr)) h₁)))
+      _ = _ := by ring
+
+/-- Without drift, the absolute spectral gap of the lazy walk on the `n`-cycle is
+`(1 - cos (2π/n)) / 2`, for `n ≥ 2`. -/
+theorem absSpectralGap_cycleWalk_of_eq_inv_two (hn : 2 ≤ n) {p : I} (hp : (p : ℝ) = 2⁻¹) :
+    (cycleWalk n p).absSpectralGap = (1 - cos (2 * π / n)) / 2 := by
+  have hcos : 0 ≤ 1 + cos (2 * π / n) := by linarith [Real.neg_one_le_cos (2 * π / n)]
+  rw [absSpectralGap_cycleWalk hn, hp]
+  norm_num [Real.sqrt_sq hcos]
+  ring
+
+/-- **The Dirichlet form of the lazy walk on the cycle** with respect to the uniform law is a
+quarter of the average of the squared increments along the edges. It does not depend on the
+drift. -/
+theorem dirichletForm_cycleWalk (p : I) (f : ZMod n → ℝ) :
+    (cycleWalk n p).dirichletForm (uniformOn Set.univ) f =
+      (∑ x, (f x - f (x + 1)) ^ 2) / (4 * n) := by
+  have h₁ : ∑ x, f (x + 1) ^ 2 = ∑ x, f x ^ 2 :=
+    Equiv.sum_comp (Equiv.addRight (1 : ZMod n)) fun x ↦ f x ^ 2
+  have h₂ : ∑ x, f x * f (x - 1) = ∑ x, f x * f (x + 1) := by
+    rw [← Equiv.sum_comp (Equiv.addRight (1 : ZMod n)) fun x ↦ f x * f (x - 1)]
+    simp [mul_comm]
+  have h₃ (x : ZMod n) : f x * ((f x + p * f (x + 1) + (1 - p) * f (x - 1)) / 2) =
+      f x ^ 2 / 2 + p / 2 * (f x * f (x + 1)) + (1 - p) / 2 * (f x * f (x - 1)) := by ring
+  have h₄ (x : ZMod n) : (f x - f (x + 1)) ^ 2 =
+      f x ^ 2 - 2 * (f x * f (x + 1)) + f (x + 1) ^ 2 := by ring
+  rw [(cycleWalk_invariant_uniformOn p).dirichletForm_eq_sum_sub_sum_mulVec,
+    transitionMatrix_cycleWalk_mulVec]
+  simp only [uniformOn_univ_real_singleton, ZMod.card, ← Finset.sum_mul, h₃, h₄, ← sq,
+    Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_div, h₁, h₂]
+  have := NeZero.ne (n : ℝ)
+  field_simp
+  ring
+
+/-- **The spectral gap of the lazy walk on the cycle** is `(1 - cos (2π/n)) / 2`, for every
+`n ≥ 1` and every drift. -/
+theorem spectralGap_cycleWalk (p : I) :
+    (cycleWalk n p).spectralGap (uniformOn Set.univ) = (1 - cos (2 * π / n)) / 2 := by
+  -- The Dirichlet form does not see the drift, so take `p = 1/2`, where the walk is reversible.
+  have hhalf : (half : ℝ) = 2⁻¹ := by rw [coe_half, one_div]
+  have hp : (cycleWalk n p).spectralGap (uniformOn Set.univ) =
+      (cycleWalk n half).spectralGap (uniformOn Set.univ) := by
+    simp only [Kernel.spectralGap_def, dirichletForm_cycleWalk]
+  rw [hp]
+  rcases (NeZero.one_le (n := n)).eq_or_lt with rfl | hn
+  · simp
+  have : Fact (1 < n) := ⟨hn⟩
+  -- As the walk is also lazy, its eigenvalues are nonnegative and its two spectral gaps agree.
+  have hrev := cycleWalk_isReversible_uniformOn (n := n) hhalf
+  have hirr := isIrreducible_cycleWalk (n := n) half
+  rw [cycleWalk_eq_lazyKernel, Kernel.isReversible_lazyKernel_iff] at hrev
+  rw [cycleWalk_eq_lazyKernel, Kernel.isIrreducible_lazyKernel_iff] at hirr
+  rw [← absSpectralGap_cycleWalk_of_eq_inv_two hn hhalf, cycleWalk_eq_lazyKernel,
+    Kernel.spectralGap_lazyKernel, hrev.absSpectralGap_lazyKernel]
+
+/-! ### A lower bound on the mixing time -/
+
+/-- The absolute spectral gap of the lazy walk on the cycle is positive, for every drift: the walk
+is irreducible, and it is aperiodic because it is lazy. -/
+theorem absSpectralGap_cycleWalk_pos (p : I) : 0 < (cycleWalk n p).absSpectralGap := by
+  rw [Kernel.absSpectralGap_pos_iff, cycleWalk_eq_lazyKernel]
+  exact Kernel.isAperiodic_lazyKernel _
+
+/-- The absolute spectral gap of the lazy walk on the `n`-cycle is at most `π² / n²`, for every
+drift. -/
+theorem absSpectralGap_cycleWalk_le (p : I) :
+    (cycleWalk n p).absSpectralGap ≤ π ^ 2 / n ^ 2 := by
+  rcases (NeZero.one_le (n := n)).eq_or_lt with rfl | hn
+  · rw [Kernel.absSpectralGap_of_subsingleton, Nat.cast_one, one_pow, div_one]
+    nlinarith [Real.pi_gt_three]
+  have h : 1 + cos (2 * π / n) ≤
+      √((1 + cos (2 * π / n)) ^ 2 + ((2 * p - 1) * sin (2 * π / n)) ^ 2) :=
+    Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sq_nonneg _))
+  have hcos := Real.one_sub_sq_div_two_le_cos (x := 2 * π / n)
+  rw [absSpectralGap_cycleWalk hn]
+  calc 1 - _ / 2 ≤ (2 * π / n) ^ 2 / 4 := by linarith
+    _ = π ^ 2 / n ^ 2 := by ring
+
+/-- **The mixing time of the lazy walk on the cycle is at least of order `n²`.** For every drift `p`
+and every `ε ≤ 1/2`, `t_mix(ε) ≥ ⌈(n² / π² - 1) log (1 / (2 ε))⌉₊`. -/
+theorem ceil_mul_log_le_mixingTime_cycleWalk (p : I) {ε : ℝ} (hε : ε ≤ 1 / 2) :
+    (⌈((n : ℝ) ^ 2 / π ^ 2 - 1) * Real.log (1 / (2 * ε))⌉₊ : ℕ∞) ≤
+      (cycleWalk n p).mixingTime (uniformOn Set.univ) ε := by
+  rcases lt_or_ge ε 0 with hε₀ | hε₀
+  · rw [Kernel.mixingTime_eq_top_of_neg hε₀]
+    exact le_top
+  have hlog : 0 ≤ Real.log (1 / (2 * ε)) := by
+    rcases hε₀.eq_or_lt with rfl | hε₀
+    · simp
+    · exact Real.log_nonneg ((one_le_div (by positivity)).2 (by linarith))
+  refine le_trans (Nat.cast_le.2 (Nat.ceil_mono (mul_le_mul_of_nonneg_right ?_ hlog)))
+    ((cycleWalk_invariant_uniformOn p).ceil_inv_absSpectralGap_sub_one_mul_log_le_mixingTime
+      (absSpectralGap_cycleWalk_pos p) ε)
+  gcongr
+  rw [← inv_div]
+  exact inv_anti₀ (absSpectralGap_cycleWalk_pos p) (absSpectralGap_cycleWalk_le p)
+
+end TauCeti.Probability

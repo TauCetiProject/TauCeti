@@ -275,21 +275,17 @@ theorem final_mem_compactIsotopyStabilizer {Φ : Diffeotopy J ∞ M} {K : Set M}
 
 /-- Every time slice of a diffeotopy `φ_t` which is the identity outside a compact set and
 preserves `σ` at every time lies in the compactly supported isotopy stabilizer of `σ`: the
-diffeotopy `s ↦ φ_{s t}` ends at `φ_t`. -/
+diffeotopy `s ↦ φ_{t s}` ends at `φ_t`. -/
 theorem timeSlice_mem_compactIsotopyStabilizer {Φ : Diffeotopy J ∞ M} {K : Set M}
     (hK : IsCompact K) (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ)
     (hΦ : ∀ t, Φ.timeSlice t ∈ diffeomorphStabilizer σ) (t : unitInterval) :
-    Φ.timeSlice t ∈ compactIsotopyStabilizer σ := by
-  let ρ : C^∞⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯ := ⟨fun s ↦ s * t, contMDiff_mul_right⟩
-  have h₀ : ρ 0 = 0 := zero_mul t
-  have h₁ : ρ 1 = t := one_mul t
-  refine ⟨Φ.reparam ρ, ⟨K, hK, Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.1 <|
-    Diffeotopy.reparam_mem_sliceSubgroup
-      (Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.2 hΦK) ρ⟩,
+    Φ.timeSlice t ∈ compactIsotopyStabilizer σ :=
+  ⟨Φ.initialPart t, ⟨K, hK, Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.1 <|
+    Diffeotopy.initialPart_mem_sliceSubgroup
+      (Diffeotopy.mem_sliceSubgroup_fixingSubgroup_iff.2 hΦK) t⟩,
     Diffeotopy.mem_sliceSubgroup.1 <|
-      Diffeotopy.reparam_mem_sliceSubgroup (Diffeotopy.mem_sliceSubgroup.2 hΦ) ρ, ?_⟩
-  rw [Diffeotopy.final_reparam, h₀, h₁, Diffeotopy.timeSlice_zero, Diffeomorph.symm_refl,
-    Diffeomorph.refl_trans]
+      Diffeotopy.initialPart_mem_sliceSubgroup (Diffeotopy.mem_sliceSubgroup.2 hΦ) t,
+    Diffeotopy.final_initialPart Φ t⟩
 
 /-- An element of the compactly supported isotopy stabilizer of `σ` is the identity outside a
 compact set. -/

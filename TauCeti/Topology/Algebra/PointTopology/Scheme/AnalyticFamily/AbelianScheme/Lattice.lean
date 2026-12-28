@@ -32,7 +32,8 @@ that matches the kernels (`TauCeti.SchemePointTopology.IsUniformization.linearLi
 isomorphism. The identifications of `ℂᵍ` with the tangent space of `A(ℂ)` at zero and of `Λ` with
 the first homology group of `A(ℂ)` are `TauCeti.AlgebraicGeometry.AbelianScheme.tangentEquiv` and
 `TauCeti.AlgebraicGeometry.AbelianScheme.firstHomologyEquivPeriodLattice`, in the files
-`AnalyticFamily/AbelianScheme/Tangent.lean` and `AnalyticFamily/AbelianScheme/Homology.lean`.
+`AnalyticFamily/AbelianScheme/Tangent/Basic.lean` and
+`AnalyticFamily/AbelianScheme/Homology.lean`.
 
 ## Main definitions
 
