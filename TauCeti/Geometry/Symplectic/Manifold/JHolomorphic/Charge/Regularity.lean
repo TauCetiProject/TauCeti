@@ -13,9 +13,8 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.ZeroCharge
 import TauCeti.Geometry.Symplectic.JHolomorphic.InvariantTangentPlane
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.Multiplicity
-import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
+import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Disc
 import TauCeti.LinearAlgebra.Complex.Determinant
-import TauCeti.Topology.Maps.DomRestrict
 
 /-!
 # Regularity of the support of a positive cohomology assignment at its smooth points
@@ -55,7 +54,8 @@ one given by `J`; replacing `f` by `conj ∘ f` changes it.
 near `y`, so `Z` is near `y` a surface with `J`-invariant tangent planes. Such a surface is an
 embedded `J`-holomorphic disc
 (`TauCeti.exists_isEmbedding_image_ball_eq_inter_preimage_zero`), which is smooth by elliptic
-regularity (`TauCeti.PositiveCohomologyAssignment.exists_isEmbedding_isPseudoholomorphicOn`).
+regularity (`TauCeti.isPseudoholomorphicOn_and_isEmbedding_extChartAt_symm_comp`,
+`TauCeti.PositiveCohomologyAssignment.exists_isEmbedding_isPseudoholomorphicOn`).
 
 ## Main results
 
@@ -82,43 +82,6 @@ variable {E H Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [ChartedSpace H Y] [IsManifold I ∞ Y] {y : Y} {f : Y → ℂ}
 
 variable {J : SmoothAlmostComplexStructure I Y} {Z : Set Y}
-
-/-- An embedded `J`-holomorphic disc in the target of the chart at `y` gives one in `Y`. -/
-private theorem isPseudoholomorphicOn_and_isEmbedding_extChartAt_symm_comp {u : ℂ → E}
-    (hut : MapsTo u (ball 0 1) (extChartAt I y).target) (hu : ContDiffOn ℝ 1 u (ball 0 1))
-    (huemb : IsEmbedding (fun z : ball (0 : ℂ) 1 ↦ u z))
-    (huJ : ∀ z ∈ ball (0 : ℂ) 1, Injective (fderiv ℝ u z) ∧
-      ∀ v, fderiv ℝ u z (Complex.I * v) = J.inChart y (u z) (fderiv ℝ u z v)) :
-    IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
-        ((extChartAt I y).symm ∘ u) (ball 0 1) ∧
-      ContMDiffOn 𝓘(ℝ, ℂ) I ∞ ((extChartAt I y).symm ∘ u) (ball 0 1) ∧
-      IsEmbedding (fun z : ball (0 : ℂ) 1 ↦ (extChartAt I y).symm (u z)) ∧
-      ∀ z ∈ ball (0 : ℂ) 1, Injective (mfderiv 𝓘(ℝ, ℂ) I ((extChartAt I y).symm ∘ u) z) := by
-  set φ := extChartAt I y
-  have hud (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) : DifferentiableAt ℝ u z :=
-    (hu.differentiableOn one_ne_zero).differentiableAt (isOpen_ball.mem_nhds hz)
-  have hsm : ContMDiffOn 𝓘(ℝ, ℂ) I 1 (φ.symm ∘ u) (ball 0 1) :=
-    (contMDiffOn_extChartAt_symm y).comp hu.contMDiffOn hut
-  have hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
-      (φ.symm ∘ u) (ball 0 1) := isPseudoholomorphicOn_iff.2 fun z hz ↦ by
-    refine (isPseudoholomorphicAt_extChartAt_symm_comp J y (hud z hz) (hut hz)
-      ?_).isPseudoholomorphicWithinAt
-    have h := (huJ z hz).2 1
-    rw [mul_one] at h
-    rw [h, J.inChart_inChart y (hut hz), add_neg_cancel]
-  refine ⟨hhol, hhol.contMDiffOn isOpen_ball hsm, ?_, fun z hz ↦ ?_⟩
-  · -- The chart is a continuous left inverse on its source.
-    refine isEmbedding_domRestrict_of_comp hsm.continuousOn (fun z hz ↦ φ.map_target (hut hz))
-      (continuousOn_extChartAt y) ?_
-    have hval : (ball (0 : ℂ) 1).domRestrict (φ ∘ φ.symm ∘ u) = fun z : ball (0 : ℂ) 1 ↦ u z :=
-      funext fun z ↦ φ.right_inv (hut z.property)
-    exact hval ▸ huemb
-  · have hs : MDifferentiableAt 𝓘(ℝ, E) I φ.symm (u z) :=
-      (mdifferentiableWithinAt_extChartAt_symm (hut hz)).mdifferentiableAt
-        (by simp [I.range_eq_univ])
-    have hinv := isInvertible_mfderiv_extChartAt_symm (I := I) (x := y) (hut hz)
-    rw [(hs.hasMFDerivAt.comp z (hasMFDerivAt_iff_hasFDerivAt.2 (hud z hz).hasFDerivAt)).mfderiv]
-    exact hinv.injective.comp (huJ z hz).1
 
 namespace PositiveCohomologyAssignment
 
