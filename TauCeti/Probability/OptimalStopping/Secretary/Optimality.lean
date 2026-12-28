@@ -26,6 +26,8 @@ even when the whole rank is observed at each step. The increments of
 
 * For `n ≥ 1`, `TauCeti.isGreatest_thresholdWinProb` gives the maximum over thresholds in
   `[1, n]` and `TauCeti.isLeast_secretaryThreshold` identifies the first to attain it.
+* `TauCeti.le_oddsThreshold_inv_add_one_iff`: for `k ≥ 1`, the odds threshold for the success
+  probabilities `1 / (j + 1)` is at least `k` exactly when `1 / k + ⋯ + 1 / (n - 1) ≥ 1`.
 * `TauCeti.secretaryValue_eq_oneSuccessProb_oddsThreshold`: the value is that of the odds problem
   with success probabilities `1 / (j + 1)`.
 * `TauCeti.secretary_isGreatest` gives the maximum expected reward over stopping times of the
@@ -117,6 +119,17 @@ theorem isGreatest_thresholdWinProb (hn : n ≠ 0) :
   rintro _ ⟨r, hr, rfl⟩
   exact isMaxOn_iff.mp (isMaxOn_Icc_of_mono_anti (strictMonoOn_thresholdWinProb n).monotoneOn
     (antitoneOn_thresholdWinProb n)) r hr
+
+/-- For `k ≥ 1`, the odds threshold of the secretary problem, with success probabilities
+`1 / (j + 1)`, is at least `k` exactly when `1 / k + ⋯ + 1 / (n - 1) ≥ 1`: trial `j ≥ 1` has odds
+`1 / j`. -/
+theorem le_oddsThreshold_inv_add_one_iff {k : ℕ} (hk : k ≠ 0) :
+    k ≤ oddsThreshold (fun j ↦ ((j : ℝ) + 1)⁻¹) n ↔ 1 ≤ ∑ j ∈ Ico k n, ((j : ℝ))⁻¹ := by
+  rw [le_oddsThreshold_iff_one_le_sum_div
+    (fun j _ ↦ ⟨by positivity, inv_le_one_of_one_le₀ (by simp)⟩)
+    (fun j hj ↦ inv_lt_one_of_one_lt₀ (by
+      exact_mod_cast (by have := (mem_Ico.1 hj).1; omega : 1 < j + 1))) hk]
+  simp only [inv_add_one_div_one_sub_inv_add_one]
 
 /-- **The secretary problem as an odds problem.** The value of the secretary problem with `n`
 candidates is the value of Bruss's odds problem for trials of success probabilities `1 / (j + 1)`,

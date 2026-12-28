@@ -58,23 +58,16 @@ section Die
 /-- Ten throws of a die, each showing a six with probability `1 / 6`: the odds of each throw are
 `1 / 5`, so the odds threshold is throw `5`, the sixth throw. -/
 public theorem oddsThreshold_die : oddsThreshold (fun _ ↦ (1 / 6 : ℝ)) 10 = 5 := by
-  have hp : ∀ j < 10, (0 : ℝ) ≤ 1 / 6 ∧ (1 / 6 : ℝ) ≤ 1 := fun _ _ ↦ by norm_num
-  have hodds (k : ℕ) : ∏ j ∈ Ico k 10, (1 - (1 / 6 : ℝ)) ≤ oneSuccessProb (fun _ ↦ 1 / 6) k 10 ↔
-      1 ≤ ((10 - k : ℕ) : ℝ) / 5 := by
-    rw [prod_le_oneSuccessProb_iff_one_le_sum_div fun _ _ ↦ by norm_num, sum_const,
-      Nat.card_Ico, nsmul_eq_mul]
-    norm_num [div_eq_mul_inv]
-  refine le_antisymm (le_of_not_gt fun h ↦ ?_) (le_oddsThreshold ((hodds 5).2 (by norm_num)))
-  have h6 := (hodds 6).1 ((le_oddsThreshold_iff hp (by norm_num)).1 h)
-  norm_num at h6
+  simpa using oddsThreshold_add_of_eq_one_div_add_one (p := fun _ ↦ (1 / 6 : ℝ)) (a := 5) (n := 5)
+    (by norm_num) fun _ _ ↦ by norm_num
 
 /-- The value of the die problem: stopping on the first six among the last five throws wins with
 probability `5 · (1 / 6) · (5 / 6) ^ 4 = (5 / 6) ^ 5 = 3125 / 7776`. -/
 public theorem oneSuccessProb_oddsThreshold_die :
     oneSuccessProb (fun _ ↦ (1 / 6 : ℝ)) (oddsThreshold (fun _ ↦ (1 / 6 : ℝ)) 10) 10 =
       3125 / 7776 := by
-  rw [oddsThreshold_die, oneSuccessProb_eq_prod_mul_sum_div fun _ _ ↦ by norm_num, prod_const,
-    sum_const, Nat.card_Ico]
+  rw [show (10 : ℕ) = 5 + 5 from rfl, oneSuccessProb_oddsThreshold_add_of_eq_one_div_add_one
+    (by norm_num) fun _ _ ↦ by norm_num]
   norm_num
 
 variable {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} {X : ℕ → Ω → ℝ}
@@ -132,22 +125,6 @@ example : oneSuccessProb (fun _ ↦ (1 : ℝ)) (oddsThreshold (fun _ ↦ (1 : �
 /-! ### The secretary problem as an odds problem -/
 
 section Secretary
-
-/-- For `k ≥ 1`, the odds threshold of the secretary problem, with success probabilities
-`1 / (j + 1)`, is at least `k` exactly when `1 / k + ⋯ + 1 / (n - 1) ≥ 1`: trial `j ≥ 1` has odds
-`1 / j`. -/
-public theorem le_oddsThreshold_inv_add_one_iff {n k : ℕ} (hk : k ≠ 0) :
-    k ≤ oddsThreshold (fun j ↦ ((j : ℝ) + 1)⁻¹) n ↔ 1 ≤ ∑ j ∈ Ico k n, ((j : ℝ))⁻¹ := by
-  have hpos (j : ℕ) (hj : j ∈ Ico k n) : (0 : ℝ) < j := by
-    have := (mem_Ico.1 hj).1
-    exact_mod_cast (by omega : 0 < j)
-  rw [le_oddsThreshold_iff (fun j _ ↦ ⟨by positivity, inv_le_one_of_one_le₀ (by simp)⟩) hk,
-    prod_le_oneSuccessProb_iff_one_le_sum_div fun j hj ↦ inv_lt_one_of_one_lt₀ (by
-      linarith [hpos j hj])]
-  refine iff_of_eq (congrArg _ (sum_congr rfl fun j hj ↦ ?_))
-  have := (hpos j hj).ne'
-  field_simp
-  simpa using this
 
 /-- The odds thresholds of the secretary problem for one to ten candidates. -/
 public theorem oddsThreshold_inv_add_one_table :
