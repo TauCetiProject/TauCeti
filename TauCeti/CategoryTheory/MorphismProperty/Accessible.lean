@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Presentable.Comma
+public import TauCeti.CategoryTheory.Presentable.Comma
+public import TauCeti.CategoryTheory.SmallObject.LocallyPresentable
 public import TauCeti.CategoryTheory.SmallObject.AccessibleFactorization
 public import TauCeti.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 
@@ -17,7 +18,8 @@ factorization has an accessible middle-object functor. This is a property of the
 classes, not additional structure attached to a regular cardinal or a generating set.
 
 The identity-left factorization realizes `(isomorphisms C, ⊤)`. Its middle-object functor is the
-source projection `Arrow.leftFunc`, which is accessible on every locally presentable category.
+source projection `Arrow.leftFunc`, which is `κ`-accessible as soon as `C` has `κ`-filtered
+colimits.
 
 ## Main definitions and results
 
@@ -102,17 +104,28 @@ theorem isAccessibleWFS_of_isSmall [IsLocallyPresentable.{w} C] (I : MorphismPro
   IsAccessibleWFS.of inferInstance inferInstance
     (llpRlpFactorizationData I) (isAccessible_llpRlpFactorizationData_Z I)
 
-/-- The source-projection middle functor of the identity-left factorization is accessible. -/
-lemma isAccessible_isomorphismsTopFactorizationData_Z [IsAccessibleCategory.{w} C] :
-    (isomorphismsTopFactorizationData (C := C)).Z.IsAccessible.{w} := by
+/-- If `C` has `κ`-filtered colimits, the middle-object functor of the identity-left factorization,
+which is the source projection, is `κ`-accessible. -/
+lemma isCardinalAccessible_isomorphismsTopFactorizationData_Z (κ : Cardinal.{w})
+    [Fact κ.IsRegular] [HasCardinalFilteredColimits C κ] :
+    (isomorphismsTopFactorizationData (C := C)).Z.IsCardinalAccessible κ := by
   rw [isomorphismsTopFactorizationData_Z]
   infer_instance
+
+/-- If `C` has `κ`-filtered colimits for the regular cardinal `κ`, the middle-object functor of the
+identity-left factorization is accessible. -/
+lemma isAccessible_isomorphismsTopFactorizationData_Z (κ : Cardinal.{w}) [Fact κ.IsRegular]
+    [HasCardinalFilteredColimits C κ] :
+    (isomorphismsTopFactorizationData (C := C)).Z.IsAccessible.{w} :=
+  have := isCardinalAccessible_isomorphismsTopFactorizationData_Z (C := C) κ
+  Functor.isAccessible_of_isCardinalAccessible _ κ
 
 /-- The weak factorization system `(isomorphisms C, ⊤)` is accessible on every locally presentable
 category. -/
 lemma isAccessibleWFS_isomorphisms_top [IsLocallyPresentable.{w} C] :
-    IsAccessibleWFS.{w} (isomorphisms C) ⊤ :=
-  IsAccessibleWFS.of inferInstance isWeakFactorizationSystem_isomorphisms_top
-    isomorphismsTopFactorizationData isAccessible_isomorphismsTopFactorizationData_Z
+    IsAccessibleWFS.{w} (isomorphisms C) ⊤ := by
+  obtain ⟨κ, _, _⟩ := IsLocallyPresentable.exists_cardinal.{w} C
+  exact IsAccessibleWFS.of inferInstance isWeakFactorizationSystem_isomorphisms_top
+    isomorphismsTopFactorizationData (isAccessible_isomorphismsTopFactorizationData_Z κ)
 
 end CategoryTheory.MorphismProperty
