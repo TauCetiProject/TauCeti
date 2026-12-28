@@ -54,6 +54,8 @@ asks that `H` be small relative to the universe of `k`, which holds for finite-d
 * `TauCeti.HopfModuleCat.tensorFiniteProjective`: the bifunctor `(P, M) ↦ P ⊗ M` from finitely
   generated projective modules and finite-dimensional modules to finitely generated projective
   modules.
+* `TauCeti.HopfModuleCat.finiteProjectiveToFinite`: for a finite-dimensional algebra, the fully
+  faithful inclusion of the finitely generated projective modules into the finite-dimensional ones.
 
 ## References
 
@@ -203,5 +205,47 @@ instance (M : FiniteHopfModuleCat k H) : ((tensorFiniteProjective k H).flip.obj 
     (MonoidalPreadditive.add_whiskerRight (C := HopfModuleCat k H) f.hom g.hom)
 
 end FiniteProjective
+
+section FiniteProjectiveToFinite
+
+variable (k : Type u) [Field k] (H : Type u) [Ring H] [Algebra k H] [FiniteDimensional k H]
+
+/-- Finitely generated projective modules over a finite-dimensional algebra are
+finite-dimensional. -/
+theorem finiteProjectiveModules_le_isFinite : finiteProjectiveModules H ≤ isFinite k H := by
+  intro P hP
+  let : Module k P := Module.compHom P (algebraMap k H)
+  have : IsScalarTower k H P := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : Module.Finite H P := (finiteProjectiveModules_iff.mp hP).1
+  exact Module.Finite.trans (R := k) H P
+
+/-- The inclusion of the finitely generated projective modules over a finite-dimensional algebra
+into the finite-dimensional modules. -/
+noncomputable def finiteProjectiveToFinite :
+    (finiteProjectiveModules H).FullSubcategory ⥤ FiniteHopfModuleCat k H :=
+  ObjectProperty.ιOfLE (finiteProjectiveModules_le_isFinite k H)
+
+/-- The inclusion keeps the underlying module. -/
+@[simp]
+theorem finiteProjectiveToFinite_obj_obj (P : (finiteProjectiveModules H).FullSubcategory) :
+    ((finiteProjectiveToFinite k H).obj P).obj = P.obj := (rfl)
+
+/-- The inclusion keeps the underlying linear maps. -/
+@[simp]
+theorem finiteProjectiveToFinite_map_hom {P Q : (finiteProjectiveModules H).FullSubcategory}
+    (f : P ⟶ Q) :
+    ((finiteProjectiveToFinite k H).map f).hom =
+      eqToHom (finiteProjectiveToFinite_obj_obj k H P) ≫ f.hom ≫
+        eqToHom (finiteProjectiveToFinite_obj_obj k H Q).symm := (rfl)
+
+instance : (finiteProjectiveToFinite k H).Additive where
+
+instance : (finiteProjectiveToFinite k H).Full :=
+  ObjectProperty.full_ιOfLE (finiteProjectiveModules_le_isFinite k H)
+
+instance : (finiteProjectiveToFinite k H).Faithful :=
+  ObjectProperty.faithful_ιOfLE (finiteProjectiveModules_le_isFinite k H)
+
+end FiniteProjectiveToFinite
 
 end TauCeti.HopfModuleCat

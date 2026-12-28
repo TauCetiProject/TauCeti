@@ -144,43 +144,19 @@ section Algebra
 
 variable (k : Type u) [Field k] (H : Type u) [Ring H] [Algebra k H] [FiniteDimensional k H]
 
-/-- Finitely generated projective modules over a finite-dimensional algebra are
-finite-dimensional. -/
-theorem finiteProjectiveModules_le_isFinite : finiteProjectiveModules H ≤ isFinite k H := by
-  intro P hP
-  let : Module k P := Module.compHom P (algebraMap k H)
-  have : IsScalarTower k H P := .of_algebraMap_smul fun _ _ ↦ rfl
-  have : Module.Finite H P := (finiteProjectiveModules_iff.mp hP).1
-  exact Module.Finite.trans (R := k) H P
-
-/-- The inclusion of the finitely generated projective modules over a finite-dimensional algebra
-into the finite-dimensional modules. -/
-def finiteProjectiveToFinite :
-    (finiteProjectiveModules H).FullSubcategory ⥤ FiniteHopfModuleCat k H :=
-  ObjectProperty.ιOfLE (finiteProjectiveModules_le_isFinite k H)
-
-/-- The inclusion keeps the underlying module. -/
-@[simp]
-theorem finiteProjectiveToFinite_obj_obj (P : (finiteProjectiveModules H).FullSubcategory) :
-    ((finiteProjectiveToFinite k H).obj P).obj = P.obj := (rfl)
-
-/-- The inclusion keeps the underlying linear maps. -/
-@[simp]
-theorem finiteProjectiveToFinite_map_hom {P Q : (finiteProjectiveModules H).FullSubcategory}
-    (f : P ⟶ Q) :
-    ((finiteProjectiveToFinite k H).map f).hom =
-      eqToHom (finiteProjectiveToFinite_obj_obj k H P) ≫ f.hom ≫
-        eqToHom (finiteProjectiveToFinite_obj_obj k H Q).symm := (rfl)
-
-instance : (finiteProjectiveToFinite k H).Additive where
-
 /-- The inclusion of the finitely generated projective modules into the finite-dimensional ones
 is exact. -/
 theorem isConflationExact_finiteProjectiveToFinite :
     (finiteProjectiveModulesExactStructure H).IsConflationExact
       (FiniteHopfModuleCat.exactStructure k H) (finiteProjectiveToFinite k H) where
-  map_conflation hS := (FiniteHopfModuleCat.exactStructure_conflation_iff k H _).mpr
-    ((finiteProjectiveModulesExactStructure_conflation_iff H _).mp hS)
+  map_conflation {S} hS := by
+    let e : finiteProjectiveToFinite k H ⋙ FiniteHopfModuleCat.toHopfModuleCat k H ≅
+        (finiteProjectiveModules H).ι :=
+      NatIso.ofComponents fun P ↦ eqToIso (finiteProjectiveToFinite_obj_obj k H P)
+    have := Functor.preservesZeroMorphisms_of_iso e.symm
+    exact (FiniteHopfModuleCat.exactStructure_conflation_iff k H _).mpr <|
+      (ShortComplex.shortExact_iff_of_iso (S.mapNatIso e)).mpr <|
+        (finiteProjectiveModulesExactStructure_conflation_iff H _).mp hS
 
 /-- **The Cartan map of a finite-dimensional algebra**, with values in the Grothendieck group of the
 finite-dimensional modules, which for a Hopf algebra is a ring: the class of a finitely generated
@@ -233,7 +209,8 @@ theorem finiteCartanMap_tensorProjectiveK0
     finiteCartanMap_of, ExactK0.of_mul_of]
   exact ExactK0.of_congr <| ObjectProperty.isoMk _ <|
     eqToIso (by
-      rw [finiteProjectiveToFinite_obj_obj, tensorFiniteProjective_obj_obj_obj]
+      rw [finiteProjectiveToFinite_obj_obj, tensorFiniteProjective_obj_obj_obj,
+        ← finiteProjectiveToFinite_obj_obj k H P]
       -- As above, the tensor product of `FiniteHopfModuleCat k H` is that of `HopfModuleCat k H`.
       rfl)
 
