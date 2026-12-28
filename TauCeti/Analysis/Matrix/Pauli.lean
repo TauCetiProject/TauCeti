@@ -34,14 +34,9 @@ namespace TauCeti
 
 /-- The operator `y ⬝ σ` on `ℂ²`, real linear in `y ∈ ℝ³` and complex linear on `ℂ²`. -/
 def pauliCLM : ℝ³ →L[ℝ] ℂ² →L[ℂ] ℂ² :=
+  let L := (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℂ)).toAlgEquiv.toLinearEquiv.toLinearMap
   LinearMap.toContinuousLinearMap
-    { toFun y := Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (pauli (ofLp y))
-      map_add' y z := by
-        ext w : 1
-        simp
-      map_smul' c y := by
-        ext w : 1
-        simp [← Complex.coe_smul] }
+    ((L.restrictScalars ℝ).comp (pauli.comp (WithLp.linearEquiv 2 ℝ (Fin 3 → ℝ)).toLinearMap))
 
 /-- The operator `y ⬝ σ` acts by the Pauli matrix of `y`. -/
 theorem pauliCLM_apply (y : ℝ³) (w : ℂ²) :

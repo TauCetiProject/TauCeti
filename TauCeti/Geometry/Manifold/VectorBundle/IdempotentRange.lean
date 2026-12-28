@@ -15,6 +15,7 @@ public import Mathlib.Analysis.InnerProductSpace.Subspace
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
+import TauCeti.LinearAlgebra.End.Idempotent
 import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
@@ -400,17 +401,11 @@ theorem rangeInclusion_comp_rangeRetraction (x : B) :
 
 variable (𝕜) in
 omit [TopologicalSpace B] [CompleteSpace F] in
-/-- The projection onto the range bundle fixes its vectors. -/
-theorem rangeRetraction_coe {x : B} (hidem : IsIdempotentElem (p x)) (a : (p x).range) :
-    rangeRetraction 𝕜 p x (a : F) = a :=
-  Subtype.ext (ContinuousLinearMap.IsIdempotentElem.apply_coe_range hidem a)
-
-variable (𝕜) in
-omit [TopologicalSpace B] [CompleteSpace F] in
 /-- The projection onto the range bundle is a left inverse of the inclusion. -/
 theorem rangeRetraction_rangeInclusion {x : B} (hidem : IsIdempotentElem (p x))
     (a : (p x).range) : rangeRetraction 𝕜 p x (rangeInclusion 𝕜 p x a) = a :=
-  rangeRetraction_coe 𝕜 hidem a
+  LinearMap.IsIdempotentElem.rangeRestrict_coe
+    (ContinuousLinearMap.IsIdempotentElem.toLinearMap hidem) a
 
 /-- The inclusion of the range bundle in the trivial bundle is `C^n`. -/
 theorem contMDiff_rangeInclusion [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F']

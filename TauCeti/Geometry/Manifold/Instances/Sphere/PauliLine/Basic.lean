@@ -15,7 +15,7 @@ import TauCeti.Analysis.Complex.Inner
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 import TauCeti.RingTheory.Idempotents.SquareRootOne
 
 /-!
@@ -143,8 +143,9 @@ theorem pauliProjection_neg (ε : ℤˣ) (x : S²) :
 /-- Opposite-sign projections have vanishing product. -/
 theorem pauliProjection_apply_neg_apply (ε : ℤˣ) (x : S²) (w : ℂ²) :
     pauliProjection ε x (pauliProjection (-ε) x w) = 0 := by
-  rw [pauliProjection_neg, _root_.sub_apply, ContinuousLinearMap.one_def,
-    ContinuousLinearMap.id_apply, map_sub, pauliProjection_apply_apply, sub_self]
+  rw [pauliProjection_neg]
+  exact congrArg (fun f : ℂ² →L[ℂ] ℂ² ↦ f w)
+    (isIdempotentElem_pauliProjection ε x).mul_one_sub_self
 
 /-- The projections `P_ε(x)` are self-adjoint. -/
 theorem inner_pauliProjection (ε : ℤˣ) (x : S²) (v w : ℂ²) :
@@ -364,27 +365,25 @@ instance (ε : ℤˣ) : CovariantDerivative.ContMDiffCovariantDerivative (I := �
 
 /-- Multiplication by `i` on the eigenline, as a real linear map. -/
 def pauliComplexStructure (ε : ℤˣ) (x : S²) : PauliLine ε x →L[ℝ] PauliLine ε x :=
-  (I • ContinuousLinearMap.id ℂ (PauliLine ε x)).restrictScalars ℝ
+  (Complex.smulIEquiv (PauliLine ε x)).toContinuousLinearMap
 
 /-- Multiplication by `i` acts intrinsically on the eigenline fibre. -/
 theorem pauliComplexStructure_apply (ε : ℤˣ) (x : S²) (a : PauliLine ε x) :
-    pauliComplexStructure ε x a = I • a :=
-  (rfl)
+    pauliComplexStructure ε x a = I • a := by
+  rw [pauliComplexStructure, ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply]
 
 /-- Multiplication by `i` on `L_ε` is that of `ℂ²`. -/
 @[simp]
 theorem coe_pauliComplexStructure_apply (ε : ℤˣ) (x : S²) (a : PauliLine ε x) :
-    (pauliComplexStructure ε x a : ℂ²) = I • (a : ℂ²) :=
-  (rfl)
+    (pauliComplexStructure ε x a : ℂ²) = I • (a : ℂ²) := by
+  rw [pauliComplexStructure_apply, Submodule.coe_smul]
 
 /-- Multiplication by `i` on `L_ε` is smooth. -/
 theorem contMDiff_pauliComplexStructure (ε : ℤˣ) :
     ContMDiff (𝓡 2) ((𝓡 2).prod 𝓘(ℝ, ℂ →L[ℝ] ℂ)) ∞ fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] ℂ)
-      (E := fun x ↦ PauliLine ε x →L[ℝ] PauliLine ε x) x (pauliComplexStructure ε x) :=
-  (Manifold.contMDiff_hom_iff _).2 fun _ hs x ↦ contMDiffAt_pauliLine_section_iff.2 <| by
-    simp only [coe_pauliComplexStructure_apply]
-    exact ((I • ContinuousLinearMap.id ℂ ℂ²).restrictScalars ℝ).contMDiff.contMDiffAt.comp x
-      (contMDiffAt_pauliLine_section_iff.1 (hs x))
+      (E := fun x ↦ PauliLine ε x →L[ℝ] PauliLine ε x) x (pauliComplexStructure ε x) := by
+  simpa only [pauliComplexStructure] using
+    (contMDiff_smulIEquiv_bundle (IB := 𝓡 2) (n := ∞) (G := ℂ) (W := PauliLine ε))
 
 /-- The Pauli connection is metric. -/
 theorem isMetricCompatible_pauliConnection (ε : ℤˣ) :
@@ -402,12 +401,13 @@ theorem isHermitianLine_pauliConnection (ε : ℤˣ) :
     (contMDiff_pauliComplexStructure ε)
     (fun x a b ↦ by
       rw [real_inner_pauliLine, real_inner_pauliLine, coe_pauliComplexStructure_apply,
-        coe_pauliComplexStructure_apply, inner_real_eq_re_inner ℂ, inner_real_eq_re_inner ℂ,
-        inner_smul_left, inner_smul_right]
-      simp)
+        coe_pauliComplexStructure_apply]
+      have hI (v w : ℂ²) : ⟪I • v, I • w⟫_ℝ = ⟪v, w⟫_ℝ :=
+        real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) (E := ℂ²) Complex.norm_I v w
+      exact real_inner_I_smul_left (E := ℂ²) hI (a : ℂ²) (b : ℂ²))
     fun x a ↦ Subtype.ext <| by
-      rw [coe_pauliComplexStructure_apply, coe_pauliComplexStructure_apply, smul_smul, I_mul_I,
-        neg_one_smul, Submodule.coe_neg]
+      rw [coe_pauliComplexStructure_apply, coe_pauliComplexStructure_apply, Submodule.coe_neg]
+      exact Complex.I_smul_I_smul (a : ℂ²)
 
 /-- The curvature form `f_ε` of the Pauli connection, with `R = f_ε i`. -/
 abbrev pauliCurvatureForm (ε : ℤˣ) : RoughForm (𝓡 2) S² ℝ 2 :=

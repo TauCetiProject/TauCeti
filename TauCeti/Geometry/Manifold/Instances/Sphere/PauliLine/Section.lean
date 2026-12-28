@@ -175,25 +175,20 @@ def pauliSection (ε : ℤˣ) (k : Fin 2) (x : S²) : PauliLine ε x :=
 
 /-- The section `s_k`, read in `ℂ²`. -/
 theorem coe_pauliSection (ε : ℤˣ) (k : Fin 2) (x : S²) :
-    (pauliSection ε k x : ℂ²) = ‖pauliProjection ε x (EuclideanSpace.single k 1)‖⁻¹ •
-      pauliProjection ε x (EuclideanSpace.single k 1) := by
-  rw [pauliSection, Submodule.coe_smul_of_tower, coe_rangeRetraction_apply]
-
-private theorem coe_pauliSection_eq_normalize (ε : ℤˣ) (k : Fin 2) (x : S²) :
     (pauliSection ε k x : ℂ²) =
       NormedSpace.normalize (pauliProjection ε x (EuclideanSpace.single k 1)) := by
-  rw [coe_pauliSection, NormedSpace.normalize]
+  rw [pauliSection, Submodule.coe_smul_of_tower, coe_rangeRetraction_apply, NormedSpace.normalize]
 
 /-- The section `s_k` has length one where `P_ε e_k` does not vanish. -/
 theorem norm_pauliSection {ε : ℤˣ} {k : Fin 2} {x : S²}
     (h : pauliProjection ε x (EuclideanSpace.single k 1) ≠ 0) : ‖pauliSection ε k x‖ = 1 := by
-  rw [← Submodule.norm_coe, coe_pauliSection_eq_normalize]
+  rw [← Submodule.norm_coe, coe_pauliSection]
   exact NormedSpace.norm_normalize h
 
 private theorem contMDiffAt_coe_pauliSection {ε : ℤˣ} {k : Fin 2} {x : S²}
     (h : pauliProjection ε x (EuclideanSpace.single k 1) ≠ 0) :
     ContMDiffAt (𝓡 2) 𝓘(ℝ, ℂ²) ∞ (fun y ↦ (pauliSection ε k y : ℂ²)) x := by
-  simp only [coe_pauliSection_eq_normalize]
+  simp only [coe_pauliSection]
   exact ContMDiffAt.comp (g := (NormedSpace.normalize : ℂ² → ℂ²))
     (f := fun y ↦ pauliProjection ε y (EuclideanSpace.single k 1)) x
     (NormedSpace.contDiffAt_normalize h).contMDiffAt (contMDiff_pauliProjection_const ε _ x)
@@ -252,7 +247,8 @@ theorem coe_pauliSection_one_eq_smul {ε : ℤˣ} {x : S²}
       pow_pos (norm_pos_iff.2 h₀) 2
     linarith
   rw [coe_pauliSection, coe_pauliSection, pauliTransition_apply]
-  exact NormedSpace.inv_norm_smul_eq_normalize_smul hc (smul_pauliProjection_single_one ε x)
+  simpa only [NormedSpace.normalize] using
+    NormedSpace.inv_norm_smul_eq_normalize_smul hc (smul_pauliProjection_single_one ε x)
 
 /-- The transition phase has modulus one where both sections are unit vectors. -/
 theorem norm_pauliTransition {ε : ℤˣ} {x : S²}
@@ -427,7 +423,7 @@ theorem coe_pauliSection_hopfMap {z : S³} {k : Fin 2} {r : ℝ} (hr : 0 < r)
   have hP : pauliProjection 1 (hopfMap z) (EuclideanSpace.single k 1) = r • (z : ℂ²) := by
     rw [pauliProjection_eq_inner_smul (z := z) (one_smul ℤˣ (hopfMap z)).symm,
       EuclideanSpace.inner_single_right, one_mul, hz, Complex.conj_ofReal, Complex.coe_smul]
-  rw [coe_pauliSection_eq_normalize, hP, NormedSpace.normalize_smul_of_pos hr,
+  rw [coe_pauliSection, hP, NormedSpace.normalize_smul_of_pos hr,
     NormedSpace.normalize_eq_self_of_norm_eq_one (by rw [norm_eq_of_mem_sphere])]
 
 /-- **The unit sections of the upper eigenline are the Hopf sections**: over the image in `S²` of a
@@ -455,7 +451,7 @@ theorem pauliTransition_hopfMap_hopfSection {b : ComplexProjectiveSpace 1}
     (congrArg (fun x ↦ (pauliSection 1 1 x : ℂ²)) hh).trans
       (coe_pauliSection_hopfMap_hopfSection 1 b)
   have hP : pauliProjection 1 (hopfMap z₀) (EuclideanSpace.single 0 1) ≠ 0 := fun h ↦
-    hz (hs₀.symm.trans (by rw [coe_pauliSection, h, smul_zero]))
+    hz (hs₀.symm.trans (by rw [coe_pauliSection, h, NormedSpace.normalize_zero_eq_zero]))
   have ht := coe_pauliSection_one_eq_smul hP
   rw [hs₀, hs₁, h₀₁] at ht
   exact (smul_left_injective ℂ hz ht).symm
