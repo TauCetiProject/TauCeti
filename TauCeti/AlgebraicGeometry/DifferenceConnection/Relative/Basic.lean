@@ -481,11 +481,8 @@ instance : (invariantPullback π hπ I).Additive where
   map_add := hom_ext ((FiniteLocallyFreeSheaf.pullback π).map_add)
 
 instance [(FiniteLocallyFreeSheaf.pullback π).Faithful] :
-    (invariantPullback π hπ I).Faithful := by
-  have : (invariantPullback π hπ I ⋙ forget σ I).Faithful := by
-    rw [invariantPullback_comp_forget]
-    infer_instance
-  exact Functor.Faithful.of_comp _ (forget σ I)
+    (invariantPullback π hπ I).Faithful :=
+  Functor.Faithful.of_comp_eq (invariantPullback_comp_forget π hπ I)
 
 instance [(FiniteLocallyFreeSheaf.pullback π).ReflectsIsomorphisms] :
     (invariantPullback π hπ I).ReflectsIsomorphisms := by
