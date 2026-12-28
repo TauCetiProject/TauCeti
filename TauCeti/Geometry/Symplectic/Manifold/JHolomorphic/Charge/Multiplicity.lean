@@ -517,18 +517,25 @@ theorem exists_target_subset {y : Y} (hy : y ∈ e.target) (hyZ : y ∈ Z) {O : 
   have hsub : ball p r ×ˢ ball (0 : ℂ) (min r ε) ⊆ e.source ∩ e ⁻¹' O := fun q hq ↦
     hball (ball_prod_same p (0 : ℂ) r ▸ ⟨hq.1, ball_subset_ball (min_le_left _ _) hq.2⟩)
   set e' := e.restrOpen _ (isOpen_ball.prod (isOpen_ball (x := (0 : ℂ)) (ε := min r ε)))
+  have he' : ⇑e' = e := e.coe_restrOpen _
+  have hes : ⇑e'.symm = e.symm := e.coe_restrOpen_symm _
   have hsrc : e'.source = ball p r ×ˢ ball 0 (min r ε) :=
     (e.restrOpen_source _ _).trans (inter_eq_right.2 fun q hq ↦ (hsub hq).1)
   have htgt (x : Y) (hx : x ∈ e'.target) : x ∈ e.target ∧ x ∈ O := by
     have hx' := hsub (hsrc ▸ e'.map_target hx)
-    exact e'.right_inv hx ▸ ⟨e.map_source hx'.1, hx'.2⟩
-  have h' : IsSheetChart e' Z p r (min r ε) := ⟨hr, hε', hsrc, isSliceChart_iff.2 fun x hx ↦
-    h.isSliceChart.mem_iff (by rw [e.symm_source]; exact (htgt x hx).1)⟩
+    have hx'' : e (e'.symm x) = x := by rw [← he', e'.right_inv hx]
+    exact hx'' ▸ ⟨e.map_source hx'.1, hx'.2⟩
+  have h' : IsSheetChart e' Z p r (min r ε) := ⟨hr, hε', hsrc, isSliceChart_iff.2 fun x hx ↦ by
+    rw [hes]
+    exact h.isSliceChart.mem_iff (by rw [e.symm_source]; exact (htgt x hx).1)⟩
   have hp : p ∈ ball p₀ δ := (h.source_eq ▸ hp0).1
-  refine ⟨e', p, r, _, h', hep ▸ e'.map_source (hsrc ▸ ⟨mem_ball_self hr, mem_ball_self hε'⟩),
-    fun x hx ↦ (htgt x hx).2, fun A ↦ ?_⟩
-  exact (A.charge_congr (ContinuousMap.ext fun _ ↦ rfl) _ _).trans
-    (h.charge_disc A hp hε' (min_le_right _ _))
+  have hye : y ∈ e'.target := by
+    rw [← hep, ← he']
+    exact e'.map_source (hsrc ▸ ⟨mem_ball_self hr, mem_ball_self hε'⟩)
+  have hdisc : h'.normalDisc = h.disc hp hε' (min_le_right _ _) :=
+    ContinuousMap.ext fun w ↦ by rw [h'.normalDisc_apply, h.disc_apply, he']
+  exact ⟨e', p, r, _, h', hye, fun x hx ↦ (htgt x hx).2, fun A ↦
+    (A.charge_congr hdisc _ _).trans (h.charge_disc A hp hε' (min_le_right _ _))⟩
 
 end IsSheetChart
 

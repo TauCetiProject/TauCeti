@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.RegularValue
 public import TauCeti.MeasureTheory.Function.Coarea.Eilenberg
 public import Mathlib.Topology.UnitInterval
-import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Flow.SpanningFamily
 import TauCeti.Geometry.Manifold.SmoothApprox.ClosedBall
 import TauCeti.Geometry.Manifold.Submersion.Basic
@@ -164,12 +163,9 @@ private theorem ContMDiff.exists_homotopy_finite_inter_preimage {g : C(X, M)}
   obtain ⟨k, V, C, hC, -, hV, hVC, hsub⟩ :=
     exists_forall_eventually_isSubmersionAt_orderedFlowOf_comp (I := I) (J := 𝓘(ℝ, X))
       ((isCompact_closedBall (0 : X) r).image g.continuous) isOpen_univ (subset_univ _) hg
-  have hc (i : Fin k) : IsCompleteVectorField (V i) :=
-    isCompleteVectorField_of_isCompact_of_eq_zero_off ((hV i).of_le (by simp)) hC (hVC i)
   set F : (Fin k → ℝ) × X → M := fun p ↦ orderedFlowOf V p.1 (g p.2)
-  have hF : ContMDiff (𝓘(ℝ, Fin k → ℝ).prod 𝓘(ℝ, X)) I ∞ F :=
-    (contMDiff_orderedFlowOf_uncurry (by simp) hV hc).comp
-      (contMDiff_fst.prodMk (hg.comp contMDiff_snd))
+  have hF : ContMDiff 𝓘(ℝ, (Fin k → ℝ) × X) I ∞ F :=
+    contMDiff_orderedFlowOf_comp le_top hg hC hV hVC
   have hF0 (z : X) : F (0, z) = g z := congrFun (orderedFlowOf_zero V) (g z)
   -- For times near zero the family is regular over the ball and keeps the sphere off `Z`.
   have h₁ : ∀ᶠ t in 𝓝 (0 : Fin k → ℝ), ∀ z ∈ closedBall (0 : X) r,
@@ -185,9 +181,7 @@ private theorem ContMDiff.exists_homotopy_finite_inter_preimage {g : C(X, M)}
         (hZc.isOpen_compl.mem_nhds ((hF0 z).symm ▸ hgZ z hz))
   obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 (h₁.and h₂)
   -- Almost every time is good, so some time `w` of norm less than `ε` is.
-  have hFs : ContMDiff 𝓘(ℝ, (Fin k → ℝ) × X) I 1 F := by
-    rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
-    exact hF.of_le (by simp)
+  have hFs : ContMDiff 𝓘(ℝ, (Fin k → ℝ) × X) I 1 F := hF.of_le (by simp)
   set Ω := {p : (Fin k → ℝ) × X | p.1 ∈ ball 0 ε ∧ p.2 ∈ closedBall 0 r}
   have hreg (p) (hp : p ∈ Ω) : IsRegularPoint 𝓘(ℝ, (Fin k → ℝ) × X) I F p :=
     (hball p.1 hp.1).1 p.2 hp.2
@@ -196,7 +190,8 @@ private theorem ContMDiff.exists_homotopy_finite_inter_preimage {g : C(X, M)}
       (ae_forall_notMem_of_isRegularPoint volume (fun p _ ↦ hFs p) hreg hS))).inter_open_nonempty
       (ball 0 ε) isOpen_ball ⟨0, mem_ball_self hε⟩
   let g' : C(X, M) := ⟨fun z ↦ F (w, z), hF.continuous.comp (Continuous.prodMk_right w)⟩
-  have hg' : ContMDiff 𝓘(ℝ, X) I ∞ g' := hF.comp (contMDiff_const.prodMk contMDiff_id)
+  have hg' : ContMDiff 𝓘(ℝ, X) I ∞ g' :=
+    hF.comp (contDiff_const.prodMk contDiff_id).contMDiff
   refine ⟨g', hg', ?_, fun z hz ↦ hwS z ⟨hwε, hz⟩, ⟨⟨fun p ↦ F ((p.1 : ℝ) • w, p.2), ?_⟩,
     fun z ↦ by simp [hF0], fun z ↦ by simp [g']⟩, fun t z hz ↦ ?_⟩
   · exact ((isCompact_closedBall (0 : X) r).inter_right

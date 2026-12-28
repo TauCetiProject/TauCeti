@@ -17,10 +17,11 @@ subset `Z` of an almost complex manifold `(Y, J)`. In Taubes's reconstruction of
 curve from the large-parameter limits of Seiberg–Witten solutions, `Z` is the support of the
 limiting curve and the charges of `A` are its intersection numbers with discs, counted with
 multiplicities. This file shows that `A` is determined by its charges on small discs through the
-points of `Z` off a set `S` of locally zero measure in codimension two. It also shows that when `Z`
-is a finite union of closed sets `Zs i`, each connected off `S` and meeting the others only in `S`,
-and `B i` are given assignments to the `Zs i`, each counting `Zs i` once off `S`, then `A` is
-`∑ i, m i • B i` with one positive integer multiplicity `m i` for each of them.
+points of `Z` off a set `S` of locally zero measure in codimension two. It also shows that when `Y`
+has dimension four and `Z` is a finite union of closed sets `Zs i`, each connected off `S` and
+meeting the others only in `S`, and `B i` are given assignments to the `Zs i`, each counting `Zs i`
+once off `S`, then `A` is `∑ i, m i • B i` with one positive integer multiplicity `m i` for each of
+them.
 
 **Discs in general position.** Let `Z` have locally finite Hausdorff measure in codimension two,
 that is, locally finite `μH[dim Y - 2]` in the charts at its points; on a four-manifold this is
@@ -49,7 +50,7 @@ numbers with a curve do at its smooth points. Where the closed sets `Zs i` do no
 (`TauCeti.PositiveCohomologyAssignment.CountsOnceAt.sum`). The multiple is unique and locally
 constant, hence constant along a connected set of such points, and it is positive because both
 assignments are positive on a small pseudoholomorphic disc through a point of `Z`. With
-uniqueness:
+uniqueness, when `Y` has dimension four:
 
 * if `Z` is connected off `S` and `B` counts it once there, then `A = m • B` for a positive integer
   `m` (`TauCeti.PositiveCohomologyAssignment.exists_eq_smul_of_isPreconnected`);
@@ -376,12 +377,12 @@ variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [I.Boundar
 /-- The multiplicity along a nonempty connected sheet is positive, since both assignments are
 positive on a small pseudoholomorphic disc through a point of the sheet. -/
 private theorem MultAt.pos {A B : PositiveCohomologyAssignment J Z} {m : ℤ} {y : Y}
-    (hm : MultAt A B m y) (hy : y ∈ Z) (hE : 4 ≤ finrank ℝ E) (hZc : IsClosed Z)
+    (hm : MultAt A B m y) (hy : y ∈ Z) (hE : finrank ℝ E = 4) (hZc : IsClosed Z)
     (hZ : ∃ U ∈ 𝓝 y, μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) : 0 < m := by
   obtain ⟨O, hO, hAB⟩ := hm
   obtain ⟨U, hU, hUZ⟩ := hZ
   obtain ⟨σ, hσ0, hσU, hσ, -, u, hu, hhol, -⟩ :=
-    A.exists_preimage_eq_singleton_of_mem hE hZc hy (inter_mem hO hU) (ne_top_of_le_ne_top hUZ
+    A.exists_preimage_eq_singleton_of_mem hE.ge hZc hy (inter_mem hO hU) (ne_top_of_le_ne_top hUZ
       (measure_mono (image_mono (inter_subset_inter_right _ inter_subset_right))))
   have hσc : IsCompact (σ ⁻¹' Z) := hσ ▸ isCompact_singleton
   have hσy : σ 0 ∈ Z := hσ0 ▸ hy
@@ -392,7 +393,7 @@ private theorem MultAt.pos {A B : PositiveCohomologyAssignment J Z} {m : ℤ} {y
 /-- Along a preconnected subset of `Z` on which `B` counts `Z` once, `A` has one positive
 multiplicity over `B`. -/
 private theorem exists_pnat_forall_multAt (A : PositiveCohomologyAssignment J Z)
-    {B : PositiveCohomologyAssignment J Z} (hE : 4 ≤ finrank ℝ E) (hZc : IsClosed Z)
+    {B : PositiveCohomologyAssignment J Z} (hE : finrank ℝ E = 4) (hZc : IsClosed Z)
     (hZ : ∀ y ∈ Z, ∃ U ∈ 𝓝 y, μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) (hR : IsPreconnected R)
     (hRZ : R ⊆ Z) (hB : ∀ y ∈ R, B.CountsOnceAt P y) :
     ∃ m : ℕ+, ∀ y ∈ R, MultAt A B ((m : ℕ) : ℤ) y := by
@@ -406,44 +407,33 @@ private theorem exists_pnat_forall_multAt (A : PositiveCohomologyAssignment J Z)
 
 variable [T2Space Y] {S : Set Y}
 
-omit [FiniteDimensional ℝ E] in
-/-- In dimension at least `4`, locally finite area implies locally finite measure in codimension
-two. -/
-private theorem hausdorffMeasure_finrank_sub_two_ne_top (hE : 4 ≤ finrank ℝ E) {T : Set E}
-    (hT : μH[2] T ≠ ⊤) : μH[(finrank ℝ E : ℝ) - 2] T ≠ ⊤ := by
-  have hE' : (4 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hE
-  exact ne_top_of_le_ne_top hT (hausdorffMeasure_mono (by linarith) T)
-
 /-- **An irreducible curve has one multiplicity.** Let `(Y, J)` be a Hausdorff almost complex
-manifold without boundary, modelled on a finite-dimensional space of dimension at least `4`, let
-`Z ⊆ Y` be closed of locally finite area in the charts at its points, and let `S ⊆ Y` have locally
-zero measure in codimension two. Suppose that `Z` is connected off `S` and that the assignment `B`
-counts `Z` once at every point of `Z` off `S`. Then every positive cohomology assignment to `Z` is a
-positive integer multiple of `B`. -/
+four-manifold without boundary, let `Z ⊆ Y` be closed of locally finite area in the charts at its
+points, and let `S ⊆ Y` have locally zero area. Suppose that `Z` is connected off `S` and that the
+assignment `B` counts `Z` once at every point of `Z` off `S`. Then every positive cohomology
+assignment to `Z` is a positive integer multiple of `B`. -/
 theorem exists_eq_smul_of_isPreconnected (A : PositiveCohomologyAssignment J Z)
-    {B : PositiveCohomologyAssignment J Z} (hE : 4 ≤ finrank ℝ E) (hZc : IsClosed Z)
+    {B : PositiveCohomologyAssignment J Z} (hE : finrank ℝ E = 4) (hZc : IsClosed Z)
     (hZ : ∀ y ∈ Z, ∃ U ∈ 𝓝 y, μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤)
-    (hS : ∀ y ∈ S, ∃ U ∈ 𝓝 y, μH[(finrank ℝ E : ℝ) - 2] (extChartAt I y '' (S ∩ U)) = 0)
+    (hS : ∀ y ∈ S, ∃ U ∈ 𝓝 y, μH[2] (extChartAt I y '' (S ∩ U)) = 0)
     (hconn : IsPreconnected (Z \ S)) (hB : ∀ y ∈ Z \ S, B.CountsOnceAt P y) :
     ∃ m : ℕ+, A = m • B := by
   obtain ⟨m, hm⟩ := A.exists_pnat_forall_multAt hE hZc hZ hconn sdiff_subset hB
-  exact ⟨m, ext_of_forall_exists_mem_nhds hZc (fun y hy ↦
-    let ⟨U, hU, hUZ⟩ := hZ y hy
-    ⟨U, hU, hausdorffMeasure_finrank_sub_two_ne_top hE hUZ⟩) hS hm⟩
+  have h2 : (finrank ℝ E : ℝ) - 2 = 2 := by rw [hE]; norm_num
+  exact ⟨m, ext_of_forall_exists_mem_nhds hZc (by rwa [h2]) (by rwa [h2]) hm⟩
 
 /-- **Decomposition into components with multiplicities.** Let `(Y, J)` be a Hausdorff almost
-complex manifold without boundary, modelled on a finite-dimensional space of dimension at least `4`,
-and let `Z = ⋃ i, Zs i` be a finite union of closed sets, of locally finite area in the charts at
-its points. Let `S ⊆ Y` have locally zero measure in codimension two, and suppose that every `Zs i`
-is connected off `S` and meets the other `Zs j` only in `S`. Let `B i` be assignments to the `Zs i`,
-each counting `Zs i` once at every point of `Zs i` off `S`. Then every positive cohomology
-assignment to `Z` is `∑ i, m i • B i` for some positive integers `m i`. -/
+complex four-manifold without boundary, and let `Z = ⋃ i, Zs i` be a finite union of closed sets, of
+locally finite area in the charts at its points. Let `S ⊆ Y` have locally zero area, and suppose
+that every `Zs i` is connected off `S` and meets the other `Zs j` only in `S`. Let `B i` be
+assignments to the `Zs i`, each counting `Zs i` once at every point of `Zs i` off `S`. Then every
+positive cohomology assignment to `Z` is `∑ i, m i • B i` for some positive integers `m i`. -/
 theorem exists_eq_sum_smul {ι : Type*} [Fintype ι] {Zs : ι → Set Y}
     (A : PositiveCohomologyAssignment J (⋃ i, Zs i))
-    {B : ∀ i, PositiveCohomologyAssignment J (Zs i)} (hE : 4 ≤ finrank ℝ E)
+    {B : ∀ i, PositiveCohomologyAssignment J (Zs i)} (hE : finrank ℝ E = 4)
     (hZc : ∀ i, IsClosed (Zs i))
     (hZ : ∀ y ∈ ⋃ i, Zs i, ∃ U ∈ 𝓝 y, μH[2] (extChartAt I y '' ((⋃ i, Zs i) ∩ U)) ≠ ⊤)
-    (hS : ∀ y ∈ S, ∃ U ∈ 𝓝 y, μH[(finrank ℝ E : ℝ) - 2] (extChartAt I y '' (S ∩ U)) = 0)
+    (hS : ∀ y ∈ S, ∃ U ∈ 𝓝 y, μH[2] (extChartAt I y '' (S ∩ U)) = 0)
     (hinter : Pairwise fun i j ↦ Zs i ∩ Zs j ⊆ S) (hconn : ∀ i, IsPreconnected (Zs i \ S))
     (hB : ∀ i, ∀ y ∈ Zs i \ S, (B i).CountsOnceAt P y) :
     ∃ m : ι → ℕ+, A = sum (fun i ↦ m i • B i) hZc := by
@@ -451,9 +441,8 @@ theorem exists_eq_sum_smul {ι : Type*} [Fintype ι] {Zs : ι → Set Y}
   choose m hm using fun i ↦ A.exists_pnat_forall_multAt hE hc hZ (hconn i)
     (sdiff_subset.trans (subset_iUnion Zs i)) fun y hy ↦
       (hB i y hy).sum hZc hy.1 fun j hj hyj ↦ hy.2 (hinter hj ⟨hyj, hy.1⟩)
-  refine ⟨m, ext_of_forall_exists_mem_nhds hc (fun y hy ↦
-    let ⟨U, hU, hUZ⟩ := hZ y hy
-    ⟨U, hU, hausdorffMeasure_finrank_sub_two_ne_top hE hUZ⟩) hS fun y hy ↦ ?_⟩
+  have h2 : (finrank ℝ E : ℝ) - 2 = 2 := by rw [hE]; norm_num
+  refine ⟨m, ext_of_forall_exists_mem_nhds hc (by rwa [h2]) (by rwa [h2]) fun y hy ↦ ?_⟩
   -- Near a point of `Zs i` off `S` only the `i`-th component is present.
   obtain ⟨i, hi⟩ := mem_iUnion.1 hy.1
   obtain ⟨O, hO, hAO⟩ := hm i y ⟨hi, hy.2⟩
