@@ -63,25 +63,26 @@ theorem toMulAut_surjective [IsSimpleGroup S] (hS : ¬ IsMulCommutative S) :
   rw [toMulAut_apply]
   simpa only [Equiv.Perm.inv_def, Equiv.symm_symm, Equiv.ofBijective_apply] using (ha i x).symm
 
+private theorem toMulAut_bijective [IsSimpleGroup S] (hS : ¬ IsMulCommutative S) :
+    Function.Bijective (MulDistribMulAction.toMulAut (WreathProduct (MulAut S) ι) (ι → S)) :=
+  ⟨fun _ _ h ↦ eq_of_smul_eq_smul fun x ↦ by
+    simpa only [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]
+      using DFunLike.congr_fun h x,
+    toMulAut_surjective hS⟩
+
 variable (ι) in
 /-- The automorphism group of a direct power of a nonabelian simple group is the semidirect
 product of the coordinate automorphisms by the permutations of the index set. -/
 noncomputable def mulEquivMulAut [IsSimpleGroup S] (hS : ¬ IsMulCommutative S) :
     WreathProduct (MulAut S) ι ≃* MulAut (ι → S) :=
-  MulEquiv.ofBijective (MulDistribMulAction.toMulAut _ _)
-    ⟨fun _ _ h ↦ eq_of_smul_eq_smul fun x ↦ by
-      simpa only [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]
-        using DFunLike.congr_fun h x,
-      toMulAut_surjective hS⟩
+  MulEquiv.ofBijective (MulDistribMulAction.toMulAut _ _) (toMulAut_bijective hS)
 
 /-- The base automorphism at the output coordinate acts after reindexing. -/
 @[simp]
 theorem mulEquivMulAut_apply [IsSimpleGroup S] (hS : ¬ IsMulCommutative S)
     (w : WreathProduct (MulAut S) ι) (x : ι → S) (i : ι) :
     mulEquivMulAut ι hS w x i = w.left i (x (w.right⁻¹ i)) := by
-  -- Plain rw cannot match the unfolded injectivity and surjectivity pair against
-  -- Function.Bijective in MulEquiv.ofBijective_apply.
-  erw [mulEquivMulAut, MulEquiv.ofBijective_apply, toMulAut_apply]
+  rw [mulEquivMulAut, MulEquiv.ofBijective_apply, toMulAut_apply]
 
 /-- The inverse equivalence recovers the unique wreath product element with the given
 coordinate action. -/
