@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Measure.OpenPos
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # Integrability and averages of uniformly elliptic coefficient fields
@@ -35,6 +36,10 @@ deviation from the field is the mean oscillation of the operators.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_uniformlyEllipticOn_const_and_setAverage_le`: freezing
   a uniformly elliptic field at the average of its operators over a set gives an elliptic constant
   matrix, whose mean deviation from the field is bounded by the mean oscillation of the operators.
+* `exists_uniformlyEllipticOn_const_and_forall_setAverage_indicator_le`, in the namespace
+  `TauCeti.PDE.UniformlyEllipticOn`: the version for a field elliptic only on `s`, averaged over
+  another set `t`. Some elliptic constant matrix is within a factor `2` of the best constant matrix
+  for the mean deviation from the field on `s ∩ t`.
 * `TauCeti.PDE.UniformlyEllipticOn.of_ae_eq_of_continuousOn`: a field continuous on an open set
   and almost everywhere equal there to a uniformly elliptic field is uniformly elliptic on it, with
   the same constants. This is what lets a continuous representative of a coefficient field, such
@@ -115,6 +120,53 @@ theorem exists_uniformlyEllipticOn_const_and_setAverage_le
   rw [setLAverage_enorm_eq_ofReal_setAverage_norm hint', ENNReal.ofReal_le_ofReal_iff hδ] at hosc
   simpa only [norm_matrixBilinearForm_sub_eq_norm_toEuclideanCLM_sub,
     StarAlgEquiv.apply_symm_apply] using hosc
+
+/-- **Freezing at the average, relative to a set.** Let `a` be measurable and uniformly elliptic
+with constants `λ, Λ` on a measurable set `s`, with no condition off `s`, and let `t` have finite
+measure. Then there is a constant matrix `A`, elliptic with the same constants, from which `a`
+deviates in mean on `s ∩ t` at most twice as much as from any constant matrix `A₀`, elliptic or not:
+`⨍_t 1_s ‖a - A‖ ≤ 2 ⨍_t 1_s ‖a - A₀‖`. The average of `a` over `s ∩ t` is such a matrix, unless
+`s ∩ t` is null. -/
+theorem exists_uniformlyEllipticOn_const_and_forall_setAverage_indicator_le
+    (hell : UniformlyEllipticOn s a lam Lam) (hs : MeasurableSet s)
+    (ha : AEStronglyMeasurable a (μ.restrict s)) {t : Set X} (hfin : μ t ≠ ∞) :
+    ∃ A : Matrix n n ℝ, UniformlyEllipticOn univ (fun _ : X => A) lam Lam ∧ ∀ A₀ : Matrix n n ℝ,
+      ⨍ x in t, s.indicator (fun x => ‖matrixBilinearForm (a x) - matrixBilinearForm A‖) x ∂μ ≤
+        2 * ⨍ x in t, s.indicator
+          (fun x => ‖matrixBilinearForm (a x) - matrixBilinearForm A₀‖) x ∂μ := by
+  set ν := μ.restrict t
+  have : IsFiniteMeasure ν := isFiniteMeasure_restrict.2 hfin
+  rcases eq_or_ne (ν s) 0 with h0 | h0
+  · -- Both integrands vanish almost everywhere on `t`.
+    refine ⟨lam • 1, uniformlyEllipticOn_const_smul_one univ hell.pos le_rfl hell.le, fun A₀ => ?_⟩
+    simp [average_congr (indicator_meas_zero h0), average_eq]
+  have haν : AEStronglyMeasurable a (ν.restrict s) :=
+    ha.mono_measure (Measure.restrict_mono_measure Measure.restrict_le_self s)
+  have hint (c : EuclideanSpace ℝ n →L[ℝ] EuclideanSpace ℝ n) :
+      IntegrableOn (fun x => toEuclideanCLM (𝕜 := ℝ) (a x) - c) s ν :=
+    ((hell.memLp_top_toEuclideanCLM hs haν).integrable le_top).sub (integrable_const c)
+  obtain ⟨A, hA, hle⟩ := hell.exists_uniformlyEllipticOn_const_and_setAverage_le hs haν h0
+    (measure_ne_top ν s) (average_nonneg fun _ => norm_nonneg _)
+    (setLAverage_enorm_eq_ofReal_setAverage_norm (hint _)).le
+  obtain ⟨x, hx⟩ := nonempty_of_measure_ne_zero h0
+  refine ⟨A, hA.const_of_mem hx univ, fun A₀ => ?_⟩
+  -- On `s ∩ t` the deviation from the average is at most twice that from `A₀`.
+  have hosc := (setLAverage_enorm_sub_setAverage_le_two_mul_iInf
+    (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.2 haν)).trans
+      (mul_le_mul_right (iInf_le _ (toEuclideanCLM (𝕜 := ℝ) A₀)) 2)
+  rw [setLAverage_enorm_eq_ofReal_setAverage_norm (hint _),
+    setLAverage_enorm_eq_ofReal_setAverage_norm (hint _), two_mul, ← ENNReal.ofReal_add
+      (average_nonneg fun _ => norm_nonneg _) (average_nonneg fun _ => norm_nonneg _), ← two_mul,
+    ENNReal.ofReal_le_ofReal_iff
+      (mul_nonneg zero_le_two (average_nonneg fun _ => norm_nonneg _))] at hosc
+  have key := hle.trans hosc
+  simp only [← norm_matrixBilinearForm_sub_eq_norm_toEuclideanCLM_sub, setAverage_eq,
+    smul_eq_mul] at key
+  have hs0 : 0 < ν.real s := ENNReal.toReal_pos h0 (measure_ne_top ν s)
+  rw [mul_left_comm, mul_le_mul_iff_right₀ (inv_pos.2 hs0)] at key
+  simp only [average_eq, integral_indicator hs, smul_eq_mul]
+  rw [mul_left_comm]
+  exact mul_le_mul_of_nonneg_left key (inv_nonneg.2 measureReal_nonneg)
 
 /-- **Uniform ellipticity passes to a continuous representative.** Let `a` be uniformly elliptic
 with constants `λ, Λ` on an open set `s`, and let `a'` be continuous on `s` and equal to `a`
