@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Dolbeault
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Symbol
-public import Mathlib.Algebra.Lie.OfAssociative
+import Mathlib.Algebra.Lie.OfAssociative
 import TauCeti.Algebra.Ring.NegOnePow
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Uncurry
 import TauCeti.Analysis.Normed.Operator.Mul
@@ -438,19 +438,15 @@ theorem delCodifferential_funSMulₗ_val
       f x • (J.delCodifferential o hkl β).val x -
         (2 : ℂ)⁻¹ • (curryLeftFlipL (n := k) (Manifold.mgradient I f x) (β.val x) -
           Complex.I • curryLeftFlipL (n := k) (J x (Manifold.mgradient I f x)) (β.val x)) := by
-  have hlk : l + 1 + k = m := by omega
-  have := o.fact_finrank_tangentSpace x
-  have hm := (o.fact_finrank_tangentSpace x).out
-  set u := Manifold.mgradient I f x
-  rw [delCodifferential_apply J o hkl hlk, delCodifferential_apply J o hkl hlk,
-    complexHodgeStar_funSMulₗ]
-  simp only [SetLike.val_smul, Pi.smul_apply, complexHodgeStar_val_apply, delBar_funSMulₗ_val hJ f]
-  simp only [map_add, map_sub, map_smul, ← Complex.coe_smul]
-  set o' := o.orientationAt x
-  have key (w : TangentSpace I x) :=
-    o'.neg_one_pow_smul_complexFormHodgeStar_complexWedgeCovector_complexFormHodgeStar w
-      (hkl.trans hm.symm) (hlk.trans hm.symm) (β.val x)
-  linear_combination (norm := module) (2 : ℂ)⁻¹ • key u - ((2 : ℂ)⁻¹ * Complex.I) • key (J x u)
+  -- Conjugating the coefficients exchanges `∂*` with `∂bar*` and commutes with real functions.
+  have hd (γ : SmoothForm I M ℂ (k + 1)) : J.delCodifferential o hkl γ =
+      mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ)
+        (J.delBarCodifferential o hkl (mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) γ)) := by
+    rw [mapCoeff_conj_delBarCodifferential, mapCoeff_conj_mapCoeff_conj]
+  ext v
+  rw [hd, hd β, mapCoeff_val_apply, mapCoeff_val_apply, mapCoeff_funSMulₗ,
+    delBarCodifferential_funSMulₗ_val hJ]
+  simp [mapCoeff_val_apply, map_ofNat, sub_eq_add_neg]
 
 variable (J) in
 /-- Exterior multiplication by `∂bar f` at `x`, the commutator `[∂bar, f]`, for an orthogonal `J`:
