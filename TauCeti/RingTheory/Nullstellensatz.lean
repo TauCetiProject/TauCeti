@@ -151,7 +151,7 @@ evaluation at the point. -/
 theorem mem_zeroLocus_iff_le_ker_aeval {k K σ : Type*} [Field k] [Field K] [Algebra k K]
     {I : Ideal (MvPolynomial σ k)} {x : σ → K} :
     x ∈ zeroLocus K I ↔ I ≤ RingHom.ker (aeval (R := k) x : MvPolynomial σ k →+* K) :=
-  Iff.rfl
+  ⟨fun hx p hp ↦ RingHom.mem_ker.mpr (hx p hp), fun h _ hp ↦ RingHom.mem_ker.mp (h hp)⟩
 
 /-- A point of `K^σ` lies in the zero locus of an ideal of `K[X_σ]` exactly when the ideal lies in
 the kernel of evaluation at the point. -/

@@ -440,8 +440,9 @@ theorem _root_.MvPolynomial.ringKrullDim_quotient_span_X_none_pow_sub_C {σ : Ty
       ((Nat.card σ + if N = 0 then 1 else 0 : ℕ) : WithBot ℕ∞) := by
   split_ifs with hN
   · -- For `N = 0` the polynomial `Y^0 - a^0` is zero.
-    rw [hN, pow_zero, pow_zero, map_one, sub_self, Ideal.span_singleton_eq_bot.mpr rfl,
-      ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot _),
+    -- `simp` cannot rewrite the ideal here, as the quotient's instances depend on it.
+    have h0 : (X none ^ N - C (a ^ N) : MvPolynomial (Option σ) k) = 0 := by simp [hN]
+    rw [h0, Ideal.span_singleton_zero, ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot _),
       MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
       zero_add, Finite.card_option]
   -- For `N ≥ 1` the polynomial `Y^N - a^N` is nonzero, as setting `Xᵢ = 0` gives `Y^N - a^N`

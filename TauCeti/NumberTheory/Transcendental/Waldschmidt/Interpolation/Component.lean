@@ -256,9 +256,8 @@ theorem _root_.Ideal.exists_finite_le_comap_waldschmidtGroupTranslate_iff [CharZ
   have hstab (u : Fin (n + 1) → K) (a : Kˣ) (σ : (Fin (n + 1) → K) × Kˣ) :
       p.comap (waldschmidtGroupTranslate (u - σ.1) ↑(a * σ.2⁻¹)) = p ↔
         u - σ.1 ∈ p.waldschmidtStabilizerDirections ∧ (a : K) ^ N = (σ.2 : K) ^ N := by
-    rw [comap_waldschmidtGroupTranslate_eq_iff (Units.ne_zero _), Units.val_mul, mul_pow,
-      mul_eq_one_iff_eq_inv₀ (pow_ne_zero _ (Units.ne_zero _)), Units.val_inv_eq_inv_val, inv_pow,
-      inv_inv]
+    rw [comap_waldschmidtGroupTranslate_eq_iff (Units.ne_zero _)]
+    simp [N, mul_pow, mul_inv_eq_one₀]
   refine ⟨range fun P : φ '' H ↦ (hch P).choose, finite_range _, fun u a ↦ ⟨fun h ↦ ?_, ?_⟩⟩
   · let P : φ '' H := ⟨φ (u, a), (u, a), h, rfl⟩
     obtain ⟨-, hσ⟩ := (hch P).choose_spec
