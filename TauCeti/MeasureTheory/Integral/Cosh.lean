@@ -205,7 +205,7 @@ primitive of the hyperbolic secant, with limit `π` at infinity. -/
 theorem integral_Ioi_inv_cosh (a : ℝ) :
     ∫ x in Ioi a, (Real.cosh x)⁻¹ = Real.pi - 2 * Real.arctan (Real.exp a) :=
   integral_Ioi_of_hasDerivAt_of_nonneg' (fun x _ ↦ Real.hasDerivAt_two_mul_arctan_exp x)
-    (fun x _ ↦ (inv_pos.2 (Real.cosh_pos x)).le) Real.tendsto_two_mul_arctan_exp
+    (fun x _ ↦ (inv_pos.2 (Real.cosh_pos x)).le) Real.tendsto_two_mul_arctan_exp_atTop
 
 /-- The kernel `(2 cosh (x / 2))⁻¹` of the explicit formula for discriminants is integrable on
 the line. -/

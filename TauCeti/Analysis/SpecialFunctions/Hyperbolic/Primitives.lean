@@ -16,9 +16,9 @@ import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 The Gudermannian `2 arctan (exp x)` is a primitive of the hyperbolic secant `(cosh x)⁻¹`
 (`Real.hasDerivAt_two_mul_arctan_exp`) and tends to `π` at `+∞`
-(`Real.tendsto_two_mul_arctan_exp`). Away from `0`, `log (tanh (x / 2))` is a primitive of the
+(`Real.tendsto_two_mul_arctan_exp_atTop`). Away from `0`, `log (tanh (x / 2))` is a primitive of the
 hyperbolic cosecant `(sinh x)⁻¹` (`Real.hasDerivAt_log_tanh_half`) and tends to `0` at `+∞`
-(`Real.tendsto_log_tanh_half`). These evaluate the half-line integrals of `(cosh x)⁻¹` and
+(`Real.tendsto_log_tanh_half_atTop`). These evaluate the half-line integrals of `(cosh x)⁻¹` and
 `(sinh x)⁻¹` in `TauCeti/MeasureTheory/Integral/Cosh.lean` and
 `TauCeti/MeasureTheory/Integral/Sinh.lean`.
 -/
@@ -39,7 +39,7 @@ theorem hasDerivAt_two_mul_arctan_exp (x : ℝ) :
   ring
 
 /-- The Gudermannian `2 arctan (exp x)` tends to `π` at `+∞`. -/
-theorem tendsto_two_mul_arctan_exp :
+theorem tendsto_two_mul_arctan_exp_atTop :
     Tendsto (fun x ↦ 2 * arctan (exp x)) atTop (𝓝 π) := by
   have h := (tendsto_arctan_atTop.mono_right nhdsWithin_le_nhds).comp tendsto_exp_atTop
   simpa [Function.comp_def, mul_div_cancel₀] using h.const_mul 2
@@ -59,7 +59,7 @@ theorem hasDerivAt_log_tanh_half {x : ℝ} (hx : x ≠ 0) :
   field_simp
 
 /-- `log (tanh (x / 2))` tends to `0` at `+∞`. -/
-theorem tendsto_log_tanh_half :
+theorem tendsto_log_tanh_half_atTop :
     Tendsto (fun x ↦ log (tanh (x / 2))) atTop (𝓝 0) := by
   have h := ((continuousAt_log one_ne_zero).tendsto.comp tendsto_tanh_atTop).comp
     (tendsto_id.atTop_div_const two_pos)

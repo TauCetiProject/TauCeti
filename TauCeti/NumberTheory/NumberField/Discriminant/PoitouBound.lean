@@ -160,11 +160,11 @@ private theorem abs_one_sub_poitouTestFunction_le_one (b x : ℝ) :
   rw [abs_le]
   constructor <;> linarith [poitouTestFunction_nonneg b x, poitouTestFunction_le_one b x]
 
-/-- `(1 - F_b(x)) / k` is dominated by `k⁻¹` when `k > 0`. -/
-private theorem norm_one_sub_poitouTestFunction_div_le (b x : ℝ) {k : ℝ} (hk : 0 < k) :
+/-- `(1 - F_b(x)) / k` is dominated by `k⁻¹` when `k ≥ 0`. -/
+private theorem norm_one_sub_poitouTestFunction_div_le (b x : ℝ) {k : ℝ} (hk : 0 ≤ k) :
     ‖(1 - poitouTestFunction b x) / k‖ ≤ k⁻¹ := by
-  rw [Real.norm_eq_abs, abs_div, abs_of_pos hk, div_eq_mul_inv]
-  exact mul_le_of_le_one_left (inv_pos.2 hk).le (abs_one_sub_poitouTestFunction_le_one b x)
+  rw [Real.norm_eq_abs, abs_div, abs_of_nonneg hk, div_eq_mul_inv]
+  exact mul_le_of_le_one_left (inv_nonneg.2 hk) (abs_one_sub_poitouTestFunction_le_one b x)
 
 /-- On `[0, 1]`, `|1 - F_b(x)|` is at most a multiple of `x`, since `F_b` is `C¹` with
 `F_b(0) = 1`. -/

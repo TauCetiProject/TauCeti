@@ -32,15 +32,15 @@ namespace TauCeti
 theorem integrableOn_Ioi_inv_sinh {a : ℝ} (ha : 0 < a) :
     IntegrableOn (fun x ↦ (Real.sinh x)⁻¹) (Ioi a) :=
   integrableOn_Ioi_deriv_of_nonneg' (fun _ hx ↦ Real.hasDerivAt_log_tanh_half (ha.trans_le hx).ne')
-    (fun _ hx ↦ (inv_pos.2 (Real.sinh_pos_iff.2 (ha.trans hx))).le) Real.tendsto_log_tanh_half
+    (fun _ hx ↦ (inv_pos.2 (Real.sinh_pos_iff.2 (ha.trans hx))).le) Real.tendsto_log_tanh_half_atTop
 
 /-- `∫ₐ^∞ dx / sinh x = -log (tanh (a / 2))` for `a > 0`. -/
 theorem integral_Ioi_inv_sinh {a : ℝ} (ha : 0 < a) :
     ∫ x in Ioi a, (Real.sinh x)⁻¹ = -Real.log (Real.tanh (a / 2)) := by
   rw [integral_Ioi_of_hasDerivAt_of_nonneg'
     (fun _ hx ↦ Real.hasDerivAt_log_tanh_half (ha.trans_le hx).ne')
-    (fun _ hx ↦ (inv_pos.2 (Real.sinh_pos_iff.2 (ha.trans hx))).le) Real.tendsto_log_tanh_half,
-    zero_sub]
+    (fun _ hx ↦ (inv_pos.2 (Real.sinh_pos_iff.2 (ha.trans hx))).le)
+    Real.tendsto_log_tanh_half_atTop, zero_sub]
 
 /-- The kernel `(2 sinh (x / 2))⁻¹` of the explicit formula for discriminants is integrable on
 every half-line `(a, ∞)` with `a > 0`. -/
