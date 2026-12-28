@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Gluing
 public import Mathlib.AlgebraicGeometry.Limits
 public import Mathlib.AlgebraicGeometry.Morphisms.Basic
 public import Mathlib.CategoryTheory.EquivalenceRelation
+import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 
 /-!
 # Open covers of schemes
@@ -137,11 +138,9 @@ theorem of_forall_isPullback {X Y : Scheme.{u}} (𝒰 : Y.OpenCover.{v}) {f : X 
 /-- A set of points of a scheme is open exactly when its inverse images in the members of an open
 cover are. -/
 theorem isOpen_iff {X : Scheme.{u}} (𝒰 : X.OpenCover.{v}) {s : Set X} :
-    IsOpen s ↔ ∀ i, IsOpen (𝒰.f i ⁻¹' s) := by
-  refine ⟨fun h i ↦ h.preimage (𝒰.f i).continuous, fun h ↦
-    𝒰.isOpenCover_opensRange.isOpen_iff_inter.2 fun i ↦ ?_⟩
-  rw [Scheme.Hom.coe_opensRange, ← Set.image_preimage_eq_inter_range]
-  exact (𝒰.f i).isOpenEmbedding.isOpenMap _ (h i)
+    IsOpen s ↔ ∀ i, IsOpen (𝒰.f i ⁻¹' s) :=
+  Cover.isOpen_iff_of_fppf <| 𝒰.changeProp (Q := @Flat ⊓ @LocallyOfFinitePresentation) fun _ ↦
+    ⟨inferInstance, inferInstance⟩
 
 /-- A set of points of a scheme is closed exactly when its inverse images in the members of an open
 cover are. -/

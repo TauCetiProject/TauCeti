@@ -117,7 +117,7 @@ theorem compactSpace_of_isPullback {f : F ⟶ G} (hf : QuasiCompactSpace f)
     {Z E : SchemePresheaf.{u}} (hZ : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ Z), EtaleAtlas a)
     [CompactSpace (pointSet Z)] {g : Z ⟶ G} {fst : E ⟶ F} {snd : E ⟶ Z}
     (sq : IsPullback fst snd f g) : CompactSpace (pointSet E) := by
-  obtain ⟨V, _, b, hb⟩ := (compactSpace_pointSet_iff_exists_etaleAtlas hZ).1 ‹_›
+  obtain ⟨V, _, b, hb⟩ := (compactSpace_pointSet_iff_exists_etaleAtlas_isAffine hZ).1 ‹_›
   have := hf (b ≫ g)
   exact compactSpace_of_surjectiveOnPoints hb.surjectiveOnPoints sq
 
@@ -231,7 +231,7 @@ quasi-compact. -/
 theorem of_compactSpace [CompactSpace (pointSet F)]
     (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a) {S : Scheme.{u}}
     [QuasiSeparatedSpace S] (f : F ⟶ yoneda.obj S) : QuasiCompactSpace f := by
-  obtain ⟨V, _, b, hb⟩ := (compactSpace_pointSet_iff_exists_etaleAtlas hF).1 ‹_›
+  obtain ⟨V, _, b, hb⟩ := (compactSpace_pointSet_iff_exists_etaleAtlas_isAffine hF).1 ‹_›
   refine of_comp_surjective (p := b) ?_ hb.surjectiveOnPoints
   rw [← yoneda.map_preimage (b ≫ f), yoneda_map_iff]
   infer_instance

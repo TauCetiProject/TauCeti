@@ -17,7 +17,7 @@ already cover `|F|`, because `U → |F|` is open, and their disjoint union is su
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.Spaces.compactSpace_pointSet_iff_exists_etaleAtlas`: `|F|` is
+* `TauCeti.AlgebraicGeometry.Spaces.compactSpace_pointSet_iff_exists_etaleAtlas_isAffine`: `|F|` is
   quasi-compact if and only if `F` has an étale atlas by an affine scheme.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.exists_isAffine`: if `|F|` is quasi-compact, any
   étale atlas is refined by one with affine source.
@@ -65,7 +65,7 @@ theorem EtaleAtlas.exists_isAffine [CompactSpace (pointSet F)] {U : Scheme.{u}}
 
 /-- For a presheaf `F` with an étale atlas, for instance an algebraic space, the space of points
 `|F|` is quasi-compact if and only if `F` has an étale atlas by an affine scheme. -/
-theorem compactSpace_pointSet_iff_exists_etaleAtlas
+theorem compactSpace_pointSet_iff_exists_etaleAtlas_isAffine
     (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a) :
     CompactSpace (pointSet F) ↔
       ∃ (V : Scheme.{u}) (_ : IsAffine V) (b : yoneda.obj V ⟶ F), EtaleAtlas b := by
