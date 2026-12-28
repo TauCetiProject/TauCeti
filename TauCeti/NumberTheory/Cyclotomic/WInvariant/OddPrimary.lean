@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.NumberField.Units.Torsion.Basic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 
 /-!
 # The odd primary parts of `w_i(F)`
@@ -159,14 +160,7 @@ theorem natCard_primary_of_irreducible_cyclotomic
   have hp : ℓ.Prime := Fact.out
   have h1 : Irreducible (cyclotomic ℓ F) := by
     simpa using irreducible_cyclotomic_pow_mono ℓ (by norm_num : 1 ≤ 2) h
-  have : NeZero (ℓ : F) := by
-    have : HasEnoughRootsOfUnity K ℓ := by simpa using ‹∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)› 1
-    obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K ℓ
-    have := hζ.neZero'
-    exact NeZero.nat_of_neZero (algebraMap F K)
-  have : NeZero ((ℓ ^ 2 : ℕ) : F) := by
-    rw [Nat.cast_pow]
-    infer_instance
+  have : NeZero (ℓ : F) := ⟨natCast_ne_zero_of_irreducible_cyclotomic hℓ h1⟩
   let E := CyclotomicField ℓ F
   have : IsCyclotomicExtension {ℓ} F E := CyclotomicField.isCyclotomicExtension _ _
   have hE : Module.finrank F E = ℓ - 1 := by
@@ -176,9 +170,9 @@ theorem natCard_primary_of_irreducible_cyclotomic
   -- A primitive `ℓ ^ 2`-th root of unity has degree `ℓ (ℓ - 1) > [E : F]`, so `E` contains none.
   rw [natCard_primary_of_odd hℓ E (a := 1) (by simpa using hζ) (fun ξ hξ ↦ ?_) hi, hE]
   have : FiniteDimensional F E := IsCyclotomicExtension.finiteDimensional {ℓ} F E
-  have hle := minpoly.natDegree_le (A := F) ξ
-  rw [← hξ.minpoly_eq_cyclotomic_of_irreducible h, natDegree_cyclotomic, hE,
-    Nat.totient_prime_pow_succ hp, pow_one] at hle
+  have hle : (ℓ ^ 2).totient ≤ Module.finrank F E := by
+    simpa only [Nat.lcm_self] using hξ.lcm_totient_le_finrank hξ (by simpa only [Nat.lcm_self])
+  rw [hE, Nat.totient_prime_pow_succ hp, pow_one] at hle
   exact hle.not_gt (lt_mul_left (Nat.sub_pos_of_lt hp.one_lt) hp.one_lt)
 
 /-- **The odd primary parts of `w_i(F)` for a number field `F`.** Let `ℓ` be an odd prime,
