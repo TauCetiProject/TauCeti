@@ -140,20 +140,6 @@ theorem MulAction.orbitRelQuotientSubgroupOfEquiv_smul (hHK : H ≤ K) [(H.subgr
   rw [MulAction.orbitRel.Quotient.mk_smul_mk, MulAction.orbitRelQuotientSubgroupOfEquiv_mk,
     MulAction.orbitRelQuotientSubgroupOfEquiv_mk, MulAction.orbitRelQuotientSubgroupOf_smul_mk]
 
-/-- The fibres of the orbit projection for a normal subgroup are the orbits of the quotient
-group acting on the space of subgroup orbits. -/
-theorem _root_.Subgroup.map_of_le_eq_map_of_le_iff_mem_orbit (N : Subgroup G) [N.Normal]
-    {p q : MulAction.orbitRel.Quotient N X} :
-    Setoid.map_of_le (MulAction.orbitRel_subgroup_le N) p =
-        Setoid.map_of_le (MulAction.orbitRel_subgroup_le N) q ↔
-      p ∈ MulAction.orbit (G ⧸ N) q := by
-  have key (p : MulAction.orbitRel.Quotient N X) :
-      Setoid.map_of_le (MulAction.orbitRel_subgroup_le N) p =
-        N.orbitRelQuotientEquiv (Quotient.mk'' p) := by
-    induction p using Quotient.inductionOn with
-    | h x => exact (Setoid.map_of_le_mk _ x).trans (N.orbitRelQuotientEquiv_mk x).symm
-  rw [key, key, EmbeddingLike.apply_eq_iff_eq, Quotient.eq'', MulAction.orbitRel_apply]
-
 /-- **The fibres of `X ⧸ H → X ⧸ K` are the orbits of `K ⧸ H`**, for subgroups `H ≤ K` of `G` with
 `H` normal in `K`. -/
 theorem MulAction.map_of_le_eq_map_of_le_iff_mem_orbit (hHK : H ≤ K) [(H.subgroupOf K).Normal]
