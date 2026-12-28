@@ -27,6 +27,7 @@ import TauCeti.GroupTheory.Index.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 -- Non-public: `Algebra.leftMulMatrix_algebraMap` is used only inside a proof.
 import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 
 /-!
 # Centralizers of the regular elements of `GL₂`
@@ -253,6 +254,18 @@ theorem centralizer_gl2NonSplitTorusHom (hx : (x : E) ∉ Set.range (algebraMap 
     exact ⟨Units.mk0 _ hy0, Units.ext (by rw [coe_gl2NonSplitTorusHom, Units.val_mk0, hmat])⟩
   · rintro ⟨z, rfl⟩
     exact Commute.units_val_iff.mpr ((Commute.all x z).map (GL2NonSplitTorusHom F E))
+
+/-- The multiplication group of a quadratic extension is self-centralizing in GL₂. -/
+@[simp]
+theorem centralizer_eq_self :
+    Subgroup.centralizer (GL2NonSplitTorus F E : Set (GL (Fin 2) F)) = GL2NonSplitTorus F E := by
+  obtain ⟨x, hx⟩ := Algebra.IsQuadraticExtension.exists_notMem_range_algebraMap F E
+  have hx0 : x ≠ 0 := fun h ↦ hx ⟨0, by rw [map_zero, h]⟩
+  let u := Units.mk0 x hx0
+  have hu : GL2NonSplitTorusHom F E u ∈ GL2NonSplitTorus F E := mem_iff.mpr ⟨u, rfl⟩
+  refine le_antisymm ?_ (Subgroup.le_centralizer _)
+  exact (Subgroup.centralizer_le (Set.singleton_subset_iff.mpr hu)).trans
+    (centralizer_gl2NonSplitTorusHom (x := u) hx).le
 
 /-- **The order of the centralizer of an element of `GL₂` coming from a quadratic extension**: the
 centralizer is `TauCeti.GL2NonSplitTorus F E`, a copy of `Eˣ`, so over a field with `q` elements

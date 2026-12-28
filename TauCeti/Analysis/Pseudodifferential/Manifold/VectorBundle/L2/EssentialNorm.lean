@@ -135,8 +135,8 @@ private theorem exists_sectionLpExtension_eq_smul_sub_adjoint_comp
     simp [hadj, sectionLpExtension_two_toLp hμ hP, sectionLpExtension_two_toLp hμ hP']
   · have hσ := sectionClassicalPrincipalSymbol_comp hP' hP x ξ
     rw [add_zero] at hσ
-    rw [sectionClassicalPrincipalSymbol_sub hid hcomp, hσ, sectionClassicalPrincipalSymbol_smul
-      id_mem_sectionClassicalPseudodifferentialOperators, sectionClassicalPrincipalSymbol_id x hξ]
+    rw [sectionClassicalPrincipalSymbol_sub hid hcomp, hσ, sectionClassicalPrincipalSymbol_smul,
+      sectionClassicalPrincipalSymbol_id x hξ]
     have h := inner_sectionClassicalPrincipalSymbol_eq_of_forall_integral_inner_eq hμ hE hF hP hPP'
       x ξ v (sectionClassicalPrincipalSymbol 0 P x ξ v)
     rw [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply, LinearMap.comp_apply,

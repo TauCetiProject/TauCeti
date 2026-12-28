@@ -12,6 +12,10 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.E
 /-!
 # The moduli spaces of flat connections, based and unbased
 
+For the moduli spaces we assume both models are boundaryless and the group model is
+finite-dimensional. For freeness of the based gauge action on all connections, completeness of
+the group model suffices over a preconnected base.
+
 Let `P → B` be a smooth principal `G`-bundle with gauge group `𝒢`
 (`TauCeti.PrincipalBundle.gaugeGroup`), acting on the flat connection forms on `P` by
 `u • A = (Φ_{u⁻¹})^* A` (`TauCeti.PrincipalBundle.flatConnectionForms`). This file defines the two
@@ -101,7 +105,7 @@ variable [PrincipalBundle G P] [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G
 
 namespace IsConnectionForm
 
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PreconnectedSpace B]
+variable [CompleteSpace EG] [PreconnectedSpace B]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
 /-- **The based gauge group acts freely on connection forms**: over a preconnected base, a gauge
@@ -179,12 +183,12 @@ theorem stabilizer_quotientGroup_framedFlatModuli_mk
   rw [Subgroup.stabilizer_quotientGroup_orbitRelQuotient_mk, SubMulAction.stabilizer_of_subMul,
     stabilizer_eq_gaugeStabilizer]
 
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PreconnectedSpace B]
+variable [PreconnectedSpace B]
 
 omit [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless] in
 /-- The quotient map `𝒢 → 𝒢 / 𝒢_{x₀}` is injective on the stabilizer of a connection form, since
 the based gauge group acts freely. -/
-private theorem injective_mk'_comp_subtype
+private theorem injective_mk'_comp_subtype [CompleteSpace EG]
     {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
     (x₀ : ManifoldTotalSpace G P) :
     Injective
@@ -203,6 +207,7 @@ def framedFlatModuliStabilizerEquiv (hβ : ∀ a b : GroupLieAlgebra IG G, β a 
     gaugeStabilizer (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) ≃*
       MulAction.stabilizer (gaugeGroup G P IB IG ⧸ basedGaugeGroup IB IG x₀)
         (Quotient.mk'' A : framedFlatModuli IB IG hβ x₀) :=
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   (MonoidHom.ofInjective
       (injective_mk'_comp_subtype ((mem_flatConnectionForms_iff hβ).mp A.property).1 x₀)).trans
     (MulEquiv.subgroupCongr (by
