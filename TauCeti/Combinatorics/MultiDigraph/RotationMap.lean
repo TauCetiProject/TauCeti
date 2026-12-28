@@ -101,30 +101,11 @@ theorem isSymm_adjMatrix_ofRotationMap (S : Type*) [NatCast S] {R : V × P → V
   rw [adjMatrix_ofRotationMap]
   exact (isSymm_adjCount hR).map _
 
-variable (R : V × P → V × P)
-
-/-- The outgoing neighbours are the distinct destinations of the ports based in `S`. -/
-theorem outNeighborFinset_ofRotationMap (S : Finset V) :
-    (ofRotationMap R).outNeighborFinset S = (S ×ˢ univ).image (fun p ↦ (R p).1) := by
-  ext
-  simp
-
 /-- The arcs from `S` to `T` are precisely the ports based in `S` sent to ports based in `T`. -/
-theorem interedges_ofRotationMap (S T : Finset V) :
+theorem interedges_ofRotationMap (R : V × P → V × P) (S T : Finset V) :
     (ofRotationMap R).interedges S T = {p ∈ S ×ˢ (univ : Finset P) | (R p).1 ∈ T} := by
   ext
   simp
-
-/-- For an involution, discarding the vertices of `S` outside its out-neighbourhood
-preserves every internal arc. Reversing an internal arc witnesses that its source
-is itself a neighbour. -/
-@[simp]
-theorem interedges_inter_outNeighborFinset_ofRotationMap (hR : Function.Involutive R)
-    (S : Finset V) :
-    let G := ofRotationMap R
-    G.interedges (G.outNeighborFinset S ∩ S) (G.outNeighborFinset S ∩ S) = G.interedges S S := by
-  apply (ofRotationMap R).interedges_inter_outNeighborFinset
-  exact fun p ↦ ⟨R p, rfl, by rw [ofRotationMap_tgt, hR p, ofRotationMap_src]⟩
 
 end MultiDigraph
 

@@ -96,7 +96,9 @@ theorem internalPairs_univ : D.internalPairs univ = D.edgeFinset := by
 /-- The arcs from `S` to `S` number exactly twice the internal pairs. -/
 theorem two_mul_card_internalPairs :
     2 * #(D.internalPairs S) = #((ofRotationMap D.val).interedges S S) := by
-  rw [internalPairs, two_mul_card_edgeFinset_inter_sym2, interedges_ofRotationMap]
+  rw [internalPairs, two_mul_card_edgeFinset_inter_sym2]
+  congr 1
+  ext x
   simp
 
 /-- The half-edges at `S` are the two halves of each internal pair and those joined to the
@@ -136,11 +138,11 @@ theorem card_outNeighborFinset_inter_le_two_mul :
 @[simp]
 theorem internalPairs_outNeighborFinset_inter :
     D.internalPairs ((ofRotationMap D.val).outNeighborFinset S ∩ S) = D.internalPairs S := by
-  apply eq_of_subset_of_card_le (internalPairs_mono inter_subset_right)
-  have h := congrArg card
-    (interedges_inter_outNeighborFinset_ofRotationMap D.val D.prop.involutive S)
-  rw [← two_mul_card_internalPairs, ← two_mul_card_internalPairs] at h
-  omega
+  refine (internalPairs_mono inter_subset_right).antisymm fun e he ↦ ?_
+  obtain ⟨heD, heS⟩ := mem_internalPairs.1 he
+  refine mem_internalPairs.2 ⟨heD, fun x hx ↦ mem_inter.2 ⟨?_, heS x hx⟩⟩
+  rw [mem_outNeighborFinset_iff_exists_mem_internalPairs D (heS x hx)]
+  exact ⟨x.2, D.eq_mk_of_mem_edgeFinset heD hx ▸ he⟩
 
 end Neighborhood
 
@@ -153,11 +155,11 @@ theorem card_mul_card_sub_card_outNeighborFinset :
     (Fintype.card P * #S - #((ofRotationMap D.val).outNeighborFinset S) : ℤ) =
       (#(D.internalPairs S) + (ofRotationMap D.val).repeatCount S) +
         (#(D.internalPairs S) - #((ofRotationMap D.val).outNeighborFinset S ∩ S)) := by
-  have h := (ofRotationMap D.val).card_outNeighborFinset_add_card_interedges_add_repeatCount S
-  rw [← two_mul_card_internalPairs] at h
-  simp only [outDegree_ofRotationMap, sum_const, smul_eq_mul] at h
-  rw [mul_comm (#S)] at h
-  omega
+  have h₁ := D.two_mul_card_internalPairs_add_card_interedges_compl S
+  have h₂ := (ofRotationMap D.val).repeatCount_add_card_outNeighborFinset_sdiff S
+  have h₃ := card_inter_add_card_sdiff ((ofRotationMap D.val).outNeighborFinset S) S
+  zify at h₁ h₂ h₃
+  linarith
 
 /-- **Dichotomy for sets that expand badly.** If the out-neighbourhood of `S` falls short of
 `|P| * |S|` by more than `(a + b) * |S|`, with `0 ≤ b`, then either `S` has more than `a * |S|`
