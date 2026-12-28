@@ -16,6 +16,18 @@ The 1-cell opposite reverses both 1-morphism composition and the order of the te
 while retaining the direction of 2-morphisms. Its tensorator is the transported forward
 tensorator with the two inputs reversed.
 
+The unwrapping lemmas live in Mathlib's namespace `Bicategory.Opposite` of the 1-cell opposite,
+next to `Bicategory.Opposite.hom2_ext`. The 2-cell dual `Co B` has unwrapping lemmas of the same
+shape in `TauCeti.SemistrictMonoidal`; those keep the tensor order.
+
+## Main declarations
+
+* `TauCeti.SemistrictMonoidal.instSemistrictMonoidalOpposite`: the reversed-tensor semistrict
+  monoidal structure on `Bᵒᵖ`.
+* `Bicategory.Opposite.unop_tensorLeftMap`, `Bicategory.Opposite.unop_tensorRightMap`:
+  unwrapping swaps left and right tensoring of 1-morphisms.
+* `Bicategory.Opposite.unop2_tensorator_hom`: unwrapping the tensorator reverses its inputs.
+
 ## References
 
 * J. W. Barrett, C. Meusburger, G. Schaumann, *Gray categories with duals and their diagrams*,
@@ -172,7 +184,13 @@ instance instSemistrictMonoidalOpposite [SemistrictMonoidal B] : SemistrictMonoi
             | exact (tensorLeftMap_tensorRightMap _ _ _).symm)
         | simpa using tensorator_hom_tensorLeftMap b.unop g.unop f.unop
 
-variable [SemistrictMonoidal B]
+end TauCeti.SemistrictMonoidal
+
+namespace Bicategory.Opposite
+
+open CategoryTheory TauCeti.SemistrictMonoidal
+
+variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B] [TauCeti.SemistrictMonoidal B]
 
 @[simp]
 theorem unop_tensorObj (a b : Bᵒᵖ) : (a ⊠ b).unop = b.unop ⊠ a.unop := (rfl)
@@ -208,4 +226,4 @@ theorem unop2_tensorator_hom {a b c d : Bᵒᵖ} (f : a ⟶ b) (g : c ⟶ d) :
 theorem unop2_tensorator_inv {a b c d : Bᵒᵖ} (f : a ⟶ b) (g : c ⟶ d) :
     (tensorator f g).inv.unop2 = (tensorator g.unop f.unop).inv := (rfl)
 
-end TauCeti.SemistrictMonoidal
+end Bicategory.Opposite
