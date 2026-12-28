@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
 public import TauCeti.NumberTheory.ModularForms.PrincipalParts.BoundedCongruence
-import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 public import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 import Mathlib.NumberTheory.ModularForms.BoundedAtCusp
 
@@ -100,29 +99,7 @@ private theorem isVectorWeakForm_one_of_components {F : ℍ → ι → ℂ}
   exists_bound j a b C hC := by
     obtain ⟨B, hB⟩ := (hF j).exists_isBigO_exp 1
     rw [SlashAction.slash_one] at hB
-    obtain ⟨A, hA⟩ := (isBigO_exp_mul_im_of_le (le_max_left B 0) hB).bound
-    obtain ⟨D, hD⟩ := (atImInfty_mem _).mp hA
-    let K := {τ : ℍ | τ.re ∈ Set.Icc a b ∧ τ.im ∈ Set.Icc C D}
-    have hK : IsCompact K := isCompact_setOf_re_mem_Icc_im_mem_Icc hC
-    obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn
-      (hF j).mdifferentiable.continuous.continuousOn
-    let N := max (max A M) 0
-    have hN : 0 ≤ N := le_max_right _ _
-    refine ⟨N, max B 0, fun τ ha hb hτ ↦ ?_⟩
-    by_cases hDτ : D ≤ τ.im
-    · have hTail : ‖F τ j‖ ≤ A * Real.exp (max B 0 * τ.im) := by
-        simpa only [Set.mem_ofPred_eq, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-          using hD τ hDτ
-      exact hTail.trans (mul_le_mul_of_nonneg_right
-        ((le_max_left A M).trans (le_max_left _ 0)) (Real.exp_pos _).le)
-    · have hKτ : τ ∈ K := ⟨⟨ha, hb⟩, hτ, le_of_not_ge hDτ⟩
-      have hExp : 1 ≤ Real.exp (max B 0 * τ.im) := by
-        rw [← Real.exp_zero, Real.exp_le_exp]
-        exact mul_nonneg (le_max_right _ _) τ.im_pos.le
-      calc
-        ‖F τ j‖ ≤ M := hM τ hKτ
-        _ ≤ N := (le_max_right A M).trans (le_max_left _ 0)
-        _ ≤ N * Real.exp (max B 0 * τ.im) := le_mul_of_one_le_right hN hExp
+    exact exists_strip_bound_of_isBigO_exp (hF j).mdifferentiable.continuous hB a b hC
 
 /-- A weak form for the trivial representation is a family of scalar level-one weak forms. -/
 def trivialVectorWeakFormEquiv (k : ℤ) :
