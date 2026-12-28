@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Dual.TriangularlyConnected
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Pi
 import TauCeti.Algebra.Module.Submodule.IInfKer
+import TauCeti.Data.Set.Finite.Range
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.NumberTheory.UnitEquation.TwoVariables
 import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
@@ -77,22 +78,6 @@ private theorem mul_prod_apply_smul_pow {ι κ : Type*} [Fintype κ] (l : κ →
     c * ∏ j, l j (t • y) ^ e j = t ^ (∑ j, e j) * (c * ∏ j, l j y ^ e j) := by
   simp only [map_smul, smul_eq_mul, mul_pow, prod_mul_distrib, prod_pow_eq_pow_sum]
   ring
-
-/-- If every point of `Sol` is related by `r` to one of finitely many points of `F'`, then finitely
-many points of `Sol` suffice: every point of `Sol` shares a related point of `F'` with one of them.
-This chooses one solution on each line through a point of `F'` that carries solutions. -/
-private theorem exists_finite_subset_forall_exists_rel {α β : Type*} {Sol : Set α} {F' : Set β}
-    (hF' : F'.Finite) {r : α → β → Prop} (h : ∀ x ∈ Sol, ∃ y ∈ F', r x y) :
-    ∃ F ⊆ Sol, F.Finite ∧ ∀ x ∈ Sol, ∃ z ∈ F, ∃ y, r x y ∧ r z y := by
-  rcases Sol.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
-  · exact ⟨∅, subset_rfl, Set.finite_empty, by simp⟩
-  have : Nonempty β := let ⟨y₀, _⟩ := h x₀ hx₀; ⟨y₀⟩
-  choose! f hfF hf using h
-  obtain ⟨F, hFSol, hF, hFim⟩ :=
-    (hF'.subset (Set.image_subset_iff.2 hfF)).exists_subset_finite_image_eq subset_rfl
-  refine ⟨F, hFSol, hF, fun x hx ↦ ?_⟩
-  obtain ⟨z, hz, hzx⟩ : f x ∈ f '' F := hFim ▸ Set.mem_image_of_mem f hx
-  exact ⟨z, hz, f x, hf x hx, hzx ▸ hf z (hFSol hz)⟩
 
 variable [NumberField K]
 
@@ -279,7 +264,7 @@ theorem exists_finite_forall_exists_eq_smul_of_mul_prod_mem_unit
   obtain ⟨F', hF', -, hF'x⟩ :=
     exists_finite_forall_exists_eq_smul_of_isTriangularlyConnected T l hl hker
   -- Choose one solution on each line through a point of `F'` that carries solutions.
-  obtain ⟨F, hFSol, hF, hFx⟩ := exists_finite_subset_forall_exists_rel (Sol := Sol) hF'
+  obtain ⟨F, hFSol, hF, hFx⟩ := hF'.exists_finite_subset_forall_exists_rel (s := Sol)
     (r := fun x y ↦ ∃ s : Kˣ, x = (s : K) • y) fun x ⟨hx, hxu⟩ ↦ by
       obtain ⟨y, hy, s, -, hs⟩ := hF'x x (hT x hx hxu)
       exact ⟨y, hy, s, hs⟩
@@ -436,7 +421,7 @@ theorem exists_finite_forall_exists_eq_smul_of_mul_prod_algebraMap_mem_unit
     · exact (algebraMap_mem_integer_primesAbove_iff (B := 𝓞 L) L _).mpr (hxi i)
     · exact (map_mem_unit_primesAbove_iff (B := 𝓞 L) L _).mpr hu
   -- Choose one solution over `K` on each line through a point of `F'` that carries one.
-  obtain ⟨F, hFSol, hF, hFx⟩ := exists_finite_subset_forall_exists_rel hF'
+  obtain ⟨F, hFSol, hF, hFx⟩ := hF'.exists_finite_subset_forall_exists_rel
     (r := fun x y ↦ ∃ s : Lˣ, s ∈ T.unit L ∧ φ ∘ x = (s : L) • y) himage
   refine ⟨F, hF, hFSol, fun x hx hxu ↦ ?_⟩
   obtain ⟨z, hz, y, ⟨s, hsT, hs⟩, t, htT, hzt⟩ := hFx x ⟨hx, hxu⟩
