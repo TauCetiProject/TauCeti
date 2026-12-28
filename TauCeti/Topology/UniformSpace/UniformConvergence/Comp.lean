@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.UniformMulAction
 public import Mathlib.Topology.UniformSpace.HeineCantor
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 import Mathlib.Topology.UniformSpace.Compact
+import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Topology.UniformSpace.UniformConvergenceTopology
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.ContinuousOn.JointLimit
