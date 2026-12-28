@@ -177,6 +177,7 @@ def positiveArc (θ φ : AddCircle p) : Path θ φ where
   source' := by simp
   target' := by simp
 
+@[simp]
 theorem positiveArc_apply (θ φ : AddCircle p) (t : I) :
     positiveArc θ φ t = θ + ((t * positiveArcLength θ φ : ℝ) : AddCircle p) :=
   (rfl)
@@ -203,14 +204,14 @@ theorem positiveArc_trans_homotopic {θ ψ φ : AddCircle p}
     ext t
     simp only [Path.trans_apply, Path.cast_coe, Path.map_coe, Function.comp_apply]
     split_ifs
-    · simp [positiveArc_apply, Path.segment_apply, AffineMap.lineMap_apply, hπ, a, add_comm]
+    · simp [Path.segment_apply, AffineMap.lineMap_apply, hπ, a, add_comm]
     · have hab : positiveArcLength ψ φ = b - a := (add_sub_cancel_left a _).symm.trans (by rw [h])
       rw [positiveArc_apply, hab, ← ha]
       simp [Path.segment_apply, AffineMap.lineMap_apply, hπ, add_comm]
   have h₂ : positiveArc (x : AddCircle p) φ =
       ((Path.segment x (x + b)).map π.continuous).cast rfl hb.symm := by
     ext t
-    simp [positiveArc_apply, Path.segment_apply, AffineMap.lineMap_apply, hπ, b, add_comm]
+    simp [Path.segment_apply, AffineMap.lineMap_apply, hπ, b, add_comm]
   rw [h₁, h₂]
   exact key
 
