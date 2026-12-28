@@ -525,10 +525,12 @@ theorem exists_forall_norm_iteratedCovariantDerivative_le_and_hasParallelIncreme
 /-- **The chart norm through the top covariant derivative.** For smooth connections `covT` and `cov`
 and `α ≤ 1`, there is `C` with `‖w‖_{C^{m,α}} ≤ C (B + ‖∇ʲw‖_{C^{k,α}})` for every `w ∈ C^{m,α}(V)`
 with `m = k + j` such that the fibre norms of the covariant derivatives `∇ˡw`, `l < j`, are at most
-`B`, where `∇ʲw` is an element `v` of `C^{k,α}(Mult^j(TM, V))`. Together with
-`CovariantDerivative.exists_norm_le_mul_norm_of_toSection_eq_iteratedCovariantDerivative`, the norm
-of `C^{m,α}(V)` is equivalent to the supremum of the fibre norms of the `∇ˡw`, `l < j`, plus the
-norm of `∇ʲw` in `C^{k,α}`. -/
+`B`, where `∇ʲw` is an element `v` of `C^{k,α}(Mult^j(TM, V))`. Conversely,
+`CovariantDerivative.exists_norm_le_mul_norm_of_toSection_eq_iteratedCovariantDerivative` bounds
+`‖∇ʲw‖_{C^{k,α}}` by a multiple of `‖w‖`; applied to each `∇ˡw`, `l < j`, and followed by
+`TauCeti.FiniteBundleAtlas.exists_forall_norm_coord_le_and_norm_le`, it also bounds the fibre norms
+of the lower order derivatives by a multiple of `‖w‖`. Hence the norm of `C^{m,α}(V)` is equivalent
+to the supremum of the fibre norms of the `∇ˡw`, `l < j`, plus the norm of `∇ʲw` in `C^{k,α}`. -/
 theorem exists_norm_le_mul_add_of_toSection_eq_iteratedCovariantDerivative (hα : α ≤ 1)
     (covT : CovariantDerivative 𝓘(ℝ, E) E (TangentSpace 𝓘(ℝ, E) : M → Type _))
     (cov : CovariantDerivative 𝓘(ℝ, E) F V)
