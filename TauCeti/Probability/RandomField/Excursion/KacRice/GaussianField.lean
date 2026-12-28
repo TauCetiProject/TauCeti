@@ -208,7 +208,7 @@ private theorem lintegral_abs_det_fderiv_mul_eq (hX : IsGaussianProcess X P)
         multivariateGaussianPDF m S (A t₀ u + (X t₀ ω - A t₀ (X t₀ ω))) ∂P =
       multivariateGaussianPDF m S u *
         ∫⁻ ω, ENNReal.ofReal |(fderiv ℝ (X · ω) t₀ - R (X t₀ ω) + R u).det| ∂P := by
-  have hA₀ := hX.eq_one_of_indepFun_apply_sub hcov hSu hind.self_of_nhds
+  have hA₀ := hcov.eq_one_of_indepFun_apply_sub hSu (hX.aemeasurable t₀) hind.self_of_nhds
   have hA := hX.differentiableAt_of_eventually_indepFun_apply_sub hcov hSu (.of_forall hd) hind
   have hflip := hX.fderiv_flip_eq_neg_of_indepFun hcov hSu (.of_forall hd) hind hR
   have hval (ω : Ω) : A t₀ u + (X t₀ ω - A t₀ (X t₀ ω)) = u := by simp [hA₀]

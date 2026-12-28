@@ -44,6 +44,8 @@ additive in each argument.
 * `TauCeti.HasCrossCov.posSemidef` shows that self-covariances are positive semidefinite.
   `TauCeti.HasCrossCov.eq_covMatrix_map` identifies them with covariance matrices of laws
   for almost everywhere measurable random vectors.
+* `TauCeti.HasCrossCov.eq_one_of_indepFun_apply_sub`: if `V` has a nonsingular self-covariance and
+  `A V - V` is independent of `V` for a linear operator `A`, then `A = 1`.
 * `TauCeti.HasCrossCov.integral_inner` computes the mean of `⟪U, V⟫` for square-integrable
   vectors on a probability space. `TauCeti.HasCrossCov.integral_inner_of_isFiniteMeasure`
   includes a mass correction for general finite measures.
@@ -321,6 +323,26 @@ theorem eq_covMatrix_map (h : HasCrossCov P U U S) (hU : AEMeasurable U P) :
     S = covMatrix (P.map U) := by
   ext i j
   rw [covMatrix_apply, covariance_map_fun (by fun_prop) (by fun_prop) hU, h.covariance_eval]
+
+/-- **Independence of the residual forces the identity.** Let the almost everywhere measurable
+random vector `V` have a nonsingular self-covariance matrix `S`. If `A V - V` is independent of `V`
+for a continuous linear operator `A`, then `A = 1`. -/
+theorem eq_one_of_indepFun_apply_sub (hS : HasCrossCov P V V S) (hSu : IsUnit S)
+    (hV : AEMeasurable V P) {A : EuclideanSpace ℝ n →L[ℝ] EuclideanSpace ℝ n}
+    (hA : IndepFun (fun ω ↦ A (V ω) - V ω) V P) : A = 1 := by
+  refine ContinuousLinearMap.ext fun x ↦ ext_inner_left ℝ fun a ↦ ?_
+  -- Since `S` is invertible, `x = S y`; then `⟪a, A x - x⟫` is the covariance of
+  -- `⟪a, A V - V⟫` with `⟪y, V⟫`, which vanishes by independence.
+  obtain ⟨y, rfl⟩ : ∃ y, S.toEuclideanLin y = x := ⟨S⁻¹.toEuclideanLin x, by
+    rw [← LinearMap.comp_apply, ← toLpLin_mul_same,
+      Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det S).1 hSu), toLpLin_one,
+      LinearMap.id_apply]⟩
+  have h0 := hasCrossCov_zero_iff.1 (hA.hasCrossCov_zero (by fun_prop) hV) a y
+  have hadj (v : EuclideanSpace ℝ n) : ⟪a, A v - v⟫ = ⟪A.adjoint a - a, v⟫ := by
+    rw [inner_sub_right, inner_sub_left, ContinuousLinearMap.adjoint_inner_left]
+  simp_rw [hadj] at h0
+  rw [hS, ← hadj, inner_sub_right, sub_eq_zero] at h0
+  exact h0
 
 /-- For square-integrable vectors under a finite measure of mass `r`, the integral of the
 inner product is the trace of the cross-covariance plus `2 - r` times the inner product of

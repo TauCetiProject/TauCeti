@@ -181,7 +181,7 @@ theorem hasGaussianLaw_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {F : Typ
 section TendstoInDistribution
 
 variable {Ω' : ι → Type*} {mΩ' : ∀ i, MeasurableSpace (Ω' i)} {μ : ∀ i, Measure (Ω' i)}
-  [∀ i, IsProbabilityMeasure (μ i)] [IsProbabilityMeasure P] [l.NeBot]
+  [∀ i, IsProbabilityMeasure (μ i)] [IsProbabilityMeasure P]
 
 /-- If real random variables `X n` with Gaussian laws converge in distribution to `Y`, then their
 means and variances converge to those of `Y`. -/
@@ -189,6 +189,8 @@ private lemma tendsto_integral_and_variance_of_tendstoInDistribution {X : ∀ i,
     (h : TendstoInDistribution X l Y μ P) (hX : ∀ n, HasGaussianLaw (X n) (μ n)) :
     Tendsto (fun n ↦ (μ n)[X n]) l (𝓝 P[Y]) ∧
       Tendsto (fun n ↦ Var[X n; μ n]) l (𝓝 Var[Y; P]) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact ⟨tendsto_bot, tendsto_bot⟩
   -- Convergence of the laws alone matters, so work along the filter that it induces on the indices,
   -- which is countably generated because the space of probability measures is metrizable.
   let l' : Filter ι := comap (fun n ↦ ((μ n).map (X n)).toProbabilityMeasure)
@@ -321,37 +323,43 @@ end TendstoInDistribution
 /-- **Means of almost sure limits of Gaussian variables.** If real random variables `X n` with
 Gaussian laws converge almost surely to `Y`, then their means converge to the mean of `Y`. No moment
 assumption is made on `Y`: it has a Gaussian law, hence a mean. -/
-theorem tendsto_integral_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {X : ι → Ω → ℝ}
+theorem tendsto_integral_of_ae_tendsto [l.IsCountablyGenerated] {X : ι → Ω → ℝ}
     {Y : Ω → ℝ} (hX : ∀ n, HasGaussianLaw (X n) P)
     (hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) l (𝓝 (Y ω))) :
-    Tendsto (fun n ↦ P[X n]) l (𝓝 P[Y]) :=
-  let ⟨n₀⟩ := l.nonempty_of_neBot
+    Tendsto (fun n ↦ P[X n]) l (𝓝 P[Y]) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  obtain ⟨n₀⟩ := l.nonempty_of_neBot
   have := (hX n₀).isProbabilityMeasure
-  (tendstoInDistribution_of_ae_tendsto (fun n ↦ (hX n).aemeasurable)
+  exact (tendstoInDistribution_of_ae_tendsto (fun n ↦ (hX n).aemeasurable)
     (aemeasurable_of_tendsto_metrizable_ae l (fun n ↦ (hX n).aemeasurable) hlim)
     hlim).tendsto_integral_of_hasGaussianLaw hX
 
 /-- **Variances of almost sure limits of Gaussian variables.** If real random variables `X n` with
 Gaussian laws converge almost surely to `Y`, then their variances converge to the variance of
 `Y`. No moment assumption is made on `Y`: it has a Gaussian law, hence finite variance. -/
-theorem tendsto_variance_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {X : ι → Ω → ℝ}
+theorem tendsto_variance_of_ae_tendsto [l.IsCountablyGenerated] {X : ι → Ω → ℝ}
     {Y : Ω → ℝ} (hX : ∀ n, HasGaussianLaw (X n) P)
     (hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) l (𝓝 (Y ω))) :
-    Tendsto (fun n ↦ Var[X n; P]) l (𝓝 Var[Y; P]) :=
-  let ⟨n₀⟩ := l.nonempty_of_neBot
+    Tendsto (fun n ↦ Var[X n; P]) l (𝓝 Var[Y; P]) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  obtain ⟨n₀⟩ := l.nonempty_of_neBot
   have := (hX n₀).isProbabilityMeasure
-  (tendstoInDistribution_of_ae_tendsto (fun n ↦ (hX n).aemeasurable)
+  exact (tendstoInDistribution_of_ae_tendsto (fun n ↦ (hX n).aemeasurable)
     (aemeasurable_of_tendsto_metrizable_ae l (fun n ↦ (hX n).aemeasurable) hlim)
     hlim).tendsto_variance_of_hasGaussianLaw hX
 
 /-- **Covariances of almost sure limits of Gaussian pairs.** If the real random variables `X n` and
 `Y n` are jointly Gaussian for each `n` and converge almost surely to `X₀` and `Y₀`, then their
 covariances converge to the covariance of `X₀` and `Y₀`. -/
-theorem tendsto_covariance_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {X Y : ι → Ω → ℝ}
+theorem tendsto_covariance_of_ae_tendsto [l.IsCountablyGenerated] {X Y : ι → Ω → ℝ}
     {X₀ Y₀ : Ω → ℝ} (hXY : ∀ n, HasGaussianLaw (fun ω ↦ (X n ω, Y n ω)) P)
     (hX : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) l (𝓝 (X₀ ω)))
     (hY : ∀ᵐ ω ∂P, Tendsto (fun n ↦ Y n ω) l (𝓝 (Y₀ ω))) :
     Tendsto (fun n ↦ cov[X n, Y n; P]) l (𝓝 cov[X₀, Y₀; P]) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
   obtain ⟨n₀⟩ := l.nonempty_of_neBot
   have := (hXY n₀).isProbabilityMeasure
   -- The covariance is a combination of the variances of `X`, `Y` and `X + Y`.
@@ -393,15 +401,17 @@ theorem isGaussianProcess_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {T E 
 Gaussian laws in a finite-dimensional space converge almost surely to `Y`, then
 `E[g (X n)] → E[g Y]` for every continuous real function `g` of polynomial growth. No domination
 hypothesis is needed. -/
-theorem tendsto_integral_comp_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {F : Type*}
+theorem tendsto_integral_comp_of_ae_tendsto [l.IsCountablyGenerated] {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F]
     [BorelSpace F] {X : ι → Ω → F} {Y : Ω → F} (hX : ∀ n, HasGaussianLaw (X n) P)
     (hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) l (𝓝 (Y ω))) {g : F → ℝ} (hg : Continuous g) {C : ℝ}
     {k : ℕ} (hgC : ∀ x, ‖g x‖ ≤ C * (1 + ‖x‖) ^ k) :
-    Tendsto (fun n ↦ ∫ ω, g (X n ω) ∂P) l (𝓝 (∫ ω, g (Y ω) ∂P)) :=
-  let ⟨n₀⟩ := l.nonempty_of_neBot
+    Tendsto (fun n ↦ ∫ ω, g (X n ω) ∂P) l (𝓝 (∫ ω, g (Y ω) ∂P)) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  obtain ⟨n₀⟩ := l.nonempty_of_neBot
   have := (hX n₀).isProbabilityMeasure
-  (tendstoInDistribution_of_ae_tendsto (fun n ↦ (hX n).aemeasurable)
+  exact (tendstoInDistribution_of_ae_tendsto (fun n ↦ (hX n).aemeasurable)
     (aemeasurable_of_tendsto_metrizable_ae l (fun n ↦ (hX n).aemeasurable) hlim)
     hlim).tendsto_integral_comp_of_hasGaussianLaw hX hg hgC
 

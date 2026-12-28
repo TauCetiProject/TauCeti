@@ -103,8 +103,9 @@ strongly measurable evaluations and paths almost surely continuous on a set `U` 
 Fréchet–Urysohn space, and let `q` hold almost surely. There is a version `Y` of `X` with strongly
 measurable evaluations whose paths almost surely agree with those of `X` on all of `U`. On every
 outcome, either `q` holds and the paths of `Y` and `X` agree on `U`, or the path of `Y` is
-constantly `e₀` on `U`. With a regularity property of the path of `X` as `q`, every path of `Y` is
-regular on `U`. -/
+constantly `e₀` on `U`. So if `q` says that the path of `X` has a property that depends only on its
+values on `U` and that the constant path `e₀` also has, such as `ContDiffOn` on `U`, then every path
+of `Y` has this property. -/
 theorem exists_stronglyMeasurable_eqOn_of_ae_continuousOn {ι : Type*} [TopologicalSpace ι]
     {U : Set ι} [SeparableSpace U] [FrechetUrysohnSpace U] {X : ι → Ω → E}
     (hX : ∀ t, AEStronglyMeasurable (X t) P) (hc : ∀ᵐ ω ∂P, ContinuousOn (X · ω) U) (e₀ : E)

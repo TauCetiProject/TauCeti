@@ -52,9 +52,9 @@ level. It uses no modulus of continuity of the derivative of `X`.
   vector `X t₀`, with the operators `R t` above.
 * `ProbabilityTheory.IsGaussianProcess.exists_isOpen_indepFun_apply_sub`: the local decomposition
   `A t (X t) = X t₀ + Y t`.
-* `ProbabilityTheory.IsGaussianProcess.eq_one_of_indepFun_apply_sub` and
-  `ProbabilityTheory.IsGaussianProcess.differentiableAt_of_eventually_indepFun_apply_sub`:
-  independence alone forces `A t₀ = 1`, and `A` is differentiable at `t₀` if the paths of `X` are.
+* `ProbabilityTheory.IsGaussianProcess.differentiableAt_of_eventually_indepFun_apply_sub`:
+  independence alone makes `A` differentiable at `t₀` if the paths of `X` are. It also forces
+  `A t₀ = 1`, by `TauCeti.HasCrossCov.eq_one_of_indepFun_apply_sub`.
 * `ProbabilityTheory.IsGaussianProcess.contDiffOn_of_indepFun_apply_sub`: if `E` is
   finite-dimensional, the operators `A t` are continuously differentiable in `t` if the paths of `X`
   are.
@@ -217,17 +217,6 @@ private theorem mul_toEuclideanCLM_eq_of_indepFun {X : E → Ω → EuclideanSpa
     (hasCrossCov_clm_apply_left hC A) hS
   rw [← sub_eq_zero.1 (h1.unique h0), map_mul, Φ.apply_symm_apply]
 
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
-/-- **The frame is the identity at the centre.** Let `X` be a Gaussian field and let the covariance
-matrix of `X t₀` be nonsingular. If `A (X t₀) - X t₀` is independent of `X t₀`, then `A = 1`. -/
-theorem eq_one_of_indepFun_apply_sub {X : E → Ω → EuclideanSpace ℝ ι}
-    (hX : IsGaussianProcess X P) {t₀ : E} {S : Matrix ι ι ℝ}
-    (hS : HasCrossCov P (X t₀) (X t₀) S) (hSu : IsUnit S)
-    {A : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
-    (hA : IndepFun (fun ω ↦ A (X t₀ ω) - X t₀ ω) (X t₀) P) : A = 1 :=
-  (hSu.map (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ))).mul_eq_right.1
-    (hX.mul_toEuclideanCLM_eq_of_indepFun hS hS hA)
-
 /-- **The frame is differentiable at the centre.** Let the covariance matrix of `X t₀` be
 nonsingular, and let the paths of the Gaussian field `X` be almost surely differentiable at `t₀`. If
 `A t (X t) - X t₀` is independent of `X t₀` for `t` near `t₀`, then `A` is differentiable at `t₀`:
@@ -343,7 +332,7 @@ theorem fderiv_flip_eq_neg_of_indepFun {X : E → Ω → EuclideanSpace ℝ ι}
     (hR : IndepFun (fun ω ↦ fderiv ℝ (X · ω) t₀ - R (X t₀ ω)) (X t₀) P) :
     (fderiv ℝ A t₀).flip = -R := by
   have := hX.isProbabilityMeasure
-  have hA₀ := hX.eq_one_of_indepFun_apply_sub hS hSu hind.self_of_nhds
+  have hA₀ := hS.eq_one_of_indepFun_apply_sub hSu (hX.aemeasurable t₀) hind.self_of_nhds
   have hA := hX.differentiableAt_of_eventually_indepFun_apply_sub hS hSu hd hind
   let D (ω : Ω) : E →L[ℝ] EuclideanSpace ℝ ι :=
     (A t₀).comp (fderiv ℝ (X · ω) t₀) + (fderiv ℝ A t₀).flip (X t₀ ω)
