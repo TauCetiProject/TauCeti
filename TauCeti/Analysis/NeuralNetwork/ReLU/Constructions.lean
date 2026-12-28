@@ -194,7 +194,7 @@ theorem ReLUNetRealizes.comp {L₁ M k : ℕ} {d₁ : Fin (L₁ + 1) → ℕ} {d
       rw [hg.eq_cons_tail] at hg
       obtain ⟨W, b, g', hg', hgg'⟩ := (reluNetRealizes_cons_iff (by omega)).1 hg
       have hfun : h ∘ g = fun x => (h ∘ g') fun i => max 0 ((W *ᵥ x) i + b i) :=
-        funext fun x => by simp [hgg']
+        funext fun x => by simp [hgg', -Fin.tail_apply_zero]
       rw [hfun]
       refine ((ih hg' (by omega)).comp_relu_affine (by omega) W b).congr_widths (by omega)
         fun i => ?_
@@ -320,7 +320,7 @@ theorem ReLUNetRealizes.parallel {d₁ d₂ : Fin (L + 1) → ℕ} {g₁ : (Fin 
               Fin.natAdd _)) := by
         funext x
         simp only [hg₁, hg₂, hB]
-        congr 2 <;> funext i <;> simp
+        congr 2 <;> funext i <;> simp [-Fin.tail_apply_zero]
       rw [hfun]
       refine key.congr_widths rfl fun i => ?_
       refine Fin.cases ?_ (fun j => ?_) i <;> simp [hin₁, hin₂, Fin.tail]
