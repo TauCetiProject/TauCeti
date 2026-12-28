@@ -94,8 +94,8 @@ theorem congruenceInvariant_matrixLoop_of_discreteModules_of_finite {M : ModuleC
   -- The twist by a matrix `g` is, by definition, the twist by the loop of `g`.
   refine congruenceInvariant_of_forall_exists_iso
     (congruenceInvariant_congr_of_discreteModules_of_finite
-      (cotangentDualLieEquivSl (R := R) n) rfl hM) fun N _ g hg ↦
-    ⟨_, (specialLinearLoopEquiv_mem_loopCongruenceSubgroup_iff _).2 hg, ⟨Iso.refl _⟩⟩
+      (cotangentDualLieEquivSl (R := R) n) rfl hM) fun N hN ↦ ⟨N, hN, fun g hg ↦
+    ⟨_, (specialLinearLoopEquiv_mem_loopCongruenceSubgroup_iff _).2 hg, ⟨Iso.refl _⟩⟩⟩
 
 /-- For every property of discrete `Û`-modules which is stable under twisting by `SLₙ(R⸨t⸩)`, for
 instance discreteness itself, the category of its finitely generated modules is objectwise

@@ -26,6 +26,9 @@ For an alternating form `ω`, the symmetric form `ω ⊗ ω` pairs `x ⊗ y - y 
 `2 ω(x, y)²` (`LinearMap.BilinForm.tmul_apply_tmul_sub_tmul_self`), so it is not alternating as
 soon as `2 ω(x, y)² ≠ 0`, for instance over a domain with `2 ≠ 0` and `ω(x, y) ≠ 0`.
 
+The tensor product is compatible with composing the second form with linear maps
+(`LinearMap.BilinForm.tmul_compl₁₂`).
+
 The Gram matrix of a tensor product of two forms in a product basis is the Kronecker product of
 their Gram matrices (`LinearMap.BilinForm.toMatrix_tmul`). The tensor product of two
 nondegenerate forms is nondegenerate when the second module is projective
@@ -80,6 +83,17 @@ theorem IsSymm.tmul_isAlt {B : BilinForm A M} {C : BilinForm R N}
   have h := congr(TensorProduct.AlgebraTensorModule.rid R A A $(BilinMap.tmul_isAlt hB.eq hC x))
   rw [map_zero] at h
   exact h
+
+/-- Composing the second factor of a tensor product of forms with linear maps on both sides is
+composing the tensor product form with the maps they induce on the tensor products. -/
+@[simp]
+theorem tmul_compl₁₂ {N' : Type*} [AddCommMonoid N'] [Module R N'] (B : BilinForm A M)
+    (C : BilinForm R N) (f g : N' →ₗ[R] N) :
+    B.tmul (C.compl₁₂ f g) =
+      (B.tmul C).compl₁₂ (TensorProduct.AlgebraTensorModule.lTensor A M f)
+        (TensorProduct.AlgebraTensorModule.lTensor A M g) := by
+  ext
+  simp
 
 section Pure
 

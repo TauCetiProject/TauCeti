@@ -20,7 +20,7 @@ object, allowing the bound to depend on the object.
 Equivariant functors preserve this property, and fully faithful equivariant functors
 reflect it. Consequently it is invariant under equivariant equivalence and restricts
 to invariant full subcategories. It also passes to the restriction of the action along a
-homomorphism of groups which is compatible with the families of subgroups
+homomorphism of groups which carries, for every positive `N`, some `K' N'` with `0 < N'` into `K N`
 (`congruenceInvariant_of_forall_exists_iso`). Equivariance uses Mathlib's `Functor.LeftLinear`;
 restriction uses the native full-subcategory action.
 
@@ -118,18 +118,19 @@ lemma IsObjectwiseCongruenceInvariant.of_fullyFaithful
   intro X
   exact congruenceInvariant_of_map F (h (F.obj X))
 
-/-- Congruence invariance passes from an action of `H` to an action of another group `H'` if each
-element of `K' N` moves the object, up to isomorphism, as some element of `K N` does. For instance,
-it passes to the restriction of an action along a homomorphism `f : H' →* H` which carries `K' N`
-into `K N`. -/
+/-- Congruence invariance passes from an action of `H` to an action of another group `H'` if for
+every positive `N` there is a positive `N'` such that each element of `K' N'` moves the object, up
+to isomorphism, as some element of `K N` does. For instance, it passes to the restriction of an
+action along a homomorphism `f : H' →* H` which carries some `K' N'` into each `K N`. -/
 lemma congruenceInvariant_of_forall_exists_iso {H' : Type*} [Group H'] {K' : ℕ → Subgroup H'}
     [MonoidalLeftAction (Discrete H') C] {X : C} (hX : congruenceInvariant K X)
-    (h : ∀ N, 0 < N → ∀ g' ∈ K' N, ∃ g ∈ K N,
+    (h : ∀ N, 0 < N → ∃ N', 0 < N' ∧ ∀ g' ∈ K' N', ∃ g ∈ K N,
       Nonempty ((Discrete.mk g') ⊙ₗ X ≅ (Discrete.mk g) ⊙ₗ X)) :
     congruenceInvariant K' X := by
   obtain ⟨N, hN, hX⟩ := hX
-  refine ⟨N, hN, fun g' hg' => ?_⟩
-  obtain ⟨g, hg, ⟨i⟩⟩ := h N hN g' hg'
+  obtain ⟨N', hN', h⟩ := h N hN
+  refine ⟨N', hN', fun g' hg' => ?_⟩
+  obtain ⟨g, hg, ⟨i⟩⟩ := h g' hg'
   exact (hX g hg).map i.trans
 
 /-- Objectwise congruence invariance is independent of an equivariant presentation of
