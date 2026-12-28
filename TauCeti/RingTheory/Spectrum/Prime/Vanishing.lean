@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Spectrum.Prime.GenericFreeness
+import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Smooth.Quotient
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
@@ -64,11 +65,8 @@ theorem subsingleton_tensorProduct_of_le_smul_top {p : PrimeSpectrum A} {N : Sub
     simpa only [f, ← LinearMap.baseChange_eq_lTensor] using this
   have hg : Function.Surjective g := LinearMap.baseChange_surjective A' N.mkQ_surjective
   have hfg : LinearMap.ker g = LinearMap.range f := by
-    have hex := lTensor_exact A' (LinearMap.exact_subtype_mkQ N) N.mkQ_surjective
-    rw [LinearMap.exact_iff] at hex
-    ext x
-    simpa only [f, g, LinearMap.mem_ker, LinearMap.mem_range, ← LinearMap.baseChange_eq_lTensor]
-      using SetLike.ext_iff.mp hex x
+    change LinearMap.ker (N.mkQ.baseChange A') = N.baseChange A'
+    rw [LinearMap.ker_baseChange, Submodule.ker_mkQ]
   have hle : LinearMap.range f ≤ m • ⊤ := by
     have hbc : N.baseChange A' ≤ m • ⊤ := by
       simpa only [A', m, Submodule.baseChange_smul, Submodule.baseChange_top,

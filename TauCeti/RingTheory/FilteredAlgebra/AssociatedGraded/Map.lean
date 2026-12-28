@@ -103,16 +103,15 @@ associated gradeds. -/
 theorem mapAssociatedGraded_surjective
     (hs : ∀ p, G p ≤ (F p).map f.toLinearMap ⊔ G (p - 1)) :
     Function.Surjective (f.mapAssociatedGraded hf hF hG) := by
-  have hr : (⨆ p, LinearMap.range (symbol G hG p)) ≤
-      (f.mapAssociatedGraded hf hF hG).range.toSubmodule := by
-    refine iSup_le fun p ↦ ?_
-    rintro _ ⟨c, rfl⟩
+  intro x
+  rw [← AlgHom.mem_range]
+  induction x using AssociatedGraded.induction with
+  | add x y hx hy => exact add_mem hx hy
+  | symbol p c =>
     obtain ⟨a, ha, z, hz, hac⟩ := Submodule.mem_sup.mp (hs p c.property)
     obtain ⟨b, hb, rfl⟩ := Submodule.mem_map.mp ha
     refine (AlgHom.mem_range _).mpr ⟨symbol F hF p ⟨b, hb⟩, ?_⟩
     rw [mapAssociatedGraded_symbol, symbol_eq_symbol_iff]
     simpa [← hac] using (G (p - 1)).neg_mem hz
-  intro x
-  exact hr (iSup_range_symbol hG ▸ Submodule.mem_top)
 
 end AlgHom

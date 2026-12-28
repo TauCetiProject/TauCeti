@@ -13,13 +13,12 @@ public import TauCeti.AlgebraicGeometry.Geometrically.Connected
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.OpenSubgroup
 public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
-import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
+import TauCeti.AlgebraicGeometry.GroupScheme.Translation
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
-import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 
 /-!
 # The identity component of a group scheme
@@ -44,6 +43,11 @@ form a subgroup of finite index in the rational points
 (`CategoryTheory.Grp.finiteIndex_identityComponentPoints`), and a rational point that is an
 `n`-th power of a rational point for every `n > 0` lies in the identity component
 (`CategoryTheory.Grp.mem_identityComponentPoints_of_forall_exists_pow_eq`).
+
+More generally, an open subscheme whose underlying set is the connected component of the identity
+is an open subgroup scheme (`CategoryTheory.Grp.isOpenSubgroup_of_coe_eq_connectedComponent`), and a
+homomorphism maps the connected component of the identity into that of its target
+(`CategoryTheory.Grp.apply_mem_connectedComponent`).
 
 ## Main declarations
 
@@ -93,19 +97,6 @@ private theorem range_mul_inv_subset (f : H ⟶ G) [IsOpenImmersion f.hom.hom.le
   rw [this, Over.comp_left]
   exact Scheme.Hom.range_comp_subset_range _ _
 
-/-- Over a field, translation `(g, t) ↦ σ(t) * g` by a `T`-point `σ` of `G` is an open map
-`G × T ⟶ G`: it is the first projection after the automorphism `TauCeti.leftTranslationProd σ`. -/
-private theorem isOpenMap_mul_fst {T : Over (Spec (.of k))} (σ : T ⟶ G.X) :
-    IsOpenMap ((snd G.X T ≫ σ) * fst G.X T).left := by
-  have : UniversallyOpen (fst G.X T).left := by
-    rw [Over.fst_left]
-    infer_instance
-  have : IsIso (TauCeti.leftTranslationProd σ).hom.left := by
-    rw [← Over.forget_map]
-    infer_instance
-  rw [← TauCeti.leftTranslationProd_hom_fst σ, Over.comp_left]
-  exact Scheme.Hom.isOpenMap _
-
 /-- Over a field, the image of a homomorphism of group schemes that is an open immersion is
 closed: an open subgroup scheme is also closed. -/
 theorem isClosed_range_of_isOpenImmersion (f : H ⟶ G) [IsOpenImmersion f.hom.hom.left] :
@@ -129,7 +120,7 @@ theorem isClosed_range_of_isOpenImmersion (f : H ⟶ G) [IsOpenImmersion f.hom.h
       ← Over.comp_left, lift_fst]
   have hopen := f.hom.hom.left.isOpenEmbedding.isOpen_range
   have hp : p ∈ closure (l.left ⁻¹' Set.range f.hom.hom.left) :=
-    (isOpenMap_mul_fst σ).preimage_closure_subset_closure_preimage
+    (TauCeti.AlgebraicGeometry.isOpenMap_mul_fst σ).preimage_closure_subset_closure_preimage
       (by rwa [Set.mem_preimage, hlp])
   obtain ⟨w, hw⟩ := mem_closure_iff.mp hp _
     ((fst G.X T).left.continuous.isOpen_preimage _ hopen) hsp
@@ -194,6 +185,14 @@ private instance geometricallyConnected_identityOpen :
 
 private theorem isOpenSubgroup_identityOpen : G.IsOpenSubgroup (identityOpen G) :=
   isOpenSubgroup_of_eq_connectedComponent (coe_identityOpen G) inferInstance
+
+/-- An open subscheme of a group scheme locally of finite type over a field whose underlying set is
+the connected component of the identity is an open subgroup scheme. -/
+theorem isOpenSubgroup_of_coe_eq_connectedComponent {U : G.X.left.Opens}
+    (hU : (U : Set G.X.left) = connectedComponent (Over.pointValue η[G.X])) :
+    G.IsOpenSubgroup U :=
+  (TopologicalSpace.Opens.ext (hU.trans (coe_identityOpen G).symm) :
+    U = identityOpen G) ▸ isOpenSubgroup_identityOpen G
 
 /-- The identity component of a group scheme locally of finite type over a field, equipped with
 its open subscheme structure and the induced group law. -/
@@ -376,13 +375,7 @@ instance isIso_identityComponentLift {H : Grp (Over (Spec (.of k)))} [Preconnect
       exact Set.mem_range_self y
     refine ⟨z, G.identityComponentι.hom.hom.left.isOpenEmbedding.injective ?_⟩
     rw [← hz, ← Scheme.Hom.comp_apply, hc]
-  have : IsIso (G.identityComponentLift f).hom.hom.left :=
-    (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, inferInstance⟩
-  -- The forgetful functor `Grp ⥤ Mon ⥤ Over ⥤ Scheme` reflects isomorphisms.
-  have : IsIso ((Grp.forget₂Mon _ ⋙ Mon.forget _ ⋙ Over.forget _).map
-      (G.identityComponentLift f)) :=
-    inferInstanceAs (IsIso (G.identityComponentLift f).hom.hom.left)
-  exact isIso_of_reflects_iso _ (Grp.forget₂Mon _ ⋙ Mon.forget _ ⋙ Over.forget _)
+  exact isIso_of_isOpenImmersion_of_surjective _
 
 /-- The identity component is a normal subgroup scheme: conjugation `(g, h) ↦ g * h * g⁻¹` maps
 `G × G⁰` into `G⁰`. -/
@@ -452,6 +445,14 @@ instance smooth_identityComponent [Smooth G.X.hom] : Smooth G.identityComponent.
 
 instance isProper_identityComponent [IsProper G.X.hom] : IsProper G.identityComponent.X.hom :=
   Over.w G.identityComponentι.hom.hom ▸ inferInstance
+
+/-- A homomorphism of group schemes over a field maps the connected component of the identity
+into the connected component of the identity. -/
+theorem apply_mem_connectedComponent {H : Grp (Over (Spec (.of k)))} (f : G ⟶ H) {c : G.X.left}
+    (hc : c ∈ connectedComponent (Over.pointValue η[G.X])) :
+    f.hom.hom.left c ∈ connectedComponent (Over.pointValue η[H.X]) := by
+  have := f.hom.hom.left.continuous.mapsTo_connectedComponent _ hc
+  rwa [← Over.pointValue_comp, IsMonHom.one_hom] at this
 
 end
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Funext
+public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Perfect
 import TauCeti.RingTheory.MvPolynomial.Prime
 
@@ -22,6 +23,10 @@ detecting ambient polynomial order inside any nonempty open set. Applied to `p -
 that a polynomial whose evaluation is constant near a point is a constant polynomial.
 The algebraic input is Mathlib's `MvPolynomial.funext_set`. In particular, vanishing on a nonempty
 relatively open piece of the diagonal `x i = x j` implies divisibility by `X i - X j`.
+
+Transporting along the coordinates of a finite basis `b` of a topological module `E`, two
+polynomials whose evaluations at `b.repr x` agree for every `x` in a nonempty open subset of `E`
+are equal (`Module.Basis.mvPolynomial_funext_of_isOpen`).
 -/
 
 public section
@@ -90,3 +95,30 @@ theorem X_sub_X_dvd_of_vanishesOn (P : MvPolynomial σ R) {i j : σ}
   simpa only [map_zero] using eq_C_of_eventually_eval_eq hEval
 
 end MvPolynomial
+
+namespace Module.Basis
+
+variable {ι R E : Type*} [Finite ι] [CommRing R] [IsDomain R] [TopologicalSpace R]
+  [T1Space R] [PerfectSpace R] [AddCommMonoid E] [Module R E] [TopologicalSpace E]
+  [ContinuousAdd E] [ContinuousSMul R E]
+
+/-- Two polynomials in the coordinates of a finite basis `b` of a topological module `E` are equal
+once their evaluations at the coordinates `b.repr x` agree for every `x` in a nonempty open subset
+of `E`. -/
+theorem mvPolynomial_funext_of_isOpen (b : Module.Basis ι R E) {p q : MvPolynomial ι R}
+    {s : Set E} (hs : IsOpen s) (hs_ne : s.Nonempty)
+    (heq : ∀ x ∈ s, MvPolynomial.eval (b.repr x) p = MvPolynomial.eval (b.repr x) q) :
+    p = q := by
+  obtain ⟨x₀, hx₀⟩ := hs_ne
+  have hg : Continuous b.equivFun.symm := LinearMap.continuous_on_pi b.equivFun.symm.toLinearMap
+  have h : ∀ᶠ y in 𝓝 (b.equivFun x₀), MvPolynomial.eval y (p - q) = 0 := by
+    filter_upwards [(hs.preimage hg).mem_nhds (by rwa [Set.mem_preimage,
+      LinearEquiv.symm_apply_apply])] with y hy
+    have hrepr : ⇑(b.repr (b.equivFun.symm y)) = y := by
+      ext i
+      rw [← b.equivFun_apply, LinearEquiv.apply_symm_apply]
+    rw [map_sub, sub_eq_zero, ← hrepr]
+    exact heq _ hy
+  simpa [sub_eq_zero] using MvPolynomial.eq_C_of_eventually_eval_eq h
+
+end Module.Basis

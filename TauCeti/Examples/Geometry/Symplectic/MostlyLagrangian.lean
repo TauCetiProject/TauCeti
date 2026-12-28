@@ -95,7 +95,7 @@ theorem isMostlyLagrangian_zeroSection_union_fiber (q : M) :
   have hclosed :
       IsClosed (range (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))) := by
     rw [← isOpen_compl_iff, ← zeroSectionCompl_eq_compl_range]
-    exact isOpen_zeroSectionCompl _ _
+    exact isOpen_zeroSectionCompl ℝ _ _
   have : T1Space M := I.t1Space M
   have hfiber := CotangentBundle.isLagrangianEmbedding_fiber (I := I) q
   have hclosed' := (FiberBundle.totalSpaceMk_isClosedEmbedding (F := E →L[ℝ] ℝ)

@@ -32,6 +32,10 @@ limit law has no zeros, the distinguished logarithms converge, and
 of `Y 1`. This tends to `1` as `t → 0`. The index filter need not be countably generated: the space
 of laws on `ℝ` is metrizable, so sequences of indices suffice.
 
+Conversely, if `Y` is known to be a Lévy process in law, then the finite-dimensional laws of the
+`X i` converge to those of `Y` as soon as the laws at time `1` do, again by the convergence of the
+distinguished logarithms.
+
 If moreover almost every path of `X i` converges locally uniformly to that of `Y`, and the paths of
 the `X i` are almost surely càdlàg, then so are those of `Y`, which is then a Lévy process. This is
 how the compensated sum of the small jumps of a Lévy process, a limit of processes with finitely
@@ -41,6 +45,8 @@ seen to be Lévy processes.
 ## Main results
 
 * `TauCeti.IsLevyProcessInLaw.of_tendstoInDistribution`: limits of finite-dimensional laws.
+* `TauCeti.IsLevyProcessInLaw.tendstoInDistribution_finset`: convergence of the finite-dimensional
+  laws from convergence of the laws at time `1`.
 * `TauCeti.IsLevyProcessInLaw.of_tendstoInMeasure`: limits in probability at every time.
 * `TauCeti.IsLevyProcess.of_ae_tendstoLocallyUniformly`: almost sure locally uniform limits.
 
@@ -65,6 +71,20 @@ variable {Ω : ι → Type*} {Ω' : Type*} [∀ i, MeasurableSpace (Ω i)] [Meas
   {P : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)] {Q : Measure Ω'}
   [IsProbabilityMeasure Q] {X : ∀ i, ℝ≥0 → Ω i → ℝ} {Y : ℝ≥0 → Ω' → ℝ}
 
+omit [l.NeBot] in
+/-- If the laws at time `1` of the Lévy processes in law `X i` converge to a law `ν` whose
+characteristic function has no zeros, then their characteristic functions at every time converge,
+because the distinguished logarithms do. -/
+private theorem tendsto_charFun_map_of_tendsto (hX : ∀ i, IsLevyProcessInLaw (X i) (P i))
+    {ν : ProbabilityMeasure ℝ} (hν : ∀ u, charFun (ν : Measure ℝ) u ≠ 0)
+    (h : Tendsto (fun i ↦ ((P i).map (X i 1)).toProbabilityMeasure) l (𝓝 ν)) (t : ℝ≥0) (u : ℝ) :
+    Tendsto (fun i ↦ charFun ((P i).map (X i t)) u) l
+      (𝓝 (cexp (t * distLog (charFun (ν : Measure ℝ)) u))) := by
+  have hlog := tendstoLocallyUniformly_distLog (fun i ↦ continuous_charFun_of_opensMeasurableSpace)
+    (fun i ↦ by simp) (fun i ↦ (hX i).charFun_map_ne_zero 1) hν (tendstoLocallyUniformly_charFun h)
+  simpa only [(hX _).charFun_map_eq_cexp_mul_distLog t u] using
+    ((hlog.tendsto_at u).const_mul (t : ℂ)).cexp
+
 /-- The law at time `1` determines the characteristic functions of a limit of Lévy processes in law
 at every time, as it does for a Lévy process in law. -/
 private theorem charFun_map_eq_of_tendstoInDistribution
@@ -84,13 +104,9 @@ private theorem charFun_map_eq_of_tendstoInDistribution
   have ht : TendstoInDistribution (fun k ↦ X (n k) t) atTop (Y t) (fun k ↦ P (n k)) Q :=
     ⟨fun k ↦ (h t).forall_aemeasurable _, (h t).aemeasurable_limit,
       (continuous_snd.tendsto y).comp hseq⟩
-  have hdiv (k : ℕ) := (hX (n k)).isInfinitelyDivisible_map 1
-  have hlog := tendstoLocallyUniformly_distLog (fun k ↦ continuous_charFun_of_opensMeasurableSpace)
-    (fun k ↦ by simp) (fun k ↦ (hdiv k).charFun_ne_zero)
-    (charFun_ne_zero_of_tendsto h1 hdiv) (tendstoLocallyUniformly_charFun h1)
-  refine tendsto_nhds_unique (ht.tendsto_charFun u) ?_
-  simp_rw [(hX _).charFun_map_eq_cexp_mul_distLog t u]
-  exact (hlog.tendsto_at u).const_mul _ |>.cexp
+  exact tendsto_nhds_unique (ht.tendsto_charFun u) <| tendsto_charFun_map_of_tendsto
+    (fun k ↦ hX (n k))
+    (charFun_ne_zero_of_tendsto h1 fun k ↦ (hX (n k)).isInfinitelyDivisible_map 1) h1 t u
 
 /-- The increments of a limit of Lévy processes in law are stationary. -/
 private theorem map_sub_eq_of_tendstoInDistribution (hX : ∀ i, IsLevyProcessInLaw (X i) (P i))
@@ -135,6 +151,33 @@ theorem IsLevyProcessInLaw.of_tendstoInDistribution (hX : ∀ i, IsLevyProcessIn
       exact funext (charFun_map_eq_of_tendstoInDistribution hX heval (t - s))
     · simpa using (by fun_prop : Continuous fun t : ℝ≥0 ↦
         cexp (t * distLog (charFun (Q.map (Y 1))) u)).tendsto 0
+
+omit [l.NeBot] in
+/-- **Convergence of the finite-dimensional laws of Lévy processes.** If the laws at time `1` of the
+Lévy processes in law `X i` converge to that of a Lévy process in law `Y`, then so do all their
+finite-dimensional laws. The processes may live on different probability spaces. -/
+theorem IsLevyProcessInLaw.tendstoInDistribution_finset (hX : ∀ i, IsLevyProcessInLaw (X i) (P i))
+    (hY : IsLevyProcessInLaw Y Q) (h : TendstoInDistribution (fun i ↦ X i 1) l (Y 1) P Q)
+    (I : Finset ℝ≥0) :
+    TendstoInDistribution (fun i ω (t : I) ↦ X i t ω) l (fun ω (t : I) ↦ Y t ω) P Q := by
+  have heval (t : ℝ≥0) : TendstoInDistribution (fun i ↦ X i t) l (Y t) P Q := by
+    refine ⟨fun i ↦ (hX i).aemeasurable t, hY.aemeasurable t, ?_⟩
+    -- The space of laws is metrizable, so sequences of indices suffice, even if `l` is not
+    -- countably generated.
+    let F (i : ι) := ((P i).map (X i 1)).toProbabilityMeasure
+    refine Tendsto.mono_left (tendsto_of_seq_tendsto fun n hn ↦ ?_) h.tendsto.le_comap
+    have h1 : Tendsto (F ∘ n) atTop (𝓝 (Q.map (Y 1)).toProbabilityMeasure) :=
+      tendsto_comap.comp hn
+    refine ProbabilityMeasure.tendsto_of_tendsto_charFun fun u ↦ ?_
+    simpa [hY.charFun_map_eq_cexp_mul_distLog t u] using
+      tendsto_charFun_map_of_tendsto (ν := (Q.map (Y 1)).toProbabilityMeasure)
+        (fun k ↦ hX (n k)) (hY.charFun_map_ne_zero 1) h1 t u
+  refine HasIndepIncrements.tendstoInDistribution_finset (fun i ↦ (hX i).hasIndepIncrements)
+    hY.hasIndepIncrements (fun i ↦ (hX i).ae_eval_zero) hY.ae_eval_zero (fun s t hst ↦ ?_) I
+  obtain ⟨r, rfl⟩ := exists_add_of_le hst
+  exact (heval r).congr_map (fun i ↦ ((hX i).aemeasurable _).sub ((hX i).aemeasurable s))
+    ((hY.aemeasurable _).sub (hY.aemeasurable s))
+    (.of_forall fun i ↦ ((hX i).map_eval_add_sub s r).symm) (hY.map_eval_add_sub s r).symm
 
 end Distribution
 

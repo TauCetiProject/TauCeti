@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.GroupAction.FixedPoints
 public import TauCeti.GroupTheory.GroupAction.SubMulAction
 import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Topology of fixed points
@@ -67,6 +68,9 @@ connected component of the fixed set onto the component through the image point.
   points `SubMulAction.fixedPoints`, since it acts trivially on them.
 * `Homeomorph.image_connectedComponentIn_fixedPoints`: an equivariant homeomorphism carries each
   connected component of the fixed set onto the connected component through the image point.
+* `MonoidHom.connectedComponentIn_preimage_fixedPoints`: for an equivariant homomorphism
+  with totally disconnected kernel, the component through a fixed lift in the preimage of
+  the fixed locus agrees with its component in the fixed locus upstairs.
 -/
 
 public section
@@ -292,3 +296,41 @@ theorem image_connectedComponentIn_fixedPoints {K M N : Type*} [Monoid K] [Topol
   exact ψ.image_connectedComponentIn hx
 
 end Homeomorph
+
+open Set
+
+namespace MonoidHom
+
+variable {M G H : Type*} [Monoid M] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [MulOneClass H] [MulAction M G] [ContinuousConstSMul M G] [MulAction M H]
+
+/-- If a preconnected set lies over fixed points and contains a fixed point, the entire
+set is fixed. Each displacement is constant because it varies continuously in the kernel. -/
+theorem subset_fixedPoints_of_isPreconnected (f : G →* H) (hf : ∀ (m : M) x, f (m • x) = m • f x)
+    (hk : IsTotallyDisconnected (f.ker : Set G)) {s : Set G} (hs : IsPreconnected s)
+    (himage : MapsTo f s (fixedPoints M H)) {x : G} (hx : x ∈ s) (hfix : x ∈ fixedPoints M G) :
+    s ⊆ fixedPoints M G := by
+  intro y hy m
+  let d : G → G := fun z ↦ z⁻¹ * (m • z)
+  have hd : Continuous d := continuous_inv.mul (continuous_const_smul m)
+  have hker : d '' s ⊆ (f.ker : Set G) :=
+    image_subset_iff.mpr fun z hz ↦ f.eq_iff.mp ((hf m z).trans (himage hz m))
+  have he := hk _ hker (hs.image d hd.continuousOn) (mem_image_of_mem d hy)
+    (mem_image_of_mem d hx)
+  exact (inv_mul_eq_one.mp (he.trans (by simp [d, hfix m]))).symm
+
+/-- The component through a fixed lift in the preimage of the fixed locus coincides with
+its component in the fixed locus upstairs. No topology on the target is required. -/
+theorem connectedComponentIn_preimage_fixedPoints (f : G →* H)
+    (hf : ∀ (m : M) x, f (m • x) = m • f x) (hk : IsTotallyDisconnected (f.ker : Set G))
+    {x : G} (hx : x ∈ fixedPoints M G) :
+    connectedComponentIn (f ⁻¹' fixedPoints M H) x = connectedComponentIn (fixedPoints M G) x := by
+  have hsub : fixedPoints M G ⊆ f ⁻¹' fixedPoints M H := by
+    intro y hy m
+    rw [← hf, hy m]
+  have hmem := mem_connectedComponentIn (hsub hx)
+  refine (TauCeti.connectedComponentIn_eq_of_mem_of_subset hsub hmem ?_).symm
+  exact f.subset_fixedPoints_of_isPreconnected hf hk isPreconnected_connectedComponentIn
+    (connectedComponentIn_subset _ _) hmem hx
+
+end MonoidHom

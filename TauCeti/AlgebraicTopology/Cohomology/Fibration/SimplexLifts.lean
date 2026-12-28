@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Additivity.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.SerreLocalSystem
+public import TauCeti.AlgebraicTopology.Cohomology.SimplicialSpace.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Pullback
 public import TauCeti.AlgebraicTopology.Singular.Fibration.SimplexLifts
 import TauCeti.Topology.Homotopy.SerreFibration.MappingSpace
@@ -90,7 +91,7 @@ variable {E B : TopCat.{u}} (p : E ⟶ B) {C : Type*} [Category.{v} C] [HasCopro
 /-- The cohomology in degree `q` of the simplicial space of lifts of singular simplices along
 `p : E ⟶ B`, as a cosimplicial module. -/
 abbrev simplexLiftsCohomology : CosimplicialObject (ModuleCat.{v} k) :=
-  p.simplexLifts.rightOp ⋙ TauCeti.singularCohomologyFunctor R k M q
+  p.simplexLifts.singularCohomologyModule R k M q
 
 variable {M} {M' M'' : C}
 
@@ -268,6 +269,16 @@ theorem cochainsToSimplexLiftsCohomologyApp_comp {n : SimplexCategory}
       ModuleCat.ofHom (cochainsEval _ σ) ≫ initialVertexRestriction hp R k M q σ :=
   Fan.IsLimit.fac (p.isLimitFanSimplexLiftsCohomology R k M q n) _ σ
 
+/-- The class of a cochain `c` restricts, on the lifts of a singular simplex `σ`, to the pullback of
+the value of `c` at `σ` along evaluation at the initial vertex. -/
+lemma singularCohomologyMap_simplexLiftsι_cochainsToSimplexLiftsCohomologyApp {n : SimplexCategory}
+    (σ : (TopCat.toSSet.obj B).obj (op n))
+    (c : (cochains (serreFiberCohomologyLocalSystem hp R k M q)).obj n) :
+    _root_.TopCat.singularCohomologyMap (p.simplexLiftsι σ) q
+        (cochainsToSimplexLiftsCohomologyApp hp R k M q n c) =
+      initialVertexRestriction hp R k M q σ (cochainsEval _ σ c) :=
+  ConcreteCategory.congr_hom (cochainsToSimplexLiftsCohomologyApp_comp hp R k M q σ) c
+
 /-- **Cochains with values in the cohomology of the fibres, and the cohomology of lifts.** The map
 of cosimplicial modules sending a cochain `c` of the base with values in the local system of fibre
 cohomology to the class on the simplicial space of lifts which restricts, on the lifts of a singular
@@ -305,11 +316,8 @@ instance isIso_cochainsToSimplexLiftsCohomology :
     IsIso (cochainsToSimplexLiftsCohomology hp R k M q) := by
   have (n : SimplexCategory) : IsIso ((cochainsToSimplexLiftsCohomology hp R k M q).app n) := by
     rw [cochainsToSimplexLiftsCohomology_app, ConcreteCategory.isIso_iff_bijective]
-    have happ (c) (σ : (TopCat.toSSet.obj B).obj (op n)) :
-        _root_.TopCat.singularCohomologyMap (p.simplexLiftsι σ) q
-            (cochainsToSimplexLiftsCohomologyApp hp R k M q n c) =
-          initialVertexRestriction hp R k M q σ (cochainsEval _ σ c) :=
-      ConcreteCategory.congr_hom (cochainsToSimplexLiftsCohomologyApp_comp hp R k M q σ) c
+    have happ (c) (σ : (TopCat.toSSet.obj B).obj (op n)) :=
+      singularCohomologyMap_simplexLiftsι_cochainsToSimplexLiftsCohomologyApp hp R k M q σ c
     refine ⟨fun c d h ↦ cochains_ext _ fun σ ↦ ?_, fun y ↦ ?_⟩
     · refine ((ConcreteCategory.isIso_iff_bijective _).1
         (isIso_initialVertexRestriction hp R k M q σ)).1 ?_

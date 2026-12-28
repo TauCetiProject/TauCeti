@@ -21,8 +21,11 @@ A finite étale `S`-scheme `T` equivariant for `φ` has an endomorphism `F` over
 cartesian square. The `n`-fold absolute Frobenius of `T` factors uniquely as `G ≫ F` with `G` over
 `ψ` (`TauCeti.FiniteEtaleScheme.Equivariant.complementAct`). This `G` commutes with `F`
 (`TauCeti.FiniteEtaleScheme.Equivariant.act_complementAct_comm`), it makes `T` equivariant for `ψ`,
-and morphisms commuting with `F` commute with `G`. Hence the finite étale schemes equivariant for
-`φ` and those equivariant for `ψ` form equivalent categories
+and morphisms commuting with `F` commute with `G`
+(`TauCeti.FiniteEtaleScheme.Equivariant.complementAct_comp_hom_left`); for morphisms to `T` from
+any scheme with such a factorization of its Frobenius, the converse is
+`TauCeti.FiniteEtaleScheme.Equivariant.comp_act_eq_of_comp_complementAct_eq`. Hence the finite étale
+schemes equivariant for `φ` and those equivariant for `ψ` form equivalent categories
 (`TauCeti.FiniteEtaleScheme.Equivariant.complementEquivalence`).
 
 Conversely, let `T` be étale over `S`, and let `F` be an endomorphism of `T` over `φ` whose
@@ -109,6 +112,28 @@ theorem act_complementAct_comm (hφψ : φ ≫ ψ = S.iterateFrobenius p hS n) :
   apply T.isPullback.hom_ext
   · rw [Category.assoc, complementAct_act, Scheme.iterateFrobenius_naturality]
   · rw [Category.assoc, complementAct_hom, act_hom_assoc, hφψ, Scheme.iterateFrobenius_naturality]
+
+/-- **Commuting with one half of the Frobenius.** Let `u : Q ⟶ T` be a morphism to a scheme
+equivariant for `φ`, and let `F ≫ G` be the `n`-fold Frobenius of `Q`, with `F` lying over `φ`. If
+`u` commutes with the endomorphisms `G` and `complementAct` over `ψ`, it commutes with `F` and the
+endomorphism over `φ`. -/
+theorem comp_act_eq_of_comp_complementAct_eq {Q : Scheme.{u}} {F G : Q ⟶ Q}
+    (u : Q ⟶ T.cover.obj.left) (hF : F ≫ u ≫ T.cover.obj.hom = u ≫ T.cover.obj.hom ≫ φ)
+    (hG : G ≫ u = u ≫ T.complementAct hψφ) (hFG : F ≫ G = Q.iterateFrobenius p
+      (Scheme.natCast_eq_zero_of_hom (u ≫ T.cover.obj.hom) hS) n) : F ≫ u = u ≫ T.act := by
+  have hu : F ≫ u ≫ T.complementAct hψφ = u ≫ T.cover.obj.left.iterateFrobenius p
+      (Scheme.natCast_eq_zero_of_hom T.cover.obj.hom hS) n := by
+    rw [← hG, reassoc_of% hFG, Scheme.iterateFrobenius_naturality]
+  -- On the image of `u` the other composite of `T.act` and `complementAct` is the Frobenius too.
+  have hact : u ≫ T.act ≫ T.complementAct hψφ = F ≫ u ≫ T.complementAct hψφ := by
+    apply T.isPullback.hom_ext
+    · rw [hu, Category.assoc, Category.assoc, Category.assoc, complementAct_act,
+        Scheme.iterateFrobenius_naturality]
+    · simp only [Category.assoc, complementAct_hom, act_hom_assoc]
+      rw [reassoc_of% hF]
+  apply (T.isPullback_complementAct hψφ).hom_ext
+  · rw [Category.assoc, Category.assoc, hact]
+  · rw [Category.assoc, Category.assoc, act_hom, hF]
 
 /-- Morphisms of schemes equivariant for `φ` commute with the endomorphisms over `ψ`. -/
 @[reassoc (attr := simp)]
