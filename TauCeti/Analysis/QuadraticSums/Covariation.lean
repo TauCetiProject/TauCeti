@@ -40,6 +40,8 @@ set bounded away from `0` split off independently of the rest of the process.
   grids from `s` to `t` whose mesh tends to zero.
 * `BoundedVariationOn.tendsto_sum_mul_grid`: convergence along the uniform grids
   `s + k (t - s) / (n + 1)`, `k ≤ n + 1`.
+* `TauCeti.sum_mul_self_grid_eq`: if every increment of `f` over a uniform grid is `0` or `1`, the
+  squared increments add up to `f t - f s`.
 
 ## Implementation notes
 
@@ -336,3 +338,32 @@ theorem tendsto_sum_mul_grid (hfv : BoundedVariationOn f (Icc s t)) (hf : IsCadl
   simpa only [hgrid] using h
 
 end BoundedVariationOn
+
+namespace TauCeti
+
+/-- If the increment of `f` over every cell of a uniform grid of `[s, t]` is `0` or `1`, the squared
+increments add up to `f t - f s`. -/
+theorem sum_mul_self_grid_eq {R : Type*} [Ring R] {f : ℝ≥0 → R} {s t : ℝ≥0}
+    (hst : s ≤ t) (n : ℕ)
+    (h : ∀ k ≤ n, f (s + ((k + 1 : ℝ≥0) / (n + 1)) * (t - s)) -
+        f (s + ((k : ℝ≥0) / (n + 1)) * (t - s)) = 0 ∨
+      f (s + ((k + 1 : ℝ≥0) / (n + 1)) * (t - s)) -
+        f (s + ((k : ℝ≥0) / (n + 1)) * (t - s)) = 1) :
+    ∑ k ∈ Finset.range (n + 1),
+      (f (s + ((k + 1 : ℝ≥0) / (n + 1)) * (t - s)) - f (s + ((k : ℝ≥0) / (n + 1)) * (t - s))) *
+        (f (s + ((k + 1 : ℝ≥0) / (n + 1)) * (t - s)) -
+          f (s + ((k : ℝ≥0) / (n + 1)) * (t - s))) = f t - f s := by
+  -- Every increment is equal to its square, and the sum of the increments telescopes.
+  have hsq (k : ℕ) (hk : k ∈ Finset.range (n + 1)) :
+      (f (s + ((k + 1 : ℝ≥0) / (n + 1)) * (t - s)) - f (s + ((k : ℝ≥0) / (n + 1)) * (t - s))) *
+        (f (s + ((k + 1 : ℝ≥0) / (n + 1)) * (t - s)) -
+          f (s + ((k : ℝ≥0) / (n + 1)) * (t - s))) =
+      f (s + (((k + 1 : ℕ) : ℝ≥0) / (n + 1)) * (t - s)) -
+        f (s + ((k : ℝ≥0) / (n + 1)) * (t - s)) := by
+    push_cast
+    rcases h k (Finset.mem_range_succ_iff.1 hk) with h | h <;> simp [h]
+  rw [Finset.sum_congr rfl hsq, Finset.sum_range_sub fun k : ℕ ↦
+    f (s + ((k : ℝ≥0) / (n + 1)) * (t - s))]
+  simp [add_tsub_cancel_of_le hst]
+
+end TauCeti

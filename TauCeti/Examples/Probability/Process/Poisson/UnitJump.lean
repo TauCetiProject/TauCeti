@@ -25,8 +25,9 @@ satisfies all but one of the hypotheses.
 
 * The process `0` satisfies the hypotheses with rate `0`: the Poisson law of mean `0` is the point
   mass at `0`.
-* Twice a Poisson process `N` of rate `r ≠ 0` satisfies all the hypotheses except the bound on the
-  jumps, since `2 N` jumps by two.
+* Let `N` be a Poisson process of rate `r ≠ 0` all of whose paths are simple counting paths, that
+  is, nondecreasing and right-continuous with jumps of size one. Then `2 N` satisfies all the
+  hypotheses except the bound on the jumps, since `2 N` jumps by two.
 * The left-continuous version of `2 N` satisfies all the hypotheses except right-continuity: a
   left-continuous path has no jumps from the left at all. At every fixed time it is almost surely
   equal to `2 N`, so its increments have the same laws.
@@ -65,38 +66,11 @@ example [IsProbabilityMeasure P] : ∃ r : ℝ≥0, ∀ s t, s ≤ t →
 -- Its rate can only be `0`: no other Poisson law is the point mass at `0`.
 example [IsProbabilityMeasure P] {r : ℝ≥0}
     (h : HasLaw (fun _ : Ω ↦ (0 : ℕ)) (poissonMeasure r) P) : r = 0 := by
-  have h0 := h.map_eq
-  rw [Measure.map_const, measure_univ, one_smul] at h0
-  have h1 := congrArg (fun μ : Measure ℕ ↦ μ.real {0}) h0
-  simpa [poissonMeasure_real_singleton_zero, eq_comm (a := (1 : ℝ))] using h1
+  refine poissonMeasure_singleton_zero_eq_one_iff.1 ?_
+  rw [← h.map_eq, Measure.map_const, measure_univ, one_smul]
+  simp
 
 /-! ### Twice a Poisson process -/
-
-section Doubled
-
-variable {ℱ : Filtration ℝ≥0 mΩ} {r : ℝ≥0} {N : ℝ≥0 → Ω → ℕ}
-
-/-- The increments of twice a Poisson process are stationary. -/
-theorem identDistrib_two_mul_sub (h : IsFilteredPoissonProcess ℱ r (fun t ω ↦ (N t ω : ℝ)) P)
-    (s t : ℝ≥0) :
-    IdentDistrib (fun ω ↦ 2 * N (s + t) ω - 2 * N s ω) (fun ω ↦ 2 * N t ω) P P := by
-  simpa only [comp_def, ← Nat.mul_sub] using
-    (identDistrib_sub_of_hasLaw_poissonMeasure (fun s t _ ↦ h.hasLaw_sub_nat s t)
-      h.hasLaw_eval_nat s t).comp (measurable_of_countable fun n : ℕ ↦ 2 * n)
-
-/-- No rate makes the increments of twice a Poisson process of rate `r ≠ 0` Poisson. -/
-theorem not_exists_hasLaw_two_mul_sub
-    (h : IsFilteredPoissonProcess ℱ r (fun t ω ↦ (N t ω : ℝ)) P) (hr : r ≠ 0) :
-    ¬ ∃ r' : ℝ≥0, ∀ s t, s ≤ t →
-      HasLaw (fun ω ↦ 2 * N t ω - 2 * N s ω) (poissonMeasure (r' * (t - s))) P := by
-  rintro ⟨r', hr'⟩
-  refine PoissonMicroscopic.not_forall_hasLaw_two_mul_poissonMeasure h.hasLaw_eval_nat hr r'
-    fun t ↦ ?_
-  refine (tsub_zero t ▸ hr' 0 t zero_le).congr ?_
-  filter_upwards [h.eval_zero_ae_eq_zero] with ω hω
-  simp [Nat.cast_eq_zero.1 hω]
-
-end Doubled
 
 /-- **The bound on the jumps cannot be dropped.** There is a process with independent and stationary
 increments, all of whose paths are nondecreasing and right-continuous, whose increments are not
@@ -110,10 +84,13 @@ theorem exists_isRightContinuous_not_exists_hasLaw_sub :
         HasLaw (fun ω ↦ Y t ω - Y s ω) (poissonMeasure (r * (t - s))) P := by
   obtain ⟨Ω, _, P, N, _, hN, hpath⟩ := exists_isFilteredPoissonProcess 1
   exact ⟨Ω, _, P, fun t ω ↦ 2 * N t ω, hN.hasIndepIncrements_nat.const_mul 2,
-    identDistrib_two_mul_sub hN,
+    PoissonMicroscopic.identDistrib_two_mul_sub
+      (PoissonMicroscopic.ae_eval_zero_eq_zero hN.hasLaw_eval_nat)
+      (fun s t _ ↦ hN.hasLaw_sub_nat s t),
     fun ω ↦ (hpath ω).monotone.const_mul' 2,
     fun ω t ↦ ((hpath ω).isRightContinuous t).const_mul 2,
-    not_exists_hasLaw_two_mul_sub hN one_ne_zero⟩
+    fun ⟨r, hr⟩ ↦ PoissonMicroscopic.not_forall_hasLaw_two_mul_sub_poissonMeasure
+      hN.hasLaw_eval_nat one_ne_zero r hr⟩
 
 /-! ### The left-continuous version -/
 
@@ -144,17 +121,19 @@ theorem exists_le_add_one_not_exists_hasLaw_sub :
     exact (hmul.trans (congrArg (2 * ·) h1)).symm
   refine ⟨Ω, _, P, fun t ω ↦ leftLim (fun t ↦ 2 * N t ω) t,
     (hN.hasIndepIncrements_nat.const_mul 2).congr hae, fun s t ↦ ?_, fun ω ↦ (hmono ω).leftLim,
-    fun ω t ht ↦ ?_, fun ⟨r, hr⟩ ↦ not_exists_hasLaw_two_mul_sub hN one_ne_zero
-      ⟨r, fun s t hst ↦ (hr s t hst).congr ((hae t).sub (hae s))⟩⟩
-  · have h := identDistrib_two_mul_sub hN s t
+    fun ω t ht ↦ ?_, fun ⟨r, hr⟩ ↦
+      PoissonMicroscopic.not_forall_hasLaw_two_mul_sub_poissonMeasure hN.hasLaw_eval_nat
+        one_ne_zero r fun s t hst ↦ (hr s t hst).congr ((hae t).sub (hae s))⟩
+  · have h := PoissonMicroscopic.identDistrib_two_mul_sub
+      (PoissonMicroscopic.ae_eval_zero_eq_zero hN.hasLaw_eval_nat)
+      (fun s t _ ↦ hN.hasLaw_sub_nat s t) s t
     have hs := IdentDistrib.of_ae_eq h.aemeasurable_fst ((hae (s + t)).sub (hae s))
     exact (hs.symm.trans h).trans (.of_ae_eq h.aemeasurable_snd (hae t))
   · -- The path of left limits is left-continuous, so it takes its value at `t` before `t`.
     have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, ht⟩
     have h := (hmono ω).leftLim.tendsto_leftLim t
-    rw [leftLim_leftLim ((hmono ω).tendsto_leftLim t)] at h
-    obtain ⟨s, hs, hst⟩ := ((h.eventually ((isOpen_discrete
-      {leftLim (fun t ↦ 2 * N t ω) t}).mem_nhds rfl)).and self_mem_nhdsWithin).exists
-    exact ⟨s, hst, (show leftLim _ s = _ from hs).ge.trans (Nat.le_succ _)⟩
+    rw [leftLim_leftLim ((hmono ω).tendsto_leftLim t), nhds_discrete ℕ, tendsto_pure] at h
+    obtain ⟨s, hs, hst⟩ := (h.and self_mem_nhdsWithin).exists
+    exact ⟨s, hst, hs.ge.trans (Nat.le_succ _)⟩
 
 end TauCeti.Examples.UnitJump
