@@ -263,12 +263,9 @@ theorem exists_inv_mul_mapValue_ofId_mem_of_inv_mul_frobeniusPoints_mem (I : Hop
     (IsScalarTower.toAlgHom k (FractionRing A) _).comp (IsScalarTower.toAlgHom k A _)
   have hφ : Function.Injective φ :=
     (algebraMap (FractionRing A) _).injective.comp (IsFractionRing.injective A (FractionRing A))
-  have hF : AlgHom.mapValue φ (frobeniusPoints k 1 g) =
-      frobeniusPoints k 1 (AlgHom.mapValue φ g) :=
-    DFunLike.congr_fun (mapValue_comp_frobeniusPoints φ 1) g
   obtain ⟨g₀, hg₀⟩ := exists_inv_mul_mapValue_ofId_mem_of_isSepClosed I hI
     (g := AlgHom.mapValue φ g) (by
-      rw [← hF, ← map_inv, ← map_mul]
+      rw [← mapValue_frobeniusPoints_apply, ← map_inv, ← map_mul]
       exact CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup H I φ hg)
   refine ⟨g₀, (CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup_iff H I hφ _).mp ?_⟩
   rwa [map_mul, map_inv, AlgHom.mapValue_mapValue, Algebra.comp_ofId]

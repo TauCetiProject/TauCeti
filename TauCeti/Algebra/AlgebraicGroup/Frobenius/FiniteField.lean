@@ -185,6 +185,12 @@ theorem mapValue_comp_frobeniusPoints {B : Type*} [CommRing B] [Algebra K B] (φ
     simp only [MonoidHom.comp_apply, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
       frobeniusPoints_apply_apply, map_pow])
 
+/-- The Frobenius on points is natural in the value algebra, at a point. -/
+theorem mapValue_frobeniusPoints_apply {B : Type*} [CommRing B] [Algebra K B] (φ : A →ₐ[K] B)
+    (n : ℕ) (x : WithConv (H →ₐ[K] A)) :
+    AlgHom.mapValue φ (frobeniusPoints K n x) = frobeniusPoints K n (AlgHom.mapValue φ x) :=
+  DFunLike.congr_fun (mapValue_comp_frobeniusPoints φ n) x
+
 /-- **Every point over a reduced algebraic `K`-algebra is fixed by a positive iterate of the
 Frobenius.** For a bialgebra `H` of finite type over `K`, the values of a point on finitely many
 generators of `H` are algebraic over `K`, so one `q ^ n`-power map with `n ≠ 0` fixes them all.
