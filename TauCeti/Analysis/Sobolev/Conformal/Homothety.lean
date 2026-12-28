@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal.Cutoff
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import TauCeti.Analysis.Sobolev.JetOperator
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 import TauCeti.MeasureTheory.Function.Lp.Operator.RightInverse
 import TauCeti.MeasureTheory.Function.Lp.Precomposition
@@ -57,6 +58,9 @@ In the namespace `TauCeti.ConformalSobolev`:
 * `IsCutHomothety.norm_pullbackW1p_apply_le`: the transfer has norm at most `3 B Λ³`.
 * `IsCutHomothety.exists_norm_jetOperator_sub_indicatorMultiplication_le`: a right inverse over `U'`
   gives an approximate right inverse over the piece.
+* `norm_orthonormalJet_le_of_homothety`, `eLpNorm_indicator_orthonormalJet_le_of_homothety`: a
+  homothety which distorts the metrics by at most the factor `Λ` increases orthonormal jets by at
+  most the factor `Λ`, and their `Lᵖ` norms by at most the factor `Λ³`.
 * `exists_rightInverse_of_isCutHomothety`: **the linear gluing theorem**.
 
 ## References
@@ -181,11 +185,9 @@ theorem norm_homothetyLp_apply_le (hU : MeasurableSet U) (hb : b ≠ 0) (hK : 1 
     (map_restrict_areaMeasure_homothety_le hU hb (zero_le_one.trans hK) hA h) f
   refine ((LinearIsometry.norm_map _ _).trans_le h₁).trans
     (mul_le_mul_of_nonneg_right ?_ (norm_nonneg f))
-  have hp : (1 / p).toReal ≤ 1 := by
-    have : 1 / p ≤ 1 := by simpa using ENNReal.inv_le_one.2 (Fact.out : 1 ≤ p)
-    simpa using ENNReal.toReal_mono ENNReal.one_ne_top this
   rw [← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (zero_le_one.trans hK)]
-  exact (Real.rpow_le_rpow_of_exponent_le hK hp).trans_eq (Real.rpow_one K)
+  exact Real.rpow_le_self_of_one_le hK
+    (by simpa using ENNReal.one_sub_one_div_toReal_nonneg (Fact.out : 1 ≤ p))
 
 /-! ### Cut-off jets read through a homothety -/
 
@@ -205,6 +207,15 @@ theorem abs_homothetyScale_eq (ρ ρ' : ℝ × ℝ → ℝ) (b : ℝ) (d z : ℝ
     |homothetyScale ρ ρ' b d z| = √(b ^ 2 * ρ' (b • z + d)) / √(ρ z) := by
   rw [homothetyScale_def, abs_div, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _),
     abs_of_nonneg (Real.sqrt_nonneg _), Real.sqrt_mul (sq_nonneg b), Real.sqrt_sq_eq_abs]
+
+/-- A homothety which enlarges the metric at `z` by at most the factor `Λ` has scale at most `Λ`
+there. -/
+theorem abs_homothetyScale_le_of_le {Λ : ℝ} (hΛ : 0 ≤ Λ) {z : ℝ × ℝ}
+    (h : b ^ 2 * ρ' (b • z + d) ≤ Λ ^ 2 * ρ z) : |homothetyScale ρ ρ' b d z| ≤ Λ := by
+  rw [abs_homothetyScale_eq]
+  refine div_le_of_le_mul₀ (Real.sqrt_nonneg _) hΛ ?_
+  rw [← Real.sqrt_sq hΛ, ← Real.sqrt_mul (sq_nonneg Λ)]
+  exact Real.sqrt_le_sqrt h
 
 variable (V) in
 /-- **The coefficient field of the transfer of sections.** The orthonormal jet at `z` of the section
@@ -270,6 +281,65 @@ theorem orthonormalJet_smul_comp_homothety {β : ℝ × ℝ → ℝ} {ξ : ℝ �
     congr 2 <;> field_simp
   exact Prod.ext rfl (Prod.ext (key _) (key _))
 
+/-- **The pointwise bound for jets read through a homothety.** If near `z` the map `f` is `g` read
+through the homothety `z ↦ b z + d`, which enlarges the metric at `z` by at most the factor `Λ ≥ 1`,
+then the orthonormal jet of `f` at `z` is at most `Λ` times that of `g` at the image. -/
+theorem norm_orthonormalJet_le_of_homothety {Λ : ℝ} (hΛ : 1 ≤ Λ) {z : ℝ × ℝ}
+    (hw : 0 < ρ' (b • z + d)) (h : b ^ 2 * ρ' (b • z + d) ≤ Λ ^ 2 * ρ z) {f g : ℝ × ℝ → V}
+    (hfg : f =ᶠ[𝓝 z] fun w ↦ g (b • w + d)) (hg : DifferentiableAt ℝ g (b • z + d)) :
+    ‖orthonormalJet ρ f z‖ ≤ Λ * ‖orthonormalJet ρ' g (b • z + d)‖ := by
+  have hΛ₀ : 0 ≤ Λ := zero_le_one.trans hΛ
+  have hj : orthonormalJet ρ f z = ((orthonormalJet ρ' g (b • z + d)).1,
+      homothetyScale ρ ρ' b d z • (orthonormalJet ρ' g (b • z + d)).2) := by
+    have := orthonormalJet_smul_comp_homothety (V := V) (ρ := ρ) (β := fun _ ↦ 1)
+      (differentiableAt_const _) hg hw
+    simp only [one_smul] at this
+    rw [orthonormalJet_apply, hfg.fderiv_eq, hfg.eq_of_nhds,
+      ← orthonormalJet_apply ρ (fun w ↦ g (b • w + d)), this]
+    ext <;> simp
+  rw [hj, Prod.norm_def]
+  refine max_le ((norm_fst_le (orthonormalJet ρ' g (b • z + d))).trans
+    (le_mul_of_one_le_left (norm_nonneg _) hΛ)) ?_
+  rw [norm_smul, Real.norm_eq_abs]
+  exact mul_le_mul (abs_homothetyScale_le_of_le hΛ₀ h) (norm_snd_le _) (norm_nonneg _) hΛ₀
+
+/-- **Jets read through a homothety.** Suppose that at the points of `U` in a measurable set `A` the
+homothety `z ↦ b z + d` maps into `U'` and distorts the metrics by at most the factor `Λ`, and that
+near these points `f` is `g` read through the homothety. Then the `Lᵖ(U, ρ)` norm on `A` of the
+orthonormal jet of `f` is at most `Λ³` times the `Lᵖ(U', ρ')` norm of that of `g`. -/
+theorem eLpNorm_indicator_orthonormalJet_le_of_homothety (hU : MeasurableSet U) (hb : b ≠ 0)
+    {Λ : ℝ} (hΛ : 1 ≤ Λ) (hA : MeasurableSet A) (hρ' : ∀ w ∈ U', 0 < ρ' w)
+    (h : ∀ z ∈ U ∩ A, b • z + d ∈ U' ∧ ρ z ≤ Λ ^ 2 * (b ^ 2 * ρ' (b • z + d)))
+    (h' : ∀ z ∈ U ∩ A, b ^ 2 * ρ' (b • z + d) ≤ Λ ^ 2 * ρ z) {f g : ℝ × ℝ → V}
+    (hfg : ∀ z ∈ U ∩ A, f =ᶠ[𝓝 z] fun w ↦ g (b • w + d))
+    (hg : ∀ z ∈ U ∩ A, DifferentiableAt ℝ g (b • z + d))
+    (hfm : AEStronglyMeasurable (orthonormalJet ρ f) (areaMeasure U ρ)) :
+    eLpNorm (A.indicator (orthonormalJet ρ f)) p (areaMeasure U ρ) ≤
+      ENNReal.ofReal (Λ ^ 3) * eLpNorm (orthonormalJet ρ' g) p (areaMeasure U' ρ') := by
+  have hΛ₀ : 0 ≤ Λ := zero_le_one.trans hΛ
+  have hK : 1 ≤ Λ ^ 2 := one_le_pow₀ hΛ
+  have hmap := map_restrict_areaMeasure_homothety_le hU hb (zero_le_one.trans hK) hA h
+  calc eLpNorm (A.indicator (orthonormalJet ρ f)) p (areaMeasure U ρ)
+      = eLpNorm (orthonormalJet ρ f) p ((areaMeasure U ρ).restrict A) :=
+        eLpNorm_indicator_eq_eLpNorm_restrict hA.nullMeasurableSet
+    _ ≤ ENNReal.ofReal Λ * eLpNorm ((orthonormalJet ρ' g) ∘ fun z ↦ b • z + d) p
+          ((areaMeasure U ρ).restrict A) := by
+        refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul hfm.restrict ?_ p
+        rw [ae_restrict_iff' hA]
+        filter_upwards [ae_areaMeasure_mem hU] with z hzU hzA using
+          norm_orthonormalJet_le_of_homothety hΛ (hρ' _ (h z ⟨hzU, hzA⟩).1)
+            (h' z ⟨hzU, hzA⟩) (hfg z ⟨hzU, hzA⟩) (hg z ⟨hzU, hzA⟩)
+    _ ≤ ENNReal.ofReal Λ * (ENNReal.ofReal (Λ ^ 2) *
+          eLpNorm (orthonormalJet ρ' g) p (areaMeasure U' ρ')) := by
+        gcongr
+        refine (eLpNorm_comp_le_of_map_le_smul (by fun_prop) hmap p).trans ?_
+        gcongr
+        rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) ENNReal.toReal_nonneg]
+        exact ENNReal.ofReal_le_ofReal (Real.rpow_le_self_of_one_le hK
+          (by simpa using ENNReal.one_sub_one_div_toReal_nonneg (Fact.out : 1 ≤ p)))
+    _ = _ := by
+        rw [← mul_assoc, ← ENNReal.ofReal_mul hΛ₀, ← pow_succ']
+
 /-! ### Cut-off homotheties -/
 
 /-- **A cut-off homothety.** The homothety `z ↦ b z + d` and the cutoff `β` identify a piece of the
@@ -320,11 +390,8 @@ theorem abs_homothetyScale_pos (h : IsCutHomothety U ρ U' ρ' b d β B Λ) {z :
 
 /-- On the support of the cutoff, the scale is at most `Λ`. -/
 theorem abs_homothetyScale_le (h : IsCutHomothety U ρ U' ρ' b d β B Λ) {z : ℝ × ℝ} (hz : z ∈ U)
-    (hzβ : z ∈ tsupport β) : |homothetyScale ρ ρ' b d z| ≤ Λ := by
-  have hΛ : 0 ≤ Λ := zero_le_one.trans h.one_le
-  rw [abs_homothetyScale_eq, div_le_iff₀ (Real.sqrt_pos.2 (h.isWeight.pos z hz)),
-    ← Real.sqrt_sq hΛ, ← Real.sqrt_mul (sq_nonneg Λ)]
-  exact Real.sqrt_le_sqrt (h.le_weight z ⟨hz, hzβ⟩)
+    (hzβ : z ∈ tsupport β) : |homothetyScale ρ ρ' b d z| ≤ Λ :=
+  abs_homothetyScale_le_of_le (zero_le_one.trans h.one_le) (h.le_weight z ⟨hz, hzβ⟩)
 
 /-- On the support of the cutoff, the inverse of the scale is at most `Λ`. -/
 theorem inv_abs_homothetyScale_le (h : IsCutHomothety U ρ U' ρ' b d β B Λ) {z : ℝ × ℝ}

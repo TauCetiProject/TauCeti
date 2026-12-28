@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
+public import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
@@ -55,6 +57,9 @@ subscheme. Over a field `k`, the rank of `Ω_{X/k}` at a smooth point `x` is the
 * `TauCeti.AlgebraicGeometry.smoothLocusOfDim_eq_smoothLocus` and
   `TauCeti.AlgebraicGeometry.rank_relativeDifferentials_smoothLocus_of_isPureDimensional`: for `X`
   pure of dimension `d`, `X_sm^{(d)} = X_sm`, and `Ω_{X/k}` has rank `d` on `X_sm`.
+* `TauCeti.AlgebraicGeometry.isSchemeTheoreticallyDominant_preimage_smoothLocusOfDim_ι`: for `X`
+  pure of dimension `d` and reduced `Z` over `X`, the inverse image of `X_sm^{(d)}` in `Z` is
+  scheme-theoretically dense if that of `X_sm` is dense.
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_of_isPureDimensional`: a smooth scheme over a
   field, pure of dimension `d`, is smooth of relative dimension `d`.
 * `TauCeti.AlgebraicGeometry.exists_genericPoint_specializes_of_mem_minimalPrimes_stalk`: when
@@ -235,9 +240,6 @@ variable {R X} in
 smooth locus of dimension `d`. -/
 theorem smoothOfRelativeDimension_iff_le_smoothLocusOfDim {d : ℕ} {U : X.Opens} :
     SmoothOfRelativeDimension d (U.toScheme ↘ Spec (.of R)) ↔ U ≤ smoothLocusOfDim R X d := by
-  have : LocallyOfFinitePresentation (U.toScheme ↘ Spec (.of R)) := by
-    rw [← HomIsOver.comp_over (f := U.ι) (S := Spec (.of R))]
-    infer_instance
   rw [← smoothLocusOfDim_eq_top_iff, ← preimage_smoothLocusOfDim_eq R X U.ι d, ← top_le_iff]
   exact ⟨fun h x hx ↦ h (Set.mem_univ (⟨x, hx⟩ : U)), fun h x _ ↦ h x.property⟩
 
@@ -332,6 +334,18 @@ theorem smoothLocusOfDim_eq_smoothLocus {d : ℕ} (h : IsPureDimensional d X) :
   le_antisymm (smoothLocusOfDim_le_smoothLocus k X d) fun x hx ↦
     mem_smoothLocusOfDim_iff.mpr
       ⟨hx, rank_relativeDifferentials_smoothLocus_of_isPureDimensional h ⟨x, hx⟩⟩
+
+variable (k) in
+/-- For `X` pure of dimension `d` over a field and a reduced scheme `Z` over `X` in which the
+inverse image of the smooth locus is dense, that of the smooth locus of dimension `d` is
+scheme-theoretically dense. -/
+theorem isSchemeTheoreticallyDominant_preimage_smoothLocusOfDim_ι {d : ℕ}
+    (hd : IsPureDimensional d X) {Z : Scheme.{u}} [IsReduced Z] (h : Z ⟶ X)
+    (hZ : Dense (h ⁻¹ᵁ (X ↘ Spec (.of k)).smoothLocus : Set Z)) :
+    IsSchemeTheoreticallyDominant (h ⁻¹ᵁ smoothLocusOfDim k X d).ι := by
+  rw [smoothLocusOfDim_eq_smoothLocus hd]
+  have := Opens.isDominant_ι hZ
+  exact .of_isDominant _
 
 variable (k) in
 /-- A smooth scheme over a field that is pure of dimension `d` is smooth of relative dimension

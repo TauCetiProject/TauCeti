@@ -49,6 +49,9 @@ and `(h ≫ f)^* E`.
   flag bundles along a composite.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_flagBundleComap_comp_pullbackFlagBundleHom`: for any
   module `M ≅ f^* E`, the flag bundle of `M` is the base change of the flag bundle of `E`.
+* `AlgebraicGeometry.Scheme.Hom.flagBundleι_flagBundleComap_pullbackFlagBundleHom`: for an
+  epimorphism `φ : f^* E ⟶ M`, the morphism from the flag bundle of `M` to that of `E` on affine
+  charts over which the map of sections `s ↦ φ (f^* s)` is a base change.
 
 ## References
 
@@ -201,6 +204,48 @@ theorem flagBundleComap_pullbackComp_pullbackFlagBundleHom (h : Z ⟶ Y) :
       h.pullbackFlagBundleHom ((Modules.pullback f).obj E) q ≫ f.pullbackFlagBundleHom E q =
     (h ≫ f).pullbackFlagBundleHom E q :=
   flagBundle_hom_ext_of_flagBundleπ (by simp) fun i ↦ by simp [h.pullbackGrassmannianHom_comp f]
+
+variable (E) in
+/-- The base change map of the flag bundle of `E` along `k = h ≫ f` is the isomorphism induced by
+`h^* f^* E ≅ k^* E`, followed by the base change maps along `h` and along `f`. -/
+@[reassoc]
+theorem flagBundleComap_pullbackComp_pullbackCongr_pullbackFlagBundleHom (h : Z ⟶ Y) {k : Z ⟶ X}
+    (w : h ≫ f = k) :
+    Modules.Hom.flagBundleComap (E' := (Modules.pullback h).obj ((Modules.pullback f).obj E))
+        ((Modules.pullbackComp h f ≪≫ Modules.pullbackCongr w).hom.app E) q ≫
+      h.pullbackFlagBundleHom ((Modules.pullback f).obj E) q ≫ f.pullbackFlagBundleHom E q =
+    k.pullbackFlagBundleHom E q := by
+  subst w
+  simp
+
+/-- **The chart formula for a model of the pullback.** Let `φ : f^* E ⟶ M` be an epimorphism,
+and suppose that over affine opens `V ≤ f⁻¹ U` the map `s ↦ φ (f^* s)` from sections of `E` to
+sections of `M` is a base change. Then the morphism `M.flagBundle q ⟶ E.flagBundle q` is over `V`
+and `U` the comparison of flag schemes for this map. -/
+@[reassoc]
+theorem flagBundleι_flagBundleComap_pullbackFlagBundleHom {M : Y.Modules} [M.IsQuasicoherent]
+    (φ : (Modules.pullback f).obj E ⟶ M) [Epi φ] {U : X.affineOpens} {V : Y.affineOpens}
+    (hVU : V.val ≤ f ⁻¹ᵁ U.val) [Algebra Γ(X, U) Γ(Y, V)]
+    (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = f.appLE U V hVU r)
+    [Module Γ(X, U) Γ(M, V)] [IsScalarTower Γ(X, U) Γ(Y, V) Γ(M, V)]
+    {a : Γ(E, U) →ₗ[Γ(X, U)] Γ(M, V)} (ha : IsBaseChange Γ(Y, V) a)
+    (h : ∀ s, a s = φ.app V (f.pullbackSectionsLE E U V hVU s)) :
+    M.flagBundleι q V ≫ φ.flagBundleComap q ≫ f.pullbackFlagBundleHom E q =
+      ha.flagSchemeHom q ≫ E.flagBundleι q U := by
+  obtain rfl : ‹Algebra Γ(X, U) Γ(Y, V)› = (f.appLE U V hVU).hom.toAlgebra :=
+    Algebra.algebra_ext _ _ hA
+  let := (f.appLE U V hVU).hom.toAlgebra
+  let := Module.compHom Γ((Modules.pullback f).obj E, V) (f.appLE U V hVU).hom
+  let := IsScalarTower.of_compHom Γ(X, U) Γ(Y, V) Γ((Modules.pullback f).obj E, V)
+  have hb := f.isBaseChange_pullbackSectionsLE_appLE E U.property V.property hVU
+  have hφ : IsBaseChange Γ(Y, V) (φ.appₗ V) := .of_comp hb <| by
+    convert ha
+    ext s
+    simpa using (h s).symm
+  rw [Modules.Hom.flagBundleι_flagBundleComap_assoc _ _ _ hφ,
+    flagBundleι_pullbackFlagBundleHom _ _ _ hVU, pullbackFlagBundleChartHom_eq, ← Category.assoc]
+  congr 1
+  exact hb.flagSchemeHom_comp hφ ha q fun s ↦ by simpa using (h s).symm
 
 end Hom
 

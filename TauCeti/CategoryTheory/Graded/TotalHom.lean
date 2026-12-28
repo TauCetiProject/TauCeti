@@ -251,6 +251,13 @@ theorem koszulTwist_mem_range_homInclusion (q : ℤ) {X Y : C} {u : TotalHom R C
   rw [koszulTwist_homInclusion]
   exact LinearMap.mem_range_self _ _
 
+/-- Expand a total morphism into its finitely many nonzero components. -/
+theorem eq_sum_support_homInclusion [DecidableEq C]
+    [∀ (p : C × C) (x : homModule (R := R) p.1 p.2), Decidable (x ≠ 0)] (x : TotalHom R C) :
+    x = ∑ p ∈ x.support, homInclusion p.1 p.2 (homProjection p.1 p.2 x) := by
+  simp only [homProjection_apply, homInclusion_eq_lof, DirectSum.lof_eq_of,
+    DirectSum.sum_support_of]
+
 end Ring
 
 section CommRing
@@ -270,9 +277,7 @@ theorem multilinearMap_apply_mem_of_mem_totalGrading_piece {M : Type*} [AddCommM
     {y : Fin n → TotalHom R C} (hy : ∀ i, y i ∈ (totalGrading R C).piece (d i)) : f y ∈ S := by
   classical
   have e : y = fun i ↦ ∑ p ∈ (y i).support, homInclusion p.1 p.2 (homProjection p.1 p.2 (y i)) :=
-    funext fun i ↦ by
-      simp only [homProjection_apply, homInclusion_eq_lof, DirectSum.lof_eq_of,
-        DirectSum.sum_support_of]
+    funext fun i ↦ eq_sum_support_homInclusion (y i)
   rw [e, MultilinearMap.map_sum_finset]
   exact Submodule.sum_mem _ fun p _ ↦
     h (fun i ↦ (p i).1) (fun i ↦ (p i).2) _ fun i ↦ homProjection_mem_piece (hy i) _ _
