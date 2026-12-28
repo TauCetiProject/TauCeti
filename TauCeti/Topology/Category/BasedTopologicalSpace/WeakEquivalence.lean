@@ -44,4 +44,7 @@ instance : weakEquivalences.{u}.HasTwoOutOfThreeProperty :=
 instance : weakEquivalences.{u}.IsMultiplicative :=
   inferInstanceAs (TopCat.weakEquivalences.inverseImage _).IsMultiplicative
 
+instance : weakEquivalences.{u}.RespectsIso :=
+  inferInstanceAs (TopCat.weakEquivalences.inverseImage _).RespectsIso
+
 end TauCeti.BasedTopologicalSpace
