@@ -369,3 +369,15 @@ theorem CharacterModule.exists_linearMap_apply_eq_of_span_eq_top {O X ι : Type*
   simpa [π, θ] using LinearMap.equivOfSurjective_apply hπ hker (m := Finsupp.single i 1)
 
 end TauCeti
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- Transport of a character evaluates by precomposition with the inverse equivalence. -/
+@[simp] theorem CharacterModule.congr_apply {N : Type*} [AddCommGroup N] [Module R N]
+    (e : M ≃ₗ[R] N) (c : CharacterModule M) (b : N) :
+    CharacterModule.congr e c b = c (e.symm b) := rfl
+
+/-- Inverse transport of a character evaluates by precomposition with the equivalence. -/
+@[simp] theorem CharacterModule.congr_symm_apply {N : Type*} [AddCommGroup N] [Module R N]
+    (e : M ≃ₗ[R] N) (c : CharacterModule N) (a : M) :
+    (CharacterModule.congr e).symm c a = c (e a) := rfl

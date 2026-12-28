@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 public import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Full-rank congruences of positive-definite matrices
@@ -26,6 +28,8 @@ surjective linear maps.
   congruence of a positive-definite matrix stays positive definite.
 * `Matrix.PosDef.mul_mul_conjTranspose_same_iff_rank_eq_card` states the same criterion as full
   row rank.
+* `Matrix.PosDef.conjTranspose_map_mul_mul_map`: the congruence `f(B)ᴴ * A * f(B)` is positive
+  definite when `B`, over a field, has linearly independent columns and `f` is a ring homomorphism.
 * `Matrix.PosDef.mul_mul_transpose_same_iff_rank_eq_card` is the real-matrix form used for
   covariance matrices.
 
@@ -63,6 +67,17 @@ theorem mul_mul_conjTranspose_same_iff_rank_eq_card {A : Matrix n n K} (hA : A.P
     (B * A * Bᴴ).PosDef ↔ B.rank = Fintype.card m := by
   rw [hA.mul_mul_conjTranspose_same_iff_vecMul_injective,
     rank_eq_card_iff_vecMul_injective]
+
+/-- The congruence `f(B)ᴴ A f(B)` of a positive-definite matrix over a ring `R` by the image of a
+matrix `B` over a field with injective `mulVec` (linearly independent columns) under a ring
+homomorphism `f` is positive definite. -/
+theorem conjTranspose_map_mul_mul_map {R F : Type*} [Ring R] [PartialOrder R] [StarRing R]
+    [Field F] {A : Matrix n n R} (hA : A.PosDef) {B : Matrix n m F}
+    (hB : Function.Injective B.mulVec) (f : F →+* R) : ((B.map f)ᴴ * A * B.map f).PosDef := by
+  classical
+  -- A left inverse of `B` over `F` maps under `f` to a left inverse of `f(B)`.
+  obtain ⟨l, hl⟩ := exists_mul_eq_one_of_linearIndependent_col (mulVec_injective_iff.mp hB)
+  exact hA.conjTranspose_mul_mul_same (mulVec_injective_of_mul_eq_one (map_mul_map_eq_one l f hl))
 
 end PosDef
 

@@ -13,6 +13,9 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Exten
 /-!
 # Parallel sections of the adjoint bundle are the holonomy invariants
 
+For the identification with holonomy invariants we assume a finite-dimensional boundaryless
+group model.
+
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B` over a connected
 finite-dimensional base without boundary, let `𝔤` be the Lie algebra of `G`, and fix a point `x₀`
 of the total space over `b₀`. The parallel sections of the adjoint bundle, the space
@@ -132,12 +135,10 @@ theorem mem_holonomyInvariants {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace 
 
 namespace IsConnectionForm
 
-variable [FiniteDimensional ℝ EG] [IG.Boundaryless] [T2Space G]
-  [PreconnectedSpace B] [IB.Boundaryless] [FiniteDimensional ℝ EB]
+variable [FiniteDimensional ℝ EG] [IG.Boundaryless]
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-omit [T2Space G] [PreconnectedSpace B] [IB.Boundaryless] [FiniteDimensional ℝ EB] in
 /-- Evaluating a parallel section of the adjoint bundle at `x₀` as a section of the adjoint bundle
 (`TauCeti.PrincipalBundle.evalAdTensorialForms`) gives its value as a parallel section
 (`TauCeti.PrincipalBundle.evalKerAdCovariantDeriv`). -/
@@ -146,6 +147,17 @@ theorem evalAdTensorialForms_coe_eq_evalKerAdCovariantDeriv (hA : IsConnectionFo
     evalAdTensorialForms IB IG x₀ (ξ : adTensorialForms G P IB IG 0) =
       evalKerAdCovariantDeriv hβ hA x₀ ξ :=
   (evalAdTensorialForms_apply x₀ _).trans (evalKerAdCovariantDeriv_apply hβ hA x₀ ξ).symm
+
+/-- The value of a parallel section of the adjoint bundle at `x₀` is fixed by every holonomy
+based at `x₀`. -/
+theorem evalKerAdCovariantDeriv_mem_holonomyInvariants (hA : IsConnectionForm A)
+    {x₀ : ManifoldTotalSpace G P} (ξ : LinearMap.ker (adCovariantDeriv hβ hA)) :
+    evalKerAdCovariantDeriv hβ hA x₀ ξ ∈ holonomyInvariants A x₀ := by
+  refine mem_holonomyInvariants.2 fun _ hh ↦ ?_
+  obtain ⟨γ, s, t, -, -, -, rfl⟩ := mem_holonomySet.1 hh
+  exact hA.adjointContinuousLinearMap_holonomy_evalKerAdCovariantDeriv ξ
+
+variable [PreconnectedSpace B] [IB.Boundaryless] [FiniteDimensional ℝ EB]
 
 /-- **Every holonomy invariant at `x₀` is the value at `x₀` of a parallel section of the adjoint
 bundle**: the horizontal extension of the map `k ↦ Ad(k⁻¹) v`. -/
@@ -173,7 +185,7 @@ private theorem exists_evalKerAdCovariantDeriv_eq (hA : IsConnectionForm A)
       (SmoothForm.ofFunction F : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0) :=
     ⟨fun _ _ i _ ↦ i.elim0, fun g y w ↦ by
       rw [hξ, hξ]
-      exact hA.horizontalExtension_op_smul hc
+      exact horizontalExtension_op_smul (c := c)
         (fun h u ↦ Lie.adjointContinuousLinearMap (I := IG) h⁻¹ u)
         (fun k h ↦ by
           simp only [hcdef]
@@ -183,9 +195,9 @@ private theorem exists_evalKerAdCovariantDeriv_eq (hA : IsConnectionForm A)
   have hd : gaugeCovariantDeriv β A (SmoothForm.ofFunction F) = 0 :=
     (hA.gaugeCovariantDeriv_eq_zero_iff hβ hten).2 fun y w hw ↦ by
       rw [SmoothForm.ofFunction_apply_zero, hF, ContMDiffMap.coeFn_mk]
-      exact hA.mfderiv_horizontalExtension_apply_eq_zero hc (hcs.of_le (by norm_cast)) hw
+      exact hA.mfderiv_horizontalExtension_apply_eq_zero hc BoundarylessManifold.isInteriorPoint hw
   refine ⟨⟨⟨_, mem_adTensorialForms.2 hten⟩, (mem_ker_adCovariantDeriv_iff hβ hA).2 hd⟩, ?_⟩
-  rw [evalKerAdCovariantDeriv_apply, hξ, hA.horizontalExtension_self hc]
+  rw [evalKerAdCovariantDeriv_apply, hξ, horizontalExtension_self hc]
   simp only [hcdef, inv_one, Lie.adjointContinuousLinearMap_one, ContinuousLinearMap.id_apply]
 
 /-- **The parallel sections of the adjoint bundle are the holonomy invariants.** Over a connected
@@ -198,9 +210,7 @@ theorem range_evalKerAdCovariantDeriv (hA : IsConnectionForm A) (x₀ : Manifold
   constructor
   · intro hv
     obtain ⟨ξ, rfl⟩ := LinearMap.mem_range.1 hv
-    refine mem_holonomyInvariants.2 fun h hh ↦ ?_
-    obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 hh
-    exact hA.adjointContinuousLinearMap_holonomy_evalKerAdCovariantDeriv hγ hs.symm hts ξ
+    exact hA.evalKerAdCovariantDeriv_mem_holonomyInvariants hβ ξ
   · exact fun hv ↦ LinearMap.mem_range.2 (exists_evalKerAdCovariantDeriv_eq hβ hA hv)
 
 /-- **Evaluation identifies `H⁰_A(B; ad P)` with the holonomy invariants.** Over a connected

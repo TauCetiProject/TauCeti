@@ -126,9 +126,7 @@ theorem eq_one_of_mem_weylGroup_of_twoWeylCocharacter_comp_eq [Finite ι] (b : P
   have hg : (π.cocharacter (P.twoWeylCocharacter b)).conjCocharacter (g⁻¹ : normalizerPoints π hπ) =
       π.cocharacter (P.twoWeylCocharacter b) := by
     rw [conjCocharacter_cocharacter, inv_inv, h]
-  rw [conjCocharacter_eq_self_iff,
-    ← quotientPointsSubgroup_leviDefiningHopfIdeal _ (.of k k),
-    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker,
+  rw [conjCocharacter_eq_self_iff, mem_levi_iff_toIdeal_le_ker,
     leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_eq_centralizerHopfIdeal b hroots] at hg
   rw [← inv_eq_one, ← map_inv]
   exact (normalizerCharacterHom_eq_one_iff_centralizerHopfIdeal_le_ker π hπ g⁻¹).mpr hg

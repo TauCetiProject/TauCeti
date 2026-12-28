@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
@@ -32,9 +34,14 @@ The Dirichlet kernel also expresses the product of the cotangent kernel with a s
 integral `π` over `[0, π]`, this gives `∫₀^π cot(t/2) sin(m t) dt = π sign m` for every integer
 `m`; the integrand is bounded, although `cot(t/2)` has a pole at `0`.
 
+The odd frequencies alone have the analogous closed form
+`2 (cos t + cos 3t + ⋯ + cos (2n - 1)t) = sin(2nt) / sin t` wherever `sin t ≠ 0`; it is the kernel
+of the partial sums of the square wave.
+
 ## Main results
 
 * `TauCeti.sin_half_mul_dirichletKernel`: `sin(t/2) D_n(t) = sin((n + 1/2) t)`.
+* `TauCeti.sum_Icc_neg_cexp_mul_I_eq_dirichletKernel`: `∑_{k=-n}^{n} e^{ikt} = D_n(t)`.
 * `TauCeti.dirichletKernel_sub_add_dirichletKernel_add`:
   `D_n(θ - φ) + D_n(θ + φ) = 2 + 4 ∑_{k=1}^{n} cos kθ cos kφ`.
 * `TauCeti.integral_dirichletKernel`: `∫₀^π D_n(t) dt = π`.
@@ -44,6 +51,9 @@ integral `π` over `[0, π]`, this gives `∫₀^π cot(t/2) sin(m t) dt = π si
 * `TauCeti.mul_abs_sinc_le_abs_dirichletKernel`,
   `TauCeti.abs_dirichletKernel_le_mul_abs_sinc_add`: for `t ∈ [0, π]`,
   `(2n + 1) |sinc((n + 1/2) t)| ≤ |D_n(t)| ≤ (2n + 1) |sinc((n + 1/2) t)| + π²/24`.
+* `TauCeti.two_mul_sum_cos_odd`: `2 ∑_{k < n} cos((2k + 1)t) = sin(2nt) / sin t` wherever
+  `sin t ≠ 0`.
+* `Real.intervalIntegrable_sin_two_mul_div_sin`: `sin(2nt) / sin t` is integrable on every interval.
 
 ## References
 
@@ -121,6 +131,19 @@ theorem sin_half_mul_dirichletKernel (n : ℕ) (t : ℝ) :
 theorem dirichletKernel_eq_sin_div_sin {n : ℕ} {t : ℝ} (ht : sin (t / 2) ≠ 0) :
     dirichletKernel n t = sin ((n + 1 / 2) * t) / sin (t / 2) := by
   rw [← sin_half_mul_dirichletKernel, mul_div_cancel_left₀ _ ht]
+
+/-- **The exponential form of the Dirichlet kernel**: `∑_{k=-n}^{n} e^{ikt} = D_n(t)`. -/
+theorem sum_Icc_neg_cexp_mul_I_eq_dirichletKernel (n : ℕ) (t : ℝ) :
+    ∑ k ∈ Finset.Icc (-(n : ℤ)) n, Complex.exp (k * t * Complex.I) = dirichletKernel n t := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h := Complex.two_cos (((n : ℂ) + 1) * t)
+    push_cast
+    rw [Finset.sum_Icc_neg_natCast_succ, ih, dirichletKernel_succ]
+    push_cast
+    rw [h]
+    ring_nf
 
 /-- The product-to-sum form of the symmetrized Dirichlet kernel:
 `D_n(θ - φ) + D_n(θ + φ) = 2 + 4 ∑_{k=1}^{n} cos kθ cos kφ`. -/
@@ -244,5 +267,25 @@ theorem integral_cot_half_mul_sin_intCast_mul (m : ℤ) :
   · exact hnat n
   · simp only [Int.cast_neg, neg_mul, sin_neg, mul_neg, intervalIntegral.integral_neg, hnat,
       Int.sign_neg, Int.cast_neg]
+
+/-- **The kernel of odd frequencies**: `2 ∑_{k < n} cos((2k + 1)t) = sin(2nt) / sin t`, wherever
+`sin t ≠ 0`. -/
+theorem two_mul_sum_cos_odd {t : ℝ} (ht : sin t ≠ 0) (n : ℕ) :
+    2 * ∑ k ∈ Finset.range n, cos ((2 * k + 1) * t) = sin (2 * n * t) / sin t := by
+  have h := sin_mul_sum_cos n (2 * t) t
+  have h₁ : ∑ k ∈ Finset.range n, cos (2 * t * k + t) =
+      ∑ k ∈ Finset.range n, cos ((2 * k + 1) * t) := Finset.sum_congr rfl fun k _ ↦ by ring_nf
+  rw [mul_div_cancel_left₀ t two_ne_zero, h₁, show (n * (2 * t) / 2 : ℝ) = n * t by ring,
+    show ((n - 1) * (2 * t) / 2 + t : ℝ) = n * t by ring] at h
+  rw [eq_div_iff ht, mul_assoc 2 (n : ℝ) t, sin_two_mul]
+  linear_combination 2 * h
+
+/-- `sin(2nt) / sin t` is integrable on every interval: it is a trigonometric polynomial almost
+everywhere. -/
+theorem _root_.Real.intervalIntegrable_sin_two_mul_div_sin (a b : ℝ) (n : ℕ) :
+    IntervalIntegrable (fun t ↦ sin (2 * n * t) / sin t) MeasureTheory.volume a b := by
+  have h : Continuous fun t : ℝ ↦ 2 * ∑ k ∈ Finset.range n, cos ((2 * k + 1) * t) := by fun_prop
+  refine (h.intervalIntegrable a b).congr_ae (MeasureTheory.ae_restrict_of_ae ?_)
+  filter_upwards [ae_sin_ne 0] with t ht using two_mul_sum_cos_odd ht n
 
 end TauCeti

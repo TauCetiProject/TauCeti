@@ -49,6 +49,10 @@ The residual representation is taken on the presented group `TauCeti.IwasawaGrou
 * `TauCeti.IwasawaGroup.mem_intertwiningPairsFinTwo_of_sub_one_sq_eq_zero`: over any commutative
   ring, the pair `(ρ(τ) - 1, ρ(σ))` has the coordinates of `Matrix.intertwiningPairsFinTwoEquiv` as
   soon as `(ρ(τ) - 1) ^ 2 = 0` and the upper right entry of `ρ(τ)` is a unit.
+* `TauCeti.IsArithFrobeniusLift.natCard_mul_trace_sq_eq`: the trace relation
+  `q * (tr r(φ))² = (1 + q)² * det r(φ)` for a two-dimensional representation `r` of the absolute
+  Galois group that is trivial on wild inertia, with `(r(τ) - 1) ^ 2 = 0` and a unit off-diagonal
+  entry of `r(τ)` for some inertia element `τ`, and for every arithmetic Frobenius lift `φ`.
 * `TauCeti.Deformation.exists_isUnipotentInertiaNormalForm`: over a Henselian local coefficient
   ring, suitable `δ` and `z` exist.
 * `TauCeti.Deformation.coe_unipotentInertiaEquiv_symm_apply_iwasawaTau`,
@@ -91,6 +95,30 @@ theorem IwasawaGroup.mem_intertwiningPairsFinTwo_of_sub_one_sq_eq_zero {K : Type
   simp only [map_mul, map_pow, Units.val_mul, Units.val_pow_eq_pow_val] at hrel
   rwa [Nat.cast_smul_eq_nsmul, ← semiconjBy_one_add_one_add_pow_iff_of_sq_eq_zero hr,
     add_sub_cancel, SemiconjBy]
+
+/-- Let `r : G_K → GL₂(R)` be trivial on wild inertia, and let `τ` be an inertia element with
+`(r(τ) - 1) ^ 2 = 0` such that some off-diagonal entry of `r(τ)` is a unit. Then every arithmetic
+Frobenius lift `φ` satisfies `q * (tr r(φ))² = (1 + q)² * det r(φ)`. -/
+theorem IsArithFrobeniusLift.natCard_mul_trace_sq_eq {K : Type*} [Field K] [ValuativeRel K]
+    [TopologicalSpace K] [IsNonarchimedeanLocalField K] {φ : Field.absoluteGaloisGroup K}
+    (hφ : IsArithFrobeniusLift K φ) {R : Type*} [CommRing R]
+    {r : Field.absoluteGaloisGroup K →* GL (Fin 2) R} (hr : wildInertiaSubgroup K ≤ r.ker)
+    {τ : Field.absoluteGaloisGroup K} (hτ : τ ∈ inertiaSubgroup K)
+    (hN : ((r τ : Matrix (Fin 2) (Fin 2) R) - 1) ^ 2 = 0) {i j : Fin 2} (hij : i ≠ j)
+    (hu : IsUnit ((r τ : Matrix (Fin 2) (Fin 2) R) i j)) :
+    (Nat.card 𝓀[K] : R) * (r φ : Matrix (Fin 2) (Fin 2) R).trace ^ 2 =
+      (1 + Nat.card 𝓀[K]) ^ 2 * (r φ : Matrix (Fin 2) (Fin 2) R).det := by
+  have hw : φ * τ * φ⁻¹ * (τ ^ Nat.card 𝓀[K])⁻¹ ∈ wildInertiaSubgroup K := by
+    rw [← toTameQuotient_eq_one_iff]
+    simp only [map_mul, map_inv, map_pow, hφ.toTameQuotient_mul_toTameQuotient_mul_inv hτ,
+      mul_inv_cancel]
+  have hrel : SemiconjBy (r φ) (r τ) (r τ ^ Nat.card 𝓀[K]) := by
+    simpa [SemiconjBy, mul_inv_eq_iff_eq_mul] using MonoidHom.mem_ker.mp (hr hw)
+  refine mul_trace_sq_eq_of_mul_eq_smul_mul_fin_two (N := (r τ : Matrix (Fin 2) (Fin 2) R) - 1)
+    hN (i := i) (j := j) (by simpa [one_apply_ne hij] using hu) ?_
+  rw [Nat.cast_smul_eq_nsmul, ← semiconjBy_one_add_one_add_pow_iff_of_sq_eq_zero hN,
+    add_sub_cancel, ← Units.val_pow_eq_pow_val]
+  exact hrel.units_val
 
 namespace Deformation
 
