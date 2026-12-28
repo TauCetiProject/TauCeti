@@ -81,9 +81,8 @@ theorem map_singleNonUnitalStarAlgHom_bijective (i : n) :
   let εₙ : CStarMatrix n n (Unitization ℂ A) →⋆ₙₐ[ℂ] CStarMatrix n n ℂ := CStarMatrix.mapₙₐ ε
   let sₙ : CStarMatrix n n ℂ →⋆ₙₐ[ℂ] CStarMatrix n n (Unitization ℂ A) := CStarMatrix.mapₙₐ s
   have hι : Function.Injective ι := Unitization.inr_injective
-  have hε : ε.comp s = NonUnitalStarAlgHom.id ℂ ℂ := by ext; simp [ε, s]
-  have hex : Function.Exact ι ε := fun x ↦ by
-    simpa [ι, ε] using Unitization.exact_inr_fst x
+  have hε : ε.comp s = NonUnitalStarAlgHom.id ℂ ℂ := Unitization.fstStarAlgHom_comp_ofId ℂ A
+  have hex : Function.Exact ι ε := Unitization.exact_inrNonUnitalStarAlgHom_fstStarAlgHom ℂ A
   have hexₙ : Function.Exact (CStarMatrix.mapₙₐ (n := n) ι) εₙ := CStarMatrix.exact_mapₙₐ hex
   have hex' : Function.Exact ιₙ εₙ := fun M ↦ (hexₙ M).trans <| by
     rw [NonUnitalStarAlgHom.coe_comp, Function.Surjective.range_comp]
