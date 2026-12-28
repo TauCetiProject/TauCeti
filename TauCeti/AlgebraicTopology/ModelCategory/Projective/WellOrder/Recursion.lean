@@ -159,9 +159,10 @@ lemma restrictIicOfLT_l_app (d : LiftOn φ π a b sq (Set.Iio j)) {i : J} (h : i
 
 /-- Restricting an extension to a strict earlier interval recovers the old lift. -/
 lemma restrictIicOfLT_extend {j : J} (d : LiftOn φ π a b sq (Set.Iio j))
-    [HasColimit (restriction S j)] [HasColimit (restriction T j)]
-    [HasColimit (restriction X j)] [HasColimit (restriction Y j)] [HasPushouts C]
-    (hlift : HasLiftingProperty (relativeLatchingMap φ j) (π.app j)) {i : J}
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ S)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ T)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)] [HasPushouts C]
+    (hlift : HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j)) {i : J}
     (h : i < j) : (d.extend hlift).restrictIic h.le = d.restrictIicOfLT h := by
   apply LiftOn.ext
   apply NatTrans.ext
@@ -248,17 +249,15 @@ def reindexSucc [SuccOrder J] {j : J} (hj : ¬IsMax j)
     change d.l.app ((iicIioSuccEquiv hj).symm k) ≫ π.app k.val = b.app k.val
     exact congr_app d.fac_right ((iicIioSuccEquiv hj).symm k)
 
-/-- Base lifting supplies the strict-interval corner lifting problem at every stage. -/
-lemma hasLiftingProperty_iioRelativeLatchingMap
+/-- Base lifting supplies the upstream relative-latching lifting problem at every stage. -/
+lemma hasLiftingProperty_relativeLatchingMap
     [HasColimitsOfSize.{w, w} C] [HasPushouts C]
     (hφ : reedyLeft (⊤ : MorphismProperty J) I φ)
     (hlift : ∀ {A B X' Y' : C} (i : A ⟶ B) (p : X' ⟶ Y'),
       I i → K p → HasLiftingProperty i p)
     (hπ : K.functorCategory J π) (j : J) :
-    HasLiftingProperty (relativeLatchingMap φ j) (π.app j) := by
-  let _ : HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j) :=
-    hlift _ _ ((reedyLeft_iff (⊤ : MorphismProperty J) I φ).1 hφ j) (hπ j)
-  exact HasLiftingProperty.of_arrow_iso_left (arrowIsoIioRelativeLatchingMap φ j).symm _
+    HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j) :=
+  hlift _ _ ((reedyLeft_iff (⊤ : MorphismProperty J) I φ).1 hφ j) (hπ j)
 
 /-- The base partial lift at the least stage. -/
 noncomputable def initial [OrderBot J] [HasColimitsOfSize.{w, w} C] [HasPushouts C]
@@ -266,7 +265,7 @@ noncomputable def initial [OrderBot J] [HasColimitsOfSize.{w, w} C] [HasPushouts
     (hlift : ∀ {A B X' Y' : C} (i : A ⟶ B) (p : X' ⟶ Y'),
       I i → K p → HasLiftingProperty i p)
     (hπ : K.functorCategory J π) : LiftOn φ π a b sq (Set.Iic (⊥ : J)) :=
-  empty.extend (hasLiftingProperty_iioRelativeLatchingMap hφ hlift hπ _)
+  empty.extend (hasLiftingProperty_relativeLatchingMap hφ hlift hπ _)
 
 /-- Successor and limit data for constructing a lift by transfinite recursion. -/
 noncomputable def inductionData [SuccOrder J]
@@ -278,10 +277,10 @@ noncomputable def inductionData [SuccOrder J]
     (liftPresheaf φ π a b sq).WellOrderInductionData where
   succ j hj d := by
     let d' := reindexSucc hj d
-    exact d'.extend (hasLiftingProperty_iioRelativeLatchingMap hφ hlift hπ _)
+    exact d'.extend (hasLiftingProperty_relativeLatchingMap hφ hlift hπ _)
   map_succ j hj d := by
     let d' := reindexSucc hj d
-    change (d'.extend (hasLiftingProperty_iioRelativeLatchingMap hφ hlift hπ
+    change (d'.extend (hasLiftingProperty_relativeLatchingMap hφ hlift hπ
       (Order.succ j))).restrictIic (Order.le_succ j) = d
     rw [restrictIicOfLT_extend d' _ (Order.lt_succ_of_not_isMax hj)]
     apply LiftOn.ext
@@ -290,9 +289,9 @@ noncomputable def inductionData [SuccOrder J]
     simp only [d', LiftOn.restrictIicOfLT, iicToIio, reindexSucc]
     congr 1
   lift j _hj x :=
-    (glue x).extend (hasLiftingProperty_iioRelativeLatchingMap hφ hlift hπ j)
+    (glue x).extend (hasLiftingProperty_relativeLatchingMap hφ hlift hπ j)
   map_lift j _hj x i hi := by
-    change ((glue x).extend (hasLiftingProperty_iioRelativeLatchingMap hφ hlift hπ
+    change ((glue x).extend (hasLiftingProperty_relativeLatchingMap hφ hlift hπ
       j)).restrictIic hi.le = x.val (op ⟨i, hi⟩)
     rw [restrictIicOfLT_extend, restrictIicOfLT_glue]
 

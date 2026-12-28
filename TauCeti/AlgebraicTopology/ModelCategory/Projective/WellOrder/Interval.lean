@@ -38,6 +38,41 @@ abbrev iicDiagram (X : J ⥤ C) (j : J) : Set.Iic j ⥤ C :=
 abbrev iicMap {X Y : J ⥤ C} (φ : X ⟶ Y) (j : J) : iicDiagram X j ⟶ iicDiagram Y j :=
   Functor.whiskerLeft _ φ
 
+/-- The source latching diagrams agree under the closed-interval index comparison. -/
+def iicTopLatchingDiagramIso (X : J ⥤ C) (j : J) :
+    (iicTopLatchingEquivalence j).functor ⋙ latchingDiagram (⊤ : MorphismProperty J) j ⋙ X ≅
+      latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙ iicDiagram X j :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) (by
+    intro a b f
+    simp only [Functor.comp_map, Iso.refl_hom]
+    exact (Category.comp_id _).trans <|
+      (congrArg (fun q ↦ X.map q) (Subsingleton.elim _ _)).trans (Category.id_comp _).symm)
+
+/-- The source latching objects agree under the closed-interval index comparison. -/
+noncomputable def iicTopLatchingObjIso (X : J ⥤ C) (j : J)
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
+      iicDiagram X j)] :
+    MorphismProperty.latchingObj (⊤ : MorphismProperty (Set.Iic j)) (iicDiagram X j)
+      ⟨j, le_rfl⟩ ≅ MorphismProperty.latchingObj (⊤ : MorphismProperty J) X j :=
+  HasColimit.isoOfEquivalence (iicTopLatchingEquivalence j) (iicTopLatchingDiagramIso X j)
+
+@[reassoc (attr := simp)]
+lemma ι_iicTopLatchingObjIso_hom (X : J ⥤ C) (j : J)
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
+      iicDiagram X j)]
+    (u : (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
+      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory) :
+    colimit.ι (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
+      iicDiagram X j) u ≫ (iicTopLatchingObjIso X j).hom =
+    colimit.ι (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)
+      ((iicTopLatchingEquivalence j).functor.obj u) := by
+  rw [iicTopLatchingObjIso, HasColimit.ι_isoOfEquivalence_hom]
+  exact Category.id_comp _
+
+
+
 namespace ToLast
 
 variable {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : restriction X j ⟶ Z)

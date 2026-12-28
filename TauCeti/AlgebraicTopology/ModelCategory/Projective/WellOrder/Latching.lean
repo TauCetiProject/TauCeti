@@ -38,54 +38,6 @@ abbrev restrictionMap {S T : J ⥤ C} (φ : S ⟶ T) (t : J) :
     restriction S t ⟶ restriction T t :=
   Functor.whiskerLeft _ φ
 
-/-- The latching object of a diagram at `t`. -/
-noncomputable abbrev latchingObj (X : J ⥤ C) (t : J) [HasColimit (restriction X t)] : C :=
-  colimit (restriction X t)
-
-/-- The canonical map from the latching object to the value at `t`. -/
-noncomputable def latchingMap (X : J ⥤ C) (t : J) [HasColimit (restriction X t)] :
-    latchingObj X t ⟶ X.obj t :=
-  colimit.desc _ ((Set.principalSegIio t).cocone X)
-
-@[simp, reassoc]
-lemma colimit_ι_latchingMap (X : J ⥤ C) (t : J) [HasColimit (restriction X t)]
-    (s : Set.Iio t) :
-    colimit.ι (restriction X t) s ≫ latchingMap X t = X.map (homOfLE s.property.le) := by
-  simp [latchingMap]
-
-/-- Naturality of the ordinary latching maps. -/
-lemma latchingMap_naturality {S T : J ⥤ C} (φ : S ⟶ T) (t : J)
-    [HasColimit (restriction S t)] [HasColimit (restriction T t)] :
-    latchingMap S t ≫ φ.app t = colimMap (restrictionMap φ t) ≫ latchingMap T t := by
-  apply colimit.hom_ext
-  intro s
-  simp only [colimit_ι_latchingMap_assoc, ι_colimMap_assoc, restrictionMap,
-    colimit_ι_latchingMap, Functor.whiskerLeft_app]
-  exact φ.naturality (homOfLE s.property.le)
-
-/-- The relative latching map of a natural transformation at `t`. -/
-noncomputable def relativeLatchingMap {S T : J ⥤ C} (φ : S ⟶ T) (t : J)
-    [HasColimit (restriction S t)] [HasColimit (restriction T t)]
-    [HasPushout (latchingMap S t) (colimMap (restrictionMap φ t))] :
-    pushout (latchingMap S t) (colimMap (restrictionMap φ t)) ⟶ T.obj t :=
-  pushout.desc (φ.app t) (latchingMap T t) (latchingMap_naturality φ t)
-
-@[simp, reassoc]
-lemma pushout_inl_relativeLatchingMap {S T : J ⥤ C} (φ : S ⟶ T) (t : J)
-    [HasColimit (restriction S t)] [HasColimit (restriction T t)]
-    [HasPushout (latchingMap S t) (colimMap (restrictionMap φ t))] :
-    pushout.inl (latchingMap S t) (colimMap (restrictionMap φ t)) ≫
-      relativeLatchingMap φ t = φ.app t := by
-  simp [relativeLatchingMap]
-
-@[simp, reassoc]
-lemma pushout_inr_relativeLatchingMap {S T : J ⥤ C} (φ : S ⟶ T) (t : J)
-    [HasColimit (restriction S t)] [HasColimit (restriction T t)]
-    [HasPushout (latchingMap S t) (colimMap (restrictionMap φ t))] :
-    pushout.inr (latchingMap S t) (colimMap (restrictionMap φ t)) ≫
-      relativeLatchingMap φ t = latchingMap T t := by
-  simp [relativeLatchingMap]
-
 /-- The strict initial segment as the upstream latching indexing category. -/
 def latchingIndexIioFunctor (j : J) :
     Set.Iio j ⥤ (latchingIndex (⊤ : MorphismProperty J) j).FullSubcategory where
@@ -129,6 +81,38 @@ def latchingIndexIioEquivalence (j : J) :
     ext
     simp [latchingIndexIioFunctor, latchingIndexIioInverse]
 
+@[simp]
+lemma latchingIndexIioEquivalence_inverse_obj_functor_obj (j : J) (s : Set.Iio j) :
+    (latchingIndexIioEquivalence j).inverse.obj
+      ((latchingIndexIioEquivalence j).functor.obj s) = s := by
+  apply Subtype.ext
+  rfl
+
+/-- The strict interval below the top of `Set.Iic j` is the strict interval below `j`. -/
+def iicTopIioEquiv (j : J) : Set.Iio j ≃o Set.Iio (⟨j, le_rfl⟩ : Set.Iic j) where
+  toFun s := ⟨⟨s.val, s.property.le⟩, s.property⟩
+  invFun s := ⟨s.val.val, s.property⟩
+  left_inv _ := Subtype.ext rfl
+  right_inv _ := Subtype.ext rfl
+  map_rel_iff' := Iff.rfl
+
+/-- Compare upstream latching indices at the top of a closed interval and at its ambient stage. -/
+def iicTopLatchingEquivalence (j : J) :
+    (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
+      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory ≌
+    (latchingIndex (⊤ : MorphismProperty J) j).FullSubcategory :=
+  ((latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).symm.trans
+    (iicTopIioEquiv j).symm.equivalence).trans (latchingIndexIioEquivalence j)
+
+/-- Every upstream latching index is the image of its recovered strict-prefix element. -/
+@[simp]
+lemma latchingIndexIioEquivalence_functor_obj_inverse_obj (j : J)
+    (u : (latchingIndex (⊤ : MorphismProperty J) j).FullSubcategory) :
+    (latchingIndexIioEquivalence j).functor.obj
+      ((latchingIndexIioEquivalence j).inverse.obj u) = u := by
+  ext
+  rfl
+
 /-- The two strict-prefix diagrams agree componentwise. -/
 def latchingDiagramIioIso (X : J ⥤ C) (j : J) :
     (latchingIndexIioEquivalence j).functor ⋙ latchingDiagram (⊤ : MorphismProperty J) j ⋙ X ≅
@@ -147,115 +131,5 @@ lemma latchingDiagramIioIso_hom_app (X : J ⥤ C) (j : J) (s : Set.Iio j) :
 @[simp]
 lemma latchingDiagramIioIso_inv_app (X : J ⥤ C) (j : J) (s : Set.Iio j) :
     (latchingDiagramIioIso X j).inv.app s = 𝟙 _ := rfl
-
-/-- The strict-interval and upstream latching objects are isomorphic. -/
-noncomputable def latchingObjIioIso (X : J ⥤ C) (j : J)
-    [HasColimit (restriction X j)]
-    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)] :
-    latchingObj X j ≅ MorphismProperty.latchingObj (⊤ : MorphismProperty J) X j :=
-  HasColimit.isoOfEquivalence (latchingIndexIioEquivalence j) (latchingDiagramIioIso X j)
-
-@[reassoc (attr := simp)]
-lemma ι_latchingObjIioIso_hom (X : J ⥤ C) (j : J)
-    [HasColimit (restriction X j)]
-    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)] (s : Set.Iio j) :
-    colimit.ι (restriction X j) s ≫ (latchingObjIioIso X j).hom =
-      colimit.ι (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)
-        ((latchingIndexIioEquivalence j).functor.obj s) := by
-  rw [latchingObjIioIso, HasColimit.ι_isoOfEquivalence_hom]
-  rw [latchingDiagramIioIso_inv_app]
-  exact Category.id_comp _
-
-@[simp, reassoc]
-lemma latchingObjIioIso_hom_latchingMap (X : J ⥤ C) (j : J)
-    [HasColimit (restriction X j)]
-    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)] :
-    (latchingObjIioIso X j).hom ≫ MorphismProperty.latchingMap (⊤ : MorphismProperty J) X j =
-      latchingMap X j := by
-  apply colimit.hom_ext
-  intro s
-  rw [← Category.assoc, ι_latchingObjIioIso_hom]
-  simp [latchingIndexIioEquivalence, latchingIndexIioFunctor]
-
-@[simp, reassoc]
-lemma latchingObjIioIso_hom_latchingObjMap {S T : J ⥤ C} (φ : S ⟶ T) (j : J)
-    [HasColimit (restriction S j)] [HasColimit (restriction T j)]
-    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ S)]
-    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ T)] :
-    (latchingObjIioIso S j).hom ≫ MorphismProperty.latchingObjMap ⊤ j φ =
-      colimMap (restrictionMap φ j) ≫ (latchingObjIioIso T j).hom := by
-  apply colimit.hom_ext
-  intro s
-  simp [latchingIndexIioEquivalence, latchingIndexIioFunctor]
-
-section
-
-variable [HasColimitsOfSize.{w, w} C] [HasPushouts C]
-
-/-- The old chosen pushout also presents the upstream relative-latching span. -/
-lemma relativeLatchingIioIsPushout {S T : J ⥤ C} (φ : S ⟶ T) (j : J) :
-    IsPushout (MorphismProperty.latchingMap (⊤ : MorphismProperty J) S j)
-      (MorphismProperty.latchingObjMap ⊤ j φ)
-      (pushout.inl (latchingMap S j) (colimMap (restrictionMap φ j)))
-      ((latchingObjIioIso T j).inv ≫
-        pushout.inr (latchingMap S j) (colimMap (restrictionMap φ j))) :=
-  (IsPushout.of_hasPushout (latchingMap S j) (colimMap (restrictionMap φ j))).of_iso'
-    (latchingObjIioIso S j).symm (Iso.refl _) (latchingObjIioIso T j).symm
-    (Iso.refl _)
-    (by
-      rw [← cancel_epi (latchingObjIioIso S j).hom]
-      simp)
-    (by
-      rw [← cancel_epi (latchingObjIioIso S j).hom]
-      simp only [Iso.symm_hom, Iso.hom_inv_id_assoc]
-      rw [← Category.assoc, latchingObjIioIso_hom_latchingObjMap]
-      simp)
-    (by simp) (by simp)
-
-/-- Comparison of old and upstream relative-latching objects. -/
-noncomputable def relativeLatchingObjIioIso {S T : J ⥤ C} (φ : S ⟶ T) (j : J) :
-    pushout (latchingMap S j) (colimMap (restrictionMap φ j)) ≅
-      relativeLatchingObj (⊤ : MorphismProperty J) j φ :=
-  (relativeLatchingIioIsPushout φ j).isoIsPushout _ _ (IsPushout.of_hasPushout _ _)
-
-@[reassoc (attr := simp)]
-lemma inl_relativeLatchingObjIioIso {S T : J ⥤ C} (φ : S ⟶ T) (j : J) :
-    pushout.inl (latchingMap S j) (colimMap (restrictionMap φ j)) ≫
-      (relativeLatchingObjIioIso φ j).hom =
-        pushout.inl (MorphismProperty.latchingMap (⊤ : MorphismProperty J) S j)
-          (MorphismProperty.latchingObjMap ⊤ j φ) :=
-  (relativeLatchingIioIsPushout φ j).inl_isoIsPushout_hom _ _ _
-
-@[reassoc]
-lemma inr_relativeLatchingObjIioIso {S T : J ⥤ C} (φ : S ⟶ T) (j : J) :
-    ((latchingObjIioIso T j).inv ≫
-      pushout.inr (latchingMap S j) (colimMap (restrictionMap φ j))) ≫
-        (relativeLatchingObjIioIso φ j).hom =
-      pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty J) S j)
-        (MorphismProperty.latchingObjMap ⊤ j φ) :=
-  (relativeLatchingIioIsPushout φ j).inr_isoIsPushout_hom _ _ _
-
-/-- The strict-interval and upstream relative-latching maps are isomorphic arrows. -/
-noncomputable def arrowIsoIioRelativeLatchingMap {S T : J ⥤ C} (φ : S ⟶ T) (j : J) :
-    Arrow.mk (relativeLatchingMap φ j) ≅
-      Arrow.mk (MorphismProperty.relativeLatchingMap (⊤ : MorphismProperty J) j φ) :=
-  Arrow.isoMk (relativeLatchingObjIioIso φ j) (Iso.refl _) (by
-    simp only [Arrow.mk_hom, Iso.refl_hom, Category.comp_id]
-    apply (relativeLatchingIioIsPushout φ j).hom_ext
-    · simp
-    · rw [← Category.assoc, inr_relativeLatchingObjIioIso]
-      simp only [MorphismProperty.inr_relativeLatchingMap]
-      rw [← cancel_epi (latchingObjIioIso T j).hom]
-      simp)
-
-end
-
-/-- Upstream Reedy membership is detected by the strict-interval latching corners. -/
-lemma reedyLeft_iff_iio_relativeLatchingMap (I : MorphismProperty C)
-    [HasColimitsOfSize.{w, w} C] [HasPushouts C] [I.RespectsIso]
-    {S T : J ⥤ C} (φ : S ⟶ T) :
-    reedyLeft (⊤ : MorphismProperty J) I φ ↔ ∀ j, I (relativeLatchingMap φ j) := by
-  rw [reedyLeft_iff]
-  exact forall_congr' fun j ↦ (I.arrow_mk_iso_iff (arrowIsoIioRelativeLatchingMap φ j)).symm
 
 end HomotopicalAlgebra.Projective.WellOrder

@@ -30,8 +30,8 @@ variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
   {X Y : J ⥤ C} {φ : X ⟶ Y} {j : J} {I J' : MorphismProperty C}
 
 lemma restrictIic_extend (d : FactorizationOn φ (Set.Iio j))
-    [HasColimit (restriction X j)] [HasColimit d.Z]
-    [HasPushout (latchingMap X j) (colimMap d.i)]
+    [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
+      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
     (hf : MapFactorizationData I J' (corner d)) {i : J} (hi : i < j) :
     (d.extend hf).restrictIic hi.le = d.restrictIicOfLT hi := by
   have hZ : ((d.extend hf).restrictIic hi.le).Z = (d.restrictIicOfLT hi).Z := by

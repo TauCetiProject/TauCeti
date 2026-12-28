@@ -29,15 +29,6 @@ open SmallObject SuccStruct
 
 variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C] [HasPushouts C]
 
-omit [HasPushouts C] in
-lemma colimMap_comp_of_hasColimit {K : Type*} [Category* K]
-    {F G H : K ⥤ C} [HasColimit F] [HasColimit G] [HasColimit H]
-    (τ : F ⟶ G) (υ : G ⟶ H) :
-    colimMap (τ ≫ υ) = colimMap τ ≫ colimMap υ := by
-  apply colimit.hom_ext
-  intro k
-  simp
-
 /-- A diagonal lift on a subset, with fixed global square boundaries. -/
 @[ext]
 structure LiftOn {S T X Y : J ⥤ C} (φ : S ⟶ T) (π : X ⟶ Y) (a : S ⟶ X) (b : T ⟶ Y)
@@ -49,102 +40,139 @@ structure LiftOn {S T X Y : J ⥤ C} (φ : S ⟶ T) (π : X ⟶ Y) (a : S ⟶ X)
 
 namespace LiftOn
 
-omit [HasPushouts C] in
-@[simp]
-lemma restrictionMap_eq_subsetMap {S T : J ⥤ C} (φ : S ⟶ T) (j : J) :
-    restrictionMap φ j = subsetMap φ (Set.Iio j) := by
-  apply NatTrans.ext
-  funext s
-  rfl
-
 variable {S T X Y : J ⥤ C} {φ : S ⟶ T} {π : X ⟶ Y} {a : S ⟶ X} {b : T ⟶ Y}
   {sq : a ≫ π = φ ≫ b} {j : J}
 
-/-- The upper map of the corner lifting square at the new stage. -/
+/-- Reindex a natural transformation on a strict interval to upstream latching indices. -/
+def reindex {S T : J ⥤ C} (τ : subsetDiagram S (Set.Iio j) ⟶ subsetDiagram T (Set.Iio j)) :
+    latchingDiagram (⊤ : MorphismProperty J) j ⋙ S ⟶
+      latchingDiagram (⊤ : MorphismProperty J) j ⋙ T where
+  app u := τ.app ((latchingIndexIioEquivalence j).inverse.obj u)
+  naturality _ _ f := τ.naturality ((latchingIndexIioEquivalence j).inverse.map f)
+
+/-- The upper map of the upstream corner lifting square at the new stage. -/
 noncomputable def upper (d : LiftOn φ π a b sq (Set.Iio j))
-    [HasColimit (restriction S j)] [HasColimit (restriction T j)]
-    [HasColimit (restriction X j)] :
-    pushout (latchingMap S j) (colimMap (restrictionMap φ j)) ⟶ X.obj j :=
-  pushout.desc (a.app j) (colimMap d.l ≫ latchingMap X j) (by
-    rw [latchingMap_naturality a j]
-    simpa only [restrictionMap_eq_subsetMap, ← Category.assoc,
-      ← colimMap_comp_of_hasColimit] using
-      (congrArg (fun q ↦ colimMap q ≫ latchingMap X j) d.fac_left).symm)
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ S)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ T)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)] :
+    relativeLatchingObj (⊤ : MorphismProperty J) j φ ⟶ X.obj j :=
+  pushout.desc (a.app j) (colimMap (reindex d.l) ≫ MorphismProperty.latchingMap ⊤ X j) (by
+    apply colimit.hom_ext
+    intro u
+    simp only [MorphismProperty.ι_latchingMap_assoc, MorphismProperty.ι_latchingMap,
+      MorphismProperty.ι_latchingObjMap_assoc, ι_colimMap_assoc, reindex]
+    change S.map u.obj.hom ≫ a.app j = φ.app u.obj.left ≫
+      (reindex d.l).app u ≫ X.map u.obj.hom
+    have hf := congr_app d.fac_left ((latchingIndexIioEquivalence j).inverse.obj u)
+    change φ.app u.obj.left ≫ (reindex d.l).app u = a.app u.obj.left at hf
+    rw [← Category.assoc, hf]
+    exact a.naturality u.obj.hom)
 
 @[simp, reassoc]
 lemma inl_upper (d : LiftOn φ π a b sq (Set.Iio j))
-    [HasColimit (restriction S j)] [HasColimit (restriction T j)]
-    [HasColimit (restriction X j)]
-    : pushout.inl (latchingMap S j) (colimMap (restrictionMap φ j)) ≫ upper d = a.app j := by
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ S)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ T)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)] :
+    pushout.inl (MorphismProperty.latchingMap ⊤ S j) (latchingObjMap ⊤ j φ) ≫
+      upper d = a.app j := by
   exact pushout.inl_desc _ _ _
 
 @[simp, reassoc]
 lemma inr_upper (d : LiftOn φ π a b sq (Set.Iio j))
-    [HasColimit (restriction S j)] [HasColimit (restriction T j)]
-    [HasColimit (restriction X j)]
-    :
-    pushout.inr (latchingMap S j) (colimMap (restrictionMap φ j)) ≫ upper d =
-      colimMap d.l ≫ latchingMap X j := by
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ S)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ T)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)] :
+    pushout.inr (MorphismProperty.latchingMap ⊤ S j) (latchingObjMap ⊤ j φ) ≫
+      upper d = colimMap (reindex d.l) ≫ MorphismProperty.latchingMap ⊤ X j := by
   exact pushout.inr_desc _ _ _
 
-/-- The corner lifting square at the new stage. -/
+/-- The upstream corner lifting square at the new stage. -/
 lemma cornerSquare (d : LiftOn φ π a b sq (Set.Iio j))
-    [HasColimit (restriction S j)] [HasColimit (restriction T j)]
-    [HasColimit (restriction X j)] [HasColimit (restriction Y j)]
-    : CommSq (upper d) (relativeLatchingMap φ j) (π.app j) (b.app j) := by
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ S)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ T)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)] :
+    CommSq (upper d) (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j) (b.app j) := by
   constructor
   apply pushout.hom_ext
-  · simp only [← Category.assoc, inl_upper, pushout_inl_relativeLatchingMap]
+  · simp only [← Category.assoc, inl_upper,
+      MorphismProperty.inl_relativeLatchingMap]
     exact congr_app sq j
-  · rw [← Category.assoc, ← Category.assoc, inr_upper, pushout_inr_relativeLatchingMap,
-      Category.assoc, latchingMap_naturality, ← Category.assoc, ← colimMap_comp_of_hasColimit,
-      d.fac_right]
-    simpa only [restrictionMap_eq_subsetMap] using (latchingMap_naturality b j).symm
+  · rw [← Category.assoc, ← Category.assoc, inr_upper,
+      MorphismProperty.inr_relativeLatchingMap]
+    apply colimit.hom_ext
+    intro u
+    simp only [MorphismProperty.ι_latchingMap_assoc, ι_colimMap_assoc, Category.assoc, reindex]
+    change (reindex d.l).app u ≫ X.map u.obj.hom ≫ π.app j =
+      T.map u.obj.hom ≫ b.app j
+    have hf := congr_app d.fac_right ((latchingIndexIioEquivalence j).inverse.obj u)
+    change (reindex d.l).app u ≫ π.app u.obj.left = b.app u.obj.left at hf
+    rw [b.naturality u.obj.hom, π.naturality u.obj.hom, ← Category.assoc, hf]
 
-/-- The chosen lift of the new corner square. -/
+
+/-- The chosen lift of the upstream corner square. -/
 noncomputable def newLift (d : LiftOn φ π a b sq (Set.Iio j))
-    [HasColimit (restriction S j)] [HasColimit (restriction T j)]
-    [HasColimit (restriction X j)] [HasColimit (restriction Y j)]
-    (hlift : HasLiftingProperty (relativeLatchingMap φ j) (π.app j)) :
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ S)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ T)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)]
+    (hlift : HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j)) :
     T.obj j ⟶ X.obj j :=
   let _ := hlift
   (cornerSquare d).lift
 
 lemma corner_newLift (d : LiftOn φ π a b sq (Set.Iio j))
-    [HasColimit (restriction S j)] [HasColimit (restriction T j)]
-    [HasColimit (restriction X j)] [HasColimit (restriction Y j)]
-    (hlift : HasLiftingProperty (relativeLatchingMap φ j) (π.app j)) :
-    relativeLatchingMap φ j ≫ newLift d hlift = upper d := by
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ S)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ T)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)]
+    (hlift : HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j)) :
+    MorphismProperty.relativeLatchingMap ⊤ j φ ≫ newLift d hlift =
+      upper d := by
   let _ := hlift
   exact (cornerSquare d).fac_left
 
 lemma newLift_fac_right (d : LiftOn φ π a b sq (Set.Iio j))
-    [HasColimit (restriction S j)] [HasColimit (restriction T j)]
-    [HasColimit (restriction X j)] [HasColimit (restriction Y j)]
-    (hlift : HasLiftingProperty (relativeLatchingMap φ j) (π.app j)) :
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ S)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ T)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)]
+    (hlift : HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j)) :
     newLift d hlift ≫ π.app j = b.app j := by
   let _ := hlift
   exact (cornerSquare d).fac_right
 
-/-- Compatibility of the new lift with all earlier components. -/
+/-- Compatibility of the upstream lift with all earlier components. -/
 lemma compatible_newLift (d : LiftOn φ π a b sq (Set.Iio j))
-    [HasColimit (restriction S j)] [HasColimit (restriction T j)]
-    [HasColimit (restriction X j)] [HasColimit (restriction Y j)]
-    (hlift : HasLiftingProperty (relativeLatchingMap φ j) (π.app j)) :
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ S)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ T)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)]
+    (hlift : HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j)) :
     ToLast.Compatible d.l (fixedCocone X j) (newLift d hlift) := by
   intro s hs
-  rw [← colimit_ι_latchingMap T j ⟨s, hs⟩]
-  slice_lhs 2 3 => rw [← pushout_inr_relativeLatchingMap φ j]
+  let u := (latchingIndexIioEquivalence j).functor.obj ⟨s, hs⟩
+  change T.map u.obj.hom ≫ newLift d hlift = _
+  rw [← MorphismProperty.ι_latchingMap (W := ⊤) (X := T) (j := j) u]
+  slice_lhs 2 3 => rw [← MorphismProperty.inr_relativeLatchingMap (⊤ : MorphismProperty J) j φ]
   slice_lhs 3 4 => rw [corner_newLift]
   slice_lhs 2 3 => rw [inr_upper]
   slice_lhs 1 2 => rw [ι_colimMap]
-  simp [fixedCocone, colimit_ι_latchingMap, Category.assoc]
+  slice_lhs 2 3 => rw [MorphismProperty.ι_latchingMap]
+  let s' : Set.Iio j := ⟨s, hs⟩
+  change d.l.app ((latchingIndexIioEquivalence j).inverse.obj
+      ((latchingIndexIioEquivalence j).functor.obj s')) ≫
+    X.map ((latchingIndexIioEquivalence j).functor.obj s').obj.hom =
+      d.l.app s' ≫ X.map (homOfLE hs.le)
+  cases (show (latchingIndexIioEquivalence j).inverse.obj
+    ((latchingIndexIioEquivalence j).functor.obj s') = s' from by
+      apply Subtype.ext
+      rfl)
+  apply congrArg (fun q ↦ d.l.app s' ≫ X.map q)
+  exact Subsingleton.elim _ _
 
-/-- Extend a diagonal lift through one relative-latching lifting problem. -/
+
+/-- Extend a diagonal lift through one upstream relative-latching lifting problem. -/
 noncomputable def extend (d : LiftOn φ π a b sq (Set.Iio j))
-    [HasColimit (restriction S j)] [HasColimit (restriction T j)]
-    [HasColimit (restriction X j)] [HasColimit (restriction Y j)]
-    (hlift : HasLiftingProperty (relativeLatchingMap φ j) (π.app j)) :
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ S)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ T)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)]
+    (hlift : HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j)) :
     LiftOn φ π a b sq (Set.Iic j) where
   l := toLastFixed d.l (newLift d hlift) (compatible_newLift d hlift)
   fac_left := by
@@ -156,7 +184,8 @@ noncomputable def extend (d : LiftOn φ π a b sq (Set.Iio j))
     · obtain rfl : s = j := le_antisymm hs (by simpa using h)
       rw [NatTrans.comp_app, toLastFixed_app_top]
       change φ.app s ≫ newLift d hlift = a.app s
-      rw [← pushout_inl_relativeLatchingMap, Category.assoc, corner_newLift, inl_upper]
+      rw [← MorphismProperty.inl_relativeLatchingMap (W := ⊤) (j := s) (f := φ),
+        Category.assoc, corner_newLift, inl_upper]
   fac_right := by
     apply NatTrans.ext
     funext ⟨s, hs⟩
@@ -169,9 +198,10 @@ noncomputable def extend (d : LiftOn φ π a b sq (Set.Iio j))
 
 @[simp]
 lemma extend_l_app (d : LiftOn φ π a b sq (Set.Iio j))
-    [HasColimit (restriction S j)] [HasColimit (restriction T j)]
-    [HasColimit (restriction X j)] [HasColimit (restriction Y j)]
-    (hlift : HasLiftingProperty (relativeLatchingMap φ j) (π.app j))
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ S)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ T)]
+    [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)]
+    (hlift : HasLiftingProperty (MorphismProperty.relativeLatchingMap ⊤ j φ) (π.app j))
     (k : Set.Iic j) :
     (d.extend hlift).l.app k =
       (toLastFixed d.l (newLift d hlift) (compatible_newLift d hlift)).app k := rfl

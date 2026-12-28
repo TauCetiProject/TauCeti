@@ -274,8 +274,184 @@ lemma restrictionMap_totalI (x : (factorizationPresheaf φ).sections) (j : J) :
     restrictionMap (totalI x) j = (prefixFactorization x j).i := by
   rfl
 
+/-- The target latching diagrams agree under the closed-interval index comparison. -/
+noncomputable def totalTargetLatchingDiagramIso (x : (factorizationPresheaf φ).sections) (j : J) :
+    (iicTopLatchingEquivalence j).functor ⋙ latchingDiagram (⊤ : MorphismProperty J) j ⋙
+      totalZ x ≅ latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
+        ofCocone (targetCocone (prefixFactorization x j)) := by
+  let d := prefixFactorization x j
+  let e := latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩
+  exact NatIso.ofComponents (fun u ↦ (ofCoconeObjIso (targetCocone d)
+    (e.inverse.obj u).val.val (e.inverse.obj u).property).symm) (by
+    intro a b f
+    exact (ofCoconeObjIso_inv_naturality (targetCocone d)
+      (e.inverse.obj a).val.val (e.inverse.obj b).val.val
+      (leOfHom (e.inverse.map f)) (e.inverse.obj b).property).symm)
+
+
+/-- The intermediate latching objects agree under the closed-interval index comparison. -/
+noncomputable def totalTargetLatchingObjIso (x : (factorizationPresheaf φ).sections) (j : J) :
+    MorphismProperty.latchingObj (⊤ : MorphismProperty (Set.Iic j))
+      (ofCocone (targetCocone (prefixFactorization x j))) ⟨j, le_rfl⟩ ≅
+    MorphismProperty.latchingObj (⊤ : MorphismProperty J) (totalZ x) j :=
+  HasColimit.isoOfEquivalence (iicTopLatchingEquivalence j)
+    (totalTargetLatchingDiagramIso x j)
+
+omit [OrderBot J] [SuccOrder J] [WellFoundedLT J] [HasPushouts C] in
+@[reassoc (attr := simp)]
+lemma ι_totalTargetLatchingObjIso_hom (x : (factorizationPresheaf φ).sections) (j : J)
+    (u : (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
+      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory) :
+    colimit.ι (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
+      ofCocone (targetCocone (prefixFactorization x j))) u ≫
+        (totalTargetLatchingObjIso x j).hom =
+      (ofCoconeObjIso (targetCocone (prefixFactorization x j))
+        ((latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).inverse.obj u).val.val
+        ((latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).inverse.obj u).property).hom ≫
+      colimit.ι (latchingDiagram (⊤ : MorphismProperty J) j ⋙ totalZ x)
+        ((iicTopLatchingEquivalence j).functor.obj u) := by
+  rw [totalTargetLatchingObjIso, HasColimit.ι_isoOfEquivalence_hom]
+  rfl
+
+omit [OrderBot J] [SuccOrder J] [WellFoundedLT J] [HasPushouts C] in
+/-- The source comparison commutes with the two upstream latching maps. -/
+lemma iicTopLatchingObjIso_hom_latchingMap (X : J ⥤ C) (j : J) :
+    (iicTopLatchingObjIso X j).hom ≫ MorphismProperty.latchingMap (⊤ : MorphismProperty J) X j =
+      MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
+        (iicDiagram X j) ⟨j, le_rfl⟩ := by
+  apply colimit.hom_ext
+  intro u
+  exact (Category.assoc _ _ _).symm.trans <|
+    (congrArg (fun q ↦ q ≫ MorphismProperty.latchingMap (⊤ : MorphismProperty J) X j)
+      (ι_iicTopLatchingObjIso_hom X j u)).trans <|
+    (MorphismProperty.ι_latchingMap (W := ⊤) (X := X) (j := j)
+      ((iicTopLatchingEquivalence j).functor.obj u)).trans <|
+    (congrArg (fun q ↦ X.map q) (Subsingleton.elim _ _)).trans
+      (MorphismProperty.ι_latchingMap (W := ⊤) (X := iicDiagram X j)
+        (j := ⟨j, le_rfl⟩) u).symm
+
+omit [OrderBot J] [SuccOrder J] [WellFoundedLT J] [HasColimitsOfSize.{w, w} C]
+  [HasPushouts C] in
+/-- The global first factor agrees with `topI` followed by the target comparison. -/
+private lemma totalI_app_iicTop (x : (factorizationPresheaf φ).sections) (j : J)
+    (u : (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
+      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory) :
+    (totalI x).app ((iicTopLatchingEquivalence j).functor.obj u).obj.left =
+      (topI (prefixFactorization x j)).app u.obj.left ≫
+        (ofCoconeObjIso (targetCocone (prefixFactorization x j))
+          ((latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).inverse.obj u).val.val
+          ((latchingIndexIioEquivalence (J := Set.Iic j)
+            ⟨j, le_rfl⟩).inverse.obj u).property).hom := by
+  let d := prefixFactorization x j
+  let e := latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩
+  have ht : (topI d).app u.obj.left = d.i.app ⟨(e.inverse.obj u).val.val,
+      (e.inverse.obj u).property⟩ ≫ (ofCoconeObjIso (targetCocone d)
+        (e.inverse.obj u).val.val (e.inverse.obj u).property).inv :=
+    toLast_app_of_lt _ _ _ _ _ _
+  have hcancel : (topI d).app u.obj.left ≫ (ofCoconeObjIso (targetCocone d)
+      (e.inverse.obj u).val.val (e.inverse.obj u).property).hom =
+      d.i.app ⟨(e.inverse.obj u).val.val, (e.inverse.obj u).property⟩ :=
+    (congrArg (fun q ↦ q ≫ (ofCoconeObjIso (targetCocone d)
+      (e.inverse.obj u).val.val (e.inverse.obj u).property).hom) ht).trans <|
+    (Category.assoc _ _ _).trans <|
+    (congrArg (fun q ↦ d.i.app ⟨(e.inverse.obj u).val.val,
+      (e.inverse.obj u).property⟩ ≫ q) (ofCoconeObjIso (targetCocone d)
+        (e.inverse.obj u).val.val (e.inverse.obj u).property).inv_hom_id).trans
+      (Category.comp_id _)
+  have hdi : (totalI x).app ((iicTopLatchingEquivalence j).functor.obj u).obj.left =
+      d.i.app ⟨(e.inverse.obj u).val.val, (e.inverse.obj u).property⟩ := by
+    rfl
+  exact hdi.trans hcancel.symm
+
+omit [OrderBot J] [SuccOrder J] [WellFoundedLT J] [HasPushouts C] in
+/-- The comparisons commute with the latching maps induced by the first factor. -/
+lemma iicTopLatchingObjIso_hom_latchingObjMap_totalI
+    (x : (factorizationPresheaf φ).sections) (j : J) :
+    (iicTopLatchingObjIso X j).hom ≫ latchingObjMap (⊤ : MorphismProperty J) j (totalI x) =
+      latchingObjMap (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩
+        (topI (prefixFactorization x j)) ≫ (totalTargetLatchingObjIso x j).hom := by
+  apply colimit.hom_ext
+  intro u
+  let d := prefixFactorization x j
+  let e := latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩
+  have htotal := totalI_app_iicTop x j u
+  calc
+    _ = (topI d).app u.obj.left ≫ (ofCoconeObjIso (targetCocone d)
+        (e.inverse.obj u).val.val (e.inverse.obj u).property).hom ≫
+        colimit.ι (latchingDiagram (⊤ : MorphismProperty J) j ⋙ totalZ x)
+          ((iicTopLatchingEquivalence j).functor.obj u) := by
+      exact (Category.assoc _ _ _).symm.trans <|
+        (congrArg (fun q ↦ q ≫ latchingObjMap (⊤ : MorphismProperty J) j (totalI x))
+          (ι_iicTopLatchingObjIso_hom X j u)).trans <|
+        (MorphismProperty.ι_latchingObjMap _ _ _ _).trans <|
+        (congrArg (fun q ↦ q ≫ colimit.ι
+          (latchingDiagram (⊤ : MorphismProperty J) j ⋙ totalZ x)
+            ((iicTopLatchingEquivalence j).functor.obj u)) htotal).trans (Category.assoc _ _ _)
+    _ = (topI d).app u.obj.left ≫
+        (colimit.ι (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
+          ofCocone (targetCocone d)) u ≫ (totalTargetLatchingObjIso x j).hom) := by
+      exact congrArg (fun q ↦ (topI d).app u.obj.left ≫ q)
+        (ι_totalTargetLatchingObjIso_hom x j u).symm
+    _ = (colimit.ι (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
+        iicDiagram X j) u ≫ latchingObjMap (⊤ : MorphismProperty (Set.Iic j))
+          ⟨j, le_rfl⟩ (topI d)) ≫ (totalTargetLatchingObjIso x j).hom := by
+      exact (Category.assoc _ _ _).symm.trans <|
+        congrArg (fun q ↦ q ≫ (totalTargetLatchingObjIso x j).hom)
+          (MorphismProperty.ι_latchingObjMap _ _ _ _).symm
+    _ = _ := Category.assoc _ _ _
+
 
 omit [OrderBot J] [SuccOrder J] [WellFoundedLT J] in
+/-- The global pushout also presents the interval stage's relative-latching span. -/
+lemma totalStageIsPushout (x : (factorizationPresheaf φ).sections) (j : J) :
+    IsPushout
+      (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
+        (iicDiagram X j) ⟨j, le_rfl⟩)
+      (latchingObjMap (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩
+        (topI (prefixFactorization x j)))
+      (pushout.inl (MorphismProperty.latchingMap (⊤ : MorphismProperty J) X j)
+        (latchingObjMap (⊤ : MorphismProperty J) j (totalI x)))
+      ((totalTargetLatchingObjIso x j).hom ≫
+        pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty J) X j)
+          (latchingObjMap (⊤ : MorphismProperty J) j (totalI x))) :=
+  (IsPushout.of_hasPushout _ _).of_iso'
+    (iicTopLatchingObjIso X j) (Iso.refl _) (totalTargetLatchingObjIso x j) (Iso.refl _)
+    (by simpa using iicTopLatchingObjIso_hom_latchingMap X j)
+    (iicTopLatchingObjIso_hom_latchingObjMap_totalI x j) (by simp) (by simp)
+
+/-- The global and interval-stage relative-latching objects are isomorphic. -/
+noncomputable def totalRelativeObjIso (x : (factorizationPresheaf φ).sections) (j : J) :
+    relativeLatchingObj (⊤ : MorphismProperty J) j (totalI x) ≅
+      relativeLatchingObj (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩
+        (topI (prefixFactorization x j)) :=
+  (totalStageIsPushout x j).isoIsPushout _ _ (IsPushout.of_hasPushout _ _)
+
+omit [OrderBot J] [SuccOrder J] [WellFoundedLT J] in
+@[reassoc (attr := simp)]
+lemma inl_totalRelativeObjIso_hom (x : (factorizationPresheaf φ).sections) (j : J) :
+    pushout.inl (MorphismProperty.latchingMap (⊤ : MorphismProperty J) X j)
+      (latchingObjMap (⊤ : MorphismProperty J) j (totalI x)) ≫
+        (totalRelativeObjIso x j).hom =
+      pushout.inl (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
+        (iicDiagram X j) ⟨j, le_rfl⟩)
+        (latchingObjMap (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩
+          (topI (prefixFactorization x j))) :=
+  (totalStageIsPushout x j).inl_isoIsPushout_hom _ _ _
+
+omit [OrderBot J] [SuccOrder J] [WellFoundedLT J] in
+@[reassoc]
+lemma inr_totalRelativeObjIso_hom (x : (factorizationPresheaf φ).sections) (j : J) :
+    ((totalTargetLatchingObjIso x j).hom ≫
+      pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty J) X j)
+        (latchingObjMap (⊤ : MorphismProperty J) j (totalI x))) ≫
+      (totalRelativeObjIso x j).hom =
+    pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
+      (iicDiagram X j) ⟨j, le_rfl⟩)
+      (latchingObjMap (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩
+        (topI (prefixFactorization x j))) :=
+  (totalStageIsPushout x j).inr_isoIsPushout_hom _ _ _
+
+
 /-- Comparison between the appended intermediate object and the corresponding global stage. -/
 noncomputable abbrev totalStageIso (x : (factorizationPresheaf φ).sections) (j : J)
     (hf : MapFactorizationData I J' (corner (prefixFactorization x j)))
@@ -284,63 +460,110 @@ noncomputable abbrev totalStageIso (x : (factorizationPresheaf φ).sections) (j 
       (totalZ x).obj j :=
   eqToIso (congrArg (fun e : FactorizationOn φ (Set.Iic j) ↦ e.Z.obj ⟨j, le_rfl⟩) hx).symm
 
-omit [OrderBot J] [SuccOrder J] [WellFoundedLT J] in
-/-- The strict-latching corner of the first global map at one stage. -/
+/-- The upstream relative-latching corner of the first global map at one stage. -/
 noncomputable def totalCorner (x : (factorizationPresheaf φ).sections) (j : J)
     (hf : MapFactorizationData I J' (corner (prefixFactorization x j)))
     (hx : x.val (op j) = (prefixFactorization x j).extend hf) :
-    pushout (latchingMap X j) (colimMap (restrictionMap (totalI x) j)) ⟶
-      (totalZ x).obj j :=
-  (hf.i ≫ (ofCoconeObjIsoPt (newCocone (prefixFactorization x j) hf)).inv) ≫
-    (totalStageIso x j hf hx).hom
+    relativeLatchingObj (⊤ : MorphismProperty J) j (totalI x) ⟶ (totalZ x).obj j :=
+  (((totalRelativeObjIso x j).hom ≫ hf.i) ≫
+    (ofCoconeObjIsoPt (newCocone (prefixFactorization x j) hf)).inv) ≫
+      (totalStageIso x j hf hx).hom
 
 omit [OrderBot J] [SuccOrder J] [WellFoundedLT J] [HasFactorization I J'] in
 @[reassoc (attr := simp)]
 lemma inl_totalCorner (x : (factorizationPresheaf φ).sections) (j : J)
     (hf : MapFactorizationData I J' (corner (prefixFactorization x j)))
     (hx : x.val (op j) = (prefixFactorization x j).extend hf) :
-    pushout.inl (latchingMap X j) (colimMap (restrictionMap (totalI x) j)) ≫
-      totalCorner x j hf hx = (totalI x).app j := by
-  let i' : pushout (latchingMap X j) (colimMap (restrictionMap (totalI x) j)) ⟶
-    hf.Z := hf.i
-  -- `totalCorner` is defined with first leg `i'`.
-  change pushout.inl (latchingMap X j) (colimMap (restrictionMap (totalI x) j)) ≫
-    ((i' ≫ (ofCoconeObjIsoPt (newCocone (prefixFactorization x j) hf)).inv) ≫
-      (totalStageIso x j hf hx).hom) = _
+    pushout.inl (MorphismProperty.latchingMap (⊤ : MorphismProperty J) X j)
+      (latchingObjMap (⊤ : MorphismProperty J) j (totalI x)) ≫
+        totalCorner x j hf hx = (totalI x).app j := by
+  simp only [totalCorner, Category.assoc, inl_totalRelativeObjIso_hom_assoc]
   change _ = (x.val (op j)).i.app ⟨j, le_rfl⟩
   rw [congr_i_app hx]
   change _ = (extendI (prefixFactorization x j) hf).app ⟨j, le_rfl⟩ ≫ _
   rw [extendI_app_top]
-  change _ = (((pushout.inl (latchingMap X j)
-    (colimMap (restrictionMap (totalI x) j)) ≫ i') ≫
-    (ofCoconeObjIsoPt (newCocone (prefixFactorization x j) hf)).inv) ≫ _)
   simp only [totalStageIso, eqToIso, ← Category.assoc]
+
+omit [OrderBot J] [SuccOrder J] [WellFoundedLT J] [HasPushouts C] in
+/-- The target comparison reduces a global latching leg to the global transition map. -/
+private lemma inv_ι_totalTargetLatchingObjIso_hom_latchingMap
+    (x : (factorizationPresheaf φ).sections) (j : J)
+    (s : Set.Iio (⟨j, le_rfl⟩ : Set.Iic j)) :
+    (ofCoconeObjIso (targetCocone (prefixFactorization x j)) s.val.val s.property).inv ≫
+      (((ofCoconeObjIso (targetCocone (prefixFactorization x j)) s.val.val s.property).hom ≫
+        colimit.ι (latchingDiagram (⊤ : MorphismProperty J) j ⋙ totalZ x)
+          ((iicTopLatchingEquivalence j).functor.obj
+            ((latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).functor.obj s))) ≫
+          MorphismProperty.latchingMap (⊤ : MorphismProperty J) (totalZ x) j) =
+      (totalZ x).map (homOfLE s.property.le) := by
+  exact (congrArg (fun q ↦ (ofCoconeObjIso (targetCocone (prefixFactorization x j))
+    s.val.val s.property).inv ≫ q) (Category.assoc _ _ _)).trans <|
+    (Iso.inv_hom_id_assoc (ofCoconeObjIso (targetCocone (prefixFactorization x j))
+      s.val.val s.property) _).trans <|
+    (MorphismProperty.ι_latchingMap (W := ⊤) (X := totalZ x) (j := j) _).trans
+      (congrArg (fun q ↦ (totalZ x).map q) (Subsingleton.elim _ _))
+
+omit [OrderBot J] [SuccOrder J] [WellFoundedLT J] [HasFactorization I J'] in
+/-- A strict-prefix `newCocone` leg is the corresponding upstream corner leg. -/
+private lemma newCocone_ι_app_heq (d : FactorizationOn φ (Set.Iio j))
+    (hf : MapFactorizationData I J' (corner d))
+    (s : Set.Iio (⟨j, le_rfl⟩ : Set.Iic j)) :
+    ((colimit.ι (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
+      ofCocone (targetCocone d))
+      ((latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).functor.obj s) ≫
+        pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
+          (iicDiagram X j) ⟨j, le_rfl⟩) (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d))) ≫ hf.i) ≍
+      (newCocone d hf).ι.app ⟨s.val.val, s.property⟩ := by
+  simp only [newCocone, ofCoconeObjIso, ofCocone.objIso, eqToIso]
+  apply (heq_eqToHom_comp_iff _ _ _).2
+  have hs : topIio s.val.val s.property = s := by
+    apply Subtype.ext
+    rfl
+  have hcol := colimit.eqToHom_comp_ι_assoc
+    (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
+      ofCocone (targetCocone d))
+    (congrArg (fun q ↦ (latchingIndexIioEquivalence (J := Set.Iic j)
+      ⟨j, le_rfl⟩).functor.obj q) hs.symm)
+    (pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
+      (iicDiagram X j) ⟨j, le_rfl⟩) (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d)) ≫ hf.i)
+  exact (heq_of_eq (Category.assoc _ _ _)).trans
+    ((heq_of_eq hcol.symm).trans (eqToHom_comp_heq _ _)).symm
 
 omit [OrderBot J] [SuccOrder J] [WellFoundedLT J] [HasFactorization I J'] in
 @[reassoc (attr := simp)]
 lemma inr_totalCorner (x : (factorizationPresheaf φ).sections) (j : J)
     (hf : MapFactorizationData I J' (corner (prefixFactorization x j)))
     (hx : x.val (op j) = (prefixFactorization x j).extend hf) :
-    pushout.inr (latchingMap X j) (colimMap (restrictionMap (totalI x) j)) ≫
-      totalCorner x j hf hx = latchingMap (totalZ x) j := by
-  let i' : pushout (latchingMap X j) (colimMap (restrictionMap (totalI x) j)) ⟶
-    hf.Z := hf.i
-  -- `totalCorner` is defined with first leg `i'`.
-  change pushout.inr (latchingMap X j) (colimMap (restrictionMap (totalI x) j)) ≫
-    ((i' ≫ (ofCoconeObjIsoPt (newCocone (prefixFactorization x j) hf)).inv) ≫
-      (totalStageIso x j hf hx).hom) = _
+    pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty J) X j)
+      (latchingObjMap (⊤ : MorphismProperty J) j (totalI x)) ≫
+        totalCorner x j hf hx =
+      MorphismProperty.latchingMap (⊤ : MorphismProperty J) (totalZ x) j := by
+  rw [← cancel_epi (totalTargetLatchingObjIso x j).hom]
+  simp only [totalCorner, Category.assoc, inr_totalRelativeObjIso_hom_assoc]
   apply colimit.hom_ext
-  intro s
-  rw [colimit_ι_latchingMap]
-  -- The global transition map is the appended cocone leg followed by its canonical iso.
-  change _ = eqToHom (totalCompareObj x s.property.le) ≫ _
+  intro u
+  simp only [ι_totalTargetLatchingObjIso_hom_assoc]
+  let s := (latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).inverse.obj u
+  have hu := latchingIndexIioEquivalence_functor_obj_inverse_obj
+    (J := Set.Iic j) ⟨j, le_rfl⟩ u
+  change (latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).functor.obj s = u at hu
+  clear_value s
+  cases hu
+  conv_rhs => dsimp [iicTopLatchingEquivalence, iicTopIioEquiv,
+    latchingIndexIioEquivalence, latchingIndexIioInverse, latchingIndexIioFunctor]
+  change _ = ((ofCoconeObjIso (targetCocone (prefixFactorization x j))
+    s.val.val s.property).hom ≫ _) ≫ _
+  apply (cancel_epi (ofCoconeObjIso (targetCocone (prefixFactorization x j))
+    s.val.val s.property).inv).1
+  apply Eq.trans ?_ (inv_ι_totalTargetLatchingObjIso_hom_latchingMap x j s).symm
+  change _ = eqToHom (totalCompareObj x _) ≫ _
   rw [congr_Z_map hx]
   simp only [totalStageIso, eqToIso, ← Category.assoc]
-  simp only [newCocone]
-  rw [ofCocone_map_to_top _ _ s.property]
+  rw [ofCocone_map_to_top (newCocone (prefixFactorization x j) hf) s.val.val s.property]
   simp only [ofCoconeObjIso, ofCoconeObjIsoPt, ofCocone.objIso,
-    ofCocone.objIsoPt, eqToIso, ← Category.assoc]
+    ofCocone.objIsoPt, eqToIso]
   apply eq_of_heq
+  apply (eqToHom_comp_heq_iff _ _ _).2
   apply (comp_eqToHom_heq_iff _ _ _).2
   apply (comp_eqToHom_heq_iff _ _ _).2
   conv_rhs => rw [Category.assoc]
@@ -350,29 +573,39 @@ lemma inr_totalCorner (x : (factorizationPresheaf φ).sections) (j : J)
   apply (heq_comp_eqToHom_iff _ _ _).2
   apply (heq_eqToHom_comp_iff _ _ _).2
   apply (heq_comp_eqToHom_iff _ _ _).2
-  rfl
+  exact newCocone_ι_app_heq (prefixFactorization x j) hf s
 
 omit [OrderBot J] [SuccOrder J] [WellFoundedLT J] [HasFactorization I J'] in
-/-- The stage corner is the strict-interval relative latching map. -/
+/-- The stage corner is the upstream relative-latching map. -/
 lemma totalCorner_eq_relativeLatchingMap (x : (factorizationPresheaf φ).sections) (j : J)
     (hf : MapFactorizationData I J' (corner (prefixFactorization x j)))
     (hx : x.val (op j) = (prefixFactorization x j).extend hf) :
-    totalCorner x j hf hx = relativeLatchingMap (totalI x) j := by
+    totalCorner x j hf hx = MorphismProperty.relativeLatchingMap (⊤ : MorphismProperty J) j
+      (totalI x) := by
   apply pushout.hom_ext
-  · rw [inl_totalCorner, pushout_inl_relativeLatchingMap]
-  · rw [inr_totalCorner, pushout_inr_relativeLatchingMap]
+  · rw [inl_totalCorner, MorphismProperty.inl_relativeLatchingMap]
+  · rw [inr_totalCorner, MorphismProperty.inr_relativeLatchingMap]
 
 /-- The first map of the recursive global factorization is in the Reedy left class. -/
 lemma totalI_reedyLeft [I.RespectsIso] : reedyLeft (⊤ : MorphismProperty J) I
     (totalI (transfiniteSection (φ := φ) (I := I) (J' := J'))) := by
-  rw [reedyLeft_iff_iio_relativeLatchingMap]
+  rw [reedyLeft_iff]
   intro j
+  have hfun : I (((relativeLatchingFunctor C ⊤ j).obj
+      (Arrow.mk (totalI (transfiniteSection (φ := φ) (I := I) (J' := J'))))).hom) =
+      I (MorphismProperty.relativeLatchingMap (⊤ : MorphismProperty J) j
+        (totalI (transfiniteSection (φ := φ) (I := I) (J' := J')))) :=
+    congrArg (fun a ↦ I a.hom) (relativeLatchingFunctor_obj (A := C) (W := ⊤) (j := j)
+      (Arrow.mk (totalI (transfiniteSection (φ := φ) (I := I) (J' := J')))))
+  rw [← hfun]
+  apply (Iff.of_eq hfun).mpr
   obtain ⟨hf, hx⟩ := transfiniteSection_eq_prefixFactorization_extend
     (φ := φ) (I := I) (J' := J') j
   rw [← totalCorner_eq_relativeLatchingMap _ _ hf hx]
   dsimp only [totalCorner]
   apply (I.cancel_right_of_respectsIso _ _).2
   apply (I.cancel_right_of_respectsIso _ _).2
+  apply (I.cancel_left_of_respectsIso _ _).2
   exact hf.hi
 
 /-- The second map of the recursive global factorization is levelwise in `J'`. -/
@@ -382,11 +615,15 @@ lemma totalP_mem [J'.RespectsIso] (j : J) : J'
   change J' (((transfiniteSection (φ := φ) (I := I) (J' := J')).val (op j)).p.app
     ⟨j, le_rfl⟩)
   rw [hx]
-  -- Expose `extendP`, which is the second map supplied by `FactorizationOn.extend`.
-  change J' ((extendP (prefixFactorization (transfiniteSection (φ := φ) (I := I) (J' := J')) j)
-    hf).app ⟨j, le_rfl⟩)
+  let d := prefixFactorization (transfiniteSection (φ := φ) (I := I) (J' := J')) j
+  change J' ((extendP d hf).app ⟨j, le_rfl⟩)
   rw [extendP_app_top]
-  exact (J'.cancel_left_of_respectsIso _ _).2 hf.hp
+  let isoProof : IsIso (ofCoconeObjIsoPt (targetCocone d)).hom :=
+    Iso.isIso_hom _
+  apply (J'.cancel_left_of_respectsIso _ _).2
+  apply (@MorphismProperty.cancel_right_of_respectsIso C _ J' _ _ _ _ hf.p
+    (ofCoconeObjIsoPt (targetCocone d)).hom isoProof).2
+  exact hf.hp
 
 /-- The named factorization obtained by transfinite recursion. -/
 noncomputable def recursiveFactorization [I.RespectsIso] [J'.RespectsIso] :
@@ -403,5 +640,6 @@ instance hasFactorization_reedyLeft_nonempty [I.RespectsIso] [J'.RespectsIso] :
     HasFactorization (reedyLeft (⊤ : MorphismProperty J) I) (J'.functorCategory J) where
   nonempty_mapFactorizationData _ := ⟨recursiveFactorization⟩
 
+end FactorizationOn
 
-end HomotopicalAlgebra.Projective.WellOrder.FactorizationOn
+end HomotopicalAlgebra.Projective.WellOrder
