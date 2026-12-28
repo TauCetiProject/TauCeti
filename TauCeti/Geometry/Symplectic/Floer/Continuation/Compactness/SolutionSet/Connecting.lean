@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Homotopy
 
 /-!
 # Continuation cylinders between two orbits, their energy and their action
@@ -105,20 +106,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ} {B : Set V}
   {u₀ u : ℝ × ℝ → V}
 
-/-- Outside `[-R, R]` a homotopy that is cylindrical near the ends does not depend on `s`. -/
-private theorem fderiv_apply_stdComplexLineReal_eq_zero
-    (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀) {z : ℝ × ℝ}
-    (hz : z.1 ∉ Icc (-R) R) (x : V) : fderiv ℝ (fun w ↦ H w x) z stdComplexLineReal = 0 := by
-  rcases not_and_or.1 hz with h | h
-  · have h' : (fun w ↦ H w x) =ᶠ[𝓝 z] fun w ↦ Hm w.2 x :=
-      eventuallyEq_of_mem ((isOpen_lt continuous_fst continuous_const).mem_nhds (not_le.1 h))
-        fun w hw ↦ congrFun (hcyl.hamiltonianT_eq_of_le_neg w (mem_ofPred.1 hw).le) x
-    rw [h'.fderiv_eq, fderiv_cylindrical_apply_stdComplexLineReal]
-  · have h' : (fun w ↦ H w x) =ᶠ[𝓝 z] fun w ↦ Hp w.2 x :=
-      eventuallyEq_of_mem ((isOpen_lt continuous_const continuous_fst).mem_nhds (not_le.1 h))
-        fun w hw ↦ congrFun (hcyl.hamiltonianT_eq_of_le w (mem_ofPred.1 hw).le) x
-    rw [h'.fderiv_eq, fderiv_cylindrical_apply_stdComplexLineReal]
-
 /-- The Floer equation `∂_s u + J (∂_t u - X_H(u)) = 0` of a cylinder for the datum `H dt`. -/
 private theorem floer_eq_zero_of_mem_floerCylinderSet {E : ℝ}
     (hu : u ∈ ω.floerCylinderSet J (fun _ _ ↦ 0) H B E) (z : ℝ × ℝ) :
@@ -134,18 +121,6 @@ private theorem continuous_fderiv_apply_stdComplexLineReal (hH : ContDiff ℝ 1 
   ((ContDiff.fderiv (f := fun (p : (ℝ × ℝ) × V) (w : ℝ × ℝ) ↦ H w p.2) (m := 1) (n := 0)
     (hH.comp (contDiff_snd.prodMk contDiff_fst.snd)) contDiff_fst (by simp)).clm_apply
       contDiff_const).continuous
-
-/-- `∂_s H` is integrable along a continuous map of the cylinder. -/
-private theorem integrableOn_fderiv_apply_stdComplexLineReal
-    (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
-    (hH : ContDiff ℝ 1 (uncurry H)) (hu : Continuous u) :
-    IntegrableOn (fun z ↦ fderiv ℝ (fun w ↦ H w (u z)) z stdComplexLineReal)
-      ((univ : Set ℝ) ×ˢ Icc 0 1) :=
-  (((continuous_fderiv_apply_stdComplexLineReal hH).comp
-    (continuous_id.prodMk hu)).continuousOn.integrableOn_compact
-      ((isCompact_Icc (a := -R) (b := R)).prod isCompact_Icc)).of_forall_sdiff_eq_zero
-    (MeasurableSet.univ.prod measurableSet_Icc) fun _ hz ↦
-      fderiv_apply_stdComplexLineReal_eq_zero hcyl (fun h ↦ hz.2 ⟨h, hz.1.2⟩) _
 
 variable (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
   (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
@@ -193,8 +168,11 @@ theorem hamiltonianAction_le_add_integral_of_mem_connectingCylinderSet {b : ℝ 
   obtain ⟨hAm, hAp⟩ := tendsto_hamiltonianAction_of_mem_connectingCylinderSet hcyl hH hJ hHper hB
     hJt hxm hxp hu
   obtain ⟨⟨E, hu⟩, -, -⟩ := hu
-  have hint := integrableOn_fderiv_apply_stdComplexLineReal hcyl (hH.of_le (by simp))
-    (contDiff_of_mem_floerCylinderSet (n := 0) hu).continuous
+  have hint := integrableOn_univ_prod_fderiv (a := -R) (b := R)
+    (contMDiff_prod_modelWithCornersSelf_iff.2 (hH.of_le (by simp)).contMDiff)
+    (contDiff_of_mem_floerCylinderSet (n := 1) hu).contMDiff
+    (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le_neg (s, t) hs)
+    (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le (s, t) hs)
   set f := fun z ↦ fderiv ℝ (fun w ↦ H w (u z)) z stdComplexLineReal
   have hf : -∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, f z ≤ ∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, b z := by
     rw [← integral_neg]
@@ -206,10 +184,9 @@ theorem hamiltonianAction_le_add_integral_of_mem_connectingCylinderSet {b : ℝ 
     (hAp.sub_const (∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, f z)) ?_).trans (by linarith)
   filter_upwards [eventually_gt_atTop R, eventually_ge_atTop 0] with s hs hs₀
   have hrect : ∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, f z = ∫ z in Icc (-s) s ×ˢ Icc 0 1, f z :=
-    setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (MeasurableSet.univ.prod measurableSet_Icc)
-      (prod_mono (subset_univ _) subset_rfl) fun z hz ↦
-        fderiv_apply_stdComplexLineReal_eq_zero hcyl
-          (fun h ↦ hz.2 ⟨⟨by linarith [h.1], h.2.trans hs.le⟩, hz.1.2⟩) _
+    setIntegral_univ_prod_fderiv_eq_setIntegral_Icc_prod
+      (fun σ hσ t ↦ hcyl.hamiltonianT_eq_of_le_neg (σ, t) (hσ.trans (neg_le_neg hs.le)))
+      (fun σ hσ t ↦ hcyl.hamiltonianT_eq_of_le (σ, t) (hs.le.trans hσ)) u
   rw [hrect]
   exact ω.hamiltonianAction_le_hamiltonianAction_sub_integral (J := fun z ↦ J z (u z))
     (fun z _ ↦ hJt z _ (mem_of_mem_floerCylinderSet hu z)) (hH.of_le (by simp)) isOpen_univ
@@ -233,8 +210,11 @@ theorem connectingCylinderSet_subset_floerCylinderSet {b : ℝ × ℝ → ℝ}
   obtain ⟨hAm, hAp⟩ := tendsto_hamiltonianAction_of_mem_connectingCylinderSet hcyl hH hJ hHper hB
     hJt hxm hxp hu
   obtain ⟨⟨E, hu⟩, -, -⟩ := hu
-  have hint := integrableOn_fderiv_apply_stdComplexLineReal hcyl (hH.of_le (by simp))
-    (contDiff_of_mem_floerCylinderSet (n := 0) hu).continuous
+  have hint := integrableOn_univ_prod_fderiv (a := -R) (b := R)
+    (contMDiff_prod_modelWithCornersSelf_iff.2 (hH.of_le (by simp)).contMDiff)
+    (contDiff_of_mem_floerCylinderSet (n := 1) hu).contMDiff
+    (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le_neg (s, t) hs)
+    (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le (s, t) hs)
   obtain ⟨hs, hper, hBu, hF, -⟩ := mem_floerCylinderSet.1 hu
   refine mem_floerCylinderSet.2 ⟨hs, hper, hBu, hF, ?_⟩
   rw [ω.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_sub_integral
@@ -266,8 +246,9 @@ theorem exists_connectingCylinderSet_subset_floerCylinderSet :
   · by_cases h : z ∈ Icc (-R) R ×ˢ Icc (0 : ℝ) 1
     · rw [indicator_of_mem h]
       exact (neg_le_abs _).trans (hC (z, x) ⟨h, hx⟩)
-    · rw [indicator_of_notMem h, fderiv_apply_stdComplexLineReal_eq_zero hcyl fun h' ↦ h ⟨h', hz.2⟩,
-        neg_zero]
+    · rw [indicator_of_notMem h, fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc
+        (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le_neg (s, t) hs)
+        (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le (s, t) hs) x fun h' ↦ h ⟨h', hz.2⟩, neg_zero]
 
 end Homotopy
 
