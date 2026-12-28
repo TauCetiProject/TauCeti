@@ -27,7 +27,7 @@ over a commutative ring. In infinite rank both characters vanish by the definiti
 
 ## Main results
 
-* `TauCeti.character_ind_subtype` computes the character of `Representation.ind S.subtype ρ`
+* `Representation.character_ind_subtype` computes the character of `Representation.ind S.subtype ρ`
   as `S.indClassFun ρ.character` for a free module over a commutative ring.
 * `TauCeti.character_indFDRep` identifies the character of `TauCeti.indFDRep` with the
   character of Mathlib's `Representation.ind`, the two differing only by the small carrier model.
@@ -66,8 +66,8 @@ universe u v
 of any rank is the induced class function of its character. In right-coset coordinates only
 fixed cosets contribute diagonal blocks. Inverting their representatives gives the left-coset
 sum defining `Subgroup.indClassFun`. -/
-theorem character_ind_subtype {k G V : Type*} [CommRing k] [Group G] {S : Subgroup G}
-    [S.FiniteIndex] [AddCommGroup V] [Module k V] [Module.Free k V]
+theorem _root_.Representation.character_ind_subtype {k G V : Type*} [CommRing k] [Group G]
+    {S : Subgroup G} [S.FiniteIndex] [AddCommGroup V] [Module k V] [Module.Free k V]
     (ρ : Representation k S V) (g : G) :
     (Representation.ind S.subtype ρ).character g = S.indClassFun ρ.character g := by
   classical
@@ -123,7 +123,7 @@ theorem character_indFDRep_sum_quotient {k : Type u} {G : Type v} [Field k] [Gro
         if h : (Quotient.out t)⁻¹ * g * Quotient.out t ∈ S then
           A.character ⟨(Quotient.out t)⁻¹ * g * Quotient.out t, h⟩
         else 0 := by
-  rw [character_indFDRep, character_ind_subtype, funext (FDRep.character_ρ A),
+  rw [character_indFDRep, Representation.character_ind_subtype, funext (FDRep.character_ρ A),
     Subgroup.indClassFun_apply]
 
 section ClassFun
@@ -200,7 +200,7 @@ theorem ofCharacter_ind_of_injective {k : Type u} {G : Type v} [CommRing k] [Gro
   rw [hφe] at hchar
   rw [MonoidHom.comap_ofCharacter]
   refine Subtype.ext (funext fun h => ?_)
-  rw [ClassFunction.ofCharacter_apply, hchar, character_ind_subtype,
+  rw [ClassFunction.ofCharacter_apply, hchar, Representation.character_ind_subtype,
     Subgroup.indClassFunction_apply,
     funext (ClassFunction.ofCharacter_apply (ρ.comp e.symm.toMonoidHom))]
 
