@@ -9,6 +9,8 @@ public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
 public import TauCeti.Topology.VectorBundle.SpinStructure.CliffordModule
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Sign
 public import TauCeti.Topology.VectorBundle.TensorProduct.Basic
+import TauCeti.Topology.VectorBundle.Associated.Extension
+import TauCeti.Topology.VectorBundle.Associated.Tensor
 
 /-!
 # The spinor bundle of a twisted Spin structure
@@ -29,19 +31,23 @@ structure by `L` tensors its spinor bundle with `L_ℂ`**:
 
 (`TauCeti.SpinStructure.spinorBundleTwistEquiv`, `TauCeti.SpinStructure.spinorBundleTwistEquiv_mk`),
 for the spinor bundles `S = P ×_{Spin(n)} W` of any Hermitian Clifford module `W`
-(`TauCeti.SpinStructure.spinorBundle`). It is well defined because the central sign `ε` acts on
-the spinors by the scalar `±1` it gives under the sign character
-(`TauCeti.SpinorModel.realCliffordSpinDoubleCoverZero_inl_smul`): for `(p, l) = (p₀ g, l₀ ε)` the
-point `[[(p, l), h], ψ]` is `[[(p₀, l₀), 1], g ε h ψ]`, and `ε` contributes the same sign as the one
-relating `[l₀ ε, 1] = ±[l₀, 1]`.
+(`TauCeti.SpinStructure.spinorBundle`). It is the composite of the identification
+`(P ×_X L) ×_μ Spin(n) ×_{Spin(n)} W ≃ (P ×_X L) ×_{Spin(n) × ℤ/2} W`, for the action of
+`Spin(n) × ℤ/2` on `W` through `μ`
+(`TauCeti.PrincipalBundle.Extend.associatedContinuousLinearEquiv`), with the tensor decomposition
+of a bundle associated to a fibre product (`TauCeti.AssociatedBundle.fiberProdTensorEquiv`), for
+the model equivalence `W ≃ W ⊗ ℂ`, `ψ ↦ ψ ⊗ 1`. That model equivalence is equivariant because the
+central sign `ε` acts on the spinors by the scalar `±1` it gives under the sign character
+(`TauCeti.SpinorModel.realCliffordSpinDoubleCoverZero_inl_smul`).
 
 The comparison intertwines Clifford multiplication by the vectors of `E` with Clifford
 multiplication on the first factor (`TauCeti.SpinStructure.spinorBundleTwistEquiv_cliffordMul`),
 because the twist does not change the frames of `E`
 (`TauCeti.OrthonormalFrameLift.frameAt_twist_inl`). It is isometric on pure tensors,
-`‖φ ⊗ e‖ = ‖φ‖ ‖e‖` (`TauCeti.SpinStructure.norm_spinorBundleTwistEquiv_symm_tmul`), and its
-forward map is continuous on total spaces
-(`TauCeti.SpinStructure.continuous_spinorBundleTwistEquiv`), for the `ℂ`-module topology on the
+`‖φ ⊗ e‖ = ‖φ‖ ‖e‖` (`TauCeti.SpinStructure.norm_spinorBundleTwistEquiv_symm_tmul`), and it is
+continuous on total spaces in both directions
+(`TauCeti.SpinStructure.continuous_spinorBundleTwistEquiv`,
+`TauCeti.SpinStructure.continuous_spinorBundleTwistEquiv_symm`), for the `ℂ`-module topology on the
 tensor product fibres (`TauCeti.ModuleTopology`), for which they form the tensor product vector
 bundle of `TauCeti.Topology.VectorBundle.TensorProduct.Basic`.
 
@@ -66,9 +72,9 @@ replaced by the central signs and the line of the circle bundle by the line of t
   multiplication.
 * `TauCeti.SpinStructure.norm_spinorBundleTwistEquiv_symm_tmul`: the comparison is isometric on
   pure tensors.
-* `TauCeti.SpinStructure.continuous_spinorBundleTwistEquiv`: the forward comparison is continuous
-  on total spaces, and `TauCeti.SpinStructure.continuous_spinorBundleTwistEquiv_symm_tmul`: pure
-  tensors of continuous sections of `S(s)` and `L_ℂ` are continuous spinor fields of the twist.
+* `TauCeti.SpinStructure.continuous_spinorBundleTwistEquiv` and
+  `TauCeti.SpinStructure.continuous_spinorBundleTwistEquiv_symm`: the comparison and its inverse
+  are continuous on total spaces.
 
 ## References
 
@@ -117,59 +123,51 @@ local notation "Lℂ" => AssociatedBundle C₂ L (CharacterLine σ)
 
 variable {hQ b ρ hρ}
 
-/-- The comparison of spinor bundles read in the frames `[(p₀, l₀), 1]`, `p₀` and `l₀`:
-`[[(p₀, l₀), 1], ψ] ↦ [p₀, ψ] ⊗ [l₀, 1]`. -/
-private def spinorBundleTwistLinearEquiv (s : SpinStructure F E n) {x : X} (p₀ : s.P x)
-    (l₀ : L x) :
-    (s.twist L).spinorBundle hQ b ρ hρ x ≃ₗ[ℂ] s.spinorBundle hQ b ρ hρ x ⊗[ℂ] Lℂ x :=
-  (AssociatedBundle.mkContinuousLinearEquiv ℂ (realCliffordSpinGroupZero n)
-      (F := SpinorModel hQ b ρ hρ) (P := Extend (FiberProd s.P L) μ hμ)
-      (Extend.inl μ hμ (FiberProd.mk p₀ l₀))).symm.toLinearEquiv ≪≫ₗ
-    (TensorProduct.rid ℂ (SpinorModel hQ b ρ hρ)).symm ≪≫ₗ
-    TensorProduct.congr
-      (AssociatedBundle.mkContinuousLinearEquiv ℂ (realCliffordSpinGroupZero n) p₀).toLinearEquiv
-      ((CharacterLine.toComplex σ).symm.toLinearEquiv ≪≫ₗ
-        (AssociatedBundle.mkContinuousLinearEquiv ℂ C₂ l₀).toLinearEquiv)
+/-- `Spin(n) × ℤ/2` acts on the model spinors through `μ`, by `(g, ε) ↦ g ε`. -/
+private local instance instDistribMulActionMulSign :
+    DistribMulAction (realCliffordSpinGroupZero n × C₂) (SpinorModel hQ b ρ hρ) :=
+  DistribMulAction.compHom _ μ
 
-/-- The comparison of spinor bundles in its reference frames, as a composite. -/
-private theorem spinorBundleTwistLinearEquiv_apply (s : SpinStructure F E n) {x : X} (p₀ : s.P x)
-    (l₀ : L x)
-    (z : AssociatedBundle (realCliffordSpinGroupZero n) (Extend (FiberProd s.P L) μ hμ)
-      (SpinorModel hQ b ρ hρ) x) :
-    spinorBundleTwistLinearEquiv L s p₀ l₀ z =
-      TensorProduct.congr
-        (AssociatedBundle.mkContinuousLinearEquiv ℂ (realCliffordSpinGroupZero n) p₀).toLinearEquiv
-        ((CharacterLine.toComplex σ).symm.toLinearEquiv ≪≫ₗ
-          (AssociatedBundle.mkContinuousLinearEquiv ℂ C₂ l₀).toLinearEquiv)
-        ((TensorProduct.rid ℂ (SpinorModel hQ b ρ hρ)).symm
-          ((AssociatedBundle.mkContinuousLinearEquiv ℂ (realCliffordSpinGroupZero n)
-            (Extend.inl μ hμ (FiberProd.mk p₀ l₀))).symm z)) :=
-  (rfl)
+private local instance instSMulCommClassMulSign :
+    SMulCommClass (realCliffordSpinGroupZero n × C₂) ℂ (SpinorModel hQ b ρ hρ) where
+  smul_comm g c ψ := smul_comm (μ g) c ψ
 
-/-- The comparison of spinor bundles in every frame, whatever its reference frames:
-`[[(p, l), h], ψ] ↦ [p, h ψ] ⊗ [l, 1]`. -/
-private theorem spinorBundleTwistLinearEquiv_mk (s : SpinStructure F E n) {x : X}
-    (p₀ p : s.P x) (l₀ l : L x) (h : realCliffordSpinGroupZero n) (ψ : SpinorModel hQ b ρ hρ) :
-    spinorBundleTwistLinearEquiv L s p₀ l₀
-        (AssociatedBundle.mk (P := Extend (FiberProd s.P L) μ hμ) (realCliffordSpinGroupZero n)
-          (Extend.mk μ hμ (FiberProd.mk p l) h) ψ) =
-      AssociatedBundle.mk (realCliffordSpinGroupZero n) p (h • ψ) ⊗ₜ[ℂ]
-        AssociatedBundle.mk C₂ l ((CharacterLine.toComplex σ).symm 1) := by
-  -- Write `(p, l) = (p₀, l₀) • (g, ε)`; then `[[(p, l), h], ψ] = [[(p₀, l₀), 1], g ε h ψ]`.
-  obtain ⟨g, rfl⟩ : ∃ g, op g • p₀ = p :=
-    ⟨_, smul_division (G := realCliffordSpinGroupZero n) p₀ p⟩
-  obtain ⟨ε, rfl⟩ : ∃ ε, op ε • l₀ = l := ⟨_, smul_division (G := C₂) l₀ l⟩
-  rw [← FiberProd.op_smul_mk, Extend.mk_smul, ← Extend.smul_inl, AssociatedBundle.mk_smul,
-    spinorBundleTwistLinearEquiv_apply, AssociatedBundle.mkContinuousLinearEquiv_symm_apply_mk,
-    division_self, one_smul]
-  -- `ε` acts on the spinors and on the line of the sign character by the same sign.
-  simp only [ContinuousLinearEquiv.toLinearEquiv_symm, realCliffordSpinMulSign_apply,
-    TensorProduct.rid_symm_apply, TensorProduct.congr_tmul, ContinuousLinearEquiv.coe_toLinearEquiv,
-    AssociatedBundle.mkContinuousLinearEquiv_apply, LinearEquiv.trans_apply,
-    ContinuousLinearEquiv.coe_symm_toLinearEquiv, mul_smul,
-    SpinorModel.realCliffordSpinDoubleCoverZero_inl_smul, AssociatedBundle.mk_smul,
-    CharacterLine.smul_def, smul_comm g]
-  rw [AssociatedBundle.mk_smul_scalar, AssociatedBundle.mk_smul_scalar, TensorProduct.smul_tmul]
+private local instance instContinuousSMulMulSign :
+    ContinuousSMul (realCliffordSpinGroupZero n × C₂) (SpinorModel hQ b ρ hρ) :=
+  ⟨(continuous_smul (M := realCliffordSpinGroupZero n) (X := SpinorModel hQ b ρ hρ)).comp
+    (((continuous_realCliffordSpinMulSign n).comp continuous_fst).prodMk continuous_snd)⟩
+
+/-- The model spinors as the tensor product of the model spinors and the line of the sign
+character, `ψ ↦ ψ ⊗ 1`. -/
+private def twistModelEquiv :
+    SpinorModel hQ b ρ hρ ≃ₗ[ℂ] SpinorModel hQ b ρ hρ ⊗[ℂ] CharacterLine σ :=
+  (TensorProduct.rid ℂ (SpinorModel hQ b ρ hρ)).symm ≪≫ₗ
+    TensorProduct.congr (LinearEquiv.refl ℂ _) (CharacterLine.toComplex σ).symm.toLinearEquiv
+
+omit [NeZero n] in
+private theorem twistModelEquiv_apply (ψ : SpinorModel hQ b ρ hρ) :
+    twistModelEquiv ψ = ψ ⊗ₜ[ℂ] (CharacterLine.toComplex σ).symm 1 := by
+  simp [twistModelEquiv]
+
+omit [NeZero n] in
+private theorem twistModelEquiv_symm_tmul (ψ : SpinorModel hQ b ρ hρ) (w : CharacterLine σ) :
+    twistModelEquiv.symm (ψ ⊗ₜ[ℂ] w) = CharacterLine.toComplex σ w • ψ := by
+  simp [twistModelEquiv]
+
+/-- `(g, ε)` acts on the model spinors as `g ⊗ ε`, since the central sign `ε` acts on the spinors
+and on the line of the sign character by the same scalar. -/
+private theorem twistModelEquiv_smul (g : realCliffordSpinGroupZero n) (ε : C₂)
+    (ψ : SpinorModel hQ b ρ hρ) :
+    twistModelEquiv ((g, ε) • ψ) =
+      TensorProduct.map (DistribSMul.toLinearMap ℂ (SpinorModel hQ b ρ hρ) g)
+        (DistribSMul.toLinearMap ℂ (CharacterLine σ) ε) (twistModelEquiv ψ) := by
+  rw [twistModelEquiv_apply, twistModelEquiv_apply, TensorProduct.map_tmul,
+    DistribSMul.toLinearMap_apply, DistribSMul.toLinearMap_apply, CharacterLine.smul_def,
+    ← TensorProduct.smul_tmul]
+  -- `(g, ε)` acts as `μ (g, ε) = g ε`.
+  change (μ (g, ε) • ψ) ⊗ₜ[ℂ] _ = _
+  rw [realCliffordSpinMulSign_apply, mul_smul,
+    SpinorModel.realCliffordSpinDoubleCoverZero_inl_smul, smul_comm g]
 
 variable (hQ b ρ hρ) in
 /-- **The spinor bundle of a twisted Spin structure**: twisting a Spin structure `s` by a principal
@@ -179,13 +177,14 @@ sign character,
 `S(s.twist L)_x ≃ S(s)_x ⊗ (L_ℂ)_x`,  `[[(p, l), h], ψ] ↦ [p, h ψ] ⊗ [l, 1]`
 
 (`TauCeti.SpinStructure.spinorBundleTwistEquiv_mk`). It intertwines Clifford multiplication
-(`TauCeti.SpinStructure.spinorBundleTwistEquiv_cliffordMul`), and its forward map is continuous on
-total spaces (`TauCeti.SpinStructure.continuous_spinorBundleTwistEquiv`). -/
+(`TauCeti.SpinStructure.spinorBundleTwistEquiv_cliffordMul`), and it is continuous on total spaces
+in both directions (`TauCeti.SpinStructure.continuous_spinorBundleTwistEquiv`,
+`TauCeti.SpinStructure.continuous_spinorBundleTwistEquiv_symm`). -/
 def spinorBundleTwistEquiv (s : SpinStructure F E n) (x : X) :
     (s.twist L).spinorBundle hQ b ρ hρ x ≃L[ℂ] s.spinorBundle hQ b ρ hρ x ⊗[ℂ] Lℂ x :=
-  (spinorBundleTwistLinearEquiv L s
-    ((FiberBundle.homeomorphAt (realCliffordSpinGroupZero n) s.P x).symm 1)
-    ((FiberBundle.homeomorphAt C₂ L x).symm 1)).toContinuousLinearEquivOfIsModuleTopology
+  -- `(P ×_X L) ×_μ Spin(n) ×_{Spin(n)} W ≃ (P ×_X L) ×_{Spin(n) × ℤ/2} W ≃ S(s) ⊗ L_ℂ`.
+  (Extend.associatedContinuousLinearEquiv ℂ (P := FiberProd s.P L) μ hμ (fun _ _ ↦ rfl) x).trans
+    (AssociatedBundle.fiberProdTensorEquiv s.P L twistModelEquiv_smul x)
 
 /-- **The comparison of spinor bundles in a frame**: `[[(p, l), h], ψ] ↦ [p, h ψ] ⊗ [l, 1]`. -/
 @[simp]
@@ -196,8 +195,11 @@ theorem spinorBundleTwistEquiv_mk (s : SpinStructure F E n) {x : X} (p : s.P x) 
           (Extend.mk μ hμ (FiberProd.mk p l) h) ψ) =
       AssociatedBundle.mk (realCliffordSpinGroupZero n) p (h • ψ) ⊗ₜ[ℂ]
         AssociatedBundle.mk C₂ l ((CharacterLine.toComplex σ).symm 1) :=
-  (congrFun (LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology _) _).trans
-    (spinorBundleTwistLinearEquiv_mk L s _ p _ l h ψ)
+  (congrArg (AssociatedBundle.fiberProdTensorEquiv s.P L twistModelEquiv_smul x)
+    (Extend.associatedContinuousLinearEquiv_mk (𝕜 := ℂ) μ hμ (fun _ _ ↦ rfl)
+      (FiberProd.mk p l) h ψ)).trans
+    ((AssociatedBundle.fiberProdTensorEquiv_mk twistModelEquiv_smul p l (h • ψ)).trans
+      (by simp [twistModelEquiv_apply]))
 
 /-- **The comparison of spinor bundles at `[(p, l), 1]`**: `[[(p, l), 1], ψ] ↦ [p, ψ] ⊗ [l, 1]`. -/
 @[simp]
@@ -220,12 +222,12 @@ theorem spinorBundleTwistEquiv_symm_tmul (s : SpinStructure F E n) {x : X} (p : 
         (AssociatedBundle.mk (realCliffordSpinGroupZero n) p ψ ⊗ₜ[ℂ] AssociatedBundle.mk C₂ l w) =
       AssociatedBundle.mk (realCliffordSpinGroupZero n)
         (Extend.inl μ hμ (P := FiberProd s.P L) (FiberProd.mk p l))
-        (CharacterLine.toComplex σ w • ψ) := by
-  refine (ContinuousLinearEquiv.symm_apply_eq _).2
-    ((?_ : _ = _).trans (spinorBundleTwistEquiv_mk_inl L s p l _).symm)
-  -- `[l, w] = w [l, 1]`.
-  rw [AssociatedBundle.mk_smul_scalar, TensorProduct.smul_tmul, ← AssociatedBundle.mk_smul_scalar,
-    ← map_smul, smul_eq_mul, mul_one, ContinuousLinearEquiv.symm_apply_apply]
+        (CharacterLine.toComplex σ w • ψ) :=
+  (congrArg (Extend.associatedContinuousLinearEquiv ℂ (P := FiberProd s.P L) μ hμ
+      (fun _ _ ↦ rfl) x).symm
+    ((AssociatedBundle.fiberProdTensorEquiv_symm_tmul twistModelEquiv_smul p l ψ w).trans
+      (congrArg _ (twistModelEquiv_symm_tmul ψ w)))).trans
+    (Extend.associatedContinuousLinearEquiv_symm_mk μ hμ (fun _ _ ↦ rfl) (FiberProd.mk p l) _)
 
 /-- **The comparison of spinor bundles intertwines Clifford multiplication**: under
 `S(s.twist L)_x ≃ S(s)_x ⊗ (L_ℂ)_x`, Clifford multiplication by `v ∈ E x` on the twist is Clifford
@@ -273,40 +275,21 @@ theorem continuous_spinorBundleTwistEquiv (s : SpinStructure F E n) :
     Continuous fun v : TotalSpace (SpinorModel hQ b ρ hρ) ((s.twist L).spinorBundle hQ b ρ hρ) ↦
       TotalSpace.mk' (ProjectiveTensor ℂ (SpinorModel hQ b ρ hρ) (CharacterLine σ))
         (E := fun x ↦ s.spinorBundle hQ b ρ hρ x ⊗[ℂ] Lℂ x)
-        v.proj (s.spinorBundleTwistEquiv L hQ b ρ hρ v.proj v.snd) := by
-  -- The total space of the spinor bundle of the twist is an open quotient of
-  -- `((P ×_X L) × Spin(n)) × W`, on which the comparison is `(((p, l), h), ψ) ↦ [p, h ψ] ⊗ [l, 1]`.
-  refine ((AssociatedBundle.isOpenQuotientMap_totalSpaceMk_mk (realCliffordSpinGroupZero n)
-    (Extend (FiberProd s.P L) μ hμ) (SpinorModel hQ b ρ hρ)).comp
-      ((Extend.isOpenQuotientMap_totalSpaceMk_mk (FiberProd s.P L) μ hμ).prodMap
-        IsOpenQuotientMap.id)).continuous_comp_iff.1 ?_
-  have hp : Continuous fun y : (TotalSpace (realCliffordSpinGroupZero n × C₂)
-      (FiberProd s.P L) × realCliffordSpinGroupZero n) × SpinorModel hQ b ρ hρ ↦
-      TotalSpace.mk' (SpinorModel hQ b ρ hρ) (E := s.spinorBundle hQ b ρ hρ) y.1.1.proj
-        (AssociatedBundle.mk (realCliffordSpinGroupZero n) y.1.1.snd.fst (y.1.2 • y.2)) :=
-    (FiberProd.continuous_totalSpaceMk_fst.comp (continuous_fst.comp continuous_fst))
-      |>.totalSpaceMk_associatedBundleMk ((continuous_snd.comp continuous_fst).smul continuous_snd)
-  have hl : Continuous fun y : (TotalSpace (realCliffordSpinGroupZero n × C₂)
-      (FiberProd s.P L) × realCliffordSpinGroupZero n) × SpinorModel hQ b ρ hρ ↦
-      TotalSpace.mk' (CharacterLine σ) (E := Lℂ) y.1.1.proj
-        (AssociatedBundle.mk C₂ y.1.1.snd.snd ((CharacterLine.toComplex σ).symm 1)) :=
-    (FiberProd.continuous_totalSpaceMk_snd.comp (continuous_fst.comp continuous_fst))
-      |>.totalSpaceMk_associatedBundleMk continuous_const
-  exact (hp.tmul_section hl).congr fun _ ↦
-    congrArg (TotalSpace.mk _) (spinorBundleTwistEquiv_mk ..).symm
+        v.proj (s.spinorBundleTwistEquiv L hQ b ρ hρ v.proj v.snd) :=
+  (AssociatedBundle.continuous_fiberProdTensorEquiv twistModelEquiv_smul).comp
+    (Extend.continuous_associatedContinuousLinearEquiv (P := FiberProd s.P L) μ hμ fun _ _ ↦ rfl)
 
-/-- **Pure tensors of continuous sections are continuous spinor fields of the twist**: for a
-continuous section `φ` of `S(s)` and a continuous section `τ` of `L_ℂ`, the section of
-`S(s.twist L)` corresponding to `x ↦ φ x ⊗ τ x` under `S(s.twist L)_x ≃ S(s)_x ⊗ (L_ℂ)_x` is
-continuous. -/
-theorem continuous_spinorBundleTwistEquiv_symm_tmul (s : SpinStructure F E n)
-    {φ : ∀ x, s.spinorBundle hQ b ρ hρ x} {τ : ∀ x, Lℂ x}
-    (hφ : Continuous fun x ↦ TotalSpace.mk' (SpinorModel hQ b ρ hρ) x (φ x))
-    (hτ : Continuous fun x ↦ TotalSpace.mk' (CharacterLine σ) (E := Lℂ) x (τ x)) :
-    Continuous fun x ↦ TotalSpace.mk' (SpinorModel hQ b ρ hρ) x
-      ((s.spinorBundleTwistEquiv L hQ b ρ hρ x).symm (φ x ⊗ₜ[ℂ] τ x)) :=
-  continuous_totalSpaceMk_bundle_symm _ (s.continuous_spinorBundleTwistEquiv L hQ b ρ hρ)
-    (hφ.tmul_section hτ)
+variable (hQ b ρ hρ) in
+/-- **The inverse comparison of spinor bundles is continuous** on total spaces: continuous sections
+of `S(s) ⊗ L_ℂ`, such as pure tensors of continuous sections of `S(s)` and `L_ℂ`, are continuous
+spinor fields of the twist. -/
+theorem continuous_spinorBundleTwistEquiv_symm (s : SpinStructure F E n) :
+    Continuous fun v : TotalSpace (ProjectiveTensor ℂ (SpinorModel hQ b ρ hρ) (CharacterLine σ))
+        (fun x ↦ s.spinorBundle hQ b ρ hρ x ⊗[ℂ] Lℂ x) ↦
+      TotalSpace.mk' (SpinorModel hQ b ρ hρ) (E := (s.twist L).spinorBundle hQ b ρ hρ) v.proj
+        ((s.spinorBundleTwistEquiv L hQ b ρ hρ v.proj).symm v.snd) :=
+  (Extend.continuous_associatedContinuousLinearEquiv_symm (P := FiberProd s.P L) μ hμ
+    fun _ _ ↦ rfl).comp (AssociatedBundle.continuous_fiberProdTensorEquiv_symm twistModelEquiv_smul)
 
 end SpinStructure
 
