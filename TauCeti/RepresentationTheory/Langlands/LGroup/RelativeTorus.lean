@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Action
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Basic
 public import TauCeti.GroupTheory.TwistedConjClasses.MonoidHom
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
@@ -28,7 +29,7 @@ of the relative torus is the restriction of some `χ : X →* Kˣ`. This file sh
 `(χ, w)` in the L-group `G(K) ⋊ W` under conjugation by `G(K)` depends only on the restriction. If
 `D(X)` is closed in `G`, then `χ` and `χ'` have the same restriction exactly when `(χ, w)` and
 `(χ', w)` are conjugate by a point of `D(X)`: the ambiguity in the lift is twisted conjugacy in the
-torus.
+torus. This is `TauCeti.DiagonalizableGroup.exists_mapDomain_conj_eq_iff`.
 
 This is how a spherical representation of an unramified group determines a class in the L-group. Its
 Satake parameter is a point of the relative dual torus, up to the action of the relative Weyl group.
@@ -38,6 +39,8 @@ representative in `G(K)` fixed by `w`.
 Classes of elements over `w` are expressed by the twisted conjugacy classes
 `MonoidHom.TwistedConjClasses` of the automorphism of `G(K)` given by `w`. By
 `SemidirectProduct.exists_inl_mul_mul_inv_eq_iff` these are the classes under conjugation by `G(K)`.
+Twisted conjugacy classes make sense for the action of a monoid `W`, and only the statements about
+elements of the L-group ask that `W` is a group.
 
 ## Main definitions
 
@@ -50,10 +53,8 @@ Classes of elements over `w` are expressed by the twisted conjugacy classes
   lift.
 * `TauCeti.Langlands.LGroup.exists_inl_mul_mul_inv_eq`: two lifts of a point of the relative torus
   are conjugate in the L-group.
-* `TauCeti.Langlands.LGroup.exists_mapDomain_conj_eq_iff`: the ambiguity in a lift is twisted
-  conjugacy by points of `D(X)`.
-* `TauCeti.Langlands.LGroup.relativeTorusClass_comp_fixedSubgroupMap`: invariance under the relative
-  Weyl group.
+* `TauCeti.Langlands.LGroup.relativeTorusClass_comp_fixedSubgroupMap`: invariance under the
+  elements of the Weyl group which have a representative in `G(K)` fixed by `w`.
 * `TauCeti.Langlands.LGroup.map_mapValue_relativeTorusClass`: compatibility with change of
   coefficients.
 
@@ -73,39 +74,12 @@ open MonoidHom (TwistedConjClasses)
 
 namespace TauCeti.Langlands.LGroup
 
-universe u
+universe u v
 
-variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type*} [Group W]
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k} {W : Type*} [Monoid W]
   {σ : W →* Aut H} {X : Type*} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X} {w : W} {f : X →* X}
   (hf : π.comp ((σ w)⁻¹).asIso.hom.hom = (MonoidAlgebra.mapDomainBialgHom k f).comp π)
-  {K : Type*} [CommRing K] [Algebra k K]
-
-include hf in
-/-- If `w` acts on `D(X)` through the endomorphism `f` of the character group, then it sends the
-point `χ : X →* Kˣ` of `D(X)` to `χ ∘ f`. -/
-theorem pointsAction_mapDomain_pointsMulEquiv_symm (χ : X →* Kˣ) :
-    pointsAction σ K w (π.mapDomain (pointsMulEquiv.symm χ)) =
-      π.mapDomain (pointsMulEquiv.symm (χ.comp f)) := by
-  rw [pointsAction_apply, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, hf,
-    BialgHom.mapDomain_comp, MonoidHom.comp_apply, ← pointsMap_pointsMulEquiv_symm_apply, pointsMap]
-
-variable [IsRootableBy Kˣ ℕ]
-
-include hf in
-/-- **The ambiguity in a lift from the relative torus.** Let `D(X)` be closed in `G`. Two points `χ`
-and `χ'` of `D(X)` agree on the elements of `X` fixed by `f` exactly when `χ = y * χ' * w(y)⁻¹` in
-`G(K)` for some point `y` of `D(X)`. -/
-theorem exists_mapDomain_conj_eq_iff (hπ : Function.Surjective π) {χ χ' : X →* Kˣ} :
-    (∃ y : X →* Kˣ, π.mapDomain (pointsMulEquiv.symm y) * π.mapDomain (pointsMulEquiv.symm χ') *
-        (pointsAction σ K w (π.mapDomain (pointsMulEquiv.symm y)))⁻¹ =
-          π.mapDomain (pointsMulEquiv.symm χ)) ↔
-      χ.domRestrict (fixedSubgroup f) = χ'.domRestrict (fixedSubgroup f) := by
-  simp only [pointsAction_mapDomain_pointsMulEquiv_symm hf, ← map_inv, ← map_mul,
-    (π.mapDomain_injective_of_surjective hπ).eq_iff, EmbeddingLike.apply_eq_iff_eq]
-  refine (TwistedConjClasses.mk_eq_mk_iff
-    (σ := (MonoidHom.compHom' f : (X →* Kˣ) →* (X →* Kˣ)))).symm.trans ?_
-  rw [MonoidHom.mk_compHom'_eq_mk_iff, MonoidHom.ext_iff]
-  simp
+  {K : Type*} [CommRing K] [Algebra k K] [IsRootableBy Kˣ ℕ]
 
 /-- **The class in the L-group of a point of the relative torus.** Let `w` act on `D(X)` through the
 endomorphism `f` of the character group. The class of `t : X ^ f →* Kˣ` is the class of `(χ, w)`
@@ -124,14 +98,15 @@ theorem relativeTorusClass_domRestrict (χ : X →* Kˣ) :
     relativeTorusClass hf (χ.domRestrict (fixedSubgroup f)) =
       .mk _ (π.mapDomain (pointsMulEquiv.symm χ)) := by
   rw [relativeTorusClass, MonoidHom.compHom'ClassesMulEquiv_symm_domRestrict,
-    TwistedConjClasses.map_mk]
-  rfl
+    TwistedConjClasses.map_mk, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
 
-include hf in
 /-- **Lifts of a point of the relative torus are conjugate in the L-group.** If `χ` and `χ'` agree
 on the elements of `X` fixed by `f`, then `(χ, w)` and `(χ', w)` are conjugate by an element of
 `G(K)`. -/
-theorem exists_inl_mul_mul_inv_eq {χ χ' : X →* Kˣ}
+theorem exists_inl_mul_mul_inv_eq {H : _root_.CommHopfAlgCat.{u} k} {W : Type*} [Group W]
+    {σ : W →* Aut H} {π : H →ₐc[k] MonoidAlgebra k X} {w : W}
+    (hf : π.comp ((σ w)⁻¹).asIso.hom.hom = (MonoidAlgebra.mapDomainBialgHom k f).comp π)
+    {χ χ' : X →* Kˣ}
     (h : χ.domRestrict (fixedSubgroup f) = χ'.domRestrict (fixedSubgroup f)) :
     ∃ g : WithConv (H →ₐ[k] K),
       (inl g * ⟨π.mapDomain (pointsMulEquiv.symm χ'), w⟩ * (inl g)⁻¹ : LGroup σ K) =
@@ -139,9 +114,9 @@ theorem exists_inl_mul_mul_inv_eq {χ χ' : X →* Kˣ}
   exists_inl_mul_mul_inv_eq_iff.mpr <| by
     rw [← relativeTorusClass_domRestrict hf, h, relativeTorusClass_domRestrict]
 
-/-- **Invariance under the relative Weyl group.** Let `n` be a point of `G` fixed by `w` which acts
-on `D(X)` through an endomorphism `v` of the character group commuting with `f`. Then `t` and
-`t ∘ v` have the same class, for every point `t` of the relative torus. -/
+/-- **Invariance under Weyl elements with a representative fixed by `w`.** Let `n` be a point of `G`
+fixed by `w` which acts on `D(X)` through an endomorphism `v` of the character group commuting with
+`f`. Then `t` and `t ∘ v` have the same class, for every point `t` of the relative torus. -/
 theorem relativeTorusClass_comp_fixedSubgroupMap {n : WithConv (H →ₐ[k] K)}
     (hn : pointsAction σ K w n = n) {v : X →* X} (hv : π.ConjugatesBy n v)
     (hvf : v.comp f = f.comp v) (t : fixedSubgroup f →* Kˣ) :
@@ -171,6 +146,6 @@ theorem map_mapValue_relativeTorusClass {K' : Type*} [CommRing K'] [Algebra k K'
     TwistedConjClasses.map_mk, ← BialgHom.mapDomain_mapValue_apply]
   refine congrArg (fun x ↦ TwistedConjClasses.mk _ (π.mapDomain x)) (pointsMulEquiv.injective ?_)
   rw [pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply]
-  rfl
+  simp
 
 end TauCeti.Langlands.LGroup

@@ -17,10 +17,10 @@ homomorphisms `χ : X →* Kˣ`. If Frobenius acts on `X` through `f`, their cla
 determined by the restriction of `χ` to the subgroup `X ^ f`.
 
 * For a split torus `f` is the identity, and distinct points are not conjugate.
-* For the norm-one torus of a quadratic extension `X = ℤ` and `f` is the inversion. The relative
-  torus is a point, so all points are conjugate over Frobenius.
-* For the restriction of scalars of `𝔾ₘ` along a quadratic extension `X = ℤ²` and `f` is the swap.
-  The point `(a, b)` is conjugate to `(c, d)` exactly when `a * b = c * d`.
+* For the norm-one torus of an unramified quadratic extension `X = ℤ` and `f` is the inversion. The
+  relative torus is a point, so all points are conjugate over Frobenius.
+* For the restriction of scalars of `𝔾ₘ` along an unramified quadratic extension `X = ℤ²` and `f`
+  is the swap. The point `(a, b)` is conjugate to `(c, d)` exactly when `a * b = c * d`.
 * The units of the coefficients have to be divisible: over `ℚ` the points `2` and `1` of the
   norm-one torus are not conjugate, although the relative torus is a point.
 -/

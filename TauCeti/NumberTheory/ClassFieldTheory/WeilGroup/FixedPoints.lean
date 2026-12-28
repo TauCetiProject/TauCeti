@@ -40,7 +40,7 @@ theorem fixedPoints_weilGroup_eq_fixedBy
   have hF : ∃ F : WeilGroup K, weilDegree K F = .ofAdd 1 ∧ F • x = x := by
     rcases Int.isUnit_iff.mp hΦ with h1 | h1
     · exact ⟨Φ, by rw [← h1, ofAdd_toAdd], h⟩
-    · exact ⟨Φ⁻¹, by rw [map_inv, ← ofAdd_toAdd (weilDegree K Φ), h1]; rfl,
+    · exact ⟨Φ⁻¹, by rw [map_inv, ← ofAdd_toAdd (weilDegree K Φ), h1, ofAdd_neg, inv_inv],
         inv_smul_eq_iff.mpr h.symm⟩
   obtain ⟨F, hF, hx⟩ := hF
   obtain ⟨τ, hτ⟩ := exists_eq_inertiaToWeil_mul_zpow hF w
