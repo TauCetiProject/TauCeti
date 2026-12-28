@@ -28,7 +28,10 @@ everywhere in every preferred chart
 on locally integrable functions modulo null sets. On continuous sections `ofSection` is injective
 (`TauCeti.BundleDistribution.ofSection_injective_of_continuous`): the chart readings of a
 continuous section are continuous on their domain (`Continuous.continuousOn_localRep`), which
-is precisely the chart target (`TauCeti.baseSetChart_target_dualDensity`).
+is precisely the chart target (`TauCeti.baseSetChart_target_dualDensity`). In particular the smooth
+sections embed linearly into the distributional sections
+(`TauCeti.BundleDistribution.ofContMDiffSection`,
+`TauCeti.BundleDistribution.ofContMDiffSection_injective`).
 -/
 
 public section
@@ -139,6 +142,28 @@ theorem BundleDistribution.ofSection_injective_of_continuous {v : (x : M) → W 
   exact ((trivializationAt G W x).continuousLinearEquivAt ℝ x
     (FiberBundle.mem_baseSet_trivializationAt' x)).injective
     (by simpa only [Trivialization.continuousLinearEquivAt_apply] using hy)
+
+variable (I G W) in
+/-- The inclusion of the smooth sections of `W` into the distributional sections, `u ↦ ofSection u`,
+as a real-linear map. -/
+def BundleDistribution.ofContMDiffSection : Cₛ^∞⟮I; G, W⟯ →ₗ[ℝ] BundleDistribution I M G W where
+  toFun u := BundleDistribution.ofSection I G u
+  map_add' u v := BundleDistribution.ofSection_add
+    (u.contMDiff.continuous.locallyIntegrableSection I)
+    (v.contMDiff.continuous.locallyIntegrableSection I)
+  map_smul' a u := BundleDistribution.ofSection_smul u a
+
+omit [FiniteDimensional ℝ G] in
+@[simp]
+theorem BundleDistribution.ofContMDiffSection_apply (u : Cₛ^∞⟮I; G, W⟯) :
+    BundleDistribution.ofContMDiffSection I G W u = BundleDistribution.ofSection I G u :=
+  (rfl)
+
+/-- Distinct smooth sections have distinct distributional sections. -/
+theorem BundleDistribution.ofContMDiffSection_injective :
+    Function.Injective (BundleDistribution.ofContMDiffSection I G W) := fun u v h ↦
+  DFunLike.coe_injective <| BundleDistribution.ofSection_injective_of_continuous
+    u.contMDiff.continuous v.contMDiff.continuous h
 
 /-- **Distributional sections of locally integrable sections.** Two locally integrable sections
 have the same distributional section exactly when their readings in every preferred chart and
