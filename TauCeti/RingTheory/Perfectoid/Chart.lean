@@ -7,12 +7,15 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 public import TauCeti.RingTheory.WittVector.Primitive.Basic
 import TauCeti.RingTheory.AdicCompletion.Perfection
 import TauCeti.RingTheory.AdicCompletion.Pow
+import TauCeti.RingTheory.Regular.PrimePair
 import TauCeti.RingTheory.WittVector.Complete
+import TauCeti.RingTheory.WittVector.Primitive.Torsion
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
 
@@ -64,6 +67,8 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
 * `TauCeti.Perfectoid.Chart.e_ne_zero`, `TauCeti.Perfectoid.Chart.not_isUnit_z`: `e ≠ 0` and `z`
   is not a unit.
 * `TauCeti.Perfectoid.Chart.isDistinguished_E`: `E` is distinguished.
+* `TauCeti.Perfectoid.Chart.isWeaklyRegular_natCast_E`: when `p` is a nonzerodivisor of `A`, the
+  sequence `p, E` is weakly regular in `A_inf`.
 * `TauCeti.Perfectoid.Chart.uniformizer_ne_zero`, `TauCeti.Perfectoid.Chart.z_ne_zero`:
   when `(p : A) ≠ 0`, both `ϖ♭` and `z` are nonzero.
 * `TauCeti.Perfectoid.Chart.uniformizer_ne_zero_of_associated`: `ϖ♭ ≠ 0` when `ξ` is regular
@@ -337,6 +342,27 @@ theorem uniformizer_ne_zero (hp : (p : A) ≠ 0) : c.uniformizer ≠ 0 := by
   have h := c.untilt_pow_mul_fontaineTheta_unitSeries
   rw [h0, PreTilt.untilt_zero, zero_pow c.e_ne_zero, zero_mul] at h
   exact hp (neg_eq_zero.mp h.symm)
+
+/-- If `p` is a nonzerodivisor of `A`, then the uniformizer `ϖ♭` of the chart is nonzero. -/
+theorem uniformizer_ne_zero_of_isSMulRegular (hp : IsSMulRegular A (p : A)) :
+    c.uniformizer ≠ 0 := by
+  have : Nontrivial A := not_subsingleton_iff_nontrivial.mp fun _ ↦
+    (Fact.out : ¬IsUnit (p : A)) (isUnit_of_subsingleton _)
+  exact c.uniformizer_ne_zero fun h0 ↦ one_ne_zero (hp (by simp [h0]) : (1 : A) = 0)
+
+/-- If `p` is a nonzerodivisor of `A`, then `p, E` is a weakly regular sequence in `A_inf`. -/
+theorem isWeaklyRegular_natCast_E (hp : IsSMulRegular A (p : A)) :
+    RingTheory.Sequence.IsWeaklyRegular (WittVector p (PreTilt A p))
+      [(p : WittVector p (PreTilt A p)), c.E] := by
+  refine RingTheory.Sequence.isWeaklyRegular_pair_of_dvd_mul_left
+    WittVector.isRegular_natCast.left.isSMulRegular fun x ⟨y, hy⟩ ↦ ?_
+  -- if `E x = p y`, then `p θ(y) = 0`, so `y = E t` and `E (x - p t) = 0`
+  have hθ : fontaineTheta A p y = 0 := hp (by
+    simpa [c.fontaineTheta_E] using (congrArg (fontaineTheta A p) hy).symm)
+  rw [← RingHom.mem_ker, c.ker_fontaineTheta_eq_span_E, Ideal.mem_span_singleton] at hθ
+  obtain ⟨t, rfl⟩ := hθ
+  exact ⟨t, (mul_cancel_left_mem_nonZeroDivisors c.isDistinguished_E.mem_nonZeroDivisors).mp
+    (by rw [hy]; ring)⟩
 
 /-- If `ξ` is regular modulo `p` and `E` is associated to `ξ`, then the uniformizer `ϖ♭` of the
 chart is nonzero: otherwise `E = p` and `ξ` would be zero modulo `p`. -/
