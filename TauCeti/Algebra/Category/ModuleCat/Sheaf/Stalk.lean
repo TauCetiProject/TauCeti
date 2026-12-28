@@ -26,6 +26,9 @@ The instance `SheafOfModules.stalkModule` exposes Mathlib's commutative presheaf
 structure independently of the internal Hom construction. For ordinary ring coefficients,
 Mathlib's presheaf stalk instance applies directly to the underlying presheaf of modules.
 
+The functor `SheafOfModules.stalkFunctor R x` sends a sheaf of modules to its stalk at `x`
+as an `R_x`-module and a morphism to the induced linear map.
+
 The linear equivalence `PresheafOfModules.sheafificationStalkEquiv` identifies a module
 presheaf stalk with its sheafification stalk, preserving the original commutative-ring
 stalk as coefficient ring. Its forward and inverse maps are characterized on germs.

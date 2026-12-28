@@ -14,15 +14,13 @@ import TauCeti.Topology.Sheaves.Stalks.Support
 
 Let `R` be a sheaf of commutative rings on a topological space `X`. Sheaves of modules over `R` are
 sheaves of modules over the sheaf of rings `TauCeti.SheafOfModules.ringCatSheaf R` that forgets
-commutativity. This file records the sections over an open `U` and the stalk at a point `x` as
-functors to modules over the commutative rings `R(U)` and `R_x`, with the germ and restriction maps
-between them. Statements about sections and stalks can then be made without referring to the
-underlying presheaf of abelian groups.
+commutativity. This file defines the functor of sections over an open `U` with values in
+`R(U)`-modules. It uses `SheafOfModules.stalkFunctor R x` from `Stalk` to define germ maps
+into the stalk at `x`. The restriction maps compare sections on different opens.
 
 ## Main definitions
 
 * `SheafOfModules.openSectionsFunctor R U`: the sections over `U`, as a functor to `R(U)`-modules.
-* `SheafOfModules.stalkFunctor R x`: the stalk at `x`, as a functor to `R_x`-modules.
 * `SheafOfModules.germ`, `SheafOfModules.res`: the germ and restriction maps, semilinear along those
   of `R`.
 
