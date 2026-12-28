@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.CentralExtension
 
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Lie.Hom
+import TauCeti.Algebra.Lie.RestrictScalars
 import TauCeti.LinearAlgebra.BilinearMap.Splitting
 
 /-!
@@ -481,21 +482,34 @@ variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] {Φ : LinearMap.BilinForm R
   {Ψ : LinearMap.BilinForm R L'} (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm)
   (hΨ : Ψ.lieInvariant L') (hΨs : Ψ.IsSymm) (a : R)
 
+local notation "C'" => currentAlgebra R L'
 local notation "cΦ" => twoCocycleOfBilinear R L Φ hΦ hΦs
 local notation "cΨ" => twoCocycleOfBilinear R L' Ψ hΨ hΨs
+-- The identity of `R`, between the central kernels of the two extensions.
+local notation "eZ" =>
+  LinearEquiv.trans (TrivialLieModule.equiv R C R)
+    (LinearEquiv.symm (TrivialLieModule.equiv R C' R))
+
+/-- If `f` pulls `Ψ` back to `Φ`, its extension to currents pulls the residue cocycle of `Ψ` back to
+that of `Φ`. -/
+private theorem twoCocycleOfBilinear_baseChange (f : L →ₗ[R] L') (h : Ψ.compl₁₂ f f = Φ) (u v : C) :
+    (cΨ : twoCochain R C' (TrivialLieModule R C' R)) (f.baseChange R⸨X⸩ u) (f.baseChange R⸨X⸩ v) =
+      eZ ((cΦ : twoCochain R C Z) u v) := by
+  simp only [twoCocycleOfBilinear_coe, twoCochainOfBilinear_apply_apply,
+    residuePairing_linearMap_baseChange, h, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
 
 /-- **Functoriality in the Lie algebra.** A morphism `f : L → L'` of Lie algebras which pulls the
 form `Ψ` on `L'` back to the form `Φ` on `L` induces an algebra morphism from `U(ĝ_Φ) / (ι K - a)`
 to `U(ĝ_Ψ) / (ι K - a)`. On currents it applies `f` to the coefficients. -/
 def envelopingMap (f : L →ₗ⁅R⁆ L') (h : Ψ.compl₁₂ (f : L →ₗ[R] L') (f : L →ₗ[R] L') = Φ) :
     CentralQuotient R (centralElement cΦ) a →ₐ[R] CentralQuotient R (centralElement cΨ) a :=
-  liftOfCurrents Φ hΦ hΦs a
-    (envelopingι cΨ a ∘ₗ ((f : L →ₗ[R] L').baseChange R⸨X⸩).restrictScalars R) fun u v ↦ by
-      have hf := residuePairing_linearMap_baseChange Ψ (f : L →ₗ[R] L') u v
-      rw [h] at hf
-      simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply]
-      rw [envelopingι_mul_sub_mul_residuePairing, hf, ← LieHom.coe_baseChange,
-        LieHom.coe_toLinearMap, LieHom.map_lie]
+  CentralQuotient.map
+    (ofTwoCocycle.map cΦ ((f.baseChange R⸨X⸩).restrictScalars R) (LinearEquiv.toLinearMap eZ) cΨ
+      fun u v ↦ by
+        simpa only [LieHom.restrictScalars_apply, ← LieHom.coe_baseChange, LieHom.coe_toLinearMap,
+            LinearEquiv.coe_toLinearMap] using
+          twoCocycleOfBilinear_baseChange hΦ hΦs hΨ hΨs (f : L →ₗ[R] L') h u v)
+    ((ofProd cΨ).symm.injective (by simp))
 
 /-- The induced morphism applies `f` to the coefficients of the currents. -/
 @[simp]
@@ -503,8 +517,8 @@ theorem envelopingMap_envelopingι (f : L →ₗ⁅R⁆ L')
     (h : Ψ.compl₁₂ (f : L →ₗ[R] L') (f : L →ₗ[R] L') = Φ) (u : C) :
     envelopingMap hΦ hΦs hΨ hΨs a f h (envelopingι cΦ a u) =
       envelopingι cΨ a (f.baseChange R⸨X⸩ u) := by
-  rw [envelopingMap, liftOfCurrents_envelopingι, LinearMap.comp_apply,
-    LinearMap.restrictScalars_apply, ← LieHom.coe_baseChange, LieHom.coe_toLinearMap]
+  rw [envelopingMap, envelopingι_apply, CentralQuotient.map_ι, ofTwoCocycle.map_ofProd, map_zero,
+    LieHom.restrictScalars_apply, envelopingι_apply]
 
 /-- The identity of the Lie algebra induces the identity. -/
 @[simp]
@@ -522,56 +536,34 @@ theorem envelopingMap_comp {L'' : Type*} [LieRing L''] [LieAlgebra R L'']
       (envelopingMap hΨ hΨs hΘ hΘs a g hg).comp (envelopingMap hΦ hΦs hΨ hΨs a f hf) :=
   algHom_ext_envelopingι cΦ a fun u ↦ by simp [LieHom.baseChange_comp]
 
-/-- If `g ∘ f` is the identity, then so is the composite of the induced morphisms. -/
-private theorem envelopingMap_comp_eq_id (f : L →ₗ⁅R⁆ L')
-    (hf : Ψ.compl₁₂ (f : L →ₗ[R] L') (f : L →ₗ[R] L') = Φ) (g : L' →ₗ⁅R⁆ L)
-    (hg : Φ.compl₁₂ (g : L' →ₗ[R] L) (g : L' →ₗ[R] L) = Ψ) (hgf : g.comp f = LieHom.id) :
-    (envelopingMap hΨ hΨs hΦ hΦs a g hg).comp (envelopingMap hΦ hΦs hΨ hΨs a f hf) =
-      AlgHom.id R _ := by
-  rw [← envelopingMap_comp hΦ hΦs hΨ hΨs a hΦ hΦs f hf g hg]
-  simp only [hgf, envelopingMap_id]
-
 variable (e : L ≃ₗ⁅R⁆ L') (h : Ψ.compl₁₂ (e : L →ₗ[R] L') (e : L →ₗ[R] L') = Φ)
-
-include h in
-/-- The Lie algebra morphism underlying `e` pulls `Ψ` back to `Φ`. -/
-private theorem compl₁₂_toLieHom :
-    Ψ.compl₁₂ (e.toLieHom : L →ₗ[R] L') (e.toLieHom : L →ₗ[R] L') = Φ := by
-  ext x y
-  simp [← h]
-
-include h in
-/-- The Lie algebra morphism underlying `e⁻¹` pulls `Φ` back to `Ψ`. -/
-private theorem compl₁₂_symm_toLieHom :
-    Φ.compl₁₂ (e.symm.toLieHom : L' →ₗ[R] L) (e.symm.toLieHom : L' →ₗ[R] L) = Ψ :=
-  compl₁₂_toLieHom e.symm (by rwa [LieEquiv.toLinearEquiv_symm, LinearMap.compl₁₂_symm_eq_iff])
 
 /-- **Transport along an isomorphism of Lie algebras.** An isomorphism `e : L ≃ L'` which carries
 the form `Φ` on `L` to the form `Ψ` on `L'` induces an algebra isomorphism from
 `U(ĝ_Φ) / (ι K - a)` to `U(ĝ_Ψ) / (ι K - a)`. On currents it applies `e` to the coefficients. -/
 def envelopingCongr :
     CentralQuotient R (centralElement cΦ) a ≃ₐ[R] CentralQuotient R (centralElement cΨ) a :=
-  AlgEquiv.ofAlgHom (envelopingMap hΦ hΦs hΨ hΨs a e.toLieHom (compl₁₂_toLieHom e h))
-    (envelopingMap hΨ hΨs hΦ hΦs a e.symm.toLieHom (compl₁₂_symm_toLieHom e h))
-    (envelopingMap_comp_eq_id hΨ hΨs hΦ hΦs a _ _ _ _ (by ext; simp))
-    (envelopingMap_comp_eq_id hΦ hΦs hΨ hΨs a _ _ _ _ (by ext; simp))
+  CentralQuotient.mapEquiv
+    (ofTwoCocycle.mapEquiv cΦ ((e.baseChange R⸨X⸩).restrictScalars R) eZ cΨ fun u v ↦ by
+      simpa only [LieEquiv.restrictScalars_apply, LieEquiv.baseChange_apply] using
+        twoCocycleOfBilinear_baseChange hΦ hΦs hΨ hΨs (e : L →ₗ[R] L') h u v)
+    ((ofProd cΨ).symm.injective (by simp))
 
 /-- The transport applies `e` to the coefficients of the currents. -/
 @[simp]
 theorem envelopingCongr_envelopingι (u : C) :
     envelopingCongr hΦ hΦs hΨ hΨs a e h (envelopingι cΦ a u) =
-      envelopingι cΨ a (e.baseChange R⸨X⸩ u) :=
-  (envelopingMap_envelopingι hΦ hΦs hΨ hΨs a e.toLieHom (compl₁₂_toLieHom e h) u).trans <| by
-    rw [← LieEquiv.toLieHom_baseChange, LieEquiv.coe_coe]
+      envelopingι cΨ a (e.baseChange R⸨X⸩ u) := by
+  rw [envelopingCongr, envelopingι_apply, CentralQuotient.mapEquiv_ι, ofTwoCocycle.mapEquiv_ofProd,
+    map_zero, LieEquiv.restrictScalars_apply, envelopingι_apply]
 
 /-- The inverse transport applies `e⁻¹` to the coefficients of the currents. -/
 @[simp]
-theorem envelopingCongr_symm_envelopingι (u : currentAlgebra R L') :
+theorem envelopingCongr_symm_envelopingι (u : C') :
     (envelopingCongr hΦ hΦs hΨ hΨs a e h).symm (envelopingι cΨ a u) =
-      envelopingι cΦ a (e.symm.baseChange R⸨X⸩ u) :=
-  (envelopingMap_envelopingι hΨ hΨs hΦ hΦs a e.symm.toLieHom
-    (compl₁₂_symm_toLieHom e h) u).trans <| by
-      rw [← LieEquiv.toLieHom_baseChange, LieEquiv.coe_coe]
+      envelopingι cΦ a (e.symm.baseChange R⸨X⸩ u) := by
+  rw [AlgEquiv.symm_apply_eq, envelopingCongr_envelopingι, ← LieEquiv.baseChange_symm,
+    LieEquiv.apply_symm_apply]
 
 /-- The inverse of the transport along `e` is the transport along `e⁻¹`. -/
 theorem envelopingCongr_symm :
