@@ -84,8 +84,8 @@ def wronskianOrderOnOrbit {r : ℕ} (k : ℤ)
     (z : ℍ) :
     wronskianOrderOnOrbit k ρ F hF hρ (Quotient.mk'' z) =
       orderOfVanishingAt (modularWronskian k F) z := by
-  unfold wronskianOrderOnOrbit
-  rfl
+  rw [wronskianOrderOnOrbit.eq_def]
+  exact Quotient.liftOn'_mk'' _ _ z
 
 /-- Elliptic-weighted contribution of an actual Wronskian orbit.
 An identically zero Wronskian contributes zero everywhere; the zero-free interpretation
