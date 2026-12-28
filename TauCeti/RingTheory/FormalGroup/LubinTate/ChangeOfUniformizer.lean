@@ -15,18 +15,18 @@ import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 /-!
 # Lubin–Tate division fields of congruent uniformizers
 
-Let `O` be a complete discrete valuation ring with fraction field `K`, maximal ideal `𝔪` and residue
-field of cardinality `q`. The `m`-th Lubin–Tate division field `K_{π,m}` depends on the uniformizer
-`π`. This file proves that it depends only on `π` modulo `𝔪 ^ (m + 1)`: if `ϖ ≡ π mod 𝔪 ^ (m + 1)`,
-then `K_{ϖ,m} = K_{π,m}`
+Let `O` be a complete discrete valuation ring with maximal ideal `𝔪` and residue field of
+cardinality `q`, and `K` a field over `O`, for instance the fraction field of `O`. The `m`-th
+Lubin–Tate division field `K_{π,m}` depends on the uniformizer `π`. This file proves that it depends
+only on `π` modulo `𝔪 ^ (m + 1)`: if `ϖ ≡ π mod 𝔪 ^ (m + 1)`, then `K_{ϖ,m} = K_{π,m}`
 (`TauCeti.IsLubinTatePolynomial.divisionField_eq_divisionField_of_sub_mem`).
 
 As the division fields do not depend on the Lubin–Tate polynomial, one may take `X ^ q + π X` and
 `X ^ q + ϖ X`. Let `t` be a root of the `m`-th iterate of the first and not of the `(m - 1)`-st. The
 integral closure `B` of `O` in `K(t)` is a Henselian local ring. In `B` one finds a root `t'` close
 to `t` of the `m`-th iterate of the second polynomial, again not a root of the `(m - 1)`-st, by
-solving the equations `x ^ q + ϖ x = c` step by step with Newton's lemma. So `K(t') ⊆ K(t)`, and the
-two fields have the same degree over `K`.
+solving the equations `x ^ q + ϖ x = c` step by step with Newton's lemma. So `K(t') ⊆ K(t)`, that
+is, `K_{ϖ,m} ⊆ K_{π,m}`, and the other inclusion follows by exchanging `π` and `ϖ`.
 
 ## Main results
 
@@ -143,7 +143,7 @@ open LubinTate
 
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
   [IsAdicComplete (maximalIdeal O) O] {π ϖ : O} {f g : O[X]} (K : Type*) {L : Type*} [Field K]
-  [Algebra O K] [IsFractionRing O K] [Field L] [Algebra O L] [Algebra K L] [IsScalarTower O K L]
+  [Algebra O K] [Field L] [Algebra O L] [Algebra K L] [IsScalarTower O K L]
 
 /-- If `ϖ ≡ π mod 𝔪 ^ (m + 2)` and `t` is a root of exact level `m + 1` for `X ^ q + π X`, then
 `K(t)` contains a root of exact level `m + 1` for `X ^ q + ϖ X`. -/
@@ -155,6 +155,9 @@ private theorem exists_mem_adjoin_simple (hπ : Irreducible π) (hϖ : Irreducib
       aeval t' ((uniformizerPolynomial ϖ (Nat.card (ResidueField O))).comp^[m + 1] X) = 0 ∧
       aeval t' ((uniformizerPolynomial ϖ (Nat.card (ResidueField O))).comp^[m] X) ≠ 0 := by
   let B := integralClosure O K⟮t⟯
+  have : FaithfulSMul O L := (isLubinTatePolynomial_uniformizerPolynomial hπ.not_isUnit
+    hq).faithfulSMul_of_aeval_iterate_ne_zero ht ht'
+  have : FaithfulSMul O K := .tower_bot O K L
   have : FaithfulSMul O K⟮t⟯ := .trans O K _
   have : IsLocalHom (algebraMap O B) := Algebra.IsIntegral.isLocalHom O B
   have hmem {a : O} (ha : Irreducible a) : algebraMap O B a ∈ maximalIdeal B := by
@@ -200,11 +203,14 @@ private theorem divisionField_uniformizerPolynomial_eq_of_ne_zero (hπ : Irreduc
   have hf := isLubinTatePolynomial_uniformizerPolynomial hπ.not_isUnit hq
   have hg := isLubinTatePolynomial_uniformizerPolynomial hϖ.not_isUnit hq
   obtain ⟨t', hmem, hs, hs'⟩ := exists_mem_adjoin_simple K hπ hϖ hq h ht ht'
-  have := hf.finiteDimensional_divisionField K L (m + 1)
-  rw [hf.divisionField_eq_adjoin_simple K hπ ht ht'] at this ⊢
+  obtain ⟨t'', hmem', hr, hr'⟩ :=
+    exists_mem_adjoin_simple K hϖ hπ hq (sub_mem_comm_iff.mp h) hs hs'
   rw [hg.divisionField_eq_adjoin_simple K hϖ hs hs']
-  exact (eq_of_le_of_finrank_eq (adjoin_simple_le_iff.mpr hmem)
-    ((hg.finrank_adjoin_eq hϖ hs hs').trans (hf.finrank_adjoin_eq hπ ht ht').symm)).symm
+  apply le_antisymm
+  · rw [hf.divisionField_eq_adjoin_simple K hπ hr hr']
+    exact adjoin_simple_le_iff.mpr hmem'
+  · rw [hf.divisionField_eq_adjoin_simple K hπ ht ht']
+    exact adjoin_simple_le_iff.mpr hmem
 
 /-- **Congruent uniformizers have the same division fields.** If `f` and `g` are Lubin–Tate
 polynomials for `π` and `ϖ`, where `π` is a uniformizer and `ϖ ≡ π mod 𝔪 ^ (m + 1)`, then their
@@ -228,7 +234,7 @@ theorem divisionField_eq_divisionField_of_sub_mem (hπ : Irreducible π)
     have hf' := isLubinTatePolynomial_uniformizerPolynomial hπ.not_isUnit hq
     have hg' := isLubinTatePolynomial_uniformizerPolynomial hϖ.not_isUnit hq
     rw [hf.divisionField_eq_divisionField K L hπ hf', hg.divisionField_eq_divisionField K L hϖ hg']
-    -- If `L` has a primitive root of level `m + 1` for one of the two, conclude by degrees.
+    -- If `L` has a primitive root of level `m + 1` for one of the two, use the previous lemma.
     by_cases H : ∃ t : L,
         aeval t ((uniformizerPolynomial π (Nat.card (ResidueField O))).comp^[m + 1] X) = 0 ∧
         aeval t ((uniformizerPolynomial π (Nat.card (ResidueField O))).comp^[m] X) ≠ 0
