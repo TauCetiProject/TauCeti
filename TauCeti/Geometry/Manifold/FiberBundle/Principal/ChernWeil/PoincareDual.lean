@@ -94,15 +94,16 @@ theorem integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight_eq_neg_mul_
     (χ.groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IG)),
     hA.isClosed_curvaturePairing.mem_closedForms⟩
   have h2π : (2 * π : ℝ) ≠ 0 := by positivity
-  -- The form `c_χ(A) / 2π` represents the first Chern class.
-  have h := integralTopForm_wedge_eq_neg_areaHom_secondPoincareDualEquiv hE o ((2 * π)⁻¹ • c) σ
+  -- The form `-c_χ(A) / 2π` represents the first Chern class.
+  have h := integralTopForm_wedge_eq_areaHom_secondPoincareDualEquiv hE o (-(2 * π)⁻¹ • c) σ
     ((TopCat.of M).uliftIntegralCohomologyEquiv 2 (characterFirstChernClass P χ)) fun y ↦ by
       rw [closedFormHomologyPeriod_smul, AddMonoidHom.smul_apply, smul_eq_mul,
-        closedFormHomologyPeriod_curvaturePairing_groupLieAlgebraWeight hβ hA χ y,
+        closedFormHomologyPeriod_curvaturePairing_groupLieAlgebraWeight hβ hA χ y, neg_mul_neg,
         inv_mul_cancel_left₀ h2π]
   rw [← SmoothForm.coe_wedge, ← SmoothForm.integralTopFormₗ_apply, Submodule.coe_smul, map_smul,
-    LinearMap.smul_apply, map_smul, smul_eq_mul, inv_mul_eq_iff_eq_mul₀ h2π] at h
-  rw [← SmoothForm.coe_wedge, ← SmoothForm.integralTopFormₗ_apply, ← mul_neg]
+    LinearMap.smul_apply, map_smul, smul_eq_mul, neg_mul, neg_eq_iff_eq_neg,
+    inv_mul_eq_iff_eq_mul₀ h2π, mul_neg] at h
+  rw [← SmoothForm.coe_wedge, ← SmoothForm.integralTopFormₗ_apply]
   exact h
 
 /-- **Chern–Weil for a circle connection against a closed two-form.** Let `P` be a principal circle
