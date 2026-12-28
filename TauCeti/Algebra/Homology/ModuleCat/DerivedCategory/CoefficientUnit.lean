@@ -8,14 +8,15 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 
-import TauCeti.CategoryTheory.NatTrans.IsoLocus
+import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.LocalizingGenerator
+import TauCeti.CategoryTheory.Triangulated.IsoLocus
 import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 
 /-!
 # A coefficient test for a natural transformation on a derived category
 
 For the unit of an adjunction out of a derived category of modules, one can test
-invertibility on coproducts of shifts of the free module using its cohomology.
+invertibility on the whole category using the cohomology of the image of the free module.
 
 * `DerivedCategory.isIso_from_singleFunctor_obj_of_isZero_homology_of_map_one`: a map
   from the free module in degree zero is invertible when the target has cohomology only
@@ -27,6 +28,11 @@ invertibility on coproducts of shifts of the free module using its cohomology.
   image of the free module in degree zero has no other cohomology and its degree-zero
   cohomology identifies with the ring so that the component sends one to one.
   Then the transformation is invertible on every such coproduct.
+
+* `CategoryTheory.NatTrans.isIso_of_isZero_homology_of_map_one`: for a triangulated
+  endofunctor preserving small coproducts, the same test gives invertibility everywhere.
+  The free module in degree zero generates the derived category under triangles and
+  small coproducts.
 
 ## References
 
@@ -41,6 +47,8 @@ open CategoryTheory Limits DerivedCategory
 universe u v w
 
 namespace CategoryTheory.NatTrans
+
+section
 
 variable {R : Type u} [Ring R] [HasDerivedCategory.{v} (ModuleCat.{u} R)]
 variable {G : DerivedCategory (ModuleCat.{u} R) ⥤ DerivedCategory (ModuleCat.{u} R)}
@@ -96,5 +104,31 @@ theorem isIso_app_coconePt_shift_singleFunctor_of_isZero_homology_of_map_one (τ
   rintro ⟨j⟩
   exact (isoLocus_iff τ _).mp
     ((isoLocus τ).le_shift (n j) _ ((isoLocus_iff τ _).mpr hX))
+
+end
+
+variable {R : Type u} [Ring R] [HasDerivedCategory.{u} (ModuleCat.{u} R)]
+variable {G : DerivedCategory (ModuleCat.{u} R) ⥤ DerivedCategory (ModuleCat.{u} R)}
+
+/-- A shift-compatible transformation from the identity to a triangulated endofunctor
+preserving small coproducts is invertible if the image of the free module has cohomology
+only in degree zero and a degree-zero identification with the ring sends the image of
+one to one. -/
+theorem isIso_of_isZero_homology_of_map_one (τ : 𝟭 _ ⟶ G)
+    [G.CommShift ℤ] [G.IsTriangulated] [NatTrans.CommShift τ ℤ]
+    [∀ J : Type u, PreservesColimitsOfShape (Discrete J) G]
+    (hzero : ∀ i : ℤ, i ≠ 0 → IsZero ((homologyFunctor _ i).obj
+      (G.obj ((singleFunctor _ 0).obj (ModuleCat.of R R)))))
+    (e : (homologyFunctor _ 0).obj (G.obj ((singleFunctor _ 0).obj (ModuleCat.of R R))) ≅
+      ModuleCat.of R R)
+    (hone : e.hom ((homologyFunctor _ 0).map
+      (τ.app ((singleFunctor _ 0).obj (ModuleCat.of R R)))
+      (((singleFunctorCompHomologyFunctorIso _ 0).inv.app (ModuleCat.of R R)) (1 : R))) = (1 : R))
+    : IsIso τ := by
+  rw [← isoLocus_eq_top_iff, ← top_le_iff, ← TauCeti.localizingClosure_singleton_ring_eq_top R]
+  refine ObjectProperty.localizingClosure_le (Q := isoLocus τ) ?_
+  rw [ObjectProperty.singleton_le_iff]
+  exact (isoLocus_iff τ _).2 (isIso_from_singleFunctor_obj_of_isZero_homology_of_map_one
+    (τ.app ((singleFunctor _ 0).obj (ModuleCat.of R R))) hzero e hone)
 
 end CategoryTheory.NatTrans

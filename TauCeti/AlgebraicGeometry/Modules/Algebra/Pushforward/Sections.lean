@@ -232,9 +232,7 @@ theorem pullbackFromSpecMap_appTop_pushforwardSectionsLinearEquiv
   change _ = (Y.presheaf.map (homOfLE (f.preimage_mono h)).op ≫
     (pullback.fst f hV.fromSpec).appLE (f ⁻¹ᵁ V) ⊤ _) s
   rw [Scheme.Hom.map_appLE]
-  -- `appTop` is `app ⊤`, and the preimage of `⊤` is `⊤` by definition
-  exact (ConcreteCategory.congr_hom (Scheme.Hom.appLE_eq_app _ (U := ⊤)).symm _).trans
-    (Scheme.Hom.appLE_appLE_of_comp_eq (f.pullbackFromSpecMap_fst hU hV h) _ _ _ s)
+  exact Scheme.Hom.appTop_appLE_of_comp_eq (f.pullbackFromSpecMap_fst hU hV h) _ _ s
 
 /-- Restriction of functions `Γ(Y ×_X Spec Γ(X, U), ⊤) → Γ(Y ×_X Spec Γ(X, V), ⊤)` along
 `AlgebraicGeometry.Scheme.Hom.pullbackFromSpecMap`, as a `Γ(X, U)`-algebra map. -/

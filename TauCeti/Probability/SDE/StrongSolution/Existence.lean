@@ -9,6 +9,7 @@ public import TauCeti.Probability.SDE.StrongSolution.Basic
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.EquivalentMeasure
+import TauCeti.MeasureTheory.Integral.Prod.Norm
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
@@ -98,26 +99,19 @@ private theorem exists_isPicardWeight (hM : Monotone M) : ∃ w, IsPicardWeight 
 private theorem four_mul_lintegral_weight_le (hJ : IsItoIntegral ℱ P W K J)
     (hW : IsFilteredPreBrownianReal ℱ W P) (hβ : Measurable (Function.uncurry β))
     (hM : Monotone M) (hw : IsPicardWeight M w)
-    {h : ℝ≥0 × Ω → ℝ} (hh : Measurable h)
-    (hβh : ∀ t, ∀ s ≤ t, ∀ ω, |β s ω| ≤ M t * h (s, ω))
+    {h : ℝ≥0 × Ω → ℝ} (hβh : ∀ t, ∀ s ≤ t, ∀ ω, |β s ω| ≤ M t * h (s, ω))
     (hKh : ∀ t, ∀ s ≤ t, ∀ ω, |K s ω| ≤ M t * h (s, ω)) :
     4 * ∫⁻ t, w t * ∫⁻ ω, ‖(∫ s, β s ω ∂timeMeasure t) + J t ω‖ₑ ^ 2 ∂P ∂nnvolume ≤
       ∫⁻ t, w t * ∫⁻ ω, ‖h (t, ω)‖ₑ ^ 2 ∂P ∂nnvolume := by
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hh2 : Measurable fun p ↦ ‖h p‖ₑ ^ 2 := hh.eNorm.pow_const 2
   have key (t : ℝ≥0) : 4 * ∫⁻ ω, ‖(∫ s, β s ω ∂timeMeasure t) + J t ω‖ₑ ^ 2 ∂P ≤
       (8 * (t + 1) * M t ^ 2 : ℝ≥0) * ∫⁻ s, ∫⁻ ω, ‖h (s, ω)‖ₑ ^ 2 ∂P ∂timeMeasure t := by
     have hb {f : ℝ≥0 → Ω → ℝ} (hf : ∀ t, ∀ s ≤ t, ∀ ω, |f s ω| ≤ M t * h (s, ω)) :
         ∫⁻ p, ‖f p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P ≤
           M t ^ 2 * ∫⁻ s, ∫⁻ ω, ‖h (s, ω)‖ₑ ^ 2 ∂P ∂timeMeasure t := by
-      rw [← lintegral_prod _ hh2.aemeasurable, ← lintegral_const_mul _ hh2]
-      refine lintegral_mono_ae ?_
+      refine lintegral_prod_eNorm_sq_le_of_norm_le_mul (g := fun s ω ↦ h (s, ω)) ?_
       filter_upwards [ae_mem_Ioc_timeMeasure_prod P t] with p hp
-      rw [← mul_pow]
-      refine pow_le_pow_left ?_ 2
-      have h1 : ‖f p.1 p.2‖ₑ ≤ ‖(M t : ℝ) * h p‖ₑ :=
-        eNorm_le_iff_norm_le.2 ((hf t p.1 hp.2 p.2).trans (le_abs_self _))
-      simpa [eNorm_mul] using h1
+      exact (hf t p.1 hp.2 p.2).trans (by gcongr; exact le_abs_self _)
     calc _ ≤ 4 * (2 * (t * (M t ^ 2 * ∫⁻ s, ∫⁻ ω, ‖h (s, ω)‖ₑ ^ 2 ∂P ∂timeMeasure t) +
           M t ^ 2 * ∫⁻ s, ∫⁻ ω, ‖h (s, ω)‖ₑ ^ 2 ∂P ∂timeMeasure t)) := by
           refine mul_le_mul_right ((hJ.lintegral_eNorm_integral_add_sq_le hW t
@@ -223,8 +217,9 @@ private theorem IsPicardStep.memLp (hX : IsPicardStep ℱ P W b σ ξ H X)
   have hZ2 : MemLp (fun p : ℝ≥0 × Ω ↦ Function.uncurry X p - ξ p.2) 2
       ((nnvolume.withDensity w).prod P) := by
     have hh : Measurable fun p : ℝ≥0 × Ω ↦ 1 + |Function.uncurry H p| := hHm.norm.const_add 1
-    have h := four_mul_lintegral_weight_le (β := fun s ω ↦ b s (H s ω)) hJ hW
-      (hb.measurable.comp (measurable_fst.prodMk hHm)) hM hw hh
+    have h := four_mul_lintegral_weight_le (β := fun s ω ↦ b s (H s ω))
+      (h := fun p ↦ 1 + |Function.uncurry H p|) hJ hW
+      (hb.measurable.comp (measurable_fst.prodMk hHm)) hM hw
       (fun t s hs ω ↦ hb.abs_le t s hs _) (fun t s hs ω ↦ hσ.abs_le t s hs _)
     have h1 : MemLp (fun p ↦ 1 + |Function.uncurry H p|) 2 ((nnvolume.withDensity w).prod P) :=
       (memLp_const 1).add hH2.abs
@@ -263,7 +258,7 @@ private theorem IsPicardStep.four_mul_lintegral_sub_le (hX : IsPicardStep ℱ P 
     (h := fun p ↦ |(Function.uncurry H - Function.uncurry H') p|) (hJ.sub hJ') hW
     ((hb.measurable.comp (measurable_fst.prodMk hHm)).sub
       (hb.measurable.comp (measurable_fst.prodMk hHm')))
-    hM hw (hHm.sub hHm').norm
+    hM hw
     (fun t s hs ω ↦ hb.abs_sub_le t s hs _ _) (fun t s hs ω ↦ hσ.abs_sub_le t s hs _ _)
   rw [lintegral_prod_withDensity_left hw.measurable.aemeasurable
       (hXm.eNorm.pow_const 2).aemeasurable,

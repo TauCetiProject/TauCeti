@@ -12,6 +12,7 @@ import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.Boundary.Collar.Brown
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Breaks
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Breaks
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Equations
@@ -43,10 +44,12 @@ Latour cells along their ends manifolds with corners, such as the continuation s
 (`TauCeti.IsCornerChartAt.exists_homeomorph_cornerBall_fiberProduct`). The faces of a corner ball
 have a collar in it, so `∂Ū(x)` is locally collared
 (`IsMorseSmale.isLocallyCollared_morseLatourCellBoundary`), and by M. Brown's collaring theorem it
-is collared (`IsMorseSmale.isCollared_morseLatourCellBoundary`). This is the collar hypothesis of
-the existence theorem for representing cell chain systems on the Latour cells
-(`TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units`), which the fibration theorem
-of Barraud, Damian, Humilière and Oancea uses.
+is collared (`IsMorseSmale.isCollared_morseLatourCellBoundary`). Projecting a corner ball along the
+diagonal of its corner straightens its faces, so `∂Ū(x)` is itself a topological manifold, of
+dimension `ind x - 1` (`IsMorseSmale.nonempty_chartedSpace_morseLatourCellBoundary`). These are the
+hypotheses on the boundary in the existence theorem for representing cell chain systems on the
+Latour cells (`TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units`), which the
+fibration theorem of Barraud, Damian, Humilière and Oancea uses.
 
 ## Proof
 
@@ -78,6 +81,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   tangent space of the unstable manifold containing the end along the stratum.
 * `isLocallyCollared_morseLatourCellBoundary`, `isCollared_morseLatourCellBoundary`: the boundary of
   a Latour cell is locally collared, and collared.
+* `nonempty_chartedSpace_morseLatourCellBoundary`: the boundary of a Latour cell is a topological
+  manifold of dimension `ind x - 1`.
 
 ## References
 
@@ -621,6 +626,28 @@ theorem exists_isCornerChartAt_morseLatourCell (h : hX.IsMorseSmale) [Countable 
     exact hGt.trans_eq (hC.range_mfderiv_reindex_comp_inr e).symm
 
 include hf hc hdense in
+/-- Around every half-trajectory `w`, the corner chart of
+`exists_isCornerChartAt_morseLatourCell` carries `∂Ū(x)` onto the faces of the corner ball. -/
+private theorem exists_homeomorph_cornerBall_mem_morseLatourCellBoundary_iff (h : hX.IsMorseSmale)
+    [Countable ι] (w : hX.morseLatourCell c x) :
+    ∃ (m : ℕ) (O : Set (hX.morseLatourCell c x)) (δ : ℝ)
+      (χ : O ≃ₜ cornerBall {q : criticalPoints 𝓘(ℝ, E) f //
+        w ∈ range (hX.morseLatourCellComp hc x q)} (EuclideanSpace ℝ (Fin m)) δ),
+      m + Nat.card {q : criticalPoints 𝓘(ℝ, E) f //
+          w ∈ range (hX.morseLatourCellComp hc x q)} = manifoldMorseIndex 𝓘(ℝ, E) f x ∧
+      IsOpen O ∧ w ∈ O ∧
+      ∀ w' : O, w'.val ∈ hX.morseLatourCellBoundary c x ↔ ∃ q, (χ w').val.1 q = 0 := by
+  have := hf.finite_criticalPoints.to_subtype
+  cases nonempty_fintype {q : criticalPoints 𝓘(ℝ, E) f //
+    w ∈ range (hX.morseLatourCellComp hc x q)}
+  obtain ⟨m, O, δ, χ, G, hm, hC, hsub, hχ, -⟩ :=
+    h.exists_isCornerChartAt_morseLatourCell hf hc hdense w
+  refine ⟨m, O, δ, χ, by rwa [Nat.card_eq_fintype_card], hC.isOpen, hC.mem, fun w' ↦ ?_⟩
+  exact ((Set.ext_iff.1 (hX.morseLatourCellBoundary_eq_iUnion_range hc x hdense) _).trans
+    mem_iUnion).trans ⟨fun ⟨q, hq⟩ ↦ ⟨⟨q, hsub w' w'.property q hq⟩, (hχ w' _).1 hq⟩,
+      fun ⟨q, hq⟩ ↦ ⟨q, (hχ w' q).2 hq⟩⟩
+
+include hf hc hdense in
 /-- **The boundary of a Latour cell is locally collared**, in every index: each broken
 half-trajectory has an open neighbourhood `U` in `∂Ū(x)` with a collar, an open embedding
 `U × [0, 1) → Ū(x)` which is the inclusion at depth `0`, whose points of positive depth are
@@ -629,17 +656,34 @@ theorem isLocallyCollared_morseLatourCellBoundary (h : hX.IsMorseSmale) [Countab
     IsLocallyCollared (Subtype.val : hX.morseLatourCellBoundary c x → hX.morseLatourCell c x) := by
   refine isLocallyCollared_iff.2 fun w ↦ ?_
   have := hf.finite_criticalPoints.to_subtype
-  cases nonempty_fintype {q : criticalPoints 𝓘(ℝ, E) f //
-    w.val ∈ range (hX.morseLatourCellComp hc x q)}
-  obtain ⟨m, O, δ, χ, G, -, hC, hsub, hχ, -⟩ :=
-    h.exists_isCornerChartAt_morseLatourCell hf hc hdense w.val
-  -- The faces of the corner ball are the broken half-trajectories.
-  have hB (w' : O) : w'.val ∈ hX.morseLatourCellBoundary c x ↔ ∃ q, (χ w').val.1 q = 0 := by
-    refine ((Set.ext_iff.1 (hX.morseLatourCellBoundary_eq_iUnion_range hc x hdense) _).trans
-      mem_iUnion).trans ⟨fun ⟨q, hq⟩ ↦ ⟨⟨q, hsub w' w'.property q hq⟩, (hχ w' _).1 hq⟩,
-      fun ⟨q, hq⟩ ↦ ⟨q, (hχ w' q).2 hq⟩⟩
-  exact ⟨_, hC.isOpen.preimage continuous_subtypeVal, hC.mem,
-    hC.isOpen.exists_isCollar_of_homeomorph_cornerBall χ hB⟩
+  obtain ⟨m, O, δ, χ, -, hO, hwO, hB⟩ :=
+    h.exists_homeomorph_cornerBall_mem_morseLatourCellBoundary_iff hf hc hdense w.val
+  exact ⟨_, hO.preimage continuous_subtypeVal, hwO,
+    hO.exists_isCollar_of_homeomorph_cornerBall χ hB⟩
+
+include hf hc hdense in
+/-- **The boundary of a Latour cell is a manifold of dimension `ind x - 1`**, in every index. For
+countably many levels that avoid the critical values and are dense between `f x` and every lower
+critical value, the boundary `∂Ū(x)` of the Latour cell of `x`, the half-trajectories that break, is
+a topological manifold modelled on `ℝᵈ` with `d + 1 = ind x`, also at the half-trajectories that
+break more than once: in a corner chart, `∂Ū(x)` consists of the faces of the corner ball, and
+projecting the corner along its diagonal straightens them. When `ind x = 0` the boundary is empty,
+and every `d` serves. -/
+theorem nonempty_chartedSpace_morseLatourCellBoundary (h : hX.IsMorseSmale) [Countable ι] {d : ℕ}
+    (hd : 0 < manifoldMorseIndex 𝓘(ℝ, E) f x → d + 1 = manifoldMorseIndex 𝓘(ℝ, E) f x) :
+    Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin d)) (hX.morseLatourCellBoundary c x)) := by
+  have := hf.finite_criticalPoints.to_subtype
+  refine nonempty_chartedSpace_of_forall_exists_mem_source fun w ↦ ?_
+  obtain ⟨m, O, δ, χ, hm, hO, hwO, hB⟩ :=
+    h.exists_homeomorph_cornerBall_mem_morseLatourCellBoundary_iff hf hc hdense w.val
+  -- `w` breaks somewhere, so the corner has positive codimension.
+  have : Nonempty {q : criticalPoints 𝓘(ℝ, E) f //
+      w.val ∈ range (hX.morseLatourCellComp hc x q)} :=
+    ((hB ⟨w, hwO⟩).1 w.property).nonempty
+  have hk := Nat.card_pos (α := {q : criticalPoints 𝓘(ℝ, E) f //
+    w.val ∈ range (hX.morseLatourCellComp hc x q)})
+  exact hO.exists_openPartialHomeomorph_of_homeomorph_cornerBall χ hB
+    (by rw [finrank_euclideanSpace_fin]; omega) hwO
 
 /-- **The boundary of a Latour cell is collared**, in every index. Let `X` satisfy the Morse–Smale
 condition, and record broken half-trajectories on countably many levels `c i` that avoid the
