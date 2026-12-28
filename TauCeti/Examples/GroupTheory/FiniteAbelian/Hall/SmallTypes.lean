@@ -64,15 +64,14 @@ private theorem eq_of_fst_eq_two {A : FinAbPGroupClass} (h : A.1 = 2) :
 
 /-- The classes of size `3` are `(3)`, `(2, 1)` and `(1, 1, 1)`. -/
 private theorem eq_of_fst_eq_three {A : FinAbPGroupClass} (h : A.1 = 3) :
-    A = ⟨3, .indiscrete 3⟩ ∨ A = ⟨3, ⟨{2, 1}, by simp, rfl⟩⟩ ∨ A = columnClass 3 := by
+    A = ⟨3, .indiscrete 3⟩ ∨ A = ⟨3, Nat.Partition.singletonSecondRow 1⟩ ∨ A = columnClass 3 := by
   obtain ⟨n, μ⟩ := A
   subst h
   refine μ.sort_parts_three.imp (fun h ↦ sigmaPartition_ext ?_)
     (Or.imp (fun h ↦ sigmaPartition_ext ?_) fun h ↦ sigmaPartition_ext ?_)
   all_goals
     rw [← Multiset.sort_eq μ.parts (· ≥ ·), h]
-    simp
-  all_goals rfl
+    simp [← Multiset.cons_coe]
 
 /-! ### Subgroups of index `p` -/
 
@@ -110,7 +109,7 @@ theorem hallCoeff_three_one_two {p : ℕ} (hp : p.Prime) :
 /-- `G^{(2,1)}_{(1)(2)}(p) = p`: the cyclic subgroups of order `p ^ 2` of
 `ZMod (p ^ 2) × ZMod p`. -/
 theorem hallCoeff_twoOne_one_two {p : ℕ} (hp : p.Prime) :
-    hallCoeff p ⟨3, ⟨{2, 1}, by simp, rfl⟩⟩ (columnClass 1) ⟨2, .indiscrete 2⟩ = p := by
+    hallCoeff p ⟨3, Nat.Partition.singletonSecondRow 1⟩ (columnClass 1) ⟨2, .indiscrete 2⟩ = p := by
   rw [hallCoeff_columnClass_one hp rfl,
     natCard_addSubgroup_addEquiv_toGroup hp _ _ (N := 2) (by simp [rowLen_ofPartition])]
   simp [prod_range_succ, Multiset.filter_singleton, Multiset.filter_cons]
@@ -132,7 +131,7 @@ theorem hallCoeff_three_one_oneOne {p : ℕ} (hp : p.Prime) :
 /-- `G^{(2,1)}_{(1)(1,1)}(p) = 1`: the only subgroup of type `(1, 1)` of `ZMod (p ^ 2) × ZMod p` is
 its `p`-torsion. -/
 theorem hallCoeff_twoOne_one_oneOne {p : ℕ} (hp : p.Prime) :
-    hallCoeff p ⟨3, ⟨{2, 1}, by simp, rfl⟩⟩ (columnClass 1) (columnClass 2) = 1 := by
+    hallCoeff p ⟨3, Nat.Partition.singletonSecondRow 1⟩ (columnClass 1) (columnClass 2) = 1 := by
   rw [hallCoeff_columnClass_one hp (by simp), columnClass_def 2,
     natCard_addSubgroup_addEquiv_toGroup_ones hp]
   simp
@@ -181,7 +180,7 @@ example {p : ℕ} (hp : p.Prime) :
 /-- `G^{(3,1)}_{(2)(1,1)}(p) = 1`: the only subgroup of type `(1, 1)` of `ZMod (p ^ 3) × ZMod p` is
 its `p`-torsion, and the quotient by it is cyclic. -/
 example {p : ℕ} (hp : p.Prime) :
-    hallCoeff p ⟨4, ⟨{3, 1}, by simp, rfl⟩⟩ ⟨2, .indiscrete 2⟩ (columnClass 2) = 1 := by
+    hallCoeff p ⟨4, Nat.Partition.singletonSecondRow 2⟩ ⟨2, .indiscrete 2⟩ (columnClass 2) = 1 := by
   rw [hallCoeff_eq_natCard_addSubgroup_of_forall_eq hp fun κ hκ ↦ ?_, columnClass_def 2,
     natCard_addSubgroup_addEquiv_toGroup_ones hp]
   · simp
@@ -214,7 +213,7 @@ private theorem single_apply_of_fst_ne {A L : FinAbPGroupClass} (h : L.1 ≠ A.1
 
 /-- The classes `(2, 1)` and `(1, 1, 1)` are different. -/
 private theorem twoOne_ne_oneOneOne :
-    (⟨3, ⟨{2, 1}, by simp, rfl⟩⟩ : FinAbPGroupClass) ≠ columnClass 3 := by
+    (⟨3, Nat.Partition.singletonSecondRow 1⟩ : FinAbPGroupClass) ≠ columnClass 3 := by
   intro h
   have := congrArg (fun A : FinAbPGroupClass ↦ Multiset.card A.2.parts) h
   simp at this
@@ -235,33 +234,33 @@ example {p : ℕ} (hp : p.Prime) :
 /-- `u_{(1)} u_{(2)} = u_{(3)} + p u_{(2,1)}`. -/
 example {p : ℕ} (hp : p.Prime) :
     hallMul p (single (columnClass 1) 1) (single ⟨2, .indiscrete 2⟩ 1) =
-      single ⟨3, .indiscrete 3⟩ 1 + single ⟨3, ⟨{2, 1}, by simp, rfl⟩⟩ (p : ℤ) := by
+      single ⟨3, .indiscrete 3⟩ 1 + single ⟨3, Nat.Partition.singletonSecondRow 1⟩ (p : ℤ) := by
   refine hallMul_single_one_single_one_eq hp (fun L hL ↦ ?_) fun L hL ↦ ?_
   · obtain rfl | rfl | rfl := eq_of_fst_eq_three (by simpa using hL)
     · rw [hallCoeff_three_one_two hp]
       simp [Nat.Partition.ext_iff]
     · rw [hallCoeff_twoOne_one_two hp]
       simp [Nat.Partition.ext_iff]
-    · rw [hallCoeff_oneOneOne_one_two hp, FunLike.coe_add, Pi.add_apply,
-        Finsupp.single_eq_of_ne twoOne_ne_oneOneOne.symm]
-      simp [columnClass_def, Nat.Partition.ext_iff]
+    · rw [hallCoeff_oneOneOne_one_two hp]
+      have hne : (⟨3, .indiscrete 3⟩ : FinAbPGroupClass) ≠ columnClass 3 := by
+        simp [columnClass_def, Nat.Partition.ext_iff]
+      simp [hne, twoOne_ne_oneOneOne]
   · simp only [fst_columnClass] at hL
     simp [single_apply_of_fst_ne, hL]
 
 /-- `u_{(1)} u_{(1,1)} = u_{(2,1)} + (p² + p + 1) u_{(1,1,1)}`. -/
 theorem hallMul_one_oneOne {p : ℕ} (hp : p.Prime) :
     hallMul p (single (columnClass 1) 1) (single (columnClass 2) 1) =
-      single ⟨3, ⟨{2, 1}, by simp, rfl⟩⟩ 1 + single (columnClass 3) (p ^ 2 + p + 1 : ℤ) := by
+      single ⟨3, Nat.Partition.singletonSecondRow 1⟩ 1 +
+        single (columnClass 3) (p ^ 2 + p + 1 : ℤ) := by
   refine hallMul_single_one_single_one_eq hp (fun L hL ↦ ?_) fun L hL ↦ ?_
   · obtain rfl | rfl | rfl := eq_of_fst_eq_three (by simpa using hL)
     · rw [hallCoeff_three_one_oneOne hp]
       simp [columnClass_def, Nat.Partition.ext_iff]
-    · rw [hallCoeff_twoOne_one_oneOne hp, FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same,
-        Finsupp.single_eq_of_ne twoOne_ne_oneOneOne, Nat.cast_one, add_zero]
-    · rw [hallCoeff_oneOneOne_one_oneOne hp, FunLike.coe_add, Pi.add_apply,
-        Finsupp.single_eq_same, Finsupp.single_eq_of_ne twoOne_ne_oneOneOne.symm, zero_add]
-      push_cast
-      rfl
+    · rw [hallCoeff_twoOne_one_oneOne hp]
+      simp [twoOne_ne_oneOneOne.symm]
+    · rw [hallCoeff_oneOneOne_one_oneOne hp]
+      simp [twoOne_ne_oneOneOne]
   · simp only [fst_columnClass] at hL
     simp [single_apply_of_fst_ne, hL]
 
@@ -269,7 +268,8 @@ theorem hallMul_one_oneOne {p : ℕ} (hp : p.Prime) :
 classes along the columns of `(2, 1)`. -/
 example {p : ℕ} (hp : p.Prime) :
     hallMul p (single (columnClass 2) 1) (single (columnClass 1) 1) =
-      single ⟨3, ⟨{2, 1}, by simp, rfl⟩⟩ 1 + single (columnClass 3) (p ^ 2 + p + 1 : ℤ) := by
+      single ⟨3, Nat.Partition.singletonSecondRow 1⟩ 1 +
+        single (columnClass 3) (p ^ 2 + p + 1 : ℤ) := by
   have : NeZero p := ⟨hp.ne_zero⟩
   rw [hallMul_comm, hallMul_one_oneOne hp]
 
@@ -277,13 +277,11 @@ example {p : ℕ} (hp : p.Prime) :
 
 /-- The subgroup `2ℤ` is the only subgroup `H` of `ℤ` with `ℤ ⧸ H ≃+ ZMod 2` and `H ≃+ ℤ`. -/
 example : hallNumber ℤ (ZMod 2) ℤ = 1 := by
-  have key {H : AddSubgroup ℤ} (e : (ℤ ⧸ H) ≃+ ZMod 2) : H = AddSubgroup.zmultiples (2 : ℤ) := by
-    obtain ⟨n, rfl⟩ := (AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq H).1 inferInstance
-    have h := Nat.card_congr e.toEquiv
-    rw [← AddSubgroup.index_eq_card, Int.index_zmultiples, Nat.card_zmod] at h
-    rw [← Int.zmultiples_natAbs, h, Nat.cast_ofNat]
   rw [hallNumber_def, Nat.card_eq_one_iff_unique]
-  exact ⟨⟨fun ⟨H, ⟨e⟩, _⟩ ⟨K, ⟨f⟩, _⟩ ↦ Subtype.ext ((key e).trans (key f).symm)⟩,
+  exact ⟨⟨fun ⟨H, ⟨e⟩, _⟩ ⟨K, ⟨f⟩, _⟩ ↦ Subtype.ext <|
+      IsAddCyclic.addSubgroup_eq_iff_index_eq.2 <| by
+        rw [AddSubgroup.index_eq_card, AddSubgroup.index_eq_card,
+          Nat.card_congr (e.trans f.symm).toEquiv]⟩,
     ⟨⟨AddSubgroup.zmultiples 2, ⟨Int.quotientZMultiplesNatEquivZMod 2⟩,
       ⟨AddSubgroup.zmultiplesEquivInt two_ne_zero⟩⟩⟩⟩
 
@@ -293,7 +291,8 @@ example : hallNumber ℤ ℤ (ZMod 2) = 0 := by
   by_contra h
   rw [hallNumber_def] at h
   obtain ⟨H, -, ⟨f⟩⟩ := (Nat.card_ne_zero.1 h).1
-  have h2 : 2 • f.symm 1 = 0 := by rw [← map_nsmul, ← map_zero f.symm]; rfl
+  have h2 : 2 • f.symm 1 = 0 := by
+    rw [← map_nsmul, CharTwo.two_nsmul, map_zero]
   have h1 : f.symm 1 = 0 := (smul_eq_zero.1 h2).resolve_left two_ne_zero
   exact one_ne_zero (f.symm.map_eq_zero_iff.1 h1)
 
@@ -324,13 +323,9 @@ example {p : ℕ} (hp : p.Prime) :
       ∑ γ : Nat.Partition 2, hallCoeff p (columnClass 3) (columnClass 1) ⟨2, γ⟩ *
         hallCoeff p ⟨2, γ⟩ (columnClass 1) (columnClass 1) = (p ^ 2 + p + 1) * (p + 1) := by
   have : NeZero p := ⟨hp.ne_zero⟩
-  have huniv : (univ : Finset (Nat.Partition 2)) =
-      {.indiscrete 2, TauCeti.Nat.Partition.ones 2} := by
-    ext β
-    simpa [columnClass_def] using eq_of_fst_eq_two (A := ⟨2, β⟩) rfl
   have hne : Nat.Partition.indiscrete 2 ≠ TauCeti.Nat.Partition.ones 2 := by
     simp [Nat.Partition.ext_iff]
-  simp_rw [huniv, hallCoeff_comm p (columnClass 3) _ (columnClass 1)]
+  simp_rw [Nat.Partition.univ_two, hallCoeff_comm p (columnClass 3) _ (columnClass 1)]
   rw [sum_pair hne, sum_pair hne, ← columnClass_def, hallCoeff_oneOneOne_one_two hp,
     hallCoeff_oneOneOne_one_oneOne hp, hallCoeff_oneOne_one_one hp]
   simp

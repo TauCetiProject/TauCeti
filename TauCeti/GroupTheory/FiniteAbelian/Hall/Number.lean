@@ -37,9 +37,9 @@ cotype `μ` in the group of type `λ`. These numbers are the structure constants
 * `TauCeti.hallCoeff_comm`: `G^λ_{μν}(p) = G^λ_{νμ}(p)`.
 * `TauCeti.sum_map_min_parts_le_add_of_hallCoeff_ne_zero`: if `G^λ_{μν}(p) ≠ 0`, then `λ` has at
   most as many cells in its first `k` columns as `μ` and `ν` have together.
-* `TauCeti.hallCoeff_eq_natCard_addSubgroup_of_forall_eq`: if `μ` is the only cotype of the
-  subgroups of type `ν` in the group of type `λ`, then `G^λ_{μν}(p)` is the number of all subgroups
-  of type `ν`.
+* `TauCeti.hallCoeff_eq_natCard_addSubgroup_of_forall_eq`: if every subgroup of
+  type `ν` in the group of type `λ` has cotype `μ`, then `G^λ_{μν}(p)` is the number of all
+  subgroups of type `ν`.
 * `TauCeti.hallNumber_quotient_eq_natCard`, `TauCeti.hallNumber_addSubgroup_eq_natCard`: the
   correspondence theorems for Hall numbers. The Hall number of `G ⧸ K` counts the subgroups `L`
   of `G` containing `K`, with the conditions read off `G ⧸ L` and `L ⧸ K`, and that of a
@@ -331,7 +331,8 @@ theorem sum_map_min_parts_le_add_of_hallCoeff_ne_zero {p : ℕ} (hp : 1 < p)
 
 /-- If every subgroup of type `ν` in the group of type `λ` has cotype `μ`, then `G^λ_{μν}(p)` is
 the number of all subgroups of type `ν`. The hypothesis is stated through the Hall coefficients:
-`μ` is the only class `κ` with `G^λ_{κν}(p) ≠ 0`. -/
+`G^λ_{κν}(p)` can be nonzero only for `κ = μ`. If there is no subgroup of type `ν`, both sides
+are `0`. -/
 theorem hallCoeff_eq_natCard_addSubgroup_of_forall_eq {p : ℕ} (hp : p.Prime)
     {lam mu nu : FinAbPGroupClass} (h : ∀ κ, hallCoeff p lam κ nu ≠ 0 → κ = mu) :
     hallCoeff p lam mu nu =
