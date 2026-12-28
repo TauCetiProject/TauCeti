@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
-public import Mathlib.CategoryTheory.Inserter.Basic
+public import TauCeti.CategoryTheory.Inserter.UniversalProperty
 
 /-!
 # Endofunctor algebras and coalgebras as inserters
@@ -39,9 +39,8 @@ variable (T : C ⥤ C)
 
 /-- View an algebra for `T` as an object of the inserter of `T` and the identity functor. -/
 @[expose]
-def toInserter : Algebra T ⥤ Inserter T (𝟭 C) where
-  obj A := { hom := A.str }
-  map f := { hom := f.f, comm := f.h }
+def toInserter : Algebra T ⥤ Inserter T (𝟭 C) :=
+  Inserter.lift T (𝟭 C) (forget T) { app A := A.str, naturality _ _ f := f.h }
 
 /-- View an object of `Inserter T (𝟭 C)` as an algebra for `T`. -/
 @[expose]
@@ -148,7 +147,7 @@ lemma inserterEquivalence_counitIso : (inserterEquivalence T).counitIso = insert
 /-- The forward algebra/inserter comparison is strictly over the base category. -/
 @[simp]
 lemma toInserter_comp_proj : toInserter T ⋙ Inserter.proj T (𝟭 C) = forget T :=
-  rfl
+  Inserter.lift_comp_proj ..
 
 /-- The inverse algebra/inserter comparison is strictly over the base category. -/
 @[simp]
@@ -163,9 +162,8 @@ variable (T : C ⥤ C)
 
 /-- View a coalgebra for `T` as an object of the inserter of the identity functor and `T`. -/
 @[expose]
-def toInserter : Coalgebra T ⥤ Inserter (𝟭 C) T where
-  obj X := { hom := X.str }
-  map f := { hom := f.f, comm := f.h.symm }
+def toInserter : Coalgebra T ⥤ Inserter (𝟭 C) T :=
+  Inserter.lift (𝟭 C) T (forget T) { app X := X.str, naturality _ _ f := f.h.symm }
 
 /-- View an object of `Inserter (𝟭 C) T` as a coalgebra for `T`. -/
 @[expose]
@@ -272,7 +270,7 @@ lemma inserterEquivalence_counitIso : (inserterEquivalence T).counitIso = insert
 /-- The forward coalgebra/inserter comparison is strictly over the base category. -/
 @[simp]
 lemma toInserter_comp_proj : toInserter T ⋙ Inserter.proj (𝟭 C) T = forget T :=
-  rfl
+  Inserter.lift_comp_proj ..
 
 /-- The inverse coalgebra/inserter comparison is strictly over the base category. -/
 @[simp]

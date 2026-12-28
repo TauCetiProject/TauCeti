@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Endofunctor.Pointed
+public import TauCeti.CategoryTheory.Inserter.UniversalProperty
 public import TauCeti.CategoryTheory.ObjectProperty.Equifier
-public import Mathlib.CategoryTheory.Inserter.Basic
 public import Mathlib.CategoryTheory.Monad.Algebra
 
 /-!
@@ -55,7 +55,7 @@ def unitEquifier : ObjectProperty (Inserter R (𝟭 C)) :=
   NatTrans.equifier (unitEnd R η) (𝟙 _)
 
 /-- The property `unitEquifier` is the equifier of `unitEnd` and the identity. -/
-lemma unitEquifier_eq : unitEquifier R η = NatTrans.equifier (unitEnd R η) (𝟙 _) :=
+lemma unitEquifier_def : unitEquifier R η = NatTrans.equifier (unitEnd R η) (𝟙 _) :=
   (rfl)
 
 /-- Membership in `unitEquifier` is precisely the defining unit equation. -/
@@ -78,11 +78,10 @@ lemma unit_of_prop_unitEquifier {X : Inserter R (𝟭 C)} (h : unitEquifier R η
 
 /-- The forward functor from pointed-endofunctor algebras to their equifier. -/
 @[expose]
-def toUnitEquifier : PointedEndofunctor.Algebra R η ⥤ (unitEquifier R η).FullSubcategory where
-  obj A :=
-    { obj := { obj := A.obj, hom := A.str }
-      property := prop_unitEquifier R η A.unit }
-  map f := ObjectProperty.homMk { hom := f.f, comm := f.comm }
+def toUnitEquifier : PointedEndofunctor.Algebra R η ⥤ (unitEquifier R η).FullSubcategory :=
+  (unitEquifier R η).lift
+    (Inserter.lift R (𝟭 C) (forget R η) { app A := A.str, naturality _ _ f := f.comm })
+    fun A ↦ prop_unitEquifier R η A.unit
 
 /-- The inverse functor from the pointed-algebra equifier. -/
 @[expose]
@@ -94,17 +93,17 @@ def ofUnitEquifier : (unitEquifier R η).FullSubcategory ⥤ PointedEndofunctor.
   map f := ⟨f.hom.hom, f.hom.comm⟩
 
 @[simp]
-lemma toUnitEquifier_obj_obj (A : PointedEndofunctor.Algebra R η) :
+lemma toUnitEquifier_obj_obj_obj (A : PointedEndofunctor.Algebra R η) :
     ((toUnitEquifier R η).obj A).obj.obj = A.obj :=
   rfl
 
 @[simp]
-lemma toUnitEquifier_obj_hom (A : PointedEndofunctor.Algebra R η) :
+lemma toUnitEquifier_obj_obj_hom (A : PointedEndofunctor.Algebra R η) :
     ((toUnitEquifier R η).obj A).obj.hom = A.str :=
   rfl
 
 @[simp]
-lemma toUnitEquifier_map_hom {A B : PointedEndofunctor.Algebra R η} (f : A ⟶ B) :
+lemma toUnitEquifier_map_hom_hom {A B : PointedEndofunctor.Algebra R η} (f : A ⟶ B) :
     ((toUnitEquifier R η).map f).hom.hom = f.f :=
   rfl
 
@@ -144,12 +143,12 @@ lemma toOfUnitEquifierIso_inv_app_f (A : PointedEndofunctor.Algebra R η) :
   (rfl)
 
 @[simp]
-lemma ofToUnitEquifierIso_hom_app_hom (X : (unitEquifier R η).FullSubcategory) :
+lemma ofToUnitEquifierIso_hom_app_hom_hom (X : (unitEquifier R η).FullSubcategory) :
     ((ofToUnitEquifierIso R η).hom.app X).hom.hom = 𝟙 X.obj.obj :=
   (rfl)
 
 @[simp]
-lemma ofToUnitEquifierIso_inv_app_hom (X : (unitEquifier R η).FullSubcategory) :
+lemma ofToUnitEquifierIso_inv_app_hom_hom (X : (unitEquifier R η).FullSubcategory) :
     ((ofToUnitEquifierIso R η).inv.app X).hom.hom = 𝟙 X.obj.obj :=
   (rfl)
 
@@ -219,7 +218,7 @@ def counitEquifier : ObjectProperty (Inserter (𝟭 C) L) :=
   NatTrans.equifier (counitEnd L ε) (𝟙 _)
 
 /-- The property `counitEquifier` is the equifier of `counitEnd` and the identity. -/
-lemma counitEquifier_eq : counitEquifier L ε = NatTrans.equifier (counitEnd L ε) (𝟙 _) :=
+lemma counitEquifier_def : counitEquifier L ε = NatTrans.equifier (counitEnd L ε) (𝟙 _) :=
   (rfl)
 
 /-- Membership in `counitEquifier` is precisely the defining counit equation. -/
@@ -243,12 +242,11 @@ lemma counit_of_prop_counitEquifier {X : Inserter (𝟭 C) L} (h : counitEquifie
 /-- The forward functor from copointed-endofunctor coalgebras to their equifier. -/
 @[expose]
 def toCounitEquifier : CopointedEndofunctor.Coalgebra L ε ⥤
-    (counitEquifier L ε).FullSubcategory where
-  obj A :=
-    { obj := { obj := A.obj, hom := A.str }
-      property := prop_counitEquifier L ε A.counit }
-  -- The inserter equation is the reverse of the coalgebra morphism equation.
-  map f := ObjectProperty.homMk { hom := f.f, comm := f.comm.symm }
+    (counitEquifier L ε).FullSubcategory :=
+  -- The naturality equation is the reverse of the coalgebra morphism equation.
+  (counitEquifier L ε).lift
+    (Inserter.lift (𝟭 C) L (forget L ε) { app A := A.str, naturality _ _ f := f.comm.symm })
+    fun A ↦ prop_counitEquifier L ε A.counit
 
 /-- The inverse functor from the copointed-coalgebra equifier. -/
 @[expose]
@@ -264,17 +262,17 @@ def ofCounitEquifier : (counitEquifier L ε).FullSubcategory ⥤
         simpa only [Functor.id_map] using f.hom.comm.symm }
 
 @[simp]
-lemma toCounitEquifier_obj_obj (A : CopointedEndofunctor.Coalgebra L ε) :
+lemma toCounitEquifier_obj_obj_obj (A : CopointedEndofunctor.Coalgebra L ε) :
     ((toCounitEquifier L ε).obj A).obj.obj = A.obj :=
   rfl
 
 @[simp]
-lemma toCounitEquifier_obj_hom (A : CopointedEndofunctor.Coalgebra L ε) :
+lemma toCounitEquifier_obj_obj_hom (A : CopointedEndofunctor.Coalgebra L ε) :
     ((toCounitEquifier L ε).obj A).obj.hom = A.str :=
   rfl
 
 @[simp]
-lemma toCounitEquifier_map_hom {A B : CopointedEndofunctor.Coalgebra L ε} (f : A ⟶ B) :
+lemma toCounitEquifier_map_hom_hom {A B : CopointedEndofunctor.Coalgebra L ε} (f : A ⟶ B) :
     ((toCounitEquifier L ε).map f).hom.hom = f.f :=
   rfl
 
@@ -314,12 +312,12 @@ lemma toOfCounitEquifierIso_inv_app_f (A : CopointedEndofunctor.Coalgebra L ε) 
   (rfl)
 
 @[simp]
-lemma ofToCounitEquifierIso_hom_app_hom (X : (counitEquifier L ε).FullSubcategory) :
+lemma ofToCounitEquifierIso_hom_app_hom_hom (X : (counitEquifier L ε).FullSubcategory) :
     ((ofToCounitEquifierIso L ε).hom.app X).hom.hom = 𝟙 X.obj.obj :=
   (rfl)
 
 @[simp]
-lemma ofToCounitEquifierIso_inv_app_hom (X : (counitEquifier L ε).FullSubcategory) :
+lemma ofToCounitEquifierIso_inv_app_hom_hom (X : (counitEquifier L ε).FullSubcategory) :
     ((ofToCounitEquifierIso L ε).inv.app X).hom.hom = 𝟙 X.obj.obj :=
   (rfl)
 
@@ -399,24 +397,24 @@ lemma algebraAssocRight_app (X : Inserter (T : C ⥤ C) (𝟭 C)) :
 /-- The sources of the two monad-algebra equations: the projection for `false`, and the
 twice-`T`-shifted projection for `true`. -/
 @[expose, simp]
-def algebraSource : Bool → Inserter (T : C ⥤ C) (𝟭 C) ⥤ C
+def algebraEquifierSource : Bool → Inserter (T : C ⥤ C) (𝟭 C) ⥤ C
   | false => Inserter.proj (T : C ⥤ C) (𝟭 C)
   | true => Inserter.proj (T : C ⥤ C) (𝟭 C) ⋙ (T : C ⥤ C) ⋙ (T : C ⥤ C)
 
 /-- The common target of the two monad-algebra equations is the projection to the base. -/
 @[expose, simp]
-def algebraTarget : Bool → Inserter (T : C ⥤ C) (𝟭 C) ⥤ C
+def algebraEquifierTarget : Bool → Inserter (T : C ⥤ C) (𝟭 C) ⥤ C
   | _ => Inserter.proj (T : C ⥤ C) (𝟭 C)
 
 /-- Left sides of the unit equation at `false` and associativity equation at `true`. -/
 @[expose, simp]
-def algebraEquifierLeft : ∀ b, algebraSource T b ⟶ algebraTarget T b
+def algebraEquifierLeft : ∀ b, algebraEquifierSource T b ⟶ algebraEquifierTarget T b
   | false => PointedEndofunctor.Algebra.unitEnd (T : C ⥤ C) T.η
   | true => algebraAssocLeft T
 
 /-- Right sides of the unit equation at `false` and associativity equation at `true`. -/
 @[expose, simp]
-def algebraEquifierRight : ∀ b, algebraSource T b ⟶ algebraTarget T b
+def algebraEquifierRight : ∀ b, algebraEquifierSource T b ⟶ algebraEquifierTarget T b
   | false => 𝟙 _
   | true => algebraAssocRight T
 
@@ -427,7 +425,7 @@ def algebraEquifier : ObjectProperty (Inserter (T : C ⥤ C) (𝟭 C)) :=
 
 /-- The property `algebraEquifier` is the joint equifier of the pairs `algebraEquifierLeft` and
 `algebraEquifierRight`, indexed by `Bool`. -/
-lemma algebraEquifier_eq :
+lemma algebraEquifier_def :
     algebraEquifier T = jointEquifier (algebraEquifierLeft T) (algebraEquifierRight T) :=
   (rfl)
 
@@ -436,16 +434,17 @@ lemma unit_of_prop_algebraEquifier {X : Inserter (T : C ⥤ C) (𝟭 C)}
     (h : algebraEquifier T X) : T.η.app X.obj ≫ X.hom = 𝟙 X.obj := by
   have h' := app_eq_of_prop_jointEquifier (φ := algebraEquifierLeft T)
     (ψ := algebraEquifierRight T) h false
-  simpa only [algebraEquifierLeft, algebraEquifierRight, algebraSource, algebraTarget,
-    PointedEndofunctor.Algebra.unitEnd_app, NatTrans.id_app, Inserter.proj_obj] using h'
+  simpa only [algebraEquifierLeft, algebraEquifierRight, algebraEquifierSource,
+    algebraEquifierTarget, PointedEndofunctor.Algebra.unitEnd_app, NatTrans.id_app,
+    Inserter.proj_obj] using h'
 
 /-- Extract the associativity law from membership in the monad-algebra joint equifier. -/
 lemma assoc_of_prop_algebraEquifier {X : Inserter (T : C ⥤ C) (𝟭 C)} (h : algebraEquifier T X) :
     T.μ.app X.obj ≫ X.hom = T.map X.hom ≫ X.hom := by
   have h' := app_eq_of_prop_jointEquifier (φ := algebraEquifierLeft T)
     (ψ := algebraEquifierRight T) h true
-  simpa only [algebraEquifierLeft, algebraEquifierRight, algebraSource, algebraTarget,
-    algebraAssocLeft_app, algebraAssocRight_app] using h'
+  simpa only [algebraEquifierLeft, algebraEquifierRight, algebraEquifierSource,
+    algebraEquifierTarget, algebraAssocLeft_app, algebraAssocRight_app] using h'
 
 /-- Introduce membership in the monad-algebra joint equifier from exactly its two laws. -/
 lemma prop_algebraEquifier {X : Inserter (T : C ⥤ C) (𝟭 C)}
@@ -454,10 +453,11 @@ lemma prop_algebraEquifier {X : Inserter (T : C ⥤ C) (𝟭 C)}
   apply prop_jointEquifier
   intro b
   cases b
-  · simpa only [algebraEquifierLeft, algebraEquifierRight, algebraSource, algebraTarget,
-      PointedEndofunctor.Algebra.unitEnd_app, NatTrans.id_app, Inserter.proj_obj] using unit
-  · simpa only [algebraEquifierLeft, algebraEquifierRight, algebraSource, algebraTarget,
-      algebraAssocLeft_app, algebraAssocRight_app] using assoc
+  · simpa only [algebraEquifierLeft, algebraEquifierRight, algebraEquifierSource,
+      algebraEquifierTarget, PointedEndofunctor.Algebra.unitEnd_app, NatTrans.id_app,
+      Inserter.proj_obj] using unit
+  · simpa only [algebraEquifierLeft, algebraEquifierRight, algebraEquifierSource,
+      algebraEquifierTarget, algebraAssocLeft_app, algebraAssocRight_app] using assoc
 
 /-- Membership in the monad-algebra joint equifier is precisely the unit and associativity laws. -/
 @[simp]
@@ -473,11 +473,10 @@ lemma prop_algebraEquifier_iff (X : Inserter (T : C ⥤ C) (𝟭 C)) :
 
 /-- The forward functor from Eilenberg–Moore algebras to their two-pair joint equifier. -/
 @[expose]
-def toAlgebraEquifier : T.Algebra ⥤ (algebraEquifier T).FullSubcategory where
-  obj A :=
-    { obj := { obj := A.A, hom := A.a }
-      property := prop_algebraEquifier T A.unit A.assoc }
-  map f := ObjectProperty.homMk { hom := f.f, comm := f.h }
+def toAlgebraEquifier : T.Algebra ⥤ (algebraEquifier T).FullSubcategory :=
+  (algebraEquifier T).lift
+    (Inserter.lift (T : C ⥤ C) (𝟭 C) T.forget { app A := A.a, naturality _ _ f := f.h })
+    fun A ↦ prop_algebraEquifier T A.unit A.assoc
 
 /-- The inverse functor from the two-pair joint equifier to Eilenberg–Moore algebras. -/
 @[expose]
@@ -490,17 +489,17 @@ def ofAlgebraEquifier : (algebraEquifier T).FullSubcategory ⥤ T.Algebra where
   map f := { f := f.hom.hom, h := f.hom.comm }
 
 @[simp]
-lemma toAlgebraEquifier_obj_obj (A : T.Algebra) :
+lemma toAlgebraEquifier_obj_obj_obj (A : T.Algebra) :
     ((toAlgebraEquifier T).obj A).obj.obj = A.A :=
   rfl
 
 @[simp]
-lemma toAlgebraEquifier_obj_hom (A : T.Algebra) :
+lemma toAlgebraEquifier_obj_obj_hom (A : T.Algebra) :
     ((toAlgebraEquifier T).obj A).obj.hom = A.a :=
   rfl
 
 @[simp]
-lemma toAlgebraEquifier_map_hom {A B : T.Algebra} (f : A ⟶ B) :
+lemma toAlgebraEquifier_map_hom_hom {A B : T.Algebra} (f : A ⟶ B) :
     ((toAlgebraEquifier T).map f).hom.hom = f.f :=
   rfl
 
@@ -539,12 +538,12 @@ lemma toOfAlgebraEquifierIso_inv_app_f (A : T.Algebra) :
   (rfl)
 
 @[simp]
-lemma ofToAlgebraEquifierIso_hom_app_hom (X : (algebraEquifier T).FullSubcategory) :
+lemma ofToAlgebraEquifierIso_hom_app_hom_hom (X : (algebraEquifier T).FullSubcategory) :
     ((ofToAlgebraEquifierIso T).hom.app X).hom.hom = 𝟙 X.obj.obj :=
   (rfl)
 
 @[simp]
-lemma ofToAlgebraEquifierIso_inv_app_hom (X : (algebraEquifier T).FullSubcategory) :
+lemma ofToAlgebraEquifierIso_inv_app_hom_hom (X : (algebraEquifier T).FullSubcategory) :
     ((ofToAlgebraEquifierIso T).inv.app X).hom.hom = 𝟙 X.obj.obj :=
   (rfl)
 
@@ -622,25 +621,25 @@ lemma coalgebraCoassocRight_app (X : Inserter (𝟭 C) (T : C ⥤ C)) :
 
 /-- The common source of the two comonad-coalgebra equations is projection to the base. -/
 @[expose, simp]
-def coalgebraSource : Bool → Inserter (𝟭 C) (T : C ⥤ C) ⥤ C
+def coalgebraEquifierSource : Bool → Inserter (𝟭 C) (T : C ⥤ C) ⥤ C
   | _ => Inserter.proj (𝟭 C) (T : C ⥤ C)
 
 /-- The targets of the two comonad-coalgebra equations: the projection for `false`, and its
 twice-`T`-shift for `true`. -/
 @[expose, simp]
-def coalgebraTarget : Bool → Inserter (𝟭 C) (T : C ⥤ C) ⥤ C
+def coalgebraEquifierTarget : Bool → Inserter (𝟭 C) (T : C ⥤ C) ⥤ C
   | false => Inserter.proj (𝟭 C) (T : C ⥤ C)
   | true => Inserter.proj (𝟭 C) (T : C ⥤ C) ⋙ (T : C ⥤ C) ⋙ (T : C ⥤ C)
 
 /-- Left sides of the counit equation at `false` and coassociativity equation at `true`. -/
 @[expose, simp]
-def coalgebraEquifierLeft : ∀ b, coalgebraSource T b ⟶ coalgebraTarget T b
+def coalgebraEquifierLeft : ∀ b, coalgebraEquifierSource T b ⟶ coalgebraEquifierTarget T b
   | false => CopointedEndofunctor.Coalgebra.counitEnd (T : C ⥤ C) T.ε
   | true => coalgebraCoassocLeft T
 
 /-- Right sides of the counit equation at `false` and coassociativity equation at `true`. -/
 @[expose, simp]
-def coalgebraEquifierRight : ∀ b, coalgebraSource T b ⟶ coalgebraTarget T b
+def coalgebraEquifierRight : ∀ b, coalgebraEquifierSource T b ⟶ coalgebraEquifierTarget T b
   | false => 𝟙 _
   | true => coalgebraCoassocRight T
 
@@ -651,7 +650,7 @@ def coalgebraEquifier : ObjectProperty (Inserter (𝟭 C) (T : C ⥤ C)) :=
 
 /-- The property `coalgebraEquifier` is the joint equifier of the pairs `coalgebraEquifierLeft` and
 `coalgebraEquifierRight`, indexed by `Bool`. -/
-lemma coalgebraEquifier_eq :
+lemma coalgebraEquifier_def :
     coalgebraEquifier T = jointEquifier (coalgebraEquifierLeft T) (coalgebraEquifierRight T) :=
   (rfl)
 
@@ -660,16 +659,18 @@ lemma counit_of_prop_coalgebraEquifier {X : Inserter (𝟭 C) (T : C ⥤ C)}
     (h : coalgebraEquifier T X) : X.hom ≫ T.ε.app X.obj = 𝟙 X.obj := by
   have h' := app_eq_of_prop_jointEquifier (φ := coalgebraEquifierLeft T)
     (ψ := coalgebraEquifierRight T) h false
-  simpa only [coalgebraEquifierLeft, coalgebraEquifierRight, coalgebraSource, coalgebraTarget,
-    CopointedEndofunctor.Coalgebra.counitEnd_app, NatTrans.id_app, Inserter.proj_obj] using h'
+  simpa only [coalgebraEquifierLeft, coalgebraEquifierRight, coalgebraEquifierSource,
+    coalgebraEquifierTarget, CopointedEndofunctor.Coalgebra.counitEnd_app, NatTrans.id_app,
+    Inserter.proj_obj] using h'
 
 /-- Extract the coassociativity law from membership in the comonad-coalgebra joint equifier. -/
 lemma coassoc_of_prop_coalgebraEquifier {X : Inserter (𝟭 C) (T : C ⥤ C)}
     (h : coalgebraEquifier T X) : X.hom ≫ T.δ.app X.obj = X.hom ≫ T.map X.hom := by
   have h' := app_eq_of_prop_jointEquifier (φ := coalgebraEquifierLeft T)
     (ψ := coalgebraEquifierRight T) h true
-  simpa only [coalgebraEquifierLeft, coalgebraEquifierRight, coalgebraSource, coalgebraTarget,
-    coalgebraCoassocLeft_app, coalgebraCoassocRight_app, Functor.comp_map] using h'
+  simpa only [coalgebraEquifierLeft, coalgebraEquifierRight, coalgebraEquifierSource,
+    coalgebraEquifierTarget, coalgebraCoassocLeft_app, coalgebraCoassocRight_app, Functor.comp_map]
+    using h'
 
 /-- Introduce membership in the comonad-coalgebra joint equifier from exactly its two laws. -/
 lemma prop_coalgebraEquifier {X : Inserter (𝟭 C) (T : C ⥤ C)}
@@ -678,10 +679,12 @@ lemma prop_coalgebraEquifier {X : Inserter (𝟭 C) (T : C ⥤ C)}
   apply prop_jointEquifier
   intro b
   cases b
-  · simpa only [coalgebraEquifierLeft, coalgebraEquifierRight, coalgebraSource, coalgebraTarget,
-      CopointedEndofunctor.Coalgebra.counitEnd_app, NatTrans.id_app, Inserter.proj_obj] using counit
-  · simpa only [coalgebraEquifierLeft, coalgebraEquifierRight, coalgebraSource, coalgebraTarget,
-      coalgebraCoassocLeft_app, coalgebraCoassocRight_app, Functor.comp_map] using coassoc
+  · simpa only [coalgebraEquifierLeft, coalgebraEquifierRight, coalgebraEquifierSource,
+      coalgebraEquifierTarget, CopointedEndofunctor.Coalgebra.counitEnd_app, NatTrans.id_app,
+      Inserter.proj_obj] using counit
+  · simpa only [coalgebraEquifierLeft, coalgebraEquifierRight, coalgebraEquifierSource,
+      coalgebraEquifierTarget, coalgebraCoassocLeft_app, coalgebraCoassocRight_app,
+      Functor.comp_map] using coassoc
 
 /-- Membership in the comonad-coalgebra joint equifier is precisely its two defining laws. -/
 @[simp]
@@ -697,12 +700,11 @@ lemma prop_coalgebraEquifier_iff (X : Inserter (𝟭 C) (T : C ⥤ C)) :
 
 /-- The forward functor from Eilenberg–Moore coalgebras to their two-pair joint equifier. -/
 @[expose]
-def toCoalgebraEquifier : T.Coalgebra ⥤ (coalgebraEquifier T).FullSubcategory where
-  obj A :=
-    { obj := { obj := A.A, hom := A.a }
-      property := prop_coalgebraEquifier T A.counit A.coassoc }
-  -- The inserter equation is the reverse of the coalgebra morphism equation.
-  map f := ObjectProperty.homMk { hom := f.f, comm := f.h.symm }
+def toCoalgebraEquifier : T.Coalgebra ⥤ (coalgebraEquifier T).FullSubcategory :=
+  -- The naturality equation is the reverse of the coalgebra morphism equation.
+  (coalgebraEquifier T).lift
+    (Inserter.lift (𝟭 C) (T : C ⥤ C) T.forget { app A := A.a, naturality _ _ f := f.h.symm })
+    fun A ↦ prop_coalgebraEquifier T A.counit A.coassoc
 
 /-- The inverse functor from the two-pair joint equifier to Eilenberg–Moore coalgebras. -/
 @[expose]
@@ -717,17 +719,17 @@ def ofCoalgebraEquifier : (coalgebraEquifier T).FullSubcategory ⥤ T.Coalgebra 
       h := by simpa only [Functor.id_map] using f.hom.comm.symm }
 
 @[simp]
-lemma toCoalgebraEquifier_obj_obj (A : T.Coalgebra) :
+lemma toCoalgebraEquifier_obj_obj_obj (A : T.Coalgebra) :
     ((toCoalgebraEquifier T).obj A).obj.obj = A.A :=
   rfl
 
 @[simp]
-lemma toCoalgebraEquifier_obj_hom (A : T.Coalgebra) :
+lemma toCoalgebraEquifier_obj_obj_hom (A : T.Coalgebra) :
     ((toCoalgebraEquifier T).obj A).obj.hom = A.a :=
   rfl
 
 @[simp]
-lemma toCoalgebraEquifier_map_hom {A B : T.Coalgebra} (f : A ⟶ B) :
+lemma toCoalgebraEquifier_map_hom_hom {A B : T.Coalgebra} (f : A ⟶ B) :
     ((toCoalgebraEquifier T).map f).hom.hom = f.f :=
   rfl
 
@@ -767,12 +769,12 @@ lemma toOfCoalgebraEquifierIso_inv_app_f (A : T.Coalgebra) :
   (rfl)
 
 @[simp]
-lemma ofToCoalgebraEquifierIso_hom_app_hom (X : (coalgebraEquifier T).FullSubcategory) :
+lemma ofToCoalgebraEquifierIso_hom_app_hom_hom (X : (coalgebraEquifier T).FullSubcategory) :
     ((ofToCoalgebraEquifierIso T).hom.app X).hom.hom = 𝟙 X.obj.obj :=
   (rfl)
 
 @[simp]
-lemma ofToCoalgebraEquifierIso_inv_app_hom (X : (coalgebraEquifier T).FullSubcategory) :
+lemma ofToCoalgebraEquifierIso_inv_app_hom_hom (X : (coalgebraEquifier T).FullSubcategory) :
     ((ofToCoalgebraEquifierIso T).inv.app X).hom.hom = 𝟙 X.obj.obj :=
   (rfl)
 
