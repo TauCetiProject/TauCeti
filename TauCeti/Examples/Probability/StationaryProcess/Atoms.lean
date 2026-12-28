@@ -81,9 +81,9 @@ theorem tendsto_average_exp_smul_randomPhaseCosine_zero {ν ξ : ℝ} (h : ξ �
 
 /-! ### A discontinuous family -/
 
-/-- The averages of the modulated autocovariance of a family with noise tend to the mass of `{ν}`
-under the spectral measure of the family without noise. As the spectral measure of the family with
-noise is `0` (`TauCeti.Examples.spectralMeasure_addNoise`),
+/-- If `X` is stationary and continuous at `0`, the averages of the modulated autocovariance of `X`
+with noise tend to the mass of `{ν}` under the spectral measure of `X`. As the spectral measure of
+`X` with noise is `0` (`ContinuousAt.spectralMeasure_addNoise`),
 `TauCeti.IsInnerStationary.tendsto_average_exp_mul_autocov` needs continuity at `0`. -/
 theorem tendsto_average_exp_mul_autocov_addNoise {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℂ E] {X : ℝ → E} (hX : IsInnerStationary ℂ X) (hc : ContinuousAt X 0)
@@ -94,7 +94,7 @@ theorem tendsto_average_exp_mul_autocov_addNoise {E : Type*} [NormedAddCommGroup
   refine (hX.tendsto_average_exp_mul_autocov hc ν).congr fun T ↦ ?_
   congr 1
   refine intervalIntegral.integral_congr_ae ?_
-  filter_upwards [autocov_addNoise_ae_eq X] with t ht _
+  filter_upwards [autocov_addNoise_ae_eq volume X] with t ht _
   rw [ht]
 
 -- For the tone `exp (2πiνt) • z` with noise the averages tend to `‖z‖²`.

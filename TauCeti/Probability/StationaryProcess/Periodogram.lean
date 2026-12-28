@@ -78,7 +78,8 @@ theorem periodogram_def (X : ℝ → E) (T ξ : ℝ) :
 /-- In an incomplete space the periodogram is zero, since the Bochner integral is. -/
 theorem periodogram_eq_zero_of_not_completeSpace (hE : ¬CompleteSpace E) (X : ℝ → E) (T ξ : ℝ) :
     periodogram X T ξ = 0 := by
-  simp [periodogram_def, intervalIntegral, integral_of_not_completeSpace hE]
+  simp [periodogram_def, intervalIntegral.intervalIntegral_eq_integral_uIoc,
+    integral_of_not_completeSpace hE]
 
 /-- The periodogram is nonnegative for nonnegative observation times. -/
 theorem periodogram_nonneg (X : ℝ → E) {T : ℝ} (hT : 0 ≤ T) (ξ : ℝ) :
