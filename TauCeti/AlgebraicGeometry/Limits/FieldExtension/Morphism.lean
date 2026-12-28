@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+public import Mathlib.CategoryTheory.MorphismProperty.Descent
 public import TauCeti.AlgebraicGeometry.Limits.FieldExtension.DirectedUnion
 import TauCeti.AlgebraicGeometry.Limits.Finite.Basic
 import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Descent of morphisms to finitely generated intermediate fields
@@ -40,6 +43,11 @@ the descent of morphisms along cofiltered limits
 (`CategoryTheory.Limits.IsLimit.exists_overPullback_map_comp_eq` and
 `CategoryTheory.Limits.IsLimit.exists_isFinite_overPullback_map_comp_eq`) applies.
 
+Conversely, since `Spec L ⟶ Spec E` is surjective, flat and quasi-compact, a morphism
+`v : A_E ⟶ B_E` over `Spec E` whose base change to `L` is `u` has every property of morphisms
+satisfying fpqc descent, such as being finite, étale, smooth or proper, exactly when `u` has it
+(`CategoryTheory.MorphismProperty.iff_of_overPullback_map_comp_eq`).
+
 ## Main results
 
 * `AlgebraicGeometry.exists_fg_forall_le_overPullback_map_comp_eq`: a morphism between base
@@ -49,11 +57,17 @@ the descent of morphisms along cofiltered limits
   morphisms, with finite descended morphisms.
 * `AlgebraicGeometry.exists_fg_forall_le_forall_overPullback_map_comp_eq`: finitely many
   morphisms descend over the same intermediate fields, finite ones to finite ones.
+* `CategoryTheory.MorphismProperty.iff_of_overPullback_map_comp_eq`: a morphism over an
+  intermediate field has every fpqc-local property of its base change to `L`, and conversely.
 
 ## References
 
 * The Stacks Project, Lemma 32.10.1 ([Tag 01ZM](https://stacks.math.columbia.edu/tag/01ZM)) and
   [Tag 01ZO](https://stacks.math.columbia.edu/tag/01ZO).
+* The Stacks Project, Chapter *Descent*, Section 35.23 (properties of morphisms local in the fpqc
+  topology on the target), for the reflection of properties of morphisms.
+* Mathlib's descent of morphism properties, `Mathlib.CategoryTheory.MorphismProperty.Descent`
+  (`CategoryTheory.MorphismProperty.iff_of_isPullback`), by Christian Merten.
 -/
 
 public section
@@ -304,5 +318,48 @@ theorem exists_fg_forall_le_forall_overPullback_map_comp_eq {κ : Type*} [Finite
   choose E₁ hE₁ H using hm
   exact ⟨⨆ m, E₁ m, IntermediateField.fg_iSup hE₁, fun E h hE m ↦
     H m E h ((le_iSup E₁ m).trans hE)⟩
+
+section Reflection
+
+variable {E : IntermediateField K L} {A B : Over (Spec (.of E₀))} {h : E₀ ≤ E}
+  {u : (Over.pullback (Spec.algebraMap E₀ L)).obj A ⟶
+    (Over.pullback (Spec.algebraMap E₀ L)).obj B}
+  {v : (Over.pullback (Spec.map (CommRingCat.ofHom
+      (IntermediateField.inclusion h).toRingHom))).obj A ⟶
+    (Over.pullback (Spec.map (CommRingCat.ofHom
+      (IntermediateField.inclusion h).toRingHom))).obj B}
+
+/-- If the base change `v_L` of `v` to `L` is `u` up to the comparison isomorphisms, the square
+formed by `v_L`, `u` and the comparison isomorphisms of sources and targets is cartesian. -/
+theorem isPullback_of_overPullback_map_comp_eq
+    (heq : (Over.pullback (Spec.algebraMap E L)).map v ≫
+        (Over.pullbackCompIsoOfEq (Spec.algebraMap_comp_map_inclusion h)).hom.app B =
+      (Over.pullbackCompIsoOfEq (Spec.algebraMap_comp_map_inclusion h)).hom.app A ≫ u) :
+    IsPullback ((Over.pullbackCompIsoOfEq (Spec.algebraMap_comp_map_inclusion h)).hom.app A).left
+      ((Over.pullback (Spec.algebraMap E L)).map v).left u.left
+      ((Over.pullbackCompIsoOfEq (Spec.algebraMap_comp_map_inclusion h)).hom.app B).left :=
+  IsPullback.of_horiz_isIso ⟨by rw [← Over.comp_left, ← heq, Over.comp_left]⟩
+
+/-- **Field extension reflects properties of morphisms.** Let `E₀ ≤ E` be intermediate fields of
+`L / K`, `A` and `B` schemes over `E₀`, and `v : A_E ⟶ B_E` a morphism over `E` whose base change
+to `L` is `u : A_L ⟶ B_L`, under the comparison isomorphisms `Over.pullbackCompIsoOfEq`. For a
+property `P` of morphisms stable under base change and satisfying fpqc descent, such as being
+finite, étale, smooth or proper, `v` has `P` exactly when `u` does. -/
+theorem _root_.CategoryTheory.MorphismProperty.iff_of_overPullback_map_comp_eq
+    (P : MorphismProperty Scheme.{u})
+    [P.IsStableUnderBaseChange] [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)]
+    (heq : (Over.pullback (Spec.algebraMap E L)).map v ≫
+        (Over.pullbackCompIsoOfEq (Spec.algebraMap_comp_map_inclusion h)).hom.app B =
+      (Over.pullbackCompIsoOfEq (Spec.algebraMap_comp_map_inclusion h)).hom.app A ≫ u) :
+    P v.left ↔ P u.left := by
+  -- `v` and `u` are both base changes of the base change of `v` to `L`, along fpqc morphisms.
+  exact (MorphismProperty.iff_of_isPullback (P := P) (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
+      (Over.isPullback_pullback_map_left (Spec.algebraMap E L) v)
+      ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩).symm.trans
+    (MorphismProperty.iff_of_isPullback (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
+      (isPullback_of_overPullback_map_comp_eq heq).flip
+      ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩)
+
+end Reflection
 
 end AlgebraicGeometry

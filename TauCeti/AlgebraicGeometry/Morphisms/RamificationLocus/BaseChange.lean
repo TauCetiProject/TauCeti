@@ -67,6 +67,10 @@ over `U` (`CategoryTheory.IsPullback.disjoint_preimage_nonEtaleLocus_iff`).
 * The Stacks Project, Section 29.36 (Tag 02G3), *Unramified morphisms*, and Tag 0C3C (Fitting
   ideals of finite-type quasi-coherent modules).
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Section IV.2.
+* Mathlib's descent of morphism properties, `Mathlib.CategoryTheory.MorphismProperty.Descent`
+  (`CategoryTheory.MorphismProperty.iff_of_isPullback`), and fpqc descent of étaleness,
+  `Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent`, both by Christian Merten, for
+  `CategoryTheory.IsPullback.disjoint_preimage_nonEtaleLocus_iff`.
 -/
 
 public section
