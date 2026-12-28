@@ -18,17 +18,18 @@ import TauCeti.RingTheory.Polynomial.Monic.Factorization
 Over a field `F`, the similarity class of an `n × n` matrix is described by a function `Φ` from the
 monic irreducible polynomials to partitions, nonempty at finitely many `f`, with
 `∑ f, |Φ f| * deg f = n`: the parts of `Φ f` are the exponents `e` of the summands `F[X] ⧸ (f ^ e)`
-of the associated `F[X]`-module. This file counts these functions `Φ` when `F` is a finite field
-with `q` elements.
+of the associated `F[X]`-module. This file counts these functions `Φ` when `F` has `q` elements.
 
 The function `Φ` is determined by the monic polynomials `g i = ∏ f, f ^ m_i (Φ f)`, where `m_i` is
 the number of parts equal to `i`, and these are subject only to `∑ i, i * deg (g i) = n`. As there
 are `q ^ k` monic polynomials of degree `k`, the number of functions is `∑ μ, q ^ ℓ(μ)`, over the
-partitions `μ` of `n` with `ℓ(μ)` parts.
+partitions `μ` of `n` with `ℓ(μ)` parts. The formulas are stated over any field, with `Nat.card F`
+for `q`: for infinite `F` and `n ≠ 0` there are infinitely many functions, and both sides are `0`.
 
 ## Main results
 
-* `TauCeti.Polynomial.finite_monicIrreducible_partitionFamily`: there are finitely many such `Φ`.
+* `TauCeti.Polynomial.finite_monicIrreducible_partitionFamily`: over a finite field there are
+  finitely many such `Φ`.
 * `TauCeti.Polynomial.natCard_monicIrreducible_partitionFamily`: they number `∑ μ, q ^ ℓ(μ)`.
 * `TauCeti.Polynomial.mk_natCard_monicIrreducible_partitionFamily`: their generating function is
   `Nat.Partition.partCountGenFun q`.
@@ -52,26 +53,55 @@ open Polynomial PowerSeries.WithPiTopology
 
 namespace TauCeti.Polynomial
 
-variable (F : Type*) [Field F] [Finite F]
+variable (F : Type*) [Field F]
 
 /-- Over a finite field there are finitely many functions `Φ` from the monic irreducible polynomials
 to partitions, nonempty at finitely many `f`, with `∑ f, |Φ f| * deg f = n`. -/
-theorem finite_monicIrreducible_partitionFamily (n : ℕ) :
+theorem finite_monicIrreducible_partitionFamily [Finite F] (n : ℕ) :
     Finite {Φ : MonicIrreducible F → Σ m, Nat.Partition m //
       {f | (Φ f).1 ≠ 0}.Finite ∧ ∑ᶠ f, (Φ f).1 * f.val.natDegree = n} :=
   finite_partitionFamily (fun f ↦ f.property.2.natDegree_pos.ne') n
     (finite_monicIrreducible_natDegree_le F n)
 
+/-- Over an infinite field, the functions with the partition `(n)` at a single `X - C a` already
+form an infinite set. -/
+private theorem infinite_monicIrreducible_partitionFamily [Infinite F] {n : ℕ} (hn : n ≠ 0) :
+    Infinite {Φ : MonicIrreducible F → Σ m, Nat.Partition m //
+      {f | (Φ f).1 ≠ 0}.Finite ∧ ∑ᶠ f, (Φ f).1 * f.val.natDegree = n} := by
+  classical
+  let Φ (a : F) (f : MonicIrreducible F) : Σ m, Nat.Partition m :=
+    if f = monicIrreducibleXSubC a then ⟨n, .indiscrete n⟩ else ⟨0, .indiscrete 0⟩
+  have hΦ (a : F) (f : MonicIrreducible F) (hf : f ≠ monicIrreducibleXSubC a) :
+      (Φ a f).1 = 0 := by simp [Φ, hf]
+  refine Infinite.of_injective (fun a ↦ ⟨Φ a, (Set.finite_singleton _).subset
+    fun f hf ↦ not_not.1 fun h ↦ hf (hΦ a f h), ?_⟩) fun a b hab ↦ ?_
+  · rw [finsum_eq_single _ (monicIrreducibleXSubC a) fun f hf ↦ by rw [hΦ a f hf, zero_mul]]
+    simp [Φ]
+  · refine monicIrreducibleXSubC_injective (not_not.1 fun h ↦ hn ?_)
+    simpa [Φ, h] using
+      congrArg Sigma.fst (congrFun (congrArg Subtype.val hab) (monicIrreducibleXSubC a))
+
 /-- **The number of orbit types.** Over a field with `q` elements, the functions `Φ` from the monic
 irreducible polynomials to partitions, nonempty at finitely many `f`, with
 `∑ f, |Φ f| * deg f = n`, number `∑ μ, q ^ ℓ(μ)`, where `μ` runs over the partitions of `n` and
-`ℓ(μ)` is its number of parts. -/
+`ℓ(μ)` is its number of parts. For infinite `F` and `n ≠ 0` there are infinitely many such
+functions, and both sides are `0`. -/
 theorem natCard_monicIrreducible_partitionFamily (n : ℕ) :
     Nat.card {Φ : MonicIrreducible F → Σ m, Nat.Partition m //
         {f | (Φ f).1 ≠ 0}.Finite ∧ ∑ᶠ f, (Φ f).1 * f.val.natDegree = n} =
       ∑ μ : n.Partition, Nat.card F ^ μ.parts.card := by
-  rw [natCard_partitionFamily (fun f ↦ f.property.2.natDegree_pos.ne') n
-    (finite_monicIrreducible_natDegree_le F n)]
+  by_cases h : Infinite F ∧ n ≠ 0
+  · obtain ⟨_, hn⟩ := h
+    have := infinite_monicIrreducible_partitionFamily F hn
+    rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite, eq_comm]
+    refine Finset.sum_eq_zero fun μ _ ↦ zero_pow fun h0 ↦ hn ?_
+    rw [← μ.parts_sum, Multiset.card_eq_zero.1 h0, Multiset.sum_zero]
+  have hfin : {f : MonicIrreducible F | f.val.natDegree ≤ n}.Finite := by
+    rcases finite_or_infinite F with _ | hF
+    · exact finite_monicIrreducible_natDegree_le F n
+    · obtain rfl : n = 0 := not_not.1 fun hn ↦ h ⟨hF, hn⟩
+      exact Set.finite_empty.subset fun f hf ↦ f.property.2.natDegree_pos.not_ge hf
+  rw [natCard_partitionFamily (fun f ↦ f.property.2.natDegree_pos.ne') n hfin]
   simp_rw [natCard_multiset_monicIrreducible, Finset.prod_pow_eq_pow_sum,
     Multiset.toFinset_sum_count_eq]
 

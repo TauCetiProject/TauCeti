@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
+public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 
 /-!
 # The partitions of two, four and five
@@ -34,14 +35,14 @@ theorem sort_parts_two (μ : Nat.Partition 2) :
 
 /-- The partitions of two are `(2)` and `(1, 1)`. -/
 theorem univ_two : (Finset.univ : Finset (Nat.Partition 2)) =
-    {indiscrete 2, ⟨{1, 1}, by simp, by simp⟩} := by
+    {indiscrete 2, TauCeti.Nat.Partition.ones 2} := by
   symm
   rw [Finset.eq_univ_iff_forall]
   intro μ
   simp only [Finset.mem_insert, Finset.mem_singleton, Nat.Partition.ext_iff,
-    indiscrete_parts two_ne_zero]
+    indiscrete_parts two_ne_zero, TauCeti.Nat.Partition.ones_parts]
   rw [← Multiset.sort_eq μ.parts (· ≥ ·)]
-  rcases μ.sort_parts_two with h | h <;> simp [h, ← Multiset.cons_coe]
+  rcases μ.sort_parts_two with h | h <;> simp [h, Multiset.replicate_succ, ← Multiset.cons_coe]
 
 /-- The five partitions of four, written with decreasing parts. -/
 theorem sort_parts_four (μ : Nat.Partition 4) :

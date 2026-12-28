@@ -24,7 +24,7 @@ public section
 
 namespace TauCeti.Polynomial
 
-variable (F : Type*) [Field F] [Finite F]
+variable (F : Type*) [Field F]
 
 example : Nat.card {Φ : MonicIrreducible F → Σ m, Nat.Partition m //
     {f | (Φ f).1 ≠ 0}.Finite ∧ ∑ᶠ f, (Φ f).1 * f.val.natDegree = 1} = Nat.card F := by
