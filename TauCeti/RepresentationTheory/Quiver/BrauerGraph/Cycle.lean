@@ -32,13 +32,13 @@ open _root_.Quiver
 
 variable {D : Type*} {G : BrauerGraph D} {d : D}
 
-theorem active_iterate (h : G.Active d) (n : ℕ) : G.Active (G.map.σ^[n] d) := by
-  exact (Function.iterate_iff G.active_rotate n d).2 h
+theorem active_iterate_σ (h : G.Active d) (n : ℕ) : G.Active (G.map.σ^[n] d) := by
+  exact (Function.iterate_iff G.active_σ n d).2 h
 
 /-- The first `n` successor arrows starting at a dart, traversed in rotation order. -/
 def walk (h : G.Active d) (n : ℕ) : Path (G.node d) (G.node (G.map.σ^[n] d)) :=
   Path.ofFn (fun i : Fin (n + 1) => G.node (G.map.σ^[i.val] d))
-    (fun i => ⟨G.map.σ^[i.val] d, active_iterate h i.val, rfl,
+    (fun i => ⟨G.map.σ^[i.val] d, active_iterate_σ h i.val, rfl,
       congrArg G.node (Function.iterate_succ_apply' G.map.σ i.val d).symm⟩)
 
 @[simp]
@@ -48,7 +48,7 @@ theorem walk_zero (h : G.Active d) : walk h 0 = .nil := by
 
 theorem walk_succ (h : G.Active d) (n : ℕ) :
     walk h (n + 1) = (walk h n).cons
-      ⟨G.map.σ^[n] d, active_iterate h n, rfl,
+      ⟨G.map.σ^[n] d, active_iterate_σ h n, rfl,
         congrArg G.node (Function.iterate_succ_apply' G.map.σ n d).symm⟩ := by
   -- The prefix uses the same iterates since castSucc preserves the index value.
   unfold walk
@@ -58,7 +58,7 @@ theorem walk_succ (h : G.Active d) (n : ℕ) :
 /-- A one-step walk is the path of the initial successor arrow. -/
 theorem walk_one (h : G.Active d) :
     (⟨_, _, walk h 1⟩ : TauCeti.Quiver.TotalPath G.Node) = ⟨_, _, (arrow h).toPath⟩ := by
-  have he : (⟨G.map.σ^[0] d, active_iterate h 0, rfl,
+  have he : (⟨G.map.σ^[0] d, active_iterate_σ h 0, rfl,
       congrArg G.node (Function.iterate_succ_apply' G.map.σ 0 d).symm⟩ :
       G.node d ⟶ G.node (G.map.σ d)) = arrow h := by
     apply Arrow.hom_ext
@@ -104,10 +104,10 @@ theorem length_poweredCycle (h : G.Active d) :
   simp [poweredCycle]
 
 /-- On an exceptional edge the powered cycle is the one extra arrow. -/
-theorem poweredCycle_exceptional (h : G.Active d) (he : G.Exceptional d) :
+theorem poweredCycle_of_exceptional (h : G.Active d) (he : G.Exceptional d) :
     (⟨_, _, poweredCycle h⟩ : TauCeti.Quiver.TotalPath G.Node) = ⟨_, _, (arrow h).toPath⟩ := by
   obtain ⟨hd, hm⟩ := (G.truncated_iff_degree_mult d).mp ((G.truncated_iff_of_active h).mpr he)
-  rw [poweredCycle, hm, Path.loopPow_one, cycle, Quiver.TotalPath.mk_cast_target,
+  rw [poweredCycle, hm, Path.loopPow_one, cycle, Quiver.TotalPath.mk_cast,
     ← G.map.vertexDegree_def, hd]
   exact walk_one h
 
@@ -133,7 +133,7 @@ theorem two_le_length_poweredCycle (h : G.Active d) (ho : G.Active (G.map.α d))
     2 ≤ (poweredCycle h).length := by
   have hn : (poweredCycle h).length ≠ 1 :=
     fun e =>
-      (G.active_opposite_iff_of_exceptional ((length_poweredCycle_eq_one_iff h).mp e)).mp ho h
+      (G.active_α_iff_of_exceptional ((length_poweredCycle_eq_one_iff h).mp e)).mp ho h
   have := length_poweredCycle_pos h
   omega
 

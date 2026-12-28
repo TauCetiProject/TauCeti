@@ -27,7 +27,8 @@ open PathAlgebra
 
 variable {D : Type*} (G : BrauerGraph D) (k : Type*) [Ring k] [Finite D]
 
-/-- A mismatch at the intermediate edge gives a type III relation. -/
+/-- The bisection is compatible with the relation ideal. A product of composable arrows
+whose signs disagree at the intermediate vertex belongs to the ideal. -/
 theorem bisection_compatible : G.bisection.Compatible (G.relationIdeal k) := by
   rw [Bisection.compatible_def]
   intro i j l a b hne

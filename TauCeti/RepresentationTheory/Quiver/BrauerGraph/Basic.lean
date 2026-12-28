@@ -53,7 +53,7 @@ theorem truncated_iff (d : D) :
   rfl
 
 @[simp]
-theorem truncated_rotate (d : D) : G.Truncated (G.map.σ d) ↔ G.Truncated d := by
+theorem truncated_σ (d : D) : G.Truncated (G.map.σ d) ↔ G.Truncated d := by
   rw [Truncated, G.map.vertexDegree_σ, G.map.vertexOf_σ, Truncated]
 
 /-- A component consisting of a single edge with two truncated ends. -/
@@ -63,7 +63,7 @@ theorem exceptional_iff (d : D) :
     G.Exceptional d ↔ G.Truncated d ∧ G.Truncated (G.map.α d) := Iff.rfl
 
 @[simp]
-theorem exceptional_opposite (d : D) : G.Exceptional (G.map.α d) ↔ G.Exceptional d := by
+theorem exceptional_α (d : D) : G.Exceptional (G.map.α d) ↔ G.Exceptional d := by
   rw [Exceptional, G.map.α_α, and_comm, Exceptional]
 
 /-- Darts indexing successor arrows, including one loop per exceptional component. -/
@@ -90,16 +90,16 @@ theorem active_iff_of_exceptional {d : D} (h : G.Exceptional d) :
   simp [Active, h, h.1]
 
 /-- Exactly one of the two darts contributes the exceptional loop. -/
-theorem active_opposite_iff_of_exceptional {d : D} (h : G.Exceptional d) :
+theorem active_α_iff_of_exceptional {d : D} (h : G.Exceptional d) :
     G.Active (G.map.α d) ↔ ¬ G.Active d := by
-  rw [G.active_iff_of_exceptional ((G.exceptional_opposite d).2 h),
+  rw [G.active_iff_of_exceptional ((G.exceptional_α d).2 h),
     G.active_iff_of_exceptional h, G.map.edgeOf_α]
   rcases (G.map.edgeOf_eq_edgeOf_iff.mp (G.map.edgeOf_out (G.map.edgeOf d)).symm) with e | e
   · simp [e, Ne.symm (G.map.α_free d)]
   · simp [e, G.map.α_free d]
 
 @[simp]
-theorem active_rotate (d : D) : G.Active (G.map.σ d) ↔ G.Active d := by
+theorem active_σ (d : D) : G.Active (G.map.σ d) ↔ G.Active d := by
   by_cases h : G.Truncated d
   · rw [((G.truncated_iff d).mp h).1]
   · simp [Active, h]

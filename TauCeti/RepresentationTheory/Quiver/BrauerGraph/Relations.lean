@@ -76,10 +76,10 @@ theorem relationIdeal_le_iff {I : Ideal (pathAlgebra k G.Node)} [I.IsTwoSided] :
   simp [Set.subset_def]
 
 /-- The single loop of an exceptional component squares to zero modulo the relations. -/
-theorem exceptional_sq_mem (k : Type*) [Ring k] {d : D} (h : G.Active d)
+theorem ofArrow_sq_mem_relationIdeal_of_exceptional (k : Type*) [Ring k] {d : D} (h : G.Active d)
     (he : G.Exceptional d) : ofArrow (arrow h) ^ 2 ∈ G.relationIdeal k := by
   have hm := (Relation.overrun (k := k) h).mem
-  rw [poweredCycle_exceptional h he, ← ofArrow_eq_ofPath] at hm
+  rw [poweredCycle_of_exceptional h he, ← ofArrow_eq_ofPath] at hm
   rwa [sq]
 
 /-- All relations have order at least two, even at truncated edges. -/

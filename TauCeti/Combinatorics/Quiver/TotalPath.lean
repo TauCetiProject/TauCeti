@@ -91,11 +91,11 @@ namespace Quiver.TotalPath
 
 variable {Q : Type u} [Quiver.{v} Q]
 
-/-- Transporting the target does not change the path in the total space. -/
+/-- Transporting either endpoint leaves the path unchanged in the total space. -/
 @[simp]
-theorem mk_cast_target {i j l : Q} (p : Path i j) (e : j = l) :
-    (⟨i, l, Path.cast rfl e p⟩ : TotalPath Q) = ⟨i, j, p⟩ := by
-  subst e
+theorem mk_cast {i j i' j' : Q} (hi : i = i') (hj : j = j') (p : Path i j) :
+    (⟨i', j', Path.cast hi hj p⟩ : TotalPath Q) = ⟨i, j, p⟩ := by
+  subst i' j'
   rfl
 
 /-- Reverse an indexed path and exchange its source and target. -/

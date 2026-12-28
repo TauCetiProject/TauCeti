@@ -46,7 +46,7 @@ theorem node_out (i : G.Node) : G.node i.edge.out = i :=
   Node.ext (G.map.edgeOf_out i.edge)
 
 @[simp]
-theorem node_opposite (d : D) : G.node (G.map.α d) = G.node d :=
+theorem node_α (d : D) : G.node (G.map.α d) = G.node d :=
   congrArg Node.mk (G.map.edgeOf_α d)
 
 theorem node_eq_node_iff {d e : D} :
@@ -84,13 +84,13 @@ def arrow {d : D} (h : G.Active d) : G.node d ⟶ G.node (G.map.σ d) :=
 theorem arrow_dart {d : D} (h : G.Active d) : (arrow h).dart = d := (rfl)
 
 /-- Outgoing arrows are determined by their darts, including the target index. -/
-theorem outgoing_injective (i : G.Node) :
+theorem outgoing_dart_injective (i : G.Node) :
     Function.Injective fun a : Σ j, i ⟶ j => a.2.dart := by
   rintro ⟨_, d, hd, hs, rfl⟩ ⟨_, e, he, ht, rfl⟩ (rfl : d = e)
   rfl
 
 /-- Incoming arrows are determined by their darts, including the source index. -/
-theorem incoming_injective (j : G.Node) :
+theorem incoming_dart_injective (j : G.Node) :
     Function.Injective fun a : Σ i, i ⟶ j => a.2.dart := by
   rintro ⟨_, d, hd, rfl, ht⟩ ⟨_, e, he, rfl, hu⟩ (rfl : d = e)
   rfl
@@ -113,10 +113,10 @@ noncomputable def bisection (G : BrauerGraph D) : PathAlgebra.Bisection G.Node w
   targetSign {_ j} a := decide (G.map.σ a.dart = j.edge.out)
   sourceSign_injective i := by
     intro a b h
-    exact outgoing_injective i (dart_eq_of_iff a.2.src b.2.src (decide_eq_decide.mp h))
+    exact outgoing_dart_injective i (dart_eq_of_iff a.2.src b.2.src (decide_eq_decide.mp h))
   targetSign_injective j := by
     intro a b h
-    exact incoming_injective j (G.map.σ.injective
+    exact incoming_dart_injective j (G.map.σ.injective
       (dart_eq_of_iff a.2.tgt b.2.tgt (decide_eq_decide.mp h)))
 
 @[simp]
@@ -129,7 +129,8 @@ theorem bisection_targetSign {i j : G.Node} (a : i ⟶ j) :
     G.bisection.targetSign a = true ↔ G.map.σ a.dart = j.edge.out := by
   simp [bisection]
 
-/-- The bisection bounds both stars of each quiver vertex. -/
+/-- At most two arrows leave and at most two enter each vertex of the successor quiver,
+counting parallel arrows separately. -/
 theorem hasTwoBranches (G : BrauerGraph D) : PathAlgebra.HasTwoBranches G.Node :=
   G.bisection.hasTwoBranches
 
