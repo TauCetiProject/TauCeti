@@ -126,6 +126,17 @@ theorem comul_eq_lTensor_lift_lTensor_comul (a : A) :
   rw [← LinearMap.lTensor_comp_apply, lift_lsmul_comp_counit_comp_comul, LinearMap.lTensor_id,
     LinearMap.id_apply]
 
+/-- `Σ ε(y₁) p(x₁) ε(x₂) q(y₂) = p(x) q(y)`. -/
+theorem sum_counit_mul_map_mul_counit_mul_map {B κ : Type*}
+    [AddCommMonoid B] [Module R B] [Coalgebra R B]
+    {x : A} {y : B} (rx : Repr R x ι) (ry : Repr R y κ)
+    (p : A →ₗ[R] R) (q : B →ₗ[R] R) :
+    ∑ i ∈ rx.index, ∑ j ∈ ry.index, counit (R := R) (ry.left j) * p (rx.left i) *
+      (counit (R := R) (rx.right i) * q (ry.right j)) = p x * q y := by
+  conv_rhs => rw [← sum_smul_counit rx, ← sum_counit_smul ry]
+  simp only [map_sum, map_smul, smul_eq_mul, Finset.sum_mul_sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+
 end Semiring
 
 /-- Applying `a ↦ a - counit a • g` to both factors of the coproduct gives the reduced
