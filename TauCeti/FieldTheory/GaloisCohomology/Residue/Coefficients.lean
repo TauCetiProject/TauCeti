@@ -105,6 +105,8 @@ theorem residueEmbedding_kummerCoeffResidueEquiv (ζ : KummerCoeff K n)
   have : NeZero n := ⟨by rintro rfl; simp at hn⟩
   have := (isIntegrallyClosed_iff_isIntegrallyClosedIn (SeparableClosure K)).1
     (inferInstance : IsIntegrallyClosed w.place)
+  -- `kummerCoeffResidueEquiv` is by definition a composite of three isomorphisms: the lift to the
+  -- valuation subring, the reduction there, and the inverse of the residue embedding
   refine (rootsOfUnityEquivOfPrimitiveRoots_symm_apply w.residueEmbedding.injective
     (primitiveRoots_nonempty hn) _).trans ?_
   refine (coe_rootsOfUnityEquivResidueField _ _).trans (congrArg _ (Subtype.ext ?_))
@@ -157,8 +159,11 @@ theorem exists_kummerCoeffResidueEquiv_kummerCocycle (u : O.unitGroup)
   obtain ⟨x, hx, hxr⟩ := HenselianLocalRing.exists_pow_eq_of_residue_pow_eq
     (w.isUnit_natCast_place hn) hx₀u
     (u := ⟨algebraMap K _ u', mem_comap.1 (w.comap_place.ge u'.property)⟩) (by
-      rw [hx₀, ← w.residueEmbedding_algebraMap_residue, ← map_pow]
-      exact congrArg _ (congrArg Units.val hα))
+      rw [hx₀, ← w.residueEmbedding_algebraMap_residue, ← map_pow, ← Units.val_pow_eq_pow_val, hα,
+        Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+        coe_unitGroupToResidueFieldUnits_apply]
+      -- `residue O` is by definition the quotient map
+      rfl)
   have hxα : residue w.place x = w.residueEmbedding α := hxr.trans hx₀
   have hx0 : (x : SeparableClosure K) ≠ 0 := fun h ↦
     α.ne_zero (w.residueEmbedding.injective (by
@@ -166,7 +171,9 @@ theorem exists_kummerCoeffResidueEquiv_kummerCocycle (u : O.unitGroup)
   obtain ⟨β, hβx⟩ : ∃ β : (SeparableClosure K)ˣ, (β : SeparableClosure K) = x :=
     ⟨Units.mk0 x hx0, rfl⟩
   have hβ : β ^ n = Units.map (algebraMap K (SeparableClosure K)).toMonoidHom (u : Kˣ) :=
-    Units.ext (by rw [Units.val_pow_eq_pow_val, hβx]; exact congrArg Subtype.val hx)
+    Units.ext (by
+      rw [Units.val_pow_eq_pow_val, hβx, ← SubmonoidClass.coe_pow, hx, Units.coe_map,
+        RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, ← coe_unitGroupMulEquiv_apply])
   have : NeZero n := ⟨by rintro rfl; simp at hn⟩
   refine ⟨β, hβ, fun d ↦ Additive.toMul.injective (Subtype.ext (Units.ext
     (mul_right_cancel₀ α.ne_zero (w.residueEmbedding.injective ?_))))⟩

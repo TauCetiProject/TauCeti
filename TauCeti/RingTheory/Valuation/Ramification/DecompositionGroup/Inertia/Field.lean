@@ -210,8 +210,8 @@ theorem exists_valuation_eq_zpow_of_forall_mem_inertiaGroup [IsDiscreteValuation
   have hu : B.valuation (algebraMap K L ((u : O) : K)) = 1 :=
     valuation_map_eq_one hB.ge (O.valuation_unit u)
   refine ⟨k, ?_⟩
-  rw [← hy, Units.smul_def, Algebra.smul_def, map_mul, map_mul, map_zpow₀, map_zpow₀]
-  exact (congrArg (· * _) hu).trans (one_mul _)
+  rw [← hy, Units.smul_def, Algebra.smul_def, ValuationSubring.algebraMap_apply,
+    ValuationSubring.algebraMap_apply, map_mul, map_mul, map_zpow₀, map_zpow₀, hu, one_mul]
 
 section Residue
 

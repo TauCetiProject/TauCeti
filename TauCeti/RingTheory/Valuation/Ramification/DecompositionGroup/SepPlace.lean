@@ -13,6 +13,7 @@ import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Field
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Topology
+import TauCeti.RingTheory.Valuation.Ramification.Group
 import TauCeti.RingTheory.Valuation.ValuationSubring.ResidueFieldMap
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
@@ -111,7 +112,8 @@ private theorem smul_algebraMap (d : w.place.decompositionSubgroup K) (x : Resid
     d • w.residueEmbedding (algebraMap _ _ x) = w.residueEmbedding (algebraMap _ _ x) := by
   obtain ⟨a, rfl⟩ := residue_surjective x
   rw [w.residueEmbedding_algebraMap_residue, ← ResidueField.residue_smul]
-  exact congrArg _ (Subtype.ext ((d : Gal(SeparableClosure K/K)).commutes _))
+  refine congrArg _ (Subtype.ext ?_)
+  rw [coe_decompositionSubgroup_smul, AlgEquiv.commutes]
 
 /-- The action of the decomposition group on the residue field of the place. -/
 private noncomputable def residueAut :

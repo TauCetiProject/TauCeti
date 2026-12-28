@@ -12,6 +12,7 @@ public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.Topology.Algebra.MulAction.Discrete
 import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
+import TauCeti.RingTheory.Valuation.Ramification.Group
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 /-!
@@ -150,7 +151,9 @@ theorem isOpen_stabilizer_residueField {K L : Type*} [Field K] [Field L] [Algebr
   refine Subgroup.isOpen_mono (H₁ := (MulAction.stabilizer (L ≃ₐ[K] L) (a : L)).subgroupOf _)
     (fun d hd ↦ ?_) ((stabilizer_isOpen_of_isIntegral _).preimage continuous_subtypeVal)
   rw [MulAction.mem_stabilizer_iff, ← IsLocalRing.ResidueField.residue_smul]
-  exact congrArg _ (Subtype.ext (MulAction.mem_stabilizer_iff.1 (Subgroup.mem_subgroupOf.1 hd)))
+  refine congrArg _ (Subtype.ext ?_)
+  rw [coe_decompositionSubgroup_smul]
+  exact MulAction.mem_stabilizer_iff.1 (Subgroup.mem_subgroupOf.1 hd)
 
 /-- The decomposition subgroup of a valuation subring of a normal extension is compact. -/
 instance compactSpace_decompositionSubgroup {K L : Type*} [Field K] [Field L] [Algebra K L]

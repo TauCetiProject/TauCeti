@@ -389,7 +389,6 @@ theorem residueH2_surjective : Function.Surjective (w.residueH2 hn) := by
     (a := Units.mk0 _ (by simpa using hϖ.ne_zero)) rfl u).trans (congrArg Multiplicative.toAdd hb)⟩
 
 /-- **The residue vanishes on products of two units.** -/
-@[simp]
 theorem residueH2_explicitCup11_kummerMap_coe_kummerMap_coe (u v : O.unitGroup) :
     w.residueH2 hn (explicitCup11 _ _ _ _ (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n))
       continuous_of_discreteTopology smul_tmulPairing
