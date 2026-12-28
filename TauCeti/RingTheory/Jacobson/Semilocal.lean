@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Jacobson.MulOpposite
 public import TauCeti.RingTheory.LocalRing.Residue
 public import TauCeti.RingTheory.TwoSidedIdeal.Quotient
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
-import TauCeti.RingTheory.Jacobson.Finite
+import TauCeti.RingTheory.Jacobson.Integral
 import TauCeti.RingTheory.Jacobson.Quotient
 
 /-!
