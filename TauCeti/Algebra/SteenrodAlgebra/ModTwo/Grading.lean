@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
+public import TauCeti.Algebra.Category.GradedModuleCat.ZMod
 public import TauCeti.Algebra.Module.GradedModule.Concentrated
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 public import TauCeti.RingTheory.GradedAlgebra.PositivePart
-import TauCeti.Algebra.DirectSum.Internal
-import TauCeti.RingTheory.GradedAlgebra.Trivial
 
 /-!
 # The grading of the mod 2 Steenrod algebra
@@ -61,7 +60,6 @@ public section
 
 namespace TauCeti.ModTwoSteenrodAlgebra
 
-open Finset
 open scoped _root_.DirectSum
 
 /-- The grading of the mod 2 Steenrod algebra, with `Sq^i` in degree `i`. The part of degree `d` is
@@ -86,23 +84,12 @@ private noncomputable def gradedSq (i : ℕ) : ⨁ d, grading d :=
   DirectSum.of (fun d ↦ grading d) i ⟨steenrodSq i, steenrodSq_mem_grading i⟩
 
 private theorem isAdemFamily_gradedSq : IsAdemFamily 2 fun i j ↦ gradedSq i * gradedSq j :=
-  (isAdemFamily_two_iff (ZModModule.char_nsmul_eq_zero 2)).2 fun i j h ↦ by
-    have hmem (k l : ℕ) : gradedSq k * gradedSq l ∈
-        DirectSum.summand (ZMod 2) (fun d ↦ grading d) ((k + l : ℕ) : ℤ) := by
+  .of_mem_summand (deg := fun n ↦ (n : ℤ))
+    (fun i j ↦ by
       rw [Nat.cast_add]
-      exact SetLike.mul_mem_graded (DirectSum.of_mem_summand _ _) (DirectSum.of_mem_summand _ _)
-    -- Both sides are homogeneous of degree `i + j`, so they agree if their images in `A` do.
-    obtain ⟨x, hx⟩ := DirectSum.mem_summand.1 <| sum_mem (t := range (i / 2 + 1))
-      (f := fun c ↦ (j - c - 1).choose (i - 2 * c) • (gradedSq (i + j - c) * gradedSq c))
-      fun c hc ↦ nsmul_mem (by
-        have := Nat.div_le_self i 2
-        rw [mem_range] at hc
-        simpa only [show i + j - c + c = i + j by lia] using hmem (i + j - c) c) _
-    rw [← hx]
-    refine DirectSum.eq_of_mem_summand_of_coeAlgHom_eq grading (hmem i j) ?_
-    rw [← DirectSum.coeAlgHom_of grading, hx]
-    simpa only [map_mul, map_sum, map_nsmul, gradedSq, DirectSum.coeAlgHom_of] using
-      steenrodSq_mul_steenrodSq h
+      exact SetLike.mul_mem_graded (DirectSum.of_mem_summand _ _) (DirectSum.of_mem_summand _ _))
+    (by simpa only [DirectSum.coeLinearMap_eq_coeAlgHom, map_mul, gradedSq,
+      DirectSum.coeAlgHom_of] using isAdemFamily_steenrodSq_mul_steenrodSq)
 
 private theorem gradedSq_zero : gradedSq 0 = 1 :=
   DirectSum.of_eq_of_gradedMonoid_eq (Sigma.subtype_ext Nat.cast_zero steenrodSq_zero)
@@ -152,14 +139,8 @@ augmentation vanishes. -/
 @[simp]
 theorem mem_positivePart_grading_iff {a : ModTwoSteenrodAlgebra} :
     a ∈ positivePart grading ↔ counit a = 0 := by
-  have h {a : ModTwoSteenrodAlgebra} (ha : a ∈ positivePart grading) : counit a = 0 :=
-    (positivePart_le_iff (P := LinearMap.ker counit.toLinearMap)).2
-      (fun d hd a ha ↦ counit_eq_zero_of_mem_grading hd.ne' ha) ha
-  refine ⟨h, fun ha ↦ ?_⟩
-  obtain ⟨c, hc⟩ := exists_sub_algebraMap_mem_positivePart (fun _ ↦ grading_eq_bot_of_neg)
-    grading_zero.le a
-  have hc₀ : c = 0 := by simpa [ha] using h hc
-  simpa [hc₀] using hc
+  rw [← counit.ker_eq_positivePart (fun _ ↦ grading_eq_bot_of_neg) grading_zero.le
+    fun _ hd _ ↦ counit_eq_zero_of_mem_grading hd.ne', LinearMap.mem_ker, AlgHom.toLinearMap_apply]
 
 /-! ### Graded modules -/
 
@@ -171,12 +152,7 @@ theorem gradedSMul_grading {M σ : Type*} [AddCommMonoid M] [Module ModTwoSteenr
     [SetLike σ M] [AddSubmonoidClass σ M] {ℳ : ℤ → σ}
     (h : ∀ (i : ℕ) (d : ℤ), ∀ x ∈ ℳ d, steenrodSq i • x ∈ ℳ (d + i)) :
     SetLike.GradedSMul grading ℳ :=
-  letI : Module (ZMod 2) M := Module.compHom M (algebraMap (ZMod 2) ModTwoSteenrodAlgebra)
-  haveI : IsScalarTower (ZMod 2) ModTwoSteenrodAlgebra M := .of_algebraMap_smul fun _ _ ↦ rfl
-  haveI : SMulMemClass σ (ZMod 2) M := ⟨fun c _ hx ↦ by
-    rw [← ZMod.natCast_zmod_val c, Nat.cast_smul_eq_nsmul]
-    exact nsmul_mem hx _⟩
-  GradedAlgebra.gradedSMul_wordSpan fun i d x hx ↦ by
+  GradedAlgebra.gradedSMul_wordSpan_zmod fun i d x hx ↦ by
     simpa only [vadd_eq_add, add_comm] using h i d x hx
 
 /-- In a graded module over the mod 2 Steenrod algebra, `Sq^i` raises degrees by `i`. -/
@@ -193,14 +169,8 @@ variable {M : Type v} [AddCommGroup M] [Module ModTwoSteenrodAlgebra M] (ℳ : �
 for which `Sq^i` raises degrees by `i`. Its underlying module is `M` by definition. -/
 @[expose]
 noncomputable def gradedModuleOfSteenrodSq : GradedModuleCat.{v} grading :=
-  letI : Module (ZMod 2) M := Module.compHom M (algebraMap (ZMod 2) ModTwoSteenrodAlgebra)
-  haveI : IsScalarTower (ZMod 2) ModTwoSteenrodAlgebra M := .of_algebraMap_smul fun _ _ ↦ rfl
-  { carrier := M
-    grading :=
-      { piece d := (ℳ d).toZModSubmodule 2
-        isInternal := DirectSum.isInternal_comap ℳ _ (AddMonoidHom.id M) Function.injective_id
-          (fun _ _ ↦ Iff.rfl) fun _ _ ↦ ⟨_, rfl⟩ }
-    gradedSMul := gradedSMul_grading hℳ }
+  haveI := gradedSMul_grading hℳ
+  .ofAddSubgroups grading ℳ
 
 /-- The homogeneous elements of `gradedModuleOfSteenrodSq ℳ hℳ` are those of `ℳ`. -/
 @[simp]
