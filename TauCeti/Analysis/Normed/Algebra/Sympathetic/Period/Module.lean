@@ -169,7 +169,7 @@ theorem periodModuleMap_id (M : ModuleCat.{v} (BDeRhamPlus (powerBoundedSubring 
   NatTrans.ext <| funext fun Λ ↦ by simp
 
 /-- `periodModuleMap` respects composition. -/
-@[reassoc (attr := simp)]
+@[reassoc, simp]
 theorem periodModuleMap_comp {M N K : ModuleCat.{v} (BDeRhamPlus (powerBoundedSubring C) p)}
     (f : M ⟶ N) (g : N ⟶ K) :
     periodModuleMap.{u, v} (f ≫ g) = periodModuleMap f ≫ periodModuleMap g :=
