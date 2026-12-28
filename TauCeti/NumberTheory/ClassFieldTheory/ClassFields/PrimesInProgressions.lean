@@ -66,10 +66,9 @@ private theorem infinite_setOf_idealClass_eq_zero {K : Type} [Field K] [NumberFi
       ∃ hv : v.asIdeal ∈ integralIdealsPrimeTo 𝔪, idealClass 𝔪 ⟨v.asIdeal, hv⟩ = g}.Infinite := by
   refine ((Chebotarev.infinite_frobeniusPrimeSet K (rayClassField 𝔪)
     (ConjClasses.mk (rayClassArtinEquiv 𝔪 g))).sdiff 𝔪.support.finite_toSet).mono fun v hv ↦ ?_
-  have hv' : v.asIdeal ∈ integralIdealsPrimeTo 𝔪 := by
-    refine Modulus.mem_integralIdealsPrimeTo.mpr (Modulus.isCoprimeTo_iff.mpr
-      ⟨v.ne_bot, fun w hw hwv ↦ hv.2 ?_⟩)
-    rwa [HeightOneSpectrum.ext (v.isMaximal.eq_of_le w.isPrime.ne_top (Ideal.dvd_iff_le.mp hwv))]
+  have hv' : v.asIdeal ∈ integralIdealsPrimeTo 𝔪 :=
+    NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mpr
+      (Ideal.isPrimeTo_asIdeal_iff.mpr hv.2)
   exact ⟨hv', (rayClassArtinEquiv 𝔪).injective
     ((mem_frobeniusPrimeSet_rayClassField_iff hv').mp hv.1)⟩
 

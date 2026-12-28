@@ -233,7 +233,7 @@ theorem infinite_setOf_natCast_absNorm_ne_one (hK : ¬ ∃ ζ : K, IsPrimitiveRo
   refine ((hasDirichletDensity_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq hζ (1 : Gal(K/K))
     (hζ.autToPow K ρ)).infinite (div_ne_zero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
       (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))).mono fun 𝔭 h𝔭 h1 ↦ hτ (Units.ext ?_)
-  exact h𝔭.2.symm.trans h1
+  simpa using h𝔭.2.symm.trans h1
 
 end Compositum
 

@@ -17,7 +17,6 @@ import TauCeti.NumberTheory.NumberField.Ideal.RootsOfUnity
 import TauCeti.RingTheory.DedekindDomain.Localization.Basic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
-import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.RingTheory.Localization.Defs
 import TauCeti.RingTheory.StableRange.Commutative
 
@@ -40,8 +39,8 @@ divides the exponent `lcm (N 𝔭₁ - 1, N 𝔭₂ - 1)` of `(𝓞 K ⧸ 𝔭�
 ## Main results
 
 * `NumberField.exists_mennickePair_fst_span_eq_mul`: the two-prime denominator theorem.
-* `NumberField.orderOf_dvd_exponent_of_isMennickeSymbol`: the order of `[b/c]`, for `c ∈ 𝓞 K`,
-  divides the exponent of `(𝓞 K ⧸ c)ˣ`.
+* `NumberField.exists_shiftFst_fst_span_eq_mul`: at a level contained in `(q)`, the numerator `b` is
+  retained and the denominator is changed by a multiple of `b`.
 * `NumberField.orderOf_mennickeGroup_dvd_torsionOrder`: every element of `C_I` has order dividing
   the number of roots of unity in `K`.
 * `NumberField.specialIdealAlgebraicK1_pow_torsionOrder_eq_one`: `SK₁(A, I)` is killed by the number
@@ -79,7 +78,7 @@ private theorem exists_isTotallyPositive_sub_mem_span {q : ℕ} (hq : q ≠ 0) {
   have hrep {c : A} (hc : c ≠ 0) (x : A) : ∃ y : 𝓞 K, algebraMap (𝓞 K) A y - x ∈ span {c} := by
     obtain ⟨y, hy⟩ := Ring.HasFiniteQuotients.surjective_algebraMap_quotient_of_isLocalization A M
       (I := span {c}) (by simpa using hc) (Ideal.Quotient.mk _ x)
-    exact ⟨y, Ideal.Quotient.eq.mp hy⟩
+    exact ⟨y, Ideal.Quotient.eq.mp ((Ideal.Quotient.mk_algebraMap _ _ y).trans hy)⟩
   obtain ⟨d, hd⟩ := mem_span_singleton'.mp ha
   obtain ⟨b', rfl⟩ := mem_span_singleton'.mp hb
   -- Write `a = 1 + d q` and lift `d` modulo `b / q`.
@@ -117,6 +116,49 @@ private theorem exists_isTotallyPositive_sub_mem_span {q : ℕ} (hq : q ≠ 0) {
       neg_sub a' 1 ▸ neg_mem ha'q, by ring⟩)
 
 include M in
+/-- **The two-prime denominator theorem at a deep level.** Let `A` be a localization of `𝓞 K`, let
+`I` be an ideal of `A` contained in `(q)`, and suppose that `K` contains no primitive `q`-th root of
+unity. For a pair `(a, b)` of level `I` with `b ≠ 0`, some `a + t b` is the image of an element of
+`𝓞 K` generating a product of two distinct primes of `𝓞 K` of norm `≢ 1 (mod q)`, which can be
+chosen outside any finite set `T`. -/
+theorem exists_shiftFst_fst_span_eq_mul {q : ℕ} (hI : I ≤ span {(q : A)})
+    (hq : ¬ ∃ ζ : K, IsPrimitiveRoot ζ q) {T : Set (HeightOneSpectrum (𝓞 K))} (hT : T.Finite)
+    (p : MennickePair I) (hp : p.snd ≠ 0) :
+    ∃ (t : A) (c : 𝓞 K) (v w : HeightOneSpectrum (𝓞 K)),
+      (p.shiftFst t).fst = algebraMap (𝓞 K) A c ∧
+      span {c} = v.asIdeal * w.asIdeal ∧ v ≠ w ∧ v ∉ T ∧ w ∉ T ∧
+      (absNorm v.asIdeal : ZMod q) ≠ 1 ∧ (absNorm w.asIdeal : ZMod q) ≠ 1 := by
+  have hq0 : q ≠ 0 := by rintro rfl; exact hq ⟨0, .zero⟩
+  obtain ⟨𝔣, a, h𝔣, h𝔣q, h𝔣b, ha0, hapos, hacop, haq, hab⟩ :=
+    exists_isTotallyPositive_sub_mem_span (K := K) M hq0 p.isCoprime hp
+      (hI p.fst_sub_one_mem) (hI p.snd_mem)
+  -- The first prime has norm `≢ 1`, and the second makes the product principal, in the progression.
+  have hfin : {v : HeightOneSpectrum (𝓞 K) | 𝔣 ≤ v.asIdeal}.Finite :=
+    Set.finite_coe_iff.mp (finite_heightOneSpectrum_le h𝔣)
+  obtain ⟨v, ⟨hvq, hvT⟩, hv𝔣⟩ :=
+    (((Chebotarev.infinite_setOf_natCast_absNorm_ne_one K hq).sdiff hT).sdiff hfin).nonempty
+  have hvcop : IsCoprime v.asIdeal 𝔣 := isCoprime_iff_sup_eq.mpr
+    (v.isMaximal.out.2 _ (left_lt_sup.mpr hv𝔣))
+  obtain ⟨w, ⟨c, hca, hcpos, hc⟩, hw⟩ :=
+    ((infinite_setOf_span_eq_mul_asIdeal h𝔣 ha0 hacop v.ne_bot hvcop).sdiff
+      (hT.insert v)).nonempty
+  rw [Set.mem_insert_iff, not_or] at hw
+  obtain ⟨t, ht⟩ := mem_span_singleton'.mp
+    (by simpa using add_mem (mem_comap.mp (h𝔣b hca)) hab :
+      algebraMap (𝓞 K) A c - p.fst ∈ span {p.snd})
+  refine ⟨t, c, v, w, ?_, hc, Ne.symm hw.1, hvT, hw.2, hvq, fun hwq ↦ hvq ?_⟩
+  · rw [MennickePair.shiftFst_fst, ht]
+    ring
+  · -- `c` is totally positive and `≡ 1`, so `N 𝔭₁ N 𝔭₂ = N (c) ≡ 1`.
+    have hcpos' : IsTotallyPositive (c : K) := by
+      simpa [ha0] using hapos.inv.mul hcpos
+    have hN : 0 ≤ Algebra.norm ℤ c := by
+      exact_mod_cast Algebra.coe_norm_int c ▸ norm_nonneg_of_isTotallyPositive hcpos'
+    have h := natCast_absNorm_span_singleton_eq_of_sub_mem (m := q) (a := c) (b := 1)
+      (by simpa using hN) (by simpa using add_mem (h𝔣q hca) haq)
+    simpa [hc, hwq] using h
+
+include M in
 /-- **The two-prime denominator theorem.** Let `A` be a localization of `𝓞 K`, let `I` be a nonzero
 ideal of `A`, and suppose that `K` contains no primitive `q`-th root of unity. Every Mennicke symbol
 of level `I` has the form `[b/c]` with `c ∈ 𝓞 K` generating a product of two distinct primes of
@@ -140,66 +182,11 @@ theorem exists_mennickePair_fst_span_eq_mul (hI : I ≠ ⊥) {q : ℕ}
   have hJ : J ≠ ⊥ := mul_ne_zero hI (by simpa using hqA)
   obtain ⟨x, hx⟩ := MennickeGroup.ofLE_surjective mul_le_left hJ (MennickeGroup.of p)
   obtain ⟨r, hr0, rfl⟩ := MennickeGroup.exists_snd_ne_zero hJ x
-  obtain ⟨𝔣, a, h𝔣, h𝔣q, h𝔣b, ha0, hapos, hacop, haq, hab⟩ :=
-    exists_isTotallyPositive_sub_mem_span (K := K) M hq0 r.isCoprime hr0
-      (mul_le_right r.fst_sub_one_mem) (mul_le_right r.snd_mem)
-  -- The first prime has norm `≢ 1`, and the second makes the product principal, in the progression.
-  have hfin : {v : HeightOneSpectrum (𝓞 K) | 𝔣 ≤ v.asIdeal}.Finite :=
-    Set.finite_coe_iff.mp (finite_heightOneSpectrum_le h𝔣)
-  obtain ⟨v, ⟨hvq, hvT⟩, hv𝔣⟩ :=
-    (((Chebotarev.infinite_setOf_natCast_absNorm_ne_one K hq).sdiff hT).sdiff hfin).nonempty
-  have hvcop : IsCoprime v.asIdeal 𝔣 := isCoprime_iff_sup_eq.mpr
-    (v.isMaximal.out.2 _ (left_lt_sup.mpr hv𝔣))
-  obtain ⟨w, ⟨c, hca, hcpos, hc⟩, hw⟩ :=
-    ((infinite_setOf_span_eq_mul_asIdeal h𝔣 ha0 hacop v.ne_bot hvcop).sdiff
-      (hT.insert v)).nonempty
-  rw [Set.mem_insert_iff, not_or] at hw
-  obtain ⟨t, ht⟩ := mem_span_singleton'.mp
-    (by simpa using add_mem (mem_comap.mp (h𝔣b hca)) hab :
-      algebraMap (𝓞 K) A c - r.fst ∈ span {r.snd})
+  obtain ⟨t, c, v, w, htc, h⟩ := exists_shiftFst_fst_span_eq_mul M mul_le_right hq hT r hr0
   refine ⟨⟨(r.shiftFst t).fst, _, mul_le_left (r.shiftFst t).fst_sub_one_mem,
-    mul_le_left (r.shiftFst t).snd_mem, (r.shiftFst t).isCoprime⟩, c, v, w, ?_, ?_, hc,
-    Ne.symm hw.1, hvT, hw.2, hvq, fun hwq ↦ hvq ?_⟩
-  · rw [← MennickeGroup.ofLE_of mul_le_left (r.shiftFst t),
-      MennickeGroup.isMennickeSymbol_of.map_shiftFst, hx]
-  · rw [MennickePair.shiftFst_fst, ht]
-    ring
-  · -- `c` is totally positive and `≡ 1`, so `N 𝔭₁ N 𝔭₂ = N (c) ≡ 1`.
-    have hcpos' : IsTotallyPositive (c : K) := by
-      simpa [ha0] using hapos.inv.mul hcpos
-    have hN : 0 ≤ Algebra.norm ℤ c := by
-      exact_mod_cast Algebra.coe_norm_int c ▸ norm_nonneg_of_isTotallyPositive hcpos'
-    have h := natCast_absNorm_span_singleton_eq_of_sub_mem (m := q) (a := c) (b := 1)
-      (by simpa using hN) (by simpa using add_mem (h𝔣q hca) haq)
-    simpa [hc, hwq] using h
-
-include M in
-/-- **The order of a symbol.** The order of a Mennicke symbol `[b/c]` with `c ∈ 𝓞 K`, over a
-localization of `𝓞 K`, divides the exponent of `(𝓞 K ⧸ c)ˣ`. -/
-theorem orderOf_dvd_exponent_of_isMennickeSymbol {C : Type*} [Group C] {s : MennickePair I → C}
-    (hs : IsMennickeSymbol s) {p : MennickePair I} {c : 𝓞 K}
-    (hpc : p.fst = algebraMap (𝓞 K) A c) :
-    orderOf (s p) ∣ Monoid.exponent (𝓞 K ⧸ span {c})ˣ := by
-  by_cases hp0 : p.fst = 0
-  · -- The second entry is then a unit, and the symbol is trivial.
-    have hu : IsUnit p.snd := isCoprime_zero_left.mp (hp0 ▸ p.isCoprime)
-    rw [hs.map_eq_one_of_dvd_snd_sub hu (by simp), orderOf_one]
-    exact one_dvd _
-  have hc0 : span {c} ≠ ⊥ := by
-    rw [Ne, span_singleton_eq_bot]
-    rintro rfl
-    exact hp0 (hpc.trans (map_zero _))
-  -- The units of the finite ring `𝓞 K ⧸ c` map onto those of `A ⧸ c`.
-  let f := quotientMap (I := span {c}) (span {p.fst}) (algebraMap (𝓞 K) A) (by
-    rw [span_singleton_le_iff_mem, mem_comap, hpc]
-    exact mem_span_singleton_self _)
-  have hf : Function.Surjective f := fun x ↦ by
-    obtain ⟨y, rfl⟩ := Ring.HasFiniteQuotients.surjective_algebraMap_quotient_of_isLocalization
-      A M (by simpa using hp0) x
-    exact ⟨Ideal.Quotient.mk _ y, quotientMap_mk⟩
-  have : Finite (𝓞 K ⧸ span {c}) := Ring.HasFiniteQuotients.finiteQuotient hc0
-  exact (hs.orderOf_dvd_exponent p).trans
-    (MonoidHom.exponent_dvd (f.surjective_units_map_of_surjective hf))
+    mul_le_left (r.shiftFst t).snd_mem, (r.shiftFst t).isCoprime⟩, c, v, w, ?_, htc, h⟩
+  rw [← MennickeGroup.ofLE_of mul_le_left (r.shiftFst t),
+    MennickeGroup.isMennickeSymbol_of.map_shiftFst, hx]
 
 include M in
 /-- If `K` contains no primitive `ℓ ^ k`-th root of unity, then `ℓ ^ k` divides the order of no
@@ -223,10 +210,9 @@ private theorem not_pow_dvd_orderOf_mennickeGroup {ℓ k : ℕ} (hℓ : ℓ.Prim
   intro hdvd
   have := v.isMaximal
   have := w.isMaximal
-  replace hdvd := (hdvd.trans (hp ▸
-    orderOf_dvd_exponent_of_isMennickeSymbol M MennickeGroup.isMennickeSymbol_of hpc)).trans
-    (hc ▸ Monoid.exponent_dvd_of_forall_pow_eq_one
-      (pow_lcm_absNorm_sub_one_eq_one fun h ↦ hvw (HeightOneSpectrum.ext h)))
+  replace hdvd := hdvd.trans
+    (hp ▸ MennickeGroup.isMennickeSymbol_of.orderOf_dvd_exponent_of_isLocalization M hpc)
+  rw [hc, exponent_units_quotient_mul fun h ↦ hvw (HeightOneSpectrum.ext h)] at hdvd
   exact (hℓ.pow_dvd_lcm.mp hdvd).elim (hnd hv) (hnd hw)
 
 include M in
