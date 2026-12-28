@@ -10,14 +10,16 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder.Reflector
 /-!
 # Column reduction by Householder reflectors
 
-Both Hessenberg reduction and Golub–Kahan bidiagonalization clear successive columns below
-a prescribed subdiagonal. `Matrix.ReducedColumns.exists_reflection_mul` clears the next column
-by a left reflection, while `Matrix.ReducedColumns.mul_reflection` preserves the zeros when a
-reflection acts on later columns from the right. `Matrix.IsReflectorProduct.snoc` records the
-successive directions and the unitarity of the accumulated product.
+Both `Matrix.exists_householder_isUpperHessenberg` and `Matrix.exists_householder_isUpperBidiagonal`
+clear successive columns below a prescribed subdiagonal.
+`Matrix.ColumnsVanishBelow.exists_reflection_mul` clears the next column by a left reflection,
+while `Matrix.ColumnsVanishBelow.mul_reflection` preserves the zeros when a reflection acts on
+later columns from the right. `Matrix.IsReflectorProduct.mul_reflection` records the successive
+directions and the unitarity of the accumulated product.
 
-The column argument is adapted from `Matrix.exists_householder_isUpperHessenberg`
-(Trefethen and Bau, *Numerical Linear Algebra*, Lectures 26 and 31).
+## References
+
+* L. N. Trefethen and D. Bau, *Numerical Linear Algebra*, SIAM, 1997, Lectures 26 and 31.
 -/
 
 public section
@@ -31,16 +33,16 @@ open unitaryGroupOf
 variable {m n k d : ℕ}
 
 /-- The first `k` columns vanish below the `d`-th subdiagonal, with `d = 0` for the diagonal. -/
-def ReducedColumns {R : Type*} [Zero R] (B : Matrix (Fin m) (Fin n) R) (k d : ℕ) : Prop :=
+def ColumnsVanishBelow {R : Type*} [Zero R] (B : Matrix (Fin m) (Fin n) R) (k d : ℕ) : Prop :=
   ∀ i j, j.val < k → j.val + d < i.val → B i j = 0
 
-theorem reducedColumns_iff {R : Type*} [Zero R] {B : Matrix (Fin m) (Fin n) R} :
-    B.ReducedColumns k d ↔ ∀ i j, j.val < k → j.val + d < i.val → B i j = 0 :=
+theorem columnsVanishBelow_iff {R : Type*} [Zero R] {B : Matrix (Fin m) (Fin n) R} :
+    B.ColumnsVanishBelow k d ↔ ∀ i j, j.val < k → j.val + d < i.val → B i j = 0 :=
   Iff.rfl
 
 @[simp]
-theorem reducedColumns_zero {R : Type*} [Zero R] (B : Matrix (Fin m) (Fin n) R) :
-    B.ReducedColumns 0 d :=
+theorem columnsVanishBelow_zero {R : Type*} [Zero R] (B : Matrix (Fin m) (Fin n) R) :
+    B.ColumnsVanishBelow 0 d :=
   fun _ _ h ↦ (Nat.not_lt_zero _ h).elim
 
 section Products
@@ -68,7 +70,7 @@ theorem isReflectorProduct_one :
   ⟨one_mem _, Fin.elim0, fun j ↦ j.elim0, by simp⟩
 
 /-- Append the next supported reflector on the right of the product. -/
-theorem IsReflectorProduct.snoc {P : Matrix (Fin m) (Fin m) 𝕜}
+theorem IsReflectorProduct.mul_reflection {P : Matrix (Fin m) (Fin m) 𝕜}
     (hP : IsReflectorProduct P k d) {w : Fin m → 𝕜} (hw : ∀ i, i.val < k + d → w i = 0) :
     IsReflectorProduct (P * ((reflection (isHermitian_one (α := 𝕜)) w :
       GL (Fin m) 𝕜) : Matrix (Fin m) (Fin m) 𝕜)) (k + 1) d := by
@@ -82,10 +84,10 @@ theorem IsReflectorProduct.snoc {P : Matrix (Fin m) (Fin m) 𝕜}
 
 /-- A right reflection whose direction vanishes on the first `k` coordinates preserves
 the zeros in the first `k` columns. -/
-theorem ReducedColumns.mul_reflection {B : Matrix (Fin m) (Fin n) 𝕜}
-    (hc : B.ReducedColumns k d) {w : Fin n → 𝕜} (hw : ∀ i, i.val < k → w i = 0) :
+theorem ColumnsVanishBelow.mul_reflection {B : Matrix (Fin m) (Fin n) 𝕜}
+    (hc : B.ColumnsVanishBelow k d) {w : Fin n → 𝕜} (hw : ∀ i, i.val < k → w i = 0) :
     (B * ((reflection (isHermitian_one (α := 𝕜)) w :
-      GL (Fin n) 𝕜) : Matrix (Fin n) (Fin n) 𝕜)).ReducedColumns k d := by
+      GL (Fin n) 𝕜) : Matrix (Fin n) (Fin n) 𝕜)).ColumnsVanishBelow k d := by
   intro i j hj hij
   rw [← col_apply (_ * _) j i, col_mul_eq_mulVec_col, ← mulVec_single_one,
     reflection_one_mulVec_single (hw j hj), mulVec_single_one, col_apply]
@@ -95,16 +97,16 @@ end Products
 
 /-- A left reflection supported from row `k + d` onward clears column `k` below that row
 and preserves the reduced columns before it. -/
-theorem ReducedColumns.exists_reflection_mul {𝕜 : Type*} [RCLike 𝕜]
-    {B : Matrix (Fin m) (Fin n) 𝕜} (hc : B.ReducedColumns k d) :
+theorem ColumnsVanishBelow.exists_reflection_mul {𝕜 : Type*} [RCLike 𝕜]
+    {B : Matrix (Fin m) (Fin n) 𝕜} (hc : B.ColumnsVanishBelow k d) :
     ∃ w : Fin m → 𝕜, (∀ i, i.val < k + d → w i = 0) ∧
       (((reflection (isHermitian_one (α := 𝕜)) w : GL (Fin m) 𝕜) :
-        Matrix (Fin m) (Fin m) 𝕜) * B).ReducedColumns (k + 1) d := by
+        Matrix (Fin m) (Fin m) 𝕜) * B).ColumnsVanishBelow (k + 1) d := by
   by_cases h : k < n ∧ k + d < m
   swap
   · -- Outside the rectangle the zero direction gives the identity.
     refine ⟨0, fun _ _ ↦ rfl, ?_⟩
-    suffices B.ReducedColumns (k + 1) d by simpa using this
+    suffices B.ColumnsVanishBelow (k + 1) d by simpa using this
     exact fun i j hj hij ↦ hc i j (by omega) hij
   obtain ⟨w, γ, hw, hcol, -⟩ := exists_reflection_mulVec_eq_add_single (B.col ⟨k, h.1⟩)
     (s := Finset.univ.filter fun i : Fin m ↦ k + d ≤ i.val) (i₀ := ⟨k + d, h.2⟩) (by simp)

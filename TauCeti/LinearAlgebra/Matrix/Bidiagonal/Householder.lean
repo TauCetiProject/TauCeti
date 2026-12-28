@@ -39,14 +39,14 @@ variable {m n : ℕ} {𝕜 : Type*} [RCLike 𝕜]
 
 /-- After `k` steps, both the first `k` columns and the first `k` rows have the required
 zeros. Only the first `n - 2` rows can require a right reflector. -/
-private theorem exists_reflectorProduct_reducedColumns (A : Matrix (Fin m) (Fin n) 𝕜) (k : ℕ) :
+private theorem exists_reflectorProduct_columnsVanishBelow (A : Matrix (Fin m) (Fin n) 𝕜) (k : ℕ) :
     ∃ (P : Matrix (Fin m) (Fin m) 𝕜) (Q : Matrix (Fin n) (Fin n) 𝕜),
       P.IsReflectorProduct k 0 ∧ Q.IsReflectorProduct (min k (n - 2)) 1 ∧
-      ReducedColumns (Pᴴ * A * Q) k 0 ∧ ReducedColumns (Pᴴ * A * Q)ᴴ k 1 := by
+      ColumnsVanishBelow (Pᴴ * A * Q) k 0 ∧ ColumnsVanishBelow (Pᴴ * A * Q)ᴴ k 1 := by
   induction k with
   | zero =>
-    exact ⟨1, 1, isReflectorProduct_one, isReflectorProduct_one, reducedColumns_zero _,
-      reducedColumns_zero _⟩
+    exact ⟨1, 1, isReflectorProduct_one, isReflectorProduct_one, columnsVanishBelow_zero _,
+      columnsVanishBelow_zero _⟩
   | succ k ih =>
     obtain ⟨P, Q, hP, hQ, hc, hr⟩ := ih
     -- Clear column `k` on the left, preserving the previously reduced rows.
@@ -57,7 +57,7 @@ private theorem exists_reflectorProduct_reducedColumns (A : Matrix (Fin m) (Fin 
       rw [min_eq_left hk]
       -- Clear row `k` via the adjoint, preserving columns through `k`.
       obtain ⟨v, hv, hr''⟩ := hr'.exists_reflection_mul
-      refine ⟨_, _, hP.snoc hu, hQ.snoc hv, ?_, ?_⟩
+      refine ⟨_, _, hP.mul_reflection hu, hQ.mul_reflection hv, ?_, ?_⟩
       · simpa only [conjTranspose_mul, conjTranspose_val_reflection_one, Matrix.mul_assoc] using
           hc'.mul_reflection hv
       · simpa only [conjTranspose_mul, conjTranspose_conjTranspose,
@@ -65,11 +65,11 @@ private theorem exists_reflectorProduct_reducedColumns (A : Matrix (Fin m) (Fin 
     · -- No entry lies beyond the superdiagonal in row `k`.
       rw [min_eq_right (le_of_not_gt hk)] at hQ
       rw [min_eq_right (Nat.le_succ_of_le (le_of_not_gt hk))]
-      refine ⟨_, Q, hP.snoc hu, hQ, ?_, ?_⟩
+      refine ⟨_, Q, hP.mul_reflection hu, hQ, ?_, ?_⟩
       · simpa only [conjTranspose_mul, conjTranspose_val_reflection_one, Matrix.mul_assoc] using hc'
-      · apply reducedColumns_iff.mpr
+      · apply columnsVanishBelow_iff.mpr
         intro i j hj hij
-        have hz := reducedColumns_iff.mp hr' i j (by omega) hij
+        have hz := columnsVanishBelow_iff.mp hr' i j (by omega) hij
         simpa only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc] using hz
 
 /-- **Golub–Kahan bidiagonalization.** Every `m × n` matrix over `ℝ` or `ℂ` has upper
@@ -86,11 +86,11 @@ public theorem exists_householder_isUpperBidiagonal (A : Matrix (Fin m) (Fin n) 
         GL (Fin n) 𝕜) : Matrix (Fin n) (Fin n) 𝕜)).prod
       P ∈ unitary (Matrix (Fin m) (Fin m) 𝕜) ∧ Q ∈ unitary (Matrix (Fin n) (Fin n) 𝕜) ∧
         (Pᴴ * A * Q).IsUpperBidiagonal := by
-  obtain ⟨P, Q, hP, hQ, hc, hr⟩ := exists_reflectorProduct_reducedColumns A n
+  obtain ⟨P, Q, hP, hQ, hc, hr⟩ := exists_reflectorProduct_columnsVanishBelow A n
   rw [min_eq_right (Nat.sub_le n 2)] at hQ
   obtain ⟨hPu, u, hu, rfl⟩ := isReflectorProduct_iff.mp hP
   obtain ⟨hQu, v, hv, rfl⟩ := isReflectorProduct_iff.mp hQ
-  rw [reducedColumns_iff] at hc hr
+  rw [columnsVanishBelow_iff] at hc hr
   refine ⟨u, v, hu, fun k i hi ↦ hv k i (Nat.lt_succ_of_le hi), hPu, hQu,
     isUpperBidiagonal_iff.2 ⟨fun i j hij ↦ hc i j j.isLt hij, fun i j hij ↦ ?_⟩⟩
   simpa only [conjTranspose_apply, star_eq_zero] using hr j i (by omega) hij

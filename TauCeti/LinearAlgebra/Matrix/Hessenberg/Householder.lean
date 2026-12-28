@@ -61,13 +61,13 @@ variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
 vanish below the subdiagonal. -/
 private theorem exists_householder_apply_eq_zero (A : Matrix (Fin n) (Fin n) 𝕜) (m : ℕ) :
     ∃ Q : Matrix (Fin n) (Fin n) 𝕜, Q.IsReflectorProduct m 1 ∧
-      (Qᴴ * A * Q).ReducedColumns m 1 := by
+      (Qᴴ * A * Q).ColumnsVanishBelow m 1 := by
   induction m with
-  | zero => exact ⟨1, isReflectorProduct_one, reducedColumns_zero _⟩
+  | zero => exact ⟨1, isReflectorProduct_one, columnsVanishBelow_zero _⟩
   | succ m ih =>
     obtain ⟨Q, hQ, hB⟩ := ih
     obtain ⟨w, hw, hB'⟩ := hB.exists_reflection_mul
-    refine ⟨_, hQ.snoc hw, ?_⟩
+    refine ⟨_, hQ.mul_reflection hw, ?_⟩
     -- The same reflector on the right fixes columns through `m`.
     simpa only [conjTranspose_mul, conjTranspose_val_reflection_one, Matrix.mul_assoc] using
       hB'.mul_reflection hw
@@ -88,7 +88,7 @@ theorem exists_householder_isUpperHessenberg (A : Matrix (Fin n) (Fin n) 𝕜) :
   obtain ⟨hU, v, hv, hprod⟩ := isReflectorProduct_iff.mp hQ
   -- The columns `j ≥ n - 2` have no entries below the subdiagonal.
   have hH : (Qᴴ * A * Q).IsUpperHessenberg :=
-    isUpperHessenberg_fin_iff.2 fun i j hij ↦ reducedColumns_iff.mp hB i j (by omega) hij
+    isUpperHessenberg_fin_iff.2 fun i j hij ↦ columnsVanishBelow_iff.mp hB i j (by omega) hij
   refine ⟨v, Q, fun k i hi ↦ hv k i (Nat.lt_succ_of_le hi), hprod, hU, hH, fun hA ↦ ?_⟩
   have hA' := isHermitian_conjTranspose_mul_mul Q hA
   exact ⟨hA', hA'.isTridiagonal_of_isUpperHessenberg hH⟩
