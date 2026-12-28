@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Nat.Choose.Bounds
@@ -15,6 +16,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
+import Mathlib.Topology.Bornology.BoundedOperation
 
 /-!
 # Norm bounds for Pochhammer polynomials
@@ -23,8 +25,9 @@ This file complements `Mathlib.Analysis.SpecialFunctions.Pochhammer` with norm b
 evaluated ascending Pochhammer polynomial `(ascPochhammer R n).eval x = x (x + 1) ⋯ (x + n - 1)`
 in a seminormed ring satisfying `‖(1 : R)‖ = 1`. It also bounds the two endpoint factors on a
 complex vertical line by the evaluated ascending Pochhammer polynomial, and shows that the rising
-factorial `(x + n)ₖ` is asymptotic to `nᵏ` as `n → ∞`, and records that evaluating the complex
-polynomial at a real point gives the cast of the real one.
+factorial `(x + n)ₖ` is asymptotic to `nᵏ` as `n → ∞` and that the functions `zᵏ / (a)ₖ₊₁` form an
+asymptotic scale as `a → ∞`, and records that evaluating the complex polynomial at a real point
+gives the cast of the real one.
 
 ## Main results
 
@@ -55,6 +58,8 @@ polynomial at a real point gives the cast of the real one.
   field of characteristic zero with continuous `ℚ≥0`-action, `(x + n)ₖ / nᵏ → 1` as `n → ∞`.
 * `TauCeti.tendsto_ascPochhammer_eval_add_natCast_sub_div_pow`: the same limit for the shifted
   argument `x + (n - j)`, for every fixed `j : ℕ`.
+* `Asymptotics.isAsymptoticScale_pow_div_ascPochhammer`: in a normed field, for fixed `z`, the
+  functions `a ↦ zᵏ / (a)ₖ₊₁` form an asymptotic scale as `a → ∞`.
 * `Complex.ascPochhammer_eval_ofReal`: for real `x`,
   `((ascPochhammer ℝ n).eval x : ℂ) = (ascPochhammer ℂ n).eval (x : ℂ)`.
 
@@ -289,6 +294,24 @@ theorem tendsto_ascPochhammer_eval_add_natCast_sub_div_pow {𝕜 : Type*} [Field
   rw [Nat.cast_sub hj, hx]
 
 end TauCeti
+
+namespace Asymptotics
+
+open Bornology Filter Topology in
+/-- For fixed `z` in a normed field, the functions `zᵏ / (a)ₖ₊₁` of `a` form an asymptotic scale
+as `a → ∞`: the quotient of consecutive functions is `z / (a + k + 1)`. -/
+theorem isAsymptoticScale_pow_div_ascPochhammer {𝕜 : Type*} [NormedField 𝕜] (z : 𝕜) :
+    IsAsymptoticScale (cobounded 𝕜)
+      fun (k : ℕ) a => z ^ k / (ascPochhammer 𝕜 (k + 1)).eval a := by
+  refine .of_isLittleO fun k => ?_
+  have h : Tendsto (fun a : 𝕜 => z / (a + (k + 1 : ℕ))) (cobounded 𝕜) (𝓝 0) := by
+    simpa [div_eq_mul_inv] using
+      (tendsto_inv₀_cobounded.comp (tendsto_add_const_cobounded ((k + 1 : ℕ) : 𝕜))).const_mul z
+  refine (((isLittleO_one_iff 𝕜).2 h).mul_isBigO (isBigO_refl
+    (fun a => z ^ k / (ascPochhammer 𝕜 (k + 1)).eval a) _)).congr (fun a => ?_) fun a => one_mul _
+  rw [ascPochhammer_succ_eval (k + 1), div_mul_div_comm, pow_succ', mul_comm (a + _)]
+
+end Asymptotics
 
 namespace Complex
 
