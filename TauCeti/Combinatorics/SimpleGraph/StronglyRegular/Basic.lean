@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.StronglyRegular
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
 # The strongly regular equation
@@ -217,15 +218,7 @@ theorem IsSRGWith.succ_le_card (h : G.IsSRGWith n k ℓ μ) (v : V) : k + 1 ≤ 
 /-- A strongly regular graph is complete exactly when its degree is one less than its number of
 vertices, or it has no vertex. -/
 theorem IsSRGWith.eq_top_iff (h : G.IsSRGWith n k ℓ μ) : G = ⊤ ↔ (0 < n → k + 1 = n) := by
-  rw [eq_top_iff_forall_isUniversal]
-  refine ⟨fun hG hn ↦ ?_, fun hk v ↦ ?_⟩
-  · obtain ⟨v⟩ := Fintype.card_pos_iff.1 (h.card ▸ hn)
-    have hv := (G.degree_eq_card_sub_one v).2 (hG v)
-    rw [h.regular, h.card] at hv
-    omega
-  · rw [← degree_eq_card_sub_one, h.regular, h.card]
-    have := hk (h.card ▸ Fintype.card_pos_iff.2 ⟨v⟩)
-    omega
+  simpa only [h.card] using h.regular.eq_top_iff
 
 /-- Of two strongly regular graphs with the same parameters, one is complete exactly when the other
 is. -/

@@ -183,7 +183,7 @@ theorem eq_top_of_one_one (h : G.IsSRGWith n k 1 1) : G = ⊤ := by
   -- Otherwise the restricted eigenvalues are `±√(k - 1)`, and the multiplicity formulas for
   -- their multiplicities `a` and `b` give `(a - b)² (k - 1) = k²`.
   by_contra htop
-  obtain ⟨v, w, hvw, hadj⟩ := ne_top_iff_exists_not_adj.1 htop
+  obtain ⟨v, -⟩ := ne_top_iff_exists_not_adj.1 htop
   have hk : 1 ≤ k := h.le_of_ne_top htop
   have hΔ : √(srgDiscriminant k 1 1) ^ 2 = 4 * ((k : ℝ) - 1) := by
     rw [Real.sq_sqrt (srgDiscriminant_nonneg hk), srgDiscriminant_def]
@@ -199,7 +199,7 @@ theorem eq_top_of_one_one (h : G.IsSRGWith n k 1 1) : G = ⊤ := by
     linear_combination (((a : ℝ) - b) * √(srgDiscriminant k 1 1) - 2 * k) / 4 * hfg -
       ((a : ℝ) - b) ^ 2 / 4 * hΔ
   -- So `k - 1` divides `k² = (k - 1)(k + 1) + 1`, hence `k = 2`, and then the graph has three
-  -- vertices and every vertex is adjacent to the two others.
+  -- vertices, so it is complete.
   have hint : ((a : ℤ) - b) ^ 2 * ((k : ℤ) - 1) = (k : ℤ) ^ 2 := by exact_mod_cast hreal
   have hk2 : k = 2 := by
     have hunit : ((k : ℤ) - 1) * (((a : ℤ) - b) ^ 2 - k - 1) = 1 := by
@@ -211,8 +211,7 @@ theorem eq_top_of_one_one (h : G.IsSRGWith n k 1 1) : G = ⊤ := by
     rw [hk2] at this
     push_cast at this
     omega
-  have hv : G.IsUniversal v := (G.degree_eq_card_sub_one v).1 (by rw [h.regular v, h.card, hn, hk2])
-  exact hadj (hv hvw)
+  exact htop (h.eq_top_iff.2 fun _ ↦ by omega)
 
 include h hμ htop in
 /-- **The sorted spectrum of a strongly regular graph.** For a noncomplete strongly regular graph
