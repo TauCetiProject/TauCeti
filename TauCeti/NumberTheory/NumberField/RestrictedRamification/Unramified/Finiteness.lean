@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
 public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Basic
 public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Unramified.Inflation
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
-import TauCeti.NumberTheory.NumberField.LocalGlobal.AbsoluteGaloisGroup
 import TauCeti.NumberTheory.NumberField.RestrictedRamification.Cohomology
 import TauCeti.NumberTheory.NumberField.RestrictedRamification.Inertia
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison

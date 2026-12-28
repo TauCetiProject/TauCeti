@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.GoodReduction.AbelianVariety
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.AlgebraicGeometry.AbelianScheme.SpreadingOut
@@ -73,23 +72,29 @@ theorem hasGoodModel_adicCompletion_of_baseChange_iso {A : AbelianVariety K} {f 
         HeightOneSpectrum.algebraMap_adicCompletionIntegers_apply]
       exact (RingHom.congr_fun hg' f).symm
     rwa [hgf] at hf
-  let j : Spec (.of 𝒪[v.adicCompletion K]) ⟶ Spec (.of (Localization.Away f)) :=
-    Spec.map (CommRingCat.ofHom (IsLocalization.Away.lift f hg))
-  let s : Spec (.of (v.adicCompletion K)) ⟶ Spec (.of 𝒪[v.adicCompletion K]) :=
-    Spec.map (CommRingCat.ofHom (algebraMap 𝒪[v.adicCompletion K] (v.adicCompletion K)))
-  let t : Spec (.of (v.adicCompletion K)) ⟶ Spec (.of K) :=
-    Spec.map (CommRingCat.ofHom (algebraMap K (v.adicCompletion K)))
-  -- the two maps `Spec K_v → Spec R[1/f]` agree, since they agree after composing with the open
-  -- immersion into `Spec R`
-  have hcomm : s ≫ j = t ≫ k := by
-    rw [← cancel_mono (Spec.algebraMap R (Localization.Away f)), Category.assoc, Category.assoc, hk,
-      ← Spec.map_comp, ← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
-      ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp, IsLocalization.Away.lift_comp,
-      ← IsScalarTower.algebraMap_eq, hg']
-  exact (hasGoodModel_def _ _).2 ⟨B.baseChange j, ⟨AbelianScheme.toOverFunctor.mapIso
-    (B.baseChangeCompIsoOfEq s hcomm ≪≫ (B.baseChangeCompIsoOfEq t rfl).symm ≪≫
-      (AbelianScheme.baseChangeFunctor t).mapIso e ≪≫
-        eqToIso (AbelianScheme.ofAbelianVariety_baseChange A _).symm)⟩⟩
+  -- `K` and `𝒪[K_v]` as algebras over `R[1/f]`, through `k` and through the inverse of `f`
+  let _ : Algebra (Localization.Away f) K := (Spec.preimage k).hom.toAlgebra
+  let _ : Algebra (Localization.Away f) 𝒪[v.adicCompletion K] :=
+    (IsLocalization.Away.lift f hg).toAlgebra
+  let _ : Algebra (Localization.Away f) (v.adicCompletion K) :=
+    ((algebraMap K (v.adicCompletion K)).comp (algebraMap (Localization.Away f) K)).toAlgebra
+  have hk' : Spec.map (CommRingCat.ofHom (algebraMap (Localization.Away f) K)) = k :=
+    Spec.map_preimage k
+  have hkR : (algebraMap (Localization.Away f) K).comp (algebraMap R (Localization.Away f)) =
+      algebraMap R K := by
+    rw [← hk', ← Spec.map_comp] at hk
+    exact congrArg CommRingCat.Hom.hom (Spec.map_injective hk)
+  have hgR : (algebraMap (Localization.Away f) 𝒪[v.adicCompletion K]).comp
+      (algebraMap R (Localization.Away f)) = g := IsLocalization.Away.lift_comp f hg
+  have : IsScalarTower (Localization.Away f) K (v.adicCompletion K) := .of_algebraMap_eq' rfl
+  -- the two maps `R[1/f] → K_v` agree, since they agree on `R`
+  have : IsScalarTower (Localization.Away f) 𝒪[v.adicCompletion K] (v.adicCompletion K) :=
+    .of_algebraMap_eq' <| IsLocalization.ringHom_ext (Submonoid.powers f) <| by
+      rw [IsScalarTower.algebraMap_eq (Localization.Away f) K (v.adicCompletion K),
+        RingHom.comp_assoc, RingHom.comp_assoc, hkR, hgR, hg', ← IsScalarTower.algebraMap_eq]
+  have h : A.HasGoodModel (Localization.Away f) :=
+    hasGoodModel_iff_exists_baseChange_iso.2 ⟨B, by rw [hk']; exact ⟨e⟩⟩
+  exact h.baseChange 𝒪[v.adicCompletion K] (v.adicCompletion K)
 
 variable (R) in
 /-- **Good reduction at almost all primes.** Let `R` be a Dedekind domain with fraction field `K`

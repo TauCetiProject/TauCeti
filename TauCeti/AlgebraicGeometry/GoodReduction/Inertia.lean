@@ -79,19 +79,18 @@ theorem HasGoodModel.map_eq_self_of_zsmul_map_eq (h : A.HasGoodModel R) {n : ℤ
     (hσ : ∀ y, σ (algebraMap O M y) = algebraMap O M (σO y))
     (hres : ∀ y, σO y - y ∈ IsLocalRing.maximalIdeal O) {P : A.Points M}
     (hP : n • Points.map σ P = n • P) : Points.map σ P = P := by
-  obtain ⟨𝒜, h𝒜⟩ := h.exists_injective_monoidHom
-  obtain ⟨Φ, hΦ, hΦσ⟩ := h𝒜 M
+  obtain ⟨𝒜, Φ, hΦ⟩ := h.exists_mulEquiv_points
   -- `σ P / P` is killed by `n`
   have hP' : ((specOverMap σ ≫ P.toMul) / P.toMul) ^ n = 1 := by
     have h0 : n • (Points.map σ P - P) = 0 := by rw [zsmul_sub, hP, sub_self]
     have h1 := congrArg Additive.toMul h0
     rwa [toMul_zsmul, toMul_sub, toMul_zero, Points.toMul_map] at h1
-  have key : specOverMap (σ.restrictScalars R) ≫ Φ P.toMul = Φ P.toMul := by
+  have key : specOverMap (σ.restrictScalars R) ≫ Φ M P.toMul = Φ M P.toMul := by
     refine 𝒜.specOverMap_comp_eq_self_of_zpow_eq_one hn (σ.restrictScalars R) σO hσ hres ?_
-    rw [← hΦσ, ← map_div, ← map_zpow, hP', map_one]
+    rw [← hΦ, ← map_div, ← map_zpow, hP', map_one]
   refine Additive.toMul.injective ?_
   rw [Points.toMul_map]
-  exact hΦ ((hΦσ _ _).trans key)
+  exact (Φ M).injective ((hΦ M M σ _).trans key)
 
 end ValuationRing
 
