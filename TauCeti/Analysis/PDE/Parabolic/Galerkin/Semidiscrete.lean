@@ -131,8 +131,7 @@ theorem IsSemidiscreteSolution.topologicalClosure (hu : IsSemidiscreteSolution �
     IsSemidiscreteSolution ι A S.topologicalClosure f u := by
   refine isSemidiscreteSolution_iff.2 ⟨fun t ht ↦ S.le_topologicalClosure (hu.mem_trial t ht),
     hu.differentiableOn, fun t ht v hv ↦ ?_⟩
-  refine closure_minimal (s := (S : Set V)) (fun w hw ↦ hu.equation t ht w hw)
-    (isClosed_eq ?_ ?_) hv
+  refine Set.EqOn.closure (s := (S : Set V)) (fun w hw ↦ hu.equation t ht w hw) ?_ ?_ hv
   · exact (continuous_const.inner ι.continuous).add (A (u t)).continuous
   · exact continuous_const.inner ι.continuous
 

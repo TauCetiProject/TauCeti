@@ -92,8 +92,8 @@ theorem IsPivotProjection.topologicalClosure [TopologicalSpace V] [ContinuousAdd
     IsPivotProjection (ι : V →ₗ[𝕜] H) S.topologicalClosure g p where
   mem := S.le_topologicalClosure hp.mem
   inner_eq {χ} hχ := by
-    refine closure_minimal (s := (S : Set V)) (fun v hv ↦ hp.inner_eq hv)
-      (isClosed_eq ?_ ?_) hχ <;> exact continuous_const.inner ι.continuous
+    refine Set.EqOn.closure (s := (S : Set V)) (fun v hv ↦ hp.inner_eq hv) ?_ ?_ hχ <;>
+      exact continuous_const.inner ι.continuous
 
 /-- If `Th u` lies in the pivot image of the trial space, pairing `T u` with the pivot
 defect of `g` is bounded by the operator difference `T - Th`. -/

@@ -28,7 +28,8 @@ estimate `ContinuousLinearMap.abs_inner_sub_inner_endpoints_le_of_apply_deriv_ad
 If the initial value is `x(0) = T g`, `TauCeti.norm_semidiscrete_sub_le_of_eq_apply` bounds the
 error by `3 ‖Tₕ - T‖ ‖g‖`, uniformly in `t ≥ 0` and for any trial space with a solution map. The
 error solves `Tₕ e' + e = (T - Tₕ) x'` with `Tₕ e(0) = 0`, and the smoothing bounds
-`‖x'(t)‖ ≤ ‖g‖`, `t ‖x''(t)‖ ≤ ‖g‖` control the right-hand side in
+`‖x'(t)‖ ≤ ‖g‖`, `t ‖x''(t)‖ ≤ ‖g‖` control the right-hand side
+(`ContinuousLinearMap.differentiableAt_apply_deriv_and_norm_le_of_eq_apply`) in
 `TauCeti.mul_norm_sq_le_of_errorEquation`.
 
 ## References
@@ -145,32 +146,6 @@ theorem norm_semidiscrete_sub_le [FiniteDimensional ℝ S]
   simpa only [innerSL_apply_apply, Real.norm_eq_abs] using
     abs_inner_semidiscrete_sub_le hU hUh hpos hxc hxd hxe huh hπ w ht
 
-/-- The defect `ρ = (T - Tₕ) x'` of a solution of `T x' + x = 0` starting at `T g`, in the equation
-with `Tₕ` in place of `T`: it is differentiable at positive times, and both `‖ρ(s)‖` and
-`s ‖ρ'(s)‖` are at most `‖T - Tₕ‖ ‖g‖`. -/
-private theorem differentiableAt_defect_and_norm_le {T : H →L[ℝ] H} (Th : H →L[ℝ] H)
-    (hTc : IsCompactOperator T) (hTp : T.IsPositive) {x : ℝ → H} (hxc : ContinuousOn x (Ici 0))
-    (hxd : ∀ s > 0, DifferentiableAt ℝ x s) (hxe : ∀ s > 0, T (deriv x s) + x s = 0)
-    {g : H} (hg : x 0 = T g) {s : ℝ} (hs : 0 < s) :
-    DifferentiableAt ℝ (fun r ↦ (T - Th) (deriv x r)) s ∧
-      ‖(T - Th) (deriv x s)‖ ≤ ‖T - Th‖ * ‖g‖ ∧
-      s * ‖deriv (fun r ↦ (T - Th) (deriv x r)) s‖ ≤ ‖T - Th‖ * ‖g‖ := by
-  have hdd : DifferentiableAt ℝ (deriv x) s := by
-    simpa only [iteratedDeriv_one] using
-      (differentiableAt_iteratedDeriv_and_norm_le_of_apply_deriv_add_eq_zero
-        hTc hTp hxc hxd hxe 1 hs).1
-  have hρ := (T - Th).hasFDerivAt.comp_hasDerivAt s hdd.hasDerivAt
-  have h (n : ℕ) := norm_iteratedDeriv_succ_le_of_apply_deriv_add_eq_zero
-    hTc hTp hxc hxd hxe hg n hs
-  have h1 : ‖deriv (deriv x) s‖ ≤ s⁻¹ * ‖g‖ := by
-    simpa [iteratedDeriv_succ, iteratedDeriv_zero] using h 1
-  refine ⟨hρ.differentiableAt, (T - Th).le_opNorm_of_le (by simpa [iteratedDeriv_one] using h 0),
-    ?_⟩
-  calc
-    _ ≤ s * (‖T - Th‖ * (s⁻¹ * ‖g‖)) :=
-      mul_le_mul_of_nonneg_left (hρ.deriv ▸ (T - Th).le_opNorm_of_le h1) hs.le
-    _ = _ := by field_simp
-
 /-- **Smooth initial data.** For a nonnegative form with continuous and discrete solution maps and
 a complete pivot space, let the exact inverse evolution start at `x 0 = T g`, where `T` is the
 pivot composition of the continuous solution map. Then the homogeneous semidiscrete evolution
@@ -192,7 +167,7 @@ theorem norm_semidiscrete_sub_le_of_eq_apply
   obtain ⟨hyc, hyd, hye⟩ := huh.continuousOn_and_apply_deriv_add_eq hUh
   simp only [Pi.zero_apply, map_zero] at hye
   have hec : ContinuousOn (y - x) (Ici 0) := hyc.sub hxc
-  have hρ (s : ℝ) (hs : 0 < s) := differentiableAt_defect_and_norm_le Th
+  have hρ (s : ℝ) (hs : 0 < s) := differentiableAt_apply_deriv_and_norm_le_of_eq_apply (T - Th)
     (P.isCompactOperator.comp_clm U) (hU.isPositive_inclusion_comp fun z _ ↦ hpos z)
     hxc hxd hxe hg hs
   have heq (s : ℝ) (hs : 0 < s) :
