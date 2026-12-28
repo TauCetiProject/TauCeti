@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.Asymptotics.SecondOrder
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Rpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
+import TauCeti.Probability.Distributions.Steinhaus.Holomorphic
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -20,7 +21,10 @@ import TauCeti.RingTheory.Binomial
 
 For a uniform phase `z` (`TauCeti.Probability.phaseLaw`) and vectors `x`, `y` of a nonzero
 complex normed space, the dilation `x + z • y ↦ x + ρ z • y` is contractive from `Lᵖ` to `L^q`,
-`0 < p < q`, exactly when `ρ ^ 2 * q ≤ p`. This file proves that the condition is necessary.
+`0 < p < q`, exactly when `ρ ^ 2 * q ≤ p`. This file proves that the condition is necessary, and
+that it is sufficient when `q = k p` for a natural number `k`
+(`TauCeti.Probability.eLpNorm_add_mul_smul_phaseLaw_natCast_mul_le`). The sufficiency is the
+contractivity of dilations of holomorphic functions on the unit disc, applied to `x + z • y`.
 
 On the complex line through a unit vector the affine function `1 + t z` has moments
 `𝔼 |1 + t z| ^ p = 1 + p ^ 2 / 4 * t ^ 2 + O(t ^ 3)`
@@ -184,5 +188,16 @@ theorem sq_mul_le_of_eLpNorm_add_mul_smul_phaseLaw_le {E : Type*} [SeminormedAdd
   have := (isLittleO_eLpNorm_one_add_mul_phaseLaw_sub hp).sq_mul_le_of_le
     (isLittleO_eLpNorm_one_add_mul_phaseLaw_sub hq) (.of_forall hle)
   linarith
+
+/-- **Affine phase estimate at integer ratios of the exponents.** For vectors `x`, `y` of a complex
+normed space, a uniform phase `z`, a natural number `k ≥ 1` and `k ‖c‖ ^ 2 ≤ 1`, the `L^(k p)` norm
+of `x + (c z) • y` is at most the `Lᵖ` norm of `x + z • y`, for every exponent `p`. -/
+theorem eLpNorm_add_mul_smul_phaseLaw_natCast_mul_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {k : ℕ} (hk : k ≠ 0) {c : ℂ} (hc : k * ‖c‖ ^ 2 ≤ 1) (p : ENNReal)
+    (x y : E) :
+    eLpNorm (fun z : ℂ ↦ x + (c * z) • y) (k * p) phaseLaw ≤
+      eLpNorm (fun z : ℂ ↦ x + z • y) p phaseLaw :=
+  (show Differentiable ℂ fun z : ℂ ↦ x + z • y by
+    fun_prop).diffContOnCl.eLpNorm_comp_mul_phaseLaw_le hk hc p
 
 end TauCeti.Probability

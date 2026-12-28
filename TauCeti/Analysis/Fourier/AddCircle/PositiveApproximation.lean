@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Fourier.AddCircle
 
 /-!
@@ -12,16 +13,19 @@ public import Mathlib.Analysis.Fourier.AddCircle
 
 A trigonometric polynomial on `AddCircle T` is written `x ↦ ∑ n ∈ s, a n * fourier n x` with
 complex coefficients `a`; its real part is a real trigonometric polynomial. This file records
-two approximation statements for such real parts.
+three approximation statements for such real parts.
 
 * `ContinuousMap.exists_abs_re_sum_fourier_sub_lt`: every real continuous function is a uniform
   limit of real parts of trigonometric polynomials. This is the real form of the Stone–Weierstrass
   density `AddCircle.span_fourier_closure_eq_top`.
+* `ContinuousMap.exists_abs_re_polynomial_eval_sub_lt`: the same with real parts of polynomials
+  `Q z` in the circle variable `z = toCircle x`. Such a real part is the boundary value of a
+  harmonic function on the disc, and of the logarithm of the modulus of `exp Q`.
 * `MeasureTheory.MemLp.exists_pos_re_sum_fourier_eLpNorm_sub_lt`: for `p < ∞`, every almost
   everywhere nonnegative function in `Lᵖ` of a finite measure is an `Lᵖ` limit of everywhere
   strictly positive real trigonometric polynomials.
 
-The second statement supplies the approximation needed to extend inequalities from strictly
+The last statement supplies the approximation needed to extend inequalities from strictly
 positive smooth data to nonnegative `Lᵖ` data, when the inequalities are stable under the relevant
 limits. One application is hypercontractivity obtained from a logarithmic Sobolev inequality.
 
@@ -34,7 +38,7 @@ limits. One application is hypercontractivity obtained from a logarithmic Sobole
 public section
 
 open MeasureTheory
-open scoped ENNReal
+open scoped ComplexConjugate ENNReal Polynomial
 
 variable {T : ℝ} [Fact (0 < T)]
 
@@ -58,6 +62,23 @@ theorem exists_abs_re_sum_fourier_sub_lt (g : C(AddCircle T, ℝ)) {ε : ℝ} (h
   refine lt_of_le_of_lt ?_ hx
   simpa [gℂ, Finsupp.sum, FunLike.coe_sum] using
     Complex.abs_re_le_norm ((c.sum fun i a ↦ a • AddCircle.fourier i) x - (g x : ℂ))
+
+/-- Every real continuous function on `AddCircle T` is uniformly approximated by real parts of
+polynomials in the variable `z = toCircle x` of the unit circle. -/
+theorem exists_abs_re_polynomial_eval_sub_lt (g : C(AddCircle T, ℝ)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ Q : ℂ[X], ∀ x, |(Q.eval (AddCircle.toCircle x : ℂ)).re - g x| < ε := by
+  obtain ⟨s, a, h⟩ := g.exists_abs_re_sum_fourier_sub_lt hε
+  -- On the circle, `a z⁻ⁿ` and `conj a zⁿ` have the same real part.
+  refine ⟨∑ n ∈ s, .C (if 0 ≤ n then a n else conj (a n)) * .X ^ n.natAbs, fun x ↦ ?_⟩
+  convert h x using 3
+  simp only [Polynomial.eval_finsetSum, Complex.re_sum]
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  rcases le_or_gt 0 n with hn | hn
+  · lift n to ℕ using hn
+    simp [AddCircle.fourier_apply, AddCircle.toCircle_nsmul]
+  · obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = -m := ⟨n.natAbs, by omega⟩
+    rw [ite_eq_right (by omega), AddCircle.fourier_neg, ← Complex.conj_re (a _ * _)]
+    simp [AddCircle.fourier_apply, AddCircle.toCircle_nsmul]
 
 end ContinuousMap
 
