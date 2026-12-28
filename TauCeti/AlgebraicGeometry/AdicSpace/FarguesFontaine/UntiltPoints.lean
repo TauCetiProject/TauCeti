@@ -132,6 +132,7 @@ def spaYComap (g : WittVector p R →+* T.plus) (hg : Continuous g)
 /-- **`spaYComap` lifts the comap morphism.** Composing `spaYComap g` with the inclusion
 `𝒴 ⊆ Spa(𝕎 R, 𝕎 R)` gives the morphism `Spa(B, B⁺) ⟶ Spa(𝕎 R, 𝕎 R)` induced by `g`; as the
 inclusion is a monomorphism, this determines `spaYComap g`. -/
+@[simp, reassoc]
 theorem spaYComap_comp_ofRestrict (g : WittVector p R →+* T.plus) (hg : Continuous g)
     (hp : IsUnit (p : B)) (hϖ : IsUnit (g (teichmuller p ϖ) : B)) :
     spaYComap P hI hT hsheaf g hg hp hϖ ≫
@@ -159,6 +160,7 @@ theorem spaYComap_base_val (g : WittVector p R →+* T.plus) (hg : Continuous g)
 /-- **Naturality in the source.** Precomposing `spaYComap g` with the morphism
 `Spa(C, C⁺) ⟶ Spa(B, B⁺)` induced by a morphism of Huber pairs `ψ : (B, B⁺) → (C, C⁺)` gives the
 morphism of `ψ ∘ g`. -/
+@[reassoc]
 theorem presentationLimitPreAdicSpacePairComap_comp_spaYComap {C : Type v} [CommRing C]
     [TopologicalSpace C] [IsTopologicalRing C] [IsHuberRing C] {U : Pair C}
     {P'' : PairOfDefinition C} (hU : P''.ringOfDefinition ≤ U.plus)
@@ -220,41 +222,35 @@ private theorem homRingHom_mem_plus
   presentationLimitHomRingHom_mem_plus P ⊤ _ le_top P' T.plus _ hT
     T.isRingOfIntegralElements.isOpen _ (Subring.mem_top a)
 
-include hsheaf in
 /-- A morphism `Spa(B, B⁺) ⟶ 𝒴` is pullback of valuations along its ring homomorphism. -/
 private theorem comap_homRingHom
     (f : presentationLimitPreAdicSpace P' T.plus
       T.isRingOfIntegralElements.isPowerBounded_of_mem hT ⟶ spaYPreAdicSpace P hI)
     (x : presentationLimitPreAdicSpace P' T.plus
       T.isRingOfIntegralElements.isPowerBounded_of_mem hT) :
-    comap (homRingHom P hI hT f) (x : spa T.plus).val = (f.base x).val := by
-  have h := presentationLimitPreAdicSpaceComap_presentationLimitHomRingHom P ⊤ _ le_top P' T.plus
-    _ hT hsheaf (f ≫ (spaPreAdicSpace P hI).ofRestrict (isOpenEmbedding_spaYInclusion p ϖ))
-    (fun a _ ↦ homRingHom_mem_plus P hI hT f a)
-  have h' := congrArg (fun k ↦ (k.base x : spa (⊤ : Subring (WittVector p R))).val) h
+    comap (homRingHom P hI hT f) (x : spa T.plus).val = (f.base x).val :=
   -- the point map of a composite is the composite of the point maps by definition
-  refine Eq.trans ?_ (h'.trans (spaYInclusion_apply_val ϖ _))
-  exact (presentationLimitPreAdicSpaceComap_base_val ..).symm
+  (base_eq_comap_presentationLimitHomRingHom P ⊤ _ le_top P' T.plus _ hT
+    (f ≫ (spaPreAdicSpace P hI).ofRestrict (isOpenEmbedding_spaYInclusion p ϖ)) x).symm.trans
+    (spaYInclusion_apply_val ϖ _)
 
-include hsheaf in
 private theorem isUnit_homRingHom
     (f : presentationLimitPreAdicSpace P' T.plus
       T.isRingOfIntegralElements.isPowerBounded_of_mem hT ⟶ spaYPreAdicSpace P hI)
     {a : WittVector p R} (ha : ∀ v ∈ spaY p ϖ, a ∉ v.supp) : IsUnit (homRingHom P hI hT f a) := by
   refine (isUnit_iff_forall_mem_spa_notMem_supp T.plus
     T.isRingOfIntegralElements.le_powerBoundedSubring _).mpr fun v hv ↦ ?_
-  have h := ha _ ((comap_homRingHom P hI hT hsheaf f ⟨v, hv⟩).symm ▸ (f.base ⟨v, hv⟩).property)
+  have h := ha _ ((comap_homRingHom P hI hT f ⟨v, hv⟩).symm ▸ (f.base ⟨v, hv⟩).property)
   rwa [supp_comap, Ideal.mem_comap] at h
 
-include hsheaf in
-/-- **Characteristic `p` is excluded**: if a complete Huber pair `(B, B⁺)` with sheafy
-`Spa(B, B⁺)` admits a morphism `Spa(B, B⁺) ⟶ 𝒴`, then `p` is a unit of `B`. In particular a
-nonzero ring of characteristic `p` admits none. -/
+/-- **Characteristic `p` is excluded**: if a complete Huber pair `(B, B⁺)` admits a morphism
+`Spa(B, B⁺) ⟶ 𝒴`, then `p` is a unit of `B`. In particular a nonzero ring of characteristic `p`
+admits none. -/
 theorem isUnit_natCast_of_hom_spaYPreAdicSpace
     (f : presentationLimitPreAdicSpace P' T.plus
       T.isRingOfIntegralElements.isPowerBounded_of_mem hT ⟶ spaYPreAdicSpace P hI) :
     IsUnit (p : B) := by
-  simpa using isUnit_homRingHom P hI hT hsheaf f (a := p)
+  simpa using isUnit_homRingHom P hI hT f (a := p)
     fun v hv ↦ ((mem_spaY_iff p ϖ v).mp hv).2.1
 
 /-- **Morphisms into `𝒴` are ring homomorphisms.** Let `(B, B⁺)` be a complete Hausdorff Huber
@@ -268,7 +264,7 @@ def spaYHomEquiv (hp : IsUnit (p : B)) :
       {g : WittVector p R →+* T.plus // Continuous g ∧ IsUnit (g (teichmuller p ϖ) : B)} where
   toFun f := ⟨(homRingHom P hI hT f).codRestrict T.plus (homRingHom_mem_plus P hI hT f),
     (continuous_presentationLimitHomRingHom ..).subtype_mk _,
-    isUnit_homRingHom P hI hT hsheaf f fun v hv ↦ ((mem_spaY_iff p ϖ v).mp hv).2.2⟩
+    isUnit_homRingHom P hI hT f fun v hv ↦ ((mem_spaY_iff p ϖ v).mp hv).2.2⟩
   invFun g := spaYComap P hI hT hsheaf g.val g.property.1 hp g.property.2
   left_inv f := by
     have := PreAdicSpace.IsOpenImmersion.ofRestrict (spaPreAdicSpace P hI)
@@ -323,7 +319,7 @@ theorem comap_spaYHomEquiv_apply (hp : IsUnit (p : B))
       T.isRingOfIntegralElements.isPowerBounded_of_mem hT) :
     comap (T.plus.subtype.comp (spaYHomEquiv P hI hT hsheaf hp f).val) (x : spa T.plus).val =
       (f.base x).val :=
-  comap_homRingHom P hI hT hsheaf f x
+  comap_homRingHom P hI hT f x
 
 end HomEquiv
 
