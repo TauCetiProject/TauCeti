@@ -6,13 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.EvenFunction
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Complex.Trigonometric
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.SineIntegral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.Basic.Real.Sign
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Bounds for the sine integral
@@ -22,8 +28,12 @@ used to truncate Dirichlet-kernel integrals:
 
 * `Si` is odd and continuous, with derivative `sinc`, and tends to `-π / 2` at `-∞`;
 * `|Si x| ≤ Si π` for every real `x`, the first maximum of `Si` being its global maximum;
-* `(cos x - 1) / x ≤ π / 2 - Si x ≤ (1 + cos x) / x` for `x > 0`, so `|π / 2 - Si x| ≤ 2 / x`;
-* `|∫_a^b sin (T v) / v dv| ≤ 2 Si π` for all real `a`, `b` and `T`.
+* `(cos x - 1) / x ≤ π / 2 - Si x ≤ (1 + cos x) / x` for `x > 0`, so `|π / 2 - Si x| ≤ 2 / x`
+  and symmetrically `|Si u - (π / 2) sign u| ≤ 2 / |u|` for all real `u`;
+* `|∫_a^b sin (T v) / v dv| ≤ 2 Si π` for all real `a`, `b` and `T`, and the `L¹` bound
+  `∫_{-T}^{T} |sin (ρ t) / t| dt ≤ 2 (1 + log (ρ T))` for `1 ≤ ρ T`;
+* the truncated Fourier–sine kernel evaluates in terms of `Si`, approximating the indicator
+  `1_{|γ| < ρ}` with error `4 / (π T ||γ| - ρ|)` for `0 ≤ ρ`, `0 < T`, and `|γ| ≠ ρ`.
 
 The two-sided tail bound comes from two monotone comparison functions on `(0, ∞)`:
 `Si x + (cos x - 1) / x` has derivative `(1 - cos x) / x² ≥ 0` and `Si x + (cos x + 1) / x` has
@@ -44,12 +54,21 @@ bounded by its value `Si π` at `π`, which gives the global maximum.
 * `Real.abs_sineIntegral_le`: `|Si x| ≤ Si π`.
 * `Real.abs_sineIntegral_sub_le`: `|Si R - Si x| ≤ 2 / x` for `0 < x ≤ R`.
 * `Real.abs_pi_div_two_sub_sineIntegral_le`: `|π / 2 - Si x| ≤ 2 / x` for `x > 0`.
+* `Real.abs_sineIntegral_sub_pi_div_two_mul_sign_le`: `|Si u - (π / 2) sign u| ≤ 2 / |u|`.
 * `Real.abs_integral_sin_mul_div_le`: `|∫_a^b sin (T v) / v dv| ≤ 2 Si π`.
+* `Real.integral_abs_sin_mul_div_le`: `∫_{-T}^{T} |sin (ρ t) / t| dt ≤ 2 (1 + log (ρ T))` for
+  `1 ≤ ρ T`.
+* `TauCeti.integral_exp_mul_sin_mul_div_eq_sineIntegral`: exact evaluation of
+  `∫_{-T}^{T} e^{i γ t} (sin (ρ t) / t) dt` as `Si ((ρ + γ) T) + Si ((ρ - γ) T)`.
+* `TauCeti.norm_integral_exp_mul_sin_mul_div_pi_sub_ite_le`: indicator approximation
+  `‖∫_{-T}^{T} e^{i γ t} (sin (ρ t) / (π t)) dt - 1_{|γ| < ρ}‖ ≤ 4 / (π T ||γ| - ρ|)`.
 
 ## References
 
 * NIST Digital Library of Mathematical Functions, §6.2 (6.2.19), §6.12 (6.12.5 to 6.12.8) and
   §6.16 (the maxima of `Si`).
+* G. Harman, *Prime-Detecting Sieves*, London Mathematical Society Monographs Series 33,
+  Princeton University Press (2007), Chapter 3.
 -/
 
 public section
@@ -245,6 +264,19 @@ theorem abs_pi_div_two_sub_sineIntegral_le {x : ℝ} (hx : 0 < x) :
   rw [abs_le, neg_div']
   constructor <;> linarith
 
+/-- **Two-sided tail bound for the sine integral**: `|Si u - (π / 2) sign u| ≤ 2 / |u|` for every
+real `u` (at `u = 0`, both sides vanish). -/
+theorem abs_sineIntegral_sub_pi_div_two_mul_sign_le (u : ℝ) :
+    |sineIntegral u - π / 2 * sign u| ≤ 2 / |u| := by
+  rcases lt_trichotomy u 0 with hu | rfl | hu
+  · rw [sign_of_neg hu, abs_of_neg hu]
+    have h := abs_pi_div_two_sub_sineIntegral_le (neg_pos.2 hu)
+    rw [sineIntegral_neg, sub_neg_eq_add, add_comm] at h
+    simpa [mul_neg_one, sub_neg_eq_add] using h
+  · simp
+  · rw [sign_of_pos hu, mul_one, abs_of_pos hu, abs_sub_comm]
+    exact abs_pi_div_two_sub_sineIntegral_le hu
+
 /-! ### The global maximum -/
 
 theorem sineIntegral_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ sineIntegral x := by
@@ -331,4 +363,191 @@ theorem abs_integral_sin_mul_div_le (T a b : ℝ) :
   have h₂ := abs_le.1 (abs_sineIntegral_le (T * a))
   exact abs_le.2 ⟨by linarith [h₁.1, h₂.2], by linarith [h₁.2, h₂.1]⟩
 
+private theorem integral_abs_sin_mul_div_zero_inv_le (ρ : ℝ) :
+    ∫ t in (0 : ℝ)..ρ⁻¹, |sin (ρ * t) / t| ≤ 1 := by
+  rcases le_or_gt ρ 0 with hρ | hρ
+  · rw [intervalIntegral.integral_symm]
+    exact (neg_nonpos.2 (intervalIntegral.integral_nonneg (inv_nonpos.2 hρ) fun _ _ ↦
+      abs_nonneg _)).trans zero_le_one
+  have hmono := intervalIntegral.integral_mono_on (inv_pos.2 hρ).le
+    (intervalIntegrable_sin_mul_div ρ 0 ρ⁻¹).abs (intervalIntegrable_const (c := ρ)) fun t _ ↦ by
+      rcases eq_or_ne t 0 with rfl | ht0
+      · simp [hρ.le]
+      · rw [abs_div, div_le_iff₀ (abs_pos.2 ht0)]
+        simpa [abs_mul, abs_of_pos hρ] using abs_sin_le_abs (x := ρ * t)
+  rw [intervalIntegral.integral_const, smul_eq_mul, sub_zero, inv_mul_cancel₀ hρ.ne'] at hmono
+  exact hmono
+
+private theorem integral_abs_sin_mul_div_inv_le {ρ T : ℝ} (hρ : 0 < ρ) (hinv_le : ρ⁻¹ ≤ T) :
+    ∫ t in ρ⁻¹..T, |sin (ρ * t) / t| ≤ log (ρ * T) := by
+  have hinv_pos : 0 < ρ⁻¹ := inv_pos.2 hρ
+  have hT : 0 < T := hinv_pos.trans_le hinv_le
+  have hint_inv : IntervalIntegrable (fun t : ℝ ↦ t⁻¹) MeasureTheory.volume ρ⁻¹ T :=
+    intervalIntegral.intervalIntegrable_inv (fun t ht ↦ by
+      rw [uIcc_of_le hinv_le] at ht
+      exact (hinv_pos.trans_le ht.1).ne') continuousOn_id
+  have hmono := intervalIntegral.integral_mono_on hinv_le
+    (intervalIntegrable_sin_mul_div ρ ρ⁻¹ T).abs hint_inv fun t ht ↦ by
+      have htpos : 0 < t := hinv_pos.trans_le ht.1
+      rw [abs_div, abs_of_pos htpos, div_eq_mul_inv]
+      exact mul_le_of_le_one_left (inv_nonneg.2 htpos.le) (abs_sin_le_one _)
+  rw [integral_inv_of_pos hinv_pos hT, div_inv_eq_mul, mul_comm T ρ] at hmono
+  exact hmono
+
+/-- **`L¹` bound for the truncated Dirichlet kernel**: whenever `1 ≤ ρ * T`,
+`∫_{-T}^{T} |sin (ρ t) / t| dt ≤ 2 * (1 + log (ρ * T))`. -/
+theorem integral_abs_sin_mul_div_le {ρ T : ℝ} (hρT : 1 ≤ ρ * T) :
+    ∫ t in (-T)..T, |sin (ρ * t) / t| ≤ 2 * (1 + log (ρ * T)) := by
+  have hlog_nonneg : 0 ≤ log (ρ * T) := log_nonneg hρT
+  rcases lt_or_ge T 0 with hTneg | hTnonneg
+  · have hnonpos : ∫ t in (-T)..T, |sin (ρ * t) / t| ≤ 0 := by
+      rw [intervalIntegral.integral_symm]
+      exact neg_nonpos.2 (intervalIntegral.integral_nonneg (by linarith) fun _ _ ↦ abs_nonneg _)
+    exact hnonpos.trans (by positivity)
+  have hT : 0 < T := lt_of_le_of_ne hTnonneg (fun h ↦ by rw [← h, mul_zero] at hρT; linarith)
+  have hρ : 0 < ρ := pos_of_mul_pos_left (zero_lt_one.trans_le hρT) hT.le
+  have hinv_le : ρ⁻¹ ≤ T := (inv_le_iff_one_le_mul₀' hρ).2 hρT
+  have heven : ∫ t in (-T)..T, |sin (ρ * t) / t| = 2 * ∫ t in (0 : ℝ)..T, |sin (ρ * t) / t| := by
+    have h := intervalIntegral.integral_eq_two_smul_of_even
+      (g := fun t ↦ |sin (ρ * t) / t|)
+      (.of_forall fun t ↦ by rw [mul_neg, sin_neg, neg_div_neg_eq]) T
+    rwa [smul_eq_mul] at h
+  rw [heven, ← intervalIntegral.integral_add_adjacent_intervals
+    (intervalIntegrable_sin_mul_div ρ 0 ρ⁻¹).abs (intervalIntegrable_sin_mul_div ρ ρ⁻¹ T).abs]
+  linarith [integral_abs_sin_mul_div_zero_inv_le ρ, integral_abs_sin_mul_div_inv_le hρ hinv_le]
+
 end Real
+
+/-! ### The truncated sine kernel -/
+
+namespace TauCeti
+
+open MeasureTheory
+
+private theorem intervalIntegrable_mul_sin_mul_div {φ : ℝ → ℝ} (hφ : Continuous φ) (ρ a b : ℝ) :
+    IntervalIntegrable (fun t : ℝ ↦ ((φ t * (Real.sin (ρ * t) / t) : ℝ) : ℂ)) volume a b := by
+  have h : IntervalIntegrable (fun t : ℝ ↦ φ t * (Real.sin (ρ * t) / t)) volume a b :=
+    (Real.intervalIntegrable_sin_mul_div ρ a b).continuousOn_mul hφ.continuousOn
+  exact ⟨Complex.ofRealCLM.integrable_comp h.left, Complex.ofRealCLM.integrable_comp h.right⟩
+
+/-- Exact evaluation of the truncated Fourier–sine integral in terms of `Real.sineIntegral`:
+`∫_{-T}^{T} e^{i γ t} (sin (ρ t) / t) dt = Si ((ρ + γ) T) + Si ((ρ - γ) T)`. -/
+theorem integral_exp_mul_sin_mul_div_eq_sineIntegral (γ ρ T : ℝ) :
+    ∫ t in (-T)..T,
+        Complex.exp (Complex.I * ((γ * t : ℝ) : ℂ)) * ((Real.sin (ρ * t) / t : ℝ) : ℂ) =
+      ((Real.sineIntegral ((ρ + γ) * T) + Real.sineIntegral ((ρ - γ) * T) : ℝ) : ℂ) := by
+  have hsplit (t : ℝ) :
+      Complex.exp (Complex.I * ((γ * t : ℝ) : ℂ)) * ((Real.sin (ρ * t) / t : ℝ) : ℂ) =
+        ((Real.cos (γ * t) * (Real.sin (ρ * t) / t) : ℝ) : ℂ) +
+          ((Real.sin (γ * t) * (Real.sin (ρ * t) / t) : ℝ) : ℂ) * Complex.I := by
+    rw [mul_comm Complex.I, Complex.exp_ofReal_mul_I]
+    push_cast
+    ring
+  have hintRe := intervalIntegrable_mul_sin_mul_div
+    (by fun_prop : Continuous fun t ↦ Real.cos (γ * t)) ρ (-T) T
+  have hintIm := (intervalIntegrable_mul_sin_mul_div
+    (by fun_prop : Continuous fun t ↦ Real.sin (γ * t)) ρ (-T) T).mul_const Complex.I
+  simp_rw [hsplit]
+  rw [intervalIntegral.integral_add hintRe hintIm, intervalIntegral.integral_mul_const,
+    intervalIntegral.integral_ofReal, intervalIntegral.integral_ofReal]
+  have him : ∫ t in (-T)..T, Real.sin (γ * t) * (Real.sin (ρ * t) / t) = 0 :=
+    intervalIntegral.integral_eq_zero_of_odd (.of_forall fun t ↦ by
+      simp only [mul_neg, Real.sin_neg]
+      ring) T
+  have hre_pt (t : ℝ) :
+      Real.cos (γ * t) * (Real.sin (ρ * t) / t) =
+        (2 : ℝ)⁻¹ * (Real.sin ((ρ + γ) * t) / t + Real.sin ((ρ - γ) * t) / t) := by
+    have htrig := Real.two_mul_sin_mul_cos (ρ * t) (γ * t)
+    rw [← add_mul, ← sub_mul] at htrig
+    rw [div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv]
+    linear_combination 2⁻¹ * t⁻¹ * htrig
+  have hre : ∫ t in (-T)..T, Real.cos (γ * t) * (Real.sin (ρ * t) / t) =
+      Real.sineIntegral ((ρ + γ) * T) + Real.sineIntegral ((ρ - γ) * T) := by
+    simp_rw [hre_pt]
+    rw [intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_add (Real.intervalIntegrable_sin_mul_div (ρ + γ) (-T) T)
+        (Real.intervalIntegrable_sin_mul_div (ρ - γ) (-T) T),
+      Real.integral_sin_mul_div_eq_sub, Real.integral_sin_mul_div_eq_sub]
+    simp only [mul_neg, Real.sineIntegral_neg, sub_neg_eq_add]
+    ring
+  rw [him, hre]
+  simp
+
+private theorem sign_add_sign_div_two_eq_ite {γ ρ T : ℝ}
+    (hρ : 0 < ρ) (hT : 0 < T) (hγ : |γ| ≠ ρ) :
+    (Real.sign ((ρ + γ) * T) + Real.sign ((ρ - γ) * T)) / 2 =
+      if |γ| < ρ then (1 : ℝ) else 0 := by
+  have hne₁ : γ ≠ -ρ := fun h ↦ hγ (by rw [h, abs_neg, abs_of_pos hρ])
+  have hne₂ : γ ≠ ρ := fun h ↦ hγ (by rw [h, abs_of_pos hρ])
+  rw [mul_comm (ρ + γ) T, mul_comm (ρ - γ) T, Real.sign_mul_of_pos hT, Real.sign_mul_of_pos hT,
+    show ρ + γ = -(-ρ - γ) by ring, Real.sign_neg, add_comm, ← sub_eq_add_neg,
+    Real.sign_sub_sub_sign_sub_div_two (a := -ρ) (b := ρ) (by linarith) γ]
+  simp [Set.indicator_apply, Set.mem_Ioo, abs_lt, hne₁, hne₂]
+
+private theorem integral_exp_mul_sin_mul_div_pi (γ ρ T : ℝ) :
+    ∫ t in (-T)..T,
+        Complex.exp (Complex.I * ((γ * t : ℝ) : ℂ)) *
+          ((Real.sin (ρ * t) / (Real.pi * t) : ℝ) : ℂ) =
+      (((Real.sineIntegral ((ρ + γ) * T) +
+          Real.sineIntegral ((ρ - γ) * T)) / Real.pi : ℝ) : ℂ) := by
+  have hpt (t : ℝ) :
+      Complex.exp (Complex.I * ((γ * t : ℝ) : ℂ)) * ((Real.sin (ρ * t) / (Real.pi * t) : ℝ) : ℂ) =
+        (Real.pi : ℂ)⁻¹ *
+          (Complex.exp (Complex.I * ((γ * t : ℝ) : ℂ)) * ((Real.sin (ρ * t) / t : ℝ) : ℂ)) := by
+    rw [div_mul_eq_div_div_swap, div_eq_inv_mul]
+    push_cast
+    ring
+  simp_rw [hpt]
+  rw [intervalIntegral.integral_const_mul, integral_exp_mul_sin_mul_div_eq_sineIntegral]
+  push_cast
+  ring
+
+/-- **Sine-kernel indicator approximation**: for `0 ≤ ρ`, `0 < T`, and `|γ| ≠ ρ`, the truncated
+sine-kernel integral approximates `1_{|γ| < ρ}` with error at most `4 / (π T ||γ| - ρ|)`. -/
+theorem norm_integral_exp_mul_sin_mul_div_pi_sub_ite_le {γ ρ T : ℝ}
+    (hρ : 0 ≤ ρ) (hT : 0 < T) (hγ : |γ| ≠ ρ) :
+    ‖(∫ t in (-T)..T,
+        Complex.exp (Complex.I * ((γ * t : ℝ) : ℂ)) *
+          ((Real.sin (ρ * t) / (Real.pi * t) : ℝ) : ℂ)) -
+      (if |γ| < ρ then (1 : ℂ) else 0)‖ ≤ 4 / (Real.pi * T * |(|γ| - ρ)|) := by
+  rw [integral_exp_mul_sin_mul_div_pi]
+  have hcast :
+      (((Real.sineIntegral ((ρ + γ) * T) + Real.sineIntegral ((ρ - γ) * T)) / Real.pi : ℝ) : ℂ) -
+        (if |γ| < ρ then (1 : ℂ) else 0) =
+      (((Real.sineIntegral ((ρ + γ) * T) + Real.sineIntegral ((ρ - γ) * T)) / Real.pi -
+        (if |γ| < ρ then (1 : ℝ) else 0) : ℝ) : ℂ) := by
+    split_ifs <;> push_cast <;> rfl
+  rw [hcast, Complex.norm_real, Real.norm_eq_abs]
+  rcases hρ.eq_or_lt with rfl | hρpos
+  · simp only [zero_add, zero_sub, neg_mul, Real.sineIntegral_neg, add_neg_cancel, zero_div,
+      not_lt.2 (abs_nonneg γ), ↓reduceIte, sub_zero, abs_zero]
+    positivity
+  have hdiff :
+      (Real.sineIntegral ((ρ + γ) * T) + Real.sineIntegral ((ρ - γ) * T)) / Real.pi -
+        (if |γ| < ρ then (1 : ℝ) else 0) =
+      ((Real.sineIntegral ((ρ + γ) * T) - Real.pi / 2 * Real.sign ((ρ + γ) * T)) +
+        (Real.sineIntegral ((ρ - γ) * T) - Real.pi / 2 * Real.sign ((ρ - γ) * T))) / Real.pi := by
+    rw [← sign_add_sign_div_two_eq_ite hρpos hT hγ]
+    field_simp [Real.pi_ne_zero]
+    ring
+  have hgap : 0 < |(|γ| - ρ)| := abs_pos.2 (sub_ne_zero.2 hγ)
+  have hle₁ : |(|γ| - ρ)| ≤ |ρ + γ| := by
+    have h := abs_abs_sub_abs_le_abs_sub (-γ) ρ
+    rwa [abs_neg, abs_of_pos hρpos, show -γ - ρ = -(ρ + γ) by ring, abs_neg] at h
+  have hle₂ : |(|γ| - ρ)| ≤ |ρ - γ| := by
+    simpa [abs_of_pos hρpos, abs_sub_comm] using abs_abs_sub_abs_le_abs_sub γ ρ
+  have h₁ := Real.abs_sineIntegral_sub_pi_div_two_mul_sign_le ((ρ + γ) * T)
+  have h₂ := Real.abs_sineIntegral_sub_pi_div_two_mul_sign_le ((ρ - γ) * T)
+  rw [abs_mul, abs_of_pos hT] at h₁ h₂
+  rw [hdiff, abs_div, abs_of_pos Real.pi_pos]
+  calc
+    _ ≤ (2 / (|(|γ| - ρ)| * T) + 2 / (|(|γ| - ρ)| * T)) / Real.pi := by
+          gcongr
+          refine (abs_add_le _ _).trans (add_le_add (h₁.trans ?_) (h₂.trans ?_)) <;>
+            exact div_le_div_of_nonneg_left (by norm_num) (mul_pos hgap hT)
+              (mul_le_mul_of_nonneg_right (by assumption) hT.le)
+    _ = 4 / (Real.pi * T * |(|γ| - ρ)|) := by
+          field_simp [Real.pi_ne_zero]
+          ring
+
+end TauCeti
