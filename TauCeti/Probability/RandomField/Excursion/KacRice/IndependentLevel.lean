@@ -11,8 +11,7 @@ public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Covariance
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
-import TauCeti.MeasureTheory.MeasurableSpace.Projection
+import TauCeti.MeasureTheory.Function.AreaFormula.Parametric
 import TauCeti.Probability.Distributions.Gaussian.Tilted
 
 /-!
@@ -25,8 +24,9 @@ with density `p`. The expected number of solutions `t` of `F t X = ξ` in a Bore
 `∫_B E[|det DF(t, X)| p(F t X)] dt`.
 
 This is the Kac–Rice formula for the zeros of the random field `F t X - ξ`. The independence of the
-level makes it a consequence of Tonelli's theorem and the area formula with multiplicity: for each
-value of `X`, averaging the number of solutions over the level is the area formula. So, unlike the
+level makes it a consequence of the area formula for a measurable family of maps
+(`TauCeti.setLIntegral_lintegral_abs_det_fderiv_mul_comp_eq_lintegral_encard_mul`): for each value
+of `X`, averaging the number of solutions over the level is the area formula. So, unlike the
 Kac–Rice formula at a fixed level, it needs only that almost every map `F · x` is differentiable at
 the points of `B`. There is no hypothesis on the critical points, on the boundary of `B` or on the
 modulus of continuity of the derivative, and both sides may be infinite.
@@ -37,8 +37,8 @@ condition on the boundary of that set is needed. Taking the derivatives with pos
 or, for a gradient field, with a given number of negative eigenvalues counts solutions by type.
 
 On the line, let `η` be centred Gaussian with nonzero variance and independent of `X`, and let the
-value and derivative of `G · X` be jointly Gaussian and centred at each point. Then the zeros of
-`t ↦ η + G t X` have intensity `π⁻¹ (A C - D²)^(1/2) / A`, where `A = Var (η + G t X)`,
+value and derivative of `G · X` be jointly Gaussian and centred at almost every point. Then the
+zeros of `t ↦ η + G t X` have intensity `π⁻¹ (A C - D²)^(1/2) / A`, where `A = Var (η + G t X)`,
 `C = Var G'(t, X)` and `D = cov(G t X, G'(t, X))`, and the zeros with positive derivative have half
 that intensity. This covers a random linear combination of functions, or a random power series,
 whose coefficient of the constant function `1` is independent of the others.
@@ -77,118 +77,12 @@ section Level
 variable {Ω 𝓧 E : Type*} [MeasurableSpace Ω] [MeasurableSpace 𝓧] [NormedAddCommGroup E]
   [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-/-- The set of triples `(t, x, y)` with `t ∈ B`, `F t x = y` and `(t, x) ∈ A` is measurable. -/
-private theorem measurableSet_solutions {F : E → 𝓧 → E} (hF : Measurable (uncurry F)) {B : Set E}
-    (hB : MeasurableSet B) {A : Set (E × 𝓧)} (hA : MeasurableSet A) :
-    MeasurableSet {q : E × (𝓧 × E) | q.1 ∈ B ∧ F q.1 q.2.1 = q.2.2 ∧ (q.1, q.2.1) ∈ A} :=
-  (measurable_fst hB).inter <| (measurableSet_eq_fun
-    (hF.comp (measurable_fst.prodMk (measurable_fst.comp measurable_snd)))
-    (measurable_snd.comp measurable_snd)).inter
-      (hA.preimage (measurable_fst.prodMk (measurable_fst.comp measurable_snd)))
-
-/-- The derivative `DF(t, x)` is almost everywhere measurable in `(t, x)`. -/
-private theorem aemeasurable_uncurry_fderiv {ν : Measure 𝓧} {F : E → 𝓧 → E}
-    (hF : Measurable (uncurry F)) {B : Set E} (hB : MeasurableSet B)
-    (hd : ∀ᵐ x ∂ν, ∀ t ∈ B, DifferentiableAt ℝ (fun s ↦ F s x) t) :
-    AEMeasurable (fun q : E × 𝓧 ↦ fderiv ℝ (fun s ↦ F s q.2) q.1) ((volume.restrict B).prod ν) := by
-  have hdiff : ∀ᵐ q ∂ν.prod (volume.restrict B), DifferentiableAt ℝ (fun s ↦ F s q.1) q.2 := by
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hd,
-      Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem hB)] with q h₁ h₂ using h₁ _ h₂
-  exact (aestronglyMeasurable_uncurry_fderiv_of_ae_differentiableAt (f := fun x t ↦ F t x)
-    (hF.comp measurable_swap).stronglyMeasurable hdiff).prod_swap.aemeasurable
-
-/-- The integrand `|det DF(t, x)| p(F t x)` is almost everywhere measurable in `(t, x)`. -/
-private theorem aemeasurable_abs_det_fderiv_mul {ν : Measure 𝓧} {p : E → ℝ≥0∞}
-    (hp : Measurable p) {F : E → 𝓧 → E} (hF : Measurable (uncurry F)) {B : Set E}
+/-- Almost every map of the family is differentiable at almost every point of `B`, jointly. -/
+private theorem ae_prod_differentiableAt {ν : Measure 𝓧} {F : E → 𝓧 → E} {B : Set E}
     (hB : MeasurableSet B) (hd : ∀ᵐ x ∂ν, ∀ t ∈ B, DifferentiableAt ℝ (fun s ↦ F s x) t) :
-    AEMeasurable (fun q : E × 𝓧 ↦
-      ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s q.2) q.1).det| * p (F q.1 q.2))
-      ((volume.restrict B).prod ν) := by
-  have hD := aemeasurable_uncurry_fderiv hF hB hd
-  exact ((continuous_abs.comp ContinuousLinearMap.continuous_det).measurable.comp_aemeasurable
-    hD).ennreal_ofReal.mul (hp.comp hF).aemeasurable
-
-/-- The Kac–Rice formula at an independent level, for the product of the law `ν` of the index and
-the law of the level, and for a measurable set `A` of pairs of a point and an index. -/
-private theorem lintegral_encard_prod_of_measurableSet {ν : Measure 𝓧} [SFinite ν] {p : E → ℝ≥0∞}
-    (hp : Measurable p) {F : E → 𝓧 → E} (hF : Measurable (uncurry F)) {B : Set E}
-    (hB : MeasurableSet B) (hd : ∀ᵐ x ∂ν, ∀ t ∈ B, DifferentiableAt ℝ (fun s ↦ F s x) t)
-    {A : Set (E × 𝓧)} (hA : MeasurableSet A) :
-    ∫⁻ z, ({t ∈ B | F t z.1 = z.2 ∧ (t, z.1) ∈ A}.encard : ℝ≥0∞) ∂ν.prod (volume.withDensity p) =
-      ∫⁻ t in B, ∫⁻ x, ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s x) t).det| * p (F t x) *
-        A.indicator 1 (t, x) ∂ν := by
-  -- The count is almost everywhere measurable in `(x, y)`, so Tonelli's theorem applies to it.
-  have hs := measurableSet_solutions hF hB hA
-  have hAx (x : 𝓧) : MeasurableSet {t | (t, x) ∈ A} := hA.preimage measurable_prodMk_right
-  calc
-    _ = ∫⁻ x, ∫⁻ y, ({t ∈ B | F t x = y ∧ (t, x) ∈ A}.encard : ℝ≥0∞) ∂volume.withDensity p ∂ν :=
-      lintegral_prod _ hs.aemeasurable_encard_section
-    _ = ∫⁻ x, (∫⁻ t in B, ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s x) t).det| * p (F t x) *
-          A.indicator 1 (t, x)) ∂ν := by
-      refine lintegral_congr_ae (hd.mono fun x hx ↦ ?_)
-      have hind (t : E) : ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s x) t).det| * p (F t x) *
-          A.indicator 1 (t, x) = {t | (t, x) ∈ A}.indicator (fun t ↦
-            ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s x) t).det| * p (F t x)) t := by
-        by_cases ht : (t, x) ∈ A <;> simp [ht]
-      have hset (y : E) : {t ∈ B | F t x = y ∧ (t, x) ∈ A} =
-          ({t | (t, x) ∈ A} ∩ B) ∩ (fun t ↦ F t x) ⁻¹' {y} := by
-        ext t
-        simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_singleton_iff]
-        tauto
-      dsimp only
-      simp_rw [hind, hset]
-      rw [setLIntegral_indicator (hAx x),
-        setLIntegral_abs_det_fderiv_mul_comp_eq_lintegral_encard_mul
-          ((hAx x).inter hB).nullMeasurableSet (fun t ht ↦ hx t ht.2) hp.aemeasurable,
-        lintegral_withDensity_eq_lintegral_mul₀ hp.aemeasurable]
-      · exact lintegral_congr fun y ↦ mul_comm _ _
-      · refine MeasurableSet.aemeasurable_encard_section (s := {q : E × E |
-          q.1 ∈ {t | (t, x) ∈ A} ∩ B ∧ F q.1 x = q.2})
-          ((measurable_fst ((hAx x).inter hB)).inter (measurableSet_eq_fun ?_ measurable_snd))
-        exact hF.comp (measurable_fst.prodMk measurable_const)
-    _ = _ := (lintegral_lintegral_swap ((aemeasurable_abs_det_fderiv_mul hp hF hB hd).mul
-        ((measurable_one.indicator hA).aemeasurable))).symm
-
-/-- The Kac–Rice formula at an independent level, for the product of the law `ν` of the index and
-the law of the level, and for a null-measurable set `A` of pairs of a point and an index. -/
-private theorem aemeasurable_and_lintegral_encard_prod {ν : Measure 𝓧} [SFinite ν] {p : E → ℝ≥0∞}
-    (hp : Measurable p) {F : E → 𝓧 → E} (hF : Measurable (uncurry F)) {B : Set E}
-    (hB : MeasurableSet B) (hd : ∀ᵐ x ∂ν, ∀ t ∈ B, DifferentiableAt ℝ (fun s ↦ F s x) t)
-    {A : Set (E × 𝓧)} (hA : NullMeasurableSet A ((volume.restrict B).prod ν)) :
-    AEMeasurable (fun z : 𝓧 × E ↦ ({t ∈ B | F t z.1 = z.2 ∧ (t, z.1) ∈ A}.encard : ℝ≥0∞))
-      (ν.prod (volume.withDensity p)) ∧
-    ∫⁻ z, ({t ∈ B | F t z.1 = z.2 ∧ (t, z.1) ∈ A}.encard : ℝ≥0∞) ∂ν.prod (volume.withDensity p) =
-      ∫⁻ t in B, ∫⁻ x, ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s x) t).det| * p (F t x) *
-        A.indicator 1 (t, x) ∂ν := by
-  obtain ⟨A', hA', hAA'⟩ := hA
-  -- Outside a measurable null set `N` of pairs, membership in `A` and in `A'` agree.
-  obtain ⟨N, hNsub, hN, hN0⟩ := exists_measurable_superset_of_null (ae_iff.1 hAA'.mem_iff)
-  have hN1 : ∀ᵐ t ∂volume.restrict B, ∀ᵐ x ∂ν, (t, x) ∉ N :=
-    Measure.ae_ae_of_ae_prod (measure_eq_zero_iff_ae_notMem.1 hN0)
-  -- Almost surely no solution belongs to `N`, by the formula for `N`.
-  have hzero : ∀ᵐ z ∂ν.prod (volume.withDensity p), {t ∈ B | F t z.1 = z.2 ∧ (t, z.1) ∈ N} = ∅ := by
-    have h : ∫⁻ z, ({t ∈ B | F t z.1 = z.2 ∧ (t, z.1) ∈ N}.encard : ℝ≥0∞)
-        ∂ν.prod (volume.withDensity p) = 0 := by
-      rw [lintegral_encard_prod_of_measurableSet hp hF hB hd hN]
-      refine lintegral_eq_zero_of_ae_eq_zero (hN1.mono fun t ht ↦ ?_)
-      exact lintegral_eq_zero_of_ae_eq_zero (ht.mono fun x hx ↦ by simp [hx])
-    filter_upwards [(lintegral_eq_zero_iff'
-      (measurableSet_solutions hF hB hN).aemeasurable_encard_section).1 h] with z hz
-    simpa using hz
-  have hcount : (fun z : 𝓧 × E ↦ ({t ∈ B | F t z.1 = z.2 ∧ (t, z.1) ∈ A'}.encard : ℝ≥0∞))
-      =ᵐ[ν.prod (volume.withDensity p)]
-        fun z ↦ ({t ∈ B | F t z.1 = z.2 ∧ (t, z.1) ∈ A}.encard : ℝ≥0∞) := by
-    filter_upwards [hzero] with z hz
-    congr 2
-    ext t
-    refine and_congr_right fun htB ↦ and_congr_right fun htF ↦ ?_
-    have htN : (t, z.1) ∉ N := fun h ↦ (hz ▸ ⟨htB, htF, h⟩ : t ∈ (∅ : Set E))
-    exact (not_not.1 fun h ↦ htN (hNsub h)).symm
-  refine ⟨(measurableSet_solutions hF hB hA').aemeasurable_encard_section.congr hcount, ?_⟩
-  rw [← lintegral_congr_ae hcount, lintegral_encard_prod_of_measurableSet hp hF hB hd hA']
-  refine lintegral_congr_ae (hN1.mono fun t ht ↦ lintegral_congr_ae (ht.mono fun x hx ↦ ?_))
-  have : (t, x) ∈ A ↔ (t, x) ∈ A' := not_not.1 fun h ↦ hx (hNsub h)
-  by_cases h : (t, x) ∈ A' <;> simp [h, this]
+    ∀ᵐ q ∂(volume.restrict B).prod ν, DifferentiableAt ℝ (fun s ↦ F s q.2) q.1 := by
+  filter_upwards [Measure.quasiMeasurePreserving_snd.ae hd,
+    Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem hB)] with q h₁ h₂ using h₁ _ h₂
 
 variable {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → 𝓧} {ξ : Ω → E} {p : E → ℝ≥0∞}
   {F : E → 𝓧 → E} {B : Set E}
@@ -207,9 +101,17 @@ theorem lintegral_encard_levelSet_mem_eq_of_indepFun (hX : AEMeasurable X P) (hp
     ∫⁻ ω, ({t ∈ B | F t (X ω) = ξ ω ∧ (t, X ω) ∈ A}.encard : ℝ≥0∞) ∂P =
       ∫⁻ t in B, ∫⁻ ω, ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s (X ω)) t).det| * p (F t (X ω)) *
         A.indicator 1 (t, X ω) ∂P := by
-  obtain ⟨hm, h⟩ := aemeasurable_and_lintegral_encard_prod hp hF hB hd hA
-  rw [(hind.hasLaw_prod ⟨hX, rfl⟩ hξ).lintegral_comp hm, h]
-  have hH := (aemeasurable_abs_det_fderiv_mul hp hF hB hd).mul (aemeasurable_one.indicator₀ hA)
+  have hm := aemeasurable_encard_fiber_prod hF hB hd hA
+  have hlaw := hind.hasLaw_prod ⟨hX, rfl⟩ hξ
+  rw [prod_withDensity_right hp] at hlaw
+  rw [hlaw.lintegral_comp (hm.mono_ac (withDensity_absolutelyContinuous _ _)),
+    lintegral_withDensity_eq_lintegral_mul₀ (by fun_prop) hm]
+  simp only [Pi.mul_apply, mul_comm (p _)]
+  rw [← setLIntegral_lintegral_abs_det_fderiv_mul_comp_eq_lintegral_encard_mul hF hB hd hA
+    (g := fun z ↦ p z.2) (by fun_prop)]
+  have hH := ((aemeasurable_ofReal_abs_det_fderiv_left_of_ae_differentiableAt hF.stronglyMeasurable
+    (ae_prod_differentiableAt hB hd)).mul (hp.comp hF).aemeasurable).mul
+      (aemeasurable_one.indicator₀ hA)
   refine lintegral_congr_ae (hH.aestronglyMeasurable.prodMk_left.mono fun t ht ↦ ?_)
   exact lintegral_map' ht.aemeasurable hX
 
@@ -227,10 +129,15 @@ theorem lintegral_encard_levelSet_fderiv_mem_eq_of_indepFun {G : Type*} [Measura
     ∫⁻ ω, ({t ∈ B | F t (X ω) = ξ ω ∧
         (fderiv ℝ (fun s ↦ F s (X ω)) t, g t (X ω)) ∈ C}.encard : ℝ≥0∞) ∂P =
       ∫⁻ t in B, ∫⁻ ω, ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s (X ω)) t).det| * p (F t (X ω)) *
-        C.indicator 1 (fderiv ℝ (fun s ↦ F s (X ω)) t, g t (X ω)) ∂P :=
-  lintegral_encard_levelSet_mem_eq_of_indepFun hX hp hξ hind hF hB hd
-    (A := (fun q : E × 𝓧 ↦ (fderiv ℝ (fun s ↦ F s q.2) q.1, g q.1 q.2)) ⁻¹' C)
-    (((aemeasurable_uncurry_fderiv hF hB hd).prodMk hg).nullMeasurableSet_preimage hC)
+        C.indicator 1 (fderiv ℝ (fun s ↦ F s (X ω)) t, g t (X ω)) ∂P := by
+  have hD := (aestronglyMeasurable_fderiv_left_of_ae_differentiableAt hF.stronglyMeasurable
+    (ae_prod_differentiableAt hB hd)).aemeasurable
+  have h := lintegral_encard_levelSet_mem_eq_of_indepFun hX hp hξ hind hF hB hd
+    ((hD.prodMk hg).nullMeasurableSet_preimage hC)
+  -- The indicator of the preimage of `C` is the indicator of `C` at the derivative and the mark.
+  simp_rw [← Pi.one_comp (fun q : E × 𝓧 ↦ (fderiv ℝ (fun s ↦ F s q.2) q.1, uncurry g q)),
+    indicator_comp_right] at h
+  simpa only [mem_preimage, uncurry_apply_pair] using h
 
 /-- **The Kac–Rice formula at an independent random level.** Let `F` be a jointly measurable family
 of self-maps of a finite-dimensional real inner product space, let the random index `X` and the
@@ -271,18 +178,18 @@ private theorem lintegral_encard_zeros_add_deriv_mem_eq (hv : v ≠ 0)
     simpa [Pi.neg_def] using gaussianReal_neg hη
   have h := lintegral_encard_levelSet_fderiv_mem_eq_of_indepFun hX (measurable_gaussianPDF 0 v) hξ
     (hind.comp measurable_id measurable_neg) hG hB hd (g := fun _ _ ↦ ()) aemeasurable_const
-    (C := {q | q.1 1 ∈ C}) (hC.preimage (by fun_prop))
-  have hone (L : ℝ →L[ℝ] ℝ) : {q : (ℝ →L[ℝ] ℝ) × Unit | q.1 1 ∈ C}.indicator
+    (C := (fun q ↦ q.1 1) ⁻¹' C) (hC.preimage (by fun_prop))
+  have hone (L : ℝ →L[ℝ] ℝ) : ((fun q : (ℝ →L[ℝ] ℝ) × Unit ↦ q.1 1) ⁻¹' C).indicator
       (1 : (ℝ →L[ℝ] ℝ) × Unit → ℝ≥0∞) (L, ()) = C.indicator 1 (L 1) := by
-    by_cases hL : L 1 ∈ C <;> simp [hL]
-  simp only [hone, mem_ofPred_eq, fderiv_apply_one_eq_deriv] at h
+    rw [← Pi.one_comp fun q : (ℝ →L[ℝ] ℝ) × Unit ↦ q.1 1, indicator_comp_right]
+  simp only [hone, mem_preimage, fderiv_apply_one_eq_deriv] at h
   simpa [← toSpanSingleton_deriv, add_eq_zero_iff_eq_neg'] using h
 
 /-- **The zeros of a Gaussian function with an independent constant Gaussian summand.** Let `η` have
 law `N(0, v)` with `v ≠ 0` and be independent of the random index `X`, and let `G` be a jointly
 measurable family of functions on `ℝ` such that for almost every value `x` of `X` the function
-`G · x` is differentiable at every point of the Borel set `B`. If at every `t ∈ B` the value and
-derivative of `G · X` are jointly Gaussian and centred, then the mean number of zeros in `B` of
+`G · x` is differentiable at every point of the Borel set `B`. If at almost every `t ∈ B` the value
+and derivative of `G · X` are jointly Gaussian and centred, then the mean number of zeros in `B` of
 `t ↦ η + G t X` is the integral over `B` of
 `π⁻¹ (A Var G'(t, X) - cov(G t X, G'(t, X))²)^(1/2) / A` with `A = v + Var (G t X)`, the variance of
 `η + G t X`. -/
@@ -290,10 +197,10 @@ theorem lintegral_encard_zeros_add_eq_of_hasLaw_gaussianReal (hv : v ≠ 0)
     (hη : HasLaw η (gaussianReal 0 v) P) (hX : AEMeasurable X P) (hind : IndepFun X η P)
     (hG : Measurable (uncurry G)) (hB : MeasurableSet B)
     (hd : ∀ᵐ x ∂P.map X, ∀ t ∈ B, DifferentiableAt ℝ (fun s ↦ G s x) t)
-    (hgauss : ∀ t ∈ B, HasGaussianLaw
+    (hgauss : ∀ᵐ t ∂volume.restrict B, HasGaussianLaw
       (fun ω ↦ (G t (X ω), deriv (fun s ↦ G s (X ω)) t)) P)
-    (hG0 : ∀ t ∈ B, ∫ ω, G t (X ω) ∂P = 0)
-    (hG1 : ∀ t ∈ B, ∫ ω, deriv (fun s ↦ G s (X ω)) t ∂P = 0) :
+    (hG0 : ∀ᵐ t ∂volume.restrict B, ∫ ω, G t (X ω) ∂P = 0)
+    (hG1 : ∀ᵐ t ∂volume.restrict B, ∫ ω, deriv (fun s ↦ G s (X ω)) t ∂P = 0) :
     ∫⁻ ω, ({t ∈ B | η ω + G t (X ω) = 0}.encard : ℝ≥0∞) ∂P =
       ∫⁻ t in B, ENNReal.ofReal
         (√((v + Var[fun ω ↦ G t (X ω); P]) * Var[fun ω ↦ deriv (fun s ↦ G s (X ω)) t; P] -
@@ -302,8 +209,9 @@ theorem lintegral_encard_zeros_add_eq_of_hasLaw_gaussianReal (hv : v ≠ 0)
   have h := lintegral_encard_zeros_add_deriv_mem_eq hv hη hX hind hG hB hd .univ
   simp only [mem_univ, and_true, indicator_univ, Pi.one_apply, mul_one] at h
   rw [h]
-  exact setLIntegral_congr_fun hB fun t ht ↦
-    (hgauss t ht).lintegral_abs_mul_gaussianPDF (hG0 t ht) (hG1 t ht) hv
+  refine lintegral_congr_ae ?_
+  filter_upwards [hgauss, hG0, hG1] with t ht h0 h1
+  exact ht.lintegral_abs_mul_gaussianPDF h0 h1 hv
 
 /-- **The zeros with positive derivative of a Gaussian function with an independent constant
 Gaussian summand.** In the setting of
@@ -313,18 +221,19 @@ theorem lintegral_encard_zeros_add_deriv_pos_eq_of_hasLaw_gaussianReal (hv : v �
     (hη : HasLaw η (gaussianReal 0 v) P) (hX : AEMeasurable X P) (hind : IndepFun X η P)
     (hG : Measurable (uncurry G)) (hB : MeasurableSet B)
     (hd : ∀ᵐ x ∂P.map X, ∀ t ∈ B, DifferentiableAt ℝ (fun s ↦ G s x) t)
-    (hgauss : ∀ t ∈ B, HasGaussianLaw
+    (hgauss : ∀ᵐ t ∂volume.restrict B, HasGaussianLaw
       (fun ω ↦ (G t (X ω), deriv (fun s ↦ G s (X ω)) t)) P)
-    (hG0 : ∀ t ∈ B, ∫ ω, G t (X ω) ∂P = 0)
-    (hG1 : ∀ t ∈ B, ∫ ω, deriv (fun s ↦ G s (X ω)) t ∂P = 0) :
+    (hG0 : ∀ᵐ t ∂volume.restrict B, ∫ ω, G t (X ω) ∂P = 0)
+    (hG1 : ∀ᵐ t ∂volume.restrict B, ∫ ω, deriv (fun s ↦ G s (X ω)) t ∂P = 0) :
     ∫⁻ ω, ({t ∈ B | η ω + G t (X ω) = 0 ∧ 0 < deriv (fun s ↦ G s (X ω)) t}.encard : ℝ≥0∞) ∂P =
       ∫⁻ t in B, ENNReal.ofReal
         (√((v + Var[fun ω ↦ G t (X ω); P]) * Var[fun ω ↦ deriv (fun s ↦ G s (X ω)) t; P] -
             cov[fun ω ↦ G t (X ω), fun ω ↦ deriv (fun s ↦ G s (X ω)) t; P] ^ 2) /
           (2 * Real.pi * (v + Var[fun ω ↦ G t (X ω); P]))) := by
   refine (lintegral_encard_zeros_add_deriv_mem_eq hv hη hX hind hG hB hd measurableSet_Ioi).trans
-    (setLIntegral_congr_fun hB fun t ht ↦ ?_)
-  rw [← (hgauss t ht).lintegral_ofReal_mul_gaussianPDF (hG0 t ht) (hG1 t ht) hv]
+    (lintegral_congr_ae ?_)
+  filter_upwards [hgauss, hG0, hG1] with t ht h0 h1
+  rw [← ht.lintegral_ofReal_mul_gaussianPDF h0 h1 hv]
   refine lintegral_congr fun ω ↦ ?_
   rcases lt_or_ge 0 (deriv (fun s ↦ G s (X ω)) t) with h | h
   · simp [h, abs_of_pos h]
