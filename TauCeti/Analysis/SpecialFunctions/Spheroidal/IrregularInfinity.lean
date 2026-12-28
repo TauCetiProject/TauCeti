@@ -12,7 +12,9 @@ import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Sqrt
-import TauCeti.Analysis.ODE.ExponentialAsymptotics
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.ODE.Liouville.Exponential
 
 /-!
 # The irregular singularity at infinity of the spheroidal equation
@@ -57,18 +59,10 @@ namespace TauCeti
 private noncomputable def spheroidalPotential (lam μ : ℂ) (x : ℝ) : ℂ :=
   lam / ((x : ℂ) ^ 2 - 1) + (μ ^ 2 - 1) / ((x : ℂ) ^ 2 - 1) ^ 2
 
-/-- The denominator `x² - 1` is nonzero for `x² ≠ 1`. -/
-private lemma ofReal_sq_sub_one_ne_zero {x : ℝ} (hx : x ^ 2 ≠ 1) : (x : ℂ) ^ 2 - 1 ≠ 0 := by
-  exact_mod_cast sub_ne_zero.2 hx
-
-/-- `x² ≠ 1` for `x > 1`. -/
-private lemma sq_ne_one_of_one_lt {x : ℝ} (hx : 1 < x) : x ^ 2 ≠ 1 := by
-  nlinarith
-
 /-- The potential is continuous on `(1, ∞)`. -/
 private lemma continuousOn_spheroidalPotential (lam μ : ℂ) :
     ContinuousOn (spheroidalPotential lam μ) (Ioi 1) := by
-  have h (x : ℝ) (hx : x ∈ Ioi (1 : ℝ)) := ofReal_sq_sub_one_ne_zero (sq_ne_one_of_one_lt hx)
+  have h (x : ℝ) (hx : x ∈ Ioi (1 : ℝ)) := Complex.ofReal_sq_sub_one_ne_zero_of_one_lt hx
   have hq : Continuous (fun x : ℝ ↦ (x : ℂ) ^ 2 - 1) := by fun_prop
   exact (continuousOn_const.div hq.continuousOn h).add
     (continuousOn_const.div (hq.pow 2).continuousOn fun x hx ↦ pow_ne_zero 2 (h x hx))
@@ -173,11 +167,10 @@ private lemma spheroidal_mul_spheroidalWeight {lam μ γ k : ℂ} (hksq : k ^ 2 
   intro w
   have hx1 : 1 < x := hb1.trans_lt hx
   have hv1 (t : ℝ) (ht : t ∈ Ioi b) : HasDerivAt v (deriv v t) t :=
-    ((hvc.differentiableOn (by norm_num)).differentiableAt (Ioi_mem_nhds ht)).hasDerivAt
+    (hvc.hasDerivAt_and_hasDerivAt_deriv isOpen_Ioi ht).1
   have hv2' : HasDerivAt (deriv v) ((k ^ 2 + spheroidalPotential lam μ x) * v x) x := by
-    rw [← hv2 x hx, iteratedDeriv_succ, iteratedDeriv_one]
-    exact (((hvc.deriv_of_isOpen isOpen_Ioi (m := 1) (by norm_num)).differentiableOn
-      (by norm_num)).differentiableAt (Ioi_mem_nhds hx)).hasDerivAt
+    rw [← hv2 x hx]
+    exact (hvc.hasDerivAt_and_hasDerivAt_deriv isOpen_Ioi hx).2
   -- `w' = L w + W v'` with `L = -x / (x² - 1)` the logarithmic derivative of `W`.
   have hw1 (t : ℝ) (ht : t ∈ Ioi b) : HasDerivAt w
       (-(t : ℂ) / ((t : ℂ) ^ 2 - 1) * w t + spheroidalWeight t * deriv v t) t :=
@@ -189,7 +182,7 @@ private lemma spheroidal_mul_spheroidalWeight {lam μ γ k : ℂ} (hksq : k ^ 2 
     have hn : HasDerivAt (fun t : ℝ ↦ -(t : ℂ)) (-1) x := h.neg
     have hd : HasDerivAt (fun t : ℝ ↦ (t : ℂ) ^ 2 - 1) (2 * (x : ℂ)) x := by
       simpa using (h.pow 2).sub_const 1
-    refine (hn.div hd (ofReal_sq_sub_one_ne_zero (sq_ne_one_of_one_lt hx1))).congr_deriv ?_
+    refine (hn.div hd (Complex.ofReal_sq_sub_one_ne_zero_of_one_lt hx1)).congr_deriv ?_
     ring
   have h2 : HasDerivAt (fun t : ℝ ↦ -(t : ℂ) / ((t : ℂ) ^ 2 - 1) * w t +
       spheroidalWeight t * deriv v t) _ x :=
@@ -197,7 +190,7 @@ private lemma spheroidal_mul_spheroidalWeight {lam μ γ k : ℂ} (hksq : k ^ 2 
   have hdw : deriv w =ᶠ[𝓝 x] fun t ↦
       -(t : ℂ) / ((t : ℂ) ^ 2 - 1) * w t + spheroidalWeight t * deriv v t :=
     eventually_of_mem (Ioi_mem_nhds hx) fun t ht ↦ (hw1 t ht).deriv
-  have hq := ofReal_sq_sub_one_ne_zero (sq_ne_one_of_one_lt hx1)
+  have hq := Complex.ofReal_sq_sub_one_ne_zero_of_one_lt hx1
   have hq' : 1 - (x : ℂ) ^ 2 ≠ 0 := by rw [← neg_sub]; exact neg_ne_zero.2 hq
   rw [iteratedDeriv_succ, iteratedDeriv_one, hdw.deriv_eq, h2.deriv, (hw1 x hx).deriv]
   simp only [w, spheroidalPotential, hksq]
@@ -207,10 +200,11 @@ private lemma spheroidal_mul_spheroidalWeight {lam μ γ k : ℂ} (hksq : k ^ 2 
 /-- **The normalized solutions at the irregular singularity `∞`.** Let `λ, μ, γ` be complex with
 `γ ≠ 0`, and let `s = ±1`. Then the spheroidal equation (DLMF 30.2.1)
 `(1 - x²) w'' - 2x w' + (λ + γ²(1 - x²) - μ²/(1 - x²)) w = 0` has a solution `w`, `C²` on a ray
-`(b, ∞)` with `b ≥ 1`, such that `x e^{-isγx} w(x) → 1` as `x → ∞`. -/
+`(b, ∞)` with `b ≥ 1` (and `b = 1` if `0 ≤ im (s γ)`),
+such that `x e^{-isγx} w(x) → 1` as `x → ∞`. -/
 theorem exists_spheroidal_solution_tendsto_atTop (lam μ : ℂ) {γ : ℂ} (hγ : γ ≠ 0) {s : ℂ}
     (hs : s ^ 2 = 1) :
-    ∃ b ≥ 1, ∃ w : ℝ → ℂ, ContDiffOn ℝ 2 w (Ioi b) ∧
+    ∃ b ≥ 1, (0 ≤ (s * γ).im → b = 1) ∧ ∃ w : ℝ → ℂ, ContDiffOn ℝ 2 w (Ioi b) ∧
       (∀ x ∈ Ioi b, (1 - (x : ℂ) ^ 2) * iteratedDeriv 2 w x - 2 * x * deriv w x +
         (lam + γ ^ 2 * (1 - (x : ℂ) ^ 2) - μ ^ 2 / (1 - (x : ℂ) ^ 2)) * w x = 0) ∧
       Tendsto (fun x : ℝ ↦ (x : ℂ) * Complex.exp (-(s * I * γ * x)) * w x) atTop (𝓝 1) := by
@@ -222,10 +216,13 @@ theorem exists_spheroidal_solution_tendsto_atTop (lam μ : ℂ) {γ : ℂ} (hγ 
   have hksq : k ^ 2 = -γ ^ 2 := by
     rw [show k ^ 2 = s ^ 2 * I ^ 2 * γ ^ 2 by ring, hs, I_sq]
     ring
-  obtain ⟨b, hb1, -, v, hvc, hv2, hvlim⟩ := exists_solution_tendsto_exp_mul (a := 1) hk
+  obtain ⟨b, hb1, heq, v, hvc, hv2, hvlim⟩ := exists_solution_tendsto_exp_mul (a := 1) hk
     (continuousOn_spheroidalPotential lam μ) fun x hx ↦ integrableOn_spheroidalPotential lam μ hx
   set w : ℝ → ℂ := fun t ↦ spheroidalWeight t * v t
-  refine ⟨b, hb1, w, (contDiffOn_spheroidalWeight.mono (Ioi_subset_Ioi hb1)).mul hvc,
+  have hre : k.re = (s * γ).im := by
+    rw [show k = -(s * γ * I) by ring, neg_re, mul_I_re, neg_neg]
+  rw [hre] at heq
+  refine ⟨b, hb1, heq, w, (contDiffOn_spheroidalWeight.mono (Ioi_subset_Ioi hb1)).mul hvc,
     fun x hx ↦ spheroidal_mul_spheroidalWeight hksq hb1 hvc hv2 hx, ?_⟩
   have hlim := tendsto_mul_spheroidalWeight_atTop.mul hvlim
   rw [one_mul] at hlim
