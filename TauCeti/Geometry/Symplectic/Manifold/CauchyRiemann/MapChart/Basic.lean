@@ -252,19 +252,6 @@ theorem cauchyRiemannMapChart_def
 variable {Φ : PartialDiffeomorph (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (𝓘(ℝ, E).prod I') (TotalSpace F V)
   (M × N) ∞}
 
-omit [IsManifold I' ∞ N] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
-include hp in
-/-- If the zero section lies in the source of `Φ`, then so do all sections near `0` in
-`W^{1,p}(V)`, for `p` above the dimension of `M`. -/
-theorem setOfPred_forall_mk_toSection_mem_mem_nhds_zero
-    (h0 : ∀ x, TotalSpace.mk' F x (0 : V x) ∈ Φ.source) :
-    {ξ : SobolevSection A μ p 1 | ∀ x, TotalSpace.mk' F x (toSection ξ x) ∈ Φ.source} ∈ 𝓝 0 := by
-  have h : HasContinuousRepresentatives A μ p 1 := .of_finrank_lt hp
-  refine (isOpen_setOfPred_forall_mk_toSection_mem h Φ.open_source).mem_nhds fun x ↦ ?_
-  rw [toSection_zero h]
-  exact h0 x
-
 /-- The coefficient operator along `ξ` is smooth in `ξ`, in the operator norm. -/
 theorem contDiffOn_cauchyRiemannMapChartCoeffL (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) :
     ContDiffOn ℝ ∞ (cauchyRiemannMapChartCoeffL j J cov hp Φ : SobolevSection A μ p 1 → _)

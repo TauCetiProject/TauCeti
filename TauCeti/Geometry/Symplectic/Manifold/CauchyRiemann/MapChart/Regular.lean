@@ -49,6 +49,11 @@ and `dφ_x(0) = id`; the exponential map along `u` is the main example.
 
 ## Main results
 
+* `TauCeti.SmoothAlmostComplexStructure.pullbackExpGraphTube_apply`,
+  `TauCeti.SmoothAlmostComplexStructure.pullbackExpGraphTube_symm_apply`,
+  `TauCeti.SmoothAlmostComplexStructure.mem_pullbackExpGraphTube_source`,
+  `TauCeti.SmoothAlmostComplexStructure.mem_pullbackExpGraphTube_target`: its values, those of its
+  inverse, its source and its target.
 * `TauCeti.SmoothAlmostComplexStructure.fiberwiseDeriv_pullbackExpGraphTube_zero`: its fibre
   derivative along the zero section is the identity.
 * `TauCeti.SobolevSection.exists_isSliceChart_isPseudoholomorphic_mapChart`: near a regular curve,
@@ -72,27 +77,6 @@ open scoped Manifold ContDiff ENNReal Topology TauCeti.ComplexManifold
 namespace TauCeti
 
 open TauCeti.Manifold SmoothAlmostComplexStructure
-
-/-- **The implicit function theorem at a regular zero, for a reformulated zero set.** Let `F` be
-smooth near `0` with surjective Fredholm derivative `D` at `0`. If the zeros of `F` near `0` are the
-points of `Z`, and `Q` holds near `0`, then a chart around `0` with `Q` on its source, smooth
-together with its inverse, flattens `Z` onto `ker D`. -/
-private theorem exists_isSliceChart_ker_of_eventually {X Y : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [CompleteSpace X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y]
-    {F : X → Y} {D : X →L[ℝ] Y} {Q : X → Prop} {Z : Set X} (hF : HasFDerivAt F D 0)
-    (hC : ∀ᶠ ξ in 𝓝 0, ContDiffAt ℝ ∞ F ξ) (hD : Function.Surjective D) (hfred : D.IsFredholm)
-    (hQ : ∀ᶠ ξ in 𝓝 0, Q ξ) (hZ : ∀ᶠ ξ in 𝓝 0, F ξ = 0 ↔ ξ ∈ Z) :
-    ∃ e : OpenPartialHomeomorph X X, 0 ∈ e.source ∧ (∀ ξ ∈ e.source, Q ξ) ∧
-      ContDiffOn ℝ ∞ e e.source ∧ ContDiffOn ℝ ∞ e.symm e.target ∧
-      IsSliceChart e (D.ker : Set X) Z := by
-  obtain ⟨O, hO, hOo, h0O⟩ := eventually_nhds_iff.1 (hC.and (hQ.and hZ))
-  obtain ⟨e, he0, heO, hes, het, he⟩ := (hC.self_of_nhds.hasStrictFDerivAt hF
-    (by simp)).exists_isSliceChart_preimage_zero (LinearMap.range_eq_top.2 hD)
-      hfred.closedComplemented_ker hOo h0O fun ξ hξ ↦ (hO ξ hξ).1
-  refine ⟨e, he0, fun ξ hξ ↦ (hO ξ (heO hξ)).2.1, fun ξ hξ ↦ (hes ξ hξ).contDiffWithinAt,
-    fun ξ hξ ↦ (het ξ hξ).contDiffWithinAt, isSliceChart_iff.2 fun ξ hξ ↦ ?_⟩
-  rw [← isSliceChart_iff.1 he ξ hξ, mem_preimage, mem_singleton_iff]
-  exact (hO ξ (heO hξ)).2.2.symm
 
 /-- `u^*(TN, J)` as a real vector bundle, by restriction of scalars. -/
 local instance instVectorBundleRealMapChartRegular {E H N X : Type*} [NormedAddCommGroup E]
@@ -120,15 +104,6 @@ variable {EX HX X : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [Topolog
   [Fact (finrank ℝ E = 2 * finrank ℂ G)]
   (u : C^∞⟮IX, X; I, N⟯) {U : Set N} {r : ℝ} (hU : IsOpen U)
   (hr : ∀ q ∈ U, IsNormalDomain I N q (Metric.ball 0 r))
-
-omit [I.Boundaryless] [T2Space N] [RiemannianBundle (fun y : N ↦ TangentSpace I y)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun y : N ↦ TangentSpace I y)] [FiniteDimensional ℝ E] in
-/-- The complex structure of `u^*(TN, J)` is a smooth field of endomorphisms of `u^*TN`. -/
-private theorem contMDiff_pullbackComplexStructure :
-    ContMDiff IX (IX.prod 𝓘(ℝ, E →L[ℝ] E)) ∞ (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
-      (E := fun x ↦ ((u : X → N) *ᵖ (TangentSpace I)) x →L[ℝ] ((u : X → N) *ᵖ (TangentSpace I)) x)
-        x (J.pullbackComplexStructure u x)) :=
-  fun x ↦ J.contMDiffAt_pullbackComplexStructure (u.contMDiff x)
 
 /-- `TauCeti.Manifold.riemannianExpGraphTube` for a bundled smooth map `u`, on the total space of
 the pullback along the function `u`. -/
@@ -170,6 +145,33 @@ theorem mem_pullbackExpGraphTube_source {z : TotalSpace G (J.pullbackComplexStru
   exact (and_iff_right (by simp [Diffeomorph.toPartialDiffeomorph_toPartialEquiv])).trans
     (mem_riemannianExpGraphTube_source hr (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff hU)
 
+/-- The value of the inverse of the exponential map along `u` at `(x, y)` is `(x, log_{u x} y)`, for
+the Riemannian logarithm relative to the ball of radius `r`, read in `u^*(TN, J)`. -/
+@[simp]
+theorem pullbackExpGraphTube_symm_apply (y : X × N) :
+    (J.pullbackExpGraphTube G u hU hr).toPartialEquiv.symm y = ⟨y.1,
+      ((J.pullbackComplexStructure u).fiberEquiv y.1).symm
+        (riemannianLog I N (u y.1) (Metric.ball 0 r) y.2)⟩ := by
+  rw [← PartialDiffeomorph.symm_toPartialEquiv, pullbackExpGraphTube,
+    PartialDiffeomorph.coe_trans_symm, Function.comp_apply,
+    PartialDiffeomorph.symm_toPartialEquiv, Diffeomorph.toPartialDiffeomorph_toPartialEquiv,
+    Equiv.toPartialEquiv_symm_apply, Diffeomorph.toEquiv_coe_symm,
+    Bundle.ContinuousComplexStructure.totalSpaceDiffeomorph_symm_apply]
+  have h : (expGraphTube u hU hr).symm y =
+      ⟨y.1, riemannianLog I N (u y.1) (Metric.ball 0 r) y.2⟩ :=
+    riemannianExpGraphTube_symm_apply hr (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff hU y
+  rw [h]
+
+/-- The target of the exponential map along `u` consists of the pairs `(x, y)` such that `u x ∈ U`
+and `y` lies in the image of the ball of radius `r` under `exp_{u x}`. -/
+@[simp]
+theorem mem_pullbackExpGraphTube_target {y : X × N} :
+    y ∈ (J.pullbackExpGraphTube G u hU hr).target ↔
+      u y.1 ∈ U ∧ y.2 ∈ riemannianExp I N (u y.1) '' Metric.ball 0 r := by
+  rw [pullbackExpGraphTube, PartialDiffeomorph.trans_target, mem_inter_iff, mem_preimage]
+  exact (and_iff_left (by simp [Diffeomorph.toPartialDiffeomorph_toPartialEquiv])).trans
+    (mem_riemannianExpGraphTube_target hr (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff hU)
+
 /-- The source of the exponential map along `u` contains the zero vectors at the points `x` with
 `u x ∈ U`. -/
 theorem zero_mem_pullbackExpGraphTube_source (hr₀ : 0 < r) {x : X} (hx : u x ∈ U) :
@@ -187,14 +189,16 @@ theorem fiberwiseDeriv_pullbackExpGraphTube_zero (hr₀ : 0 < r) {x : X} (hx : u
       (J.pullbackComplexStructure u).fiberEquiv x v := by
   let w : TangentSpace I (u x) := (J.pullbackComplexStructure u).fiberEquiv x v
   have hfun : (fun t : ℝ ↦ (J.pullbackExpGraphTube G u hU hr
-      (TotalSpace.mk' G x (0 + t • v))).2) = fun t : ℝ ↦ riemannianExp I N (u x) (t • w) := by
+      (TotalSpace.mk' G x (t • v))).2) = fun t : ℝ ↦ riemannianExp I N (u x) (t • w) := by
     funext t
-    rw [pullbackExpGraphTube_apply, zero_add]
+    rw [pullbackExpGraphTube_apply]
     exact congrArg (riemannianExp I N (u x)) (map_smul _ t v)
-  refine (mfderiv_snd_totalSpaceMk_add_smul_apply_one ((J.pullbackExpGraphTube G u hU
+  -- The tangent spaces of `N` along the curve are all `E` by definition, so the velocities of the
+  -- two expressions of the curve agree.
+  refine (curveVelocity_snd_smul_eq_fiberwiseDeriv ((J.pullbackExpGraphTube G u hU
     hr).mdifferentiableAt (by simp) (J.zero_mem_pullbackExpGraphTube_source G u hU hr hr₀ hx))
-      v).symm.trans ((congrArg (fun g : ℝ → N ↦ (mfderiv 𝓘(ℝ) I g 0 (1 : ℝ) : E)) hfun).trans ?_)
-  exact curveVelocity_apply.symm.trans (curveVelocity_riemannianExp_smul_zero (u x) w)
+      v).symm.trans ((congrArg (fun g : ℝ → N ↦ (curveVelocity I g 0 : E)) hfun).trans ?_)
+  exact curveVelocity_riemannianExp_smul_zero (u x) w
 
 end Exponential
 
@@ -232,7 +236,6 @@ theorem exists_isSliceChart_isPseudoholomorphic_mapChart
     (hΦL : ∀ x (v : (J.pullbackComplexStructure u).Fiber x),
       (fiberwiseDeriv 𝓘(ℝ, ℂ) I' Φ (TotalSpace.mk' G x 0) v : E') =
         (J.pullbackComplexStructure u).fiberEquiv x v)
-    {cov : CovariantDerivative I' E' (TangentSpace I' : N → Type _)} (hcov : cov.IsTorsionFree)
     (hp : 2 < p) (hp_top : p ≠ ⊤)
     (hD : Function.Surjective
       ((isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator u J G hu).sobolevL A
@@ -256,15 +259,19 @@ theorem exists_isSliceChart_isPseudoholomorphic_mapChart
       fiberwiseDeriv 𝓘(ℝ, ℂ) I' Φ (TotalSpace.mk' G x 0) (Complex.I • v) =
         J.toEndomorphism (Φ (TotalSpace.mk' G x 0)).2
           (fiberwiseDeriv 𝓘(ℝ, ℂ) I' Φ (TotalSpace.mk' G x 0) v) := by
+    -- The tangent spaces of `N` at `(Φ (x, 0)).2` and at `u x` are both `E'` by definition.
     have hJ {y y' : N} (hy : y = y') {a a' : E'} (ha : a = a') :
         (J.toEndomorphism y a : E') = J.toEndomorphism y' a' := by rw [hy, ha]
     exact (hΦL x _).trans (((J.pullbackComplexStructure u).fiberEquiv_I_smul x v).trans
       ((J.pullbackComplexStructure_apply_apply u x _).trans (hJ (hΦu x) (hΦL x v)).symm))
-  exact exists_isSliceChart_ker_of_eventually
-    (hasFDerivAt_cauchyRiemannZeroOneMapChart_zero hu cov' hproj h0 hΦu hΦL hp' hp_top hcov)
-    (eventually_contDiffAt_cauchyRiemannZeroOneMapChart J cov' hp' hproj h0) hD
-    (IsRealCauchyRiemannOperator.isFredholm_sobolevL A _ _ (ENNReal.one_lt_two.trans hp) hp_top)
-    (setOfPred_forall_mk_toSection_mem_mem_nhds_zero hp' h0)
+  have hF := hasFDerivAt_cauchyRiemannZeroOneMapChart_zero (A := A) hu cov' hproj h0 hΦu hΦL hp'
+    hp_top
+  exact HasFDerivAt.exists_isSliceChart_ker_of_eventually (𝕜 := ℝ) (n := ∞) (by simp) hF
+    (eventually_contDiffAt_cauchyRiemannZeroOneMapChart J cov' hp' hproj h0)
+    (LinearMap.range_eq_top.2 hD)
+    (IsRealCauchyRiemannOperator.isFredholm_sobolevL A _ _ (ENNReal.one_lt_two.trans hp)
+      hp_top).closedComplemented_ker
+    (setOfPred_forall_mk_toSection_mem_mem_nhds_zero (.of_finrank_lt hp') Φ.open_source h0)
     (eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff_isPseudoholomorphic J cov' hp' hproj h0 hL)
 
 /-- **Pseudoholomorphic curves near a regular curve.** Let `u : S → N` be a pseudoholomorphic curve
@@ -309,10 +316,7 @@ theorem exists_isSliceChart_isPseudoholomorphic_riemannianExp [T2Space N]
     (fun x ↦ by
       rw [pullbackExpGraphTube_apply, map_zero]
       exact riemannianExp_zero (u x))
-    (fun x v ↦ J.fiberwiseDeriv_pullbackExpGraphTube_zero G u hU hr hr₀ (huU x) v)
-    ((CovariantDerivative.isTorsionFree_iff_torsion_eq_zero _).2
-      (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection I' (M := N)).torsion)
-    hp hp_top hD
+    (fun x v ↦ J.fiberwiseDeriv_pullbackExpGraphTube_zero G u hU hr hr₀ (huU x) v) hp hp_top hD
   refine ⟨e, he0, fun ξ hξ x ↦
     ((J.mem_pullbackExpGraphTube_source G u hU hr).1 (hesrc ξ hξ x)).2, hes, het, ?_⟩
   simpa only [pullbackExpGraphTube_apply] using he

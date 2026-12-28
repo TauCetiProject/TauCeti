@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.Basic
+import TauCeti.Analysis.Normed.Operator.FixedVector
 
 /-!
 # The Cauchy–Riemann section with values in the `(0,1)`-forms
@@ -62,18 +63,6 @@ open Bundle Filter MeasureTheory Module Set TopologicalSpace
 open scoped Manifold ContDiff ENNReal Topology TauCeti.ComplexManifold
 
 namespace TauCeti
-
-/-- If the operators `C ξ` depend continuously on `ξ` at `x₀` and fix the vectors `G ξ` for `ξ` near
-`x₀`, then `G ξ` vanishes as soon as `C x₀` sends it to zero, for `ξ` near `x₀`. -/
-private theorem eventually_eq_zero_of_apply_eq_self {X Y : Type*} [TopologicalSpace X]
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y] {C : X → Y →L[ℝ] Y} {G : X → Y} {x₀ : X}
-    (hC : ContinuousAt C x₀) (hG : ∀ᶠ ξ in 𝓝 x₀, C ξ (G ξ) = G ξ) :
-    ∀ᶠ ξ in 𝓝 x₀, C x₀ (G ξ) = 0 → G ξ = 0 := by
-  filter_upwards [hG, (tendsto_iff_norm_sub_tendsto_zero.1 hC).eventually_lt_const one_half_pos]
-    with ξ hξ hlt hz
-  have hle := (C ξ - C x₀).le_opNorm (G ξ)
-  rw [sub_apply, hξ, hz, sub_zero] at hle
-  exact norm_le_zero_iff.1 (by nlinarith [norm_nonneg (G ξ)])
 
 open TauCeti.Manifold SmoothAlmostComplexStructure
 
@@ -150,8 +139,8 @@ theorem eventually_contDiffAt_cauchyRiemannZeroOneMapChart
     ∀ᶠ ξ in 𝓝 (0 : SobolevSection A μ p 1),
       ContDiffAt ℝ ∞ (cauchyRiemannZeroOneMapChart (A := A) (μ := μ) J cov hp Φ) ξ := by
   have hC := contDiffOn_cauchyRiemannZeroOneMapChart (A := A) (μ := μ) J cov hp hproj
-  exact (eventually_mem_nhds_iff.2
-    (setOfPred_forall_mk_toSection_mem_mem_nhds_zero hp h0)).mono fun ξ hξ ↦ hC.contDiffAt hξ
+  exact (eventually_mem_nhds_iff.2 (setOfPred_forall_mk_toSection_mem_mem_nhds_zero
+    (.of_finrank_lt hp) Φ.open_source h0)).mono fun ξ hξ ↦ hC.contDiffAt hξ
 
 /-- If the fibre derivative of `Φ` along the zero section is complex linear, then the coefficient
 operator along the zero section is the `(0,1)`-projection. -/
@@ -166,7 +155,8 @@ theorem cauchyRiemannMapChartCoeffL_zero
       (zeroOnePartSobolevL A μ p 0 η : SobolevSection A.tangentHom μ p 0) := by
   have : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
   have h₁ := represents_cauchyRiemannMapChartCoeffL (ofComplexManifold ℂ M) J cov hp hproj
-    (mem_of_mem_nhds (setOfPred_forall_mk_toSection_mem_mem_nhds_zero (A := A) (μ := μ) hp h0))
+    (mem_of_mem_nhds (setOfPred_forall_mk_toSection_mem_mem_nhds_zero (A := A) (μ := μ)
+      (.of_finrank_lt hp) Φ.open_source h0))
     η.represents_representative
   have hfun : (fun x ↦ cauchyRiemannMapChartCoeff (ofComplexManifold ℂ M) J cov Φ
       ⟨x, toSection (0 : SobolevSection A μ p 1) x⟩ (η.representative x)) =
@@ -177,8 +167,8 @@ theorem cauchyRiemannMapChartCoeffL_zero
   exact SobolevSection.eq_of_ae_eq_coord h₁ fun i ↦
     chartValueL_zeroOnePartSobolevL_ae_coord (A := A) (i := i) (η.represents_representative i)
 
-/-- **The projection loses no zeros.** If the fibre derivative of `Φ` along the zero section is
-complex linear, then near `0 ∈ W^{1,p}(V)` the projected section has the same zeros as the
+/-- **The projection creates no new zeros.** If the fibre derivative of `Φ` along the zero section
+is complex linear, then near `0 ∈ W^{1,p}(V)` the projected section has the same zeros as the
 Cauchy–Riemann section in the chart `Φ`. -/
 theorem eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff
     (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj)
@@ -189,10 +179,11 @@ theorem eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff
     ∀ᶠ ξ in 𝓝 (0 : SobolevSection A μ p 1),
       cauchyRiemannZeroOneMapChart J cov hp Φ ξ = 0 ↔
         cauchyRiemannMapChart (ofComplexManifold ℂ M) J cov hp Φ ξ = 0 := by
-  have hO := setOfPred_forall_mk_toSection_mem_mem_nhds_zero (A := A) (μ := μ) hp h0
-  filter_upwards [eventually_eq_zero_of_apply_eq_self
-    ((contDiffOn_cauchyRiemannMapChartCoeffL (A := A) (μ := μ) (ofComplexManifold ℂ M) J cov hp
-      hproj).contDiffAt hO).continuousAt
+  have hO := setOfPred_forall_mk_toSection_mem_mem_nhds_zero (A := A) (μ := μ)
+    (.of_finrank_lt hp) Φ.open_source h0
+  have hC := ((contDiffOn_cauchyRiemannMapChartCoeffL (A := A) (μ := μ) (ofComplexManifold ℂ M) J
+    cov hp hproj).contDiffAt hO).continuousAt
+  filter_upwards [hC.eventually_eq_zero_of_apply_eq_self
     (G := cauchyRiemannMapChart (ofComplexManifold ℂ M) J cov hp Φ)
     (mem_of_superset hO fun ξ hξ ↦
       cauchyRiemannMapChartCoeffL_cauchyRiemannMapChart _ J cov hp hproj hξ)] with ξ hξ
@@ -216,7 +207,8 @@ theorem eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff_isPseudoholomorphic
         ContMDiff 𝓘(ℝ, ℂ) I' ∞ (fun x ↦ (Φ (TotalSpace.mk' F x (toSection ξ x))).2) ∧
           IsPseudoholomorphic (ofComplexManifold ℂ M) J
             fun x ↦ (Φ (TotalSpace.mk' F x (toSection ξ x))).2 := by
-  filter_upwards [setOfPred_forall_mk_toSection_mem_mem_nhds_zero (A := A) (μ := volume) hp h0,
+  filter_upwards [setOfPred_forall_mk_toSection_mem_mem_nhds_zero (A := A) (μ := volume)
+      (.of_finrank_lt hp) Φ.open_source h0,
     eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff J cov hp hproj h0 hL] with ξ hξ hz
   exact hz.trans
     (cauchyRiemannMapChart_eq_zero_iff_contMDiff_and_isPseudoholomorphic J cov hp hproj hξ)

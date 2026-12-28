@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.ZeroOn
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.AlmostEverywhere
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Chart
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
@@ -113,47 +115,6 @@ private theorem contMDiffAt_smul_family {ξ : ∀ y, V y} {x : M}
   exact contMDiffAt_snd.comp ((0 : ℝ), x) (ContMDiffAt.comp_of_eq
     (Φ.contMDiffOn.contMDiffAt (Φ.open_source.mem_nhds h0)) h1 (by simp))
 
-omit [IsManifold I ∞ M] [IsManifold I' ∞ N] [FiniteDimensional ℝ F]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [ContMDiffVectorBundle ∞ F V I]
-  [FiniteDimensional ℝ E'] in
-/-- The fibre derivative of `Φ` at the zero vector over `y`, in the direction `b`, is the velocity
-at `0` of the curve `t ↦ (Φ (y, t • b)).2`. -/
-private theorem curveVelocity_snd_smul_eq_fiberwiseDeriv {y : M}
-    (h0 : TotalSpace.mk' F y (0 : V y) ∈ Φ.source) (b : V y) :
-    (curveVelocity I' (fun t : ℝ ↦ (Φ (TotalSpace.mk' F y (t • b))).2) 0 : E') =
-      (fiberwiseDeriv I I' Φ (TotalSpace.mk' F y 0) b : E') := by
-  have hfun : (fun t : ℝ ↦ (Φ (TotalSpace.mk' F y (t • b))).2) =
-      fun t : ℝ ↦ (Φ (TotalSpace.mk' F y (0 + t • b))).2 := by simp only [zero_add]
-  rw [curveVelocity_apply]
-  -- The tangent spaces of `N` at all points are `E'` by definition.
-  exact (congrArg (fun g : ℝ → N ↦ (mfderiv 𝓘(ℝ) I' g 0 (1 : ℝ) : E')) hfun).trans
-    (mfderiv_snd_totalSpaceMk_add_smul_apply_one (Φ.mdifferentiableAt (by simp) h0) b)
-
-private theorem continuousAt_fiberwiseChartVertical_comp_symmL [FiniteDimensional ℝ E] [T2Space M]
-    [cov.ContMDiffCovariantDerivative ∞]
-    (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) {w₀ : TotalSpace F V} (hw₀ : w₀ ∈ Φ.source) :
-    ContinuousAt (fun z : TotalSpace F V ↦
-      ((trivializationAt F V w₀.proj).continuousLinearMapAt ℝ z.proj).comp
-        ((cov.fiberwiseChartVertical I' Φ z).comp
-          ((trivializationAt E' (TangentSpace I' : N → Type _) (Φ w₀).2).symmL ℝ (Φ z).2))) w₀ := by
-  set T := trivializationAt E' (TangentSpace I' : N → Type _) (Φ w₀).2
-  have hΦ : ContMDiffAt (I.prod 𝓘(ℝ, F)) I' ∞ (fun z ↦ (Φ z).2) w₀ :=
-    contMDiffAt_snd.comp w₀ (Φ.contMDiffOn.contMDiffAt (Φ.open_source.mem_nhds hw₀))
-  have hT : (Φ w₀).2 ∈ T.baseSet := FiberBundle.mem_baseSet_trivializationAt E' (TangentSpace I') _
-  refine continuousAt_clm_apply.2 fun a ↦ ?_
-  have hb : ContMDiffAt (I.prod 𝓘(ℝ, F)) I'.tangent ∞ (fun z : TotalSpace F V ↦
-      (⟨(Φ z).2, T.symmL ℝ (Φ z).2 a⟩ : TangentBundle I' N)) w₀ := by
-    have hS := (T.contMDiffOn_section_symmL (IB := I') (n := ∞) (𝕜 := ℝ) subset_rfl
-      (u := fun _ ↦ a) contMDiffOn_const).contMDiffAt (T.open_baseSet.mem_nhds hT)
-    exact hS.comp w₀ hΦ
-  have h := (contMDiffAt_totalSpace_iff.1
-    (cov.contMDiffAt_fiberwiseChartVertical_apply hproj hw₀ hb)).2.continuousAt
-  refine h.congr ?_
-  filter_upwards [(FiberBundle.continuous_proj F V).continuousAt.preimage_mem_nhds
-    ((trivializationAt F V w₀.proj).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt F V w₀.proj))] with z hz
-  exact ((trivializationAt F V w₀.proj).continuousLinearMapAt_apply_of_mem (R := ℝ) hz _).symm
-
 /-- **The pointwise derivative of the Cauchy–Riemann section.** Let `u x = (Φ (x, 0)).2` be
 pseudoholomorphic at `x`, let `ξ` be a section of `V` which is smooth at `x`, and let
 `f_t y = (Φ (y, t • ξ y)).2`. The Cauchy–Riemann section of `f_t` at `x`, carried back to `V_x` by
@@ -184,11 +145,14 @@ theorem tendsto_inv_smul_fiberwiseChartVertical_cauchyRiemannSection [FiniteDime
   let R (z : TotalSpace F V) : E' →L[ℝ] F := (e.continuousLinearMapAt ℝ z.proj).comp
     ((cov.fiberwiseChartVertical I' Φ z).comp (T.symmL ℝ (Φ z).2))
   have hxe : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt F V x
+  -- Over `x`, `R` is the vertical part read in the trivializations `e` and `T`.
+  have hR_apply (b : V x) (a : E') : e.symmL ℝ x (R ⟨x, b⟩ a) = cov.fiberwiseChartVertical I' Φ
+      ⟨x, b⟩ (T.symmL ℝ (Φ ⟨x, b⟩).2 a) := e.symmL_continuousLinearMapAt hxe _
   have hfu : f 0 = u := funext fun y ↦ by simp only [f, u, zero_smul]
   have hf : ContMDiffAt (𝓘(ℝ).prod I) I' ∞ (uncurry f) (0, x) := contMDiffAt_smul_family (h0 x) hξ
   -- The vertical part of the connection is continuous at the zero section.
   have hR : ContinuousAt R (TotalSpace.mk' F x 0) :=
-    continuousAt_fiberwiseChartVertical_comp_symmL cov hproj (h0 x)
+    cov.continuousAt_fiberwiseChartVertical_comp_symmL hproj (h0 x)
   have hw : Tendsto w (𝓝[≠] 0) (𝓝 (TotalSpace.mk' F x 0)) := by
     have : Continuous w := (FiberBundle.continuous_totalSpaceMk F V x).comp
       (continuous_id.smul continuous_const)
@@ -197,9 +161,9 @@ theorem tendsto_inv_smul_fiberwiseChartVertical_cauchyRiemannSection [FiniteDime
   set c := sectionCoord ℝ (F := E') (fun t ↦ f t x)
     (fun t ↦ cauchyRiemannSection j J (f t) x v) (u x) with hc_def
   have hc := hasDerivAt_sectionCoord_cauchyRiemannSection_of_eq j J ht (hf.of_le (by simp)) hx hfu
-    (fun y ↦ by
+    (hu := hu) (v := v) fun y ↦ by
       rw [familyVariationField_apply]
-      exact curveVelocity_snd_smul_eq_fiberwiseDeriv (h0 y) (ξ y)) hu v
+      exact curveVelocity_snd_smul_eq_fiberwiseDeriv (Φ.mdifferentiableAt (by simp) (h0 y)) (ξ y)
   have hc0 : c 0 = 0 := by
     have hu' : IsPseudoholomorphicAt j J (f 0) x := by rwa [hfu]
     rw [hc_def, sectionCoord_apply, hu'.cauchyRiemannSection_eq_zero, zero_apply, map_zero]
@@ -210,45 +174,21 @@ theorem tendsto_inv_smul_fiberwiseChartVertical_cauchyRiemannSection [FiniteDime
     have h1 : ContinuousAt (fun t ↦ f t x) 0 :=
       hf.continuousAt.comp (f := fun t : ℝ ↦ (t, x)) (by fun_prop)
     refine (h1.eventually_mem (T.open_baseSet.mem_nhds ?_)).filter_mono nhdsWithin_le_nhds
-    rw [hfu]
-    exact FiberBundle.mem_baseSet_trivializationAt E' (TangentSpace I') (u x)
+    simpa only [hfu] using FiberBundle.mem_baseSet_trivializationAt E' (TangentSpace I') (u x)
   convert hlim.congr' ?_ using 2
-  · exact (e.symmL_continuousLinearMapAt hxe _).symm.trans (congrArg (fun z ↦ e.symmL ℝ x
-      (e.continuousLinearMapAt ℝ x (cov.fiberwiseChartVertical I' Φ (TotalSpace.mk' F x 0) z)))
-        (symmL_trivializationAt_self (u x) _).symm)
+  · -- At `t = 0` the base point `(Φ (x, 0)).2` is `u x`, where `T` is the identity of `E'`.
+    exact (congrArg (cov.fiberwiseChartVertical I' Φ (TotalSpace.mk' F x 0))
+      (symmL_trivializationAt_self (u x) _).symm).trans (hR_apply 0 _).symm
   · filter_upwards [hbase] with t ht
     have hs : slope c 0 t = t⁻¹ • c t := by rw [slope_def_module, hc0, sub_zero, sub_zero]
-    refine (e.symmL_continuousLinearMapAt hxe (cov.fiberwiseChartVertical I' Φ (w t)
-      (T.symmL ℝ (f t x) (slope c 0 t)))).trans ?_
+    -- `w t` is `(x, t • ξ x)` and `(Φ (w t)).2` is `f t x`, by definition.
+    refine (hR_apply (t • ξ x) (slope c 0 t)).trans ?_
     rw [hs, map_smul, map_smul]
     exact congrArg (fun z ↦ t⁻¹ • cov.fiberwiseChartVertical I' Φ (w t) z)
       (symmL_sectionCoord (𝕜 := ℝ) (F := E') (fun t ↦ f t x)
         (fun t ↦ cauchyRiemannSection j J (f t) x v) (u x) t ht)
 
 end Fiberwise
-
-/-- Linear maps from a finite-dimensional space converge when they converge at every vector. -/
-private theorem tendsto_of_forall_tendsto_apply {X W F : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [FiniteDimensional ℝ X] [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
-    [IsTopologicalAddGroup W] [ContinuousSMul ℝ W] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [FiniteDimensional ℝ F] (e : W ≃L[ℝ] F) {ι : Type*} {l : Filter ι} {f : ι → X →L[ℝ] W}
-    {g : X →L[ℝ] W} (h : ∀ v, Tendsto (fun i ↦ f i v) l (𝓝 (g v))) : Tendsto f l (𝓝 g) := by
-  let b := finBasis ℝ X
-  let L : (X →L[ℝ] F) →ₗ[ℝ] Fin (finrank ℝ X) → F :=
-    { toFun := fun φ i ↦ φ (b i)
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  have hL : L.ker = ⊥ := LinearMap.ker_eq_bot.2 fun φ ψ hφ ↦
-    ContinuousLinearMap.coe_injective (b.ext fun i ↦ congrFun hφ i)
-  have hc : Tendsto (fun i ↦ (e : W →L[ℝ] F).comp (f i)) l (𝓝 ((e : W →L[ℝ] F).comp g)) :=
-    (LinearMap.isClosedEmbedding_of_injective hL).isInducing.tendsto_nhds_iff.2
-      (tendsto_pi_nhds.2 fun i ↦ (e.continuous.tendsto _).comp (h (b i)))
-  have h' := ((ContinuousLinearMap.postcomp X (e.symm : F →L[ℝ] W)).continuous.tendsto _).comp hc
-  have hs (φ : X →L[ℝ] W) :
-      ContinuousLinearMap.postcomp X (e.symm : F →L[ℝ] W) ((e : W →L[ℝ] F).comp φ) = φ := by
-    ext v
-    exact e.symm_apply_apply _
-  simpa only [Function.comp_def, hs] using h'
 
 namespace SobolevSection
 
@@ -296,7 +236,8 @@ theorem represents_fderiv_cauchyRiemannMapChart_zero
   have : IsManifold 𝓘(ℝ, E) 1 M := .of_le (n := ∞) (by simp)
   have : IsManifold I' 1 N := .of_le (n := ∞) (by simp)
   have h : HasContinuousRepresentatives A volume p 1 := .of_finrank_lt hp
-  have hO := setOfPred_forall_mk_toSection_mem_mem_nhds_zero (A := A) (μ := volume) hp h0
+  have hO := setOfPred_forall_mk_toSection_mem_mem_nhds_zero (A := A) (μ := volume) h
+    Φ.open_source h0
   set G : SobolevSection A volume p 1 → _ := cauchyRiemannMapChart j J cov hp Φ
   set w := ofContMDiffSection A volume p 1 s
   have hw (t : ℝ) : toSection (t • w) = t • ⇑s := by
@@ -328,19 +269,19 @@ theorem represents_fderiv_cauchyRiemannMapChart_zero
   · filter_upwards [hmem] with t ht
     have hf : ContMDiff 𝓘(ℝ, E) I' 1
         fun x ↦ (Φ (TotalSpace.mk' F x (toSection (t • w) x))).2 := fun x ↦ by
-      rw [hw]
+      simp only [hw, Pi.smul_apply]
       exact contMDiffAt_snd.comp x ((Φ.contMDiffOn.contMDiffAt
-        (Φ.open_source.mem_nhds
-          (show TotalSpace.mk' F x ((t • ⇑s) x) ∈ Φ.source from hw t ▸ ht x))).comp x
+        (Φ.open_source.mem_nhds (by simpa only [hw, Pi.smul_apply] using ht x))).comp x
           ((contMDiff_const (c := t)).smul_totalSpace hs x)) |>.of_le (by simp)
     have hr := (represents_cauchyRiemannMapChart_cauchyRiemannSection j J cov hp hproj ht hf).smul
       t⁻¹
     rwa [hw] at hr
-  · exact tendsto_of_forall_tendsto_apply (X := E)
+  · -- Operators on the finite-dimensional `T_x M` converge when they converge at every vector.
+    exact ContinuousLinearEquiv.tendsto_pointwise_iff_tendsto_of_finiteDimensional (E := E)
       ((trivializationAt F V x).continuousLinearEquivAt ℝ x
-        (FiberBundle.mem_baseSet_trivializationAt F V x)) fun v ↦
+        (FiberBundle.mem_baseSet_trivializationAt F V x)) |>.1 fun v ↦
         tendsto_inv_smul_fiberwiseChartVertical_cauchyRiemannSection j J cov ht hproj h0 (hs x)
-          (BoundarylessManifold.isInteriorPoint) (hu.isPseudoholomorphicAt x) v
+          BoundarylessManifold.isInteriorPoint (hu.isPseudoholomorphicAt x) v
 
 end Derivative
 
@@ -404,6 +345,8 @@ private theorem fiberwiseChartVertical_comp_covariantCauchyRiemannLinearization
       ((fiberEquiv_linearizedCauchyRiemannOperator_eq_covariantCauchyRiemannLinearization u J ht
         (hu.isPseudoholomorphicAt x) ξ v).symm.trans
           (hΦL x (linearizedCauchyRiemannOperator u J ξ x v)).symm)
+  -- The tangent spaces of `N` at `(Φ (x, 0)).2` and at `u x` are both `E'` by definition, so `h`
+  -- can be read in the first one.
   exact (congrArg (cov.fiberwiseChartVertical I' Φ (TotalSpace.mk' G x 0)) h).trans
     (cov.fiberwiseChartVertical_fiberwiseDeriv (by simp) hproj (h0 x) _)
 
@@ -418,14 +361,16 @@ pseudoholomorphic curve and let `Φ (x, v) = (x, φ_x v)` be a fibrewise chart f
 `2 < p < ∞`, the derivative at `0` of the Cauchy–Riemann section with values in the `(0,1)`-forms is
 the linearized Cauchy–Riemann operator
 `D_u : W^{1,p}(S, u^*TN) → L^p(S, Λ^{0,1} ⊗ u^*TN)`. -/
-theorem hasFDerivAt_cauchyRiemannZeroOneMapChart_zero (hp_top : p ≠ ⊤)
-    {cov' : CovariantDerivative I' E' (TangentSpace I' : N → Type _)} (ht : cov'.IsTorsionFree) :
+theorem hasFDerivAt_cauchyRiemannZeroOneMapChart_zero (hp_top : p ≠ ⊤) :
     letI : AddCommGroup (zeroOneSobolevSections A volume p 0) := Submodule.addCommGroup _
     HasFDerivAt (cauchyRiemannZeroOneMapChart J cov hp Φ : SobolevSection A volume p 1 → _)
       ((isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator u J G hu).sobolevL A
         (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator u J G hu) volume p) 0 := by
   let : AddCommGroup (zeroOneSobolevSections A volume p 0) := Submodule.addCommGroup _
   have : IsManifold 𝓘(ℝ, ℂ) 1 S := .of_le (n := ∞) (by simp)
+  have : IsManifold I' 1 N := .of_le (n := ∞) (by simp)
+  -- The computation of the derivative goes through a torsion-free connection on `N`.
+  have ht := isTorsionFree_chartCovariantDerivative (I := I') (M := N)
   set D := (isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator u J G hu).sobolevL A
     (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator u J G hu) volume p
   set K : SobolevSection A volume p 1 → _ :=
@@ -448,8 +393,8 @@ theorem hasFDerivAt_cauchyRiemannZeroOneMapChart_zero (hp_top : p ≠ ⊤)
         (IsRealCauchyRiemannOperator.chartValueL_sobolevL_ofContMDiffSection_ae A _ _ volume p s i)
   have hd : HasFDerivAt K (fderiv ℝ K 0) 0 := (((contDiffOn_cauchyRiemannMapChart
     (ofComplexManifold ℂ S) J cov hp hproj).contDiffAt
-      (setOfPred_forall_mk_toSection_mem_mem_nhds_zero (A := A) (μ := volume) hp
-        h0)).differentiableAt (by simp)).hasFDerivAt
+      (setOfPred_forall_mk_toSection_mem_mem_nhds_zero (A := A) (μ := volume)
+        (.of_finrank_lt hp) Φ.open_source h0)).differentiableAt (by simp)).hasFDerivAt
   rw [show cauchyRiemannZeroOneMapChart J cov hp Φ = zeroOnePartSobolevL A volume p 0 ∘ K from
     funext (cauchyRiemannZeroOneMapChart_def J cov hp Φ)]
   refine ((zeroOnePartSobolevL A volume p 0).hasFDerivAt.comp 0 hd).congr_fderiv ?_

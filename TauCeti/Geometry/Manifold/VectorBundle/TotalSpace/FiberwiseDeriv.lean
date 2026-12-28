@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.FamilyVariation
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
@@ -35,6 +36,8 @@ smooth vector fields along `(Φ ·).2`. It uses no connection on `V`.
   `dΦ_w` of the velocity of the line `r ↦ w + r • b` in the fibre.
 * `TauCeti.Manifold.mfderiv_snd_totalSpaceMk_add_smul_apply_one`: `L_w b` is the velocity at `0` of
   the curve `r ↦ (Φ (w + r • b)).2`.
+* `TauCeti.Manifold.curveVelocity_snd_smul_eq_fiberwiseDeriv`: at a zero vector, `L_w b` is the
+  velocity at `0` of the curve `t ↦ (Φ (π w, t • b)).2`.
 * `TauCeti.Manifold.contMDiffAt_fiberwiseDeriv_apply`: `L_w` sends smooth fields to smooth fields.
 -/
 
@@ -93,6 +96,20 @@ theorem mfderiv_snd_totalSpaceMk_add_smul_apply_one {Φ : TotalSpace F V → M �
     (mdifferentiableAt_snd.comp w hΦ) (hasMFDerivAt_totalSpaceMk_add_smul (IB := I) (F := F)
       w.proj w.snd b).mdifferentiableAt h0 (1 : ℝ)
   exact hd.trans ((hΦ.mfderiv_snd_apply _).trans (fiberwiseDeriv_apply Φ w b).symm)
+
+/-- The fibre derivative of `Φ` at the zero vector over `y`, in the direction `b`, is the velocity
+at `0` of the curve `t ↦ (Φ (y, t • b)).2`. The two sides lie in the tangent spaces of `N` at
+`(Φ (y, 0 • b)).2` and at `(Φ (y, 0)).2`, which are both the model space `E'`. -/
+theorem curveVelocity_snd_smul_eq_fiberwiseDeriv {Φ : TotalSpace F V → M × N} {y : M}
+    (hΦ : MDifferentiableAt (I.prod 𝓘(ℝ, F)) (I.prod I') Φ (TotalSpace.mk' F y 0)) (b : V y) :
+    (curveVelocity I' (fun t : ℝ ↦ (Φ (TotalSpace.mk' F y (t • b))).2) 0 : E') =
+      (fiberwiseDeriv I I' Φ (TotalSpace.mk' F y 0) b : E') := by
+  have hfun : (fun t : ℝ ↦ (Φ (TotalSpace.mk' F y (t • b))).2) =
+      fun t : ℝ ↦ (Φ (TotalSpace.mk' F y (0 + t • b))).2 := by simp only [zero_add]
+  rw [curveVelocity_apply]
+  -- The tangent spaces of `N` at all points are `E'` by definition.
+  exact (congrArg (fun g : ℝ → N ↦ (mfderiv 𝓘(ℝ) I' g 0 (1 : ℝ) : E')) hfun).trans
+    (mfderiv_snd_totalSpaceMk_add_smul_apply_one hΦ b)
 
 /-- `mfderiv_snd_totalSpaceMk_add_smul_apply_one` as an equality in the tangent bundle. -/
 private theorem mk_fiberwiseDeriv_eq {Φ : TotalSpace F V → M × N} {w : TotalSpace F V}
