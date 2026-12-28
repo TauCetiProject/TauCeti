@@ -107,6 +107,12 @@ theorem exists_eq_add_forall_lt_and_forall_le {α β : Type*} [LinearOrder β] (
   ⟨s.filter (t < f ·), s.filter (¬t < f ·), (filter_add_not _ s).symm,
     fun _ ha ↦ (mem_filter.1 ha).2, fun _ hb ↦ not_lt.1 (mem_filter.1 hb).2⟩
 
+/-- The weak upper cut at `t` and its strict lower complement partition a multiset. -/
+theorem exists_eq_add_forall_le_and_forall_lt {α β : Type*} [LinearOrder β] (s : Multiset α)
+    (f : α → β) (t : β) : ∃ A B, s = A + B ∧ (∀ a ∈ A, t ≤ f a) ∧ ∀ b ∈ B, f b < t :=
+  ⟨s.filter (t ≤ f ·), s.filter (¬t ≤ f ·), (filter_add_not _ s).symm,
+    fun _ ha ↦ (mem_filter.1 ha).2, fun _ hb ↦ not_le.1 (mem_filter.1 hb).2⟩
+
 /-- Filtering `A + B` keeps exactly `A` when the predicate holds on `A` and fails on `B`. -/
 theorem filter_add_eq_left_of_forall {α : Type*} {A B : Multiset α}
     (P : α → Prop) [DecidablePred P] (hA : ∀ a ∈ A, P a) (hB : ∀ b ∈ B, ¬ P b) :

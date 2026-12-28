@@ -215,6 +215,30 @@ private theorem mul_add_hnExcess_add {s : 𝕜} (x : 𝕜) (hA : ∀ a ∈ A, s 
   rw [hnExcess_add, hnExcess_of_forall_le hA, hnExcess_eq_zero_of_forall_le hB]
   ring
 
+/-- If the rank of the upper part is at least `x`, its least slope gives a value
+no larger than the value at the separating slope. -/
+private theorem exists_min_slope_le {x t : 𝕜} (hA : ∀ a ∈ A, t ≤ a.2) (hB : ∀ b ∈ B, b.2 ≤ t)
+    (hA0 : A ≠ 0) (hx : x ≤ (A.map Prod.fst).sum) :
+    ∃ a ∈ A, (∀ a' ∈ A, a.2 ≤ a'.2) ∧
+      a.2 * x + hnExcess (A + B) a.2 ≤ t * x + hnExcess (A + B) t := by
+  obtain ⟨a, ha, hmin⟩ := Multiset.exists_min_image Prod.snd hA0
+  refine ⟨a, ha, hmin, ?_⟩
+  rw [mul_add_hnExcess_add x hmin (fun b hb ↦ (hB b hb).trans (hA a ha)),
+    mul_add_hnExcess_add x hA hB]
+  exact add_le_add le_rfl (mul_le_mul_of_nonpos_right (hA a ha) (sub_nonpos.2 hx))
+
+/-- If the rank of the upper part is at most `x`, the greatest slope of the lower part
+gives a value no larger than the value at the separating slope. -/
+private theorem exists_max_slope_le {x t : 𝕜} (hA : ∀ a ∈ A, t ≤ a.2) (hB : ∀ b ∈ B, b.2 ≤ t)
+    (hB0 : B ≠ 0) (hx : (A.map Prod.fst).sum ≤ x) :
+    ∃ b ∈ B, (∀ b' ∈ B, b'.2 ≤ b.2) ∧
+      b.2 * x + hnExcess (A + B) b.2 ≤ t * x + hnExcess (A + B) t := by
+  obtain ⟨b, hb, hmax⟩ := Multiset.exists_max_image Prod.snd hB0
+  refine ⟨b, hb, hmax, ?_⟩
+  rw [mul_add_hnExcess_add x (fun a ha ↦ (hB b hb).trans (hA a ha)) hmax,
+    mul_add_hnExcess_add x hA hB]
+  exact add_le_add le_rfl (mul_le_mul_of_nonneg_right (hB b hb) (sub_nonneg.2 hx))
+
 /-- Between two neighbouring slopes of `M` the function `t * x + hnExcess M t` is affine in `t`, so
 moving `t` to one of them does not increase it. -/
 private theorem exists_mem_slope_le (hM : M ≠ 0) {x : 𝕜} (hx : 0 ≤ x)
@@ -230,16 +254,11 @@ private theorem exists_mem_slope_le (hM : M ≠ 0) {x : 𝕜} (hx : 0 ≤ x)
     · rcases eq_or_ne B 0 with rfl | hB0
       · exact .inr ⟨hA0, by simpa using hxM⟩
       · exact (le_total _ _).imp (⟨hB0, ·⟩) (⟨hA0, ·⟩)
-  rw [mul_add_hnExcess_add x hA hB]
   obtain ⟨hB0, h⟩ | ⟨hA0, h⟩ := hdir
-  · obtain ⟨b, hb, hmax⟩ := Multiset.exists_max_image Prod.snd hB0
-    refine ⟨b, Multiset.mem_add.2 (.inr hb), ?_⟩
-    rw [mul_add_hnExcess_add x (fun a ha ↦ (hB b hb).trans (hA a ha)) hmax]
-    exact add_le_add le_rfl (mul_le_mul_of_nonneg_right (hB b hb) (sub_nonneg.2 h))
-  · obtain ⟨a, ha, hmin⟩ := Multiset.exists_min_image Prod.snd hA0
-    refine ⟨a, Multiset.mem_add.2 (.inl ha), ?_⟩
-    rw [mul_add_hnExcess_add x hmin fun b hb ↦ (hB b hb).trans (hA a ha)]
-    exact add_le_add le_rfl (mul_le_mul_of_nonpos_right (hA a ha) (sub_nonpos.2 h))
+  · obtain ⟨b, hb, -, hle⟩ := exists_max_slope_le hA hB hB0 h
+    exact ⟨b, Multiset.mem_add.2 (.inr hb), hle⟩
+  · obtain ⟨a, ha, -, hle⟩ := exists_min_slope_le hA hB hA0 h
+    exact ⟨a, Multiset.mem_add.2 (.inl ha), hle⟩
 
 /-- **The Legendre transform formula.** For `x` between `0` and the total rank, the value of the
 polygon at `x` is the least value of `t * x + hnExcess M t`. The ranks may be negative. -/
@@ -276,12 +295,9 @@ private theorem rank_above_le_of_greatest {x μ : 𝕜} (hx : 0 ≤ x)
     rintro rfl
     exact h.not_ge (by simpa using hx)
   -- Otherwise the next slope also minimizes, contradicting maximality.
-  obtain ⟨a, ha, hleast⟩ := Multiset.exists_min_image Prod.snd hA0
+  obtain ⟨a, ha, -, hv⟩ :=
+    exists_min_slope_le (fun q hq ↦ (hA q hq).le) hB hA0 h.le
   have haμ := hA a ha
-  have hv : a.2 * x + hnExcess (A + B) a.2 ≤ μ * x + hnExcess (A + B) μ := by
-    rw [mul_add_hnExcess_add x hleast (fun b hb ↦ (hB b hb).trans haμ.le),
-      mul_add_hnExcess_add x (fun p hp ↦ (hA p hp).le) hB]
-    exact add_le_add le_rfl (mul_le_mul_of_nonpos_right haμ.le (sub_nonpos.2 h.le))
   have hμ : μ * x + hnExcess (A + B) μ ≤ a.2 * x + hnExcess (A + B) a.2 := by
     rw [hmin]
     exact (isLeast_hnPolygon hx hxM).2 ⟨a.2, rfl⟩
@@ -314,22 +330,16 @@ private theorem exists_minimizing_slope (hM : M ≠ 0) {x : 𝕜} (hx : 0 ≤ x)
   obtain ⟨hpT, hbound⟩ := Multiset.mem_filter.1 hp
   obtain ⟨hpM, hv⟩ := Multiset.mem_filter.1 hpT
   refine ⟨p, hpM, hv, hbound, ?_⟩
-  obtain ⟨B, A, hsplit, hB, hA⟩ :=
-    exists_eq_add_forall_lt_and_forall_le M (fun a ↦ OrderDual.toDual a.2) (OrderDual.toDual p.2)
-  rw [add_comm] at hsplit
-  simp only [OrderDual.toDual_lt_toDual] at hB
-  simp only [OrderDual.toDual_le_toDual] at hA
+  obtain ⟨A, B, hsplit, hA, hB⟩ := exists_eq_add_forall_le_and_forall_lt M Prod.snd p.2
   rw [hsplit, filter_add_eq_left_of_forall _ hA fun b hb ↦ (hB b hb).not_ge]
   by_contra! h
   have hB0 : B ≠ 0 := by
     rintro rfl
     exact h.not_ge (by simpa [hsplit] using hxM)
-  obtain ⟨b, hb, hmax⟩ := Multiset.exists_max_image Prod.snd hB0
+  obtain ⟨b, hb, hmax, hvb⟩ :=
+    exists_max_slope_le hA (fun q hq ↦ (hB q hq).le) hB0 h.le
   have hbμ := hB b hb
-  have hvb : b.2 * x + hnExcess M b.2 ≤ p.2 * x + hnExcess M p.2 := by
-    rw [hsplit, mul_add_hnExcess_add x (fun a ha ↦ hbμ.le.trans (hA a ha)) hmax,
-      mul_add_hnExcess_add x hA (fun q hq ↦ (hB q hq).le)]
-    exact add_le_add le_rfl (mul_le_mul_of_nonneg_right hbμ.le (sub_nonneg.2 h.le))
+  rw [← hsplit] at hvb
   have hbT : b ∈ T := Multiset.mem_filter.2 ⟨hsplit.symm ▸ Multiset.mem_add.2 (.inr hb),
     (hvb.trans_eq hv).antisymm ((isLeast_hnPolygon hx hxM).2 ⟨b.2, rfl⟩)⟩
   have hbU : b ∈ U := Multiset.mem_filter.2 ⟨hbT, by
@@ -353,12 +363,8 @@ theorem exists_hnPolygon_eq_add_mul (hM : M ≠ 0) {x : 𝕜} (hx : 0 ≤ x)
   rw [hμ] at hAx hxE
   -- `A`, `E` and `B` are the pieces of slope greater than, equal to and less than `μ`
   obtain ⟨A, N, rfl, hA, hN⟩ := exists_eq_add_forall_lt_and_forall_le M Prod.snd μ
-  obtain ⟨B, E, hsplit, hB, hE⟩ :=
-    exists_eq_add_forall_lt_and_forall_le N (fun p ↦ OrderDual.toDual p.2) (OrderDual.toDual μ)
-  rw [add_comm] at hsplit
+  obtain ⟨E, B, hsplit, hE, hB⟩ := exists_eq_add_forall_le_and_forall_lt N Prod.snd μ
   subst N
-  simp only [OrderDual.toDual_lt_toDual] at hB
-  simp only [OrderDual.toDual_le_toDual] at hE
   have hE0 : E ≠ 0 := by
     rintro rfl
     rcases Multiset.mem_add.1 hp₀ with h | h
