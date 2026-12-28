@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.LinearAlgebra.Eigenspace.Trace
+import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # The Cartan subalgebra acts diagonalizably, and weight spaces are honest
@@ -324,11 +325,7 @@ theorem trace_toEnd_pow_eq_sum_finrank_nsmul (h : H) (m : ℕ) :
   have hact (chi : Weight K H M) (n : ℕ) (x : M) (hx : x ∈ genWeightSpace M chi) :
       (toEnd K H M h ^ n) x = chi h ^ n • x := by
     rw [genWeightSpace_eq_weightSpace, mem_weightSpace] at hx
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', mul_apply_eq_comp, ih, map_smul, toEnd_apply_apply, hx, smul_smul,
-        pow_succ]
+    exact Module.End.pow_apply_of_eq_smul (hx h) n
   simpa only [finsum_eq_sum_of_fintype, LieSubmodule.finrank_toSubmodule, nsmul_eq_mul] using
     Module.End.trace_eq_finsum_finrank_mul_of_isInternal (isInternal_genWeightSpace K H M)
       (fun chi ↦ chi h ^ m) fun chi x hx ↦ Module.End.mem_eigenspace_iff.mpr (hact chi m x hx)

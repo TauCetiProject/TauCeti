@@ -22,6 +22,7 @@ import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Eigenspace.Split
 import TauCeti.LinearAlgebra.Eigenspace.Trace
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Trace.IsIntegral
@@ -116,14 +117,7 @@ namespace Module.End
 
 section CommRing
 
-variable {R : Type u} {M : Type w} [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- Every power of `f` maps each eigenspace of `f` to itself. -/
-theorem mapsTo_pow_eigenspace (f : End R M) (μ : R) (m : ℕ) :
-    Set.MapsTo (f ^ m) (f.eigenspace μ) (f.eigenspace μ) :=
-  mapsTo_genEigenspace_of_comm (Commute.self_pow f m) μ 1
-
-variable [IsDomain R]
+variable {R : Type u} {M : Type w} [CommRing R] [AddCommGroup M] [Module R M] [IsDomain R]
 
 /-- Every eigenvalue of an endomorphism `f` with `f ^ n = 1` is an `n`-th root of unity. -/
 theorem pow_eq_one_of_hasEigenvalue [IsTorsionFree R M] {f : End R M} {n : ℕ} (hf : f ^ n = 1)
@@ -190,23 +184,6 @@ section Eigenspace
 
 variable {f : End k V} {n : ℕ}
 
-omit [FiniteDimensional k V] in
-/-- The trace of `f ^ m` on the `μ`-eigenspace of `f` is `finrank k (f.eigenspace μ) * μ ^ m`,
-because `f ^ m` acts there as the scalar `μ ^ m`. If the eigenspace is not finite-dimensional, both
-`LinearMap.trace` and `finrank` are `0` by convention, so both sides vanish. -/
-theorem trace_pow_restrict_eigenspace (f : End k V) (μ : k) (m : ℕ) :
-    LinearMap.trace k _ ((f ^ m).restrict (mapsTo_pow_eigenspace f μ m)) =
-      (finrank k (f.eigenspace μ) : k) * μ ^ m := by
-  by_cases hfin : Module.Finite k (f.eigenspace μ)
-  swap
-  · simp [TauCeti.LinearMap.trace_eq_zero_of_not_finite hfin, Module.finrank_of_not_finite hfin]
-  have hrestrict : (f ^ m).restrict (mapsTo_pow_eigenspace f μ m) = μ ^ m • LinearMap.id := by
-    ext x
-    refine (LinearMap.coe_restrict_apply _ x).trans ?_
-    simpa using End.aeval_apply_of_mem_apply_eq_smul (p := X ^ m)
-        (End.mem_eigenspace_iff.1 x.property)
-  rw [hrestrict, map_smul, LinearMap.trace_id, smul_eq_mul, mul_comm]
-
 variable [IsAlgClosed k]
 
 /-- **The eigenspaces of an endomorphism of finite order decompose the space**, `n` being invertible
@@ -225,8 +202,8 @@ theorem trace_pow_eq_sum_eigenvalue_pow (hn : (n : k) ≠ 0) (hf : f ^ n = 1) (m
       ∑ μ ∈ (End.finite_hasEigenvalue f).toFinset, (finrank k (f.eigenspace μ) : k) * μ ^ m := by
   classical
   rw [trace_eq_finsum_finrank_mul_of_isInternal (isInternal_eigenspace_of_pow_eq_one hn hf)
-    (fun μ ↦ μ ^ m) (fun μ x hx ↦ mem_eigenspace_iff.mpr (by
-      simpa using aeval_apply_of_mem_apply_eq_smul (p := X ^ m) (mem_eigenspace_iff.mp hx)))]
+    (fun μ ↦ μ ^ m) (fun μ x hx ↦
+      mem_eigenspace_iff.mpr (pow_apply_of_eq_smul (mem_eigenspace_iff.mp hx) m))]
   refine finsum_eq_sum_of_support_subset _ fun μ hμ ↦ ?_
   rw [Set.Finite.coe_toFinset, Set.mem_ofPred_eq, hasEigenvalue_iff]
   intro hbot
