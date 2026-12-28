@@ -57,7 +57,10 @@ uniform order statements:
 A continuous function on `Ioo a b` which lies above `c` just to the right of `a` and is at most
 `c` somewhere in `Ioo a b` has a least such point, `ContinuousOn.exists_mem_Ioo_le_and_forall_gt`;
 over a densely ordered domain it takes the value `c` there,
-`ContinuousOn.exists_mem_Ioo_eq_and_forall_gt`.
+`ContinuousOn.exists_mem_Ioo_eq_and_forall_gt`. In the mirror image on the order dual, a
+continuous function on `[a, b]` which starts strictly above a level and finishes strictly below it
+has a last point at that level, after which it stays strictly below the level,
+`ContinuousOn.exists_mem_Ioo_eq_and_forall_mem_Ioc_lt`.
 
 A continuous function on `[a, b]` which starts at or below a level and finishes at or above it
 has a last crossing, `ContinuousOn.exists_last_eq_of_le_of_le`. One which starts at or above a
@@ -429,6 +432,33 @@ theorem ContinuousOn.exists_mem_Ioo_eq_and_forall_gt
     ((hf t₁ ht₁).mono (Ioo_subset_Ioo_right ht₁.2.le)) fun r hr ↦ (hgt r hr).le), hgt⟩
   rw [closure_Ioo ht₁.1.ne]
   exact right_mem_Icc.2 ht₁.1.le
+
+/-- If a continuous function on `[a, b]` starts strictly above `c` and ends strictly below it,
+then there is a last point `t ∈ (a, b)` where it equals `c`: `f t = c` and `f < c` on `(t, b]`.
+This is the mirror image of `ContinuousOn.exists_mem_Ioo_eq_and_forall_gt` on the order dual. -/
+theorem ContinuousOn.exists_mem_Ioo_eq_and_forall_mem_Ioc_lt
+    [ConditionallyCompleteLinearOrder X] [OrderTopology X] [DenselyOrdered X] {f : X → α}
+    {a b : X} {c : α} (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : c < f a)
+    (hb : f b < c) : ∃ t ∈ Ioo a b, f t = c ∧ ∀ r ∈ Ioc t b, f r < c := by
+  have hab' : a < b := hab.lt_of_ne <| by rintro rfl; exact lt_asymm ha hb
+  -- By continuity, `f < c` just to the left of `b` and `c < f` just to the right of `a`.
+  have hb' : ∀ᶠ r in 𝓝[<] b, f r < c := nhdsWithin_le_of_mem (Icc_mem_nhdsLT hab')
+    ((hf b (right_mem_Icc.2 hab)).tendsto.eventually (isOpen_Iio.mem_nhds hb))
+  have ha' : ∀ᶠ r in 𝓝[>] a, c < f r := nhdsWithin_le_of_mem (Icc_mem_nhdsGT hab')
+    ((hf a (left_mem_Icc.2 hab)).tendsto.eventually (isOpen_Ioi.mem_nhds ha))
+  have : (𝓝[>] a).NeBot := nhdsGT_neBot_of_exists_gt ⟨b, hab'⟩
+  obtain ⟨u, hu, hua⟩ := (ha'.and (Ioo_mem_nhdsGT hab')).exists
+  -- The first point at level `c` on the order dual, where `[a, b]` is traversed from `b` to `a`.
+  obtain ⟨t, ht, htc, hlt⟩ := ContinuousOn.exists_mem_Ioo_eq_and_forall_gt (X := Xᵒᵈ) (α := αᵒᵈ)
+    (f := OrderDual.toDual ∘ f ∘ OrderDual.ofDual) (a := OrderDual.toDual b)
+    (b := OrderDual.toDual a) (c := OrderDual.toDual c)
+    (continuous_toDual.comp_continuousOn ((hf.mono Ioo_subset_Icc_self).comp
+      continuous_ofDual.continuousOn fun _ hx ↦ ⟨hx.2, hx.1⟩)) hb'
+    ⟨OrderDual.toDual u, ⟨hua.2, hua.1⟩, hu.le⟩
+  refine ⟨OrderDual.ofDual t, ⟨ht.2, ht.1⟩, htc, fun r hr ↦ ?_⟩
+  rcases hr.2.eq_or_lt with rfl | hrb
+  · exact hb
+  · exact hlt (OrderDual.toDual r) ⟨hrb, hr.1⟩
 
 /-- A function continuous on `Ioi a`, with values eventually in `Icc l u` to the right of `a`,
 which tends neither to `l` nor to `u` at `a⁺`, takes values in a fixed interval `Icc c d` with
