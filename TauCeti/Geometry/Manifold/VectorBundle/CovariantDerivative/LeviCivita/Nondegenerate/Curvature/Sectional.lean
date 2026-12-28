@@ -151,6 +151,7 @@ theorem sectionalCurvature_eq_of_apply_eq_inner [RiemannianBundle (fun x : M ↦
 /-- Multiplying the metric by a nowhere vanishing function `f`, of either sign, divides the
 sectional curvatures of a fixed connection by `f`. For constant `f` the two metrics have the same
 Levi-Civita connections. -/
+@[simp]
 theorem sectionalCurvature_rescale (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) k f) (hf0 : ∀ x, f x ≠ 0)
     (x : M) (u v : TangentSpace I x) :
     (g.rescale f hf hf0).sectionalCurvature cov x u v = g.sectionalCurvature cov x u v / f x := by
