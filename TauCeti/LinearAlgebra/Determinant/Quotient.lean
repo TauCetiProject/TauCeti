@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Projection
 import Mathlib.Algebra.Module.Projective
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # The determinant of an endomorphism induced on a quotient
@@ -57,14 +58,19 @@ theorem det_mapQ_of_isCompl {p q : Submodule R M} (hpq : IsCompl p q) (f : M →
     Submodule.quotientEquivOfIsCompl_apply_mk]
 
 /-- An invertible endomorphism induces invertible maps on a stable submodule and its
-quotient when both are free and the ambient module is finite. -/
-theorem _root_.Submodule.isUnit_restrict_and_mapQ [Module.Finite R M] (p : Submodule R M)
-    [Module.Free R p] [Module.Finite R p] [Module.Free R (M ⧸ p)]
+quotient whenever the quotient is finitely generated. -/
+theorem _root_.Submodule.isUnit_restrict_and_mapQ (p : Submodule R M) [Module.Finite R (M ⧸ p)]
     {f : M →ₗ[R] M} (hp : p ≤ p.comap f) (hf : IsUnit f) :
     IsUnit (f.restrict hp) ∧ IsUnit (p.mapQ p f hp) := by
-  have hd := hf.map LinearMap.det
-  rw [det_eq_det_mul_det p f hp, IsUnit.mul_iff] at hd
-  simpa only [isUnit_iff_isUnit_det] using hd
+  rw [Module.End.isUnit_iff] at hf ⊢
+  have hq := OrzechProperty.bijective_of_surjective_endomorphism _
+    (p.mapQ_surjective p f hp hf.surjective)
+  refine ⟨⟨fun _ _ h => Subtype.ext (hf.injective (congrArg Subtype.val h)), ?_⟩,
+    (Module.End.isUnit_iff _).mpr hq⟩
+  intro y
+  obtain ⟨x, hx⟩ := hf.surjective y
+  have hpre := (p.mapQ_injective_iff p f hp).mp hq.injective
+  exact ⟨⟨x, hpre (show f x ∈ p from hx.symm ▸ y.property)⟩, Subtype.ext hx⟩
 
 section Exact
 
