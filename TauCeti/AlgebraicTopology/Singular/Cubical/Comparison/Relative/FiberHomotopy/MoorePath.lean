@@ -17,10 +17,8 @@ Let `θ : B → Y` be a map, `y₀` a point of `Y`, and `θ^*P_{y₀} Y → B` t
 `s : D → θ^*P_{y₀} Y` over a map `e : D → B` is a section of the pullback `e^*θ^*P_{y₀} Y` over `D`.
 The Moore loops `Ω_{y₀} Y` act on the paths, so the section trivializes this pullback up to fibre
 homotopy: the map `Ω_{y₀} Y × D → e^*θ^*P_{y₀} Y`, `(ω, d) ↦ (d, ω • s d)`, is a fibre homotopy
-equivalence over `D`, built from the fibre homotopy equivalence
-`TauCeti.MoorePathPullback.fiberHomotopyEquiv` for `θ ∘ e` and the homeomorphism
-`(θ ∘ e)^*P_{y₀} Y ≃ e^*θ^*P_{y₀} Y` (`TauCeti.MoorePathPullback.homeomorphPullbackProj`). Hence
-for every subset `S` of `D` it induces isomorphisms
+equivalence over `D` (`TauCeti.MoorePathPullback.liftFiberHomotopyEquiv`, with the factors
+interchanged). Hence for every subset `S` of `D` it induces isomorphisms
 
 `H_*(Ω_{y₀} Y × (D, S)) ≃ H_*(e^*θ^*P_{y₀} Y, e^*θ^*P_{y₀} Y|_S)`
 
@@ -80,24 +78,14 @@ theorem coe_actionPairMap_fst_apply (z : MooreLoopSpace Y y₀ × D) :
 private def actionFiberHomotopyEquiv :
     FiberHomotopyEquiv (ContinuousMap.snd : C(MooreLoopSpace Y y₀ × D, D))
       (TopCat.pullbackFst e (TopCat.ofHom (proj θ y₀))).hom :=
-  (FiberHomotopyEquiv.ofHomeomorph (Homeomorph.prodComm _ _) rfl).trans <|
-    (fiberHomotopyEquiv (f := θ.comp e.hom) ⟨fun d ↦ (s d).path, by fun_prop⟩ (by simp)
-      (by simp [hs])).trans (FiberHomotopyEquiv.ofHomeomorph
-        (q := (TopCat.pullbackFst e (TopCat.ofHom (proj θ y₀))).hom)
-        (homeomorphPullbackProj (f := θ) (b := y₀) e.hom)
-        (ContinuousMap.ext fun x ↦ (fst_homeomorphPullbackProj e.hom x).trans (proj_apply x).symm))
+  (FiberHomotopyEquiv.ofHomeomorph (Homeomorph.prodComm _ _) rfl).trans
+    (liftFiberHomotopyEquiv e.hom s hs)
 
 private theorem coe_actionFiberHomotopyEquiv_toFun_apply (z : MooreLoopSpace Y y₀ × D) :
     ((actionFiberHomotopyEquiv s hs).toFun z).val = (z.2, z.1 • s z.2) := by
-  simp only [actionFiberHomotopyEquiv, FiberHomotopyEquiv.trans_toFun, ContinuousMap.comp_apply,
-    FiberHomotopyEquiv.ofHomeomorph_toFun, fiberHomotopyEquiv_toFun]
-  refine Prod.ext ((fst_homeomorphPullbackProj e.hom _).trans (point_trivializationMap ..))
-    ((snd_homeomorphPullbackProj e.hom _).trans (ext ?_ ?_))
-  · rw [point_paramMap, point_trivializationMap, smul_eq_leftAct, point_leftAct]
-    exact (hs _).symm
-  · simp only [path_paramMap, path_trivializationMap, smul_eq_leftAct, path_leftAct,
-      ContinuousMap.coe_mk, Homeomorph.coe_toContinuousMap, Homeomorph.coe_prodComm, Prod.fst_swap,
-      Prod.snd_swap]
+  rw [actionFiberHomotopyEquiv, FiberHomotopyEquiv.trans_toFun, ContinuousMap.comp_apply,
+    FiberHomotopyEquiv.ofHomeomorph_toFun]
+  exact coe_liftFiberHomotopyEquiv_toFun_apply e.hom s hs (z.2, z.1)
 
 /-- **The action of Moore loops on a section computes the relative homology of a path fibration.**
 For a map `s : D → θ^*P_{y₀} Y` over `e : D → B`, the action `(ω, d) ↦ (d, ω • s d)` induces

@@ -112,11 +112,8 @@ theorem finrank_quotientPiece_sup_span_singleton_add {ι : Type*} [DecidableEq �
         Module.finrank k (quotientPiece 𝒜 (I.colon {f}) n) =
       Module.finrank k (quotientPiece 𝒜 I (d + n)) := by
   have hle : I ≤ I ⊔ Ideal.span {f} := le_sup_left
-  have hmap : (quotientPiece 𝒜 I (d + n)).map (Ideal.Quotient.factorₐ k hle).toLinearMap =
-      quotientPiece 𝒜 (I ⊔ Ideal.span {f}) (d + n) := by
-    rw [quotientPiece_def, ← Submodule.map_comp, ← AlgHom.comp_toLinearMap,
-      Ideal.Quotient.factorₐ_comp_mk, ← quotientPiece_def]
-  rw [← (Ideal.Quotient.factorₐ k hle).toLinearMap.finrank_map_add_finrank_inf_ker, hmap,
+  rw [← (Ideal.Quotient.factorₐ k hle).toLinearMap.finrank_map_add_finrank_inf_ker,
+    map_quotientPiece_factorₐ 𝒜 I hle (d + n),
     ← map_mulColon_quotientPiece 𝒜 hI hf,
     ← (Submodule.equivMapOfInjective _ (mulColon_injective k I f) _).finrank_eq]
 

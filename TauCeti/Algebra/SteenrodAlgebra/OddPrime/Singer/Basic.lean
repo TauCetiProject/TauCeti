@@ -683,6 +683,10 @@ theorem map_comp (g : N →ₗ[OddPrimeSteenrodAlgebra p] P) (f : M →ₗ[OddPr
     map (g ∘ₗ f) = map g ∘ₗ map f :=
   LinearMap.ext fun v ↦ ext fun r ↦ by simp
 
+/-- The Singer construction is additive on linear maps. -/
+protected theorem map_add (f g : M →ₗ[OddPrimeSteenrodAlgebra p] N) : map (f + g) = map f + map g :=
+  LinearMap.ext fun v ↦ ext fun r ↦ by simp
+
 /-- The Singer construction preserves injective maps. -/
 theorem map_injective {f : M →ₗ[OddPrimeSteenrodAlgebra p] N} (hf : Function.Injective f) :
     Function.Injective (map f) := by

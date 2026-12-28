@@ -309,6 +309,31 @@ theorem _root_.Filter.Tendsto.eventually_Icc_mem_nhdsWithin_Icc_right {α ι : T
   rw [← Ici_inter_Iic]
   exact inter_mem ha (nhdsWithin_le_nhds (Iic_mem_nhds hn))
 
+@[to_dual self (reorder := u v, hu hv)]
+private theorem eventually_Icc_subset_of_tendsto_same {α ι : Type*}
+    [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
+    {l : Filter ι} {u v : ι → α} {a : α} {s : Set α}
+    (hu : Tendsto u l (𝓝 a)) (hv : Tendsto v l (𝓝 a)) (ha : s ∈ 𝓝 a) :
+    ∀ᶠ i in l, Icc (u i) (v i) ⊆ s :=
+  tendsto_smallSets_iff.1 (hu.Icc hv) s ha
+
+@[to_dual self (reorder := a c, hab hbc)]
+private theorem Icc_subset_of_adjacent {α : Type*} [LinearOrder α] {a b c : α} {s : Set α}
+    (hab : Icc a b ⊆ s) (hbc : Icc b c ⊆ s) : Icc a c ⊆ s :=
+  Icc_subset_Icc_union_Icc.trans (union_subset hab hbc)
+
+/-- Perturbing the left endpoint keeps a closed interval in a set that contains the
+original interval and is a neighborhood of its left endpoint. -/
+@[to_dual eventually_Icc_subset_of_mem_nhds_right
+  /-- Perturbing the right endpoint keeps a closed interval in a set that contains the
+  original interval and is a neighborhood of its right endpoint. -/]
+theorem _root_.Filter.Tendsto.eventually_Icc_subset_of_mem_nhds_left {α ι : Type*}
+    [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
+    {l : Filter ι} {u : ι → α} {a b : α} {s : Set α} (hu : Tendsto u l (𝓝 a))
+    (ha : s ∈ 𝓝 a) (hab : Icc a b ⊆ s) : ∀ᶠ i in l, Icc (u i) b ⊆ s := by
+  filter_upwards [eventually_Icc_subset_of_tendsto_same hu tendsto_const_nhds ha] with i hi
+  exact Icc_subset_of_adjacent hi hab
+
 /-- In `ℝ`, an interval whose endpoints lie within `ε` of `x` is contained in the ball of radius
 `ε` about `x`. -/
 theorem _root_.Real.Icc_subset_ball {x ε s t : ℝ} (hs : x - ε < s) (ht : t < x + ε) :

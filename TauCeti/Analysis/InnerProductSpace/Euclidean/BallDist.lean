@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.Analysis.SpecialFunctions.Artanh
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # The closed-form distance on the unit ball
@@ -289,10 +290,6 @@ theorem ballDist_smul_smul_lt {r : 𝕜} (hr : ‖r‖ < 1) (hw : ‖w‖ < 1) (
   have hpos {v v' : EuclideanSpace 𝕜 q} (hv : ‖v‖ < 1) (hv' : ‖v'‖ < 1) :
       0 < (1 - ‖v‖ ^ 2) * (1 - ‖v'‖ ^ 2) :=
     mul_pos (by nlinarith [norm_nonneg v]) (by nlinarith [norm_nonneg v'])
-  have hn (z : 𝕜) : ‖1 - z‖ ^ 2 = 1 - 2 * RCLike.re z + ‖z‖ ^ 2 := by
-    rw [RCLike.norm_sq_eq_def, RCLike.norm_sq_eq_def, map_sub, map_sub, RCLike.one_re,
-      RCLike.one_im]
-    ring
   have hi : inner 𝕜 (r • w) (r • w') = ((‖r‖ ^ 2 : ℝ) : 𝕜) * inner 𝕜 w w' := by
     rw [inner_smul_left, inner_smul_right, ← mul_assoc, RCLike.conj_mul, RCLike.ofReal_pow]
   have hd : 0 < ‖w‖ ^ 2 + ‖w'‖ ^ 2 - 2 * RCLike.re (inner 𝕜 w w') := by
@@ -307,7 +304,7 @@ theorem ballDist_smul_smul_lt {r : 𝕜} (hr : ‖r‖ < 1) (hw : ‖w‖ < 1) (
       (‖1 - inner 𝕜 v v'‖ / √((1 - ‖v‖ ^ 2) * (1 - ‖v'‖ ^ 2))) ^ 2 =
         (1 - 2 * RCLike.re (inner 𝕜 v v') + ‖inner 𝕜 v v'‖ ^ 2) /
           ((1 - ‖v‖ ^ 2) * (1 - ‖v'‖ ^ 2)) := by
-    rw [div_pow, sq_sqrt (hpos hv hv').le, hn]
+    rw [div_pow, sq_sqrt (hpos hv hv').le, RCLike.norm_one_sub_sq]
   have hsqr : (‖1 - inner 𝕜 (r • w) (r • w')‖ /
       √((1 - ‖r • w‖ ^ 2) * (1 - ‖r • w'‖ ^ 2))) ^ 2 =
         (1 - 2 * ‖r‖ ^ 2 * RCLike.re (inner 𝕜 w w') + (‖r‖ ^ 2) ^ 2 * ‖inner 𝕜 w w'‖ ^ 2) /

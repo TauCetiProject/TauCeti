@@ -108,11 +108,11 @@ theorem _root_.IsClosed.coe_eq_image_expUnit_of_le_contractingSubgroup (hc : IsC
     (hn : s ∈ Subgroup.normalizer (H : Set Eˣ)) (h : H ≤ contractingSubgroup (conj s)) :
     (H : Set Eˣ) = TauCeti.expUnit '' (H.linearLieSubalgebra : Set E) := by
   refine (hc.coe_eq_image_lieExp_of_le_contractingSubgroup (I := 𝓘(ℝ, E)) hn h).trans ?_
-  rw [linearLieSubalgebra_eq_map]
-  -- The carrier of a mapped Lie subalgebra is the image under the Lie homomorphism.
-  change _ = TauCeti.expUnit '' ((unitsLieAlgebraLieEquiv (R := E)).toLieHom ''
-    (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, E)) H : Set _))
-  rw [LieEquiv.coe_toLieHom, Set.image_image]
+  let L := lieSubalgebraOfSubgroup (I := 𝓘(ℝ, E)) H
+  have hmap : (L.map (unitsLieAlgebraLieEquiv (R := E)).toLieHom : Set E) =
+      (unitsLieAlgebraLieEquiv (R := E)).toLieHom '' (L : Set _) :=
+    Set.ext fun x ↦ LieSubalgebra.mem_map _ _ x
+  rw [linearLieSubalgebra_eq_map, hmap, LieEquiv.coe_toLieHom, Set.image_image]
   apply Set.image_congr
   intro X _
   rw [unitsLieAlgebraLieEquiv_apply, lieExp_eq_expUnit]

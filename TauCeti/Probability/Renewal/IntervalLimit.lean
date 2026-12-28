@@ -20,7 +20,7 @@ even when the integrating measure has atoms. When the interval masses tend to ze
 boundedness on `[0, A)` suffices without monotonicity or measurability. The measure need
 only be finite on bounded intervals; it need not be a renewal measure.
 
-For a renewal measure, uniform tail truncation extends this to every nonnegative decreasing
+For a renewal measure, uniform tail truncation extends this to every decreasing
 Lebesgue-integrable forcing function, and hence to every measurable, locally bounded solution
 of the renewal equation `g = h + g ∗ F`. This is the analytic transfer in the key renewal
 theorem. The interval limit is an explicit hypothesis: this file does not establish
@@ -192,12 +192,13 @@ theorem tendsto_renewalConv_of_tendsto_measureReal_Ioc
     {r : ℝ}
     (hlim : ∀ d : ℝ≥0,
       Tendsto (fun t : ℝ≥0 => μ.renewalMeasure.real (Ioc t (t + d))) atTop (𝓝 (r * d)))
-    {h : ℝ≥0 → ℝ} (hh : Antitone h) (h₀ : ∀ x, 0 ≤ h x)
+    {h : ℝ≥0 → ℝ} (hh : Antitone h)
     (hint : IntegrableOn (fun x : ℝ => h x.toNNReal) (Ioi 0)) :
     Tendsto (renewalConv h μ.renewalMeasure) atTop
       (𝓝 (r * ∫ x in Ioi (0 : ℝ), h x.toNNReal)) := by
   have := isLocallyFiniteMeasure_renewalMeasure μ hμ
-  have hbound : ∀ x : ℝ≥0, |h x| ≤ h 0 := fun x => (abs_of_nonneg (h₀ x)).trans_le (hh bot_le)
+  have hbound : ∀ x : ℝ≥0, |h x| ≤ h 0 := fun x =>
+    (abs_of_nonneg (hh.nonneg_of_integrableOn_Ioi_toNNReal hint x)).trans_le (hh bot_le)
   have hintconv (t : ℝ≥0) : IntegrableOn (fun s => h (t - s)) (Iic t)
       μ.renewalMeasure :=
     integrableOn_Iic_sub hh.measurable (fun s _ => hbound s) measure_Iic_lt_top.ne
@@ -221,7 +222,7 @@ theorem tendsto_renewalConv_of_tendsto_measureReal_Ioc
       (fun N : ℕ => renewalConv ((Iio (N : ℝ≥0)).indicator h) μ.renewalMeasure)
       (renewalConv h μ.renewalMeasure) atTop := by
     have hu := Metric.tendstoUniformly_iff.1
-      (μ.tendstoUniformly_renewalConv_indicator_Ici hμ hh h₀ hint)
+      (μ.tendstoUniformly_renewalConv_indicator_Ici hμ hh hint)
     refine Metric.tendstoUniformly_iff.2 fun ε hε => ?_
     filter_upwards [hu ε hε] with N hN t
     rw [htrunc]
@@ -241,7 +242,7 @@ theorem tendsto_renewalConv_sub_dirac_of_tendsto_measureReal_Ioc
     {r : ℝ}
     (hlim : ∀ d : ℝ≥0,
       Tendsto (fun t : ℝ≥0 => μ.renewalMeasure.real (Ioc t (t + d))) atTop (𝓝 (r * d)))
-    {h : ℝ≥0 → ℝ} (hh : Antitone h) (h₀ : ∀ x, 0 ≤ h x)
+    {h : ℝ≥0 → ℝ} (hh : Antitone h)
     (hint : IntegrableOn (fun x : ℝ => h x.toNNReal) (Ioi 0)) :
     Tendsto (renewalConv h (μ.renewalMeasure - dirac 0)) atTop
       (𝓝 (r * ∫ x in Ioi (0 : ℝ), h x.toNNReal)) := by
@@ -257,34 +258,35 @@ theorem tendsto_renewalConv_sub_dirac_of_tendsto_measureReal_Ioc
     rw [renewalMeasure_sub_dirac]
     have heq := renewalConv_renewalMeasure_eq_add_conv (μ := μ) hh.measurable
       (t := t) (C := h 0) (fun s _ => by
-        rw [abs_of_nonneg (h₀ s)]
+        rw [abs_of_nonneg (hh.nonneg_of_integrableOn_Ioi_toNNReal hint s)]
         exact hh bot_le)
     linarith
   rw [funext he]
   simpa only [sub_zero] using
-    (μ.tendsto_renewalConv_of_tendsto_measureReal_Ioc hμ hlim hh h₀ hint).sub hhlim
+    (μ.tendsto_renewalConv_of_tendsto_measureReal_Ioc hμ hlim hh hint).sub hhlim
 
 end MeasureTheory.Measure
 
 namespace TauCeti.Probability
 
 /-- For a probability measure `F` on `ℝ≥0` with `F {0} < 1` whose renewal measure satisfies
-Blackwell interval limits with rate `r`, and `h : ℝ≥0 → ℝ` nonnegative, nonincreasing, and
+Blackwell interval limits with rate `r`, and `h : ℝ≥0 → ℝ` nonincreasing and
 Lebesgue-integrable, every measurable, locally bounded solution `g` of `g = h + g ∗ F` converges
 as `t → ∞` to `r * ∫ x in Ioi 0, h x.toNNReal`. -/
 theorem tendsto_of_eq_add_renewalConv_of_tendsto_measureReal_Ioc
     {F : Measure ℝ≥0} [IsProbabilityMeasure F] (hF : F {0} < 1) {r : ℝ}
     (hlim : ∀ d : ℝ≥0,
       Tendsto (fun t : ℝ≥0 => F.renewalMeasure.real (Ioc t (t + d))) atTop (𝓝 (r * d)))
-    {h g : ℝ≥0 → ℝ} (hh : Antitone h) (h₀ : ∀ x, 0 ≤ h x)
+    {h g : ℝ≥0 → ℝ} (hh : Antitone h)
     (hint : IntegrableOn (fun x : ℝ => h x.toNNReal) (Ioi 0))
     (hg : Measurable g) (hgb : ∀ t, ∃ C, ∀ s ≤ t, |g s| ≤ C)
     (hgeq : g = h + renewalConv g F) :
     Tendsto g atTop (𝓝 (r * ∫ x in Ioi (0 : ℝ), h x.toNNReal)) := by
   let : IsLocallyFiniteMeasure F.renewalMeasure := F.isLocallyFiniteMeasure_renewalMeasure hF
   have hhb : ∀ t, ∃ C, ∀ s ≤ t, |h s| ≤ C := fun _ =>
-    ⟨h 0, fun s _ => (abs_of_nonneg (h₀ s)).trans_le (hh bot_le)⟩
+    ⟨h 0, fun s _ =>
+      (abs_of_nonneg (hh.nonneg_of_integrableOn_Ioi_toNNReal hint s)).trans_le (hh bot_le)⟩
   rw [eq_renewalConv_renewalMeasure hh.measurable hhb hg hgb hgeq]
-  exact F.tendsto_renewalConv_of_tendsto_measureReal_Ioc hF hlim hh h₀ hint
+  exact F.tendsto_renewalConv_of_tendsto_measureReal_Ioc hF hlim hh hint
 
 end TauCeti.Probability
