@@ -105,15 +105,8 @@ theorem IsExtComparisonBijective.tensorLeft_of_comp_eq_smul_id
             (B ⋙ Q ⋙ MonoidalCategory.tensorLeft (ModuleCat.of S K))).inv ≫
           whiskerRight β (B ⋙ Q ⋙ MonoidalCategory.tensorLeft (ModuleCat.of S K))))
       α := by
-  let U := ModuleCat.tensorLeftIsoOfCompEqSmul hτ Q u v huv hvu
-  refine (isExtComparisonBijective_iff_of_coeff_iso
-    (isoWhiskerRight (ψ.isoWhiskerLeft U) (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}))
-    (isoWhiskerRight (ψ'.isoWhiskerLeft U) (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}))
-    ?_).mp (hβ.tensorLeft K hN hN')
-  ext A x
-  simp only [NatTrans.comp_app, whiskerLeft_app, isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom,
-    whiskerRight_app, Functor.associator_inv_app, Category.id_comp, ← Functor.map_comp]
-  exact congrArg (fun f ↦ (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}).map f x)
-    (U.hom.naturality (β.app A))
+  exact (isExtComparisonBijective_whiskerRight_iff_of_iso
+    (isoWhiskerRight (ModuleCat.tensorLeftIsoOfCompEqSmul hτ Q u v huv hvu)
+      (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w})) β α).mp (hβ.tensorLeft K hN hN')
 
 end CategoryTheory.Functor

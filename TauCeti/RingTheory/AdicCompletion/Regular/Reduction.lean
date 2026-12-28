@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.QuotSMulTop
+public import TauCeti.Algebra.Regular.SMul
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 
 import TauCeti.RingTheory.AdicCompletion.Basic
@@ -45,6 +46,8 @@ free of rank `t`, completion kernel `Div(T)`, a lattice `P ≃ ℤ_(p)ᵗ` of li
 
 ## Main results
 
+* `TauCeti.IsSMulReductionMod.comp_adicCompletionOf`: a reduction modulo `r` of the `(r)`-adic
+  completion of `M` restricts to a reduction modulo `r` of `M`.
 * `IsSMulRegular.bijective_adicCompletion_map`: a map bijective modulo `r` is bijective on
   completions.
 * `IsSMulRegular.bijective_iff_bijective_lTensor_quotient`: for a complete source and separated
@@ -74,6 +77,31 @@ open Function Submodule Pointwise
 
 variable {R : Type*} [CommRing R]
 variable {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- Modulo `r`, a module and its `(r)`-adic completion agree: a reduction modulo `r` of the
+completion of `M` restricts to a reduction modulo `r` of `M`. -/
+theorem TauCeti.IsSMulReductionMod.comp_adicCompletionOf {r : R} {Y : Type*} [AddGroup Y]
+    {f : AdicCompletion (Ideal.span {r}) M →+ Y} (hf : IsSMulReductionMod r f) :
+    IsSMulReductionMod r (f ∘ AdicCompletion.of (Ideal.span {r}) M) := by
+  obtain ⟨hsurj, hexact⟩ := (isSMulReductionMod_iff r f).1 hf
+  have hfg : (Ideal.span {r}).FG := fg_span_singleton r
+  refine (isSMulReductionMod_iff _ _).2 ⟨fun y ↦ ?_, fun m ↦ (hexact _).trans ⟨?_, ?_⟩⟩
+  · obtain ⟨z, rfl⟩ := hsurj y
+    obtain ⟨_, ⟨m, rfl⟩, _, hw, rfl⟩ := mem_sup.1
+      ((AdicCompletion.range_of_sup_smul_top_eq_top hfg M).ge (mem_top (x := z)))
+    rw [ideal_span_singleton_smul] at hw
+    obtain ⟨w, -, rfl⟩ := hw
+    exact ⟨m, by simpa using (hexact (r • w)).2 ⟨w, rfl⟩⟩
+  · rintro ⟨z, hz⟩
+    have hm : m ∈ Ideal.span {r} • (⊤ : Submodule R M) :=
+      AdicCompletion.comap_of_smul_top_le hfg M <| by
+        rw [mem_comap, ideal_span_singleton_smul, ← hz]
+        exact smul_mem_pointwise_smul z r ⊤ mem_top
+    rw [ideal_span_singleton_smul] at hm
+    obtain ⟨n, -, hn⟩ := hm
+    exact ⟨n, hn⟩
+  · rintro ⟨n, rfl⟩
+    exact ⟨AdicCompletion.of _ _ n, (map_smul _ r n).symm⟩
 
 namespace IsSMulRegular
 
