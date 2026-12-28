@@ -86,7 +86,7 @@ seminormed groups, and let `v` be a family of weights. Suppose that every `y` wi
 components are at most `θ * M * v i`. Then `k` steps reduce the error to `θ ^ k * M * v i`, for a
 point of norm at most `(1 + θ + ⋯ + θ ^ (k - 1)) * (C * M)`. -/
 theorem AddMonoidHom.exists_norm_le_norm_sub_apply_le_pow {E ι : Type*} {F : ι → Type*}
-    [SeminormedAddCommGroup E] [∀ i, SeminormedAddCommGroup (F i)] {T : E →+ ∀ i, F i}
+    [SeminormedAddGroup E] [∀ i, SeminormedAddGroup (F i)] {T : E →+ ∀ i, F i}
     {v : ι → ℝ} {θ C : ℝ≥0}
     (hC : ∀ (y : ∀ i, F i) (M : ℝ≥0), (∀ i, ‖y i‖ ≤ M * v i) →
       ∃ x, ‖x‖ ≤ C * M ∧ ∀ i, ‖(y - T x) i‖ ≤ θ * M * v i)
@@ -98,11 +98,11 @@ theorem AddMonoidHom.exists_norm_le_norm_sub_apply_le_pow {E ι : Type*} {F : ι
   | succ k ih =>
     obtain ⟨x, hx, hxy⟩ := ih
     obtain ⟨x', hx', hxy'⟩ := hC (y - T x) (θ ^ k * M) (by simpa using hxy)
-    refine ⟨x + x', (norm_add_le _ _).trans ((add_le_add hx hx').trans_eq ?_), fun i ↦ ?_⟩
+    refine ⟨x' + x, (norm_add_le _ _).trans ((add_le_add hx' hx).trans_eq ?_), fun i ↦ ?_⟩
     · rw [sum_range_succ]
       push_cast
       ring
-    · rw [map_add, ← sub_sub, pow_succ', mul_assoc (θ : ℝ)]
+    · rw [map_add, sub_add_eq_sub_sub_swap, pow_succ', mul_assoc (θ : ℝ)]
       simpa using hxy' i
 
 namespace ContinuousLinearMap

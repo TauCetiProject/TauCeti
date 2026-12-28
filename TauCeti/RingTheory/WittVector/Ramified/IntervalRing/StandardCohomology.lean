@@ -141,6 +141,12 @@ theorem standardDifference_apply_succ (x : Fin (n + 1) → B₁) (i : Fin n) :
         boundaryRestrict hpow hπ hc hr (x i.succ) := by
   simp [standardDifference]
 
+@[fun_prop]
+theorem continuous_standardDifference : Continuous (standardDifference hpow hπ hc hr n d) := by
+  refine continuous_pi fun i ↦ ?_
+  induction i using Fin.cases <;>
+    simp only [standardDifference_apply_zero, standardDifference_apply_succ] <;> fun_prop
+
 /-- The equations `F x = x` in components. -/
 theorem mem_ker_standardDifference_iff {x : Fin (n + 1) → B₁} :
     x ∈ LinearMap.ker (standardDifference hpow hπ hc hr n d) ↔
@@ -222,7 +228,7 @@ theorem exists_forall_standardDifference_eq_norm_le_of_pos (n : ℕ) (hd : 0 < d
     (ν := .mulLeft ((intervalRingUniformizer hpow hπ hc hr hr ^ (-d) : B₀ˣ) : B₀))
     (T := (standardDifference hpow hπ hc hr n d).toAddMonoidHom)
     (w := w) (θ := θ) (D := max (δ ^ (r / q - r)) 1 ⊔ max 1 (δ ^ (q * r - r)))
-    (K := ⟨c ^ d, hcd.le⟩) continuous_boundaryFrobenius continuous_boundaryRestrict
+    (K := ⟨c ^ d, hcd.le⟩) continuous_standardDifference
     (fun x ↦ by simp) (fun x i ↦ by simp)
     (by exact_mod_cast hθ) (fun x ↦ ?_) (fun y ↦ ?_) (fun x ↦ ?_)
     (fun x ↦ ?_) fun y ↦ ?_

@@ -328,9 +328,9 @@ private theorem exists_forall_norm_sub_cyclic_le {n : ℕ} {φ ρ : V →+ W} {�
         mul_le_mul_of_nonneg_left (hθ i) w.coe_nonneg
       _ = _ := by ring
 
-/-- **Surjectivity of a cyclic system of twisted differences.** Let `φ, ρ : V → W` be continuous
-additive maps from a complete seminormed group to an ultrametric normed group, and let `T` be the
-map on `Fin (n + 1) → V` with components
+/-- **Surjectivity of a cyclic system of twisted differences.** Let `φ, ρ : V → W` be additive
+maps from a complete seminormed group to an ultrametric normed group, and let `T` be the map on
+`Fin (n + 1) → V` with components
 
 `T x 0 = ν (φ (x n)) - ρ (x 0)` and `T x (i + 1) = φ (x i) - ρ (x (i + 1))`,
 
@@ -338,13 +338,13 @@ where `ν` scales the norm of `W` by at most `w ^ (-(n + 1))` and is undone by a
 scales the seminorm of `ρ` by at most `w ^ (n + 1)` and is bounded, `‖μ x‖ ≤ K * ‖x‖`. Suppose that
 every `y : W` is `φ a + ρ b` up to an error of norm at most `θ * ‖y‖`, where `θ < 1`,
 `‖ρ a‖ ≤ θ * w⁻¹ * ‖y‖` and `‖φ b‖ ≤ θ * w * ‖y‖`, and the norms of `a` and `b` are at most
-`D * ‖y‖`. Then `T` is surjective, with preimages of norm at most a fixed multiple of the norm.
+`D * ‖y‖`. If `T` is continuous, then it is surjective, with preimages of norm at most a fixed
+multiple of the norm.
 
 For `n > 0` the bounds on `a` and `b` involve the root `w` of the scaling factor `w ^ (n + 1)`, not
 the factor itself. -/
 theorem exists_forall_apply_eq_norm_le_of_cyclic [CompleteSpace V] {n : ℕ} {φ ρ : V →+ W}
-    (hφ : Continuous φ) (hρ : Continuous ρ) {μ : V → V} {ν : W →+ W}
-    {T : (Fin (n + 1) → V) →+ (Fin (n + 1) → W)}
+    {μ : V → V} {ν : W →+ W} {T : (Fin (n + 1) → V) →+ (Fin (n + 1) → W)} (hT : Continuous T)
     (hT0 : ∀ x, T x 0 = ν (φ (x (Fin.last n))) - ρ (x 0))
     (hTs : ∀ x (i : Fin n), T x i.succ = φ (x i.castSucc) - ρ (x i.succ))
     {w θ D K : ℝ≥0} (hθ : θ < 1) (hφμ : ∀ x, ν (φ (μ x)) = φ x)
@@ -374,16 +374,11 @@ theorem exists_forall_apply_eq_norm_le_of_cyclic [CompleteSpace V] {n : ℕ} {φ
     exact_mod_cast (inv_le_iff_one_le_mul₀ (pow_pos hw _)).1 (hL i)
   obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (show 0 < (2 * (L * B + 1))⁻¹ by positivity) hθ
   -- So `k` steps halve the norm, and Banach's lemma applies.
-  have hνc : Continuous ν := AddMonoidHomClass.continuous_of_bound ν ((w ^ (n + 1))⁻¹ : ℝ≥0)
-    fun y ↦ by simpa using hν y
-  have hTc : Continuous T := by
-    refine continuous_pi fun i ↦ ?_
-    induction i using Fin.cases with
-    | zero => simp only [hT0]; fun_prop
-    | succ i => simp only [hTs]; fun_prop
-  refine ⟨_, ContinuousLinearMap.exists_preimage_norm_le_of_approx (r := 1 / 2)
-    (C := (∑ j ∈ Finset.range k, (θ : ℝ) ^ j) * (C * L))
-    (⟨T.toIntLinearMap, hTc⟩ : _ →L[ℤ] _) (by norm_num) fun y ↦ ?_⟩
+  have happrox := (ContinuousLinearMap.mk T.toIntLinearMap
+    (by simpa using hT)).exists_preimage_norm_le_of_approx
+      (C := (∑ j ∈ Finset.range k, (θ : ℝ) ^ j) * (C * L)) one_half_lt_one
+  simp only [ContinuousLinearMap.coe_mk', coe_toIntLinearMap] at happrox
+  refine ⟨_, happrox fun y ↦ ?_⟩
   obtain ⟨x, hx, hxy⟩ := exists_norm_le_norm_sub_apply_le_pow (M := L * ‖y‖₊) hC (fun i ↦ by
     calc ‖y i‖ ≤ 1 * ‖y‖ := by rw [one_mul]; exact norm_le_pi_norm y i
       _ ≤ L * w ^ (i : ℕ) * ‖y‖ := by gcongr; exact hL i

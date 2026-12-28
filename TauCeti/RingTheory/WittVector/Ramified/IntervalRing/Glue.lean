@@ -181,10 +181,9 @@ theorem exists_intervalRingRestrict_sub_eq_norm_le_rpow {δ : ℝ} (hδ : 0 < δ
   -- The difference of the two restrictions, as a map on the product with the maximum norm.
   let g := (AddMonoidHom.ofClass g₁).comp (.fst _ _) - (AddMonoidHom.ofClass g₂).comp (.snd _ _)
   have hg (y z) : g (y, z) = g₁ y - g₂ z := by simp [g]
-  have hg_le (p) : ‖g p‖ ≤ 1 * ‖p‖ := by
-    rw [one_mul]
-    exact (IsUltrametricDist.norm_sub_le_max _ _).trans <| max_le_max
-      (norm_intervalRingRestrict_le ..) (norm_intervalRingRestrict_le ..)
+  have hgc : Continuous g := by
+    refine .congr (f := fun p ↦ g₁ p.1 - g₂ p.2) ?_ fun p ↦ (hg p.1 p.2).symm
+    fun_prop
   have split := exists_restrict_sub_restrict_eq_coe (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr)
     hrs hss' hst hδ
   have hκ₁ : 0 < δ ^ (r - s) := by positivity
@@ -192,7 +191,7 @@ theorem exists_intervalRingRestrict_sub_eq_norm_le_rpow {δ : ℝ} (hδ : 0 < δ
   generalize δ ^ (r - s) = κ₁ at split hκ₁ ⊢
   generalize δ ^ (t - s') = κ₂ at split hκ₂ ⊢
   -- Split a fraction `x` near `w`, and lift the remainder `w - x`, which is as small as needed.
-  obtain ⟨x, p, hp, hp', hxw⟩ := g.exists_apply_eq_sub_coe_norm_le hg_le (fun x ↦ by
+  obtain ⟨x, p, hp, hp', hxw⟩ := AddMonoidHom.exists_apply_eq_sub_coe_norm_le hgc (fun x ↦ by
     obtain ⟨y, z, h, -, -, hy, hz⟩ := split x
     exact ⟨(y, z), by rw [hg, h],
       (max_le_max hy hz).trans_eq (max_mul_of_nonneg _ _ (norm_nonneg x)).symm⟩) w
