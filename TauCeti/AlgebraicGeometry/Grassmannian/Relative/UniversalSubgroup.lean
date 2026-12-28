@@ -16,9 +16,7 @@ import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.FlatDescent
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 

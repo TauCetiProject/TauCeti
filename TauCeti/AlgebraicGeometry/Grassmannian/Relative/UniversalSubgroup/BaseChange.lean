@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.FiniteLocallyFree.BaseChange
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.UniversalSubgroup
 
-import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
 
 /-!
@@ -144,19 +143,6 @@ private theorem familyIso_hom_left_comp_fst_fst :
     _ = _ := (congrArg (· ≫ _)
         (grassmannianHopfIdealLocusFamilyToGrp_left_fst _ k).symm).trans (Category.assoc _ _ _)
 
-/-- A morphism to `(G ×_X Y) ×_Y L'`, followed by the projection to `Y`, factors through its
-structure morphism to `L'`. -/
-private theorem grp_left_fst_snd {T : Scheme.{u}}
-    (c : T ⟶ (((Over.pullback f).obj G).grassmannianHopfIdealLocusGrp k).X.left) :
-    (c ≫ pullback.fst ((Over.pullback f).obj G).hom
-        ((((Over.pullback f).obj G).grassmannianHopfIdealLocus k).subschemeι ≫
-          Scheme.Modules.grassmannianToBase _ k)) ≫ pullback.snd G.hom f =
-      (c ≫ (((Over.pullback f).obj G).grassmannianHopfIdealLocusGrp k).X.hom) ≫
-        (((Over.pullback f).obj G).grassmannianHopfIdealLocus k).subschemeι ≫
-          Scheme.Modules.grassmannianToBase _ k :=
-  (Category.assoc _ _ _).trans ((congrArg (c ≫ ·) pullback.condition).trans
-    (Category.assoc _ _ _).symm)
-
 /-- The identification of the universal families is compatible with their inclusions into the
 ambient group schemes. -/
 private theorem familyIso_hom_comp :
@@ -166,12 +152,10 @@ private theorem familyIso_hom_comp :
             (G.grassmannianHopfIdealLocusFamilyToGrp k)) ≫
           (G.pullbackGrassmannianHopfIdealLocusGrpIso f k).hom).hom.hom =
       ((Over.pullback f).obj G).grassmannianHopfIdealLocusFamilyToGrp k := by
-  refine Over.OverMorphism.ext (pullback.hom_ext (pullback.hom_ext ?_ ?_)
+  -- `(G ×_X Y) ×_Y L'` is the pullback of `G` along `L' ⟶ X`, by pasting
+  exact Over.OverMorphism.ext (((IsPullback.of_hasPullback (pullback.snd G.hom f) _).paste_horiz
+    (IsPullback.of_hasPullback G.hom f)).hom_ext (familyIso_hom_left_comp_fst_fst G f k)
     ((Over.w _).trans (Over.w _).symm))
-  · exact (Category.assoc _ _ _).trans ((familyIso_hom_left_comp_fst_fst G f k).trans
-      (Category.assoc _ _ _).symm)
-  · exact (grp_left_fst_snd G f k _).trans ((congrArg (· ≫ _)
-      ((Over.w _).trans (Over.w _).symm)).trans (grp_left_fst_snd G f k _).symm)
 
 /-- The identification of the universal families is a homomorphism: its composite with the
 inclusion of the base change of the universal family over `L`, a monomorphism and a homomorphism,
@@ -239,9 +223,9 @@ theorem grassmannianUniversalSubgroup_pullback_eq_mapIso_baseChange :
         ((G.grassmannianUniversalSubgroup k).baseChange
           (G.pullbackGrassmannianHopfIdealLocusHom f k)) := by
   rw [TauCeti.ClosedSubgroupScheme.baseChange_def, TauCeti.ClosedSubgroupScheme.mapIso_mk]
-  refine Subtype.ext ((Subobject.mk_arrow _).symm.trans ?_)
+  refine Subtype.ext ?_
   rw [TauCeti.ClosedSubgroupScheme.coe_mk]
-  refine Subobject.mk_eq_mk_of_comm _ _
+  refine Subobject.eq_mk_of_comm _
     (((Over.pullback f).obj G).grassmannianUniversalSubgroupIso k ≪≫
       G.pullbackGrassmannianHopfIdealLocusFamilyGrpIso f k ≪≫
       (Over.pullback (G.pullbackGrassmannianHopfIdealLocusHom f k)).mapGrp.mapIso
