@@ -428,7 +428,7 @@ theorem moduleBraidOperator_list_prod_map {y : ι} (hi : IsIntegrableAlong D q M
     moduleBraidOperator D q M y hy (hgen y) ((w.map T).prod m) =
       (w.map T).prod (moduleBraidOperator D q M i hi (hgen i) m) := by
   have h := list_prod_map_moduleBraidOperator_smul hgen hT
-  exact moduleBraidOperator_apply_of_intertwines hi hy (hgen i) (hgen y)
+  exact moduleBraidOperator_apply_of_intertwines hi hy (hgen i)
     (Θ := ((w.map T).prod).toLinearMap)
     (fun m => by rw [LinearEquiv.coe_toLinearMap, h, he])
     (fun m => by rw [LinearEquiv.coe_toLinearMap, h, hf]) hd m

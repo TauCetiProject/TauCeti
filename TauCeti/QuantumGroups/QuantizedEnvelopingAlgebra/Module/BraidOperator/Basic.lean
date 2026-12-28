@@ -337,18 +337,19 @@ theorem moduleBraidOperator_eq_sum {lam : X} {v : M} (hv : v ∈ weightSpace D q
     (hus.mem_weightSpace n) (hus.e_smul_eq_zero n) hm.symm]
 
 /-- **Conjugation of Lusztig's operators by an intertwiner.** Let `M` be integrable along `i` and
-`N` integrable along `y`, with `dᵢ = d_y` and `qᵢ = q_y` generic. If `Θ : M → N` is a linear map
+`N` integrable along `y`, with `dᵢ = d_y` and `qᵢ` generic. If `Θ : M → N` is a linear map
 with `Θ(Eᵢ m) = E_y Θ(m)` and `Θ(Fᵢ m) = F_y Θ(m)`, then `T_y Θ = Θ Tᵢ`. Nothing is assumed on how
 `Θ` moves the weights. -/
 theorem moduleBraidOperator_apply_of_intertwines {N : Type*} [AddCommGroup N] [Module K N]
     [Module (QuantizedEnvelopingAlgebra D q) N]
     [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N] {y : ι}
     (hi : IsIntegrableAlong D q M {i}) (hy : IsIntegrableAlong D q N {y})
-    (hgi : IsGenericQuantumParameter (q ^ D.symmetrizer i))
-    (hgy : IsGenericQuantumParameter (q ^ D.symmetrizer y)) {Θ : M →ₗ[K] N}
+    (hgi : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {Θ : M →ₗ[K] N}
     (he : ∀ m, Θ (e D q i • m) = e D q y • Θ m) (hf : ∀ m, Θ (f D q i • m) = f D q y • Θ m)
     (hd : D.symmetrizer i = D.symmetrizer y) (m : M) :
-    moduleBraidOperator D q N y hy hgy (Θ m) = Θ (moduleBraidOperator D q M i hi hgi m) := by
+    moduleBraidOperator D q N y hy (by rw [← hd]; exact hgi) (Θ m) =
+      Θ (moduleBraidOperator D q M i hi hgi m) := by
+  have hgy : IsGenericQuantumParameter (q ^ D.symmetrizer y) := by rw [← hd]; exact hgi
   have hdiv (n : ℕ) (v : M) :
       Θ (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • v) =
         quantumDividedPower (q ^ D.symmetrizer y) (f D q y) n • Θ v := by
@@ -373,7 +374,7 @@ theorem map_moduleBraidOperator {N : Type*} [AddCommGroup N] [Module K N]
     [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
     (hN : IsIntegrableAlong D q N {i}) (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) (m : M) :
     g (moduleBraidOperator D q M i hM hgen m) = moduleBraidOperator D q N i hN hgen (g m) := by
-  exact (moduleBraidOperator_apply_of_intertwines hM hN hgen hgen (Θ := g.restrictScalars K)
+  exact (moduleBraidOperator_apply_of_intertwines hM hN hgen (Θ := g.restrictScalars K)
     (fun _ => map_smul g _ _) (fun _ => map_smul g _ _) rfl m).symm
 
 end
