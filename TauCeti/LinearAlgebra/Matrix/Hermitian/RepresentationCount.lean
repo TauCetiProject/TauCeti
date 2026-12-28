@@ -478,18 +478,35 @@ def IsHermitian.hermitianEmbeddingEquivFromBlocks (hG : G.IsHermitian) (A : Matr
           Function.Injective (fromCols P.val Y).mulVecLin} where
   toFun X :=
     let s := hG.hermitianRepresentationEquivFromBlocks A D ⟨X.val, X.property.1⟩
-    have hX : Function.Injective (fromCols s.fst.val s.snd.val).mulVecLin :=
-      (fromCols_toCols X.val).symm ▸ X.property.2
+    have hX : Function.Injective (fromCols s.fst.val s.snd.val).mulVecLin := by
+      rw [hG.hermitianRepresentationEquivFromBlocks_apply_snd_val,
+        hG.hermitianRepresentationEquivFromBlocks_apply_fst_val, fromCols_toCols]
+      exact X.property.2
+    have hcol : (fromCols s.fst.val s.snd.val).col ∘ Sum.inl = s.fst.val.col :=
+      funext₂ fun j i ↦ by
+        rw [Function.comp_apply, col_apply, col_apply, fromCols_apply_inl]
     ⟨⟨s.fst.val, s.fst.property, by
         rw [coe_mulVecLin, mulVec_injective_iff] at hX ⊢
+        rw [← hcol]
         exact hX.comp Sum.inl Sum.inl_injective⟩,
       ⟨s.snd.val, s.snd.property.1, s.snd.property.2, hX⟩⟩
   invFun s :=
     let X := (hG.hermitianRepresentationEquivFromBlocks A D).symm
       ⟨⟨s.fst.val, s.fst.property.1⟩, ⟨s.snd.val, s.snd.property.1, s.snd.property.2.1⟩⟩
-    ⟨X.val, X.property, s.snd.property.2.2⟩
-  left_inv X := Subtype.ext (fromCols_toCols X.val)
-  right_inv _ := Sigma.subtype_ext (Subtype.ext (toCols₁_fromCols _ _)) (toCols₂_fromCols _ _)
+    ⟨X.val, X.property, by
+      rw [hG.hermitianRepresentationEquivFromBlocks_symm_apply_val]
+      exact s.snd.property.2.2⟩
+  left_inv X := Subtype.ext <| by
+    simp only [hermitianRepresentationEquivFromBlocks_symm_apply_val,
+      hermitianRepresentationEquivFromBlocks_apply_fst_val,
+      hermitianRepresentationEquivFromBlocks_apply_snd_val, fromCols_toCols]
+  right_inv s := Sigma.subtype_ext
+    (Subtype.ext <| by
+      simp only [hermitianRepresentationEquivFromBlocks_apply_fst_val,
+        hermitianRepresentationEquivFromBlocks_symm_apply_val, toCols₁_fromCols])
+    (by
+      simp only [hermitianRepresentationEquivFromBlocks_apply_snd_val,
+        hermitianRepresentationEquivFromBlocks_symm_apply_val, toCols₂_fromCols])
 
 /-- The component of an embedding of `A ⊕ D` on `A` consists of its first columns. -/
 @[simp]

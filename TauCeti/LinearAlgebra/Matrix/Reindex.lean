@@ -61,7 +61,7 @@ theorem mulVec_injective_submatrix_equiv_iff {m m' n n' R : Type*} [Fintype n] [
   have h : (X.submatrix e f).mulVec = (· ∘ e) ∘ X.mulVec ∘ (· ∘ f.symm) :=
     funext fun v ↦ submatrix_mulVec_equiv X v e f
   rw [h, e.surjective.injective_comp_right.of_comp_iff]
-  exact (f.symm.arrowCongr (Equiv.refl R)).symm.injective_comp X.mulVec
+  exact Function.Injective.of_comp_iff' _ f.symm.bijective.comp_right
 
 /-- Powers of a simultaneous row and column relabelling fixing a matrix still fix it. -/
 theorem reindex_pow_eq_self {I J R : Type*} (B : Matrix I J R)
