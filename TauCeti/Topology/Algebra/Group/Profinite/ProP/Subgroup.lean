@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Algebra.Group.Profinite.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
+public import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 /-!
@@ -37,6 +38,9 @@ algebraically and then promoted to a profinite subgroup.
   group is pro-`p`.
 * `IsProP.topologicalClosure`, `Subgroup.isProP_topologicalClosure_iff`: the topological closure
   of a pro-`p` subgroup is pro-`p`, and the converse holds as well.
+
+* `tendsto_pow_pow_of_isProP_closedZpowers`: if the closed cyclic subgroup of `g` is pro-`p`,
+  the powers `g ^ (p ^ n)` converge to the identity.
 
 ## References
 
@@ -136,5 +140,17 @@ theorem topologicalClosure {H : Subgroup G} (hH : IsProP p H) :
   H.isProP_topologicalClosure_iff.mpr hH
 
 end IsProP
+
+open Filter Topology in
+/-- In a profinite group, if the closed cyclic subgroup of `g` is pro-`p`,
+the powers `g ^ (p ^ n)` converge to the identity. -/
+theorem tendsto_pow_pow_of_isProP_closedZpowers {g : G}
+    (h : IsProP p (closedZpowers g)) :
+    Tendsto (fun n : ℕ ↦ g ^ p ^ n) atTop (𝓝 1) := by
+  have : CompactSpace (closedZpowers g) :=
+    isCompact_iff_compactSpace.mp (isClosed_closedZpowers g).isCompact
+  have hlim := h.tendsto_pow_pow ⟨g, mem_closedZpowers g⟩
+  simpa only [Function.comp_def, Subgroup.coe_pow, Subgroup.coe_one] using
+    (continuous_subtypeVal.tendsto (1 : closedZpowers g)).comp hlim
 
 end TauCeti

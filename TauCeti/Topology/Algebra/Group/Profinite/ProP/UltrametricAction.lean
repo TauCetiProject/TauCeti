@@ -241,18 +241,6 @@ theorem isProP_closedZpowers_of_norm_map_div_self_sub_one_lt_one
   exact hz ha x hx
 
 open Filter Topology in
-/-- In a profinite group, if the closed cyclic subgroup of `g` is pro-`p`,
-the powers `g ^ (p ^ n)` converge to the identity. -/
-theorem tendsto_pow_pow_of_isProP_closedZpowers [TotallyDisconnectedSpace G]
-    {p : ℕ} {g : G} (h : IsProP p (closedZpowers g)) :
-    Tendsto (fun n : ℕ ↦ g ^ p ^ n) atTop (𝓝 1) := by
-  have : CompactSpace (closedZpowers g) :=
-    isCompact_iff_compactSpace.mp (isClosed_closedZpowers g).isCompact
-  have hlim := h.tendsto_pow_pow ⟨g, mem_closedZpowers g⟩
-  simpa only [Function.comp_def, Subgroup.coe_pow, Subgroup.coe_one] using
-    (continuous_subtypeVal.tendsto (1 : closedZpowers g)).comp hlim
-
-open Filter Topology in
 /-- Let a compact group act by field automorphisms with continuous orbit maps on an
 ultrametric normed field. If the prime `p` has norm less than one and `g` acts trivially
 on leading terms, the powers `g ^ (p ^ n)` converge pointwise to the identity. -/
