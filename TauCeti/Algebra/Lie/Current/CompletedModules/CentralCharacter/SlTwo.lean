@@ -135,33 +135,34 @@ abbrev slTwoCriticalMonoidalLeftAction (q : K⸨X⸩) :
 classifying pseudofunctor of the action by twisting. -/
 abbrev slTwoCriticalPseudofunctor (q : K⸨X⸩) :
     LocallyDiscrete (SingleObj (SpecialLinearGroup (Fin 2) K⸨X⸩)) ⥤ᵖ Cat :=
-  letI := slTwoCriticalMonoidalLeftAction.{v} (hΦ := hΦ) (hΦs := hΦs) h q
-  MonoidalLeftAction.pseudofunctor (SpecialLinearGroup (Fin 2) K⸨X⸩)
-    (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h q).FullSubcategory
+  ((matrixLoopMaurerCartanAction hΦ).completedEnvelopingAut hΦ hΦs
+    a).discreteCentralCharacterPseudofunctor.{v} (slTwoCentralCharacter h q)
+      ((matrixLoopMaurerCartanAction hΦ).continuous_completedEnvelopingAut_symm hΦ hΦs a)
+      (comp_centerCongr_matrixLoopMaurerCartanAction_symm _)
 
 variable (q : K⸨X⸩)
 
 /-- The unit comparison of the critical fibre is the identity on underlying modules: it is
 `ModuleCat.restrictScalarsId'App` for the inverse of the automorphism of `1 ∈ SL₂(K⸨t⸩)`
-(`MonoidHom.pseudofunctor_discreteCentralCharacterMonoidalLeftAction_mapId_app`). -/
+(`MonoidHom.discreteCentralCharacterPseudofunctor_mapId_app`). -/
 theorem slTwoCriticalPseudofunctor_mapId_app
     (x : LocallyDiscrete (SingleObj (SpecialLinearGroup (Fin 2) K⸨X⸩)))
     (M : (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h q).FullSubcategory)
     (m : M.obj) :
     (((slTwoCriticalPseudofunctor.{v} h q).mapId x).hom.toNatTrans.app M).hom m = m :=
-  congr($(MonoidHom.pseudofunctor_discreteCentralCharacterMonoidalLeftAction_mapId_app
+  congr($(MonoidHom.discreteCentralCharacterPseudofunctor_mapId_app
     ((matrixLoopMaurerCartanAction hΦ).completedEnvelopingAut hΦ hΦs a) _ _ _ x M).hom m)
 
 /-- The composition comparison of the critical fibre at `g ≫ g'`, which is the product `g' * g` of
 matrices, is the identity on underlying modules: it is `ModuleCat.restrictScalarsComp'App` for the
 inverses of the automorphisms of `g'`, `g` and `g' * g`
-(`MonoidHom.pseudofunctor_discreteCentralCharacterMonoidalLeftAction_mapComp_app`). -/
+(`MonoidHom.discreteCentralCharacterPseudofunctor_mapComp_app`). -/
 theorem slTwoCriticalPseudofunctor_mapComp_app
     {x y z : LocallyDiscrete (SingleObj (SpecialLinearGroup (Fin 2) K⸨X⸩))} (g : x ⟶ y)
     (g' : y ⟶ z) (M : (slTwoCriticalModules.{v} (hΦ := hΦ) (hΦs := hΦs) h q).FullSubcategory)
     (m : M.obj) :
     (((slTwoCriticalPseudofunctor.{v} h q).mapComp g g').hom.toNatTrans.app M).hom m = m :=
-  congr($(MonoidHom.pseudofunctor_discreteCentralCharacterMonoidalLeftAction_mapComp_app
+  congr($(MonoidHom.discreteCentralCharacterPseudofunctor_mapComp_app
     ((matrixLoopMaurerCartanAction hΦ).completedEnvelopingAut hΦ hΦs a) _ _ _ g g' M).hom m)
 
 /-- The action on the critical fibre is recovered from its pseudofunctor. -/
