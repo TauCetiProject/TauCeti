@@ -194,6 +194,13 @@ theorem mem_tupleInvariants_iff {f : ⨂[O] _ : ι, C} :
   refine (AlgHom.mem_equalizer _ _ _).mpr ((h _ _ _).trans ?_)
   rw [← map_tupleEval, tupleEval_univTuple, AlgHom.id_apply]
 
+variable (O C ι) in
+/-- If `H` is commutative, each function on `H^ι` is invariant under conjugation. -/
+@[simp]
+theorem tupleInvariants_eq_top [Coalgebra.IsCocomm O C] : tupleInvariants O C ι = ⊤ :=
+  Algebra.eq_top_iff.mpr fun _ ↦ mem_tupleInvariants_iff.mpr fun _ _ _ g x ↦ by
+    simp only [mul_comm g, mul_inv_cancel_right]
+
 /-- The pullback `O[H^κ]^H → O[H^ι]^H` along the map `H^ι → H^κ` selecting coordinates `ζ`. -/
 def reindexInvariants (ζ : κ → ι) : tupleInvariants O C κ →ₐ[O] tupleInvariants O C ι :=
   ((fiberwiseMul (A := fun _ : ι ↦ C) ζ).comp (tupleInvariants O C κ).val).codRestrict _
