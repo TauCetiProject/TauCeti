@@ -57,6 +57,8 @@ formalized here.
 ## Main results
 
 * `TauCeti.borromeanSurgeryConeMap_apply`: the formula for `𝔻`.
+* `TauCeti.X_pow_dvd_borromeanSurgeryConeMap_apply`: the coordinate of `𝔻 a` at `(t, S)` is
+  divisible by `U ^ max(A(S) - max(t, n - t), 0)`.
 * `TauCeti.borromeanSurgeryConeMap_apply_of_isEmpty`: in genus zero, `𝔻` is the map of the unknot.
 
 ## References
@@ -239,6 +241,40 @@ theorem borromeanSurgeryConeMap_apply (n : ℤ) (a : ℤ → Finset (ι ⊕ ι) 
         X ^ (t - n + borromeanAlexander S).toNat * a (t - n) (borromeanFlip S) := by
   rw [borromeanSurgeryConeMap_eq_add, Pi.add_apply, borromeanVerticalMap_apply,
     borromeanHorizontalMap_apply]
+
+/-- For `2 t > n`, the coordinate of `𝔻 a` at `(t, S)` is `U ^ max(A(S) - max(t, n - t), 0)` times
+a combination in which `a_{t, S}` has coefficient `1`. -/
+theorem borromeanSurgeryConeMap_apply_of_lt {n : ℤ} (a : ℤ → Finset (ι ⊕ ι) → R⟦X⟧) {t : ℤ}
+    (ht : n < 2 * t) (S : Finset (ι ⊕ ι)) :
+    borromeanSurgeryConeMap R ι n a t S =
+      X ^ (borromeanAlexander S - max t (n - t)).toNat *
+        (a t S + X ^ ((t - n + borromeanAlexander S).toNat - (borromeanAlexander S - t).toNat) *
+          a (t - n) (borromeanFlip S)) := by
+  rw [borromeanSurgeryConeMap_apply, max_eq_left (by omega), mul_add, ← mul_assoc, ← pow_add,
+    Nat.add_sub_cancel' (by omega)]
+
+/-- For `2 t ≤ n`, the coordinate of `𝔻 a` at `(t, S)` is `U ^ max(A(S) - max(t, n - t), 0)` times
+a combination in which `a_{t - n, S*}` has coefficient `1`. -/
+theorem borromeanSurgeryConeMap_apply_of_le {n : ℤ} (a : ℤ → Finset (ι ⊕ ι) → R⟦X⟧) {t : ℤ}
+    (ht : 2 * t ≤ n) (S : Finset (ι ⊕ ι)) :
+    borromeanSurgeryConeMap R ι n a t S =
+      X ^ (borromeanAlexander S - max t (n - t)).toNat *
+        (a (t - n) (borromeanFlip S) +
+          X ^ ((borromeanAlexander S - t).toNat - (t - n + borromeanAlexander S).toNat) *
+            a t S) := by
+  rw [borromeanSurgeryConeMap_apply, max_eq_right (by omega), mul_add, ← mul_assoc, ← pow_add,
+    show borromeanAlexander S - (n - t) = t - n + borromeanAlexander S by ring,
+    Nat.add_sub_cancel' (by omega), add_comm]
+
+/-- The coordinate of `𝔻 a` at `(t, S)` is divisible by `U ^ max(A(S) - max(t, n - t), 0)`, the
+smaller of the two powers of `U` in it. -/
+theorem X_pow_dvd_borromeanSurgeryConeMap_apply (n : ℤ) (a : ℤ → Finset (ι ⊕ ι) → R⟦X⟧) (t : ℤ)
+    (S : Finset (ι ⊕ ι)) :
+    (X : R⟦X⟧) ^ (borromeanAlexander S - max t (n - t)).toNat ∣
+      borromeanSurgeryConeMap R ι n a t S := by
+  rcases lt_or_ge n (2 * t) with ht | ht
+  · exact ⟨_, borromeanSurgeryConeMap_apply_of_lt a ht S⟩
+  · exact ⟨_, borromeanSurgeryConeMap_apply_of_le a ht S⟩
 
 /-- **In genus zero the Borromean knot is the unknot**: without handles there is only the monomial
 of the empty set, and `𝔻` is the map of the surgery mapping cone of the unknot. -/
