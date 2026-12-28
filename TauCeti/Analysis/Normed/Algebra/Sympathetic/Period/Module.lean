@@ -162,6 +162,19 @@ theorem periodModuleMap_app {M N : ModuleCat.{v} (BDeRhamPlus (powerBoundedSubri
     (g : M ⟶ N) (Λ : SympatheticAlgebra.{u, v} p C) :
     (periodModuleMap g).app Λ = ModuleCat.ofHom ((g.hom.lTensor _).restrictScalars ℚ_[p]) := (rfl)
 
+/-- `periodModuleMap` sends the identity to the identity. -/
+@[simp]
+theorem periodModuleMap_id (M : ModuleCat.{v} (BDeRhamPlus (powerBoundedSubring C) p)) :
+    periodModuleMap.{u, v} (𝟙 M) = 𝟙 _ :=
+  NatTrans.ext <| funext fun Λ ↦ by simp
+
+/-- `periodModuleMap` respects composition. -/
+@[reassoc (attr := simp)]
+theorem periodModuleMap_comp {M N K : ModuleCat.{v} (BDeRhamPlus (powerBoundedSubring C) p)}
+    (f : M ⟶ N) (g : N ⟶ K) :
+    periodModuleMap.{u, v} (f ≫ g) = periodModuleMap f ≫ periodModuleMap g :=
+  NatTrans.ext <| funext fun Λ ↦ by simp [LinearMap.lTensor_comp]
+
 variable (p C) in
 /-- The period Vector Space of a module over `B_dR⁺(C)`, as a functor of the module. -/
 @[simps]
@@ -169,8 +182,6 @@ noncomputable abbrev periodModuleFunctor :
     ModuleCat.{v} (BDeRhamPlus (powerBoundedSubring C) p) ⥤ SympatheticVectorSpace.{u, v} p C where
   obj M := periodModule M
   map g := periodModuleMap g
-  map_id M := NatTrans.ext <| funext fun Λ ↦ by simp
-  map_comp f g := NatTrans.ext <| funext fun Λ ↦ by simp [LinearMap.lTensor_comp]
 
 instance : (periodModuleFunctor.{u, v} p C).Additive where
   map_add {M N f g} := NatTrans.ext <| funext fun Λ ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦ by

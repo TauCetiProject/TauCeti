@@ -630,7 +630,8 @@ end Constants
 section Exact
 
 variable {p : ℕ} [Fact p.Prime] {C : Type u} [NormedField C] [IsUltrametricDist C]
-  [CompleteSpace C] [NormedAlgebra ℚ_[p] C] [IsTateRing C] [IsPerfectoidTateRing p C]
+  [NormedAlgebra ℚ_[p] C]
+  [IsAdicComplete (span {(p : powerBoundedSubring C)}) (powerBoundedSubring C)]
   {t : BDeRhamPlus (powerBoundedSubring C) p}
   (ht : RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p) = span {t})
 
@@ -639,6 +640,7 @@ include ht in
 private theorem ker_pow_eq_span (Λ : SympatheticAlgebra.{u, v} p C) (m : ℕ) :
     RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring Λ) p) ^ m =
       span {bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) (t ^ m)} := by
+  obtain ⟨_, _, _⟩ := Λ.isPerfectoidTateRing_base
   rw [IsIntegralPerfectoid.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap p
     (powerBoundedAlgebraMap Λ) ht, span_singleton_pow, map_pow]
 
@@ -691,6 +693,7 @@ include ht in
 /-- **A generator `t` of the kernel of `θ` on `B_dR⁺(C)` acts on `B_dR` as an isomorphism.** -/
 theorem isIso_bDeRhamAction : IsIso (bDeRhamAction.{u, v} p C t).asHom :=
   (NatTrans.isIso_iff_isIso_app _).mpr fun Λ ↦ (ConcreteCategory.isIso_iff_bijective _).mpr <| by
+    obtain ⟨_, _, _⟩ := Λ.isPerfectoidTateRing_base
     rw [bDeRhamAction_asHom_app]
     exact IsUnit.isUnit_iff_mulLeft_bijective.mp <|
       IsIntegralPerfectoid.isUnit_algebraMap_of_ker_fontaineThetaBDeRhamPlus_eq_span

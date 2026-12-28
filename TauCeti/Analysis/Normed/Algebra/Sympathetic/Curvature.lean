@@ -13,7 +13,7 @@ public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Analysis.Normed.Algebra.Sympathetic.Perfectoid.Base
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
-import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+import TauCeti.CategoryTheory.Preadditive.AdditiveClosure.Basic
 
 /-!
 # Curvature of sympathetic Vector Spaces
@@ -42,8 +42,9 @@ needs the closed unit ball of `C` to be `p`-adically complete, so that `B_dR⁺(
   arbitrary action of `B_dR⁺` this is no condition: every `W` embeds into
   `Λ ↦ B_dR⁺(Λ) ⊗ W(Λ)`, the tensor product being taken over `ℚ_p`. We therefore ask for an
   embedding into the period Vector Space of a finitely generated `B_dR⁺(C)`-module.
-* Negative curvature can also be described by embeddings into `B_dR^d`. We use `(B_dR⁺)^d`, and prove
-  only that an embedding into `(B_dR⁺)^d` gives one into `B_dR^d`
+* For Banach–Colmez spaces, negative curvature is equivalently described by embeddings into
+  `B_dR^d`. For arbitrary `W` we use `(B_dR⁺)^d`, and prove only that an embedding into
+  `(B_dR⁺)^d` gives one into `B_dR^d`
   (`TauCeti.SympatheticVectorSpace.hasNegativeCurvature.exists_mono_bDeRham`).
 
 ## Main definitions
@@ -248,10 +249,10 @@ theorem hasNegativeCurvature_of_jointly_mono {ι : Type*} [Finite ι] (f : ι �
 
 instance : (hasNegativeCurvature.{u, v} p C).IsClosedUnderBinaryProducts :=
   ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _ fun _ _ ⟨d, i, _⟩ ⟨d', i', _⟩ ↦
-    ⟨d + d', biprod.map i i' ≫ ((biproductSumIso _ _).symm ≪≫
-      biproduct.whiskerEquiv finSumFinEquiv fun
-        | .inl _ => Iso.refl _
-        | .inr _ => Iso.refl _).hom, inferInstance⟩
+    have ⟨n, ⟨e⟩⟩ := additiveClosure_iff.mp <|
+      (additiveClosure (bDeRhamPlus p C)).prop_biprod_of_isClosedUnderBinaryProducts
+        (additiveClosure_biproduct d) (additiveClosure_biproduct d')
+    ⟨n, biprod.map i i' ≫ e.i, inferInstance⟩
 
 instance : (hasNegativeCurvature.{u, v} p C).IsClosedUnderFiniteProducts := .mk'
 
