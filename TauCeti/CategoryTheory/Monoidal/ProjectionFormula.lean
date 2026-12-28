@@ -72,7 +72,9 @@ def twistedPullbackAt : P ⋙ tensorLeft (R.obj A) ⟶ tensorLeft A ⋙ R where
   app X := a.homEquiv _ _ (a.twistedPullbackTraceAt P A e X)
   naturality {X Y} f := by
     apply a.homEquiv_naturality_left_square
-    exact (e ≫ (curriedTensor C).map (a.counit.app A)).naturality f
+    rw [twistedPullbackTraceAt_def, twistedPullbackTraceAt_def, Functor.comp_map]
+    erw [reassoc_of% (e.naturality f)]
+    simp only [tensorLeft, curriedTensor_obj_map, whisker_exchange, Functor.id_obj, Category.assoc]
 
 /-- Each component is obtained by the adjunction hom equivalence. -/
 lemma twistedPullbackAt_app (X : C) :
@@ -100,14 +102,16 @@ lemma twistedPullbackTrace_def (X : C) :
   (rfl)
 
 /-- The adjoint of the trace composite is natural in the coefficient object. -/
-def twistedPullback : P ⋙ tensorLeft (R.obj (𝟙_ C)) ⟶ R  :=
+def twistedPullback : P ⋙ tensorLeft (R.obj (𝟙_ C)) ⟶ R :=
   a.twistedPullbackAt P (𝟙_ C) e ≫ Functor.whiskerRight (leftUnitorNatIso C).hom R
 
 /-- Each component is the adjoint of the trace composite. -/
 lemma twistedPullback_app (X : C) :
     (a.twistedPullback P e).app X = a.homEquiv _ _ (a.twistedPullbackTrace P e X) := by
-    rw [twistedPullbackTrace_def, ← Category.assoc, a.homEquiv_naturality_right]
-    exact congrArg (· ≫ R.map (λ_ X).hom) (a.twistedPullbackAt_app P (𝟙_ C) e X)
+  rw [twistedPullback, NatTrans.comp_app, Functor.whiskerRight_app, leftUnitorNatIso_hom_app,
+    twistedPullbackAt_app, twistedPullbackTraceAt_def, twistedPullbackTrace_def,
+    ← Category.assoc]
+  exact (a.homEquiv_naturality_right (e.app X ≫ (a.counit.app (𝟙_ C) ▷ X)) (λ_ X).hom).symm
 
 /-- The trace equation characterizes the twisted pullback component. -/
 lemma eq_twistedPullback_app_iff (X : C) (g : R.obj (𝟙_ C) ⊗ P.obj X ⟶ R.obj X) :
@@ -118,7 +122,7 @@ lemma eq_twistedPullback_app_iff (X : C) (g : R.obj (𝟙_ C) ⊗ P.obj X ⟶ R.
 /-- For the identity adjunction, identity pullback and identity projection comparison,
 the component is the left unitor. -/
 @[simp]
-lemma twistedPullback_id (X : C) :
+lemma twistedPullback_id_app (X : C) :
     ((Adjunction.id (C := C)).twistedPullback (𝟭 C)
       (𝟙 ((𝟭 C) ⋙ tensorLeft (𝟙_ C) ⋙ 𝟭 C))).app X = (λ_ X).hom := by
   symm
