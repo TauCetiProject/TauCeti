@@ -20,13 +20,13 @@ vanishes, and so does every such word whose direction lies in a real subspace an
 all leaf normals.
 
 Words are Mathlib's `FreeMagma`; their evaluation uses `TauCeti.FreeLieAlgebra.word` and
-Mathlib's `FreeLieAlgebra.lift`, rather than a second evaluator. Total degrees use
-`FreeMagma.lift` into the multiplicative synonym of the degree monoid.
+Mathlib's `FreeLieAlgebra.lift`, rather than a second evaluator. The total degree of a word is its
+`FreeMagma.weight` for the leaf degrees.
 
 ## Main definitions and results
 
-* `TauCeti.wallWordDegree`, `TauCeti.wallWordNormal`: the total degree and the integral normal
-  of a bracketed word with prescribed leaf degrees and leaf normals.
+* `TauCeti.wallWordNormal`: the integral normal of a bracketed word with prescribed leaf degrees and
+  leaf normals.
 * `TauCeti.DirectedWallSpaces.word_mem_wall`: the evaluation of a word of wall elements lies
   in the wall space of its total degree and normal.
 * `TauCeti.DirectedWallSpaces.word_eq_zero_of_normal_direction_eq_zero`,
@@ -47,28 +47,12 @@ public section
 
 namespace TauCeti
 
-open Multiplicative
-
 variable {Γ Λ R L S : Type*} [AddCommMonoid Γ] [AddCommMonoid Λ]
-
-/-- The total degree of a bracketed word whose leaf `s` has degree `d s`. -/
-def wallWordDegree (d : S → Γ) (w : FreeMagma S) : Γ :=
-  toAdd (FreeMagma.lift (ofAdd ∘ d) w)
-
-/-- A leaf has its prescribed degree. -/
-@[simp]
-theorem wallWordDegree_of (d : S → Γ) (s : S) : wallWordDegree d (FreeMagma.of s) = d s := (rfl)
-
-/-- Bracketing words adds their total degrees. -/
-@[simp]
-theorem wallWordDegree_mul (d : S → Γ) (u v : FreeMagma S) :
-    wallWordDegree d (u * v) = wallWordDegree d u + wallWordDegree d v := by
-  simp [wallWordDegree]
 
 /-- The integral normal of a homogeneous bracketed wall word. -/
 def wallWordNormal (ρ : Γ →+ Λ) (d : S → Γ) (m : S → Λ →+ ℤ) : FreeMagma S → (Λ →+ ℤ)
   | .of s => m s
-  | .mul u v => bracketCharacter ρ (wallWordDegree d u) (wallWordDegree d v)
+  | .mul u v => bracketCharacter ρ (u.weight d) (v.weight d)
       (wallWordNormal ρ d m u) (wallWordNormal ρ d m v)
 
 /-- A leaf retains its prescribed normal. -/
@@ -79,7 +63,7 @@ theorem wallWordNormal_of (ρ : Γ →+ Λ) (d : S → Γ) (m : S → Λ →+ �
 /-- Bracketing words contracts their normals against each other's total degrees. -/
 @[simp]
 theorem wallWordNormal_mul (ρ : Γ →+ Λ) (d : S → Γ) (m : S → Λ →+ ℤ) (u v : FreeMagma S) :
-    wallWordNormal ρ d m (u * v) = bracketCharacter ρ (wallWordDegree d u) (wallWordDegree d v)
+    wallWordNormal ρ d m (u * v) = bracketCharacter ρ (u.weight d) (v.weight d)
       (wallWordNormal ρ d m u) (wallWordNormal ρ d m v) := (rfl)
 
 /-- A word normal annihilates every vector annihilated by all leaf normals. -/
@@ -99,25 +83,25 @@ variable [CommRing R] [LieRing L] [LieAlgebra R L]
 specified degree and normal. -/
 theorem word_mem_wall (ha : ∀ s, a s ∈ H.wall (d s) (m s)) (w : FreeMagma S) :
     FreeLieAlgebra.lift R a (FreeLieAlgebra.word R w) ∈
-      H.wall (wallWordDegree d w) (wallWordNormal ρ d m w) := by
+      H.wall (w.weight d) (wallWordNormal ρ d m w) := by
   induction w with
   | ih1 s => simpa using ha s
   | ih2 u v hu hv =>
     simpa only [FreeLieAlgebra.word_mul, LieHom.map_lie, wallWordNormal_mul,
-      wallWordDegree_mul] using H.bracket_mem hu hv
+      FreeMagma.weight_mul] using H.bracket_mem hu hv
 
 /-- A wall Lie word with at least two leaves vanishes if every leaf normal annihilates the
 geometric direction of its total degree. -/
 theorem word_eq_zero_of_normal_direction_eq_zero (ha : ∀ s, a s ∈ H.wall (d s) (m s))
-    (w : FreeMagma S) (hw : 2 ≤ w.length) (hm : ∀ s, m s (ρ (wallWordDegree d w)) = 0) :
+    (w : FreeMagma S) (hw : 2 ≤ w.length) (hm : ∀ s, m s (ρ (w.weight d)) = 0) :
     FreeLieAlgebra.lift R a (FreeLieAlgebra.word R w) = 0 := by
   cases w with
   | of s => simp [FreeMagma.length] at hw
   | mul u v =>
-    have htotal (s : S) : m s (ρ (wallWordDegree d u + wallWordDegree d v)) = 0 := by
-      simpa only [FreeMagma.mul_eq, wallWordDegree_mul] using hm s
+    have htotal (s : S) : m s (ρ (u.weight d + v.weight d)) = 0 := by
+      simpa only [FreeMagma.mul_eq, FreeMagma.weight_mul] using hm s
     have hnormal (z : FreeMagma S) :
-        wallWordNormal ρ d m z (ρ (wallWordDegree d u + wallWordDegree d v)) = 0 :=
+        wallWordNormal ρ d m z (ρ (u.weight d + v.weight d)) = 0 :=
       wallWordNormal_apply_eq_zero ρ d m htotal z
     simpa only [FreeMagma.mul_eq, FreeLieAlgebra.word_mul, LieHom.map_lie] using
       H.lie_eq_zero_of_normal_total_eq_zero (H.word_mem_wall d m a ha u)
@@ -125,7 +109,7 @@ theorem word_eq_zero_of_normal_direction_eq_zero (ha : ∀ s, a s ∈ H.wall (d 
 
 /-- A wall Lie word with at least two leaves and zero geometric direction vanishes. -/
 theorem word_eq_zero_of_direction_eq_zero (ha : ∀ s, a s ∈ H.wall (d s) (m s))
-    (w : FreeMagma S) (hw : 2 ≤ w.length) (hdegree : ρ (wallWordDegree d w) = 0) :
+    (w : FreeMagma S) (hw : 2 ≤ w.length) (hdegree : ρ (w.weight d) = 0) :
     FreeLieAlgebra.lift R a (FreeLieAlgebra.word R w) = 0 :=
   H.word_eq_zero_of_normal_direction_eq_zero d m a ha w hw (by simp [hdegree])
 
@@ -138,7 +122,7 @@ theorem word_eq_zero_of_direction_mem {Λ V : Type*} [AddCommGroup Λ] [AddCommG
     (d : S → Γ) (m : S → Λ →+ ℤ) (a : S → L)
     (hm : ∀ s, ∀ x ∈ W, hi.realCharacter (m s) x = 0)
     (ha : ∀ s, a s ∈ H.wall (d s) (m s)) (w : FreeMagma S) (hw : 2 ≤ w.length)
-    (hdegree : i (ρ (wallWordDegree d w)) ∈ W) :
+    (hdegree : i (ρ (w.weight d)) ∈ W) :
     FreeLieAlgebra.lift R a (FreeLieAlgebra.word R w) = 0 :=
   H.word_eq_zero_of_normal_direction_eq_zero d m a ha w hw fun s => by
     simpa [hi.realCharacter_apply] using hm s _ hdegree
