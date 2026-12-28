@@ -467,6 +467,44 @@ theorem isOpen_representationLocus : IsOpen (representationLocus G P IB IG b₀)
 
 /-! ### Deforming the representation does not change the flat bundle -/
 
+section Deform
+
+section Iso
+
+variable {E H X K M₁ M₂ M₃ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M₁] [TopologicalSpace M₂] [TopologicalSpace M₃]
+  [ChartedSpace H M₁] [ChartedSpace H M₂] [ChartedSpace H M₃] [SMul Kᵐᵒᵖ M₁] [SMul Kᵐᵒᵖ M₂]
+  [SMul Kᵐᵒᵖ M₃] {p₁ : M₁ → X} {p₂ : M₂ → X} {p₃ : M₃ → X}
+
+/-- The inverse of a diffeomorphism over the identity of `X` commuting with the right actions of
+`K` is again one. -/
+private theorem diffeomorph_symm_aux {Φ : M₁ ≃ₘ⟮I, I⟯ M₂}
+    (hΦ : ∀ y, p₂ (Φ y) = p₁ y) (hΦg : ∀ (h : K) y, Φ (op h • y) = op h • Φ y) :
+    (∀ y, p₁ (Φ.symm y) = p₂ y) ∧ ∀ (h : K) y, Φ.symm (op h • y) = op h • Φ.symm y :=
+  ⟨fun y ↦ by rw [← hΦ, Φ.apply_symm_apply], fun h y ↦ Φ.symm_apply_eq.2
+    ((hΦg h _).trans (congrArg _ (Φ.apply_symm_apply y))).symm⟩
+
+/-- The composite of two diffeomorphisms over the identity of `X` commuting with the right actions
+of `K` is again one. -/
+private theorem diffeomorph_trans_aux {Φ : M₁ ≃ₘ⟮I, I⟯ M₂} {Ψ : M₂ ≃ₘ⟮I, I⟯ M₃}
+    (hΦ : ∀ y, p₂ (Φ y) = p₁ y) (hΦg : ∀ (h : K) y, Φ (op h • y) = op h • Φ y)
+    (hΨ : ∀ y, p₃ (Ψ y) = p₂ y) (hΨg : ∀ (h : K) y, Ψ (op h • y) = op h • Ψ y) :
+    (∀ y, p₃ (Φ.trans Ψ y) = p₁ y) ∧ ∀ (h : K) y, Φ.trans Ψ (op h • y) = op h • Φ.trans Ψ y :=
+  ⟨fun y ↦ by rw [Diffeomorph.coe_trans, comp_apply, hΨ, hΦ],
+    fun h y ↦ by rw [Diffeomorph.coe_trans, comp_apply, comp_apply, hΦg, hΨg]⟩
+
+end Iso
+
+variable (IB IG) in
+/-- The flat bundles of `ρ` and `σ` are isomorphic: there is a diffeomorphism between their total
+spaces over the identity of `B` and commuting with the right actions. -/
+private def FlatBundleIso (ρ σ : FundamentalGroup B b₀ →* G) : Prop :=
+  ∃ Φ : ManifoldTotalSpace G (ρ.flatBundleCore isQuotientCoveringMap).Fiber
+      ≃ₘ⟮IB.prod IG, IB.prod IG⟯
+        ManifoldTotalSpace G (σ.flatBundleCore isQuotientCoveringMap).Fiber,
+    (∀ y, ManifoldTotalSpace.proj G _ (Φ y) = ManifoldTotalSpace.proj G _ y) ∧
+    ∀ (h : G) y, Φ (op h • y) = op h • Φ y
+
 /-- **Representations in a preconnected set have isomorphic flat bundles**, over a compact base: for
 `ρ` and `σ` in a preconnected set of homomorphisms `π₁(B, b₀) →* G`, for the topology of pointwise
 convergence, there is a diffeomorphism between the total spaces of their flat bundles over the
@@ -481,25 +519,15 @@ theorem _root_.IsPreconnected.exists_diffeomorph_flatBundleCore
           ManifoldTotalSpace G (σ.flatBundleCore isQuotientCoveringMap).Fiber,
       (∀ y, ManifoldTotalSpace.proj G _ (Φ y) = ManifoldTotalSpace.proj G _ y) ∧
       ∀ (h : G) y, Φ (op h • y) = op h • Φ y := by
-  refine hs.induction₂ (fun ρ σ : FundamentalGroup B b₀ →* G ↦
-    ∃ Φ : ManifoldTotalSpace G (ρ.flatBundleCore isQuotientCoveringMap).Fiber
-        ≃ₘ⟮IB.prod IG, IB.prod IG⟯
-          ManifoldTotalSpace G (σ.flatBundleCore isQuotientCoveringMap).Fiber,
-      (∀ y, ManifoldTotalSpace.proj G _ (Φ y) = ManifoldTotalSpace.proj G _ y) ∧
-      ∀ (h : G) y, Φ (op h • y) = op h • Φ y) (fun ρ _ ↦ ?_) ?_ ?_ hρ hσ
-  · -- The representations with flat bundle isomorphic to that of `ρ` form a neighbourhood of `ρ`.
-    simp_rw [← MonoidHom.conjugacyClass_mem_representationLocus_iff]
-    refine nhdsWithin_le_nhds (PointwiseTopology.continuous_conjugacyClass.continuousAt
-      (isOpen_representationLocus.mem_nhds ?_))
-    exact (ρ.conjugacyClass_mem_representationLocus_iff).2
-      ⟨Diffeomorph.refl _ _ _, fun _ ↦ rfl, fun _ _ ↦ rfl⟩
-  · rintro ρ₁ ρ₂ ρ₃ - - - ⟨Φ, hΦ, hΦg⟩ ⟨Ψ, hΨ, hΨg⟩
-    refine ⟨Φ.trans Ψ, fun y ↦ ?_, fun h y ↦ ?_⟩
-    · rw [Diffeomorph.coe_trans, comp_apply, hΨ, hΦ]
-    · rw [Diffeomorph.coe_trans, comp_apply, comp_apply, hΦg, hΨg]
-  · rintro ρ₁ ρ₂ - - ⟨Φ, hΦ, hΦg⟩
-    exact ⟨Φ.symm, fun y ↦ by rw [← hΦ, Φ.apply_symm_apply], fun h y ↦ Φ.symm_apply_eq.2
-      ((hΦg h _).trans (congrArg _ (Φ.apply_symm_apply y))).symm⟩
+  refine hs.induction₂ (FlatBundleIso IB IG) (fun ρ _ ↦ ?_)
+    (fun _ _ _ _ _ _ ⟨Φ, hΦ, hΦg⟩ ⟨Ψ, hΨ, hΨg⟩ ↦ ⟨Φ.trans Ψ, diffeomorph_trans_aux hΦ hΦg hΨ hΨg⟩)
+    (fun _ _ _ _ ⟨Φ, hΦ, hΦg⟩ ↦ ⟨Φ.symm, diffeomorph_symm_aux hΦ hΦg⟩) hρ hσ
+  -- The representations with flat bundle isomorphic to that of `ρ` form a neighbourhood of `ρ`.
+  simp_rw [FlatBundleIso, ← MonoidHom.conjugacyClass_mem_representationLocus_iff]
+  refine nhdsWithin_le_nhds (PointwiseTopology.continuous_conjugacyClass.continuousAt
+    (isOpen_representationLocus.mem_nhds ?_))
+  exact (ρ.conjugacyClass_mem_representationLocus_iff).2
+    ⟨Diffeomorph.refl _ _ _, fun _ ↦ rfl, fun _ _ ↦ rfl⟩
 
 omit [PrincipalBundle G P] [ContMDiffFiberBundle ∞ G P IB IG] in
 /-- **The representation locus contains every preconnected set of representations that it meets**:
@@ -513,8 +541,8 @@ theorem _root_.IsPreconnected.conjugacyClass_mem_representationLocus
   rw [MonoidHom.conjugacyClass_mem_representationLocus_iff] at h ⊢
   obtain ⟨Φ, hΦ, hΦg⟩ := h
   obtain ⟨Ψ, hΨ, hΨg⟩ := hs.exists_diffeomorph_flatBundleCore (IB := IB) (IG := IG) hρ hσ
-  refine ⟨Φ.trans Ψ, fun y ↦ ?_, fun h y ↦ ?_⟩
-  · rw [Diffeomorph.coe_trans, comp_apply, hΨ, hΦ]
-  · rw [Diffeomorph.coe_trans, comp_apply, comp_apply, hΦg, hΨg]
+  exact ⟨Φ.trans Ψ, diffeomorph_trans_aux hΦ hΦg hΨ hΨg⟩
+
+end Deform
 
 end TauCeti.PrincipalBundle

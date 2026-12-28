@@ -7,9 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3
 import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
-import TauCeti.Geometry.Manifold.Algebra.CommutatorProduct
-import TauCeti.Geometry.Manifold.NormalForm.Submersion
-import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Manifold
 import TauCeti.LinearAlgebra.Matrix.Commute
 import TauCeti.RepresentationTheory.SU2.ConjugacyClasses
@@ -27,8 +24,8 @@ The twisted relation set `TauCeti.relationSet 2 (-1) g` consists of the tuples
 connected for `g ≥ 1` (`TauCeti.GaugeModuli.isConnected_relationSet_two_neg_one`); it is empty for
 `g = 0`. Its image under the double cover, the set `TauCeti.relationSetSO3 (-1) g` of the `SO(3)`
 holonomies with `w₂ ≠ 0`, is therefore connected as well
-(`TauCeti.GaugeModuli.isConnected_relationSetSO3_neg_one`), and so are the quotients of both sets by
-simultaneous conjugation.
+(`TauCeti.GaugeModuli.isConnected_relationSetSO3_neg_one`), and the quotients of both sets by
+simultaneous conjugation are preconnected.
 
 **Proof.** The proof is by induction on `g`. For `g = 1` the relation set is a single conjugation
 orbit of the connected group `SU(2)`. For the inductive step, write `F` for the commutator product
@@ -49,8 +46,6 @@ of genus `g ≥ 1`, and consider the solutions `(x, a, b)` of `F(x) ⁅a, b⁆ =
 
 ## Main results
 
-* `TauCeti.GaugeModuli.map_nhds_commutatorProduct`: the commutator product of `SU(r)` is open at
-  every tuple with vanishing trace-free centralizer.
 * `TauCeti.GaugeModuli.isPreconnected_relationSet_two_neg_one`,
   `TauCeti.GaugeModuli.isConnected_relationSet_two_neg_one`: connectedness of the twisted `SU(2)`
   relation set.
@@ -58,8 +53,8 @@ of genus `g ≥ 1`, and consider the solutions `(x, a, b)` of `F(x) ⁅a, b⁆ =
   `TauCeti.GaugeModuli.isConnected_relationSetSO3_neg_one`: connectedness of the `SO(3)` relation
   set of class `w₂ ≠ 0`.
 * `TauCeti.GaugeModuli.instPreconnectedSpaceRelationModuliTwoNegOne`,
-  `TauCeti.GaugeModuli.instPreconnectedSpaceRelationModuliSO3NegOne`: connectedness of the moduli
-  spaces.
+  `TauCeti.GaugeModuli.instPreconnectedSpaceRelationModuliSO3NegOne`: the moduli spaces are
+  preconnected.
 
 ## References
 
@@ -80,36 +75,6 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 namespace GaugeModuli
-
-/-! ### The commutator product is open at irreducible tuples -/
-
-section Openness
-
-open scoped Matrix.Norms.L2Operator
-
-attribute [local instance] Matrix.l2OpNormedAlgebraReal
-  LieGroup.minSmoothness_of_isRCLikeNormedField
-
-/-- **The commutator product is open at a tuple with vanishing trace-free centralizer.** If the only
-trace-free matrix commuting with every entry of the tuple `x` in `SU(r)` is `0`, then the ordered
-commutator product `SU(r)^{2g} → SU(r)` maps the neighbourhoods of `x` onto the neighbourhoods of
-its value, since it is a submersion at `x`. -/
-theorem map_nhds_commutatorProduct {r g : ℕ}
-    {x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ}
-    (hcent : ∀ Y : Matrix (Fin r) (Fin r) ℂ, (∀ j, Commute Y ((x j).1 : Matrix (Fin r) (Fin r) ℂ) ∧
-      Commute Y ((x j).2 : Matrix (Fin r) (Fin r) ℂ)) → Y.trace = 0 → Y = 0) :
-    map (commutatorProduct g) (𝓝 x) = 𝓝 (commutatorProduct g x) := by
-  have hsm := ((contMDiff_commutatorProduct (G := specialUnitaryGroup (Fin r) ℂ)
-    (I := specialUnitaryGroup.model (Fin r) ℂ) (n := ∞) g).contMDiffOn
-      |>.isSubmersionAt_iff_surjective_mfderiv isOpen_univ (mem_univ x) (by simp)).2
-    (isRegularPoint_iff.1 (isRegularPoint_commutatorProduct hcent))
-  obtain ⟨V, hV, hxV, himage⟩ := hsm.exists_isOpen_forall_isOpen_image
-  refine le_antisymm (continuous_commutatorProduct g).continuousAt fun s hs ↦ ?_
-  obtain ⟨t, hts, ht, hxt⟩ := mem_nhds_iff.1 (mem_map.1 hs)
-  exact mem_of_superset ((himage _ inter_subset_right (ht.inter hV)).mem_nhds
-    ⟨x, ⟨hxt, hxV⟩, rfl⟩) (image_subset_iff.2 fun y hy ↦ hts hy.1)
-
-end Openness
 
 variable {g : ℕ}
 
@@ -132,16 +97,6 @@ private theorem map_nhds_commutatorProduct_of_not_commute {x : Fin g → SU2 × 
     (hx : ∃ j, ¬Commute (x j).1 (x j).2) :
     map (commutatorProduct g) (𝓝 x) = 𝓝 (commutatorProduct g x) :=
   map_nhds_commutatorProduct (eq_zero_of_commute_of_not_commute hx)
-
-/-- A tuple with nontrivial commutator product has a noncommuting pair. -/
-private theorem exists_not_commute_of_commutatorProduct_ne_one {G : Type*} [Group G]
-    {x : Fin g → G × G} (hx : commutatorProduct g x ≠ 1) : ∃ j, ¬Commute (x j).1 (x j).2 := by
-  by_contra! h
-  refine hx ?_
-  rw [commutatorProduct_apply]
-  exact List.prod_eq_one fun a ha ↦ by
-    obtain ⟨j, rfl⟩ := List.mem_ofFn.1 ha
-    exact commutatorElement_eq_one_iff_commute.2 (h j)
 
 /-- The commutator `SU(2) × SU(2) → SU(2)` is open at every noncommuting pair. -/
 private theorem map_nhds_commutatorElement {p : SU2 × SU2} (hp : ¬Commute p.1 p.2) :
@@ -254,37 +209,6 @@ private theorem isPreconnected_setOf_commutatorElement_ne :
 
 /-! ### Connectedness of the relation set -/
 
-/-- Let `F : X → G` be continuous on a compact space and `h : U → G` a continuous map from a
-preconnected space. If `F` is open at the points of `X ×_G U` and one fibre `F⁻¹(h u₀)` is
-preconnected, then `X ×_G U` is preconnected: its projection to `U` is open and closed. -/
-private theorem preconnectedSpace_fibreProduct {X U G : Type*} [TopologicalSpace X]
-    [TopologicalSpace U] [TopologicalSpace G] [CompactSpace X] [PreconnectedSpace U] [T2Space G]
-    {F : X → G} {h : U → G} (hF : Continuous F) (hh : Continuous h)
-    (hopen : ∀ x u, F x = h u → 𝓝 (F x) ≤ map F (𝓝 x)) {u₀ : U}
-    (h₀ : IsPreconnected (F ⁻¹' {h u₀})) :
-    PreconnectedSpace {q : X × U | F q.1 = h q.2} := by
-  have hclosed : IsClosed {q : X × U | F q.1 = h q.2} := isClosed_eq (by fun_prop) (by fun_prop)
-  refine IsOpenMap.preconnectedSpace_of_isClosedMap
-    (f := fun q : {q : X × U | F q.1 = h q.2} ↦ q.val.2) ?_
-    (isClosedMap_snd_of_compactSpace.comp hclosed.isClosedMap_subtypeVal) (b := u₀) ?_
-  · refine IsOpenMap.of_nhds_le ?_
-    rintro ⟨⟨x, u⟩, hxu⟩ s hs
-    rw [mem_map, nhds_subtype_eq_comap, mem_comap] at hs
-    obtain ⟨t, ht, hts⟩ := hs
-    obtain ⟨A, hA, B, hB, hAB⟩ := mem_nhds_prod_iff.1 ht
-    have hFA : F '' A ∈ 𝓝 (h u) := hxu ▸ hopen x u hxu (image_mem_map hA)
-    filter_upwards [hB, hh.continuousAt hFA] with v hvB ⟨y, hyA, hy⟩
-    exact hts (a := ⟨(y, v), hy⟩) (hAB ⟨hyA, hvB⟩)
-  · have := isPreconnected_iff_preconnectedSpace.1 h₀
-    convert isPreconnected_range (f := fun x : F ⁻¹' {h u₀} ↦
-      (⟨(x, u₀), x.property⟩ : {q : X × U | F q.1 = h q.2})) (by fun_prop) using 1
-    ext ⟨⟨x, u⟩, hxu⟩
-    constructor
-    · rintro rfl
-      exact ⟨⟨x, hxu⟩, rfl⟩
-    · rintro ⟨y, hy⟩
-      exact (congrArg (fun q ↦ q.val.2) hy).symm
-
 /-- In the solutions `(x, p)` of `F(x) ⁅p.1, p.2⁆ = -1`, with `F` the commutator product in positive
 genus, those with `⁅p.1, p.2⁆ ≠ -1` are dense. If `⁅p.1, p.2⁆ = -1`, then `F(x) = 1`, and there are
 `y` near `x` with `F(y) ≠ 1`. The commutator being open at `p`, some `p'` near `p` solves
@@ -336,7 +260,7 @@ private theorem isPreconnected_relationSet_succ (hg : 1 ≤ g)
     negOne_ne_one (h.symm.trans (commutatorElement_one_left 1))
   have hZ : PreconnectedSpace {q : (Fin g → SU2 × SU2) × U |
       commutatorProduct g q.1 = negOne * ⁅q.2.val.1, q.2.val.2⁆⁻¹} := by
-    refine preconnectedSpace_fibreProduct (h := fun u : U ↦ negOne * ⁅u.val.1, u.val.2⁆⁻¹)
+    refine preconnectedSpace_fiberProduct (h := fun u : U ↦ negOne * ⁅u.val.1, u.val.2⁆⁻¹)
       (u₀ := ⟨(1, 1), h11⟩) (continuous_commutatorProduct g)
       (continuous_const.mul (hcomm.comp continuous_subtypeVal).inv) (fun x u hxu ↦ ?_) ?_
     · refine (map_nhds_commutatorProduct_of_not_commute

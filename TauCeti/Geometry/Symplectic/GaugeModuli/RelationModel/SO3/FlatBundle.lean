@@ -33,8 +33,8 @@ bundle is locally constant in the representation
 `SO(3)`-bundles by characteristic classes is used.
 
 Consequently, if a principal `SO(3)`-bundle `P` is isomorphic to the flat bundle of one
-representation which does not lift, then the holonomies of the flat connections on `P` are all the
-representations which do not lift
+representation which does not lift, then every representation which does not lift is, up to
+conjugation, the holonomy of a flat connection on `P`
 (`TauCeti.GaugeModuli.conjugacyClass_mem_representationLocus_of_not_exists_lift`).
 
 As for the smooth structure of `SO(3)`, matrices carry the `ℓ²` operator norm: the statements are
@@ -69,6 +69,9 @@ attribute [local instance] Matrix.l2OpNormedAlgebraReal
 
 namespace TauCeti.GaugeModuli
 
+open SurfaceGroup.Orientable (commutatorProduct_inv_eq_one continuous_homOfTuple homOfTuple
+  homOfTuple_a homOfTuple_b)
+
 local notation "SO3" => Matrix.specialOrthogonalGroup (Fin 3) ℝ
 
 /-- The model space of `SO(3)`. -/
@@ -77,49 +80,6 @@ local notation "I₃" => Matrix.specialUnitaryGroup.model (Fin 3) ℝ
 variable {g : ℕ}
 
 /-! ### Representations which do not lift to `SU(2)` -/
-
-section Tuples
-
-variable {G : Type*} [Group G]
-
-/-- The inverses of the values of a homomorphism at the generators of a closed orientable surface
-group have trivial ordered commutator product. -/
-private theorem commutatorProduct_inv_eq_one (ρ : SurfaceGroup.Orientable g 0 →* G) :
-    commutatorProduct g (fun j ↦ ((ρ (SurfaceGroup.Orientable.a g 0 j))⁻¹,
-      (ρ (SurfaceGroup.Orientable.b g 0 j))⁻¹)) = 1 := by
-  rw [← SurfaceGroup.orientableWord_inv_eq_commutatorProduct]
-  simpa [Subsingleton.elim (Fin.elim0 : Fin 0 → G)
-    fun j ↦ ρ (SurfaceGroup.Orientable.peripheral g 0 j)] using
-      (SurfaceGroup.Orientable.homEquiv ρ).property
-
-/-- The homomorphism from a closed orientable surface group whose values at the generators are the
-inverses of the entries of a tuple with trivial ordered commutator product. -/
-private noncomputable def homOfTuple (x : {x : Fin g → G × G // commutatorProduct g x = 1}) :
-    SurfaceGroup.Orientable g 0 →* G :=
-  SurfaceGroup.Orientable.homEquiv.symm ⟨(fun j ↦ (x.val j).1⁻¹, fun j ↦ (x.val j).2⁻¹, Fin.elim0),
-    (SurfaceGroup.orientableWord_inv_eq_commutatorProduct x.val).trans x.property⟩
-
-private theorem homOfTuple_a (x : {x : Fin g → G × G // commutatorProduct g x = 1}) (j : Fin g) :
-    homOfTuple x (SurfaceGroup.Orientable.a g 0 j) = (x.val j).1⁻¹ := by
-  simp [homOfTuple]
-
-private theorem homOfTuple_b (x : {x : Fin g → G × G // commutatorProduct g x = 1}) (j : Fin g) :
-    homOfTuple x (SurfaceGroup.Orientable.b g 0 j) = (x.val j).2⁻¹ := by
-  simp [homOfTuple]
-
-private theorem continuous_homOfTuple [TopologicalSpace G] [IsTopologicalGroup G] :
-    Continuous (homOfTuple : {x : Fin g → G × G // commutatorProduct g x = 1} → _) := by
-  have hx (j : Fin g) : Continuous fun x : {x : Fin g → G × G // commutatorProduct g x = 1} ↦
-      x.val j := (continuous_apply j).comp continuous_subtypeVal
-  have h : Continuous fun x : {x : Fin g → G × G // commutatorProduct g x = 1} ↦
-      ((fun j ↦ (x.val j).1⁻¹, fun j ↦ (x.val j).2⁻¹, Fin.elim0) :
-        (Fin g → G) × (Fin g → G) × (Fin 0 → G)) :=
-    (continuous_pi fun j ↦ (hx j).fst.inv).prodMk
-      ((continuous_pi fun j ↦ (hx j).snd.inv).prodMk continuous_const)
-  exact (SurfaceGroup.Orientable.homHomeomorph.symm.continuous.comp (h.subtype_mk _)).congr
-    fun x ↦ SurfaceGroup.Orientable.homHomeomorph_symm_apply _
-
-end Tuples
 
 /-- The homomorphisms from a closed orientable surface group to `SO(3)` which do not lift to `SU(2)`
 are those attached to the tuples of the class `relationSetSO3 (-1) g`. -/

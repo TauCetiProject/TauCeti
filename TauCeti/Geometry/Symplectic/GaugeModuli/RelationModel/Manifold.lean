@@ -13,11 +13,14 @@ public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Geometry.Manifold.Algebra.CommutatorProduct
 import TauCeti.Geometry.Manifold.Instances.Unitary.Special.TangentSpace
+import TauCeti.Geometry.Manifold.NormalForm.Submersion
 import TauCeti.Geometry.Manifold.RegularValue.ManifoldLevel
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
+import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Submersion
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center
+import TauCeti.Topology.Algebra.Group.CommutatorProduct
 
 /-!
 # The coprime twisted relation set is a smooth manifold
@@ -66,6 +69,8 @@ made with `open scoped Matrix.Norms.L2Operator` and the local instance
   `TauCeti.GaugeModuli.isRegularPoint_commutatorProduct_of_mem_relationSet`: the commutator
   product is a submersion at every tuple with vanishing trace-free centralizer, in particular at
   every point of the coprime twisted relation set.
+* `TauCeti.GaugeModuli.map_nhds_commutatorProduct`: the commutator product is open at every tuple
+  with vanishing trace-free centralizer.
 * `TauCeti.GaugeModuli.isManifold_relationSet`,
   `TauCeti.GaugeModuli.isSmoothEmbedding_coe_relationSet`: the coprime twisted relation set is a
   smooth manifold, smoothly embedded in `SU(r)^{2g}`.
@@ -226,6 +231,26 @@ theorem isRegularPoint_commutatorProduct
   refine ⟨mfderiv 𝓘(ℝ) 𝓢ᵍ (tupleExpCurve x w) 0 (1 : ℝ), ?_⟩
   exact (specialUnitaryGroup.isImmersion_val.isImmersionAt P).mfderiv_injective (by simp)
     ((mfderiv_val_mfderiv_commutatorProduct_tupleExpCurve x w).trans (hw.trans hZP))
+
+open Filter Set Topology in
+/-- **The commutator product is open at a tuple with vanishing trace-free centralizer.** If the only
+trace-free matrix commuting with every entry of the tuple `x` in `SU(r)` is `0`, then the ordered
+commutator product `SU(r)^{2g} → SU(r)` maps the neighbourhoods of `x` onto the neighbourhoods of
+its value, since it is a submersion at `x`. -/
+theorem map_nhds_commutatorProduct
+    {x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ}
+    (hcent : ∀ Y : Matrix (Fin r) (Fin r) ℂ, (∀ j, Commute Y ((x j).1 : Matrix (Fin r) (Fin r) ℂ) ∧
+      Commute Y ((x j).2 : Matrix (Fin r) (Fin r) ℂ)) → Y.trace = 0 → Y = 0) :
+    map (commutatorProduct g) (𝓝 x) = 𝓝 (commutatorProduct g x) := by
+  have hsm := ((contMDiff_commutatorProduct (G := specialUnitaryGroup (Fin r) ℂ)
+    (I := specialUnitaryGroup.model (Fin r) ℂ) (n := ∞) g).contMDiffOn
+      |>.isSubmersionAt_iff_surjective_mfderiv isOpen_univ (mem_univ x) (by simp)).2
+    (isRegularPoint_iff.1 (isRegularPoint_commutatorProduct hcent))
+  obtain ⟨V, hV, hxV, himage⟩ := hsm.exists_isOpen_forall_isOpen_image
+  refine le_antisymm (continuous_commutatorProduct g).continuousAt fun s hs ↦ ?_
+  obtain ⟨t, hts, ht, hxt⟩ := mem_nhds_iff.1 (mem_map.1 hs)
+  exact mem_of_superset ((himage _ inter_subset_right (ht.inter hV)).mem_nhds
+    ⟨x, ⟨hxt, hxV⟩, rfl⟩) (image_subset_iff.2 fun y hy ↦ hts hy.1)
 
 /-- **The commutator product is a submersion along the coprime relation set.** For a primitive
 `r`-th root of unity `ζ`, the manifold derivative of the ordered commutator product

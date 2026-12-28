@@ -96,7 +96,7 @@ theorem Subgroup.dense_compl_of_isClosed {G : Type*} [Group G] [TopologicalSpace
 a proper closed subgroup, so `b` can be moved to a noncentral `b'`; then the centralizer of `b'` is
 a proper closed subgroup, so `a` can be moved out of it. -/
 theorem TauCeti.dense_setOf_not_commute {G : Type*} [Group G] [TopologicalSpace G]
-    [ContinuousMul G] [T2Space G] [PreconnectedSpace G] (hG : ∃ a b : G, ¬Commute a b) :
+    [SeparatelyContinuousMul G] [T2Space G] [PreconnectedSpace G] (hG : ∃ a b : G, ¬Commute a b) :
     Dense {p : G × G | ¬Commute p.1 p.2} := by
   obtain ⟨a₀, b₀, h₀⟩ := hG
   have hcenter : Dense (Subgroup.center G : Set G)ᶜ := by

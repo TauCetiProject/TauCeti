@@ -63,6 +63,8 @@ surface glued from two pieces along a boundary curve.
   universal properties, and `TauCeti.SurfaceGroup.Orientable.homEquiv` and
   `TauCeti.SurfaceGroup.Nonorientable.homEquiv`, the bijections between homomorphisms out of a
   surface group and the tuples satisfying its relation.
+* `TauCeti.SurfaceGroup.Orientable.homOfTuple`: the homomorphism out of `S⁺(g, 0)` attached to a
+  tuple of pairs with trivial ordered commutator product.
 * `TauCeti.SurfaceGroup.OrientableGenerator.equivSum` and
   `TauCeti.SurfaceGroup.NonorientableGenerator.equivSum`: the generators of the presentations as
   sums of finite types, and `TauCeti.SurfaceGroup.OrientableGenerator.piLinearEquiv`, a family of
@@ -83,6 +85,8 @@ surface glued from two pieces along a boundary curve.
   `aᵢ` commute with `bᵢ`, the ordered product of the images of the peripheral elements is trivial.
 * `TauCeti.SurfaceGroup.Orientable.homEquiv_conjAct_smul`: evaluation at the generators of
   `S⁺(g, m)` is equivariant for conjugation in the target.
+* `TauCeti.SurfaceGroup.Orientable.commutatorProduct_inv_eq_one`: the inverses of the values of a
+  homomorphism out of `S⁺(g, 0)` at the generators have trivial ordered commutator product.
 * `TauCeti.SurfaceGroup.Nonorientable.commute_c_iff`: two generators `cᵢ` and `cⱼ` of `S⁻(g, m)`
   commute only when they are equal.
 * `TauCeti.SurfaceGroup.Orientable.not_isMulCommutative_of_eulerChar_neg` and
@@ -607,6 +611,30 @@ theorem homEquiv_conjAct_smul (k : ConjAct G) (f : Orientable g m →* G) :
     (homEquiv (k • f) : (Fin g → G) × (Fin g → G) × (Fin m → G)) =
       k • (homEquiv f : (Fin g → G) × (Fin g → G) × (Fin m → G)) := by
   ext <;> simp [MonoidHom.conjAct_smul_def, ConjAct.smul_def]
+
+/-- The inverses `(f a₁)⁻¹, (f b₁)⁻¹, …, (f a_g)⁻¹, (f b_g)⁻¹` of the values of a homomorphism
+`f : S⁺(g, 0) →* G` at the generators have trivial ordered commutator product. -/
+theorem commutatorProduct_inv_eq_one (f : Orientable g 0 →* G) :
+    commutatorProduct g (fun j ↦ ((f (a g 0 j))⁻¹, (f (b g 0 j))⁻¹)) = 1 := by
+  rw [← orientableWord_inv_eq_commutatorProduct]
+  simpa [Subsingleton.elim (Fin.elim0 : Fin 0 → G) fun j ↦ f (peripheral g 0 j)] using
+    (homEquiv f).property
+
+/-- The homomorphism `S⁺(g, 0) →* G` sending `aᵢ` and `bᵢ` to the inverses `xᵢ⁻¹` and `yᵢ⁻¹` of the
+entries of a tuple `((x₁, y₁), …, (x_g, y_g))` with trivial ordered commutator product. -/
+def homOfTuple (x : {x : Fin g → G × G // commutatorProduct g x = 1}) : Orientable g 0 →* G :=
+  lift (fun j ↦ (x.val j).1⁻¹) (fun j ↦ (x.val j).2⁻¹) Fin.elim0
+    ((orientableWord_inv_eq_commutatorProduct x.val).trans x.property)
+
+@[simp]
+theorem homOfTuple_a (x : {x : Fin g → G × G // commutatorProduct g x = 1}) (j : Fin g) :
+    homOfTuple x (a g 0 j) = (x.val j).1⁻¹ :=
+  lift_a _ _ _ _ j
+
+@[simp]
+theorem homOfTuple_b (x : {x : Fin g → G × G // commutatorProduct g x = 1}) (j : Fin g) :
+    homOfTuple x (b g 0 j) = (x.val j).2⁻¹ :=
+  lift_b _ _ _ _ j
 
 open Equiv in
 /-- The orientable surface group of a surface of negative Euler characteristic is not

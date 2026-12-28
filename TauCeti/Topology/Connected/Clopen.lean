@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Connected.Clopen
+public import Mathlib.Topology.Separation.Hausdorff
+import Mathlib.Topology.Maps.Proper.Basic
 
 /-!
 # Clopen subsets and preconnected sets
@@ -34,7 +36,10 @@ the target (`Topology.IsCoinducing.exists_isClopen_preimage_eq_of_isPreconnected
 
 A map that is both open and closed sends clopen sets to clopen sets. Over a preconnected space, all
 its nonempty clopen subsets therefore meet every fibre, so a single preconnected fibre forces the
-source to be preconnected (`IsOpenMap.preconnectedSpace_of_isClosedMap`).
+source to be preconnected (`IsOpenMap.preconnectedSpace_of_isClosedMap`). For instance, for
+continuous maps `F : X → G` and `h : U → G` with `X` compact, `U` preconnected and `G` Hausdorff,
+the fibre product `X ×_G U` is preconnected as soon as `F` is open at its points and one fibre of
+`F` over a value of `h` is preconnected (`TauCeti.preconnectedSpace_fiberProduct`).
 -/
 
 public section
@@ -127,5 +132,38 @@ theorem isClopen_preimage_val_of_disjoint_frontier {u v : Set α} (h : Disjoint 
     exact h.notMem_of_mem_right x.property ⟨subset_closure hx, hx'⟩
   rw [hu]
   exact isClopen_preimage_val isOpen_interior (h.mono_left frontier_interior_subset)
+
+/-- **Fibre products along a map that is open at their points.** Let `F : X → G` be continuous on a
+compact space and `h : U → G` a continuous map from a preconnected space to a Hausdorff space. If
+`F` is open at the points of `X ×_G U` and one fibre `F⁻¹(h u₀)` is preconnected, then `X ×_G U` is
+preconnected: its projection to `U` is open and closed
+(`IsOpenMap.preconnectedSpace_of_isClosedMap`). -/
+theorem preconnectedSpace_fiberProduct {X U G : Type*} [TopologicalSpace X]
+    [TopologicalSpace U] [TopologicalSpace G] [CompactSpace X] [PreconnectedSpace U] [T2Space G]
+    {F : X → G} {h : U → G} (hF : Continuous F) (hh : Continuous h)
+    (hopen : ∀ x u, F x = h u → 𝓝 (F x) ≤ Filter.map F (𝓝 x)) {u₀ : U}
+    (h₀ : IsPreconnected (F ⁻¹' {h u₀})) :
+    PreconnectedSpace {q : X × U | F q.1 = h q.2} := by
+  have hclosed : IsClosed {q : X × U | F q.1 = h q.2} := isClosed_eq (by fun_prop) (by fun_prop)
+  refine IsOpenMap.preconnectedSpace_of_isClosedMap
+    (f := fun q : {q : X × U | F q.1 = h q.2} ↦ q.val.2) ?_
+    (isClosedMap_snd_of_compactSpace.comp hclosed.isClosedMap_subtypeVal) (b := u₀) ?_
+  · refine IsOpenMap.of_nhds_le ?_
+    rintro ⟨⟨x, u⟩, hxu⟩ s hs
+    rw [Filter.mem_map, nhds_subtype_eq_comap, Filter.mem_comap] at hs
+    obtain ⟨t, ht, hts⟩ := hs
+    obtain ⟨A, hA, B, hB, hAB⟩ := mem_nhds_prod_iff.1 ht
+    have hFA : F '' A ∈ 𝓝 (h u) := hxu ▸ hopen x u hxu (Filter.image_mem_map hA)
+    filter_upwards [hB, hh.continuousAt hFA] with v hvB ⟨y, hyA, hy⟩
+    exact hts (a := ⟨(y, v), hy⟩) (hAB ⟨hyA, hvB⟩)
+  · have := isPreconnected_iff_preconnectedSpace.1 h₀
+    convert isPreconnected_range (f := fun x : F ⁻¹' {h u₀} ↦
+      (⟨(x, u₀), x.property⟩ : {q : X × U | F q.1 = h q.2})) (by fun_prop) using 1
+    ext ⟨⟨x, u⟩, hxu⟩
+    constructor
+    · rintro rfl
+      exact ⟨⟨x, hxu⟩, rfl⟩
+    · rintro ⟨y, hy⟩
+      exact (congrArg (fun q ↦ q.val.2) hy).symm
 
 end TauCeti

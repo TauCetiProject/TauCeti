@@ -41,6 +41,8 @@ commuting pairs, which form the image for `S⁺(1, 0) = ℤ²`, are neither empt
   a closed embedding.
 * `TauCeti.SurfaceGroup.Orientable.isHomeomorph_eval_succ`: with a boundary component the
   representation space is a power of `H`.
+* `TauCeti.SurfaceGroup.Orientable.continuous_homOfTuple`: the homomorphism out of `S⁺(g, 0)`
+  attached to a tuple with trivial commutator product depends continuously on the tuple.
 
 ## References
 
@@ -119,6 +121,21 @@ theorem homHomeomorph_symm_apply
     (t : {t : (Fin g → H) × (Fin g → H) × (Fin m → H) // orientableWord t.1 t.2.1 t.2.2 = 1}) :
     homHomeomorph.symm t = homEquiv.symm t :=
   (rfl)
+
+/-- The homomorphism `S⁺(g, 0) →* H` attached to a tuple with trivial ordered commutator product
+(`TauCeti.SurfaceGroup.Orientable.homOfTuple`) depends continuously on the tuple. -/
+theorem continuous_homOfTuple :
+    Continuous (homOfTuple : {x : Fin g → H × H // commutatorProduct g x = 1} → _) := by
+  have hx (j : Fin g) : Continuous fun x : {x : Fin g → H × H // commutatorProduct g x = 1} ↦
+      x.val j := (continuous_apply j).comp continuous_subtypeVal
+  have h : Continuous fun x : {x : Fin g → H × H // commutatorProduct g x = 1} ↦
+      ((fun j ↦ (x.val j).1⁻¹, fun j ↦ (x.val j).2⁻¹, Fin.elim0) :
+        (Fin g → H) × (Fin g → H) × (Fin 0 → H)) :=
+    (continuous_pi fun j ↦ (hx j).fst.inv).prodMk
+      ((continuous_pi fun j ↦ (hx j).snd.inv).prodMk continuous_const)
+  refine (homHomeomorph.symm.continuous.comp (h.subtype_mk fun x ↦
+    (orientableWord_inv_eq_commutatorProduct x.val).trans x.property)).congr fun x ↦ ?_
+  exact hom_ext (fun j ↦ by simp) (fun j ↦ by simp) fun j ↦ j.elim0
 
 /-- For a Hausdorff group `H`, evaluation at the generators of `S⁺(g, m)` is a closed embedding of
 `S⁺(g, m) →* H` in `H^g × H^g × H^m`. -/
