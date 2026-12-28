@@ -118,7 +118,7 @@ theorem isZero_reducedCyclicHomology_wordPartCyclic_of_not_chain {ω : Cycle ι}
     (hrep : ¬ ω.Chain (· ≠ ·)) (q : ℤ) :
     IsZero ((reducedCyclicHomology k q).obj (wordPartCyclic ω)) :=
   CyclicObject.isZero_reducedCyclicHomology_of_isZero_reducedHomology q
-    (isZero_reducedHomology_wordPartCyclic_of_not_chain hω hrep k)
+    fun j _ ↦ isZero_reducedHomology_wordPartCyclic_of_not_chain hω hrep k j
 
 variable (w : List ι) {n s i : ℕ} (hn : w.length = n + 1) (hω : (w : Cycle ι).Chain (· ≠ ·))
   (hs : w.primitiveRoot.length = s) (hi : n + 1 = s * i)
@@ -193,7 +193,7 @@ and period `s`, without cyclic repetitions. If `s` is odd and `i` is even, and i
 theorem isZero_reducedCyclicHomology_wordPartCyclic_of_odd_of_even (hs' : Odd s) (hi' : Even i)
     (hu : IsUnit (2 : k)) (q : ℤ) :
     IsZero ((reducedCyclicHomology k q).obj (wordPartCyclic (w : Cycle ι))) := by
-  refine CyclicObject.isZero_reducedCyclicHomology_of_isZero_reducedHomology q fun j ↦ ?_
+  refine CyclicObject.isZero_reducedCyclicHomology_of_isZero_reducedHomology q fun j _ ↦ ?_
   by_cases h₀ : j = n
   · subst h₀
     have : Subsingleton (k ⧸ Ideal.span {(2 : k)}) :=
