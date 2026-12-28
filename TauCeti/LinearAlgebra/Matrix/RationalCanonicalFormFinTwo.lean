@@ -42,8 +42,8 @@ describing the centralizer of a non-scalar matrix rather than its normal form.
   that is not an eigenvector; over a field such a vector is cyclic.
 * `TauCeti.exists_det_mulVec_ne_zero_fin_two`: a non-scalar `2 × 2` matrix `M` over a commutative
   ring has a vector `v` such that the determinant of `v` and `M *ᵥ v` is not zero.
-* `TauCeti.exists_trace_eq_det_eq_fin_two`: every trace and determinant are those of a matrix with
-  such a vector.
+* `TauCeti.exists_trace_eq_det_eq_fin_two`: over a nontrivial commutative ring, every trace and
+  determinant are those of a matrix with such a vector.
 * `TauCeti.exists_det_ne_zero_mul_eq_mul_companionFinTwo`: **rational canonical form in size two**,
   a non-scalar `2 × 2` matrix over a commutative ring is intertwined, by a matrix of nonzero
   determinant, with the companion matrix of its characteristic polynomial; over a field it is

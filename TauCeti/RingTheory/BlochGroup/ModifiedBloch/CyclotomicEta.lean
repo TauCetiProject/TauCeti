@@ -98,18 +98,18 @@ theorem cyclotomicEtaArg_def (δ : F) (k : ℕ) :
       projDiv ((qInt F δ k ^ 2 - 1 : F) : OnePoint F) ((qInt F δ k ^ 2 : F) : OnePoint F) :=
   (rfl)
 
-theorem cyclotomicEtaArg_of_eq_zero {δ : F} {k : ℕ} (h : qInt F δ k = 0) :
+theorem cyclotomicEtaArg_of_qInt_eq_zero {δ : F} {k : ℕ} (h : qInt F δ k = 0) :
     cyclotomicEtaArg δ k = ∞ := by
   simp [cyclotomicEtaArg_def, h]
 
-theorem cyclotomicEtaArg_of_ne_zero {δ : F} {k : ℕ} (h : qInt F δ k ≠ 0) :
+theorem cyclotomicEtaArg_of_qInt_ne_zero {δ : F} {k : ℕ} (h : qInt F δ k ≠ 0) :
     cyclotomicEtaArg δ k = ((1 - (qInt F δ k ^ 2)⁻¹ : F) : OnePoint F) := by
   rw [cyclotomicEtaArg_def, coe_projDiv_coe _ (pow_ne_zero 2 h), sub_div,
     div_self (pow_ne_zero 2 h), one_div]
 
 @[simp]
 theorem cyclotomicEtaArg_zero (δ : F) : cyclotomicEtaArg δ 0 = ∞ :=
-  cyclotomicEtaArg_of_eq_zero (qInt_zero δ)
+  cyclotomicEtaArg_of_qInt_eq_zero (qInt_zero δ)
 
 @[simp]
 theorem cyclotomicEtaArg_one (δ : F) : cyclotomicEtaArg δ 1 = ((0 : F) : OnePoint F) := by

@@ -37,9 +37,10 @@ entries of `adj N` vanishes.
   `s t`.
 * `Matrix.det_of_swap`, `Matrix.det_of_mul_det_of_sub`: antisymmetry and the three-term Plücker
   relation.
-* `Matrix.det_of_ne_zero_or`: a nonzero vector is not proportional to both of two independent ones.
-* `Matrix.det_of_mul_det_of_ne_zero_or`: for two pairs of independent vectors, the two products of
-  mixed determinants do not both vanish.
+* `Matrix.det_of_ne_zero_or`: without zero divisors, a nonzero vector has nonzero determinant with
+  one of two vectors whose determinant is nonzero.
+* `Matrix.det_of_mul_det_of_ne_zero_or`: without zero divisors, for two pairs of vectors with
+  nonzero determinants, the two products of mixed determinants do not both vanish.
 * `Matrix.det_of_mulVec_mulVec`: applying a matrix `A` to both rows multiplies the determinant by
   `det A`.
 * `Matrix.transpose_mulVec_quarterTurn_mulVec`: the transpose of a matrix `A` sends the quarter turn
@@ -74,7 +75,8 @@ theorem det_of_mul_det_of_sub (u v w z : Fin 2 → R) :
   simp only [det_fin_two, of_apply, cons_val_zero, cons_val_one]
   ring
 
-/-- A nonzero vector of the plane has nonzero determinant with one of two independent vectors. -/
+/-- Over a ring without zero divisors, a nonzero vector of the plane has nonzero determinant with
+one of two vectors `u, v` whose determinant is nonzero. -/
 theorem det_of_ne_zero_or [NoZeroDivisors R] {u v z : Fin 2 → R} (huv : (of ![u, v]).det ≠ 0)
     (hz : z ≠ 0) : (of ![z, u]).det ≠ 0 ∨ (of ![z, v]).det ≠ 0 := by
   by_contra! h
@@ -84,8 +86,9 @@ theorem det_of_ne_zero_or [NoZeroDivisors R] {u v z : Fin 2 → R} (huv : (of ![
   · linear_combination u 0 * h.2 - v 0 * h.1
   · linear_combination u 1 * h.2 - v 1 * h.1
 
-/-- If `u, v` are independent and `w, z` are independent vectors of the plane, then the products
-`[z, u] [w, v]` and `[z, v] [w, u]` of determinants do not both vanish. -/
+/-- Over a ring without zero divisors, write `[u, v]` for the determinant with rows `u` and `v`. If
+`[u, v]` and `[w, z]` are nonzero, then the products `[z, u] [w, v]` and `[z, v] [w, u]` do not both
+vanish. -/
 theorem det_of_mul_det_of_ne_zero_or [NoZeroDivisors R] {u v w z : Fin 2 → R}
     (huv : (of ![u, v]).det ≠ 0) (hwz : (of ![w, z]).det ≠ 0) :
     (of ![z, u]).det * (of ![w, v]).det ≠ 0 ∨ (of ![z, v]).det * (of ![w, u]).det ≠ 0 := by
