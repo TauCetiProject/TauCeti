@@ -20,33 +20,35 @@ line `ℙ¹(F) = F ∪ {∞}`, here `OnePoint F`:
 
 computed with the projective quotient `OnePoint.projDiv`. On vectors representing four points of
 the projective line with nonzero denominator it is the scalar cross-ratio
-`Projectivization.crossRatio` (`OnePoint.projCrossRatio_eq_coe_crossRatio`), normalized by
+`Projectivization.crossRatio` (`TauCeti.projCrossRatio_eq_coe_crossRatio`), normalized by
 `(0, ∞, 1, x) ↦ x` in column coordinates. Unlike the scalar, it also has the expected value when
-some of the points coincide, as long as `u, v` are independent and `w, z` are independent: the
-value is then `0` for `z ∥ u` or `w ∥ v`, and `∞` for `z ∥ v` or `w ∥ u`. So it takes the
-degenerate values `0`, `1` and `∞` which the projective presentations of Bloch groups keep.
+two of the points coincide. If `u, v` are independent and `w, z` are independent, then the value is
+`0` for `z ∥ u` or `w ∥ v`, and `∞` for `z ∥ v` or `w ∥ u`. If only one of these two pairs is
+independent, and neither of its vectors is proportional to one of the other two, then the value is
+`1`. These are the degenerate points `0`, `1` and `∞` which the projective presentations of Bloch
+groups keep.
 
 ## Main definitions
 
-* `OnePoint.projCrossRatio u v w z`: the cross-ratio in `OnePoint F` of four vectors of `F²`.
+* `TauCeti.projCrossRatio u v w z`: the cross-ratio in `OnePoint F` of four vectors of `F²`.
 
 ## Main results
 
-* `OnePoint.projCrossRatio_smul`, `OnePoint.projCrossRatio_mulVec`: invariance under rescaling the
+* `TauCeti.projCrossRatio_smul`, `TauCeti.projCrossRatio_mulVec`: invariance under rescaling the
   vectors and under invertible matrices.
-* `OnePoint.projCrossRatio_swap_pairs`, `OnePoint.one_projDiv_projCrossRatio` and
-  `OnePoint.map_one_sub_projCrossRatio`: exchanging the two pairs keeps the cross-ratio, exchanging
+* `TauCeti.projCrossRatio_swap_pairs`, `TauCeti.one_projDiv_projCrossRatio` and
+  `TauCeti.map_one_sub_projCrossRatio`: exchanging the two pairs keeps the cross-ratio, exchanging
   the first two vectors inverts it, and exchanging the first and the third replaces it by one minus
   it.
-* `OnePoint.projDiv_projCrossRatio_projCrossRatio`: the chain rule for quotients of cross-ratios.
-* `OnePoint.map_projCrossRatio`: homomorphisms of fields commute with the cross-ratio.
+* `TauCeti.projDiv_projCrossRatio_projCrossRatio`: the chain rule for quotients of cross-ratios.
+* `TauCeti.map_projCrossRatio`: homomorphisms of fields commute with the cross-ratio.
 -/
 
 public section
 
-open Matrix
+open Matrix OnePoint
 
-namespace OnePoint
+namespace TauCeti
 
 variable {F : Type*} [Field F]
 
@@ -62,16 +64,6 @@ theorem projCrossRatio_def (u v w z : Fin 2 → F) :
       projDiv (((of ![z, u]).det * (of ![w, v]).det : F) : OnePoint F)
         (((of ![z, v]).det * (of ![w, u]).det : F) : OnePoint F) :=
   (rfl)
-
-/-- If `u, v` are independent and `w, z` are independent, then the numerator and the denominator of
-the cross-ratio of `u, v, w, z` do not both vanish. -/
-theorem det_mul_det_ne_zero_or {u v w z : Fin 2 → F} (huv : (of ![u, v]).det ≠ 0)
-    (hwz : (of ![w, z]).det ≠ 0) :
-    (of ![z, u]).det * (of ![w, v]).det ≠ 0 ∨ (of ![z, v]).det * (of ![w, u]).det ≠ 0 := by
-  by_contra! h
-  have := det_of_mul_det_of_sub u v w z
-  rw [h.1, h.2, sub_zero, det_of_swap w z, det_of_swap u v, neg_mul_neg] at this
-  exact mul_ne_zero hwz huv this.symm
 
 /-- On representatives of points of the projective line, with nonzero denominator, the projective
 cross-ratio is the scalar cross-ratio `Projectivization.crossRatio`. -/
@@ -122,7 +114,7 @@ theorem projCrossRatio_swap_swap (u v w z : Fin 2 → F) :
 
 /-- Exchanging the first two vectors inverts the cross-ratio, unless its numerator and its
 denominator both vanish. For `u, v` independent and `w, z` independent the hypothesis is
-`OnePoint.det_mul_det_ne_zero_or`. -/
+`Matrix.det_of_mul_det_of_ne_zero_or`. -/
 theorem one_projDiv_projCrossRatio {u v w z : Fin 2 → F}
     (h : (of ![z, u]).det * (of ![w, v]).det ≠ 0 ∨ (of ![z, v]).det * (of ![w, u]).det ≠ 0) :
     projDiv ((1 : F) : OnePoint F) (projCrossRatio u v w z) = projCrossRatio v u w z := by
@@ -155,4 +147,4 @@ theorem map_projCrossRatio {K : Type*} [Field K] (f : F →+* K) (u v w z : Fin 
     (projCrossRatio u v w z).map f = projCrossRatio (f ∘ u) (f ∘ v) (f ∘ w) (f ∘ z) := by
   simp [projCrossRatio_def, det_fin_two]
 
-end OnePoint
+end TauCeti

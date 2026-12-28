@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 
 Let `F` be a field, and let `TauCeti.extendedPreBloch F` be the group `ℤ[ℙ¹(F)] / C` of the
 projective presentation of the modified Bloch group. For four vectors of `F²` the cross-ratio
-`OnePoint.projCrossRatio` is a point of `ℙ¹(F)`, so it has a symbol in `extendedPreBloch F`, also
+`TauCeti.projCrossRatio` is a point of `ℙ¹(F)`, so it has a symbol in `extendedPreBloch F`, also
 when some of the four points coincide.
 
 Write `[u, v]` for the determinant with rows `u` and `v`. For vectors `s₀, …, s₄` of `F²` such that
@@ -29,7 +29,6 @@ distinct points the relation already holds in the pre-Bloch group
 
 ## Main results
 
-* `TauCeti.extendedPreBloch.mk_of_projDiv_swap`: the symbols of `a / b` and `b / a` are opposite.
 * `TauCeti.extendedPreBloch.mk_of_projCrossRatio_swap`: exchanging the first two vectors changes
   the sign of the symbol of the cross-ratio.
 * `TauCeti.extendedPreBloch.mk_projCrossRatio_fiveTerm`: the five-term relation.
@@ -51,8 +50,6 @@ namespace TauCeti
 
 variable {F : Type*} [Field F]
 
-local notation "⟪" u ", " v "⟫" => Matrix.det (Matrix.of ![u, v])
-
 section FiveTerm
 
 variable {s₀ s₁ s₂ s₃ s₄ : Fin 2 → F}
@@ -61,13 +58,14 @@ variable {s₀ s₁ s₂ s₃ s₄ : Fin 2 → F}
 independent and nonzero `s₃, s₄`, the extended five-term element of the cross-ratios of
 `(s₀, s₁, s₂, s₃)` and `(s₀, s₁, s₂, s₄)` is the alternating sum of the cross-ratios of the five
 faces of `(s₀, s₁, s₂, s₃, s₄)`. -/
-theorem projFiveTerm_projCrossRatio (h01 : ⟪s₀, s₁⟫ ≠ 0) (h20 : ⟪s₂, s₀⟫ ≠ 0)
-    (h21 : ⟪s₂, s₁⟫ ≠ 0) (h3 : s₃ ≠ 0) (h4 : s₄ ≠ 0) :
+theorem projFiveTerm_projCrossRatio (h01 : (Matrix.of ![s₀, s₁]).det ≠ 0)
+    (h20 : (Matrix.of ![s₂, s₀]).det ≠ 0) (h21 : (Matrix.of ![s₂, s₁]).det ≠ 0)
+    (h3 : s₃ ≠ 0) (h4 : s₄ ≠ 0) :
     projFiveTerm (projCrossRatio s₀ s₁ s₂ s₃) (projCrossRatio s₀ s₁ s₂ s₄) =
       of (projCrossRatio s₀ s₁ s₂ s₃) - of (projCrossRatio s₀ s₁ s₂ s₄) +
         of (projCrossRatio s₀ s₁ s₃ s₄) - of (projCrossRatio s₀ s₂ s₃ s₄) +
         of (projCrossRatio s₁ s₂ s₃ s₄) := by
-  have swap {u v : Fin 2 → F} (h : ⟪u, v⟫ ≠ 0) : ⟪v, u⟫ ≠ 0 := by
+  have swap {u v : Fin 2 → F} (h : (Matrix.of ![u, v]).det ≠ 0) : (Matrix.of ![v, u]).det ≠ 0 := by
     rwa [Matrix.det_of_swap, neg_ne_zero]
   have hinv {z : Fin 2 → F} (hz : z ≠ 0) :
       (projDiv ((1 : F) : OnePoint F) (projCrossRatio s₀ s₁ s₂ z)).map (fun x : F => 1 - x) =
@@ -86,8 +84,10 @@ namespace extendedPreBloch
 independent and nonzero `s₃, s₄`, not both proportional to `s₁`, the alternating sum of the symbols
 of the cross-ratios of the five faces of `(s₀, s₁, s₂, s₃, s₄)` vanishes in the extended pre-Bloch
 group. If `s₃` and `s₄` are both proportional to `s₁`, the sum is `2 • [∞] = [0]`. -/
-theorem mk_projCrossRatio_fiveTerm (h01 : ⟪s₀, s₁⟫ ≠ 0) (h20 : ⟪s₂, s₀⟫ ≠ 0)
-    (h21 : ⟪s₂, s₁⟫ ≠ 0) (h3 : s₃ ≠ 0) (h4 : s₄ ≠ 0) (h1 : ⟪s₃, s₁⟫ ≠ 0 ∨ ⟪s₄, s₁⟫ ≠ 0) :
+theorem mk_projCrossRatio_fiveTerm (h01 : (Matrix.of ![s₀, s₁]).det ≠ 0)
+    (h20 : (Matrix.of ![s₂, s₀]).det ≠ 0) (h21 : (Matrix.of ![s₂, s₁]).det ≠ 0)
+    (h3 : s₃ ≠ 0) (h4 : s₄ ≠ 0)
+    (h1 : (Matrix.of ![s₃, s₁]).det ≠ 0 ∨ (Matrix.of ![s₄, s₁]).det ≠ 0) :
     mk F (of (projCrossRatio s₀ s₁ s₂ s₃)) - mk F (of (projCrossRatio s₀ s₁ s₂ s₄)) +
         mk F (of (projCrossRatio s₀ s₁ s₃ s₄)) - mk F (of (projCrossRatio s₀ s₂ s₃ s₄)) +
         mk F (of (projCrossRatio s₁ s₂ s₃ s₄)) = 0 := by
@@ -102,21 +102,12 @@ end FiveTerm
 
 namespace extendedPreBloch
 
-/-- The symbols of `a / b` and `b / a` are opposite, unless both `a` and `b` vanish. -/
-theorem mk_of_projDiv_swap {a b : F} (h : a ≠ 0 ∨ b ≠ 0) :
-    mk F (of (projDiv (b : OnePoint F) (a : OnePoint F))) =
-      -mk F (of (projDiv (a : OnePoint F) (b : OnePoint F))) := by
-  rcases eq_or_ne b 0 with rfl | hb
-  · simp [h.resolve_right (not_not.2 rfl)]
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp [hb]
-  · rw [coe_projDiv_coe _ ha, coe_projDiv_coe _ hb, ← inv_div, mk_of_coe_inv (div_ne_zero ha hb)]
-
 /-- Exchanging the first two vectors changes the sign of the symbol of the cross-ratio, unless its
 numerator and its denominator both vanish. For `u, v` independent and `w, z` independent the
-hypothesis is `OnePoint.det_mul_det_ne_zero_or`. -/
+hypothesis is `Matrix.det_of_mul_det_of_ne_zero_or`. -/
 theorem mk_of_projCrossRatio_swap {u v w z : Fin 2 → F}
-    (h : ⟪z, u⟫ * ⟪w, v⟫ ≠ 0 ∨ ⟪z, v⟫ * ⟪w, u⟫ ≠ 0) :
+    (h : (Matrix.of ![z, u]).det * (Matrix.of ![w, v]).det ≠ 0 ∨
+      (Matrix.of ![z, v]).det * (Matrix.of ![w, u]).det ≠ 0) :
     mk F (of (projCrossRatio v u w z)) = -mk F (of (projCrossRatio u v w z)) := by
   rw [projCrossRatio_def, projCrossRatio_def, mk_of_projDiv_swap h]
 

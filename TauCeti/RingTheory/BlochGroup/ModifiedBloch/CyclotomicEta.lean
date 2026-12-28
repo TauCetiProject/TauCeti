@@ -14,8 +14,8 @@ import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.Algebra.BigOperators.ModEq
 import TauCeti.Algebra.Ring.Units
 import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Chebyshev
 import TauCeti.QuantumGroups.QuantumInteger.Exchange
+import TauCeti.QuantumGroups.QuantumInteger.MatrixPower
 import TauCeti.QuantumGroups.QuantumInteger.RootOfUnity
 import Mathlib.RingTheory.Polynomial.Dickson
 
@@ -63,7 +63,8 @@ and `S(m - 1, 1) = -S(1, 1)` for the first index `m ≥ 1` with `[m] = 0`, which
   `1 - ((u - u⁻¹) / (uᵏ - u⁻ᵏ))²`.
 * `TauCeti.projAntisymBoundary_cyclotomicEtaSum`: the eta sum is a cycle, already in the
   antisymmetric tensor cokernel.
-* `TauCeti.nsmul_cyclotomicEta`: the eta element of order `n` is killed by `n`.
+* `TauCeti.nsmul_cyclotomicEta`, `TauCeti.quantumOrder_nsmul_cyclotomicEta`: the eta element of
+  order `n` is killed by `n`, and already by the quantum order of `δ`.
 * `TauCeti.cyclotomicEta_eval_C`, `TauCeti.cyclotomicEta_eq_sq_nsmul`: change of root.
 * `TauCeti.map_cyclotomicEta`: naturality in the field.
 * `TauCeti.cyclotomicEta_three`: the eta element of order three is the class of `[0]`.
@@ -81,7 +82,6 @@ and `S(m - 1, 1) = -S(1, 1)` for the first index `m ≥ 1` with `[m] = 0`, which
 public section
 
 open Additive FreeAddCommGroup OnePoint Matrix
-open scoped MatrixGroups
 
 namespace TauCeti
 
@@ -237,41 +237,23 @@ section Orbit
 
 variable {A : Matrix (Fin 2) (Fin 2) F} {v : Fin 2 → F}
 
-local notation "⟪" u ", " v "⟫" => Matrix.det (Matrix.of ![u, v])
-
-/-- The powers of a `2 × 2` matrix of determinant one are combinations of the matrix and `1`, with
-the quantum integer `[n]` at its trace as coefficient of the matrix. -/
-private theorem exists_pow_eq (hA : A.det = 1) (n : ℕ) :
-    ∃ c : F, A ^ n = qInt F A.trace n • A - c • 1 := by
-  obtain ⟨B, rfl⟩ : ∃ B : SL(2, F), (B : Matrix (Fin 2) (Fin 2) F) = A := ⟨⟨A, hA⟩, rfl⟩
-  have h := SpecialLinearGroup.coe_zpow_eq_chebyshevS_fin_two B n
-  rw [_root_.zpow_natCast, Matrix.SpecialLinearGroup.coe_pow, ← qInt_def] at h
-  exact ⟨_, h⟩
-
-private theorem det_orbit (hA : A.det = 1) (a b : ℕ) :
-    ⟪A ^ (a + b) *ᵥ v, A ^ b *ᵥ v⟫ = qInt F A.trace a * ⟪A *ᵥ v, v⟫ := by
-  obtain ⟨c, hc⟩ := exists_pow_eq hA a
-  rw [add_comm, pow_add, ← mulVec_mulVec, det_of_mulVec_mulVec, det_pow, hA, one_pow, one_mul, hc]
-  simp only [sub_mulVec, smul_mulVec, one_mulVec, det_fin_two, of_apply, cons_val_zero,
-    cons_val_one, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-  ring
-
 /-- **The orbit cross-ratios.** Let `A` be a `2 × 2` matrix of determinant one and `v` a vector
 which is not an eigenvector of `A`. Then the cross-ratio of `v, Aᵏ v, Aʲ v, Aʲ⁺ᵏ v` is
 `1 - ([k] / [j])²`, with the quantum integers at the trace of `A`. This includes `[j] = 0`, where
 both sides are `∞`, and the coincidences of points where `[j]² = [k]²`. -/
-theorem projCrossRatio_pow_mulVec (hA : A.det = 1) (hv : ⟪A *ᵥ v, v⟫ ≠ 0) (k j : ℕ) :
+theorem projCrossRatio_pow_mulVec (hA : A.det = 1) (hv : (Matrix.of ![A *ᵥ v, v]).det ≠ 0)
+    (k j : ℕ) :
     projCrossRatio v (A ^ k *ᵥ v) (A ^ j *ᵥ v) (A ^ (j + k) *ᵥ v) =
       projDiv ((qInt F A.trace j ^ 2 - qInt F A.trace k ^ 2 : F) : OnePoint F)
         ((qInt F A.trace j ^ 2 : F) : OnePoint F) := by
-  have hj := det_orbit (v := v) hA j 0
-  have hk := det_orbit (v := v) hA k 0
-  have hkj := det_orbit (v := v) hA k j
+  have hj := det_of_pow_mulVec_pow_mulVec hA v j 0
+  have hk := det_of_pow_mulVec_pow_mulVec hA v k 0
+  have hkj := det_of_pow_mulVec_pow_mulVec hA v k j
   simp only [add_zero, pow_zero, one_mulVec] at hj hk
   have hP := det_of_mul_det_of_sub v (A ^ k *ᵥ v) (A ^ j *ᵥ v) (A ^ (j + k) *ᵥ v)
   rw [add_comm k j] at hkj
-  rw [det_orbit hA j k, hj, hkj, hk] at hP
-  rw [projCrossRatio_def, det_orbit hA j k, hj,
+  rw [det_of_pow_mulVec_pow_mulVec hA v j k, hj, hkj, hk] at hP
+  rw [projCrossRatio_def, det_of_pow_mulVec_pow_mulVec hA v j k, hj,
     ← coe_mul_projDiv_coe_mul (pow_ne_zero 2 hv) (qInt F A.trace j ^ 2 - _)]
   congr 2
   · linear_combination -hP
@@ -280,8 +262,8 @@ theorem projCrossRatio_pow_mulVec (hA : A.det = 1) (hv : ⟪A *ᵥ v, v⟫ ≠ 0
 /-- For a `2 × 2` matrix `A` of determinant one and trace `δ` and a vector `v` which is not an
 eigenvector of `A`, the arguments `1 - 1 / [j]²` of the eta sum at `δ` are the cross-ratios of
 `v, A v, Aʲ v, Aʲ⁺¹ v`, for every `j`. -/
-theorem projCrossRatio_pow_mulVec_eq_cyclotomicEtaArg (hA : A.det = 1) (hv : ⟪A *ᵥ v, v⟫ ≠ 0)
-    (j : ℕ) :
+theorem projCrossRatio_pow_mulVec_eq_cyclotomicEtaArg (hA : A.det = 1)
+    (hv : (Matrix.of ![A *ᵥ v, v]).det ≠ 0) (j : ℕ) :
     projCrossRatio v (A *ᵥ v) (A ^ j *ᵥ v) (A ^ (j + 1) *ᵥ v) = cyclotomicEtaArg A.trace j := by
   simpa [cyclotomicEtaArg_def] using projCrossRatio_pow_mulVec hA hv 1 j
 
@@ -310,59 +292,57 @@ private theorem orbitSymbol_swap_pairs (a b c d : ℕ) :
     orbitSymbol A v c d a b = orbitSymbol A v a b c d := by
   rw [orbitSymbol, projCrossRatio_swap_pairs, orbitSymbol]
 
-/-- If `[m] = 0`, then `Aᵐ` is a nonzero scalar, so that a shift of an index by `m` does not move
-the point of the orbit. -/
-private theorem exists_pow_mulVec_eq_smul (hA : A.det = 1) {m : ℕ} (hm : qInt F A.trace m = 0) :
-    ∃ c : F, c ≠ 0 ∧ ∀ j, A ^ (j + m) *ᵥ v = c • (A ^ j *ᵥ v) := by
-  obtain ⟨c, hc⟩ := exists_pow_eq hA m
-  rw [hm, zero_smul, zero_sub, ← _root_.neg_smul] at hc
-  refine ⟨-c, fun h0 ↦ ?_, fun j ↦ ?_⟩
-  · have := congrArg det hc
-    simp [hA, h0] at this
-  · rw [pow_add, hc, Matrix.mul_smul, mul_one, smul_mulVec]
+private theorem orbitSymbol_swap_swap (a b c d : ℕ) :
+    orbitSymbol A v b a d c = orbitSymbol A v a b c d := by
+  rw [orbitSymbol, projCrossRatio_swap_swap, orbitSymbol]
+
+/-- If `[m] = 0`, then `Aᵐ` is a nonzero scalar, so that a shift of the last index by `m` does not
+move the point of the orbit. By the symmetries of the cross-ratio this holds for every index. -/
+private theorem orbitSymbol_add_fourth (hA : A.det = 1) {m : ℕ} (hm : qInt F A.trace m = 0)
+    (a b c d : ℕ) : orbitSymbol A v a b c (d + m) = orbitSymbol A v a b c d := by
+  have hne : qInt F A.trace (m + 1) ≠ 0 := fun h ↦ by
+    simpa [h] using qInt_add_one_sq_of_qInt_eq_zero hm
+  have h : A ^ (d + m) *ᵥ v = qInt F A.trace (m + 1) • (A ^ d *ᵥ v) := by
+    rw [pow_add, pow_eq_qInt_smul_one_fin_two hA hm, Matrix.mul_smul, mul_one, smul_mulVec]
+  have := projCrossRatio_smul one_ne_zero one_ne_zero one_ne_zero hne (A ^ a *ᵥ v) (A ^ b *ᵥ v)
+    (A ^ c *ᵥ v) (A ^ d *ᵥ v)
+  simp only [one_smul] at this
+  rw [orbitSymbol, h, this, orbitSymbol]
 
 private theorem orbitSymbol_add_left (hA : A.det = 1) {m : ℕ} (hm : qInt F A.trace m = 0)
     (a b c d : ℕ) : orbitSymbol A v a (b + m) c d = orbitSymbol A v a b c d := by
-  obtain ⟨e, he, h⟩ := exists_pow_mulVec_eq_smul (v := v) hA hm
-  have := projCrossRatio_smul one_ne_zero he one_ne_zero one_ne_zero (A ^ a *ᵥ v) (A ^ b *ᵥ v)
-    (A ^ c *ᵥ v) (A ^ d *ᵥ v)
-  rw [orbitSymbol, h, orbitSymbol, ← this]
-  simp
+  rw [← orbitSymbol_swap_pairs, orbitSymbol_add_fourth hA hm, orbitSymbol_swap_pairs]
 
 private theorem orbitSymbol_add_right (hA : A.det = 1) {m : ℕ} (hm : qInt F A.trace m = 0)
     (a b c d : ℕ) : orbitSymbol A v a b (c + m) (d + m) = orbitSymbol A v a b c d := by
-  obtain ⟨e, he, h⟩ := exists_pow_mulVec_eq_smul (v := v) hA hm
-  have := projCrossRatio_smul one_ne_zero one_ne_zero he he (A ^ a *ᵥ v) (A ^ b *ᵥ v)
-    (A ^ c *ᵥ v) (A ^ d *ᵥ v)
-  rw [orbitSymbol, h, h, orbitSymbol, ← this]
-  simp
+  rw [orbitSymbol_add_fourth hA hm, ← orbitSymbol_swap_swap, orbitSymbol_add_fourth hA hm,
+    orbitSymbol_swap_swap]
 
 /-- The five-term relation makes the orbit sum additive in its first index. -/
-private theorem orbitSum_add_left (hA : A.det = 1) (hv : ⟪A *ᵥ v, v⟫ ≠ 0) {n a a' b : ℕ}
-    (hn : qInt F A.trace n = 0) (ha : qInt F A.trace a ≠ 0) (ha' : qInt F A.trace a' ≠ 0)
-    (haa' : qInt F A.trace (a' + a) ≠ 0) (hb : qInt F A.trace b ≠ 0) :
+private theorem orbitSum_add_left (hA : A.det = 1) (hv : (Matrix.of ![A *ᵥ v, v]).det ≠ 0)
+    {n a a' b : ℕ} (hn : qInt F A.trace n = 0) (ha : qInt F A.trace a ≠ 0)
+    (ha' : qInt F A.trace a' ≠ 0) (haa' : qInt F A.trace (a' + a) ≠ 0)
+    (hb : qInt F A.trace b ≠ 0) :
     orbitSum A v n (a' + a) b = orbitSum A v n a b + orbitSum A v n a' b := by
-  have swap {u w : Fin 2 → F} (h : ⟪u, w⟫ ≠ 0) : ⟪w, u⟫ ≠ 0 := by
+  have swap {u w : Fin 2 → F} (h : (Matrix.of ![u, w]).det ≠ 0) : (Matrix.of ![w, u]).det ≠ 0 := by
     rwa [det_of_swap, neg_ne_zero]
   have hdet {i : ℕ} (hi : qInt F A.trace i ≠ 0) (j : ℕ) :
-      ⟪A ^ (i + j) *ᵥ v, A ^ j *ᵥ v⟫ ≠ 0 := by
-    rw [det_orbit hA]; exact mul_ne_zero hi hv
+      (Matrix.of ![A ^ (i + j) *ᵥ v, A ^ j *ᵥ v]).det ≠ 0 := by
+    rw [det_of_pow_mulVec_pow_mulVec hA v]; exact mul_ne_zero hi hv
   have hne (i : ℕ) : A ^ i *ᵥ v ≠ 0 := fun h ↦ by
     simpa [h, det_fin_two] using hdet (i := 1) (by simp) i
-  have hor (j i : ℕ) : ⟪A ^ j *ᵥ v, A ^ i *ᵥ v⟫ ≠ 0 ∨ ⟪A ^ (j + b) *ᵥ v, A ^ i *ᵥ v⟫ ≠ 0 :=
+  have hor (j i : ℕ) : (Matrix.of ![A ^ j *ᵥ v, A ^ i *ᵥ v]).det ≠ 0 ∨
+      (Matrix.of ![A ^ (j + b) *ᵥ v, A ^ i *ᵥ v]).det ≠ 0 :=
     (det_of_ne_zero_or (swap (add_comm b j ▸ hdet hb j)) (hne i)).imp swap swap
   have h5 (j : ℕ) : orbitSymbol A v 0 a (a' + a) j - orbitSymbol A v 0 a (a' + a) (j + b) +
       orbitSymbol A v 0 a j (j + b) - orbitSymbol A v 0 (a' + a) j (j + b) +
-      orbitSymbol A v a (a' + a) j (j + b) = 0 :=
-    extendedPreBloch.mk_projCrossRatio_fiveTerm (swap (by simpa using hdet ha 0))
+      orbitSymbol A v a (a' + a) j (j + b) = 0 := by
+    simp only [orbitSymbol]
+    exact extendedPreBloch.mk_projCrossRatio_fiveTerm (swap (by simpa using hdet ha 0))
       (by simpa using hdet haa' 0) (hdet ha' a) (hne _) (hne _) (hor j _)
   have hs := Finset.sum_congr (rfl : Finset.range n = _) fun j _ ↦ h5 j
-  have h₁ : Function.Periodic (orbitSymbol A v 0 a (a' + a)) n := fun j ↦ by
-    obtain ⟨e, he, h⟩ := exists_pow_mulVec_eq_smul (v := v) hA hn
-    have := projCrossRatio_smul one_ne_zero one_ne_zero one_ne_zero he (A ^ 0 *ᵥ v) (A ^ a *ᵥ v)
-      (A ^ (a' + a) *ᵥ v) (A ^ j *ᵥ v)
-    rw [orbitSymbol, h, orbitSymbol, ← this]
-    simp
+  have h₁ : Function.Periodic (orbitSymbol A v 0 a (a' + a)) n :=
+    orbitSymbol_add_fourth hA hn 0 a (a' + a)
   have h₂ : Function.Periodic (fun j ↦ orbitSymbol A v a (a' + a) j (j + b)) n := fun j ↦ by
     simp only [add_right_comm j n b, orbitSymbol_add_right hA hn]
   have h₃ : ∑ j ∈ Finset.range n, orbitSymbol A v a (a' + a) j (j + b) = orbitSum A v n a' b := by
@@ -374,8 +354,8 @@ private theorem orbitSum_add_left (hA : A.det = 1) (hv : ⟪A *ᵥ v, v⟫ ≠ 0
   rw [orbitSum, orbitSum, ← sub_eq_zero, ← neg_eq_zero, ← hs]
   abel
 
-private theorem orbitSum_eq_nsmul (hA : A.det = 1) (hv : ⟪A *ᵥ v, v⟫ ≠ 0) {n k b : ℕ}
-    (hn : qInt F A.trace n = 0) (hb : qInt F A.trace b ≠ 0) (hk : 0 < k)
+private theorem orbitSum_eq_nsmul (hA : A.det = 1) (hv : (Matrix.of ![A *ᵥ v, v]).det ≠ 0)
+    {n k b : ℕ} (hn : qInt F A.trace n = 0) (hb : qInt F A.trace b ≠ 0) (hk : 0 < k)
     (hk' : ∀ i, 0 < i → i ≤ k → qInt F A.trace i ≠ 0) :
     orbitSum A v n k b = k • orbitSum A v n 1 b := by
   induction k, hk using Nat.le_induction with
@@ -399,7 +379,8 @@ private theorem orbitSum_comm (hA : A.det = 1) {n : ℕ} (hn : qInt F A.trace n 
   congr 1 <;> omega
 
 /-- The symbol of the eta sum as an orbit sum. -/
-private theorem mk_cyclotomicEtaSum_eq_orbitSum (hA : A.det = 1) (hv : ⟪A *ᵥ v, v⟫ ≠ 0) (n : ℕ) :
+private theorem mk_cyclotomicEtaSum_eq_orbitSum (hA : A.det = 1)
+    (hv : (Matrix.of ![A *ᵥ v, v]).det ≠ 0) (n : ℕ) :
     extendedPreBloch.mk F (cyclotomicEtaSum n A.trace) = orbitSum A v n 1 1 := by
   simp only [cyclotomicEtaSum_def, map_sum, orbitSum, orbitSymbol, pow_zero, one_mulVec, pow_one,
     projCrossRatio_pow_mulVec_eq_cyclotomicEtaArg hA hv]
@@ -407,8 +388,8 @@ private theorem mk_cyclotomicEtaSum_eq_orbitSum (hA : A.det = 1) (hv : ⟪A *ᵥ
 /-- If `m ≥ 1` is the first index with `[m] = 0`, then the orbit sum `S(1, 1)` over any full period
 is killed by `m`: by additivity `S(m - 1, 1) = (m - 1) S(1, 1)`, and by inversion of the
 cross-ratio `S(m - 1, 1) = -S(1, 1)`. -/
-private theorem nsmul_orbitSum_one_one (hA : A.det = 1) (hv : ⟪A *ᵥ v, v⟫ ≠ 0) {n m : ℕ}
-    (hn : qInt F A.trace n = 0) (hm : quantumOrder A.trace = m) :
+private theorem nsmul_orbitSum_one_one (hA : A.det = 1) (hv : (Matrix.of ![A *ᵥ v, v]).det ≠ 0)
+    {n m : ℕ} (hn : qInt F A.trace n = 0) (hm : quantumOrder A.trace = m) :
     m • orbitSum A v n 1 1 = 0 := by
   obtain ⟨hm0, hmz, hmin⟩ := (quantumOrder_eq_natCast_iff _ _).1 hm
   have hm1 : 1 < m := by simpa [hm] using one_lt_quantumOrder A.trace
@@ -420,28 +401,23 @@ private theorem nsmul_orbitSum_one_one (hA : A.det = 1) (hv : ⟪A *ᵥ v, v⟫ 
   have hneg : orbitSum A v n k 1 = -orbitSum A v n 1 1 := by
     rw [orbitSum, orbitSum, ← Finset.sum_range_add_of_periodic hper 1, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [← orbitSymbol_add hA 1, ← zero_add (k + 1), orbitSymbol_add_left hA hmz, zero_add]
-    refine extendedPreBloch.mk_of_projCrossRatio_swap (det_mul_det_ne_zero_or ?_ ?_)
+    rw [← orbitSymbol_add hA 1, ← zero_add (k + 1), orbitSymbol_add_left hA hmz, zero_add,
+      orbitSymbol, orbitSymbol]
+    refine extendedPreBloch.mk_of_projCrossRatio_swap (det_of_mul_det_of_ne_zero_or ?_ ?_)
     · simpa [det_of_swap v] using hv
-    · rw [det_of_swap, neg_ne_zero, add_comm (j + 1) 1, det_orbit hA]
+    · rw [det_of_swap, neg_ne_zero, add_comm (j + 1) 1, det_of_pow_mulVec_pow_mulVec hA v]
       simpa using hv
   rw [succ_nsmul, ← hk, hneg, neg_add_cancel]
 
 /-- The orbit sum `S(k, k)` in terms of the quantum integers. -/
-private theorem orbitSum_self (hA : A.det = 1) (hv : ⟪A *ᵥ v, v⟫ ≠ 0) (n k : ℕ) :
+private theorem orbitSum_self (hA : A.det = 1) (hv : (Matrix.of ![A *ᵥ v, v]).det ≠ 0)
+    (n k : ℕ) :
     orbitSum A v n k k = ∑ j ∈ Finset.range n, extendedPreBloch.mk F
       (of (projDiv ((qInt F A.trace j ^ 2 - qInt F A.trace k ^ 2 : F) : OnePoint F)
         ((qInt F A.trace j ^ 2 : F) : OnePoint F))) := by
   simp only [orbitSum, orbitSymbol, pow_zero, one_mulVec, projCrossRatio_pow_mulVec hA hv]
 
 end Orbit
-
-/-- Every element of `F` is the trace of a matrix of determinant one for which some vector is not
-an eigenvector. -/
-private theorem exists_det_eq_one_trace_eq (δ : F) :
-    ∃ (A : Matrix (Fin 2) (Fin 2) F) (v : Fin 2 → F),
-      A.det = 1 ∧ A.trace = δ ∧ (Matrix.of ![A *ᵥ v, v]).det ≠ 0 :=
-  ⟨!![0, -1; 1, δ], ![1, 0], by simp, by simp [trace_fin_two], by simp [det_fin_two]⟩
 
 /-! ### Torsion and change of root -/
 
@@ -451,7 +427,8 @@ namespace extendedPreBloch
 quantum integer `[m]` vanishes. -/
 theorem quantumOrder_nsmul_mk_cyclotomicEtaSum {n m : ℕ} {δ : F} (hn : qInt F δ n = 0)
     (hm : quantumOrder δ = m) : m • mk F (cyclotomicEtaSum n δ) = 0 := by
-  obtain ⟨A, v, hA, rfl, hv⟩ := exists_det_eq_one_trace_eq δ
+  obtain ⟨A, v, hA, rfl, hv₁⟩ := exists_det_eq_one_trace_eq_det_of_mulVec_eq_one δ
+  have hv := ne_zero_of_eq_one hv₁
   rw [mk_cyclotomicEtaSum_eq_orbitSum hA hv, nsmul_orbitSum_one_one hA hv hn hm]
 
 /-- If `[n] = 0`, then the class of the eta sum over `k mod n` is killed by `n`. -/
@@ -490,7 +467,8 @@ theorem mk_cyclotomicEtaSum_eval_C {n k : ℕ} {δ : F} (hn : qInt F δ n = 0) (
   obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1
     ((quantumOrder_le_of_qInt_eq_zero hpos hn).trans_lt (ENat.natCast_lt_top n)).ne
   obtain ⟨hm0, hmz, hmin⟩ := (quantumOrder_eq_natCast_iff _ _).1 hm.symm
-  obtain ⟨A, v, hA, rfl, hv⟩ := exists_det_eq_one_trace_eq δ
+  obtain ⟨A, v, hA, rfl, hv₁⟩ := exists_det_eq_one_trace_eq_det_of_mulVec_eq_one δ
+  have hv := ne_zero_of_eq_one hv₁
   -- Only the residue `r` of `k` modulo the quantum order `m` matters.
   have hr : qInt F A.trace (k % m) ^ 2 = qInt F A.trace k ^ 2 :=
     (periodic_qInt_sq_of_qInt_eq_zero hmz).map_mod_nat k
@@ -536,6 +514,12 @@ theorem nsmul_cyclotomicEta {n : ℕ} {δ : F} (h : qInt F δ n = 0) :
     n • cyclotomicEta n δ h = 0 :=
   Subtype.ext (by simp [extendedPreBloch.nsmul_mk_cyclotomicEtaSum h])
 
+/-- The eta element is killed by the quantum order of `δ`, the first index `m ≥ 1` at which the
+quantum integer `[m]` vanishes. It divides `n`. -/
+theorem quantumOrder_nsmul_cyclotomicEta {n m : ℕ} {δ : F} (h : qInt F δ n = 0)
+    (hm : quantumOrder δ = m) : m • cyclotomicEta n δ h = 0 :=
+  Subtype.ext (by simp [extendedPreBloch.quantumOrder_nsmul_mk_cyclotomicEtaSum h hm])
+
 /-- **Change of root.** For `k` coprime to `n`, the eta element at `Cₖ(δ)` is `k²` times the eta
 element at `δ`. Here `Cₖ` is the Chebyshev polynomial with `Cₖ(ζ + ζ⁻¹) = ζᵏ + ζ⁻ᵏ`. -/
 theorem cyclotomicEta_eval_C {n k : ℕ} {δ : F} (h : qInt F δ n = 0) (hk : k.Coprime n) :
@@ -578,8 +562,7 @@ theorem cyclotomicEta_eq_sq_nsmul (hδ : f δ = ζ + ↑ζ⁻¹) (hδ' : f δ' =
     rw [hδ', ← Polynomial.eval_map_apply, Polynomial.Chebyshev.map_C, hδ,
       ← Polynomial.dickson_one_one_eq_chebyshev_C,
       Polynomial.dickson_one_one_eval_add_inv _ _ (Units.mul_inv ζ), ← inv_pow]
-    push_cast
-    rfl
+    simp only [Units.val_pow_eq_pow_val]
   exact cyclotomicEta_eval_C h hk
 
 end RootOfUnity
