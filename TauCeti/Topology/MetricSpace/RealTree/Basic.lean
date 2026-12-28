@@ -34,8 +34,8 @@ four-point condition satisfied by real trees.
 ## Main results
 
 * `IsometryEquiv.isRealTree_iff`: being a real tree is invariant under isometric equivalence.
-* `Isometry.dist_apply_of_apply_zero` and `Isometry.range_subset_treeSegment`: in every metric
-  space, an isometry `f : [0, d(a, b)] → T` from `a` to `b` sends `s` to the point of
+* `Isometry.dist_apply_of_apply_zero` and `Isometry.range_subset_treeSegment`: in every
+  pseudometric space, an isometry `f : [0, d(a, b)] → X` from `a` to `b` sends `s` to the point of
   `treeSegment a b` at distance `s` from `a`.
 * `Set.InjOn.existsUnique_isometry_of_treeSegment`: in a geodesic space, if the points of
   `treeSegment a b` are determined by their distances to `a`, there is a unique isometry
@@ -116,7 +116,7 @@ open Set Metric Topology
 
 namespace TauCeti
 
-variable {T : Type*} [MetricSpace T]
+variable {X T : Type*} [PseudoMetricSpace X] [MetricSpace T]
 
 /-- A **real tree** (Le Gall, Definition 2.1, without the compactness clause): a nonempty metric
 space in which any two points `a, b` are joined by a unique isometry `f : [0, d(a, b)] → T` from
@@ -169,24 +169,24 @@ theorem _root_.IsometryEquiv.isRealTree_iff {X : Type*} [MetricSpace X] (e : T �
 
 /-- The points between `a` and `b`, those `x` with `d(a, x) + d(x, b) = d(a, b)`; in a real tree
 this is the segment `[[a, b]]`. -/
-def treeSegment (a b : T) : Set T :=
+def treeSegment (a b : X) : Set X :=
   {x | dist a x + dist x b = dist a b}
 
 /-- Membership in `treeSegment a b`. -/
 @[simp]
-theorem mem_treeSegment {a b x : T} : x ∈ treeSegment a b ↔ dist a x + dist x b = dist a b :=
+theorem mem_treeSegment {a b x : X} : x ∈ treeSegment a b ↔ dist a x + dist x b = dist a b :=
   Iff.rfl
 
 /-- The starting point lies in every segment. -/
-theorem left_mem_treeSegment (a b : T) : a ∈ treeSegment a b := by
+theorem left_mem_treeSegment (a b : X) : a ∈ treeSegment a b := by
   simp
 
 /-- The end point lies in every segment. -/
-theorem right_mem_treeSegment (a b : T) : b ∈ treeSegment a b := by
+theorem right_mem_treeSegment (a b : X) : b ∈ treeSegment a b := by
   simp
 
 /-- Segments are symmetric. -/
-theorem treeSegment_comm (a b : T) : treeSegment a b = treeSegment b a := by
+theorem treeSegment_comm (a b : X) : treeSegment a b = treeSegment b a := by
   ext x
   simp only [mem_treeSegment, dist_comm, add_comm]
 
@@ -208,22 +208,22 @@ theorem _root_.Real.treeSegment_eq_uIcc (a b : ℝ) : treeSegment a b = uIcc a b
   rw [mem_treeSegment, dist_add_dist_eq_iff, ← mem_segment_iff_wbtw, segment_eq_uIcc]
 
 /-- A point of `[[a, b]]` lies at distance at most `d(a, b)` from `a`. -/
-theorem dist_le_of_mem_treeSegment {a b x : T} (hx : x ∈ treeSegment a b) :
+theorem dist_le_of_mem_treeSegment {a b x : X} (hx : x ∈ treeSegment a b) :
     dist a x ≤ dist a b := by
   rw [mem_treeSegment] at hx
   linarith [dist_nonneg (x := x) (y := b)]
 
-/-- An isometry `f : [0, d(a, b)] → T` with `f 0 = a` sends `s` to a point at distance `s` from
+/-- An isometry `f : [0, d(a, b)] → X` with `f 0 = a` sends `s` to a point at distance `s` from
 `a`. -/
-theorem _root_.Isometry.dist_apply_of_apply_zero {a b : T} {f : Icc (0 : ℝ) (dist a b) → T}
+theorem _root_.Isometry.dist_apply_of_apply_zero {a b : X} {f : Icc (0 : ℝ) (dist a b) → X}
     (hf : Isometry f) (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
     (s : Icc (0 : ℝ) (dist a b)) : dist a (f s) = s := by
   simpa [hf0, Subtype.dist_eq, Real.dist_eq, abs_of_nonneg s.property.1] using
     hf.dist_eq ⟨0, left_mem_Icc.2 dist_nonneg⟩ s
 
-/-- An isometry `f : [0, d(a, b)] → T` from `a` to `b` takes its values in `treeSegment a b`;
-this holds in every metric space. -/
-theorem _root_.Isometry.range_subset_treeSegment {a b : T} {f : Icc (0 : ℝ) (dist a b) → T}
+/-- An isometry `f : [0, d(a, b)] → X` from `a` to `b` takes its values in `treeSegment a b`;
+this holds in every pseudometric space. -/
+theorem _root_.Isometry.range_subset_treeSegment {a b : X} {f : Icc (0 : ℝ) (dist a b) → X}
     (hf : Isometry f) (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
     (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) : range f ⊆ treeSegment a b := by
   rintro _ ⟨s, rfl⟩
@@ -247,14 +247,14 @@ theorem _root_.Set.InjOn.existsUnique_isometry_of_treeSegment [IsGeodesicSpace T
     (hf.range_subset_treeSegment hf0 hf1 (mem_range_self s))
     ((hf'.dist_apply_of_apply_zero hf0' s).trans (hf.dist_apply_of_apply_zero hf0 s).symm)
 
-/-- If `x ∈ [[a, b]]`, then `[[a, x]] ⊆ [[a, b]]`; this holds in every metric space. -/
-theorem treeSegment_subset_treeSegment_right {a b x : T} (hx : x ∈ treeSegment a b) :
+/-- If `x ∈ [[a, b]]`, then `[[a, x]] ⊆ [[a, b]]`; this holds in every pseudometric space. -/
+theorem treeSegment_subset_treeSegment_right {a b x : X} (hx : x ∈ treeSegment a b) :
     treeSegment a x ⊆ treeSegment a b := fun y hy => by
   rw [mem_treeSegment] at hx hy ⊢
   linarith [dist_triangle a y b, dist_triangle y x b]
 
-/-- If `x ∈ [[a, b]]`, then `[[x, b]] ⊆ [[a, b]]`; this holds in every metric space. -/
-theorem treeSegment_subset_treeSegment_left {a b x : T} (hx : x ∈ treeSegment a b) :
+/-- If `x ∈ [[a, b]]`, then `[[x, b]] ⊆ [[a, b]]`; this holds in every pseudometric space. -/
+theorem treeSegment_subset_treeSegment_left {a b x : X} (hx : x ∈ treeSegment a b) :
     treeSegment x b ⊆ treeSegment a b := by
   rw [treeSegment_comm x, treeSegment_comm a]
   rw [treeSegment_comm] at hx
@@ -328,7 +328,7 @@ structure FourPointCondition (X : Type*) [PseudoMetricSpace X] : Prop where
 
 /-- The four-point condition in terms of Gromov products `(u | v)_x = Metric.gromovProduct x u v`:
 `(z | w)_x ≥ min ((y | z)_x, (y | w)_x)` for all `x, y, z, w`. -/
-theorem fourPointCondition_iff_gromovProduct {X : Type*} [PseudoMetricSpace X] :
+theorem fourPointCondition_iff_gromovProduct :
     FourPointCondition X ↔ ∀ x y z w : X,
       min (gromovProduct x y z) (gromovProduct x y w) ≤ gromovProduct x z w := by
   refine ⟨fun h x y z w => ?_, fun h => ⟨fun x y z w => ?_⟩⟩
@@ -347,18 +347,15 @@ namespace FourPointCondition
 
 /-- The four-point condition passes to a space that embeds isometrically, in particular to every
 subspace. -/
-theorem of_isometry {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
-    (h : FourPointCondition Y) {f : X → Y} (hf : Isometry f) : FourPointCondition X where
+theorem of_isometry {Y : Type*} [PseudoMetricSpace Y] (h : FourPointCondition Y) {f : X → Y}
+    (hf : Isometry f) : FourPointCondition X where
   dist_add_dist_le_max x y z w := by
     simpa only [hf.dist_eq] using h.dist_add_dist_le_max (f x) (f y) (f z) (f w)
 
-variable (h : FourPointCondition T)
-include h
-
 /-- Under the four-point condition, the distance between two points of `treeSegment a b` is the
 difference of their distances to `a`. -/
-theorem dist_eq_abs_sub_of_mem_treeSegment {a b x y : T} (hx : x ∈ treeSegment a b)
-    (hy : y ∈ treeSegment a b) : dist x y = |dist a x - dist a y| := by
+theorem dist_eq_abs_sub_of_mem_treeSegment (h : FourPointCondition X) {a b x y : X}
+    (hx : x ∈ treeSegment a b) (hy : y ∈ treeSegment a b) : dist x y = |dist a x - dist a y| := by
   refine le_antisymm ?_ (by simpa only [dist_comm a] using abs_dist_sub_le x y a)
   have h4 := h.dist_add_dist_le_max x y a b
   rw [mem_treeSegment] at hx hy
@@ -369,14 +366,14 @@ theorem dist_eq_abs_sub_of_mem_treeSegment {a b x y : T} (hx : x ∈ treeSegment
 
 /-- Under the four-point condition, two points of `treeSegment a b` at the same distance from `a`
 coincide. -/
-theorem eq_of_mem_treeSegment {a b x y : T} (hx : x ∈ treeSegment a b)
-    (hy : y ∈ treeSegment a b) (hxy : dist a x = dist a y) : x = y := by
+theorem eq_of_mem_treeSegment (h : FourPointCondition T) {a b x y : T}
+    (hx : x ∈ treeSegment a b) (hy : y ∈ treeSegment a b) (hxy : dist a x = dist a y) : x = y := by
   rw [← dist_eq_zero, h.dist_eq_abs_sub_of_mem_treeSegment hx hy, hxy, sub_self, abs_zero]
 
 /-- Under the four-point condition, a point `x` of `[[a, b]]` is at most as far from any point `y`
 as the farther of `a` and `b` is. -/
-theorem dist_le_max_of_mem_treeSegment {a b x : T} (hx : x ∈ treeSegment a b) (y : T) :
-    dist x y ≤ max (dist a y) (dist b y) := by
+theorem dist_le_max_of_mem_treeSegment (h : FourPointCondition X) {a b x : X}
+    (hx : x ∈ treeSegment a b) (y : X) : dist x y ≤ max (dist a y) (dist b y) := by
   have h4 := h.dist_add_dist_le_max x y a b
   rw [mem_treeSegment] at hx
   grind [dist_comm, dist_nonneg]
@@ -384,9 +381,9 @@ theorem dist_le_max_of_mem_treeSegment {a b x : T} (hx : x ∈ treeSegment a b) 
 /-- **Connected sets have points at all intermediate distances.** Under the four-point condition, a
 preconnected set that contains `a` and `b` contains, for every `r ∈ [0, d(a, b)]`, a point of
 `treeSegment a b` at distance `r` from `a`. No completeness is needed. -/
-theorem exists_mem_treeSegment_dist_eq_of_isPreconnected {S : Set T} (hS : IsPreconnected S)
-    {a b : T} (ha : a ∈ S) (hb : b ∈ S) {r : ℝ} (hr : r ∈ Icc 0 (dist a b)) :
-    ∃ c ∈ S, c ∈ treeSegment a b ∧ dist a c = r := by
+theorem exists_mem_treeSegment_dist_eq_of_isPreconnected (h : FourPointCondition X)
+    {S : Set X} (hS : IsPreconnected S) {a b : X} (ha : a ∈ S) (hb : b ∈ S) {r : ℝ}
+    (hr : r ∈ Icc 0 (dist a b)) : ∃ c ∈ S, c ∈ treeSegment a b ∧ dist a c = r := by
   by_contra! hc
   -- if the point `c` at distance `r` from `a` is missing, these two open sets separate `a` from `b`
   have hU : IsOpen {x | dist a x - dist x b < 2 * r - dist a b} :=
@@ -411,8 +408,8 @@ theorem exists_mem_treeSegment_dist_eq_of_isPreconnected {S : Set T} (hS : IsPre
 /-- Under the four-point condition, a preconnected set that contains `a` and `b` contains
 `[[a, b]]`. In particular this holds in a real tree
 (`TauCeti.IsRealTree.fourPointCondition`). -/
-theorem treeSegment_subset_of_isPreconnected {S : Set T} (hS : IsPreconnected S) {a b : T}
-    (ha : a ∈ S) (hb : b ∈ S) : treeSegment a b ⊆ S := by
+theorem treeSegment_subset_of_isPreconnected (h : FourPointCondition T) {S : Set T}
+    (hS : IsPreconnected S) {a b : T} (ha : a ∈ S) (hb : b ∈ S) : treeSegment a b ⊆ S := by
   intro x hx
   obtain ⟨c, hcS, hc, hd⟩ := h.exists_mem_treeSegment_dist_eq_of_isPreconnected hS ha hb
     ⟨dist_nonneg, dist_le_of_mem_treeSegment hx⟩

@@ -81,28 +81,22 @@ pseudometric spaces. The space may be empty, and it need not be complete. -/
 theorem isGeodesicSpace {X : Type*} [PseudoMetricSpace X] [PreconnectedSpace X]
     (h : FourPointCondition X) : IsGeodesicSpace X where
   exists_isGeodesicSegment a b := by
-    -- the points are found in the metric space of classes of points at distance `0`
-    let π : X → SeparationQuotient X := SeparationQuotient.mk
-    have h' : FourPointCondition (SeparationQuotient X) :=
-      ⟨by simpa [SeparationQuotient.surjective_mk.forall, SeparationQuotient.dist_mk] using
-        h.dist_add_dist_le_max⟩
-    have key (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) : ∃ c, π c ∈ treeSegment (π a) (π b) ∧
+    -- a point at distance `0` from `a` may differ from `a`: treat `s = 0` and `s = 1` apart
+    have key (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) : ∃ c ∈ treeSegment a b,
         dist a c = s * dist a b ∧ (s = 0 → c = a) ∧ (s = 1 → c = b) := by
       rcases eq_or_ne s 0 with rfl | hs0
       · exact ⟨a, by simp⟩
       rcases eq_or_ne s 1 with rfl | hs1
       · exact ⟨b, by simp⟩
-      obtain ⟨_, ⟨c, rfl⟩, hc, hd⟩ := h'.exists_mem_treeSegment_dist_eq_of_isPreconnected
-        (isPreconnected_range SeparationQuotient.continuous_mk)
-        (mem_range_self a) (mem_range_self b)
+      obtain ⟨c, -, hc, hd⟩ := h.exists_mem_treeSegment_dist_eq_of_isPreconnected
+        isPreconnected_univ (mem_univ a) (mem_univ b)
         ⟨mul_nonneg hs.1 dist_nonneg, mul_le_of_le_one_left dist_nonneg hs.2⟩
       exact ⟨c, hc, hd, by simp [hs0], by simp [hs1]⟩
     have : Nonempty X := ⟨a⟩
     choose! γ hγ hd h0 h1 using key
     refine ⟨γ, h0 0 (by simp) rfl, h1 1 (by simp) rfl, fun s hs t ht ↦ ?_⟩
-    have hst : dist (γ s) (γ t) = |dist a (γ s) - dist a (γ t)| :=
-      h'.dist_eq_abs_sub_of_mem_treeSegment (hγ s hs) (hγ t ht)
-    rw [hst, hd s hs, hd t ht, ← sub_mul, abs_mul, abs_of_nonneg dist_nonneg]
+    rw [h.dist_eq_abs_sub_of_mem_treeSegment (hγ s hs) (hγ t ht), hd s hs, hd t ht, ← sub_mul,
+      abs_mul, abs_of_nonneg dist_nonneg]
 
 variable (h : FourPointCondition T)
 include h

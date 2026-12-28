@@ -41,10 +41,9 @@ but it is not connected, so it is not a real tree. -/
 example : FourPointCondition ℚ ∧
     (∀ x y : ℚ, ∃ m, dist x m = dist x y / 2 ∧ dist m y = dist x y / 2) ∧ ¬ IsRealTree ℚ := by
   refine ⟨fourPointCondition_real.of_isometry (.of_dist_eq Rat.dist_cast),
-    fun x y ↦ ⟨(x + y) / 2, ?_⟩, fun h ↦ ?_⟩
-  · have hl : (x : ℝ) - (x + y) / 2 = (x - y) / 2 := by ring
-    have hr : ((x : ℝ) + y) / 2 - y = (x - y) / 2 := by ring
-    simp [Rat.dist_eq, hl, hr, abs_div]
+    fun x y ↦ ⟨midpoint ℚ x y, ?_⟩, fun h ↦ ?_⟩
+  · have h2 : ‖(2 : ℚ)‖ = 2 := by rw [← Rat.norm_cast_real]; norm_num
+    simp only [dist_left_midpoint, dist_midpoint_right, h2, div_eq_inv_mul, and_self]
   · have := h.pathConnectedSpace
     exact not_subsingleton ℚ subsingleton_of_preconnected_totallyDisconnected
 
