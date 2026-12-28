@@ -31,6 +31,9 @@ the boundary hyperplane of the half-space model `𝓡∂ (n + 1)`.
 * `TauCeti.euclideanQuadrantFaceRetract i`: the retraction of the quadrant of dimension `m + 1`
   onto its face `z i = 0`, read in the quadrant of dimension `m`; it inverts
   `TauCeti.euclideanQuadrantFaceInclusion i` on that face.
+
+Inserting two zero coordinates in either order gives the same parametrization of a
+codimension-two corner (`TauCeti.euclideanQuadrantFaceParam_comp_faceParam`).
 -/
 
 public section
@@ -238,5 +241,28 @@ theorem modelWithCornersEuclideanQuadrant_mem_frontier_range_iff (z : EuclideanQ
   rw [frontier_range_modelWithCornersEuclideanQuadrant, modelWithCornersEuclideanQuadrant_apply]
   simp only [mem_ofPred_eq, eq_comm (a := (0 : ℝ))]
   exact and_iff_right z.property
+
+/-- The two coordinate parametrizations of a corner agree: inserting zero in two distinct
+slots commutes after renumbering the second slot. The orientation cancellation uses these
+same two orders and the same coordinates on their common domain. -/
+theorem euclideanQuadrantFaceParam_comp_faceParam {n : ℕ}
+    (i : Fin (n + 1 + 1)) (j : Fin (n + 1)) :
+    (euclideanQuadrantFaceParam i).comp (euclideanQuadrantFaceParam j) =
+      (euclideanQuadrantFaceParam (i.succAbove j)).comp
+        (euclideanQuadrantFaceParam (j.predAbove i)) := by
+  ext v k
+  simp only [ContinuousLinearMap.comp_apply]
+  refine Fin.succAboveCases i ?_ (fun k ↦ ?_) k
+  · rw [euclideanQuadrantFaceParam_apply_self]
+    have h := euclideanQuadrantFaceParam_apply_succAbove (i.succAbove j)
+      (euclideanQuadrantFaceParam (j.predAbove i) v) (j.predAbove i)
+    rw [Fin.succAbove_succAbove_predAbove, euclideanQuadrantFaceParam_apply_self] at h
+    exact h.symm
+  · refine Fin.succAboveCases j ?_ (fun k ↦ ?_) k
+    · simp
+    · rw [euclideanQuadrantFaceParam_apply_succAbove,
+        euclideanQuadrantFaceParam_apply_succAbove,
+        ← Fin.succAbove_succAbove_succAbove_predAbove i j k,
+        euclideanQuadrantFaceParam_apply_succAbove, euclideanQuadrantFaceParam_apply_succAbove]
 
 end TauCeti
