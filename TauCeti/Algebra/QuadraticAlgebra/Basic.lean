@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 import Mathlib.Algebra.Ring.Parity
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Basic facts about quadratic algebras
@@ -17,9 +16,7 @@ For the quadratic algebra `R[√r]` over any commutative semiring, powers of the
 alternate between scalars at even exponents and scalar multiples of the generator at odd
 exponents. These formulas include exponent zero and do not require finite-field hypotheses.
 The real coordinate projection also transfers `NeZero (2)` from the base semiring to the
-quadratic algebra; over an additive group with one, it gives `-1 ≠ 1` there
-(`QuadraticAlgebra.neg_one_ne_one`). A quadratic algebra over a finite type is a `Fintype`
-through its coordinates.
+quadratic algebra. A quadratic algebra over a finite type is a `Fintype` through its coordinates.
 An element with zero imaginary part is the image of its real part
 (`QuadraticAlgebra.algebraMap_re_of_im_eq_zero`).
 For `QuadraticAlgebra R (-1) b`, the generator is the unit `omegaUnit b`.
@@ -44,11 +41,6 @@ namespace QuadraticAlgebra
 instance {R : Type*} [AddCommMonoidWithOne R] [NeZero (2 : R)] (a b : R) :
     NeZero (2 : QuadraticAlgebra R a b) :=
   ⟨fun h => NeZero.ne (2 : R) (by simpa using congrArg re h)⟩
-
-/-- In a quadratic algebra over an additive group with one where `2 ≠ 0`, `-1` differs from `1`. -/
-theorem neg_one_ne_one {R : Type*} [AddGroupWithOne R] [NeZero (2 : R)] {a b : R} :
-    (-1 : QuadraticAlgebra R a b) ≠ 1 :=
-  fun h ↦ TauCeti.neg_one_ne_one_of_two_ne_zero (NeZero.ne (2 : R)) (congrArg re h)
 
 /-- A quadratic algebra over a finite type is finite, enumerated through its two coordinates.
 This is computable, so equalities in a quadratic algebra over a finite base can be decided by
