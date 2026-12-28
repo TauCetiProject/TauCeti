@@ -62,8 +62,8 @@ theorem le_two_mul_of_treeConditions (T : ButcherTableau s) (hp : T.TreeConditio
   exact (hp'.simplifyingB fun _ ↦ rfl).le_two_mul
 
 /-- If `A ^ m 𝟙 = 0`, then a tableau that satisfies the tree conditions through `p` has `p ≤ m`. -/
-theorem TreeConditions.le_of_pow_mulVec_one_eq_zero {T : ButcherTableau s} {m : ℕ} (hp : T.TreeConditions p)
-    (hA : (T.A ^ m *ᵥ fun _ ↦ 1) = 0) : p ≤ m := by
+theorem TreeConditions.le_of_pow_mulVec_one_eq_zero {T : ButcherTableau s} {m : ℕ}
+    (hp : T.TreeConditions p) (hA : (T.A ^ m *ᵥ fun _ ↦ 1) = 0) : p ≤ m := by
   by_contra! h
   have hm := hp.dotProduct_pow_mulVec_one h
   rw [hA, dotProduct_zero] at hm
@@ -71,7 +71,8 @@ theorem TreeConditions.le_of_pow_mulVec_one_eq_zero {T : ButcherTableau s} {m : 
 
 /-- An explicit tableau with `s` stages that satisfies the tree conditions through `p` has
 `p ≤ s`. -/
-theorem TreeConditions.le_of_isExplicit {T : ButcherTableau s} (hp : T.TreeConditions p) (hT : T.IsExplicit) : p ≤ s :=
+theorem TreeConditions.le_of_isExplicit {T : ButcherTableau s} (hp : T.TreeConditions p)
+    (hT : T.IsExplicit) : p ≤ s :=
   hp.le_of_pow_mulVec_one_eq_zero (by rw [hT.pow_eq_zero, zero_mulVec])
 
 end ButcherTableau
