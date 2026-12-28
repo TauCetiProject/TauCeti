@@ -18,9 +18,10 @@ import TauCeti.Probability.RandomField.GaussianField.BorellTIS
 /-!
 # Talagrand's growth lemma for Gaussian fields
 
-Let `f : T → Ω → ℝ` be a centred Gaussian field with canonical pseudometric
-`d(s, t) = (E (f s − f t)²)^{1/2}`. If `t₁, …, t_N` are pairwise at canonical distance at least
-`a` and each `H i` is a finite nonempty set within `a / 624` of `t i`, then the expected maximum
+Let `f : T → Ω → ℝ` be a Gaussian field with canonical pseudometric
+`d(s, t) = (E (f s − f t)²)^{1/2}`. If the field has mean zero at `t₁, …, t_N`, these centres
+are pairwise at canonical distance at least `a` and each `H i` is a finite nonempty set
+within `a / 624` of `t i`, then the expected maximum
 of `f` over the union of the `H i` exceeds the least expected maximum over a single `H i` by at
 least `a √(log N) / 312`. This growth of the expected maxima, applied at successive scales, is
 the key step in Fernique's characterisation of sample-bounded stationary Gaussian fields.
@@ -36,15 +37,17 @@ the key step in Fernique's characterisation of sample-bounded stationary Gaussia
   expected maximum over the union of the `H i`.
 * `ProbabilityTheory.IsGaussianProcess.integral_sup'_biUnion_ge`: the growth lemma with the
   explicit constants `1 / 312` and `624`, for clusters indexed by any finite nonempty type.
-* `TauCeti.integral_sup'_biUnion_ge`: the same with unspecified absolute constants, for clusters
-  indexed by `Fin M`.
+* `TauCeti.integral_sup'_biUnion_ge`: the version for a centred field with unspecified
+  absolute constants and clusters indexed by `Fin M`.
 
-The centring hypothesis of the growth lemma cannot be dropped: if `f (t i) = i a` is
+Only the centres `t i` need mean zero. Dropping even this assumption can fail. If `f (t i) = i a` is
 deterministic and each `H i` consists of many independent points `f s = i a + (a / 624) ξ_s`,
 whose number is chosen so that all the expected maxima over the `H i` are close to a common large
 value `K`, then the expected maximum over the union is also close to `K`.
 
 ## Implementation notes
+
+We adapt Talagrand’s proof of Proposition 2.10.8 with explicit constants.
 
 Write `Z i = max_{s ∈ H i} (f s − f (t i))`. This is the maximum over `H i` of the Gaussian field
 `s ↦ f s − f (t i)`, whose variances are at most `r²`, so the finite Borell–TIS inequality
@@ -52,13 +55,15 @@ Write `Z i = max_{s ∈ H i} (f s − f (t i))`. This is the maximum over `H i` 
 `Z i − E Z i` sub-Gaussian with proxy `r²`. Pathwise,
 `max_{⋃ H i} f ≥ max_i f (t i) + min_i E Z i − max_i |Z i − E Z i|`, and the maximal inequality
 `TauCeti.integral_sup'_abs_le_of_hasSubgaussianMGF` bounds `E max_i |Z i − E Z i|` by
-`r √(2 log (2 N))`. For a centred field `E Z i = E max_{H i} f`; Sudakov's minoration
+`r √(2 log (2 N))`. Since `E f (t i) = 0`, we have `E Z i = E max_{H i} f`. Sudakov's minoration
 `ProbabilityTheory.IsGaussianProcess.sudakov_minoration` bounds `E max_i f (t i)` below by
 `a √(log N) / 156`, and with `r = a / 624` the loss is at most `a √(log N) / 312` for `N ≥ 2`.
 
 ## References
 
-* R. J. Adler and J. E. Taylor, *Random Fields and Geometry*, Springer, 2007, Chapter 1.
+* M. Talagrand, *Upper and Lower Bounds for Stochastic Processes*,
+  [author’s manuscript](https://michel.talagrand.net/ULB.pdf),
+  8 June 2021, Proposition 2.10.8, equations (2.119) and (2.120).
 -/
 
 public section
@@ -139,12 +144,13 @@ theorem integral_sup'_add_inf'_sub_le_integral_sup'_biUnion {ι : Type*} [Fintyp
     Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hr0] at hED
   linarith
 
-/-- **Talagrand's growth lemma** for a centred Gaussian field. Let `t i`, for `i` in a finite
-nonempty type `ι` of cardinality `N`, be pairwise at canonical distance at least `a`, and let each
+/-- **Talagrand's growth lemma** for a Gaussian field with mean zero at the centres `t i`,
+indexed by a finite nonempty type `ι` of cardinality `N`. Assume the centres are pairwise at
+canonical distance at least `a`, and let each
 `H i` be a finite nonempty set of points within canonical distance `a / 624` of `t i`. Then
 `a √(log N) / 312 + min_i E max_{H i} f ≤ E max_{⋃ H i} f`. -/
 theorem integral_sup'_biUnion_ge {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableEq T]
-    (hf : IsGaussianProcess f P) (h0 : ∀ t, P[f t] = 0) {a : ℝ} {t : ι → T}
+    (hf : IsGaussianProcess f P) {t : ι → T} (h0 : ∀ i, P[f (t i)] = 0) {a : ℝ}
     {H : ι → Finset T} (hH : ∀ i, (H i).Nonempty)
     (hsep : ∀ i j, i ≠ j → a ≤ canonicalDist f P (t i) (t j))
     (hrad : ∀ i, ∀ s ∈ H i, canonicalDist f P s (t i) ≤ a / 624) :
@@ -171,7 +177,7 @@ theorem integral_sup'_biUnion_ge {ι : Type*} [Fintype ι] [Nonempty ι] [Decida
   have hcmp := hf.integral_sup'_add_inf'_sub_le_integral_sup'_biUnion hH hrad
   simp only [hZ] at hcmp
   -- Sudakov's minoration for the `a`-separated points `t i`.
-  have hS := (hf.comp_right t).sudakov_minoration (fun i ↦ h0 (t i)) (F := univ) univ_nonempty
+  have hS := (hf.comp_right t).sudakov_minoration h0 (F := univ) univ_nonempty
     (ε := a) fun i _ j _ hij ↦ by rw [Function.comp_def, canonicalDist_comp]; exact hsep i j hij
   simp only [Function.comp_apply, card_univ] at hS
   -- `(a / 624) √(2 log (2 N)) ≤ a √(log N) / 312`, using `log (2 N) ≤ 2 log N`.
@@ -216,7 +222,7 @@ theorem integral_sup'_biUnion_ge :
   refine ⟨1 / 312, 624, by norm_num, by norm_num, ?_⟩
   intro Ω T _ _ P f hf h0 a M hM t H hH hsep hrad
   have : Nonempty (Fin M) := ⟨⟨0, hM⟩⟩
-  have h := hf.integral_sup'_biUnion_ge h0 hH hsep hrad
+  have h := hf.integral_sup'_biUnion_ge (fun i ↦ h0 (t i)) hH hsep hrad
   rw [Fintype.card_fin] at h
   calc 1 / 312 * a * √(Real.log M) + _ = a * √(Real.log M) / 312 + _ := by ring
     _ ≤ _ := h
