@@ -9,6 +9,7 @@ public import Mathlib.Probability.UniformOn
 public import TauCeti.MeasureTheory.Constructions.Setoid.Exchangeable
 public import TauCeti.Order.Setoid.Partition.Sizes
 import TauCeti.Combinatorics.Enumerative.Bell.Setoid
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # An exchangeable partition law without an exchangeable extension
@@ -49,15 +50,11 @@ theorem nonempty_twoPairs : twoPairs.Nonempty :=
 /-- The uniform law on the partitions of four labels into two pairs is exchangeable. -/
 theorem isPartitionExchangeable_uniformOn_twoPairs :
     (uniformOn twoPairs).IsPartitionExchangeable := by
-  refine Measure.isPartitionExchangeable_iff_measure_singleton.2 fun p σ => ?_
-  have h (q : Setoid (Fin 4)) [Decidable (q ∈ twoPairs)] : uniformOn twoPairs {q} =
-      (Measure.count twoPairs)⁻¹ * if q ∈ twoPairs then 1 else 0 := by
-    rw [uniformOn, cond_apply (Set.toFinite _).measurableSet]
-    split_ifs with hq
-    · rw [Set.inter_eq_right.2 (Set.singleton_subset_iff.2 hq), Measure.count_singleton]
-    · rw [Set.inter_singleton_eq_empty.2 hq, measure_empty]
-  classical
-  simp only [h, mem_twoPairs, Setoid.sizes_comap_perm]
+  refine Measure.isPartitionExchangeable_iff.2 fun σ _ => Set.BijOn.map_uniformOn
+    ⟨fun p hp => ?_, (Setoid.comap_injective σ σ.surjective).injOn, fun q hq => ?_⟩
+  · rwa [mem_twoPairs, Setoid.sizes_comap_perm]
+  · obtain ⟨p, rfl⟩ := Setoid.comap_surjective σ σ.injective q
+    exact ⟨p, by rwa [mem_twoPairs, Setoid.sizes_comap_perm] at hq, rfl⟩
 
 /-- No partition of five labels leaves two pairs whichever label is deleted. -/
 theorem exists_comap_succAbove_notMem_twoPairs (q : Setoid (Fin 5)) :

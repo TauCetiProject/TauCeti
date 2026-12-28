@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.GroupAction.FiniteSupportPerm
 public import TauCeti.MeasureTheory.Constructions.Setoid.Extension
-import Mathlib.GroupTheory.Perm.ViaEmbedding
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import TauCeti.Data.Fin.ValComp
 
@@ -81,13 +80,8 @@ theorem IsPartitionExchangeable.map_comap (hμ : μ.IsPartitionExchangeable) {f 
   -- Relabel the image of `f` by `σ` and leave the other labels in place.
   let e : β ↪ α := ⟨f, hf⟩
   have hfin : (MulAction.fixedBy α (σ.viaEmbedding e))ᶜ.Finite := by
-    refine (hσ.image f).subset fun a ha => ?_
-    simp only [Set.mem_compl_iff, MulAction.mem_fixedBy, Equiv.Perm.smul_def] at ha
-    by_cases har : a ∈ Set.range e
-    · obtain ⟨b, rfl⟩ := har
-      rw [Equiv.Perm.viaEmbedding_apply, e.injective.eq_iff] at ha
-      exact ⟨b, by simpa using ha, rfl⟩
-    · exact absurd (Equiv.Perm.viaEmbedding_apply_of_notMem σ e a har) ha
+    rw [Equiv.Perm.compl_fixedBy_viaEmbedding]
+    exact hσ.image e
   have hcomp : f ∘ σ = σ.viaEmbedding e ∘ f :=
     funext fun b => (Equiv.Perm.viaEmbedding_apply σ e b).symm
   rw [Setoid.map_comap_map_comap, hcomp, ← Setoid.map_comap_map_comap, hμ _ hfin]
@@ -97,20 +91,15 @@ partition does not change its mass. -/
 theorem isPartitionExchangeable_iff_measure_singleton [Finite α] :
     μ.IsPartitionExchangeable ↔
       ∀ (p : Setoid α) (σ : Equiv.Perm α), μ {Setoid.comap σ p} = μ {p} := by
-  -- The pullback along `σ⁻¹` inverts the pullback along `σ`.
-  have hpre (p : Setoid α) (σ : Equiv.Perm α) :
-      Setoid.comap σ ⁻¹' {p} = {Setoid.comap ⇑σ⁻¹ p} := by
-    ext q
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, Setoid.ext_iff, Setoid.comap_rel]
-    exact ⟨fun h a b => by simpa using h (σ⁻¹ a) (σ⁻¹ b), fun h a b => by simpa using h (σ a) (σ b)⟩
+  -- Pulling back along `σ` is a bijection, so it carries the mass of `p` to its pullback.
   have hmap (p : Setoid α) (σ : Equiv.Perm α) :
-      μ.map (Setoid.comap σ) {p} = μ {Setoid.comap ⇑σ⁻¹ p} := by
-    rw [Measure.map_apply (Setoid.measurable_comap _) (measurableSet_singleton p), hpre]
+      μ.map (Setoid.comap σ) {Setoid.comap σ p} = μ {p} := by
+    rw [Setoid.map_comap_singleton, ← Set.image_singleton,
+      (Setoid.comap_injective σ σ.surjective).preimage_image]
   refine ⟨fun hμ p σ => ?_, fun h σ _ => Measure.ext_of_singleton fun p => ?_⟩
-  · have h := hmap p σ⁻¹
-    rw [hμ _ (Set.toFinite _), inv_inv] at h
-    exact h.symm
-  · rw [hmap, h]
+  · rw [← hmap p σ, hμ σ (Set.toFinite _)]
+  · obtain ⟨q, rfl⟩ := Setoid.comap_surjective σ σ.injective p
+    rw [hmap, h]
 
 /-! ### Partitions of `ℕ` -/
 
@@ -128,7 +117,7 @@ private theorem map_comap_eq_self_of_forall_map_comap_val [IsFiniteMeasure μ]
   -- The first `k` labels are sent by `f` into some longer initial segment.
   obtain ⟨n, g, hg⟩ :=
     (hf.comp (Fin.val_injective (n := k))).exists_embedding_val_comp_eq
-  rw [← Setoid.map_comap_val_singleton, ← Setoid.map_comap_val_singleton,
+  rw [← Setoid.map_comap_singleton, ← Setoid.map_comap_singleton,
     Setoid.map_comap_map_comap, ← hg, ← Setoid.map_comap_map_comap, h g]
 
 /-- **Exchangeability through injections.** A finite measure on partitions of `ℕ` is exchangeable
@@ -163,7 +152,7 @@ unchanged by permuting its labels. -/
 theorem isPartitionExchangeable_iff_measure_preimage_comap_val_singleton [IsFiniteMeasure μ] :
     μ.IsPartitionExchangeable ↔ ∀ (n : ℕ) (p : Setoid (Fin n)) (σ : Equiv.Perm (Fin n)),
       μ (Setoid.comap Fin.val ⁻¹' {Setoid.comap σ p}) = μ (Setoid.comap Fin.val ⁻¹' {p}) := by
-  simp only [← Setoid.map_comap_val_singleton, ← isPartitionExchangeable_iff_measure_singleton]
+  simp only [← Setoid.map_comap_singleton, ← isPartitionExchangeable_iff_measure_singleton]
   refine ⟨fun hμ n => hμ.map_comap Fin.val_injective, fun h =>
     isPartitionExchangeable_iff_forall_map_comap_val.2 fun k n f => ?_⟩
   -- By symmetry at level `n` the injection `f` may be replaced by the standard inclusion.

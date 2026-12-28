@@ -104,18 +104,19 @@ instance instBorelSpace [Countable α] : BorelSpace (Setoid α) := by
       _ = MeasurableSpace.comap relMatrix inferInstance := by rw [← BorelSpace.measurable_eq]
       _ ≤ _ := measurable_relMatrix.comap_le
 
+/-- The mass of an equivalence relation `p` on a countable type under the pullback of a measure
+along a map of labels `f` is the mass of the relations that pull back to `p`. For
+`f = Fin.val : Fin n → ℕ` it is the mass of the cylinder of `p`. -/
+theorem map_comap_singleton [Countable β] (μ : Measure (Setoid α)) (f : β → α) (p : Setoid β) :
+    μ.map (comap f) {p} = μ (comap f ⁻¹' {p}) :=
+  Measure.map_apply (measurable_comap f) (measurableSet_singleton p)
+
 /-! ### Cylinders of partitions of `ℕ` -/
 
 /-- Every cylinder is measurable. -/
 theorem measurableSet_of_mem_finCylinders {s : Set (Setoid ℕ)} (hs : s ∈ finCylinders) :
     MeasurableSet s :=
   (isClopen_of_mem_finCylinders hs).isOpen.measurableSet
-
-/-- The mass of a partition `p` of `Fin n` under the restriction of a measure to the first `n`
-labels is the mass of the cylinder of `p`. -/
-theorem map_comap_val_singleton (μ : Measure (Setoid ℕ)) {n : ℕ} (p : Setoid (Fin n)) :
-    μ.map (comap Fin.val) {p} = μ (comap Fin.val ⁻¹' {p}) :=
-  Measure.map_apply (measurable_comap _) (measurableSet_singleton p)
 
 /-- **The cylinders form a π-system.** Of two cylinders that meet, the one at the longer initial
 segment is contained in the other, because the shorter restriction is read off the longer one. -/

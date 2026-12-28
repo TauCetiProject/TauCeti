@@ -126,7 +126,7 @@ theorem exchangeableRelationalLawEquivInfinite_law_eq_map_extensionMeasure
         (extensionMeasure a ha).map (comap Fin.val) := by
       refine Measure.ext_of_singleton fun p => ?_
       rw [measurableEmbedding_toRelationalConfiguration.comap_apply, Set.image_singleton, hR,
-        map_comap_val_singleton, extensionMeasure_preimage_comap_val_singleton]
+        map_comap_singleton, extensionMeasure_preimage_comap_val_singleton]
     refine (Measure.eq_of_le_of_isProbabilityMeasure ?_).symm
     rw [Measure.IsPartitionExchangeable.toRelationalLaw_law, ← hcode,
       measurableEmbedding_toRelationalConfiguration.map_comap]
