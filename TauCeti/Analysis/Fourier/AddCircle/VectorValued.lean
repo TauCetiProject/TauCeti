@@ -34,7 +34,7 @@ the same ends which is polynomial in `z` and `z⁻¹` up to an affine correction
   in `E` are dense in `C(AddCircle T, E)`.
 * `AddCircle.dense_setOf_fourier_smul_eq_sum`: the same statement for polynomials in `z` and `z⁻¹`,
   written as `z⁻ᴺ` times a polynomial in `z`.
-* `AddCircle.exists_finsupp_forall_norm_sub_sum_fourier_smul_lt`: every loop in `E` is uniformly
+* `ContinuousMap.exists_finsupp_forall_norm_sub_sum_fourier_smul_lt`: every loop in `E` is uniformly
   close to a Laurent polynomial in `z` with coefficients in `E`.
 * `AddCircle.exists_finset_forall_norm_sub_sum_fourier_smul_le`: all loops with a common bound and a
   common modulus of continuity are approximated at once, by interpolating their values at finitely
@@ -139,8 +139,9 @@ theorem dense_setOf_fourier_smul_eq_sum :
 
 /-- Every continuous loop in a complex normed space is uniformly close to a Laurent polynomial in
 `z = fourier 1`. -/
-theorem exists_finsupp_forall_norm_sub_sum_fourier_smul_lt (f : C(AddCircle T, E)) {ε : ℝ}
-    (hε : 0 < ε) : ∃ p : ℤ →₀ E, ∀ x, ‖f x - p.sum fun k a ↦ fourier k x • a‖ < ε := by
+theorem _root_.ContinuousMap.exists_finsupp_forall_norm_sub_sum_fourier_smul_lt
+    (f : C(AddCircle T, E)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ p : ℤ →₀ E, ∀ x, ‖f x - p.sum fun k a ↦ fourier k x • a‖ < ε := by
   obtain ⟨g, ⟨N, a, ha⟩, hfg⟩ := dense_setOf_fourier_smul_eq_sum.exists_dist_lt f hε
   refine ⟨∑ k ∈ Finset.range (2 * N + 1), .single (k - N : ℤ) (a k), fun x ↦ ?_⟩
   have hg : g x = ∑ k ∈ Finset.range (2 * N + 1), fourier (k - N : ℤ) x • a k := by
@@ -168,7 +169,7 @@ theorem exists_finset_forall_norm_sub_sum_fourier_smul_le {δ : ℝ} (hδ : 0 < 
   obtain ⟨t, ρ, hρ⟩ := PartitionOfUnity.exists_forall_dist_lt (X := AddCircle T) hδ
   let η : ℝ := δ / (t.card + 1)
   have hη : 0 < η := by positivity
-  choose w hw using fun y : t ↦ exists_finsupp_forall_norm_sub_sum_fourier_smul_lt
+  choose w hw using fun y : t ↦ ContinuousMap.exists_finsupp_forall_norm_sub_sum_fourier_smul_lt
     (⟨fun x ↦ (ρ y x : ℂ), by fun_prop⟩ : C(AddCircle T, ℂ)) hη
   classical
   refine ⟨t, fun y ↦ if hy : y ∈ t then w ⟨y, hy⟩ else 0, fun {E} _ _ g M κ hM hκ x ↦ ?_⟩

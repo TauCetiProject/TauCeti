@@ -18,7 +18,7 @@ two approximation statements for such real parts.
 
 * `ContinuousMap.exists_abs_re_sum_fourier_sub_lt`: every real continuous function is a uniform
   limit of real parts of trigonometric polynomials. This is the real form of
-  `AddCircle.exists_finsupp_forall_norm_sub_sum_fourier_smul_lt`.
+  `ContinuousMap.exists_finsupp_forall_norm_sub_sum_fourier_smul_lt`.
 * `MeasureTheory.MemLp.exists_pos_re_sum_fourier_eLpNorm_sub_lt`: for `p < ∞`, every almost
   everywhere nonnegative function in `Lᵖ` of a finite measure is an `Lᵖ` limit of everywhere
   strictly positive real trigonometric polynomials.
@@ -47,7 +47,7 @@ trigonometric polynomials. -/
 theorem exists_abs_re_sum_fourier_sub_lt (g : C(AddCircle T, ℝ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ (s : Finset ℤ) (a : ℤ → ℂ),
       ∀ x, |(∑ n ∈ s, a n * AddCircle.fourier n x).re - g x| < ε := by
-  obtain ⟨p, hp⟩ := AddCircle.exists_finsupp_forall_norm_sub_sum_fourier_smul_lt
+  obtain ⟨p, hp⟩ := exists_finsupp_forall_norm_sub_sum_fourier_smul_lt
     (⟨fun x ↦ (g x : ℂ), by fun_prop⟩ : C(AddCircle T, ℂ)) hε
   refine ⟨p.support, p, fun x ↦ ?_⟩
   have h := (Complex.abs_re_le_norm _).trans_lt (hp x)
