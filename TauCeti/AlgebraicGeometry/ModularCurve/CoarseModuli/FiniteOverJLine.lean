@@ -100,14 +100,6 @@ private theorem exists_epi_comp_toJLine_mem {W : MorphismProperty Scheme.{u}}
     EllObj.baseChangeFunctorHom_base]
   exact W.comp_mem _ _ (D.hasProperty_iff.mp hD U) hU
 
--- The number `N` is nonzero in the residue fields of `Spec R[1/N]`.
-private theorem natCast_residueField_localizationAway_ne_zero (N : ℕ)
-    (b : Spec (.of (Localization.Away (N : R)))) :
-    (N : (Spec (.of (Localization.Away (N : R)))).residueField b) ≠ 0 :=
-  (Scheme.isInvertibleOn_iff_forall_residueField_ne_zero _ _).mp
-    ((Scheme.isInvertibleOn_Spec_iff _ _).mpr <| by
-      simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (N : R)) (N : R)) b
-
 -- A property of the `j`-map which is local on the target can be checked over `R[1/3]` and `R[1/4]`.
 private theorem toJLine_mem_of_localization {W : MorphismProperty Scheme.{u}}
     [IsZariskiLocalAtTarget W] (D : P.RelRepData) (hD : D.HasProperty @IsAffineHom)
@@ -131,9 +123,9 @@ private theorem toJLine_mem_of_localization {W : MorphismProperty Scheme.{u}}
     rw [← hrange, ← hrange, ← Scheme.Hom.preimage_sup, hbase, Scheme.Hom.preimage_top]
   -- glue coarse moduli schemes over `R[1/3]` and `R[1/4]`, and compare the result with `C`
   obtain ⟨C₁, a₁, l₁⟩ := ModuliProblem.exists_coarseModuliData_of_natCast_ne_zero le_rfl
-    (natCast_residueField_localizationAway_ne_zero 3) (D.restrict (j 3)) (hD.restrict _)
+    Scheme.natCast_residueField_Spec_localizationAway_ne_zero (D.restrict (j 3)) (hD.restrict _)
   obtain ⟨C₂, a₂, l₂⟩ := ModuliProblem.exists_coarseModuliData_of_natCast_ne_zero (by norm_num)
-    (natCast_residueField_localizationAway_ne_zero 4) (D.restrict (j 4)) (hD.restrict _)
+    Scheme.natCast_residueField_Spec_localizationAway_ne_zero (D.restrict (j 4)) (hD.restrict _)
   obtain ⟨C₀, ι₁, ι₂, e₁, e₂, h₁, h₂⟩ := exists_isPullback_of_isOpenImmersion (j 3) (j 4)
     hbase C₁ C₂ l₁ l₂
   rw [← C.map_toJLine C₀ (𝟙 P), ← Iso.refl_hom, ← mapIso_hom]
@@ -152,9 +144,9 @@ private theorem toJLine_mem {W : MorphismProperty Scheme.{u}} [IsZariskiLocalAtT
       Function.Injective q.appTop → W (q ≫ g) → W g) : W C.toJLine := by
   refine C.toJLine_mem_of_localization D
     (D.hasProperty_iff.mpr fun X ↦ haff _ (D.hasProperty_iff.mp hD X)) fun N hN C' hC' ↦ ?_
-  have hu : IsUnit (N : Localization.Away (N : R)) := by
-    simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (N : R)) (N : R)
-  have hres := natCast_residueField_localizationAway_ne_zero (R := R) N
+  have hu : IsUnit (N : Localization.Away (N : R)) :=
+    (Scheme.isInvertibleOn_Spec_iff N (.of (Localization.Away (N : R)))).mp inferInstance
+  have hres := Scheme.natCast_residueField_Spec_localizationAway_ne_zero (n := N) (R := R)
   have key {Q : ModuliProblem (Spec (.of (Localization.Away (N : R))))} {E : Q.RelRepData}
       {U : EllObj (Spec (.of (Localization.Away (N : R))))} (r : Q.RepresentableBy U)
       (he : E.HasProperty @Etale) (hs : E.HasProperty @Surjective)
