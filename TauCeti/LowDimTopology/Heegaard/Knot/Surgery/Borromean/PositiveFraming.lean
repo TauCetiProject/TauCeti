@@ -8,8 +8,8 @@ module
 public import Mathlib.Data.Int.Interval
 public import TauCeti.Algebra.Homology.SquareZero.Cone
 public import TauCeti.LowDimTopology.Heegaard.Knot.Surgery.Borromean.Basic
-import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
+import TauCeti.LinearAlgebra.Dimension.Prod
 import TauCeti.LinearAlgebra.Pi.Map
 
 /-!
@@ -334,23 +334,15 @@ its `n` torsion spinᶜ structures. -/
 theorem finrank_homology_mappingCone_borromeanSurgeryConeMap_of_pos [Nontrivial R] (hn : 0 < n) :
     Module.finrank R⟦X⟧ ((mappingCone 0 0 (borromeanSurgeryConeMap R ι n)).homology
       (mappingCone_zero_zero_comp_self _)) = n.toNat * 4 ^ Fintype.card ι := by
-  rw [(mappingConeZeroZeroHomologyEquiv _).finrank_eq,
-    ← finrank_ker_borromeanSurgeryConeMap_of_pos (R := R) hn]
   -- The cokernel is killed by `U ^ g`, so it does not contribute to the rank.
-  let p := LinearMap.fst R⟦X⟧ (ker (borromeanSurgeryConeMap R ι n))
-    ((ℤ → Finset (ι ⊕ ι) → R⟦X⟧) ⧸ range (borromeanSurgeryConeMap R ι n))
-  have hp : ker p ≤ Submodule.torsion R⟦X⟧ _ := by
-    rintro ⟨a, b⟩ h
-    rw [mem_ker, LinearMap.fst_apply] at h
-    subst h
-    obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-    refine (Submodule.mem_torsion_iff _).2
-      ⟨⟨X ^ Fintype.card ι, pow_mem MvPowerSeries.X_mem_nonZeroDivisors _⟩, ?_⟩
-    refine Prod.ext (smul_zero _) ((Submodule.Quotient.mk_eq_zero _).2 ?_)
-    refine (mem_range_borromeanSurgeryConeMap_iff_of_pos hn).2 fun t S => ?_
-    have := borromeanAlexander_le_card S
-    exact (pow_dvd_pow X (by omega)).mul_right _
-  rw [← finrank_quotient_eq_of_le_torsion hp,
-    (p.quotKerEquivOfSurjective Prod.fst_surjective).finrank_eq]
+  rw [(mappingConeZeroZeroHomologyEquiv _).finrank_eq, Module.finrank_prod_of_isTorsion ?_,
+    finrank_ker_borromeanSurgeryConeMap_of_pos hn]
+  intro b
+  obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ b
+  refine ⟨⟨X ^ Fintype.card ι, pow_mem MvPowerSeries.X_mem_nonZeroDivisors _⟩,
+    (Submodule.Quotient.mk_eq_zero _).2 ?_⟩
+  refine (mem_range_borromeanSurgeryConeMap_iff_of_pos hn).2 fun t S => ?_
+  have := borromeanAlexander_le_card S
+  exact (pow_dvd_pow X (by omega)).mul_right _
 
 end TauCeti
