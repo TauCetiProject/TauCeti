@@ -7,11 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.Topology.Separation.Hausdorff
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.InclusionExclusion
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.IntrinsicVolume
-import Mathlib.Algebra.MonoidAlgebra.Lift
 import Mathlib.MeasureTheory.Integral.Bochner.Set
-import TauCeti.Algebra.Ring.Idempotent.Basic
-import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MoebiusAlgebra
 import TauCeti.Order.CompleteLattice.Finset
 import TauCeti.Topology.Separation.Hausdorff
 
@@ -31,17 +29,13 @@ of convex bodies. This is the combinatorial half of Groemer's extension theorem,
 half says that a valuation continuous for the Hausdorff metric satisfies the inclusion–exclusion
 principle (Schneider–Weil, Theorem 14.4.2).
 
-The algebra behind the theorem lives in the Möbius algebra `TauCeti.MoebiusAlgebra ℤ (Set α)` of
-the meet-semilattice `(Set α, ∩)`, the integral monoid algebra of the monoid of subsets of `α`
-under intersection.
-In it every set `A` is an idempotent `[A]`, the inclusion–exclusion sum of a family is the image of
-`1 - ∏ i, (1 - [Cᵢ])` under the additive map `[A] ↦ φ A`, and the identities relating the sums of
-a union and of an intersection of two families become ring identities among commuting idempotents.
+The inclusion–exclusion sum `TauCeti.inclusionExclusion` is the image of a formal supremum in the
+Möbius algebra of `(Set α, ∩)` under the linear map `[A] ↦ φ A`
+(`TauCeti.MoebiusAlgebra.liftLinear_formalSup`). The identities relating the sums of a union
+and of an intersection of two families are ring identities in that algebra.
 
 ## Main definitions
 
-* `TauCeti.inclusionExclusion φ s C`: the inclusion–exclusion sum
-  `∑_{∅ ≠ t ⊆ s} (-1)^(#t + 1) φ (⋂_{i ∈ t} C i)` of a set functional over a finite family.
 * `TauCeti.HasInclusionExclusion φ`: `φ` satisfies the inclusion–exclusion principle on convex
   bodies.
 * `TauCeti.IsPolyconvex K`: `K` is a finite union of convex bodies.
@@ -50,8 +44,6 @@ a union and of an intersection of two families become ring identities among comm
 
 ## Main results
 
-* `TauCeti.inclusionExclusion_insert`, `TauCeti.inclusionExclusion_image`: the recursion of the
-  inclusion–exclusion sum, and its independence of repetitions in the family.
 * `TauCeti.isPolyconvex_biUnion`, `TauCeti.isPolyconvex_biInter`: the convex ring is closed under
   finite unions and, in a Hausdorff space, under nonempty finite intersections.
 * `TauCeti.convexRingExtension_congr`, `TauCeti.HasInclusionExclusion.congr`: the extension and
@@ -94,167 +86,7 @@ open scoped Finset
 
 namespace TauCeti
 
-section InclusionExclusion
-
-variable {α ι κ : Type*}
-
-/-- The **inclusion–exclusion sum** of a set functional `φ` over the finite family `(C i)_{i ∈ s}`:
-`∑_{∅ ≠ t ⊆ s} (-1)^(#t + 1) φ (⋂_{i ∈ t} C i)`. For `μ.real`, with `μ` a measure and the `C i`
-measurable sets of finite measure, it is `μ.real (⋃_{i ∈ s} C i)`
-(`MeasureTheory.measureReal_biUnion_eq_sum_powerset`). -/
-def inclusionExclusion (φ : Set α → ℝ) (s : Finset ι) (C : ι → Set α) : ℝ :=
-  ∑ t ∈ s.powerset with t.Nonempty, (-1) ^ (#t + 1) * φ (⋂ i ∈ t, C i)
-
-theorem inclusionExclusion_def (φ : Set α → ℝ) (s : Finset ι) (C : ι → Set α) :
-    inclusionExclusion φ s C =
-      ∑ t ∈ s.powerset with t.Nonempty, (-1) ^ (#t + 1) * φ (⋂ i ∈ t, C i) :=
-  (rfl)
-
-/-! ### Inclusion–exclusion in the Möbius algebra of `(Set α, ∩)` -/
-
-open MeetMonoid
-
-/-- The basis element `[A]` of the integral Möbius algebra of `(Set α, ∩)`. -/
-private def mob (A : Set α) : MoebiusAlgebra ℤ (Set α) :=
-  MonoidAlgebra.single (toMeet A) 1
-
-/-- `[A ∩ B] = [A] * [B]`, since on sets the meet `A ⊓ B` is the intersection `A ∩ B`
-(`Set.inf_eq_inter` is a syntactic equality). -/
-private theorem mob_inter (A B : Set α) : mob (A ∩ B) = mob A * mob B := by
-  unfold mob
-  exact MoebiusAlgebra.single_toMeet_inf A B
-
-private theorem mob_univ : mob (Set.univ : Set α) = 1 := by
-  unfold mob
-  rw [← Set.top_eq_univ, MoebiusAlgebra.single_toMeet_top]
-
-private theorem isIdempotentElem_mob (A : Set α) : IsIdempotentElem (mob A) := by
-  unfold mob
-  exact MoebiusAlgebra.isIdempotentElem_single_toMeet A
-
-private theorem mob_biInter (t : Finset ι) (C : ι → Set α) :
-    mob (⋂ i ∈ t, C i) = ∏ i ∈ t, mob (C i) := by
-  unfold mob
-  rw [← Finset.inf_set_eq_iInter, MoebiusAlgebra.single_toMeet_finset_inf]
-
-/-- The additive map `[A] ↦ φ A` on the Möbius algebra. -/
-private def evalMob (φ : Set α → ℝ) : MoebiusAlgebra ℤ (Set α) →+ ℝ :=
-  MonoidAlgebra.liftNC (Int.castAddHom ℝ) fun A ↦ φ (ofMeet A)
-
-private theorem evalMob_mob (φ : Set α → ℝ) (A : Set α) : evalMob φ (mob A) = φ A := by
-  simp [evalMob, mob]
-
-private theorem evalMob_neg_one_pow_mul (φ : Set α → ℝ) (n : ℕ) (y : MoebiusAlgebra ℤ (Set α)) :
-    evalMob φ ((-1) ^ n * y) = (-1) ^ n * evalMob φ y := by
-  induction n generalizing y with
-  | zero => simp
-  | succ n ih => rw [pow_succ, mul_assoc, neg_one_mul, ih, map_neg, pow_succ]; ring
-
-/-- The element `1 - ∏_{i ∈ s} (1 - [C i])` of the Möbius algebra, whose image under `evalMob φ`
-is the inclusion–exclusion sum of `φ` over the family. -/
-private def ieMob (s : Finset ι) (C : ι → Set α) : MoebiusAlgebra ℤ (Set α) :=
-  1 - ∏ i ∈ s, (1 - mob (C i))
-
-private theorem ieMob_eq_sum (s : Finset ι) (C : ι → Set α) :
-    ieMob s C = ∑ t ∈ s.powerset with t.Nonempty, (-1) ^ (#t + 1) * mob (⋂ i ∈ t, C i) := by
-  have hprod : ∏ i ∈ s, (1 - mob (C i)) =
-      ∑ t ∈ s.powerset, (-1) ^ #t * mob (⋂ i ∈ t, C i) := by
-    classical
-    simp_rw [Finset.prod_sub (fun _ ↦ (1 : MoebiusAlgebra ℤ (Set α))), Finset.prod_const_one,
-      mul_one, ← mob_biInter]
-  have hempty : {t ∈ s.powerset | ¬t.Nonempty} = {∅} := by
-    ext t
-    simp only [Finset.mem_filter, Finset.mem_powerset, Finset.not_nonempty_iff_eq_empty,
-      Finset.mem_singleton]
-    exact and_iff_right_of_imp fun h ↦ h ▸ s.empty_subset
-  rw [ieMob, hprod, ← Finset.sum_filter_add_sum_filter_not s.powerset (·.Nonempty), hempty,
-    Finset.sum_singleton]
-  simp [mob_univ, pow_succ]
-
-private theorem evalMob_ieMob (φ : Set α → ℝ) (s : Finset ι) (C : ι → Set α) :
-    evalMob φ (ieMob s C) = inclusionExclusion φ s C := by
-  simp_rw [ieMob_eq_sum, map_sum, evalMob_neg_one_pow_mul, evalMob_mob, inclusionExclusion]
-
-private theorem isIdempotentElem_ieMob (s : Finset ι) (C : ι → Set α) :
-    IsIdempotentElem (ieMob s C) := by
-  refine IsIdempotentElem.one_sub ?_
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using IsIdempotentElem.one
-  | insert a s ha ih => rw [Finset.prod_insert ha]; exact (isIdempotentElem_mob _).one_sub.mul ih
-
-private theorem ieMob_inter_right (s : Finset ι) (C : ι → Set α) (A : Set α) :
-    ieMob s (fun i ↦ C i ∩ A) = mob A * ieMob s C := by
-  simp_rw [ieMob, mob_inter, mul_comm (mob (C _)), (isIdempotentElem_mob A).prod_one_sub_mul]
-  ring
-
-/-- Inserting an index multiplies `∏_{i ∈ s} (1 - [C i])` by `1 - [C a]`, also when `a ∈ s`,
-since `1 - [C a]` is idempotent. -/
-private theorem prod_insert_one_sub_mob [DecidableEq ι] (s : Finset ι) (a : ι) (C : ι → Set α) :
-    ∏ i ∈ insert a s, (1 - mob (C i)) = (1 - mob (C a)) * ∏ i ∈ s, (1 - mob (C i)) := by
-  by_cases ha : a ∈ s
-  · rw [Finset.insert_eq_of_mem ha, ← Finset.mul_prod_erase _ _ ha, ← mul_assoc,
-      (isIdempotentElem_mob (C a)).one_sub.eq]
-  · rw [Finset.prod_insert ha]
-
-private theorem ieMob_insert [DecidableEq ι] (s : Finset ι) (a : ι) (C : ι → Set α) :
-    ieMob (insert a s) C = ieMob s C + mob (C a) - ieMob s (fun i ↦ C i ∩ C a) := by
-  rw [ieMob_inter_right, ieMob, ieMob, prod_insert_one_sub_mob]
-  ring
-
-private theorem ieMob_image [DecidableEq (Set α)] (s : Finset ι) (C : ι → Set α) :
-    ieMob (s.image C) id = ieMob s C := by
-  classical
-  rw [ieMob, ieMob, sub_right_inj]
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.image_insert, Finset.prod_insert ha, ← ih]
-    exact prod_insert_one_sub_mob (s.image C) (C a) id
-
-private theorem ieMob_disjSum (s : Finset ι) (u : Finset κ) (C : ι → Set α) (D : κ → Set α) :
-    ieMob (s.disjSum u) (Sum.elim C D) = ieMob s C + ieMob u D - ieMob s C * ieMob u D := by
-  simp only [ieMob, Finset.prod_disjSum, Sum.elim_inl, Sum.elim_inr]
-  ring
-
-private theorem ieMob_product (s : Finset ι) (u : Finset κ) (C : ι → Set α) (D : κ → Set α) :
-    ieMob (s ×ˢ u) (fun p ↦ C p.1 ∩ D p.2) = ieMob s C * ieMob u D := by
-  have h (i : ι) : ∏ j ∈ u, (1 - mob (C i ∩ D j)) = 1 - ieMob u D * mob (C i) := by
-    simp_rw [mob_inter, (isIdempotentElem_mob (C i)).prod_one_sub_mul, ieMob, mul_comm]
-  rw [ieMob, Finset.prod_product, Finset.prod_congr rfl fun i _ ↦ h i,
-    (isIdempotentElem_ieMob u D).prod_one_sub_mul]
-  unfold ieMob
-  ring
-
-/-! ### Identities of the inclusion–exclusion sum -/
-
-@[simp]
-theorem inclusionExclusion_empty (φ : Set α → ℝ) (C : ι → Set α) :
-    inclusionExclusion φ ∅ C = 0 := by
-  rw [← evalMob_ieMob, ieMob, Finset.prod_empty, sub_self, map_zero]
-
-@[simp]
-theorem inclusionExclusion_singleton (φ : Set α → ℝ) (C : ι → Set α) (a : ι) :
-    inclusionExclusion φ {a} C = φ (C a) := by
-  rw [← evalMob_ieMob, ieMob, Finset.prod_singleton, sub_sub_cancel, evalMob_mob]
-
-/-- The **recursion of the inclusion–exclusion sum**: adding a set `C a` to a family adds
-`φ (C a)` and subtracts the inclusion–exclusion sum of the family intersected with `C a`. This
-holds also when `a ∈ s`. -/
-theorem inclusionExclusion_insert [DecidableEq ι] (s : Finset ι) (a : ι) (φ : Set α → ℝ)
-    (C : ι → Set α) :
-    inclusionExclusion φ (insert a s) C =
-      inclusionExclusion φ s C + φ (C a) - inclusionExclusion φ s (fun i ↦ C i ∩ C a) := by
-  rw [← evalMob_ieMob, ieMob_insert, map_sub, map_add, evalMob_ieMob, evalMob_mob,
-    evalMob_ieMob]
-
-/-- The inclusion–exclusion sum of a family depends only on the finite set of its members:
-repeating a member does not change it. -/
-theorem inclusionExclusion_image [DecidableEq (Set α)] (φ : Set α → ℝ) (s : Finset ι)
-    (C : ι → Set α) : inclusionExclusion φ (s.image C) id = inclusionExclusion φ s C := by
-  rw [← evalMob_ieMob, ieMob_image, evalMob_ieMob]
-
-end InclusionExclusion
+open MoebiusAlgebra
 
 /-! ### Polyconvex sets and the inclusion–exclusion principle -/
 
@@ -385,6 +217,7 @@ theorem inclusionExclusion_congr_of_eq_on_convex [T2Space E] {φ ψ : Set E → 
     (hψφ : ∀ K, IsCompact K → Convex ℝ K → ψ K = φ K) {s : Finset ι} {C : ι → Set E}
     (hC : ∀ i ∈ s, IsCompact (C i) ∧ Convex ℝ (C i)) :
     inclusionExclusion ψ s C = inclusionExclusion φ s C := by
+  rw [inclusionExclusion_def, inclusionExclusion_def]
   refine Finset.sum_congr rfl fun t ht ↦ ?_
   have hCt := isCompact_convex_biInter_of_mem hC ht
   rw [hψφ _ hCt.1 hCt.2]
@@ -436,14 +269,14 @@ variable [T2Space E]
 
 /-- If `φ` satisfies the inclusion–exclusion principle and the union of `(C i)_{i ∈ s}` is
 covered by the union of `(D j)_{j ∈ u}`, all compact convex sets, then the image of the product
-`ieMob s C * ieMob u D` in the Möbius algebra is the inclusion–exclusion sum of `φ` over `C`: each
-intersection `⋂_{i ∈ t} C i` is the union of its intersections with the `D j`. -/
-private theorem evalMob_ieMob_mul (hφ : HasInclusionExclusion φ) {s : Finset ι}
+`formalSup ℝ s C * formalSup ℝ u D` in the Möbius algebra is the inclusion–exclusion sum of `φ`
+over `C`: each intersection `⋂_{i ∈ t} C i` is the union of its intersections with the `D j`. -/
+private theorem liftLinear_formalSup_mul (hφ : HasInclusionExclusion φ) {s : Finset ι}
     {C : ι → Set E} (hC : ∀ i ∈ s, IsCompact (C i) ∧ Convex ℝ (C i)) {u : Finset κ}
     {D : κ → Set E} (hD : ∀ j ∈ u, IsCompact (D j) ∧ Convex ℝ (D j))
     (hsub : ⋃ i ∈ s, C i ⊆ ⋃ j ∈ u, D j) :
-    evalMob φ (ieMob s C * ieMob u D) = inclusionExclusion φ s C := by
-  rw [ieMob_eq_sum, Finset.sum_mul, map_sum, inclusionExclusion]
+    liftLinear ℝ φ (formalSup ℝ s C * formalSup ℝ u D) = inclusionExclusion φ s C := by
+  rw [formalSup_eq_sum, Finset.sum_mul, map_sum, inclusionExclusion_def]
   refine Finset.sum_congr rfl fun t ht ↦ ?_
   have hCt := isCompact_convex_biInter_of_mem hC ht
   obtain ⟨hts, htne⟩ := Finset.mem_filter.1 ht
@@ -455,7 +288,8 @@ private theorem evalMob_ieMob_mul (hφ : HasInclusionExclusion φ) {s : Finset �
   have hφt : φ (⋂ i ∈ t, C i) = inclusionExclusion φ u fun j ↦ D j ∩ ⋂ i ∈ t, C i := by
     rw [← hφ.apply_biUnion (fun j hj ↦ ⟨(hD j hj).1.inter_right hCt.1.isClosed,
       (hD j hj).2.inter hCt.2⟩) (by rw [hU]; exact hCt.2), hU]
-  rw [mul_assoc, evalMob_neg_one_pow_mul, ← ieMob_inter_right, evalMob_ieMob, hφt]
+  rw [smul_mul_assoc, map_smul, smul_eq_mul, Finset.inf_set_eq_iInter, ← formalSup_inf_right,
+    liftLinear_formalSup, hφt]
 
 /-- **Independence of the representation.** If `φ` satisfies the inclusion–exclusion principle,
 two finite families of compact convex sets with the same union have the same
@@ -465,8 +299,8 @@ theorem inclusionExclusion_eq_of_biUnion_eq (hφ : HasInclusionExclusion φ) {s 
     {D : κ → Set E} (hD : ∀ j ∈ u, IsCompact (D j) ∧ Convex ℝ (D j))
     (h : ⋃ i ∈ s, C i = ⋃ j ∈ u, D j) :
     inclusionExclusion φ s C = inclusionExclusion φ u D := by
-  rw [← hφ.evalMob_ieMob_mul hC hD h.subset, ← hφ.evalMob_ieMob_mul hD hC h.symm.subset,
-    mul_comm]
+  rw [← hφ.liftLinear_formalSup_mul hC hD h.subset,
+    ← hφ.liftLinear_formalSup_mul hD hC h.symm.subset, mul_comm]
 
 end HasInclusionExclusion
 
@@ -551,8 +385,9 @@ theorem convexRingExtension_union_add_inter (hφ : HasInclusionExclusion φ) {K 
   rw [Finset.set_biUnion_product_inter] at hI
   rw [hU, hI, hφ.convexRingExtension_biUnion (C := id) hS,
     hφ.convexRingExtension_biUnion (C := id) hT,
-    ← evalMob_ieMob, ieMob_disjSum, ← evalMob_ieMob, ieMob_product, ← evalMob_ieMob,
-    ← evalMob_ieMob, map_sub, map_add]
+    ← liftLinear_formalSup, formalSup_disjSum, ← liftLinear_formalSup,
+    formalSup_product, ← liftLinear_formalSup, ← liftLinear_formalSup, map_sub,
+    map_add]
   ring
 
 end HasInclusionExclusion
@@ -628,7 +463,7 @@ bodies. -/
 theorem hasInclusionExclusion_measureReal (μ : Measure E) [IsFiniteMeasureOnCompacts μ] :
     HasInclusionExclusion μ.real := by
   intro S hS _
-  rw [Set.sUnion_eq_biUnion, Finset.set_biUnion_coe]
+  rw [Set.sUnion_eq_biUnion, Finset.set_biUnion_coe, inclusionExclusion_def]
   exact measureReal_biUnion_eq_sum_powerset (fun K hK ↦ (hS K hK).1.isClosed.measurableSet)
     fun K hK ↦ (hS K hK).1.measure_lt_top.ne
 
