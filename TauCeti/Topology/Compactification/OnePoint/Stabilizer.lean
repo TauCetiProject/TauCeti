@@ -226,6 +226,59 @@ theorem fixingSubgroup_pgl_eq_bot {x y z : OnePoint K} (hxy : x ≠ y) (hxz : x 
   have hgh : g * h = h := huniq _ <| by simp only [mul_smul, hh.1, hh.2.1, hh.2.2, hg, and_self]
   simpa using hgh
 
+section Pair
+
+open scoped Pointwise
+
+variable (x : OnePoint K) {y : OnePoint K}
+
+/-- The projective split Cartan is isomorphic to the multiplicative group of the field. -/
+theorem nonempty_fixingSubgroup_pgl_pair_mulEquiv_units (hxy : x ≠ y) :
+    Nonempty (fixingSubgroup PGL(2, K) {x, y} ≃* Kˣ) := by
+  obtain ⟨g, -, hx, hy⟩ := exists_smul_zero_infty_eq hxy
+  have h : ProjGenLinGroup.mk g • ({((0 : K) : OnePoint K), ∞} : Set (OnePoint K)) =
+      {x, y} := by rw [Set.smul_set_insert, Set.smul_set_singleton, pglMk_smul, pglMk_smul, hx, hy]
+  exact ⟨(SubMulAction.fixingSubgroupEquivFixingSubgroup h).symm.trans pglFixingZeroInftyEquiv⟩
+
+/-- The order of the projective split Cartan, with both sides zero for infinite fields. -/
+theorem natCard_fixingSubgroup_pgl_pair (hxy : x ≠ y) :
+    Nat.card (fixingSubgroup PGL(2, K) {x, y}) = Nat.card K - 1 := by
+  obtain ⟨e⟩ := x.nonempty_fixingSubgroup_pgl_pair_mulEquiv_units hxy
+  rw [Nat.card_congr e.toEquiv, Nat.card_units]
+
+/-- The projective split Cartan over a finite field is cyclic. -/
+theorem isCyclic_fixingSubgroup_pgl_pair [Finite K] (hxy : x ≠ y) :
+    IsCyclic (fixingSubgroup PGL(2, K) {x, y}) := by
+  obtain ⟨e⟩ := x.nonempty_fixingSubgroup_pgl_pair_mulEquiv_units hxy
+  exact isCyclic_of_surjective e.symm e.symm.surjective
+
+/-- The projective split Cartan is trivial exactly over the two-element field. -/
+theorem fixingSubgroup_pgl_pair_eq_bot_iff (hxy : x ≠ y) :
+    fixingSubgroup PGL(2, K) {x, y} = ⊥ ↔ Nat.card K = 2 := by
+  rw [Subgroup.eq_bot_iff_card, x.natCard_fixingSubgroup_pgl_pair hxy]
+  omega
+
+/-- Away from the two-element field the projective split Cartan recovers its pair of points. -/
+theorem fixedPoints_fixingSubgroup_pgl_pair (hxy : x ≠ y) (hK : Nat.card K ≠ 2) :
+    fixedPoints (fixingSubgroup PGL(2, K) {x, y}) (OnePoint K) = {x, y} := by
+  ext z
+  rw [mem_fixedPoints_iff_le_stabilizer]
+  constructor
+  · intro hz
+    by_contra h
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at h
+    apply hK
+    apply (x.fixingSubgroup_pgl_pair_eq_bot_iff hxy).mp
+    apply le_bot_iff.mp
+    rw [← fixingSubgroup_pgl_eq_bot hxy (Ne.symm h.1) (Ne.symm h.2)]
+    intro g hg
+    have gz := mem_stabilizer_iff.mp (hz hg)
+    simp only [mem_fixingSubgroup_iff, Set.forall_mem_insert, Set.forall_mem_singleton] at hg ⊢
+    exact ⟨hg.1, hg.2, gz⟩
+  · exact fun hz _ hg ↦ mem_stabilizer_iff.mpr ((mem_fixingSubgroup_iff _).mp hg z hz)
+
+end Pair
+
 /-! ### Transfer along the projective group maps -/
 
 /-- The projection `GL(2, K) → PGL(2, K)` pulls the stabilizer of a point back to its stabilizer
@@ -235,6 +288,31 @@ theorem comap_mk_stabilizer (x : OnePoint K) :
     (stabilizer PGL(2, K) x).comap ProjGenLinGroup.mk = stabilizer (GL (Fin 2) K) x := by
   ext g
   simp [pglMk_smul]
+
+/-- The preimage of a projective pointwise stabilizer fixes the same lines. -/
+@[simp]
+theorem _root_.Set.comap_mk_fixingSubgroup (s : Set (OnePoint K)) :
+    (fixingSubgroup PGL(2, K) s).comap ProjGenLinGroup.mk =
+      fixingSubgroup (GL (Fin 2) K) s := by
+  ext g
+  simp [mem_fixingSubgroup_iff, pglMk_smul]
+
+/-- Projectivization takes a pointwise stabilizer onto the projective pointwise stabilizer. -/
+@[simp]
+theorem _root_.Set.map_mk_fixingSubgroup (s : Set (OnePoint K)) :
+    (fixingSubgroup (GL (Fin 2) K) s).map ProjGenLinGroup.mk =
+      fixingSubgroup PGL(2, K) s := by
+  rw [← Set.comap_mk_fixingSubgroup, Subgroup.map_comap_eq_self_of_surjective
+    ProjGenLinGroup.mk_surjective]
+
+/-- In particular, the image of a split Cartan normalizer is the normalizer of its image. -/
+@[simp]
+theorem _root_.Set.map_mk_normalizer_fixingSubgroup (s : Set (OnePoint K)) :
+    (Subgroup.normalizer (fixingSubgroup (GL (Fin 2) K) s)).map ProjGenLinGroup.mk =
+      Subgroup.normalizer (fixingSubgroup PGL(2, K) s : Set PGL(2, K)) := by
+  rw [← Set.comap_mk_fixingSubgroup, ← Subgroup.comap_normalizer_eq_of_surjective _
+    ProjGenLinGroup.mk_surjective, Subgroup.map_comap_eq_self_of_surjective
+    ProjGenLinGroup.mk_surjective]
 
 /-- The inclusion `PSL(2, K) → PGL(2, K)` pulls the stabilizer of a point back to its stabilizer
 in `PSL(2, K)`. -/
