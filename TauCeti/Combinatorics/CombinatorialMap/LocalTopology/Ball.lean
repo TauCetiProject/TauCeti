@@ -242,11 +242,6 @@ noncomputable def ball (r : ℕ) : RootedMap → RootedMap
 @[simp]
 theorem ball_vertexMap (r : ℕ) : ball r vertexMap = vertexMap := (rfl)
 
-/-- The ball of a finite rooted map is the ball of its representative at the root dart. -/
-theorem isBall_ball_ofClass (r : ℕ) (c : RootedClassOf n) :
-    c.rep.IsBall (rootDart n) r (ball r (.ofClass c)) :=
-  (c.rep.existsUnique_isBall (rootDart n) r).choose_spec.1
-
 /-- The ball of radius `r` of a rooted class is `b` iff `b` is the ball of radius `r` of the
 representative of the class at the root dart. -/
 theorem ball_ofClass_eq_iff {c : RootedClassOf n} :

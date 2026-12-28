@@ -38,8 +38,7 @@ kept.
 * `TauCeti.CombinatorialMap.reachable_vertexOf_α`: the two ends of an edge lie in one component.
 * `TauCeti.CombinatorialMap.α_mem_ballDarts_iff`, `TauCeti.CombinatorialMap.ballDarts_mono`,
   `TauCeti.CombinatorialMap.ballDarts_zero`, `TauCeti.CombinatorialMap.mem_ballDarts_self`,
-  `TauCeti.CombinatorialMap.ballDarts_eq_empty_iff`, `TauCeti.CombinatorialMap.mem_ballDarts_one`,
-  `TauCeti.CombinatorialMap.iUnion_ballDarts`.
+  `TauCeti.CombinatorialMap.ballDarts_eq_empty_iff`, `TauCeti.CombinatorialMap.iUnion_ballDarts`.
 
 ## References
 
@@ -150,11 +149,6 @@ theorem mem_ballDarts_self {ρ : D} {r : ℕ} (hr : 0 < r) : ρ ∈ M.ballDarts 
 theorem ballDarts_eq_empty_iff {ρ : D} {r : ℕ} : M.ballDarts ρ r = ∅ ↔ r = 0 := by
   refine ⟨fun h ↦ Nat.eq_zero_of_not_pos fun hr ↦ ?_, fun h ↦ h ▸ ballDarts_zero ρ⟩
   exact notMem_empty ρ (h ▸ mem_ballDarts_self hr)
-
-/-- The ball darts of radius `1` are the darts of the edges at the vertex of the root. -/
-theorem mem_ballDarts_one {ρ d : D} : d ∈ M.ballDarts ρ 1 ↔
-    M.vertexOf d = M.vertexOf ρ ∨ M.vertexOf (M.α d) = M.vertexOf ρ := by
-  simp
 
 /-- The union of the ball darts of all radii is the set of darts whose vertex is reachable from
 the vertex of `ρ`. -/

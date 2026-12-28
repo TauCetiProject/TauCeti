@@ -63,8 +63,9 @@ example : RootedMap.ball 0 (.ofClass rootedSingleEdge) = .vertexMap := RootedMap
 between the two neighbours of the root vertex. -/
 theorem ballDarts_triangle : triangle.ballDarts 0 1 = {2, 3}ᶜ := by
   ext d
-  rw [mem_ballDarts_one, vertexOf_eq_vertexOf_iff, vertexOf_eq_vertexOf_iff, triangle_σ, triangle_α]
-  simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff]
+  simp only [mem_ballDarts, Nat.cast_one, Order.lt_one_iff, SimpleGraph.edist_eq_zero_iff,
+    vertexOf_eq_vertexOf_iff, triangle_σ, triangle_α, Set.mem_compl_iff, Set.mem_insert_iff,
+    Set.mem_singleton_iff]
   revert d
   decide
 
