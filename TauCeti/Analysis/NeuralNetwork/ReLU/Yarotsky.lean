@@ -30,6 +30,7 @@ computes it on all of `ℝ`.
 
 ## Main statements
 
+* `TauCeti.yarotskyApprox_of_notMem_Ioo`: `f_m x = x` off `(0, 1)`.
 * `TauCeti.yarotskyApprox_sub_yarotskyApprox_succ`: `f_m - f_(m + 1) = Δ^[m + 1] / 4 ^ (m + 1)`.
 * `TauCeti.yarotskyApprox_sub_sq_of_mem_Icc`: on `[k / 2 ^ m, (k + 1) / 2 ^ m]` with `k < 2 ^ m`,
   `f_m x - x ^ 2 = (x - k / 2 ^ m) * ((k + 1) / 2 ^ m - x)`.
@@ -71,6 +72,15 @@ theorem yarotskyApprox_def (m : ℕ) (x : ℝ) :
 /-- Every approximation vanishes at `0`. -/
 @[simp] theorem yarotskyApprox_apply_zero (m : ℕ) : yarotskyApprox m 0 = 0 := by
   simp [yarotskyApprox]
+
+/-- Off `(0, 1)`, every approximation is the identity. -/
+theorem yarotskyApprox_of_notMem_Ioo (m : ℕ) {x : ℝ} (hx : x ∉ Ioo 0 1) :
+    yarotskyApprox m x = x := by
+  simp [yarotskyApprox, tent_iterate_eq_zero_of_notMem_Ioo (Nat.succ_ne_zero _) hx]
+
+/-- Every approximation takes the value `1` at `1`. -/
+@[simp] theorem yarotskyApprox_apply_one (m : ℕ) : yarotskyApprox m 1 = 1 :=
+  yarotskyApprox_of_notMem_Ioo m (by simp)
 
 /-- The recursion `f_(m + 1) = f_m - tent^[m + 1] / 4 ^ (m + 1)`. -/
 theorem yarotskyApprox_succ (m : ℕ) (x : ℝ) :
