@@ -453,11 +453,13 @@ private theorem exists_pnat_forall_multAt (A : PositiveCohomologyAssignment J Z)
 
 variable [T2Space Y] {S : Set Y}
 
-/-- **An irreducible curve has one multiplicity.** Let `(Y, J)` be a Hausdorff almost complex
+/-- **A set connected off `S` has one multiplicity.** Let `(Y, J)` be a Hausdorff almost complex
 four-manifold without boundary, let `Z ⊆ Y` be closed of locally finite area in the charts at its
 points, and let `S ⊆ Y` have locally zero area. Suppose that `Z` is connected off `S` and that the
 assignment `B` counts `Z` once at every point of `Z` off `S`. Then every positive cohomology
-assignment to `Z` is a positive integer multiple of `B`. -/
+assignment to `Z` is a positive integer multiple of `B`.
+
+The intended application is to an irreducible pseudoholomorphic curve `Z` with singular set `S`. -/
 theorem exists_eq_smul_of_isPreconnected (A : PositiveCohomologyAssignment J Z)
     {B : PositiveCohomologyAssignment J Z} (hE : finrank ℝ E = 4) (hZc : IsClosed Z)
     (hZ : ∀ y ∈ Z, ∃ U ∈ 𝓝 y, μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤)
