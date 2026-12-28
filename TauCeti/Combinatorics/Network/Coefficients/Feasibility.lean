@@ -41,12 +41,10 @@ theorem ExcessIntervalFlow.nonempty_map_iff (hφ : StrictMono φ) :
   refine (ExcessIntervalFlow.nonempty_iff hlo hab).2 ⟨fun S ↦ ?_, fun S ↦ ?_⟩
   · apply hφ.le_iff_le.mp
     simpa only [map_sum, map_cutBound, Function.comp_apply] using
-      (Finset.sum_le_sum fun v _ ↦ f.excessAt_mem_Icc.1 v).trans
-        (sum_excessAt_le_cutBound_compl f.mem_Icc S)
+      f.sum_le_cutBound_compl S
   · apply hφ.le_iff_le.mp
     simpa only [map_sum, map_neg, map_cutBound, Function.comp_apply] using
-      (neg_cutBound_le_sum_excessAt f.mem_Icc S).trans
-        (Finset.sum_le_sum fun v _ ↦ f.excessAt_mem_Icc.2 v)
+      f.neg_cutBound_le_sum S
 
 /-- A strictly monotone change of coefficients preserves and reflects feasibility for
 prescribed vertex excess. -/
