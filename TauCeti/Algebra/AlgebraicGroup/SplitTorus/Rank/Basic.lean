@@ -45,6 +45,13 @@ For every affine group:
   representation.
 * `TauCeti.splitRank_eq_zero_of_subsingleton`: over the zero ring every split rank is `0`.
 
+For diagonalizable groups with finitely generated character group:
+
+* `TauCeti.MonoidAlgebra.exists_surjective_bialgHom_of_le_finrank`: `𝔾ₘ^r` is a closed subgroup of
+  `D(X)` if `r` is at most the rank of `X`.
+* `TauCeti.splitRank_monoidAlgebra`: over a nontrivial commutative ring, the split rank of `D(X)` is
+  the rank of `X`. In particular, the split rank of `𝔾ₘ^r` is `r`.
+
 For affine groups of finite type, over a nontrivial commutative ring:
 
 * `TauCeti.le_splitRank_iff`: `r` is at most the split rank if and only if `𝔾ₘ^r` is a closed
@@ -110,6 +117,54 @@ theorem splitRank_eq_zero_of_subsingleton (R H : Type*) [CommSemiring R] [Subsin
   exact ⟨(Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R H),
     Function.surjective_to_subsingleton _⟩
 
+/-- **Split tori in a diagonalizable group.** If the character group `X` is finitely generated and
+`r` is at most its rank, then `𝔾ₘ^r` is a closed subgroup of the diagonalizable group `D(X)`. -/
+theorem MonoidAlgebra.exists_surjective_bialgHom_of_le_finrank (R : Type*) [CommSemiring R]
+    {X : Type*} [CommGroup X] [Module.Finite ℤ (Additive X)] {r : ℕ}
+    (hr : r ≤ finrank ℤ (Additive X)) :
+    ∃ g : MonoidAlgebra R X →ₐc[R] MonoidAlgebra R (Multiplicative (Fin r →₀ ℤ)),
+      Function.Surjective g := by
+  -- The quotient of `X` by its torsion is free of the same rank, so it maps onto `ℤ^r`.
+  rw [← finrank_quotient_eq_of_le_torsion (le_refl (Submodule.torsion ℤ (Additive X)))] at hr
+  let p := Finsupp.lcomapDomain (R := ℤ) (M := ℤ) _ (Fin.castLE_injective hr)
+  have hp : Function.Surjective p := fun y ↦
+    (Finsupp.comapDomain_surjective (Fin.castLE_injective hr) y).imp fun x hx ↦
+      (Finsupp.lcomapDomain_apply _ _ x).trans hx
+  let e := p ∘ₗ (finBasis ℤ _).repr.toLinearMap ∘ₗ (Submodule.torsion ℤ (Additive X)).mkQ
+  have he : Function.Surjective e :=
+    hp.comp ((finBasis ℤ _).repr.surjective.comp (Submodule.mkQ_surjective _))
+  refine ⟨MonoidAlgebra.mapDomainBialgHom R e.toAddMonoidHom.toMultiplicativeRight,
+    MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective R ?_⟩
+  rw [AddMonoidHom.coe_toMultiplicativeRight, LinearMap.toAddMonoidHom_coe]
+  exact Multiplicative.ofAdd.surjective.comp (he.comp Additive.ofMul.surjective)
+
+/-- **The split rank of a diagonalizable group** `D(X)` with finitely generated character group `X`
+is the rank of `X`, over every nontrivial commutative ring. In particular, the split rank of the
+split torus `𝔾ₘ^r` is `r`. -/
+@[simp]
+theorem splitRank_monoidAlgebra (k X : Type*) [CommRing k] [Nontrivial k] [CommGroup X]
+    [Module.Finite ℤ (Additive X)] :
+    splitRank k (MonoidAlgebra k X) = finrank ℤ (Additive X) := by
+  have hub : finrank ℤ (Additive X) ∈ upperBounds {r | ∃ f : MonoidAlgebra k X →ₐc[k]
+      MonoidAlgebra k (Multiplicative (Fin r →₀ ℤ)), Function.Surjective f} := fun r ⟨f, hf⟩ ↦ by
+    -- After base change to a residue field `K`, the morphism is induced by a homomorphism `X → ℤ^r`.
+    obtain ⟨m, hm⟩ := Ideal.exists_maximal k
+    let _ : Field (k ⧸ m) := Ideal.Quotient.field m
+    let g := (f.monoidAlgebraBaseChange (k ⧸ m)).comp
+      (MonoidAlgebra.scalarTensorBialgEquiv k (k ⧸ m) (G := X)).symm.toBialgHom
+    have hg : Function.Surjective g := (BialgHom.monoidAlgebraBaseChange_surjective _ hf).comp
+      (MonoidAlgebra.scalarTensorBialgEquiv k (k ⧸ m) (G := X)).symm.surjective
+    rw [← MonoidAlgebra.mapDomainBialgHom_mapDomainOfBialgHom g] at hg
+    have h : Function.Surjective
+        (MonoidAlgebra.mapDomainOfBialgHom g).toAdditive.toIntLinearMap := by
+      rw [AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_surjective_iff]
+      exact MonoidAlgebra.surjective_of_mapDomainBialgHom_surjective hg
+    simpa only [finrank_additive_multiplicative_finsupp, Fintype.card_fin] using
+      LinearMap.finrank_le_finrank_of_surjective h
+  rw [splitRank_def]
+  exact le_antisymm (csSup_le' hub)
+    (le_csSup ⟨_, hub⟩ (MonoidAlgebra.exists_surjective_bialgHom_of_le_finrank k le_rfl))
+
 section Ring
 
 variable {k H : Type u} [CommRing k] [CommRing H] [HopfAlgebra k H]
@@ -128,11 +183,12 @@ theorem Comodule.IsFaithful.splitRank_le {V : Type u} [AddCommMonoid V] [Module 
 variable [Algebra.FiniteType k H]
 
 variable (k H) in
-/-- The ranks are bounded, because this holds after base change to a residue field of `k`, where the
-group has a faithful representation. -/
+/-- For an affine group of finite type over a nontrivial commutative ring, the ranks of the closed
+split subtori are bounded. -/
 private theorem bddAbove_setOf_exists_surjective [Nontrivial k] :
     BddAbove {r | ∃ f : H →ₐc[k] MonoidAlgebra k (Multiplicative (Fin r →₀ ℤ)),
       Function.Surjective f} := by
+  -- After base change to a residue field of `k`, the group has a faithful representation.
   obtain ⟨m, hm⟩ := Ideal.exists_maximal k
   let _ : Field (k ⧸ m) := Ideal.Quotient.field m
   obtain ⟨V, hV⟩ := Comodule.exists_isFaithful (k := k ⧸ m) (H := (k ⧸ m) ⊗[k] H)
@@ -147,16 +203,9 @@ theorem finrank_le_splitRank [Nontrivial k] {X : Type*} [CommGroup X]
     finrank ℤ (Additive X) ≤ splitRank k H := by
   have := MonoidAlgebra.finite_additive_of_surjective (f := (f : H →ₐ[k] MonoidAlgebra k X)) hf
   refine le_csSup (bddAbove_setOf_exists_surjective k H) ?_
-  rw [← finrank_quotient_eq_of_le_torsion (le_refl (Submodule.torsion ℤ (Additive X)))]
-  let Q := Additive X ⧸ Submodule.torsion ℤ (Additive X)
-  let e := (finBasis ℤ Q).repr.toLinearMap ∘ₗ Submodule.mkQ _
-  have he : Function.Surjective e :=
-    (finBasis ℤ Q).repr.surjective.comp (Submodule.mkQ_surjective _)
-  have he' : Function.Surjective e.toAddMonoidHom.toMultiplicativeRight := by
-    rw [AddMonoidHom.coe_toMultiplicativeRight, LinearMap.toAddMonoidHom_coe]
-    exact Multiplicative.ofAdd.surjective.comp (he.comp Additive.ofMul.surjective)
-  exact ⟨(MonoidAlgebra.mapDomainBialgHom k e.toAddMonoidHom.toMultiplicativeRight).comp f,
-    (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective k he').comp hf⟩
+  obtain ⟨g, hg⟩ := MonoidAlgebra.exists_surjective_bialgHom_of_le_finrank k
+    (le_refl (finrank ℤ (Additive X)))
+  exact ⟨g.comp f, hg.comp hf⟩
 
 /-- **The split rank is attained.** For an affine group `G` of finite type over a nontrivial
 commutative ring, `r` is at most the split rank if and only if `𝔾ₘ^r` is a closed subgroup of
@@ -172,14 +221,9 @@ theorem le_splitRank_iff [Nontrivial k] {r : ℕ} : r ≤ splitRank k H ↔
       ⟨algebraMap k H (p.coeff 1), by
         simpa using (MonoidAlgebra.eq_single_of_subsingleton p 1).symm⟩⟩
   obtain ⟨f, hf⟩ := Nat.sSup_mem ⟨0, h0⟩ (bddAbove_setOf_exists_surjective k H)
-  let q := Finsupp.comapDomain.addMonoidHom (M := ℤ) (Fin.castLE_injective h)
-  -- As a function, `q` is `Finsupp.comapDomain` by definition. Mathlib has no lemma for this.
-  have hq : Function.Surjective q := Finsupp.comapDomain_surjective (Fin.castLE_injective h)
-  have hq' : Function.Surjective q.toMultiplicative := by
-    rw [AddMonoidHom.coe_toMultiplicative]
-    exact Multiplicative.ofAdd.surjective.comp (hq.comp Multiplicative.toAdd.surjective)
-  exact ⟨(MonoidAlgebra.mapDomainBialgHom k q.toMultiplicative).comp f,
-    (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective k hq').comp hf⟩
+  obtain ⟨g, hg⟩ := MonoidAlgebra.exists_surjective_bialgHom_of_le_finrank k
+    (X := Multiplicative (Fin (splitRank k H) →₀ ℤ)) (r := r) (by simpa using h)
+  exact ⟨g.comp f, hg.comp hf⟩
 
 /-- The split rank of a closed subgroup of an affine group of finite type is at most the split rank
 of the group. -/

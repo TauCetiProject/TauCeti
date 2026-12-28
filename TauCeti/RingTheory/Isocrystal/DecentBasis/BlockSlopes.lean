@@ -296,8 +296,9 @@ theorem HasBlockSlopes.exists_basis_fin {S : Multiset ℚ} {n : ℕ} (h : Φ.Has
   simp only [Equiv.symm_apply_apply] at hij
   have hne : (⟨q', k'⟩ : Σ q : S, Fin (q : ℚ).den) ≠ ⟨q, finRotate _ k⟩ :=
     fun h ↦ hij (congrArg Sigma.fst h)
-  rw [e.reindex_apply, r.symm_apply_apply, he, e.repr_reindex_apply, r.symm_apply_apply, map_smul,
-    smul_apply, e.repr_self, Finsupp.single_eq_of_ne hne, smul_zero]
+  have h0 : e.repr (Φ (e ⟨q, k⟩)) ⟨q', k'⟩ = 0 := by
+    rw [he, map_smul, smul_apply, e.repr_self, Finsupp.single_eq_of_ne hne, smul_zero]
+  simpa using h0
 
 /-- For coprime `s` and `r` with `r > 0`, the standard block `D(s, r)` has the block slope `s / r`,
 once. -/
@@ -456,11 +457,14 @@ theorem HasBlockSlopes.ncard_ne_bot_le_card
   have hinj (j) : Injective (Φ.restrict (hstable j)) := fun x y hxy ↦
     Subtype.ext (hΦ (by simpa only [LinearMap.coe_restrict_apply] using congrArg Subtype.val hxy))
   choose T hT using fun j ↦ (existsUnique_hasBlockSlopes hσ hf hφ hϖ hφϖ (hinj j)).exists
-  rw [(existsUnique_hasBlockSlopes hσ hf hφ hϖ hφϖ hΦ).unique hS (.of_isInternal
-    (DirectSum.isInternal_ne_bot_iff.2 hW) (fun j ↦ hstable j) fun j ↦ hT j), Multiset.card_sum,
-    ← Nat.card_coe_set_eq, Nat.card_eq_fintype_card, ← Finset.card_univ, Finset.card_eq_sum_ones]
-  exact Finset.sum_le_sum fun j _ ↦ Multiset.card_pos.2 fun h ↦ j.property
-    ((Submodule.subsingleton_iff_eq_bot).1 (hasBlockSlopes_zero_iff.1 (h ▸ hT j)))
+  have hTpos (j : {j | W j ≠ ⊥}) : 1 ≤ (T j).card := Multiset.card_pos.2 fun h ↦
+    j.property (Submodule.subsingleton_iff_eq_bot.1 (hasBlockSlopes_zero_iff.1 (h ▸ hT j)))
+  have hST : S = ∑ j : {j | W j ≠ ⊥}, T j :=
+    (existsUnique_hasBlockSlopes hσ hf hφ hϖ hφϖ hΦ).unique hS (.of_isInternal
+      (DirectSum.isInternal_ne_bot_iff.2 hW) (fun j ↦ hstable j) fun j ↦ hT j)
+  calc {j | W j ≠ ⊥}.ncard = ∑ _j : {j | W j ≠ ⊥}, 1 := by simp
+    _ ≤ ∑ j : {j | W j ≠ ⊥}, (T j).card := Finset.sum_le_sum fun j _ ↦ hTpos j
+    _ = S.card := by rw [hST, Multiset.card_sum]
 
 end IsDiscreteValuationRing
 

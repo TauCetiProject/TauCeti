@@ -104,8 +104,8 @@ theorem finrank_additive_le_ncard (hV : IsFaithful (k := k) (H := H) (V := V))
   rw [← finrank_top, ← hs, ← Set.ncard_image_of_injective s Additive.ofMul.injective]
   exact finrank_span_le_ncard _ (hfin.image _)
 
-/-- Over a field, the number of weights is at most the dimension, since the weight spaces are
-independent. -/
+/-- Over a field, the rank of a closed diagonalizable subgroup is at most the dimension of a faithful
+representation. -/
 private theorem finrank_additive_le_finrank_of_field {k H V : Type u} [Field k] [CommRing H]
     [HopfAlgebra k H] [AddCommGroup V] [Module k V] [Comodule k H V]
     (hV : IsFaithful (k := k) (H := H) (V := V)) {π : H →ₐc[k] MonoidAlgebra k X}
@@ -113,6 +113,7 @@ private theorem finrank_additive_le_finrank_of_field {k H V : Type u} [Field k] 
   classical
   have := hV.finite
   have := (DiagonalizableGroup.finite_setOf_weightSpace_ne_bot V π.toCoalgHom).fintype
+  -- The weight spaces are independent, so there are at most `finrank k V` weights.
   refine (hV.finrank_additive_le_ncard hπ).trans ?_
   rw [Set.ncard_eq_toFinset_card', Set.toFinset_card]
   exact (DiagonalizableGroup.isInternal_weightSpace V π.toCoalgHom).submodule_iSupIndep
@@ -120,11 +121,11 @@ private theorem finrank_additive_le_finrank_of_field {k H V : Type u} [Field k] 
 
 /-- **The rank of a closed diagonalizable subgroup is at most the rank of a faithful
 representation**, over every nontrivial commutative ring `k`. Over a ring with zero divisors there
-can be more weights than the rank of `V`, so the bound is proved after base change to a residue
-field of `k`. -/
+can be more weights than the rank of `V`, but the rank of the subgroup is still bounded by it. -/
 theorem finrank_additive_le_finrank (hV : IsFaithful (k := k) (H := H) (V := V))
     {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π) :
     finrank ℤ (Additive X) ≤ finrank k V := by
+  -- The two ranks do not change under base change to a residue field of `k`.
   obtain ⟨m, hm⟩ := Ideal.exists_maximal k
   let _ : Field (k ⧸ m) := Ideal.Quotient.field m
   let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
