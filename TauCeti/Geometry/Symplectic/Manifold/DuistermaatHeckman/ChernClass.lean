@@ -67,26 +67,6 @@ open scoped ContDiff Manifold Real
 
 namespace TauCeti
 
-section Level
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
-  {M : Type*} [TopologicalSpace M] {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
-
-/-- **A level of a proper moment map is compact.** If the moment map `μ`, read in the continuous
-dual `𝔤*`, is proper, then every level `μ⁻¹(c)` is a compact space. -/
-theorem compactSpace_level_of_isProperMap
-    (hμp : IsProperMap fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E))
-    (c : Module.Dual ℝ (GroupLieAlgebra I G)) : CompactSpace {x : M // μ x = c} := by
-  have hK : (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹'
-      {LinearMap.toContinuousLinearMap c} = {x | μ x = c} := by
-    ext x
-    exact LinearMap.toContinuousLinearMap.injective.eq_iff
-  exact isCompact_iff_compactSpace.1 (hK ▸ hμp.isCompact_preimage isCompact_singleton)
-
-end Level
-
 namespace SmoothTwoForm
 
 namespace IsMomentMap
@@ -199,13 +179,13 @@ theorem exists_areaHom_mpullback_eq_sub_sum_characterFirstChernClass
     have hw (Y : E) : (∑ i ∈ s, t i • (χ i).groupLieAlgebraWeight I)
         (Lie.adjointContinuousLinearMap (I := I) g⁻¹ Y) =
           (∑ i ∈ s, t i • (χ i).groupLieAlgebraWeight I) Y := by
-      -- Evaluate at `Ad(g⁻¹) Y`, read in the model space `E`, through the evaluation map.
-      refine (map_sum ((ContinuousLinearMap.apply ℝ ℝ : E →L[ℝ] (E →L[ℝ] ℝ) →L[ℝ] ℝ)
-        (Lie.adjointContinuousLinearMap (I := I) g⁻¹ Y))
-          (fun i ↦ t i • (χ i).groupLieAlgebraWeight I) s).trans ?_
-      rw [sum_apply]
-      exact Finset.sum_congr rfl fun i _ ↦ congrArg (t i • ·)
-        ((χ i).groupLieAlgebraWeight_adjointContinuousLinearMap g⁻¹ Y)
+      -- `Ad(g⁻¹) Y` lies in `GroupLieAlgebra I G`, which is `E` only up to unfolding, so `rw`
+      -- cannot rewrite the left side: chain the generic `sum_apply` and `smul_apply` instead.
+      refine (sum_apply s _ _).trans ((Finset.sum_congr rfl fun i _ ↦ ?_).trans
+        (sum_apply s (fun i ↦ t i • (χ i).groupLieAlgebraWeight I) Y).symm)
+      exact (smul_apply _ _ _).trans ((congrArg (t i • ·)
+        ((χ i).groupLieAlgebraWeight_adjointContinuousLinearMap g⁻¹ Y)).trans
+          (smul_apply _ _ _).symm)
     refine LinearMap.ext fun X ↦ ?_
     rw [Lie.coadjointRepresentation_apply, ← Lie.toContinuousLinearMap_dual_apply,
       ← Lie.toContinuousLinearMap_dual_apply (c₁ - c₀), hc]

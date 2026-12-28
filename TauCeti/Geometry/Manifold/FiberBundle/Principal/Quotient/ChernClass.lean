@@ -26,7 +26,7 @@ descended form through first Chern classes.
   curvature form `c_L(A)` of the principal bundle `M → M ⧸ G`
   (`ProperSMul.mpullback_quotientMk_curvaturePairing`), whose pullback along the bundle projection
   is `⟨L, F_A⟩`.
-* **Its integrals are Chern numbers.** Let `M` be compact. For a continuous character
+* **Its integrals are Chern numbers.** Let `M ⧸ G` be compact. For a continuous character
   `χ : G → U(1)`, the line `M ×_χ ℂ` associated with the bundle of orbits is the quotient of
   `M × ℂ` by `(x, w) ∼ (g • x, χ(g) w)`. If `L = ∑ᵢ tᵢ L_{χᵢ}` is a real combination of the real
   weights `L_χ = Im (dχ)` (`ContinuousMonoidHom.groupLieAlgebraWeight`) of finitely many
@@ -93,6 +93,7 @@ For a connection form `A` of the bundle of orbits and a continuous linear map `L
 the adjoint action, the central curvature form `c_L(A)` on `M ⧸ G` pulls back along the orbit
 projection to the pairing `⟨L, F⟩` of `L` with the curvature `F` of the connection form `A_M` read
 on `M`. -/
+@[simp]
 theorem mpullback_quotientMk_curvaturePairing
     (hA : letI := orbitRelQuotientChartedSpace I G I' M
       letI := orbitRelFiberBundle I G I' M
@@ -137,7 +138,8 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   {E' : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
-  [ContMDiffSMul I I' ∞ G M] [ProperSMul G M] [IsCancelSMul G M] [CompactSpace M]
+  [ContMDiffSMul I I' ∞ G M] [ProperSMul G M] [IsCancelSMul G M]
+  [CompactSpace (MulAction.orbitRel.Quotient G M)]
   {A : letI := orbitRelQuotientChartedSpace I G I' M
     letI := orbitRelFiberBundle I G I' M
     haveI := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
@@ -146,11 +148,11 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   {β : E →L[ℝ] E →L[ℝ] E}
 
 /-- **The integrals of a descended curvature pairing are Chern numbers.** Let `G` act freely and
-properly on a compact manifold `M`, let `A` be a connection form of the bundle of orbits, read on
-`M` as `A_M`, and let `L = ∑ᵢ tᵢ L_{χᵢ}` be a real combination of the real weights of finitely many
-continuous characters `χᵢ : G → U(1)`. If a closed two-form `b` on `M ⧸ G` pulls back along the
-orbit projection to the pairing `⟨L, F⟩` with the curvature `F` of `A_M`, then for every class
-`z ∈ H₂(M ⧸ G; ℤ)`,
+properly on a manifold `M` with compact quotient `M ⧸ G`, let `A` be a connection form of the
+bundle of orbits, read on `M` as `A_M`, and let `L = ∑ᵢ tᵢ L_{χᵢ}` be a real combination of the real
+weights of finitely many continuous characters `χᵢ : G → U(1)`. If a closed two-form `b` on `M ⧸ G`
+pulls back along the orbit projection to the pairing `⟨L, F⟩` with the curvature `F` of `A_M`, then
+for every class `z ∈ H₂(M ⧸ G; ℤ)`,
 
 `∫_z b = -2π ∑ᵢ tᵢ ⟨c₁(M ×_{χᵢ} ℂ), z⟩`,
 
