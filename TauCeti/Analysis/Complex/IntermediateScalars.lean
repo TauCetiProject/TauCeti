@@ -23,7 +23,7 @@ This file has the fact used to recognize values in `𝕜`, and the completeness 
 * `Complex.mem_range_algebraMap_iff_conj`: a complex number lies in `𝕜` exactly when complex
   conjugation fixes it, if conjugation fixes `𝕜`. The condition is empty when `𝕜` is `ℂ`, and says
   that the number is real when `𝕜` is `ℝ`.
-* `Complex.completeSpace_of_isScalarTower`: a normed field `𝕜` between `ℝ` and `ℂ` is complete.
+* `TauCeti.completeSpace_of_isScalarTower`: a normed field `𝕜` between `ℝ` and `ℂ` is complete.
 -/
 
 public section
@@ -52,6 +52,10 @@ theorem mem_range_algebraMap_iff_conj {𝕜 : Type*} [CommSemiring 𝕜] [Algebr
     exact ⟨algebraMap ℝ 𝕜 r, by rw [← IsScalarTower.algebraMap_apply, hr, coe_algebraMap]⟩
   · exact (htop ▸ Algebra.mem_top : z ∈ (IsScalarTower.toAlgHom ℝ 𝕜 ℂ).range)
 
+end Complex
+
+namespace TauCeti
+
 /-- **A normed field between `ℝ` and `ℂ` is complete**, since it embeds `ℝ`-linearly in `ℂ` and so
 is finite-dimensional over `ℝ`. This is not a global instance, since every search for a complete
 space would try it. Files on functionals with values in `𝕜` can make it a local instance. -/
@@ -61,4 +65,4 @@ theorem completeSpace_of_isScalarTower (𝕜 : Type*) [NormedField 𝕜] [Normed
     (algebraMap 𝕜 ℂ).injective
   FiniteDimensional.completeSpace ℝ 𝕜
 
-end Complex
+end TauCeti
