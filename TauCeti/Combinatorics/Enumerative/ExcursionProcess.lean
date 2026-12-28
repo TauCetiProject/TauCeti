@@ -46,6 +46,8 @@ excursions is nothing but a prescribed finite path.
 ## Main results
 
 * `TauCeti.not_mem_excursion`: an excursion does not visit its base state.
+* `TauCeti.excursion_eq_of_forall_ne`: the excursions of a sequence are those of its tail after a
+  stretch that avoids the base state.
 * `TauCeti.loopPath_excursionPrefix`: the first excursions reconstruct the corresponding segment
   of the original sequence.
 * `TauCeti.sum_Ico_visitTime_eq_add_sum_excursion` and
@@ -175,6 +177,18 @@ theorem forall_not_mem_excursionPrefix (x : ℕ → α) (a : α) (m : ℕ) :
   rw [excursionPrefix_def] at he
   obtain ⟨k, -, rfl⟩ := List.mem_map.1 he
   exact not_mem_excursion x a k
+
+/-- **Excursions after a stretch avoiding `a`.** If `x` avoids `a` before time `n` and the sequence
+seen from time `n` completes its `k`-th excursion from `a`, then that is the `k`-th excursion of
+`x`. -/
+theorem excursion_eq_of_forall_ne {n : ℕ} (hne : ∀ i < n, x i ≠ a)
+    (h : ∃ t, x (n + t) = a ∧ visitCount (fun i => x (n + i)) a t = k + 1) :
+    excursion x a k = excursion (fun i => x (n + i)) a k := by
+  rw [excursion_def, excursion_def, visitTime_eq_add_of_forall_ne hne h,
+    visitTime_eq_add_of_forall_ne hne
+      (exists_visitCount_of_le (x := fun i => x (n + i)) h k.le_succ),
+    add_assoc, add_comm n, add_comm n, ← List.Ico.map_add, List.map_map,
+    Function.comp_def]
 
 /-! ## Sums along a sequence, cycle by cycle -/
 
