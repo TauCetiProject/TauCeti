@@ -37,7 +37,8 @@ from each row to the lower ones and the inserted letter is the least of its kind
 
 ## Main results
 
-* `TauCeti.dualRowInsert_map`: dual row insertion commutes with a monotone relabelling.
+* `TauCeti.dualRowInsert_map`: dual row insertion commutes with a monotone relabelling,
+  provided that the fibres satisfy the stated order conditions.
 * `TauCeti.dualRowInsert_map_eq_map_rowInsert`: dual row insertion as ordinary row insertion.
 * `List.IsDualTableauRows.dualRowInsert`: dual row insertion preserves dual tableaux.
 * `TauCeti.length_getD_dualRowInsert`, `TauCeti.length_getD_succ_dualRowInsertIndex_lt`: it adds
@@ -352,13 +353,23 @@ theorem sortedLT_of_mem_dualRowInsert {x : α} {rows : List (List α)}
   rw [← dualRowBump_def]
   exact sortedLT_dualRowBump x hrow
 
+/-- Dual row insertion into nonempty rows gives nonempty rows. -/
+theorem nil_notMem_dualRowInsert (x : α) {rows : List (List α)} (h : [] ∉ rows) :
+    [] ∉ dualRowInsert x rows :=
+  nil_notMem_rowInsertBy x h
+
+/-- Dual row insertion preserves the column condition: if every row sits on top of the next one, for
+the comparison `≤`, the same holds after the insertion. No ordering hypothesis on the rows is
+needed. -/
+theorem _root_.List.IsChain.dualRowInsert {rows : List (List α)}
+    (h : rows.IsChain IsRowWeaklyAbove) (x : α) :
+    (dualRowInsert x rows).IsChain IsRowWeaklyAbove :=
+  h.rowInsertBy (fun a b _ hac => (le_total a b).imp_right fun hba => hba.trans hac) x
+
 /-- **Dual row insertion preserves dual tableaux.** -/
 theorem _root_.List.IsDualTableauRows.dualRowInsert {rows : List (List α)}
-    (h : rows.IsDualTableauRows) (x : α) : (dualRowInsert x rows).IsDualTableauRows := by
-  refine ⟨?_, fun r hr => sortedLT_of_mem_dualRowInsert h.sortedLT hr, ?_⟩ <;>
-    rw [dualRowInsert_def]
-  · exact nil_notMem_rowInsertBy x h.nil_notMem
-  · exact h.isChain.rowInsertBy
-      (fun a b c hac => (le_total a b).imp_right fun hba => hba.trans hac) x
+    (h : rows.IsDualTableauRows) (x : α) : (dualRowInsert x rows).IsDualTableauRows :=
+  ⟨nil_notMem_dualRowInsert x h.nil_notMem, fun _ => sortedLT_of_mem_dualRowInsert h.sortedLT,
+    h.isChain.dualRowInsert x⟩
 
 end TauCeti

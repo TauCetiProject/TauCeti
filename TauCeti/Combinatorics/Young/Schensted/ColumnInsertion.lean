@@ -19,7 +19,10 @@ that equal letters never meet in a column: `1 → (1 2)` is the row `1 1 2`.
 Since transposing exchanges tableaux and dual tableaux, `x → T` is a tableau
 (`List.IsTableauRows.colInsert`), and its columns are those given by dual row insertion
 (`List.IsTableauRows.transpose_colInsert`). In particular, one column gains one cell and the others
-keep their lengths (`List.IsTableauRows.length_getD_transpose_colInsert`).
+keep their lengths (`List.IsTableauRows.length_getD_transpose_colInsert`). These two statements
+about the columns only need that each list of entries in a column sits on top of the next one, for
+the comparison `≤`, and not that the columns strictly increase (`List.IsChain.transpose_colInsert`,
+`List.IsChain.length_getD_transpose_colInsert`).
 
 ## Main definitions
 
@@ -85,11 +88,31 @@ theorem colInsert_map {f : α → β} (hf : Monotone f) {x : α} {rows : List (L
     colInsert (f x) (rows.map (map f)) = (colInsert x rows).map (map f) := by
   rw [colInsert_def, colInsert_def, transpose_map, (dualRowInsert_map hf hpw hx).1, transpose_map]
 
+/-- If each column, as a row of the transpose, sits on top of the next one for the comparison `≤`,
+then the columns after column insertion are obtained from the given ones by dual row insertion. No
+ordering hypothesis on the columns is needed. -/
+theorem _root_.List.IsChain.transpose_colInsert {rows : List (List α)}
+    (h : rows.transpose.IsChain IsRowWeaklyAbove) (x : α) :
+    (colInsert x rows).transpose = dualRowInsert x rows.transpose :=
+  transpose_transpose (nil_notMem_dualRowInsert x (nil_notMem_transpose rows))
+    (h.dualRowInsert x).sortedGE_map_length_of_isRowAboveBy
+
 /-- The columns of `x → T` are obtained from those of `T` by dual row insertion. -/
 theorem _root_.List.IsTableauRows.transpose_colInsert {rows : List (List α)}
     (h : rows.IsTableauRows) (x : α) :
     (colInsert x rows).transpose = dualRowInsert x rows.transpose :=
-  (h.transpose.dualRowInsert x).transpose_transpose
+  h.transpose.isChain.transpose_colInsert x
+
+/-- If each column, as a row of the transpose, sits on top of the next one for the comparison `≤`,
+then column insertion adds one cell to one column, the one in which dual row insertion into the list
+of columns adds its cell, and every other column keeps its length. Columns beyond the last one are
+read as empty. -/
+theorem _root_.List.IsChain.length_getD_transpose_colInsert {rows : List (List α)}
+    (h : rows.transpose.IsChain IsRowWeaklyAbove) (x : α) (j : ℕ) :
+    ((colInsert x rows).transpose.getD j []).length =
+      (rows.transpose.getD j []).length +
+        if j = dualRowInsertIndex x rows.transpose then 1 else 0 := by
+  rw [h.transpose_colInsert, length_getD_dualRowInsert]
 
 /-- **The shape after column insertion**: one column gains one cell, the one in which dual row
 insertion into the list of columns adds its cell, and every other column keeps its length. Columns
@@ -98,8 +121,8 @@ theorem _root_.List.IsTableauRows.length_getD_transpose_colInsert {rows : List (
     (h : rows.IsTableauRows) (x : α) (j : ℕ) :
     ((colInsert x rows).transpose.getD j []).length =
       (rows.transpose.getD j []).length +
-        if j = dualRowInsertIndex x rows.transpose then 1 else 0 := by
-  rw [h.transpose_colInsert, length_getD_dualRowInsert]
+        if j = dualRowInsertIndex x rows.transpose then 1 else 0 :=
+  h.transpose.isChain.length_getD_transpose_colInsert x j
 
 /-- **Column insertion into a tableau gives a tableau.** -/
 theorem _root_.List.IsTableauRows.colInsert {rows : List (List α)} (h : rows.IsTableauRows)

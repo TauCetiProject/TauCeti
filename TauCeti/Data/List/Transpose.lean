@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.List.Sort
 import all Batteries.Data.List.Basic
+import Mathlib.Data.List.Pairwise
 import TauCeti.Data.List.GetD
 
 /-!
@@ -31,9 +32,8 @@ if none of them is empty (`List.transpose_transpose`).
   `getElem?_transpose`, `getD_transpose`, `getElem_transpose`, `ne_nil_of_mem_transpose`,
   `flatten_transpose_perm`, `pairwise_length_transpose`, `getElem?_filterMap_getElem?` and
   `transpose_transpose_of_pairwise`. The proofs of `List.transpose_cons` and
-  `List.flatten_transpose_perm` follow its `zipCons_eq_take_append`, `mapM_transposePop`,
-  `transposeGo_toList` and `flatten_zipCons_perm`, with `List.zipWithAll` in the place of its
-  `zipCons`.
+  `List.flatten_transpose_perm` follow its `mapM_transposePop`, `transposeGo_toList` and
+  `flatten_zipCons_perm`, with `List.zipWithAll` in the place of its `zipCons`.
 -/
 
 public section
@@ -49,12 +49,13 @@ variable {α β : Type*}
 theorem transpose_nil : ([] : List (List α)).transpose = [] := by
   simp [transpose]
 
-/-- The loop of `List.transpose` that puts the entries of `l` in front of the rows of `L`, one each,
-returns the lengthened rows and the entries of `l` that are left over. -/
-private theorem run_mapM_pop (l : List α) (L : List (List α)) :
-    StateT.run (m := Id) (L.mapM (m := StateM (List α)) transpose.pop) l =
-      pure ((zipWithAll (fun a c => a.toList ++ c.getD []) l L).take L.length,
-        l.drop L.length) := by
+/-- The loop of `List.transpose` puts the entries of `l` in front of the rows of `L`, one each. The
+lengthened rows, followed by the entries of `l` that are left over as rows of length one, are the
+rows of `List.zipWithAll`. -/
+private theorem run_mapM_pop_append (l : List α) (L : List (List α)) :
+    (StateT.run (m := Id) (L.mapM (m := StateM (List α)) transpose.pop) l).run.1 ++
+        (StateT.run (m := Id) (L.mapM (m := StateM (List α)) transpose.pop) l).run.2.map ([·]) =
+      zipWithAll (fun a c => a.toList ++ c.getD []) l L := by
   induction L generalizing l with
   | nil => simp
   | cons c L ih =>
@@ -64,30 +65,18 @@ private theorem run_mapM_pop (l : List α) (L : List (List α)) :
     rw [mapM_cons, StateT.run_bind, hpop, pure_bind]
     cases l <;> simp [ih]
 
-/-- The entries of `l` that are left over when there are no more rows form rows of length one. -/
-private theorem zipWithAll_eq_take_append (l : List α) (L : List (List α)) :
-    zipWithAll (fun a c => a.toList ++ c.getD []) l L =
-      (zipWithAll (fun a c => a.toList ++ c.getD []) l L).take L.length ++
-        (l.drop L.length).map ([·]) := by
-  induction l generalizing L with
-  | nil => simp
-  | cons a l ih =>
-    cases L with
-    | nil => simp
-    | cons c L => simpa using ih L
-
 /-- One step of `List.transpose`, on lists instead of arrays. -/
 private theorem toList_go (l : List α) (A : Array (List α)) :
     (transpose.go l A).toList = zipWithAll (fun a c => a.toList ++ c.getD []) l A.toList := by
   have h : StateT.run (m := Id) (A.mapM (m := StateM (List α)) transpose.pop) l =
-      pure (((zipWithAll (fun a c => a.toList ++ c.getD []) l A.toList).take
-        A.toList.length).toArray, l.drop A.toList.length) := by
-    rw [Array.mapM_eq_mapM_toList, StateT.run_map, run_mapM_pop, map_pure]
+      (fun p => (p.1.toArray, p.2)) <$>
+        StateT.run (m := Id) (A.toList.mapM (m := StateM (List α)) transpose.pop) l := by
+    rw [Array.mapM_eq_mapM_toList, StateT.run_map]
   -- `transpose.go` applies the state action to `l` without `StateT.run`.
   rw [StateT.run] at h
-  rw [transpose.go, h]
-  refine Eq.trans ?_ (zipWithAll_eq_take_append l A.toList).symm
-  simp [pure]
+  rw [← run_mapM_pop_append, transpose.go, h]
+  -- What is left is to evaluate `<$>` in the identity monad.
+  simp [Functor.map, Id.run]
 
 /-- **Transposing a list of rows with first row `l`** puts the entries of `l` in front of the rows
 of the transpose of the remaining rows, one each. Entries of `l` that are left over form new rows of
@@ -137,6 +126,12 @@ theorem lt_length_transpose_iff {L : List (List α)} {j : ℕ} :
   rw [← not_le, ← getElem?_eq_none_iff, getElem?_transpose]
   simp [filterMap_eq_nil_iff]
 
+/-- The transpose is empty exactly when every row is empty. -/
+@[simp]
+theorem transpose_eq_nil_iff {L : List (List α)} : L.transpose = [] ↔ ∀ l ∈ L, l = [] := by
+  rw [← not_iff_not, ← ne_eq, ← length_pos_iff, lt_length_transpose_iff]
+  simp [length_pos_iff]
+
 /-- The transpose of rows of weakly decreasing lengths has as many rows as the first row has
 entries. -/
 theorem length_transpose {L : List (List α)} (h : (L.map length).SortedGE) :
@@ -146,9 +141,7 @@ theorem length_transpose {L : List (List α)} (h : (L.map length).SortedGE) :
   | nil => simp
   | cons l L =>
     refine ⟨fun ⟨r, hr, hj⟩ => hj.trans_le ?_, fun hj => ⟨l, mem_cons_self, hj⟩⟩
-    rcases mem_cons.mp hr with rfl | hr
-    · exact le_rfl
-    · exact (pairwise_cons.mp h.pairwise).1 _ (mem_map_of_mem hr)
+    exact h.pairwise.rel_head (mem_map_of_mem hr)
 
 /-- **Transposing preserves the entries**, with multiplicity. -/
 theorem flatten_transpose_perm (L : List (List α)) : L.transpose.flatten.Perm L.flatten := by
@@ -177,6 +170,7 @@ theorem transpose_map (f : α → β) (L : List (List α)) :
   split_ifs <;> simp_all
 
 /-- The row lengths of a transpose weakly decrease. -/
+@[simp]
 theorem sortedGE_map_length_transpose (L : List (List α)) :
     (L.transpose.map length).SortedGE := by
   refine (pairwise_iff_getElem.mpr fun i j hi hj hij => ?_).sortedGE
@@ -206,6 +200,7 @@ theorem getElem?_getD_transpose {L : List (List α)} (h : (L.map length).SortedG
       | succ i => simpa [hnil] using ih hL.sortedGE i
 
 /-- **Transposing twice** gives back a list of nonempty rows of weakly decreasing lengths. -/
+@[simp]
 theorem transpose_transpose {L : List (List α)} (hnil : [] ∉ L) (h : (L.map length).SortedGE) :
     L.transpose.transpose = L :=
   eq_of_forall_getD_eq (nil_notMem_transpose _) hnil fun i => ext_getElem? fun j => by
