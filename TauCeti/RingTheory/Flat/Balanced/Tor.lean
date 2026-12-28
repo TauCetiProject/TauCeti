@@ -32,8 +32,9 @@ For a left module `M` over a ring `A`, the following are equivalent
 
 A flat module also has `Tor_{n+1}^A(N, M) = 0` for all `n`
 (`TauCeti.Module.BalancedFlat.isZero_balancedTor_succ`). The implication (1) ⇒ (3) holds for
-modules in any universes (`TauCeti.Module.BalancedFlat.injective_rTensor`). The cyclic test
-(5) ⇒ (1) holds in every module universe `v` with `A` small in `v`, testing against
+modules in any universes (`TauCeti.Module.BalancedFlat.injective_rTensor`), as does its counterpart
+for `M ⊗_A -` with `M` a flat right module (`TauCeti.Module.BalancedFlat.injective_lTensor`). The
+cyclic test (5) ⇒ (1) holds in every module universe `v` with `A` small in `v`, testing against
 `Shrink.{v} (A ⧸ I)` (`TauCeti.Module.balancedFlat_of_isZero_balancedTor_one_shrink_quotient`). The
 `Tor` statements hold for `BalancedTor R A` over any commutative ring `R` with `A` an `R`-algebra,
 since the vanishing of `BalancedTor R A` does not depend on `R`.
@@ -92,6 +93,50 @@ theorem BalancedFlat.injective_rTensor {M : Type v₃} [AddCommGroup M] [Module 
   have := small_max.{max v₁ v₂ v₃} A
   exact (rTensor_ulift_injective_iff.{max u v₁ v₂ v₃} i).mp <| injective_rTensor_of_small <|
     ULift.moduleEquiv.symm.injective.comp (hi.comp ULift.moduleEquiv.injective)
+
+/-- Reversing the factors of a balanced tensor product, along a map `u : A → B` through which the
+right and left actions of `A` on `M` and `P` are left and right actions of `B`. -/
+private theorem exists_addMonoidHom_tmul_eq_tmul {B : Type*} [Ring B] {M : Type v₁} {P : Type v₂}
+    [AddCommGroup M] [Module Aᵐᵒᵖ M] [Module B M] [AddCommGroup P] [Module A P] [Module Bᵐᵒᵖ P]
+    (u : A → B) (hM : ∀ (a : A) (m : M), MulOpposite.op a • m = u a • m)
+    (hP : ∀ (a : A) (x : P), a • x = MulOpposite.op (u a) • x) :
+    ∃ σ : BalancedTensorProduct ℤ A M P →+ BalancedTensorProduct ℤ B P M,
+      ∀ m x, σ (tmul ℤ A m x) = tmul ℤ B x m :=
+  let f : M →+ P →+ BalancedTensorProduct ℤ B P M :=
+    .mk' (fun m ↦ .mk' (fun x ↦ tmul ℤ B x m) fun x y ↦ add_tmul ℤ B x y m) fun m m' ↦
+      AddMonoidHom.ext fun x ↦ tmul_add ℤ B x m m'
+  ⟨liftAddHom f fun a m x ↦ by
+    change tmul ℤ B x (MulOpposite.op a • m) = tmul ℤ B (a • x) m
+    rw [hM, hP, balance], fun m x ↦ liftAddHom_tmul f _ m x⟩
+
+/-- Tensoring with a flat right module preserves injectivity of maps of left modules. The modules
+may lie in any universes. -/
+theorem BalancedFlat.injective_lTensor {M : Type v₃} [AddCommGroup M] [Module Aᵐᵒᵖ M]
+    [BalancedFlat Aᵐᵒᵖ M] {P : Type v₁} {Q : Type v₂} [AddCommGroup P] [Module A P]
+    [AddCommGroup Q] [Module A Q] {i : P →ₗ[A] Q} (hi : Function.Injective i) :
+    Function.Injective (lTensor ℤ M i) := by
+  -- Reversing the factors turns `M ⊗_A i` into `i ⊗_{Aᵐᵒᵖ} M`, for the right `Aᵐᵒᵖ`-modules
+  -- `P` and `Q`.
+  let : Module Aᵐᵒᵖᵐᵒᵖ P := Module.compHom P (RingEquiv.opOp A).symm.toRingHom
+  let : Module Aᵐᵒᵖᵐᵒᵖ Q := Module.compHom Q (RingEquiv.opOp A).symm.toRingHom
+  let i' : P →ₗ[Aᵐᵒᵖᵐᵒᵖ] Q := { i with map_smul' := fun a x ↦ i.map_smul a.unop.unop x }
+  obtain ⟨σP, hσP⟩ := exists_addMonoidHom_tmul_eq_tmul (B := Aᵐᵒᵖ) (M := M) (P := P) .op
+    (fun _ _ ↦ rfl) fun _ _ ↦ rfl
+  obtain ⟨σQ, hσQ⟩ := exists_addMonoidHom_tmul_eq_tmul (B := Aᵐᵒᵖ) (M := M) (P := Q) .op
+    (fun _ _ ↦ rfl) fun _ _ ↦ rfl
+  obtain ⟨τ, hτ⟩ := exists_addMonoidHom_tmul_eq_tmul (A := Aᵐᵒᵖ) (B := A) (M := P) (P := M)
+    MulOpposite.unop (fun _ _ ↦ rfl) fun _ _ ↦ rfl
+  have hσ (z) : σQ (lTensor ℤ M i z) = rTensor ℤ M i' (σP z) := by
+    induction z using induction_on with
+    | ht m x => rw [lTensor_tmul, hσP, hσQ, rTensor_tmul]; rfl
+    | ha y z hy hz => simp only [map_add, hy, hz]
+  have hτσ (z) : τ (σP z) = z := by
+    induction z using induction_on with
+    | ht m x => rw [hσP, hτ]
+    | ha y z hy hz => simp only [map_add, hy, hz]
+  have h : Function.Injective fun z ↦ rTensor ℤ M i' (σP z) :=
+    (BalancedFlat.injective_rTensor (i := i') hi).comp (Function.LeftInverse.injective hτσ)
+  exact .of_comp (f := σQ) (by simpa only [Function.comp_def, hσ] using h)
 
 variable {M : Type u} [AddCommGroup M] [Module A M]
 

@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Functor
 public import TauCeti.RingTheory.Flat.Balanced.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Adjunction
-import TauCeti.LinearAlgebra.TensorProduct.Balanced.Exact
+import TauCeti.RingTheory.Flat.Balanced.Projective
 import TauCeti.RingTheory.Flat.Balanced.Tor
 
 /-!
@@ -24,8 +24,10 @@ variable is flat or projective.
 
 * `TauCeti.BalancedTensorProduct.preservesHomology_functor_flip_obj`: `- ⊗_A F` is exact for a flat
   left module `F`.
-* `TauCeti.BalancedTensorProduct.preservesHomology_functor_obj`: `P ⊗_A -` is exact for a projective
-  right module `P`.
+* `TauCeti.BalancedTensorProduct.preservesHomology_functor_obj`: `F ⊗_A -` is exact for a flat
+  right module `F`.
+* `TauCeti.BalancedTensorProduct.preservesHomology_functor_obj_of_projective`: `P ⊗_A -` is exact
+  for a projective right module `P`.
 
 ## References
 
@@ -71,27 +73,36 @@ instance preservesHomology_functor_flip_obj (F : ModuleCat.{v} A) [Module.Balanc
       (tensorObjForgetIntIso R M' F).hom⟩
   exact Functor.preservesHomology_of_preservesMonos_and_cokernels _
 
+/-- **Tensoring with a flat right module is exact**: for a flat right `A`-module `F`, the functor
+`F ⊗_A -` preserves homology. -/
+instance preservesHomology_functor_obj [Small.{v} A] (F : ModuleCat.{v} Aᵐᵒᵖ)
+    [Module.BalancedFlat Aᵐᵒᵖ F] : ((functor R A).obj F).PreservesHomology := by
+  have : ((functor R A).obj F).PreservesMonomorphisms := ⟨fun {N N'} g hg ↦ by
+    have hinj : Function.Injective (lTensor ℤ F g.hom) :=
+      Module.BalancedFlat.injective_lTensor ((ModuleCat.mono_iff_injective g).mp hg)
+    -- The underlying additive map of `F ⊗_A g` is the one formed over `ℤ`.
+    have h := tensorObjForgetIntIso_hom_naturality R (𝟙 F) g
+    refine (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).mono_of_mono_map ?_
+    have hmap : map ((𝟙 F : F ⟶ F).hom.restrictScalars ℤ) (g.hom.restrictScalars ℤ)
+        (fun a m ↦ (𝟙 F : F ⟶ F).hom.map_smul (MulOpposite.op a) m)
+        (fun a n ↦ g.hom.map_smul a n) = lTensor ℤ F g.hom :=
+      hom_ext fun m n ↦ (map_tmul _ _ _ _ m n).trans (lTensor_tmul _ m n).symm
+    have : Mono (AddCommGrpCat.ofHom (lTensor ℤ F g.hom).toAddMonoidHom) :=
+      (AddCommGrpCat.mono_iff_injective _).mpr hinj
+    have : Mono ((forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map (tensorHom R (𝟙 F) g) ≫
+        (tensorObjForgetIntIso R F N').hom) := by
+      rw [h, hmap]
+      exact mono_comp _ _
+    exact mono_of_mono ((forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map (tensorHom R (𝟙 F) g))
+      (tensorObjForgetIntIso R F N').hom⟩
+  exact Functor.preservesHomology_of_preservesMonos_and_cokernels _
+
 /-- **Tensoring with a projective right module is exact**: for a projective right `A`-module `P`,
 the functor `P ⊗_A -` preserves homology. -/
-instance preservesHomology_functor_obj [Small.{v} A] (P : ModuleCat.{v} Aᵐᵒᵖ) [Projective P] :
-    ((functor R A).obj P).PreservesHomology := by
-  have : ((functor R A).obj P).PreservesMonomorphisms := ⟨fun {N N'} g hg ↦ by
-    let := moduleRight R P
-    let := moduleLeft R N
-    let := moduleLeft R N'
-    have := isScalarTower_moduleRight R P
-    have := isScalarTower_moduleLeft R N
-    have := isScalarTower_moduleLeft R N'
-    have : Module.Projective Aᵐᵒᵖ P := (IsProjective.iff_projective P).mpr ‹_›
-    refine (ModuleCat.mono_iff_injective _).mpr ?_
-    have h := lTensor_injective_of_projective (k := R) (M := P) (g := g.hom)
-      ((ModuleCat.mono_iff_injective g).mp hg)
-    have heq : ((functor R A).obj P).map g = ModuleCat.ofHom (lTensor R P g.hom) :=
-      tensorObj_hom_ext R fun m n ↦
-        (tensorHom_tmul R (𝟙 P) g m n).trans (lTensor_tmul g.hom m n).symm
-    rw [heq]
-    exact h⟩
-  exact Functor.preservesHomology_of_preservesMonos_and_cokernels _
+instance preservesHomology_functor_obj_of_projective [Small.{v} A] (P : ModuleCat.{v} Aᵐᵒᵖ)
+    [Projective P] : ((functor R A).obj P).PreservesHomology :=
+  have : Module.Projective Aᵐᵒᵖ P := (IsProjective.iff_projective P).mpr ‹_›
+  inferInstance
 
 end BalancedTensorProduct
 

@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.HochschildHomology.Bar.Tensor
 import TauCeti.LinearAlgebra.PiTensorProduct.Flat
 import TauCeti.RingTheory.Flat.Balanced.BaseChange
 import TauCeti.RingTheory.Flat.Balanced.Closure
+import TauCeti.RingTheory.Flat.Balanced.Homology
 import TauCeti.RingTheory.Flat.Balanced.Resolution
 
 /-!
@@ -50,6 +51,8 @@ on `A` are local instances here, and a file that uses the results has to enable 
   of `m` to `[m]`.
 * `TauCeti.isZero_hochschildHomology_of_hasFlatDimensionLT`: Hochschild homology vanishes from the
   flat dimension of `A` over the enveloping algebra on.
+* `TauCeti.isZero_hochschildHomology_succ_of_balancedFlat`: Hochschild homology with coefficients in
+  a bimodule that is flat over the enveloping algebra vanishes in positive degrees.
 
 ## References
 
@@ -245,5 +248,20 @@ theorem isZero_hochschildHomology_of_hasFlatDimensionLT {d : ℕ}
     [HasFlatDimensionLT (ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) A) d] {n : ℕ} (h : d ≤ n) :
     Limits.IsZero (hochschildHomology k A M n) :=
   (HasFlatDimensionLT.isZero_balancedTor k h _).of_iso (hochschildHomologyIsoBalancedTor k A M n)
+
+omit [Module.Flat k A] in
+/-- If the bimodule `M` is flat as a right module over the enveloping algebra, then `HHₙ₊₁(A, M)`
+vanishes for every `n`. Here `A` need not be flat over `k`: the bar complex is always a resolution
+of `A`, and `M ⊗_{Aᵉ} -` is exact. -/
+theorem isZero_hochschildHomology_succ_of_balancedFlat
+    [Module.BalancedFlat (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ M] (n : ℕ) :
+    Limits.IsZero (hochschildHomology k A M (n + 1)) := by
+  let F := (BalancedTensorProduct.functor k (A ⊗[k] Aᵐᵒᵖ)).obj (.of (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ M)
+  have : F.PreservesHomology := BalancedTensorProduct.preservesHomology_functor_obj k _
+  have h : (hochschildBarComplex k A).ExactAt (n + 1) :=
+    (quasiIsoAt_iff_exactAt' (hochschildBarπ k A) (n + 1)
+      (HomologicalComplex.exactAt_single_obj _ _ _ _ n.succ_ne_zero)).1 inferInstance
+  exact ((h.map F).isZero_homology).of_iso
+    (HomologicalComplex.homologyMapIso (hochschildBarTensorIso k A M) (n + 1)).symm
 
 end TauCeti

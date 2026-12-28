@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.LinearAlgebra.TensorPower.Basic
+public import TauCeti.Algebra.Algebra.BimoduleCommutator
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.AlgebraicTopology.SimplexCategory.GeneratorsRelations
 public import TauCeti.LinearAlgebra.Multilinear.ContractNth
@@ -69,6 +70,9 @@ when their difference is the Hochschild boundary of a chain
 * `TauCeti.hochschildBoundary_self_tmul_tprod`: the formula for `b` with coefficients in the algebra
   itself, through the faces `TauCeti.hochschildFace` of the cyclic theory.
 * `TauCeti.hochschildChainsZeroEquiv_hochschildBoundary_zero`: `b(m ⊗ a) = m a - a m` in degree one.
+* `TauCeti.map_hochschildChainsZeroEquiv_range_hochschildBoundary_zero`,
+  `TauCeti.hochschildChainComplex_homologyπ_zero_eq_zero_iff`: the boundaries in degree zero are the
+  commutators `[A, M]`, so a class in `HH₀(A, M)` vanishes exactly when it is represented by one.
 * `TauCeti.hochschildBoundary_hochschildBoundary`,
   `TauCeti.hochschildBoundary_comp_hochschildBoundary`: `b ∘ b = 0`.
 * `TauCeti.hochschildBoundary_zero_eq_zero`: for a symmetric bimodule, such as a commutative
@@ -571,6 +575,33 @@ theorem hochschildChainsZeroEquiv_hochschildBoundary_zero (m : M) (x : A) :
     hochschildChainsZeroEquiv k A M (hochschildBoundary k A M 0 (m ⊗ₜ tprod k fun _ ↦ x)) =
       op x • m - x • m := by
   simp [hochschildBoundary_tmul_tprod, sub_eq_add_neg]
+
+/-- Under `C₀(A, M) ≃ M`, the boundaries in degree zero form the submodule `[A, M]` spanned by the
+commutators `m a - a m`. -/
+theorem map_hochschildChainsZeroEquiv_range_hochschildBoundary_zero :
+    (LinearMap.range (hochschildBoundary k A M 0)).map
+        (hochschildChainsZeroEquiv k A M).toLinearMap = bimoduleCommutator k A M := by
+  rw [← LinearMap.range_comp]
+  refine le_antisymm ?_ (bimoduleCommutator_le_iff.2 fun a m ↦ ⟨m ⊗ₜ tprod k fun _ ↦ a,
+    hochschildChainsZeroEquiv_hochschildBoundary_zero k A M m a⟩)
+  rw [← Submodule.ker_mkQ (bimoduleCommutator k A M), LinearMap.range_le_ker_iff]
+  refine hochschildChains_hom_ext fun m a ↦ ?_
+  rw [show a = fun _ ↦ a 0 from funext fun i ↦ congrArg a (Fin.fin_one_eq_zero i)]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.zero_apply,
+    hochschildChainsZeroEquiv_hochschildBoundary_zero, map_sub, Submodule.mkQ_apply]
+  rw [mk_op_smul_eq_mk_smul, sub_self]
+
+/-- The class in `HH₀(A, M)` of a cycle vanishes exactly when the cycle, as an element of `M`, lies
+in the submodule `[A, M]` spanned by the commutators: `HH₀(A, M)` is `M / [A, M]`. -/
+theorem hochschildChainComplex_homologyπ_zero_eq_zero_iff [SMulCommClass A Aᵐᵒᵖ M]
+    (z : (hochschildChainComplex k A M).cycles 0) :
+    (hochschildChainComplex k A M).homologyπ 0 z = 0 ↔
+      hochschildChainsZeroEquiv k A M ((hochschildChainComplex k A M).iCycles 0 z) ∈
+        bimoduleCommutator k A M := by
+  rw [← map_zero ((hochschildChainComplex k A M).homologyπ 0).hom]
+  refine (hochschildChainComplex_homologyπ_eq_iff z 0).trans ?_
+  rw [← map_hochschildChainsZeroEquiv_range_hochschildBoundary_zero, map_zero, sub_zero]
+  exact ((hochschildChainsZeroEquiv k A M).injective.mem_set_image (s := Set.range _)).symm
 
 /-- For a symmetric bimodule, one whose right action agrees with its left action, the Hochschild
 boundary out of degree one vanishes: `b(m ⊗ a) = m a - a m = 0`. This applies to a commutative

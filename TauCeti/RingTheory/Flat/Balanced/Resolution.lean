@@ -27,7 +27,7 @@ This is an instance of
 hypotheses are that `- ⊗_A F` is exact for a flat left module `F`
 (`TauCeti.BalancedTensorProduct.preservesHomology_functor_flip_obj`) and that `P ⊗_A -` is exact
 for a projective right module `P`
-(`TauCeti.BalancedTensorProduct.preservesHomology_functor_obj`).
+(`TauCeti.BalancedTensorProduct.preservesHomology_functor_obj_of_projective`).
 
 ## Main definitions
 
