@@ -27,8 +27,8 @@ The entry `F^{τττ}_τ[1, 1] = x` is invariant under gauges and relabelings, s
 give F-symbols that are not gauge equivalent, and models that are not related by a linear monoidal
 equivalence. A ring homomorphism `f` sends the F-symbols of `x` to those of `f x`.
 
-Both labels are their own duals, over every ring and for every root `x`, because `x` is a unit with
-inverse `x + 1`. The zigzag scalar of `τ` is the entry `F^{τττ}_τ[1, 1] = x`.
+Both labels are their own duals, over every commutative ring and for every root `x`, because `x` is
+a unit with inverse `x + 1`. The zigzag scalar of `τ` is the entry `F^{τττ}_τ[1, 1] = x`.
 
 Over `ℚ(√5)`, with golden ratio `φ`, the two roots are `φ⁻¹ = φ - 1`, which gives the Fibonacci
 F-symbols, and `-φ`, which gives the Yang–Lee F-symbols. So the zigzag scalar of `τ` is `φ⁻¹` for
@@ -331,9 +331,7 @@ theorem isDuality_fibonacci (x : R) (hx : x ^ 2 + x = 1) : (fibonacci x hx).IsDu
 @[simp]
 theorem scalar_fibonacci_one (x : R) (hx : x ^ 2 + x = 1) :
     (isDuality_fibonacci x hx).scalar .one = 1 := by
-  refine Units.ext <| ((isDuality_fibonacci x hx).F_unit_eq_scalar (a := .one) (a' := .one) rfl
-    ⟨0, by simp⟩ ⟨0, by simp⟩).symm.trans ?_
-  rw [fibonacci_F_apply, fibonacciEntry_eq_one _ (by simp), Units.val_one]
+  simpa only [FusionRules.fibonacci_unit] using (isDuality_fibonacci x hx).scalar_unit
 
 /-- **The zigzag scalar of `τ`** for the Fibonacci F-symbols of a root `x` of `x² + x = 1` is
 `x`. -/
@@ -393,12 +391,24 @@ theorem isDuality_fibonacciSqrtFive : fibonacciSqrtFive.IsDuality id :=
 theorem isDuality_yangLeeSqrtFive : yangLeeSqrtFive.IsDuality id :=
   isDuality_fibonacci _ _
 
+/-- The zigzag scalar of the unit label for the Fibonacci F-symbols over `ℚ(√5)` is `1`. -/
+@[simp]
+theorem scalar_fibonacciSqrtFive_one : isDuality_fibonacciSqrtFive.scalar .one = 1 :=
+  -- `fibonacciSqrtFive` is `fibonacci` for the root `φ - 1`, by definition.
+  scalar_fibonacci_one _ _
+
 /-- The zigzag scalar of `τ` for the Fibonacci F-symbols over `ℚ(√5)` is `φ⁻¹ = φ - 1`. -/
 @[simp]
 theorem scalar_fibonacciSqrtFive_tau :
     isDuality_fibonacciSqrtFive.scalar .tau = goldenRatioSqrtFive - 1 :=
   -- `fibonacciSqrtFive` is `fibonacci` for the root `φ - 1`, by definition.
   scalar_fibonacci_tau _ _
+
+/-- The zigzag scalar of the unit label for the Yang–Lee F-symbols over `ℚ(√5)` is `1`. -/
+@[simp]
+theorem scalar_yangLeeSqrtFive_one : isDuality_yangLeeSqrtFive.scalar .one = 1 :=
+  -- `yangLeeSqrtFive` is `fibonacci` for the root `-φ`, by definition.
+  scalar_fibonacci_one _ _
 
 /-- The zigzag scalar of `τ` for the Yang–Lee F-symbols over `ℚ(√5)` is `-φ`. -/
 @[simp]

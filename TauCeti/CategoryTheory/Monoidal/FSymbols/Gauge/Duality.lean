@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Duality
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Basic
 import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.SelfDual
+import TauCeti.LinearAlgebra.Matrix.Subsingleton
 
 /-!
 # Duality of labels under gauges
@@ -52,13 +53,9 @@ theorem IsDuality.smul (h : P.IsDuality bar) (g : N.gaugeGroup R) : (g • P).Is
     have h₂ := h.N_self_bar_unit a
     have := Fin.subsingleton_iff_le_one.2 h₁.le
     have := Fin.subsingleton_iff_le_one.2 h₂.le
-    -- A diagonal entry of an invertible `1 × 1` matrix is a unit.
-    have hg : (g.val (bar a) a N.unit).val i i * (g.val (bar a) a N.unit).inv i i = 1 := by
-      have e := congrFun (congrFun (g.val (bar a) a N.unit).val_inv i) i
-      rwa [Matrix.mul_apply, Fintype.sum_subsingleton _ i, Matrix.one_apply_eq] at e
-    have hg' : (g.val a (bar a) N.unit).inv k k * (g.val a (bar a) N.unit).val k k = 1 := by
-      have e := congrFun (congrFun (g.val a (bar a) N.unit).inv_val k) k
-      rwa [Matrix.mul_apply, Fintype.sum_subsingleton _ k, Matrix.one_apply_eq] at e
+    -- The entries of the invertible `1 × 1` matrices of the gauge are units.
+    have hg := Matrix.val_mul_inv_apply_of_subsingleton (g.val (bar a) a N.unit) i
+    have hg' := Matrix.val_mul_inv_apply_of_subsingleton (g.val a (bar a) N.unit)⁻¹ k
     rw [FusionRules.gaugeGroup.smul_fSymbols_toPreFSymbols,
       FusionRules.gaugeGroup.smul_F_unit_unit g _ h₁.le h₂.le]
     exact ((IsUnit.of_mul_eq_one _ hg).mul (h.isUnit a i k)).mul (.of_mul_eq_one _ hg')
