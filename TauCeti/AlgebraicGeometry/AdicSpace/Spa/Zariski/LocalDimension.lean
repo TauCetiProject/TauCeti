@@ -31,6 +31,11 @@ adic trace, and `exists_rational_affinoidLocalDim_eq_ringKrullDim` gives arbitra
 rational neighbourhoods attaining the minimum. The comparison uses the classical subdomain
 algebra representing the trace on maximal ideals, not a choice of norm on the ambient algebra.
 
+Along a surjection `A → B` of affinoid algebras, which exhibits `Spa(B, B°)` as a Zariski closed
+subset of `Spa(A, A°)`, the local dimension of `Spa(B, B°)` is computed on the primes of `A`
+minimal over the kernel (`affinoidLocalDim_eq_iSup_minimalPrimes_ker`), and it is at most the
+local dimension of `Spa(A, A°)` at any point below (`affinoidLocalDim_le_of_surjective`).
+
 See B. Conrad, *Irreducible components of rigid spaces*, §2.1, and B. Bhatt and D. Hansen,
 *The six functors for Zariski-constructible sheaves in rigid geometry*, Proposition 2.9.
 -/
@@ -103,6 +108,62 @@ theorem eventually_affinoidLocalDim_le (x : spa (powerBoundedSubring A)) :
 /-- Local dimension is upper semicontinuous for the adic topology. -/
 theorem upperSemicontinuous_affinoidLocalDim : UpperSemicontinuous (affinoidLocalDim hA) :=
   fun x _ hx ↦ (eventually_affinoidLocalDim_le hA x).mono fun _ hy ↦ hy.trans_lt hx
+
+section Surjective
+
+/-! ### Closed immersions of rigid affinoids
+
+A surjection `φ : A → B` of affinoid algebras exhibits `Spa(B, B°)` as the Zariski closed subset
+`V(ker φ)` of `Spa(A, A°)`. A point `y` of `Spa(B, B°)` lies over the points of `Spa(A, A°)` with
+support `φ⁻¹(supp y)`, and its local dimension is computed on the components of `V(ker φ)`, that
+is on the primes of `A` minimal over `ker φ`. -/
+
+variable {B : Type*} [CommRing B] [TopologicalSpace B] [NonarchimedeanRing B] [Algebra K B]
+  (hB : IsTopologicallyFiniteType (algebraMap K B)) {φ : A →+* B}
+
+omit [TopologicalSpace A] [NonarchimedeanRing A] [Algebra K A] in
+include hB in
+/-- Along a surjection `φ : A → B` of affinoid algebras, the local dimension of `Spa(B, B°)` at
+`y` is the largest dimension of a component of `V(ker φ) ⊆ Spec A` through `φ⁻¹(supp y)`. -/
+theorem affinoidLocalDim_eq_iSup_minimalPrimes_ker (hφ : Function.Surjective φ)
+    (y : spa (powerBoundedSubring B)) :
+    (affinoidLocalDim hB y : WithBot ℕ∞) =
+      ⨆ P ∈ {P ∈ (RingHom.ker φ).minimalPrimes | P ≤ y.val.supp.comap φ},
+        ringKrullDim (A ⧸ P) := by
+  have hmin : (RingHom.ker φ).minimalPrimes = Ideal.comap φ '' minimalPrimes B := by
+    rw [RingHom.ker_eq_comap_bot]
+    exact Ideal.comap_minimalPrimes_eq_of_surjective hφ ⊥
+  -- `B ⧸ P` is the quotient of `A` by the pullback of `P`.
+  have hdim (P : Ideal B) : ringKrullDim (A ⧸ P.comap φ) = ringKrullDim (B ⧸ P) :=
+    (RingEquiv.ofBijective (Ideal.quotientMap P φ le_rfl)
+      ⟨Ideal.quotientMap_injective, Ideal.quotientMap_surjective hφ⟩).ringKrullDim
+  rw [affinoidLocalDim_eq_iSup]
+  refine le_antisymm (iSup₂_le fun P hP ↦ ?_) (iSup₂_le fun P hP ↦ ?_)
+  · exact le_iSup₂_of_le (P.comap φ) ⟨hmin ▸ ⟨P, hP.1, rfl⟩, Ideal.comap_mono hP.2⟩
+      (hdim P).ge
+  · obtain ⟨P, hPmin, rfl⟩ := hmin ▸ hP.1
+    exact le_iSup₂_of_le P ⟨hPmin, (Ideal.comap_le_comap_iff_of_surjective φ hφ _ _).mp hP.2⟩
+      (hdim P).le
+
+include hB in
+/-- **Local dimension does not grow along a closed immersion.** If `φ : A → B` is a surjection of
+affinoid algebras and `y ∈ Spa(B, B°)` lies over `x ∈ Spa(A, A°)` in the sense that
+`φ⁻¹(supp y) ≤ supp x`, then the local dimension of `Spa(B, B°)` at `y` is at most that of
+`Spa(A, A°)` at `x`. The hypothesis holds with equality when `x` is the pullback of `y` along `φ`.
+-/
+theorem affinoidLocalDim_le_of_surjective (hφ : Function.Surjective φ)
+    {x : spa (powerBoundedSubring A)} {y : spa (powerBoundedSubring B)}
+    (hxy : y.val.supp.comap φ ≤ x.val.supp) :
+    affinoidLocalDim hB y ≤ affinoidLocalDim hA x := by
+  suffices (affinoidLocalDim hB y : WithBot ℕ∞) ≤ affinoidLocalDim hA x by exact_mod_cast this
+  rw [affinoidLocalDim_eq_iSup_minimalPrimes_ker hB hφ, affinoidLocalDim_eq_iSup]
+  refine iSup₂_le fun P hP ↦ ?_
+  have := hP.1.1.1
+  obtain ⟨p, hp, hpP⟩ := Ideal.exists_minimalPrimes_le (J := P) bot_le
+  exact le_iSup₂_of_le p ⟨hp, hpP.trans (hP.2.trans hxy)⟩
+    (ringKrullDim_le_of_surjective _ (Ideal.Quotient.factor_surjective hpP))
+
+end Surjective
 
 variable [ContinuousSMul K A]
 
