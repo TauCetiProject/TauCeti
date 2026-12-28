@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Multiset.Filter
-public import TauCeti.RepresentationTheory.Langlands.TwistString.Basic
+public import TauCeti.RepresentationTheory.Langlands.TwistString.Parity
 
 /-!
 # Isobaric twists with cuspidal labels
@@ -15,7 +15,8 @@ In the combinatorial part of C. P. Mok, *Endoscopic classification of representa
 of quasi-split unitary groups*, §2.3, (2.3.1) and (2.3.6), keep each unitary cuspidal
 label attached to its doubled exponents. This lets us recover a full multiset of blocks
 and detect stability under duality from the twists. The analytic identification of the
-label and exponent of a twist is separate.
+label and exponent of a twist is separate. The theorem `even_count_isobaricTwists_iff`
+tests the Arthur parity condition on the twists at self-dual labels.
 -/
 
 public section
@@ -107,5 +108,17 @@ theorem map_prodMap_neg_isobaricTwists {β : Type*} (d : α → β) (s : Multise
   rw [Prod.map_fst, Prod.map_snd, id_eq]
   conv_rhs => rw [← map_neg_twistString]
   simp only [map_map, Function.comp_def, Prod.map_apply]
+
+/-- Test the classical parity condition directly on labelled twists. Here d is
+duality (conjugate duality for unitary groups), ε gives the cuspidal signs at
+fixed labels, and δ is the required sign of the dual group. -/
+theorem even_count_isobaricTwists_iff [DecidableEq α]
+    (s : Multiset (α × ℕ)) (d : α → α) (ε : α → ℤˣ) (δ : ℤˣ) :
+    (∀ a, d a = a → ∀ k : ℕ, ε a * (-1) ^ k ≠ δ →
+      Even ((isobaricTwists s).count (a, (k : ℤ)))) ↔
+    ∀ a, d a = a → ∀ n : ℕ, ε a * (-1) ^ n ≠ δ → Even (s.count (a, n)) := by
+  refine forall_congr' fun a => forall_congr' fun _ => ?_
+  simp only [← count_filterMap_fst_eq_some_snd, filterMap_isobaricTwists]
+  exact even_count_bind_twistString_iff _ _ _
 
 end TauCeti.Langlands

@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Langlands.IsobaricTwists
+public import TauCeti.RepresentationTheory.Langlands.TwistString.Basic
 public import Mathlib.Algebra.Ring.Parity
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Data.Set.Finite.Lattice
 
 /-!
 # The parity condition for formal Arthur parameters
@@ -42,32 +43,22 @@ theorem even_count_bind_twistString_iff (s : Multiset ℕ) (ε δ : ℤˣ) :
     rw [recCount] at h₀
     push_cast at h₂
     omega
-  · intro h k hk
-    induction d : s.sum - k using Nat.strong_induction_on generalizing k with
-    | ind d ih =>
-      by_cases htop : k ≥ s.sum
-      · have hz : (k : ℤ) + 2 ∉ s.bind twistString := by
-          simp only [mem_bind, mem_twistString]
-          rintro ⟨n, hn, _, hkn, _⟩
-          have := Multiset.le_sum_of_mem hn
-          omega
-        rw [recCount, count_eq_zero_of_notMem hz, add_zero]
-        exact h k hk
-      · have h₂ := ih (s.sum - (k + 2)) (by omega) (k + 2) (by rwa [step]) rfl
-        push_cast at h₂
-        rw [recCount]
-        exact Nat.dvd_add (h k hk) h₂
-
-/-- Test the classical parity condition directly on labelled twists. Here d is
-duality (conjugate duality for unitary groups), ε gives the cuspidal signs at
-fixed labels, and δ is the required sign of the dual group. -/
-theorem even_count_isobaricTwists_iff {α : Type*} [DecidableEq α]
-    (s : Multiset (α × ℕ)) (d : α → α) (ε : α → ℤˣ) (δ : ℤˣ) :
-    (∀ a, d a = a → ∀ k : ℕ, ε a * (-1) ^ k ≠ δ →
-      Even ((isobaricTwists s).count (a, (k : ℤ)))) ↔
-    ∀ a, d a = a → ∀ n : ℕ, ε a * (-1) ^ n ≠ δ → Even (s.count (a, n)) := by
-  refine forall_congr' fun a => forall_congr' fun _ => ?_
-  simp only [← count_filterMap_fst_eq_some_snd, filterMap_isobaricTwists]
-  exact even_count_bind_twistString_iff _ _ _
+  · intro h k
+    induction k using Nat.strong_decreasing_induction with
+    | base =>
+      obtain ⟨b, hb⟩ := (s.bind twistString).toFinset.bddAbove
+      refine ⟨b.toNat, fun m hm _ => ?_⟩
+      have hz : (m : ℤ) ∉ s.bind twistString := by
+        intro hmem
+        have := hb (Multiset.mem_toFinset.mpr hmem)
+        omega
+      rw [count_eq_zero_of_notMem hz]
+      exact dvd_zero _
+    | step k ih =>
+      intro hk
+      have h₂ := ih (k + 2) (by omega) (by rwa [step])
+      push_cast at h₂
+      rw [recCount]
+      exact Nat.dvd_add (h k hk) h₂
 
 end TauCeti.Langlands
