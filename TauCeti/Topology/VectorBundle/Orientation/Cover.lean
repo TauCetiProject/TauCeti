@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Covering.Basic
 public import TauCeti.Topology.VectorBundle.Orientation.Basic
 public import TauCeti.Logic.Function.Fiber
+import TauCeti.Topology.Covering.Clopen
+import TauCeti.Topology.Covering.TwoSheeted
 
 /-!
 # The orientation double cover of a real vector bundle
@@ -32,9 +34,10 @@ section of the cover is continuous (`TauCeti.VectorBundleOrientation.continuous_
 `TauCeti.VectorBundleOrientation.coverSection` and
 `TauCeti.VectorBundleOrientation.ofContinuous`), so a bundle is orientable if and only if its
 orientation double cover has a continuous section
-(`TauCeti.VectorBundleOrientation.nonempty_iff_exists_section`). Over a connected base, a
-nonempty proper clopen subset of the cover is the image of such a section, so a bundle is
-orientable if and only if its orientation double cover is disconnected
+(`TauCeti.VectorBundleOrientation.nonempty_iff_exists_section`). Over a preconnected base, a
+nonempty proper clopen subset of the cover is the image of such a section
+(`IsCoveringMap.exists_rightInverse_of_isClopen`), so a bundle is orientable if and only if its
+orientation double cover is not connected
 (`TauCeti.VectorBundleOrientation.nonempty_iff_not_connectedSpace`). An orientation also
 trivializes the cover over the base as `B × Fin 2`
 (`TauCeti.VectorBundleOrientation.coverHomeomorph`), with the two sheets given by the chosen
@@ -64,16 +67,14 @@ in a trivialization have locally constant determinant sign.
 * `TauCeti.VectorBundleOrientationCover.isCoveringMap_proj`: the projection is a covering map.
 * `TauCeti.VectorBundleOrientationCover.continuous_mk_basis_orientation`: continuously varying
   bases of the fibres give a continuous map to the cover.
-* `TauCeti.VectorBundleOrientationCover.exists_section_of_isClopen`: over a preconnected base, a
-  nonempty proper clopen subset of the cover is the image of a continuous section.
 * `TauCeti.VectorBundleOrientationCover.mem_sheet_of_forall_proj_mem_baseSet`: a path in the
   cover over the base set of a trivialization stays in the sheet through its starting point.
 * `TauCeti.VectorBundleOrientation.nonempty_iff_exists_section`: a bundle is orientable if and
   only if its orientation double cover has a continuous section.
 * `TauCeti.VectorBundleOrientation.nonempty_iff_exists_homeomorph`: a bundle is orientable if
   and only if its orientation double cover is a product with `Fin 2` over the base.
-* `TauCeti.VectorBundleOrientation.nonempty_iff_not_connectedSpace`: over a connected base, a
-  bundle is orientable if and only if its orientation double cover is disconnected.
+* `TauCeti.VectorBundleOrientation.nonempty_iff_not_connectedSpace`: over a preconnected base,
+  a bundle is orientable if and only if its orientation double cover is not connected.
 * `TauCeti.VectorBundleOrientation.isEmpty_of_continuous_of_eq_deck`: a bundle is not orientable
   when a continuous family of fibre orientations over a preconnected space reaches both
   orientations of one fibre.
@@ -428,94 +429,6 @@ theorem finite_fiber (hι : Fintype.card ι = finrank ℝ F) (b : B) :
     (proj ⁻¹' {b} : Set (VectorBundleOrientationCover F E ι)).Finite :=
   Set.finite_of_ncard_ne_zero (by rw [ncard_fiber hι]; exact two_ne_zero)
 
-/-- Over a preconnected base, a clopen subset of the orientation double cover that is invariant
-under the deck involution is empty or the whole cover, provided `ι` has cardinality the rank of
-the bundle. -/
-theorem eq_empty_or_eq_univ_of_isClopen_of_forall_deck_mem [PreconnectedSpace B]
-    (hι : Fintype.card ι = finrank ℝ F)
-    {A : Set (VectorBundleOrientationCover F E ι)} (hA : IsClopen A)
-    (hdeck : ∀ p ∈ A, deck p ∈ A) : A = ∅ ∨ A = univ := by
-  -- `A` is a union of fibres, so its image in `B` is clopen: the projection is an open map.
-  have hsat (p q : VectorBundleOrientationCover F E ι) (h : q.proj = p.proj) (hp : p ∈ A) :
-      q ∈ A := by
-    rcases eq_or_eq_deck hι h with rfl | rfl
-    exacts [hp, hdeck p hp]
-  have hcompl : (proj '' A)ᶜ = proj '' Aᶜ := by
-    ext b
-    obtain ⟨p, rfl⟩ := surjective_proj (F := F) (E := E) hι b
-    simp only [mem_compl_iff, mem_image]
-    refine ⟨fun h ↦ ⟨p, fun hp ↦ h ⟨p, hp, rfl⟩, rfl⟩, ?_⟩
-    rintro ⟨q, hq, hqp⟩ ⟨r, hr, hrp⟩
-    exact hq (hsat r q (hqp.trans hrp.symm) hr)
-  have hopen := (isCoveringMap_proj (F := F) (E := E) hι).isOpenMap
-  have hclopen : IsClopen (proj '' A) :=
-    ⟨by rw [← isOpen_compl_iff, hcompl]; exact hopen _ hA.isClosed.isOpen_compl,
-      hopen _ hA.isOpen⟩
-  rcases isClopen_iff.1 hclopen with h | h
-  · exact .inl (image_eq_empty.1 h)
-  · refine .inr (eq_univ_of_forall fun p ↦ ?_)
-    obtain ⟨q, hq, hqp⟩ : p.proj ∈ proj '' A := h ▸ mem_univ _
-    exact hsat q p hqp.symm hq
-
-/-- Over a preconnected base, a nonempty proper clopen subset of the orientation double cover
-contains exactly one of the two points of each fibre, provided `ι` has cardinality the rank of
-the bundle. -/
-theorem deck_mem_iff_notMem_of_isClopen [PreconnectedSpace B]
-    (hι : Fintype.card ι = finrank ℝ F) {C : Set (VectorBundleOrientationCover F E ι)}
-    (hC : IsClopen C) (hC₀ : C.Nonempty) (hCuniv : C ≠ univ)
-    (p : VectorBundleOrientationCover F E ι) : deck p ∈ C ↔ p ∉ C := by
-  -- The points both of whose fibre points lie in `C`, or both outside `C`, form clopen
-  -- deck-invariant sets, which must be empty.
-  refine ⟨fun hp' hp ↦ ?_, fun hp ↦ ?_⟩
-  · rcases eq_empty_or_eq_univ_of_isClopen_of_forall_deck_mem hι
-      (hC.inter (hC.preimage deck.continuous))
-        (fun q hq ↦ ⟨hq.2, by simpa only [mem_preimage, deck_deck] using hq.1⟩) with h | h
-    · exact h.subset ⟨hp, hp'⟩
-    · exact hCuniv (eq_univ_of_univ_subset (h.symm.subset.trans inter_subset_left))
-  · rcases eq_empty_or_eq_univ_of_isClopen_of_forall_deck_mem hι
-        (hC.compl.inter (hC.compl.preimage deck.continuous))
-        (fun q hq ↦ ⟨hq.2, by simpa only [mem_preimage, deck_deck] using hq.1⟩) with h | h
-    · exact not_not.1 fun hp' ↦ h.subset ⟨hp, hp'⟩
-    · exact (hC₀.ne_empty (compl_univ_iff.1
-        (eq_univ_of_univ_subset (h.symm.subset.trans inter_subset_left)))).elim
-
-/-- Over a preconnected base, a nonempty proper clopen subset of the orientation double cover is
-the image of a continuous section, provided `ι` has cardinality the rank of the bundle. -/
-theorem exists_section_of_isClopen [PreconnectedSpace B] (hι : Fintype.card ι = finrank ℝ F)
-    {C : Set (VectorBundleOrientationCover F E ι)} (hC : IsClopen C) (hC₀ : C.Nonempty)
-    (hCuniv : C ≠ univ) :
-    ∃ s : B → VectorBundleOrientationCover F E ι,
-      Continuous s ∧ (∀ b, (s b).proj = b) ∧ range s = C := by
-  classical
-  have hdeck := deck_mem_iff_notMem_of_isClopen hι hC hC₀ hCuniv
-  -- Choose any point over `b`, and replace it by the other point of its fibre if it is not
-  -- in `C`.
-  let r := Function.surjInv (surjective_proj (F := F) (E := E) hι)
-  let s : B → VectorBundleOrientationCover F E ι := fun b ↦ if r b ∈ C then r b else deck (r b)
-  have hsC (b : B) : s b ∈ C := by
-    by_cases h : r b ∈ C
-    · simp only [s, h, ↓reduceIte]
-    · simpa only [s, h, ↓reduceIte] using (hdeck _).2 h
-  have hsproj (b : B) : (s b).proj = b := by
-    by_cases h : r b ∈ C
-    · simpa only [s, h, ↓reduceIte] using Function.surjInv_eq _ b
-    · simpa only [s, h, ↓reduceIte, proj_deck] using Function.surjInv_eq _ b
-  have hsunique (q) (hq : q ∈ C) : s q.proj = q := by
-    rcases eq_or_eq_deck hι (hsproj q.proj) with h | h
-    · exact h
-    · exact absurd (h ▸ hsC q.proj) ((hdeck q).1 · hq)
-  refine ⟨s, continuous_def.2 fun V hV ↦ ?_, hsproj, (range_subset_iff.2 hsC).antisymm
-    fun q hq ↦ ⟨q.proj, hsunique q hq⟩⟩
-  -- The preimage of an open set `V` is the image of the open set `V ∩ C` under the projection,
-  -- which is an open map.
-  have hpre : s ⁻¹' V = proj '' (V ∩ C) := by
-    ext b
-    refine ⟨fun hb ↦ ⟨s b, ⟨hb, hsC b⟩, hsproj b⟩, ?_⟩
-    rintro ⟨q, ⟨hqV, hqC⟩, rfl⟩
-    rwa [mem_preimage, hsunique q hqC]
-  rw [hpre]
-  exact (isCoveringMap_proj (F := F) (E := E) hι).isOpenMap _ (hV.inter hC.isOpen)
-
 /-- **Paths over a trivializing set stay in a sheet**: a path in the orientation double cover over
 the base set of a trivialization `e` of the atlas, starting in the sheet read as `ω`, stays in that
 sheet, provided `ι` has cardinality the rank of the bundle. -/
@@ -673,15 +586,15 @@ form a clopen set, provided `ι` has cardinality the rank of the bundle. -/
 theorem isClopen_setOf_orientation_eq (hι : Fintype.card ι = finrank ℝ F)
     (o : VectorBundleOrientation F E ι) :
     IsClopen {p : VectorBundleOrientationCover F E ι | p.orientation = o p.proj} := by
-  -- The complement consists of the points on the section given by `-o`.
-  have hcompl : {p : VectorBundleOrientationCover F E ι | p.orientation = o p.proj}ᶜ =
-      {p | p.orientation = (-o) p.proj} := by
-    ext ⟨b, o'⟩
-    rw [mem_compl_iff, ← o.deck_mem_setOf_orientation_eq_iff hι,
-      VectorBundleOrientationCover.deck_apply]
-    exact neg_eq_iff_eq_neg (G := Orientation ℝ (E b) ι)
-  exact ⟨isOpen_compl_iff.1 (hcompl ▸ (-o).isOpen_setOf_orientation_eq),
-    o.isOpen_setOf_orientation_eq⟩
+  -- These points are the image of the section given by `o`.
+  have hrange : {p : VectorBundleOrientationCover F E ι | p.orientation = o p.proj} =
+      range (o.coverSection hι) :=
+    Subset.antisymm
+      (fun ⟨b, _⟩ h ↦ ⟨b, VectorBundleOrientationCover.mk_eq_mk_iff.2 (Eq.symm h)⟩)
+      (range_subset_iff.2 fun _ ↦ rfl)
+  rw [hrange]
+  exact (VectorBundleOrientationCover.isCoveringMap_proj hι).isClopen_range_of_rightInverse
+    (o.coverSection hι).continuous (o.proj_coverSection hι)
 
 /-- **Reversed orientations along a connected family obstruct orientability.** Let `δ` be a
 continuous family of points of the orientation double cover, parametrized by a preconnected space,
@@ -835,28 +748,14 @@ theorem nonempty_iff_exists_homeomorph (hι : Fintype.card ι = finrank ℝ F) :
 
 variable [FiniteDimensional ℝ F]
 
-/-- Over a connected base, a bundle of rank `card ι` is orientable if and only if its orientation
-double cover is disconnected. -/
-theorem nonempty_iff_not_connectedSpace [ConnectedSpace B] (hι : Fintype.card ι = finrank ℝ F) :
+/-- Over a preconnected base, a bundle of rank `card ι` is orientable if and only if its
+orientation double cover is not connected. The base may be empty. -/
+theorem nonempty_iff_not_connectedSpace [PreconnectedSpace B] (hι : Fintype.card ι = finrank ℝ F) :
     Nonempty (VectorBundleOrientation F E ι) ↔
-      ¬ ConnectedSpace (VectorBundleOrientationCover F E ι) := by
-  obtain ⟨b₀⟩ := ‹ConnectedSpace B›.toNonempty
-  refine ⟨fun ⟨o⟩ hconn ↦ ?_, fun hnc ↦ ?_⟩
-  · -- The image of the section given by `o` is a nonempty proper clopen subset of the cover.
-    rcases isClopen_iff.1 (o.isClopen_setOf_orientation_eq hι) with h | h
-    · exact (h.subset (show (⟨b₀, o b₀⟩ : VectorBundleOrientationCover F E ι) ∈ _ from rfl)).elim
-    · have hmem : VectorBundleOrientationCover.deck
-          (⟨b₀, o b₀⟩ : VectorBundleOrientationCover F E ι) ∈
-          {p : VectorBundleOrientationCover F E ι | p.orientation = o p.proj} := h ▸ mem_univ _
-      exact Module.Ray.ne_neg_self (o b₀) hmem.symm
-  · -- A nonempty proper clopen subset of the cover is the image of a continuous section.
-    obtain ⟨p₀, -⟩ := VectorBundleOrientationCover.surjective_proj (F := F) (E := E) hι b₀
-    rw [connectedSpace_iff_clopen] at hnc
-    push Not at hnc
-    obtain ⟨C, hC, hC₀, hCuniv⟩ := hnc ⟨p₀⟩
-    obtain ⟨s, hs, hsproj, -⟩ :=
-      VectorBundleOrientationCover.exists_section_of_isClopen hι hC hC₀ hCuniv
-    exact (nonempty_iff_exists_section hι).2 ⟨s, hs, hsproj⟩
+      ¬ ConnectedSpace (VectorBundleOrientationCover F E ι) :=
+  (nonempty_iff_exists_section hι).trans
+    ((VectorBundleOrientationCover.isCoveringMap_proj (F := F) (E := E)
+      hι).exists_rightInverse_iff_not_connectedSpace (VectorBundleOrientationCover.ncard_fiber hι))
 
 end VectorBundleOrientation
 

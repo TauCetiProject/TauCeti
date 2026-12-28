@@ -9,7 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
-# Sums over an initial segment of the natural numbers, for evaluation by the kernel
+# Sums and products over an initial segment of the natural numbers, for evaluation by the kernel
 
 A statement about closed natural numbers that is checked by `decide +kernel` is evaluated by the
 kernel, and the cost of a loop is the number of reduction steps it takes per iteration. The sum
@@ -20,15 +20,18 @@ its underlying multiset and list, and the fold over that list.
 operation `Nat.add` itself, which the kernel evaluates on binary representations in one step. Each
 term then costs one unfolding of the recursor and one addition. Use `Nat.sumRange` in terms that
 the kernel evaluates; `Nat.sumRange_eq_sum_range` is a simp lemma that rewrites it to the sum over
-`Finset.range n`, which is the form to reason with.
+`Finset.range n`, which is the form to reason with. `Nat.prodRange` is the product in the same
+form, with `Nat.mul` in the step.
 
 ## Main definitions
 
 * `Nat.sumRange`: the sum `f 0 + ⋯ + f (n - 1)` of natural numbers, by recursion on `n`.
+* `Nat.prodRange`: the product `f 0 * ⋯ * f (n - 1)` of natural numbers, by recursion on `n`.
 
 ## Main results
 
 * `Nat.sumRange_eq_sum_range`: `Nat.sumRange f n = ∑ k ∈ Finset.range n, f k`.
+* `Nat.prodRange_eq_prod_range`: `Nat.prodRange f n = ∏ k ∈ Finset.range n, f k`.
 -/
 
 public section
@@ -58,5 +61,29 @@ theorem sumRange_eq_sum_range (f : ℕ → ℕ) (n : ℕ) :
   induction n with
   | zero => rw [sumRange_zero, Finset.sum_range_zero]
   | succ n ih => rw [sumRange_succ, ih, Finset.sum_range_succ]
+
+/-- **The product `f 0 * ⋯ * f (n - 1)`**, as the recursor of `ℕ` applied to `n` with `Nat.mul` in
+the step. This is `∏ k ∈ Finset.range n, f k` (`Nat.prodRange_eq_prod_range`) in a form that costs
+the kernel few reduction steps; use it in terms the kernel evaluates, and the product over
+`Finset.range n` everywhere else. -/
+@[expose]
+def prodRange (f : ℕ → ℕ) (n : ℕ) : ℕ :=
+  Nat.rec 1 (fun k acc ↦ Nat.mul acc (f k)) n
+
+/-- The empty product is one. -/
+theorem prodRange_zero (f : ℕ → ℕ) : prodRange f 0 = 1 :=
+  (rfl)
+
+/-- The product of `n + 1` factors is the product of the first `n` factors times `f n`. -/
+theorem prodRange_succ (f : ℕ → ℕ) (n : ℕ) : prodRange f (n + 1) = prodRange f n * f n :=
+  (rfl)
+
+/-- `Nat.prodRange f n` is the product of `f` over `Finset.range n`. -/
+@[simp]
+theorem prodRange_eq_prod_range (f : ℕ → ℕ) (n : ℕ) :
+    prodRange f n = ∏ k ∈ Finset.range n, f k := by
+  induction n with
+  | zero => rw [prodRange_zero, Finset.prod_range_zero]
+  | succ n ih => rw [prodRange_succ, ih, Finset.prod_range_succ]
 
 end Nat

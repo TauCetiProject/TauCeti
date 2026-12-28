@@ -38,6 +38,8 @@ upper tail in terms of Bennett's rate function.
 
 * `TauCeti.Probability.measureReal_ge_le_rpow_mul_exp_of_mgf_le`: the upper tail bound;
 * `TauCeti.Probability.measureReal_le_le_rpow_mul_exp_of_mgf_le`: the lower tail bound.
+* `TauCeti.Probability.mul_div_rpow_mul_exp_le_exp_neg`: both bounds in terms of the rate
+  `l - 1 - log l` of the ratio `l = m / t`.
 * `TauCeti.Probability.measureReal_ge_le_exp_neg_mul_bennettH_of_mgf_le`: the upper tail
   under a centred Poisson MGF bound.
 
@@ -67,6 +69,21 @@ private lemma exp_neg_log_div_mul_mul_exp_eq (hm : 0 < m) (ht : 0 < t) :
   congr 1
   field_simp
   ring
+
+/-- **The rate form of the Poisson-type Chernoff bound.** At mean `m = t l` and threshold `t`, the
+bound `(m / t)^t e^(t - m)` of `measureReal_ge_le_rpow_mul_exp_of_mgf_le` and
+`measureReal_le_le_rpow_mul_exp_of_mgf_le` is at most `e^(-t I_l)`, where `I_l = l - 1 - log l`;
+it is equal to it for `l > 0` or `t = 0`. -/
+theorem mul_div_rpow_mul_exp_le_exp_neg {l : ℝ} (hl : 0 ≤ l) (ht : 0 ≤ t) :
+    (t * l / t) ^ t * exp (t - t * l) ≤ exp (-(t * (l - 1 - log l))) := by
+  rcases ht.eq_or_lt with rfl | ht
+  · simp
+  rw [mul_div_cancel_left₀ _ ht.ne']
+  rcases hl.eq_or_lt with rfl | hl
+  · rw [zero_rpow ht.ne', zero_mul]
+    exact (exp_pos _).le
+  rw [rpow_def_of_pos hl, ← exp_add]
+  exact le_of_eq (congrArg exp (by ring))
 
 /-- **Chernoff bound, upper tail.** If the moment generating function of `X` is at most
 `exp (m (e^s - 1))` for every `s ≥ 0`, with `0 ≤ m ≤ t`, then

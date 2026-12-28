@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 public import TauCeti.GroupTheory.FinitelyPresentedGroup
-import TauCeti.GroupTheory.Index.Map
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Discretization
 public import TauCeti.NumberTheory.LocalField.Tame.Discrete.Basic
 
@@ -52,21 +50,8 @@ theorem isFinitelyPresented_quotient_map_ofWild (hΔ : Δ ≤ (weilToTameQuotien
     [Group.IsFinitelyPresented Δ] (P : Subgroup (wildInertiaSubgroup K))
     (hP : IsOpen (P : Set (wildInertiaSubgroup K))) [(P.map (ofWild Δ)).Normal] :
     Group.IsFinitelyPresented (WeilDiscretization Δ ⧸ P.map (ofWild Δ)) := by
-  have hN : P.map (ofWild Δ) ≤ (toTame Δ).ker :=
-    (Subgroup.map_le_range _ _).trans_eq (range_ofWild Δ)
-  let f := QuotientGroup.lift (P.map (ofWild Δ)) (toTame Δ) hN
-  have hf : Function.Surjective f :=
-    QuotientGroup.lift_surjective_of_surjective _ _ (toTame_surjective hΔ) hN
-  -- The kernel of `f` is the image of wild inertia, which is finite since `P` is open.
-  have : P.FiniteIndex := Field.absoluteGaloisGroup.finiteIndex_of_isOpen P hP
-  let g := (QuotientGroup.mk' (P.map (ofWild Δ))).comp (ofWild Δ)
-  have hker : f.ker = g.range := by
-    rw [QuotientGroup.ker_lift, ← range_ofWild, MonoidHom.map_range]
-  have : Finite f.ker := by
-    rw [hker]
-    exact (g.finite_range_of_le_ker (H := P) fun x hx ↦
-      (QuotientGroup.eq_one_iff _).2 (Subgroup.mem_map_of_mem _ hx)).to_subtype
-  exact Group.IsFinitelyPresented.of_ker hf
+  have := finite_ker_quotientToTame (Δ := Δ) hP
+  exact Group.IsFinitelyPresented.of_ker (quotientToTame_surjective P hΔ)
 
 /-- **`W_K⁰ / P` is finitely presented** for the discretization attached to an arithmetic Frobenius
 lift `φ` and an element `τ` of inertia outside wild inertia, and for each open subgroup `P` of wild
@@ -85,11 +70,6 @@ theorem isFinitelyPresented_quotient_of_tameGroupLift {φ : WeilGroup K}
       (TameGroup.lift (hφ.toTameQuotient_mul_toTameQuotient_mul_inv τ.property)).range :=
     Group.IsFinitelyPresented.equiv
       (MonoidHom.ofInjective (hφ.tameGroupLift_injective hτ))
-  refine isFinitelyPresented_quotient_map_ofWild ?_ P hP
-  rw [TameGroup.range_eq_closure, Subgroup.closure_le, Set.pair_subset_iff, TameGroup.lift_τ,
-    TameGroup.lift_arithFrob]
-  exact ⟨⟨inertiaToWeil K τ, by
-      rw [weilToTameQuotient_apply, weilToAbsolute_inertiaToWeil, toTameQuotient_apply]⟩,
-    ⟨φ, by rw [weilToTameQuotient_apply, toTameQuotient_apply]⟩⟩
+  exact isFinitelyPresented_quotient_map_ofWild (range_tameGroupLift_le hφ τ) P hP
 
 end TauCeti.ClassFieldTheory.WeilDiscretization

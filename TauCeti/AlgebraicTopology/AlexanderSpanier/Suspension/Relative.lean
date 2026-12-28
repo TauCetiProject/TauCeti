@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Excision
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Suspension.Basic
+public import TauCeti.Topology.Homotopy.RelativeCylinder
 
 /-!
 # The relative suspension isomorphism in Alexander–Spanier cohomology
@@ -15,7 +16,7 @@ Let `W` be a compact uniform space, for instance a compact metric space, and `D 
 subspace. The **relative cylinder** over `(W, D)` is the pair `(W × I, ∂)`, `I = [0, 1]`, whose
 boundary is
 
-`∂ = W × {0, 1} ∪ D × I` (`TauCeti.AlexanderSpanier.relativeCylinderBoundary`).
+`∂ = W × {0, 1} ∪ D × I` (`TauCeti.relativeCylinderBoundary`).
 
 This file proves the **relative suspension isomorphism** of Alexander–Spanier cohomology
 
@@ -73,31 +74,6 @@ namespace TauCeti.AlexanderSpanier
 
 variable {R : Type w} [CommRing R] {Λ : Type v} [Ring Λ] [Algebra R Λ]
 
-/-! ### The boundary of a relative cylinder -/
-
-section RelativeCylinderBoundary
-
-variable {W : Type u}
-
-/-- The **boundary of the relative cylinder** over a pair `(W, D)`: the subset
-`W × {0, 1} ∪ D × I` of the cylinder `W × I`. -/
-def relativeCylinderBoundary (D : Set W) : Set (W × I) :=
-  {p | p.2 = 0 ∨ p.2 = 1 ∨ p.1 ∈ D}
-
-@[simp]
-theorem mem_relativeCylinderBoundary {D : Set W} {p : W × I} :
-    p ∈ relativeCylinderBoundary D ↔ p.2 = 0 ∨ p.2 = 1 ∨ p.1 ∈ D :=
-  Iff.rfl
-
-/-- The boundary of the relative cylinder over a closed subspace is closed. -/
-theorem isClosed_relativeCylinderBoundary [TopologicalSpace W] {D : Set W} (hD : IsClosed D) :
-    IsClosed (relativeCylinderBoundary D) := by
-  simp only [relativeCylinderBoundary, Set.ofPred_or]
-  exact (isClosed_eq continuous_snd continuous_const).union
-    ((isClosed_eq continuous_snd continuous_const).union (hD.preimage continuous_fst))
-
-end RelativeCylinderBoundary
-
 /-! ### The relative suspension isomorphism -/
 
 section RelativeSuspension
@@ -113,17 +89,12 @@ private def lower : Set (relativeCylinderBoundary D) :=
 private def upper : Set (relativeCylinderBoundary D) :=
   {e | e.val.2 = 1}
 
-/-- The inclusion `w ↦ (w, t)` of `W` into the boundary of the relative cylinder, at an end
-`t ∈ {0, 1}`. -/
-private def endMap (t : I) (ht : t = 0 ∨ t = 1) : C(W, relativeCylinderBoundary D) :=
-  ⟨fun w ↦ ⟨(w, t), by rcases ht with rfl | rfl <;> simp⟩, by fun_prop⟩
-
 /-- The projection of the boundary of the relative cylinder to `W`. -/
 private def bdFst : C(relativeCylinderBoundary D, W) :=
   ContinuousMap.fst.comp (ContinuousMap.subtypeVal _)
 
-private lemma bdFst_comp_endMap (t : I) (ht : t = 0 ∨ t = 1) :
-    (bdFst D).comp (endMap D t ht) = ContinuousMap.id W :=
+private lemma bdFst_comp_relativeCylinderEnd (t : I) (ht : t = 0 ∨ t = 1) :
+    (bdFst D).comp (relativeCylinderEnd D t ht) = ContinuousMap.id W :=
   rfl
 
 private lemma cohomologyMap_bdFst_apply {n : ℕ} (α : cohomology R W Λ n) :
@@ -132,23 +103,25 @@ private lemma cohomologyMap_bdFst_apply {n : ℕ} (α : cohomology R W Λ n) :
         ((cohomologyMap R Λ ContinuousMap.fst n).hom α) :=
   cohomologyMap_comp_apply R Λ _ _ n α
 
-private lemma cohomologyMap_endMap_bdFst (t : I) (ht : t = 0 ∨ t = 1) {n : ℕ}
+private lemma cohomologyMap_relativeCylinderEnd_bdFst (t : I) (ht : t = 0 ∨ t = 1) {n : ℕ}
     (α : cohomology R W Λ n) :
-    (cohomologyMap R Λ (endMap D t ht) n).hom ((cohomologyMap R Λ (bdFst D) n).hom α) = α := by
-  rw [← cohomologyMap_comp_apply, bdFst_comp_endMap, cohomologyMap_id, ModuleCat.id_apply]
+    (cohomologyMap R Λ (relativeCylinderEnd D t ht) n).hom
+      ((cohomologyMap R Λ (bdFst D) n).hom α) = α := by
+  rw [← cohomologyMap_comp_apply, bdFst_comp_relativeCylinderEnd, cohomologyMap_id,
+    ModuleCat.id_apply]
 
 /-- The inclusion `w ↦ (w, 0)` of `W` into the bottom and the sides. -/
 private def bottomMap : C(W, lower D) :=
-  ⟨fun w ↦ ⟨endMap D 0 (.inl rfl) w, .inl rfl⟩, by fun_prop⟩
+  ⟨fun w ↦ ⟨relativeCylinderEnd D 0 (.inl rfl) w, .inl rfl⟩, by fun_prop⟩
 
 private lemma subtypeVal_comp_bottomMap :
-    (ContinuousMap.subtypeVal (lower D)).comp (bottomMap D) = endMap D 0 (.inl rfl) :=
+    (ContinuousMap.subtypeVal (lower D)).comp (bottomMap D) = relativeCylinderEnd D 0 (.inl rfl) :=
   rfl
 
 /-- The point `(w, (1 - s) t)` of the bottom and the sides, for `(w, t)` in it. -/
 private def squeeze (s : I) (e : lower D) : lower D :=
   ⟨⟨(e.val.val.1, ⟨(σ s : ℝ) * e.val.val.2, unitInterval.mul_mem (σ s).property
-      e.val.val.2.property⟩), by
+      e.val.val.2.property⟩), mem_relativeCylinderBoundary.2 <| by
     rcases e.property with h | h
     · exact .inl (Subtype.ext (by simp [h]))
     · exact .inr (.inr h)⟩, by
@@ -171,7 +144,7 @@ private def lowerHomotopy :
   map_one_left e := by
     ext
     · rfl
-    · simp [squeeze, bottomMap, endMap]
+    · simp [squeeze, bottomMap]
 
 variable {D}
 
@@ -185,7 +158,7 @@ private lemma isClosed_upper : IsClosed (upper D) :=
 variable (D) in
 /-- The inclusion `w ↦ (w, 1)` of `W` onto the top. -/
 private def topMap : C(W, upper D) :=
-  ⟨fun w ↦ ⟨endMap D 1 (.inr rfl) w, rfl⟩, by fun_prop⟩
+  ⟨fun w ↦ ⟨relativeCylinderEnd D 1 (.inr rfl) w, rfl⟩, by fun_prop⟩
 
 variable (D) in
 /-- The projection of the top onto `W`. -/
@@ -206,14 +179,11 @@ private lemma mapsTo_topFst : Set.MapsTo (topFst D) (upper D ↓∩ lower D) D :
   · exact absurd (x.property.symm.trans hx) one_ne_zero
   · exact hx
 
-private lemma mapsTo_endMap_one : Set.MapsTo (endMap D 1 (.inr rfl)) D (lower D) :=
+private lemma mapsTo_relativeCylinderEnd_one :
+    Set.MapsTo (relativeCylinderEnd D 1 (.inr rfl)) D (lower D) :=
   fun _ hw ↦ .inr hw
 
 variable [CompactSpace W]
-
-private lemma compactSpace_relativeCylinderBoundary (hD : IsClosed D) :
-    CompactSpace (relativeCylinderBoundary D) :=
-  isCompact_iff_compactSpace.1 (isClosed_relativeCylinderBoundary hD).isCompact
 
 private lemma compactSpace_lower (hD : IsClosed D) : CompactSpace (lower D) :=
   have := compactSpace_relativeCylinderBoundary hD
@@ -269,7 +239,7 @@ private def topIso (hD : IsClosed D) (n : ℕ) :
   excisionIsoOfIsClosed R Λ ((isClosed_lower hD).inter isClosed_upper).isCompact
       (isClosed_lower hD) isClosed_upper
       (Set.eq_univ_of_forall fun e ↦ by
-        rcases e.property with h | h | h
+        rcases mem_relativeCylinderBoundary.1 e.property with h | h | h
         · exact .inl (.inl h)
         · exact .inr h
         · exact .inl (.inr h)) n ≪≫
@@ -280,8 +250,8 @@ private def topIso (hD : IsClosed D) (n : ℕ) :
 
 private lemma topIso_hom (hD : IsClosed D) (n : ℕ) :
     (topIso R Λ hD n).hom =
-      homologyMap (relativeCochainComplexMap R Λ (lower D) D (endMap D 1 (.inr rfl))
-        mapsTo_endMap_one) n := by
+      homologyMap (relativeCochainComplexMap R Λ (lower D) D (relativeCylinderEnd D 1 (.inr rfl))
+        mapsTo_relativeCylinderEnd_one) n := by
   have := compactSpace_relativeCylinderBoundary hD
   have := compactSpace_upper hD
   rw [topIso, Iso.trans_hom, excisionIsoOfIsClosed_hom, relativeCohomologyIsoOfHomotopicWith_hom,
@@ -294,9 +264,9 @@ private lemma topIso_hom (hD : IsClosed D) (n : ℕ) :
 omit [CompactSpace W] in
 /-- A class of the boundary of the relative cylinder coming from the relative cohomology of the
 bottom and the sides restricts to zero on the bottom. -/
-private lemma cohomologyMap_endMap_zero_relativeCohomologyMap {n : ℕ}
+private lemma cohomologyMap_relativeCylinderEnd_zero_relativeCohomologyMap {n : ℕ}
     (b : relativeCohomology R Λ (lower D) n) :
-    (cohomologyMap R Λ (endMap D 0 (.inl rfl)) n).hom
+    (cohomologyMap R Λ (relativeCylinderEnd D 0 (.inl rfl)) n).hom
       ((relativeCohomologyMap R Λ (lower D) n).hom b) = 0 := by
   rw [← subtypeVal_comp_bottomMap, cohomologyMap_comp_apply,
     cohomologyMap_subtypeVal_relativeCohomologyMap_apply_eq_zero, map_zero]
@@ -314,9 +284,9 @@ private lemma bijective_connectingHom_comp_relativeCohomologyMap (hD : IsClosed 
     obtain ⟨a, ha⟩ := (ShortComplex.moduleCat_exact_iff _).1 (exact_connectingHom R Λ _ n) _ hc
     obtain ⟨w, rfl⟩ := cohomologyMap_fst_surjective n a
     have hw : w = 0 := by
-      have h := congrArg (cohomologyMap R Λ (endMap D 0 (.inl rfl)) n).hom ha
-      rwa [← cohomologyMap_bdFst_apply, cohomologyMap_endMap_bdFst,
-        cohomologyMap_endMap_zero_relativeCohomologyMap] at h
+      have h := congrArg (cohomologyMap R Λ (relativeCylinderEnd D 0 (.inl rfl)) n).hom ha
+      rwa [← cohomologyMap_bdFst_apply, cohomologyMap_relativeCylinderEnd_bdFst,
+        cohomologyMap_relativeCylinderEnd_zero_relativeCohomologyMap] at h
     rw [hw, map_zero, map_zero] at ha
     exact relativeCohomologyMap_lower_injective hD n (by rw [← ha, map_zero])
   · -- The relative class `z` maps to zero in the cylinder, so it is `δ b`; correcting `b` by a
@@ -327,17 +297,17 @@ private lemma bijective_connectingHom_comp_relativeCohomologyMap (hD : IsClosed 
       have h := cohomologyMap_subtypeVal_relativeCohomologyMap_apply_eq_zero R Λ
         (relativeCylinderBoundary D) z
       rw [← hw, ← cohomologyMap_bdFst_apply] at h
-      have h' := congrArg (cohomologyMap R Λ (endMap D 0 (.inl rfl)) (n + 1)).hom h
-      rw [cohomologyMap_endMap_bdFst, map_zero] at h'
+      have h' := congrArg (cohomologyMap R Λ (relativeCylinderEnd D 0 (.inl rfl)) (n + 1)).hom h
+      rw [cohomologyMap_relativeCylinderEnd_bdFst, map_zero] at h'
       rw [← hw, h', map_zero]
     obtain ⟨b, rfl⟩ := (ShortComplex.moduleCat_exact_iff _).1
       (exact_relativeCohomologyMap R Λ _ n) z hjz
-    set w := (cohomologyMap R Λ (endMap D 0 (.inl rfl)) n).hom b
+    set w := (cohomologyMap R Λ (relativeCylinderEnd D 0 (.inl rfl)) n).hom b
     obtain ⟨c, hc⟩ := (ShortComplex.moduleCat_exact_iff _).1
       (exact_cohomologyMap_subtypeVal R Λ (lower D) n)
       (b - (cohomologyMap R Λ (bdFst D) n).hom w) <| cohomologyMap_bottomMap_injective hD n <| by
         rw [← cohomologyMap_comp_apply, subtypeVal_comp_bottomMap, map_sub,
-          cohomologyMap_endMap_bdFst, sub_self, map_zero]
+          cohomologyMap_relativeCylinderEnd_bdFst, sub_self, map_zero]
     refine ⟨c, ?_⟩
     dsimp only at hc
     rw [LinearMap.comp_apply, hc, map_sub, cohomologyMap_bdFst_apply, ← ConcreteCategory.comp_apply,
@@ -354,7 +324,7 @@ private lemma topIso_inv_relativeCohomologyCup (hD : IsClosed D) {p q n : ℕ} (
   obtain ⟨c', rfl⟩ : ∃ c', (topIso R Λ hD q).hom.hom c' = c :=
     ⟨(topIso R Λ hD q).inv.hom c, Iso.inv_hom_id_apply _ _⟩
   rw [Iso.hom_inv_id_apply]
-  conv_lhs => rw [← cohomologyMap_endMap_bdFst D 1 (.inr rfl) α]
+  conv_lhs => rw [← cohomologyMap_relativeCylinderEnd_bdFst D 1 (.inr rfl) α]
   rw [topIso_hom hD, ← homologyMap_relativeCochainComplexMap_relativeCohomologyCup, ← topIso_hom hD,
     Iso.hom_inv_id_apply]
 

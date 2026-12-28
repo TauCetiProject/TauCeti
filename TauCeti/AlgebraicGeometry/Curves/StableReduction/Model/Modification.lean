@@ -10,9 +10,10 @@ public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
-import TauCeti.AlgebraicGeometry.Fibers.SchematicDensity
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Image
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
+import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
 /-!
 # Modifications of models
@@ -138,7 +139,7 @@ lemma flat_comp_toBase_of_range_genericι_subset_isoLocus : Flat (g ≫ M.toBase
   -- The lifted generic fibre is dense, so schematically dense in the reduced scheme `Z`.
   have : IsSchemeTheoreticallyDominant (g.liftOfRangeSubsetIsoLocus M.genericι hg) :=
     .of_isDominant _
-  exact Scheme.Hom.flat_of_isSchemeTheoreticallyDominant_of_flat_comp
+  exact Scheme.Hom.flat_of_isSchemeTheoreticallyDominant_of_flat_comp (fun _ ↦ inferInstance)
     (g.liftOfRangeSubsetIsoLocus M.genericι hg) _
 
 /-- **A modification of a model which is an isomorphism over the generic fibre is a model.** For
