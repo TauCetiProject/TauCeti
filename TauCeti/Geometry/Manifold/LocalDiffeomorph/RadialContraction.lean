@@ -32,6 +32,10 @@ diffeomorphic to the entire model space `E`
 a point therefore contains a small embedded ball, the image of an injective local diffeomorphism
 from any normed space of the same dimension
 (`TauCeti.exists_isLocalDiffeomorph_injective_apply_zero_eq`).
+
+Composing with the inverse contraction in one factor, a partial diffeomorphism to a product `V × E`
+restricts to one whose target is the product of a ball of `V` and the whole of `E`, up to a change
+of the coordinate in `E` alone (`PartialDiffeomorph.exists_target_eq_ball_prod_univ`).
 -/
 
 public section
@@ -193,5 +197,66 @@ theorem exists_isLocalDiffeomorph_injective_apply_zero_eq
       rw [← Φ.symm_apply_apply ⟨p, hpW⟩, hΦ]
       simp [Ψ]
     rw [Function.comp_apply, this]
+
+/-- **Partial diffeomorphisms onto a ball times a vector space.** Let `Φ` be a `C^n` partial
+diffeomorphism (`n ≤ ∞`) from a manifold to a product `V × E` of normed spaces, with `E`
+finite-dimensional, and let `x` be a point of its source. After restricting `Φ` and changing the
+coordinate in `E` by a `C^n` partial diffeomorphism `ρ` of `E` that fixes the coordinate of `x`, its
+target is the product of a ball of `V` and the whole of `E`. -/
+theorem _root_.PartialDiffeomorph.exists_target_eq_ball_prod_univ
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {E' H M : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H]
+    {I : ModelWithCorners ℝ E' H} [TopologicalSpace M] [ChartedSpace H M]
+    (Φ : PartialDiffeomorph I 𝓘(ℝ, V × E) M (V × E) n) (hn : n ≤ ∞) {x : M} (hx : x ∈ Φ.source) :
+    ∃ (Ψ : PartialDiffeomorph I 𝓘(ℝ, V × E) M (V × E) n)
+      (ρ : PartialDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) E E n) (r : ℝ),
+      0 < r ∧ x ∈ Ψ.source ∧ Ψ.source ⊆ Φ.source ∧
+        Ψ.target = Metric.ball (Φ x).1 r ×ˢ univ ∧ ρ (Φ x).2 = (Φ x).2 ∧
+        ∀ y ∈ Ψ.source, (Φ y).2 ∈ ρ.source ∧ Ψ y = ((Φ y).1, ρ (Φ y).2) := by
+  obtain ⟨⟨r, r'⟩, ⟨hr, hr'⟩, hball⟩ :=
+    (Metric.nhds_basis_ball.prod_nhds Euclidean.nhds_basis_ball).mem_iff.1
+      (Φ.open_target.mem_nhds (Φ.map_source hx))
+  let κ := radialContractionPartialDiffeomorph (Φ x).2 hn hr'
+  have hκs : κ.source = univ := radialContractionPartialDiffeomorph_source _ hn hr'
+  have hκt : κ.target = Euclidean.ball (Φ x).2 r' :=
+    radialContractionPartialDiffeomorph_target _ hn hr'
+  have hκx : κ (Φ x).2 = (Φ x).2 := radialContractionPartialDiffeomorph_self _ hn hr'
+  let Θ : OpenPartialHomeomorph (V × E) (V × E) :=
+    (OpenPartialHomeomorph.ofSet (Metric.ball (Φ x).1 r) Metric.isOpen_ball).prod
+      κ.symm.toOpenPartialHomeomorph
+  have hΘs : Θ.source = Metric.ball (Φ x).1 r ×ˢ Euclidean.ball (Φ x).2 r' := by
+    simp [Θ, hκt]
+  have hΘt : Θ.target = Metric.ball (Φ x).1 r ×ˢ univ := by
+    simp [Θ, hκs]
+  have hΘ : ContDiffOn ℝ n Θ Θ.source :=
+    contDiffOn_id.prodMap (contMDiffOn_iff_contDiffOn.1 κ.symm.contMDiffOn)
+  have hΘsymm : ContDiffOn ℝ n Θ.symm Θ.target :=
+    contDiffOn_id.prodMap (contMDiffOn_iff_contDiffOn.1 κ.contMDiffOn)
+  let Ξ := PartialDiffeomorph.ofOpenPartialHomeomorph Θ hΘ hΘsymm
+  have hΞ : Ξ.toPartialEquiv = Θ.toPartialEquiv :=
+    PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv Θ hΘ hΘsymm
+  have hs : (Φ.trans Ξ).source = Φ.source ∩ Φ ⁻¹' Θ.source := by
+    rw [PartialDiffeomorph.trans_source, hΞ]
+  refine ⟨Φ.trans Ξ, κ.symm, r, hr, ?_, ?_, ?_, ?_, fun y hy ↦ ?_⟩
+  · rw [hs, hΘs]
+    exact ⟨hx, Metric.mem_ball_self hr, Euclidean.mem_ball_self hr'⟩
+  · rw [hs]
+    exact inter_subset_left
+  · have hsymm : ⇑Ξ.symm = Prod.map id κ := by
+      ext1 z
+      rw [← PartialDiffeomorph.coe_toPartialEquiv_symm, hΞ]
+      -- The inverse of a product is the product of the inverses, by definition.
+      rfl
+    rw [PartialDiffeomorph.trans_target, hΞ, hΘt, inter_eq_left]
+    rintro ⟨a, b⟩ ⟨ha, -⟩
+    rw [mem_preimage, hsymm]
+    exact hball ⟨ha, hκt ▸ κ.map_source (hκs ▸ mem_univ b)⟩
+  · nth_rw 1 [← hκx]
+    exact κ.left_inv (hκs ▸ mem_univ _)
+  · rw [hs, hΘs] at hy
+    refine ⟨(hκt.symm ▸ hy.2.2 : (Φ y).2 ∈ κ.target), ?_⟩
+    rw [PartialDiffeomorph.coe_trans, Function.comp_apply, hΞ]
+    -- `Θ` is the product of the identity and `κ⁻¹`, by definition.
+    rfl
 
 end TauCeti
