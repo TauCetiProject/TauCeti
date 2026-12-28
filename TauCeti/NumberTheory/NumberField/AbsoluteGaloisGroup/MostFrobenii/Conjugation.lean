@@ -56,12 +56,10 @@ def FrobeniusDatum.map
     rw [HeightOneSpectrum.asIdeal_equivOfRingEquiv, ← Submodule.cardQuot_apply,
       Ideal.cardQuot_map_of_ringEquiv, Submodule.cardQuot_apply]
     exact y.prime_natCard
-  primeAbove := y.primeAbove.map (σ.integralClosureRingEquiv F).toRingHom
-  isMaximal_primeAbove := by
-    rw [RingEquiv.toRingHom_eq_coe]
-    exact Ideal.map_isMaximal_of_equiv _
+  primeAbove := y.primeAbove.map (σ.integralClosureRingEquiv (𝓞 F) (𝓞 F))
+  isMaximal_primeAbove := Ideal.map_isMaximal_of_equiv _
   under_primeAbove := by
-    rw [RingEquiv.under_map_integralClosureRingEquiv hσ, y.under_primeAbove,
+    rw [RingEquiv.under_map_integralClosureRingEquiv_ringOfIntegers hσ, y.under_primeAbove,
       HeightOneSpectrum.asIdeal_equivOfRingEquiv]
   frob := τ.conjAbsoluteGaloisGroup σ hσ y.frob
   isArithFrobAtIntegralPrime_inv_frob := by
@@ -82,7 +80,8 @@ theorem FrobeniusDatum.place_map
 theorem FrobeniusDatum.primeAbove_map
     (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F _ (τ x))
     (y : FrobeniusDatum F) :
-    (y.map τ σ hσ).primeAbove = y.primeAbove.map (σ.integralClosureRingEquiv F).toRingHom :=
+    (y.map τ σ hσ).primeAbove =
+      y.primeAbove.map (σ.integralClosureRingEquiv (𝓞 F) (𝓞 F)) :=
   (rfl)
 
 /-- The Frobenius element of the transported datum is the conjugate `σ s σ⁻¹`. -/

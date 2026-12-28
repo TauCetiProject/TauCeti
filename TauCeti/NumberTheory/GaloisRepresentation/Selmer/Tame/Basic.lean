@@ -122,7 +122,8 @@ theorem exists_evalCoinvariants_eq_zero_iff_explicitRes1_eq_zero_of_eq_or_eq_con
   rcases hv with rfl | rfl
   · exact ⟨true, Q, inferInstance, inferInstance, hgen, fun x ↦
       evalCoinvariants_eq_zero_iff_explicitRes1_eq_zero_at_place hM (hI Q) hgen x⟩
-  · set Q' := Q.map (c.integralClosureRingEquiv E).toRingHom
+  · set Q' : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E)) :=
+      Q.map (c.integralClosureRingEquiv (𝓞 E) (𝓞 E))
     have hQ'prime : Q'.IsPrime := Ideal.map_isPrime_of_equiv _
     have hQ'over : Q'.LiesOver P.conjPlace.asIdeal := by
       have h := RingEquiv.liesOver_map_integralClosureRingEquiv

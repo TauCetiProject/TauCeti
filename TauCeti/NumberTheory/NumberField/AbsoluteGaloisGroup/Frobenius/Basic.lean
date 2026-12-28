@@ -309,11 +309,11 @@ theorem IsArithFrobAtIntegralPrime.algAutCongr {E : Type*} [Field E]
     {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))}
     {φ : Field.absoluteGaloisGroup E} (hφ : IsArithFrobAtIntegralPrime φ Q) :
     IsArithFrobAtIntegralPrime (τ.algAutCongr c hc φ)
-      (Q.map (c.integralClosureRingEquiv E).toRingHom) := by
-  set cO := c.integralClosureRingEquiv E
-  set Q' := Q.map cO.toRingHom
+      (Q.map (c.integralClosureRingEquiv (𝓞 E) (𝓞 E))) := by
+  set cO := c.integralClosureRingEquiv (𝓞 E) (𝓞 E)
+  set Q' : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E)) := Q.map cO
   have hcard : Nat.card (𝓞 E ⧸ Q'.under (𝓞 E)) = Nat.card (𝓞 E ⧸ Q.under (𝓞 E)) := by
-    rw [RingEquiv.under_map_integralClosureRingEquiv hc Q]
+    rw [RingEquiv.under_map_integralClosureRingEquiv_ringOfIntegers hc Q]
     exact Nat.card_congr
       (Ideal.quotientEquiv (Q.under (𝓞 E)) _ (RingOfIntegers.mapRingEquiv τ) rfl).symm.toEquiv
   let φe : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E := φ
@@ -329,7 +329,8 @@ theorem IsArithFrobAtIntegralPrime.algAutCongr {E : Type*} [Field E]
   rw [hcard]
   have hmem : cO (MulSemiringAction.toAlgHom (𝓞 E) (integralClosure (𝓞 E) (AlgebraicClosure E))
       φe x - x ^ Nat.card (𝓞 E ⧸ Q.under (𝓞 E))) ∈ Q' :=
-    Ideal.mem_map_of_mem cO.toRingHom (hφ x)
+    Ideal.mem_map_of_mem (cO : integralClosure (𝓞 E) (AlgebraicClosure E) →+*
+      integralClosure (𝓞 E) (AlgebraicClosure E)) (hφ x)
   rw [map_sub, map_pow, ← hsmul] at hmem
   exact hmem
 

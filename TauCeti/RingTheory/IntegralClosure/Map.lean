@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 public import TauCeti.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.RingTheory.Ideal.PrimesOver.Transport
 
 /-!
 # Functoriality of integral closures
@@ -35,9 +36,17 @@ restricted map.
   an injective `f : A →ₐ[R] B`.
 * `TauCeti.isLocalRing_integralClosure_of_injective`: if the integral closure in `B` is local and
   `f` is injective, then the integral closure in `A` is local.
+* `RingHom.map_mem_integralClosure`, `RingEquiv.integralClosureRingEquiv`,
+  `RingEquiv.coe_integralClosureRingEquiv`, `RingEquiv.integralClosureRingEquiv_symm`,
+  `RingEquiv.integralClosureRingEquiv_refl`, `RingEquiv.integralClosureRingEquiv_trans`,
+  `RingEquiv.under_map_integralClosureRingEquiv`: a ring isomorphism between algebras over
+  `ℤ`-integral commutative rings restricts to their integral closures and transports contractions
+  of ideals along compatible base isomorphisms.
 -/
 
 public section
+
+section
 
 variable {R A B C : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing C] [Algebra R A]
   [Algebra R B] [Algebra R C]
@@ -164,3 +173,87 @@ theorem Ideal.exists_isPrime_comap_isIntegralClosure_map_eq
   ext x
   simpa [TauCeti.IsIntegralClosure.map, eS, eT, Ideal.mem_comap] using
     SetLike.ext_iff.mp hQP (eS x)
+
+end
+
+section RingEquiv
+
+/-- A ring homomorphism between algebras over `ℤ`-integral commutative rings carries the integral
+closure in the domain into the integral closure in the codomain. -/
+theorem RingHom.map_mem_integralClosure {A A' Ω Ω' : Type*} [CommRing A] [CommRing A']
+    [CommRing Ω] [CommRing Ω'] [Algebra A Ω] [Algebra A' Ω'] [Algebra.IsIntegral ℤ A]
+    (f : Ω →+* Ω') {x : Ω} (hx : x ∈ integralClosure A Ω) :
+    f x ∈ integralClosure A' Ω' := by
+  rw [mem_integralClosure_iff] at hx ⊢
+  exact (map_isIntegral_int f (isIntegral_trans (R := ℤ) _ hx)).tower_top
+
+namespace RingEquiv
+
+/-- A ring isomorphism `c : Ω ≃+* Ω'` between algebras over `ℤ`-integral commutative rings `A` and
+`A'` restricts to a ring isomorphism `integralClosure A Ω ≃+* integralClosure A' Ω'`. -/
+def integralClosureRingEquiv {Ω Ω' : Type*} [CommRing Ω] [CommRing Ω'] (c : Ω ≃+* Ω')
+    (A A' : Type*) [CommRing A] [CommRing A'] [Algebra A Ω] [Algebra A' Ω']
+    [Algebra.IsIntegral ℤ A] [Algebra.IsIntegral ℤ A'] :
+    integralClosure A Ω ≃+* integralClosure A' Ω' :=
+  c.restrict (integralClosure A Ω) (integralClosure A' Ω') fun x ↦
+    ⟨fun hx ↦ (c : Ω →+* Ω').map_mem_integralClosure hx, fun hx ↦ by
+      simpa only [RingHom.coe_coe, RingEquiv.symm_apply_apply] using
+        (c.symm : Ω' →+* Ω).map_mem_integralClosure (A' := A) hx⟩
+
+/-- `c.integralClosureRingEquiv A A'` acts on `integralClosure A Ω` as `c` acts on `Ω`. -/
+@[simp]
+theorem coe_integralClosureRingEquiv {Ω Ω' : Type*} [CommRing Ω] [CommRing Ω'] (c : Ω ≃+* Ω')
+    (A A' : Type*) [CommRing A] [CommRing A'] [Algebra A Ω] [Algebra A' Ω']
+    [Algebra.IsIntegral ℤ A] [Algebra.IsIntegral ℤ A'] (x : integralClosure A Ω) :
+    ((c.integralClosureRingEquiv A A' x : integralClosure A' Ω') : Ω') = c x :=
+  RingEquiv.restrict_apply_coe c _ _ _ x
+
+/-- The inverse of `c.integralClosureRingEquiv A A'` is `c.symm.integralClosureRingEquiv A' A`. -/
+@[simp]
+theorem integralClosureRingEquiv_symm {Ω Ω' : Type*} [CommRing Ω] [CommRing Ω'] (c : Ω ≃+* Ω')
+    (A A' : Type*) [CommRing A] [CommRing A'] [Algebra A Ω] [Algebra A' Ω']
+    [Algebra.IsIntegral ℤ A] [Algebra.IsIntegral ℤ A'] :
+    (c.integralClosureRingEquiv A A').symm = c.symm.integralClosureRingEquiv A' A := by
+  ext x
+  apply c.injective
+  rw [← c.coe_integralClosureRingEquiv A A', RingEquiv.apply_symm_apply,
+    c.symm.coe_integralClosureRingEquiv A' A, RingEquiv.apply_symm_apply]
+
+/-- `RingEquiv.integralClosureRingEquiv` sends the identity automorphism to the identity. -/
+@[simp]
+theorem integralClosureRingEquiv_refl (A Ω : Type*) [CommRing A] [CommRing Ω]
+    [Algebra A Ω] [Algebra.IsIntegral ℤ A] :
+    (RingEquiv.refl Ω).integralClosureRingEquiv A A = RingEquiv.refl _ := by
+  ext x
+  exact (RingEquiv.refl Ω).coe_integralClosureRingEquiv A A x
+
+/-- `RingEquiv.integralClosureRingEquiv` respects composition of ring isomorphisms. -/
+theorem integralClosureRingEquiv_trans {Ω Ω' Ω'' : Type*} [CommRing Ω] [CommRing Ω']
+    [CommRing Ω''] (c₁ : Ω ≃+* Ω') (c₂ : Ω' ≃+* Ω'') (A A' A'' : Type*)
+    [CommRing A] [CommRing A'] [CommRing A''] [Algebra A Ω] [Algebra A' Ω'] [Algebra A'' Ω'']
+    [Algebra.IsIntegral ℤ A] [Algebra.IsIntegral ℤ A'] [Algebra.IsIntegral ℤ A''] :
+    (c₁.trans c₂).integralClosureRingEquiv A A'' =
+      (c₁.integralClosureRingEquiv A A').trans (c₂.integralClosureRingEquiv A' A'') := by
+  ext x
+  simp
+
+/-- For compatible ring isomorphisms `τ : A ≃+* A'` and `c : Ω ≃+* Ω'` between algebras over
+`ℤ`-integral commutative rings, the contraction of `Q.map (c.integralClosureRingEquiv A A')` to
+`A'` is the image of `Q.under A` under `τ`. -/
+theorem under_map_integralClosureRingEquiv {A A' Ω Ω' : Type*} [CommRing A] [CommRing A']
+    [CommRing Ω] [CommRing Ω'] [Algebra A Ω] [Algebra A' Ω']
+    [Algebra.IsIntegral ℤ A] [Algebra.IsIntegral ℤ A']
+    {c : Ω ≃+* Ω'} {τ : A ≃+* A'}
+    (hc : ∀ x, c (algebraMap A Ω x) = algebraMap A' Ω' (τ x))
+    (Q : Ideal (integralClosure A Ω)) :
+    (Q.map (c.integralClosureRingEquiv A A' :
+        integralClosure A Ω →+* integralClosure A' Ω')).under A' =
+      (Q.under A).map (τ : A →+* A') :=
+  ((Q.liesOver_map_ringEquiv_iff _ _ _ (RingHom.ext fun x ↦ Subtype.ext <| by
+    simp only [RingHom.comp_apply, RingHom.coe_coe, Subalgebra.coe_algebraMap,
+      coe_integralClosureRingEquiv]
+    exact (hc x).symm)).mpr (Ideal.over_under Q)).over.symm
+
+end RingEquiv
+
+end RingEquiv

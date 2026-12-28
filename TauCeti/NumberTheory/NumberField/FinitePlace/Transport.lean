@@ -138,10 +138,11 @@ variable {E : Type*} [Field E] {Ω : Type*} [Field Ω] [Algebra E Ω] {c : Ω �
 theorem liesOver_map_integralClosureRingEquiv
     (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (τ x)) (Q : Ideal (integralClosure (𝓞 E) Ω))
     {v : HeightOneSpectrum (𝓞 E)} [Q.LiesOver v.asIdeal] :
-    (Q.map (c.integralClosureRingEquiv E).toRingHom).LiesOver
+    (Q.map (c.integralClosureRingEquiv (𝓞 E) (𝓞 E) :
+        integralClosure (𝓞 E) Ω →+* integralClosure (𝓞 E) Ω)).LiesOver
       (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv τ) v).asIdeal := by
   refine (Ideal.liesOver_iff _ _).mpr ?_
-  rw [under_map_integralClosureRingEquiv hc Q, ← Ideal.over_def Q v.asIdeal,
+  rw [under_map_integralClosureRingEquiv_ringOfIntegers hc Q, ← Ideal.over_def Q v.asIdeal,
     ← HeightOneSpectrum.asIdeal_equivOfRingEquiv]
 
 end RingEquiv
