@@ -10,7 +10,9 @@ public import TauCeti.Analysis.SierpinskiGasket.Neighbors
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.Process.Markov.Chain
 import TauCeti.Analysis.SierpinskiGasket.Renormalisation
+import TauCeti.Data.Nat.Cast.WithTop
 import TauCeti.Probability.MarkovChain.HitBefore
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # Excursions of the random walk on the Sierpiński gasket
@@ -31,22 +33,22 @@ cells at `x`. The proof here treats all cases at once by first-step analysis. Le
 of neighbours of `x` times the probability that the walk from `x` ends its excursion at time `k` in
 a given set, and let `S` and `O` be the sums of this probability over the starting points that are
 midpoints of the sides through `x`, and of the sides opposite `x`, of the cells of level `n` with a
-corner at `x`. These three sums, over one cell or two, satisfy a closed linear recursion in `k`,
-whose solution is geometric with ratio `3/4`.
+corner at `x`. These three sums, over one cell or two, satisfy a closed linear recursion in `k`.
+From one step to the next `S` is multiplied by `3/4` from the time `1` on, and `A` and `O` from the
+time `2` on.
 
 ## Main results
 
-* `TauCeti.SierpinskiGasket.integral_levelNetwork_walk`: one step of the walk averages a function
-  over the neighbours.
-* `TauCeti.SierpinskiGasket.markovChainLaw_hittingAfter_vertices_eq_add_two_and_mem`: the joint law
-  of the length of an excursion and of the point where it ends, and
-  `TauCeti.SierpinskiGasket.markovChainLaw_hittingAfter_vertices_eq_add_two_and_eq`: its value at a
-  neighbour of `x`.
-* `TauCeti.SierpinskiGasket.markovChainLaw_hittingAfter_vertices_eq_add_two` and
-  `TauCeti.SierpinskiGasket.markovChainLaw_stoppedValue_hittingAfter_vertices_mem`: the laws of the
-  length and of the end point. An excursion has at least two steps
-  (`TauCeti.SierpinskiGasket.ae_two_le_hittingAfter_vertices`) and is almost surely finite
-  (`TauCeti.SierpinskiGasket.ae_hittingAfter_vertices_ne_top`).
+* `integral_levelNetwork_walk`: one step of the walk averages a function over the neighbours.
+* `markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two_and_mem`: the joint law of the
+  length of an excursion and of the point where it ends, and
+  `markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two_and_eq`: its value at a neighbour
+  of `x`.
+* `markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two` and
+  `markovChainLaw_stoppedValue_hittingAfter_vertices_sdiff_singleton_mem`: the laws of the length
+  and of the end point. An excursion has at least two steps
+  (`ae_two_le_hittingAfter_vertices_sdiff_singleton`) and is almost surely finite
+  (`ae_hittingAfter_vertices_sdiff_singleton_ne_top`).
 
 ## References
 
@@ -78,11 +80,7 @@ theorem integral_levelNetwork_walk (n : ℕ) (f : Plane → ℝ) (x : ↥(vertic
     rw [← Finset.sum_filter, ← Finset.mul_sum, sum_filter_mem_edges_eq_sum_neighbors x.val g]
   have hweight : (levelNetwork n).weight x = (5 / 3) ^ n * (neighbors n x).card := by
     simpa [ElectricalNetwork.weight_def] using hsum fun _ ↦ 1
-  have hcard : 0 < (neighbors n x).card := by
-    by_cases hx : (x : Plane) ∈ vertices 0
-    · obtain ⟨i, hi⟩ := mem_vertices_zero.1 hx
-      simp [← hi]
-    · simp [card_neighbors_of_notMem_vertices_zero x.property hx]
+  have hcard : 0 < (neighbors n x).card := two_pos.trans_le (two_le_card_neighbors x.property)
   rw [(levelNetwork n).integral_walk (fun y ↦ f y) (by rw [hweight]; positivity), hsum, hweight]
   field_simp
 
@@ -90,9 +88,11 @@ theorem integral_levelNetwork_walk (n : ℕ) (f : Plane → ℝ) (x : ↥(vertic
 private theorem measureReal_levelNetwork_walk (n : ℕ) (x : ↥(vertices n)) (B : Set Plane) :
     ((levelNetwork n).walk x).real {y | (y : Plane) ∈ B} =
       ((neighbors n x).card : ℝ)⁻¹ * ∑ y ∈ neighbors n x, B.indicator 1 y := by
+  classical
   rw [← integral_levelNetwork_walk n (B.indicator 1) x,
     ← integral_indicator_one (toFinite _).measurableSet]
-  rfl
+  refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
+  simp only [indicator_apply, mem_ofPred_eq, Pi.one_apply]
 
 /-! ### The recursion -/
 
@@ -164,11 +164,7 @@ private theorem excursion_recursion {n : ℕ} {x : Plane} (hx : x ∈ vertices n
     ⟨mem_vertices_of_mem_neighbors (mem_neighbors_comm.1 hy),
       fun h ↦ notMem_neighbors_self n x (h ▸ hy)⟩
   set d : ℝ := ((neighbors n x).card : ℝ) with hd
-  have hd0 : d ≠ 0 := by
-    obtain ⟨w, i, hw⟩ := mem_vertices.1 hx
-    have : 0 < (cellsAt n x).card := Finset.card_pos.2 ⟨(w, i), by simpa [cellsAt] using hw⟩
-    rw [hd, card_neighbors_eq_two_mul_card_cellsAt]
-    positivity
+  have hd0 : d ≠ 0 := Nat.cast_ne_zero.2 (two_pos.trans_le (two_le_card_neighbors hx)).ne'
   have hdeg : ((neighbors (n + 1) x).card : ℝ) = d := by
     rw [Finset.card_eq_sum_ones, sum_neighbors_succ_eq_sum_wordMap_midpoint hx, hd,
       Finset.card_eq_sum_ones, sum_neighbors_eq_sum_wordMap]
@@ -253,8 +249,8 @@ private theorem measureReal_hittingAfter_eq_and_mem (hx : (x : Plane) ∈ vertic
 it reaches a vertex of level `n` other than `x`. The number of steps is `k + 2` with probability
 `(1/4) (3/4)^k`, and it is independent of the vertex reached, whose law is that of one step from
 `x` of the walk of level `n`. -/
-theorem markovChainLaw_hittingAfter_vertices_eq_add_two_and_mem (hx : (x : Plane) ∈ vertices n)
-    (k : ℕ) (B : Set Plane) :
+theorem markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two_and_mem
+    (hx : (x : Plane) ∈ vertices n) (k : ℕ) (B : Set Plane) :
     markovChainLaw (Measure.dirac x) (levelNetwork (n + 1)).walk
         {ω | Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {x}) 0 = (k + 2 : ℕ) ∧
           (ω (k + 2) : Plane) ∈ B} =
@@ -267,7 +263,7 @@ theorem markovChainLaw_hittingAfter_vertices_eq_add_two_and_mem (hx : (x : Plane
 
 /-- An excursion has at least two steps, since no two vertices of level `n` are neighbours at
 level `n + 1`. -/
-theorem ae_two_le_hittingAfter_vertices (hx : (x : Plane) ∈ vertices n) :
+theorem ae_two_le_hittingAfter_vertices_sdiff_singleton (hx : (x : Plane) ∈ vertices n) :
     ∀ᵐ ω : ℕ → ↥(vertices (n + 1)) ∂markovChainLaw (Measure.dirac x) (levelNetwork (n + 1)).walk,
       2 ≤ Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {x}) 0 := by
   have h := measureReal_hittingAfter_eq_and_mem hx univ
@@ -286,25 +282,27 @@ theorem ae_two_le_hittingAfter_vertices (hx : (x : Plane) ∈ vertices n) :
 /-- **The length of an excursion.** Run from a vertex `x` of level `n`, the walk of level `n + 1`
 first reaches a vertex of level `n` other than `x` after `k + 2` steps with probability
 `(1/4) (3/4)^k`, whatever `n` and `x` are. -/
-theorem markovChainLaw_hittingAfter_vertices_eq_add_two (hx : (x : Plane) ∈ vertices n) (k : ℕ) :
+theorem markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two
+    (hx : (x : Plane) ∈ vertices n) (k : ℕ) :
     markovChainLaw (Measure.dirac x) (levelNetwork (n + 1)).walk
         {ω | Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {x}) 0 = (k + 2 : ℕ)} =
       ENNReal.ofReal (1 / 4 * (3 / 4) ^ k) := by
-  simpa using markovChainLaw_hittingAfter_vertices_eq_add_two_and_mem hx k univ
+  simpa using markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two_and_mem hx k univ
 
 /-- **The neighbours are equally likely.** Run from a vertex `x` of level `n`, the walk of level
 `n + 1` first reaches a vertex of level `n` other than `x` after `k + 2` steps and at a given
 neighbour `z` of `x` at level `n` with probability `(1/4) (3/4)^k` divided by the number of
 neighbours. -/
-theorem markovChainLaw_hittingAfter_vertices_eq_add_two_and_eq {z : ↥(vertices (n + 1))}
-    (hz : (z : Plane) ∈ neighbors n x) (k : ℕ) :
+theorem markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two_and_eq
+    {z : ↥(vertices (n + 1))} (hz : (z : Plane) ∈ neighbors n x) (k : ℕ) :
     markovChainLaw (Measure.dirac x) (levelNetwork (n + 1)).walk
         {ω | Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {x}) 0 = (k + 2 : ℕ) ∧
           ω (k + 2) = z} =
       ENNReal.ofReal (1 / 4 * (3 / 4) ^ k) * ((neighbors n x).card : ℝ≥0∞)⁻¹ := by
   classical
   have hx := mem_vertices_of_mem_neighbors hz
-  have h := markovChainLaw_hittingAfter_vertices_eq_add_two_and_mem hx k ({(z : Plane)} : Set Plane)
+  have h := markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two_and_mem hx k
+    ({(z : Plane)} : Set Plane)
   simp only [mem_singleton_iff, SetLike.coe_eq_coe] at h
   rw [h]
   congr 1
@@ -337,8 +335,8 @@ private theorem measure_iUnion_hittingAfter_eq_add_two_and_mem (hx : (x : Plane)
       tsum_geometric_of_lt_one (by norm_num) (by norm_num)]
     norm_num
   rw [measure_iUnion]
-  · simp_rw [markovChainLaw_hittingAfter_vertices_eq_add_two_and_mem hx, ENNReal.tsum_mul_right,
-      hsum, one_mul]
+  · simp_rw [markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two_and_mem hx,
+      ENNReal.tsum_mul_right, hsum, one_mul]
   · intro j k hjk
     refine disjoint_left.2 fun ω hj hk ↦ hjk ?_
     simpa using hj.1.symm.trans hk.1
@@ -346,7 +344,7 @@ private theorem measure_iUnion_hittingAfter_eq_add_two_and_mem (hx : (x : Plane)
 
 /-- Run from a vertex `x` of level `n`, the walk of level `n + 1` almost surely reaches a vertex of
 level `n` other than `x`. -/
-theorem ae_hittingAfter_vertices_ne_top (hx : (x : Plane) ∈ vertices n) :
+theorem ae_hittingAfter_vertices_sdiff_singleton_ne_top (hx : (x : Plane) ∈ vertices n) :
     ∀ᵐ ω : ℕ → ↥(vertices (n + 1)) ∂markovChainLaw (Measure.dirac x) (levelNetwork (n + 1)).walk,
       Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {x}) 0 ≠ ⊤ := by
   have h := measure_iUnion_hittingAfter_eq_add_two_and_mem hx univ
@@ -361,8 +359,8 @@ theorem ae_hittingAfter_vertices_ne_top (hx : (x : Plane) ∈ vertices n) :
 /-- **One step of decimation.** Run from a vertex `x` of level `n`, the walk of level `n + 1` first
 reaches the vertices of level `n` other than `x` at a point whose law is that of one step from `x`
 of the walk of level `n`. -/
-theorem markovChainLaw_stoppedValue_hittingAfter_vertices_mem (hx : (x : Plane) ∈ vertices n)
-    (B : Set Plane) :
+theorem markovChainLaw_stoppedValue_hittingAfter_vertices_sdiff_singleton_mem
+    (hx : (x : Plane) ∈ vertices n) (B : Set Plane) :
     markovChainLaw (Measure.dirac x) (levelNetwork (n + 1)).walk
         {ω | (stoppedValue (fun k (ω : ℕ → ↥(vertices (n + 1))) ↦ ω k)
           (fun ω ↦ Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {x}) 0) ω : Plane) ∈
@@ -370,18 +368,19 @@ theorem markovChainLaw_stoppedValue_hittingAfter_vertices_mem (hx : (x : Plane) 
       (levelNetwork n).walk ⟨x, hx⟩ {y | (y : Plane) ∈ B} := by
   rw [← measure_iUnion_hittingAfter_eq_add_two_and_mem hx B]
   refine measure_congr (Filter.Eventually.set_eq ?_)
-  filter_upwards [ae_hittingAfter_vertices_ne_top hx, ae_two_le_hittingAfter_vertices hx]
-    with ω htop htwo
-  obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 htop
-  rw [← Nat.cast_withTop] at ht
-  rw [← ht] at htwo
+  filter_upwards [ae_hittingAfter_vertices_sdiff_singleton_ne_top hx,
+    ae_two_le_hittingAfter_vertices_sdiff_singleton hx] with ω htop htwo
+  obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast htop
+  rw [ht] at htwo
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.ofNat_le_cast.1 htwo)
-  have huntop : ((k + 2 : ℕ) : WithTop ℕ).untopA = k + 2 := WithTop.untopD_coe _ _
-  simp only [mem_iUnion, mem_ofPred_eq, stoppedValue, ← ht, huntop]
+  simp only [mem_iUnion, mem_ofPred_eq]
+  rw [stoppedValue_of_eq_natCast
+    (τ := fun ω : ℕ → ↥(vertices (n + 1)) ↦
+      Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {x}) 0) ht]
   constructor
-  · exact fun h ↦ ⟨k, rfl, h⟩
+  · exact fun h ↦ ⟨k, ht, h⟩
   · rintro ⟨j, hj, h⟩
-    obtain rfl : k = j := by simpa using hj
+    obtain rfl : k = j := by simpa using ht.symm.trans hj
     exact h
 
 end TauCeti.SierpinskiGasket

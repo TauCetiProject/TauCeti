@@ -261,6 +261,14 @@ theorem card_neighbors_of_notMem_vertices_zero {m : ℕ} {x : Plane} (hx : x ∈
     · rw [neighbors_succ_cellMap i haT fun j _ hj ↦ ha₀ (by simp [hj]),
         Finset.card_image_of_injective _ (cellMap_injective i), ih ha ha₀]
 
+/-- Every vertex has at least two neighbours. -/
+theorem two_le_card_neighbors {m : ℕ} {x : Plane} (hx : x ∈ vertices m) :
+    2 ≤ (neighbors m x).card := by
+  by_cases hx₀ : x ∈ vertices 0
+  · obtain ⟨i, rfl⟩ := mem_vertices_zero.1 hx₀
+    rw [card_neighbors_corner]
+  · simp [card_neighbors_of_notMem_vertices_zero hx hx₀]
+
 /-! ### Sums over neighbours -/
 
 /-- A sum over the neighbours of `x` in the level graph, as a sum over the finite set
@@ -297,6 +305,34 @@ theorem wordMap_corner_mem_neighbors (w : List (Fin 3)) {i j : Fin 3} (hij : i �
   · exact mem_neighbors.2 (mk_wordMap_corner_mem_edges w i)
   · exact mem_neighbors_comm.1 (mem_neighbors.2 (mk_wordMap_corner_mem_edges w j))
 
+/-- The four points of `neighbors_succ_wordMap_midpoint` are different. -/
+private theorem wordMap_corner_midpoint_distinct {m : ℕ} (w : Fin m → Fin 3) (i : Fin 3) :
+    sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 1)) ∉
+        ({sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 2)),
+          sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 2)) (corner i)),
+          sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner i) (corner (i + 1)))} :
+          Set Plane) ∧
+      sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 2)) ∉
+        ({sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 2)) (corner i)),
+          sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner i) (corner (i + 1)))} :
+          Set Plane) ∧
+      sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 2)) (corner i)) ≠
+        sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner i) (corner (i + 1))) := by
+  have e : i + 1 + 1 = i + 2 ∧ i + 1 + 2 = i ∧ i + 2 + 1 = i ∧ i + 2 + 2 = i + 1 := by
+    revert i
+    decide
+  have ne : i + 1 ≠ i + 2 := by simp
+  have hV (j : Fin 3) := mem_vertices.2 ⟨w, j, rfl⟩
+  have hq₁ := wordMap_midpoint_notMem_vertices w (i + 1)
+  have hq₂ := wordMap_midpoint_notMem_vertices w (i + 2)
+  have hq := (wordMap_midpoint_injective m).ne
+    (a₁ := (w, i + 1)) (a₂ := (w, i + 2)) (by simp)
+  simp only [e.1, e.2.1, e.2.2.1, e.2.2.2] at hq₁ hq₂ hq
+  simp only [mem_insert_iff, mem_singleton_iff, not_or]
+  exact ⟨⟨fun h ↦ ne (corner_injective (wordMap_injective _ h)),
+    fun h ↦ hq₁ (h ▸ hV _), fun h ↦ hq₂ (h ▸ hV _)⟩,
+    ⟨fun h ↦ hq₁ (h ▸ hV _), fun h ↦ hq₂ (h ▸ hV _)⟩, hq⟩
+
 /-- **The neighbours of a new vertex.** At level `m + 1`, the neighbours of the image `F_w(qᵢ)` of
 the midpoint `qᵢ` of the side opposite `pᵢ`, under a word `w` of length `m`, are the images of the
 ends `pᵢ₊₁` and `pᵢ₊₂` of that side and of the midpoints `qᵢ₊₁` and `qᵢ₊₂` of the two other
@@ -309,13 +345,9 @@ theorem neighbors_succ_wordMap_midpoint {m : ℕ} (w : Fin m → Fin 3) (i : Fin
         sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 2)) (corner i)),
         sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner i) (corner (i + 1)))} := by
   classical
-  have e : i + 1 + 1 = i + 2 ∧ i + 1 + 2 = i ∧ i + 2 + 1 = i ∧ i + 2 + 2 = i + 1 := by
-    revert i
-    decide
   have ne : i + 1 ≠ i ∧ i + 2 ≠ i ∧ i + 1 ≠ i + 2 := by
     revert i
     decide
-  have hV (j : Fin 3) := mem_vertices.2 ⟨w, j, rfl⟩
   -- `F_w (Fₐ pⱼ)` is a neighbour of `F_w (Fₐ pₖ)`, for each of the two subcells `a` through `qᵢ`.
   have key (a : Fin 3) {j k : Fin 3} (h : j ≠ k) :=
     wordMap_corner_mem_neighbors (List.ofFn w ++ [a]) h
@@ -332,19 +364,11 @@ theorem neighbors_succ_wordMap_midpoint {m : ℕ} (w : Fin m → Fin 3) (i : Fin
   refine (Finset.eq_of_subset_of_card_le ?_ ?_).symm
   · simp only [Finset.insert_subset_iff, Finset.singleton_subset_iff]
     exact ⟨h₁, h₂, h₃, h₄⟩
-  · have hq₁ := wordMap_midpoint_notMem_vertices w (i + 1)
-    have hq₂ := wordMap_midpoint_notMem_vertices w (i + 2)
-    have hq := (wordMap_midpoint_injective m).ne
-      (a₁ := (w, i + 1)) (a₂ := (w, i + 2)) (by simp)
-    simp only [e.1, e.2.1, e.2.2.1, e.2.2.2] at hq₁ hq₂ hq
+  · obtain ⟨ha, hb, hc⟩ := wordMap_corner_midpoint_distinct w i
     rw [card_neighbors_of_notMem_vertices_zero (wordMap_midpoint_mem_vertices_succ w i)
       fun h ↦ wordMap_midpoint_notMem_vertices w i (monotone_vertices (Nat.zero_le m) h),
-      Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_pair hq]
-    · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
-      exact ⟨fun h ↦ hq₁ (h ▸ hV _), fun h ↦ hq₂ (h ▸ hV _)⟩
-    · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
-      exact ⟨fun h ↦ ne.2.2 (corner_injective (wordMap_injective _ h)),
-        fun h ↦ hq₁ (h ▸ hV _), fun h ↦ hq₂ (h ▸ hV _)⟩
+      Finset.card_insert_of_notMem (by simpa using ha),
+      Finset.card_insert_of_notMem (by simpa using hb), Finset.card_pair hc]
 
 /-- A sum over the neighbours at level `m + 1` of the midpoint of a side of a cell of level `m`: the
 four points of `neighbors_succ_wordMap_midpoint` are different. -/
@@ -357,30 +381,9 @@ theorem sum_neighbors_succ_wordMap_midpoint {M : Type*} [AddCommMonoid M] {m : �
         f (sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 2)) (corner i))) +
         f (sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner i) (corner (i + 1)))) := by
   classical
-  have hcard := card_neighbors_of_notMem_vertices_zero (wordMap_midpoint_mem_vertices_succ w i)
-    fun h ↦ wordMap_midpoint_notMem_vertices w i (monotone_vertices (Nat.zero_le m) h)
-  rw [neighbors_succ_wordMap_midpoint] at hcard ⊢
-  -- Four listed points forming a set of four elements are different.
-  generalize sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 1)) = a at hcard ⊢
-  generalize sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 2)) = b at hcard ⊢
-  generalize sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 2)) (corner i)) = c
-    at hcard ⊢
-  generalize sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner i) (corner (i + 1))) = d
-    at hcard ⊢
-  have h₁ := Finset.card_le_two (a := c) (b := d)
-  have h₂ := Finset.card_insert_le b {c, d}
-  have ha : a ∉ ({b, c, d} : Finset Plane) := fun h ↦ by
-    rw [Finset.insert_eq_of_mem h] at hcard
-    omega
-  rw [Finset.card_insert_of_notMem ha] at hcard
-  have hb : b ∉ ({c, d} : Finset Plane) := fun h ↦ by
-    rw [Finset.insert_eq_of_mem h] at hcard
-    omega
-  rw [Finset.card_insert_of_notMem hb] at hcard
-  have hc : c ≠ d := by
-    rintro rfl
-    simp at hcard
-  rw [Finset.sum_insert ha, Finset.sum_insert hb, Finset.sum_pair hc, add_assoc, add_assoc]
+  obtain ⟨ha, hb, hc⟩ := wordMap_corner_midpoint_distinct w i
+  rw [neighbors_succ_wordMap_midpoint, Finset.sum_insert (by simpa using ha),
+    Finset.sum_insert (by simpa using hb), Finset.sum_pair hc, add_assoc, add_assoc]
 
 /-- A corner `pⱼ` of the subcell `a ≠ j` of a cell of level `m` is the midpoint of a side of that
 cell, so it is not a vertex of level `m`. -/
