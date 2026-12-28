@@ -73,7 +73,7 @@ theorem sum_sum_Icc_filter_ne_add_div_max_eq {K : Type*} [Field K] [CharZero K] 
   have hsum : ∑ b ∈ Icc 1 n, ((b : K) - 1) = n * (n - 1) / 2 := by
     rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range]
     simp [sum_range_natCast]
-  rw [TauCeti.sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt _ _
+  rw [sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt _ _
     fun i _ j _ ↦ by rw [add_comm, max_comm]]
   have hin (b : ℕ) (hb : b ∈ Icc 1 n) :
       ∑ a ∈ Icc 1 n with a < b, (a + b : K) / max a b = 3 * (b - 1) / 2 :=
@@ -92,7 +92,7 @@ theorem sum_sum_Icc_filter_ne_gcd_div_max_le (n : ℕ) :
       2 * n * Real.log n := by
   rcases n.eq_zero_or_pos with rfl | hn
   · simp
-  rw [TauCeti.sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt _ _
+  rw [sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt _ _
     fun i _ j _ ↦ by rw [gcd_comm, max_comm]]
   have hin (b : ℕ) (hb : b ∈ Icc 1 n) :
       ∑ a ∈ Icc 1 n with a < b, (gcd a b : ℝ) / max a b ≤ #b.divisors - 1 :=
