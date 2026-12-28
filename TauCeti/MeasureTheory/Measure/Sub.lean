@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
-# Removing one occurrence from a measure
+# Measure subtraction and removal of one occurrence
 
 Subtracting a Dirac measure removes one unit of mass at its location, leaving the measure
 unchanged elsewhere. The formulas here apply even if the location is absent or has infinite
@@ -34,6 +34,15 @@ open scoped ENNReal
 namespace MeasureTheory.Measure
 
 variable {X : Type*} [MeasurableSpace X]
+
+/-- Adding and then subtracting a σ-finite measure leaves the original measure unchanged. -/
+@[simp]
+theorem add_sub_cancel_of_sigmaFinite (μ ν : Measure X) [SigmaFinite ν] : μ + ν - ν = μ := by
+  refine ext_of_iUnion_eq_univ (iUnion_spanningSets ν) fun n ↦ ?_
+  have : IsFiniteMeasure (ν.restrict (spanningSets ν n)) :=
+    isFiniteMeasure_restrict.2 (measure_spanningSets_lt_top ν n).ne
+  rw [restrict_sub_eq_restrict_sub_restrict (measurableSet_spanningSets _ _),
+    restrict_add, Measure.add_sub_cancel]
 
 /-- Subtracting a dominated finite measure in measurable families is measurable. -/
 theorem _root_.Measurable.measure_sub {α : Type*} [MeasurableSpace α]

@@ -188,12 +188,7 @@ theorem pairSum_eq_lintegral_factorialMeasure (hμ : μ.IsIntegerValued) (f : X 
       (fun a _ ↦ a) = d := rfl
   have heq : μ.factorialMeasure 2 = ν := by
     rw [factorialMeasure_succ, he, Fintype.sum_unique, factorialMeasure_one,
-      map_map (measurable_finSnoc_apply_self _) hc, hdiag]
-    refine Measure.ext_of_iUnion_eq_univ (iUnion_spanningSets (μ.map d)) fun n ↦ ?_
-    have : IsFiniteMeasure ((μ.map d).restrict (spanningSets (μ.map d) n)) :=
-      ⟨by rw [restrict_apply_univ]; exact measure_spanningSets_lt_top _ _⟩
-    rw [restrict_sub_eq_restrict_sub_restrict (measurableSet_spanningSets _ _),
-      restrict_add, Measure.add_sub_cancel]
+      map_map (measurable_finSnoc_apply_self _) hc, hdiag, add_sub_cancel_of_sigmaFinite]
   rw [heq, hint]
   simp only [ht0, ht1]
 
