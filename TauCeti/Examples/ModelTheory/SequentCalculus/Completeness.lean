@@ -208,8 +208,10 @@ example (P : L.Relations 0) (q : L.Formula ℕ) :
   have hp : (P.formula Fin.elim0 : L.Formula ℕ).IsAtomic := IsAtomic.rel _ _
   simpa using hp.isLeast_height_peirce (fun _ => nofun) q 0
 
--- Reflexivity can close the right implication premise in one step.
-example (t : L.Term ℕ) (q : L.Formula ℕ) (c : ℕ) :
+/-- For a reflexive equation `p = (t = t)`, the least height of a derivation of Peirce's law
+is two at every cut rank bound. Reflexivity closes the right implication premise in one step. -/
+theorem _root_.FirstOrder.Language.Term.isLeast_height_peirce_equal_self
+    (t : L.Term ℕ) (q : L.Formula ℕ) (c : ℕ) :
     let p := t.equal t
     IsLeast {h | ∃ d : LKDerivation ∅ {((p ⟹ q) ⟹ p) ⟹ p},
       d.cutRank ≤ c ∧ d.height = h} 2 := by
