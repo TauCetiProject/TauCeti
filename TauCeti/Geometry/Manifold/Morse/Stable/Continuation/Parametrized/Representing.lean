@@ -301,15 +301,15 @@ variable [Countable ι] (h : IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ)
   (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
   (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
   (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
-  (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
-  (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
 
-include h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
+include h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ in
 /-- **Fundamental classes of the parametrized spaces**, relative to any subset `A` equal to the
 boundary written as the complement of the unbroken configurations. -/
 private theorem existsUnique_isFundamentalClassRel_of_compl_range_eq
     (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry Ψ)) (k : Type) [CommRing k]
     [Subsingleton kˣ] {x : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁}
+    (hdense₀ : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ z) (f₀ x) ⊆ closure (range c₀))
+    (hdense₁ : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ r) (f₁ w) ⊆ closure (range c₁))
     {A : Set (TopCat.of (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r))}
     (hA : (range (Subtype.val : ↥(hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r)ᶜ →
       TopCat.of (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r)))ᶜ = A) :
@@ -320,7 +320,7 @@ private theorem existsUnique_isFundamentalClassRel_of_compl_range_eq
   have := IsMorseSmale.compactSpace_morseParametrizedSpace Φ h₀ h₁ hf₀ hf₁
     (mfderiv_ne_zero_of_apply_eq hc₀) (mfderiv_ne_zero_of_apply_eq hc₁) x r
   have hB := IsMorseSmale.isClosed_morseParametrizedSpaceBoundary (Φ := Φ) (hf₁ := hf₁) hc₀ hc₁ h₀
-    h₁ hf₀ x r (hdense₀ x) fun y ↦ hdense₁ y r
+    h₁ hf₀ x r hdense₀ hdense₁
   obtain ⟨C⟩ := h.nonempty_chartedSpace_compl_morseParametrizedSpaceBoundary hΨΦ hf₀ hΨ hf₁ c₀ c₁
     (p := x) (r := r)
     (d := ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1).toNat)
@@ -329,25 +329,32 @@ private theorem existsUnique_isFundamentalClassRel_of_compl_range_eq
     (IsOpen.isOpenEmbedding_subtypeVal hB.isOpen_compl) (compl_compl _).symm
     (by
       rw [compl_range_subtypeVal_compl]
-      exact h.isCollared_morseParametrizedSpaceBoundary hΨΦ h0 h1 h₀ h₁ hf₀ hΨ hc₀ hc₁ (hdense₀ x)
-        fun y ↦ hdense₁ y r)
+      exact h.isCollared_morseParametrizedSpaceBoundary hΨΦ h0 h1 h₀ h₁ hf₀ hΨ hc₀ hc₁ hdense₀
+        hdense₁)
 
-include h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
+include h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ in
 /-- **Fundamental classes of the parametrized spaces.** Along a homotopy `Φ` agreeing on
 `[0, 1] × M` with a Morse–Smale homotopy `Ψ` of class `C¹` whose ends `Ψ 0` and `Ψ 1` are
-Morse–Smale maps, with levels dense between the critical values, and with coefficients in a
-commutative ring `k` whose only unit is `1`, such as `ZMod 2`, exactly one class of
+Morse–Smale maps, with levels dense between `f₀ x` and the critical values of `f₀` below it and
+between `f₁ r` and those of `f₁` above it, and with coefficients in a commutative ring `k` whose
+only unit is `1`, such as `ZMod 2`, exactly one class of
 `H_{ind x - ind r + 1}(H(x, r), ∂H(x, r); k)` generates the local homology at every unbroken
 configuration, in every dimension. -/
 theorem existsUnique_isFundamentalClassRel
     (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 (uncurry Ψ)) (k : Type) [CommRing k]
-    [Subsingleton kˣ] {x : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁} :
+    [Subsingleton kˣ] {x : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁}
+    (hdense₀ : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ z) (f₀ x) ⊆ closure (range c₀))
+    (hdense₁ : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ r) (f₁ w) ⊆ closure (range c₁)) :
     ∃! θ : ((TopPair.ofSubset (X := TopCat.of (hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r))
         (hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r)).cubicalChainComplex k).homology
         ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1).toNat,
       IsFundamentalClassRel θ :=
-  existsUnique_isFundamentalClassRel_of_compl_range_eq h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hdense₀
-    hdense₁ hΨ k compl_range_subtypeVal_compl
+  existsUnique_isFundamentalClassRel_of_compl_range_eq h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hΨ k hdense₀
+    hdense₁ compl_range_subtypeVal_compl
+
+variable
+  (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
+  (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
 
 omit [Countable ι] in
 include h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
@@ -793,7 +800,7 @@ private theorem exists_isRepresenting_compl_range :
       (hdense₀ x) (fun w ↦ hdense₁ w r) fun _ ↦ by omega).some
   -- The fundamental classes relative to the boundaries.
   choose θ hθ using fun x r ↦ (existsUnique_isFundamentalClassRel_of_compl_range_eq h hΨΦ h0 h1 h₀
-    h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hΨ₁ k (hA x r)).exists
+    h₁ hf₀ hc₀ hc₁ hΨ₁ k (hdense₀ x) (fun w ↦ hdense₁ w r) (hA x r)).exists
   exact ⟨θ, hθ, exists_isRepresenting_of_isFundamentalClassRel h hΨΦ h0 h1 h₀ h₁ hf₀ hc₀ hc₁ hdense₀
     hdense₁ hΨ k hB₀ hμ₀ hS₀ hB₁ hμ₁ hS₁ hC₀ hν₀ hT₀ hC₁ hν₁ hT₁ hA hθ⟩
 

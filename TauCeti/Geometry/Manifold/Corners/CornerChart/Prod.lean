@@ -164,14 +164,22 @@ theorem range_mfderiv_prodMap_comp_inr (h₀ : IsCornerChartAt I₀ χ₀ w₀ g
     (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁).toContinuousLinearMap
   let A₁ := (ContinuousLinearMap.snd ℝ _ _).comp
     (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁).toContinuousLinearMap
-  have hd₀ : HasMFDerivAt 𝓘(ℝ, (ι₀ → ℝ) × F₀) I₀ G₀ (A₀ 0) (mfderiv 𝓘(ℝ, (ι₀ → ℝ) × F₀) I₀ G₀ 0) :=
-    (h₀.contMDiffAt.mdifferentiableAt one_ne_zero).hasMFDerivAt
-  have hd₁ : HasMFDerivAt 𝓘(ℝ, (ι₁ → ℝ) × F₁) I₁ G₁ (A₁ 0) (mfderiv 𝓘(ℝ, (ι₁ → ℝ) × F₁) I₁ G₁ 0) :=
-    (h₁.contMDiffAt.mdifferentiableAt one_ne_zero).hasMFDerivAt
+  have hA₀ (v : F₀ × F₁) : A₀ (0, v) = (0, v.1) := by simp [A₀, Pi.zero_def]
+  have hA₁ (v : F₀ × F₁) : A₁ (0, v) = (0, v.2) := by simp [A₁, Pi.zero_def]
+  have hd₀ : HasMFDerivAt 𝓘(ℝ, (ι₀ → ℝ) × F₀) I₀ G₀ (A₀ 0)
+      (mfderiv 𝓘(ℝ, (ι₀ → ℝ) × F₀) I₀ G₀ 0) := by
+    rw [map_zero]
+    exact (h₀.contMDiffAt.mdifferentiableAt one_ne_zero).hasMFDerivAt
+  have hd₁ : HasMFDerivAt 𝓘(ℝ, (ι₁ → ℝ) × F₁) I₁ G₁ (A₁ 0)
+      (mfderiv 𝓘(ℝ, (ι₁ → ℝ) × F₁) I₁ G₁ 0) := by
+    rw [map_zero]
+    exact (h₁.contMDiffAt.mdifferentiableAt one_ne_zero).hasMFDerivAt
   have hd := ((hd₀.comp 0 A₀.hasMFDerivAt).prodMk (hd₁.comp 0 A₁.hasMFDerivAt)).mfderiv
   rw [← LinearMap.range_prodMap]
   refine congrArg LinearMap.range (LinearMap.ext fun v ↦ ?_)
-  exact congrArg (fun A : (ι₀ ⊕ ι₁ → ℝ) × (F₀ × F₁) →L[ℝ] E₀ × E₁ ↦ A (0, v)) hd
+  refine (congrArg (fun A : (ι₀ ⊕ ι₁ → ℝ) × (F₀ × F₁) →L[ℝ] E₀ × E₁ ↦ A (0, v)) hd).trans ?_
+  exact Prod.ext (congrArg (mfderiv 𝓘(ℝ, (ι₀ → ℝ) × F₀) I₀ G₀ 0) (hA₀ v))
+    (congrArg (mfderiv 𝓘(ℝ, (ι₁ → ℝ) × F₁) I₁ G₁ 0) (hA₁ v))
 
 end IsCornerChartAt
 

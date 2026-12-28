@@ -72,9 +72,9 @@ private theorem exists_isCornerChartAt_unitInterval_of_mem_Ioo {t : I} (ht : (t 
   · intro s
     simp [χ, A]
   · have hG := (A.hasFDerivAt (x := 0)).const_add (t : ℝ) |>.hasMFDerivAt.mfderiv
+    have hA (x : ℝ) : A (0, ℓ x) = x := by simp [A]
     exact LinearMap.range_eq_top.2 fun x ↦ ⟨ℓ x, (congrArg
-      (fun D : (ι → ℝ) × EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ ↦ D (0, ℓ x)) hG).trans
-        (ℓ.symm_apply_apply x)⟩
+      (fun D : (ι → ℝ) × EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ ↦ D (0, ℓ x)) hG).trans (hA x)⟩
 
 /-- The corner chart of the unit interval at an end `t`, with one depth coordinate: the distance
 to the end. -/

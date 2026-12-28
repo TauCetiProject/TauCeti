@@ -61,7 +61,7 @@ stratum of `(t, a)` is the product of the stratum of `a` with an interval when `
 a point when `t` is an end. So transversality along the strata is the Morse–Smale condition for the
 homotopy in the first case and for its end `Ψ 0` or `Ψ 1` in the second, and the fibre product is a
 corner ball
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_homeomorph_cornerBall_fiberProduct`).
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_homeomorph_cornerBall_fiberProduct_neg`).
 
 ## Main definitions
 
@@ -243,16 +243,8 @@ private theorem exists_homeomorph_cornerBall_breaks [Countable ι]
   have he (w' : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r') :
       (e.symm w').val = ((w'.val.1, w'.val.2.1), w'.val.2.2) := rfl
   obtain ⟨m, O, δ, χ, hm, hO, hwO, hδ, hχ⟩ :=
-    (h₁.neg hf₁).exists_homeomorph_cornerBall_fiberProduct hf₁.neg hc₁' (fun y ↦ by
-      rw [hr]
-      exact Ioo_neg_neg_subset_closure_range_neg
-        (hdense₁ (Set.equivOfEq criticalPoints_neg y))) (S := S) (w := e.symm w) (fun _ ↦ Iff.rfl)
-      (by rwa [he]) fun q hq ↦ by
-        rw [← hX₁.stableSet_eq_unstableSet_neg hf₁] at hq ⊢
-        exact ht₀ q hq
-  have hind := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-    r.property).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-  rw [← hr] at hind
+    h₁.exists_homeomorph_cornerBall_fiberProduct_neg hf₁ hc₁' (hr ▸ hdense₁) (S := S)
+      (w := e.symm w) (fun _ ↦ Iff.rfl) (by rwa [he]) ht₀
   rw [finrank_prod, finrank_euclideanSpace_fin, finrank_euclideanSpace_fin] at hm
   refine ⟨m, e.symm ⁻¹' O, δ, (e.symm.subtype fun _ ↦ Iff.rfl).trans χ, ?_,
     hO.preimage e.symm.continuous, hwO, hδ, fun w' ↦ ?_⟩
@@ -323,7 +315,18 @@ theorem exists_homeomorph_cornerBall_morseParametrizedSpace [Countable ι]
   obtain ⟨m, O, δ, χ, hm, hO, hwO, hδ, hχ⟩ := exists_homeomorph_cornerBall_breaks h hΨΦ h0 h1 h₀ h₁
     hf₀ hΨ hc₀ hdense₀ hdense₁ hc₁' (r' := r') rfl w
   let e := ((eI.sumCongr e₀).sumCongr e₁.symm).trans (Equiv.sumAssoc _ _ _)
-  have hχe (w') := congrArg Prod.fst (coe_cornerBallCongr_apply e δ (χ w')).symm
+  -- The depth coordinate at a corner index is that of `χ` at the corresponding end or break.
+  have hχe (w' : O) {i j} (hij : e.symm i = j) :
+      (χ w').val.1 j = 0 ↔ (χ.trans (cornerBallCongr e δ) w').val.1 i = 0 := by
+    simp only [Homeomorph.trans_apply, coe_cornerBallCongr_apply, Function.comp_apply, hij]
+  have heI (i) : e.symm (.inl i) = .inl (.inl ⟨i.val, hI.1 i.property⟩) := by
+    simp [e, eI, Subtype.ext_iff]
+  have he₀ (z) : e.symm (.inr (.inl z)) = .inl (.inr ⟨z.val,
+      (mem_range_morseParametrizedSpaceSourceComp_iff hc₀).1 z.property⟩) := by
+    simp [e, e₀, Subtype.ext_iff]
+  have he₁ (z) : e.symm (.inr (.inr z)) = .inr ⟨Set.equivOfEq criticalPoints_neg.symm z.val,
+      (mem_range_morseParametrizedSpaceTargetComp_iff hc₁).1 z.property⟩ := by
+    simp [e, e₁]
   refine ⟨m, O, δ, χ.trans (cornerBallCongr e δ), (Nat.card_congr e) ▸ hm, hO, hwO, hδ,
     fun w' hw' ↦ ⟨fun i hi ↦ ?_, fun z hz ↦ ?_, fun z hz ↦ ?_⟩,
     fun w' ↦ ⟨fun i ↦ ?_, fun z ↦ ?_, fun z ↦ ?_⟩⟩
@@ -332,11 +335,11 @@ theorem exists_homeomorph_cornerBall_morseParametrizedSpace [Countable ι]
       ((mem_range_morseParametrizedSpaceSourceComp_iff hc₀).1 hz))
   · exact (mem_range_morseParametrizedSpaceTargetComp_iff hc₁).2 ((hχ ⟨w', hw'⟩).1.2.2 _
       ((mem_range_morseParametrizedSpaceTargetComp_iff hc₁).1 hz))
-  · exact (hI.trans ((hχ w').2.1 (eI.symm i))).trans (Eq.congr (congrFun (hχe w') (.inl i)) rfl)
+  · exact (hI.trans ((hχ w').2.1 ⟨i.val, _⟩)).trans (hχe w' (heI i))
   · exact ((mem_range_morseParametrizedSpaceSourceComp_iff hc₀).trans
-      ((hχ w').2.2.1 (e₀.symm z))).trans (Eq.congr (congrFun (hχe w') (.inr (.inl z))) rfl)
+      ((hχ w').2.2.1 ⟨z.val, _⟩)).trans (hχe w' (he₀ z))
   · exact ((mem_range_morseParametrizedSpaceTargetComp_iff hc₁).trans
-      ((hχ w').2.2.2 (e₁ z))).trans (Eq.congr (congrFun (hχe w') (.inr (.inr z))) rfl)
+      ((hχ w').2.2.2 ⟨Set.equivOfEq criticalPoints_neg.symm z.val, _⟩)).trans (hχe w' (he₁ z))
 
 /-- Near every configuration the parametrized space is a corner ball of dimension
 `ind x - ind r + 1` whose faces are the boundary. -/

@@ -60,7 +60,7 @@ whose derivatives along the strata reach the tangent spaces of the unstable mani
 and `W^u_{-X₁}(q₁) = W^s_{X₁}(q₁)` containing the ends
 (`IsMorseSmale.exists_isCornerChartAt_morseLatourCell`). The Morse–Smale condition for `φ` at these
 points is transversality along the strata, so the fibre product is a corner ball
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_homeomorph_cornerBall_fiberProduct`).
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_homeomorph_cornerBall_fiberProduct_neg`).
 
 ## Main results
 
@@ -155,18 +155,11 @@ private theorem exists_homeomorph_cornerBall_breaks [Countable ι]
   obtain ⟨q₀, -, hq₀⟩ := exists_fst_morseLatourCell_mem_unstableSet hc₀ w.val.1
   -- The Morse–Smale condition is transversality along the strata.
   obtain ⟨m, O, δ, χ, hm, hO, hwO, hδ, hχ⟩ :=
-    (h₁.neg hf₁).exists_homeomorph_cornerBall_fiberProduct hf₁.neg hc₁' (fun y ↦ by
-      rw [hr]
-      exact Ioo_neg_neg_subset_closure_range_neg
-        (hdense₁ (Set.equivOfEq criticalPoints_neg y))) (fun _ ↦ mem_morseContinuationSpace)
-      (hχ₀.comp hφ') fun q₁ hq₁ ↦ by
-        rw [← hX₁.stableSet_eq_unstableSet_neg hf₁] at hq₁ ⊢
-        exact top_le_iff.1 ((isMorseSmaleMap_iff.1 h ⟨hq₀, hq₁⟩).ge.trans (sup_le_sup_right
+    h₁.exists_homeomorph_cornerBall_fiberProduct_neg hf₁ hc₁' (hr ▸ hdense₁)
+      (fun _ ↦ mem_morseContinuationSpace) (hχ₀.comp hφ') fun q₁ hq₁ ↦
+        top_le_iff.1 ((isMorseSmaleMap_iff.1 h ⟨hq₀, hq₁⟩).ge.trans (sup_le_sup_right
           ((Submodule.map_mono (ht₀ q₀ hq₀)).trans_eq
             (hχ₀.range_mfderiv_comp_comp_inr (hφ'.mdifferentiableAt one_ne_zero)).symm) _))
-  have hind := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-    r.property).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-  rw [← hr] at hind
   rw [finrank_euclideanSpace_fin] at hm
   refine ⟨m, O, δ, χ, ?_, hO, hwO, hδ, fun w' ↦ ?_⟩
   · rw [Nat.card_sum, Nat.card_eq_fintype_card, ← hr]
