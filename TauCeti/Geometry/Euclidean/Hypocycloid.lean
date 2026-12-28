@@ -14,7 +14,9 @@ import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
 import TauCeti.Analysis.Normed.Module.FilledHull
+import TauCeti.Analysis.SpecialFunctions.Pow.CubeRoot
 import TauCeti.LinearAlgebra.Complex.Finrank
+import TauCeti.Topology.MetricSpace.ProperSpace
 
 /-!
 # Hypocycloids
@@ -75,10 +77,6 @@ theorem hypocycloidMap_apply (n : ℕ) (z : ℂ) :
 private theorem natCast_sub_one_ne_zero (hn : n ≠ 1) : (n : ℂ) - 1 ≠ 0 :=
   sub_ne_zero.mpr (mod_cast hn)
 
-private theorem norm_natCast_sub_one (hn : n ≠ 0) : ‖(n : ℂ) - 1‖ = n - 1 := by
-  have h1 := Nat.one_le_iff_ne_zero.mpr hn
-  rw [← Nat.cast_one, ← Nat.cast_sub h1, norm_natCast, Nat.cast_sub h1, Nat.cast_one]
-
 /-- The derivative of `Φ_n` at `z ≠ 0` is `1 - z⁻ⁿ`. -/
 theorem hasStrictDerivAt_hypocycloidMap (hn : n ≠ 1) (hz : z ≠ 0) :
     HasStrictDerivAt (hypocycloidMap n) (1 - (z ^ n)⁻¹) z := by
@@ -119,8 +117,9 @@ theorem hypocycloidMap_of_pow_eq_one (hn : n ≠ 1) (hz : z ^ n = 1) :
 /-- The cusps lie on the circle of radius `n / (n - 1)` about `0`. -/
 theorem norm_hypocycloidMap_of_pow_eq_one (hn : 2 ≤ n) (hz : z ^ n = 1) :
     ‖hypocycloidMap n z‖ = n / (n - 1) := by
-  rw [hypocycloidMap_of_pow_eq_one (by omega) hz, norm_mul, norm_div,
-    norm_natCast_sub_one (by omega), norm_natCast, norm_eq_one_of_pow_eq_one hz (by omega), mul_one]
+  have h1 : (1 : ℝ) ≤ n := mod_cast (by omega : 1 ≤ n)
+  rw [hypocycloidMap_of_pow_eq_one (by omega) hz, norm_mul, norm_div, norm_natCast,
+    ← ofReal_natCast, norm_ofReal_sub_one h1, norm_eq_one_of_pow_eq_one hz (by omega), mul_one]
 
 /-! ## Injectivity on the closed exterior of the unit disc -/
 
@@ -192,6 +191,11 @@ noncomputable def hypocycloid (n : ℕ) : Set ℂ := hypocycloidMap n '' sphere 
 
 theorem hypocycloid_def (n : ℕ) : hypocycloid n = hypocycloidMap n '' sphere 0 1 := (rfl)
 
+/-- The points of `H_n` are the values of `Φ_n` on the unit circle. -/
+@[simp]
+theorem mem_hypocycloid_iff : w ∈ hypocycloid n ↔ ∃ z, ‖z‖ = 1 ∧ hypocycloidMap n z = w := by
+  simp [hypocycloid_def]
+
 theorem hypocycloidMap_mem_hypocycloid (n : ℕ) (hz : ‖z‖ = 1) :
     hypocycloidMap n z ∈ hypocycloid n :=
   mem_image_of_mem _ (mem_sphere_zero_iff_norm.mpr hz)
@@ -204,7 +208,7 @@ theorem hypocycloidMap_exp_mul_I (n : ℕ) (t : ℝ) :
     hypocycloidMap n (exp (t * I)) = exp (t * I) + exp (-((n - 1) * t * I)) / (n - 1) := by
   rw [hypocycloidMap_apply, ← exp_intCast_mul]
   push_cast
-  ring_nf
+  rw [show (1 - (n : ℂ)) * (t * I) = -((n - 1) * t * I) by ring]
 
 /-- The hypocycloid is the closed curve `t ↦ Φ_n(exp(it))`. -/
 theorem hypocycloid_eq_range (n : ℕ) :
@@ -238,18 +242,23 @@ noncomputable def hypocycloidRegion (n : ℕ) : Set ℂ := (hypocycloidMap n '' 
 theorem hypocycloidRegion_def (n : ℕ) :
     hypocycloidRegion n = (hypocycloidMap n '' {z | 1 < ‖z‖})ᶜ := (rfl)
 
+/-- The points of `P_n` are those that `Φ_n` does not take on `|z| > 1`. -/
+theorem mem_hypocycloidRegion_iff :
+    w ∈ hypocycloidRegion n ↔ ∀ z, 1 < ‖z‖ → hypocycloidMap n z ≠ w := by
+  simp [hypocycloidRegion_def]
+
 /-- On the closed exterior of the unit disc, `Φ_n` moves each point by at most `1 / (n - 1)`. -/
 theorem norm_hypocycloidMap_sub_self_le (hn : n ≠ 0) (hz : 1 ≤ ‖z‖) :
     ‖hypocycloidMap n z - z‖ ≤ 1 / (n - 1) := by
-  have h1 : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr hn
-  rw [hypocycloidMap_apply, add_sub_cancel_left, norm_div, norm_zpow, norm_natCast_sub_one hn]
+  have h1 : (1 : ℝ) ≤ n := mod_cast Nat.one_le_iff_ne_zero.mpr hn
+  rw [hypocycloidMap_apply, add_sub_cancel_left, norm_div, norm_zpow, ← ofReal_natCast,
+    norm_ofReal_sub_one h1]
   gcongr
-  · exact sub_nonneg.mpr (mod_cast h1)
-  · exact zpow_le_one_of_nonpos₀ hz (by omega)
+  exact zpow_le_one_of_nonpos₀ hz (by omega)
 
 /-- On the closed exterior of the unit disc, `‖Φ_n(z)‖ ≥ ‖z‖ - 1 / (n - 1)`. In particular `Φ_n`
 tends to infinity at infinity. -/
-theorem norm_sub_le_norm_hypocycloidMap (hn : n ≠ 0) (hz : 1 ≤ ‖z‖) :
+theorem sub_le_norm_hypocycloidMap (hn : n ≠ 0) (hz : 1 ≤ ‖z‖) :
     ‖z‖ - 1 / (n - 1) ≤ ‖hypocycloidMap n z‖ := by
   have h := norm_sub_norm_le z (hypocycloidMap n z)
   rw [norm_sub_rev] at h
@@ -264,7 +273,7 @@ theorem lt_norm_hypocycloidMap (hn : n ≠ 0) (hz : 1 < ‖z‖) :
     · simp [← h]
     · have : (n : ℝ) - 1 ≠ 0 := (sub_pos.mpr h).ne'
       exact le_of_eq (by field_simp; ring)
-  linarith [norm_sub_le_norm_hypocycloidMap hn hz.le]
+  linarith [sub_le_norm_hypocycloidMap hn hz.le]
 
 private theorem exterior_eq : {z : ℂ | 1 < ‖z‖} = (closedBall 0 1)ᶜ := by ext; simp
 
@@ -281,7 +290,7 @@ theorem isClosed_image_hypocycloidMap (hn : n ≠ 0) {S : Set ℂ} (hS : IsClose
   have hprop : IsProperMap (S.domRestrict (hypocycloidMap n)) := by
     refine isProperMap_iff_tendsto_cocompact.mpr ⟨hcont, ?_⟩
     rw [← cobounded_eq_cocompact (α := ℂ), ← tendsto_norm_atTop_iff_cobounded]
-    exact tendsto_atTop_mono (fun z ↦ norm_sub_le_norm_hypocycloidMap hn (hS1 z.prop))
+    exact tendsto_atTop_mono (fun z ↦ sub_le_norm_hypocycloidMap hn (hS1 z.prop))
       (tendsto_atTop_add_const_right _ _
         (tendsto_norm_cocompact_atTop.comp hS.isClosedEmbedding_subtypeVal.tendsto_cocompact))
   simpa [range_domRestrict] using hprop.isClosed_range
@@ -319,7 +328,7 @@ theorem image_hypocycloidMap_eq_compl_filledHull (hn : 3 ≤ n) :
     rcases le_or_gt ‖z‖ 1 with hz | hz
     · exact hz.trans (le_max_left _ _)
     · refine le_max_of_le_right ?_
-      linarith [norm_sub_le_norm_hypocycloidMap (n := n) (by omega) hz.le,
+      linarith [sub_le_norm_hypocycloidMap (n := n) (by omega) hz.le,
         hR _ (mem_image_of_mem _ hz)]
   · exact Disjoint.image (disjoint_left.mpr fun z (hz : 1 < ‖z‖) hz' ↦
       hz.ne' (mem_sphere_zero_iff_norm.mp hz')) (hypocycloidMap_injOn hn) hext hcirc
@@ -364,7 +373,8 @@ theorem isJordanDomain_interior_hypocycloidRegion (hn : 3 ≤ n) :
 theorem ball_subset_interior_hypocycloidRegion (hn : n ≠ 0) :
     ball 0 (((n : ℝ) - 2) / (n - 1)) ⊆ interior (hypocycloidRegion n) := by
   refine interior_maximal ?_ isOpen_ball
-  rintro w hw ⟨z, hz, rfl⟩
+  refine fun w hw ↦ mem_hypocycloidRegion_iff.mpr ?_
+  rintro z hz rfl
   exact (mem_ball_zero_iff.mp hw).not_gt (lt_norm_hypocycloidMap hn hz)
 
 /-- For `n ≥ 3`, the point `0` is interior to the region. -/
@@ -375,7 +385,7 @@ theorem zero_mem_interior_hypocycloidRegion (hn : 3 ≤ n) :
     (mem_ball_self (div_pos (by linarith) (by linarith)))
 
 /-- For `n ≥ 3`, the interior of the region is the component of `0` in the complement of the
-hypocycloid; this component is bounded. -/
+hypocycloid. The region is compact by `TauCeti.isCompact_hypocycloidRegion`. -/
 theorem connectedComponentIn_compl_hypocycloid_zero (hn : 3 ≤ n) :
     connectedComponentIn (hypocycloid n)ᶜ 0 = interior (hypocycloidRegion n) := by
   have h0 := zero_mem_interior_hypocycloidRegion hn
@@ -389,10 +399,7 @@ theorem image_hypocycloidRegion_eq_filledHull (hn : 3 ≤ n) (c : ℂ) {l : ℂ}
       filledHull ((fun z ↦ c + l * z) '' hypocycloid n) := by
   let e : ℂ ≃ₜ ℂ := (Homeomorph.mulLeft₀ l hl).trans (Homeomorph.addLeft c)
   have he : (fun z ↦ c + l * z) = e := by ext; simp [e]
-  have hbdd (f : ℂ ≃ₜ ℂ) {s : Set ℂ} (hs : IsBounded s) : IsBounded (f '' s) :=
-    (hs.isCompact_closure.image f.continuous).isBounded.subset (image_mono subset_closure)
-  rw [hypocycloidRegion_eq_filledHull hn, he, e.image_filledHull fun s ↦ ⟨fun h ↦ ?_, hbdd e⟩]
-  simpa [image_image] using hbdd e.symm h
+  rw [hypocycloidRegion_eq_filledHull hn, he, e.image_filledHull fun _ ↦ e.isBounded_image_iff]
 
 /-! ## The deltoid and the astroid -/
 
@@ -437,13 +444,6 @@ private theorem abs_pow_three_rpow (x : ℝ) : |x ^ 3| ^ (2 / 3 : ℝ) = x ^ 2 :
     ← Real.rpow_natCast]
   norm_num
 
-private theorem exists_pow_three_eq (x : ℝ) : ∃ a : ℝ, a ^ 3 = x := by
-  have h {y : ℝ} (hy : 0 ≤ y) : (y ^ (3⁻¹ : ℝ)) ^ 3 = y := by
-    exact_mod_cast Real.rpow_inv_natCast_pow hy three_ne_zero
-  rcases le_total 0 x with hx | hx
-  · exact ⟨_, h hx⟩
-  · exact ⟨-(-x) ^ (3⁻¹ : ℝ), by rw [Odd.neg_pow (by decide), h (neg_nonneg.mpr hx), neg_neg]⟩
-
 /-- **The equation of the astroid**: the hypocycloid with four cusps, scaled by `3/4`, is the curve
 `|x|^(2/3) + |y|^(2/3) = 1`. -/
 theorem image_hypocycloid_four_eq :
@@ -453,19 +453,17 @@ theorem image_hypocycloid_four_eq :
     rw [← pow_eq_one_iff_of_nonneg (norm_nonneg z) two_ne_zero, Complex.sq_norm, normSq_apply,
       sq, sq]
   ext z
-  simp only [hypocycloid_def, image_image, mem_image, mem_ofPred_eq]
+  simp only [mem_image, mem_hypocycloid_iff, mem_ofPred_eq]
   constructor
-  · rintro ⟨u, hu, rfl⟩
-    rw [mem_sphere_zero_iff_norm] at hu
+  · rintro ⟨_, ⟨u, hu, rfl⟩, rfl⟩
     have h := hypocycloidMap_four_of_norm_eq_one hu
     rw [← mk_eq_add_mul_I] at h
     rw [h, abs_pow_three_rpow, abs_pow_three_rpow, (hnorm u).mp hu]
   · intro hz
-    obtain ⟨a, ha⟩ := exists_pow_three_eq z.re
-    obtain ⟨b, hb⟩ := exists_pow_three_eq z.im
-    rw [← ha, ← hb, abs_pow_three_rpow, abs_pow_three_rpow] at hz
-    have hu : ‖(⟨a, b⟩ : ℂ)‖ = 1 := (hnorm _).mpr hz
-    refine ⟨⟨a, b⟩, mem_sphere_zero_iff_norm.mpr hu, ?_⟩
-    rw [hypocycloidMap_four_of_norm_eq_one hu, ha, hb, re_add_im]
+    rw [← pow_three_cubeRoot z.re, ← pow_three_cubeRoot z.im, abs_pow_three_rpow,
+      abs_pow_three_rpow] at hz
+    have hu : ‖(⟨cubeRoot z.re, cubeRoot z.im⟩ : ℂ)‖ = 1 := (hnorm _).mpr hz
+    refine ⟨_, ⟨_, hu, rfl⟩, ?_⟩
+    rw [hypocycloidMap_four_of_norm_eq_one hu, pow_three_cubeRoot, pow_three_cubeRoot, re_add_im]
 
 end TauCeti

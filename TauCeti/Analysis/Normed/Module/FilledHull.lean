@@ -275,7 +275,7 @@ theorem eq_compl_filledHull_of_frontier_subset (h : 1 < Module.rank ℝ E) (hK :
   have hsub : U ⊆ (filledHull K)ᶜ := fun x hx hxK => hUb <|
     (isBounded_filledHull.mpr hK).subset (hU.subset_filledHull hUK ⟨x, hx, hxK⟩)
   refine hsub.antisymm fun y hy => by_contra fun hyU => ?_
-  obtain ⟨x, hx⟩ : U.Nonempty := ne_empty_iff_nonempty.mp fun h0 => hUb (h0 ▸ isBounded_empty)
+  obtain ⟨x, hx⟩ := nonempty_of_not_isBounded hUb
   obtain ⟨z, hz, hzf⟩ := (isConnected_compl_filledHull h hK).isPreconnected.inter_frontier_nonempty
     ⟨x, hsub hx, hx⟩ ⟨y, hy, hyU⟩
   exact hz (subset_filledHull (hfr hzf))
