@@ -45,6 +45,8 @@ category is symmetric monoidal, `M.dual` is also a left dual of `M`.
 * `TauCeti.FrobeniusModuleCat.evaluation_hom_f` and
   `TauCeti.FrobeniusModuleCat.coevaluation_hom_f`: the evaluation and coevaluation of the dual are
   those of the underlying modules.
+* `TauCeti.FrobeniusModuleCat.rightAdjointMate_hom_f` identifies the right mate of a morphism
+  with precomposition on linear forms.
 
 ## References
 
@@ -312,5 +314,34 @@ modules. -/
 theorem coevaluation_hom_f :
     (η_ M M.dual).hom.f = η_ M.carrier (ModuleCat.of S (Module.Dual S M.carrier)) :=
   homMkOfFrobenius_hom_f _ _
+
+variable {M} {N : FrobeniusModuleCat σ}
+  [Module.Finite S N.carrier] [Module.Projective S N.carrier]
+
+/-- The right mate of a morphism of finite projective Frobenius modules has underlying
+linear map given by precomposition. -/
+@[simp] theorem rightAdjointMate_hom_f (f : M ⟶ N) :
+    (fᘁ).hom.f = ModuleCat.ofHom f.hom.f.hom.dualMap := by
+  -- The chosen right duals have the modules of linear forms as their carriers.
+  apply ModuleCat.hom_ext
+  refine LinearMap.ext fun φ ↦ LinearMap.ext fun v ↦ ?_
+  have h := congrArg (fun u ↦ u.hom.f) (rightAdjointMate_comp_evaluation f)
+  rw [comp_hom_f, comp_hom_f, whiskerRight_hom_f, whiskerLeft_hom_f] at h
+  have he := congrArg (fun u ↦ u.hom (φ ⊗ₜ[S] v)) h
+  -- The tensor carrier is definitionally the tensor product of the underlying modules,
+  -- and the evaluation uses the chosen right dual, definitionally the Frobenius dual.
+  erw [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.whiskerRight_apply, M.evaluation_hom_f_tmul] at he
+  have he' := he.symm
+  erw [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.whiskerLeft_apply, N.evaluation_hom_f_tmul] at he'
+  exact he'.symm
+
+/-- The right mate of `f` sends a linear form `φ` on `N` to its precomposition with `f`. -/
+-- Simplify the application before rewriting the bundled morphism to ModuleCat.ofHom.
+@[simp↓] theorem rightAdjointMate_hom_f_apply (f : M ⟶ N) (φ : Module.Dual S N.carrier) :
+    (fᘁ).hom.f.hom φ = f.hom.f.hom.dualMap φ := by
+  rw [rightAdjointMate_hom_f]
+  rfl
 
 end TauCeti.FrobeniusModuleCat

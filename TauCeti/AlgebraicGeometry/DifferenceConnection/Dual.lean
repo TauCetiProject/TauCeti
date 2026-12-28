@@ -115,7 +115,8 @@ namespace WithRationalHom
 
 variable {E F : WithRationalHom σ}
 
-/-- Generic fibers of dual connections are the right duals in finite projective modules. -/
+/-- The canonical isomorphism from the generic difference module of `E.dual` to the right
+dual of the generic difference module of `E` in finite projective difference modules. -/
 def dualComparison (E : WithRationalHom σ) :
     (genericFiberFunctor σ).obj ((toWithRationalHom σ).obj E.dual) ≅
       ((genericFiberFunctor σ).obj E)ᘁ :=
@@ -231,7 +232,7 @@ theorem genericFiber_map_dual (f : A ⟶ B) :
     toWithRationalHom_map_fiberMap]
   rfl
 
-/-- Transposition preserves regular horizontal maps. -/
+/-- The regular horizontal map `B.dual ⟶ A.dual` given by the dual bundle map of `f`. -/
 def dualHom (f : A ⟶ B) : B.dual ⟶ A.dual :=
   homMk (E := B.dual) (F := A.dual) (FiniteLocallyFreeSheaf.dualFunctor.map f.hom.hom.op)
     (comm_of_genericFiber_map_eq (E := B.dual) (F := A.dual)

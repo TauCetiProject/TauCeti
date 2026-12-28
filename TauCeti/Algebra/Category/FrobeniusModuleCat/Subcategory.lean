@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
 import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.Algebra.Category.FGModuleCat.Basic
+import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 
 /-!
 # Full subcategories of linearized Frobenius modules
@@ -278,35 +279,29 @@ theorem frobeniusDual_coevaluation_hom (M : P.FullSubcategory) :
     (η_ M Mᘁ).hom = η_ M.obj M.obj.dual :=
   ObjectProperty.exactPairingFullSubcategory_coevaluation_hom M M.frobeniusDual
 
-open scoped TensorProduct in
+/-- The right mate in the full subcategory forgets to the ambient Frobenius module mate. -/
+theorem frobeniusDual_rightAdjointMate_hom {M N : P.FullSubcategory} (f : M ⟶ N) :
+    (fᘁ).hom = (f.hom)ᘁ := by
+  apply ExactPairing.rightHom_ext (X := M.obj) (Y := M.objᘁ)
+  rw [rightAdjointMate_comp_evaluation]
+  have h := congrArg (fun u ↦ u.hom) (rightAdjointMate_comp_evaluation f)
+  simp only [comp_hom, ObjectProperty.whiskerRight_def, ObjectProperty.whiskerLeft_def,
+    ObjectProperty.homMk_hom, frobeniusDual_evaluation_hom] at h
+  -- The underlying chosen dual of each object is its ambient Frobenius dual.
+  exact h
+
 /-- The categorical right mate acts on linear forms by precomposition. -/
 @[simp] theorem rightAdjointMate_hom_hom_f {M N : P.FullSubcategory} (f : M ⟶ N) :
     (fᘁ).hom.hom.f = ModuleCat.ofHom f.hom.hom.f.hom.dualMap := by
-  -- The carriers of the chosen right duals are the modules of linear forms.
-  apply ModuleCat.hom_ext
-  refine LinearMap.ext fun φ ↦ LinearMap.ext fun v ↦ ?_
-  have h := congrArg (fun u ↦ u.hom.hom.f) (rightAdjointMate_comp_evaluation f)
-  rw [comp_hom, comp_hom, frobeniusDual_evaluation_hom, frobeniusDual_evaluation_hom,
-    TauCeti.FrobeniusModuleCat.comp_hom_f, TauCeti.FrobeniusModuleCat.comp_hom_f] at h
-  simp only [ObjectProperty.whiskerRight_def, ObjectProperty.whiskerLeft_def,
-    ObjectProperty.homMk_hom, whiskerRight_hom_f, whiskerLeft_hom_f] at h
-  have he := congrArg (fun u ↦ u.hom (φ ⊗ₜ[S] v)) h
-  -- The source of both composites is the carrier of the tensor product of Frobenius
-  -- modules, definitionally the tensor product of their underlying modules.
-  erw [ModuleCat.hom_comp, LinearMap.comp_apply,
-    ModuleCat.MonoidalCategory.whiskerRight_apply, M.obj.evaluation_hom_f_tmul] at he
-  have he' := he.symm
-  erw [ModuleCat.hom_comp, LinearMap.comp_apply,
-    ModuleCat.MonoidalCategory.whiskerLeft_apply, N.obj.evaluation_hom_f_tmul] at he'
-  exact he'.symm
+  rw [frobeniusDual_rightAdjointMate_hom, rightAdjointMate_hom_f]
 
-/-- Simplify the mate on a linear form before the bundled map is rewritten.
-The chosen right dual carries its module structure through the full subcategory. -/
+/-- The right mate of `f` sends a linear form `φ` on `N` to its precomposition with `f`. -/
+-- Simplify the application before the bundled map, since the right dual carries its
+-- module structure through the full subcategory.
 @[simp↓] theorem rightAdjointMate_hom_hom_f_apply {M N : P.FullSubcategory} (f : M ⟶ N)
     (φ : Module.Dual S N.obj.carrier) :
     (fᘁ).hom.hom.f.hom φ = f.hom.hom.f.hom.dualMap φ := by
-  rw [rightAdjointMate_hom_hom_f]
-  rfl
+  rw [frobeniusDual_rightAdjointMate_hom, rightAdjointMate_hom_f_apply]
 
 end CategoryTheory.ObjectProperty.FullSubcategory
 

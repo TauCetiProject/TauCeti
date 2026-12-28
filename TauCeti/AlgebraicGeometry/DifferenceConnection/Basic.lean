@@ -591,7 +591,8 @@ theorem ofGenericFiberIso_connectionIso_hom_hom :
   rw [Iso.comp_inv_eq, hc]
   simp only [Category.assoc, Iso.inv_hom_id_assoc, Iso.hom_inv_id_assoc]
 
-/-- The prescribed identification intertwines the Frobenius operators. -/
+/-- The isomorphism of difference modules from the generic fiber of `ofGenericFiberIso B M e`
+to `M` with underlying linear isomorphism `e`. -/
 def toFrobeniusModuleOfGenericFiberIso :
     (ofGenericFiberIso B M e).toFrobeniusModule.obj ≅ M :=
   FrobeniusModuleCat.isoMk e <| ((Iso.eq_comp_inv e).mp <|
