@@ -49,6 +49,8 @@ by freezing the earlier draws and integrating out `U n`.
   predictive probabilities of an urn form a Pólya urn.
 * `TauCeti.Probability.uniformUrnDraws_eq_iff`: the draw at time `n` is the first colour whose
   cumulative proportion exceeds the level `u n`.
+* `TauCeti.Probability.measurable_uniformUrnDraws_drawFiltration`: the draw at time `n` is
+  measurable for the σ-algebra of the levels up to time `n`.
 * `TauCeti.Probability.isPolyaUrn_uniformUrnDraws`: the urn run on independent uniform levels is a
   Pólya urn.
 * `TauCeti.Probability.isPolyaUrn_uniformUrnDraws_infinitePi`: in particular, the urn run on the
@@ -200,6 +202,25 @@ theorem uniformUrnDraws_eq_iff (ha : ∀ c, 0 < a c) (e : ι ↪ ℕ) (n : ℕ)
     rw [categoricalMeasure_real_singleton, coe_urnPredictive_weights,
       urnProportion_eq_of_forall_eq a d fun _ => rfl]
   rw [uniformUrnDraws_eq, Measure.countableSampler_eq_iff, hreal, hreal]
+
+/-- The urn run on measurable levels `U` is adapted to the filtration of the levels with one step
+of delay: the draw at time `n` is measurable for `σ(U 0, …, U n)`. -/
+theorem measurable_uniformUrnDraws_drawFiltration (ha : ∀ c, 0 < a c) (e : ι ↪ ℕ)
+    {U : ℕ → Ω → Set.Ico (0 : ℝ) 1} (hU : ∀ i, Measurable (U i)) (n : ℕ) :
+    Measurable[drawFiltration U hU (n + 1)] fun ω => uniformUrnDraws ha e n fun i => U i ω :=
+  measurable_drawFiltration_of_forall_eq hU
+    (X := fun n ω => uniformUrnDraws ha e n fun i => U i ω)
+    (g := fun _ w t => (categoricalMeasure (urnPredictive ha w)).countableSampler e t)
+    (fun _ => measurable_from_prod_countable_right fun w =>
+      Measure.measurable_countableSampler (categoricalMeasure (urnPredictive ha w)) e)
+    (fun n _ => uniformUrnDraws_eq ha e n _) n
+
+/-- The draw at time `n` is a measurable function of the sequence of levels. -/
+@[fun_prop]
+theorem measurable_uniformUrnDraws (ha : ∀ c, 0 < a c) (e : ι ↪ ℕ) (n : ℕ) :
+    Measurable (uniformUrnDraws ha e n) :=
+  (measurable_uniformUrnDraws_drawFiltration ha e (fun i => measurable_pi_apply i) n).mono
+    ((drawFiltration _ _).le _) le_rfl
 
 /-- **The urn run on independent uniform levels is a Pólya urn.** If the levels `U i` are
 independent and uniform on `[0, 1)`, the draws `uniformUrnDraws ha e n (fun i => U i ω)` form a
