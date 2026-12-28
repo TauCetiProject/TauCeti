@@ -21,15 +21,17 @@ isomorphisms and with every base change. Locally on the base `E` has a Weierstra
 invariant differential trivializes `ω`. On curves with an equation the rule becomes a function `f`
 of marked Weierstrass curves with values in `A`, and compatibility with isomorphisms becomes the
 weight law `f(C • (E, α)) = u⁻ᵏ f(E, α)` for the changes of variables `C = (u, r, s, t)`. This is
-the definition used here (`TauCeti.IsWeakArithmeticForm`); its comparison with rules valued in
-`ω^{⊗k}` on all elliptic curves is not part of this file.
+the definition used here (`TauCeti.IsWeakArithmeticForm`); for `k ≥ 0` it is equivalent
+to the definition by rules valued in `ω^{⊗k}` on all elliptic curves
+(`TauCeti.AlgebraicGeometry.ModuliProblem.weaklyHolomorphicForms.weakArithmeticFormsEquiv`).
 
 No condition is imposed at the cusps: the values on Tate curves are not required to be integral
 power series in `q`. The word *weak* records this, as it does for `TauCeti.IsWeakForm` over the
 upper half-plane.
 
 The weak arithmetic modular forms of weight `k` form a `K`-module
-`TauCeti.weakArithmeticForms K N k`, and weights add under multiplication. Every integral modular
+`TauCeti.weakArithmeticForms K N k`, and weights add under multiplication. Evaluation at a marked
+curve is the linear map `TauCeti.MuMarkedWeierstrassCurve.eval`. Every integral modular
 form of weight `k`, a polynomial in the coefficients of the curve, is an example
 (`WeierstrassCurve.IsIntegralModularForm.isWeakArithmeticForm`); so are `c₄`, `c₆` and `Δ`, of
 weights `4`, `6` and `12`.
@@ -114,6 +116,39 @@ theorem mem_weakArithmeticForms
     {f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A} :
     f ∈ weakArithmeticForms K N k ↔ IsWeakArithmeticForm k f :=
   Iff.rfl
+
+namespace MuMarkedWeierstrassCurve
+
+variable {A : Type u} [CommRing A] [Algebra K A]
+
+variable (K k) in
+/-- **Evaluation at a marked curve** `X` over a `K`-algebra `A`, on the weak arithmetic modular
+forms of weight `k` over `K`. -/
+def eval (X : MuMarkedWeierstrassCurve A N) : weakArithmeticForms K N k →ₗ[K] A where
+  toFun f := f.val (.of K A) X
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The defining equation of evaluation at a marked curve. -/
+theorem eval_apply (X : MuMarkedWeierstrassCurve A N) (f : weakArithmeticForms K N k) :
+    X.eval K k f = f.val (.of K A) X :=
+  (rfl)
+
+/-- The value of a weak arithmetic modular form commutes with base change. -/
+@[simp]
+theorem eval_map {B : Type u} [CommRing B] [Algebra K B] (X : MuMarkedWeierstrassCurve A N)
+    (φ : A →ₐ[K] B) (f : weakArithmeticForms K N k) :
+    (X.map (φ : A →+* B)).eval K k f = φ (X.eval K k f) :=
+  (mem_weakArithmeticForms.mp f.property).apply_map (A := .of K A) (B := .of K B) φ X
+
+/-- The value of a weak arithmetic modular form of weight `k` scales by `u⁻ᵏ` under changes of
+variables. -/
+@[simp]
+theorem eval_smul (C : VariableChange A) (X : MuMarkedWeierstrassCurve A N)
+    (f : weakArithmeticForms K N k) : (C • X).eval K k f = ↑(C.u ^ (-k)) * X.eval K k f :=
+  ((mem_weakArithmeticForms.mp f.property).hasWeight (.of K A)).apply_smul C X
+
+end MuMarkedWeierstrassCurve
 
 instance : SetLike.GradedMonoid (weakArithmeticForms K N) where
   one_mem := .one

@@ -36,8 +36,8 @@ positive. For the other, a positive root `α` is a nonnegative combination of th
 (`RootPairing.root'_le_root'_highestRoot`). Consequently every root, positive or negative, takes
 values in an open interval between consecutive integers on `A`, and this interval depends only on
 the sign of the root. So `A` meets none of the hyperplanes `H_{α,k}`, and a point lies in `A`
-exactly when it lies on the same side as `A` of every one of them: `A` is one of the alcoves, a
-cell of the affine root-hyperplane arrangement.
+exactly when it lies on the same side as `A` of every one of them: when `A` is nonempty, it is one
+of the alcoves, a cell of the affine root-hyperplane arrangement.
 
 The alcove is convex, as an intersection of open half-spaces. Over a linearly ordered field it is
 nonempty: the simple roots take arbitrary prescribed values at some point of `N`
@@ -128,9 +128,11 @@ variable [CharZero R] [Finite ι] [Nonempty ι] [Preorder R]
 /-- The **open fundamental alcove** of a base `b`: the points of the coweight space at which every
 simple root is positive and the highest root `θ = b.highestRoot` is less than `1`.
 
-When `P` is reduced and irreducible, so that `θ` is the highest root rather than merely a root of
-maximal height, it is a cell of the affine root-hyperplane arrangement
-(`RootPairing.mem_fundamentalAlcove_iff_of_mem`). -/
+When `P` is crystallographic, reduced and irreducible, so that `θ` is the highest root rather than
+merely a root of maximal height, the coefficient ring is linearly ordered and the alcove is
+nonempty, it is a cell of the affine root-hyperplane arrangement
+(`RootPairing.mem_fundamentalAlcove_iff_of_mem`). Over a linearly ordered field it is nonempty
+(`RootPairing.fundamentalAlcove_nonempty`). -/
 def fundamentalAlcove : Set N :=
   {x | (∀ i ∈ b.support, 0 < P.root' i x) ∧ P.root' b.highestRoot x < 1}
 

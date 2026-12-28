@@ -47,6 +47,10 @@ The construction works over any nontrivially normed field. Its differential only
   right-invariant vector field of `X` to that of `Ad_g X`.
 * `TauCeti.Lie.mfderiv_mul_left_mfderiv_inv`: translated back to the identity, the derivative of
   inversion at `g` is `-Ad_g`.
+* `TauCeti.Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul`: the product rule for
+  right-translated derivatives.
+* `TauCeti.Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_inv`: the right-translated derivative
+  of an inverse.
 * `TauCeti.Lie.adjointContinuousLinearMap_lie`: the differential preserves the Lie bracket.
 * `TauCeti.Lie.skew_of_eq_lie`, `TauCeti.Lie.leibniz_of_eq_lie`,
   `TauCeti.Lie.adjointContinuousLinearMap_apply_of_eq_lie`: the bracket, read as a continuous
@@ -500,6 +504,63 @@ theorem mfderiv_mul_left_mfderiv_inv (g : G) (v : TangentSpace I g) :
     -- the model space `E` with its negation.
     rfl
   rwa [inv_inv] at key
+
+section RightTranslated
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {K : Type*} [TopologicalSpace K] {J : ModelWithCorners 𝕜 F K}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace K M] {f h : M → G} {x : M}
+
+/-- **The product rule for right-translated derivatives.** Write `δf = df · f⁻¹` for the derivative
+of a map `f : M → G` translated back to the Lie algebra from the right. Then
+`δ(f h) = δf + Ad(f) δh`. -/
+theorem mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul (hf : MDifferentiableAt J I f x)
+    (hh : MDifferentiableAt J I h x) (v : TangentSpace J x) :
+    (mulRightInvariantVectorFieldEquiv I (f x * h x)).symm
+        (mfderiv J I (fun y ↦ f y * h y) x v) =
+      (mulRightInvariantVectorFieldEquiv I (f x)).symm (mfderiv J I f x v) +
+        adjointContinuousLinearMap (I := I) (f x)
+          ((mulRightInvariantVectorFieldEquiv I (h x)).symm (mfderiv J I h x v)) := by
+  obtain ⟨X, hX⟩ := (mulRightInvariantVectorFieldEquiv I (f x)).surjective (mfderiv J I f x v)
+  obtain ⟨Y, hY⟩ := (mulRightInvariantVectorFieldEquiv I (h x)).surjective (mfderiv J I h x v)
+  have hmul : MDifferentiableAt (I.prod I) I (fun q : G × G ↦ q.1 * q.2) (f x, h x) :=
+    (contMDiff_mul I 1).mdifferentiableAt one_ne_zero
+  have key : mfderiv J I (fun y ↦ f y * h y) x v =
+      mulRightInvariantVectorFieldEquiv I (f x * h x)
+        (X + adjointContinuousLinearMap (I := I) (f x) Y) := by
+    have hcomp := mfderiv_comp_apply x (g := fun q : G × G ↦ q.1 * q.2)
+      (f := fun y ↦ (f y, h y)) hmul (hf.prodMk hh) v
+    refine hcomp.trans ?_
+    rw [mfderiv_prodMk hf hh, mfderiv_prod_eq_add_apply hmul, map_add]
+    refine congrArg₂ (· + ·) ?_ ?_
+    · refine (congrArg (mfderiv I I (· * h x) (f x)) hX.symm).trans ?_
+      rw [mulRightInvariantVectorFieldEquiv_apply, mulRightInvariantVectorFieldEquiv_apply,
+        mfderiv_mul_right_mulRightInvariantVectorField]
+    · refine (congrArg (mfderiv I I (f x * ·) (h x)) hY.symm).trans ?_
+      rw [mulRightInvariantVectorFieldEquiv_apply, mulRightInvariantVectorFieldEquiv_apply,
+        mfderiv_mul_left_mulRightInvariantVectorField]
+  rw [key, ← hX, ← hY]
+  simp only [ContinuousLinearEquiv.symm_apply_apply]
+
+/-- **The right-translated derivative of an inverse**: with `δf = df · f⁻¹`,
+`δ(f⁻¹) = -Ad(f⁻¹) δf`. -/
+theorem mulRightInvariantVectorFieldEquiv_symm_mfderiv_inv (hf : MDifferentiableAt J I f x)
+    (v : TangentSpace J x) :
+    (mulRightInvariantVectorFieldEquiv I (f x)⁻¹).symm (mfderiv J I (fun y ↦ (f y)⁻¹) x v) =
+      -adjointContinuousLinearMap (I := I) (f x)⁻¹
+        ((mulRightInvariantVectorFieldEquiv I (f x)).symm (mfderiv J I f x v)) := by
+  have hinv : MDifferentiableAt J I (fun y ↦ (f y)⁻¹) x :=
+    ((contMDiff_inv I 1).mdifferentiableAt one_ne_zero).comp x hf
+  -- Differentiate `f⁻¹ f = 1` with the product rule.
+  have h := mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul hinv hf v
+  have hconst : (fun y ↦ (f y)⁻¹ * f y) = fun _ ↦ (1 : G) := funext fun y ↦ inv_mul_cancel _
+  rw [hconst, mfderiv_const] at h
+  -- The left-hand side of `h` is a linear map at the value of a zero derivative. That derivative
+  -- has values in the tangent space at `1`, not at `(f x)⁻¹ * f x`; both are by definition the
+  -- model space `E`, but `zero_apply` does not rewrite across the change of base point.
+  exact eq_neg_of_add_eq_zero_left (h.symm.trans (map_zero _))
+
+end RightTranslated
 
 end Differential
 

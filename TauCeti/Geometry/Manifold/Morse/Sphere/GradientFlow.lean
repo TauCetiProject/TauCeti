@@ -49,7 +49,7 @@ dimension.
   `{f ≤ b}` lies in `{f < a}`
   (`TauCeti.exists_forall_cubic_comp_sphereHeight_maximalIntegralCurve_neg_mgradient_lt`).
   This is the general estimate
-  `TauCeti.exists_forall_comp_maximalIntegralCurve_neg_mgradient_lt` for the compact band
+  `MDifferentiable.exists_forall_comp_maximalIntegralCurve_neg_mgradient_lt` for the compact band
   `f⁻¹[a, b]`, which contains no critical point: only a positive lower bound for `‖grad f‖` on
   the band enters, and nothing is needed at the degenerate poles.
 * **The exact energy law for the round metric.** For the round metric the gradient of `h`
@@ -64,8 +64,8 @@ dimension.
   to the south pole (`TauCeti.riemannianEDist_maximalIntegralCurve_neg_mgradient_sphereHeight`).
 * **Crossing a band of latitudes in bounded time, for the round metric.** On the band
   `-r ≤ h ≤ r` the gradient of `h` has squared length at least `1 - r²`, so the trajectory
-  through a point with `h ≤ b` lies below the latitude `a` at every time `t ≥ 0` with
-  `(1 - r²) t > b - a`, for `-r ≤ a` and `b ≤ r`
+  through `x` lies below the latitude `a` at every time `t ≥ 0` with
+  `(1 - r²) t > h x - a`, for `-r ≤ a` and `h x ≤ r`
   (`TauCeti.sphereHeight_maximalIntegralCurve_neg_mgradient_lt`). For instance the time-`t` map of
   the flow carries the closed cap `{h ≤ 1 / 2}` into the open cap `{h < -1 / 2}` for every
   `t > 4 / 3` (`TauCeti.sphereHeight_maximalIntegralCurve_neg_mgradient_lt_neg_half`).
@@ -131,14 +131,6 @@ private theorem Ici_subset_maximalIntegralCurveInterval_neg_mgradient_sphereHeig
   exact Ici_subset_maximalIntegralCurveInterval_neg_mgradient isCompact_univ (mapsTo_univ _ _)
     (contMDiff_sphereHeight (n := n) v)
 
-/-- Forward in time, the height along a negative gradient trajectory stays at most its initial
-value. -/
-private theorem sphereHeight_maximalIntegralCurve_neg_mgradient_le {t : ℝ} (ht : 0 ≤ t) :
-    sphereHeight v (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t) ≤
-      sphereHeight v x :=
-  mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic (contMDiff_sphereHeight (n := n) v)
-    ⟨Ici_subset_maximalIntegralCurveInterval_neg_mgradient_sphereHeight ht, ht⟩
-
 /-- **Negative gradient trajectories of the height function converge to the south pole.** For any
 `C¹` Riemannian metric on the sphere, the trajectory of `-grad h` through any point other than the
 north pole converges to the south pole. -/
@@ -155,7 +147,8 @@ theorem tendsto_maximalIntegralCurve_neg_mgradient_sphereHeight (hx : x ≠ v) :
     have hle : ∀ᶠ t in atTop, sphereHeight p (maximalIntegralCurve
         (-mgradient (𝓡 n) (sphereHeight p)) x t) ≤ sphereHeight p x := by
       filter_upwards [eventually_ge_atTop 0] with t ht
-      exact sphereHeight_maximalIntegralCurve_neg_mgradient_le (n := n) ht
+      exact ((contMDiff_sphereHeight (n := n) p).mdifferentiable one_ne_zero)
+        |>.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic ht
     exact absurd (le_of_tendsto ((hcont.tendsto p).comp hconv) hle)
       (sphereHeight_lt_self hx).not_ge
   · exact hconv
@@ -208,18 +201,24 @@ theorem exists_forall_cubic_comp_sphereHeight_maximalIntegralCurve_neg_mgradient
     (by fun_prop : ContDiff ℝ 2 fun t : ℝ ↦ t - t ^ 3 / 3).comp_contMDiff
       (contMDiff_sphereHeight v)
   -- The band `f⁻¹[a, b]` is compact and misses the poles, the only critical points.
-  obtain ⟨T, hT⟩ := exists_forall_comp_maximalIntegralCurve_neg_mgradient_lt (a := a) (b := b) hf
-    (isClosed_Icc.preimage hf.continuous).isCompact fun y hay hyb ↦ by
-      rw [Ne, ← mem_criticalPoints_iff_mfderiv_eq_zero, criticalPoints_cubic_comp_sphereHeight]
-      rintro (rfl | rfl)
-      · rw [Function.comp_apply, sphereHeight_self] at hyb
-        linarith
-      · rw [Function.comp_apply, sphereHeight_neg_self] at hay
-        linarith
+  have : IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin n))
+      (fun y : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) y) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓡 n) (n := 1)
+  obtain ⟨T, hT0, hT⟩ :=
+    (hf.mdifferentiable two_ne_zero).exists_forall_comp_maximalIntegralCurve_neg_mgradient_lt
+      (a := a) (b := b) (isClosed_Icc.preimage hf.continuous).isCompact
+      (continuous_norm_sq_mgradient (hf.of_le one_le_two)).continuousOn.lowerSemicontinuousOn
+      fun y hay hyb ↦ by
+        rw [Ne, ← mem_criticalPoints_iff_mfderiv_eq_zero, criticalPoints_cubic_comp_sphereHeight]
+        rintro (rfl | rfl)
+        · rw [Function.comp_apply, sphereHeight_self] at hyb
+          linarith
+        · rw [Function.comp_apply, sphereHeight_neg_self] at hay
+          linarith
   -- On the compact sphere, the forward trajectories exist for all positive time.
-  refine ⟨max T 0, fun x hx t ht ↦ hT x hx t ?_ ((le_max_left _ _).trans ht)⟩
+  refine ⟨T, fun x hx t ht ↦ hT x hx t ?_ ht⟩
   exact Ici_subset_maximalIntegralCurveInterval_neg_mgradient isCompact_univ (mapsTo_univ _ _) hf
-    ((le_max_right _ _).trans ht)
+    (hT0.trans ht)
 
 end AnyMetric
 
@@ -234,16 +233,19 @@ theorem norm_mgradient_sphereHeight_sq (v y : sphere (0 : E) 1) :
     funext fun q ↦ by rw [sphereHeight_apply, real_inner_comm]
   rw [h, norm_mgradient_inner_coe_sphere_sq, norm_eq_of_mem_sphere v, one_pow]
 
-/-- **Crossing a band of latitudes in bounded time.** For the round metric, let `-r ≤ a` and
-`b ≤ r`, so that the gradient of `h` has squared length `1 - h² ≥ 1 - r²` on the band
-`a ≤ h ≤ b`. Then the trajectory of `-grad h` through a point `x` with `h x ≤ b` lies strictly
-below the latitude `a` at every time `t ≥ 0` with `(1 - r²) t > b - a`. -/
-theorem sphereHeight_maximalIntegralCurve_neg_mgradient_lt {a b r t : ℝ} (ha : -r ≤ a)
-    (hb : b ≤ r) (hx : sphereHeight v x ≤ b) (ht : 0 ≤ t) (hbat : b - a < (1 - r ^ 2) * t) :
-    sphereHeight v (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t) < a :=
-  comp_maximalIntegralCurve_neg_mgradient_lt (contMDiff_sphereHeight (n := n) v)
-    (fun y hay hyb ↦ by rw [norm_mgradient_sphereHeight_sq]; nlinarith) hx
-    (Ici_subset_maximalIntegralCurveInterval_neg_mgradient_sphereHeight ht) ht hbat
+/-- **Crossing a band of latitudes in bounded time.** For the round metric, suppose `-r ≤ a`
+and `h x ≤ r`, so the squared gradient norm is at least `1 - r²` between `a` and `h x`. The
+trajectory of `-grad h` through `x` lies strictly below latitude `a` at every time `t ≥ 0`
+with `(1 - r²) t > h x - a`. -/
+theorem sphereHeight_maximalIntegralCurve_neg_mgradient_lt {a r t : ℝ} (ha : -r ≤ a)
+    (hx : sphereHeight v x ≤ r) (ht : 0 ≤ t) (hat : sphereHeight v x - a < (1 - r ^ 2) * t) :
+    sphereHeight v (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t) < a := by
+  have hf := (contMDiff_sphereHeight (n := n) (m := 1) v).mdifferentiable one_ne_zero
+  refine hf.comp_maximalIntegralCurve_neg_mgradient_lt ?_
+    (Ici_subset_maximalIntegralCurveInterval_neg_mgradient_sphereHeight ht) ht hat
+  intro y hay hyx
+  rw [norm_mgradient_sphereHeight_sq]
+  exact sub_le_sub (le_refl 1) (sq_le_sq' (ha.trans hay) (hyx.trans hx))
 
 /-- For the round metric, the trajectory of `-grad h` through a point of the closed cap
 `{h ≤ 1 / 2}` lies in the open cap `{h < -1 / 2}` at every time `t > 4 / 3`: on the band
@@ -251,8 +253,7 @@ theorem sphereHeight_maximalIntegralCurve_neg_mgradient_lt {a b r t : ℝ} (ha :
 theorem sphereHeight_maximalIntegralCurve_neg_mgradient_lt_neg_half
     (hx : sphereHeight v x ≤ 1 / 2) {t : ℝ} (ht : 4 / 3 < t) :
     sphereHeight v (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x t) < -(1 / 2) :=
-  sphereHeight_maximalIntegralCurve_neg_mgradient_lt le_rfl le_rfl hx (by linarith)
-    (by linarith)
+  sphereHeight_maximalIntegralCurve_neg_mgradient_lt le_rfl hx (by linarith) (by linarith)
 
 /-- The poles are rest points of the negative gradient flow of the height function. -/
 private theorem flowOf_neg_mgradient_sphereHeight_eq_self (hx : x = v ∨ x = -v) (t : ℝ) :
@@ -447,7 +448,10 @@ theorem exists_mul_exp_neg_le_riemannianEDist_maximalIntegralCurve_neg_mgradient
     ring
   rw [hnorm, heq, mul_pow, Real.sq_sqrt hc.le]
   have : 0 ≤ R * Real.exp (-t) ^ 2 := by positivity
-  nlinarith [sphereHeight_maximalIntegralCurve_neg_mgradient_le (n := n) (v := v) (x := x) ht]
+  have hle : sphereHeight v (γ t) ≤ sphereHeight v x :=
+    ((contMDiff_sphereHeight (n := n) v).mdifferentiable one_ne_zero)
+      |>.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic ht
+  nlinarith
 
 /-- **No exponential rate faster than `exp (-t)`.** For the round metric, if `x` is not the south
 pole, then for every `μ > 1` the Riemannian distance from the trajectory of `-grad h` through `x` to

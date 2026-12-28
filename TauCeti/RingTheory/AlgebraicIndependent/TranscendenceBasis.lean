@@ -33,6 +33,8 @@ transcendence degree of at least `n` provides `n` algebraically independent elem
   transcendence degree over the prime subfields.
 * `TauCeti.trdeg_eq_of_isAlgebraic_base`: an injective algebraic extension of the base ring
   preserves transcendence degree in any commutative algebra over the larger base.
+* `TauCeti.lift_trdeg_eq_of_isAlgebraic_top` and `TauCeti.trdeg_eq_of_isAlgebraic_top`: an
+  injective algebraic extension of domains preserves transcendence degree over any base ring.
 * `TauCeti.lift_trdeg_int_eq_lift_trdeg_rat`: a domain of characteristic zero has the same
   transcendence degree over `ℤ` as its fraction field over `ℚ`.
 * `TauCeti.isAlgebraic_of_trdeg_le`: if the top ring has finite transcendence degree over the
@@ -109,6 +111,32 @@ theorem trdeg_eq_of_isAlgebraic_base
   rw [Algebra.trdeg, Algebra.trdeg,
     funext fun _ ↦ propext (Algebra.IsAlgebraic.algebraicIndependent_iff R S (A := A)).symm]
 
+/-- An injective algebraic extension `S → A` of domains preserves transcendence degree over any
+commutative ring `R` with compatible maps to `S` and `A`, with cardinal lifts allowing `S` and `A`
+to lie in different universes. The map `R → S` need not be injective. -/
+theorem lift_trdeg_eq_of_isAlgebraic_top
+    [NoZeroDivisors A] [FaithfulSMul S A] [Algebra.IsAlgebraic S A] :
+    Cardinal.lift.{w} (Algebra.trdeg R S) = Cardinal.lift.{v} (Algebra.trdeg R A) := by
+  by_cases h : Function.Injective (algebraMap R S)
+  · cases subsingleton_or_nontrivial R
+    · simp [trdeg_subsingleton]
+    · have := (faithfulSMul_iff_algebraMap_injective R S).2 h
+      simpa [trdeg_eq_zero] using lift_trdeg_add_eq R S A
+  · -- If `R → S` is not injective, then `R → A` is not either, and both degrees are zero.
+    rw [trdeg_eq_zero_of_not_injective h, trdeg_eq_zero_of_not_injective (R := R) (A := A),
+      Cardinal.lift_zero, Cardinal.lift_zero]
+    rw [IsScalarTower.algebraMap_eq R S A, RingHom.coe_comp]
+    exact fun h' ↦ h h'.of_comp
+
+/-- An injective algebraic extension `S → A` of domains in the same universe preserves
+transcendence degree over any commutative ring `R` with compatible maps to `S` and `A`. For
+instance, a field and its perfect closure have the same transcendence degree over every subfield of
+the former. -/
+theorem trdeg_eq_of_isAlgebraic_top {A : Type v} [CommRing A] [Algebra S A] [Algebra R A]
+    [IsScalarTower R S A] [NoZeroDivisors A] [FaithfulSMul S A] [Algebra.IsAlgebraic S A] :
+    Algebra.trdeg R S = Algebra.trdeg R A := by
+  simpa only [Cardinal.lift_id] using lift_trdeg_eq_of_isAlgebraic_top (R := R) (S := S) (A := A)
+
 variable [Nontrivial R] [FaithfulSMul R S] [FaithfulSMul S A]
 
 /-- In an injective tower `R → S → A`, if `A` has finite transcendence degree over `S` that is
@@ -144,14 +172,13 @@ field `K` over `ℚ`, since `K` is algebraic over `A` and `ℚ` is algebraic ove
 theorem TauCeti.lift_trdeg_int_eq_lift_trdeg_rat (A : Type u) (K : Type v) [CommRing A] [Field K]
     [Algebra A K] [CharZero K] [IsFractionRing A K] :
     Cardinal.lift.{v} (Algebra.trdeg ℤ A) = Cardinal.lift.{u} (Algebra.trdeg ℚ K) := by
-  have : IsDomain A := (IsFractionRing.injective A K).isDomain (algebraMap A K)
-  have : CharZero A := (algebraMap A K).charZero
+  have : Nontrivial A := (algebraMap A K).domain_nontrivial
   have : FaithfulSMul A K := (faithfulSMul_iff_algebraMap_injective A K).2
     (IsFractionRing.injective A K)
   have : Algebra.IsAlgebraic A K := IsLocalization.isAlgebraic K (nonZeroDivisors A)
   have : Algebra.IsAlgebraic ℤ ℚ := IsLocalization.isAlgebraic ℚ (nonZeroDivisors ℤ)
-  simpa [trdeg_eq_zero, ← trdeg_eq_of_isAlgebraic_base (R := ℤ) (S := ℚ) (A := K)] using
-    lift_trdeg_add_eq ℤ A K
+  rw [trdeg_eq_of_isAlgebraic_base (R := ℤ) (S := ℚ)]
+  exact lift_trdeg_eq_of_isAlgebraic_top
 
 /-- A commutative ring over which some element of `A` is transcendental acts faithfully on `A`. -/
 theorem Transcendental.faithfulSMul {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {x : A}

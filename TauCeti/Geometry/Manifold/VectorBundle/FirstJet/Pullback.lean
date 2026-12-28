@@ -304,9 +304,7 @@ theorem inCoordinates_pullbackMap {x₀ y : N} (hy : y ∈ (chartAt H' x₀).sou
         (fderivWithin 𝕜 (writtenInExtChartAt J I x₀ f) (range J) (extChartAt J x₀ y)) := by
   have hfy' := (mem_baseSet_iff F V).1 hfy
   have hyV : y ∈ baseSet (H := H') F ((f : N → M) *ᵖ V) x₀ :=
-    (mem_baseSet_iff _ _).2 ⟨by
-      simpa only [trivializationAt, FiberBundle.pullback_trivializationAt',
-        Trivialization.pullback_baseSet, mem_preimage] using hfy'.1, hy⟩
+    mem_baseSet_pullback_iff.2 ⟨hfy'.1, hy⟩
   have hyJ : f y ∈ (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) (f x₀)).baseSet := by
     rwa [baseSet_trivializationAt]
   refine ContinuousLinearMap.ext fun p ↦ ?_

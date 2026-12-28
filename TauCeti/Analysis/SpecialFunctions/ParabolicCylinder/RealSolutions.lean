@@ -193,12 +193,10 @@ theorem ofReal_re_exp_neg_pi_mul_I_div_four_mul_parabolicCylinderOdd (a x : ℝ)
       Complex.exp (-(π * I / 4)) *
         parabolicCylinderOdd (-(I * a)) (Complex.exp (π * I / 4) * x) := by
   have hb : conj (-(I * (a : ℂ))) = I * a := by simp
-  have hc : conj (Complex.exp (-(π * I / 4))) = Complex.exp (π * I / 4) := by
-    simp [← exp_conj, neg_div, map_ofNat]
   have hz : conj (Complex.exp (π * I / 4) * x) = Complex.exp (-(π * I / 4)) * x := by
     simp [← exp_conj, neg_div, map_ofNat]
-  rw [← conj_eq_iff_re, map_mul, hc, ← parabolicCylinderOdd_conj, hz, hb,
-    exp_pi_mul_I_div_four_eq_I_mul_exp_neg_pi_mul_I_div_four, mul_assoc I _ (x : ℂ),
+  rw [← conj_eq_iff_re, map_mul, conj_exp_neg_pi_mul_I_div_four, ← parabolicCylinderOdd_conj, hz,
+    hb, exp_pi_mul_I_div_four_eq_I_mul_exp_neg_pi_mul_I_div_four, mul_assoc I _ (x : ℂ),
     parabolicCylinderOdd_neg_I_mul]
   ring
 

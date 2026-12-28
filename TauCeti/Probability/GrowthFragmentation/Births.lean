@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.MeasurableSpace.Instances
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.Lifetime
 
+import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
+import Mathlib.MeasureTheory.MeasurableSpace.NCard
+import TauCeti.Probability.Process.SkorokhodSpace.Filtration
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
+import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
 # Ranking the births of a growth-fragmentation cell
@@ -44,8 +49,15 @@ many losses above each positive threshold (`TauCeti.GrowthFragmentation.finite_p
 particular for every path with a finite limit at infinity
 (`TauCeti.GrowthFragmentation.finite_setOf_loss_ge`,
 `TauCeti.GrowthFragmentation.finite_precede_of_tendsto`), such as the paths of cells that tend to
-zero and their stopped paths. The loss is jointly Borel in the path and the time
-(`TauCeti.GrowthFragmentation.measurable_loss`).
+zero and their stopped paths.
+
+The loss and the number of predecessors are jointly Borel in the path and the time
+(`TauCeti.GrowthFragmentation.measurable_loss`,
+`TauCeti.GrowthFragmentation.measurable_encard_precede`), and the ages and initial sizes of the
+daughters are Borel functions of the path (`TauCeti.GrowthFragmentation.measurable_age`,
+`TauCeti.GrowthFragmentation.measurable_daughter`), so that they can be read off a random cell.
+Every time of loss at least `2ε` is one of the iterated `ε`-oscillation exit times of the path,
+which are Borel in the path; this reduces the uncountably many candidate times to countably many.
 
 ## References
 
@@ -411,5 +423,121 @@ theorem tsum_daughter_eq_tsum_loss {M : Type*} [AddCommMonoid M] [TopologicalSpa
     _ = ∑' s, if 0 < loss w s then f s (loss w s) else 0 :=
         (tsum_subtype {s | 0 < loss w s} fun s ↦ f s (loss w s)).trans
           (tsum_congr fun s ↦ by simp [indicator])
+
+/-! ### Measurability in the path
+
+A time of loss at least `2ε` is one of the iterated `ε`-oscillation exit times of the path, which
+are stopping times and hence Borel in the path. Counting predecessors among the exit times at a
+level `1 / (m + 1)` fine enough for the loss at `s` makes the number of predecessors of `s` a Borel
+function of the path and the time, and the ages are the countable infima of the exit times with the
+right number of predecessors. -/
+
+/-- A time whose loss is at least `2ε` is one of the iterated `ε`-oscillation exit times. -/
+private theorem exists_oscillationExit_eq {ε : ℝ} (hε : 0 < ε) (h : 2 * ε ≤ loss w s) :
+    ∃ n, TauCeti.oscillationExit (⇑w) ε n = s :=
+  w.isCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim hε
+    (h.trans ((coe_loss_le_jumpSize w s).trans_eq (jumpSize_eq_dist w s)))
+
+/-- When the loss at `s` is at least `2ε`, its predecessors are counted by the iterated
+`ε`-oscillation exit times, which are finite and distinct at these times. -/
+private theorem encard_precede_eq {ε : ℝ} (hε : 0 < ε) (h : 2 * ε ≤ loss w s) :
+    (precede w s).encard = {n | TauCeti.oscillationExit (⇑w) ε n ≠ ⊤ ∧
+      (TauCeti.oscillationExit (⇑w) ε n).untopA ∈ precede w s}.encard := by
+  have hinj : InjOn (fun n ↦ (TauCeti.oscillationExit (⇑w) ε n).untopA)
+      {n | TauCeti.oscillationExit (⇑w) ε n ≠ ⊤ ∧
+        (TauCeti.oscillationExit (⇑w) ε n).untopA ∈ precede w s} := by
+    intro a ha b hb hab
+    refine (w.isCadlag.strictMonoOn_oscillationExit hε).injOn ha.1 hb.1 ?_
+    simpa only [WithTop.untopA_eq_untop ha.1, WithTop.untopA_eq_untop hb.1, WithTop.untop_inj]
+      using hab
+  rw [← hinj.encard_image]
+  congr 1
+  refine Set.ext fun r ↦ ⟨fun hr ↦ ?_, ?_⟩
+  · obtain ⟨n, hn⟩ := exists_oscillationExit_eq hε
+      (h.trans (NNReal.coe_le_coe.2 (loss_le_loss_of_mem_precede hr)))
+    have hn' : (TauCeti.oscillationExit (⇑w) ε n).untopA = r := by
+      rw [hn, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
+    exact ⟨n, ⟨hn ▸ WithTop.coe_ne_top, hn' ▸ hr⟩, hn'⟩
+  · rintro ⟨n, hn, rfl⟩
+    exact hn.2
+
+/-- The number of times ranked before `s` is jointly Borel in the path and the time `s`. -/
+theorem measurable_encard_precede :
+    Measurable fun z : Cadlag ℝ × ℝ≥0 ↦ (precede z.1 z.2).encard := by
+  have hlevel (m : ℕ) : Measurable fun z : Cadlag ℝ × ℝ≥0 ↦
+      {n | TauCeti.oscillationExit (⇑z.1) (1 / (m + 1 : ℝ)) n ≠ ⊤ ∧
+        (TauCeti.oscillationExit (⇑z.1) (1 / (m + 1 : ℝ)) n).untopA ∈ precede z.1 z.2}.encard := by
+    refine measurable_encard.comp (Measurable.of_mem fun n ↦ ?_)
+    have hτ : Measurable fun z : Cadlag ℝ × ℝ≥0 ↦
+        TauCeti.oscillationExit (⇑z.1) (1 / (m + 1 : ℝ)) n :=
+      (measurable_oscillationExit (by positivity) n).comp measurable_fst
+    have hr : Measurable fun z : Cadlag ℝ × ℝ≥0 ↦
+        loss z.1 (TauCeti.oscillationExit (⇑z.1) (1 / (m + 1 : ℝ)) n).untopA :=
+      measurable_loss.comp (measurable_fst.prodMk hτ.untopA)
+    simp only [mem_ofPred_eq, mem_precede]
+    exact (hτ.eq_const ⊤).not.and (measurableSet_setOfPred.1 (measurableSet_lt measurable_loss hr)
+      |>.or ((measurableSet_setOfPred.1 (measurableSet_eq_fun measurable_loss hr)).and
+        (measurableSet_setOfPred.1 (measurableSet_lt measurable_snd hτ.untopA))))
+  refine ENat.measurable_iff.2 fun k ↦ ?_
+  have hset : (fun z : Cadlag ℝ × ℝ≥0 ↦ (precede z.1 z.2).encard) ⁻¹' {(k : ℕ∞)} =
+      ⋃ m : ℕ, {z : Cadlag ℝ × ℝ≥0 | 2 * (1 / (m + 1 : ℝ)) ≤ loss z.1 z.2} ∩
+        (fun z : Cadlag ℝ × ℝ≥0 ↦
+          {n | TauCeti.oscillationExit (⇑z.1) (1 / (m + 1 : ℝ)) n ≠ ⊤ ∧
+            (TauCeti.oscillationExit (⇑z.1) (1 / (m + 1 : ℝ)) n).untopA ∈
+              precede z.1 z.2}.encard) ⁻¹' {(k : ℕ∞)} := by
+    ext z
+    simp only [mem_preimage, mem_singleton_iff, mem_iUnion, mem_inter_iff, mem_ofPred_eq]
+    refine ⟨fun hk ↦ ?_, fun ⟨m, hm, hk⟩ ↦ (encard_precede_eq (by positivity) hm).trans hk⟩
+    have hpos : 0 < loss z.1 z.2 := loss_pos_of_finite_precede (finite_of_encard_eq_coe hk)
+    obtain ⟨m, hm⟩ := exists_nat_one_div_lt (half_pos (NNReal.coe_pos.2 hpos))
+    have hm' : 2 * (1 / (m + 1 : ℝ)) ≤ loss z.1 z.2 := by linarith
+    exact ⟨m, hm', (encard_precede_eq (by positivity) hm').symm.trans hk⟩
+  rw [hset]
+  exact .iUnion fun m ↦ (measurableSet_le measurable_const measurable_loss.coe_nnreal_real).inter
+    (hlevel m (measurableSet_singleton _))
+
+open scoped Classical in
+/-- The age at the birth of daughter `j` is the infimum of the exit times at all levels which have
+`j - 1` predecessors. -/
+private theorem age_eq_iInf (w : Cadlag ℝ) (j : ℕ) :
+    age w j = ⨅ (m : ℕ) (n : ℕ),
+      if TauCeti.oscillationExit (⇑w) (1 / (m + 1 : ℝ)) n ≠ ⊤ ∧
+        (precede w (TauCeti.oscillationExit (⇑w) (1 / (m + 1 : ℝ)) n).untopA).encard + 1 = j then
+        ((TauCeti.oscillationExit (⇑w) (1 / (m + 1 : ℝ)) n).untopA : ℝ≥0∞) else ⊤ := by
+  refine le_antisymm (le_iInf₂ fun m n ↦ ?_) ?_
+  · split_ifs with h
+    exacts [(age_eq h.2).le, le_top]
+  · obtain ⟨s, hj⟩ | htop := (lt_or_eq_of_le (le_top : age w j ≤ ⊤)).imp_left age_lt_top_iff.1
+    · have hpos : 0 < loss w s := by
+        simpa [age_eq hj] using loss_toNNReal_age_pos (age_lt_top_iff.2 ⟨s, hj⟩)
+      obtain ⟨m, hm⟩ := exists_nat_one_div_lt (half_pos (NNReal.coe_pos.2 hpos))
+      obtain ⟨n, hn⟩ := exists_oscillationExit_eq (w := w) (s := s)
+        (ε := 1 / (m + 1 : ℝ)) (by positivity) (by linarith)
+      have hn' : (TauCeti.oscillationExit (⇑w) (1 / (m + 1 : ℝ)) n).untopA = s := by
+        rw [hn, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
+      refine iInf₂_le_of_le m n ?_
+      rw [ite_eq_left ⟨hn ▸ WithTop.coe_ne_top, hn' ▸ hj⟩, hn', age_eq hj]
+    · rw [htop]
+      exact le_top
+
+/-- The ages at the births of the daughters are Borel functions of the path. -/
+@[fun_prop]
+theorem measurable_age : Measurable (age : Cadlag ℝ → ℕ → ℝ≥0∞) := by
+  refine measurable_pi_iff.2 fun j ↦ ?_
+  simp_rw [age_eq_iInf]
+  refine .iInf fun m ↦ .iInf fun n ↦ .ite ?_ ?_ measurable_const
+  · have hτ := measurable_oscillationExit (E := ℝ) (ε := 1 / (m + 1 : ℝ)) (by positivity) n
+    exact (hτ (measurableSet_singleton ⊤).compl).inter
+      ((measurable_encard_precede.comp (measurable_id.prodMk hτ.untopA))
+        (MeasurableSet.of_discrete (s := {k : ℕ∞ | k + 1 = j})))
+  · exact (measurable_oscillationExit (E := ℝ) (by positivity) n).untopA.coe_nnreal_ennreal
+
+/-- The initial sizes of the daughters are Borel functions of the path. -/
+@[fun_prop]
+theorem measurable_daughter : Measurable (daughter : Cadlag ℝ → ℕ → ℝ≥0) := by
+  refine measurable_pi_iff.2 fun j ↦ ?_
+  have hage : Measurable fun w : Cadlag ℝ ↦ age w j := (measurable_pi_apply j).comp measurable_age
+  exact .ite (measurableSet_lt hage measurable_const)
+    (measurable_loss.comp (measurable_id.prodMk hage.ennreal_toNNReal)) measurable_const
 
 end TauCeti.GrowthFragmentation
