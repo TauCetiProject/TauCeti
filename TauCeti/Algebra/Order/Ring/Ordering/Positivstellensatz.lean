@@ -78,7 +78,7 @@ private theorem add_sq_add_ne_zero_of_isOrdering {P : Subsemiring A} (hP : P.IsO
   have hcP : c ∈ P.supportIdeal hP.isSpanning :=
     Ideal.span_le.2 (Set.range_subset_iff.2 fun l => (Subsemiring.mem_supportIdeal _).2 (hh l)) hc
   intro e
-  apply hP.sq_add_notMem_supportIdeal p hpP b hbP
+  apply hP.sq_add_notMem_supportIdeal p hpP b (mt (Subsemiring.mem_supportIdeal _).mp hbP)
   rw [add_comm, eq_neg_of_add_eq_zero_left e]
   exact (P.supportIdeal hP.isSpanning).neg_mem hcP
 

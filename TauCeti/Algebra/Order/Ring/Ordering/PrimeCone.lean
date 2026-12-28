@@ -142,7 +142,8 @@ theorem exists_isOrdering_comap_eq (hP : P.IsOrdering) (K : Type*) [Field K]
   let := o
   refine ⟨nonneg K, isOrdering_nonneg K, ?_⟩
   ext a
-  exact (P.toAddSubmonoid.mem_iff_nonneg_of_ker hP.isSpanning
+  rw [mem_comap, mem_nonneg]
+  simpa using (P.toAddSubmonoid.mem_iff_nonneg_of_ker hP.isSpanning
     π.toAddMonoidHom hnn hπ a).symm
 
 end IsOrdering
@@ -157,11 +158,12 @@ theorem isOrdering_iff_exists_ringHom {A : Type u} [CommRing A] (P : Subsemiring
   · have := hP.isPrime_supportIdeal
     obtain ⟨F, _, _, _, hF, φ, hnn, hker⟩ := TauCeti.exists_ringHom_isRealClosed_ker_eq
       (fun _ hx ↦ hP.isPreordering.mem_of_isSquare hx) _ hP.sq_add_notMem_supportIdeal
-    refine ⟨F, _, _, ‹_›, hF, φ,
-      P.toAddSubmonoid.mem_iff_nonneg_of_ker hP.isSpanning φ.toAddMonoidHom hnn fun a ha ↦ ?_⟩
-    have hk : a ∈ RingHom.ker φ := RingHom.mem_ker.mpr ha
-    rw [hker, mem_supportIdeal] at hk
-    exact (mem_support.mp hk).1
+    have hφ (a : A) (ha : φ a = 0) : a ∈ P := by
+      have hk : a ∈ RingHom.ker φ := RingHom.mem_ker.mpr ha
+      rw [hker, mem_supportIdeal] at hk
+      exact (mem_support.mp hk).1
+    refine ⟨F, _, _, ‹_›, hF, φ, ?_⟩
+    simpa using P.toAddSubmonoid.mem_iff_nonneg_of_ker hP.isSpanning φ.toAddMonoidHom hnn hφ
   · have hP : P = (TauCeti.OrderingSpace.ofLinearOrder F).cone.comap φ := by
       ext a
       simp [hφ]
