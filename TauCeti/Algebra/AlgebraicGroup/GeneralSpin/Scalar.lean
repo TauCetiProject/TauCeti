@@ -40,8 +40,8 @@ Clifford norm of a scalar is its square, so the scalars in `Spin(q)` are the squ
   group schemes `𝔾_m ≅ ker ρ`, which composed with the inclusion of the kernel is
   `TauCeti.GeneralSpin.scalar`.
 * `TauCeti.GeneralSpin.isIso_scalar_of_le_one`: `GSpin(q) = 𝔾_m` in rank at most one.
-* `TauCeti.GeneralSpin.multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap_comp_scalarMap_eq_sq`: the
-  Clifford norm of the scalar `c` is `c²`.
+* `TauCeti.GeneralSpin.multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap_comp_scalarMap_eq_sq`:
+  the Clifford norm of the scalar `c` is `c²`.
 
 ## References
 
