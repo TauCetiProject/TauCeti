@@ -70,21 +70,6 @@ section RCLike
 variable {𝕜 E ι ι' κ : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [Fintype ι] [Fintype ι'] [Fintype κ]
 
-/-- The squared norm of the difference of two operators on an eigenvector of the first is a
-Schur-weighted sum of squared eigenvalue gaps in an orthonormal eigenbasis of the second. -/
-theorem norm_sub_apply_sq_eq_sum_schurWeight_mul {T S : E →ₗ[𝕜] E}
-    {u : OrthonormalBasis ι 𝕜 E} {v : OrthonormalBasis ι' 𝕜 E} {α : 𝕜} {β : ι' → 𝕜}
-    (i : ι) (hT : T (u i) = α • u i) (hS : ∀ j, S (v j) = β j • v j) :
-    ‖(T - S) (u i)‖ ^ 2 = ∑ j, u.schurWeight v i j * ‖α - β j‖ ^ 2 := by
-  rw [← v.sum_sq_norm_inner_right]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  -- In the eigenbasis `v`, the `j`-th coordinate of `S (u i)` is `β j` times that of `u i`.
-  have hSu : ⟪v j, S (u i)⟫_𝕜 = β j * ⟪v j, u i⟫_𝕜 := by
-    simpa only [OrthonormalBasis.repr_apply_apply] using v.repr_apply_of_eigenbasis S hS (u i) j
-  rw [LinearMap.sub_apply, inner_sub_right, hSu, hT,
-    inner_smul_right, ← sub_mul, norm_mul, mul_pow,
-    OrthonormalBasis.schurWeight_apply, norm_inner_symm, mul_comm]
-
 /-- **The Frobenius distance of two operators in their eigenbases.** If `T (u i) = α i • u i` and
 `S (v j) = β j • v j` for orthonormal bases `u` and `v`, then in every orthonormal basis `b` the
 squared Frobenius distance `∑ₖ ‖(T - S) (b k)‖²` is `∑ᵢ ∑ⱼ ‖⟪u i, v j⟫‖² ‖α i - β j‖²`, the

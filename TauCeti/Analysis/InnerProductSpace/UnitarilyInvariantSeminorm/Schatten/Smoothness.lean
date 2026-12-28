@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten
-import TauCeti.Analysis.InnerProductSpace.HoffmanWielandt.Normal
 import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.SchurHorn
 import TauCeti.Analysis.InnerProductSpace.SingularValues.Clarkson
 import TauCeti.Analysis.InnerProductSpace.SingularValues.SchurHorn
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten.Eigenvalues
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Basic.Real.ConjExponents
-import Mathlib.Analysis.MeanInequalities
 
 /-!
 # Smoothness of the Schatten seminorms
