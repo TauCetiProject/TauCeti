@@ -70,8 +70,8 @@ theorem exists_isotopy_strip_det_fderiv_eq_one {k : ℝ → ℝ × ℝ → ℝ �
   obtain ⟨ψ, hψ, -, hψid, hψdeck, hψt⟩ := exists_det_fderiv_comp_eq_one_of_bijOn (r := ⊤) le_top
     (h := k) (by simpa [uncurry_def] using hk) (fun t p ↦ by simpa using (hS t).add_int p 1)
     (fun t _ ↦ (hS t).bijOn)
-    fun t _ p hp ↦ (hS t).det_fderiv_pos
-      ((hk.comp ((contDiff_const (c := t)).prodMk contDiff_id)).of_le (by simp)) hp
+    fun t _ p hp ↦ (hS t).det_fderiv_pos ((hk.comp
+      ((contDiff_const (c := t)).prodMk contDiff_id)).continuous_fderiv (by simp)).continuousOn hp
   -- The correction is only controlled for `t ∈ [0, 1]`; reparametrize by `smoothTransition`.
   have hτ (t : ℝ) : Real.smoothTransition t ∈ Icc (0 : ℝ) 1 :=
     ⟨Real.smoothTransition.nonneg t, Real.smoothTransition.le_one t⟩
@@ -123,8 +123,7 @@ private theorem det_fderiv_eq_one_iff_of_stripDensityNormalization_conj (hρ : C
     (hv : Differentiable ℝ v) {p : ℝ × ℝ} (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) :
     (fderiv ℝ v (stripDensityNormalization ρ p)).det = 1 ↔
       ρ (u p) * (fderiv ℝ u p).det = ρ p := by
-  have hS : UniqueDiffOn ℝ ((univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1) :=
-    uniqueDiffOn_univ.prod uniqueDiffOn_Icc_zero_one
+  have hS := uniqueDiffOn_univ_prod_Icc_zero_one
   have hq := (isStripDiffeomorph_stripDensityNormalization hρ hper hc hle).mapsTo hp
   rw [← (hv _).fderivWithin (hS _ hq), ← (hu p).fderivWithin (hS p hp)]
   exact det_fderivWithin_eq_one_iff_of_stripDensityNormalization_conj hρ.contDiffOn
@@ -153,8 +152,7 @@ theorem exists_isotopy_strip_mul_det_fderiv_eq {f : ℝ × ℝ → ℝ × ℝ}
     ∃ H : ℝ → ℝ × ℝ → ℝ × ℝ, (ContDiff ℝ ∞ fun q : ℝ × ℝ × ℝ ↦ H q.1 q.2) ∧ H 0 = id ∧
       EqOn (H 1) f (univ ×ˢ Icc 0 1) ∧ (∀ t, IsStripDiffeomorph (H t)) ∧
       ∀ t, ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, ρ (H t p) * (fderiv ℝ (H t) p).det = ρ p := by
-  have hS : UniqueDiffOn ℝ ((univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1) :=
-    uniqueDiffOn_univ.prod uniqueDiffOn_Icc_zero_one
+  have hS := uniqueDiffOn_univ_prod_Icc_zero_one
   -- Replace `ρ` by a density on the plane, bounded below; both agree on the strip.
   obtain ⟨ρ', hρ', hper', ⟨c, hc, hle⟩, hρρ'⟩ :=
     exists_contDiff_periodic_le_eqOn_univ_prod_Icc hρ hper hpos

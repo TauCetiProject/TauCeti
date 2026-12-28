@@ -136,7 +136,7 @@ invertible at every point of the strip, including the points of the boundary lin
 theorem isInvertible_mfderivWithin_stripToAnnulus {p : ℝ × ℝ} (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) :
     (mfderivWithin 𝓘(ℝ, ℝ × ℝ) ((𝓡∂ 1).prod 𝓘(ℝ)) stripToAnnulus (univ ×ˢ Icc 0 1)
       p).IsInvertible := by
-  have hS := uniqueDiffOn_univ.prod uniqueDiffOn_Icc_zero_one p hp
+  have hS := uniqueDiffOn_univ_prod_Icc_zero_one p hp
   have hπ := (contMDiffOn_stripToAnnulus.mdifferentiableOn one_ne_zero p hp).hasMFDerivWithinAt
   set L := mfderivWithin 𝓘(ℝ, ℝ × ℝ) ((𝓡∂ 1).prod 𝓘(ℝ)) stripToAnnulus (univ ×ˢ Icc 0 1) p
   have hinj (v : ℝ × ℝ) (hv : L v = 0) : v = 0 := by
@@ -366,8 +366,7 @@ theorem exists_strip_lift {n : ℕ∞ω} (hn : n ≠ 0) (f : Diff ((𝓡∂ 1).p
   · have := hk q hq
     rw [← hpq, hk p hp] at this
     exact add_right_cancel this
-  · have hu : UniqueDiffWithinAt ℝ S p :=
-      (uniqueDiffOn_univ (E := ℝ)).prod uniqueDiffOn_Icc_zero_one p hp
+  · have hu : UniqueDiffWithinAt ℝ S p := uniqueDiffOn_univ_prod_Icc_zero_one p hp
     exact (hF.differentiableOn hn p hp).hasFDerivWithinAt.isInvertible_of_eqOn_comp
       (hG.differentiableOn hn _ (hFS hp)).hasFDerivWithinAt
       ((hasFDerivWithinAt_id p S).add_const ((k : ℝ), 0)) hFS hk hu hp

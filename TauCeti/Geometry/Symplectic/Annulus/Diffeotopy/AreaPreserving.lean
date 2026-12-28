@@ -66,10 +66,13 @@ private theorem exists_diffeotopy_mpullback_eq_of_stripDensity_pos
   have hF₀ (x : ℝ) : (F (x, 0)).2 = 0 := by simpa using snd_apply_mk_coe_of_lift hFS hFf h₀ x
   -- The lift has positive Jacobian determinant, so it commutes with the deck translation.
   obtain rfl : d = 1 := by
-    have hd0 : (0 : ℝ) < d := pos_of_apply_add_of_det_fderivWithin_pos hFS hF₀
-      (fun p hp ↦ pos_of_mul_pos_right ((hdet p hp).symm ▸ hpos p hp) (hpos _ (hFS hp)).le)
-      fun x ↦ hd _ (by simp)
-    have : 0 < d := by exact_mod_cast hd0
+    have hmem (x : ℝ) : ((x, 0) : ℝ × ℝ) ∈ univ ×ˢ Icc (0 : ℝ) 1 := by simp
+    have hlt := strictMono_fst_apply_mk_zero_of_det_fderivWithin_pos hFS hF₀
+      (fun x ↦ pos_of_mul_pos_right ((hdet _ (hmem x)).symm ▸ hpos _ (hmem x))
+        (hpos _ (hFS (hmem x))).le) (zero_lt_one (α := ℝ))
+    have hd0 := congrArg Prod.fst (hd _ (hmem 0))
+    simp only [Prod.mk_add_mk, zero_add, add_zero, Prod.fst_add] at hd0
+    have : 0 < d := by exact_mod_cast (by linarith : (0 : ℝ) < d)
     omega
   obtain ⟨H, hH, hH0, hH1, hHS, hHdet⟩ := exists_isotopy_strip_mul_det_fderiv_eq
     contDiffOn_stripDensity
@@ -84,7 +87,7 @@ private theorem exists_diffeotopy_mpullback_eq_of_stripDensity_pos
   refine (mpullback_eq_self_iff_stripDensity_mul_det _
     (fun p _ ↦ (hHt p).differentiableWithinAt) (hHS t).mapsTo fun p hp ↦ ?_).2 fun p hp ↦ ?_
   · rw [Diffeotopy.timeSlice_apply, hΦ t p hp]
-  · rw [(hHt p).fderivWithin (uniqueDiffOn_univ.prod uniqueDiffOn_Icc_zero_one p hp)]
+  · rw [(hHt p).fderivWithin (uniqueDiffOn_univ_prod_Icc_zero_one p hp)]
     exact hHdet t p hp
 
 /-- **Area-preserving diffeomorphisms of the closed annulus isotopic to the identity.** For an area
