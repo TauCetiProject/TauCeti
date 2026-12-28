@@ -49,6 +49,8 @@ carrier vanishes identically.
   `𝓓^{n}_{K}(E, F)` is bounded on the carrier.
 * `TauCeti.contDiff_supportedInCarrierMap_apply`: evaluation `(x, y) ↦ x(y)` is jointly `C^n` on the
   product of the carrier with `E`.
+* `TauCeti.frequently_nhds_of_mem_residual_supportedInCarrier`: a property which holds on a residual
+  subset of the carrier holds arbitrarily close to every element of `𝓓^{n}_{K}(E, F)`.
 
 ## References
 
@@ -60,7 +62,7 @@ carrier vanishes identically.
 
 public section
 
-open TopologicalSpace
+open Filter Set TopologicalSpace Topology
 open scoped Distributions NNReal
 
 namespace TauCeti
@@ -137,5 +139,19 @@ theorem contDiff_supportedInCarrierMap_apply :
       ContDiffMapSupportedIn.monoCLM ℝ ∘L supportedInCarrierMap E F n K
   convert NormedContDiffMapSupportedIn.contDiff_eval.comp (L.prodMap (.id ℝ E)).contDiff with q
   simp [L, hkn]
+
+variable {E F n K} in
+/-- **Generic properties on the carrier hold on a dense set of functions.** A property of the `C^n`
+functions supported in `K` which holds on a residual subset of the separable Banach carrier holds
+for functions arbitrarily close to any given `h₀` in the topology of `𝓓^{n}_{K}(E, F)`, since
+residual subsets of the carrier are dense and the carrier has dense range. -/
+theorem frequently_nhds_of_mem_residual_supportedInCarrier {P : 𝓓^{n}_{K}(E, F) → Prop}
+    {h₀ : 𝓓^{n}_{K}(E, F)}
+    (hP : {x | P (supportedInCarrierMap E F n K x)} ∈ residual (SupportedInCarrier E F n K)) :
+    ∃ᶠ h in 𝓝 h₀, P h :=
+  mem_closure_iff_frequently.1 <|
+    ((denseRange_supportedInCarrierMap E F n K).dense_image
+      (supportedInCarrierMap E F n K).continuous (dense_of_mem_residual hP)).mono
+        (image_subset_iff.2 Subset.rfl) h₀
 
 end TauCeti
