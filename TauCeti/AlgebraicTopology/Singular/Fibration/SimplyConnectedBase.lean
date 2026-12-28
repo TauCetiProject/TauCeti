@@ -255,24 +255,13 @@ theorem isIso_singularHomologyMap_preimageMap_singleton [SimplyConnectedSpace B]
     (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst g hf) k
     (fun q hq ↦ ((MorphismProperty.isomorphisms _).arrow_mk_iso_iff (e q)).2 (hiso q hq))
     (((MorphismProperty.epimorphisms _).arrow_mk_iso_iff (e (k + 1))).2 hepi) q hq
-  -- Every point of `B` is joined by a path to one in the image of `g`, and the base change along
-  -- the path sees the fibres over both ends.
-  obtain ⟨b', ⟨γ⟩⟩ := hg.exists_joined b
+  -- Every point of `B` is joined by a path to one in the image of `g`.
+  obtain ⟨b', hb'⟩ := hg.exists_joined b
+  rw [← isIso_singularHomologyMap_preimageMap_singleton_iff_of_joined (ModuleCat.of R R) hp hp' hf q
+    hb']
   have h := this b'
   rw [TopCat.Hom.preimageMap_pullbackMapOfCompEq] at h
-  let i : _root_.TopCat.of (ULift.{u} unitInterval) ⟶ B :=
-    _root_.TopCat.ofHom ⟨fun t ↦ γ t.down, by fun_prop⟩
-  have h' : IsIso (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R)
-      q).obj (ModuleCat.of R R)).map (f.preimageMap hf {g b'})) := by
-    simpa only [Functor.map_comp, isIso_comp_left_iff, isIso_comp_right_iff] using h
-  have hc : ContractibleSpace (ULift.{u} unitInterval) := Homeomorph.ulift.contractibleSpace
-  have h₀ := isIso_singularHomologyMap_pullbackMapOfCompEq_iff hp hp' (ModuleCat.of R R) q hf i ⟨0⟩
-  have h₁ := isIso_singularHomologyMap_pullbackMapOfCompEq_iff hp hp' (ModuleCat.of R R) q hf i ⟨1⟩
-  have e₀ : i ⟨0⟩ = g b' := by simp [i]
-  have e₁ : i ⟨1⟩ = b := by simp [i]
-  rw [e₀] at h₀
-  rw [e₁] at h₁
-  exact h₁.1 (h₀.2 h')
+  simpa only [Functor.map_comp, isIso_comp_left_iff, isIso_comp_right_iff] using h
 
 /-- **The converse comparison theorem for Serre fibrations, over a weak homotopy equivalence.** Let
 `f : E ⟶ E'` be a map of Serre fibrations `p : E ⟶ B` and `p' : E' ⟶ B'` over a weak homotopy

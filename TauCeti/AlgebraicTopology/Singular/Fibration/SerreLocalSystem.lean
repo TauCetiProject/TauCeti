@@ -111,6 +111,9 @@ over the points `g c` if it is one over a nonempty subset of `B` whose inclusion
 * `TauCeti.TopCat.isIso_serreFiberLocalSystemOnMap`: a map over the base that is a weak homotopy
   equivalence on every fibre over `C` induces an isomorphism of local systems of fibre homology on
   `C`.
+* `TauCeti.TopCat.isIso_singularHomologyMap_preimageMap_singleton_iff_of_joined`: whether a map over
+  the base is a homology isomorphism on the fibres over a point depends only on the path component
+  of the point.
 * `TauCeti.TopCat.serreFiberLocalSystemMapOver_id`,
   `TauCeti.TopCat.serreFiberLocalSystemMapOver_comp_serreFiberLocalSystemMapOver`,
   `TauCeti.TopCat.serreFiberLocalSystemOnMap_id`,
@@ -781,6 +784,20 @@ theorem serreFiberLocalSystemMapOver_comp_serreFiberLocalSystemMapOver {E'' : To
   -- are those of the singular homology functor only up to unfolding, so `Category.id_comp` cannot
   -- remove them by rewriting and they are removed definitionally.
   rfl
+
+/-- **A homology isomorphism on one fibre is one along its path component.** If `b` and `b'` are
+joined by a path in the base, a map `f` over the base between Serre fibrations induces an
+isomorphism on the homology of the fibres over `b` exactly when it does so over `b'`. -/
+theorem isIso_singularHomologyMap_preimageMap_singleton_iff_of_joined (hp : serreFibrations p)
+    (hp' : serreFibrations p') (hf : f ≫ p' = p) (q : ℕ) {b b' : B} (h : Joined b b') :
+    IsIso (((singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map (f.preimageMap hf {b})) ↔
+    IsIso (((singularHomologyFunctor (ModuleCat.{u} R) q).obj M).map
+      (f.preimageMap hf {b'})) := by
+  obtain ⟨γ⟩ := h
+  have := NatTrans.isIso_app_iff_of_iso (serreFiberLocalSystemMapOver hp hp' M hf q)
+    (asIso (FundamentalGroupoid.fromPath (.mk γ)))
+  simpa only [serreFiberLocalSystemMapOver_app, isIso_comp_left_iff, isIso_comp_right_iff]
+    using this
 
 end TauCeti.TopCat
 
