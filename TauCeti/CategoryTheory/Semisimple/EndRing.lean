@@ -8,6 +8,9 @@ module
 public import Mathlib.CategoryTheory.Idempotents.Basic
 public import TauCeti.CategoryTheory.Semisimple.Basic
 public import TauCeti.CategoryTheory.VonNeumannRegular
+import Mathlib.Algebra.GroupWithZero.Idempotent
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
+import Mathlib.CategoryTheory.Preadditive.Schur
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Sum
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Semiperfect
 import TauCeti.RingTheory.Semisimple.Regular
@@ -91,6 +94,32 @@ theorem simple_of_idempotent_eq_zero_or_id [HasZeroMorphisms C] {X : C} (hX : ¬
     rcases h (g ≫ f) (by rw [Category.assoc, reassoc_of% hfg]) with h0 | h1
     · exact absurd (by rw [← hg, h0, comp_zero]) hf
     · exact ⟨⟨g, hfg, h1⟩⟩
+
+/-- A fully faithful functor into a category with split monomorphisms sends simple objects to
+simple objects. This applies in particular to finite semisimple targets. -/
+theorem _root_.CategoryTheory.Functor.simple_obj_of_splitMonoCategory
+    [Preadditive C] [HasKernels C] {D : Type*} [Category* D] [HasZeroMorphisms D]
+    [SplitMonoCategory D] (F : C ⥤ D) [F.Full] [F.Faithful]
+    (X : C) [Simple X] : Simple (F.obj X) := by
+  refine simple_of_idempotent_eq_zero_or_id (fun h ↦ Simple.not_isZero X ?_) ?_ ?_
+  · rw [IsZero.iff_id_eq_zero] at h ⊢
+    exact F.map_injective (by simpa using h)
+  · intro e he
+    let p := F.preimage e
+    have hp : IsIdempotentElem (End.of p) := by
+      apply End.ext
+      change p ≫ p = p
+      apply F.map_injective
+      simpa [p] using he
+    rcases hp.eq_zero_or_one with hp | hp
+    · left
+      simpa [p] using congrArg (fun q : End X ↦ F.map q.asHom) hp
+    · right
+      simpa [p] using congrArg (fun q : End X ↦ F.map q.asHom) hp
+  · intro Y f hf
+    let := hf
+    let := isSplitMono_of_mono f
+    exact ⟨retraction f, by simp⟩
 
 section Preadditive
 

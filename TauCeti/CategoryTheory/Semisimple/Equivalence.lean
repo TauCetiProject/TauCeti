@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 public import TauCeti.CategoryTheory.Semisimple.Multiplicity
+import TauCeti.CategoryTheory.Semisimple.EndRing
 
 /-!
-# Simple multiplicities under equivalences
+# Functors and simple objects in semisimple categories
 
 An equivalence between finite semisimple abelian categories transports the decomposition
 multiplicity function along the induced equivalence of simple isomorphism classes. Thus the
@@ -17,6 +19,11 @@ equivalent presentation.
 
 ## Main results
 
+* `CategoryTheory.Functor.essSurj_of_simple_mem_essImage`: it suffices to lift simple objects
+  to prove essential surjectivity when the target is finite semisimple and the functor preserves
+  finite biproducts.
+* `CategoryTheory.Functor.simpleClassesEmbedding`: the injection on simple classes induced by a
+  fully faithful functor into a category in which monomorphisms split.
 * `TauCeti.simpleMultiplicities_map_equivalence`: the whole finitely supported multiplicity
   function is transported along an equivalence.
 * `TauCeti.simpleMultiplicities_map_equivalence_apply`: the corresponding pointwise formula.
@@ -27,6 +34,51 @@ public section
 noncomputable section
 
 open CategoryTheory CategoryTheory.Limits
+
+/-- A functor preserving finite biproducts into a finite semisimple category is essentially
+surjective if every simple target object is in its essential image. This also covers the zero
+object by preservation of the empty biproduct. -/
+theorem CategoryTheory.Functor.essSurj_of_simple_mem_essImage
+    {C : Type*} [Category* C] [HasZeroMorphisms C] [HasFiniteBiproducts C]
+    {D : Type*} [Category* D] [Abelian D] [TauCeti.IsFiniteSemisimpleCategory D]
+    (F : C ⥤ D) [F.PreservesZeroMorphisms] [PreservesFiniteBiproducts F]
+    (h : ∀ Y : D, Simple Y → F.essImage Y) : F.EssSurj := by
+  classical
+  let := Abelian.hasFiniteBiproducts (C := D)
+  refine ⟨fun Y ↦ ?_⟩
+  let S := TauCeti.IsFiniteSemisimpleCategory.chosenSimpleFamily Y
+  choose X e using fun i ↦ h (S i) inferInstance
+  exact ⟨⨁ X, ⟨F.mapBiproduct X ≪≫ biproduct.mapIso (fun i ↦ (e i).some) ≪≫
+    (TauCeti.IsFiniteSemisimpleCategory.chosenSimpleIso Y).symm⟩⟩
+
+namespace CategoryTheory.Functor
+
+open TauCeti
+
+variable {C : Type*} [Category* C] [Preadditive C] [HasKernels C]
+  {D : Type*} [Category* D] [HasZeroMorphisms D] [SplitMonoCategory D]
+  (F : C ⥤ D) [F.Full] [F.Faithful]
+
+/-- A fully faithful functor into a category with split monomorphisms embeds the simple
+isomorphism classes of its source into those of its target. -/
+def simpleClassesEmbedding : SimpleClasses C ↪ SimpleClasses D where
+  toFun S :=
+    have := F.simple_obj_of_splitMonoCategory S.repr
+    SimpleClasses.classOf (F.obj S.repr)
+  inj' := fun {S T} h ↦ by
+    have := F.simple_obj_of_splitMonoCategory S.repr
+    have := F.simple_obj_of_splitMonoCategory T.repr
+    exact (SimpleClasses.eq_iff_nonempty_iso S T).2
+      (((SimpleClasses.classOf_eq_iff_nonempty_iso _ _).1 h).map F.preimageIso)
+
+/-- The representative of the image simple class is isomorphic to the functor's image of the
+source representative. -/
+def simpleClassesEmbeddingReprIso (S : SimpleClasses C) :
+    (F.simpleClassesEmbedding S).repr ≅ F.obj S.repr :=
+  have := F.simple_obj_of_splitMonoCategory S.repr
+  SimpleClasses.classOfReprIso _
+
+end CategoryTheory.Functor
 
 namespace TauCeti
 
