@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Descent.Morphism
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # Descent of morphisms and closed subschemes to a fixed field
@@ -67,9 +68,11 @@ All names are in the namespace `AlgebraicGeometry.Scheme`.
 * `existsUnique_comp_eq_and_comp_eq_comp_of_isInvariant` and
   `existsUnique_iso_comp_eq_and_comp_eq_comp_of_isInvariant`: an equivariant morphism, respectively
   isomorphism, of base changes over `L` is the base change of a unique one over `k`.
-* `existsUnique_comp_eq_of_inf_eq_bot` and `existsUnique_comp_eq_and_comp_eq_comp_of_inf_eq_bot`:
-  if two intermediate fields `E₁` and `E₂` of `L / k` meet in `k`, it is enough to have invariance,
-  respectively equivariance, under the automorphisms fixing `E₁` and those fixing `E₂`.
+* `existsUnique_comp_eq_of_inf_eq_bot`, `existsUnique_comp_eq_and_comp_eq_comp_of_inf_eq_bot` and
+  `existsUnique_iso_comp_eq_and_comp_eq_comp_of_inf_eq_bot`: if two intermediate fields `E₁` and
+  `E₂` of `L / k`, each of them the fixed field of the automorphisms of `L` over it, meet in `k`,
+  then for the last three statements it is enough to have invariance, respectively equivariance,
+  under the automorphisms fixing `E₁` and those fixing `E₂`.
 
 ## References
 
@@ -88,20 +91,6 @@ open CategoryTheory Limits Opposite TopologicalSpace TauCeti.AffineInvariantQuot
 universe u v
 
 namespace AlgebraicGeometry.Scheme
-
-/-- Let `P` be the base change to `L` of a scheme `X` over `k`, and let `φ : P ⟶ Q` be a morphism
-over `L`, where `Q` lies over `L` and over a scheme `Y` over `k`, compatibly. A morphism `X ⟶ Y`
-whose composite with `π` is `φ ≫ πY` is automatically a morphism over `k`, so if there is a unique
-such morphism of schemes then there is a unique one over `k`. -/
-private theorem existsUnique_comp_eq_and_comp_eq_comp {k L : Type u} [Field k] [Field L]
-    [Algebra k L] {X Y P Q : Scheme.{u}} {f : X ⟶ Spec (.of k)} {π : P ⟶ X} {s : P ⟶ Spec (.of L)}
-    (hP : IsPullback π s f (Spec.algebraMap k L)) {fY : Y ⟶ Spec (.of k)} {πY : Q ⟶ Y}
-    {sY : Q ⟶ Spec (.of L)} (hQ : πY ≫ fY = sY ≫ Spec.algebraMap k L) {φ : P ⟶ Q}
-    (hφs : φ ≫ sY = s) (h : ∃! φ₀ : X ⟶ Y, π ≫ φ₀ = φ ≫ πY) :
-    ∃! φ₀ : X ⟶ Y, φ₀ ≫ fY = f ∧ π ≫ φ₀ = φ ≫ πY := by
-  have := effectiveEpi_of_isPullback_of_flat hP
-  refine (existsUnique_congr fun φ₀ ↦ (and_iff_right_of_imp fun hφ₀ ↦ ?_).symm).mp h
-  rw [← cancel_epi π, reassoc_of% hφ₀, hQ, reassoc_of% hφs, hP.w]
 
 section Group
 
@@ -322,8 +311,10 @@ theorem existsUnique_comp_eq_and_comp_eq_comp_of_isInvariant {Y Q : Scheme.{u}}
     (hQ : πY ≫ fY = sY ≫ Spec.algebraMap k L) {σY : G → (Q ⟶ Q)} (hσY : ∀ g, σY g ≫ πY = πY)
     (φ : P ⟶ Q) (hφs : φ ≫ sY = s) (hφσ : ∀ g, σ g ≫ φ = φ ≫ σY g) :
     ∃! φ₀ : X ⟶ Y, φ₀ ≫ fY = f ∧ π ≫ φ₀ = φ ≫ πY :=
-  existsUnique_comp_eq_and_comp_eq_comp hP hQ hφs <|
-    existsUnique_comp_eq_of_isInvariant hP hσπ hσs _ fun g ↦ by rw [reassoc_of% hφσ, hσY]
+  have := effectiveEpi_of_isPullback_of_flat hP
+  existsUnique_comp_eq_and_comp_eq_comp hP.w hQ hφs
+    (existsUnique_comp_eq_of_isInvariant hP hσπ hσs _ fun g ↦ by
+      rw [reassoc_of% hφσ, hσY]).exists
 
 /-- Let `G` act on `L` with fixed field `k`, and let `P` and `Q` be the base changes to `L` of
 schemes `X` and `Y` over `k`. A `G`-equivariant isomorphism `P ≅ Q` over `L` is the base change of a
@@ -333,19 +324,10 @@ theorem existsUnique_iso_comp_eq_and_comp_eq_comp_of_isInvariant {Y Q : Scheme.{
     (hQ : IsPullback πY sY fY (Spec.algebraMap k L)) {σY : G → (Q ⟶ Q)}
     (hσY : ∀ g, σY g ≫ πY = πY) (e : P ≅ Q) (hes : e.hom ≫ sY = s)
     (heσ : ∀ g, σ g ≫ e.hom = e.hom ≫ σY g) :
-    ∃! e₀ : X ≅ Y, e₀.hom ≫ fY = f ∧ π ≫ e₀.hom = e.hom ≫ πY := by
-  have := effectiveEpi_of_isPullback_of_flat hP
-  have := effectiveEpi_of_isPullback_of_flat hQ
-  have hσYs (g : G) : σY g ≫ sY = sY ≫ specComap L G g := by
-    rw [← cancel_epi e.hom, ← reassoc_of% heσ, hes, reassoc_of% hes, hσs]
-  obtain ⟨φ, ⟨hφf, hφ⟩, huniq⟩ := existsUnique_comp_eq_and_comp_eq_comp_of_isInvariant hP hσπ hσs
-    hQ.w hσY e.hom hes heσ
-  obtain ⟨ψ, ⟨-, hψ⟩, -⟩ := existsUnique_comp_eq_and_comp_eq_comp_of_isInvariant hQ hσY hσYs
-    hP.w hσπ e.inv (by rw [← hes, e.inv_hom_id_assoc]) fun g ↦ by
-      rw [← cancel_epi e.hom, e.hom_inv_id_assoc, ← reassoc_of% heσ, e.hom_inv_id, Category.comp_id]
-  refine ⟨⟨φ, ψ, ?_, ?_⟩, ⟨hφf, hφ⟩, fun e₁ he₁ ↦ Iso.ext (huniq _ he₁)⟩
-  · rw [← cancel_epi π, reassoc_of% hφ, hψ, e.hom_inv_id_assoc, Category.comp_id]
-  · rw [← cancel_epi πY, reassoc_of% hψ, hφ, e.inv_hom_id_assoc, Category.comp_id]
+    ∃! e₀ : X ≅ Y, e₀.hom ≫ fY = f ∧ π ≫ e₀.hom = e.hom ≫ πY :=
+  existsUnique_iso_comp_eq_and_comp_eq_comp hP hQ e hes
+    (existsUnique_comp_eq_of_isInvariant hP hσπ hσs _ fun g ↦ by
+      rw [reassoc_of% heσ, hσY]).exists
 
 end Group
 
@@ -368,13 +350,13 @@ theorem existsUnique_comp_eq_of_inf_eq_bot {Z : Scheme.{u}} (h : P ⟶ Z)
     (hh₁ : ∀ g ∈ E₁.fixingSubgroup, σ g ≫ h = h) (hh₂ : ∀ g ∈ E₂.fixingSubgroup, σ g ≫ h = h) :
     ∃! h₀ : X ⟶ Z, π ≫ h₀ = h := by
   let H := E₁.fixingSubgroup ⊔ E₂.fixingSubgroup
-  have hmem {E : IntermediateField k L} [Algebra.IsInvariant E L Gal(L/E)]
-      (hEH : E.fixingSubgroup ≤ H) {b : L} (hb : ∀ g : H, g • b = b) : b ∈ E := by
-    have hb' (τ : Gal(L/E)) : τ • b = b := hb ⟨τ.restrictScalars k, hEH fun x ↦ τ.commutes x⟩
-    obtain ⟨a, ha⟩ := Algebra.IsInvariant.isInvariant (A := E) b hb'
-    exact ha ▸ a.property
+  have : IsGaloisGroup Gal(L/E₁) E₁ L := ⟨inferInstance, inferInstance, ‹_›⟩
+  have : IsGaloisGroup Gal(L/E₂) E₂ L := ⟨inferInstance, inferInstance, ‹_›⟩
+  have hH : IntermediateField.fixedField H = ⊥ := by
+    rw [Subgroup.fixedField_sup, IntermediateField.fixedField_fixingSubgroup,
+      IntermediateField.fixedField_fixingSubgroup, hE]
   have : Algebra.IsInvariant k L H := ⟨fun b hb ↦ IntermediateField.mem_bot.mp <|
-    hE ▸ ⟨hmem le_sup_left hb, hmem le_sup_right hb⟩⟩
+    hH ▸ (IntermediateField.mem_fixedField_iff H b).mpr fun g hg ↦ hb ⟨g, hg⟩⟩
   refine existsUnique_comp_eq_of_isInvariant (G := H) hP (σ := fun g ↦ σ g) (fun g ↦ hσπ g)
     -- An element of `H` acts on `L` as the underlying automorphism, by definition.
     (fun g ↦ (hσs g).trans (by rw [specComap_def, specComap_def]; rfl)) h fun g ↦ ?_
@@ -405,10 +387,27 @@ theorem existsUnique_comp_eq_and_comp_eq_comp_of_inf_eq_bot {Y Q : Scheme.{u}}
     (hφ₁ : ∀ g ∈ E₁.fixingSubgroup, σ g ≫ φ = φ ≫ σY g)
     (hφ₂ : ∀ g ∈ E₂.fixingSubgroup, σ g ≫ φ = φ ≫ σY g) :
     ∃! φ₀ : X ⟶ Y, φ₀ ≫ fY = f ∧ π ≫ φ₀ = φ ≫ πY :=
-  existsUnique_comp_eq_and_comp_eq_comp hP hQ hφs <|
-    existsUnique_comp_eq_of_inf_eq_bot hE hP hσπ hσs _
+  have := effectiveEpi_of_isPullback_of_flat hP
+  existsUnique_comp_eq_and_comp_eq_comp hP.w hQ hφs
+    (existsUnique_comp_eq_of_inf_eq_bot hE hP hσπ hσs _
       (fun g hg ↦ by rw [reassoc_of% (hφ₁ g hg), hσY])
-      fun g hg ↦ by rw [reassoc_of% (hφ₂ g hg), hσY]
+      fun g hg ↦ by rw [reassoc_of% (hφ₂ g hg), hσY]).exists
+
+/-- Let `E₁` and `E₂` be intermediate fields of `L / k` with `E₁ ⊓ E₂ = k`, each of them the fixed
+field of the automorphisms of `L` over it, and let `P` and `Q` be the base changes to `L` of schemes
+`X` and `Y` over `k`. An isomorphism `P ≅ Q` over `L` which is equivariant for the automorphisms
+fixing `E₁` and for those fixing `E₂` is the base change of a unique isomorphism `X ≅ Y` over
+`k`. -/
+theorem existsUnique_iso_comp_eq_and_comp_eq_comp_of_inf_eq_bot {Y Q : Scheme.{u}}
+    {fY : Y ⟶ Spec (.of k)} {πY : Q ⟶ Y} {sY : Q ⟶ Spec (.of L)}
+    (hQ : IsPullback πY sY fY (Spec.algebraMap k L)) {σY : Gal(L/k) → (Q ⟶ Q)}
+    (hσY : ∀ g, σY g ≫ πY = πY) (e : P ≅ Q) (hes : e.hom ≫ sY = s)
+    (he₁ : ∀ g ∈ E₁.fixingSubgroup, σ g ≫ e.hom = e.hom ≫ σY g)
+    (he₂ : ∀ g ∈ E₂.fixingSubgroup, σ g ≫ e.hom = e.hom ≫ σY g) :
+    ∃! e₀ : X ≅ Y, e₀.hom ≫ fY = f ∧ π ≫ e₀.hom = e.hom ≫ πY :=
+  existsUnique_iso_comp_eq_and_comp_eq_comp hP hQ e hes
+    ((existsUnique_comp_eq_and_comp_eq_comp_of_inf_eq_bot hE hP hσπ hσs hQ.w hσY e.hom hes he₁
+      he₂).exists.imp fun _ h ↦ h.2)
 
 end IntermediateField
 
