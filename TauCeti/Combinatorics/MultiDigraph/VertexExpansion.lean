@@ -89,16 +89,13 @@ theorem isVertexExpander_one_iff :
   · obtain ⟨v, rfl⟩ := Finset.card_eq_one.1 hs
     simpa using h v
 
-/-- A multidigraph without edges on a nonempty vertex type is not a `(K, A)` vertex expander when
-`1 ≤ K` and `0 < A`: a single vertex has no out-neighbours. -/
-theorem not_isVertexExpander_of_isEmpty [IsEmpty E] [Nonempty V] {K A : ℝ} (hK : 1 ≤ K)
-    (hA : 0 < A) : ¬ G.IsVertexExpander K A := by
+/-- A sink prevents positive expansion whenever the size bound includes singletons. -/
+theorem not_isVertexExpander_of_outDegree_eq_zero {v : V} (hv : G.outDegree v = 0)
+    (hK : 1 ≤ K) (hA : 0 < A) : ¬ G.IsVertexExpander K A := by
   intro h
-  obtain ⟨v⟩ := ‹Nonempty V›
-  have hv : G.outNeighborFinset {v} = ∅ := by
-    ext w
-    simp
-  exact hA.not_ge (by simpa [hv] using h.le_card_outNeighborFinset hK v)
+  have hc : #(G.outNeighborFinset {v}) = 0 := by
+    simpa [hv] using G.card_outNeighborFinset_le {v}
+  exact hA.not_ge (by simpa [hc] using h.le_card_outNeighborFinset hK v)
 
 variable [Fintype V] {L : Finset V} {n r : ℕ}
 
@@ -123,6 +120,22 @@ theorem IsVertexExpander.isBipartiteVertexExpander (h : G.IsVertexExpander K A)
     (hL : G.IsLeftRegularBipartite L n r) : G.IsBipartiteVertexExpander L n r K A where
   toIsLeftRegularBipartite := hL
   mul_card_le _ := h _
+
+/- A single edge from `0` to `1` on two vertices is a `(1, 1)` bipartite vertex expander with left
+part `{0}`, in the class `Bip(1, 1)`. -/
+example :
+    (⟨fun _ ↦ 0, fun _ ↦ 1⟩ : MultiDigraph (Fin 2) Unit).IsBipartiteVertexExpander {0} 1 1 1 1 := by
+  refine ⟨⟨rfl, by rw [card_compl, card_singleton, Fintype.card_fin], by simp,
+    fun {u} hu ↦ ?_⟩, fun {S} hS _ ↦ ?_⟩
+  · rw [← card_outEdges, card_eq_one]
+    exact ⟨(), by ext; simp [mem_singleton.1 hu]⟩
+  · rcases subset_singleton_iff.1 hS with rfl | rfl
+    · simp
+    · have h1 : (⟨fun _ ↦ 0, fun _ ↦ 1⟩ : MultiDigraph (Fin 2) Unit).outNeighborFinset {0} =
+          {1} := by
+        ext w
+        simp [eq_comm]
+      simp [h1]
 
 end Expansion
 
