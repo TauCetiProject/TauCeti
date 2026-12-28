@@ -180,13 +180,13 @@ variable (O) in
 /-- The submodule `U₊` of the `d`-th tensor power of `O ^ n` generated under the transposed Schur
 algebra of the Levi subgroup of `τ` by the basis tensors `b` of weight `∑ k, ρ (b k) > t`. -/
 private def largeWeightSubmodule : Submodule O ((Fin d → n) → O) :=
-  ⨆ b : {b : Fin d → n // t < ∑ k, ρ (b k)},
-    (LinearMap.range (blockSchurMap (R := O) τ d)).map (vecMulBilin O O (Pi.single b.val 1))
+  Submodule.map₂ (vecMulBilin O O)
+    (Submodule.span O ((fun b ↦ Pi.single b 1) '' {b : Fin d → n | t < ∑ k, ρ (b k)}))
+    (LinearMap.range (blockSchurMap τ d))
 
 private instance : Module.Finite O (largeWeightSubmodule O τ ρ t d) :=
-  Module.Finite.iff_fg.2 <| Submodule.fg_iSup _ fun _ ↦ by
-    rw [LinearMap.range_eq_map]
-    exact (Module.Finite.fg_top.map _).map _
+  Module.Finite.iff_fg.2 <|
+    (Submodule.fg_span (Set.toFinite _)).map₂ _ (Module.Finite.iff_fg.1 inferInstance)
 
 variable {τ ρ t d}
 
@@ -197,8 +197,7 @@ private theorem transpose_mulVec_single_mem_largeWeightSubmodule
     {b : Fin d → n} (hb : t < ∑ k, ρ (b k)) :
     Aᵀ *ᵥ Pi.single b 1 ∈ largeWeightSubmodule O τ ρ t d := by
   rw [mulVec_transpose, ← vecMulBilin_apply (R := O) (S := O)]
-  exact Submodule.mem_iSup_of_mem (⟨b, hb⟩ : {b : Fin d → n // t < ∑ k, ρ (b k)})
-    (Submodule.mem_map_of_mem hA)
+  exact Submodule.apply_mem_map₂ _ (Submodule.subset_span (Set.mem_image_of_mem _ hb)) hA
 
 /-- If the bad coefficients of `ψ` lie in the ideal `J`, then `ψ♯` maps every basis tensor of large
 weight into `J • U₊`. -/
@@ -222,12 +221,11 @@ private theorem transpose_mulVec_mem_largeWeightSubmodule
     {B : Matrix (Fin d → n) (Fin d → n) O} (hB : B ∈ LinearMap.range (blockSchurMap τ d))
     {v : (Fin d → n) → O} (hv : v ∈ largeWeightSubmodule O τ ρ t d) :
     Bᵀ *ᵥ v ∈ largeWeightSubmodule O τ ρ t d := by
-  refine (iSup_le fun b ↦ Submodule.map_le_iff_le_comap.2 fun A hA ↦ ?_ :
+  refine (Submodule.map₂_le.2 fun u hu A hA ↦ ?_ :
     largeWeightSubmodule O τ ρ t d ≤ (largeWeightSubmodule O τ ρ t d).comap Bᵀ.mulVecLin) hv
-  rw [Submodule.mem_comap, vecMulBilin_apply, ← mulVec_transpose, Submodule.mem_comap,
-    mulVecLin_apply, mulVec_mulVec, ← transpose_mul]
-  exact transpose_mulVec_single_mem_largeWeightSubmodule (mul_mem_range_blockSchurMap hA hB)
-    b.property
+  rw [Submodule.mem_comap, mulVecLin_apply, mulVec_transpose, vecMulBilin_apply, vecMul_vecMul,
+    ← vecMulBilin_apply (R := O) (S := O)]
+  exact Submodule.apply_mem_map₂ _ hu (mul_mem_range_blockSchurMap hA hB)
 
 /-- The Kronecker powers of the Levi elements keep `U₊`. -/
 private theorem kroneckerPower_mulVec_mem_largeWeightSubmodule {g : GL n O}
@@ -248,12 +246,11 @@ private theorem largeWeightSubmodule_le [IsLocalRing W] (ι : W →+* O)
     (hN : ∀ g ∈ leviSubgroup τ W, ∀ b : Fin d → n, t < ∑ k, ρ (b k) →
       (↑(GeneralLinearGroup.map ι g) : Matrix n n O).kroneckerPower (Fin d) *ᵥ Pi.single b 1 ∈ N) :
     largeWeightSubmodule O τ ρ t d ≤ N := by
-  refine iSup_le fun b ↦ Submodule.map_le_iff_le_comap.2 ?_
-  rw [← span_kroneckerPower_leviSubgroup_eq_range τ ι hcard, Submodule.span_le]
-  rintro _ ⟨g, rfl⟩
-  rw [SetLike.mem_coe, Submodule.mem_comap, vecMulBilin_apply, ← mulVec_transpose,
-    transpose_kroneckerPower]
-  simpa [transpose_map] using hN _ (transpose_mem_leviSubgroup g.property) b b.property
+  rw [largeWeightSubmodule, ← span_kroneckerPower_leviSubgroup_eq_range τ ι hcard,
+    Submodule.map₂_span_span, Submodule.span_le]
+  rintro _ ⟨_, ⟨b, hb, rfl⟩, _, ⟨g, rfl⟩, rfl⟩
+  simp only [SetLike.mem_coe, vecMulBilin_apply, ← mulVec_transpose, transpose_kroneckerPower]
+  simpa [transpose_map] using hN _ (transpose_mem_leviSubgroup g.property) b hb
 
 variable (τ d) in
 /-- The Levi subgroup of `τ` acts on the `d`-th tensor power of `O ^ n` through the Kronecker
