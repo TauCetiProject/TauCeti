@@ -111,9 +111,9 @@ theorem brBaseChange_apply (τ : SeparableClosure K →ₐ[K] SeparableClosure L
 /-- Base change along the trivial extension `K/K` is the identity. -/
 @[simp]
 theorem brBaseChange_self (x : Br K) : brBaseChange K K x = x := by
-  rw [brBaseChange_apply K K (AlgHom.id K _), explicitMap2_absoluteGaloisGroupMap_id _ _
-      (AddMonoidHom.ext fun _ ↦ Additive.toMul.injective (Units.ext (by simp))),
-    AddMonoidHom.id_apply, AddEquiv.apply_symm_apply]
+  rw [brBaseChange_apply K K (AlgHom.id K _), 
+    explicitMap2_absoluteGaloisGroupMap_id _ _ unitsCoeffBaseChange_id, AddMonoidHom.id_apply,
+    AddEquiv.apply_symm_apply]
 
 /-- **Base change is transitive**: for a tower `K ⊆ L ⊆ M`, base change from `K` to `L` followed
 by base change from `L` to `M` is base change from `K` to `M`. -/
@@ -129,7 +129,7 @@ theorem brBaseChange_brBaseChange (M : Type w) [Field M] [Algebra K M] [Algebra 
     continuous_of_discreteTopology (unitsCoeffBaseChange_smul τ) τ' continuous_of_discreteTopology
     (unitsCoeffBaseChange_smul τ') (fun τ ↦ unitsCoeffBaseChange τ)
     (fun _ ↦ continuous_of_discreteTopology) unitsCoeffBaseChange_smul unitsCoeffBaseChange_comp
-    (fun _ ↦ Additive.toMul.injective (Units.ext (by simp))) _ _)
+    (unitsCoeffBaseChange_compSeparableClosure τ τ') _ _)
 
 variable {K L} in
 /-- **A class split by `L` is split by every extension of `L`.** If the base change of `x` to `L`

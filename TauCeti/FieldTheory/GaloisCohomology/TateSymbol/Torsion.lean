@@ -180,8 +180,9 @@ theorem maxDivisible_primaryComponent_symbolGroup_eq_ker :
       ((adicTateSymbol ℓ K hℓ).primaryComponent ℓ).ker :=
   (adicTateSymbol ℓ K hℓ).maxDivisible_primaryComponent_eq_ker
     (exists_nsmul_eq_of_nsmul_eq_adicTateSymbol hℓ hinj)
-    (fun _ ↦ (nsmul_eq_zero_iff_exists_adicTateSymbol_eq hℓ).1) (NeZero.ne ℓ)
-    fun _ ↦ H2_addSubgroup_eq_bot_of_le_map_nsmul ℓ
+    (fun _ ↦ (nsmul_eq_zero_iff_exists_adicTateSymbol_eq hℓ).1)
+    (maxDivisible_addSubgroup_eq_bot (NeZero.ne ℓ)
+      (fun _ ↦ H2_addSubgroup_eq_bot_of_le_map_nsmul ℓ) _)
 
 /-- **The `ℓ`-primary torsion of `K₂(K)` modulo divisible elements**: if the Galois symbol
 `K₂(K)/ℓ → H²(G_K, μ_ℓ^{⊗2})` is injective, the adic Tate symbol induces an isomorphism
@@ -191,8 +192,9 @@ def adicTateSymbolPrimaryQuotientEquiv :
       primaryComponent (H2 (AbsoluteGaloisGroup K) (PadicTateTwistTwo ℓ (SeparableClosure K))) ℓ :=
   (adicTateSymbol ℓ K hℓ).primaryComponentQuotientEquiv
     (exists_nsmul_eq_of_nsmul_eq_adicTateSymbol hℓ hinj)
-    (fun _ ↦ (nsmul_eq_zero_iff_exists_adicTateSymbol_eq hℓ).1) (NeZero.ne ℓ)
-    fun _ ↦ H2_addSubgroup_eq_bot_of_le_map_nsmul ℓ
+    (fun _ ↦ (nsmul_eq_zero_iff_exists_adicTateSymbol_eq hℓ).1)
+    (maxDivisible_addSubgroup_eq_bot (NeZero.ne ℓ)
+      (fun _ ↦ H2_addSubgroup_eq_bot_of_le_map_nsmul ℓ) _)
 
 /-- `adicTateSymbolPrimaryQuotientEquiv` sends the class of `x` to its adic Tate symbol. -/
 @[simp]

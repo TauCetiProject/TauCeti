@@ -116,8 +116,8 @@ theorem explicitMap2_absoluteGaloisGroupMap_eq
   exact (explicitMap2_eq_of_conj _ _ _ _ _ _ _ _ _ _ _ _ h
     (absoluteGaloisGroupMap_comp τ h) (hFcomp τ h)).symm
 
-/-- Pullback on explicit `H²` along the identity embedding of `Kˢ` is the identity if the coefficient
-map is the identity. -/
+/-- Pullback on explicit `H²` along the identity embedding of `Kˢ` is the identity if the
+coefficient map is the identity. -/
 theorem explicitMap2_absoluteGaloisGroupMap_id {f : M →+ M} (hfc : Continuous f)
     (hf : ∀ (g : AbsoluteGaloisGroup K) (m : M),
       f (absoluteGaloisGroupMap (AlgHom.id K _) g • m) = g • f m)

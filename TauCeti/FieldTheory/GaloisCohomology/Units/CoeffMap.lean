@@ -44,6 +44,8 @@ of base change from `K` to `L`.
 * `TauCeti.unitsCoeffBaseChange_smul`: the map along `τ` is equivariant along `G_L → G_K`, and
   `TauCeti.unitsCoeffBaseChange_comp`: changing `τ` by an automorphism of `Kˢ` precomposes it with
   the action of that automorphism.
+* `TauCeti.unitsCoeffBaseChange_id`, `TauCeti.unitsCoeffBaseChange_compSeparableClosure`:
+  functoriality in the embedding.
 * `TauCeti.unitsCoeffBaseChange_coe_baseUnitsEquivInvariants`: its effect on units of `K`.
 -/
 
@@ -219,6 +221,21 @@ theorem unitsCoeffBaseChange_comp (h : AbsoluteGaloisGroup K) (x : UnitsCoeff K)
   refine Additive.toMul.injective (Units.ext ?_)
   simp only [toMul_unitsCoeffBaseChange, Additive.toMul_smul, AlgEquiv.smul_units_def,
     Units.coe_map, MonoidHom.coe_ofClass, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+
+/-- The coefficient map along the identity of `Kˢ` is the identity. -/
+@[simp]
+theorem unitsCoeffBaseChange_id :
+    unitsCoeffBaseChange (AlgHom.id K (SeparableClosure K)) = .id _ :=
+  AddMonoidHom.ext fun _ ↦ Additive.toMul.injective (Units.ext (by simp))
+
+/-- In a tower `K → L → M`, the coefficient map along the composite embedding `Kˢ → Lˢ → Mˢ` is the
+composite of the two coefficient maps. -/
+theorem unitsCoeffBaseChange_compSeparableClosure {M : Type*} [Field M] [Algebra K M]
+    [Algebra L M] [IsScalarTower K L M] (τ' : SeparableClosure L →ₐ[L] SeparableClosure M)
+    (x : UnitsCoeff K) :
+    unitsCoeffBaseChange (compSeparableClosure τ τ') x =
+      unitsCoeffBaseChange τ' (unitsCoeffBaseChange τ x) :=
+  Additive.toMul.injective (Units.ext (by simp))
 
 /-- `unitsCoeffBaseChange τ` carries the invariant of `G_K` attached to `a ∈ Kˣ` to the invariant of
 `G_L` attached to the image of `a` in `Lˣ`. -/

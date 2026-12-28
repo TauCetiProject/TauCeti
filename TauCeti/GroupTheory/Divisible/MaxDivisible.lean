@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.Divisible.Splitting
 public import TauCeti.Algebra.Group.Primary.Basic
 public import Mathlib.GroupTheory.Exponent
 import TauCeti.GroupTheory.Divisible.Torsion
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # The maximal divisible subgroup of an abelian group
@@ -30,18 +31,18 @@ computations of algebraic K-groups: if `w ≠ 0` and `w A ≤ (w k) A` for every
 `w A = Div(A) = div A`, and if moreover `A ⧸ w A` is cyclic of order `w` then
 `A ≃+ Div(A) × ℤ/w`.
 
-A last criterion compares `A` with a group `B` that has no nonzero `p`-divisible subgroup, that is
-no nonzero subgroup `D` with `D ≤ p D`, for a natural number `p ≠ 0`. If `h : A →+ B` is injective
-modulo `p` and maps `A[p]` onto `B[p]`, then `ker h` is the greatest `p`-divisible subgroup of `A`,
-the cokernel of `h` has no `p`-torsion, and `h` induces an isomorphism from the quotient of the
-`p`-primary component `A{p}` by `Div(A{p})` onto `B{p}`.
+A last criterion concerns a homomorphism `h : A →+ B` that is injective modulo a natural number `p`
+and maps `A[p]` onto `B[p]`. The cokernel of `h` has no `p`-torsion. If `B` has no nonzero
+`p`-divisible subgroup, that is no nonzero subgroup `D` with `D ≤ p D`, then `ker h` is the greatest
+`p`-divisible subgroup of `A`. If the `p`-primary component `B{p}` is reduced, then `h` induces an
+isomorphism from the quotient of `A{p}` by `Div(A{p})` onto `B{p}`.
 
 ## Main definitions
 
 * `TauCeti.AddCommGroup.maxDivisible`: the supremum of the divisible subgroups.
 * `AddMonoidHom.primaryComponentQuotientEquiv`: the isomorphism `A{p} ⧸ Div(A{p}) ≃+ B{p}` induced
-  by a homomorphism `h : A →+ B` that is injective modulo `p` and maps `A[p]` onto `B[p]`, if `B`
-  has no nonzero `p`-divisible subgroup.
+  by a homomorphism `h : A →+ B` that is injective modulo `p` and maps `A[p]` onto `B[p]`, if
+  `Div(B{p}) = 0`.
 
 ## Main results
 
@@ -61,6 +62,8 @@ the cokernel of `h` has no `p`-torsion, and `h` induces an isomorphism from the 
 * `AddMonoidHom.maxDivisible_eq_ker`, `AddMonoidHom.divisibleSubgroup_eq_ker`: if `h : A →+ B` has
   divisible kernel, then `ker h` is `Div(A)` or `div A` when `Div(B) = 0` or `div B = 0`
   respectively.
+* `TauCeti.AddCommGroup.maxDivisible_addSubgroup_eq_bot`: a subgroup of a group without nonzero
+  `n`-divisible subgroups is reduced, for `n ≠ 0`.
 * `AddMonoidHom.isGreatest_ker_of_nsmul`, `AddMonoidHom.nsmul_quotient_range_injective`,
   `AddMonoidHom.primaryComponent_surjective`, `AddMonoidHom.maxDivisible_primaryComponent_eq_ker`:
   the kernel, the cokernel and the `p`-primary component of a homomorphism `h : A →+ B` that is
@@ -357,6 +360,16 @@ section PrimeDivision
 
 open _root_.AddCommGroup
 
+/-- If an abelian group has no nonzero subgroup `D` with `D ≤ n D`, for some `n ≠ 0`, then every
+subgroup of it is reduced. -/
+theorem maxDivisible_addSubgroup_eq_bot {n : ℕ} (hn : n ≠ 0)
+    (hA : ∀ D : AddSubgroup A, D ≤ D.map (nsmulAddMonoidHom n) → D = ⊥) (H : AddSubgroup A) :
+    maxDivisible H = ⊥ := by
+  refine (AddSubgroup.map_eq_bot_iff_of_injective _ H.subtype_injective).1 (hA _ ?_)
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨y, hy, rfl⟩ := exists_mem_maxDivisible_nsmul_eq hx hn
+  exact ⟨y, ⟨y, hy, rfl⟩, by simp⟩
+
 variable {B : Type*} [AddCommGroup B] {p : ℕ} (h : A →+ B)
   (hdiv : ∀ a b, p • b = h a → ∃ a', p • a' = a) (htor : ∀ b, p • b = 0 → ∃ a, p • a = 0 ∧ h a = b)
 
@@ -415,55 +428,51 @@ theorem _root_.AddMonoidHom.primaryComponent_surjective : Surjective (h.primaryC
       exact ⟨a', by rwa [pow_succ, mul_smul], ha'⟩
   exact ⟨⟨a, mem_primaryComponent.2 ⟨n, ha⟩⟩, Subtype.ext (by simpa using hab)⟩
 
-variable (hp : p ≠ 0) (hB : ∀ D : AddSubgroup B, D ≤ D.map (nsmulAddMonoidHom p) → D = ⊥)
+variable (hB : maxDivisible (primaryComponent B p) = ⊥)
 
-include hp hB
+include hB
 
-/-- **The maximal divisible subgroup of the `p`-primary component.** Let `p ≠ 0`, let
-`h : A →+ B` be injective modulo `p` and map `A[p]` onto `B[p]`, and suppose that `B` has no nonzero
-`p`-divisible subgroup. Then `Div(A{p})` is the kernel of the map `A{p} → B{p}` induced by `h`. -/
+/-- **The maximal divisible subgroup of the `p`-primary component.** Let `h : A →+ B` be injective
+modulo `p` and map `A[p]` onto `B[p]`, and suppose that `Div(B{p}) = 0`. Then `Div(A{p})` is the
+kernel of the map `A{p} → B{p}` induced by `h`. -/
 theorem _root_.AddMonoidHom.maxDivisible_primaryComponent_eq_ker :
     maxDivisible (primaryComponent A p) = (h.primaryComponent p).ker := by
-  refine AddMonoidHom.maxDivisible_eq_ker _ ?_ (isDivisible_def.2 fun n hn x hx ↦ ?_)
-  · -- a divisible subgroup of `B{p}` is a `p`-divisible subgroup of `B`
-    refine (AddSubgroup.map_eq_bot_iff_of_injective _
-      (primaryComponent B p).subtype_injective).1 (hB _ ?_)
-    rintro _ ⟨x, hx, rfl⟩
-    obtain ⟨y, hy, rfl⟩ := exists_mem_maxDivisible_nsmul_eq hx hp
-    exact ⟨y, ⟨y, hy, rfl⟩, by simp⟩
-  · -- the kernel is a `p`-primary group on which `p` is surjective, hence so are its prime divisors
-    let K := (h.primaryComponent p).ker
-    have hsurj : Surjective fun x : K ↦ p • x := by
-      rintro ⟨⟨a, ha⟩, h0⟩
-      obtain ⟨a', rfl, ha'⟩ := h.exists_nsmul_eq_and_apply_eq hdiv htor (a := a) (b := 0)
-        (by simpa using (congrArg Subtype.val (AddMonoidHom.mem_ker.1 h0)).symm)
-      obtain ⟨n, hn⟩ := mem_primaryComponent.1 ha
-      exact ⟨⟨⟨a', mem_primaryComponent.2 ⟨n + 1, by rwa [pow_succ, mul_smul]⟩⟩,
-        AddMonoidHom.mem_ker.2 (Subtype.ext (by simpa using ha'))⟩, rfl⟩
-    have hK : (primaryComponent K p).IsDivisible :=
-      isDivisible_primaryComponent_of_surjective_prime_nsmul p fun q _ ⟨c, hc⟩ y ↦ by
-        obtain ⟨z, rfl⟩ := hsurj y
-        exact ⟨c • z, by simp only [hc, mul_smul]⟩
-    obtain ⟨k, hk⟩ := mem_primaryComponent.1 x.property
-    obtain ⟨y, -, hy⟩ := isDivisible_def.1 hK n hn ⟨x, hx⟩
-      (mem_primaryComponent.2 ⟨k, Subtype.ext (Subtype.ext (by simpa using hk))⟩)
-    exact ⟨y, y.property, congrArg Subtype.val hy⟩
+  refine AddMonoidHom.maxDivisible_eq_ker _ hB (isDivisible_def.2 fun n hn x hx ↦ ?_)
+  -- the kernel is a `p`-primary group on which `p` is surjective, hence so are its prime divisors
+  let K := (h.primaryComponent p).ker
+  have hsurj : Surjective fun x : K ↦ p • x := by
+    rintro ⟨⟨a, ha⟩, h0⟩
+    obtain ⟨a', rfl, ha'⟩ := h.exists_nsmul_eq_and_apply_eq hdiv htor (a := a) (b := 0)
+      (by simpa using (congrArg Subtype.val (AddMonoidHom.mem_ker.1 h0)).symm)
+    obtain ⟨n, hn⟩ := mem_primaryComponent.1 ha
+    exact ⟨⟨⟨a', mem_primaryComponent.2 ⟨n + 1, by rwa [pow_succ, mul_smul]⟩⟩,
+      AddMonoidHom.mem_ker.2 (Subtype.ext (by simpa using ha'))⟩, rfl⟩
+  have hK : (primaryComponent K p).IsDivisible :=
+    isDivisible_primaryComponent_of_surjective_prime_nsmul p fun q _ ⟨c, hc⟩ y ↦ by
+      obtain ⟨z, rfl⟩ := hsurj y
+      exact ⟨c • z, by simp only [hc, mul_smul]⟩
+  obtain ⟨k, hk⟩ := mem_primaryComponent.1 x.property
+  obtain ⟨y, -, hy⟩ := isDivisible_def.1 hK n hn ⟨x, hx⟩
+    (mem_primaryComponent.2 ⟨k, Subtype.ext (Subtype.ext (by simpa using hk))⟩)
+  exact ⟨y, y.property, congrArg Subtype.val hy⟩
 
-/-- **The primary component modulo its maximal divisible subgroup.** Let `p ≠ 0`, let
-`h : A →+ B` be injective modulo `p` and map `A[p]` onto `B[p]`, and suppose that `B` has no nonzero
-`p`-divisible subgroup. Then `h` induces an isomorphism `A{p} ⧸ Div(A{p}) ≃+ B{p}`. -/
+/-- **The primary component modulo its maximal divisible subgroup.** Let `h : A →+ B` be
+injective modulo `p` and map `A[p]` onto `B[p]`, and suppose that `Div(B{p}) = 0`. Then `h` induces
+an isomorphism `A{p} ⧸ Div(A{p}) ≃+ B{p}`. -/
 noncomputable def _root_.AddMonoidHom.primaryComponentQuotientEquiv :
     primaryComponent A p ⧸ maxDivisible (primaryComponent A p) ≃+ primaryComponent B p :=
   (QuotientAddGroup.quotientAddEquivOfEq
-    (h.maxDivisible_primaryComponent_eq_ker hdiv htor hp hB)).trans
+    (h.maxDivisible_primaryComponent_eq_ker hdiv htor hB)).trans
     (QuotientAddGroup.quotientKerEquivOfSurjective _ (h.primaryComponent_surjective hdiv htor))
 
 /-- `AddMonoidHom.primaryComponentQuotientEquiv` sends the class of `a` to `h a`. -/
 @[simp]
 theorem _root_.AddMonoidHom.coe_primaryComponentQuotientEquiv_mk (a : primaryComponent A p) :
-    (h.primaryComponentQuotientEquiv hdiv htor hp hB (QuotientAddGroup.mk a) : B) = h a :=
-  -- the quotient equivalences are by definition induced by `h.primaryComponent p`
-  h.coe_primaryComponent_apply p a
+    (h.primaryComponentQuotientEquiv hdiv htor hB (QuotientAddGroup.mk a) : B) = h a := by
+  rw [AddMonoidHom.primaryComponentQuotientEquiv, AddEquiv.trans_apply,
+    QuotientAddGroup.quotientAddEquivOfEq_mk,
+    TauCeti.QuotientAddGroup.quotientKerEquivOfSurjective_apply_mk,
+    AddMonoidHom.coe_primaryComponent_apply]
 
 end PrimeDivision
 
