@@ -7,8 +7,8 @@ module
 
 public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.GroupTheory.GroupAction.FixedPoints
-import Mathlib.Tactic.Group
 import TauCeti.Algebra.Group.Action.Faithful
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # Subgroups that displace supports contain commutators
@@ -24,8 +24,6 @@ supports of the elements of `D`, then it contains `⁅D, D⁆`.
 
 ## Main results
 
-* `commutatorElement_commutatorElement_eq_of_commute`: `⁅⁅f, a⁆, g⁆ = ⁅f, g⁆` if `a * f⁻¹ * a⁻¹`
-  commutes with `g`.
 * `Subgroup.commutator_le_of_forall_exists_disjoint_smul`: if `D` normalizes `N` and for all
   `f, g ∈ D` some element of `N` maps the support of `f` off the support of `g`, then
   `⁅D, D⁆ ≤ N`.
@@ -42,13 +40,6 @@ open scoped commutatorElement Pointwise
 
 variable {G α : Type*} [Group G]
 
-/-- If the conjugate `a * f⁻¹ * a⁻¹` commutes with `g`, then `⁅⁅f, a⁆, g⁆ = ⁅f, g⁆`. -/
-theorem commutatorElement_commutatorElement_eq_of_commute {f g a : G}
-    (h : Commute (a * f⁻¹ * a⁻¹) g) : ⁅⁅f, a⁆, g⁆ = ⁅f, g⁆ := by
-  rw [show ⁅f, a⁆ = f * (a * f⁻¹ * a⁻¹) by rw [commutatorElement_def]; group,
-    commutatorElement_def, commutatorElement_def, mul_assoc f, h.eq]
-  group
-
 /-- Let `G` act faithfully on `α`, and let `D` be a subgroup that normalizes the subgroup `N`. If
 for all `f, g ∈ D` some element of `N` maps the support of `f` off the support of `g`, then `N`
 contains the commutator subgroup of `D`. -/
@@ -61,9 +52,11 @@ theorem Subgroup.commutator_le_of_forall_exists_disjoint_smul [MulAction G α] [
   -- The support of `a * f⁻¹ * a⁻¹` is the image under `a` of the support of `f`.
   have hcomm : Commute (a * f⁻¹ * a⁻¹) g := by
     refine FaithfulSMul.commute_of_smul_eq_self_or_smul_eq_self (α := α) fun x ↦
-      or_iff_not_imp_left.2 fun hx ↦ not_not.1 (Set.disjoint_left.1 hfg ?_)
-    rwa [Set.smul_set_compl, smul_fixedBy, ← fixedBy_inv, conj_inv]
+      or_iff_not_imp_left.2 fun hx ↦ ?_
+    rw [← mem_fixedBy, ← Set.notMem_compl_iff]
+    refine Set.disjoint_left.1 hfg ?_
+    rwa [Set.smul_set_compl, smul_fixedBy, ← fixedBy_inv, conj_inv, Set.mem_compl_iff, mem_fixedBy]
   have hN : ∀ b ∈ N, ∀ d ∈ D, ⁅d, b⁆ ∈ N := fun b hb d hd ↦
     le_normalizer_iff_commutator_le_right.1 hDN (commutator_mem_commutator hd hb)
-  rw [← commutatorElement_commutatorElement_eq_of_commute hcomm, ← commutatorElement_inv]
+  rw [← hcomm.commutatorElement_commutatorElement_eq, ← commutatorElement_inv]
   exact inv_mem (hN _ (hN a ha f hf) g hg)

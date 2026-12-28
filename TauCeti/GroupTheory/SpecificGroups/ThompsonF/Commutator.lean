@@ -260,6 +260,7 @@ theorem commutator_le_of_le_normalizer {N : Subgroup ThompsonF} (hN : N ≠ ⊥)
   -- The support of `f` lies to the right of `s`, and that of `g` to the left of `t < a s`.
   refine ⟨a, ha, Set.disjoint_left.2 ?_⟩
   rintro _ ⟨r, hr, rfl⟩ hr'
+  simp only [Set.mem_compl_iff, MulAction.mem_fixedBy, Subgroup.smul_def, RelIso.smul_def] at hr hr'
   have hsr : s < r := lt_of_not_ge fun h ↦ hr (hfs r (.inl h))
   exact hr' (hgt _ (.inr (hst.trans ((a : ℝ ≃o ℝ).strictMono hsr)).le))
 

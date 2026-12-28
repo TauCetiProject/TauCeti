@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.ThompsonF.Halves
+import TauCeti.Algebra.Order.Group.End
 import TauCeti.Dynamics.FixedPoints.Topology
 
 /-!
@@ -89,11 +90,6 @@ theorem exists_apply_eq {s t : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1) (hsd : s.IsDyad
 
 /-! ### Compression of intervals -/
 
-private theorem coe_pow_eq_iterate (f : ThompsonF) (n : ℕ) :
-    ⇑((f ^ n : ThompsonF) : ℝ ≃o ℝ) = (f : ℝ ≃o ℝ)^[n] := by
-  rw [Subgroup.coe_pow]
-  exact hom_coe_pow _ RelIso.coe_one RelIso.coe_mul _ n
-
 /-- If an element of `F` fixes `d` and moves the points of `(d, 1)` to the left, then its powers
 move them towards `d`. -/
 private theorem exists_pow_apply_lt {f : ThompsonF} {d t c : ℝ} (hd : (f : ℝ ≃o ℝ) d = d)
@@ -110,7 +106,7 @@ private theorem exists_pow_apply_lt {f : ThompsonF} {d t c : ℝ} (hd : (f : ℝ
       (fun s hs h ↦ by_contra fun hne ↦
         (hf s ⟨lt_of_le_of_ne hs.1 (Ne.symm hne), hs.2.trans_lt ht.2⟩).ne h) ⟨ht.1.le, le_rfl⟩
   obtain ⟨n, hn⟩ := (hlim.eventually_lt_const hc).exists
-  exact ⟨n, by rwa [coe_pow_eq_iterate]⟩
+  exact ⟨n, by rwa [Subgroup.coe_pow, RelIso.coe_pow]⟩
 
 /-- **Compression.** For `0 < s` and `t < 1`, and every interval `(p, q)` that meets `(0, 1)`, some
 element of Thompson's group `F` maps `s` to the right of `p` and `t` to the left of `q`. For
@@ -155,7 +151,7 @@ theorem exists_lt_apply_and_apply_lt {s t p q : ℝ} (hs : 0 < s) (ht : t < 1) (
     ⟨hus.trans_le ((u : ℝ ≃o ℝ).monotone hst), hut⟩ hdq
   refine ⟨(g * x 1 * g⁻¹) ^ m * u, ?_, ?_⟩
   · have hdm : (((g * x 1 * g⁻¹) ^ m : ThompsonF) : ℝ ≃o ℝ) d = d := by
-      rw [coe_pow_eq_iterate]
+      rw [Subgroup.coe_pow, RelIso.coe_pow]
       exact Function.iterate_fixed hyd m
     rw [Subgroup.coe_mul, RelIso.mul_apply]
     exact hpd.trans (hdm.symm.trans_lt ((OrderIso.strictMono _) hus))
