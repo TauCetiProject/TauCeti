@@ -27,9 +27,9 @@ import TauCeti.RingTheory.PowerSeries.Substitution
 Let `E₁, …, Eₙ` be polynomials in `n` variables over a field `k`. A *nonsingular zero* of the
 system is a point `x ∈ kⁿ` at which every `Eᵢ` vanishes and the Jacobian determinant
 `det (∂Eᵢ/∂xⱼ)` does not. There are finitely many of them, at most the product of the total degrees
-of the `Eᵢ` (`TauCeti.MvPolynomial.finite_setOf_jacobian_ne_zero_and_ncard_le_prod_totalDegree`),
+of the `Eᵢ` (`finite_setOf_forall_eval_eq_zero_and_jacobian_ne_zero_and_ncard_le_prod_totalDegree`),
 so at most `dⁿ` when every `Eᵢ` has total degree at most `d`
-(`TauCeti.MvPolynomial.finite_setOf_jacobian_ne_zero_and_ncard_le_pow`).
+(`finite_setOf_forall_eval_eq_zero_and_jacobian_ne_zero_and_ncard_le_pow`).
 
 Unlike Bézout's theorem `TauCeti.MvPolynomial.finite_zeroLocus_and_ncard_le_prod_totalDegree`, no
 hypothesis on the solutions at infinity is needed, and the zero locus may have components of
@@ -46,10 +46,10 @@ geometric input of Couveignes' count of number fields by systems of bounded inte
 * `TauCeti.MvPolynomial.finite_zeroLocus_span_map_add_C_mul_X_pow_and_ncard_le_prod_totalDegree`:
   hence, by Bézout's theorem, the deformed polynomials `Eᵢ + s xᵢ^deg Eᵢ` have at most
   `∏ᵢ deg Eᵢ` common zeros.
-* `TauCeti.MvPolynomial.finite_setOf_jacobian_ne_zero_and_ncard_le_prod_totalDegree`: a square
-  system has finitely many nonsingular zeros, at most the product of the total degrees.
-* `TauCeti.MvPolynomial.finite_setOf_jacobian_ne_zero_and_ncard_le_pow`: at most `dⁿ` of them for
-  equations of total degree at most `d`.
+* `finite_setOf_forall_eval_eq_zero_and_jacobian_ne_zero_and_ncard_le_prod_totalDegree`:
+  a square system has finitely many nonsingular zeros, at most the product of the total degrees.
+* `finite_setOf_forall_eval_eq_zero_and_jacobian_ne_zero_and_ncard_le_pow`:
+  at most `dⁿ` of them for equations of total degree at most `d`.
 
 ## Implementation notes
 
@@ -131,10 +131,11 @@ theorem moduleFinite_quotient_span_map_add_C_mul_X_pow [Finite σ] {K : Type*} [
     obtain ⟨g, hg, hmem⟩ := exists_isHomogeneous_and_C_mul_add_mem_span s hG
       (show d i ≤ β i by omega)
     refine ⟨-g, Submodule.neg_mem _ (hβ ▸ hg), ?_⟩
-    rw [map_neg, hψ, hψ, ← Ideal.Quotient.mkₐ_eq_mk K, ← map_smul, smul_eq_C_mul,
-      Ideal.Quotient.mkₐ_eq_mk, neg_eq_iff_add_eq_zero, ← map_add, add_comm,
-      Ideal.Quotient.eq_zero_iff_mem]
-    exact hmem
+    have h := (Ideal.Quotient.eq_zero_iff_mem (I := I)).mpr hmem
+    rw [map_add, map_mul] at h
+    rw [map_neg, hψ, hψ, Algebra.smul_def (A := MvPolynomial σ K ⧸ I),
+      ← Ideal.Quotient.mk_algebraMap, MvPolynomial.algebraMap_eq]
+    linear_combination -h
   have hU : ∀ u ∈ U, s • u ∈ U := by
     rintro _ ⟨f, hf, rfl⟩
     rw [f.as_sum, map_sum, Finset.smul_sum]
@@ -242,12 +243,11 @@ private theorem exists_residue_comp_eq_and_aeval_eq_zero [DecidableEq σ]
     exact Ideal.mem_span_singleton_self _
   have hjac : IsUnit (Matrix.of fun i j ↦ aeval x₀ (pderiv j (P i))).det := by
     have hM : (Matrix.of fun i j ↦ aeval x₀ (pderiv j (P i))) =
-        ((Matrix.of fun i j ↦ pderiv j (E i)).map (eval x)).map (algebraMap k _) := by
+        Matrix.of fun i j ↦ aeval x₀ (pderiv j (E i)) := by
       ext i j
-      simp only [hPdef, map_add, pderiv_map, pderiv_C_mul, map_mul, hX, zero_mul, add_zero, hE,
-        Matrix.map_apply, Matrix.of_apply]
-    rw [hM, ← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, ← RingHom.map_det,
-      ← RingHom.map_det, ← jacobian_eq_det]
+      simp only [hPdef, map_add, pderiv_map, pderiv_C_mul, map_mul, hX, zero_mul, add_zero,
+        aeval_map_algebraMap, Matrix.of_apply]
+    rw [hM, ← aeval_jacobian, aeval_algebraMap_apply, aeval_eq_eval]
     exact ((map_ne_zero _).mpr hxJ).isUnit
   obtain ⟨y, ⟨hyres, hy0⟩, -⟩ := TauCeti.HenselianLocalRing.existsUnique_aeval_eq_zero
     (fun i ↦ by simp only [hPdef, map_add, map_mul, hX, zero_mul, add_zero, hE, hx0 i, map_zero])
@@ -258,8 +258,8 @@ private theorem exists_residue_comp_eq_and_aeval_eq_zero [DecidableEq σ]
 each variable. The common zeros of the `Eᵢ` in `kⁿ` at which the Jacobian determinant does not
 vanish are finitely many, at most the product of the total degrees of the `Eᵢ`. No condition at
 infinity is needed, and the zero locus may have other components of positive dimension. -/
-theorem finite_setOf_jacobian_ne_zero_and_ncard_le_prod_totalDegree [DecidableEq σ]
-    (E : σ → MvPolynomial σ k) :
+theorem finite_setOf_forall_eval_eq_zero_and_jacobian_ne_zero_and_ncard_le_prod_totalDegree
+    [DecidableEq σ] (E : σ → MvPolynomial σ k) :
     {x : σ → k | (∀ i, eval x (E i) = 0) ∧ eval x (jacobian E) ≠ 0}.Finite ∧
       {x : σ → k | (∀ i, eval x (E i) = 0) ∧ eval x (jacobian E) ≠ 0}.ncard ≤
         ∏ i, (E i).totalDegree := by
@@ -308,12 +308,13 @@ theorem finite_setOf_jacobian_ne_zero_and_ncard_le_prod_totalDegree [DecidableEq
 /-- **Nonsingular zeros of equations of bounded degree.** A system of `n` polynomials in `n`
 variables over a field, each of total degree at most `d`, has finitely many common zeros at which
 the Jacobian determinant does not vanish, at most `dⁿ`. -/
-theorem finite_setOf_jacobian_ne_zero_and_ncard_le_pow [DecidableEq σ]
+theorem finite_setOf_forall_eval_eq_zero_and_jacobian_ne_zero_and_ncard_le_pow [DecidableEq σ]
     {E : σ → MvPolynomial σ k} {d : ℕ} (hE : ∀ i, (E i).totalDegree ≤ d) :
     {x : σ → k | (∀ i, eval x (E i) = 0) ∧ eval x (jacobian E) ≠ 0}.Finite ∧
       {x : σ → k | (∀ i, eval x (E i) = 0) ∧ eval x (jacobian E) ≠ 0}.ncard ≤
         d ^ Fintype.card σ := by
-  obtain ⟨hfin, hcard⟩ := finite_setOf_jacobian_ne_zero_and_ncard_le_prod_totalDegree E
+  obtain ⟨hfin, hcard⟩ :=
+    finite_setOf_forall_eval_eq_zero_and_jacobian_ne_zero_and_ncard_le_prod_totalDegree E
   exact ⟨hfin, hcard.trans (Finset.prod_le_pow_card _ _ _ fun i _ ↦ hE i)⟩
 
 end TauCeti.MvPolynomial
