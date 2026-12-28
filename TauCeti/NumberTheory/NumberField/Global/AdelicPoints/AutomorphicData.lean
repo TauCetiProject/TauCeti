@@ -53,8 +53,8 @@ variable {K H}
 
 namespace AutomorphicData
 
-/-- The closed embedding at each infinite place gives a proper homomorphism
-to a complex general linear group, hence a maximal compact subgroup. -/
+/-- If `H` has finite type over `K`, then `Spec H` admits a closed matrix embedding,
+an integral model and a maximal compact subgroup at each infinite place. -/
 instance [Algebra.FiniteType K H] : Nonempty (AutomorphicData K H) := by
   obtain ⟨e⟩ := (inferInstance : Nonempty (GeneralLinear.ClosedImmersion K H))
   obtain ⟨M⟩ := IntegralModel.SIntegerModel.nonempty (R := 𝓞 K) (K := K) (H := H) ∅
@@ -119,7 +119,7 @@ theorem hasModerateGrowth_height (d' : AutomorphicData K H) :
     (φ := (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm) (HasModerateGrowth.height h₀) h₀
 
 /-- Moderate growth is independent of the choices made for the adelic group. -/
-theorem hasModerateGrowth_iff (d' : AutomorphicData K H) {V : Type*} [Norm V]
+theorem hasModerateGrowth_height_change (d' : AutomorphicData K H) {V : Type*} [Norm V]
     (f : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H → V) :
     HasModerateGrowth d.height f ↔ HasModerateGrowth d'.height f :=
   HasModerateGrowth.height_change (fun x ↦ zero_le_one.trans (d.one_le_height x))

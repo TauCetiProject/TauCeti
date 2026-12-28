@@ -30,13 +30,13 @@ Then `T (f₀ + f₁) = T₀ f₀ + T₁ f₁` is well defined on the sum `L^{p�
 
 `‖T₀ f₀ + T₁ f₁‖_q ≤ M₀ ^ (1 - θ) M₁ ^ θ ‖f₀ + f₁‖_p`
 
-(`ContinuousLinearMap.eLpNorm_add_le_rpow_mul_rpow_mul_eLpNorm`), for all exponents, with `ν`
-σ-finite when `q = ∞`. The restriction of `T` to `Lᵖ` is therefore a bounded operator
+(`ContinuousLinearMap.eLpNorm_add_le_rpow_mul_rpow_mul_eLpNorm`), for all exponents and arbitrary
+measures `μ` and `ν`. The restriction of `T` to `Lᵖ` is therefore a bounded operator
 `ContinuousLinearMap.rieszThorin : Lᵖ(μ; X) → L^q(ν; Y)` of norm at most
 `‖T₀‖ ^ (1 - θ) ‖T₁‖ ^ θ` (`ContinuousLinearMap.opNorm_rieszThorin_le`), characterized by
 `ContinuousLinearMap.coeFn_rieszThorin_of_ae_eq_add`. The operators at two parameters agree where
-both are defined (`ContinuousLinearMap.coeFn_rieszThorin_ae_eq_rieszThorin`), and for `p < ∞` the
-operator is the only bounded one that agrees with `T₀` on `Lᵖ ∩ L^{p₀}`
+both are defined (`ContinuousLinearMap.coeFn_rieszThorin_ae_eq_rieszThorin`), and the operator is
+the only bounded one that agrees with `T₀` on `Lᵖ ∩ L^{p₀}`
 (`ContinuousLinearMap.eq_rieszThorin_of_fst`), or with `T₁` on `Lᵖ ∩ L^{p₁}`.
 
 ## The proof
@@ -75,7 +75,6 @@ variable {α β X Y : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace �
   {θ : ℝ} (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
   (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
   (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
-  (hν : q ≠ ∞ ∨ SigmaFinite ν)
 
 omit [NormedSpace ℂ X] [Fact (1 ≤ p)] in
 include hθ hp in
@@ -88,7 +87,7 @@ private theorem exists_ae_eq_add (f : Lp X p μ) :
   ⟨f₀, f₁, hf.symm⟩
 
 omit [Fact (1 ≤ p)] in
-include h hθ hp hq hν in
+include h hθ hp hq in
 /-- The Riesz–Thorin bound for `T₀` on the simple functions in `Lᵖ`, `p < ∞`: these lie in every
 `Lʳ`. -/
 private theorem eLpNorm_apply_simpleFunc_toLp_le (hp_top : p ≠ ∞) {M₀ M₁ : ℝ≥0}
@@ -140,12 +139,8 @@ private theorem eLpNorm_apply_simpleFunc_toLp_le (hp_top : p ≠ ∞) {M₀ M₁
       MemLp.toLp_congr _ _ (.of_forall fun x ↦ by
         rw [SimpleFunc.coe_restrict _ hs, Set.indicator_support])
     simp only [U, LinearMap.coe_mk, AddHom.coe_mk, this]
-  have key : eLpNorm (U g) q ν ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm g p μ := by
-    rcases hν with hq_top | hν
-    · exact eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_ne_top Fact.out Fact.out hθ hp hq hq_top hU₀
-        hU₁ g
-    · exact eLpNorm_le_rpow_mul_rpow_mul_eLpNorm Fact.out Fact.out hθ hp hq hU₀ hU₁ g
-  rwa [hUg] at key
+  rw [← hUg]
+  exact eLpNorm_le_rpow_mul_rpow_mul_eLpNorm Fact.out Fact.out hθ hp hq hU₀ hU₁ g
 
 include h hθ hp hq in
 /-- The Riesz–Thorin bound on the sum space for `p = ∞`, where `p₀ = p₁ = ∞`: both operators act
@@ -202,7 +197,7 @@ private theorem coeFn_apply_ae_eq_add_add {g f₀ a : Lp X p₀ μ} {f₁ b : Lp
   abel
 
 omit [Fact (1 ≤ p)] in
-include h hθ hp hq hν in
+include h hθ hp hq in
 /-- The Riesz–Thorin bound on the sum space for `p < ∞`. Simple `gₙ → f` in `Lᵖ` satisfy the bound
 for `T₀`. Splitting `gₙ - f` between `L^{p₀}` and `L^{p₁}` shows that `T₀ gₙ → T₀ f₀ + T₁ f₁` in
 measure, so almost everywhere along a subsequence, and Fatou's lemma passes the bound to the
@@ -256,13 +251,12 @@ private theorem eLpNorm_add_le_of_ne_top (hp_top : p ≠ ∞) {M₀ M₁ : ℝ�
           ((Lp.aestronglyMeasurable _).add (Lp.aestronglyMeasurable _)) hae'
     _ ≤ atTop.liminf fun k ↦ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm (g (ns k)) p μ :=
         liminf_le_liminf (.of_forall fun k ↦
-          eLpNorm_apply_simpleFunc_toLp_le T₀ T₁ h hθ hp hq hν hp_top h₀ h₁ _ (hgp _) (hg₀ _))
+          eLpNorm_apply_simpleFunc_toLp_le T₀ T₁ h hθ hp hq hp_top h₀ h₁ _ (hgp _) (hg₀ _))
     _ = ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f p μ :=
         (ENNReal.Tendsto.const_mul ((hgn p).comp hns.tendsto_atTop)
           (Or.inr ENNReal.coe_ne_top)).liminf_eq
 
-
-include h hθ hp hq hν in
+include h hθ hp hq in
 /-- **The Riesz–Thorin theorem for Bochner spaces**, on the sum `L^{p₀} + L^{p₁}`. Let
 `T₀ : L^{p₀}(μ; X) → L^{q₀}(ν; Y)` and `T₁ : L^{p₁}(μ; X) → L^{q₁}(ν; Y)` agree on functions that
 agree almost everywhere, with `‖T₀ f‖_{q₀} ≤ M₀ ‖f‖_{p₀}` and `‖T₁ f‖_{q₁} ≤ M₁ ‖f‖_{p₁}`. If
@@ -270,7 +264,7 @@ agree almost everywhere, with `‖T₀ f‖_{q₀} ≤ M₀ ‖f‖_{p₀}` and 
 
 `‖T₀ f₀ + T₁ f₁‖_q ≤ M₀ ^ (1 - θ) M₁ ^ θ ‖f‖_p`.
 
-The measure `ν` is assumed σ-finite only when `q = ∞`. -/
+The measures `μ` and `ν` are arbitrary. -/
 theorem eLpNorm_add_le_rpow_mul_rpow_mul_eLpNorm {M₀ M₁ : ℝ≥0}
     (h₀ : ∀ f, eLpNorm (T₀ f) q₀ ν ≤ M₀ * eLpNorm f p₀ μ)
     (h₁ : ∀ f, eLpNorm (T₁ f) q₁ ν ≤ M₁ * eLpNorm f p₁ μ) {f : Lp X p μ} {f₀ : Lp X p₀ μ}
@@ -278,14 +272,14 @@ theorem eLpNorm_add_le_rpow_mul_rpow_mul_eLpNorm {M₀ M₁ : ℝ≥0}
     eLpNorm (⇑(T₀ f₀) + ⇑(T₁ f₁)) q ν ≤ ↑(M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm f p μ := by
   rcases eq_or_ne p ∞ with hp_top | hp_top
   · exact eLpNorm_add_le_of_eq_top T₀ T₁ h hθ hp hq hp_top h₀ h₁ hf
-  · exact eLpNorm_add_le_of_ne_top T₀ T₁ h hθ hp hq hν hp_top h₀ h₁ hf
+  · exact eLpNorm_add_le_of_ne_top T₀ T₁ h hθ hp hq hp_top h₀ h₁ hf
 
-include h hθ hp hq hν in
+include h hθ hp hq in
 private theorem memLp_add {f : Lp X p μ} {f₀ : Lp X p₀ μ} {f₁ : Lp X p₁ μ}
     (hf : ⇑f =ᵐ[μ] ⇑f₀ + ⇑f₁) : MemLp (⇑(T₀ f₀) + ⇑(T₁ f₁)) q ν :=
   (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le
     (one_le_of_inv_eq Fact.out Fact.out (Set.Ioo_subset_Icc_self hθ) hq)).ne').2
-  ((eLpNorm_add_le_rpow_mul_rpow_mul_eLpNorm T₀ T₁ h hθ hp hq hν
+  ((eLpNorm_add_le_rpow_mul_rpow_mul_eLpNorm T₀ T₁ h hθ hp hq
     (eLpNorm_apply_le_of_norm_le T₀ (coe_nnNorm T₀).ge)
     (eLpNorm_apply_le_of_norm_le T₁ (coe_nnNorm T₁).ge) hf).trans_lt
     (ENNReal.mul_lt_top ENNReal.coe_lt_top (Lp.eLpNorm_lt_top f)))
@@ -293,17 +287,17 @@ private theorem memLp_add {f : Lp X p μ} {f₀ : Lp X p₀ μ} {f₁ : Lp X p�
 /-- `T₀ f₀ + T₁ f₁` in `L^q` for the decomposition `f = f₀ + f₁` chosen by
 `MeasureTheory.Lp.exists_add_ae_eq_of_mem_uIcc`. -/
 private noncomputable def rieszThorinFun (f : Lp X p μ) : Lp Y q ν :=
-  (memLp_add T₀ T₁ h hθ hp hq hν (exists_ae_eq_add hθ hp f).choose_spec.choose_spec).toLp _
+  (memLp_add T₀ T₁ h hθ hp hq (exists_ae_eq_add hθ hp f).choose_spec.choose_spec).toLp _
 
 private theorem coeFn_rieszThorinFun {f : Lp X p μ} {f₀ : Lp X p₀ μ} {f₁ : Lp X p₁ μ}
     (hf : ⇑f =ᵐ[μ] ⇑f₀ + ⇑f₁) :
-    ⇑(rieszThorinFun T₀ T₁ h hθ hp hq hν f) =ᵐ[ν] ⇑(T₀ f₀) + ⇑(T₁ f₁) :=
+    ⇑(rieszThorinFun T₀ T₁ h hθ hp hq f) =ᵐ[ν] ⇑(T₀ f₀) + ⇑(T₁ f₁) :=
   (MemLp.coeFn_toLp _).trans (CompatibleCouple.lebesgue_coeFn_add_ae_eq_of_ae_eq_add T₀ T₁ h
     ((exists_ae_eq_add hθ hp f).choose_spec.choose_spec.symm.trans hf))
 
 private theorem rieszThorinFun_add (f g : Lp X p μ) :
-    rieszThorinFun T₀ T₁ h hθ hp hq hν (f + g) =
-      rieszThorinFun T₀ T₁ h hθ hp hq hν f + rieszThorinFun T₀ T₁ h hθ hp hq hν g := by
+    rieszThorinFun T₀ T₁ h hθ hp hq (f + g) =
+      rieszThorinFun T₀ T₁ h hθ hp hq f + rieszThorinFun T₀ T₁ h hθ hp hq g := by
   obtain ⟨f₀, f₁, hf⟩ := exists_ae_eq_add hθ hp f
   obtain ⟨g₀, g₁, hg⟩ := exists_ae_eq_add hθ hp g
   have hfg : ⇑(f + g) =ᵐ[μ] ⇑(f₀ + g₀) + ⇑(f₁ + g₁) := by
@@ -313,16 +307,16 @@ private theorem rieszThorinFun_add (f g : Lp X p μ) :
     rw [h₄, h₅]
     abel
   refine Lp.ext ?_
-  filter_upwards [coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hν hfg,
-    Lp.coeFn_add (rieszThorinFun T₀ T₁ h hθ hp hq hν f) (rieszThorinFun T₀ T₁ h hθ hp hq hν g),
-    coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hν hf, coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hν hg,
+  filter_upwards [coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hfg,
+    Lp.coeFn_add (rieszThorinFun T₀ T₁ h hθ hp hq f) (rieszThorinFun T₀ T₁ h hθ hp hq g),
+    coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hf, coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hg,
     Lp.coeFn_add (T₀ f₀) (T₀ g₀), Lp.coeFn_add (T₁ f₁) (T₁ g₁)] with x h₁ h₂ h₃ h₄ h₅ h₆
   rw [map_add, map_add] at h₁
   simp only [h₁, h₂, h₃, h₄, h₅, h₆, Pi.add_apply]
   abel
 
 private theorem rieszThorinFun_smul (a : ℂ) (f : Lp X p μ) :
-    rieszThorinFun T₀ T₁ h hθ hp hq hν (a • f) = a • rieszThorinFun T₀ T₁ h hθ hp hq hν f := by
+    rieszThorinFun T₀ T₁ h hθ hp hq (a • f) = a • rieszThorinFun T₀ T₁ h hθ hp hq f := by
   obtain ⟨f₀, f₁, hf⟩ := exists_ae_eq_add hθ hp f
   have haf : ⇑(a • f) =ᵐ[μ] ⇑(a • f₀) + ⇑(a • f₁) := by
     filter_upwards [Lp.coeFn_smul a f, Lp.coeFn_smul a f₀, Lp.coeFn_smul a f₁, hf] with
@@ -330,23 +324,23 @@ private theorem rieszThorinFun_smul (a : ℂ) (f : Lp X p μ) :
     simp only [h₁, h₂, h₃, Pi.smul_apply, Pi.add_apply] at h₄ ⊢
     rw [h₄, smul_add]
   refine Lp.ext ?_
-  filter_upwards [coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hν haf,
-    Lp.coeFn_smul a (rieszThorinFun T₀ T₁ h hθ hp hq hν f),
-    coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hν hf, Lp.coeFn_smul a (T₀ f₀),
+  filter_upwards [coeFn_rieszThorinFun T₀ T₁ h hθ hp hq haf,
+    Lp.coeFn_smul a (rieszThorinFun T₀ T₁ h hθ hp hq f),
+    coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hf, Lp.coeFn_smul a (T₀ f₀),
     Lp.coeFn_smul a (T₁ f₁)] with x h₁ h₂ h₃ h₄ h₅
   rw [map_smul, map_smul] at h₁
   simp only [h₁, h₂, h₃, h₄, h₅, Pi.add_apply, Pi.smul_apply, smul_add]
 
 private theorem norm_rieszThorinFun_le {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
     (h₀ : ∀ f, ‖T₀ f‖ ≤ M₀ * ‖f‖) (h₁ : ∀ f, ‖T₁ f‖ ≤ M₁ * ‖f‖) (f : Lp X p μ) :
-    ‖rieszThorinFun T₀ T₁ h hθ hp hq hν f‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖f‖ := by
+    ‖rieszThorinFun T₀ T₁ h hθ hp hq f‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖f‖ := by
   obtain ⟨f₀, f₁, hf⟩ := exists_ae_eq_add hθ hp f
   lift M₀ to ℝ≥0 using hM₀
   lift M₁ to ℝ≥0 using hM₁
-  have key := eLpNorm_add_le_rpow_mul_rpow_mul_eLpNorm T₀ T₁ h hθ hp hq hν
+  have key := eLpNorm_add_le_rpow_mul_rpow_mul_eLpNorm T₀ T₁ h hθ hp hq
     (eLpNorm_apply_le_of_norm_le T₀ (T₀.opNorm_le_bound M₀.val_nonneg h₀))
     (eLpNorm_apply_le_of_norm_le T₁ (T₁.opNorm_le_bound M₁.val_nonneg h₁)) hf
-  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hν hf)]
+  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hf)]
   refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (Lp.eLpNorm_ne_top f))
     key).trans_eq ?_
   rw [ENNReal.toReal_mul, ENNReal.coe_toReal, NNReal.coe_mul, NNReal.coe_rpow, NNReal.coe_rpow]
@@ -356,21 +350,21 @@ variable [Fact (1 ≤ q)]
 /-- **The Riesz–Thorin operator.** Let `T₀ : L^{p₀}(μ; X) → L^{q₀}(ν; Y)` and
 `T₁ : L^{p₁}(μ; X) → L^{q₁}(ν; Y)` be bounded operators between Bochner spaces with complex normed
 fibres that agree almost everywhere on functions agreeing almost everywhere, and let `0 < θ < 1`,
-`1 / p = (1 - θ) / p₀ + θ / p₁` and `1 / q = (1 - θ) / q₀ + θ / q₁`, with `ν` σ-finite if `q = ∞`.
+`1 / p = (1 - θ) / p₀ + θ / p₁` and `1 / q = (1 - θ) / q₀ + θ / q₁`. The measures are arbitrary.
 This is the bounded operator `Lᵖ → L^q` that sends `f = f₀ + f₁`, `fⱼ ∈ L^{pⱼ}`, to
 `T₀ f₀ + T₁ f₁` (`ContinuousLinearMap.coeFn_rieszThorin_of_ae_eq_add`). Its norm is at most
 `‖T₀‖ ^ (1 - θ) ‖T₁‖ ^ θ` (`ContinuousLinearMap.opNorm_rieszThorin_le`). -/
 noncomputable def rieszThorin : Lp X p μ →L[ℂ] Lp Y q ν :=
   LinearMap.mkContinuous
-    { toFun := rieszThorinFun T₀ T₁ h hθ hp hq hν
-      map_add' := rieszThorinFun_add T₀ T₁ h hθ hp hq hν
-      map_smul' := rieszThorinFun_smul T₀ T₁ h hθ hp hq hν }
+    { toFun := rieszThorinFun T₀ T₁ h hθ hp hq
+      map_add' := rieszThorinFun_add T₀ T₁ h hθ hp hq
+      map_smul' := rieszThorinFun_smul T₀ T₁ h hθ hp hq }
     (‖T₀‖ ^ (1 - θ) * ‖T₁‖ ^ θ)
-    (norm_rieszThorinFun_le T₀ T₁ h hθ hp hq hν (norm_nonneg _) (norm_nonneg _) T₀.le_opNorm
+    (norm_rieszThorinFun_le T₀ T₁ h hθ hp hq (norm_nonneg _) (norm_nonneg _) T₀.le_opNorm
       T₁.le_opNorm)
 
 private theorem rieszThorin_apply (f : Lp X p μ) :
-    rieszThorin T₀ T₁ h hθ hp hq hν f = rieszThorinFun T₀ T₁ h hθ hp hq hν f :=
+    rieszThorin T₀ T₁ h hθ hp hq f = rieszThorinFun T₀ T₁ h hθ hp hq f :=
   (rfl)
 
 /-- **The Riesz–Thorin operator is the restriction of `T₀ + T₁`.** If `f ∈ Lᵖ` agrees almost
@@ -378,27 +372,27 @@ everywhere with `f₀ + f₁` for `f₀ ∈ L^{p₀}` and `f₁ ∈ L^{p₁}`, t
 everywhere. -/
 theorem coeFn_rieszThorin_of_ae_eq_add {f : Lp X p μ} {f₀ : Lp X p₀ μ} {f₁ : Lp X p₁ μ}
     (hf : ⇑f =ᵐ[μ] ⇑f₀ + ⇑f₁) :
-    ⇑(rieszThorin T₀ T₁ h hθ hp hq hν f) =ᵐ[ν] ⇑(T₀ f₀) + ⇑(T₁ f₁) := by
+    ⇑(rieszThorin T₀ T₁ h hθ hp hq f) =ᵐ[ν] ⇑(T₀ f₀) + ⇑(T₁ f₁) := by
   rw [rieszThorin_apply]
-  exact coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hν hf
+  exact coeFn_rieszThorinFun T₀ T₁ h hθ hp hq hf
 
 /-- The Riesz–Thorin operator agrees with `T₀` on `Lᵖ ∩ L^{p₀}`. -/
 theorem coeFn_rieszThorin_of_ae_eq_fst {f : Lp X p μ} {f₀ : Lp X p₀ μ} (hf : ⇑f =ᵐ[μ] ⇑f₀) :
-    ⇑(rieszThorin T₀ T₁ h hθ hp hq hν f) =ᵐ[ν] ⇑(T₀ f₀) := by
+    ⇑(rieszThorin T₀ T₁ h hθ hp hq f) =ᵐ[ν] ⇑(T₀ f₀) := by
   have hf' : ⇑f =ᵐ[μ] ⇑f₀ + ⇑(0 : Lp X p₁ μ) := by
     filter_upwards [hf, Lp.coeFn_zero X p₁ μ] with x hx h0
     rw [Pi.add_apply, hx, h0, Pi.zero_apply, add_zero]
-  filter_upwards [coeFn_rieszThorin_of_ae_eq_add T₀ T₁ h hθ hp hq hν hf',
+  filter_upwards [coeFn_rieszThorin_of_ae_eq_add T₀ T₁ h hθ hp hq hf',
     Lp.coeFn_zero Y q₁ ν] with x hx h0
   rw [hx, Pi.add_apply, map_zero, h0, Pi.zero_apply, add_zero]
 
 /-- The Riesz–Thorin operator agrees with `T₁` on `Lᵖ ∩ L^{p₁}`. -/
 theorem coeFn_rieszThorin_of_ae_eq_snd {f : Lp X p μ} {f₁ : Lp X p₁ μ} (hf : ⇑f =ᵐ[μ] ⇑f₁) :
-    ⇑(rieszThorin T₀ T₁ h hθ hp hq hν f) =ᵐ[ν] ⇑(T₁ f₁) := by
+    ⇑(rieszThorin T₀ T₁ h hθ hp hq f) =ᵐ[ν] ⇑(T₁ f₁) := by
   have hf' : ⇑f =ᵐ[μ] ⇑(0 : Lp X p₀ μ) + ⇑f₁ := by
     filter_upwards [hf, Lp.coeFn_zero X p₀ μ] with x hx h0
     rw [Pi.add_apply, hx, h0, Pi.zero_apply, zero_add]
-  filter_upwards [coeFn_rieszThorin_of_ae_eq_add T₀ T₁ h hθ hp hq hν hf',
+  filter_upwards [coeFn_rieszThorin_of_ae_eq_add T₀ T₁ h hθ hp hq hf',
     Lp.coeFn_zero Y q₀ ν] with x hx h0
   rw [hx, Pi.add_apply, map_zero, h0, Pi.zero_apply, zero_add]
 
@@ -406,16 +400,16 @@ theorem coeFn_rieszThorin_of_ae_eq_snd {f : Lp X p μ} {f₁ : Lp X p₁ μ} (hf
 then `‖T f‖_q ≤ M₀ ^ (1 - θ) M₁ ^ θ ‖f‖_p` on `Lᵖ`. -/
 theorem norm_rieszThorin_apply_le {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
     (h₀ : ∀ f, ‖T₀ f‖ ≤ M₀ * ‖f‖) (h₁ : ∀ f, ‖T₁ f‖ ≤ M₁ * ‖f‖) (f : Lp X p μ) :
-    ‖rieszThorin T₀ T₁ h hθ hp hq hν f‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖f‖ := by
+    ‖rieszThorin T₀ T₁ h hθ hp hq f‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖f‖ := by
   rw [rieszThorin_apply]
-  exact norm_rieszThorinFun_le T₀ T₁ h hθ hp hq hν hM₀ hM₁ h₀ h₁ f
+  exact norm_rieszThorinFun_le T₀ T₁ h hθ hp hq hM₀ hM₁ h₀ h₁ f
 
 /-- **The Riesz–Thorin theorem**, in terms of operator norms:
 `‖T‖_{Lᵖ → L^q} ≤ ‖T₀‖ ^ (1 - θ) ‖T₁‖ ^ θ`. -/
 theorem opNorm_rieszThorin_le :
-    ‖rieszThorin T₀ T₁ h hθ hp hq hν‖ ≤ ‖T₀‖ ^ (1 - θ) * ‖T₁‖ ^ θ :=
+    ‖rieszThorin T₀ T₁ h hθ hp hq‖ ≤ ‖T₀‖ ^ (1 - θ) * ‖T₁‖ ^ θ :=
   opNorm_le_bound _ (by positivity)
-    (norm_rieszThorin_apply_le T₀ T₁ h hθ hp hq hν (norm_nonneg T₀) (norm_nonneg T₁)
+    (norm_rieszThorin_apply_le T₀ T₁ h hθ hp hq (norm_nonneg T₀) (norm_nonneg T₁)
       T₀.le_opNorm T₁.le_opNorm)
 
 /-- **Consistency of the Riesz–Thorin operators.** The operators obtained at two parameters `θ`
@@ -425,28 +419,28 @@ theorem coeFn_rieszThorin_ae_eq_rieszThorin {p' q' : ℝ≥0∞} [Fact (1 ≤ p'
     {θ' : ℝ} (hθ' : θ' ∈ Set.Ioo (0 : ℝ) 1)
     (hp' : p'⁻¹ = ENNReal.ofReal (1 - θ') * p₀⁻¹ + ENNReal.ofReal θ' * p₁⁻¹)
     (hq' : q'⁻¹ = ENNReal.ofReal (1 - θ') * q₀⁻¹ + ENNReal.ofReal θ' * q₁⁻¹)
-    (hν' : q' ≠ ∞ ∨ SigmaFinite ν) {f : Lp X p μ} {g : Lp X p' μ} (hfg : ⇑f =ᵐ[μ] ⇑g) :
-    ⇑(rieszThorin T₀ T₁ h hθ hp hq hν f) =ᵐ[ν] ⇑(rieszThorin T₀ T₁ h hθ' hp' hq' hν' g) := by
+    {f : Lp X p μ} {g : Lp X p' μ} (hfg : ⇑f =ᵐ[μ] ⇑g) :
+    ⇑(rieszThorin T₀ T₁ h hθ hp hq f) =ᵐ[ν] ⇑(rieszThorin T₀ T₁ h hθ' hp' hq' g) := by
   obtain ⟨f₀, f₁, hf⟩ := exists_ae_eq_add hθ hp f
-  exact (coeFn_rieszThorin_of_ae_eq_add T₀ T₁ h hθ hp hq hν hf).trans
-    (coeFn_rieszThorin_of_ae_eq_add T₀ T₁ h hθ' hp' hq' hν' (hfg.symm.trans hf)).symm
+  exact (coeFn_rieszThorin_of_ae_eq_add T₀ T₁ h hθ hp hq hf).trans
+    (coeFn_rieszThorin_of_ae_eq_add T₀ T₁ h hθ' hp' hq' (hfg.symm.trans hf)).symm
 
-/-- **Uniqueness of the Riesz–Thorin operator.** For `p < ∞`, a bounded operator `S : Lᵖ → L^q`
-that agrees with `T₀` on `Lᵖ ∩ L^{p₀}` is the Riesz–Thorin operator. -/
-theorem eq_rieszThorin_of_fst (hp_top : p ≠ ∞) {S : Lp X p μ →L[ℂ] Lp Y q ν}
+/-- **Uniqueness of the Riesz–Thorin operator.** A bounded operator `S : Lᵖ → L^q` that agrees with
+`T₀` on `Lᵖ ∩ L^{p₀}` is the Riesz–Thorin operator. -/
+theorem eq_rieszThorin_of_fst {S : Lp X p μ →L[ℂ] Lp Y q ν}
     (hS : ∀ (f : Lp X p μ) (f₀ : Lp X p₀ μ), ⇑f =ᵐ[μ] ⇑f₀ → ⇑(S f) =ᵐ[ν] ⇑(T₀ f₀)) :
-    S = rieszThorin T₀ T₁ h hθ hp hq hν :=
-  Lp.continuousLinearMap_ext_of_memLp hp_top fun _ hf =>
+    S = rieszThorin T₀ T₁ h hθ hp hq :=
+  Lp.continuousLinearMap_ext_of_memLp (fun h ↦ ((eq_top_iff_of_inv_eq hθ hp).1 h).1) fun _ hf =>
     Lp.ext ((hS _ _ hf.coeFn_toLp.symm).trans
-      (coeFn_rieszThorin_of_ae_eq_fst T₀ T₁ h hθ hp hq hν hf.coeFn_toLp.symm).symm)
+      (coeFn_rieszThorin_of_ae_eq_fst T₀ T₁ h hθ hp hq hf.coeFn_toLp.symm).symm)
 
-/-- **Uniqueness of the Riesz–Thorin operator.** For `p < ∞`, a bounded operator `S : Lᵖ → L^q`
-that agrees with `T₁` on `Lᵖ ∩ L^{p₁}` is the Riesz–Thorin operator. -/
-theorem eq_rieszThorin_of_snd (hp_top : p ≠ ∞) {S : Lp X p μ →L[ℂ] Lp Y q ν}
+/-- **Uniqueness of the Riesz–Thorin operator.** A bounded operator `S : Lᵖ → L^q` that agrees with
+`T₁` on `Lᵖ ∩ L^{p₁}` is the Riesz–Thorin operator. -/
+theorem eq_rieszThorin_of_snd {S : Lp X p μ →L[ℂ] Lp Y q ν}
     (hS : ∀ (f : Lp X p μ) (f₁ : Lp X p₁ μ), ⇑f =ᵐ[μ] ⇑f₁ → ⇑(S f) =ᵐ[ν] ⇑(T₁ f₁)) :
-    S = rieszThorin T₀ T₁ h hθ hp hq hν :=
-  Lp.continuousLinearMap_ext_of_memLp hp_top fun _ hf =>
+    S = rieszThorin T₀ T₁ h hθ hp hq :=
+  Lp.continuousLinearMap_ext_of_memLp (fun h ↦ ((eq_top_iff_of_inv_eq hθ hp).1 h).2) fun _ hf =>
     Lp.ext ((hS _ _ hf.coeFn_toLp.symm).trans
-      (coeFn_rieszThorin_of_ae_eq_snd T₀ T₁ h hθ hp hq hν hf.coeFn_toLp.symm).symm)
+      (coeFn_rieszThorin_of_ae_eq_snd T₀ T₁ h hθ hp hq hf.coeFn_toLp.symm).symm)
 
 end ContinuousLinearMap

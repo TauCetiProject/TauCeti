@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Algebra.Group.PowIterate
+import Mathlib.Algebra.Ring.Hom.InjSurj
+import Mathlib.RingTheory.Localization.Module
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.Basis.LeftInverse
@@ -42,12 +44,16 @@ integrable module, has crystal bases for the operators defined by its own string
 
 * `TauCeti.IsCrystalBasis.comp_index`: restriction to fewer operators.
 * `TauCeti.IsCrystalBasis.symm`: the definition is symmetric in the `Fₖ` and `Eₖ`.
+* `TauCeti.IsCrystalBasis.linearIndependent`: `B` is linearly independent over `K`.
 * `TauCeti.IsCrystalBasis.F_sub_mem_iff_of_sub_mem`,
   `TauCeti.IsCrystalBasis.E_sub_mem_iff_of_sub_mem`: the congruences `Fₖ x ≡ y` and `Eₖ x ≡ y`
   modulo `𝔪 L` depend only on the classes of `x` and `y`.
 * `TauCeti.IsCrystalBasis.pow_F_mem_iff_of_sub_mem`,
   `TauCeti.IsCrystalBasis.pow_E_mem_iff_of_sub_mem`: whether a power of an operator maps a vector
   into `𝔪 L` depends only on the class of the vector modulo `𝔪 L`.
+* `TauCeti.IsCrystalBasis.list_prod_F_mem_or_exists`,
+  `TauCeti.IsCrystalBasis.list_prod_E_mem_or_exists`: a word in the `Fₖ`, or in the `Eₖ`, maps a
+  member of `B` into `𝔪 L` or to a member of `B` modulo `𝔪 L`.
 * `TauCeti.IsCrystalBasis.index_eq_of_sub_mem`: if the `P_μ` are independent, then members of `P_μ`
   and `P_ν` that agree modulo `𝔪 L` and are nonzero modulo `𝔪 L` have `μ = ν`.
 * `TauCeti.IsCrystalBasis.of_congr`: the set `B` can be replaced by other representatives in the
@@ -160,6 +166,22 @@ theorem eq_of_sub_mem_smul (h : IsCrystalBasis F E P L B) {b b' : V} (hb : b ∈
   congrArg Subtype.val <| h.residueBasis.injective (a₁ := ⟨b, hb⟩) (a₂ := ⟨b', hb'⟩) <| by
     rwa [residueBasis_apply, residueBasis_apply, Submodule.Quotient.eq, Submodule.mem_smul_top_iff]
 
+/-- A local ring over which there is a crystal basis is a domain, as it lies in its fraction
+field. -/
+theorem isDomain (h : IsCrystalBasis F E P L B) : IsDomain O :=
+  have := h.isFractionRing
+  Function.Injective.isDomain (algebraMap O K) (IsFractionRing.injective O K)
+
+/-- The members of a crystal basis are linearly independent over the fraction field. -/
+theorem linearIndependent (h : IsCrystalBasis F E P L B) :
+    LinearIndependent K ((↑) : B → V) := by
+  have := h.isFractionRing
+  have := h.free
+  have hO : LinearIndependent O fun b : B => (⟨b, h.subset b.property⟩ : L) :=
+    .of_mk_smul_top (by
+      simpa only [← residueBasis_apply h] using h.residueBasis.linearIndependent)
+  exact (LinearIndependent.iff_fractionRing O K).mp (hO.map' L.subtype L.ker_subtype)
+
 /-- The definition is symmetric in the two families of operators. -/
 protected theorem symm (h : IsCrystalBasis F E P L B) : IsCrystalBasis E F P L B where
   __ := h
@@ -212,6 +234,28 @@ theorem pow_E_mem_iff_of_sub_mem (h : IsCrystalBasis F E P L B) (k : κ) {x y : 
     (E k ^ j) x ∈ maximalIdeal O • L ↔ (E k ^ j) y ∈ maximalIdeal O • L :=
   h.symm.pow_F_mem_iff_of_sub_mem k hxy j
 
+/-- A word in the `Fₖ` maps a member of a crystal basis into `𝔪 L` or to a member modulo `𝔪 L`. -/
+theorem list_prod_F_mem_or_exists (h : IsCrystalBasis F E P L B) {u : V} (hu : u ∈ B)
+    (w : List κ) :
+    (w.map F).prod u ∈ maximalIdeal O • L ∨
+      ∃ b ∈ B, (w.map F).prod u - b ∈ maximalIdeal O • L := by
+  induction w with
+  | nil => exact .inr ⟨u, hu, by simp⟩
+  | cons k w ih =>
+    rw [List.map_cons, List.prod_cons, mul_apply_eq_comp]
+    obtain hw | ⟨b, hb, hw⟩ := ih
+    · exact .inl (h.F_mem_smul k hw)
+    · refine (h.F_mem_or_exists k b hb).imp (fun hz => ?_) fun ⟨b', hb', hbb'⟩ =>
+        ⟨b', hb', (h.F_sub_mem_iff_of_sub_mem k hw (y' := b') (by simp)).mpr hbb'⟩
+      simpa using (h.F_sub_mem_iff_of_sub_mem k (y := 0) (y' := 0) hw (by simp)).mpr (by simpa)
+
+/-- A word in the `Eₖ` maps a member of a crystal basis into `𝔪 L` or to a member modulo `𝔪 L`. -/
+theorem list_prod_E_mem_or_exists (h : IsCrystalBasis F E P L B) {u : V} (hu : u ∈ B)
+    (w : List κ) :
+    (w.map E).prod u ∈ maximalIdeal O • L ∨
+      ∃ b ∈ B, (w.map E).prod u - b ∈ maximalIdeal O • L :=
+  h.symm.list_prod_F_mem_or_exists hu w
+
 /-- `𝔪 L` is the sum of its intersections with the `P_μ`. -/
 theorem smul_le_iSup (h : IsCrystalBasis F E P L B) :
     maximalIdeal O • L ≤ ⨆ μ, maximalIdeal O • L ⊓ (P μ).restrictScalars O := by
@@ -240,7 +284,7 @@ theorem index_eq_of_sub_mem (h : IsCrystalBasis F E P L B) (hP : iSupIndep P) {�
 
 /-- If every class of `B` modulo `𝔪 L` has a representative in `B'`, then `B'` spans `L` modulo
 `𝔪 L`. -/
-private theorem le_span_sup_of_congr (h : IsCrystalBasis F E P L B) {B' : Set V}
+theorem le_span_sup_of_congr (h : IsCrystalBasis F E P L B) {B' : Set V}
     (hB : ∀ b ∈ B, ∃ b' ∈ B', b' - b ∈ maximalIdeal O • L) :
     L ≤ Submodule.span O B' ⊔ maximalIdeal O • L := by
   refine h.le_span_sup.trans (sup_le (Submodule.span_le.mpr fun b hb => ?_) le_sup_right)

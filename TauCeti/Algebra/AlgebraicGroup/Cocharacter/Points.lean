@@ -6,10 +6,16 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import Mathlib.LinearAlgebra.Dual.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
+import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
@@ -21,6 +27,12 @@ Let `l` be a cocharacter of an affine monoid over a commutative semiring. Its ge
 vector, taking the coefficient of `Tʲ` after applying `l(T)` to `a Tᵏ ⊗ v` gives
 `a ⊗ pⱼ₋ₖ(v)`, where `pⱼ₋ₖ` is the weight projection
 (`BialgHom.rTensor_coeff_endOfPoint_genericPoint_tmul`).
+If each weight space of `l` on a representation lies in the weight space of `l'` of the same weight,
+then the generic points of `l` and `l'` act in the same way on it
+(`BialgHom.endOfPoint_genericPoint_eq_of_forall_cocharacterWeightSpace_le`). If this holds on every
+finite representation, and the coordinate ring is projective over the base, then `l = l'`
+(`BialgHom.eq_of_forall_cocharacterWeightSpace_le`).
+
 The opposite cocharacter `l⁻¹` has the same weight spaces with the opposite weights
 (`BialgHom.cocharacterWeightSpace_oppositeCocharacter`).
 
@@ -48,6 +60,9 @@ the whole eigenspace of `l(s)` for `s ^ m`
 (`BialgHom.cocharacterWeightSpace_eq_eigenspace_pointsHom`). So
 `g l(s)` acts on such a vector as `s ^ m` times `g`
 (`BialgHom.basePointsRepresentation_mul_pointsHom_of_mem_cocharacterWeightSpace`).
+For a cocharacter over a scalar extension `L` and a point `p` with values in `L` that is the value
+`l(u)`, this describes the action of `p` on the weight vectors in the scalar extension of a
+representation (`TauCeti.Comodule.endOfPoint_eq_zpow_smul_of_mem_cocharacterWeightSpace`).
 
 On a vector `v` of weight `n`, the coefficient of `Tʲ` in the action of the conjugate
 `l(T) g l(T)⁻¹` is the component of `g · v` of weight `n + j`
@@ -110,6 +125,37 @@ theorem endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace
       (a * LaurentPolynomial.T n) ⊗ₜ[R] v := by
   rw [genericPoint_ofConv, l.endOfPoint_tmul_of_mem_cocharacterWeightSpace _ a hv,
     LaurentPolynomial.mapAlgHom_T]
+
+/-- If every weight space of `l` on a representation lies in the weight space of `l'` of the same
+weight, then the generic points of `l` and `l'` act in the same way on this representation. -/
+theorem endOfPoint_genericPoint_eq_of_forall_cocharacterWeightSpace_le
+    {l l' : H →ₐc[R] LaurentPolynomial R} (A : Type*) [CommSemiring A] [Algebra R A]
+    (h : ∀ n, l.cocharacterWeightSpace V n ≤ l'.cocharacterWeightSpace V n) :
+    Comodule.endOfPoint V (genericPoint A l).ofConv =
+      Comodule.endOfPoint V (genericPoint A l').ofConv := by
+  refine LinearMap.ext_one_tmul fun v ↦ ?_
+  have hv : v ∈ ⨆ n, l.cocharacterWeightSpace V n := by simp
+  induction hv using Submodule.iSup_induction' with
+  | zero => simp
+  | add v w _ _ hv hw => simp only [TensorProduct.tmul_add, map_add, hv, hw]
+  | mem n v hv =>
+    rw [l.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace 1 hv,
+      l'.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace 1 (h n hv)]
+
+universe u v in
+/-- **A cocharacter is determined by its weight spaces in the finite representations.** Let `H` be
+projective over `R`, for example over a field. If on every finite representation each weight space
+of `l` lies in the weight space of `l'` of the same weight, then `l = l'`. No faithful
+representation is needed. -/
+theorem eq_of_forall_cocharacterWeightSpace_le {R : Type u} {H : Type v} [CommSemiring R]
+    [Semiring H] [Bialgebra R H] [Module.Projective R H] {l l' : H →ₐc[R] LaurentPolynomial R}
+    (h : ∀ (M : FGComoduleCat.{u, v, v} R H) (n : ℤ),
+      l.cocharacterWeightSpace M n ≤ l'.cocharacterWeightSpace M n) : l = l' := by
+  refine genericPoint_injective (WithConv.ofConv_injective (AlgHom.ext fun x ↦ ?_))
+  obtain ⟨M, φ, m, rfl⟩ := FGComoduleCat.exists_matrixCoefficient_eq (K := R) x
+  exact Comodule.eqOn_matrixCoefficientSubalgebra_of_endOfPoint_eq _ _
+    (endOfPoint_genericPoint_eq_of_forall_cocharacterWeightSpace_le R (h M))
+    (Comodule.matrixCoefficient_mem_subalgebra φ m)
 
 /-- **The coefficients of the action of the generic point.** For a vector `v`, the coefficient of
 `Tʲ` in `l(T) · (a Tᵏ ⊗ v)` is `a ⊗ p(v)`, with `p` the projection onto the weight space of weight
@@ -422,3 +468,26 @@ theorem coeff_conjugate_matrixCoefficient_of_mem_cocharacterWeightSpace
 end CoeffConjugate
 
 end BialgHom
+
+namespace TauCeti
+
+/-- **A point that is the value of a cocharacter acts on weight vectors by powers.** If the point
+`p ∈ G(L)` is `l(u)`, for a cocharacter `l` over `L` and a unit `u` of `L`, then it multiplies a
+vector of weight `n` for `l` in `L ⊗ V` by `u ^ n`. -/
+theorem Comodule.endOfPoint_eq_zpow_smul_of_mem_cocharacterWeightSpace {E L H V : Type*}
+    [CommSemiring E] [CommSemiring L] [Algebra E L] [Semiring H] [Bialgebra E H]
+    [AddCommMonoid V] [Module E V] [Comodule E H V] {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
+    {u : Lˣ} {p : WithConv (H →ₐ[E] L)}
+    (hp : AlgHom.baseChangePointsMulEquiv p = pointsHom L l u) {n : ℤ}
+    {x : L ⊗[E] V} (hx : letI := Comodule.baseChange (R := E) (H := H) (M := V) L
+      x ∈ l.cocharacterWeightSpace (L ⊗[E] V) n) :
+    Comodule.endOfPoint V p.ofConv x = ((u ^ n : Lˣ) : L) • x := by
+  let _ := Comodule.baseChange (R := E) (H := H) (M := V) L
+  have hl := Comodule.cancelBaseChange_endOfPoint_liftEquiv (K := L) p.ofConv ((1 : L) ⊗ₜ[L] x)
+  rw [← AlgHom.baseChangePointsMulEquiv_apply_ofConv, hp,
+    l.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace u 1 hx, one_mul,
+    TensorProduct.AlgebraTensorModule.cancelBaseChange_self_eq_lid, TensorProduct.lid_tmul,
+    TensorProduct.lid_tmul, one_smul] at hl
+  exact hl.symm
+
+end TauCeti

@@ -35,7 +35,7 @@ theorem hasModerateGrowth_height (hφ : Function.Surjective φ)
   exact h x
 
 /-- Changing the closed immersion preserves moderate growth on the adelic group. -/
-theorem hasModerateGrowth_iff {ψ : coordinateHopfAlgebra K m →ₐc[K] H}
+theorem hasModerateGrowth_height_change {ψ : coordinateHopfAlgebra K m →ₐc[K] H}
     (hφ : Function.Surjective φ) (hψ : Function.Surjective ψ) {V : Type*} [Norm V]
     (f : AdelicPoints (𝓞 K) K H → V) :
     HasModerateGrowth (height φ) f ↔ HasModerateGrowth (height ψ) f :=
