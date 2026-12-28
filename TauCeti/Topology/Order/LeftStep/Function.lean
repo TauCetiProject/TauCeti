@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Analysis.Normed.Group.Continuity
 import TauCeti.Order.Interval.Set.Subdivision
+import TauCeti.Topology.Order.GridCell
 
 /-!
 # Left values of a function and left-endpoint step functions
@@ -94,18 +95,12 @@ theorem tendsto_sum_indicator_Ioc [AddCommMonoid E] [TopologicalSpace E] {f : X 
     (hs : s ∈ Ioc a b) (hy : Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 y)) :
     Tendsto (fun k ↦ ∑ i ∈ Finset.range (N k),
       (Ioc (u k i) (u k (i + 1))).indicator (fun _ ↦ f (u k i)) s) l (𝓝 y) := by
-  refine fun U hU ↦ mem_map.2 ?_
-  have : Nonempty (Iio s) := ⟨⟨a, hs.1⟩⟩
-  obtain ⟨c, hc⟩ := mem_atTop_sets.1 (hy hU)
-  filter_upwards [hfine (max a c) s (le_max_left _ _) (max_lt hs.1 c.property) hs.2]
-    with k ⟨j, hjN, hj⟩
-  obtain ⟨i, hiN, hi, hsum⟩ := (hu k).exists_mem_Ioc_sum_indicator_eq (fun i ↦ f (u k i))
+  choose j hjN hj hsum using fun k ↦ (hu k).exists_mem_Ioc_sum_indicator_eq (fun i ↦ f (u k i))
     (t := s) (by rwa [h0, hN])
-  -- The grid point `u k j ∈ [c, s)` is at most the left end `u k i` of the cell containing `s`.
-  have hji : j ≤ i := not_lt.1 fun h ↦
-    (hi.2.trans (hu k (mem_Iic.2 hiN) (mem_Iic.2 hjN) h)).not_gt hj.2
-  rw [mem_preimage, hsum]
-  exact hc ⟨u k i, hi.1⟩ (((le_max_right _ _).trans hj.1).trans
-    (hu k (mem_Iic.2 hjN) (mem_Iic.2 hiN.le) hji))
+  simp_rw [hsum]
+  -- The left end `u k (j k)` of the cell containing `s` tends to `atTop` on `Iio s`.
+  exact (tendsto_map'_iff.2 hy).comp <| tendsto_map_coe_Iio_atTop_of_mem_Ioc
+    (left_mem_Icc.2 (hs.1.le.trans hs.2)) hu (fun c hc d hd hcd ↦ hfine c d hc.1 hcd hd.2)
+    ⟨Ioc_subset_Icc_self hs, hs.1⟩ (.of_forall fun k ↦ ⟨hjN k, hj k⟩)
 
 end TauCeti

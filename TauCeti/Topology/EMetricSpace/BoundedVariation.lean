@@ -19,6 +19,7 @@ import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.Order.IsLUB
 import TauCeti.Order.Fin.Clamp
 import TauCeti.Topology.Order.LeftRightLim
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Limits of total variation bounds
@@ -409,11 +410,9 @@ theorem eVariationOn.rightLim_Icc_le {α E : Type*} [LinearOrder α] [Topologica
         (IccExtend_of_mem hab (f ∘ Subtype.val) hx).symm
       filter_upwards [Ioo_mem_nhdsGT hxb] with y hy
       exact (IccExtend_of_mem hab (f ∘ Subtype.val) ⟨hx.1.trans hy.1.le, hy.2.le⟩).symm
-    · have hext (y : α) (hy : y ∈ Ici x) : IccExtend hab (f ∘ Subtype.val) y = f x := by
-        rw [IccExtend_of_right_le _ _ hy, Function.comp_apply]
-      have hc : ContinuousWithinAt (IccExtend hab (f ∘ Subtype.val)) (Ici x) x :=
-        continuousWithinAt_const.congr hext (hext x self_mem_Ici)
-      rw [hb.rightLim_eq, hc.rightLim_eq, hext x self_mem_Ici]
+    · have hc := TauCeti.continuousWithinAt_IccExtend_Ici (f := f) hab
+        fun h ↦ (lt_irrefl _ h.2).elim
+      rw [hb.rightLim_eq, hc.rightLim_eq, IccExtend_of_mem hab _ hx, Function.comp_apply]
   rw [eVariationOn.congr heq, ← TauCeti.eVariationOn_IccExtend f hab]
   exact (eVariationOn.mono _ (subset_univ _)).trans (eVariationOn_rightLim_le isOpen_univ)
 
