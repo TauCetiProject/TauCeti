@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Inseparable
 public import Mathlib.Data.Set.Prod
 import TauCeti.Topology.Neighborhoods
+import TauCeti.Topology.SeparatedMap
 
 /-!
 # Adjoining a generic point
@@ -68,10 +69,8 @@ theorem _root_.Set.not_isClosed_pullbackDiagonal_of_nontrivial
   have hs (z : U) : η ⤳ z :=
     (subtype_specializes_iff _ _).mpr (genericPointTopology.none_specializes z.val)
   let g : U → Option Unit := fun z => z.val.map (fun _ => ())
-  let p : g.Pullback g := ⟨(x, y), rfl⟩
-  have hp : toPullbackDiag g η ⤳ p :=
-    (subtype_specializes_iff _ _).mpr ((hs x).prod (hs y))
-  have hxy : x = y := hp.mem_closed hclosed rfl
+  have sep : IsSeparatedMap g := isSeparatedMap_iff_isClosed_diagonal.mpr hclosed
+  have hxy : x = y := sep.eq_of_specializes (hs x) (hs y) rfl
   exact hab (Option.some.inj (congrArg Subtype.val hxy))
 
 end TauCeti
