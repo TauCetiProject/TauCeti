@@ -155,6 +155,7 @@ theorem conjCocharacter_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
     HopfAlgebra.pointConjugationAlgHom_mul, AlgHom.comp_apply]
 
 /-- The opposite of a conjugate cocharacter is the conjugate of the opposite cocharacter. -/
+@[simp]
 theorem oppositeCocharacter_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
     (g : WithConv (H →ₐ[R] R)) :
     (l.conjCocharacter g).oppositeCocharacter = l.oppositeCocharacter.conjCocharacter g :=

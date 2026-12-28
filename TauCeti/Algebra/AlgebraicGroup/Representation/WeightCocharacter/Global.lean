@@ -136,7 +136,6 @@ theorem exists_conjCocharacter_weightCocharacter_eq_of_isGradedPure
     ∃ x, hγ.weightCocharacter.conjCocharacter x = hγ'.weightCocharacter := by
   obtain ⟨x, -, hx⟩ := (hV.exists_mem_parabolic_conjCocharacter_eq_iff_weightFiltration_eq _ _).mpr
     (weightFiltration_oppositeCocharacter_weightCocharacter_eq hF ha₀ hb₀ h h' hγ hγ')
-  rw [← oppositeCocharacter_conjCocharacter] at hx
   exact ⟨x, by simpa using congrArg oppositeCocharacter hx⟩
 
 /-- **The weight filtration is the same at all places.** If `γ` and `γ'` are pure of the same weight
