@@ -187,15 +187,6 @@ theorem ker_one {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} : (1 : CrossedCo
   ext
   simp
 
-/-- If a normal subgroup `P` acts trivially, then the subgroup of the elements of `P` at which a
-crossed cocycle is trivial is normal. -/
-theorem normal_inf_ker {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCocycle α)
-    {P : Subgroup Γ} [hPn : P.Normal] (hP : ∀ x ∈ P, α x = 1) : (P ⊓ c.ker).Normal where
-  conj_mem x hx γ := by
-    refine ⟨hPn.conj_mem x hx.1 γ, mem_ker.2 ?_⟩
-    rw [mul_assoc, c.apply_mul, c.apply_mul x, mem_ker.1 hx.2, hP x hx.1, one_mul,
-      MulAut.one_apply, ← c.apply_mul, mul_inv_cancel, c.apply_one]
-
 instance : Inhabited (CrossedCocycle α) :=
   ⟨1⟩
 

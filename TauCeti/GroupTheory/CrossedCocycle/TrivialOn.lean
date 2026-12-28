@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.CategoryTheory.Subfunctor.Basic
-public import TauCeti.GroupTheory.CrossedCocycle.Continuous
 public import TauCeti.GroupTheory.CrossedCocycle.Functor
 public import TauCeti.GroupTheory.CrossedCocycle.Inflation
 
@@ -24,15 +23,11 @@ The elements at which a crossed cocycle is trivial form a subgroup, its kernel
 (`TauCeti.CrossedCocycle.ker`), for any action. So the subfunctor for a join of subgroups is the
 intersection of the subfunctors (`TauCeti.crossedCocycleFunctor.trivialOn_sup`).
 
-If `Γ` has a topology, the locally constant crossed cocycles also form a subfunctor.
-
 ## Main definitions
 
 * `TauCeti.crossedCocycleFunctor.trivialOn`: the subfunctor of crossed cocycles trivial on `N`.
 * `TauCeti.crossedCocycleFunctor.inflateIso`: the isomorphism from the functor of crossed cocycles
   of `Γ ⧸ N` to `trivialOn`, for a normal subgroup `N` that acts trivially.
-* `TauCeti.crossedCocycleFunctor.locallyConstant`: the subfunctor of locally constant crossed
-  cocycles.
 
 ## Main results
 
@@ -119,41 +114,22 @@ def inflateIso : crossedCocycleFunctor P φ' hφ' ≅ (trivialOn P φ hφ N).toF
             (CrossedCocycle.coe_inflateEquiv_apply (h X) c).symm
 
 /-- The isomorphism `inflateIso` sends a crossed cocycle to its inflation. -/
+-- `simp↓`: otherwise `CategoryTheory.Subfunctor.toFunctor_obj` first rewrites a type on the left.
+@[simp↓]
 theorem coe_inflateIso_hom_app {X : C} (c : CrossedCocycle (φ' X)) :
     ((inflateIso hφ φ' hφ' h).hom.app X c).val = c.inflate (h X) :=
   CrossedCocycle.coe_inflateEquiv_apply (h X) c
 
 /-- The inverse of `inflateIso` sends `c` to the crossed cocycle of `Γ ⧸ N` whose inflation
 is `c`. -/
+-- `simp↓`: otherwise `CategoryTheory.Subfunctor.toFunctor_obj` first rewrites a type on the left.
+@[simp↓]
 theorem inflate_inflateIso_inv_app {X : C} (c : (trivialOn P φ hφ N).toFunctor.obj X) :
     CrossedCocycle.inflate (α' := φ' X) ((inflateIso hφ φ' hφ' h).inv.app X c) (h X) = c.val :=
   (coe_inflateIso_hom_app φ' hφ' h _).symm.trans <| congrArg Subtype.val <|
     ConcreteCategory.congr_hom ((inflateIso hφ φ' hφ' h).inv_hom_id_app X) c
 
 end Inflate
-
-section LocallyConstant
-
-variable [TopologicalSpace Γ]
-
-variable (P φ hφ) in
-/-- The subfunctor of the locally constant crossed cocycles of a group with a topology. -/
-def locallyConstant : Subfunctor (crossedCocycleFunctor P φ hφ) where
-  obj X := {c : CrossedCocycle (φ X) | IsLocallyConstant c}
-  map {X Y} f (c : CrossedCocycle (φ X)) hc := by
-    have h : IsLocallyConstant (c.map (P.map f).hom (hφ f)) := by
-      rw [show ⇑(c.map (P.map f).hom (hφ f)) = P.map f ∘ c from
-        funext fun γ ↦ CrossedCocycle.map_apply _ _ c γ]
-      exact IsLocallyConstant.comp hc _
-    exact h
-
-/-- Membership in `locallyConstant`. -/
-@[simp]
-theorem mem_locallyConstant_iff {X : C} {c : CrossedCocycle (φ X)} :
-    c ∈ (locallyConstant P φ hφ).obj X ↔ IsLocallyConstant c :=
-  Iff.rfl
-
-end LocallyConstant
 
 end crossedCocycleFunctor
 

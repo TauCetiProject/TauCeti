@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocyclesTrivialOn
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.LocallyConstantCocycles
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.AffineClopenFiltration
 public import TauCeti.GroupTheory.CrossedCocycle.WildCutoff
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
@@ -197,17 +198,7 @@ section LocallyConstant
 
 variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Γ : Type u} [Group Γ]
   {ρ : Γ →* Aut H} [TopologicalSpace Γ] [SeparatelyContinuousMul Γ] {P : Subgroup Γ}
-  [SeparatelyContinuousMul P] [P.Normal]
-
-/-- Let `P` be an open normal subgroup of `Γ` that acts trivially. The kernel of a crossed cocycle
-is open exactly when it contains an open subgroup of `P` that is normal in `Γ`. -/
-private theorem exists_le_ker_iff_isOpen_ker (hP : P ≤ ρ.ker) (hPo : IsOpen (P : Set Γ))
-    {B : CommAlgCat.{u} k} {c : CrossedCocycle (pointsAction ρ B)} :
-    (∃ N : P.relOpenNormal, (N : Subgroup Γ) ≤ c.ker) ↔ IsOpen (c.ker : Set Γ) :=
-  ⟨fun ⟨N, hN⟩ ↦ Subgroup.isOpen_mono hN (Subgroup.isOpen_of_relOpenNormal hPo N),
-    fun h ↦ ⟨⟨P ⊓ c.ker, Subgroup.mem_relOpenNormal.2
-      ⟨c.normal_inf_ker fun _ hx ↦ ker_le_ker_pointsAction ρ _ (hP hx), inf_le_left,
-        (hPo.inter h).preimage continuous_subtypeVal⟩⟩, inf_le_right⟩⟩
+  [P.Normal]
 
 /-- **The union of the finite-wild pieces consists of the locally constant crossed cocycles** in
 `T`, if `P` is open and normal in `Γ`. In particular, the union does not depend on `P`. -/
@@ -220,7 +211,14 @@ theorem iSup_wildFiltration_piece [Algebra.FiniteType k H] {T : Subfunctor (cocy
   refine (mem_iSup_wildFiltration_piece_iff hP hPk e).trans ?_
   rw [Subfunctor.min_obj]
   refine (and_congr_right' ?_).trans (Set.mem_inter_iff _ _ _).symm
-  exact (exists_le_ker_iff_isOpen_ker hP hPo).trans
+  -- `P ⊓ c.ker` is the wild cutoff of `c` in `P`, since `P` acts trivially. By structure eta, `c`
+  -- is also a cocycle for `(MonoidHom.id _).comp (pointsAction ρ B)`, as `wildCutoff` needs.
+  let c' : CrossedCocycle ((MonoidHom.id _).comp (pointsAction ρ B)) := c
+  have : (P ⊓ c'.ker).Normal := by
+    rw [← inf_eq_left.2 (hP.trans (ker_le_ker_pointsAction ρ B)),
+      ← CrossedCocycle.wildCutoff_eq_inf_ker_inf_ker]
+    infer_instance
+  exact (Subgroup.exists_relOpenNormal_le_iff_isOpen hPo).trans
     mem_locallyConstantCocycles_iff_isOpen_ker.symm
 
 end LocallyConstant

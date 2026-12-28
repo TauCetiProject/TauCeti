@@ -163,9 +163,9 @@ noncomputable abbrev cocycleFunctor : CommAlgCat.{w'} R ⥤ Type (max v w w') :=
 
 /-- **The crossed cocycles with values in an affine group form an affine scheme**: the
 functor of crossed cocycles is corepresentable. -/
-instance isCorepresentable_cocycleFunctor {R : Type u} [CommRing R]
-    {H : _root_.CommHopfAlgCat.{u} R} {Θ : Type u} [Monoid Θ] (ρ : Θ →* Aut H) :
-    (cocycleFunctor.{u, u, u, u} ρ).IsCorepresentable :=
+instance isCorepresentable_cocycleFunctor {Θ : Type v} [Monoid Θ] (ρ : Θ →* Aut H) :
+    (cocycleFunctor.{u, v, v, v} ρ).IsCorepresentable :=
+  have : Small.{v} R := small_of_injective (Bialgebra.algebraMap_injective (R := R) H)
   (crossedCocycleFunctor.corepresentableByCoequalizer _ _ _
     (HopfAlgebra.pointsCorepresentableBy (R := R) H)).isCorepresentable
 
