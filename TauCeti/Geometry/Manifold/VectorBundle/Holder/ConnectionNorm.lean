@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.FiberNorm
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.ContMDiffSection
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.CovariantDerivative
+import TauCeti.Geometry.Manifold.VectorBundle.Holder.FiberNorm
 
 /-!
 # The spaces `C^{k,α}(V)` through a connection

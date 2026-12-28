@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Holder.OpenSet.Basic
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.ContDiff.FTaylorSeries
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -41,8 +42,9 @@ controls the `C^{k+1,α}` norm once its lower order part is controlled.
   `f` is the supremum norm of `f` plus the norm of its derivative.
 * `TauCeti.CkHolderSpaceOn.exists_apply_eq_of_forall_fderiv_eq`: a bounded differentiable function
   whose derivative is in `C^{k,α}(Ω)` is in `C^{k+1,α}(Ω)`.
-* `TauCeti.CkHolderSpaceOn.exists_apply_eq_of_norm_fderiv_le`: on a convex open set, a bounded
-  function with bounded derivative is in `C^{0,α}(Ω)`, with a bound on its norm.
+* `TauCeti.CkHolderSpaceOn.exists_apply_eq_of_norm_fderiv_le`: for `α ≤ 1`, on a convex open set,
+  a bounded differentiable function with bounded derivative is in `C^{0,α}(Ω)`, with a bound on its
+  norm.
 -/
 
 public section
@@ -66,9 +68,8 @@ private theorem iteratedFDeriv_fderiv_extend (f : CkHolderSpaceOn (k + 1) α Ω 
     _root_.iteratedFDeriv ℝ i (fderiv ℝ f.extend) x =
       continuousMultilinearCurryRightEquiv' ℝ i E F (f.iteratedFDeriv i.succ x) := by
   rw [← f.iteratedFDeriv_extend]
-  -- `i.succ` is `i + 1` by definition; unfold the top derivative through `fderiv`.
-  exact ((continuousMultilinearCurryRightEquiv' ℝ i E F).apply_symm_apply _).symm.trans
-    (congrArg _ iteratedFDeriv_succ_eq_comp_right.symm)
+  -- `i.succ` is `i + 1` by definition.
+  exact TauCeti.iteratedFDeriv_fderiv _ _ _
 
 /-- The `k`-th derivative of `Df` on `Ω` is the top derivative field of `f`, with the last
 variable separated. -/
@@ -225,11 +226,8 @@ theorem exists_apply_eq_of_forall_fderiv_eq {g : E → F} (hg : DifferentiableOn
         exact f'.norm_iteratedFDeriv_apply_le hf' (by omega) x⟩
   · refine ⟨nnHolderNorm α (f'.iteratedFDeriv (Fin.last k) : Ω → E [×k]→L[ℝ] (E →L[ℝ] F)),
       fun x y ↦ ?_⟩
-    have h (z : Ω) : continuousMultilinearCurryRightEquiv' ℝ k E F
-        (_root_.iteratedFDeriv ℝ (k + 1) g z) = _root_.iteratedFDeriv ℝ k (fderiv ℝ g) z :=
-      ((continuousMultilinearCurryRightEquiv' ℝ k E F).apply_symm_apply _).symm.trans
-        (congrArg _ iteratedFDeriv_succ_eq_comp_right.symm) |>.symm
-    rw [← (continuousMultilinearCurryRightEquiv' ℝ k E F).isometry.edist_eq, h, h]
+    rw [← (continuousMultilinearCurryRightEquiv' ℝ k E F).isometry.edist_eq,
+      ← TauCeti.iteratedFDeriv_fderiv, ← TauCeti.iteratedFDeriv_fderiv]
     exact f'.holderOnWith_iteratedFDeriv hf' x x.property y y.property
 
 /-- **Hölder regularity from bounds on the function and its derivative.** On a convex open set and

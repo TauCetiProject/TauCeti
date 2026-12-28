@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.IteratedCovariantDerivative
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ContinuousMultilinearMap
-import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.ContMDiffSection
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.CovariantDerivative
 
@@ -94,8 +93,8 @@ variable {A}
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
   [ContMDiffCovariantDerivative covT ∞] [ContMDiffCovariantDerivative cov ∞] in
-/-- The charts of the atlas of `V`-valued one-forms with values in `Mult^j(TM, V)` and of the atlas
-of `Mult^(j+1)(TM, V)` are those of `A`, with the same images. -/
+/-- The chart images of the atlas of `Mult^j(TM, V)`-valued one-forms are those of the atlas of
+`Mult^(j+1)(TM, V)`. -/
 private theorem image_tangentHom_tangentMultilinear (i : Fin A.n) :
     (A.tangentMultilinear j).tangentHom.image i = (A.tangentMultilinear (j + 1)).image i := by
   simp [(A.tangentMultilinear j).image_tangentHom i]
