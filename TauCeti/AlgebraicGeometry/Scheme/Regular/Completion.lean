@@ -107,6 +107,11 @@ private theorem isRegularLocalRing_stalk_pullback_Spec_iff {A : Type u} [CommRin
   refine (isRegularLocalRing_stalk_Spec_iff _ _).trans
     (Iff.trans ?_ (isRegularLocalRing_stalk_Spec_iff (.of A) _).symm)
   rw [hfst] at hy
+  -- By `Spec.map_apply`, the points of `Spec A` and `Spec R` below `e.hom y` are its contractions.
+  have hmap {S T : CommRingCat.{u}} (ψ : S ⟶ T) (x : Spec T) :
+      (Spec.map ψ x).asIdeal = x.asIdeal.comap ψ.hom :=
+    (congrArg PrimeSpectrum.asIdeal (Spec.map_apply ψ x)).trans (PrimeSpectrum.comap_asIdeal _ _)
+  simp only [hmap, CommRingCat.hom_ofHom] at hy
   set Q := (e.hom y).asIdeal
   set P := Q.comap (algebraMap A (A ⊗[R] R'))
   have : Q.IsPrime := (e.hom y).isPrime
@@ -119,6 +124,8 @@ private theorem isRegularLocalRing_stalk_pullback_Spec_iff {A : Type u} [CommRin
   -- `Q` contains `I (A ⊗[R] R')`, and `A ⧸ I A → (A ⊗[R] R') ⧸ I (A ⊗[R] R')` is surjective.
   have hQ : (I.map (algebraMap R A)).map (algebraMap A (A ⊗[R] R')) ≤ Q :=
     Ideal.map_le_iff_le_comap.mpr (Ideal.map_le_iff_le_comap.mpr hy)
+  -- The prime of `Spec A` below `e.hom y` is `P` by `hmap`. The `CommRing` instance on the
+  -- localization depends on the prime, so the goal is restated by `change` instead of `rw`.
   change IsRegularLocalRing (Localization.AtPrime Q) ↔ IsRegularLocalRing (Localization.AtPrime P)
   exact isRegularLocalRing_iff_of_flat_of_map_maximalIdeal_eq
     (Ideal.map_maximalIdeal_localization_eq_of_quotientMap_surjective
@@ -153,9 +160,11 @@ theorem isRegularLocalRing_stalk_pullback_iff {X : Scheme.{u}} (f : X ⟶ Spec (
   have : IsOpenImmersion k := 𝒱.map_prop i
   obtain ⟨z, rfl⟩ : ∃ z : (pullback (j ≫ f) g : Scheme.{u}), k z = y := ⟨y', hy'⟩
   have hfst : pullback.fst f g (k z) = j (pullback.fst (j ≫ f) g z) := by
-    rw [← Scheme.Hom.comp_apply, show k ≫ pullback.fst f g = pullback.fst (j ≫ f) g ≫ j from
-      pullback.lift_fst _ _ _]
-    rfl
+    -- `k` is the `pullback.map` of `Scheme.Pullback.openCoverOfLeft_f`, a `pullback.lift`.
+    have hk : k ≫ pullback.fst f g = pullback.fst (j ≫ f) g ≫ j :=
+      (congrArg (· ≫ pullback.fst f g) (Scheme.Pullback.openCoverOfLeft_f 𝒰 f g i)).trans
+        (pullback.lift_fst _ _ _)
+    rw [← Scheme.Hom.comp_apply, hk, Scheme.Hom.comp_apply]
   have : IsNoetherianRing ((pullback (j ≫ f) g).presheaf.stalk z) :=
     isNoetherianRing_of_ringEquiv ((pullback f g).presheaf.stalk (k z))
       (asIso (k.stalkMap z)).commRingCatIsoToRingEquiv
@@ -197,10 +206,8 @@ theorem isRegular_pullback_adicCompletion_iff {X : Scheme.{u}} (f : X ⟶ Spec (
     IsLocalRing.eq_maximalIdeal ((PrimeSpectrum.isClosed_singleton_iff_isMaximal _).mp hclosed)
   have hy : maximalIdeal A ≤ (f (pullback.fst f g y)).asIdeal := by
     rw [← Scheme.Hom.comp_apply, pullback.condition, Scheme.Hom.comp_apply]
-    -- By `Spec.map_apply`, which holds by definition, the point `g w` of `Spec A` is the prime
-    -- `w.asIdeal.comap (algebraMap A Â)`.
-    change maximalIdeal A ≤ (pullback.snd f g y).asIdeal.comap (algebraMap A _)
-    rw [hmax]
+    rw [(congrArg PrimeSpectrum.asIdeal (Spec.map_apply _ (pullback.snd f g y))).trans
+      (PrimeSpectrum.comap_asIdeal _ _), hmax, CommRingCat.hom_ofHom]
     exact Ideal.map_le_iff_le_comap.mp (map_maximalIdeal_le _)
   exact (isRegularLocalRing_stalk_pullback_iff f
     (AdicCompletion.quotientMap_algebraMap_bijective_one (IsNoetherian.noetherian _)).2 y hy).mpr
