@@ -154,6 +154,7 @@ theorem trivial_trans : (trivial H L).trans P = P := by
   · ext σ : 1
     calc
       _ = mapOver (𝟙 (baseChange (K := L) H)) (P.cocycle σ) * (trivial H L).cocycle σ :=
+        -- The inverse map of `(trivial H L).iso` is the identity by `trivial` and `Iso.refl`.
         (trivial H L).trans_cocycle_apply P σ
       _ = P.cocycle σ := by simp
 
@@ -171,6 +172,13 @@ theorem trans_symm : P.trans P.symm = trivial H L := by
   · exact heq_of_eq (Iso.symm_self_id P.iso)
   · exact P.cocycleEquiv.apply_symm_apply 1
 
+private theorem symm_trans_cocycle_apply (R : PureInnerTwist H L) (σ : L ≃ₐ[k] L) :
+    (P.symm.trans R).cocycle σ = mapOver P.iso.hom (R.cocycle σ) * P.symm.cocycle σ := by
+  -- The map depends on `P.symm.form`, which reduces to `H`. Rewriting the map alone
+  -- leaves these two forms on opposite sides. By `symm` and `Iso.symm`, the inverse
+  -- map of `P.symm.iso` is the forward map of `P.iso`.
+  exact P.symm.trans_cocycle_apply R σ
+
 /-- An inverse followed by the original twist is trivial. -/
 @[simp]
 theorem symm_trans : P.symm.trans P = trivial P.form L := by
@@ -179,7 +187,7 @@ theorem symm_trans : P.symm.trans P = trivial P.form L := by
   · ext σ : 1
     calc
       _ = mapOver P.iso.hom (P.cocycle σ) * P.symm.cocycle σ :=
-        P.symm.trans_cocycle_apply P σ
+        P.symm_trans_cocycle_apply P σ
       _ = (trivial P.form L).cocycle σ := by simp
 
 /-- Inverting a pure inner twist twice recovers it. -/
@@ -200,6 +208,7 @@ noncomputable def transFunctor : PureInnerTwist P.form L ⥤ PureInnerTwist H L 
     { iso := (Hom.iso a :)
       point := mapOver P.iso.inv (Hom.point a :)
       baseChangeMap_comp := by
+        rw [trans_iso, trans_iso, Iso.trans_hom, Iso.trans_hom]
         refine (Hom.baseChangeMap_comp_assoc a P.iso.hom).trans ?_
         rw [conjIso_hom_comp_iso_hom P.iso (Hom.point a)]
         exact (Category.assoc _ _ _).symm
@@ -234,17 +243,19 @@ noncomputable def transSymmTransIso (R : PureInnerTwist H L) : P.trans (P.symm.t
       point := 1
       baseChangeMap_comp := by
         have h : (P.trans (P.symm.trans R)).iso = R.iso := by
-          ext1
-          exact (by simp : (R.iso.hom ≫ P.iso.inv) ≫ P.iso.hom = R.iso.hom)
+          -- The inner `trans_iso` rewrite expects a twist of `P.symm.form`, while `R`
+          -- is a twist of `H`. Unfold both `trans` projections and `symm` at this common form.
+          change (R.iso ≪≫ P.iso.symm) ≪≫ P.iso = R.iso
+          rw [Iso.trans_assoc, Iso.symm_self_id, Iso.trans_refl]
         rw [h]
         have e := Hom.baseChangeMap_comp (𝟙 R)
         rw [id_iso, id_point] at e
+        -- The source of `Iso.refl` depends on the composite's form. Both applications
+        -- of `trans` take the second form, so this source reduces to `R.form`.
         exact e
       cocycle_eq := fun σ ↦ by
-        have h : (P.symm.trans R).cocycle σ =
-            mapOver P.iso.hom (R.cocycle σ) * P.symm.cocycle σ :=
-          P.symm.trans_cocycle_apply R σ
-        rw [P.trans_cocycle_apply (P.symm.trans R) σ, h, P.symm_cocycle_apply σ]
+        rw [P.trans_cocycle_apply (P.symm.trans R) σ, P.symm_trans_cocycle_apply R σ,
+          P.symm_cocycle_apply σ]
         simp only [map_mul, map_inv, mapOver_inv_mapOver_hom, smul_one, inv_one, one_mul,
           mul_one, inv_mul_cancel_right] }
 
@@ -350,6 +361,9 @@ theorem transEquivalenceInverseIso_hom_app_comp_counit_point (R : PureInnerTwist
       P.transEquivalence.counitIso.hom.app R) = 1 := by
   let E := P.transEquivalence
   let G : PureInnerTwist H L ⥤ PureInnerTwist P.form L := P.symm.transFunctor
+  -- The simp lemma for `Iso.isoCompInverse` needs `E.functor` in the type of `i`.
+  -- We can give `transSymmTransNatIso` this type because `transEquivalence_functor`
+  -- identifies `E.functor` with `P.transFunctor` by definition.
   let i : G ⋙ E.functor ≅ 𝟭 (PureInnerTwist H L) := P.transSymmTransNatIso
   have h : E.functor.map ((Iso.isoCompInverse (H := E) i ≪≫
       Functor.leftUnitor E.inverse).hom.app R) ≫ E.counit.app R = i.hom.app R := by
