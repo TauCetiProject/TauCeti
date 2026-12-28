@@ -40,17 +40,13 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {R : Type*} [Ring R] [Algebr
 @[simp]
 theorem chebyshevIterate_one (hαβ : α ≠ β) :
     chebyshevIterate A b α β 1 x₀ = x₀ + (2 / (α + β)) • (b - A *ᵥ x₀) := by
+  by_cases hs : α + β = 0
+  · simp [chebyshevIterate_def, hs]
   have hd (s t : ℝ) : (C s - C t * X).divX = -C t := by
     ext n
     rcases n with _ | n <;> simp [coeff_divX, coeff_C]
-  have hs : ((β + α) / (β - α))⁻¹ * (2 / (β - α)) = 2 / (α + β) := by
-    -- Only cancel β - α: the sum α + β can vanish.
-    rw [inv_div, add_comm β, div_mul_div_comm]
-    rw [mul_comm (β - α), mul_div_mul_right _ _ (sub_ne_zero.mpr hαβ.symm)]
   have h : -(chebyshevResidual α β 1).divX = C (2 / (α + β)) := by
-    rw [chebyshevResidual_def]
-    simp only [Nat.cast_one, Chebyshev.T_one, eval_X, X_comp]
-    simp only [divX_C_mul, hd, mul_neg, neg_neg, ← map_mul, hs]
+    rw [chebyshevResidual_one hαβ hs, ← map_one (C : ℝ →+* ℝ[X]), hd, neg_neg]
   rw [chebyshevIterate_def, h, aeval_C, Algebra.algebraMap_eq_smul_one, smul_mulVec, one_mulVec]
 
 /-- **Three-term Chebyshev iteration.** Use the last two iterates and one new residual
