@@ -121,8 +121,8 @@ theorem covectorEquiv_comp {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℝ
   ext v
   simp [← hA]
 
-/-- The identification of the tangent space of `V` at `v` with `V` does not change the element of `W`
-of a covector. -/
+/-- Identifying the tangent space of `V` at `v` with `V` does not change the element of `W` of a
+covector. -/
 @[simp]
 theorem covectorEquiv_comp_fromTangentSpace (v : V) (α : V →L[ℝ] ℝ) :
     covectorEquiv e (α ∘L (NormedSpace.fromTangentSpace (𝕜 := ℝ) v :

@@ -10,9 +10,9 @@ public import TauCeti.Geometry.Manifold.Multivector.Schouten
 /-!
 # The opposite of a Poisson bivector field
 
-The opposite of a Poisson manifold `(M, π)` is `(M, -π)`. On a Hausdorff manifold a bivector field `π` is Poisson if and
-only if `-π` is (`TauCeti.MultivectorField.isPoisson_neg_iff`), since the iterated brackets
-`{f, {g, h}}` in the Jacobi identity are quadratic in the bivector field.
+The opposite of a Poisson manifold `(M, π)` is `(M, -π)`. On a Hausdorff manifold a bivector field
+`π` is Poisson if and only if `-π` is (`TauCeti.MultivectorField.isPoisson_neg_iff`), since the
+iterated brackets `{f, {g, h}}` in the Jacobi identity are quadratic in the bivector field.
 -/
 
 public section
