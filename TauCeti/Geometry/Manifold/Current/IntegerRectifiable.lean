@@ -99,7 +99,8 @@ private theorem exists_isIntegerRectifiable_comp_monoCLM {x y : M} {Ω : Opens E
     ∃ W : Opens E, z ∈ W ∧ W ≤ extChartTargetOpens I y ∧ Distribution.IsIntegerRectifiable
       (Current.toChart y T ∘L (TestFunction.monoCLM ℝ : 𝓓(W, A) →L[ℝ] _)) := by
   have hΩx : (Ω : Set E) ⊆ (extChartAt I x).target := le_extChartTargetOpens_iff.1 hΩ
-  -- `O` is the common part of the manifold; `U` and `W` are its images in the two charts.
+  -- `O` is the common part of the manifold; `c x` and `c y` are its images in the charts at `x`
+  -- and `y`.
   let O : Set M := (extChartAt I x).symm '' Ω ∩ (extChartAt I y).source
   have hO : IsOpen O := by
     refine IsOpen.inter ?_ (isOpen_extChartAt_source y)

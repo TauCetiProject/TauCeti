@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Current.Chart.Pullback
 public import TauCeti.Geometry.Manifold.Current.Measure
 import TauCeti.Analysis.Distribution.Mass.VariableComass
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
+import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
 /-!
 # Riemannian mass in a current chart
@@ -131,11 +132,14 @@ private theorem norm_le_pow_mul_chartComass (p : M) {z : E} (hz : z ∈ (extChar
   -- The derivative of the chart is the trivialization, which `D` inverts.
   have hval : α = (α.compContinuousLinearMap
       (mfderiv I 𝓘(ℝ, E) (extChartAt I p) q)).compContinuousLinearMap D := by
-    ext v
-    refine congrArg α (funext fun i ↦ ?_)
-    rw [← TangentBundle.continuousLinearMapAt_trivializationAt hq]
-    exact (Trivialization.continuousLinearMapAt_symmL _
-      (by rwa [TangentBundle.trivializationAt_baseSet]) (v i)).symm
+    have hD : (mfderiv I 𝓘(ℝ, E) (extChartAt I p) q).comp D = ContinuousLinearMap.id ℝ E := by
+      ext v
+      rw [← TangentBundle.continuousLinearMapAt_trivializationAt hq]
+      exact Trivialization.continuousLinearMapAt_symmL _
+        (by rwa [TangentBundle.trivializationAt_baseSet]) v
+    -- The tangent space of `E` is `E` only by unfolding, which prevents rewriting with the lemmas.
+    exact ((α.compContinuousLinearMap_compContinuousLinearMap _ D).trans
+      ((congrArg α.compContinuousLinearMap hD).trans α.compContinuousLinearMap_id)).symm
   rw [chartComass_apply, mul_comm]
   refine (congrArg norm hval).trans_le
     ((ContinuousAlternatingMap.norm_compContinuousLinearMap_le _ D).trans ?_)

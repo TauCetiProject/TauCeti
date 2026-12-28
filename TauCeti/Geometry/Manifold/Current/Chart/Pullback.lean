@@ -247,7 +247,9 @@ theorem formEquiv_chartExtendCLM_monoCLM_apply_of_notMem
   · have h0 : φ (extChartAt I x p) = 0 := image_eq_zero_of_notMem_tsupport fun hx ↦
       hp ⟨_, φ.tsupport_subset hx, (extChartAt I x).left_inv hpx⟩
     rw [formEquiv_chartExtendCLM_apply_of_mem x _ hpx, TestFunction.coe_monoCLM_of_le le_rfl hΩ, h0]
-    exact map_zero (ContinuousAlternatingMap.compContinuousLinearMapCLM _)
+    -- The pullback of `0` is `0`. The tangent space of `E` is `E` only by unfolding, which prevents
+    -- rewriting with `ContinuousAlternatingMap.compContinuousLinearMapCLM_apply`.
+    exact (ContinuousAlternatingMap.compContinuousLinearMapCLM_apply _ _).symm.trans (map_zero _)
   · exact formEquiv_chartExtendCLM_apply_of_notMem x _ hpx
 
 /-- Closed support of a chart test extends exactly through the inverse chart. -/
