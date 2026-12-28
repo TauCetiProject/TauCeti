@@ -86,9 +86,9 @@ theorem existsUnique_comp_eq_specialLinear [Algebra.FiniteType k H₁] (hf : IsI
       (SpecialLinear.geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k 2) s ?_⟩
     · rintro rfl
       rw [CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, ← hT]
-      exact LieHom.ext fun d ↦ (T.symm_apply_apply _).symm
+      exact LieHom.ext fun d ↦ by simp
     · rw [CommHopfAlgCat.hom_comp, derivationCompLieHom_comp, ← hT, h]
-      exact LieHom.ext fun d ↦ T.apply_symm_apply _
+      exact LieHom.ext fun d ↦ by simp
   simpa only [key] using SpecialLinear.existsUnique_derivationCompLieHom_eq _
 
 end TauCeti.CommHopfAlgCat.IsIsogeny

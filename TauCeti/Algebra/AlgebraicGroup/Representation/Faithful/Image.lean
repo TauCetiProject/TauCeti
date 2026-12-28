@@ -33,8 +33,8 @@ group whose Lie algebra has trivial center.
 
 * `TauCeti.Comodule.exists_isFaithful_corestrict_eq`: a finite-dimensional comodule is the
   corestriction of a faithful comodule of a finite-type Hopf algebra along an injective morphism.
-* `TauCeti.Comodule.exists_isFaithful_corestrict_eq_of_differential_injective`: the morphism is an
-  isogeny if the differential of the representation is injective.
+* `TauCeti.Comodule.exists_isIsogeny_isFaithful_corestrict_eq_of_differential_injective`: the
+  morphism is an isogeny if the differential of the representation is injective.
 
 ## References
 
@@ -82,8 +82,8 @@ theorem exists_isFaithful_corestrict_eq {k : Type u} [Field k] {H : Type v} [Com
 finite-dimensional comodule of a commutative Hopf algebra `H` of finite type over a field, such that
 `Lie(H)` acts faithfully on `M`. Then `M` is the corestriction of a faithful comodule along the
 coordinate map of an isogeny. -/
-theorem exists_isFaithful_corestrict_eq_of_differential_injective {k H M : Type u} [Field k]
-    [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H] [AddCommGroup M] [Module k M]
+theorem exists_isIsogeny_isFaithful_corestrict_eq_of_differential_injective {k H M : Type u}
+    [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H] [AddCommGroup M] [Module k M]
     [ρ : Comodule k H M] [Module.Finite k M]
     (hM : Function.Injective (differential (R := k) (H := H) (M := M))) :
     ∃ (A : FiniteTypeCommHopfAlgCat.{u, u} k) (f : A →ₐc[k] H) (_ : Comodule k A M),

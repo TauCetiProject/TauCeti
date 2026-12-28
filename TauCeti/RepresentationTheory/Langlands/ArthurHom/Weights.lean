@@ -155,11 +155,12 @@ section Iota
 
 variable {Ω : Type*} [Field Ω] [IsAlgClosed Ω] [Algebra k Ω] {ι : Ω →+* ℂ} {q : ℝ}
 
-/-- **The `ι`-weights of the Langlands homomorphism, for `χ w` of any weight.** If `χ w` has
-`ι`-weight `β` and all characteristic roots of `ψ(w)` on `V` have `ι`-weight zero, then the
-`ι`-weights of the characteristic roots of `ψ(w, diag(χ w, (χ w)⁻¹))` on `V` are the numbers `i * β`
-for the weights `i` of the cocharacter of `ψ`, each repeated `dim V_i` times. If `χ` is a square
-root of `w ↦ q ^ deg w` for a positive rational `q ≠ 1`, then `β = deg w`
+/-- **The `ι`-weights of the Langlands homomorphism, for `χ w` of any weight.** Take characteristic
+roots in an algebraically closed field with an embedding `ι` into `ℂ`. If `χ w` has `ι`-weight `β`
+and all characteristic roots of `ψ(w)` on `V` have `ι`-weight zero, then the `ι`-weights of the
+characteristic roots of `ψ(w, diag(χ w, (χ w)⁻¹))` on `V` are the numbers `i * β` for the weights
+`i` of the cocharacter of `ψ`, each repeated `dim V_i` times. If `χ` is a square root of
+`w ↦ q ^ deg w` for a positive rational `q ≠ 1`, then `β = deg w`
 (`TauCeti.isIotaPure_of_sq_eq_zpow`). -/
 theorem map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom_of_isIotaPure {β : ℝ}
     (hχ : IsIotaPure ι q β (algebraMap k Ω (χ w)))

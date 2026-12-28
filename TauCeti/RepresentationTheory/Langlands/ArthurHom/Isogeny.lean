@@ -54,10 +54,13 @@ theorem existsUnique_map_eq_of_isIsogeny [Algebra.FiniteType k H₁] (hf : IsIso
   -- cocharacter of `s`.
   let S : ArthurHom (MulAction.stabilizer (WithConv (H₂ →ₐ[k] k)) s) H₂ :=
     ⟨Subgroup.subtype _, s, fun g ↦ g.property⟩
+  -- The two components of `S`, by definition of the structure.
+  have hSw (g) : S.weil g = g := rfl
+  have hSs : S.sl2 = s := rfl
   let μ : kˣ →* WithConv (H₂ →ₐ[k] k) := pointsHom k S.cocharacter
   have hμ (u : kˣ) : BialgHom.mapDomain f.hom (μ u) = pointsHom k ψ.cocharacter u := by
-    rw [cocharacter_def ψ, ← hs, CommHopfAlgCat.hom_comp, ← BialgHom.comp_assoc,
-      ← show S.cocharacter = _ from S.cocharacter_def]
+    rw [cocharacter_def ψ, ← hs, CommHopfAlgCat.hom_comp, ← BialgHom.comp_assoc, ← hSs,
+      ← cocharacter_def S]
     simp [μ, pointsHom_apply, AlgHom.comp_assoc]
   -- The elements `φ(w) μ(χ(w))⁻¹` centralize `s`, because their images `ψ(w)` centralize `ψ`.
   have hw (w : W) : BialgHom.mapDomain f.hom (φ w * (μ (χ w))⁻¹) = ψ.weil w := by
@@ -68,23 +71,25 @@ theorem existsUnique_map_eq_of_isIsogeny [Algebra.FiniteType k H₁] (hf : IsIso
   have hcomm (w : W) (u : kˣ) : Commute (φ w) (μ u) := by
     have h := (S.commute_weil_pointsHom_cocharacter ⟨_, hc w⟩ u).mul_left
       ((Commute.all (χ w) u).map μ)
-    rwa [show S.weil ⟨_, hc w⟩ = φ w * (μ (χ w))⁻¹ from rfl, inv_mul_cancel_right] at h
+    rwa [hSw, inv_mul_cancel_right] at h
   let φ₀ : W →* WithConv (H₂ →ₐ[k] k) :=
     (φ.noncommCoprod μ hcomm).comp ((MonoidHom.id W).prod χ⁻¹)
   have hφ₀ (w : W) : φ₀ w = φ w * (μ (χ w))⁻¹ := by
     simp [φ₀, MonoidHom.noncommCoprod_apply]
   let ψ₀ : ArthurHom W H₂ := ⟨φ₀, s, fun w ↦ by rw [hφ₀, hc]⟩
+  -- The two components of `ψ₀`, by definition of the structure.
+  have hψ₀ (w : W) : ψ₀.weil w = φ w * (μ (χ w))⁻¹ := hφ₀ w
+  have hψ₀s : ψ₀.sl2 = s := rfl
   have hμ' {ψ' : ArthurHom W H₂} (h : ψ'.sl2 = s) (w : W) :
       ψ'.langlandsHom χ w = ψ'.weil w * μ (χ w) := by
-    rw [langlandsHom_apply, cocharacter_def, h, ← show S.cocharacter = _ from S.cocharacter_def]
-  refine ⟨ψ₀, ⟨ArthurHom.ext (MonoidHom.ext fun w ↦ ?_) ((sl2_map f ψ₀).trans hs),
+    rw [langlandsHom_apply, cocharacter_def, h, ← hSs, ← cocharacter_def]
+  refine ⟨ψ₀, ⟨ArthurHom.ext (MonoidHom.ext fun w ↦ ?_) (by rw [sl2_map, hψ₀s, hs]),
     MonoidHom.ext fun w ↦ ?_⟩, ?_⟩
-  · rw [weil_map, MonoidHom.comp_apply, ← hw]
-    exact congrArg _ (hφ₀ w)
-  · rw [hμ' rfl, show ψ₀.weil w = _ from hφ₀ w, inv_mul_cancel_right]
+  · rw [weil_map, MonoidHom.comp_apply, hψ₀, hw]
+  · rw [hμ' hψ₀s, hψ₀, inv_mul_cancel_right]
   · rintro ψ' ⟨rfl, rfl⟩
     have hs' : ψ'.sl2 = s := hsu _ (sl2_map f ψ').symm
-    refine ArthurHom.ext (MonoidHom.ext fun w ↦ ?_) hs'
-    rw [show ψ₀.weil w = _ from hφ₀ w, hμ' hs', mul_inv_cancel_right]
+    refine ArthurHom.ext (MonoidHom.ext fun w ↦ ?_) (hs'.trans hψ₀s.symm)
+    rw [hψ₀, hμ' hs', mul_inv_cancel_right]
 
 end TauCeti.Langlands.ArthurHom

@@ -12,7 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Representation.IntegralEigenvalue
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Intertwining
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Fixed
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Langlands.ArthurHom.Isogeny
@@ -21,13 +21,13 @@ import TauCeti.RepresentationTheory.Langlands.ArthurHom.Weights
 /-!
 # Integral weights of essentially tempered Weil–Deligne parameters and their lifts
 
-Let `(φ, N)` be a Weil–Deligne parameter with values in an affine group `G₁` over a field `E`, and
-let `ι : E → ℂ` be an embedding. Suppose that `(φ, N)` is essentially tempered at `ι`: it is
-associated with a homomorphism `ψ` from `W × SL₂` to `G₁` whose restriction to `W` is bounded at `ι`
-in the adjoint representation. Suppose also that the Lie algebra of `G₁` has trivial center, as for
-the L-group of a semisimple group. This file shows that all `ι`-weights of `φ` are then integers, in
-every representation of `G₁`, and that the same holds for every lift of `φ` through an isogeny
-`G₂ → G₁`.
+Let `(φ, N)` be a Weil–Deligne parameter with values in an affine group `G₁` of finite type over an
+algebraically closed field `E`, and let `ι : E → ℂ` be an embedding. Suppose that `(φ, N)` is
+essentially tempered at `ι`: it is associated with a homomorphism `ψ` from `W × SL₂` to `G₁` whose
+restriction to `W` is bounded at `ι` in the adjoint representation. Suppose also that the Lie
+algebra of `G₁` has trivial center, as for the L-group of a semisimple group. This file shows that
+all `ι`-weights of `φ` are then integers, in every representation of `G₁`, and that the same holds
+for every lift of `φ` through an isogeny `G₂ → G₁`.
 
 The group `G₂` has more representations than `G₁`. A point of `G₂` whose image in `G₁` has integral
 `ι`-weights can have half-integral ones, for instance `diag(q ^ (1 / 4), q ^ (-1 / 4))` for
@@ -49,7 +49,7 @@ representation is trivial, so every unramified character is essentially tempered
 ## Main results
 
 * `TauCeti.GroupWeilDeligneParameter.isEssentiallyTempered_map_iff_of_isIsogeny`: isogenies
-  preserve and reflect essential temperedness at `ι`.
+  preserve and reflect essential temperedness at `ι`. Here `E` need not be algebraically closed.
 * `IsEssentiallyTempered.exists_map_iotaWeight_roots_charpoly_eq_of_isIsogeny`: for a lift `φ'` of
   an essentially tempered parameter and a representation of `G₂`, there is one multiset of integers
   `m` such that the `ι`-weights of every `φ'(w)`, with multiplicities, are the `i * deg w` for `i`
@@ -116,32 +116,14 @@ theorem isEssentiallyTempered_map_iff_of_isIsogeny [SeparatelyContinuousMul W]
   · rintro ⟨ψ, χ, hχ, hψ, rfl, hb⟩
     exact ⟨ψ.map f, χ, hχ, _, map_ofArthurHom ψ χ hχ hψ f, (hAd ψ).1 hb⟩
 
-/-- Let `Lie(G₁)` have trivial center, and let `g` be a point of `G₂` whose image under an isogeny
-`G₂ → G₁` has eigenvalues of absolute value `1` at `ι` in the adjoint representation. Then the
-eigenvalues of `g` on every representation of `G₂` have absolute value `1` at `ι`. -/
-private theorem norm_eq_one_of_hasEigenvalue_of_isIsogeny [IsAlgClosed E] [Algebra.FiniteType E H₁]
-    (hf : CommHopfAlgCat.IsIsogeny f)
-    (hZ : LieAlgebra.center E (Dual E (Bialgebra.CotangentSpace E H₁)) = ⊥)
-    {g : WithConv (H₂ →ₐ[E] E)}
-    (hg : ∀ c, End.HasEigenvalue (Comodule.basePointsRepresentation (H := H₁)
-      (Dual E (Bialgebra.CotangentSpace E H₁)) (BialgHom.mapDomain f.hom g)) c → ‖ι c‖ = 1)
-    {M : Type*} [AddCommGroup M] [Module E M] [Comodule E H₂ M] {α : E}
-    (hα : End.HasEigenvalue (Comodule.basePointsRepresentation (H := H₂) M g) α) : ‖ι α‖ = 1 := by
-  simp only [← Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation] at hg hα
-  -- A power of `α` is an eigenvalue of the image of `g` on a representation of `G₁`.
-  obtain ⟨n, hn, N, -, hN⟩ :=
-    Comodule.exists_pow_hasEigenvalue_endOfPoint_mapDomain hf.finite.to_isIntegral g hα
-  have h := Comodule.norm_eq_one_of_hasEigenvalue_of_differential_injective
-    (differential_adjointComodule_injective_iff.2 hZ) ι _ hg hN
-  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) hn).1 (by simpa using h)
-
 /-- **The `ι`-weights of lifts of essentially tempered parameters.** Let `(φ, N)` be a parameter
-with values in `G₁` that is essentially tempered at `ι`, and suppose that the Lie algebra of `G₁`
-has trivial center. Let `j : W' → W` be a homomorphism, for instance the inclusion of the Weil group
-of a finite extension, and let `φ'` be a lift of `φ ∘ j` through an isogeny `G₂ → G₁`. Then for
-every finite-dimensional representation of `G₂` there is a multiset of integers `m` such that, for
-every `w`, the `ι`-weights of `φ'(w)` relative to `q`, with multiplicities, are the numbers
-`i * deg (j w)` for `i` in `m`. No continuity of `j` or `φ'` is needed. -/
+with values in an affine group `G₁` of finite type over an algebraically closed field that is
+essentially tempered at `ι`, and suppose that the Lie algebra of `G₁` has trivial center. Let
+`j : W' → W` be a homomorphism, for instance the inclusion of the Weil group of a finite extension,
+and let `φ'` be a lift of `φ ∘ j` through an isogeny `G₂ → G₁`. Then for every finite-dimensional
+representation of `G₂` there is a multiset of integers `m` such that, for every `w`, the `ι`-weights
+of `φ'(w)` relative to `q`, with multiplicities, are the numbers `i * deg (j w)` for `i` in `m`. No
+continuity of `j` or `φ'` is needed. -/
 theorem IsEssentiallyTempered.exists_map_iotaWeight_roots_charpoly_eq_of_isIsogeny
     [IsAlgClosed E] [Algebra.FiniteType E H₁] {D : GroupWeilDeligneParameter E W H₁ deg q}
     (hD : D.IsEssentiallyTempered ι)
@@ -159,9 +141,10 @@ theorem IsEssentiallyTempered.exists_map_iotaWeight_roots_charpoly_eq_of_isIsoge
     rw [ArthurHom.langlandsHom_comp, ← ofArthurHom_φ ψ χ hχ hψ]
     exact MonoidHom.ext hlift
   -- The image in `G₁` of the lifted Weil part is bounded at `ι` in the adjoint representation.
-  have hw (w : W') (c : E) (hc : End.HasEigenvalue (Comodule.basePointsRepresentation (H := H₁)
-      (Dual E (Bialgebra.CotangentSpace E H₁)) (BialgHom.mapDomain f.hom (ψ'.weil w))) c) :
+  have hw (w : W') (c : E) (hc : End.HasEigenvalue (Comodule.endOfPoint
+      (Dual E (Bialgebra.CotangentSpace E H₁)) (BialgHom.mapDomain f.hom (ψ'.weil w)).ofConv) c) :
       ‖ι c‖ = 1 := by
+    rw [Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation] at hc
     have h : BialgHom.mapDomain f.hom (ψ'.weil w) = ψ.weil (j w) := by
       simpa using DFunLike.congr_fun (congrArg ArthurHom.weil hψ') w
     exact hb.norm_eq_one_of_hasEigenvalue (w := j w)
@@ -185,9 +168,12 @@ theorem IsEssentiallyTempered.exists_map_iotaWeight_roots_charpoly_eq_of_isIsoge
   have h := ψ'.map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom_of_isIotaPure
     (χ.comp j) w M hχw fun α hα ↦ by
     rw [Polynomial.aroots_def, Algebra.algebraMap_self, Polynomial.map_id] at hα
-    have h1 := norm_eq_one_of_hasEigenvalue_of_isIsogeny hf hZ (hw w)
-      ((End.hasEigenvalue_iff_isRoot_charpoly _ _).2 (Polynomial.isRoot_of_mem_roots hα))
-    exact ⟨fun h0 ↦ by simp [h0] at h1, by simp [iotaWeight_def, h1]⟩
+    have h1 := Comodule.norm_eq_one_of_hasEigenvalue_mapDomain_of_differential_injective
+      hf.finite.to_isIntegral (differential_adjointComodule_injective_iff.2 hZ) ι _ (hw w)
+      ((Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation _ _).2
+        ((End.hasEigenvalue_iff_isRoot_charpoly _ _).2 (Polynomial.isRoot_of_mem_roots hα)))
+    exact (isIotaPure_iff_norm_apply_eq (Nat.cast_pos.2 (Nat.pos_of_ne_zero hq.1))
+      (Nat.cast_ne_one.2 hq.2)).2 (by simpa using h1)
   rw [Polynomial.aroots_def, Algebra.algebraMap_self, Polynomial.map_id] at h
   rw [h, ← Multiset.coe_mapAddMonoidHom, AddMonoidHom.map_finsum]
   · simp
@@ -195,11 +181,12 @@ theorem IsEssentiallyTempered.exists_map_iotaWeight_roots_charpoly_eq_of_isIsoge
       hi (by simp [h0])
 
 /-- **Lifts of essentially tempered parameters have integral `ι`-weights.** Let `(φ, N)` be a
-parameter with values in `G₁` that is essentially tempered at `ι`, and suppose that the Lie algebra
-of `G₁` has trivial center. Let `j : W' → W` be a homomorphism that multiplies degrees by `n`,
-for instance the inclusion of the Weil group of a finite extension of residue degree `n`, and let
-`φ'` be a lift of `φ ∘ j` through an isogeny `G₂ → G₁`. Then on every representation of `G₂` the
-eigenvalues of every `φ'(w)` have integral `ι`-weights relative to `q ^ n`. -/
+parameter with values in an affine group `G₁` of finite type over an algebraically closed field that
+is essentially tempered at `ι`, and suppose that the Lie algebra of `G₁` has trivial center. Let
+`j : W' → W` be a homomorphism that multiplies degrees by `n`, for instance the inclusion of the
+Weil group of a finite extension of residue degree `n`, and let `φ'` be a lift of `φ ∘ j` through an
+isogeny `G₂ → G₁`. Then on every representation of `G₂` the eigenvalues of every `φ'(w)` have
+integral `ι`-weights relative to `q ^ n`. -/
 theorem IsEssentiallyTempered.exists_isIotaPure_intCast_of_isIsogeny [IsAlgClosed E]
     [Algebra.FiniteType E H₁] {D : GroupWeilDeligneParameter E W H₁ deg q}
     (hD : D.IsEssentiallyTempered ι)
@@ -235,9 +222,9 @@ theorem IsEssentiallyTempered.exists_isIotaPure_intCast_of_isIsogeny [IsAlgClose
   ring
 
 /-- **Essentially tempered parameters have integral `ι`-weights.** Let `(φ, N)` be a parameter with
-values in an affine group `G` of finite type that is essentially tempered at `ι`, and suppose that
-the Lie algebra of `G` has trivial center. Then on every representation of `G` the eigenvalues of
-every `φ(w)` have integral `ι`-weights relative to `q`. -/
+values in an affine group `G` of finite type over an algebraically closed field that is essentially
+tempered at `ι`, and suppose that the Lie algebra of `G` has trivial center. Then on every
+representation of `G` the eigenvalues of every `φ(w)` have integral `ι`-weights relative to `q`. -/
 theorem IsEssentiallyTempered.exists_isIotaPure_intCast [IsAlgClosed E] [Algebra.FiniteType E H₁]
     {D : GroupWeilDeligneParameter E W H₁ deg q} (hD : D.IsEssentiallyTempered ι)
     (hZ : LieAlgebra.center E (Dual E (Bialgebra.CotangentSpace E H₁)) = ⊥) {M : Type*}
