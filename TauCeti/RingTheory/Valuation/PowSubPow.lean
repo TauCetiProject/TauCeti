@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Valuation.Basic
 
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Algebra.Ring.Basic
 import TauCeti.RingTheory.Valuation.Basic
 
 /-!
@@ -58,13 +59,7 @@ theorem map_pow_sub_pow_le (v : Valuation R Γ₀) {x y : R} {c : Γ₀} (hx : v
     rcases n with _ | n
     · simp
     simp only [Nat.add_sub_cancel] at ih ⊢
-    -- `x ^ (n + 2) - y ^ (n + 2) = x ^ (n + 1) * (x - y) + (x ^ (n + 1) - y ^ (n + 1)) * y`
-    -- holds without `x` and `y` commuting.
-    have heq : x ^ (n + 1 + 1) - y ^ (n + 1 + 1) =
-        x ^ (n + 1) * (x - y) + (x ^ (n + 1) - y ^ (n + 1)) * y := by
-      rw [pow_succ x (n + 1), pow_succ y (n + 1), mul_sub, sub_mul]
-      abel
-    rw [heq]
+    rw [TauCeti.pow_succ_sub_pow_succ x y (n + 1)]
     refine (v.map_add _ _).trans (max_le ?_ ?_)
     · rw [map_mul, map_pow, mul_comm]
       gcongr

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.NormNum
+import TauCeti.Algebra.Polynomial.Degree.Operations
 
 /-!
 # Uniqueness of polynomial right components
@@ -105,9 +106,9 @@ theorem natDegree_comp_sub_comp {f p q : R[X]} (hf : (f.natDegree : R) ≠ 0)
     apply natDegree_sum_le_of_forall_le
     intro i hi
     apply (natDegree_C_mul_le _ _).trans
-    rw [← geom_sum₂_mul p q i]
-    refine natDegree_mul_le.trans (Nat.add_le_add_right
-      ((natDegree_geom_sum₂_le hdeg.ge i).trans (Nat.mul_le_mul_right _ ?_)) _)
+    refine (natDegree_pow_sub_pow_le le_rfl hdeg.ge le_rfl i).trans (Nat.add_le_add_right ?_ _)
+    rw [mul_comm]
+    refine Nat.mul_le_mul_right _ ?_
     have := mem_range.mp hi
     have := f.eraseLead_natDegree_le
     omega
