@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Tree.Parent
 public import Mathlib.Data.Finset.SymmDiff
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Flips of binary trees
@@ -151,13 +152,18 @@ theorem nodup_inorder_flip {t : BinaryTree α} : (t.flip S).inorder.Nodup ↔ t.
 theorem numNodes_flip (S : Finset α) (t : BinaryTree α) : (t.flip S).numNodes = t.numNodes := by
   simpa using (perm_inorder_flip S t).length_eq
 
-/-- Relabeling along an injective map turns a flip at `S` into a flip at the image of `S`. -/
-theorem flip_map [DecidableEq β] {f : α → β} (hf : f.Injective) (S : Finset α)
-    (t : BinaryTree α) : (t.map f).flip (S.image f) = (t.flip S).map f := by
+/-- Relabeling along `f` turns a flip at `S` into a flip at `T`, if `T` contains the new label `f a`
+of a label `a` of the tree exactly when `S` contains `a`. For injective `f` this applies to the
+image `T = S.image f`. -/
+theorem flip_map [DecidableEq β] {f : α → β} {T : Finset β} {t : BinaryTree α}
+    (h : ∀ a ∈ t.inorder, f a ∈ T ↔ a ∈ S) : (t.map f).flip T = (t.flip S).map f := by
   induction t with
   | nil => simp [map]
   | node a l r hl hr =>
-    by_cases ha : a ∈ S <;> simp [map, hf.mem_finset_image, ha, hl, hr]
+    have ha := h a (by simp)
+    have hl := hl fun b hb ↦ h b (by simp [hb])
+    have hr := hr fun b hb ↦ h b (by simp [hb])
+    by_cases haS : a ∈ S <;> simp [map, ha, haS, hl, hr]
 
 /-! ### Flip equivalence -/
 
@@ -171,13 +177,14 @@ def FlipEquiv (s t : BinaryTree α) : Prop :=
 theorem flipEquiv_def {s t : BinaryTree α} : s.FlipEquiv t ↔ ∃ S : Finset α, s.flip S = t := Iff.rfl
 
 /-- A tree is flip equivalent to each of its flips. -/
+@[simp]
 theorem flipEquiv_flip (S : Finset α) (t : BinaryTree α) : t.FlipEquiv (t.flip S) := ⟨S, rfl⟩
 
 namespace FlipEquiv
 
 variable {s t u : BinaryTree α}
 
-@[refl]
+@[refl, simp]
 protected theorem refl (t : BinaryTree α) : t.FlipEquiv t := ⟨∅, flip_empty t⟩
 
 @[symm]
@@ -206,11 +213,14 @@ theorem perm_inorder (h : s.FlipEquiv t) : s.inorder.Perm t.inorder := by
   obtain ⟨S, rfl⟩ := h
   exact (perm_inorder_flip S s).symm
 
-/-- Relabeling flip equivalent trees along an injective map gives flip equivalent trees. -/
-protected theorem map [DecidableEq β] {f : α → β} (hf : f.Injective) (h : s.FlipEquiv t) :
-    (s.map f).FlipEquiv (t.map f) := by
+/-- Relabeling flip equivalent trees along a map that is injective on their labels gives flip
+equivalent trees. -/
+protected theorem map [DecidableEq β] {f : α → β} (hf : Set.InjOn f {a | a ∈ s.inorder})
+    (h : s.FlipEquiv t) : (s.map f).FlipEquiv (t.map f) := by
   obtain ⟨S, rfl⟩ := h
-  exact ⟨S.image f, flip_map hf S s⟩
+  refine ⟨(S.filter (· ∈ s.inorder)).image f, flip_map fun a ha ↦ ?_⟩
+  simp only [Finset.mem_image, Finset.mem_filter]
+  exact ⟨fun ⟨b, ⟨hbS, hb⟩, hba⟩ ↦ hf hb ha hba ▸ hbS, fun haS ↦ ⟨a, ⟨haS, ha⟩, rfl⟩⟩
 
 /-- The subtrees of `node a l r` may be replaced by flip equivalent ones, if `l` and `r` have no
 common label and `a` is not among their labels. Otherwise this can fail, because a flip acts on
@@ -250,9 +260,7 @@ theorem flipEquiv_iff_reflTransGen {s t : BinaryTree α} :
     induction S using Finset.induction_on with
     | empty => rw [flip_empty]
     | insert a S ha ih =>
-      refine ih.tail ⟨a, ?_⟩
-      rw [flip_flip, Finset.symmDiff_eq_union (Finset.disjoint_singleton_right.2 ha),
-        Finset.union_comm, Finset.insert_eq]
+      exact ih.tail ⟨a, by rw [flip_flip, Finset.symmDiff_singleton, ite_eq_right ha]⟩
   · refine Relation.reflTransGen_le_of_equivalence_of_le FlipEquiv.equivalence ?_ s t
     rintro s _ ⟨a, rfl⟩
     exact flipEquiv_flip {a} s

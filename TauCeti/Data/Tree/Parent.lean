@@ -12,8 +12,9 @@ public import TauCeti.Data.Tree.Basic
 
 For a labeled binary tree `t`, the relation `t.IsParent a b` holds when a vertex labeled `a` has a
 child labeled `b`. It does not record whether the child is a left or a right child. If the labels of
-`t` are distinct, this relation is the unordered rooted tree underlying `t`: the root is the only
-label without a parent.
+`t` are distinct, this relation together with the set of labels of `t` represents the unordered
+rooted tree underlying `t`: the root is the only label without a parent. The relation alone does not
+determine the labels: it is empty both for the empty tree and for every tree with one vertex.
 
 ## Main definitions
 
@@ -58,42 +59,47 @@ theorem isParent_node {a b c : α} {l r : BinaryTree α} :
       l.IsParent a b ∨ r.IsParent a b := Iff.rfl
 
 /-- A parent is a label of the tree. -/
+@[grind →]
 theorem IsParent.left_mem {t : BinaryTree α} {a b : α} (h : t.IsParent a b) : a ∈ t.inorder := by
   induction t with
   | nil => exact absurd h (not_isParent_nil a b)
   | node c l r hl hr => grind [isParent_node, inorder_node]
 
 /-- A child is a label of the tree. -/
+@[grind →]
 theorem IsParent.right_mem {t : BinaryTree α} {a b : α} (h : t.IsParent a b) : b ∈ t.inorder := by
   induction t with
   | nil => exact absurd h (not_isParent_nil a b)
-  | node c l r hl hr => grind [isParent_node, inorder_node, mem_inorder_of_root?_eq_some]
+  | node c l r hl hr => grind [isParent_node, inorder_node]
 
 /-- If the root label `a` occurs only once in `node a l r`, then the children of the vertex labeled
 `a` are the roots of `l` and `r`. -/
 theorem isParent_node_self {a b : α} {l r : BinaryTree α} (hl : a ∉ l.inorder)
     (hr : a ∉ r.inorder) :
     (node a l r).IsParent a b ↔ l.root? = some b ∨ r.root? = some b := by
-  grind [isParent_node, IsParent.left_mem]
+  grind [isParent_node]
 
 /-- A label that is neither the root nor in the right subtree has the same children in the tree as
 in the left subtree. -/
 theorem isParent_node_of_notMem_right {a b c : α} {l r : BinaryTree α} (hac : a ≠ c)
     (ha : a ∉ r.inorder) : (node c l r).IsParent a b ↔ l.IsParent a b := by
-  grind [isParent_node, IsParent.left_mem]
+  grind [isParent_node]
 
 /-- A label that is neither the root nor in the left subtree has the same children in the tree as
 in the right subtree. -/
 theorem isParent_node_of_notMem_left {a b c : α} {l r : BinaryTree α} (hac : a ≠ c)
     (ha : a ∉ l.inorder) : (node c l r).IsParent a b ↔ r.IsParent a b := by
-  grind [isParent_node, IsParent.left_mem]
+  grind [isParent_node]
 
-/-- Relabeling along an injective map relabels the pairs of a parent and a child. -/
-theorem isParent_map {f : α → β} (hf : f.Injective) {t : BinaryTree α} {a b : α} :
-    (t.map f).IsParent (f a) (f b) ↔ t.IsParent a b := by
+/-- Relabeling a tree relabels the pairs of a parent and a child. -/
+@[simp]
+theorem isParent_map {f : α → β} {t : BinaryTree α} {x y : β} :
+    (t.map f).IsParent x y ↔ ∃ a b, t.IsParent a b ∧ f a = x ∧ f b = y := by
   induction t with
   | nil => simp [map]
-  | node c l r hl hr => simp [map, hl, hr, hf.eq_iff]
+  | node c l r hl hr =>
+    simp only [map, isParent_node, root?_map, Option.map_eq_some_iff, hl, hr]
+    grind
 
 /-- In a tree with distinct labels, the root is the only label without a parent. -/
 theorem root?_eq_some_iff_forall_not_isParent {t : BinaryTree α} (ht : t.inorder.Nodup) {a : α} :
@@ -106,6 +112,6 @@ theorem root?_eq_some_iff_forall_not_isParent {t : BinaryTree α} (ht : t.inorde
       isParent_node]
     refine ⟨?_, by grind⟩
     rintro rfl
-    grind [IsParent.right_mem, mem_inorder_of_root?_eq_some]
+    grind
 
 end BinaryTree

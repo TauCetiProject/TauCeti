@@ -71,8 +71,9 @@ end BinaryTree
 
 namespace TauCeti
 
-/-- **Flip classes of increasing binary trees**: two increasing binary trees labeled by `Fin n` are
-flip equivalent exactly when they have the same pairs of a parent and a child. -/
+/-- **Flip classes of increasing binary trees**: two increasing binary trees in which each element
+of `Fin n` labels exactly one vertex are flip equivalent exactly when they have the same pairs of a
+parent and a child. -/
 theorem flipEquiv_iff_of_mem_increasingBinaryTrees {n : ℕ} {s t : BinaryTree (Fin n)}
     (hs : s ∈ increasingBinaryTrees n) (ht : t ∈ increasingBinaryTrees n) :
     s.FlipEquiv t ↔ ∀ a b, s.IsParent a b ↔ t.IsParent a b := by

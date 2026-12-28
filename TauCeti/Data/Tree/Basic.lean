@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.Nodup
-public import Mathlib.Data.Tree.Basic
+public import Mathlib.Data.Tree.Get
 
 /-!
 # The root, the symmetric order, the left children and the leaf depths of a binary tree
@@ -40,10 +40,12 @@ namespace BinaryTree
 
 variable {α β : Type*}
 
-/-- The label of the root of a binary tree, or `none` if the tree is empty. -/
-def root? : BinaryTree α → Option α
-  | nil => none
-  | node a _ _ => some a
+/-- The label of the root of a binary tree, or `none` if the tree is empty. This is Mathlib's lookup
+`BinaryTree.get` at the position `PosNum.one` of the root. -/
+def root? (t : BinaryTree α) : Option α :=
+  t.get PosNum.one
+
+theorem root?_def (t : BinaryTree α) : t.root? = t.get PosNum.one := (rfl)
 
 @[simp]
 theorem root?_nil : (nil : BinaryTree α).root? = none := (rfl)
@@ -92,6 +94,7 @@ theorem nodup_inorder_node_iff {a : α} {l r : BinaryTree α} :
   grind
 
 /-- The label of the root is a label of the tree. -/
+@[grind →]
 theorem mem_inorder_of_root?_eq_some {t : BinaryTree α} {a : α} (h : t.root? = some a) :
     a ∈ t.inorder := by
   obtain ⟨l, r, rfl⟩ := root?_eq_some_iff.1 h
