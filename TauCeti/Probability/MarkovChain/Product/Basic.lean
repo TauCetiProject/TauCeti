@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.MarkovChain.Period
 public import TauCeti.Probability.Kernel.Reachability
 public import TauCeti.Probability.Kernel.Composition.ParallelComp
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 import TauCeti.Probability.MarkovChain.MarkovProperty
 
 /-!
