@@ -75,15 +75,10 @@ theorem sigmaRepι_left (i : ι) :
 /-- The base change of `X` to `∐ (D i).rep X` is the coproduct of the base changes. -/
 private theorem isIso_sigmaDesc_sigmaRepι :
     IsIso (EllObj.sigmaDesc fun i ↦ X.baseChangeFunctor.map (sigmaRepι D X i)) := by
-  refine (EllObj.isIso_iff_isIso_base _ _).mpr ?_
-  have h : (EllObj.sigmaDesc fun i ↦ X.baseChangeFunctor.map (sigmaRepι D X i)).base =
-      𝟙 (∐ fun i ↦ ((D i).rep X).left) := by
-    refine Sigma.hom_ext _ _ fun i ↦ ?_
-    rw [EllObj.sigmaDesc_base]
-    exact (Sigma.ι_comp_desc _ _).trans (Category.comp_id _).symm
-  rw [h]
-  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
-  exact inferInstanceAs (IsIso (𝟙 (∐ fun i ↦ ((D i).rep X).left)))
+  have : IsIso (Sigma.desc fun i ↦ (sigmaRepι D X i).left) :=
+    (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc (Cofan.mk _ (Sigma.ι _))).mp
+      ⟨coproductIsCoproduct _⟩
+  exact EllObj.isIso_sigmaDesc_baseChangeFunctor_map _
 
 /-- The arrow to `U i` classifying the universal `Q i`-structure over `(D i).rep X`. -/
 private noncomputable def universalArrow (i : ι) :
@@ -212,17 +207,14 @@ theorem sigmaRepresentableBy_homEquiv {i : ι} {T : Over X.base} (t : T ⟶ (D i
       (R i).homEquiv.symm (((D i).representableBy X).homEquiv t) :=
     (Equiv.eq_symm_apply _).mpr <|
       (homEquiv_comp_universalArrow D R X i _).trans (map_baseChangeFunctor_map_universal _ t)
-  -- the bijection sends a point `t'` to `X.baseChangeFunctor.map t' ≫ sigmaUniversal D R X`, by
-  -- definition of `sigmaRepresentableBy`
-  refine congrArg ULift.up (Eq.trans ?_ (congrArg (· ≫ EllObj.sigmaι U i) h))
-  exact (congrArg (· ≫ sigmaUniversal D R X) (X.baseChangeFunctor.map_comp _ _)).trans <|
-    (Category.assoc _ _ _).trans <| (congrArg (X.baseChangeFunctor.map t ≫ ·)
-      (map_sigmaRepι_comp_sigmaUniversal D R X i)).trans (Category.assoc _ _ _).symm
+  refine (Functor.IsRepresentedBy.representableBy_homEquiv_apply _ _).trans (congrArg ULift.up ?_)
+  simp [← h, map_sigmaRepι_comp_sigmaUniversal]
 
 /-- **The moduli problem represented by a coproduct is relatively representable.** If `Q i` is
 relatively representable and represented by `U i`, then the problem represented by the coproduct of
 the `U i` is represented over `X = (E/S)` by the disjoint union over `S` of the schemes representing
 the `Q i`. -/
+-- Exposed since `sigma_representableBy` equates terms whose types agree only by unfolding `sigma`.
 @[expose, simps rep]
 noncomputable def sigma :
     RelRepData (yoneda.obj (EllObj.sigma U) ⋙ uliftFunctor.{u + 1}) where

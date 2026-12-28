@@ -43,9 +43,9 @@ morphism `𝕄(𝒫, δ) ⟶ 𝕄(𝒫/H, δ)` need not be flat, so `𝒫/H`-str
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.isCategoricalQuotient_map`: the
-  morphism `M(𝒫) ⟶ M(𝒫/H)` is the categorical quotient by `H`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.hasInvariantAffineCover`: the
-  hypothesis of `coarseQuotientIso` holds if `𝒫` is affine over `Ell/B`.
+  morphism `M(𝒫) ⟶ M(𝒫/H)` is the categorical quotient by `H` in schemes.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.coarseModuli_quotient`: it is also the categorical
+  quotient in schemes over `B`.
 
 ## References
 
@@ -207,23 +207,28 @@ theorem isCategoricalQuotient_map {H : Type w} [Monoid H] (K : KatzMazurQuotient
       ⟨fun _ _ ↦ hU.hom_ext⟩ (fun a α ↦ by simp) ht fun X α ↦ ?_) X) α
     simp [htq, g, ← hφ]
 
+/-- The morphism `M(𝒫) ⟶ M(𝒫')` of `isCategoricalQuotient_map` is also the categorical quotient by
+`H` in schemes over `B`. -/
+theorem isCategoricalQuotient_overHomMk_map {H : Type w} [Monoid H]
+    (K : KatzMazurQuotientData P P' H) (C : CoarseModuliData P) (C' : CoarseModuliData P') :
+    CategoryTheory.IsCategoricalQuotient (C.mapAutOver.comp K.act)
+      (Over.homMk (C.map C' K.q) : Over.mk C.structureMap ⟶ Over.mk C'.structureMap) :=
+  .of_map (Over.forget B) (fun h ↦ by ext1; simp) <| by
+    rw [← MonoidHom.comp_assoc, C.forget_mapAut_comp_mapAutOver]
+    exact K.isCategoricalQuotient_map C C'
+
 section Finite
 
 variable {H : Type v} [Group H] (K : KatzMazurQuotientData P P' H) (C : CoarseModuliData P)
   (C' : CoarseModuliData P')
 
-/-- If `𝒫` is affine over `Ell/B`, then `M(𝒫)` is covered by affine opens invariant under `H`. -/
-theorem hasInvariantAffineCover (hP : K.relRep.HasProperty @IsAffineHom) :
-    InvariantQuotient.HasInvariantAffineCover (C.mapAut.comp K.act) :=
-  have := C.isAffineHom_structureMap K.relRep hP
-  InvariantQuotient.hasInvariantAffineCover_of_isAffineHom C.structureMap fun h ↦ by simp
-
 variable [Finite H] (hC : InvariantQuotient.HasInvariantAffineCover (C.mapAut.comp K.act))
 
 /-- **The isomorphism `M(𝒫)/H ≅ M(𝒫/H)`** (Katz–Mazur 8.1.5), for a finite group `H` such that the
 coarse moduli scheme `M(𝒫)` is covered by invariant affine opens, for instance if `𝒫` is affine over
-`Ell/B` (`hasInvariantAffineCover`). It identifies the projection `M(𝒫) ⟶ M(𝒫)/H` with the morphism
-induced by `𝒫 ⟶ 𝒫/H` (`projection_comp_coarseQuotientIso_hom`). -/
+`Ell/B` (`CoarseModuliData.hasInvariantAffineCover`). It identifies the projection
+`M(𝒫) ⟶ M(𝒫)/H` with the morphism induced by `𝒫 ⟶ 𝒫/H`
+(`projection_comp_coarseQuotientIso_hom`). -/
 noncomputable def coarseQuotientIso :
     InvariantQuotient.quotient (C.mapAut.comp K.act) ≅ C'.M where
   hom := InvariantQuotient.desc _ (C.map C' K.q) (K.isCategoricalQuotient_map C C').asIso_hom_comp
@@ -247,7 +252,8 @@ theorem map_comp_coarseQuotientIso_inv :
   rw [Iso.comp_inv_eq, projection_comp_coarseQuotientIso_hom]
 
 include hC in
-/-- The morphism `M(𝒫) ⟶ M(𝒫/H)` is integral. -/
+/-- For a finite group `H` such that `M(𝒫)` is covered by invariant affine opens, the morphism
+`M(𝒫) ⟶ M(𝒫/H)` is integral. -/
 theorem isIntegralHom_map : IsIntegralHom (C.map C' K.q) := by
   rw [← K.projection_comp_coarseQuotientIso_hom C C' hC]
   infer_instance
@@ -255,5 +261,20 @@ theorem isIntegralHom_map : IsIntegralHom (C.map C' K.q) := by
 end Finite
 
 end KatzMazurQuotientData
+
+/-- **The coarse moduli scheme of a quotient problem is the quotient over `B`** (Katz–Mazur 8.1.5),
+in terms of classifying morphisms: there are an action `ρ` of `H` on `M(𝒫)` over `B` and a morphism
+`q : M(𝒫) ⟶ M(𝒫/H)` over `B`, compatible with the action on `𝒫`, with `𝒫 ⟶ 𝒫/H` and with the
+classifying morphisms, such that `q` is the categorical quotient by `ρ` in schemes over `B`. They
+are the morphisms of `KatzMazurQuotientData.isCategoricalQuotient_overHomMk_map`. -/
+theorem coarseModuli_quotient {H : Type w} [Monoid H] (K : KatzMazurQuotientData P P' H)
+    (C : CoarseModuliData P) (C' : CoarseModuliData P') :
+    ∃ (ρ : H →* Aut (Over.mk C.structureMap))
+      (q : Over.mk C.structureMap ⟶ Over.mk C'.structureMap),
+      (∀ (h : H) X α, C.classify X α ≫ (ρ h).asIso.hom.left =
+        C.classify X ((K.act h).asIso.hom.app _ α)) ∧
+      (∀ X α, C.classify X α ≫ q.left = C'.classify X (K.q.app _ α)) ∧
+        CategoryTheory.IsCategoricalQuotient ρ q :=
+  ⟨_, _, by simp, by simp, K.isCategoricalQuotient_overHomMk_map C C'⟩
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

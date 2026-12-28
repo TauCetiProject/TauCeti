@@ -36,6 +36,8 @@ of an open subscheme of it, which is the condition `CoarseModuliData.IsZariskiLo
   moduli problem which is affine over `Ell/B` has a coarse moduli scheme, affine over `B`.
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.isAffineHom_structureMap`: every coarse moduli scheme
   of such a problem is affine over `B`.
+* `TauCeti.AlgebraicGeometry.CoarseModuliData.hasInvariantAffineCover`: the coarse moduli scheme of
+  such a problem is covered by affine opens invariant under a given group action on the problem.
 
 ## References
 
@@ -503,5 +505,14 @@ theorem CoarseModuliData.isAffineHom_structureMap {B : Scheme.{u}} {P : ModuliPr
   obtain ⟨C₀, _⟩ := ModuliProblem.exists_coarseModuliData D hD
   rw [← C.map_structureMap C₀ (Iso.refl P).hom, ← C.mapIso_hom C₀]
   infer_instance
+
+/-- Let a group `H` act on a relatively representable moduli problem `𝒫` which is affine over
+`Ell/B`. Then `M(𝒫)` is covered by affine opens invariant under the induced action of `H`. -/
+theorem CoarseModuliData.hasInvariantAffineCover {B : Scheme.{u}} {P : ModuliProblem B}
+    {H : Type*} [Group H] (C : CoarseModuliData P) (ρ : H →* Aut P) (D : P.RelRepData)
+    (hD : D.HasProperty @IsAffineHom) :
+    InvariantQuotient.HasInvariantAffineCover (C.mapAut.comp ρ) :=
+  have := C.isAffineHom_structureMap D hD
+  InvariantQuotient.hasInvariantAffineCover_of_isAffineHom C.structureMap fun h ↦ by simp
 
 end TauCeti.AlgebraicGeometry

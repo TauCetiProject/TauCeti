@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Coproduct
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
+import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 
 /-!
 # Coproducts in the category `Ell/B`
@@ -29,6 +30,10 @@ The point is that arrows of `Ell/B` are *cartesian* squares: a family of cartesi
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.EllObj.isIso_sigmaDesc_iff`: a family of arrows to `Y` makes `Y` the
+  coproduct of its sources if and only if it does so on bases.
+* `TauCeti.AlgebraicGeometry.EllObj.isIso_sigmaDesc_baseChangeFunctor_map`: base change of a fixed
+  object of `Ell/B` takes disjoint unions of schemes to coproducts.
 * `TauCeti.AlgebraicGeometry.EllObj.exists_iso_sigma_comp_eq`: an arrow into a coproduct decomposes
   its source as a coproduct.
 -/
@@ -107,6 +112,21 @@ theorem sigmaDesc_total (f : ∀ i, X i ⟶ Y) :
     (sigmaDesc f).total = Sigma.desc fun i ↦ (f i).total :=
   (rfl)
 
+/-- The arrow `sigmaDesc f` is an isomorphism if and only if its morphism of bases, which is given
+by the morphisms of bases of the `f i`, is. -/
+theorem isIso_sigmaDesc_iff (f : ∀ i, X i ⟶ Y) :
+    IsIso (sigmaDesc f) ↔ IsIso (Sigma.desc fun i ↦ (f i).base) := by
+  rw [isIso_iff_isIso_base, sigmaDesc_base]
+
+/-- **Base change of a fixed object takes disjoint unions to coproducts**: if the scheme `T'` over
+the base of `Y` is the disjoint union of the schemes `T i` through `t i : T i ⟶ T'`, then the base
+change of `Y` to `T'` is the coproduct in `Ell/B` of its base changes to the `T i`. -/
+theorem isIso_sigmaDesc_baseChangeFunctor_map {T : ι → Over Y.base} {T' : Over Y.base}
+    (t : ∀ i, T i ⟶ T') [h : IsIso (Sigma.desc fun i ↦ (t i).left)] :
+    IsIso (sigmaDesc fun i ↦ Y.baseChangeFunctor.map (t i)) :=
+  -- the base of `Y.baseChangeFunctor.obj (T i)` is `(T i).left` by definition
+  (isIso_sigmaDesc_iff _).mpr h
+
 /-- An arrow out of the coproduct restricts to the given arrows. -/
 @[reassoc (attr := simp)]
 theorem sigmaι_sigmaDesc (f : ∀ i, X i ⟶ Y) (i : ι) : sigmaι X i ≫ sigmaDesc f = f i :=
@@ -130,28 +150,24 @@ instance mono_sigmaι (i : ι) : Mono (sigmaι X i) where
     exact (cancel_mono _).mp h'
 
 /-- **An arrow into a coproduct in `Ell/B` decomposes its source.** Every arrow `a : Y ⟶ sigma X` is
-isomorphic to the coproduct of a family of arrows `b i : Z i ⟶ X i`, where `Z i` is the restriction
-of `Y` to the open and closed subscheme of its base lying over that of `X i`. -/
+isomorphic to the coproduct of a family of arrows `b i : Z i ⟶ X i`. -/
+-- `Z i` is the restriction of `Y` to the open and closed subscheme of its base over that of `X i`.
 theorem exists_iso_sigma_comp_eq (a : Y ⟶ sigma X) :
     ∃ (Z : ι → EllObj B) (e : sigma Z ≅ Y) (b : ∀ i, Z i ⟶ X i),
       ∀ i, sigmaι Z i ≫ e.hom ≫ a = b i ≫ sigmaι X i := by
   let f (i : ι) := pullback.fst a.base (Sigma.ι (fun i ↦ (X i).base) i)
   let p (i : ι) : Y.baseChangeFunctor.obj (Over.mk (f i)) ⟶ Y :=
     Y.baseChangeFunctorHom (Over.mk (f i))
-  have hp : (sigmaDesc p).base = Sigma.desc f := by
-    rw [sigmaDesc_base]
-    exact congrArg Sigma.desc (funext fun i ↦ baseChangeFunctorHom_base _)
-  have hf (i : ι) : (f i).opensRange = a.base ⁻¹ᵁ (Sigma.ι (fun i ↦ (X i).base) i).opensRange :=
-    Scheme.Hom.opensRange_pullbackFst _ _
-  have : IsIso (Sigma.desc f) := by
-    refine (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc (Cofan.mk Y.base f)).mp
-      (nonempty_isColimit_cofanMk_of f ?_ fun i j hij ↦ ?_)
-    · refine eq_top_iff.mpr fun x _ ↦ ?_
-      obtain ⟨i, y, hy⟩ := (sigmaOpenCover fun i ↦ (X i).base).exists_eq (a.base x)
-      exact TopologicalSpace.Opens.mem_iSup.mpr ⟨i, (hf i).ge ⟨y, hy⟩⟩
-    · rw [Function.onFun, hf, hf, disjoint_iff, ← Scheme.Hom.preimage_inf,
-        (disjoint_opensRange_sigmaι _ i j hij).eq_bot, Scheme.Hom.preimage_bot]
-  have : IsIso (sigmaDesc p) := (isIso_iff_isIso_base _ _).mpr (hp ▸ this)
+  have : IsIso (Sigma.desc (Sigma.ι fun i ↦ (X i).base)) :=
+    (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc (Cofan.mk _ (Sigma.ι _))).mp
+      ⟨coproductIsCoproduct _⟩
+  have hf : IsIso (Sigma.desc f) :=
+    (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc (Cofan.mk Y.base f)).mp
+      (nonempty_isColimit_cofanMk_of_isPullback fun i ↦ .of_hasPullback a.base (Sigma.ι _ i))
+  have : IsIso (sigmaDesc p) := (isIso_sigmaDesc_iff p).mpr <| by
+    simp only [p, baseChangeFunctorHom_base]
+    -- the base of `Y.baseChangeFunctor.obj T` is `T.left` by definition
+    exact hf
   have hb (i : ι) : pullback.snd a.base (Sigma.ι (fun i ↦ (X i).base) i) ≫ (sigmaι X i).base =
       (p i ≫ a).base := by
     rw [comp_base, sigmaι_base, baseChangeFunctorHom_base]

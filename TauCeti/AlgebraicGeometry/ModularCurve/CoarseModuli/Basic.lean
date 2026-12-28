@@ -28,7 +28,8 @@ classes of elliptic curves with level structure over that field.
   of moduli problems induces an isomorphism (`CoarseModuliData.mapIso`). In particular two coarse
   moduli schemes for the same problem are isomorphic, compatibly with the classifying morphisms.
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.mapAut`: the action of the automorphisms of a moduli
-  problem on its coarse moduli scheme.
+  problem on its coarse moduli scheme. This is an action over `B`
+  (`CoarseModuliData.mapAutOver`).
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.IsZariskiLocal`: the universal property holds over
   every open subscheme of the coarse moduli scheme.
 
@@ -163,6 +164,29 @@ noncomputable def mapAut : Aut P →* Aut C.M where
 /-- The automorphism `mapAut σ` of the coarse moduli scheme is the one induced by `σ`. -/
 @[simp]
 theorem mapAut_apply_asIso (σ : Aut P) : (C.mapAut σ).asIso = C.mapIso C σ.asIso := (rfl)
+
+/-- The action `mapAut` of the automorphisms of a moduli problem on its coarse moduli scheme, as an
+action by automorphisms over `B`. -/
+noncomputable def mapAutOver : Aut P →* Aut (Over.mk C.structureMap) where
+  toFun σ := .of (Over.isoMk (C.mapIso C σ.asIso))
+  map_one' := by ext1; ext1; ext1; simp
+  map_mul' σ τ := by ext1; ext1; ext1; simp
+
+/-- The morphism underlying the automorphism `mapAutOver σ` is the one induced by `σ`. -/
+@[simp]
+theorem mapAutOver_apply_asIso_hom_left (σ : Aut P) :
+    (C.mapAutOver σ).asIso.hom.left = C.map C σ.asIso.hom := (rfl)
+
+/-- The morphism underlying the inverse of `mapAutOver σ` is the one induced by the inverse of
+`σ`. -/
+@[simp]
+theorem mapAutOver_apply_asIso_inv_left (σ : Aut P) :
+    (C.mapAutOver σ).asIso.inv.left = C.map C σ.asIso.inv := (rfl)
+
+/-- Forgetting the structure morphism to `B` takes `mapAutOver` to `mapAut`. -/
+@[simp]
+theorem forget_mapAut_comp_mapAutOver :
+    ((Over.forget B).mapAut (Over.mk C.structureMap)).comp C.mapAutOver = C.mapAut := (rfl)
 
 /-- Coarse moduli data are **Zariski-local** if the universal property holds over every open
 subscheme `i : O ⟶ C.M`. Consider the elliptic curves with level structure whose classifying
