@@ -64,13 +64,10 @@ private theorem exists_verblunsky_eq_of_isSchurSequence {γ : ℕ → ℂ} (hγ 
   obtain ⟨μ, hμ, hμf⟩ := hf.exists_isProbabilityMeasure_eqOn_measureSchur
   have hparam : schurParam (measureSchur μ) = schurParam f :=
     schurParam_congr (hμf.eventuallyEq_of_mem (ball_mem_nhds 0 one_pos))
-  refine ⟨μ, hμ, fun n ↦ ?_⟩
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro hn
-    rw [← hparam, schurParam_measureSchur_of_forall_norm_lt_one fun j hj ↦ ?_]
-    rw [ih j hj fun i hi ↦ hn i (hi.trans hj)]
-    exact hn j hj
+  refine ⟨μ, hμ, fun n hn ↦ ?_⟩
+  rw [← hparam] at hn ⊢
+  exact (schurParam_measureSchur_of_forall_norm_lt_one
+    (forall_norm_schurParam_measureSchur_lt_one_iff.1 hn)).symm
 
 /-- **Verblunsky's theorem, existence.** Every sequence in the open unit disc is the sequence of
 Verblunsky coefficients of a nontrivial probability measure on the unit circle. -/
@@ -105,7 +102,7 @@ theorem existsUnique_verblunsky_finite {N : ℕ} {α : ℕ → ℂ} (hα : ∀ n
   have hs := (forall_norm_verblunsky_lt_one_and_norm_eq_one_iff (μ := μ) (N := N)).1
     ⟨fun n hn ↦ by rw [h n hn.le]; exact hα n hn, by rw [h N le_rfl, hN]⟩
   refine ⟨μ, ⟨hμ, hs.1, h⟩, fun ν ⟨hν, _, h'⟩ ↦ ?_⟩
-  refine eq_of_forall_verblunsky_eq (by simp) fun n hn ↦ ?_
+  refine eq_of_verblunsky_eq_of_forall_norm_lt_one (by simp) fun n hn ↦ ?_
   have hnN : n ≤ N := by
     by_contra! hlt
     exact (hn N hlt).ne (by rw [h' N le_rfl, hN])
@@ -118,17 +115,8 @@ theorem isFiniteBlaschkeProduct_measureSchur_iff {μ : Measure Circle} [IsProbab
       (∃ s : Finset Circle, s.card = N + 1 ∧ μ (↑s)ᶜ = 0) ∧
         ∀ t : Finset Circle, μ (↑t)ᶜ = 0 → N + 1 ≤ t.card := by
   rw [(isSchurFunction_measureSchur μ).isFiniteBlaschkeProduct_iff_schurParam,
-    ← forall_norm_verblunsky_lt_one_and_norm_eq_one_iff, and_comm]
-  have key : (∀ n < N, ‖schurParam (measureSchur μ) n‖ < 1) ↔ ∀ n < N, ‖verblunsky μ n‖ < 1 := by
-    refine ⟨fun h n ↦ ?_, fun h n hn ↦ ?_⟩
-    · induction n using Nat.strong_induction_on with
-      | _ n ih =>
-        intro hn
-        rw [← schurParam_measureSchur_of_forall_norm_lt_one fun j hj ↦ ih j hj (hj.trans hn)]
-        exact h n hn
-    · rw [schurParam_measureSchur_of_forall_norm_lt_one fun j hj ↦ h j (hj.trans hn)]
-      exact h n hn
-  rw [key]
+    ← forall_norm_verblunsky_lt_one_and_norm_eq_one_iff, and_comm,
+    forall_norm_schurParam_measureSchur_lt_one_iff]
   exact and_congr_right fun h ↦ by rw [schurParam_measureSchur_of_forall_norm_lt_one h]
 
 end TauCeti

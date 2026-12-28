@@ -132,7 +132,8 @@ theorem polyInner_self_nonneg (μ : Measure Circle) (p : ℂ[X]) : 0 ≤ (polyIn
   rw [polyInner_self_eq_integral_norm_sq, Complex.ofReal_re]
   exact integral_nonneg fun _ ↦ by positivity
 
-/-- The norm of `p` in `L²(μ)` is positive exactly when it is not `0`. -/
+/-- The squared norm `⟨p, p⟩` in `L²(μ)` has positive real part exactly when it is nonzero. This
+holds for every measure; if finitely many points carry `μ`, then `p ≠ 0` does not suffice. -/
 theorem re_polyInner_self_pos_iff {μ : Measure Circle} {p : ℂ[X]} :
     0 < (polyInner μ p p).re ↔ polyInner μ p p ≠ 0 := by
   rw [(polyInner_self_nonneg μ p).lt_iff_ne', polyInner_self_eq_integral_norm_sq,
@@ -346,6 +347,14 @@ theorem degree_monicOP (μ : Measure Circle) (n : ℕ) : (monicOP μ n).degree =
 @[simp]
 theorem coeff_monicOP_self (μ : Measure Circle) (n : ℕ) : (monicOP μ n).coeff n = 1 := by
   simpa using (monicOP_monic μ n).coeff_natDegree
+
+/-- If no nonzero polynomial of degree at most `n` has norm `0` in `L²(μ)`, then
+`monicOP μ n` has positive norm. -/
+theorem re_polyInner_monicOP_self_pos {n : ℕ}
+    (h : ∀ p : ℂ[X], p.degree < (n + 1 : ℕ) → polyInner μ p p = 0 → p = 0) :
+    0 < (polyInner μ (monicOP μ n) (monicOP μ n)).re :=
+  re_polyInner_self_pos_iff.2 fun h0 ↦ (monicOP_monic μ n).ne_zero <|
+    h _ (by rw [degree_monicOP]; exact_mod_cast n.lt_succ_self) h0
 
 /-! ## Measures of infinite mass -/
 

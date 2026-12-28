@@ -78,14 +78,6 @@ theorem forall_le_card_iff_forall_degree_lt [IsFiniteMeasure μ] :
       simp [hz']
     simpa using injective_ofFn n (hzero.trans (map_zero (ofFn n)).symm)
 
-/-- If no nonzero polynomial of degree at most `n` has norm `0` in `L²(μ)`, then `Φₙ` has positive
-norm. -/
-theorem re_polyInner_monicOP_self_pos
-    (h : ∀ p : ℂ[X], p.degree < (n + 1 : ℕ) → polyInner μ p p = 0 → p = 0) :
-    0 < (polyInner μ (monicOP μ n) (monicOP μ n)).re :=
-  re_polyInner_self_pos_iff.2 fun h0 ↦ (monicOP_monic μ n).ne_zero <|
-    h _ (by rw [degree_monicOP]; exact_mod_cast n.lt_succ_self) h0
-
 /-- For a nonzero finite measure, no nonzero polynomial of degree at most `n` has norm `0` in
 `L²(μ)` if and only if the Verblunsky coefficients `α₀, ..., αₙ₋₁` lie in the open unit disc. -/
 theorem forall_degree_lt_succ_iff_forall_norm_verblunsky_lt_one [IsFiniteMeasure μ] [NeZero μ] :
@@ -143,7 +135,7 @@ theorem isNontrivial_iff_forall_norm_verblunsky_lt_one [IsFiniteMeasure μ] [NeZ
 
 /-- If the Verblunsky coefficients `α₀, ..., αₙ₋₁` lie in the open unit disc, then `αₙ` lies in the
 closed unit disc. -/
-theorem norm_verblunsky_le_one_of_forall_lt (h : ∀ j < n, ‖verblunsky μ j‖ < 1) :
+theorem norm_verblunsky_le_one_of_forall_norm_lt_one (h : ∀ j < n, ‖verblunsky μ j‖ < 1) :
     ‖verblunsky μ n‖ ≤ 1 := by
   by_cases hfin : IsFiniteMeasure μ
   swap
@@ -175,7 +167,7 @@ theorem forall_norm_verblunsky_lt_one_and_norm_eq_one_iff [IsFiniteMeasure μ] [
     exact ⟨⟨s, hs.antisymm (hN.2 hlt s hs0), hs0⟩, hN.2 hlt⟩
   · rintro ⟨⟨s, hs, hs0⟩, hmin⟩
     have hlt := hN.1 hmin
-    exact ⟨hlt, (norm_verblunsky_le_one_of_forall_lt hlt).eq_of_not_lt fun h ↦
+    exact ⟨hlt, (norm_verblunsky_le_one_of_forall_norm_lt_one hlt).eq_of_not_lt fun h ↦
       (hN1.2 ⟨hlt, h⟩ s hs0).ne' hs⟩
 
 /-- If a nonzero finite measure is carried by a set of `N + 1` points and by no smaller set, then

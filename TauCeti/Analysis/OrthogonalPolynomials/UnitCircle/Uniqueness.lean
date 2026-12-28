@@ -27,8 +27,8 @@ to order `n`. If the inner product of `L²(μ)` is definite on the polynomials o
 * `TauCeti.circleMoment_eq_of_verblunsky_eq`: if two measures have the same total mass (as a real
   number) and the same Verblunsky coefficients `α₀, ..., αₙ₋₁`, then their moments of order `n`
   agree.
-* `TauCeti.eq_of_forall_verblunsky_eq`: a finite measure is determined by its total mass and its
-  Verblunsky coefficients up to the first one outside the open unit disc.
+* `TauCeti.eq_of_verblunsky_eq_of_forall_norm_lt_one`: a finite measure is determined by its total
+  mass and its Verblunsky coefficients up to the first one outside the open unit disc.
 * `TauCeti.eq_of_verblunsky_eq`: a finite measure is determined by its total mass and its
   Verblunsky coefficients.
 
@@ -123,7 +123,8 @@ theorem circleMoment_eq_of_verblunsky_eq (hmass : μ.real Set.univ = ν.real Set
 /-- A finite measure on the unit circle is determined by its total mass and its Verblunsky
 coefficients up to the first one outside the open unit disc. For a measure carried by exactly
 `N + 1` points these are `α₀, ..., α_N`. -/
-theorem eq_of_forall_verblunsky_eq [IsFiniteMeasure μ] (hmass : μ Set.univ = ν Set.univ)
+theorem eq_of_verblunsky_eq_of_forall_norm_lt_one [IsFiniteMeasure μ]
+    (hmass : μ Set.univ = ν Set.univ)
     (h : ∀ n, (∀ j < n, ‖verblunsky μ j‖ < 1) → verblunsky μ n = verblunsky ν n) : μ = ν := by
   have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ Set.univ⟩
   refine Measure.ext_of_forall_integral_circle_pow_eq fun n ↦ ?_
@@ -135,6 +136,6 @@ mass and the same Verblunsky coefficients are equal. In particular two probabili
 same Verblunsky coefficients are equal. The measures need not be nontrivial. -/
 theorem eq_of_verblunsky_eq [IsFiniteMeasure μ] (hmass : μ Set.univ = ν Set.univ)
     (h : verblunsky μ = verblunsky ν) : μ = ν :=
-  eq_of_forall_verblunsky_eq hmass fun n _ ↦ congrFun h n
+  eq_of_verblunsky_eq_of_forall_norm_lt_one hmass fun n _ ↦ congrFun h n
 
 end TauCeti

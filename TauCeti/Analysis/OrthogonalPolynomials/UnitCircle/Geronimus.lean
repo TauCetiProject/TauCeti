@@ -31,6 +31,8 @@ them is `f`, and `Bₙ(0) = αₙ Aₙ(0)` with `Aₙ(0) = ‖Φₙ‖² ≠ 0`.
 
 * `TauCeti.schurParam_measureSchur_of_forall_norm_lt_one`: if `α₀, ..., αₙ₋₁` lie in the open unit
   disc, then the Schur parameter `γₙ` of the Schur function of `μ` is `αₙ`.
+* `TauCeti.forall_norm_schurParam_measureSchur_lt_one_iff`: `γ₀, ..., γₙ₋₁` lie in the open unit
+  disc if and only if `α₀, ..., αₙ₋₁` do.
 * `TauCeti.schurParam_measureSchur`: **Geronimus' theorem**, the Schur parameters of the Schur
   function of a nontrivial probability measure are its Verblunsky coefficients.
 
@@ -58,18 +60,12 @@ variable {μ : Measure Circle} {n : ℕ} {w : ℂ}
 private def secondKind (μ : Measure Circle) (p : ℂ[X]) (m : ℕ) (w : ℂ) : ℂ :=
   ∫ z : Circle, (z : ℂ)⁻¹ ^ m * p.eval (z : ℂ) / (1 - w * (z : ℂ)⁻¹) ∂μ
 
-private theorem one_sub_mul_inv_ne_zero (hw : w ∈ ball 0 1) (z : Circle) :
-    1 - w * (z : ℂ)⁻¹ ≠ 0 := by
-  intro h
-  have h' := congrArg norm (sub_eq_zero.1 h)
-  rw [norm_one, norm_mul, norm_inv, Circle.norm_coe, inv_one, mul_one] at h'
-  exact (mem_ball_zero_iff.1 hw).ne h'.symm
-
 private theorem continuous_secondKind_integrand (p : ℂ[X]) (m : ℕ) (hw : w ∈ ball 0 1) :
     Continuous fun z : Circle ↦ (z : ℂ)⁻¹ ^ m * p.eval (z : ℂ) / (1 - w * (z : ℂ)⁻¹) := by
   have hinv : Continuous fun z : Circle ↦ (z : ℂ)⁻¹ :=
     continuous_subtypeVal.inv₀ Circle.coe_ne_zero
-  exact ((hinv.pow m).mul (by fun_prop)).div (by fun_prop) (one_sub_mul_inv_ne_zero hw)
+  exact ((hinv.pow m).mul (by fun_prop)).div (by fun_prop)
+    (Circle.one_sub_mul_inv_coe_ne_zero (mem_ball_zero_iff.1 hw).ne)
 
 private theorem integrable_secondKind_integrand [IsFiniteMeasure μ] (p : ℂ[X]) (m : ℕ)
     (hw : w ∈ ball 0 1) :
@@ -89,7 +85,7 @@ private theorem secondKind_eq_add [IsFiniteMeasure μ] (p : ℂ[X]) (m : ℕ) (h
     secondKind μ p m w = polyInner μ (X ^ m) p + w * secondKind μ p (m + 1) w := by
   rw [polyInner_X_pow_left, secondKind, secondKind, ← integral_const_mul, ← integral_add]
   · congr 1 with z
-    have h := one_sub_mul_inv_ne_zero hw z
+    have h := Circle.one_sub_mul_inv_coe_ne_zero (mem_ball_zero_iff.1 hw).ne z
     rw [div_eq_iff h, add_mul, mul_div_assoc', div_mul_cancel₀ _ h]
     ring
   · simpa [← Circle.coe_inv_eq_conj] using integrable_conj_eval_mul_eval (μ := μ) (X ^ m) p
@@ -123,7 +119,7 @@ private theorem continuousAt_secondKind_zero [IsFiniteMeasure μ] (p : ℂ[X]) (
     refine ae_of_all _ fun z ↦ ?_
     have hle : 1 / 2 ≤ ‖1 - w * (z : ℂ)⁻¹‖ := by
       have h := norm_sub_norm_le (1 : ℂ) (w * (z : ℂ)⁻¹)
-      rw [norm_one, norm_mul, norm_inv, Circle.norm_coe, inv_one, mul_one] at h
+      rw [norm_one, show ‖w * (z : ℂ)⁻¹‖ = ‖w‖ by simp] at h
       linarith [mem_ball_zero_iff.1 hw]
     rw [norm_div, norm_mul, norm_pow, norm_inv, Circle.norm_coe, inv_one, one_pow, one_mul,
       div_le_iff₀ (by linarith)]
@@ -162,12 +158,9 @@ private theorem secondKind_one_zero [IsProbabilityMeasure μ] (hw : w ∈ ball 0
       ← integral_sub ((integrable_secondKind_integrand 1 0 hw).const_mul 2) (integrable_const _)]
     congr 1 with z
     have hz := z.coe_ne_zero
-    have hne := one_sub_mul_inv_ne_zero hw z
-    have hzw : (z : ℂ) - w ≠ 0 := fun h ↦ hne <| by
-      rw [← sub_eq_zero.1 h, mul_inv_cancel₀ hz, sub_self]
-    have hden : 1 - w * (z : ℂ)⁻¹ = (z - w) / z := by field_simp
-    rw [hden, eval_one, pow_zero, mul_one, one_div_div, div_eq_iff hzw, sub_mul, mul_assoc,
-      div_mul_cancel₀ _ hzw]
+    have hzw := Circle.coe_sub_ne_zero (mem_ball_zero_iff.1 hw).ne z
+    simp only [eval_one, pow_zero, mul_one]
+    field_simp
     ring
   rw [h]
   ring
@@ -234,7 +227,7 @@ private theorem iterate_schurStep_measureSchur_mul [IsProbabilityMeasure μ]
     replace ih {w : ℂ} := ih (w := w) fun j hj ↦ h j (hj.trans n.lt_succ_self)
     have hg0 := apply_zero_eq_verblunsky hdef
       (hg.analyticAt (mem_ball_self one_pos)).continuousAt fun w hw hw0 ↦ ih hw hw0
-    have hden : 1 - conj (verblunsky μ n) * schurStep^[n] (measureSchur μ) w ≠ 0 := by
+    have hden : 1 - schurStep^[n] (measureSchur μ) w * conj (verblunsky μ n) ≠ 0 := by
       refine sub_ne_zero.2 fun h1 ↦ ?_
       have h1 := congrArg norm h1
       rw [norm_one, norm_mul, Complex.norm_conj] at h1
@@ -242,8 +235,7 @@ private theorem iterate_schurStep_measureSchur_mul [IsProbabilityMeasure μ]
     refine mul_left_cancel₀ hw0 ?_
     rw [Function.iterate_succ_apply', schurStep_apply_of_ne hw0, hg0,
       mul_secondKind_reversedPoly_monicOP_succ hdef' hw, secondKind_monicOP_succ hdef' hw,
-      ← ih hw hw0, ← mul_assoc (conj _), ← one_sub_mul]
-    generalize 1 - conj (verblunsky μ n) * schurStep^[n] (measureSchur μ) w = D at hden ⊢
+      ← ih hw hw0]
     field_simp
 
 /-- **Geronimus' theorem at one index.** If the Verblunsky coefficients `α₀, ..., αₙ₋₁` of a
@@ -256,6 +248,16 @@ theorem schurParam_measureSchur_of_forall_norm_lt_one [IsProbabilityMeasure μ]
     (((isSchurFunction_measureSchur μ).iterate_schurStep n).analyticAt
       (mem_ball_self one_pos)).continuousAt
     fun _ hw hw0 ↦ iterate_schurStep_measureSchur_mul h hw hw0
+
+/-- The Schur parameters `γ₀, ..., γₙ₋₁` of the Schur function of a probability measure lie in the
+open unit disc if and only if the Verblunsky coefficients `α₀, ..., αₙ₋₁` do. -/
+theorem forall_norm_schurParam_measureSchur_lt_one_iff [IsProbabilityMeasure μ] :
+    (∀ j < n, ‖schurParam (measureSchur μ) j‖ < 1) ↔ ∀ j < n, ‖verblunsky μ j‖ < 1 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Nat.forall_lt_succ_right, Nat.forall_lt_succ_right, ih]
+    exact and_congr_right fun h ↦ by rw [schurParam_measureSchur_of_forall_norm_lt_one h]
 
 /-- **Geronimus' theorem.** The Schur parameters of the Schur function of a nontrivial probability
 measure on the unit circle are its Verblunsky coefficients. -/
