@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 public import Mathlib.Analysis.Matrix.Order
+import TauCeti.Basic.Real.Sign
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
 /-!
@@ -26,8 +26,6 @@ The map need not be completely positive: the transpose is positive and trace-pre
 
 ## Main results
 
-* `Matrix.PosSemidef.trace_mul_le_trace`: if `V` is positive semidefinite and `1 - T` is positive
-  semidefinite, then `Tr (T V) ≤ Tr V`.
 * `Matrix.PosSemidef.re_trace_cfc_abs_sub_le`: `‖A - B‖₁ ≤ Tr A + Tr B` for positive
   semidefinite `A` and `B`.
 * `TauCeti.re_trace_cfc_abs_map_le`: `‖Φ X‖₁ ≤ ‖X‖₁` for Hermitian `X` and every additive map
@@ -46,21 +44,6 @@ open scoped MatrixOrder ComplexOrder
 
 namespace Matrix
 
-section Field
-
-variable {K n : Type*} [Field K] [PartialOrder K] [StarRing K] [StarOrderedRing K] [Fintype n]
-  [DecidableEq n]
-
-/-- If `V` is positive semidefinite and `T ≤ 1` in the Loewner order, that is `1 - T` is positive
-semidefinite, then `Tr (T V) ≤ Tr V`. -/
-theorem PosSemidef.trace_mul_le_trace {T V : Matrix n n K} (hV : V.PosSemidef)
-    (hT : (1 - T).PosSemidef) : (T * V).trace ≤ V.trace := by
-  have h := hT.trace_conjTranspose_mul_mul_mul_nonneg hV 1
-  rwa [conjTranspose_one, Matrix.one_mul, Matrix.mul_one, sub_mul, Matrix.one_mul, trace_sub,
-    sub_nonneg] at h
-
-end Field
-
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
 /-- The trace norm of a difference of positive semidefinite matrices is at most the sum of their
@@ -68,18 +51,14 @@ traces: `Tr |A - B| ≤ Tr A + Tr B`. -/
 theorem PosSemidef.re_trace_cfc_abs_sub_le {A B : Matrix n n 𝕜} (hA : A.PosSemidef)
     (hB : B.PosSemidef) :
     RCLike.re (cfc (fun x : ℝ ↦ |x|) (A - B)).trace ≤ RCLike.re A.trace + RCLike.re B.trace := by
-  -- `|x| = s x * x` for the sign `s` with `s 0 = 1`, and `-1 ≤ s ≤ 1`.
-  set s : ℝ → ℝ := fun x ↦ if 0 ≤ x then 1 else -1 with hs
+  let s := Real.sign
   have hfin := (A - B).finite_real_spectrum
-  have hs1 : ∀ x, s x ≤ 1 := fun x ↦ by simp only [hs]; split_ifs <;> norm_num
-  have hs2 : ∀ x, -s x ≤ 1 := fun x ↦ by simp only [hs]; split_ifs <;> norm_num
+  have hs1 : ∀ x, s x ≤ 1 := fun x ↦ (le_abs_self _).trans (Real.abs_sign_le_one x)
+  have hs2 : ∀ x, -s x ≤ 1 := fun x ↦ (neg_le_abs _).trans (Real.abs_sign_le_one x)
   have habs : cfc (fun x : ℝ ↦ |x|) (A - B) = cfc s (A - B) * (A - B) := by
     have hfun : (fun x : ℝ ↦ |x|) = fun x ↦ s x * x := by
       funext x
-      simp only [hs]
-      split_ifs with hx
-      · rw [abs_of_nonneg hx, one_mul]
-      · rw [abs_of_neg (not_le.mp hx), neg_one_mul]
+      rw [mul_comm, Real.self_mul_sign]
     rw [hfun, cfc_mul s (fun x ↦ x) _ (hfin.continuousOn _) (hfin.continuousOn _),
       cfc_id' ℝ (A - B) (hA.isHermitian.sub hB.isHermitian).isSelfAdjoint]
   have hSA := (RCLike.le_iff_re_im.mp
@@ -108,24 +87,17 @@ theorem re_trace_cfc_abs_map_le (Φ : F) (hΦ : ∀ X, X.PosSemidef → (Φ X).P
     (hX : X.IsHermitian) :
     RCLike.re (cfc (fun x : ℝ ↦ |x|) (Φ X)).trace ≤
       RCLike.re (cfc (fun x : ℝ ↦ |x|) X).trace := by
-  -- Split `X = X₊ - X₋` into its positive and negative parts.
-  set P := cfc (fun x : ℝ ↦ x⁺) X with hP
-  set N := cfc (fun x : ℝ ↦ x⁻) X with hN
-  have hfin := X.finite_real_spectrum
-  have hPN : P - N = X := by
-    rw [hP, hN, ← cfc_sub _ _ X (hfin.continuousOn _) (hfin.continuousOn _)]
-    simp only [posPart_sub_negPart]
-    exact cfc_id' ℝ X hX.isSelfAdjoint
-  have habs : cfc (fun x : ℝ ↦ |x|) X = P + N := by
-    rw [hP, hN, ← cfc_add X _ _ (hfin.continuousOn _) (hfin.continuousOn _)]
-    simp only [posPart_add_negPart]
-  have hPpos : P.PosSemidef := nonneg_iff_posSemidef.mp (cfc_nonneg fun x _ ↦ posPart_nonneg x)
-  have hNpos : N.PosSemidef := nonneg_iff_posSemidef.mp (cfc_nonneg fun x _ ↦ negPart_nonneg x)
+  have hPN := CFC.posPart_sub_negPart X hX.isSelfAdjoint
+  have habs : cfc (fun x : ℝ ↦ |x|) X = X⁺ + X⁻ := by
+    rw [CFC.posPart_add_negPart X hX.isSelfAdjoint, CFC.abs_eq_cfc_norm X hX.isSelfAdjoint]
+    simp only [Real.norm_eq_abs]
+  have hPpos := nonneg_iff_posSemidef.mp (CFC.posPart_nonneg X)
+  have hNpos := nonneg_iff_posSemidef.mp (CFC.negPart_nonneg X)
   calc RCLike.re (cfc (fun x : ℝ ↦ |x|) (Φ X)).trace
-      = RCLike.re (cfc (fun x : ℝ ↦ |x|) (Φ P - Φ N)).trace := by rw [← map_sub, hPN]
-    _ ≤ RCLike.re (Φ P).trace + RCLike.re (Φ N).trace :=
-        (hΦ P hPpos).re_trace_cfc_abs_sub_le (hΦ N hNpos)
-    _ ≤ RCLike.re P.trace + RCLike.re N.trace := add_le_add (htr P hPpos) (htr N hNpos)
+      = RCLike.re (cfc (fun x : ℝ ↦ |x|) (Φ X⁺ - Φ X⁻)).trace := by rw [← map_sub, hPN]
+    _ ≤ RCLike.re (Φ X⁺).trace + RCLike.re (Φ X⁻).trace :=
+        (hΦ X⁺ hPpos).re_trace_cfc_abs_sub_le (hΦ X⁻ hNpos)
+    _ ≤ RCLike.re X⁺.trace + RCLike.re X⁻.trace := add_le_add (htr X⁺ hPpos) (htr X⁻ hNpos)
     _ = RCLike.re (cfc (fun x : ℝ ↦ |x|) X).trace := by rw [habs, trace_add, map_add]
 
 end TauCeti

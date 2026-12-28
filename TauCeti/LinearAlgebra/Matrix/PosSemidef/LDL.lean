@@ -333,6 +333,14 @@ theorem PosSemidef.trace_conjTranspose_mul_mul_mul_nonneg {U : Matrix m m K}
   exact Finset.sum_nonneg fun j _ ↦ Finset.sum_nonneg fun i _ ↦
     mul_nonneg (hd₂ j) (mul_nonneg (hd₁ i) (star_mul_self_nonneg _))
 
+/-- If `V` is positive semidefinite and `T ≤ 1` in the Loewner order, that is `1 - T` is positive
+semidefinite, then `Tr (T V) ≤ Tr V`. -/
+theorem PosSemidef.trace_mul_le_trace [DecidableEq n] {T V : Matrix n n K}
+    (hV : V.PosSemidef) (hT : (1 - T).PosSemidef) : (T * V).trace ≤ V.trace := by
+  have h := hT.trace_conjTranspose_mul_mul_mul_nonneg hV 1
+  rwa [conjTranspose_one, Matrix.one_mul, Matrix.mul_one, sub_mul, Matrix.one_mul, trace_sub,
+    sub_nonneg] at h
+
 /-- For positive semidefinite `U` and `V` over a star-ordered field with trivial star (such as
 `ℚ` or `ℝ`), the trace form `trace (Tᵀ * U * T * V)` is nonnegative. -/
 theorem PosSemidef.trace_transpose_mul_mul_mul_nonneg [TrivialStar K] {U : Matrix m m K}
