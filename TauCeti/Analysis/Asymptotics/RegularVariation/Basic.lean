@@ -59,7 +59,7 @@ and Tauberian theorems.
   `U (t x) ≤ C U t` for all large `t` and all such `x`
   (`TauCeti.IsRegularlyVarying.exists_pos_eventually_forall_mem_Icc_le_mul`), and
   `U (g i) / U (f i) → x ^ ρ` whenever `f i → ∞` and `g i / f i → x > 0`
-  (`TauCeti.IsRegularlyVarying.tendsto_div_of_tendsto_div`).
+  (`TauCeti.IsRegularlyVarying.tendsto_comp_div_of_tendsto_div`).
 
 ## Implementation notes
 
@@ -467,19 +467,29 @@ theorem IsRegularlyVarying.exists_pos_eventually_forall_mem_Icc_le_mul {ρ : ℝ
   rw [← div_le_iff₀ hUt]
   linarith
 
-/-- **Ratios at asymptotically proportional arguments.** If `U` is measurable and regularly varying
-with index `ρ`, then `U (g i) / U (f i) → x ^ ρ` along any filter on which `f i → ∞` and
-`g i / f i → x`, for `x > 0`. -/
-theorem IsRegularlyVarying.tendsto_div_of_tendsto_div {ρ : ℝ} {U : ℝ → ℝ} (hU : Measurable U)
+/-- **Ratios at asymptotically proportional arguments.** If `U` is measurable on a tail and
+regularly varying with index `ρ`, then `U (g i) / U (f i) → x ^ ρ` along any filter on which
+`f i → ∞` and `g i / f i → x`, for `x > 0`. -/
+theorem IsRegularlyVarying.tendsto_comp_div_of_tendsto_div {ρ : ℝ} {U : ℝ → ℝ}
+    (hU : ∃ b : ℝ, Measurable fun t : Ici b ↦ U t)
     (h : IsRegularlyVarying ρ U) {ι : Type*} {l : Filter ι} {f g : ι → ℝ} {x : ℝ} (hx : 0 < x)
     (hf : Tendsto f l atTop) (hgf : Tendsto (fun i ↦ g i / f i) l (𝓝 x)) :
     Tendsto (fun i ↦ U (g i) / U (f i)) l (𝓝 (x ^ ρ)) := by
-  have hunif := h.tendstoUniformlyOn hU (half_pos hx) (b := 2 * x)
+  obtain ⟨b, hb⟩ := hU
+  let V := fun t ↦ U (max b t)
+  have hV : Measurable V := hb.comp
+    (show Measurable (fun t : ℝ ↦ (⟨max b t, le_max_left b t⟩ : Ici b)) by fun_prop)
+  have he : U =ᶠ[atTop] V := by
+    filter_upwards [eventually_ge_atTop b] with t ht using by simp [V, max_eq_right ht]
+  have hg : Tendsto g l atTop := by
+    refine (hgf.pos_mul_atTop hx hf).congr' ?_
+    filter_upwards [hf.eventually_gt_atTop 0] with i hi using div_mul_cancel₀ _ hi.ne'
+  have hunif := (h.congr he).tendstoUniformlyOn hV (half_pos hx) (b := 2 * x)
   have hx' : Icc (x / 2) (2 * x) ∈ 𝓝 x := Icc_mem_nhds (half_lt_self hx) (by linarith)
   refine ((hunif.comp_tendsto hf).tendsto_comp
     (Real.continuousAt_rpow_const x ρ (Or.inl hx.ne')).continuousWithinAt
     (by rwa [nhdsWithin_eq_nhds.2 hx'])).congr' ?_
-  filter_upwards [hf.eventually_gt_atTop 0] with i hi
-  simp [mul_div_cancel₀ _ hi.ne']
+  filter_upwards [hf.eventually_gt_atTop 0, hf.eventually he, hg.eventually he] with i hi hfi hgi
+  simp [mul_div_cancel₀ _ hi.ne', hfi, hgi]
 
 end TauCeti

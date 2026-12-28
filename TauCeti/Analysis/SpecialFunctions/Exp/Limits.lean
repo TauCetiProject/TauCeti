@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Topology.Algebra.Group.Order
 
 /-!
 # Limits of the real exponential
@@ -124,5 +125,23 @@ theorem exists_mul_exp_neg_div_add_exp_neg_sqrt_le (C : ℝ) {c δ ε : ℝ} (hc
       · simpa only [one_mul, neg_mul] using hD _ ((le_div_iff₀ hu₀).mpr hDv)
       · simpa only [one_mul, neg_mul] using hD _ (le_sqrt_of_sq_le hsq)
     _ = ε := by field_simp [hM.ne']; ring
+
+/-- The substitution `x = exp (-1/y)` parametrizes approach to `1` from below. -/
+theorem map_exp_neg_inv_atTop :
+    map (fun y : ℝ ↦ exp (-y⁻¹)) atTop = 𝓝[<] 1 := by
+  have hp : exp ⁻¹' Set.Iio 1 = Set.Iio 0 := Set.ext fun _ ↦ exp_lt_one_iff
+  have h := isOpenEmbedding_exp.map_nhdsWithin_preimage_eq (Set.Iio 1) 0
+  rw [hp, exp_zero] at h
+  change map (exp ∘ Neg.neg ∘ Inv.inv) (atTop : Filter ℝ) = _
+  rw [← map_map, ← map_map, Filter.map_inv, inv_atTop₀, Filter.map_neg,
+    Filter.neg_nhdsGT, neg_zero, h]
+
+/-- At infinity, `1 / (1 - exp (-1/y))` grows like `y`. -/
+theorem tendsto_inv_one_sub_exp_neg_inv_div_atTop :
+    Tendsto (fun y ↦ (1 - exp (-y⁻¹))⁻¹ / y) atTop (𝓝 1) := by
+  have hd := ((tendsto_exp_mul_sub_one_div (-1)).comp
+    (tendsto_inv_atTop_nhdsGT_zero.mono_right (nhdsGT_le_nhdsNE 0))).neg.inv₀ (by norm_num)
+  simpa only [Function.comp_apply, neg_one_mul, neg_div', neg_sub, inv_div', neg_neg,
+    inv_inv, inv_one] using hd
 
 end Real

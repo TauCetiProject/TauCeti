@@ -10,6 +10,7 @@ import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
+import TauCeti.Order.Filter.AtTopBot
 
 /-!
 # Regularly varying sequences
@@ -147,7 +148,8 @@ theorem IsRegularlyVarying.tendsto_div_of_natCeil (h : IsRegularlyVarying ρ fun
     rw [Real.zero_rpow hρ.ne']
     exact h.tendsto_div_of_natCeil_of_zero hρ hn hmn
   · -- The case `r > 0`, by the uniform convergence theorem.
-    simpa using h.tendsto_div_of_tendsto_div (measurable_from_nat.comp Nat.measurable_ceil) hr'
+    simpa using h.tendsto_comp_div_of_tendsto_div
+      ⟨0, (measurable_from_nat.comp Nat.measurable_ceil).comp measurable_subtypeVal⟩ hr'
       (tendsto_natCast_atTop_atTop.comp hn) hmn
 
 /-- **Potter's bound for a regularly varying sequence.** If `a` is regularly varying with index `ρ`,
@@ -163,20 +165,19 @@ theorem IsRegularlyVarying.eventually_forall_le_mul_rpow_mul_of_natCeil
   rw [max_eq_left (Real.rpow_le_rpow_of_exponent_le hmn (by linarith)), add_sub_cancel] at this
   exact (div_le_iff₀ (hpos n hn)).1 this
 
-/-- **Sequences against a regularly varying normalisation.** If `G` is measurable and regularly
-varying, then `a n / G n → d` as `n → ∞` if and only if `a ⌊y⌋₊ / G y → d` as `y → ∞` through
-the reals. -/
-theorem IsRegularlyVarying.tendsto_comp_natFloor_div_iff {G : ℝ → ℝ} (hGm : Measurable G)
+/-- **Sequences against a regularly varying normalisation.** If `G` is measurable on a tail
+and regularly varying, then `a n / G n → d` as `n → ∞` if and only if `a ⌊y⌋₊ / G y → d` as
+`y → ∞` through the reals. -/
+theorem IsRegularlyVarying.tendsto_comp_natFloor_div_iff {G : ℝ → ℝ}
+    (hGm : ∃ b : ℝ, Measurable fun t : Set.Ici b ↦ G t)
     (hG : IsRegularlyVarying ρ G) {d : ℝ} :
     Tendsto (fun y : ℝ ↦ a ⌊y⌋₊ / G y) atTop (𝓝 d) ↔
       Tendsto (fun n : ℕ ↦ a n / G n) atTop (𝓝 d) := by
-  refine ⟨fun h ↦ by simpa [Function.comp_def] using h.comp tendsto_natCast_atTop_atTop,
-    fun h ↦ ?_⟩
   -- `G ⌊y⌋₊ ~ G y`, by the uniform convergence theorem.
   have hequiv : (fun y : ℝ ↦ G ⌊y⌋₊) ~[atTop] G := isEquivalent_of_tendsto_one <| by
     simpa [Pi.div_def] using
-      hG.tendsto_div_of_tendsto_div hGm one_pos tendsto_id tendsto_nat_floor_div_atTop
-  exact (IsEquivalent.refl.div hequiv).tendsto_nhds_iff.1
-    (h.comp tendsto_nat_floor_atTop)
+      hG.tendsto_comp_div_of_tendsto_div hGm one_pos tendsto_id tendsto_nat_floor_div_atTop
+  rw [← tendsto_comp_natFloor_iff (R := ℝ)]
+  exact (IsEquivalent.refl.div hequiv).tendsto_nhds_iff.symm
 
 end TauCeti
