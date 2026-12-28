@@ -161,8 +161,7 @@ theorem specializedTranspose_specializedK (y : Y) :
 theorem specializedTranspose_specializedToralBinomial (y : Y) (c : ℤ) (n : ℕ) :
     specializedTranspose D R (specializedToralBinomial D R y c n) =
       op (specializedToralBinomial D R y c n) := by
-  rw [specializedToralBinomial_def, specializedTranspose_tmul]
-  exact congrArg (fun x => op (1 ⊗ₜ x)) (Subtype.ext (by simp))
+  simp [specializedTranspose_apply]
 
 /-- The anti-involution `τ` fixes the toral binomial `[Kᵢ; 0 choose n]`, taken in the parameter
 `vᵢ`. -/
@@ -170,8 +169,10 @@ theorem specializedTranspose_specializedToralBinomial (y : Y) (c : ℤ) (n : ℕ
 theorem specializedTranspose_specializedSimpleToralBinomial (i : ι) (n : ℕ) :
     specializedTranspose D R (specializedSimpleToralBinomial D R i n) =
       op (specializedSimpleToralBinomial D R i n) := by
-  rw [specializedSimpleToralBinomial_def, specializedTranspose_tmul]
-  exact congrArg (fun x => op (1 ⊗ₜ x)) (Subtype.ext (by simp [simpleToralBinomial_def]))
+  simpa only [specializedTranspose_apply,
+    specializedChevalleyInvolution_specializedSimpleToralBinomial,
+    specializedReverse_specializedSimpleToralBinomial, unop_op] using
+    specializedReverse_unop_specializedReverse (specializedSimpleToralBinomial D R i n)
 
 /-- The anti-involution `τ` fixes every toral generator. -/
 @[simp]

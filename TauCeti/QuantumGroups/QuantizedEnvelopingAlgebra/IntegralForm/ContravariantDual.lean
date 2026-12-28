@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.TwistedDual
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Transpose
 
+import TauCeti.LinearAlgebra.Submodule.Vanishing
+
 /-!
 # The contravariant dual of a module over a specialized integral form
 
@@ -32,6 +34,15 @@ dual of the linear forms that vanish on `M_λ` for every `λ ≠ μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.contravariantDualPiece_piece_eq`: if `M` is graded by the
   `M_μ`, then the piece at `μ` is the piece of degree `-μ` of the graded dual
   `TauCeti.InternalGrading.dualPiece`.
+* `TauCeti.QuantizedEnvelopingAlgebra.smul_eq_smul_of_mem_contravariantDualPiece`: if the `M_λ` span
+  `M`, and `τ(u)` preserves them and acts on `M_μ` by the scalar `c`, then `u` acts by `c` on the
+  piece at `μ`.
+
+## Provenance
+
+The proof of `smul_eq_smul_of_mem_contravariantDualPiece` follows the one for the dual formed with
+the antipode on Tau Ceti main, `TauCeti.BialgebraModule.smul_eq_smul_of_mem_map_dual_piece`. The two
+share the lemma `Submodule.comp_eq_smul_of_iSup_eq_top`.
 
 ## References
 
@@ -46,7 +57,7 @@ public section
 
 noncomputable section
 
-open LaurentPolynomial
+open LaurentPolynomial MulOpposite
 
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
@@ -88,5 +99,19 @@ theorem contravariantDualPiece_piece_eq [DecidableEq X] (G : InternalGrading R M
   simp only [mem_contravariantDualPiece, Submodule.mem_comap, InternalGrading.mem_dualPiece_iff,
     neg_neg, LinearEquiv.coe_toLinearMap, GradedModuleCat.TwistedDual.toDual_apply]
   exact ⟨fun h ν m hm hν => h ν hν m hm, fun h ν hν m hm => h ν m hm hν⟩
+
+/-- Let the submodules `M_λ` span `M`, and let `τ(u) = u'`. If `u'` acts on `M_μ` by the scalar `c`
+and maps `M_λ` into itself for every `λ ≠ μ`, then `u` acts by `c` on the linear forms in the
+contravariant dual that vanish on `M_λ` for every `λ ≠ μ`. -/
+theorem smul_eq_smul_of_mem_contravariantDualPiece [Module (IntegralFormBaseChange D R) M]
+    [IsScalarTower R (IntegralFormBaseChange D R) M] {w : X → Submodule R M} (hw : ⨆ ν, w ν = ⊤)
+    {u u' : IntegralFormBaseChange D R} (hu : specializedTranspose D R u = op u') {μ : X} {c : R}
+    (hc : ∀ m ∈ w μ, u' • m = c • m) (hp : ∀ ν ≠ μ, ∀ m ∈ w ν, u' • m ∈ w ν)
+    {φ : ContravariantDual D R M} (hφ : φ ∈ contravariantDualPiece D w μ) : u • φ = c • φ := by
+  have h := Submodule.comp_eq_smul_of_iSup_eq_top (T := Algebra.lsmul R R M u')
+    (φ := GradedModuleCat.TwistedDual.toDual _ M φ) hw
+    (by simpa using mem_contravariantDualPiece.1 hφ) hc hp
+  ext m
+  simpa [hu] using LinearMap.congr_fun h m
 
 end TauCeti.QuantizedEnvelopingAlgebra

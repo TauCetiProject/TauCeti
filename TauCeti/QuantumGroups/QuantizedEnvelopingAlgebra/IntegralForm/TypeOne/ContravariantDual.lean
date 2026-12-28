@@ -43,29 +43,7 @@ open LaurentPolynomial MulOpposite
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D : CartanDatum ι X Y}
-  {M : Type*} [AddCommGroup M]
-
-section Scalar
-
-variable {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R] [Module R M]
-  [Module (IntegralFormBaseChange D R) M] [IsScalarTower R (IntegralFormBaseChange D R) M]
-
-/-- If `u` is fixed by `τ`, acts on `M_μ` by the scalar `c` and preserves every `M_λ`, then it acts
-by `c` on the linear forms that vanish on `M_λ` for every `λ ≠ μ`, if the `M_λ` span `M`. -/
-private theorem smul_eq_smul_of_mem_contravariantDualPiece {w : X → Submodule R M}
-    (hw : ⨆ μ, w μ = ⊤) {u : IntegralFormBaseChange D R}
-    (hu : specializedTranspose D R u = op u) {μ : X} {c : R} (hc : ∀ m ∈ w μ, u • m = c • m)
-    (hp : ∀ ν, ∀ m ∈ w ν, u • m ∈ w ν) {φ : ContravariantDual D R M}
-    (hφ : φ ∈ contravariantDualPiece D w μ) : u • φ = c • φ := by
-  have h := Submodule.comp_eq_smul_of_iSup_eq_top (T := Algebra.lsmul R R M u)
-    (φ := GradedModuleCat.TwistedDual.toDual _ M φ) hw
-    (by simpa using mem_contravariantDualPiece.1 hφ) hc fun ν _ => hp ν
-  ext m
-  simpa [hu] using LinearMap.congr_fun h m
-
-end Scalar
-
-variable {k : Type*} [Field k] [Algebra ℤ[T;T⁻¹] k] [Module k M]
+  {k : Type*} [Field k] [Algebra ℤ[T;T⁻¹] k] {M : Type*} [AddCommGroup M] [Module k M]
   [Module (IntegralFormBaseChange D k) M] [IsScalarTower k (IntegralFormBaseChange D k) M]
 
 /-- **The weight laws pass to the contravariant dual**: let `M` be the sum of subspaces `M_μ` that
@@ -75,15 +53,16 @@ these spaces need not span the contravariant dual. -/
 theorem SatisfiesWeightLaws.contravariantDual {w : X → Submodule k M}
     (h : SatisfiesWeightLaws D M w) (hw : ⨆ μ, w μ = ⊤) :
     SatisfiesWeightLaws D (ContravariantDual D k M) (contravariantDualPiece D w) where
-  k_smul hφ y := smul_eq_smul_of_mem_contravariantDualPiece hw (by simp)
-    (fun _ hm => h.k_smul hm y)
-    (fun ν _ hm => h.k_smul hm y ▸ (w ν).smul_mem _ hm) hφ
-  toralBinomial_smul hφ y c n := smul_eq_smul_of_mem_contravariantDualPiece hw (by simp)
+  k_smul hφ y := smul_eq_smul_of_mem_contravariantDualPiece hw (specializedTranspose_specializedK y)
+    (fun _ hm => h.k_smul hm y) (fun ν _ _ hm => h.k_smul hm y ▸ (w ν).smul_mem _ hm) hφ
+  toralBinomial_smul hφ y c n := smul_eq_smul_of_mem_contravariantDualPiece hw
+    (specializedTranspose_specializedToralBinomial y c n)
     (fun _ hm => h.toralBinomial_smul hm y c n)
-    (fun ν _ hm => h.toralBinomial_smul hm y c n ▸ (w ν).smul_mem _ hm) hφ
-  simpleToralBinomial_smul hφ i n := smul_eq_smul_of_mem_contravariantDualPiece hw (by simp)
+    (fun ν _ _ hm => h.toralBinomial_smul hm y c n ▸ (w ν).smul_mem _ hm) hφ
+  simpleToralBinomial_smul hφ i n := smul_eq_smul_of_mem_contravariantDualPiece hw
+    (specializedTranspose_specializedSimpleToralBinomial i n)
     (fun _ hm => h.simpleToralBinomial_smul hm i n)
-    (fun ν _ hm => h.simpleToralBinomial_smul hm i n ▸ (w ν).smul_mem _ hm) hφ
+    (fun ν _ _ hm => h.simpleToralBinomial_smul hm i n ▸ (w ν).smul_mem _ hm) hφ
   dividedE_smul_mem {μ φ} hφ i r := mem_contravariantDualPiece.2 fun ν hν m hm => by
     rw [GradedModuleCat.TwistedDual.smul_apply, AlgEquiv.toAlgHom_apply,
       specializedTranspose_specializedDividedE, unop_op]
