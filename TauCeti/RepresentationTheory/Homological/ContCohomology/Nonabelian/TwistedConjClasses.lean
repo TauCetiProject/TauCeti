@@ -53,8 +53,9 @@ maximal unramified extension of a local field `E`, `φ` is Frobenius, `A` is the
 * `TauCeti.NonabelianH1.exists_twistedNorm_eq_one_and_mk_eq_toTwistedConjClasses`: if `Γ` is compact
   and `A` is discrete, each value of the map is the class of some `b` with
   `b * τ b * ⋯ * τ^(r - 1) b = 1` for some `r ≠ 0`.
-* `TauCeti.NonabelianH1.mem_range_toTwistedConjClasses_iff`: under these hypotheses and the one on
-  the orders of `φ` in finite quotients, the image of the map.
+* `TauCeti.NonabelianH1.mem_range_toTwistedConjClasses_iff`: under the hypotheses of
+  `TauCeti.NonabelianH1.toTwistedConjClasses_injective` and the one on the orders of `φ` in finite
+  quotients, the image of the map consists of the classes of all such `b`.
 * `TauCeti.NonabelianH1.toTwistedConjClasses_map`: naturality in `Γ`, `A` and `B`.
 
 ## References

@@ -67,8 +67,9 @@ injectivity of inflation then gives the identity, composition, and injectivity l
   inflated from the quotient by an open normal subgroup.
 * `TauCeti.NonabelianH1.Cocycle.exists_openNormalSubgroup_forall_apply_eq_one`: for `G` compact,
   finitely many cocycles with discrete coefficients are trivial on one open normal subgroup.
-* `TauCeti.NonabelianH1.Cocycle.exists_forall_apply_pow_eq_one`: they are trivial on a common
-  positive power of a given element, also if the group operations of `G` are not continuous.
+* `TauCeti.NonabelianH1.Cocycle.exists_forall_apply_pow_eq_one`: for `G` compact, finitely many
+  cocycles with discrete coefficients are trivial on a common positive power of a given element.
+  The group operations of `G` need not be continuous.
 
 ## References
 

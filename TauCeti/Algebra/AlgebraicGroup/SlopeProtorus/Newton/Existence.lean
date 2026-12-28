@@ -39,7 +39,8 @@ slope decomposition of the regular representation, which is infinite-dimensional
 * `newtonHom_eq_unitBialgHom_comp_counitBialgHom_iff_slopeSpace_eq_top` in the namespace
   `TauCeti.MaxUnramifiedCompletion`: `ν_b` is trivial exactly when the slope space of slope `0` of
   the regular representation is everything.
-* `TauCeti.MaxUnramifiedCompletion.eq_newtonHom`: this determines `ν_b`.
+* `TauCeti.MaxUnramifiedCompletion.eq_newtonHom`: `ν_b` is the only homomorphism for which
+  the functions of slope `q` on `G_{Breve E}` have weight `q`, for every `q`.
 * `TauCeti.MaxUnramifiedCompletion.newtonHom_apply_of_mem`: `ν_b` sends a function `x` of slope `q`
   to `ε(x) [q]`.
 * `TauCeti.MaxUnramifiedCompletion.newtonHom_mapDomain_apply`,

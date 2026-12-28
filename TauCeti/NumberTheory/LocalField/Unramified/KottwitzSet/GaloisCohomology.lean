@@ -48,8 +48,8 @@ of finite type over `E`.
 * `TauCeti.MaxUnramifiedCompletion.nonabelianH1ToKottwitzSet_injective`: the map is injective.
 * `TauCeti.MaxUnramifiedCompletion.mem_range_nonabelianH1ToKottwitzSet_iff`: the image of the map.
 * `exists_twistedNorm_eq_one_and_mk_eq_nonabelianH1ToKottwitzSet` in the namespace
-  `TauCeti.MaxUnramifiedCompletion`: one inclusion of this description, for an action which need not
-  be continuous.
+  `TauCeti.MaxUnramifiedCompletion`: each value of the map is the class of some `b` with
+  `b * σ b * ⋯ * σ^(r - 1) b = 1` for some `r ≠ 0`, also if the action is not continuous.
 * `TauCeti.MaxUnramifiedCompletion.mapDomain_nonabelianH1ToKottwitzSet`: naturality in `G`.
 * `TauCeti.MaxUnramifiedCompletion.isOfFinOrder_nonabelianH1ToKottwitzSetHom`: for commutative `G`,
   the values of the map have finite order.

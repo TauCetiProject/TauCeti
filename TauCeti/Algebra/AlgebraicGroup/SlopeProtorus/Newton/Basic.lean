@@ -66,9 +66,11 @@ field; see `TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence`.
   for `ν_b`, and conversely.
 * `TauCeti.SlopeProtorus.hasNewtonSlopes_of_forall_mem_weightSpace_newtonHom`: the weights of a
   basis of weight vectors for `ν_b` are the Newton slopes.
-* `TauCeti.SlopeProtorus.eq_newtonHom`: this determines `ν_b`.
+* `TauCeti.SlopeProtorus.eq_newtonHom`: `ν_b` is the only homomorphism for which the functions of
+  slope `q` on `G_L` have weight `q`, for every `q`.
 * `TauCeti.SlopeProtorus.newtonHom_mapDomain_apply`, `TauCeti.SlopeProtorus.newtonHom_comp_map`:
   `ν_b` is functorial in the group.
+* `TauCeti.SlopeProtorus.newtonHom_pow`: `ν_{b ^ n} = n ν_b` if the group is commutative.
 * `TauCeti.SlopeProtorus.newtonHom_mapValue_rTensor`: `ν_b` is natural in the field `L`. In
   particular `ν_{σ(b)} = σ(ν_b)`.
 * `TauCeti.SlopeProtorus.exists_monoidAlgebraBaseChange_eq_newtonHom_iff`: if `E` is the fixed field
