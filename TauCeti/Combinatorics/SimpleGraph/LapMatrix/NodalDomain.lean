@@ -20,9 +20,9 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 # Nodal domain theorems for graph Laplacians
 
 This file proves three bounds on the number of nodal domains of an eigenvector of the Laplacian
-of a finite simple graph: the strong and the weak nodal domain theorems of Davies, Leydold and
-Stadler, and Fiedler's nodal domain theorem. The strong nodal domain theorem is proved for every
-generalized Laplacian of the graph.
+of a finite simple graph: the strong and the weak nodal domain theorems of Davies, Gladwell,
+Leydold and Stadler, and Fiedler's nodal domain theorem. The strong nodal domain theorem is proved
+for every generalized Laplacian of the graph.
 
 ## The strong nodal domain theorem
 
@@ -73,23 +73,25 @@ A *weak nodal domain* of `ψ` is a vertex set that is maximal among the sets ind
 subgraph on which `ψ x ψ y ≥ 0` for all `x` and `y` (`SimpleGraph.IsWeakNodalDomain`). Two weak
 nodal domains meet only at vertices where `ψ` vanishes, and on a connected graph every weak nodal
 domain of a nonzero `ψ` contains a vertex where `ψ` does not vanish. The weak nodal domain theorem
-of Davies, Leydold and Stadler says that if `L ψ = θ ψ` on a connected graph, then `ψ` has at
-most `1 + m` weak nodal domains, where `m` is the number of Laplacian eigenvalues less than `θ`,
-counted with multiplicity (`SimpleGraph.ncard_weakNodalDomains_le`). Connectedness is needed: on
-two disjoint copies of `K₂`, the vector `(1, -1, 1, -1)` is an eigenvector for `2` with four weak
+of Davies, Gladwell, Leydold and Stadler says that if `L ψ = θ ψ` on a connected graph, then `ψ`
+has at most `1 + m` weak nodal domains, where `m` is the number of Laplacian eigenvalues less than
+`θ`, counted with multiplicity (`SimpleGraph.ncard_weakNodalDomains_le`). Connectedness is needed:
+on two disjoint copies of `K₂`, the vector `(1, -1, 1, -1)` is an eigenvector for `2` with four weak
 nodal domains, while only two eigenvalues are less than `2`.
 
 For `ψ ≠ 0` the restrictions of `ψ` to its weak nodal domains span a space `W` whose dimension is
 their number, and as for strong nodal domains the Laplacian form is at most `θ` times the squared
 norm on `W`. Hence the dimension of `W` is at most `m` plus the dimension of the eigenvectors for
-`θ` in `W` (`Matrix.IsHermitian.finrank_le_card_eigenvalues₀_lt_add_finrank_inf_eigenspace`). An
-eigenvector `a ψ` for `θ` in `W`, with `a` constant on each domain, makes the remainder of the
-form vanish, so `a` agrees at the ends of every edge along which `ψ` changes sign. At a vertex `z`
-where `ψ` vanishes, the neighbours where `ψ` is positive lie in one domain and those where it is
-negative lie in another, and comparing the equations of `ψ` and of `a ψ` at `z` shows that the two
-domains carry the same coefficient (Lemma 2 of Davies, Leydold and Stadler). On a connected graph
-`a` is therefore constant, the eigenvectors for `θ` in `W` are the multiples of `ψ`, and the
-dimension of `W` is at most `1 + m`.
+`θ` in `W` (`Matrix.IsHermitian.finrank_le_card_eigenvalues₀_lt_add_finrank_inf_eigenspace`). For
+`a` constant on each domain, the Laplacian form at `a ψ` is `θ ‖a ψ‖²` plus the remainder
+`∑_{xy ∈ E} (a_x - a_y)² ψ_x ψ_y` (`SimpleGraph.mul_dotProduct_mulVec_lapMatrix_mul`). An
+eigenvector `a ψ` for `θ` in `W` makes this remainder vanish, so `a` agrees at the ends of every
+edge along which `ψ` changes sign. At a vertex `z` where `ψ` vanishes, the neighbours where `ψ` is
+positive lie in one domain and those where it is negative lie in another, and comparing the
+equations of `ψ` and of `a ψ` at `z` shows that the two domains carry the same coefficient
+(Lemma 2 of Davies, Gladwell, Leydold and Stadler). On a connected graph `a` is therefore
+constant, the eigenvectors for `θ` in `W` are the multiples of `ψ`, and the dimension of `W` is at
+most `1 + m`.
 
 ## References
 
@@ -260,17 +262,18 @@ theorem IsGeneralizedLaplacian.strongNodalDomainCount_le {M : Matrix V V ℝ}
   -- and the form of `M` is at most `θ` times the squared norm on it.
   have h := hM.isHermitian.finrank_le_card_eigenvalues₀_le
     (W := LinearMap.range (G.domainSpan ψ)) (θ := θ) ?_
-  · rwa [LinearMap.finrank_range_of_inj (G.domainSpan_injective ψ),
+  · rw [strongNodalDomainCount_def]
+    rwa [LinearMap.finrank_range_of_inj (G.domainSpan_injective ψ),
       Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card, Nat.card_sum,
       ← hM.isHermitian.card_eigenvalues_eq_card_eigenvalues₀ (· ≤ θ), Fintype.card_subtype] at h
   · rintro _ ⟨α, rfl⟩
     simpa only [star_trivial, RCLike.re_to_real, domainSpan_apply] using
       hM.mul_dotProduct_mulVec_mul_le hψ fun _ _ hxy hp ↦ G.domainCoeff_eq_of_adj α hxy hp
 
-/-- **The strong nodal domain theorem** (Davies, Leydold and Stadler). If `L ψ = θ ψ` for the
-Laplacian `L` of `G`, then the number of strong nodal domains of `ψ`, the connected components of
-the subgraphs induced on `{ψ > 0}` and on `{ψ < 0}`, is at most the number of Laplacian
-eigenvalues at most `θ`, counted with multiplicity. -/
+/-- **The strong nodal domain theorem** (Davies, Gladwell, Leydold and Stadler). If `L ψ = θ ψ`
+for the Laplacian `L` of `G`, then the number of strong nodal domains of `ψ`, the connected
+components of the subgraphs induced on `{ψ > 0}` and on `{ψ < 0}`, is at most the number of
+Laplacian eigenvalues at most `θ`, counted with multiplicity. -/
 theorem card_strongNodalDomains_le {ψ : V → ℝ} {θ : ℝ} (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ) :
     Nat.card (G.induce {v | 0 < ψ v}).ConnectedComponent +
         Nat.card (G.induce {v | ψ v < 0}).ConnectedComponent ≤
@@ -466,7 +469,7 @@ end Spectral
 
 section Weak
 
-/-- **A weak nodal domain of `ψ`** (Davies, Leydold and Stadler, Definition 1): a set of
+/-- **A weak nodal domain of `ψ`** (Davies, Gladwell, Leydold and Stadler, Definition 1): a set of
 vertices maximal among those that induce a connected subgraph and on which `ψ` takes no two
 values of opposite strict signs. Unlike a strong nodal domain, a weak nodal domain may contain
 vertices where `ψ` vanishes, and two weak nodal domains may meet at such vertices. -/
@@ -675,10 +678,10 @@ private theorem dotProduct_mulVec_lapMatrix_weakDomainSpan_le (hψ : G.lapMatrix
   exact G.isGeneralizedLaplacian_lapMatrix.mul_dotProduct_mulVec_mul_le hψ fun _ _ hxy hp ↦ by
     simp only [Function.comp_apply, weakDomainOf_eq_of_adj hxy hp]
 
-/-- **Lemma 2 of Davies, Leydold and Stadler, at a vertex.** Let `a ψ`, with `a` the coefficients
-of the weak nodal domains, be an eigenvector for `θ` like `ψ`, and let `z`, with `ψ z = 0`, lie in
-two distinct weak nodal domains `D` and `D'`. If `z` has a neighbour `w` in `D` with `ψ w ≠ 0`,
-then `D` and `D'` carry the same coefficient. -/
+/-- **Lemma 2 of Davies, Gladwell, Leydold and Stadler, at a vertex.** Let `a ψ`, with `a` the
+coefficients of the weak nodal domains, be an eigenvector for `θ` like `ψ`, and let `z`, with
+`ψ z = 0`, lie in two distinct weak nodal domains `D` and `D'`. If `z` has a neighbour `w` in `D`
+with `ψ w ≠ 0`, then `D` and `D'` carry the same coefficient. -/
 private theorem eq_of_mem_of_adj (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ) {α : G.WeakNodalDomain ψ → ℝ}
     (hα : G.lapMatrix ℝ *ᵥ G.weakDomainSpan ψ α = θ • G.weakDomainSpan ψ α)
     {D D' : G.WeakNodalDomain ψ} (hDD' : D ≠ D') {z w : V} (hzD : z ∈ (D : Set V))
@@ -719,9 +722,9 @@ private theorem eq_of_mem_of_adj (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ) {α
     · simp only [mul_self_pos.mpr hw, ↓reduceIte]
   linarith [(mul_eq_zero.mp hsum).resolve_right fun h ↦ by simp [h] at hpos]
 
-/-- **Lemma 2 of Davies, Leydold and Stadler.** On a connected graph, if `a ψ`, with `a` the
-coefficients of the weak nodal domains of a nonzero `ψ`, is an eigenvector for `θ` like `ψ`, then
-two weak nodal domains that meet carry the same coefficient. -/
+/-- **Lemma 2 of Davies, Gladwell, Leydold and Stadler.** On a connected graph, if `a ψ`, with
+`a` the coefficients of the weak nodal domains of a nonzero `ψ`, is an eigenvector for `θ` like
+`ψ`, then two weak nodal domains that meet carry the same coefficient. -/
 private theorem eq_of_mem_of_mem (hG : G.Connected) (hψ0 : ψ ≠ 0)
     (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ) {α : G.WeakNodalDomain ψ → ℝ}
     (hα : G.lapMatrix ℝ *ᵥ G.weakDomainSpan ψ α = θ • G.weakDomainSpan ψ α)
@@ -771,9 +774,9 @@ private theorem weakDomainSpan_mem_span (hG : G.Connected) (hψ0 : ψ ≠ 0)
   rw [weakDomainSpan_apply, Pi.smul_apply, smul_eq_mul, Pi.mul_apply,
     ← Reachable.apply_eq_apply hedge (hG.preconnected v v₀)]
 
-/-- **The weak nodal domain theorem** (Davies, Leydold and Stadler). If `L ψ = θ ψ` for the
-Laplacian `L` of a connected graph `G`, then `ψ` has at most `1 + m` weak nodal domains, where `m`
-is the number of Laplacian eigenvalues less than `θ`, counted with multiplicity. -/
+/-- **The weak nodal domain theorem** (Davies, Gladwell, Leydold and Stadler). If `L ψ = θ ψ`
+for the Laplacian `L` of a connected graph `G`, then `ψ` has at most `1 + m` weak nodal domains,
+where `m` is the number of Laplacian eigenvalues less than `θ`, counted with multiplicity. -/
 theorem ncard_weakNodalDomains_le (hG : G.Connected) (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ) :
     {D | G.IsWeakNodalDomain ψ D}.ncard ≤ 1 + #{i | G.lapEigenvalues i < θ} := by
   by_cases hψ0 : ψ = 0

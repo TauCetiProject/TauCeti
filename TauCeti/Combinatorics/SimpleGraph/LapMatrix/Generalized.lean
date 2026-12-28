@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Weighted
-import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Generalized Laplacians of a graph
