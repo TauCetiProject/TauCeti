@@ -284,25 +284,21 @@ private theorem exists_isUniversal_flat (hN : IsUnit (N : K)) :
       U.IsUniversal K ∧ Module.Flat K R := by
   -- the universal marking of the universal elliptic Weierstrass curve
   let E := Universal.EllipticRingOver K
-  obtain ⟨R, _, φ, U, -, hφ, hU, huniv⟩ := (Universal.ellipticCurveOver K).exists_universal_marking
-    (M := N) (by simpa using hN.map (algebraMap K E))
-  let : Algebra K R := (φ.comp (algebraMap K E)).toAlgebra
-  have hflat : (algebraMap K E).Flat := RingHom.flat_algebraMap_iff.mpr inferInstance
-  refine ⟨R, inferInstance, inferInstance, U, isUniversal_iff.mpr fun A _ _ X ↦ ?_,
-    RingHom.flat_algebraMap_iff.mp (hflat.comp hφ.flat)⟩
-  obtain ⟨χ, ⟨hχ, hX⟩, huniq⟩ := huniv A (X.curve.specializeEllipticOver K) X
+  obtain ⟨R, _, _, _, _, U, -, _, hU, huniv⟩ :=
+    (Universal.ellipticCurveOver K).exists_universal_marking (M := N) K
+      (by simpa using hN.map (algebraMap K E))
+  refine ⟨R, inferInstance, inferInstance, U, isUniversal_iff.mpr fun A _ _ X ↦ ?_, .trans K E R⟩
+  obtain ⟨χ, ⟨-, hX⟩, huniq⟩ := huniv A (X.curve.specializeEllipticOver K) X
     (X.curve.map_specializeEllipticOver K).symm
-  refine ⟨{ χ with commutes' := fun x ↦ (RingHom.congr_fun hχ _).trans (AlgHom.commutes _ x) }, hX,
-    fun f hf ↦ AlgHom.toRingHom_injective (huniq f ⟨?_, hf⟩)⟩
-  -- `f ∘ φ` is a homomorphism of `K`-algebras which carries the universal curve to `X.curve`
-  let φ' : E →ₐ[K] R := { φ with commutes' := fun _ ↦ rfl }
-  have hφ' : (φ' : E →+* R) = φ := AlgHom.toRingHom_mk _ _
-  have hg : (Universal.ellipticCurveOver K).map (f.comp φ' : E →+* A) = X.curve := by
-    rw [AlgHom.comp_toRingHom, hφ', ← WeierstrassCurve.map_map]
-    exact hU ▸ (U.map_curve _).symm.trans (congrArg curve hf)
-  have h := specializeEllipticOver_map_ellipticCurveOver (f.comp φ')
+  refine ⟨χ, hX, fun f hf ↦ huniq f ⟨?_, hf⟩⟩
+  -- `f` restricts to a homomorphism `g` which carries the universal curve to `X.curve`
+  let g : E →ₐ[K] A := f.comp (IsScalarTower.toAlgHom K E R)
+  have hg : (Universal.ellipticCurveOver K).map (g : E →+* A) = X.curve := by
+    rw [AlgHom.comp_toRingHom, IsScalarTower.coe_toAlgHom, ← WeierstrassCurve.map_map, ← hU,
+      ← map_curve, hf]
+  have h := specializeEllipticOver_map_ellipticCurveOver g
   simp only [hg] at h
-  rw [h, AlgHom.comp_toRingHom, hφ']
+  exact h.symm
 
 variable (K N) in
 /-- **The universal marked curve.** Let `N` be invertible in `K`. There is a universal `μ_N`-marked

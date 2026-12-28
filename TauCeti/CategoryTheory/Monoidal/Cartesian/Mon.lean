@@ -36,8 +36,6 @@ homomorphism.
   additive form is `CategoryTheory.isAddMonHom_iff_forall_zero_comp_add_comp`.
 * `CategoryTheory.isMonHom_mul` and `CategoryTheory.isMonHom_pow`: products and powers of
   homomorphisms into a commutative monoid object are homomorphisms.
-* `CategoryTheory.isMonHom_of_comp_mono`: a morphism is a homomorphism if its composite with a
-  monomorphic homomorphism is one.
 * `CategoryTheory.isMonHom_iff_mul_hom`: a morphism into a group object is a monoid homomorphism
   exactly when it is compatible with the multiplications.
 * `CategoryTheory.homMulEquivToProd`: the points of a product `M ⊗ N` of monoid objects are the
@@ -114,15 +112,6 @@ instance isMonHom_pow [BraidedCategory C] {M N : C} [MonObj M] [MonObj N] [IsCom
   induction n with
   | zero => rw [pow_zero]; infer_instance
   | succ n ih => rw [pow_succ]; infer_instance
-
-/-- A morphism whose composite with a monomorphic homomorphism is a homomorphism is itself a
-homomorphism. -/
-@[to_additive /-- A morphism whose composite with a monomorphic homomorphism of additive monoid
-objects is a homomorphism is itself a homomorphism. -/]
-theorem isMonHom_of_comp_mono {M N P : C} [MonObj M] [MonObj N] [MonObj P] (f : M ⟶ N) (g : N ⟶ P)
-    [IsMonHom g] [Mono g] [IsMonHom (f ≫ g)] : IsMonHom f :=
-  (isMonHom_iff_forall_one_comp_mul_comp _).mpr fun X ↦ ⟨by simp [← cancel_mono g], fun x y ↦ by
-    simp [← cancel_mono g, MonObj.mul_comp]⟩
 
 /-- A morphism from a monoid object to a group object is a monoid homomorphism as soon as it is
 compatible with the multiplications: compatibility with the units follows, since the image of the

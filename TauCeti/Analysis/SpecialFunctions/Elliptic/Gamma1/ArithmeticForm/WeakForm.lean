@@ -125,17 +125,12 @@ private theorem apply_eq_of_restrict_eq {d : ℕ} [NeZero d] (h : d ∣ N)
     restrict_muMarkedWeierstrassCurve, ← inv_smul_eq_iff, smul_smul] at hY
   -- the two curves are related by some `γ ∈ Γ₁(d)`, under which the avatar of `g` is invariant
   obtain ⟨γ, hγ, rfl, hC⟩ := exists_mem_Gamma1_of_smul_muMarkedWeierstrassCurve_eq hY
-  have hz := congrFun (hF γ hγ) z
-  rw [ModularForm.SL_slash_apply, analyticAvatar_apply, analyticAvatar_apply, mul_assoc,
-    mul_right_inj' (zpow_ne_zero _ two_pi_I_ne_zero)] at hz
+  have hz := (hg.slash_analyticAvatar_apply_of_smul_eq γ z (smul_inv_smul _ _)).symm.trans
+    (congrFun (hF γ hγ) z)
+  rw [analyticAvatar_apply, mul_right_inj' (zpow_ne_zero _ two_pi_I_ne_zero)] at hz
   have hw := hg.hasWeight (.of ℂ ℂ)
-  rw [← mul_inv_cancel_left C' C, hC, mul_smul, hw.apply_smul C', hw.apply_smul C', hw.apply_smul,
-    ← hz]
-  congr 1
-  have := denom_ne_zero γ z
-  simp only [Units.val_zpow_eq_zpow_val, Units.val_mk0, inv_zpow', neg_neg]
-  rw [zpow_neg]
-  field_simp
+  rw [← mul_inv_cancel_left C' C, hC, hw.apply_smul, ← hz, ← hw.apply_smul, mul_smul,
+    smul_inv_smul]
 
 -- The auxiliary level `4 * N + 1` is prime to `N`.
 private theorem coprime_four_mul_add_one (N : ℕ) : N.Coprime (4 * N + 1) := by

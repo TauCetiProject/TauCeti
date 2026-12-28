@@ -231,7 +231,8 @@ theorem analyticAvatar_restrict {d : ℕ} [NeZero d] (h : d ∣ N)
 
 /-- If rescaling by `(c z + d)⁻¹` carries `X` to `(E_{γ z}, α_{γ z})`, the translate of the avatar
 by `γ` is computed by the value at `X`. -/
-private theorem slash_apply_of_smul_eq (hf : IsWeakArithmeticForm k f) (γ : SL(2, ℤ)) (z : ℍ)
+theorem IsWeakArithmeticForm.slash_analyticAvatar_apply_of_smul_eq
+    (hf : IsWeakArithmeticForm k f) (γ : SL(2, ℤ)) (z : ℍ)
     {X : MuMarkedWeierstrassCurve ℂ N}
     (hX : (⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩ : VariableChange ℂ) • X =
       (γ • z).muMarkedWeierstrassCurve N) :
@@ -249,7 +250,7 @@ theorem IsWeakArithmeticForm.slash_analyticAvatar_apply (hf : IsWeakArithmeticFo
     (analyticAvatar k f ∣[k] γ) z = (2 * Real.pi * I) ^ (-k) *
       f (.of ℂ ℂ) (ofPoint (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
         ⟨_, mk_weierstrassPoint_denom_div_mem_exactOrder γ z⟩) := by
-  refine slash_apply_of_smul_eq hf γ z ?_
+  refine hf.slash_analyticAvatar_apply_of_smul_eq γ z ?_
   rw [muMarkedWeierstrassCurve_def, ← map_smul]
   exact congrArg _ (Subtype.ext (smul_mk_weierstrassPoint_denom_div N γ z))
 
@@ -257,7 +258,8 @@ theorem IsWeakArithmeticForm.slash_analyticAvatar_apply (hf : IsWeakArithmeticFo
 theorem IsWeakArithmeticForm.slash_analyticAvatar_eq_self_of_mem_Gamma1
     (hf : IsWeakArithmeticForm k f) {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 N) :
     analyticAvatar k f ∣[k] γ = analyticAvatar k f :=
-  funext fun z ↦ slash_apply_of_smul_eq hf γ z (smul_muMarkedWeierstrassCurve_of_mem_Gamma1 hγ z)
+  funext fun z ↦ hf.slash_analyticAvatar_apply_of_smul_eq γ z
+    (smul_muMarkedWeierstrassCurve_of_mem_Gamma1 hγ z)
 
 /-! ### The expansions of the avatar at the cusps -/
 

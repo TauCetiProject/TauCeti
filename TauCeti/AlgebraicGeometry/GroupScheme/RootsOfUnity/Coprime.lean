@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity
 import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity.FiniteFlat
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
+import TauCeti.CategoryTheory.Monoidal.Mon
 
 /-!
 # Homomorphisms out of `μ_{NM}` for coprime `N` and `M`

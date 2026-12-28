@@ -30,8 +30,9 @@ over a faithfully flat `A`-algebra `B`: glue `α` with a marking by `μ_M`, whic
 `A`-algebras, agree after passage to tensor products, so they come from one element of `A`. This
 element is the value at `(E, α)` of the descended form.
 
-Over an algebraically closed field `K` the descent condition need only be checked for marked curves
-over `K` itself (`IsWeakArithmeticForm.apply_eq_of_forall_apply_eq`).
+Over an algebraically closed field `K` in which `N` is invertible too, the descent condition need
+only be checked for marked curves over `K` itself
+(`IsWeakArithmeticForm.apply_eq_of_forall_apply_eq`).
 
 ## Main definitions
 
@@ -46,8 +47,8 @@ over `K` itself (`IsWeakArithmeticForm.apply_eq_of_forall_apply_eq`).
 * `TauCeti.weakArithmeticFormsRestrict_injective` and
   `TauCeti.mem_range_weakArithmeticFormsRestrict_iff`: the forms of level `N` are the forms of level
   `N * M` which satisfy the descent condition.
-* `TauCeti.IsWeakArithmeticForm.apply_eq_of_forall_apply_eq`: over an algebraically closed field the
-  descent condition may be checked at points.
+* `TauCeti.IsWeakArithmeticForm.apply_eq_of_forall_apply_eq`: over an algebraically closed field in
+  which `N` and `M` are nonzero the descent condition may be checked at points.
 
 ## References
 
@@ -127,13 +128,14 @@ theorem MuMarkedWeierstrassCurve.exists_restrict_eq_map (h : N.Coprime M) (hM : 
     (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) :
     ∃ (B : CommAlgCat.{u} K) (φ : A →ₐ[K] B) (Y : MuMarkedWeierstrassCurve B (N * M)),
       (φ : A →+* B).FaithfullyFlat ∧ Y.restrict (dvd_mul_right N M) = X.map φ := by
-  obtain ⟨B, _, φ, Z, -, hφ, hZ, -⟩ := X.curve.exists_universal_marking (M := M)
+  obtain ⟨B, _, _, _, _, Z, -, _, hZ, -⟩ := X.curve.exists_universal_marking (M := M) K
     (by simpa using hM.map (algebraMap K A))
-  let := (φ.comp (algebraMap K A)).toAlgebra
-  obtain ⟨Y, hY, -⟩ := MuMarkedWeierstrassCurve.exists_restrict_eq h (X.map φ) Z
-    ((X.map_curve φ).trans hZ.symm)
-  -- the ring homomorphism underlying the homomorphism of `K`-algebras given by `φ` is `φ`
-  exact ⟨.of K B, { φ with commutes' := fun _ ↦ rfl }, Y, hφ, hY⟩
+  obtain ⟨Y, hY, -⟩ := MuMarkedWeierstrassCurve.exists_restrict_eq h (X.map (algebraMap A B)) Z
+    ((X.map_curve _).trans hZ.symm)
+  refine ⟨.of K B, IsScalarTower.toAlgHom K A B, Y, ?_, ?_⟩
+  · rw [IsScalarTower.coe_toAlgHom]
+    exact RingHom.faithfullyFlat_algebraMap_iff.mpr ‹_›
+  · rw [hY, IsScalarTower.coe_toAlgHom]
 
 variable {g : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A (N * M) → A}
 
@@ -263,17 +265,11 @@ private theorem exists_universal_marking_isReduced (hM : (M : K) ≠ 0) (R : Com
       IsReduced R' ∧ Algebra.FiniteType K R' ∧ Z.curve = V.map ρ ∧
       ∀ (A : CommAlgCat.{u} K) (ψ : R →ₐ[K] A) (Z' : MuMarkedWeierstrassCurve A M),
         Z'.curve = V.map ψ → ∃ χ : R' →ₐ[K] A, χ.comp ρ = ψ ∧ Z.map χ = Z' := by
-  obtain ⟨R', _, ρ, Z, hρ, -, hZ, huniv⟩ := V.exists_universal_marking (M := M)
+  obtain ⟨R', _, _, _, _, Z, _, -, hZ, huniv⟩ := V.exists_universal_marking (M := M) K
     (by simpa using (IsUnit.mk0 _ hM).map (algebraMap K R))
-  algebraize [ρ, ρ.comp (algebraMap K R)]
-  -- the ring homomorphism underlying the homomorphism of `K`-algebras given by `ρ` is `ρ`, and
-  -- likewise for `χ` below
-  refine ⟨.of K R', { ρ with commutes' := fun _ ↦ rfl }, Z, isReduced_of_smooth R R',
-    .trans (S := R) ‹_› inferInstance, hZ, fun A ψ Z' hZ' ↦ ?_⟩
-  obtain ⟨χ, ⟨hχ, hZχ⟩, -⟩ := huniv A ψ Z' hZ'
-  exact ⟨{ χ with commutes' := fun x ↦
-    (RingHom.congr_fun hχ (algebraMap K R x)).trans (ψ.commutes x) },
-    AlgHom.ext fun x ↦ RingHom.congr_fun hχ x, hZχ⟩
+  exact ⟨.of K R', IsScalarTower.toAlgHom K R R', Z, isReduced_of_smooth R R',
+    .trans (S := R) ‹_› inferInstance, by rw [hZ, IsScalarTower.coe_toAlgHom],
+    fun A ψ Z' hZ' ↦ (huniv A ψ Z' hZ').exists⟩
 
 /-- **Dependence on the restricted marking only may be checked at points.** Let `K` be algebraically
 closed and `N` and `M` coprime and nonzero in `K`. If the value of a weak arithmetic modular form of

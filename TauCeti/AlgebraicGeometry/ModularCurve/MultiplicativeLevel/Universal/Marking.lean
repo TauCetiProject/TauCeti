@@ -18,10 +18,11 @@ Let `W` be an elliptic Weierstrass curve over a ring `A` in which `M` is inverti
 immersions of group schemes `μ_M ↪ W[M]` over `A`-algebras are represented by a finite étale
 surjective scheme over `Spec A`, as the multiplicative level problem is relatively representable
 (`ModuliProblem.multiplicativeLevelRelRepData`). This file states the result for marked Weierstrass
-curves: there are a faithfully flat étale homomorphism `A →+* B` and a `μ_M`-marking of the base
-change of `W` to `B` from which every `μ_M`-marking of every base change of `W` arises by base
-change along exactly one homomorphism of `A`-algebras. In particular `W` acquires a marking over a
-faithfully flat étale `A`-algebra.
+curves: there are a faithfully flat étale `A`-algebra `B` and a `μ_M`-marking of the base change of
+`W` to `B` from which every `μ_M`-marking of every base change of `W` arises by base change along
+exactly one homomorphism of `A`-algebras. In particular `W` acquires a marking over a faithfully
+flat étale `A`-algebra. If `A` is an algebra over a ring `K`, the homomorphisms may be taken to be
+homomorphisms of `K`-algebras.
 
 ## Main results
 
@@ -128,15 +129,17 @@ private theorem existsUnique_map_eq (P : (multiplicativeLevel (Spec (.of A)) M).
   exact AlgHom.toRingHom_injective (congrArg CommRingCat.Hom.hom (Spec.map_injective h))
 
 /-- **The universal marking of a Weierstrass curve.** Let `W` be an elliptic Weierstrass curve over
-a ring `A` in which `M` is invertible. There are a faithfully flat étale homomorphism `φ : A →+* B`
-and a `μ_M`-marked curve `Y` over `B` with underlying curve `W.map φ` such that every `μ_M`-marking
-of a base change `W.map ψ` is the base change of `Y` along exactly one homomorphism `χ` with
-`χ ∘ φ = ψ`. -/
-theorem exists_universal_marking (hM : IsUnit (M : A)) :
-    ∃ (B : Type u) (_ : CommRing B) (φ : A →+* B) (Y : MuMarkedWeierstrassCurve B M),
-      φ.Etale ∧ φ.FaithfullyFlat ∧ Y.curve = W.map φ ∧
-      ∀ (D : Type u) [CommRing D] (ψ : A →+* D) (Z : MuMarkedWeierstrassCurve D M),
-        Z.curve = W.map ψ → ∃! χ : B →+* D, χ.comp φ = ψ ∧ Y.map χ = Z := by
+a `K`-algebra `A` in which `M` is invertible. There are a faithfully flat étale `A`-algebra `B` and
+a `μ_M`-marked curve `Y` over `B` with underlying curve the base change of `W` such that every
+`μ_M`-marking of a base change `W.map ψ`, for a homomorphism `ψ : A →ₐ[K] D` of `K`-algebras, is the
+base change of `Y` along exactly one homomorphism `B →ₐ[K] D` which extends `ψ`. -/
+theorem exists_universal_marking (K : Type u) [CommRing K] [Algebra K A] (hM : IsUnit (M : A)) :
+    ∃ (B : Type u) (_ : CommRing B) (_ : Algebra A B) (_ : Algebra K B) (_ : IsScalarTower K A B)
+      (Y : MuMarkedWeierstrassCurve B M),
+      Algebra.Etale A B ∧ Module.FaithfullyFlat A B ∧ Y.curve = W.map (algebraMap A B) ∧
+      ∀ (D : Type u) [CommRing D] [Algebra K D] (ψ : A →ₐ[K] D) (Z : MuMarkedWeierstrassCurve D M),
+        Z.curve = W.map (ψ : A →+* D) → ∃! χ : B →ₐ[K] D,
+          χ.comp (IsScalarTower.toAlgHom K A B) = ψ ∧ Y.map (χ : B →+* D) = Z := by
   have hM' (b : Spec (.of A)) : (M : (Spec (.of A)).residueField b) ≠ 0 := by
     simpa using Scheme.intCast_residueField_ne_zero_of_isUnit (X := Spec (.of A)) (n := M)
       (by simpa using hM) b
@@ -148,9 +151,12 @@ theorem exists_universal_marking (hM : IsUnit (M : A)) :
   have : Surjective T.hom :=
     P.hasProperty_iff.mp (hasProperty_surjective_multiplicativeLevel hM' P) _
   have : IsAffine T.left := isAffine_of_isAffineHom T.hom
-  let e : Spec Γ(T.left, ⊤) ≅ T.left := T.left.isoSpec.symm
+  let B := Γ(T.left, ⊤)
+  let e : Spec B ≅ T.left := T.left.isoSpec.symm
   obtain ⟨φ, hφ⟩ := Spec.map_surjective (e.hom ≫ T.hom)
-  let : Algebra A Γ(T.left, ⊤) := φ.hom.toAlgebra
+  let : Algebra A B := φ.hom.toAlgebra
+  let : Algebra K B := .compHom B (algebraMap K A)
+  have : IsScalarTower K A B := .of_algebraMap_eq' rfl
   let β := multiplicativeLevelEquiv _ ((multiplicativeLevel _ M).map
     (W.toEllObjOverBaseChangeIso A e hφ.symm).hom.op (P.universal (W.toEllObjOver A)))
   have : IsMonHom β.val := β.property.1
@@ -160,18 +166,22 @@ theorem exists_universal_marking (hM : IsUnit (M : A)) :
     -- the subtype element which `levelStructure` builds from `β.val` is `β`
     rw [levelStructure]
     exact Equiv.symm_apply_apply _ _
-  refine ⟨Γ(T.left, ⊤), inferInstance, φ.hom, ⟨W.map φ.hom, β.val⟩, ?_, ?_, rfl, ?_⟩
+  refine ⟨B, inferInstance, inferInstance, inferInstance, inferInstance,
+    ⟨W.map (algebraMap A B), β.val⟩, ?_, ?_, rfl, ?_⟩
   · have : Etale (Spec.map φ) := by rw [hφ]; infer_instance
-    exact (HasRingHomProperty.Spec_iff (P := @Etale)).mp this
-  · refine (flat_and_surjective_SpecMap_iff φ).mp ?_
+    exact RingHom.etale_algebraMap.mp ((HasRingHomProperty.Spec_iff (P := @Etale)).mp this)
+  · refine RingHom.faithfullyFlat_algebraMap_iff.mp
+      ((flat_and_surjective_SpecMap_iff φ).mp ?_)
     rw [hφ]
     exact ⟨inferInstance, inferInstance⟩
-  · rintro D _ ψ ⟨V, γ⟩ rfl
-    -- the structure homomorphisms of `Γ(T.left, ⊤)` and `D` are `φ` and `ψ` by definition
-    let : Algebra A D := ψ.toAlgebra
+  · rintro D _ _ ψ ⟨V, γ⟩ rfl
+    -- the structure homomorphism of the `A`-algebra `D` is `ψ` by definition
+    let : Algebra A D := (ψ : A →+* D).toAlgebra
+    have : IsScalarTower K A D := .of_algebraMap_eq fun x ↦ (ψ.commutes x).symm
     obtain ⟨χ, hχ, huniq⟩ := W.existsUnique_map_eq P e hφ.symm hβ γ
-    refine ⟨χ, ⟨χ.comp_algebraMap, hχ⟩, fun χ' h ↦ ?_⟩
-    rw [← huniq { χ' with commutes' := RingHom.congr_fun h.1 } h.2]
-    exact (AlgHom.toRingHom_mk _ _).symm
+    refine ⟨χ.restrictScalars K, ⟨AlgHom.ext χ.commutes, hχ⟩, fun χ' h ↦ AlgHom.ext fun x ↦ ?_⟩
+    -- `χ'` is also a homomorphism of `A`-algebras, with the same values
+    exact DFunLike.congr_fun
+      (huniq { (χ' : B →+* D) with commutes' := DFunLike.congr_fun h.1 } h.2) x
 
 end WeierstrassCurve
