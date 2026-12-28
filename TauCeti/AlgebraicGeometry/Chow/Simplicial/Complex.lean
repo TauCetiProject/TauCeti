@@ -49,8 +49,9 @@ one is the fibre at `1` minus the fibre at `0`.
 * `Chow.coe_simplicialFace_zero` and `Chow.coe_simplicialFace_last`: the first face is the fibre at
   `1` of the first coordinate, and the last face is the fibre at `0` of the last one;
 * `Chow.simplicialCycleModule`: the simplicial abelian group of face-admissible cycles;
-* `Chow.simplicialCycleComplex`: Bloch's cycle complex;
-* `Chow.simplicialCycleComplexXZeroEquiv`: in degree zero it is the group of cycles on `X`.
+* `Chow.simplicialCycleComplex`: Bloch's cycle complex. Its term in degree zero is
+  `Chow.simplicialCycles X j 0`, identified with the group of cycles of dimension `j` on `X` by
+  `Chow.simplicialCyclesZeroEquiv`.
 
 ## References
 
@@ -366,18 +367,5 @@ lemma simplicialCycleComplex_d_one_apply [IsLocallyNoetherian X] (α : simplicia
       (simplicialFace k j 0 α - simplicialFace k j 1 α : simplicialCycles X j 0) :=
   (simplicialCycleComplex_d_apply k α).trans
     (by simp [Fin.sum_univ_two, sub_eq_add_neg] : (_ : simplicialCycles X j 0) = _)
-
-/-- In degree zero, Bloch's cycle complex is the group of cycles of dimension `j` on `X`. -/
-def simplicialCycleComplexXZeroEquiv (X : Scheme.{u}) [X.Over (Spec (.of k))]
-    [LocallyOfFiniteType (X ↘ Spec (.of k))] (j : ℤ) :
-    (simplicialCycleComplex k X j).X 0 ≃+ cyclesOfDimension X j :=
-  simplicialCyclesZeroEquiv X j
-
-/-- The identification in degree zero is that of `simplicialCyclesZeroEquiv`. -/
--- `simp` would otherwise first rewrite the degree-zero term in the type of the equivalence.
-@[simp↓]
-lemma simplicialCycleComplexXZeroEquiv_apply (α : simplicialCycles X j 0) :
-    simplicialCycleComplexXZeroEquiv k X j α = simplicialCyclesZeroEquiv X j α :=
-  (rfl)
 
 end TauCeti.AlgebraicGeometry.Chow
