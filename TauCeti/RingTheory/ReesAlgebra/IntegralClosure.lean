@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Ideal.IntegralClosure
 public import TauCeti.RingTheory.Nagata
+import Mathlib.RingTheory.Filtration
 import TauCeti.RingTheory.Polynomial.Nilpotent
 
 /-!
@@ -55,41 +56,32 @@ is `ℓ` such that `(I ^ (n + ℓ))‾ = I ^ n * (I ^ ℓ)‾` for every `n`. -/
 theorem exists_forall_integralClosure_pow_add_eq_of_finite
     [h : Module.Finite (reesAlgebra I) (_root_.integralClosure (reesAlgebra I) R[X])] :
     ∃ ℓ, ∀ n, (I ^ (n + ℓ)).integralClosure = I ^ n * (I ^ ℓ).integralClosure := by
-  classical
-  obtain ⟨s, hs⟩ := h
-  -- `ℓ` bounds the degrees of the generators
-  obtain ⟨ℓ, hℓ⟩ := (s.image fun g ↦ (g.val : R[X]).natDegree).exists_le
-  simp only [Finset.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] at hℓ
-  refine ⟨ℓ, fun n ↦ le_antisymm (fun c hc ↦ ?_) (pow_mul_integralClosure_pow_le I n ℓ)⟩
-  -- the elements whose coefficients past `ℓ` lie in the right-hand side form an `R[It]`-submodule
-  have key (f : _root_.integralClosure (reesAlgebra I) R[X]) :
-      ∀ n, (f : R[X]).coeff (n + ℓ) ∈ I ^ n * (I ^ ℓ).integralClosure := by
-    have hf : f ∈ Submodule.span (reesAlgebra I) (s : Set _) := hs ▸ Submodule.mem_top
-    induction hf using Submodule.span_induction with
-    | mem g hg =>
-      rintro (_ | n)
-      · simpa using (mem_integralClosure_reesAlgebra_iff I g).mp g.property ℓ
-      · rw [coeff_eq_zero_of_natDegree_lt (by have := hℓ g hg; omega)]
-        exact zero_mem _
-    | zero => simp
-    | add f g _ _ hf hg => exact fun n ↦ by simpa using add_mem (hf n) (hg n)
-    | smul a f _ hf =>
-      intro n
-      rw [Subalgebra.coe_smul, Subalgebra.smul_def, smul_eq_mul, coeff_mul]
-      refine Submodule.sum_mem _ fun ⟨i, j⟩ hij ↦ ?_
-      have hij : i + j = n + ℓ := Finset.mem_antidiagonal.mp hij
-      have ha : (a : R[X]).coeff i ∈ I ^ i := (mem_reesAlgebra_iff I _).mp a.property i
-      rcases le_total j ℓ with hj | hj
-      · obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le' hj
-        obtain rfl : i = n + e := by omega
-        have := mul_mem_mul ha ((mem_integralClosure_reesAlgebra_iff I f).mp f.property j)
-        rw [pow_add, mul_assoc] at this
-        exact mul_mono_right (pow_mul_integralClosure_pow_le I e j) this
-      · obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le' hj
-        obtain rfl : n = i + e := by omega
-        rw [pow_add, mul_assoc]
-        exact mul_mem_mul ha (hf e)
-  simpa using key ⟨_, mem_integralClosure_pow_iff_isIntegral_monomial.mp hc⟩ n
+  -- the integral closures of the powers form an `I`-filtration of `R`
+  let F : I.Filtration R :=
+    { N := fun n ↦ (I ^ n).integralClosure
+      mono := fun n ↦ integralClosure_mono (pow_le_pow_right n.le_succ)
+      smul_le := fun n ↦ by simpa [add_comm] using pow_mul_integralClosure_pow_le I 1 n }
+  -- its associated `R[It]`-module is the integral closure of `R[It]`
+  let e : PolynomialModule R R ≃ₗ[reesAlgebra I] R[X] :=
+    PolynomialModule.equivPolynomialSelf.restrictScalars (reesAlgebra I)
+  have hF : F.submodule.map e.toLinearMap =
+      (_root_.integralClosure (reesAlgebra I) R[X]).toSubmodule := by
+    ext f
+    rw [Submodule.mem_map_equiv, Subalgebra.mem_toSubmodule, mem_integralClosure_reesAlgebra_iff]
+    rfl
+  have hfg : F.submodule.FG := (Submodule.fg_map_iff e.toLinearMap e.injective).mp
+    (hF ▸ Module.Finite.iff_fg.mp h)
+  -- so it is generated in bounded degrees, that is, the filtration is stable
+  let G (n : ℕ) : Submodule (reesAlgebra I) (PolynomialModule R R) :=
+    Submodule.span _ (⋃ i ≤ n, PolynomialModule.single R i '' (F.N i : Set R))
+  have hG : Monotone G := fun _ _ hle ↦
+    Submodule.span_mono (Set.iUnion₂_mono' fun i hi ↦ ⟨i, hi.trans hle, subset_rfl⟩)
+  have hsup : ⨆ n, G n = F.submodule := by
+    rw [← Submodule.span_iUnion, ← F.submodule_span_single, Set.biUnion_le_eq_iUnion]
+  obtain ⟨n₀, hn₀⟩ := hfg.stabilizes_of_iSup_eq ⟨G, hG⟩ hsup
+  obtain ⟨ℓ, hℓ⟩ := Filtration.Stable.exists_pow_smul_eq
+    ⟨n₀, (F.submodule_eq_span_le_iff_stable_ge n₀).mp hn₀⟩
+  exact ⟨ℓ, fun n ↦ add_comm ℓ n ▸ hℓ n⟩
 
 /-- Over a Noetherian ring, if `(I ^ (n + k))‾ ≤ I ^ n` for every `n`, then the integral closure of
 the Rees algebra `R[It]` in `R[t]` is a finite `R[It]`-module: it lies in the `R[It]`-submodule of

@@ -83,9 +83,7 @@ theorem exists_forall_integralClosure_pow_add_le_of_forall_minimalPrimes [IsNoet
       omega
     have := hk P hP (n + l) (integralClosure_mono (pow_le_pow_right hle)
       (by simpa only [Ideal.map_pow] using mem_integralClosure_iff_forall_minimalPrimes.mp hx P hP))
-    rw [← Ideal.map_pow, ← mem_comap, comap_map_of_surjective' _ Quotient.mk_surjective,
-      mk_ker] at this
-    exact this
+    rwa [← Ideal.map_pow, mem_quotient_iff_mem_sup] at this
   -- Artin–Rees puts `c * x` into `c * I ^ n`, and `c` cancels
   have := hl n ⟨mem_span_singleton'.mpr ⟨x, mul_comm _ _⟩, hcx⟩
   rw [smul_eq_mul, mul_comm, mem_span_singleton_mul] at this
