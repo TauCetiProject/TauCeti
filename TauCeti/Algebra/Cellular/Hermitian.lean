@@ -123,9 +123,12 @@ the entrywise conjugate of that of `a`. -/
 theorem cellRep_eq_map_star {κ : A →+* A} (hsmul : ∀ (r : R) (a : A), κ (r • a) = star r • κ a)
     (hbasis : ∀ i, κ (c.basis i) = c.basis i) (μ : Λ) (a : A) :
     c.cellRep μ (κ a) = (c.cellRep μ a).map star := by
+  -- `κ` as a conjugate-linear map conjugates coordinates in the cellular basis.
+  let f : A →ₛₗ[starRingEnd R] A := { κ.toAddMonoidHom with map_smul' := hsmul }
+  have hf : ∀ x, f x = κ x := fun _ ↦ rfl
   ext u s
-  rw [cellRep_apply, Matrix.map_apply, cellRep_apply, ← hbasis ⟨μ, s, s⟩, ← map_mul, hbasis]
-  exact c.basis.repr_map_of_forall_map_eq { κ.toAddMonoidHom with map_smul' := hsmul } hbasis _ _
+  rw [cellRep_apply, Matrix.map_apply, cellRep_apply,
+    ← c.basis.repr_map_of_forall_map_eq f hbasis, hf, map_mul κ, hbasis]
 
 /-- **Invariance of the Hermitian cell form.** If the cell representation of `b` is the entrywise
 conjugate of that of `a`, then `⟨a • x, y⟩ = ⟨x, b* • y⟩`, where `b*` is the anti-involution of
