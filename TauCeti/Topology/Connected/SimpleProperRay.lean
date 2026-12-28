@@ -292,7 +292,8 @@ section Existence
 variable {X : Type*} [TopologicalSpace X] [T2Space X] [WeaklyLocallyCompactSpace X]
   [LocallyPathConnectedSpace X] [SigmaCompactSpace X]
 
-omit [T2Space X] [WeaklyLocallyCompactSpace X] [LocallyPathConnectedSpace X] [SigmaCompactSpace X] in
+omit [T2Space X] [WeaklyLocallyCompactSpace X] [LocallyPathConnectedSpace X]
+  [SigmaCompactSpace X] in
 /-- Transport an injective path to infinity along the closed inclusion of a closed subset. -/
 private lemma exists_injective_path_to_infty_of_isClosed {C : Set X} (hCclosed : IsClosed C)
     {q : C} (γC : Path (q : OnePoint C) ∞) (hγC : Function.Injective γC) :
