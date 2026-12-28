@@ -49,6 +49,8 @@ universal covering group of a Lie group.
 * `MonoidHom.IsCentralExtension`: `p : E →* G` is surjective with central kernel.
 * `MonoidHom.IsUniversalCentralExtension`: `p` is a central extension which maps uniquely over
   `G` to every central extension of `G` whose total group lies in a given universe.
+* `MonoidHom.IsUniversalCentralExtension.lift`: the unique homomorphism over `G` from a universal
+  central extension to a central extension of `G`.
 * `MonoidHom.CentralCover`: the group `[F, F] / [F, R]` of a homomorphism `π : F →* G` with
   kernel `R`, with its quotient map `MonoidHom.CentralCover.mk` and its projection
   `MonoidHom.CentralCover.projection` to `G`.
@@ -134,6 +136,63 @@ theorem IsUniversalCentralExtension.isPerfect {E : Type u} [Group E] {G : Type v
     simpa only [snd_comp_prod] using this
   rw [Group.isPerfect_def, ← Group.Abelianization.ker_of, hof]
   exact ker_one
+
+namespace IsUniversalCentralExtension
+
+section Lift
+
+variable {E : Type*} [Group E] {G : Type*} [Group G] {p : E →* G} {E' : Type w} [Group E']
+  {q : E' →* G}
+
+/-- The unique homomorphism over `G` from a universal central extension `p : E →* G` to a central
+extension `q : E' →* G` (`MonoidHom.IsUniversalCentralExtension.eq_lift`). -/
+noncomputable def lift (hp : p.IsUniversalCentralExtension.{w}) (hq : q.IsCentralExtension) :
+    E →* E' :=
+  (hp.existsUnique_comp_eq hq).exists.choose
+
+/-- The lift from a universal central extension `p` to a central extension `q` is a homomorphism
+over `G`. -/
+@[simp]
+theorem comp_lift (hp : p.IsUniversalCentralExtension.{w}) (hq : q.IsCentralExtension) :
+    q.comp (hp.lift hq) = p :=
+  (hp.existsUnique_comp_eq hq).exists.choose_spec
+
+/-- The value form of `MonoidHom.IsUniversalCentralExtension.comp_lift`: `q (lift z) = p z`. -/
+@[simp]
+theorem apply_lift (hp : p.IsUniversalCentralExtension.{w}) (hq : q.IsCentralExtension) (z : E) :
+    q (hp.lift hq z) = p z :=
+  DFunLike.congr_fun (comp_lift hp hq) z
+
+/-- **Uniqueness of the lift**: every homomorphism `f` over `G` from a universal central extension
+`p` to a central extension `q` is `MonoidHom.IsUniversalCentralExtension.lift`. -/
+theorem eq_lift (hp : p.IsUniversalCentralExtension.{w}) (hq : q.IsCentralExtension)
+    {f : E →* E'} (hf : q.comp f = p) : f = hp.lift hq :=
+  (hp.existsUnique_comp_eq hq).unique hf (comp_lift hp hq)
+
+/-- **Naturality of the lift**: a homomorphism `f : E' →* E''` over `G` of central extensions of
+`G` carries the lift to `E'` to the lift to `E''`. -/
+theorem comp_lift_of_comp_eq (hp : p.IsUniversalCentralExtension.{w}) (hq : q.IsCentralExtension)
+    {E'' : Type w} [Group E''] {q' : E'' →* G} (hq' : q'.IsCentralExtension) {f : E' →* E''}
+    (hf : q'.comp f = q) : f.comp (hp.lift hq) = hp.lift hq' :=
+  eq_lift hp hq' <| by rw [← comp_assoc, hf, comp_lift]
+
+/-- The value form of `MonoidHom.IsUniversalCentralExtension.comp_lift_of_comp_eq`: a
+homomorphism `f` over `G` of central extensions carries `lift z` to `lift z`. -/
+theorem apply_lift_of_comp_eq (hp : p.IsUniversalCentralExtension.{w}) (hq : q.IsCentralExtension)
+    {E'' : Type w} [Group E''] {q' : E'' →* G} (hq' : q'.IsCentralExtension) {f : E' →* E''}
+    (hf : q'.comp f = q) (z : E) : f (hp.lift hq z) = hp.lift hq' z :=
+  DFunLike.congr_fun (comp_lift_of_comp_eq hp hq hq' hf) z
+
+end Lift
+
+/-- The lift from a universal central extension `p` to itself is the identity. -/
+@[simp]
+theorem lift_self {E : Type w} [Group E] {G : Type*} [Group G] {p : E →* G}
+    (hp : p.IsUniversalCentralExtension.{w}) (hq : p.IsCentralExtension) :
+    hp.lift hq = MonoidHom.id E :=
+  (eq_lift hp hq (comp_id p)).symm
+
+end IsUniversalCentralExtension
 
 section Cover
 

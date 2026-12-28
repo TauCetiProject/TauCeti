@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.RingTheory.Flat.Basic
-public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp.Points
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
@@ -81,29 +81,6 @@ section Points
 
 variable (G H : CommGrp C)
 
-/-- Precomposition with `t : T' ⟶ T`, as an additive map from the `T`-valued points of a
-commutative group object `G` to its `T'`-valued points. -/
-noncomputable def pointsPrecomp {T T' : C} (t : T' ⟶ T) :
-    Additive (T ⟶ G.X) →+ Additive (T' ⟶ G.X) :=
-  MonoidHom.toAdditive ((yonedaMonObj G.X).map t.op).hom
-
-@[simp]
-theorem pointsPrecomp_apply {T T' : C} (t : T' ⟶ T) (f : Additive (T ⟶ G.X)) :
-    pointsPrecomp G t f = .ofMul (t ≫ f.toMul) :=
-  (rfl)
-
-variable {G H} in
-/-- Postcomposition with a homomorphism `φ : G ⟶ H`, as an additive map from the `T`-valued
-points of `G` to those of `H`. -/
-noncomputable def pointsPostcomp (φ : G ⟶ H) (T : C) :
-    Additive (T ⟶ G.X) →+ Additive (T ⟶ H.X) :=
-  MonoidHom.toAdditive (IsMonHom.monoidHom φ.hom.hom.hom T)
-
-@[simp]
-theorem pointsPostcomp_apply {φ : G ⟶ H} {T : C} (f : Additive (T ⟶ G.X)) :
-    pointsPostcomp φ T f = .ofMul (f.toMul ≫ φ.hom.hom.hom) :=
-  (rfl)
-
 /-- The underlying morphism `G.X ⟶ H.X` of a homomorphism of commutative group objects, as an
 additive map into the `G.X`-valued points of `H`. -/
 noncomputable def homPoints : (G ⟶ H) →+ Additive (G.X ⟶ H.X) where
@@ -128,8 +105,8 @@ noncomputable def mulDefect : Additive (G.X ⟶ H.X) →+ Additive (G.X ⊗ G.X 
 @[simp]
 theorem mulDefect_apply (f : Additive (G.X ⟶ H.X)) :
     mulDefect G H f = .ofMul (μ[G.X] ≫ f.toMul) - .ofMul (fst G.X G.X ≫ f.toMul) -
-      .ofMul (snd G.X G.X ≫ f.toMul) :=
-  (rfl)
+      .ofMul (snd G.X G.X ≫ f.toMul) := by
+  simp [mulDefect]
 
 /-- The homomorphisms `G ⟶ H` are exactly the morphisms `G.X ⟶ H.X` whose defect
 `μ ≫ f - fst ≫ f - snd ≫ f` vanishes. -/
@@ -160,7 +137,7 @@ noncomputable abbrev localizedYoneda : CommGrp C ⥤ Cᵒᵖ ⥤ ModuleCat.{max 
       map_id T := ModuleCat.hom_ext <| AlgebraTensorModule.ext fun d f ↦ by simp
       map_comp t t' := ModuleCat.hom_ext <| AlgebraTensorModule.ext fun d f ↦ by simp }
   map φ :=
-    { app T := ModuleCat.ofHom ((pointsPostcomp φ T.unop).toIntLinearMap.baseChange D)
+    { app T := ModuleCat.ofHom ((pointsPostcomp T.unop φ).toIntLinearMap.baseChange D)
       naturality T T' t := by
         ext1
         simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom]
@@ -200,20 +177,20 @@ theorem localizedYoneda_obj_map (G : CommGrp C) {T T' : Cᵒᵖ} (t : T ⟶ T') 
 /-- A homomorphism acts on localized Yoneda presheaves by base change of postcomposition. -/
 theorem localizedYoneda_map_app {G H : CommGrp C} (φ : G ⟶ H) (T : Cᵒᵖ) :
     ((localizedYoneda D).map φ).app T =
-      ModuleCat.ofHom ((pointsPostcomp φ T.unop).toIntLinearMap.baseChange D) :=
+      ModuleCat.ofHom ((pointsPostcomp T.unop φ).toIntLinearMap.baseChange D) :=
   (rfl)
 
 /-- The restriction maps of a localized Yoneda presheaf are precomposition on pure tensors. -/
 theorem localizedYoneda_obj_map_tmul (G : CommGrp C) {T T' : Cᵒᵖ} (t : T ⟶ T') (d : D)
     (f : Additive (T.unop ⟶ G.X)) :
-    (((localizedYoneda D).obj G).map t).hom (d ⊗ₜ f) = d ⊗ₜ .ofMul (t.unop ≫ f.toMul) :=
-  (rfl)
+    (((localizedYoneda D).obj G).map t).hom (d ⊗ₜ f) = d ⊗ₜ .ofMul (t.unop ≫ f.toMul) := by
+  simp
 
 /-- A homomorphism acts on localized Yoneda presheaves by postcomposition on pure tensors. -/
 theorem localizedYoneda_map_app_tmul {G H : CommGrp C} (φ : G ⟶ H) (T : Cᵒᵖ) (d : D)
     (f : Additive (T.unop ⟶ G.X)) :
-    (((localizedYoneda D).map φ).app T).hom (d ⊗ₜ f) = d ⊗ₜ .ofMul (f.toMul ≫ φ.hom.hom.hom) :=
-  (rfl)
+    (((localizedYoneda D).map φ).app T).hom (d ⊗ₜ f) = d ⊗ₜ .ofMul (f.toMul ≫ φ.hom.hom.hom) := by
+  simp
 
 instance : (localizedYoneda.{w} (C := C) D).Additive where
   map_add {G H φ ψ} := by
@@ -223,7 +200,7 @@ instance : (localizedYoneda.{w} (C := C) D).Additive where
     rw [← LinearMap.baseChange_add]
     congr 1
     ext f
-    simp [MonObj.comp_mul]
+    simp
 
 variable (D)
 

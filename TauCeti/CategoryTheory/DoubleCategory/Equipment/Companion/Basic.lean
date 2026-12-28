@@ -217,6 +217,17 @@ theorem unit_vcomp_vcomp_counit_of_counit
   rw [PseudoDoubleCategory.vcomp_assoc F₁.unit α F₂.counit (f₂₃ := u ≫ g) (g₂₃ := v), hα,
     F₁.unit_vcomp_counit_assoc, PseudoDoubleCategory.unitCell_comp f v hsq]
 
+/-- The unit of a companion `G` of `g`, the counit of `G` followed by the unit of a conjoint `V`
+of `v`, and the counit of `V` paste to the unit cell of `g ≫ v`. -/
+@[simp]
+theorem unit_vcomp_vcomp_counit_unit_vcomp_counit {b y' y : D}
+    {g : b ⟶ y'} {v : y' ⟶ y} {ψ : b ⟶ y} (hψ : g ≫ v = ψ) (G : Companion g) (V : Conjoint v) :
+    vcomp G.unit (vcomp (vcomp G.counit V.unit hψ (Category.id_comp _)) V.counit
+      (Category.comp_id ψ) (Category.id_comp v)) (Category.id_comp ψ) hψ = unitCell ψ := by
+  rw [PseudoDoubleCategory.vcomp_assoc G.counit V.unit V.counit (hf₂₃ := Category.comp_id v)
+      (hg₂₃ := Category.id_comp v) (hf' := hψ) (hg' := Category.id_comp v),
+    V.unit_vcomp_counit, G.unit_vcomp_counit_assoc, PseudoDoubleCategory.unitCell_comp g v hψ]
+
 /-- Slide a binding counit past the inverse right unitor and cancel the vertical zigzag. -/
 theorem unit_vcomp_rightUnitorInv_vcomp_hcomp_counit {a b : D} {f : a ⟶ b}
     (F : Companion f) :
@@ -586,6 +597,17 @@ theorem unit_vcomp_vcomp_counit_of_counit
       unitCell (u ≫ g) := by
   rw [PseudoDoubleCategory.vcomp_assoc F₁.unit α F₂.counit (f₂₃ := v) (g₂₃ := u ≫ g), hα,
     F₁.unit_vcomp_counit_assoc, PseudoDoubleCategory.unitCell_comp f v hsq]
+
+/-- The unit of a conjoint `F` of `f`, the counit of `F` followed by the unit of a companion `U`
+of `u`, and the counit of `U` paste to the unit cell of `f ≫ u`. -/
+@[simp]
+theorem unit_vcomp_vcomp_counit_unit_vcomp_counit {a x' x : D}
+    {f : a ⟶ x'} {u : x' ⟶ x} {φ : a ⟶ x} (hφ : f ≫ u = φ) (F : Conjoint f) (U : Companion u) :
+    vcomp F.unit (vcomp (vcomp F.counit U.unit (Category.id_comp _) hφ) U.counit
+      (Category.id_comp u) (Category.comp_id φ)) hφ (Category.id_comp φ) = unitCell φ := by
+  rw [PseudoDoubleCategory.vcomp_assoc F.counit U.unit U.counit (hf₂₃ := Category.id_comp u)
+      (hg₂₃ := Category.comp_id u) (hf' := Category.id_comp u) (hg' := hφ),
+    U.unit_vcomp_counit, F.unit_vcomp_counit_assoc, PseudoDoubleCategory.unitCell_comp f u hφ]
 
 /-- Slide a binding counit past the inverse left unitor and cancel the vertical zigzag. -/
 theorem unit_vcomp_leftUnitorInv_vcomp_hcomp_counit {a b : D} {f : a ⟶ b}

@@ -154,6 +154,36 @@ theorem isUnit_algebraMap_int_of_mem_nonZeroDivisors {R : Type*} [Ring R] [Algeb
 
 end TauCeti
 
+section InvertingTensor
+
+variable {R : Type*} [CommSemiring R] {M : Type*} [AddCommMonoid M] [Module R M]
+variable {S : Submonoid R} {B : Type*} [Semiring B] [Algebra R B]
+
+/-- If `s` becomes the unit `u` of `B`, then `b ⊗ x = (u⁻¹ b) ⊗ (s • x)` in `B ⊗[R] M`. -/
+theorem TensorProduct.tmul_eq_inv_mul_tmul_smul {s : R} {u : Bˣ}
+    (hu : algebraMap R B s = u) (b : B) (x : M) :
+    b ⊗ₜ[R] x = (↑u⁻¹ * b) ⊗ₜ[R] (s • x) := by
+  rw [← TensorProduct.smul_tmul, _root_.Algebra.smul_def, hu, Units.mul_inv_cancel_left]
+
+variable (hS : ∀ s ∈ S, IsUnit (algebraMap R B s))
+include hS
+
+/-- An `S`-torsion module vanishes after base change to any algebra in which every element of `S`
+becomes a unit. Unlike in `Submonoid.isTorsion'_iff_subsingleton_tensorProduct`, the algebra need
+not be a localization. -/
+theorem Module.IsTorsion'.subsingleton_tensorProduct (hM : Module.IsTorsion' M S) :
+    Subsingleton (B ⊗[R] M) := by
+  refine subsingleton_of_forall_eq 0 fun t ↦ ?_
+  induction t using TensorProduct.inductionOn with
+  | tmul b x =>
+    obtain ⟨⟨s, hs⟩, hsx⟩ := @hM x
+    rw [Submonoid.mk_smul] at hsx
+    obtain ⟨u, hu⟩ := hS s hs
+    rw [TensorProduct.tmul_eq_inv_mul_tmul_smul hu.symm, hsx, TensorProduct.tmul_zero]
+  | add x y hx hy => rw [hx, hy, add_zero]
+
+end InvertingTensor
+
 namespace LinearMap
 
 open Function
@@ -214,35 +244,6 @@ theorem baseChange_bijective_iff_injective_and_isTorsion'_coker [Module.IsTorsio
   · exact ⟨1, by rw [one_smul]; exact Subtype.ext (h (x.property.trans (map_zero f).symm))⟩
 
 end Localization
-
-section InvertingTensor
-
-variable {S : Submonoid R} {B : Type*} [Ring B] [Algebra R B]
-
-/-- If `s` becomes the unit `u` of `B`, then `b ⊗ x = (u⁻¹ b) ⊗ (s • x)` in `B ⊗[R] M`. -/
-theorem _root_.TensorProduct.tmul_eq_inv_mul_tmul_smul {s : R} {u : Bˣ}
-    (hu : algebraMap R B s = u) (b : B) (x : M) :
-    b ⊗ₜ[R] x = (↑u⁻¹ * b) ⊗ₜ[R] (s • x) := by
-  rw [← TensorProduct.smul_tmul, Algebra.smul_def, hu, ← mul_assoc, Units.mul_inv, one_mul]
-
-variable (hS : ∀ s ∈ S, IsUnit (algebraMap R B s))
-include hS
-
-/-- An `S`-torsion module vanishes after base change to any algebra in which every element of `S`
-becomes a unit. Unlike in `Submonoid.isTorsion'_iff_subsingleton_tensorProduct`, the algebra need
-not be a localization. -/
-theorem _root_.Module.IsTorsion'.subsingleton_tensorProduct (hM : Module.IsTorsion' M S) :
-    Subsingleton (B ⊗[R] M) := by
-  refine subsingleton_of_forall_eq 0 fun t ↦ ?_
-  induction t using TensorProduct.inductionOn with
-  | tmul b x =>
-    obtain ⟨⟨s, hs⟩, hsx⟩ := @hM x
-    rw [Submonoid.mk_smul] at hsx
-    obtain ⟨u, hu⟩ := hS s hs
-    rw [TensorProduct.tmul_eq_inv_mul_tmul_smul hu.symm, hsx, TensorProduct.tmul_zero]
-  | add x y hx hy => rw [hx, hy, add_zero]
-
-end InvertingTensor
 
 section Inverting
 

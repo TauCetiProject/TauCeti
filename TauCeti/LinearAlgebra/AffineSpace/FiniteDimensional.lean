@@ -19,13 +19,16 @@ an arbitrary division ring; no topology is needed. An affine subspace whose dire
 dimension one is the line `AffineSubspace.mk' p (k ∙ v)` through a point `p` in a nonzero
 direction `v` (`AffineSubspace.exists_eq_mk'_span_singleton`), whose points are the points
 `t • v +ᵥ p` (`AffineSubspace.mem_mk'_span_singleton_iff`), each for a single parameter `t`
-(`TauCeti.smul_vadd_left_injective`).
+(`TauCeti.smul_vadd_left_injective`). A set is contained in a line if and only if any three of its
+points are (`TauCeti.collinear_iff_forall_triple`).
 
 Adding a point outside its affine span to a nonempty set with a finite-dimensional vector span
 raises the dimension of the vector span by exactly one
 (`Set.Nonempty.finrank_vectorSpan_insert_of_notMem_affineSpan`). For a set of vectors whose affine
 span does not contain `0`, this says that the linear span has one more dimension than the affine
-span (`Set.Nonempty.finrank_span_eq_finrank_vectorSpan_add_one`).
+span (`Set.Nonempty.finrank_span_eq_finrank_vectorSpan_add_one`). Both hold without finiteness for
+the dimension as a cardinal (`Set.Nonempty.rank_vectorSpan_insert_of_notMem_affineSpan` and
+`Set.Nonempty.rank_span_eq_rank_vectorSpan_add_one`).
 
 `TauCeti.exists_affineBasis_range_eq_insert` extends a translated affine basis of the kernel of a
 linear functional by a transverse point to an affine basis of the ambient space.
@@ -98,18 +101,36 @@ section Insert
 
 variable {k V P : Type*} [DivisionRing k] [AddCommGroup V] [Module k V] [AffineSpace V P]
 
+/-- Adding a point outside its affine span to a nonempty set raises the dimension of the vector
+span, as a cardinal, by exactly one. -/
+theorem Set.Nonempty.rank_vectorSpan_insert_of_notMem_affineSpan {s : Set P} (hs : s.Nonempty)
+    {p : P} (hp : p ∉ _root_.affineSpan k s) :
+    Module.rank k (vectorSpan k (insert p s)) = Module.rank k (vectorSpan k s) + 1 := by
+  obtain ⟨q, hq⟩ := hs
+  have hq' : q ∈ _root_.affineSpan k s := _root_.subset_affineSpan k s hq
+  have hv : p -ᵥ q ∉ vectorSpan k s := by
+    rwa [← direction_affineSpan, AffineSubspace.vsub_right_mem_direction_iff_mem hq']
+  rw [← TauCeti.rank_sup_span_singleton_eq_add_one hv, sup_comm,
+    ← direction_affineSpan k (insert p s), ← affineSpan_insert_affineSpan,
+    AffineSubspace.direction_affineSpan_insert hq', direction_affineSpan]
+
 /-- Adding a point outside its affine span to a nonempty set with a finite-dimensional vector span
 raises the dimension of the vector span by exactly one. -/
 theorem Set.Nonempty.finrank_vectorSpan_insert_of_notMem_affineSpan {s : Set P} (hs : s.Nonempty)
     [FiniteDimensional k (vectorSpan k s)] {p : P} (hp : p ∉ _root_.affineSpan k s) :
     Module.finrank k (vectorSpan k (insert p s)) = Module.finrank k (vectorSpan k s) + 1 := by
-  obtain ⟨q, hq⟩ := hs
-  have hq' : q ∈ _root_.affineSpan k s := _root_.subset_affineSpan k s hq
-  have hv : p -ᵥ q ∉ vectorSpan k s := by
-    rwa [← direction_affineSpan, AffineSubspace.vsub_right_mem_direction_iff_mem hq']
-  rw [← TauCeti.finrank_sup_span_singleton_eq_add_one hv, sup_comm,
-    ← direction_affineSpan k (insert p s), ← affineSpan_insert_affineSpan,
-    AffineSubspace.direction_affineSpan_insert hq', direction_affineSpan]
+  apply Module.finrank_eq_of_rank_eq
+  rw [hs.rank_vectorSpan_insert_of_notMem_affineSpan hp, ← Module.finrank_eq_rank,
+    Nat.cast_add_one]
+
+/-- If the affine span of a nonempty set of vectors does not contain `0`, for example because a
+linear functional takes the value `1` on the set, then the linear span of the set has one more
+dimension, as a cardinal, than its affine span. -/
+theorem Set.Nonempty.rank_span_eq_rank_vectorSpan_add_one {s : Set V} (hs : s.Nonempty)
+    (h₀ : (0 : V) ∉ _root_.affineSpan k s) :
+    Module.rank k (Submodule.span k s) = Module.rank k (vectorSpan k s) + 1 := by
+  rw [← hs.rank_vectorSpan_insert_of_notMem_affineSpan h₀, ← direction_affineSpan k (insert 0 s),
+    affineSpan_insert_zero, Submodule.toAffineSubspace_direction]
 
 /-- If the affine span of a nonempty set of vectors does not contain `0`, for example because a
 linear functional takes the value `1` on the set, then the linear span of the set has one more
@@ -117,8 +138,8 @@ dimension than its affine span. The affine span is assumed to be finite-dimensio
 theorem Set.Nonempty.finrank_span_eq_finrank_vectorSpan_add_one {s : Set V} (hs : s.Nonempty)
     [FiniteDimensional k (vectorSpan k s)] (h₀ : (0 : V) ∉ _root_.affineSpan k s) :
     Module.finrank k (Submodule.span k s) = Module.finrank k (vectorSpan k s) + 1 := by
-  rw [← hs.finrank_vectorSpan_insert_of_notMem_affineSpan h₀, ← direction_affineSpan k (insert 0 s),
-    affineSpan_insert_zero, Submodule.toAffineSubspace_direction]
+  apply Module.finrank_eq_of_rank_eq
+  rw [hs.rank_span_eq_rank_vectorSpan_add_one h₀, ← Module.finrank_eq_rank, Nat.cast_add_one]
 
 end Insert
 
@@ -134,6 +155,20 @@ variable {k V P : Type*} [DivisionRing k] [AddCommGroup V] [Module k V] [AffineS
 theorem smul_vadd_left_injective {v : V} (hv : v ≠ 0) (p : P) :
     Function.Injective fun t : k ↦ t • v +ᵥ p :=
   (vadd_right_injective p).comp (smul_left_injective k hv)
+
+/-- A set of points is collinear if and only if any three of its points are collinear. -/
+theorem collinear_iff_forall_triple {s : Set P} :
+    Collinear k s ↔ ∀ p₁ ∈ s, ∀ p₂ ∈ s, ∀ p₃ ∈ s, Collinear k {p₁, p₂, p₃} := by
+  refine ⟨fun h p₁ h₁ p₂ h₂ p₃ h₃ ↦ h.subset (by simp [insert_subset_iff, h₁, h₂, h₃]), fun h ↦ ?_⟩
+  rcases s.subsingleton_or_nontrivial with hs | ⟨p₁, h₁, p₂, h₂, hne⟩
+  · rcases hs.eq_empty_or_singleton with rfl | ⟨p, rfl⟩
+    · exact collinear_empty k P
+    · exact collinear_singleton k p
+  refine (collinear_iff_of_mem h₁).2 ⟨p₂ -ᵥ p₁, fun p₃ h₃ ↦ ?_⟩
+  have hmem : p₃ ∈ line[k, p₁, p₂] := (h p₁ h₁ p₂ h₂ p₃ h₃).mem_affineSpan_of_mem_of_ne
+    (by simp) (by simp) (by simp) hne
+  obtain ⟨r, rfl⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.1 hmem
+  exact ⟨r, AffineMap.lineMap_apply _ _ _⟩
 
 end Line
 
