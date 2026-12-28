@@ -76,6 +76,8 @@ of `u` as the variable that shifts the mean.
   `TauCeti.integrableOn_wienerMeasure_iff_add_right` and
   `TauCeti.setIntegral_wienerMeasure_eq_add_right`: change of variables for the translation by such
   a shift, over an arbitrary set of paths.
+* `TauCeti.Probability.IsCameronMartinShift.setIntegral_Ioc`: the integral of the velocity over
+  `(s, t]` is `h t - h s`.
 * `TauCeti.Probability.IsCameronMartinShift.ae_eq`: the velocity is unique up to a null set.
 * `TauCeti.Probability.IsCameronMartinShift.continuousOn`: a shift is continuous on `[0, T]`.
 * `TauCeti.Probability.exists_isCameronMartinShift_iff`: a function is a Cameron–Martin shift for
@@ -203,6 +205,15 @@ theorem inner_toLp (hh : IsCameronMartinShift T h u) (t : ℝ≥0) :
       hh.memLp.toLp u⟫ = h (min t T) := by
   rw [inner_indicatorConstLp_Iic_timeMeasure, hh.eq_integral _ (min_le_right t T)]
   exact integral_congr_ae (ae_mono (timeMeasure_mono (min_le_right t T)) hh.memLp.coeFn_toLp)
+
+/-- For `s ≤ t ≤ T` the integral of the velocity over `(s, t]` is the increment `h t - h s` of the
+shift. -/
+theorem setIntegral_Ioc (hh : IsCameronMartinShift T h u) {s t : ℝ≥0} (hst : s ≤ t) (ht : t ≤ T) :
+    ∫ r in Ioc s t, u r ∂timeMeasure T = h t - h s := by
+  have hi : Integrable u (timeMeasure T) := hh.memLp.integrable one_le_two
+  rw [← Iic_sdiff_Iic, setIntegral_sdiff measurableSet_Iic hi.integrableOn (Iic_subset_Iic.2 hst),
+    timeMeasure_restrict_Iic, timeMeasure_restrict_Iic, min_eq_left ht, min_eq_left (hst.trans ht),
+    ← hh.eq_integral t ht, ← hh.eq_integral s (hst.trans ht)]
 
 /-- The velocity of a Cameron–Martin shift is unique up to a Lebesgue null set. -/
 theorem ae_eq (hh : IsCameronMartinShift T h u) (hh' : IsCameronMartinShift T h v) :

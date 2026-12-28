@@ -104,6 +104,14 @@ theorem simpleToralBinomial_def (i : ι) (m : ℕ) :
 @[simp] theorem simpleToralBinomial_zero (i : ι) : simpleToralBinomial D q i 0 = 1 :=
   toralBinomial_zero D q _ _ _
 
+/-- Transporting along an equality of parameters sends `[K_y; c choose m]_u` to
+`[K_y; c choose m]_u`. -/
+theorem cast_toralBinomial {q₁ q₂ : K} (h : q₁ = q₂) (u : K) (y : Y) (c : ℤ) (m : ℕ) :
+    AlgEquiv.cast (R := K) (A := QuantizedEnvelopingAlgebra D) h (toralBinomial D q₁ u y c m) =
+      toralBinomial D q₂ u y c m := by
+  subst h
+  rfl
+
 /-- The product formula for `[K_y; c choose m]_u`, one factor at a time. -/
 theorem toralBinomial_succ (u : K) (y : Y) (c : ℤ) (m : ℕ) :
     toralBinomial D q u y c (m + 1) = toralBinomial D q u y c m *
