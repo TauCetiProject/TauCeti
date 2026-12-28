@@ -573,6 +573,64 @@ theorem rank_firstJetMatrix_eq_of_isUnit_submatrix {K S : Type*} [Field K] [Char
   le_antisymm ((rank_firstJetMatrix_le _ d).trans ht)
     (le_rank_firstJetMatrix_of_isUnit_submatrix P d e c h)
 
+/-- **Integer witnesses for forms killed by first jets.** Let `P` be a configuration with natural
+coordinates, and suppose that the first-jet matrix of `P` in degree `d` has a square submatrix,
+with columns at monomials of degree exactly `d` and as many rows `e k` as there are such monomials,
+that is invertible over some field `S`, for instance `ZMod p` for a prime `p`. Then over every field
+`K` of characteristic zero, a form of degree `d` whose first-jet entries at the rows `e k` vanish
+is zero. -/
+theorem eq_zero_of_isUnit_submatrix_firstJetMatrix {K S : Type*} [Field K] [CharZero K] [Field S]
+    [Fintype σ] (P : ι → σ → ℕ) {d t : ℕ} (ht : t = (Fintype.card σ).multichoose d)
+    (e : Fin t → ι × Option σ) (c : Fin t → {s : σ →₀ ℕ // s.degree ≤ d})
+    (hc : ∀ k, (c k : σ →₀ ℕ).degree = d)
+    (h : IsUnit ((firstJetMatrix (fun i j ↦ (P i j : S)) d).submatrix e c))
+    {f : restrictTotalDegree σ K d} (hf : (f : MvPolynomial σ K).IsHomogeneous d)
+    (hjet : ∀ k, firstJetMap (fun i j ↦ (P i j : K)) d f (e k).1 (e k).2 = 0) : f = 0 := by
+  classical
+  -- The submatrix over `K` has rank `t`, by the integer rank witness, so its columns are linearly
+  -- independent.
+  have hrank := Matrix.le_rank_map_intCast_of_isUnit_submatrix (K := K) (S := S)
+    ((firstJetMatrix (fun i j ↦ (P i j : ℤ)) d).submatrix e c) id id
+    (by rwa [Matrix.submatrix_id_id, ← Matrix.submatrix_map, map_firstJetMatrix_intCast])
+  rw [← Matrix.submatrix_map, map_firstJetMatrix_intCast] at hrank
+  have hcols :
+      LinearIndependent K ((firstJetMatrix (fun i j ↦ (P i j : K)) d).submatrix e c).col := by
+    have := ((firstJetMatrix (fun i j ↦ (P i j : K)) d).submatrix e c).rank_le_card_width
+    rw [Fintype.card_fin] at this
+    rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank, Matrix.finrank_span_range_col,
+      Fintype.card_fin]
+    omega
+  -- The first jets at the rows `e k` form a linear map on the forms of degree `d`.
+  have hle : homogeneousSubmodule σ K d ≤ restrictTotalDegree σ K d := fun g hg ↦
+    (mem_restrictTotalDegree _ _ _).2 (IsHomogeneous.totalDegree_le hg)
+  let ψ : homogeneousSubmodule σ K d →ₗ[K] Fin t → K := LinearMap.pi fun k ↦
+    LinearMap.proj (e k).2 ∘ₗ LinearMap.proj (e k).1 ∘ₗ firstJetMap (fun i j ↦ (P i j : K)) d ∘ₗ
+      Submodule.inclusion hle
+  -- It sends the monomial `X ^ c k` to the column `k` of the invertible submatrix.
+  let m : Fin t → homogeneousSubmodule σ K d := fun k ↦
+    ⟨monomial (c k : σ →₀ ℕ) 1, isHomogeneous_monomial 1 (hc k)⟩
+  have hψm : ψ ∘ m = ((firstJetMatrix (fun i j ↦ (P i j : K)) d).submatrix e c).col := by
+    funext k k'
+    have hm : Submodule.inclusion hle (m k) = basisRestrictTotalDegree σ K d (c k) :=
+      Subtype.ext (coe_basisRestrictTotalDegree (R := K) d (c k)).symm
+    simp [ψ, hm, firstJetMap_basisRestrictTotalDegree]
+  have hli : LinearIndependent K (ψ ∘ m) := hψm ▸ hcols
+  -- Hence the range of `ψ` has dimension `t`, the dimension of its source, and `ψ` is injective.
+  have hrange : t ≤ Module.finrank K (LinearMap.range ψ) := by
+    calc t = Module.finrank K (Submodule.span K (Set.range (ψ ∘ m))) := by
+          rw [finrank_span_eq_card hli, Fintype.card_fin]
+      _ ≤ _ := Submodule.finrank_mono (Submodule.span_le.2 (Set.range_comp_subset_range m ψ))
+  have hker := ψ.finrank_range_add_finrank_ker
+  rw [finrank_homogeneousSubmodule_eq_multichoose, ← ht] at hker
+  have hψ : LinearMap.ker ψ = ⊥ := Submodule.finrank_eq_zero.1 (by omega)
+  have hincl : Submodule.inclusion hle ⟨f, hf⟩ = f := Subtype.ext (Submodule.coe_inclusion hle _)
+  have hf' : (⟨f, hf⟩ : homogeneousSubmodule σ K d) ∈ LinearMap.ker ψ := by
+    rw [LinearMap.mem_ker]
+    funext k
+    simpa [ψ, hincl] using hjet k
+  rw [hψ, Submodule.mem_bot] at hf'
+  exact Subtype.ext (by simpa using congrArg Subtype.val hf')
+
 end NatCast
 
 section Univariate
