@@ -39,6 +39,8 @@ and defect `1`, where `|C_p| = p`.
   `blockDefect p e = d`; `TauCeti.blockDefect_zero`: `0` has defect `0`.
 * `TauCeti.card_eq_pow_blockDefect`: every defect group of a primitive idempotent of `R[G]^G` has
   order `p ^ blockDefect p e`.
+* `TauCeti.factorization_index_eq_sub_blockDefect`: the exponent of `p` in the index of such a
+  defect group is `a - blockDefect p e`, where `|G|_p = p ^ a`.
 * `TauCeti.blockDefect_eq_zero_iff`: the defect is `0` exactly when `1` is a defect group.
 * `TauCeti.blockDefect_le`: the defect of any `e ∈ R[G]` is at most the exponent of `p` in `|G|`.
 * `TauCeti.blockDefect_eq_of_forall_brauerProjection_ne_zero`: the defect is that exponent if
@@ -48,6 +50,7 @@ and defect `1`, where `|C_p| = p`.
 * `TauCeti.blockDefect_domCongr`: the defect of a primitive idempotent of `R[G]^G` is invariant
   under isomorphisms of groups.
 * `TauCeti.IsBlockIdempotent.card_eq_pow_blockDefect`,
+  `TauCeti.IsBlockIdempotent.factorization_index_eq_sub_blockDefect`,
   `TauCeti.IsBlockIdempotent.blockDefect_eq_zero_iff`,
   `TauCeti.IsBlockIdempotent.blockDefect_eq_iff_forall_sylow`,
   `TauCeti.IsBlockIdempotent.blockDefect_domCongr`: the same for a block idempotent.
@@ -164,6 +167,17 @@ theorem card_eq_pow_blockDefect (he : IsPrimitiveIdempotent e) {D : Subgroup G}
     obtain ⟨g, rfl⟩ := isDefectGroup_conj he hD hD'
     rw [card_conj_smul_eq, hn]]
 
+/-- **The index of a defect group.** For a defect group `D` of a primitive idempotent `e` of
+`R[G]^G`, with `R` an Artinian ring of characteristic `p`, the exponent of `p` in `|G : D|` is
+`a - blockDefect p e`, where `|G|_p = p ^ a`. -/
+theorem factorization_index_eq_sub_blockDefect (he : IsPrimitiveIdempotent e) {D : Subgroup G}
+    (hD : IsDefectGroup R p (e : MonoidAlgebra R G) D) :
+    D.index.factorization p =
+      (Nat.card G).factorization p - blockDefect p (e : MonoidAlgebra R G) := by
+  rw [← D.card_mul_index, Nat.factorization_mul Nat.card_pos.ne'
+    Subgroup.FiniteIndex.index_ne_zero, add_apply, card_eq_pow_blockDefect he hD,
+    Nat.factorization_pow_self hp.out, Nat.add_sub_cancel_left]
+
 /-- **Defect zero.** A primitive idempotent `e` of `R[G]^G`, with `R` an Artinian ring of
 characteristic `p`, has defect `0` exactly when the trivial subgroup is a defect group of `e`. -/
 theorem blockDefect_eq_zero_iff (he : IsPrimitiveIdempotent e) :
@@ -227,6 +241,15 @@ theorem card_eq_pow_blockDefect (hb : IsBlockIdempotent b) {D : Subgroup G}
     (hD : IsDefectGroup R p (b : MonoidAlgebra R G) D) :
     Nat.card D = p ^ blockDefect p (b : MonoidAlgebra R G) :=
   TauCeti.card_eq_pow_blockDefect hb.isPrimitiveIdempotent_conjInvariants hD
+
+/-- **The index of a defect group of a block.** For a defect group `D` of a block idempotent `e_B`
+of `R[G]`, with `R` an Artinian ring of characteristic `p`, the exponent of `p` in `|G : D|` is
+`a - blockDefect p e_B`, where `|G|_p = p ^ a`. -/
+theorem factorization_index_eq_sub_blockDefect (hb : IsBlockIdempotent b) {D : Subgroup G}
+    (hD : IsDefectGroup R p (b : MonoidAlgebra R G) D) :
+    D.index.factorization p =
+      (Nat.card G).factorization p - blockDefect p (b : MonoidAlgebra R G) :=
+  TauCeti.factorization_index_eq_sub_blockDefect hb.isPrimitiveIdempotent_conjInvariants hD
 
 /-- A block idempotent of `R[G]`, `R` Artinian of characteristic `p`, has defect `0` exactly when
 the trivial subgroup is a defect group. -/

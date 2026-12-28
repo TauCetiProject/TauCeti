@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Area.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Energy
-import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.FDeriv.UniformConvergence
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
@@ -1070,41 +1070,30 @@ theorem tendsto_hamiltonianAction_slice_of_tendstoUniformlyOn (ω : SymplecticFo
     ((hdunif.congr (hv.mono fun i hi ↦ hd hi)).congr_right (hd hg))
 
 /-- **The loops of readings in a chart converge.** Let `H` be a continuous time-dependent
-Hamiltonian, and let maps `w_k`, `C¹` on an open set `U`, converge to a map `u`, `C¹` on `U`, in
-`C¹`, locally uniformly on `U`, and let `φ` be a `C¹` map sending the half-plane `(a₀, ∞) × ℝ` into
-`U`, such as the chart of a cylindrical end of a punctured surface. Then at every height `s > a₀`
-the loops `t ↦ w_k(φ(s, t))` converge to `t ↦ u(φ(s, t))`, at `t = 0` and in action. -/
+Hamiltonian, and let maps `w_k`, eventually `C¹` on an open set `U`, converge to a map `u`, `C¹` on
+`U`, in `C¹`, locally uniformly on `U`. Let `φ` be a `C¹` map sending an open set `O` into `U`, such
+as the chart of a cylindrical end of a punctured surface, on a half-plane, or the chart of a neck,
+on a strip. Then for every `s` with `{s} × [0, 1] ⊆ O` the loops `t ↦ w_k(φ(s, t))` converge to
+`t ↦ u(φ(s, t))`, at `t = 0` and in action. -/
 theorem tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn
     (ω : SymplecticForm V) (hH : Continuous (uncurry H)) {U : Set (ℝ × ℝ)} (hU : IsOpen U)
     {w : ι → ℝ × ℝ → V} {u : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u U)
-    (hw : ∀ k, ContDiffOn ℝ 1 (w k) U) (hwu : TendstoLocallyUniformlyOn w u l U)
+    (hw : ∀ᶠ k in l, ContDiffOn ℝ 1 (w k) U) (hwu : TendstoLocallyUniformlyOn w u l U)
     (hdwu : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ u) l U)
-    {φ : ℝ × ℝ → ℝ × ℝ} (hφ : ContDiff ℝ 1 φ) {a₀ : ℝ} (hφU : MapsTo φ (Ioi a₀ ×ˢ univ) U)
-    {s : ℝ} (hs : a₀ < s) :
+    {φ : ℝ × ℝ → ℝ × ℝ} {O : Set (ℝ × ℝ)} (hO : IsOpen O) (hφ : ContDiffOn ℝ 1 φ O)
+    (hφU : MapsTo φ O U) {s : ℝ} (hs : ∀ t ∈ Icc (0 : ℝ) 1, (s, t) ∈ O) :
     Tendsto (fun k ↦ (w k ∘ φ) (s, 0)) l (𝓝 ((u ∘ φ) (s, 0))) ∧
       Tendsto (fun k ↦ ω.hamiltonianAction H (fun t ↦ (w k ∘ φ) (s, t))) l
         (𝓝 (ω.hamiltonianAction H (fun t ↦ (u ∘ φ) (s, t)))) := by
-  have hφ' {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f U) :
-      ContDiffOn ℝ 1 (f ∘ φ) (Ioi a₀ ×ˢ univ) :=
-    hf.comp hφ.contDiffOn hφU
-  -- On the segment `{s} × [0, 1]` the readings converge uniformly in `C¹`.
-  have h {ε : ℝ} (hε : 0 < ε) := eventually_forall_norm_comp_sub_add_norm_fderiv_comp_sub_le hU
-    (fun k ↦ (hw k).differentiableOn one_ne_zero) (hu.differentiableOn one_ne_zero) hφ hwu hdwu
-    (K := Icc s s ×ˢ Icc (0 : ℝ) 1) (isCompact_Icc.prod isCompact_Icc)
-    (fun z hz ↦ hφU ⟨hs.trans_le hz.1.1, mem_univ _⟩) (half_pos hε)
-  obtain ⟨h₀, h₁⟩ : TendstoUniformlyOn (fun k t ↦ (w k ∘ φ) (s, t)) (fun t ↦ (u ∘ φ) (s, t)) l
-        (Icc 0 1) ∧
-      TendstoUniformlyOn (fun k t ↦ fderiv ℝ (w k ∘ φ) (s, t)) (fun t ↦ fderiv ℝ (u ∘ φ) (s, t))
-        l (Icc 0 1) := by
-    constructor <;> refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_ <;>
-      filter_upwards [h hε] with k hk t ht <;>
-      have hkt := hk (s, t) ⟨⟨le_rfl, le_rfl⟩, ht⟩ <;>
-      rw [dist_comm, dist_eq_norm] <;>
-      linarith [norm_nonneg ((w k ∘ φ) (s, t) - (u ∘ φ) (s, t)),
-        norm_nonneg (fderiv ℝ (w k ∘ φ) (s, t) - fderiv ℝ (u ∘ φ) (s, t))]
-  exact ⟨h₀.tendsto_at ⟨le_rfl, zero_le_one⟩,
-    ω.tendsto_hamiltonianAction_slice_of_tendstoUniformlyOn hH (isOpen_Ioi.prod isOpen_univ)
-      (fun t _ ↦ ⟨hs, mem_univ t⟩) (.of_forall fun k ↦ hφ' (hw k)) (hφ' hu) h₀ h₁⟩
+  obtain ⟨h₀, h₁⟩ := hwu.comp_and_fderiv_comp_of_contDiffOn hdwu hU hO hφU hφ
+      (hu.differentiableOn one_ne_zero)
+      ((hw.mono fun _ hk ↦ hk.differentiableOn one_ne_zero).eventually_prod_nhds_differentiableAt
+        hU)
+  have h := h₀.tendstoUniformlyOn_slice_right isCompact_Icc hs
+  exact ⟨h.tendsto_at ⟨le_rfl, zero_le_one⟩,
+    ω.tendsto_hamiltonianAction_slice_of_tendstoUniformlyOn hH hO hs
+      (hw.mono fun _ hk ↦ hk.comp hφ hφU) (hu.comp hφ hφU) h
+      (h₁.tendstoUniformlyOn_slice_right isCompact_Icc hs)⟩
 
 /-- **Actions of loops converge under locally uniform `C¹` convergence.** Let `H` be a continuous
 time-dependent Hamiltonian. If maps `u_i`, eventually `C¹`, converge locally uniformly to a `C¹`

@@ -13,7 +13,7 @@ import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.Flat.Generators
-import TauCeti.RingTheory.LocalRing.Module
+import TauCeti.RingTheory.LocalRing.RingHom.Span
 
 /-!
 # The standard charts of the Grassmannian are open and cover it
@@ -42,6 +42,11 @@ over all `x : Fin k → M` generate the unit ideal of `A`
 `Spec A`. At a maximal ideal `m` of `A`, the fibre `κ(m) ⊗[A] ((A ⊗[R] M) ⧸ N)` is a
 `k`-dimensional vector space spanned by the images of the `1 ⊗ₜ m'`, so `k` of them form a basis,
 and the cokernel at the corresponding family vanishes at `m`.
+
+A point `N` of the Grassmannian of `K^ι` over a local ring `K` also lifts along a ring homomorphism
+`A → K` that reflects units, surjective or not, if every vector of `N` is the image of a vector of
+`A^ι`. This rests on the fact that such a homomorphism reflects spanning families of vectors
+(`RingHom.span_range_comp_eq_top_iff_of_isLocalHom`).
 
 ## Main definitions
 
@@ -221,22 +226,17 @@ theorem exists_ofColumns_eq [IsLocalRing A] {ι : Type*} [Fintype ι] (N : G(k, 
   obtain ⟨U, hU, h, -⟩ := exists_ofColumns_eq_of_mem_chart hy
   exact ⟨U, hU, h⟩
 
-/-- Let `f : A → K` be a ring homomorphism that reflects units, let `s` be a set of indices, and let
-`v l`, for `l ∉ s`, be vectors of `A^ι` whose images in `K^ι` agree with the standard basis vectors
-`e_l` up to combinations of the `e_j`, `j ∈ s`. If `f` is surjective or `s` contains all indices,
-then the `v l` and the standard basis vectors `e_l`, `l ∈ s`, span `A^ι`. -/
-private theorem span_range_ite_eq_top {K ι : Type*} [CommRing K] [Finite ι]
+/-- Let `f : A → K` be a homomorphism to a local ring that reflects units, let `s` be a set of
+indices, and let `v l`, for `l ∉ s`, be vectors of `A^ι` whose images in `K^ι` agree with the
+standard basis vectors `e_l` up to combinations of the `e_j`, `j ∈ s`. Then the `v l` and the
+standard basis vectors `e_l`, `l ∈ s`, span `A^ι`. -/
+private theorem span_range_ite_eq_top {K ι : Type*} [CommRing K] [IsLocalRing K] [Finite ι]
     [DecidableEq ι] (f : A →+* K) [IsLocalHom f] {s : Set ι} [DecidablePred (· ∈ s)]
-    (hf : ∀ l ∉ s, Function.Surjective f) {v : ι → ι → A}
+    {v : ι → ι → A}
     (hv : ∀ l ∉ s, Pi.single l 1 - f ∘ v l ∈
       Submodule.span K ((fun j ↦ Pi.single j 1) '' s)) :
     Submodule.span A (Set.range fun l ↦ if l ∈ s then Pi.single l 1 else v l) = ⊤ := by
-  by_cases hall : ∀ l, l ∈ s
-  · simp only [hall, ite_true]
-    exact (congrArg _ (congrArg _ (funext fun l ↦ by simp))).trans (Pi.basisFun A ι).span_eq
-  push Not at hall
-  obtain ⟨l₀, hl₀⟩ := hall
-  refine f.span_range_eq_top_of_span_range_comp_eq_top (hf l₀ hl₀) (top_le_iff.1 ?_)
+  refine f.span_range_comp_eq_top_iff_of_isLocalHom.1 (top_le_iff.1 ?_)
   set P := Submodule.span K (Set.range fun l ↦ f ∘ if l ∈ s then Pi.single l 1 else v l)
   have hmem (l) (hl : l ∈ s) : (Pi.single l 1 : ι → K) ∈ P :=
     Submodule.subset_span ⟨l, by ext i; simp [hl, Pi.single_apply, apply_ite f]⟩
@@ -279,11 +279,7 @@ theorem exists_toSubmodule_le_of_isLocalHom {K ι : Type*} [CommRing K] [IsLocal
     ext j
     simp [u, hψ, Finset.sum_apply, Pi.single_apply]
   choose v hvF hv using fun l ↦ hF _ (hu l)
-  have hspan := span_range_ite_eq_top f (s := Set.range y) (v := v) (fun l hl c ↦ by
-      -- the `l`th coordinate of `e_l - u l` is `1`
-      obtain ⟨x, -, hx⟩ := hF _ (N.toSubmodule.smul_mem c (hu l))
-      exact ⟨x l, (congr_fun hx l).trans
-        (by simp [u, show ∀ j, l ≠ y j from fun j h ↦ hl ⟨j, h.symm⟩])⟩) fun l _ ↦ by
+  have hspan := span_range_ite_eq_top f (s := Set.range y) (v := v) fun l _ ↦ by
     rw [hv, sub_sub_cancel]
     exact sum_mem fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, ⟨j, rfl⟩, rfl⟩)
   let B : Basis ι A (ι → A) := .mk

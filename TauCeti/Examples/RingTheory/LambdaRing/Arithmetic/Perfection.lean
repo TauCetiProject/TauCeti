@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.RingTheory.LambdaRing.Arithmetic.FrobeniusLift
+import TauCeti.RingTheory.LambdaRing.Arithmetic.MvPolynomial
 import TauCeti.RingTheory.LambdaRing.Arithmetic.Perfection
 
 /-!
@@ -21,17 +21,17 @@ injective, since every `ψ_n` of `ℤ[T]` is.
 open TauCeti ArithmeticLambdaStructure MvPolynomial MonoidHom
 
 -- `ℤ` is perfect, and is its own arithmetic perfection.
-example : int.IsPerfect :=
-  isPerfect_iff.2 fun n ↦ by simpa using Function.bijective_id
+example : int.IsPerfect := isPerfect_int
 
 example : Function.Bijective (PNatColimit.of int.adamsMonoidHom) :=
-  Perfection.of_bijective_iff.2 <| isPerfect_iff.2 fun n ↦ by simpa using Function.bijective_id
+  Perfection.of_bijective_iff.2 isPerfect_int
 
 -- `T` has no preimage under `ψ_2` on `ℤ[T]`: if `f(T²) = T`, then `f(1) = 1` and `f(1) = -1`.
-example : ¬ (toric Unit).IsPerfect := fun h ↦ by
+example : ¬ (int.mvPolynomial Unit).IsPerfect := fun h ↦ by
   obtain ⟨f, hf⟩ := (h.bijective 2).2 (X ())
-  have hev (x : ℤ) : eval (fun _ ↦ x) ((toric Unit).adams 2 f) = eval (fun _ ↦ x ^ 2) f := by
-    simp [toric_adams_apply, Pi.pow_def]
+  have hev (x : ℤ) :
+      eval (fun _ ↦ x) ((int.mvPolynomial Unit).adams 2 f) = eval (fun _ ↦ x ^ 2) f := by
+    simp [mvPolynomial_adams_apply, Pi.pow_def]
   have h1 := hev 1
   have h2 := hev (-1)
   rw [hf] at h1 h2
@@ -39,6 +39,6 @@ example : ¬ (toric Unit).IsPerfect := fun h ↦ by
   lia
 
 -- The canonical map `ℤ[T] → ℤ[T]^perf` is injective, but not bijective.
-example : Function.Injective (PNatColimit.of (toric Unit).adamsMonoidHom) :=
+example : Function.Injective (PNatColimit.of (int.mvPolynomial Unit).adamsMonoidHom) :=
   PNatColimit.of_injective_iff.2 fun n f g hfg ↦
-    expand_injective n.pos (by simpa [toric_adams_apply] using hfg)
+    expand_injective n.pos (by simpa [mvPolynomial_adams_apply, MvPolynomial.map_id] using hfg)

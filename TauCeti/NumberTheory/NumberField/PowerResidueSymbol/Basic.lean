@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.NumberTheory.NumberField.Ideal.RootsOfUnity
 import TauCeti.FieldTheory.Finite.RootsOfUnity
 import TauCeti.NumberTheory.MulChar.Basic
+import TauCeti.NumberTheory.MulChar.Kernel
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
@@ -41,6 +42,7 @@ Eisenstein) reciprocity laws.
   root of unity `ζ` of `𝓞 K`.
 * `Ideal.powerResidueSymbol_pow_div`: `((x / P)_n) ^ (n / d) = (x / P)_d` for `d ∣ n`.
 * `Ideal.orderOf_powerResidueSymbol`: the symbol has order `n`.
+* `Ideal.exists_powerResidueSymbol_eq`: the symbol takes every `n`-th root of unity as a value.
 * `Ideal.powerResidueSymbol_pow_eq_self`: the `q`-th power of the symbol is itself when
   `n ∣ q - 1`.
 * `Ideal.powerResidueSymbol_intCast_eq_one`: `(m / P)_n = 1` for an integer `m` prime to the
@@ -187,6 +189,21 @@ theorem orderOf_powerResidueSymbol (hP : (absNorm P).Coprime n) :
     rw [MulChar.pow_apply_coe, MulChar.one_apply_coe,
       powerResidueSymbol_pow_eq_one u.ne_zero]
   · rw [← MulChar.pow_apply_coe, pow_orderOf_eq_one, MulChar.one_apply_coe]
+
+/-- **Every `n`-th root of unity is a value of the power residue symbol** when `N P` is prime to
+`n`. -/
+theorem exists_powerResidueSymbol_eq (hP : (absNorm P).Coprime n) {ζ : 𝓞 K} (hζ : ζ ^ n = 1) :
+    ∃ x : 𝓞 K ⧸ P, powerResidueSymbol P n x = ζ := by
+  let _ := Ideal.Quotient.field P
+  have hle : (powerResidueSymbol P n).toUnitHom.range ≤ rootsOfUnity n (𝓞 K) := by
+    rintro _ ⟨u, rfl⟩
+    rw [mem_rootsOfUnity', MulChar.coe_toUnitHom, powerResidueSymbol_pow_eq_one u.ne_zero]
+  -- the image has order `n`, so it consists of all `n`-th roots of unity
+  have heq := Subgroup.eq_of_le_of_card_ge hle <| by
+    rw [MulChar.natCard_range_toUnitHom_of_isDomain, orderOf_powerResidueSymbol hP,
+      HasEnoughRootsOfUnity.natCard_rootsOfUnity]
+  obtain ⟨u, hu⟩ := heq.ge (rootsOfUnity.mkOfPowEq ζ hζ).property
+  exact ⟨u, by rw [← MulChar.coe_toUnitHom, hu, rootsOfUnity.coe_mkOfPowEq]⟩
 
 /-- The first power residue symbol is the trivial character. -/
 @[simp]

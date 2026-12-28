@@ -20,6 +20,7 @@ import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.PrincipalIdealDomain
+import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 
 /-!
@@ -245,8 +246,8 @@ lemma linearEquivRoots_symm_apply (x : {x : K // f.eval x = 0}) :
 
 /-- Distinct monic irreducible factors of `f` are coprime. -/
 lemma isCoprime {p q : f.Factors} (hne : p ≠ q) : IsCoprime (p : K[X]) (q : K[X]) :=
-  p.irreducible.coprime_iff_not_dvd.mpr fun h ↦ hne <| Subtype.ext <|
-    eq_of_monic_of_associated p.monic q.monic (p.irreducible.associated_of_dvd q.irreducible h)
+  TauCeti.Polynomial.isCoprime_of_monicIrreducible_ne (p := ⟨p.val, p.monic, p.irreducible⟩)
+    (q := ⟨q.val, q.monic, q.irreducible⟩) fun h ↦ hne <| Subtype.ext <| Subtype.mk.inj h
 
 /-- A nonzero squarefree polynomial is associated to the product of its distinct monic
 irreducible factors. -/

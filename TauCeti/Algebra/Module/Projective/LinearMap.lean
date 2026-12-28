@@ -42,6 +42,8 @@ the maps `P → V`. Over `R = ℤ_p` and `x = p`, this makes the number of maps 
   for a projective `P` and any scalar `x`.
 * `Module.Finite.linearMap_of_projective`: `Hom_A(P, V)` is finitely generated over `S` when `P`
   is finitely generated and projective over `A` and `V` is finitely generated over `S`.
+* `AddMonoidHom.exists_comp_eq_of_projective`: an additive homomorphism out of a projective
+  `ℤ`-module, such as `ℤ ^ r`, lifts through every surjection of commutative groups.
 -/
 
 public section
@@ -199,3 +201,12 @@ instance Module.Finite.linearMap_of_projective [Module.Finite A P] [Module.Proje
     ⟨φ ∘ₗ f, by rw [LinearMap.lcomp_apply', LinearMap.comp_assoc, hfg, LinearMap.comp_id]⟩
 
 end Finite
+
+/-- **Lifting out of a projective `ℤ`-module.** If the commutative group `F` is projective as a
+`ℤ`-module, for instance free abelian, every homomorphism `π : F →+ G` lifts through every
+surjection `f : B →+ G`. -/
+theorem AddMonoidHom.exists_comp_eq_of_projective {F G B : Type*} [AddCommGroup F]
+    [AddCommGroup G] [AddCommGroup B] [Module.Projective ℤ F] (π : F →+ G) {f : B →+ G}
+    (hf : Function.Surjective f) : ∃ φ : F →+ B, f.comp φ = π := by
+  obtain ⟨φ, hφ⟩ := Module.projective_lifting_property f.toIntLinearMap π.toIntLinearMap hf
+  exact ⟨φ.toAddMonoidHom, AddMonoidHom.ext fun x ↦ LinearMap.congr_fun hφ x⟩

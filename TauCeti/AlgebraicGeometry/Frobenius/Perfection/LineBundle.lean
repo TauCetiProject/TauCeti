@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Frobenius.Perfection.Limit
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Class
 import TauCeti.AlgebraicGeometry.LineBundle.Limit.Picard
 
 /-!
@@ -17,8 +18,8 @@ Let `X` be a quasi-compact quasi-separated scheme over `𝔽_p`, with absolute F
 `π n : X^perf ⟶ X` be the projection of its perfection to the `n`-th stage of the Frobenius tower
 (`AlgebraicGeometry.Scheme.fromPerfectionStage`). Every line bundle on `X^perf` is `(π n)^* M` for
 some stage `n` and some line bundle `M` on `X`. Morphisms between such pullbacks, equalities of
-morphisms, equalities of classes and ampleness all come from a further stage, that is, they hold on
-`X` after pullback along a power of `F`.
+morphisms, equalities of classes, ampleness and global generation all come from a further stage,
+that is, they hold on `X` after pullback along a power of `F`.
 
 All stages are the same scheme `X`, so `M` alone does not determine the line bundle on `X^perf`: the
 stage `n` has to be recorded with it. Raising the stage by `k` and replacing `M` by `(F^k)^* M` does
@@ -42,6 +43,8 @@ tensor products, powers and duals.
   `AlgebraicGeometry.Scheme.lineBundleClass_pullback_fromPerfectionStage_eq_iff`.
 * `AlgebraicGeometry.Scheme.isAmple_pullback_fromPerfectionStage_iff`: a line-bundle class becomes
   ample on the perfection exactly when some Frobenius pullback of it is ample.
+* `AlgebraicGeometry.Scheme.isGloballyGenerated_pullback_fromPerfectionStage_iff`: the same for
+  global generation.
 * `AlgebraicGeometry.Scheme.Hom.lineBundleClass_pullback_perfection_pullback_fromPerfectionStage`: a
   morphism `f : X ⟶ Y` acts on finite-stage descriptions by `f^*`, at the same stage.
 
@@ -80,8 +83,9 @@ theorem exists_pullback_fromPerfectionStage_iso [CompactSpace X] [QuasiSeparated
     (L : InvertibleSheaf (X.perfection p hX)) :
     ∃ (n : ℕ) (M : InvertibleSheaf X),
       Nonempty ((InvertibleSheaf.pullback (X.fromPerfectionStage p hX n)).obj M ≅ L) := by
-  obtain ⟨i, M, h⟩ :=
-    (X.isLimitPerfectionConeWhisker p hX).exists_pullback_obj_iso_of_invertibleSheaf L
+  obtain ⟨i, -, M, h⟩ :=
+    (X.isLimitPerfectionConeWhisker p hX).exists_pullback_obj_iso_of_invertibleSheaf
+      (frobeniusTowerIndexEquiv.inverse.obj (op 0)) L
   exact ⟨(frobeniusTowerIndexEquiv.functor.obj i).unop, M, h⟩
 
 /-- Two morphisms of line bundles on `X` have the same pullback to the perfection, along the
@@ -199,6 +203,20 @@ theorem isAmple_pullback_fromPerfectionStage_iff {n : ℕ} {a : LineBundleClass 
     have : QuasiSeparatedSpace X := (quasiSeparatedSpace_congr e).mp h.quasiSeparatedSpace
     obtain ⟨_, _, hf⟩ := (X.isLimitPerfectionConeWhisker p hX).exists_isAmple_pullback
       (i := frobeniusTowerIndexEquiv.inverse.obj (op n)) (a := a) h
+    exact ⟨_, hf⟩
+  · rw [← lineBundleClass_pullback_fromPerfectionStage_iterateFrobenius n k]
+    exact hk.pullback _
+
+/-- The pullback of a line-bundle class to the perfection, from the `n`-th stage, is globally
+generated exactly when some Frobenius pullback of the class is globally generated. -/
+theorem isGloballyGenerated_pullback_fromPerfectionStage_iff [CompactSpace X]
+    [QuasiSeparatedSpace X] {n : ℕ} {a : LineBundleClass X} :
+    (LineBundleClass.pullback (X.fromPerfectionStage p hX n) a).IsGloballyGenerated ↔
+      ∃ k, (LineBundleClass.pullback (X.iterateFrobenius p hX k) a).IsGloballyGenerated := by
+  refine ⟨fun h ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩
+  · obtain ⟨_, _, hf⟩ :=
+      (X.isLimitPerfectionConeWhisker p hX).exists_isGloballyGenerated_pullback
+        (i := frobeniusTowerIndexEquiv.inverse.obj (op n)) (a := a) h
     exact ⟨_, hf⟩
   · rw [← lineBundleClass_pullback_fromPerfectionStage_iterateFrobenius n k]
     exact hk.pullback _

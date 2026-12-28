@@ -53,6 +53,9 @@ the lower bound `1 - ‖q‖ ≤ ‖1 - qⁿ‖` for `‖q‖ ≤ 1` and `n ≠ 
 and `‖a * c - b * d‖ₑ ≤ ‖a - b‖ₑ + ‖c - d‖ₑ` for `‖b‖ ≤ 1` and `‖c‖ ≤ 1`
 (`TauCeti.eNorm_mul_sub_mul_le`), which bounds the change of a product of two factors.
 
+Under a multiplicative norm, multiplication by an element of norm `1` maps each punctured ball
+about `0` to itself (`TauCeti.mul_mem_ball_zero_sdiff_singleton_of_norm_eq_one`).
+
 Multiplying by elements of norm at most one on the left, on the right or on both sides does not
 increase the norm (`TauCeti.norm_mul_le_of_norm_le_one_left`,
 `TauCeti.norm_mul_le_of_norm_le_one_right`, `TauCeti.norm_mul_mul_le_of_norm_le_one`).
@@ -70,6 +73,16 @@ pairwise distinct norms (`TauCeti.pairwise_norm_mul_pow_ne`), as for a `π`-adic
 public section
 
 namespace TauCeti
+
+/-- In a non-unital normed ring with multiplicative norm, multiplication by an element of norm `1`
+maps each punctured ball about `0` to itself. -/
+theorem mul_mem_ball_zero_sdiff_singleton_of_norm_eq_one {𝕜 : Type*} [NonUnitalNormedRing 𝕜]
+    [NormMulClass 𝕜]
+    {r : ℝ} {ζ : 𝕜} (hζ : ‖ζ‖ = 1) (w : ↥(Metric.ball (0 : 𝕜) r \ {0})) :
+    ζ * w ∈ Metric.ball (0 : 𝕜) r \ {0} := by
+  have h : ‖ζ * w‖ = ‖(w : 𝕜)‖ := by rw [norm_mul, hζ, one_mul]
+  refine ⟨mem_ball_zero_iff.2 (h.trans_lt (mem_ball_zero_iff.1 w.property.1)), ?_⟩
+  exact norm_ne_zero_iff.1 (h.trans_ne (norm_ne_zero_iff.2 w.property.2))
 
 /-- If `‖u‖ ≤ ρ`, then `w₀ - w₁ * u` lies in the closed ball of radius `‖w₁‖ * ρ` about `w₀`. -/
 theorem sub_mul_mem_closedBall_of_norm_le {R : Type*} [NonUnitalSeminormedRing R]
@@ -196,6 +209,18 @@ theorem norm_mul_pow_le {R : Type*} [SeminormedRing R] (x y : R) (n : ℕ) :
   · simp
   · exact (norm_mul_le _ _).trans
       (mul_le_mul_of_nonneg_left (norm_pow_le' y n.succ_pos) (norm_nonneg x))
+
+/-- A coefficient bound at a positive scale `s` gives a geometric bound for the monomial
+`a * t ^ k` throughout the closed ball of radius `r` about zero. -/
+theorem norm_mul_pow_le_mul_div_pow {R : Type*} [SeminormedRing R] {a t : R} {B r s : ℝ}
+    {k : ℕ} (hs : 0 < s) (ha : ‖a‖ * s ^ k ≤ B) (ht : ‖t‖ ≤ r) :
+    ‖a * t ^ k‖ ≤ B * (r / s) ^ k := by
+  calc ‖a * t ^ k‖ ≤ ‖a‖ * ‖t‖ ^ k := norm_mul_pow_le a t k
+    _ ≤ ‖a‖ * r ^ k := by gcongr
+    _ = ‖a‖ * s ^ k * (r / s) ^ k := by rw [mul_assoc, ← mul_pow, mul_div_cancel₀ _ hs.ne']
+    _ ≤ B * (r / s) ^ k := by
+      have : 0 ≤ r := (norm_nonneg t).trans ht
+      gcongr
 
 /-- Without the normalisation `‖1‖ = 1`, multiplying on the right by a power of an element of norm
 at most `1` does not increase the norm. -/

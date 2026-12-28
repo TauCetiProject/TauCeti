@@ -21,19 +21,20 @@ import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 # Nonnegative monoid extensions of groups over `ℤ`
 
 Given `deg : Γtilde →* Multiplicative ℤ` and `ι : G →* Γtilde` with `ι.range = deg.ker` (without
-assuming `deg` surjective), this file develops the pure group-theoretic infrastructure for the
-nonnegative submonoid `Γ = deg⁻¹(ℕ)`:
+assuming `deg` surjective, and assuming `ι` injective only where this is said), this file develops
+the pure group-theoretic infrastructure for the nonnegative submonoid `Γ = deg⁻¹(ℕ)`:
 
 * `TauCeti.MonoidExtension.nonnegSubmonoid` and `TauCeti.MonoidExtension.toNonnegSubmonoid`:
   `Γ = { γ : Γtilde | 0 ≤ toAdd (deg γ) }` and `G →* Γ`.
 * `TauCeti.MonoidExtension.centralizerSubgroup`, `TauCeti.MonoidExtension.eqLocus_conjNormal`,
   `TauCeti.MonoidExtension.conjNonneg`, `TauCeti.MonoidExtension.conjCentralizerEquiv`:
-  centralizers `Z_γ ≤ G`, the fixed points of conjugation `MonoidHom.conjNormal` on `G`, and
-  `G`-conjugation on `Γ`.
+  centralizers `Z_γ ≤ G`, which for injective `ι` are the fixed points of conjugation
+  `MonoidHom.conjNormal` on `G`, and `G`-conjugation on `Γ`.
 * `TauCeti.MonoidExtension.DegreeFiber`, `TauCeti.MonoidExtension.ConjClasses`: degree-`d` fibers
   in `Γ` and their `G`-conjugacy classes (finite when `G` is finite).
 * `TauCeti.MonoidExtension.degreeFiberEquivGroup`, `TauCeti.MonoidExtension.orbitStabilizerEquiv`:
-  torsor identification `DegreeFiber deg d ≃ G` and orbit-stabilizer decomposition into
+  torsor identification `DegreeFiber deg d ≃ G`, for injective `ι` and a chosen point of the
+  fiber, and orbit-stabilizer decomposition into
   `G`-conjugacy classes and centralizer cosets.
 
 ## References
@@ -71,7 +72,8 @@ def centralizerSubgroup (ι : G →* Γtilde) (γ : Γtilde) : Subgroup G :=
 section ExtensionMaps
 variable (ι : G →* Γtilde) (deg : Γtilde →* Multiplicative ℤ)
 
-/-- Inclusion of the kernel subgroup `G` into `nonnegSubmonoid deg`. -/
+/-- The map `ι : G →* Γtilde` with codomain restricted to `nonnegSubmonoid deg`. It is injective
+exactly when `ι` is. -/
 def toNonnegSubmonoid (hker : ι.range = deg.ker) : G →* nonnegSubmonoid deg :=
   ι.codRestrict (nonnegSubmonoid deg) fun g ↦ by
     simp [MonoidHom.mem_ker.1 (hker ▸ MonoidHom.mem_range.2 ⟨g, rfl⟩)]
@@ -82,14 +84,15 @@ def toNonnegSubmonoid (hker : ι.range = deg.ker) : G →* nonnegSubmonoid deg :
 section ConjNormal
 variable (hι : Function.Injective ι) [hN : ι.range.Normal]
 
-/-- Fixed points of `MonoidHom.conjNormal` on `G` are precisely `centralizerSubgroup ι γ`. -/
+/-- For injective `ι` with normal range, the fixed points of `MonoidHom.conjNormal` on `G` are
+precisely `centralizerSubgroup ι γ`. -/
 theorem eqLocus_conjNormal (γ : Γtilde) :
     (ι.conjNormal hι γ).toMonoidHom.eqLocus (.id G) = centralizerSubgroup ι γ := by
   ext g; rw [MonoidHom.mem_eqLocus, MulEquiv.coe_toMonoidHom, MonoidHom.id_apply, ← hι.eq_iff,
     MonoidHom.apply_conjNormal, mul_inv_eq_iff_eq_mul, mem_centralizerSubgroup, eq_comm]
 end ConjNormal
 
-/-- Commuting a `G`-element past `γ ∈ nonnegSubmonoid deg` conjugates it by
+/-- For injective `ι`, commuting a `G`-element past `γ ∈ nonnegSubmonoid deg` conjugates it by
 `MonoidHom.conjNormal`. -/
 theorem mul_toNonnegSubmonoid (hι : Function.Injective ι) (hker : ι.range = deg.ker)
     (γ : nonnegSubmonoid deg) (g : G) :
@@ -181,7 +184,7 @@ def conj (ι : G →* Γtilde) (k : G) (γ : DegreeFiber deg d) : DegreeFiber de
 @[simp] theorem val_conj (ι : G →* Γtilde) (k : G) (γ : DegreeFiber deg d) :
     (conj ι k γ).val = conjNonneg ι deg k γ.val := by ext; exact ConjAct.smul_def _ _
 
-/-- Each degree fiber `DegreeFiber deg d` is finite when the kernel group `G` is finite. -/
+/-- Each degree fiber `DegreeFiber deg d` is finite when `G` is finite and `ι.range = deg.ker`. -/
 theorem finite [Finite G] (ι : G →* Γtilde) (hker : ι.range = deg.ker) (d : ℕ) :
     Finite (DegreeFiber deg d) := by
   have : Finite deg.ker := hker ▸ Finite.of_surjective ι.rangeRestrict ι.rangeRestrict_surjective
@@ -229,7 +232,7 @@ theorem stabilizer_conjAction_eq (γ : DegreeFiber deg d) :
     hval, mul_inv_eq_iff_eq_mul]
 end ConjClasses
 
-/-- The quotient `ConjClasses ι deg d` is finite when the kernel group `G` is finite. -/
+/-- The quotient `ConjClasses ι deg d` is finite when `G` is finite and `ι.range = deg.ker`. -/
 theorem ConjClasses.finite [Finite G] (ι : G →* Γtilde) {deg : Γtilde →* Multiplicative ℤ}
     (hker : ι.range = deg.ker) (d : ℕ) : Finite (ConjClasses ι deg d) := by
   have := DegreeFiber.finite ι hker d; infer_instance
@@ -240,8 +243,8 @@ variable {ι : G →* Γtilde} {deg : Γtilde →* Multiplicative ℤ}
 section Basepoint
 variable (hι : Function.Injective ι) (hker : ι.range = deg.ker) {d : ℕ}
 
-/-- Given a basepoint `γ₀ : DegreeFiber deg d`, `DegreeFiber deg d` identifies with `G` via the
-unique `g : G` satisfying `ι g * γ.val.val = γ₀.val.val`. -/
+/-- For injective `ι` and a basepoint `γ₀ : DegreeFiber deg d`, `DegreeFiber deg d` identifies with
+`G` via the unique `g : G` satisfying `ι g * γ.val.val = γ₀.val.val`. -/
 def degreeFiberEquivGroup (γ₀ : DegreeFiber deg d) : DegreeFiber deg d ≃ G :=
   let hmem (γ : DegreeFiber deg d) : γ₀.val.val / γ.val.val ∈ ι.range :=
     hker.symm ▸ deg.div_mem_ker_iff.2 (γ₀.deg_eq.trans γ.deg_eq.symm)

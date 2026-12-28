@@ -37,6 +37,9 @@ Gauss valuations at a single point of prescribed valuation `v c`.
 * `Polynomial.exists_forall_valuation_eval_eq_gaussValuation_of_sum_natDegree_lt`: simultaneous
   attainment under a cardinality bound on the original degrees.
 * `Polynomial.exists_forall_valuation_eval_eq_gaussValuation`: the infinite-residue-field corollary.
+* `Valuation.exists_map_eq_one_and_map_le_map_sum_mul_zpow`: with infinite residue field, a Laurent
+  polynomial `∑_{n ∈ F} bₙ uⁿ` has, at a single `u` of valuation `1`, a value of valuation at least
+  that of every one of its coefficients.
 
 ## References
 
@@ -190,3 +193,41 @@ theorem exists_forall_valuation_eval_eq_gaussValuation
 end GenericEvaluation
 
 end Polynomial
+
+namespace Valuation
+
+variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
+
+open Polynomial in
+/-- Over a valued field with infinite residue field, a Laurent polynomial `∑_{n ∈ F} bₙ uⁿ` has, at
+a single `u` of valuation `1`, a value of valuation at least that of every one of its
+coefficients. -/
+theorem exists_map_eq_one_and_map_le_map_sum_mul_zpow
+    [Infinite (IsLocalRing.ResidueField v.valuationSubring)] (F : Finset ℤ) (b : ℤ → K) :
+    ∃ u : K, v u = 1 ∧ ∀ j ∈ F, v (b j) ≤ v (∑ n ∈ F, b n * u ^ n) := by
+  classical
+  rcases F.eq_empty_or_nonempty with rfl | hF
+  · exact ⟨1, map_one v, by simp⟩
+  set N := F.min' hF
+  -- the polynomial `P = ∑ bₙ X^(n - N)` attains its Gauss valuation at some `u` of valuation one
+  let P : K[X] := ∑ n ∈ F, C (b n) * X ^ (n - N).toNat
+  have hPj (j : ℤ) (hj : j ∈ F) : P.coeff (j - N).toNat = b j := by
+    simp only [P, finsetSum_coeff, coeff_C_mul_X_pow]
+    refine (Finset.sum_eq_single j (fun n hn hnj ↦ ?_) fun h ↦ (h hj).elim).trans (by simp)
+    have := F.min'_le n hn
+    have := F.min'_le j hj
+    exact ite_eq_right_iff.2 fun h ↦ absurd (by omega) hnj
+  obtain ⟨u, hu, hP⟩ := exists_forall_valuation_eval_eq_gaussValuation v {()} (fun _ ↦ P) 1
+  rw [map_one] at hu
+  have hu0 : u ≠ 0 := fun h ↦ by simp [h] at hu
+  -- `∑ bₙ uⁿ = uᴺ P(u)`
+  have hsum : ∑ n ∈ F, b n * u ^ n = u ^ N * P.eval u := by
+    simp only [P, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun n hn ↦ ?_
+    rw [← zpow_natCast, Int.toNat_of_nonneg (sub_nonneg.2 (F.min'_le n hn)), mul_left_comm,
+      ← zpow_add₀ hu0, add_sub_cancel]
+  refine ⟨u, hu, fun j hj ↦ ?_⟩
+  rw [hsum, map_mul, map_zpow₀, hu, one_zpow, one_mul, hP () (Finset.mem_singleton_self _), map_one]
+  simpa [hPj j hj] using le_gaussValuation v 1 P (j - N).toNat
+
+end Valuation
