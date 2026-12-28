@@ -157,17 +157,12 @@ private lemma ae_forall_tendsto_eigenvalues₀
   filter_upwards [ae_edge_and_bulk_gaussianEnsemble (β := β) hG,
     ae_forall_tendsto_conjTranspose_mul_inv_gaussianEnsemble_sub_smul_one_mul (β := β) hG hU]
     with ω ⟨hedge, hbulk⟩ hiso i μ hμ
-  have h {c : ℝ} (hc : 2 ≤ c) (hi : #{k | c < spikeLimit (θ k)} ≤ i)
-      (hi' : 2 < c → i < #{k | c ≤ spikeLimit (θ k)}) : Tendsto μ atTop (𝓝 c) :=
-    tendsto_eigenvalues₀_of_tendsto_resolvent _ _ hedge hiso
-      (fun i x hx h ↦ secular_neg_of_lt_spikeLimit hx h)
-      (fun i x hx h ↦ secular_pos_of_spikeLimit_lt hx h) hbulk hc hi hi' hμ
-  refine ⟨fun hi ↦ h le_rfl ((card_le_univ _).trans ((Fintype.card_fin r).trans_le hi))
-    fun h ↦ (lt_irrefl _ h).elim, fun hθ hi ↦ ?_⟩
-  have hanti := monotone_spikeLimit.comp_antitone hθ
-  exact h (two_le_spikeLimit _)
-    (not_lt.1 (mt (Tuple.lt_card_gt_iff_apply_gt_of_antitone (j := ⟨i, hi⟩) hanti).1 (lt_irrefl _)))
-    fun _ ↦ (Tuple.lt_card_ge_iff_apply_ge_of_antitone (j := ⟨i, hi⟩) hanti).2 le_rfl
+  exact ⟨fun hi ↦ tendsto_eigenvalues₀_of_tendsto_resolvent_of_card_le _ _ hedge hiso
+      (fun _ _ ↦ secular_neg_of_lt_spikeLimit) (fun _ _ ↦ secular_pos_of_spikeLimit_lt) hbulk
+      ((Fintype.card_fin r).trans_le hi) hμ,
+    fun hθ hi ↦ tendsto_eigenvalues₀_of_tendsto_resolvent_of_antitone _ _ hedge hiso
+      (fun _ _ ↦ secular_neg_of_lt_spikeLimit) (fun _ _ ↦ secular_pos_of_spikeLimit_lt) hbulk
+      (monotone_spikeLimit.comp_antitone hθ) (i := ⟨i, hi⟩) (two_le_spikeLimit _) hμ⟩
 
 /-- **The largest eigenvalues of the GOE and GUE with finitely many spikes** (Benaych-Georges–
 Nadakuditi, Theorem 2.1). Let each array `G n` have independent standard Gaussian coordinates, with
@@ -235,9 +230,8 @@ theorem ae_tendsto_conjTranspose_mul_cfc_indicator_gaussianEnsemble_mul
   have h := tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent
     (fun n ↦ isHermitian_gaussianEnsemble β (n + 1) (G n ω)) (C := 1)
     (eventually_forall_sum_norm_sq_col_le_one hU) hedge hiso
-    (fun i x hx h ↦ secular_neg_of_lt_spikeLimit hx h)
-    (fun i x hx h ↦ secular_pos_of_spikeLimit_lt hx h) (hasDerivAt_resolventTransform_add_inv ht)
-    hO hOc hOb hOρ (f := 1) continuousAt_const
+    (fun _ _ ↦ secular_neg_of_lt_spikeLimit) (fun _ _ ↦ secular_pos_of_spikeLimit_lt)
+    (hasDerivAt_resolventTransform_add_inv ht) hO hOc hOb hOρ (f := 1) continuousAt_const
   refine h.trans_eq (congrArg (fun d ↦ 𝓝 (diagonal d)) (funext fun i ↦ ?_))
   by_cases hi : θ i = t
   · rw [ite_eq_left hi, ite_eq_left (by rw [hi, hlim]), hi, Pi.one_apply, one_div,
@@ -292,8 +286,8 @@ theorem ae_tendsto_norm_star_col_dotProduct_sq_gaussianEnsemble
     · exact absurd ((dite_eq_right hmr).symm.trans hm) (two_lt_spikeLimit_iff.2 hi).ne
   obtain ⟨O, hO, hOc, hOb, hOθ, hP⟩ := exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec hB
     hlam' (fun m hm ↦ (dite_eq_right hm.not_gt).le) (hlam_coe i ▸ two_lt_spikeLimit_iff.2 hi) hinj
-    (hj.mp (he.mono fun n hn hjn ↦ ⟨hjn ▸ (j n).isLt,
-      by rwa [show j n = ⟨i, _⟩ from Fin.ext hjn] at hn⟩)) he₁
+  replace hP := hP e (hj.mp (he.mono fun n hn hjn ↦ ⟨hjn ▸ (j n).isLt,
+    by rwa [show j n = ⟨i, _⟩ from Fin.ext hjn] at hn⟩)) he₁
   have h := (RCLike.continuous_re.tendsto _).comp (((hproj (θ i) hi O
     (by simpa only [hlam_coe, spikeLimit, hi, ↓reduceIte] using hO) hOc hOb fun k hk hkO ↦
       congrArg θ (Fin.ext (hOθ k (by simpa only [hlam_coe, spikeLimit, hk, ↓reduceIte] using hkO)))

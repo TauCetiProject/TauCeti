@@ -169,10 +169,9 @@ private theorem tendsto_conjTranspose_mul_cfc_indicator_one_mul (hρ : b < ρ₀
   set δ := (ρ₀ - b) / 2
   have hδ : 0 < δ := by simp only [δ]; linarith
   -- The resolvents of `H k` at `ρ₀` are bounded by `δ⁻¹`.
-  have hgap : ∀ᶠ k in l, ∀ j, δ ≤ ‖((hH k).eigenvalues j : 𝕜) - (ρ₀ : 𝕜)‖ := by
-    filter_upwards [hb (ρ₀ - δ) (by simp only [δ]; linarith)] with k hk j
-    rw [← RCLike.ofReal_sub, RCLike.norm_ofReal, abs_sub_comm]
-    exact (by linarith [hk j] : δ ≤ ρ₀ - (hH k).eigenvalues j).trans (le_abs_self _)
+  have hgap : ∀ᶠ k in l, ∀ j, δ ≤ ‖((hH k).eigenvalues j : 𝕜) - (ρ₀ : 𝕜)‖ :=
+    (hb (ρ₀ - δ) (by simp only [δ]; linarith)).mono fun k hk ↦
+      (hH k).le_norm_eigenvalues_sub_ofReal fun j ↦ by linarith [hk j]
   have hR : ∀ᶠ k in l, ‖(H k - (ρ₀ : 𝕜) • 1)⁻¹‖ ≤ δ⁻¹ :=
     hgap.mono fun k hk ↦ (hH k).l2_opNorm_inv_sub_smul_one_le_inv hδ hk
   -- The product of the projector and `B k - ρ₀` tends to `0` in norm.

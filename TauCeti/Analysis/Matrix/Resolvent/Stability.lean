@@ -192,9 +192,8 @@ theorem Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul {𝕜 κ 
     simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
   have hpos : ∀ᶠ h : ℝ in 𝓝[>] 0, 0 < h := self_mem_nhdsWithin
   filter_upwards [hpos.prod_mk (hU.and hev)] with ⟨h, k⟩ ⟨hh, hUk, hk⟩
-  have hgap {y : ℝ} (hy : ρ ≤ y) (j : ι k) : δ ≤ ‖((hH k).eigenvalues j : 𝕜) - (y : 𝕜)‖ := by
-    rw [← RCLike.ofReal_sub, RCLike.norm_ofReal, abs_sub_comm]
-    exact (by linarith [hk j] : δ ≤ y - (hH k).eigenvalues j).trans (le_abs_self _)
+  have hgap {y : ℝ} (hy : ρ ≤ y) :=
+    (hH k).le_norm_eigenvalues_sub_ofReal (μ := y) (δ := δ) fun j ↦ by linarith [hk j]
   have hunit {y : ℝ} (hy : ρ ≤ y) : IsUnit (H k - (y : 𝕜) • 1) :=
     isUnit_sub_smul_one_of_notMem_spectrum
       ((hH k).notMem_spectrum_of_forall_le_norm_sub hδ (hgap hy))

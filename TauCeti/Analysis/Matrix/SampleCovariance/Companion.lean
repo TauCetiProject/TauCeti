@@ -89,8 +89,7 @@ theorem cfc_indicator_sampleCovariance (X : Matrix m n 𝕜) {Ω : Set ℝ} (hΩ
   have hf : (Ω.indicator 1 : ℝ → ℝ) = fun x ↦ Ω.indicator (·⁻¹) x * x := by
     funext x
     by_cases hx : x ∈ Ω
-    · have hx0 : x ≠ 0 := fun h ↦ hΩ (h ▸ hx)
-      simp [hx, hx0]
+    · simp [hx, ne_of_mem_of_not_mem hx hΩ]
     · simp [hx]
   have hcont (f : ℝ → ℝ) : ContinuousOn f (spectrum ℝ (sampleCovariance X)) :=
     Matrix.finite_real_spectrum.continuousOn f

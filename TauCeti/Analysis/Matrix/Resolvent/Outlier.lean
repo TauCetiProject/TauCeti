@@ -180,9 +180,8 @@ theorem tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds {C : ℝ}
     exact h.mono_left hl'
   · filter_upwards [hball.prod_mk (hu.and hev)] with ⟨z, k⟩ ⟨hz, huk, hk⟩
     -- Every eigenvalue is at distance at least `2 δ` from `x`, hence at least `δ` from `z`.
-    have hxj (j : ι k) : 2 * δ ≤ ‖((hH k).eigenvalues j : 𝕜) - x‖ := by
-      rw [← RCLike.ofReal_sub, RCLike.norm_ofReal, abs_sub_comm]
-      exact (by linarith [hk j] : 2 * δ ≤ x - (hH k).eigenvalues j).trans (le_abs_self _)
+    have hxj := (hH k).le_norm_eigenvalues_sub_ofReal (μ := x) (δ := 2 * δ)
+      fun j ↦ by linarith [hk j]
     rw [dist_eq_norm]
     refine ((hH k).norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le_parameter hδ
       (fun j ↦ by linarith [hxj j]) (fun j ↦ ?_) (u k)).trans (by gcongr)

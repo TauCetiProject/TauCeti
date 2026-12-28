@@ -47,8 +47,7 @@ theorem tendsto_of_forall_tendsto_star_dotProduct_mulVec {m α : Type*} [Fintype
     simpa [mul_assoc] using star_smul_add_smul_dotProduct_mulVec_smul_add_smul A 1 c 1 c
       (Pi.single i 1) (Pi.single j 1) (Pi.single i 1) (Pi.single j 1)
   simp only [hform] at h
-  have h0 (i : m) : Tendsto (fun k ↦ M k i i) l (𝓝 (L i i)) := by
-    simpa using h i i 0 (by simp)
+  have h0 (i : m) : Tendsto (fun k ↦ M k i i) l (𝓝 (L i i)) := by simpa using h i i 0 (by simp)
   refine tendsto_pi_nhds.2 fun i ↦ tendsto_pi_nhds.2 fun j ↦ ?_
   -- The off-diagonal entries are combinations of the forms at `c = 1` and `c = I`.
   have hentry (A : Matrix m m ℂ) : 1 / 2 * ((A i i + 1 * A i j + star 1 * A j i +

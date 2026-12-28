@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Eigenvector
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
@@ -179,8 +180,7 @@ theorem l2_opNorm_cfc_indicator_le (hA : A.IsHermitian) {Ω : Set ℝ} {f : ℝ 
   rw [hA.spectrum_real_eq_range_eigenvalues] at hx
   obtain ⟨j, rfl⟩ := hx
   by_cases hj : hA.eigenvalues j ∈ Ω
-  · rw [Set.indicator_of_mem hj]
-    exact h j hj
+  · simpa only [Set.indicator_of_mem hj, Real.norm_eq_abs] using h j hj
   · rwa [Set.indicator_of_notMem hj, norm_zero]
 
 /-- The shift of a Hermitian matrix by a real number, as a function of the matrix. -/
@@ -212,14 +212,14 @@ theorem one_sub_cfc_indicator_one (hA : A.IsHermitian) {Ω : Set ℝ} {ρ : ℝ}
     1 - cfc (Ω.indicator 1) A =
       cfc (Ωᶜ.indicator fun x ↦ (x - ρ)⁻¹) A * (A - (ρ : 𝕜) • 1) := by
   have hc (f : ℝ → ℝ) : ContinuousOn f (spectrum ℝ A) := A.finite_real_spectrum.continuousOn f
-  rw [hA.sub_smul_one_eq_cfc, ← _root_.cfc_mul _ _ A (hc _) (hc _), ← cfc_one ℝ A hA.isSelfAdjoint,
-    ← cfc_sub _ _ A (hc _) (hc _)]
-  congr 1
+  have h := TauCeti.cfc_sub_algebraMap_eq_mul (Ωᶜ.indicator 1) A ρ (hc _) hA.isSelfAdjoint
+  rw [Set.indicator_of_notMem (Set.notMem_compl_iff.2 hρ), map_zero, sub_zero,
+    Algebra.algebraMap_eq_smul_one, RCLike.real_smul_eq_coe_smul (K := 𝕜)] at h
+  nth_rw 1 [← cfc_one ℝ A hA.isSelfAdjoint]
+  rw [← cfc_sub _ _ A (hc _) (hc _), ← Pi.sub_def, ← Set.indicator_compl, h]
+  congr 2
   ext x
-  by_cases hx : x ∈ Ω
-  · simp [hx]
-  · have hne : x - ρ ≠ 0 := sub_ne_zero.2 fun h ↦ hx (h ▸ hρ)
-    simp [hx, hne]
+  by_cases hx : x ∈ Ω <;> simp [hx]
 
 end Matrix.IsHermitian
 
@@ -241,20 +241,20 @@ open Filter Topology Matrix in
 /-- **The spectral projector at a simple limit of eigenvalues.** For every `i`, let the eigenvalue
 with index `i` of the Hermitian matrices `S k`, in decreasing order, tend to `lam i`. Suppose that
 `lam j > b` differs from all other `lam i`, and that `lam i ≤ b` for `i ≥ r`. Then `lam j` has a
-compact neighbourhood `O` above `b` that contains no other `lam i`, such that the spectral projector
-of `S k` on `O` is eventually `e k (e k)ᴴ` for all unit eigenvectors `e k` of `S k` with index
-`j`. -/
+compact neighbourhood `O` above `b` that contains no other `lam i`, such that for all unit
+eigenvectors `e k` of `S k` with index `j`, the spectral projector of `S k` on `O` is eventually
+`e k (e k)ᴴ`. -/
 theorem Matrix.exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec {𝕜 κ : Type*} [RCLike 𝕜]
     {l : Filter κ} {ι : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)]
     {S : ∀ k, Matrix (ι k) (ι k) 𝕜} (hS : ∀ k, (S k).IsHermitian) {lam : ℕ → ℝ} {b : ℝ} {r j : ℕ}
     (hlam : ∀ i : ℕ, Tendsto (fun k ↦ if h : i < Fintype.card (ι k) then
       (hS k).eigenvalues₀ ⟨i, h⟩ else 0) l (𝓝 (lam i)))
-    (hr : ∀ i, r ≤ i → lam i ≤ b) (hb : b < lam j) (hj : ∀ i, lam i = lam j → i = j)
-    {e : ∀ k, ι k → 𝕜} (he : ∀ᶠ k in l, ∃ h : j < Fintype.card (ι k),
-      S k *ᵥ e k = ((hS k).eigenvalues₀ ⟨j, h⟩ : 𝕜) • e k)
-    (he₁ : ∀ᶠ k in l, star (e k) ⬝ᵥ e k = 1) :
+    (hr : ∀ i, r ≤ i → lam i ≤ b) (hb : b < lam j) (hj : ∀ i, lam i = lam j → i = j) :
     ∃ O ∈ 𝓝 (lam j), IsCompact O ∧ (∀ x ∈ O, b < x) ∧ (∀ i, lam i ∈ O → i = j) ∧
-      ∀ᶠ k in l, cfc (O.indicator 1) (S k) = vecMulVec (e k) (star (e k)) := by
+      ∀ e : ∀ k, ι k → 𝕜, (∀ᶠ k in l, ∃ h : j < Fintype.card (ι k),
+          S k *ᵥ e k = ((hS k).eigenvalues₀ ⟨j, h⟩ : 𝕜) • e k) →
+        (∀ᶠ k in l, star (e k) ⬝ᵥ e k = 1) →
+        ∀ᶠ k in l, cfc (O.indicator 1) (S k) = vecMulVec (e k) (star (e k)) := by
   classical
   have hF : IsClosed (lam '' (Set.Iio r ∩ {i | i ≠ j}) ∪ Set.Iic b) :=
     (((Set.finite_Iio r).inter_of_left _).image _).isClosed.union isClosed_Iic
@@ -266,7 +266,7 @@ theorem Matrix.exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec {𝕜 κ : 
   have hOj (i : ℕ) (hi : lam i ∈ Metric.closedBall (lam j) δ) : i = j := by
     by_contra h
     exact hδF hi (.inl ⟨i, ⟨not_le.1 fun hir ↦ (hOb _ hi).not_ge (hr i hir), h⟩, rfl⟩)
-  refine ⟨_, hO, isCompact_closedBall _ _, hOb, hOj, ?_⟩
+  refine ⟨_, hO, isCompact_closedBall _ _, hOb, hOj, fun e he he₁ ↦ ?_⟩
   have hout (i : ℕ) : ∀ᶠ k in l, i ≠ j → (if h : i < Fintype.card (ι k) then
       (hS k).eigenvalues₀ ⟨i, h⟩ else 0) ∉ Metric.closedBall (lam j) δ :=
     eventually_imp_distrib_left.2 fun hi ↦

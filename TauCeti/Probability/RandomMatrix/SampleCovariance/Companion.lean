@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
-public import TauCeti.Analysis.Matrix.SampleSecondMoment
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Companion
 public import TauCeti.Probability.Moments.SubGaussian.Vector
 import Mathlib.Probability.StrongLaw
@@ -366,8 +365,7 @@ private lemma iIndepFun_rowCombination (hx : ∀ ij, HasLaw (x ij) ν P) (hindep
 private lemma hasLaw_rowCombination (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P)
     (a : Fin r → ℂ) (j : ℕ) : HasLaw (rowCombination x a j)
       ((Measure.pi fun _ : Fin r ↦ ν).map fun c ↦ ∑ i, star (c i) * a i) P := by
-  have hinj : Function.Injective fun i : Fin r ↦ ((i : ℕ), j) := fun i k h ↦
-    Fin.ext (congrArg Prod.fst h)
+  have hinj := (Prod.mk_left_injective j).comp (Fin.val_injective (n := r))
   exact (hasLaw_map (X := fun c : Fin r → ℂ ↦ ∑ i, star (c i) * a i)
     (Measurable.aemeasurable (by fun_prop))).fun_comp
     ((hindep.precomp hinj).hasLaw_pi fun i ↦ hx (i, j))
@@ -375,8 +373,7 @@ private lemma hasLaw_rowCombination (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : 
 private lemma isSubgaussianVector_rowCombination (hindep : iIndepFun x P)
     (hsub : ∀ ij, IsSubgaussianVector (x ij) K P) (a : Fin r → ℂ) (j : ℕ) :
     IsSubgaussianVector (rowCombination x a j) (∑ i, ‖a i‖₊ ^ 2 * K) P := by
-  have hinj : Function.Injective fun i : Fin r ↦ ((i : ℕ), j) := fun i k h ↦
-    Fin.ext (congrArg Prod.fst h)
+  have hinj := (Prod.mk_left_injective j).comp (Fin.val_injective (n := r))
   refine isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 fun u ↦ ?_
   have h := HasSubgaussianMGF.sum_of_iIndepFun (s := Finset.univ)
     ((hindep.precomp hinj).comp (fun i z ↦ RCLike.re (star (star u * a i) * z))
@@ -388,7 +385,7 @@ private lemma isSubgaussianVector_rowCombination (hindep : iIndepFun x P)
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [← RCLike.conj_re]
     congr 1
-    simp only [map_mul, star_mul, RCLike.star_def, RCLike.conj_conj]
+    simp only [map_mul, star_mul, RCLike.star_def, RCLike.conj_conj, Function.comp_apply]
     ring
   · rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -401,8 +398,7 @@ private lemma integral_norm_sq_rowCombination (hx : ∀ ij, HasLaw (x ij) ν P)
     ∫ z, ‖z‖ ^ 2 ∂((Measure.pi fun _ : Fin r ↦ ν).map fun c ↦ ∑ i, star (c i) * a i) =
       ∑ i, ‖a i‖ ^ 2 := by
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  have hinj : Function.Injective fun i : Fin r ↦ ((i : ℕ), 0) := fun i k h ↦
-    Fin.ext (congrArg Prod.fst h)
+  have hinj := (Prod.mk_left_injective 0).comp (Fin.val_injective (n := r))
   have hv (i : Fin r) : ∫ ω, ‖x (i, 0) ω‖ ^ 2 ∂P = 1 :=
     ((hx (i, 0)).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop)).trans hvar
   rw [← (hasLaw_rowCombination hx hindep a 0).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop)]

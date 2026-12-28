@@ -15,6 +15,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.SampleCovariance.OperatorNorm
 import TauCeti.Analysis.SpecificLimits.NatSub
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.MeasureTheory.Integral.Bochner.ToComplex
 import TauCeti.Probability.Distributions.MarchenkoPastur.Spike
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
@@ -409,9 +410,13 @@ private theorem ae_tendsto_iSup_eigenvalues_and_norm_sq_apply_zero_sampleCovaria
   have hiso : Isometry f := isometry_toComplexStarAlgHom 𝕜
   have hfn (z : 𝕜) : ‖f z‖ = ‖z‖ := hiso.norm_map_of_map_zero (map_zero f) z
   have hfr (r : ℝ) : f (r : 𝕜) = r := f.toAlgHom.commutes r
-  obtain ⟨hx', hindep', hvar', hsub'⟩ :=
-    hasLaw_and_iIndepFun_and_isSubgaussianVector_toComplexStarAlgHom hx hindep hvar hsub
-  filter_upwards [ae_tendsto_spikedCorner hx' hindep' hvar' hsub' hy hp hℓ] with ω hω
+  have hf : Measurable f := hiso.continuous.measurable
+  filter_upwards [ae_tendsto_spikedCorner (fun ij ↦ (hasLaw_map hf.aemeasurable).fun_comp (hx ij))
+    (hindep.comp (fun _ ↦ f) fun _ ↦ hf)
+    ((integral_comp_norm_map_toComplexStarAlgHom ν (· ^ 2)).trans hvar)
+    (fun ij ↦ ((hx ij).isSubgaussianVector_id_iff.1
+      (isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 hsub)).toComplexStarAlgHom)
+    hy hp hℓ] with ω hω
   have hS (n : ℕ) := sampleCovariance_spikedCorner_toComplexStarAlgHom ℓ (fun ij ↦ x ij ω) (p n) n
   have hlam (n : ℕ) := iSup_eigenvalues_eq_of_eq_map (isHermitian_sampleCovariance _)
     (isHermitian_sampleCovariance _) (hS n)

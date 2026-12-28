@@ -36,7 +36,8 @@ most as many.
 * `TauCeti.eventually_forall_eigenvalues_notMem_of_tendsto_resolvent`: a compact set above `b`
   without points `ρ i` eventually contains no eigenvalue.
 * `TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`: the limits of the ordered eigenvalues, both
-  at the outliers and at the edge.
+  at the outliers and at the edge, with the forms `_of_card_le` for the indices beyond the outliers
+  and `_of_antitone` for outliers listed in decreasing order.
 
 ## References
 
@@ -401,6 +402,37 @@ theorem tendsto_eigenvalues₀_of_tendsto_resolvent
     rw [Fin.val_mk, hk] at h1
     exact h1.not_ge ((card_le_card (monotone_filter_right _ fun _ _ h ↦ hcx.trans h)).trans hr)
 
+/-- **The eigenvalues beyond the outliers.** Under the hypotheses of
+`TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`, the eigenvalues of `H k + U Θ Uᴴ` whose index
+`r`, in decreasing order, is at least the number of columns of `U` tend to the edge `b`. -/
+theorem tendsto_eigenvalues₀_of_tendsto_resolvent_of_card_le
+    (hbulk : ∀ y, y < b → Tendsto (fun k ↦ #{j | y < (hH k).eigenvalues₀ j}) l atTop) {r : ℕ}
+    (hr : Fintype.card m ≤ r) {μ : κ → ℝ}
+    (hμ : ∀ᶠ k in l, ∃ h : r < Fintype.card (ι k), (hB k).eigenvalues₀ ⟨r, h⟩ = μ k) :
+    Tendsto μ l (𝓝 b) :=
+  tendsto_eigenvalues₀_of_tendsto_resolvent hH hB hb hiso hneg hpos hbulk le_rfl
+    ((card_le_univ _).trans hr) (fun h ↦ absurd h (lt_irrefl b)) hμ
+
 end Outliers
+
+/-- **The ordered eigenvalues for ordered outliers.** Under the hypotheses of
+`TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`, let `U k` have `r` columns and let
+`ρ₀ ≥ ⋯ ≥ ρ_{r - 1}`. If `ρ i ≥ b`, then the eigenvalue with index `i` of `H k + U Θ Uᴴ`, in
+decreasing order, tends to `ρ i`. -/
+theorem tendsto_eigenvalues₀_of_tendsto_resolvent_of_antitone {r : ℕ}
+    {U : ∀ k, Matrix (ι k) (Fin r) 𝕜} {θ ρ : Fin r → ℝ}
+    (hB : ∀ k, (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ).IsHermitian)
+    (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y)
+    (hiso : ∀ x : ℝ, b < x →
+      Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
+    (hneg : ∀ i x, b < x → x < ρ i → 1 + θ i * s x < 0)
+    (hpos : ∀ i x, b < x → ρ i < x → 0 < 1 + θ i * s x)
+    (hbulk : ∀ y, y < b → Tendsto (fun k ↦ #{j | y < (hH k).eigenvalues₀ j}) l atTop)
+    (hρ : Antitone ρ) {i : Fin r} (hi : b ≤ ρ i) {μ : κ → ℝ}
+    (hμ : ∀ᶠ k in l, ∃ h : i < Fintype.card (ι k), (hB k).eigenvalues₀ ⟨i, h⟩ = μ k) :
+    Tendsto μ l (𝓝 (ρ i)) :=
+  tendsto_eigenvalues₀_of_tendsto_resolvent hH hB hb hiso hneg hpos hbulk hi
+    (not_lt.1 (mt (Tuple.lt_card_gt_iff_apply_gt_of_antitone hρ).1 (lt_irrefl _)))
+    (fun _ ↦ (Tuple.lt_card_ge_iff_apply_ge_of_antitone hρ).2 le_rfl) hμ
 
 end TauCeti

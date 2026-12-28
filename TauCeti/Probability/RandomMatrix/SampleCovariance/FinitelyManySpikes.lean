@@ -16,6 +16,7 @@ import TauCeti.Analysis.Matrix.SampleCovariance.Spike
 import TauCeti.Analysis.Matrix.SpectralMeasure.ExtremeEigenvalues
 import TauCeti.Analysis.SpecificLimits.NatSub
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.ToComplex
 import TauCeti.Probability.Distributions.MarchenkoPastur.Spike
 import TauCeti.Probability.Moments.SubGaussian.ToComplex
 import TauCeti.Probability.RandomMatrix.SampleCovariance.Companion
@@ -116,9 +117,8 @@ private lemma spikeLimit_eq_edge (hτ : ∀ i, r ≤ i → τ i = 1) {i : ℕ} (
 private lemma secular_neg_of_lt_spikeLimit {ℓ t : ℝ} (ht : (1 + √(y : ℝ)) ^ 2 < t)
     (h : t < spikeLimit y ℓ) : 1 + max ℓ 0 * marchenkoPasturCompanion y t < 0 := by
   have hℓ : 1 + √(y : ℝ) < ℓ := edge_lt_spikeLimit_iff.1 (ht.trans h)
-  have hℓ0 : 0 ≤ ℓ := by linarith [Real.sqrt_nonneg (y : ℝ)]
   simp only [spikeLimit, hℓ, ↓reduceIte] at h
-  rw [max_eq_left hℓ0]
+  rw [max_eq_left (by linarith [Real.sqrt_nonneg (y : ℝ)])]
   exact (one_add_mul_marchenkoPasturCompanion_neg_iff ht).2 ⟨hℓ, h⟩
 
 /-- Above the limit of the spike `ℓ`, the secular function of `max ℓ 0` is positive. -/
@@ -253,24 +253,15 @@ private lemma IsGoodArray.tendsto_eigenvalues₀_spikedCompanion (ha : IsGoodArr
     (hμ : ∀ᶠ n in atTop, ∃ h : j < Fintype.card (Fin n),
       (isHermitian_spikedCompanion τ a r (max (p n - r) 1) n).eigenvalues₀ ⟨j, h⟩ = μ n) :
     Tendsto μ atTop (𝓝 (spikeLimit y (τ j))) := by
-  have hH (n : ℕ) := isHermitian_bulkCompanion a r (max (p n - r) 1) n
-  have hB (n : ℕ) := isHermitian_spikedCompanion τ a r (max (p n - r) 1) n
-  have hneg (i : Fin r) (t : ℝ) (ht : (1 + √(y : ℝ)) ^ 2 < t) (h : t < spikeLimit y (τ i)) :=
-    secular_neg_of_lt_spikeLimit ht h
-  have hpos (i : Fin r) (t : ℝ) (ht : (1 + √(y : ℝ)) ^ 2 < t) (h : spikeLimit y (τ i) < t) :=
-    secular_pos_of_spikeLimit_lt ht h
-  have hanti' : Antitone fun i : Fin r ↦ spikeLimit y (τ i) := fun i i' h ↦
-    monotone_spikeLimit y (hanti i.isLt i'.isLt h)
   rcases lt_or_ge j r with hj | hj
-  · exact tendsto_eigenvalues₀_of_tendsto_resolvent hH hB (ha.edge r) (ha.iso r) hneg hpos
-      (ha.bulk r) (edge_le_spikeLimit y (τ j))
-      (not_lt.1 (mt (Tuple.lt_card_gt_iff_apply_gt_of_antitone (j := ⟨j, hj⟩) hanti').1
-        (lt_irrefl _)))
-      (fun _ ↦ (Tuple.lt_card_ge_iff_apply_ge_of_antitone (j := ⟨j, hj⟩) hanti').2 le_rfl) hμ
+  · exact tendsto_eigenvalues₀_of_tendsto_resolvent_of_antitone _ _ (ha.edge r) (ha.iso r)
+      (fun _ _ ↦ secular_neg_of_lt_spikeLimit) (fun _ _ ↦ secular_pos_of_spikeLimit_lt) (ha.bulk r)
+      (fun i i' h ↦ monotone_spikeLimit y (hanti i.isLt i'.isLt h)) (i := ⟨j, hj⟩)
+      (edge_le_spikeLimit y (τ j)) hμ
   · rw [spikeLimit_eq_edge hτ hj]
-    exact tendsto_eigenvalues₀_of_tendsto_resolvent hH hB (ha.edge r) (ha.iso r) hneg hpos
-      (ha.bulk r) le_rfl ((Finset.card_le_univ _).trans ((Fintype.card_fin r).trans_le hj))
-      (fun h ↦ (lt_irrefl _ h).elim) hμ
+    exact tendsto_eigenvalues₀_of_tendsto_resolvent_of_card_le _ _ (ha.edge r) (ha.iso r)
+      (fun _ _ ↦ secular_neg_of_lt_spikeLimit) (fun _ _ ↦ secular_pos_of_spikeLimit_lt) (ha.bulk r)
+      ((Fintype.card_fin r).trans_le hj) hμ
 
 /-- The eigenvalues of the spiked sample covariances converge. -/
 private lemma IsGoodArray.tendsto_eigenvalues₀ (ha : IsGoodArray y p a)
@@ -280,13 +271,8 @@ private lemma IsGoodArray.tendsto_eigenvalues₀ (ha : IsGoodArray y p a)
       atTop (𝓝 (spikeLimit y (τ j))) := by
   refine ha.tendsto_eigenvalues₀_spikedCompanion hτ hanti j ?_
   filter_upwards [ha.size r, ha.size (j + 1), eventually_gt_atTop j] with n hpn hjn hn
-  have hC : ((1 / (Fintype.card (Fin n) : ℝ)) • ((spikedCorner τ a (p n) n)ᴴ *
-      spikedCorner τ a (p n) n)).IsHermitian := by
-    rw [companion_spikedCorner hτ a hpn]
-    exact isHermitian_spikedCompanion τ a r _ _
-  have hjp : j < Fintype.card (Fin (p n)) := by
-    rw [Fintype.card_fin]
-    omega
+  have hC := (companion_spikedCorner hτ a hpn n).symm ▸ isHermitian_spikedCompanion τ a r _ n
+  have hjp : j < Fintype.card (Fin (p n)) := by rw [Fintype.card_fin]; omega
   have hj : j < Fintype.card (Fin n) := by rwa [Fintype.card_fin]
   refine ⟨hj, ?_⟩
   rw [dite_eq_left hjp, eigenvalues₀_sampleCovariance_eq_dite _ hC, dite_eq_left hj,
@@ -331,11 +317,9 @@ private lemma IsGoodArray.tendsto_cfc_indicator_apply (ha : IsGoodArray y p a)
     refine (hlim _).2 (hOτ i hτi ?_)
     simpa only [spikeLimit, hτi, ↓reduceIte] using hi
   have h := tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent
-    (H := fun n ↦ bulkCompanion a R (max (p n - R) 1) n) (U := fun n ↦ spikeRows a R n)
-    (θ := fun i : Fin R ↦ max (τ i) 0) (ρ := fun i ↦ spikeLimit y (τ i))
-    (fun n ↦ isHermitian_bulkCompanion a R _ n) (ha.norm R) (ha.edge R) (ha.iso R)
-    (fun i t ht h ↦ secular_neg_of_lt_spikeLimit ht h)
-    (fun i t ht h ↦ secular_pos_of_spikeLimit_lt ht h)
+    (θ := fun i : Fin R ↦ max (τ i) 0) (fun n ↦ isHermitian_bulkCompanion a R _ n) (ha.norm R)
+    (ha.edge R) (ha.iso R) (fun _ _ ↦ secular_neg_of_lt_spikeLimit)
+    (fun _ _ ↦ secular_pos_of_spikeLimit_lt)
     ((hasDerivAt_marchenkoPasturCompanion (A := ℝ)
       (by simpa using notMem_support_marchenkoPastur_of_lt hψ) hψ0.ne').differentiableAt.hasDerivAt)
     hO hOc hOb hOρ (continuousAt_inv₀ hψ0.ne')
@@ -343,9 +327,8 @@ private lemma IsGoodArray.tendsto_cfc_indicator_apply (ha : IsGoodArray y p a)
     ((√(τ i) * √(τ j) : ℝ) : ℂ)
   convert hent.congr' ?_ using 2
   · rw [diagonal_apply]
-    by_cases hij : i = j
-    · subst hij
-      by_cases hτi : τ i = ℓ
+    rcases eq_or_ne i j with rfl | hij
+    · by_cases hτi : τ i = ℓ
       · simp only [hτi, (hlim ℓ).2 rfl, and_self, ↓reduceIte, RCLike.ofReal_eq_complex_ofReal,
           ← Complex.ofReal_mul, sqrt_mul_self_mul_inv_div_eq hℓ]
       · simp only [hτi, hlim, and_false, ↓reduceIte, mul_zero]
@@ -397,9 +380,7 @@ private lemma ae_isGoodArray {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
     refine (card_lt_eigenvalues₀_sampleCovariance_le
       (Matrix.of fun (i : Fin (max (p n - r) 1)) (j : Fin n) ↦ x (i + r, j) ω)
       (isHermitian_bulkCompanion (fun ij ↦ x ij ω) r _ n) (le_max_right t 0)).trans
-        (Finset.card_le_card fun j hj ↦ ?_)
-    rw [mem_filter_univ] at hj ⊢
-    exact (le_max_left t 0).trans_lt hj
+        (Finset.card_le_card (monotone_filter_right _ fun _ _ h ↦ (le_max_left t 0).trans_lt h))
 
 end Complex
 
@@ -428,9 +409,12 @@ private lemma ae_isGoodArray_toComplexStarAlgHom (hx : ∀ ij, HasLaw (x ij) ν 
     (hsub : ∀ u : 𝕜, HasSubgaussianMGF (fun z ↦ RCLike.re (star u * z)) (‖u‖₊ ^ 2 * K) ν)
     (hy : 0 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y)) :
     ∀ᵐ ω ∂P, IsGoodArray y p fun ij ↦ toComplexStarAlgHom 𝕜 (x ij ω) := by
-  obtain ⟨hx', hindep', hvar', hsub'⟩ :=
-    hasLaw_and_iIndepFun_and_isSubgaussianVector_toComplexStarAlgHom hx hindep hvar hsub
-  exact ae_isGoodArray hx' hindep' hvar' hsub' hy hp
+  have hf := (isometry_toComplexStarAlgHom 𝕜).continuous.measurable
+  exact ae_isGoodArray (fun ij ↦ (hasLaw_map hf.aemeasurable).fun_comp (hx ij))
+    (hindep.comp (fun _ ↦ _) fun _ ↦ hf)
+    ((integral_comp_norm_map_toComplexStarAlgHom ν (· ^ 2)).trans hvar)
+    (fun ij ↦ ((hx ij).isSubgaussianVector_id_iff.1
+      (isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 hsub)).toComplexStarAlgHom) hy hp
 
 /-- **The largest eigenvalues of a sample covariance with finitely many spikes** (Baik–Silverstein;
 Benaych-Georges–Nadakuditi). Let the entries of an array indexed by `ℕ × ℕ` be independent real or
@@ -492,10 +476,9 @@ theorem ae_tendsto_cfc_indicator_sampleCovariance_diagonal_mul_apply
     exact congrArg (ite _ · _) ((toComplexStarAlgHom 𝕜).toAlgHom.commutes _)
   rw [hlim]
   refine h.congr fun n ↦ ?_
-  rw [Function.comp_apply, apply_dite (toComplexStarAlgHom 𝕜), map_zero,
+  simp only [Function.comp_apply, apply_dite (toComplexStarAlgHom 𝕜), map_zero,
     sampleCovariance_spikedCorner_toComplexStarAlgHom τ (fun ij ↦ x ij ω),
-    (isHermitian_sampleCovariance _).cfc_map_starAlgHom]
-  rfl
+    (isHermitian_sampleCovariance _).cfc_map_starAlgHom, map_apply]
 
 /-- **The eigenvectors of a sample covariance with finitely many spikes** (Paul;
 Benaych-Georges–Nadakuditi). Under the hypotheses of
@@ -527,11 +510,11 @@ theorem ae_tendsto_norm_sq_apply_sampleCovariance_diagonal_mul
   obtain ⟨O, hO, hOc, hOb, hOτ, hP⟩ := exists_mem_nhds_eventually_cfc_indicator_eq_vecMulVec
     (lam := fun i ↦ spikeLimit y (τ i)) (fun n ↦ isHermitian_sampleCovariance _) hlam
     (fun i hi ↦ (spikeLimit_eq_edge hτ hi).le) (edge_lt_spikeLimit_iff.2 hj)
-    (fun i h ↦ hsimple i ((spikeLimit_eq_iff hj).1 h)) he he₁
+    (fun i h ↦ hsimple i ((spikeLimit_eq_iff hj).1 h))
   have h := (RCLike.continuous_re.tendsto _).comp (hproj (τ j) hj O
     (by simpa only [spikeLimit, hj, ↓reduceIte] using hO) hOc hOb (fun i hi hiO ↦
       congrArg τ (hOτ i (by simpa only [spikeLimit, hi, ↓reduceIte] using hiO))) k k)
-  refine (h.congr' (hP.mono fun n hn ↦ ?_)).trans_eq ?_
+  refine (h.congr' ((hP e he he₁).mono fun n hn ↦ ?_)).trans_eq ?_
   · by_cases hk : k < p n
     · simp only [Function.comp_apply, hn, hk, and_self, ↓reduceDIte, vecMulVec_apply, Pi.star_apply,
         RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_pow, RCLike.ofReal_re]

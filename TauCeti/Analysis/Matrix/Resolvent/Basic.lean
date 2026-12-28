@@ -61,6 +61,8 @@ entries back into diagonal entries. The resolvent identities specialize Mathlib'
   eigenvalue lies outside the real spectrum of a Hermitian matrix, and
   `Matrix.IsHermitian.ofReal_notMem_spectrum_of_forall_eigenvalues_lt` — outside its spectrum over
   the base field;
+* `Matrix.IsHermitian.le_norm_eigenvalues_sub_ofReal` — a real number that exceeds every eigenvalue
+  by at least `δ` has distance at least `δ` from the eigenvalues;
 * `Matrix.IsHermitian.l2_opNorm_inv_sub_smul_one_le_inv` — the resolvent bound
   `‖(A - z • 1)⁻¹‖ ≤ δ⁻¹` for `z` at distance at least `δ` from the eigenvalues, also for real `z`;
 * `Matrix.IsHermitian.l2_opNorm_inv_sub_smul_one_le` — the resolvent bound
@@ -266,6 +268,13 @@ theorem notMem_spectrum_of_forall_le_norm_sub {z : 𝕜} {δ : ℝ} (hδ : 0 < �
     (hz : ∀ j, δ ≤ ‖(hA.eigenvalues j : 𝕜) - z‖) : z ∉ spectrum 𝕜 A :=
   hA.notMem_spectrum_iff_forall_eigenvalues_ne.2 fun j ↦
     sub_ne_zero.1 (norm_pos_iff.1 (hδ.trans_le (hz j)))
+
+/-- A real number that exceeds every eigenvalue of a Hermitian matrix by at least `δ` has distance
+at least `δ` from the eigenvalues. -/
+theorem le_norm_eigenvalues_sub_ofReal {μ δ : ℝ} (h : ∀ j, hA.eigenvalues j + δ ≤ μ) (j : n) :
+    δ ≤ ‖(hA.eigenvalues j : 𝕜) - μ‖ := by
+  rw [norm_sub_rev, ← RCLike.ofReal_sub, RCLike.norm_ofReal]
+  exact (le_sub_iff_add_le'.2 (h j)).trans (le_abs_self _)
 
 /-- A real number above every eigenvalue of a Hermitian matrix lies outside its real spectrum. -/
 theorem notMem_spectrum_of_forall_eigenvalues_lt {μ : ℝ} (hμA : ∀ j, hA.eigenvalues j < μ) :
