@@ -119,8 +119,10 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   stabilizer of `x` preserves the orbit tangent space `𝔤 · x`.
 * `TauCeti.InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff`: `ξ_M` vanishes identically
   exactly when every `exp (t ξ)` acts trivially.
-* `TauCeti.InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot`: for a faithful action,
-  `ξ ↦ ξ_M` is injective.
+* `TauCeti.InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot_of_totallyDisconnectedSpace_ker`:
+  if the kernel is totally disconnected, `ξ ↦ ξ_M` is injective, in particular for finite kernel
+  (`TauCeti.InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot_of_finite_ker`) and for a
+  faithful action (`TauCeti.InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot`).
 * `TauCeti.finiteDimensional_of_isotropy_fundamental_eq_bot`: a Lie group acting locally freely
   at a point of a finite-dimensional manifold is finite-dimensional.
 
@@ -1168,7 +1170,7 @@ theorem tangentRepresentation_mem_orbitTangent_fundamental {x : M}
   rw [InfinitesimalAction.fundamental_apply] at h ⊢
   rwa [tangentRepresentation_fundamentalVectorField]
 
-section Kernel
+section Exponential
 
 variable [T2Space G] [BoundarylessManifold I G]
 
@@ -1195,17 +1197,37 @@ theorem InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff {ξ : GroupLieAl
   rw [LinearMap.mem_ker, InfinitesimalAction.coe_toLinearMap, fundamental_apply, forall_comm]
   exact funext_iff.trans (forall_congr' fun _ ↦ mulInvariantExp_smul_smul_eq_iff.symm)
 
-/-- **Effective actions are infinitesimally effective.** For a faithful action, the infinitesimal
-action `ξ ↦ ξ_M` is injective: if `ξ_M` vanishes, every `exp (t ξ)` acts trivially, hence is the
-identity, and the exponential line of `ξ` is constant, so `ξ = 0`. -/
-theorem InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot [FaithfulSMul G M] :
+end Exponential
+
+/-- **Actions with totally disconnected kernel are infinitesimally effective.** If the kernel
+`⋂ₓ G_x` is totally disconnected, the map `ξ ↦ ξ_M` is injective. If `ξ_M` vanishes, the
+exponential line is a continuous path in the kernel, hence constant, so `ξ = 0`. -/
+theorem InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot_of_totallyDisconnectedSpace_ker
+    [TotallyDisconnectedSpace (MulAction.toPermHom G M).ker] :
     LinearMap.ker (InfinitesimalAction.fundamental I G I' M).toLinearMap = ⊥ := by
+  have : T2Space G := I.t2Space_of_lieGroup (minSmoothness ℝ 3)
+  have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
   refine eq_bot_iff.2 fun ξ hξ ↦ ?_
   rw [mem_ker_toLinearMap_fundamental_iff] at hξ
-  exact forall_mulInvariantExp_smul_eq_one_iff.1 fun t ↦
-    FaithfulSMul.eq_of_smul_eq_smul fun x ↦ (hξ t x).trans (one_smul G x).symm
+  exact eq_zero_of_forall_mulInvariantExp_smul_mem (s := (MulAction.toPermHom G M).ker)
+    fun t ↦ MonoidHom.mem_ker.2 (Equiv.ext (hξ t))
 
-end Kernel
+/-- **Actions with finite kernel are infinitesimally effective.** If the kernel `⋂ₓ G_x` of the
+action is finite, the infinitesimal action `ξ ↦ ξ_M` is injective, since a finite subgroup of a
+Lie group is discrete. -/
+theorem InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot_of_finite_ker
+    [Finite (MulAction.toPermHom G M).ker] :
+    LinearMap.ker (InfinitesimalAction.fundamental I G I' M).toLinearMap = ⊥ := by
+  have : T2Space G := I.t2Space_of_lieGroup (minSmoothness ℝ 3)
+  exact ker_toLinearMap_fundamental_eq_bot_of_totallyDisconnectedSpace_ker
+
+/-- **Effective actions are infinitesimally effective.** For a faithful action, the infinitesimal
+action `ξ ↦ ξ_M` is injective, since the kernel of the action is trivial. -/
+theorem InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot [FaithfulSMul G M] :
+    LinearMap.ker (InfinitesimalAction.fundamental I G I' M).toLinearMap = ⊥ := by
+  have : Subsingleton (MulAction.toPermHom G M).ker :=
+    ⟨fun g g' ↦ Subtype.ext (MulAction.toPerm_injective (g.property.trans g'.property.symm))⟩
+  exact ker_toLinearMap_fundamental_eq_bot_of_finite_ker
 
 end InfinitesimalAction
 

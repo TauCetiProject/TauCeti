@@ -8,8 +8,11 @@ module
 public import Mathlib.Algebra.Category.Grp.ForgetCorepresentable
 public import Mathlib.Algebra.Group.Action.Hom
 public import Mathlib.CategoryTheory.Sites.Over
+public import TauCeti.Algebra.Category.Grp.Limits
 
+import TauCeti.CategoryTheory.Sites.EpiMono
 import TauCeti.CategoryTheory.Sites.Over.Basic
+import TauCeti.CategoryTheory.Sites.Whiskering
 
 /-!
 # Sheaves of sets with an action of a sheaf of groups
@@ -30,6 +33,11 @@ simply transitive.
   `φ : G ⟶ G'` by right multiplication with the inverse.
 * `CategoryTheory.Sheaf.MulActionSheaf.point G`: the terminal sheaf with the trivial action of `G`,
   to which every sheaf with an action of `G` has a unique equivariant morphism.
+* `CategoryTheory.Sheaf.MulActionSheaf.sheafTranslationIso X s`: translation by a compatible global
+  section `s` of `G`, an automorphism of the sheaf `X`, which need not be equivariant.
+* `CategoryTheory.Sheaf.MulActionSheaf.exists_smul_eq_of_locally`: if the action is free, two
+  sections which locally differ by a section of a subsheaf of groups `K` of `G` differ by a section
+  of `K`.
 * `CategoryTheory.Sheaf.MulActionSheaf.restrict J u X`: the restriction of `X` along a continuous
   functor `u`, functorial in `X` by `MulActionSheaf.restrictFunctor J u G`. The two restrictions
   below are its cases `Over.forget U` and `Over.map a`.
@@ -146,6 +154,93 @@ instance (Y : MulActionSheaf G) : Unique (Y ⟶ point G) where
     { hom := (Sheaf.isTerminalTerminal J Limits.Types.isTerminalPUnit).from Y.sheaf
       map_smul _ _ _ := rfl }
   uniq _ := hom_ext ((Sheaf.isTerminalTerminal J Limits.Types.isTerminalPUnit).hom_ext _ _)
+
+section Translation
+
+variable (X) (s t : (G.obj ⋙ forget GrpCat).sections)
+
+/-- Translation by a compatible global section of `G`, as an endomorphism of the underlying sheaf.
+It is equivariant if `G` is commutative, see `Torsor.translationHom`. -/
+def sheafTranslationHom : X.sheaf ⟶ X.sheaf :=
+  ObjectProperty.homMk
+    { app U := ↾fun x ↦ GrpCat.sectionsπMonoidHom G.obj U s • x
+      naturality U V f := by
+        ext x
+        exact ((X.map_smul f (GrpCat.sectionsπMonoidHom G.obj U s) x).trans
+          (congrArg (fun g : G.obj.obj V ↦ g • X.sheaf.obj.map f x) (s.property f))).symm }
+
+/-- Translation by `s` acts on the sections over `U` by the value of `s` over `U`. -/
+@[simp]
+lemma sheafTranslationHom_hom_app (U : Cᵒᵖ) (x : X.sheaf.obj.obj U) :
+    (X.sheafTranslationHom s).hom.app U x = GrpCat.sectionsπMonoidHom G.obj U s • x := (rfl)
+
+/-- Translation of the underlying sheaf by the unit section is the identity. -/
+@[simp]
+lemma sheafTranslationHom_one : X.sheafTranslationHom 1 = 𝟙 X.sheaf := by
+  ext U x
+  simp
+
+/-- Translation of the underlying sheaf by `t` and then by `s` is translation by `s * t`. -/
+@[reassoc (attr := simp)]
+lemma sheafTranslationHom_comp :
+    X.sheafTranslationHom t ≫ X.sheafTranslationHom s = X.sheafTranslationHom (s * t) := by
+  ext U x
+  simp [mul_smul]
+
+/-- A morphism of sheaves from `X` to a sheaf `Y` with an action of `G'` which is equivariant along
+`φ : G ⟶ G'` intertwines translation by `s` on `X` and by the image of `s` on `Y`. -/
+@[reassoc]
+lemma sheafTranslationHom_comp_of_map_smul {Y : MulActionSheaf G'} (φ : G ⟶ G')
+    (u : X.sheaf ⟶ Y.sheaf) (hu : ∀ (U : Cᵒᵖ) (g : G.obj.obj U) (x : X.sheaf.obj.obj U),
+      u.hom.app U (g • x) = φ.hom.app U g • u.hom.app U x) :
+    X.sheafTranslationHom s ≫ u = u ≫ Y.sheafTranslationHom (GrpCat.sectionsMap φ.hom s) := by
+  ext U x
+  simp [hu]
+
+/-- Equivariant morphisms commute with translation of the underlying sheaves. -/
+@[reassoc]
+lemma sheafTranslationHom_naturality (f : X ⟶ Y) :
+    X.sheafTranslationHom s ≫ f.hom = f.hom ≫ Y.sheafTranslationHom s := by
+  ext U x
+  simp [f.map_smul]
+
+/-- Translation by a compatible global section, as an automorphism of the underlying sheaf. -/
+def sheafTranslationIso : X.sheaf ≅ X.sheaf where
+  hom := X.sheafTranslationHom s
+  inv := X.sheafTranslationHom s⁻¹
+
+/-- The isomorphism `X.sheafTranslationIso s` is translation by `s`. -/
+@[simp]
+lemma sheafTranslationIso_hom : (X.sheafTranslationIso s).hom = X.sheafTranslationHom s := (rfl)
+
+/-- The inverse of `X.sheafTranslationIso s` is translation by `s⁻¹`. -/
+@[simp]
+lemma sheafTranslationIso_inv : (X.sheafTranslationIso s).inv = X.sheafTranslationHom s⁻¹ := (rfl)
+
+end Translation
+
+/-- Let `i : K ⟶ G` be a monomorphism, and let `G` act freely on `X`. Two sections of `X` over the
+same object differ by a section of `K` as soon as they do so locally. -/
+lemma exists_smul_eq_of_locally [∀ U, IsCancelSMul (G.obj.obj U) (X.sheaf.obj.obj U)]
+    {K : Sheaf J GrpCat.{w}} (i : K ⟶ G) [Mono i] {U : C} {x y : X.sheaf.obj.obj (op U)}
+    {S : Sieve U} (hS : S ∈ J U)
+    (h : ∀ ⦃V : C⦄ (f : V ⟶ U), S f → ∃ k : K.obj.obj (op V),
+      i.hom.app (op V) k • X.sheaf.obj.map f.op x = X.sheaf.obj.map f.op y) :
+    ∃ k : K.obj.obj (op U), i.hom.app (op U) k • x = y := by
+  -- As the action is free and `i` is injective on sections, the sections `k` are unique. So they
+  -- are compatible, and glue.
+  have hinj {V : C} {k k' : K.obj.obj (op V)} {z : X.sheaf.obj.obj (op V)}
+      (hk : i.hom.app (op V) k • z = i.hom.app (op V) k' • z) : k = k' :=
+    injective_app_of_mono i (op V) (IsCancelSMul.right_cancel _ _ z hk)
+  choose k hk using h
+  obtain ⟨k', hk', -⟩ := isSheaf_obj_comp K (forget GrpCat) S hS k <|
+    (Presieve.compatible_iff_sieveCompatible _).2 fun V W f g hf ↦
+      hinj (z := X.sheaf.obj.map (g ≫ f).op x) <| (hk _ _).trans <| by
+        simp [X.map_smul, NatTrans.naturality_apply, ← hk f hf]
+  refine ⟨k', ((isSheaf_iff_isSheaf_of_type _ _).1 X.sheaf.property).isSeparated S hS |>.ext
+    fun V f hf ↦ ?_⟩
+  rw [X.map_smul, ← hk f hf, ← hk' f hf]
+  exact congrArg (· • _) (NatTrans.naturality_apply i.hom f.op k').symm
 
 section Restrict
 

@@ -156,11 +156,7 @@ theorem injective_mfderiv_smul_const_one_of_totallyDisconnectedSpace_stabilizer
   intro ξ hξ
   have hfix := (mulInvariantExp_smul_smul_eq_iff (I := I) (I' := I') (x := x) (ξ := ξ)).2
     (by rw [fundamentalVectorField_apply]; exact hξ)
-  let c : ℝ → MulAction.stabilizer G x := fun t ↦ ⟨mulInvariantExp (t • ξ), hfix t⟩
-  have hc : Continuous c := (continuous_mulInvariantExp_smul ξ).subtype_mk hfix
-  exact forall_mulInvariantExp_smul_eq_one_iff.1 fun t ↦
-    (congrArg Subtype.val (TotallyDisconnectedSpace.eq_of_continuous c hc t 0)).trans
-      (by simp [c])
+  exact eq_zero_of_forall_mulInvariantExp_smul_mem (s := MulAction.stabilizer G x) hfix
 
 section SmoothAction
 

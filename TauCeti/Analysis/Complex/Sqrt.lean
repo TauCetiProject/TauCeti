@@ -37,9 +37,10 @@ real `x` squares to `x` (`Complex.sq_ofReal_sqrt`, and `Complex.sq_ofReal_sqrt_t
 `Complex.mul_self_ofReal_sqrt_natCast`), so its inverse squares to `x⁻¹`
 (`Complex.inv_ofReal_sqrt_mul_self`). Together with `1 + i ≠ 0` (`Complex.one_add_I_ne_zero`),
 these at `x = 2` are the arithmetic facts behind `e^{π i / 4} = (1 + i) / √2`. It also follows
-that `i√x` squares to `-x` (`Complex.I_mul_ofReal_sqrt_sq`). On the real axis the principal
-square root of `x` is `√x` for `x ≥ 0` (`Complex.sqrt_ofReal_of_nonneg`) and `√(-x) i` for `x ≤ 0`
-(`Complex.sqrt_ofReal_of_nonpos`).
+that `i√x` squares to `-x` (`Complex.I_mul_ofReal_sqrt_sq`). For every real `x`, the inverse of
+`√x`, cast to `ℂ`, has norm `(√x)⁻¹` (`Complex.norm_inv_ofReal_sqrt`). On the real axis the
+principal square root of `x` is `√x` for `x ≥ 0` (`Complex.sqrt_ofReal_of_nonneg`) and `√(-x) i` for
+`x ≤ 0` (`Complex.sqrt_ofReal_of_nonpos`).
 -/
 
 public section
@@ -290,6 +291,10 @@ theorem mul_self_ofReal_sqrt_natCast (n : ℕ) : (√(n : ℝ) : ℂ) * √(n : 
 `x⁻¹`. -/
 theorem inv_ofReal_sqrt_mul_self {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ)⁻¹ * (√x : ℂ)⁻¹ = (x : ℂ)⁻¹ := by
   rw [← mul_inv, mul_self_ofReal_sqrt hx]
+
+/-- The inverse of the real square root of a real `x`, cast to `ℂ`, has norm `(√x)⁻¹`. -/
+theorem norm_inv_ofReal_sqrt (x : ℝ) : ‖(√x : ℂ)⁻¹‖ = (√x)⁻¹ := by
+  rw [norm_inv, Complex.norm_of_nonneg x.sqrt_nonneg]
 
 /-- For a nonnegative real `x`, `i√x` is a square root of `-x`: `(i√x) ^ 2 = -x`. -/
 theorem I_mul_ofReal_sqrt_sq {x : ℝ} (hx : 0 ≤ x) : (I * √x) ^ 2 = -x := by

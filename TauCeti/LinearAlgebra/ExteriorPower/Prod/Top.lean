@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Basic
+import TauCeti.Algebra.DirectSum.FiniteSupport
 
 /-!
 # The top exterior power of a product
@@ -51,25 +52,20 @@ theorem wedgeTensor_bijective {p q n : ℕ} (h : p + q = n)
     (hM : ∀ i, p < i → Subsingleton (⋀[R]^i M)) (hN : ∀ j, q < j → Subsingleton (⋀[R]^j N)) :
     Function.Bijective (wedgeTensor R M N p q n h) := by
   -- `wedgeTensor` is the inclusion of the only nonzero summand of `prodEquivTensor`.
+  refine ⟨wedgeTensor_injective h, fun x ↦ ?_⟩
   obtain rfl : q = n - p := by omega
   have hp : p < n + 1 := by omega
-  have key : wedgeTensor R M N p (n - p) n h =
-      (prodEquivTensor R M N n).symm.toLinearMap ∘ₗ
-        DirectSum.lof R (Fin (n + 1)) (fun i ↦ ⋀[R]^(i : ℕ) M ⊗[R] ⋀[R]^(n - i) N) ⟨p, hp⟩ :=
-    LinearMap.ext fun t ↦ (prodEquivTensor_symm_lof n ⟨p, hp⟩ t).symm
-  rw [key, LinearMap.coe_comp]
-  refine (prodEquivTensor R M N n).symm.bijective.comp ⟨DirectSum.of_injective _, fun y ↦ ?_⟩
-  refine ⟨y ⟨p, hp⟩, DirectSum.ext fun j ↦ ?_⟩
-  by_cases hj : j = ⟨p, hp⟩
-  · subst hj
-    exact DirectSum.lof_apply R _ _
-  · rw [DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ hj]
+  have hd (j : Fin (n + 1)) (hj : j ≠ ⟨p, hp⟩) :
+      Subsingleton (⋀[R]^(j : ℕ) M ⊗[R] ⋀[R]^(n - j) N) := by
     have hjp : (j : ℕ) ≠ p := fun h' ↦ hj (Fin.ext h')
     rcases lt_or_gt_of_ne hjp with hlt | hgt
     · have := hN (n - j) (by omega)
-      exact Subsingleton.elim _ _
+      infer_instance
     · have := hM j hgt
-      exact Subsingleton.elim _ _
+      infer_instance
+  obtain ⟨y, rfl⟩ := (prodEquivTensor R M N n).symm.surjective x
+  obtain ⟨t, rfl⟩ := (DirectSum.componentLinearEquiv (R := R) _ ⟨p, hp⟩ hd).symm.surjective y
+  exact ⟨t, by rw [DirectSum.componentLinearEquiv_symm_apply, prodEquivTensor_symm_lof]⟩
 
 variable (R M N) in
 /-- The wedge product `⋀ᵖ M ⊗ ⋀^q N ≃ ⋀ⁿ (M × N)`, `a ⊗ b ↦ a ∧ b`, for `p + q = n`, when the

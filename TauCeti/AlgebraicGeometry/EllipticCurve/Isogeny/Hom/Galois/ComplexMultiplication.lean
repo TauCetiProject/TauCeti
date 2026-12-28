@@ -12,6 +12,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.RationalEndomo
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Degree
 -- Proof-only: a subgroup is of index two when products of outside elements lie in it.
 import TauCeti.GroupTheory.Index.Two
+-- Proof-only: a normal subgroup of index dividing two contains every square.
+import TauCeti.GroupTheory.Index.CommutePow
 -- Proof-only: a formally real field has characteristic zero.
 import Mathlib.Algebra.Ring.Semireal.Basic
 
@@ -51,6 +53,9 @@ these identifications are not formalised here.
   every endomorphism or sends every endomorphism to its dual.
 * `TauCeti.Isogeny.Hom.galoisConj_eq_dual_of_notMem_ker`: an automorphism moving some
   endomorphism sends every endomorphism to its dual.
+* `TauCeti.Isogeny.Hom.index_ker_galoisAction_dvd_two` and
+  `TauCeti.Isogeny.Hom.sq_mem_ker_galoisAction`: the automorphisms fixing every endomorphism form a
+  subgroup of index one or two, which contains the square of every automorphism.
 * `TauCeti.Isogeny.Hom.index_ker_galoisAction_eq_two`: if `F` is the fixed field of `Aut(K / F)` and
   some endomorphism has its scalar outside `F`, the automorphisms fixing every endomorphism form a
   subgroup of index two.
@@ -144,6 +149,25 @@ theorem galoisConj_eq_dual_of_notMem_ker {σ : K ≃ₐ[F] K} (hσ : σ ∉ (gal
   (forall_galoisConj_eq_or_forall_galoisConj_eq_dual W σ).resolve_left
     (fun h ↦ hσ ((mem_ker_galoisAction W).mpr h)) f
 
+/-- **The product of two automorphisms moving some endomorphism fixes every endomorphism**, in
+characteristic zero: each of them sends every endomorphism to its dual. -/
+theorem mul_mem_ker_galoisAction_of_notMem {σ τ : K ≃ₐ[F] K} (hσ : σ ∉ (galoisAction K W).ker)
+    (hτ : τ ∉ (galoisAction K W).ker) : σ * τ ∈ (galoisAction K W).ker :=
+  (mem_ker_galoisAction W).mpr fun f ↦ by
+    rw [← galoisConj_galoisConj, galoisConj_eq_dual_of_notMem_ker W hτ,
+      galoisConj_eq_dual_of_notMem_ker W hσ, dual_dual]
+
+variable (K) in
+/-- **The automorphisms fixing every endomorphism form a subgroup of index one or two**, in
+characteristic zero. The index is one for instance when `W` has no complex multiplication over `K`,
+or when its complex multiplications are defined over `F`. -/
+theorem index_ker_galoisAction_dvd_two : (galoisAction K W).ker.index ∣ 2 :=
+  Subgroup.index_dvd_two_of_mul_mem fun _ _ ↦ mul_mem_ker_galoisAction_of_notMem W
+
+/-- **The square of an automorphism fixes every endomorphism**, in characteristic zero. -/
+theorem sq_mem_ker_galoisAction (σ : K ≃ₐ[F] K) : σ ^ 2 ∈ (galoisAction K W).ker :=
+  (galoisAction K W).ker.pow_mem_of_index_dvd (index_ker_galoisAction_dvd_two K W) σ
+
 /-- **The automorphisms fixing every endomorphism form a subgroup of index two**, in characteristic
 zero, if `F` is the fixed field of `Aut(K / F)`, for instance if `K / F` is Galois, and some
 endomorphism has its differential scalar outside `F`. -/
@@ -158,10 +182,8 @@ theorem index_ker_galoisAction_eq_two [Algebra.IsInvariant F K (K ≃ₐ[F] K)]
       (AlgEquiv.smul_def σ _).trans (h σ))
   have hσ₀H : σ₀ ∉ (galoisAction K W).ker := fun h ↦
     hσ₀ ((galoisConj_eq_self_iff W).mp ((mem_ker_galoisAction W).mp h f))
-  refine Subgroup.index_eq_two_of_mul_mem
-    (fun σ τ hσ hτ ↦ (mem_ker_galoisAction W).mpr fun g ↦ ?_) hσ₀H
-  rw [← galoisConj_galoisConj, galoisConj_eq_dual_of_notMem_ker W hτ,
-    galoisConj_eq_dual_of_notMem_ker W hσ, dual_dual]
+  exact Subgroup.index_eq_two_of_mul_mem
+    (fun _ _ ↦ mul_mem_ker_galoisAction_of_notMem W) hσ₀H
 
 end CharZero
 
