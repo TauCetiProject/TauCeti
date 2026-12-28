@@ -79,6 +79,12 @@ the maps `X* → k`, `f ↦ f(α_s)`, and `α_s^∨ : X → k` are surjective
 def DemazureSurjective : Prop :=
   ∀ s, (∃ f : Dual k X, f (P.root s) = 1) ∧ ∃ x, P.coroot s x = 1
 
+/-- A realization is Demazure surjective exactly when for every `s`, some linear form takes the
+value `1` on `α_s` and `α_s^∨` takes the value `1` on some vector. -/
+theorem demazureSurjective_def :
+    P.DemazureSurjective ↔ ∀ s, (∃ f : Dual k X, f (P.root s) = 1) ∧ ∃ x, P.coroot s x = 1 :=
+  Iff.rfl
+
 /-- Demazure surjectivity says that the maps `X* → k`, `f ↦ f(α_s)`, and `α_s^∨ : X → k` are
 surjective for every `s`. -/
 theorem demazureSurjective_iff_surjective :
@@ -183,6 +189,17 @@ theorem demazureOperator_ι (x : X) :
     P.demazureOperator s hs (ι k X x) = algebraMap k _ (P.coroot s x) :=
   dividedDifference_ι (P.sub_reflection_apply s x)
 
+/-- The Demazure operator vanishes on constants. -/
+@[simp]
+theorem demazureOperator_algebraMap (r : k) :
+    P.demazureOperator s hs (algebraMap k (SymmetricAlgebra k X) r) = 0 :=
+  dividedDifference_algebraMap r
+
+/-- The Demazure operator vanishes on `1`. -/
+@[simp]
+theorem demazureOperator_one : P.demazureOperator s hs 1 = 0 := by
+  simpa using demazureOperator_algebraMap (hs := hs) (1 : k)
+
 /-- `∂_s(f)` vanishes exactly when `f` is `s`-invariant. -/
 @[simp]
 theorem demazureOperator_eq_zero_iff {p : SymmetricAlgebra k X} :
@@ -227,6 +244,7 @@ theorem demazureOperator_mem_homogeneousSubmodule {n : ℕ} {p : SymmetricAlgebr
   dividedDifference_mem_homogeneousSubmodule hp
 
 /-- The Demazure operator anticommutes with the reflection: `∂_s(s f) = -∂_s(f)`. -/
+@[simp]
 theorem demazureOperator_map_reflection (p : SymmetricAlgebra k X) :
     P.demazureOperator s hs (map k (P.reflection s) p) = -P.demazureOperator s hs p := by
   rw [demazureOperator_eq_iff, mul_neg, ι_root_mul_demazureOperator,
@@ -330,7 +348,8 @@ theorem free_invariants (hs : IsLeftRegular (ι k X (P.root s)))
 
 variable (P) in
 /-- For a root `α_s` that is a nonzerodivisor and a vector on which `α_s^∨` is `1`, the polynomial
-ring `Sym_k(X)` is free of rank two over the invariants `R^s`. -/
+ring `Sym_k(X)` has rank two over the invariants `R^s`; it is free with basis `{1, δ}`
+(`CoxeterMatrix.Realization.free_invariants`). -/
 theorem finrank_invariants [Nontrivial k] (hs : IsLeftRegular (ι k X (P.root s)))
     (hδ : P.coroot s δ = 1) :
     finrank (P.invariants s) (SymmetricAlgebra k X) = 2 := by

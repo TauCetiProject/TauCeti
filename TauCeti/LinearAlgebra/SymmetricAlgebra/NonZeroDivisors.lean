@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
-public import TauCeti.RingTheory.MvPolynomial.Prime
 import Mathlib.Algebra.Polynomial.AlgebraMap
 
 /-!
@@ -20,9 +19,9 @@ evaluation at `ℓ`. The roots of a realization of a Coxeter matrix satisfying D
 are of this kind, and this is what makes the Demazure operators well defined.
 
 The difference of two distinct basis vectors gives a nonzerodivisor in the symmetric algebra
-over any commutative ring. The polynomial presentation sends it to the difference of two
-variables, whose regularity follows by viewing it as a monic polynomial in one variable.
-This supplies regular denominators for divided-difference operators without a domain assumption.
+over any commutative ring, since the coordinate form of the first vector takes the value `1` on
+it. This supplies regular denominators for divided-difference operators without a domain
+assumption.
 
 ## Main results
 
@@ -67,14 +66,8 @@ namespace Module.Basis
 commutative coefficient ring. -/
 theorem isRegular_ι_sub {R M σ : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     (b : Basis σ R M) {i j : σ} (h : i ≠ j) :
-    IsRegular (SymmetricAlgebra.ι R M (b i - b j)) := by
-  suffices hreg : IsLeftRegular (SymmetricAlgebra.ι R M (b i - b j)) from
-    ⟨hreg, hreg.right_of_commute (Commute.all _)⟩
-  let e := SymmetricAlgebra.equivMvPolynomial b
-  intro p q hpq
-  apply e.injective
-  apply (TauCeti.isRegular_X_sub_X (R := R) h).left
-  simpa only [map_mul, map_sub, SymmetricAlgebra.equivMvPolynomial_ι_apply, e] using
-    congrArg e hpq
+    IsRegular (SymmetricAlgebra.ι R M (b i - b j)) :=
+  SymmetricAlgebra.isRegular_ι_of_apply_eq_one (f := b.coord i) <| by
+    simp [Finsupp.single_eq_of_ne h]
 
 end Module.Basis
