@@ -196,29 +196,12 @@ namespace WeierstrassCurve
 
 variable {R : Type u} [CommRing R] (W : WeierstrassCurve R)
 
-/-- The chart `Spec A_(Xᵢ) ⟶ projModel W` followed by the structure morphism is smooth of relative
-dimension one: it is `Spec` of the structure map of the chart ring, up to the isomorphism
-`awayEquivChartRing`. -/
-private theorem smoothOfRelativeDimension_awayι_projModelOver [W.IsElliptic] (i : Fin 3) :
-    SmoothOfRelativeDimension 1
-      (Proj.awayι _ _ (W.toProjective.coord_mem_grading i) one_pos ≫ W.projModelOver) := by
-  rw [awayι_projModelOver, HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension 1),
-    CommRingCat.hom_ofHom, ← Projective.awayEquivChartRing_symm_comp_algebraMap]
-  exact (RingHom.locally_respectsIso RingHom.isStandardSmoothOfRelativeDimension_respectsIso).left
-    _ _ (W.toProjective.locally_isStandardSmoothOfRelativeDimension_algebraMap i)
-
 /-- If the discriminant is a unit, the projective Weierstrass model is smooth of relative
 dimension one over the base. -/
 instance smoothOfRelativeDimension_one_projModelOver [W.IsElliptic] :
-    SmoothOfRelativeDimension 1 W.projModelOver := by
-  -- the standard charts `D₊(Xᵢ)` form an affine open cover of `projModel W`
-  let 𝒰 := (Proj.affineOpenCoverOfIrrelevantLESpan W.toProjective.grading W.toProjective.coord
-    W.toProjective.coord_mem_grading (fun _ ↦ one_pos)
-    W.toProjective.irrelevant_le_span_range_coord).openCover
-  have (i : 𝒰.I₀) : IsAffine (𝒰.X i) := inferInstanceAs (IsAffine (Spec _))
-  exact HasRingHomProperty.of_source_openCover (P := @SmoothOfRelativeDimension 1) 𝒰
-    fun i ↦ (HasRingHomProperty.iff_of_isAffine (P := @SmoothOfRelativeDimension 1)).mp
-      (W.smoothOfRelativeDimension_awayι_projModelOver i)
+    SmoothOfRelativeDimension 1 W.projModelOver :=
+  (W.projModelOver_iff_forall_chart (P := @SmoothOfRelativeDimension 1)).mpr
+    fun i ↦ W.toProjective.locally_isStandardSmoothOfRelativeDimension_algebraMap i
 
 /-- If the discriminant is a unit, the projective Weierstrass model is smooth over the base. -/
 instance smooth_projModelOver [W.IsElliptic] : Smooth W.projModelOver :=

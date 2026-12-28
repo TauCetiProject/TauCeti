@@ -7,11 +7,16 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.LaurentExpansion
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRingMap
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Eval
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Affine
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Chart
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FormalPoint
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FunctionField
+public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # The tautological point of the projective Weierstrass model
@@ -41,6 +46,15 @@ Every point `[x : y : 1]` with values in `R` factors through it, by evaluation o
   composed with the inclusion of `R[W]` in its fraction field is the generic point.
 * `WeierstrassCurve.SpecMap_laurentExpansion_tautologicalPoint`: expanded at the point at
   infinity, the tautological point is the formal point.
+* `WeierstrassCurve.tautologicalPoint_projModelBaseChange`: base change of the projective model
+  restricts to base change of the affine coordinate ring.
+* `WeierstrassCurve.isDominant_tautologicalPoint` and
+  `WeierstrassCurve.isDominant_projModelBaseChange`: the chart `D₊(Z)` is dense in the projective
+  model, and base change along an injective homomorphism is dominant.
+* `WeierstrassCurve.functionFieldMap_projModelFunctionFieldEquiv_symm_algebraMap` and
+  `WeierstrassCurve.functionFieldMap_projModelBaseChange`: the pullback of an element of `R[W]`, as
+  a rational function on the projective model, to an affine scheme over the chart `D₊(Z)` and along
+  base change to a larger domain.
 
 ## References
 
@@ -170,5 +184,96 @@ theorem SpecMap_laurentExpansion_tautologicalPoint :
     ring
   · simp [Units.smul_def]
   · simp [-laurentExpansion_root, Units.smul_def, hy]
+
+/-- **The tautological point under base change.** Along `f : R →+* R'`, the base change morphism of
+projective models restricts on the charts `D₊(Z)` to `Spec` of the map `R[W] → R'[W]` applying `f`
+to the coefficients. -/
+theorem tautologicalPoint_projModelBaseChange {R' : Type u} [CommRing R'] (f : R →+* R') :
+    (W.map f).tautologicalPoint ≫ W.projModelBaseChange f =
+      Spec.map (CommRingCat.ofHom (Affine.CoordinateRing.map W.toAffine f)) ≫
+        W.tautologicalPoint := by
+  rw [tautologicalPoint_def, tautologicalPoint_def, SpecMap_projModelPoint,
+    projModelPoint_projModelBaseChange, projModelPoint_eq_projModelPoint_iff_of_apply_eq (by simp)]
+  refine ⟨RingHom.ext fun r ↦ by simp, funext fun k ↦ ?_⟩
+  fin_cases k <;> simp
+
+/-- The affine chart `D₊(Z)` is dense in the projective model. -/
+instance isDominant_tautologicalPoint : IsDominant W.tautologicalPoint := by
+  rw [tautologicalPoint_eq_SpecMap_chartι]
+  infer_instance
+
+/-- Base change of the projective model of a Weierstrass curve along an injective homomorphism is
+dominant. -/
+theorem isDominant_projModelBaseChange {R' : Type u} [CommRing R'] {f : R →+* R'}
+    (hf : Function.Injective f) : IsDominant (W.projModelBaseChange f) := by
+  have : IsDominant (Spec.map (CommRingCat.ofHom (Affine.CoordinateRing.map W.toAffine f))) :=
+    ⟨RingHom.denseRange_comap_of_injective _ (Affine.CoordinateRing.map_injective hf)⟩
+  have : IsDominant ((W.map f).tautologicalPoint ≫ W.projModelBaseChange f) := by
+    rw [tautologicalPoint_projModelBaseChange]
+    infer_instance
+  exact .of_comp (W.map f).tautologicalPoint _
+
+section FunctionField
+
+variable [IsDomain R]
+
+/-- A point of the projective model over the generic point, given by a homomorphism `u` out of the
+function field, is the composite of the tautological point with `Spec φ`, for `φ` a homomorphism out
+of `R[W]`, exactly when `u` restricts to `φ` on `R[W]`. -/
+theorem SpecMap_fromSpecStalk_eq_SpecMap_tautologicalPoint_iff {A : Type u} [CommRing A]
+    (u : W.projModel.functionField →+* A) (φ : W.toAffine.CoordinateRing →+* A) :
+    Spec.map (CommRingCat.ofHom u) ≫ W.projModel.fromSpecStalk (genericPoint W.projModel) =
+        Spec.map (CommRingCat.ofHom φ) ≫ W.tautologicalPoint ↔
+      ∀ r, u (W.projModelFunctionFieldEquiv.symm (algebraMap _ _ r)) = φ r := by
+  have h : W.projModel.fromSpecStalk (genericPoint W.projModel) =
+      Spec.map (CommRingCat.ofHom
+        ((W.projModelFunctionFieldEquiv.symm : _ →+* W.projModel.functionField).comp
+          (algebraMap W.toAffine.CoordinateRing W.toAffine.FunctionField))) ≫
+        W.tautologicalPoint := by
+    rw [CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc, SpecMap_algebraMap_tautologicalPoint,
+      ← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    simp
+  rw [h, ← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp, cancel_mono, Spec.map_inj,
+    ← CommRingCat.hom_ext_iff.symm, RingHom.ext_iff]
+  rfl
+
+/-- **Elements of the coordinate ring as rational functions on the projective model.** For a
+dominant morphism `Spec A ⟶ projModel W` that factors through the tautological point by `Spec φ`,
+the pullback of the rational function given by `r ∈ R[W]` is `φ r`. -/
+theorem functionFieldMap_projModelFunctionFieldEquiv_symm_algebraMap {A : Type u} [CommRing A]
+    [IsDomain A] (φ : W.toAffine.CoordinateRing →+* A)
+    [IsDominant (Spec.map (CommRingCat.ofHom φ) ≫ W.tautologicalPoint)]
+    (r : W.toAffine.CoordinateRing) :
+    (Spec.map (CommRingCat.ofHom φ) ≫ W.tautologicalPoint).functionFieldMap
+        (W.projModelFunctionFieldEquiv.symm (algebraMap _ _ r)) =
+      algebraMap A (Spec (.of A)).functionField (φ r) := by
+  refine (W.SpecMap_fromSpecStalk_eq_SpecMap_tautologicalPoint_iff
+    (Scheme.Hom.functionFieldMap _).hom ((algebraMap A _).comp φ)).mp ?_ r
+  rw [CommRingCat.ofHom_hom, Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk,
+    Spec.fromSpecStalk_eq', CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc]
+  rfl
+
+variable {R' : Type u} [CommRing R'] {f : R →+* R'}
+
+/-- **Pullback of rational functions along base change** of the projective model: on elements of the
+coordinate ring it applies `f` to the coefficients. -/
+theorem functionFieldMap_projModelBaseChange [IsDomain R'] [IsDominant (W.projModelBaseChange f)]
+    (r : W.toAffine.CoordinateRing) :
+    (W.projModelBaseChange f).functionFieldMap
+        (W.projModelFunctionFieldEquiv.symm (algebraMap _ _ r)) =
+      (W.map f).projModelFunctionFieldEquiv.symm
+        (algebraMap _ _ (Affine.CoordinateRing.map W.toAffine f r)) := by
+  rw [RingEquiv.eq_symm_apply]
+  refine (W.SpecMap_fromSpecStalk_eq_SpecMap_tautologicalPoint_iff
+    (((W.map f).projModelFunctionFieldEquiv : _ →+* (W.map f).toAffine.FunctionField).comp
+      (W.projModelBaseChange f).functionFieldMap.hom)
+    ((algebraMap _ (W.map f).toAffine.FunctionField).comp
+      (Affine.CoordinateRing.map W.toAffine f))).mp ?_ r
+  rw [CommRingCat.ofHom_comp, CommRingCat.ofHom_hom, Spec.map_comp, Category.assoc,
+    Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk, ← Category.assoc,
+    ← SpecMap_algebraMap_tautologicalPoint, Category.assoc, tautologicalPoint_projModelBaseChange,
+    ← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+
+end FunctionField
 
 end WeierstrassCurve

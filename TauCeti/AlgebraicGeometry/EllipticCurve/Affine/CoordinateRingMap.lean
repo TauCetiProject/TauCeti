@@ -36,6 +36,12 @@ through.
   `WeierstrassCurve.Affine.CoordinateRing.map_root` and
   `WeierstrassCurve.Affine.CoordinateRing.map_algebraMap`: `map W f` fixes the two coordinates and
   is compatible with the scalars — it is a map of `R`-algebras up to `f` itself.
+* `WeierstrassCurve.Affine.CoordinateRing.ker_map`: the kernel of `map W f` is the extension of the
+  kernel of `f`. Hence the extension to `R[W]` of a prime ideal of `R` is prime
+  (`WeierstrassCurve.Affine.CoordinateRing.isPrime_map_algebraMap`), and the extension of a proper
+  ideal contains none of the classes of `X - x` and `Y - y(X)`
+  (`WeierstrassCurve.Affine.CoordinateRing.XClass_notMem_map_algebraMap`,
+  `WeierstrassCurve.Affine.CoordinateRing.YClass_notMem_map_algebraMap`).
 * `WeierstrassCurve.Affine.CoordinateRing.map_id`,
   `WeierstrassCurve.Affine.CoordinateRing.map_map`, and its homomorphism-level companion
   `map_comp_map`: `map` is a functor in `f`. The curve
@@ -182,6 +188,44 @@ lemma map_algebraMap (f : R →+* S) (r : R) :
     IsScalarTower.algebraMap_apply S S[X] (W.map f).CoordinateRing,
     AdjoinRoot.algebraMap_eq, AdjoinRoot.algebraMap_eq, map, AdjoinRoot.lift_of]
   simp
+
+/-- **The kernel of `CoordinateRing.map f` is the extension of the kernel of `f`.** -/
+theorem ker_map (f : R →+* S) :
+    RingHom.ker (map W f) = (RingHom.ker f).map (algebraMap R W.CoordinateRing) := by
+  refine le_antisymm (fun z hz ↦ ?_) (Ideal.map_le_iff_le_comap.2 fun r hr ↦ ?_)
+  · -- `z = p + q y` is sent to `p.map f + (q.map f) y`, so `f` kills the coefficients of `p`, `q`
+    obtain ⟨p, q, rfl⟩ := exists_smul_basis_eq z
+    rw [RingHom.mem_ker, map_add, CoordinateRing.map_smul, CoordinateRing.map_smul, map_one, map_mk,
+      Polynomial.map_X] at hz
+    obtain ⟨hp, hq⟩ := smul_basis_eq_zero hz
+    have key {p : R[X]} (hp : p.map f = 0) (z : W.CoordinateRing) :
+        p • z ∈ (RingHom.ker f).map (algebraMap R W.CoordinateRing) := by
+      rw [Algebra.smul_def, IsScalarTower.algebraMap_eq R R[X], ← Ideal.map_map]
+      refine Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem _ ?_)
+      rwa [Polynomial.algebraMap_eq, ← ker_mapRingHom, RingHom.mem_ker, coe_mapRingHom]
+    exact add_mem (key hp _) (key hq _)
+  · rw [Ideal.mem_comap, RingHom.mem_ker, map_algebraMap, RingHom.mem_ker.mp hr, map_zero]
+
+/-- **The extension of a prime ideal to the coordinate ring is prime**: the quotient of `R[W]` by it
+embeds in the coordinate ring of the reduction of `W`. -/
+instance isPrime_map_algebraMap (p : Ideal R) [p.IsPrime] :
+    (p.map (algebraMap R W.CoordinateRing)).IsPrime := by
+  rw [← p.mk_ker, ← ker_map]
+  exact RingHom.ker_isPrime _
+
+/-- The class of `X - x` does not lie in the extension of a proper ideal of `R`. -/
+theorem XClass_notMem_map_algebraMap {I : Ideal R} (hI : I ≠ ⊤) (x : R) :
+    XClass W x ∉ I.map (algebraMap R W.CoordinateRing) := by
+  have := Ideal.Quotient.nontrivial_iff.mpr hI
+  rw [← I.mk_ker, ← ker_map, RingHom.mem_ker, map_XClass]
+  exact XClass_ne_zero _
+
+/-- The class of `Y - y(X)` does not lie in the extension of a proper ideal of `R`. -/
+theorem YClass_notMem_map_algebraMap {I : Ideal R} (hI : I ≠ ⊤) (y : R[X]) :
+    YClass W y ∉ I.map (algebraMap R W.CoordinateRing) := by
+  have := Ideal.Quotient.nontrivial_iff.mpr hI
+  rw [← I.mk_ker, ← ker_map, RingHom.mem_ker, map_YClass]
+  exact YClass_ne_zero _
 
 /-- **`CoordinateRing.map` along the identity is the identity.** -/
 @[simp]

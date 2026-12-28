@@ -21,10 +21,10 @@ import TauCeti.RingTheory.Localization.AtPrime.Quotient
 # The Jacobian criterion for hypersurfaces
 
 Let `f ∈ A`, and let `P` be a prime of the hypersurface ring `A ⧸ (f)` lying over a prime `Q` of
-`A` at which `A` is regular, i.e. `A_Q` is a regular local ring. If some derivation `D` of `A` has
-`D f ∉ Q`, then the local ring `(A ⧸ (f))_P` is regular: `f` lies outside the square of the
-maximal ideal of the regular local ring `A_Q`, so it is a regular parameter there, and
-`(A ⧸ (f))_P` is `A_Q ⧸ (f)`.
+`A` at which `A` is regular, i.e. `A_Q` is a regular local ring. If `f` lies outside the square of
+the maximal ideal of `A_Q`, it is a regular parameter there, so the local ring `(A ⧸ (f))_P`, which
+is `A_Q ⧸ (f)`, is regular. This applies in particular if some derivation `D` of `A` has
+`D f ∉ Q`.
 
 For `A = k[X, Y]` over a field `k` and the partial derivatives `∂f/∂X` and `∂f/∂Y`, this is the
 Jacobian criterion for plane curves: if `f` is irreducible and `f`, `∂f/∂X`, `∂f/∂Y` generate
@@ -37,6 +37,9 @@ of the function field over `k(x)` are computed from `∂f/∂Y`.
 
 ## Main results
 
+* `Ideal.isRegularLocalRing_localization_of_notMem_sq`: the localization of `A ⧸ (f)` at a prime
+  over `Q` is a regular local ring when `A_Q` is regular and `f` is not in the square of its maximal
+  ideal.
 * `Ideal.isRegularLocalRing_localization_of_derivation_notMem`: the localization of
   `A ⧸ (f)` at a prime over `Q` is a regular local ring when `A_Q` is regular and `D f ∉ Q`.
 * `MvPolynomial.isDedekindDomain_quotient_span_singleton`: the coordinate ring of a smooth
@@ -60,13 +63,13 @@ namespace Ideal
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
-/-- **The Jacobian criterion for a hypersurface.** Let `f ∈ A` and let `P` be a prime of
-`A ⧸ (f)` lying over the prime `Q` of `A`, with `A_Q` a regular local ring. If some derivation `D`
-of `A` maps `f` outside `Q`, then the localization of `A ⧸ (f)` at `P` is a regular local ring. -/
-theorem isRegularLocalRing_localization_of_derivation_notMem {f : A}
-    (P : Ideal (A ⧸ span {f})) [P.IsPrime]
+/-- **Regularity of a hypersurface.** Let `f ∈ A` and let `P` be a prime of `A ⧸ (f)` lying over the
+prime `Q` of `A`, with `A_Q` a regular local ring. If `f` does not lie in the square of the maximal
+ideal of `A_Q`, then the localization of `A ⧸ (f)` at `P` is a regular local ring. -/
+theorem isRegularLocalRing_localization_of_notMem_sq {f : A} (P : Ideal (A ⧸ span {f})) [P.IsPrime]
     [IsRegularLocalRing (Localization.AtPrime (P.comap (Ideal.Quotient.mk (span {f}))))]
-    {D : Derivation R A A} (hD : D f ∉ P.comap (Ideal.Quotient.mk _)) :
+    (hf : algebraMap A (Localization.AtPrime (P.comap (Ideal.Quotient.mk (span {f})))) f ∉
+      maximalIdeal (Localization.AtPrime (P.comap (Ideal.Quotient.mk (span {f})))) ^ 2) :
     IsRegularLocalRing (Localization.AtPrime P) := by
   set Q := P.comap (Ideal.Quotient.mk (span {f}))
   set B := Localization.AtPrime Q
@@ -74,14 +77,23 @@ theorem isRegularLocalRing_localization_of_derivation_notMem {f : A}
   have hfm : algebraMap A B f ∈ maximalIdeal B := by
     rw [IsLocalization.AtPrime.to_map_mem_maximal_iff _ Q]
     simp [Q, Ideal.Quotient.eq_zero_iff_mem.mpr (mem_span_singleton_self f)]
-  have :=
-    TauCeti.IsRegularLocalRing.quotient_span_singleton hfm (D.algebraMap_notMem_maximalIdeal_sq hD)
+  have := TauCeti.IsRegularLocalRing.quotient_span_singleton hfm hf
   -- `A_Q ⧸ (f)` is the localization of `A ⧸ (f)` at `P`
   have hspan : (span {f}).map (algebraMap A B) = span {algebraMap A B f} := by
     rw [Ideal.map_span, Set.image_singleton]
   have : P.LiesOver Q := ⟨by rw [under_def, Ideal.Quotient.algebraMap_eq]⟩
   exact .of_ringEquiv ((quotEquivOfEq hspan).symm.trans
     (Localization.AtPrime.quotientEquiv _ Q P).toRingEquiv.symm)
+
+/-- **The Jacobian criterion for a hypersurface.** Let `f ∈ A` and let `P` be a prime of
+`A ⧸ (f)` lying over the prime `Q` of `A`, with `A_Q` a regular local ring. If some derivation `D`
+of `A` maps `f` outside `Q`, then the localization of `A ⧸ (f)` at `P` is a regular local ring. -/
+theorem isRegularLocalRing_localization_of_derivation_notMem {f : A}
+    (P : Ideal (A ⧸ span {f})) [P.IsPrime]
+    [IsRegularLocalRing (Localization.AtPrime (P.comap (Ideal.Quotient.mk (span {f}))))]
+    {D : Derivation R A A} (hD : D f ∉ P.comap (Ideal.Quotient.mk _)) :
+    IsRegularLocalRing (Localization.AtPrime P) :=
+  isRegularLocalRing_localization_of_notMem_sq P (D.algebraMap_notMem_maximalIdeal_sq hD)
 
 end Ideal
 

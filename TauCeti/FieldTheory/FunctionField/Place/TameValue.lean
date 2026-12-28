@@ -49,6 +49,7 @@ Weibel's *K-book*, Lemma III.6.3, is its inverse.
 * `TauCeti.Place.tameValue_map_algebraMap_left`, `TauCeti.Place.tameValue_map_algebraMap_right`:
   the tame value of a function `f` against a constant `c` is `c ^ (± ord_P f)`.
 * `TauCeti.Place.tameValue_self`: `tameValue P f f = (-1) ^ ord_P f`.
+* `TauCeti.Place.tameValue_map`: the tame value is invariant under isomorphisms of function fields.
 
 ## References
 
@@ -263,5 +264,18 @@ theorem tameValue_neg_one_left (f : Kˣ) : P.tameValue (-1) f = (-1) ^ P.ord (f 
 theorem tameValue_neg_one_right (f : Kˣ) : P.tameValue f (-1) = (-1) ^ P.ord (f : K) := by
   rw [tameValue_def, Valuation.tameSymbol_neg_one_right, map_zpow, Units.map_neg_one,
     ord_valuation]
+
+/-! ### Transport along isomorphisms -/
+
+/-- **The tame value is invariant under isomorphisms of function fields**: the tame value at the
+transported place `P.map e` of the images of `f` and `g` is the image of their tame value at `P`. -/
+theorem tameValue_map {K' : Type*} [Field K'] [Algebra k K'] (e : K ≃ₐ[k] K') (f g : Kˣ) :
+    (P.map e).tameValue (Units.map (e : K →* K') f) (Units.map (e : K →* K') g) =
+      Units.map (residueFieldEquivMap e P : P.ResidueField →* (P.map e).ResidueField)
+        (P.tameValue f g) := by
+  have h (x : Kˣ) : (P.map e).ord (Units.map (e : K →* K') x : K') = P.ord (x : K) :=
+    ord_map_apply e P x
+  simp only [tameValue_eq_residueUnit, h, map_mul, map_zpow, Units.map_neg_one,
+    ← residueUnit_map e P, map_div]
 
 end TauCeti.Place

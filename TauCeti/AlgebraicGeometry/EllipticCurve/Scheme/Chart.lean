@@ -42,6 +42,10 @@ separated over a base that agree over the base and on `D₊(Z)` are equal.
   scheme-theoretically dense in the projective model.
 * `WeierstrassCurve.chartι_projModelOver`: on the chart `D₊(Xᵢ)`, the structure morphism of the
   projective model is `Spec` of the structure map `R → ChartRing i`.
+* `WeierstrassCurve.projModelOver_iff_forall_chart`: a property of morphisms of schemes that is
+  local on the source and on the target holds for the structure morphism of the projective model
+  exactly when the corresponding property of ring homomorphisms holds for the three maps
+  `R → ChartRing i`.
 * `WeierstrassCurve.chartPairι_fst` and `WeierstrassCurve.chartPairι_snd`: the two projections of
   `E ×_S E` on the product of two charts.
 * `WeierstrassCurve.SpecMap_desc_chartPairι`: the point of the product of two charts given by two
@@ -140,6 +144,27 @@ theorem chartι_projModelOver (i : Fin 3) : W.chartι i ≫ W.projModelOver =
   congr 1
   ext
   simp
+
+/-- **Properties of the structure morphism are checked on the charts.** If the property `P` of
+morphisms of schemes is given locally by the property `Q` of ring homomorphisms, then the structure
+morphism of the projective model satisfies `P` exactly when the structure maps `R → ChartRing i` of
+the three charts satisfy `Q`. -/
+theorem projModelOver_iff_forall_chart {P : MorphismProperty Scheme.{u}}
+    {Q : ∀ {A B : Type u} [CommRing A] [CommRing B], (A →+* B) → Prop} [HasRingHomProperty P Q] :
+    P W.projModelOver ↔ ∀ i, Q (algebraMap R (W.toProjective.ChartRing i)) := by
+  have : IsZariskiLocalAtSource P :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (P := P) (Q := Q)
+  have hU : ⨆ i, (W.chartι i).opensRange = ⊤ := by
+    rw [iSup_congr W.opensRange_chartι]
+    exact Proj.iSup_basicOpen_eq_top _ _ W.toProjective.irrelevant_le_span_range_coord
+  rw [IsZariskiLocalAtSource.iff_of_iSup_eq_top (P := P) _ hU]
+  refine forall_congr' fun i ↦ ?_
+  have h := HasRingHomProperty.Spec_iff (P := P)
+    (φ := CommRingCat.ofHom (algebraMap R (W.toProjective.ChartRing i)))
+  rw [← chartι_projModelOver] at h
+  refine Iff.trans ?_ h
+  rw [← MorphismProperty.cancel_left_of_respectsIso P (W.chartι i).isoOpensRange.hom,
+    ← Category.assoc, Scheme.Hom.isoOpensRange_hom_ι]
 
 /-- The product `D₊(Xᵢ) ×_S D₊(Xⱼ)` of two standard affine charts of `E = projModel W` over
 `S = Spec R`, as a morphism `Spec (ChartRing i ⊗[R] ChartRing j) ⟶ E ×_S E`. It is an open

@@ -41,6 +41,8 @@ every place.
   `TauCeti.SymbolCandidate.tame_sum`: the tame value is a homomorphism of the candidate.
 * `TauCeti.SymbolCandidate.tame_of_forall_ord_eq_zero`: the tame value is one at a place where
   every function in the candidate has order zero.
+* `TauCeti.SymbolCandidate.tame_mapDomain`: the tame value is invariant under isomorphisms of
+  function fields.
 * `TauCeti.SymbolCandidate.toK2_single_of_add_eq_one`,
   `TauCeti.SymbolCandidate.toK2_single_one_sub`: Steinberg candidates have zero class.
 * `TauCeti.SymbolCandidate.toK2_surjective`: every element of `K₂ᴹ(K)` is the class of a candidate.
@@ -135,6 +137,18 @@ theorem tame_of_forall_ord_eq_zero {α : SymbolCandidate K}
   Finset.prod_eq_one fun fg hfg ↦ by
     dsimp only
     rw [P.tameValue_of_ord_eq_zero (h fg hfg).1 (h fg hfg).2, one_zpow]
+
+/-- **The tame value of a candidate is invariant under isomorphisms of function fields**: the image
+`∑ n_{(f, g)} {e f, e g}` of the candidate under `e` has at the transported place `P.map e` the
+image of the tame value at `P`. -/
+theorem tame_mapDomain {K' : Type*} [Field K'] [Algebra k K'] (e : K ≃ₐ[k] K')
+    (α : SymbolCandidate K) :
+    tame (P.map e) (α.mapDomain (Prod.map (Units.map (e : K →* K')) (Units.map (e : K →* K')))) =
+      Units.map (P.residueFieldEquivMap e : P.ResidueField →* (P.map e).ResidueField)
+        (tame P α) := by
+  rw [tame_def, Finsupp.prod_mapDomain_index (fun _ ↦ zpow_zero _) (fun _ ↦ zpow_add _), tame_def,
+    map_finsuppProd]
+  simp only [Prod.map_fst, Prod.map_snd, Place.tameValue_map, map_zpow]
 
 end Tame
 

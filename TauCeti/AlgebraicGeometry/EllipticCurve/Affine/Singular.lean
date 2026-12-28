@@ -67,6 +67,10 @@ equality. Every statement here holds in any characteristic, including two and th
   then `Δ ∈ I²`.
 * `WeierstrassCurve.Affine.Δ_mem_sq_of_equation`: at a solution `(x, y)` whose two partial
   values lie in `I`, `Δ ∈ I²`; for `I = 0` this is `IsSingular.Δ_eq_zero`.
+* `WeierstrassCurve.exists_notMem_mul_Δ_mem_sq_of_c₄_mem`: if a prime ideal `p` contains `c₄` and
+  `Δ`, some multiple `s Δ` with `s ∉ p` lies in `p²`.
+* `WeierstrassCurve.Affine.exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero`: over any field, a model
+  with `Δ = 0` and `c₄ ≠ 0` has a rational singular point.
 * `WeierstrassCurve.Affine.exists_isSingular_of_Δ_eq_zero`: over a perfect field, vanishing of the
   discriminant produces a rational singular point.
 * `WeierstrassCurve.Affine.Δ_eq_zero_iff_exists_isSingular`: the resulting characterization of
@@ -332,6 +336,51 @@ theorem Affine.Δ_mem_sq_of_equation (W : Affine R) {I : Ideal R} {x y : R}
     (variableChange_translate_a₃ W x y ▸ hY) (variableChange_translate_a₄ W x y ▸ I.neg_mem hX)
   rwa [variableChange_translate_Δ] at this
 
+/-- **Where `c₄` and `Δ` vanish, `Δ` vanishes to order two**: if a prime ideal `p` contains `c₄` and
+`Δ`, then `p ^ 2` contains a multiple of `Δ` by an element outside `p`. No assumption is made on the
+residue characteristic. -/
+theorem exists_notMem_mul_Δ_mem_sq_of_c₄_mem (W : WeierstrassCurve R) {p : Ideal R} [hp : p.IsPrime]
+    (hc₄ : W.c₄ ∈ p) (hΔ : W.Δ ∈ p) : ∃ s ∉ p, s * W.Δ ∈ p ^ 2 := by
+  have h1 : (1 : R) ∉ p := (Ideal.ne_top_iff_one p).mp hp.ne_top
+  have hsq {a b : R} (ha : a ∈ p) (hb : b ∈ p) (c : R) : c * (a * b) ∈ p ^ 2 :=
+    pow_two p ▸ Ideal.mul_mem_left _ _ (Ideal.mul_mem_mul ha hb)
+  -- in residue characteristics two and three `b₂` lies in `p`
+  have hb₂ (h : (24 : R) ∈ p) : W.b₂ ∈ p := hp.mem_of_pow_mem 2 <| by
+    rw [show W.b₂ ^ 2 = W.c₄ + W.b₄ * 24 by rw [c₄]; ring]
+    exact add_mem hc₄ (p.mul_mem_left _ h)
+  by_cases h2 : (2 : R) ∈ p
+  · have hb₂ := hb₂ (by convert p.mul_mem_left 12 h2 using 1; norm_num)
+    have ha₁ : W.a₁ ∈ p := hp.mem_of_pow_mem 2 <| by
+      rw [show W.a₁ ^ 2 = W.b₂ - 2 * W.a₂ * 2 by rw [b₂]; ring]
+      exact sub_mem hb₂ (p.mul_mem_left _ h2)
+    have hb₆ : W.b₆ ∈ p := hp.mem_of_pow_mem 2 <| by
+      rw [show W.b₆ ^ 2 = -W.Δ + (9 * W.b₄ * W.b₆ - W.b₂ * W.b₈) * W.b₂ -
+        (4 * W.b₄ ^ 3 + 13 * W.b₆ ^ 2) * 2 by rw [Δ]; ring]
+      exact sub_mem (add_mem (neg_mem hΔ) (p.mul_mem_left _ hb₂)) (p.mul_mem_left _ h2)
+    refine ⟨1, h1, ?_⟩
+    rw [show 1 * W.Δ = (9 * W.b₄ * W.b₆ - W.b₂ * W.b₈) * (W.a₁ * W.a₁) +
+      ((9 * W.b₄ * W.b₆ - W.b₂ * W.b₈) * W.a₂ - 2 * W.b₄ ^ 3) * (2 * 2) +
+      -27 * (W.b₆ * W.b₆) by simp only [Δ, b₂]; ring]
+    exact add_mem (add_mem (hsq ha₁ ha₁ _) (hsq h2 h2 _)) (hsq hb₆ hb₆ _)
+  by_cases h3 : (3 : R) ∈ p
+  · have hb₂ := hb₂ (by convert p.mul_mem_left 8 h3 using 1; norm_num)
+    have hb₄ : W.b₄ ∈ p := hp.mem_of_pow_mem 3 <| by
+      rw [show W.b₄ ^ 3 = W.Δ + (W.b₂ * W.b₈ - 9 * W.b₄ * W.b₆) * W.b₂ +
+        (3 * W.b₄ ^ 3 + 9 * W.b₆ ^ 2) * 3 by rw [Δ]; ring]
+      exact add_mem (add_mem hΔ (p.mul_mem_left _ hb₂)) (p.mul_mem_left _ h3)
+    refine ⟨1, h1, ?_⟩
+    rw [show 1 * W.Δ = -W.b₈ * (W.b₂ * W.b₂) + -8 * W.b₄ * (W.b₄ * W.b₄) +
+      (W.b₂ * W.b₄ * W.b₆ - 3 * W.b₆ ^ 2) * (3 * 3) by rw [Δ]; ring]
+    exact add_mem (add_mem (hsq hb₂ hb₂ _) (hsq hb₄ hb₄ _)) (hsq h3 h3 _)
+  have hc₆ : W.c₆ ∈ p := hp.mem_of_pow_mem 2 <| by
+    rw [show W.c₆ ^ 2 = W.c₄ ^ 2 * W.c₄ - 1728 * W.Δ by linear_combination W.c_relation]
+    exact sub_mem (p.mul_mem_left _ hc₄) (p.mul_mem_left _ hΔ)
+  refine ⟨2 ^ 6 * 3 ^ 3, fun h ↦ (hp.mem_or_mem h).elim (h2 <| hp.mem_of_pow_mem _ ·)
+    (h3 <| hp.mem_of_pow_mem _ ·), ?_⟩
+  rw [show 2 ^ 6 * 3 ^ 3 * W.Δ = W.c₄ * (W.c₄ * W.c₄) + -1 * (W.c₆ * W.c₆) by
+    linear_combination W.c_relation]
+  exact add_mem (hsq hc₄ hc₄ _) (hsq hc₆ hc₆ _)
+
 end WeierstrassCurve
 
 namespace WeierstrassCurve.Affine
@@ -339,6 +388,36 @@ namespace WeierstrassCurve.Affine
 open Polynomial
 
 variable {R : Type*} [CommRing R] {W : WeierstrassCurve.Affine R} {x₁ y₁ x₂ y₂ : R}
+
+private theorem exists_isSingular_of_Δ_eq_zero_of_two_eq_zero_of_a₁_ne_zero {F : Type*} [Field F]
+    (W : WeierstrassCurve.Affine F) (h2 : (2 : F) = 0) (hΔ : W.Δ = 0) (ha₁ : W.a₁ ≠ 0) :
+    ∃ x y : F, W.IsSingular x y := by
+  let _ : CharP F 2 := (CharP.charP_iff_prime_eq_zero Nat.prime_two).2 h2
+  let x : F := W.a₃ / W.a₁
+  let y : F := (x ^ 2 + W.a₄) / W.a₁
+  refine ⟨x, y, (isSingular_iff' W x y).2 ⟨?_, ?_, ?_⟩⟩
+  · rw [equation_iff']
+    apply (mul_eq_zero.mp ?_).resolve_left (pow_ne_zero 6 ha₁)
+    calc
+      W.a₁ ^ 6 * (y ^ 2 + W.a₁ * x * y + W.a₃ * y -
+          (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆)) = W.Δ := by
+        dsimp [x, y]
+        rw [W.Δ_of_char_two, W.b₈_of_char_two]
+        field_simp [ha₁]
+        simp only [CharTwo.sub_eq_add]
+        linear_combination
+          (W.a₃ * W.a₁ ^ 5 * W.a₄ + W.a₃ ^ 2 * W.a₁ ^ 2 * W.a₄ +
+            W.a₃ ^ 3 * W.a₁ ^ 3) * h2
+      _ = 0 := hΔ
+  · dsimp [x, y]
+    field_simp [ha₁]
+    simp only [CharTwo.ofNat_eq_mod, Nat.reduceMod, CharTwo.sub_eq_add, Nat.cast_zero,
+      Nat.cast_one]
+    linear_combination (W.a₃ ^ 2 + W.a₁ ^ 2 * W.a₄) * h2
+  · dsimp [x, y]
+    field_simp [ha₁]
+    linear_combination
+      (W.a₃ * W.a₁ ^ 3 + W.a₃ ^ 2 + W.a₁ ^ 2 * W.a₄) * h2
 
 private theorem exists_isSingular_of_Δ_eq_zero_of_two_eq_zero {F : Type*} [Field F]
     [PerfectField F] (W : WeierstrassCurve.Affine F) (h2 : (2 : F) = 0) (hΔ : W.Δ = 0) :
@@ -364,31 +443,7 @@ private theorem exists_isSingular_of_Δ_eq_zero_of_two_eq_zero {F : Type*} [Fiel
       linear_combination -(2 * W.a₄ + W.a₂ * x) * h2
     · rw [ha₁, ha₃]
       linear_combination y * h2
-  · let x : F := W.a₃ / W.a₁
-    let y : F := (x ^ 2 + W.a₄) / W.a₁
-    refine ⟨x, y, (isSingular_iff' W x y).2 ⟨?_, ?_, ?_⟩⟩
-    · rw [equation_iff']
-      apply (mul_eq_zero.mp ?_).resolve_left (pow_ne_zero 6 ha₁)
-      calc
-        W.a₁ ^ 6 * (y ^ 2 + W.a₁ * x * y + W.a₃ * y -
-            (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆)) = W.Δ := by
-          dsimp [x, y]
-          rw [W.Δ_of_char_two, W.b₈_of_char_two]
-          field_simp [ha₁]
-          simp only [CharTwo.sub_eq_add]
-          linear_combination
-            (W.a₃ * W.a₁ ^ 5 * W.a₄ + W.a₃ ^ 2 * W.a₁ ^ 2 * W.a₄ +
-              W.a₃ ^ 3 * W.a₁ ^ 3) * h2
-        _ = 0 := hΔ
-    · dsimp [x, y]
-      field_simp [ha₁]
-      simp only [CharTwo.ofNat_eq_mod, Nat.reduceMod, CharTwo.sub_eq_add, Nat.cast_zero,
-        Nat.cast_one]
-      linear_combination (W.a₃ ^ 2 + W.a₁ ^ 2 * W.a₄) * h2
-    · dsimp [x, y]
-      field_simp [ha₁]
-      linear_combination
-        (W.a₃ * W.a₁ ^ 3 + W.a₃ ^ 2 + W.a₁ ^ 2 * W.a₄) * h2
+  · exact exists_isSingular_of_Δ_eq_zero_of_two_eq_zero_of_a₁_ne_zero W h2 hΔ ha₁
 
 private theorem exists_isSingular_of_Δ_eq_zero_of_c₄_eq_zero_of_three_eq_zero
     {F : Type*} [Field F] [PerfectField F] (W : WeierstrassCurve.Affine F)
@@ -447,7 +502,7 @@ private theorem exists_isSingular_of_Δ_eq_zero_of_c₄_eq_zero_of_three_ne_zero
   exact ⟨x, -(W.a₁ * x + W.a₃) / 2,
     isSingular_of_twoTorsionPolynomial_eq_zero W h2 x hD hD'⟩
 
-private theorem exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero {F : Type*} [Field F]
+private theorem exists_isSingular_of_discr_eq_zero_of_c₄_ne_zero {F : Type*} [Field F]
     (W : WeierstrassCurve.Affine F) (h2 : (2 : F) ≠ 0)
     (hdisc : W.twoTorsionPolynomial.discr = 0) (hc₄ : W.c₄ ≠ 0) :
     ∃ x y : F, W.IsSingular x y := by
@@ -483,6 +538,18 @@ private theorem exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero {F : Type*} [Fie
   exact ⟨x, -(W.a₁ * x + W.a₃) / 2,
     isSingular_of_twoTorsionPolynomial_eq_zero W h2 x hD hD'⟩
 
+/-- **A Weierstrass model with `Δ = 0` and `c₄ ≠ 0` has a rational singular point**, over any
+field: the node of a nodal cubic is rational. -/
+theorem exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero {F : Type*} [Field F]
+    (W : WeierstrassCurve.Affine F) (hΔ : W.Δ = 0) (hc₄ : W.c₄ ≠ 0) :
+    ∃ x y : F, W.IsSingular x y := by
+  by_cases h2 : (2 : F) = 0
+  · refine exists_isSingular_of_Δ_eq_zero_of_two_eq_zero_of_a₁_ne_zero W h2 hΔ fun ha₁ ↦ hc₄ ?_
+    rw [c₄, b₂, b₄, ha₁]
+    linear_combination (8 * W.a₂ ^ 2 - 24 * W.a₄) * h2
+  · exact exists_isSingular_of_discr_eq_zero_of_c₄_ne_zero W h2
+      (by rw [W.twoTorsionPolynomial_discr, hΔ, mul_zero]) hc₄
+
 /-- **A Weierstrass model of discriminant zero over a perfect field has a rational singular
 point.** The perfectness hypothesis is used only for the inseparable residual cases in
 characteristics two and three; in particular, the theorem applies to every finite field. -/
@@ -491,9 +558,7 @@ theorem exists_isSingular_of_Δ_eq_zero {F : Type*} [Field F] [PerfectField F]
   classical
   by_cases h2 : (2 : F) = 0
   · exact exists_isSingular_of_Δ_eq_zero_of_two_eq_zero W h2 hΔ
-  · have hdisc : W.twoTorsionPolynomial.discr = 0 := by
-      rw [W.twoTorsionPolynomial_discr, hΔ, mul_zero]
-    by_cases hc₄ : W.c₄ = 0
+  · by_cases hc₄ : W.c₄ = 0
     · have hc₆ : W.c₆ = 0 := by
         have h := W.c_relation
         rw [hΔ, hc₄] at h
@@ -502,7 +567,7 @@ theorem exists_isSingular_of_Δ_eq_zero {F : Type*} [Field F] [PerfectField F]
       by_cases h3 : (3 : F) = 0
       · exact exists_isSingular_of_Δ_eq_zero_of_c₄_eq_zero_of_three_eq_zero W h2 h3 hc₄ hΔ
       · exact exists_isSingular_of_Δ_eq_zero_of_c₄_eq_zero_of_three_ne_zero W h2 h3 hc₄ hc₆
-    · exact exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero W h2 hdisc hc₄
+    · exact exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero W hΔ hc₄
 
 /-- **Over a perfect field, a Weierstrass model is singular exactly when its discriminant
 vanishes.** -/

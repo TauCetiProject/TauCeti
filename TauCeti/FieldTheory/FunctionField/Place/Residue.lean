@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Place.Basic
+public import TauCeti.FieldTheory.FunctionField.Place.Map
 public import TauCeti.RingTheory.Norm.Units
 import TauCeti.RingTheory.Valuation.UnitGroup
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -61,6 +61,7 @@ not consume one — so the guarantee is recorded here rather than in the signatu
   of a unit of the valuation subring of the valuation of `P`, read in `P.ResidueField`.
 * `TauCeti.Place.residueUnit_eq_map_algebraMap_iff`: the residue of `f` at `P` is the constant `c`
   exactly when `f - c` vanishes at `P`.
+* `TauCeti.Place.residueUnit_map`: the residue is invariant under isomorphisms of function fields.
 * The group laws in the function: `residueUnit_one`, `residueUnit_neg_one`, `residueUnit_mul`,
   `residueUnit_inv`, `residueUnit_div` and their `normResidue` counterparts, together with
   `normResidueOrOne_one`, `normResidueOrOne_mul`, `normResidueOrOne_inv` and
@@ -415,5 +416,16 @@ theorem normResidueOrOne_map_algebraMap_mul_prod_zpow {ι : Type*} (P : Place k 
   rw [normResidueOrOne_mul (by simp) (ord_prod_eq_zero h), normResidueOrOne_map_algebraMap,
     normResidueOrOne_prod P s _ h]
   simp_rw [normResidueOrOne_zpow]
+
+/-- The residue at the transported place `P.map e` of the image under `e` of a function `f` of order
+zero is the image of the residue of `f` at `P`. -/
+theorem residueUnit_map {F' : Type*} [Field F'] [Algebra k F'] (e : F ≃ₐ[k] F') (P : Place k F)
+    {f : Fˣ} (hf : P.ord (f : F) = 0) :
+    (P.map e).residueUnit (Units.map (e : F →* F') f) (by simpa using hf) =
+      Units.map (residueFieldEquivMap e P : P.ResidueField →* (P.map e).ResidueField)
+        (P.residueUnit f hf) := by
+  ext
+  simp only [coe_residueUnit, Units.coe_map, MonoidHom.coe_ofClass, residueFieldEquivMap_residue]
+  exact congrArg _ (Subtype.ext (by simp))
 
 end TauCeti.Place
