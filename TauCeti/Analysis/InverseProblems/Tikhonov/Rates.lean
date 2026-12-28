@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.InverseProblems.Tikhonov.Basic
 public import TauCeti.Analysis.InverseProblems.RegularizationScheme
 public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
-import Mathlib.Analysis.MeanInequalities
+import TauCeti.Analysis.MeanInequalities
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Tikhonov convergence rates under a power source condition
@@ -78,13 +79,9 @@ theorem tikhonov_bias_rpow_le (hα : 0 ≤ α) {t : ℝ} (ht : 0 ≤ t)
   · simp
     nlinarith [sq_nonneg α]
   have hv := sub_pos.mpr h1
-  have ham : (t / ν) ^ ν * (α / (1 - ν)) ^ (1 - ν) ≤ α + t := by
-    simpa only [mul_div_cancel₀ _ h0.ne', mul_div_cancel₀ _ hv.ne', add_comm t] using
-      Real.geom_mean_le_arith_mean2_weighted h0.le hv.le
-        (div_nonneg ht h0.le) (div_nonneg hα.le hv.le) (by ring)
   have h : t ^ ν * α ^ (1 - ν) ≤ (α + t) * (ν ^ ν * (1 - ν) ^ (1 - ν)) := by
-    apply (div_le_iff₀ (by positivity : 0 < ν ^ ν * (1 - ν) ^ (1 - ν))).mp
-    simpa only [Real.div_rpow ht h0.le, Real.div_rpow hα.le hv.le, div_mul_div_comm] using ham
+    simpa only [mul_div_cancel₀ _ hv.ne', mul_div_cancel₀ _ h0.ne', mul_comm] using
+      Real.geom_mean_le_arith_mean2_weighted_div_mul hα.le ht hv h0 h0.le h1.le
   have ha : α ^ (1 - ν) * α ^ ν = α := by rw [← Real.rpow_add hα, sub_add_cancel, Real.rpow_one]
   calc
     α * t ^ ν = t ^ ν * α ^ (1 - ν) * α ^ ν := by rw [mul_assoc, ha, mul_comm]
@@ -154,15 +151,12 @@ theorem norm_tikhonov_sub_cfc_rpow_le_of_parameter (hν : 0 ≤ ν) (hν' : ν �
   set s := 2 * ν / (2 * ν + 1)
   have hrs : r + s = 1 := by dsimp [r, s]; field_simp; ring
   have hm : (δ / W) ^ s * W = W ^ r * δ ^ s := by
-    rw [Real.div_rpow hδ.le hW.le, div_mul_eq_mul_div, div_eq_iff (by positivity)]
-    calc
-      δ ^ s * W = δ ^ s * W ^ (r + s) := by rw [hrs, Real.rpow_one]
-      _ = _ := by rw [Real.rpow_add hW]; ring
+    simpa only [div_eq_mul_inv, show 1 - s = r from sub_eq_iff_eq_add.mpr hrs.symm,
+      mul_comm] using Real.mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow s (b := δ) hW
   have hn : δ / (δ / W) ^ r = W ^ r * δ ^ s := by
-    rw [Real.div_rpow hδ.le hW.le, div_div_eq_mul_div, div_eq_iff (by positivity)]
-    calc
-      δ * W ^ r = δ ^ (r + s) * W ^ r := by rw [hrs, Real.rpow_one]
-      _ = _ := by rw [Real.rpow_add hδ]; ring
+    rw [div_eq_mul_inv, ← Real.inv_rpow (div_nonneg hδ.le hW.le), inv_div]
+    simpa only [div_eq_mul_inv, show 1 - r = s from sub_eq_iff_eq_add'.mpr hrs.symm,
+      mul_comm] using Real.mul_inv_mul_rpow_eq_rpow_one_sub_mul_rpow r (b := W) hδ
   have h : 0 ≤ δ / W := by positivity
   have hsqrt : Real.sqrt ((δ / W) ^ (2 / (2 * ν + 1))) = (δ / W) ^ r := by
     rw [Real.sqrt_eq_rpow, ← Real.rpow_mul h]

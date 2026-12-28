@@ -71,15 +71,13 @@ needed: for nonzero `k`, the quotient is continuous on the spectrum exactly when
 theorem algebraMap_add_mul_cfc_div {a : A} {z : R} (hz : IsUnit (algebraMap R A z + a))
     (k : R) (f : R → R) :
     (algebraMap R A z + a) * cfc (fun t ↦ k * f t / (z + t)) a = k • cfc f a := by
-  have hnot : -z ∉ spectrum R a := by
-    rw [spectrum.notMem_iff, IsUnit.sub_iff, map_neg, sub_neg_eq_add, add_comm]
-    exact hz
-  have hd (t : R) (ht : t ∈ spectrum R a) : z + t ≠ 0 :=
-    fun he ↦ hnot (eq_neg_of_add_eq_zero_right he ▸ ht)
   by_cases ha : p a
   swap
   · rw [cfc_apply_of_not_predicate _ ha, cfc_apply_of_not_predicate _ ha, mul_zero, smul_zero]
   have hs : ContinuousOn (fun t ↦ z + t) (spectrum R a) := continuousOn_const.add continuousOn_id
+  have hshift : cfc (fun t : R ↦ z + t) a = algebraMap R A z + a := by
+    simpa only [id_eq, cfc_id' R a ha] using cfc_const_add z (id : R → R) a continuousOn_id ha
+  have hd := (isUnit_cfc_iff (fun t : R ↦ z + t) a hs ha).mp (by rwa [hshift])
   by_cases hf : ContinuousOn f (spectrum R a)
   swap
   · by_cases hk : k = 0
@@ -95,8 +93,6 @@ theorem algebraMap_add_mul_cfc_div {a : A} {z : R} (hz : IsUnit (algebraMap R A 
       smul_zero]
   have hb : ContinuousOn (fun t ↦ k * f t / (z + t)) (spectrum R a) :=
     (continuousOn_const.mul hf).div hs hd
-  have hshift : cfc (fun t : R ↦ z + t) a = algebraMap R A z + a := by
-    simpa only [id_eq, cfc_id' R a ha] using cfc_const_add z (id : R → R) a continuousOn_id ha
   rw [← hshift, ← cfc_const_mul k f a hf, ← cfc_mul (fun t : R ↦ z + t) _ a hs hb]
   exact cfc_congr fun t ht ↦ mul_div_cancel₀ _ (hd t ht)
 
