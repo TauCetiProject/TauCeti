@@ -19,7 +19,7 @@ The comparison for pasting concerns classes in the homotopy bicategory.
 
 ## Main results
 
-* `SSet.Homotopy.homotopyClass₂_vcomp_iff`: a right square paste is represented by the
+* `SSet.Homotopy.homotopyClass₂_vcomp_eq_iff`: a right square paste is represented by the
   composite of the two whiskered edge classes.
 * `CategoryTheory.Bicategory.Adjunction.homotopyClass₂_eq_mateEquiv_vcomp_iff`: this
   criterion for the mate of a vertical paste.
@@ -46,7 +46,7 @@ variable {B C D E : QCat.{u}} {A F : QCat.{u}}
 
 /-- A homotopy represents a vertical paste of right squares exactly when its edge class is the
 composite of the classes of the two whiskered homotopies. -/
-lemma homotopyClass₂_vcomp_iff
+lemma homotopyClass₂_vcomp_eq_iff
     (H₁ : Homotopy (r₁ ≫ g₁).hom (h₁ ≫ r₂).hom)
     (H₂ : Homotopy (r₂ ≫ g₂).hom (h₂ ≫ r₃).hom)
     (N : Homotopy (r₁ ≫ (g₁ ≫ g₂)).hom ((h₁ ≫ h₂) ≫ r₃).hom) :
@@ -87,7 +87,7 @@ lemma homotopyClass₂_eq_mateEquiv_vcomp_iff (α : g₁ ≫ l₂ ⟶ l₁ ≫ h
   rw [← he₁, ← he₂] at hv
   rw [hv, eq_comm]
   exact
-    (Homotopy.homotopyClass₂_vcomp_iff (r₁ := r₁) (r₂ := r₂) (r₃ := r₃)
+    (Homotopy.homotopyClass₂_vcomp_eq_iff (r₁ := r₁) (r₂ := r₂) (r₃ := r₃)
       (g₁ := g₁) (g₂ := g₂) (h₁ := h₁) (h₂ := h₂) H₁ H₂ N)
 
 end CategoryTheory.Bicategory.Adjunction
