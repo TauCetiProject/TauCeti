@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.Dual.TriangularlyConnected
 import TauCeti.NumberTheory.NumberField.SplittingField
 import TauCeti.NumberTheory.UnitEquation.DecomposableForm
+import TauCeti.RingTheory.Polynomial.Radical
 
 /-!
 # Thue and Thue–Mahler equations over `S`-integers
@@ -64,8 +65,8 @@ open Classical in
 /-- Over its splitting field, the homogenization of `g` in degree `d` is a constant times a
 product of powers of pairwise non-proportional linear forms, at least three of them when `g`
 has three distinct roots counting the point at infinity. -/
-private theorem exists_algebraMap_eval_homogenize_eq_mul_prod {g : K[X]} {d : ℕ}
-    (hd : g.natDegree ≤ d)
+private theorem exists_algebraMap_eval_homogenize_eq_mul_prod [PerfectField K] {g : K[X]}
+    {d : ℕ} (hd : g.natDegree ≤ d)
     (hg : 3 ≤ (g.map (algebraMap K (AlgebraicClosure K))).roots.toFinset.card +
       if g.natDegree < d then 1 else 0) :
     ∃ (T : Finset (g.SplittingField × g.SplittingField))
@@ -88,11 +89,11 @@ private theorem exists_algebraMap_eval_homogenize_eq_mul_prod {g : K[X]} {d : �
   refine ⟨s.toFinset, s.count, gL.leadingCoeff, ?_, ?_, fun ℓ hℓ ↦ ?_, fun x y ↦ ?_⟩
   · -- The distinct roots of `g` in `L` correspond to those in an algebraic closure.
     have hf : Function.Injective f := fun α β h ↦ neg_injective (Prod.ext_iff.1 h).2
-    let ψ : L →ₐ[K] AlgebraicClosure K := SplittingField.lift g (IsAlgClosed.splits _)
-    have hmap : g.map (algebraMap K (AlgebraicClosure K)) = gL.map (ψ : L →+* _) := by
-      rw [Polynomial.map_map, AlgHom.comp_algebraMap]
-    rw [hmap, hsplit.roots_map, Multiset.toFinset_map,
-      card_image_of_injective _ (ψ : L →+* AlgebraicClosure K).injective] at hg
+    have hcard : (g.map (algebraMap K (AlgebraicClosure K))).roots.toFinset.card =
+        gL.roots.toFinset.card :=
+      (card_roots_toFinset_map_eq_natDegree_radical g K _ (IsAlgClosed.splits _)).trans
+        (card_roots_toFinset_map_eq_natDegree_radical g K L hsplit).symm
+    rw [hcard] at hg
     have hdisj : Disjoint (gL.roots.map f).toFinset
         (Multiset.replicate (d - g.natDegree) ((0 : L), (1 : L))).toFinset := by
       refine Finset.disjoint_left.2 fun ℓ h1 h2 ↦ ?_
@@ -112,8 +113,8 @@ private theorem exists_algebraMap_eval_homogenize_eq_mul_prod {g : K[X]} {d : �
 open Classical in
 /-- The homogenization of `g` in degree `d`, read over the splitting field of `g`, as a
 decomposable form whose linear factors are triangularly connected with trivial common kernel. -/
-private theorem exists_algebraMap_eval_homogenize_eq_mul_prod_dual {g : K[X]} {d : ℕ}
-    (hd : g.natDegree ≤ d)
+private theorem exists_algebraMap_eval_homogenize_eq_mul_prod_dual [PerfectField K] {g : K[X]}
+    {d : ℕ} (hd : g.natDegree ≤ d)
     (hg : 3 ≤ (g.map (algebraMap K (AlgebraicClosure K))).roots.toFinset.card +
       if g.natDegree < d then 1 else 0) :
     ∃ (T : Finset (g.SplittingField × g.SplittingField)) (e : T → ℕ) (c : g.SplittingField),

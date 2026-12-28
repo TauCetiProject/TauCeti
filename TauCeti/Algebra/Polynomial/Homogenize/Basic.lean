@@ -124,10 +124,13 @@ variable {R : Type*} [CommRing R]
 non-proportional: distinct coefficient vectors `ℓ, ℓ'` among them have
 `ℓ.1 ℓ'.2 - ℓ.2 ℓ'.1 ≠ 0`. For `s` the roots of `g`, these are the factors of
 `Polynomial.homogenize_eq_C_mul_multiset_prod`. -/
-theorem pairwise_det_ne_zero_map_add_replicate [Nontrivial R] (s : Multiset R) (k : ℕ) :
+theorem pairwise_det_ne_zero_map_add_replicate (s : Multiset R) (k : ℕ) :
     {ℓ : R × R | ℓ ∈ s.map (fun α ↦ ((1 : R), -α)) + Multiset.replicate k (0, 1)}.Pairwise
       fun ℓ ℓ' ↦ ℓ.1 * ℓ'.2 - ℓ.2 * ℓ'.1 ≠ 0 := by
   intro ℓ hℓ ℓ' hℓ' hne
+  -- Over the zero ring all pairs are equal, so there are no distinct `ℓ, ℓ'`.
+  cases subsingleton_or_nontrivial R
+  · exact absurd (Subsingleton.elim ℓ ℓ') hne
   simp only [Set.mem_ofPred_eq, Multiset.mem_add, Multiset.mem_map, Multiset.mem_replicate]
     at hℓ hℓ'
   rcases hℓ with ⟨α, -, rfl⟩ | ⟨-, rfl⟩ <;> rcases hℓ' with ⟨β, -, rfl⟩ | ⟨-, rfl⟩

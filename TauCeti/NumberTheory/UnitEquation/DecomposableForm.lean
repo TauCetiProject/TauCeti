@@ -78,6 +78,22 @@ private theorem mul_prod_apply_smul_pow {ι κ : Type*} [Fintype κ] (l : κ →
   simp only [map_smul, smul_eq_mul, mul_pow, prod_mul_distrib, prod_pow_eq_pow_sum]
   ring
 
+/-- If every point of `Sol` is related by `r` to one of finitely many points of `F'`, then finitely
+many points of `Sol` suffice: every point of `Sol` shares a related point of `F'` with one of them.
+This chooses one solution on each line through a point of `F'` that carries solutions. -/
+private theorem exists_finite_subset_forall_exists_rel {α β : Type*} {Sol : Set α} {F' : Set β}
+    (hF' : F'.Finite) {r : α → β → Prop} (h : ∀ x ∈ Sol, ∃ y ∈ F', r x y) :
+    ∃ F ⊆ Sol, F.Finite ∧ ∀ x ∈ Sol, ∃ z ∈ F, ∃ y, r x y ∧ r z y := by
+  rcases Sol.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
+  · exact ⟨∅, subset_rfl, Set.finite_empty, by simp⟩
+  have : Nonempty β := let ⟨y₀, _⟩ := h x₀ hx₀; ⟨y₀⟩
+  choose! f hfF hf using h
+  obtain ⟨F, hFSol, hF, hFim⟩ :=
+    (hF'.subset (Set.image_subset_iff.2 hfF)).exists_subset_finite_image_eq subset_rfl
+  refine ⟨F, hFSol, hF, fun x hx ↦ ?_⟩
+  obtain ⟨z, hz, hzx⟩ : f x ∈ f '' F := hFim ▸ Set.mem_image_of_mem f hx
+  exact ⟨z, hz, f x, hf x hx, hzx ▸ hf z (hFSol hz)⟩
+
 variable [NumberField K]
 
 section Ratios
@@ -247,7 +263,6 @@ theorem exists_finite_forall_exists_eq_smul_of_mul_prod_mem_unit
         (∃ u : Kˣ, u ∈ (S : Set (HeightOneSpectrum (𝓞 K))).unit K ∧
           (u : K) = c * ∏ j, l j x ^ e j) →
         ∃ y ∈ F, ∃ u : Kˣ, u ∈ (S : Set (HeightOneSpectrum (𝓞 K))).unit K ∧ x = (u : K) • y := by
-  classical
   set Sol : Set (ι → K) := {x | (∀ i, x i ∈ (S : Set (HeightOneSpectrum (𝓞 K))).integer K) ∧
     ∃ u : Kˣ, u ∈ (S : Set (HeightOneSpectrum (𝓞 K))).unit K ∧ (u : K) = c * ∏ j, l j x ^ e j}
   rcases isEmpty_or_nonempty κ with hκ | ⟨⟨j₀⟩⟩
@@ -264,18 +279,14 @@ theorem exists_finite_forall_exists_eq_smul_of_mul_prod_mem_unit
   obtain ⟨F', hF', -, hF'x⟩ :=
     exists_finite_forall_exists_eq_smul_of_isTriangularlyConnected T l hl hker
   -- Choose one solution on each line through a point of `F'` that carries solutions.
-  let Q : Set (ι → K) := {y ∈ F' | ∃ z ∈ Sol, ∃ t : Kˣ, z = (t : K) • y}
-  let rep : (ι → K) → ι → K := fun y ↦
-    if h : ∃ z ∈ Sol, ∃ t : Kˣ, z = (t : K) • y then h.choose else y
-  refine ⟨rep '' Q, (hF'.subset (Set.sep_subset _ _)).image _, ?_, fun x hx hxu ↦ ?_⟩
-  · rintro _ ⟨y, ⟨-, hy⟩, rfl⟩
-    simp only [rep, dite_eq_left hy]
-    exact hy.choose_spec.1
-  obtain ⟨y, hy, s, -, rfl⟩ := hF'x x (hT x hx hxu)
-  have hQ : ∃ z ∈ Sol, ∃ t : Kˣ, z = (t : K) • y := ⟨_, ⟨hx, hxu⟩, s, rfl⟩
-  obtain ⟨⟨-, w, hw, hwz⟩, t, hzt⟩ := hQ.choose_spec
-  have hrep : rep y = hQ.choose := dite_eq_left hQ
-  refine ⟨rep y, ⟨y, ⟨hy, hQ⟩, rfl⟩, s / t, ?_, ?_⟩
+  obtain ⟨F, hFSol, hF, hFx⟩ := exists_finite_subset_forall_exists_rel (Sol := Sol) hF'
+    (r := fun x y ↦ ∃ s : Kˣ, x = (s : K) • y) fun x ⟨hx, hxu⟩ ↦ by
+      obtain ⟨y, hy, s, -, hs⟩ := hF'x x (hT x hx hxu)
+      exact ⟨y, hy, s, hs⟩
+  refine ⟨F, hF, hFSol, fun x hx hxu ↦ ?_⟩
+  obtain ⟨z, hz, y, ⟨s, rfl⟩, t, hzt⟩ := hFx _ ⟨hx, hxu⟩
+  obtain ⟨-, w, hw, hwz⟩ := hFSol hz
+  refine ⟨z, hz, s / t, ?_, ?_⟩
   · -- Two solutions on one line differ by a scalar whose `(∑ j, e j)`-th power is an `S`-unit.
     obtain ⟨u, hu, hus⟩ := hxu
     rw [hzt, mul_prod_apply_smul_pow] at hwz
@@ -291,7 +302,7 @@ theorem exists_finite_forall_exists_eq_smul_of_mul_prod_mem_unit
       field_simp
     rw [hpow]
     exact div_mem hu hw
-  · rw [hrep, hzt, smul_smul, Units.val_div_eq_div_val, div_mul_cancel₀ _ t.ne_zero]
+  · rw [hzt, smul_smul, Units.val_div_eq_div_val, div_mul_cancel₀ _ t.ne_zero]
 
 /-- **Decomposable form equations** (Győry–Papp; Evertse–Győry, Chapter 9). Let
 `G = c * ∏ j, l j ^ e j` be a decomposable form on `K^ι` over a number field, whose linear factors
@@ -408,7 +419,6 @@ theorem exists_finite_forall_exists_eq_smul_of_mul_prod_algebraMap_mem_unit
           algebraMap K L u = c * ∏ j, l j (algebraMap K L ∘ x) ^ e j) →
         ∃ y ∈ F, ∃ u : Kˣ, u ∈ (S : Set (HeightOneSpectrum (𝓞 K))).unit K ∧
           x = (u : K) • y := by
-  classical
   set φ := algebraMap K L
   set Sol : Set (ι → K) := {x | (∀ i, x i ∈ (S : Set (HeightOneSpectrum (𝓞 K))).integer K) ∧
     ∃ u : Kˣ, u ∈ (S : Set (HeightOneSpectrum (𝓞 K))).unit K ∧
@@ -426,21 +436,11 @@ theorem exists_finite_forall_exists_eq_smul_of_mul_prod_algebraMap_mem_unit
     · exact (algebraMap_mem_integer_primesAbove_iff (B := 𝓞 L) L _).mpr (hxi i)
     · exact (map_mem_unit_primesAbove_iff (B := 𝓞 L) L _).mpr hu
   -- Choose one solution over `K` on each line through a point of `F'` that carries one.
-  let Q : Set (ι → L) := {y ∈ F' | ∃ z ∈ Sol, ∃ t : Lˣ, t ∈ T.unit L ∧ φ ∘ z = (t : L) • y}
-  let rep : (ι → L) → ι → K := fun y ↦
-    if h : ∃ z ∈ Sol, ∃ t : Lˣ, t ∈ T.unit L ∧ φ ∘ z = (t : L) • y then h.choose else 0
-  refine ⟨rep '' Q, (hF'.subset (Set.sep_subset _ _)).image _, ?_, fun x hx hxu ↦ ?_⟩
-  · rintro _ ⟨y, ⟨-, hy⟩, rfl⟩
-    simp only [rep, dite_eq_left hy]
-    exact hy.choose_spec.1
-  obtain ⟨y, hy, s, hsT, hs⟩ := himage x ⟨hx, hxu⟩
-  have hQ : ∃ z ∈ Sol, ∃ t : Lˣ, t ∈ T.unit L ∧ φ ∘ z = (t : L) • y := ⟨x, ⟨hx, hxu⟩, s, hsT, hs⟩
-  obtain ⟨-, t, htT, hzt⟩ := hQ.choose_spec
-  have hrep : rep y = hQ.choose := dite_eq_left hQ
-  refine ⟨rep y, ⟨y, ⟨hy, hQ⟩, rfl⟩, ?_⟩
-  rw [hrep]
-  set z := hQ.choose
-  refine exists_mem_unit_eq_smul_of_algebraMap_comp_eq_smul S (div_mem hsT htT) ?_
+  obtain ⟨F, hFSol, hF, hFx⟩ := exists_finite_subset_forall_exists_rel hF'
+    (r := fun x y ↦ ∃ s : Lˣ, s ∈ T.unit L ∧ φ ∘ x = (s : L) • y) himage
+  refine ⟨F, hF, hFSol, fun x hx hxu ↦ ?_⟩
+  obtain ⟨z, hz, y, ⟨s, hsT, hs⟩, t, htT, hzt⟩ := hFx x ⟨hx, hxu⟩
+  refine ⟨z, hz, exists_mem_unit_eq_smul_of_algebraMap_comp_eq_smul S (div_mem hsT htT) ?_⟩
   rw [hs, hzt, smul_smul, Units.val_div_eq_div_val, div_mul_cancel₀ _ t.ne_zero]
 
 end Extension
