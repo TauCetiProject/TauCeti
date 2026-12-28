@@ -34,8 +34,9 @@ bimodules.
 * `TauCeti.AdjointableMap.rankOne A x y`: the rank-one operator `θ_{x,y}`, with
   `adjoint_rankOne`, `norm_rankOne_le`, `comp_rankOne`, `rankOne_comp`, `rankOne_comp_rankOne`
   (and `star_rankOne`, `mul_rankOne`, `rankOne_mul`, `rankOne_mul_rankOne` in
-  `AdjointableMap A E E`), sesquilinearity, the coefficient laws `rankOne_smul_coeff_left` and
-  `rankOne_smul_coeff_right`, and positivity of `θ_{x,x}` (`rankOne_self_nonneg`).
+  `AdjointableMap A E E`), sesquilinearity, joint continuity (`continuous_rankOne`),
+  the coefficient laws `rankOne_smul_coeff_left` and `rankOne_smul_coeff_right`, and positivity of
+  `θ_{x,x}` (`rankOne_self_nonneg`).
 * `TauCeti.AdjointableMap.compactOperator A E F`: the closed subspace `K_A(E, F)` of
   `AdjointableMap A E F`, characterized as the smallest closed subspace containing every rank-one
   operator (`compactOperator_le_iff`) and by finite-sum approximation
@@ -241,6 +242,20 @@ theorem rankOne_self_nonneg [CompleteSpace E] (x : E) : 0 ≤ rankOne A x x :=
   nonneg_iff_forall_inner_nonneg.mpr fun z ↦ by
     rw [rankOne_apply, CStarModule.inner_smul_right, ← star_inner x z]
     exact mul_star_self_nonneg _
+
+/-- The rank-one operator `θ_{x,y}` depends continuously on `(x, y)`. -/
+theorem continuous_rankOne : Continuous fun p : F × E ↦ rankOne A p.1 p.2 :=
+  -- `(y, x) ↦ θ_{x,y}` is a bounded sesquilinear map
+  let L : E →L⋆[ℂ] F →L[ℂ] AdjointableMap A E F := LinearMap.mkContinuous₂
+    (LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ) (fun y x ↦ rankOne A x y)
+      (fun _ _ _ ↦ rankOne_add_right _ _ _)
+      (fun _ _ _ ↦ rankOne_smul_right _ _ _)
+      (fun _ _ _ ↦ rankOne_add_left _ _ _)
+      (fun _ _ _ ↦ rankOne_smul_left _ _ _)) 1
+    fun y x ↦ by
+      rw [one_mul, mul_comm]
+      exact norm_rankOne_le x y
+  (L.continuous.comp continuous_snd).clm_apply continuous_fst
 
 end RankOne
 
