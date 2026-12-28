@@ -25,8 +25,8 @@ basic lemmas are transported from there.
 
 Conversely, the finite restrictions of a partial function `f`, the conditions all of whose values
 are values of `f`, form a filter `restrictionFilter f`. A filter contains exactly the finite
-restrictions of its union: a condition all of whose values are assigned by members of `G` has a
-single member of `G` below it, since `G` is downward directed and the condition has finitely many
+restrictions of its union: a condition all of whose values are assigned by members of `G` has
+some member of `G` below it, since `G` is downward directed and the condition has finitely many
 values. So filters of finite partial functions correspond to partial functions
 (`TauCeti.Forcing.FinitePartialFunction.filterEquiv`), the filter `G` corresponding to its union.
 
