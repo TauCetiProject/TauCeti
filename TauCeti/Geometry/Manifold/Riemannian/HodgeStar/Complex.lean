@@ -63,6 +63,8 @@ dimension `2 n`, `⋆` maps the forms of type `(p,q)` to forms of type `(n - q, 
   `TauCeti.SmoothForm.barHodgeStar_barHodgeStar`: `⋆⋆ = (-1) ^ (k l)` and
   `barStar barStar = (-1) ^ (k l)`.
 * `TauCeti.SmoothForm.complexHodgeStar_val_apply`: the complex-linear star at a point.
+* `TauCeti.SmoothForm.complexHodgeStar_funSMulₗ`, `TauCeti.SmoothForm.barHodgeStar_funSMulₗ`: both
+  stars are linear over real smooth functions.
 * `TauCeti.SmoothForm.isOfType_complexHodgeStar_iff`,
   `TauCeti.SmoothForm.isOfType_barHodgeStar_iff`: the type laws of the two stars, and their forms
   `TauCeti.SmoothForm.IsOfType.complexHodgeStar` and `TauCeti.SmoothForm.IsOfType.barHodgeStar` in
@@ -231,6 +233,21 @@ theorem complexHodgeStar_val_apply (o : Manifold.Orientation I M (Fin m)) (hkl :
     rw [Orientation.compContinuousAlternatingMap_complexFormHodgeStar, ← mapCoeff_val_apply,
       ← mapCoeff_val_apply] <;>
     simp
+
+/-- The complex-linear Hodge star is linear over real smooth functions: `⋆(f β) = f ⋆β`. -/
+@[simp]
+theorem complexHodgeStar_funSMulₗ (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m)
+    (f : C^∞⟮I, M; ℝ⟯) (β : SmoothForm I M ℂ k) :
+    complexHodgeStar o hkl (funSMulₗ f β) = funSMulₗ f (complexHodgeStar o hkl β) :=
+  Subtype.ext <| funext fun x ↦ by
+    simp only [complexHodgeStar_val_apply, coe_funSMulₗ, ← Complex.coe_smul, map_smul]
+
+/-- The conjugate Hodge star is linear over real smooth functions: `barStar (f β) = f barStar β`. -/
+@[simp]
+theorem barHodgeStar_funSMulₗ (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m)
+    (f : C^∞⟮I, M; ℝ⟯) (β : SmoothForm I M ℂ k) :
+    barHodgeStar o hkl (funSMulₗ f β) = funSMulₗ f (barHodgeStar o hkl β) := by
+  simp [barHodgeStar_apply]
 
 /-- **The type law for the complex-linear Hodge star of complex-valued forms.** Let `J` be a smooth
 almost complex structure that is skew-adjoint for the metric at every point, such as an orthogonal
