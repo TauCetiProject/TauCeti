@@ -100,10 +100,9 @@ private theorem map_splitGram_middleGram {R R' : Type*} [Ring R] [Ring R'] (f : 
 points `S.unitaryGroup (InfiniteAdeleRing E)`. -/
 noncomputable def infiniteRationalEmbedding :
     S.unitaryGroup E →* S.unitaryGroup (InfiniteAdeleRing E) :=
-  (MulEquiv.subgroupCongr (congrArg unitaryGroupOf
-    (S.map_splitGram_middleGram (algebraMap E (InfiniteAdeleRing E))))).toMonoidHom.comp
-    (unitaryGroupOf.map fun x ↦ by
-      rw [star_eq_complexConj, InfiniteAdeleRing.algebraMap_complexConj])
+  unitaryGroupOf.mapOfEq
+    (fun x ↦ by rw [star_eq_complexConj, InfiniteAdeleRing.algebraMap_complexConj])
+    (S.map_splitGram_middleGram (algebraMap E (InfiniteAdeleRing E)))
 
 /-- Entrywise formula for `TauCeti.SecondMoment.Filling.infiniteRationalEmbedding`. -/
 @[simp]
@@ -112,21 +111,19 @@ theorem coe_infiniteRationalEmbedding_apply (γ : S.unitaryGroup E) (i j : Besse
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) (InfiniteAdeleRing E)) i j) =
       algebraMap E (InfiniteAdeleRing E) (((γ : GL (BesselIndex ϱ κ) E) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E) i j) := by
-  simp [infiniteRationalEmbedding, unitaryGroupOf.coe_map]
+  rw [infiniteRationalEmbedding, unitaryGroupOf.coe_mapOfEq, GeneralLinearGroup.val_map_apply,
+    Matrix.map_apply]
 
 /-- The diagonal embedding `S.infiniteRationalEmbedding` is injective. -/
-theorem infiniteRationalEmbedding_injective : Function.Injective S.infiniteRationalEmbedding := by
-  rw [infiniteRationalEmbedding, MonoidHom.coe_comp]
-  exact (MulEquiv.injective _).comp (unitaryGroupOf.map_injective _
-    (algebraMap E (InfiniteAdeleRing E)).injective)
+theorem infiniteRationalEmbedding_injective : Function.Injective S.infiniteRationalEmbedding :=
+  unitaryGroupOf.mapOfEq_injective _ _ (algebraMap E (InfiniteAdeleRing E)).injective
 
 /-- The diagonal embedding of the rational points `S.unitaryGroup E` into the finite-adelic points
 `S.unitaryGroup 𝔸ᶠ[E]`. -/
 noncomputable def finiteRationalEmbedding : S.unitaryGroup E →* S.unitaryGroup 𝔸ᶠ[E] :=
-  (MulEquiv.subgroupCongr (congrArg unitaryGroupOf
-    (S.map_splitGram_middleGram (algebraMap E 𝔸ᶠ[E])))).toMonoidHom.comp
-    (unitaryGroupOf.map fun x ↦ by
-      rw [star_eq_complexConj, IsDedekindDomain.FiniteAdeleRing.algebraMap_complexConj])
+  unitaryGroupOf.mapOfEq
+    (fun x ↦ by rw [star_eq_complexConj, IsDedekindDomain.FiniteAdeleRing.algebraMap_complexConj])
+    (S.map_splitGram_middleGram (algebraMap E 𝔸ᶠ[E]))
 
 /-- Entrywise formula for `TauCeti.SecondMoment.Filling.finiteRationalEmbedding`. -/
 @[simp]
@@ -135,13 +132,13 @@ theorem coe_finiteRationalEmbedding_apply (γ : S.unitaryGroup E) (i j : BesselI
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) i j) =
       algebraMap E 𝔸ᶠ[E] (((γ : GL (BesselIndex ϱ κ) E) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E) i j) := by
-  simp [finiteRationalEmbedding, unitaryGroupOf.coe_map]
+  rw [finiteRationalEmbedding, unitaryGroupOf.coe_mapOfEq, GeneralLinearGroup.val_map_apply,
+    Matrix.map_apply]
 
 /-- The diagonal embedding `S.finiteRationalEmbedding` is injective. -/
-theorem finiteRationalEmbedding_injective : Function.Injective S.finiteRationalEmbedding := by
-  rw [finiteRationalEmbedding, MonoidHom.coe_comp]
-  exact (MulEquiv.injective _).comp (unitaryGroupOf.map_injective _
-    (IsDedekindDomain.FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E)))
+theorem finiteRationalEmbedding_injective : Function.Injective S.finiteRationalEmbedding :=
+  unitaryGroupOf.mapOfEq_injective _ _
+    (IsDedekindDomain.FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E))
 
 /-- The isomorphism of topological groups from `S.unitaryGroup (InfiniteAdeleRing E)` to
 `∏_v G₁` obtained by evaluating at each infinite place `v` through `Φ.infiniteAdeleToComplex v` and
@@ -218,6 +215,12 @@ theorem archimedeanRationalEmbedding_eq_comp (Φ : CMType E) :
       (S.infiniteAdelicEquiv Φ).toMulEquiv.toMonoidHom.comp S.infiniteRationalEmbedding :=
   (rfl)
 
+/-- Applying `S.archimedeanRationalEmbedding Φ` applies `S.infiniteRationalEmbedding` followed by
+`S.infiniteAdelicEquiv Φ`. -/
+theorem archimedeanRationalEmbedding_apply (Φ : CMType E) (γ : S.unitaryGroup E) :
+    S.archimedeanRationalEmbedding Φ γ = S.infiniteAdelicEquiv Φ (S.infiniteRationalEmbedding γ) :=
+  (rfl)
+
 /-- Entrywise formula for `TauCeti.SecondMoment.Filling.archimedeanRationalEmbedding`: the
 `(i, j)` entry at the infinite place `v` is
 `Φ.embedding v (γ i j) * (S.basisScale Φ v j / S.basisScale Φ v i)`. -/
@@ -229,8 +232,8 @@ theorem coe_archimedeanRationalEmbedding_apply (Φ : CMType E) (γ : S.unitaryGr
       Φ.embedding v (((γ : GL (BesselIndex ϱ κ) E) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E) i j) *
         (S.basisScale Φ v j / S.basisScale Φ v i) := by
-  refine (S.coe_infiniteAdelicEquiv_apply Φ (S.infiniteRationalEmbedding γ) v i j).trans ?_
-  rw [coe_infiniteRationalEmbedding_apply, Φ.infiniteAdeleToComplex_algebraMap]
+  rw [archimedeanRationalEmbedding_apply, coe_infiniteAdelicEquiv_apply,
+    coe_infiniteRationalEmbedding_apply, Φ.infiniteAdeleToComplex_algebraMap]
 
 /-- The matrix of `S.archimedeanRationalEmbedding Φ γ v` is `D⁻¹ * Φ.embedding v (γ) * D`, with
 `D = S.basisScaleGL Φ v`. -/
@@ -249,8 +252,46 @@ theorem coe_archimedeanRationalEmbedding (Φ : CMType E) (γ : S.unitaryGroup E)
 
 /-- The map `S.archimedeanRationalEmbedding Φ` is injective on rational points. -/
 theorem archimedeanRationalEmbedding_injective (Φ : CMType E) :
-    Function.Injective (S.archimedeanRationalEmbedding Φ) :=
-  (S.infiniteAdelicEquiv Φ).injective.comp S.infiniteRationalEmbedding_injective
+    Function.Injective (S.archimedeanRationalEmbedding Φ) := by
+  have h : ⇑(S.archimedeanRationalEmbedding Φ) =
+      (S.infiniteAdelicEquiv Φ) ∘ S.infiniteRationalEmbedding :=
+    funext (S.archimedeanRationalEmbedding_apply Φ)
+  rw [h]
+  exact (S.infiniteAdelicEquiv Φ).injective.comp S.infiniteRationalEmbedding_injective
+
+private theorem frameGram_besselFrameDilation_archimedean (Φ : CMType E)
+    (γ : S.unitaryGroup E) (v : InfinitePlace E) :
+    frameGram (middleGram (κ := κ)
+        (star (S.frameScaleUnit Φ v (Fin.last ϱ) : ℂ) * (S.N : ℂ) *
+          S.frameScaleUnit Φ v (Fin.last ϱ)))
+      ((((besselFrameDilation (X := κ) (S.frameScaleUnit Φ v))⁻¹ :
+          GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) *
+        ((γ : GL (BesselIndex ϱ κ) E) :
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E).map (Φ.embedding v) *
+        (besselFrameDilation (X := κ) (S.frameScaleUnit Φ v) :
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) =
+      frameGram (middleGram (κ := κ) (1 : ℂ))
+        ((S.archimedeanRationalEmbedding Φ γ v : GL (BesselIndex ϱ κ) ℂ) :
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) := by
+  rw [S.star_frameScaleUnit_last_mul_mul, ← S.basisScaleGL_def,
+    ← S.coe_archimedeanRationalEmbedding]
+
+private theorem frameGram_middleGram_map (Φ : CMType E) (γ : S.unitaryGroup E)
+    (v : InfinitePlace E) :
+    frameGram (middleGram (κ := κ) (S.N : ℂ))
+      (((γ : GL (BesselIndex ϱ κ) E) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E).map (Φ.embedding v)) =
+      (frameGram (middleGram (κ := κ) (S.N : E))
+        ((γ : GL (BesselIndex ϱ κ) E) :
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E)).map (Φ.embedding v) := by
+  rw [← map_natCast (Φ.embedding v) S.N, ← map_middleGram, frameGram_map]
+
+private theorem mul_coe_frameScaleUnit (Φ : CMType E) (v : InfinitePlace E)
+    (a b : Fin (ϱ + 1)) :
+    (S.frameScaleUnit Φ v a : ℂ) * S.frameScaleUnit Φ v b =
+      ((S.kappa Φ v ^ (ϱ - (a : ℕ)) * S.kappa Φ v ^ (ϱ - (b : ℕ)) / S.N : ℝ) : ℂ) := by
+  have hN : Real.sqrt S.N * Real.sqrt S.N = S.N := Real.mul_self_sqrt (Nat.cast_nonneg S.N)
+  rw [coe_frameScaleUnit, coe_frameScaleUnit, ← Complex.ofReal_mul, div_mul_div_comm, hN]
 
 /-- At an infinite place `v`, the `(a, b)` entry of the frame Gram matrix of
 `S.archimedeanRationalEmbedding Φ γ v` is
@@ -268,12 +309,9 @@ theorem frameGram_archimedeanRationalEmbedding (Φ : CMType E) (γ : S.unitaryGr
     (fun i ↦ S.star_coe_frameScaleUnit Φ v i.castSucc) (S.N : ℂ)
     (((γ : GL (BesselIndex ϱ κ) E) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E).map
       (Φ.embedding v)) a b
-  rw [S.star_frameScaleUnit_last_mul_mul, ← S.basisScaleGL_def,
-    ← S.coe_archimedeanRationalEmbedding, ← map_natCast (Φ.embedding v) S.N, ← map_middleGram,
-    frameGram_map, Matrix.map_apply, star_coe_frameScaleUnit, coe_frameScaleUnit,
-    coe_frameScaleUnit] at h
-  have hN : Real.sqrt S.N * Real.sqrt S.N = S.N := Real.mul_self_sqrt (Nat.cast_nonneg S.N)
-  rw [h, mul_right_comm, ← Complex.ofReal_mul, div_mul_div_comm, hN]
+  rw [S.frameGram_besselFrameDilation_archimedean, S.frameGram_middleGram_map, Matrix.map_apply,
+    star_coe_frameScaleUnit, mul_right_comm, S.mul_coe_frameScaleUnit] at h
+  exact h
 
 /-- For any finite family `e : n → Fin (ϱ + 1)` of frame indices, the determinant of the `e × e`
 submatrix of the frame Gram matrix of `S.archimedeanRationalEmbedding Φ γ v` is
@@ -292,14 +330,12 @@ theorem det_submatrix_frameGram_archimedeanRationalEmbedding (Φ : CMType E) (γ
     (fun i ↦ S.star_coe_frameScaleUnit Φ v i.castSucc) (S.N : ℂ)
     (((γ : GL (BesselIndex ϱ κ) E) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E).map
       (Φ.embedding v)) e
-  rw [S.star_frameScaleUnit_last_mul_mul, ← S.basisScaleGL_def,
-    ← S.coe_archimedeanRationalEmbedding, ← map_natCast (Φ.embedding v) S.N, ← map_middleGram,
-    frameGram_map, ← RingHom.map_det_submatrix] at h
-  have hN : Real.sqrt S.N * Real.sqrt S.N = S.N := Real.mul_self_sqrt (Nat.cast_nonneg S.N)
+  rw [S.frameGram_besselFrameDilation_archimedean, S.frameGram_middleGram_map,
+    ← RingHom.map_det_submatrix] at h
   rw [h, Complex.ofReal_prod]
   congr 1
   refine Finset.prod_congr rfl fun a _ ↦ ?_
-  rw [star_coe_frameScaleUnit, coe_frameScaleUnit, S.frameScaleSq_eq_kappa Φ v (e a),
-    ← Complex.ofReal_mul, div_mul_div_comm, hN, ← pow_add, two_mul]
+  rw [star_coe_frameScaleUnit, S.mul_coe_frameScaleUnit, S.frameScaleSq_eq_kappa Φ v (e a),
+    ← pow_add, two_mul]
 
 end TauCeti.SecondMoment.Filling

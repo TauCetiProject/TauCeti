@@ -957,13 +957,15 @@ theorem infiniteAdeleRingEquivPi_apply (a : InfiniteAdeleRing E) (w : InfinitePl
 
 omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
 /-- The ring isomorphism `Φ.infiniteAdeleRingEquivPi` is continuous. -/
-theorem continuous_infiniteAdeleRingEquivPi : Continuous Φ.infiniteAdeleRingEquivPi :=
-  Φ.infiniteAdeleHomeomorphPi.continuous
+theorem continuous_infiniteAdeleRingEquivPi : Continuous Φ.infiniteAdeleRingEquivPi := by
+  rw [coe_infiniteAdeleRingEquivPi]
+  exact Φ.infiniteAdeleHomeomorphPi.continuous
 
 omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
 /-- The inverse of the ring isomorphism `Φ.infiniteAdeleRingEquivPi` is continuous. -/
-theorem continuous_infiniteAdeleRingEquivPi_symm : Continuous Φ.infiniteAdeleRingEquivPi.symm :=
-  Φ.infiniteAdeleHomeomorphPi.symm.continuous
+theorem continuous_infiniteAdeleRingEquivPi_symm : Continuous Φ.infiniteAdeleRingEquivPi.symm := by
+  rw [coe_infiniteAdeleRingEquivPi_symm]
+  exact Φ.infiniteAdeleHomeomorphPi.symm.continuous
 
 omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
 /-- Matrices over `E_∞` are equal when their images in `ℂ` through `Φ_w` agree at every infinite

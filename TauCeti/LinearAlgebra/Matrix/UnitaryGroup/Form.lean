@@ -98,8 +98,10 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
 * `Matrix.exists_mulVec_eq_inv_star_smul_of_mem_unitaryGroupOf`: over a field and for invertible
   `A`, if `c` is an eigenvalue of `g ∈ unitaryGroupOf A`, so is `(star c)⁻¹`.
 
-Base change along a star-preserving ring map is bundled as `Matrix.unitaryGroupOf.map`; it is
-injective when the ring map is (`Matrix.unitaryGroupOf.map_injective`).
+Base change along a star-preserving ring map is bundled as `Matrix.unitaryGroupOf.map` (and
+`Matrix.unitaryGroupOf.mapOfEq` when transporting the target form along an equality); they are
+injective when the ring map is (`Matrix.unitaryGroupOf.map_injective`,
+`Matrix.unitaryGroupOf.mapOfEq_injective`).
 A change of frame is bundled as `Matrix.unitaryGroupOf.frameEquiv`, over any star semiring;
 it does not require an algebra over a scalar field. Their coercion lemmas expose the underlying
 maps on general linear groups.
@@ -547,6 +549,30 @@ theorem map_injective {S : Type*} [CommRing S] [StarRing S] {f : R →+* S}
   Subtype.ext <| Units.ext <| Matrix.map_injective hinj <| by
     simpa only [coe_map, GeneralLinearGroup.val_map_apply] using
       congrArg (fun u : unitaryGroupOf (A.map f) ↦ ((u : GL n S) : Matrix n n S)) hgh
+
+/-- Base change of unitary groups along a star-preserving ring homomorphism, transporting the
+target form `A.map f` along an equality `A.map f = B`. -/
+def mapOfEq {S : Type*} [CommRing S] [StarRing S] {f : R →+* S}
+    (hf : ∀ r, f (star r) = star (f r)) {B : Matrix n n S} (hAB : A.map f = B) :
+    unitaryGroupOf A →* unitaryGroupOf B :=
+  (MulEquiv.subgroupCongr (congrArg unitaryGroupOf hAB)).toMonoidHom.comp (map hf)
+
+@[simp]
+theorem coe_mapOfEq {S : Type*} [CommRing S] [StarRing S] {f : R →+* S}
+    (hf : ∀ r, f (star r) = star (f r)) {B : Matrix n n S} (hAB : A.map f = B)
+    (g : unitaryGroupOf A) :
+    (mapOfEq hf hAB g : GL n S) = GeneralLinearGroup.map f (g : GL n R) := by
+  cases hAB
+  exact coe_map hf g
+
+/-- Base change of unitary groups along an injective ring homomorphism with transported target form
+is injective. -/
+theorem mapOfEq_injective {S : Type*} [CommRing S] [StarRing S] {f : R →+* S}
+    (hf : ∀ r, f (star r) = star (f r)) {B : Matrix n n S} (hAB : A.map f = B)
+    (hinj : Function.Injective f) :
+    Function.Injective (mapOfEq (A := A) hf hAB) := by
+  rw [mapOfEq, MonoidHom.coe_comp]
+  exact (MulEquiv.injective _).comp (map_injective hf hinj)
 
 /-- A matrix preserving the form of an invertible Gram matrix `A` is invertible, with inverse
 `A⁻¹ * star M * A`: this is the element of `unitaryGroupOf A` it defines. -/
