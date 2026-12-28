@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import TauCeti.Analysis.ODE.ExponentialIntegrators.PropagatorFamily
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Sigmoid
 
 /-!
 # Log signal-to-noise time
@@ -117,6 +118,19 @@ theorem lsnrSignal_mul_exp_neg (t : ℝ) : lsnrSignal t * exp (-t) = lsnrNoise t
 theorem lsnrSignal_div_lsnrNoise (t : ℝ) : lsnrSignal t / lsnrNoise t = exp t := by
   rw [← lsnrSignal_mul_exp_neg, div_mul_cancel_left₀ (lsnrSignal_pos t).ne', exp_neg, inv_inv]
 
+/-- The log ratio of positive variance-preserving levels recovers the signal level. -/
+theorem lsnrSignal_log_div {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (h : a ^ 2 + b ^ 2 = 1) :
+    lsnrSignal (log (a / b)) = a := by
+  have hlog : 2 * log (a / b) = log (a ^ 2 / (1 - a ^ 2)) := by
+    rw [← eq_sub_of_add_eq' h, ← div_pow, log_pow, Nat.cast_ofNat]
+  have ha' : a ^ 2 < 1 := (lt_add_of_pos_right _ (pow_pos hb 2)).trans_eq h
+  rw [lsnrSignal_def, hlog, sigmoid_log_div_one_sub (pow_pos ha 2) ha', sqrt_sq ha.le]
+
+/-- The same log ratio recovers the noise level. -/
+theorem lsnrNoise_log_div {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (h : a ^ 2 + b ^ 2 = 1) :
+    lsnrNoise (log (a / b)) = b := by
+  rw [lsnrNoise_def, ← log_inv, inv_div, lsnrSignal_log_div hb ha ((add_comm _ _).trans h)]
+
 theorem continuous_lsnrSignal : Continuous lsnrSignal :=
   (continuous_sigmoid.comp (continuous_const.mul continuous_id)).sqrt
 
@@ -141,6 +155,18 @@ theorem hasDerivAt_lsnrNoise (t : ℝ) :
   have h := (hasDerivAt_lsnrSignal (-t)).comp t (hasDerivAt_neg t)
   rw [lsnrSignal_neg, lsnrNoise_neg, mul_neg_one] at h
   exact h.congr_of_eventuallyEq (.of_forall lsnrNoise_def)
+
+/-- The linear drift coefficient `α′ / α` in log signal-to-noise time. -/
+theorem deriv_lsnrSignal_div_lsnrSignal (t : ℝ) :
+    deriv lsnrSignal t / lsnrSignal t = lsnrNoise t ^ 2 := by
+  rw [(hasDerivAt_lsnrSignal t).deriv, mul_div_cancel_right₀ _ (lsnrSignal_pos t).ne']
+
+/-- The signed diffusion coefficient `G = 2 (σ σ′ - σ² α′ / α)` is `-2 σ²`. -/
+theorem two_mul_lsnrNoise_mul_deriv_sub_eq (t : ℝ) :
+    2 * (lsnrNoise t * deriv lsnrNoise t -
+      lsnrNoise t ^ 2 * deriv lsnrSignal t / lsnrSignal t) = -2 * lsnrNoise t ^ 2 := by
+  rw [mul_div_assoc, deriv_lsnrSignal_div_lsnrSignal, (hasDerivAt_lsnrNoise t).deriv]
+  linear_combination -2 * lsnrNoise t ^ 2 * lsnrSignal_sq_add_lsnrNoise_sq t
 
 /-- The ratio of signal levels is the exponential of the integral of `σ²`:
 `α(t) / α(s) = exp (∫_s^t σ²)`. -/
