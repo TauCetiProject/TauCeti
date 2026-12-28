@@ -39,9 +39,11 @@ biorthogonal to `a` at both exponents `p₀` and `p₁`.
   (`TauCeti.CompatibleCouple.firstChaosComplexMethodToLp_mem_firstChaos`). If the members of `a` are
   products of independent integrable centered random variables, this holds for every couple of
   Banach spaces, without further geometric assumptions
-  (`TauCeti.CompatibleCouple.firstChaosComplexMethodToLp_mem_firstChaos_of_ae_eq_finsetProd`),
-  in particular for products of one coordinate from each of finitely many families of random signs
-  or uniform phases
+  (`TauCeti.CompatibleCouple.firstChaosComplexMethodToLp_mem_firstChaos_of_ae_eq_finsetProd`).
+  Products of independent random signs over distinct finite sets satisfy the assumptions, since they
+  are their own tests at every exponent (`ProbabilityTheory.iIndepFun.biorthogonalAt_finsetProd`).
+  A separate statement covers products of one coordinate from each of finitely many families of
+  uniform phases
   (`TauCeti.CompatibleCouple.firstChaosComplexMethodToLp_mem_firstChaos_of_isUnitLaw`).
 * If arbitrarily large finite truncations are bounded by `K₀` and `K₁` on the whole Bochner spaces
   `L^{p₀}(μ; X₀)` and `L^{p₁}(μ; X₁)`, then the contraction is an isomorphism onto the closed span,

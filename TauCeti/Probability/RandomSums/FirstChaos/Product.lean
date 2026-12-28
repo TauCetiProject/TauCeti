@@ -69,7 +69,7 @@ theorem BiorthogonalAt.norm_truncation_le_of_ae_eq_finsetProd [NormedAddCommGrou
       (∑ i ∈ s, (toSpanSingleton 𝕜 (c i)).compLp (h.coord i) : Lp E p μ) =ᵐ[μ]
         fun ω ↦ ∑ i ∈ s, (∏ q ∈ A i, z q ω) • c i := by
     filter_upwards [Lp.coeFn_sum_toSpanSingleton_compLp s h.coord c,
-      s.eventually_all.2 fun i _ ↦ (h.memLp_left i).coeFn_toLp.trans (ha i)] with ω h₁ h₂
+      s.eventually_all.2 fun i _ ↦ (h.coeFn_coord i).trans (ha i)] with ω h₁ h₂
     rw [h₁]
     exact Finset.sum_congr rfl fun i hi ↦ by rw [h₂ i hi]
   have htr : (h.truncation E t (firstChaos.synthesis h.coord c : Lp E p μ) : Lp E p μ) =

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import TauCeti.MeasureTheory.Function.Lp.Basic
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.Basic.Real.ConjExponents
 import TauCeti.LinearAlgebra.Dual.Lemmas
@@ -22,8 +21,10 @@ conjugate exponent, and the moment identities `∫ aᵢ conj(bⱼ) = δᵢⱼ` n
 duality. The identities transfer to the `Lᵖ` classes of the coordinates and tests
 (`TauCeti.BiorthogonalAt.integral_toLp_mul_conj`), the form used by finite biorthogonal
 projections.
-The classes are `TauCeti.BiorthogonalAt.coord`. For `x` in a Banach space, the test `bᵢ` recovers
-the coefficient of `aⱼ ⊗ x` (`TauCeti.BiorthogonalAt.integral_conj_smul_toSpanSingleton_compLp`).
+The classes of the coordinates are `TauCeti.BiorthogonalAt.coord`; they agree with the coordinates
+almost everywhere (`TauCeti.BiorthogonalAt.coeFn_coord`). For `x` in a Banach space, the test `bᵢ`
+recovers the coefficient of `aⱼ ⊗ x`
+(`TauCeti.BiorthogonalAt.integral_conj_smul_toSpanSingleton_compLp`).
 For one test `g` and finitely many functions `φᵢ` with `g φᵢ` integrable and `∫ g φᵢ = δᵢⱼ`, the
 integral of `g ∑ᵢ cᵢ φᵢ` is `cⱼ` (`TauCeti.integral_mul_sum_mul_of_biorthogonal`).
 
@@ -101,15 +102,20 @@ theorem BiorthogonalAt.injective_of_ae_eq {β : Type*} {a b : ι → Ω → 𝕜
   exact zero_ne_one h1
 
 /-- The `Lᵖ` classes of a family of coordinates with biorthogonal tests. -/
-abbrev BiorthogonalAt.coord {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
+def BiorthogonalAt.coord {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
     (h : BiorthogonalAt a b p μ) (i : ι) : Lp 𝕜 p μ :=
   (h.memLp_left i).toLp (a i)
+
+/-- The class of a coordinate agrees with the coordinate almost everywhere. -/
+theorem BiorthogonalAt.coeFn_coord {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
+    (h : BiorthogonalAt a b p μ) (i : ι) : h.coord i =ᵐ[μ] a i :=
+  (h.memLp_left i).coeFn_toLp
 
 /-- The classes of one family of coordinates at two exponents agree almost everywhere. -/
 theorem BiorthogonalAt.coord_ae_eq_coord {a b b' : ι → Ω → 𝕜} {p q : ℝ≥0∞} {μ : Measure Ω}
     (h : BiorthogonalAt a b p μ) (h' : BiorthogonalAt a b' q μ) (i : ι) :
     h.coord i =ᵐ[μ] h'.coord i :=
-  (h.memLp_left i).coeFn_toLp.trans (h'.memLp_left i).coeFn_toLp.symm
+  (h.coeFn_coord i).trans (h'.coeFn_coord i).symm
 
 /-- **Coefficient recovery.** If, for every `i` of finitely many, `g * φ i` is integrable with
 integral `1` for `i = j` and `0` otherwise, then `g * ∑ i, c i * φ i` has integral `c j`. -/
@@ -140,7 +146,7 @@ theorem BiorthogonalAt.integral_conj_smul_toSpanSingleton_compLp [DecidableEq ι
     ∫ ω, conj (b i ω) • ((ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp (h.coord j)) ω ∂μ =
       if j = i then x else 0 := by
   rw [Lp.integral_smul_toSpanSingleton_compLp, integral_congr_ae
-    ((h.memLp_left j).coeFn_toLp.mono fun ω hω ↦ congrArg (· * conj (b i ω)) hω),
+    ((h.coeFn_coord j).mono fun ω hω ↦ congrArg (· * conj (b i ω)) hω),
     h.integral_mul_conj]
   split_ifs <;> simp
 
