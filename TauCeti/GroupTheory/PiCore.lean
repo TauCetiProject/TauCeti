@@ -33,6 +33,8 @@ the Fitting subgroup and the local analysis of the odd order theorem.
 * `TauCeti.isPiGroup_compl_singleton_iff`: a group is a `{p}ᶜ`-group iff `p` does not divide its
   order.
 * `TauCeti.piCore_characteristic`: the `π`-core is characteristic, in particular normal.
+* `TauCeti.normal_map_piCore_centralizer_subgroupOf_normalizer`: the `π`-core of the centralizer
+  of a set is normal in its normalizer.
 * `TauCeti.isPiGroup_piCore`, `TauCeti.le_piCore_iff`: for finite `G` the `π`-core is a normal
   `π`-subgroup containing every normal `π`-subgroup.
 * `TauCeti.piCore_eq_top_iff`: for finite `G`, `O_π(G) = G` iff `G` is a `π`-group.
@@ -235,6 +237,22 @@ theorem map_piCore_mulEquiv (e : G ≃* H) : (piCore π G).map (e : G →* H) = 
   map_piCore_of_isPiGroup_ker _ e.surjective <| by
     rw [MonoidHom.ker_eq_bot_iff _ |>.mpr e.injective]
     exact .of_bot
+
+/-- The `π`-core of the centralizer of a set `s` is normal in the normalizer of `s`: it is
+characteristic in `C_G(s)`, which is normal in `N_G(s)`. -/
+instance normal_map_piCore_centralizer_subgroupOf_normalizer (s : Set G) :
+    (((piCore π (Subgroup.centralizer s)).map (Subgroup.centralizer s).subtype).subgroupOf
+      (Subgroup.normalizer s)).Normal := by
+  set C := Subgroup.centralizer s
+  have : (((piCore π C).map C.subtype).subgroupOf C).Characteristic := by
+    rw [← Subgroup.comap_subtype, Subgroup.comap_map_eq_self_of_injective C.subtype_injective]
+    infer_instance
+  have h := Subgroup.normalizer_map_le_normalizer_map_of_characteristic (ρ := MonoidHom.id G)
+    (Set.injOn_id _) (Subgroup.map_subtype_le (piCore π C))
+  rw [Subgroup.map_id, Subgroup.map_id] at h
+  refine (Subgroup.normal_subgroupOf_iff_le_normalizer
+    ((Subgroup.map_subtype_le _).trans (Subgroup.centralizer_le_normalizer s))).mpr ?_
+  exact (Subgroup.le_normalizer_of_normal_subgroupOf (Subgroup.centralizer_le_normalizer s)).trans h
 
 /-- The intersection of the Sylow `p`-subgroups of a group is normal. -/
 instance Sylow.normal_iInf {p : ℕ} : (⨅ P : Sylow p G, (P : Subgroup G)).Normal :=
