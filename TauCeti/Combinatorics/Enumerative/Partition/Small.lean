@@ -8,10 +8,10 @@ module
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 
 /-!
-# The partitions of two, four and five
+# The partitions of two, three, four and five
 
-The decreasingly sorted parts of a partition of two, four or five belong to the explicit lists
-below. These exhaustive classifications label the small symmetric-group representations by
+The decreasingly sorted parts of a partition of two, three, four or five belong to the explicit
+lists below. These exhaustive classifications label the small symmetric-group representations by
 their Young diagrams.
 -/
 
@@ -28,6 +28,19 @@ theorem sort_parts_two (μ : Nat.Partition 2) :
     rw [← Multiset.sum_coe, Multiset.sort_eq, μ.parts_sum]
   generalize μ.parts.sort (· ≥ ·) = w at hs hp hsum ⊢
   rcases w with _ | ⟨a, _ | ⟨b, _ | ⟨c, t⟩⟩⟩
+  all_goals simp_all
+  all_goals omega
+
+/-- The three partitions of three, written with decreasing parts. -/
+theorem sort_parts_three (μ : Nat.Partition 3) :
+    μ.parts.sort (· ≥ ·) = [3] ∨ μ.parts.sort (· ≥ ·) = [2, 1] ∨
+      μ.parts.sort (· ≥ ·) = [1, 1, 1] := by
+  have hs := Multiset.pairwise_sort μ.parts (· ≥ ·)
+  have hp : ∀ x ∈ μ.parts.sort (· ≥ ·), 0 < x := fun _ hx => μ.parts_pos (by simpa using hx)
+  have hsum : (μ.parts.sort (· ≥ ·)).sum = 3 := by
+    rw [← Multiset.sum_coe, Multiset.sort_eq, μ.parts_sum]
+  generalize μ.parts.sort (· ≥ ·) = w at hs hp hsum ⊢
+  rcases w with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, t⟩⟩⟩⟩
   all_goals simp_all
   all_goals omega
 
