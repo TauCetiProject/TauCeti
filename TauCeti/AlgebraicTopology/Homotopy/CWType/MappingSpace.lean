@@ -12,6 +12,7 @@ import TauCeti.AlgebraicTopology.Homotopy.Whitehead
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.NormedSpace
 import TauCeti.Topology.CompactOpen
+import TauCeti.Topology.Homotopy.Homotopic.MappingSpace
 import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
