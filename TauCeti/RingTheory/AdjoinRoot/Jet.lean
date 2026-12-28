@@ -169,28 +169,18 @@ variable {S B : Type*} [CommRing S] [CommRing B] [Algebra S B] [Algebra R S]
 noncomputable def jetBaseChangeEquiv (n : ℕ) :
     S ⊗[R] (A ⧸ Ideal.span {t ^ n}) ≃ₐ[S] B ⧸ Ideal.span {u ^ n} :=
   (Algebra.TensorProduct.congr (AlgEquiv.refl (R := S)) (ε.jetEquivOfKer h ht n).symm).trans
-    ((AlgEquiv.ofCommutes (R := S) (tensorXPowAlgEquiv' R S n).toRingEquiv
-      (fun s => tensorXPowAlgEquiv'_tmul_one s)).trans (δ.jetEquivOfKer k hu n))
-
-/-- In truncated polynomial coordinates the comparison is ordinary scalar extension. -/
-theorem jetEquivOfKer_symm_jetBaseChangeEquiv_tmul (n : ℕ) (s : S) (x : A ⧸ Ideal.span {t ^ n}) :
-    (δ.jetEquivOfKer k hu n).symm (ε.jetBaseChangeEquiv h ht δ k hu n (s ⊗ₜ[R] x)) =
-      tensorXPowAlgEquiv R S n ((ε.jetEquivOfKer h ht n).symm x ⊗ₜ[R] s) := by
-  rw [AlgEquiv.symm_apply_eq]
-  simp only [jetBaseChangeEquiv, AlgEquiv.trans_apply, Algebra.TensorProduct.congr_apply,
-    Algebra.TensorProduct.map_tmul, AlgEquiv.coe_toAlgHom, AlgEquiv.coe_refl, id_eq]
-  rw [← Algebra.TensorProduct.comm_tmul]
-  -- Restricting the scalar structure with ofCommutes leaves the ring equivalence unchanged.
-  exact congrArg (δ.jetEquivOfKer k hu n) (tensorXPowAlgEquiv'_comm _)
+    (((algebraTensorAlgEquiv S (Polynomial.X ^ n : R[X])).trans
+      (algEquivOfEq S _ (Polynomial.X ^ n) (by simp))).trans (δ.jetEquivOfKer k hu n))
 
 /-- The comparison applies the scalar map to polynomial coefficients. -/
 @[simp] theorem jetBaseChangeEquiv_tmul_mk_aeval (n : ℕ) (s : S) (p : R[X]) :
     ε.jetBaseChangeEquiv h ht δ k hu n (s ⊗ₜ[R] Ideal.Quotient.mk _ (Polynomial.aeval t p)) =
       s • Ideal.Quotient.mk _ (Polynomial.aeval u (p.map (algebraMap R S))) := by
-  rw [← evalJet_jetEquivOfKer_symm δ k hu n (ε.jetBaseChangeEquiv h ht δ k hu n _),
-    jetEquivOfKer_symm_jetBaseChangeEquiv_tmul, jetEquivOfKer_symm_mk_aeval,
-    tensorXPowAlgEquiv_mk_tmul]
-  simp only [map_mul, mk_C, evalJet_of, evalJet_mk, Algebra.smul_def]
+  simp only [jetBaseChangeEquiv, AlgEquiv.trans_apply, Algebra.TensorProduct.congr_apply,
+    Algebra.TensorProduct.map_tmul, AlgEquiv.coe_toAlgHom, AlgEquiv.coe_refl, id_eq,
+    jetEquivOfKer_symm_mk_aeval, algebraTensorAlgEquiv_tmul_mk, coe_algEquivOfEq,
+    algHomOfDvd_mk, coe_jetEquivOfKer, evalJet_mk, map_mul, Polynomial.aeval_C,
+    Ideal.Quotient.mk_algebraMap, Algebra.smul_def]
 
 @[simp] theorem jetBaseChangeEquiv_tmul_mk_parameter (n : ℕ) (s : S) :
     ε.jetBaseChangeEquiv h ht δ k hu n (s ⊗ₜ[R] Ideal.Quotient.mk _ t) =
