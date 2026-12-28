@@ -84,10 +84,8 @@ theorem exists_comp_hom_eq_completionIntegers (l : Spec (.of P.integers) ⟶ S) 
   have : IsLocalHom P.completionIntegersEmbedding.toRingHom :=
     ⟨P.isLocalHom_completionIntegersEmbedding.map_nonunit⟩
   let f := Spec.map (CommRingCat.ofHom P.completionIntegersEmbedding.toRingHom)
-  -- On points, `f` is by definition the comap of prime ideals.
   have hf : (f ≫ l) (closedPoint P.completionPlace.integers) = l (closedPoint P.integers) :=
-    (f.comp_apply l _).trans
-      (congrArg l (IsLocalRing.comap_closedPoint P.completionIntegersEmbedding.toRingHom))
+    (f.comp_apply l _).trans (congrArg l Spec_closedPoint)
   have : ConnectedSpace (G.X.hom.fiber ((f ≫ l) (closedPoint P.completionPlace.integers))) :=
     hf ▸ hG
   exact exists_comp_hom_eq_of_finite_residueField (.of P.completionPlace.integers) (f ≫ l) hJ h

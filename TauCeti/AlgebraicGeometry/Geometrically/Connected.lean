@@ -13,6 +13,7 @@ import Mathlib.AlgebraicGeometry.PullbackCarrier
 import Mathlib.AlgebraicGeometry.ResidueField
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Topology.Connected.CardComponents
+import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Basic
@@ -63,6 +64,8 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
   with geometrically connected, universally open spectra is geometrically connected.
 * `TauCeti.geometricallyConnected_of_section`: a connected scheme over a field with a rational
   point is geometrically connected.
+* `TauCeti.geometricallyConnected_fiberToSpecResidueField_of_section`: a connected fibre of a
+  morphism with a section is geometrically connected.
 * `TauCeti.connectedSpace_pullback_of_section`: if `X ⟶ S` has a section and a connected fibre over
   the image of a field-valued point of `S`, the base change of `X` along that point is connected.
 * `TauCeti.connectedSpace_fiber_pullback_snd_of_section`: for morphisms with a section, connected
@@ -205,6 +208,19 @@ theorem geometricallyConnected_of_section (hs : s ≫ f = 𝟙 _) : Geometricall
   -- `X_M ⟶ X_K` is surjective.
   exact connectedSpace_of_connectedSpace_pullback (pullback.snd f x) a
 
+/-- **Connected fibres of a morphism with a section are geometrically connected.** If `f : X ⟶ S`
+has a section, for instance the unit of a group scheme, then every connected fibre of `f` is
+geometrically connected over the residue field, as the section gives it a rational point. -/
+theorem geometricallyConnected_fiberToSpecResidueField_of_section {X S : Scheme.{u}} {f : X ⟶ S}
+    {e : S ⟶ X} (he : e ≫ f = 𝟙 S) (s : S) [ConnectedSpace (f.fiber s)] :
+    GeometricallyConnected (f.fiberToSpecResidueField s) := by
+  let κ : Type u := S.residueField s
+  let i : Spec (.of κ) ⟶ S := S.fromSpecResidueField s
+  -- The fibre is, by definition, the base change of `X` along `i`.
+  have : ConnectedSpace ↥(pullback f i) := ‹ConnectedSpace (f.fiber s)›
+  exact geometricallyConnected_of_section (f := pullback.snd f i)
+    (s := pullback.lift (i ≫ e) (𝟙 _) (by simp [he])) (pullback.lift_snd _ _ _)
+
 /-- **Base change of a connected fibre along a point.** Let `f : X ⟶ S` have a section, for
 instance the unit of a group scheme, and let `p : Spec K ⟶ S` be a point with values in a field. If
 the fibre of `f` over the image of `p` is connected, then so is the base change of `X` along `p`. -/
@@ -212,35 +228,23 @@ theorem connectedSpace_pullback_of_section {X S : Scheme.{u}} {f : X ⟶ S} {e :
     (he : e ≫ f = 𝟙 S) {K : Type u} [Field K] (p : Spec (.of K) ⟶ S)
     [ConnectedSpace (f.fiber (p (IsLocalRing.closedPoint K)))] :
     ConnectedSpace ↥(pullback f p) := by
-  let κ : Type u := S.residueField (p (IsLocalRing.closedPoint K))
-  let i : Spec (.of κ) ⟶ S := S.fromSpecResidueField (p (IsLocalRing.closedPoint K))
-  -- The fibre is, by definition, the base change of `X` along `i`.
-  have : ConnectedSpace ↥(pullback f i) :=
-    ‹ConnectedSpace (f.fiber (p (IsLocalRing.closedPoint K)))›
-  have : GeometricallyConnected (pullback.snd f i) :=
-    geometricallyConnected_of_section (s := pullback.lift (i ≫ e) (𝟙 _) (by simp [he]))
-      (pullback.lift_snd _ _ _)
-  let j : Spec (.of K) ⟶ Spec (.of κ) := Spec.map (S.descResidueField (S.stalkClosedPointTo p))
-  have h : j ≫ i = p := S.descResidueField_stalkClosedPointTo_fromSpecResidueField K p
-  have := pullback_of_geometrically
-    (GeometricallyConnected.geometrically_connectedSpace (f := pullback.snd f i)) K j
-  exact (pullbackLeftPullbackSndIso f i j ≪≫ pullback.congrHom rfl h).hom.homeomorph
-    |>.connectedSpace_iff.1 this
+  have : GeometricallyConnected (pullback.snd f p) :=
+    (AlgebraicGeometry.geometricallyConnected_iff_forall_fiberToSpecResidueField_of_isPullback
+      (.of_hasPullback f p)).2 fun t ↦ Subsingleton.elim (IsLocalRing.closedPoint K) t ▸
+        geometricallyConnected_fiberToSpecResidueField_of_section he _
+  exact GeometricallyConnected.connectedSpace_of_subsingleton (pullback.snd f p)
 
 /-- **Connected fibres are stable under base change** for morphisms with a section, for instance for
 group schemes: if the fibre of `f : X ⟶ S` over the image of a point `t` of `T` is connected, then
 so is the fibre over `t` of the base change of `f` to `T`. -/
 theorem connectedSpace_fiber_pullback_snd_of_section {X S T : Scheme.{u}} {f : X ⟶ S} {e : S ⟶ X}
-    (he : e ≫ f = 𝟙 S) (g : T ⟶ S) (t : T) [hf : ConnectedSpace (f.fiber (g t))] :
+    (he : e ≫ f = 𝟙 S) (g : T ⟶ S) (t : T) [ConnectedSpace (f.fiber (g t))] :
     ConnectedSpace ((pullback.snd f g).fiber t) := by
-  let κ : Type u := T.residueField t
-  let i : Spec (.of κ) ⟶ T := T.fromSpecResidueField t
-  have hi : (i ≫ g) (IsLocalRing.closedPoint κ) = g t :=
-    (i.comp_apply g _).trans (congrArg g (T.fromSpecResidueField_apply t _))
-  have : ConnectedSpace (f.fiber ((i ≫ g) (IsLocalRing.closedPoint κ))) := hi ▸ hf
-  -- The fibre over `t` is, by definition, the base change of `pullback.snd f g` along `i`.
-  exact (pullbackLeftPullbackSndIso f g i).hom.homeomorph.connectedSpace_iff.2
-    (connectedSpace_pullback_of_section he (i ≫ g))
+  have : GeometricallyConnected ((pullback.snd f g).fiberToSpecResidueField t) :=
+    (AlgebraicGeometry.fiberToSpecResidueField_iff_of_isPullback _ (.of_hasPullback f g) t).2
+      (geometricallyConnected_fiberToSpecResidueField_of_section he _)
+  exact GeometricallyConnected.connectedSpace_of_subsingleton
+    ((pullback.snd f g).fiberToSpecResidueField t)
 
 end RationalPoint
 
