@@ -41,17 +41,21 @@ For an arbitrary subgroup `P ≃* QuaternionGroup m`, transporting the structure
   `H ⧸ C` embeds in the automorphism group of `U`, of order two. (`C` is normal in `H` by
   Mathlib's `Subgroup.normal_subgroupOf_centralizer_normalizer`.)
 
-When `G` is finite and `P = S` is a Sylow `2`-subgroup:
+When `G` is finite:
+
+* `MulEquiv.map_piCore_normalizer_zpowers_quaternionQuarterTurn`: `O(H) = O(C)` for the `2'`-cores
+  `O(-) = O_{2'}(-)`, since `C` is normal in `H` of index two
+  (`TauCeti.map_subtype_piCore_eq_piCore`).
+
+When moreover `P = S` is a Sylow `2`-subgroup:
 
 * `MulEquiv.not_two_dvd_relIndex_centralizer_zpowers_quaternionQuarterTurn`: `S ⊓ C` is a Sylow
   `2`-subgroup of `C`, since `S` normalizes `C` (`Sylow.not_dvd_relIndex_of_le_normalizer`).
 * `MulEquiv.isComplement'_piCore_centralizer_zpowers_quaternionQuarterTurn`: `C` has the normal
   `2`-complement `O(C) = O_{2'}(C)`, by Burnside's transfer theorem for the cyclic Sylow
   subgroup `S ⊓ C`; so `C = O(C) ⋊ (S ⊓ C)`.
-* `MulEquiv.isComplement'_piCore_normalizer_zpowers_quaternionQuarterTurn`,
-  `MulEquiv.map_piCore_normalizer_zpowers_quaternionQuarterTurn`: `H = O(H) ⋊ S` with
-  `O(H) = O(C)`, so `H ⧸ O(C) ≅ S`. Both hold because `C` is normal in `H` of index two
-  (`TauCeti.map_subtype_piCore_eq_piCore`, `TauCeti.isHallFor_piCore_iff`).
+* `MulEquiv.isComplement'_piCore_normalizer_zpowers_quaternionQuarterTurn`: `H = O(H) ⋊ S`, so
+  `H ⧸ O(C) ≅ S`, because `C` is normal in `H` of index two (`TauCeti.isHallFor_piCore_iff`).
 * `MulEquiv.zpowers_quaternionQuarterTurn_le_zpowers`: every `k ∈ C` of order divisible by four
   has `U ≤ ⟨k⟩`, hence `C_G(k) ≤ C`
   (`MulEquiv.centralizer_le_centralizer_zpowers_quaternionQuarterTurn`).
@@ -200,6 +204,35 @@ theorem zpowers_eq_zpowers_quaternionQuarterTurn [NeZero m] (hm : Even m) {y : G
   rw [zpowers_quaternionQuarterTurn, ← h, MonoidHom.map_zpowers]
   simp
 
+section Finite
+
+variable [Finite G]
+
+/-- For even `m`, no odd prime divides the index two of `C_G(U)` in `N_G(U)`. -/
+private theorem notMem_compl_singleton_two_of_dvd_index (hm : Even m) (q : ℕ) (hq : q.Prime)
+    (h : q ∣ ((centralizer (zpowers e.quaternionQuarterTurn : Set G)).subgroupOf
+      (normalizer (zpowers e.quaternionQuarterTurn : Set G))).index) : q ∉ ({2}ᶜ : Set ℕ) := by
+  have := Finite.of_equiv _ e.toEquiv
+  have := neZero_of_finite_quaternionGroup m
+  rw [← relIndex, e.relIndex_centralizer_normalizer_zpowers_quaternionQuarterTurn hm,
+    Nat.prime_dvd_prime_iff_eq hq Nat.prime_two] at h
+  simpa using h
+
+/-- For a generalized quaternion subgroup `P` of a finite group (`m` even), the `2'`-cores of
+`H = N_G(U)` and of `C = C_G(U)` coincide: `O(H) = O(C)`. -/
+theorem map_piCore_normalizer_zpowers_quaternionQuarterTurn (hm : Even m) :
+    (piCore {2}ᶜ (normalizer (zpowers e.quaternionQuarterTurn : Set G))).map
+        (normalizer (zpowers e.quaternionQuarterTurn : Set G)).subtype =
+      (piCore {2}ᶜ (centralizer (zpowers e.quaternionQuarterTurn : Set G))).map
+        (centralizer (zpowers e.quaternionQuarterTurn : Set G)).subtype := by
+  -- `C` is normal in `H` of index two; transport from `C.subgroupOf H` to `C`.
+  rw [← map_subtype_piCore_eq_piCore _ (e.notMem_compl_singleton_two_of_dvd_index hm),
+    ← map_piCore_mulEquiv (subgroupOfEquivOfLe (centralizer_le_normalizer _)), map_map, map_map]
+  -- Both sides are now the image of the core of `C.subgroupOf H` under the inclusion into `G`.
+  rfl
+
+end Finite
+
 section Sylow
 
 variable [Finite G] {S : Sylow 2 G} (e : (S : Subgroup G) ≃* QuaternionGroup m)
@@ -236,29 +269,6 @@ theorem isComplement'_piCore_centralizer_zpowers_quaternionQuarterTurn (hm : Eve
     exact dvd_trans ⟨2, rfl⟩ h
   have h := IsCyclic.isComplement' hmin hX
   rwa [← h.piCore_compl_singleton_eq] at h
-
-/-- For even `m`, no odd prime divides the index two of `C_G(U)` in `N_G(U)`. -/
-private theorem notMem_compl_singleton_two_of_dvd_index (hm : Even m) (q : ℕ) (hq : q.Prime)
-    (h : q ∣ ((centralizer (zpowers e.quaternionQuarterTurn : Set G)).subgroupOf
-      (normalizer (zpowers e.quaternionQuarterTurn : Set G))).index) : q ∉ ({2}ᶜ : Set ℕ) := by
-  have := Finite.of_equiv _ e.toEquiv
-  have := neZero_of_finite_quaternionGroup m
-  rw [← relIndex, e.relIndex_centralizer_normalizer_zpowers_quaternionQuarterTurn hm,
-    Nat.prime_dvd_prime_iff_eq hq Nat.prime_two] at h
-  simpa using h
-
-/-- For a generalized quaternion Sylow `2`-subgroup `S` (`m` even), the `2'`-cores of
-`H = N_G(U)` and of `C = C_G(U)` coincide: `O(H) = O(C)`. -/
-theorem map_piCore_normalizer_zpowers_quaternionQuarterTurn (hm : Even m) :
-    (piCore {2}ᶜ (normalizer (zpowers e.quaternionQuarterTurn : Set G))).map
-        (normalizer (zpowers e.quaternionQuarterTurn : Set G)).subtype =
-      (piCore {2}ᶜ (centralizer (zpowers e.quaternionQuarterTurn : Set G))).map
-        (centralizer (zpowers e.quaternionQuarterTurn : Set G)).subtype := by
-  -- `C` is normal in `H` of index two; transport from `C.subgroupOf H` to `C`.
-  rw [← map_subtype_piCore_eq_piCore _ (e.notMem_compl_singleton_two_of_dvd_index hm),
-    ← map_piCore_mulEquiv (subgroupOfEquivOfLe (centralizer_le_normalizer _)), map_map, map_map]
-  -- Both sides are now the image of the core of `C.subgroupOf H` under the inclusion into `G`.
-  rfl
 
 /-- For a generalized quaternion Sylow `2`-subgroup `S` (`m` even), the `2'`-core `O(H)` of
 `H = N_G(U)` is a normal complement of `S` in `H`. So `H = O(H) ⋊ S`, `H ⧸ O(H) ≅ S`, and
