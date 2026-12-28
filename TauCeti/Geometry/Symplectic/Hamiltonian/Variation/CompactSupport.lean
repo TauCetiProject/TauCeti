@@ -94,8 +94,8 @@ differentiable. -/
 theorem differentiable_hamiltonianVectorField_of_contDiff_uncurry {P : Type*}
     [NormedAddCommGroup P] [NormedSpace ℝ P] (ω : SymplecticForm V) {K : P → V → ℝ}
     (hK : ContDiff ℝ 2 (uncurry K)) (a : P) : Differentiable ℝ (ω.hamiltonianVectorField (K a)) :=
-  ((ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (by norm_num [hK])).comp
-    (contDiff_const.prodMk contDiff_id)).differentiable one_ne_zero
+  ω.differentiable_hamiltonianVectorField_of_contDiffOn (U := Set.univ) hK.contDiffOn
+    (Set.mem_univ a)
 
 /-- The target derivatives `dX_{K(a)}(y)` of the Hamiltonian vector fields of a jointly `C²`
 family `K` of Hamiltonians are continuous in `(a, y)`. -/

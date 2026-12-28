@@ -77,8 +77,10 @@ protected so that opening `Function.Periodic` does not shadow `deriv` and `logDe
   scalar from any division semiring acting on the codomain, passes to the Fréchet derivative.
 * `TauCeti.fderiv_apply_eq_zero_of_forall_periodic_smul`: a function invariant under all
   translations along a vector `v` has derivative vanishing on `v`.
-* `TauCeti.fderiv_add_snd_of_periodic_snd`: a map on a product of period `c` in the second
-  coordinate has a Fréchet derivative of period `c` in it.
+* `TauCeti.fderiv_add_snd_of_eventually_periodic_snd`: a map on a product which has period `c` in
+  the second coordinate, for first coordinates near `x`, has a Fréchet derivative of period `c` in
+  it at the points over `x`.
+* `TauCeti.fderiv_add_snd_of_periodic_snd`: its global form.
 * `TauCeti.exists_mem_Ico_fderiv_comp_add_right_eq`: for such a map on `E × ℝ`, translation in
   the first coordinate moves every point to `{0} × [0, c)` without changing the derivative.
 * `TauCeti.exists_eventually_forall_norm_fderiv_le`: the derivative of a map on `E × ℝ` of period
@@ -331,15 +333,27 @@ theorem fderiv_apply_eq_zero_of_forall_periodic_smul {𝕜 E F : Type*} [Nontriv
     exact (hd.hasFDerivAt.hasLineDerivAt v).unique hline
   · simp [fderiv_zero_of_not_differentiableAt hd]
 
+/-- **The derivative of a map on a product which is locally periodic in the second coordinate.** If
+`f (x', ·)` has period `c` for all `x'` near `x`, the Fréchet derivative of `f` at the points
+`(x, y)` has period `c` in `y`. -/
+theorem fderiv_add_snd_of_eventually_periodic_snd {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] {f : E × F → G} {c : F} {x : E}
+    (hf : ∀ᶠ x' in nhds x, Function.Periodic (fun y ↦ f (x', y)) c) (y : F) :
+    fderiv 𝕜 f (x, y + c) = fderiv 𝕜 f (x, y) := by
+  have h : ∀ᶠ z in nhds (x, y), f (z + (0, c)) = f z + 0 :=
+    (continuousAt_fst.eventually hf).mono fun ⟨x', y'⟩ hz ↦ by simpa using hz y'
+  simpa using fderiv_add_eq_of_eventually_apply_add_eq_add (𝕜 := 𝕜) h
+
 /-- A map on a product of period `c` in the second coordinate has a Fréchet derivative of period
-`c` in it. This is `Function.Periodic.fderiv` for the period `(0, c)`. -/
+`c` in it. This is `Function.Periodic.fderiv` for the period `(0, c)`, and the global form of
+`TauCeti.fderiv_add_snd_of_eventually_periodic_snd`. -/
 theorem fderiv_add_snd_of_periodic_snd {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     [NormedAddCommGroup G] [NormedSpace 𝕜 G] {f : E × F → G} {c : F}
     (hf : ∀ x y, f (x, y + c) = f (x, y)) (x : E) (y : F) :
-    fderiv 𝕜 f (x, y + c) = fderiv 𝕜 f (x, y) := by
-  have hp : Function.Periodic f (0, c) := fun ⟨p, q⟩ ↦ by simpa using hf p q
-  simpa using hp.fderiv (x, y)
+    fderiv 𝕜 f (x, y + c) = fderiv 𝕜 f (x, y) :=
+  fderiv_add_snd_of_eventually_periodic_snd (.of_forall hf) y
 
 /-- **Moving a point of a periodic map into one period.** For a map `u` on `E × ℝ` of period
 `c > 0` in the second coordinate, every point `z` is moved, by translation in the first coordinate
