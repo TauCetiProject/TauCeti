@@ -48,11 +48,15 @@ jump-martingale part at predictable times.
   (`TauCeti.IsCenteredJump.isSquareIntegrable_singleJump`).
 * `TauCeti.isCenteredJump_const_iff_of_covBy`: at a deterministic time `r` with a predecessor `q`,
   the centering condition is `E[ξ | 𝓕_q] = 0`.
+* `MeasureTheory.Martingale.isCenteredJump_sub_of_covBy`: the increment `M_r - M_q` of a martingale
+  in `L²` is a centered jump at `r`.
 * `TauCeti.IsCenteredJump.ae_eq_zero_of_eq_bot`: a centered jump vanishes on `{S = ⊥}`.
 * `TauCeti.IsCenteredJump.toL2_toSquareIntegrable`,
   `TauCeti.IsCenteredJump.norm_toSquareIntegrable_sq`: the terminal value and the norm.
 * `TauCeti.IsCenteredJump.inner_toSquareIntegrable_eq_zero`: centered jumps at stopping times with
   disjoint graphs are orthogonal.
+* `TauCeti.IsCenteredJump.inner_mk_const_eq_zero`: centered jumps are orthogonal to the martingales
+  constant in time.
 * `TauCeti.summable_toSquareIntegrable_iff`: for a complete filtration, convergence of a series of
   centered jumps at stopping times with pairwise disjoint graphs.
 
@@ -171,6 +175,19 @@ theorem isCenteredJump_const_iff_of_covBy [CompleteSpace E] {q r : ι} (hqr : q 
     rw [Filtration.leftMeasurableSpace_const_of_covBy hqr] at hB
     rw [hind, ← setIntegral_condExp (𝓕.le q) (hξ2.integrable one_le_two) hB,
       integral_eq_zero_of_ae (ae_restrict_of_ae h)]
+
+/-- **The increments of a martingale over a jump of time are centered jumps.** Let `r` be a time
+with an immediate predecessor `q`, and `M` a martingale with `M_q` and `M_r` in `L²`. Then
+`M_r - M_q` is a centered jump at the deterministic time `r`. In discrete time, every increment of a
+martingale in `L²` is a centered jump. -/
+theorem _root_.MeasureTheory.Martingale.isCenteredJump_sub_of_covBy [CompleteSpace E]
+    {M : ι → Ω → E} (hM : Martingale M 𝓕 P) {q r : ι} (hqr : q ⋖ r) (hq : MemLp (M q) 2 P)
+    (hr : MemLp (M r) 2 P) : IsCenteredJump (fun _ ↦ (r : WithTop ι)) (M r - M q) 𝓕 P := by
+  refine (isCenteredJump_const_iff_of_covBy hqr).2
+    ⟨(hM.stronglyAdapted r).sub ((hM.stronglyAdapted q).mono (𝓕.mono hqr.le)), hr.sub hq, ?_⟩
+  refine (condExp_sub (hM.integrable r) (hM.integrable q) _).trans ?_
+  filter_upwards [hM.condExp_ae_eq hqr.le, hM.condExp_ae_eq (le_refl q)] with ω h₁ h₂
+  simp [h₁, h₂]
 
 section CountableCofinality
 
@@ -323,6 +340,20 @@ theorem inner_toSquareIntegrable_eq_zero (h : IsCenteredJump S ξ 𝓕 P)
   refine integral_congr_ae ?_
   filter_upwards [h.toL2_toSquareIntegrable, h'.toL2_toSquareIntegrable] with ω h₁ h₂
   rw [h₁, h₂]
+
+/-- **Centered jumps are orthogonal to the martingales constant in time** in `ℳ²(E)`: a centered
+jump vanishes at the initial time. -/
+theorem inner_mk_const_eq_zero (h : IsCenteredJump S ξ 𝓕 P)
+    (hη : IsAESquareIntegrable (fun _ : ι ↦ η) 𝓕 P) :
+    ⟪SquareIntegrable.mk _ hη, h.toSquareIntegrable⟫_ℝ = 0 := by
+  rw [real_inner_comm, SquareIntegrable.inner_mk_const _ hη ⊥]
+  refine integral_eq_zero_of_ae ?_
+  filter_upwards [h.coeFn_toSquareIntegrable, h.ae_eq_zero_of_eq_bot] with ω hω hbot
+  have hzero : singleJump S ξ ⊥ ω = 0 := by
+    rcases eq_or_ne (S ω) ⊥ with hS | hS
+    · rw [singleJump_of_le (hS.trans_le bot_le), hbot hS]
+    · exact singleJump_of_lt (bot_lt_iff_ne_bot.2 hS)
+  rw [hω ⊥, hzero, inner_zero_left, Pi.zero_apply]
 
 end IsCenteredJump
 
