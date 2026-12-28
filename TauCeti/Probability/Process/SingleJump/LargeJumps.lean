@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Steps
 public import TauCeti.Probability.Process.Filtration.Progressive
+public import TauCeti.Probability.Process.FiniteVariation
 public import TauCeti.Probability.Process.LeftLimProcess
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.SingleJump.ThinSet
@@ -75,7 +76,7 @@ variable {J : Set (ι × Ω)} [DecidablePred (· ∈ J)]
 
 /-- **The jumps on a progressive thin set.** Let `X` be strongly adapted with càdlàg paths, and let
 `J` be a progressive set whose sections have finitely many points up to any time. Under the usual
-conditions, there is an adapted càdlàg process `B` with locally bounded variation, starting at `0`,
+conditions, there is an adapted càdlàg process `B` of finite variation, starting at `0`,
 whose jumps are those of `X` on `J` and `0` elsewhere. It is the sum of the jumps of `X` on `J`.
 
 The filtration is right-continuous with complete trims of the s-finite measure `P`, in particular
@@ -86,7 +87,7 @@ theorem StronglyAdapted.exists_jump_eq_ite_mem
     (hJ : MeasurableSet[𝓕.progressive] J)
     (hJ_fin : ∀ ω t, ({s | (s, ω) ∈ J} ∩ Iic t).Finite) :
     ∃ B : ι → Ω → E, StronglyAdapted 𝓕 B ∧ (∀ ω, IsCadlag (B · ω)) ∧
-      (∀ ω, LocallyBoundedVariationOn (B · ω) univ) ∧ (∀ ω, B ⊥ ω = 0) ∧
+      HasFiniteVariation B ∧ (∀ ω, B ⊥ ω = 0) ∧
       (∀ ω t, B t ω - leftLimProcess B t ω =
         if (t, ω) ∈ J then X t ω - leftLimProcess X t ω else 0) ∧
       ∀ ω t, B t ω = ∑ s ∈ (hJ_fin ω t).toFinset, (X s ω - leftLimProcess X s ω) := by
@@ -95,7 +96,8 @@ theorem StronglyAdapted.exists_jump_eq_ite_mem
   have hfin (ω : Ω) := finite_setOf_nthDebut_le_of_forall_finite_inter_Iic (hJ_fin ω)
   refine ⟨B, (hX.isStronglyProgressive_jump hXc).stronglyAdapted_sumSingleJump_nthDebut P hJ hJ_fin,
     fun ω ↦ isCadlag_sumSingleJump (hfin ω),
-    fun ω ↦ locallyBoundedVariationOn_sumSingleJump (hfin ω) univ,
+    ⟨fun ω ↦ (isCadlag_sumSingleJump (hfin ω)).isRightContinuous,
+      fun ω ↦ locallyBoundedVariationOn_sumSingleJump (hfin ω) univ⟩,
     fun ω ↦ sumSingleJump_bot fun n hn ↦ by simp [stoppedValue_of_eq hn, Y], fun ω t ↦ ?_,
     fun ω ↦ sumSingleJump_nthDebut_stoppedValue (hJ_fin ω) Y⟩
   rcases eq_or_ne t ⊥ with rfl | ht
@@ -106,13 +108,14 @@ theorem StronglyAdapted.exists_jump_eq_ite_mem
 
 /-- **The jumps on a progressive thin set, with controlled variation.** Let `X` be strongly adapted
 with càdlàg paths, and let `J` be a progressive set whose sections have finitely many points up to
-any time. Under the usual conditions, there is an adapted càdlàg process `B` with locally bounded
+any time. Under the usual conditions, there is an adapted càdlàg process `B` of finite
 variation, starting at `0`, whose jumps are those of `X` on `J` and `0` elsewhere, such that
 `∫_{]⊥, t]} f |dB| ≤ ∑ s ∈ J with s ≤ t, f s * ‖ΔX s‖` for every function `f ≥ 0`, measurable or
 not.
 
 The integral up to `t` is that against the variation of the Stieltjes vector measure of the path
 stopped at `t`, which has no atom at `⊥`. The stopped path has bounded variation by
+`HasFiniteVariation.locallyBoundedVariationOn` and
 `LocallyBoundedVariationOn.boundedVariationOn_comp_min`. -/
 theorem StronglyAdapted.exists_jump_eq_ite_mem_and_lintegral_le [CompleteSpace E]
     (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, IsCadlag (X · ω))
@@ -120,7 +123,7 @@ theorem StronglyAdapted.exists_jump_eq_ite_mem_and_lintegral_le [CompleteSpace E
     (hJ : MeasurableSet[𝓕.progressive] J)
     (hJ_fin : ∀ ω t, ({s | (s, ω) ∈ J} ∩ Iic t).Finite) :
     ∃ B : ι → Ω → E, StronglyAdapted 𝓕 B ∧ (∀ ω, IsCadlag (B · ω)) ∧
-      (∀ ω, LocallyBoundedVariationOn (B · ω) univ) ∧ (∀ ω, B ⊥ ω = 0) ∧
+      HasFiniteVariation B ∧ (∀ ω, B ⊥ ω = 0) ∧
       (∀ ω t, B t ω - leftLimProcess B t ω =
         if (t, ω) ∈ J then X t ω - leftLimProcess X t ω else 0) ∧
       ∀ ω t (hv : BoundedVariationOn (fun s ↦ B (min s t) ω) univ) (f : ι → ℝ≥0∞),
@@ -133,26 +136,29 @@ theorem StronglyAdapted.exists_jump_eq_ite_mem_and_lintegral_le [CompleteSpace E
 end Thin
 
 /-- **The large jumps of an adapted càdlàg process.** Let `X` be strongly adapted with càdlàg paths,
-and let `c > 0`. Under the usual conditions, there is an adapted càdlàg process `B` with locally
-bounded variation, starting at `0`, whose jumps are the jumps of `X` of norm larger than `c`. -/
+and let `c > 0`. Under the usual conditions, there is an adapted càdlàg process `B` of finite
+variation, starting at `0`, whose jumps are the jumps of `X` of norm larger than `c`. It is
+the sum of these jumps, `B t = ∑ s ≤ t with ‖ΔX s‖ > c, ΔX s`. -/
 theorem StronglyAdapted.exists_jump_eq_ite_lt_norm_jump
     (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, IsCadlag (X · ω))
     (P : Measure Ω) [SFinite P] [𝓕.IsRightContinuous] [∀ t, (P.trim (𝓕.le t)).IsComplete]
     {c : ℝ} (hc : 0 < c) :
     ∃ B : ι → Ω → E, StronglyAdapted 𝓕 B ∧ (∀ ω, IsCadlag (B · ω)) ∧
-      (∀ ω, LocallyBoundedVariationOn (B · ω) univ) ∧ (∀ ω, B ⊥ ω = 0) ∧
-      ∀ ω t, B t ω - leftLimProcess B t ω =
-        if c < ‖X t ω - leftLimProcess X t ω‖ then X t ω - leftLimProcess X t ω else 0 := by
+      HasFiniteVariation B ∧ (∀ ω, B ⊥ ω = 0) ∧
+      (∀ ω t, B t ω - leftLimProcess B t ω =
+        if c < ‖X t ω - leftLimProcess X t ω‖ then X t ω - leftLimProcess X t ω else 0) ∧
+      ∀ ω t, B t ω =
+        ∑ s ∈ ((hXc ω).finite_setOf_lt_norm_jump hc t).toFinset, (X s ω - leftLimProcess X s ω) := by
   classical
-  obtain ⟨B, hB, hBc, hBv, hB₀, hBJ, -⟩ := hX.exists_jump_eq_ite_mem hXc P
+  obtain ⟨B, hB, hBc, hBv, hB₀, hBJ, hBs⟩ := hX.exists_jump_eq_ite_mem hXc P
     ((hX.isStronglyProgressive_jump hXc).measurableSet_progressive_lt_norm c)
     fun ω ↦ (hXc ω).finite_setOf_lt_norm_jump hc
-  exact ⟨B, hB, hBc, hBv, hB₀, fun ω t ↦ by simpa using hBJ ω t⟩
+  exact ⟨B, hB, hBc, hBv, hB₀, fun ω t ↦ by simpa using hBJ ω t, hBs⟩
 
 /-- **Removing the large jumps** (Mémin, Jacod). Let `X` be strongly adapted with càdlàg paths, `V`
 a strongly progressive process and `L` a continuous bilinear map. Suppose that almost surely, only
 finitely many times `s` up to any time satisfy `‖L (V s) (ΔX s)‖ > d`. Under the usual conditions,
-for `c > 0` and `d ≥ 0` there is an adapted càdlàg process `B` with locally bounded variation,
+for `c > 0` and `d ≥ 0` there is an adapted càdlàg process `B` of finite variation,
 starting at `0`, such that
 
 * the paths of `V` are integrable up to any time against the paths of `B`;
@@ -167,7 +173,7 @@ theorem StronglyAdapted.exists_jump_le [NormedSpace ℝ E] [CompleteSpace E]
     (hfin : ∀ᵐ ω ∂P, ∀ t,
       ({s | d < ‖L (V s ω) (X s ω - leftLimProcess X s ω)‖} ∩ Iic t).Finite) :
     ∃ B : ι → Ω → E, StronglyAdapted 𝓕 B ∧ (∀ ω, IsCadlag (B · ω)) ∧
-      (∀ ω, LocallyBoundedVariationOn (B · ω) univ) ∧ (∀ ω, B ⊥ ω = 0) ∧
+      HasFiniteVariation B ∧ (∀ ω, B ⊥ ω = 0) ∧
       (∀ ω t (hv : BoundedVariationOn (fun s ↦ B (min s t) ω) univ),
         hv.stieltjesMeasure.Integrable (V · ω)) ∧
       (∀ ω t, ‖(X - B) t ω - leftLimProcess (X - B) t ω‖ ≤ c) ∧
