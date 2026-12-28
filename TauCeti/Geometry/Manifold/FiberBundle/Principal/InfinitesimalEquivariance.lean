@@ -102,10 +102,9 @@ theorem mlieDerivForm_rightFundamentalVectorField_apply [IB.Boundaryless] [IG.Bo
     (η.val x v)
   have hpull (u : ℝ) : mpullback (F := EG) (k := k) (IB.prod IG) (IB.prod IG) (ψ u) η.val x v =
       Lie.tangentAd (I := IG) (mulInvariantExp (I := IG) (G := G) (u • -ζ)) (η.val x v) := by
-    -- CHECK: `ψ u` unfolds to right translation by `exp(u ζ)`, the map in `hη`.
-    refine (mpullback_apply (ψ u) η.val x v).trans
-      ((hη (mulInvariantExp (u • ζ)) x v).trans ?_)
-    rw [smul_neg, mulInvariantExp_neg]
+    rw [mpullback_apply, smul_neg, mulInvariantExp_neg]
+    -- `ψ u` is right translation by `exp(u ζ)`.
+    refine (hη (mulInvariantExp (u • ζ)) x v).trans ?_
     exact (Lie.tangentAd_apply _ _).symm
   -- Both derivatives at `u = 0` are taken of the same function, after evaluation at `v`.
   have key := heval.unique (had.congr_of_eventuallyEq (Filter.Eventually.of_forall hpull))

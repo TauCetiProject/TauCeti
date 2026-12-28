@@ -107,7 +107,6 @@ connection that `A` induces on `ad P` is flat and the base is a surface, it is t
 cohomology of the twisted de Rham complex of `ad P`; over a base of higher dimension it is the
 cokernel of the linearised curvature, in which the two-forms need not be closed. -/
 abbrev adCohomologyTwo (hA : IsConnectionForm A) : Type _ :=
-  -- CHECK: the range lies in degree `1 + 1`, which has to unify with `2` here and downstream.
   adTensorialForms G P IB IG 2 ⧸ LinearMap.range (adCovariantExtDeriv (k := 1) hβ hA)
 
 /-- The additive group structure of `H²_A(B; ad P)`, the one of a quotient module. Recorded as an

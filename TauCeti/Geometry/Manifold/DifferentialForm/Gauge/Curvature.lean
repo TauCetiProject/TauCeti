@@ -167,14 +167,12 @@ theorem gaugeCovariantExtDeriv_val_vecCons (A : SmoothForm I M 𝔨 1) (α : Smo
   | zero =>
     have ha : Matrix.vecCons a w ∘ Fin.cast (Nat.add_comm 1 0) = ![a] :=
       funext (Fin.forall_fin_one.2 rfl)
-    -- CHECK: the wedge has degree `1 + 0`, which is `1` by definition.
     refine (SmoothForm.wedgeWith_apply_zero_right β A α x _).trans ?_
     rw [ha, Subsingleton.elim w 0]
   | succ l =>
     -- The vectors other than `a`, indexed as in the antiderivation rule for `ι_a (A ∧ α)`.
     let w' : Fin (0 + 1 + l) → TangentSpace I x :=
       w ∘ Fin.cast (show 0 + 1 + l = l + 1 by omega)
-    -- CHECK: both cases hold by computation of `Fin.cast` and `Matrix.vecCons`.
     have hcons : Matrix.vecCons a w ∘ Fin.cast (Nat.add_comm 1 (l + 1)) =
         Matrix.vecCons a w' :=
       funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i
@@ -192,7 +190,7 @@ theorem gaugeCovariantExtDeriv_val_vecCons (A : SmoothForm I M 𝔨 1) (α : Smo
       ContinuousAlternatingMap.curryLeftTopological_apply_apply,
       ContinuousAlternatingMap.curryLeftTopological_apply_apply, Matrix.zero_empty] at h
     rw [SmoothForm.coe_wedgeWith, RoughForm.wedgeWith_apply', hcons]
-    -- CHECK: `w'` transported back to `Fin (l + 1)` along the two degree casts is `w`.
+    -- The two degree casts in `h` turn `w'` back into `w`.
     exact h
 
 /-- In degree `0` the covariant exterior derivative is the covariant derivative

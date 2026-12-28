@@ -165,7 +165,7 @@ theorem gaugePullback_adCovariantExtDeriv {k : ℕ} (hA : IsConnectionForm A)
       adCovariantExtDeriv hβ (hA.mpullback_gaugeMap u.property) (gaugePullback u η) :=
   Subtype.ext <| by
     rw [coe_gaugePullback, coe_adCovariantExtDeriv, coe_adCovariantExtDeriv, coe_gaugePullback]
-    exact mpullback_gaugeCovariantExtDeriv β _ _ A η
+    exact mpullback_gaugeCovariantExtDeriv β _ _ A η.val
 
 omit [IB.Boundaryless] in
 /-- A gauge transformation maps a parallel section of the adjoint bundle for `A` to a parallel one

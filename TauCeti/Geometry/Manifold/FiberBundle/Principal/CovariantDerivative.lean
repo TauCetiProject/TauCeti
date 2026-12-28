@@ -257,9 +257,10 @@ theorem mextDeriv_apply_vecCons_rightFundamentalVectorField
     exact hη.mextDeriv_apply_rightFundamentalVectorField hβ x ζ
   | succ k =>
     -- The contraction `ι_{ζ♯} η` vanishes, as `η` is horizontal.
-    have hι : RoughForm.interior (rightFundamentalVectorField (IB.prod IG) ζ) η.val = 0 := by
+    have hι : RoughForm.interior (F := EG) (rightFundamentalVectorField (IB.prod IG) ζ) η.val =
+        0 := by
       refine funext fun y ↦ ContinuousAlternatingMap.ext fun w ↦ ?_
-      refine (RoughForm.interior_apply _ η.val y w).trans ?_
+      refine (RoughForm.interior_apply (F := EG) _ η.val y w).trans ?_
       have h := hη.apply_update_rightFundamentalVectorField y
         (Matrix.vecCons (rightFundamentalVectorField (IB.prod IG) ζ y) w) 0 ζ
       exact (congrArg (η.val y) (update_eq_self 0
@@ -272,7 +273,7 @@ theorem mextDeriv_apply_vecCons_rightFundamentalVectorField
     -- Cartan's formula: `L_{ζ♯} η = ι_{ζ♯} dη`.
     have hcartan := mlieDerivForm_eq_interior_mextDeriv_add_apply (η.mdifferentiableAt x) hV
     rw [hι, mextDeriv_zero, Pi.zero_apply, add_zero] at hcartan
-    exact (RoughForm.interior_apply _ (mextDeriv η.val) x v).symm.trans
+    exact (RoughForm.interior_apply (F := EG) _ (mextDeriv η.val) x v).symm.trans
       ((DFunLike.congr_fun hcartan.symm v).trans
         (mlieDerivForm_rightFundamentalVectorField_apply hβ hη.apply_mfderiv_op_smul x ζ v))
 
@@ -310,7 +311,6 @@ theorem isAdTensorialForm_gaugeCovariantExtDeriv
     IsAdTensorialForm (gaugeCovariantExtDeriv β A η) := by
   refine .of_mpullback_op_smul (fun x v i ζ ↦ ?_) fun g ↦ ?_
   · -- Up to a sign, the fundamental vector is the first argument.
-    -- CHECK: the coercion of `toAlternatingMap` unfolds to that of `(d_A η).val x`.
     have hi := AlternatingMap.map_insertNth
       ((gaugeCovariantExtDeriv β A η).val x).toAlternatingMap i
       (rightFundamentalVectorField (IB.prod IG) ζ x) (Fin.removeNth i v)
@@ -423,6 +423,19 @@ theorem adCurvature_add_smul (hA : IsConnectionForm A) (b : adTensorialForms G P
     Submodule.coe_smul, coe_adCurvature, coe_adCovariantExtDeriv, coe_adBracket]
   exact gaugeCurvature_add_smul β (Lie.skew_of_eq_lie hβ) A b t
 
+include hβ in
+omit [IG.Boundaryless] in
+/-- The infinitesimal invariance `κ([u, v], w) = κ(u, [v, w])` of a bilinear form invariant under
+the adjoint action, for the bracket read as a bilinear map `β` of the model space. -/
+private theorem apply_bracket_apply_of_adjoint_invariant {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
+    (hκ : ∀ (g : G) (u v : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g u)
+      (Lie.adjointContinuousLinearMap (I := IG) g v) = κ u v) (u v w : EG) :
+    κ (β u v) w = κ u (β v w) := by
+  have h (u v w : GroupLieAlgebra IG G) : κ (β u v) w = κ u (β v w) := by
+    rw [hβ, hβ]
+    exact Lie.apply_lie_apply_of_adjoint_invariant (b := κ) hκ u v w
+  exact h u v w
+
 /-- **The paired Leibniz rule on the base.** For a bilinear form `κ` on the Lie algebra invariant
 under the adjoint action, a tensorial `k`-form `η` and a tensorial `l`-form `η'`,
 `d κ(η ∧ η')_B = κ(d_A η ∧ η')_B + (-1)^k κ(η ∧ d_A η')_B`, the terms on the right transported from
@@ -441,13 +454,10 @@ theorem mextDerivₗ_adPairing {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
           (show k + (l + 1) = k + l + 1 by omega)
           (adPairing κ hκ η (adCovariantExtDeriv hβ hA η')) := by
   -- The infinitesimal invariance `κ([a, u], w) + κ(u, [a, w]) = 0` of `κ`.
-  have hκβ (a u w : GroupLieAlgebra IG G) : κ (β a u) w + κ u (β a w) = 0 := by
-    have h : κ (β u a) w = κ u (β a w) := by
-      rw [hβ, hβ]
-      exact Lie.apply_lie_apply_of_adjoint_invariant (b := κ) hκ u a w
-    rw [Lie.skew_of_eq_lie hβ a u, map_neg, _root_.neg_apply, h, neg_add_cancel]
+  have hκβ (a u w : EG) : κ (β a u) w + κ u (β a w) = 0 := by
+    rw [show β a u = -β u a from Lie.skew_of_eq_lie hβ a u, map_neg, _root_.neg_apply,
+      apply_bracket_apply_of_adjoint_invariant hβ hκ, neg_add_cancel]
   -- Pullback to the total space is injective, and turns the pairings into paired wedges.
-  -- CHECK: `isSubmersion_proj` is stated for the unfolded form of `proj G P`.
   have hinj : Injective (SmoothForm.mpullback (F := ℝ) (k := k + l + 1) (proj G P)
       (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG)) :=
     (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).mpullback_injective
@@ -456,7 +466,8 @@ theorem mextDerivₗ_adPairing {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
   rw [map_add, map_smul, SmoothForm.mpullback_cast, SmoothForm.mpullback_cast,
     ← SmoothForm.mextDerivₗ_mpullback, mpullback_proj_adPairing, mpullback_proj_adPairing,
     mpullback_proj_adPairing, coe_adCovariantExtDeriv, coe_adCovariantExtDeriv]
-  exact mextDerivₗ_wedgeWith_of_invariant β κ hκβ A η η'
+  exact mextDerivₗ_wedgeWith_of_invariant β κ hκβ A (η : SmoothForm _ _ EG k)
+    (η' : SmoothForm _ _ EG l)
 
 /-- **The covariant Leibniz rule on the base**: for a symmetric bilinear form `κ` invariant under
 the adjoint action, `κ(d_A b, ξ)_B = d κ(b, ξ)_B + κ(-d_A ξ ∧ b)_B`, the descent of the covariant
@@ -469,10 +480,6 @@ theorem adPairing_adCovariantExtDeriv {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
     (b : adTensorialForms G P IB IG 1) (ξ : adTensorialForms G P IB IG 0) :
     adPairing κ hκ (adCovariantExtDeriv hβ hA b) ξ =
       mextDerivₗ IB 1 (adPairing κ hκ b ξ) + adPairing κ hκ (-adCovariantDeriv hβ hA ξ) b := by
-  -- The infinitesimal invariance `κ([u, v], w) = κ(u, [v, w])` of `κ`.
-  have hκβ (u v w : GroupLieAlgebra IG G) : κ (β u v) w = κ u (β v w) := by
-    rw [hβ, hβ]
-    exact Lie.apply_lie_apply_of_adjoint_invariant (b := κ) hκ u v w
   -- The pullbacks of the pairings on the base are the paired wedges on the total space.
   have hb := mpullback_proj_adPairing (hκ := hκ) (η := b) (η' := ξ)
   have hξ : SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG)
@@ -481,7 +488,8 @@ theorem adPairing_adCovariantExtDeriv {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
     rw [mpullback_proj_adPairing, Submodule.coe_neg, coe_adCovariantDeriv]
   refine (eq_adPairing_iff.2 ?_).symm
   rw [map_add, ← SmoothForm.mextDerivₗ_mpullback, hb, hξ, coe_adCovariantExtDeriv]
-  exact (wedgeWith_gaugeCovariantExtDeriv β κ hκs hκβ (Lie.skew_of_eq_lie hβ) A b ξ).symm
+  exact (wedgeWith_gaugeCovariantExtDeriv β κ hκs
+    (apply_bracket_apply_of_adjoint_invariant hβ hκ) (Lie.skew_of_eq_lie hβ) A b ξ).symm
 
 end Bundled
 
