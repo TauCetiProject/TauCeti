@@ -62,6 +62,17 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
+/-- Under a finite truncated second moment, only the tail matters for square integrability. -/
+theorem integrable_sq_iff_of_lintegral_min_lt_top {ν : Measure ℝ}
+    (hν : ∫⁻ x, ENNReal.ofReal (min 1 (x ^ 2)) ∂ν < ∞) :
+    Integrable (fun x ↦ x ^ 2) ν ↔
+      ∫⁻ x in (Icc (-1) 1)ᶜ, ENNReal.ofReal (x ^ 2) ∂ν < ∞ := by
+  have hsmall := (integrable_indicator_iff measurableSet_Icc).1
+    (integrable_indicator_sq_of_lintegral_min_lt_top hν)
+  rw [← integrableOn_univ, ← union_compl_self (Icc (-1 : ℝ) 1), integrableOn_union,
+    and_iff_right hsmall, IntegrableOn, ← lintegral_ofReal_ne_top_iff_integrable
+      (by fun_prop) (ae_of_all _ fun x ↦ sq_nonneg x), lt_top_iff_ne_top]
+
 namespace LevyTriplet
 
 variable (T : LevyTriplet)
@@ -70,11 +81,8 @@ variable (T : LevyTriplet)
 `x² = min 1 x²` is integrable against every Lévy measure. -/
 theorem integrable_sq_iff :
     Integrable (fun x ↦ x ^ 2) T.levyMeasure ↔
-      ∫⁻ x in (Icc (-1) 1)ᶜ, ENNReal.ofReal (x ^ 2) ∂T.levyMeasure < ∞ := by
-  have hsmall := (integrable_indicator_iff measurableSet_Icc).1 T.integrable_indicator_sq
-  rw [← integrableOn_univ, ← union_compl_self (Icc (-1 : ℝ) 1), integrableOn_union,
-    and_iff_right hsmall, IntegrableOn, ← lintegral_ofReal_ne_top_iff_integrable
-      (by fun_prop) (ae_of_all _ fun x ↦ sq_nonneg x), lt_top_iff_ne_top]
+      ∫⁻ x in (Icc (-1) 1)ᶜ, ENNReal.ofReal (x ^ 2) ∂T.levyMeasure < ∞ :=
+  integrable_sq_iff_of_lintegral_min_lt_top T.lintegral_min_lt_top
 
 /-- **The exponent to first order.** If the Lévy measure integrates `x²`, then the exponent
 `ψ` of `T` is `i m t` up to `O(t²)`, where `m = b + ∫_{|x| > 1} x dν`:
@@ -91,7 +99,7 @@ theorem norm_exponent_sub_le (hν : Integrable (fun x ↦ x ^ 2) T.levyMeasure) 
   have hGi : Integrable G T.levyMeasure :=
     integrable_cexp_ofReal_mul_I_sub_one_sub hν t
   have hSi : Integrable (fun x ↦ ((S.indicator id x : ℝ) : ℂ)) T.levyMeasure :=
-    (hν.integrableOn_id_compl_Icc_of_sq.integrable_indicator measurableSet_Icc.compl).ofReal
+    (hν.integrableOn.id_compl_Icc_of_sq.integrable_indicator measurableSet_Icc.compl).ofReal
   have hsplit (x : ℝ) :
       levyIntegrand t x = G x + (t * I) * ((S.indicator id x : ℝ) : ℂ) := by
     rw [levyIntegrand_def, Real.truncate_def, indicator_compl, Pi.sub_apply, id]

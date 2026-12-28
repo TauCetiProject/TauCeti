@@ -37,11 +37,12 @@ open Function Set
 
 namespace MeasureTheory
 
-/-- A measure integrating the square integrates the identity outside `[-1, 1]`,
+/-- Integrability of the square implies integrability of the identity outside `[-1, 1]`,
 where `|x| ≤ x²`. -/
-theorem Integrable.integrableOn_id_compl_Icc_of_sq {μ : Measure ℝ}
-    (h : Integrable (fun x ↦ x ^ 2) μ) : IntegrableOn id (Icc (-1) 1)ᶜ μ := by
-  refine h.integrableOn.mono' (by fun_prop)
+theorem IntegrableOn.id_compl_Icc_of_sq {μ : Measure ℝ}
+    (h : IntegrableOn (fun x ↦ x ^ 2) (Icc (-1) 1)ᶜ μ) :
+    IntegrableOn id (Icc (-1) 1)ᶜ μ := by
+  refine h.mono' (by fun_prop)
     ((ae_restrict_iff' measurableSet_Icc.compl).2 (ae_of_all _ fun x hx ↦ ?_))
   rw [mem_compl_Icc_neg_self_iff] at hx
   rw [id, Real.norm_eq_abs, ← sq_abs]

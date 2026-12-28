@@ -92,6 +92,7 @@ theorem levyIntegrand_def (t x : ℝ) :
   (rfl)
 
 /-- The truncation term does not affect the real part of the Lévy–Khintchine integrand. -/
+@[simp]
 theorem re_levyIntegrand (t x : ℝ) :
     (levyIntegrand t x).re = Real.cos (t * x) - 1 := by
   simp [levyIntegrand_def, ← ofReal_mul, exp_ofReal_mul_I_re]
@@ -257,6 +258,24 @@ theorem continuous_integral_levyIntegrand {ν : Measure ℝ}
     rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg t) ht' 2
   gcongr
 
+/-- A finite truncated second moment gives an integrable square on `[-1, 1]`. -/
+theorem integrable_indicator_sq_of_lintegral_min_lt_top {ν : Measure ℝ}
+    (hν : ∫⁻ x, ENNReal.ofReal (min 1 (x ^ 2)) ∂ν < ∞) :
+    Integrable ((Set.Icc (-1) 1).indicator fun x : ℝ ↦ x ^ 2) ν :=
+  (integrable_min_one_sq hν).mono' ((by fun_prop : Measurable fun x : ℝ ↦ x ^ 2).indicator
+    measurableSet_Icc).aestronglyMeasurable (ae_of_all _ fun x ↦ by
+      by_cases hx : x ∈ Set.Icc (-1) 1
+      · have : x ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one x).2 (abs_le.2 hx)
+        simp [hx, this]
+      · simp [hx, sq_nonneg])
+
+/-- A finite truncated second moment suffices for integrability of `1 - cos (t x)`. -/
+theorem integrable_one_sub_cos_mul_of_lintegral_min_lt_top {ν : Measure ℝ}
+    (hν : ∫⁻ x, ENNReal.ofReal (min 1 (x ^ 2)) ∂ν < ∞) (t : ℝ) :
+    Integrable (fun x ↦ 1 - Real.cos (t * x)) ν := by
+  refine (integrable_levyIntegrand hν t).re.neg.congr (ae_of_all _ fun x ↦ ?_)
+  simp
+
 namespace LevyTriplet
 
 /-- The Lévy measure of a triplet integrates `min 1 x²`. -/
@@ -267,12 +286,7 @@ theorem integrable_min_one_sq (T : LevyTriplet) :
 /-- The small jumps of a Lévy measure have integrable square. -/
 theorem integrable_indicator_sq (T : LevyTriplet) :
     Integrable ((Set.Icc (-1) 1).indicator fun x : ℝ ↦ x ^ 2) T.levyMeasure :=
-  T.integrable_min_one_sq.mono' ((by fun_prop : Measurable fun x : ℝ ↦ x ^ 2).indicator
-    measurableSet_Icc).aestronglyMeasurable (ae_of_all _ fun x ↦ by
-      by_cases hx : x ∈ Set.Icc (-1) 1
-      · have : x ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one x).2 (abs_le.2 hx)
-        simp [hx, this]
-      · simp [hx, sq_nonneg])
+  integrable_indicator_sq_of_lintegral_min_lt_top T.lintegral_min_lt_top
 
 /-- For a Lévy measure `ν`, `r² ν {x | r < |x|} → 0` as `r → 0+`. -/
 theorem tendsto_sq_mul_measureReal_abs_gt (T : LevyTriplet) :
@@ -323,9 +337,8 @@ theorem exponent_def (T : LevyTriplet) (t : ℝ) :
 /-- `x ↦ 1 - cos (t x)` is integrable against every Lévy measure: it is minus the real part of
 the Lévy–Khintchine integrand. -/
 theorem integrable_one_sub_cos_mul (T : LevyTriplet) (t : ℝ) :
-    Integrable (fun x ↦ 1 - Real.cos (t * x)) T.levyMeasure := by
-  refine (T.integrable_levyIntegrand t).re.neg.congr (ae_of_all _ fun x ↦ ?_)
-  simp [re_levyIntegrand]
+    Integrable (fun x ↦ 1 - Real.cos (t * x)) T.levyMeasure :=
+  integrable_one_sub_cos_mul_of_lintegral_min_lt_top T.lintegral_min_lt_top t
 
 /-- The real part of the exponent: `-Re ψ(t) = σ² t² / 2 + ∫ (1 - cos (t x)) dν`. -/
 theorem re_exponent (T : LevyTriplet) (t : ℝ) :
@@ -336,7 +349,7 @@ theorem re_exponent (T : LevyTriplet) (t : ℝ) :
   have hre := integral_re (T.integrable_levyIntegrand t)
   simp only [RCLike.re_to_complex] at hre
   rw [exponent_def, add_re, ← hre, neg_add, ← integral_neg]
-  simp [re_levyIntegrand, ← ofReal_mul, ← ofReal_pow]
+  simp [← ofReal_mul, ← ofReal_pow]
 
 /-- The real part of the Lévy–Khintchine exponent is nonpositive. -/
 theorem re_exponent_nonpos (T : LevyTriplet) (t : ℝ) : (T.exponent t).re ≤ 0 := by

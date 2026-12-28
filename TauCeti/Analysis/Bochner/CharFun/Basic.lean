@@ -258,6 +258,16 @@ theorem integral_cos_inner_eq_re_charFun (t : E) :
   simp only [RCLike.re_to_complex, exp_ofReal_mul_I_re] at hre
   rw [charFun_apply, hre]
 
+/-- The cosine of a real inner product is integrable against any finite measure. -/
+theorem integrable_cos_inner (t : E) : Integrable (fun x ↦ Real.cos ⟪x, t⟫) μ :=
+  Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun _ ↦ Real.abs_cos_le_one _)
+
+/-- The deficit of the real part from the total mass is the integral of one minus cosine. -/
+theorem measureReal_univ_sub_re_charFun_eq_integral_one_sub_cos_inner (t : E) :
+    μ.real Set.univ - (charFun μ t).re = ∫ x, (1 - Real.cos ⟪x, t⟫) ∂μ := by
+  rw [integral_sub (integrable_const _) (integrable_cos_inner _), integral_cos_inner_eq_re_charFun,
+    integral_const, smul_eq_mul, mul_one]
+
 end InnerProductSpace
 
 section Real
@@ -273,8 +283,7 @@ variable {μ : Measure ℝ} [IsFiniteMeasure μ]
 
 /-- `w ↦ cos (u * w)` is integrable for every finite measure on `ℝ`. -/
 theorem integrable_cos_mul (u : ℝ) : Integrable (fun w ↦ Real.cos (u * w)) μ :=
-  Integrable.of_bound (by fun_prop) 1
-    (ae_of_all _ fun w ↦ (Real.norm_eq_abs _).trans_le (Real.abs_cos_le_one _))
+  by simpa [mul_comm] using integrable_cos_inner (μ := μ) u
 
 omit [IsFiniteMeasure μ] in
 /-- For every measure `μ` on `ℝ`, `0 ≤ ∫ (1 - cos (t x)) dμ`. -/
@@ -307,8 +316,8 @@ theorem integral_cos_mul_sub_eq_re_exp_mul_charFun (v t : ℝ) :
 /-- For a finite measure `μ` on `ℝ`, `μ(ℝ) - Re (charFun μ t) = ∫ (1 - cos (t x)) dμ`. -/
 theorem measureReal_univ_sub_re_charFun (t : ℝ) :
     μ.real Set.univ - (charFun μ t).re = ∫ x, (1 - Real.cos (t * x)) ∂μ := by
-  rw [integral_sub (integrable_const _) (integrable_cos_mul _), integral_cos_mul_eq_re_charFun,
-    integral_const, smul_eq_mul, mul_one]
+  simpa [mul_comm] using
+    measureReal_univ_sub_re_charFun_eq_integral_one_sub_cos_inner (μ := μ) t
 
 omit [IsFiniteMeasure μ] in
 /-- A measure `μ` on `ℝ` carried by `[-a, a]` has

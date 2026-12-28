@@ -347,14 +347,11 @@ characteristic function `φ` of a probability measure on a real inner product sp
 theorem _root_.MeasureTheory.Measure.one_sub_re_charFun_two_smul_le (μ : Measure E)
     [IsProbabilityMeasure μ] (t : E) :
     1 - (charFun μ ((2 : ℝ) • t)).re ≤ 4 * (1 - (charFun μ t).re) := by
-  have hint (u : E) : Integrable (fun x : E ↦ Real.cos ⟪x, u⟫) μ :=
-    Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun x ↦ Real.abs_cos_le_one _)
   have h (u : E) : 1 - (charFun μ u).re = ∫ x, (1 - Real.cos ⟪x, u⟫) ∂μ := by
-    rw [integral_sub (integrable_const _) (hint u), integral_cos_inner_eq_re_charFun]
-    simp
+    simpa using measureReal_univ_sub_re_charFun_eq_integral_one_sub_cos_inner (μ := μ) u
   rw [h, h, ← integral_const_mul]
-  refine integral_mono ((integrable_const _).sub (hint _))
-    (((integrable_const _).sub (hint t)).const_mul 4) fun x ↦ ?_
+  refine integral_mono ((integrable_const _).sub (integrable_cos_inner _))
+    (((integrable_const _).sub (integrable_cos_inner t)).const_mul 4) fun x ↦ ?_
   -- `1 - cos (2 u) = 2 (1 - cos u) (1 + cos u) ≤ 4 (1 - cos u)`
   simp only [inner_smul_right, Real.cos_two_mul]
   nlinarith [sq_nonneg (Real.cos ⟪x, t⟫ - 1)]
