@@ -101,14 +101,14 @@ section Coeff
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {E H' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'} [I.Boundaryless]
+  [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
-  [T2Space M] {σ : SmoothTwoForm I M}
+  [T2Space M] [BoundarylessManifold I M] {σ : SmoothTwoForm I M}
 
 variable {J : ℝ × ℝ → ∀ y : M, AlmostComplexStructure (TangentSpace I y)} {Ks Kt : ℝ × ℝ → M → ℝ}
   {u : ℝ × ℝ → M} {χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)}
 
-omit [I.Boundaryless] in
+omit [BoundarylessManifold I M] in
 /-- The coefficient of the linearized operator along a cylinder in a unitary frame is `-i S(s, t)`
 for a continuous path `s ↦ S(s, ·)` of loops of real-linear maps. -/
 private theorem exists_path_floerFrameCoeff (hσ : σ.IsNondegenerate)
@@ -164,7 +164,8 @@ private theorem tendsto_path_floerFrameCoeff
   refine _root_.AddCircle.tendsto_of_tendstoUniformlyOn_Icc one_pos 0 ?_
   rw [zero_add]
   have hlim := TendstoUniformlyOn.const_smul
-    (h.tendstoUniformlyOn_floerFrameCoeff hl cov htor hX hu) Complex.I
+    (h.tendstoUniformlyOn_floerFrameCoeff (mem_periodicSolutions.1 x.property).1 hl cov htor hX
+      (.of_forall fun s t _ ↦ hu (s, t))) Complex.I
   refine (hlim.congr (.of_forall fun s t _ ↦ (hS s t).symm)).congr_right fun t _ ↦ ?_
   simp [← congrFun hS' t, smul_smul]
 
@@ -176,7 +177,7 @@ namespace IsUnitaryCylinderFrame
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {E H' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'} [I.Boundaryless]
+  [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'}
 
 section Fredholm
 
@@ -204,7 +205,8 @@ include hχ hσ htor hJ hKs hKt hJp hKsp hKtp hH₀ hH₁
 
 section PeriodicOrbit
 
-variable {x₀ : periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1}
+variable [BoundarylessManifold I M]
+  {x₀ : periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1}
   {x₁ : periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 1}
 
 variable (hx₀ : IsNondegenerateFixedPt I
@@ -295,7 +297,8 @@ end PeriodicOrbit
 
 section ContractibleOrbit
 
-variable {x₀ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1}
+variable [I.Boundaryless]
+  {x₀ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₀ t)) 1}
   {x₁ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 1}
 
 variable (hx₀ : IsNondegenerateFixedPt I
@@ -363,7 +366,7 @@ end Fredholm
 
 section Index
 
-variable {M : Type} [TopologicalSpace M] [ChartedSpace H' M]
+variable [I.Boundaryless] {M : Type} [TopologicalSpace M] [ChartedSpace H' M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M] [SigmaCompactSpace M]
   {σ : SmoothTwoForm I M}
   {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj

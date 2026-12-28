@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cylinder.Linearization
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold
-import TauCeti.Analysis.Fredholm.Stabilization
+import TauCeti.Analysis.Fredholm.ClosedRange
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Strip
+import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.Topology.Algebra.Order.Floor
 
 /-!
@@ -31,9 +32,10 @@ of `u` over a nonempty open subset `O` of the open strip `ℝ × (0, 1)`.
 ## Main results
 
 * `exists_surjective_coprod_frameHamiltonianVariationsOn_cylinder`, in the namespace
-  `TauCeti.SmoothTwoForm.IsNondegenerate`: when `D_u` is Fredholm on `W^{1,p}(ℝ × S¹, F)`,
-  `1 < p < ∞`, there are Hamiltonian variations `y₁, …, y_N` for which `(ξ, c) ↦ D_u ξ + ∑ cᵢ yᵢ`
-  maps `W^{1,p}(ℝ × S¹, F) × ℝᴺ` onto `Lᵖ(ℝ × S¹, F)`.
+  `TauCeti.SmoothTwoForm.IsNondegenerate`: when the range of `D_u` on `W^{1,p}(ℝ × S¹, F)` has
+  finite codimension, for instance when `D_u` is Fredholm, and `1 < p < ∞`, there are Hamiltonian
+  variations `y₁, …, y_N` for which `(ξ, c) ↦ D_u ξ + ∑ cᵢ yᵢ` maps `W^{1,p}(ℝ × S¹, F) × ℝᴺ`
+  onto `Lᵖ(ℝ × S¹, F)`.
 * `TauCeti.Floer.IsUnitaryCylinderFrame.exists_surjective_coprod_frameHamiltonianVariationsOn`: this
   holds for cylinders between nondegenerate orbits, for `2 ≤ p < ∞`.
 
@@ -102,7 +104,8 @@ include hω hM hO hOne hOS hΦ hΦi hW
 It is the linearized Floer operator along `u` read in the frame when `Φ` is invertible,
 differentiable and carries `i` to `J` along `u`
 (`TauCeti.SmoothTwoForm.apply_floerFrameConformalJetCoeff_jet`), as the unitary frames of
-`TauCeti.Floer.IsUnitaryCylinderFrame` do. Suppose that `D_u` is Fredholm on `W^{1,p}(ℝ × S¹, F)`.
+`TauCeti.Floer.IsUnitaryCylinderFrame` do. Suppose that the range of `D_u` on `W^{1,p}(ℝ × S¹, F)`
+has finite codimension, as it does when `D_u` is Fredholm; its kernel may be infinite-dimensional.
 Let the frame be continuous and invertible over a nonempty open subset `O` of the open strip
 `ℝ × (0, 1)`, and let `W` be a neighbourhood of the graph of `u` over `O`. Then there are finitely
 many Hamiltonian variations `y₁, …, y_N` supported in `W` such that `(ξ, c) ↦ D_u ξ + ∑ cᵢ yᵢ` maps
@@ -110,17 +113,19 @@ many Hamiltonian variations `y₁, …, y_N` supported in `W` such that `(ξ, c)
 theorem exists_surjective_coprod_frameHamiltonianVariationsOn_cylinder (hp : 1 < p) (hpt : p ≠ ∞)
     (hD : ((jetOperator p stripMeasure
       (ω.floerFrameConformalJetCoeff cov (fun _ ↦ 1) J Ks Kt u Φ)).comp
-        (CylinderSobolev.W1p F p).subtypeL).IsFredholm) :
+        (CylinderSobolev.W1p F p).subtypeL).range.CoFG) :
     ∃ (N : ℕ) (y : Fin N → Lp F p stripMeasure),
       (∀ i, y i ∈ ω.frameHamiltonianVariationsOn (univ ×ˢ Icc (0 : ℝ) 1) p Φ W) ∧
       Surjective (((jetOperator p stripMeasure
         (ω.floerFrameConformalJetCoeff cov (fun _ ↦ 1) J Ks Kt u Φ)).comp
           (CylinderSobolev.W1p F p).subtypeL).coprod
             (Fintype.linearCombination ℝ y).toContinuousLinearMap) := by
-  refine hD.exists_surjective_coprod_fintypeLinearCombination_of_dense ?_
-  rw [hω.sup_span_frameHamiltonianVariationsOn_strip_eq_top hM hO hOne hOS hΦ hΦi hW hp hpt
-    hD.isClosed_range hD.finite_coker fun ξ f hξ hξc hξS hf ↦ ?_]
-  · exact dense_univ
+  have hspan := hω.sup_span_frameHamiltonianVariationsOn_strip_eq_top hM hO hOne hOS hΦ hΦi hW hp
+    hpt (ContinuousLinearMap.isClosed_range_of_finite_coker _) hD fun ξ f hξ hξc hξS hf ↦ ?_
+  · obtain ⟨N, y, hy, hsurj⟩ := LinearMap.exists_surjective_coprod_fintypeLinearCombination hspan
+    refine ⟨N, y, hy, ?_⟩
+    rwa [← ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coprod,
+      LinearMap.coe_toContinuousLinearMap]
   -- The periodization of `ξ` is a test section of the cylinder, agreeing with `ξ` near every point
   -- of the open strip, which carries the strip measure.
   let ξp : CylinderSobolev.testSection F :=
@@ -142,8 +147,9 @@ namespace Floer.IsUnitaryCylinderFrame
 open SmoothTwoForm
 
 variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace H' M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M] {σ : SmoothTwoForm I M}
+  [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'} [TopologicalSpace M] [ChartedSpace H' M]
+  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M] [BoundarylessManifold I M]
+  {σ : SmoothTwoForm I M}
   {J : ℝ × ℝ → ∀ y : M, AlmostComplexStructure (TangentSpace I y)} {Ks Kt : ℝ × ℝ → M → ℝ}
   {u : ℝ × ℝ → M} {χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)} {H₀ H₁ : ℝ → M → ℝ}
   {J₀ J₁ : ℝ → ∀ y : M, AlmostComplexStructure (TangentSpace I y)}
@@ -203,7 +209,7 @@ theorem exists_surjective_coprod_frameHamiltonianVariationsOn
     hO hOne hOS (fun v ↦ (hχ.contMDiff v).continuous.continuousOn)
     (fun _ _ ↦ ContinuousLinearMap.isInvertible_equiv) hW (ENNReal.one_lt_two.trans_le hp2) hpt
     (hχ.isFredholm_jetOperator_floerFrameConformalJetCoeff hσ cov htor hJ hKs hKt hJp hKsp hKtp hH₀
-      hH₁ hx₀ hx₁ h₀ h₁ hp2 hpt)
+      hH₁ hx₀ hx₁ h₀ h₁ hp2 hpt).finite_coker
 
 end Floer.IsUnitaryCylinderFrame
 

@@ -211,29 +211,30 @@ filter `l` which contains the interiors of its sets, such as `atTop` and `atBot`
 (`TauCeti.interior_mem_atTop`, `TauCeti.interior_mem_atBot`), the zeroth-order coefficient of the
 linearized Floer operator in the frame converges, uniformly in `t ∈ [0, 1]`, to `-i S_t` with
 `S_t = -Ψ_t⁻¹ Ψ'_t`, the coefficient of the stationary operator `∂s + i (∂t - S_t)` of the orbit.
-The orbit need not be contractible. -/
-theorem tendstoUniformlyOn_floerFrameCoeff [FiniteDimensional ℂ F]
-    {x : periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
-    (h : IsUnitaryOrbitEnd σ J Ks Kt u χ l H J' x.val Θ Ψ) (hl : ∀ s ∈ l, interior s ∈ l)
+The curve `x` need only be an integral curve of the Hamiltonian vector field, neither periodic nor
+contractible, and `u` need only be differentiable far out on the end. -/
+theorem tendstoUniformlyOn_floerFrameCoeff [FiniteDimensional ℂ F] {x : ℝ → M}
+    (hγ : ∀ t, HasMFDerivAt 𝓘(ℝ, ℝ) I x t
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (σ.hamiltonianVectorField (H t) (x t))))
+    (h : IsUnitaryOrbitEnd σ J Ks Kt u χ l H J' x Θ Ψ) (hl : ∀ s ∈ l, interior s ∈ l)
     (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
     [ContMDiffCovariantDerivative cov (⊤ : ℕ∞)] (htor : cov.IsTorsionFree)
     (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2
       (fun p : ℝ × M ↦ (⟨p.2, σ.hamiltonianVectorField (H p.1) p.2⟩ : TangentBundle I M)))
-    (hu : MDifferentiable 𝓘(ℝ, ℝ × ℝ) I u) :
+    (hu : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (s, t)) :
     TendstoUniformlyOn (fun s t ↦ σ.floerFrameCoeff cov
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
         (fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) (s, t))
       (fun t ↦ -(Complex.I • trivializedCoeff Ψ (fun _ ↦ 0) t)) l (Icc 0 1) := by
-  have hγ := (mem_periodicSolutions.1 x.property).1
   have hx (t : ℝ) := timeDependentFlowOf_eq_of_forall_hasMFDerivAt
     (fun _ ↦ (hX.of_le one_le_two).contMDiffAt) hγ 0 t
   have hΘ := h.isUnitaryOrbitFrame
   have hlim := σ.tendstoUniformlyOn_floerFrameCoeff_of_tendsto_timeDependentFlowOf cov htor
-    (J := fun t y ↦ (J' t y).toLinearMap.toContinuousLinearMap) (s₀ := 0) (x := x.val 0) (l := l)
+    (J := fun t y ↦ (J' t y).toLinearMap.toContinuousLinearMap) (s₀ := 0) (x := x 0) (l := l)
     (G := H) (u := u) isCompact_Icc (fun t ht ↦ by rw [hx]; exact h.contMDiffAt_almostComplex t ht)
     hX (fun t _ ↦ mem_timeDependentFlowDomain_of_forall_hasMFDerivAt hγ 0 t)
     (hΘ.contDiff.of_le (by norm_num)) hΘ.isInvertible (fun v t _ ↦ hΘ.contMDiffAt v t)
-    hΘ.apply_flow (fun t _ ↦ hΘ.apply_I_smul t) (.of_forall fun s t _ ↦ hu (s, t))
+    hΘ.apply_flow (fun t _ ↦ hΘ.apply_I_smul t) hu
     (fun t ht ↦ by rw [hx]; exact h.tendsto_curveVelocity_fst t ht)
     (fun t ht ↦ by rw [hx]; exact h.tendsto_curveVelocity_snd t ht)
   refine hlim.congr ?_
