@@ -186,7 +186,8 @@ theorem contDiffOn_add_continuousValue_of_ae_floerConformal
   have hDu := (hw.hasWeakFDerivOn_fderiv (μ := volume) (Ω := ⟨U, hUo⟩)).add
     (ConformalSobolev.hasWeakFDerivOn_continuousValue hρ hp hpt x)
   have hDuloc := (hw.continuousOn_fderiv_of_isOpen hUo le_rfl).memLpLoc.add
-    (ConformalSobolev.memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p hρ.isWeight x)
+    (ConformalSobolev.memLpLoc_jetForm hρ.isWeight
+      (Lp.memLp (x : Lp (V × V × V) p (areaMeasure U ρ))))
   -- The bootstrap takes the coefficient `J` in the unfolded form `fun y ↦ J y.1 y.2`.
   have hJ' : ContDiffOn ℝ ℓ (fun y : (ℝ × ℝ) × V ↦ J y.1 y.2) (U ×ˢ Set.univ) := by
     rwa [uncurry_def] at hJ
@@ -198,9 +199,8 @@ theorem contDiffOn_add_continuousValue_of_ae_floerConformal
     (hρ.isWeight.volume_restrict_absolutelyContinuous.ae_le hJ2) ?_
   filter_upwards [ae_floer_of_ae_floerConformal hρ h] with z hz
   rw [← hz, floerZerothOrder_def]
-  simp only [Pi.add_apply, add_apply, ContinuousLinearMap.smulRight_apply,
-    ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', one_smul, zero_smul, add_zero,
-    zero_add, map_add, map_sub]
+  simp only [Pi.add_apply, add_apply, ConformalSobolev.jetForm_apply, one_smul, zero_smul,
+    add_zero, zero_add, map_add, map_sub]
   abel
 
 /-- **Solutions in the orthonormal frame are classical solutions.** Under the hypotheses of
