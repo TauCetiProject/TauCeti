@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
 
 This file treats the prediction of a random field with an unknown linear trend. The field is
 `Z_β(t) = f(t) ⬝ β + ε(t)`, with known regressors `f : T → Fin p → ℝ`, an unknown parameter
-`β : Fin p → ℝ` and a centred second-order residual field `ε`. From the observations `Z_β(xᵢ)`
+`β : Fin p → ℝ` and a residual field `ε`. From the observations `Z_β(xᵢ)`
 at the sites `x : ι → T` one predicts `Z_β(x₀)` by an affine combination `c + ∑ wᵢ Z_β(xᵢ)`.
 Write `𝐅 = designMatrix f x` for the matrix with rows `f(xᵢ)`, `𝐊 = obsCov P ε x` for the
 covariance matrix of the residuals at the sites, and `𝐤 = crossCov P ε x x₀` for their
@@ -33,7 +33,14 @@ covariances with `ε(x₀)`.
 
 ## Main results
 
-* `TauCeti.isUnbiasedPredictor_iff`: `c + wᵀ𝐙` is unbiased if and only if `c = 0` and
+* `TauCeti.isUnbiasedPredictor_iff_of_integrable_residual` characterizes unbiasedness for
+  integrable residuals without assuming centring. The weights reproduce the regressors and
+  the intercept compensates for the difference in residual integrals.
+* `TauCeti.isUnbiasedPredictor_one_iff` specializes this criterion to ordinary kriging. With
+  a single constant regressor equal to one and a constant residual integral, unbiasedness
+  is equivalent to a zero intercept and weights summing to one.
+* `TauCeti.isUnbiasedPredictor_iff` treats centred second-order residuals. The predictor
+  `c + wᵀ𝐙` is unbiased if and only if `c = 0` and
   `𝐅ᵀw = f(x₀)`; `TauCeti.isUnbiasedPredictor_iff_of_integrable` is the same statement for an
   integrable centred residual field, and `TauCeti.exists_isUnbiasedPredictor_iff` says that an
   unbiased predictor exists if and only if `f(x₀)` lies in the column space of `𝐅ᵀ`.
@@ -54,8 +61,8 @@ covariances with `ε(x₀)`.
   every `β`.
 
 The unbiasedness criteria assume a finite nonzero measure and an integrable residual field.
-The kriging-system and optimality theorems assume a finite measure and a second-order residual
-field, and require a nonzero measure where stated. The algebraic identities for `ukMSE` impose
+The kriging-system theorems assume a finite measure and a second-order residual
+field, with centring and a nonzero measure where stated. The algebraic identities for `ukMSE` impose
 no measure or integrability assumptions. A probability measure is the case of interest; for a
 non-integrable square the Bochner integral is the junk value `0`.
 
@@ -239,8 +246,9 @@ private theorem integral_ukError [IsFiniteMeasure P] (hε : ∀ t, Integrable (�
 
 /-! ### Unbiasedness -/
 
-/-- For integrable residuals, unbiasedness for every trend parameter requires reproducing
-the regressors and using the intercept to offset the residual integral discrepancy. -/
+/-- For integrable residuals, possibly non-centred, `c + ∑ wᵢ Z_β(xᵢ)` predicts `Z_β(x₀)`
+without bias for every `β` if and only if `𝐅ᵀw = f(x₀)` and
+`P(Ω) c = P[ε(x₀)] − ∑ wᵢ P[ε(xᵢ)]`. -/
 theorem isUnbiasedPredictor_iff_of_integrable_residual [IsFiniteMeasure P] [NeZero P]
     (hε : ∀ t, Integrable (ε t) P) (c : ℝ) (w : ι → ℝ) :
     IsUnbiasedPredictor P ε f x x₀ c w ↔ (designMatrix f x)ᵀ *ᵥ w = f x₀ ∧
@@ -261,9 +269,8 @@ theorem isUnbiasedPredictor_iff_of_integrable_residual [IsFiniteMeasure P] [NeZe
 theorem transpose_designMatrix_one_mulVec_eq_one_iff (w : ι → ℝ) :
     (designMatrix (fun (_ : T) (_ : Fin 1) ↦ (1 : ℝ)) x)ᵀ *ᵥ w = (fun _ ↦ 1) ↔
       ∑ i, w i = 1 := by
-  change replicateRow (Fin 1) (1 : ι → ℝ) *ᵥ w = _ ↔ _
-  rw [replicateRow_mulVec_eq_const, one_dotProduct]
-  exact ⟨fun h ↦ congrFun h 0, fun h ↦ funext fun _ ↦ h⟩
+  rw [transpose_designMatrix_mulVec, funext_iff]
+  simp [Finset.sum_apply]
 
 /-- In the model `Z_β(t) = β + ε(t)` with constant residual integral, the same coefficients
 `c, w` predict `Z_β(x₀)` without bias for every `β` iff `c = 0` and the weights sum to one. -/
@@ -311,8 +318,10 @@ theorem ukMSE_eq_affineMSE_of_transpose_designMatrix_mulVec_eq (P : Measure Ω) 
   simp only [ukError_eq]
   simp only [hw, sub_self, zero_dotProduct, sub_zero, zero_add]
 
-/-- If unbiasedness amounts to zero intercept and feasible weights, and the MSE on
-feasible weights equals the same objective for every trend, BLUP weights minimize it. -/
+/-- Suppose `c + ∑ vᵢ Z_β(xᵢ)` is unbiased for every `β` if and only if `c = 0` and `v` is
+feasible. Suppose also that for feasible `v` and zero intercept the mean squared error equals
+`obj v` for every `β`. Then `w` gives a best linear unbiased predictor if and only if `w` is
+feasible and minimizes `obj` over the feasible weights. -/
 theorem isBLUP_iff_isMinOn_of_ukMSE_eq {feasible : (ι → ℝ) → Prop} {obj : (ι → ℝ) → ℝ}
     (hu : ∀ c v, IsUnbiasedPredictor P ε f x x₀ c v ↔ c = 0 ∧ feasible v)
     (hmse : ∀ v, feasible v → ∀ β, ukMSE P ε f x x₀ β 0 v = obj v) (w : ι → ℝ) :
