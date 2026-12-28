@@ -504,7 +504,6 @@ theorem W1p.frontierTrace_contDiffSMul_ae (hp : p ≠ (∞ : ℝ≥0∞))
       fun x => ψ x * W1p.frontierTrace hp hΩ hb u x :=
   W1p.apply_contDiffSMul_ae_of_denseRange (W1p.denseRange_restrictL_ofTestFunctionₗ_top hp hΩ hb)
     (fun _ _ hf hu => W1p.frontierTrace_ae_eq_of_continuousOn hp hΩ hb hf hu)
-    ((ae_restrict_mem isClosed_frontier.measurableSet).mono fun _ hx => frontier_subset_closure hx)
     hψ hψM hgM u
 
 /-- **A local chart trace on the frontier is the trace of the cutoff product.** On a bounded

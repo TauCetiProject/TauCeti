@@ -132,7 +132,9 @@ def W1p.lipschitzChartExtensionL
     W1p.lipschitzChartLocalizeL h ψ hψ hψM hgM
       (hs.trans (preimage_mono normalCylinder_sub_subset))
 
-private theorem lipschitzChartExtensionL_apply
+/-- The chart extension of `u` is the reflection extension across the graph of the localization
+of `ψ u` to chart coordinates, carried back to the original coordinates. -/
+theorem W1p.lipschitzChartExtensionL_apply
     (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b)
     (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
@@ -178,7 +180,7 @@ private theorem value_lipschitzChartExtensionL_ae_aux
   have hext := W1p.value_normalEpigraphExtensionL_ae (φ := ⟨φ, hφc⟩) h.lipschitzWith v
   have hfrom := W1p.value_compAffineIsometryEquivL_ae (p := p) (U := ⊤) (V := ⊤) e (by simp)
     (W1p.normalEpigraphExtensionL (φ := ⟨φ, hφc⟩) h.lipschitzWith v)
-  rw [← lipschitzChartExtensionL_apply h hψ hψM hgM hs] at hfrom
+  rw [← W1p.lipschitzChartExtensionL_apply h hψ hψM hgM hs] at hfrom
   simp only [Opens.coe_top, Measure.restrict_univ] at hfrom
   have he := e.measurePreserving.quasiMeasurePreserving
   filter_upwards [hfrom, he.ae hext, he.ae hchart,
@@ -300,7 +302,7 @@ theorem W1p.norm_lipschitzChartExtensionL_le
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder (a - 2 * L * b) b) (u : W1p volume Ω p) :
     ‖W1p.lipschitzChartExtensionL h ψ hψ hψM hgM hs u‖ ≤ 4 * M * (1 + L) ^ 2 * ‖u‖ := by
-  rw [lipschitzChartExtensionL_apply]
+  rw [W1p.lipschitzChartExtensionL_apply]
   refine (W1p.norm_compAffineIsometryEquivL_le e _ _).trans
     ((W1p.norm_normalEpigraphExtensionL_le _ _).trans ?_)
   have hloc := W1p.norm_lipschitzChartLocalizeL_le h hψ hψM hgM

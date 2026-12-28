@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Zero
 
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TestFunction.Basic
+import TauCeti.Analysis.Distribution.TestFunction.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Sobolev.W1p.ChainRule
 
@@ -24,8 +25,8 @@ constant `M`, then
 
 `u ↦ ψ u`
 
-is a continuous linear operator on `W^{1,p}(Ω)` of norm at most `2 M`, with value component `ψ u`
-and gradient component `ψ ∇u + u ∇ψ`.
+is a continuous linear operator on `W^{1,p}(Ω)`, of norm at most `2 M` when `0 ≤ M`, with value
+component `ψ u` and gradient component `ψ ∇u + u ∇ψ`.
 
 Boundedness of `ψ` *and* of `∇ψ` on `Ω` is what the statement needs, and neither is automatic: for
 `ψ x = exp ‖x‖²` on `Ω = ℝⁿ`, multiplication by `ψ` need not preserve `Lᵖ`.  Both bounds are
@@ -86,35 +87,24 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
 /-! ### The two `Lᵖ` components -/
 
 omit [FiniteDimensional ℝ E] in
-/-- The value component `ψ u` of the product is `Lᵖ`, because `ψ` is bounded. No sign condition
-on `M` is needed: if `Ω` is nonempty, `|ψ| ≤ M` on `Ω` already forces `0 ≤ M`, and if `Ω` is empty
-the restricted measure is zero. -/
-theorem W1p.memLp_smul_value (hpsi : ContDiff ℝ ∞ psi)
-    (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M) (u : W1p mu Omega p) :
-    MemLp (fun x => psi x • W1p.value u x) p (mu.restrict Omega) := by
-  refine (Lp.memLp (W1p.value u)).of_le_mul (c := M)
-    (hpsi.continuous.aestronglyMeasurable.smul (Lp.aestronglyMeasurable _)) ?_
-  filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-  rw [norm_smul, Real.norm_eq_abs]
-  exact mul_le_mul_of_nonneg_right (hpsiM x hx) (norm_nonneg _)
+/-- The value component `ψ u` of the product is `Lᵖ`, because `ψ` is essentially bounded on `Ω`.
+No sign condition on `M` is needed. -/
+theorem W1p.memLp_smul_value (hpsi : AEStronglyMeasurable psi (mu.restrict Omega))
+    (hpsiM : ∀ᵐ x ∂mu.restrict Omega, |psi x| ≤ M) (u : W1p mu Omega p) :
+    MemLp (fun x => psi x • W1p.value u x) p (mu.restrict Omega) :=
+  (memLp_top_of_bound hpsi M hpsiM).smul (Lp.memLp (W1p.value u))
 
 /-- The gradient component `ψ ∇u + u ∇ψ` of the product is `Lᵖ`, because `ψ` and `∇ψ` are
-bounded. As for `TauCeti.W1p.memLp_smul_value`, no sign condition on `M` is needed. -/
-theorem W1p.memLp_smul_gradient (hpsi : ContDiff ℝ ∞ psi)
-    (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M) (hgradM : ∀ x ∈ Omega, ‖∇ psi x‖ ≤ M)
-    (u : W1p mu Omega p) :
+essentially bounded on `Ω`. As for `TauCeti.W1p.memLp_smul_value`, no sign condition on `M` is
+needed. -/
+theorem W1p.memLp_smul_gradient (hpsi : AEStronglyMeasurable psi (mu.restrict Omega))
+    (hpsiM : ∀ᵐ x ∂mu.restrict Omega, |psi x| ≤ M)
+    (hgradM : ∀ᵐ x ∂mu.restrict Omega, ‖∇ psi x‖ ≤ M) (u : W1p mu Omega p) :
     MemLp (fun x => psi x • W1p.gradient u x + W1p.value u x • ∇ psi x) p (mu.restrict Omega) := by
-  refine MemLp.add ?_ ?_
-  · refine (Lp.memLp (W1p.gradient u)).of_le_mul (c := M)
-      (hpsi.continuous.aestronglyMeasurable.smul (Lp.aestronglyMeasurable _)) ?_
-    filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-    rw [norm_smul, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_right (hpsiM x hx) (norm_nonneg _)
-  · refine (Lp.memLp (W1p.value u)).of_le_mul (c := M) ((Lp.aestronglyMeasurable _).smul
-      (ContDiff.continuous_gradient hpsi (by simp)).aestronglyMeasurable) ?_
-    filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-    rw [norm_smul, mul_comm]
-    exact mul_le_mul_of_nonneg_right (hgradM x hx) (norm_nonneg _)
+  have h1 : MemLp psi ∞ (mu.restrict Omega) := memLp_top_of_bound hpsi M hpsiM
+  have h2 : MemLp (∇ psi) ∞ (mu.restrict Omega) :=
+    memLp_top_of_bound (measurable_gradient psi).aestronglyMeasurable M hgradM
+  exact (h1.smul (Lp.memLp (W1p.gradient u))).add ((Lp.memLp (W1p.value u)).smul h2)
 
 /-! ### The product -/
 
@@ -129,13 +119,17 @@ def W1p.contDiffSMul (psi : E → ℝ) (hpsi : ContDiff ℝ ∞ psi) {M : ℝ}
     (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M)
     (hgradM : ∀ x ∈ Omega, ‖∇ psi x‖ ≤ M) (u : W1p mu Omega p) :
     W1p mu Omega p :=
-  W1p.mk ((W1p.memLp_smul_value hpsi hpsiM u).toLp _)
-    ((W1p.memLp_smul_gradient hpsi hpsiM hgradM u).toLp _)
+  have hψm : AEStronglyMeasurable psi (mu.restrict Omega) :=
+    hpsi.continuous.aestronglyMeasurable
+  have hψb : ∀ᵐ x ∂mu.restrict Omega, |psi x| ≤ M :=
+    ae_restrict_of_forall_mem Omega.isOpen.measurableSet hpsiM
+  have hgb : ∀ᵐ x ∂mu.restrict Omega, ‖∇ psi x‖ ≤ M :=
+    ae_restrict_of_forall_mem Omega.isOpen.measurableSet hgradM
+  W1p.mk ((W1p.memLp_smul_value hψm hψb u).toLp _)
+    ((W1p.memLp_smul_gradient hψm hψb hgb u).toLp _)
     (by
-      have hv := (W1p.memLp_smul_value (mu := mu) (Omega := Omega) (p := p)
-        hpsi hpsiM u).coeFn_toLp
-      have hg := (W1p.memLp_smul_gradient (mu := mu) (Omega := Omega) (p := p)
-        hpsi hpsiM hgradM u).coeFn_toLp
+      have hv := (W1p.memLp_smul_value hψm hψb u).coeFn_toLp
+      have hg := (W1p.memLp_smul_gradient hψm hψb hgb u).coeFn_toLp
       refine (((W1p.hasWeakFDerivOn u).contDiff_smul_gradient hpsi).congr_ae
         hv.symm).congr_ae_deriv (hg.mono fun x hx => ?_)
       simp only [hx])
@@ -150,22 +144,25 @@ theorem W1p.value_contDiffSMul_ae (hpsi : ContDiff ℝ ∞ psi)
   rw [W1p.contDiffSMul, W1p.value_mk]
   exact MemLp.coeFn_toLp _
 
-/-- If a cutoff `ψ` equals `1` on a measurable set `s ⊆ Ω` and `f` agrees almost everywhere with
-`u`, then the `L^q(s)` norm of `f` is at most the `L^q(Ω)` norm of `ψ u`. -/
+/-- If a cutoff `ψ` equals `1` on a set `s ⊆ Ω` and `f` agrees almost everywhere with `u`, then
+the `L^q(s)` norm of `f` is at most the `L^q(Ω)` norm of `ψ u`. The set `s` need not be
+measurable. -/
 theorem W1p.eLpNorm_le_eLpNorm_value_contDiffSMul (hpsi : ContDiff ℝ ∞ psi)
     (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M) (hgradM : ∀ x ∈ Omega, ‖∇ psi x‖ ≤ M)
     {u : W1p mu Omega p} {f : E → ℝ} (huf : W1p.value u =ᵐ[mu.restrict Omega] f) {s : Set E}
-    (hs : s ⊆ Omega) (hsm : MeasurableSet s) (hpsi1 : EqOn psi 1 s) (q : ENNReal) :
+    (hs : s ⊆ Omega) (hpsi1 : EqOn psi 1 s) (q : ENNReal) :
     eLpNorm f q (mu.restrict s) ≤
       eLpNorm (W1p.value (W1p.contDiffSMul psi hpsi hpsiM hgradM u)) q (mu.restrict Omega) := by
-  calc eLpNorm f q (mu.restrict s)
-      = eLpNorm (W1p.value (W1p.contDiffSMul psi hpsi hpsiM hgradM u)) q (mu.restrict s) := by
-        refine eLpNorm_congr_ae ?_
-        filter_upwards [ae_restrict_of_ae_restrict_of_subset hs
-            (W1p.value_contDiffSMul_ae hpsi hpsiM hgradM u),
-          ae_restrict_of_ae_restrict_of_subset hs huf, ae_restrict_mem hsm] with x h1 h2 hx
-        rw [h1, ← h2, hpsi1 hx, Pi.one_apply, one_smul]
-    _ ≤ _ := eLpNorm_mono_measure _ (Measure.restrict_mono hs le_rfl)
+  have hm : MeasurableSet {x | psi x = 1} :=
+    (isClosed_eq hpsi.continuous continuous_const).measurableSet
+  refine le_trans (le_of_eq (eLpNorm_congr_ae ?_))
+    (eLpNorm_mono_measure _ (Measure.restrict_mono hs le_rfl))
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset hs
+      (W1p.value_contDiffSMul_ae hpsi hpsiM hgradM u),
+    ae_restrict_of_ae_restrict_of_subset hs huf,
+    ae_restrict_of_ae_restrict_of_subset (show s ⊆ {x | psi x = 1} from hpsi1)
+      (ae_restrict_mem hm)] with x h1 h2 hx
+  rw [h1, ← h2, show psi x = 1 from hx, one_smul]
 
 /-- **The Leibniz rule in `W^{1,p}(Ω)`**: the weak gradient of `ψ u` is `ψ ∇u + u ∇ψ`. -/
 theorem W1p.gradient_contDiffSMul_ae (hpsi : ContDiff ℝ ∞ psi)
@@ -263,7 +260,7 @@ theorem W1p.norm_contDiffSMul_le (hpsi : ContDiff ℝ ∞ psi)
   exact hle
 
 /-- **Multiplication by a smooth cutoff, as a continuous linear operator** on `W^{1,p}(Ω)`, of
-norm at most `2 M`. -/
+norm at most `2 M` when `0 ≤ M`. -/
 def W1p.contDiffSMulL (psi : E → ℝ) (hpsi : ContDiff ℝ ∞ psi) {M : ℝ}
     (hpsiM : ∀ x ∈ Omega, |psi x| ≤ M)
     (hgradM : ∀ x ∈ Omega, ‖∇ psi x‖ ≤ M) :
@@ -342,39 +339,45 @@ theorem W1p.norm_gradient_contDiffSMul_sq_le (hpsi : ContDiff ℝ ∞ psi)
     norm_nonneg (∇ psi x),
     sq_nonneg (|psi x| * ‖W1p.gradient u x‖ - |W1p.value u x| * ‖∇ psi x‖)]
 
-/-- **The `Lᵖ` Leibniz bound with separate constants.** If `|ψ| ≤ P` and `‖∇ψ‖ ≤ N` on `Ω`, the
-gradient `ψ ∇u + u ∇ψ` of `ψ u` satisfies
+/-- **The `Lᵖ` Leibniz bound with separate constants.** If `|ψ| ≤ P` and `‖∇ψ‖ ≤ N` almost
+everywhere on `Ω`, then
 
 `‖ψ ∇u + u ∇ψ‖_{Lᵖ(Ω)} ≤ P ‖∇u‖_{Lᵖ(Ω)} + N ‖u‖_{Lᵖ(Ω)}`.
 
 Unlike `TauCeti.W1p.norm_contDiffSMul_le`, the bounds on `ψ` and on `∇ψ` enter separately. This is
 the form that estimates on a ball of radius `r` need, where a cutoff has `|ψ| ≤ 1` but `‖∇ψ‖` of
 order `1 / r`. -/
-theorem W1p.eLpNorm_smul_gradient_add_smul_le (hpsi : ContDiff ℝ ∞ psi) {P N : ℝ}
-    (hP : ∀ x ∈ Omega, |psi x| ≤ P) (hN : ∀ x ∈ Omega, ‖∇ psi x‖ ≤ N) (u : W1p mu Omega p) :
+theorem W1p.eLpNorm_smul_gradient_add_smul_le
+    (hpsi : AEStronglyMeasurable psi (mu.restrict Omega)) {P N : ℝ}
+    (hP : ∀ᵐ x ∂mu.restrict Omega, |psi x| ≤ P)
+    (hN : ∀ᵐ x ∂mu.restrict Omega, ‖∇ psi x‖ ≤ N) (u : W1p mu Omega p) :
     eLpNorm (fun x => psi x • W1p.gradient u x + W1p.value u x • ∇ psi x) p (mu.restrict Omega) ≤
       ENNReal.ofReal (P * ‖W1p.gradient u‖ + N * ‖W1p.value u‖) := by
-  -- If `Ω` is empty, the left side is zero; otherwise the bounds give `0 ≤ P` and `0 ≤ N`.
-  rcases (Omega : Set E).eq_empty_or_nonempty with hΩ | ⟨x, hx⟩
+  -- If the restricted measure vanishes, so does the left side; otherwise `0 ≤ P` and `0 ≤ N`.
+  rcases eq_or_ne (mu.restrict (Omega : Set E)) 0 with hΩ | hΩ
   · simp [hΩ]
-  have hP0 : 0 ≤ P := (abs_nonneg _).trans (hP x hx)
-  have hN0 : 0 ≤ N := (norm_nonneg _).trans (hN x hx)
-  have hmem := ae_restrict_mem (μ := mu) Omega.isOpen.measurableSet
+  have : (ae (mu.restrict (Omega : Set E))).NeBot := ae_neBot.2 hΩ
+  have hP0 : 0 ≤ P :=
+    let ⟨_, hx⟩ := hP.exists
+    (abs_nonneg _).trans hx
+  have hN0 : 0 ≤ N :=
+    let ⟨_, hx⟩ := hN.exists
+    (norm_nonneg _).trans hx
   have h1 : eLpNorm (fun x => psi x • W1p.gradient u x) p (mu.restrict Omega) ≤
       ENNReal.ofReal P * eLpNorm (W1p.gradient u) p (mu.restrict Omega) :=
     eLpNorm_le_mul_eLpNorm_of_ae_le_mul (f := fun x => psi x • W1p.gradient u x)
-      (hpsi.continuous.aestronglyMeasurable.smul (Lp.aestronglyMeasurable _))
-      (hmem.mono fun x hx => by
+      (hpsi.smul (Lp.aestronglyMeasurable _))
+      (hP.mono fun x hx => by
         rw [norm_smul, Real.norm_eq_abs]
-        exact mul_le_mul_of_nonneg_right (hP x hx) (norm_nonneg _)) _
+        exact mul_le_mul_of_nonneg_right hx (norm_nonneg _)) _
   have h2 : eLpNorm (fun x => W1p.value u x • ∇ psi x) p (mu.restrict Omega) ≤
       ENNReal.ofReal N * eLpNorm (W1p.value u) p (mu.restrict Omega) :=
     eLpNorm_le_mul_eLpNorm_of_ae_le_mul (f := fun x => W1p.value u x • ∇ psi x)
       ((Lp.aestronglyMeasurable (W1p.value u)).smul
-        (ContDiff.continuous_gradient hpsi (by simp)).aestronglyMeasurable)
-      (hmem.mono fun x hx => by
+        (measurable_gradient psi).aestronglyMeasurable)
+      (hN.mono fun x hx => by
         rw [norm_smul, mul_comm]
-        exact mul_le_mul_of_nonneg_right (hN x hx) (norm_nonneg _)) _
+        exact mul_le_mul_of_nonneg_right hx (norm_nonneg _)) _
   refine (eLpNorm_add_le (Fact.out : 1 ≤ p)).trans ((add_le_add h1 h2).trans_eq ?_)
   simp only [← Lp.eNorm_def, ← ofReal_norm]
   rw [← ENNReal.ofReal_mul hP0, ← ENNReal.ofReal_mul hN0,
@@ -447,14 +450,6 @@ open scoped NNReal
 
 variable {G : ℝ → ℝ} {N : ℝ≥0}
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- A test function and its gradient are bounded on `Ω` by a common constant. -/
-private theorem exists_abs_le_and_norm_gradient_le_testFunction (phi : 𝓓(Omega, ℝ)) :
-    ∃ M : ℝ, (∀ x ∈ Omega, |phi x| ≤ M) ∧ ∀ x ∈ Omega, ‖∇ (phi : E → ℝ) x‖ ≤ M := by
-  obtain ⟨M, -, hphiM, hgradM⟩ :=
-    (phi.contDiff.of_le (by simp)).exists_abs_le_and_norm_gradient_le phi.hasCompactSupport
-  exact ⟨M, fun x _ => hphiM x, fun x _ => hgradM x⟩
-
 /-- **The product of a test function with a composition.** For `1 ≤ p < ∞`, a test function
 `φ ∈ C_c^∞(Ω)` and a `C¹` function `G` with bounded derivative, the product `φ G(u)` of `φ` with
 the composition `G(u)` of a Sobolev function `u ∈ W^{1,p}(Ω)` is again in `W^{1,p}(Ω)`. Its
@@ -467,8 +462,8 @@ makes the constant part `G(0) φ` a Sobolev function. The product is formed as
 def W1p.testFunctionSMulComp (hp : p ≠ (∞ : ℝ≥0∞)) (phi : 𝓓(Omega, ℝ)) (hG : ContDiff ℝ 1 G)
     (hN : ∀ t, ‖deriv G t‖₊ ≤ N) (u : W1p mu Omega p) : W1p mu Omega p :=
   W1p.contDiffSMul phi phi.contDiff
-      (exists_abs_le_and_norm_gradient_le_testFunction phi).choose_spec.1
-      (exists_abs_le_and_norm_gradient_le_testFunction phi).choose_spec.2
+      (phi.exists_abs_le_and_norm_gradient_le).choose_spec.1
+      (phi.exists_abs_le_and_norm_gradient_le).choose_spec.2
       (W1p.contDiffComp hp (hG.sub contDiff_const)
         (fun t => by rw [deriv_sub_const]; exact hN t) (sub_self (G 0)) u) +
     G 0 • W1p.ofTestFunctionₗ mu Omega p phi
@@ -481,7 +476,7 @@ theorem W1p.value_testFunctionSMulComp_ae (hp : p ≠ (∞ : ℝ≥0∞)) (phi :
   rw [W1p.testFunctionSMulComp]
   set w := W1p.contDiffComp hp (hG.sub contDiff_const)
     (fun t => by rw [deriv_sub_const]; exact hN t) (sub_self (G 0)) u
-  set h := exists_abs_le_and_norm_gradient_le_testFunction phi
+  set h := phi.exists_abs_le_and_norm_gradient_le
   set Φ := W1p.ofTestFunctionₗ mu Omega p phi
   set Ψ := W1p.contDiffSMul phi phi.contDiff h.choose_spec.1 h.choose_spec.2 w
   have hlin : W1p.value (Ψ + G 0 • Φ) = W1p.value Ψ + G 0 • W1p.value Φ := by
@@ -507,7 +502,7 @@ theorem W1p.gradient_testFunctionSMulComp_ae (hp : p ≠ (∞ : ℝ≥0∞)) (ph
   rw [W1p.testFunctionSMulComp]
   set w := W1p.contDiffComp hp (hG.sub contDiff_const)
     (fun t => by rw [deriv_sub_const]; exact hN t) (sub_self (G 0)) u
-  set h := exists_abs_le_and_norm_gradient_le_testFunction phi
+  set h := phi.exists_abs_le_and_norm_gradient_le
   set Φ := W1p.ofTestFunctionₗ mu Omega p phi
   set Ψ := W1p.contDiffSMul phi phi.contDiff h.choose_spec.1 h.choose_spec.2 w
   have hlin : W1p.gradient (Ψ + G 0 • Φ) = W1p.gradient Ψ + G 0 • W1p.gradient Φ := by

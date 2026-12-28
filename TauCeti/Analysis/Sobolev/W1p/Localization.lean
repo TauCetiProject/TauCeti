@@ -14,7 +14,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Multiplication
 For open sets `U ≤ Ω` and a smooth bounded multiplier `ψ` with bounded gradient, assume
 `Ω ∩ tsupport ψ ⊆ U`. Multiplication by `ψ` followed by zero extension defines the bounded
 operator `TauCeti.W1p.localizeL : W^{1,p}(U) →L[ℝ] W^{1,p}(Ω)`. Its norm is at most `2 M`
-when both multiplier bounds are `M`, for every `1 ≤ p ≤ ∞`.
+when both multiplier bounds are `M` and `0 ≤ M`, for every `1 ≤ p ≤ ∞`.
 
 This localizes a function from a boundary-chart intersection to the original domain. The
 support condition avoids the artificial boundary of the chart, while allowing nonzero

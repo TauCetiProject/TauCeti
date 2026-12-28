@@ -249,7 +249,7 @@ theorem exists_eLpNorm_value_le_mul_eLpNorm_value_of_caccioppoli :
   calc eLpNorm (W1p.value w) q (mu.restrict (Metric.ball x₀ r))
       ≤ S * ‖W1p.gradient z‖ₑ :=
         (W1p.eLpNorm_le_eLpNorm_value_contDiffSMul hψ hψM' hgradM' Filter.EventuallyEq.rfl
-          ((Metric.ball_subset_ball hrρ.le).trans hball) measurableSet_ball
+          ((Metric.ball_subset_ball hrρ.le).trans hball)
           (hψ1.mono Metric.ball_subset_closedBall) q).trans (hS z hz)
     _ ≤ S * ENNReal.ofReal ((4 * c₀ + 2) * ((1 + K) / (ρ - r) + L) * √I) := by
         gcongr

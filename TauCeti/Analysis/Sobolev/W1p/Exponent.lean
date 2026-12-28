@@ -83,10 +83,11 @@ theorem W1p.exists_value_gradient_ae_eq_smul_of_hasCompactSupport (hqp : q ≤ p
   have hfin : mu.restrict Omega (tsupport psi) ≠ (∞ : ℝ≥0∞) :=
     ((Measure.restrict_apply_le _ _).trans_lt hc.measure_lt_top).ne
   refine W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn_innerSL
-    ((W1p.memLp_smul_value hpsi (fun x _ => hpsiN x) u).mono_exponent_of_measure_support_ne_top
-      (fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx]) hfin hqp)
-    ((W1p.memLp_smul_gradient hpsi (fun x _ => hpsiN x) (fun x _ => hgpsiN x)
+    ((W1p.memLp_smul_value hpsi.continuous.aestronglyMeasurable (ae_of_all _ hpsiN)
       u).mono_exponent_of_measure_support_ne_top
+      (fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx]) hfin hqp)
+    ((W1p.memLp_smul_gradient hpsi.continuous.aestronglyMeasurable (ae_of_all _ hpsiN)
+      (ae_of_all _ hgpsiN) u).mono_exponent_of_measure_support_ne_top
       (fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx])
       hfin hqp)
     ((W1p.hasWeakFDerivOn u).contDiff_smul_gradient hpsi)

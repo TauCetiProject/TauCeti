@@ -164,7 +164,7 @@ theorem W1p.mem_w1pVanishingOnSubmodule_iff_frontierTrace_ae_eq_zero
     simpa [hex] using (hc.isLipschitzChart.fst_apply_eq_of_mem_frontier hxF hxC).symm
   have hch := hc.isLipschitzChart.isLipschitzChartWith hγ
   refine ⟨e ⁻¹' normalCylinder h r, hc.isLipschitzChart.preimage_normalCylinder_mem_nhds hex,
-    fun ψ hψ M _ hψM hgM hs => ?_⟩
+    fun ψ hψ M hψM hgM hs => ?_⟩
   exact W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_lipschitzChartTrace_ae_eq_zero hp hch hB
     hc.inter_preimage_normalCylinder_subset hψ hψM hgM hs
     (W1p.lipschitzChartTrace_ae_eq_zero_of_isBoundaryPartChart hp hΩ hb hc hγ hψ hψM hgM hs hu)

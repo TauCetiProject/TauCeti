@@ -265,7 +265,7 @@ theorem W1p.mem_w1pVanishingOnSubmodule_of_frontierTrace_ae_eq_zero_of_forall_me
     (hu : W1p.frontierTrace hp hΩ hb u =ᵐ[((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
       (frontier (Ω : Set (WithLp 2 (ℝ × E))))).restrict Γ] 0)
     (hloc : ∀ x ∈ closure Γ ∩ closure (frontier (Ω : Set (WithLp 2 (ℝ × E))) \ Γ), ∃ U ∈ 𝓝 x,
-      ∀ (ψ : WithLp 2 (ℝ × E) → ℝ) (hψ : ContDiff ℝ ∞ ψ) {M : ℝ} (_ : 0 ≤ M)
+      ∀ (ψ : WithLp 2 (ℝ × E) → ℝ) (hψ : ContDiff ℝ ∞ ψ) {M : ℝ}
         (hψM : ∀ y ∈ Ω, |ψ y| ≤ M) (hgM : ∀ y ∈ Ω, ‖∇ ψ y‖ ≤ M), tsupport ψ ⊆ U →
           W1p.contDiffSMul ψ hψ hψM hgM u ∈ w1pVanishingOnSubmodule volume Ω p Γ) :
     u ∈ w1pVanishingOnSubmodule volume Ω p Γ := by
@@ -275,14 +275,14 @@ theorem W1p.mem_w1pVanishingOnSubmodule_of_frontierTrace_ae_eq_zero_of_forall_me
     · exact hloc x ⟨hxΓ, hxF⟩
     -- Near `x` every frontier point lies in `Γ`.
     refine ⟨(closure (frontier (Ω : Set (WithLp 2 (ℝ × E))) \ Γ))ᶜ,
-      isClosed_closure.isOpen_compl.mem_nhds hxF, fun ψ hψ M _ hψM hgM hψU => ?_⟩
+      isClosed_closure.isOpen_compl.mem_nhds hxF, fun ψ hψ M hψM hgM hψU => ?_⟩
     refine W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_frontierTrace_ae_eq_zero hp hΩ hb hΓΩ
       hψ hψM hgM (fun y hy => ?_) hu
     by_contra hyΓ
     exact hψU hy.2 (subset_closure ⟨hy.1, hyΓ⟩)
   -- Near `x` there is no point of `closure Γ`.
   exact ⟨(closure Γ)ᶜ, isClosed_closure.isOpen_compl.mem_nhds hxΓ,
-    fun ψ hψ M _ hψM hgM hψU => W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_disjoint hp hΩ
+    fun ψ hψ M hψM hgM hψU => W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_disjoint hp hΩ
       hb hψ hψM hgM (subset_compl_iff_disjoint_right.1 hψU) u⟩
 
 /-- **The trace characterization for a boundary part that is closed and open in the frontier.**
@@ -360,7 +360,7 @@ theorem W1p.mem_w1pVanishingOnSubmodule_iff_frontierTrace_ae_eq_zero_of_isAdmiss
   have hφ : φ 0 = 0 := hc.isLipschitzChart.apply_zero_of_mem_frontier hxF hex
   exact ⟨e ⁻¹' normalCylinder a b,
     ((isOpen_normalCylinder a b).preimage e.continuous).mem_nhds hxC,
-    fun ψ hψ M _ hψM hgM hs => W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_isBoundaryPartChart
+    fun ψ hψ M hψM hgM hs => W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_isBoundaryPartChart
       hp hΩ hb hc hφ hB hψ hψM hgM hs hu⟩
 
 /-- **The Dirichlet condition on an admissible boundary part.** On a bounded Lipschitz domain, for

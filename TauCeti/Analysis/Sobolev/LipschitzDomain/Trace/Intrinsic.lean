@@ -341,7 +341,6 @@ theorem W1p.frontierTraceOfIsLipschitzDomain_contDiffSMul_ae (hp : p ≠ ⊤)
   W1p.apply_contDiffSMul_ae_of_denseRange
     (W1p.denseRange_restrictL_ofTestFunctionₗ_top_of_isLipschitzDomain hp hΩ hb)
     (fun _ _ hf hu => W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn hp hΩ hb hf hu)
-    ((ae_restrict_mem isClosed_frontier.measurableSet).mono fun _ hx => frontier_subset_closure hx)
     hψ hψM hgM u
 
 /-- **The kernel of the trace is `W^{1,p}_0(Ω)`.** -/
