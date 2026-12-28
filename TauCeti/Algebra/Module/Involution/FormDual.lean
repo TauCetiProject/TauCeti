@@ -21,14 +21,13 @@ finite projective with its coefficient bidual, using `TauCeti.exists_sum_dual_sm
 The transpose `formTranspose` exchanges the arguments of a pairing and applies `J`;
 its fixed points are the symmetric pairings `symmetricPairings`. On free modules,
 `pairingBasisEquiv` describes the pairings by their values on basis vectors.
+These constructions allow comparison with duality over the opposite ring. For the identity
+involution on a commutative semiring, the coefficient dual is the ordinary dual
+(`formDualTrivialEquiv`).
 
 A nonsingular pairing `b : P ≃ D P` has an inverse form `inverseForm` on `D P`, which is symmetric
 and nonsingular when `b` is symmetric, and corresponds to `b` under `b`. The orthogonal sum of two
 nonsingular pairings is `prodForm`.
-
-These constructions allow comparison with duality over the opposite ring. For the identity
-involution on a commutative semiring, the coefficient dual is the ordinary dual
-(`formDualTrivialEquiv`).
 
 ## References
 
@@ -438,15 +437,15 @@ theorem inverseForm_apply (b : P ≃ₗ[R] J.FormDual P) (f g : J.FormDual P) :
     J.inverseForm b f g = J (g (b.symm f)) := (rfl)
 
 /-- A symmetric pairing satisfies `J (b x y) = b y x`. -/
-theorem apply_apply_of_formTranspose_eq {b : P →ₗ[R] J.FormDual P} (hb : J.formTranspose b = b)
-    (x y : P) : J (b x y) = b y x := by
+theorem apply_eq_apply_swap_of_formTranspose_eq {b : P →ₗ[R] J.FormDual P}
+    (hb : J.formTranspose b = b) (x y : P) : J (b x y) = b y x := by
   conv_rhs => rw [← hb, formTranspose_apply]
 
 /-- The inverse form of a nonsingular symmetric pairing `b` corresponds to `b` under `b`. -/
 theorem inverseForm_apply_apply {b : P ≃ₗ[R] J.FormDual P}
     (hb : J.formTranspose b.toLinearMap = b.toLinearMap) (x y : P) :
     J.inverseForm b (b x) (b y) = b x y := by
-  simpa using apply_apply_of_formTranspose_eq hb y x
+  simpa using apply_eq_apply_swap_of_formTranspose_eq hb y x
 
 /-- The inverse form of a nonsingular symmetric pairing is symmetric. -/
 theorem formTranspose_inverseForm {b : P ≃ₗ[R] J.FormDual P}
@@ -456,7 +455,7 @@ theorem formTranspose_inverseForm {b : P ≃ₗ[R] J.FormDual P}
   obtain ⟨x, rfl⟩ := b.surjective f
   obtain ⟨y, rfl⟩ := b.surjective g
   rw [formTranspose_apply, inverseForm_apply_apply hb, inverseForm_apply_apply hb]
-  exact apply_apply_of_formTranspose_eq hb y x
+  exact apply_eq_apply_swap_of_formTranspose_eq hb y x
 
 /-- The inverse form of a nonsingular symmetric pairing is nonsingular. -/
 theorem inverseForm_bijective {b : P ≃ₗ[R] J.FormDual P}
@@ -489,8 +488,8 @@ theorem formTranspose_prodForm {b : P ≃ₗ[R] J.FormDual P} {b' : Q ≃ₗ[R] 
     (hb' : J.formTranspose b'.toLinearMap = b'.toLinearMap) :
     J.formTranspose (J.prodForm b b').toLinearMap = (J.prodForm b b').toLinearMap := by
   refine LinearMap.ext fun x ↦ FormDual.ext fun y ↦ ?_
-  have h := apply_apply_of_formTranspose_eq hb y.1 x.1
-  have h' := apply_apply_of_formTranspose_eq hb' y.2 x.2
+  have h := apply_eq_apply_swap_of_formTranspose_eq hb y.1 x.1
+  have h' := apply_eq_apply_swap_of_formTranspose_eq hb' y.2 x.2
   simp only [LinearEquiv.coe_toLinearMap] at h h'
   simp [h, h']
 

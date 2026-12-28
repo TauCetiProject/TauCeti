@@ -174,6 +174,7 @@ theorem ofForm_complex :
 
 /-- The symmetric structure of `ofForm P b` is the class of the inverse form of `b`, on the complex
 with `DP` in degree `0`. -/
+@[simp]
 theorem ofForm_form :
     (ofForm P b hb).form =
       (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexSingleIso P).hom) 0).hom
@@ -342,7 +343,7 @@ theorem exists_iso_ofForm_iff (X : J.SymmetricPoincareComplex 0) :
     (LinearEquiv.ofBijective c hcb).apply_symm_apply _
   have hb : J.formTranspose b.toLinearMap = b.toLinearMap := by
     ext x y
-    have h₁ := apply_apply_of_formTranspose_eq hc (b y) (b x)
+    have h₁ := apply_eq_apply_swap_of_formTranspose_eq hc (b y) (b x)
     rw [hcv, hcv, formDualEval_apply, formDualEval_apply, J.apply_apply] at h₁
     simpa using h₁.symm
   have hbc : J.inverseForm b = c := by

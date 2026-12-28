@@ -579,7 +579,7 @@ when all its diagonal values are norms `a + J a`. -/
 theorem wuClass_symmetricFormClass_eq_zero_iff :
     J.wuClass K 0 Nat.cast_zero (add_zero 0) (symmetricFormClass b hb hd) = 0 ↔
       ∀ x, (K.d 0 (-1)).hom x = 0 → ∃ a, a + J a = b x x := by
-  have hbs (x : K.X 0) : J (b x x) = b x x := apply_apply_of_formTranspose_eq hb x x
+  have hbs (x : K.X 0) : J (b x x) = b x x := apply_eq_apply_swap_of_formTranspose_eq hb x x
   constructor
   · intro h x hx
     have := LinearMap.congr_fun h
@@ -723,7 +723,7 @@ forms. -/
 theorem wuClass_singleFormClass_eq_zero_iff :
     J.wuClass _ 0 Nat.cast_zero (add_zero 0) (singleFormClass b hb) = 0 ↔
       ∀ x, ∃ a, a + J a = b x x := by
-  have hbs (x : P) : J (b x x) = b x x := apply_apply_of_formTranspose_eq hb x x
+  have hbs (x : P) : J (b x x) = b x x := apply_eq_apply_swap_of_formTranspose_eq hb x x
   let e := (singleObjHomologySelfIso (down ℤ) 0 P).toLinearEquiv
   rw [← LinearMap.cancel_right e.symm.surjective, LinearMap.zero_comp, LinearMap.ext_iff]
   refine forall_congr' fun x ↦ ?_
