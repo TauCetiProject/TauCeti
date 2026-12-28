@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.HochschildHomology.Antisymmetrization
-public import TauCeti.RingTheory.HochschildHomology.Bar.Tensor
+public import TauCeti.RingTheory.HochschildHomology.Bar.Antisymmetrization
 public import TauCeti.RingTheory.KoszulComplex.Diagonal
 import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 
@@ -40,11 +39,6 @@ of the permutation is needed: the unsigned chain `1 ⊗ X₁ ⊗ X₂ ⊗ 1 + 1 
 
 ## Main results
 
-* `TauCeti.hochschildBarBoundary_antisymmetrizedHochschildChain`: the boundary of an
-  antisymmetrized bar chain of a commutative algebra.
-* `TauCeti.hochschildBarChainsTensorEquiv_tmul_antisymmetrizedHochschildChain`: for every algebra
-  `A` and bimodule `M`, `M ⊗_{Aᵉ} -` sends `x ⊗ Alt(1 ⊗ 1; a)` to the antisymmetrized Hochschild
-  chain `Alt(x; a)`.
 * `MvPolynomial.diagonalKoszulBarMap_f_hom_ιMulti`: the values of `ι` on wedges of basis vectors.
 * `MvPolynomial.diagonalKoszulBarMap_comp_hochschildBarπ`: `ι` is compatible with the
   augmentations.
@@ -69,58 +63,6 @@ open CategoryTheory MulOpposite PiTensorProduct
 open scoped TensorProduct
 
 universe u
-
-namespace TauCeti
-
-variable {k A : Type u} [CommRing k] [CommRing A] [Algebra k A]
-
-/-- **The boundary of an antisymmetrized bar chain** of a commutative algebra:
-
-`b'(∑_σ sgn(σ) m ⊗ a_σ(0) ⊗ ⋯ ⊗ a_σ(n)) = ∑ⱼ (-1)ʲ (aⱼ ⊗ 1 - 1 ⊗ op aⱼ) • Alt(m; a₀, …, âⱼ, …, aₙ)`,
-
-where `m ∈ A ⊗ Aᵐᵒᵖ` is the pair of outer factors. This is the Koszul differential of the elements
-`aⱼ ⊗ 1 - 1 ⊗ op aⱼ` of the enveloping algebra. -/
-theorem hochschildBarBoundary_antisymmetrizedHochschildChain (n : ℕ) (m : InnerBimodule k A)
-    (a : Fin (n + 1) → A) :
-    hochschildBarBoundary k A n (antisymmetrizedHochschildChain k A _ (n + 1) m a) =
-      ∑ j : Fin (n + 1), (-1 : ℤ) ^ (j : ℕ) • (a j ⊗ₜ[k] 1 - 1 ⊗ₜ[k] op (a j)) •
-        antisymmetrizedHochschildChain k A _ n m (j.removeNth a) := by
-  rw [hochschildBarBoundary_apply, hochschildBoundary_antisymmetrizedHochschildChain_eq_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ congrArg _ ?_
-  rw [InnerBimodule.op_smul_sub_smul, antisymmetrizedHochschildChain_apply,
-    antisymmetrizedHochschildChain_apply, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  rw [smul_comm, TensorProduct.smul_tmul']
-
-section Tensor
-
-variable {k A M : Type u} [CommRing k] [Ring A] [Algebra k A] [AddCommGroup M] [Module k M]
-  [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
-  [SMulCommClass A Aᵐᵒᵖ M]
-
--- The right action `x (a ⊗ op b) = b x a` of the enveloping algebra on a bimodule.
-attribute [local instance 10] envelopingRightModule
-
-/-- Tensoring with a bimodule `M` sends the antisymmetrized bar chain
-`∑_σ sgn(σ) 1 ⊗ a_σ(1) ⊗ ⋯ ⊗ a_σ(n) ⊗ 1` to the antisymmetrized Hochschild chain: the equivalence
-`M ⊗_{Aᵉ} Bₙ(A) ≃ Cₙ(A, M)` sends `x ⊗ Alt(1 ⊗ 1; a)` to `Alt(x; a)`. -/
-@[simp]
-theorem hochschildBarChainsTensorEquiv_tmul_antisymmetrizedHochschildChain (n : ℕ) (x : M)
-    (a : Fin n → A) :
-    hochschildBarChainsTensorEquiv k A M n (BalancedTensorProduct.tmul k (A ⊗[k] Aᵐᵒᵖ) x
-        (antisymmetrizedHochschildChain k A (InnerBimodule k A) n (.of 1) a)) =
-      antisymmetrizedHochschildChain k A M n x a := by
-  have h₁ : (1 : A ⊗[k] Aᵐᵒᵖ) = (1 : A) ⊗ₜ[k] op (1 : A) := by
-    rw [op_one, Algebra.TensorProduct.one_def]
-  rw [antisymmetrizedHochschildChain_apply, antisymmetrizedHochschildChain_apply,
-    BalancedTensorProduct.tmul_sum, map_sum]
-  refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  rw [BalancedTensorProduct.tmul_units_smul, map_zsmul_unit, h₁,
-    hochschildBarChainsTensorEquiv_tmul, op_one, one_smul, one_smul]
-
-end Tensor
-
-end TauCeti
 
 namespace MvPolynomial
 
