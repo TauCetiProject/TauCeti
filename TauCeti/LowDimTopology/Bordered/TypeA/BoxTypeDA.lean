@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Bordered.TypeDA.Basic
+public import TauCeti.LowDimTopology.Bordered.TypeDA.LeftBounded
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Fin.Tuple.Basic
@@ -18,9 +18,11 @@ import TauCeti.LinearAlgebra.Multilinear.Family
 Gluing a bordered three-manifold with one boundary component to one with two boundary components
 gives a bordered three-manifold whose type `A` module is the box tensor product `M ⊠ P` of the type
 `A` module `M` of the first with the type `DA` bimodule `P` of the second. This file constructs
-`M ⊠ P` for an `A∞` right module `M` over `(B, dB)` whose operations vanish from some arity on,
-and a type `DA` bimodule `P = ^B P_A` (`TauCeti.TypeDAStructure`), over a ring of characteristic
-two. For a differential module `M` this is `TauCeti.TypeDAStructure.boxModule`.
+`M ⊠ P` for an `A∞` right module `M` over `(B, dB)` and a type `DA` bimodule `P = ^B P_A`
+(`TauCeti.TypeDAStructure`), over a ring of characteristic two, when one of the two is bounded:
+either `P` is left bounded (`TauCeti.TypeDAStructure.IsLeftBounded`), with no condition on `M`, or
+the operations of `M` vanish from some arity on, with no condition on `P`. For a differential module
+`M` this is `TauCeti.TypeDAStructure.boxModule`.
 
 In a basis `Y` of generators of `P`, the elements of `M ⊠ P` are the row vectors `ψ : Y → M`,
 standing for `∑ y, ψ y ⊗ y`. The operation `m_{n+1}(ψ, a₁, …, aₙ)` of `M ⊠ P` cuts `a₁, …, aₙ`
@@ -32,8 +34,13 @@ the resulting `k` coefficient matrices to the operation `m_{k+1}` of `M`:
 
 where `m_{k+1}` is the operation of the matrix module of `M`
 (`TauCeti.UngradedAInfinityRightModule.matrix`) over `Matrix Y Y B`. Empty blocks contribute the
-coefficient matrix `δ₀` of `δ¹₁`, which may appear any number of times; the sum is finite because
-the operations of `M` vanish from some arity on.
+coefficient matrix `δ₀` of `δ¹₁`, which may appear any number of times. If the operations of `M`
+vanish from some arity on, so do the terms of the sum. If instead `P` is left bounded, say the
+iterate of `δ¹₁` of length `K` vanishes, then so do the terms with `k ≥ (n + 1) K`: a cut of
+`a₁, …, aₙ` into that many blocks has `K` consecutive empty ones
+(`TauCeti.TypeDAStructure.IsLeftBounded.exists_ungradedMatrixAct_blockMatrix_eq_zero`). This bound
+depends on `n`, so the operations of `M ⊠ P` are then finite sums, one arity at a time
+(`TauCeti.TypeDAStructure.exists_forall_ge_typeABoxAct_apply`).
 
 The cuts are the paths from `0` to `n` along the **block matrix** of `a₁, …, aₙ`
 (`TauCeti.TypeDAStructure.blockMatrix`), indexed by `0, …, n`, whose entry from `x` to `x' ≥ x` is
@@ -84,7 +91,11 @@ blocks of `M ⊠` the mapping cones of homomorphisms between mapping cones.
 
 ## Main results
 
-* `TauCeti.TypeDAStructure.typeABoxAct_apply`: the operations of `M ⊠ P` as sums over cuts.
+* `TauCeti.TypeDAStructure.IsLeftBounded.exists_ungradedMatrixAct_blockMatrix_eq_zero`: for a left
+  bounded `P` and each number of inputs, the iterated operations of `P` vanish from some length on.
+* `TauCeti.TypeDAStructure.typeABoxAct_apply` and
+  `TauCeti.TypeDAStructure.exists_forall_ge_typeABoxAct_apply`: the operations of `M ⊠ P` as sums
+  over cuts, for a bounded `M` and under either hypothesis.
 * `TauCeti.TypeDAStructure.typeABoxAct_apply_eq_twistedDifferential`: the operations of `M ⊠ P` as
   a twisted differential along the block matrix.
 * `TauCeti.TypeDAStructure.twistedDifferential_blockMatrix_single_zero_apply` and
@@ -316,8 +327,119 @@ private theorem blockMatrix_update_comp {n k : ℕ} (a : Fin n → A) {i : Fin n
   · rw [Function.update_of_ne ht,
       P.blockMatrix_update_of_not_le_lt a u fun h => ht (huniq t h)]
 
-variable [DecidableEq Y] {M : Type*} [AddCommGroup M] [Module R M]
-  (Mm : UngradedAInfinityRightModule dB M)
+/-! ### Matrices along which the twisted differential is finite -/
+
+/-- The upper triangular matrices over `0, …, n` whose diagonal entries are the coefficient matrix
+`δ₀` of `δ¹₁`, its derivative `dB δ₀`, or zero. They contain the block matrix, its derivative and
+its curvature. -/
+private def twistMatrices (n : ℕ) : Set (Matrix (Fin (n + 1)) (Fin (n + 1)) (Matrix Y Y B)) :=
+  {F | (∀ x x', x' < x → F x x' = 0) ∧
+    ∀ x, F x x = 0 ∨ F x x = P.toTypeD.coeff ∨ F x x = P.toTypeD.coeff.map dB}
+
+/-- The diagonal entries of the block matrix, those of the empty blocks, are the coefficient
+matrix of `δ¹₁`. -/
+theorem blockMatrix_self {n : ℕ} (a : Fin n → A) (x : Fin (n + 1)) :
+    P.blockMatrix a x x = P.toTypeD.coeff := by
+  rw [P.blockMatrix_apply_of_le a le_rfl, toTypeD_coeff]
+  exact P.coeff_congr (Nat.sub_self _) fun l => absurd l.isLt (by simp)
+
+private theorem blockMatrix_mem_twistMatrices {n : ℕ} (a : Fin n → A) :
+    P.blockMatrix a ∈ P.twistMatrices n :=
+  ⟨fun _ _ h => P.blockMatrix_apply_of_lt a h, fun x => Or.inr (Or.inl (P.blockMatrix_self a x))⟩
+
+private theorem map_blockMatrix_mem_twistMatrices {n : ℕ} (a : Fin n → A) :
+    (dB.mapMatrix.mapMatrix : Matrix (Fin (n + 1)) (Fin (n + 1)) (Matrix Y Y B) →ₗ[R] _)
+      (P.blockMatrix a) ∈ P.twistMatrices n := by
+  refine ⟨fun x x' h => ?_, fun x => Or.inr (Or.inr ?_)⟩ <;>
+    rw [LinearMap.mapMatrix_apply, Matrix.map_apply]
+  · rw [P.blockMatrix_apply_of_lt a h, map_zero]
+  · rw [P.blockMatrix_self, LinearMap.mapMatrix_apply]
+
+variable [DecidableEq Y]
+
+/-- **Long path sums meet a run of empty blocks.** If the iterate `δ^K` of the type `D` structure
+underlying `P` vanishes, then so do the sums, over the paths in `0, …, n` and in `Y`, of a
+multilinear map in `k ≥ (n + 1) * K` variables along matrices of `twistMatrices`: a nondecreasing
+path in `0, …, n` stays at one point for `K` consecutive steps, whose entries are diagonal. -/
+private theorem ungradedMatrixAct_eq_zero_of_mem_twistMatrices {M M' : Type*}
+    [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] {K n k : ℕ}
+    (hK : ∀ y z, P.toTypeD.iteratedCoeff K y z = 0) (hk : (n + 1) * K ≤ k)
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin k => B) (M →ₗ[R] M'))
+    {F : Fin k → Matrix (Fin (n + 1)) (Fin (n + 1)) (Matrix Y Y B)}
+    (hF : ∀ l, F l ∈ P.twistMatrices n) :
+    ungradedMatrixAct (Fin (n + 1)) k (ungradedMatrixAct Y k f) F = 0 := by
+  refine LinearMap.ext fun φ => funext fun z => ?_
+  rw [ungradedMatrixAct_apply]
+  refine sum_eq_zero fun x _ => ?_
+  suffices h : ungradedMatrixAct Y k f (fun l => F l (x l.castSucc) (x l.succ)) = 0 by
+    rw [h, LinearMap.zero_apply, ite_self]
+  by_cases hx : Monotone x
+  · obtain ⟨s, hs, hconst⟩ := hx.exists_forall_apply_add_eq (by rwa [Fintype.card_fin])
+    refine ungradedMatrixAct_eq_zero_of_window hs (fun g => ?_) f
+    have hdiag (l : Fin K) : F ⟨s + l, by omega⟩ (x (Fin.castSucc ⟨s + l, by omega⟩))
+        (x (Fin.succ ⟨s + l, by omega⟩)) = F ⟨s + l, by omega⟩ (x ⟨s, by omega⟩)
+          (x ⟨s, by omega⟩) :=
+      congrArg₂ _ (hconst l l.isLt.le) (hconst (l + 1) l.isLt)
+    simp only [hdiag]
+    by_cases h0 : ∃ l : Fin K, F ⟨s + l, by omega⟩ (x ⟨s, by omega⟩) (x ⟨s, by omega⟩) = 0
+    · obtain ⟨l, hl⟩ := h0
+      exact MultilinearMap.map_coord_zero _ l hl
+    · push Not at h0
+      exact P.toTypeD.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero g hK fun l =>
+        ((hF _).2 _).resolve_left (h0 l)
+  · rw [Fin.monotone_iff_le_succ] at hx
+    push Not at hx
+    obtain ⟨l, hl⟩ := hx
+    exact MultilinearMap.map_coord_zero _ l ((hF l).1 _ _ hl)
+
+/-- **The iterated operations of a left bounded bimodule vanish from some length on**, for each
+number `n` of algebra inputs: the sums of a multilinear map `f` in `k` variables over the cuts of
+`a₁, …, aₙ` into `k` consecutive, possibly empty, blocks and over the paths of generators, of `f` on
+the coefficients of the blocks, vanish for all large `k`, whatever `f` and `a₁, …, aₙ` are. -/
+theorem IsLeftBounded.exists_ungradedMatrixAct_blockMatrix_eq_zero {P : TypeDAStructure dA dB ιB Y}
+    (hP : P.IsLeftBounded) (n : ℕ) :
+    ∃ K, ∀ {M M' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M'] {k : ℕ}
+      (f : MultilinearMap (RingHom.id R) (fun _ : Fin k => B) (M →ₗ[R] M')), K ≤ k →
+      ∀ a : Fin n → A, (ungradedMatrixAct (Fin (n + 1)) k (ungradedMatrixAct Y k f) fun _ =>
+        P.blockMatrix a) = 0 :=
+  let ⟨K, hK⟩ := P.toTypeD.isBounded_iff.mp (P.isLeftBounded_iff.mp hP)
+  ⟨(n + 1) * K, fun f hk a => P.ungradedMatrixAct_eq_zero_of_mem_twistMatrices (hK K le_rfl) hk f
+    fun _ => P.blockMatrix_mem_twistMatrices a⟩
+
+variable {M : Type*} [AddCommGroup M] [Module R M] (Mm : UngradedAInfinityRightModule dB M)
+
+/-- The operations of the matrix modules of `M` over `0, …, m`, for `m ≤ n`, vanish from arity `K`
+on along the matrices of `twistMatrices`. This is the finiteness behind the operations of `M ⊠ P`
+with at most `n` inputs and their `A∞` relations. -/
+private def IsFiniteUpTo (K n : ℕ) : Prop :=
+  ∀ k, K ≤ k → ∀ m ≤ n, ∀ F : Fin k → Matrix (Fin (m + 1)) (Fin (m + 1)) (Matrix Y Y B),
+    (∀ l, F l ∈ P.twistMatrices m) → ((Mm.matrix Y).matrix (Fin (m + 1))).act k F = 0
+
+/-- If the operations of `M` vanish from arity `K` on, so do those of its matrix modules. -/
+private theorem isFiniteUpTo_of_act_eq_zero {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ) :
+    P.IsFiniteUpTo Mm K n := fun k hk m _ F _ => by
+  rw [UngradedAInfinityRightModule.matrix_act, (Mm.matrix Y).matrixAct_eq_zero_of_act_eq_zero _ (by
+    rw [UngradedAInfinityRightModule.matrix_act]
+    exact Mm.matrixAct_eq_zero_of_act_eq_zero Y (hK k hk)), zero_apply]
+
+variable {P Mm} in
+/-- The arity from which the operations vanish may be raised. -/
+private theorem IsFiniteUpTo.mono {K K' n : ℕ} (h : P.IsFiniteUpTo Mm K n) (hK : K ≤ K') :
+    P.IsFiniteUpTo Mm K' n :=
+  fun k hk => h k (hK.trans hk)
+
+/-- **One-sided boundedness makes `M ⊠ P` finite**: for each number `n` of inputs, the operations
+vanish from some arity on when `P` is left bounded or those of `M` vanish from some arity on. -/
+private theorem exists_isFiniteUpTo (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (n : ℕ) : ∃ K, P.IsFiniteUpTo Mm K n := by
+  rcases h with hP | ⟨K, hK⟩
+  · obtain ⟨K, hK⟩ := P.toTypeD.isBounded_iff.mp (P.isLeftBounded_iff.mp hP)
+    refine ⟨(n + 1) * K, fun k hk m hm F hF => ?_⟩
+    rw [UngradedAInfinityRightModule.matrix_act, UngradedAInfinityRightModule.matrixAct_def,
+      UngradedAInfinityRightModule.matrix_act, UngradedAInfinityRightModule.matrixAct_def]
+    exact P.ungradedMatrixAct_eq_zero_of_mem_twistMatrices (hK K le_rfl)
+      ((Nat.mul_le_mul_right K (by omega)).trans hk) _ hF
+  · exact ⟨K, P.isFiniteUpTo_of_act_eq_zero Mm hK n⟩
 
 /-- Along a path with a decreasing step, the operation of the matrix module along the block
 matrix vanishes: the entry of that step lies below the diagonal. -/
@@ -404,49 +526,50 @@ private theorem blockAct_apply (k n : ℕ) (a : Fin n → A) (ψ : Y → M) :
         (Fin.last n) :=
   (rfl)
 
-private theorem blockAct_eq_zero {k : ℕ} (h : Mm.act k = 0) (n : ℕ) :
-    P.blockAct Mm k n = 0 := by
-  have h' : (Mm.matrix Y).matrixAct (Fin (n + 1)) k = 0 :=
-    (Mm.matrix Y).matrixAct_eq_zero_of_act_eq_zero _ (by
-      rw [UngradedAInfinityRightModule.matrix_act]
-      exact Mm.matrixAct_eq_zero_of_act_eq_zero Y h)
+private theorem blockAct_eq_zero {K k m n : ℕ} (h : P.IsFiniteUpTo Mm K n) (hk : K ≤ k)
+    (hm : m ≤ n) : P.blockAct Mm k m = 0 := by
   refine MultilinearMap.ext fun a => LinearMap.ext fun ψ => ?_
-  simp [blockAct_apply, h']
+  rw [blockAct_apply, ← UngradedAInfinityRightModule.matrix_act,
+    h k hk m hm _ fun _ => P.blockMatrix_mem_twistMatrices a]
+  rfl
 
 /-- The operation `m_{n+1}` of `M ⊠ P`: the sum, over the cuts of `a₁, …, aₙ` into `k`
 consecutive, possibly empty, blocks, of the operation `m_{k+1}` of the matrix module of `M` on `ψ`
-and the coefficient matrices `δ` of the blocks. It is a `finsum` over `k`. When the operations of
-`M` vanish from some arity on, only finitely many terms are nonzero, and the operation is the finite
-sum of `TauCeti.TypeDAStructure.typeABoxAct_apply`. In general the `finsum` is `0` by convention
-when infinitely many of its terms, as multilinear maps in `a₁, …, aₙ`, are nonzero. -/
+and the coefficient matrices `δ` of the blocks. It is a `finsum` over `k`. When `P` is left bounded
+or the operations of `M` vanish from some arity on, only finitely many terms are nonzero, and the
+operation is the finite sum of `TauCeti.TypeDAStructure.exists_forall_ge_typeABoxAct_apply`; see
+also `TauCeti.TypeDAStructure.typeABoxAct_apply` for a bounded `M`. In general the `finsum` is `0`
+by convention when infinitely many of its terms, as multilinear maps in `a₁, …, aₙ`, are nonzero. -/
 noncomputable def typeABoxAct (n : ℕ) :
     MultilinearMap (RingHom.id R) (fun _ : Fin n => A) ((Y → M) →ₗ[R] Y → M) :=
   ∑ᶠ k, P.blockAct Mm k n
 
-private theorem typeABoxAct_eq_sum {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ) :
-    P.typeABoxAct Mm n = ∑ k ∈ range K, P.blockAct Mm k n := by
+private theorem typeABoxAct_eq_sum {K m n : ℕ} (h : P.IsFiniteUpTo Mm K n) (hm : m ≤ n) :
+    P.typeABoxAct Mm m = ∑ k ∈ range K, P.blockAct Mm k m := by
   refine finsum_eq_sum_of_support_subset _ fun k hk => ?_
   simp only [coe_range, Set.mem_Iio]
   by_contra hlt
-  exact hk (P.blockAct_eq_zero Mm (hK k (not_lt.mp hlt)) n)
+  exact hk (P.blockAct_eq_zero Mm h (not_lt.mp hlt) hm)
 
-/-- The operations of the matrix module of the matrix module vanish with those of `M`. -/
-private theorem matrix_matrix_act_eq_zero {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ)
-    {k : ℕ} (hk : K ≤ k) : ((Mm.matrix Y).matrix (Fin (n + 1))).act k = 0 := by
-  rw [UngradedAInfinityRightModule.matrix_act]
-  exact (Mm.matrix Y).matrixAct_eq_zero_of_act_eq_zero _ (by
-    rw [UngradedAInfinityRightModule.matrix_act]
-    exact Mm.matrixAct_eq_zero_of_act_eq_zero Y (hK k hk))
+/-- The twisted differential along the block matrix is the sum of the operations of the matrix
+module over `0, …, n` along it, up to the arity from which they vanish. -/
+private theorem twistedDifferential_blockMatrix_eq_sum {K n : ℕ} (h : P.IsFiniteUpTo Mm K n)
+    (a : Fin n → A) :
+    ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential (P.blockMatrix a) =
+      ∑ k ∈ range K, ((Mm.matrix Y).matrix (Fin (n + 1))).act k fun _ => P.blockMatrix a :=
+  ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential_eq_sum
+    fun k hk => h k hk n le_rfl _ fun _ => P.blockMatrix_mem_twistMatrices a
 
-/-- **The operations of `M ⊠ P` as a twisted differential.** If the operations of `M` vanish from
-some arity on, the operation `m_{n+1}(ψ, a)` is the component at `n` of the differential of the
-matrix module over `0, …, n`, twisted by the block matrix of `a`, applied to `ψ` placed at `0`. -/
-theorem typeABoxAct_apply_eq_twistedDifferential {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0)
-    (n : ℕ) (a : Fin n → A) (ψ : Y → M) :
+/-- **The operations of `M ⊠ P` as a twisted differential.** If `P` is left bounded or the
+operations of `M` vanish from some arity on, the operation `m_{n+1}(ψ, a)` is the component at `n`
+of the differential of the matrix module over `0, …, n`, twisted by the block matrix of `a`, applied
+to `ψ` placed at `0`. -/
+theorem typeABoxAct_apply_eq_twistedDifferential
+    (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ) (a : Fin n → A) (ψ : Y → M) :
     P.typeABoxAct Mm n a ψ = ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential
       (P.blockMatrix a) (Pi.single 0 ψ) (Fin.last n) := by
-  rw [P.typeABoxAct_eq_sum Mm hK, ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential_eq_sum
-    (K := K) fun k hk => by rw [matrix_matrix_act_eq_zero (Y := Y) Mm hK n hk, zero_apply]]
+  obtain ⟨K, hK⟩ := P.exists_isFiniteUpTo Mm h n
+  rw [P.typeABoxAct_eq_sum Mm hK le_rfl, P.twistedDifferential_blockMatrix_eq_sum Mm hK]
   simp only [_root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply,
     blockAct_apply, UngradedAInfinityRightModule.matrix_act]
 
@@ -518,48 +641,45 @@ private theorem matrixAct_blockMatrix_single_apply_last {n k : ℕ} (a : Fin n �
     rw [h]
     exact Fin.ext (by simp [he_def])
 
-/-- The twisted differential along the block matrix is the sum of the operations of the matrix
-module over `0, …, n` along it, up to the arity from which the operations of `M` vanish. -/
-private theorem twistedDifferential_blockMatrix_eq_sum {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0)
-    {n : ℕ} (a : Fin n → A) :
-    ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential (P.blockMatrix a) =
-      ∑ k ∈ range K, ((Mm.matrix Y).matrix (Fin (n + 1))).act k fun _ => P.blockMatrix a :=
-  ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential_eq_sum
-    fun k hk => by rw [matrix_matrix_act_eq_zero (Y := Y) Mm hK n hk, zero_apply]
-
-/-- **The operations of `M ⊠ P` on the first inputs**, when the operations of `M` vanish from some
-arity on. Along the block matrix of `a₁, …, aₙ`, the component at `j` of the twisted differential,
-on a row vector `ψ` at `0`, is the operation `m_{j+1}(ψ, a₁, …, aⱼ)` of `M ⊠ P`: the paths from `0`
-to `j` only cut the first `j` inputs. For `j = n` this is
+/-- **The operations of `M ⊠ P` on the first inputs**, when `P` is left bounded or the operations of
+`M` vanish from some arity on. Along the block matrix of `a₁, …, aₙ`, the component at `j` of the
+twisted differential, on a row vector `ψ` at `0`, is the operation `m_{j+1}(ψ, a₁, …, aⱼ)` of
+`M ⊠ P`: the paths from `0` to `j` only cut the first `j` inputs. For `j = n` this is
 `TauCeti.TypeDAStructure.typeABoxAct_apply_eq_twistedDifferential`. -/
-theorem twistedDifferential_blockMatrix_single_zero_apply {K : ℕ}
-    (hK : ∀ k, K ≤ k → Mm.act k = 0) {n : ℕ} (a : Fin n → A) (ψ : Y → M) (j : Fin (n + 1)) :
+theorem twistedDifferential_blockMatrix_single_zero_apply
+    (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) {n : ℕ}
+    (a : Fin n → A) (ψ : Y → M) (j : Fin (n + 1)) :
     ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential (P.blockMatrix a) (Pi.single 0 ψ) j =
       P.typeABoxAct Mm j (fun l => a ⟨l, by have := j.isLt; omega⟩) ψ := by
-  rw [P.typeABoxAct_eq_sum Mm hK, P.twistedDifferential_blockMatrix_eq_sum Mm hK]
+  obtain ⟨K, hK⟩ := P.exists_isFiniteUpTo Mm h n
+  rw [P.typeABoxAct_eq_sum Mm hK (Nat.lt_succ_iff.mp j.isLt),
+    P.twistedDifferential_blockMatrix_eq_sum Mm hK]
   simp only [_root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply,
     blockAct_apply, UngradedAInfinityRightModule.matrix_act,
     P.matrixAct_blockMatrix_single_apply_castLE Mm a j]
 
-/-- **The operations of `M ⊠ P` on the last inputs**, when the operations of `M` vanish from some
-arity on. Along the block matrix of `a₁, …, aₙ`, the component at `n` of the twisted differential,
-on a row vector `ψ` at `j`, is the operation `m_{n-j+1}(ψ, aⱼ₊₁, …, aₙ)` of `M ⊠ P`: the paths from
-`j` to `n` only cut the last `n - j` inputs. -/
-theorem twistedDifferential_blockMatrix_single_apply_last {K : ℕ}
-    (hK : ∀ k, K ≤ k → Mm.act k = 0) {n : ℕ} (a : Fin n → A) (j : Fin (n + 1)) (ψ : Y → M) :
+/-- **The operations of `M ⊠ P` on the last inputs**, when `P` is left bounded or the operations of
+`M` vanish from some arity on. Along the block matrix of `a₁, …, aₙ`, the component at `n` of the
+twisted differential, on a row vector `ψ` at `j`, is the operation `m_{n-j+1}(ψ, aⱼ₊₁, …, aₙ)` of
+`M ⊠ P`: the paths from `j` to `n` only cut the last `n - j` inputs. -/
+theorem twistedDifferential_blockMatrix_single_apply_last
+    (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) {n : ℕ}
+    (a : Fin n → A) (j : Fin (n + 1)) (ψ : Y → M) :
     ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential (P.blockMatrix a) (Pi.single j ψ)
         (Fin.last n) =
       P.typeABoxAct Mm (n - j) (fun l => a ⟨j + l, by omega⟩) ψ := by
-  rw [P.typeABoxAct_eq_sum Mm hK, P.twistedDifferential_blockMatrix_eq_sum Mm hK]
+  obtain ⟨K, hK⟩ := P.exists_isFiniteUpTo Mm h n
+  rw [P.typeABoxAct_eq_sum Mm hK (Nat.sub_le n j), P.twistedDifferential_blockMatrix_eq_sum Mm hK]
   simp only [_root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply,
     blockAct_apply, UngradedAInfinityRightModule.matrix_act,
     P.matrixAct_blockMatrix_single_apply_last Mm a j]
 
-/-- If the operations of `M` vanish from some arity on, **the composite terms of the `A∞` relations
-of `M ⊠ P`** are the component at `n` of the
+/-- If `P` is left bounded or the operations of `M` vanish from some arity on, **the composite terms
+of the `A∞` relations of `M ⊠ P`** are the component at `n` of the
 square of the twisted differential along the block matrix: composing `m_{i+1}` on `a₁, …, aᵢ`
 with `m_{n-i+1}` on `aᵢ₊₁, …, aₙ` is passing through `i` along the paths from `0` to `n`. -/
-private theorem ungradedStasheffComp_typeABoxAct {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0)
+private theorem ungradedStasheffComp_typeABoxAct
+    (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
     (n : ℕ) (a : Fin n → A) (ψ : Y → M) :
     ungradedStasheffComp (P.typeABoxAct Mm) n a ψ =
       ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential (P.blockMatrix a)
@@ -569,11 +689,11 @@ private theorem ungradedStasheffComp_typeABoxAct {K : ℕ} (hK : ∀ k, K ≤ k 
   -- The first operation ends at `j`, the second starts there.
   have hfirst (j : Fin (n + 1)) :
       P.typeABoxAct Mm j (fun l => a ⟨l, by have := j.isLt; omega⟩) ψ = D (Pi.single 0 ψ) j :=
-    (P.twistedDifferential_blockMatrix_single_zero_apply Mm hK a ψ j).symm
+    (P.twistedDifferential_blockMatrix_single_zero_apply Mm h a ψ j).symm
   have hsecond (j : Fin (n + 1)) (ψ' : Y → M) :
       P.typeABoxAct Mm (n - j) (fun l => a ⟨j + l, by omega⟩) ψ' =
         D (Pi.single j ψ') (Fin.last n) :=
-    (P.twistedDifferential_blockMatrix_single_apply_last Mm hK a j ψ').symm
+    (P.twistedDifferential_blockMatrix_single_apply_last Mm h a j ψ').symm
   rw [ungradedStasheffComp_def]
   simp only [hfirst, hsecond]
   rw [← Finset.sum_apply, ← map_sum, Finset.univ_sum_single]
@@ -773,6 +893,23 @@ private theorem mulMatrix_apply {m : ℕ} (a : Fin (m + 1) → A) (x x' : Fin (m
   · rw [mulMatrix, dite_eq_right h]
     exact (Finset.sum_eq_zero fun i _ => dite_eq_right (by omega)).symm
 
+omit [DecidableEq Y] in
+/-- The curvature of the block matrix lies in `twistMatrices`: its entries on and below the
+diagonal vanish, by the structure relations of `P` (`curvature_blockMatrix`). -/
+private theorem curvature_mem_twistMatrices [CharP R 2] {n : ℕ} (a : Fin n → A) :
+    (dB.mapMatrix.mapMatrix : Matrix (Fin (n + 1)) (Fin (n + 1)) (Matrix Y Y B) →ₗ[R] _)
+      (P.blockMatrix a) + P.blockMatrix a * P.blockMatrix a ∈ P.twistMatrices n := by
+  rw [P.curvature_blockMatrix a]
+  have h {x x' : Fin (n + 1)} (h : (x' : ℕ) ≤ x) : (P.diffMatrix a + P.mulMatrix a) x x' = 0 := by
+    rw [Matrix.add_apply, P.diffMatrix_apply,
+      Finset.sum_eq_zero fun i _ => ite_eq_right (by omega), zero_add]
+    cases n with
+    | zero => rw [P.mulMatrix_eq_zero, Matrix.zero_apply]
+    | succ m =>
+      exact (P.mulMatrix_apply a x x').trans
+        (Finset.sum_eq_zero fun i _ => dite_eq_right (by omega))
+  exact ⟨fun x x' hx => h hx.le, fun x => Or.inl (h le_rfl)⟩
+
 /-- The values of the embedding of `0, …, m` into `0, …, m + 1` skipping `i + 1`. -/
 private theorem val_succAbove_of_val_eq {m : ℕ} (i : Fin m) {p : Fin (m + 2)}
     (hp : (p : ℕ) = i + 1) (z : Fin (m + 1)) :
@@ -944,12 +1081,12 @@ private theorem sum_matrixAct_update_mulMatrix {m k : ℕ} (a : Fin (m + 1) → 
         P.sum_act_update_mulEntry Mm a i hp hy.1 hy.2]
     · rw [ite_eq_right hy, ite_eq_right fun h => hy ⟨hc0.mp h.1, hcl.mp h.2⟩]
 
-/-- **The curvature insertions are the differential and product terms.** If the operations of `M`
-vanish from some arity on, inserting the
+/-- **The curvature insertions are the differential and product terms.** If the operations of the
+matrix modules of `M` vanish from some arity on along the matrices of `twistMatrices`, inserting the
 differential and product terms of the blocks once into the operations along the block matrix
 gives the differential and product terms of the `A∞` relations of `M ⊠ P`. -/
-private theorem sum_matrixAct_update_curvature {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0)
-    (n : ℕ) (a : Fin n → A) (ψ : Y → M) :
+private theorem sum_matrixAct_update_curvature {K n : ℕ} (hK : P.IsFiniteUpTo Mm K n)
+    (a : Fin n → A) (ψ : Y → M) :
     (∑ k ∈ range K, ∑ l : Fin k, ((Mm.matrix Y).matrix (Fin (n + 1))).act k
         (Function.update (fun _ => P.blockMatrix a) l (P.diffMatrix a + P.mulMatrix a))
         (Pi.single 0 ψ)) (Fin.last n) =
@@ -959,7 +1096,7 @@ private theorem sum_matrixAct_update_curvature {K : ℕ} (hK : ∀ k, K ≤ k �
     Finset.sum_apply, Pi.add_apply, UngradedAInfinityRightModule.matrix_act]
   congr 1
   · rw [ungradedStasheffDiff_apply]
-    simp only [P.typeABoxAct_eq_sum Mm hK, _root_.sum_apply, LinearMap.sum_apply]
+    simp only [P.typeABoxAct_eq_sum Mm hK le_rfl, _root_.sum_apply, LinearMap.sum_apply]
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun k _ => P.sum_matrixAct_update_diffMatrix Mm a ψ
   · cases n with
@@ -970,18 +1107,19 @@ private theorem sum_matrixAct_update_curvature {K : ℕ} (hK : ∀ k, K ≤ k �
         Pi.zero_apply]
     | succ m =>
       rw [ungradedStasheffMul_succ_apply]
-      simp only [P.typeABoxAct_eq_sum Mm hK, _root_.sum_apply, LinearMap.sum_apply]
+      simp only [P.typeABoxAct_eq_sum Mm hK m.le_succ, _root_.sum_apply, LinearMap.sum_apply]
       rw [Finset.sum_comm]
       exact Finset.sum_congr rfl fun k _ => P.sum_matrixAct_update_mulMatrix Mm a ψ
 
-/-- **The box tensor product `M ⊠ P` of a type `A` module with a type `DA` bimodule.** For an
-`A∞` right module `M` over `(B, dB)` whose operations vanish from some arity on, and a type `DA`
-bimodule `P = ^B P_A`, the row vectors `Y → M`, standing for `∑ y, ψ y ⊗ y`, form an `A∞` right
-module over `(A, dA)`, over a ring of characteristic two. Its operation `m_{n+1}(ψ, a₁, …, aₙ)`
-(`TauCeti.TypeDAStructure.typeABoxAct`) sums, over the ways of cutting `a₁, …, aₙ` into
-consecutive, possibly empty, blocks, the operations of the matrix module of `M` on `ψ` and the
-coefficient matrices `δ` of `P` on the blocks. -/
-noncomputable def typeABoxModule [CharP R 2] (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
+/-- **The box tensor product `M ⊠ P` of a type `A` module with a type `DA` bimodule.** Let `M` be
+an `A∞` right module over `(B, dB)` and `P = ^B P_A` a type `DA` bimodule, over a ring of
+characteristic two, and suppose that `P` is left bounded or that the operations of `M` vanish from
+some arity on. The row vectors `Y → M`, standing for `∑ y, ψ y ⊗ y`, form an `A∞` right module over
+`(A, dA)`. Its operation `m_{n+1}(ψ, a₁, …, aₙ)` (`TauCeti.TypeDAStructure.typeABoxAct`) sums, over
+the ways of cutting `a₁, …, aₙ` into consecutive, possibly empty, blocks, the operations of the
+matrix module of `M` on `ψ` and the coefficient matrices `δ` of `P` on the blocks. -/
+noncomputable def typeABoxModule [CharP R 2]
+    (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
     UngradedAInfinityRightModule dA (Y → M) where
   act := P.typeABoxAct Mm
   stasheff n a ψ := by
@@ -989,20 +1127,42 @@ noncomputable def typeABoxModule [CharP R 2] (hM : ∃ K, ∀ k, K ≤ k → Mm.
     -- which inserts its curvature once; by the structure relations of `P` the curvature is made of
     -- the differential and product terms of the blocks, and these insertions are the
     -- differential and product terms of the relation. In characteristic two the sum vanishes.
-    obtain ⟨K, hK⟩ := hM
-    have hU : ∀ k, K ≤ k → ∀ u : Fin k → Matrix (Fin (n + 1)) (Fin (n + 1)) (Matrix Y Y B),
-        (∀ l, u l ∈ (Set.univ : Set _)) → ((Mm.matrix Y).matrix (Fin (n + 1))).act k u = 0 :=
-      fun k hk u _ => by rw [matrix_matrix_act_eq_zero (Y := Y) Mm hK n hk, zero_apply]
-    rw [P.ungradedStasheffComp_typeABoxAct Mm hK,
+    obtain ⟨K, hK⟩ := P.exists_isFiniteUpTo Mm h n
+    rw [P.ungradedStasheffComp_typeABoxAct Mm h,
       ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential_twistedDifferential_eq_sum
-        (Set.mem_univ _) (Set.mem_univ _) (Set.mem_univ _) hU,
+        (P.blockMatrix_mem_twistMatrices a) (P.map_blockMatrix_mem_twistMatrices a)
+        (P.curvature_mem_twistMatrices a) fun k hk => hK k hk n le_rfl,
       P.curvature_blockMatrix a, P.sum_matrixAct_update_curvature Mm hK]
     rw [add_assoc, add_self_eq_zero_of_charTwo R]
 
 @[simp]
-theorem typeABoxModule_act [CharP R 2] (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
-    (P.typeABoxModule Mm hM).act = P.typeABoxAct Mm :=
+theorem typeABoxModule_act [CharP R 2] (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
+    (P.typeABoxModule Mm h).act = P.typeABoxAct Mm :=
   (rfl)
+
+private theorem typeABoxAct_apply_of_isFiniteUpTo {K n : ℕ} (hK : P.IsFiniteUpTo Mm K n)
+    (a : Fin n → A) (ψ : Y → M) :
+    P.typeABoxAct Mm n a ψ = ∑ k ∈ range K, ∑ x : Fin (k + 1) → Fin (n + 1),
+      if x 0 = 0 ∧ x (Fin.last k) = Fin.last n then
+        (Mm.matrix Y).act k (fun t => P.blockMatrix a (x t.castSucc) (x t.succ)) ψ else 0 := by
+  rw [P.typeABoxAct_eq_sum Mm hK le_rfl, _root_.sum_apply, LinearMap.sum_apply]
+  exact Finset.sum_congr rfl fun k _ =>
+    (Mm.matrix Y).matrixAct_single_apply (Fin (n + 1)) k _ 0 ψ (Fin.last n)
+
+/-- **The operations of `M ⊠ P` as finite sums over paths.** If `P` is left bounded or the
+operations of `M` vanish from some arity on, then for each `n` there is a `K₀` such that
+`m_{n+1}(ψ, a₁, …, aₙ)` is, for every `K ≥ K₀`, the sum over the lengths `k < K` and the paths
+`0 = x₀ → x₁ → ⋯ → x_k = n` of `m_{k+1}` of the matrix module of `M` on `ψ` and the entries of the
+block matrix along the path. When the operations of `M` vanish from arity `K` on, this holds for
+that `K` and all `n` (`TauCeti.TypeDAStructure.typeABoxAct_apply`). -/
+theorem exists_forall_ge_typeABoxAct_apply
+    (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ) :
+    ∃ K₀, ∀ K, K₀ ≤ K → ∀ (a : Fin n → A) (ψ : Y → M),
+      P.typeABoxAct Mm n a ψ = ∑ k ∈ range K, ∑ x : Fin (k + 1) → Fin (n + 1),
+        if x 0 = 0 ∧ x (Fin.last k) = Fin.last n then
+          (Mm.matrix Y).act k (fun t => P.blockMatrix a (x t.castSucc) (x t.succ)) ψ else 0 :=
+  let ⟨K₀, hK₀⟩ := P.exists_isFiniteUpTo Mm h n
+  ⟨K₀, fun _ hK => P.typeABoxAct_apply_of_isFiniteUpTo Mm (hK₀.mono hK)⟩
 
 /-- **The operations of `M ⊠ P` as sums over paths.** If the operations of `M` vanish from arity
 `K` on, `m_{n+1}(ψ, a₁, …, aₙ)` is the sum, over the lengths `k < K` and the paths
@@ -1013,21 +1173,22 @@ theorem typeABoxAct_apply {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0) (n : 
     (ψ : Y → M) :
     P.typeABoxAct Mm n a ψ = ∑ k ∈ range K, ∑ x : Fin (k + 1) → Fin (n + 1),
       if x 0 = 0 ∧ x (Fin.last k) = Fin.last n then
-        (Mm.matrix Y).act k (fun t => P.blockMatrix a (x t.castSucc) (x t.succ)) ψ else 0 := by
-  rw [P.typeABoxAct_eq_sum Mm hK, _root_.sum_apply, LinearMap.sum_apply]
-  exact Finset.sum_congr rfl fun k _ =>
-    (Mm.matrix Y).matrixAct_single_apply (Fin (n + 1)) k _ 0 ψ (Fin.last n)
+        (Mm.matrix Y).act k (fun t => P.blockMatrix a (x t.castSucc) (x t.succ)) ψ else 0 :=
+  P.typeABoxAct_apply_of_isFiniteUpTo Mm (P.isFiniteUpTo_of_act_eq_zero Mm hK n) a ψ
 
 /-- **Naturality of `M ⊠ P` in `M`.** A linear map `e : M → M'` intertwining the operations of two
-`A∞` modules whose operations vanish from arity `K` on intertwines the operations of `M ⊠ P` and
-`M' ⊠ P`, applied to the row vectors entrywise. -/
+`A∞` modules intertwines the operations of `M ⊠ P` and `M' ⊠ P`, applied to the row vectors
+entrywise, when `P` is left bounded or the operations of both modules vanish from some arity on. -/
 theorem typeABoxAct_comp_apply {M' : Type*} [AddCommGroup M'] [Module R M']
     (Mm' : UngradedAInfinityRightModule dB M') (e : M →ₗ[R] M')
-    (he : ∀ n a m, Mm'.act n a (e m) = e (Mm.act n a m)) {K : ℕ}
-    (hK : ∀ k, K ≤ k → Mm.act k = 0) (hK' : ∀ k, K ≤ k → Mm'.act k = 0) (n : ℕ) (a : Fin n → A)
+    (he : ∀ n a m, Mm'.act n a (e m) = e (Mm.act n a m))
+    (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (h' : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm'.act k = 0) (n : ℕ) (a : Fin n → A)
     (ψ : Y → M) (y : Y) :
     P.typeABoxAct Mm' n a (fun y => e (ψ y)) y = e (P.typeABoxAct Mm n a ψ y) := by
-  rw [P.typeABoxAct_apply Mm' hK', P.typeABoxAct_apply Mm hK]
+  obtain ⟨K, hK⟩ := P.exists_forall_ge_typeABoxAct_apply Mm h n
+  obtain ⟨K', hK'⟩ := P.exists_forall_ge_typeABoxAct_apply Mm' h' n
+  rw [hK' (max K K') (le_max_right _ _), hK (max K K') (le_max_left _ _)]
   simp only [Finset.sum_apply, map_sum]
   refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun x _ => ?_
   split_ifs
@@ -1059,7 +1220,7 @@ theorem typeABoxAct_eq_zero_of_mul_lt {K L : ℕ} (hK : ∀ k, K ≤ k → Mm.ac
 `M ⊠ P` can be paired again. -/
 theorem exists_forall_ge_typeABoxModule_act_eq_zero [CharP R 2]
     (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hP : ∃ L, ∀ l, L ≤ l → P.coeff l = 0) :
-    ∃ K, ∀ k, K ≤ k → (P.typeABoxModule Mm hM).act k = 0 :=
+    ∃ K, ∀ k, K ≤ k → (P.typeABoxModule Mm (Or.inr hM)).act k = 0 :=
   let ⟨K, hK⟩ := hM
   let ⟨L, hL⟩ := hP
   ⟨K * L + 1, fun k hk => by
@@ -1073,12 +1234,13 @@ theorem typeABoxModule_toUngradedAInfinityRightModule [CharP R 2] [Module Bᵐ�
     [SMulCommClass R Bᵐᵒᵖ M] [IsScalarTower R Bᵐᵒᵖ M] {dM : M →ₗ[R] M}
     (hM : IsUngradedDGRightModule dB dM) :
     P.typeABoxModule hM.toUngradedAInfinityRightModule
-        ⟨2, fun _ => hM.toUngradedAInfinityRightModule_act_eq_zero_of_two_le⟩ =
+        (Or.inr ⟨2, fun _ => hM.toUngradedAInfinityRightModule_act_eq_zero_of_two_le⟩) =
       P.boxModule hM := by
   refine UngradedAInfinityRightModule.ext (funext fun n => MultilinearMap.ext fun a =>
     LinearMap.ext fun ψ => funext fun z => ?_)
-  rw [typeABoxModule_act, P.typeABoxAct_eq_sum _
-    fun _ => hM.toUngradedAInfinityRightModule_act_eq_zero_of_two_le, boxModule_act_apply]
+  rw [typeABoxModule_act, P.typeABoxAct_eq_sum _ (P.isFiniteUpTo_of_act_eq_zero _
+    (fun _ => hM.toUngradedAInfinityRightModule_act_eq_zero_of_two_le) n) le_rfl,
+    boxModule_act_apply]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, _root_.add_apply,
     LinearMap.add_apply, Pi.add_apply, blockAct_apply]
   congr 1
@@ -1252,12 +1414,13 @@ private theorem matrix_act_blockMatrix_eq_zero_of_eq_idem (hMm : Mm.IsStrictlyUn
 strictly unital for the idempotents `ιA` of `A`: the operations `m_{n+1}`, `n ≥ 2`, of `M ⊠ P`
 vanish as soon as some input is an idempotent `ιA s`. -/
 theorem isStrictlyUnital_typeABoxModule [CharP R 2] (hMm : Mm.IsStrictlyUnital ιB)
-    (hPu : P.IsStrictlyUnital ιA idemA) (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
-    (P.typeABoxModule Mm hM).IsStrictlyUnital ιA := by
-  have ⟨K, hK⟩ := hM
+    (hPu : P.IsStrictlyUnital ιA idemA)
+    (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
+    (P.typeABoxModule Mm h).IsStrictlyUnital ιA := by
   refine (UngradedAInfinityRightModule.isStrictlyUnital_iff _).2 fun n hn a i s hi => ?_
   refine LinearMap.ext fun ψ => ?_
-  rw [typeABoxModule_act, P.typeABoxAct_apply Mm hK, LinearMap.zero_apply]
+  obtain ⟨K, hK⟩ := P.exists_forall_ge_typeABoxAct_apply Mm h n
+  rw [typeABoxModule_act, hK K le_rfl, LinearMap.zero_apply]
   refine Finset.sum_eq_zero fun k _ => Finset.sum_eq_zero fun x _ => ?_
   split_ifs with hx
   · -- Some step of the cut passes over the idempotent input `aᵢ`.
@@ -1275,18 +1438,19 @@ theorem isStrictlyUnital_typeABoxModule [CharP R 2] (hMm : Mm.IsStrictlyUnital �
     omega
   · rfl
 
-/-- **The operation `m₂(·, ιA s)` of `M ⊠ P`.** When the operations of `M` vanish from some arity
-on, `M` is strictly unital for the units `ιB` and `P` is strictly unital for the idempotents `ιA`,
-the operation `m₂` of `M ⊠ P` with input `ιA s`
+/-- **The operation `m₂(·, ιA s)` of `M ⊠ P`.** When `P` is left bounded or the operations of `M`
+vanish from some arity on, `M` is strictly unital for the units `ιB` and `P` is strictly unital for
+the idempotents `ιA`, the operation `m₂` of `M ⊠ P` with input `ιA s`
 keeps the components `ψ y` at the generators `y` with right idempotent `s`, multiplied by the left
 idempotent `ιB (idem y)` of `y`, and kills the others: only the cut of `ιA s` into a single block
 contributes, through `δ¹₂(y, ιA s) = ιB (idem y) ⊗ y`. -/
 theorem typeABoxAct_one_idem_apply (hMm : Mm.IsStrictlyUnital ιB)
-    (hPu : P.IsStrictlyUnital ιA idemA) {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0) (s : T)
-    (ψ : Y → M) (y' : Y) :
+    (hPu : P.IsStrictlyUnital ιA idemA)
+    (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (s : T) (ψ : Y → M) (y' : Y) :
     P.typeABoxAct Mm 1 (fun _ => ιA s) ψ y' =
       if idemA y' = s then Mm.act 1 (fun _ => ιB (P.idem y')) (ψ y') else 0 := by
-  rw [P.typeABoxAct_apply Mm (K := max K 2) fun k hk => hK k (le_of_max_le_left hk),
+  obtain ⟨K, hK⟩ := P.exists_forall_ge_typeABoxAct_apply Mm h 1
+  rw [hK (max K 2) (le_max_left _ _),
     Finset.sum_apply, Finset.sum_eq_single 1 (fun k _ hk => ?_)
       (fun h => absurd (Finset.mem_range.mpr (by omega)) h)]
   · -- The cut into the single block `ιA s` contributes `m₂(ψ, δ¹₂(·, ιA s))`.
