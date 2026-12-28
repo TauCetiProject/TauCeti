@@ -147,7 +147,7 @@ private theorem reducedPower_mul_mul_bocksteinProd_mem {n : ℕ}
     (H : ∀ n' < n, ∀ (i : ℕ), ∀ x ∈ admissibleSpan p n',
       reducedPower i * x ∈ admissibleSpan p (i + n'))
     {j c k : ℕ} {e : Fin 2} {l : List (ℕ × Fin 2)} (hl : IsAdmissibleBocksteinSequence p l)
-    (hn : j + (l.map Prod.fst).sum = n) (hj : j ≠ 0) (hc : c < j) :
+    (hn : j + (l.map Prod.fst).sum = n) (hc : c < j) :
     reducedPower (k + j - c) * (reducedPower c * bocksteinProd e l) ∈ admissibleSpan p (k + n) ∧
       reducedPower (k + j - c) * (bockstein * (reducedPower c * bocksteinProd e l)) ∈
         admissibleSpan p (k + n) := by
@@ -163,11 +163,11 @@ private theorem reducedPower_mul_bocksteinProd_zero_mem {n : ℕ}
     (hl : IsAdmissibleBocksteinSequence p (x :: l)) (hn : ((x :: l).map Prod.fst).sum = n)
     (hi : i < p * x.1) :
     reducedPower i * bocksteinProd 0 (x :: l) ∈ admissibleSpan p (i + n) := by
-  obtain ⟨hj, -, hl⟩ := isAdmissibleBocksteinSequence_cons.1 hl
+  obtain ⟨-, -, hl⟩ := isAdmissibleBocksteinSequence_cons.1 hl
   rw [bocksteinProd_zero_cons, ← mul_assoc, reducedPower_mul_reducedPower hi, sum_mul]
   refine Submodule.sum_mem _ fun c hc ↦ ?_
   rw [smul_mul_assoc, mul_assoc]
-  exact zsmul_mem (reducedPower_mul_mul_bocksteinProd_mem H hl (by simpa using hn) hj
+  exact zsmul_mem (reducedPower_mul_mul_bocksteinProd_mem H hl (by simpa using hn)
     ((Nat.lt_succ_iff.1 (mem_range.1 hc)).trans_lt (Nat.div_lt_of_lt_mul hi))).1 _
 
 /-- The induction step for `P^(i + 1) β P^j β^ε ⋯` with `i + 1 ≤ p j`. -/
@@ -178,10 +178,10 @@ private theorem reducedPower_mul_bocksteinProd_one_mem {n : ℕ}
     (hl : IsAdmissibleBocksteinSequence p (x :: l)) (hn : ((x :: l).map Prod.fst).sum = n)
     (hi : i < p * x.1) :
     reducedPower (i + 1) * bocksteinProd 1 (x :: l) ∈ admissibleSpan p (i + 1 + n) := by
-  obtain ⟨hj, -, hl'⟩ := isAdmissibleBocksteinSequence_cons.1 hl
+  obtain ⟨-, -, hl'⟩ := isAdmissibleBocksteinSequence_cons.1 hl
   have hp : 0 < p := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hi
   have hmem {c : ℕ} (hc : c < x.1) :=
-    reducedPower_mul_mul_bocksteinProd_mem H (k := i + 1) (e := x.2) hl' (by simpa using hn) hj hc
+    reducedPower_mul_mul_bocksteinProd_mem H (k := i + 1) (e := x.2) hl' (by simpa using hn) hc
   rw [← bockstein_mul_bocksteinProd_zero, bocksteinProd_zero_cons, ← mul_assoc, ← mul_assoc,
     reducedPower_succ_mul_bockstein_mul_reducedPower hi, add_mul, sum_mul, sum_mul]
   refine add_mem (Submodule.sum_mem _ fun c hc ↦ ?_) (Submodule.sum_mem _ fun c hc ↦ ?_) <;>

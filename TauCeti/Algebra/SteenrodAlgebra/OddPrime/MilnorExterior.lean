@@ -83,7 +83,7 @@ theorem primitive_mul_self (k : ℕ) : primitive p k * primitive p k = 0 := by
   rw [primitive_def, ExteriorAlgebra.ι_sq_zero]
 
 /-- The generators `Qₖ` anticommute. -/
-theorem primitive_mul_add_mul (k l : ℕ) :
+theorem primitive_add_mul_swap (k l : ℕ) :
     primitive p k * primitive p l + primitive p l * primitive p k = 0 := by
   rw [primitive_def, primitive_def, ExteriorAlgebra.ι_add_mul_swap]
 
