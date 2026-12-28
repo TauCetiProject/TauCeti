@@ -167,10 +167,9 @@ private theorem integral_abs_deriv_eq_mul {k : ℝ} (hp : ∀ᵐ x ∂volume.res
     (hu : ∀ᵐ x ∂volume.restrict (Ioc a b), p x * |deriv f x| = k) {x : ℝ} (hx : x ∈ Icc a b) :
     ∫ t in a..x, |deriv f t| = k * ∫ t in a..x, (p t)⁻¹ := by
   rw [← intervalIntegral.integral_const_mul]
-  refine intervalIntegral.integral_congr_ae ?_
-  filter_upwards [(ae_restrict_iff' measurableSet_Ioc).1 (hp.and hu)] with t ht htx
-  rw [uIoc_of_le hx.1] at htx
-  obtain ⟨hpt, hkt⟩ := ht ⟨htx.1, htx.2.trans hx.2⟩
+  refine TauCeti.intervalIntegral.integral_eq_of_ae_eq_Icc ?_ hx
+  rw [← restrict_Ioc_eq_restrict_Icc]
+  filter_upwards [hp, hu] with t hpt hkt
   rw [← hkt, mul_comm (p t), mul_assoc, mul_inv_cancel₀ hpt.ne', mul_one]
 
 private theorem integral_inv_nonneg (hm : MonotoneOn (fun x ↦ ∫ t in a..x, (p t)⁻¹) (Icc a b))
@@ -229,9 +228,8 @@ private theorem exists_abs_eq_mul_of_opial_beesack_eq (hf : AbsolutelyContinuous
     exact mul_right_cancel₀ hd.ne' h1
   have hPc := (intervalIntegral.continuousOn_primitive_interval' hpi left_mem_uIcc).mono
     Icc_subset_uIcc
-  refine Measure.eqOn_of_ae_eq habs (hf.continuousOn.mono Icc_subset_uIcc).abs
-    (continuousOn_const.mul hPc) ?_ hx
-  rw [interior_Icc, closure_Ioo hab.ne]
+  exact Measure.eqOn_Icc_of_ae_eq volume hab.ne habs (hf.continuousOn.mono Icc_subset_uIcc).abs
+    (continuousOn_const.mul hPc) hx
 
 /- For `f x = c ∫ₐˣ 1 / p` on `[a, b]`, the two sides of `opial_beesack` are equal: both are
 `c² (∫ₐᵇ 1 / p)² / 2`. -/
