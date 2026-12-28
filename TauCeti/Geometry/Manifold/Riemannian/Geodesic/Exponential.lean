@@ -48,6 +48,9 @@ defined for all time.
 * `TauCeti.Manifold.IsGeodesicallyCompleteAt`: every geodesic leaving `p` is defined for all time.
 * `TauCeti.Manifold.IsGeodesicallyCompleteAt.geodesicInterval_eq_univ`: at such a point every
   maximal geodesic interval is the whole real line.
+* `TauCeti.Manifold.IsGeodesicallyCompleteAt.existsUnique_isGeodesicCurve`: if moreover `q` has
+  exactly one preimage under `exp_p`, there is exactly one all-time geodesic `γ` with `γ 0 = p` and
+  `γ 1 = q`.
 * `TauCeti.Manifold.mem_geodesicInterval_iff_smul_mem_expDomain`: the maximal interval of `v` is
   the set of times `t` with `t • v` in the domain.
 * `TauCeti.Manifold.riemannianExp_smul`,
@@ -958,6 +961,22 @@ theorem IsGeodesicallyCompleteAt.geodesicInterval_eq_univ {p : M}
     (hp : IsGeodesicallyCompleteAt I M p) (v : TangentSpace I p) :
     geodesicInterval I M p v = univ :=
   hp v
+
+/-- **Unique geodesics from the exponential map.** If `M` is geodesically complete at `p` and `q` is
+the exponential at `p` of exactly one tangent vector, then exactly one all-time geodesic passes
+through `p` at the parameter `0` and through `q` at the parameter `1`. -/
+theorem IsGeodesicallyCompleteAt.existsUnique_isGeodesicCurve [I.Boundaryless] [T2Space M] {p q : M}
+    (hp : IsGeodesicallyCompleteAt I M p) (hq : ∃! v, riemannianExp I M p v = q) :
+    ∃! γ : ℝ → M, IsGeodesicCurve I γ ∧ γ 0 = p ∧ γ 1 = q := by
+  obtain ⟨v, hv, huniq⟩ := hq
+  refine ⟨fun t ↦ riemannianExp I M p (t • v), ⟨?_, by simp, by simpa using hv⟩, ?_⟩
+  · have h := (isGeodesicCurveOnFrom_riemannianExp_smul p v).isGeodesicCurveOn
+    rwa [hp.geodesicInterval_eq_univ, isGeodesicCurveOn_univ] at h
+  · rintro γ ⟨hγ, rfl, h1⟩
+    have h (t : ℝ) : γ t = riemannianExp I M (γ 0) (t • curveVelocity I γ 0) := by
+      simpa only [sub_zero] using hγ.eq_riemannianExp_sub_smul 0 t
+    have hγv : curveVelocity I γ 0 = v := huniq _ (by rw [← h1, h 1, one_smul])
+    exact funext fun t ↦ by rw [h t, hγv]
 
 /-- **Completeness at a point via the exponential map.**  The exponential map at `p` is defined on
 all of `T_p M` exactly when every geodesic leaving `p` is defined for all time. -/

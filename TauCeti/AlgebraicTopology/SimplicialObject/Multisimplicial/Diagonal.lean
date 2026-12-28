@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
-public import Mathlib.CategoryTheory.Pi.Basic
-public import Mathlib.CategoryTheory.Whiskering
 
 /-!
 # The diagonal of a multisimplicial object

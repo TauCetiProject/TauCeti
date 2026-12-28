@@ -40,6 +40,11 @@ For a topological semiring `R`, not necessarily commutative or associative,
 constant function with that value. Evaluation at a point, `FunLike.evalRingHom`, is a left inverse
 of it (`ContinuousMap.evalRingHom_comp_constRingHom`), and both are continuous.
 Mathlib's `ContinuousMap.C` is the algebra map from a commutative semiring of scalars.
+
+Precomposition with a homeomorphism `f : X ≃ₜ Y` is an isomorphism of algebras
+`C(Y, A) ≃ₐ[R] C(X, A)`
+(`Homeomorph.compRightAlgEquiv`). Mathlib's `Homeomorph.compStarAlgEquiv'` is the version for star
+algebras.
 -/
 
 public section
@@ -156,3 +161,29 @@ theorem continuous_constRingHom : Continuous (constRingHom X R) :=
 end ConstRingHom
 
 end ContinuousMap
+
+section CompRight
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] (R A : Type*) [CommSemiring R]
+  [Semiring A] [Algebra R A] [TopologicalSpace A] [IsTopologicalSemiring A]
+
+/-- Precomposition with a homeomorphism `f : X ≃ₜ Y`, as an isomorphism of the algebras of
+continuous functions. This is `ContinuousMap.compRightAlgHom` for a homeomorphism. -/
+def Homeomorph.compRightAlgEquiv (f : X ≃ₜ Y) : C(Y, A) ≃ₐ[R] C(X, A) :=
+  .ofAlgHom (ContinuousMap.compRightAlgHom R A f.toContinuousMap)
+    (ContinuousMap.compRightAlgHom R A f.symm.toContinuousMap)
+    (by ext; simp) (by ext; simp)
+
+/-- Precomposition with `f` sends `g` to `x ↦ g (f x)`. -/
+@[simp]
+theorem Homeomorph.compRightAlgEquiv_apply_apply (f : X ≃ₜ Y) (g : C(Y, A)) (x : X) :
+    f.compRightAlgEquiv R A g x = g (f x) :=
+  (rfl)
+
+/-- The inverse of precomposition with `f` is precomposition with the inverse of `f`. -/
+@[simp]
+theorem Homeomorph.compRightAlgEquiv_symm (f : X ≃ₜ Y) :
+    (f.compRightAlgEquiv R A).symm = f.symm.compRightAlgEquiv R A :=
+  (rfl)
+
+end CompRight
