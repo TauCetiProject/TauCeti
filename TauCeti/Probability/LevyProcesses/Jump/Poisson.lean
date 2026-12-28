@@ -10,6 +10,7 @@ public import TauCeti.Probability.LevyProcesses.Jump.Measure
 public import TauCeti.Probability.LevyProcesses.SmallTime
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 import TauCeti.MeasureTheory.Integral.Cadlag
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.Independence.Process.Windows
 import TauCeti.Probability.LevyProcesses.CadlagLaw
@@ -220,12 +221,10 @@ private lemma IsLevyProcess.identDistrib_levyJumpMeasure_real (hX : IsLevyProces
       (fun ω i ↦ (M ω).real (Ioc a b ×ˢ B i)) P Q :=
     (IdentDistrib.mk ((hv a b).comp hN).aemeasurable ((hv a b).comp hM.measurable).aemeasurable
       (hX.map_levyJumpMeasure_Ioc_prod hc hT hM hB hB0 hab)).comp hr
-  refine ((IdentDistrib.of_ae_eq ?_ (ae_of_all _ fun ω ↦ ?_)).trans hid).trans
-    (IdentDistrib.of_ae_eq hid.aemeasurable_snd ?_)
-  · exact ((hr.comp ((hv 0 b).comp hN)).sub (hr.comp ((hv 0 a).comp hN))).aemeasurable
+  refine hid.congr (ae_of_all _ fun ω ↦ ?_) ?_
   · funext i
-    exact measureReal_Ioc_prod_sub_measureReal_Ioc_prod (hB i) hab
-      (levyJumpMeasure_Ioc_prod_lt_top X ω (hB i) (hB0 i) 0 b)
+    exact (measureReal_Ioc_prod_sub_measureReal_Ioc_prod (hB i) hab
+      (levyJumpMeasure_Ioc_prod_lt_top X ω (hB i) (hB0 i) 0 b)).symm
   · filter_upwards [ae_all_iff.2 fun i ↦ hM.ae_lt_top (measurableSet_Ioc.prod (hB i))
       (A := Ioc 0 b ×ˢ B i) (by
         rw [Measure.nnvolume_prod_Ioc]
