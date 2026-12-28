@@ -336,10 +336,9 @@ theorem zigzag_eq_sum_even {n : ℕ} (hn : n ≠ 0) :
   have h : egf (fun n => (zigzag n : ℚ)) = 1 +
       egf (fun n => if Even n then (zigzag n : ℚ) else 0) *
         egf fun m => if m = 0 then 0 else (-1) ^ ((m - 1) / 2) := by
-    rw [← hsub, ← egf_even_zigzag_add_egf_odd_zigzag]
-    linear_combination (1 - egf fun n => if Odd n then (zigzag n : ℚ) else 0) *
-      egf_even_zigzag_mul_cos (A := ℚ) +
-      (egf fun n => if Even n then (zigzag n : ℚ) else 0) * egf_odd_zigzag_mul_cos (A := ℚ)
+    rw [← hsub]
+    linear_combination (1 - egf fun n => (zigzag n : ℚ)) * egf_even_zigzag_mul_cos (A := ℚ) +
+      (egf fun n => if Even n then (zigzag n : ℚ) else 0) * egf_zigzag_mul_cos (A := ℚ)
   have h' := congrArg (fun f => (n.factorial : ℚ) * coeff n f) h
   simp only [egf_mul_egf, map_add, factorial_mul_coeff_egf, coeff_one, hn, ↓reduceIte,
     mul_zero, zero_add, hurwitzMul_def, sum_range_succ, Nat.sub_self, smul_zero, add_zero] at h'

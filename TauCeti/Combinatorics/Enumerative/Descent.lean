@@ -179,10 +179,9 @@ theorem descentSet_eq_iff {k : ℕ} {u : Fin (k + 1) → L} {D : Finset ℕ} :
 theorem descentSet_eq_filter_iff {n : ℕ} {u : Fin n → L} {p : ℕ → Prop} [DecidablePred p] :
     descentSet u = {i ∈ Finset.range (n - 1) | p i} ↔
       ∀ i, i + 1 < n → (i ∈ descentSet u ↔ p i) := by
-  simp only [Finset.ext_iff, Finset.mem_filter, Finset.mem_range]
-  refine forall_congr' fun i => ?_
-  have := lt_of_mem_descentSet (u := u) (i := i)
-  grind
+  simpa only [Finset.filter_mem_eq_of_subset (descentSet_subset_range u), Finset.mem_range,
+    Nat.lt_sub_iff_add_lt] using
+    Finset.filter_inj' (s := Finset.range (n - 1)) (p := (· ∈ descentSet u)) (q := p)
 
 /-- A word has no descents exactly when it is weakly increasing. -/
 @[simp]

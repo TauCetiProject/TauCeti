@@ -158,7 +158,9 @@ theorem isReverseAlternating_toDual_comp {L : Type*} [LinearOrder L] {u : Fin n 
 letters exactly when it is reverse alternating. -/
 theorem isAlternating_toDual_comp {L : Type*} [LinearOrder L] {u : Fin n → L}
     (hu : Function.Injective u) :
-    IsAlternating (OrderDual.toDual ∘ u) ↔ IsReverseAlternating u :=
-  (isReverseAlternating_toDual_comp (OrderDual.toDual.injective.comp hu)).symm
+    IsAlternating (OrderDual.toDual ∘ u) ↔ IsReverseAlternating u := by
+  rw [← isReverseAlternating_toDual_comp (OrderDual.toDual.injective.comp hu),
+    ← Function.comp_assoc, ← OrderIso.coe_dualDual,
+    (OrderIso.dualDual L).strictMono.isReverseAlternating_comp_iff]
 
 end TauCeti
