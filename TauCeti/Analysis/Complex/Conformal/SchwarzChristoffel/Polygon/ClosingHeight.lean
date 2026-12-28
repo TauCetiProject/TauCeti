@@ -88,8 +88,8 @@ theorem schwarzChristoffelPolygon_bounded_edgeSet_eq_endpoint_of_im_le
 /-- Strict intermediate vertex heights discharge both closing-side intersection
 hypotheses of the polygonal simplicity criterion. This packages the two one-side statements of
 `ClosingVertexSeparation` in the form the criterion takes. The prevertices may coincide, and only
-the total exponents at the first and last prevertex have to be greater than `-1`, so exponents may be
-positive. -/
+the total exponents at the first and last prevertex have to be greater than `-1`, so exponents may
+be positive. -/
 theorem schwarzChristoffelPolygon_closing_intersections_of_vertex_heights
     (a e : Fin (n + 3) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
     (h0 : -1 < ∑ i with a i = a 0, e i)
