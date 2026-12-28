@@ -50,6 +50,7 @@ elimination lemmas `IsAsymptoticScale.isLittleO`, `HasAsymptoticExpansion.isBigO
 * `Asymptotics.HasAsymptoticExpansion.comp_tendsto`: composition with `Tendsto g l' l`, and
   `comp_inv_atTop`: the substitution `t ↦ t⁻¹` turns an expansion at `+∞` in the powers
   `t ^ (-w k)` into one at `0+` in the powers `t ^ w k`.
+* `Asymptotics.HasAsymptoticExpansion.of_succ`: shift of the index of the scale.
 * `Asymptotics.HasAsymptoticExpansion.isLittleO`: the remainder after `N + 1` terms is `o(φ N)`.
 * `Asymptotics.HasAsymptoticExpansion.tendsto_coeff_zero_of_pow`: an expansion in the powers of a
   function tending to `0` gives the limit `f → a 0`.
@@ -307,6 +308,15 @@ theorem tendsto_coeff_zero_of_pow {w : α → 𝕜}
     Tendsto f l (𝓝 (a 0)) := by
   have h := (hf.isBigO 1).trans_tendsto (by simpa using hw)
   simpa using h.add_const (a 0)
+
+/-- **Shift of the index.** If the coefficient `a 0` vanishes and `φ 1 = O(φ 0)`, an expansion in
+the scale `φ 1, φ 2, …` with the coefficients `a 1, a 2, …` is one in the scale `φ 0, φ 1, …` with
+the coefficients `a 0, a 1, …`. -/
+theorem of_succ (h₀ : a 0 = 0) (hφ : φ 1 =O[l] φ 0)
+    (hf : HasAsymptoticExpansion l (fun n => φ (n + 1)) (fun n => a (n + 1)) f) :
+    HasAsymptoticExpansion l φ a f
+  | 0 => by simpa using (hf.isBigO 0).trans (by simpa using hφ)
+  | N + 1 => (hf.isBigO N).congr_left fun x => by rw [sum_range_succ', h₀, smul_zero, add_zero]
 
 /-- `-f` has the coefficients `-a` iff `f` has the coefficients `a`. -/
 @[simp]
