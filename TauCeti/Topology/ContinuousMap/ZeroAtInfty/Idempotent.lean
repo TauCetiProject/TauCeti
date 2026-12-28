@@ -9,7 +9,7 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Ring.Basic
-import TauCeti.Topology.Algebra.Ring.Idempotent
+import TauCeti.Analysis.Normed.Ring.Idempotent
 
 /-!
 # Idempotent matrices over functions vanishing at infinity

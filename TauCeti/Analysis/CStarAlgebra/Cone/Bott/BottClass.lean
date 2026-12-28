@@ -13,6 +13,7 @@ import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Analysis.CStarAlgebra.Cone.RotationLift
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Unital
 import TauCeti.Analysis.Matrix.ProjectionKZero.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Idempotent
 
 /-!
@@ -157,9 +158,7 @@ private theorem upper_eq_lower_mul_shear {s t : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1
     upper (Complex.exp (2 * π * Complex.I * t)) s =
       lower (Complex.exp (2 * π * Complex.I * t)) s *
         shear 1 ⟨tan (π * (s - 2⁻¹)), tan (π * (t - 2⁻¹))⟩ := by
-  have hpos {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) : 0 < sin (π * x) :=
-    sin_pos_of_pos_of_lt_pi (mul_pos pi_pos hx.1) (mul_lt_of_lt_one_right pi_pos hx.2)
-  have hs0 := hpos hs
+  have hs0 := sin_pi_mul_pos_of_pos_of_lt_one hs.1 hs.2
   have hsqrt : √(1 + tan (π * (s - 2⁻¹)) ^ 2) = (sin (π * s))⁻¹ := by
     have h : cos (π * (s - 2⁻¹)) = sin (π * s) := by
       rw [show π * (s - 2⁻¹) = π * s - π / 2 by ring, cos_sub_pi_div_two]
@@ -178,7 +177,7 @@ private theorem upper_eq_lower_mul_shear {s t : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1
   rw [hsin] at hs0
   have hS : (sin (π * s / 2) : ℂ) ≠ 0 := by norm_cast; rintro h; simp [h] at hs0
   have hC : (cos (π * s / 2) : ℂ) ≠ 0 := by norm_cast; rintro h; simp [h] at hs0
-  have hT : (sin (π * t) : ℂ) ≠ 0 := mod_cast (hpos ht).ne'
+  have hT : (sin (π * t) : ℂ) ≠ 0 := mod_cast (sin_pi_mul_pos_of_pos_of_lt_one ht.1 ht.2).ne'
   rw [shear, Complex.mk_eq_add_mul_I]
   simp only [hsqrt, one_mul]
   simp only [tan_pi_mul_sub_half, hsin, hcos, hexp, upper, lower]
@@ -231,8 +230,8 @@ private theorem fst_add_toCone_apply {ψ : C₀(ℂ, ℂ) →⋆ₙₐ[ℂ] CSta
     simp [hc, hψ]
   · have hc (f : CStarSuspension (CStarSuspension ℂ)) :
         CStarSuspension.toCone f ⟨1, hs0, hs1⟩ = 0 := CStarSuspension.toCone_apply_one f
-    have hp : (unitizationBottProjection i j).fst = (!![1, 0; 0, 0] : Matrix _ _ ℂ) i j :=
-      congr_fun₂ unitizationBottProjection_map_fst i j
+    have hp : (unitizationBottProjection i j).fst = (!![1, 0; 0, 0] : Matrix _ _ ℂ) i j := by
+      rw [← unitizationBottProjection_map_fst, Matrix.map_apply]
     rw [hc, _root_.zero_apply, add_zero, hp]
     have hwt := hw t
     rw [Complex.star_def] at hwt
@@ -253,8 +252,8 @@ private theorem map_toCone_eq_rotationLift
       CStarCone.rotationLift b * fromBlocks 1 0 0 0 * star (CStarCone.rotationLift b) := by
   have e0 : (finSumFinEquiv (Sum.inl (0 : Fin 1) : Fin 1 ⊕ Fin 1) : Fin 2) = 0 := by decide
   have e1 : (finSumFinEquiv (Sum.inr (0 : Fin 1) : Fin 1 ⊕ Fin 1) : Fin 2) = 1 := by decide
-  have hfst (i j) : (unitizationBottProjection i j).fst = (!![1, 0; 0, 0] : Matrix _ _ ℂ) i j :=
-    congr_fun₂ unitizationBottProjection_map_fst i j
+  have hfst (i j) : (unitizationBottProjection i j).fst = (!![1, 0; 0, 0] : Matrix _ _ ℂ) i j := by
+    rw [← unitizationBottProjection_map_fst, Matrix.map_apply]
   have : Nonempty (Ioc (0 : ℝ) 1) := ⟨1⟩
   refine ZeroAtInftyContinuousMap.matrix_unitization_ext fun s ↦ ?_
   rw [CStarCone.rotationLift_conj_map_eval]
@@ -324,7 +323,9 @@ theorem UnitizationKZero.mapEquiv_doubleSuspensionEquiv_projectionClass_one :
       (doubleSuspensionEquiv ℂ (projectionClass ℂ (.one ℂ))) = bottClass := by
   rw [← AddEquiv.eq_symm_apply, mapEquiv_symm_apply, ← map_comp_shearOne]
   refine doubleSuspensionEquiv_projectionClass_one fun f s t ↦ ?_
-  exact (CStarSuspension.doubleEquivComplex_symm_apply _ s t).trans (by simp [shearOne])
+  rw [NonUnitalStarAlgHom.comp_apply, StarAlgEquiv.toNonUnitalStarAlgHom_apply,
+    CStarSuspension.doubleEquivComplex_symm_apply]
+  simp [shearOne]
 
 /-! ## The K-theory of the plane -/
 

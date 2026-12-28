@@ -11,7 +11,7 @@ public import Mathlib.Topology.UnitInterval
 public import TauCeti.Topology.ContinuousMap.Star
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star
 import Mathlib.Topology.Path
-import TauCeti.Topology.Algebra.Ring.Idempotent
+import TauCeti.Analysis.Normed.Ring.Idempotent
 
 /-!
 # Path algebras, homotopies of `⋆`-homomorphisms, and contractible C⋆-algebras

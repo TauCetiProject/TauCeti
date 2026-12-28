@@ -68,8 +68,8 @@ followed by the inverse of the Bott isomorphism. -/
 theorem doubleSuspensionEquiv_symm_apply
     (x : UnitizationKZero ℂ (CStarSuspension (CStarSuspension A))) :
     (doubleSuspensionEquiv A).symm x =
-      (bottEquiv A).symm ((UnitizationKOne.suspensionEquiv (CStarSuspension A)).symm x) :=
-  AddEquiv.symm_trans_apply _ _ x
+      (bottEquiv A).symm ((UnitizationKOne.suspensionEquiv (CStarSuspension A)).symm x) := by
+  rw [doubleSuspensionEquiv, AddEquiv.symm_trans_apply]
 
 /-- **The isomorphism `K₀(A) ≃ K₀(S²A)` is natural** in `A`. -/
 theorem doubleSuspensionEquiv_map (φ : A →⋆ₙₐ[ℂ] B) (x : UnitizationKZero ℂ A) :
@@ -103,8 +103,8 @@ inverse of the index map of the cone extension of `A`. -/
 theorem doubleSuspensionEquiv_symm_apply
     (x : Additive (UnitizationKOne ℂ (CStarSuspension (CStarSuspension A)))) :
     (doubleSuspensionEquiv A).symm x =
-      (suspensionEquiv A).symm ((UnitizationKZero.bottEquiv (CStarSuspension A)).symm x) :=
-  AddEquiv.symm_trans_apply _ _ x
+      (suspensionEquiv A).symm ((UnitizationKZero.bottEquiv (CStarSuspension A)).symm x) := by
+  rw [doubleSuspensionEquiv, AddEquiv.symm_trans_apply]
 
 /-- **The isomorphism `K₁(A) ≃ K₁(S²A)` is natural** in `A`. -/
 theorem doubleSuspensionEquiv_map (φ : A →⋆ₙₐ[ℂ] B) (x : UnitizationKOne ℂ A) :
