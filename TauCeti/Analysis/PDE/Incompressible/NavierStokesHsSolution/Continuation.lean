@@ -110,8 +110,7 @@ theorem piecewise (hu : IsNavierStokesHsSolution hs ν a b u p)
   · -- On `[a, c] ⊆ [a, b]` the concatenation is `(u, p)`.
     exact (hu.mono le_rfl hcb).congr (fun t ht ↦ (piecewise_eq_of_mem _ _ _ (ht.2.trans hcb)).symm)
       fun t ht ↦ (piecewise_eq_of_mem _ _ _ (ht.2.trans hcb)).symm
-  have hbl : b ∈ Icc a b := right_mem_Icc.2 hab.le
-  have hbr : b ∈ Icc b c := left_mem_Icc.2 hbc.le
+  obtain ⟨hbl, hbr⟩ : b ∈ Icc a b ∧ b ∈ Icc b c := ⟨right_mem_Icc.2 hab.le, left_mem_Icc.2 hbc.le⟩
   obtain ⟨w₁, w₁', n₁, hw₁, hw₁', hd₁, hu₁, hn₁, heq₁⟩ := hu.exists_hasDerivWithinAt
   obtain ⟨w₂, w₂', n₂, hw₂, hw₂', hd₂, hv₂, hn₂, heq₂⟩ := hv.exists_hasDerivWithinAt
   -- The lifts of the velocity agree at time `b`.
@@ -119,13 +118,16 @@ theorem piecewise (hu : IsNavierStokesHsSolution hs ν a b u p)
     (ZeroAtInftyContinuousMap.ext fun x ↦ by rw [hu₁ b hbl, hv₂ b hbr, huv])
   -- So do their time derivatives: both are solenoidal, and they differ by a pressure gradient.
   have hw' : w₁' b = w₂' b := by
-    have hgrad := lerayProjectionCLM_sub_eq_zero (by linarith) (hu.differentiable b hbl)
-      (hv.differentiable b hbr) (hn₁ b hbl) (huv ▸ hn₂ b hbr)
+    have hgrad := sub_eq_zero.1 <| (map_sub _ _ _).symm.trans <| lerayProjectionCLM_sub_eq_zero
+      (by linarith) (hu.differentiable b hbl) (hv.differentiable b hbr) (hn₁ b hbl)
+      (huv ▸ hn₂ b hbr)
     rw [← hu.lerayProjectionCLM_eq_self_of_hasDerivWithinAt hab hu₁ hbl (hd₁ b hbl),
       ← hv.lerayProjectionCLM_eq_self_of_hasDerivWithinAt hbc hv₂ hbr (hd₂ b hbr),
-      heq₁ b hbl, heq₂ b hbr, hw, map_add, map_add, lerayProjectionCLM_inclusion,
-      lerayProjectionCLM_inclusion, sub_eq_zero.1 ((map_sub _ _ _).symm.trans hgrad)]
-  -- The concatenated lift and its derivative agree with those of `v` on `[b, c]`.
+      heq₁ b hbl, heq₂ b hbr, hw]
+    simp only [map_add, lerayProjectionCLM_inclusion, hgrad]
+  -- The concatenated lift and its derivative agree with those of `u` and `v` on each piece.
+  have hW₁ := (piecewise_eqOn (s := Iic b) w₁ w₂).mono (Icc_subset_Iic_self (a := a))
+  have hW₁' := (piecewise_eqOn (s := Iic b) w₁' w₂').mono (Icc_subset_Iic_self (a := a))
   have hW : EqOn ((Iic b).piecewise w₁ w₂) w₂ (Icc b c) :=
     (eqOn_piecewise _).2 ⟨fun t ht ↦ by rw [le_antisymm ht.2 ht.1.1, hw], eqOn_refl _ _⟩
   have hW' : EqOn ((Iic b).piecewise w₁' w₂') w₂' (Icc b c) :=
@@ -133,27 +135,27 @@ theorem piecewise (hu : IsNavierStokesHsSolution hs ν a b u p)
   refine ⟨⟨(Iic b).piecewise w₁ w₂, (Iic b).piecewise w₁' w₂', (Iic b).piecewise n₁ n₂, ?_, ?_,
     fun t ht ↦ ?_, fun t ht x ↦ ?_, fun t ht x ↦ ?_, fun t ht ↦ ?_⟩, fun t ht ↦ ?_, fun t ht ↦ ?_⟩
   · rw [← Icc_union_Icc_eq_Icc hab.le hbc.le]
-    exact (hw₁.congr fun t ht ↦ piecewise_eq_of_mem _ _ _ ht.2).union_of_isClosed
-      (hw₂.congr hW) isClosed_Icc isClosed_Icc
+    exact (hw₁.congr hW₁).union_of_isClosed (hw₂.congr hW) isClosed_Icc isClosed_Icc
   · rw [← Icc_union_Icc_eq_Icc hab.le hbc.le]
-    exact (hw₁'.congr fun t ht ↦ piecewise_eq_of_mem _ _ _ ht.2).union_of_isClosed
-      (hw₂'.congr hW') isClosed_Icc isClosed_Icc
+    exact (hw₁'.congr hW₁').union_of_isClosed (hw₂'.congr hW') isClosed_Icc isClosed_Icc
   · refine hasDerivWithinAt_Icc_of_Icc_of_Icc (b := b) (fun ht ↦ ?_) (fun ht ↦ ?_) ht
-    · rw [piecewise_eq_of_mem _ _ _ ht.2]
-      exact (hd₁ t ht).congr (fun τ hτ ↦ by rw [piecewise_eq_of_mem _ _ _ hτ.2])
-        (by rw [piecewise_eq_of_mem _ _ _ ht.2])
+    · rw [hW₁' ht]
+      exact (hd₁ t ht).congr (fun τ hτ ↦ by rw [hW₁ hτ]) (by rw [hW₁ ht])
     · rw [hW' ht]
       exact (hd₂ t ht).congr (fun τ hτ ↦ by rw [hW hτ]) (by rw [hW ht])
-  all_goals rcases le_or_gt t b with htb | htb
-  all_goals first
-    | simp only [piecewise_eq_of_mem _ _ _ (mem_Iic.2 htb)]
-    | simp only [piecewise_eq_of_notMem _ _ _ (notMem_Iic.2 htb)]
-  all_goals first
-    | have ht : t ∈ Icc a b := ⟨ht.1, htb⟩
-    | have ht : t ∈ Icc b c := ⟨htb.le, ht.2⟩
-  exacts [hu₁ t ht x, hv₂ t ht x, hn₁ t ht x, hn₂ t ht x, heq₁ t ht, heq₂ t ht,
-    hu.trace_fderiv_eq_zero t ht, hv.trace_fderiv_eq_zero t ht, hu.differentiable t ht,
-    hv.differentiable t ht]
+  -- The remaining fields hold at each time by the corresponding field of `(u, p)` or `(v, q)`.
+  all_goals obtain ⟨htb, ht⟩ | ⟨htb, ht⟩ : t ∈ Iic b ∧ t ∈ Icc a b ∨ t ∉ Iic b ∧ t ∈ Icc b c :=
+    (le_or_gt t b).imp (fun htb ↦ ⟨htb, ht.1, htb⟩) fun htb ↦ ⟨htb.not_ge, htb.le, ht.2⟩
+  · simpa only [piecewise_eq_of_mem _ _ _ htb] using hu₁ t ht x
+  · simpa only [piecewise_eq_of_notMem _ _ _ htb] using hv₂ t ht x
+  · simpa only [piecewise_eq_of_mem _ _ _ htb] using hn₁ t ht x
+  · simpa only [piecewise_eq_of_notMem _ _ _ htb] using hn₂ t ht x
+  · simpa only [piecewise_eq_of_mem _ _ _ htb] using heq₁ t ht
+  · simpa only [piecewise_eq_of_notMem _ _ _ htb] using heq₂ t ht
+  · simpa only [piecewise_eq_of_mem _ _ _ htb] using hu.trace_fderiv_eq_zero t ht
+  · simpa only [piecewise_eq_of_notMem _ _ _ htb] using hv.trace_fderiv_eq_zero t ht
+  · simpa only [piecewise_eq_of_mem _ _ _ htb] using hu.differentiable t ht
+  · simpa only [piecewise_eq_of_notMem _ _ _ htb] using hv.differentiable t ht
 
 end IsNavierStokesHsSolution
 
