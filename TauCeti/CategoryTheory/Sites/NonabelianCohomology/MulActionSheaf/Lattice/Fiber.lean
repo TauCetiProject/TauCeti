@@ -121,6 +121,7 @@ lemma mem_sdiv_carrier_iff {h : j ≫ i = i'} {L : Lattice i' X U} {p : X.sheaf.
 def smulSection (h : j ≫ i = i')
     (M : Lattice j ((Torsor.toMulActionSheaf K).obj (Torsor.trivial K)) U)
     (p : X.sheaf.obj.obj (op U)) : Lattice i' X U where
+  -- As in `sdiv`, the binders `k` below read the sections of `Torsor.trivial K` as those of `K`.
   carrier V f := {q | ∃ k : K.obj.obj (op V), k ∈ M.carrier f ∧
     i.hom.app (op V) k • X.sheaf.obj.map f.op p = q}
   map_mem := by

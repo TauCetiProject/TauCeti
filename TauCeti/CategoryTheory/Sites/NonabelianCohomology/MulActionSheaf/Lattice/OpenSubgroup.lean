@@ -72,8 +72,12 @@ private def latticeSheafSubgroupOfIso {H' H : Subgroup G} (h : H' ≤ H) :
             (TauCeti.ContinuousMonoidHom.subgroupInclusion h) =
           (yonedaGrpSheafIso (hF _) (hF _) (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm).hom ≫
             yonedaGrpSheafSubgroupSubtype hF (H'.subgroupOf H) := by
-        rw [yonedaGrpSheafIso_hom, ← yonedaGrpSheafMap_comp]
-        congr 1
+        have hφ : TauCeti.ContinuousMonoidHom.subgroupInclusion h =
+            (TauCeti.ContinuousMonoidHom.subgroupSubtype (H'.subgroupOf H)).comp
+              (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm.toContinuousMonoidHom := by
+          ext x
+          simp
+        rw [yonedaGrpSheafIso_hom, ← yonedaGrpSheafMap_comp, ← hφ]
       rw [← comp_hom_app_apply (yonedaGrpSheafIso _ _ _).hom, ← hk]
       -- The identity of the sheaf acts as the identity on sections, by definition.
       rfl
@@ -163,6 +167,7 @@ theorem card_levelTowerFiber [ConnectedSpace (F.obj U)] (p : X.sheaf.obj.obj (op
     Nat.card (LevelTowerFiber.{max w w'} ((yonedaGrpSheafSubgroupLevels hF hmono).map hj) p) =
       (H j).relIndex (H j') := by
   have : DiscreteTopology (H j' ⧸ (H j).subgroupOf (H j')) := QuotientGroup.discreteTopology hH
+  rw [Subgroup.relIndex, Subgroup.index_eq_card]
   exact Nat.card_congr ((levelTowerFiberEquivContinuousMap hF hmono hj hH p).trans
     (TotallyDisconnectedSpace.continuousMapEquivOfConnectedSpace _ _))
 

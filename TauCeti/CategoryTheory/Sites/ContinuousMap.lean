@@ -264,7 +264,8 @@ monomorphism. -/
 instance mono_yonedaGrpSheafMap_subgroupInclusion {H H' : Subgroup G} (h : H ≤ H')
     (h₁ : Presheaf.IsSheaf J (yonedaPresheaf F H)) (h₂ : Presheaf.IsSheaf J (yonedaPresheaf F H')) :
     Mono (yonedaGrpSheafMap h₁ h₂ (ContinuousMonoidHom.subgroupInclusion h)) :=
-  mono_yonedaGrpSheafMap _ _ (Subgroup.inclusion_injective h)
+  mono_yonedaGrpSheafMap _ _ fun x y hxy ↦ Subgroup.inclusion_injective h <| by
+    simpa only [ContinuousMonoidHom.subgroupInclusion_apply] using hxy
 
 /-- A monotone family of subgroups `H j` of `G`, as a functor to the monomorphisms to
 `X ↦ C(F X, G)`. -/

@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Sites.ContinuousMap
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Connecting
 import TauCeti.CategoryTheory.Sites.EpiMono
-import TauCeti.CategoryTheory.Sites.Limits
 import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 
 /-!
@@ -50,7 +49,9 @@ theorem isGroupExtension_yonedaGrpSheafMap_subgroupInclusion {H' H : Subgroup G}
       (yonedaGrpSheafMap h₂ h₃ (QuotientTopGroup.mk (H'.subgroupOf H))) where
   injective _ := injective_app_of_mono _ _
   range_eq_ker U := by
-    -- On sections, the morphisms are postcomposition with the inclusion and with the projection.
+    -- The sections are, by the exposed definition of `yonedaGrpSheaf`, continuous maps with the
+    -- pointwise group structure. The morphisms are postcomposition with the inclusion and with the
+    -- projection.
     have hker (k : C(F.obj U.unop, H)) :
         (yonedaGrpSheafMap h₂ h₃ (QuotientTopGroup.mk (H'.subgroupOf H))).hom.app U k = 1 ↔
           ∀ x, (k x : G) ∈ H' :=
@@ -60,12 +61,17 @@ theorem isGroupExtension_yonedaGrpSheafMap_subgroupInclusion {H' H : Subgroup G}
             (QuotientGroup.eq_one_iff _).trans Subgroup.mem_subgroupOf
     refine SetLike.ext fun k ↦ MonoidHom.mem_range.trans <| Iff.trans ?_ <|
       (hker k).symm.trans MonoidHom.mem_ker.symm
+    have hincl (k' : C(F.obj U.unop, H')) (x : F.obj U.unop) :
+        (DFunLike.coe (F := C(F.obj U.unop, H)) ((yonedaGrpSheafMap h₁ h₂
+          (ContinuousMonoidHom.subgroupInclusion h)).hom.app U k') x : G) = k' x := by
+      rw [yonedaGrpSheafMap_hom_app_apply, ContinuousMonoidHom.subgroupInclusion_apply,
+        Subgroup.coe_inclusion]
     refine ⟨?_, fun hk ↦ ⟨(⟨fun x ↦ ⟨_, hk x⟩, by fun_prop⟩ : C(F.obj U.unop, H')),
-      ContinuousMap.ext fun x ↦ yonedaGrpSheafMap_hom_app_apply _ _ _ U _ x⟩⟩
+      ContinuousMap.ext fun x ↦ Subtype.ext (hincl _ x)⟩⟩
     rintro ⟨k' : C(F.obj U.unop, H'), rfl⟩ x
-    exact (congrArg (fun y : H ↦ (y : G) ∈ H') (yonedaGrpSheafMap_hom_app_apply h₁ h₂
-      (ContinuousMonoidHom.subgroupInclusion h) U k' x)).mpr (k' x).property
+    exact Set.mem_of_eq_of_mem (hincl k' x) (k' x).property
   isLocallySurjective := Presheaf.isLocallySurjective_of_surjective J _ fun U φ ↦ by
+    -- As above, sections are continuous maps, and `k⁻¹` is the pointwise inverse.
     obtain ⟨k, rfl⟩ := invCoset_surjective hH φ
     exact ⟨(k⁻¹ : C(F.obj U.unop, H)), ContinuousMap.ext fun x ↦
       (yonedaGrpSheafMap_hom_app_apply _ _ _ U _ x).trans <|
