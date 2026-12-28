@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Star.PartialIsometry
 public import TauCeti.Data.Fin.Sum
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # Block-diagonal embeddings of unitary, special unitary and special orthogonal groups
@@ -63,6 +64,9 @@ conjugates `diag(1, 0)` to `diag(vv⋆, 1 - v⋆v)`
 * `Matrix.fromBlocks_zero_zero_mem_unitary_iff`,
   `Matrix.reindex_fromBlocks_zero_zero_mem_unitary_iff`: `diag(A, B)`, possibly reindexed,
   is unitary exactly when both `A` and `B` are.
+* `Matrix.mem_unitary_of_map_eq_fromBlocks`, `Matrix.map_mul_fromBlocks_mul_star`: if a star ring
+  homomorphism maps the entries of a unitary `W` to those of `diag(u, v)`, then `u` is unitary, and
+  `W diag(1, 0) W⋆` is mapped to `diag(1, 0)`.
 * `Matrix.blockDiagonal_mem_unitary_iff`: the block-diagonal matrix of a family of square blocks
   is unitary exactly when every block is.
 * `IsStarPartialIsometry.fromBlocks_mem_unitary`,
@@ -102,11 +106,15 @@ theorem blockDiagonal_mem_unitary_iff {m o : Type*} [Fintype m] [DecidableEq m] 
     ← blockDiagonal_mul, ← blockDiagonal_one, blockDiagonal_inj, funext_iff, Pi.one_apply,
     forall_and]
 
-end Semiring
-
-section Ring
-
-variable {α : Type*} [Ring α] [StarRing α]
+/-- If a star ring homomorphism `f` maps the entries of `W` to those of `diag(u, v)`, where `u` is
+unitary, then it maps the entries of `W diag(1, 0) W⋆` to those of `diag(1, 0)`. -/
+theorem map_mul_fromBlocks_mul_star {R F l n : Type*} [Semiring R] [StarRing R] [FunLike F R α]
+    [RingHomClass F R α] [StarHomClass F R α] [Fintype l] [DecidableEq l] [Fintype n] {f : F}
+    {W : Matrix (l ⊕ n) (l ⊕ n) R} {u : Matrix l l α} {v : Matrix n n α}
+    (hu : u ∈ unitary (Matrix l l α)) (hW : W.map f = fromBlocks u 0 0 v) :
+    (W * fromBlocks 1 0 0 0 * star W).map f = fromBlocks 1 0 0 0 := by
+  rw [Matrix.map_mul, Matrix.map_mul, star_map, hW]
+  simp [star_fromBlocks, fromBlocks_map, fromBlocks_multiply, Unitary.mul_star_self_of_mem hu]
 
 /-- The block-diagonal matrix `diag(A, B)` is unitary exactly when both blocks are unitary. -/
 theorem fromBlocks_zero_zero_mem_unitary_iff {l n : Type*} [Fintype l] [DecidableEq l]
@@ -118,6 +126,17 @@ theorem fromBlocks_zero_zero_mem_unitary_iff {l n : Type*} [Fintype l] [Decidabl
     ← fromBlocks_one, fromBlocks_inj, true_and]
   exact and_and_and_comm
 
+/-- If a star ring homomorphism `f` maps the entries of a unitary matrix `W` to those of
+`diag(u, v)`, then `u` is unitary. -/
+theorem mem_unitary_of_map_eq_fromBlocks {R F l n : Type*} [Semiring R] [StarRing R]
+    [FunLike F R α] [RingHomClass F R α] [StarHomClass F R α] [Fintype l] [DecidableEq l]
+    [Fintype n] [DecidableEq n] {f : F} {W : Matrix (l ⊕ n) (l ⊕ n) R}
+    (hW : W ∈ unitary (Matrix (l ⊕ n) (l ⊕ n) R)) {u : Matrix l l α} {v : Matrix n n α}
+    (hWu : W.map f = fromBlocks u 0 0 v) : u ∈ unitary (Matrix l l α) := by
+  have h := map_mem_unitary (f : R →+* α) (map_star f) hW
+  rw [RingHom.coe_coe, hWu] at h
+  exact (fromBlocks_zero_zero_mem_unitary_iff.1 h).1
+
 /-- A reindexed block-diagonal matrix `diag(A, B)` is unitary exactly when both blocks are
 unitary. -/
 theorem reindex_fromBlocks_zero_zero_mem_unitary_iff {l n p : Type*} [Fintype l]
@@ -126,6 +145,12 @@ theorem reindex_fromBlocks_zero_zero_mem_unitary_iff {l n p : Type*} [Fintype l]
     reindex e e (fromBlocks A 0 0 B) ∈ unitary (Matrix p p α) ↔
       A ∈ unitary (Matrix l l α) ∧ B ∈ unitary (Matrix n n α) := by
   rw [reindex_apply, submatrix_equiv_mem_unitary, fromBlocks_zero_zero_mem_unitary_iff]
+
+end Semiring
+
+section Ring
+
+variable {α : Type*} [Ring α] [StarRing α]
 
 section PartialIsometry
 

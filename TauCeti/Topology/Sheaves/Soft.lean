@@ -21,9 +21,9 @@ import TauCeti.Topology.Sheaves.Presheaf
 
 A sheaf of abelian groups `F` on a topological space `X` is *soft* (`TopCat.Sheaf.IsSoft`) if every
 section of `F` over an open neighbourhood of a closed set `S` agrees, on some smaller open
-neighbourhood of `S`, with a global section. On a paracompact space this is Demailly's condition
-that global sections map onto the sections over `S` (Demailly, Chapter IV, Definition (4.9)).
-Softness passes to retracts and to isomorphic sheaves (`TopCat.Sheaf.IsSoft.of_retract`,
+neighbourhood of `S`, with a global section. On a paracompact Hausdorff space this is Demailly's
+condition that global sections map onto the sections over `S` (Demailly, Chapter IV, Definition
+(4.9)). Softness passes to retracts and to isomorphic sheaves (`TopCat.Sheaf.IsSoft.of_retract`,
 `TopCat.Sheaf.IsSoft.of_iso`).
 
 Flasque sheaves are soft (`TopCat.Sheaf.isSoft_of_isFlasque`; Demailly, Chapter IV,

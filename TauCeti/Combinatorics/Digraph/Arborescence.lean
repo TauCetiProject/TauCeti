@@ -44,6 +44,8 @@ directed matrix-tree theorem.
   arborescence, so a loop is never one of its arcs.
 * `TauCeti.isArborescence_of_forall_lt`: a parent function fixing the root and strictly
   decreasing a natural-valued height at every other vertex is an arborescence.
+* `TauCeti.IsArborescence.update_update`: the root of an arborescence can be moved to any vertex
+  `r'`, by letting `r'` be the parent of the old root.
 * `TauCeti.exists_isArborescence_of_reflTransGen`: if every vertex reaches the root along a
   relation, a parent function can be chosen along that relation to form an arborescence.
 * `TauCeti.IsArborescence.reflTransGen`: conversely, if every arc of an arborescence lies in a
@@ -149,6 +151,26 @@ theorem isArborescence_of_forall_lt {d : V → ℕ} (hr : p r = r)
     · exact ⟨0, hv⟩
     · obtain ⟨k, hk⟩ := ih (d (p v)) (hn ▸ hd v hv) (p v) rfl
       exact ⟨k + 1, by rw [iterate_succ_apply, hk]⟩
+
+/-- **Moving the root of an arborescence.** From an arborescence converging to `r`, letting `r'` be
+the parent of `r` and fixing `r'` gives an arborescence converging to `r'`. Every other vertex keeps
+its parent. -/
+theorem IsArborescence.update_update [DecidableEq V] (hp : IsArborescence r p) (r' : V) :
+    IsArborescence r' (update (update p r r') r' r') := by
+  refine ⟨update_self .., fun v ↦ ?_⟩
+  obtain ⟨k, hk⟩ := hp.exists_iterate_eq v
+  induction k generalizing v with
+  | zero =>
+    obtain rfl : v = r := hk
+    refine ⟨1, ?_⟩
+    rcases eq_or_ne v r' with rfl | hv <;> simp [*]
+  | succ k ih =>
+    rcases eq_or_ne v r' with rfl | hv'
+    · exact ⟨0, rfl⟩
+    rcases eq_or_ne v r with rfl | hv
+    · exact ⟨1, by simp [hv']⟩
+    obtain ⟨m, hm⟩ := ih (p v) (by rwa [← iterate_succ_apply])
+    exact ⟨m + 1, by simpa [iterate_succ_apply, hv, hv'] using hm⟩
 
 /-- If every arc `v → p v` of an arborescence converging to `r` lies in a relation `s`, then
 every vertex reaches `r` along `s`. -/

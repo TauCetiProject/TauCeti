@@ -45,7 +45,7 @@ give the integral over the fibres of `w`.
 
 ## References
 
-* L. Simon, *Introduction to Geometric Measure Theory*, Chapter 6, §5 (slicing).
+* L. Simon, *Introduction to Geometric Measure Theory*, Chapter 6, §4 (slicing).
 -/
 
 public section

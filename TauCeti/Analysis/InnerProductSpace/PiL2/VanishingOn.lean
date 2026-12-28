@@ -18,6 +18,9 @@ For a set `s` of coordinates, `EuclideanSpace.vanishingOn 𝕜 s` is the subspac
 * `EuclideanSpace.orthogonal_vanishingOn`: its orthogonal complement consists of the vectors
   vanishing outside `s`.
 * `EuclideanSpace.finrank_vanishingOn`: for a finset `s` it has dimension `card ι - #s`.
+* `EuclideanSpace.sum_ite_mul_sq_eq_neg_norm_sq`: on the vectors of `ℝⁿ` vanishing from the
+  coordinate `k` onwards, the diagonal quadratic form with coefficient `-1` on the first `k`
+  coordinates and `1` on the others is minus the square of the norm.
 -/
 
 public section
@@ -76,5 +79,17 @@ theorem finrank_vanishingOn (s : Finset ι) :
   rw [hker, hrange, finrank_top, Module.finrank_fintype_fun_eq_card, Fintype.card_coe,
     finrank_euclideanSpace] at this
   omega
+
+/-- On the real vectors whose coordinates from `k` onwards vanish, the diagonal quadratic form with
+coefficient `-1` on the first `k` coordinates and `1` on the others is minus the square of the
+norm. -/
+theorem sum_ite_mul_sq_eq_neg_norm_sq {n k : ℕ} {v : EuclideanSpace ℝ (Fin n)}
+    (hv : ∀ j : Fin n, k ≤ j.val → v j = 0) :
+    ∑ i, (if i.val < k then -1 else 1) * v i ^ 2 = -‖v‖ ^ 2 := by
+  rw [EuclideanSpace.real_norm_sq_eq, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  split_ifs with h
+  · ring
+  · simp [hv i (not_lt.1 h)]
 
 end EuclideanSpace

@@ -38,12 +38,13 @@ theorem linearMap_mem_smul_top_iff (hr : IsSMulRegular N r) {f : M →ₗ[A] N} 
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨g, rfl⟩ m
     exact ⟨g m, (LinearMap.smul_apply r g m).symm⟩
-  · -- The quotients `f m / r` depend linearly on `m`, because multiplication by `r` is injective.
-    choose w hw using h
-    refine ⟨{ toFun := w, map_add' := fun m m' ↦ hr ?_, map_smul' := fun a m ↦ hr ?_ },
-      LinearMap.ext hw⟩
-    · simp only [smul_add, hw, map_add]
-    · simp only [RingHom.id_apply, hw, map_smul, ← smul_comm a r]
+  · -- The quotient map `m ↦ f m / r` is `f` followed by the inverse of `N ≃ r • N`.
+    have := SMulCommClass.symm A R N
+    let e := Submodule.smulTopEquiv (R := A) hr
+    let f' := f.codRestrict (r • ⊤ : Submodule A N) fun m ↦
+      Submodule.mem_smul_top_iff_exists.2 (h m)
+    exact ⟨e.symm ∘ₗ f', LinearMap.ext fun m ↦ (Submodule.coe_smulTopEquiv_apply hr _).symm.trans
+      (congrArg Subtype.val (e.apply_symm_apply (f' m)))⟩
 
 /-- If `r` is regular on `N`, an `A`-linear map `M → N` lies in `(r)ⁿ • Hom(M, N)` exactly when all
 its values lie in `(r)ⁿ • N`. -/

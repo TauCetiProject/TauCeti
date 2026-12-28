@@ -171,7 +171,7 @@ private theorem exists_lp_eq_rieszDerivBlock_and_forall_hasSum (φ : ContDiffBum
   obtain ⟨f, hf, hfn⟩ := h u
   simp only [sub_self, zero_mul, Real.rpow_zero, Complex.ofReal_one, one_smul] at hf
   refine ⟨f, hfn, hf, fun g hg ↦ exists_toDistr_eq_and_rieszDeriv_eq_of_hasSum
-    (HomogeneousBesovSpace.realization_mem hs u) (fun j ↦ ?_) hg⟩
+    (HomogeneousBesovSpace.realization_mem hs u φ) (fun j ↦ ?_) hg⟩
   -- The Riesz derivatives of the blocks do not see the difference of `u` and its realisation.
   rw [hf]
   refine (hasSum_rieszDerivBlock_homogeneousLittlewoodPaleyBlock φ s j _).unique ?_
@@ -311,7 +311,7 @@ theorem mk_toHomogeneousBesovSpaceTwo_ofHomogeneousBesovSpaceTwo
     SeparationQuotient.mk (toHomogeneousBesovSpaceTwo G φ s (ofHomogeneousBesovSpaceTwo G φ hs u)) =
       SeparationQuotient.mk u := by
   rw [SeparationQuotient.mk_eq_mk, ← HomogeneousBesovSpace.realization_eq_realization_iff hs,
-    HomogeneousBesovSpace.realization_eq_toDistr hs]
+    HomogeneousBesovSpace.realization_eq_toDistr (φ' := φ) hs]
   · simp only [toDistr_toHomogeneousBesovSpaceTwo, toDistr_ofHomogeneousBesovSpaceTwo]
   · simp only [toDistr_toHomogeneousBesovSpaceTwo, toDistr_ofHomogeneousBesovSpaceTwo,
       HomogeneousBesovSpace.realization_mem]
@@ -323,7 +323,7 @@ theorem ofHomogeneousBesovSpaceTwo_toHomogeneousBesovSpaceTwo
     (u : HomogeneousSobolevSpace G φ s 2) :
     ofHomogeneousBesovSpaceTwo G φ hs (toHomogeneousBesovSpaceTwo G φ s u) = u := by
   refine ext ?_
-  rw [toDistr_ofHomogeneousBesovSpaceTwo, HomogeneousBesovSpace.realization_eq_toDistr hs,
+  rw [toDistr_ofHomogeneousBesovSpaceTwo, HomogeneousBesovSpace.realization_eq_toDistr (φ' := φ) hs,
     toDistr_toHomogeneousBesovSpaceTwo]
   rw [toDistr_toHomogeneousBesovSpaceTwo]
   exact u.mem_vanishingAtLowFrequencies_toDistr

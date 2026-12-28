@@ -38,7 +38,9 @@ hyperplanes `lu = lu (u zu)` and `lv = lv (v zv)` where `w_R` does
 * **Uniform invertibility.** So if `lu (ζ_u zu) ≠ 0` and `lv (ζ_v zv) ≠ 0`, the operator
   `(D_{w_R}, neck constraints)` onto `L^q × ℝ²` has an inverse bounded independently of `R`
   (`exists_eventually_exists_inverse_floerSobolevOperator_preglue_prod_neckConstraint`, in the
-  namespace `TauCeti.SymplecticForm`).
+  namespace `TauCeti.SymplecticForm`). In particular this holds when `lu (∂s u zu) ≠ 0` and
+  `lv (∂s v zv) ≠ 0`, for the kernel elements `∂s u` and `∂s v`
+  (`exists_eventually_exists_inverse_floerSobolevOperator_preglue_prod_neckConstraint_of_fderiv`).
 
 ## References
 
@@ -99,8 +101,7 @@ theorem norm_neckConstraint_le (zu zv : ℝ × ℝ) (lu lv : V →L[ℝ] ℝ) (R
   have h (l : V →L[ℝ] ℝ) (z : ℝ × ℝ) :
       ‖l (continuousValue q ξ z)‖ ≤ ‖l‖ * ‖continuousValue (V := V) q‖ * ‖ξ‖ := by
     rw [mul_assoc]
-    exact l.le_opNorm_of_le (((continuousValue q ξ).norm_coe_le_norm z).trans
-      ((continuousValue q).le_opNorm ξ))
+    exact l.le_opNorm_of_le (norm_continuousValue_apply_le_of_norm_le le_rfl z)
   rw [neckConstraint_apply, Prod.norm_def]
   refine max_le ((h lu _).trans ?_) ((h lv _).trans ?_)
   · gcongr
@@ -149,7 +150,7 @@ end CylinderSobolev
 namespace SymplecticForm
 
 open Floer CylinderSobolev
-open StripSobolev (stripMeasure nontrivial_Lp_stripMeasure)
+open StripSobolev (jet stripMeasure nontrivial_Lp_stripMeasure)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V}
@@ -325,6 +326,57 @@ theorem exists_eventually_exists_inverse_floerSobolevOperator_preglue_prod_neckC
   refine (ContinuousLinearMap.opNorm_coprod_le _ _).trans ?_
   rw [ContinuousLinearMap.norm_toSpanSingleton, ContinuousLinearMap.norm_toSpanSingleton]
   exact (congrArg₂ _ (LinearIsometryEquiv.norm_map _ ζu') (LinearIsometryEquiv.norm_map _ ζv')).le
+
+/-- **Uniform invertibility along a broken trajectory.** The case of
+`exists_eventually_exists_inverse_floerSobolevOperator_preglue_prod_neckConstraint` in which the
+kernel elements are the infinitesimal translations `∂s u` and `∂s v`. Let the data, `u`, `v` and `x`
+be as there, and let `u` and `v` be `C³` Floer trajectories of period one in `t` whose infinitesimal
+translations have jets in `L^q` on the strip, with `lu (∂s u zu) ≠ 0` and
+`lv (∂s v zv) ≠ 0`. Then for every large gluing parameter `R` the operator `D_{w_R}` with the neck
+constraints is invertible, with an inverse of norm at most a constant independent of `R`. -/
+theorem exists_eventually_exists_inverse_floerSobolevOperator_preglue_prod_neckConstraint_of_fderiv
+    (ω : SymplecticForm V) (hq : 2 < q) (hqt : q ≠ ∞)
+    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
+    (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxp : Periodic x 1) (hu : ContDiff ℝ 3 u) (hv : ContDiff ℝ 3 v)
+    (hux : TendstoUniformly (fun s t ↦ u (s, t)) x atTop)
+    (hdux : TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t)) (fun t ↦
+      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop)
+    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot)
+    (hdvx : TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t)) (fun t ↦
+      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot)
+    {Qu Qv : Lp V q stripMeasure →L[ℝ] W1p V q}
+    (hQu : (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).comp Qu =
+      ContinuousLinearMap.id ℝ _)
+    (hQv : (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).comp Qv =
+      ContinuousLinearMap.id ℝ _)
+    (hiu : (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).index = 1)
+    (hiv : (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).index = 1)
+    (huper : ∀ s t, u (s, t + 1) = u (s, t)) (hvper : ∀ s t, v (s, t + 1) = v (s, t))
+    (huF : ∀ z, ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u z = 0)
+    (hvF : ∀ z, ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0)
+    (hju : MemLp (jet fun z ↦ fderiv ℝ u z (1, 0)) q stripMeasure)
+    (hjv : MemLp (jet fun z ↦ fderiv ℝ v z (1, 0)) q stripMeasure)
+    {zu zv : ℝ × ℝ} {lu lv : V →L[ℝ] ℝ} (hlu : lu (fderiv ℝ u zu (1, 0)) ≠ 0)
+    (hlv : lv (fderiv ℝ v zv (1, 0)) ≠ 0) :
+    ∃ C : ℝ, ∀ᶠ R in atTop, ∃ S : Lp V q stripMeasure × (ℝ × ℝ) →L[ℝ] W1p V q,
+      ((ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+          (preglue x u v R)).prod (neckConstraint q zu zv lu lv R)).comp S =
+            ContinuousLinearMap.id ℝ _ ∧
+        S.comp ((ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+          (preglue x u v R)).prod (neckConstraint q zu zv lu lv R)) =
+            ContinuousLinearMap.id ℝ _ ∧
+        ‖S‖ ≤ C := by
+  have : Nontrivial V := ⟨_, 0, fun h ↦ hlu ((congrArg lu h).trans (map_zero lu))⟩
+  have : Nontrivial (Lp V q stripMeasure) := nontrivial_Lp_stripMeasure hqt
+  -- The infinitesimal translations lie in the kernels, and cross the levels of `lu` and `lv`.
+  obtain ⟨ζu, hζu, hζu0⟩ := ω.exists_mem_ker_floerSobolevOperator_continuousValue_eq_fderiv hq hqt
+    hH hJ hu huper huF (ω.memLp_floerJetCoeff_of_comp_eq_id hQu) hju
+  obtain ⟨ζv, hζv, hζv0⟩ := ω.exists_mem_ker_floerSobolevOperator_continuousValue_eq_fderiv hq hqt
+    hH hJ hv hvper hvF (ω.memLp_floerJetCoeff_of_comp_eq_id hQv) hjv
+  exact ω.exists_eventually_exists_inverse_floerSobolevOperator_preglue_prod_neckConstraint hq hqt
+    hJ hH hJp hHp hx hxp (hu.of_le (by norm_num)) (hv.of_le (by norm_num)) hux hdux hvx hdvx hQu hQv
+    hiu hiv (LinearMap.mem_ker.1 hζu) (LinearMap.mem_ker.1 hζv) (by rwa [hζu0]) (by rwa [hζv0])
 
 end SymplecticForm
 

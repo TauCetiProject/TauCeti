@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
 
 /-!
-# Functions on preimages of finitely many opens in a limit of schemes
+# Functions on opens, and open covers, of a limit of schemes
 
 Let `F : I ⥤ Scheme` be a cofiltered diagram with affine transition morphisms and limit cone `c`,
 and let `A` be a quasi-compact open of a stage `i₀`. Mathlib's `AlgebraicGeometry.opensDiagram`
@@ -23,6 +23,10 @@ Mathlib's `AlgebraicGeometry.Scheme.exists_isAffine_of_isLimit` says that a quas
 a stage whose preimage in the limit is affine has affine preimage at some later stage, and
 Mathlib's `AlgebraicGeometry.Scheme.exists_isQuasiAffine_of_isLimit` gives the same for
 quasi-affine preimages.
+
+Finally, opens of various stages over a quasi-compact `i₀` whose preimages cover the limit already
+cover some stage: finitely many of them suffice, they have preimages in one common stage, and
+Mathlib's `AlgebraicGeometry.exists_map_eq_top` applies to the union of these.
 
 ## Main definitions
 
@@ -43,6 +47,8 @@ quasi-affine preimages.
   later stage.
 * `CategoryTheory.Limits.IsLimit.exists_forall_appTop_map_resLE_eq_one`: the same for functions
   which are `1` on the limit.
+* `CategoryTheory.Limits.IsLimit.exists_forall_mem_map_preimage`: opens of stages over a
+  quasi-compact stage whose preimages cover the limit have preimages covering some stage.
 * `CategoryTheory.Limits.IsLimit.exists_isAffineOpen_map_preimage`: a quasi-compact open of a
   stage with affine preimage in the limit has affine preimage at some later stage.
 * `CategoryTheory.Limits.IsLimit.exists_isQuasiAffine_map_preimage`: the same with quasi-affine
@@ -216,6 +222,43 @@ theorem exists_forall_appTop_map_resLE_eq_one (hc : IsLimit c) {κ : Type*} [Fin
   obtain ⟨K, g, hg⟩ := hc.exists_forall_appTop_map_resLE_eq_zero hA (fun x ↦ z x - 1)
     fun x ↦ by rw [map_sub, map_one, hz, sub_self]
   exact ⟨K, g, fun x ↦ by simpa only [map_sub, map_one, sub_eq_zero] using hg x⟩
+
+/-- **Opens of finite stages covering a limit cover a finite stage.** Let `F` be a cofiltered
+diagram of schemes with affine transition morphisms, `c` a limit cone and `i₀` a quasi-compact
+stage. If opens `V x` of stages `k x` over `i₀` have preimages covering the limit, then there is a
+stage `j` over `i₀` each of whose points is mapped into some `V x` by the transition map along a
+morphism `j ⟶ k x` over `i₀`. -/
+theorem exists_forall_mem_map_preimage [CompactSpace (F.obj i₀)] (hc : IsLimit c) {κ : Type*}
+    {k : κ → I} (h : ∀ x, k x ⟶ i₀) (V : ∀ x, (F.obj (k x)).Opens)
+    (hV : ⨆ x, c.π.app (k x) ⁻¹ᵁ V x = ⊤) :
+    ∃ (j : I) (f : j ⟶ i₀), ∀ z : F.obj j, ∃ (x : κ) (g : j ⟶ k x),
+      g ≫ h x = f ∧ z ∈ F.map g ⁻¹ᵁ V x := by
+  have : IsAffineHom (c.π.app i₀) := isAffineHom_π_app F c hc i₀
+  have : CompactSpace c.pt := QuasiCompact.compactSpace_of_compactSpace (c.π.app i₀)
+  -- Finitely many of the preimages cover the limit; pass to a common stage `l` over all of them.
+  obtain ⟨σ, hσ⟩ := isCompact_univ.elim_finite_subcover
+    (fun x ↦ ((c.π.app (k x) ⁻¹ᵁ V x : c.pt.Opens) : Set c.pt)) (fun x ↦ (_ : c.pt.Opens).isOpen)
+    (by rw [← TopologicalSpace.Opens.coe_iSup, hV, TopologicalSpace.Opens.coe_top])
+  obtain ⟨l, fl, g, hg⟩ := IsCofiltered.wideCospan fun x : σ ↦ h x
+  -- The preimages in `l` cover a later stage, among those over `l`, which are quasi-compact.
+  have : CompactSpace (F.obj l) := QuasiCompact.compactSpace_of_compactSpace (F.map fl)
+  have hl : c.π.app l ⁻¹ᵁ (⨆ x : σ, F.map (g x) ⁻¹ᵁ V x) = ⊤ := top_unique fun z _ ↦ by
+    obtain ⟨x, hx, hz⟩ := Set.mem_iUnion₂.mp (hσ (Set.mem_univ z))
+    simp only [Scheme.Hom.preimage_iSup, ← Scheme.Hom.comp_preimage, c.w]
+    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨x, hx⟩, hz⟩
+  have hc' := (Functor.Initial.isLimitWhiskerEquiv (Over.forget l) c).symm hc
+  have (j : Over l) : CompactSpace ((Over.forget l ⋙ F).obj j) :=
+    QuasiCompact.compactSpace_of_compactSpace (F.map j.hom)
+  have {j j' : Over l} (f : j ⟶ j') : IsAffineHom ((Over.forget l ⋙ F).map f) :=
+    inferInstanceAs (IsAffineHom (F.map f.left))
+  obtain ⟨m, f, hm⟩ := exists_map_eq_top _ _ hc' (i := Over.mk (𝟙 l)) _ hl
+  -- The transition map of the restricted diagram along `f` is `F.map f.left`.
+  replace hm : F.map f.left ⁻¹ᵁ (⨆ x : σ, F.map (g x) ⁻¹ᵁ V x) = ⊤ := hm
+  refine ⟨m.left, f.left ≫ fl, fun z ↦ ?_⟩
+  have hz : z ∈ F.map f.left ⁻¹ᵁ (⨆ x : σ, F.map (g x) ⁻¹ᵁ V x) := hm ▸ trivial
+  simp only [Scheme.Hom.preimage_iSup, ← Scheme.Hom.comp_preimage, ← F.map_comp] at hz
+  obtain ⟨x, hz⟩ := TopologicalSpace.Opens.mem_iSup.mp hz
+  exact ⟨x, f.left ≫ g x, by rw [Category.assoc, hg], hz⟩
 
 /-- **Affine preimages in a limit are affine at a finite stage.** For a cofiltered diagram `F` of
 quasi-separated schemes with affine transition morphisms and a limit cone `c`, a quasi-compact open
