@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.AffineSpace.Expand
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Degree
 import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.Scheme.Opens
@@ -24,7 +25,9 @@ Over a domain `R` and for `n > 0`, the coordinate power is surjective, hence dom
 pullback of rational functions sends the rational coordinate `X₁ / X₀` to its `n`-th power
 (`functionFieldMap_coordinatePower_coordinateFunction`), and the function field of `ℙ¹_R` has
 degree `n` over the pulled-back subfield (`finrank_fieldRange_functionFieldMap_coordinatePower`).
-For `n = 2` this is the squaring map of `ℙ¹`, of degree `2`.
+For `n = 2` this is the squaring map of `ℙ¹`, of degree `2`. Conversely, a dominant
+`R`-endomorphism of `ℙ¹_R` is the `n`-th coordinate power exactly when it pulls `X₁ / X₀` back to
+its `n`-th power (`eq_coordinatePower_iff`).
 -/
 
 public section
@@ -390,11 +393,25 @@ theorem functionFieldMap_coordinatePower_coordinateFunction (n : ℕ) [NeZero n]
 /-- **The degree of a positive coordinate power is its exponent**: the function field of `ℙ¹_R`
 has degree `n` over its pullback along the `n`-th coordinate power, which is the subfield
 generated over `R` by the `n`-th power of the rational coordinate. -/
+@[simp]
 theorem finrank_fieldRange_functionFieldMap_coordinatePower (n : ℕ) [NeZero n] :
     Module.finrank (coordinatePower R n).functionFieldMap.hom.fieldRange
       (projectiveLine R).functionField = n := by
   rw [← (coordinatePower R n).finrank_eq_finrank_fieldRange_functionFieldMap
     (genericPoint (projectiveLine R)), finrank_coordinatePower]
+
+/-- **A coordinate power is determined by its pullback of the rational coordinate**: for `n > 0`,
+a dominant `R`-endomorphism of `ℙ¹_R` is the `n`-th coordinate power exactly when it pulls the
+rational coordinate `X₁ / X₀` back to its `n`-th power. -/
+theorem eq_coordinatePower_iff (n : ℕ) [NeZero n] (f : projectiveLine R ⟶ projectiveLine R)
+    [f.IsOver (Spec (.of R))] [IsDominant f] :
+    f = coordinatePower R n ↔
+      f.functionFieldMap (coordinateFunction R) = coordinateFunction R ^ n := by
+  refine ⟨fun h ↦ h ▸ functionFieldMap_coordinatePower_coordinateFunction R n, fun h ↦ ?_⟩
+  have hmaps : f.functionFieldAlgHom R = (coordinatePower R n).functionFieldAlgHom R :=
+    algHom_ext R (by simpa using h)
+  refine Scheme.Hom.ext_of_functionFieldMap_eq (Spec (.of R)) (CommRingCat.hom_ext ?_)
+  exact RingHom.ext fun a ↦ by simpa using DFunLike.congr_fun hmaps a
 
 end FunctionField
 

@@ -19,23 +19,23 @@ corresponding to powers of a rational function.
 For a transcendental rational function `t` on a regular proper curve `X` and `n > 0`, the cover
 `X ⟶ ℙ¹_k` defined by `tⁿ` is the cover defined by `t` followed by the coordinate power
 `[x₀ : x₁] ↦ [x₀ⁿ : x₁ⁿ]` (`AlgebraicGeometry.Scheme.homToProjectiveLine_pow`). On `ℙ¹_k` itself
-the cover defined by `x` is the identity, so the coordinate power is the cover defined by `xⁿ`
+the cover defined by `x` is the identity
+(`TauCeti.AlgebraicGeometry.projectiveLine.homToProjectiveLine_coordinateFunction`), so the
+coordinate power is the cover defined by `xⁿ`
 (`TauCeti.AlgebraicGeometry.projectiveLine.coordinatePower_eq_homToProjectiveLine`). Writing `y`
 for the coordinate of the source and `x = yⁿ` for the pulled-back coordinate of the target, the
 inclusion of function fields `k(x) ⊆ k(y)` with `yⁿ = x` thus corresponds to the coordinate power
 `ℙ¹_k ⟶ ℙ¹_k`, whose degree `n` is `[k(y) : k(x)]`
 (`TauCeti.AlgebraicGeometry.projectiveLine.finrank_fieldRange_functionFieldMap_coordinatePower`).
 For `n = 2` the coordinate power is the squaring map `ℙ¹ → ℙ¹` corresponding to `k(x) ⊆ k(y)`
-with `y² = x`, of degree `2`, in every characteristic.
+with `y² = x`, of degree `2`, in every characteristic. Over any domain, a dominant endomorphism of
+the projective line is the coordinate power exactly when it pulls `x` back to `xⁿ`
+(`TauCeti.AlgebraicGeometry.projectiveLine.eq_coordinatePower_iff`).
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.homToProjectiveLine_pow`: the cover defined by `tⁿ` is the cover
   defined by `t` followed by the `n`-th coordinate power.
-* `TauCeti.AlgebraicGeometry.projectiveLine.homToProjectiveLine_coordinateFunction`: on `ℙ¹_k`,
-  the cover defined by the affine coordinate is the identity.
-* `TauCeti.AlgebraicGeometry.projectiveLine.eq_coordinatePower_iff`: a dominant `k`-endomorphism
-  of `ℙ¹_k` is the `n`-th coordinate power exactly when it pulls `x` back to `xⁿ`.
 * `TauCeti.AlgebraicGeometry.projectiveLine.coordinatePower_eq_homToProjectiveLine`: the `n`-th
   coordinate power is the cover of `ℙ¹_k` defined by `xⁿ`.
 
@@ -78,12 +78,6 @@ open _root_.AlgebraicGeometry
 
 variable (k : Type u) [Field k]
 
-/-- **On the projective line, the cover defined by the affine coordinate is the identity.** -/
-@[simp]
-theorem homToProjectiveLine_coordinateFunction :
-    Scheme.homToProjectiveLine (transcendental_coordinateFunction k) = 𝟙 (projectiveLine k) :=
-  ((Scheme.eq_homToProjectiveLine_iff _ _).mpr (by simp)).symm
-
 /-- **The coordinate power corresponds to `k(xⁿ) ⊆ k(x)`**: for `n > 0`, the `n`-th coordinate
 power `[x₀ : x₁] ↦ [x₀ⁿ : x₁ⁿ]` of `ℙ¹_k` is the morphism to `ℙ¹_k` pulling the affine coordinate
 back to `xⁿ`, the morphism induced by the embedding of function fields `x ↦ xⁿ`. -/
@@ -93,14 +87,5 @@ theorem coordinatePower_eq_homToProjectiveLine (n : ℕ) [NeZero n] :
         ((transcendental_coordinateFunction k).pow (Nat.pos_of_neZero n)) := by
   rw [Scheme.homToProjectiveLine_pow (transcendental_coordinateFunction k),
     homToProjectiveLine_coordinateFunction, Category.id_comp]
-
-/-- **A coordinate power is determined by its pullback of the affine coordinate**: for `n > 0`,
-a dominant `k`-endomorphism of `ℙ¹_k` is the `n`-th coordinate power exactly when it pulls the
-affine coordinate `x` back to `xⁿ`. -/
-theorem eq_coordinatePower_iff (n : ℕ) [NeZero n] (f : projectiveLine k ⟶ projectiveLine k)
-    [f.IsOver (Spec (.of k))] [IsDominant f] :
-    f = coordinatePower k n ↔
-      f.functionFieldMap (coordinateFunction k) = coordinateFunction k ^ n := by
-  rw [coordinatePower_eq_homToProjectiveLine, Scheme.eq_homToProjectiveLine_iff]
 
 end TauCeti.AlgebraicGeometry.projectiveLine

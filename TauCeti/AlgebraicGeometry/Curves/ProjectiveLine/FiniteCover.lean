@@ -13,7 +13,9 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dominant
 
 A transcendental rational function on a regular proper integral curve gives a finite
 flat surjection to the projective line. Pullback along this morphism sends the affine coordinate
-to the given rational function.
+to the given rational function. On the projective line itself, the cover defined by the affine
+coordinate is the identity
+(`TauCeti.AlgebraicGeometry.projectiveLine.homToProjectiveLine_coordinateFunction`).
 
 ## References
 
@@ -105,3 +107,17 @@ theorem homToProjectiveLine_functionFieldMap :
   RingHom.ext (homToProjectiveLine_functionFieldMap_apply ht)
 
 end AlgebraicGeometry.Scheme
+
+namespace TauCeti.AlgebraicGeometry.projectiveLine
+
+open _root_.AlgebraicGeometry
+
+variable (k : Type u) [Field k]
+
+/-- **On the projective line, the cover defined by the affine coordinate is the identity.** -/
+@[simp]
+theorem homToProjectiveLine_coordinateFunction :
+    Scheme.homToProjectiveLine (transcendental_coordinateFunction k) = 𝟙 (projectiveLine k) :=
+  ((Scheme.eq_homToProjectiveLine_iff _ _).mpr (by simp)).symm
+
+end TauCeti.AlgebraicGeometry.projectiveLine
