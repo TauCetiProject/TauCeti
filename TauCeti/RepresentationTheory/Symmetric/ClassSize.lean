@@ -25,10 +25,10 @@ the class of such a permutation has `n ! / zPart μ` elements.
 The main results are `nat_card_centralizer_eq_zPart`, the multiplicative class-size formula
 `card_partition_mul_zPart` with its transported form `card_partition_parts_mul_zPart_fin`, and the
 normalisation `sum_factorial_div_zPart`, which says the class sizes add up to `n !`.  In any
-semiring in which `n !` is a unit, `sum_inv_zPart` says the normalised class sizes `1 / zPart μ`
-add up to one.  These are the weights in the orthogonality relations for the characters of the
-symmetric group.  The last section reads the formula on a conjugacy class itself rather than on
-a fibre of the partition map, as
+semiring in which `n !` is a unit, `IsUnit.sum_inverse_zPart` says the normalised class sizes
+`1 / zPart μ` add up to one.  These are the weights in the orthogonality relations for the
+characters of the symmetric group.  The last section reads the formula on a conjugacy class
+itself rather than on a fibre of the partition map, as
 `ConjClasses.card_carrier_mul_zPart`, and specializes it to the class attached to a partition,
 `card_carrier_partitionEquivConjClasses` being the form those orthogonality relations consume.
 
@@ -273,7 +273,7 @@ theorem sum_card_partition_parts {n : ℕ} (α : Type*) [Fintype α] [DecidableE
 `zPart_dvd_factorial`.
 
 This is the natural-number form of the normalisation of the orthogonality weights; the identity
-`∑_μ 1 / z_μ = 1`, which divides this one by `n !`, is `TauCeti.sum_inv_zPart`. -/
+`∑_μ 1 / z_μ = 1`, which divides this one by `n !`, is `IsUnit.sum_inverse_zPart`. -/
 theorem sum_factorial_div_zPart (n : ℕ) : ∑ μ : n.Partition, n ! / zPart μ = n ! :=
   Eq.trans (Finset.sum_congr rfl fun μ _ => (card_partition_parts_div_zPart_fin n μ).symm)
     (sum_card_partition_parts (Fin n) (Fintype.card_fin n))
@@ -282,7 +282,8 @@ theorem sum_factorial_div_zPart (n : ℕ) : ∑ μ : n.Partition, n ! / zPart μ
 of `n`, in any semiring in which `n !` is a unit.  Each `zPart μ` divides `n !`, so its cast is
 also a unit, even without commutativity.  Multiplying through by `n !` gives the class-size sum
 `TauCeti.sum_factorial_div_zPart`. -/
-theorem sum_inv_zPart {R : Type*} [Semiring R] {n : ℕ} (hn : IsUnit (n ! : R)) :
+theorem _root_.IsUnit.sum_inverse_zPart {R : Type*} [Semiring R] {n : ℕ}
+    (hn : IsUnit (n ! : R)) :
     ∑ μ : n.Partition, Ring.inverse (zPart μ : R) = 1 := by
   apply hn.mul_left_cancel
   rw [Finset.mul_sum, mul_one]
