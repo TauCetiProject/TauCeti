@@ -41,6 +41,9 @@ lower covers of `t` and `v`, so the commutation relation compares these numbers.
   for functions with values in any commutative additive monoid.
 * `TauCeti.IsDifferential.finsum_upOp`: in an `r`-differential poset, `∑ U f = ∑ D f + r • ∑ f` for
   functions `f` with finite support.
+* `TauCeti.IsDifferential.downOp_succ_of_succ_eq_upOp_add`: in an `r`-differential poset, if
+  `D (w 0) = 0` and `w (n + 1) = U (w n) + E (w n)`, where `E` commutes with `D` and with natural
+  multiples, then `D (w (n + 1)) = r (n + 1) w n`.
 * `TauCeti.isDifferential_iff_downOp_upOp_sub`: for `r > 0`, a graded poset with finite principal
   down-sets is `r`-differential if and only if `D (U f) - U (D f) = r • f` for all functions `f`
   with values in a fixed ring of characteristic zero, such as `ℤ`.
@@ -272,6 +275,28 @@ theorem IsDifferential.downOp_upOp [AddCommMonoid M] (hP : IsDifferential P r) (
   obtain rfl | hv := eq_or_ne v t
   · simp [hP.ncard_upperCovers, add_smul]
   · simp [hv, hP.ncard_commonUpperCovers hv.symm]
+
+/-- In an `r`-differential poset, let `w` be a sequence of functions with `D (w 0) = 0` and
+`w (n + 1) = U (w n) + E (w n)`, where `E` commutes with the down operator `D` and with natural
+multiples. Then `D` lowers the sequence: `D (w (n + 1)) = r (n + 1) w n`. -/
+theorem IsDifferential.downOp_succ_of_succ_eq_upOp_add [AddCommMonoid M] (hP : IsDifferential P r)
+    {E : (P → M) → P → M} (hE : ∀ f, downOp (E f) = E (downOp f))
+    (hE_smul : ∀ (c : ℕ) (f : P → M), E (c • f) = c • E f) {w : ℕ → P → M}
+    (h₀ : downOp (w 0) = 0) (hw : ∀ n, w (n + 1) = upOp (w n) + E (w n)) (n : ℕ) :
+    downOp (w (n + 1)) = (r * (n + 1)) • w n := by
+  have hstep (n : ℕ) :
+      downOp (w (n + 1)) = upOp (downOp (w n)) + E (downOp (w n)) + r • w n := by
+    rw [hw, downOp_add hP.finite_upperCovers, hP.downOp_upOp, hE, add_right_comm]
+  induction n with
+  | zero =>
+    have hE₀ : E 0 = 0 := by simpa using hE_smul 0 0
+    simp [hstep, h₀, hE₀]
+  | succ n ih =>
+    calc downOp (w (n + 1 + 1))
+        = upOp (downOp (w (n + 1))) + E (downOp (w (n + 1))) + r • w (n + 1) := hstep (n + 1)
+      _ = (r * (n + 1)) • (upOp (w n) + E (w n)) + r • w (n + 1) := by
+          rw [ih, upOp_smul hP.finite_lowerCovers, hE_smul, smul_add]
+      _ = (r * (n + 1 + 1)) • w (n + 1) := by rw [← hw, ← add_smul, ← mul_add_one]
 
 /-- In an `r`-differential poset, every element has `r` more upper covers than lower covers, so for
 a function `f` with finite support the sum of the values of `U f` is the sum of the values of `D f`

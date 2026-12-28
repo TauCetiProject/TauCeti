@@ -10,7 +10,6 @@ public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import TauCeti.Combinatorics.SimpleGraph.EndpointWalk
 public import TauCeti.Order.DifferentialPoset.RankLevel
 
-import Mathlib.Tactic.Abel
 import TauCeti.Algebra.BigOperators.HermiteRecurrence
 
 /-!
@@ -130,20 +129,10 @@ to `u` is `r (ℓ + 1)` times the number of Hasse walks of length `ℓ` from `�
 theorem downOp_hasseWalkCount_bot_succ (hP : IsDifferential P r) (ℓ : ℕ) :
     downOp (hasseWalkCount (ℓ + 1) (⊥ : P)) = (r * (ℓ + 1)) • hasseWalkCount ℓ (⊥ : P) := by
   classical
-  have hsucc := hasseWalkCount_succ hP.finite_lowerCovers hP.finite_upperCovers (s := (⊥ : P))
-  induction ℓ with
-  | zero => simp [hsucc, hasseWalkCount_zero, hP.downOp_upOp]
-  | succ ℓ ih =>
-    calc downOp (hasseWalkCount (ℓ + 1 + 1) ⊥)
-        = upOp (downOp (hasseWalkCount (ℓ + 1) ⊥)) + r • hasseWalkCount (ℓ + 1) ⊥ +
-            downOp (downOp (hasseWalkCount (ℓ + 1) ⊥)) := by
-          rw [hsucc (ℓ + 1), downOp_add hP.finite_upperCovers, hP.downOp_upOp]
-      _ = (r * (ℓ + 1)) • (upOp (hasseWalkCount ℓ ⊥) + downOp (hasseWalkCount ℓ ⊥)) +
-            r • hasseWalkCount (ℓ + 1) ⊥ := by
-          rw [ih, upOp_smul hP.finite_lowerCovers, downOp_smul hP.finite_upperCovers, smul_add]
-          abel
-      _ = (r * (ℓ + 1) + r) • hasseWalkCount (ℓ + 1) ⊥ := by rw [← hsucc ℓ, add_smul]
-      _ = (r * (ℓ + 1 + 1)) • hasseWalkCount (ℓ + 1) ⊥ := by rw [mul_add_one r (ℓ + 1)]
+  refine hP.downOp_succ_of_succ_eq_upOp_add (E := downOp) (w := (hasseWalkCount · ⊥))
+    (fun _ ↦ rfl) (downOp_smul hP.finite_upperCovers) ?_
+    (hasseWalkCount_succ hP.finite_lowerCovers hP.finite_upperCovers · ⊥) ℓ
+  rw [hasseWalkCount_zero, downOp_single_bot]
 
 /-- In an `r`-differential poset, the number of Hasse walks of length `ℓ` from `⊥` to `t` is
 `∑_{j ≤ ℓ / 2} C(ℓ, 2j) (2j - 1)‼ rʲ e`, where `e` is the number of saturated chains of length

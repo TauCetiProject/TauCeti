@@ -59,17 +59,10 @@ covers `u` of `t` of the numbers of saturated chains of length `n + 1` from `⊥
 theorem downOp_botChainCount_succ (hP : IsDifferential P r) (n : ℕ) :
     downOp (botChainCount (n + 1) : P → ℕ) = (r * (n + 1)) • botChainCount n := by
   classical
-  induction n with
-  | zero => simp [botChainCount_succ hP.finite_lowerCovers, botChainCount_zero, hP.downOp_upOp]
-  | succ n ih =>
-    calc downOp (botChainCount (n + 1 + 1) : P → ℕ)
-        = upOp (downOp (botChainCount (n + 1))) + r • botChainCount (n + 1) := by
-          rw [botChainCount_succ hP.finite_lowerCovers (n + 1), hP.downOp_upOp]
-      _ = (r * (n + 1)) • upOp (botChainCount n) + r • botChainCount (n + 1) := by
-          rw [ih, upOp_smul hP.finite_lowerCovers]
-      _ = (r * (n + 1) + r) • botChainCount (n + 1) := by
-          rw [← botChainCount_succ hP.finite_lowerCovers n, add_smul]
-      _ = (r * (n + 1 + 1)) • botChainCount (n + 1) := by rw [mul_add_one r (n + 1)]
+  refine hP.downOp_succ_of_succ_eq_upOp_add (E := fun _ ↦ 0) (w := botChainCount)
+    (fun _ ↦ downOp_zero) (fun _ _ ↦ (smul_zero _).symm) ?_ (fun n ↦ ?_) n
+  · rw [botChainCount_zero, downOp_single_bot]
+  · rw [botChainCount_succ hP.finite_lowerCovers, add_zero]
 
 /-- **The sum of the squares of the chain counts** (Stanley): in an `r`-differential poset, the sum
 over the elements `t` of rank `n` of the square of the number of saturated chains from `⊥` to `t`
