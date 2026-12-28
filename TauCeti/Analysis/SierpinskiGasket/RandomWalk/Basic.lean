@@ -130,7 +130,7 @@ theorem ae_walkLaw_forall_apply_succ_ne (x : ↥(vertices n)) :
 
 /-- The crossing time of the level-`n` graph: the first time `t ≥ 0` at which the path `ω` is at
 the corner `p₁` or at the corner `p₂`, and `⊤` if there is none. -/
-def crossingTime (n : ℕ) (ω : ℕ → ↥(vertices n)) : ℕ∞ :=
+def crossingTime (n : ℕ) (ω : ℕ → ↥(vertices n)) : WithTop ℕ :=
   Function.hittingAfter ω {cornerVertex n 1, cornerVertex n 2} 0
 
 theorem crossingTime_def (n : ℕ) (ω : ℕ → ↥(vertices n)) :
@@ -139,14 +139,11 @@ theorem crossingTime_def (n : ℕ) (ω : ℕ → ↥(vertices n)) :
 
 @[fun_prop]
 theorem measurable_crossingTime (n : ℕ) : Measurable (crossingTime n) :=
-  -- `ℕ∞` carries the discrete measurable structure and `WithTop ℕ` the Borel one; the identity
-  -- from the countable type `WithTop ℕ` to `ℕ∞` is measurable.
-  (measurable_of_countable (α := WithTop ℕ) (β := ℕ∞) id).comp
-    (measurable_hittingAfter_coord (Set.toFinite _).measurableSet 0)
+  measurable_hittingAfter_coord (Set.toFinite _).measurableSet 0
 
 /-- The mean crossing time of the walk started at `x` is the mean hitting time of `{p₁, p₂}`. -/
 theorem lintegral_crossingTime (n : ℕ) (x : ↥(vertices n)) :
-    ∫⁻ ω, (crossingTime n ω : ℝ≥0∞) ∂walkLaw n x =
+    ∫⁻ ω, ENat.toENNReal (crossingTime n ω) ∂walkLaw n x =
       (levelNetwork n).walk.meanHittingTime (Measure.dirac x)
         {cornerVertex n 1, cornerVertex n 2} := by
   simp_rw [Kernel.meanHittingTime_def, walkLaw_def, crossingTime_def]
@@ -168,16 +165,13 @@ theorem map_crossingTime_zero :
       · exact Or.inr hi.symm
     have h0' : ω 0 ∉ ({cornerVertex 0 1, cornerVertex 0 2} : Set ↥(vertices 0)) := by
       simp [h0, Subtype.ext_iff, corner_injective.eq_iff]
-    have h2 : Function.hittingAfter ω {cornerVertex 0 1, cornerVertex 0 2} 0 = (1 : WithTop ℕ) := by
-      refine le_antisymm
-        ((Function.hittingAfter_le_of_mem zero_le_one h1).trans_eq WithTop.coe_one)
-        (Function.le_hittingAfter_iff.2 fun s _ hs => ?_)
-      rcases Nat.eq_zero_or_pos s with rfl | hs'
-      · exact absurd hs h0'
-      · exact WithTop.one_le_coe.2 hs'
-    -- `hittingAfter` takes values in `WithTop ℕ`, which is `ℕ∞` by definition, with the same `1`.
     rw [crossingTime_def]
-    exact h2
+    refine le_antisymm
+      ((Function.hittingAfter_le_of_mem zero_le_one h1).trans_eq WithTop.coe_one)
+      (Function.le_hittingAfter_iff.2 fun s _ hs => ?_)
+    rcases Nat.eq_zero_or_pos s with rfl | hs'
+    · exact absurd hs h0'
+    · exact WithTop.one_le_coe.2 hs'
   rw [Measure.map_congr h, Measure.map_const, measure_univ, one_smul]
 
 end TauCeti.SierpinskiGasket
