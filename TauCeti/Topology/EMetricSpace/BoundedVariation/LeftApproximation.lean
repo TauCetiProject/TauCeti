@@ -32,11 +32,15 @@ whole order it can also be a bound on the jump of `f` at `x`, computed from the 
 the predecessor of `x` (`eVariationOn.Iic_le_add_of_tendsto_nhdsLT`).
 
 The approximation results have no assumption on `f`: the variations can be infinite, and `f` need
-not have a left limit at `x`. When it has one, Mathlib's
+not have a left limit at `x`. When `x` is a limit of points of `s` before it, that is,
+`(𝓝[s ∩ Iio x] x).NeBot`, and `f` has a left limit there, Mathlib's
 `eVariationOn.eVariationOn_on_inter_Iic_eq_Iio_add_edist` expresses the jump of the variation at `x`
-through this limit. The approximation results and the bounds by distances or norms use only the
-values of `f`, so they apply to functions of locally bounded variation with values in a space that
-is not complete, and they are suited to measurability arguments. The bound by the jump,
+through this limit. When `x` has a predecessor in `s`, this jump is the distance between the values
+at the predecessor and at `x` (`eVariationOn.inter_Iic_eq_add_edist_of_isGreatest`).
+
+The approximation results and the bounds by distances or norms use only the values of `f`, so they
+apply to functions of locally bounded variation with values in a space that is not complete, and
+they are suited to measurability arguments. The bound by the jump,
 `eVariationOn.Iic_le_add_of_tendsto_nhdsLT`, is the exception: it takes a left limit of `f` at `x`
 as a hypothesis.
 -/

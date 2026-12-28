@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.Filtration.Progressive
 public import TauCeti.Probability.Process.Stopping
 import Mathlib.Topology.Metrizable.Urysohn
