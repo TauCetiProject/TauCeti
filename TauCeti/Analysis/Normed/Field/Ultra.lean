@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Field.Ultra
 public import Mathlib.Algebra.Algebra.Equiv
-public import Mathlib.Algebra.Ring.Aut
 
 import Mathlib.NumberTheory.Ostrowski
 import TauCeti.Analysis.Normed.Field.NatCast
@@ -39,7 +38,7 @@ the image of each nonzero element to that element differs from one by norm less 
 ## Main results
 
 * `TauCeti.wildAutomorphisms`: the subgroup preserving all leading terms in an ultrametric
-  field. Membership is equivalent to the strict bound on `‖b y / y - 1‖` for every `y ≠ 0`.
+  division ring. Membership is equivalent to the strict bound on `‖b y / y - 1‖` for every `y ≠ 0`.
 
 ## References
 
@@ -135,8 +134,8 @@ theorem AddMonoidHomClass.isometry_of_norm_div_sub_one_lt {K : Type*} [NormedDiv
 
 namespace TauCeti
 
-/-- Field automorphisms that preserve the leading term of every nonzero element. -/
-def wildAutomorphisms (C : Type*) [NormedField C] [IsUltrametricDist C] :
+/-- Division ring automorphisms that preserve the leading term of every nonzero element. -/
+def wildAutomorphisms (C : Type*) [NormedDivisionRing C] [IsUltrametricDist C] :
     Subgroup (C ≃+* C) where
   carrier := {b | ∀ y : C, y ≠ 0 → ‖b y - y‖ < ‖y‖}
   one_mem' := by
@@ -166,12 +165,12 @@ def wildAutomorphisms (C : Type*) [NormedField C] [IsUltrametricDist C] :
 
 /-- The leading-term criterion for membership in the wild subgroup. -/
 @[simp]
-theorem mem_wildAutomorphisms_iff {C : Type*} [NormedField C] [IsUltrametricDist C]
+theorem mem_wildAutomorphisms_iff {C : Type*} [NormedDivisionRing C] [IsUltrametricDist C]
     {b : C ≃+* C} : b ∈ wildAutomorphisms C ↔ ∀ y : C, y ≠ 0 → ‖b y - y‖ < ‖y‖ :=
   Iff.rfl
 
 /-- The ratio criterion for membership in the wild subgroup. -/
-theorem mem_wildAutomorphisms_iff_norm_div_sub_one_lt_one {C : Type*} [NormedField C]
+theorem mem_wildAutomorphisms_iff_norm_div_sub_one_lt_one {C : Type*} [NormedDivisionRing C]
     [IsUltrametricDist C] {b : C ≃+* C} :
     b ∈ wildAutomorphisms C ↔ ∀ y : C, y ≠ 0 → ‖b y / y - 1‖ < 1 := by
   rw [mem_wildAutomorphisms_iff]
