@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.FormalGroup.Hom.Kernel
 public import TauCeti.RingTheory.FormalGroup.Module.Height.Basic
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Charpoly
 import TauCeti.RingTheory.PowerSeries.Substitution
@@ -21,7 +22,7 @@ maps of the corresponding maps of torsion:
 
 * for `a ∣ b`, the quotient map `ρ.TorsionAlgebra b → ρ.TorsionAlgebra a`
   (`TauCeti.FormalModule.TorsionAlgebra.factor`), of the inclusion `F[a] ⊆ F[b]`;
-* the counit `ρ.TorsionAlgebra a → R`, `X ↦ 0` (`TauCeti.FormalModule.TorsionAlgebra.counit`),
+* the counit `ρ.TorsionAlgebra a → R`, `X ↦ 0` (`TauCeti.FormalGroupHom.KernelAlgebra.counit`),
   of the zero section;
 * `X ↦ [b](X)` from `ρ.TorsionAlgebra a` to `ρ.TorsionAlgebra (a * b)`
   (`TauCeti.FormalModule.TorsionAlgebra.actMap`), of multiplication by `b` from `F[a b]` to
@@ -32,12 +33,16 @@ maps of the corresponding maps of torsion:
   (`TauCeti.FormalModule.Hom.torsionAlgebraMap`), functorially and compatibly with the maps
   above. For `f = [b]` this is the action of `b` on `F[a]`.
 
-The comultiplication `X ↦ F(X ⊗ 1, 1 ⊗ X)` is not constructed here.
+The Hopf algebra structure, with comultiplication `X ↦ F(X ⊗ 1, 1 ⊗ X)`, is constructed in
+`TauCeti.RingTheory.FormalGroup.Hom.Kernel` for the kernel of any isogeny of formal group laws, and
+the maps above are homomorphisms of Hopf algebras by
+`TauCeti.RingTheory.FormalGroup.Module.Torsion.Hopf`.
 
 Now let `O` be a discrete valuation ring with uniformizer `π` and residue field of cardinality
 `q`, and `R` a local `O`-algebra. If `ρ` has finite height `h`, the reduction of `[π ^ m]` modulo
 the maximal ideal of `R` has order `q ^ (h m)` (`TauCeti.FormalModule.order_map_residue_act_pow`):
-its first nonzero term is that of `X ^ (q ^ (h m))`. When `R` is complete, Weierstrass preparation
+its first nonzero term is that of `X ^ (q ^ (h m))`. In particular every nonzero scalar acts by an
+isogeny (`TauCeti.FormalModule.isIsogeny_act`). When `R` is complete, Weierstrass preparation
 then shows that `ρ.TorsionAlgebra (π ^ m)` is free over `R`
 with basis `1, X, …, X ^ (q ^ (h m) - 1)` (`TauCeti.FormalModule.TorsionAlgebra.powerBasis`), so
 it has rank `q ^ (h m)` (`TauCeti.FormalModule.finrank_torsionAlgebra_pow`). Finite height is
@@ -65,9 +70,10 @@ namespace TauCeti.FormalModule
 variable {O R : Type*} [CommRing O] [CommRing R] [Algebra O R] {F G H : FormalGroup R}
 
 /-- The coordinate ring `R⟦X⟧ ⧸ ([a](X))` of the `a`-torsion of a formal module: the subscheme
-of the formal group cut out by the equation `[a] = 0`. -/
+of the formal group cut out by the equation `[a] = 0`. It is the coordinate ring of the kernel of
+`[a]`. -/
 abbrev TorsionAlgebra (ρ : FormalModule O F) (a : O) : Type _ :=
-  R⟦X⟧ ⧸ Ideal.span {(ρ.act a).toPowerSeries}
+  (ρ.act a).KernelAlgebra
 
 variable (ρ : FormalModule O F)
 
@@ -96,23 +102,11 @@ theorem factor_comp_factor {a b c : O} (hab : a ∣ b) (hbc : b ∣ c) :
     (factor ρ hab).comp (factor ρ hbc) = factor ρ (hab.trans hbc) :=
   Ideal.Quotient.factorₐ_comp _ _ _
 
-/-- The counit `R⟦X⟧ ⧸ ([a]) → R`, `X ↦ 0`: the algebra map of the zero section of `F[a]`. It is
-well defined because `[a]` has zero constant coefficient. -/
-def counit (a : O) : ρ.TorsionAlgebra a →ₐ[R] R where
-  toRingHom := Ideal.Quotient.lift _ constantCoeff fun f hf ↦ by
-    obtain ⟨g, rfl⟩ := Ideal.mem_span_singleton'.mp hf
-    simp [(ρ.act a).zero_constantCoeff]
-  commutes' r := by simp [← Ideal.Quotient.mk_algebraMap]
-
-@[simp]
-theorem counit_mk (a : O) (f : R⟦X⟧) :
-    counit ρ a (Ideal.Quotient.mk _ f) = constantCoeff f :=
-  Ideal.Quotient.lift_mk _ _ _
-
 /-- The counit is compatible with the inclusions `F[a] ⊆ F[b]`. -/
 @[simp]
 theorem counit_comp_factor {a b : O} (h : a ∣ b) :
-    (counit ρ a).comp (factor ρ h) = counit ρ b :=
+    (FormalGroupHom.KernelAlgebra.counit (ρ.act a)).comp (factor ρ h) =
+      FormalGroupHom.KernelAlgebra.counit (ρ.act b) :=
   Ideal.Quotient.algHom_ext _ <| AlgHom.ext fun _ ↦ by simp
 
 /-- The algebra map `R⟦X⟧ ⧸ ([a]) → R⟦X⟧ ⧸ ([a b])`, `X ↦ [b](X)`, of multiplication by `b` from
@@ -131,7 +125,9 @@ theorem actMap_mk (a b : O) (f : R⟦X⟧) :
 
 /-- The counit is compatible with multiplication by `b`, which fixes the zero section. -/
 @[simp]
-theorem counit_comp_actMap (a b : O) : (counit ρ (a * b)).comp (actMap ρ a b) = counit ρ a :=
+theorem counit_comp_actMap (a b : O) :
+    (FormalGroupHom.KernelAlgebra.counit (ρ.act (a * b))).comp (actMap ρ a b) =
+      FormalGroupHom.KernelAlgebra.counit (ρ.act a) :=
   Ideal.Quotient.algHom_ext _ <| AlgHom.ext fun f ↦ by
     simp [constantCoeff_subst_of_constantCoeff_zero' (ρ.act b).zero_constantCoeff]
 
@@ -139,9 +135,11 @@ theorem counit_comp_actMap (a b : O) : (counit ρ (a * b)).comp (actMap ρ a b) 
 so on coordinate rings `X ↦ [b](X) ↦ [b](X) mod [b]` factors through the counit. -/
 theorem factor_comp_actMap (a b : O) :
     (factor ρ (dvd_mul_left b a)).comp (actMap ρ a b) =
-      (Algebra.ofId R (ρ.TorsionAlgebra b)).comp (counit ρ a) :=
+      (Algebra.ofId R (ρ.TorsionAlgebra b)).comp
+        (FormalGroupHom.KernelAlgebra.counit (ρ.act a)) :=
   Ideal.Quotient.algHom_ext _ <| AlgHom.ext fun f ↦ by
-    simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, actMap_mk, factor_mk, counit_mk,
+    simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, actMap_mk, factor_mk,
+      FormalGroupHom.KernelAlgebra.counit_mk,
       Algebra.ofId_apply, ← Ideal.Quotient.mk_algebraMap,
       algebraMap_apply, Algebra.algebraMap_self_apply]
     rw [Ideal.Quotient.eq, Ideal.mem_span_singleton]
@@ -187,7 +185,8 @@ theorem torsionAlgebraMap_comp_factor (f : ρ.Hom τ) {a b : O} (h : a ∣ b) :
 /-- The maps induced by a homomorphism preserve the counit. -/
 @[simp]
 theorem counit_comp_torsionAlgebraMap (f : ρ.Hom τ) (a : O) :
-    (TorsionAlgebra.counit ρ a).comp (f.torsionAlgebraMap a) = TorsionAlgebra.counit τ a :=
+    (FormalGroupHom.KernelAlgebra.counit (ρ.act a)).comp (f.torsionAlgebraMap a) =
+      FormalGroupHom.KernelAlgebra.counit (τ.act a) :=
   Ideal.Quotient.algHom_ext _ <| AlgHom.ext fun g ↦ by
     simp [constantCoeff_subst_of_constantCoeff_zero' f.zero_constantCoeff]
 
@@ -209,18 +208,29 @@ section Height
 variable [IsDomain O] [IsDiscreteValuationRing O] [IsLocalRing R] {π : O} {h : ℕ}
   [IsAdicComplete (maximalIdeal R) R]
 
+omit [IsAdicComplete (maximalIdeal R) R] in
+/-- If a formal module over a local algebra of a discrete valuation ring has finite height, then
+every nonzero scalar acts by an isogeny. -/
+theorem isIsogeny_act (hρ : ρ.height ≠ ⊤) {a : O}
+    (ha : a ≠ 0) : (ρ.act a).IsIsogeny := by
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible O
+  obtain ⟨n, hn⟩ := IsDiscreteValuationRing.associated_pow_irreducible ha hπ
+  refine (FormalGroupHom.isIsogeny_iff _).mpr fun h ↦ ρ.map_residue_act_pow_ne_zero hπ hρ n ?_
+  exact zero_dvd_iff.mp (h ▸ map_dvd _ (ρ.act_dvd_act_of_dvd hn.dvd))
+
 /-- At finite height, the `π ^ m`-torsion algebra is a free module over the complete local
 ring `R`. -/
 theorem free_torsionAlgebra_pow (hπ : Irreducible π) (hρ : ρ.height ≠ ⊤) (m : ℕ) :
     Module.Free R (ρ.TorsionAlgebra (π ^ m)) :=
-  free_quotient_of_map_residue_ne_zero (ρ.map_residue_act_pow_ne_zero hπ hρ m)
+  have := ρ.isIsogeny_act hρ (pow_ne_zero m hπ.ne_zero)
+  inferInstance
 
 /-- At finite height, the `π ^ m`-torsion algebra is a finite module over the complete local
 ring `R`. -/
 theorem finite_torsionAlgebra_pow (hπ : Irreducible π) (hρ : ρ.height ≠ ⊤) (m : ℕ) :
     Module.Finite R (ρ.TorsionAlgebra (π ^ m)) :=
-  (isWeierstrassFactorization_weierstrassDistinguished_weierstrassUnit
-    (ρ.map_residue_act_pow_ne_zero hπ hρ m)).finite_quotient
+  have := ρ.isIsogeny_act hρ (pow_ne_zero m hπ.ne_zero)
+  inferInstance
 
 /-- **Rank of the torsion of a formal module.** Over a complete local ring, the `π ^ m`-torsion
 algebra `R⟦X⟧ ⧸ ([π ^ m])` of a formal module of height `h` has finrank `q ^ (h m)`, where
@@ -228,8 +238,8 @@ algebra `R⟦X⟧ ⧸ ([π ^ m])` of a formal module of height `h` has finrank `
 with power basis `TauCeti.FormalModule.TorsionAlgebra.powerBasis`. -/
 theorem finrank_torsionAlgebra_pow (hπ : Irreducible π) (hρ : ρ.height = h) (m : ℕ) :
     Module.finrank R (ρ.TorsionAlgebra (π ^ m)) = Nat.card (ResidueField O) ^ (h * m) := by
-  have hρ' : ρ.height ≠ ⊤ := hρ ▸ ENat.natCast_ne_top h
-  rw [finrank_quotient_eq_toNat_order_map (ρ.map_residue_act_pow_ne_zero hπ hρ' m),
+  have := ρ.isIsogeny_act (hρ ▸ ENat.natCast_ne_top h) (pow_ne_zero m hπ.ne_zero)
+  rw [FormalGroupHom.KernelAlgebra.finrank_eq_toNat_order_map,
     ρ.order_map_residue_act_pow hπ hρ m, ENat.toNat_natCast]
 
 namespace TorsionAlgebra
