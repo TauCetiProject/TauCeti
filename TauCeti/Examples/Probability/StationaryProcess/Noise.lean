@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Probability.StationaryProcess.WienerKhinchin
 import TauCeti.Examples.Probability.StationaryProcess.LorentzianSpectrum
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # Stationary families that are not continuous
@@ -58,10 +59,9 @@ theorem not_continuousAt_addNoise [TopologicalSpace E] (X : ℝ → E) (t : ℝ)
   -- The noise at time `t` has inner product `1` with itself and `0` with the noise at other times.
   have hs : ContinuousAt (fun s ↦ ⟪(addNoise X t).snd, (addNoise X s).snd⟫_ℂ) t :=
     continuousAt_const.inner (𝕜 := ℂ) ((WithLp.continuous_snd 2 _ _).continuousAt.comp h)
-  have h1 := tendsto_nhds_unique_of_eventuallyEq (hs.tendsto.mono_left nhdsWithin_le_nhds)
-    (tendsto_const_nhds (x := (0 : ℂ))) <| by
-      filter_upwards [self_mem_nhdsWithin (s := {t}ᶜ)] with s hst
-      simpa [addNoise_apply, lp.inner_single_left, Pi.single_apply] using Ne.symm hst
+  have h1 := hs.eq_of_eventuallyEq_nhdsNE (continuousAt_const (y := (0 : ℂ))) <| by
+    filter_upwards [self_mem_nhdsWithin] with s hst
+    simpa [addNoise_apply, lp.inner_single_left, Pi.single_apply] using Ne.symm hst
   simp [addNoise_apply] at h1
 
 variable [NormedAddCommGroup E] [InnerProductSpace ℂ E] {X : ℝ → E}
@@ -94,10 +94,9 @@ theorem autocov_addNoise_ae_eq (μ : Measure ℝ) [NullSingletonClass μ] (X : �
 theorem _root_.ContinuousAt.not_continuousAt_autocov_addNoise (hX : ContinuousAt (autocov X) 0) :
     ¬ContinuousAt (autocov (addNoise X)) 0 := by
   intro h
-  have h0 := tendsto_nhds_unique_of_eventuallyEq (h.tendsto.mono_left nhdsWithin_le_nhds)
-    (hX.tendsto.mono_left nhdsWithin_le_nhds) <| by
-      filter_upwards [self_mem_nhdsWithin (s := {(0 : ℝ)}ᶜ)] with τ hτ
-      simpa [autocov_addNoise] using hτ
+  have h0 := h.eq_of_eventuallyEq_nhdsNE hX <| by
+    filter_upwards [self_mem_nhdsWithin] with τ hτ
+    simpa [autocov_addNoise] using hτ
   simp [-autocov_zero, autocov_addNoise] at h0
 
 /-- If the autocovariance of `X` is continuous at `0`, that of `X` with noise is not, so its
