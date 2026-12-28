@@ -57,8 +57,8 @@ diagonalizable over `ℂ`, and the transport is left to the consumer.
 ## Status
 Step M4: proved, `#print axioms` =
 `[propext, Classical.choice, Quot.sound]`, no `pbw`.  Unconditional (no hypotheses beyond the
-data).  Not done in this file: the twisted vertex operators `Y^T(u, z)` (step M6), the transport to the
-Leech form, and the tensor factor `T` (step M5).
+data).  Not done in this file: the twisted vertex operators `Y^T(u, z)` (step M6), the transport
+to the Leech form, and the tensor factor `T` (step M5).
 
 ## References
 * F. K. Popov and L. Rastelli, *Vertex Operator Algebras in Lean*, release v1.1
