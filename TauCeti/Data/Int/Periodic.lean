@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.Data.Int.Range
-import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.Data.Int.DivMod
 
 /-!
@@ -31,6 +30,8 @@ For functions which change by a constant after a period, see `AddConstMap.extend
   its values at `0, …, d - 1`.
 * `Function.Periodic.map_intRange_add_add`: translating an interval by a period does not change the
   list of values.
+* `Function.Periodic.isRotated_map_intRange_add`: the values on any interval of length `d` are those
+  at `0, …, d - 1`, up to rotation.
 * `Function.Periodic.prod_map_intRange_add`: in a commutative monoid, the product over any interval
   of length `d` is the product over `0, …, d - 1`.
 -/
@@ -93,20 +94,30 @@ lemma map_intRange_add_add {f : ℤ → M} {c : ℤ} (hf : Periodic f c) (a b : 
   rw [← Int.map_add_right_range, List.map_map]
   exact List.map_congr_left fun i _ ↦ hf i
 
+/-- The list of values of a function of period `d` over any interval of `d` integers is a rotation
+of the list of its values at `0, …, d - 1`. -/
+lemma isRotated_map_intRange_add {f : ℤ → M} {d : ℕ} (hf : Periodic f (d : ℤ)) (a : ℤ) :
+    ((Int.range a (a + d)).map f).IsRotated (List.ofFn fun r : Fin d ↦ f (r : ℕ)) := by
+  rcases d.eq_zero_or_pos with rfl | hd
+  · simp [Int.range_eq_nil.2]
+  obtain ⟨k, hk, q, rfl⟩ := Int.exists_lt_eq_add_mul hd a
+  have hq : Periodic f (d * q) := by simpa [mul_comm] using hf.int_mul q
+  have h₀ : (Int.range 0 d).map f = List.ofFn fun r : Fin d ↦ f (r : ℕ) := by
+    simp [Int.range, List.ofFn_eq_map, ← List.map_coe_finRange_eq_range, Function.comp_def]
+  have h₁ : (Int.range d (k + d)).map f = (Int.range 0 k).map f := by
+    simpa using hf.map_intRange_add_add 0 k
+  rw [add_right_comm, hq.map_intRange_add_add, ← h₀,
+    ← Int.range_append_range (a := k) (b := d) (by omega) (by omega),
+    ← Int.range_append_range (a := 0) (b := k) (by omega) (by omega),
+    List.map_append, List.map_append, h₁]
+  exact List.isRotated_append
+
 /-- In a commutative monoid, the product of the values of a function of period `d` over any interval
 of `d` integers is the product over `0, …, d - 1`. -/
 @[to_additive /-- In an additive commutative monoid, the sum of the values of a function of period
 `d` over any interval of `d` integers is the sum over `0, …, d - 1`. -/]
 lemma prod_map_intRange_add [CommMonoid M] {f : ℤ → M} {d : ℕ} (hf : Periodic f (d : ℤ)) (a : ℤ) :
     ((Int.range a (a + d)).map f).prod = ∏ r : Fin d, f (r : ℕ) := by
-  rcases d.eq_zero_or_pos with rfl | hd
-  · simp [Int.range_eq_nil.2]
-  obtain ⟨k, -, q, rfl⟩ := Int.exists_lt_eq_add_mul hd a
-  have hk : Periodic (fun i : ℕ ↦ f i) d := fun i ↦ by simpa using hf i
-  have hq : Periodic f (d * q) := by simpa [mul_comm] using hf.int_mul q
-  rw [add_right_comm, hq.map_intRange_add_add, Int.prod_map_range, Int.Ico_eq_finset_map,
-    Finset.prod_map, ← Finset.prod_range (fun i : ℕ ↦ f i), ← Finset.prod_Ico_add_of_periodic hk k,
-    Finset.prod_Ico_eq_prod_range]
-  simp
+  rw [(hf.isRotated_map_intRange_add a).perm.prod_eq, List.prod_ofFn]
 
 end Function.Periodic

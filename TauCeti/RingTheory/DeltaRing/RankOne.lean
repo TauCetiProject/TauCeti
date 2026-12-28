@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.DeltaRing.Basic
-import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # Perfect elements of `δ`-rings have rank one

@@ -75,6 +75,12 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   `MeasureTheory.Measure.ae_tendsto_upperQuantile_of_tendsto_cdf` — deduce lower- and
   upper-quantile convergence along an arbitrary filter from pointwise cdf convergence on a dense
   set, either at a continuity point of the limiting quantile or at almost every interior level;
+* `MeasureTheory.Measure.tendsto_cdf_of_tendsto_quantile_of_continuousAt` and
+  `MeasureTheory.Measure.tendsto_cdf_of_tendsto_upperQuantile_of_continuousAt` — conversely,
+  lower- or upper-quantile convergence at a set of levels dense in `(0, 1)` gives cdf convergence
+  at the continuity points of the limiting cdf; both are cases of
+  `MeasureTheory.Measure.tendsto_cdf_of_mem_Icc_quantile_upperQuantile`, for points chosen between
+  the lower and upper quantiles;
 * `MeasureTheory.Measure.cdf_quantile` and `MeasureTheory.Measure.quantile_cdf` — the exact
   inverse laws, when the cumulative distribution function is continuous, respectively strictly
   increasing where its values lie strictly between `0` and `1`; together they give
@@ -136,7 +142,8 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   `MeasureTheory.Measure.measurable_upperQuantile_cdf_family` its parameterized-family form;
 * `MeasureTheory.Measure.map_quantile_volume_Ioo` — inverse transform sampling: the quantile
   function pushes the uniform law on `Ioo 0 1` forward to the original law, packaged as
-  `MeasureTheory.Measure.measurePreserving_quantile`, and
+  `MeasureTheory.Measure.measurePreserving_quantile`, with
+  `MeasureTheory.Measure.measurePreserving_quantile_unitInterval` its form on `unitInterval`, and
   `MeasureTheory.Measure.map_pi_quantile_volume_Ioo` its version for a sample of independent
   coordinates;
 * `MeasureTheory.Measure.setIntegral_comp_quantile_eq_integral` — the integral over the levels of
@@ -146,6 +153,9 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   `MeasureTheory.Measure.integrableOn_quantile_iff`; if only the negative part of the law is
   integrable, `MeasureTheory.Measure.integrableOn_quantile_Ioo_zero` still gives integrability on
   the levels `Ioo 0 t` for `t < 1`;
+* `MeasureTheory.Measure.setIntegral_quantile_add_setIntegral_quantile_eq_integral` — the lower
+  quantile integral `∫ u in Ioo 0 p, μ.quantile u` and the upper one at the same level add up to
+  the mean, so for laws with equal means comparing either one compares the other;
 * `MeasureTheory.Measure.quantile_map_volume_Ioo_ae` — conversely, the law of a monotone function
   of a uniform variable has that function as its quantile function, almost everywhere;
 * `MeasureTheory.Measure.cdf_map_eq_volume_restrict` — the probability integral transform for an
@@ -777,6 +787,68 @@ theorem ae_tendsto_quantile_of_tendsto_cdf {ι : Type*} {l : Filter ι}
       measurableSet_Ioo.nullMeasurableSet] with u hu hcont
   exact tendsto_quantile_of_continuousWithinAt μ ν hD hcdf hu hcont
 
+/-- Let `D` be a set of levels that is dense in `(0, 1)`. If, at each level of `D` in `(0, 1)`,
+points `X i u` lying eventually between the lower and upper quantiles of `μ i` converge to a point
+`Y u` between those of `ν`, then the cdfs converge, along an arbitrary filter, at every continuity
+point of the limiting cdf. -/
+theorem tendsto_cdf_of_mem_Icc_quantile_upperQuantile {ι : Type*} {l : Filter ι}
+    (μ : ι → Measure ℝ) (ν : Measure ℝ) {D : Set ℝ} (hD : Ioo (0 : ℝ) 1 ⊆ closure D)
+    {X : ι → ℝ → ℝ} {Y : ℝ → ℝ}
+    (hX : ∀ u ∈ D, u ∈ Ioo (0 : ℝ) 1 →
+      ∀ᶠ i in l, X i u ∈ Icc ((μ i).quantile u) ((μ i).upperQuantile u))
+    (hY : ∀ u ∈ D, u ∈ Ioo (0 : ℝ) 1 → Y u ∈ Icc (ν.quantile u) (ν.upperQuantile u))
+    (hXY : ∀ u ∈ D, u ∈ Ioo (0 : ℝ) 1 → Tendsto (fun i ↦ X i u) l (𝓝 (Y u)))
+    {x : ℝ} (hx : ContinuousAt (cdf ν) x) :
+    Tendsto (fun i ↦ cdf (μ i) x) l (𝓝 (cdf ν x)) := by
+  have hbetween {a b : ℝ} (ha : 0 ≤ a) (hb : b ≤ 1) (hab : a < b) : ∃ u ∈ D, a < u ∧ u < b := by
+    obtain ⟨w, haw, hwb⟩ := exists_between hab
+    obtain ⟨u, hu, huD⟩ := mem_closure_iff.1 (hD ⟨ha.trans_lt haw, hwb.trans_le hb⟩) (Ioo a b)
+      isOpen_Ioo ⟨haw, hwb⟩
+    exact ⟨u, huD, hu⟩
+  refine tendsto_order.2 ⟨fun c hc ↦ ?_, fun c hc ↦ ?_⟩
+  · rcases lt_or_ge c 0 with hc0 | hc0
+    · exact .of_forall fun i ↦ hc0.trans_le (cdf_nonneg _ x)
+    -- By continuity, `cdf ν` exceeds `c` at some `y < x`; take a level between.
+    obtain ⟨y, hyx, hcy⟩ := (hx.eventually_const_lt hc).exists_lt
+    obtain ⟨u, huD, hcu, huy⟩ := hbetween hc0 (cdf_le_one ν y) hcy
+    have hu : u ∈ Ioo (0 : ℝ) 1 := ⟨hc0.trans_lt hcu, huy.trans_le (cdf_le_one ν y)⟩
+    have hYx : Y u < x :=
+      ((hY u huD hu).2.trans (ν.upperQuantile_le_of_lt_cdf hu.1 huy)).trans_lt hyx
+    filter_upwards [(hXY u huD hu).eventually_lt_const hYx, hX u huD hu] with i hi hXi
+    exact hcu.trans_le (((μ i).quantile_le_iff hu.1 hu.2).1 (hXi.1.trans hi.le))
+  · rcases lt_or_ge 1 c with hc1 | hc1
+    · exact .of_forall fun i ↦ (cdf_le_one _ x).trans_lt hc1
+    obtain ⟨u, huD, hxu, huc⟩ := hbetween (cdf_nonneg ν x) hc1 hc
+    have hu : u ∈ Ioo (0 : ℝ) 1 := ⟨(cdf_nonneg ν x).trans_lt hxu, huc.trans_le hc1⟩
+    have hxY : x < Y u := ((ν.lt_quantile_iff hu.1 hu.2).2 hxu).trans_le (hY u huD hu).1
+    filter_upwards [(hXY u huD hu).eventually_const_lt hxY, hX u huD hu] with i hi hXi
+    exact (not_lt.1 fun h ↦ (hi.trans_le hXi.2).not_ge
+      ((μ i).upperQuantile_le_of_lt_cdf hu.1 h)).trans_lt huc
+
+/-- Quantile convergence at the levels in `(0, 1)` of a set that is dense in `(0, 1)` gives cdf
+convergence along an arbitrary filter at every continuity point of the limiting cdf. -/
+theorem tendsto_cdf_of_tendsto_quantile_of_continuousAt {ι : Type*} {l : Filter ι}
+    (μ : ι → Measure ℝ) (ν : Measure ℝ) {D : Set ℝ} (hD : Ioo (0 : ℝ) 1 ⊆ closure D)
+    (hq : ∀ u ∈ D, u ∈ Ioo (0 : ℝ) 1 →
+      Tendsto (fun i ↦ (μ i).quantile u) l (𝓝 (ν.quantile u)))
+    {x : ℝ} (hx : ContinuousAt (cdf ν) x) :
+    Tendsto (fun i ↦ cdf (μ i) x) l (𝓝 (cdf ν x)) :=
+  tendsto_cdf_of_mem_Icc_quantile_upperQuantile μ ν hD
+    (fun _ _ hu ↦ .of_forall fun i ↦ ⟨le_rfl, (μ i).quantile_le_upperQuantile hu.1 hu.2⟩)
+    (fun _ _ hu ↦ ⟨le_rfl, ν.quantile_le_upperQuantile hu.1 hu.2⟩) hq hx
+
+/-- Upper-quantile convergence at the levels in `(0, 1)` of a set that is dense in `(0, 1)` gives
+cdf convergence along an arbitrary filter at every continuity point of the limiting cdf. -/
+theorem tendsto_cdf_of_tendsto_upperQuantile_of_continuousAt {ι : Type*} {l : Filter ι}
+    (μ : ι → Measure ℝ) (ν : Measure ℝ) {D : Set ℝ} (hD : Ioo (0 : ℝ) 1 ⊆ closure D)
+    (hq : ∀ u ∈ D, u ∈ Ioo (0 : ℝ) 1 →
+      Tendsto (fun i ↦ (μ i).upperQuantile u) l (𝓝 (ν.upperQuantile u)))
+    {x : ℝ} (hx : ContinuousAt (cdf ν) x) :
+    Tendsto (fun i ↦ cdf (μ i) x) l (𝓝 (cdf ν x)) :=
+  tendsto_cdf_of_mem_Icc_quantile_upperQuantile μ ν hD
+    (fun _ _ hu ↦ .of_forall fun i ↦ ⟨(μ i).quantile_le_upperQuantile hu.1 hu.2, le_rfl⟩)
+    (fun _ _ hu ↦ ⟨ν.quantile_le_upperQuantile hu.1 hu.2, le_rfl⟩) hq hx
+
 /-- Pointwise CDF convergence on a dense set gives upper-quantile convergence along an arbitrary
 filter at an interior continuity point of the limiting upper quantile. -/
 theorem tendsto_upperQuantile_of_continuousWithinAt {ι : Type*} {l : Filter ι}
@@ -1166,6 +1238,14 @@ theorem measurePreserving_quantile (μ : Measure ℝ) [IsProbabilityMeasure μ] 
     MeasurePreserving μ.quantile (volume.restrict (Ioo (0 : ℝ) 1)) μ :=
   ⟨measurable_quantile μ, map_quantile_volume_Ioo μ⟩
 
+/-- Inverse transform sampling on the unit interval: the quantile function of a probability law on
+`ℝ`, as a function on `unitInterval` with its Lebesgue measure, has that law. -/
+theorem measurePreserving_quantile_unitInterval (μ : Measure ℝ) [IsProbabilityMeasure μ] :
+    MeasurePreserving (fun u : unitInterval ↦ μ.quantile u) volume μ := by
+  have h := measurePreserving_quantile μ
+  rw [restrict_Ioo_eq_restrict_Icc] at h
+  exact h.comp unitInterval.measurePreserving_subtypeVal
+
 /-- **Integrals over the levels.** The integral over the levels `Ioo 0 1` of a function composed
 with the quantile function of a real probability law is its integral against the law. -/
 theorem setIntegral_comp_quantile_eq_integral (μ : Measure ℝ) [IsProbabilityMeasure μ]
@@ -1213,6 +1293,33 @@ theorem setIntegral_quantile_eq_integral (μ : Measure ℝ) [IsZeroOrProbability
   rcases eq_zero_or_isProbabilityMeasure μ with rfl | h
   · simp
   exact setIntegral_comp_quantile_eq_integral μ aestronglyMeasurable_id
+
+/-- **Lower and upper quantile integrals add up to the mean.** For a law with finite first moment
+and every level `p`, `(∫ u in Ioo 0 p, μ.quantile u) + ∫ u in Ioo p 1, μ.quantile u = ∫ x dμ`. The
+levels outside `(0, 1)` contribute nothing, since there the quantile function takes the value `0`
+except at the single level `1`. -/
+theorem setIntegral_quantile_add_setIntegral_quantile_eq_integral {μ : Measure ℝ}
+    [IsZeroOrProbabilityMeasure μ] (hμ : Integrable id μ) (p : ℝ) :
+    (∫ u in Ioo 0 p, μ.quantile u) + ∫ u in Ioo p 1, μ.quantile u = ∫ x, x ∂μ := by
+  have hint : IntegrableOn μ.quantile (Ioo 0 1) := (integrableOn_quantile_iff μ).2 hμ
+  rw [← setIntegral_quantile_eq_integral μ]
+  rcases le_or_gt p 0 with hp0 | hp0
+  · -- No level lies in `Ioo 0 p`, and the quantile function vanishes on `Ioc p 0`.
+    rw [Ioo_eq_empty (not_lt.2 hp0), setIntegral_empty, zero_add]
+    exact setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioo
+      (Ioo_subset_Ioo_left hp0) fun u hu ↦
+        μ.quantile_of_nonpos (not_lt.1 fun h ↦ hu.2 ⟨h, hu.1.2⟩)
+  rcases le_or_gt 1 p with hp1 | hp1
+  · -- No level lies in `Ioo p 1`, and the quantile function vanishes on `Ioo 1 p`.
+    rw [Ioo_eq_empty (not_lt.2 hp1), setIntegral_empty, add_zero]
+    refine setIntegral_eq_of_subset_of_ae_sdiff_eq_zero measurableSet_Ioo.nullMeasurableSet
+      (Ioo_subset_Ioo_right hp1) ?_
+    filter_upwards [volume.ae_ne (1 : ℝ)] with u hu1 hu
+    exact μ.quantile_of_one_lt (lt_of_le_of_ne (not_lt.1 fun h ↦ hu.2 ⟨hu.1.1, h⟩) hu1.symm)
+  · -- Split `Ioo 0 1` at `p`; the level `p` itself is a null set.
+    rw [setIntegral_congr_set Ioo_ae_eq_Ioc, ← Ioc_union_Ioo_eq_Ioo hp0.le hp1,
+      setIntegral_union (Ioc_disjoint_Ioi_same.mono_right Ioo_subset_Ioi_self) measurableSet_Ioo
+        (hint.mono_set (Ioc_subset_Ioo_right hp1)) (hint.mono_set (Ioo_subset_Ioo_left hp0.le))]
 
 /-- **The quantile of a monotone rearrangement.** The law of `f (U)`, for `U` uniform on the open
 unit interval and `f` monotone there, has quantile function `f` at almost every level: they can

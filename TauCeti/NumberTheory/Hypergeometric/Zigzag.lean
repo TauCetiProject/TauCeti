@@ -31,9 +31,14 @@ proves that the walk is `Z` read at the ends of its blocks of equal entries:
   `Z(rep a) - c`, and its copies are recorded at the `c` consecutive heights
   `Z(rep a) - c, …, Z(rep a) - 1`, not all at `Z(rep a) - 1`. For `α = (1/2, 1/2)`,
   `β = (1, 1)` the walk is `0, 1, 2, 1, 0` and the two copies of `1/2` are recorded at `0` and `1`.
+* inside the block of a class of `α` the walk stays at or below `Z` of its representative, and
+  inside a block of `β` at or above it.
 
 The swap reflects the walk and negates `Z`, and a shift by `μ` translates `Z` at the shifted
-representatives by `-Z(1 - rep μ)`.
+representatives by `-Z(1 - rep μ)`. Negation `(α, β) ↦ (-α, -β)` reverses the order of the
+representatives other than `1`, which reflects `Z`: at `rep (-a) = 1 - rep a`, for a class
+`a ≠ 0`, the counting function of the negated pair is minus `Z` just below `rep a`, shifted by
+the multiplicities of the class `0`.
 
 ## Main declarations
 
@@ -44,12 +49,13 @@ representatives by `-Z(1 - rep μ)`.
   `height_succ_eq_add_one_or_sub_one` and the discrete intermediate-value property
   `exists_height_eq_of_le_of_lt`.
 * `TauCeti.Hypergeometric.Parameters.countingFunction`: the counting function `Z`, with
-  `height_card_filter_rep_le`, `height_succ_eq_countingFunction` and its behaviour
-  `countingFunction_vadd_rep_add` under shifts.
+  `height_card_filter_rep_le`, `height_succ_eq_countingFunction`, its behaviour
+  `countingFunction_vadd_rep_add` under shifts and `countingFunction_neg_rep_neg` under negation.
 * `TauCeti.Hypergeometric.Parameters.blockStart`: the position of the block of a class, with
-  `take_count_drop_blockStart`, `height_blockStart`, the block form
-  `height_blockStart_add_of_mem_α`, and `blockStart_le`, `lt_blockStart_add_count` (every entry
-  lies in the block of its class).
+  `take_count_drop_blockStart`, `getElem_sortedReps_of_le_of_lt`, `height_blockStart`, the block
+  form `height_blockStart_add_of_mem_α`, `blockStart_le`, `lt_blockStart_add_count` (every entry
+  lies in the block of its class), and the bounds `height_succ_le_countingFunction`,
+  `countingFunction_le_height_succ` inside a block.
 
 ## References
 
@@ -263,6 +269,13 @@ private theorem card_filter_rep_le (s : Multiset (AddCircle (1 : ℚ))) (a : Add
   rw [Multiset.count_eq_card_filter_eq, ← Multiset.card_add, Multiset.filter_add_filter]
   simp [le_iff_lt_or_eq, rep_inj, eq_comm, h]
 
+/-- The block of a class `a` ends within the sorted list. -/
+theorem blockStart_add_count_le (a : AddCircle (1 : ℚ)) :
+    P.blockStart a + (P.α + P.β).count a ≤ 2 * P.degree := by
+  rw [blockStart, ← card_filter_rep_le]
+  calc _ ≤ Multiset.card (P.α + P.β) := Multiset.card_le_card (Multiset.filter_le _ _)
+    _ = 2 * P.degree := by simp [two_mul]
+
 /-- The block of a class `a`: the `c` entries of `sortedReps` from position `blockStart a` on,
 with `c` the multiplicity of `a` in `α + β`, all equal `rep a`. -/
 theorem take_count_drop_blockStart (a : AddCircle (1 : ℚ)) :
@@ -279,8 +292,7 @@ theorem take_count_drop_blockStart (a : AddCircle (1 : ℚ)) :
       List.drop_countP_eq_filter (hpw.imp fun hxy ↦ by simpa using fun h ↦ hxy.trans_lt h)]
     exact List.filter_congr fun x _ ↦ by simp only [← decide_not, not_lt]
   have hlen : P.blockStart a + (P.α + P.β).count a ≤ P.sortedReps.length := by
-    rw [blockStart, ← card_filter_rep_le, ← Multiset.coe_card, coe_sortedReps, Multiset.card_map]
-    exact Multiset.card_le_card (Multiset.filter_le _ _)
+    simpa using P.blockStart_add_count_le a
   rw [List.eq_replicate_iff]
   refine ⟨by rw [List.length_take, List.length_drop]; omega, fun q hq ↦ le_antisymm ?_ ?_⟩
   · rw [List.take_drop, hle] at hq
@@ -366,6 +378,29 @@ theorem lt_blockStart_add_count (hi : i < P.sortedReps.length) :
     obtain ⟨m, hm, rfl⟩ := List.mem_take_iff_getElem.1 hy
     simpa [← hx] using P.sortedLE_sortedReps.getElem_le_getElem_of_le (by omega : m ≤ i)
 
+/-- Every position in the block of a class `a` holds `rep a`. -/
+theorem getElem_sortedReps_of_le_of_lt (h₁ : P.blockStart a ≤ i)
+    (h₂ : i < P.blockStart a + (P.α + P.β).count a) :
+    P.sortedReps[i]'(by rw [length_sortedReps]; have := P.blockStart_add_count_le a; omega) =
+      rep a := by
+  have hlen := P.blockStart_add_count_le a
+  have hget := List.getElem_of_eq (P.take_count_drop_blockStart a) (i := i - P.blockStart a)
+    (by rw [List.length_take, List.length_drop, length_sortedReps]; omega)
+  simpa [List.getElem_take, List.getElem_drop, Nat.add_sub_cancel' h₁] using hget
+
+/-- Inside the block of a class of `α` the walk climbs to `Z` of its representative, so it stays
+at or below that value. -/
+theorem height_succ_le_countingFunction (hi : i < P.sortedReps.length)
+    (hα : (P.sortedReps[i] : AddCircle (1 : ℚ)) ∈ P.α) :
+    P.height (i + 1) ≤ P.countingFunction P.sortedReps[i] := by
+  have h₁ := P.blockStart_le hi
+  have h₂ := P.lt_blockStart_add_count hi
+  rw [P.count_add_of_mem_α hα] at h₂
+  have h := P.height_blockStart_add_of_mem_α hα
+    (j := i + 1 - P.blockStart (P.sortedReps[i] : AddCircle (1 : ℚ))) (by omega)
+  rw [Nat.add_sub_cancel' (by omega), P.rep_coe_of_mem_sortedReps (List.getElem_mem hi)] at h
+  omega
+
 /-! ### The swap -/
 
 @[simp]
@@ -393,6 +428,14 @@ theorem height_swap (i : ℕ) : P.swap.height i = -P.height i := by
 @[simp]
 theorem countingFunction_swap (x : ℚ) : P.swap.countingFunction x = -P.countingFunction x := by
   simp [countingFunction]
+
+/-- Inside the block of a class of `β` the walk descends to `Z` of its representative, so it
+stays at or above that value. This is `height_succ_le_countingFunction` for the swap. -/
+theorem countingFunction_le_height_succ (hi : i < P.sortedReps.length)
+    (hβ : (P.sortedReps[i] : AddCircle (1 : ℚ)) ∈ P.β) :
+    P.countingFunction P.sortedReps[i] ≤ P.height (i + 1) := by
+  simpa using P.swap.height_succ_le_countingFunction (i := i) (by simpa using hi)
+    (by simpa [swap_α] using hβ)
 
 /-! ### Shifts -/
 
@@ -426,5 +469,68 @@ theorem countingFunction_vadd_rep_add (μ a : AddCircle (1 : ℚ)) :
     Function.comp_def]
   rw [P.card_eq] at hα
   linarith
+
+/-! ### Negation -/
+
+/-- How the representatives order after negation: away from the class `0`, whose representative
+`1` is fixed, negation reverses the order of the representatives. Counted over a multiset, this is
+the counting identity behind `countingFunction_neg_rep_neg`. -/
+private theorem card_filter_rep_neg_le (s : Multiset (AddCircle (1 : ℚ))) (ha : a ≠ 0) :
+    (((s.map Neg.neg).filter fun c ↦ rep c ≤ rep (-a)).card : ℤ) =
+      s.card - (s.filter fun c ↦ rep c ≤ rep a).card + s.count a - s.count 0 := by
+  have hrep (x : AddCircle (1 : ℚ)) (hx : x ≠ 0) : rep (-x) = 1 - rep x := by
+    rw [rep_neg, rep_eq_rep0 hx]
+  have ha' := rep_mem_Ioc a
+  have ha1 : rep a ≠ 1 := by rwa [Ne, rep_eq_one_iff]
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons x s ih =>
+    simp only [Multiset.map_cons, Multiset.filter_cons, Multiset.card_add, Multiset.card_cons,
+      Multiset.count_cons, hrep a ha] at ih ⊢
+    by_cases hx0 : x = 0
+    · subst hx0
+      have h₁ : ¬rep (-0 : AddCircle (1 : ℚ)) ≤ 1 - rep a := by
+        rw [neg_zero, rep_zero]
+        linarith [ha'.1]
+      have h₂ : ¬rep (0 : AddCircle (1 : ℚ)) ≤ rep a := by
+        rw [rep_zero]
+        exact fun h ↦ ha1 (le_antisymm ha'.2 h)
+      simp only [h₁, h₂, ha, ↓reduceIte, Multiset.card_zero]
+      push_cast
+      omega
+    have hx0' : ¬(0 : AddCircle (1 : ℚ)) = x := Ne.symm hx0
+    simp only [hrep x hx0, hx0', ↓reduceIte]
+    by_cases hxa : x = a
+    · subst hxa
+      simp only [le_refl, ↓reduceIte, Multiset.card_singleton]
+      push_cast
+      omega
+    simp only [Ne.symm hxa, ↓reduceIte]
+    rcases lt_or_gt_of_ne (by rwa [Ne, rep_inj] : rep x ≠ rep a) with hlt | hlt
+    · have h₁ : ¬1 - rep x ≤ 1 - rep a := by linarith
+      simp only [h₁, hlt.le, ↓reduceIte, Multiset.card_zero, Multiset.card_singleton]
+      push_cast
+      omega
+    · have h₁ : 1 - rep x ≤ 1 - rep a := by linarith
+      simp only [h₁, not_le.2 hlt, ↓reduceIte, Multiset.card_zero, Multiset.card_singleton]
+      push_cast
+      omega
+
+/-- Negation reflects the counting function: at the representative `rep (-a)` of the negative of
+a class `a`, the counting function of `-P` is
+`α.count a - β.count a - Z(rep a) + β.count 0 - α.count 0`. For `a ≠ 0` this representative is
+`1 - rep a`; the class `0` keeps its representative `1`, at which both counting functions vanish. -/
+theorem countingFunction_neg_rep_neg (a : AddCircle (1 : ℚ)) :
+    (-P).countingFunction (rep (-a)) =
+      P.α.count a - P.β.count a - P.countingFunction (rep a) + P.β.count 0 - P.α.count 0 := by
+  by_cases ha : a = 0
+  · subst ha
+    rw [neg_zero, rep_zero, countingFunction_of_one_le _ le_rfl,
+      countingFunction_of_one_le _ le_rfl]
+    ring
+  have hα := card_filter_rep_neg_le P.α ha
+  have hβ := card_filter_rep_neg_le P.β ha
+  rw [countingFunction_def, countingFunction_def, neg_α, neg_β, hα, hβ, card_α, card_β]
+  ring
 
 end TauCeti.Hypergeometric.Parameters

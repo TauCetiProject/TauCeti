@@ -13,12 +13,12 @@ import TauCeti.Analysis.PDE.EnergyForm.Restriction
 /-!
 # The Dirichlet problem along an exhaustion of the domain
 
-Let `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` be a divergence-form operator whose energy form `B` is
-bounded and coercive on `H¹₀(Ω)`, with `C ‖w‖² ≤ B(w, w)`, and let `ℓ ∈ H⁻¹(Ω)`. The same
-coercivity constant works on every open `U ⊆ Ω`, because zero extension `H¹₀(U) → H¹₀(Ω)` is an
-isometry that preserves the energy, so the Dirichlet problem `L w = ℓ` on `U`, tested against
-`H¹₀(U)` through zero extension, also has a unique weak solution. This file compares it with the
-solution `u` on `Ω`.
+Let `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` be a divergence-form operator whose energy density is
+essentially bounded and whose energy form `B` is coercive on `H¹₀(Ω)`, with `C ‖w‖² ≤ B(w, w)`, and
+let `ℓ ∈ H⁻¹(Ω)`. The same coercivity constant works on every open `U ⊆ Ω`, because zero extension
+`H¹₀(U) → H¹₀(Ω)` is an isometry that preserves the energy, so the Dirichlet problem `L w = ℓ` on
+`U`, tested against `H¹₀(U)` through zero extension, also has a unique weak solution. This file
+compares it with the solution `u` on `Ω`.
 
 The zero extension of `w` is the Galerkin approximation of `u` in the closed subspace of `H¹₀(Ω)`
 formed by the zero extensions of `H¹₀(U)`: `B(u - w, v) = ℓ(v) - ℓ(v) = 0` for every such `v`.
@@ -86,11 +86,11 @@ theorem dirichletForcing_extendByZeroL (hU : U ≤ Omega) (f : Lp ℝ 2 (mu.rest
   rw [dirichletForcing_apply_eq_setIntegral, W1p0.value_extendByZeroL]
   exact setIntegral_extendByZeroLpₗᵢ ℝ _ _ (fun x y => f x * y) (fun _ => mul_zero _) _
 
-/-- **Céa's estimate for the Dirichlet problem on a smaller domain.** Let the energy form `B` of
-`(a, b, c)` satisfy `C ‖w‖² ≤ B(w, w)` on `H¹₀(Ω)` with `C > 0`, let `u ∈ H¹₀(Ω)` solve
-`B(u, v) = ℓ(v)` for every `v ∈ H¹₀(Ω)`, and for an open `U ⊆ Ω` let `w ∈ H¹₀(U)` solve
-`B(w, v) = ℓ(v)` for every `v ∈ H¹₀(U)`, both `v` and `w` extended by zero to `Ω`. Then, for
-every `v ∈ H¹₀(U)`,
+/-- **Céa's estimate for the Dirichlet problem on a smaller domain.** Let the energy density of
+`(a, b, c)` be essentially bounded, let its energy form `B` satisfy `C ‖w‖² ≤ B(w, w)` on `H¹₀(Ω)`
+with `C > 0`, let `u ∈ H¹₀(Ω)` solve `B(u, v) = ℓ(v)` for every `v ∈ H¹₀(Ω)`, and for an open
+`U ⊆ Ω` let `w ∈ H¹₀(U)` solve `B(w, v) = ℓ(v)` for every `v ∈ H¹₀(U)`, both `v` and `w` extended by
+zero to `Ω`. Then, for every `v ∈ H¹₀(U)`,
 
 `‖u - w‖ ≤ ‖B‖ / C * ‖u - v‖`,
 
@@ -127,11 +127,12 @@ theorem norm_sub_extendByZeroL_le_of_forall_energyFormH1_eq
     ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, energyFormH1L0_apply, hu,
     energyFormH1_extendByZeroL, hw, sub_self]
 
-/-- **The Dirichlet problem along an exhaustion.** Let the energy form `B` of `(a, b, c)` be
-coercive on `H¹₀(Ω)` and let `u ∈ H¹₀(Ω)` solve `B(u, v) = ℓ(v)` for every `v ∈ H¹₀(Ω)`. Let
-`U k ⊆ Ω` be a monotone family of open sets, indexed by a directed order, that covers `Ω`, and
-let `w k ∈ H¹₀(U k)` solve `B(w k, v) = ℓ(v)` for every `v ∈ H¹₀(U k)`, extended by zero to `Ω`.
-Then the zero extensions of the `w k` converge to `u` in `H¹₀(Ω)`.
+/-- **The Dirichlet problem along an exhaustion.** Let the energy density of `(a, b, c)` be
+essentially bounded, let its energy form `B` be coercive on `H¹₀(Ω)` and let `u ∈ H¹₀(Ω)` solve
+`B(u, v) = ℓ(v)` for every `v ∈ H¹₀(Ω)`. Let `U k ⊆ Ω` be a monotone family of open sets, indexed by
+a directed order, that covers `Ω`, and let `w k ∈ H¹₀(U k)` solve `B(w k, v) = ℓ(v)` for every
+`v ∈ H¹₀(U k)`, extended by zero to `Ω`. Then the zero extensions of the `w k` converge to `u` in
+`H¹₀(Ω)`.
 
 The solutions `w k` exist and are unique by Lax–Milgram, since coercivity passes to smaller
 domains (`TauCeti.PDE.isCoercive_energyFormH1L0_of_domain_le`). -/
@@ -178,12 +179,12 @@ theorem tendsto_extendByZeroL_of_forall_energyFormH1_eq {κ : Type*} [Preorder �
         mul_le_mul_of_nonneg_left hdist.le hK
     _ < ε := harith _ hK
 
-/-- **The Dirichlet problem with an `L²` datum along an exhaustion.** Let the energy form of
-`(a, b, c)` be coercive on `H¹₀(Ω)`, let `f ∈ L²(Ω)` and let `u ∈ H¹₀(Ω)` be the weak solution of
-`L u = f` in `Ω`, `u = 0` on `∂Ω`. Let `U k ⊆ Ω` be a monotone family of open sets, indexed by a
-directed order, that covers `Ω`, and let `w k ∈ H¹₀(U k)` be the weak solution of `L w = f` in
-`U k`, `w = 0` on `∂(U k)`: `B(w k, v) = ∫_{U k} f v` for every `v ∈ H¹₀(U k)`. Then the zero
-extensions of the `w k` converge to `u` in `H¹₀(Ω)`. -/
+/-- **The Dirichlet problem with an `L²` datum along an exhaustion.** Let the energy density of
+`(a, b, c)` be essentially bounded, let its energy form `B` be coercive on `H¹₀(Ω)`, let `f ∈ L²(Ω)`
+and let `u ∈ H¹₀(Ω)` be the weak solution of `L u = f` in `Ω`, `u = 0` on `∂Ω`. Let `U k ⊆ Ω` be a
+monotone family of open sets, indexed by a directed order, that covers `Ω`, and let `w k ∈ H¹₀(U k)`
+be the weak solution of `L w = f` in `U k`, `w = 0` on `∂(U k)`: `B(w k, v) = ∫_{U k} f v` for every
+`v ∈ H¹₀(U k)`. Then the zero extensions of the `w k` converge to `u` in `H¹₀(Ω)`. -/
 theorem tendsto_extendByZeroL_of_isWeakSolutionDirichlet {κ : Type*} [Preorder κ]
     [IsDirectedOrder κ] [Nonempty κ]
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
