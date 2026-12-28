@@ -63,7 +63,7 @@ theorem besselJ_eq_rpow_mul (ν x : ℝ) :
     besselJ ν x =
       (x / 2) ^ ν * (Complex.regularizedHGFun 0 {((ν + 1 : ℝ) : ℂ)} (-(x / 2) ^ 2 : ℝ)).re := by
   rw [besselJ_def, Complex.besselJ_def]
-  have h := re_cpow_mul_regularizedHGFun ν (ν + 1) (x / 2) (-(x / 2) ^ 2)
+  have h := re_cpow_mul_regularizedHGFun_zero_singleton ν (ν + 1) (x / 2) (-(x / 2) ^ 2)
   push_cast at h ⊢
   exact h
 
@@ -123,7 +123,7 @@ theorem besselJ_sub_one_add_besselJ_add_one (ν : ℝ) {x : ℝ} (hx : x ≠ 0) 
 theorem hasDerivAt_besselJ (ν : ℝ) {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (besselJ ν) (ν / x * besselJ ν x - besselJ (ν + 1) x) x := by
   simpa only [neg_one_mul, sub_eq_add_neg] using
-    hasDerivAt_of_eq_rpow_mul_regularizedHGFun besselJ (-1)
+    hasDerivAt_of_eq_rpow_mul_regularizedHGFun_zero_singleton besselJ (-1)
       (by simpa only [neg_one_mul] using besselJ_eq_rpow_mul) ν hx
 
 /-- `J_ν′(x) = (ν / x) J_ν(x) − J_{ν+1}(x)` for `x ≠ 0`, as a value of `deriv`. -/

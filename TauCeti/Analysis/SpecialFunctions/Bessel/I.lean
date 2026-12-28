@@ -99,7 +99,7 @@ theorem besselI_eq_rpow_mul (ν x : ℝ) :
     besselI ν x =
       (x / 2) ^ ν * (Complex.regularizedHGFun 0 {((ν + 1 : ℝ) : ℂ)} ((x / 2) ^ 2 : ℝ)).re := by
   rw [besselI_def]
-  have h := re_cpow_mul_regularizedHGFun ν (ν + 1) (x / 2) ((x / 2) ^ 2)
+  have h := re_cpow_mul_regularizedHGFun_zero_singleton ν (ν + 1) (x / 2) ((x / 2) ^ 2)
   push_cast at h ⊢
   exact h
 
@@ -219,7 +219,7 @@ theorem hasDerivAt_besselI (ν : ℝ) {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (besselI ν) (besselI (ν + 1) x + ν / x * besselI ν x) x := by
   rw [add_comm]
   simpa only [one_mul] using
-    hasDerivAt_of_eq_rpow_mul_regularizedHGFun besselI 1
+    hasDerivAt_of_eq_rpow_mul_regularizedHGFun_zero_singleton besselI 1
       (by simpa only [one_mul] using besselI_eq_rpow_mul) ν hx
 
 /-- The derivative of the normalized Bessel function `(x / 2) ^ (-ν) I_ν(x)` at a

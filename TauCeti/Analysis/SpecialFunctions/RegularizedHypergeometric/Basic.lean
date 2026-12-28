@@ -926,7 +926,7 @@ namespace Real
 
 /-- The real part of a complex power times a regularized `₀F₁` with real parameters
 and argument factors through the real power. -/
-theorem re_cpow_mul_regularizedHGFun (ν b x y : ℝ) :
+theorem re_cpow_mul_regularizedHGFun_zero_singleton (ν b x y : ℝ) :
     ((x : ℂ) ^ (ν : ℂ) * Complex.regularizedHGFun 0 {(b : ℂ)} y).re =
       x ^ ν * (Complex.regularizedHGFun 0 {(b : ℂ)} y).re := by
   rw [rpow_def, Complex.mul_re, Complex.regularizedHGFun_zero_singleton_ofReal_im,
@@ -934,7 +934,7 @@ theorem re_cpow_mul_regularizedHGFun (ν b x y : ℝ) :
 
 /-- Differentiate the real Bessel series with argument `c * (x / 2) ^ 2` in the
 regularized `₀F₁`. The cases `c = 1` and `c = -1` give the derivatives of `I_ν` and `J_ν`. -/
-theorem hasDerivAt_of_eq_rpow_mul_regularizedHGFun (f : ℝ → ℝ → ℝ) (c : ℝ)
+theorem hasDerivAt_of_eq_rpow_mul_regularizedHGFun_zero_singleton (f : ℝ → ℝ → ℝ) (c : ℝ)
     (hf : ∀ ν x, f ν x = (x / 2) ^ ν *
       (Complex.regularizedHGFun 0 {((ν + 1 : ℝ) : ℂ)} (c * (x / 2) ^ 2 : ℝ)).re)
     (ν : ℝ) {x : ℝ} (hx : x ≠ 0) :
