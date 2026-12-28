@@ -77,6 +77,8 @@ theorem _root_.CategoryTheory.ObjectProperty.IsLinearlySplitThick.prop_symmetric
   let E (k : ℕ) : FGComoduleCat.{u, v, u} R H := of (⋀[R]^k V)
   -- `Symᵐ V ⊗ ⋀⁰ V` is `Symᵐ V`.
   let e (m : ℕ) : S m ⊗ E 0 ≅ S m := whiskerLeftIso _ (exteriorPowerZeroIso R H V) ≪≫ ρ_ _
+  -- By definition, `S m ⊗ E k` is the comodule `of (Symᵐ V ⊗[R] ⋀ᵏ V)` with the diagonal coaction of
+  -- `Comodule.tensor`. So `ofHom` applies here, and `d m k` acts as the linear map in `hd`.
   let d (m k : ℕ) : S m ⊗ E (k + 1) ⟶ S (m + 1) ⊗ E k :=
     ofHom (Comodule.Hom.symmetricPowerKoszulDifferential R H V m k)
   have hd (m k : ℕ) : ⇑(d m k) = SymmetricAlgebra.symmetricPowerKoszulDifferential R V m k :=

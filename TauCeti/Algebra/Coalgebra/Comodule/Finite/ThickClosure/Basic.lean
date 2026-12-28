@@ -45,6 +45,8 @@ symmetric and exterior powers of a comodule in the Koszul complex.
 
 * `TauCeti.FGComoduleCat.isLinearlySplitThick_isProjective`: finite projective comodules form a
   thick class.
+* `TauCeti.FGComoduleCat.IsLinearlySplitExact.map`: a criterion for a functor to preserve linearly
+  split exact sequences. Base change and tensor products satisfy it.
 * `CategoryTheory.ObjectProperty.IsLinearlySplitThick.prop_of_exact_diagonals`: membership from long
   exact sequences of finite projective comodules.
 * `TauCeti.FGComoduleCat.linearlySplitThickClosure_tensor`: thick closures and tensor products. In
@@ -325,7 +327,7 @@ instance isLinearlySplitThick_isProjective : IsLinearlySplitThick (isProjective.
 /-- A functor preserves linearly split exact sequences if its action on the underlying linear maps
 is the restriction of an operation `T` on all linear maps, which respects composites and the
 exactness of the sequence. -/
-private theorem IsLinearlySplitExact.map {A : Type x} [CommRing A] {D : Type v'} [AddCommMonoid D]
+theorem IsLinearlySplitExact.map {A : Type x} [CommRing A] {D : Type v'} [AddCommMonoid D]
     [Module A D] [Coalgebra A D] {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z}
     (h : IsLinearlySplitExact f g) (F : FGComoduleCat.{u, v, w} R C ⥤ FGComoduleCat.{x, v', w'} A D)
     (T : ∀ {M N : FGComoduleCat.{u, v, w} R C}, (M →ₗ[R] N) → (F.obj M →ₗ[A] F.obj N))
