@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Topology.Order.ProjIcc
+import TauCeti.Analysis.SpecialFunctions.Log.Limits
 
 /-!
 # Logarithmic time scales for random graph processes
@@ -56,21 +57,10 @@ theorem coe_logTime_of_mem {a b : ℝ} {n : ℕ} (h : (a * log n + b) / n ∈ Ic
     (logTime a b n : ℝ) = (a * log n + b) / n := by
   rw [logTime, projIcc_of_mem _ h]
 
-/-- The unclipped time `(a log n + b) / n` tends to `0`. -/
-private theorem tendsto_mul_log_add_div (a b : ℝ) :
-    Tendsto (fun n : ℕ => (a * log n + b) / n) atTop (𝓝 0) := by
-  have hdiv : Tendsto (fun x : ℝ => log x / x) atTop (𝓝 0) := by
-    simpa using tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
-  have := ((hdiv.comp tendsto_natCast_atTop_atTop).const_mul a).add
-    (tendsto_const_div_atTop_nhds_zero_nat b)
-  simp only [mul_zero, add_zero] at this
-  refine this.congr fun n => ?_
-  simp only [Function.comp_apply, add_div, mul_div_assoc]
-
 /-- For all coefficients `a` and `b`, the time `logTime a b n` tends to `0`. -/
 theorem tendsto_logTime (a b : ℝ) : Tendsto (logTime a b) atTop (𝓝 0) := by
   have h := (continuous_projIcc (h := zero_le_one (α := ℝ))).continuousAt.tendsto.comp
-    (tendsto_mul_log_add_div a b)
+    ((tendsto_mul_log_add_div_atTop a b).comp tendsto_natCast_atTop_atTop)
   rwa [projIcc_left] at h
 
 /-- For a positive coefficient of `log n`, the projection defining `logTime a b n` is eventually
@@ -81,7 +71,8 @@ theorem eventually_coe_logTime {a : ℝ} (ha : 0 < a) (b : ℝ) :
     tendsto_atTop_add_const_right _ b <|
       (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop ha
   filter_upwards [hlog.eventually_ge_atTop 0,
-    (tendsto_mul_log_add_div a b).eventually (eventually_le_nhds zero_lt_one)] with n h0 h1
+    ((tendsto_mul_log_add_div_atTop a b).comp tendsto_natCast_atTop_atTop).eventually
+      (eventually_le_nhds zero_lt_one)] with n h0 h1
   exact coe_logTime_of_mem ⟨div_nonneg h0 n.cast_nonneg, h1⟩
 
 /-- For a positive coefficient of `log n`, eventually `n * logTime a b n = a log n + b`. -/

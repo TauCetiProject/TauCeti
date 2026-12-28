@@ -43,6 +43,9 @@ to the uniform random graph with a fixed number of edges, by
 
 * B. Bollobás, *Random Graphs*, second edition, Cambridge University Press, 2001, Chapter 2,
   for the comparison of the models `G(n, p)` and `G(n, m)`.
+* Mathlib, `Mathlib/Probability/Combinatorics/BinomialRandomGraph/Defs.lean` at
+  [revision `efac131e2`](https://github.com/leanprover-community/mathlib4/blob/efac131e2a6e814f5b17ff660635b2330090675b/Mathlib/Probability/Combinatorics/BinomialRandomGraph/Defs.lean),
+  `SimpleGraph.map_ncard_edgeSet_binomialRandom`, for the binomial law of the number of edges.
 -/
 
 public section

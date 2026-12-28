@@ -46,12 +46,14 @@ with `m` edges is equally likely to be the graph at step `m`.
 
 * `TauCeti.RandomGraph.atStep_ncard_edgeSet_atTime`: the graph at time `t`, when it has
   finitely many edges, is the graph at the step given by its number of edges.
-* `TauCeti.RandomGraph.atTime_le_atStep` and `TauCeti.RandomGraph.atStep_le_atTime`: the graphs at
-  a time and at a step compare as their numbers of edges do.
+* `TauCeti.RandomGraph.atTime_le_atStep` and `TauCeti.RandomGraph.atStep_le_atTime`: a graph
+  with finitely many edges at time `t` is below the graph at step `m` if it has at most `m` edges,
+  and above it if it has at least `m`.
 * `TauCeti.RandomGraph.binomialRandom_real_sub_le_clocks_real_setOf_atStep_mem` and
   `TauCeti.RandomGraph.clocks_real_setOf_atStep_mem_le_binomialRandom_real_add`: the probability of
   an increasing property at step `m` is between its probabilities under `G(V, p)` and `G(V, q)`, up
-  to the probabilities that `G(V, p)` has more than `m` edges and `G(V, q)` fewer than `m`.
+  to the probabilities that `G(V, p)` has more than `m` edges and `G(V, q)` fewer than `m`. Here
+  `V` is finite; for the upper bound on a countable `V`, see the theorem.
 * `TauCeti.RandomGraph.ncard_edgeSet_atStep` and
   `TauCeti.RandomGraph.exists_edgeSet_atStep_succ_eq_insert`: with distinct clocks, step `m` has
   `m` edges, and each step adds one edge.
@@ -194,7 +196,9 @@ theorem atTime_le_atStep {t : I} (h : (atTime U t).edgeSet.Finite)
   rw [← atStep_ncard_edgeSet_atTime h]
   exact atStep_le_atStep hm
 
-/-- If the graph at time `t` has at least `m` edges, then it contains the graph at step `m`. -/
+/-- If the graph at time `t` has finitely many edges, and at least `m` of them, then it contains the
+graph at step `m`. The hypothesis is stated with `Set.ncard`, which is `0` on an infinite edge set,
+so for a graph with infinitely many edges it only allows `m = 0`. -/
 theorem atStep_le_atTime {t : I} (hm : m ≤ (atTime U t).edgeSet.ncard) :
     atStep U m ≤ atTime U t := by
   rcases (atTime U t).edgeSet.finite_or_infinite with h | h
@@ -217,7 +221,10 @@ theorem binomialRandom_real_sub_le_clocks_real_setOf_atStep_mem [Finite V]
 
 /-- **Transfer from `G(V, p)` to a fixed number of edges, upper bound.** An increasing property `A`
 holds at step `m` with at most its probability under `G(V, p)`, plus the probability that
-`G(V, p)` has fewer than `m` edges. -/
+`G.edgeSet.ncard < m`. On a finite vertex type this is the probability that `G(V, p)` has fewer than
+`m` edges. In general `Set.ncard` is `0` on an infinite edge set, so for `0 < m` the graphs with
+infinitely many edges count as well; if `V` is infinite and `0 < p`, they have probability one and
+the bound is trivial. -/
 theorem clocks_real_setOf_atStep_mem_le_binomialRandom_real_add [Countable V]
     {A : Set (SimpleGraph V)} (hA : IsUpperSet A) (m : ℕ) (p : I) :
     (clocks V).real {U | atStep U m ∈ A} ≤
