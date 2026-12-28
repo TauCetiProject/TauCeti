@@ -44,7 +44,7 @@ lower eigenvalues. The regularity is a hypothesis, since it depends on the bound
 reentrant corner it can fail for `s = 1`.
 
 The rates combine the abstract bounds of the eigenvalue and eigenvector errors by the directed gap
-from the eigenspace to the trial space with the approximation of a finite-dimensional space of
+from the eigenspace to the trial space with the approximation of a closed space of
 regular functions by Lagrange elements (`TauCeti.exists_directedGap_lagrangeSubmoduleW1p0_le`). The
 abstract bounds need norm convergence of the discrete solution operators, which follows from the
 convergence of the Galerkin method for each right-hand side by compactness.

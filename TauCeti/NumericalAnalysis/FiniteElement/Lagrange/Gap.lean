@@ -15,7 +15,7 @@ import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Approximation
 /-!
 # The gap from a space of regular functions to the Lagrange space
 
-Let `E` be a finite-dimensional subspace of `W^{1,p}_0(Ω)`, `1 ≤ p < ∞`, whose elements lie in
+Let `E` be a closed subspace of `W^{1,p}_0(Ω)`, `1 ≤ p < ∞`, whose elements lie in
 `W^{s+1,p}(Ω)`, for instance an eigenspace of an elliptic operator with regular eigenfunctions. On
 meshes of `Ω` with a shape bound and connected stars, the conforming Lagrange space of degree
 `k ≥ s` with zero boundary values approximates the unit sphere of `E` uniformly, to the order `h^s`
@@ -23,8 +23,8 @@ in the norm of `W^{1,p}`. In terms of the directed gap this reads `δ(E, V_h) �
 for Galerkin eigenvalues and eigenvectors are stated with this gap.
 
 The estimate for one function has the seminorm `|w|_{s+1,p}` on the right. On `E` it is bounded by
-the norm of `W^{1,p}`, because `E` has finite dimension
-(`TauCeti.Wkp.exists_firstOrder_eq_and_norm_le_of_finiteDimensional`).
+the norm of `W^{1,p}`, by the closed graph theorem
+(`TauCeti.Wkp.exists_firstOrder_eq_and_norm_le`).
 
 ## Main results
 
@@ -40,13 +40,13 @@ namespace TauCeti
 
 variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **The gap from regular functions to the Lagrange space.** Let `E` be a finite-dimensional
-subspace of `W^{1,p}_0(Ω)`, `1 ≤ p < ∞`, in positive dimension, whose elements lie in
-`W^{s+1,p}(Ω)`, and let `s ≤ k`. There is one constant `C` such that the directed gap in
-`W^{1,p}(Ω)` from `E` to the Lagrange space of degree `k` with zero boundary values is at most
-`C h^s`, for every mesh of `Ω` with connected stars and `h_K ≤ σ ρ_K` on each cell. -/
+/-- **The gap from regular functions to the Lagrange space.** Let `E` be a closed subspace of
+`W^{1,p}_0(Ω)`, `1 ≤ p < ∞`, in positive dimension, whose elements lie in `W^{s+1,p}(Ω)`, and let
+`s ≤ k`. There is one constant `C` such that the directed gap in `W^{1,p}(Ω)` from `E` to the
+Lagrange space of degree `k` with zero boundary values is at most `C h^s`, for every mesh of `Ω`
+with connected stars and `h_K ≤ σ ρ_K` on each cell. -/
 theorem exists_directedGap_lagrangeSubmoduleW1p0_le [NeZero d] (hp : p ≠ ∞) {k s : ℕ}
-    (hsk : s ≤ k) (σ : ℝ) {E : Submodule ℝ (W1p0 volume Ω p)} [FiniteDimensional ℝ E]
+    (hsk : s ≤ k) (σ : ℝ) {E : Submodule ℝ (W1p0 volume Ω p)} [CompleteSpace E]
     (hreg : ∀ u ∈ E, ∃ w : Wkp volume Ω p (s + 1), Wkp.firstOrder s w = (u : W1p volume Ω p)) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh d, M.domainOpens = Ω →
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
@@ -59,7 +59,7 @@ theorem exists_directedGap_lagrangeSubmoduleW1p0_le [NeZero d] (hp : p ≠ ∞) 
     exact M.isCompact_domain.isBounded.subset M.domainOpens_subset_domain
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne d)
   obtain ⟨R, hR, hball⟩ := hb.subset_ball_lt 0 0
-  obtain ⟨B, hB, hreg'⟩ := Wkp.exists_firstOrder_eq_and_norm_le_of_finiteDimensional hreg
+  obtain ⟨B, hB, hreg'⟩ := Wkp.exists_firstOrder_eq_and_norm_le hreg
   obtain ⟨C, hC, happ⟩ := exists_lagrangeSubmoduleW1p0_norm_gradient_sub_le (d := n + 1) hp k σ
   refine ⟨(2 * R + 1) * (C * B), by positivity, fun M hM hσ hstar ↦ ?_⟩
   have hmesh := M.meshSize_nonneg
