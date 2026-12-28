@@ -93,6 +93,8 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
 
 * `TauCeti.toBlocks₁₁_mem_unitaryGroup_of_mem_gradedBesselGroup`: the `X`-block of an element of
   the Bessel group is unitary.
+* `TauCeti.mem_gradedBesselGroup_iff_of_eq_submatrix`: membership in the Bessel group is invariant
+  under relabelling the block `X`.
 * `TauCeti.gradedBesselGroup_eq_top_of_eq_zero`: for an empty string (`s = 0`) the Bessel group is
   the whole unitary group.
 * `TauCeti.gradedBesselProj_gradedBesselInclusion`: the projection is the identity on `U(X)`.
@@ -439,6 +441,18 @@ theorem mem_gradedBesselGroup_iff {g : unitaryGroupOf (gradedGram X s N)} :
   refine ⟨fun h i b hb hib ↦ h i _ ⟨rfl, hb, hib⟩, fun h i k ⟨hk, hk0, hik⟩ ↦ ?_⟩
   obtain ⟨b, rfl⟩ := Sum.isRight_iff.mp hk
   exact h i b hk0 hik
+
+/-- **The Bessel group does not see a relabelling of the block `X`**: if the matrix of `g'` is that
+of `g` relabelled along `e : X ≃ X'`, then `g'` lies in the Bessel group exactly when `g` does. The
+defining condition concerns only the columns of the string vectors. -/
+theorem mem_gradedBesselGroup_iff_of_eq_submatrix {X' : Type*} [Fintype X'] [DecidableEq X']
+    {e : X ≃ X'} {g : unitaryGroupOf (gradedGram X s N)} {g' : unitaryGroupOf (gradedGram X' s N)}
+    (h : g'.val.val = g.val.val.submatrix
+      (e.sumCongr (Equiv.refl _)).symm (e.sumCongr (Equiv.refl _)).symm) :
+    g' ∈ gradedBesselGroup X' s N ↔ g ∈ gradedBesselGroup X s N := by
+  simp only [mem_gradedBesselGroup_iff, h, ← (e.sumCongr (Equiv.refl (Fin s))).forall_congr_right]
+  refine forall₂_congr fun i b ↦ ?_
+  rcases i with i | i <;> simp [Matrix.one_apply]
 
 /-- For an empty string (`s = 0`) the Bessel group is the whole unitary group: its defining
 condition concerns only the columns of the string vectors. -/
