@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Ideal.Prod
 public import TauCeti.RingTheory.DeltaRing.Prod
 public import TauCeti.RingTheory.Prismatic.Category
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Prod
+import TauCeti.RingTheory.Ideal.Prod
 import TauCeti.RingTheory.PicardGroup.Prod
 import TauCeti.RingTheory.Prismatic.Bounded
 
@@ -77,12 +78,8 @@ def prod : Prism p (A × B) where
         Ideal.mem_sup_left (Ideal.mem_span_singleton_self _)⟩)
       (Ideal.prod_mono le_sup_right le_sup_right)
   natCast_mem_sup := by
-    have hf : (RingHom.fst A B).comp (frobenius p (A × B)) =
-        (frobenius p A).comp (RingHom.fst A B) := isDeltaMap_fst.comp_frobenius
-    have hs : (RingHom.snd A B).comp (frobenius p (A × B)) =
-        (frobenius p B).comp (RingHom.snd A B) := isDeltaMap_snd.comp_frobenius
-    rw [Ideal.ideal_prod_eq (_ ⊔ _), Ideal.map_sup, Ideal.map_sup, Ideal.map_map, Ideal.map_map,
-      hf, hs, ← Ideal.map_map, ← Ideal.map_map, Ideal.map_fst_prod, Ideal.map_snd_prod]
+    rw [frobenius_prod, Ideal.map_prodMap_prod, Ideal.prod_sup_prod, Ideal.mem_prod,
+      Prod.fst_natCast, Prod.snd_natCast]
     exact ⟨P.natCast_mem_sup, Q.natCast_mem_sup⟩
 
 /-- The ideal of the product of `(A, I)` and `(B, J)` is `I × J`. -/
@@ -93,6 +90,7 @@ theorem prod_ideal : (P.prod Q).ideal = P.ideal.prod Q.ideal :=
 variable {P Q}
 
 /-- The product of two prisms is bounded exactly when both prisms are. -/
+@[simp]
 theorem isBounded_prod_iff : (P.prod Q).IsBounded ↔ P.IsBounded ∧ Q.IsBounded := by
   simp only [isBounded_iff_exists_forall_pow_mul_mem, prod_ideal, Ideal.mem_prod, Prod.forall,
     Prod.fst_mul, Prod.snd_mul, Prod.pow_fst, Prod.pow_snd, Prod.fst_natCast, Prod.snd_natCast]

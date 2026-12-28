@@ -182,7 +182,7 @@ variable (p)
   unopUnop _ ⋙ (PrismCat.isBounded p).ι ⋙ PrismCat.reduction
 
 /-- The quotient maps `A → A ⧸ I`, as a map of presheaves `O → Ō`. -/
-@[expose] def structurePresheafToReduced : structurePresheaf.{u} p ⟶ reducedStructurePresheaf p :=
+def structurePresheafToReduced : structurePresheaf.{u} p ⟶ reducedStructurePresheaf p :=
   Functor.whiskerLeft (unopUnop _ ⋙ (PrismCat.isBounded p).ι) PrismCat.toReduction
 
 variable {p} {X Y : ((BoundedPrismCat.{u} p)ᵒᵖ)ᵒᵖ}

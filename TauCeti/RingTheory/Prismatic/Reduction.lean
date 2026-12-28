@@ -100,7 +100,7 @@ theorem reduction_map (f : X ⟶ Y) :
 
 /-- The quotient maps `A → A ⧸ I`, as a natural transformation from the functor that forgets the
 ideal of a prism to the reduction. -/
-@[expose] def toReduction : forgetToCommRingCat (p := p) ⟶ reduction where
+def toReduction : forgetToCommRingCat (p := p) ⟶ reduction where
   app X := CommRingCat.ofHom (Ideal.Quotient.mk X.prism.ideal)
   naturality _ _ f := congrArg CommRingCat.ofHom (Prism.Hom.reductionMap_comp_mk f).symm
 

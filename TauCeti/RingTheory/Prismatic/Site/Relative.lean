@@ -153,7 +153,7 @@ theorem point_algebraMap (X : RelativePrismCat A R) (a : A.obj ⧸ A.obj.prism.i
 
 /-- The object given by a map of bounded prisms `X → B` out of an object over `(A, I)` with a map
 from `R`. -/
-@[expose, simps]
+@[simps]
 def pushforward (X : RelativePrismCat A R) {B : BoundedPrismCat.{u} p} (g : X.prism ⟶ B) :
     RelativePrismCat A R where
   prism := B
@@ -164,16 +164,16 @@ def pushforward (X : RelativePrismCat A R) {B : BoundedPrismCat.{u} p} (g : X.pr
       PrismCat.reductionMap_comp]
 
 /-- The morphism from `X` to its pushforward along `g : X → B` with underlying map `g`. -/
-@[expose, simps]
+@[simps]
 def toPushforward (X : RelativePrismCat A R) {B : BoundedPrismCat.{u} p} (g : X.prism ⟶ B) :
     X ⟶ X.pushforward g where
   hom := g
-  structureMap_comp := rfl
-  reductionMap_comp_point := rfl
+  structureMap_comp := by rw [pushforward_structureMap]
+  reductionMap_comp_point := by rw [pushforward_point]
 
 /-- **Lifting of morphisms.** Let `f : X ⟶ Y` and `g : X ⟶ Z` be morphisms and `h` a map between the
 prisms of `Y` and `Z` with `f ≫ h = g`. Then `h` underlies a morphism `Y ⟶ Z`. -/
-@[expose, simps]
+@[simps]
 def homOfComp {Z : RelativePrismCat A R} (f : X ⟶ Y) (g : X ⟶ Z) (h : Y.prism ⟶ Z.prism)
     (w : f.hom ≫ h = g.hom) : Y ⟶ Z where
   hom := h
@@ -194,14 +194,14 @@ def forget : RelativePrismCat A R ⥤ BoundedPrismCat.{u} p where
   map f := f.hom
 
 /-- The functor that forgets the map from `R` and keeps the structure map from `(A, I)`. -/
-@[expose, simps!]
+@[simps!]
 def toUnder : RelativePrismCat A R ⥤ Under A where
   obj X := Under.mk X.structureMap
   map f := Under.homMk f.hom f.structureMap_comp
 
 /-- The functor from the site `(R/A)_Δ` to the slice over `(A, I)` of the site of bounded prisms,
 which forgets the map from `R`. -/
-@[expose, simps!]
+@[simps!]
 def toOver : (RelativePrismCat A R)ᵒᵖ ⥤ Over (op A) :=
   (toUnder A R).op ⋙ (Over.opEquivOpUnder A).inverse
 
@@ -225,15 +225,17 @@ this object. -/
 instance isEquivalence_post_forget_op (X : (RelativePrismCat A R)ᵒᵖ) :
     (Over.post (X := X) (forget A R).op).IsEquivalence where
   full :=
-    { map_surjective {Y Z} g :=
-        have hg : Z.hom.unop.hom ≫ g.left.unop = Y.hom.unop.hom :=
-          congrArg Quiver.Hom.unop (Over.w g)
-        ⟨Over.homMk (homOfComp Z.hom.unop Y.hom.unop g.left.unop hg).op
-          (Quiver.Hom.unop_inj (hom_ext hg)), rfl⟩ }
+    { map_surjective {Y Z} g := by
+        have hg : Z.hom.unop.hom ≫ g.left.unop = Y.hom.unop.hom := by
+          simpa using congrArg Quiver.Hom.unop (Over.w g)
+        refine ⟨Over.homMk (homOfComp Z.hom.unop Y.hom.unop g.left.unop hg).op
+          (Quiver.Hom.unop_inj (hom_ext (by simpa using hg))), ?_⟩
+        ext
+        simp }
   essSurj :=
     { mem_essImage Y :=
         ⟨Over.mk (X.unop.toPushforward Y.hom.unop).op,
-          ⟨Over.isoMk (Iso.refl _) (Category.id_comp _)⟩⟩ }
+          ⟨Over.isoMk (Iso.refl _) (by simp)⟩⟩ }
 
 private instance isEquivalence_post_toOver_comp_forget (X : (RelativePrismCat A R)ᵒᵖ) :
     (Over.post (X := X) (toOver A R ⋙ Over.forget (op A))).IsEquivalence := by
@@ -287,13 +289,15 @@ variable (A R)
 /-- The forgetful functor from `(R/A)_Δ` to the site of bounded prisms is continuous: sheaves on
 bounded prisms restrict to sheaves on `(R/A)_Δ`. -/
 instance isContinuous_forget_op :
-    (forget A R).op.IsContinuous (flatTopology A R) (BoundedPrismCat.flatTopology p) :=
-  inferInstanceAs ((forget A R).op.IsContinuous ((forget A R).op.inducedTopology _) _)
+    (forget A R).op.IsContinuous (flatTopology A R) (BoundedPrismCat.flatTopology p) := by
+  rw [flatTopology_def]
+  infer_instance
 
 /-- The forgetful functor from `(R/A)_Δ` to the site of bounded prisms is cocontinuous. -/
 instance isCocontinuous_forget_op :
-    (forget A R).op.IsCocontinuous (flatTopology A R) (BoundedPrismCat.flatTopology p) :=
-  inferInstanceAs ((forget A R).op.IsCocontinuous ((forget A R).op.inducedTopology _) _)
+    (forget A R).op.IsCocontinuous (flatTopology A R) (BoundedPrismCat.flatTopology p) := by
+  rw [flatTopology_def]
+  infer_instance
 
 /-- The topology of `(R/A)_Δ` is induced from the slice over `(A, I)` of the site of bounded
 prisms. -/
@@ -400,7 +404,7 @@ section Base
 variable (A)
 
 /-- The object `(A, id, id)` for `R = A ⧸ I`. -/
-@[expose, simps]
+@[simps]
 def base : RelativePrismCat A (A.obj ⧸ A.obj.prism.ideal) where
   prism := A
   structureMap := 𝟙 A
@@ -421,9 +425,9 @@ def isInitialBase : Limits.IsInitial (base A) :=
   .ofUniqueHom
     (fun X ↦
       { hom := X.structureMap
-        structureMap_comp := Category.id_comp _
-        reductionMap_comp_point := (RingHom.comp_id _).trans X.point_eq.symm })
-    fun _ f ↦ hom_ext ((Category.id_comp _).symm.trans f.structureMap_comp)
+        structureMap_comp := by simp
+        reductionMap_comp_point := by rw [base_point, RingHom.comp_id, X.point_eq] })
+    fun _ f ↦ hom_ext (by simpa using f.structureMap_comp)
 
 /-- **For `R = A ⧸ I` the object `(A, id, id)` is final in the site `((A ⧸ I)/A)_Δ`.** -/
 def isTerminalOpBase : Limits.IsTerminal (op (base A)) :=
@@ -436,15 +440,17 @@ instance isEquivalence_toUnder :
   full :=
     { map_surjective {X Y} g := by
         let k : X.prism ⟶ Y.prism := g.right
-        have hk : X.structureMap ≫ k = Y.structureMap := Under.w g
-        exact ⟨{ hom := k
-                 structureMap_comp := hk
-                 reductionMap_comp_point := by
-                  rw [X.point_eq, Y.point_eq, ← hk, ObjectProperty.FullSubcategory.comp_hom,
-                    PrismCat.reductionMap_comp] }, rfl⟩ }
+        have hk : X.structureMap ≫ k = Y.structureMap := by simpa using Under.w g
+        refine ⟨{ hom := k
+                  structureMap_comp := hk
+                  reductionMap_comp_point := by
+                    rw [X.point_eq, Y.point_eq, ← hk, ObjectProperty.FullSubcategory.comp_hom,
+                      PrismCat.reductionMap_comp] }, ?_⟩
+        ext
+        simp [k] }
   essSurj :=
     { mem_essImage Y := ⟨(base A).pushforward Y.hom,
-        ⟨Under.isoMk (Iso.refl _) ((Category.comp_id _).trans (Category.id_comp _))⟩⟩ }
+        ⟨Under.isoMk (Iso.refl _) (by simp)⟩⟩ }
 
 end Base
 

@@ -60,6 +60,7 @@ theorem isFlat_snd : (snd P Q).IsFlat :=
   isFlat_of_flat _ (snd_toRingHom P Q ▸ RingHom.Flat.snd A B)
 
 /-- The first projection of `(A × B, I × J)` is faithfully flat exactly when `B` is zero. -/
+@[simp]
 theorem isFaithfullyFlat_fst_iff : (fst P Q).IsFaithfullyFlat ↔ Subsingleton B := by
   refine ⟨fun h ↦ ?_, fun _ ↦ isFaithfullyFlat_of_bijective _
     ⟨fun x y hxy ↦ Prod.ext (by simpa using hxy) (Subsingleton.elim _ _),
@@ -72,6 +73,7 @@ theorem isFaithfullyFlat_fst_iff : (fst P Q).IsFaithfullyFlat ↔ Subsingleton B
     (by rw [fst_toRingHom, Ideal.map_fst_prod])
 
 /-- The second projection of `(A × B, I × J)` is faithfully flat exactly when `A` is zero. -/
+@[simp]
 theorem isFaithfullyFlat_snd_iff : (snd P Q).IsFaithfullyFlat ↔ Subsingleton A := by
   refine ⟨fun h ↦ ?_, fun _ ↦ isFaithfullyFlat_of_bijective _
     ⟨fun x y hxy ↦ Prod.ext (Subsingleton.elim _ _) (by simpa using hxy),

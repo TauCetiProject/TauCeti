@@ -114,6 +114,7 @@ theorem JointlyFaithfullyFlat.of_comp [Finite ι] {κ : Type*} [Finite κ] {e : 
 
 /-- **The empty family** of maps out of a prism `(A, I)` is jointly faithfully flat exactly when `A`
 is the zero ring. -/
+@[simp]
 theorem jointlyFaithfullyFlat_iff_of_isEmpty [IsEmpty ι] :
     JointlyFaithfullyFlat f ↔ Subsingleton A := by
   rw [jointlyFaithfullyFlat_iff_forall_isMaximal, and_iff_right fun i ↦ isEmptyElim i]
@@ -126,6 +127,7 @@ theorem jointlyFaithfullyFlat_iff_of_isEmpty [IsEmpty ι] :
 
 /-- A family with one member is jointly faithfully flat exactly when that member is faithfully
 flat. -/
+@[simp]
 theorem jointlyFaithfullyFlat_iff_of_unique [Unique ι] :
     JointlyFaithfullyFlat f ↔ (f default).IsFaithfullyFlat := by
   rw [jointlyFaithfullyFlat_iff, isFaithfullyFlat_iff, isCompletelyFaithfullyFlatModule_iff,

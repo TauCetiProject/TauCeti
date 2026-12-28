@@ -160,6 +160,7 @@ theorem inducedTopology_comp_of_essSurj_of_full_post (H : D ⥤ E)
   rw [mem_inducedTopology_iff_of_essSurj_of_full_post,
     mem_inducedTopology_iff_of_essSurj_of_full_post,
     mem_inducedTopology_iff_of_essSurj_of_full_post, Sieve.functorPushforward_comp]
+  -- The two sides differ only in `(G ⋙ H).obj X`, which is `H.obj (G.obj X)` by definition.
   rfl
 
 end CategoryTheory.Functor
