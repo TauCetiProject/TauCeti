@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.RingTheory.RelativeSyzygy
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExtClass
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
-import TauCeti.Algebra.Homology.Ext.SignComm
+import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.LinearAlgebra.LinearMap.BaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 

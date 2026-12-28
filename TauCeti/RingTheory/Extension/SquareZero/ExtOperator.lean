@@ -110,10 +110,14 @@ noncomputable def baseChangeSyzygyFunctor : ModuleCat.{v} B ⥤ ModuleCat.{v} B 
 `B`-module. -/
 theorem ι_tmul_mem_relativeSyzygy (N : ModuleCat.{v} B) (m : M) (n : N) :
     E.ι m ⊗ₜ n ∈ relativeSyzygy A E.Ring N :=
+  -- `algebraMap E.Ring B` is `E.π` by definition of `algebraRing`.
   tmul_mem_relativeSyzygy_of_eq_zero (B := B) (E.π_ι m) n
 
 /-- The kernel inclusion `ι : M → E` as an `E`-linear map, for the action of `E` on `M` through
-`B`. -/
+`B`. As a function it is `E.ι` by definition, and `algebraMap E.Ring B` is `E.π` by definition of
+`algebraRing`. So `E.exact`, `E.π_surjective` and `E.ι_injective` are the hypotheses on
+`E.ιLinearMap` and `algebraMap E.Ring B` in the lemmas on `kerTensorToBaseChangeSyzygy`, and are
+used as such below. -/
 private def ιLinearMap :
     let := Module.restrictScalars E.Ring B M
     M →ₗ[E.Ring] E.Ring :=
@@ -255,6 +259,7 @@ theorem extOneClass_comp_mk₀ (f : E.Ring →ₐ[A] F.Ring) (hπ : ∀ x, F.π 
     (E.extOneClass N).comp (Ext.mk₀ (ModuleCat.ofHom φ ▷ N)) (add_zero 1) =
       F.extOneClass.{w} N := by
   let := f.toAlgebra
+  -- `algebraMap E.Ring F.Ring` is `f` by definition, so `hπ` and `hι` are statements about it.
   have : IsScalarTower E.Ring F.Ring B := .of_algebraMap_eq fun x ↦ (hπ x).symm
   have : IsScalarTower E.Ring F.Ring N := .to₁₂₄ E.Ring F.Ring B N
   let τ : E.syzygyShortComplex.map ((evaluation _ _).obj N) ⟶
