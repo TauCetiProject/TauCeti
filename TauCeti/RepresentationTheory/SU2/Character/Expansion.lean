@@ -58,12 +58,6 @@ namespace TauCeti
 
 namespace SU2
 
--- Rewrite before unfolding the skeleton so the dependent representation projections match.
-private theorem character_irrepModel (d : ℕ) :
-    ContRepresentation.character (irrepModel d).rep (irrepModel d).continuous_rep =
-      symPowerCharacter d :=
-  character_unitaryModel d
-
 /-- **The expansion of a class function in characters**, in `L²(SU(2))`:
 `f = Σ_d (∫ f conj χ_d) χ_d`. -/
 theorem hasSum_integral_mul_conj_character_smul {f : Lp ℂ 2 (haarProb SU2)}
