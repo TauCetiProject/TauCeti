@@ -5,18 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Baire.LocallyCompactRegular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 public import TauCeti.Topology.Grassmannian.FrameQuotient
 public import TauCeti.Topology.Grassmannian.Map
-import Mathlib.Topology.Baire.LocallyCompactRegular
+public import TauCeti.Topology.Grassmannian.Plucker
 import TauCeti.LinearAlgebra.FiniteDimensional.Stabilizer
 import TauCeti.LinearAlgebra.GeneralLinearGroup.SubmoduleOrbit
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.GroupAction.Transitive
-import TauCeti.Topology.Grassmannian.Plucker
 import TauCeti.Topology.Instances.Matrix
 
 /-!
