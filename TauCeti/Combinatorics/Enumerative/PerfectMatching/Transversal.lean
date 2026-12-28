@@ -34,6 +34,8 @@ by `D` and by `E`, and a common transversal chooses one of the two.
 
 * `TauCeti.IsInvolutionTransversal.isInvolutionTransversal_iff_exists_congr_sumEquiv_eq`: a
   transversal `T` of `D` is a transversal of `E` exactly when `E` is given by a permutation of `T`.
+* `TauCeti.IsInvolutionTransversal.sign_eq_one_of_commute`: a permutation commuting with `D` and
+  preserving a transversal of `D` is even.
 * `TauCeti.PerfectMatching.isInvolutionTransversal_congr_map_iff`: transport of transversals along
   an equivalence.
 * `TauCeti.PerfectMatching.exists_isInvolutionTransversal_pair`: two perfect matchings have a common
@@ -88,6 +90,18 @@ theorem congr_sumEquiv_ofEquiv_refl (hT : IsInvolutionTransversal D.val univ T) 
     PerfectMatching.congr hT.sumEquiv (.ofEquiv (Equiv.refl _)) = D := by
   ext a
   obtain ⟨x | x, rfl⟩ := hT.sumEquiv.surjective a <;> simp
+
+/-- A permutation that commutes with a perfect matching and preserves a transversal of it is even:
+it permutes the two halves cut out by the transversal in the same way. -/
+theorem sign_eq_one_of_commute (hT : IsInvolutionTransversal D.val univ T) {q : Perm α}
+    (hq : Commute q D.val) (hqT : ∀ x, q x ∈ T ↔ x ∈ T) : sign q = 1 := by
+  have h : q = hT.sumEquiv.permCongr
+      (Perm.sumCongr (q.subtypePerm hqT) (q.subtypePerm hqT)) := by
+    ext a
+    obtain ⟨x | x, rfl⟩ := hT.sumEquiv.surjective a
+    · simp
+    · simpa using congrArg (· x.val) hq.eq
+  rw [h, sign_permCongr, sign_sumCongr, Int.units_mul_self]
 
 /-- A transversal `T` of `D` is also a transversal of `E` exactly when, under the identification of
 `α` with two copies of `T`, the matching `E` is given by a permutation of `T`. -/
