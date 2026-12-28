@@ -24,8 +24,8 @@ linear automorphism `diag(1, d)`.
 
 ## Main results
 
-* `Matrix.SpecialLinearGroup.toLin'_map_comp`: base change of matrices is compatible with the
-  action on vectors.
+* `Matrix.SpecialLinearGroup.map_smul_comp`, `Matrix.SpecialLinearGroup.toLin'_map_comp`: base
+  change of matrices is compatible with the action on vectors.
 * `Matrix.SpecialLinearGroup.toLin'_equiv_apply`: `toLin'_equiv A` is the map `v ↦ A *ᵥ v`.
 * `Matrix.SpecialLinearGroup.toLin'_conjDiagonal`: `conjDiagonal d` is conjugation by `diag(1, d)`.
 -/
@@ -37,12 +37,18 @@ open scoped MatrixGroups
 
 namespace Matrix.SpecialLinearGroup
 
+/-- The standard action of the special linear group on vectors is compatible with extension of
+scalars. -/
+theorem map_smul_comp {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [Fintype n]
+    [DecidableEq n] (f : R →+* S) (g : SpecialLinearGroup n R) (v : n → R) :
+    map f g • (f ∘ v) = f ∘ (g • v) :=
+  funext fun i ↦ (f.map_mulVec (g : Matrix n n R) v i).symm
+
 /-- The matrix `map f g` acts on a vector with coordinates in the image of `f` through `g`. -/
 theorem toLin'_map_comp {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [Fintype n]
     [DecidableEq n] (f : R →+* S) (g : SpecialLinearGroup n R) (v : n → R) :
-    toLin' (map f g) (f ∘ v) = f ∘ (g • v) := by
-  rw [toLin'_apply]
-  exact funext fun i ↦ (f.map_mulVec (g : Matrix n n R) v i).symm
+    toLin' (map f g) (f ∘ v) = f ∘ (g • v) :=
+  (toLin'_apply _ _).trans (map_smul_comp f g v)
 
 /-- The isomorphism from `SL(n, R)` to the special linear group of `n → R` sends `A` to the map
 `v ↦ A *ᵥ v`. -/
