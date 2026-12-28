@@ -220,7 +220,15 @@ theorem smul_mk_zsmul_point (n : ℤ) :
   refine mk_inj.mpr ?_
   rw [smul_point, ← coe_addEquivVariableChange_symm, map_zsmul]
 
+/-- A change of variables of a pointed elliptic curve is a pointed elliptic curve. -/
+instance isElliptic_curve_smul [X.curve.IsElliptic] : (C • X).curve.IsElliptic :=
+  inferInstanceAs (C • X.curve).IsElliptic
+
 variable {N : ℕ}
+
+/-- The curves in `exactOrder F N` are elliptic. -/
+instance isElliptic_curve_coe_exactOrder (Y : exactOrder F N) : Y.val.curve.IsElliptic :=
+  ((mem_exactOrder_iff _).mp Y.property).1
 
 /-- Multiplying a marked point of exact order `N * M` by `M ≠ 0` gives a point of exact order
 `N`. -/
