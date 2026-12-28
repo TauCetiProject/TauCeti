@@ -47,6 +47,7 @@ of the squared consecutive gaps it crosses when the vertices are ordered by valu
 
 * `Fin.sum_le_of_reverse_triangle`: a chain sum is bounded by the endpoint value under the
   reverse triangle inequality.
+* `Fin.sum_le_sum_of_range_subset_of_reverse_triangle`: refinement decreases chain costs.
 * `Fin.sum_le_two_pow_of_le`: if `rₙ ≤ δₙᵢ + ∑_{k < n} r_k` for every `n`, then
   `∑ₖ r_k ≤ 2^(M−1−i)` (the column bound for inverses of unit lower triangular matrices).
 * `Fin.sum_le_two_mul_of_two_mul_succ_le`: if `0 ≤ rᵢ` and `2 rᵢ₊₁ ≤ rᵢ`, then
@@ -93,6 +94,57 @@ theorem sum_le_of_reverse_triangle {X M : Type*} [AddCommMonoid M] [Preorder M]
   | succ n ih =>
     rw [Fin.sum_univ_succ]
     exact (add_le_add le_rfl (ih fun i ↦ p i.succ)).trans (h _ _ _)
+
+section ReverseTriangle
+
+variable {X M : Type*} [AddCommMonoid M] [Preorder M] [IsOrderedAddMonoid M] {e : X → X → M}
+
+/-- On a nonempty interval, the sum of consecutive costs is bounded by the endpoint cost. -/
+theorem sum_Ico_le_of_reverse_triangle (h : ∀ x y z, e x y + e y z ≤ e x z)
+    (p : ℕ → X) {a b : ℕ} (hab : a < b) :
+    ∑ i ∈ Finset.Ico a b, e (p i) (p (i + 1)) ≤ e (p a) (p b) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt hab
+  rw [Finset.sum_Ico_eq_sum_range, Nat.add_assoc, Nat.add_sub_cancel_left, Finset.sum_range]
+  simpa only [Fin.val_castSucc, Fin.val_succ, Fin.val_zero, Fin.val_last, Nat.add_zero,
+    ← Nat.add_assoc] using
+    Fin.sum_le_of_reverse_triangle h (fun i : Fin (n + 2) ↦ p (a + i.val))
+
+/-- Skipping intermediate points of a chain weakly increases its cost. -/
+theorem sum_Ico_le_sum_of_reverse_triangle (h : ∀ x y z, e x y + e y z ≤ e x z)
+    (p : ℕ → X) {n : ℕ} {φ : Fin (n + 2) → ℕ} (hm : StrictMono φ) :
+    ∑ i ∈ Finset.Ico (φ 0) (φ (Fin.last (n + 1))), e (p i) (p (i + 1)) ≤
+      ∑ j : Fin (n + 1), e (p (φ j.castSucc)) (p (φ j.succ)) := by
+  induction n with
+  | zero =>
+    rw [Fin.sum_univ_one]
+    exact sum_Ico_le_of_reverse_triangle h p (hm (by decide))
+  | succ n ih =>
+    have h₁ : φ 0 < φ (Fin.succ 0) := hm (Fin.succ_pos _)
+    rw [Fin.sum_univ_succ, ← Finset.sum_Ico_consecutive _ h₁.le (hm.monotone (Fin.le_last _))]
+    exact add_le_add (sum_Ico_le_of_reverse_triangle h p h₁) (ih (hm.comp Fin.strictMono_succ))
+
+/-- For two increasing partitions with common endpoints, the finer partition has
+weakly smaller cost whenever the cost satisfies the reverse triangle inequality. -/
+theorem sum_le_sum_of_range_subset_of_reverse_triangle {T : Type*} [Preorder T]
+    (h : ∀ x y z, e x y + e y z ≤ e x z) (p : T → X) {m n : ℕ}
+    {σ : Fin (m + 2) → T} {τ : Fin (n + 2) → T}
+    (hσ : StrictMono σ) (hτ : StrictMono τ) (h₀ : σ 0 = τ 0)
+    (hl : σ (Fin.last (m + 1)) = τ (Fin.last (n + 1))) (hr : Set.range τ ⊆ Set.range σ) :
+    ∑ i : Fin (m + 1), e (p (σ i.castSucc)) (p (σ i.succ)) ≤
+      ∑ j : Fin (n + 1), e (p (τ j.castSucc)) (p (τ j.succ)) := by
+  obtain ⟨φ, rfl⟩ := Set.range_subset_range_iff_exists_comp.mp hr
+  have hm : StrictMono φ := fun _ _ hij ↦ hσ.lt_iff_lt.mp (hτ hij)
+  let q (i : ℕ) := p (σ (Fin.ofNat (m + 2) i))
+  have hq (i : Fin (m + 2)) : q i.val = p (σ i) := by simp [q]
+  have H := sum_Ico_le_sum_of_reverse_triangle h q (Fin.val_strictMono.comp hm)
+  simp only [Function.comp_apply, hσ.injective h₀.symm, hσ.injective hl.symm,
+    Fin.val_zero, Fin.val_last, Nat.Ico_zero_eq_range, hq] at H
+  rw [← Fin.sum_univ_eq_sum_range] at H
+  refine le_trans (le_of_eq ?_) H
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  exact congrArg₂ e (hq i.castSucc).symm (hq i.succ).symm
+
+end ReverseTriangle
 
 /-- A nonnegative sequence whose terms at least halve at each step sums to at most twice its
 first term. -/
