@@ -121,16 +121,6 @@ abbrev sectionClassicalPseudodifferentialOperatorClosure :
       sectionChartSobolevSpace he' φ t' χ hχ b' q)
     (sectionChartSobolevExtensionLinearMap he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ m s hq.le)
 
-/-- The extension of a classical operator of order `m` lies in the closure. -/
-theorem sectionChartSobolevExtension_mem_sectionClassicalPseudodifferentialOperatorClosure
-    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
-    sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q ∈
-      sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ m s
-        hq :=
-  (LinearMap.mem_rangeClosure_iff _).2
-    (subset_closure ⟨⟨P, hP⟩, sectionChartSobolevExtensionLinearMap_apply ..⟩)
-
 /-- **Compact operators are limits of operators of order `m`.** For every real `m`, the compact
 operators `H^s(M; E) → H^q(M; F)`, `q = s - m`, lie in the operator-norm closure of the extensions
 of the classical pseudodifferential operators of order `m`. -/

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CompactO
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.Representation
 public import TauCeti.Geometry.Manifold.VectorBundle.IsometricAction
 public import TauCeti.RepresentationTheory.Compact.Haar
+public import TauCeti.RepresentationTheory.Continuous.ContinuousVectors
 public import TauCeti.RepresentationTheory.Continuous.LinHom
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Averaging
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.NormContinuity
@@ -50,7 +51,8 @@ For the normalized Haar measure of a compact group, strongly continuous represen
 operator `T` whose conjugates `g · T` depend continuously on `g` in the operator norm, the Bochner
 integral is `ContRepresentation.averageOperator`, by
 `ContRepresentation.averageOperator_eq_integral_linHom`. Every `T` in `𝒫^m_s` has such conjugates
-when `G` is a compact Lie group acting smoothly on `M`, `E` and `F`, and `M` has positive dimension.
+when `G` is a compact Lie group acting smoothly on `M`, `E` and `F`, and `M` has positive dimension
+(`TauCeti.mem_continuousVectors_linHom_of_mem_sectionClassicalPseudodifferentialOperatorClosure`).
 
 ## Main results
 
@@ -62,6 +64,9 @@ when `G` is a compact Lie group acting smoothly on `M`, `E` and `F`, and `M` has
   `g · T - T` is compact.
 * `TauCeti.integral_linHom_comp_sectionChartSobolevRepresentation`: averages against a
   left-invariant measure commute with `G`.
+* `TauCeti.mem_continuousVectors_linHom_of_mem_sectionClassicalPseudodifferentialOperatorClosure`:
+  the conjugates of an operator in `𝒫^m_s` by a compact Lie group depend continuously on the group
+  element in the operator norm.
 * `TauCeti.sectionClassicalClosurePrincipalSymbol_apply_eq_integral_of_integrable`,
   `TauCeti.sectionClassicalClosurePrincipalSymbol_apply_eq_integral`: the symbol of an average, for
   an integrable family of conjugates and for a finite measure on a compact Lie group.
@@ -169,8 +174,8 @@ theorem linHom_mem_sectionClassicalPseudodifferentialOperatorClosure (g : G)
     (fun P ↦ ?_) hT
   rw [mem_preimage, sectionChartSobolevExtensionLinearMap_apply,
     linHom_sectionChartSobolevExtension hψ hρψ hφ hχφ hσ hτ P.property hq.le]
-  exact sectionChartSobolevExtension_mem_sectionClassicalPseudodifferentialOperatorClosure _ _ _ _
-    _ _ _ _ _ _ _ _ hψ hρψ m s hq (comp_comp_mem hσΦ hτΨ P.property g)
+  exact sectionChartSobolevExtensionLinearMap_apply he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ m s hq.le
+    ⟨_, comp_comp_mem hσΦ hτΨ P.property g⟩ ▸ LinearMap.apply_mem_rangeClosure _ _
 
 omit [CompactSpace M] in
 /-- **Averaging preserves the closure of the operators of order `m`.** For an operator `T` in the
@@ -342,15 +347,20 @@ variable [NeZero n]
 include hΦ hΨ hσΦ hτΨ
 
 omit [CompactSpace M] [IsTopologicalGroup G] in
-/-- The conjugates of an operator in the closure depend continuously on the group element. -/
-private theorem continuous_linHom_apply
-    (T : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
-        m s hq) :
-    Continuous fun g ↦ linHom (sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s)
-      (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q) g T.val := by
-  refine mem_continuousVectors.1
-    (closure_sectionChartSobolevExtension_subset_continuousVectors_linHom hψ hρψ hφ hχφ hΦ hΨ hσΦ
-      hτΨ hσ hτ hq.le (closure_mono ?_ ((LinearMap.mem_rangeClosure_iff _).1 T.property)))
+/-- **Conjugation is norm continuous on the closure of the operators of order `m`.** Let a compact
+Lie group `G` act smoothly on a compact manifold `M` of positive dimension, and by smooth isometric
+actions on `E` and `F`. For an operator `T` in the closure of the operators of order `m`, the
+conjugates `τ g ∘ T ∘ σ g⁻¹` depend continuously on `g` in the operator norm: `T` is a continuous
+vector of the representation of `G` by conjugation. This is the hypothesis on `T` in
+`ContRepresentation.averageOperator_eq_integral_linHom`. -/
+theorem mem_continuousVectors_linHom_of_mem_sectionClassicalPseudodifferentialOperatorClosure
+    {T : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ] sectionChartSobolevSpace he' φ t' χ hχ b' q}
+    (hT : T ∈ sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ
+      hρψ m s hq) :
+    T ∈ (linHom (sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s)
+      (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q)).continuousVectors := by
+  refine closure_sectionChartSobolevExtension_subset_continuousVectors_linHom hψ hρψ hφ hχφ hΦ hΨ
+    hσΦ hτΨ hσ hτ hq.le (closure_mono ?_ ((LinearMap.mem_rangeClosure_iff _).1 hT))
   rintro _ ⟨P, rfl⟩
   exact ⟨P, P.property, (sectionChartSobolevExtensionLinearMap_apply ..).symm⟩
 
@@ -377,8 +387,13 @@ theorem sectionClassicalClosurePrincipalSymbol_apply_eq_integral {μ : Measure G
           (g • · : M → M) (g⁻¹ • x)))
         ((Φ.linearIsometryEquiv g x).symm v)) ∂μ := by
   have : ContMDiffConstSMul 𝓘(ℝ, CoordinateSpace n) ∞ G M := ContMDiffSMul.contMDiffConstSMul IG
-  have hT := (continuous_linHom_apply hψ hρψ hφ hχφ hσΦ hτΨ hσ hτ hq hΦ hΨ T).continuousOn
-    |>.integrableOn_compact' (μ := μ) isCompact_univ MeasurableSet.univ
+  have hc : Continuous fun g ↦
+      linHom (sectionChartSobolevRepresentation he ψ t ρ hρ b hψ hρψ σ hσ s)
+        (sectionChartSobolevRepresentation he' φ t' χ hχ b' hφ hχφ τ hτ q) g T.val :=
+    mem_continuousVectors.1
+      (mem_continuousVectors_linHom_of_mem_sectionClassicalPseudodifferentialOperatorClosure hψ hρψ
+        hφ hχφ hσΦ hτΨ hσ hτ hq hΦ hΨ T.property)
+  have hT := hc.continuousOn.integrableOn_compact' (μ := μ) isCompact_univ MeasurableSet.univ
   exact sectionClassicalClosurePrincipalSymbol_apply_eq_integral_of_integrable hψ hρψ hφ hχφ hσΦ hτΨ
     hσ hτ hq (integrableOn_univ.1 hT) hA x ξ v
 
