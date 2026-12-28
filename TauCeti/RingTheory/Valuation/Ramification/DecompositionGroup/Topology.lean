@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
-public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.Topology.Algebra.MulAction.Discrete
 import Mathlib.FieldTheory.Galois.Profinite
+import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 /-!
 # Closedness of decomposition and inertia groups at a place of a fixed closure
@@ -37,6 +39,8 @@ what makes the corresponding quotients of `Γ` Hausdorff.
   `Gal(L/K)` for the Krull topology, for an algebraic extension `L / K`.
 * `ValuationSubring.isClosed_inertiaGroup_algEquiv`: the inertia group is closed in `Gal(L/K)` for
   the Krull topology, for an algebraic extension `L / K`.
+* `ValuationSubring.isOpen_stabilizer_residueField`: the stabilizers of the action of the
+  decomposition subgroup on the residue field are open, for an algebraic extension `L / K`.
 * `ValuationSubring.compactSpace_decompositionSubgroup`,
   `ValuationSubring.compactSpace_inertiaSubgroup`: Mathlib's two subgroups are compact, for a Galois
   extension `L / K`.
@@ -110,37 +114,43 @@ theorem isClosed_inertiaGroup_algEquiv {K L : Type*} [Field K] [Field L] [Algebr
 decomposition subgroup of `B` and the inertia group of `B` in `Gal(L/K)`, both with the topology
 induced by the Krull topology. -/
 noncomputable def inertiaSubgroupEquiv (K : Type*) {L : Type*} [Field K] [Field L] [Algebra K L]
-    (B : ValuationSubring L) : B.inertiaSubgroup K ≃ₜ* B.inertiaGroup (L ≃ₐ[K] L) where
-  toFun σ := ⟨(σ : B.decompositionSubgroup K), by
-    rw [inertiaGroup_algEquiv_eq_map_inertiaSubgroup]
-    exact Subgroup.mem_map_of_mem _ σ.property⟩
-  invFun σ :=
-    have h : ∃ hσ : (σ : L ≃ₐ[K] L) ∈ B.decompositionSubgroup K,
-        (⟨σ, hσ⟩ : B.decompositionSubgroup K) ∈ B.inertiaSubgroup K := by
-      obtain ⟨τ, hτ, h⟩ := B.inertiaGroup_algEquiv_eq_map_inertiaSubgroup.le σ.property
-      have hτσ : (τ : L ≃ₐ[K] L) = σ := h
-      exact ⟨hτσ ▸ τ.property, by rwa [show (⟨σ, hτσ ▸ τ.property⟩ : B.decompositionSubgroup K) =
-        τ from Subtype.ext hτσ.symm]⟩
-    ⟨⟨σ, h.1⟩, h.2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
-  continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
-  continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
+    (B : ValuationSubring L) : B.inertiaSubgroup K ≃ₜ* B.inertiaGroup (L ≃ₐ[K] L) :=
+  ((ContinuousMulEquiv.refl _).ofSubgroups (B.inertiaSubgroup K)
+    ((B.inertiaGroup (L ≃ₐ[K] L)).subgroupOf (B.decompositionSubgroup K)) (by
+      rw [inertiaGroup_algEquiv_eq_map_inertiaSubgroup, Subgroup.subgroupOf,
+        Subgroup.comap_map_eq_self_of_injective (Subgroup.subtype_injective _)]
+      exact Subgroup.map_id _)).trans
+    (Subgroup.subgroupOfContinuousMulEquivOfLe
+      (B.inertiaGroup_algEquiv_eq_map_inertiaSubgroup.trans_le (Subgroup.map_subtype_le _)))
 
 /-- `inertiaSubgroupEquiv` does not change the underlying automorphism. -/
 @[simp]
 theorem coe_inertiaSubgroupEquiv (K : Type*) {L : Type*} [Field K] [Field L] [Algebra K L]
     (B : ValuationSubring L) (σ : B.inertiaSubgroup K) :
-    (B.inertiaSubgroupEquiv K σ : L ≃ₐ[K] L) = (σ : B.decompositionSubgroup K) :=
-  (rfl)
+    (B.inertiaSubgroupEquiv K σ : L ≃ₐ[K] L) = (σ : B.decompositionSubgroup K) := by
+  rw [inertiaSubgroupEquiv, ContinuousMulEquiv.trans_apply,
+    Subgroup.subgroupOfContinuousMulEquivOfLe_apply, Subgroup.subgroupOfEquivOfLe_apply_coe,
+    ContinuousMulEquiv.coe_ofSubgroups_apply, ContinuousMulEquiv.refl_apply]
 
 /-- The inverse of `inertiaSubgroupEquiv` does not change the underlying automorphism. -/
 @[simp]
 theorem coe_inertiaSubgroupEquiv_symm (K : Type*) {L : Type*} [Field K] [Field L] [Algebra K L]
     (B : ValuationSubring L) (σ : B.inertiaGroup (L ≃ₐ[K] L)) :
-    (((B.inertiaSubgroupEquiv K).symm σ : B.decompositionSubgroup K) : L ≃ₐ[K] L) = σ :=
-  (rfl)
+    (((B.inertiaSubgroupEquiv K).symm σ : B.decompositionSubgroup K) : L ≃ₐ[K] L) = σ := by
+  rw [← coe_inertiaSubgroupEquiv, ContinuousMulEquiv.apply_symm_apply]
+
+/-- **The decomposition group acts continuously on the residue field**: the stabilizer in the
+decomposition subgroup of an element of the residue field is open, for a valuation subring `B` of an
+algebraic extension `L / K`. -/
+theorem isOpen_stabilizer_residueField {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [Algebra.IsAlgebraic K L] (B : ValuationSubring L) (x : IsLocalRing.ResidueField B) :
+    IsOpen (MulAction.stabilizer (B.decompositionSubgroup K) x :
+      Set (B.decompositionSubgroup K)) := by
+  obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective x
+  refine Subgroup.isOpen_mono (H₁ := (MulAction.stabilizer (L ≃ₐ[K] L) (a : L)).subgroupOf _)
+    (fun d hd ↦ ?_) ((stabilizer_isOpen_of_isIntegral _).preimage continuous_subtypeVal)
+  rw [MulAction.mem_stabilizer_iff, ← IsLocalRing.ResidueField.residue_smul]
+  exact congrArg _ (Subtype.ext (MulAction.mem_stabilizer_iff.1 (Subgroup.mem_subgroupOf.1 hd)))
 
 /-- The decomposition subgroup of a valuation subring of a Galois extension is compact. -/
 instance compactSpace_decompositionSubgroup {K L : Type*} [Field K] [Field L] [Algebra K L]

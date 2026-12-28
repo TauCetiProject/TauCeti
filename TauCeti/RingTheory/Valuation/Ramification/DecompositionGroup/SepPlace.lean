@@ -7,11 +7,11 @@ module
 
 public import Mathlib.RingTheory.Valuation.RamificationGroup
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
-public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 import Mathlib.FieldTheory.PurelyInseparable.Basic
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaField
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Field
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Topology
 import TauCeti.RingTheory.Valuation.ValuationSubring.ResidueFieldMap
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
@@ -90,8 +90,14 @@ instance nonempty (O : ValuationSubring K) : Nonempty (SepPlace O) := by
     IsSepClosed.lift
   exact ⟨B, rfl, ι, fun a ↦ (ι.commutes _).trans (B.residueFieldMapComap_residue _ a)⟩
 
+/-- A natural number invertible in `O` is invertible at the place. -/
+theorem isUnit_natCast_place {n : ℕ} (hn : IsUnit (n : O)) : IsUnit (n : w.place) := by
+  simpa using hn.map ((algebraMap K (SeparableClosure K)).restrict O w.place fun _ hx ↦
+    mem_comap.1 (w.comap_place.ge hx))
+
 /-- The residue field of the place as an algebra over the residue field of `O`. -/
-private noncomputable abbrev algebraResidueField : Algebra (ResidueField O) (ResidueField w.place) :=
+private noncomputable abbrev algebraResidueField :
+    Algebra (ResidueField O) (ResidueField w.place) :=
   (w.residueEmbedding.comp (algebraMap (ResidueField O) _)).toAlgebra
 
 /-- The residue embedding as a map of algebras over the residue field of `O`. -/
@@ -130,17 +136,6 @@ private theorem residueEmbedding_galoisResidueHomAux (d : w.place.decompositionS
   let _ := w.algebraResidueField
   exact w.residueEmbeddingₐ.restrictNormalHom_commutes (w.residueAut d) x
 
-/-- The stabilizer in the decomposition group of an element of the residue field is open. -/
-private theorem isOpen_stabilizer_residueField (x : ResidueField w.place) :
-    IsOpen (MulAction.stabilizer (w.place.decompositionSubgroup K) x :
-      Set (w.place.decompositionSubgroup K)) := by
-  obtain ⟨a, rfl⟩ := residue_surjective x
-  refine Subgroup.isOpen_mono (H₁ := (MulAction.stabilizer Gal(SeparableClosure K/K)
-    (a : SeparableClosure K)).subgroupOf _) (fun d hd ↦ ?_)
-    ((stabilizer_isOpen_of_isIntegral _).preimage continuous_subtypeVal)
-  rw [MulAction.mem_stabilizer_iff, ← ResidueField.residue_smul]
-  exact congrArg _ (Subtype.ext (MulAction.mem_stabilizer_iff.1 (Subgroup.mem_subgroupOf.1 hd)))
-
 /-- **The residue map of Galois groups**, from the decomposition group of the place to the absolute
 Galois group of the residue field of `O`: an element of the decomposition group acts on the residue
 field of the place, and by restriction on the separable closure of the residue field of `O`
@@ -150,7 +145,7 @@ noncomputable def galoisResidueHom :
   toMonoidHom := w.galoisResidueHomAux
   continuous_toFun := continuous_of_smul_eq_smul_of_isOpen_stabilizer
     stabilizer_isOpen_of_isIntegral w.residueEmbedding.injective
-    (fun _ ↦ w.isOpen_stabilizer_residueField _) fun d x ↦
+    (fun _ ↦ w.place.isOpen_stabilizer_residueField _) fun d x ↦
       w.residueEmbedding_galoisResidueHomAux d x
 
 /-- The residue embedding intertwines `galoisResidueHom` with the action on the residue field of the

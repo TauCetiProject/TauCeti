@@ -145,7 +145,8 @@ theorem edgeResidue_eq_iff {z : H2 G P} {x : H1 (G ⧸ N) (FixedPoints.addSubgro
   refine (AddEquiv.symm_apply_eq _).trans (Eq.congr_right ?_)
   induction x using QuotientAddGroup.induction_on with | _ c => ?_
   refine (explicitCoeff1Equiv_mk ..).trans ((explicitCoeff1_mk ..).trans ?_).symm
-  -- both sides are the class of the composite of `c` with `resCupInvariants`
+  -- both sides are the class of the composite of `c` with `resCupInvariants`; the coefficient maps
+  -- agree by definition, as `AddEquiv.ofBijective` does not change the underlying function
   rfl
 
 /-- **The residue of a product with `y`**: `∂_y (y ⌣ inf x) = x`. -/

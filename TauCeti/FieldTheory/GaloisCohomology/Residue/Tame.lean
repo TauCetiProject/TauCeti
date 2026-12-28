@@ -7,9 +7,10 @@ module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
-public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
+import TauCeti.FieldTheory.GaloisCohomology.Residue.Coefficients
 import TauCeti.RingTheory.Valuation.Basic
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaField
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Field
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Topology
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -68,19 +69,6 @@ theorem smul_kummerCoeff_eq_self_of_mem_inertiaGroup {n : ℕ} (hn : IsUnit (n :
 
 section TameCharacter
 
-private theorem valuation_kummerCoeffIncl {n : ℕ} [NeZero n] (ζ : KummerCoeff K n) :
-    B.valuation (((kummerCoeffIncl K n ζ).toMul : (SeparableClosure K)ˣ) : SeparableClosure K) =
-      1 := by
-  rw [toMul_kummerCoeffIncl]
-  exact B.valuation.map_eq_one_of_pow_eq_one (NeZero.ne n)
-    ((mem_rootsOfUnity' n _).1 ζ.toMul.property)
-
-/-- If `σ x / x` is an `n`-th root of unity, then `σ` fixes `x ^ n`. -/
-private theorem smul_nsmul_eq_self {n : ℕ} {σ : AbsoluteGaloisGroup K} {x : UnitsCoeff K}
-    {ζ : KummerCoeff K n} (h : σ • x - x = kummerCoeffIncl K n ζ) : σ • n • x = n • x := by
-  rw [← sub_eq_zero, smul_comm, ← nsmul_sub, h, ← map_nsmul, ZModModule.char_nsmul_eq_zero,
-    map_zero]
-
 variable {n : ℕ} (hn : IsUnit (n : B)) {a : Kˣ} (ha : (a : K) = ϖ) {β : (SeparableClosure K)ˣ}
   (hβ : β ^ n = Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a)
 
@@ -129,8 +117,8 @@ theorem exists_mem_inertiaGroup_kummerCocycle_eq (ζ : KummerCoeff K n) :
   have hPv : B.valuation ((P.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) =
       B.valuation (β : SeparableClosure K) ^ Nat.card S := by
     simp only [P, toMul_sum, toMul_add, toMul_ofMul, Units.coe_prod, Units.val_mul, map_prod,
-      map_mul, valuation_kummerCoeffIncl, one_mul, Finset.prod_const, Finset.card_univ,
-      Nat.card_eq_fintype_card]
+      map_mul, toMul_kummerCoeffIncl, valuation_coe_kummerCoeff, one_mul,
+      Finset.prod_const, Finset.card_univ, Nat.card_eq_fintype_card]
   obtain ⟨k, hk⟩ := exists_valuation_eq_zpow_of_forall_mem_inertiaGroup hB hϖ
     (x := (P.toMul : (SeparableClosure K)ˣ)) (Units.ne_zero _)
     fun σ hσ ↦ unitsCoeff_smul_eq_self_iff.1 (hP σ hσ)
@@ -160,7 +148,8 @@ theorem exists_zsmul_kummerCocycle_eq
   obtain ⟨γ, hγ⟩ := exists_smul_sub_eq_kummerCoeffIncl_of_isClosed
     (B.isClosed_inertiaGroup_algEquiv (K := K)) ψ
   have hγn (σ : B.inertiaGroup (AbsoluteGaloisGroup K)) :
-      (σ : AbsoluteGaloisGroup K) • n • γ = n • γ := smul_nsmul_eq_self (hγ σ)
+      (σ : AbsoluteGaloisGroup K) • n • γ = n • γ :=
+    smul_nsmul_eq_self_of_smul_sub_eq_kummerCoeffIncl (hγ σ)
   obtain ⟨k, hk⟩ := exists_valuation_eq_zpow_of_forall_mem_inertiaGroup hB hϖ
     (x := ((n • γ).toMul : (SeparableClosure K)ˣ)) (Units.ne_zero _)
     fun σ hσ ↦ unitsCoeff_smul_eq_self_iff.1 (hγn ⟨σ, hσ⟩)
@@ -181,7 +170,8 @@ theorem exists_zsmul_kummerCocycle_eq
     refine smul_eq_of_mem_inertiaGroup_of_smul_pow_eq (AbsoluteGaloisGroup K) B σ.property
       (by simpa using (B.valuation_eq_one_iff (n : B)).1 hn) hδ1 ?_
     have hβσ : (σ : AbsoluteGaloisGroup K) • n • (Additive.ofMul β : UnitsCoeff K) =
-        n • Additive.ofMul β := smul_nsmul_eq_self (kummerCoeffIncl_kummerCocycle hβ σ).symm
+        n • Additive.ofMul β := smul_nsmul_eq_self_of_smul_sub_eq_kummerCoeffIncl
+          (kummerCoeffIncl_kummerCocycle hβ σ).symm
     have h : (σ : AbsoluteGaloisGroup K) • n • δ = n • δ := by
       have hk' : n • k • (Additive.ofMul β : UnitsCoeff K) = k • n • Additive.ofMul β := by
         rw [← natCast_zsmul, ← natCast_zsmul, zsmul_comm]

@@ -8,10 +8,10 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Decomposition
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
-public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaField
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Field
 
 /-!
 # The inertia group and inertia field of a place, and the residue action

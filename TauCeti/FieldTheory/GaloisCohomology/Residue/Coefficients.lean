@@ -32,6 +32,8 @@ the residue class of `u`, for suitable choices of `n`-th roots.
 
 ## Main results
 
+* `ValuationSubring.valuation_coe_kummerCoeff`: roots of unity of `Kˢ` have value `1` at every
+  valuation subring.
 * `ValuationSubring.SepPlace.residueEmbedding_kummerCoeffResidueEquiv`: the characterization of the
   reduction isomorphism by residue classes, and
   `ValuationSubring.SepPlace.residue_kummerCoeffResidueEquiv_symm`, the same for its inverse.
@@ -52,20 +54,21 @@ namespace ValuationSubring
 
 variable {K : Type*} [Field K] {O : ValuationSubring K} {n : ℕ}
 
+/-- A root of unity of `Kˢ` has value `1` at every valuation subring. -/
+theorem valuation_coe_kummerCoeff [NeZero n] (B : ValuationSubring (SeparableClosure K))
+    (ζ : KummerCoeff K n) :
+    B.valuation ((ζ.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) = 1 :=
+  B.valuation.map_eq_one_of_pow_eq_one (NeZero.ne n) ((mem_rootsOfUnity' n _).1 ζ.toMul.property)
+
+/-- A root of unity of `Kˢ` lies in every valuation subring. -/
+theorem coe_kummerCoeff_mem [NeZero n] (B : ValuationSubring (SeparableClosure K))
+    (ζ : KummerCoeff K n) :
+    ((ζ.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) ∈ B :=
+  (B.valuation_le_one_iff _).1 (B.valuation_coe_kummerCoeff ζ).le
+
 namespace SepPlace
 
 variable (w : SepPlace O)
-
-/-- A natural number invertible in `O` is invertible at the place. -/
-theorem isUnit_natCast_place (hn : IsUnit (n : O)) : IsUnit (n : w.place) := by
-  simpa using hn.map ((algebraMap K (SeparableClosure K)).restrict O w.place fun _ hx ↦
-    mem_comap.1 (w.comap_place.ge hx))
-
-/-- A root of unity in `Kˢ` lies in the valuation subring of the place. -/
-private theorem coe_kummerCoeff_mem [NeZero n] (ζ : KummerCoeff K n) :
-    ((ζ.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) ∈ w.place := by
-  exact (w.place.valuation_le_one_iff _).1 (w.place.valuation.map_eq_one_of_pow_eq_one
-    (NeZero.ne n) ((mem_rootsOfUnity' n _).1 ζ.toMul.property)).le
 
 variable (hn : IsUnit (n : O))
 
@@ -112,7 +115,8 @@ residue embedding. -/
 theorem residue_kummerCoeffResidueEquiv_symm (ζ : KummerCoeff (ResidueField O) n)
     (hζ : ((((w.kummerCoeffResidueEquiv hn).symm ζ).toMul : (SeparableClosure K)ˣ) :
       SeparableClosure K) ∈ w.place) :
-    residue w.place ⟨_, hζ⟩ = w.residueEmbedding (ζ.toMul : (SeparableClosure (ResidueField O))ˣ) := by
+    residue w.place ⟨_, hζ⟩ =
+      w.residueEmbedding (ζ.toMul : (SeparableClosure (ResidueField O))ˣ) := by
   rw [← residueEmbedding_kummerCoeffResidueEquiv w hn _ hζ, AddEquiv.apply_symm_apply]
 
 /-- **Reduction of roots of unity is equivariant** along the residue map of Galois groups. -/
@@ -122,11 +126,12 @@ theorem kummerCoeffResidueEquiv_smul (d : w.place.decompositionSubgroup K) (ζ :
       w.galoisResidueHom d • w.kummerCoeffResidueEquiv hn ζ := by
   have : NeZero n := ⟨by rintro rfl; simp at hn⟩
   refine Additive.toMul.injective (Subtype.ext (Units.ext (w.residueEmbedding.injective ?_)))
-  rw [residueEmbedding_kummerCoeffResidueEquiv w hn _ (w.coe_kummerCoeff_mem _)]
+  rw [residueEmbedding_kummerCoeffResidueEquiv w hn _ (w.place.coe_kummerCoeff_mem _)]
   refine Eq.trans ?_ (w.residueEmbedding_galoisResidueHom d _).symm
-  rw [residueEmbedding_kummerCoeffResidueEquiv w hn _ (w.coe_kummerCoeff_mem _),
+  rw [residueEmbedding_kummerCoeffResidueEquiv w hn _ (w.place.coe_kummerCoeff_mem _),
     ← ResidueField.residue_smul]
-  -- both sides are the residue class of the root of unity `d • ζ`
+  -- the actions on `μₙ`, on units and on the valuation subring are all defined by the action on
+  -- `Kˢ`, so both sides are the residue class of the root of unity `d • ζ` by definition
   rfl
 
 /-- **The Kummer cocycle of a unit reduces to the Kummer cocycle of its residue.** For a unit `u` of
@@ -167,8 +172,8 @@ theorem exists_kummerCoeffResidueEquiv_kummerCocycle (u : O.unitGroup)
     (mul_right_cancel₀ α.ne_zero (w.residueEmbedding.injective ?_))))⟩
   -- both sides are the residue class of `d β`
   rw [coe_toMul_kummerCocycle_mul, residueEmbedding_galoisResidueHom, map_mul,
-    residueEmbedding_kummerCoeffResidueEquiv w hn _ (w.coe_kummerCoeff_mem _), ← hxα, ← map_mul,
-    ← ResidueField.residue_smul]
+    residueEmbedding_kummerCoeffResidueEquiv w hn _ (w.place.coe_kummerCoeff_mem _), ← hxα,
+    ← map_mul, ← ResidueField.residue_smul]
   refine congrArg _ (Subtype.ext ?_)
   rw [MulMemClass.coe_mul, coe_decompositionSubgroup_smul, ← hβx]
   exact coe_toMul_kummerCocycle_mul hβ d

@@ -205,12 +205,6 @@ theorem coe_toMul_kummerCocycle_mul
   rw [toMul_kummerCocycle, ← Units.val_mul, inv_mul_cancel_right, AlgEquiv.smul_units_def,
     Units.coe_map, MonoidHom.coe_ofClass]
 
-/-- A unit of `Kˢ` is fixed by `g ∈ G_K` in the coefficient module `(Kˢ)ˣ` exactly when it is fixed
-as an element of `Kˢ`. -/
-theorem unitsCoeff_smul_eq_self_iff {g : AbsoluteGaloisGroup K} {x : UnitsCoeff K} :
-    g • x = x ↔ g ((x.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) = x.toMul := by
-  rw [← AlgEquiv.coe_toMul_smul, Units.val_inj, Additive.toMul.injective.eq_iff]
-
 /-- **The Kummer ratio `g ↦ g α / α` is a continuous `1`-cocycle** with values in `μₙ`. -/
 theorem kummerCocycle_mem_Z1
     (hα : α ^ n = Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a) :
@@ -409,12 +403,9 @@ theorem exists_smul_sub_eq_kummerCoeffIncl_of_isClosed {I : Subgroup (AbsoluteGa
   let c := cocyclesMap1 I (KummerCoeff K n) I (UnitsCoeff K) (ContinuousMonoidHom.id I)
     (kummerCoeffIncl K n) continuous_of_discreteTopology
     (fun σ ↦ kummerCoeffIncl_equivariant K n σ) ψ
-  have h : (c : I → UnitsCoeff K) ∈ B1 I (UnitsCoeff K) :=
-    H1pi_eq_zero_iff.1 (Subsingleton.elim (c : H1 I (UnitsCoeff K)) 0)
-  rw [← range_d0] at h
-  obtain ⟨γ, hγ⟩ := AddMonoidHom.mem_range.1 h
-  exact ⟨γ, fun σ ↦ (d0_apply γ σ).symm.trans <| (congrFun hγ σ).trans <|
-    cocyclesMap1_apply _ _ _ _ _ _ _ _ _ _⟩
+  obtain ⟨γ, hγ⟩ := mem_B1_iff.1
+    (H1pi_eq_zero_iff.1 (Subsingleton.elim (c : H1 I (UnitsCoeff K)) 0))
+  exact ⟨γ, fun σ ↦ (hγ σ).trans (cocyclesMap1_apply ..)⟩
 
 /-- **Every class of `H¹(G_K, μₙ)` is a Kummer class**, by Hilbert 90: the class dies in
 `H¹(G_K, (Kˢ)ˣ) = 0`, so it is the image of the connecting map of the Kummer sequence. -/
