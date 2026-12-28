@@ -431,6 +431,11 @@ theorem disc_apply {p : P} (hp : p ∈ ball p₀ δ) {η : ℝ} (hη : 0 < η) (
     h.disc hp hη hηε w = e (p, η * w) :=
   (rfl)
 
+/-- The discs normal to the core of a sheet chart lie in the target of the chart. -/
+theorem disc_mem_target {p : P} (hp : p ∈ ball p₀ δ) {η : ℝ} (hη : 0 < η) (hηε : η ≤ ε) (w : 𝔻) :
+    h.disc hp hη hηε w ∈ e.target :=
+  e.map_source (h.mk_mul_mem_source hp hη hηε w)
+
 /-- A disc normal to the core of a sheet chart of `Z` meets `Z` only at its centre. -/
 theorem preimage_disc {p : P} (hp : p ∈ ball p₀ δ) {η : ℝ} (hη : 0 < η) (hηε : η ≤ ε) :
     h.disc hp hη hηε ⁻¹' Z = {0} := by
@@ -455,12 +460,15 @@ theorem normalDisc_apply (w : 𝔻) : h.normalDisc w = e (p₀, ε * w) :=
 
 /-- The normal disc lies in the target of the chart. -/
 theorem normalDisc_mem_target (w : 𝔻) : h.normalDisc w ∈ e.target :=
-  e.map_source (h.mk_mul_mem_source (mem_ball_self h.base_pos) h.fiber_pos le_rfl w)
+  h.disc_mem_target _ _ _ w
 
-/-- The normal disc of a sheet chart of `Z` has compact preimage of `Z`: it meets `Z` only at its
-centre. -/
+/-- The normal disc of a sheet chart of `Z` meets `Z` only at its centre. -/
+theorem preimage_normalDisc : h.normalDisc ⁻¹' Z = {0} :=
+  h.preimage_disc _ _ _
+
+/-- The normal disc of a sheet chart of `Z` has compact preimage of `Z`. -/
 theorem isCompact_preimage_normalDisc : IsCompact (h.normalDisc ⁻¹' Z) :=
-  h.isCompact_preimage_disc _ _ _
+  h.preimage_normalDisc ▸ isCompact_singleton
 
 variable [NormedSpace ℝ P] {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [ChartedSpace H Y] [IsManifold I ∞ Y]

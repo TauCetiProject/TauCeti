@@ -59,6 +59,11 @@ uniqueness, when `Y` has dimension four:
   `A = ∑ i, m i • B i` for positive integers `m i`
   (`TauCeti.PositiveCohomologyAssignment.exists_eq_sum_smul`).
 
+The multiplicities are determined by `A`: the multiples `m • B` are distinct when `B` counts `Z`
+once at some point (`TauCeti.PositiveCohomologyAssignment.CountsOnceAt.smul_left_injective`), and
+the sums `∑ i, m i • B i` are distinct when each `B i` counts `Zs i` once at some point in no other
+`Zs j` (`TauCeti.PositiveCohomologyAssignment.sum_smul_left_injective`).
+
 The sets `Zs i` are meant to be the irreducible components of a pseudoholomorphic curve, the `B i`
 the intersection numbers with them, and `S` the discrete set of singular points and of intersections
 of components. That the support of `A` is such a curve is not proved here: the sets, the charts and
@@ -84,6 +89,8 @@ the assignments `B i` are hypotheses.
 * `TauCeti.PositiveCohomologyAssignment.exists_eq_smul_of_isPreconnected`,
   `TauCeti.PositiveCohomologyAssignment.exists_eq_sum_smul`: an assignment is a sum of positive
   multiples of assignments counting the components of its support once.
+* `TauCeti.PositiveCohomologyAssignment.CountsOnceAt.smul_left_injective`,
+  `TauCeti.PositiveCohomologyAssignment.sum_smul_left_injective`: the multiplicities are unique.
 
 ## References
 
@@ -136,9 +143,11 @@ private theorem isCompact_preimage_comp_subdisc (hZc : IsClosed Z) {ρ : ℝ}
   have hwρ : ‖(w : ℂ)‖ < ρ :=
     (mem_closedBall_zero_iff.1 w.property).lt_of_ne fun h ↦ hΨ t w h hw
   have hρ1 : ρ ≤ 1 := by simpa using hc
-  obtain ⟨z, hz⟩ := (mem_range_subdisc (hc := hc) (hr := hρ)
-    (w := Complex.UnitDisc.mk (w : ℂ) (hwρ.trans_le hρ1))).2 (mem_ball_zero_iff.2 hwρ)
-  exact ⟨(t, z), Prod.ext rfl (Subtype.ext ((hκ z).trans (congrArg _ hz)))⟩
+  obtain ⟨v, hv⟩ : ∃ v : 𝔻, (v : ℂ) = w :=
+    ⟨Complex.UnitDisc.mk w (hwρ.trans_le hρ1), Complex.UnitDisc.coe_mk _ _⟩
+  obtain ⟨z, hz⟩ := (mem_range_subdisc (hc := hc) (hr := hρ) (w := v)).2
+    (by rwa [hv, mem_ball_zero_iff])
+  exact ⟨(t, z), Prod.ext rfl (Subtype.ext (by rw [Prod.map_snd, hκ, hz, hv]))⟩
 
 /-- **Charges are computed on discs in general position.** Let `Y` be a Hausdorff manifold without
 boundary points, let `Z ⊆ Y` be closed of locally finite measure in
@@ -161,14 +170,13 @@ theorem exists_forall_charge_eq_sum_localCharge (hZc : IsClosed Z)
   have hu (z : 𝔻) : u z = σ z := coe_injective.extend_apply σ _ z
   have hucont : ContinuousOn u (closedBall 0 ρ) := fun z hz ↦ by
     have hz1 : ‖z‖ < 1 := (mem_closedBall_zero_iff.1 hz).trans_lt hρ1
-    refine ((isOpenEmbedding_coe.continuousAt_iff (x := Complex.UnitDisc.mk z hz1)).1
-      ?_).continuousWithinAt
+    lift z to 𝔻 using hz1
+    refine (isOpenEmbedding_coe.continuousAt_iff.1 ?_).continuousWithinAt
     exact (funext hu : u ∘ ((↑) : 𝔻 → ℂ) = σ) ▸ σ.continuous.continuousAt
   have huZ : ∀ z ∈ sphere (0 : ℂ) ρ, u z ∉ Z := fun z hz huz ↦ by
     have hzρ := mem_sphere_zero_iff_norm.1 hz
-    have := hK (Complex.UnitDisc.mk z (hzρ ▸ hρ1)) (by rwa [mem_preimage, ← hu])
-    rw [Complex.UnitDisc.coe_mk, hzρ] at this
-    exact this.not_gt hρ₀ρ
+    lift z to 𝔻 using hzρ ▸ hρ1
+    exact (hzρ ▸ hK z (by rwa [mem_preimage, ← hu])).not_gt hρ₀ρ
   obtain ⟨g, -, hfin, hgS, Ψ, hΨ0, hΨ1, hΨZ⟩ :=
     hucont.exists_contMDiff_homotopy_finite_inter_preimage (I := I) (S := S) hρ.le hZc huZ
       (by simpa using hZ) (by simpa using hS)
@@ -359,6 +367,44 @@ private theorem MultAt.unique {A B : PositiveCohomologyAssignment J Z} {y : Y} {
   rw [hch B, hB1, mul_one] at h₁ h₂
   exact h₁.symm.trans h₂
 
+/-- Near a point in no `Zs j` with `j ≠ i`, the sum of the `m j • B j` has multiplicity `m i` over
+the sum of the `B j`. -/
+private theorem multAt_sum_smul {ι : Type*} [Fintype ι] {Zs : ι → Set Y}
+    {B : ∀ i, PositiveCohomologyAssignment J (Zs i)} (hZc : ∀ i, IsClosed (Zs i)) (m : ι → ℕ+)
+    {i : ι} {y : Y} (hyj : ∀ j ≠ i, y ∉ Zs j) :
+    MultAt (sum (fun j ↦ m j • B j) hZc) (sum B hZc) ((m i : ℕ) : ℤ) y := by
+  have hO : ∀ᶠ y' in 𝓝 y, ∀ j ≠ i, y' ∉ Zs j := eventually_all.2 fun j ↦
+    eventually_imp_distrib_left.2 fun hj ↦ (hZc j).isOpen_compl.mem_nhds (hyj j hj)
+  refine ⟨_, hO, fun σ hσ hσO ↦ ?_⟩
+  have hzero (j : ι) (hj : j ≠ i) (hσj : IsCompact (σ ⁻¹' Zs j)) : (B j).charge σ hσj = 0 :=
+    (B j).charge_eq_zero σ hσj fun z ↦ hσO ⟨z, rfl⟩ j hj
+  rw [charge_sum, charge_sum, Finset.sum_eq_single i (fun j _ hj ↦ by
+      rw [charge_smul, hzero j hj, mul_zero]) (by simp),
+    Finset.sum_eq_single i (fun j _ hj ↦ hzero j hj _) (by simp), charge_smul]
+
+omit [NormedSpace ℝ P] in
+/-- **The multiplicity of a sheet is unique.** If `B` counts `Z` once at some point, then the
+positive multiples `m • B` are distinct. -/
+theorem CountsOnceAt.smul_left_injective {B : PositiveCohomologyAssignment J Z} {y : Y}
+    (hB : B.CountsOnceAt P y) : Function.Injective fun m : ℕ+ ↦ m • B := fun m m' hm ↦ by
+  obtain ⟨e, p₀, δ, ε, h, -, hB1⟩ := hB
+  have := congrArg (fun A ↦ A.charge h.normalDisc h.isCompact_preimage_normalDisc) hm
+  simpa [charge_smul, hB1] using this
+
+/-- **The multiplicities of the components are unique.** If every `Zs i` has a point in no other
+`Zs j` at which `B i` counts it once, then `∑ i, m i • B i` determines the positive integers
+`m i`. -/
+theorem sum_smul_left_injective {ι : Type*} [Fintype ι] {Zs : ι → Set Y}
+    {B : ∀ i, PositiveCohomologyAssignment J (Zs i)} (hZc : ∀ i, IsClosed (Zs i))
+    (hB : ∀ i, ∃ y ∈ Zs i, (∀ j ≠ i, y ∉ Zs j) ∧ (B i).CountsOnceAt P y) :
+    Function.Injective fun m : ι → ℕ+ ↦ sum (fun i ↦ m i • B i) hZc := fun m m' hm ↦ by
+  funext i
+  obtain ⟨y, hy, hyj, hBy⟩ := hB i
+  have hmi := multAt_sum_smul (B := B) hZc m hyj
+  rw [show sum (fun i ↦ m i • B i) hZc = sum (fun i ↦ m' i • B i) hZc from hm] at hmi
+  exact PNat.coe_injective (Int.ofNat_injective (hmi.unique
+    (multAt_sum_smul hZc m' hyj) (hBy.sum hZc hy hyj) (mem_iUnion.2 ⟨i, hy⟩)))
+
 /-- Along a preconnected subset of `Z` on which `B` counts `Z` once, `A` has one multiplicity. -/
 private theorem exists_forall_multAt (A : PositiveCohomologyAssignment J Z)
     {B : PositiveCohomologyAssignment J Z} (hR : IsPreconnected R) (hRZ : R ⊆ Z)
@@ -420,7 +466,9 @@ theorem exists_eq_smul_of_isPreconnected (A : PositiveCohomologyAssignment J Z)
     ∃ m : ℕ+, A = m • B := by
   obtain ⟨m, hm⟩ := A.exists_pnat_forall_multAt hE hZc hZ hconn sdiff_subset hB
   have h2 : (finrank ℝ E : ℝ) - 2 = 2 := by rw [hE]; norm_num
-  exact ⟨m, ext_of_forall_exists_mem_nhds hZc (by rwa [h2]) (by rwa [h2]) hm⟩
+  refine ⟨m, ext_of_forall_exists_mem_nhds hZc (by rwa [h2]) (by rwa [h2]) fun y hy ↦ ?_⟩
+  obtain ⟨O, hO, hAO⟩ := hm y hy
+  exact ⟨O, hO, fun σ hσ hσO ↦ by rw [hAO σ hσ hσO, charge_smul]⟩
 
 /-- **Decomposition into components with multiplicities.** Let `(Y, J)` be a Hausdorff almost
 complex four-manifold without boundary, and let `Z = ⋃ i, Zs i` be a finite union of closed sets, of
@@ -446,16 +494,10 @@ theorem exists_eq_sum_smul {ι : Type*} [Fintype ι] {Zs : ι → Set Y}
   -- Near a point of `Zs i` off `S` only the `i`-th component is present.
   obtain ⟨i, hi⟩ := mem_iUnion.1 hy.1
   obtain ⟨O, hO, hAO⟩ := hm i y ⟨hi, hy.2⟩
-  have hO' : ∀ᶠ y' in 𝓝 y, ∀ j, j ≠ i → y' ∉ Zs j := eventually_all.2 fun j ↦
-    eventually_imp_distrib_left.2 fun hj ↦
-      (hZc j).isOpen_compl.mem_nhds fun hyj ↦ hy.2 (hinter hj ⟨hyj, hi⟩)
-  refine ⟨_, inter_mem hO hO', fun σ hσ hσO ↦ ?_⟩
-  have hzero (j : ι) (hj : j ≠ i) (hσj : IsCompact (σ ⁻¹' Zs j)) : (B j).charge σ hσj = 0 :=
-    (B j).charge_eq_zero σ hσj fun z ↦ (hσO ⟨z, rfl⟩).2 j hj
-  rw [hAO σ hσ (hσO.trans inter_subset_left), charge_sum, charge_sum,
-    Finset.sum_eq_single i (fun j _ hj ↦ hzero j hj _) (by simp),
-    Finset.sum_eq_single i (fun j _ hj ↦ by rw [charge_smul, hzero j hj, mul_zero]) (by simp),
-    charge_smul]
+  obtain ⟨O', hO', hBO'⟩ := multAt_sum_smul (B := B) hZc m fun j hj hyj ↦
+    hy.2 (hinter hj ⟨hyj, hi⟩)
+  exact ⟨_, inter_mem hO hO', fun σ hσ hσO ↦ by
+    rw [hAO σ hσ (hσO.trans inter_subset_left), hBO' σ hσ (hσO.trans inter_subset_right)]⟩
 
 end Multiplicity
 
