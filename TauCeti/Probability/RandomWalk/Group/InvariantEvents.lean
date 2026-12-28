@@ -84,8 +84,9 @@ section SpaceTime
 
 variable {Λ : ℕ → M → ℝ} {C : ℝ}
 
-/-- A nonnegative bounded space–time harmonic family `E` loses at most a factor `μ^{*k} {a}` when
-the walk moves from `z` to `z * a` in `k` steps. -/
+/-- A nonnegative bounded space–time harmonic family `E` satisfies
+`μ^{*k} {a} * E (n + k) (z * a) ≤ E n z`: if `μ^{*k}` charges `a`, then `E` grows by at most the
+factor `1 / μ^{*k} {a}` when the walk moves from `z` to `z * a` in `k` steps. -/
 private theorem real_mul_le_of_eq_integral_succ {E : ℕ → M → ℝ} (hE0 : ∀ n y, 0 ≤ E n y)
     (hC : ∀ n y, |E n y| ≤ C) (hE : ∀ n y, E n y = ∫ z, E (n + 1) z ∂multiplicativeWalk μ y)
     (k n : ℕ) (z a : M) : (μ.mconvolutionPower k).real {a} * E (n + k) (z * a) ≤ E n z := by
