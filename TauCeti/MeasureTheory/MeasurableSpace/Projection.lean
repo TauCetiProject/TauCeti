@@ -126,10 +126,11 @@ theorem aemeasurable_encard_section (hs : MeasurableSet s) :
   simp_rw [h]
   exact .iSup fun n ↦ aemeasurable_const.indicator₀ (hs.nullMeasurableSet_le_encard_section n)
 
-/-- **The mean number of points of measurable sections is a measure.** If `s ⊆ X × Ω` is measurable
-and `X` is standard Borel, then the integral over `ω` of the number of points `x ∈ B` with
-`(x, ω) ∈ s` is countably additive in the measurable set `B`: it is the value at `B` of a measure on
-`X`, the intensity measure of the random set `{x | (x, ω) ∈ s}`. -/
+/-- **The mean number of points of measurable sections is a measure.** If `s ⊆ X × Ω` is measurable,
+`X` is standard Borel and `μ` is an s-finite measure on `Ω`, then the integral over `ω` of the
+number of points `x ∈ B` with `(x, ω) ∈ s` is countably additive in the measurable set `B`: it is
+the value at `B` of a measure on `X`, the intensity measure of the random set
+`{x | (x, ω) ∈ s}`. -/
 theorem exists_measure_eq_lintegral_encard_section (hs : MeasurableSet s) (μ : Measure Ω)
     [SFinite μ] :
     ∃ ν : Measure X, ∀ B, MeasurableSet B →

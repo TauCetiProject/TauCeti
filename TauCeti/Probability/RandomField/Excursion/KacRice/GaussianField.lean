@@ -114,14 +114,14 @@ private theorem exists_isOpen_lintegral_encard_levelSet_eq (hX : IsGaussianProce
     (hlaw : HasLaw (X t₀) (multivariateGaussian m S) P) (hcov : HasCrossCov P (X t₀) (X t₀) S)
     (u : EuclideanSpace ℝ ι) :
     ∃ V ⊆ U, IsOpen V ∧ t₀ ∈ V ∧
-      ∃ A : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι, A t₀ = 1 ∧
+      ∃ A : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι,
         ContDiffOn ℝ 1 A V ∧ (∀ t ∈ V, IndepFun (fun ω ↦ A t (X t ω) - X t₀ ω) (X t₀) P) ∧
         ∀ B ⊆ V, MeasurableSet B → ∫⁻ ω, ({t ∈ B | X t ω = u}.encard : ℝ≥0∞) ∂P =
           ∫⁻ t in B, ∫⁻ ω,
             ENNReal.ofReal |(fderiv ℝ (fun s ↦ A s u + (X t₀ ω - A s (X s ω))) t).det| *
               multivariateGaussianPDF m S (A t u + (X t₀ ω - A t (X t ω))) ∂P := by
   have := hX.isProbabilityMeasure
-  obtain ⟨W, hWo, htW, A, hA₀, -, -, m', hm', hind, hF⟩ :=
+  obtain ⟨W, hWo, htW, A, -, -, -, m', hm', hind, hF⟩ :=
     hX.exists_isOpen_measurable_eq_iff hXm hcov hS.isUnit <|
       Filter.mem_of_superset (hU.mem_nhds ht₀)
         fun t ht ω ↦ ((hd ω).contDiffAt (hU.mem_nhds ht)).differentiableAt one_ne_zero
@@ -138,7 +138,7 @@ private theorem exists_isOpen_lintegral_encard_levelSet_eq (hX : IsGaussianProce
       simpa only [hFeq t ht, sub_sub_cancel] using h
     exact (IndepFun_iff_Indep _ _ _).2 (indep_of_indep_of_le_left hind hYm.comap_le)
   have hVo : IsOpen (W ∩ U) := hWo.inter hU
-  refine ⟨W ∩ U, inter_subset_right, hVo, ⟨htW, ht₀⟩, A, hA₀,
+  refine ⟨W ∩ U, inter_subset_right, hVo, ⟨htW, ht₀⟩, A,
     hX.contDiffOn_of_indepFun_apply_sub hcov hS.isUnit hVo
       (.of_forall fun ω ↦ (hd ω).mono inter_subset_right) fun t ht ↦ hYind t ht.1,
     fun t ht ↦ hYind t ht.1, fun B hBV hB ↦ ?_⟩
@@ -167,16 +167,17 @@ private theorem continuousOn_lintegral_abs_det_fderiv_mul (hX : IsGaussianProces
     ContinuousOn (fun t ↦ ∫⁻ ω,
       ENNReal.ofReal |(fderiv ℝ (fun s ↦ A s u + (X t₀ ω - A s (X s ω))) t).det| *
         multivariateGaussianPDF m S (A t u + (X t₀ ω - A t (X t ω))) ∂P) V := by
-  let Z (t : EuclideanSpace ℝ ι) (ω : Ω) : EuclideanSpace ℝ ι := X t₀ ω - A t (X t ω)
-  have hc : ContDiffOn ℝ 1 (fun t ↦ A t u) V := hA.clm_apply contDiffOn_const
-  have hZ : IsGaussianProcess Z P := by
+  let F (t : EuclideanSpace ℝ ι) (ω : Ω) : EuclideanSpace ℝ ι := A t u + (X t₀ ω - A t (X t ω))
+  have hF : IsGaussianProcess F P := by
     classical
-    exact hX.of_isGaussianProcess fun t ↦ ⟨{t, t₀},
-      .proj ⟨t₀, by simp⟩ - (A t).comp (.proj ⟨t, by simp⟩), fun ω ↦ rfl⟩
-  have hZd (ω : Ω) : ContDiffOn ℝ 1 (Z · ω) V := contDiffOn_const.sub (hA.clm_apply (hd ω))
-  have hdiff {f : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (hf : ContDiffOn ℝ 1 f V)
-      {t : EuclideanSpace ℝ ι} (ht : t ∈ V) : DifferentiableAt ℝ f t :=
-    (hf.contDiffAt (hV.mem_nhds ht)).differentiableAt one_ne_zero
+    have hZ : IsGaussianProcess (fun t ω ↦ X t₀ ω - A t (X t ω)) P :=
+      hX.of_isGaussianProcess fun t ↦ ⟨{t, t₀},
+        .proj ⟨t₀, by simp⟩ - (A t).comp (.proj ⟨t, by simp⟩), fun ω ↦ rfl⟩
+    refine ⟨fun I ↦ ?_⟩
+    convert (hZ.hasGaussianLaw I).add_const fun t ↦ A t u using 2 with _ω
+    exact funext fun t ↦ add_comm _ _
+  have hFd (ω : Ω) : ContDiffOn ℝ 1 (F · ω) V :=
+    (hA.clm_apply contDiffOn_const).add (contDiffOn_const.sub (hA.clm_apply (hd ω)))
   let G (x : EuclideanSpace ℝ ι × (EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι)) : ℝ :=
     |x.2.det| * multivariateGaussianPDFReal m S x.1
   have hG : Continuous G := (ContinuousLinearMap.continuous_det.comp continuous_snd).abs.mul
@@ -184,24 +185,21 @@ private theorem continuousOn_lintegral_abs_det_fderiv_mul (hX : IsGaussianProces
   have hG0 (x) : 0 ≤ G x := mul_nonneg (abs_nonneg _) (multivariateGaussianPDFReal_nonneg _ _ _)
   obtain ⟨C, hC⟩ := exists_abs_det_mul_multivariateGaussianPDFReal_le m hS
   refine (ENNReal.continuous_ofReal.comp_continuousOn
-    (hZ.continuousOn_integral_comp_fderiv hV (.of_forall hZd) hc hG hC)).congr fun t ht ↦ ?_
-  have hlawZ := (hZ.hasGaussianLaw_prodMk_fderiv (.of_forall fun ω ↦ hdiff (hZd ω) ht)).add_const
-    (A t u, fderiv ℝ (fun s ↦ A s u) t)
-  simp only [Prod.mk_add_mk, add_comm _ (A t u), add_comm _ (fderiv ℝ (fun s ↦ A s u) t)] at hlawZ
-  have hint := memLp_one_iff_integrable.1 (hlawZ.memLp_comp_of_norm_le
-    (hG.measurable.comp_aemeasurable hlawZ.aemeasurable).aestronglyMeasurable hC ENNReal.one_ne_top)
+    (hF.continuousOn_integral_comp_fderiv hV (.of_forall hFd) hG hC)).congr fun t ht ↦ ?_
+  have hlaw := hF.hasGaussianLaw_prodMk_fderiv
+    (.of_forall fun ω ↦ ((hFd ω).contDiffAt (hV.mem_nhds ht)).differentiableAt one_ne_zero)
+  have hint := memLp_one_iff_integrable.1 (hlaw.memLp_comp_of_norm_le
+    (hG.measurable.comp_aemeasurable hlaw.aemeasurable).aestronglyMeasurable hC ENNReal.one_ne_top)
   refine Eq.trans ?_ (ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun ω ↦ hG0 _)).symm
   refine lintegral_congr fun ω ↦ ?_
-  rw [((hdiff hc ht).hasFDerivAt.fun_add (hdiff (hZd ω) ht).hasFDerivAt).fderiv,
-    Function.comp_apply, ENNReal.ofReal_mul (abs_nonneg _), multivariateGaussianPDF_def]
+  rw [Function.comp_apply, ENNReal.ofReal_mul (abs_nonneg _), multivariateGaussianPDF_def]
 
 /-- The value at `t₀` of the local density of the mean number of solutions is the Kac–Rice
 integrand. -/
 private theorem lintegral_abs_det_fderiv_mul_eq (hX : IsGaussianProcess X P)
     {t₀ : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ} (hcov : HasCrossCov P (X t₀) (X t₀) S)
     (hSu : IsUnit S) (hd : ∀ ω, DifferentiableAt ℝ (X · ω) t₀)
-    {A : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι} (hA₀ : A t₀ = 1)
-    (hA : DifferentiableAt ℝ A t₀)
+    {A : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
     (hind : ∀ᶠ t in 𝓝 t₀, IndepFun (fun ω ↦ A t (X t ω) - X t₀ ω) (X t₀) P)
     {R : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
     (hR : IndepFun (fun ω ↦ fderiv ℝ (X · ω) t₀ - R (X t₀ ω)) (X t₀) P)
@@ -210,7 +208,9 @@ private theorem lintegral_abs_det_fderiv_mul_eq (hX : IsGaussianProcess X P)
         multivariateGaussianPDF m S (A t₀ u + (X t₀ ω - A t₀ (X t₀ ω))) ∂P =
       multivariateGaussianPDF m S u *
         ∫⁻ ω, ENNReal.ofReal |(fderiv ℝ (X · ω) t₀ - R (X t₀ ω) + R u).det| ∂P := by
-  have hflip := hX.fderiv_flip_eq_neg_of_indepFun hcov hSu (.of_forall hd) hA₀ hA hind hR
+  have hA₀ := hX.eq_one_of_indepFun_apply_sub hcov hSu hind.self_of_nhds
+  have hA := hX.differentiableAt_of_eventually_indepFun_apply_sub hcov hSu (.of_forall hd) hind
+  have hflip := hX.fderiv_flip_eq_neg_of_indepFun hcov hSu (.of_forall hd) hind hR
   have hval (ω : Ω) : A t₀ u + (X t₀ ω - A t₀ (X t₀ ω)) = u := by simp [hA₀]
   have hder (ω : Ω) : fderiv ℝ (fun s ↦ A s u + (X t₀ ω - A s (X s ω))) t₀ =
       -(fderiv ℝ (X · ω) t₀ - R (X t₀ ω) + R u) := by
@@ -260,14 +260,13 @@ private theorem lintegral_encard_levelSet_eq_of_forall (hX : IsGaussianProcess X
   refine hB.measure_eq_setLIntegral_of_forall_nhds fun t ht ↦ ?_
   have hcov : HasCrossCov P (X t) (X t) (S t) :=
     hasCrossCov_iff.2 ((hlaw t ht).covariance_inner_multivariateGaussian (hS t ht).posSemidef)
-  obtain ⟨V, hVU, hVo, htV, A, hA₀, hA, hind, hg⟩ :=
+  obtain ⟨V, hVU, hVo, htV, A, hA, hind, hg⟩ :=
     hX.exists_isOpen_lintegral_encard_levelSet_eq hXm hU hd (hBU ht) (hS t ht) (hlaw t ht) hcov u
   have hVt : V ∈ 𝓝 t := hVo.mem_nhds htV
   refine ⟨V, hVo, htV, _, hX.continuousOn_lintegral_abs_det_fderiv_mul hVo
     (fun ω ↦ (hd ω).mono hVU) hA t u (m t) (hS t ht), Measure.ext fun s hs ↦ ?_,
     hX.lintegral_abs_det_fderiv_mul_eq hcov (hS t ht).isUnit
-      (fun ω ↦ (((hd ω).mono hVU).contDiffAt hVt).differentiableAt one_ne_zero) hA₀
-      ((hA.contDiffAt hVt).differentiableAt one_ne_zero)
+      (fun ω ↦ (((hd ω).mono hVU).contDiffAt hVt).differentiableAt one_ne_zero)
       (Filter.mem_of_superset hVt hind) (hR t ht) u (m t)⟩
   have hsV := hs.inter hVo.measurableSet
   rw [Measure.restrict_apply hs, Measure.restrict_apply hs, withDensity_apply _ hsV,

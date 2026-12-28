@@ -52,6 +52,9 @@ level. It uses no modulus of continuity of the derivative of `X`.
   vector `X t₀`, with the operators `R t` above.
 * `ProbabilityTheory.IsGaussianProcess.exists_isOpen_indepFun_apply_sub`: the local decomposition
   `A t (X t) = X t₀ + Y t`.
+* `ProbabilityTheory.IsGaussianProcess.eq_one_of_indepFun_apply_sub` and
+  `ProbabilityTheory.IsGaussianProcess.differentiableAt_of_eventually_indepFun_apply_sub`:
+  independence alone forces `A t₀ = 1`, and `A` is differentiable at `t₀` if the paths of `X` are.
 * `ProbabilityTheory.IsGaussianProcess.contDiffOn_of_indepFun_apply_sub`: if `E` is
   finite-dimensional, the operators `A t` are continuously differentiable in `t` if the paths of `X`
   are.
@@ -186,6 +189,78 @@ theorem exists_isOpen_indepFun_apply_sub {X : E → Ω → EuclideanSpace ℝ ι
     DFunLike.congr_fun (Ring.inverse_mul_cancel (R t) (hV t t.property).2) (X t₀ ω)
   simp [hinv]
 
+/-- The cross-covariance matrix of a continuous linear image `L V` with `W`. -/
+private theorem hasCrossCov_clm_apply_left {V W : Ω → EuclideanSpace ℝ ι} {C : Matrix ι ι ℝ}
+    (h : HasCrossCov P V W C) (L : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) :
+    HasCrossCov P (fun ω ↦ L (V ω)) W ((Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).symm L * C) := by
+  have hL (x : EuclideanSpace ℝ ι) :
+      ((Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).symm L).toEuclideanLin x = L x := by
+    rw [← Matrix.coe_toEuclideanCLM_eq_toEuclideanLin, StarAlgEquiv.apply_symm_apply,
+      ContinuousLinearMap.coe_coe]
+  simpa only [hL] using h.map_left ((Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).symm L)
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+/-- If `A (X t) - X t₀` is independent of `X t₀`, then `A * C = S`, where `C` is the
+cross-covariance matrix of `X t` with `X t₀` and `S` is the covariance matrix of `X t₀`. -/
+private theorem mul_toEuclideanCLM_eq_of_indepFun {X : E → Ω → EuclideanSpace ℝ ι}
+    (hX : IsGaussianProcess X P) {t t₀ : E} {S C : Matrix ι ι ℝ}
+    (hS : HasCrossCov P (X t₀) (X t₀) S) (hC : HasCrossCov P (X t) (X t₀) C)
+    {A : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
+    (hA : IndepFun (fun ω ↦ A (X t ω) - X t₀ ω) (X t₀) P) :
+    A * Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) C = Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) S := by
+  have := hX.isProbabilityMeasure
+  have hL2 (t : E) : MemLp (X t) 2 P := (hX.hasGaussianLaw_eval t).memLp_two
+  let Φ := Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)
+  have h0 := hA.hasCrossCov_zero ((A.continuous.measurable.comp_aemeasurable
+    (hL2 t).aemeasurable).sub (hL2 t₀).aemeasurable) (hL2 t₀).aemeasurable
+  have h1 := HasCrossCov.sub_left (A.comp_memLp' (hL2 t)) (hL2 t₀) (hL2 t₀)
+    (hasCrossCov_clm_apply_left hC A) hS
+  rw [← sub_eq_zero.1 (h1.unique h0), map_mul, Φ.apply_symm_apply]
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+/-- **The frame is the identity at the centre.** Let `X` be a Gaussian field and let the covariance
+matrix of `X t₀` be nonsingular. If `A (X t₀) - X t₀` is independent of `X t₀`, then `A = 1`. -/
+theorem eq_one_of_indepFun_apply_sub {X : E → Ω → EuclideanSpace ℝ ι}
+    (hX : IsGaussianProcess X P) {t₀ : E} {S : Matrix ι ι ℝ}
+    (hS : HasCrossCov P (X t₀) (X t₀) S) (hSu : IsUnit S)
+    {A : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
+    (hA : IndepFun (fun ω ↦ A (X t₀ ω) - X t₀ ω) (X t₀) P) : A = 1 :=
+  (hSu.map (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ))).mul_eq_right.1
+    (hX.mul_toEuclideanCLM_eq_of_indepFun hS hS hA)
+
+/-- **The frame is differentiable at the centre.** Let the covariance matrix of `X t₀` be
+nonsingular, and let the paths of the Gaussian field `X` be almost surely differentiable at `t₀`. If
+`A t (X t) - X t₀` is independent of `X t₀` for `t` near `t₀`, then `A` is differentiable at `t₀`:
+near `t₀` it is the inverse of the regression operator of `X t` on `X t₀`. -/
+theorem differentiableAt_of_eventually_indepFun_apply_sub {X : E → Ω → EuclideanSpace ℝ ι}
+    (hX : IsGaussianProcess X P) {t₀ : E} {S : Matrix ι ι ℝ}
+    (hS : HasCrossCov P (X t₀) (X t₀) S) (hSu : IsUnit S)
+    (hd : ∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) t₀)
+    {A : E → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
+    (hA : ∀ᶠ t in 𝓝 t₀, IndepFun (fun ω ↦ A t (X t ω) - X t₀ ω) (X t₀) P) :
+    DifferentiableAt ℝ A t₀ := by
+  have := hX.isProbabilityMeasure
+  have hL2 (t : E) : MemLp (X t) 2 P := (hX.hasGaussianLaw_eval t).memLp_two
+  let Φ := Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)
+  obtain ⟨R, hR₀, hRd, hind⟩ := hX.exists_regression_apply_differentiableAt hS hSu
+  have hRu : ∀ᶠ t in 𝓝 t₀, IsUnit (R t) :=
+    (hRd t₀ hd).continuousAt.eventually (Units.isOpen.mem_nhds (hR₀ ▸ isUnit_one))
+  refine ((hRd t₀ hd).inverse hRu.self_of_nhds).congr_of_eventuallyEq ?_
+  filter_upwards [hA, hRu] with t ht hu
+  -- The cross-covariance matrix of `X t` with `X t₀` is that of `R t (X t₀)`.
+  have hRL2 : MemLp (fun ω ↦ R t (X t₀ ω)) 2 P := (R t).comp_memLp' (hL2 t₀)
+  have hres : HasCrossCov P (fun ω ↦ X t ω - R t (X t₀ ω)) (X t₀) 0 :=
+    (hind.comp (φ := fun z : E → EuclideanSpace ℝ ι ↦ z t) (measurable_pi_apply t)
+      measurable_id).hasCrossCov_zero ((hL2 t).sub hRL2).aemeasurable (hL2 t₀).aemeasurable
+  have hC := HasCrossCov.add_left ((hL2 t).sub hRL2) hRL2 (hL2 t₀) hres
+    (hasCrossCov_clm_apply_left hS (R t))
+  simp only [Pi.sub_apply, sub_add_cancel, zero_add] at hC
+  have hAR : A t * R t = 1 := by
+    have h := hX.mul_toEuclideanCLM_eq_of_indepFun hS hC ht
+    rw [map_mul, StarAlgEquiv.apply_symm_apply, ← mul_assoc] at h
+    exact (hSu.map Φ).mul_eq_right.1 h
+  rw [← Ring.mul_inverse_cancel_right _ (A t) hu, hAR, one_mul]
+
 /-- **The frame is continuously differentiable.** Let `X` be a Gaussian field on a
 finite-dimensional space, let the covariance matrix `S` of `X t₀` be nonsingular, and let the paths
 of `X` be almost surely continuously differentiable on an open set `V`. If `A t (X t) - X t₀` is
@@ -201,18 +276,8 @@ theorem contDiffOn_of_indepFun_apply_sub [FiniteDimensional ℝ E] {X : E → Ω
   have hL2 (t : E) : MemLp (X t) 2 P := (hX.hasGaussianLaw_eval t).memLp_two
   choose C hC using fun t ↦ exists_hasCrossCov (hL2 t) (hL2 t₀)
   let Φ := Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)
-  have hAC {t : E} (ht : t ∈ V) : A t * Φ (C t) = Φ S := by
-    have hcov : HasCrossCov P (fun ω ↦ A t (X t ω)) (X t₀) (Φ.symm (A t) * C t) := by
-      have h := (hC t).map_left (Φ.symm (A t))
-      have happ (x : EuclideanSpace ℝ ι) : (Φ.symm (A t)).toEuclideanLin x = A t x := by
-        rw [← Matrix.coe_toEuclideanCLM_eq_toEuclideanLin, Φ.apply_symm_apply,
-          ContinuousLinearMap.coe_coe]
-      simpa only [happ] using h
-    have h0 := (hA t ht).hasCrossCov_zero
-      (((A t).continuous.measurable.comp_aemeasurable (hL2 t).aemeasurable).sub
-        (hL2 t₀).aemeasurable) (hL2 t₀).aemeasurable
-    have h1 := HasCrossCov.sub_left ((A t).comp_memLp' (hL2 t)) (hL2 t₀) (hL2 t₀) hcov hS
-    rw [← sub_eq_zero.1 (h1.unique h0), map_mul, Φ.apply_symm_apply]
+  have hAC {t : E} (ht : t ∈ V) : A t * Φ (C t) = Φ S :=
+    hX.mul_toEuclideanCLM_eq_of_indepFun hS (hC t) (hA t ht)
   have hCu {t : E} (ht : t ∈ V) : IsUnit (Φ (C t)) := by
     have h : IsUnit (Φ.symm (A t) * C t) := by
       rw [← Φ.symm_apply_apply (C t), ← map_mul, hAC ht, Φ.symm_apply_apply]
@@ -265,20 +330,21 @@ private theorem hasCrossCov_apply_zero_of_eventually_indepFun {X : E → Ω → 
 
 /-- **The regression of the derivative, read off from the frame.** Let the covariance matrix `S` of
 `X t₀` be nonsingular, let the paths of the Gaussian field `X` be almost surely differentiable at
-`t₀`, and let `A t (X t) - X t₀` be independent of `X t₀` for `t` near `t₀`, with `A t₀ = 1`. If
+`t₀`, and let `A t (X t) - X t₀` be independent of `X t₀` for `t` near `t₀`. If
 `DX(t₀) - R (X t₀)` is independent of `X t₀`, then `R x v = - DA(t₀) v x`. This applies to the frame
 of `ProbabilityTheory.IsGaussianProcess.exists_isOpen_indepFun_apply_sub`. -/
 theorem fderiv_flip_eq_neg_of_indepFun {X : E → Ω → EuclideanSpace ℝ ι}
     (hX : IsGaussianProcess X P) {t₀ : E}
     {S : Matrix ι ι ℝ} (hS : HasCrossCov P (X t₀) (X t₀) S) (hSu : IsUnit S)
     (hd : ∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) t₀)
-    {A : E → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι} (hA₀ : A t₀ = 1)
-    (hA : DifferentiableAt ℝ A t₀)
+    {A : E → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
     (hind : ∀ᶠ t in 𝓝 t₀, IndepFun (fun ω ↦ A t (X t ω) - X t₀ ω) (X t₀) P)
     {R : EuclideanSpace ℝ ι →L[ℝ] E →L[ℝ] EuclideanSpace ℝ ι}
     (hR : IndepFun (fun ω ↦ fderiv ℝ (X · ω) t₀ - R (X t₀ ω)) (X t₀) P) :
     (fderiv ℝ A t₀).flip = -R := by
   have := hX.isProbabilityMeasure
+  have hA₀ := hX.eq_one_of_indepFun_apply_sub hS hSu hind.self_of_nhds
+  have hA := hX.differentiableAt_of_eventually_indepFun_apply_sub hS hSu hd hind
   let D (ω : Ω) : E →L[ℝ] EuclideanSpace ℝ ι :=
     (A t₀).comp (fderiv ℝ (X · ω) t₀) + (fderiv ℝ A t₀).flip (X t₀ ω)
   have hD : ∀ᵐ ω ∂P, HasFDerivAt (fun t ↦ A t (X t ω) - X t₀ ω) (D ω) t₀ := hd.mono fun ω hω ↦
@@ -300,9 +366,6 @@ theorem fderiv_flip_eq_neg_of_indepFun {X : E → Ω → EuclideanSpace ℝ ι}
     eq_neg_of_add_eq_zero_left ?_
   let L : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι := ((fderiv ℝ A t₀).flip + R).flip v
   let Φ := Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)
-  have hΦ (y : EuclideanSpace ℝ ι) : (Φ.symm L).toEuclideanLin y = L y := by
-    rw [← Matrix.coe_toEuclideanCLM_eq_toEuclideanLin, Φ.apply_symm_apply,
-      ContinuousLinearMap.coe_coe]
   have hDv (ω : Ω) : D ω v = fderiv ℝ (X · ω) t₀ v + fderiv ℝ A t₀ v (X t₀ ω) := by simp [D, hA₀]
   have hLX (ω : Ω) : D ω v - (fderiv ℝ (X · ω) t₀ v - R (X t₀ ω) v) = L (X t₀ ω) := by
     rw [hDv]
@@ -313,9 +376,8 @@ theorem fderiv_flip_eq_neg_of_indepFun {X : E → Ω → EuclideanSpace ℝ ι}
   have hRL2 : MemLp (fun ω ↦ fderiv ℝ (X · ω) t₀ v - R (X t₀ ω) v) 2 P :=
     (hDX v).sub ((R.flip v).comp_memLp' hX₀)
   have h₃ := HasCrossCov.sub_left hDL2 hRL2 hX₀ (h₁ v) (h₂ v)
-  have h₄ := hS.map_left (Φ.symm L)
-  simp only [hΦ] at h₄
-  have hLS : Φ.symm L * S = 0 := h₄.unique (by simpa only [← hLX, sub_zero] using h₃)
+  have hLS : Φ.symm L * S = 0 :=
+    (hasCrossCov_clm_apply_left hS L).unique (by simpa only [← hLX, sub_zero] using h₃)
   have hL : L = 0 := by
     rw [← Φ.apply_symm_apply L, (hSu.mul_left_eq_zero).1 hLS, map_zero]
   exact DFunLike.congr_fun hL x
