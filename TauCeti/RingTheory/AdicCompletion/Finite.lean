@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.Finiteness.Projective
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.LinearAlgebra.Dimension.Localization
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
@@ -63,6 +64,8 @@ their restrictions to the module.
   complete.
 * `IsAdicComplete.of_finite_projective`: a finite projective module over an adically complete
   ring is complete, without a Noetherian hypothesis.
+* `IsAdicComplete.tensorProduct_left_of_finite_projective`: the tensor product of a finite
+  projective module with an adically complete module is complete, over any ring.
 * `IsAdicComplete.tensorProduct_of_finite_projective` and
   `IsAdicComplete.tensorProduct_right_of_finite_projective`: base-changing an `I`-adically complete
   `A`-algebra `S` by a finite projective `A`-algebra `T` yields an adically complete ring (both for
@@ -219,6 +222,24 @@ theorem IsAdicComplete.of_finite_projective [IsAdicComplete I R] [Module.Finite 
   obtain ⟨n, _, g, _, hg, _⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
   exact { toIsHausdorff := IsHausdorff.of_injective I g hg
           toIsPrecomplete := IsPrecomplete.of_finite I M }
+
+open scoped TensorProduct in
+/-- The tensor product of a finite projective module `P` with an `I`-adically complete module `M`
+is `I`-adically complete. No completeness of `R` is needed: `P ⊗[R] M` is a direct summand of a
+finite power of `M`. -/
+theorem IsAdicComplete.tensorProduct_left_of_finite_projective (P : Type*) [AddCommGroup P]
+    [Module R P] [Module.Finite R P] [Module.Projective R P] [IsAdicComplete I M] :
+    IsAdicComplete I (P ⊗[R] M) := by
+  obtain ⟨n, f, g, -, -, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective R P
+  have : IsAdicComplete I ((Fin n → R) ⊗[R] M) := IsAdicComplete.of_linearEquiv
+    ((TensorProduct.comm R _ M).trans (TensorProduct.piScalarRight R R M (Fin n))).symm
+  have hfg' : f.rTensor M ∘ₗ g.rTensor M = .id := by
+    rw [← LinearMap.rTensor_comp, hfg, LinearMap.rTensor_id]
+  exact
+    { toIsHausdorff :=
+        IsHausdorff.of_injective I (g.rTensor M) (LinearMap.injective_of_comp_eq_id _ _ hfg')
+      toIsPrecomplete :=
+        IsPrecomplete.of_surjective I (f.rTensor M) (LinearMap.surjective_of_comp_eq_id _ _ hfg') }
 
 open scoped TensorProduct in
 /-- If `S` is an `I`-adically complete `A`-algebra and `T` is a finite projective `A`-algebra, then

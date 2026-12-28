@@ -23,7 +23,8 @@ these power quotients lift uniquely to the completion. Scalar-adic separatedness
 canonical map injective, without finite-generation or completeness assumptions.
 
 Every `R`-algebra map `A → B` carries the powers of the extended ideal of `A` into those of `B`,
-so it induces an algebra map `Ideal.extendedIdealCompletionMap` of completions, functorially.
+so it induces an algebra map `Ideal.extendedIdealCompletionMap` of completions, functorially; an
+algebra isomorphism induces the isomorphism `Ideal.extendedIdealCompletionCongr`.
 -/
 
 public section
@@ -228,6 +229,27 @@ theorem extendedIdealCompletionMap_comp (g : B →ₐ[R] C) (f : A →ₐ[R] B) 
     ← AlgFiltration.mapCompletionₐ_comp]
   -- The composite carries the cutoff `id ∘ id`; any two valid cutoffs give the same map.
   exact AlgFiltration.mapCompletionₐ_eq _ _ _ _ _ _ _ _ _
+
+/-- An algebra isomorphism induces an isomorphism of extended-ideal completions. -/
+def extendedIdealCompletionCongr (e : A ≃ₐ[R] B) :
+    I.extendedIdealCompletion A ≃ₐ[R] I.extendedIdealCompletion B :=
+  AlgEquiv.ofAlgHom (I.extendedIdealCompletionMap e.toAlgHom)
+    (I.extendedIdealCompletionMap e.symm.toAlgHom)
+    (by rw [← extendedIdealCompletionMap_comp, AlgEquiv.comp_symm, extendedIdealCompletionMap_id])
+    (by rw [← extendedIdealCompletionMap_comp, AlgEquiv.symm_comp, extendedIdealCompletionMap_id])
+
+/-- The isomorphism of completions extends the original isomorphism. -/
+@[simp]
+theorem extendedIdealCompletionCongr_toCompletion (e : A ≃ₐ[R] B) (a : A) :
+    I.extendedIdealCompletionCongr e ((I.map (algebraMap R A)).algFiltration.toCompletion a) =
+      (I.map (algebraMap R B)).algFiltration.toCompletion (e a) :=
+  extendedIdealCompletionMap_toCompletion I e.toAlgHom a
+
+/-- The inverse of the isomorphism of completions is induced by the inverse isomorphism. -/
+@[simp]
+theorem extendedIdealCompletionCongr_symm (e : A ≃ₐ[R] B) :
+    (I.extendedIdealCompletionCongr e).symm = I.extendedIdealCompletionCongr e.symm :=
+  (rfl)
 
 end Map
 
