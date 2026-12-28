@@ -35,8 +35,8 @@ Cauchy-Schwarz inequality `Matrix.PosDef.dotProduct_sq_le_mul_inv` gives `y₁²
 
 ## Main statements
 
-* `TauCeti.mem_fiellerSet_iff_inner_sq_le`: for `V` symmetric and `w = (1, -r)`, membership of
-  `r` in Fieller's set is `⟪w, y⟫² ≤ c ⟪w, V w⟫`.
+* `Matrix.IsSymm.mem_fiellerSet_iff_inner_sq_le`: for `V` symmetric and `w = (1, -r)`,
+  membership of `r` in Fieller's set is `⟪w, y⟫² ≤ c ⟪w, V w⟫`.
 * `EuclideanSpace.fiellerSet_eq_setOf_quadratic_nonpos`: Fieller's set is the set where a quadratic
   polynomial in `r` is nonpositive.
 * `Matrix.IsHermitian.discrim_fiellerSet_quadratic`: for `V` Hermitian with `det V ≠ 0`, the
@@ -86,7 +86,7 @@ theorem mem_fiellerSet {y : EuclideanSpace ℝ (Fin 2)} {V : Matrix (Fin 2) (Fin
 
 /-- For `V` symmetric, `r` is in Fieller's set if and only if the projection `⟪w, y⟫` of the
 observation on `w = (1, -r)` satisfies `⟪w, y⟫² ≤ c ⟪w, V w⟫`. -/
-theorem mem_fiellerSet_iff_inner_sq_le {y : EuclideanSpace ℝ (Fin 2)}
+theorem _root_.Matrix.IsSymm.mem_fiellerSet_iff_inner_sq_le {y : EuclideanSpace ℝ (Fin 2)}
     {V : Matrix (Fin 2) (Fin 2) ℝ} (hV : V.IsSymm) {c r : ℝ} :
     r ∈ y.fiellerSet V c ↔
       ⟪!₂[1, -r], y⟫ ^ 2 ≤ c * ⟪!₂[1, -r], V.toEuclideanLin !₂[1, -r]⟫ := by
@@ -205,7 +205,7 @@ theorem _root_.Matrix.PosDef.fiellerSet_eq_univ {V : Matrix (Fin 2) (Fin 2) ℝ}
   rw [star_trivial] at hv
   rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.ofLp_toLpLin,
     dotProduct_comm] at hQ
-  rw [mem_fiellerSet_iff_inner_sq_le hV.isHermitian.isSymm,
+  rw [hV.isHermitian.isSymm.mem_fiellerSet_iff_inner_sq_le,
     EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.inner_eq_star_dotProduct,
     star_trivial, Matrix.ofLp_toLpLin, dotProduct_comm y.ofLp, dotProduct_comm (V.mulVec _)]
   -- Cauchy-Schwarz with `x = (1, -r)`: `(y₀ - r y₁)² ≤ v Q` with `v = V₀₀ - 2 r V₀₁ + r² V₁₁`.
