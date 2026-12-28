@@ -38,13 +38,17 @@ smoothness, Hölder, and Lipschitz regularity of coefficient fields live in
   (`TauCeti.PDE.smul_mem_ellipticCLMSet`); `TauCeti.PDE.le_of_mem_ellipticCLMSet`:
   its members have `λ ≤ Λ`; `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
   `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate it to uniform ellipticity.
+* `TauCeti.PDE.isClosed_setOf_forall_mul_norm_sq_le_inner` and
+  `TauCeti.PDE.convex_setOf_forall_mul_norm_sq_le_inner`: on any real inner product space, the
+  operators `M` with `λ ‖ξ‖² ≤ ⟪M ξ, ξ⟫` for all `ξ` form a closed convex set.
 * `TauCeti.PDE.uniformlyEllipticOn_of_isSymm`: a field of symmetric matrices whose quadratic
   forms lie between `λ ‖ξ‖²` and `Λ ‖ξ‖²` is uniformly elliptic with constants `λ` and `Λ`.
 * `TauCeti.PDE.one_mul_norm_sq_le_toQuadraticForm'_inv_smul`: dividing a matrix elliptic with
   constant `λ > 0` by `λ` gives a matrix elliptic with constant `1`.
 * `TauCeti.PDE.inv_smul_principal_of_le_mul`: dividing a field of operators bounded by `K λ`
   and elliptic with constant `λ` by `λ` gives one bounded by `K` and elliptic with constant `1`;
-  `TauCeti.PDE.inv_smul_principal_const_of_le_mul` is the same for a single operator.
+  `TauCeti.PDE.inv_smul_principal_const_of_le_mul` is the same for a single operator, and
+  `TauCeti.PDE.eventually_inv_smul_principal_of_le_mul` for bounds that hold almost everywhere.
 * `TauCeti.PDE.UniformlyEllipticOn.mono_constants`: weakening constants preserves the predicate.
 * `TauCeti.PDE.UniformlyEllipticOn.inv_smul_of_le_mul`: dividing the coefficient field by `λ`
   normalizes the ellipticity constants to `1` and `Λ / λ`.
@@ -209,6 +213,24 @@ theorem isClosed_ellipticCLMSet (lam Lam : ℝ) :
     (isClosed_iInter fun η => isClosed_iInter fun ξ =>
       isClosed_le (continuous_abs.comp (hc η ξ)) continuous_const)
 
+/-- The operators `M` on a real inner product space with `λ ‖ξ‖² ≤ ⟪M ξ, ξ⟫` for all `ξ` form a
+closed set. -/
+theorem isClosed_setOf_forall_mul_norm_sq_le_inner (F : Type*) [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (lam : ℝ) :
+    IsClosed {M : F →L[ℝ] F | ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪M ξ, ξ⟫_ℝ} := by
+  simp only [Set.ofPred_forall]
+  exact isClosed_iInter fun ξ => isClosed_le continuous_const
+    ((continuous_id.clm_apply continuous_const).inner continuous_const)
+
+/-- The operators `M` on a real inner product space with `λ ‖ξ‖² ≤ ⟪M ξ, ξ⟫` for all `ξ` form a
+convex set. -/
+theorem convex_setOf_forall_mul_norm_sq_le_inner (F : Type*) [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (lam : ℝ) :
+    Convex ℝ {M : F →L[ℝ] F | ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪M ξ, ξ⟫_ℝ} := by
+  simp only [Set.ofPred_forall]
+  exact convex_iInter fun ξ => convex_halfSpace_ge (f := fun M : F →L[ℝ] F => ⟪M ξ, ξ⟫_ℝ)
+    ⟨fun M N => by simp [inner_add_left], fun c M => by simp [real_inner_smul_left]⟩ _
+
 /-- The operator of a matrix is elliptic with constant `λ` and bounded by `Λ` exactly when the
 matrix satisfies the pointwise conditions of `TauCeti.PDE.UniformlyEllipticOn`. -/
 @[simp]
@@ -265,6 +287,18 @@ theorem inv_smul_principal_const_of_le_mul {F : Type*} [NormedAddCommGroup F]
   have h := inv_smul_principal_of_le_mul (X := Unit) (S := Set.univ) (W := Set.univ)
     (A := fun _ => A) hlam (fun _ _ => hAΛ) (fun _ _ => hell)
   ⟨h.1 () trivial, h.2 () trivial⟩
+
+/-- **Normalizing the principal part along a filter.** Let `A` be a field of operators on a real
+inner product space with `‖A x‖ ≤ K λ` and ellipticity constant `λ > 0` for eventually all `x` along
+a filter, for instance for almost every `x`. Then `λ⁻¹ • A` has the bound `K` and the ellipticity
+constant `1` for eventually all `x`. -/
+theorem eventually_inv_smul_principal_of_le_mul {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {lam : ℝ} (hlam : 0 < lam) {K : ℝ} {A : X → F →L[ℝ] F} {l : Filter X}
+    (hAΛ : ∀ᶠ x in l, ‖A x‖ ≤ K * lam) (hell : ∀ᶠ x in l, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ) :
+    (∀ᶠ x in l, ‖(lam⁻¹ • A) x‖ ≤ K) ∧
+      ∀ᶠ x in l, ∀ ξ, 1 * ‖ξ‖ ^ 2 ≤ ⟪(lam⁻¹ • A) x ξ, ξ⟫_ℝ :=
+  Filter.eventually_and.1 <| (hAΛ.and hell).mono fun _ h =>
+    inv_smul_principal_const_of_le_mul hlam h.1 h.2
 
 end EllipticOperators
 

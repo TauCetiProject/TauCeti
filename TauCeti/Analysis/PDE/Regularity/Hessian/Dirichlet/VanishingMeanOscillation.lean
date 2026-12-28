@@ -702,8 +702,7 @@ exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmo
   refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
   obtain ⟨C, hC⟩ := hunif hr₀
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
-  obtain ⟨hAΛ', hell'⟩ := Filter.eventually_and.1 <| (hAΛ.and hell).mono fun y h =>
-    inv_smul_principal_const_of_le_mul hlam h.1 h.2
+  obtain ⟨hAΛ', hell'⟩ := eventually_inv_smul_principal_of_le_mul hlam hAΛ hell
   have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
   obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ heq
   exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
@@ -1038,8 +1037,7 @@ exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_for
     exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le
       hp hp_top hΩ hbdry K one_pos β κ hη
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hAη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
-  obtain ⟨hAΛ', hell'⟩ := Filter.eventually_and.1 <| (hAΛ.and hell).mono fun y h =>
-    inv_smul_principal_const_of_le_mul hlam h.1 h.2
+  obtain ⟨hAΛ', hell'⟩ := eventually_inv_smul_principal_of_le_mul hlam hAΛ hell
   obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ heq
   exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
     (hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x) (hAm.const_smul _)

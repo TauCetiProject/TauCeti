@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Analysis.InnerProductSpace.Continuous
 import TauCeti.Analysis.Normed.Module.FiniteDimension.ConvexRetraction
+import TauCeti.Analysis.PDE.Ellipticity.Basic
 
 /-!
 # Making a coefficient field elliptic everywhere
@@ -48,23 +48,20 @@ theorem exists_forall_lipschitzWith_retraction_elliptic (V : Type*) [NormedAddCo
         ∀ M, ‖M‖ ≤ Λ → (∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪M ξ, ξ⟫_ℝ) → P M = M := by
   obtain ⟨L, hL⟩ := exists_forall_lipschitzWith_retraction_of_convex (V →L[ℝ] V)
   refine ⟨L, fun {lam Λ} hlam hle => ?_⟩
-  set S : Set (V →L[ℝ] V) := {M | ‖M‖ ≤ Λ} ∩ ⋂ ξ, {M | lam * ‖ξ‖ ^ 2 ≤ ⟪M ξ, ξ⟫_ℝ}
-  have hmem (M : V →L[ℝ] V) : M ∈ S ↔ ‖M‖ ≤ Λ ∧ ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪M ξ, ξ⟫_ℝ := by
-    simp [S]
+  set S : Set (V →L[ℝ] V) := {M | ‖M‖ ≤ Λ} ∩ {M | ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪M ξ, ξ⟫_ℝ}
+  have hmem (M : V →L[ℝ] V) : M ∈ S ↔ ‖M‖ ≤ Λ ∧ ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪M ξ, ξ⟫_ℝ :=
+    Iff.rfl
   have hne : S.Nonempty := by
     refine ⟨lam • ContinuousLinearMap.id ℝ V, (hmem _).2 ⟨?_, fun ξ => ?_⟩⟩
     · rw [norm_smul, Real.norm_of_nonneg hlam]
       exact (mul_le_of_le_one_right hlam ContinuousLinearMap.norm_id_le).trans hle
     · simp [real_inner_smul_left]
   have hclosed : IsClosed S :=
-    (isClosed_le continuous_norm continuous_const).inter <| isClosed_iInter fun ξ =>
-      isClosed_le continuous_const
-        ((continuous_id.clm_apply continuous_const).inner continuous_const)
-  have hconv : Convex ℝ S := by
-    refine Convex.inter (by simpa using (convexOn_univ_norm (E := V →L[ℝ] V)).convex_le Λ)
-      (convex_iInter fun ξ => ?_)
-    exact convex_halfSpace_ge (f := fun M : V →L[ℝ] V => ⟪M ξ, ξ⟫_ℝ)
-      ⟨fun M N => by simp [inner_add_left], fun c M => by simp [real_inner_smul_left]⟩ _
+    (isClosed_le continuous_norm continuous_const).inter
+      (isClosed_setOf_forall_mul_norm_sq_le_inner V lam)
+  have hconv : Convex ℝ S :=
+    Convex.inter (by simpa using (convexOn_univ_norm (E := V →L[ℝ] V)).convex_le Λ)
+      (convex_setOf_forall_mul_norm_sq_le_inner V lam)
   obtain ⟨P, hP, hPS, hPeq⟩ := hL hne hclosed hconv
   exact ⟨P, hP, fun M => ((hmem _).1 (hPS M)).1, fun M => ((hmem _).1 (hPS M)).2,
     fun M hM hMell => hPeq M ((hmem M).2 ⟨hM, hMell⟩)⟩

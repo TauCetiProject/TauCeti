@@ -966,8 +966,7 @@ theorem exists_norm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv
   refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
   obtain ⟨C, hC⟩ := hunif hr₀
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ u f hu0 heq => ?_⟩
-  obtain ⟨hAΛ', hell'⟩ := Filter.eventually_and.1 <| (hAΛ.and hell).mono fun y h =>
-    inv_smul_principal_const_of_le_mul hlam h.1 h.2
+  obtain ⟨hAΛ', hell'⟩ := eventually_inv_smul_principal_of_le_mul hlam hAΛ hell
   have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
   obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ heq
   have key := hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x)
@@ -1011,8 +1010,7 @@ theorem exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph_of_le_mul 
   refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
   obtain ⟨C, hC⟩ := hunif hr₀
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ u f hu0 heq => ?_⟩
-  obtain ⟨hAΛ', hell'⟩ := Filter.eventually_and.1 <| (hAΛ.and hell).mono fun y h =>
-    inv_smul_principal_const_of_le_mul hlam h.1 h.2
+  obtain ⟨hAΛ', hell'⟩ := eventually_inv_smul_principal_of_le_mul hlam hAΛ hell
   have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
   obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ heq
   have key := hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x)

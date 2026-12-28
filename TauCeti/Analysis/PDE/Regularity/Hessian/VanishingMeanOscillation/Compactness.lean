@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Compactness
+import TauCeti.Analysis.PDE.Ellipticity.Basic
 import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Extension
 
 /-!
@@ -80,16 +81,15 @@ theorem exists_memVMO_and_subseq_tendsto_ae_of_vmoModulus_le {A : ℕ → E → 
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ x ∂μ, Tendsto (fun j => A (φ j) x) atTop (𝓝 (A₀ x)) := by
   -- At each point, the bound and the ellipticity cut out a closed set of operators.
   set S : E → Set (E →L[ℝ] E) := fun y =>
-    {M | ‖M‖ ≤ Λ} ∩ ⋂ (_ : y ∈ W), ⋂ ξ, {M | lam * ‖ξ‖ ^ 2 ≤ ⟪M ξ, ξ⟫_ℝ}
+    {M | ‖M‖ ≤ Λ} ∩ ⋂ (_ : y ∈ W), {M | ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪M ξ, ξ⟫_ℝ}
   have hS (y : E) : IsClosed (S y) :=
     (isClosed_le continuous_norm continuous_const).inter <| isClosed_iInter fun _ =>
-      isClosed_iInter fun ξ => isClosed_le continuous_const
-        ((continuous_id.clm_apply continuous_const).inner continuous_const)
+      isClosed_setOf_forall_mul_norm_sq_le_inner E lam
   obtain ⟨A₀, hA₀, hA₀S, hA₀η, φ, hφ, hae, -⟩ :=
     TauCeti.exists_memVMO_and_forall_mem_and_subseq_tendsto_ae hAm
       (fun n => ae_of_all _ (hAΛ n)) hη hAη hS
-      fun n y => ⟨hAΛ n y, mem_iInter₂.2 fun hy ξ => hell n y hy ξ⟩
-  exact ⟨A₀, fun y => (hA₀S y).1, fun y hy ξ => mem_iInter₂.1 (hA₀S y).2 hy ξ, hA₀, hA₀η, φ, hφ,
+      fun n y => ⟨hAΛ n y, mem_iInter.2 fun hy => hell n y hy⟩
+  exact ⟨A₀, fun y => (hA₀S y).1, fun y hy => mem_iInter.1 (hA₀S y).2 hy, hA₀, hA₀η, φ, hφ,
     hae⟩
 
 variable (E) in
