@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.FieldTheory.Finite.Polynomial
-import Mathlib.LinearAlgebra.Isomorphisms
+import TauCeti.Analysis.MomentProblem.Haviland
 import TauCeti.Analysis.MomentProblem.RichterTchakaloff
-import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Adapted
 import TauCeti.RingTheory.MvPolynomial.Finrank
-import TauCeti.Topology.ContinuousMap.MvPolynomial
 
 /-!
 # The truncated moment problem on a compact set
@@ -32,7 +29,8 @@ The first step, a representing measure carried by `K`, holds for countably many 
 * `IsCompact.exists_measure_of_truncated_nonneg`: a functional nonnegative on the polynomials of
   total degree at most `m` that are nonnegative on the compact set `K` is, on these polynomials,
   integration against a measure carried by `K`.
-* `IsCompact.truncated_compact_iff`: the solution of the truncated `K`-moment problem.
+* `IsCompact.truncated_nonneg_iff_exists_finset_sum_eval`: the solution of the truncated
+  `K`-moment problem.
 
 ## Implementation notes
 
@@ -70,55 +68,17 @@ theorem exists_measure_of_truncated_nonneg [Countable ι] {K : Set (ι → ℝ)}
     ∃ μ : Measure (ι → ℝ), μ Kᶜ = 0 ∧ ∀ p : MvPolynomial ι ℝ, p.totalDegree ≤ m →
       Integrable (fun x ↦ eval x p) μ ∧ ∫ x, eval x p ∂μ = L p := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-  set P := restrictTotalDegree ι ℝ m
-  have hP (p : P) : (p : MvPolynomial ι ℝ).totalDegree ≤ m :=
-    (mem_restrictTotalDegree ι m _).1 p.property
-  -- The restrictions to `K` of the polynomials of total degree at most `m`.
-  set res : P →ₗ[ℝ] C(K, ℝ) := (toContinuousMapOnAlgHom K).toLinearMap.domRestrict P
-  have hres (p : P) : ⇑(res p) = fun x : K ↦ eval (x : ι → ℝ) p :=
-    funext (toContinuousMapOnAlgHom_apply K p)
-  -- `L` vanishes on the polynomials in `P` that vanish on `K`.
-  have hker : LinearMap.ker res ≤ LinearMap.ker (L.domRestrict P) := by
-    intro p hp
-    have h0 (x : ι → ℝ) (hx : x ∈ K) : eval x (p : MvPolynomial ι ℝ) = 0 := by
-      simpa [hres] using congrArg (· ⟨x, hx⟩) (LinearMap.mem_ker.1 hp)
-    refine LinearMap.mem_ker.2 (le_antisymm ?_ (hL _ (hP p) fun x hx ↦ (h0 x hx).ge))
-    simpa using hL (-p) (by simpa [totalDegree_neg] using hP p) fun x hx ↦ by simp [h0 x hx]
-  -- The functional induced by `L` on the restrictions.
-  set L' : LinearMap.range res →ₗ[ℝ] ℝ :=
-    res.rangeRestrict.liftOfSurjective res.surjective_rangeRestrict
-      ⟨L.domRestrict P, by rwa [LinearMap.ker_rangeRestrict]⟩
-  have hL' (p : P) : L' (res.rangeRestrict p) = L p :=
-    LinearMap.equivOfSurjective_apply _ _
-  have hconst (c : ℝ) : ContinuousMap.const K c ∈ LinearMap.range res :=
-    ⟨⟨C c, (mem_restrictTotalDegree ι _ _).2 (by simp)⟩, by ext; simp [hres]⟩
-  have hE : IsAdapted (LinearMap.range res) :=
-    { exists_eq_sub := fun f hf ↦
-        ⟨f + ContinuousMap.const K ‖f‖, add_mem hf (hconst _), ContinuousMap.const K ‖f‖,
-          hconst _, fun x ↦ by
-            simpa using neg_le_iff_add_nonneg.1 (neg_le_of_abs_le (f.norm_coe_le_norm x)),
-          fun _ ↦ norm_nonneg f, by simp⟩
-      exists_pos := fun _ ↦ ⟨ContinuousMap.const K 1, hconst 1, fun _ ↦ zero_le_one, one_pos⟩
-      exists_dominating := fun f hfE hf ↦ ⟨f, hfE, hf, fun _ _ ↦
-        ⟨Set.univ, isCompact_univ, fun _ hx ↦ (hx (Set.mem_univ _)).elim⟩⟩ }
-  -- A representing measure on `K`, pushed forward to `ℝ^ι`.
-  obtain ⟨μ, -, hμ⟩ := (nonneg_iff_exists_measure_of_isAdapted hE L').1 fun f hf ↦ by
-    obtain ⟨p, rfl⟩ := res.surjective_rangeRestrict f
-    rw [hL']
-    exact hL _ (hP p) fun x hx ↦ by simpa [hres] using hf ⟨x, hx⟩
-  have he := MeasurableEmbedding.subtypeVal hK.measurableSet
-  refine ⟨μ.map (↑), by simp [he.map_apply], fun p hp ↦ ?_⟩
-  obtain ⟨hi, hint⟩ := hμ (res.rangeRestrict ⟨p, (mem_restrictTotalDegree ι _ _).2 hp⟩)
-  rw [hL'] at hint
-  simp only [LinearMap.rangeRestrict, LinearMap.codRestrict_apply, hres] at hi hint
-  exact ⟨he.integrable_map_iff.2 hi, (he.integral_map _).trans hint⟩
+  obtain ⟨μ, hμK, hμ⟩ := hK.isClosed.exists_measure_of_isAdapted (restrictTotalDegree ι ℝ m)
+    (isAdapted_of_one_mem ⟨1, (mem_restrictTotalDegree ι _ _).2 (by simp), map_one
+      (toContinuousMapOnAlgHom K)⟩) L (fun p hp ↦ hL p ((mem_restrictTotalDegree ι _ _).1 hp))
+  exact ⟨μ, hμK, fun p hp ↦ hμ p ((mem_restrictTotalDegree ι _ _).2 hp)⟩
 
 /-- **The truncated `K`-moment problem** (Schmüdgen, Theorems 17.3 and 17.6). For a compact set
 `K ⊆ ℝᵈ`, a linear functional `L` on the real polynomials is nonnegative on every polynomial of
 total degree at most `m` that is nonnegative on `K` exactly when there are at most
 `C(m + d, d)` points `x ∈ K` and weights `w x > 0` with `L p = ∑ₓ w x p(x)` for every polynomial
 `p` of total degree at most `m`. -/
-theorem truncated_compact_iff [Fintype ι] {K : Set (ι → ℝ)} (hK : IsCompact K)
+theorem truncated_nonneg_iff_exists_finset_sum_eval [Fintype ι] {K : Set (ι → ℝ)} (hK : IsCompact K)
     (L : MvPolynomial ι ℝ →ₗ[ℝ] ℝ) (m : ℕ) :
     (∀ p : MvPolynomial ι ℝ, p.totalDegree ≤ m → (∀ x ∈ K, 0 ≤ eval x p) → 0 ≤ L p) ↔
       ∃ s : Finset (ι → ℝ), (s : Set (ι → ℝ)) ⊆ K ∧
