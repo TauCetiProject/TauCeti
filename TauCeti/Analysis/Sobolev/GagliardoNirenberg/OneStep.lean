@@ -378,7 +378,7 @@ private theorem lintegral_rpow_norm_fderiv_apply_le {U : E → F} (hU : ContDiff
     (hg.continuous_fderiv_apply_const one_ne_zero v).eNorm.measurable
   have hV : Measurable fun y ↦ ‖U y‖ₑ := hU.continuous.eNorm.measurable
   refine (lintegral_mono fun x ↦ ofReal_rpow_le_lintegral_stepKernel hU v hq hθ hκ x).trans ?_
-  rw [lintegral_lintegral_add_right_kernel (measurable_stepKernel q θ κ hh hW hV)
+  rw [lintegral_lintegral_add_right_eq_self (measurable_stepKernel q θ κ hh hW hV)
     (g := fun s : ℝ ↦ s • v) (by fun_prop)]
   refine (lintegral_mono fun y ↦ lintegral_stepKernel_le hκ (fun _ ↦ norm_nonneg _) _ _ y).trans ?_
   rw [lintegral_add_left (by fun_prop), lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,

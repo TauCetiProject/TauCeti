@@ -90,8 +90,9 @@ need to be measurable.
   `TauCeti.lintegral_setLIntegral_mul_right`, `TauCeti.lintegral_setLIntegral_add_right`,
   `TauCeti.lintegral_setLIntegral_div_right`, `TauCeti.lintegral_setLIntegral_sub_right`:
   factoring out the parameter measure when integrating right-translated lower Lebesgue integrals.
-* `TauCeti.lintegral_lintegral_mul_right_kernel`, `TauCeti.lintegral_lintegral_add_right_kernel`:
-  `∫⁻ x, ∫⁻ z, K (x * g z, z) = ∫⁻ x, ∫⁻ z, K (x, z)` for a measurable kernel `K`.
+* `TauCeti.lintegral_lintegral_mul_right_eq_self`,
+  `TauCeti.lintegral_lintegral_add_right_eq_self`:
+  `∫⁻ x, ∫⁻ z, K (x * g z, z) = ∫⁻ x, ∫⁻ z, K (x, z)` for a measurable function `K`.
 * `TauCeti.integrable_smul_prod`, `TauCeti.integral_integral_smul_eq` and their additive versions
   `TauCeti.integrable_vadd_prod`, `TauCeti.integral_integral_vadd_eq`: Fubini's theorem for the
   translates of an integrable function under a measure-preserving action.
@@ -245,12 +246,12 @@ theorem lintegral_lintegral_mul_right (hf : AEMeasurable f μ) {α : Type*} [Mea
   simp_rw [lintegral_mul_right_eq_self f]
   rw [lintegral_const, mul_comm]
 
-/-- Translating the first variable of a kernel `K (x, z)` by a function `g z` of the second does not
-change its iterated integral, for a right-invariant measure in `x`. -/
+/-- Translating the first variable of a function `K (x, z)` by a function `g z` of the second does
+not change its iterated integral, for a right-invariant measure in `x`. -/
 @[to_additive
-/-- Translating the first variable of a kernel `K (x, z)` by a function `g z` of the second does not
-change its iterated integral, for a right-invariant measure in `x`. -/]
-theorem lintegral_lintegral_mul_right_kernel {α : Type*} [MeasurableSpace α] {ν : Measure α}
+/-- Translating the first variable of a function `K (x, z)` by a function `g z` of the second does
+not change its iterated integral, for a right-invariant measure in `x`. -/]
+theorem lintegral_lintegral_mul_right_eq_self {α : Type*} [MeasurableSpace α] {ν : Measure α}
     [SFinite ν] {K : G × α → ℝ≥0∞} (hK : Measurable K) {g : α → G} (hg : Measurable g) :
     ∫⁻ x, ∫⁻ z, K (x * g z, z) ∂ν ∂μ = ∫⁻ x, ∫⁻ z, K (x, z) ∂ν ∂μ := by
   have hK' : Measurable fun q : G × α ↦ K (q.1 * g q.2, q.2) :=
