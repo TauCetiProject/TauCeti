@@ -78,8 +78,9 @@ example (μ : Measure Bool) :
 alone from the history `a`, and the race is stopped at `n = 1`. The mean correlation of the word
 seen with the pattern is `1`, while the correlation of the history plus the mean length of the
 stopped race is `1 / μ {a} + 1`. -/
-theorem integral_correlation_stopped_of_isSuffix [MeasurableSingletonClass α] [DecidableEq α]
-    {X : ℕ → Ω → α} {μ : Measure α} (hX : IsIIDLetters P X μ) {a : α} (ha : 0 < μ.real {a}) :
+theorem integral_correlation_stopped_singleton_self_eq_one [MeasurableSingletonClass α]
+    [DecidableEq α] {X : ℕ → Ω → α} {μ : Measure α} (hX : IsIIDLetters P X μ) {a : α}
+    (ha : 0 < μ.real {a}) :
     ∫ ω, correlation μ (observed [a] X ω
         (min (raceTime (fun _ : Unit ↦ [a]) [a] X ω) (1 : ℕ)).toNat) [a] ∂P = 1 ∧
       correlation μ [a] [a] +
@@ -102,9 +103,9 @@ theorem integral_correlation_stopped_of_isSuffix [MeasurableSingletonClass α] [
 /-- **The fair-game identity for a pattern with a letter of probability zero.** If `μ {b} = 0`, the
 pattern `b` almost surely never occurs. The correlations of the word seen and of the history with
 the pattern vanish, while the mean length of the race stopped at `n` is `n`. -/
-theorem integral_correlation_stopped_of_measureReal_eq_zero [MeasurableSingletonClass α]
-    [DecidableEq α] {X : ℕ → Ω → α} {μ : Measure α} (hX : IsIIDLetters P X μ) {b : α}
-    (hb : μ.real {b} = 0) (h : List α) (n : ℕ) :
+theorem integral_correlation_stopped_singleton_eq_zero_of_measureReal_eq_zero
+    [MeasurableSingletonClass α] [DecidableEq α] {X : ℕ → Ω → α} {μ : Measure α}
+    (hX : IsIIDLetters P X μ) {b : α} (hb : μ.real {b} = 0) (h : List α) (n : ℕ) :
     ∫ ω, correlation μ (observed h X ω
         (min (raceTime (fun _ : Unit ↦ [b]) h X ω) n).toNat) [b] ∂P = 0 ∧
       correlation μ h [b] +
