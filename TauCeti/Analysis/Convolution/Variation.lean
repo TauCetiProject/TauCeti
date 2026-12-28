@@ -9,12 +9,13 @@ public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Analysis.BoundedVariation.IntervalIntegral
 import TauCeti.Analysis.Calculus.BumpFunction.LpNorm
-import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.MeasureTheory.Integral.Bochner.Variation
 import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
 
@@ -32,8 +33,10 @@ finite sequence of points lies in such a set.
   `L¹` norm of the kernel.
 * `ContDiffBump.eVariationOn_normed_convolution_le`: mollification does not increase the
   pointwise variation.
-* `TauCeti.lintegral_enorm_le_eVariationOn`: the `L¹` norm of a weak derivative is at most the
-  pointwise variation, by approximation with mollifiers.
+* `TauCeti.HasWeakLineDerivOn.lintegral_enorm_le_eVariationOn`: the `L¹` norm of a weak derivative
+  is at most the pointwise variation.
+* `TauCeti.lintegral_enorm_le_eVariationOn_of_mollifier_tests`: it suffices to test against
+  rational translates of a shrinking sequence of mollifiers.
 -/
 
 public section
@@ -100,10 +103,12 @@ theorem ContDiffBump.eVariationOn_normed_convolution_le (ρ : ContDiffBump (0 : 
   simpa only [hmass, one_mul] using
     (TauCeti.eVariationOn_convolution_le (H := H) ρ.integrable_normed hS)
 
+namespace TauCeti
+
 /-- **The `L¹` norm of a weak derivative is at most the pointwise variation**, taken along a set `S`
 of full measure. Here `w` is the weak derivative of `-H`, tested against the translates of the
 mollifiers by rational numbers only. -/
-theorem TauCeti.lintegral_enorm_le_eVariationOn [CompleteSpace E] {w H : ℝ → E}
+theorem lintegral_enorm_le_eVariationOn_of_mollifier_tests [CompleteSpace E] {w H : ℝ → E}
     {φ : ℕ → ContDiffBump (0 : ℝ)} {K : ℝ}
     (hφ : Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0))
     (hK : ∀ᶠ n in atTop, (φ n).rOut ≤ K * (φ n).rIn)
@@ -145,3 +150,26 @@ theorem TauCeti.lintegral_enorm_le_eVariationOn [CompleteSpace E] {w H : ℝ →
   refine Lp.eLpNorm_le_of_ae_tendsto (.of_forall fun n ↦ ?_)
     (fun n ↦ (hcw n).aestronglyMeasurable) hw.aestronglyMeasurable hlim
   simpa only [eLpNorm_one_eq_lintegral_eNorm (hcw n).aestronglyMeasurable] using hn n
+
+/-- The `L¹` norm of the weak derivative of `H` on the line is at most the pointwise variation
+of `H` along any set of full measure. -/
+theorem HasWeakLineDerivOn.lintegral_enorm_le_eVariationOn {H w : ℝ → E} {S : Set ℝ}
+    (h : HasWeakLineDerivOn volume ⊤ H w 1) (hS : ∀ᵐ x, x ∈ S) :
+    ∫⁻ x, ‖w x‖ₑ ≤ eVariationOn H S := by
+  have := h.completeSpace
+  have hw : LocallyIntegrable w :=
+    locallyIntegrableOn_univ.1 (by simpa using h.locallyIntegrableOn_deriv)
+  suffices ∫⁻ x, ‖-w x‖ₑ ≤ eVariationOn H S by simpa only [eNorm_neg] using this
+  refine lintegral_enorm_le_eVariationOn_of_mollifier_tests
+    (φ := ContDiffBump.shrinking two_pos) (K := 2)
+    (ContDiffBump.tendsto_rOut_shrinking two_pos)
+    (.of_forall fun n ↦ (ContDiffBump.rOut_shrinking_eq_two_mul_rIn two_pos n).le)
+    hw.neg ?_ hS
+  intro n q
+  let ρ := ContDiffBump.shrinking (c := (0 : ℝ)) two_pos n
+  have heq := (hasWeakLineDerivOn_iff h.locallyIntegrableOn h.locallyIntegrableOn_deriv).mp h
+    (fun y ↦ ρ.normed volume (q - y)) (ρ.contDiff_normed.comp (contDiff_const.sub contDiff_id))
+    (ρ.hasCompactSupport_normed.comp_homeomorph (Homeomorph.subLeft (q : ℝ))) (subset_univ _)
+  simpa only [Pi.neg_apply, smul_neg, integral_neg, lineDeriv_one] using heq.symm
+
+end TauCeti

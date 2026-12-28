@@ -257,7 +257,8 @@ theorem lintegral_sub_le_of_isWeakConservationLaw [CompleteSpace E] {f : E → E
       ∫⁻ x, ‖u t x - u s x‖ₑ ≤ L * ENNReal.ofReal C * ENNReal.ofReal (t - s) := by
     have hV := ae_mono (Measure.restrict_mono
       ((Ioc_subset_Ioi_self : Ioc s t ⊆ Ioi s).trans (Ioi_subset_Ioi hs)) le_rfl) hfV
-    refine (lintegral_enorm_le_eVariationOn (φ := ContDiffBump.shrinking two_pos) (K := 2)
+    refine (lintegral_enorm_le_eVariationOn_of_mollifier_tests
+      (φ := ContDiffBump.shrinking two_pos) (K := 2)
       (ContDiffBump.tendsto_rOut_shrinking two_pos)
       (.of_forall fun n ↦ (ContDiffBump.rOut_shrinking_eq_two_mul_rIn two_pos n).le)
       (hut.sub hus) (fun n q ↦ ?_) ((ae_integrable_slice hfu hB hs t).mono fun x hx ↦ hx.1)).trans
