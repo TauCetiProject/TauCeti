@@ -15,7 +15,6 @@ import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
-import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
 
 /-!
@@ -154,22 +153,6 @@ theorem exp_log_of_spectralRadius_sub_one_lt_one {A : Type*} [NormedRing A] [Nor
     [CompleteSpace A] {x : A} (hx : spectralRadius ℂ (x - 1) < 1) : exp (log x) = x :=
   exp_log_of_gelfandRadius_sub_one_lt_one <| by
     rwa [spectralRadius_eq_gelfandRadius, ENNReal.ofReal_lt_one] at hx
-
-/-- A bound below one on the distance to the identity controls both the spectral radius
-of the difference and the norm of the logarithm. -/
-theorem norm_log_le_of_norm_sub_one_le {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
-    [CompleteSpace A] {y : A} {F : ℝ≥0∞}
-    (hy : ‖y - 1‖ ≤ F.toReal) (hF : F < 1) :
-    spectralRadius ℂ (y - 1) < 1 ∧ ‖log y‖ ≤ -Real.log (1 - F.toReal) := by
-  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ _
-  have hF' : F.toReal < 1 := by
-    simpa using (ENNReal.toReal_lt_toReal (hF.trans ENNReal.one_lt_top).ne
-      ENNReal.one_ne_top).mpr hF
-  have hy' := hy.trans_lt hF'
-  refine ⟨(spectralRadius_le_eNorm ℂ _).trans_lt ?_,
-    (norm_log_le_neg_log_one_sub hy').trans (neg_le_neg (Real.log_le_log
-      (sub_pos.mpr hF') (sub_le_sub_left hy 1)))⟩
-  rwa [← ofReal_norm, ENNReal.ofReal_lt_one]
 
 end NormedSpace
 

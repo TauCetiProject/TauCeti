@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
-public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Analysis.Analytic.OfScalars
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Analysis.Calculus.FDeriv.Pow
-import TauCeti.RingTheory.PowerSeries.EvalAt
 import TauCeti.RingTheory.PowerSeries.Radius
 
 /-!
@@ -174,27 +172,3 @@ theorem hasFDerivAt_tsum_smul_pow (a : ℕ → 𝕜) {x : 𝔸}
 end Deriv
 
 end TauCeti
-
-namespace PowerSeries
-
-variable {R A : Type*} [CommSemiring R] [NormedRing A] [Algebra R A] [CompleteSpace A]
-
-/-- Multiply two prescribed sums by evaluating the formal product.
-Absolute convergence is only required at the given element. -/
-theorem hasSum_coeff_mul_smul_pow {x : A} {p q : PowerSeries R} {u v : A}
-    (hp : HasSum (fun i ↦ coeff i p • x ^ i) u)
-    (hq : HasSum (fun i ↦ coeff i q • x ^ i) v)
-    (hp' : Summable fun i ↦ ‖coeff i p • x ^ i‖)
-    (hq' : Summable fun i ↦ ‖coeff i q • x ^ i‖) :
-    HasSum (fun i ↦ coeff i (p * q) • x ^ i) (u * v) := by
-  rw [hp.unique (hasSum_evalAt_of_summable_norm hp'),
-    hq.unique (hasSum_evalAt_of_summable_norm hq'), ← evalAt_mul_of_summable_norm hp' hq']
-  exact hasSum_evalAt_of_summable_norm (summable_norm_coeff_mul_smul_pow hp' hq')
-
-/-- The coefficient series of a polynomial sums to its algebraic evaluation. -/
-theorem hasSum_coeff_coe_smul_pow (p : Polynomial R) (x : A) :
-    HasSum (fun i ↦ coeff i (p : PowerSeries R) • x ^ i) (Polynomial.aeval x p) := by
-  rw [← evalAt_coe]
-  exact hasSum_evalAt_of_summable_norm (summable_norm_coeff_coe_smul_pow p x)
-
-end PowerSeries

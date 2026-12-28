@@ -9,9 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Exp.Pade.Basic
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.SpecialFunctions.Exp.Pade.Error
 import TauCeti.Analysis.Analytic.ComplexPower
-import TauCeti.Analysis.Normed.Algebra.PowerSeries
-import TauCeti.Analysis.Normed.Algebra.Exponential
-import TauCeti.RingTheory.PowerSeries.EvalAt
+import TauCeti.RingTheory.PowerSeries.Exp.Eval
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
@@ -72,18 +70,18 @@ theorem aeval_padeDen_mul_tsum_padeResidualCoeff {m : ℕ} {x : 𝔸}
     (h : Summable fun i ↦ ‖padeResidualCoeff m i • x ^ i‖) :
     aeval x (padeDen m m) * (∑' i, padeResidualCoeff m i • x ^ i) =
       exp (-x) * aeval x (padeNum m m) - aeval x (padeDen m m) := by
-  have hp := PowerSeries.hasSum_coeff_coe_smul_pow (padeNum m m) x
-  have hq := PowerSeries.hasSum_coeff_coe_smul_pow (padeDen m m) x
-  have he := PowerSeries.hasSum_coeff_rescale_exp_smul_pow (-1 : ℂ) x
-  rw [neg_one_smul] at he
   simp_rw [← coeff_residualSeries] at h ⊢
-  have hs := PowerSeries.hasSum_coeff_mul_smul_pow hq h.of_norm.hasSum
-    (PowerSeries.summable_norm_coeff_coe_smul_pow _ _) h
-  rw [mul_residualSeries] at hs
-  simp only [map_sub, sub_smul] at hs
-  exact hs.unique ((PowerSeries.hasSum_coeff_mul_smul_pow he hp
-    (PowerSeries.summable_norm_coeff_rescale_exp_smul_pow _ _)
-    (PowerSeries.summable_norm_coeff_coe_smul_pow _ _)).sub hq)
+  have hp := PowerSeries.summable_norm_coeff_coe_smul_pow (padeNum m m) x
+  have hq := PowerSeries.summable_norm_coeff_coe_smul_pow (padeDen m m) x
+  have he := PowerSeries.summable_norm_coeff_rescale_exp_smul_pow (-1 : ℂ) x
+  have hn : Summable fun i ↦ ‖PowerSeries.coeff i (-(padeDen m m : PowerSeries ℂ)) • x ^ i‖ := by
+    simpa only [map_neg, neg_smul, norm_neg] using hq
+  rw [← PowerSeries.evalAt_def (residualSeries m), ← PowerSeries.evalAt_coe (padeDen m m),
+    ← PowerSeries.evalAt_mul_of_summable_norm hq h, mul_residualSeries, sub_eq_add_neg,
+    PowerSeries.evalAt_add_of_summable_norm (PowerSeries.summable_norm_coeff_mul_smul_pow he hp) hn,
+    PowerSeries.evalAt_mul_of_summable_norm he hp]
+  simp only [PowerSeries.evalAt_neg, PowerSeries.evalAt_coe, PowerSeries.evalAt_rescale,
+    PowerSeries.evalAt_exp, neg_one_smul, sub_eq_add_neg]
 
 /-- A finite majorant at `r` rules out poles even on the boundary of the disk. -/
 theorem lt_padeRadius_of_summable {m : ℕ} {r : ℝ≥0}

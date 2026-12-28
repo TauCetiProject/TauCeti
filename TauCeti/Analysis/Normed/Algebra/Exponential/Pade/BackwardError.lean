@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Algebra.Exponential.Pade.Residual
 public import TauCeti.Analysis.Normed.Algebra.Exponential.ScalingSquaring
-import TauCeti.Analysis.Normed.Algebra.Logarithm.SpectralRadius
+import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.Analysis.Normed.Algebra.GelfandFormula
@@ -125,8 +125,16 @@ theorem norm_padeBackwardError_le (m s : ℕ) {A : 𝔸}
           ‖((2 : ℂ) ^ s)⁻¹ • A‖ₑ ^ i).toReal) / ‖((2 : ℂ) ^ s)⁻¹ • A‖ := by
   obtain ⟨he, hr⟩ := norm_exp_neg_mul_padeApprox_sub_one_le
     (hF.trans ENNReal.one_lt_top).ne
-  obtain ⟨hg, hl⟩ := norm_log_le_of_norm_sub_one_le he hF
-  refine ⟨hg, (spectralRadius_le_eNorm ℂ _).trans_lt hr, ?_⟩
+  let +nondep : NormedAlgebra ℚ 𝔸 := .restrictScalars ℚ ℂ _
+  have hF' := (ENNReal.toReal_lt_toReal (hF.trans ENNReal.one_lt_top).ne
+    ENNReal.one_ne_top).mpr hF
+  rw [ENNReal.toReal_one] at hF'
+  have he' := he.trans_lt hF'
+  have hl := (norm_log_le_neg_log_one_sub he').trans (neg_le_neg (Real.log_le_log
+    (sub_pos.mpr hF') (sub_le_sub_left he 1)))
+  refine ⟨(spectralRadius_le_eNorm ℂ _).trans_lt ?_,
+    (spectralRadius_le_eNorm ℂ _).trans_lt hr, ?_⟩
+  · rwa [← ofReal_norm, ENNReal.ofReal_lt_one]
   refine le_trans ?_ (div_le_div_of_nonneg_right hl (norm_nonneg _))
   rw [norm_smul, norm_smul, norm_inv, div_eq_mul_inv, div_eq_mul_inv, mul_inv, inv_inv]
   exact le_of_eq (by ring)

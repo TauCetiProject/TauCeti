@@ -9,12 +9,10 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.RingTheory.PowerSeries.Exp
 
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Ring.Commute
 import TauCeti.Analysis.Normed.Algebra.QuadraticRemainder
-import TauCeti.RingTheory.PowerSeries.Exp.Eval
 import TauCeti.Topology.Algebra.Field
 
 /-!
@@ -486,27 +484,3 @@ theorem exists_exp_eq_add_mul {𝕂 : Type*} [RCLike 𝕂] [NormedAlgebra 𝕂 �
   exact ⟨r, h_sum3 ▸ h_eq, by linarith⟩
 
 end TauCeti
-
-namespace PowerSeries
-
-variable {𝕂 A : Type*} [NontriviallyNormedField 𝕂] [CharZero 𝕂] [ContinuousSMul ℚ 𝕂]
-  [NormedRing A] [NormedAlgebra 𝕂 A]
-
-/-- The rescaled exponential series converges absolutely at every algebra element. -/
-theorem summable_norm_coeff_rescale_exp_smul_pow (a : 𝕂) (x : A) :
-    Summable fun n ↦ ‖coeff n (rescale a (exp 𝕂)) • x ^ n‖ := by
-  have h (n : ℕ) : coeff n (rescale a (exp 𝕂)) • x ^ n =
-      (n.factorial : 𝕂)⁻¹ • (a • x) ^ n := by
-    rw [coeff_rescale, coeff_exp, mul_comm, ← smul_smul, ← _root_.smul_pow]
-    simp
-  simp_rw [h]
-  exact NormedSpace.norm_expSeries_summable' (𝕂 := 𝕂) (a • x)
-
-/-- Evaluating the rescaled exponential series at an algebra element gives the exponential
-of the scalar multiple. -/
-theorem hasSum_coeff_rescale_exp_smul_pow [CompleteSpace A] (a : 𝕂) (x : A) :
-    HasSum (fun n ↦ coeff n (rescale a (exp 𝕂)) • x ^ n) (NormedSpace.exp (a • x)) := by
-  rw [← evalAt_exp (R := 𝕂), ← evalAt_rescale]
-  exact hasSum_evalAt_of_summable_norm (summable_norm_coeff_rescale_exp_smul_pow a x)
-
-end PowerSeries
