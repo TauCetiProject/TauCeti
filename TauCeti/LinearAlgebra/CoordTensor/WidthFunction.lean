@@ -105,7 +105,8 @@ on `S` from `a` to `b` raises the value of a local price by at most `W {a, b} ·
 `a ≠ b` is the value of the wire `E_ab(q)`. Here the tensor carries, besides the legs grouped at the
 sites with the dimensions `d`, one leg of dimension `q`, placed at `a` or at `b`
 (`CoordTensor.placeLeg`). -/
-theorem apply_placeLeg_le (hF : IsLocalPrice v W F) {S : Finset X} {a b : X} (ha : a ∈ S) (hb : b ∈ S) (d : S → ℕ) (q : ℕ) (f : (∀ s, Fin (d s)) → Fin q → K) :
+theorem apply_placeLeg_le (hF : IsLocalPrice v W F) {S : Finset X} {a b : X} (ha : a ∈ S)
+    (hb : b ∈ S) (d : S → ℕ) (q : ℕ) (f : (∀ s, Fin (d s)) → Fin q → K) :
     F S (placeLeg ⟨b, hb⟩ d q f) ≤
       F S (placeLeg ⟨a, ha⟩ d q f) + ((W {a, b} * Real.logb 2 q : ℝ) : WithBot ℝ) := by
   rcases eq_or_ne a b with rfl | hab
