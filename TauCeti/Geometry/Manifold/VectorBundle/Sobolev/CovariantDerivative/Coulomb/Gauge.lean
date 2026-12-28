@@ -45,6 +45,9 @@ The action of `d_∇` on Sobolev spaces of distributional sections is
 
 ## Main results
 
+* `CovariantDerivative.inclusion_sobolevCurvature`: the curvature does not depend on the order in
+  which it is taken.
+* `CovariantDerivative.continuous_sobolevCurvature`: the curvature is continuous.
 * `CovariantDerivative.exists_ofContMDiffSection_eq_of_coulombGauge`: regularity of solutions of
   `d_∇ a + Q (a, a) = f`, `∇* a = g`.
 * `CovariantDerivative.exists_ofContMDiffSection_eq_of_sobolevCurvature_eq`: a perturbation with
@@ -142,6 +145,23 @@ theorem sobolevCurvature_ofContMDiffSection (hs : finrank ℝ E < 2 * s) (ht : t
   obtain ⟨u, v, rfl⟩ : ∃ u v, w = ![u, v] :=
     ⟨w 0, w 1, funext fun i ↦ by fin_cases i <;> rfl⟩
   simp [hf, smul_sub]
+
+/-- Lowering the order in which the curvature `Ω + d_∇ a + ½ [a ∧ a]` is taken does not change
+it. -/
+@[simp]
+theorem inclusion_sobolevCurvature (hs : finrank ℝ E < 2 * s) (ht : t + 1 ≤ s) (hrt : r ≤ t)
+    (a : B.sobolevSpace s) :
+    C.inclusion hrt (cov.sobolevCurvature B C Ω μ hs ht a) =
+      cov.sobolevCurvature B C Ω μ hs ((add_le_add_left hrt 1).trans ht) a := by
+  rw [sobolevCurvature_def, sobolevCurvature_def, map_add, map_add,
+    SquareChartPartition.inclusion_ofContMDiffSection, inclusion_sobolevExteriorCovDerivCLM,
+    SquareChartPartition.inclusion_inclusion]
+
+/-- The curvature `a ↦ Ω + d_∇ a + ½ [a ∧ a]` is continuous from `H^s` to `H^t`. -/
+theorem continuous_sobolevCurvature (hs : finrank ℝ E < 2 * s) (ht : t + 1 ≤ s) :
+    Continuous (cov.sobolevCurvature B C Ω μ hs ht) := by
+  unfold sobolevCurvature
+  fun_prop
 
 end Operator
 
