@@ -123,16 +123,8 @@ private theorem densityTranspose_smul_comp_smul_apply_eq
     {φ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M W F} (hφ : closure {x | φ x ≠ 0} ⊆ L) :
     (sectionPseudodifferentialCLM Q hQ).densityTranspose φ =
       (sectionPseudodifferentialCLM P hP).densityTranspose φ := by
-  refine ofSectionApplyCLM_injective (ContinuousLinearMap.ext fun t ↦ ?_)
-  rw [ofSectionApplyCLM_apply, ofSectionApplyCLM_apply,
-    BundleDistribution.ofSection_apply (t.contMDiff.continuous.locallyIntegrableSection _),
-    BundleDistribution.ofSection_apply (t.contMDiff.continuous.locallyIntegrableSection _),
-    integralDensity_densityTranspose_sectionPseudodifferentialCLM_apply,
-    integralDensity_densityTranspose_sectionPseudodifferentialCLM_apply]
-  congr 1
-  funext x
-  by_cases hx : φ x = 0
-  · simp [hx]
+  refine (isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hQ).apply_congr
+    (isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP) fun t x hx ↦ ?_
   have hxL := hφ (subset_closure hx)
   rw [sectionPseudodifferentialCLM_apply, sectionPseudodifferentialCLM_apply, hQP]
   set u := ((ofCompactlySupported _ V E).symm t).val

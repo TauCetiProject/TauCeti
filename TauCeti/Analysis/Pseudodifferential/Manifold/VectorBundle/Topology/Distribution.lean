@@ -193,7 +193,7 @@ theorem continuous_densityTranspose_sectionPseudodifferentialCLM_apply_of_forall
       (F := F) m :=
     AddMonoidHom.mk' (fun a ↦ ⟨_, smul_mem_sectionClassicalPseudodifferentialOperators
       (T a).property (ContMDiffMap.ofReal f)⟩) fun a b ↦ Subtype.ext (by simp [smul_add])
-  have hT'_apply (a) (x : M) : sectionPseudodifferentialCLM (T' a).val (T' a).property t x =
+  have hT'_apply (a t) (x : M) : sectionPseudodifferentialCLM (T' a).val (T' a).property t x =
       f x • sectionPseudodifferentialCLM (T a).val (T a).property t x := by
     simp [sectionPseudodifferentialCLM_apply, T']
   have hT' : Continuous T' := (continuous_smul_left _).comp hT
@@ -201,19 +201,14 @@ theorem continuous_densityTranspose_sectionPseudodifferentialCLM_apply_of_forall
     (continuous_sectionPseudodifferentialCLM_apply_of_forall_tsupport_subset hT' hfc t
       fun a ↦ closure_mono fun x hx hfx ↦ hx (by rw [hT'_apply, hfx, zero_smul]))).congr
         fun a ↦ ?_
-  have := DFunLike.congr_fun ((isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM
-    (T a).property).extendBundleDistributionCLM_ofSection t) φ
-  rw [ContinuousLinearMap.extendBundleDistributionCLM_apply] at this
-  simp only [Function.comp_apply, ofSectionApplyCLM_apply, e, g, AddMonoidHom.mk'_apply]
-  rw [this, BundleDistribution.ofSection_apply ((sectionPseudodifferentialCLM _ (T' a).property
-      t).contMDiff.continuous.locallyIntegrableSection _), BundleDistribution.ofSection_apply
-    ((sectionPseudodifferentialCLM _ (T a).property t).contMDiff.continuous.locallyIntegrableSection
-      _)]
-  congr 1
-  funext x
-  by_cases hx : φ x = 0
-  · simp [hx]
-  rw [hT'_apply, hf.self_of_nhdsSet x (subset_closure hx), one_smul]
+  have hT'a := isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM (T' a).property
+  have he : (sectionPseudodifferentialCLM (T' a).val (T' a).property).densityTranspose φ = e a :=
+    hT'a.apply_congr (isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM
+      (T a).property) fun t x hx ↦ by
+        rw [hT'_apply, hf.self_of_nhdsSet x (subset_closure hx), one_smul]
+  have := DFunLike.congr_fun (hT'a.extendBundleDistributionCLM_ofSection t) φ
+  rw [ContinuousLinearMap.extendBundleDistributionCLM_apply, he] at this
+  exact (ofSectionApplyCLM_apply _ _).trans this.symm
 
 end Family
 
