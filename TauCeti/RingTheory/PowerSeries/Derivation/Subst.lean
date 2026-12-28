@@ -39,7 +39,8 @@ private theorem mapCoeffsPowerSeries_subst_coe {R : Type*} [CommSemiring R] [Alg
     abel
   | monomial n a =>
     rw [Polynomial.coe_monomial, D.mapCoeffsPowerSeries_monomial,
-      ← Polynomial.coe_monomial, subst_coe hg, PowerSeries.derivative_coe, subst_coe hg]
+      ← Polynomial.coe_monomial, subst_coe hg, ← Polynomial.coe_monomial,
+      PowerSeries.derivative_coe, subst_coe hg]
     simp [Polynomial.aeval_monomial, Polynomial.derivative_monomial, Derivation.leibniz,
       Derivation.leibniz_pow, smul_eq_mul]
     ring
