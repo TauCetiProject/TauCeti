@@ -17,6 +17,9 @@ as it holds for `a`, `y` and `x` in dense sets
 (`TauCeti.apply_apply_eq_apply_apply_of_denseRange`). The model is a differential operator with a
 coefficient of low regularity and its formal adjoint, whose adjointness for the `L²` pairings of
 Sobolev spaces is integration by parts on smooth sections with smooth coefficients.
+
+Similarly, a bounded bilinear map vanishes if it does so on dense sets
+(`TauCeti.apply_apply_eq_zero_of_denseRange`).
 -/
 
 public section
@@ -39,5 +42,14 @@ theorem apply_apply_eq_apply_apply_of_denseRange {𝕜 P X Y Y' Z α σ τ : Typ
     (g := fun p : P × Y' × X ↦ βZ (T' p.1 p.2.1) p.2.2)
     (h := fun p : P × Y' × X ↦ βY p.2.1 (T p.1 p.2.2)) (by fun_prop) (by fun_prop)
     (funext fun p ↦ h p.1 p.2.1 p.2.2)) (a, y, x)
+
+/-- A bounded bilinear map which vanishes on dense sets of vectors is zero. -/
+theorem apply_apply_eq_zero_of_denseRange {𝕜 X Y Z σ τ : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] {f : X →L[𝕜] Y →L[𝕜] Z} {i : σ → X} {j : τ → Y}
+    (hi : DenseRange i) (hj : DenseRange j) (h : ∀ a b, f (i a) (j b) = 0) (x : X) (y : Y) :
+    f x y = 0 :=
+  congrFun ((hi.prodMap hj).equalizer (g := fun p : X × Y ↦ f p.1 p.2) (h := fun _ ↦ 0)
+    (by fun_prop) (by fun_prop) (funext fun p ↦ h p.1 p.2)) (x, y)
 
 end TauCeti

@@ -47,7 +47,7 @@ theorem isSheafFor_ofArrows_of_rationalRefinement
     (hcov : ∀ x, ∃ j, x ∈ V j) (href : ∀ j, ∃ i, V j ≤ U i) :
     (Presieve.ofArrows U fun _ ↦ homOfLE le_top).IsSheafFor (presheaf ⋙ forget (CommAlgCat K)) := by
   exact isSheafFor_ofArrows_of_refinement U V
-    (fun _ ↦ le_top) (fun _ ↦ le_top) (fun x _ ↦ hcov x) href
+    (fun _ ↦ le_top) (fun x _ ↦ hcov x) href
     (isSheafFor_ofArrows_of_isRationalDomain V hV hcov)
 
 end TauCeti.AffinoidSubdomain

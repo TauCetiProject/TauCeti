@@ -36,9 +36,10 @@ theorem isSheafFor_ofArrows_of_refinement
     {ι κ : Type*} [Finite κ] {W : AffinoidSubdomain K A}
     (U : ι → AffinoidSubdomain K A)
     (V : κ → AffinoidSubdomain K A)
-    (hU : ∀ i, U i ≤ W) (hV : ∀ j, V j ≤ W)
+    (hU : ∀ i, U i ≤ W)
     (hcov : ∀ x ∈ W, ∃ j, x ∈ V j) (href : ∀ j, ∃ i, V j ≤ U i)
-    (hSheaf : (Presieve.ofArrows V fun j ↦ homOfLE (hV j)).IsSheafFor
+    (hSheaf : (Presieve.ofArrows V fun j ↦
+      homOfLE ((href j).elim fun i hij ↦ hij.trans (hU i))).IsSheafFor
       (presheaf ⋙ forget (CommAlgCat K))) :
     (Presieve.ofArrows U fun i ↦ homOfLE (hU i)).IsSheafFor (presheaf ⋙ forget (CommAlgCat K)) := by
   refine Presieve.isSheafFor_ofArrows_of_factorsThru _
