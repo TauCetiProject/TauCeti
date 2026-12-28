@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 public import TauCeti.Algebra.Group.Prod
 public import TauCeti.AlgebraicGeometry.WeilDivisor.AbelJacobi.DegreeSplitting
@@ -48,6 +50,8 @@ Picard group.
 
 * `LineBundleClass.eulerDegreeHom`, the degree `Pic X →+ ℤ`, and `LineBundleClass.picZero`,
   the subgroup `Pic⁰ X` it cuts out;
+* `LineBundleClass.picZeroPullbackEquiv`: pullback along an isomorphism `X ≅ Y` over `k`
+  identifies `Pic⁰ Y` with `Pic⁰ X`;
 * `SchemeWeilDivisor.eulerDegree_classGroupToLineBundleClass`: the degree of the line
   bundle of a divisor class is the weighted degree of that class;
 * `SchemeWeilDivisor.classGroupPicZeroAddEquivPicZero`, the isomorphism `Cl⁰(X) ≅ Pic⁰(X)`, and
@@ -113,6 +117,31 @@ lemma picZero_eq_ker : picZero k X = (eulerDegreeHom k X).ker :=
 lemma mem_picZero_iff {a : Additive (LineBundleClass X)} :
     a ∈ picZero k X ↔ eulerDegree k a.toMul = 0 := by
   rw [picZero_eq_ker, AddMonoidHom.mem_ker, eulerDegreeHom_apply]
+
+variable {k} in
+/-- **Pullback along an isomorphism over `k` identifies the groups `Pic⁰`.** -/
+def picZeroPullbackEquiv {Y : Scheme.{u}} [IsIntegral Y] [Fact (∀ y : Y, coheight y ≤ 1)]
+    [Y.Over (Spec (.of k))] [IsProper (Y ↘ Spec (.of k))] (e : X ≅ Y)
+    [e.hom.IsOver (Spec (.of k))] : picZero k Y ≃+ picZero k X :=
+  ((pullbackEquiv e).toAdditive.addSubgroupMap (picZero k Y)).trans <|
+    AddEquiv.addSubgroupCongr <| by
+      ext a
+      obtain ⟨b, rfl⟩ := (pullbackEquiv e).toAdditive.surjective a
+      refine (AddSubgroup.mem_map_iff_mem (pullbackEquiv e).toAdditive.injective).trans ?_
+      rw [mem_picZero_iff, mem_picZero_iff, MulEquiv.toAdditive_apply_apply, toMul_ofMul,
+        pullbackEquiv_apply,
+        eulerDegree_pullback_of_isIso e.hom (comp_over e.hom (Spec (.of k)))]
+
+variable {k} in
+/-- The underlying line-bundle class of `picZeroPullbackEquiv e a` is the pullback of `a`. -/
+@[simp]
+lemma coe_picZeroPullbackEquiv_apply {Y : Scheme.{u}} [IsIntegral Y]
+    [Fact (∀ y : Y, coheight y ≤ 1)] [Y.Over (Spec (.of k))] [IsProper (Y ↘ Spec (.of k))]
+    (e : X ≅ Y) [e.hom.IsOver (Spec (.of k))] (a : picZero k Y) :
+    (picZeroPullbackEquiv e a : Additive (LineBundleClass X)) =
+      Additive.ofMul (pullback e.hom (a : Additive (LineBundleClass Y)).toMul) := by
+  rw [picZeroPullbackEquiv, AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply,
+    AddEquiv.coe_addSubgroupMap_apply, MulEquiv.toAdditive_apply_apply, pullbackEquiv_apply]
 
 /-- Every line-bundle class killed by a nonzero integer has degree zero. No rational point or
 prime-to-characteristic hypothesis is needed. -/
