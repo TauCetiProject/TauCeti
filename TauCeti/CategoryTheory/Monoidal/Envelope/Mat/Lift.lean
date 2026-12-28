@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
+public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Mat.Basic
 public import TauCeti.CategoryTheory.Preadditive.Mat.Components
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.WhiskerEquiv
@@ -381,10 +381,17 @@ private theorem tensor_condition_of_whiskerLeft_embedding (τ : F ⟶ G)
 its restriction to one-term families is monoidal. Only the source functor needs to be additive,
 and the source and target categories may live in independent universes. -/
 theorem isMonoidal_of_whiskerLeft_embedding (τ : F ⟶ G)
-    [Epi (τ.app (𝟙_ (Mat_ C)))]
-    [NatTrans.IsMonoidal (Functor.whiskerLeft (embedding C) τ)] :
-    NatTrans.IsMonoidal τ :=
-  NatTrans.IsMonoidal.of_tensor τ (tensor_condition_of_whiskerLeft_embedding τ)
+    [h : NatTrans.IsMonoidal (Functor.whiskerLeft (embedding C) τ)] :
+    NatTrans.IsMonoidal τ where
+  unit := by
+    -- The restricted unit law, moved across naturality of `τ` at the invertible unit comparison
+    -- of the strong monoidal embedding.
+    have hu := h.unit
+    rw [Functor.LaxMonoidal.comp_ε, Functor.LaxMonoidal.comp_ε, Functor.whiskerLeft_app,
+      Category.assoc, τ.naturality] at hu
+    rw [← cancel_mono (G.map (Functor.LaxMonoidal.ε (embedding C))), Category.assoc]
+    exact hu
+  tensor := tensor_condition_of_whiskerLeft_embedding τ
 
 /-- The universe-polymorphic extension of an isomorphism from one-term families preserves
 monoidality. -/
