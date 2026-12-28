@@ -144,8 +144,7 @@ theorem eq_multiplesDivisor_of_forall_mem_zpowers [IsAlgClosed K]
     by_cases hy : y ∈ I.support
     · obtain ⟨x, z, hx, rfl⟩ : ∃ (x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap)
           (z : Spec (.of K)), I ≤ x.left.ker ∧ x.left z = y :=
-        let ⟨x, hxE, hx, hxy⟩ :=
-          Scheme.IdealSheafData.exists_rationalPoint_le_ker_of_mem_support E.structureMap hy
+        let ⟨x, hxE, hx, hxy⟩ := E.structureMap.exists_rationalPoint_le_ker_of_mem_support hy
         ⟨Over.homMk x hxE, IsLocalRing.closedPoint K, hx, hxy⟩
       obtain ⟨a, ha, rfl⟩ : ∃ a < orderOf P, x = P ^ (a + 1) := by
         classical

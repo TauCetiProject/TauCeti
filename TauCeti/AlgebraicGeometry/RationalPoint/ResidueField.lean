@@ -27,7 +27,7 @@ More generally, the field-valued points with image `x` over `Spec k` correspond 
 
 * `AlgebraicGeometry.Scheme.exists_section_pullback_residueField`: the base change of `X` to the
   residue field `κ(x)` of a point `x` has a section over `Spec κ(x)`.
-* `AlgebraicGeometry.Scheme.exists_comp_eq_and_isFinite_comp`: a point of a locally quasi-finite
+* `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_and_isFinite_comp`: a point of a locally quasi-finite
   scheme over `k` with values in a field is defined over a finite extension of `k`.
 * `AlgebraicGeometry.Scheme.residueFieldPointEquiv`: embeddings of `κ(x)` over `k` parameterize
   the points lying over `x`. Its inverse is characterized by
@@ -66,7 +66,7 @@ end Field
 morphism from the spectrum of a field `L` to a locally quasi-finite scheme over a field `k`, for
 instance a finite one, factors through the spectrum of a finite extension of `k`: the residue field
 of its image. -/
-theorem exists_comp_eq_and_isFinite_comp {k L : Type u} [Field k] [Field L] {X : Scheme.{u}}
+theorem Hom.exists_comp_eq_and_isFinite_comp {k L : Type u} [Field k] [Field L] {X : Scheme.{u}}
     (p : X ⟶ Spec (.of k)) [LocallyQuasiFinite p] (σ : Spec (.of L) ⟶ X) :
     ∃ (F : Type u) (_ : Field F) (q : Spec (.of L) ⟶ Spec (.of F)) (j : Spec (.of F) ⟶ X),
       q ≫ j = σ ∧ IsFinite (j ≫ p) :=

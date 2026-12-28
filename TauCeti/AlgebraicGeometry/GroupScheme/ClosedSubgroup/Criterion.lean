@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 
 /-!
 # The closed-subgroup criterion
@@ -183,23 +184,11 @@ homomorphism of group schemes over `S` and `x` an `S`-point of `H`. Then left tr
 `x ≫ i` on `G` pulls the ideal sheaf of `i` back to itself. -/
 theorem ker_comap_leftTranslation [GrpObj H] (i : H ⟶ G) [IsMonHom i] (x : 𝟙_ (Over S) ⟶ H) :
     i.left.ker.comap (leftTranslation (x ≫ i)).hom.left = i.left.ker := by
-  have hle (y : 𝟙_ (Over S) ⟶ H) :
-      i.left.ker.comap (leftTranslation (y ≫ i)).hom.left ≤ i.left.ker := by
-    rw [← Scheme.IdealSheafData.le_map_iff_comap_le, Scheme.IdealSheafData.map_ker,
-      ← Over.comp_left, ← leftTranslation_hom_comp, Over.comp_left]
-    exact Scheme.Hom.le_ker_comp _ _
-  refine le_antisymm (hle x) ?_
-  -- translation by the inverse of `x` also carries the subgroup scheme into itself
-  have h := hle x⁻¹
-  rw [GrpObj.inv_comp, ← leftTranslation_inv] at h
-  calc i.left.ker
-      = i.left.ker.comap ((leftTranslation (x ≫ i)).hom ≫ (leftTranslation (x ≫ i)).inv).left := by
-        rw [Iso.hom_inv_id, Over.id_left, Scheme.IdealSheafData.comap_id]
-    _ = (i.left.ker.comap (leftTranslation (x ≫ i)).inv.left).comap
-          (leftTranslation (x ≫ i)).hom.left := by
-        rw [Over.comp_left, Scheme.IdealSheafData.comap_comp]
-    _ ≤ i.left.ker.comap (leftTranslation (x ≫ i)).hom.left :=
-        Scheme.IdealSheafData.comap_mono _ h
+  have h := Scheme.IdealSheafData.map_inv_eq_comap_hom i.left.ker
+    ((Over.forget S).mapIso (leftTranslation (x ≫ i)))
+  simp only [Functor.mapIso_hom, Functor.mapIso_inv, Over.forget_map] at h
+  rw [← h, Scheme.IdealSheafData.map_ker, ← Over.comp_left, leftTranslation_inv, ← GrpObj.inv_comp,
+    ← leftTranslation_hom_comp, Over.comp_left, Scheme.Hom.ker_comp_of_isIso]
 
 /-- **A closed subgroup scheme is stable under translation by its points**: if `Q` is an `S`-point
 of a closed subgroup scheme `V(I)` of `G`, then translation by the inverse of `Q` pulls `I` back to

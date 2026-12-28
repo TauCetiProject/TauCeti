@@ -51,24 +51,23 @@ theorem isCyclicSubgroup_kernelIdeal_iff_of_isAlgClosed [IsAlgClosed K]
       kernelIdeal f ≤ x.left.ker ↔
         x ∈ (IsMonHom.monoidHom f.hom.hom.hom (𝟙_ (Over (Spec (.of K))))).ker := by
     rw [kernelIdeal_le_ker_left_iff, MonoidHom.mem_ker, IsMonHom.monoidHom_apply]
+  rw [Subgroup.isCyclic_iff_exists_zpowers_eq]
   constructor
   · intro h
     refine ⟨fun s ↦ by rw [← finrank_subschemeι_kernelIdeal, h.finrank_eq], ?_⟩
     obtain ⟨P, -, hI⟩ := h.exists_generator_of_isAlgClosed
-    refine ⟨⟨P, (hker P).mp ?_⟩, fun ⟨x, hx⟩ ↦ ?_⟩
+    refine ⟨P, le_antisymm (Subgroup.zpowers_le.mpr ((hker P).mp ?_)) fun x hx ↦ ?_⟩
     · rw [hI]
       simpa using multiplesDivisor_le_ker (P := P) h.pos
     · obtain ⟨a, -, rfl⟩ := exists_eq_pow_of_mem_support_multiplesDivisor x
         (IsLocalRing.closedPoint K) (hI ▸ Scheme.IdealSheafData.support_antitone ((hker x).mpr hx)
           (x.left.range_subset_ker_support ⟨_, rfl⟩))
-      exact ⟨(a + 1 : ℕ), Subtype.ext (zpow_natCast P (a + 1))⟩
-  · rintro ⟨hdeg, hcyc⟩
-    obtain ⟨⟨P, hP⟩, hgen⟩ := hcyc.exists_generator
+      exact Subgroup.npow_mem_zpowers P (a + 1)
+  · rintro ⟨hdeg, P, hP⟩
+    simp only [← hP] at hker
     have hI := eq_multiplesDivisor_of_forall_mem_zpowers (exists_grpObj_isMonHom_kernelIdeal f)
-      (fun s ↦ (finrank_subschemeι_kernelIdeal f s).trans (hdeg s)) ((hker P).mpr hP)
-      fun x hx ↦ by
-        obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp (hgen ⟨x, (hker x).mp hx⟩)
-        exact Subgroup.mem_zpowers_iff.mpr ⟨n, congrArg Subtype.val hn⟩
+      (fun s ↦ (finrank_subschemeι_kernelIdeal f s).trans (hdeg s))
+      ((hker P).mpr (Subgroup.mem_zpowers P)) fun x ↦ (hker x).mp
     have hPN : E.IsOfExactOrder P N :=
       (isOfExactOrder_iff_of_multiplesDivisor_eq hI.symm).mpr (exists_grpObj_isMonHom_kernelIdeal f)
     rw [hI]

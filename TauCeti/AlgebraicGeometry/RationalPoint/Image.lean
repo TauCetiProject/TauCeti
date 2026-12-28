@@ -25,7 +25,7 @@ Constructible subsets of a locally finite-type scheme are determined by their ra
 points; in particular a nonempty locally closed subset contains a rational point, so the
 rational points are dense (`Over.denseRange_pointValue`). Every point of a locally quasi-finite
 closed subscheme is a rational point of it
-(`IdealSheafData.exists_rationalPoint_le_ker_of_mem_support`). Chevalley's
+(`exists_rationalPoint_le_ker_of_mem_support`). Chevalley's
 theorem, applied over the affine opens of a locally finite-type target, therefore detects on
 rational points the inclusion of the image of a morphism from a locally finite-type scheme in the
 image of a quasi-compact morphism from a locally finite-type scheme, and the surjectivity of a
@@ -75,9 +75,8 @@ theorem _root_.IsLocallyClosed.exists_rationalPoint_mem {s : Set Y} (hs : IsLoca
 /-- **A locally quasi-finite closed subscheme over an algebraically closed field has a rational
 point at each of its points.** The rational point factors through the closed subscheme, which is
 expressed by the inclusion of ideal sheaves `I ≤ x.ker`. -/
-theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.exists_rationalPoint_le_ker_of_mem_support
-    {I : Y.IdealSheafData} (π : Y ⟶ Spec (.of k)) [LocallyQuasiFinite (I.subschemeι ≫ π)] {y : Y}
-    (hy : y ∈ I.support) :
+theorem exists_rationalPoint_le_ker_of_mem_support (π : Y ⟶ Spec (.of k)) {I : Y.IdealSheafData}
+    [LocallyQuasiFinite (I.subschemeι ≫ π)] {y : Y} (hy : y ∈ I.support) :
     ∃ x : Spec (.of k) ⟶ Y, x ≫ π = 𝟙 _ ∧ I ≤ x.ker ∧ x (IsLocalRing.closedPoint k) = y := by
   obtain ⟨z, rfl⟩ : y ∈ Set.range I.subschemeι := by rwa [I.range_subschemeι]
   -- the residue field at `z` is finite over `k`, so its spectrum has a rational point

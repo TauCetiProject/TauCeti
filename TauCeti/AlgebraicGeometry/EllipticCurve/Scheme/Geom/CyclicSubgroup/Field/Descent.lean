@@ -106,8 +106,8 @@ private theorem isCyclicSubgroup_of_comap_of_isAlgClosed [IsAlgClosed L]
     rw [Scheme.IdealSheafData.ker_subschemeι, Scheme.IdealSheafData.le_ker_iff_comap_eq_bot,
       Scheme.IdealSheafData.comap_comp, hI, ← Scheme.IdealSheafData.le_ker_iff_comap_eq_bot]
     simpa using multiplesDivisor_le_ker (P := P) h.pos
-  obtain ⟨F, _, q, j, hqj, hj⟩ := Scheme.exists_comp_eq_and_isFinite_comp
-    (I.subschemeι ≫ E.structureMap) (IsClosedImmersion.lift I.subschemeι (P.left ≫ g) hσ)
+  obtain ⟨F, _, q, j, hqj, hj⟩ := (I.subschemeι ≫ E.structureMap).exists_comp_eq_and_isFinite_comp
+    (IsClosedImmersion.lift I.subschemeι (P.left ≫ g) hσ)
   rw [← Category.assoc] at hj
   exact isCyclicSubgroup_of_comp_eq hg h0 hP hI q (j ≫ I.subschemeι)
     (by rw [reassoc_of% hqj, IsClosedImmersion.lift_fac])
