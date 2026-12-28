@@ -49,7 +49,7 @@ given by conditions on fields.
 
 public section
 
-open CategoryTheory CommAlgCat Matrix TauCeti.ProjectiveLattice
+open CategoryTheory CommAlgCat Matrix TauCeti.CommAlgCat TauCeti.ProjectiveLattice
 open scoped LaurentSeries PowerSeries
 
 namespace TauCeti.AffineGrassmannian

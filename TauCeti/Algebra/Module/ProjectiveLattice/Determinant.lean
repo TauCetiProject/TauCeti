@@ -429,12 +429,17 @@ theorem detSpan_baseChange [DecidableEq ι] (Λ : ProjectiveLattice B K (ι → 
       (fun a ↦ toSubmodule_baseChange (B' := B') S hf Λ ▸ mem_toSubmodule.mpr (hv a)) fun w hw ↦ ?_
     choose w' hw' hww' using hw
     obtain rfl : w = _ := (funext hww').symm
-    exact Submodule.subset_span ⟨_, det_mem_detSpan hw', RingHom.map_det _ _⟩
+    exact Submodule.subset_span ⟨_, det_mem_detSpan hw',
+      (RingHom.map_det _ _).trans (congrArg det (by ext; simp))⟩
   · have h : detSpan Λ ≤ ((detSpan (Λ.baseChange B' S hf)).restrictScalars B).comap
         (IsScalarTower.toAlgHom B K K').toLinearMap := by
       refine detSpan_le.mpr fun v hv ↦ Submodule.mem_comap.mpr ?_
-      exact Set.mem_of_eq_of_mem (RingHom.map_det (algebraMap K K') (of v))
-        (det_mem_detSpan fun a ↦ apply_mem_baseChange S hf (hv a))
+      have hv' a : (fun i ↦ algebraMap K K' (v a i)) ∈ Λ.baseChange B' S hf := by
+        convert apply_mem_baseChange S hf (hv a) using 1
+        ext i
+        simp
+      exact Set.mem_of_eq_of_mem ((RingHom.map_det (algebraMap K K') (of v)).trans
+        (congrArg det (by ext; simp))) (det_mem_detSpan hv')
     exact Submodule.span_le.mpr (Set.image_subset_iff.mpr h)
 
 end BaseChange

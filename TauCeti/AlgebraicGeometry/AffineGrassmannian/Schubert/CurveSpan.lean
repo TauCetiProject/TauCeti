@@ -356,9 +356,7 @@ theorem single_mem_curveTangentMatrices_diagonal (hlam : Majorizes lam μ) (hij 
       · by_cases h : i = i' ∧ j = j' <;> simp [h, h']
 
 /-- **The diagonal directions for a pair of indices.** If `x Eᵢⱼ` and `x Eⱼᵢ` lie in the span of the
-tangent matrices of curves in `Gr_{≤μ}` through `diag(X^λ) R⟦X⟧ⁿ`, then so does `x (Eⱼⱼ - Eᵢᵢ)`. For
-`λⱼ ≤ λᵢ`, conjugation of `x Eᵢⱼ` by the constant matrix `1 + Eⱼᵢ`, which preserves the lattice,
-gives `x Eᵢⱼ + x (Eⱼⱼ - Eᵢᵢ) - x Eⱼᵢ`. -/
+tangent matrices of curves in `Gr_{≤μ}` through `diag(X^λ) R⟦X⟧ⁿ`, then so does `x (Eⱼⱼ - Eᵢᵢ)`. -/
 theorem single_sub_single_mem_span_curveTangentMatrices_diagonal {x : R⸨X⸩}
     (hx : Matrix.single i j x ∈
       Submodule.span R (curveTangentMatrices (schubertLatticeSubfunctor R n μ)
@@ -374,6 +372,7 @@ theorem single_sub_single_mem_span_curveTangentMatrices_diagonal {x : R⸨X⸩}
   wlog hle : lam j ≤ lam i generalizing i j
   · rw [← neg_sub]
     exact neg_mem (this hx' hx hij.symm (le_of_not_ge hle))
+  -- Conjugate `x Eᵢⱼ` by the constant matrix `1 + Eⱼᵢ`, which preserves the lattice.
   let g : GL (Fin n) R⟦X⟧ := transvectionUnit hij.symm 1
   let g' := GeneralLinearGroup.map (algebraMap R⟦X⟧ R⸨X⸩) g
   have hg' : g' = transvectionUnit hij.symm 1 := by
@@ -414,6 +413,12 @@ private theorem diagonal_single_eq_sum {l : ℤ} {c : Fin (n + 1) → R} {d : Fi
     Matrix.diagonalLinearMap (Fin (n + 1)) R R⸨X⸩ ∘ₗ
       (HahnSeries.single.linearMap (R := R) l).compLeft (Fin (n + 1)) ∘ₗ
         LinearMap.funLeft R R σ.symm
+  -- Both sides are the same function; Mathlib states no lemma for the bundled map.
+  have hsingle (x : R) : HahnSeries.single.addMonoidHom l x = HahnSeries.single l x := rfl
+  have hL_apply (v : Fin (n + 1) → R) :
+      L v = Matrix.diagonal fun j ↦ HahnSeries.single l (v (σ.symm j)) := by
+    ext1 a b
+    simp [L, hsingle, Matrix.diagonal_apply]
   have hL (i : Fin (n + 1)) :
       L (Pi.single i 1) = Matrix.single (σ i) (σ i) (HahnSeries.single l 1) := by
     have h : (fun j ↦ HahnSeries.single l ((Pi.single i 1 : Fin (n + 1) → R) (σ.symm j))) =
@@ -422,10 +427,9 @@ private theorem diagonal_single_eq_sum {l : ℤ} {c : Fin (n + 1) → R} {d : Fi
       rcases eq_or_ne j (σ i) with rfl | hj
       · simp
       · simp [hj, Equiv.symm_apply_eq]
-    exact (congrArg Matrix.diagonal h).trans (Matrix.diagonal_single _ _)
-  have hLc : L (c ∘ σ) = Matrix.diagonal fun i ↦ HahnSeries.single l (c i) :=
-    congrArg Matrix.diagonal (funext fun i ↦ congrArg (HahnSeries.single l ∘ c)
-      (σ.apply_symm_apply i))
+    rw [hL_apply, h, Matrix.diagonal_single]
+  have hLc : L (c ∘ σ) = Matrix.diagonal fun i ↦ HahnSeries.single l (c i) := by
+    simp [hL_apply]
   rw [← hLc, ← hc]
   simp only [map_sum, map_smul, zeroSumSimpleRoot_eq, map_sub, hL]
 

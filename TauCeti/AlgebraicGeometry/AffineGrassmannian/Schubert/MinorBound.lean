@@ -52,8 +52,6 @@ representable.
 * `TauCeti.AffineGrassmannian.minorBoundedLatticeSubfunctor_le`,
   `TauCeti.AffineGrassmannian.mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor_of_isReduced`:
   the comparison with `Gr_{≤μ}`.
-* `TauCeti.AffineGrassmannian.diagonal_mem_schubertLatticeSubfunctor_iff`: the lattice
-  `diag(X^ν) A⟦X⟧ⁿ` lies in `Gr_{≤μ}` exactly when `ν` is majorized by `μ`.
 
 ## References
 
@@ -239,27 +237,6 @@ theorem minorBoundedLatticeSubfunctor_le :
     mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor_of_field.mp <|
       (minorBoundedLatticeSubfunctor R n μ).map f hΛ
 
-/-- The lattice `diag(X^ν) A⟦X⟧ⁿ` lies in `Gr_{≤μ}` if `ν` is majorized by `μ`. -/
-theorem diagonal_mem_schubertLatticeSubfunctor (h : Majorizes ν μ) :
-    diagonal ν (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : A⟦X⟧)) ∈
-      (schubertLatticeSubfunctor R n μ).obj A :=
-  minorBoundedLatticeSubfunctor_le _ (diagonal_mem_minorBoundedLatticeSubfunctor h)
-
-/-- Over a nontrivial ring, the lattice `diag(X^ν) A⟦X⟧ⁿ` lies in `Gr_{≤μ}` exactly when `ν` is
-majorized by `μ`. -/
-@[simp]
-theorem diagonal_mem_schubertLatticeSubfunctor_iff [Nontrivial A] :
-    diagonal ν (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : A⟦X⟧)) ∈
-      (schubertLatticeSubfunctor R n μ).obj A ↔ Majorizes ν μ := by
-  refine ⟨fun h ↦ ?_, diagonal_mem_schubertLatticeSubfunctor⟩
-  obtain ⟨M, hM⟩ := Ideal.exists_maximal A
-  let := Ideal.Quotient.field M
-  let φ : A ⟶ .of R (A ⧸ M) := CommAlgCat.ofHom (Ideal.Quotient.mkₐ R M)
-  rw [← mem_schubertLatticeSubfunctor_iff_majorizes
-    (diagonal_mem_schubertCellLatticeSubfunctor (R := R) ν (.of R (A ⧸ M))),
-    ← latticeMap_diagonal n φ]
-  exact (schubertLatticeSubfunctor R n μ).map φ h
-
 /-- Over a reduced ring, the bound on the minors of a lattice can be checked on fields. -/
 private theorem det_mem_lattice_of_forall_field [IsReduced A]
     (h : ∀ {K : Type u} [Field K] [Algebra R K] (φ : A ⟶ .of R K),
@@ -273,8 +250,9 @@ private theorem det_mem_lattice_of_forall_field [IsReduced A]
   let φ : A ⟶ .of R P.ResidueField := CommAlgCat.ofHom (IsScalarTower.toAlgHom R A P.ResidueField)
   have h := LaurentSeries.mem_lattice_iff.mp
     ((h φ).1 r m hm f _ fun a ↦ mapRingHom_mem_latticeMap n φ (hv a)) l hl
-  have hdet := RingHom.map_det (HahnSeries.mapRingHom (Γ := ℤ) φ.hom.toRingHom)
-    (of fun a b ↦ v a (f b))
+  have hdet : HahnSeries.mapRingHom φ.hom.toRingHom (of fun a b ↦ v a (f b)).det =
+      (of fun a b ↦ HahnSeries.mapRingHom φ.hom.toRingHom (v a (f b))).det :=
+    (RingHom.map_det _ _).trans (congrArg det (by ext; simp))
   have hc := (congrArg (HahnSeries.coeff · l) hdet).trans h
   simpa [φ] using hc
 
