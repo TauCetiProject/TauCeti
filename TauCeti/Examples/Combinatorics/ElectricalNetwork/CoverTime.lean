@@ -58,7 +58,7 @@ bounds through mean hitting times, `t_min H_(n - 1) ≤ E_x τ_cov ≤ t_hit H_(
 * *Complete graphs with loops.* With a loop of conductance `ℓ` at every vertex,
   `E_a τ_b = n - 1 + ℓ` and `E_x τ_cov = (n - 1 + ℓ) H_(n - 1)`. For `ℓ = 1` the walk moves to a
   uniformly random vertex at each step, and `E_x τ_cov = n H_(n - 1)` is the coupon collector's
-  mean time; for `n = 4` it is `22/3`.
+  mean time to see all `n` coupons when the first one is already seen; for `n = 4` it is `22/3`.
 
 ## References
 
