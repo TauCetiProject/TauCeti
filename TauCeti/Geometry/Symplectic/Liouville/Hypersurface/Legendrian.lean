@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Contact.Legendrian.Normal
-public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Domain
+public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
+public import TauCeti.Geometry.Contact.Isotropic
+public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Liouville.Hypersurface.Basic
+public import TauCeti.Geometry.Symplectic.Liouville.Skeleton
 import TauCeti.Geometry.Contact.Legendrian.Neighborhood
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.SmoothEmbedding.PartialDiffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Slice
+import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Domain
 import TauCeti.Geometry.Symplectic.Liouville.Hypersurface.Contactization
 
 /-!
