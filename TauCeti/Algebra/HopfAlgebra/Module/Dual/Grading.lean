@@ -20,6 +20,8 @@ the action of an element of `H` on them from the action of its antipode on `M`. 
 need not be compatible with the grading. The pieces have the same description on the dual
 `BialgebraModule.LeftDual R H M hS`, on which `H` acts through the inverse of the antipode.
 
+The degrees lie in an additive group. Only `smul_mem_map_dual_piece` assumes it commutative.
+
 ## Main results
 
 * `TauCeti.BialgebraModule.mem_map_dual_piece_iff`: the piece of degree `n` consists of the
@@ -42,7 +44,7 @@ namespace TauCeti.BialgebraModule
 
 variable {R H M ι : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
   [AddCommMonoid M] [Module R M] [Module H M] [IsScalarTower R H M]
-  [DecidableEq ι] [AddCommGroup ι] {G : InternalGrading R M ι}
+  [DecidableEq ι] [AddGroup ι] {G : InternalGrading R M ι}
   {hG : {p | G.dualPiece p ≠ ⊥}.Finite}
 
 /-- A functional has degree `n` in the dual grading if and only if it vanishes on `M_p` for every
@@ -77,7 +79,8 @@ theorem smul_eq_smul_of_mem_map_dual_piece {n : ι} {a : H} {c : R}
 
 /-- If the antipode of `a` shifts the degrees of `M` by `d`, then `a` shifts the degrees of the dual
 grading by `d`. -/
-theorem smul_mem_map_dual_piece {n d : ι} {a : H}
+theorem smul_mem_map_dual_piece {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
+    {G : InternalGrading R M ι} {hG : {p | G.dualPiece p ≠ ⊥}.Finite} {n d : ι} {a : H}
     (ha : ∀ p, ∀ m ∈ G.piece p, HopfAlgebra.antipode R a • m ∈ G.piece (p + d))
     {φ : Dual R H M} (hφ : φ ∈ ((G.dual hG).map (dualEquiv R H M).symm).piece n) :
     a • φ ∈ ((G.dual hG).map (dualEquiv R H M).symm).piece (n + d) := by
