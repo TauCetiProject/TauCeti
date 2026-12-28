@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Surgery.Obstruction.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.BilinearForm.Prod
+import TauCeti.LinearAlgebra.BilinearForm.Modular
+import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.LinearAlgebra.QuadraticForm.Prod
 import Mathlib.LinearAlgebra.FreeModule.PID
 
@@ -22,53 +24,39 @@ preserves unimodularity.
 
 public section
 
-namespace TauCeti.EvenWallForm
+open TauCeti
 
-variable {q : ℕ} (F G : EvenWallForm q)
+variable {q : ℕ}
 
-/-- Unimodularity makes the intersection pairing perfect over the integers. -/
-instance : F.pairing.IsPerfPair := .of_bijective _ F.unimodular
-
-/-- Orthogonality for the signed intersection pairing is symmetric. -/
-theorem isRefl_pairing : F.pairing.IsRefl := by
-  intro x y h
-  rw [F.pairing_symmetry y x, h, mul_zero]
-
-/-- In odd middle dimension the integral pairing is alternating. -/
-theorem isAlt_pairing (hq : Odd q) : F.pairing.IsAlt := by
-  intro x
-  have h := F.pairing_symmetry x x
-  rw [hq.neg_one_pow] at h
-  omega
-
-/-- The refinement of a sum has the reduced integral pairing as cross term. -/
-theorem quadratic_add (x y : WallLattice F.rank) :
-    F.quadratic (x + y) = F.quadratic x + F.quadratic y + F.pairing x y := by
-  rw [QuadraticMap.map_add F.quadratic, F.polar_eq]
-
-/-- Every nonsingular surgery form on a finite free integral module has a representative
+/-- Every nonsingular surgery form on a finitely generated integral module has a representative
 in coordinates, with both the pairing and the refinement transported along the same basis. -/
-theorem exists_equiv {M : Type*} [AddCommGroup M] [Module.Free ℤ M] [Module.Finite ℤ M]
+theorem LinearMap.BilinForm.exists_evenWallForm_equiv {M : Type*} [AddCommGroup M]
+    [Module.Finite ℤ M]
     (B : LinearMap.BilinForm ℤ M) [B.IsPerfPair] (Q : QuadraticMap ℤ M (WallQuadraticValue q))
     (hs : ∀ x y, B x y = (-1 : ℤ) ^ q * B y x)
-    (hp : ∀ x y, QuadraticMap.polar Q x y = (B x y : WallQuadraticValue q))
- :
+    (hp : ∀ x y, QuadraticMap.polar Q x y = (B x y : WallQuadraticValue q)) :
     ∃ (K : EvenWallForm q) (e : WallLattice K.rank ≃ₗ[ℤ] M),
       (∀ x y, K.pairing x y = B (e x) (e y)) ∧ (∀ x, K.quadratic x = Q (e x)) := by
+  have : Module.IsReflexive ℤ M := .of_isPerfPair B
   let e := (Module.finBasis ℤ M).equivFun.symm
   refine ⟨⟨_, B.compl₁₂ e e, Q.comp e.toLinearMap, fun x y ↦ hs (e x) (e y), ?_,
     LinearMap.IsPerfPair.bijective_left _⟩, e, fun _ _ ↦ rfl, fun _ ↦ rfl⟩
   intro x y
   simpa [QuadraticMap.polar] using hp (e x) (e y)
 
+namespace TauCeti.EvenWallForm
+
+variable (F G : EvenWallForm q)
+
 /-- Any two forms have a representative of their orthogonal sum. -/
 theorem exists_sumIsometry : ∃ K, Nonempty (F.SumIsometry G K) := by
-  obtain ⟨K, e, he, he'⟩ := exists_equiv (q := q) (F.pairing.prod G.pairing)
-    (F.quadratic.prod G.quadratic)
-    (fun x y ↦ by
-      simp only [LinearMap.BilinForm.prod_apply, mul_add]
-      rw [F.pairing_symmetry x.1 y.1, G.pairing_symmetry x.2 y.2])
-    (fun x y ↦ by simp [F.polar_eq, G.polar_eq])
+  obtain ⟨K, e, he, he'⟩ :=
+    (F.pairing.prod G.pairing).exists_evenWallForm_equiv (q := q)
+      (F.quadratic.prod G.quadratic)
+      (fun x y ↦ by
+        simp only [LinearMap.BilinForm.prod_apply, mul_add]
+        rw [F.pairing_symmetry x.1 y.1, G.pairing_symmetry x.2 y.2])
+      (fun x y ↦ by simp [F.polar_eq, G.polar_eq])
   exact ⟨K, ⟨⟨e.symm, fun x y ↦ by simp [he], fun x ↦ by simp [he']⟩⟩⟩
 
 private theorem exists_restriction (S : Submodule ℤ (WallLattice F.rank))
@@ -77,7 +65,7 @@ private theorem exists_restriction (S : Submodule ℤ (WallLattice F.rank))
       (∀ x y, K.pairing x y = F.pairing (e x) (e y)) ∧
       (∀ x, K.quadratic x = F.quadratic (e x)) := by
   have := F.pairing.isPerfPair_restrict_of_isCompl_orthogonal S hc
-  exact exists_equiv (F.pairing.restrict S) (F.quadratic.comp S.subtype)
+  exact (F.pairing.restrict S).exists_evenWallForm_equiv (F.quadratic.comp S.subtype)
     (fun x y ↦ F.pairing_symmetry x y) (fun x y ↦ F.polar_eq x y)
 
 /-- Splitting off a direct orthogonal summand gives an integral sum isometry, with the
@@ -102,6 +90,38 @@ theorem exists_sumIsometry_of_isCompl (S : Submodule ℤ (WallLattice F.rank))
     simp [he, hd, h, h']
   · intro x
     simp [F.quadratic_add, he', hd', h]
+
+/-- An integral hyperbolic pair splits off a hyperbolic plane as a surgery form. -/
+theorem exists_sumIsometry_of_hyperbolicPair {u v : WallLattice F.rank}
+    (huv : F.pairing u v = 1) (hu : F.quadratic u = 0) (hv : F.quadratic v = 0) :
+    ∃ H K : EvenWallForm q, H.IsHyperbolicPlane ∧ Nonempty (H.SumIsometry K F) := by
+  have huu := F.pairing_self_eq_zero_of_quadratic_eq_zero hu
+  have hvv := F.pairing_self_eq_zero_of_quadratic_eq_zero hv
+  have hvu : F.pairing v u = (-1 : ℤ) ^ q := by rw [F.pairing_symmetry, huv, mul_one]
+  let A := !![(0 : ℤ), 1; (-1) ^ q, 0]
+  have hA : ∀ i j, F.pairing (![u, v] i) (![u, v] j) = 1 * A i j := by
+    intro i j
+    fin_cases i <;> fin_cases j <;> simp [A, huu, hvv, huv, hvu]
+  have hd : IsUnit A.det := by
+    simpa [A, Matrix.det_fin_two] using (isUnit_neg_one.pow q : IsUnit ((-1 : ℤ) ^ q))
+  have li := LinearMap.BilinForm.linearIndependent_of_isUnit_det (one_mem _) hA hd
+  let S := Submodule.span ℤ (Set.range ![u, v])
+  have hc : IsCompl S (F.pairing.orthogonal S) :=
+    (LinearMap.BilinForm.isModular_restrict_span_range (one_mem _) hA hd).isCompl_orthogonal
+      (one_mem _) (fun _ _ ↦ one_dvd _)
+  obtain ⟨H, K, e, he, he', hsum⟩ := F.exists_sumIsometry_of_isCompl S hc
+  let b := (Module.Basis.span li).equivFun.symm
+  have hb (x : WallLattice 2) : (b x : WallLattice F.rank) = x 0 • u + x 1 • v := by
+    simp [b, Module.Basis.equivFun_symm_apply, Fin.sum_univ_two, Module.Basis.span_apply]
+  refine ⟨H, K, H.isHyperbolicPlane_iff.mpr ⟨b.trans e.symm, ?_, ?_⟩, hsum⟩
+  · intro x y
+    simp only [LinearEquiv.trans_apply, he, LinearEquiv.apply_symm_apply, hb, map_add,
+      map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, huu, hvv, huv, hvu]
+    ring
+  · intro x
+    simp only [LinearEquiv.trans_apply, he', LinearEquiv.apply_symm_apply, hb,
+      QuadraticMap.apply_smul_add_smul, hu, hv, F.polar_eq, huv]
+    simp [zsmul_eq_mul]
 
 /-- The rank of an orthogonal sum is the sum of the ranks. -/
 theorem SumIsometry.rank_eq {F G K : EvenWallForm q} (e : F.SumIsometry G K) :

@@ -32,14 +32,6 @@ namespace TauCeti
 
 variable {q : ℕ}
 
-/-- In odd middle dimension, reduction loses no quadratic values. -/
-theorem WallQuadraticValue.modTwo_injective (hq : Odd q) :
-    Function.Injective (modTwo q) := by
-  let e : WallQuadraticValue q ≃+* ZMod 2 :=
-    ZMod.ringEquivCongr (by split <;> grind [Nat.not_even_iff_odd])
-  rw [Subsingleton.elim (modTwo q) e.toRingHom]
-  exact e.injective
-
 namespace EvenWallForm
 
 variable (F : EvenWallForm q)
@@ -90,34 +82,6 @@ theorem exists_hyperbolicPair_of_arf_eq_zero (hq : Odd q) (hr : 0 < F.rank)
   · rw [QuadraticMap.apply_sub_smul_of_apply_eq_zero hv, F.polar_eq, hwv]
     simp [zsmul_eq_mul, ha]
 
-/-- An integral hyperbolic pair splits off a hyperbolic plane as a surgery form. -/
-theorem exists_sumIsometry_of_hyperbolicPair (hq : Odd q) {u v : WallLattice F.rank}
-    (huv : F.pairing u v = 1) (hu : F.quadratic u = 0) (hv : F.quadratic v = 0) :
-    ∃ H K : EvenWallForm q, H.IsHyperbolicPlane ∧ Nonempty (H.SumIsometry K F) := by
-  have alt := F.isAlt_pairing hq
-  have hunit : IsUnit (F.pairing u v) := huv.symm ▸ isUnit_one
-  have li := alt.linearIndependent_pair_of_mem_nonZeroDivisors hunit.mem_nonZeroDivisors
-  let S := Submodule.span ℤ (Set.range ![u, v])
-  have hc : IsCompl S (F.pairing.orthogonal S) := by
-    unfold S
-    rw [Matrix.range_cons_cons_empty]
-    exact alt.isCompl_span_pair_orthogonal_of_isUnit hunit
-  obtain ⟨H, K, e, he, he', hsum⟩ := F.exists_sumIsometry_of_isCompl S hc
-  let b := (Module.Basis.span li).equivFun.symm
-  have hb (x : WallLattice 2) : (b x : WallLattice F.rank) = x 0 • u + x 1 • v := by
-    simp [b, Module.Basis.equivFun_symm_apply, Fin.sum_univ_two, Module.Basis.span_apply]
-  refine ⟨H, K, H.isHyperbolicPlane_iff.mpr ⟨b.trans e.symm, ?_, ?_⟩, hsum⟩
-  · intro x y
-    have hvu : F.pairing v u = -1 := by rw [← alt.neg_eq, huv]
-    simp only [LinearEquiv.trans_apply, he, LinearEquiv.apply_symm_apply, hb, map_add,
-      map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, alt.self_eq_zero,
-      huv, hvu, hq.neg_one_pow]
-    ring
-  · intro x
-    simp only [LinearEquiv.trans_apply, he', LinearEquiv.apply_symm_apply, hb,
-      QuadraticMap.apply_smul_add_smul, hu, hv, F.polar_eq, huv]
-    simp [zsmul_eq_mul]
-
 end EvenWallForm
 
 namespace EvenWallGroup
@@ -134,7 +98,7 @@ theorem of_eq_zero_iff_arf_eq_zero (hq : Odd q) (F : EvenWallForm q) :
   · exact F.of_eq_zero_of_rank_eq_zero hr
   obtain ⟨u, v, huv, hu, hv⟩ := F.exists_hyperbolicPair_of_arf_eq_zero hq
     (Nat.pos_of_ne_zero hr) ha
-  obtain ⟨H, K, hH, ⟨e⟩⟩ := F.exists_sumIsometry_of_hyperbolicPair hq huv hu hv
+  obtain ⟨H, K, hH, ⟨e⟩⟩ := F.exists_sumIsometry_of_hyperbolicPair huv hu hv
   have := e.rank_eq
   have he : of F = of K := by
     rw [of_eq_add_of_sumIsometry e, of_eq_zero_of_isHyperbolicPlane hH, zero_add]
@@ -150,8 +114,8 @@ decreasing_by
 private theorem of_add_of_eq_zero (hq : Odd q) {F G : EvenWallForm q}
     (h : F.modTwo.arf = G.modTwo.arf) : of F + of G = 0 := by
   obtain ⟨K, ⟨e⟩⟩ := F.exists_sumIsometry G
-  rw [← of_eq_add_of_sumIsometry e, of_eq_zero_iff_arf_eq_zero hq, ← arf_of,
-    of_eq_add_of_sumIsometry e, map_add, arf_of, arf_of, h, CharTwo.add_self_eq_zero]
+  rw [← of_eq_add_of_sumIsometry e, of_eq_zero_iff_arf_eq_zero hq]
+  simp [e.arf_modTwo, h, CharTwo.add_self_eq_zero]
 
 /-- In odd middle dimension the Arf invariant distinguishes all classes, including
 formal differences of generators. -/

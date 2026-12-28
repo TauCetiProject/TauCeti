@@ -28,6 +28,7 @@ lattice reach the orthogonal group of its reduction modulo two.
 
 ## Main declarations
 
+* `QuadraticMap.descendModTwo` descends a quadratic map already valued in `ZMod 2`.
 * `QuadraticForm.reduceModTwo Q`: the reduction `Q₂` of `Q` modulo two, characterized by
   `QuadraticForm.reduceModTwo_mk`.
 * `QuadraticForm.polar_reduceModTwo_mk`: the polar form of `Q₂` is the polar form of `Q` modulo
@@ -45,40 +46,44 @@ public section
 
 open scoped Pointwise
 
-namespace QuadraticForm
+namespace QuadraticMap
 
-variable {M : Type*} [AddCommGroup M] (Q : QuadraticForm ℤ M)
+variable {M : Type*} [AddCommGroup M] (Q : QuadraticMap ℤ M (ZMod 2))
 
-/-- The integral form `Q` with its values reduced modulo two, before passing to `M ⧸ 2M`. -/
-private noncomputable def castModTwo : QuadraticMap ℤ M (ZMod 2) :=
-  (Int.castAddHom (ZMod 2)).toIntLinearMap.compQuadraticMap Q
-
-/-- Twice every vector lies in the radical of `Q` modulo two, so `Q` modulo two descends to
-`M ⧸ 2M`. -/
-private theorem smul_top_le_radical_castModTwo :
-    (2 : ℤ) • (⊤ : Submodule ℤ M) ≤ (castModTwo Q).radical := by
+/-- Twice every vector lies in the radical of a quadratic map with values in `ZMod 2`. -/
+theorem two_smul_top_le_radical : (2 : ℤ) • (⊤ : Submodule ℤ M) ≤ Q.radical := by
   intro z hz
   obtain ⟨w, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hz
   refine ⟨?_, LinearMap.ext fun y ↦ ?_⟩
-  · simp only [castModTwo, LinearMap.compQuadraticMap_apply, QuadraticMap.map_smul]
-    rw [mul_smul, CharTwo.two_zsmul]
-  · simp only [castModTwo, QuadraticMap.polarBilin_apply_apply, LinearMap.zero_apply,
-      QuadraticMap.polar_smul_left, CharTwo.two_zsmul]
+  · rw [Q.map_smul, mul_smul, CharTwo.two_zsmul]
+  · simp only [polarBilin_apply_apply, LinearMap.zero_apply, polar_smul_left, CharTwo.two_zsmul]
 
-/-- `Q` modulo two as a `ℤ`-quadratic map on `M ⧸ 2M`. -/
-private noncomputable def liftModTwo : QuadraticMap ℤ (QuotSMulTop (2 : ℤ) M) (ZMod 2) :=
-  (castModTwo Q).lift _ (smul_top_le_radical_castModTwo Q)
-
-/-- **The reduction of an integral quadratic form modulo two**: the quadratic form
-`x mod 2 ↦ Q x mod 2` over `ZMod 2` on `M ⧸ 2M`. -/
-noncomputable def reduceModTwo : QuadraticForm (ZMod 2) (QuotSMulTop (2 : ℤ) M) :=
-  QuadraticMap.ofPolar (liftModTwo Q)
+/-- Descend a mod-two valued quadratic map to a quadratic form over `ZMod 2` on `M ⧸ 2M`. -/
+noncomputable def descendModTwo : QuadraticForm (ZMod 2) (QuotSMulTop (2 : ℤ) M) :=
+  let R := Q.lift _ Q.two_smul_top_le_radical
+  QuadraticMap.ofPolar R
     (fun a x ↦ by
       obtain ⟨k, rfl⟩ := ZMod.intCast_surjective a
       rw [Int.cast_smul_eq_zsmul, QuadraticMap.map_smul, smul_eq_mul, zsmul_eq_mul, Int.cast_mul])
     (QuadraticMap.polar_add_left _) fun a x y ↦ by
       obtain ⟨k, rfl⟩ := ZMod.intCast_surjective a
       rw [Int.cast_smul_eq_zsmul, QuadraticMap.polar_smul_left, smul_eq_mul, zsmul_eq_mul]
+
+/-- The descended form agrees with the original map on representatives. -/
+@[simp]
+theorem descendModTwo_mk (x : M) :
+    Q.descendModTwo (Submodule.Quotient.mk x) = Q x := (rfl)
+
+end QuadraticMap
+
+namespace QuadraticForm
+
+variable {M : Type*} [AddCommGroup M] (Q : QuadraticForm ℤ M)
+
+/-- **The reduction of an integral quadratic form modulo two**: the quadratic form
+`x mod 2 ↦ Q x mod 2` over `ZMod 2` on `M ⧸ 2M`. -/
+noncomputable def reduceModTwo : QuadraticForm (ZMod 2) (QuotSMulTop (2 : ℤ) M) :=
+  ((Int.castAddHom (ZMod 2)).toIntLinearMap.compQuadraticMap Q).descendModTwo
 
 /-- The reduction of `Q` modulo two takes the value `Q x mod 2` at the class of `x`. -/
 @[simp]

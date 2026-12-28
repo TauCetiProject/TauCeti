@@ -12,8 +12,10 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
 public import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 import TauCeti.Data.ZMod.Two
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
-import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
+import TauCeti.LinearAlgebra.PerfectPairing.ModN
+import TauCeti.RingTheory.Length
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.ModTwo
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import Mathlib.Algebra.CharP.Two
 
@@ -25,8 +27,8 @@ nonsingular quadratic form over the field of two elements. For odd middle dimens
 the refinement already takes values in this field, so reducing the integral pairing
 alone would lose the information distinguishing the two binary forms.
 
-The descent adapts the radical quotient construction of
-`TauCeti.LinearAlgebra.QuadraticForm.ModTwo` to sign-dependent refinement values.
+After reducing the refinement values, we use `QuadraticMap.descendModTwo` from
+`TauCeti.LinearAlgebra.QuadraticForm.ModTwo` to pass to the quotient lattice.
 We use the Arf invariant of `TauCeti.LinearAlgebra.QuadraticForm.Arf.Basic` and check
 all three relations in the additive presentation. See C. T. C. Wall, *Surgery on
 Compact Manifolds*, §§5 and 13A.
@@ -44,33 +46,29 @@ namespace TauCeti
 def WallQuadraticValue.modTwo (q : ℕ) : WallQuadraticValue q →+* ZMod 2 :=
   ZMod.castHom (by split <;> simp) _
 
+/-- In odd middle dimension, reduction loses no quadratic values. -/
+theorem WallQuadraticValue.modTwo_injective {q : ℕ} (hq : Odd q) :
+    Function.Injective (modTwo q) := by
+  let e : WallQuadraticValue q ≃+* ZMod 2 :=
+    ZMod.ringEquivCongr (by split <;> grind [Nat.not_even_iff_odd])
+  rw [Subsingleton.elim (modTwo q) e.toRingHom]
+  exact e.injective
+
 namespace EvenWallForm
 
 variable {q : ℕ} (F : EvenWallForm q)
 
 /-- The quadratic refinement on the lattice modulo two. In contrast to the reduction
 of an integer-valued quadratic form, the starting refinement may itself be mod two. -/
-def modTwo : QuadraticForm (ZMod 2) (QuotSMulTop (2 : ℤ) (WallLattice F.rank)) := by
-  let Q := (WallQuadraticValue.modTwo q).toAddMonoidHom.toIntLinearMap.compQuadraticMap F.quadratic
-  have h : (2 : ℤ) • (⊤ : Submodule ℤ (WallLattice F.rank)) ≤ Q.radical := by
-    intro x hx
-    obtain ⟨y, rfl⟩ := Submodule.mem_smul_top_iff_exists.mp hx
-    refine ⟨?_, LinearMap.ext fun z ↦ ?_⟩
-    · rw [Q.map_smul, mul_smul, CharTwo.two_zsmul]
-    · simp only [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_smul_left,
-        CharTwo.two_zsmul, LinearMap.zero_apply]
-  let R := Q.lift _ h
-  refine QuadraticMap.ofPolar R ?_ (QuadraticMap.polar_add_left R) ?_
-  · intro a x
-    rcases ZMod.eq_zero_or_eq_one a with rfl | rfl <;> simp
-  · intro a x y
-    rcases ZMod.eq_zero_or_eq_one a with rfl | rfl <;> simp
+def modTwo : QuadraticForm (ZMod 2) (QuotSMulTop (2 : ℤ) (WallLattice F.rank)) :=
+  ((WallQuadraticValue.modTwo q).toAddMonoidHom.toIntLinearMap.compQuadraticMap
+    F.quadratic).descendModTwo
 
 /-- The value on a residue class is the reduction of the chosen refinement. -/
 @[simp]
 theorem modTwo_mk (x : WallLattice F.rank) :
     F.modTwo (Submodule.Quotient.mk x) = WallQuadraticValue.modTwo q (F.quadratic x) :=
-  (rfl)
+  QuadraticMap.descendModTwo_mk _ x
 
 /-- The polar pairing on residue classes is the integral pairing modulo two. -/
 @[simp]
@@ -82,19 +80,17 @@ theorem polar_modTwo_mk (x y : WallLattice F.rank) :
 
 /-- The polar pairing remains nonsingular modulo two, including in rank zero. -/
 theorem nondegenerate_polarBilin_modTwo : F.modTwo.polarBilin.Nondegenerate := by
-  rw [LinearMap.IsRefl.nondegenerate_iff_separatingRight (B := F.modTwo.polarBilin)
+  rw [LinearMap.IsRefl.nondegenerate_iff_separatingLeft (B := F.modTwo.polarBilin)
     (QuadraticMap.isSymm_polarBilin _).isRefl]
   intro c hc
   induction c using Submodule.Quotient.induction_on with
   | _ x =>
-    have hx (i : Fin F.rank) : (2 : ℤ) ∣ x i := by
-      obtain ⟨y, hy⟩ := F.unimodular.2 (LinearMap.proj i)
-      have h := hc (Submodule.Quotient.mk y)
-      rw [QuadraticMap.polarBilin_apply_apply, polar_modTwo_mk, hy, LinearMap.proj_apply] at h
-      exact_mod_cast (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp h
-    choose z hz using hx
-    rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_smul_top_iff_exists]
-    exact ⟨z, funext fun i ↦ (hz i).symm⟩
+    rw [Submodule.Quotient.mk_eq_zero, ← range_lsmul_eq_smul_top, ← Submodule.Quotient.mk_eq_zero]
+    apply ModN.injective_pairing (n := 2) F.unimodular
+    rw [map_zero]
+    refine AddMonoidHom.ext fun y ↦ ?_
+    rw [ModN.pairing_mk_apply, ← polar_modTwo_mk]
+    exact hc (Submodule.Quotient.mk y)
 
 /-- Recognize the reduction in any system of mod-two coordinates. A surjective additive
 map respecting quadratic values induces an isometry, since the reduction is nonsingular. -/
@@ -103,25 +99,20 @@ theorem equivalent_modTwo_of_surjective {V : Type*} [AddCommGroup V] [Module (ZM
     (hp : Function.Surjective p)
     (h : ∀ x, Q (p x) = WallQuadraticValue.modTwo q (F.quadratic x)) :
     F.modTwo.Equivalent Q := by
-  obtain ⟨f, hf⟩ : ∃ f : QuotSMulTop (2 : ℤ) (WallLattice F.rank) →ₗ[ZMod 2] V,
-      ∀ x, f (Submodule.Quotient.mk x) = p x := by
-    let S := (2 : ℤ) • (⊤ : Submodule ℤ (WallLattice F.rank))
-    have hS : S ≤ LinearMap.ker p := by
-      intro x hx
-      obtain ⟨y, rfl⟩ := Submodule.mem_smul_top_iff_exists.mp hx
-      rw [LinearMap.mem_ker, map_smul, ← Int.cast_smul_eq_zsmul (ZMod 2),
-        show ((2 : ℤ) : ZMod 2) = 0 by decide, zero_smul]
-    exact ⟨(S.liftQ p hS).toAddMonoidHom.toZModLinearMap 2, Submodule.liftQ_apply S p (h := hS)⟩
+  have hV : Module.IsTorsionBy ℤ V 2 := by
+    intro v
+    simpa only [two_zsmul, two_nsmul] using ZModModule.char_nsmul_eq_zero 2 v
+  let g := hV.quotSMulTopEquiv.toLinearMap.comp (QuotSMulTop.map 2 p)
+  let f := g.toAddMonoidHom.toZModLinearMap 2
   have he (c) : Q (f c) = F.modTwo c := by
     induction c using Submodule.Quotient.induction_on with
-    | _ x => rw [hf, h, modTwo_mk]
+    | _ x => simp [f, g, h]
   let e : F.modTwo.Isometry Q := { f with map_app' := he }
   have hnd := QuadraticMap.nondegenerate_of_nondegenerate_polarBilin
     F.nondegenerate_polarBilin_modTwo
   have hi : Function.Injective f := e.injective_of_radical_eq_bot hnd.radical_eq_bot
-  have hs : Function.Surjective f := fun v ↦ by
-    obtain ⟨x, rfl⟩ := hp v
-    exact ⟨_, hf x⟩
+  have hs : Function.Surjective f :=
+    hV.quotSMulTopEquiv.surjective.comp (QuotSMulTop.map_surjective 2 hp)
   exact ⟨{ LinearEquiv.ofBijective f ⟨hi, hs⟩ with map_app' := he }⟩
 
 variable {F} {G K : EvenWallForm q}
@@ -145,19 +136,23 @@ theorem SumIsometry.equivalent_modTwo (e : F.SumIsometry G K) :
     ((S.mkQ_surjective.prodMap T.mkQ_surjective).comp e.toLinearEquiv.symm.surjective) ?_
   intro x
   obtain ⟨y, rfl⟩ := e.toLinearEquiv.surjective x
-  simp [Submodule.mkQ_apply, e.quadratic_eq]
+  simp [Submodule.mkQ_apply]
+
+/-- The Arf invariant of the reduction is additive under integral orthogonal sums. -/
+theorem SumIsometry.arf_modTwo (e : F.SumIsometry G K) :
+    K.modTwo.arf = F.modTwo.arf + G.modTwo.arf :=
+  e.equivalent_modTwo.arf_eq.trans
+    (QuadraticMap.arf_prod F.nondegenerate_polarBilin_modTwo G.nondegenerate_polarBilin_modTwo)
 
 /-- The Arf invariant of the reduction in binary coordinates. -/
-theorem arf_modTwo_of_binary (e : WallLattice 2 ≃ₗ[ℤ] WallLattice F.rank) (a b : ZMod 2)
+theorem arf_modTwo_of_binary (F : EvenWallForm q)
+    (e : WallLattice 2 ≃ₗ[ℤ] WallLattice F.rank) (a b : ZMod 2)
     (h : ∀ x, WallQuadraticValue.modTwo q (F.quadratic (e x)) =
       a * (x 0 : ZMod 2) ^ 2 + x 0 * x 1 + b * (x 1 : ZMod 2) ^ 2) :
     F.modTwo.arf = a * b := by
   let p : WallLattice 2 →ₗ[ℤ] (Fin 2 → ZMod 2) :=
-    LinearMap.pi fun i ↦ (Int.castAddHom (ZMod 2)).toIntLinearMap.comp (LinearMap.proj i)
-  have hp : Function.Surjective p := by
-    intro x
-    choose y hy using fun i ↦ ZMod.intCast_surjective (x i)
-    exact ⟨y, funext hy⟩
+    (Int.castAddHom (ZMod 2)).toIntLinearMap.compLeft (Fin 2)
+  have hp : Function.Surjective p := ZMod.intCast_surjective.comp_left
   rw [← arf_binaryQuadraticForm]
   refine (F.equivalent_modTwo_of_surjective _ (p.comp e.symm.toLinearMap)
     (hp.comp e.symm.surjective) ?_).arf_eq
@@ -168,7 +163,7 @@ theorem arf_modTwo_of_binary (e : WallLattice 2 ≃ₗ[ℤ] WallLattice F.rank) 
 /-- A hyperbolic plane reduces to a form of Arf invariant zero. -/
 theorem IsHyperbolicPlane.arf_modTwo (h : F.IsHyperbolicPlane) : F.modTwo.arf = 0 := by
   obtain ⟨e, -, he⟩ := F.isHyperbolicPlane_iff.mp h
-  simpa using arf_modTwo_of_binary e 0 0 (F := F) (fun x ↦ by simp [he])
+  simpa using F.arf_modTwo_of_binary e 0 0 (fun x ↦ by simp [he])
 
 /-- The integral symplectic plane with refinement `a x² + xy + b y²` modulo two.
 The parameters give the refinements of the two coordinate vectors. -/
@@ -200,7 +195,7 @@ theorem isHyperbolicPlane_binary_zero (hq : Odd q) : (binary hq 0 0).IsHyperboli
 @[simp]
 theorem arf_modTwo_binary (hq : Odd q) (a b : ℤ) :
     (binary hq a b).modTwo.arf = (a : ZMod 2) * b := by
-  refine arf_modTwo_of_binary (LinearEquiv.refl ℤ _) _ _ ?_
+  refine (binary hq a b).arf_modTwo_of_binary (LinearEquiv.refl ℤ _) _ _ ?_
   intro x
   simp
 
@@ -213,8 +208,7 @@ retains the given mod-two quadratic refinement. -/
 def arf (q : ℕ) : EvenWallGroup q →+ ZMod 2 :=
   lift (fun F ↦ F.modTwo.arf)
     (fun e ↦ e.equivalent_modTwo.arf_eq)
-    (fun {F G _} e ↦ e.equivalent_modTwo.arf_eq.trans
-      (QuadraticMap.arf_prod F.nondegenerate_polarBilin_modTwo G.nondegenerate_polarBilin_modTwo))
+    (fun e ↦ e.arf_modTwo)
     (fun h ↦ h.arf_modTwo)
 
 /-- The Arf homomorphism evaluates on a form by reducing the lattice modulo two. -/

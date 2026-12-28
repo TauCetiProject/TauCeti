@@ -7,6 +7,8 @@ module
 
 public import Mathlib.GroupTheory.FreeAbelianGroup
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.CharP.Two
 
@@ -74,6 +76,34 @@ theorem diagonal (x : WallLattice F.rank) :
   · have := WallQuadraticValue.charP_two h
     simp [CharTwo.neg_one_eq_one]
 
+/-- Unimodularity makes the intersection pairing perfect over the integers. -/
+instance : F.pairing.IsPerfPair := .of_bijective _ F.unimodular
+
+/-- Orthogonality for the signed intersection pairing is symmetric. -/
+theorem isRefl_pairing : F.pairing.IsRefl := by
+  intro x y h
+  rw [F.pairing_symmetry y x, h, mul_zero]
+
+/-- In odd middle dimension the integral pairing is alternating. -/
+theorem isAlt_pairing (hq : Odd q) : F.pairing.IsAlt := by
+  intro x
+  have h := F.pairing_symmetry x x
+  rw [hq.neg_one_pow] at h
+  omega
+
+/-- A vector with vanishing refinement has zero integral self-pairing for either sign. -/
+theorem pairing_self_eq_zero_of_quadratic_eq_zero {x : WallLattice F.rank}
+    (hx : F.quadratic x = 0) : F.pairing x x = 0 := by
+  rcases Nat.even_or_odd q with hq | hq
+  · have h : (F.pairing x x : WallQuadraticValue q) = 0 := by simp [F.diagonal, hx]
+    simpa [WallQuadraticValue, hq, ZMod.intCast_zmod_eq_zero_iff_dvd] using h
+  · exact (F.isAlt_pairing hq).self_eq_zero x
+
+/-- The refinement of a sum has the reduced integral pairing as cross term. -/
+theorem quadratic_add (x y : WallLattice F.rank) :
+    F.quadratic (x + y) = F.quadratic x + F.quadratic y + F.pairing x y := by
+  rw [QuadraticMap.map_add F.quadratic, F.polar_eq]
+
 /-- An isometry of the refinements that preserves the integral pairing. -/
 @[ext]
 structure Isometry where
@@ -81,6 +111,41 @@ structure Isometry where
   quadraticIsometry : F.quadratic.IsometryEquiv G.quadratic
   /-- Equality of integral pairings before reduction. -/
   pairing_eq : ∀ x y, G.pairing (quadraticIsometry x) (quadraticIsometry y) = F.pairing x y
+
+attribute [simp ↓] Isometry.pairing_eq
+
+namespace Isometry
+
+/-- The identity isometry of a surgery form. -/
+def refl : F.Isometry F :=
+  ⟨.refl _, fun _ _ ↦ rfl⟩
+
+@[simp]
+theorem refl_quadraticIsometry : (refl F).quadraticIsometry = .refl F.quadratic := (rfl)
+
+variable {F G K}
+
+/-- The inverse of an integral isometry. -/
+def symm (e : F.Isometry G) : G.Isometry F where
+  quadraticIsometry := e.quadraticIsometry.symm
+  pairing_eq x y := by
+    rw [← e.pairing_eq]
+    simp only [QuadraticMap.IsometryEquiv.apply_symm_apply]
+
+@[simp]
+theorem symm_quadraticIsometry (e : F.Isometry G) :
+    e.symm.quadraticIsometry = e.quadraticIsometry.symm := (rfl)
+
+/-- Compose integral isometries in the order they are applied. -/
+def trans (e : F.Isometry G) (f : G.Isometry K) : F.Isometry K where
+  quadraticIsometry := e.quadraticIsometry.trans f.quadraticIsometry
+  pairing_eq x y := (f.pairing_eq _ _).trans (e.pairing_eq x y)
+
+@[simp]
+theorem trans_quadraticIsometry (e : F.Isometry G) (f : G.Isometry K) :
+    (e.trans f).quadraticIsometry = e.quadraticIsometry.trans f.quadraticIsometry := (rfl)
+
+end Isometry
 
 /-- An identification of `K` with the orthogonal sum of `F` and `G`, without fixing a
 particular enumeration of the combined basis. -/
@@ -93,6 +158,8 @@ structure SumIsometry where
     F.pairing x.1 y.1 + G.pairing x.2 y.2
   /-- Orthogonal decomposition of the refinement. -/
   quadratic_eq : ∀ x, K.quadratic (toLinearEquiv x) = F.quadratic x.1 + G.quadratic x.2
+
+attribute [simp] SumIsometry.pairing_eq SumIsometry.quadratic_eq
 
 /-- A hyperbolic plane has a basis with vanishing refinements and mutual pairing one. -/
 def IsHyperbolicPlane : Prop :=
