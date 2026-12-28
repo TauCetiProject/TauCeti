@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Gluing effective descent data
@@ -417,7 +416,9 @@ private theorem actionMap_snd (V : J) :
 private theorem isPullback_actionMap (V : J) :
     IsPullback (actionMap Y g V) (pullback.snd p _) (pullback.snd p _)
       (ιGluedBaseChange Y g V).hom.left :=
-  (IsPullback.id_vert p).pullback_map_snd (by simp)
+  IsPullback.of_right
+    (by simpa using IsPullback.of_hasPullback p (((Over.pullback p).obj (Y V)).hom ≫ p))
+    (actionMap_snd Y g V) (IsPullback.of_hasPullback p _)
 
 private instance (V : J) : IsOpenImmersion (actionMap Y g V) :=
   MorphismProperty.of_isPullback (isPullback_actionMap Y g V).flip inferInstance

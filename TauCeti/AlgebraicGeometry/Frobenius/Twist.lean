@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
 public import TauCeti.AlgebraicGeometry.Frobenius.Relative
 
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
-
 /-!
 # Iterated Frobenius twists and the iterated relative Frobenius
 
@@ -253,8 +251,15 @@ variable {π p}
 Frobenius twist of `X ×_S T` over `T` is the base change of the `n`-th Frobenius twist
 `X^{(p^n)}` of `X` along `f`. -/
 theorem isPullback_iterateFrobeniusTwistMap (n : ℕ) (f : T ⟶ S) :
-    IsPullback (π.iterateFrobeniusTwistMap p hS n f) (pullback.snd _ _) (pullback.snd _ _) f :=
-  (IsPullback.of_hasPullback π f).flip.pullback_map_snd (iterateFrobenius_naturality _ hS f n)
+    IsPullback (π.iterateFrobeniusTwistMap p hS n f) (pullback.snd _ _) (pullback.snd _ _) f := by
+  refine IsPullback.of_right ?_ (by simp) (IsPullback.of_hasPullback π _)
+  -- the composite of the two squares is the composite of the pullback squares defining
+  -- `X ×_S T` and its `n`-th Frobenius twist, since `F_T^n ≫ f = f ≫ F_S^n`
+  have h := (IsPullback.of_hasPullback (pullback.snd π f)
+    (T.iterateFrobenius p (natCast_eq_zero_of_hom f hS) n)).paste_horiz
+      (IsPullback.of_hasPullback π f)
+  rw [iterateFrobenius_naturality _ hS f n] at h
+  simpa using h
 
 /-- The iterated relative Frobenius of the base change `X ×_S T` over `T`, followed by the
 projection to the `n`-th Frobenius twist of `X`, is the projection `X ×_S T ⟶ X` followed by the

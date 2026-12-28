@@ -11,8 +11,6 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Over
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Basic
 
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
-
 /-!
 # Base change of a cofiltered limit
 
@@ -329,8 +327,9 @@ theorem exists_pullbackMap_of_pullbackOver (P : MorphismProperty C)
   let m {T : C} (t : T ⟶ D.obj i) :=
     pullback.map t p t q (𝟙 T) g (𝟙 _) (by simp) (by simp [hg])
   have hsq {T : C} (t : T ⟶ D.obj i) :
-      IsPullback (m t) (pullback.snd t p) (pullback.snd t q) g :=
-    (IsPullback.id_vert t).pullback_map_snd (by simp [hg])
+      IsPullback (m t) (pullback.snd t p) (pullback.snd t q) g := by
+    refine IsPullback.of_right ?_ (by simp [m]) (IsPullback.of_hasPullback t q)
+    simpa [m, hg] using (IsPullback.of_hasPullback t p)
   have : IsIso (D.map (𝟙 i)) := by rw [D.map_id]; infer_instance
   let b := asIso (pullback.snd (D.map (𝟙 i)) q)
   have hs {T : C} (t : T ⟶ D.obj i)

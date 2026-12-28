@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 import Mathlib.RingTheory.Smooth.Fiber
 import TauCeti.AlgebraicGeometry.Fibers.Basic
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Smoothness along a fibre
@@ -216,8 +215,10 @@ theorem smooth_fiberToSpecResidueField_of_smooth_pullback_fromSpecStalk (f : X �
       (Spec.map (S.residue s)) (𝟙 S) (by simp) (by simp [Scheme.fromSpecResidueField]))
       (f.fiberToSpecResidueField s) (pullback.snd f (S.fromSpecStalk s))
       (Spec.map (S.residue s)) := by
-    rw [fiberToSpecResidueField]
-    exact (IsPullback.id_vert f).pullback_map_snd (by simp [Scheme.fromSpecResidueField])
+    refine .of_right (h₁₂ := pullback.fst _ _) ?_ (by simp [fiberToSpecResidueField])
+      (IsPullback.of_hasPullback _ _)
+    simpa [Scheme.fromSpecResidueField, fiberToSpecResidueField] using
+      IsPullback.of_hasPullback f (S.fromSpecResidueField s)
   exact MorphismProperty.of_isPullback H h
 
 /-- **Smoothness along a fibre is smoothness over the local ring.** Let `f` be flat, universally
