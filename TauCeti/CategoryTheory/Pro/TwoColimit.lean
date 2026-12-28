@@ -43,7 +43,8 @@ the pro-object, not on its presentation. For the constant diagram on `A` the cat
 * `TauCeti.Pro.TwoColimit.pullbackId`, `TauCeti.Pro.TwoColimit.pullbackComp`: its
   compatibility with identities and composition.
 * `TauCeti.Pro.TwoColimit.equivOfIso`: the equivalence induced by an isomorphism of pro-objects.
-* `TauCeti.Pro.TwoColimit.constEquiv`: the 2-colimit of a constant diagram.
+* `TauCeti.Pro.TwoColimit.constEquiv`: the 2-colimit of a constant diagram, whose inverse is
+  realized by every stage functor (`TauCeti.Pro.TwoColimit.ιIsoConstEquivInverse`).
 
 ## References
 
@@ -83,15 +84,6 @@ abbrev ι (F : I ⥤ C) (i : I) : Ψ.obj (op (F.obj i)) ⥤ TwoColimit Ψ F :=
 
 variable {Ψ}
 
-omit [IsCofiltered I] in
-/-- The transition functors of the 2-colimit, composed along a common earlier stage. -/
-private theorem toFunctor_comp_eq {F : I ⥤ C} {T : C} {i i' k : I} {g : F.obj i ⟶ T}
-    {g' : F.obj i' ⟶ T} {c : k ⟶ i} {c' : k ⟶ i'} (hc : F.map c ≫ g = F.map c' ≫ g') :
-    (Ψ.map g.op).toFunctor ⋙ (Ψ.map (F.map c).op).toFunctor =
-      (Ψ.map g'.op).toFunctor ⋙ (Ψ.map (F.map c').op).toFunctor := by
-  rw [← Cat.Hom.comp_toFunctor, ← Cat.Hom.comp_toFunctor, ← Ψ.map_comp, ← Ψ.map_comp, ← op_comp,
-    ← op_comp, hc]
-
 /-- The functor `Ψ T ⥤ TwoColimit Ψ F` given by a stage map `F.obj i ⟶ T`, through `Ψ` and the
 stage `i`. -/
 abbrev stageMapFunctor {F : I ⥤ C} {T : C} {i : I} (g : F.obj i ⟶ T) :
@@ -105,8 +97,13 @@ private def stageMapIsoOfEq {F : I ⥤ C} {T : C} {i i' k : I} (g : F.obj i ⟶ 
     stageMapFunctor (Ψ := Ψ) g ≅ stageMapFunctor g' :=
   isoWhiskerLeft _ (ιCompIso (F := (F.op ⋙ Ψ).toPseudofunctor') c.op).symm ≪≫
     (Functor.associator _ _ _).symm ≪≫
-      isoWhiskerRight (eqToIso (toFunctor_comp_eq hc)) (ι Ψ F k) ≪≫ Functor.associator _ _ _ ≪≫
-        isoWhiskerLeft _ (ιCompIso (F := (F.op ⋙ Ψ).toPseudofunctor') c'.op)
+      -- The functor of a composite in `Cat` is the composite functor (`Cat.Hom.comp_toFunctor`,
+      -- which holds by definition), so `Ψ.map_comp` gives equations of composite functors.
+      isoWhiskerRight (eqToIso (congrArg Cat.Hom.toFunctor
+        (by rw [← Ψ.map_comp, ← Ψ.map_comp, ← op_comp, ← op_comp, hc] :
+          Ψ.map g.op ≫ Ψ.map (F.map c).op = Ψ.map g'.op ≫ Ψ.map (F.map c').op))) (ι Ψ F k) ≪≫
+        Functor.associator _ _ _ ≪≫
+          isoWhiskerLeft _ (ιCompIso (F := (F.op ⋙ Ψ).toPseudofunctor') c'.op)
 
 /-- The components of `stageMapIsoOfEq` are canonical. -/
 private theorem isCanonical_stageMapIsoOfEq_hom_app {F : I ⥤ C} {T : C} {i i' k : I}
@@ -116,8 +113,9 @@ private theorem isCanonical_stageMapIsoOfEq_hom_app {F : I ⥤ C} {T : C} {i i' 
   -- The components of a composite of whiskered isomorphisms are, by definition, the composites
   -- of the components; those of the associators are identities.
   (isCanonical_ιCompIso_inv_app _ _).comp ((isCanonical_id _).comp
-    ((isCanonical_ι_map_eqToHom_app (K := F.op ⋙ Ψ) (j := op k) (h := toFunctor_comp_eq hc)
-      A).comp ((isCanonical_id _).comp (isCanonical_ιCompIso_hom_app _ _))))
+    ((isCanonical_ι_map_eqToHom_app (K := F.op ⋙ Ψ) (j := op k)
+      (h := by rw [← Ψ.map_comp, ← Ψ.map_comp, ← op_comp, ← op_comp, hc]) A).comp
+        ((isCanonical_id _).comp (isCanonical_ιCompIso_hom_app _ _))))
 
 /-- **Independence of the stage.** Two stage maps `g : F.obj i ⟶ T` and `g' : F.obj i' ⟶ T` that
 represent the same morphism `Pro.mk F ⟶ Pro.const.obj T` induce isomorphic functors
@@ -148,16 +146,12 @@ theorem isCanonical_ιIsoStageMapFunctor_hom_app (F : I ⥤ C) (i : I) (A : Ψ.o
   rw [ιIsoStageMapFunctor, eqToIso.hom, eqToHom_app]
   exact isCanonical_eqToHom _
 
-omit [IsCofiltered I] in
-private theorem toFunctor_comp_toFunctor {F : I ⥤ C} {T T' : C} {i : I} (g : F.obj i ⟶ T)
-    (t : T ⟶ T') :
-    (Ψ.map t.op).toFunctor ⋙ (Ψ.map g.op).toFunctor = (Ψ.map (g ≫ t).op).toFunctor := by
-  rw [op_comp, Ψ.map_comp, Cat.Hom.comp_toFunctor]
-
 /-- The functor given by a composite of a stage map and a map of targets. -/
 private def stageMapFunctorCompIso {F : I ⥤ C} {T T' : C} {i : I} (g : F.obj i ⟶ T) (t : T ⟶ T') :
     (Ψ.map t.op).toFunctor ⋙ stageMapFunctor (Ψ := Ψ) g ≅ stageMapFunctor (g ≫ t) :=
-  (Functor.associator _ _ _).symm ≪≫ isoWhiskerRight (eqToIso (toFunctor_comp_toFunctor g t)) _
+  -- As in `stageMapIsoOfEq`, `Ψ.map_comp` is an equation of composite functors.
+  (Functor.associator _ _ _).symm ≪≫
+    isoWhiskerRight (eqToIso (congrArg Cat.Hom.toFunctor (Ψ.map_comp t.op g.op).symm)) _
 
 /-- The components of `stageMapFunctorCompIso` are canonical. -/
 private theorem isCanonical_stageMapFunctorCompIso_hom_app {F : I ⥤ C} {T T' : C} {i : I}
@@ -165,7 +159,7 @@ private theorem isCanonical_stageMapFunctorCompIso_hom_app {F : I ⥤ C} {T T' :
     IsCanonical ((stageMapFunctorCompIso (Ψ := Ψ) g t).hom.app A) :=
   -- As in `isCanonical_stageMapIsoOfEq_hom_app`, the components are given by definition.
   (isCanonical_id _).comp (isCanonical_ι_map_eqToHom_app (K := F.op ⋙ Ψ) (j := op i)
-    (h := toFunctor_comp_toFunctor g t) A)
+    (h := congrArg Cat.Hom.toFunctor (Ψ.map_comp t.op g.op).symm) A)
 
 /-- The image under a functor given by a stage map of an identity of objects is canonical. -/
 theorem isCanonical_stageMapFunctor_map_eqToHom {F : I ⥤ C} {T : C} {i : I} (g : F.obj i ⟶ T)
@@ -285,9 +279,11 @@ private def ιCompPullbackCompIso (f : mk F ⟶ mk F') (f' : mk F' ⟶ mk F'') (
   (Functor.associator _ _ _).symm ≪≫ isoWhiskerRight (ιCompDescIso _ (op k)) _ ≪≫
     Functor.associator _ _ _ ≪≫ isoWhiskerLeft _ (ιCompDescIso _ _) ≪≫
       (Functor.associator _ _ _).symm ≪≫
-        isoWhiskerRight (eqToIso (toFunctor_comp_toFunctor _ _)) _ ≪≫
-          stageMapIso _ _ (by rw [const.map_comp, ← Category.assoc, π_comp_const_map_rep,
-            Category.assoc, π_comp_const_map_rep, π_comp_const_map_rep, Category.assoc])
+        isoWhiskerRight (eqToIso (congrArg Cat.Hom.toFunctor
+          (Ψ.map_comp (rep f' k).op (rep f (repStage f' k)).op).symm)) _ ≪≫
+          stageMapIso (rep f (repStage f' k) ≫ rep f' k) _ (by
+            rw [const.map_comp, ← Category.assoc, π_comp_const_map_rep, Category.assoc,
+              π_comp_const_map_rep, π_comp_const_map_rep, Category.assoc])
 
 private theorem isCanonical_ιCompPullbackCompIso_hom_app (f : mk F ⟶ mk F')
     (f' : mk F' ⟶ mk F'') (k : L) (A : Ψ.obj (op (F''.obj k))) :
@@ -297,7 +293,8 @@ private theorem isCanonical_ιCompPullbackCompIso_hom_app (f : mk F ⟶ mk F')
     ((isCanonical_pullback_map f (isCanonical_ιCompDescIso_hom_app _ _ _)).comp
       ((isCanonical_id _).comp ((isCanonical_ιCompDescIso_hom_app _ _ _).comp
       ((isCanonical_id _).comp ((isCanonical_ι_map_eqToHom_app (K := F.op ⋙ Ψ)
-        (j := op (repStage f (repStage f' k))) (h := toFunctor_comp_toFunctor _ _) A).comp
+        (j := op (repStage f (repStage f' k)))
+        (h := congrArg Cat.Hom.toFunctor (Ψ.map_comp _ _).symm) A).comp
           (isCanonical_stageMapIso_hom_app _ _ _ _))))))
 
 /-- Pullback along a composite is the composite of the pullbacks. -/
@@ -334,6 +331,12 @@ theorem isCanonical_pullbackComp_hom_app (f : mk F ⟶ mk F') (f' : mk F' ⟶ mk
 /-- Pullback along equal morphisms gives isomorphic functors. -/
 def pullbackCongr {f f' : mk F ⟶ mk F'} (h : f = f') : pullback Ψ f ≅ pullback Ψ f' :=
   eqToIso (congrArg (pullback Ψ) h)
+
+/-- The components of `TauCeti.Pro.TwoColimit.pullbackCongr` are canonical. -/
+theorem isCanonical_pullbackCongr_hom_app {f f' : mk F ⟶ mk F'} (h : f = f')
+    (X : TwoColimit Ψ F') : IsCanonical ((pullbackCongr (Ψ := Ψ) h).hom.app X) := by
+  rw [pullbackCongr, eqToIso.hom, eqToHom_app]
+  exact isCanonical_eqToHom _
 
 variable (Ψ) in
 /-- **Invariance under isomorphism.** An isomorphism `Pro.mk F ≅ Pro.mk F'` of pro-objects
@@ -382,7 +385,10 @@ variable (Ψ)
 instance isEquivalence_ι_const (A : C) (i : I) :
     (ι Ψ ((Functor.const I).obj A) i).IsEquivalence :=
   isEquivalence_ι (op i) fun _ _ ↦ by
-    -- The transition functors of the constant diagram are `Ψ (𝟙 A)`.
+    -- The transition functors of the constant diagram are `Ψ (𝟙 A)`. The goal is restated with
+    -- `change`, not reached by rewriting: rewriting `toPseudofunctor'_map` and `Functor.const` in
+    -- the morphism leaves its source and target as objects of `toPseudofunctor'`, which are only
+    -- definitionally `Ψ.obj (op A)`, so the rewritten goal is not type-correct.
     change (Ψ.map (𝟙 (op A))).toFunctor.IsEquivalence
     rw [Ψ.map_id, Cat.Hom.id_toFunctor]
     infer_instance
@@ -390,6 +396,33 @@ instance isEquivalence_ι_const (A : C) (i : I) :
 /-- The 2-colimit of `Ψ` along a constant diagram with value `A` is `Ψ A`. -/
 def constEquiv (A : C) : TwoColimit Ψ ((Functor.const I).obj A) ≌ Ψ.obj (op A) :=
   (ι Ψ ((Functor.const I).obj A) (IsCofiltered.nonempty (C := I)).some).asEquivalence.symm
+
+/-- Every stage functor of the constant diagram realizes the inverse of
+`TauCeti.Pro.TwoColimit.constEquiv`. The isomorphism is canonical
+(`TauCeti.Pro.TwoColimit.isCanonical_ιIsoConstEquivInverse_hom_app`). -/
+def ιIsoConstEquivInverse (A : C) (i : I) :
+    ι Ψ ((Functor.const I).obj A) i ≅ (constEquiv Ψ A).inverse :=
+  ιIsoStageMapFunctor _ i ≪≫
+    -- In the constant diagram every transition map is `𝟙 A`, so the stage maps `𝟙 A` at `i` and
+    -- at the chosen stage agree, by `rfl`, at any common earlier stage.
+    stageMapIso (F := (Functor.const I).obj A) (T := A) (i := i)
+      (i' := (IsCofiltered.nonempty (C := I)).some) (𝟙 A) (𝟙 A)
+      ((π_comp_const_map_eq_iff _ _ _).2 ⟨IsCofiltered.min i _, IsCofiltered.minToLeft i _,
+        IsCofiltered.minToRight i _, rfl⟩) ≪≫
+    (ιIsoStageMapFunctor (Ψ := Ψ) ((Functor.const I).obj A)
+      (IsCofiltered.nonempty (C := I)).some).symm ≪≫
+    -- The inverse of `constEquiv` is, by definition, the stage functor at the chosen stage.
+    (Iso.refl _ : _ ≅ (constEquiv Ψ A).inverse)
+
+/-- The components of `TauCeti.Pro.TwoColimit.ιIsoConstEquivInverse` are canonical. -/
+theorem isCanonical_ιIsoConstEquivInverse_hom_app (A : C) (i : I) (X : Ψ.obj (op A)) :
+    IsCanonical ((ιIsoConstEquivInverse Ψ A i).hom.app X) :=
+  (isCanonical_ιIsoStageMapFunctor_hom_app ((Functor.const I).obj A) i X).comp
+    ((isCanonical_stageMapIso_hom_app _ _ _ X).comp
+      ((IsCanonical.inv (e := (ιIsoStageMapFunctor (Ψ := Ψ) ((Functor.const I).obj A)
+        (IsCofiltered.nonempty (C := I)).some).app X)
+        (isCanonical_ιIsoStageMapFunctor_hom_app ((Functor.const I).obj A) _ X)).comp
+          (isCanonical_id _)))
 
 end Const
 

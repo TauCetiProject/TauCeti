@@ -30,51 +30,6 @@ public section
 
 universe v' u' v u
 
-namespace CategoryTheory.Functor
-
-open Bicategory Pseudofunctor
-
-variable {J : Type u} [Category.{v} J] (K : J ⥤ Cat.{v', u'})
-
-/-- The coherence isomorphisms of the pseudofunctor of a strict diagram of categories are
-identities of objects. -/
-theorem toPseudofunctor'_compIso_hom {i j k : J} (a : i ⟶ j) (b : j ⟶ k) (ab : i ⟶ k)
-    (h : a ≫ b = ab) (X : K.toPseudofunctor'.obj (.mk i)) :
-    (K.toPseudofunctor'.compIso a b ab h X).hom =
-      eqToHom (by subst h; exact congrArg (fun F ↦ F.toFunctor.obj X) (K.map_comp a b)) := by
-  subst h
-  rw [compIso_hom_eq_mapComp]
-  simp only [Quiver.Hom.comp_toLoc, Cat.Hom.comp_toFunctor, Functor.toPseudofunctor'_mapComp,
-    eqToIso.hom, Cat.Hom₂.eqToHom_toNatTrans]
-  exact eqToHom_app _ _
-
-/-- The inverse coherence isomorphisms of the pseudofunctor of a strict diagram of categories are
-identities of objects. -/
-theorem toPseudofunctor'_compIso_inv {i j k : J} (a : i ⟶ j) (b : j ⟶ k) (ab : i ⟶ k)
-    (h : a ≫ b = ab) (X : K.toPseudofunctor'.obj (.mk i)) :
-    (K.toPseudofunctor'.compIso a b ab h X).inv =
-      eqToHom (by subst h; exact congrArg (fun F ↦ F.toFunctor.obj X) (K.map_comp a b).symm) := by
-  rw [← cancel_epi (K.toPseudofunctor'.compIso a b ab h X).hom, Iso.hom_inv_id,
-    toPseudofunctor'_compIso_hom, eqToHom_trans, eqToHom_refl]
-
-/-- The transport of an identity of objects along a strict diagram of categories is an identity of
-objects. -/
-theorem toPseudofunctor'_pushHom_eqToHom {i j k l : J} {X : K.toPseudofunctor'.obj (.mk i)}
-    {Y : K.toPseudofunctor'.obj (.mk j)} {a : i ⟶ k} {b : j ⟶ k}
-    (h : (K.toPseudofunctor'.map a.toLoc).toFunctor.obj X =
-      (K.toPseudofunctor'.map b.toLoc).toFunctor.obj Y)
-    (c : k ⟶ l) (ac : i ⟶ l) (bc : j ⟶ l) (hac : a ≫ c = ac) (hbc : b ≫ c = bc) :
-    pushHom (eqToHom h) c ac bc hac hbc =
-      eqToHom (by
-        subst hac hbc
-        exact (congrArg (fun F ↦ F.toFunctor.obj X) (K.map_comp a c)).trans
-          ((congrArg (K.map c).toFunctor.obj h).trans
-            (congrArg (fun F ↦ F.toFunctor.obj Y) (K.map_comp b c)).symm)) := by
-  rw [pushHom_eq, toPseudofunctor'_compIso_hom, toPseudofunctor'_compIso_inv, eqToHom_map,
-    eqToHom_trans, eqToHom_trans]
-
-end CategoryTheory.Functor
-
 namespace TauCeti.CategoryTheory.FilteredTwoColimit
 
 open _root_.CategoryTheory Bicategory Pseudofunctor
