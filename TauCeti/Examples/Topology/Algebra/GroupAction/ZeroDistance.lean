@@ -28,10 +28,14 @@ theorem exists_geometricAction_not_properSMul :
       Nat.card X = 2 ∧ (∀ x y : X, dist x y = 0) ∧ ProperSpace X ∧
       IsGeometricAction Unit X ∧ ProperlyDiscontinuousSMul Unit X ∧ ¬ ProperSMul Unit X := by
   let metric : PseudoMetricSpace Bool := .induced (fun _ => (0 : ℝ)) inferInstance
+  -- Shadow Bool's discrete topology so that separation and properness both refer to
+  -- the indiscrete topology induced by the constant map.
   let topology : TopologicalSpace Bool := metric.toUniformSpace.toTopologicalSpace
   let action : MulAction Unit Bool := inferInstance
   let : IsIsometricSMul Unit Bool := ⟨fun _ => isometry_id⟩
-  have hd (x y : Bool) : dist x y = 0 := dist_self (0 : ℝ)
+  -- The induced distance is the distance between the two images in ℝ.
+  have hd (x y : Bool) : dist x y = 0 :=
+    show dist (0 : ℝ) 0 = 0 from dist_self _
   have hg : IsGeometricAction Unit Bool :=
     isGeometricAction_iff_compactSpace_orbitRelQuotient.mpr ⟨inferInstance, inferInstance⟩
   refine ⟨Bool, metric, action, by simp, hd, inferInstance, hg,
