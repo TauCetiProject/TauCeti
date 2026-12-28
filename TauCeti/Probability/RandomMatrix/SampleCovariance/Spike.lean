@@ -10,6 +10,7 @@ public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Analysis.Matrix.SampleCovariance.Spike
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.SampleCovariance.OperatorNorm
 import TauCeti.Analysis.SpecificLimits.NatSub
@@ -19,6 +20,7 @@ import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.ProperComplex
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
+import TauCeti.Probability.Moments.SubGaussian.ToComplex
 import TauCeti.Probability.RandomMatrix.SampleCovariance.Companion
 
 /-!
@@ -126,7 +128,8 @@ private lemma companion_spikedCorner (hℓ : 0 ≤ ℓ) (a : ℕ × ℕ → ℂ)
   ext i j
   simp only [Matrix.smul_apply, vecMulVec_apply, Pi.star_apply, spikeVector, star_mul',
     Complex.star_def, Complex.conj_ofReal, of_apply, Complex.real_smul, smul_eq_mul,
-    Fintype.card_fin, ← ofReal_inv_sqrt_mul_self]
+    Fintype.card_fin, one_div]
+  rw [Complex.ofReal_inv n, ← Complex.inv_ofReal_sqrt_mul_self n.cast_nonneg, ← Complex.ofReal_inv]
   simp only [Fin.val_zero, Complex.conj_conj, Complex.coe_algebraMap]
   ring
 

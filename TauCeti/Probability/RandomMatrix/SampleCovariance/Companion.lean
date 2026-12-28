@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.MeasurableSpace
-public import TauCeti.Analysis.Complex.Basic
 public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 public import TauCeti.Analysis.Matrix.SampleSecondMoment
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Companion
 public import TauCeti.Probability.Moments.SubGaussian.Vector
 import Mathlib.Probability.StrongLaw
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Matrix.Polarization
 import TauCeti.Analysis.Matrix.Resolvent.Companion
@@ -19,7 +19,6 @@ import TauCeti.Analysis.Matrix.Resolvent.Outlier
 import TauCeti.Analysis.Matrix.SampleCovariance.OperatorNorm
 import TauCeti.Analysis.SpecificLimits.NatSub
 import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.MeasureTheory.Integral.Bochner.ToComplex
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Independence.Matrix
 import TauCeti.Probability.Moments.Sample.Mean
@@ -52,8 +51,6 @@ data array, and the limit of the corresponding matrix of sesquilinear forms is `
   isotropic law in the directions of finitely many further rows, at every real point above the edge.
 * `TauCeti.Probability.ae_forall_tendsto_sum_norm_sq_row`: the normalized rows have norm tending
   to `1`.
-* `TauCeti.Probability.hasLaw_and_iIndepFun_and_isSubgaussianVector_toComplexStarAlgHom`: the
-  hypotheses on the entries pass from real or complex data to its image in `ℂ`.
 
 ## References
 
@@ -73,12 +70,6 @@ open scoped NNReal
 namespace TauCeti.Probability
 
 /-! ### Companions and normalized directions -/
-
-/-- The square of the normalization `1 / √n` of the rows is the normalization `1 / n` of the
-companion. -/
-theorem ofReal_inv_sqrt_mul_self (n : ℕ) :
-    (((√n)⁻¹ : ℝ) : ℂ) * (((√n)⁻¹ : ℝ) : ℂ) = ((1 / n : ℝ) : ℂ) := by
-  rw [← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt n.cast_nonneg, one_div]
 
 /-- The companion `Xᴴ X / n` of the top-left `r × n` corner `X` of the array `a`. -/
 private abbrev companion (a : ℕ × ℕ → ℂ) (r n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=
@@ -104,7 +95,8 @@ private lemma quadraticForm_sub_mul_normalizedResolventTrace_eq (a : ℕ × ℕ 
     funext fun j ↦ by rw [Pi.smul_apply, smul_eq_mul]
   rw [normalizedResolventTrace_def, Fintype.card_fin, hu]
   simp only [star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul, smul_eq_mul,
-    Complex.star_def, Complex.conj_ofReal, ← mul_assoc, ofReal_inv_sqrt_mul_self]
+    Complex.star_def, Complex.conj_ofReal, ← mul_assoc]
+  rw [Complex.ofReal_inv, Complex.inv_ofReal_sqrt_mul_self n.cast_nonneg]
   push_cast
   ring
 
@@ -487,26 +479,5 @@ theorem ae_forall_tendsto_conjTranspose_mul_inv_companion_sub_smul_one_mul
     (Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec _ _ _ _ _).symm
 
 end Rows
-
-/-! ### Real or complex entries -/
-
-/-- **Complexification of the entries.** Let `x` be a family of independent real or complex
-variables with a common law of unit second absolute moment that is sub-Gaussian in every direction.
-Then the images of the variables under the canonical embedding into `ℂ` have the same properties. -/
-theorem hasLaw_and_iIndepFun_and_isSubgaussianVector_toComplexStarAlgHom {𝕜 ι : Type*} [RCLike 𝕜]
-    [MeasurableSpace 𝕜] [BorelSpace 𝕜] {x : ι → Ω → 𝕜} {ν : Measure 𝕜}
-    (hx : ∀ i, HasLaw (x i) ν P) (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
-    (hsub : ∀ u : 𝕜, HasSubgaussianMGF (fun z ↦ RCLike.re (star u * z)) (‖u‖₊ ^ 2 * K) ν) :
-    (∀ i, HasLaw (fun ω ↦ toComplexStarAlgHom 𝕜 (x i ω)) (ν.map (toComplexStarAlgHom 𝕜)) P) ∧
-      iIndepFun (fun i ω ↦ toComplexStarAlgHom 𝕜 (x i ω)) P ∧
-      ∫ z, ‖z‖ ^ 2 ∂ν.map (toComplexStarAlgHom 𝕜) = 1 ∧
-      ∀ i, IsSubgaussianVector (fun ω ↦ toComplexStarAlgHom 𝕜 (x i ω)) K P := by
-  have hiso := isometry_toComplexStarAlgHom 𝕜
-  have hf : Measurable (toComplexStarAlgHom 𝕜) := hiso.continuous.measurable
-  exact ⟨fun i ↦ (hasLaw_map hf.aemeasurable).fun_comp (hx i), hindep.comp (fun _ ↦ _) fun _ ↦ hf,
-    (integral_comp_norm_map_toComplexStarAlgHom ν (· ^ 2)).trans hvar, fun i ↦
-      ((hx i).isSubgaussianVector_id_iff.1 (isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2
-        hsub)).linearIsometry_comp ⟨(toComplexStarAlgHom 𝕜).toAlgHom.toLinearMap,
-          hiso.norm_map_of_map_zero (map_zero _)⟩⟩
 
 end TauCeti.Probability

@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
-public import Mathlib.MeasureTheory.Measure.ResolventTransform
-public import TauCeti.Probability.Distributions.Semicircle.LocationScale
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Basic
 import TauCeti.Algebra.Order.Field.Basic
@@ -16,7 +14,6 @@ import TauCeti.Analysis.Matrix.Hermitian.IsotropicFrame
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Eigenvalues
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.SpectralProjector
 import TauCeti.Analysis.Matrix.SpectralMeasure.ExtremeEigenvalues
-import TauCeti.Data.Fin.PrefixCount
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Probability.Distributions.Semicircle.Spike
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.IsotropicResolvent
@@ -168,8 +165,9 @@ private lemma ae_forall_tendsto_eigenvalues₀
   refine ⟨fun hi ↦ h le_rfl ((card_le_univ _).trans ((Fintype.card_fin r).trans_le hi))
     fun h ↦ (lt_irrefl _ h).elim, fun hθ hi ↦ ?_⟩
   have hanti := monotone_spikeLimit.comp_antitone hθ
-  exact h (two_le_spikeLimit _) (not_lt.1 (mt (hanti.lt_card_filter_lt_iff ⟨i, hi⟩).1
-    (lt_irrefl _))) fun _ ↦ hanti.lt_card_filter_le ⟨i, hi⟩
+  exact h (two_le_spikeLimit _)
+    (not_lt.1 (mt (Tuple.lt_card_gt_iff_apply_gt_of_antitone (j := ⟨i, hi⟩) hanti).1 (lt_irrefl _)))
+    fun _ ↦ (Tuple.lt_card_ge_iff_apply_ge_of_antitone (j := ⟨i, hi⟩) hanti).2 le_rfl
 
 /-- **The largest eigenvalues of the GOE and GUE with finitely many spikes** (Benaych-Georges–
 Nadakuditi, Theorem 2.1). Let each array `G n` have independent standard Gaussian coordinates, with

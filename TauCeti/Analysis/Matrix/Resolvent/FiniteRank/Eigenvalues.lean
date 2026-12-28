@@ -11,7 +11,6 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Resolvent.Secular
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.Data.Fin.PrefixCount
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Pi.Coordinates
 
@@ -376,7 +375,8 @@ theorem tendsto_eigenvalues₀_of_tendsto_resolvent
   · rcases lt_or_ge a b with hab | hab
     · filter_upwards [hμ, (hbulk a hab).eventually_gt_atTop (r + Fintype.card m)]
         with k ⟨hrk, hμk⟩ hk
-      refine (((hB k).eigenvalues₀_antitone.lt_card_filter_lt_iff ⟨r, hrk⟩).1 ?_).trans_eq hμk
+      refine ((Tuple.lt_card_gt_iff_apply_gt_of_antitone (j := ⟨r, hrk⟩)
+        (hB k).eigenvalues₀_antitone).1 ?_).trans_eq hμk
       rw [Fin.val_mk]
       -- A perturbation of rank at most `card m` moves at most `card m` eigenvalues across `a`.
       have hrank := (hB k).card_eigenvalues₀_le_le_card_add_rank (hH k) a
@@ -389,15 +389,15 @@ theorem tendsto_eigenvalues₀_of_tendsto_resolvent
       omega
     · obtain ⟨x, hax, hxc, hx⟩ := hcount ha hab
       filter_upwards [hμ, hx] with k ⟨hrk, hμk⟩ hk
-      refine (hax.trans (((hB k).eigenvalues₀_antitone.lt_card_filter_lt_iff ⟨r, hrk⟩).1
-        ?_)).trans_eq hμk
+      refine (hax.trans ((Tuple.lt_card_gt_iff_apply_gt_of_antitone (j := ⟨r, hrk⟩)
+        (hB k).eigenvalues₀_antitone).1 ?_)).trans_eq hμk
       rw [Fin.val_mk, hk]
       exact (hr' (hab.trans_lt ha)).trans_le
         (card_le_card (monotone_filter_right _ fun _ _ h ↦ hxc.trans_le h))
   · obtain ⟨x, hcx, hxa, hx⟩ := hcount ha hc
     filter_upwards [hμ, hx] with k ⟨hrk, hμk⟩ hk
     refine hμk.symm.trans_lt ((not_lt.1 fun h ↦ ?_).trans_lt hxa)
-    have h1 := ((hB k).eigenvalues₀_antitone.lt_card_filter_lt_iff ⟨r, hrk⟩).2 h
+    have h1 := (Tuple.lt_card_gt_iff_apply_gt_of_antitone (hB k).eigenvalues₀_antitone).2 h
     rw [Fin.val_mk, hk] at h1
     exact h1.not_ge ((card_le_card (monotone_filter_right _ fun _ _ h ↦ hcx.trans h)).trans hr)
 

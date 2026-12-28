@@ -15,15 +15,17 @@ Let `k : ℕ → ℕ` satisfy `k n / n → a`. If `a ≤ 1`, the truncated diffe
 `(n - k n) / n → 1 - a`. If `a < 1`, then moreover `k n < n` for large `n`, and `n - k n → ∞`; for
 `a = 1` these two statements can fail, as `k n = n` shows.
 
-If `k n / n → a` with `a > 0`, then subtracting a constant `r` from `k n` does not change the limit
-of the proportion. The truncated values `max (k n - r) 1` are positive for every `n`, and they are
-equal to `k n - r` for large `n`.
+If `k n / n → a` with `a > 0`, then `k n → ∞`, and subtracting a constant `r` from `k n` does not
+change the limit of the proportion. The truncated values `max (k n - r) 1` are positive for every
+`n`, and they are equal to `k n - r` for large `n`.
 
 ## Main results
 
 * `Filter.Tendsto.eventually_lt_of_natCast_div`: `k n < n` for large `n`, if `a < 1`.
 * `Filter.Tendsto.natCast_sub_div`: `(n - k n) / n → 1 - a`, if `a ≤ 1`.
 * `Filter.Tendsto.sub_atTop_of_natCast_div`: `n - k n → ∞`, if `a < 1`.
+* `Filter.Tendsto.atTop_of_natCast_div`: if `k i / m i → a` with `a > 0`, and `m i → ∞`, then
+  `k i → ∞`.
 * `Filter.Tendsto.eventually_max_sub_one_add_eq_of_natCast_div`,
   `Filter.Tendsto.natCast_max_sub_one_div`: `max (k n - r) 1 + r = k n` for large `n`, and
   `max (k n - r) 1 / n → a`, if `a > 0`.
@@ -57,23 +59,26 @@ theorem natCast_sub_div (hk : Tendsto (fun n : ℕ ↦ (k n : ℝ) / n) atTop (�
   · rw [Nat.cast_sub hkn, max_eq_left (sub_nonneg.2 (Nat.cast_le.2 hkn))]
   · rw [Nat.sub_eq_zero_of_le hkn, Nat.cast_zero, max_eq_right (sub_nonpos.2 (Nat.cast_le.2 hkn))]
 
+/-- If `k i / m i → a` with `a > 0`, for natural numbers `k i` and `m i` with `m i → ∞`, then
+`k i → ∞`. -/
+theorem atTop_of_natCast_div {ι 𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [Archimedean 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {l : Filter ι} {k m : ι → ℕ} {a : 𝕜}
+    (hk : Tendsto (fun i ↦ (k i : 𝕜) / m i) l (𝓝 a)) (ha : 0 < a) (hm : Tendsto m l atTop) :
+    Tendsto k l atTop :=
+  tendsto_natCast_atTop_iff.1 ((hk.pos_mul_atTop ha (tendsto_natCast_atTop_iff.2 hm)).congr'
+    ((hm.eventually_ne_atTop 0).mono fun _ hi ↦ div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hi)))
+
 /-- If `k n / n → a` with `a < 1`, then `n - k n → ∞`. -/
 theorem sub_atTop_of_natCast_div (hk : Tendsto (fun n : ℕ ↦ (k n : ℝ) / n) atTop (𝓝 a))
-    (ha : a < 1) : Tendsto (fun n ↦ n - k n) atTop atTop := by
-  refine tendsto_natCast_atTop_iff.1 (((hk.natCast_sub_div ha.le).pos_mul_atTop (sub_pos.2 ha)
-    tendsto_natCast_atTop_atTop).congr' ?_)
-  filter_upwards [eventually_ne_atTop 0] with n hn
-  exact div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hn)
+    (ha : a < 1) : Tendsto (fun n ↦ n - k n) atTop atTop :=
+  (hk.natCast_sub_div ha.le).atTop_of_natCast_div (sub_pos.2 ha) tendsto_id
 
 /-- If `k n / n → a` with `a > 0`, then `max (k n - r) 1` is `k n - r` for large `n`, and
 `r ≤ k n`. -/
 theorem eventually_max_sub_one_add_eq_of_natCast_div
     (hk : Tendsto (fun n : ℕ ↦ (k n : ℝ) / n) atTop (𝓝 a)) (ha : 0 < a) (r : ℕ) :
     ∀ᶠ n in atTop, max (k n - r) 1 + r = k n := by
-  have hktop : Tendsto (fun n ↦ (k n : ℝ)) atTop atTop :=
-    (hk.pos_mul_atTop ha tendsto_natCast_atTop_atTop).congr'
-      ((eventually_ne_atTop 0).mono fun n hn ↦ div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hn))
-  filter_upwards [(tendsto_natCast_atTop_iff.1 hktop).eventually_ge_atTop (r + 1)] with n hn
+  filter_upwards [(hk.atTop_of_natCast_div ha tendsto_id).eventually_ge_atTop (r + 1)] with n hn
   omega
 
 /-- If `k n / n → a` with `a > 0`, then `max (k n - r) 1 / n → a`. -/

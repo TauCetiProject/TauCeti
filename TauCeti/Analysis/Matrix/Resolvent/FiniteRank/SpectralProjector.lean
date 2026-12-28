@@ -12,6 +12,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.SpectralProjector
 import TauCeti.Analysis.Matrix.L2OpNorm.Compression
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Eigenvalues
 import TauCeti.Analysis.Matrix.Resolvent.Stability
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.SecularEquation
 
 /-!
@@ -271,8 +272,7 @@ theorem tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent {ρ : m
       (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ) * U k) l
       (𝓝 (diagonal fun i ↦ if ρ i = ρ₀ then ((f ρ₀ / (θ i ^ 2 * s') : ℝ) : 𝕜) else 0)) := by
   have hB (k : κ) : (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ).IsHermitian :=
-    (hH k).add (isHermitian_mul_mul_conjTranspose _
-      (isHermitian_diagonal_of_self_adjoint _ (funext fun i ↦ RCLike.conj_ofReal _)))
+    (hH k).add (isHermitian_mul_mul_conjTranspose _ (isHermitian_diagonal_ofReal _))
   have hρ₀ : b < ρ₀ := hΩb _ (mem_of_mem_nhds hΩ)
   have hiff (i : m) : 1 + θ i * s ρ₀ = 0 ↔ ρ i = ρ₀ := by
     refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩

@@ -15,8 +15,9 @@ import TauCeti.Analysis.Matrix.SampleCovariance.Companion
 import TauCeti.Analysis.Matrix.SampleCovariance.Spike
 import TauCeti.Analysis.Matrix.SpectralMeasure.ExtremeEigenvalues
 import TauCeti.Analysis.SpecificLimits.NatSub
-import TauCeti.Data.Fin.PrefixCount
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.Probability.Distributions.MarchenkoPastur.Spike
+import TauCeti.Probability.Moments.SubGaussian.ToComplex
 import TauCeti.Probability.RandomMatrix.SampleCovariance.Companion
 import TauCeti.Probability.RandomMatrix.SampleCovariance.MarchenkoPastur
 import TauCeti.Topology.Order.Lattice
@@ -166,29 +167,29 @@ private abbrev spikedCompanion (τ : ℕ → ℝ) (a : ℕ × ℕ → ℂ) (r s 
 
 private lemma isHermitian_spikedCompanion (τ : ℕ → ℝ) (a : ℕ × ℕ → ℂ) (r s n : ℕ) :
     (spikedCompanion τ a r s n).IsHermitian :=
-  (isHermitian_bulkCompanion a r s n).add (isHermitian_mul_mul_conjTranspose _
-    (isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ Complex.conj_ofReal _)))
+  (isHermitian_bulkCompanion a r s n).add
+    (isHermitian_mul_mul_conjTranspose _ (isHermitian_diagonal_ofReal _))
 
-private lemma spikeRows_eq_smul (a : ℕ × ℕ → ℂ) (r n : ℕ) : spikeRows a r n =
-    (((√n)⁻¹ : ℝ) : ℂ) • (Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))ᴴ := by
+private lemma spikeRows_eq_smul (a : ℕ × ℕ → ℂ) (r n : ℕ) :
+    spikeRows a r n = (√n)⁻¹ • (Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))ᴴ := by
   ext j i
-  simp only [of_apply, Matrix.smul_apply, conjTranspose_apply, smul_eq_mul]
+  simp only [of_apply, Matrix.smul_apply, conjTranspose_apply, Complex.real_smul]
 
 private lemma spikeRows_mul_mul_conjTranspose (a : ℕ × ℕ → ℂ) (r n : ℕ)
     (D : Matrix (Fin r) (Fin r) ℂ) : spikeRows a r n * D * (spikeRows a r n)ᴴ =
       (1 / (Fintype.card (Fin n) : ℝ)) • ((Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))ᴴ * D *
         Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j)) := by
-  rw [spikeRows_eq_smul, conjTranspose_smul, conjTranspose_conjTranspose, Matrix.smul_mul,
-    Matrix.smul_mul, Matrix.mul_smul, smul_smul, Complex.star_def, Complex.conj_ofReal,
-    ofReal_inv_sqrt_mul_self, Complex.coe_smul, Fintype.card_fin]
+  rw [spikeRows_eq_smul, conjTranspose_smul, conjTranspose_conjTranspose, star_trivial,
+    Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, ← mul_inv,
+    Real.mul_self_sqrt n.cast_nonneg, Fintype.card_fin, one_div]
 
 private lemma conjTranspose_spikeRows_mul_mul (a : ℕ × ℕ → ℂ) (r n : ℕ)
     (M : Matrix (Fin n) (Fin n) ℂ) : (spikeRows a r n)ᴴ * M * spikeRows a r n =
       (1 / (Fintype.card (Fin n) : ℝ)) • ((Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j)) * M *
         (Matrix.of fun (i : Fin r) (j : Fin n) ↦ a (i, j))ᴴ) := by
-  rw [spikeRows_eq_smul, conjTranspose_smul, conjTranspose_conjTranspose, Matrix.smul_mul,
-    Matrix.smul_mul, Matrix.mul_smul, smul_smul, Complex.star_def, Complex.conj_ofReal,
-    ofReal_inv_sqrt_mul_self, Complex.coe_smul, Fintype.card_fin]
+  rw [spikeRows_eq_smul, conjTranspose_smul, conjTranspose_conjTranspose, star_trivial,
+    Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, ← mul_inv,
+    Real.mul_self_sqrt n.cast_nonneg, Fintype.card_fin, one_div]
 
 /-- The companion of the spiked data matrix is a finite-rank perturbation of the companion of the
 rows without a spike. -/
@@ -263,8 +264,9 @@ private lemma IsGoodArray.tendsto_eigenvalues₀_spikedCompanion (ha : IsGoodArr
   rcases lt_or_ge j r with hj | hj
   · exact tendsto_eigenvalues₀_of_tendsto_resolvent hH hB (ha.edge r) (ha.iso r) hneg hpos
       (ha.bulk r) (edge_le_spikeLimit y (τ j))
-      (not_lt.1 (mt (hanti'.lt_card_filter_lt_iff ⟨j, hj⟩).1 (lt_irrefl _)))
-      (fun _ ↦ hanti'.lt_card_filter_le ⟨j, hj⟩) hμ
+      (not_lt.1 (mt (Tuple.lt_card_gt_iff_apply_gt_of_antitone (j := ⟨j, hj⟩) hanti').1
+        (lt_irrefl _)))
+      (fun _ ↦ (Tuple.lt_card_ge_iff_apply_ge_of_antitone (j := ⟨j, hj⟩) hanti').2 le_rfl) hμ
   · rw [spikeLimit_eq_edge hτ hj]
     exact tendsto_eigenvalues₀_of_tendsto_resolvent hH hB (ha.edge r) (ha.iso r) hneg hpos
       (ha.bulk r) le_rfl ((Finset.card_le_univ _).trans ((Fintype.card_fin r).trans_le hj))
@@ -382,10 +384,7 @@ private lemma ae_isGoodArray {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
       (r := r) hx hindep hvar hsub hy (hq r),
     ae_forall_tendsto_sum_norm_sq_row hx hindep hvar] with ω hedge hbulk hiso hnorm
   have hptop (r : ℕ) : Tendsto (fun n ↦ Fintype.card (Fin (max (p n - r) 1))) atTop atTop := by
-    simp only [Fintype.card_fin]
-    refine tendsto_natCast_atTop_iff.1 (((hq r).pos_mul_atTop hy'
-      tendsto_natCast_atTop_atTop).congr' ((eventually_ne_atTop 0).mono fun n hn ↦ ?_))
-    exact div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hn)
+    simpa only [Fintype.card_fin] using (hq r).atTop_of_natCast_div hy' tendsto_id
   refine ⟨hp.eventually_max_sub_one_add_eq_of_natCast_div hy', fun r t ht ↦ ?_, fun r t ht ↦ ?_,
     hiso, fun r ↦ eventually_all.2 fun i ↦ (hnorm i).eventually (ge_mem_nhds one_lt_two)⟩
   · exact eventually_forall_lt_of_tendsto_ciSup
