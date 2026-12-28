@@ -13,8 +13,10 @@ public import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.DivisorPrice
 
 Let `v` be an absolute value on a field `K`, `X` a set of sites, `A ⊆ X` and `g` a real number.
 The *divisor price across `A`*, `TauCeti.cutDivisorPrice v A g`, gives a tensor `T` on a finite
-set `S` of sites the soft maximum `soft_g(log₂ v(d₁), log₂ v(d₂), …)` over the elementary divisors
-`dᵢ` of its flattening across the sites of `S` lying in `A` (`Matrix.divisorPrice`). For a
+set `S` of sites the value of `Matrix.divisorPrice` at its flattening across the sites of `S` lying
+in `A`. For a nonarchimedean `v` this is the soft maximum `soft_g(log₂ v(d₁), log₂ v(d₂), …)` over
+the elementary divisors `dᵢ` of the flattening over the valuation ring of `v`; for any other `v` it
+is `-∞` on every tensor, by convention (`Matrix.divisorPrice_of_not_isNonarchimedean`). For a
 nonarchimedean `v` and `g ≥ 0` it is a local price for `v` at the cut width `TauCeti.cutWidth A g`
 (`TauCeti.isLocalPrice_cutDivisorPrice`), and it lies below the cut price `TauCeti.cutPrice A g`,
 `g · log₂` of the flattening rank, on tensors with entries of absolute value at most `1`
@@ -74,9 +76,11 @@ open scoped Kronecker
 variable {K X : Type*} [Field K] [DecidableEq X] {v : AbsoluteValue K ℝ} {A : Set X} {g : ℝ}
   {S : Finset X}
 
-/-- The divisor price across `A ⊆ X` with value `g`: the soft maximum `soft_g` of `log₂ v(dᵢ)` over
-the elementary divisors `dᵢ` of the flattening of a tensor across the sites lying in `A`
-(`Matrix.divisorPrice`), and `-∞` at zero tensors. -/
+/-- The divisor price across `A ⊆ X` with value `g`: for a nonarchimedean absolute value `v`, the
+soft maximum `soft_g` of `log₂ v(dᵢ)` over the elementary divisors `dᵢ`, over the valuation ring of
+`v`, of the flattening of a tensor across the sites lying in `A` (`Matrix.divisorPrice`), and `-∞`
+at zero tensors. For an absolute value that is not nonarchimedean the value is `-∞` on every tensor,
+by convention (`Matrix.divisorPrice_of_not_isNonarchimedean`). -/
 noncomputable def cutDivisorPrice (v : AbsoluteValue K ℝ) (A : Set X) (g : ℝ) (S : Finset X)
     (T : CoordTensor K S) : WithBot ℝ := by
   classical exact divisorPrice v g (T.flattening (univ.filter fun s : S => (s : X) ∈ A))
@@ -156,9 +160,7 @@ theorem cutDivisorPrice_of_forall (hv : IsNonarchimedean v)
     cutDivisorPrice v A g S T = T.entrySize v := by
   classical
   let C : Finset S := univ.filter fun s : S => (s : X) ∈ A
-  have hle : T.flatRank C ≤ 1 := h.elim
-    (fun h => flatRank_le_one_of_forall_mem T fun s => by simpa [C] using h s s.property)
-    fun h => flatRank_le_one_of_forall_notMem T fun s => by simpa [C] using h s s.property
+  have hle : T.flatRank C ≤ 1 := flatRank_filter_le_one_of_forall h T
   rw [flatRank_def] at hle
   -- The entries of the flattening are the coordinates, read through a bijection of the indices.
   let e := (Equiv.piEquivPiSubtypeProd (· ∈ C) fun p => Fin (T.dim p)).symm

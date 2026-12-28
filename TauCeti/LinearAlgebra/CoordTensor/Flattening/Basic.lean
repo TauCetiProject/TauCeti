@@ -28,7 +28,8 @@ Over a domain with the strong rank condition, the flattening rank vanishes exact
 zero coordinates (`TauCeti.CoordTensor.flatRank_eq_zero_iff`). When every party lies in `S`, or none
 does, the flattening has a single column or a single row, so the flattening rank is at most `1`
 (`TauCeti.CoordTensor.flatRank_le_one_of_forall_mem`,
-`TauCeti.CoordTensor.flatRank_le_one_of_forall_notMem`).
+`TauCeti.CoordTensor.flatRank_le_one_of_forall_notMem`,
+`TauCeti.CoordTensor.flatRank_filter_le_one_of_forall`).
 
 ## Main results
 
@@ -146,6 +147,16 @@ theorem flatRank_le_one_of_forall_notMem [Semiring F] [StrongRankCondition F]
   have : IsEmpty {p // p ∈ S} := ⟨fun p => h p p.property⟩
   rw [flatRank_def]
   exact (Matrix.rank_le_card_height _).trans_eq Fintype.card_unique
+
+/-- For a tensor on a finite set `S` of parties lying in `A` or in its complement, the flattening
+across the parties lying in `A` has a single column or a single row, so its rank is at most `1`. -/
+theorem flatRank_filter_le_one_of_forall [Semiring F] [StrongRankCondition F] {S : Finset ι}
+    {A : Set ι} [DecidablePred fun s : S => (s : ι) ∈ A]
+    [DecidablePred (· ∈ Finset.univ.filter fun s : S => (s : ι) ∈ A)]
+    (h : (∀ s ∈ S, s ∈ A) ∨ ∀ s ∈ S, s ∉ A) (T : CoordTensor F S) :
+    T.flatRank (Finset.univ.filter fun s : S => (s : ι) ∈ A) ≤ 1 :=
+  h.elim (fun h => flatRank_le_one_of_forall_mem T fun s => by simpa using h s s.property)
+    fun h => flatRank_le_one_of_forall_notMem T fun s => by simpa using h s s.property
 
 /-- The unit tensor has flattening rank `1` at every cut: its flattening is the `1 × 1` matrix with
 entry `1`. -/
@@ -358,13 +369,10 @@ theorem flatRank_le_card_mul_of_coeff_eq_sum [Field F] {κ : Type*} [Fintype κ]
   -- The flattening of `s` is the sum of the flattenings of the summands.
   have hsum : s.flattening S = ∑ k, kroneckerPi (fun p : {p // p ∈ S} => A k p) *
       t.flattening S * (kroneckerPi fun p : {p // p ∉ S} => A k p)ᵀ := by
-    ext x y
-    rw [Matrix.sum_apply]
-    refine (?_ : _ = ∑ k,
-      (CoordTensor.mk s.dim (kroneckerPi (A k) *ᵥ t.coeff)).flattening S x y).trans
-        (Finset.sum_congr rfl fun k _ => ?_)
-    · simp only [flattening_apply, h, Finset.sum_apply]
-    · rw [flattening_eq_kroneckerPi_mul_mul_transpose S (s := CoordTensor.mk s.dim _) rfl]
+    obtain ⟨d, c⟩ := s
+    dsimp only at A h ⊢
+    rw [h, flattening_mk_sum]
+    exact Finset.sum_congr rfl fun k _ => flattening_eq_kroneckerPi_mul_mul_transpose S rfl
   rw [flatRank_def, hsum]
   refine (Finset.le_sum_of_subadditive
     (fun M : Matrix (∀ p : {p // p ∈ S}, Fin (s.dim p)) (∀ p : {p // p ∉ S}, Fin (s.dim p)) F =>
