@@ -29,8 +29,9 @@ growth-fragmentation, are controlled by induction on the exponent.
   finite inequality `ENNReal.min_sum_rpow_le`, applied to the reversed order, to series.
 * `ENNReal.rpow_tsum_le_tsum_rpow_add_tsum_mul_rpow_tsum_compl` for `0 < p ≤ 2` and
   `ENNReal.rpow_tsum_le_tsum_rpow_add_mul_tsum_mul_add` for `2 ≤ p`: the power of the sum is the
-  sum of the powers plus mixed terms `uᵢ Vᵢ ^ (p - 1)` (and, for `p > 2`, `uᵢ ^ (p - 1) Vᵢ`), where
-  `Vᵢ = ∑_{j ≠ i} uⱼ`, up to a constant depending only on `p`. The finite forms are
+  sum of the powers plus mixed terms `uᵢ Vᵢ ^ (p - 1)` (and, in the second, `uᵢ ^ (p - 1) Vᵢ`),
+  where `Vᵢ = ∑_{j ≠ i} uⱼ`, up to a constant depending only on `p`. At `p = 2` both apply, and the
+  first gives the sharper bound. The finite forms are
   `ENNReal.rpow_sum_le_sum_rpow_add_sum_mul_rpow_sum_erase` and
   `ENNReal.rpow_sum_le_sum_rpow_add_mul_sum_mul_add`.
 * `ENNReal.tsum_rpow_lt_rpow_tsum`: for `1 < p`, `∑ᵢ uᵢ ^ p < (∑ᵢ uᵢ) ^ p` when the sum is finite
@@ -128,6 +129,13 @@ theorem rpow_sum_le_sum_rpow_add_mul_sum_mul_add [DecidableEq ι] (s : Finset ι
     _ = a ^ p + ENNReal.ofReal (p - 1) * 2 ^ (p - 2) * (a * (v ^ (p - 1) + a ^ (p - 2) * v)) := by
         rw [rpow_eq_mul_rpow_sub_one a (by linarith : 1 ≤ p)]; ring
 
+/-- The part of a finite sum away from `i` is at most the part of the series away from `i`. -/
+private lemma sum_erase_le_tsum_compl [DecidableEq ι] (s : Finset ι) (u : ι → ℝ≥0∞) (i : ι) :
+    ∑ j ∈ s.erase i, u j ≤ ∑' j : ({i}ᶜ : Set ι), u j := by
+  have h : ∑ j ∈ s with j ∈ ({i}ᶜ : Set ι), u j ≤ ∑' j : ({i}ᶜ : Set ι), u j :=
+    (sum_subtype_eq_sum_filter u).symm.trans_le (_root_.sum_le_tsum _)
+  simpa only [Set.mem_compl_singleton_iff, filter_ne'] using h
+
 /-- **Splitting the power of a series, `0 < p ≤ 2`.** Pairing each term with the rest,
 `(∑ᵢ uᵢ) ^ p ≤ ∑ᵢ uᵢ ^ p + ∑ᵢ uᵢ (∑_{j ≠ i} uⱼ) ^ (p - 1)`. For `p ≤ 1` the mixed terms are not
 needed, by subadditivity of `x ↦ x ^ p`. -/
@@ -137,6 +145,8 @@ theorem rpow_tsum_le_tsum_rpow_add_tsum_mul_rpow_tsum_compl (u : ι → ℝ≥0�
       ∑' i, u i ^ p + ∑' i, u i * (∑' j : ({i}ᶜ : Set ι), u j) ^ (p - 1) := by
   classical
   rw [_root_.tsum_eq_iSup_sum, iSup_rpow_of_pos hp₀]
+  -- For `p < 1` the exponent `p - 1` is negative, so the mixed terms of the finite inequality
+  -- cannot be enlarged to those of the series. They are dropped before passing to the series.
   rcases le_or_gt p 1 with hp₁ | hp₁
   · exact iSup_le fun s ↦
       ((rpow_sum_le_sum_rpow s u hp₀ hp₁).trans (_root_.sum_le_tsum s)).trans le_self_add
@@ -145,9 +155,7 @@ theorem rpow_tsum_le_tsum_rpow_add_tsum_mul_rpow_tsum_compl (u : ι → ℝ≥0�
   · exact _root_.sum_le_tsum s
   · refine (sum_le_sum fun i _ ↦ ?_).trans (_root_.sum_le_tsum s)
     gcongr
-    simpa [filter_ne'] using
-      (sum_subtype_eq_sum_filter (s := s) (p := (· ∈ ({i}ᶜ : Set ι))) u).symm.trans_le
-        (_root_.sum_le_tsum _)
+    exact sum_erase_le_tsum_compl s u i
 
 /-- **Splitting the power of a series, `2 ≤ p`.** Pairing each term with the rest
 `Vᵢ = ∑_{j ≠ i} uⱼ`,
@@ -162,10 +170,7 @@ theorem rpow_tsum_le_tsum_rpow_add_mul_tsum_mul_add (u : ι → ℝ≥0∞) {p :
   gcongr
   · exact _root_.sum_le_tsum s
   · refine (sum_le_sum fun i _ ↦ ?_).trans (_root_.sum_le_tsum s)
-    have h : ∑ j ∈ s.erase i, u j ≤ ∑' j : ({i}ᶜ : Set ι), u j := by
-      simpa [filter_ne'] using
-        (sum_subtype_eq_sum_filter (s := s) (p := (· ∈ ({i}ᶜ : Set ι))) u).symm.trans_le
-          (_root_.sum_le_tsum _)
+    have h := sum_erase_le_tsum_compl s u i
     gcongr
     linarith
 
