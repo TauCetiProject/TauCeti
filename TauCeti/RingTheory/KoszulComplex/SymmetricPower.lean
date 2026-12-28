@@ -25,10 +25,10 @@ flat over `R`, these are exact. They express the symmetric powers by exterior po
 
 ## Main results
 
-* `TauCeti.SymmetricAlgebra.symmetricPowerKoszulDifferential_zero_surjective`:
+* `TauCeti.SymmetricAlgebra.symmetricPowerKoszulDifferential_zero_right_surjective`:
   `Symᵐ V ⊗ ⋀¹ V → Symᵐ⁺¹ V ⊗ ⋀⁰ V` is surjective.
 * `TauCeti.SymmetricAlgebra.exact_symmetricPowerKoszulDifferential`,
-  `TauCeti.SymmetricAlgebra.symmetricPowerKoszulDifferential_zero_injective`: for `V` flat, the
+  `TauCeti.SymmetricAlgebra.symmetricPowerKoszulDifferential_zero_left_injective`: for `V` flat, the
   complexes are exact in the middle and on the left.
 
 ## References
@@ -60,21 +60,13 @@ private theorem range_incl (m k : ℕ) : LinearMap.range (incl R V m k) =
 private theorem rTensor_proj_incl {m k : ℕ} (y : homogeneousSubmodule R V m ⊗[R] ⋀[R]^k V) :
     (GradedAlgebra.proj (homogeneousSubmodule R V) m).rTensor _ (incl R V m k y) =
       incl R V m k y := by
-  have h : GradedAlgebra.proj (homogeneousSubmodule R V) m =
-      homogeneousComponent (homogeneousSubmodule R V) m := by
-    ext
-    simp
-  rw [h, ← DirectSum.mem_decomposeTensor_iff_rTensor_homogeneousComponent, ← range_incl]
+  rw [GradedAlgebra.proj_eq_homogeneousComponent, ← DirectSum.mem_decomposeTensor_iff_rTensor_homogeneousComponent, ← range_incl]
   exact LinearMap.mem_range_self ..
 
 private theorem rTensor_proj_mem_range_incl (m k : ℕ) (z : SymmetricAlgebra R V ⊗[R] ⋀[R]^k V) :
     (GradedAlgebra.proj (homogeneousSubmodule R V) m).rTensor _ z ∈
       LinearMap.range (incl R V m k) := by
-  have h : GradedAlgebra.proj (homogeneousSubmodule R V) m =
-      homogeneousComponent (homogeneousSubmodule R V) m := by
-    ext
-    simp
-  rw [h, range_incl]
+  rw [GradedAlgebra.proj_eq_homogeneousComponent, range_incl]
   exact DirectSum.rTensor_homogeneousComponent_mem_decomposeTensor _ z
 
 private theorem koszulDifferential_incl_mem (m k : ℕ)
@@ -146,7 +138,7 @@ theorem exact_symmetricPowerKoszulDifferential (m k : ℕ) :
       (ι_mem_homogeneousSubmodule R V), hx, rTensor_proj_incl]
 
 /-- For a flat module `V`, the map `Sym⁰ V ⊗ ⋀ᵏ⁺¹ V → Sym¹ V ⊗ ⋀ᵏ V` is injective. -/
-theorem symmetricPowerKoszulDifferential_zero_injective (k : ℕ) :
+theorem symmetricPowerKoszulDifferential_zero_left_injective (k : ℕ) :
     Function.Injective (symmetricPowerKoszulDifferential R V 0 k) := by
   refine (injective_iff_map_eq_zero _).mpr fun y hy ↦ incl_injective _ _ ?_
   rw [← map_eq_zero_iff _ (incl_injective _ _), subtype_rTensor_symmetricPowerKoszulDifferential,
@@ -159,7 +151,7 @@ theorem symmetricPowerKoszulDifferential_zero_injective (k : ℕ) :
 end Exact
 
 /-- The map `Symᵐ V ⊗ ⋀¹ V → Symᵐ⁺¹ V ⊗ ⋀⁰ V` is surjective. -/
-theorem symmetricPowerKoszulDifferential_zero_surjective (m : ℕ) :
+theorem symmetricPowerKoszulDifferential_zero_right_surjective (m : ℕ) :
     Function.Surjective (symmetricPowerKoszulDifferential R V m 0) := by
   rw [← LinearMap.range_eq_top, eq_top_iff, ← TensorProduct.span_tmul_eq_top, Submodule.span_le]
   rintro _ ⟨⟨s, hs⟩, x, rfl⟩

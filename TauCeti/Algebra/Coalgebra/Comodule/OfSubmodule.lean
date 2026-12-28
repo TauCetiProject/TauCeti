@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.OfInjective
+import TauCeti.Algebra.Coalgebra.Basic
 
 /-!
 # Stable submodules as comodules
@@ -13,8 +14,8 @@ public import TauCeti.Algebra.Coalgebra.Comodule.OfInjective
 Let `M` be a right comodule over a coalgebra `C`, and `N` a submodule of `M` whose elements have
 their coaction in the image of `N ⊗ C` in `M ⊗ C`. If the inclusion of `N` stays injective after the
 tensor product with `C ⊗ C`, then `N` is a comodule in its own right and its inclusion into `M` is a
-morphism of comodules. The inclusion then also stays injective after the tensor product with `C`,
-since the comultiplication `C → C ⊗ C` has a linear retraction. If `N` is a direct summand of `M`,
+morphism of comodules. The inclusion then also stays injective after the tensor product with `C`
+(`TauCeti.Coalgebra.injective_rTensor_of_injective_rTensor_tensorProduct`). If `N` is a direct summand of `M`,
 then the injectivity holds for every `C`, flat or not.
 
 The examples are the homogeneous components of a comodule with a grading which the coaction
@@ -61,17 +62,8 @@ theorem subtype_rTensor_inducedCoact (x : N) :
 `h` is data to be given. No flatness hypothesis on `C` is needed. -/
 @[implicit_reducible]
 noncomputable def toComodule : Comodule R C N :=
-  -- The comultiplication of `C` has a linear retraction, so `N ⊗ C → N ⊗ (C ⊗ C)` is injective.
-  have hC : Function.Injective (N.subtype.rTensor C) := by
-    have hN : Function.Injective ((Coalgebra.comul (R := R) (A := C)).lTensor N) :=
-      LinearMap.injective_of_comp_eq_id _
-        (((TensorProduct.lid R C).toLinearMap ∘ₗ Coalgebra.counit.rTensor C).lTensor N) <| by
-          rw [← LinearMap.lTensor_comp, LinearMap.comp_assoc, Coalgebra.rTensor_counit_comp_comul]
-          ext
-          simp
-    refine .of_comp (f := Coalgebra.comul.lTensor M) ?_
-    rw [← LinearMap.coe_comp, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor]
-    exact hCC.comp hN
+  have hC : Function.Injective (N.subtype.rTensor C) :=
+    Coalgebra.injective_rTensor_of_injective_rTensor_tensorProduct hCC
   ofInjective (N.inducedCoact hC h) N.subtype Subtype.val_injective hCC
     (LinearMap.ext (subtype_rTensor_inducedCoact N hC h))
 

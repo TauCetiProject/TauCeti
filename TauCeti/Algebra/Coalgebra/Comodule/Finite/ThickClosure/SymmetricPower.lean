@@ -83,8 +83,8 @@ theorem _root_.CategoryTheory.ObjectProperty.IsLinearlySplitThick.prop_symmetric
     funext (Comodule.Hom.symmetricPowerKoszulDifferential_apply m k)
   refine P.prop_of_iso (e m) <| ObjectProperty.IsLinearlySplitThick.prop_of_exact_diagonals
     (K := fun m k ↦ S m ⊗ E k) (fun m k ↦ ?_) d
-    (fun k ↦ hd 0 k ▸ SymmetricAlgebra.symmetricPowerKoszulDifferential_zero_injective k)
-    (fun m ↦ hd m 0 ▸ SymmetricAlgebra.symmetricPowerKoszulDifferential_zero_surjective m)
+    (fun k ↦ hd 0 k ▸ SymmetricAlgebra.symmetricPowerKoszulDifferential_zero_left_injective k)
+    (fun m ↦ hd m 0 ▸ SymmetricAlgebra.symmetricPowerKoszulDifferential_zero_right_surjective m)
     (fun m k ↦ hd m (k + 1) ▸ hd (m + 1) k ▸
       SymmetricAlgebra.exact_symmetricPowerKoszulDifferential m k) ?_
     (fun m hm k ↦ ?_) m
