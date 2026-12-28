@@ -7,8 +7,14 @@ module
 
 public import Mathlib.Data.Nat.Log
 public import TauCeti.Combinatorics.Graph.MinorSparse.MergingRound
-import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Data.Nat.Cast.Order.Field
+import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+import TauCeti.Analysis.SpecialFunctions.Exp.OneSubDivPow
 
 /-!
 # The partition theorem for minor-sparse multigraphs
@@ -36,6 +42,14 @@ pieces of bounded size by deleting at most `ε n + O(1)` edges.
 * `Graph.exists_isMergingSequence`: merging sequences of every length exist.
 * `Graph.IsMergingSequence.mul_ncard_labelCut_le`: the decay of the number of cut edges.
 * `Graph.exists_connected_partition`: the partition theorem.
+
+## References
+
+* openai/math, commit `25d68c071b4859f800ddbe07a3d51f37830104d2`, in
+  `lean/OAI/NumberTheory/Transcendence/Tensor/Diagonal/`: `iterates` in
+  `SeparatorProgress.lean`, with `Cut` in `SeparatorSpec.lean`, is an earlier formalization of the
+  iteration and of the partition theorem, for multigraphs of degree at most 4 and fixed density
+  constant.
 -/
 
 public section
@@ -70,7 +84,7 @@ theorem two_mul_ncard_labelCut_id_le [Finite V(G)] [Finite E(G)]
   have h := sum_labelLoad 1 (id : V(G) → V(G))
   have hle : ∑ x : V(G), G.labelLoad 1 id x ≤ ∑ _x : V(G), (Δ + 1) := by
     refine Finset.sum_le_sum fun x _ ↦ ?_
-    rw [labelLoad_def, labelPart_id, ncard_edgeCut_singleton, ncard_singleton, one_mul]
+    rw [labelLoad_id, one_mul]
     exact Nat.add_le_add_right (hΔ x x.property) 1
   rw [h, Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq,
     smul_eq_mul] at hle
@@ -79,13 +93,13 @@ theorem two_mul_ncard_labelCut_id_le [Finite V(G)] [Finite E(G)]
 namespace IsMergingSequence
 
 /-- All labellings of a merging sequence are connected. -/
-theorem isConnectedLabelling (hp : G.IsMergingSequence C Q R p) (ht : t ≤ R) :
-    G.IsConnectedLabelling (p t) := by
+theorem isConnectedLabeling (hp : G.IsMergingSequence C Q R p) (ht : t ≤ R) :
+    G.IsConnectedLabeling (p t) := by
   induction t with
-  | zero => exact hp.zero ▸ isConnectedLabelling_id
+  | zero => exact hp.zero ▸ isConnectedLabeling_id
   | succ t ih =>
     obtain ⟨f, hf, h⟩ := hp.succ t ht
-    exact h ▸ hf.isConnectedLabelling_comp (ih (Nat.le_of_succ_le ht))
+    exact h ▸ hf.isConnectedLabeling_comp (ih (Nat.le_of_succ_le ht))
 
 /-- In a multigraph of degree at most `Δ`, the loads grow by a factor of at most `C + 1` in each
 step of a merging sequence. -/
@@ -94,8 +108,7 @@ theorem labelLoad_le [Finite V(G)] [Finite E(G)] (hp : G.IsMergingSequence C Q R
     G.labelLoad Q (p t) i ≤ (C + 1) ^ t * (Q * Δ + 1) := by
   induction t generalizing i with
   | zero =>
-    rw [hp.zero, labelLoad_def, labelPart_id, ncard_edgeCut_singleton, ncard_singleton, pow_zero,
-      one_mul]
+    rw [hp.zero, labelLoad_id, pow_zero, one_mul]
     gcongr
     exact hΔ i i.property
   | succ t ih =>
@@ -111,8 +124,8 @@ theorem ncard_labelPart_le [Finite V(G)] [Finite E(G)] (hp : G.IsMergingSequence
   (ncard_labelPart_le_labelLoad Q _ i).trans (hp.labelLoad_le hΔ le_rfl i)
 
 /-- **Iterated merging.** Let `G` be a `(c, k)`-minor-sparse multigraph with `n` vertices and
-degrees at most `Δ`, and let `C > 2 c`. After `R` merging rounds from the partition into
-singletons, `Q` times the number of cut edges is at most `(1 - (C - 2 c) / C²) ^ R` times its
+degrees at most `Δ`, and let `0 ≤ c` and `2 c < C`. After `R` merging rounds from the partition
+into singletons, `Q` times the number of cut edges is at most `(1 - (C - 2 c) / C²) ^ R` times its
 initial value, `Q` times the number of non-loop edges, plus `c (n + K k) / (C - 2 c)`, where
 `K = (C + 1) ^ R * (Q Δ + 1)`. -/
 theorem mul_ncard_labelCut_le [Finite V(G)] [Finite E(G)] (hp : G.IsMergingSequence C Q R p)
@@ -147,7 +160,7 @@ theorem mul_ncard_labelCut_le [Finite V(G)] [Finite E(G)] (hp : G.IsMergingSeque
     obtain ⟨f, hf, h⟩ := hp.succ t ht
     have ht' : t ≤ R := Nat.le_of_succ_le ht
     have hstep := hf.sq_mul_ncard_labelCut_comp_le (hK t ht')
-      (hG.isSparseLabelling (hp.isConnectedLabelling ht'))
+      (hG.isSparseLabeling (hp.isConnectedLabeling ht'))
     rw [← h, ← hr', ← hb] at hstep
     have hfix : (C : ℝ) ^ 2 * (b / (C - 2 * c)) = C ^ 2 * r * (b / (C - 2 * c)) + b := by
       rw [hr']; field_simp; ring
@@ -162,49 +175,20 @@ theorem mul_ncard_labelCut_le [Finite V(G)] [Finite E(G)] (hp : G.IsMergingSeque
 
 end IsMergingSequence
 
-/-- The decay of the number of cut edges over the rounds of the partition theorem. -/
-private theorem one_sub_pow_mul_le {c m : ℕ} (hc : c ≠ 0) :
-    (1 - 1 / (8 * c) : ℝ) ^ (8 * c * Nat.clog 2 m) * m ≤ 1 := by
-  have hc' : (0 : ℝ) < 8 * c := by positivity
-  have h1 : (1 : ℝ) ≤ 8 * c := by exact_mod_cast (by omega : 1 ≤ 8 * c)
-  have h0 : (0 : ℝ) ≤ 1 - 1 / (8 * c) := by
-    rw [sub_nonneg, div_le_one hc']
-    exact h1
-  have hhalf : (1 - 1 / (8 * c) : ℝ) ^ (8 * c) ≤ 1 / 2 := by
-    refine (pow_le_pow_left₀ h0 (Real.one_sub_le_exp_neg _) _).trans ?_
-    rw [← Real.exp_natCast_mul]
-    push_cast
-    rw [mul_neg, mul_one_div_cancel hc'.ne']
-    exact Real.exp_neg_one_lt_half.le
-  have hm : (m : ℝ) ≤ 2 ^ Nat.clog 2 m := by exact_mod_cast Nat.le_pow_clog one_lt_two m
-  calc (1 - 1 / (8 * c) : ℝ) ^ (8 * c * Nat.clog 2 m) * m
-      ≤ (1 / 2) ^ Nat.clog 2 m * 2 ^ Nat.clog 2 m := by
-        rw [pow_mul]
-        gcongr
-    _ = 1 := by rw [← mul_pow]; norm_num
-
 /-- The partition theorem for labellings of the vertices by vertices. -/
-private theorem exists_connected_partition_labelling [Finite V(G)] [Finite E(G)] (c a : ℕ)
+private theorem exists_connected_partition_labeling [Finite V(G)] [Finite E(G)] (c a : ℕ)
     (hΔ : ∀ x ∈ V(G), G.nonloopIncidenceCount x ≤ Δ) :
-    ∃ p : V(G) → V(G), G.IsConnectedLabelling p ∧
+    ∃ p : V(G) → V(G), G.IsConnectedLabeling p ∧
       (∀ i, (labelPart p i).ncard ≤ (4 * c + 1) ^ (8 * c * Nat.clog 2 (a * Δ)) * (a * Δ + 1)) ∧
       ∀ k : ℝ, 0 ≤ k → G.IsMinorSparse c k → (a : ℝ) * (G.labelCut p).ncard ≤
         V(G).ncard +
           ((4 * c + 1) ^ (8 * c * Nat.clog 2 (a * Δ)) * (a * Δ + 1) : ℕ) * k / 2 := by
   obtain ⟨p, hp⟩ := exists_isMergingSequence (G := G) (4 * c) a (8 * c * Nat.clog 2 (a * Δ))
-  refine ⟨p _, hp.isConnectedLabelling le_rfl, hp.ncard_labelPart_le hΔ, fun k hk hG ↦ ?_⟩
+  refine ⟨p _, hp.isConnectedLabeling le_rfl, hp.ncard_labelPart_le hΔ, fun k hk hG ↦ ?_⟩
   obtain rfl | hc := eq_or_ne c 0
   · -- Without quotient edges the partition into singletons cuts nothing.
-    have hcut : G.labelCut (id : V(G) → V(G)) = ∅ := by
-      have := Fintype.ofFinite V(G)
-      have hs := isSparseLabelling_iff.mp (hG.isSparseLabelling isConnectedLabelling_id) Finset.univ
-      rw [Nat.cast_zero, zero_mul, ← Nat.cast_zero, Nat.cast_le, Nat.le_zero,
-        ncard_eq_zero (toFinite _)] at hs
-      refine eq_empty_iff_forall_notMem.mpr fun e he ↦ ?_
-      obtain ⟨x, y, hxy, hne⟩ := mem_labelCut.mp he
-      have hmem : s(x, y) ∈ (G.toSimpleGraph.map id).edgeSet := (SimpleGraph.map_adj' _ _ _ _).mpr
-        ⟨hne, x, y, hxy.toSimpleGraph_adj fun h ↦ hne (Subtype.ext h), rfl, rfl⟩
-      exact hs.subset ⟨hmem, by simp⟩
+    rw [Nat.cast_zero] at hG
+    have hcut := (hG.isSparseLabeling isConnectedLabeling_id).labelCut_eq_empty
     simp only [mul_zero, zero_mul, hp.zero, hcut, ncard_empty, Nat.cast_zero]
     positivity
   have hcR : (0 : ℝ) < c := by positivity
@@ -219,10 +203,10 @@ private theorem exists_connected_partition_labelling [Finite V(G)] [Finite E(G)]
   have hdeg : (2 * (a * (G.labelCut id).ncard) : ℝ) ≤ (a * Δ : ℕ) * V(G).ncard := by
     exact_mod_cast (by nlinarith [two_mul_ncard_labelCut_id_le hΔ] :
       2 * (a * (G.labelCut id).ncard) ≤ a * Δ * V(G).ncard)
-  have hdecay := one_sub_pow_mul_le (m := a * Δ) hc
-  have h0 : (0 : ℝ) ≤ (1 - 1 / (8 * c) : ℝ) ^ (8 * c * Nat.clog 2 (a * Δ)) := by
-    refine pow_nonneg (sub_nonneg.mpr ((div_le_one (by positivity)).mpr ?_)) _
-    exact_mod_cast (by omega : 1 ≤ 8 * c)
+  have hdecay : (1 - 1 / (8 * c) : ℝ) ^ (8 * c * Nat.clog 2 (a * Δ)) * (a * Δ : ℕ) ≤ 1 := by
+    exact_mod_cast Real.one_sub_one_div_pow_mul_clog_mul_le_one (n := 8 * c) (by positivity) (a * Δ)
+  have h0 : (0 : ℝ) ≤ (1 - 1 / (8 * c) : ℝ) ^ (8 * c * Nat.clog 2 (a * Δ)) :=
+    pow_nonneg (by exact_mod_cast Nat.one_sub_one_div_cast_nonneg (α := ℝ) (8 * c)) _
   have h1 := mul_le_mul_of_nonneg_left hdeg h0
   have h2 := mul_le_mul_of_nonneg_right hdecay (Nat.cast_nonneg' (α := ℝ) V(G).ncard)
   linarith
@@ -244,7 +228,7 @@ theorem exists_connected_partition [Finite V(G)] [Finite E(G)] (c a : ℕ)
         (a : ℝ) * {e | ∃ x y, G.IsLink e x y ∧ p x ≠ p y}.ncard ≤ V(G).ncard + K * k / 2 := by
   classical
   intro K
-  obtain ⟨p, hp, hK, hcut⟩ := exists_connected_partition_labelling (G := G) c a hΔ
+  obtain ⟨p, hp, hK, hcut⟩ := exists_connected_partition_labeling (G := G) c a hΔ
   -- Number the labels.
   set g : V(G) ≃ Fin (Nat.card V(G)) := Finite.equivFin V(G)
   set q : V → ℕ := fun x ↦ if hx : x ∈ V(G) then g (p ⟨x, hx⟩) else 0
@@ -258,7 +242,7 @@ theorem exists_connected_partition [Finite V(G)] [Finite E(G)] (c a : ℕ)
   refine ⟨q, fun i hi ↦ ?_, fun i ↦ ?_, fun k hk hG ↦ ?_⟩
   · obtain ⟨y, hy, rfl⟩ := hi
     rw [hq ⟨y, hy⟩, hpart]
-    exact isConnectedLabelling_iff.mp hp _ ⟨y, mem_labelPart.mpr ⟨hy, rfl⟩⟩
+    exact isConnectedLabeling_iff.mp hp _ ⟨y, mem_labelPart.mpr ⟨hy, rfl⟩⟩
   · obtain h | ⟨y, hy, rfl⟩ := {x | x ∈ V(G) ∧ q x = i}.eq_empty_or_nonempty
     · simp [h]
     · rw [hq ⟨y, hy⟩, hpart]

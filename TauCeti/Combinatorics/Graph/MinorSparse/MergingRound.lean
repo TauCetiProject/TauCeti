@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Graph.MinorSparse.Labelling
+public import TauCeti.Combinatorics.Graph.MinorSparse.Labeling
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Finset.Max
 import Mathlib.Data.Set.Card.Arithmetic
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.LayerCake
-import Mathlib.Tactic.Linarith
+import TauCeti.Combinatorics.GreedyCenters
 
 /-!
 # Merging rounds
@@ -39,11 +39,19 @@ cut shrinks by a constant factor up to an error which is linear in the number of
 
 * `Graph.exists_isMergingRound`: every labelling has a merging round.
 * `Graph.sum_labelLoad`: the sum of all loads.
-* `Graph.IsMergingRound.isConnectedLabelling_comp`: merging keeps the parts connected.
+* `Graph.IsMergingRound.isConnectedLabeling_comp`: merging keeps the parts connected.
 * `Graph.IsMergingRound.labelLoad_comp_le_mul`: the growth of the loads.
 * `Graph.IsMergingRound.ncard_labelCut_comp_add_sum_le`: the edges removed from the cut.
 * `Graph.IsMergingRound.mul_ncard_labelCut_sdiff_le`: the bound on the edges between centres.
 * `Graph.IsMergingRound.sq_mul_ncard_labelCut_comp_le`: progress in one round.
+
+## References
+
+* openai/math, commit `25d68c071b4859f800ddbe07a3d51f37830104d2`, in
+  `lean/OAI/NumberTheory/Transcendence/Tensor/Diagonal/`: `Step`,
+  `sum_load` and `Step.progress` in `SeparatorProgress.lean`, with `Rule.step` in
+  `SeparatorDecision.lean`, are an earlier formalization of merging rounds and their progress, for
+  multigraphs of degree at most 4 and `C = 1024`.
 -/
 
 public section
@@ -62,6 +70,13 @@ noncomputable def labelLoad (G : Graph V E) (Q : ℕ) (p : V(G) → ι) (i : ι)
 
 theorem labelLoad_def (Q : ℕ) (p : V(G) → ι) (i : ι) : G.labelLoad Q p i =
     Q * (G.edgeCut (labelPart p i)).ncard + (labelPart p i).ncard := (rfl)
+
+/-- In the labelling of the vertices by themselves, the load of a vertex is `Q` times its number of
+non-loop edges plus one. -/
+@[simp]
+theorem labelLoad_id (Q : ℕ) (x : V(G)) :
+    G.labelLoad Q id x = Q * G.nonloopIncidenceCount x + 1 := by
+  rw [labelLoad_def, labelPart_id, ncard_edgeCut_singleton, Set.ncard_singleton]
 
 /-- The number of vertices of a part is at most the load of its label. -/
 theorem ncard_labelPart_le_labelLoad (Q : ℕ) (p : V(G) → ι) (i : ι) :
@@ -85,39 +100,10 @@ structure IsMergingRound (G : Graph V E) (C Q : ℕ) (p : V(G) → ι) (f : ι �
 
 /-! ### Existence -/
 
-/-- The greedy construction, for a symmetric function `w` on pairs of labels: in order of
-non-increasing load, send a label to an earlier centre if possible, and make it a centre
-otherwise. -/
-private theorem exists_greedy [Finite ι] (l : ι → ℕ) (w : ι → ι → ℕ) (hw : ∀ i j, w i j = w j i) :
-    ∃ f : ι → ι, (∀ i, f (f i) = f i) ∧ (∀ i, f i ≠ i → l i < w i (f i)) ∧
-      ∀ i j, i ≠ j → f i = i → f j = j → w i j ≤ l i := by
-  classical
-  have := Fintype.ofFinite ι
-  -- The statement for the labels in a set `s`, which `f` preserves.
-  suffices h : ∀ s : Finset ι, ∃ f : ι → ι, (∀ i ∈ s, f i ∈ s) ∧ (∀ i ∈ s, f (f i) = f i) ∧
-      (∀ i ∈ s, f i ≠ i → l i < w i (f i)) ∧
-      ∀ i ∈ s, ∀ j ∈ s, i ≠ j → f i = i → f j = j → w i j ≤ l i by
-    obtain ⟨f, -, h₁, h₂, h₃⟩ := h univ
-    exact ⟨f, fun i ↦ h₁ i (mem_univ i), fun i ↦ h₂ i (mem_univ i),
-      fun i j ↦ h₃ i (mem_univ i) j (mem_univ j)⟩
-  intro s
-  induction s using Finset.induction_on_min_value l with
-  | empty => exact ⟨id, by simp⟩
-  | @insert a s ha hl ih =>
-    obtain ⟨f, h₀, h₁, h₂, h₃⟩ := ih
-    have hne : ∀ i ∈ s, i ≠ a := fun i hi h ↦ ha (h ▸ hi)
-    by_cases h : ∃ j ∈ s, f j = j ∧ l a < w a j
-    · obtain ⟨j, hj, hfj, hlj⟩ := h
-      refine ⟨Function.update f a j, ?_⟩
-      grind [Function.update_apply]
-    · push Not at h
-      refine ⟨Function.update f a a, ?_⟩
-      grind [Function.update_apply]
-
 /-- Every labelling with finitely many labels has a merging round, for all constants. -/
 theorem exists_isMergingRound [Finite ι] (C Q : ℕ) (p : V(G) → ι) :
     ∃ f, G.IsMergingRound C Q p f := by
-  obtain ⟨f, h₁, h₂, h₃⟩ := exists_greedy (G.labelLoad Q p)
+  obtain ⟨f, h₁, h₂, h₃⟩ := Finite.exists_greedy_centers (G.labelLoad Q p)
     (fun i j ↦ C * Q * (G.edgesBetween (labelPart p i) (labelPart p j)).ncard)
     fun i j ↦ by rw [edgesBetween_comm]
   exact ⟨f, h₁, h₂, h₃⟩
@@ -140,41 +126,13 @@ theorem map_eq_self_of_notMem_range (hf : G.IsMergingRound C Q p f) (hi : i ∉ 
 
 /-- Merging the parts of a connected labelling along a merging round gives a connected
 labelling. -/
-theorem isConnectedLabelling_comp (hf : G.IsMergingRound C Q p f)
-    (hp : G.IsConnectedLabelling p) : G.IsConnectedLabelling (f ∘ p) :=
+theorem isConnectedLabeling_comp (hf : G.IsMergingRound C Q p f)
+    (hp : G.IsConnectedLabeling p) : G.IsConnectedLabeling (f ∘ p) :=
   hp.comp hf.map_map fun _ _ hi ↦ hf.edgesBetween_nonempty hi
 
 end IsMergingRound
 
-/-! ### Counting edges by the labels of their ends -/
-
-section Counting
-
-variable [Fintype E(G)] [DecidableEq ι]
-
-private theorem ncard_labelCut (p : V(G) → ι) :
-    (G.labelCut p).ncard = #{e : E(G) | ¬ ((G.edgeEnds e).map p).IsDiag} := by
-  rw [labelCut_eq_image, Set.ncard_image_of_injective _ Subtype.val_injective,
-    ← Set.ncard_coe_finset, coe_filter_univ]
-
-private theorem ncard_edgesBetween (p : V(G) → ι) (i j : ι) :
-    (G.edgesBetween (labelPart p i) (labelPart p j)).ncard =
-      #{e : E(G) | (G.edgeEnds e).map p = s(i, j)} := by
-  rw [edgesBetween_labelPart, Set.ncard_image_of_injective _ Subtype.val_injective,
-    ← Set.ncard_coe_finset, coe_filter_univ]
-
-private theorem ncard_edgeCut (p : V(G) → ι) (i : ι) : (G.edgeCut (labelPart p i)).ncard =
-    #{e : E(G) | ¬ ((G.edgeEnds e).map p).IsDiag ∧ i ∈ (G.edgeEnds e).map p} := by
-  rw [edgeCut_labelPart, Set.ncard_image_of_injective _ Subtype.val_injective,
-    ← Set.ncard_coe_finset, coe_filter_univ]
-
-end Counting
-
-private theorem ncard_labelPart [Fintype V(G)] [DecidableEq ι] (p : V(G) → ι) (i : ι) :
-    (labelPart p i).ncard = #{x : V(G) | p x = i} := by
-  rw [labelPart_def, Set.ncard_image_of_injective _ Subtype.val_injective, ← Set.ncard_coe_finset,
-    coe_filter_univ]
-  rfl
+/-! ### The sum of the loads -/
 
 /-- The loads of a labelling add up to twice `Q` times the number of cut edges plus the number of
 vertices, since every cut edge leaves two parts. -/
@@ -184,7 +142,8 @@ theorem sum_labelLoad [Finite V(G)] [Finite E(G)] [Fintype ι] (Q : ℕ) (p : V(
   have := Fintype.ofFinite V(G)
   have := Fintype.ofFinite E(G)
   have hedges : ∑ i, (G.edgeCut (labelPart p i)).ncard = 2 * (G.labelCut p).ncard := by
-    simp_rw [ncard_edgeCut, ncard_labelCut, ← filter_filter, card_filter _ (filter _ univ)]
+    simp_rw [ncard_edgeCut_labelPart_eq_card_filter, ncard_labelCut_eq_card_filter,
+      ← filter_filter, card_filter _ (filter _ univ)]
     rw [sum_comm, mul_comm, ← smul_eq_mul, ← sum_const]
     refine sum_congr rfl fun e he ↦ ?_
     rw [← card_filter, ← Sym2.card_toFinset_of_not_isDiag _ (mem_filter.mp he).2]
@@ -192,8 +151,8 @@ theorem sum_labelLoad [Finite V(G)] [Finite E(G)] [Fintype ι] (Q : ℕ) (p : V(
     ext i
     simp
   have hverts : ∑ i, (labelPart p i).ncard = V(G).ncard := by
-    simp_rw [ncard_labelPart, ← card_eq_sum_card_fiberwise (s := univ) (t := univ) (f := p)
-      fun _ _ ↦ mem_coe.mpr (mem_univ _)]
+    simp_rw [ncard_labelPart_eq_card_filter, ← card_eq_sum_card_fiberwise (s := univ) (t := univ)
+      (f := p) fun _ _ ↦ mem_coe.mpr (mem_univ _)]
     rw [card_univ, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
   simp_rw [labelLoad, sum_add_distrib, ← mul_sum, hedges, hverts]
   ring
@@ -209,7 +168,7 @@ theorem labelLoad_comp_le [Finite E(G)] [Fintype ι] [DecidableEq κ] (Q : ℕ)
   have := Fintype.ofFinite E(G)
   have hedges : (G.edgeCut (labelPart (f ∘ p) a)).ncard ≤
       ∑ i with f i = a, (G.edgeCut (labelPart p i)).ncard := by
-    simp_rw [ncard_edgeCut]
+    simp_rw [ncard_edgeCut_labelPart_eq_card_filter]
     refine (card_le_card fun e he ↦ ?_).trans card_biUnion_le
     simp only [mem_filter, mem_univ, true_and, ← Sym2.map_map, Sym2.mem_map, mem_biUnion] at he ⊢
     obtain ⟨hdiag, i, hi, rfl⟩ := he
@@ -234,7 +193,7 @@ theorem sum_labelLoad_le [Finite E(G)] [Fintype ι] [DecidableEq ι]
   have hdeg : ∑ j ∈ ({j | f j = i} : Finset ι).erase i,
       (G.edgesBetween (labelPart p j) (labelPart p i)).ncard ≤
         (G.edgeCut (labelPart p i)).ncard := by
-    simp_rw [ncard_edgesBetween, ncard_edgeCut]
+    simp_rw [ncard_edgesBetween_labelPart_eq_card_filter, ncard_edgeCut_labelPart_eq_card_filter]
     rw [← card_biUnion]
     · refine card_le_card fun e he ↦ ?_
       simp only [mem_biUnion, mem_erase, mem_filter, mem_univ, true_and] at he ⊢
@@ -281,7 +240,8 @@ theorem ncard_labelCut_comp_add_sum_le [Finite E(G)] [Fintype ι] [DecidableEq �
         (G.labelCut p).ncard := by
   classical
   have := Fintype.ofFinite E(G)
-  simp_rw [ncard_labelCut, ncard_edgesBetween, ← Sym2.map_map]
+  simp_rw [ncard_labelCut_eq_card_filter, ncard_edgesBetween_labelPart_eq_card_filter,
+    ← Sym2.map_map]
   rw [← card_biUnion, ← card_union_of_disjoint]
   · refine card_le_card fun e he ↦ ?_
     simp only [mem_union, mem_biUnion, mem_filter, mem_univ, true_and] at he ⊢
@@ -314,15 +274,15 @@ namespace IsMergingRound
 
 /-- For `t` a natural number, the pairs of centres joined by more than `t / (C * Q)` edges are
 edges of the quotient graph between labels of load more than `t`. -/
-private theorem card_centres_le [Fintype E(G)] [Fintype ι] [DecidableEq ι]
-    (hf : G.IsMergingRound C Q p f) (hp : G.IsSparseLabelling p c k) (t : ℕ) :
+private theorem card_centers_le [Fintype E(G)] [Fintype ι] [DecidableEq ι]
+    (hf : G.IsMergingRound C Q p f) (hp : G.IsSparseLabeling p c k) (t : ℕ) :
     (#{z : Sym2 ι | (¬ z.IsDiag ∧ ∀ i ∈ z, f i = i) ∧
       t < C * Q * #{e : E(G) | (G.edgeEnds e).map p = z}} : ℝ) ≤
         c * (#{i | t < G.labelLoad Q p i} + k) := by
   have hrange : (({i | t < G.labelLoad Q p i} : Finset ι) : Set ι) ∩ Set.range p =
       ({i | t < G.labelLoad Q p i} : Finset ι) := Set.inter_eq_left.mpr fun i hi ↦
     mem_range_of_labelLoad_pos (t.zero_le.trans_lt (by simpa using hi))
-  have h := isSparseLabelling_iff.mp hp {i | t < G.labelLoad Q p i}
+  have h := isSparseLabeling_iff.mp hp {i | t < G.labelLoad Q p i}
   rw [hrange, Set.ncard_coe_finset] at h
   refine le_trans (mod_cast ?_) h
   rw [← Set.ncard_coe_finset]
@@ -341,7 +301,7 @@ private theorem card_centres_le [Fintype E(G)] [Fintype ι] [DecidableEq ι]
       have hj := hcentre j (by simp)
       have h₁ := hf.le_labelLoad i j hij hi hj
       have h₂ := hf.le_labelLoad j i hij.symm hj hi
-      rw [ncard_edgesBetween] at h₁ h₂
+      rw [ncard_edgesBetween_labelPart_eq_card_filter] at h₁ h₂
       rw [Sym2.eq_swap (a := j)] at h₂
       simpa using ⟨ht.trans_le h₁, ht.trans_le h₂⟩
 
@@ -351,7 +311,7 @@ leave no part of another label, and `C * Q` times their number is at most `c` ti
 plus `c * M * k`. -/
 theorem mul_ncard_labelCut_sdiff_le [Finite V(G)] [Finite E(G)] [Finite ι]
     (hf : G.IsMergingRound C Q p f) (hM : ∀ i, G.labelLoad Q p i ≤ M)
-    (hp : G.IsSparseLabelling p c k) :
+    (hp : G.IsSparseLabeling p c k) :
     (C * (Q * (G.labelCut p \ ⋃ i ∈ {i | f i ≠ i}, G.edgeCut (labelPart p i)).ncard) : ℝ) ≤
       c * (2 * (Q * (G.labelCut p).ncard) + V(G).ncard + M * k) := by
   classical
@@ -379,7 +339,7 @@ theorem mul_ncard_labelCut_sdiff_le [Finite V(G)] [Finite E(G)] [Finite ι]
     | mk i j =>
       simp only [hP, mem_filter, mem_univ, true_and, Sym2.mk_isDiag_iff] at hz
       have h := hf.le_labelLoad i j hz.1 (hz.2 i (by simp)) (hz.2 j (by simp))
-      rw [ncard_edgesBetween] at h
+      rw [ncard_edgesBetween_labelPart_eq_card_filter] at h
       exact h.trans (hM i)
   have hloads := sum_range_card_filter_lt univ (G.labelLoad Q p) fun i _ ↦ hM i
   rw [sum_labelLoad] at hloads
@@ -389,13 +349,11 @@ theorem mul_ncard_labelCut_sdiff_le [Finite V(G)] [Finite E(G)] [Finite ι]
         push_cast
         ring
     _ = ∑ t ∈ range M, (#{z ∈ P | t < C * Q * #{e : E(G) | (G.edgeEnds e).map p = z}} : ℝ) := by
-        rw [← sum_range_card_filter_lt P _ hle]
-        push_cast
-        rfl
+        rw [← sum_range_card_filter_lt P _ hle, Nat.cast_sum]
     _ ≤ ∑ t ∈ range M, c * (#{i | t < G.labelLoad Q p i} + k) := by
         refine sum_le_sum fun t _ ↦ ?_
         rw [hP, filter_filter]
-        exact hf.card_centres_le hp t
+        exact hf.card_centers_le hp t
     _ = c * (2 * (Q * (G.labelCut p).ncard) + V(G).ncard + M * k) := by
         rw [← mul_sum, sum_add_distrib, sum_const, card_range, nsmul_eq_mul]
         congr 2
@@ -407,7 +365,7 @@ constants `C` and `Q`. Then `C² y ≤ (C² - C + 2 c) x + c (n + M k)`, where `
 vertices. This bounds `y` by a proper fraction of `x`, up to an additive error, when `C > 2 c`. -/
 theorem sq_mul_ncard_labelCut_comp_le [Finite V(G)] [Finite E(G)] [Finite ι]
     (hf : G.IsMergingRound C Q p f) (hM : ∀ i, G.labelLoad Q p i ≤ M)
-    (hp : G.IsSparseLabelling p c k) :
+    (hp : G.IsSparseLabeling p c k) :
     (C ^ 2 * (Q * (G.labelCut (f ∘ p)).ncard) : ℝ) ≤
       (C ^ 2 - C + 2 * c) * (Q * (G.labelCut p).ncard) + c * (V(G).ncard + M * k) := by
   classical

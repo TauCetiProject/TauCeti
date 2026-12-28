@@ -1,0 +1,282 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Data.Fintype.Sets
+public import Mathlib.Data.Set.Card
+public import TauCeti.Combinatorics.Graph.Connectivity.Component
+public import TauCeti.Combinatorics.Graph.Connectivity.EdgeCut.Basic
+
+/-!
+# Labelled partitions of a multigraph
+
+A partition of the vertices of a multigraph `G` is recorded as a labelling `p : V(G) → ι`. Its
+parts are the fibres `Graph.labelPart p i`, some of which may be empty: this is convenient when
+parts are merged, since the labels then stay the same. An edge of `G` either lies inside a part or
+joins the parts of two distinct labels. Applying `p` to the two ends of an edge gives an unordered
+pair of labels, and the edges cut by the partition, the edges joining two given parts and the edges
+leaving a part are all described by this pair. The quotient of `G` by the labelling is the simple
+graph `G.toSimpleGraph.map p` on the labels.
+
+## Main definitions
+
+* `Graph.labelPart`: the vertices with a given label.
+* `Graph.edgesBetween`: the edges with one end in each of two vertex sets.
+* `Graph.labelCut`: the edges whose ends have different labels.
+* `Graph.IsConnectedLabeling`: every nonempty part is connected.
+
+## Main results
+
+* `Graph.labelCut_eq_image`, `Graph.edgesBetween_labelPart`, `Graph.edgeCut_labelPart`: the edges
+  cut by a labelling, joining two parts and leaving a part, by the labels of their ends. The lemmas
+  `Graph.ncard_labelCut_eq_card_filter`, `Graph.ncard_edgesBetween_labelPart_eq_card_filter` and
+  `Graph.ncard_edgeCut_labelPart_eq_card_filter` count them.
+* `Graph.mem_edgeSet_map_toSimpleGraph`: the edges of the quotient graph.
+* `Graph.IsConnectedLabeling.comp`: merging parts along edges keeps a labelling connected.
+-/
+
+public section
+
+open Set
+open scoped Finset
+
+namespace Graph
+
+variable {V E ι κ : Type*} {G : Graph V E} {p : V(G) → ι} {i j : ι}
+
+/-! ### Parts -/
+
+/-- The part of a labelling `p` of the vertices of a multigraph with label `i`: the set of vertices
+labelled `i`. It may be empty. -/
+def labelPart (p : V(G) → ι) (i : ι) : Set V := Subtype.val '' (p ⁻¹' {i})
+
+theorem labelPart_def (p : V(G) → ι) (i : ι) : labelPart p i = Subtype.val '' (p ⁻¹' {i}) := (rfl)
+
+@[simp]
+theorem mem_labelPart {x : V} : x ∈ labelPart p i ↔ ∃ h : x ∈ V(G), p ⟨x, h⟩ = i := by
+  simp [labelPart]
+
+theorem labelPart_subset (p : V(G) → ι) (i : ι) : labelPart p i ⊆ V(G) :=
+  fun _ hx ↦ (mem_labelPart.mp hx).1
+
+@[simp]
+theorem labelPart_nonempty_iff : (labelPart p i).Nonempty ↔ i ∈ range p := by
+  simp [labelPart, Set.Nonempty]
+
+theorem pairwise_disjoint_labelPart (p : V(G) → ι) :
+    Pairwise (Function.onFun Disjoint (labelPart p)) := fun _ _ hij ↦
+  disjoint_image_of_injective Subtype.val_injective (pairwise_disjoint_fiber p hij)
+
+/-- Relabelling along `f` merges the parts whose labels have the same image. -/
+theorem labelPart_comp (f : ι → κ) (p : V(G) → ι) (a : κ) :
+    labelPart (f ∘ p) a = ⋃ i ∈ f ⁻¹' {a}, labelPart p i := by
+  ext x
+  simp
+
+/-- The parts of the labelling of the vertices by themselves are the singletons. -/
+@[simp]
+theorem labelPart_id (x : V(G)) : labelPart id x = {x.val} := by
+  simp [labelPart]
+
+/-- The number of vertices of a part, as the number of vertices with the given label. -/
+theorem ncard_labelPart_eq_card_filter [Fintype V(G)] [DecidableEq ι] (p : V(G) → ι) (i : ι) :
+    (labelPart p i).ncard = #{x : V(G) | p x = i} := by
+  rw [labelPart_def, ncard_image_of_injective _ Subtype.val_injective, ← ncard_coe_finset,
+    Finset.coe_filter_univ]
+  simp only [preimage, mem_singleton_iff]
+
+/-! ### Edges and labels -/
+
+/-- The edges of a multigraph with one end in `A` and the other in `B`. -/
+def edgesBetween (G : Graph V E) (A B : Set V) : Set E := {e | ∃ x ∈ A, ∃ y ∈ B, G.IsLink e x y}
+
+@[simp]
+theorem mem_edgesBetween {A B : Set V} {e : E} :
+    e ∈ G.edgesBetween A B ↔ ∃ x ∈ A, ∃ y ∈ B, G.IsLink e x y := Iff.rfl
+
+theorem edgesBetween_comm (G : Graph V E) (A B : Set V) :
+    G.edgesBetween A B = G.edgesBetween B A := by
+  ext e
+  constructor <;> exact fun ⟨x, hx, y, hy, hxy⟩ ↦ ⟨y, hy, x, hx, hxy.symm⟩
+
+/-- The edges cut by a labelling: those whose ends have different labels. -/
+def labelCut (G : Graph V E) (p : V(G) → ι) : Set E :=
+  {e | ∃ x y : V(G), G.IsLink e x y ∧ p x ≠ p y}
+
+@[simp]
+theorem mem_labelCut {e : E} : e ∈ G.labelCut p ↔ ∃ x y : V(G), G.IsLink e x y ∧ p x ≠ p y :=
+  Iff.rfl
+
+/-- The labelling of the vertices by themselves cuts the edges with distinct ends, that is, the
+non-loop edges. -/
+theorem labelCut_id : G.labelCut (id : V(G) → V(G)) = {e | ∃ x y, G.IsLink e x y ∧ x ≠ y} := by
+  ext e
+  refine ⟨fun ⟨x, y, hxy, hne⟩ ↦ ⟨x, y, hxy, Subtype.coe_ne_coe.mpr hne⟩, fun ⟨x, y, hxy, hne⟩ ↦ ?_⟩
+  exact ⟨⟨x, hxy.left_mem⟩, ⟨y, hxy.right_mem⟩, hxy, Subtype.coe_ne_coe.mp hne⟩
+
+/-- Relabelling along a map `f` cuts no new edges. -/
+theorem labelCut_comp_subset (f : ι → κ) (p : V(G) → ι) : G.labelCut (f ∘ p) ⊆ G.labelCut p :=
+  fun _ ⟨x, y, hxy, hne⟩ ↦ ⟨x, y, hxy, fun h ↦ hne (congrArg f h)⟩
+
+/-- An edge is cut when the labels of its two ends form a pair off the diagonal. -/
+theorem labelCut_eq_image (p : V(G) → ι) :
+    G.labelCut p = Subtype.val '' {e : E(G) | ¬ ((G.edgeEnds e).map p).IsDiag} := by
+  ext e
+  constructor
+  · rintro ⟨x, y, hxy, hne⟩
+    refine ⟨⟨e, hxy.edge_mem⟩, ?_, rfl⟩
+    rw [mem_ofPred_eq, (G.edgeEnds_eq_iff_isLink _ x y).mpr hxy]
+    simpa using hne
+  · rintro ⟨e, he, rfl⟩
+    rw [mem_ofPred_eq] at he
+    induction hz : G.edgeEnds e with
+    | mk x y => exact ⟨x, y, (G.edgeEnds_eq_iff_isLink _ x y).mp hz, by simpa [hz] using he⟩
+
+/-- An edge joins the parts labelled `i` and `j` when `i` and `j` are the labels of its two
+ends. -/
+theorem edgesBetween_labelPart (p : V(G) → ι) (i j : ι) :
+    G.edgesBetween (labelPart p i) (labelPart p j) =
+      Subtype.val '' {e : E(G) | (G.edgeEnds e).map p = s(i, j)} := by
+  ext e
+  constructor
+  · rintro ⟨x, hx, y, hy, hxy⟩
+    obtain ⟨hxG, rfl⟩ := mem_labelPart.mp hx
+    obtain ⟨hyG, rfl⟩ := mem_labelPart.mp hy
+    refine ⟨⟨e, hxy.edge_mem⟩, ?_, rfl⟩
+    rw [mem_ofPred_eq, (G.edgeEnds_eq_iff_isLink _ ⟨x, hxG⟩ ⟨y, hyG⟩).mpr hxy, Sym2.map_mk]
+  · rintro ⟨e, he, rfl⟩
+    rw [mem_ofPred_eq] at he
+    induction hz : G.edgeEnds e with
+    | mk x y =>
+      have hxy := (G.edgeEnds_eq_iff_isLink _ x y).mp hz
+      rw [hz, Sym2.map_mk, Sym2.eq_iff] at he
+      obtain ⟨hx, hy⟩ | ⟨hx, hy⟩ := he
+      · exact ⟨x, mem_labelPart.mpr ⟨x.property, hx⟩, y, mem_labelPart.mpr ⟨y.property, hy⟩, hxy⟩
+      · exact ⟨y, mem_labelPart.mpr ⟨y.property, hy⟩, x, mem_labelPart.mpr ⟨x.property, hx⟩,
+          hxy.symm⟩
+
+/-- An edge leaves the part labelled `i` when its ends have different labels and one of these
+labels is `i`. -/
+theorem edgeCut_labelPart (p : V(G) → ι) (i : ι) :
+    G.edgeCut (labelPart p i) = Subtype.val ''
+      {e : E(G) | ¬ ((G.edgeEnds e).map p).IsDiag ∧ i ∈ (G.edgeEnds e).map p} := by
+  ext e
+  simp only [mem_image, mem_ofPred_eq, Subtype.exists, exists_and_right, exists_eq_right]
+  by_cases he : e ∈ E(G)
+  · rw [labelPart_def, ← edgeEnds_crosses_iff_mem_edgeCut G ⟨e, he⟩]
+    induction hz : G.edgeEnds ⟨e, he⟩ with
+    | mk x y =>
+      simp only [he, exists_true_left, hz, Sym2.crosses_mk_iff, mem_preimage, mem_singleton_iff,
+        Sym2.map_mk, Sym2.mk_isDiag_iff, Sym2.mem_iff]
+      grind
+  · exact iff_of_false (fun h ↦ he (G.edgeCut_subset_edgeSet h)) fun h ↦ he h.1
+
+section Counting
+
+variable [Fintype E(G)] [DecidableEq ι]
+
+/-- The number of edges cut by a labelling, as the number of edges whose ends carry a pair of
+distinct labels. -/
+theorem ncard_labelCut_eq_card_filter (p : V(G) → ι) :
+    (G.labelCut p).ncard = #{e : E(G) | ¬ ((G.edgeEnds e).map p).IsDiag} := by
+  rw [labelCut_eq_image, ncard_image_of_injective _ Subtype.val_injective,
+    ← ncard_coe_finset, Finset.coe_filter_univ]
+
+/-- The number of edges joining the parts labelled `i` and `j`, as the number of edges whose ends
+carry the labels `i` and `j`. -/
+theorem ncard_edgesBetween_labelPart_eq_card_filter (p : V(G) → ι) (i j : ι) :
+    (G.edgesBetween (labelPart p i) (labelPart p j)).ncard =
+      #{e : E(G) | (G.edgeEnds e).map p = s(i, j)} := by
+  rw [edgesBetween_labelPart, ncard_image_of_injective _ Subtype.val_injective,
+    ← ncard_coe_finset, Finset.coe_filter_univ]
+
+/-- The number of edges leaving the part labelled `i`, as the number of edges whose ends carry a
+pair of distinct labels, one of which is `i`. -/
+theorem ncard_edgeCut_labelPart_eq_card_filter (p : V(G) → ι) (i : ι) :
+    (G.edgeCut (labelPart p i)).ncard =
+      #{e : E(G) | ¬ ((G.edgeEnds e).map p).IsDiag ∧ i ∈ (G.edgeEnds e).map p} := by
+  rw [edgeCut_labelPart, ncard_image_of_injective _ Subtype.val_injective,
+    ← ncard_coe_finset, Finset.coe_filter_univ]
+
+end Counting
+
+/-- The edges of the quotient graph are the pairs of distinct labels carried by the ends of an
+edge. -/
+theorem mem_edgeSet_map_toSimpleGraph {z : Sym2 ι} : z ∈ (G.toSimpleGraph.map p).edgeSet ↔
+    ¬ z.IsDiag ∧ ∃ e : E(G), (G.edgeEnds e).map p = z := by
+  induction z with
+  | mk i j =>
+    rw [SimpleGraph.mem_edgeSet, SimpleGraph.map_adj', Sym2.mk_isDiag_iff]
+    refine and_congr_right fun hij ↦ ⟨?_, ?_⟩
+    · rintro ⟨x, y, ⟨-, e, he⟩, rfl, rfl⟩
+      exact ⟨⟨e, he.edge_mem⟩, by rw [(G.edgeEnds_eq_iff_isLink _ x y).mpr he, Sym2.map_mk]⟩
+    · rintro ⟨e, he⟩
+      have hmem : e.val ∈ G.edgesBetween (labelPart p i) (labelPart p j) := by
+        rw [edgesBetween_labelPart]
+        exact ⟨e, he, rfl⟩
+      obtain ⟨x, hx, y, hy, hxy⟩ := hmem
+      obtain ⟨hxG, rfl⟩ := mem_labelPart.mp hx
+      obtain ⟨hyG, rfl⟩ := mem_labelPart.mp hy
+      exact ⟨⟨x, hxG⟩, ⟨y, hyG⟩, hxy.toSimpleGraph_adj fun h ↦ hij (by subst h; rfl), rfl, rfl⟩
+
+/-! ### Connected labellings -/
+
+/-- A labelling of the vertices of a multigraph is connected when each of its nonempty parts
+induces a connected subgraph. -/
+def IsConnectedLabeling (G : Graph V E) (p : V(G) → ι) : Prop :=
+  ∀ i, (labelPart p i).Nonempty → (G.induce (labelPart p i)).Connected
+
+theorem isConnectedLabeling_iff : G.IsConnectedLabeling p ↔
+    ∀ i, (labelPart p i).Nonempty → (G.induce (labelPart p i)).Connected := Iff.rfl
+
+/-- The labelling of the vertices by themselves is connected. -/
+theorem isConnectedLabeling_id : G.IsConnectedLabeling (id : V(G) → V(G)) := fun x _ ↦
+  connected_of_vertexSet_eq_singleton (x := x.val) (by simp)
+
+/-- Merge the parts of a connected labelling along a map `f` of the labels. If every label `j` with
+`f j ≠ j` whose part is nonempty has an edge joining its part to the part of `f j`, and `f` is
+idempotent, then the merged labelling is connected. -/
+theorem IsConnectedLabeling.comp (hp : G.IsConnectedLabeling p) {f : ι → ι}
+    (hf : ∀ i, f (f i) = f i) (h : ∀ i ∈ range p, f i ≠ i →
+      (G.edgesBetween (labelPart p i) (labelPart p (f i))).Nonempty) :
+    G.IsConnectedLabeling (f ∘ p) := by
+  intro a ha
+  have hle : ∀ {i}, f i = a → G.induce (labelPart p i) ≤ G.induce (labelPart (f ∘ p) a) :=
+    fun {i} hi ↦ by
+      have hsub : labelPart p i ⊆ labelPart (f ∘ p) a := by
+        rw [labelPart_comp]
+        exact subset_biUnion_of_mem (u := labelPart p) hi
+      exact ⟨hsub, fun e x y hxy ↦ ⟨hxy.1, hsub hxy.2.1, hsub hxy.2.2⟩⟩
+  -- The part of the centre `a` is nonempty: some part merged into it is, and is joined to it.
+  obtain ⟨z, hz⟩ : (labelPart p a).Nonempty := by
+    obtain ⟨x, rfl⟩ := labelPart_nonempty_iff.mp ha
+    by_cases hx : f (p x) = p x
+    · exact labelPart_nonempty_iff.mpr ⟨x, hx.symm⟩
+    · obtain ⟨e, -, -, y, hy, -⟩ := h (p x) (mem_range_self x) hx
+      exact ⟨y, hy⟩
+  have hfa : f a = a := by
+    obtain ⟨x, rfl⟩ := labelPart_nonempty_iff.mp ha
+    exact hf (p x)
+  have hpa := hp a ⟨z, hz⟩
+  have key : ∀ x ∈ labelPart (f ∘ p) a, (G.induce (labelPart (f ∘ p) a)).Reachable x z := by
+    intro x hx
+    obtain ⟨hxG, hxa⟩ := mem_labelPart.mp hx
+    set i := p ⟨x, hxG⟩
+    have hxi : x ∈ labelPart p i := mem_labelPart.mpr ⟨hxG, rfl⟩
+    by_cases hia : f i = i
+    · obtain rfl : i = a := hia.symm.trans hxa
+      exact (hpa.reachable hxi hz).mono (hle hfa)
+    · obtain ⟨e, u, hu, v, hv, huv⟩ := h i (mem_range_self _) hia
+      have hxa' : f i = a := hxa
+      rw [hxa'] at hv
+      have huv' : (G.induce (labelPart (f ∘ p) a)).IsLink e u v :=
+        ⟨huv, (hle hxa').vertexSet_mono hu, (hle hfa).vertexSet_mono hv⟩
+      exact (((hp i ⟨x, hxi⟩).reachable hxi hu).mono (hle hxa')).trans
+        (huv'.reachable.trans ((hpa.reachable hv hz).mono (hle hfa)))
+  exact connected_iff_forall_reachable.mpr
+    ⟨ha, fun x y hx hy ↦ (key x hx).trans (key y hy).symm⟩
+
+end Graph

@@ -26,8 +26,16 @@ constant `k`. Loops and the multiplicity of parallel edges play no role.
 
 ## Main results
 
-* `Graph.IsMinorSparse.mono`: the constants may be increased.
+* `Graph.IsMinorSparse.mono`: for `0 ≤ c` and `0 ≤ k'`, the constants `c` and `k` may be increased
+  to `c'` and `k'`.
 * `Graph.IsMinorSparse.anti`: subgraphs of a minor-sparse multigraph are minor-sparse.
+
+## References
+
+* openai/math, commit `25d68c071b4859f800ddbe07a3d51f37830104d2`, in
+  `lean/OAI/NumberTheory/Transcendence/Tensor/Diagonal/`: `Map.Sparse` in
+  `SeparatorSpec.lean` is an earlier formalization of minor-sparsity, in terms of labellings, for
+  multigraphs of degree at most 4 and `c = 100`.
 -/
 
 public section
@@ -78,10 +86,12 @@ theorem isMinorSparse_iff : G.IsMinorSparse c k ↔ ∀ S : Finset (Set V), G.Is
 
 /-- The constants of a minor-sparse multigraph have a nonnegative product, since the empty family is
 connected. In particular `0 ≤ k` when `0 < c`. -/
-theorem IsMinorSparse.mul_nonneg (hG : G.IsMinorSparse c k) : 0 ≤ c * k :=
-  (Nat.cast_nonneg _).trans <| by simpa using hG ∅ ⟨by simp, by simp, by simp⟩
+theorem IsMinorSparse.mul_nonneg (hG : G.IsMinorSparse c k) : 0 ≤ c * k := by
+  have hS : G.quotientGraph ∅ = ⊥ := Subsingleton.elim _ _
+  simpa [hS] using hG ∅ ⟨by simp, by simp, by simp⟩
 
-/-- Increasing the constants preserves minor-sparsity. -/
+/-- For `0 ≤ c` and `0 ≤ k'`, increasing the constants `c` and `k` to `c'` and `k'` preserves
+minor-sparsity. -/
 theorem IsMinorSparse.mono (hG : G.IsMinorSparse c k) (hc : 0 ≤ c) (hcc' : c ≤ c')
     (hk' : 0 ≤ k') (hkk' : k ≤ k') : G.IsMinorSparse c' k' := fun S hS ↦
   calc ((G.quotientGraph S).edgeSet.ncard : ℝ) ≤ c * (S.card + k) := hG S hS
