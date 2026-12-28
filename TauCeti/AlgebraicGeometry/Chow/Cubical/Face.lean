@@ -127,19 +127,14 @@ theorem cubicalFace_single_apply [DecidableEq 𝔸(ULift.{u} (Fin (n + 1)); X)] 
     (cubicalFace k j i ε ⟨_, hf⟩ : AlgebraicCycle _ ℤ) y =
       W.ord (W.germToFunctionField ⊤
         (f.appTop (cubeFaceEquation X i (if ε then 1 else 0)))) w := by
-  rw [cubicalFace_apply, ← hwy, principalIntersection_single_apply]
+  rw [coe_cubicalFace, principalRestriction_single_apply _ _ f hwy]
 
 /-- The face `∂_i^ε` of a cycle whose closure misses the face `x_i = ε` is zero. -/
 theorem cubicalFace_eq_zero (i : Fin (n + 1)) (ε : Bool) {α : cubicalCycles X j (n + 1)}
     (h : ∀ v ∈ (α : AlgebraicCycle _ ℤ).support,
       Disjoint (closure {v}) (Set.range (cubeFace X i (if ε then 1 else 0)))) :
-    cubicalFace k j i ε α = 0 := by
-  ext y
-  refine Function.notMem_support.mp fun hy ↦ ?_
-  rw [Function.mem_support, cubicalFace_apply] at hy
-  obtain ⟨v, hv, hvy, -⟩ := exists_height_add_one_eq_of_mem_support_principalIntersection k
-    (x := cubeFace X i (if ε then 1 else 0) y) hy
-  exact Set.disjoint_left.mp (h v hv) (specializes_iff_mem_closure.mp hvy) ⟨_, rfl⟩
+    cubicalFace k j i ε α = 0 :=
+  Subtype.ext ((coe_cubicalFace k i ε α).trans (principalRestriction_eq_zero _ _ h))
 
 omit [IsLocallyNoetherian X] in
 /-- The equations of two faces in different directions intersect a cubical cycle properly. -/

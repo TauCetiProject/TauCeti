@@ -311,19 +311,16 @@ private lemma cubicalFace_true_comp_cubicalCyclesConn {i : Fin (n + 1)} {l l' : 
       v ∈ 𝔸(ULift.{u} (Fin (n + 2)); X).basicOpen (cubeFaceEquation X m 1) :=
     not_not.mp (mem_range_cubeFace_iff.not.mp (notMem_range_cubeFace_of_mem_admissibleCubePoints
       (mem_cubicalCycles_iff.mp (cubicalCyclesConn j i α).property hv) m true))
-  have hneg : 𝔸(ULift.{u} (Fin (n + 2)); X).basicOpen (-cubeFaceEquation X (l.succAbove i) 1) =
-      𝔸(ULift.{u} (Fin (n + 2)); X).basicOpen (cubeFaceEquation X (l.succAbove i) 1) := by
-    ext
-    simp [Scheme.mem_basicOpen_top]
   -- Off that face, intersecting with `x - 1` is intersecting with the pullback of `z - 1`.
   have hmul : principalIntersection (cubeFaceEquation X l 1) (cubicalCyclesConn j i α).val
         (cubeFace X l 1 y) =
       principalIntersection ((cubeConn X i).appTop (cubeFaceEquation X i 1))
         (cubicalCyclesConn j i α).val (cubeFace X l 1 y) := by
-    rw [h, ← mul_neg, principalIntersection_mul (hsupp l) fun v hv ↦ hneg ▸ hsupp _ v hv,
+    rw [h, neg_eq_neg_one_mul, principalIntersection_mul_of_isUnit_left isUnit_one.neg,
+      principalIntersection_mul (hsupp l) (hsupp _),
       Function.locallyFinsuppWithin.coe_add, Pi.add_apply, left_eq_add]
     exact Function.notMem_support.mp fun h0 ↦
-      support_principalIntersection_subset _ _ h0 (hneg ▸ hy)
+      support_principalIntersection_subset _ _ h0 hy
   have hw := congr($w y.val)
   simp only [Scheme.Hom.comp_apply] at hw
   rw [cubicalFace_apply, ite_eq_left rfl, hmul, coe_cubicalCyclesConn,

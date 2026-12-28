@@ -46,6 +46,8 @@ one is the fibre at `1` minus the fibre at `0`.
 * `Chow.simplicialFace` and `Chow.simplicialCyclesDegen`: the faces and degeneracies of simplicial
   cycles;
 * `Chow.map_simplicialFace`: the pushforward of `∂_i α` to the larger simplex is `t_i · α`;
+* `Chow.simplicialFace_single_apply`: the coefficients of a face of an integral closed subscheme `W`
+  are orders of vanishing of `t_i` on `W`;
 * `Chow.coe_simplicialFace_zero` and `Chow.coe_simplicialFace_last`: the first face is the fibre at
   `1` of the first coordinate, and the last face is the fibre at `0` of the last one;
 * `Chow.simplicialCycleModule`: the simplicial abelian group of face-admissible cycles;
@@ -177,6 +179,25 @@ theorem map_simplicialFace (i : Fin (n + 2)) (α : simplicialCycles X j (n + 1))
       principalIntersection (simplexCoord X (n + 1) i) (α : AlgebraicCycle _ ℤ) := by
   rw [coe_simplicialFace, map_principalRestriction (ker_simplexMap_succAbove i)]
 
+/-- The coefficients of the faces of an integral closed subscheme `W` of the simplex are the orders
+of vanishing of `t_i` on `W`. -/
+theorem simplicialFace_single_apply [DecidableEq 𝔸(ULift.{u} (Fin (n + 1)); X)] (i : Fin (n + 2))
+    {W : Scheme.{u}} [IsIntegral W] [IsLocallyNoetherian W]
+    (f : W ⟶ 𝔸(ULift.{u} (Fin (n + 1)); X)) [IsClosedImmersion f]
+    (hf : Function.locallyFinsuppWithin.single (f (genericPoint W)) 1 ∈
+      simplicialCycles X j (n + 1))
+    {w : W} {y : 𝔸(ULift.{u} (Fin n); X)} (hwy : f w = simplexMap X i.succAbove y) :
+    (simplicialFace k j i ⟨_, hf⟩ : AlgebraicCycle _ ℤ) y =
+      W.ord (W.germToFunctionField ⊤ (f.appTop (simplexCoord X (n + 1) i))) w := by
+  rw [coe_simplicialFace, principalRestriction_single_apply _ _ f hwy]
+
+/-- The face `∂_i` of a cycle whose components are disjoint from the face `t_i = 0` is zero. -/
+theorem simplicialFace_eq_zero (i : Fin (n + 2)) {α : simplicialCycles X j (n + 1)}
+    (h : ∀ v ∈ (α : AlgebraicCycle _ ℤ).support,
+      Disjoint (closure {v}) (Set.range (simplexMap X i.succAbove))) :
+    simplicialFace k j i α = 0 :=
+  Subtype.ext ((coe_simplicialFace k i α).trans (principalRestriction_eq_zero _ _ h))
+
 omit [IsLocallyNoetherian X] in
 /-- Two different faces of the simplex intersect a component of a simplicial cycle properly. -/
 private lemma height_add_one_ne_of_mem_support_simplicialCycles
@@ -297,6 +318,8 @@ the simplicial identities. -/
     [LocallyOfFiniteType (X ↘ Spec (.of k))] (j : ℤ) :
     SimplicialObject.FaceDegeneracyData (ModuleCat.{u} ℤ) :=
   haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+  -- Composites and identities in `ModuleCat` evaluate, by definition, to those of the additive maps,
+  -- so each identity below is the corresponding statement about simplicial cycles.
   { obj n := ModuleCat.of ℤ (simplicialCycles X j n)
     δ i := ModuleCat.ofHom (simplicialFace k j i).toIntLinearMap
     σ i := ModuleCat.ofHom (simplicialCyclesDegen j i).toIntLinearMap

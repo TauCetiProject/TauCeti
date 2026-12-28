@@ -23,10 +23,13 @@ at most `j + m`. On an equidimensional scheme of dimension `d`, codimension `p` 
 The faces of the simplex are the images of the closed immersions
 `AlgebraicGeometry.AffineSpace.simplexMap X φ` for the order embeddings `φ` of vertices, and
 dimensions are tested on points: the dimension of the closure of a point is its height in the
-specialization order. The main result is that the inverse image of an admissible support under the
-map of simplices induced by any order-preserving map of vertices is admissible in the same
-dimension grading (`Chow.IsAdmissibleSimplexSupport.preimage`). This applies to the faces and to
-the degeneracies.
+specialization order. The main result is that, over a locally Noetherian scheme `X`, the inverse
+image of an admissible support under the map of simplices induced by any order-preserving map of
+vertices is admissible in the same dimension grading (`Chow.IsAdmissibleSimplexSupport.preimage`).
+This applies to the faces and to the degeneracies.
+
+For quasi-compact `X` the group `z_j(X, n)` is free on the points whose closures are such components
+(`Chow.simplicialCyclesEquivFinsupp`).
 
 In degree zero, `z_j(X, 0)` is the group of `j`-dimensional cycles on `X`
 (`Chow.simplicialCyclesZeroEquiv`).
@@ -73,8 +76,8 @@ lemma mono {Z W : Set 𝔸(ULift.{u} (Fin n); X)} (hW : IsAdmissibleSimplexSuppo
     (h : Z ⊆ W) : IsAdmissibleSimplexSupport X j n Z :=
   fun _ φ y hy ↦ hW φ y (h hy)
 
-/-- The dimension bound for the inverse image of an admissible support under the map of simplices
-induced by any order-preserving map of vertices. -/
+/-- Over a locally Noetherian scheme, the dimension bound for the inverse image of an admissible
+support under the map of simplices induced by any order-preserving map of vertices. -/
 lemma exists_height_le [IsLocallyNoetherian X] {Z : Set 𝔸(ULift.{u} (Fin n); X)}
     (hZ : IsAdmissibleSimplexSupport X j n Z) (φ : Fin (m + 1) →o Fin (n + 1))
     {y : 𝔸(ULift.{u} (Fin m); X)} (hy : y ∈ simplexMap X φ ⁻¹' Z) :
@@ -97,8 +100,9 @@ lemma exists_height_le [IsLocallyNoetherian X] {Z : Set 𝔸(ULift.{u} (Fin n); 
     exact (height_le_height_add_of_relativeDimensionLE (cubeForget X i) 1 y).trans (by
       push_cast; gcongr)
 
-/-- The inverse image of an admissible support under the map of simplices induced by an
-order-preserving map of vertices is admissible, in the same dimension grading. -/
+/-- Over a locally Noetherian scheme, the inverse image of an admissible support under the map of
+simplices induced by an order-preserving map of vertices is admissible, in the same dimension
+grading. -/
 lemma preimage [IsLocallyNoetherian X] {Z : Set 𝔸(ULift.{u} (Fin n); X)}
     (hZ : IsAdmissibleSimplexSupport X j n Z) (φ : Fin (m + 1) →o Fin (n + 1)) :
     IsAdmissibleSimplexSupport X j m (simplexMap X φ ⁻¹' Z) := fun l ψ y hy ↦ by
@@ -164,6 +168,31 @@ lemma simplicialCycles_ext {α β : simplicialCycles X j n}
     (h : ∀ x : admissibleSimplexPoints X j n, α.val x.val = β.val x.val) : α = β :=
   Function.locallyFinsuppWithin.supported_ext fun x hx ↦ h ⟨x, hx⟩
 
+/-- Over a quasi-compact base, the group `z_j(X, n)` is the free abelian group on the admissible
+points: a cycle corresponds to its coefficients. -/
+def simplicialCyclesEquivFinsupp (X : Scheme.{u}) [CompactSpace X] (j : ℤ) (n : ℕ) :
+    simplicialCycles X j n ≃ₗ[ℤ] (admissibleSimplexPoints X j n →₀ ℤ) :=
+  have : CompactSpace 𝔸(ULift.{u} (Fin n); X) :=
+    QuasiCompact.compactSpace_of_compactSpace (𝔸(ULift.{u} (Fin n); X) ↘ X)
+  (Function.locallyFinsuppWithin.supportedEquivFinsupp ℤ
+    (admissibleSimplexPoints X j n)).toIntLinearEquiv
+
+/-- The coordinates of a simplicial cycle are its coefficients at the admissible points. -/
+@[simp]
+lemma simplicialCyclesEquivFinsupp_apply [CompactSpace X] (α : simplicialCycles X j n)
+    (x : admissibleSimplexPoints X j n) :
+    simplicialCyclesEquivFinsupp X j n α x = α.val x.val :=
+  have : CompactSpace 𝔸(ULift.{u} (Fin n); X) :=
+    QuasiCompact.compactSpace_of_compactSpace (𝔸(ULift.{u} (Fin n); X) ↘ X)
+  Function.locallyFinsuppWithin.supportedEquivFinsupp_apply α x
+
+/-- The simplicial cycle with given coordinates has them as its coefficients. -/
+@[simp]
+lemma simplicialCyclesEquivFinsupp_symm_apply [CompactSpace X]
+    (v : admissibleSimplexPoints X j n →₀ ℤ) (x : admissibleSimplexPoints X j n) :
+    ((simplicialCyclesEquivFinsupp X j n).symm v).val x.val = v x := by
+  rw [← simplicialCyclesEquivFinsupp_apply, LinearEquiv.apply_symm_apply]
+
 /-- In degree zero there is no condition on faces. -/
 @[simp]
 lemma simplicialCycles_zero (X : Scheme.{u}) (j : ℤ) :
@@ -190,7 +219,8 @@ def simplicialCyclesZeroEquiv (X : Scheme.{u}) (j : ℤ) :
 lemma simplicialCyclesZeroEquiv_apply (α : simplicialCycles X j 0)
     (y : 𝔸(ULift.{u} (Fin 0); X)) :
     (simplicialCyclesZeroEquiv X j α : AlgebraicCycle X ℤ) ((𝔸(ULift.{u} (Fin 0); X) ↘ X) y) =
-      (α : AlgebraicCycle _ ℤ) y :=
-  cubicalCyclesZeroEquiv_apply _ y
+      (α : AlgebraicCycle _ ℤ) y := by
+  rw [simplicialCyclesZeroEquiv, AddEquiv.trans_apply, cubicalCyclesZeroEquiv_apply,
+    AddEquiv.addSubgroupCongr_apply]
 
 end TauCeti.AlgebraicGeometry.Chow

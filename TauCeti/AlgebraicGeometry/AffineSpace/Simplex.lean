@@ -36,6 +36,8 @@ face of the simplex is a section of such a projection, and is the closed subsche
 * `AlgebraicGeometry.AffineSpace.simplexCoord`: the barycentric coordinates;
 * `AlgebraicGeometry.AffineSpace.simplex_hom_ext`: a morphism to a simplex is determined by the
   morphism to the base and the barycentric coordinates;
+* `AlgebraicGeometry.AffineSpace.simplexLift`: the morphism to a simplex with given barycentric
+  coordinates of sum `1`;
 * `AlgebraicGeometry.AffineSpace.simplexMap`: the morphism of simplices induced by a map of
   vertices, a closed immersion if the map is injective;
 * `AlgebraicGeometry.AffineSpace.algebraicSimplex`: the cosimplicial scheme of simplices;
@@ -137,6 +139,43 @@ lemma map_appTop_simplexCoord (f : S ⟶ T) (i : Fin (n + 1)) :
   rw [← map_sum, sum_Ici_simplexCoord, sum_Ici_simplexCoord]
   cases j using Fin.cases <;> simp
 
+/-- The morphism to the algebraic `n`-simplex over `S` with barycentric coordinates `t_0, …, t_n`,
+for functions `t_i` with sum `1`. If the sum is not `1`, only `t_1, …, t_n` are the barycentric
+coordinates. -/
+def simplexLift (f : X ⟶ S) (t : Fin (n + 1) → Γ(X, ⊤)) : X ⟶ 𝔸(ULift.{u} (Fin n); S) :=
+  homOfVector f fun k ↦ ∑ i ∈ Finset.Ici k.down.succ, t i
+
+/-- The morphism given by barycentric coordinates lies over the given morphism to the base. -/
+@[reassoc (attr := simp)]
+lemma simplexLift_over (f : X ⟶ S) (t : Fin (n + 1) → Γ(X, ⊤)) :
+    simplexLift f t ≫ 𝔸(ULift.{u} (Fin n); S) ↘ S = f :=
+  homOfVector_over _ _
+
+/-- The affine coordinates pull back to the tail sums of the given functions. -/
+lemma simplexLift_appTop_coord (f : X ⟶ S) (t : Fin (n + 1) → Γ(X, ⊤)) (k : Fin n) :
+    (simplexLift f t).appTop (coord S (ULift.up k)) = ∑ i ∈ Finset.Ici k.succ, t i :=
+  homOfVector_appTop_coord _ _ _
+
+/-- **The universal property of the simplex.** Functions `t_0, …, t_n` with sum `1` are the
+barycentric coordinates of the morphism they define. -/
+@[simp]
+lemma simplexLift_appTop_simplexCoord (f : X ⟶ S) {t : Fin (n + 1) → Γ(X, ⊤)} (ht : ∑ i, t i = 1)
+    (i : Fin (n + 1)) : (simplexLift f t).appTop (simplexCoord S n i) = t i := by
+  refine congrFun (TauCeti.eq_of_forall_sum_Ici_eq
+    (f := fun i ↦ (simplexLift f t).appTop (simplexCoord S n i)) fun j ↦ ?_) i
+  rw [← map_sum, sum_Ici_simplexCoord]
+  cases j using Fin.cases with
+  | zero => rw [Fin.cons_zero, map_one, Finset.Ici_zero_eq_univ, ht]
+  | succ k => rw [Fin.cons_succ, simplexLift_appTop_coord]
+
+/-- Composing with a morphism to the source pulls back the given functions. -/
+@[reassoc]
+lemma comp_simplexLift (g : T ⟶ X) (f : X ⟶ S) (t : Fin (n + 1) → Γ(X, ⊤)) :
+    g ≫ simplexLift f t = simplexLift (g ≫ f) (g.appTop ∘ t) :=
+  hom_ext (by simp) fun ⟨k⟩ ↦ by
+    simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, simplexLift_appTop_coord, map_sum,
+      Function.comp_apply]
+
 /-! ### Maps of simplices -/
 
 /-- The morphism of algebraic simplices over `S` induced by a map `φ` of their vertices. It pulls
@@ -144,33 +183,24 @@ back the barycentric coordinate `t_i` to `∑_{φ l = i} t_l`
 (`AlgebraicGeometry.AffineSpace.simplexMap_appTop_simplexCoord`). -/
 def simplexMap (S : Scheme.{u}) (φ : Fin (m + 1) → Fin (n + 1)) :
     𝔸(ULift.{u} (Fin m); S) ⟶ 𝔸(ULift.{u} (Fin n); S) :=
-  homOfVector (𝔸(ULift.{u} (Fin m); S) ↘ S) fun k ↦
-    ∑ l with k.down.succ ≤ φ l, simplexCoord S m l
+  simplexLift (𝔸(ULift.{u} (Fin m); S) ↘ S) fun i ↦ ∑ l with φ l = i, simplexCoord S m l
 
 instance (φ : Fin (m + 1) → Fin (n + 1)) : (simplexMap S φ).IsOver S where
-  comp_over := homOfVector_over _ _
+  comp_over := simplexLift_over _ _
 
 /-- The affine coordinates pull back along the morphism induced by `φ` to sums of barycentric
 coordinates. -/
 lemma simplexMap_appTop_coord (φ : Fin (m + 1) → Fin (n + 1)) (k : Fin n) :
-    (simplexMap S φ).appTop (coord S (ULift.up k)) = ∑ l with k.succ ≤ φ l, simplexCoord S m l :=
-  homOfVector_appTop_coord _ _ _
+    (simplexMap S φ).appTop (coord S (ULift.up k)) = ∑ l with k.succ ≤ φ l, simplexCoord S m l := by
+  rw [simplexMap, simplexLift_appTop_coord]
+  simp only [Finset.sum_fiberwise_eq_sum_filter, Finset.mem_Ici]
 
 /-- The barycentric coordinate `t_i` pulls back along the morphism induced by `φ` to the sum of the
 coordinates of the vertices over `i`. -/
 @[simp]
 lemma simplexMap_appTop_simplexCoord (φ : Fin (m + 1) → Fin (n + 1)) (i : Fin (n + 1)) :
-    (simplexMap S φ).appTop (simplexCoord S n i) = ∑ l with φ l = i, simplexCoord S m l := by
-  refine congrFun (TauCeti.eq_of_forall_sum_Ici_eq
-    (f := fun i ↦ (simplexMap S φ).appTop (simplexCoord S n i))
-    (g := fun i ↦ ∑ l with φ l = i, simplexCoord S m l) fun j ↦ ?_) i
-  have h : ∑ i ∈ Finset.Ici j, ∑ l with φ l = i, simplexCoord S m l =
-      ∑ l with j ≤ φ l, simplexCoord S m l := by
-    simp only [Finset.sum_fiberwise_eq_sum_filter, Finset.mem_Ici]
-  rw [h, ← map_sum, sum_Ici_simplexCoord]
-  cases j using Fin.cases with
-  | zero => simp
-  | succ k => rw [Fin.cons_succ, simplexMap_appTop_coord]
+    (simplexMap S φ).appTop (simplexCoord S n i) = ∑ l with φ l = i, simplexCoord S m l :=
+  simplexLift_appTop_simplexCoord _ ((Finset.sum_fiberwise _ _ _).trans (sum_simplexCoord S m)) i
 
 /-- A vertex `i` with a single preimage `j` under `φ`: the coordinate `t_i` pulls back to `t_j`. -/
 lemma simplexMap_appTop_simplexCoord_of_iff {φ : Fin (m + 1) → Fin (n + 1)} {i : Fin (n + 1)}
@@ -254,7 +284,8 @@ lemma algebraicSimplex_map_left {a b : SimplexCategory} (φ : a ⟶ b) :
 @[simp]
 lemma algebraicSimplex_δ_left (i : Fin (n + 2)) :
     ((algebraicSimplex S).δ i).left = simplexMap S i.succAbove :=
-  (rfl)
+  -- The map of vertices underlying the coface `δ i` is `i.succAbove`, by definition.
+  algebraicSimplex_map_left (SimplexCategory.δ i)
 
 /-! ### Codegeneracies and faces -/
 

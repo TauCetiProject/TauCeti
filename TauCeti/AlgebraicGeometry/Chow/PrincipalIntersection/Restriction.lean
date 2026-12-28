@@ -27,6 +27,10 @@ order, as an identity of cycles, if the divisors and the cycle meet properly.
 * `Chow.principalRestriction`: the restriction of cycles to a closed subscheme with one equation;
 * `Chow.map_principalRestriction`: its pushforward to the ambient scheme is the intersection with
   the equation;
+* `Chow.principalRestriction_single_apply`: the coefficients of the restriction of an integral
+  closed subscheme are orders of vanishing;
+* `Chow.principalRestriction_eq_zero`: the restriction of a cycle disjoint from the subscheme is
+  zero;
 * `Chow.mem_pointsOfDimension_and_closure_of_mem_support_principalRestriction`: over a field, the
   dimension and the closures of the points of a restriction;
 * `Chow.principalRestriction_mem_cyclesOfDimension`: over a field, restriction lowers the dimension
@@ -70,6 +74,30 @@ theorem principalRestriction_apply (i : D ⟶ X) [IsClosedImmersion i] (f : Γ(X
     (α : AlgebraicCycle X ℤ) (y : D) :
     principalRestriction i f α y = principalIntersection f α (i y) := by
   rw [principalRestriction, AddMonoidHom.mk'_apply, Function.locallyFinsupp.comap_apply]
+
+/-- The coefficients of the restriction of an integral closed subscheme `W` are the orders of
+vanishing of `f` on `W`. -/
+theorem principalRestriction_single_apply [DecidableEq X] (i : D ⟶ X) [IsClosedImmersion i]
+    (f : Γ(X, ⊤)) {W : Scheme.{u}} [IsIntegral W] [IsLocallyNoetherian W] (l : W ⟶ X)
+    [IsClosedImmersion l] {w : W} {y : D} (h : l w = i y) :
+    principalRestriction i f (Function.locallyFinsuppWithin.single (l (genericPoint W)) 1) y =
+      W.ord (W.germToFunctionField ⊤ (l.appTop f)) w := by
+  rw [principalRestriction_apply, ← h, principalIntersection_single_apply]
+
+/-- The restriction to `D` of a cycle whose components are disjoint from `D` is zero. -/
+theorem principalRestriction_eq_zero (i : D ⟶ X) [IsClosedImmersion i] (f : Γ(X, ⊤))
+    {α : AlgebraicCycle X ℤ} (h : ∀ v ∈ α.support, Disjoint (closure {v}) (Set.range i)) :
+    principalRestriction i f α = 0 := by
+  ext y
+  -- The coefficient at `y` only involves the points of `α` specializing to the image of `y`.
+  have h0 : Function.locallyFinsupp.indicator α {v | v ⤳ i y} = 0 := by
+    ext v
+    rw [Function.locallyFinsupp.indicator_apply]
+    refine Set.indicator_apply_eq_zero.mpr fun hv ↦ Function.notMem_support.mp fun hvα ↦ ?_
+    exact Set.disjoint_left.mp (h v hvα) (specializes_iff_mem_closure.mp hv) ⟨y, rfl⟩
+  rw [principalRestriction_apply, ← principalIntersection_indicator_specializes_apply, h0, map_zero,
+    Function.locallyFinsuppWithin.coe_zero, Function.locallyFinsuppWithin.coe_zero, Pi.zero_apply,
+    Pi.zero_apply]
 
 /-- **Restrictions as intersections.** The pushforward to `X` of the restriction of `α` to the
 closed subscheme with equation `f` is the intersection `f · α`. -/
