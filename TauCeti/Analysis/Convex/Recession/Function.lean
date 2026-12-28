@@ -48,6 +48,9 @@ every `d ≠ 0` (`Convex.forall_isBounded_setOf_le_iff_recessionFunction_pos`).
 * `TauCeti.recessionFunction_add_le`, `Convex.recessionFunction_smul`: sublinearity.
 * `Convex.iSup_slope_eq_recessionFunction`, `Convex.tendsto_recessionFunction`: the recession
   function as the supremum, and as the limit at infinity, of the slopes from one point.
+* `TauCeti.recessionFunction_fenchelConjugate`: the recession function of the conjugate of any
+  function `f`, unless that conjugate is identically `⊤`, is the support function of the domain of
+  `f`.
 * `TauCeti.recessionFunction_eq_supportFunction_flip`: the recession function is the support
   function of the domain of the conjugate;
   `TauCeti.recessionFunction_eq_supportFunction_innerₗ` is the Hilbert space case.
@@ -409,6 +412,25 @@ theorem supportFunction_flip_le_recessionFunction [AddCommMonoid E] [Module ℝ 
     (((f x).toReal + (fenchelConjugate B f u).toReal - B x u) / (B d u - r))
   exact (hbound n).not_gt ((div_lt_iff₀ (sub_pos.2 hlt)).1 hn)
 
+/-- The recession function of the conjugate of `f` is the support function of the domain of `f`,
+unless that conjugate is identically `⊤`. Neither convexity nor lower semicontinuity is needed. -/
+theorem recessionFunction_fenchelConjugate [AddCommMonoid E] [Module ℝ E] [AddCommMonoid F]
+    [Module ℝ F] (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (hdom : ∃ u, fenchelConjugate B f u ≠ ⊤) :
+    recessionFunction (fenchelConjugate B f) = supportFunction B {x | f x ≠ ⊤} := by
+  refine le_antisymm (fun v ↦ EReal.le_of_forall_lt_iff_le.1 fun r hr ↦ ?_) ?_
+  · -- The conjugate is a supremum of affine functions, whose slopes in the direction `v` are all at
+    -- most `r`.
+    refine recessionFunction_le_coe_iff.2 fun u ↦ fenchelConjugate_le _ fun x ↦ ?_
+    rcases eq_or_ne (f x) ⊤ with hx | hx
+    · simp [hx]
+    calc (B x (u + v) : EReal) - f x = (B x u : EReal) - f x + B x v := by
+          rw [map_add, EReal.coe_add, sub_eq_add_neg, sub_eq_add_neg, add_right_comm]
+      _ ≤ fenchelConjugate B f u + r :=
+          add_le_add (sub_le_fenchelConjugate B f x u) ((le_supportFunction B hx v).trans hr.le)
+  · refine le_trans (supportFunction_mono _ fun x hx ↦ ?_)
+      (supportFunction_flip_le_recessionFunction B.flip hdom)
+    exact ne_top_of_le_ne_top hx (fenchelConjugate_flip_fenchelConjugate_le B f x)
+
 variable [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E]
 
@@ -420,25 +442,11 @@ theorem recessionFunction_eq_supportFunction_flip [AddCommGroup F] [Module ℝ F
     {B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ} (hB : ∀ ℓ : E →L[ℝ] ℝ, ∃ y, ∀ x, B x y = ℓ x)
     (hf : ClosedProperConvex f) :
     recessionFunction f = supportFunction B.flip {u | fenchelConjugate B f u ≠ ⊤} := by
-  refine le_antisymm (fun d ↦ EReal.le_of_forall_lt_iff_le.1 fun r hr ↦ ?_)
-    (supportFunction_flip_le_recessionFunction B hf.exists_ne_top)
-  refine recessionFunction_le_coe_iff.2 fun x ↦ ?_
-  -- By the Fenchel–Moreau theorem `f` is the supremum of its affine minorants, whose slopes in the
-  -- direction `d` are all at most `r`.
   have hFM := fenchelConjugate_flip_fenchelConjugate_eq hB hf.convex_epigraph
     hf.lowerSemicontinuous hf.ne_bot
-  rw [← congrFun hFM (x + d)]
-  refine fenchelConjugate_le _ fun u ↦ ?_
-  rcases eq_or_ne (fenchelConjugate B f u) ⊤ with hu | hu
-  · simp [hu]
-  have hdu : (B d u : EReal) ≤ r := ((le_supportFunction B.flip hu d).trans hr.le)
-  have hxu : (B x u : EReal) - fenchelConjugate B f u ≤ f x := by
-    simpa [hFM] using sub_le_fenchelConjugate B.flip (fenchelConjugate B f) u x
-  calc (B.flip u (x + d) : EReal) - fenchelConjugate B f u
-      = (B x u : EReal) - fenchelConjugate B f u + B d u := by
-        rw [LinearMap.flip_apply, map_add, LinearMap.add_apply, EReal.coe_add, sub_eq_add_neg,
-          sub_eq_add_neg, add_right_comm]
-    _ ≤ f x + r := add_le_add hxu hdu
+  simpa only [hFM] using
+    recessionFunction_fenchelConjugate (f := fenchelConjugate B f) B.flip
+      (by simpa only [hFM] using hf.exists_ne_top)
 
 /-- On a real Hilbert space, the recession function of a closed proper convex function is the
 support function of the domain of its conjugate. -/
