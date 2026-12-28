@@ -421,7 +421,8 @@ theorem MeromorphicAt.meromorphicOrderAt_nonpos_of_mul_eventuallyEq {f g h : �
 /-- If `g * q = f` on a punctured neighbourhood of `x` and `q` has nonnegative order there,
 then `f / g` has nonnegative order. No meromorphic hypothesis on `f`, `g`, or `q` is needed.
 The conclusion includes the order `0` assigned to non-meromorphic functions. -/
-theorem TauCeti.meromorphicOrderAt_div_nonneg_of_mul_eventuallyEq {f g q : 𝕜 → 𝕜}
+theorem TauCeti.meromorphicOrderAt_div_nonneg_of_mul_eventuallyEq
+    {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜'] {f g q : 𝕜 → 𝕜'}
     (hq : 0 ≤ meromorphicOrderAt q x) (hgq : g * q =ᶠ[𝓝[≠] x] f) :
     0 ≤ meromorphicOrderAt (f / g) x := by
   by_contra hnot

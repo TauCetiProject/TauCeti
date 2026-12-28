@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.ModularForms.Basic
 public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import Mathlib.Analysis.Calculus.FDeriv.Star
+import TauCeti.Analysis.Meromorphic.Conj
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
@@ -65,7 +66,7 @@ AINTLIB `LeanModularForms` project
 * `ModularForm.slash_comp_ofComplex_eventuallyEq`: for `det g > 0`, read through
   `UpperHalfPlane.ofComplex`, the slash `f ∣[k] g` is locally the automorphy factor times
   `f ∘ ofComplex` composed with the Möbius transformation.
-* `MeromorphicNFAt.slash`: a positive-determinant slash preserves meromorphic normal form
+* `MeromorphicNFAt.slash`: the slash preserves meromorphic normal form
   at a point, using the same germ formula.
 * `ModularFormClass.eq_zero_of_slash_eqOn_zero`: the identity theorem, a modular form whose slash
   vanishes on a nonempty open subset of the upper half-plane is zero.
@@ -106,7 +107,7 @@ public section
 
 open Matrix Matrix.SpecialLinearGroup UpperHalfPlane
 
-open scoped Manifold MatrixGroups ModularForm Pointwise
+open scoped ComplexConjugate Manifold MatrixGroups ModularForm Pointwise
 
 /-- **Every element of `𝒮ℒ` has positive determinant**: it is the image of a matrix of
 determinant `1`.
@@ -379,29 +380,61 @@ theorem _root_.ModularForm.slash_comp_ofComplex_eventuallyEq {g : GL (Fin 2) ℝ
     σ_eq_refl_of_det_pos hg, ContinuousAlgEquiv.refl_apply]
   ring
 
-/-- **The slash preserves meromorphic normal form at a point.** For a positive-determinant
-matrix, it composes with a holomorphic Möbius map and multiplies by an analytic nonzero factor.
-Only normal form at the translated point is required. -/
-theorem _root_.MeromorphicNFAt.slash {f : ℍ → ℂ} {g : GL (Fin 2) ℝ} {τ : ℍ}
+/-- The automorphy factor in the positive-determinant slash formula is analytic at
+each point of the upper half-plane. -/
+theorem _root_.ModularForm.analyticAt_slash_automorphyFactor (g : GL (Fin 2) ℝ) (k : ℤ)
+    (τ : ℍ) :
+    AnalyticAt ℂ (fun z : ℂ ↦ ((|g.det.val| : ℝ) : ℂ) ^ (k - 1) * denom g z ^ (-k))
+      (τ : ℂ) := by
+  refine analyticAt_const.mul (AnalyticAt.zpow ?_ (denom_ne_zero g τ))
+  unfold denom
+  fun_prop
+
+/-- The automorphy factor in the positive-determinant slash formula is nonzero at
+each point of the upper half-plane. -/
+theorem _root_.ModularForm.slash_automorphyFactor_ne_zero (g : GL (Fin 2) ℝ) (k : ℤ)
+    (τ : ℍ) : ((|g.det.val| : ℝ) : ℂ) ^ (k - 1) * denom g (τ : ℂ) ^ (-k) ≠ 0 :=
+  mul_ne_zero (zpow_ne_zero _ (by exact_mod_cast abs_ne_zero.mpr g.det_ne_zero))
+    (zpow_ne_zero _ (denom_ne_zero g τ))
+
+private theorem meromorphicNFAt_slash_of_det_pos {f : ℍ → ℂ} {g : GL (Fin 2) ℝ} {τ : ℍ}
     (hf : MeromorphicNFAt (f ∘ ofComplex) (g • τ : ℍ))
     (hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det) (k : ℤ) :
     MeromorphicNFAt ((f ∣[k] g) ∘ ofComplex) (τ : ℂ) := by
   let m : ℂ → ℂ := fun z ↦ ((g • ofComplex z : ℍ) : ℂ)
-  let J : ℂ → ℂ := fun z ↦ ((|g.det.val| : ℝ) : ℂ) ^ (k - 1) * denom g z ^ (-k)
   have hm : AnalyticAt ℂ m τ := τ.analyticAt_smul hg
   have hf' : MeromorphicNFAt (f ∘ ofComplex) (m τ) := by
     simpa only [m, ofComplex_apply] using hf
-  have hfm := hf'.comp_analyticAt hm
-  have hJ : AnalyticAt ℂ J τ := by
-    refine analyticAt_const.mul (AnalyticAt.zpow ?_ (denom_ne_zero g τ))
-    unfold denom
-    fun_prop
-  have hJ0 : J τ ≠ 0 := mul_ne_zero
-    (zpow_ne_zero _ (by exact_mod_cast abs_ne_zero.mpr g.det_ne_zero))
-    (zpow_ne_zero _ (denom_ne_zero g τ))
   exact (meromorphicNFAt_congr
     (ModularForm.slash_comp_ofComplex_eventuallyEq hg k f τ)).mpr
-      ((meromorphicNFAt_mul_iff_right hJ hJ0).mpr hfm)
+      ((meromorphicNFAt_mul_iff_right (ModularForm.analyticAt_slash_automorphyFactor g k τ)
+        (ModularForm.slash_automorphyFactor_ne_zero g k τ)).mpr (hf'.comp_analyticAt hm))
+
+private theorem meromorphicNFAt_slash_J (k : ℤ) {f : ℍ → ℂ} {τ : ℍ}
+    (hf : MeromorphicNFAt (f ∘ ofComplex) (J • τ : ℍ)) :
+    MeromorphicNFAt ((f ∣[k] J) ∘ ofComplex) (τ : ℂ) := by
+  rw [coe_J_smul] at hf
+  have hneg : MeromorphicNFAt ((f ∘ ofComplex) ∘ fun z : ℂ ↦ -z) (conj (τ : ℂ)) :=
+    hf.comp_analyticAt analyticAt_id.neg
+  have h := hneg.conj_conj
+  rw [Complex.conj_conj] at h
+  refine (meromorphicNFAt_congr ?_).mpr h
+  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos] with x hx
+  simp [ModularForm.slash_def, J_smul, ofComplex_apply_of_im_pos hx]
+
+/-- **The slash preserves meromorphic normal form at a point.** It suffices to have normal
+form at the translated point. -/
+theorem _root_.MeromorphicNFAt.slash {f : ℍ → ℂ} {g : GL (Fin 2) ℝ} {τ : ℍ}
+    (hf : MeromorphicNFAt (f ∘ ofComplex) (g • τ : ℍ)) (k : ℤ) :
+    MeromorphicNFAt ((f ∣[k] g) ∘ ofComplex) (τ : ℂ) := by
+  rcases g.det_ne_zero.lt_or_gt with hg | hg
+  · have hJg : g = J * (J * g) := by simp [← mul_assoc, ← sq]
+    rw [hJg, SlashAction.slash_mul]
+    refine meromorphicNFAt_slash_of_det_pos (meromorphicNFAt_slash_J k ?_) ?_ k
+    · rwa [← mul_smul, ← mul_assoc, ← sq, J_sq, one_mul]
+    · rw [← Matrix.GeneralLinearGroup.val_det_apply, map_mul, Units.val_mul, det_J]
+      simpa using hg
+  · exact meromorphicNFAt_slash_of_det_pos hf hg k
 
 /-- **The identity theorem for modular forms.** A modular form whose slash by some `g` vanishes on
 a nonempty open subset of the upper half-plane is zero. -/

@@ -19,7 +19,7 @@ meromorphic at `τ` in the sense of Mathlib's `MeromorphicAt`, and the two order
 This is the form in which orders of modular functions, stated for `f ∘ ofComplex`, enter the
 theory of Riemann surfaces, in the same way as `UpperHalfPlane.mdifferentiableAt_iff` does for
 holomorphy. A nonzero holomorphic function has finite meromorphic order everywhere
-(`meromorphicOrderAt_comp_ofComplex_ne_top`), by the isolated-zero theorem.
+(`MDifferentiable.meromorphicOrderAt_comp_ofComplex_ne_top`), by the isolated-zero theorem.
 -/
 
 public section
@@ -49,7 +49,8 @@ theorem meromorphicOrderAt_eq_meromorphicOrderAt_comp_ofComplex :
     ((comp_chartAt_symm_eventuallyEq f τ).filter_mono nhdsWithin_le_nhds)
 
 /-- A nonzero holomorphic function on `ℍ` has finite meromorphic order at every point. -/
-theorem meromorphicOrderAt_comp_ofComplex_ne_top {f : ℍ → ℂ} (hf : MDiff f)
+theorem _root_.MDifferentiable.meromorphicOrderAt_comp_ofComplex_ne_top [CompleteSpace E]
+    (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f)
     (hne : f ≠ 0) (τ : ℍ) : meromorphicOrderAt (f ∘ ofComplex) (τ : ℂ) ≠ ⊤ := by
   obtain ⟨z, hz⟩ := Function.ne_iff.mp hne
   have han : AnalyticOnNhd ℂ (f ∘ ofComplex) upperHalfPlaneSet :=
@@ -58,5 +59,13 @@ theorem meromorphicOrderAt_comp_ofComplex_ne_top {f : ℍ → ℂ} (hf : MDiff f
     (han τ τ.im_pos).meromorphicAt).mpr
       (han.eventually_ne_zero_nhdsNE_of_preconnected
         (convex_halfSpace_im_gt 0).isPreconnected z.im_pos (by simpa using hz) τ.im_pos)
+
+/-- The quotient of two holomorphic functions on `ℍ`, extended by `ofComplex`, is meromorphic
+on the upper half-plane. -/
+theorem meromorphicOn_div {f g : ℍ → ℂ} (hf : MDiff f) (hg : MDiff g) :
+    MeromorphicOn ((f ∘ ofComplex) / (g ∘ ofComplex)) upperHalfPlaneSet := by
+  intro z hz
+  exact (analyticAt_comp_ofComplex hf hz).meromorphicAt.div
+    (analyticAt_comp_ofComplex hg hz).meromorphicAt
 
 end TauCeti.UpperHalfPlane
