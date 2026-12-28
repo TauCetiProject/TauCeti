@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.LinearAlgebra.Matrix.RowCol
 
 /-!
 # Poincaré constants of a finite Markov chain for maps into a metric space
@@ -14,10 +15,11 @@ Let `Q` be a matrix on a finite set `V`, for instance the transition matrix of a
 `π` be a vector of weights on `V`, and let `K : X → X → ℝ` be a kernel on a set `X`. The Poincaré
 constant `Matrix.poincareConstKernel Q π K` is the least `γ ∈ [0, ∞]` such that
 `Σ_{x,y} π x π y K (f x) (f y) ≤ γ Σ_{x,y} π x Q x y K (f x) (f y)` for every map `f : V → X`.
-For a pseudometric space `X` and the kernel `K a b = dist a b ^ p` it is `Matrix.poincareConst`,
-the constant `γ_p(Q, π; X)`. Its reciprocal is the nonlinear spectral gap of the chain: for `p = 2`
-and `X = ℝ` it is the classical spectral gap, and a bound for a general space `X` says that maps
-into `X` that vary little along the steps of the chain vary little altogether.
+For a pseudometric space `X` and the kernel `K a b = dist a b ^ p`, which is `TauCeti.distPow X p`,
+it is `Matrix.poincareConst`, the constant `γ_p(Q, π; X)`. Its reciprocal is the nonlinear spectral
+gap of the chain: for `p = 2` and `X = ℝ` it is the classical spectral gap, and a bound for a
+general space `X` says that maps into `X` that vary little along the steps of the chain vary little
+altogether.
 
 The two sides are the energies `TauCeti.pairEnergy π K f g` and `Matrix.kernelEnergy Q π K f g`,
 defined for two maps `f` and `g`; the Poincaré constant uses the case `g = f`. They carry no factor
@@ -25,6 +27,7 @@ defined for two maps `f` and `g`; the Poincaré constant uses the case `g = f`. 
 
 ## Main definitions
 
+* `TauCeti.distPow`: the kernel `d ^ p` of a pseudometric space, for a real exponent `p`.
 * `TauCeti.pairEnergy`: the pairwise energy `Σ_{x,y} π x π y K (f x) (g y)`.
 * `Matrix.kernelEnergy`: the energy `Σ_{x,y} π x Q x y K (f x) (g y)` along the entries of `Q`.
 * `Matrix.poincareConstKernel`: the Poincaré constant for a kernel `K` on `X`.
@@ -40,11 +43,10 @@ defined for two maps `f` and `g`; the Poincaré constant uses the case `g = f`. 
   pairwise energy.
 * `Matrix.poincareConst_le_of_isometry`: an isometric embedding of targets does not decrease the
   constant.
-* `Matrix.poincareConstKernel_of_const_row`: the chain of independent draws from `π` has constant
-  `1`.
-* `Matrix.poincareConstKernel_one`: the chain that never moves has constant `∞`.
-
-The last two assume that some map has positive pairwise energy.
+* `Matrix.poincareConstKernel_replicateRow`: the chain of independent draws from `π` has constant
+  `1`, if some map has positive pairwise energy.
+* `Matrix.poincareConstKernel_one`: the chain that never moves has constant `∞` for a kernel that
+  vanishes on the diagonal, if some map has positive pairwise energy.
 
 ## References
 
@@ -60,6 +62,19 @@ noncomputable section
 open scoped ENNReal NNReal
 
 namespace TauCeti
+
+/-- The kernel `d ^ p` of a pseudometric space `X`, for a real exponent `p`. -/
+def distPow (X : Type*) [PseudoMetricSpace X] (p : ℝ) : X → X → ℝ := fun a b => dist a b ^ p
+
+/-- The value of the kernel `d ^ p` is the real power `dist a b ^ p`. -/
+@[simp]
+theorem distPow_apply {X : Type*} [PseudoMetricSpace X] (p : ℝ) (a b : X) :
+    distPow X p a b = dist a b ^ p := (rfl)
+
+/-- For the exponent `2`, the kernel `d ^ p` is the square of the distance, as a natural power. -/
+theorem distPow_two {X : Type*} [PseudoMetricSpace X] (a b : X) :
+    distPow X 2 a b = dist a b ^ 2 := by
+  rw [distPow_apply, Real.rpow_two]
 
 variable {V X Y : Type*} [Fintype V]
 
@@ -113,8 +128,8 @@ theorem kernelEnergy_comp (Q : Matrix V V ℝ) (π : V → ℝ) (K : X → X →
 
 /-- The energy along the matrix all of whose rows are `π` is the pairwise energy. -/
 @[simp]
-theorem kernelEnergy_of_const_row (π : V → ℝ) (K : X → X → ℝ) (f g : V → X) :
-    (of fun _ : V => π).kernelEnergy π K f g = pairEnergy π K f g := (rfl)
+theorem kernelEnergy_replicateRow (π : V → ℝ) (K : X → X → ℝ) (f g : V → X) :
+    (replicateRow V π).kernelEnergy π K f g = pairEnergy π K f g := (rfl)
 
 /-- The energy along the identity matrix is the weighted sum of the diagonal terms. -/
 @[simp]
@@ -205,13 +220,13 @@ theorem poincareConstKernel_comp_le (Q : Matrix V V ℝ) (π : V → ℝ) (K : X
 
 /-- The matrix all of whose rows are `π`, the chain of independent draws from `π`, has Poincaré
 constant `1` as soon as some map has positive pairwise energy. -/
-theorem poincareConstKernel_of_const_row (h : ∃ f : V → X, 0 < pairEnergy π K f f) :
-    (of fun _ : V => π).poincareConstKernel π K = 1 := by
+theorem poincareConstKernel_replicateRow (h : ∃ f : V → X, 0 < pairEnergy π K f f) :
+    (replicateRow V π).poincareConstKernel π K = 1 := by
   obtain ⟨f, hf⟩ := h
   refine le_antisymm ?_ (le_poincareConstKernel fun γ hγ => ?_)
   · exact_mod_cast poincareConstKernel_le (γ := 1) fun g => by simp
   · have hγf := hγ f
-    rw [kernelEnergy_of_const_row, le_mul_iff_one_le_left hf] at hγf
+    rw [kernelEnergy_replicateRow, le_mul_iff_one_le_left hf] at hγf
     exact_mod_cast hγf
 
 /-- The identity matrix, the chain that never moves, has Poincaré constant `∞` for a kernel that
@@ -231,39 +246,41 @@ pseudometric space `X`: the infimum in `[0, ∞]` of the reals `γ ≥ 0` such t
 `Σ_{x,y} π x π y d(f x, f y) ^ p ≤ γ Σ_{x,y} π x Q x y d(f x, f y) ^ p` for every `f : V → X`. -/
 def poincareConst (Q : Matrix V V ℝ) (π : V → ℝ) (X : Type*) [PseudoMetricSpace X] (p : ℝ) :
     ℝ≥0∞ :=
-  Q.poincareConstKernel π fun a b : X => dist a b ^ p
+  Q.poincareConstKernel π (distPow X p)
 
 /-- The Poincaré constant for maps into `X` is that of the kernel `d ^ p`. -/
 theorem poincareConst_def (Q : Matrix V V ℝ) (π : V → ℝ) (X : Type*) [PseudoMetricSpace X]
-    (p : ℝ) : Q.poincareConst π X p = Q.poincareConstKernel π fun a b : X => dist a b ^ p := (rfl)
-
-/-- The Poincaré constant with exponent `2` is that of the squared distance. -/
-theorem poincareConst_two (Q : Matrix V V ℝ) (π : V → ℝ) (X : Type*) [PseudoMetricSpace X] :
-    Q.poincareConst π X 2 = Q.poincareConstKernel π fun a b : X => dist a b ^ 2 := by
-  simp only [poincareConst_def, Real.rpow_two]
+    (p : ℝ) : Q.poincareConst π X p = Q.poincareConstKernel π (distPow X p) := (rfl)
 
 /-- If `Y` embeds isometrically into `X`, the Poincaré constant for maps into `Y` is at most the
 constant for maps into `X`. -/
 theorem poincareConst_le_of_isometry (Q : Matrix V V ℝ) (π : V → ℝ) {φ : Y → X} (hφ : Isometry φ)
     (p : ℝ) : Q.poincareConst π Y p ≤ Q.poincareConst π X p := by
-  simpa only [poincareConst_def, hφ.dist_eq] using
-    Q.poincareConstKernel_comp_le π (fun a b : X => dist a b ^ p) φ
+  have hK : (fun a b => distPow X p (φ a) (φ b)) = distPow Y p := by
+    ext a b
+    simp only [distPow_apply, hφ.dist_eq]
+  simpa only [poincareConst_def, hK] using Q.poincareConstKernel_comp_le π (distPow X p) φ
 
-/-- On a single state the Poincaré constant is `0`. -/
-theorem poincareConst_of_subsingleton_left [Subsingleton V] (Q : Matrix V V ℝ) (π : V → ℝ)
-    {p : ℝ} (hp : p ≠ 0) : Q.poincareConst π X p = 0 := by
+/-- For a nonzero exponent `p`, the Poincaré constant is `0` if every map `f : V → X` has all its
+values at distance `0` from each other. -/
+theorem poincareConst_eq_zero_of_forall_dist_apply_eq_zero (Q : Matrix V V ℝ) (π : V → ℝ) {p : ℝ}
+    (hp : p ≠ 0) (h : ∀ (f : V → X) (x y : V), dist (f x) (f y) = 0) :
+    Q.poincareConst π X p = 0 := by
   rw [poincareConst_def, poincareConstKernel_eq_zero_iff]
   intro f
-  have h (x y : V) : dist (f x) (f y) = 0 := by rw [Subsingleton.elim x y, dist_self]
   simp [pairEnergy_def, h, Real.zero_rpow hp]
 
-/-- For maps into a single point the Poincaré constant is `0`. -/
-theorem poincareConst_of_subsingleton_right [Subsingleton X] (Q : Matrix V V ℝ) (π : V → ℝ)
-    {p : ℝ} (hp : p ≠ 0) : Q.poincareConst π X p = 0 := by
-  rw [poincareConst_def, poincareConstKernel_eq_zero_iff]
-  intro f
-  have h (x y : V) : dist (f x) (f y) = 0 := by rw [Subsingleton.elim (f x) (f y), dist_self]
-  simp [pairEnergy_def, h, Real.zero_rpow hp]
+/-- On a single state the Poincaré constant is `0`, for a nonzero exponent `p`. -/
+theorem poincareConst_eq_zero_of_subsingleton [Subsingleton V] (Q : Matrix V V ℝ) (π : V → ℝ)
+    {p : ℝ} (hp : p ≠ 0) : Q.poincareConst π X p = 0 :=
+  Q.poincareConst_eq_zero_of_forall_dist_apply_eq_zero π hp fun f x y => by
+    rw [Subsingleton.elim x y, dist_self]
+
+/-- For maps into a space of diameter `0`, for instance a single point, the Poincaré constant is
+`0`, for a nonzero exponent `p`. -/
+theorem poincareConst_eq_zero_of_forall_dist_eq_zero (Q : Matrix V V ℝ) (π : V → ℝ) {p : ℝ}
+    (hp : p ≠ 0) (hX : ∀ a b : X, dist a b = 0) : Q.poincareConst π X p = 0 :=
+  Q.poincareConst_eq_zero_of_forall_dist_apply_eq_zero π hp fun _ _ _ => hX _ _
 
 end PseudoMetricSpace
 
