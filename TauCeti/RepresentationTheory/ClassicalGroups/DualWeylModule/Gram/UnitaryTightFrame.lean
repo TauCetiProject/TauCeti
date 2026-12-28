@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.TightFrame
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.CMField
-import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.Data.Matrix.DotProduct
 
 /-!
@@ -30,9 +29,8 @@ each tensor index `T`, with
 * `⟨σ ∘ η T, σ ∘ η T⟩_G` has real part at most `H²` for every ring endomorphism `σ` of `ℂ`.
 
 The moved frame is obtained from the general tight-frame transport
-`TauCeti.DualWeylModule.sum_star_dotProduct_mulVec_smul_mulVec_of_pairing`, using the CM-field
-pairing invariance already on `main`
-(`star_dotProduct_prodGramMatrix_mulVec_comp_schurRep_of_isCMField`).
+`Matrix.sum_star_dotProduct_mulVec_smul_mulVec_of_pairing`, using the CM-field pairing invariance
+(`TauCeti.DualWeylModule.star_dotProduct_prodGramMatrix_mulVec_comp_schurRep_of_isCMField`).
 
 This is the data-free form of the frame of integral form tuples used to realise the comparison
 operator of a single theta lift as a tight-frame sum of rank-one operators.
@@ -55,30 +53,11 @@ open Matrix NumberField
 
 namespace TauCeti.DualWeylModule
 
-/-- **Transport of a Gram tight frame by a matrix.** Let `k` be a `c`-tight frame for the Hermitian
-form of `G`, and let `C`, `D` be matrices with `C * D = 1` whose Gram pairing satisfies
-`⟨C (k T), ξ⟩_G = ⟨k T, D ξ⟩_G`. Then `fun T ↦ C *ᵥ k T` is again a `c`-tight frame for `G`. -/
-private theorem sum_star_dotProduct_mulVec_smul_mulVec_of_pairing {ι κ : Type*} [Fintype ι]
-    [Fintype κ] [DecidableEq ι] {G C D : Matrix ι ι ℂ} {k : κ → ι → ℂ} {c : ℂ} (hCD : C * D = 1)
-    (hpair : ∀ (T : κ) (ξ : ι → ℂ),
-      star (C *ᵥ k T) ⬝ᵥ (G *ᵥ ξ) = star (k T) ⬝ᵥ (G *ᵥ (D *ᵥ ξ)))
-    (hframe : ∀ ξ : ι → ℂ, ∑ T, (star (k T) ⬝ᵥ (G *ᵥ ξ)) • k T = c • ξ) (ξ : ι → ℂ) :
-    ∑ T, (star (C *ᵥ k T) ⬝ᵥ (G *ᵥ ξ)) • (C *ᵥ k T) = c • ξ := by
-  calc
-    ∑ T, (star (C *ᵥ k T) ⬝ᵥ (G *ᵥ ξ)) • (C *ᵥ k T)
-      = C *ᵥ ∑ T, (star (k T) ⬝ᵥ (G *ᵥ (D *ᵥ ξ))) • k T := by
-        rw [Matrix.mulVec_sum]
-        refine Finset.sum_congr rfl fun T _ ↦ ?_
-        rw [hpair T, Matrix.mulVec_smul]
-    _ = C *ᵥ (c • (D *ᵥ ξ)) := by rw [hframe]
-    _ = c • ((C * D) *ᵥ ξ) := by rw [Matrix.mulVec_smul, Matrix.mulVec_mulVec]
-    _ = c • ξ := by rw [hCD, Matrix.one_mulVec]
-
 variable {E : Type*} [Field E] [CharZero E] [IsCMField E] [Algebra.IsIntegral ℚ E]
 variable {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
 
 /-- **Moving the integral tight frame by a CM-field unitary.** Let `E` be a CM field, `μ : Φ →
-YoungDiagram` with every `μ τ` fitting in `N` rows and in `n τ` columns, `G = prodGramMatrix ℂ N μ`,
+YoungDiagram` with every `μ τ` having at most `min N (n τ)` rows, `G = prodGramMatrix ℂ N μ`,
 and `H = ∏ τ, hookNumber (μ τ)` (the hook numbers in ranks `N` and `n τ`). For a rational unitary
 matrix `γ` over `E` (`γᴴ γ = 1`), embeddings `ι : Φ → (E →+* ℂ)` and twists `e`, with
 `A = kroneckerPi (fun τ ↦ schurRep (μ τ) (e τ) (γ.map (ι τ)))` the action of `γ`, there are complex
@@ -157,7 +136,7 @@ theorem exists_schurRep_tightFrame_prodGramMatrix_of_isCMField {N : ℕ} {n : Φ
     fun T ↦ ⟨k T, ?_⟩, fun T σ ↦ ?_⟩
   · -- (a) tight-frame identity, by transport of the integral frame.
     simp_rw [hηC]
-    exact sum_star_dotProduct_mulVec_smul_mulVec_of_pairing hCD hpair hframe ξ
+    exact Matrix.sum_star_dotProduct_mulVec_smul_mulVec_of_pairing hCD hpair hframe ξ
   · -- (b) integrality of the conjugate moved by `A`.
     rw [star_star, Matrix.mulVec_mulVec, hAAinv, Matrix.one_mulVec]; funext w; rfl
   · -- (c) norm bound after any ring endomorphism of `ℂ`.
