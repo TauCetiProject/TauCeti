@@ -347,6 +347,15 @@ theorem action_eq_some_iff {s k : ℕ} :
 theorem action_eq_none_iff {s : ℕ} : action s = none ↔ attention (state s) s = none := by
   simp [action]
 
+/-- **Least-priority action.** If `k` requires attention at stage `s`, then some priority `j ≤ k`
+acts at stage `s`. -/
+theorem exists_le_action_eq_of_requiresAttention {s k : ℕ} {d : Code.Halt}
+    (h : RequiresAttention (state s) s k d) : ∃ j ≤ k, action s = some j := by
+  obtain ⟨⟨j, d'⟩, hjd⟩ := Option.ne_none_iff_exists'.mp fun hn =>
+    attention_eq_none_iff.mp hn k d h
+  exact ⟨j, not_lt.mp fun hkj => (attention_eq_some_iff.mp hjd).2 k hkj d h,
+    action_eq_some_iff.mpr ⟨d', hjd⟩⟩
+
 /-! ### Action, locality, initialization, and opposite-oracle protection equations -/
 
 /-- When no priority receives attention, `step` leaves `st` unchanged. -/
@@ -690,6 +699,16 @@ theorem side_unpair_snd_of_mem_set {b : Bool} {x : ℕ} (hx : x ∈ set b) :
     side x.unpair.2 = b := by
   obtain ⟨k, rfl, hk⟩ := mem_set_iff_enumeratedBy.mp hx
   rw [Nat.mem_pairColumn.mp (enumeratedBy_subset_pairColumn k hk)]
+
+/-- **Column ownership.** A number of `k.pairColumn` lies in `set (side k)` iff requirement `k`
+enumerated it. -/
+theorem mem_set_side_iff_mem_enumeratedBy {k x : ℕ} (hx : x ∈ k.pairColumn) :
+    x ∈ set (side k) ↔ x ∈ enumeratedBy k := by
+  refine ⟨fun h => ?_, fun h => mem_set_iff_enumeratedBy.mpr ⟨k, rfl, h⟩⟩
+  obtain ⟨j, -, hj⟩ := mem_set_iff_enumeratedBy.mp h
+  obtain rfl : j = k := (Nat.mem_pairColumn.mp (enumeratedBy_subset_pairColumn j hj)).symm.trans
+    (Nat.mem_pairColumn.mp hx)
+  exact hj
 
 end FriedbergMuchnik
 

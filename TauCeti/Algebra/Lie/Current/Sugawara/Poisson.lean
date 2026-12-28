@@ -212,7 +212,7 @@ deformation of `χ` along a derivation representing `θ α` is evaluation at `q_
 private theorem characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder
     {α : (completedCenterPoissonBracket Φ hΦ hΦs a).Cotangent}
     {D : continuousDerivationLieAlgebra K Û}
-    (hD : LieIdeal.mkQ _ D = completedCotangentToOuterDerivation Φ hΦ hΦs a α) {u : K⸨X⸩}
+    (hD : LieIdeal.mkQ _ D = centerCotangentToOuterDerivation Φ hΦ hΦs a α) {u : K⸨X⸩}
     (hu : ∀ g, χ ⁅α, sugawaraOperHom hΦ hΦs h g⁆ =
       (evalFirstOrder (fun _ ↦ sugawaraOperCoordinate h χ hχ) (fun _ ↦ u)
         (exists_isPoleBound _) (exists_isPoleBound _) g).snd) :
@@ -232,7 +232,7 @@ restricted to the functions on opers, is evaluation at `q_χ + ε P_(q_χ)(v)`, 
 multiple `-(6 / (a dim L)) ∇f(q_χ)` of the gradient of `f`. -/
 theorem characterDeformation_comp_sugawaraOperHom {f : LaurentCoordinateAlgebra Unit K}
     {D : continuousDerivationLieAlgebra K Û}
-    (hD : LieIdeal.mkQ _ D = completedCotangentToOuterDerivation Φ hΦ hΦs a
+    (hD : LieIdeal.mkQ _ D = centerCotangentToOuterDerivation Φ hΦ hΦs a
       ((completedCenterPoissonBracket Φ hΦ hΦs a).d (sugawaraOperHom hΦ hΦs h f))) :
     (derivationLieAlgebra.characterDeformation (D : derivationLieAlgebra K Û) χ).comp
         (sugawaraOperHom hΦ hΦs h) =
@@ -255,7 +255,7 @@ theorem exists_characterDeformation_comp_sugawaraOperHom_eq
     (hα : α ∈ Submodule.span Z (Set.range fun f ↦
       (completedCenterPoissonBracket Φ hΦ hΦs a).d (sugawaraOperHom hΦ hΦs h f)))
     {D : continuousDerivationLieAlgebra K Û}
-    (hD : LieIdeal.mkQ _ D = completedCotangentToOuterDerivation Φ hΦ hΦs a α) :
+    (hD : LieIdeal.mkQ _ D = centerCotangentToOuterDerivation Φ hΦ hΦs a α) :
     ∃ v : K⸨X⸩,
       (derivationLieAlgebra.characterDeformation (D : derivationLieAlgebra K Û) χ).comp
           (sugawaraOperHom hΦ hΦs h) =
@@ -276,7 +276,7 @@ theorem exists_pointGauge_operTangent_eq_characterDeformation
     (hα : α ∈ Submodule.span Z (Set.range fun f ↦
       (completedCenterPoissonBracket Φ hΦ hΦs a).d (sugawaraOperHom hΦ hΦs h f)))
     {D : continuousDerivationLieAlgebra K Û}
-    (hD : LieIdeal.mkQ _ D = completedCotangentToOuterDerivation Φ hΦ hΦs a α) :
+    (hD : LieIdeal.mkQ _ D = centerCotangentToOuterDerivation Φ hΦ hΦs a α) :
     ∃ q : (DualNumber K)⸨X⸩,
       (∀ j, q.coeff j =
         derivationLieAlgebra.characterDeformation (D : derivationLieAlgebra K Û) χ
