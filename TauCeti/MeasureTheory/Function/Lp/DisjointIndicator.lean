@@ -19,10 +19,9 @@ Let `s i` be pairwise disjoint measurable sets of finite positive measure. For `
 spreading the `i`-th coordinate of a sequence evenly over `s i` embeds the sequence space
 `ℓ^q(ι; E)` isometrically into `L^q(μ; E)`: the sequence `x` goes to
 `∑' i, μ(s i) ^ (-1 / q) • 1_(s i) x i`. On finite sums this is the norm formula
-`TauCeti.norm_sum_indicatorConstLp` for indicator classes of disjoint sets; for sets of one common
-measure `m` it says that `∑ i, 1_(s i) x i` has norm `m ^ (1 / q)` times the `ℓ^q` norm of `x`
-(`TauCeti.eNorm_sum_indicatorConstLp_of_forall_measure_eq`). The series converges because its
-partial sums are Cauchy exactly when the `q`-th powers of the coordinate norms are summable.
+`TauCeti.norm_sum_indicatorConstLp` for indicator classes of disjoint sets, and the series
+converges because its partial sums are Cauchy exactly when the `q`-th powers of the coordinate
+norms are summable.
 
 An atomless standard Borel probability space, such as the unit interval with Lebesgue measure,
 has a sequence of disjoint sets of positive measure, so its `L^q` space contains an isometric copy
@@ -44,8 +43,6 @@ infinite-dimensional `L^q` fibre.
 
 ## Main definitions and results
 
-* `TauCeti.eNorm_sum_indicatorConstLp_of_forall_measure_eq`: the norm of a finite sum of indicator
-  classes of pairwise disjoint sets of equal measure, for `0 < q < ∞`.
 * `TauCeti.disjointIndicatorₗᵢ`: the isometry `ℓ^q(ι; E) → L^q(μ; E)` attached to the sets
   `s i`, with `TauCeti.hasSum_disjointIndicatorₗᵢ` and `TauCeti.disjointIndicatorₗᵢ_single`.
 * `TauCeti.exists_linearIsometry_lp_Lp_of_nullSingleton`: on an atomless standard Borel
@@ -70,22 +67,6 @@ namespace TauCeti
 variable {α 𝕜 ι E : Type*} [MeasurableSpace α] {μ : Measure α} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
   [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] {q : ℝ≥0∞} {s : ι → Set α}
-
-/-- For `0 < q < ∞`, the extended `L^q` norm of a finite sum of indicator classes of pairwise
-disjoint sets of one common finite measure `m` is `m ^ (1 / q)` times the `ℓ^q` norm of the
-constants. -/
-theorem eNorm_sum_indicatorConstLp_of_forall_measure_eq [Fintype ι] (hq₀ : q ≠ 0) (hq : q ≠ ∞)
-    (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞)
-    (hd : Pairwise (Function.onFun Disjoint s)) {m : ℝ≥0∞} (hm : ∀ i, μ (s i) = m) (x : ι → E) :
-    ‖∑ i, indicatorConstLp q (hs i) (hμs i) (x i)‖ₑ =
-      m ^ (1 / q.toReal) * ENNReal.ofReal ‖WithLp.toLp q x‖ := by
-  have hq' : 0 < q.toReal := ENNReal.toReal_pos hq₀ hq
-  rw [eNorm_sum_indicatorConstLp hq₀ hq hs hμs hd]
-  simp only [hm, ← Finset.mul_sum]
-  rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), PiLp.norm_eq_sum hq',
-    ← ENNReal.ofReal_rpow_of_nonneg (Finset.sum_nonneg fun _ _ ↦ by positivity) (by positivity),
-    ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity]
-  simp only [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hq'.le]
 
 /-- On sets of finite positive measure, the normalized indicator classes
 `μ(s i) ^ (-1 / q) • 1_(s i) x i` of pairwise disjoint sets have `L^q` norm

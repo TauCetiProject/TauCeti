@@ -13,7 +13,6 @@ import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Analysis.Normed.Module.TypeCotype.Bochner
 import TauCeti.Analysis.Normed.Module.TypeCotype.ContinuousMap
 import TauCeti.MeasureTheory.Function.Lorentz.JointTail
-import TauCeti.MeasureTheory.Function.Lp.DisjointIndicator
 import TauCeti.Probability.RandomSums.FiniteSpace
 import TauCeti.Probability.RandomSums.Norm.Synthesis
 import TauCeti.Probability.RandomSums.UnitRandomization
