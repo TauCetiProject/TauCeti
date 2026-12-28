@@ -72,7 +72,7 @@ variable (f : A →+* B) {S : Submonoid A} {T : Submonoid B}
 /-- **Completed base change is a braided monoidal functor** for the completed tensor products, if
 `T` is contained in the saturation of the image of `S`. Its comparison maps are those of
 `TauCeti.completedBaseChangeAtLaxBraided`. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 def completedBaseChangeAtBraided : (completedBaseChangeAt.{w, w'} f S T).Braided :=
   have (M : DerivedCategory (ModuleCat.{u} A)) :
       IsIso ((derivedExtendScalars f ⋙ reflector (derivedCompleteAt.{w'} T).ι).map
