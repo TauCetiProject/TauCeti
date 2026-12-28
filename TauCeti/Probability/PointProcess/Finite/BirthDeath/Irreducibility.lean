@@ -125,11 +125,13 @@ private theorem death_le_lintegral_birthDeathKernel (hφ : Measurable φ) (hh : 
 `birthDeathConst μ W φ p`. -/
 private theorem birthDeathConst_mul_le_lintegral (hφ : Measurable φ) (hh : Measurable h)
     (hls : Probability.IsLocallyStable W φ h)
-    (hW : ∀ x, h x ≠ 0 → (x : Set S) ⊆ W) (hp' : p < 1)
+    (hW : ∀ x, h x ≠ 0 → (x : Set S) ⊆ W)
     (hQ : ∀ x, Q x = birthDeathProposal μ W φ p x) {x : Finset S}
     {F : Finset S → ℝ≥0∞} (hF : Measurable F) {b : ℝ≥0∞} (h0 : x = ∅ → b ≤ F ∅)
     (h1 : ∀ η ∈ x, b ≤ F (x.erase η)) :
     birthDeathConst μ W φ p * b ≤ ∫⁻ y, F y ∂birthDeathKernel μ W φ p h Q x := by
+  rcases eq_or_ne ((1 - p : ℝ≥0) : ℝ≥0∞) 0 with hq | hq
+  · simp [birthDeathConst_def, hq]
   refine le_trans ?_
     (death_le_lintegral_birthDeathKernel hφ hh hQ x hF)
   rw [birthDeathConst_def]
@@ -138,7 +140,6 @@ private theorem birthDeathConst_mul_le_lintegral (hφ : Measurable φ) (hh : Mea
   have hn : (x.card : ℝ≥0∞) ≠ 0 := by simpa using hx0
   have hx1 : 1 ≤ (x.card : ℝ≥0∞) := Nat.one_le_cast.2
     (Finset.one_le_card.2 (Finset.ne_empty_iff_nonempty.1 hx0))
-  have hq : ((1 - p : ℝ≥0) : ℝ≥0∞) ≠ 0 := (ENNReal.coe_pos.2 (tsub_pos_of_lt hp')).ne'
   set c := ∫⁻ u in W, (φ u : ℝ≥0∞) ∂μ
   have hsum : (x.card : ℝ≥0∞) * (min 1 (p * x.card / (((1 - p : ℝ≥0) : ℝ≥0∞) * c)) * b) ≤
       ∑ η ∈ x, birthDeathAcceptance μ W φ p h x (x.erase η) * F (x.erase η) := by
@@ -158,12 +159,12 @@ private theorem birthDeathConst_mul_le_lintegral (hφ : Measurable φ) (hh : Mea
     _ ≤ _ := by gcongr
 
 /-- **Reaching the empty configuration.** Let `φ` and `h` be measurable, let `h` be locally stable
-on `W` with bound `φ` and zero off the configurations in `W`, and let `p < 1`. From every
-configuration `x`, also one of density zero, the birth–death chain is at `∅` after `m ≥ n(x)`
-steps with probability at least `birthDeathConst μ W φ p ^ m`. -/
+on `W` with bound `φ` and zero off the configurations in `W`. From every configuration `x`, also one
+of density zero, the birth–death chain is at `∅` after `m ≥ n(x)` steps with probability at least
+`birthDeathConst μ W φ p ^ m`. For `p ≥ 1` this constant is `0`. -/
 theorem birthDeathConst_pow_le_birthDeathKernel_pow (hφ : Measurable φ) (hh : Measurable h)
     (hls : Probability.IsLocallyStable W φ h)
-    (hW : ∀ x, h x ≠ 0 → (x : Set S) ⊆ W) (hp' : p < 1)
+    (hW : ∀ x, h x ≠ 0 → (x : Set S) ⊆ W)
     (hQ : ∀ x, Q x = birthDeathProposal μ W φ p x) {x : Finset S} {m : ℕ} (hm : x.card ≤ m) :
     birthDeathConst μ W φ p ^ m ≤ (birthDeathKernel μ W φ p h Q ^ m) x {∅} := by
   induction m generalizing x with
@@ -173,7 +174,7 @@ theorem birthDeathConst_pow_le_birthDeathKernel_pow (hφ : Measurable φ) (hh : 
   | succ m ih =>
     rw [add_comm m 1, Kernel.pow_add_apply_eq_lintegral _ _ _ _ measurableSet_singleton_empty,
       pow_add, pow_one, pow_one]
-    refine birthDeathConst_mul_le_lintegral hφ hh hls hW hp' hQ
+    refine birthDeathConst_mul_le_lintegral hφ hh hls hW hQ
       (Kernel.measurable_coe _ measurableSet_singleton_empty) (fun _ ↦ ih (by simp))
       fun η hη ↦ ih ?_
     rw [Finset.card_erase_of_mem hη]
@@ -189,7 +190,7 @@ theorem birthDeathKernel_pow_singleton_empty_pos (hφ : Measurable φ) (hh : Mea
     {m : ℕ} (hm : x.card ≤ m) :
     0 < (birthDeathKernel μ W φ p h Q ^ m) x {∅} := by
   exact (ENNReal.pow_pos (birthDeathConst_pos hc hp hp') _).trans_le
-    (birthDeathConst_pow_le_birthDeathKernel_pow hφ hh hls hW hp' hQ hm)
+    (birthDeathConst_pow_le_birthDeathKernel_pow hφ hh hls hW hQ hm)
 
 /-- **Irreducibility of the birth–death algorithm.** Under the standing hypotheses the chain is
 irreducible with respect to the Dirac measure at `∅`, and from a configuration `x` it is at `∅`
@@ -201,7 +202,7 @@ theorem birthDeathKernel_isIrreducible (hs : IsBirthDeathSetting μ W φ p h)
         birthDeathConst μ W φ p ^ m ≤ (birthDeathKernel μ W φ p h Q ^ m) x {∅} := by
   refine ⟨⟨fun A hA hpos x ↦ ⟨x.card, ?_⟩⟩,
     fun _ _ ↦ birthDeathConst_pow_le_birthDeathKernel_pow hs.measurable_φ hs.measurable_h
-      hs.isLocallyStable hs.subset_of_ne_zero hs.lt_one hQ⟩
+      hs.isLocallyStable hs.subset_of_ne_zero hQ⟩
   have hmem : ∅ ∈ A := by
     by_contra hn
     simp [Measure.dirac_apply' _ hA, hn] at hpos
