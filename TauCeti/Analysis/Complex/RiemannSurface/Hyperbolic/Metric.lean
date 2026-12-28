@@ -46,7 +46,7 @@ namespace TauCeti.RiemannSurface
 
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
 
-local instance : IsManifold 𝓘(ℝ, ℂ) ∞ X :=
+local instance instIsManifoldRealOfComplexForHyperbolicMetric : IsManifold 𝓘(ℝ, ℂ) ∞ X :=
   IsManifold.restrictScalars_of_ne_zero ∞ one_ne_zero
     (inferInstance : IsManifold 𝓘(ℂ) 1 X)
 
