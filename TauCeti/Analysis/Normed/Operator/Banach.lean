@@ -43,6 +43,8 @@ of more regular functions, then the solution is bounded in the smaller space by 
 * `ContinuousLinearMap.exists_preimage_norm_le_of_mem_closure`: if every `y` lies in the closure of
   the image of the closed ball of radius `C * ‖y‖`, then for every `C' > C`, every `y` has a
   preimage of norm at most `C' * ‖y‖`.
+* `AddMonoidHom.exists_norm_le_norm_sub_apply_le_pow`: iterating an approximation step with relative
+  error `θ`, for a map into a product whose components are bounded with weights.
 * `ContinuousLinearMap.coe_coprodSubtypeLEquivOfIsCompl`: Mathlib's equivalence
   `f.coprodSubtypeLEquivOfIsCompl` of `E × G` with `F`, for an injective `f` whose range has
   the complement `G`, is `f.coprod G.subtypeL` as a continuous linear map.
@@ -69,6 +71,32 @@ The series argument follows the second half of the proof of Mathlib's
 public section
 
 open Function Metric Set Filter Finset Topology
+open scoped NNReal
+
+/-- **Iterated approximate preimages with weights.** Let `T` be an additive map into a product of
+seminormed groups, and let `v` be a family of weights. Suppose that every `y` with
+`‖y i‖ ≤ M * v i` for all `i` is the image of a point of norm at most `C * M`, up to an error whose
+components are at most `θ * M * v i`. Then `k` steps reduce the error to `θ ^ k * M * v i`, for a
+point of norm at most `(1 + θ + ⋯ + θ ^ (k - 1)) * (C * M)`. -/
+theorem AddMonoidHom.exists_norm_le_norm_sub_apply_le_pow {E ι : Type*} {F : ι → Type*}
+    [SeminormedAddCommGroup E] [∀ i, SeminormedAddCommGroup (F i)] {T : E →+ ∀ i, F i}
+    {v : ι → ℝ} {θ C : ℝ≥0}
+    (hC : ∀ (y : ∀ i, F i) (M : ℝ≥0), (∀ i, ‖y i‖ ≤ M * v i) →
+      ∃ x, ‖x‖ ≤ C * M ∧ ∀ i, ‖(y - T x) i‖ ≤ θ * M * v i)
+    {y : ∀ i, F i} {M : ℝ≥0} (hy : ∀ i, ‖y i‖ ≤ M * v i) (k : ℕ) :
+    ∃ x, ‖x‖ ≤ (∑ j ∈ Finset.range k, (θ : ℝ) ^ j) * (C * M) ∧
+      ∀ i, ‖(y - T x) i‖ ≤ θ ^ k * M * v i := by
+  induction k with
+  | zero => exact ⟨0, by simp, by simpa using hy⟩
+  | succ k ih =>
+    obtain ⟨x, hx, hxy⟩ := ih
+    obtain ⟨x', hx', hxy'⟩ := hC (y - T x) (θ ^ k * M) (by simpa using hxy)
+    refine ⟨x + x', (norm_add_le _ _).trans ((add_le_add hx hx').trans_eq ?_), fun i ↦ ?_⟩
+    · rw [sum_range_succ]
+      push_cast
+      ring
+    · rw [map_add, ← sub_sub, pow_succ', mul_assoc (θ : ℝ)]
+      simpa using hxy' i
 
 namespace ContinuousLinearMap
 

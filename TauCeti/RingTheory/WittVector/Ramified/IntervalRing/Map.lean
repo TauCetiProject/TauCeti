@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Basic
 
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
 /-!
@@ -110,11 +111,8 @@ theorem map_intervalRingUniformizer_zpow {A' : Type*} [CommRing A'] [Algebra O A
     (g : B →ₐ[O] IntervalRing hpow' hπ' hc hr' hs') (n : ℤ) :
     g ((intervalRingUniformizer hpow hπ hc hr hs ^ n : Bˣ) : B) =
       ((intervalRingUniformizer hpow' hπ' hc hr' hs' ^ n : (IntervalRing hpow' hπ' hc hr' hs')ˣ) :
-        IntervalRing hpow' hπ' hc hr' hs') := by
-  have h : Units.map (g : B →* _) (intervalRingUniformizer hpow hπ hc hr hs) =
-      intervalRingUniformizer hpow' hπ' hc hr' hs' := Units.ext (by simp)
-  rw [← h, ← map_zpow, Units.coe_map]
-  simp
+        IntervalRing hpow' hπ' hc hr' hs') :=
+  Units.map_val_zpow (by simp) n
 
 /-! ### Extension of contractive maps -/
 
@@ -358,15 +356,14 @@ theorem intervalRingFrobenius_algebraMap (x : Wᵇ) :
 
 /-- The Frobenius on fractions `x / πⁿ` of bounded vectors. -/
 @[simp]
-theorem intervalRingFrobenius_coe_mk' (x : Wᵇ) (n : ℕ) :
+theorem intervalRingFrobenius_coe_mk' (x : Wᵇ) (m : Submonoid.powers (algebraMap O Wᵇ π)) :
     intervalRingFrobenius hpow hπ hc hr hs
         (IsLocalization.mk' (IntervalLocalization hpow hπ hc
           (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr : 0 < q * r)
-          (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs : 0 < q * s)) x
-          (⟨algebraMap O Wᵇ π ^ n, n, rfl⟩ : Submonoid.powers _) :
+          (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs : 0 < q * s)) x m :
             IntervalLocalization hpow hπ hc _ _) =
-      (IsLocalization.mk' L (boundedFrobenius _ _ hπ x)
-        (⟨algebraMap O Wᵇ π ^ n, n, rfl⟩ : Submonoid.powers _) : L) := by
+      (IsLocalization.mk' L (boundedFrobenius _ _ hπ x) m : L) := by
+  obtain ⟨_, n, rfl⟩ := m
   rw [intervalRingFrobenius, intervalRingExtend, Completion.mapAlgHom_coe, localizationExtend_mk']
 
 @[fun_prop]

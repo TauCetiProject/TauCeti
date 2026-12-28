@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Huber.Completion.Basic
 public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
+import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.RingTheory.Localization.Completion
 
 /-!
@@ -286,13 +287,9 @@ theorem coe_intervalRingUniformizer :
 @[simp]
 theorem norm_intervalRingUniformizer_zpow_mul (n : ℤ) (x : B) :
     ‖((intervalRingUniformizer hpow hπ hc hr hs ^ n : Bˣ) : B) * x‖ = c ^ n * ‖x‖ := by
-  cases n with
-  | ofNat n => simp
-  | negSucc n =>
-    have h := norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs (n + 1)
-      (((intervalRingUniformizer hpow hπ hc hr hs ^ (n + 1))⁻¹ : Bˣ) * x)
-    rw [← coe_intervalRingUniformizer, ← Units.val_pow_eq_pow_val, Units.mul_inv_cancel_left] at h
-    rw [zpow_negSucc, zpow_negSucc, h, inv_mul_cancel_left₀ (pow_ne_zero _ hc.1.ne')]
+  simpa [Units.smul_def] using apply_zpow_smul (f := (‖·‖ : B → ℝ))
+    (a := intervalRingUniformizer hpow hπ hc hr hs) (b := Units.mk0 c hc.1.ne')
+    (fun x ↦ by simp [Units.smul_def]) n x
 
 /-- The norm of a Teichmüller representative in `B_[r,s]`. -/
 theorem norm_teichmuller_intervalRing (a : A) :

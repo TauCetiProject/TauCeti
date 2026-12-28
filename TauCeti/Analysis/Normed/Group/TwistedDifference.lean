@@ -52,7 +52,8 @@ which has a decaying sequence `b`. Here `B_{[0,1]}` and `B_{[1,∞]}` are the fu
 affinoid subsets `|π| ≤ |[ϖ]| ≠ 0` and `|[ϖ]| ≤ |π| ≠ 0` of `Spa W_{𝒪_E}(R⁺)`.
 
 In the same way, a cyclic system with `ν` and `μ` the multiplications by `π ^ (-d)` and `π ^ d` is
-the complex of the bundle `𝒪(d / (n + 1))` for `d > 0`.
+the complex of the cyclic Frobenius module of rank `n + 1` and degree `d > 0`. If `d` and `n + 1`
+are coprime, this is the complex of the bundle `𝒪(d / (n + 1))`.
 
 This file does not construct the rings `B_I`, and it does not prove a decomposition of the elements
 of `W`. For the interval rings of ramified Witt vectors, the splitting and the resulting
@@ -227,7 +228,8 @@ variable {V W : Type*} [SeminormedAddCommGroup V] [NormedAddCommGroup W] [IsUltr
 /-- The error in one approximation step for a cyclic system. If every component `y i` is
 approximately `φ (a i) + ρ (b i)`, then `y` is approximately the image of the vector which has
 `a (i + 1) - b i` at the index `i`, where `μ (a 0)` replaces `a (n + 1)`. -/
-private theorem norm_sub_cyclic_apply_le {n : ℕ} {φ ρ : V →+ W} {μ : V → V} {ν : W →+ W}
+private theorem norm_sub_cyclic_apply_le {V : Type*} [AddCommGroup V] {n : ℕ}
+    {φ ρ : V →+ W} {μ : V → V} {ν : W →+ W}
     {T : (Fin (n + 1) → V) →+ (Fin (n + 1) → W)}
     (hT0 : ∀ x, T x 0 = ν (φ (x (Fin.last n))) - ρ (x 0))
     (hTs : ∀ x (i : Fin n), T x i.succ = φ (x i.castSucc) - ρ (x i.succ))
@@ -325,30 +327,6 @@ private theorem exists_forall_norm_sub_cyclic_le {n : ℕ} {φ ρ : V →+ W} {�
         mul_le_mul_of_nonneg_left (hθ i) w.coe_nonneg
       _ = _ := by ring
 
-omit [IsUltrametricDist W] in
-/-- Iterating `k` approximation steps as in `exists_forall_norm_sub_cyclic_le`. -/
-private theorem exists_norm_le_norm_sub_apply_le_pow {ι : Type*} [Fintype ι]
-    {T : (ι → V) →+ (ι → W)} {e : ι → ℕ} {w θ C : ℝ≥0} (hθ : θ < 1)
-    (hC : ∀ (y : ι → W) (M : ℝ≥0), (∀ i, ‖y i‖ ≤ M * w ^ e i) →
-      ∃ x, ‖x‖ ≤ C * M ∧ ∀ i, ‖(y - T x) i‖ ≤ θ * M * w ^ e i)
-    {y : ι → W} {M : ℝ≥0} (hy : ∀ i, ‖y i‖ ≤ M * w ^ e i) (k : ℕ) :
-    ∃ x, ‖x‖ ≤ k * (C * M) ∧ ∀ i, ‖(y - T x) i‖ ≤ θ ^ k * M * w ^ e i := by
-  induction k with
-  | zero => exact ⟨0, by simp, by simpa using hy⟩
-  | succ k ih =>
-    obtain ⟨x, hx, hxy⟩ := ih
-    obtain ⟨x', hx', hxy'⟩ := hC (y - T x) (θ ^ k * M) (by simpa using hxy)
-    refine ⟨x + x', (norm_add_le _ _).trans ?_, fun i ↦ ?_⟩
-    · have : (θ ^ k * M : ℝ) ≤ M :=
-        mul_le_of_le_one_left M.coe_nonneg (pow_le_one₀ θ.coe_nonneg (by exact_mod_cast hθ.le))
-      calc ‖x‖ + ‖x'‖ ≤ k * (C * M) + C * M := by
-            refine add_le_add hx (hx'.trans ?_)
-            push_cast
-            gcongr
-        _ = _ := by push_cast; ring
-    · rw [map_add, ← sub_sub, pow_succ', mul_assoc (θ : ℝ)]
-      simpa using hxy' i
-
 /-- **Surjectivity of a cyclic system of twisted differences.** Let `φ, ρ : V → W` be continuous
 additive maps from a complete seminormed group to an ultrametric normed group, and let `T` be the
 map on `Fin (n + 1) → V` with components
@@ -356,10 +334,10 @@ map on `Fin (n + 1) → V` with components
 `T x 0 = ν (φ (x n)) - ρ (x 0)` and `T x (i + 1) = φ (x i) - ρ (x (i + 1))`,
 
 where `ν` scales the norm of `W` by at most `w ^ (-(n + 1))` and is undone by a map `μ` of `V` that
-scales the seminorm of `ρ` by at most `w ^ (n + 1)`. Suppose that every `y : W` is `φ a + ρ b` up to
-an error of norm at most `θ * ‖y‖`, where `θ < 1`, `‖ρ a‖ ≤ θ * w⁻¹ * ‖y‖` and
-`‖φ b‖ ≤ θ * w * ‖y‖`, and the norms of `a` and `b` are at most a multiple of that of `y`. Then `T`
-is surjective, with preimages of norm at most a fixed multiple of the norm.
+scales the seminorm of `ρ` by at most `w ^ (n + 1)` and is bounded, `‖μ x‖ ≤ K * ‖x‖`. Suppose that
+every `y : W` is `φ a + ρ b` up to an error of norm at most `θ * ‖y‖`, where `θ < 1`,
+`‖ρ a‖ ≤ θ * w⁻¹ * ‖y‖` and `‖φ b‖ ≤ θ * w * ‖y‖`, and the norms of `a` and `b` are at most
+`D * ‖y‖`. Then `T` is surjective, with preimages of norm at most a fixed multiple of the norm.
 
 The proof is by successive approximation, with the norm of the component of index `i` divided by
 `w ^ i`. So for `n > 0` the bounds on `a` and `b` involve the root `w` of the scaling factor
@@ -404,8 +382,9 @@ theorem exists_forall_apply_eq_norm_le_of_cyclic [CompleteSpace V] {n : ℕ} {φ
     | zero => simp only [hT0]; fun_prop
     | succ i => simp only [hTs]; fun_prop
   refine ⟨_, ContinuousLinearMap.exists_preimage_norm_le_of_approx (r := 1 / 2)
-    (C := k * (C * L)) (⟨T.toIntLinearMap, hTc⟩ : _ →L[ℤ] _) (by norm_num) fun y ↦ ?_⟩
-  obtain ⟨x, hx, hxy⟩ := exists_norm_le_norm_sub_apply_le_pow (M := L * ‖y‖₊) hθ hC (fun i ↦ by
+    (C := (∑ j ∈ Finset.range k, (θ : ℝ) ^ j) * (C * L))
+    (⟨T.toIntLinearMap, hTc⟩ : _ →L[ℤ] _) (by norm_num) fun y ↦ ?_⟩
+  obtain ⟨x, hx, hxy⟩ := exists_norm_le_norm_sub_apply_le_pow (M := L * ‖y‖₊) hC (fun i ↦ by
     calc ‖y i‖ ≤ 1 * ‖y‖ := by rw [one_mul]; exact norm_le_pi_norm y i
       _ ≤ L * w ^ (i : ℕ) * ‖y‖ := by gcongr; exact hL i
       _ = _ := by push_cast; ring) k
