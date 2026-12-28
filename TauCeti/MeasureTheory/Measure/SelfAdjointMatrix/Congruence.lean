@@ -64,9 +64,9 @@ theorem symmetricCongruenceLinearMap_eq_selfAdjointConjugate (M : Matrix (Fin m)
 theorem GeneralLinearGroup.symmetricCongruence_apply_eq_selfAdjointConjugate
     (C : GeneralLinearGroup (Fin m) ℝ) (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) ℝ)) :
     C.symmetricCongruence X = selfAdjointConjugate ℝ (C : Matrix _ _ ℝ) X := by
-  change C.symmetricCongruence.toLinearMap X = _
-  rw [GeneralLinearGroup.symmetricCongruence_toLinearMap,
-    symmetricCongruenceLinearMap_eq_selfAdjointConjugate]
+  refine Subtype.ext ?_
+  rw [GeneralLinearGroup.coe_symmetricCongruence_apply, coe_selfAdjointConjugate_apply,
+    conjTranspose_eq_transpose_of_trivial]
 
 /-- **The determinant of the congruence on self-adjoint matrices**, over `ℝ` and `ℂ` at once:
 the real-linear map `X ↦ C * X * Cᴴ` has determinant of absolute value
