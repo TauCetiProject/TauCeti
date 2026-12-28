@@ -66,8 +66,9 @@ variable {T : Type*} [CommRing T]
 /-- The extension to the envelope of `I` of a ring homomorphism `f : A →+* T` killing `I`, when `p`
 is regular in `T`. It kills the positive divided powers of the elements of `I`.
 
-This is the algebraic step of the PadicPeriodRings roadmap, §4.3: “Give `θ_cris:A_cris→O_C`, extending `θ`, killing
-`γ_n(ξ)` for `n≥1`, with kernel the closure of `J₀` and quotient `O_C`.” -/
+This is the algebraic step, before completion, of the PadicPeriodRings roadmap, §4.3:
+“Give `θ_cris:A_cris→O_C`, extending `θ`, killing `γ_n(ξ)` for `n≥1`, with kernel the closure of
+`J₀` and quotient `O_C`.” -/
 def augment : D →+* T :=
   letI : Algebra ℤ_[p] T := (f.comp (algebraMap ℤ_[p] A)).toAlgebra
   ((RingHom.id T).augmentPeriodPDEnvelope (ξ := 0) rfl hp).comp
