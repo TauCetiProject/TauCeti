@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.ComapDomain
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
+import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
+import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
@@ -16,8 +19,10 @@ import TauCeti.Algebra.MonoidAlgebra.MapDomain
 This identifies the bialgebra counit with the augmentation used in the ideal-theoretic
 exactness of monoid algebras, and the bialgebra map induced by a monoid homomorphism with the
 ring map `MonoidAlgebra.mapDomainRingHom` appearing there. In particular, a surjective monoid
-homomorphism induces a surjective bialgebra map of monoid algebras. For an injective monoid
-homomorphism, the restriction of coefficients is a linear left inverse of the bialgebra map.
+homomorphism induces a surjective bialgebra map of monoid algebras. Over a nontrivial semiring the
+converse holds, which bounds the rank of the target for finitely generated commutative groups. For
+an injective monoid homomorphism, the restriction of coefficients is a linear left inverse of the
+bialgebra map.
 -/
 
 public section
@@ -67,6 +72,17 @@ theorem surjective_of_mapDomainBialgHom_surjective {R M N : Type*} [CommSemiring
   rw [coe_mapDomainBialgHom] at hf
   exact fun x ↦ (MonoidAlgebra.mem_range_mapDomain_iff (MonoidAlgebra.single x (1 : R))).1
     (hf _) x (by simp)
+
+/-- Over a nontrivial semiring, if a homomorphism `X → Y` of commutative groups induces a surjective
+bialgebra map of monoid algebras and `X` is finitely generated, then the rank of `Y` is at most the
+rank of `X`. -/
+theorem finrank_additive_le_of_mapDomainBialgHom_surjective {R X Y : Type*} [CommSemiring R]
+    [Nontrivial R] [CommGroup X] [Module.Finite ℤ (Additive X)] [CommGroup Y] {f : X →* Y}
+    (hf : Function.Surjective (MonoidAlgebra.mapDomainBialgHom R f)) :
+    Module.finrank ℤ (Additive Y) ≤ Module.finrank ℤ (Additive X) := by
+  refine LinearMap.finrank_le_finrank_of_surjective (f := f.toAdditive.toIntLinearMap) ?_
+  rw [AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_surjective_iff]
+  exact surjective_of_mapDomainBialgHom_surjective hf
 
 /-- An injective monoid homomorphism induces an injective bialgebra map of monoid algebras. -/
 theorem mapDomainBialgHom_injective_of_injective (R : Type*) {M N : Type*} [CommSemiring R]

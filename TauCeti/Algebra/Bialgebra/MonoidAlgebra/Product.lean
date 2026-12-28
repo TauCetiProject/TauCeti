@@ -69,6 +69,13 @@ noncomputable def prodTensorBialgEquiv :
     (by ext; simp [tensorEquiv_symm_single_eq_single_one_tmul])
     (by ext; simp [tensorEquiv_symm_single_eq_single_one_tmul])
 
+/-- As a function, the inverse of `prodTensorBialgEquiv` is `MonoidAlgebra.tensorEquiv`. This is not
+a `simp` lemma, because `prodTensorBialgEquiv_symm_single_tmul_single` is one. -/
+theorem prodTensorBialgEquiv_symm_apply (x : MonoidAlgebra R G ⊗[R] MonoidAlgebra R H) :
+    (prodTensorBialgEquiv R).symm x = tensorEquiv R x :=
+  -- By definition, `prodTensorBialgEquiv` is the inverse of `tensorEquiv`.
+  (rfl)
+
 /-- The forward product bialgebra equivalence sends `single (g, h) r` to
 `single g 1 ⊗ₜ single h r`. -/
 @[simp]
@@ -89,9 +96,7 @@ theorem mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm_tmul {P : Type*} [Com
     (φ : G →* P) (ψ : H →* P) (u : MonoidAlgebra R G) (v : MonoidAlgebra R H) :
     mapDomainBialgHom R (φ.coprod ψ) ((prodTensorBialgEquiv R).symm (u ⊗ₜ v)) =
       mapDomainBialgHom R φ u * mapDomainBialgHom R ψ v := by
-  -- By definition, `prodTensorBialgEquiv` is the inverse of `tensorEquiv`.
-  have h : (prodTensorBialgEquiv R).symm (u ⊗ₜ[R] v) = tensorEquiv R (u ⊗ₜ v) := rfl
-  rw [h, tensorEquiv_tmul, map_mul]
+  rw [prodTensorBialgEquiv_symm_apply, tensorEquiv_tmul, map_mul]
   simp only [mapDomainRingHom_apply, ← coe_mapDomainBialgHom, mapDomainBialgHom_mapDomainBialgHom,
     MonoidHom.coprod_comp_inl, MonoidHom.coprod_comp_inr]
 

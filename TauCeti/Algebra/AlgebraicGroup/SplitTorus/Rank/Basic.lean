@@ -17,7 +17,6 @@ import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Product
 import TauCeti.Algebra.Group.FreeAbelianCharacter
-import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Finite
 
@@ -147,7 +146,7 @@ theorem splitRank_monoidAlgebra (k X : Type*) [CommRing k] [Nontrivial k] [CommG
     splitRank k (MonoidAlgebra k X) = finrank ℤ (Additive X) := by
   have hub : finrank ℤ (Additive X) ∈ upperBounds {r | ∃ f : MonoidAlgebra k X →ₐc[k]
       MonoidAlgebra k (Multiplicative (Fin r →₀ ℤ)), Function.Surjective f} := fun r ⟨f, hf⟩ ↦ by
-    -- After base change to a residue field `K`, the morphism is induced by a homomorphism `X → ℤ^r`.
+    -- After base change to a residue field, `f` is induced by a homomorphism `X → ℤ^r`.
     obtain ⟨m, hm⟩ := Ideal.exists_maximal k
     let _ : Field (k ⧸ m) := Ideal.Quotient.field m
     let g := (f.monoidAlgebraBaseChange (k ⧸ m)).comp
@@ -155,12 +154,8 @@ theorem splitRank_monoidAlgebra (k X : Type*) [CommRing k] [Nontrivial k] [CommG
     have hg : Function.Surjective g := (BialgHom.monoidAlgebraBaseChange_surjective _ hf).comp
       (MonoidAlgebra.scalarTensorBialgEquiv k (k ⧸ m) (G := X)).symm.surjective
     rw [← MonoidAlgebra.mapDomainBialgHom_mapDomainOfBialgHom g] at hg
-    have h : Function.Surjective
-        (MonoidAlgebra.mapDomainOfBialgHom g).toAdditive.toIntLinearMap := by
-      rw [AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_surjective_iff]
-      exact MonoidAlgebra.surjective_of_mapDomainBialgHom_surjective hg
     simpa only [finrank_additive_multiplicative_finsupp, Fintype.card_fin] using
-      LinearMap.finrank_le_finrank_of_surjective h
+      MonoidAlgebra.finrank_additive_le_of_mapDomainBialgHom_surjective hg
   rw [splitRank_def]
   exact le_antisymm (csSup_le' hub)
     (le_csSup ⟨_, hub⟩ (MonoidAlgebra.exists_surjective_bialgHom_of_le_finrank k le_rfl))
@@ -269,11 +264,10 @@ theorem splitRank_tensorProduct {k H K : Type u} [Field k] [CommRing H] [HopfAlg
       (f := (g' : K →ₐ[k] MonoidAlgebra k N)) hg'
     refine le_trans ?_ (add_le_add (finrank_le_splitRank hg) (finrank_le_splitRank hg'))
     rw [← finrank_prod, ← (AddEquiv.prodAdditive M N).toIntLinearEquiv.finrank_eq]
-    have hsurj' : Function.Surjective (M.subtype.coprod N.subtype).toAdditive.toIntLinearMap := by
-      rw [AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_surjective_iff]
-      exact MonoidAlgebra.surjective_of_mapDomainBialgHom_surjective hsurj
+    have : Module.Finite ℤ (Additive (M × N)) :=
+      .equiv (AddEquiv.prodAdditive M N).toIntLinearEquiv.symm
     simpa only [finrank_additive_multiplicative_finsupp, Fintype.card_fin] using
-      LinearMap.finrank_le_finrank_of_surjective hsurj'
+      MonoidAlgebra.finrank_additive_le_of_mapDomainBialgHom_surjective hsurj
   · obtain ⟨f, hf⟩ := le_splitRank_iff.1 (le_refl (splitRank k H))
     obtain ⟨g, hg⟩ := le_splitRank_iff.1 (le_refl (splitRank k K))
     let e := MonoidAlgebra.prodTensorBialgEquiv k (G := Multiplicative (Fin (splitRank k H) →₀ ℤ))

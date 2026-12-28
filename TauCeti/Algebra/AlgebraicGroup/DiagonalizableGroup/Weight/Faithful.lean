@@ -104,8 +104,8 @@ theorem finrank_additive_le_ncard (hV : IsFaithful (k := k) (H := H) (V := V))
   rw [← finrank_top, ← hs, ← Set.ncard_image_of_injective s Additive.ofMul.injective]
   exact finrank_span_le_ncard _ (hfin.image _)
 
-/-- Over a field, the rank of a closed diagonalizable subgroup is at most the dimension of a faithful
-representation. -/
+/-- Over a field, the rank of a closed diagonalizable subgroup is at most the dimension of a
+faithful representation. -/
 private theorem finrank_additive_le_finrank_of_field {k H V : Type u} [Field k] [CommRing H]
     [HopfAlgebra k H] [AddCommGroup V] [Module k V] [Comodule k H V]
     (hV : IsFaithful (k := k) (H := H) (V := V)) {π : H →ₐc[k] MonoidAlgebra k X}
