@@ -11,9 +11,9 @@ public import Mathlib.Topology.MetricSpace.IsometricSMul
 import Mathlib.Algebra.Group.Pointwise.Set.Basic
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Set.Card
-import TauCeti.Algebra.Group.Pointwise.Set.Pow
 import TauCeti.GroupTheory.Index.GeneratingPow
 import TauCeti.Topology.Algebra.Group.SmallElements
+import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
 # The Margulis lemma for isometric actions
@@ -40,8 +40,6 @@ conjugating by `h`.
 
 ## Main results
 
-* `TauCeti.dist_smul_le_of_mem_pow`: for an isometric action, a product of `k` elements each
-  moving `x` at most `ε` moves `x` at most `k ε`.
 * `TauCeti.margulis_lemma_of_isCompact`: the Margulis lemma for an isometric action with compact
   sets of bounded displacement, for a group with a Zassenhaus neighbourhood.
 
@@ -59,24 +57,6 @@ public section
 open MulAction Pointwise Set Topology
 
 namespace TauCeti
-
-section Monoid
-
-variable {M X : Type*} [Monoid M] [PseudoMetricSpace X] [MulAction M X] [IsIsometricSMul M X]
-
-/-- For an isometric action, a product of `k` elements each moving `x` a distance at most `ε`
-moves `x` a distance at most `k ε`. -/
-theorem dist_smul_le_of_mem_pow {x : X} {ε : ℝ} {k : ℕ} {g : M}
-    (hg : g ∈ {γ : M | dist (γ • x) x ≤ ε} ^ k) : dist (g • x) x ≤ k * ε := by
-  rw [← nsmul_eq_mul]
-  refine Set.le_nsmul_of_mem_pow (d := fun g : M ↦ dist (g • x) x) (by simp)
-    (fun a b ↦ ?_) (fun _ h ↦ h) k hg
-  calc dist ((a * b) • x) x ≤ dist (a • b • x) (a • x) + dist (a • x) x := by
-        rw [mul_smul]
-        exact dist_triangle _ _ _
-    _ = dist (a • x) x + dist (b • x) x := by rw [dist_smul, add_comm]
-
-end Monoid
 
 variable {G X : Type*} [Group G] [PseudoMetricSpace X] [MulAction G X] [IsIsometricSMul G X]
 
@@ -170,9 +150,9 @@ theorem margulis_lemma_of_isCompact [IsPretransitive G X] {U : Set G} (hU : U �
       ⋃ g ∈ t.image c, g • c '' (V ∩ V⁻¹) := by
     intro g hg
     have hg' : h⁻¹ * g * h ∈ {g : G | dist (g • x₀) x₀ ≤ 1} := by
-      rw [mem_ofPred_eq, show (h⁻¹ * g * h) • x₀ = h⁻¹ • g • h • x₀ by simp only [mul_smul],
-        ← dist_smul h, smul_inv_smul]
-      exact hg
+      have hconj := dist_conj_smul h⁻¹ g x₀
+      rw [inv_inv] at hconj
+      exact hconj.trans_le hg
     obtain ⟨g', hg't, w, hw, hgw⟩ := mem_iUnion₂.1 (hcov hg')
     refine mem_iUnion₂.2 ⟨c g', Finset.mem_image_of_mem c hg't, c w, mem_image_of_mem c hw, ?_⟩
     dsimp only at hgw ⊢

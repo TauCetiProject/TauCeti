@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Nilpotent
+import TauCeti.Algebra.Group.Subgroup.Normalizer
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # Nilpotency of a subgroup from iterated commutators of its generators
@@ -71,76 +73,28 @@ private theorem iterCommutatorSet_subset_closure (T : Set G) :
 private theorem tailClosure_le_closure (T : Set G) (k : ℕ) : tailClosure T k ≤ closure T :=
   closure_le _ |>.2 fun _ ⟨j, _, hg⟩ ↦ iterCommutatorSet_subset_closure T j hg
 
-/-- Conjugation by an element of `T` preserves `tailClosure T k`, since `t x t⁻¹ = ⁅t, x⁆ x`. -/
-private theorem mul_mul_inv_mem_tailClosure {T : Set G} {t : G} (ht : t ∈ T) {k : ℕ} {x : G}
-    (hx : x ∈ tailClosure T k) : t * x * t⁻¹ ∈ tailClosure T k := by
-  induction hx using closure_induction with
-  | mem x hx =>
-    obtain ⟨j, hj, hxj⟩ := hx
-    have h₁ : ⁅t, x⁆ ∈ tailClosure T k :=
-      subset_closure ⟨j + 1, hj.trans j.le_succ, commutatorElement_mem_iterCommutatorSet ht hxj⟩
-    have h₂ : x ∈ tailClosure T k := subset_closure ⟨j, hj, hxj⟩
-    simpa [commutatorElement_def, mul_assoc] using mul_mem h₁ h₂
-  | one => simp
-  | mul x y _ _ hx hy =>
-    simpa [mul_assoc] using mul_mem hx hy
-  | inv x _ hx =>
-    simpa [mul_assoc] using inv_mem hx
-
-/-- For `T` closed under inversion, `⟨T⟩` normalizes `tailClosure T k`. -/
+/-- For `T` closed under inversion, `⟨T⟩` normalizes `tailClosure T k`, since
+`t x t⁻¹ = ⁅t, x⁆ x`. -/
 private theorem closure_le_normalizer_tailClosure {T : Set G} (hT : ∀ t ∈ T, t⁻¹ ∈ T) (k : ℕ) :
     closure T ≤ normalizer (tailClosure T k : Set G) := by
-  refine closure_le _ |>.2 fun t ht ↦ mem_normalizer_iff.2 fun x ↦
-    ⟨mul_mul_inv_mem_tailClosure ht, fun hx ↦ ?_⟩
-  simpa [mul_assoc] using mul_mul_inv_mem_tailClosure (hT t ht) hx
+  have h : ∀ t ∈ T, ∀ x ∈ {g | ∃ j, k ≤ j ∧ g ∈ iterCommutatorSet T j},
+      t * x * t⁻¹ ∈ tailClosure T k := by
+    rintro t ht x ⟨j, hj, hx⟩
+    have h₁ : ⁅t, x⁆ ∈ tailClosure T k :=
+      subset_closure ⟨j + 1, hj.trans j.le_succ, commutatorElement_mem_iterCommutatorSet ht hx⟩
+    have h₂ : x ∈ tailClosure T k := subset_closure ⟨j, hj, hx⟩
+    simpa [commutatorElement_def, mul_assoc] using mul_mem h₁ h₂
+  exact closure_le_normalizer_closure h fun t ht x hx ↦ by
+    simpa [tailClosure] using h t⁻¹ (hT t ht) x hx
 
 /-- The commutators of elements of `⟨T⟩` with elements of `tailClosure T k` lie in
 `tailClosure T (k + 1)`. -/
 private theorem commutator_closure_tailClosure_le {T : Set G} (hT : ∀ t ∈ T, t⁻¹ ∈ T) (k : ℕ) :
-    ⁅closure T, tailClosure T k⁆ ≤ tailClosure T (k + 1) := by
+    ⁅closure T, tailClosure T k⁆ ≤ tailClosure T (k + 1) :=
   have hN := closure_le_normalizer_tailClosure hT (k + 1)
-  have hconj {g y : G} (hg : g ∈ closure T) (hy : y ∈ tailClosure T (k + 1)) :
-      g * y * g⁻¹ ∈ tailClosure T (k + 1) :=
-    (mem_normalizer_iff.1 (hN hg) y).1 hy
-  -- First a generator `t` of `⟨T⟩` against an arbitrary element of `tailClosure T k`.
-  have hgen {t : G} (ht : t ∈ T) {x : G} (hx : x ∈ tailClosure T k) :
-      ⁅t, x⁆ ∈ tailClosure T (k + 1) := by
-    induction hx using closure_induction with
-    | mem x hx =>
-      obtain ⟨j, hj, hxj⟩ := hx
-      exact subset_closure ⟨j + 1, by omega, commutatorElement_mem_iterCommutatorSet ht hxj⟩
-    | one => simp
-    | mul x y hx _ hxt hyt =>
-      have hx' := tailClosure_le_closure T k hx
-      have e : ⁅t, x * y⁆ = ⁅t, x⁆ * (x * ⁅t, y⁆ * x⁻¹) := by
-        simp only [commutatorElement_def]
-        group
-      rw [e]
-      exact mul_mem hxt (hconj hx' hyt)
-    | inv x hx hxt =>
-      have hx' := tailClosure_le_closure T k hx
-      have e : ⁅t, x⁻¹⁆ = x⁻¹ * ⁅t, x⁆⁻¹ * x⁻¹⁻¹ := by
-        simp only [commutatorElement_def]
-        group
-      rw [e]
-      exact hconj (inv_mem hx') (inv_mem hxt)
-  -- Then an arbitrary element of `⟨T⟩`.
-  refine commutator_le.2 fun g hg x hx ↦ ?_
-  induction hg using closure_induction with
-  | mem t ht => exact hgen ht hx
-  | one => simp
-  | mul g h hg _ hgt hht =>
-    have e : ⁅g * h, x⁆ = g * ⁅h, x⁆ * g⁻¹ * ⁅g, x⁆ := by
-      simp only [commutatorElement_def]
-      group
-    rw [e]
-    exact mul_mem (hconj hg hht) hgt
-  | inv g hg hgt =>
-    have e : ⁅g⁻¹, x⁆ = g⁻¹ * ⁅g, x⁆⁻¹ * g⁻¹⁻¹ := by
-      simp only [commutatorElement_def]
-      group
-    rw [e]
-    exact hconj (inv_mem hg) (inv_mem hgt)
+  TauCeti.commutator_closure_closure_le hN ((tailClosure_le_closure T k).trans hN)
+    fun _ ht _ ⟨j, hj, hc⟩ ↦
+      subset_closure ⟨j + 1, by omega, commutatorElement_mem_iterCommutatorSet ht hc⟩
 
 /-- **Nilpotency from iterated commutators of generators.** Let `T` be closed under inversion, and
 let `V` be a sequence of sets with `T ⊆ V 0`, such that `⁅t, v⁆ ∈ V (k + 1)` for `t ∈ T` and
