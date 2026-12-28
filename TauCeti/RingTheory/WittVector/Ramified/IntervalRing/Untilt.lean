@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.UnitBall
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.WittVector.Ramified.Complete
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -182,9 +183,7 @@ private theorem IsDistinguishedAt.mem_span_pow_of_gaussNorm_le
   exact Nat.add_le_add_left (Nat.pow_pos Nat.card_pos) _
 
 include hpow hπ hA'' in
-/-- `W(A') ⧸ (ξ)` has no `π`-torsion if `ξ` has a positive exponent. If `π z = ξ y`, then
-`y = π y'`, and `t = z - ξ y'` is killed by `π`. So `f` vanishes at the coordinates of `t`, and `t`
-lies in all the ideals `(π, [ξ₀]) ^ n`, hence in `(ξ)`. -/
+/-- `W(A') ⧸ (ξ)` has no `π`-torsion if `ξ` has a positive exponent. -/
 private theorem IsDistinguishedAt.mk_algebraMap_self_mem_nonZeroDivisors
     (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
     (hc : c ∈ Set.Ioo 0 1) (hρ : 0 < ρ) :
@@ -195,10 +194,12 @@ private theorem IsDistinguishedAt.mk_algebraMap_self_mem_nonZeroDivisors
   obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective z
   rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] at hz
   obtain ⟨y, hy⟩ := hz
+  -- `π z = ξ y` implies `y = π y'`, and `z - ξ y'` is killed by `π`
   obtain ⟨y', rfl⟩ := (algebraMap_dvd_iff_coeff_zero_eq_zero hπ' hq).2 <|
     mem_nonZeroDivisors_iff_left.1 h.coeff_zero_mem_nonZeroDivisors _ <| by
       rw [← mul_coeff_zero, ← hy, mul_coeff_zero, algebraMap_coeff_zero, hπ', zero_mul]
   have ht : algebraMap O (W A') π * (z - ξ * y') = 0 := by linear_combination hy
+  -- so `f` vanishes at the coordinates of `z - ξ y'`, which lies in all the `(π, [ξ₀]) ^ n`
   have hcoeff (i : ℕ) : f ((z - ξ * y').coeff i : A) = 0 := by
     refine hpow.eq_zero_of_isNilpotent (map_zero f) ⟨q, ?_⟩
     rw [← Subalgebra.coe_pow, ← coeff_succ_algebraMap_mul hπ', ht, zero_coeff,
@@ -210,9 +211,9 @@ private theorem IsDistinguishedAt.mk_algebraMap_self_mem_nonZeroDivisors
   have hmk : Ideal.Quotient.mk (span {ξ}) z = Ideal.Quotient.mk (span {ξ}) (z - ξ * y') := by
     simp
   rw [hmk]
-  refine IsHausdorff.haus (I := span {Ideal.Quotient.mk (span {ξ}) (algebraMap O (W A') π)})
-    inferInstance _ fun n ↦ ?_
-  rw [SModEq.zero, smul_eq_mul, Ideal.mul_top,
+  refine IsHausdorff.eq_zero_of_forall_pow_dvd (Ideal.Quotient.mk (span {ξ})
+    (algebraMap O (W A') π)) fun n ↦ ?_
+  rw [← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow,
     ← map_span_algebraMap_self_teichmuller_coeff_zero hπ' hq ξ, ← Ideal.map_pow]
   exact Ideal.mem_map_of_mem _ (hmem n)
 
@@ -221,17 +222,15 @@ namespace IsDistinguishedAt
 include hA'' in
 /-- **The key step.** If `ξ` has exponent `ρ ∈ [r, s]`, then every bounded vector `z` with `π`
 inverted such that `‖z‖ ≤ c ^ (k + 1)` is the sum of `πᵏ w` for an integral Witt vector `w` and of a
-multiple of `ξ`.
-
-After multiplication by powers of `π` and `[ξ₀]`, `z` becomes an integral Witt vector whose size
-puts it into a power of `(π, [ξ₀])`. Modulo `ξ`, this is a power of `(π)`, and the powers of `[ξ₀]`
-by which one has multiplied are powers of `π`, up to units. -/
+multiple of `ξ`. -/
 private theorem exists_eq_of_norm_le
     (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
     (hρ : ρ ∈ Set.uIcc r s) {z : L} {k : ℕ} (hz : ‖z‖ ≤ c ^ (k + 1)) :
     ∃ (w : W A') (l : L), z = algebraMap O L π ^ k * ι w + ι ξ * l := by
   have hρ0 : 0 < ρ := (lt_min hr hs).trans_le hρ.1
   have hπ' : algebraMap O A' π = 0 := Subtype.ext (by simpa using hπ)
+  -- after multiplication by powers of `π` and `[ξ₀]`, `z` becomes an integral Witt vector `w` whose
+  -- size puts it into a power of `(π, [ξ₀])`
   obtain ⟨n, y, w, hy, hw⟩ := exists_algebraMap_self_pow_mul_eq_and_boundedTeichmuller_pow_mul_eq
     (hA' := hA') hA'' h.isUnit_coeff_zero (h.map_coeff_zero_lt_one hc.2 hρ0.le) z
   have hbdd (x : Wᵇ) {σ : ℝ} (hσ : 0 < σ) : HasGaussNorm f c σ (x : W A) :=
@@ -262,7 +261,7 @@ private theorem exists_eq_of_norm_le
   -- modulo `ξ`, this gives `[ξ₀]ⁿ e ≡ πⁿ` and `w e ≡ π ^ (2 n + k) v`
   obtain ⟨e, v, t, t', ht, ht'⟩ := h.isDistinguished.exists_sub_eq_mul_of_mem hq hπ' hmem
   obtain ⟨p, hp⟩ := (IntervalLocalization.isUnit_algebraMap_self hpow hπ hc hr hs).exists_right_inv
-  replace hp : algebraMap O L π ^ (n + n) * p ^ (n + n) = 1 := by rw [← mul_pow, hp, one_pow]
+  replace hp : algebraMap O L π ^ (n + n) * p ^ (n + n) = 1 := pow_mul_pow_eq_one (n + n) hp
   replace hw : ι (teichmuller (ξ.coeff 0)) ^ n * (algebraMap O L π ^ n * z) = ι w := by
     simp only [hy, toIntervalLocalization_apply, ← hw, mapBounded_teichmuller, map_mul, map_pow]
   replace ht := congrArg ι ht
@@ -312,15 +311,14 @@ private theorem exists_limit
     (Subtype.ext (by simpa using hπ))
   choose w m hwm using fun n ↦ h.exists_eq_of_norm_le (hA' := hA') hA'' hq hρ (hl n)
   -- the sum of the `πⁿ wₙ` converges `π`-adically
-  obtain ⟨v, hv⟩ := IsPrecomplete.prec (I := span {algebraMap O (W A') π}) inferInstance
-    (f := fun N ↦ ∑ n ∈ Finset.range N, algebraMap O (W A') π ^ n * w n) fun {M N} hMN ↦ by
-      rw [SModEq.comm, SModEq.sub_mem, ← Finset.sum_range_add_sum_Ico _ hMN, add_sub_cancel_left,
-        smul_eq_mul, Ideal.mul_top]
-      exact Ideal.sum_mem _ fun n hn ↦ Ideal.mul_mem_right _ _ <| Ideal.pow_le_pow_right
-        (Finset.mem_Ico.1 hn).1 (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) n)
+  obtain ⟨v, hv⟩ := IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem
+    (I := span {algebraMap O (W A') π})
+    (u := fun N ↦ ∑ n ∈ Finset.range N, algebraMap O (W A') π ^ n * w n) fun n ↦ by
+      rw [Finset.sum_range_succ, add_sub_cancel_left, smul_eq_mul, Ideal.mul_top]
+      exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) n)
   refine ⟨v, fun N ↦ ∑ n ∈ Finset.range N, m n, fun N ↦ ?_⟩
   have hvN := hv N
-  rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow] at hvN
+  rw [smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow] at hvN
   obtain ⟨t, ht⟩ := Ideal.mem_span_singleton'.1 hvN
   have hlN : l N = ι (∑ n ∈ Finset.range N, algebraMap O (W A') π ^ n * w n) +
       ι ξ * ∑ n ∈ Finset.range N, m n := by
@@ -331,7 +329,10 @@ private theorem exists_limit
   rw [map_mul, map_pow, AlgHom.commutes, map_sub] at ht
   exact ⟨t, by linear_combination hlN - ht⟩
 
-/-! ### The interval ring modulo a distinguished element -/
+/-! ### The interval ring modulo a distinguished element
+
+As in the introduction, the results of this section on elements `ξ` with an exponent assume that
+`A⁺` contains `{f < 1}` and that the `q`-power map of `A⁺` is surjective. -/
 
 include hA'' in
 /-- **Small functions are integral modulo `ξ`.** If `ξ` has some exponent, then every `b ∈ B_[r,s]`
@@ -382,8 +383,8 @@ theorem toIntervalRing_mem_span_iff
   refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
   · -- the class of `x` is divisible by all powers of `π` in `W(A') ⧸ (ξ)`
     rw [← Ideal.Quotient.eq_zero_iff_mem]
-    refine IsHausdorff.haus (I := span {Ideal.Quotient.mk (span {ξ}) (algebraMap O (W A') π)})
-      inferInstance _ fun k ↦ ?_
+    refine IsHausdorff.eq_zero_of_forall_pow_dvd (Ideal.Quotient.mk (span {ξ})
+      (algebraMap O (W A') π)) fun k ↦ ?_
     obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.1 hx
     obtain ⟨l, hl⟩ := Completion.denseRange_coe.exists_dist_lt b (pow_pos hc.1 (k + 1))
     rw [dist_eq_norm] at hl
@@ -400,17 +401,17 @@ theorem toIntervalRing_mem_span_iff
         (hs := hs) (hA' := hA') hA'' hq ((lt_min hr hs).trans_le hρ.1) (l := l + l') <| by
           simp only [map_sub, map_mul, map_pow, AlgHom.commutes]
           linear_combination hw
-    rw [SModEq.zero, smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow]
     rw [(Ideal.Quotient.mk_eq_mk_iff_sub_mem ..).2 hmem, map_mul, map_pow]
-    exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
+    exact dvd_mul_right _ _
   · rw [Ideal.mem_span_singleton] at hx ⊢
     exact map_dvd θ hx
 
 end IsDistinguishedAt
 
 variable (hpow hπ hc hr hs hA' ξ) in
-/-- **The map `W(A⁺) ⧸ (ξ) → B_[r,s] ⧸ (ξ)`.** If `ξ` is distinguished of exponent `ρ ∈ [r, s]`, it
-inverts `π` (`IsDistinguishedAt.isLocalizationAway_quotientToIntervalRing`). -/
+/-- **The map `W(A⁺) ⧸ (ξ) → B_[r,s] ⧸ (ξ)`.** If `ξ` has exponent
+`ρ ∈ [r, s]` and `A⁺` is as in the introduction, it is the localization that inverts `π`
+(`IsDistinguishedAt.isLocalizationAway_quotientToIntervalRing`). -/
 noncomputable def quotientToIntervalRing : W A' ⧸ span {ξ} →ₐ[O] B ⧸ span {θ ξ} :=
   Ideal.quotientMapₐ _ θ <| Ideal.span_singleton_le_comap_span_singleton_iff.2 dvd_rfl
 
@@ -436,7 +437,7 @@ private theorem isUnit_algebraMap_self_quotient :
 namespace IsDistinguishedAt
 
 include hA'' in
-/-- `W(A⁺) ⧸ (ξ)` embeds into `B_[r,s] ⧸ (ξ)`. -/
+/-- If `ξ` has exponent `ρ ∈ [r, s]`, then `W(A⁺) ⧸ (ξ)` embeds into `B_[r,s] ⧸ (ξ)`. -/
 theorem quotientToIntervalRing_injective
     (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
     (hρ : ρ ∈ Set.uIcc r s) :
@@ -449,8 +450,8 @@ theorem quotientToIntervalRing_injective
   exact Ideal.quotientMap_injective' fun x hx ↦ (h.toIntervalRing_mem_span_iff hA'' hq hρ).1 hx
 
 include hA'' in
-/-- An element of `B_[r,s]` of norm at most `c ^ (n + 1)` is `πⁿ` times an element of `W(A⁺)`
-modulo `ξ`. -/
+/-- If `ξ` has some exponent, then an element of `B_[r,s]` of norm at most `c ^ (n + 1)` is `πⁿ`
+times an element of `W(A⁺)` modulo `ξ`. -/
 theorem exists_quotientToIntervalRing_eq
     (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
     {b : B} {n : ℕ} (hb : ‖b‖ ≤ c ^ (n + 1)) :

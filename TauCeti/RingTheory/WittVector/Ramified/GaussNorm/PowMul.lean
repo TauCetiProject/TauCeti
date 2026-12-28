@@ -394,21 +394,17 @@ end Mul
 
 /-! ### A lower bound for products -/
 
-/-- **A lower bound for the Gauss norm of a product.** Let `f` be power-multiplicative, and suppose
-that it is multiplicative at the coordinate `xₘ`, that is, `f(xₘ a) = f(xₘ) f(a)` for all `a`. If
-`|x|_ρ` is finite, then the `m`-th term of the Gauss norm of `x`, times the Gauss norm of `y`, is at
-most `|x y|_ρ`.
-
-For each `n` with `f(xₘ yₙ) ≠ 0` there is a multiplicative seminorm `g ≤ f` with
-`g(xₘ yₙ) = f(xₘ yₙ)`. The `m`-th term of `x` and the `n`-th term of `y` are the same for `g` and
-for `f`, and the Gauss norm for `g` is multiplicative. If `f(xₘ yₙ) = 0`, then one of the two terms
-is zero, or `ρ = 0` and all Gauss norms are `1`. -/
+/-- **A lower bound for the Gauss norm of a product.** Let `π = 0` in `A`, `0 ≤ c ≤ 1` and `ρ ≥ 0`.
+Let `f` be power-multiplicative, and suppose that it is multiplicative at the coordinate `xₘ`, that
+is, `f(xₘ a) = f(xₘ) f(a)` for all `a`. If `|x|_ρ` is finite, then the `m`-th term of the Gauss norm
+of `x`, times the Gauss norm of `y`, is at most `|x y|_ρ`. -/
 theorem gaussTerm_mul_gaussNorm_le (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : 0 ≤ c)
     (hc1 : c ≤ 1) (hρ : 0 ≤ ρ) (hx : HasGaussNorm f c ρ x) (y : W A)
     {m : ℕ} (hm : ∀ a, f (x.coeff m * a) = f (x.coeff m) * f a) :
     gaussTerm f c ρ x m * gaussNorm f c ρ y ≤ gaussNorm f c ρ (x * y) := by
   rcases hρ.eq_or_lt with rfl | hρ
-  · have h (z : W A) : gaussNorm f c 0 z = 1 := by
+  · -- all Gauss norms for the exponent `0` are `1`
+    have h (z : W A) : gaussNorm f c 0 z = 1 := by
       rw [gaussNorm_eq_of_eq_zero (apply_nonneg f) hc hc1 (.inr rfl), Real.rpow_zero]
     simpa [h] using hx.gaussTerm_le m
   by_cases hy : HasGaussNorm f c ρ y
@@ -418,11 +414,12 @@ theorem gaussTerm_mul_gaussNorm_le (hpow : IsPowMul f) (hπ : algebraMap O A π 
   rw [gaussNorm_def f c ρ y, Real.mul_iSup_of_nonneg (gaussTerm_nonneg (apply_nonneg f) hc x m)]
   refine ciSup_le fun n ↦ ?_
   by_cases h0 : f (x.coeff m) * f (y.coeff n) = 0
-  · refine (gaussNorm_nonneg (apply_nonneg f) _).trans_eq' ?_
+  · -- one of the two terms is zero
+    refine (gaussNorm_nonneg (apply_nonneg f) _).trans_eq' ?_
     have h (a : A) (k : ℕ) (ha : f a = 0) : f a ^ (ρ / (q : ℝ) ^ k) = 0 := by
       rw [ha, Real.zero_rpow (div_ne_zero hρ.ne' (pow_ne_zero _ (by simp [Nat.card_pos.ne'])))]
     rcases mul_eq_zero.1 h0 with h0 | h0 <;> simp [gaussTerm_def, h _ _ h0]
-  -- choose `g ≤ f` multiplicative with `g(xₘ yₙ) = f(xₘ yₙ)`
+  -- choose `g ≤ f` multiplicative with `g(xₘ yₙ) = f(xₘ yₙ)`; its Gauss norm is multiplicative
   obtain ⟨g, hgf, hg⟩ := RingSeminorm.exists_mulRingSeminorm_le_and_apply_eq
     (ρ := RingSeminorm.ofClass f) (by simpa using hpow)
     (RingSeminorm.ne_zero_iff.2 ⟨x.coeff m * y.coeff n, by rwa [RingSeminorm.coe_ofClass, hm]⟩)

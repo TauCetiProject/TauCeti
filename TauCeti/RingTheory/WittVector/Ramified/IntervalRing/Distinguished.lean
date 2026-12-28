@@ -115,8 +115,8 @@ theorem exponent_pos (h : IsDistinguishedAt f c ρ ξ) (hf : 0 ≤ f (ξ.coeff 0
 /-- The zeroth coordinate of `ξ` is a nonzerodivisor of `A'`. -/
 theorem coeff_zero_mem_nonZeroDivisors (h : IsDistinguishedAt f c ρ ξ) :
     ξ.coeff 0 ∈ nonZeroDivisors A' :=
-  mem_nonZeroDivisors_iff_left.2 fun _ hx ↦ Subtype.ext <|
-    h.isUnit_coeff_zero.mul_right_eq_zero.1 (congrArg Subtype.val hx)
+  mem_nonZeroDivisors_of_injective (f := A'.val) Subtype.val_injective
+    h.isUnit_coeff_zero.mem_nonZeroDivisors
 
 /-- The exponent of `ξ` does not change when the subalgebra is enlarged. -/
 theorem map_inclusion [IsLocalRing O] [Finite (ResidueField O)]
@@ -133,9 +133,9 @@ end IsDistinguishedAt
 variable [IsLocalRing O] [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
   [Fact (π ∈ nonZeroDivisors O)]
 
-/-- The elements `[a] + π u` with `u₀` a unit are distinguished of exponent `ρ` exactly when
-`f(a) ^ ρ = c`, for a unit `a` of `A` at which `f` is multiplicative. For instance `[a] - π` has
-exponent `1` if `c = f(a)`. -/
+/-- If `π = 0` in `A`, then `[a] + π u` is distinguished of exponent `ρ` exactly when `u₀` is a
+unit, `a` is a unit of `A` at which `f` is multiplicative, and `f(a) ^ ρ = c`. For instance,
+`[a] - π` has exponent `1` for such `a` if `c = f(a)`. -/
 theorem isDistinguishedAt_teichmuller_add_algebraMap_mul_iff (hπ : algebraMap O A π = 0)
     {f : A → ℝ} {c ρ : ℝ} (a : A') (u : W A') :
     IsDistinguishedAt f c ρ (teichmuller a + algebraMap O (W A') π * u) ↔
@@ -147,7 +147,8 @@ theorem isDistinguishedAt_teichmuller_add_algebraMap_mul_iff (hπ : algebraMap O
   exact ⟨fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, h₀ ▸ h₂, h₀ ▸ h₃, h₀ ▸ h₄⟩,
     fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, h₀.symm ▸ h₂, h₀.symm ▸ h₃, h₀.symm ▸ h₄⟩⟩
 
-/-- **The Frobenius divides the exponent of a distinguished element by `q`.** -/
+/-- **The Frobenius divides the exponent of a distinguished element by `q`**, if `π = 0` in `A` and
+`f(ξ₀)` is nonnegative. -/
 theorem IsDistinguishedAt.frobenius (hπ : algebraMap O A π = 0) {f : A → ℝ} {c ρ : ℝ} {ξ : W A'}
     (h : IsDistinguishedAt f c ρ ξ) (hf : 0 ≤ f (ξ.coeff 0 : A)) :
     IsDistinguishedAt f c (ρ / q) (frobenius ξ) := by
@@ -216,8 +217,9 @@ theorem IsDistinguished.toIntervalRing_mem_nonZeroDivisors (hξ : ξ.IsDistingui
     toIntervalRing hpow hπ hc hr hs hA' ξ ∈ nonZeroDivisors B :=
   isRegular_iff_mem_nonZeroDivisors.1 (isRegular_of_bound hc.1 hξ.mul_norm_le_intervalRing)
 
-/-- **Distinguished elements generate closed ideals of `B_[r,s]`.** So `ξ` defines a closed Cartier
-divisor on the annulus. -/
+/-- **Distinguished elements generate closed ideals of `B_[r,s]`.** Since they are also
+nonzerodivisors (`IsDistinguished.toIntervalRing_mem_nonZeroDivisors`), they define closed Cartier
+divisors on the annulus. -/
 theorem IsDistinguished.isClosed_span_toIntervalRing (hξ : ξ.IsDistinguished) :
     IsClosed (Ideal.span {toIntervalRing hpow hπ hc hr hs hA' ξ} : Set B) :=
   isClosed_span_singleton_of_bound hc.1 hξ.mul_norm_le_intervalRing
@@ -227,8 +229,7 @@ private theorem isUnit_add_of_mul_eq_one {x y z : B} (hxz : x * z = 1) (hy : ‖
     IsUnit (x + y) :=
   NormedRing.isUnit_add_of_norm_inv_mul_lt_one (Units.mkOfMulEqOne x z hxz) hy
 
-/-- If the exponent `ρ` of `ξ` is smaller than `r` and `s`, then `V [ξ₁]` is the dominant term of
-`ξ = [ξ₀] + V [ξ₁] + V ^ 2 y`, and `ξ` is a unit. -/
+/-- If the exponent `ρ` of `ξ` is smaller than `r` and `s`, then `ξ` is a unit of `B_[r,s]`. -/
 private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_lt (h : IsDistinguishedAt f c ρ ξ)
     (hρr : ρ < r) (hρs : ρ < s) : IsUnit (toIntervalRing hpow hπ hc hr hs hA' ξ) := by
   have hρ := h.exponent_pos (apply_nonneg f _) (hA' _ (ξ.coeff 0).property) hc
@@ -238,7 +239,8 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_lt (h : IsDistinguish
     rw [toIntervalRing_teichmuller, norm_teichmuller_intervalRing, ← h.map_coeff_zero_rpow]
     exact max_lt (Real.rpow_lt_rpow_of_exponent_gt h0 h1 hρr)
       (Real.rpow_lt_rpow_of_exponent_gt h0 h1 hρs)
-  -- the inverse of `V [ξ₁]` is `V [ξ₁⁻¹] / π ^ 2`
+  -- `V [ξ₁]` is the dominant term of `ξ = [ξ₀] + V [ξ₁] + V ^ 2 y`, and its inverse is
+  -- `V [ξ₁⁻¹] / π ^ 2`
   obtain ⟨u, hu⟩ := isDistinguished_iff.1 h.isDistinguished
   have hV : verschiebung (teichmuller (ξ.coeff 1)) * verschiebung (teichmuller ((u⁻¹ : A'ˣ) : A')) =
       algebraMap O (W A') π ^ 2 := by
@@ -246,7 +248,7 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_lt (h : IsDistinguish
       verschiebung_one (Subtype.ext (by simpa using hπ)), sq]
   obtain ⟨p, hp⟩ := (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs
     ).isUnit.exists_right_inv
-  have hp2 : algebraMap O B π ^ 2 * p ^ 2 = 1 := by rw [← mul_pow, hp, one_pow]
+  have hp2 : algebraMap O B π ^ 2 * p ^ 2 = 1 := pow_mul_pow_eq_one 2 hp
   have hcancel (z : B) : c ^ 2 * ‖p ^ 2 * z‖ = ‖z‖ := by
     rw [← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, ← mul_assoc, hp2, one_mul]
   obtain ⟨y, hy⟩ : ∃ y, ξ = verschiebung (teichmuller (ξ.coeff 1)) +
@@ -268,8 +270,7 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_lt (h : IsDistinguish
         (norm_toIntervalRing_verschiebung_pow_le 2 _).trans_lt (pow_lt_self_of_lt_one₀ hc.1 hc.2
           one_lt_two))
 
-/-- If the exponent `ρ` of `ξ` is larger than `r` and `s`, then `[ξ₀]` is the dominant term of
-`ξ = [ξ₀] + V y`, and `ξ` is a unit. -/
+/-- If the exponent `ρ` of `ξ` is larger than `r` and `s`, then `ξ` is a unit of `B_[r,s]`. -/
 private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_gt (h : IsDistinguishedAt f c ρ ξ)
     (hrρ : r < ρ) (hsρ : s < ρ) : IsUnit (toIntervalRing hpow hπ hc hr hs hA' ξ) := by
   have hρ := h.exponent_pos (apply_nonneg f _) (hA' _ (ξ.coeff 0).property) hc
@@ -284,6 +285,7 @@ private theorem IsDistinguishedAt.isUnit_toIntervalRing_of_gt (h : IsDistinguish
     rw [Real.inv_rpow h0.le, inv_lt_inv₀ (Real.rpow_pos_of_pos h0 σ) hc.1,
       ← h.map_coeff_zero_rpow]
     exact Real.rpow_lt_rpow_of_exponent_gt h0 h1 hσρ
+  -- `[ξ₀]` is the dominant term of `ξ = [ξ₀] + V y`
   obtain ⟨y, hy⟩ : ∃ y, ξ = teichmuller (ξ.coeff 0) + (verschiebung ^ 1) y :=
     ⟨_, by simpa using (sum_verschiebung_pow_teichmuller_add ξ 1).symm⟩
   rw [hy, map_add]
