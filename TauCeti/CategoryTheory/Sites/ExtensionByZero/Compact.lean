@@ -9,9 +9,12 @@ public import TauCeti.CategoryTheory.Sites.Over.Extension
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Colimits
+public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
+public import Mathlib.Algebra.Category.ModuleCat.Limits
+public import Mathlib.CategoryTheory.Sites.LeftExact
 
-import Mathlib.Algebra.Category.ModuleCat.Colimits
-import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
+import TauCeti.Algebra.Category.ModuleCat.Compact
 
 /-!
 # Compactness of extension by zero on a slice site
@@ -40,8 +43,7 @@ local instance moduleCatHasCoproducts (Λ : Type (max u v)) [Ring Λ] :
   infer_instance
 
 variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) (U : C)
-  (Λ : Type (max u v)) [Ring Λ] [HasWeakSheafify J (ModuleCat.{max u v} Λ)]
-  [HasWeakSheafify (J.over U) (ModuleCat.{max u v} Λ)]
+  (Λ : Type (max u v)) [Ring Λ]
 
 /-- If sections over `U` preserve coproducts, then extension by zero of the constant
 regular module sheaf on the slice over `U` is compact for coproducts. -/
@@ -51,15 +53,11 @@ theorem isCompactForCoproducts_sheafPullback_constantSheaf
     IsCompactForCoproducts
       (((Over.forget U).sheafPullback (ModuleCat.{max u v} Λ) (J.over U) J).obj
         ((constantSheaf (J.over U) (ModuleCat.{max u v} Λ)).obj (ModuleCat.of Λ Λ))) := by
-  have hΛ : IsCompactForCoproducts (ModuleCat.of Λ Λ) := by
-    rw [isCompactForCoproducts_iff_preservesColimitsOfShape]
-    intro I
-    exact preservesColimitsOfShape_of_natIso (moduleCatPreadditiveCoyonedaRingIso Λ).symm
   -- Evaluating the restriction at the identity of U computes sections over U.
   have : ∀ I : Type (max u v), PreservesColimitsOfShape (Discrete I)
       (J.overPullback (ModuleCat.{max u v} Λ) U ⋙
         (sheafSections (J.over U) (ModuleCat.{max u v} Λ)).obj (op (Over.mk (𝟙 U)))) := hU
-  exact hΛ.map_of_adjunction
+  exact (ModuleCat.isCompactForCoproducts_of_ring Λ).map_of_adjunction
     ((constantSheafAdj (J.over U) (ModuleCat.{max u v} Λ) (Over.mkIdTerminal (X := U))).comp
       ((Over.forget U).sheafAdjunctionContinuous (ModuleCat.{max u v} Λ) (J.over U) J))
 
