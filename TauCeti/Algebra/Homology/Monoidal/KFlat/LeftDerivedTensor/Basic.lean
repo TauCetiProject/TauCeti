@@ -248,10 +248,11 @@ theorem isIso_app_app_of_isLeftDerivedFunctor₂_tensor_of_isKFlat_right
     IsIso ((α.app K).app Q) :=
   (isLeftDerivedFunctor₂_tensor_iff_isIso_right F hF α).1 inferInstance K Q
 
-/-- **Flat-model comparison on the left.** When `F` inverts quasi-isomorphisms and sequential
-colimits in `C` are exact and commute with tensoring, any left derived bifunctor `(LF, α)` of
-`curriedTensor (CochainComplex C ℤ) ⋙ (whiskeringRight _ _ _).obj F` has invertible comparison
-component `(α.app P).app L` whenever `P` is a bounded-above complex of flat objects. -/
+/-- **Flat-model comparison on the left.** When `F` inverts quasi-isomorphisms, sequential colimits
+in `C` are exact and commute with tensoring, and tensoring is right exact, any left derived
+bifunctor `(LF, α)` of `curriedTensor (CochainComplex C ℤ) ⋙ (whiskeringRight _ _ _).obj F` has
+invertible comparison component `(α.app P).app L` whenever `P` is a bounded-above complex of flat
+objects. -/
 theorem isIso_app_app_of_isLeftDerivedFunctor₂_tensor_of_boundedAbove_flat_left
     [HasColimitsOfShape ℕ C] [HasExactColimitsOfShape ℕ C]
     [∀ X : C, PreservesColimitsOfShape ℕ (MonoidalCategory.tensorRight X)]
@@ -263,10 +264,11 @@ theorem isIso_app_app_of_isLeftDerivedFunctor₂_tensor_of_boundedAbove_flat_lef
   have := P.isKFlat_of_boundedAbove_flat b
   isIso_app_app_of_isLeftDerivedFunctor₂_tensor_of_isKFlat_left F hF α P L
 
-/-- **Flat-model comparison on the right.** When `F` inverts quasi-isomorphisms and sequential
-colimits in `C` are exact and commute with tensoring, any left derived bifunctor `(LF, α)` of
-`curriedTensor (CochainComplex C ℤ) ⋙ (whiskeringRight _ _ _).obj F` has invertible comparison
-component `(α.app K).app Q` whenever `Q` is a bounded-above complex of flat objects. -/
+/-- **Flat-model comparison on the right.** When `F` inverts quasi-isomorphisms, sequential colimits
+in `C` are exact and commute with tensoring, and tensoring is right exact, any left derived
+bifunctor `(LF, α)` of `curriedTensor (CochainComplex C ℤ) ⋙ (whiskeringRight _ _ _).obj F` has
+invertible comparison component `(α.app K).app Q` whenever `Q` is a bounded-above complex of flat
+objects. -/
 theorem isIso_app_app_of_isLeftDerivedFunctor₂_tensor_of_boundedAbove_flat_right
     [HasColimitsOfShape ℕ C] [HasExactColimitsOfShape ℕ C]
     [∀ X : C, PreservesColimitsOfShape ℕ (MonoidalCategory.tensorRight X)]
