@@ -330,6 +330,26 @@ theorem even_length_iff_of_induce (hp : J.left.IsAttachmentPath p) (hq : J.right
   simpa only [Walk.length_induce, Walk.length_append, Walk.length_concat, Walk.length_reverse,
     Nat.even_add, Nat.even_add_one, not_iff_not] using he
 
+/-- If both blocks are Berge, attachment paths on opposite sides have the same parity.
+Neither path needs to be the chosen marker of its side. -/
+theorem even_length_iff_of_isBerge_blocks {T : Set V} (J : TwoJoin G X Y)
+    (hS : J.IsBlock S) (hT : J.symm.IsBlock T)
+    (hs : (G.induce S).IsBerge) (ht : (G.induce T).IsBerge)
+    {p : G.Walk a b} {q : G.Walk c d}
+    (hp : J.left.IsAttachmentPath p) (hq : J.right.IsAttachmentPath q) :
+    Even p.length ↔ Even q.length := by
+  obtain ⟨_, _, r, hr, rfl⟩ := (isBlock_iff_of_hasWalk hq.hasWalk).mp hS
+  rw [isBlock_iff_of_hasWalk (J := J.symm) (by rw [symm_right]; exact hp.hasWalk),
+    symm_right] at hT
+  obtain ⟨_, _, s, hs', rfl⟩ := hT
+  have h₁ := J.even_length_iff_of_induce hp hr.toIsAttachmentPath hs
+    (fun _ hz ↦ .inl (hp.mem hz)) (fun _ hz ↦ .inr hz)
+  have h₂ := J.even_length_iff_of_induce hs'.toIsAttachmentPath hr.toIsAttachmentPath hs
+    (fun _ hz ↦ .inl (hs'.toIsAttachmentPath.mem hz)) (fun _ hz ↦ .inr hz)
+  have h₃ := J.even_length_iff_of_induce hs'.toIsAttachmentPath hq ht
+    (fun _ hz ↦ .inr hz) (fun _ hz ↦ .inl (hq.mem hz))
+  exact h₁.trans (h₂.symm.trans h₃)
+
 /-- In a Berge graph, take an induced path within each side of a 2-join joining its two
 attachment sets, with no attachments in its interior. The two paths have lengths of
 the same parity. -/
