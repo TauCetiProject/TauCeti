@@ -8,7 +8,8 @@ module
 public import Mathlib.Data.Fintype.Perm
 public import TauCeti.Combinatorics.Enumerative.Composition
 public import TauCeti.Data.Nat.Choose.Multinomial
-import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Combinatorics.Enumerative.Eulerian
 import TauCeti.Combinatorics.Enumerative.Inversion
 import TauCeti.GroupTheory.Perm.Parabolic
@@ -34,6 +35,8 @@ composition `(a_1, …, a_k)` of `n`, other than `0` and `n`, then a permutation
 
 ## Main results
 
+* `TauCeti.sum_comp_descentSubset`: a sum over the permutations of `Fin n` of a function
+  `f` of the descent set is `∑_(S ⊆ {1, …, n - 1}) β_n(S) f(S)`.
 * `TauCeti.alphaDescent_eq_sum_betaDescent`, `TauCeti.natCast_betaDescent_eq_sum_alphaDescent`:
   `α_n(S) = ∑_(T ⊆ S) β_n(T)` and `β_n(S) = ∑_(T ⊆ S) (-1)^|S \ T| α_n(T)`.
 * `TauCeti.betaDescent_pos_iff`: `β_n(S)` is positive exactly when `S ⊆ {1, …, n - 1}`.
@@ -89,6 +92,15 @@ theorem alphaDescent_def (n : ℕ) (S : Finset ℕ) :
 theorem betaDescent_def (n : ℕ) (S : Finset ℕ) :
     betaDescent n S = #{σ : Equiv.Perm (Fin n) | descentSubset σ = S} :=
   (rfl)
+
+/-- **Sums over descent sets**: a sum over the permutations of `Fin n` of a quantity `f` that only
+depends on the descent set is the sum of `β_n(S) f(S)` over the subsets `S` of `{1, …, n - 1}`. -/
+theorem sum_comp_descentSubset {M : Type*} [AddCommMonoid M] (n : ℕ) (f : Finset ℕ → M) :
+    ∑ σ : Equiv.Perm (Fin n), f (descentSubset σ) =
+      ∑ S ∈ (Icc 1 (n - 1)).powerset, betaDescent n S • f S := by
+  simp only [betaDescent_def]
+  exact (sum_card_filter_nsmul_eq_sum_comp
+    (fun σ _ ↦ mem_powerset.2 (descentSubset_subset_Icc (σ : Equiv.Perm (Fin n)))) f).symm
 
 /-! ### Inclusion and exclusion -/
 
@@ -292,20 +304,16 @@ theorem betaDescent_add_insert_add_betaDescent {a b : ℕ} {S : Finset ℕ} (hS 
     betaDescent (a + b) (insert a S) + betaDescent (a + b) S =
       (a + b).choose a * betaDescent a S := by
   have ha : a ∉ S := fun h ↦ by simpa using hS h
+  have hβ (n : ℕ) (S : Finset ℕ) :
+      (betaDescent n S : ℤ) = ∑ T ∈ S.powerset, (-1) ^ (#S - #T) * (alphaDescent n T : ℤ) := by
+    rw [natCast_betaDescent_eq_sum_alphaDescent]
+    exact sum_congr rfl fun T hT ↦ by rw [card_sdiff_of_subset (mem_powerset.1 hT)]
   zify
-  simp only [natCast_betaDescent_eq_sum_alphaDescent]
-  -- In the first sum of `β_(a + b)(S ∪ {a})` the terms `α_(a + b)(T)` with `T ⊆ S` have the signs
-  -- opposite to those in `β_(a + b)(S)`, so they cancel.
-  rw [sum_powerset_insert ha, add_right_comm, ← sum_add_distrib, sum_eq_zero, zero_add, mul_sum]
-  · refine sum_congr rfl fun T hT ↦ ?_
-    have hT := mem_powerset.1 hT
-    rw [insert_sdiff_insert, sdiff_insert_of_notMem ha, alphaDescent_add_insert (hT.trans hS)]
-    push_cast
-    ring
-  · intro T hT
-    have hT := mem_powerset.1 hT
-    rw [insert_sdiff_of_notMem _ (notMem_mono hT ha),
-      card_insert_of_notMem fun h ↦ ha (sdiff_subset h)]
-    ring
+  -- The terms `α_(a + b)(T)` with `T ⊆ S` in `β_(a + b)(S ∪ {a})` cancel `β_(a + b)(S)`.
+  rw [hβ, hβ, hβ, sum_powerset_insert_neg_one_pow_mul ha, ← sum_add_distrib, mul_sum]
+  refine sum_congr rfl fun T hT ↦ ?_
+  rw [alphaDescent_add_insert ((mem_powerset.1 hT).trans hS)]
+  push_cast
+  ring
 
 end TauCeti

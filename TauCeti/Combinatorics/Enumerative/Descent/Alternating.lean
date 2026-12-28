@@ -13,9 +13,9 @@ public import TauCeti.Combinatorics.Enumerative.Descent
 
 A word `u : Fin n → L` is *alternating* when its descents are exactly the even positions
 `0, 2, 4, …` below `n - 1`, and *reverse alternating* when they are exactly the odd positions
-`1, 3, 5, …` below `n - 1`. For a word with distinct letters this means `u 0 > u 1 < u 2 > u 3 < ⋯`
-and `u 0 < u 1 > u 2 < u 3 > ⋯`. For such words, reversing the order of the alphabet exchanges the
-two conditions.
+`1, 3, 5, …` below `n - 1`. For a word with distinct letters in a linearly ordered alphabet this
+means `u 0 > u 1 < u 2 > u 3 < ⋯` and `u 0 < u 1 > u 2 < u 3 > ⋯`. For such words, reversing the
+order of the alphabet exchanges the two conditions.
 
 ## Main definitions
 
@@ -33,8 +33,8 @@ two conditions.
   the letters along a strictly monotone map and standardizing do not change whether a word is
   alternating or reverse alternating.
 * `TauCeti.isReverseAlternating_toDual_comp`, `TauCeti.isAlternating_toDual_comp`: a word with
-  distinct letters is alternating exactly when it is reverse alternating for the reversed order of
-  the letters, and conversely.
+  distinct letters in a linearly ordered alphabet is alternating exactly when it is reverse
+  alternating for the reversed order of the letters, and conversely.
 
 ## References
 
@@ -55,7 +55,8 @@ namespace TauCeti
 variable {L : Type*} [LT L] [DecidableLT L] {n : ℕ}
 
 /-- A word `u : Fin n → L` is **alternating** when its descents are exactly the even positions
-`0, 2, 4, …` below `n - 1`. For distinct letters this means `u 0 > u 1 < u 2 > ⋯`. -/
+`0, 2, 4, …` below `n - 1`. For distinct letters in a linearly ordered alphabet this means
+`u 0 > u 1 < u 2 > ⋯`. -/
 def IsAlternating (u : Fin n → L) : Prop :=
   descentSet u = {i ∈ Finset.range (n - 1) | Even i}
 
@@ -69,9 +70,8 @@ instance (u : Fin n → L) : Decidable (IsAlternating u) :=
 letters decrease from `i` to `i + 1` if and only if `i` is even. -/
 theorem isAlternating_iff {u : Fin n → L} :
     IsAlternating u ↔ ∀ i (h : i + 1 < n), u ⟨i + 1, h⟩ < u ⟨i, by omega⟩ ↔ Even i := by
-  simp only [isAlternating_def, Finset.ext_iff, mem_descentSet, Finset.mem_filter,
-    Finset.mem_range]
-  exact forall_congr' fun i ↦ by grind
+  rw [isAlternating_def, descentSet_eq_filter_iff]
+  exact forall₂_congr fun i h ↦ by simp [h]
 
 /-- A word with at most one letter is alternating. -/
 theorem isAlternating_of_le_one (hn : n ≤ 1) (u : Fin n → L) : IsAlternating u :=
@@ -90,27 +90,18 @@ theorem isAlternating_standardize {L : Type*} [LinearOrder L] {u : Fin n → L} 
     IsAlternating (Tuple.standardize u) ↔ IsAlternating u := by
   rw [isAlternating_def, isAlternating_def, descentSet_standardize]
 
-/-- A condition on the descents counted from `0`, restated for the descents counted from `1`. -/
-private theorem descentSet_eq_filter_iff {u : Fin n → L} {p q : ℕ → Prop} [DecidablePred p]
-    [DecidablePred q] (h : ∀ i, q (i + 1) ↔ p i) :
-    descentSet u = {i ∈ Finset.range (n - 1) | p i} ↔
-      descentSubset u = {s ∈ Finset.Icc 1 (n - 1) | q s} := by
-  rw [descentSubset_def, ← (Finset.image_injective (add_left_injective 1)).eq_iff]
-  congr! 1
-  ext s
-  cases s <;> simp [h, Nat.lt_iff_add_one_le]
-
 /-- A word of length `n` is alternating exactly when its descent positions, counted from `1`, are
 the odd numbers in `{1, …, n - 1}`. -/
 theorem isAlternating_iff_descentSubset_eq {u : Fin n → L} :
-    IsAlternating u ↔ descentSubset u = {s ∈ Finset.Icc 1 (n - 1) | Odd s} :=
-  isAlternating_def.trans <| descentSet_eq_filter_iff fun i ↦ by
-    rw [Nat.odd_add_one, Nat.not_odd_iff_even]
+    IsAlternating u ↔ descentSubset u = {s ∈ Finset.Icc 1 (n - 1) | Odd s} := by
+  simp only [isAlternating_def, descentSet_eq_filter_iff, descentSubset_eq_filter_iff,
+    Nat.odd_add_one, Nat.not_odd_iff_even]
 
 /-! ### Reverse alternating words -/
 
 /-- A word `u : Fin n → L` is **reverse alternating** when its descents are exactly the odd
-positions `1, 3, 5, …` below `n - 1`. For distinct letters this means `u 0 < u 1 > u 2 < ⋯`. -/
+positions `1, 3, 5, …` below `n - 1`. For distinct letters in a linearly ordered alphabet this means
+`u 0 < u 1 > u 2 < ⋯`. -/
 def IsReverseAlternating (u : Fin n → L) : Prop :=
   descentSet u = {i ∈ Finset.range (n - 1) | Odd i}
 
@@ -125,9 +116,8 @@ instance (u : Fin n → L) : Decidable (IsReverseAlternating u) :=
 its letters decrease from `i` to `i + 1` if and only if `i` is odd. -/
 theorem isReverseAlternating_iff {u : Fin n → L} :
     IsReverseAlternating u ↔ ∀ i (h : i + 1 < n), u ⟨i + 1, h⟩ < u ⟨i, by omega⟩ ↔ Odd i := by
-  simp only [isReverseAlternating_def, Finset.ext_iff, mem_descentSet, Finset.mem_filter,
-    Finset.mem_range]
-  exact forall_congr' fun i ↦ by grind
+  rw [isReverseAlternating_def, descentSet_eq_filter_iff]
+  exact forall₂_congr fun i h ↦ by simp [h]
 
 /-- A word with at most one letter is reverse alternating. -/
 theorem isReverseAlternating_of_le_one (hn : n ≤ 1) (u : Fin n → L) : IsReverseAlternating u :=
@@ -149,12 +139,12 @@ theorem isReverseAlternating_standardize {L : Type*} [LinearOrder L] {u : Fin n 
 /-- A word of length `n` is reverse alternating exactly when its descent positions, counted from
 `1`, are the even numbers in `{1, …, n - 1}`. -/
 theorem isReverseAlternating_iff_descentSubset_eq {u : Fin n → L} :
-    IsReverseAlternating u ↔ descentSubset u = {s ∈ Finset.Icc 1 (n - 1) | Even s} :=
-  isReverseAlternating_def.trans <| descentSet_eq_filter_iff fun i ↦ by
-    rw [Nat.even_add_one, Nat.not_even_iff_odd]
+    IsReverseAlternating u ↔ descentSubset u = {s ∈ Finset.Icc 1 (n - 1) | Even s} := by
+  simp only [isReverseAlternating_def, descentSet_eq_filter_iff, descentSubset_eq_filter_iff,
+    Nat.even_add_one, Nat.not_even_iff_odd]
 
-/-- A word with distinct letters is reverse alternating for the reversed order of the letters
-exactly when it is alternating. -/
+/-- A word with distinct letters in a linear order is reverse alternating for the reversed order of
+the letters exactly when it is alternating. -/
 theorem isReverseAlternating_toDual_comp {L : Type*} [LinearOrder L] {u : Fin n → L}
     (hu : Function.Injective u) :
     IsReverseAlternating (OrderDual.toDual ∘ u) ↔ IsAlternating u := by
@@ -164,15 +154,11 @@ theorem isReverseAlternating_toDual_comp {L : Type*} [LinearOrder L] {u : Fin n 
   rw [isReverseAlternating_def, isAlternating_def, descentSet_toDual_comp hu, h,
     sdiff_right_inj (descentSet_subset_range u) (Finset.filter_subset _ _)]
 
-/-- A word with distinct letters is alternating for the reversed order of the letters exactly when
-it is reverse alternating. -/
+/-- A word with distinct letters in a linear order is alternating for the reversed order of the
+letters exactly when it is reverse alternating. -/
 theorem isAlternating_toDual_comp {L : Type*} [LinearOrder L] {u : Fin n → L}
     (hu : Function.Injective u) :
-    IsAlternating (OrderDual.toDual ∘ u) ↔ IsReverseAlternating u := by
-  have h : {i ∈ Finset.range (n - 1) | Even i} =
-      Finset.range (n - 1) \ {i ∈ Finset.range (n - 1) | Odd i} := by
-    simp only [← Nat.not_odd_iff_even, Finset.filter_not]
-  rw [isReverseAlternating_def, isAlternating_def, descentSet_toDual_comp hu, h,
-    sdiff_right_inj (descentSet_subset_range u) (Finset.filter_subset _ _)]
+    IsAlternating (OrderDual.toDual ∘ u) ↔ IsReverseAlternating u :=
+  (isReverseAlternating_toDual_comp (OrderDual.toDual.injective.comp hu)).symm
 
 end TauCeti

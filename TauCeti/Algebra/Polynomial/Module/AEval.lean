@@ -21,6 +21,8 @@ scalar multiplication on the associated polynomial module using `Module.AEval.of
 Hence the kernel of `q(g)`, for an endomorphism `g`, has the same `finrank` over `R` as the
 `q`-torsion of any `R[X]`-module isomorphic to `Module.AEval' g`
 (`Module.End.finrank_ker_aeval_eq_finrank_torsionBy`).
+`LinearEquiv.ofAEval_of` evaluates Mathlib's equivalences `LinearEquiv.ofAEval` out of a polynomial
+module.
 
 An endomorphism `f` of an `R`-module `M` makes `M` an `R[X]`-module `Module.AEval' f`, on which
 `X` acts by `f`. The `R[X]`-linear isomorphisms `AEval' f ≃ AEval' g` are exactly the `R`-linear
@@ -74,6 +76,15 @@ theorem conj_aeval_eq_lsmul {R A M : Type*} [CommSemiring R] [Semiring A] [Algeb
   ext x
   rw [LinearEquiv.conj_apply_apply, Algebra.lsmul_coe, Algebra.lsmul_coe,
     AEval.of_aeval_smul, LinearEquiv.apply_symm_apply]
+
+/-- The `R[X]`-linear equivalence `LinearEquiv.ofAEval a f hf` out of `AEval R M a` applies `f`. -/
+@[simp]
+theorem _root_.LinearEquiv.ofAEval_of {R A M N : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M] [AddCommMonoid N]
+    [Module R N] [Module R[X] N] [IsScalarTower R R[X] N] {a : A} (f : M ≃ₗ[R] N)
+    (hf : ∀ m : M, f (a • m) = (X : R[X]) • f m) (m : M) :
+    LinearEquiv.ofAEval a f hf (AEval.of R M a m) = f m := by
+  simp [LinearEquiv.ofAEval, LinearMap.ofAEval]
 
 /-- Polynomial scalars act on the evaluation module through their values. -/
 @[simp] theorem smul_eq_eval_smul {R V : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]

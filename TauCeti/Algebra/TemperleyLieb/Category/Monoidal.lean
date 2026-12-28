@@ -71,6 +71,9 @@ self-duality, and monoidal functors out of `TLCat R δ`.
   and their inverses: the monoidal structure is strict.
 * `TauCeti.TLCat.liftDiag_ε`, `TauCeti.TLCat.liftDiag_μ`: the structure morphisms of the
   extension, and the instance `NatTrans.IsMonoidal (linearizeLiftDiagIso F hF).hom`.
+* The instance `NatTrans.IsMonoidal (functorIsoOfLinearizeIso α).hom`: the natural isomorphism
+  between additive `R`-linear functors out of `TLCat R δ` induced by a monoidal natural isomorphism
+  of their restrictions along linearization is monoidal.
 * `TauCeti.TLCat.natTrans_ext`: a monoidal natural transformation from a lax monoidal functor `F`
   out of `TLCat R δ` to another lax monoidal functor is determined by its component at one point,
   if the unit comparison of `F` and its tensor comparisons at `of n` and `of 1` are epimorphisms,
@@ -631,6 +634,34 @@ instance : NatTrans.IsMonoidal (linearizeLiftDiagIso F hF).hom where
     simp
 
 end LiftDiag
+
+/-- **The lift of a monoidal natural isomorphism is monoidal.** The natural isomorphism
+`functorIsoOfLinearizeIso α` between additive `R`-linear lax monoidal functors out of `TLCat R δ`,
+induced by a monoidal natural isomorphism `α` between their restrictions along linearization, is
+monoidal. -/
+instance isMonoidal_functorIsoOfLinearizeIso_hom {D : Type*} [Category D] [Preadditive D]
+    [CategoryTheory.Linear R D] [MonoidalCategory D]
+    {G₁ G₂ : TLCat R δ ⥤ D} [G₁.Additive] [G₁.Linear R] [G₂.Additive] [G₂.Linear R]
+    [G₁.LaxMonoidal] [G₂.LaxMonoidal] (α : linearize R δ ⋙ G₁ ≅ linearize R δ ⋙ G₂)
+    [NatTrans.IsMonoidal α.hom] : NatTrans.IsMonoidal (functorIsoOfLinearizeIso α).hom where
+  unit := by
+    rw [functorIsoOfLinearizeIso_hom_app]
+    have h := NatTrans.IsMonoidal.unit (τ := α.hom)
+    simp only [Functor.LaxMonoidal.comp_ε, linearize_ε, CategoryTheory.Functor.map_id,
+      Category.comp_id] at h
+    -- By definition `TLDiagCat.of (𝟙_ (TLCat R δ)).as` is `𝟙_ TLDiagCat`, and `linearize R δ` sends
+    -- it to `𝟙_ (TLCat R δ)`, so `h` is the goal up to unfolding these objects.
+    exact h
+  tensor X Y := by
+    rw [functorIsoOfLinearizeIso_hom_app, functorIsoOfLinearizeIso_hom_app,
+      functorIsoOfLinearizeIso_hom_app]
+    have h := NatTrans.IsMonoidal.tensor (τ := α.hom) (TLDiagCat.of X.as) (TLDiagCat.of Y.as)
+    simp only [Functor.LaxMonoidal.comp_μ, linearize_μ, CategoryTheory.Functor.map_id,
+      Category.comp_id] at h
+    -- By definition `TLDiagCat.of (X ⊗ Y).as` is `TLDiagCat.of X.as ⊗ TLDiagCat.of Y.as`, and
+    -- `(linearize R δ).obj (TLDiagCat.of Z.as)` is `Z` for `Z = X`, `Y` and `X ⊗ Y`, so `h` is the
+    -- goal up to unfolding these objects.
+    exact h
 
 /-! ### Monoidal functors out of the Temperley–Lieb category -/
 

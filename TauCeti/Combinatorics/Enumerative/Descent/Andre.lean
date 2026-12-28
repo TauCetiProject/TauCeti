@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Enumerative.Descent.Alternating
 public import TauCeti.Combinatorics.Enumerative.Descent.Class
-public import TauCeti.Combinatorics.Enumerative.IncreasingTree.Children
 public import TauCeti.Combinatorics.Enumerative.Zigzag
 import TauCeti.Combinatorics.Enumerative.Descent.Periodic
 
@@ -18,7 +18,8 @@ zigzag number `E_n`, and so are the reverse alternating ones, with `σ 0 < σ 1 
 of the number `β_n(S)` of permutations of `Fin n` with descent set `S`, `TauCeti.betaDescent n S`,
 this says that `β_n(S) = E_n` when `S` is the set of the odd or of the even numbers in
 `{1, …, n - 1}`. For odd `n` the zigzag number `E_n` therefore also counts the complete increasing
-binary trees labeled by `Fin n`.
+binary trees labeled by `Fin n`, `TauCeti.ncard_increasingBinaryTrees_isComplete_eq_zigzag` in
+`TauCeti.Combinatorics.Enumerative.IncreasingTree.Children`.
 
 ## Main results
 
@@ -27,8 +28,6 @@ binary trees labeled by `Fin n`.
 * `TauCeti.card_filter_isAlternating_eq_zigzag`,
   `TauCeti.card_filter_isReverseAlternating_eq_zigzag`: **André's theorem**, there are `E_n`
   alternating and `E_n` reverse alternating permutations of `Fin n`.
-* `TauCeti.ncard_increasingBinaryTrees_isComplete_eq_zigzag`: for odd `n`, there are `E_n` complete
-  increasing binary trees labeled by `Fin n`.
 
 ## Implementation notes
 
@@ -41,14 +40,12 @@ gives the term of index `n` from the terms of even index below `n`
 * D. André, *Sur les permutations alternées*, Journal de Mathématiques Pures et Appliquées (3) 7
   (1881), 167–184.
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §1.6.1, Proposition 1.6.1,
-  pp. 54–55, and Proposition 1.5.3, p. 52.
-* The statements on reverse alternating permutations and on complete trees follow
+  pp. 54–55.
+* The statement on reverse alternating permutations follows
   `eulerNumber_eq_card_isReverseAlternating` in
-  `EnumerativeCombinatorics/Permutation/DescentSet.lean` and `ncard_complete_increasingBinaryTree`
-  in `EnumerativeCombinatorics/Permutation/IncreasingTree.lean` of
-  AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
-  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa. There the Euler number is defined as the number of
-  alternating permutations.
+  `EnumerativeCombinatorics/Permutation/DescentSet.lean` of AxiomMath/EnumerativeCombinatorics by
+  Colin Defant (Apache-2.0), commit 21382f1a5df31de0b713e59fd2bd0f8318cd6bfa. There the Euler number
+  is defined as the number of alternating permutations.
 -/
 
 public section
@@ -95,12 +92,5 @@ theorem card_filter_isReverseAlternating_eq_zigzag (n : ℕ) :
     #{σ : Equiv.Perm (Fin n) | IsReverseAlternating σ} = zigzag n := by
   simp only [isReverseAlternating_iff_descentSubset_eq, ← betaDescent_def,
     betaDescent_filter_even_eq_zigzag]
-
-/-- For odd `n`, the complete increasing binary trees labeled by `Fin n`, those in which every
-vertex has no child or two children, are counted by the zigzag number `E_n`. For even `n ≥ 2` there
-are none, by `BinaryTree.IsComplete.odd_numNodes`. -/
-theorem ncard_increasingBinaryTrees_isComplete_eq_zigzag {n : ℕ} (hn : Odd n) :
-    {t ∈ increasingBinaryTrees n | t.IsComplete}.ncard = zigzag n := by
-  rw [ncard_increasingBinaryTrees_isComplete hn, card_filter_isAlternating_eq_zigzag]
 
 end TauCeti

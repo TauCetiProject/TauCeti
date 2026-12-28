@@ -50,6 +50,7 @@ Over a commutative `ℚ`-algebra `A`, the exponential generating function `y = �
   `O cos X = sin X`, so `E = sec X` and `O = tan X`.
 * `TauCeti.egf_zigzag_mul_cos`: `y cos X = 1 + sin X`.
 * `TauCeti.two_mul_derivative_egf_zigzag`: `2y′ = y² + 1`.
+* `TauCeti.derivative_derivative_egf_zigzag`: `y′′ = y′ y`.
 * `TauCeti.two_mul_zigzag_succ`: `2E_{n+1} = ∑_{k=0}^n (n choose k) E_k E_{n-k}` for `n ≥ 1`.
 * `TauCeti.zigzag_eq_sum_even`: `E_n = ∑_{k < n, k even} (-1)^⌊(n-1-k)/2⌋ (n choose k) E_k` for
   `n ≥ 1`.
@@ -294,6 +295,17 @@ theorem two_mul_derivative_egf_zigzag :
   rw [derivative_egf_zigzag, ← egf_even_zigzag_add_egf_odd_zigzag]
   linear_combination (-1 : A⟦X⟧) * egf_even_zigzag_sq_sub_egf_odd_zigzag_sq (A := A)
 
+/-- The exponential generating function `y` of the zigzag numbers satisfies `y′′ = y′ y`, the
+derivative of its Riccati equation. -/
+theorem derivative_derivative_egf_zigzag :
+    d⁄dX (d⁄dX (egf fun n => (zigzag n : A))) =
+      d⁄dX (egf fun n => (zigzag n : A)) * egf fun n => (zigzag n : A) := by
+  rw [derivative_egf_zigzag, map_add, derivative_one, Derivation.leibniz,
+    derivative_egf_odd_zigzag, derivative_egf_zigzag, ← egf_even_zigzag_add_egf_odd_zigzag,
+    smul_eq_mul, smul_eq_mul]
+  linear_combination (-egf fun n => if Odd n then (zigzag n : A) else 0) *
+    egf_even_zigzag_sq_sub_egf_odd_zigzag_sq (A := A)
+
 end Trigonometric
 
 /-- **Stanley's symmetric recursion** for the zigzag numbers: for `n ≠ 0`,
@@ -315,7 +327,7 @@ theorem zigzag_eq_sum_even {n : ℕ} (hn : n ≠ 0) :
       ∑ k ∈ range n with Even k, (-1 : ℤ) ^ ((n - 1 - k) / 2) * n.choose k * zigzag k := by
   have hsub : 1 - cos ℚ + sin ℚ = egf fun m => if m = 0 then 0 else (-1) ^ ((m - 1) / 2) := by
     ext m
-    rw [cos_eq_egf, sin_eq_egf, map_add, map_sub, coeff_egf, coeff_egf, coeff_egf, coeff_one]
+    simp only [cos_eq_egf, sin_eq_egf, map_add, map_sub, coeff_egf, coeff_one]
     rcases Nat.even_or_odd' m with ⟨j, rfl | rfl⟩
     · cases j with
       | zero => simp

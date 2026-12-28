@@ -72,6 +72,8 @@ image of `R` is `R`-linear (`Derivation.subRelative`). An `R`-algebra isomorphis
 * `Derivation.iterate_sum_smul`: iterated differentiation commutes with scalar linear combinations.
 * `Derivation.leibniz_toLinearMap`: the linear map underlying a derivation satisfies the Leibniz
   rule in the form used for linear endomorphisms.
+* `Derivation.commute_mulLeft_toLinearMap`: multiplication by an element of the kernel of a
+  derivation commutes with the derivation.
 * `Derivation.iterate_apply_mul`: the general Leibniz rule for iterates of a derivation.
 * `Derivation.iterate_apply_mul_of_apply_eq_zero`: iterates commute with multiplication by a
   constant.
@@ -232,6 +234,12 @@ such as `Module.End.pow_apply_mul_of_leibniz`. -/
 theorem leibniz_toLinearMap (D : Derivation R A A) (x y : A) :
     (D : Module.End R A) (x * y) = (D : Module.End R A) x * y + x * (D : Module.End R A) y := by
   simp [D.leibniz, add_comm, mul_comm]
+
+/-- Multiplication by an element of the kernel of a derivation commutes with the derivation. -/
+theorem commute_mulLeft_toLinearMap (D : Derivation R A A) {x : A} (hx : D x = 0) :
+    Commute (LinearMap.mulLeft R x) D.toLinearMap := by
+  ext a
+  simp [Derivation.leibniz, hx, smul_eq_mul]
 
 /-- **General Leibniz rule** for iterates of a derivation of a commutative algebra. This is
 `Module.End.pow_apply_mul_of_leibniz` for the linear map underlying `D`. -/
