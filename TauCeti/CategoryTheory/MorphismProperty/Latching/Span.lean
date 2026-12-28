@@ -173,6 +173,7 @@ instance (I : MorphismProperty C) [HasPushouts C] [I.IsStableUnderRetracts] :
   of_retract h hψ := by
     refine ⟨I.of_retract (h.map ((evaluation WalkingSpan C).obj WalkingSpan.zero)) hψ.1,
       (I.arrowLatching).of_retract ?_ hψ.2.1, (I.arrowLatching).of_retract ?_ hψ.2.2⟩
+    -- Evaluating at a leg `f` sends a map `φ` of spans to `legArrow f φ` by definition.
     · exact Retract.map h (Functor.mapArrowFunctor WalkingSpan C ⋙
         (evaluation _ _).obj (CategoryTheory.Arrow.mk WalkingSpan.Hom.fst)).mapArrow
     · exact Retract.map h (Functor.mapArrowFunctor WalkingSpan C ⋙

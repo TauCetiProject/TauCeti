@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.ModelCategory.Projective.Arrow
-public import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
+public import TauCeti.AlgebraicTopology.ModelCategory.Projective.Basic
 public import TauCeti.CategoryTheory.MorphismProperty.Latching.Span
 
 /-!
 # The projective model structure on spans
 
-Weak equivalences and fibrations of spans are levelwise. A map of spans is a projective cofibration
-when its component at the vertex is a cofibration and the relative latching map of each leg is a
-cofibration. A span is cofibrant exactly when its three objects are cofibrant and its legs are
-cofibrations.
+Weak equivalences and fibrations of spans are levelwise, as for diagrams of any shape in
+`TauCeti.AlgebraicTopology.ModelCategory.Projective.Basic`. A map of spans is a projective
+cofibration when its component at the vertex is a cofibration and the relative latching map of each
+leg is a cofibration. A span is cofibrant exactly when its three objects are cofibrant and its legs
+are cofibrations.
 
 The instances are scoped in `HomotopicalAlgebra.Projective`, since `WalkingSpan ⥤ C` carries other
 model structures as well; use `open scoped HomotopicalAlgebra.Projective` to activate them.
@@ -37,76 +38,6 @@ open scoped HomotopicalAlgebra.Projective
 
 variable {C : Type u} [Category.{v} C]
 
-section WeakEquivalences
-
-variable [CategoryWithWeakEquivalences C]
-
-/-- Weak equivalences of spans are defined levelwise. -/
-scoped instance categoryWithWeakEquivalencesSpan :
-    CategoryWithWeakEquivalences (WalkingSpan ⥤ C) where
-  weakEquivalences := (weakEquivalences C).functorCategory WalkingSpan
-
-lemma weakEquivalences_span_def : weakEquivalences (WalkingSpan ⥤ C) =
-    (weakEquivalences C).functorCategory WalkingSpan := rfl
-
-instance [(weakEquivalences C).HasTwoOutOfThreeProperty] :
-    (weakEquivalences (WalkingSpan ⥤ C)).HasTwoOutOfThreeProperty := by
-  rw [weakEquivalences_span_def]
-  infer_instance
-
-/-- A map of spans is a weak equivalence exactly when every component is a weak equivalence. -/
-@[simp]
-lemma weakEquivalence_span_iff {S T : WalkingSpan ⥤ C} (φ : S ⟶ T) :
-    WeakEquivalence φ ↔ ∀ j, WeakEquivalence (φ.app j) := by
-  simp only [weakEquivalence_iff, weakEquivalences_span_def]
-  exact Iff.rfl
-
-end WeakEquivalences
-
-section Fibrations
-
-variable [CategoryWithFibrations C]
-
-/-- Fibrations of spans are defined levelwise. -/
-scoped instance categoryWithFibrationsSpan : CategoryWithFibrations (WalkingSpan ⥤ C) where
-  fibrations := (fibrations C).functorCategory WalkingSpan
-
-lemma fibrations_span_def : fibrations (WalkingSpan ⥤ C) =
-    (fibrations C).functorCategory WalkingSpan := rfl
-
-/-- A map of spans is a fibration exactly when every component is a fibration. -/
-@[simp]
-lemma fibration_span_iff {S T : WalkingSpan ⥤ C} (φ : S ⟶ T) :
-    Fibration φ ↔ ∀ j, Fibration (φ.app j) := by
-  simp only [fibration_iff, fibrations_span_def]
-  exact Iff.rfl
-
-end Fibrations
-
-section TrivialFibrations
-
-variable [CategoryWithWeakEquivalences C] [CategoryWithFibrations C]
-
-/-- Projective cofibrations of spans are defined by their left lifting property against levelwise
-trivial fibrations; `cofibration_span_iff` gives their latching characterization. -/
-scoped instance categoryWithCofibrationsSpan : CategoryWithCofibrations (WalkingSpan ⥤ C) where
-  cofibrations := ((trivialFibrations C).functorCategory WalkingSpan).llp
-
-lemma cofibrations_span_def : cofibrations (WalkingSpan ⥤ C) =
-    ((trivialFibrations C).functorCategory WalkingSpan).llp := rfl
-
-/-- A map of spans is a trivial fibration exactly when every component is a trivial fibration. -/
-lemma trivialFibrations_span_eq : trivialFibrations (WalkingSpan ⥤ C) =
-    (trivialFibrations C).functorCategory WalkingSpan := by
-  ext S T φ
-  constructor
-  · rintro ⟨hf, hw⟩ j
-    exact ⟨hf j, hw j⟩
-  · intro h
-    exact ⟨fun j ↦ (h j).1, fun j ↦ (h j).2⟩
-
-end TrivialFibrations
-
 section Model
 
 variable [ModelCategory C]
@@ -114,12 +45,12 @@ variable [ModelCategory C]
 /-- Projective cofibrations of spans are the maps satisfying the cofibration latching condition. -/
 lemma cofibrations_span_eq_spanLatching :
     cofibrations (WalkingSpan ⥤ C) = (cofibrations C).spanLatching := by
-  rw [cofibrations_span_def]
+  rw [cofibrations_functor_def]
   exact llp_eq_of_wfs _ _
 
 instance : IsWeakFactorizationSystem (cofibrations (WalkingSpan ⥤ C))
     (trivialFibrations (WalkingSpan ⥤ C)) := by
-  rw [cofibrations_span_eq_spanLatching, trivialFibrations_span_eq]
+  rw [cofibrations_span_eq_spanLatching, trivialFibrations_functor_eq]
   infer_instance
 
 /-- A map of spans is a projective trivial cofibration exactly when its vertex component and its
@@ -128,11 +59,12 @@ lemma trivialCofibrations_span_eq_spanLatching :
     trivialCofibrations (WalkingSpan ⥤ C) = (trivialCofibrations C).spanLatching := by
   ext S T φ
   rw [mem_trivialCofibrations_iff, cofibration_iff, weakEquivalence_iff,
-    cofibrations_span_eq_spanLatching, weakEquivalences_span_def,
+    cofibrations_span_eq_spanLatching, weakEquivalences_functor_def,
     mem_spanLatching_iff, mem_spanLatching_iff,
     ← trivialCofibrations_arrow_eq_arrowLatching]
   simp only [mem_trivialCofibrations_iff, weakEquivalence_iff,
-    cofibration_iff, cofibrations_arrow_eq_arrowLatching]
+    cofibration_iff, cofibrations_arrow_eq_arrowLatching, weakEquivalences_arrow_def]
+  -- The components of `spanLeftArrow φ` and `spanRightArrow φ` are by definition those of `φ`.
   constructor
   · rintro ⟨⟨hc0, hcL, hcR⟩, hw⟩
     exact ⟨⟨hc0, hw WalkingSpan.zero⟩,
@@ -145,7 +77,7 @@ lemma trivialCofibrations_span_eq_spanLatching :
 
 instance : IsWeakFactorizationSystem (trivialCofibrations (WalkingSpan ⥤ C))
     (fibrations (WalkingSpan ⥤ C)) := by
-  rw [trivialCofibrations_span_eq_spanLatching, fibrations_span_def]
+  rw [trivialCofibrations_span_eq_spanLatching, fibrations_functor_def]
   infer_instance
 
 /-- The projective model structure on the category of spans. -/
@@ -208,13 +140,6 @@ lemma isCofibrant_span_iff (S : WalkingSpan ⥤ C) :
         ⟨hc0, (cofibration_iff _).1 hfst⟩
     · exact (hleg _).2
         ⟨hc0, (cofibration_iff _).1 hsnd⟩
-
-/-- A span is projectively fibrant exactly when its three objects are fibrant. -/
-@[simp high]
-lemma isFibrant_span_iff (S : WalkingSpan ⥤ C) : IsFibrant S ↔ ∀ j, IsFibrant (S.obj j) := by
-  rw [isFibrant_iff, fibration_span_iff]
-  exact forall_congr' fun j ↦ (isFibrant_iff_of_isTerminal _
-    (terminalIsTerminal.isTerminalObj ((evaluation _ _).obj j) _)).symm
 
 end Model
 

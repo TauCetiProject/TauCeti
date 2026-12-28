@@ -143,6 +143,7 @@ lemma cofibration_square_components {S T : Square C} (φ : S ⟶ T) (hφ : Cofib
     rwa [cofibration_iff, cofibrations_square_def, inverseImage_iff, ← cofibration_iff] at hφ
   have hl := ((cofibration_arrow_iff _).1 h).1
   have hr := cofibration_arrow_right _ h
+  -- The components of the image of `φ` are by definition the components of `φ`.
   exact ⟨⟨((cofibration_arrow_iff _).1 hl).1, cofibration_arrow_right _ hl⟩,
     ((cofibration_arrow_iff _).1 hr).1, cofibration_arrow_right _ hr⟩
 
@@ -157,6 +158,8 @@ lemma isCofibrant_square_iff (S : Square C) :
   let E := Square.arrowArrowEquivalence (C := C)
   have hE : IsInitial (E.functor.obj (⊥_ (Square C))) :=
     initialIsInitial.isInitialObj E.functor (⊥_ (Square C))
+  -- By definition of `E.functor`, the edges of `E.functor.obj S` are those of `S`, so both sides of
+  -- `hd` are maps out of the pushout of `S.f₁₃` and `S.f₁₂`.
   have hd : arrowLatchingMap (E.functor.obj S).hom =
       (pushout.desc S.f₃₄ S.f₂₄ S.fac.symm : pushout S.f₁₃ S.f₁₂ ⟶ S.X₄) :=
     pushout.hom_ext ((inl_arrowLatchingMap _).trans (pushout.inl_desc _ _ _).symm)
