@@ -65,19 +65,15 @@ theorem haarProjectionFamily_partialSum_range_indicatorConstLp_eq_self_iff
     let f := indicatorConstLp p (measurableSet_dyadicCell m) (measure_ne_top volume _) z
     (haarProjectionFamily 𝕜 E p).partialSum (Finset.range N) f = f ↔ m < 2 * N := by
   intro f
-  have hrep : f =ᵐ[volume] (dyadicCell m).indicator fun _ ↦ z := indicatorConstLp_coeFn
   constructor
   · intro h
     by_contra! hle
     apply haarCoeff_indicator_dyadicCell_div_two_ne_zero hm hz
     have he := haarProjectionFamily_partialSum_ae_eq (𝕜 := 𝕜) (Finset.range N) f
     rw [h] at he
+    have hrep : f =ᵐ[volume] (dyadicCell m).indicator fun _ ↦ z := indicatorConstLp_coeFn
     rw [haarCoeff_congr_ae (hrep.symm.trans he),
-      haarCoeff_sum (Finset.range N) (fun j x ↦ haarFun j x • haarCoeff f j)
-        (fun j _ ↦ ((memLp_haarFun 1 j).integrable le_rfl).smul_const _)]
-    refine Finset.sum_eq_zero fun j hj ↦ ?_
-    have hj' : m / 2 ≠ j := by simp only [Finset.mem_range] at hj; omega
-    rw [haarCoeff_haarFun_smul, ite_eq_right hj']
+      haarCoeff_finsetSum_haarFun_smul, ite_eq_right (by rw [Finset.mem_range]; omega)]
   · intro h
     have hN : 0 < N := by omega
     have hf := (Lp.memLp f).integrable Fact.out
@@ -85,6 +81,8 @@ theorem haarProjectionFamily_partialSum_range_indicatorConstLp_eq_self_iff
     refine (haarProjectionFamily_partialSum_ae_eq _ _).trans
       ((sum_range_haarFun_smul_haarCoeff_ae_eq_condExp hf hN).trans ?_)
     exact condExp_of_aestronglyMeasurable' (dyadicFiltration.le N)
-      ⟨_, stronglyMeasurable_const.indicator (measurableSet_dyadicFiltration_dyadicCell h), hrep⟩ hf
+      (mem_lpMeas_iff_aestronglyMeasurable.mp (mem_lpMeas_indicatorConstLp (𝕜 := ℝ)
+        (dyadicFiltration.le N) (measurableSet_dyadicFiltration_dyadicCell h)
+        (measure_ne_top volume _))) hf
 
 end TauCeti.unitInterval
