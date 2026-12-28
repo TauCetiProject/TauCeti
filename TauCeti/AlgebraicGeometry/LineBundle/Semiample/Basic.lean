@@ -27,7 +27,9 @@ The exponent may be replaced by any positive multiple of it
 (`LineBundleClass.IsSemiample.exists_pos_isGloballyGenerated_pow_mul`), and a class is semiample
 exactly when one of its positive powers is (`LineBundleClass.isSemiample_pow_iff`). On a
 quasi-compact scheme it is enough that every point has a section of some positive power of `a` not
-vanishing there (`LineBundleClass.isSemiample_iff_forall_exists_nonvanishingLocus`). Semiample
+vanishing there (`LineBundleClass.isSemiample_iff_forall_exists_nonvanishingLocus`); in general the
+exponents must be bounded
+(`LineBundleClass.isSemiample_iff_exists_finset_forall_exists_nonvanishingLocus`). Semiample
 classes form a submonoid of the Picard group containing every torsion class and every globally
 generated class, and they are preserved by pullback along every morphism of schemes. Every ample
 class is semiample (`LineBundleClass.IsAmple.isSemiample`), by Serre's global generation theorem.
@@ -171,30 +173,44 @@ theorem isSemiample_pullback_iff_of_isIso (f : X ⟶ Y) [IsIso f] {a : LineBundl
   refine ⟨fun h ↦ ?_, fun h ↦ h.pullback f⟩
   simpa only [pullback_comp, IsIso.inv_hom_id, pullback_id] using h.pullback (inv f)
 
+/-- **Semiampleness is tested at points, with finitely many exponents.** A class `a` is semiample as
+soon as every point lies in the nonvanishing locus of a global section of `aⁿ`, for a positive
+exponent `n` which may depend on the point but takes only finitely many values. -/
+theorem isSemiample_iff_exists_finset_forall_exists_nonvanishingLocus {a : LineBundleClass X} :
+    a.IsSemiample ↔ ∃ t : Finset ℕ, (∀ n ∈ t, 0 < n) ∧ ∀ x : X, ∃ n ∈ t,
+      ∃ (L : InvertibleSheaf X) (_ : mk L = a ^ n) (s : Γ(L.obj, ⊤)),
+        x ∈ L.obj.nonvanishingLocus s := by
+  refine ⟨fun ⟨n, hn, hgen⟩ ↦ ⟨{n}, by simpa using hn, fun x ↦ ?_⟩, fun ⟨t, ht, h⟩ ↦ ?_⟩
+  · obtain ⟨L, hL, hgen⟩ := isGloballyGenerated_iff.mp hgen
+    exact ⟨n, Finset.mem_singleton_self n, L, hL, InvertibleSheaf.isGloballyGenerated_iff.mp hgen x⟩
+  -- Move the sections to the product of the exponents.
+  obtain ⟨M, hM⟩ := mk_surjective (a ^ ∏ n ∈ t, n)
+  have ht₀ : 0 < ∏ n ∈ t, n := Finset.prod_pos ht
+  refine ⟨∏ n ∈ t, n, ht₀, isGloballyGenerated_iff.mpr
+    ⟨M, hM, InvertibleSheaf.isGloballyGenerated_iff.mpr fun x ↦ ?_⟩⟩
+  obtain ⟨n, hn, L, hL, s, hs⟩ := h x
+  obtain ⟨m, hm⟩ := Finset.dvd_prod_of_mem (fun n ↦ n) hn
+  obtain ⟨s', hs'⟩ := InvertibleSheaf.exists_nonvanishingLocus_eq_of_mk_eq_pow
+    (Nat.pos_of_mul_pos_left (hm ▸ ht₀)) (by rw [hM, hL, ← pow_mul, hm]) s
+  exact ⟨s', hs' ▸ hs⟩
+
 /-- **Semiampleness is tested at points.** On a quasi-compact scheme a class `a` is semiample as
 soon as every point lies in the nonvanishing locus of a global section of some positive power of
 `a`, which may depend on the point. -/
 theorem isSemiample_iff_forall_exists_nonvanishingLocus [CompactSpace X] {a : LineBundleClass X} :
     a.IsSemiample ↔ ∀ x : X, ∃ n : ℕ, 0 < n ∧ ∃ (L : InvertibleSheaf X) (_ : mk L = a ^ n)
       (s : Γ(L.obj, ⊤)), x ∈ L.obj.nonvanishingLocus s := by
-  refine ⟨fun ⟨n, hn, hgen⟩ x ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨L, hL, hgen⟩ := isGloballyGenerated_iff.mp hgen
-    exact ⟨n, hn, L, hL, InvertibleSheaf.isGloballyGenerated_iff.mp hgen x⟩
+  classical
+  rw [isSemiample_iff_exists_finset_forall_exists_nonvanishingLocus]
+  refine ⟨fun ⟨t, ht, h⟩ x ↦ (h x).imp fun n hn ↦ ⟨ht n hn.1, hn.2⟩, fun h ↦ ?_⟩
   choose n hn L hL s hs using h
-  -- Finitely many of the loci cover `X`; move their sections to the product of the exponents.
+  -- Finitely many of the loci cover `X`.
   obtain ⟨t, ht⟩ := CompactSpace.elim_nhds_subcover
     (fun x ↦ ((L x).obj.nonvanishingLocus (s x) : Set X))
     fun x ↦ ((L x).obj.nonvanishingLocus (s x)).isOpen.mem_nhds (hs x)
-  obtain ⟨M, hM⟩ := mk_surjective (a ^ ∏ y ∈ t, n y)
-  refine ⟨∏ y ∈ t, n y, Finset.prod_pos fun y _ ↦ hn y, isGloballyGenerated_iff.mpr
-    ⟨M, hM, InvertibleSheaf.isGloballyGenerated_iff.mpr fun x ↦ ?_⟩⟩
+  refine ⟨t.image n, by simpa using fun x _ ↦ hn x, fun x ↦ ?_⟩
   obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.mp (ht.ge (Set.mem_univ x))
-  obtain ⟨m, hm⟩ := Finset.dvd_prod_of_mem n hy
-  have hm₀ : 0 < m := Nat.pos_of_ne_zero fun h₀ ↦
-    (Finset.prod_pos fun y _ ↦ hn y : 0 < ∏ y ∈ t, n y).ne' (by rw [hm, h₀, mul_zero])
-  obtain ⟨s', hs'⟩ := InvertibleSheaf.exists_nonvanishingLocus_eq_of_mk_eq_pow hm₀
-    (by rw [hM, hL, ← pow_mul, hm]) (s y)
-  exact ⟨s', hs' ▸ hxy⟩
+  exact ⟨n y, Finset.mem_image_of_mem n hy, L y, hL y, s y, hxy⟩
 
 variable (X) in
 /-- The **semiample classes** of `X`, a submonoid of the Picard group. -/

@@ -95,7 +95,8 @@ pants capped by a plane,
 `TauCeti.Floer.SphericalCapClass.glue_plumbedPlaneHomLeft_eq_of_continuous`.
 
 A map `C^n` on `Σ_L` has `C^n` halves (`TauCeti.Floer.contMDiffOn_plumbedReceivingMap`,
-`TauCeti.Floer.contMDiffOn_plumbedInsertedMap`). The area of the glued cap classes, which relates
+`TauCeti.Floer.contMDiffOn_plumbedInsertedMap`) and a `C^n` neck loop
+(`TauCeti.Floer.contMDiff_plumbedNeckLoop`). The area of the glued cap classes, which relates
 the class of `u` to its energy, is computed in
 `TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Area`.
 
@@ -112,8 +113,9 @@ the class of `u` to its energy, is computed in
 * `TauCeti.Floer.SphericalCapClass.glue₃_plumbedSphereHomLeft`,
   `TauCeti.Floer.SphericalCapClass.glue₃_plumbedSphereHomRight`: gluing caps along the seamed
   four-holed sphere is gluing them along the two halves.
-* `TauCeti.Floer.contMDiffOn_plumbedReceivingMap`, `TauCeti.Floer.contMDiffOn_plumbedInsertedMap`:
-  the halves of a smooth map are smooth.
+* `TauCeti.Floer.contMDiffOn_plumbedReceivingMap`, `TauCeti.Floer.contMDiffOn_plumbedInsertedMap`,
+  `TauCeti.Floer.contMDiff_plumbedNeckLoop`: the halves and the neck loop of a smooth map are
+  smooth.
 * `TauCeti.Floer.endChart_mem_plumbedSphere`: the neck, the circles of the end `q` at the heights
   `0 ≤ s ≤ L`, lies in `Σ_L`.
 * `TauCeti.Floer.plumbedInsertedMap_endChart_of_nonneg`: on the part `s ≥ 0` of its input ends the
@@ -555,6 +557,13 @@ theorem contMDiffOn_plumbedInsertedMap (hq : q ≠ inf) (hL : 4 < L) :
       (q.plumbingMap_ne_endCenter L (mem_thricePuncturedSphereReal_iff.1 hz).1)).comp _
       ((q.contDiff_plumbingMap L).restrict_scalars ℝ).contDiffAt)).contMDiffAt.contMDiffWithinAt)
     (mapsTo_realChart_radialClamp_inserted hq hL)
+
+/-- The loop `t ↦ u(φ_q(L/2, t))` of a map `C^n` on the plumbed sphere along the middle circle of
+its neck is `C^n`. -/
+theorem contMDiff_plumbedNeckLoop (hq : q ≠ inf) (hL : 0 < L) :
+    ContMDiff 𝓘(ℝ) IM n fun t ↦ u (endChart q (L / 2, t)) :=
+  hu.comp_contMDiff ((contDiff_endChart q _).comp (contDiff_const.prodMk contDiff_id)).contMDiff
+    fun t ↦ endChart_mem_plumbedSphere hq hL ⟨by linarith, by linarith⟩ t
 
 end Smooth
 

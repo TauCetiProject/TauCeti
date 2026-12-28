@@ -236,12 +236,9 @@ theorem isTame_of_cast_finrank_ne_zero [Normal F F'] (h : (Module.finrank F F' :
   have : IsGalois F F' := ⟨⟩
   have hκ : (Module.finrank F F' : (P.restrict k F).ResidueField) ≠ 0 := by
     rwa [← map_natCast (algebraMap k _), map_ne_zero]
-  have hdvd : ramificationIdx F P ∣ Module.finrank F F' :=
-    ncard_mul_ramificationIdx_mul_relativeDegree_eq_finrank (k := k) (F := F) P ▸
-      dvd_mul_of_dvd_right (dvd_mul_right _ _) _
   exact (isTame_iff_isSeparable_residueField k F P).2
     ⟨isSeparable_residueField_of_cast_finrank_ne_zero h P,
-      ne_zero_of_dvd_ne_zero hκ (Nat.cast_dvd_cast hdvd)⟩
+      ne_zero_of_dvd_ne_zero hκ (Nat.cast_dvd_cast (ramificationIdx_dvd_finrank (k := k) P))⟩
 
 variable {k F P'} in
 /-- **Tameness passes to the top of a tower**: if a place `P'` of `F'` is tame over `F`, it is tame

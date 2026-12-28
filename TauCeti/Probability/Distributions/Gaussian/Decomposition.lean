@@ -43,6 +43,7 @@ form `exp ∘ Q` (`TauCeti.eq_gaussianReal_of_charFun_eventuallyEq_cexp_eval`):
   `ProbabilityTheory.IndepFun.hasGaussianLaw_right_of_hasGaussianLaw_add`: an independent
   summand of a normal random variable is normal.
 * `ProbabilityTheory.IndepFun.hasGaussianLaw_add_iff`: **Cramér's decomposition theorem**.
+* `ProbabilityTheory.iIndepFun.hasGaussianLaw_finsetSum_iff`: the same for finite sums.
 
 ## Implementation notes
 
@@ -165,3 +166,19 @@ theorem hasGaussianLaw_add_iff (hXY : X ⟂ᵢ[P] Y) (hX : AEMeasurable X P) :
     fun h ↦ iIndepFun.hasGaussianLaw_add h.1 h.2 hXY⟩
 
 end ProbabilityTheory.IndepFun
+
+/-- **Cramér's decomposition theorem for finite sums.** A finite sum of independent
+a.e.-measurable real random variables has a Gaussian law if and only if every summand does. Point
+masses count as Gaussian laws. -/
+theorem ProbabilityTheory.iIndepFun.hasGaussianLaw_finsetSum_iff {Ω ι : Type*}
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ι → Ω → ℝ} {s : Finset ι}
+    (hX : iIndepFun (s.restrict X) P) (hXm : ∀ i ∈ s, AEMeasurable (X i) P) :
+    HasGaussianLaw (∑ i ∈ s, X i) P ↔ ∀ i ∈ s, HasGaussianLaw (X i) P := by
+  classical
+  have hsum : ∑ i, s.restrict X i = ∑ i ∈ s, X i := Finset.sum_coe_sort s X
+  refine ⟨fun h i hi ↦ ?_, fun h ↦ hsum ▸ hX.hasGaussianLaw_sum fun i ↦ h i i.property⟩
+  -- The `i`-th summand is independent of the sum of the others.
+  have hind := (hX.indepFun_finsetSum_of_notMem₀ (fun j ↦ hXm j j.property)
+    (Finset.notMem_erase ⟨i, hi⟩ Finset.univ)).symm
+  refine hind.hasGaussianLaw_left_of_hasGaussianLaw_add (hXm i hi) ?_
+  rwa [Finset.add_sum_erase _ _ (Finset.mem_univ _), hsum]

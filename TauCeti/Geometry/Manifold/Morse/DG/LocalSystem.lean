@@ -51,6 +51,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `dgMorseComplexClassicalHomotopyIso`: the DG Morse complex with coefficients in a classical local
   system `L` on `M` is isomorphic to the Morse complex with coefficients in `L`.
 * `twistedMorseComplexXEquiv_dgMorseComplexClassicalHomotopyIso_hom_f`: its value on chains.
+* `transport_classicalAction_barraudCorneaCocycle_m_eq_twistedMorseBoundaryMap`: the entries of the
+  Barraud–Cornea cocycle act on the fibre of `L` at `y₀` as the components of the Morse boundary
+  with coefficients in `L`.
 
 ## References
 
@@ -141,6 +144,51 @@ theorem twistedMorseComplexXEquiv_dgMorseComplexClassicalHomotopyIso_hom_f (n : 
   -- The identity component is on a fibre of `id^* L`, which is that of `L` only up to unfolding
   -- the pullback, so it is removed definitionally.
   rfl
+
+/-- **Classical recovery on `M`, entry by entry.** For a local system `L` on `M`, the entry at
+`(x, y)` of the Barraud–Cornea cocycle acts on `L(y₀)` as the component from `x` to `y` of the Morse
+boundary of `f` with coefficients in `L`, when `L(y₀)` is identified with the fibre of `L` at each
+critical point `x` by the transport along the path from `y₀ = θ x` to `x` traced by the homotopy
+`H`. -/
+theorem transport_classicalAction_barraudCorneaCocycle_m_eq_twistedMorseBoundaryMap
+    (x y : criticalPoints 𝓘(ℝ, E) f) (a : L.obj (FundamentalGroupoid.mk y₀)) :
+    LocalCoefficientSystem.transport L
+        ((Path.Homotopic.Quotient.mk (H.evalAt (y : M))).cast (hθ y).symm rfl :
+          Path.Homotopic.Quotient y₀ (y : M))
+        (classicalAction L (MulOpposite.op ((hX.barraudCorneaCocycle hf hdense hθ hc S).m x y)) a) =
+      hX.twistedMorseBoundaryMap 𝔬 L x y (LocalCoefficientSystem.transport L
+        ((Path.Homotopic.Quotient.mk (H.evalAt (x : M))).cast (hθ x).symm rfl :
+          Path.Homotopic.Quotient y₀ (x : M)) a) := by
+  -- The transport from `L(y₀)` to `L(z)` is the one to `L(θ z)` along `θ z = y₀`, followed by the
+  -- isomorphism `θ^* L ≅ L` of the homotopy.
+  let η : (LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L ⟶ L :=
+    (LocalCoefficientSystem.pullbackHomotopyIso H).hom.app L ≫
+      (LocalCoefficientSystem.pullbackIdIso _).hom.app L
+  have hη (z : criticalPoints 𝓘(ℝ, E) f) (b : L.obj (FundamentalGroupoid.mk y₀)) :
+      LocalCoefficientSystem.transport L
+          ((Path.Homotopic.Quotient.mk (H.evalAt (z : M))).cast (hθ z).symm rfl :
+            Path.Homotopic.Quotient y₀ (z : M)) b =
+        η.app (FundamentalGroupoid.mk (z : M)) (LocalCoefficientSystem.transport L
+          ((Path.Homotopic.Quotient.refl y₀).cast rfl (hθ z)) b) := by
+    -- The end point is not moved, so the last factor of `transport_cast` is the identity.
+    have hcast := LocalCoefficientSystem.transport_cast L
+      (Path.Homotopic.Quotient.mk (H.evalAt (z : M)) : Path.Homotopic.Quotient (θ z) (z : M))
+      (hθ z).symm rfl
+    rw [Path.Homotopic.Quotient.cast_rfl_rfl, LocalCoefficientSystem.transport_refl,
+      LinearEquiv.refl_symm] at hcast
+    refine (LinearEquiv.congr_fun hcast b).trans ?_
+    rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.refl_apply]
+    simp only [η, NatTrans.comp_app, LocalCoefficientSystem.pullbackHomotopyIso_hom_app_app,
+      LocalCoefficientSystem.pullbackIdIso_hom_app_app]
+    -- The identity component is on a fibre of `id^* L`, which is that of `L` only up to unfolding
+    -- the pullback, so it is removed definitionally.
+    exact LocalCoefficientSystem.transport_apply L _ _
+  rw [h.classicalAction_barraudCorneaCocycle_m_eq_twistedMorseBoundaryMap hf hdense hθ hc
+    (fun _ ↦ rfl) S 𝔬 hS L x y, hη, hη]
+  -- The fibres of `θ^* L` are those of `L` only up to unfolding the pullback, so naturality is
+  -- applied as a term.
+  exact (congrArg _ (LinearEquiv.apply_symm_apply _ _)).trans
+    (twistedMorseBoundaryMap_naturality η x y _)
 
 end IsMorseSmale
 

@@ -26,11 +26,7 @@ open CategoryTheory Limits Opposite Pretriangulated
 
 namespace CategoryTheory.Functor
 
--- Typeclass search does not unfold the composite functor in the product family.
-local instance hasProductCompForMilnor {B E : Type*} [Category* B] [Category* E]
-    (K : ℕᵒᵖ ⥤ B) (G : B ⥤ E)
-    [h : HasProduct fun n : ℕ ↦ G.obj (K.obj (op n))] :
-    HasProduct (fun n : ℕ ↦ (K ⋙ G).obj (op n)) := h
+attribute [local instance] Limits.hasProduct_comp
 
 variable {D A : Type*} [Category* D] [Category* A] [HasZeroObject D] [HasShift D ℤ]
   [Preadditive D] [∀ (n : ℤ), (CategoryTheory.shiftFunctor D n).Additive]
@@ -56,7 +52,7 @@ in degree `q - 1`. -/
 def milnorIn : (F ⋙ H.shift (q - 1)).towerLimOne ⟶ (H.shift q).obj L :=
   (cokernel.mapIso ((H.shift (q - 1)).map F.towerDifference) _
     (asIso (cmp F H (q - 1))) (asIso (cmp F H (q - 1)))
-    (F.map_towerDifference_piComparison (H.shift (q - 1)))).inv ≫ Triangle.homologyι T H hT q
+    (map_towerDifference_comp_piComparison (H.shift (q - 1)) F)).inv ≫ Triangle.homologyι T H hT q
 
 @[reassoc (attr := simp)]
 lemma cokernel_π_milnorIn :
@@ -74,7 +70,7 @@ variable [HasProduct fun n : ℕ ↦ (H.shift q).obj (F.obj (op n))]
 /-- The first arrow of the triangle induces a map to the limit in degree `q`. -/
 def milnorOut : (H.shift q).obj L ⟶ (F ⋙ H.shift q).towerLim :=
   Triangle.homologyπ T H hT q ≫ kernel.map ((H.shift q).map F.towerDifference) _
-    (cmp F H q) (cmp F H q) (F.map_towerDifference_piComparison (H.shift q))
+    (cmp F H q) (cmp F H q) (map_towerDifference_comp_piComparison (H.shift q) F)
 
 @[reassoc (attr := simp)]
 lemma milnorOut_kernel_ι :
@@ -86,12 +82,18 @@ lemma milnorOut_kernel_ι :
 variable [HasProduct fun n : ℕ ↦ (H.shift (q - 1)).obj (F.obj (op n))]
   [IsIso (piComparison (H.shift (q - 1)) (fun n : ℕ ↦ F.obj (op n)))]
 
+/-- The two arrows of the Milnor complex compose to zero. -/
+@[reassoc (attr := simp)]
+lemma milnorIn_milnorOut :
+    F.milnorIn H i p hT q ≫ F.milnorOut H i p hT q = 0 := by
+  simp only [milnorIn, milnorOut, Category.assoc, Triangle.homologyι_π_assoc,
+    zero_comp, comp_zero]
+
 /-- The Milnor complex from lim¹ in degree `q - 1` to the limit in degree `q`. -/
 @[expose, simps]
 def milnor : ShortComplex A :=
-  ShortComplex.mk (F.milnorIn H i p hT q) (F.milnorOut H i p hT q) (by
-    simp only [milnorIn, milnorOut, Category.assoc, Triangle.homologyι_π_assoc,
-      zero_comp, comp_zero])
+  ShortComplex.mk (F.milnorIn H i p hT q) (F.milnorOut H i p hT q)
+    (F.milnorIn_milnorOut H i p hT q)
 
 /-- When both product comparisons are invertible, the Milnor complex is short exact. -/
 theorem milnor_shortExact [IsIso (cmp F H q)] : (F.milnor H i p hT q).ShortExact := by
@@ -100,9 +102,9 @@ theorem milnor_shortExact [IsIso (cmp F H q)] : (F.milnor H i p hT q).ShortExact
   let e₁ := cokernel.mapIso ((H.shift (q - 1)).map F.towerDifference)
     (F ⋙ H.shift (q - 1)).towerDifference
     (asIso (cmp F H (q - 1))) (asIso (cmp F H (q - 1)))
-    (F.map_towerDifference_piComparison (H.shift (q - 1)))
+    (map_towerDifference_comp_piComparison (H.shift (q - 1)) F)
   let e₃ := kernel.mapIso ((H.shift q).map F.towerDifference) (F ⋙ H.shift q).towerDifference
-    (asIso (cmp F H q)) (asIso (cmp F H q)) (F.map_towerDifference_piComparison (H.shift q))
+    (asIso (cmp F H q)) (asIso (cmp F H q)) (map_towerDifference_comp_piComparison (H.shift q) F)
   refine ShortComplex.isoMk e₁ (Iso.refl ((H.shift q).obj L)) e₃ ?_ ?_
   · exact (e₁.hom_inv_id_assoc (Triangle.homologyι T H hT q)).trans
       (Category.comp_id _).symm

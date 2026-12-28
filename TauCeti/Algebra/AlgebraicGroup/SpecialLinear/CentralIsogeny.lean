@@ -9,9 +9,8 @@ public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Quotient
-import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Reduced
-import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Torsion
 import TauCeti.RingTheory.AdjoinRoot.FaithfullyFlat
 
@@ -29,7 +28,7 @@ this file proves:
   morphism is injective, that is, `SLₙ → PGLₙ` is schematically dominant.
 
 Over a field these give the three conditions of `TauCeti.CommHopfAlgCat.IsCentralIsogeny`:
-faithful flatness follows from injectivity and geometric reducedness of `PGLₙ`.
+faithful flatness follows from injectivity of the coordinate morphism.
 
 ## Main declarations
 
@@ -256,13 +255,12 @@ theorem injective_conjugationMap : Function.Injective (conjugationMap n R).hom :
 end Lift
 
 /-- **`SLₙ → PGLₙ` is a central isogeny** over a field, in every rank: it is finite with central
-kernel, and faithfully flat because it is schematically dominant and `PGLₙ` is geometrically
-reduced. -/
+kernel, and faithfully flat because it is schematically dominant. -/
 theorem isCentralIsogeny_conjugationMap (k : Type u) [Field k] :
     CommHopfAlgCat.IsCentralIsogeny (conjugationMap n k) := by
   have hinj := injective_conjugationMap n k
   exact (CommHopfAlgCat.isCentralIsogeny_iff _).mpr ⟨finite_conjugationMap n k,
-    (CommHopfAlgCat.faithfullyFlat_iff_injective_of_isGeometricallyReduced
+    (CommHopfAlgCat.Hom.faithfullyFlat_iff_injective
       (conjugationMap n k)).mpr hinj,
     isCentral_kernelHopfIdeal_conjugationMap n k⟩
 

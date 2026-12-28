@@ -189,6 +189,6 @@ theorem circleKOneEquiv_ofUnits_of_coe_eq_coordinate {u : C(Circle, ℂ)ˣ}
     (hu : (u : C(Circle, ℂ)) = Circle.coordinate) :
     circleKOneEquiv (.ofMul (UnitizationKOne.ofUnits ℂ _ u)) = 1 := by
   rw [circleKOneEquiv_ofUnits (w := AddCircle.fourierUnit ℂ 1) fun t ↦ by simp [hu],
-    windingNumberHom_of_coe_eq_fourier (k := 1) (by ext; simp), toAdd_ofAdd]
+    windingNumberHom_fourierUnit, toAdd_ofAdd]
 
 end TauCeti

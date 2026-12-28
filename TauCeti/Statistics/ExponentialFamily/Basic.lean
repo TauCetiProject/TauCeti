@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 
@@ -19,8 +20,12 @@ import TauCeti.MeasureTheory.Measure.Tilted
 
 The natural parameter space consists of the parameters at which the exponential weight is
 integrable. It is convex. The associated law is Mathlib's exponential tilt. Pushing the
-reference measure forward by the statistic preserves the parameter space and the log
-partition function, and gives the law of the statistic under each tilt. On the natural parameter
+reference measure forward by the statistic preserves the parameter space, the log
+partition function, and minimality (`TauCeti.isMinimalExponentialFamily_map_iff`), and gives the
+law of the statistic under each tilt. Every nonzero measure on `ℝ` with null singletons is
+minimal for the identity statistic
+(`MeasureTheory.Measure.isMinimalExponentialFamily_id_of_nullSingletonClass`).
+On the natural parameter
 space, integrability and a vanishing Bochner integral under the law are integrability and a
 vanishing Bochner integral of the exponentially weighted observable under the reference measure;
 for integrable observables the former is a zero mean. The log partition function is convex on the
@@ -179,6 +184,17 @@ measure. -/
 theorem IsMinimalExponentialFamily.neZero (hmin : IsMinimalExponentialFamily ν T)
     {v : E} (hv : v ≠ 0) : NeZero ν :=
   ⟨fun h0 ↦ hmin v hv 0 (by simp [h0])⟩
+
+/-- Any nonzero measure on `ℝ` with null singletons generates a minimal exponential family for the
+identity statistic. -/
+theorem _root_.MeasureTheory.Measure.isMinimalExponentialFamily_id_of_nullSingletonClass
+    (ν : Measure ℝ) [NeZero ν] [NullSingletonClass ν] :
+    IsMinimalExponentialFamily ν id := by
+  rw [isMinimalExponentialFamily_iff]
+  intro u hu c hc
+  obtain ⟨x, hx, hne⟩ := (hc.and (ν.ae_ne (c / u))).exists
+  rw [id_eq, Real.inner_apply, mul_comm] at hx
+  exact hne (eq_div_of_mul_eq hu hx)
 
 /-- Convex combinations of parameters with integrable weights again have integrable weights. -/
 theorem convex_naturalParameterSpace (ν : Measure X) (T : X → E) :
@@ -362,6 +378,14 @@ theorem logPartition_map (hT : AEMeasurable T ν) :
   funext t
   simp only [logPartition_def, id_eq]
   rw [integral_map hT (by fun_prop)]
+
+/-- Passing to the reference law of the statistic preserves minimality. -/
+@[simp]
+theorem isMinimalExponentialFamily_map_iff (hT : AEMeasurable T ν) :
+    IsMinimalExponentialFamily (ν.map T) id ↔ IsMinimalExponentialFamily ν T := by
+  simp only [isMinimalExponentialFamily_iff, id_eq]
+  refine forall₃_congr fun u _ c ↦ not_congr ?_
+  exact ae_map_iff hT (measurableSet_eq_fun (by fun_prop) measurable_const)
 
 /-- The law of the statistic is the exponential tilt of its reference law. -/
 @[simp]

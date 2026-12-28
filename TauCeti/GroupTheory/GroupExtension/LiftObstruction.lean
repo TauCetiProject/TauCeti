@@ -134,4 +134,32 @@ theorem liftObstruction_comp :
 
 end Naturality
 
+section PullbackClass
+
+variable {M G H : Type} {E : Type*} [CommGroup M] [Group G] [Group H] [Group E]
+  [MulDistribMulAction G M] [MulDistribMulAction H M]
+  (S : GroupExtension M E G) (q : H →* G) (hS : S.InducesAction)
+  (hq : (S.pullback q).InducesAction) (σ : S.Section) (hσ : σ 1 = 1)
+
+/-- The obstruction to lifting the identity is the class of the original extension. -/
+theorem liftObstruction_id_eq_cohomologyClass_factorSet :
+    S.liftObstruction (MonoidHom.id G) (hS.pullback (MonoidHom.id G)) =
+      (factorSet σ hσ hS).cohomologyClass := by
+  let τ := normalizeSection (S.pullback (MonoidHom.id G)).surjInvRightHom
+  rw [liftObstruction_eq_cohomologyClass_factorSet _ _ _ τ (normalizeSection_one _)]
+  apply (nonempty_equiv_iff_cohomologyClass_factorSet_eq _ _ _ _ _ _).mp
+  exact ⟨Equiv.ofMonoidHom (S.pullbackSnd (MonoidHom.id G))
+    (S.pullbackSnd_comp_inl _) (S.rightHom_comp_pullbackSnd _)⟩
+
+/-- The class of a pullback is the restriction of the original extension class. -/
+theorem liftObstruction_eq_map_cohomologyClass_factorSet :
+    S.liftObstruction q hq =
+      groupCohomology.map q (TauCeti.Rep.resOfMulDistribMulActionHom q
+        (S.smul_eq_smul_of_inducesAction_pullback (MonoidHom.id G) q
+          (hS.pullback (MonoidHom.id G)) hq)) 2 (factorSet σ hσ hS).cohomologyClass := by
+  rw [← S.liftObstruction_id_eq_cohomologyClass_factorSet hS σ hσ]
+  exact S.liftObstruction_comp (MonoidHom.id G) q (hS.pullback (MonoidHom.id G)) hq
+
+end PullbackClass
+
 end GroupExtension
