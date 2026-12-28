@@ -109,13 +109,14 @@ private theorem apply_apply_eq_of_forall_algebraMap {T T' S G₁ G₂ H₁ H₂ 
 /-- `O`-algebra maps between interval rings preserve the integer powers of the uniformizer. -/
 @[simp]
 theorem map_intervalRingUniformizer_zpow {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*}
-    [FunLike F' A' ℝ] [RingSeminormClass F' A' ℝ] {f' : F'} {r' s' : ℝ} {hpow' : IsPowMul f'}
-    {hπ' : algebraMap O A' π = 0} {hr' : 0 < r'} {hs' : 0 < s'}
-    (g : B →ₐ[O] IntervalRing hpow' hπ' hc hr' hs') (n : ℤ) :
+    [FunLike F' A' ℝ] [RingSeminormClass F' A' ℝ] {f' : F'} {c' r' s' : ℝ} {hpow' : IsPowMul f'}
+    {hπ' : algebraMap O A' π = 0} {hc' : c' ∈ Set.Ioo 0 1} {hr' : 0 < r'} {hs' : 0 < s'}
+    {G : Type*} [FunLike G B (IntervalRing hpow' hπ' hc' hr' hs')]
+    [AlgHomClass G O B (IntervalRing hpow' hπ' hc' hr' hs')] (g : G) (n : ℤ) :
     g ((intervalRingUniformizer hpow hπ hc hr hs ^ n : Bˣ) : B) =
-      ((intervalRingUniformizer hpow' hπ' hc hr' hs' ^ n : (IntervalRing hpow' hπ' hc hr' hs')ˣ) :
-        IntervalRing hpow' hπ' hc hr' hs') :=
-  Units.map_val_zpow (by simp) n
+      ((intervalRingUniformizer hpow' hπ' hc' hr' hs' ^ n :
+        (IntervalRing hpow' hπ' hc' hr' hs')ˣ) : IntervalRing hpow' hπ' hc' hr' hs') :=
+  Units.map_val_zpow (by simpa using AlgHomClass.commutes g π) n
 
 /-! ### Extension of contractive maps -/
 
