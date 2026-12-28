@@ -113,12 +113,6 @@ theorem ker_mk : LinearMap.ker (mk A) = A.cTwoSpan :=
 theorem mk_ncoeff_neg_two (a b : V) : mk A (((A.field a)[[-2]]) b) = 0 :=
   mk_eq_zero_iff.2 (A.ncoeff_neg_two_field_apply_mem_cTwoSpan a b)
 
-/-- Over a `ℚ`-module, `[a₍ₙ₎ b] = 0` for every `n ≤ -2`. -/
-@[simp]
-theorem mk_ncoeff_of_le_neg_two [Module ℚ V] (a b : V) {n : ℤ} (hn : n ≤ -2) :
-    mk A (((A.field a)[[n]]) b) = 0 :=
-  mk_eq_zero_iff.2 (A.ncoeff_field_apply_mem_cTwoSpan a b hn)
-
 /-- Translates have class zero: `[T a] = 0`. -/
 @[simp]
 theorem mk_translation (a : V) : mk A (A.translation a) = 0 :=
@@ -129,6 +123,13 @@ theorem mk_translation (a : V) : mk A (A.translation a) = 0 :=
 section Algebra
 
 variable [Algebra ℚ R]
+
+/-- Over a `ℚ`-algebra, `[a₍ₙ₎ b] = 0` for every `n ≤ -2`. -/
+@[simp]
+theorem mk_ncoeff_of_le_neg_two (a b : V) {n : ℤ} (hn : n ≤ -2) :
+    mk A (((A.field a)[[n]]) b) = 0 :=
+  let := Module.compHom V (algebraMap ℚ R)
+  mk_eq_zero_iff.2 (A.ncoeff_field_apply_mem_cTwoSpan a b hn)
 
 variable (A) in
 /-- The `n`-th product `[a]₍ₙ₎ [b] = [a₍ₙ₎ b]` for `n ≤ 0`, as a bilinear map on `R_V`. It is the
@@ -160,7 +161,6 @@ theorem nthProduct_mk_mk (n : ℤ) (hn : n ≤ 0) (a b : V) :
 @[simp]
 theorem nthProduct_of_le_neg_two {n : ℤ} (hn : n ≤ 0) (hn' : n ≤ -2) :
     nthProduct A n hn = 0 := by
-  let := Module.compHom V (algebraMap ℚ R)
   ext x y
   induction x using induction_on with | h a =>
   induction y using induction_on with | h b =>
@@ -279,16 +279,6 @@ theorem mk_ncoeff_zero_self (a : V) : mk A (((A.field a)[[0]]) a) = 0 :=
 
 section Lift
 
-/-- The linear map `R_V → N` induced by a linear map `f : V → N` that vanishes on `C₂(V)`. -/
-private def liftLinear {N : Type*} [AddCommGroup N] [Module R N] (f : V →ₗ[R] N)
-    (h : A.cTwoSpan ≤ LinearMap.ker f) : A.CTwoAlgebra →ₗ[R] N :=
-  A.cTwoSpan.liftQ f h
-
-/-- The induced linear map sends the class of a state `a` to `f a`. -/
-private theorem liftLinear_mk {N : Type*} [AddCommGroup N] [Module R N] (f : V →ₗ[R] N)
-    (h : A.cTwoSpan ≤ LinearMap.ker f) (a : V) : liftLinear f h (mk A a) = f a :=
-  A.cTwoSpan.liftQ_apply f a
-
 variable {S : Type*} [Semiring S] [Algebra R S]
 
 variable (A) in
@@ -300,12 +290,16 @@ def lift (f : V →ₗ[R] S) (hC : ∀ a b, f (((A.field a)[[-2]]) b) = 0)
     A.CTwoAlgebra →ₐ[R] S :=
   -- An `R`-module is an additive group, as `Submodule.liftQ` requires.
   letI := Module.addCommMonoidToAddCommGroup R (M := S)
-  AlgHom.ofLinearMap
-    (liftLinear f (A.cTwoSpan_le_iff.2 fun a b ↦ LinearMap.mem_ker.2 (hC a b)))
-    (by rw [← mk_vacuum, liftLinear_mk, hvac]) (fun x y ↦ by
+  have hf : A.cTwoSpan ≤ LinearMap.ker f :=
+    A.cTwoSpan_le_iff.2 fun a b ↦ LinearMap.mem_ker.2 (hC a b)
+  letI g : A.CTwoAlgebra →ₗ[R] S := A.cTwoSpan.liftQ f hf
+  -- `mk A` is the quotient map of `C₂(V)`, in terms of which `liftQ_apply` is stated.
+  have hmk (a : V) : g (mk A a) = f a := A.cTwoSpan.liftQ_apply f a
+  AlgHom.ofLinearMap g
+    (by rw [← mk_vacuum, hmk, hvac]) (fun x y ↦ by
       induction x using induction_on with | h a =>
       induction y using induction_on with | h b =>
-      rw [← mk_ncoeff_neg_one, liftLinear_mk, liftLinear_mk, liftLinear_mk, hmul])
+      rw [← mk_ncoeff_neg_one, hmk, hmk, hmk, hmul])
 
 /-- The lift of `f` sends the class of a state `a` to `f a`. -/
 @[simp]
@@ -314,7 +308,9 @@ theorem lift_mk (f : V →ₗ[R] S) (hC : ∀ a b, f (((A.field a)[[-2]]) b) = 0
     lift A f hC hmul hvac (mk A a) = f a := by
   -- The additive group structure on `S` used in the definition of `lift`.
   let := Module.addCommMonoidToAddCommGroup R (M := S)
-  rw [lift, AlgHom.ofLinearMap_apply, liftLinear_mk]
+  rw [lift]
+  -- `mk A` is the quotient map of `C₂(V)`, in terms of which `liftQ_apply` is stated.
+  exact (AlgHom.ofLinearMap_apply _ _ _ _).trans (A.cTwoSpan.liftQ_apply f a)
 
 /-- Algebra homomorphisms out of `R_V` agree once they agree on the classes of states. -/
 @[ext]
@@ -360,6 +356,12 @@ theorem isPoissonHom_map (f : A.Hom B) :
   induction y using induction_on with | h b =>
   simp
 
+/-- The induced homomorphism preserves the Poisson brackets. -/
+@[simp]
+theorem map_poissonBracket (f : A.Hom B) (x y : A.CTwoAlgebra) :
+    map f (poissonBracket A x y) = poissonBracket B (map f x) (map f y) :=
+  (isPoissonHom_map f).map_apply x y
+
 /-- A surjective morphism of vertex algebras induces a surjection of `C₂`-algebras. -/
 theorem map_surjective {f : A.Hom B} (hf : Function.Surjective f) :
     Function.Surjective (map f) := fun y ↦ by
@@ -368,7 +370,7 @@ theorem map_surjective {f : A.Hom B} (hf : Function.Surjective f) :
   exact ⟨mk A a, map_mk f a⟩
 
 /-- An equivalence of vertex algebras induces an isomorphism of `C₂`-algebras. It preserves the
-Poisson brackets by `isPoissonHom_map`. -/
+Poisson brackets by `congr_poissonBracket`. -/
 def congr (e : A.Equiv B) : A.CTwoAlgebra ≃ₐ[R] B.CTwoAlgebra :=
   AlgEquiv.ofAlgHom (map e.toHom) (map e.symm.toHom)
     (by rw [← map_comp, Equiv.toHom_comp_symm, map_id])
@@ -384,6 +386,14 @@ theorem coe_congr (e : A.Equiv B) :
 @[simp]
 theorem congr_mk (e : A.Equiv B) (a : V) : congr e (mk A a) = mk B (e a) :=
   (DFunLike.congr_fun (coe_congr e) (mk A a)).trans (by rw [map_mk, Equiv.coe_toHom])
+
+/-- The isomorphism induced by an equivalence preserves the Poisson brackets. -/
+@[simp]
+theorem congr_poissonBracket (e : A.Equiv B) (x y : A.CTwoAlgebra) :
+    congr e (poissonBracket A x y) = poissonBracket B (congr e x) (congr e y) := by
+  induction x using induction_on with | h a =>
+  induction y using induction_on with | h b =>
+  simp
 
 /-- The inverse equivalence induces the inverse isomorphism. -/
 @[simp]
