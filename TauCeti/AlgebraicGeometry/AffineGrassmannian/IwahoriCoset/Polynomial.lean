@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Polynomial
+public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.PolynomialPreimage
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.IwahoriCoset.Basic
-import TauCeti.Algebra.Category.Grp.SubgroupFunctor
+import TauCeti.GroupTheory.QuotientGroup.Congr
 
 /-!
 # Polynomial representatives of Iwahori cosets
@@ -23,9 +23,9 @@ algebras.
 
 public section
 
-open CategoryTheory Opposite WithConv
+open CategoryTheory Opposite
 
-universe u
+universe u v w
 
 noncomputable section
 
@@ -36,66 +36,96 @@ namespace TauCeti.AffineGrassmannian
 open TauCeti.HopfAlgebra
 open TauCeti.CategoryTheory (cosetPresheaf)
 
-variable {k : Type u} [CommRing k] (H : _root_.CommHopfAlgCat.{u} k) (J : HopfIdeal k H)
+section Polynomial
 
-/-- Polynomial and formal evaluation at zero agree on positive polynomial loops. -/
-@[simp]
-theorem positiveLoopEvalZero_positivePolynomialLoopToPositiveLoop (R : CommAlgCat.{u} k)
-    (a : (positivePolynomialLoopGroup k H).obj R) :
-    dsimp% positiveLoopEvalZero k H R ((positivePolynomialLoopToPositiveLoop k H).app R a) =
-      (positivePolynomialLoopEvalZero k H).app R a := by
-  have hcoeff (p : WithConv (H →ₐ[k] Polynomial R)) :
-      positiveLoopEvalZero k H R
-        (AlgHom.mapValue ((Polynomial.coeToPowerSeries.algHom R).restrictScalars k) p) =
-      Cocharacter.evalZeroPoint R p := by
-    ext h
-    simp only [ofConv_positiveLoopEvalZero_apply, Cocharacter.evalZeroPoint_apply,
-      AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-      Polynomial.coeToPowerSeries.algHom_apply, Algebra.algebraMap_self, PowerSeries.map_id,
-      id_eq, Polynomial.constantCoeff_coe,
-      Polynomial.coeff_zero_eq_aeval_zero]
-  have hformal := DFunLike.congr_fun (positivePolynomialLoopToPositiveLoop_app_hom k H R) a
-  have hpoly := DFunLike.congr_fun (positivePolynomialLoopEvalZero_app_hom k H R) a
-  exact (congrArg (positiveLoopEvalZero k H R) hformal).trans ((hcoeff a).trans hpoly.symm)
-
-/-- The subgroup of positive polynomial loops whose evaluation at zero belongs to `B(R)`. -/
-def positivePolynomialLoopPreimage (R : CommAlgCat.{u} k) :
-    Subgroup ((positivePolynomialLoopGroup k H).obj R) :=
-  (CommHopfAlgCat.quotientPointsSubgroup H J R).comap
-    ((positivePolynomialLoopEvalZero k H).app R).hom
-
-/-- Membership in the polynomial Iwahori is tested by evaluation at zero. -/
-theorem mem_positivePolynomialLoopPreimage_iff (R : CommAlgCat.{u} k)
-    (a : (positivePolynomialLoopGroup k H).obj R) :
-    a ∈ positivePolynomialLoopPreimage H J R ↔
-      (positivePolynomialLoopEvalZero k H).app R a ∈
-        CommHopfAlgCat.quotientPointsSubgroup H J R :=
-  Iff.rfl
-
-/-- Formal expansion of a positive polynomial loop detects polynomial Iwahori membership. -/
-@[simp]
-theorem positivePolynomialLoopToPositiveLoop_mem_preimage (R : CommAlgCat.{u} k)
-    (a : (positivePolynomialLoopGroup k H).obj R) :
-    dsimp% (positivePolynomialLoopToPositiveLoop k H).app R a ∈ positiveLoopPreimage H J R ↔
-      a ∈ positivePolynomialLoopPreimage H J R := by
-  refine (mem_positiveLoopPreimage (H := H) (I := J) (R := R)).trans ?_
-  exact (congrArg (· ∈ CommHopfAlgCat.quotientPointsSubgroup H J R)
-    (positiveLoopEvalZero_positivePolynomialLoopToPositiveLoop H R a)).to_iff
+variable {k : Type u} [CommRing k] (H : _root_.CommHopfAlgCat.{v} k) (J : HopfIdeal k H)
 
 /-- The polynomial Iwahori as a subgroup of the polynomial loop group. -/
-def polynomialIwahoriLoopSubgroup (R : CommAlgCat.{u} k) :
+def polynomialIwahoriLoopSubgroup (R : CommAlgCat.{w} k) :
     Subgroup ((polynomialLoopGroup k H).obj R) :=
   (positivePolynomialLoopPreimage H J R).map
     ((positivePolynomialLoopToPolynomialLoop k H).app R).hom
 
 /-- A polynomial loop lies in the polynomial Iwahori exactly when it comes from a
 positive polynomial loop with evaluation in `B(R)`. -/
-theorem mem_polynomialIwahoriLoopSubgroup_iff (R : CommAlgCat.{u} k)
+theorem mem_polynomialIwahoriLoopSubgroup_iff (R : CommAlgCat.{w} k)
     (g : (polynomialLoopGroup k H).obj R) :
     g ∈ polynomialIwahoriLoopSubgroup H J R ↔
       ∃ a ∈ positivePolynomialLoopPreimage H J R,
         (positivePolynomialLoopToPolynomialLoop k H).app R a = g :=
   Iff.rfl
+
+/-- Inclusion of a positive polynomial loop detects membership in the polynomial Iwahori. -/
+@[simp]
+theorem positivePolynomialLoopToPolynomialLoop_mem_polynomialIwahoriLoopSubgroup
+    (R : CommAlgCat.{w} k) (a : (positivePolynomialLoopGroup k H).obj R) :
+    dsimp% (positivePolynomialLoopToPolynomialLoop k H).app R a ∈
+      polynomialIwahoriLoopSubgroup H J R ↔ a ∈ positivePolynomialLoopPreimage H J R :=
+  Subgroup.mem_map_iff_mem (positivePolynomialLoopToPolynomialLoop_app_injective k H R)
+
+/-- Coefficient extension preserves the polynomial Iwahori subgroup. -/
+theorem polynomialIwahoriLoopSubgroup_le_comap {R S : CommAlgCat.{w} k} (f : R ⟶ S) :
+    polynomialIwahoriLoopSubgroup H J R ≤
+      (polynomialIwahoriLoopSubgroup H J S).comap ((polynomialLoopGroup k H).map f).hom := by
+  rintro _ ⟨a, ha, rfl⟩
+  refine ⟨(positivePolynomialLoopGroup k H).map f a, ?_,
+    NatTrans.naturality_apply (positivePolynomialLoopToPolynomialLoop k H) f a⟩
+  apply (mem_positivePolynomialLoopPreimage_iff H J S _).mpr
+  exact (NatTrans.naturality_apply (positivePolynomialLoopEvalZero k H) f a).symm ▸
+    CommHopfAlgCat.mapPoints_mem_quotientPointsSubgroup H J f
+      ((mem_positivePolynomialLoopPreimage_iff H J R a).mp ha)
+
+/-- The inclusion of the polynomial Iwahori into the polynomial loop group, natural in
+the coefficient algebra. -/
+def polynomialIwahoriIncl :=
+  GrpCat.subgroupFunctorIncl (polynomialLoopGroup k H)
+    (polynomialIwahoriLoopSubgroup H J) (polynomialIwahoriLoopSubgroup_le_comap H J)
+
+/-- Each component of the natural inclusion is the subgroup embedding. -/
+@[simp]
+theorem polynomialIwahoriIncl_app (R : CommAlgCat.{w} k) :
+    (polynomialIwahoriIncl H J).app R =
+      GrpCat.ofHom (polynomialIwahoriLoopSubgroup H J R).subtype :=
+  GrpCat.subgroupFunctorIncl_app _ _ _ R
+
+/-- The range of the natural inclusion is the polynomial Iwahori subgroup. -/
+theorem range_polynomialIwahoriIncl_app (R : CommAlgCat.{w} k) :
+    ((polynomialIwahoriIncl H J).app R).hom.range = polynomialIwahoriLoopSubgroup H J R := by
+  rw [polynomialIwahoriIncl_app]
+  exact Subgroup.range_subtype _
+
+/-- Forget Iwahori level in the polynomial coset functor. -/
+def polynomialIwahoriCosetProjection :
+    cosetPresheaf.{0} (polynomialIwahoriIncl H J) ⟶
+      cosetPresheaf.{0} (positivePolynomialLoopToPolynomialLoop k H) :=
+  cosetPresheaf.map (𝟙 _) fun R g hg ↦ by
+    rw [range_polynomialIwahoriIncl_app] at hg
+    rw [NatTrans.id_app, GrpCat.id_apply]
+    exact (positivePolynomialLoopPreimage H J R).map_le_range
+      ((positivePolynomialLoopToPolynomialLoop k H).app R).hom hg
+
+/-- Forgetting polynomial Iwahori level preserves the loop representative. -/
+@[simp]
+theorem polynomialIwahoriCosetProjection_app_mk (R : CommAlgCat.{w} k)
+    (g : (polynomialLoopGroup k H).obj R) :
+    (polynomialIwahoriCosetProjection H J).app R (cosetPresheaf.mk _ R g) =
+      cosetPresheaf.mk _ R g := by
+  simp [polynomialIwahoriCosetProjection]
+
+/-- Forgetting polynomial Iwahori level is equivariant for the left action of polynomial loops. -/
+@[simp]
+theorem polynomialIwahoriCosetProjection_app_smul (R : CommAlgCat.{w} k)
+    (g : (polynomialLoopGroup k H).obj R)
+    (q : (cosetPresheaf.{0} (polynomialIwahoriIncl H J)).obj R) :
+    (polynomialIwahoriCosetProjection H J).app R (g • q) =
+      g • (polynomialIwahoriCosetProjection H J).app R q := by
+  unfold polynomialIwahoriCosetProjection
+  simpa only [NatTrans.id_app, GrpCat.id_apply] using
+    cosetPresheaf.map_app_smul (𝟙 _) _ R g q
+
+end Polynomial
+
+variable {k : Type u} [CommRing k] (H : _root_.CommHopfAlgCat.{u} k) (J : HopfIdeal k H)
 
 /-- Inside the formal loop group, the formal Iwahori meets the polynomial loops exactly
 in the polynomial Iwahori. -/
@@ -118,58 +148,43 @@ theorem comap_iwahoriLoopSubgroup_polynomialLoopToLoop (R : CommAlgCat.{u} k) :
       k H R a).symm ▸ (positiveLoopToLoop_mem_iwahoriLoopSubgroup H J R _).mpr
         ((positivePolynomialLoopToPositiveLoop_mem_preimage H J R a).mpr ha)
 
-/-- Coefficient extension preserves the polynomial Iwahori subgroup. -/
-theorem polynomialIwahoriLoopSubgroup_le_comap {R S : CommAlgCat.{u} k} (f : R ⟶ S) :
-    polynomialIwahoriLoopSubgroup H J R ≤
-      (polynomialIwahoriLoopSubgroup H J S).comap ((polynomialLoopGroup k H).map f).hom := by
-  intro g hg
-  rw [← comap_iwahoriLoopSubgroup_polynomialLoopToLoop] at hg ⊢
-  apply Subgroup.mem_comap.mpr
-  apply Subgroup.mem_comap.mpr
-  exact (NatTrans.naturality_apply (polynomialLoopToLoop k H) f g).symm ▸
-    map_mem_iwahoriLoopSubgroup H J f (Subgroup.mem_comap.mp hg)
+/-- Identify polynomial Iwahori cosets with cosets of the preimage of the formal Iwahori. -/
+private def polynomialIwahoriCosetComapEquiv (R : CommAlgCat.{u} k) :
+    (cosetPresheaf.{0} (polynomialIwahoriIncl H J)).obj R ≃
+      (polynomialLoopGroup k H).obj R ⧸
+        (iwahoriLoopSubgroup H J R).comap ((polynomialLoopToLoop k H).app R).hom :=
+  (cosetPresheaf.objEquiv _ R).trans (Subgroup.quotientEquivOfEq
+    ((range_polynomialIwahoriIncl_app H J R).trans
+      (comap_iwahoriLoopSubgroup_polynomialLoopToLoop H J R).symm))
 
-/-- The inclusion of the polynomial Iwahori into the polynomial loop group, natural in
-the coefficient algebra. -/
-def polynomialIwahoriIncl :=
-  GrpCat.subgroupFunctorIncl (polynomialLoopGroup k H)
-    (polynomialIwahoriLoopSubgroup H J) (polynomialIwahoriLoopSubgroup_le_comap H J)
-
-/-- The range of the natural inclusion is the polynomial Iwahori subgroup. -/
-@[simp]
-theorem range_polynomialIwahoriIncl_app (R : CommAlgCat.{u} k) :
-    ((polynomialIwahoriIncl H J).app R).hom.range = polynomialIwahoriLoopSubgroup H J R := by
-  unfold polynomialIwahoriIncl
-  have h := GrpCat.subgroupFunctorIncl_app (polynomialLoopGroup k H)
-    (polynomialIwahoriLoopSubgroup H J) (polynomialIwahoriLoopSubgroup_le_comap H J) R
-  exact (congrArg (fun f ↦ f.hom.range) h).trans (Subgroup.range_subtype _)
+/-- The preimage identification preserves polynomial loop representatives. -/
+private theorem polynomialIwahoriCosetComapEquiv_mk (R : CommAlgCat.{u} k)
+    (g : (polynomialLoopGroup k H).obj R) :
+    polynomialIwahoriCosetComapEquiv H J R (cosetPresheaf.mk _ R g) = QuotientGroup.mk g := by
+  simp only [polynomialIwahoriCosetComapEquiv, Equiv.trans_apply, cosetPresheaf.objEquiv_mk,
+    Subgroup.quotientEquivOfEq_mk]
 
 /-- The literal polynomial Iwahori coset functor maps into the formal Iwahori coset
 functor by expanding each representative as a Laurent series. -/
 def polynomialIwahoriCosetToIwahoriCoset :
     cosetPresheaf.{0} (polynomialIwahoriIncl H J) ⟶
-      opOp (CommAlgCat.{u} k) ⋙ iwahoriCosetPresheaf H J :=
-  cosetPresheaf.desc (polynomialIwahoriIncl H J) {
-    app R := ↾fun a ↦ QuotientGroup.mk ((polynomialLoopToLoop k H).app R a.down)
-    naturality R S f := by
-      ext ⟨a⟩
-      -- Evaluate the whiskered maps on a representative, removing the universe lift.
-      change (QuotientGroup.mk ((polynomialLoopToLoop k H).app S
-        ((polynomialLoopGroup k H).map f a)) : IwahoriCoset H J S) =
-        (iwahoriCosetPresheaf H J).map ((opOp (CommAlgCat k)).map f)
-          (QuotientGroup.mk ((polynomialLoopToLoop k H).app R a))
-      rw [iwahoriCosetPresheaf_map_mk, opOp_map, Quiver.Hom.unop_op, Quiver.Hom.unop_op]
-      congr 1
-      exact NatTrans.naturality_apply (polynomialLoopToLoop k H) f a
-  } fun R g ⟨a, ha⟩ ↦ by
-    -- Evaluate the representative map on the two lifted group elements.
-    change (QuotientGroup.mk (((polynomialLoopToLoop k H).app R).hom (g * a)) :
-      IwahoriCoset H J R) = QuotientGroup.mk (((polynomialLoopToLoop k H).app R).hom g)
-    rw [map_mul]
-    apply QuotientGroup.mk_mul_of_mem
-    have ha' : a ∈ polynomialIwahoriLoopSubgroup H J R :=
-      (SetLike.ext_iff.mp (range_polynomialIwahoriIncl_app H J R) a).mp ha
-    exact (SetLike.ext_iff.mp (comap_iwahoriLoopSubgroup_polynomialLoopToLoop H J R) a).mpr ha'
+      opOp (CommAlgCat.{u} k) ⋙ iwahoriCosetPresheaf H J where
+  app R := ↾(QuotientGroup.mapComap ((polynomialLoopToLoop k H).app R).hom
+    (iwahoriLoopSubgroup H J R) ∘ polynomialIwahoriCosetComapEquiv H J R)
+  naturality R S f := by
+    ext q
+    induction q using cosetPresheaf.induction_on with | h g =>
+    -- Evaluate the two components on a representative.
+    change QuotientGroup.mapComap ((polynomialLoopToLoop k H).app S).hom
+        (iwahoriLoopSubgroup H J S)
+        (polynomialIwahoriCosetComapEquiv H J S
+          ((cosetPresheaf (polynomialIwahoriIncl H J)).map f (cosetPresheaf.mk _ R g))) =
+      (iwahoriCosetPresheaf H J).map ((opOp (CommAlgCat k)).map f)
+        (QuotientGroup.mapComap ((polynomialLoopToLoop k H).app R).hom (iwahoriLoopSubgroup H J R)
+          (polynomialIwahoriCosetComapEquiv H J R (cosetPresheaf.mk _ R g)))
+    simp only [cosetPresheaf.map_mk, polynomialIwahoriCosetComapEquiv_mk,
+      QuotientGroup.mapComap_mk, opOp_map]
+    exact congrArg QuotientGroup.mk (NatTrans.naturality_apply (polynomialLoopToLoop k H) f g)
 
 /-- Polynomial-to-formal comparison on representatives. -/
 @[simp]
@@ -177,8 +192,8 @@ theorem polynomialIwahoriCosetToIwahoriCoset_app_mk (R : CommAlgCat.{u} k)
     (g : (polynomialLoopGroup k H).obj R) :
     dsimp% (polynomialIwahoriCosetToIwahoriCoset H J).app R (cosetPresheaf.mk _ R g) =
       QuotientGroup.mk ((polynomialLoopToLoop k H).app R g) := by
-  rw [polynomialIwahoriCosetToIwahoriCoset, cosetPresheaf.desc_app_mk]
-  rfl
+  simp only [polynomialIwahoriCosetToIwahoriCoset, TypeCat.ofHom_apply, Function.comp_apply,
+    polynomialIwahoriCosetComapEquiv_mk, QuotientGroup.mapComap_mk]
 
 /-- Expansion is equivariant for the left action of polynomial loops. -/
 @[simp]
@@ -189,40 +204,21 @@ theorem polynomialIwahoriCosetToIwahoriCoset_app_smul (R : CommAlgCat.{u} k)
       SMul.smul (M := (loopGroup k H).obj R) (α := IwahoriCoset H J R)
         ((polynomialLoopToLoop k H).app R g)
         ((polynomialIwahoriCosetToIwahoriCoset H J).app R q) := by
-  induction q using cosetPresheaf.induction_on with | h a =>
-  rw [cosetPresheaf.smul_mk, polynomialIwahoriCosetToIwahoriCoset_app_mk,
-    polynomialIwahoriCosetToIwahoriCoset_app_mk]
-  exact congrArg QuotientGroup.mk (map_mul ((polynomialLoopToLoop k H).app R).hom g a)
+  have hsmul : polynomialIwahoriCosetComapEquiv H J R (g • q) =
+      g • polynomialIwahoriCosetComapEquiv H J R q := by
+    induction q using cosetPresheaf.induction_on with | h a =>
+    simp only [cosetPresheaf.smul_mk, polynomialIwahoriCosetComapEquiv_mk,
+      MulAction.Quotient.smul_mk, smul_eq_mul]
+  simp only [polynomialIwahoriCosetToIwahoriCoset, TypeCat.ofHom_apply, Function.comp_apply,
+    hsmul, QuotientGroup.mapComap_smul]
+  rfl
 
 /-- Two polynomial loops define the same formal Iwahori coset exactly when they
 define the same polynomial Iwahori coset. -/
 theorem polynomialIwahoriCosetToIwahoriCoset_app_injective (R : CommAlgCat.{u} k) :
-    Function.Injective ((polynomialIwahoriCosetToIwahoriCoset H J).app R) := by
-  intro a b hab
-  induction a using cosetPresheaf.induction_on with | h g =>
-  induction b using cosetPresheaf.induction_on with | h g' =>
-  rw [polynomialIwahoriCosetToIwahoriCoset_app_mk, polynomialIwahoriCosetToIwahoriCoset_app_mk,
-    QuotientGroup.eq] at hab
-  rw [cosetPresheaf.mk_eq_mk_iff, range_polynomialIwahoriIncl_app,
-    ← comap_iwahoriLoopSubgroup_polynomialLoopToLoop H J R, Subgroup.mem_comap, map_mul, map_inv]
-  exact hab
-
-/-- Forget Iwahori level in the polynomial coset functor. -/
-def polynomialIwahoriCosetProjection :
-    cosetPresheaf.{0} (polynomialIwahoriIncl H J) ⟶
-      cosetPresheaf.{0} (positivePolynomialLoopToPolynomialLoop k H) :=
-  cosetPresheaf.map (𝟙 _) fun R g hg ↦ by
-    rw [range_polynomialIwahoriIncl_app] at hg
-    obtain ⟨a, _, rfl⟩ := (mem_polynomialIwahoriLoopSubgroup_iff H J R g).mp hg
-    exact ⟨a, (GrpCat.id_apply _ _).symm⟩
-
-/-- Forgetting polynomial Iwahori level preserves the loop representative. -/
-@[simp]
-theorem polynomialIwahoriCosetProjection_app_mk (R : CommAlgCat.{u} k)
-    (g : (polynomialLoopGroup k H).obj R) :
-    (polynomialIwahoriCosetProjection H J).app R (cosetPresheaf.mk _ R g) =
-      cosetPresheaf.mk _ R g := by
-  simp [polynomialIwahoriCosetProjection]
+    Function.Injective ((polynomialIwahoriCosetToIwahoriCoset H J).app R) :=
+  (QuotientGroup.injective_mapComap ((polynomialLoopToLoop k H).app R).hom
+    (iwahoriLoopSubgroup H J R)).comp (polynomialIwahoriCosetComapEquiv H J R).injective
 
 /-- Expansion commutes with forgetting Iwahori level. -/
 theorem iwahoriCosetProjection_polynomialIwahoriCosetToIwahoriCoset (R : CommAlgCat.{u} k)
