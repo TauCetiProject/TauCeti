@@ -73,10 +73,11 @@ namespace TauCeti.FormalScheme
 variable {X Y Y' : FormalScheme.{u}}
 
 /-- **The filtration by powers of an ideal sheaf.** Let `i : Y ⟶ X` be a closed immersion into a
-locally noetherian formal scheme. A coherent `𝒪_X`-module killed by a power of the ideal sheaf of
+formal scheme whose structure sheaf is a coherent sheaf of rings, for instance a locally noetherian
+one. A coherent `𝒪_X`-module killed by a power of the ideal sheaf of
 `Y` has a finite filtration whose factors are direct images of coherent modules on `Y`. -/
-theorem hasFiniteFlag_essImage_pushforward_of_pow_le_annihilator [X.IsLocallyNoetherian] (i : Y ⟶ X)
-    [IsClosedImmersion i] {n : ℕ} {F : X.Modules} [hF : F.IsFinitePresentation]
+theorem hasFiniteFlag_essImage_pushforward_of_pow_le_annihilator [X.sheaf.IsCoherentRing]
+    (i : Y ⟶ X) [IsClosedImmersion i] {n : ℕ} {F : X.Modules} [hF : F.IsFinitePresentation]
     (h : IdealSheafData.ker i ^ n ≤ SheafOfModules.annihilator (R := X.sheaf) F) :
     (abelian X.Modules).hasFiniteFlag (Coh.ι Y ⋙ Modules.pushforward i).essImage F := by
   induction n generalizing F with
@@ -91,7 +92,8 @@ theorem hasFiniteFlag_essImage_pushforward_of_pow_le_annihilator [X.IsLocallyNoe
       (Modules.pullbackPushforwardAdjunction i).unit.app F
     have := IsClosedImmersion.isFinitePresentation_pushforward i G.obj
     have : Epi η := Modules.epi_pullbackPushforwardAdjunction_unit_app i F
-    have : (kernel η).IsFinitePresentation := Coh.ker_mem η
+    have : (kernel η).IsFinitePresentation :=
+      (SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_kernel η hF ‹_›
     exact ((abelian X.Modules).hasFiniteFlag _).prop_X₂_of_shortExact
       (S := ShortComplex.mk (kernel.ι η) η (kernel.condition η)) ⟨ShortComplex.exact_kernel η⟩
       (ih (Modules.le_annihilator_kernel_unit_app i (h.trans' (pow_succ _ _).ge)))
@@ -232,14 +234,17 @@ theorem cohK0Pushforward_bijective_of_formallySupported_eq (j : Y ⟶ Y') (i : Y
   funext (cohK0EquivOfFormallySupportedEq_comp j i h) ▸
     (cohK0EquivOfFormallySupportedEq (j ≫ i) i h).bijective
 
-/-- For `Y = V(𝒥)` and `Y' = V(𝒥ⁿ)` with `n ≠ 0`, direct image `K′₀(V(𝒥)) → K′₀(V(𝒥ⁿ))` is
-bijective. -/
+/-- For `Y = V(𝒥)` and `Y' = V(𝒥ⁿ)`, direct image `K′₀(V(𝒥)) → K′₀(V(𝒥ⁿ))` is bijective. For `n = 0`
+both closed formal subschemes are empty, as `V(𝒥)` lies in `V(𝒥⁰)`. -/
 theorem cohK0Pushforward_bijective_of_ker_eq_pow (j : Y ⟶ Y') (i : Y' ⟶ X) [IsClosedImmersion j]
-    [IsClosedImmersion i] {n : ℕ} (hn : n ≠ 0)
+    [IsClosedImmersion i] {n : ℕ}
     (h : IdealSheafData.ker i = IdealSheafData.ker (j ≫ i) ^ n) :
     Function.Bijective (cohK0Pushforward j : CohK0 Y →+ CohK0 Y') :=
   cohK0Pushforward_bijective_of_formallySupported_eq j i <| by
-    rw [h, IdealSheafData.formallySupported_pow _ hn]
+    obtain rfl | hn := eq_or_ne n 0
+    · rw [pow_zero, SheafOfModules.Submodule.one_eq_top (R := X.sheaf)] at h
+      rw [h, top_le_iff.mp (h.ge.trans (IdealSheafData.ker_le_ker_comp j i))]
+    · rw [h, IdealSheafData.formallySupported_pow _ hn]
 
 end Devissage
 

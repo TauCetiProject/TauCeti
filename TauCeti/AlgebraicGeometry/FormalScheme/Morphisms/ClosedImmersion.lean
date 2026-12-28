@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport
 public import TauCeti.AlgebraicGeometry.FormalScheme.Noetherian
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Finite
@@ -105,9 +106,9 @@ theorem isFinitePresentation_pushforward (f : X ⟶ Y) [IsClosedImmersion f] (M 
     (𝒪Y := X.sheaf) (φ := toRingCatSheafHom f) (isClosedEmbedding f) (ringStalkMap_surjective f)
     (fun _ _ ↦ IdealSheafData.mem_ker_sections_iff f) M
 
-/-- If `Y` is locally noetherian and `f_* 𝒪_X` is of finite presentation, the ideal sheaf of
-`f : X ⟶ Y` is of finite type. -/
-theorem isFiniteType_ker_of_isFinitePresentation [Y.IsLocallyNoetherian] (f : X ⟶ Y)
+/-- If `𝒪_Y` is a coherent sheaf of rings, for instance if `Y` is locally noetherian, and `f_* 𝒪_X`
+is of finite presentation, then the ideal sheaf of `f : X ⟶ Y` is of finite type. -/
+theorem isFiniteType_ker_of_isFinitePresentation [Y.sheaf.IsCoherentRing] (f : X ⟶ Y)
     [h : ((Modules.pushforward f).obj (SheafOfModules.unit X.ringCatSheaf)).IsFinitePresentation] :
     (IdealSheafData.ker f).toSheafOfModules.IsFiniteType :=
   TauCeti.SheafOfModules.isFiniteType_of_isFinitePresentation_pushforward_unit (𝒪X := Y.sheaf)

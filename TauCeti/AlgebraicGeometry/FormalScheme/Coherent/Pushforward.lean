@@ -22,6 +22,7 @@ sheaf of `X` kills it. On a locally noetherian formal scheme it induces a homomo
 ## Main definitions
 
 * `TauCeti.FormalScheme.Coh.pushforward i`: the direct image of coherent modules.
+* `TauCeti.FormalScheme.Coh.pullbackPushforwardAdjunction i`: it is right adjoint to inverse image.
 * `TauCeti.FormalScheme.Coh.pushforwardId`, `TauCeti.FormalScheme.Coh.pushforwardComp`: its
   compatibility with the identity and with composition.
 * `TauCeti.FormalScheme.cohK0Pushforward i`: the homomorphism `i_* : K′₀(X) →+ K′₀(Y)`.
@@ -144,14 +145,41 @@ instance preservesFiniteColimits_pushforward : PreservesFiniteColimits (pushforw
     exact comp_preservesFiniteColimits _ _
   preservesFiniteColimits_of_reflects_of_preserves (pushforward i) (Coh.ι Y)
 
-/-- Direct image of coherent modules along a closed immersion preserves kernels. With
-`preservesFiniteColimits_pushforward` it is exact. -/
-instance preservesFiniteLimits_pushforward [X.IsLocallyNoetherian] :
-    PreservesFiniteLimits (pushforward i) :=
-  have : PreservesFiniteLimits (pushforward i ⋙ Coh.ι Y) := by
-    rw [pushforward_comp_ι]
-    exact comp_preservesFiniteLimits _ _
-  preservesFiniteLimits_of_reflects_of_preserves (pushforward i) (Coh.ι Y)
+/-- For a closed immersion `i`, inverse image of coherent modules is left adjoint to direct
+image. -/
+noncomputable def pullbackPushforwardAdjunction : pullback i ⊣ pushforward i :=
+  (Modules.pullbackPushforwardAdjunction i).restrictFullyFaithful
+    (ObjectProperty.fullyFaithfulι _) (ObjectProperty.fullyFaithfulι _)
+    (eqToIso (pullback_comp_ι i).symm) (eqToIso (pushforward_comp_ι i).symm)
+
+/-- The unit of `pullbackPushforwardAdjunction` is that of `𝒪_Y`-modules. -/
+@[simp]
+theorem pullbackPushforwardAdjunction_unit_app_hom (F : Y.Coh) :
+    ((pullbackPushforwardAdjunction i).unit.app F).hom =
+      (Modules.pullbackPushforwardAdjunction i).unit.app F.obj := by
+  refine ((Modules.pullbackPushforwardAdjunction i).map_restrictFullyFaithful_unit_app
+    (ObjectProperty.fullyFaithfulι _) (ObjectProperty.fullyFaithfulι _) _ _ F).trans ?_
+  -- the remaining `eqToHom` is between two objects that are equal by definition
+  simp only [Functor.id_obj, ObjectProperty.ι_obj, Functor.comp_obj, eqToIso.hom, eqToHom_app,
+    eqToHom_map, eqToHom_trans]
+  exact Category.comp_id _
+
+/-- The counit of `pullbackPushforwardAdjunction` is that of `𝒪_X`-modules. -/
+@[simp]
+theorem pullbackPushforwardAdjunction_counit_app_hom (F : X.Coh) :
+    ((pullbackPushforwardAdjunction i).counit.app F).hom =
+      (Modules.pullbackPushforwardAdjunction i).counit.app F.obj := by
+  refine ((Modules.pullbackPushforwardAdjunction i).map_restrictFullyFaithful_counit_app
+    (ObjectProperty.fullyFaithfulι _) (ObjectProperty.fullyFaithfulι _) _ _ F).trans ?_
+  -- the remaining `eqToHom` is between two objects that are equal by definition
+  simp only [Functor.comp_obj, ObjectProperty.ι_obj, Functor.id_obj, eqToIso.inv, eqToHom_app,
+    eqToHom_map, eqToHom_trans_assoc]
+  exact Category.id_comp _
+
+/-- Direct image of coherent modules along a closed immersion preserves limits, as a right adjoint.
+With `preservesFiniteColimits_pushforward` it is exact. -/
+instance isRightAdjoint_pushforward : (pushforward i).IsRightAdjoint :=
+  (pullbackPushforwardAdjunction i).isRightAdjoint
 
 /-- **Coherent modules on a closed formal subscheme.** A coherent `𝒪_Y`-module is the direct image
 of a coherent module along the closed immersion `i : X ⟶ Y` exactly when the ideal sheaf of `X`
