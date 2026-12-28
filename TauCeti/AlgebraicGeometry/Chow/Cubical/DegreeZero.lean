@@ -79,6 +79,18 @@ theorem coe_cubicalCyclesZeroEquiv_cubicalFace (ε : Bool) (α : cubicalCycles X
     ← AlgebraicCycle.map_height_comp_of_isClosedImmersion]
   simp only [comp_over]
 
+/-- The difference `∂^∞ α - ∂⁰ α` of the two faces of a cycle `α` on the affine line over `X`, as a
+cycle on `X`, is the pushforward of `(x - 1) · α - x · α` along the projection. -/
+theorem coe_cubicalCyclesZeroEquiv_cubicalFace_sub (α : cubicalCycles X j 1) :
+    (cubicalCyclesZeroEquiv X j (cubicalFace k j 0 true α - cubicalFace k j 0 false α) :
+        AlgebraicCycle X ℤ) =
+      AlgebraicCycle.map (𝔸(ULift.{u} (Fin 1); X) ↘ X) height height
+        (principalIntersection (cubeFaceEquation X 0 1) α.val -
+          principalIntersection (cubeFaceEquation X 0 0) α.val) := by
+  rw [map_sub, AddSubgroup.coe_sub, coe_cubicalCyclesZeroEquiv_cubicalFace,
+    coe_cubicalCyclesZeroEquiv_cubicalFace, ← AlgebraicCycle.map_sub]
+  simp
+
 omit [IsLocallyNoetherian X] [LocallyOfFiniteType (X ↘ Spec (.of k))] in
 /-- The equations of the two faces differ by a unit near the points at infinity of the relative
 projective line. -/
@@ -100,12 +112,10 @@ theorem cubicalCyclesZeroEquiv_cubicalFace_sub_mem_ratEquiv (α : cubicalCycles 
     cubicalCyclesZeroEquiv X j (cubicalFace k j 0 false α - cubicalFace k j 0 true α) ∈
       RatEquiv X j := by
   rw [← neg_sub, map_neg, neg_mem_iff]
-  refine mem_ratEquiv_of_coe_eq_map_principalIntersection_sub k (toProjectiveLine_fst k X)
+  exact mem_ratEquiv_of_coe_eq_map_principalIntersection_sub k (toProjectiveLine_fst k X)
     (fun _ ↦ exists_isUnit_cubeFaceEquation k)
-    ⟨α.val, cubicalCycles_le_cyclesOfDimension α.property⟩ ?_
-  rw [map_sub, AddSubgroup.coe_sub, coe_cubicalCyclesZeroEquiv_cubicalFace,
-    coe_cubicalCyclesZeroEquiv_cubicalFace, ← AlgebraicCycle.map_sub]
-  simp
+    ⟨α.val, cubicalCycles_le_cyclesOfDimension α.property⟩
+    (coe_cubicalCyclesZeroEquiv_cubicalFace_sub k α)
 
 section Graph
 
@@ -183,8 +193,8 @@ private lemma exists_cubicalFace_sub_eq_div (hX : genericPoint X ∈ pointsOfDim
     cases ε
     · exact ht0 (by simpa using this)
     · exact ht1 (by simpa using this)
-  have hdeg :=
-    Scheme.Hom.residueDegree_imageι_genericPoint_eq_one_of_comp_eq_fromSpecStalk s p hsp
+  have : SurjectiveOnStalks (s ≫ p) := hsp ▸ inferInstance
+  have hdeg := s.residueDegree_imageι_genericPoint_eq_one p
   have hv : s.imageι (genericPoint s.image) ∈ pointsOfDimension _ (j + 1) := by
     rwa [mem_pointsOfDimension, ← height_apply_eq_height_of_residueDegree_ne_zero k p
       (hdeg.trans_ne one_ne_zero), ← Scheme.Hom.comp_apply,
@@ -200,10 +210,7 @@ private lemma exists_cubicalFace_sub_eq_div (hX : genericPoint X ∈ pointsOfDim
     (fun _ ↦ exists_isUnit_cubeFaceEquation k) s.imageι
     (r := r) (by simpa using hne true) (s.toImage.functionFieldMap.hom.injective ?_)
   · rw [hdeg, one_smul] at h
-    refine ⟨⟨_, hα⟩, ?_⟩
-    rw [map_sub, AddSubgroup.coe_sub, coe_cubicalCyclesZeroEquiv_cubicalFace,
-      coe_cubicalCyclesZeroEquiv_cubicalFace, ← AlgebraicCycle.map_sub]
-    simpa using h
+    exact ⟨⟨_, hα⟩, (coe_cubicalCyclesZeroEquiv_cubicalFace_sub k _).trans h⟩
   · have h0 := hcoord false
     have h1 := hcoord true
     have hr' := congr($(s.functionFieldMap_imageι_comp_toImage p hsp) r)

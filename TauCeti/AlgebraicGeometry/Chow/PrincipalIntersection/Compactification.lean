@@ -115,6 +115,24 @@ lemma RatEquivFamily.cycle_closure_eq_map_of_isUnit [IsPreimmersion j] [QuasiCom
     Units.ext (mul_left_cancel₀ hg (hφ.trans (hfg hf hg).symm))
   exact congrArg Units.val ((map_zpow (Units.map φ.toMonoidHom) ha.unit m).trans (by rw [hu, hr]))
 
+/-- To prove a statement about an immersion `j : A ⟶ P` into a scheme `P` proper over `X`, one may
+give `P` and `A` the structures over `k` induced from `X`. Then `P` is locally Noetherian, and `j`
+is quasi-compact and preserves heights. -/
+private lemma induced_over_of_isImmersion (k : Type u) [Field k] [X.Over (Spec (.of k))]
+    [LocallyOfFiniteType (X ↘ Spec (.of k))] [IsImmersion j] {π : P ⟶ X} [IsProper π]
+    [QuasiCompact (j ≫ π)] {Q : Prop}
+    (h : ∀ [P.Over (Spec (.of k))] [π.IsOver (Spec (.of k))]
+      [LocallyOfFiniteType (P ↘ Spec (.of k))] [A.Over (Spec (.of k))] [j.IsOver (Spec (.of k))]
+      [LocallyOfFiniteType (A ↘ Spec (.of k))] [IsLocallyNoetherian P] [QuasiCompact j],
+      (∀ u, height (j u) = height u + (0 : ℕ)) → Q) : Q := by
+  have : QuasiCompact j := .of_comp j π
+  refine π.induced_over (Spec (.of k)) ?_
+  intro _ _ _
+  refine j.induced_over (Spec (.of k)) ?_
+  intro _ _ _
+  have : IsLocallyNoetherian P := LocallyOfFiniteType.isLocallyNoetherian (P ↘ Spec (.of k))
+  exact h fun u ↦ by simpa using height_apply_of_surjectiveOnStalks k j u
+
 variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
   [IsLocallyNoetherian A] [IsLocallyNoetherian X] [IsImmersion j]
   {π : P ⟶ X} [IsProper π] {p : A ⟶ X} [QuasiCompact p] (hp : j ≫ π = p)
@@ -134,16 +152,9 @@ theorem mem_ratEquiv_of_coe_eq_map_principalIntersection_sub {n : ℤ}
         (principalIntersection f (α : AlgebraicCycle A ℤ) - principalIntersection g α)) :
     β ∈ RatEquiv X n := by
   subst hp
-  have : QuasiCompact j := .of_comp j π
-  -- the schemes `P` and `A` are over `k` through `X`
-  refine π.induced_over (Spec (.of k)) ?_
-  intro _ _ _
-  refine j.induced_over (Spec (.of k)) ?_
-  intro _ _ _
-  have : IsLocallyNoetherian P := LocallyOfFiniteType.isLocallyNoetherian (P ↘ Spec (.of k))
+  refine induced_over_of_isImmersion k (j := j) (π := π) ?_
+  intro _ _ _ _ _ _ _ _ hd
   classical
-  have hd (u : A) : height (j u) = height u + (0 : ℕ) := by
-    simpa using height_apply_of_surjectiveOnStalks k j u
   -- the rational functions `f / g` on the closures of the points of `α`
   obtain ⟨r, hαr, hr⟩ := RatEquivFamily.exists_cycle_ofSupport_eq_principalIntersection_sub α f g
   have hv {h : Γ(A, ⊤)} {v : A} :=
@@ -174,16 +185,9 @@ theorem map_principalIntersection_single_sub [DecidableEq A]
           principalIntersection g (Function.locallyFinsuppWithin.single (i (genericPoint W)) 1)) =
       p.residueDegree (i (genericPoint W)) • AlgebraicCycle.div r := by
   subst hp
-  have : QuasiCompact j := .of_comp j π
-  -- the schemes `P` and `A` are over `k` through `X`
-  refine π.induced_over (Spec (.of k)) ?_
-  intro _ _ _
-  refine j.induced_over (Spec (.of k)) ?_
-  intro _ _ _
-  have : IsLocallyNoetherian P := LocallyOfFiniteType.isLocallyNoetherian (P ↘ Spec (.of k))
+  refine induced_over_of_isImmersion k (j := j) (π := π) ?_
+  intro _ _ _ _ _ _ _ _ hd
   have : IsLocallyNoetherian W := LocallyOfFiniteType.isLocallyNoetherian i
-  have hd (u : A) : height (j u) = height u + (0 : ℕ) := by
-    simpa using height_apply_of_surjectiveOnStalks k j u
   -- `W` is finite-dimensional, being integral and locally of finite type over `k`
   obtain ⟨n, hW⟩ : ∃ n : ℤ, genericPoint W ∈ pointsOfDimension W (n + 1) := by
     refine i.induced_over (Spec (.of k)) ?_

@@ -51,8 +51,9 @@ variable (R : Type u) [CommRing R]
 private def lineIso : 𝔸(ULift.{u} (Fin 1); Spec (.of R)) ≅ Spec (.of R[X]) :=
   (Over.forget _).mapIso (affineLineOverSpecIso (Fin 1) R)
 
-private lemma lineIso_hom_over : (lineIso R).hom ≫ Spec.map (CommRingCat.ofHom (algebraMap R R[X])) =
-    𝔸(ULift.{u} (Fin 1); Spec (.of R)) ↘ Spec (.of R) :=
+private lemma lineIso_hom_over :
+    (lineIso R).hom ≫ Spec.map (CommRingCat.ofHom (algebraMap R R[X])) =
+      𝔸(ULift.{u} (Fin 1); Spec (.of R)) ↘ Spec (.of R) :=
   Over.w (affineLineOverSpecIso (Fin 1) R).hom
 
 private lemma lineIso_hom_appTop_X :

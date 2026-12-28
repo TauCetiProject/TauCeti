@@ -238,7 +238,8 @@ instance isDominant_toImage_of_isReduced [IsReduced X] : IsDominant f.toImage wh
 
 /-- The generic point of the scheme-theoretic image is the image of the generic point. -/
 @[simp]
-lemma imageι_genericPoint [IsIntegral X] : f.imageι (genericPoint f.image) = f (genericPoint X) := by
+lemma imageι_genericPoint [IsIntegral X] :
+    f.imageι (genericPoint f.image) = f (genericPoint X) := by
   rw [← f.toImage.genericPoint_eq_of_isDominant, ← Scheme.Hom.comp_apply, f.toImage_imageι]
 
 /-- If the composite `X ⟶ Y ⟶ S` is dominant, so is its restriction to the scheme-theoretic image of

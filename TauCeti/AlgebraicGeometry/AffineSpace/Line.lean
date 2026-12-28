@@ -342,7 +342,8 @@ private theorem ambientComparison_comp_snd :
         -- Use the explicit scheme endpoints so the coordinate rewrite applies to the composite.
         (show Spec (.of R[X]) ⟶ 𝔸(ULift Unit; Spec (.of R)) from
           (affineLineOverSpecIso Unit R).inv.left) :=
-  Over.pullbackLeftMapIso_hom_snd (affineLineOverSpecIso Unit R).symm (Over.mk (Spec.algebraMap R A))
+  Over.pullbackLeftMapIso_hom_snd (affineLineOverSpecIso Unit R).symm
+    (Over.mk (Spec.algebraMap R A))
 
 private theorem affineLinePolynomialComposite_comp_algebraMap :
     affineLineViaSections R A ≫ Spec.algebraMap A A[X] =
@@ -359,7 +360,8 @@ private theorem affineLinePolynomialComposite_appTop_X :
     (affineLineViaSections R A).appTop ((Scheme.ΓSpecIso (.of A[X])).inv Polynomial.X) =
     (pullback.snd (Spec.algebraMap R A) (Spec.algebraMap R R[X])).appTop
       ((Scheme.ΓSpecIso (.of R[X])).inv Polynomial.X) := by
-  let f : Spec (.of R[X]) ⟶ 𝔸(ULift.{u} Unit; Spec (.of R)) := (affineLineOverSpecIso Unit R).inv.left
+  let f : Spec (.of R[X]) ⟶ 𝔸(ULift.{u} Unit; Spec (.of R)) :=
+    (affineLineOverSpecIso Unit R).inv.left
   trans (pullback.snd (Spec.algebraMap R A) (Spec.algebraMap R R[X]) ≫ f).appTop
     (coord (Spec (.of R)) (ULift.up ()))
   swap

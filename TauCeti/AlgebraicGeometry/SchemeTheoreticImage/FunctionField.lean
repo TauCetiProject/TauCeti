@@ -16,14 +16,14 @@ Let `f : X ⟶ Y` be a morphism from an integral scheme, and let `Z` be its
 scheme-theoretic image, an integral closed subscheme of `Y`. The generic point of `Z` is the image
 of that of `X`, and `X ⟶ Z` is dominant, so the rational functions on `Z` pull back to rational
 functions on `X`. This file computes the pullback in two cases: on the restriction to `Z` of a
-function on an open of `Y`, it is the pullback of the function along `f`; on the pullback to `Z` of a rational
-function `r` along a dominant composite `Z ⟶ Y ⟶ S`, it is the pullback of `r` along `X ⟶ S`.
+function on an open of `Y`, it is the pullback of the function along `f`; on the pullback to `Z` of
+a rational function `r` along a dominant composite `Z ⟶ Y ⟶ S`, it is the pullback of `r` along
+`X ⟶ S`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.residueDegree_imageι_genericPoint_eq_one_of_comp_eq_fromSpecStalk`:
-  the generic point of the image
-  of a section `Spec K(X) ⟶ Y` over `X` has residue degree one over `X`;
+* `AlgebraicGeometry.Scheme.Hom.residueDegree_imageι_genericPoint_eq_one`: the generic point of `Z`
+  has residue degree one over `S` if `X ⟶ S` is surjective on stalks;
 * `AlgebraicGeometry.Scheme.Hom.functionFieldMap_toImage_germToFunctionField`: the pullback to `X`
   of the restriction to `Z` of a function on `Y`;
 * `AlgebraicGeometry.Scheme.Hom.functionFieldMap_imageι_comp_toImage`: the pullback to `X` of a
@@ -40,14 +40,13 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y S : Scheme.{u}} (f : X ⟶ Y) [IsIntegral X]
 
-/-- Let `s : Spec K(X) ⟶ Y` be a rational section of `p : Y ⟶ X`, that is, a section over the
-generic point. The generic point of its closure in `Y` has residue degree one over `X`. -/
-lemma residueDegree_imageι_genericPoint_eq_one_of_comp_eq_fromSpecStalk
-    (s : Spec X.functionField ⟶ Y) (p : Y ⟶ X)
-    (hsp : s ≫ p = X.fromSpecStalk (genericPoint X)) :
-    p.residueDegree (s.imageι (genericPoint s.image)) = 1 := by
-  have h := residueDegree_comp s p (genericPoint _)
-  rw [hsp, residueDegree_eq_one_of_surjectiveOnStalks] at h
+/-- If the composite `f ≫ p : X ⟶ S` is surjective on stalks, the generic point of the
+scheme-theoretic image of `f` has residue degree one over `S`. For a rational section `f` of `p`,
+defined at the generic point of `S`, this is the generic point of the closure of the section. -/
+lemma residueDegree_imageι_genericPoint_eq_one (p : Y ⟶ S) [SurjectiveOnStalks (f ≫ p)] :
+    p.residueDegree (f.imageι (genericPoint f.image)) = 1 := by
+  have h := residueDegree_comp f p (genericPoint X)
+  rw [residueDegree_eq_one_of_surjectiveOnStalks] at h
   rw [imageι_genericPoint]
   exact Nat.eq_one_of_mul_eq_one_right h.symm
 
