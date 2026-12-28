@@ -59,6 +59,7 @@ multiplicative.
   `SimpleGraph.indepNum_mul_le_indepNum_strongPow_add`: concatenations of independent sets of
   strong powers are independent, so
   `α(strongPow G a) α(strongPow G b) ≤ α(strongPow G (a + b))`.
+* `SimpleGraph.indepNum_strongPow_le_natCard_pow`: on `n` vertices, `α(strongPow G k) ≤ nᵏ`.
 
 ## References
 
@@ -337,5 +338,13 @@ products, transported along `strongPowAddIso`. -/
 theorem indepNum_mul_le_indepNum_strongPow_add [Finite V] (a b : ℕ) :
     (G.strongPow a).indepNum * (G.strongPow b).indepNum ≤ (G.strongPow (a + b)).indepNum :=
   indepNum_mul_le_indepNum_strongProd.trans_eq (indepNum_congr (G.strongPowAddIso a b)).symm
+
+variable (G) in
+/-- On `n` vertices, the strong power `strongPow G k` has independence number at most `nᵏ`, the
+number of its words. -/
+theorem indepNum_strongPow_le_natCard_pow [Finite V] (k : ℕ) :
+    (G.strongPow k).indepNum ≤ Nat.card V ^ k := by
+  rw [← cliqueNum_compl]
+  exact ((G.strongPow k)ᶜ.cliqueNum_le_natCard).trans_eq (by simp [Nat.card_fun])
 
 end SimpleGraph
