@@ -8,15 +8,14 @@ module
 public import TauCeti.GroupTheory.GroupExtension.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.GroupTheory.GroupExtension.FactorSetOfSection
-import TauCeti.GroupTheory.GroupExtension.Lift
 import Mathlib.Tactic.Group
 
 /-!
 # Comparing homomorphisms of group extensions
 
-For homomorphisms over the same quotient agreeing on the kernel, the difference of the
-induced sections satisfies the cocycle law even for a noncommutative target kernel.
-For an abelian target kernel,
+For homomorphisms over the same quotient agreeing on the kernel, the ratio formula for the
+difference of the induced sections holds for arbitrary kernels. The cocycle law requires the
+target extension to induce the given action on its kernel. For an abelian target kernel,
 `GroupExtension.InducesAction.exists_unique_cocycle_of_comp_inl_eq` identifies their difference
 with a unique
 multiplicative 1-cocycle when the target extension induces the given action on its abelian kernel.
@@ -53,7 +52,7 @@ theorem Section.inl_sectionDiff_monoidHomComp (x : E) :
 
 include hφ in
 /-- If the target induces the action on its kernel, the difference of the induced
-sections satisfies the noncommutative cocycle law. -/
+sections satisfies the multiplicative cocycle law. -/
 theorem Section.sectionDiff_monoidHomComp_mul [MulDistribMulAction Γ B]
     (hT : T.InducesAction) (g h : Γ) :
     let u := TauCeti.GroupExtension.sectionDiff (σ.monoidHomComp φ' hr') (σ.monoidHomComp φ hr)
