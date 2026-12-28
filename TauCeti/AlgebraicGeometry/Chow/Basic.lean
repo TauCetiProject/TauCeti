@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Basic
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal
 public import TauCeti.Topology.LocallyFinite.Basic
 public import TauCeti.Topology.LocallyFinsupp.LocallyFiniteSum
+public import TauCeti.Topology.LocallyFinsupp.Supported
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
@@ -108,6 +109,17 @@ theorem mem_pointsOfDimension_spec_iff {R : Type*} [CommRing R] {d : ℕ} {p : P
 lemma pointsOfDimension_eq_empty_of_neg {k : ℤ} (hk : k < 0) : pointsOfDimension X k = ∅ :=
   Set.eq_empty_iff_forall_notMem.mpr fun _ ⟨n, _, hn⟩ ↦ by omega
 
+variable {X} in
+/-- If an element `x` of a preorder, for instance a point of another scheme, has height at most `b`
+with `b + 1 < k`, then its height is less than that of a point of dimension `k` by more than one. -/
+lemma height_add_one_lt_height_of_mem_pointsOfDimension {P : Type*} [Preorder P] {x : P} {v : X}
+    {k : ℤ} {b : ℕ} (hv : v ∈ pointsOfDimension X k) (hb : height x ≤ b) (hbk : (b : ℤ) + 1 < k) :
+    height x + 1 < height v := by
+  obtain ⟨m, hm, rfl⟩ := mem_pointsOfDimension.mp hv
+  rw [hm]
+  refine (add_le_add_left hb 1).trans_lt ?_
+  exact_mod_cast hbk
+
 /-- The group `Z_k(X)` of `k`-cycles: algebraic cycles all of whose points with nonzero coefficient
 have dimension `k`. -/
 def cyclesOfDimension (k : ℤ) : AddSubgroup (AlgebraicCycle X ℤ) :=
@@ -124,14 +136,8 @@ variable {X} in
 /-- For a point `x` of dimension `k`, the cycle `n [x]` is a `k`-cycle. -/
 lemma single_mem_cyclesOfDimension [DecidableEq X] {k : ℤ} {x : X}
     (hx : x ∈ pointsOfDimension X k) (n : ℤ) :
-    Function.locallyFinsuppWithin.single x n ∈ cyclesOfDimension X k := by
-  rw [mem_cyclesOfDimension_iff]
-  intro y hy
-  have : y = x := by
-    by_contra h
-    exact hy (by simp [Function.locallyFinsuppWithin.single_apply, h])
-  subst this
-  exact hx
+    Function.locallyFinsuppWithin.single x n ∈ cyclesOfDimension X k :=
+  Function.locallyFinsuppWithin.single_mem_supported_iff.mpr (.inr hx)
 
 variable {X} in
 /-- For a closed point `x`, the cycle `n [x]` is a zero-cycle. -/
