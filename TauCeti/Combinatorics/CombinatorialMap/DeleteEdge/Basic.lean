@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.Component
 public import TauCeti.Combinatorics.CombinatorialMap.LocallyFinite
 import TauCeti.Dynamics.Ergodic.InducedMap.Perm
 import TauCeti.GroupTheory.GroupAction.Orbit.Closure
@@ -561,7 +560,7 @@ theorem faceDegree_deleteEdge_add_faceDegree_deleteEdge_add_two
 omit [Finite D] in
 /-- If one of the darts `r` and `α r` is the only dart at its vertex, then they lie in the same
 face. -/
-private theorem faceOf_eq_of_σ_eq {a : D} (ha : a = r ∨ a = M.α r) (h : M.σ a = a) :
+theorem faceOf_eq_of_σ_eq {a : D} (ha : a = r ∨ a = M.α r) (h : M.σ a = a) :
     M.faceOf r = M.faceOf (M.α r) := by
   obtain rfl | rfl := ha
   · exact (M.faceOf_α_of_σ_eq h).symm
