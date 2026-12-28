@@ -142,17 +142,22 @@ theorem rigidCategory_coevaluation {H : Type v} [Semiring H] [HopfAlgebra k H]
     η_ (ᘁM) M = leftDualCoevaluation hS M :=
   (rfl)
 
+end Field
+
+variable {k : Type u} [CommSemiring k]
+
 /-- Over a commutative Hopf algebra, `leftDualIsoDual` identifies the evaluation of `leftDual hS M`
-with the evaluation of the left dual that `instRigidCategory` chooses. -/
+with the evaluation obtained from the right dual of a finite projective comodule by braiding. -/
 theorem whiskerLeft_leftDualIsoDual_evaluation {H : Type v} [CommSemiring H] [HopfAlgebra k H]
     (hS : Function.Bijective (HopfAlgebra.antipode k : H →ₗ[k] H))
-    (M : FGComoduleCat.{u, v, u} k H) :
+    (M : FGComoduleCat.{u, v, u} k H) [Module.Projective k M] :
+    letI : HasLeftDual M := BraidedCategory.hasLeftDualOfHasRightDual
     M ◁ (leftDualIsoDual hS M HopfAlgebra.antipode_antipode).hom ≫ ε_ (ᘁM) M =
       leftDualEvaluation hS M := by
+  let : HasLeftDual M := BraidedCategory.hasLeftDualOfHasRightDual
   apply hom_ext_toLinearMap
   apply TensorProduct.ext'
   intro m φ
-  -- `instRigidCategory` obtains the left dual from the right dual by the braiding.
   have h : ε_ (ᘁM) M = (β_ M (dual k H M)).hom ≫ dualEvaluation k H M := rfl
   have h' : (M ◁ (leftDualIsoDual hS M HopfAlgebra.antipode_antipode).hom ≫
       (β_ M (dual k H M)).hom ≫ dualEvaluation k H M) (m ⊗ₜ[k] φ) =
@@ -163,7 +168,5 @@ theorem whiskerLeft_leftDualIsoDual_evaluation {H : Type v} [CommSemiring H] [Ho
       (leftDualIsoDual_hom_toLinearMap hS M HopfAlgebra.antipode_antipode) φ) m
   rw [h]
   exact h'
-
-end Field
 
 end TauCeti.FGComoduleCat

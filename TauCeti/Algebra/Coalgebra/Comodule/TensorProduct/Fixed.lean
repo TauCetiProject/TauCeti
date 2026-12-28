@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.ContravariantDual
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearHom.Basic
-public import TauCeti.LinearAlgebra.Contraction
 
 /-!
 # Invariant tensors and morphisms out of a dual comodule

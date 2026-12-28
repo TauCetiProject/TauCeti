@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Dual
 public import TauCeti.Algebra.HopfAlgebra.Basic
-public import TauCeti.LinearAlgebra.Contraction
 
 /-!
 # Contravariant duals of comodules

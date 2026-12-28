@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.ContravariantDual
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Dual
 public import TauCeti.Algebra.HopfAlgebra.InverseAntipode
-public import TauCeti.LinearAlgebra.Coevaluation
 
 /-!
 # Left duals of finite projective comodules
