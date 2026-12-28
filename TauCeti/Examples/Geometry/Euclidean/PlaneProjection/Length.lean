@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
-import Mathlib.Topology.Algebra.Module.Equiv.Pi
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Geometry.Euclidean.PlaneProjection.Length
 import TauCeti.MeasureTheory.Measure.Hausdorff.Capacity
 import TauCeti.MeasureTheory.Measure.Hausdorff.Prod
@@ -32,21 +32,27 @@ namespace TauCeti
 
 /-- The Cantor dust in the Euclidean plane. -/
 noncomputable def cantorDust : Set (EuclideanSpace ℝ (Fin 2)) :=
-  ((ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm.trans (EuclideanSpace.equiv (Fin 2) ℝ).symm) ''
-    (cantorSet ×ˢ cantorSet)
+  euclideanPlaneEquivProdL.symm '' (cantorSet ×ˢ cantorSet)
 
 theorem isCompact_cantorDust : IsCompact cantorDust :=
   (isCompact_cantorSet.prod isCompact_cantorSet).image (ContinuousLinearEquiv.continuous _)
 
-theorem one_lt_dimH_cantorDust : 1 < dimH cantorDust := by
-  have h : 0 ≤ Real.log 2 / Real.log 3 := by positivity
-  rw [cantorDust, ContinuousLinearEquiv.dimH_image,
+/-- The Cantor dust has Hausdorff dimension `2 log 2 / log 3`. -/
+theorem dimH_cantorDust : dimH cantorDust = ENNReal.ofReal (2 * (Real.log 2 / Real.log 3)) := by
+  have hdim : dimH (cantorSet ×ˢ cantorSet) = dimH cantorSet + dimH cantorSet :=
     isCompact_cantorSet.isSigmaCompact.dimH_prod_eq_add isCompact_cantorSet.isSigmaCompact
       ⟨0, zero_mem_cantorSet⟩ ⟨0, zero_mem_cantorSet⟩
-      (upperBoxDim_cantorSet.trans dimH_cantorSet.symm), dimH_cantorSet, ← ENNReal.ofReal_add h h,
-    ENNReal.one_lt_ofReal, ← add_div, one_lt_div (Real.log_pos (by norm_num)),
-    ← Real.log_mul two_ne_zero two_ne_zero]
-  exact Real.log_lt_log (by norm_num) (by norm_num)
+      (upperBoxDim_cantorSet.trans dimH_cantorSet.symm)
+  have h : 0 ≤ Real.log 2 / Real.log 3 := by positivity
+  rw [cantorDust, ContinuousLinearEquiv.dimH_image, hdim, dimH_cantorSet,
+    ← ENNReal.ofReal_add h h, two_mul]
+
+theorem one_lt_dimH_cantorDust : 1 < dimH cantorDust := by
+  have hlog : Real.log 3 < 2 * Real.log 2 := by
+    rw [← Real.log_rpow two_pos]
+    exact Real.log_lt_log (by norm_num) (by norm_num)
+  rw [dimH_cantorDust, ENNReal.one_lt_ofReal, ← mul_div_assoc]
+  exact (one_lt_div (Real.log_pos (by norm_num))).2 hlog
 
 /-- Almost every projection of the Cantor dust has positive length. -/
 example : ∀ᵐ θ, 0 < volume (planeLineProj θ '' cantorDust) :=

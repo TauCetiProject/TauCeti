@@ -8,14 +8,14 @@ module
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Geometry.Euclidean.PlaneProjection.Basic
 public import TauCeti.MeasureTheory.Measure.RieszCapacity
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Integral.Lebesgue.Periodic
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Hausdorff.Capacity
-import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.MeasureTheory.Measure.Regular.Image
 
 /-!
@@ -87,37 +87,6 @@ open scoped ENNReal Real Topology
 
 namespace TauCeti
 
-/-- The area under the tent `u ↦ (w - c |u|)₊` is `w ^ 2 / c`. -/
-private theorem lintegral_ofReal_sub_mul_abs {w c : ℝ} (hw : 0 ≤ w) (hc : 0 < c) :
-    ∫⁻ u, ENNReal.ofReal (w - c * |u|) = ENNReal.ofReal (w ^ 2 / c) := by
-  have hwc : 0 ≤ w / c := by positivity
-  have hcont : Continuous fun u : ℝ => w - c * |u| := by fun_prop
-  have hmem (u : ℝ) : u ∈ Icc (-(w / c)) (w / c) ↔ 0 ≤ w - c * |u| := by
-    rw [mem_Icc, ← abs_le, le_div_iff₀ hc, sub_nonneg, mul_comm]
-  have hright : ∫ u in 0..(w / c), (w - c * |u|) = w ^ 2 / (2 * c) := by
-    rw [intervalIntegral.integral_congr (g := fun u => w - c * u) fun u hu => by
-      rw [uIcc_of_le hwc] at hu
-      simp [abs_of_nonneg hu.1]]
-    rw [intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
-        (Continuous.intervalIntegrable (by fun_prop) _ _),
-      intervalIntegral.integral_const_mul, integral_id, intervalIntegral.integral_const]
-    simp only [smul_eq_mul]
-    field_simp
-    ring
-  have hleft : ∫ u in (-(w / c))..0, (w - c * |u|) = ∫ u in 0..(w / c), (w - c * |u|) := by
-    simpa using (intervalIntegral.integral_comp_neg (fun u => w - c * |u|) (a := 0)
-      (b := w / c)).symm
-  rw [← setLIntegral_eq_of_support_subset (s := Icc (-(w / c)) (w / c)) fun u hu =>
-      (hmem u).2 (ENNReal.ofReal_pos.1 (pos_iff_ne_zero.2 hu)).le,
-    ← ofReal_integral_eq_lintegral_ofReal hcont.continuousOn.integrableOn_Icc
-      ((ae_restrict_iff' measurableSet_Icc).2 (.of_forall fun u hu => (hmem u).1 hu)),
-    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by linarith),
-    ← intervalIntegral.integral_add_adjacent_intervals (b := 0) (hcont.intervalIntegrable _ _)
-      (hcont.intervalIntegrable _ _), hleft, hright]
-  congr 1
-  field_simp
-  norm_num
-
 /-- If the graph of `u ↦ r |sin u|` lies above that of `c |u|` wherever it is below the height `w`,
 then the integral of `(w - r |cos (θ - φ)|)₊` over the directions is at most the area `w ^ 2 / c` of
 a tent. -/
@@ -142,53 +111,6 @@ private theorem setLIntegral_ofReal_sub_mul_abs_cos_le {w r c : ℝ} (φ : ℝ) 
   rcases lt_or_ge (r * |Real.sin u|) w with hlt | hge
   · exact .inl (by linarith [h u hu' hlt])
   · exact .inr (by linarith)
-
-/-- For a probability measure `ν` on the line carried by `J`, smoothing `ν` at scale `w` and the
-Cauchy–Schwarz inequality bound the length of the `w`-neighbourhood of `J` from below by the
-correlation integral of `ν` at scale `w`. -/
-private theorem sq_ofReal_le_volume_cthickening_mul (ν : Measure ℝ) [IsProbabilityMeasure ν]
-    {J : Set ℝ} (hJ : ν Jᶜ = 0) {w : ℝ} (hw : 0 < w) :
-    ENNReal.ofReal w ^ 2 ≤ volume (Metric.cthickening w J) *
-      ∫⁻ p, ENNReal.ofReal (w - |p.1 - p.2|) ∂(ν.prod ν) := by
-  set F : ℝ → ℝ → ℝ≥0∞ := fun t a => (Icc (a - w) a).indicator 1 t with hF
-  have hFm : Measurable (uncurry F) := by
-    have hs : MeasurableSet {q : ℝ × ℝ | q.2 - w ≤ q.1 ∧ q.1 ≤ q.2} :=
-      (measurableSet_le (measurable_snd.sub_const w) measurable_fst).inter
-        (measurableSet_le measurable_fst measurable_snd)
-    exact measurable_one.indicator hs
-  have hFa (t : ℝ) : Measurable (F t) := hFm.comp measurable_prodMk_left
-  -- the smoothed measure `∫⁻ a, F t a ∂ν = ν [t, t + w]` has total mass `w`
-  have h1 : ∫⁻ t, ∫⁻ a, F t a ∂ν = ENNReal.ofReal w := by
-    rw [lintegral_lintegral_swap hFm.aemeasurable]
-    simp [hF, lintegral_indicator_one measurableSet_Icc]
-  -- and is supported in the `w`-neighbourhood of `J`
-  have h2 (t : ℝ) (ht : ∫⁻ a, F t a ∂ν ≠ 0) : t ∈ Metric.cthickening w J := by
-    by_contra hmem
-    refine ht (lintegral_eq_zero_of_ae_eq_zero ?_)
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hJ] with a ha
-    refine indicator_of_notMem (fun hta => hmem ?_) _
-    refine Metric.mem_cthickening_of_dist_le t a w J (not_notMem.1 ha) ?_
-    rw [Real.dist_eq, abs_le]
-    constructor <;> linarith [hta.1, hta.2]
-  -- its square is a double integral of overlaps
-  have h3 : ∫⁻ t, (∫⁻ a, F t a ∂ν) ^ 2 =
-      ∫⁻ p, ENNReal.ofReal (w - |p.1 - p.2|) ∂(ν.prod ν) := by
-    have hprod (t : ℝ) : (∫⁻ a, F t a ∂ν) ^ 2 = ∫⁻ p, F t p.1 * F t p.2 ∂(ν.prod ν) := by
-      rw [lintegral_prod_mul (hFa t).aemeasurable (hFa t).aemeasurable, sq]
-    simp_rw [hprod]
-    rw [lintegral_lintegral_swap]
-    · refine lintegral_congr fun p => ?_
-      have hoverlap : (fun t => F t p.1 * F t p.2) =
-          (Icc (max (p.1 - w) (p.2 - w)) (min p.1 p.2)).indicator 1 := by
-        rw [← Icc_inter_Icc, inter_indicator_one]
-        rfl
-      have := volume_Icc_max_min_add_add (p.1 - w) (p.2 - w) w
-      rw [sub_add_cancel, sub_add_cancel, sub_sub_sub_cancel_right] at this
-      rw [hoverlap, lintegral_indicator_one measurableSet_Icc, this]
-    · exact ((hFm.comp (f := fun q : ℝ × ℝ × ℝ => (q.1, q.2.1)) (by fun_prop)).mul
-        (hFm.comp (f := fun q : ℝ × ℝ × ℝ => (q.1, q.2.2)) (by fun_prop))).aemeasurable
-  rw [← h1, ← h3]
-  exact sq_lintegral_le_mul_lintegral_sq_of_ae_support_subset (.of_forall h2) le_rfl
 
 /-- A lower bound `c |u|` for `‖x - y‖ |sin u|` below height `w` bounds the overlap kernel of width
 `w`, normalised and integrated over the directions, by `c⁻¹`. -/
@@ -291,8 +213,9 @@ private theorem inv_volume_cthickening_image_planeLineProj_le
   have hJ : μ.map (planeLineProj θ) (planeLineProj θ '' K)ᶜ = 0 := by
     rw [Measure.map_apply hm (hK.image (planeLineProj θ).continuous).measurableSet.compl]
     exact measure_mono_null (compl_subset_compl.2 (subset_preimage_image _ _)) hμ
-  have h := sq_ofReal_le_volume_cthickening_mul _ hJ hw
-  rw [Measure.map_prod_map _ _ hm hm, lintegral_map (by fun_prop) (by fun_prop)] at h
+  have h := sq_ofReal_mul_measure_univ_le_volume_cthickening_mul _ hJ w
+  rw [measure_univ, mul_one, Measure.map_prod_map _ _ hm hm,
+    lintegral_map (by fun_prop) (by fun_prop)] at h
   have hW : ENNReal.ofReal w ^ 2 ≠ 0 := by simp [hw]
   have hW' : ENNReal.ofReal w ^ 2 ≠ ∞ := by simp
   rw [mul_comm (ENNReal.ofReal w ^ 2)⁻¹, ← div_eq_mul_inv, ENNReal.le_div_iff_mul_le (.inl hW)
