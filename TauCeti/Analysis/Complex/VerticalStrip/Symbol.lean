@@ -88,16 +88,19 @@ def moderateSymbols (ι : Type*) [Fintype ι] : Subalgebra ℂ ((ι → ℂ) →
   carrier := {μ | Differentiable ℂ μ ∧ ∀ M : ℝ, ∃ r : ℝ, eVerticalStripSeminorm M r μ ≠ ∞}
   mul_mem' {μ ν} hμ hν := by
     simp only [Set.mem_ofPred_eq, eVerticalStripSeminorm_def,
-      exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth] at hμ hν ⊢
+      exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth, Set.domRestrict_eq,
+      Pi.mul_comp] at hμ hν ⊢
     exact ⟨hμ.1.mul hν.1, fun M ↦ (hμ.2 M).mul (hν.2 M) fun _ ↦ by positivity⟩
   add_mem' {μ ν} hμ hν := by
     simp only [Set.mem_ofPred_eq, eVerticalStripSeminorm_def,
-      exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth] at hμ hν ⊢
+      exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth, Set.domRestrict_eq,
+      Pi.add_comp] at hμ hν ⊢
     exact ⟨hμ.1.add hν.1, fun M ↦ (hμ.2 M).add (hν.2 M) fun _ ↦
       le_add_of_nonneg_right (norm_nonneg _)⟩
   algebraMap_mem' c := by
     simp only [Set.mem_ofPred_eq, eVerticalStripSeminorm_def,
-      exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth]
+      exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth, Set.domRestrict_eq,
+      Pi.algebraMap_def, Algebra.algebraMap_self, RingHom.id_apply, Function.comp_def]
     exact ⟨differentiable_const c, fun _ ↦ .const c⟩
 
 theorem mem_moderateSymbols_iff :
@@ -209,20 +212,9 @@ theorem differentiable_of_mem_rapidSymbols (hμ : μ ∈ rapidSymbols ι) : Diff
 particular natural exponents `r` suffice in the definition. -/
 theorem mem_rapidSymbols_iff_hasRapidVerticalDecay :
     μ ∈ rapidSymbols ι ↔ Differentiable ℂ μ ∧ HasRapidVerticalDecay μ := by
-  rw [hasRapidVerticalDecay_def]
-  refine and_congr_right fun _ ↦ ⟨fun h M r ↦ ?_, fun h M r ↦ ?_⟩
-  · refine ⟨(eVerticalStripSeminorm M r μ).toReal, fun z hz ↦ ?_⟩
-    rw [mul_comm, ← Real.rpow_natCast]
-    exact norm_mul_rpow_le_toReal_eVerticalStripSeminorm (h M r) hz
-  · -- The real exponent `r` is dominated by the natural exponent `⌈r⌉₊`.
-    obtain ⟨C, hC⟩ := h M ⌈r⌉₊
-    refine ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-      (eVerticalStripSeminorm_le_iff.2 fun z hz ↦ ENNReal.ofReal_le_ofReal (q := C) ?_)
-    calc ‖μ z‖ * (1 + ‖z‖) ^ r ≤ ‖μ z‖ * (1 + ‖z‖) ^ (⌈r⌉₊ : ℝ) := by
-          gcongr
-          · exact le_add_of_nonneg_right (norm_nonneg z)
-          · exact Nat.le_ceil r
-      _ ≤ C := by rw [Real.rpow_natCast, mul_comm]; exact hC z hz
+  simp only [mem_rapidSymbols_iff, eVerticalStripSeminorm_def,
+    forall_eWeightedSupSeminorm_ne_top_iff_hasRapidDecay, hasRapidDecay_iff,
+    hasRapidVerticalDecay_def, Subtype.forall, Set.domRestrict_apply, Set.mem_ofPred_eq]
 
 /-- Rapid symbols are moderate symbols. -/
 theorem rapidSymbols_le_moderateSymbols :
@@ -235,7 +227,8 @@ theorem mul_mem_rapidSymbols (hμ : μ ∈ moderateSymbols ι) (hν : ν ∈ rap
     μ * ν ∈ rapidSymbols ι := by
   simp only [mem_moderateSymbols_iff, mem_rapidSymbols_iff, eVerticalStripSeminorm_def,
     exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth,
-    forall_eWeightedSupSeminorm_ne_top_iff_hasRapidDecay] at hμ hν ⊢
+    forall_eWeightedSupSeminorm_ne_top_iff_hasRapidDecay, Set.domRestrict_eq,
+    Pi.mul_comp] at hμ hν ⊢
   exact ⟨hμ.1.mul hν.1, fun M ↦ (hμ.2 M).mul_hasRapidDecay (hν.2 M)⟩
 
 /-- **Translation.** Translating a rapid symbol gives a rapid symbol. -/

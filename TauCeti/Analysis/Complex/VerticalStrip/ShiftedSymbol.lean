@@ -138,16 +138,20 @@ def shiftedModerateSymbols (Θ : Set (Submodule ℝ (ι → ℝ) × Set (ι → 
     ∀ VY ∈ Θ, ∀ M : ℝ, ∃ r : ℝ, eWeightedSupSeminorm (shiftedStrip VY.1 VY.2 M) r μ ≠ ∞}
   mul_mem' {μ ν} hμ hν := by
     simp only [Set.mem_ofPred_eq,
-      exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth] at hμ hν ⊢
+      exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth, Set.domRestrict_eq,
+      Pi.mul_comp] at hμ hν ⊢
     exact ⟨hμ.1.mul hν.1, fun VY hVY M ↦
       (hμ.2 VY hVY M).mul (hν.2 VY hVY M) fun _ ↦ by positivity⟩
   add_mem' {μ ν} hμ hν := by
     simp only [Set.mem_ofPred_eq,
-      exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth] at hμ hν ⊢
+      exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth, Set.domRestrict_eq,
+      Pi.add_comp] at hμ hν ⊢
     exact ⟨hμ.1.add hν.1, fun VY hVY M ↦ (hμ.2 VY hVY M).add (hν.2 VY hVY M) fun _ ↦
       le_add_of_nonneg_right (norm_nonneg _)⟩
   algebraMap_mem' c := by
-    simp only [Set.mem_ofPred_eq, exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth]
+    simp only [Set.mem_ofPred_eq, exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth,
+      Set.domRestrict_eq, Pi.algebraMap_def, Algebra.algebraMap_self, RingHom.id_apply,
+      Function.comp_def]
     exact ⟨differentiable_const c, fun _ _ _ ↦ .const c⟩
 
 theorem mem_shiftedModerateSymbols_iff :
@@ -232,11 +236,13 @@ def shiftedRapidSymbols (Θ : Set (Submodule ℝ (ι → ℝ) × Set (ι → ℝ
   carrier := {μ | Differentiable ℂ μ ∧
     ∀ VY ∈ Θ, ∀ M r : ℝ, eWeightedSupSeminorm (shiftedStrip VY.1 VY.2 M) r μ ≠ ∞}
   add_mem' {μ ν} hμ hν := by
-    simp only [Set.mem_ofPred_eq, forall_eWeightedSupSeminorm_ne_top_iff_hasRapidDecay] at hμ hν ⊢
+    simp only [Set.mem_ofPred_eq, forall_eWeightedSupSeminorm_ne_top_iff_hasRapidDecay,
+      Set.domRestrict_eq, Pi.add_comp] at hμ hν ⊢
     exact ⟨hμ.1.add hν.1, fun VY hVY M ↦ (hμ.2 VY hVY M).add (hν.2 VY hVY M)⟩
   zero_mem' := ⟨differentiable_const 0, fun _ _ M r ↦ by simp⟩
   smul_mem' c μ hμ := by
-    simp only [Set.mem_ofPred_eq, forall_eWeightedSupSeminorm_ne_top_iff_hasRapidDecay] at hμ ⊢
+    simp only [Set.mem_ofPred_eq, forall_eWeightedSupSeminorm_ne_top_iff_hasRapidDecay,
+      Set.domRestrict_eq, Pi.smul_comp] at hμ ⊢
     exact ⟨hμ.1.const_smul c, fun VY hVY M ↦ (hμ.2 VY hVY M).const_smul c⟩
 
 theorem mem_shiftedRapidSymbols_iff :
@@ -267,7 +273,8 @@ theorem mul_mem_shiftedRapidSymbols (hμ : μ ∈ shiftedModerateSymbols Θ)
     μ * ν ∈ shiftedRapidSymbols Θ := by
   simp only [mem_shiftedModerateSymbols_iff, mem_shiftedRapidSymbols_iff,
     exists_eWeightedSupSeminorm_ne_top_iff_hasModerateGrowth,
-    forall_eWeightedSupSeminorm_ne_top_iff_hasRapidDecay] at hμ hν ⊢
+    forall_eWeightedSupSeminorm_ne_top_iff_hasRapidDecay, Set.domRestrict_eq,
+    Pi.mul_comp] at hμ hν ⊢
   exact ⟨hμ.1.mul hν.1, fun VY hVY M ↦ (hμ.2 VY hVY M).mul_hasRapidDecay (hν.2 VY hVY M)⟩
 
 /-- Enlarging `Θ` shrinks the rapid symbols. -/
