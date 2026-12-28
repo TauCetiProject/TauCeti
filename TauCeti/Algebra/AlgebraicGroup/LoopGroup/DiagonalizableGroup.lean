@@ -87,28 +87,14 @@ theorem ker_loopOrder :
       (AlgHom.mapValue (H := MonoidAlgebra k M)
         (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩)).range := by
   ext g
-  constructor
-  · intro h
-    rw [MonoidHom.mem_range, ← MonoidHom.mem_mrange,
-      AlgHom.mem_mrange_mapValue_iff HahnSeries.ofPowerSeries_injective]
-    intro x
-    rw [MonoidAlgebra.lift_unique g.ofConv x, Finsupp.sum]
-    refine Subalgebra.sum_mem _ fun m _ ↦ Subalgebra.smul_mem _ ?_ _
-    have hm : pointsMulEquiv (R := k) g m ∈ (LaurentSeries.unitOrderHom R).ker := by
-      rw [MonoidHom.mem_ker, LaurentSeries.unitOrderHom_apply, ← loopOrder_apply,
-        MonoidHom.mem_ker.1 h, one_apply]
-    rw [LaurentSeries.ker_unitOrderHom] at hm
-    obtain ⟨v, hv⟩ := hm
-    have hv' := congrArg Units.val hv
-    simp only [Units.coe_map, MonoidHom.coe_ofClass, pointsMulEquiv_apply,
-      charOfPoint_apply_coe] at hv'
-    exact ⟨v, by simpa [HahnSeries.coe_ofPowerSeriesAlg] using hv'⟩
-  · rintro ⟨p, rfl⟩
-    refine MonoidHom.mem_ker.2 (MonoidHom.ext fun m ↦ ?_)
-    rw [loopOrder_apply, ← LaurentSeries.unitOrderHom_apply,
-      pointsMulEquiv_mapValue_ofPowerSeriesAlg, one_apply, ← MonoidHom.mem_ker,
-      LaurentSeries.ker_unitOrderHom]
-    exact ⟨_, rfl⟩
+  rw [MonoidHom.mem_range, ← MonoidHom.mem_mrange,
+    mem_mrange_mapValue_iff_forall_pointsMulEquiv HahnSeries.ofPowerSeries_injective,
+    MonoidHom.mem_ker, MonoidHom.ext_iff]
+  refine forall_congr' fun m ↦ ?_
+  rw [loopOrder_apply, ← LaurentSeries.unitOrderHom_apply, one_apply, ← MonoidHom.mem_ker,
+    LaurentSeries.ker_unitOrderHom, MonoidHom.mem_range]
+  exact exists_congr fun a ↦ by
+    rw [Units.ext_iff, Units.coe_map, MonoidHom.coe_ofClass, HahnSeries.coe_ofPowerSeriesAlg]
 
 end Order
 
