@@ -12,11 +12,13 @@ import TauCeti.Algebra.Lie.Sl2.WeightString
 # The higher Serre relations in a Noetherian Lie algebra
 
 Let `C` be an integer matrix with diagonal entries `2`, and let `Hᵢ`, `Eᵢ`, `Fᵢ` be elements of a
-torsion-free Noetherian Lie algebra over a domain of characteristic zero with `[Hᵢ, Hⱼ] = 0`,
-`[Eᵢ, Fⱼ] = δᵢⱼ Hᵢ`, `[Hᵢ, Eⱼ] = Cᵢⱼ Eⱼ` and `[Hᵢ, Fⱼ] = -Cᵢⱼ Fⱼ`. Then the higher Serre relations
-`(ad Eᵢ)^(1 - Cᵢⱼ) Eⱼ = 0` and `(ad Fᵢ)^(1 - Cᵢⱼ) Fⱼ = 0`, `i ≠ j`, hold. Indeed, `Eⱼ` is a
-lowest-weight vector of weight `Cᵢⱼ` for the adjoint action of the `sl₂` spanned by `Eᵢ`, `Hᵢ` and
-`Fᵢ`.
+torsion-free Noetherian Lie algebra over a domain of characteristic zero with
+`[Eᵢ, Fⱼ] = δᵢⱼ Hᵢ`, `[Hᵢ, Eⱼ] = Cᵢⱼ Eⱼ` and `[Hᵢ, Fⱼ] = -Cᵢⱼ Fⱼ`. Then the `Hᵢ` commute, because
+`Hⱼ = [Eⱼ, Fⱼ]` and the weights of `Eⱼ` and `Fⱼ` for `Hᵢ` add up to zero. Moreover the higher Serre
+relations `(ad Eᵢ)^(1 + max(0, -Cᵢⱼ)) Eⱼ = 0` and `(ad Fᵢ)^(1 + max(0, -Cᵢⱼ)) Fⱼ = 0`, `i ≠ j`,
+hold. If `Hᵢ = 0`, then `Eᵢ = Fᵢ = 0`, and they are trivial. Otherwise `Eᵢ`, `Hᵢ` and `Fᵢ` span an
+`sl₂`, and `Eⱼ` is a lowest-weight vector of weight `Cᵢⱼ` for its adjoint action, or zero; so
+`Cᵢⱼ ≤ 0` if `Eⱼ ≠ 0`.
 
 This applies to operators on a finite-dimensional vector space, where the higher relations are the
 hard ones to check. For the generators of a `LieAlgebra.Basis` the relations are
@@ -24,7 +26,8 @@ hard ones to check. For the generators of a `LieAlgebra.Basis` the relations are
 
 ## Main results
 
-* `TauCeti.IsSerreSystem.of_isNoetherian`: the higher relations follow from the others.
+* `TauCeti.IsSerreSystem.of_isNoetherian`: the relations between the `Hᵢ`
+  and the higher relations follow from the others.
 
 ## References
 
@@ -38,13 +41,16 @@ namespace TauCeti
 variable {ι K L : Type*} [CommRing K] [IsDomain K] [CharZero K] [LieRing L] [LieAlgebra K L]
   [Module.IsTorsionFree K L] [IsNoetherian K L] {C : Matrix ι ι ℤ} {H E F : ι → L}
 
-/-- **In a torsion-free Noetherian Lie algebra over a domain of characteristic zero the higher Serre
-relations follow from the other ones**, if the matrix `C` has diagonal entries `2`. In particular
-this holds in a finite-dimensional Lie algebra over a field of characteristic zero. -/
-theorem IsSerreSystem.of_isNoetherian (hC : ∀ i, C i i = 2) (hHH : ∀ i j, ⁅H i, H j⁆ = 0)
+/-- **In a torsion-free Noetherian Lie algebra over a domain of characteristic zero the relations
+`[Hᵢ, Hⱼ] = 0` and the higher Serre relations follow from the other ones**, if the matrix `C` has
+diagonal entries `2`. In particular this holds in a finite-dimensional Lie algebra over a field of
+characteristic zero. -/
+theorem IsSerreSystem.of_isNoetherian (hC : ∀ i, C i i = 2)
     (hEF : ∀ i, ⁅E i, F i⁆ = H i) (hEF' : ∀ i j, i ≠ j → ⁅E i, F j⁆ = 0)
     (hHE : ∀ i j, ⁅H i, E j⁆ = C i j • E j) (hHF : ∀ i j, ⁅H i, F j⁆ = -(C i j • F j)) :
     IsSerreSystem K C H E F := by
+  have hHH (i j : ι) : ⁅H i, H j⁆ = 0 := by
+    rw [← hEF j, leibniz_lie, hHE, hHF, zsmul_lie, lie_neg, lie_zsmul, add_neg_cancel]
   have ht (i : ι) : IsSl2TripleOrZero (H i) (E i) (F i) :=
     ⟨hEF i, by rw [hHE, hC, ofNat_zsmul], by rw [hHF, hC, ofNat_zsmul]⟩
   -- The relation for one triple `(h, e, f)` and a vector `y` of weight `a` killed by `f`.
