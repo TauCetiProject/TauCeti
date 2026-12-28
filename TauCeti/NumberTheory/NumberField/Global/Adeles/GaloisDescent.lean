@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 import Mathlib.RingTheory.Flat.Basic
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.RepresentationTheory.GaloisDescent.Range
 
 /-!
@@ -165,14 +165,10 @@ theorem mem_range_algebraMap_iff_exists_finiteAdeleExtension_eq {x : L} :
     exact ⟨_, finiteAdeleExtension_algebraMap (𝓞 K) K (𝓞 L) L y⟩
   have h : a ⊗ₜ[K] (1 : L) = 1 ⊗ₜ x :=
     (finiteAdeleBaseChangeAlgEquiv K L).injective (by simp [ha])
-  let W : Submodule K L := LinearMap.range (Algebra.linearMap K L)
-  have hW : W.mkQ 1 = 0 := (Submodule.Quotient.mk_eq_zero W).2 ⟨1, by simp⟩
   have : Nontrivial (FiniteAdeleRing (𝓞 K) K) :=
     (FiniteAdeleRing.algebraMap_injective K (RingOfIntegers.not_isField K)).nontrivial
-  have hx : W.mkQ x = 0 :=
-    Module.FaithfullyFlat.tensorProduct_mk_injective (A := K) (B := FiniteAdeleRing (𝓞 K) K) _ <| by
-      simpa [hW] using (congrArg (LinearMap.lTensor _ W.mkQ) h).symm
-  simpa [W] using (Submodule.Quotient.mk_eq_zero W).1 hx
+  exact (LinearMap.one_tmul_mem_range_baseChange_iff (Algebra.linearMap K L) x).1
+    ⟨a ⊗ₜ 1, by simpa using h⟩
 
 variable [IsGalois K L]
 

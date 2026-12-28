@@ -14,6 +14,8 @@ public import TauCeti.Algebra.Group.Subgroup.Pointwise
 public import TauCeti.GroupTheory.DoubleCoset.Orbits
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.GroupTheory.DoubleCoset.Fiber
+import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.GroupTheory.QuotientGroup.Index
 
 /-!
 # Finiteness of the double-coset quotient
@@ -177,11 +179,11 @@ variable {G : Type*} [Group G]
 cosets of `H ⊔ K`, so they are finite in number when `H ⊔ K` has finite index. -/
 theorem finite_doubleCosetQuotient_of_finiteIndex_sup (H K : Subgroup G) [H.Normal]
     [(H ⊔ K).FiniteIndex] : Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) := by
-  refine .of_injective (β := G ⧸ (H ⊔ K)) (fun q ↦ QuotientGroup.mk q.out) fun p q h ↦ ?_
-  obtain ⟨x, hx, y, hy, hxy⟩ := mem_sup_of_normal_left.1 (QuotientGroup.eq.1 h)
-  rw [← DoubleCoset.out_eq' p, ← DoubleCoset.out_eq' q, DoubleCoset.eq]
-  refine ⟨p.out * x * p.out⁻¹, ‹H.Normal›.conj_mem x hx _, y, hy, ?_⟩
-  simp [inv_mul_eq_iff_eq_mul.1 hxy.symm, mul_assoc]
+  -- The projection `G → G ⧸ H` embeds `H \ G / K` into `⊥ \ (G ⧸ H) / K'`, `K'` the image of `K`.
+  have : (K.map (QuotientGroup.mk' H)).FiniteIndex :=
+    ⟨by rw [index_map_mk'_eq_index_sup, sup_comm]; exact FiniteIndex.index_ne_zero⟩
+  exact .of_injective _ <| DoubleCoset.quotientMap_injective (φ := QuotientGroup.mk' H) (H' := ⊥)
+    (by rw [MonoidHom.comap_bot, QuotientGroup.ker_mk']) rfl
 
 /-- Shrinking the right-hand level multiplies the double-coset count by at most `[K : J]`. -/
 theorem natCard_doubleCosetQuotient_le_mul_relIndex (Γ : Subgroup G)

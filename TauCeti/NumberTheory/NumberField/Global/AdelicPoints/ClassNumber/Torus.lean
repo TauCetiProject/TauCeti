@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.Group.Subgroup.Pi
 import TauCeti.GroupTheory.DoubleCoset.Finite
+import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.Index.Pi
 import TauCeti.GroupTheory.Index.Supremum
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GaloisDescent
@@ -237,11 +238,10 @@ private theorem finiteIndex_range_finiteDiagonal_sup_of_split [Coalgebra.IsCocom
   have hUV : (D ⊔ U).relIndex V ≠ 0 :=
     mt (Subgroup.relIndex_eq_zero_of_le_left le_sup_right)
       (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hU hV)
-  rw [← Subgroup.relIndex_sup_right] at hUV
-  have hle : D ⊔ V ≤ V ⊔ (D ⊔ U) := sup_le (le_sup_left.trans le_sup_right) le_sup_left
+  rw [← Subgroup.relIndex_sup_left_of_le (N := D) le_sup_left] at hUV
   refine ⟨?_⟩
   rw [← Subgroup.relIndex_top_right] at hDV ⊢
-  exact Subgroup.relIndex_ne_zero_trans (mt (Subgroup.relIndex_eq_zero_of_le_right hle) hUV) hDV
+  exact Subgroup.relIndex_ne_zero_trans hUV hDV
 
 end Split
 

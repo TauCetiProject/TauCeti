@@ -44,6 +44,8 @@ the one that comes from the `L`-algebra structure.
   closed embedding.
 * `TauCeti.AdelicPoints.finiteAdelicPointsExtension_finiteDiagonal`: the extension map is compatible
   with the diagonals.
+* `TauCeti.AdelicPoints.finiteAdelicPointsGaloisAction_finiteAdelicPointsExtension`: the
+  automorphisms of `L / F` fix the points that come from `G(𝔸_{F,f})`.
 * `TauCeti.AdelicPoints.mem_mrange_finiteAdelicPointsExtension_iff`: for `L / F` Galois, a point of
   `G(𝔸_{L,f})` comes from `G(𝔸_{F,f})` if and only if it is fixed by the Galois group.
 * `TauCeti.AdelicPoints.mrange_finiteDiagonal_eq_comap`: a point of `G(𝔸_{F,f})` is rational if and
@@ -80,13 +82,6 @@ section
 
 variable [Algebra R B] [Algebra.IsIntegral R B] [Algebra R L] [IsScalarTower R F L]
   [IsScalarTower R B L]
-
-/-- The extension map of finite adeles as a homomorphism of `F`-algebras. -/
-private noncomputable def finiteAdeleExtensionAlgHom :
-    FiniteAdeleRing R F →ₐ[F] FiniteAdeleRing B L where
-  toRingHom := finiteAdeleExtension R F B L
-  commutes' x := (finiteAdeleExtension_algebraMap R F B L x).trans
-    (IsScalarTower.algebraMap_apply F L (FiniteAdeleRing B L) x).symm
 
 /-- The extension map `G(𝔸_{F,f}) → G(𝔸_{L,f})`, which composes a point with the extension map
 `𝔸_{F,f} → 𝔸_{L,f}` of finite adeles. -/
@@ -126,12 +121,19 @@ theorem mapDomain_finiteDiagonalOver (φ : H →ₐc[F] H') (g : WithConv (H' �
 variable [Algebra R B] [Algebra.IsIntegral R B] [Algebra R L] [IsScalarTower R F L]
   [IsScalarTower R B L]
 
+/-- The extension map `G(𝔸_{F,f}) → G(𝔸_{L,f})` is change of coefficients along
+`𝔸_{F,f} → 𝔸_{L,f}`. -/
+theorem finiteAdelicPointsExtension_def :
+    finiteAdelicPointsExtension R F B L H =
+      AlgHom.mapValue (finiteAdeleExtensionAlgHom R F B L) :=
+  (rfl)
+
 /-- On coordinates, the extension map of points is the extension map of finite adeles. -/
 @[simp]
 theorem finiteAdelicPointsExtension_apply_apply (x : FiniteAdelicPoints R F H) (h : H) :
     (finiteAdelicPointsExtension R F B L H x).ofConv h =
       finiteAdeleExtension R F B L (x.ofConv h) := by
-  simp [finiteAdelicPointsExtension, finiteAdeleExtensionAlgHom]
+  simp [finiteAdelicPointsExtension]
 
 /-- The extension map `G(𝔸_{F,f}) → G(𝔸_{L,f})` is natural in `G`. -/
 theorem mapDomain_finiteAdelicPointsExtension (φ : H →ₐc[F] H') (x : FiniteAdelicPoints R F H') :
@@ -143,7 +145,8 @@ variable (R F B L H) in
 /-- The extension map `G(𝔸_{F,f}) → G(𝔸_{L,f})` is a closed embedding. -/
 theorem isClosedEmbedding_finiteAdelicPointsExtension :
     IsClosedEmbedding (finiteAdelicPointsExtension R F B L H) :=
-  AlgHom.isClosedEmbedding_mapValue (isClosedEmbedding_finiteAdeleExtension R F B L)
+  AlgHom.isClosedEmbedding_mapValue <| by
+    simpa using isClosedEmbedding_finiteAdeleExtension R F B L
 
 /-- The two maps `G(F) → G(𝔸_{F,f}) → G(𝔸_{L,f})` and `G(F) → G(L) → G(𝔸_{L,f})` agree. -/
 theorem finiteAdelicPointsExtension_finiteDiagonal (g : WithConv (H →ₐ[F] F)) :
@@ -205,6 +208,16 @@ theorem finiteAdelicPointsGaloisAction_finiteDiagonalOver (s : L ≃ₐ[F] L)
 
 variable [NumberField F]
 
+/-- Every automorphism of `L / F` fixes the points of `G(𝔸_{L,f})` that come from `G(𝔸_{F,f})`. The
+extension `L / F` need not be Galois. -/
+@[simp]
+theorem finiteAdelicPointsGaloisAction_finiteAdelicPointsExtension (s : L ≃ₐ[F] L)
+    (x : FiniteAdelicPoints (𝓞 F) F H) :
+    finiteAdelicPointsGaloisAction F L H s (finiteAdelicPointsExtension (𝓞 F) F (𝓞 L) L H x) =
+      finiteAdelicPointsExtension (𝓞 F) F (𝓞 L) L H x := by
+  ext h
+  simp [finiteAdeleGaloisAction_finiteAdeleExtension]
+
 /-- A point of `G(𝔸_{F,f})` is rational if and only if it is rational over `L`. The extension
 `L / F` need not be Galois. -/
 theorem mrange_finiteDiagonal_eq_comap :
@@ -228,9 +241,10 @@ variable [IsGalois F L]
 theorem mem_mrange_finiteAdelicPointsExtension_iff {x : FiniteAdelicPointsOver F (𝓞 L) L H} :
     x ∈ MonoidHom.mrange (finiteAdelicPointsExtension (𝓞 F) F (𝓞 L) L H) ↔
       ∀ s, finiteAdelicPointsGaloisAction F L H s x = x := by
-  rw [finiteAdelicPointsExtension,
-    AlgHom.mem_mrange_mapValue_iff (finiteAdeleExtension_injective (𝓞 F) F (𝓞 L) L)]
-  refine (forall_congr' fun h ↦ mem_range_finiteAdeleExtension_iff F L).trans ?_
+  rw [finiteAdelicPointsExtension_def, AlgHom.mem_mrange_mapValue_iff <| by
+    simpa using finiteAdeleExtension_injective (𝓞 F) F (𝓞 L) L]
+  simp only [AlgHom.mem_range, coe_finiteAdeleExtensionAlgHom, ← RingHom.mem_range,
+    mem_range_finiteAdeleExtension_iff]
   rw [forall_comm]
   refine forall_congr' fun s ↦ ?_
   rw [← WithConv.ofConv_injective.eq_iff, AlgHom.ext_iff]

@@ -34,6 +34,8 @@ instance under base change and norm.
 * `IsDedekindDomain.isClosedEmbedding_finiteAdeleExtension`: it is a closed embedding.
 * `IsDedekindDomain.finiteAdeleExtension_algebraMap`: it extends `K → L` along the diagonal
   embeddings.
+* `IsDedekindDomain.finiteAdeleExtensionAlgHom`: the extension map as a homomorphism of
+  `K`-algebras.
 * `IsDedekindDomain.eq_finiteAdeleExtension_of_continuous`: it is the only continuous ring
   homomorphism with that property, because `K` is dense in its finite adeles.
 * `IsDedekindDomain.finiteAdeleExtension_comp`,
@@ -130,6 +132,22 @@ theorem finiteAdeleExtension_algebraMap (x : K) :
   ext w
   rw [finiteAdeleExtension_apply, FiniteAdeleRing.algebraMap_apply,
     FiniteAdeleRing.algebraMap_apply, HeightOneSpectrum.adicCompletionExtension_coe]
+
+/-- The extension map of finite adele rings as a homomorphism of `K`-algebras. The `K`-algebra
+structure on the finite adeles of `L` is an instance argument, and `IsScalarTower K L _` says that
+it is the one that comes from the `L`-algebra structure. -/
+noncomputable def finiteAdeleExtensionAlgHom [Algebra K (FiniteAdeleRing B L)]
+    [IsScalarTower K L (FiniteAdeleRing B L)] : FiniteAdeleRing R K →ₐ[K] FiniteAdeleRing B L where
+  toRingHom := finiteAdeleExtension R K B L
+  commutes' x := (finiteAdeleExtension_algebraMap R K B L x).trans
+    (IsScalarTower.algebraMap_apply K L (FiniteAdeleRing B L) x).symm
+
+/-- The underlying map of `finiteAdeleExtensionAlgHom` is the extension map. -/
+@[simp]
+theorem coe_finiteAdeleExtensionAlgHom [Algebra K (FiniteAdeleRing B L)]
+    [IsScalarTower K L (FiniteAdeleRing B L)] :
+    ⇑(finiteAdeleExtensionAlgHom R K B L) = finiteAdeleExtension R K B L :=
+  (rfl)
 
 /-- The extension map of finite adele rings is injective. -/
 theorem finiteAdeleExtension_injective : Function.Injective (finiteAdeleExtension R K B L) := by
