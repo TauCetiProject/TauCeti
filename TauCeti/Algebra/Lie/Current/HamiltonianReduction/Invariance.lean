@@ -95,7 +95,8 @@ theorem mem_levelIdeal_iff_forall_evalConnection_eq_zero (hκb : Function.Biject
   let _ : TopologicalSpace K := ⊥
   have : DiscreteTopology K := ⟨rfl⟩
   obtain ⟨A', hA'⟩ := (evalConnection_bijective b hκb).2
-    ⟨(evalConnection b κ A).comp ρ, (continuous_evalConnection b κ A).comp (continuous_constraintShift ..)⟩
+    ⟨(evalConnection b κ A).comp ρ,
+      (continuous_evalConnection b κ A).comp (continuous_constraintShift ..)⟩
   have hA' : evalConnection b κ A' = (evalConnection b κ A).comp ρ := Subtype.ext_iff.1 hA'
   rw [map_zero, ← AlgHom.comp_apply, ← hA']
   refine hg A' (mem_levelSet_iff_forall_coeff.2 fun j y hy ↦ ?_)

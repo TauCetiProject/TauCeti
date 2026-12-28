@@ -185,13 +185,17 @@ theorem isPoissonHom_hamiltonianMap_killingCartanProjection_comp_val_normalizer
     negativeNilradical_map_neg H b ▸ (isCompl_negativeNilradical_borelSubalgebra H b').codisjoint
   have hlie {x y : 𝔤} (hx : x ∈ borelSubalgebra H b') (hy : y ∈ borelSubalgebra H b') :=
     lie_mem_positiveNilradical_of_mem_borelSubalgebra_of_mem_borelSubalgebra H b' hx hy
+  have hf' : f ∈ positiveNilradical H b' := by
+    rw [positiveNilradical_map_neg]
+    exact b.eigenspace_ad_twoWeylVector_flip_two_mul_le_negativeNilradical (k := -1) (by decide)
+      (by simpa using hf)
   refine isPoissonHom_hamiltonianMap_comp_val_normalizer c a f hκ hκs _ _ hcod
     (isCoisotropic_levelIdeal_positiveNilradical b c hκ hκs
       (LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer _ le_rfl (by simpa using hf)))
     (fun x hx ↦ killingCartanProjection_eq_zero_of_mem_positiveNilradical b hx)
     (fun x hx y hy ↦ ?_) (fun x hx y hy ↦ ?_)
-    fun x hx y hy ↦ hκ.apply_eq_zero_of_mem_eigenspace_twoWeylVector_flip b (k := -1) (by decide)
-      (by simpa using hf) (positiveNilradical_map_neg H b ▸ hlie hx hy)
+    fun x hx y hy ↦ hκ.apply_eq_zero_of_mem_positiveNilradical_of_mem_borelSubalgebra b' hf'
+      ((borelSubalgebra H b').lie_mem hx hy)
   · rw [killingCartanProjection_eq_zero_of_mem_positiveNilradical b' (hlie hx hy)]
     exact (trivial_lie_zero H H _ _).symm
   · rw [borelSubalgebra_toSubmodule] at hx
