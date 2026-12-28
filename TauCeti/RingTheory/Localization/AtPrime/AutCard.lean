@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
-public import Mathlib.SetTheory.Cardinal.Finite
-import Mathlib.RingTheory.Localization.Module
 import TauCeti.Algebra.Module.Equiv.AutCongr
 
 /-!

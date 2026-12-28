@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.RingTheory.DedekindDomain.HallIdentity
 import Mathlib.RingTheory.Ideal.Int
-import Mathlib.RingTheory.Int.Basic
 import TauCeti.FieldTheory.GaloisGroups.FactorDegrees
 import TauCeti.RingTheory.Polynomial.HallIdentity
 

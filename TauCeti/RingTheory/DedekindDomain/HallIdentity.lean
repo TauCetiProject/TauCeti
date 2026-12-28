@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.RingTheory.QCalculus.Series
 import Mathlib.RingTheory.DedekindDomain.Dvr
 import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Mass
+import TauCeti.RingTheory.Ideal.Quotient.Pi
 import TauCeti.RingTheory.Localization.AtPrime.AutCard
 
 /-!
@@ -114,14 +115,6 @@ end Ideal
 
 namespace Irreducible
 
-/-- The modules `∏ i, R ⧸ (f ^ e i)` and `∏ i, R ⧸ (f) ^ e i` have the same automorphisms. -/
-private theorem natCard_linearEquiv_pi_quotient_span_pow {R : Type*} [CommRing R] (f : R)
-    {ι : Type*} (e : ι → ℕ) :
-    Nat.card ((Π i, R ⧸ Ideal.span {f ^ e i}) ≃ₗ[R] Π i, R ⧸ Ideal.span {f ^ e i}) =
-      Nat.card ((Π i, R ⧸ Ideal.span {f} ^ e i) ≃ₗ[R] Π i, R ⧸ Ideal.span {f} ^ e i) :=
-  congrArg (fun I : ι → Ideal R ↦ Nat.card ((Π i, R ⧸ I i) ≃ₗ[R] Π i, R ⧸ I i)) <|
-    funext fun i ↦ (Ideal.span_singleton_pow f (e i)).symm
-
 variable {R : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R] {f : R}
   [Finite (R ⧸ Ideal.span {f})]
 
@@ -135,7 +128,7 @@ theorem sum_inv_natCard_linearEquiv (hf : Irreducible f) (n : ℕ) :
       (Nat.card (R ⧸ Ideal.span {f}) : ℚ) ^ n.choose 2 /
         ∏ i ∈ range n, ((Nat.card (R ⧸ Ideal.span {f}) : ℚ) ^ (i + 1) - 1) := by
   have : (Ideal.span {f}).IsPrime := (Ideal.span_singleton_prime hf.ne_zero).mpr hf.prime
-  simp only [natCard_linearEquiv_pi_quotient_span_pow]
+  simp only [Ideal.natCard_linearEquiv_pi_quotient_span_pow]
   exact (Ideal.span {f}).sum_inv_natCard_linearEquiv
     (Ideal.span_singleton_eq_bot.not.mpr hf.ne_zero) n
 
@@ -150,7 +143,7 @@ theorem mk_sum_inv_natCard_linearEquiv (hf : Irreducible f) :
       PowerSeries.rescale (Nat.card (R ⧸ Ideal.span {f}) : ℚ)⁻¹
         (qPochhammerInvSeries (Nat.card (R ⧸ Ideal.span {f}) : ℚ)⁻¹) := by
   have : (Ideal.span {f}).IsPrime := (Ideal.span_singleton_prime hf.ne_zero).mpr hf.prime
-  simp only [natCard_linearEquiv_pi_quotient_span_pow]
+  simp only [Ideal.natCard_linearEquiv_pi_quotient_span_pow]
   exact (Ideal.span {f}).mk_sum_inv_natCard_linearEquiv
     (Ideal.span_singleton_eq_bot.not.mpr hf.ne_zero)
 
