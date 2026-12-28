@@ -23,11 +23,12 @@ and `β y` (`ModuleCat.torOneMk`), in the summand `(p, q)`. No finiteness is ass
 of `X` and `Y`.
 
 By `TopCat.exact_singularHomologyBocksteinOfRegular_lsmul` every pair of `r`-torsion classes is of
-the form `β x`, `β y`, so this describes all elements `⟨u, r, v⟩` for homology classes by Bocksteins.
-If `u ∈ Hₚ(X; k)` and `v ∈ H_q(Y; k)` have annihilators `(ϖ ^ i)` and `(ϖ ^ j)`, for a regular
-element `ϖ`, then with `d = min i j` the classes `ϖ ^ (i - d) • u` and `ϖ ^ (j - d) • v` are killed
-by `ϖ ^ d`. If they are the Bocksteins `β_d x` and `β_d y` of `ϖ ^ d`, then `β_d (x × y)` maps to
-the image of a generator of `Tor₁(⟨u⟩, ⟨v⟩) ≅ k/ϖ ^ d` under the inclusions of `⟨u⟩` and `⟨v⟩`.
+the form `β x`, `β y`, so this describes all elements `⟨u, r, v⟩` for homology classes by
+Bocksteins. If `u ∈ Hₚ(X; k)` and `v ∈ H_q(Y; k)` have annihilators `(ϖ ^ i)` and `(ϖ ^ j)`, for a
+regular element `ϖ`, then with `d = min i j` the classes `ϖ ^ (i - d) • u` and `ϖ ^ (j - d) • v` are
+killed by `ϖ ^ d`. If they are the Bocksteins `β_d x` and `β_d y` of `ϖ ^ d`, then `β_d (x × y)`
+maps to the image of a generator of `Tor₁(⟨u⟩, ⟨v⟩) ≅ k/ϖ ^ d` under the inclusions of `⟨u⟩` and
+`⟨v⟩`.
 
 ## Main results
 
