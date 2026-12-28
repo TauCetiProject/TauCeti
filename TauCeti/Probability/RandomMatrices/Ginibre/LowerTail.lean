@@ -75,7 +75,8 @@ theorem singularValues_toMatrix_lower_tail_of_fintype {I J : Type*} [Fintype I] 
       rw [LinearMap.minimalStretch_def, finrank_euclideanSpace]
     refine Set.ofPred_subset_ofPred.mpr fun x hx ↦ ?_
     rw [map_smul, hmin, LinearMap.minimalStretch_smul, norm_inv, norm_of_nonneg hroot.le,
-      inv_mul_le_iff₀ hroot, Real.sqrt_div (Nat.cast_nonneg (card J)), mul_sub, mul_sub, mul_one,
+      inv_mul_le_iff₀ hroot] at hx
+    simp only [Real.sqrt_div (Nat.cast_nonneg (card J)), mul_sub, mul_one,
       mul_div_cancel₀ _ hroot.ne'] at hx
     simp only [Pi.neg_apply, neg_sub]
     linarith [sqrt_sub_sqrt_le_integral_minimalStretch (m := I) (n := J)]
