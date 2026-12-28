@@ -41,6 +41,8 @@ that do not see rotations into statements about independent numbers.
 
 * `MeasureTheory.Measure.sizeConditionedLaw_singleton`: its mass at a tree.
 * `MeasureTheory.Measure.ae_size_eq_sizeConditionedLaw`: almost every tree has `n` vertices.
+* `MeasureTheory.Measure.sizeConditionedLaw_eq_zero_of_not_modEq`: it is zero unless `n ≡ 1` modulo
+  the span of the offspring law.
 * `MeasureTheory.Measure.map_mirror_sizeConditionedLaw`: invariance under mirroring.
 * `MeasureTheory.Measure.map_toLocallyFinite_sizeConditionedLaw`: it is the law of the BGW tree
   conditioned to have `n` vertices (Janson, (2.6)).
@@ -137,6 +139,14 @@ theorem sizeConditionedLaw_eq_zero_of_apply_singleton_zero_eq_zero {ν : Measure
     (h0 : ν {0} = 0) (n : ℕ) : ν.sizeConditionedLaw n = 0 := by
   rw [sizeConditionedLaw_def, TauCeti.PlaneTree.simplyGeneratedLaw_eq_zero_iff]
   exact .inl (TauCeti.PlaneTree.partitionFunction_eq_zero_of_apply_zero_eq_zero h0 n)
+
+/-- If `n` is not congruent to `1` modulo the span of `ν`, then no tree with `n` vertices has
+positive weight, and the size-conditioned law at size `n` is zero. -/
+theorem sizeConditionedLaw_eq_zero_of_not_modEq {ν : Measure ℕ} {n : ℕ}
+    (h : ¬ n ≡ 1 [MOD ν.offspringSpan]) : ν.sizeConditionedLaw n = 0 := by
+  rw [sizeConditionedLaw_def, TauCeti.PlaneTree.simplyGeneratedLaw_eq_zero_iff]
+  exact .inl (not_imp_comm.1 (TauCeti.PlaneTree.modEq_one_of_partitionFunction_ne_zero
+    fun _ ↦ offspringSpan_dvd) h)
 
 /-- Every size-conditioned law is invariant under mirroring. -/
 @[simp] theorem map_mirror_sizeConditionedLaw (ν : Measure ℕ) (n : ℕ) :

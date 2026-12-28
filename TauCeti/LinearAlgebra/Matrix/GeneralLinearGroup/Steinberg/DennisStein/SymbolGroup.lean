@@ -9,6 +9,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.DennisSt
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumoto.Isomorphism
 public import TauCeti.RingTheory.DennisStein.SymbolGroup
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Semilocal
+
 /-!
 # The Dennis–Stein presentation of `K₂` of a field
 
@@ -35,8 +37,8 @@ is presented by the Dennis–Stein symbols and the relations D1–D3.
 
 ## References
 
-* R. K. Dennis, M. R. Stein, *K₂ of radical ideals and semi-local rings*, in *Algebraic K-theory
-  II*, Lecture Notes in Math. 342 (1973), §1.
+* R. K. Dennis, M. R. Stein, *K₂ of radical ideals and semi-local rings revisited*, in *Algebraic
+  K-theory II*, Lecture Notes in Math. 342 (1973), §1.
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
   Mathematics 145 (2013), Chapter III, Theorems 5.11.1 and 6.1.
 -/

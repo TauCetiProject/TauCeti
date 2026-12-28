@@ -178,12 +178,10 @@ theorem finiteType_coinvariants (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k 
     (fun a ↦ Subcomodule.exists_finite_subcomodule_mem (R := k) (C := H) a) s.finite_toSet
   have : Module.Finite k V := hVfin
   -- `Sym V` maps onto `A`, equivariantly.
-  let φ := SymmetricAlgebra.lift (SMulMemClass.subtype V)
-  have hlin : (liftSubcomoduleHom V).toLinearMap = φ.toLinearMap :=
-    LinearMap.ext (liftSubcomoduleHom_apply V)
+  let φ := SymmetricAlgebra.lift V.subtype.toLinearMap
   have hφ (x : SymmetricAlgebra k V) : Comodule.coact (R := k) (C := H) (φ x) =
       Algebra.TensorProduct.map φ (AlgHom.id k H) (Comodule.coact (R := k) (C := H) x) :=
-    coact_apply_of_toLinearMap_eq hlin x
+    coact_lift V.subtype x
   have hrange : φ.range = ⊤ := by
     rw [eq_top_iff, ← hs, Algebra.adjoin_le_iff]
     intro a ha

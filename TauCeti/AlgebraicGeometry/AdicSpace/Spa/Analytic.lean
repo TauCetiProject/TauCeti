@@ -399,7 +399,7 @@ theorem existsUnique_specializes_isRankLeOne [IsHuberRing A] {Aplus : Subring A}
   have hzx := (subtype_specializes_iff _ _).mp hz.1
   have hzs := IsContinuous.supp_eq_of_specializes
     ((mem_spa_iff Aplus z.val).mp z.property).1 hx hzx
-  exact Subtype.ext (eq_of_specializes_of_isRankLeOne_of_supp_eq hzx
+  exact Subtype.ext (hzx.eq_of_specializes_of_isRankLeOne_of_supp_eq
     ((subtype_specializes_iff _ _).mp hy) hzs hs hz.2 hr
     (notMem_range_trivialSection_of_supp_eq ((mem_spa_iff Aplus z.val).mp z.property).1 hx hzs)
     (notMem_range_trivialSection_of_supp_eq ((mem_spa_iff Aplus y.val).mp y.property).1 hx hs))

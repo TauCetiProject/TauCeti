@@ -213,7 +213,7 @@ theorem exists_lift_of_isRankLeOne (φ : A →+* B) {u : Spv B}
     rw [← hcomap, supp_comap, supp_comap, hsupp']
   have hcnt : c ∉ Set.range trivialSection :=
     comap_notMem_range_trivialSection φ hspec hsupp' hua1 htriv' huh0 hcofU
-  exact eq_of_specializes_of_isRankLeOne_of_supp_eq hc hw hcsupp hsupp
+  exact hc.eq_of_specializes_of_isRankLeOne_of_supp_eq hw hcsupp hsupp
     (isRankLeOne_comap φ hrank') hrank hcnt hnt
 
 end Lift

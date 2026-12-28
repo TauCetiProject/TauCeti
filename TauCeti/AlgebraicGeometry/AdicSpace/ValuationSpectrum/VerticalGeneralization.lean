@@ -25,7 +25,7 @@ of `x₀`. The trivial valuation of the support is always a vertical generizatio
 has no nontrivial vertical generization other than itself
 (`TauCeti.ValuationSpectrum.eq_of_specializes_of_isRankLeOne`), by the archimedean property of
 its value group. So a point has at most one nontrivial vertical generization of rank at most one
-(`TauCeti.ValuationSpectrum.eq_of_specializes_of_isRankLeOne_of_supp_eq`).
+(`Specializes.eq_of_specializes_of_isRankLeOne_of_supp_eq`).
 These are the facts behind Gleason's olivine spectrum, whose points pair a point of an adic
 spectrum with a vertical generization of rank at most one.
 
@@ -244,7 +244,7 @@ theorem eq_of_specializes_of_isRankLeOne (h : a ⤳ v) (hsupp : a.supp = v.supp)
   exact hxy.not_ge (le_of_mul_le_mul_left hle' (pow_pos (pos_iff_ne_zero.mpr hg) n))
 
 /-- Two nontrivial vertical generizations of rank at most one of the same point coincide. -/
-theorem eq_of_specializes_of_isRankLeOne_of_supp_eq (ha : a ⤳ v) (ha' : a' ⤳ v)
+theorem _root_.Specializes.eq_of_specializes_of_isRankLeOne_of_supp_eq (ha : a ⤳ v) (ha' : a' ⤳ v)
     (hsupp : a.supp = v.supp) (hsupp' : a'.supp = v.supp)
     (hr : @ValuativeRel.IsRankLeOne A _ a.toValuativeRel)
     (hr' : @ValuativeRel.IsRankLeOne A _ a'.toValuativeRel)

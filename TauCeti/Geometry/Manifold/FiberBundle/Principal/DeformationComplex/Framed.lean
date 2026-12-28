@@ -353,7 +353,7 @@ include hF in
 connected base and for finite-dimensional `H¹_A(B; ad P)`: `dim T_fr + dim H⁰_A = dim H¹_A + dim 𝔤`,
 where `H⁰_A` is the space of parallel sections of the adjoint bundle. So
 `dim T_fr = dim H¹_A + dim 𝔤 - dim H⁰_A`. -/
-theorem finrank_add_finrank_ker_adCovariantDeriv_eq [PreconnectedSpace B] [T2Space G]
+theorem finrank_add_finrank_ker_adCovariantDeriv_eq [PreconnectedSpace B]
     [FiniteDimensional ℝ (adCohomologyOne hβ hA)] :
     Module.finrank ℝ (adFramedDeformationSpace hβ hA x₀) +
         Module.finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) =

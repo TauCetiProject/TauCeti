@@ -51,7 +51,13 @@ Mathlib's; the contractability input is the API in
 `TauCeti.Probability.Exchangeability.Contractability` and
 `TauCeti.Probability.Exchangeability.L2.Covariance`.
 
-The main result is `TauCeti.Probability.Contractable.integral_sq_blockAverage_sub_of_disjoint`.
+For blocks that may overlap, the covariance of the two averages is at least `c`
+(`TauCeti.Probability.Contractable.covariance_le_covariance_blockAverage`), so for injective
+selections the disjoint distance is still an upper bound
+(`TauCeti.Probability.Contractable.integral_sq_blockAverage_sub_le`).
+
+The main results are `TauCeti.Probability.Contractable.integral_sq_blockAverage_sub_of_disjoint`
+and `TauCeti.Probability.Contractable.integral_sq_blockAverage_sub_le`.
 -/
 
 public section
@@ -158,6 +164,28 @@ theorem Contractable.variance_blockAverage_sub_of_disjoint [IsFiniteMeasure μ]
     hX.covariance_blockAverage_of_disjoint hX_L2 hn hm hdisj]
   ring
 
+/-- Two nonempty block averages of a contractable `L²` sequence share their mean, so the integral
+of their squared difference is the variance of the difference. -/
+private theorem integral_sq_blockAverage_sub_eq_variance [IsFiniteMeasure μ]
+    (hX : Contractable μ X) (hX_L2 : ∀ n, MemLp (X n) 2 μ) {n m : ℕ} (hn : 0 < n) (hm : 0 < m)
+    (k : Fin n → ℕ) (k' : Fin m → ℕ) :
+    ∫ ω, (blockAverage X k ω - blockAverage X k' ω) ^ 2 ∂μ
+      = Var[blockAverage X k - blockAverage X k'; μ] := by
+  have hmean : μ[blockAverage X k - blockAverage X k'] = 0 := by
+    simp only [Pi.sub_apply]
+    rw [integral_sub ((memLp_blockAverage k fun i => hX_L2 (k i)).integrable one_le_two)
+      ((memLp_blockAverage k' fun i => hX_L2 (k' i)).integrable one_le_two),
+      hX.integral_blockAverage ((hX_L2 0).integrable one_le_two) hn
+        (fun i => (hX_L2 (k i)).integrable one_le_two),
+      hX.integral_blockAverage ((hX_L2 0).integrable one_le_two) hm
+        (fun i => (hX_L2 (k' i)).integrable one_le_two),
+      sub_self]
+  have hae : AEMeasurable (blockAverage X k - blockAverage X k') μ :=
+    ((memLp_blockAverage k fun i => hX_L2 (k i)).sub
+      (memLp_blockAverage k' fun i => hX_L2 (k' i))).aestronglyMeasurable.aemeasurable
+  rw [variance_of_integral_eq_zero hae hmean]
+  simp [Pi.sub_apply]
+
 /-- **The two-window L² distance for block averages.** Since two disjoint block averages of a
 contractable process share the common mean `μ[X 0]`, the two-window variance bound is the
 squared `L²` distance between them:
@@ -172,21 +200,51 @@ theorem Contractable.integral_sq_blockAverage_sub_of_disjoint [IsFiniteMeasure �
     (hk : Function.Injective k) (hk' : Function.Injective k') (hdisj : ∀ i j, k i ≠ k' j) :
     ∫ ω, (blockAverage X k ω - blockAverage X k' ω) ^ 2 ∂μ
       = (Var[X 0; μ] - cov[X 0, X 1; μ]) / n + (Var[X 0; μ] - cov[X 0, X 1; μ]) / m := by
-  have hmean : μ[blockAverage X k - blockAverage X k'] = 0 := by
-    simp only [Pi.sub_apply]
-    rw [integral_sub ((memLp_blockAverage k fun i => hX_L2 (k i)).integrable one_le_two)
-      ((memLp_blockAverage k' fun i => hX_L2 (k' i)).integrable one_le_two),
-      hX.integral_blockAverage ((hX_L2 0).integrable one_le_two) hn
-        (fun i => (hX_L2 (k i)).integrable one_le_two),
-      hX.integral_blockAverage ((hX_L2 0).integrable one_le_two) hm
-        (fun i => (hX_L2 (k' i)).integrable one_le_two),
-      sub_self]
-  have hae : AEMeasurable (blockAverage X k - blockAverage X k') μ :=
-    ((memLp_blockAverage k fun i => hX_L2 (k i)).sub
-      (memLp_blockAverage k' fun i => hX_L2 (k' i))).aestronglyMeasurable.aemeasurable
-  rw [← hX.variance_blockAverage_sub_of_disjoint hX_L2 hn hm hk hk' hdisj,
-    variance_of_integral_eq_zero hae hmean]
-  simp [Pi.sub_apply]
+  rw [integral_sq_blockAverage_sub_eq_variance hX hX_L2 hn hm,
+    hX.variance_blockAverage_sub_of_disjoint hX_L2 hn hm hk hk' hdisj]
+
+/-- **The covariance of two block averages of a contractable L² sequence is at least
+`cov[X 0, X 1]`.** The selections are arbitrary: they may repeat indices and overlap each other,
+since a shared coordinate contributes the variance, which is no smaller. -/
+theorem Contractable.covariance_le_covariance_blockAverage [IsFiniteMeasure μ]
+    (hX : Contractable μ X) (hX_L2 : ∀ n, MemLp (X n) 2 μ) {n m : ℕ} (hn : 0 < n) (hm : 0 < m)
+    (k : Fin n → ℕ) (k' : Fin m → ℕ) :
+    cov[X 0, X 1; μ] ≤ cov[blockAverage X k, blockAverage X k'; μ] := by
+  have hmeas : ∀ p, AEMeasurable (X p) μ := fun p => (hX_L2 p).aestronglyMeasurable.aemeasurable
+  have hle (i : Fin n) (j : Fin m) : cov[X 0, X 1; μ] ≤ cov[X (k i), X (k' j); μ] := by
+    obtain h | h := eq_or_ne (k i) (k' j)
+    · rw [h, covariance_self (hmeas _), hX.variance_coord_eq (hmeas _) (hmeas 0)]
+      exact hX.covariance_le_variance (hX_L2 0) (hX_L2 1)
+    · exact (hX.covariance_eq_of_ne (hmeas _) (hmeas _) (hmeas 0) (hmeas 1) h zero_ne_one).ge
+  have : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp hn
+  have : Nonempty (Fin m) := Fin.pos_iff_nonempty.mp hm
+  have h := Finset.le_expect Finset.univ_nonempty fun i (_ : i ∈ Finset.univ) =>
+    Finset.le_expect Finset.univ_nonempty fun j (_ : j ∈ Finset.univ) => hle i j
+  rw [blockAverage_eq_smul_sum ℝ, blockAverage_eq_smul_sum ℝ, covariance_smul_left,
+    covariance_smul_right, covariance_sum_sum (fun i => hX_L2 (k i)) fun j => hX_L2 (k' j)]
+  simpa only [Fintype.expect_eq_sum_div_card, Fintype.card_fin, div_eq_inv_mul,
+    ← Finset.mul_sum] using h
+
+/-- **The two-window L² distance bound for possibly overlapping blocks.** For a contractable
+real-valued process with `L²` coordinates and injective selections `k : Fin n → ℕ` and
+`k' : Fin m → ℕ` (`0 < n`, `0 < m`),
+
+```text
+∫ (blockAverage X k - blockAverage X k')² dμ ≤ (v - c) / n + (v - c) / m,
+```
+
+where `v = Var[X 0]` and `c = cov[X 0, X 1]`. The ranges of `k` and `k'` may meet. -/
+theorem Contractable.integral_sq_blockAverage_sub_le [IsFiniteMeasure μ]
+    (hX : Contractable μ X) (hX_L2 : ∀ n, MemLp (X n) 2 μ) {n m : ℕ} (hn : 0 < n) (hm : 0 < m)
+    {k : Fin n → ℕ} {k' : Fin m → ℕ}
+    (hk : Function.Injective k) (hk' : Function.Injective k') :
+    ∫ ω, (blockAverage X k ω - blockAverage X k' ω) ^ 2 ∂μ
+      ≤ (Var[X 0; μ] - cov[X 0, X 1; μ]) / n + (Var[X 0; μ] - cov[X 0, X 1; μ]) / m := by
+  rw [integral_sq_blockAverage_sub_eq_variance hX hX_L2 hn hm,
+    variance_sub (memLp_blockAverage k fun i => hX_L2 (k i))
+      (memLp_blockAverage k' fun i => hX_L2 (k' i)),
+    hX.variance_blockAverage hX_L2 hn hk, hX.variance_blockAverage hX_L2 hm hk']
+  linarith [hX.covariance_le_covariance_blockAverage hX_L2 hn hm k k']
 
 end Probability
 

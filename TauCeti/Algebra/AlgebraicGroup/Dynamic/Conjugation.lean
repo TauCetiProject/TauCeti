@@ -154,6 +154,13 @@ theorem conjCocharacter_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
   rw [conjCocharacter_apply, conjCocharacter_apply, conjCocharacter_apply,
     HopfAlgebra.pointConjugationAlgHom_mul, AlgHom.comp_apply]
 
+/-- The opposite of a conjugate cocharacter is the conjugate of the opposite cocharacter. -/
+@[simp]
+theorem oppositeCocharacter_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
+    (g : WithConv (H →ₐ[R] R)) :
+    (l.conjCocharacter g).oppositeCocharacter = l.oppositeCocharacter.conjCocharacter g :=
+  oppositeCocharacter_comp l _
+
 /-- Conjugating a homomorphism `s : L → H` of affine groups by a rational point conjugates the
 cocharacter `s ∘ l` of `H`, for every cocharacter `l` of `L`. -/
 theorem comp_smul_hom_eq_conjCocharacter {R : Type u} [CommRing R] {H L : CommHopfAlgCat.{u} R}

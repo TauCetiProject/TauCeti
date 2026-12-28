@@ -29,7 +29,7 @@ such a member.
   of `x` is the intersection of the closures of the rational subsets that contain it.
 * `TauCeti.ValuationSpectrum.sInter_spaRationalFamily_eq_closure_singleton`: the closure of `x` is
   the intersection of the rational subsets that contain it.
-* `TauCeti.ValuationSpectrum.exists_mem_spaRationalFamily_closure_subset`:
+* `ValuativeRel.IsRankLeOne.exists_mem_spaRationalFamily_closure_subset`:
   for any open `U` containing `closure {x}`, there is a rational neighbourhood `N` of
   `closure {x}` with `closure N ⊆ U`.
 
@@ -125,7 +125,7 @@ theorem sInter_spaRationalFamily_eq_closure_singleton {x : spa Aplus}
 
 /-- For a point `x` of rank at most one and an open `U` containing `closure {x}`, there is
 a rational neighbourhood `N` of `closure {x}` with `closure N ⊆ U`. -/
-theorem exists_mem_spaRationalFamily_closure_subset {x : spa Aplus}
+theorem _root_.ValuativeRel.IsRankLeOne.exists_mem_spaRationalFamily_closure_subset {x : spa Aplus}
     (hx : @ValuativeRel.IsRankLeOne A _ x.val.toValuativeRel) {U : Set (spa Aplus)}
     (hU : IsOpen U) (hxU : closure {x} ⊆ U) :
     ∃ N ∈ spaRationalFamily Aplus, closure {x} ⊆ N ∧ closure N ⊆ U := by

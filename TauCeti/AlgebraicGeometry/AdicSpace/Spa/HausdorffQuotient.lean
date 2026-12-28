@@ -16,8 +16,8 @@ import TauCeti.Topology.Separation.Quotient
 Over a Tate ring every point of `Spa(A, A⁺)` has a unique generization of rank at most one
 (`existsUnique_specializes_isRankLeOne`). The quotient that identifies points with the same
 generization has the quotient topology. A rational neighbourhood of the closure of a maximal
-point can be chosen with closure inside any prescribed open neighbourhood. This makes the
-equivalence relation closed and the quotient Hausdorff. Thus the fibres of Mathlib's `T2Quotient.mk`
+point separates it from any point outside that closure. This makes the equivalence relation
+closed and the quotient Hausdorff. Thus the fibres of Mathlib's `T2Quotient.mk`
 are precisely the closures of the maximal points (`t2Quotient_mk_eq_iff`).
 
 ## References
@@ -49,21 +49,18 @@ theorem t2Quotient_mk_eq_iff {x y : spa Aplus} :
     refine isOpen_iff_forall_mem_open.mpr ?_
     rintro ⟨a, b⟩ hab
     rw [Set.mem_compl_iff, Set.mem_ofPred_eq] at hab
-    have hn : ¬ m a ⤳ m b := fun e ↦ hab
-      (eq_of_specializes_of_isRankLeOne_of_isAnalyticPoint e
-        (isAnalyticPoint_of_isTateRing _) (hm b).2)
-    obtain ⟨N, hN, han, hbn⟩ := exists_mem_spaRationalFamily_notMem_closure (hm a).2 hn
-    have ho := (isTopologicalBasis_spaRationalFamily Aplus).isOpen hN
-    obtain ⟨M, hM, ham, hmN⟩ := exists_mem_spaRationalFamily_closure_subset (hm a).2 ho han
+    have hn : ¬ m a ⤳ b := fun e ↦ hab
+      ((existsUnique_specializes_isRankLeOne b (isAnalyticPoint_of_isTateRing b.val)).unique
+        ⟨e, (hm a).2⟩ (hm b))
+    obtain ⟨M, hM, ham, hb⟩ := exists_mem_spaRationalFamily_notMem_closure (hm a).2 hn
     have hopen := (isTopologicalBasis_spaRationalFamily Aplus).isOpen hM
     refine ⟨M ×ˢ (closure M)ᶜ, ?_, hopen.prod isClosed_closure.isOpen_compl,
-      ham (specializes_iff_mem_closure.mp (hm a).1), fun hb ↦ hbn ?_⟩
-    · rintro ⟨c, d⟩ ⟨hc, hd⟩ he
-      rw [Set.mem_ofPred_eq] at he
-      have hmd : m d ∈ M := he ▸ (hm c).1.mem_open hopen hc
-      exact hd (closure_mono (Set.singleton_subset_iff.mpr hmd)
-        (specializes_iff_mem_closure.mp (hm d).1))
-    · exact subset_closure ((hm b).1.mem_open ho (hmN hb))
+      ham (specializes_iff_mem_closure.mp (hm a).1), hb⟩
+    rintro ⟨c, d⟩ ⟨hc, hd⟩ he
+    rw [Set.mem_ofPred_eq] at he
+    have hmd : m d ∈ M := he ▸ (hm c).1.mem_open hopen hc
+    exact hd (closure_mono (Set.singleton_subset_iff.mpr hmd)
+      (specializes_iff_mem_closure.mp (hm d).1))
   have ht : T2Space (Quotient s) := Setoid.t2Space_quotient_of_isClosed s hclosed
   have he : m x = m y := Setoid.ker_def.mp (T2Quotient.mk_eq.mp h s ht)
   exact ⟨m x, (hm x).1, he.symm ▸ (hm y).1, (hm x).2⟩

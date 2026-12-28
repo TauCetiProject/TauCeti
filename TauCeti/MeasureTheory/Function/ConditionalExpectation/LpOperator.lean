@@ -87,6 +87,14 @@ theorem relativeCondExpLpCLM_eq_self_iff {f : Lp E p μ} :
     exact Lp.ext (relativeCondExpLpCLM_ae_eq hm
       (((Lp.memLp f).sigmaIntegrable hm Fact.out).isRelativeCondExp_self hf))
 
+/-- The only relative conditional expectation in `Lᵖ` of a class measurable at the conditioning
+level is the class itself. -/
+theorem IsRelativeCondExp.eq_of_aestronglyMeasurable {hm : m ≤ m₀} [SigmaFinite (μ.trim hm)]
+    {f g : Lp E p μ} (h : IsRelativeCondExp hm μ f g) (hf : AEStronglyMeasurable[m] f μ) :
+    g = f :=
+  Lp.ext <| h.ae_eq (((Lp.memLp f).sigmaIntegrable hm Fact.out).isRelativeCondExp_self hf)
+    ((Lp.memLp f).sigmaIntegrable hm Fact.out)
+
 /-- Relative conditional expectation has operator norm at most one. -/
 theorem norm_relativeCondExpLpCLM_le :
     ‖(relativeCondExpLpCLM 𝕜 p hm : Lp E p μ →L[𝕜] Lp E p μ)‖ ≤ 1 := by

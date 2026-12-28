@@ -41,7 +41,7 @@ A point `x` is *discrete* when `|·|ᵃ` is a trivial valuation, and *d-analytic
 point `z` of `Spa(A, A⁺)` the vertical generizations of `z` form a chain
 (`TauCeti.ValuationSpectrum.specializes_or_specializes_of_supp_eq`), and a nontrivial one of rank
 at most one is unique
-(`TauCeti.ValuationSpectrum.eq_of_specializes_of_isRankLeOne_of_supp_eq`). So each fibre
+(`Specializes.eq_of_specializes_of_isRankLeOne_of_supp_eq`). So each fibre
 of `h` has at most one discrete and at most one d-analytic point, and at least one point over a
 Huber ring. A discrete point lies over `z` exactly when `z` is not analytic; over a microbial
 point, such as an analytic point (Wedhorn, Remark 7.42), a nontrivial vertical generization of rank
@@ -276,7 +276,7 @@ theorem eq_of_point_eq {x y : OlivineSpectrum Aplus} (h : x.point = y.point)
   have hxy := x.generization_specializes
   have hsupp := x.supp_generization
   rw [h] at hxy hsupp
-  exact eq_of_specializes_of_isRankLeOne_of_supp_eq hxy y.generization_specializes hsupp
+  exact hxy.eq_of_specializes_of_isRankLeOne_of_supp_eq y.generization_specializes hsupp
     y.supp_generization x.isRankLeOne_generization y.isRankLeOne_generization hx hy
 
 /-- A discrete point lies over a point that is not analytic: its trivial component is continuous,
