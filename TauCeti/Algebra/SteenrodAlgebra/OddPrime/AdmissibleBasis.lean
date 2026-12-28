@@ -98,12 +98,17 @@ theorem bocksteinProd_zero_cons (x : ℕ × Fin 2) (l : List (ℕ × Fin 2)) :
       reducedPower x.1 * bocksteinProd x.2 l := by
   simp [bocksteinProd, mul_assoc]
 
-/-- Multiplication by `β` adds a Bockstein at the left end of a product, and gives zero if there is
-one already. -/
-theorem bockstein_mul_bocksteinProd (e : Fin 2) (l : List (ℕ × Fin 2)) :
-    (bockstein * bocksteinProd e l : OddPrimeSteenrodAlgebra p) =
-      if e = 0 then bocksteinProd 1 l else 0 := by
-  fin_cases e <;> simp [bocksteinProd, ← mul_assoc]
+/-- Multiplication by `β` adds a Bockstein at the left end of a product which has none there. -/
+@[simp]
+theorem bockstein_mul_bocksteinProd_zero (l : List (ℕ × Fin 2)) :
+    (bockstein * bocksteinProd 0 l : OddPrimeSteenrodAlgebra p) = bocksteinProd 1 l := by
+  simp [bocksteinProd]
+
+/-- Multiplication by `β` annihilates a product with a Bockstein at the left end. -/
+@[simp]
+theorem bockstein_mul_bocksteinProd_one (l : List (ℕ × Fin 2)) :
+    (bockstein * bocksteinProd 1 l : OddPrimeSteenrodAlgebra p) = 0 := by
+  simp [bocksteinProd, ← mul_assoc]
 
 /-! ### Admissible products span -/
 
@@ -130,9 +135,9 @@ private theorem mul_mem_of_forall {d : ℕ} {a : OddPrimeSteenrodAlgebra p}
 private theorem bockstein_mul_mem {d : ℕ} {x : OddPrimeSteenrodAlgebra p}
     (hx : x ∈ admissibleSpan p d) : bockstein * x ∈ admissibleSpan p d :=
   mul_mem_of_forall (fun e l hl hd ↦ by
-    rw [bockstein_mul_bocksteinProd]
-    split_ifs
-    exacts [bocksteinProd_mem_admissibleSpan hl hd, zero_mem _]) hx
+    fin_cases e
+    · simpa using bocksteinProd_mem_admissibleSpan hl hd
+    · simp) hx
 
 /-- The products `P^(k - c) P^c β^ε ⋯` and `P^(k - c) β P^c β^ε ⋯` which occur on the right hand
 side of the Adem relations are sums of admissible products if every `P^i` maps sums of admissible
@@ -174,12 +179,10 @@ private theorem reducedPower_mul_bocksteinProd_one_mem {n : ℕ}
     reducedPower (i + 1) * bocksteinProd 1 (x :: l) ∈ admissibleSpan p (i + 1 + n) := by
   obtain ⟨hj, -, hl'⟩ := isAdmissibleBocksteinSequence_cons.1 hl
   have hp : 0 < p := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hi
-  have hb := bockstein_mul_bocksteinProd (p := p) 0 (x :: l)
-  rw [ite_eq_left rfl, bocksteinProd_zero_cons] at hb
   have hmem {c : ℕ} (hc : c < x.1) :=
     reducedPower_mul_mul_bocksteinProd_mem H (k := i + 1) (e := x.2) hl' (by simpa using hn) hj hc
-  rw [← hb, ← mul_assoc, ← mul_assoc, reducedPower_succ_mul_bockstein_mul_reducedPower hi, add_mul,
-    sum_mul, sum_mul]
+  rw [← bockstein_mul_bocksteinProd_zero, bocksteinProd_zero_cons, ← mul_assoc, ← mul_assoc,
+    reducedPower_succ_mul_bockstein_mul_reducedPower hi, add_mul, sum_mul, sum_mul]
   refine add_mem (Submodule.sum_mem _ fun c hc ↦ ?_) (Submodule.sum_mem _ fun c hc ↦ ?_) <;>
     rw [smul_mul_assoc, mul_assoc, mul_assoc] <;> refine zsmul_mem ?_ _
   · refine bockstein_mul_mem ?_
@@ -392,9 +395,7 @@ private theorem tensorAction_bocksteinProd_sub_mem_lowerTerms (m : ℕ) (e : Fin
         sum_map_add_one_map_add, sub_add_sub_cancel] using add_mem h₁ h₂
     revert e
     refine Fin.forall_fin_two.2 ⟨by simpa using h₀, ?_⟩
-    have h := bockstein_mul_bocksteinProd (p := p) 0 (x :: l)
-    rw [ite_eq_left rfl] at h
-    rw [← h]
+    rw [← bockstein_mul_bocksteinProd_zero, map_mul, tensorAction_bockstein, mul_apply_eq_comp]
     simpa using primitive_mul_mem_lowerTerms 0 h₀
 
 /-- The coordinate at `s` in `Λ(Q₀, Q₁, …)` of the image of `1 ⊗ 1` under an admissible product
