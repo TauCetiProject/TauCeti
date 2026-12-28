@@ -527,7 +527,9 @@ theorem _root_.TauCeti.abs_card_filter_pow_eq_eval_sub_le_mul_sqrt [Fintype F] [
 omit [Finite F] in
 /-- **The point count of a hyperelliptic curve.** Let `F` be a finite field with `q` elements and
 let `f ∈ F[X]` be squarefree of degree `m ≥ 1`. The number `N` of points of `y ^ 2 = f(x)` in `F²`
-satisfies `|N - q| ≤ (m - 1) √q`. In characteristic two, `gcd(q - 1, 2) = 1` and `N = q`. -/
+satisfies `|N - q| ≤ (m - 1) √q`. No hypothesis on the characteristic is needed. In characteristic
+two, `gcd(q - 1, 2) = 1`, so the general bound
+`TauCeti.abs_card_filter_pow_eq_eval_sub_le_mul_sqrt` gives the exact count `N = q`. -/
 theorem _root_.TauCeti.abs_card_filter_sq_eq_eval_sub_le_mul_sqrt [Fintype F] [DecidableEq F]
     {f : F[X]} (hf : Squarefree f) (hdeg : 0 < f.natDegree) :
     |(#{z : F × F | z.2 ^ 2 = f.eval z.1} : ℝ) - Nat.card F| ≤
