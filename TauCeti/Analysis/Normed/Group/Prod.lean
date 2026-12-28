@@ -26,8 +26,8 @@ positivity of the unweighted sum for every natural exponent.
 `Prod.norm_mul_self_le_sq_add_sq_add_sq` bounds the squared sup norm on `ℝ³` by the sum of the
 squares of the coordinates, and `Prod.norm_sq_le_norm_fst_sq_add_sum_norm_sq` bounds the squared
 sup norm on `E × (ι → F)` by the sum of the squares of the norms of the coordinates.
-`TauCeti.exists_setOf_norm_fst_sq_add_norm_snd_sq_lt_subset` shows that the round balls
-`‖z.1‖² + ‖z.2‖² < r²` form a basis of neighbourhoods of the origin.
+`TauCeti.exists_setOf_norm_fst_sq_add_norm_snd_sq_lt_subset` shows that every neighbourhood of the
+origin contains a round ball `‖z.1‖² + ‖z.2‖² < r²`.
 `TauCeti.isOpen_setOf_norm_fst_lt_and_lt_norm_snd` shows that the regions `‖z.1‖ < r`,
 `R < ‖z.2‖` are open, and `TauCeti.norm_fst_le_and_sub_le_norm_snd_of_mem_closedBall` that a
 closed ball of radius `ε` about `w` lies in the region `‖z.1‖ ≤ ‖w.1‖ + ε`, `‖w.2‖ - ε ≤ ‖z.2‖`.

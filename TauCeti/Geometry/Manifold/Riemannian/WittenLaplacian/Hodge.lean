@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten.Regularity
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
-import TauCeti.Geometry.Manifold.DeRham.Harmonic.HodgeTheorem
+import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Duality
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
 
@@ -391,7 +391,7 @@ theorem finrank_wittenHarmonicForms (hkl : k + l = m) :
 finite-dimensional. -/
 theorem finiteDimensional_wittenHarmonicForms (hkl : k + l = m) :
     FiniteDimensional ℝ (wittenHarmonicForms o f t hkl) :=
-  have := finiteDimensional_deRhamCohomology o hkl
+  have := (o.reindex (finCongr hkl.symm)).finiteDimensional_deRhamCohomology
   Module.Finite.equiv (wittenHarmonicFormsEquivDeRhamCohomology o f t hkl).symm
 
 open compactlySupportedForms in
