@@ -1,0 +1,163 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.BaseChange
+public import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Completion
+
+/-!
+# The Frobenius between the Adams twists of an étale algebra
+
+Let `(A, R)` be a pair of a perfectly covered `Λ`-ring and an étale algebra
+(`TauCeti.EtaleLambdaPair`), with Adams twists `R^(n) = A ⊗_{A,ψ_n} R`, regarded as `A`-algebras
+through the left factor. Let `p` be a prime and `n = p m`. The twist `R^(m)` is étale over `A`, so
+its `p`-adic completion has a Frobenius `φ_p`, which is semilinear over the Adams operation `ψ_p` of
+`A`. As `ψ_n = ψ_p ∘ ψ_m`, there is an `A`-linear form of it on the twist of order `n`,
+
+`R^(n) → (R^(m))^_p`, `a ⊗ r ↦ a * φ_p (1 ⊗ r)`,
+
+the *twist Frobenius* `TauCeti.EtaleLambdaPair.twistFrobenius`. Equivalently one applies the
+Frobenius of `R^_p` to `r` and extends coefficients to the twist
+(`TauCeti.EtaleLambdaPair.twistFrobenius_one_tmul`). It is natural in the pair. It compares the
+coefficients of the relative Habiro ring at the roots of unity of orders `n` and `m`.
+
+## Main definitions
+
+* `TauCeti.EtaleLambdaPair.TwistCompletion`: the `p`-adic completion of the ring `R^(m)`.
+* `TauCeti.EtaleLambdaPair.twistCompletionMap`: the ring homomorphism `(R^(m))^_p → (R'^(m))^_p` of
+  a morphism of pairs.
+* `TauCeti.EtaleLambdaPair.twistFrobenius`: the homomorphism of `A`-algebras `R^(n) → (R^(m))^_p`.
+
+## Main results
+
+* `TauCeti.EtaleLambdaPair.twistFrobenius_twistMap`: naturality in the pair.
+* `TauCeti.EtaleLambdaPair.twistCompletionMap_completedEtaleFrobenius`: the completed maps of twists
+  commute with the Frobenius maps.
+
+## References
+
+* F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, §2.7, pp. 15–16, and
+  §2.11, p. 17.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Ideal
+
+universe u
+
+namespace TauCeti.EtaleLambdaPair
+
+open DeltaRing
+
+variable {P Q Q' : EtaleLambdaPair.{u, u}}
+
+/-- The `p`-adic completion `(R^(m))^_p` of the Adams twist of order `m`. -/
+abbrev TwistCompletion (P : EtaleLambdaPair.{u, u}) (p : ℕ) (m : ℕ+) : Type u :=
+  AdicCompletion (span {(p : P.Twist m)}) (P.Twist m)
+
+/-- The ring homomorphism `(R^(m))^_p → (R'^(m))^_p` induced by a morphism of pairs: the completion
+of `TauCeti.EtaleLambdaPair.twistMap φ m`. -/
+def twistCompletionMap (φ : P ⟶ Q) (p : ℕ) (m : ℕ+) :
+    P.TwistCompletion p m →+* Q.TwistCompletion p m :=
+  ((completion p).map ((adamsTwist m).map φ)).hom
+
+theorem twistCompletionMap_eq_completion_map (φ : P ⟶ Q) (p : ℕ) (m : ℕ+) :
+    twistCompletionMap φ p m = ((completion p).map ((adamsTwist m).map φ)).hom :=
+  (rfl)
+
+@[simp]
+theorem twistCompletionMap_algebraMap (φ : P ⟶ Q) (p : ℕ) (m : ℕ+) (x : P.Twist m) :
+    twistCompletionMap φ p m (algebraMap _ _ x) = algebraMap _ _ (twistMap φ m x) :=
+  -- By definition, `twistCompletionMap φ p m` is the completion of the twist of `φ`.
+  (completion_map_algebraMap p ((adamsTwist m).map φ) x).trans
+    (congrArg _ congr($(twistMap_eq_adamsTwist_map_alg φ m) x).symm)
+
+/-- The completed map of twists restricts to the map of the bases. -/
+@[simp]
+theorem twistCompletionMap_algebraMap_base (φ : P ⟶ Q) (p : ℕ) (m : ℕ+) (a : P.base) :
+    twistCompletionMap φ p m (algebraMap P.base _ a) = algebraMap Q.base _ (φ.base.hom a) := by
+  rw [IsScalarTower.algebraMap_apply P.base (P.Twist m), twistCompletionMap_algebraMap,
+    twistMap_algebraMap, ← IsScalarTower.algebraMap_apply]
+
+@[simp]
+theorem twistCompletionMap_id (P : EtaleLambdaPair.{u, u}) (p : ℕ) (m : ℕ+) :
+    twistCompletionMap (𝟙 P) p m = RingHom.id (P.TwistCompletion p m) :=
+  -- By definition, `twistCompletionMap φ p m` is given by `(adamsTwist m ⋙ completion p).map φ`.
+  (congrArg CommRingCat.Hom.hom ((adamsTwist m ⋙ completion p).map_id P)).trans CommRingCat.hom_id
+
+theorem twistCompletionMap_comp (φ : P ⟶ Q) (ψ : Q ⟶ Q') (p : ℕ) (m : ℕ+) :
+    twistCompletionMap (φ ≫ ψ) p m =
+      (twistCompletionMap ψ p m).comp (twistCompletionMap φ p m) :=
+  -- By definition, `twistCompletionMap φ p m` is given by `(adamsTwist m ⋙ completion p).map φ`.
+  (congrArg CommRingCat.Hom.hom ((adamsTwist m ⋙ completion p).map_comp φ ψ)).trans
+    (CommRingCat.hom_comp _ _)
+
+/-- The completed map of twists commutes with the completed étale Frobenius maps of the twists. -/
+theorem twistCompletionMap_completedEtaleFrobenius (φ : P ⟶ Q) (p : ℕ) [Fact p.Prime] (m : ℕ+)
+    (x : P.TwistCompletion p m) :
+    twistCompletionMap φ p m
+        ((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius (P.Twist m) x) =
+      (Q.isFrobeniusLift_adams_base p).completedEtaleFrobenius (Q.Twist m)
+        (twistCompletionMap φ p m x) :=
+  -- By definition, `twistCompletionMap φ p m` is the completion of the twist of `φ`.
+  completion_map_completedEtaleFrobenius p ((adamsTwist m).map φ) x
+
+section Frobenius
+
+variable (p : ℕ) [Fact p.Prime] {m n : ℕ+}
+
+variable (P) in
+/-- The **twist Frobenius** `R^(n) → (R^(m))^_p` for `n = p * m`: the homomorphism of `A`-algebras
+`a ⊗ r ↦ a * φ_p (1 ⊗ r)`, where `φ_p` is the completed étale Frobenius of the twist `R^(m)`. -/
+def twistFrobenius (h : (n : ℕ) = p * m) :
+    P.Twist n →ₐ[P.base] P.TwistCompletion p m where
+  __ := TensorAlong.liftRingHom (algebraMap P.base _)
+    (((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius (P.Twist m)).comp
+      ((algebraMap (P.Twist m) _).comp (TensorAlong.includeRightRingHom _ _))) fun a ↦ by
+        -- Both sides are the image of `ψ_n a = ψ_p (ψ_m a)`.
+        obtain rfl : n = ⟨p, (Fact.out : p.Prime).pos⟩ * m := PNat.eq h
+        rw [RingHom.comp_apply, RingHom.comp_apply, TensorAlong.includeRightRingHom_algebraMap,
+          ← IsScalarTower.algebraMap_apply, IsFrobeniusLift.completedEtaleFrobenius_algebraMap]
+        simp only [ArithmeticLambdaRingCat.hom_adams, RingHom.coe_coe,
+          ArithmeticLambdaStructure.coe_adamsHom]
+        exact congrArg _ (P.base.lambda.adams_adams _ m a)
+  commutes' a := RingHom.congr_fun (TensorAlong.liftRingHom_comp_algebraMap _ _ _) a
+
+variable (h : (n : ℕ) = p * m)
+
+@[simp]
+theorem twistFrobenius_tmul (a : P.base) (r : P.alg) :
+    twistFrobenius P p h (TensorAlong.tmul a r) =
+      algebraMap P.base _ a * (P.isFrobeniusLift_adams_base p).completedEtaleFrobenius (P.Twist m)
+        (algebraMap (P.Twist m) _ (TensorAlong.tmul 1 r)) :=
+  (TensorAlong.liftRingHom_tmul _ _ _ a r).trans (by simp)
+
+/-- On `r ∈ R` the twist Frobenius is the Frobenius of the `p`-adic completion of `R`, followed by
+the completion of the map `r ↦ 1 ⊗ r` from `R` to the twist `R^(m)`. -/
+theorem twistFrobenius_one_tmul (r : P.alg) :
+    twistFrobenius P p h (TensorAlong.tmul 1 r) =
+      ((completion p).map (P.toBaseChange P.isPerfectlyCovered (P.base.adams m))).hom
+        ((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius P.alg
+          (algebraMap P.alg _ r)) := by
+  rw [twistFrobenius_tmul, completion_map_completedEtaleFrobenius, completion_map_algebraMap,
+    toBaseChange_alg_apply, map_one, one_mul]
+
+/-- **Naturality of the twist Frobenius.** For a morphism of pairs `(A, R) ⟶ (A', R')` the twist
+Frobenius maps commute with the induced maps of twists and of their completions. -/
+theorem twistFrobenius_twistMap (φ : P ⟶ Q) (x : P.Twist n) :
+    twistFrobenius Q p h (twistMap φ n x) =
+      twistCompletionMap φ p m (twistFrobenius P p h x) := by
+  induction x using TensorAlong.inductionOn with
+  | tmul a r =>
+    simp [twistCompletionMap_completedEtaleFrobenius]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+end Frobenius
+
+end TauCeti.EtaleLambdaPair

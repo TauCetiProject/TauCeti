@@ -71,6 +71,15 @@ private theorem tangentPoint_mem_levi_iff (l : H →ₐc[R] LaurentPolynomial R)
     (CommAlgCat.of R (DualNumber (Bialgebra.CounitAlgebra R H B)))]
   exact HopfIdeal.mem_quotientPointsSubgroup_derivationMulEquivTangentKer_iff _ d
 
+/-- The point `1 + ε x` lies in the dynamic unipotent subgroup `U(l)` exactly when the tangent
+vector `x` lies in its Lie algebra. -/
+theorem dualNumberPoint_mem_unipotent_iff (l : H →ₐc[R] LaurentPolynomial R)
+    {x : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
+    x.dualNumberPoint ∈ unipotent (DualNumber B) l ↔
+      x ∈ l.unipotentDefiningHopfIdeal.lieSubalgebra (B := B) := by
+  rw [← BialgHom.quotientPointsSubgroup_unipotentDefiningHopfIdeal l]
+  exact HopfIdeal.dualNumberPoint_mem_quotientPointsSubgroup_iff _
+
 /-- The unipotent and Levi tangent spaces have zero intersection, even when the base or
 coefficient algebra is nonreduced. -/
 theorem disjoint_lieSubalgebra_unipotent_levi (l : H →ₐc[R] LaurentPolynomial R) :

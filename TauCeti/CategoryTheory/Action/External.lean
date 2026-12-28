@@ -27,6 +27,7 @@ in both arguments. For the fold map `I ⊕ I → I` this is the ordinary tensor 
 * `Action.externalProductHom`: the external tensor product of two morphisms, with
   `Action.externalProductHom_hom`, `Action.externalProductHom_id` and
   `Action.externalProductHom_comp`.
+* `Action.externalProductIso`: the external tensor product of two equivariant isomorphisms.
 * `Action.externalProductUnitIso`: the external product of the two tensor units is the tensor unit.
 * `Action.externalProductResIso`: restricting `Action.externalProduct X Y` along `Sum.elim f g`
   gives the tensor product of the restrictions of `X` along `f` and of `Y` along `g`, with
@@ -97,6 +98,23 @@ theorem externalProductHom_comp {X X' X'' : Action V (I → G)} {Y Y' Y'' : Acti
     externalProductHom (f ≫ f') (g ≫ g') = externalProductHom f g ≫ externalProductHom f' g' := by
   simp only [externalProductHom, Functor.map_comp]
   exact (tensorHom_comp_tensorHom _ _ _ _).symm
+
+/-- The external tensor product of two equivariant isomorphisms. -/
+def externalProductIso {X X' : Action V (I → G)} {Y Y' : Action V (J → G)}
+    (e : X ≅ X') (f : Y ≅ Y') : externalProduct X Y ≅ externalProduct X' Y' :=
+  (res V (funLeftMonoidHom G Sum.inl)).mapIso e ⊗ᵢ (res V (funLeftMonoidHom G Sum.inr)).mapIso f
+
+/-- The forward map is the external product of the forward maps. -/
+@[simp]
+theorem externalProductIso_hom {X X' : Action V (I → G)} {Y Y' : Action V (J → G)}
+    (e : X ≅ X') (f : Y ≅ Y') : (externalProductIso e f).hom = externalProductHom e.hom f.hom :=
+  (rfl)
+
+/-- The inverse map is the external product of the inverse maps. -/
+@[simp]
+theorem externalProductIso_inv {X X' : Action V (I → G)} {Y Y' : Action V (J → G)}
+    (e : X ≅ X') (f : Y ≅ Y') : (externalProductIso e f).inv = externalProductHom e.inv f.inv :=
+  (rfl)
 
 /-- The external tensor product of the two tensor units is the tensor unit. -/
 def externalProductUnitIso :

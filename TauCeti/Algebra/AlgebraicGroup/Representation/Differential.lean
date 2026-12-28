@@ -11,9 +11,11 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.Product
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Transport
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
+import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
 /-!
 # Differentiating a comodule representation
@@ -25,6 +27,9 @@ morphisms intertwine the differentiated actions, and subcomodules are stable und
 Restriction along a group morphism commutes with differentiation.
 Pairing the differentiated action with a functional recovers the tangent vector applied to the
 corresponding matrix coefficient.
+Over a field, if the Lie algebra is finite-dimensional and the differentiated action is faithful, it
+is already faithful on a finite-dimensional subcomodule
+(`TauCeti.Subcomodule.exists_finite_subcomodule_differential_injective`).
 
 The construction works over any commutative ring, for comodules of arbitrary rank, without
 smoothness or an antipode. For coordinate Hopf algebras it differentiates rational group
@@ -216,6 +221,44 @@ theorem differential_mem (N : Subcomodule R H M)
     Comodule.differential (R := R) (H := H) (M := M) d m ∈ N := by
   rw [Comodule.differential_apply, LinearMap.tensorComponent_def]
   exact N.rid_lTensor_coact_mem _ hm
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- Over a field, if the Lie algebra is finite-dimensional and the differential of a representation
+is injective, then the differential of some finite-dimensional subrepresentation is injective. The
+Lie algebra has to be finite-dimensional, because it embeds into the endomorphisms of the
+subrepresentation. -/
+theorem exists_finite_subcomodule_differential_injective {k H V : Type*} [Field k] [CommRing H]
+    [Bialgebra k H] [AddCommGroup V] [Module k V] [Comodule k H V]
+    [FiniteDimensional k (Derivation k H (Bialgebra.CounitAlgebra k H k))]
+    (hV : Function.Injective (Comodule.differential (R := k) (H := H) (M := V))) :
+    ∃ N : Subcomodule k H V, Module.Finite k N.toSubmodule ∧
+      Function.Injective (Comodule.differential (R := k) (H := H) (M := N)) := by
+  -- Among the finite-dimensional subcomodules, take one with the smallest kernel.
+  let S : Set (Submodule k (Derivation k H (Bialgebra.CounitAlgebra k H k))) :=
+    {P | ∃ N : Subcomodule k H V, Module.Finite k N.toSubmodule ∧
+      (Comodule.differential (R := k) (H := H) (M := N)).toLinearMap.ker = P}
+  obtain ⟨_, ⟨N, hN, rfl⟩, hmin⟩ := IsArtinian.set_has_minimal S
+    (let ⟨N, hN, _⟩ := exists_finite_subcomodule_of_setFinite (R := k) (C := H)
+      (Set.finite_empty (α := V)); ⟨_, N, hN, rfl⟩)
+  -- A tangent vector acts by zero on a subcomodule exactly when it kills its elements in `V`.
+  have hker (P : Subcomodule k H V) (d : Derivation k H (Bialgebra.CounitAlgebra k H k)) :
+      d ∈ (Comodule.differential (R := k) (H := H) (M := P)).toLinearMap.ker ↔
+        ∀ x ∈ P, Comodule.differential (R := k) (H := H) (M := V) d x = 0 := by
+    have happ (x : P) : (Comodule.differential (R := k) (H := H) (M := P) d x : V) =
+        Comodule.differential (R := k) (H := H) (M := V) d x := by
+      simpa only [subtype_apply] using P.subtype.map_differential d x
+    rw [LinearMap.mem_ker, LieHom.coe_toLinearMap, LinearMap.ext_iff, Subtype.forall]
+    refine forall₂_congr fun x hx ↦ ?_
+    rw [← happ ⟨x, hx⟩, LinearMap.zero_apply, ZeroMemClass.coe_eq_zero]
+  refine ⟨N, hN, (injective_iff_map_eq_zero _).2 fun d hd ↦ (injective_iff_map_eq_zero _).1 hV d <|
+    LinearMap.ext fun v ↦ ?_⟩
+  obtain ⟨N', hN', hle⟩ := exists_finite_subcomodule_of_fg (R := k) (C := H)
+    (N.toSubmodule ⊔ k ∙ v) ((Module.Finite.iff_fg.1 hN).sup (Submodule.fg_span_singleton v))
+  have heq := eq_of_le_of_not_lt (fun d hd ↦ (hker N d).2 fun x hx ↦
+    (hker N' d).1 hd x (hle (Submodule.mem_sup_left hx))) (hmin _ ⟨N', hN', rfl⟩)
+  rw [LinearMap.zero_apply]
+  exact (hker N' d).1 (heq ▸ LinearMap.mem_ker.2 hd) v
+    (hle (Submodule.mem_sup_right (Submodule.mem_span_singleton_self v)))
 
 end TauCeti.Subcomodule
 

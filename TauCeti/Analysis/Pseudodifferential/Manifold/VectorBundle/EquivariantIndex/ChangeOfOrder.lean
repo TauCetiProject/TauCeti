@@ -7,11 +7,8 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex
 public import TauCeti.MeasureTheory.Function.LpSection.Action.ContMDiff
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ConnectionLaplacian.Equivariant
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.IdAddComp
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex.SmoothSections
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Normalization.EquivariantIndex
-import TauCeti.Topology.VectorBundle.IsometricAction.LinearAction
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.OrderReduction.Equivariant
 
 /-!
 # Changing the order of an equivariant elliptic operator
@@ -31,19 +28,14 @@ reduction to order one of the factors of an external product of elliptic operato
 
 ## The argument
 
-By averaging over `G` there are an invariant measure `μ'` on `M` with a smooth positive density and
-an equivariant nonnegative elliptic operator `L` of order `2` on `Γ(E)`, formally self-adjoint for
-`μ'`, whose principal symbol is a positive scalar
-(`TauCeti.LinearBundleAction.exists_measurePreserving_smul_and_isSectionClassicalElliptic_two`). The
-realization `A` of `1 + L` in `L²(E, μ')` is self-adjoint and strictly positive, and has compact
-resolvent. When `M` has positive dimension, `N = P A^{-m/2} A^{k/2}` is a classical operator of
-order `k` with the equivariant index of `P`, and its principal symbol is that of `P` multiplied by a
-power of the symbol of `L`
-(`exists_sectionChartSobolevEquivariantIndex_comp_negPow_comp_posPow_eq` in the namespace
-`TauCeti.IsSectionClassicalElliptic`). Both indices are taken in the `L²` spaces of `μ'`; they are
-those for `μ`, since the equivariant index does not depend on the density
-(`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_hasSmoothPositiveDensity`). In dimension `0`
-every operator has every order, there are no nonzero covectors, and `N = P`.
+There is an equivariant elliptic classical operator `B : Γ(E) → Γ(E)` of order `k - m` that is
+bijective on smooth sections and whose principal symbol at nonzero covectors is multiplication by a
+positive number
+(`TauCeti.exists_bijective_sectionClassicalPrincipalSymbol_eq_smul_id_and_apply_eq`). Take
+`N = P ∘ B`. The equivariant isomorphism `B` of `Γ(E)` and the identity of `Γ(F)` carry `N` to `P`,
+and the equivariant index depends only on the operator on smooth sections, up to such isomorphisms
+(`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_linearEquiv`). The order `k - m` of `B` may be
+negative.
 
 ## Main results
 
@@ -62,7 +54,7 @@ public section
 noncomputable section
 
 open Bundle MeasureTheory
-open scoped NNReal ContDiff Manifold Distributions InnerProductSpace
+open scoped ContDiff Manifold Distributions InnerProductSpace
 
 namespace TauCeti
 
@@ -70,7 +62,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
   [IsFiniteMeasure μ] {hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ}
-  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
   [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E]
@@ -102,83 +94,9 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 namespace IsSectionClassicalElliptic
 
-/-- The change of order by powers of `1 + L`, for an equivariant nonnegative elliptic operator `L`
-of order `2` on `Γ(E)` which is formally self-adjoint for `μ` and has a positive scalar principal
-symbol, on a manifold of positive dimension. -/
-private theorem exists_symbol_eq_smul_and_equivariantIndex_eq_of_nonneg [NeZero n]
-    (hm : 0 ≤ m) (hk : 0 ≤ k)
-    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPe : IsSectionClassicalElliptic m P)
-    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
-    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
-    (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
-    (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f)
-    {L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    (hL : L ∈ sectionClassicalPseudodifferentialOperators 2) (hLe : IsSectionClassicalElliptic 2 L)
-    {w : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
-    (hw : ∀ x ξ, ξ ≠ 0 → 0 < w x ξ)
-    (hLw : ∀ x ξ, sectionClassicalPrincipalSymbol 2 L x ξ = (w x ξ : ℂ) • LinearMap.id)
-    (hLs : ∀ u v, ∫ x, ⟪L u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, L v x⟫_ℂ ∂μ)
-    (hLnn : ∀ u, 0 ≤ RCLike.re (∫ x, ⟪L u x, u x⟫_ℂ ∂μ))
-    (hLG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, L v y = Φ g y (L u (g⁻¹ • y))) :
-    ∃ (N : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
-      (hN : N ∈ sectionClassicalPseudodifferentialOperators k)
-      (hNe : IsSectionClassicalElliptic k N)
-      (hNG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-        (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, N v y = Ψ g y (N u (g⁻¹ • y))),
-      (∀ x ξ, ξ ≠ 0 → sectionClassicalPrincipalSymbol k N x ξ =
-        ((w x ξ ^ (k / 2 - m / 2) : ℝ) : ℂ) • sectionClassicalPrincipalSymbol m P x ξ) ∧
-      sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hk Φ Ψ
-          hμG hN hNe hΦ hNG hcE hcF =
-        sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
-          hμG hP hPe hΦ hPG hcE hcF := by
-  -- The operator `Q = 1 + L`, whose realization is strictly positive.
-  have hQ : LinearMap.id + L ∈ sectionClassicalPseudodifferentialOperators 2 :=
-    id_add_mem_sectionClassicalPseudodifferentialOperators hL (k := 2) (by norm_num)
-  have hQe : IsSectionClassicalElliptic 2 (LinearMap.id + L) := hLe.id_add (k := 1) (by norm_num)
-  have hQs := forall_integral_inner_id_add_eq hLs
-  have hQG (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-      (huv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) (y : M) :
-      (LinearMap.id + L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
-        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) v y =
-      Φ g y ((LinearMap.id + L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
-        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) u (g⁻¹ • y)) := by
-    simp only [LinearMap.add_apply, LinearMap.id_apply, ContMDiffSection.coe_add, Pi.add_apply,
-      map_add, huv y, hLG g u v huv y]
-  have hσQ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
-      sectionClassicalPrincipalSymbol 2 (LinearMap.id + L) x ξ = (w x ξ : ℂ) • LinearMap.id := by
-    rw [add_comm, sectionClassicalPrincipalSymbol_add_of_mem_sub_one
-      (sectionClassicalPseudodifferentialOperators_le 1 (by norm_num)
-        id_mem_sectionClassicalPseudodifferentialOperators), hLw]
-  obtain ⟨τ, hτ⟩ : ∃ τ : ℝ≥0, (τ : ℝ) = k / 2 := ⟨.mk (k / 2) (by positivity), rfl⟩
-  obtain ⟨σ, hσ⟩ : ∃ σ : ℝ≥0, (σ : ℝ) = m / 2 := ⟨.mk (m / 2) (by positivity), rfl⟩
-  obtain rfl : 2 * (τ : ℝ) = k := by rw [hτ]; ring
-  obtain ⟨N, hN, hNe, hNG, -, hσN, hind⟩ :=
-    hPe.exists_sectionChartSobolevEquivariantIndex_comp_negPow_comp_posPow_eq (hμ := hμ) (he := he)
-      (ψ := ψ) (t := t) (ρ := ρ) (hρ := hρ) (b := b) (hψ := hψ) (hρψ := hρψ) (he' := he') (φ := φ)
-      (t' := t') (χ := χ) (hχ := hχ) (b' := b') (hφ := hφ) (hχφ := hχφ) (hm := hm) hP hPG hE hΦ hcE
-      hcF hQ hQe hQG two_pos
-      (hQe.isSelfAdjoint_sectionChartSobolevRealization _ he ψ t ρ hρ b hψ hρψ zero_le_two hE hQ
-        hQs)
-      (hQe.hasCompactResolvent_sectionChartSobolevRealization _ he ψ t ρ hρ b hψ hρψ hE hQ two_pos
-        hQs)
-      (fun u ↦ (sq_nonneg _).trans
-        (norm_sq_le_re_inner_sectionChartSobolevRealization_id_add zero_le_two hL hLnn u))
-      (ker_sectionChartSobolevRealization_id_add zero_le_two hL hLnn) (σ := σ)
-      (by rw [hσ]; ring) τ
-  refine ⟨N, hN, hNe, hNG, fun x ξ hξ ↦ ?_, hind⟩
-  have := VectorBundle.finiteDimensional ℂ V E x
-  rw [hσN, sectionSymbolRpow_eq_smul_of_eq_smul _ hξ (hw x ξ hξ).le (hσQ x ξ),
-    LinearMap.comp_smul, LinearMap.comp_id, hσ, mul_div_cancel_left₀ _ (two_ne_zero' ℝ)]
-
 variable {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
-  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [ChartedSpace HG G]
-  [LieGroup IG ∞ G] [CompactSpace G] [T2Space G]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
+  [ChartedSpace HG G] [LieGroup IG ∞ G] [CompactSpace G]
   [ContMDiffSMul IG 𝓘(ℝ, CoordinateSpace n) ∞ G M]
 
 /-- **An equivariant elliptic operator can be brought to any order `k ≥ 0` without changing its
@@ -215,47 +133,22 @@ theorem exists_symbol_eq_smul_and_sectionChartSobolevEquivariantIndex_eq
           hμG hP hPe hΦ.exists_contMDiffSection_apply_eq hPG
           (hΦ.continuous_lpSectionRepresentation_apply hμG ENNReal.ofNat_ne_top)
           (hΨ.continuous_lpSectionRepresentation_apply hμG ENNReal.ofNat_ne_top) := by
-  rcases Nat.eq_zero_or_pos n with hn | hn
-  · -- In dimension `0`, take `N = P`: there are no nonzero covectors.
-    have : Subsingleton (CoordinateSpace n) := by subst hn; infer_instance
-    have hN := mem_sectionClassicalPseudodifferentialOperators_of_dim_eq_zero hn
-      (.of_compactSpace P) k
-    have hNe : IsSectionClassicalElliptic k P := isSectionClassicalElliptic_iff.2 fun x ↦
-      isSectionClassicalEllipticAt_of_subsingleton x
-    refine ⟨P, hN, hNe, hPG, ⟨1, fun _ _ _ ↦ one_pos, fun x ξ hξ ↦ ?_⟩, ?_⟩
-    · have : Subsingleton (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-        inferInstanceAs (Subsingleton (CoordinateSpace n))
-      exact absurd (ContinuousLinearMap.ext fun v ↦ by simp [Subsingleton.elim v 0]) hξ
-    · exact sectionChartSobolevEquivariantIndex_eq_of_hasSmoothPositiveDensity hμ he ψ t ρ hρ b hψ
-        hρψ he' φ t' χ hχ b' hφ hχφ hk Φ Ψ hμG hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm
-        hμG hN hNe hΦ.exists_contMDiffSection_apply_eq hΨ.exists_contMDiffSection_apply_eq hPG _ _
-        hP hPe _ _
-  have : NeZero n := ⟨hn.ne'⟩
-  -- An invariant density `μ'` and an equivariant nonnegative operator `L` of order `2`.
-  have hsymm := hΦ.contMDiff_mk_linearIsometryEquiv_symm
-  obtain ⟨μ', _, hμ', hμ'G, L, hL, hLe, ⟨w, hw, hLw⟩, hLs, hLnn, hLG⟩ :=
-    (Φ.toLinearBundleAction
-      hsymm.continuous).exists_measurePreserving_smul_and_isSectionClassicalElliptic_two hE
-      (by simpa using hsymm) fun g y u ↦ by simp
-  obtain ⟨N, hN, hNe, hNG, hσN, hind⟩ :=
-    hPe.exists_symbol_eq_smul_and_equivariantIndex_eq_of_nonneg (hμ := hμ') (he := he) (ψ := ψ)
-      (t := t) (ρ := ρ) (hρ := hρ) (b := b) (hψ := hψ) (hρψ := hρψ) (he' := he') (φ := φ)
-      (t' := t') (χ := χ) (hχ := hχ) (b' := b') (hφ := hφ) (hχφ := hχφ) (hμG := hμ'G)
-      hm hk hE hP hΦ.exists_contMDiffSection_apply_eq hPG
-      (hΦ.continuous_lpSectionRepresentation_apply hμ'G ENNReal.ofNat_ne_top)
-      (hΨ.continuous_lpSectionRepresentation_apply hμ'G ENNReal.ofNat_ne_top)
-      (mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators (k := 2) hL)
-      hLe hw hLw hLs hLnn (by simpa using hLG)
-  refine ⟨N, hN, hNe, hNG, ⟨_, fun x ξ hξ ↦ Real.rpow_pos_of_pos (hw x ξ hξ) _, hσN⟩, ?_⟩
-  -- The equivariant indices for `μ` are those for `μ'`.
-  refine (sectionChartSobolevEquivariantIndex_eq_of_hasSmoothPositiveDensity hμ he ψ t ρ hρ b hψ
-    hρψ he' φ t' χ hχ b' hφ hχφ hk Φ Ψ hμG hμ' he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hk hμ'G
-    hN hNe hΦ.exists_contMDiffSection_apply_eq hΨ.exists_contMDiffSection_apply_eq hNG _ _ hN hNe
-    _ _).trans (hind.trans ?_)
-  exact (sectionChartSobolevEquivariantIndex_eq_of_hasSmoothPositiveDensity hμ he ψ t ρ hρ b hψ
-    hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hμ' he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm hμ'G
-    hP hPe hΦ.exists_contMDiffSection_apply_eq hΨ.exists_contMDiffSection_apply_eq hPG _ _ hP hPe
-    _ _).symm
+  -- `N = P ∘ B` for an invertible equivariant operator `B` of order `k - m`.
+  obtain ⟨B, hB, hBe, hBb, ⟨w, hw, hBσ⟩, hBG⟩ :=
+    exists_bijective_sectionClassicalPrincipalSymbol_eq_smul_id_and_apply_eq hΦ hE (k - m)
+  have hN := comp_mem_sectionClassicalPseudodifferentialOperators hP hB
+  have hNe := hPe.comp hP hB hBe
+  have hσ := sectionClassicalPrincipalSymbol_comp hP hB
+  rw [add_sub_cancel] at hN hNe hσ
+  have hNG (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+      (huv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) := hPG g (B u) (B v) (hBG g u v huv)
+  refine ⟨P ∘ₗ B, hN, hNe, hNG, ⟨w, hw, fun x ξ hξ ↦ ?_⟩, ?_⟩
+  · rw [hσ, hBσ x ξ hξ, LinearMap.comp_smul, LinearMap.comp_id]
+  · exact sectionChartSobolevEquivariantIndex_eq_of_linearEquiv hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ
+      hχ b' hφ hχφ hk Φ Ψ hμG hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hN hNe
+      hΦ.exists_contMDiffSection_apply_eq hΨ.exists_contMDiffSection_apply_eq hNG _ _ hP hPe
+      hΦ.exists_contMDiffSection_apply_eq hPG _ _ (.ofBijective B hBb) (.refl ℂ _) (fun _ ↦ rfl)
+      hBG fun _ _ _ h ↦ h
 
 end IsSectionClassicalElliptic
 

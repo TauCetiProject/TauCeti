@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Etale.Kaehler
-public import TauCeti.RingTheory.Connection.BaseChange
+public import TauCeti.RingTheory.Connection.BaseChange.Basic
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
