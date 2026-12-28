@@ -216,16 +216,9 @@ theorem latticeDiscr_eq_one_of_isMaximalOrder (e : ℍ[F,c₁,c₂,c₃] ≃ₐ[
   let e' := e.trans (innerAut g).symm
   have hΛ : Λ = (⊥ : Subalgebra R F).matrix.map
       (e'.symm.restrictScalars R : Matrix (Fin 2) (Fin 2) F →ₐ[R] ℍ[F,c₁,c₂,c₃]) := by
-    ext x
-    refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-    · obtain ⟨M, hM, hMx⟩ := Subalgebra.mem_map.1 (hg ▸ Subalgebra.mem_map.2 ⟨x, hx, rfl⟩)
-      refine Subalgebra.mem_map.2 ⟨M, hM, ?_⟩
-      simp only [AlgEquiv.coe_toAlgHom, AlgEquiv.coe_restrictScalars] at hMx ⊢
-      rw [AlgEquiv.symm_trans_apply, AlgEquiv.symm_symm, hMx, e.symm_apply_apply]
-    · obtain ⟨M, hM, rfl⟩ := Subalgebra.mem_map.1 hx
-      obtain ⟨y, hy, hyM⟩ := Subalgebra.mem_map.1 (hg.symm ▸ Subalgebra.mem_map.2 ⟨M, hM, rfl⟩)
-      simp only [AlgEquiv.coe_toAlgHom, AlgEquiv.coe_restrictScalars] at hyM ⊢
-      rwa [AlgEquiv.symm_trans_apply, AlgEquiv.symm_symm, ← hyM, e.symm_apply_apply]
+    rw [← Λ.map_id, ← (e.restrictScalars R).symm_comp, ← Subalgebra.map_map, hg,
+      Subalgebra.map_map]
+    exact congrArg (Subalgebra.map · _) (AlgHom.ext fun M ↦ by simp [e'])
   rw [hΛ]
   exact latticeDiscr_map_bot_matrix e'
 
@@ -251,8 +244,10 @@ example : ¬ IsMaximalOrder ℚ (standardOrder ℤ (1 : ℚ) 0 1) := by
     latticeDiscr_standardOrder_symbol ⟨1, by simp⟩ ⟨1, by simp⟩]
   intro h
   obtain ⟨n, hn⟩ := mem_span_singleton.1
-    (h ▸ mem_one.2 ⟨1, rfl⟩ : (1 : ℚ) ∈ span ℤ {(4 * 1 * 1) ^ 2})
-  have : n * 16 = 1 := by exact_mod_cast (by norm_num at hn; exact hn : (n : ℚ) * 16 = 1)
+    (h ▸ mem_one.2 ⟨1, map_one _⟩ : (1 : ℚ) ∈ span ℤ {(4 * 1 * 1) ^ 2})
+  rw [zsmul_eq_mul] at hn
+  have : (n : ℚ) * 16 = 1 := by linarith
+  have : n * 16 = 1 := by exact_mod_cast this
   omega
 
 end TauCeti.QuaternionAlgebra
