@@ -32,7 +32,7 @@ data `Φ x`, applied to `f` fixed by `K 0`, is then a plain sum over the tuples 
 * `Representation.CoindKernel.chainₗ`: the chain of the first `m` lifts, linear in the tensor of
   the data, with steps `Representation.CoindKernel.chainStep` (`chainStep_of_lt`), `chainₗ_apply`,
   `chainₗ_tprod` and `chainₗ_tprod_nat`. It needs levels of finite type only below stage `m`, and
-  the coefficients of stage `0` only an additive monoid.
+  `ℚ`-module coefficients only from stage `1` on.
 
 The chain is `LinearMap.compUpTo (fun j ↦ (k j).lift (hK j) (Φ j)) m f`, that is
 `TauCeti.TensorChain.lift` of the lifts on the pure tensor of the data (`lift_tprod_nat`).
@@ -336,26 +336,22 @@ end Chain
 section ChainMap
 
 variable {R : Type*} [CommSemiring R] {H G W S : ℕ → Type*} [∀ j, Group (H j)] [∀ j, Group (G j)]
-  [∀ j, TopologicalSpace (G j)] [∀ j, SeparatelyContinuousMul (G j)] [∀ j, AddCommMonoid (W j)]
+  [∀ j, TopologicalSpace (G j)] [∀ j, SeparatelyContinuousMul (G j)] [∀ j, AddCommGroup (W j)]
   [∀ j, Module R (W j)] [∀ j, Module ℚ (W (j + 1))] [∀ j, AddCommMonoid (S j)]
   [∀ j, Module R (S j)] {φ : ∀ j, H j →* G j} {σ : ∀ j, Representation R (H j) (W j)}
   (k : ∀ j, CoindKernel (φ j) (φ (j + 1)) (σ j) (σ (j + 1)) (S j)) {K : ∀ j, Subgroup (G j)}
   {m : ℕ} (hK : ∀ j < m, HasFiniteType (φ j).range (K j))
 
 /-- Step `j` of the chain of the first `m` lifts: the lift `(k j).lift (hK j _)` for `j < m`
-(`chainStep_of_lt`), and `0` from stage `m` on, where no level of finite type is assumed. The
-coefficients of stage `j + 1` are an additive group through their `ℚ`-module structure. -/
+(`chainStep_of_lt`), and `0` from stage `m` on, where no level of finite type is assumed. -/
 def chainStep (j : ℕ) :
     S j →ₗ[R] (coind (φ j) (σ j)).smoothVectors.toSubmodule →ₗ[R]
       (coind (φ (j + 1)) (σ (j + 1))).smoothVectors.toSubmodule :=
-  letI := Module.addCommMonoidToAddCommGroup ℚ (M := W (j + 1))
   if h : j < m then (k j).lift (hK j h) else 0
 
 /-- Below stage `m`, step `j` of the chain is the lift by `k j` at the level `K j`. -/
 theorem chainStep_of_lt {j : ℕ} (hj : j < m) :
-    chainStep k hK j =
-      letI := Module.addCommMonoidToAddCommGroup ℚ (M := W (j + 1))
-      (k j).lift (hK j hj) :=
+    chainStep k hK j = (k j).lift (hK j hj) :=
   dite_eq_left hj
 
 /-- The **chain of the first `m` lifts**, linear in the tensor of the data: on `⨂ Φ` it is the

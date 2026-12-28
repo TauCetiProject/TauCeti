@@ -51,7 +51,7 @@ open scoped TensorProduct
 namespace Representation.CoindKernel
 
 variable {R : Type*} [CommSemiring R] {H G W S : ℕ → Type*} [∀ j, Group (H j)] [∀ j, Group (G j)]
-  [∀ j, TopologicalSpace (G j)] [∀ j, SeparatelyContinuousMul (G j)] [∀ j, AddCommMonoid (W j)]
+  [∀ j, TopologicalSpace (G j)] [∀ j, SeparatelyContinuousMul (G j)] [∀ j, AddCommGroup (W j)]
   [∀ j, Module R (W j)] [∀ j, Module ℚ (W (j + 1))] [∀ j, AddCommMonoid (S j)]
   [∀ j, Module R (S j)] {φ : ∀ j, H j →* G j} {σ : ∀ j, Representation R (H j) (W j)}
   (k : ∀ j, CoindKernel (φ j) (φ (j + 1)) (σ j) (σ (j + 1)) (S j)) {K : ∀ j, Subgroup (G j)}
