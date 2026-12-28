@@ -55,6 +55,8 @@ coefficients.
 * `Chow.intHomotopyFiber_map_cubicalCycleRestrictionArrowPullback_f_comp_homotopyInvHomId_hom` and
   `Chow.intHomotopyFiber_map_cubicalCycleRestrictionArrowMap_f_comp_homotopyInvHomId_hom`: so do the
   homotopies from the retractions to the identity.
+* `Chow.cubicalCycleRestrictionArrowPullback_comp_cubicalCycleRestrictionArrowMap`: base change for
+  flat pullback and proper pushforward with supports.
 * `Chow.acyclic_cubicalCycleSupportComplex_top`: with empty support, the complex is acyclic.
 
 ## References
@@ -380,5 +382,37 @@ theorem intHomotopyFiber_map_cubicalCycleRestrictionArrowMap_f_comp_homotopyInvH
     (cubicalCycleConnection_conn_cubicalCycleModuleMap k (f ∣_ U)) p q
 
 end Pushforward
+
+variable {k} in
+/-- **Base change for cubical cycles with supports.** For a cartesian square with `f : Y ⟶ X` flat
+of pure relative dimension `e` and `g : Z ⟶ X` proper, `f^* g_* = g'_* f'^*`, where `f'` and `g'`
+are the base changes of `f` and `g`. For `f` the identity this says that proper pushforward commutes
+with the enlargement of supports. -/
+@[reassoc]
+theorem cubicalCycleRestrictionArrowPullback_comp_cubicalCycleRestrictionArrowMap {W : Scheme.{u}}
+    [W.Over (Spec (.of k))] [LocallyOfFiniteType (W ↘ Spec (.of k))] {g' : W ⟶ Y} {f' : W ⟶ Z}
+    {f : Y ⟶ X} {g : Z ⟶ X} [f.IsOver (Spec (.of k))] [f'.IsOver (Spec (.of k))]
+    [IsProper g] [IsProper g'] [Flat f] [Flat f'] (H : IsPullback g' f' f g) (e : ℕ)
+    [PureRelativeDimension e f] [PureRelativeDimension e f'] (h : j + e = j') {U : X.Opens}
+    {V : Y.Opens} (hV : V ≤ f ⁻¹ᵁ U) :
+    have hV' : g' ⁻¹ᵁ V ≤ f' ⁻¹ᵁ g ⁻¹ᵁ U := by
+      rw [← Scheme.Hom.comp_preimage, ← H.w, Scheme.Hom.comp_preimage]
+      exact g'.preimage_mono hV
+    cubicalCycleRestrictionArrowPullback k f' e h hV' ≫ cubicalCycleRestrictionArrowMap k g' V j' =
+      cubicalCycleRestrictionArrowMap k g U j ≫ cubicalCycleRestrictionArrowPullback k f e h hV := by
+  intro hV'
+  have := f.locallyOfFiniteType_of_isOver (Spec (.of k))
+  have := f'.locallyOfFiniteType_of_isOver (Spec (.of k))
+  have hr := Scheme.Hom.isPullback_resLE H le_rfl hV (inf_eq_left.mpr hV').symm
+  rw [Scheme.Hom.resLE_eq_morphismRestrict, Scheme.Hom.resLE_eq_morphismRestrict] at hr
+  refine Arrow.hom_ext _ _ ?_ ?_
+  · rw [Arrow.comp_left, Arrow.comp_left, cubicalCycleRestrictionArrowPullback_left,
+      cubicalCycleRestrictionArrowPullback_left, cubicalCycleRestrictionArrowMap_left,
+      cubicalCycleRestrictionArrowMap_left]
+    exact cubicalCycleModulePullback_comp_cubicalCycleModuleMap H e h
+  · rw [Arrow.comp_right, Arrow.comp_right, cubicalCycleRestrictionArrowPullback_right,
+      cubicalCycleRestrictionArrowPullback_right, cubicalCycleRestrictionArrowMap_right,
+      cubicalCycleRestrictionArrowMap_right]
+    exact cubicalCycleModulePullback_comp_cubicalCycleModuleMap hr e h
 
 end TauCeti.AlgebraicGeometry.Chow
