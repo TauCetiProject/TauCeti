@@ -19,8 +19,8 @@ for `GL₁`, as a homomorphism `TauCeti.ClassFieldTheory.comapWeilArtinMap`.
 
 Because the Artin map is surjective, the correspondence is injective, and its image consists of the
 smooth characters which are trivial on the kernel of the Artin map
-(`TauCeti.ClassFieldTheory.mem_range_comapWeilArtinMap_iff`). When the Artin map is injective, as it
-is in characteristic zero, every smooth character of `Kˣ` therefore occurs.
+(`TauCeti.ClassFieldTheory.mem_range_comapWeilArtinMap_iff`). As the Artin map is injective
+(`TauCeti.ClassFieldTheory.injective_weilArtinMap`), every smooth character of `Kˣ` occurs.
 
 The normalization is that of `weilArtinMap`, for which a uniformizer corresponds to an element of
 degree `1`, an arithmetic Frobenius lift. For the normalization by geometric Frobenius lifts,
