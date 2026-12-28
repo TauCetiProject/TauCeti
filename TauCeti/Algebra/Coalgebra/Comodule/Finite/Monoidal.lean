@@ -186,9 +186,9 @@ comodule. -/
 noncomputable def _root_.LinearEquiv.toFGComoduleCatTensorUnitIso {X : FGComoduleCat.{u, v, u} R C}
     (e : X ≃ₗ[R] R) (hX : ∀ x : X, Comodule.coact (R := R) (C := C) x = x ⊗ₜ 1) :
     X ≅ 𝟙_ (FGComoduleCat.{u, v, u} R C) :=
-  isoOfLinearEquiv (N := 𝟙_ (FGComoduleCat.{u, v, u} R C)) e <| LinearMap.ext fun x ↦
-    (congrArg (TensorProduct.map e.toLinearMap .id) (hX x)).trans
-      (tensorUnit_coact_apply (e x)).symm
+  isoOfLinearEquiv (N := 𝟙_ (FGComoduleCat.{u, v, u} R C)) e <| LinearMap.ext fun x ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, hX, TensorProduct.map_tmul, LinearMap.id_apply]
+    exact (tensorUnit_coact_apply (e x)).symm
 
 /-- The forward map of `LinearEquiv.toFGComoduleCatTensorUnitIso` is the given linear
 equivalence. -/

@@ -317,7 +317,6 @@ as with `Comodule.exteriorPower`. No flatness hypothesis on `H` is needed. -/
 noncomputable def symmetricPower (n : ℕ) :
     Comodule R H (SymmetricAlgebra.homogeneousSubmodule R M n) :=
   ofSubmodule (SymmetricAlgebra.homogeneousSubmodule R M n)
-    (DirectSum.subtype_rTensor_injective (SymmetricAlgebra.homogeneousSubmodule R M) H n)
     (DirectSum.subtype_rTensor_injective (SymmetricAlgebra.homogeneousSubmodule R M) (H ⊗[R] H) n)
     fun _ hx ↦ DirectSum.decomposeTensor_apply (ℳ := SymmetricAlgebra.homogeneousSubmodule R M)
       (N := H) ▸ symmetricAlgebraCoact_mem_decomposeTensor hx
@@ -336,7 +335,7 @@ variable (R H M) in
 morphism. -/
 noncomputable def Hom.symmetricPowerSubtype (n : ℕ) :
     Hom R H (SymmetricAlgebra.homogeneousSubmodule R M n) (SymmetricAlgebra R M) :=
-  ofSubmoduleSubtype (SymmetricAlgebra.homogeneousSubmodule R M n) _ _ _
+  ofSubmoduleSubtype (SymmetricAlgebra.homogeneousSubmodule R M n) _ _
 
 @[simp]
 theorem Hom.symmetricPowerSubtype_toLinearMap (n : ℕ) :

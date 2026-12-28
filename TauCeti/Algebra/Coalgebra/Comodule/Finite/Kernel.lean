@@ -22,8 +22,6 @@ through `i` as morphisms of comodules. Only the construction of kernels uses sub
 
 ## Main results
 
-* `TauCeti.FGComoduleCat.exact_toLinearMap_iff`: exactness in terms of the underlying linear maps.
-* `TauCeti.FGComoduleCat.exact_comp_iff_of_injective`: exactness after an injective morphism.
 * `TauCeti.FGComoduleCat.exists_surjective_comp_eq_of_exact`: if `N → Y → Z` is exact and `i ⊗ C` is
   injective, then a morphism whose range is the kernel of `Y ⟶ Z` factors through `i : N ⟶ Y` as a
   surjection onto `N`.
@@ -44,24 +42,9 @@ section CommSemiring
 
 variable {R : Type u} [CommSemiring R] {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
 
-/-- Exactness of a sequence of finitely generated comodules, in terms of the underlying linear
-maps. -/
-theorem exact_toLinearMap_iff {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z} :
-    Function.Exact f.hom.toLinearMap g.hom.toLinearMap ↔ Function.Exact f g := by
-  rw [funext (hom_toLinearMap_apply f), funext (hom_toLinearMap_apply g)]
-
-/-- Exactness at the middle term does not change if the second morphism is followed by an injective
-morphism. -/
-theorem exact_comp_iff_of_injective {X Y Z W : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y}
-    {g : Y ⟶ Z} {i : Z ⟶ W} (hi : Function.Injective i) :
-    Function.Exact f (g ≫ i) ↔ Function.Exact f g := by
-  rw [← exact_toLinearMap_iff, ← exact_toLinearMap_iff, toLinearMap_comp]
-  exact Function.Injective.comp_exact_iff_exact (i := i.hom.toLinearMap) hi
-
 /-- Let `i : N ⟶ Y` be a morphism with range the kernel of `g`, such that `i ⊗ C` is injective. Then
-`i` is injective too. If `C` is flat or `i` has a linear retraction, then conversely `i ⊗ C` is
-injective as soon as `i` is. A morphism `f` whose range is the kernel of `g` factors through `i` as
-a surjection onto `N`. -/
+every morphism `f` whose range is the kernel of `g` factors through `i` as a surjection onto `N`.
+Injectivity of `i` need not be assumed, by `Comodule.Hom.injective_of_injective_rTensor`. -/
 theorem exists_surjective_comp_eq_of_exact {N X Y Z : FGComoduleCat.{u, v, w} R C}
     {i : N ⟶ Y} {f : X ⟶ Y} {g : Y ⟶ Z}
     (hiC : Function.Injective (i.hom.toLinearMap.rTensor C))
@@ -102,13 +85,14 @@ theorem exists_isProjective_exact_of_surjective {W V : FGComoduleCat.{u, v, w} R
   -- The sequence stays exact after the tensor product with `C`, so the coaction restricts.
   have hmem (x : W) (hx : x ∈ LinearMap.ker f) : Comodule.coact (R := R) (C := C) x ∈
       LinearMap.range ((LinearMap.ker f).subtype.rTensor C) :=
-    (rTensor_exact C hex hp _).mp <| (p.hom.map_coact_apply x).trans <| by
-      rw [← Comodule.Hom.coe_toLinearMap, LinearMap.mem_ker.mp hx, map_zero]
-  let _ : Comodule R C (LinearMap.ker f) := .ofSubmodule _ (hj C) (hj _) hmem
+    (rTensor_exact C hex hp _).mp <| by
+      rw [LinearMap.rTensor_def, p.hom.map_coact_apply, ← Comodule.Hom.coe_toLinearMap,
+        LinearMap.mem_ker.mp hx, map_zero]
+  let _ : Comodule R C (LinearMap.ker f) := .ofSubmodule _ (hj _) hmem
   have : Module.Projective R (LinearMap.ker f) := .of_split _ r hr
   have : Module.Finite R (LinearMap.ker f) :=
     .of_surjective r (LinearMap.surjective_of_comp_eq_id _ r hr)
-  let i : Comodule.Hom R C (LinearMap.ker f) W := .ofSubmoduleSubtype _ (hj C) (hj _) hmem
+  let i : Comodule.Hom R C (LinearMap.ker f) W := .ofSubmoduleSubtype _ (hj _) hmem
   have hi : i.toLinearMap = (LinearMap.ker f).subtype :=
     Comodule.Hom.ofSubmoduleSubtype_toLinearMap ..
   exact ⟨of (LinearMap.ker f), ofHom i,

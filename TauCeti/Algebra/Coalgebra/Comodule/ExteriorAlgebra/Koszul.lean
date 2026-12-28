@@ -84,9 +84,9 @@ private theorem coact_wedgeRight (n : ℕ) (v : V) (y : A ⊗[R] ⋀[R]^n V) :
     have h : (TensorProduct.lift (ExteriorAlgebra.wedgeLeftₗ R V n)).rTensor H
         (tensorCombine (coact (R := R) (C := H) v ⊗ₜ coact (R := R) (C := H) x)) =
           coact (R := R) (C := H) (ExteriorAlgebra.wedgeLeft v n x) := by
-      simpa only [tensor_coact, tensorCoact_tmul, Hom.exteriorPowerWedge_tmul,
-        Hom.exteriorPowerWedge_toLinearMap, LinearMap.rTensor_def] using
-        (Hom.exteriorPowerWedge R H V n).map_coact_apply (v ⊗ₜ x)
+      simpa only [tensor_coact, tensorCoact_tmul, Hom.wedgeLeft_tmul,
+        Hom.wedgeLeft_toLinearMap, LinearMap.rTensor_def] using
+        (Hom.wedgeLeft R H V n).map_coact_apply (v ⊗ₜ x)
     calc coact (R := R) (C := H) (wedgeRight R V A n (v ⊗ₜ (a ⊗ₜ x)))
       _ = coact (R := R) (C := H) (a ⊗ₜ[R] ExteriorAlgebra.wedgeLeft v n x) := by simp [wedgeRight]
       _ = tensorCombine (coact (R := R) (C := H) a ⊗ₜ
@@ -172,7 +172,9 @@ noncomputable def Hom.koszulDifferential (hA : IsRightComoduleAlgebra ρ) (ℓ :
     Hom R H (A ⊗[R] ⋀[R]^(k + 1) V) (A ⊗[R] ⋀[R]^k V) where
   toLinearMap := (ℓ.toLinearMap.baseChangeKoszulDifferential k).restrictScalars R
   map_coact := by
+    rw [← LinearMap.rTensor_def]
     refine LinearMap.ext ?_
+    simp only [LinearMap.comp_apply]
     induction k with
     | zero =>
       exact rTensor_coact_of_recurrence hA ℓ (F := 0)

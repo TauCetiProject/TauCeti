@@ -12,9 +12,10 @@ public import TauCeti.Algebra.Coalgebra.Comodule.OfInjective
 
 Let `M` be a right comodule over a coalgebra `C`, and `N` a submodule of `M` whose elements have
 their coaction in the image of `N ⊗ C` in `M ⊗ C`. If the inclusion of `N` stays injective after the
-tensor products with `C` and with `C ⊗ C`, then `N` is a comodule in its own right and its inclusion
-into `M` is a morphism of comodules. If `N` is a direct summand of `M`, then the injectivity holds
-for every `C`, flat or not.
+tensor product with `C ⊗ C`, then `N` is a comodule in its own right and its inclusion into `M` is a
+morphism of comodules. The inclusion then also stays injective after the tensor product with `C`,
+since the comultiplication `C → C ⊗ C` has a linear retraction. If `N` is a direct summand of `M`,
+then the injectivity holds for every `C`, flat or not.
 
 The examples are the homogeneous components of a comodule with a grading which the coaction
 preserves, see `TauCeti.Comodule.exteriorPower` and `TauCeti.Comodule.symmetricPower`, and the
@@ -58,36 +59,50 @@ theorem subtype_rTensor_ofSubmoduleCoact (x : N) :
 `h` is data to be given. No flatness hypothesis on `C` is needed. -/
 @[implicit_reducible]
 noncomputable def ofSubmodule : Comodule R C N :=
+  -- The comultiplication of `C` has a linear retraction, so `N ⊗ C → N ⊗ (C ⊗ C)` is injective.
+  have hC : Function.Injective (N.subtype.rTensor C) := by
+    have hN : Function.Injective ((Coalgebra.comul (R := R) (A := C)).lTensor N) :=
+      LinearMap.injective_of_comp_eq_id _
+        (((TensorProduct.lid R C).toLinearMap ∘ₗ Coalgebra.counit.rTensor C).lTensor N) <| by
+          rw [← LinearMap.lTensor_comp, LinearMap.comp_assoc, Coalgebra.rTensor_counit_comp_comul]
+          ext
+          simp
+    refine .of_comp (f := Coalgebra.comul.lTensor M) ?_
+    rw [← LinearMap.coe_comp, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor]
+    exact hCC.comp hN
   ofInjective (ofSubmoduleCoact N hC h) N.subtype Subtype.val_injective hCC
     (LinearMap.ext (subtype_rTensor_ofSubmoduleCoact N hC h))
 
-/-- The coaction of a stable submodule is the restricted coaction. -/
-@[simp]
+-- Not `@[simp]`: it would rewrite the coactions of the comodules defined by `ofSubmodule` past
+-- their own normal forms, for example `exteriorPowerCoact`.
+/-- The coaction of a stable submodule is the restricted coaction. Here `hC` follows from `hCC`, and
+is only needed to write down the restricted coaction. -/
 theorem ofSubmodule_coact :
-    letI := ofSubmodule N hC hCC h
+    letI := ofSubmodule N hCC h
     coact (R := R) (C := C) (M := N) = ofSubmoduleCoact N hC h :=
   ofInjective_coact ..
 
 /-- The inclusion of a stable submodule, as a morphism of comodules. -/
 noncomputable def Hom.ofSubmoduleSubtype :
-    letI := ofSubmodule N hC hCC h
+    letI := ofSubmodule N hCC h
     Hom R C N M :=
-  letI := ofSubmodule N hC hCC h
+  letI := ofSubmodule N hCC h
   { toLinearMap := N.subtype
     map_coact := by
-      rw [ofSubmodule_coact]
-      exact LinearMap.ext (subtype_rTensor_ofSubmoduleCoact N hC h) }
+      have hc : coact (R := R) (C := C) (M := N) = ofSubmoduleCoact N _ h := ofInjective_coact ..
+      rw [hc, ← LinearMap.rTensor_def]
+      exact LinearMap.ext (subtype_rTensor_ofSubmoduleCoact N _ h) }
 
 @[simp]
 theorem Hom.ofSubmoduleSubtype_toLinearMap :
-    letI := ofSubmodule N hC hCC h
-    (ofSubmoduleSubtype N hC hCC h).toLinearMap = N.subtype :=
+    letI := ofSubmodule N hCC h
+    (ofSubmoduleSubtype N hCC h).toLinearMap = N.subtype :=
   (rfl)
 
 @[simp]
 theorem Hom.ofSubmoduleSubtype_apply (x : N) :
-    letI := ofSubmodule N hC hCC h
-    ofSubmoduleSubtype N hC hCC h x = (x : M) :=
+    letI := ofSubmodule N hCC h
+    ofSubmoduleSubtype N hCC h x = (x : M) :=
   (rfl)
 
 end Module

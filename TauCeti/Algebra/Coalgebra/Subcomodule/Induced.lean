@@ -85,7 +85,6 @@ theorem subtype_rTensor_comp_inducedCoact : (SMulMemClass.subtype N).rTensor C â
 noncomputable instance instComodule : Comodule R C N :=
   Comodule.ofSubmodule N.toSubmodule
     (Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective)
-    (Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective)
     fun _ â†¦ N.coact_mem
 
 /-- The inherited coaction on a subcomodule is `Subcomodule.inducedCoact`. -/

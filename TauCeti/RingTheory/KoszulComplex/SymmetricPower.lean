@@ -60,11 +60,12 @@ private theorem range_incl (m k : ℕ) : LinearMap.range (incl R V m k) =
 private theorem rTensor_proj_incl {m k : ℕ} (y : homogeneousSubmodule R V m ⊗[R] ⋀[R]^k V) :
     (GradedAlgebra.proj (homogeneousSubmodule R V) m).rTensor _ (incl R V m k y) =
       incl R V m k y := by
-  have h : GradedAlgebra.proj (homogeneousSubmodule R V) m ∘ₗ (homogeneousSubmodule R V m).subtype =
-      (homogeneousSubmodule R V m).subtype := by
+  have h : GradedAlgebra.proj (homogeneousSubmodule R V) m =
+      homogeneousComponent (homogeneousSubmodule R V) m := by
     ext
     simp
-  rw [← LinearMap.rTensor_comp_apply, h]
+  rw [h, ← DirectSum.mem_decomposeTensor_iff_rTensor_homogeneousComponent, ← range_incl]
+  exact LinearMap.mem_range_self ..
 
 private theorem rTensor_proj_mem_range_incl (m k : ℕ) (z : SymmetricAlgebra R V ⊗[R] ⋀[R]^k V) :
     (GradedAlgebra.proj (homogeneousSubmodule R V) m).rTensor _ z ∈

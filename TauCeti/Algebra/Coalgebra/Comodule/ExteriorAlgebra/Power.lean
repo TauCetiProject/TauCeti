@@ -73,7 +73,7 @@ variable (R H M) in
 explicitly, as with `Comodule.exteriorAlgebra`. No flatness hypothesis on `H` is needed. -/
 @[implicit_reducible]
 noncomputable def exteriorPower (n : ℕ) : Comodule R H (⋀[R]^n M) :=
-  ofSubmodule (⋀[R]^n M) (DirectSum.subtype_rTensor_injective (fun i : ℕ ↦ ⋀[R]^i M) H n)
+  ofSubmodule (⋀[R]^n M)
     (DirectSum.subtype_rTensor_injective (fun i : ℕ ↦ ⋀[R]^i M) (H ⊗[R] H) n)
     fun _ hx ↦ DirectSum.decomposeTensor_apply (ℳ := fun i : ℕ ↦ ⋀[R]^i M) (N := H) ▸
       exteriorAlgebraCoact_mem_decomposeTensor hx
@@ -92,7 +92,7 @@ variable (R H M) in
 /-- The inclusion of a homogeneous exterior power into the exterior algebra, as a
 comodule morphism. -/
 noncomputable def exteriorPowerSubtype (n : ℕ) : Hom R H (⋀[R]^n M) (ExteriorAlgebra R M) :=
-  ofSubmoduleSubtype (⋀[R]^n M) _ _ _
+  ofSubmoduleSubtype (⋀[R]^n M) _ _
 
 @[simp]
 theorem exteriorPowerSubtype_toLinearMap (n : ℕ) :
@@ -152,7 +152,7 @@ attribute [local instance] tensor
 
 variable (R H M) in
 /-- Exterior multiplication `M ⊗ ⋀ⁿ M → ⋀ⁿ⁺¹ M`, `m ⊗ x ↦ m ∧ x`, as a comodule morphism. -/
-noncomputable def exteriorPowerWedge (n : ℕ) : Hom R H (M ⊗[R] ⋀[R]^n M) (⋀[R]^(n + 1) M) where
+noncomputable def wedgeLeft (n : ℕ) : Hom R H (M ⊗[R] ⋀[R]^n M) (⋀[R]^(n + 1) M) where
   toLinearMap := TensorProduct.lift (ExteriorAlgebra.wedgeLeftₗ R M n)
   map_coact :=
     -- In the exterior algebra, exterior multiplication is the multiplication of a comodule algebra.
@@ -163,14 +163,14 @@ noncomputable def exteriorPowerWedge (n : ℕ) : Hom R H (M ⊗[R] ⋀[R]^n M) (
       (TensorProduct.ext' fun m x ↦ by simp)
 
 @[simp]
-theorem exteriorPowerWedge_toLinearMap (n : ℕ) : (exteriorPowerWedge R H M n).toLinearMap =
+theorem wedgeLeft_toLinearMap (n : ℕ) : (wedgeLeft R H M n).toLinearMap =
     TensorProduct.lift (ExteriorAlgebra.wedgeLeftₗ R M n) :=
   (rfl)
 
 @[simp]
-theorem exteriorPowerWedge_tmul (n : ℕ) (m : M) (x : ⋀[R]^n M) :
-    exteriorPowerWedge R H M n (m ⊗ₜ x) = ExteriorAlgebra.wedgeLeft m n x := by
-  simp [exteriorPowerWedge, ← Hom.coe_toLinearMap]
+theorem wedgeLeft_tmul (n : ℕ) (m : M) (x : ⋀[R]^n M) :
+    wedgeLeft R H M n (m ⊗ₜ x) = ExteriorAlgebra.wedgeLeft m n x := by
+  simp [wedgeLeft, ← Hom.coe_toLinearMap]
 
 end Wedge
 

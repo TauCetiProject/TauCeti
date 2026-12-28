@@ -41,6 +41,8 @@ this identification as a linear equivalence over a commutative semiring.
 
 ## Main results
 
+* `TauCeti.FGComoduleCat.exact_toLinearMap_iff`: exactness in terms of the underlying linear maps.
+* `TauCeti.FGComoduleCat.exact_comp_iff_of_injective`: exactness after an injective morphism.
 * `TauCeti.FGComoduleCat.isSplitMono_forget₂_map_iff`: the forgetful functor to semimodules sends a
   morphism to a split monomorphism exactly when the morphism has a linear retraction. Then the
   morphism stays injective after the tensor product with every module
@@ -287,6 +289,20 @@ equal. -/
 theorem hom_ext_toLinearMap {M N : FGComoduleCat.{u, v, w} R C} {f g : M ⟶ N}
     (h : f.hom.toLinearMap = g.hom.toLinearMap) : f = g :=
   ObjectProperty.hom_ext _ (Comodule.Hom.toLinearMap_injective h)
+
+/-- Exactness of a sequence of finitely generated comodules, in terms of the underlying linear
+maps. -/
+theorem exact_toLinearMap_iff {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z} :
+    Function.Exact f.hom.toLinearMap g.hom.toLinearMap ↔ Function.Exact f g := by
+  rw [funext (hom_toLinearMap_apply f), funext (hom_toLinearMap_apply g)]
+
+/-- Exactness at the middle term does not change if the second morphism is followed by an injective
+morphism. -/
+theorem exact_comp_iff_of_injective {X Y Z W : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y}
+    {g : Y ⟶ Z} {i : Z ⟶ W} (hi : Function.Injective i) :
+    Function.Exact f (g ≫ i) ↔ Function.Exact f g := by
+  rw [← exact_toLinearMap_iff, ← exact_toLinearMap_iff, toLinearMap_comp]
+  exact Function.Injective.comp_exact_iff_exact (i := i.hom.toLinearMap) hi
 
 /-- The forgetful functor to semimodules sends a morphism of finitely generated comodules to a split
 monomorphism exactly when the morphism has a linear retraction. The retraction need not be a
