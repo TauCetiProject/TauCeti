@@ -31,8 +31,8 @@ The class depends neither on the balls nor on the metric, in the following sense
   and in a ball of the second (`TauCeti.CancellingBalls.vectorFieldClass_eq_of_isPreconnected`).
   Indeed there is then a third system, whose balls lie in balls of both
   (`TauCeti.CancellingBalls.exists_image_ball_subset`).
-* If there is at least one ball, every nowhere vanishing vector field along which `f` increases
-  outside the balls represents the class
+* If there is at least one ball, every continuous nowhere vanishing vector field along which `f`
+  increases outside the balls represents the class
   (`TauCeti.CancellingBalls.vectorFieldClass_eq_mk_of_forall_mvfderiv_pos`). In particular the
   gradients of `f` for two metrics give the same class
   (`TauCeti.CancellingBalls.vectorFieldClass_eq_of_contMDiffRiemannianMetric`).
@@ -56,12 +56,13 @@ of balls around given trajectories is not proved.
 * `TauCeti.CancellingBalls.exists_continuous_ne_zero`: such vector fields exist.
 * `TauCeti.CancellingBalls.vectorFieldClass_eq_mk`: they all have the same class.
 * `TauCeti.CancellingBalls.vectorFieldClass_eq_mk_of_forall_mvfderiv_pos`: for a nonempty family of
-  balls, the class is represented by every nowhere vanishing vector field along which `f` increases
-  outside the balls.
+  balls, the class is represented by every continuous nowhere vanishing vector field along which `f`
+  increases outside the balls.
 * `TauCeti.CancellingBalls.vectorFieldClass_eq_of_contMDiffRiemannianMetric`: for a nonempty family
   of balls, the class does not depend on the metric.
-* `TauCeti.CancellingBalls.exists_image_ball_subset`: cancelling balls can be shrunk into given open
-  sets which contain connected sets joining their critical points.
+* `TauCeti.CancellingBalls.exists_image_ball_subset`: in dimension at least two, cancelling balls
+  can be shrunk into given open sets, one for each ball, if the critical points in each ball lie in
+  a connected set contained in the intersection of this ball and its open set.
 * `TauCeti.CancellingBalls.vectorFieldClass_eq_of_isPreconnected`: the class does not depend on the
   balls, as long as they contain the same connected sets joining the critical points.
 
@@ -137,8 +138,8 @@ private theorem pairwise_disjoint_range_restrict_closedBall :
       range fun z : closedBall (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ B.toFun i z) := by
   simpa only [image_eq_range] using B.pairwise_disjoint
 
-/-- Inside one of the balls, read in `ℝᵈ`, there is a ball around its critical points which is
-mapped to `U`, when these points lie in a preconnected set `K ⊆ U` inside the ball. -/
+/-- Inside one of the balls, read in `ℝᵈ` with `d ≥ 2`, there is a ball around its critical points
+which is mapped to `U`, when these points lie in a preconnected set `K ⊆ U` inside the ball. -/
 private theorem exists_ball_subset_inter (hd : 2 ≤ d) (i : ι) {U K : Set M} (hU : IsOpen U)
     (hK : IsPreconnected K) (hcrit : B.toFun i '' ball 0 1 ∩ criticalPoints I f ⊆ K)
     (hKB : K ⊆ B.toFun i '' ball 0 1) (hKU : K ⊆ U) :
@@ -294,7 +295,8 @@ theorem vectorFieldClass_eq_mk_of_forall_mvfderiv_pos [Nonempty ι] (B : Cancell
 
 /-! ### Independence of the balls -/
 
-/-- **Smaller cancelling balls give the same class.** -/
+/-- **Smaller cancelling balls give the same class.** If the union of the open balls of `B'` is
+contained in the union of the open balls of `B`, then `B'` and `B` give the same class. -/
 theorem vectorFieldClass_eq_of_support_subset {ι' : Type*} [Finite ι']
     (B : CancellingBalls I f 3 ι) (B' : CancellingBalls I f 3 ι') (hf : IsMorse I f)
     (h : B'.support ⊆ B.support) : B'.vectorFieldClass hf = B.vectorFieldClass hf := by

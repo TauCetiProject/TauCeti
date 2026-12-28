@@ -16,9 +16,10 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.RadialContraction
 /-!
 # An embedded ball around finitely many points
 
-In a boundaryless real manifold `M` of dimension at least two, every finite subset `S` of a nonempty
-preconnected open set `U` lies in the image of the open unit ball under an embedding of the whole
-model space into `U` (`TauCeti.exists_isLocalDiffeomorph_subset_image_ball_of_isPreconnected`).
+In a boundaryless Hausdorff `C^2` manifold `M` of finite real dimension at least two, every finite
+subset `S` of a nonempty preconnected open set `U` lies in the image of the open unit ball under an
+embedding of the whole model space into `U`
+(`TauCeti.exists_isLocalDiffeomorph_subset_image_ball_of_isPreconnected`).
 
 A coordinate ball inside `U` contains as many points as `S`. A diffeomorphism of `M` supported in
 `U` carries these points to those of `S`, and carries the ball to the required one.
@@ -29,7 +30,7 @@ dimension one, for intervals in a line or a circle, but this case is not treated
 ## Main results
 
 * `TauCeti.exists_isLocalDiffeomorph_subset_image_ball_of_isPreconnected`: an embedded ball in a
-  preconnected open set, containing a given finite subset.
+  nonempty preconnected open set, containing a given finite subset.
 
 ## References
 
@@ -47,9 +48,9 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [TopologicalSpace M] [ChartedSpace E M] [T2Space M]
 
 /-- **An embedded ball around finitely many points.** Let `U` be a nonempty preconnected open subset
-of a boundaryless `C^n` manifold of real dimension greater than one, and `S ⊆ U` finite. If
-`1 ≤ m` and `m + 1 ≤ n`, there is an injective `C^m` local diffeomorphism `φ` from the model space
-to `M`, with image in `U`, such that `S` lies in the image of the open unit ball. -/
+of a boundaryless Hausdorff `C^n` manifold of finite real dimension greater than one, and `S ⊆ U`
+finite. If `1 ≤ m` and `m + 1 ≤ n`, there is an injective `C^m` local diffeomorphism `φ` from the
+model space to `M`, with image in `U`, such that `S` lies in the image of the open unit ball. -/
 theorem exists_isLocalDiffeomorph_subset_image_ball_of_isPreconnected {n : ℕ∞ω}
     [IsManifold 𝓘(ℝ, E) n M] {m : ℕ∞} (hdim : 1 < Module.rank ℝ E) (hm : 1 ≤ m)
     (hmn : (m : ℕ∞ω) + 1 ≤ n) {U : Set M} (hU : IsOpen U) (hUc : IsPreconnected U)

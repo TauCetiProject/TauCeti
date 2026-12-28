@@ -60,8 +60,9 @@ three-ball.
 * `TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball`: sections which agree outside
   the open interiors of finitely many embedded closed three-balls with disjoint images have the same
   class.
-* `TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball_not_sameRay_neg`: the same for
-  sections which are nowhere opposite outside the open balls.
+* `TauCeti.VectorFieldClass.mk_eq_mk_of_forall_notMem_iUnion_ball_not_sameRay_neg`: over a locally
+  compact Hausdorff space, and for at least one ball, the same for sections of a real vector bundle
+  which are nowhere opposite outside the open balls.
 * `TauCeti.VectorFieldClass.ofModification_spec`: the class of a modification inside any set is
   represented by a modification.
 * `TauCeti.VectorFieldClass.ofModification_eq_mk`: the class of a modification inside the open

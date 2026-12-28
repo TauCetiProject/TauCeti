@@ -39,8 +39,9 @@ the straight-line homotopy (`TauCeti.NonvanishingHomotopicOn.of_forall_not_sameR
 * `TauCeti.NonvanishingHomotopicOn.trans`: homotopies of sections without zeros compose.
 * `TauCeti.NonvanishingHomotopicOn.of_forall_not_sameRay_neg`: nowhere opposite sections are
   homotopic through sections without zeros.
-* `Continuous.one_sub_smul_add_smul_totalSpace`: the straight line between two continuous sections
-  is continuous.
+* `Continuous.one_sub_smul_add_smul_totalSpace`: fibrewise affine combinations of two continuous
+  maps into the total space over the same base map, with continuous coefficients `1 - c` and `c`,
+  are continuous.
 -/
 
 public section
@@ -182,10 +183,10 @@ variable [NormedAddCommGroup F] [NormedSpace ℝ F] {E : X → Type*}
   [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
 
 variable (F) in
-/-- **Straight lines between sections are continuous.** Let `s` and `t` be continuous maps into a
-real vector bundle over a common, possibly varying, base map `b`, and `c` a continuous real
-function. Then the fibrewise point `(1 - c y) • s y + c y • t y` of the segment from `s y` to
-`t y` depends continuously on `y`. -/
+/-- **Affine combinations of sections are continuous.** Let `s` and `t` be continuous maps into a
+real vector bundle over a common base map `b`, and `c` a continuous real function. Then the
+fibrewise affine combination `(1 - c y) • s y + c y • t y` depends continuously on `y`. It lies in
+the segment from `s y` to `t y` when `c y ∈ [0, 1]`, which is not assumed. -/
 theorem _root_.Continuous.one_sub_smul_add_smul_totalSpace {Y : Type*} [TopologicalSpace Y]
     {b : Y → X} {s t : ∀ y, E (b y)} {c : Y → ℝ}
     (hs : Continuous fun y ↦ TotalSpace.mk' F (b y) (s y))
