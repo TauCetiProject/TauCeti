@@ -91,6 +91,12 @@ local notation "Bf" => halfPairingWithNorms (cartanBraiding D q) (cartanBraiding
 def borelPairingCoord : LinearMap.BilinForm K (H ⊗[K] AddMonoidAlgebra K Y) :=
   LinearMap.BilinForm.tmul Bf (AddChar.addMonoidAlgebraBilinForm β)
 
+/-- The Borel pairing in coordinates is the tensor product of Lusztig's form on `f` and the form of
+`β` on `K[Y]`. -/
+theorem borelPairingCoord_def :
+    borelPairingCoord D γ β = LinearMap.BilinForm.tmul Bf (AddChar.addMonoidAlgebraBilinForm β) :=
+  (rfl)
+
 @[simp]
 theorem borelPairingCoord_tmul (x z : H) (a b : AddMonoidAlgebra K Y) :
     borelPairingCoord D γ β (x ⊗ₜ a) (z ⊗ₜ b) =
@@ -160,6 +166,19 @@ theorem borelPairing_k_k (y w : Y) :
     borelPairing D hq γ β ⟨k D q y, k_mem_positiveBorel D q y⟩
         ⟨k D q w, k_mem_negativeBorel D q w⟩ = β y w := by
   simp [borelPairing_apply]
+
+/-- **The Borel pairing on the torus** is the bilinear extension of `β` to `K[Y]`. -/
+@[simp]
+theorem borelPairing_torusAlgHom_torusAlgHom (a b : AddMonoidAlgebra K Y) :
+    borelPairing D hq γ β ⟨torusAlgHom D q a, torusAlgHom_mem_positiveBorel D q a⟩
+        ⟨torusAlgHom D q b, torusAlgHom_mem_negativeBorel D q b⟩ =
+      AddChar.addMonoidAlgebraBilinForm β a b := by
+  have ha : (⟨torusAlgHom D q a, torusAlgHom_mem_positiveBorel D q a⟩ : positiveBorel D q) =
+      positiveBorelEquiv hq (1 ⊗ₜ a) := Subtype.ext (by simp)
+  have hb : (⟨torusAlgHom D q b, torusAlgHom_mem_negativeBorel D q b⟩ : negativeBorel D q) =
+      negativeBorelEquiv hq (1 ⊗ₜ b) := Subtype.ext (by simp)
+  rw [ha, hb, borelPairing_positiveBorelEquiv_negativeBorelEquiv]
+  simp
 
 /-- `φ(Eᵢ, K_w) = 0`. -/
 @[simp]
