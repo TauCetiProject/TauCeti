@@ -35,7 +35,7 @@ the derivative is singular. Equivalently, it is the orientation sign of `Φ` at 
 `x`, for the canonical orientations of the two covers
 (`TauCeti.Manifold.OrientationTrueLift.orientationSign_eq_sign`). If `Φ` matches orientations of `M`
 and `N`, it is the orientation sign of `φ`
-(`TauCeti.Manifold.OrientationTrueLift.sign_eq_orientationSign`).
+(`TauCeti.Manifold.OrientationTrueLift.sign_eq_orientationSign_of_mapOrientation_eq`).
 
 ## Main definitions
 
@@ -56,6 +56,10 @@ and `N`, it is the orientation sign of `φ`
 * `TauCeti.Manifold.OrientationTrueLift.sign_eq_linearMapSign`,
   `TauCeti.Manifold.OrientationTrueLift.sign_eq_ite_mul_linearMapSign`: the sign compares the lift
   with the derivative.
+* `TauCeti.Manifold.OrientationTrueLift.eq_ofOrientation`: a lift matching orientations of `M` and
+  `N` is the lift `ofOrientation`.
+* `TauCeti.Manifold.OrientationTrueLift.homotopic_ofOrientation`: homotopic maps have homotopic
+  lifts matching orientations.
 * `TauCeti.Manifold.OrientationTrueLift.sign_ofOrientation`: the sign of the lift matching
   orientations is the orientation sign.
 * `TauCeti.Manifold.OrientationTrueLift.isRegularValue`: regular values of `φ` lift to regular
@@ -350,6 +354,37 @@ theorem mapOrientation_ofOrientation (o : Orientation I M (Fin (finrank ℝ E)))
     VectorBundleOrientation.coverHomeomorph_symm_apply_mk, Prod.map_apply, id_eq,
     VectorBundleOrientation.coverHomeomorph_apply_zero, toVectorBundleOrientation_apply]
 
+/-- **A lift matching orientations is the lift `ofOrientation`.** An orientation-true lift of `φ`
+which sends the orientation `o` of `M` at every point `x` to the orientation `o'` of `N` at `φ x` is
+`TauCeti.Manifold.OrientationTrueLift.ofOrientation o o' φ`. -/
+theorem eq_ofOrientation (o : Orientation I M (Fin (finrank ℝ E)))
+    (o' : Orientation J N (Fin (finrank ℝ E')))
+    (h : ∀ x, Φ.mapOrientation x (o.orientationAt x) = o'.orientationAt (φ x)) :
+    Φ = ofOrientation o o' φ := by
+  ext1 ⟨x, o₀⟩
+  have hcard : Fintype.card (Fin (finrank ℝ E)) = finrank ℝ (TangentSpace I x) :=
+    Fintype.card_fin _
+  rw [Φ.apply_mk, (ofOrientation o o' φ).apply_mk, VectorBundleOrientationCover.mk_eq_mk_iff]
+  rcases _root_.Orientation.eq_or_eq_neg_of_card_eq_finrank o₀ (o.orientationAt x) hcard
+    with rfl | rfl
+  · rw [h, mapOrientation_ofOrientation]
+  · rw [mapOrientation_neg, mapOrientation_neg, h, mapOrientation_ofOrientation]
+
+/-- **Homotopic maps have homotopic matching lifts.** A homotopy from `φ` to `ψ` lifts to a homotopy
+between the lifts matching orientations `o` of `M` and `o'` of `N`: in the trivializations of the
+two orientation double covers given by `o` and `o'`, it is the product of the homotopy with the
+identity of the two orientations. -/
+theorem homotopic_ofOrientation (o : Orientation I M (Fin (finrank ℝ E)))
+    (o' : Orientation J N (Fin (finrank ℝ E'))) {φ ψ : C(M, N)} (h : φ.Homotopic ψ) :
+    (ofOrientation o o' φ).toContinuousMap.Homotopic (ofOrientation o o' ψ).toContinuousMap := by
+  have hcomp (χ : C(M, N)) : (ofOrientation o o' χ).toContinuousMap =
+      (o'.toVectorBundleOrientation.coverHomeomorph (Fintype.card_fin _)).toContinuousMap.comp
+        ((χ.prodMap (.id (Fin 2))).comp (o.toVectorBundleOrientation.coverHomeomorph
+          (Fintype.card_fin _)).symm.toContinuousMap) :=
+    ContinuousMap.ext fun _ ↦ rfl
+  rw [hcomp, hcomp]
+  exact (ContinuousMap.Homotopic.refl _).comp ((h.prodMap (.refl _)).comp (.refl _))
+
 end OfOrientation
 
 section Sign
@@ -485,7 +520,7 @@ theorem sign_id (x : M) :
 /-- **The sign in the oriented case.** If an orientation-true lift of `φ : M → N` carries the
 orientation `o` of `M` to the orientation `o'` of `N` at the point `x`, its local sign at `x` is the
 orientation sign of `φ`. -/
-theorem sign_eq_orientationSign (o : Orientation I M (Fin (finrank ℝ E)))
+theorem sign_eq_orientationSign_of_mapOrientation_eq (o : Orientation I M (Fin (finrank ℝ E)))
     (o' : Orientation J N (Fin (finrank ℝ E'))) {x : M}
     (h : Φ.mapOrientation x (o.orientationAt x) = o'.orientationAt (φ x)) :
     Φ.sign hdim x = orientationSign (o.reindex (finCongr hdim)) o' φ x := by
@@ -497,7 +532,8 @@ sign of `φ`. -/
 theorem sign_ofOrientation (o : Orientation I M (Fin (finrank ℝ E)))
     (o' : Orientation J N (Fin (finrank ℝ E'))) (x : M) :
     (ofOrientation o o' φ).sign hdim x = orientationSign (o.reindex (finCongr hdim)) o' φ x :=
-  (ofOrientation o o' φ).sign_eq_orientationSign hdim o o' (mapOrientation_ofOrientation o o' φ x)
+  (ofOrientation o o' φ).sign_eq_orientationSign_of_mapOrientation_eq hdim o o'
+    (mapOrientation_ofOrientation o o' φ x)
 
 end Sign
 

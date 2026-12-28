@@ -164,6 +164,7 @@ theorem transportSign_trans (γ : Path b₀ b₁) (γ' : Path b₁ b₂) (o₀ :
 
 /-- **On an oriented bundle transport signs are trivial**: transport carries the orientation of the
 bundle at the start of a path to the one at its end. -/
+@[simp]
 theorem _root_.TauCeti.VectorBundleOrientation.transportSign_eq_one
     (o : VectorBundleOrientation F E ι) (γ : Path b₀ b₁) :
     transportSign E hι γ (o b₀) (o b₁) = 1 :=

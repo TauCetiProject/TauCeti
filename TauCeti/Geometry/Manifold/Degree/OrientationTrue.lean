@@ -25,9 +25,8 @@ the fibre `φ⁻¹(y)` of the local signs `Φ.sign hdim x`, which compare the de
 with the bijection of orientations given by `Φ`
 (`TauCeti.Manifold.OrientationTrueLift.degree_eq_finsum_sign`). In particular the sum is the same
 for all regular values. If `M` and `N` are oriented and `Φ` matches the two orientations, it is the
-usual mapping degree of `φ` as soon as `φ` has a regular value
-(`TauCeti.Manifold.OrientationTrueLift.degree_eq_continuousDegree`); every continuous map between
-oriented manifolds has such a lift
+usual mapping degree of `φ` (`TauCeti.Manifold.OrientationTrueLift.degree_eq_continuousDegree`);
+every continuous map between oriented manifolds has such a lift
 (`TauCeti.Manifold.OrientationTrueLift.degree_ofOrientation`).
 
 The orientation double cover of `N` may be disconnected, so that the signed count of a map into it
@@ -225,25 +224,30 @@ theorem degree_neg : (-Φ).degree hdim = -Φ.degree hdim := by
   rw [Φ.degree_eq_degreeAtRegularValue hdim hΦg hz, ← hcount]
   exact (-Φ).degree_eq_degreeAtRegularValue hdim hneg hreg
 
+/-- **The degree of the lift matching two orientations** `o` of `M` and `o'` of `N` is the mapping
+degree of `φ` for these orientations. -/
+theorem degree_ofOrientation (o : Orientation I M (Fin (finrank ℝ E)))
+    (o' : Orientation J N (Fin (finrank ℝ E'))) :
+    (ofOrientation o o' φ).degree hdim = continuousDegree (o.reindex (finCongr hdim)) o' φ := by
+  -- Replace `φ` by a homotopic smooth map, which has a regular value.
+  obtain ⟨ψ, hψ, hφψ, hdeg⟩ :=
+    exists_contMDiff_homotopic_and_continuousDegree_eq_degree (o.reindex (finCongr hdim)) o' φ
+  have hy : ∃ y, IsRegularValue I J ψ y :=
+    (dense_isRegularValue hdim (hψ.mdifferentiable (by simp))).nonempty
+  rw [degree_eq_of_homotopic hdim _ _ (homotopic_ofOrientation o o' hφψ), hdeg,
+    degree_eq_degreeAtRegularValue_choose hy, degree_eq_finsum_sign _ hdim hy.choose_spec,
+    degreeAtRegularValue_def]
+  exact finsum_mem_congr rfl fun x _ ↦ sign_ofOrientation hdim o o' x
+
 /-- **The degree in the oriented case.** If an orientation-true lift of `φ : M → N` carries an
-orientation `o` of `M` to an orientation `o'` of `N`, and `φ` has a regular value, then its degree
-is the mapping degree of `φ` for these orientations. -/
+orientation `o` of `M` to an orientation `o'` of `N`, then its degree is the mapping degree of `φ`
+for these orientations. -/
 theorem degree_eq_continuousDegree (o : Orientation I M (Fin (finrank ℝ E)))
     (o' : Orientation J N (Fin (finrank ℝ E')))
-    (h : ∀ x, Φ.mapOrientation x (o.orientationAt x) = o'.orientationAt (φ x)) {y : N}
-    (hy : IsRegularValue I J φ y) :
+    (h : ∀ x, Φ.mapOrientation x (o.orientationAt x) = o'.orientationAt (φ x)) :
     Φ.degree hdim = continuousDegree (o.reindex (finCongr hdim)) o' φ := by
-  rw [Φ.degree_eq_finsum_sign hdim hy,
-    continuousDegree_eq_degreeAtRegularValue_of_isRegularValue _ _ hy, degreeAtRegularValue_def]
-  exact finsum_mem_congr rfl fun x _ ↦ Φ.sign_eq_orientationSign hdim o o' (h x)
-
-/-- **The degree of the lift matching two orientations** `o` of `M` and `o'` of `N` is the mapping
-degree of `φ` for these orientations, as soon as `φ` has a regular value. -/
-theorem degree_ofOrientation (o : Orientation I M (Fin (finrank ℝ E)))
-    (o' : Orientation J N (Fin (finrank ℝ E'))) {y : N} (hy : IsRegularValue I J φ y) :
-    (ofOrientation o o' φ).degree hdim = continuousDegree (o.reindex (finCongr hdim)) o' φ :=
-  (ofOrientation o o' φ).degree_eq_continuousDegree hdim o o' (mapOrientation_ofOrientation o o' φ)
-    hy
+  rw [Φ.eq_ofOrientation o o' h]
+  exact degree_ofOrientation hdim o o'
 
 /-- The identity lift of the identity of a connected compact manifold has degree `1`, whether or not
 the manifold is orientable. -/
