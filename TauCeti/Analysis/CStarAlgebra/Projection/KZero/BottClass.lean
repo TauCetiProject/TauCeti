@@ -106,7 +106,7 @@ theorem isStarProjection_unitizationBottProjection :
 `p(z) = (1 + |z|²)⁻¹ [[|z|², z], [conj z, 1]]` and `diag(1, 0)` its value at infinity. -/
 def bottClass : UnitizationKZero ℂ C₀(ℂ, ℂ) :=
   ⟨_, UnitizationKZero.of_mk_sub_inl_of_mk_mem isStarProjection_unitizationBottProjection
-    isStarProjection_diagonal_one_zero unitizationBottProjection_map_fst⟩
+    isStarProjection_fin_two_of_one_zero_zero_zero unitizationBottProjection_map_fst⟩
 
 /-- In `K₀(C₀(ℂ)⁺)`, the Bott class is `[p] - [1]`, with `1` the unit of `C₀(ℂ)⁺`. -/
 theorem coe_bottClass : (bottClass : ProjectionKZero (Unitization ℂ C₀(ℂ, ℂ))) =
@@ -115,10 +115,11 @@ theorem coe_bottClass : (bottClass : ProjectionKZero (Unitization ℂ C₀(ℂ, 
       GrothendieckAddGroup.of (ProjectionMonoid.mk
         (1 : Matrix (Fin 1) (Fin 1) (Unitization ℂ C₀(ℂ, ℂ))) (.one _)) := by
   have h : UnitizationKZero.inl ℂ C₀(ℂ, ℂ)
-      (GrothendieckAddGroup.of (ProjectionMonoid.mk _ isStarProjection_diagonal_one_zero)) =
+      (GrothendieckAddGroup.of
+        (ProjectionMonoid.mk _ isStarProjection_fin_two_of_one_zero_zero_zero)) =
       GrothendieckAddGroup.of (ProjectionMonoid.mk
         (1 : Matrix (Fin 1) (Fin 1) (Unitization ℂ C₀(ℂ, ℂ))) (.one _)) := by
-    rw [ProjectionMonoid.mk_diagonal_one_zero, UnitizationKZero.inl_def,
+    rw [ProjectionMonoid.mk_fin_two_of_one_zero_zero_zero, UnitizationKZero.inl_def,
       ← ProjectionKZero.orderUnit_def, ← ProjectionKZero.orderUnit_def,
       ProjectionKZero.map_orderUnit _ (by simp)]
   rw [← h, bottClass]
