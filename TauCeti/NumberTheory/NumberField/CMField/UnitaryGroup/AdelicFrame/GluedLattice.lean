@@ -32,8 +32,8 @@ coordinates in the glued basis are integral.
 * `TauCeti.FramedHermitianSpace.SpansGluedLattice.mem_lattice_iff`: the lattice of `V` in the
   coordinates of the glued basis.
 * `TauCeti.FramedHermitianSpace.SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_odd`:
-  for an odd string, membership of a vector supported on `X ⊕ Unit` and the middle string vector
-  in the closure of the glued lattice.
+  for an odd string, membership of a finite adelic vector in the closure of the glued lattice in
+  terms of its definite and string coordinates.
 * `TauCeti.FramedHermitianSpace.SpansGluedLattice.definiteRows_apply_mem_integralAdeles`: for an
   even string, the definite rows of the finite frame of a space spanning the glued lattice are
   integral.
@@ -110,23 +110,23 @@ theorem SpansGluedLattice.mem_lattice_iff (hV : V.SpansGluedLattice Y u a π) {y
   V.mem_lattice_iff.trans hV.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff
 
 /-- **Membership in an odd glued lattice.** Let `V` span the glued lattice for `u`, `a`, `π` along
-a grading `Y` with odd string length `m`. Let `vec` have component `x` on `X ⊕ Unit`, coordinate
-`u * (π⁻¹ * x (Sum.inr ()) + w)` at the middle string vector, and `0` at all other string vectors.
-Then `vec` lies in the closure `x_f Ô^n` of the lattice of `V` if and only if `x` is integral on
-`X`, `star π * x (Sum.inr ())` is integral, and `w` is integral. -/
+a grading `Y` with odd string length `m`. Let `vec` have component `x` on `X ⊕ Unit` and string
+coordinates `u * (π⁻¹ * x (Sum.inr ()) + w b)` at the middle string vector `2 * b + 1 = m` and
+`u * w b` at all other string vectors. Then `vec` lies in the closure `x_f Ô^n` of the lattice of
+`V` if and only if `x` is integral on `X`, `star π * x (Sum.inr ())` is integral, and `w` is
+integral on `Fin m`. -/
 theorem SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_odd
-    (hV : V.SpansGluedLattice Y u a π) (hm : Odd m) {x : X ⊕ Unit → 𝔸ᶠ[E]} {w : 𝔸ᶠ[E]}
+    (hV : V.SpansGluedLattice Y u a π) (hm : Odd m) {x : X ⊕ Unit → 𝔸ᶠ[E]} {w : Fin m → 𝔸ᶠ[E]}
     {vec : ι → 𝔸ᶠ[E]}
     (h_definite : ∀ i : X ⊕ Unit, vec (Y.indexEquiv.symm (.inl i)) = x i)
     (h_string : ∀ b : Fin m, vec (Y.indexEquiv.symm (.inr b)) =
-      if 2 * b.val + 1 = m then (u : 𝔸ᶠ[E]) * (↑π⁻¹ * x (.inr ()) + w) else 0) :
+      (u : 𝔸ᶠ[E]) * ((if 2 * b.val + 1 = m then ↑π⁻¹ * x (.inr ()) else 0) + w b)) :
     (∀ i, ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ vec) i ∈ integralAdeles (𝓞 E) E) ↔
       (∀ i : X, x (.inl i) ∈ integralAdeles (𝓞 E) E) ∧
         star (π : 𝔸ᶠ[E]) * x (.inr ()) ∈ integralAdeles (𝓞 E) E ∧
-        w ∈ integralAdeles (𝓞 E) E := by
+        ∀ b : Fin m, w b ∈ integralAdeles (𝓞 E) E := by
   let y : (X ⊕ Unit) ⊕ Fin m → 𝔸ᶠ[E] :=
-    Sum.elim (Sum.elim (fun i ↦ x (.inl i)) fun _ ↦ star (π : 𝔸ᶠ[E]) * x (.inr ()))
-      fun b ↦ if 2 * b.val + 1 = m then w else 0
+    Sum.elim (Sum.elim (fun i ↦ x (.inl i)) fun _ ↦ star (π : 𝔸ᶠ[E]) * x (.inr ())) w
   have h_cancel : star (↑π⁻¹ : 𝔸ᶠ[E]) * star (π : 𝔸ᶠ[E]) = 1 := by
     rw [← star_mul, Units.mul_inv, star_one]
   have h_basis : gradedGluedBasis X m u a π *ᵥ y = vec ∘ Y.indexEquiv.symm := by
@@ -149,16 +149,11 @@ theorem SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_
     nonsing_inv_mulVec_mulVec ((isUnit_iff_isUnit_det _).1 (isUnit_gradedGluedBasis u a π))]
   constructor
   · intro hy
-    refine ⟨fun i ↦ hy (.inl (.inl i)), hy (.inl (.inr ())), ?_⟩
-    have hmid := hy (.inr ⟨m / 2, by obtain ⟨r, rfl⟩ := hm; omega⟩)
-    simpa [y, Nat.two_mul_div_two_add_one_of_odd hm] using hmid
+    exact ⟨fun i ↦ hy (.inl (.inl i)), hy (.inl (.inr ())), fun b ↦ hy (.inr b)⟩
   · rintro ⟨hx, hlast, hw⟩ ((i | ⟨⟩) | b)
     · exact hx i
     · exact hlast
-    · simp only [y, Sum.elim_inr]
-      split_ifs
-      · exact hw
-      · exact zero_mem _
+    · exact hw b
 
 /-- **Integrality of the definite rows for an even glued lattice.** If `V` spans the glued
 lattice for `u`, `a`, `π` along a grading `Y` with even string length `m`, then the rows of the
