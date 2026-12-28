@@ -59,13 +59,9 @@ theorem characterBasis_repr_apply (h : IsIrrepSkeleton models)
         conj (ContRepresentation.character (models i).rep (models i).continuous_rep g)
           ∂haarProb G := by
   rw [HilbertBasis.repr_apply_apply, coe_characterBasis, Submodule.coe_inner, coe_characterFamily,
-    ContRepresentation.characterLp_def]
-  -- `ContinuousMap.toLp` is the class of the continuous function, as `MemLp.toLp` is
-  rw [show ContinuousMap.toLp 2 (haarProb G) 𝕜
-      (ContRepresentation.character (models i).rep (models i).continuous_rep) =
-        ((ContRepresentation.character _ _).memLp (p := 2) (μ := haarProb G) 𝕜).toLp _ from rfl,
-    L2.toLp_inner_of_ae_eq _ Filter.EventuallyEq.rfl]
-  simp only [RCLike.inner_apply]
+    ContRepresentation.characterLp_def, ← inner_conj_symm, L2.inner_toLp_continuousMap,
+    ← integral_conj]
+  simp [mul_comm]
 
 /-- The coordinate of a class function in the standard character basis is the integral
 against the conjugate character of the chosen representative of `i`. -/

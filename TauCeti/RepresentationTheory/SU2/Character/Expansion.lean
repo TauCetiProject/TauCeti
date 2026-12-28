@@ -58,14 +58,20 @@ namespace TauCeti
 
 namespace SU2
 
+-- Rewrite before unfolding the skeleton so the dependent representation projections match.
+private theorem character_irrepModel (d : ℕ) :
+    ContRepresentation.character (irrepModel d).rep (irrepModel d).continuous_rep =
+      symPowerCharacter d :=
+  character_unitaryModel d
+
 /-- **The expansion of a class function in characters**, in `L²(SU(2))`:
 `f = Σ_d (∫ f conj χ_d) χ_d`. -/
 theorem hasSum_integral_mul_conj_character_smul {f : Lp ℂ 2 (haarProb SU2)}
     (hf : f ∈ classFunctionLp ℂ ℂ 2 (haarProb SU2)) :
     HasSum (fun d : ℕ ↦ (∫ g, f g * conj ((symPower d).character g) ∂haarProb SU2) •
       ContinuousMap.toLp 2 (haarProb SU2) ℂ (symPowerCharacter d)) f := by
-  simpa only [ContRepresentation.characterLp_def, ← symPowerCharacter_apply,
-    ← character_unitaryModel] using!
+  simpa only [ContRepresentation.characterLp_def, character_irrepModel,
+    symPowerCharacter_apply] using
     TauCeti.hasSum_integral_mul_conj_character_smul isIrrepSkeleton_irrepModel hf
 
 /-- **The expansion of a class function in characters**, as convergence in the mean. If `f` is
@@ -77,7 +83,7 @@ theorem tendsto_eLpNorm_sub_sum_character {f : SU2 → ℂ} (hf : MemLp f 2 (haa
     Tendsto (fun s : Finset ℕ ↦ eLpNorm (fun g ↦ f g - ∑ d ∈ s,
       (∫ h, f h * conj ((symPower d).character h) ∂haarProb SU2) * (symPower d).character g)
         2 (haarProb SU2)) atTop (𝓝 0) := by
-  simpa only [← symPowerCharacter_apply, ← character_unitaryModel] using!
+  simpa only [character_irrepModel, symPowerCharacter_apply] using
     TauCeti.tendsto_eLpNorm_sub_sum_character isIrrepSkeleton_irrepModel hf hconj
 
 /-- **Parseval's formula for class functions on `SU(2)`**: `∫ |f|² = Σ_d |∫ f conj χ_d|²` for a
@@ -87,7 +93,7 @@ theorem hasSum_norm_sq_integral_mul_conj_character {f : SU2 → ℂ}
     (hconj : ∀ u : SU2, (fun g ↦ f (u * g * u⁻¹)) =ᵐ[haarProb SU2] f) :
     HasSum (fun d : ℕ ↦ ‖∫ g, f g * conj ((symPower d).character g) ∂haarProb SU2‖ ^ 2)
       (∫ g, ‖f g‖ ^ 2 ∂haarProb SU2) := by
-  simpa only [← symPowerCharacter_apply, ← character_unitaryModel] using!
+  simpa only [character_irrepModel, symPowerCharacter_apply] using
     TauCeti.hasSum_norm_sq_integral_mul_conj_character isIrrepSkeleton_irrepModel hf hconj
 
 /-- **The coefficient of a class function at `χ_d` is a sine coefficient**:
