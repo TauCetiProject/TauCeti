@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.LocallyFinite
-import Mathlib.MeasureTheory.Group.Arithmetic
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.MeasureTheory.MeasurableSpace.Eval
+import TauCeti.MeasureTheory.MeasurableSpace.Finset
 import TauCeti.Order.Directed
 
 /-!
@@ -121,10 +121,10 @@ theorem le_childCount_iInter_iff {A : ℕ → Set LocallyFiniteTree} (hA : Antit
 is a measurable function of the tree. -/
 theorem measurable_childCount (hA : MeasurableSet A) : Measurable fun T ↦ childCount T A := by
   classical
-  simp only [childCount_eq_card_filter, Finset.card_filter]
+  simp only [childCount_eq_card_filter]
   exact Measurable.eval_index
-    (g := fun (T : LocallyFiniteTree) k ↦ ∑ j ∈ Finset.Icc 1 k, if T.child j ∈ A then 1 else 0)
-    (Measurable.of_eval fun k ↦ Finset.measurable_fun_sum _ fun j _ ↦
-      measurable_const.ite (measurable_child j hA) measurable_const) measurable_rootDegree
+    (g := fun (T : LocallyFiniteTree) k ↦ #{j ∈ Finset.Icc 1 k | T.child j ∈ A})
+    (Measurable.of_eval fun k ↦ Finset.measurable_card_filter _ fun j _ ↦ measurable_child j hA)
+    measurable_rootDegree
 
 end TauCeti.LocallyFiniteTree

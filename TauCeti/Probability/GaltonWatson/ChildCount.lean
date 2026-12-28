@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Tree.ChildCount
 public import TauCeti.Probability.GaltonWatson.BranchingProperty
 public import TauCeti.Probability.GaltonWatson.Thinning
+import TauCeti.MeasureTheory.MeasurableSpace.Finset
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 
@@ -62,10 +63,6 @@ theorem IsBGW.map_childCount [IsProbabilityMeasure μ] (hμ : μ.IsBGW ν)
   rw [map_apply (measurable_childCount hA) .of_discrete, thinLaw_apply,
     ← tsum_measure_inter_preimage_singleton measurable_rootDegree]
   refine tsum_congr fun k ↦ ?_
-  by_cases hk : ν {k} = 0
-  · rw [hk, zero_mul]
-    exact measure_mono_null Set.inter_subset_right
-      ((hμ.measure_preimage_rootDegree_singleton k).trans hk)
   -- given that the root has `k` children, count the independent subtrees that lie in `A`
   have hset : (fun T : LocallyFiniteTree ↦ T.childCount A) ⁻¹' s ∩ rootDegree ⁻¹' {k} =
       rootDegree ⁻¹' {k} ∩ (fun (T : LocallyFiniteTree) (i : Fin k) ↦ T.child ((i : ℕ) + 1)) ⁻¹'
@@ -74,13 +71,9 @@ theorem IsBGW.map_childCount [IsProbabilityMeasure μ] (hμ : μ.IsBGW ν)
     rw [Set.inter_comm]
     exact and_congr_right fun hT ↦ by
       simp only [Set.mem_preimage, T.childCount_eq_card_filter_fin hT A]
-  have hcount : Measurable fun x : Fin k → LocallyFiniteTree ↦ #{i | x i ∈ A} := by
-    simp only [Finset.card_filter]
-    exact Finset.measurable_fun_sum _ fun i _ ↦
-      measurable_const.ite (measurable_pi_apply i hA) measurable_const
-  rw [hset, ← cond_mul_eq_inter (measurable_rootDegree (measurableSet_singleton k)),
-    ← map_apply (by fun_prop) (hcount .of_discrete), hμ.map_cond_rootDegree hk,
-    ← map_apply hcount .of_discrete, (hlaw k).map_eq, hμ.measure_preimage_rootDegree_singleton,
-    mul_comm]
+  have hcount : Measurable fun x : Fin k → LocallyFiniteTree ↦ #{i | x i ∈ A} :=
+    Finset.measurable_card_filter _ fun i _ ↦ measurable_pi_apply i hA
+  rw [hset, hμ.measure_preimage_rootDegree_singleton_inter_preimage (hcount .of_discrete),
+    ← map_apply hcount .of_discrete, (hlaw k).map_eq]
 
 end MeasureTheory.Measure
