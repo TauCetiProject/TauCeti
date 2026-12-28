@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
@@ -583,9 +584,7 @@ theorem abs_sinh_im_le_norm_sin (z : ℂ) : |Real.sinh z.im| ≤ ‖sin z‖ := 
 `‖(sin z)⁻¹‖ ≤ 2/(1 - e^{-2a}) · e^{-|Im z|}`. -/
 theorem norm_inv_sin_le_of_le_abs_im {z : ℂ} {a : ℝ} (ha : 0 < a) (h : a ≤ |z.im|) :
     ‖(sin z)⁻¹‖ ≤ 2 / (1 - Real.exp (-(2 * a))) * Real.exp (-|z.im|) := by
-  have hd : 0 < 1 - Real.exp (-(2 * a)) := by
-    rw [sub_pos, Real.exp_lt_one_iff]
-    linarith
+  have hd := Real.one_sub_exp_neg_pos (mul_pos two_pos ha)
   -- `e^{-|y|} ≤ e^{|y|} e^{-2a}`, so `sinh |y| ≥ e^{|y|} (1 - e^{-2a})/2`
   have he : Real.exp (-|z.im|) ≤ Real.exp |z.im| * Real.exp (-(2 * a)) := by
     rw [← Real.exp_add]

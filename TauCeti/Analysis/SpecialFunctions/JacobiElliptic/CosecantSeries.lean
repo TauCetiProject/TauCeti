@@ -9,9 +9,11 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.QuarterPeriods
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import TauCeti.Analysis.Contour.Residue.Germ
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Liouville
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Periods
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Weierstrass
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Zeros
@@ -19,6 +21,7 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Strip
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.SymmetricSineProd
 import TauCeti.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # The expansions of `sn` and `cn` in cosecants
@@ -34,14 +37,21 @@ both series converging absolutely (`TauCeti.hasSum_jacobiSnTau_cosec`). At a pol
 `0`: the left side by Lean's convention `x / 0 = 0`, the right side because the series is odd
 about each pole.
 
+For `0 < τ.im` and every `t`, the corresponding expansions of `ns` and `ds` are
+
+* `2K ns(2Kt) = ∑_{n ∈ ℤ} π / sin(π(t − nτ))`
+  (`TauCeti.hasSum_jacobiGlaisherTau_n_s_cosec`),
+* `2K ds(2Kt) = ∑_{n ∈ ℤ} (−1)ⁿ π / sin(π(t − nτ))`
+  (`TauCeti.hasSum_jacobiGlaisherTau_d_s_cosec`).
+
 ## Proof
 
 With `s = t − τ/2`, the quarter-period translations `sn(u + iK′) = k⁻¹ ns(u)` and
 `cn(u + iK′) = −ik⁻¹ ds(u)` turn the two laws into `∑ₙ εⁿ π / sin(π(s − nτ)) = 2K rs(2Ks)` with
 `(ε, r) = (1, n)` and `(−1, d)`. Since `|sin w|` grows like `e^{|Im w|}`, the series converges
 absolutely and locally uniformly off the lattice `ℤ + τℤ`, and the series and `2K rs(2K·)` are
-meromorphic with simple poles of residue `1` at the points `m + nτ` and pick up the same
-factor `(−1)ᵐ εⁿ` under translation by `m + nτ`. Their difference is therefore an elliptic
+meromorphic with simple poles at the points `m + nτ`. Both have residue `1` at `0`, so their common
+translation factor `(−1)ᵐ εⁿ` gives the residue at `m + nτ`. Their difference is an elliptic
 function for the lattice `2ℤ + 2τℤ` without poles, constant by Liouville's theorem
 (`PeriodPair.IsEllipticFunction.exists_eventuallyEq_const`), and the constant is `0` because the
 difference changes sign under `s ↦ s + 1`.
@@ -83,10 +93,8 @@ private lemma exp_neg_pi_mul_im_div_four_lt_one (τ : ℍ) : Real.exp (-(π * τ
 
 /-- The constant `2 / (1 − e^{-π Im τ/2})` of the geometric bound is nonnegative. -/
 private lemma cosecConst_nonneg (τ : ℍ) : 0 ≤ 2 / (1 - Real.exp (-(2 * (π * τ.im / 4)))) := by
-  have h := exp_neg_pi_mul_im_div_four_lt_one τ
-  have : Real.exp (-(2 * (π * τ.im / 4))) ≤ Real.exp (-(π * τ.im / 4)) :=
-    Real.exp_le_exp.2 (by nlinarith [Real.pi_pos, τ.im_pos])
-  exact div_nonneg zero_le_two (by linarith)
+  have ha := div_pos (mul_pos Real.pi_pos τ.im_pos) (show (0 : ℝ) < 4 by norm_num)
+  exact div_nonneg zero_le_two (Real.one_sub_exp_neg_pos (mul_pos two_pos ha)).le
 
 /-- Geometric bound on the terms with `n ≠ 0` on the strip `|Im t| ≤ 3 Im τ/4`. -/
 private lemma norm_cosecTerm_le (b : ℤ) (τ : ℍ) {n : ℤ} (hn : n ≠ 0) {t : ℂ}
@@ -115,7 +123,7 @@ private lemma cosecTerm_add (b : ℤ) (τ t : ℂ) (m j n : ℤ) :
       (-1) ^ m * sin (π * (t - ((n - j : ℤ) : ℂ) * τ)) := by
     rw [show π * (t + (m + j * τ) - n * τ) = π * (t - ((n - j : ℤ) : ℂ) * τ) + m * π by
       push_cast; ring, sin_antiperiodic.add_int_mul_eq, Int.cast_negOnePow]
-  have hm : ((-1 : ℂ) ^ m) * (-1) ^ m = 1 := by rw [← mul_zpow]; norm_num
+  have hm : ((-1 : ℂ) ^ m) * (-1) ^ m = 1 := neg_one_zpow_mul_neg_one_zpow m
   rw [cosecTerm, cosecTerm, hs, show b * n = b * j + b * (n - j) by ring,
     zpow_add₀ (by norm_num)]
   field_simp
@@ -402,10 +410,8 @@ private lemma hasSum_cosecTerm_glaisher_s (hr : r = .n ∧ b = 0 ∨ r = .d ∧ 
   obtain ⟨c, hc⟩ := exists_glaisher_s_sub_tsum_eventuallyEq_const hr τ
   -- `H = c` at every point off the lattice, where `H` is analytic
   have hval : ∀ z, (∀ n : ℤ, sin (π * (z - n * τ)) ≠ 0) → H z = c := fun z hz ↦
-    tendsto_nhds_unique (((analyticAt_glaisher_s r τ hz).sub
-      (analyticAt_tsum_cosecTerm b τ hz)).continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
-      (tendsto_const_nhds.congr' ((eventually_codiscrete_iff_forall_eventually_nhdsNE.1 hc z).mono
-        fun _ h ↦ h.symm))
+    ((analyticAt_glaisher_s r τ hz).sub (analyticAt_tsum_cosecTerm b τ hz)).continuousAt
+      |>.eq_of_eventuallyEq_nhdsNE continuousAt_const (hc.filter_mono (nhdsNE_le_codiscrete z))
   -- `c = 0`, since `H(1/2 + 1) = -H(1/2)`
   have hc0 : c = 0 := by
     have h := glaisher_s_sub_tsum_add hr τ ((0 : ℤ) + 1 / 2) 1 0
@@ -427,7 +433,8 @@ private lemma hasSum_cosecTerm_glaisher_s (hr : r = .n ∧ b = 0 ∨ r = .d ∧ 
   rw [h, jacobiGlaisherTau_def, ((nevilleTheta_eq_zero_iff τ.im_pos _).1).2 ⟨m, n, by ring⟩,
     div_zero, mul_zero]
 
-/-- The cosecant expansion of `2K ns(2Kt)`, including the value zero at lattice points. -/
+/-- For `0 < τ.im` and every `t`, with `K = jacobiK τ`,
+`2K ns(2Kt) = ∑_{n ∈ ℤ} π / sin(π(t − nτ))`. Both sides vanish at lattice points. -/
 theorem hasSum_jacobiGlaisherTau_n_s_cosec {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ) :
     HasSum (fun n : ℤ ↦ π / sin (π * (t - n * τ)))
       (2 * jacobiK τ * jacobiGlaisherTau .n .s τ (2 * jacobiK τ * t)) := by
@@ -435,7 +442,8 @@ theorem hasSum_jacobiGlaisherTau_n_s_cosec {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ
   funext n
   simp [cosecTerm]
 
-/-- The cosecant expansion of `2K ds(2Kt)`, including the value zero at lattice points. -/
+/-- For `0 < τ.im` and every `t`, with `K = jacobiK τ`,
+`2K ds(2Kt) = ∑_{n ∈ ℤ} (−1)ⁿ π / sin(π(t − nτ))`. Both sides vanish at lattice points. -/
 theorem hasSum_jacobiGlaisherTau_d_s_cosec {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ) :
     HasSum (fun n : ℤ ↦ (-1 : ℂ) ^ n * π / sin (π * (t - n * τ)))
       (2 * jacobiK τ * jacobiGlaisherTau .d .s τ (2 * jacobiK τ * t)) := by
