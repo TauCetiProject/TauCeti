@@ -39,6 +39,8 @@ So `W ×_k k' ≅ W'` is smooth over `k'`, and smoothness descends along `Spec k
 * `AlgebraicGeometry.Scheme.Hom.geometricallyReduced_of_dense_smoothLocus` and
   `AlgebraicGeometry.Scheme.Hom.dense_smoothLocus_of_geometricallyReduced`: the two directions,
   combined in `AlgebraicGeometry.Scheme.Hom.dense_smoothLocus_iff_geometricallyReduced`.
+* `AlgebraicGeometry.Scheme.Hom.geometricallyReduced_of_genericPoint_mem_smoothLocus`: an integral
+  scheme over `k` that is smooth at its generic point is geometrically reduced.
 
 ## References
 
@@ -75,6 +77,15 @@ theorem geometricallyReduced_of_dense_smoothLocus [IsReduced X]
     GeometricallyReduced.geometrically_isReduced (f := f.smoothLocus.ι ≫ f) y _ _
       (H'.paste_vert H)
   exact IsSchemeTheoreticallyDominant.isReduced (fst ⁻¹ᵁ f.smoothLocus).ι
+
+/-- **An integral scheme over a field that is smooth at its generic point is geometrically
+reduced.** The smooth locus is then a nonempty open subset of an irreducible space, hence dense.
+Over an imperfect field such a scheme can still have nonsmooth closed points. -/
+theorem geometricallyReduced_of_genericPoint_mem_smoothLocus [IsIntegral X]
+    (h : genericPoint X ∈ f.smoothLocus) : GeometricallyReduced f :=
+  f.geometricallyReduced_of_dense_smoothLocus <| dense_iff_closure_eq.mpr <|
+    Set.eq_univ_of_univ_subset <| (genericPoint_closure X).symm.subset.trans <|
+      closure_mono (Set.singleton_subset_iff.mpr h)
 
 /-- If `X` is geometrically reduced over `k` and `Spec K ⟶ Spec k` is a universal homeomorphism
 with `K` perfect, the smooth locus of `X ⟶ Spec k` is dense. -/
