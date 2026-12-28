@@ -90,7 +90,7 @@ theorem IsPerfect.torAmplitude_self_iff {K : DerivedCategory (ModuleCat.{u} A)}
       Subsingleton (((complexBaseChange (algebraMap A I.ResidueField)).obj P).homology m) := by
     let f := algebraMap A I.ResidueField
     have hT := (torAmplitude_iff.1 hQ _ m hm).of_iso
-      (restrictScalarsHomologyComplexBaseChangeIso f P m)
+      (f.restrictScalarsHomologyComplexBaseChangeIso P m)
     exact ModuleCat.subsingleton_of_isZero
       ((ModuleCat.restrictScalars.{u} f).isZero_of_isZero_obj hT)
   obtain ⟨_, _⟩ := P.finite_projective_homology_of_adjacent_subsingleton
