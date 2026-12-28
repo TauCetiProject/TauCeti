@@ -26,6 +26,8 @@ opposite degrees, so does the form of `Hom(S, T)`.
   `x ↦ h x g⁻¹` raises the degree, at the infinite and at the finite places.
 * `TauCeti.FramedHermitianSpace.gram_hom_eq_zero_of_grade_add_ne_zero`: the form of `Hom(S, T)`
   pairs only opposite degrees.
+* `TauCeti.FramedHermitianSpace.gram_hom_eq_zero_of_grade_add_pos`: for gradings of `S` and `T`, the
+  form of `Hom(S, T)` vanishes at two entries whose degrees have a positive sum.
 
 ## References
 
@@ -86,5 +88,16 @@ theorem gram_hom_eq_zero_of_grade_add_ne_zero {X : Type*} [DecidableEq X] {m : �
   by_cases h' : d r.1 + d r'.1 = 0
   · rw [Y.inv_gram_apply_eq_zero_of_grade_add_ne_zero (by omega), mul_zero]
   · rw [hd _ _ h', zero_mul]
+
+/-- For gradings `Y` of `S` and `Y'` of `T`, with the degree `grade'(i) - grade(j)` on the entry
+`(i, j)` of a map `S → T`, the form of `Hom(S, T)` vanishes at two entries whose degrees have a
+positive sum. This is the condition under which constant terms along the maps of positive degree
+are defined. -/
+theorem gram_hom_eq_zero_of_grade_add_pos {X X' : Type*} [DecidableEq X] [DecidableEq X']
+    {m m' : ℕ} {N c N' c' : E} (Y : S.gram.Grading X m N c) (Y' : T.gram.Grading X' m' N' c')
+    (r r' : n' × n) (h : 0 < Y'.grade r.1 - Y.grade r.2 + (Y'.grade r'.1 - Y.grade r'.2)) :
+    (S.hom T).gram r r' = 0 :=
+  S.gram_hom_eq_zero_of_grade_add_ne_zero T Y
+    (fun _ _ ↦ Y'.gram_apply_eq_zero_of_grade_add_ne_zero) h.ne'
 
 end TauCeti.FramedHermitianSpace

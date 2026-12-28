@@ -55,14 +55,14 @@ terms of `ω_{a,b}(g₀ g, h₀ h) f` and `ω_{a,b}(g, h) f` at `w` differ by `�
 
 * `TauCeti.FramedHermitianSpace.constantTerm_stringMap_pairWeilRep_mul_mul`: rational invariance at
   the string map.
-* `TauCeti.FramedHermitianSpace.constantTerm_stringMap_pairWeilRep_besselUnipotent_mul`: an
-  element `u` of the Bessel group of `Y'` raising the grade by at least `2` multiplies the constant
-  term at the string map by `ψ'_U(u)`.
+* `TauCeti.FramedHermitianSpace.constantTerm_stringMap_pairWeilRep_besselUnipotentFiltration_mul`:
+  an element `u` of the Bessel group of `Y'` raising the grade by at least `2` multiplies the
+  constant term at the string map by `ψ'_U(u)`.
 * `TauCeti.FramedHermitianSpace.IsBesselEquivariant.mul_constantTerm_pairWeilRep_mul`: the law of
   the products with an equivariant function.
 * `TauCeti.FramedHermitianSpace.continuous_unfoldStep`,
   `TauCeti.FramedHermitianSpace.unfoldStep_besselRationalPoints_mul`,
-  `TauCeti.FramedHermitianSpace.unfoldStep_besselUnipotent_mul`,
+  `TauCeti.FramedHermitianSpace.unfoldStep_besselUnipotentFiltration_mul`,
   `TauCeti.FramedHermitianSpace.isBesselEquivariant_unfoldStep`: the laws of `unfoldStep`.
 
 ## References
@@ -201,12 +201,10 @@ theorem constantTerm_stringMap_pairWeilRep_mul_mul {γ : adelicUnitaryGroup E s}
     (hγ : γ ∈ S.besselRationalPoints Y) {δ : adelicUnitaryGroup E s'}
     (hδ : δ ∈ T.besselRationalPoints Y') (g : adelicUnitaryGroup E s)
     (h : adelicUnitaryGroup E s') (f : W.spaceOfData (pairSigns s' s)) :
-    (S.hom T).constantTerm W (fun _ _ h ↦ S.gram_hom_eq_zero_of_grade_add_ne_zero T Y
-        (fun _ _ ↦ Y'.gram_apply_eq_zero_of_grade_add_ne_zero) h.ne')
+    (S.hom T).constantTerm W (S.gram_hom_eq_zero_of_grade_add_pos T Y Y')
         hθ ν (algebraMap E 𝔸[E] ∘ vec (Y.stringMap Y')ᵀ)
         (W.pairWeilRep s s' a b h₄ h₇ (γ * g, δ * h) f) =
-      (S.hom T).constantTerm W (fun _ _ h ↦ S.gram_hom_eq_zero_of_grade_add_ne_zero T Y
-        (fun _ _ ↦ Y'.gram_apply_eq_zero_of_grade_add_ne_zero) h.ne')
+      (S.hom T).constantTerm W (S.gram_hom_eq_zero_of_grade_add_pos T Y Y')
         hθ ν (algebraMap E 𝔸[E] ∘ vec (Y.stringMap Y')ᵀ)
         (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
   obtain ⟨γ₀, hγ₀, rfl⟩ := (S.mem_besselRationalPoints_iff Y).1 hγ
@@ -244,18 +242,16 @@ self-adjoint. For an element `u` of the Bessel group of `Y'` raising the grade b
 constant term at the string map `T₀` of `ω_{a,b}(g, u h) f` is `ψ'_U(u)` times that of
 `ω_{a,b}(g, h) f`, for the unipotent character `ψ'_U` of `Y'` and the character `ψ(½ j ·)` of the
 Weil representation. -/
-theorem constantTerm_stringMap_pairWeilRep_besselUnipotent_mul (hN : N ≠ 0) (hN' : star N = N)
-    (hc : star c = c) {u : adelicUnitaryGroup E s'}
+theorem constantTerm_stringMap_pairWeilRep_besselUnipotentFiltration_mul (hN : N ≠ 0)
+    (hN' : star N = N) (hc : star c = c) {u : adelicUnitaryGroup E s'}
     (hu : u ∈ T.besselUnipotentFiltration Y' 2) (g : adelicUnitaryGroup E s)
     (h : adelicUnitaryGroup E s') (f : W.spaceOfData (pairSigns s' s)) :
-    (S.hom T).constantTerm W (fun _ _ h ↦ S.gram_hom_eq_zero_of_grade_add_ne_zero T Y
-        (fun _ _ ↦ Y'.gram_apply_eq_zero_of_grade_add_ne_zero) h.ne')
+    (S.hom T).constantTerm W (S.gram_hom_eq_zero_of_grade_add_pos T Y Y')
         hθ ν (algebraMap E 𝔸[E] ∘ vec (Y.stringMap Y')ᵀ)
         (W.pairWeilRep s s' a b h₄ h₇ (g, u * h) f) =
       T.besselUnipotentChar Y' ((adeleAddChar E).mulShift (algebraMap E 𝔸[E] (W.j / 2))) u *
         (S.hom T).constantTerm W
-          (fun _ _ h ↦ S.gram_hom_eq_zero_of_grade_add_ne_zero T Y
-        (fun _ _ ↦ Y'.gram_apply_eq_zero_of_grade_add_ne_zero) h.ne') hθ ν
+          (S.gram_hom_eq_zero_of_grade_add_pos T Y Y') hθ ν
           (algebraMap E 𝔸[E] ∘ vec (Y.stringMap Y')ᵀ) (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
   set T₀ := (S.hom T).rationalVectors (vec (Y.stringMap Y')ᵀ)
   have hu₁ := T.raisesDegree_rationalCoords_fst_sub_one_of_mem_besselUnipotentFiltration Y' hu
@@ -309,8 +305,7 @@ maps of positive degree at the string map `T₀` and the cutoff measure of `μ` 
 def unfoldStep (φ : S.besselGroup Y → ℂ) (f : W.spaceOfData (pairSigns s' s))
     (h : adelicUnitaryGroup E s') : ℂ :=
   ∫ r, φ r * (S.hom T).constantTerm W
-      (fun _ _ h ↦ S.gram_hom_eq_zero_of_grade_add_ne_zero T Y
-        (fun _ _ ↦ Y'.gram_apply_eq_zero_of_grade_add_ne_zero) h.ne') hθ ν
+      (S.gram_hom_eq_zero_of_grade_add_pos T Y Y') hθ ν
       (algebraMap E 𝔸[E] ∘ vec (Y.stringMap Y')ᵀ) (W.pairWeilRep s s' a b h₄ h₇ (r, h) f)
     ∂((S.besselRationalPoints Y).subgroupOf (S.besselGroup Y)).cutoffMeasure μ
 
@@ -319,8 +314,7 @@ theorem unfoldStep_eq_integral (φ : S.besselGroup Y → ℂ) (f : W.spaceOfData
     (h : adelicUnitaryGroup E s') :
     S.unfoldStep T W a b h₄ h₇ hθ Y Y' ν μ φ f h =
       ∫ r, φ r * (S.hom T).constantTerm W
-          (fun _ _ h ↦ S.gram_hom_eq_zero_of_grade_add_ne_zero T Y
-        (fun _ _ ↦ Y'.gram_apply_eq_zero_of_grade_add_ne_zero) h.ne') hθ ν
+          (S.gram_hom_eq_zero_of_grade_add_pos T Y Y') hθ ν
           (algebraMap E 𝔸[E] ∘ vec (Y.stringMap Y')ᵀ) (W.pairWeilRep s s' a b h₄ h₇ (r, h) f)
         ∂((S.besselRationalPoints Y).subgroupOf (S.besselGroup Y)).cutoffMeasure μ :=
   -- This is the definition.
@@ -352,15 +346,14 @@ theorem continuous_unfoldStep [ν.IsAddRightInvariant] [BorelSpace (S.besselGrou
   obtain ⟨C, hC, hΓC⟩ := S.exists_isCompact_besselRationalPoints_mul_eq_univ Y
   refine Subgroup.continuous_integral_cutoffMeasure_of_isCompact _ hC hΓC
     (f := fun h r ↦ φ r * (S.hom T).constantTerm W
-      (fun _ _ h ↦ S.gram_hom_eq_zero_of_grade_add_ne_zero T Y
-        (fun _ _ ↦ Y'.gram_apply_eq_zero_of_grade_add_ne_zero) h.ne') hθ ν
+      (S.gram_hom_eq_zero_of_grade_add_pos T Y Y') hθ ν
       (algebraMap E 𝔸[E] ∘ vec (Y.stringMap Y')ᵀ) (W.pairWeilRep s s' a b h₄ h₇ (r, h) f))
     ?_ fun h γ hγ r ↦ ?_
   · exact (hφ.comp continuous_snd).mul ((ContinuousLinearMap.continuous _).comp
       (Continuous.continuousRep_apply _
         ((continuous_subtypeVal.comp continuous_snd).prodMk continuous_fst) continuous_const))
-  · -- `X'` is finite, as it embeds in the coordinates of `T`.
-    let : Fintype X' := @Fintype.sumLeft X' (Fin m) (Fintype.ofEquiv n' Y'.indexEquiv)
+  · have := Y'.finite_left
+    have := Fintype.ofFinite X'
     have hγ' : (γ : adelicUnitaryGroup E s) ∈ S.besselRationalPoints Y :=
       Subgroup.mem_subgroupOf.1 hγ
     have hlaw := constantTerm_stringMap_pairWeilRep_mul_mul W a b h₄ h₇ hθ Y Y' ν hγ'
@@ -373,16 +366,16 @@ variable {S T} in
 self-adjoint, and an element `u` of the Bessel group of `Y'` raising the grade by at least `2`,
 `unfoldStep(u h) = ψ'_U(u) unfoldStep(h)`, for the character `ψ(½ j ·)` of the Weil
 representation. -/
-theorem unfoldStep_besselUnipotent_mul [Fintype X'] [ν.IsAddRightInvariant] (hN : N ≠ 0)
-    (hN' : star N = N) (hc : star c = c)
+theorem unfoldStep_besselUnipotentFiltration_mul [Fintype X'] [ν.IsAddRightInvariant]
+    (hN : N ≠ 0) (hN' : star N = N) (hc : star c = c)
     (φ : S.besselGroup Y → ℂ) (f : W.spaceOfData (pairSigns s' s)) {u : adelicUnitaryGroup E s'}
     (hu : u ∈ T.besselUnipotentFiltration Y' 2) (h : adelicUnitaryGroup E s') :
     S.unfoldStep T W a b h₄ h₇ hθ Y Y' ν μ φ f (u * h) =
       T.besselUnipotentChar Y' ((adeleAddChar E).mulShift (algebraMap E 𝔸[E] (W.j / 2))) u *
         S.unfoldStep T W a b h₄ h₇ hθ Y Y' ν μ φ f h := by
   simp only [unfoldStep_eq_integral,
-    constantTerm_stringMap_pairWeilRep_besselUnipotent_mul W a b h₄ h₇ hθ Y Y' ν hN hN' hc hu,
-    mul_left_comm (φ _), integral_const_mul]
+    constantTerm_stringMap_pairWeilRep_besselUnipotentFiltration_mul W a b h₄ h₇ hθ Y Y' ν
+      hN hN' hc hu, mul_left_comm (φ _), integral_const_mul]
 
 variable {S T W a b h₄ h₇ hθ Y Y' ν} in
 /-- **One step of the unfolding leaves an equivariant function.** Let `Y` and `Y'` grade `S` and
@@ -407,7 +400,7 @@ theorem isBesselEquivariant_unfoldStep [Fintype X'] [ν.IsAddRightInvariant]
     exact S.unfoldStep_besselRationalPoints_mul T W a b h₄ h₇ hθ Y Y' ν μ φ f hγ _
   unipotent_mul u r hu := by
     simp only [Subgroup.coe_mul, mul_assoc, besselUnipotentChar_compAddChar]
-    exact unfoldStep_besselUnipotent_mul W a b h₄ h₇ hθ Y Y' ν μ hN hN' hc φ f hu _
+    exact unfoldStep_besselUnipotentFiltration_mul W a b h₄ h₇ hθ Y Y' ν μ hN hN' hc φ f hu _
 
 end Unfold
 
