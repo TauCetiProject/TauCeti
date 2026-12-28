@@ -25,9 +25,10 @@ that continuity at `0` cannot be dropped from the spectral theory of stationary 
   (`ContinuousAt.autocov_addNoise_zero_ne_integral`), so
   `TauCeti.IsInnerStationary.autocov_eq_integral_spectralMeasure` fails. For `X = 0` the new
   family is an orthonormal family indexed by time;
-* if the autocovariance of `X` is integrable and `X 0 ≠ 0`, then the autocovariance of the new
-  family is integrable with the same nonzero Fourier transform, which is not the density of its
-  spectral measure (`TauCeti.Examples.spectralMeasure_addNoise_ne_withDensity_fourier`), so
+* if `X` is continuous at `0`, its autocovariance is integrable and `X 0 ≠ 0`, then the
+  autocovariance of the new family is integrable with the same nonzero Fourier transform, which is
+  not the density of its spectral measure
+  (`TauCeti.Examples.spectralMeasure_addNoise_ne_withDensity_fourier`), so
   `TauCeti.IsInnerStationary.spectralMeasure_eq_withDensity_fourier` fails.
 -/
 

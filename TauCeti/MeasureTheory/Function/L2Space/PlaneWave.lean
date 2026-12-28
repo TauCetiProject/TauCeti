@@ -44,14 +44,16 @@ Adapted from `expLp`, `inner_expLp_expLp` and `dense_span_expLp` in B. Braams, `
 
 * `MeasureTheory.Measure.coeFn_expLp`: `expLp F t` is almost everywhere the plane wave.
 * `MeasureTheory.Measure.inner_expLp_expLp`: `⟪expLp F s, expLp F t⟫ = charFun F (t - s)`.
-* `MeasureTheory.Measure.span_expLp_closure_eq_top`: the plane waves span a dense subspace of
-  `L²(F)`.
+* `MeasureTheory.Measure.span_expLp_closure_eq_top`: for `E` complete and second countable, the
+  plane waves span a dense subspace of `L²(F)`; `MeasureTheory.Measure.topologicalClosure_expSpan`
+  states this for `expSpan F`.
 * `MeasureTheory.Measure.inner_expLp_two_pi_mul`,
   `MeasureTheory.Measure.span_expLp_two_pi_mul_closure_eq_top`: the same on the line, with
   frequencies scaled by `2π`.
-* `MeasureTheory.Measure.expSpan_ne_top`, `MeasureTheory.Measure.not_completeSpace_expSpan`: if `F`
-  charges every nonempty open set of `E ≠ 0`, the linear span of the plane waves is not all of
-  `L²(F)`, and it is incomplete.
+* `MeasureTheory.Measure.expSpan_ne_top`: if `F` charges every nonempty open set of `E ≠ 0`, the
+  linear span of the plane waves is not all of `L²(F)`.
+* `MeasureTheory.Measure.not_completeSpace_expSpan`: if moreover `E` is complete and second
+  countable, this span is incomplete.
 -/
 
 public section
@@ -142,6 +144,11 @@ theorem span_expLp_closure_eq_top [CompleteSpace E] [SecondCountableTopology E]
 
 /-! ### The linear span of the plane waves -/
 
+/-- For `E` complete and second countable, `expSpan F` is dense in `L²(F)`. -/
+@[simp] theorem topologicalClosure_expSpan [CompleteSpace E] [SecondCountableTopology E]
+    (F : Measure E) [IsFiniteMeasure F] : (expSpan F).topologicalClosure = ⊤ := by
+  rw [expSpan_def, span_expLp_closure_eq_top]
+
 /-- Every element of the linear span of the plane waves is almost everywhere equal to a bounded
 continuous function. -/
 theorem exists_boundedContinuousFunction_ae_eq_of_mem_expSpan {F : Measure E} [IsFiniteMeasure F]
@@ -188,14 +195,14 @@ theorem expSpan_ne_top [Nontrivial E] (F : Measure E) [IsFiniteMeasure F] [F.IsO
     (h0.closure hc continuous_const (closure_Iio (0 : ℝ) ▸ Set.self_mem_Iic)).symm.trans
       (h1.closure hc continuous_const (closure_Ioi (0 : ℝ) ▸ Set.self_mem_Ici))
 
-/-- If `F` charges every nonempty open set and `E ≠ 0`, the linear span of the plane waves is
-incomplete. -/
+/-- For `E ≠ 0` complete and second countable, if `F` charges every nonempty open set, the linear
+span of the plane waves is incomplete. -/
 theorem not_completeSpace_expSpan [Nontrivial E] [CompleteSpace E] [SecondCountableTopology E]
     (F : Measure E) [IsFiniteMeasure F] [F.IsOpenPosMeasure] : ¬CompleteSpace (expSpan F) := by
   intro h
   refine expSpan_ne_top F ?_
-  rw [← (completeSpace_coe_iff_isComplete.1 h).isClosed.submodule_topologicalClosure_eq]
-  exact span_expLp_closure_eq_top F
+  rw [← (completeSpace_coe_iff_isComplete.1 h).isClosed.submodule_topologicalClosure_eq,
+    topologicalClosure_expSpan]
 
 /-! ### Plane waves on the line with `2π`-scaled frequencies -/
 
