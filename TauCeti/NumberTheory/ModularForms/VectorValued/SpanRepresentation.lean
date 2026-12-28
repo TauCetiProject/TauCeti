@@ -44,9 +44,11 @@ matrices are the matrices of the existing `valueSpanRepresentation`, the restric
 to that span. Thus `Γ` maps into the coordinate family's slash stabilizer, and `slashRep`
 recovers the restricted representation in these coordinates. For holomorphic coordinates,
 `modularWronskian_valueSpan_slash` gives the Wronskian multiplier as the determinant of this
-restricted representation, including when the actual span is proper or zero. This is the
-actual-value-span step of ModularCovariantDifferentialEquations §§2.2 and 3.1; no equation,
-irreducibility, ambient spanning or cusp conclusion is assumed.
+restricted representation, including when the actual span is proper or zero. Passing to the
+actual span is what makes this unconditional: no ambient spanning, full-rank or
+irreducibility hypothesis on `X` is needed. Holomorphy of the coordinates is an input only
+to the Wronskian law; no differential equation is assumed, and nothing is asserted about the
+behaviour of `X` at the cusps.
 
 ## References
 
