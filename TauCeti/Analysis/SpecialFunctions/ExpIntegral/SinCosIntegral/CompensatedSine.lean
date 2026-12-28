@@ -49,10 +49,8 @@ private noncomputable def ciPrimitive (x : ℝ) : ℝ := (cosIntegral x).re - Re
 
 private theorem hasDerivAt_ciPrimitive {x : ℝ} (hx : 0 < x) :
     HasDerivAt ciPrimitive (Real.sin x / x ^ 2) x := by
-  have h1 : HasDerivAt (fun x : ℝ ↦ (cosIntegral x).re) (Real.cos x / x) x := by
-    have := (hasDerivAt_cosIntegral (Complex.ofReal_mem_slitPlane.2 hx)).real_of_complex
-    rwa [← Complex.ofReal_cos, ← Complex.ofReal_div, Complex.ofReal_re] at this
-  refine (h1.sub ((Real.hasDerivAt_sin x).div (hasDerivAt_id x) hx.ne')).congr_deriv ?_
+  refine ((hasDerivAt_re_cosIntegral hx).sub
+    ((Real.hasDerivAt_sin x).div (hasDerivAt_id x) hx.ne')).congr_deriv ?_
   simp only [id]
   field_simp
   ring

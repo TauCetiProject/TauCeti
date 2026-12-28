@@ -64,6 +64,8 @@ inequality, which gives DLMF 6.2.11 as an improper integral. In the right half-p
 * `TauCeti.sinIntegral_conj` and its companions: `Si`, `Cin`, `Shi` commute with conjugation,
   and `Ci`, `Chi` do so on `slitPlane`; all five are real on the closed positive real axis, and
   `TauCeti.sinIntegral_ofReal`: `Si(x) = Real.sineIntegral x`.
+* `TauCeti.norm_cosIntegral_le`, `TauCeti.norm_sinIntegralTail_le`: both `Ci` and `si` are at most
+  `e^{|Im z|}/Re z` in norm for `Re z > 0`.
 * `TauCeti.tendsto_sinIntegral_ofReal_atTop`, `TauCeti.tendsto_cosIntegral_ofReal_atTop`:
   `Si(x) → π/2` and `Ci(x) → 0` as `x → +∞` (DLMF 6.2.14), with `si(x) → 0`
   (`TauCeti.tendsto_sinIntegralTail_ofReal_atTop`). Along every horizontal ray,
@@ -525,6 +527,12 @@ theorem sinIntegral_ofReal (x : ℝ) : sinIntegral x = Real.sineIntegral x := by
         field_simp
     _ = _ := by rw [intervalIntegral.integral_const_mul, h, mul_inv_cancel_left₀ hx]
 
+/-- On the real axis `si` is Tau Ceti's real sine integral minus `π/2`. -/
+@[simp, norm_cast]
+theorem sinIntegralTail_ofReal (x : ℝ) :
+    sinIntegralTail x = ((Real.sineIntegral x - π / 2 : ℝ) : ℂ) := by
+  simp [sinIntegralTail_def]
+
 /-- `Si` is real on the real axis. -/
 theorem sinIntegral_ofReal_im (x : ℝ) : (sinIntegral x).im = 0 := by
   rw [sinIntegral_ofReal, Complex.ofReal_im]
@@ -545,6 +553,22 @@ theorem cosIntegral_ofReal_im {x : ℝ} (hx : 0 ≤ x) : (cosIntegral x).im = 0 
   · simp [cosIntegral_def]
   exact Complex.conj_eq_iff_im.1 (by
     rw [← cosIntegral_conj (Complex.ofReal_mem_slitPlane.2 hx), Complex.conj_ofReal])
+
+/-- On the closed positive real axis `Ci` is the real number `Re Ci(x)`. -/
+theorem ofReal_re_cosIntegral {x : ℝ} (hx : 0 ≤ x) : ((cosIntegral x).re : ℂ) = cosIntegral x :=
+  Complex.ext rfl (cosIntegral_ofReal_im hx).symm
+
+/-- The real function `x ↦ Re Ci(x)` has derivative `cos x / x` at every `x > 0`. -/
+theorem hasDerivAt_re_cosIntegral {x : ℝ} (hx : 0 < x) :
+    HasDerivAt (fun x : ℝ ↦ (cosIntegral x).re) (Real.cos x / x) x := by
+  have := (hasDerivAt_cosIntegral (Complex.ofReal_mem_slitPlane.2 hx)).real_of_complex
+  rwa [← Complex.ofReal_cos, ← Complex.ofReal_div, Complex.ofReal_re] at this
+
+/-- The real function `x ↦ Re si(x)` has derivative `sin x / x` at every `x ≠ 0`. -/
+theorem hasDerivAt_re_sinIntegralTail {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (fun x : ℝ ↦ (sinIntegralTail x).re) (Real.sin x / x) x := by
+  have := (hasDerivAt_sinIntegralTail (Complex.ofReal_ne_zero.2 hx)).real_of_complex
+  rwa [← Complex.ofReal_sin, ← Complex.ofReal_div, Complex.ofReal_re] at this
 
 /-- `Chi` is real on the closed positive real axis; `Chi(0) = γ` is a junk value. -/
 theorem coshIntegral_ofReal_im {x : ℝ} (hx : 0 ≤ x) : (coshIntegral x).im = 0 := by
@@ -806,6 +830,22 @@ private theorem norm_expIntegralE_one_I_mul_le {c w : ℂ} (hc : c = I ∨ c = -
     (by rw [← abs_ne_zero, him]; exact hw.ne')
   rw [him] at h
   exact h.trans (by gcongr)
+
+/-- For `Re z > 0`, `‖Ci(z)‖ ≤ e^{|Im z|}/Re z`. In particular `|Ci(x)| ≤ 1/x` for `x > 0`. -/
+theorem norm_cosIntegral_le {z : ℂ} (hz : 0 < z.re) :
+    ‖cosIntegral z‖ ≤ Real.exp |z.im| / z.re := by
+  rw [cosIntegral_eq_expIntegralE hz, norm_div, norm_neg, RCLike.norm_ofNat, div_le_iff₀ two_pos,
+    mul_two]
+  exact (norm_add_le _ _).trans (add_le_add (norm_expIntegralE_one_I_mul_le (.inl rfl) hz)
+    (norm_expIntegralE_one_I_mul_le (.inr rfl) hz))
+
+/-- For `Re z > 0`, `‖si(z)‖ ≤ e^{|Im z|}/Re z`. In particular `|si(x)| ≤ 1/x` for `x > 0`. -/
+theorem norm_sinIntegralTail_le {z : ℂ} (hz : 0 < z.re) :
+    ‖sinIntegralTail z‖ ≤ Real.exp |z.im| / z.re := by
+  rw [sinIntegralTail_def, sinIntegral_eq_expIntegralE hz, add_sub_cancel_right, norm_mul,
+    norm_div, norm_I, RCLike.norm_ofNat, one_div_mul_eq_div, div_le_iff₀ two_pos, mul_two]
+  exact (norm_sub_le _ _).trans (add_le_add (norm_expIntegralE_one_I_mul_le (.inr rfl) hz)
+    (norm_expIntegralE_one_I_mul_le (.inl rfl) hz))
 
 /-- `E₁(±i(z + t)) → 0` as `t → +∞`. -/
 private theorem tendsto_expIntegralE_one_I_mul_add_atTop {c : ℂ} (hc : c = I ∨ c = -I) (z : ℂ) :
