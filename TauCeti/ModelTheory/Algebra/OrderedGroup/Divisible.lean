@@ -34,10 +34,10 @@ ordered abelian groups are elementarily equivalent, for instance `ℚ` and `ℝ`
 In an ordered abelian group, a term in the variables `x` and one further variable `b` has the value
 `g(x) * b ^ k` for a word `g` and an integer `k` that depend only on the term. So the truth of a
 quantifier-free formula at `(x, b)` depends only on which of finitely many inequalities
-`g(x) * b ^ k ≤ 1` hold. By `TauCeti.exists_forall_mul_zpow_le_one_iff` the same pattern of
-inequalities is realized over a tuple `y` in any nontrivial divisible ordered abelian group, if `y`
-satisfies the same quantifier-free formulas as `x`. This is the witness-transfer criterion
-`FirstOrder.Language.Theory.hasQuantifierElimination_of_exists_realize_of_embeddings`.
+`g(x) * b ^ k ≤ 1` hold. By `TauCeti.exists_forall_mul_zpow_le_one_iff_mul_zpow_le_one` the same
+pattern of inequalities is realized over a tuple `y` in any nontrivial divisible ordered abelian
+group, if `y` satisfies the same quantifier-free formulas as `x`. This is the witness-transfer
+criterion `FirstOrder.Language.Theory.hasQuantifierElimination_of_exists_realize_of_embeddings`.
 
 ## References
 
@@ -104,8 +104,8 @@ private theorem exists_realize_le_iff (t t' : orderedGroup.Term ((α ⊕ Fin 1) 
   obtain ⟨s, hs⟩ := exists_realize_eq_lift_mul_zpow.{u} t
   obtain ⟨s', hs'⟩ := exists_realize_eq_lift_mul_zpow.{u} t'
   refine ⟨(s.1 * s'.1⁻¹, s.2 - s'.2), fun Γ _ _ _ v c => ?_⟩
-  rw [hs, hs', ← div_le_one', mul_div_mul_comm, map_mul, map_inv, zpow_sub, div_eq_mul_inv,
-    div_eq_mul_inv]
+  rw [hs, hs', ← div_le_one']
+  simp only [map_mul, map_inv, zpow_sub, div_eq_mul_inv, mul_inv, mul_mul_mul_comm]
 
 /-- The truth of a quantifier-free formula in the variables `α` and one further variable is
 determined, uniformly in all ordered abelian groups, by finitely many inequalities
@@ -127,8 +127,7 @@ private theorem exists_finset_realize_iff {φ : orderedGroup.Formula (α ⊕ Fin
       obtain ⟨s', hs'⟩ := exists_realize_le_iff.{u} t' t
       refine ⟨{s, s'}, fun x b y c h => ?_⟩
       simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq] at h
-      rw [Formula.Realize, Formula.Realize, realize_bdEqual, realize_bdEqual, le_antisymm_iff,
-        le_antisymm_iff, hs, hs, hs', hs', h.1, h.2]
+      simp only [Formula.Realize, realize_bdEqual, le_antisymm_iff, hs, hs', h.1, h.2]
     | rel R ts =>
       rcases R with R | R
       · exact isEmptyElim R
@@ -171,7 +170,7 @@ private theorem exists_realize_of_isQF {α : Type*} {M N : Type u} [CommGroup M]
     simpa [Formula.Realize, Term.realize_le, LHom.realize_onTerm] using
       hxy ((LHom.sumInl.onTerm ((group.wordTerm g).relabel Sum.inl)).le
         (LHom.sumInl.onTerm (1 : Language.group.Term _))) (IsAtomic.rel _ _).isQF
-  obtain ⟨c, hc⟩ := exists_forall_mul_zpow_le_one_iff hg S b
+  obtain ⟨c, hc⟩ := exists_forall_mul_zpow_le_one_iff_mul_zpow_le_one hg S b
   exact ⟨c, (hS x b y c hc).1 hb⟩
 
 end OrderedGroup
@@ -196,7 +195,9 @@ theorem hasQuantifierElimination_doag : HasQuantifierElimination.{w} doag := by
   have := isOrderedMonoid_of_orderedAbelianGroup N
   have := nontrivial_of_doag N
   have := isRootableBy_of_doag N
-  have key := @exists_realize_of_isQF α M N _ _ _ _ _ _ _ _ (f ∘ a) (g ∘ a)
+  -- `key` is about `orderedGroupStructure`; `orderedGroupStructure_of_orderedAbelianGroup` rewrites
+  -- it to the given structures of the models `M` and `N`.
+  have key := exists_realize_of_isQF (x := f ∘ a) (y := g ∘ a)
   rw [orderedGroupStructure_of_orderedAbelianGroup M,
     orderedGroupStructure_of_orderedAbelianGroup N] at key
   exact key (fun ψ hψ => (hψ.realize_formula_embedding f).trans
@@ -207,8 +208,8 @@ between two of its models is elementary. -/
 theorem isModelComplete_doag : doag.IsModelComplete :=
   hasQuantifierElimination_doag.{0}.isModelComplete
 
-/-- **Completeness of the theory of divisible ordered abelian groups** (Marker, *Model Theory: An
-Introduction*, Corollary 3.1.17). -/
+/-- **Completeness of the theory of nontrivial divisible ordered abelian groups** (Marker, *Model
+Theory: An Introduction*, Corollary 3.1.17). -/
 theorem isComplete_doag : doag.IsComplete := by
   let := orderedGroupStructure (Multiplicative ℚ)
   let := orderedGroupStructure PUnit.{1}
