@@ -10,7 +10,6 @@ public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.Topology.Sets.CompactOpenCovered
 public import TauCeti.Topology.Spectral.LocallySpectral
 import TauCeti.Topology.Sets.CompactOpenCovered
-public import Mathlib.CategoryTheory.Sites.Hypercover.Zero
 
 /-!
 # The v-precoverage of a category with underlying spaces
@@ -267,8 +266,11 @@ theorem mem_vTopology_iff [F.vPrecoverage.HasPullbacks] [F.vPrecoverage.IsStable
   rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition]
   exact ⟨fun ⟨_, hR, hRS⟩ ↦ mem_vPrecoverage_of_le hRS hR, fun h ↦ ⟨_, h, le_rfl⟩⟩
 
-/-- A v-cover admits a small covering subfamily when the compact opens of its target are small. -/
-theorem zeroHypercover_small_of_small_compactOpens (E : F.vPrecoverage.ZeroHypercover X)
+/-- A v-cover admits a small covering subfamily when the compact opens of its target are small.
+The construction follows Mathlib's `AlgebraicGeometry.QuasiCompactCover.ulift` and its
+quasi-compactness instance. -/
+theorem _root_.CategoryTheory.Precoverage.ZeroHypercover.small_of_small_compactOpens
+    (E : F.vPrecoverage.ZeroHypercover X)
     [Small.{u} {U : Opens (F.obj X) // IsCompact U.carrier}] :
     Precoverage.ZeroHypercover.Small.{u} E := by
   let K := {U : Opens (F.obj X) // IsCompact U.carrier}
@@ -279,6 +281,8 @@ theorem zeroHypercover_small_of_small_compactOpens (E : F.vPrecoverage.ZeroHyper
   let a (i : Σ U : K, s U) := i.2.val
   let f (i : Σ U : K, s U) := E.f (a i)
   refine ⟨⟨_, a ∘ e.symm, ?_⟩⟩
+  -- The restricted hypercover uses the composite index map. Expose its presieve
+  -- in the form needed to apply the surjective reindexing lemma to `f`.
   change Presieve.ofArrows ((fun i ↦ E.X (a i)) ∘ e.symm) (fun i ↦ f (e.symm i)) ∈ _
   rw [Presieve.ofArrows_comp_eq_of_surjective f e.symm.surjective]
   refine ofArrows_mem_vPrecoverage_iff.2 fun U hU ↦ ?_
@@ -292,7 +296,7 @@ theorem zeroHypercover_small_of_small_compactOpens (E : F.vPrecoverage.ZeroHyper
 instance instSmallVPrecoverage
     [∀ X, Small.{u} {U : Opens (F.obj X) // IsCompact U.carrier}] :
     Precoverage.Small.{u} F.vPrecoverage where
-  zeroHypercoverSmall E := zeroHypercover_small_of_small_compactOpens E
+  zeroHypercoverSmall E := E.small_of_small_compactOpens
 
 variable (F) in
 /-- If the pullbacks of v-covers exist and v-covers are stable under base change, then the topology
