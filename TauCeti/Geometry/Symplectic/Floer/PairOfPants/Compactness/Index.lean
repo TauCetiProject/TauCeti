@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Chain
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.FloerPairsOfPants
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
@@ -72,25 +73,6 @@ open TauCeti.ConformalSobolev TauCeti.Floer
 open scoped NNReal Manifold
 
 namespace TauCeti.SymplecticForm
-
-/-- If every `f r` is `g r` or drops below it by at least one, and the total drop is at most one,
-then a drop at `q` is by exactly one and is the only one, and the total drop is one. -/
-private theorem add_one_eq_and_forall_ne_and_sum_add_one_eq {ι : Type*} [Fintype ι] {f g : ι → ℝ}
-    {P : ι → Prop} (hP : ∀ r, P r → f r = g r) (h : ∀ r, P r ∨ f r + 1 ≤ g r)
-    (hsum : ∑ r, g r ≤ ∑ r, f r + 1) {q : ι} (hq : ¬ P q) :
-    f q + 1 = g q ∧ (∀ r ≠ q, P r) ∧ ∑ r, f r + 1 = ∑ r, g r := by
-  classical
-  have h0 (r : ι) : 0 ≤ g r - f r :=
-    (h r).elim (fun h ↦ by rw [hP r h, sub_self]) fun h ↦ by linarith
-  have hs : ∑ r, (g r - f r) ≤ 1 := by rw [Finset.sum_sub_distrib]; linarith
-  have hq1 := (h q).resolve_left hq
-  have hqs := Finset.single_le_sum (fun r _ ↦ h0 r) (Finset.mem_univ q)
-  refine ⟨by linarith, fun r hr ↦ by_contra fun hn ↦ ?_, ?_⟩
-  · have hle := Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ {r, q}) fun i _ _ ↦ h0 i
-    rw [Finset.sum_pair hr] at hle
-    linarith [(h r).resolve_left hn]
-  · rw [Finset.sum_sub_distrib] at hqs
-    linarith
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {ω : SymplecticForm F} {K : ℂ → F → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → F → ℝ} {T₀ : ℝ}
@@ -303,9 +285,11 @@ theorem exists_subseq_tendsto_floerPairsOfPants_or_broken
     exact ⟨φ, v, hφ, hconv, hdconv, .inl ⟨hv, hvy⟩⟩
   -- Exactly one end breaks, and the index drops there by one.
   obtain ⟨q, hq⟩ := Function.ne_iff.1 hyx
-  obtain ⟨hCZ, hother, hsum'⟩ := add_one_eq_and_forall_ne_and_sum_add_one_eq
-    (P := fun r ↦ y r = x r) (fun r h ↦ by simp only [h]) hdrop
-    (hindex.trans_le (by gcongr)) hq
+  obtain ⟨hCZ, hCZeq, hsum'⟩ := Finset.add_eq_and_forall_eq_and_sum_add_eq_of_sum_le_sum_add
+    (fun r _ ↦ (hdrop r).elim (fun h ↦ by simp only [h, le_refl]) (le_of_add_le_of_nonneg_left ·
+      zero_le_one)) (hindex.trans_le (by gcongr)) (Finset.mem_univ q) ((hdrop q).resolve_left hq)
+  have hother (r : Puncture) (hr : r ≠ q) : y r = x r := (hdrop r).resolve_right fun h ↦
+    (lt_add_one _).not_ge (h.trans_eq (hCZeq r (Finset.mem_univ r) hr).symm)
   have hupd : update x q (y q) = y := by
     rw [update_eq_iff]
     exact ⟨rfl, fun r hr ↦ (hother r hr).symm⟩
