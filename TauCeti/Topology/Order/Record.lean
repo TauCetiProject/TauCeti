@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Algebra.Order.Monoid.Canonical.Defs
+public import Mathlib.Algebra.Order.Sub.Defs
 public import Mathlib.Topology.Order.Compact
 public import Mathlib.Topology.Semicontinuity.Basic
 
 import Mathlib.Algebra.Order.Group.CompleteLattice
+import TauCeti.Algebra.Order.Sub.Basic
 import TauCeti.Topology.Order.Interval.Compact
 import TauCeti.Topology.Semicontinuity.CompactInfimum
 
@@ -23,14 +25,14 @@ semicontinuous function, on an order with a least element and compact closed int
 `[0, ∞)`: they are those over which the supremum of `f` is at least its supremum up to `a`. Indeed
 a point at which `f` is maximal over such a window is a record point.
 
-For a function with values in an ordered group, the criterion for the window `[a, a + ε]` compares
-the drawdown `sup_{s ≤ a} f s - f a` with the maximal increase `sup_{u ≤ ε} (f (a + u) - f a)`.
+For a function with values in an ordered group, the criterion for the window `[a, b]` compares the
+drawdown `sup_{s ≤ a} f s - f a` with the maximal increase `sup_{u ≤ b - a} (f (a + u) - f a)`.
 
 ## Main results
 
 * `UpperSemicontinuousOn.exists_mem_Icc_forall_le_iff`: the criterion for a window `[a, b]`.
-* `UpperSemicontinuousOn.exists_mem_Icc_add_forall_le_iff`: the criterion for a window `[a, a + ε]`,
-  in terms of the drawdown at `a` and the maximal increase over the window.
+* `UpperSemicontinuousOn.exists_mem_Icc_forall_le_iff_iSup_sub_le`: the same criterion in terms of
+  the drawdown at `a` and the maximal increase over the window.
 -/
 
 public section
@@ -64,24 +66,19 @@ theorem exists_mem_Icc_forall_le_iff {a b : α} (hf : UpperSemicontinuousOn f (I
     · exact hwin.le_iSup_of_mem isCompact_Icc ⟨has, hs.trans ht.2⟩
 
 /-- An upper semicontinuous function `f` with values in an ordered group has a record point in the
-window `[a, a + ε]` if and only if its drawdown `(⨆ s : Set.Iic a, f s) - f a` at `a` is at most
-its maximal increase `⨆ u : Set.Iic ε, (f (a + u) - f a)` over that window. -/
-theorem exists_mem_Icc_add_forall_le_iff [AddCommMonoid α] [CanonicallyOrderedAdd α]
-    [AddLeftReflectLE α] [AddCommGroup β] [IsOrderedAddMonoid β] {a ε : α}
-    (hf : UpperSemicontinuousOn f (Iic (a + ε))) :
-    (∃ t ∈ Icc a (a + ε), ∀ s ≤ t, f s ≤ f t) ↔
-      (⨆ s : Iic a, f s) - f a ≤ ⨆ u : Iic ε, (f (a + u) - f a) := by
-  have : Nonempty (Iic ε) := ⟨⟨ε, le_rfl⟩⟩
-  have hadd (u : Iic ε) : a + u ∈ Icc a (a + ε) := ⟨le_self_add, by gcongr; exact u.property⟩
-  -- Translation by `a` maps `[0, ε]` onto the window.
-  have hsurj : Function.Surjective fun u : Iic ε ↦ (⟨a + u, hadd u⟩ : Icc a (a + ε)) := by
-    rintro ⟨t, hat, ht⟩
-    obtain ⟨u, rfl⟩ := exists_add_of_le hat
-    exact ⟨⟨u, le_of_add_le_add_left ht⟩, rfl⟩
-  have hbdd : BddAbove (range fun u : Iic ε ↦ f (a + u)) :=
-    ((hf.mono Icc_subset_Iic_self).bddAbove_of_isCompact isCompact_Icc).mono <|
-      range_subset_iff.2 fun u ↦ mem_image_of_mem f (hadd u)
-  rw [hf.exists_mem_Icc_forall_le_iff le_self_add, ← ciSup_sub hbdd, sub_le_sub_iff_right,
-    ← hsurj.iSup_comp]
+window `[a, b]` if and only if its drawdown `(⨆ s : Set.Iic a, f s) - f a` at `a` is at most its
+maximal increase `⨆ u : Set.Iic (b - a), (f (a + u) - f a)` over that window. -/
+theorem exists_mem_Icc_forall_le_iff_iSup_sub_le [AddCommMonoid α] [CanonicallyOrderedAdd α]
+    [Sub α] [OrderedSub α] [AddCommGroup β] [IsOrderedAddMonoid β] {a b : α}
+    (hf : UpperSemicontinuousOn f (Iic b)) (hab : a ≤ b) :
+    (∃ t ∈ Icc a b, ∀ s ≤ t, f s ≤ f t) ↔
+      (⨆ s : Iic a, f s) - f a ≤ ⨆ u : Iic (b - a), (f (a + u) - f a) := by
+  have : Nonempty (Icc a b) := ⟨⟨a, left_mem_Icc.2 hab⟩⟩
+  have hbdd : BddAbove (range fun t : Icc a b ↦ f t) := by
+    simpa only [image_eq_range] using
+      (hf.mono Icc_subset_Iic_self).bddAbove_of_isCompact isCompact_Icc
+  have hshift : ⨆ t : Icc a b, (f t - f a) = ⨆ u : Iic (b - a), (f (a + u) - f a) :=
+    TauCeti.iInf_Icc_eq_iInf_Iic_add (β := βᵒᵈ) (fun t ↦ f t - f a) hab
+  rw [hf.exists_mem_Icc_forall_le_iff hab, ← hshift, ← ciSup_sub hbdd, sub_le_sub_iff_right]
 
 end UpperSemicontinuousOn

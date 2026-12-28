@@ -38,7 +38,7 @@ Hausdorff dimension of every set of times
 *Windows.* The window `[0, T]` cannot be replaced by a window `[a, a + ε]` with `a > 0`, which
 contains no record time with positive probability. There is a record time in `[a, a + ε]` exactly
 when the drawdown `sup_{[0,a]} B - B a` is at most the maximal increase of the path over the window
-(`UpperSemicontinuousOn.exists_mem_Icc_add_forall_le_iff`).
+(`UpperSemicontinuousOn.exists_mem_Icc_forall_le_iff_iSup_sub_le`).
 These two variables are independent, with the laws of `|B a|`
 (`ProbabilityTheory.IsBrownianReal.hasLaw_iSup_Iic_sub_eval_map_abs`) and `|B ε|`, so the
 probability is `(2 / π) arctan √(ε / a)`.
@@ -132,15 +132,14 @@ theorem measure_exists_mem_Icc_recordTime_eq (hB : IsBrownianReal B P) {a : ℝ�
   have hN := (hB.shift a).hasLaw_iSup_Iic_map_abs ε
   have hT : MeasurableSet {p : ℝ × ℝ | p.1 ≤ p.2} := measurableSet_le measurable_fst measurable_snd
   calc P {ω | ∃ t ∈ Icc a (a + ε), ∀ s ≤ t, B s ω ≤ B t ω}
-      = P ((fun ω ↦ ((⨆ s : Iic a, B s ω) - B a ω, ⨆ u : Iic ε, (B (a + u) ω - B a ω))) ⁻¹'
-          {p | p.1 ≤ p.2}) :=
-        measure_congr (hB.cont.mono fun ω hc ↦
-          (hc.upperSemicontinuous.upperSemicontinuousOn _).exists_mem_Icc_add_forall_le_iff)
+      = P {ω | (⨆ s : Iic a, B s ω) - B a ω ≤ ⨆ u : Iic ε, (B (a + u) ω - B a ω)} :=
+        measure_congr (hB.cont.mono fun ω hc ↦ by
+          have hf := hc.upperSemicontinuous.upperSemicontinuousOn (Iic (a + ε))
+          have h := hf.exists_mem_Icc_forall_le_iff_iSup_sub_le le_self_add
+          rwa [add_tsub_cancel_left] at h)
     _ = ((gaussianReal 0 a).prod (gaussianReal 0 ε)) {p | |p.1| ≤ |p.2|} := by
-        rw [← Measure.map_apply_of_aemeasurable (hD.aemeasurable.prodMk hN.aemeasurable) hT,
-          (hB.indepFun_iSup_Iic_sub_eval a ε).map_prod_eq_prod_map_map hD.aemeasurable
-            hN.aemeasurable, hD.map_eq, hN.map_eq,
-          Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
+        refine (((hB.indepFun_iSup_Iic_sub_eval a ε).hasLaw_prod hD hN).measure_eq hT).trans ?_
+        rw [Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
           Measure.map_apply (by fun_prop) hT, preimage_ofPred_eq]
         simp only [Prod.map_fst, Prod.map_snd]
     _ = ENNReal.ofReal (2 / π * arctan √(ε / a)) :=
