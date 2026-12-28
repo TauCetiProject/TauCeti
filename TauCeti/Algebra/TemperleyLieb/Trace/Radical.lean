@@ -325,12 +325,6 @@ private theorem eq_aug_smul_jonesWenzl_of_mem_traceRadical_succ_succ {n : ℕ}
         hprev i x hx), aug_jonesWenzl, one_smul]
     _ = _ := mul_jonesWenzl h x
 
-private theorem eq_aug_smul_jonesWenzl_of_le_one {n : ℕ} (hn : n ≤ 1)
-    (x : TemperleyLieb R δ n) : x = aug x • jonesWenzl δ n := by
-  conv_lhs => rw [eq_algebraMap_aug_of_le_one hn x, Algebra.algebraMap_eq_smul_one]
-  have hn' : n = 0 ∨ n = 1 := by omega
-  rcases hn' with rfl | rfl <;> simp [jonesWenzl_zero, jonesWenzl_one]
-
 /-- The Markov trace pairing is nondegenerate when the quantum integers through `[n + 1]`
 are units. -/
 theorem traceRadical_eq_bot_of_isUnit_qInt {n : ℕ}

@@ -174,6 +174,13 @@ theorem aug_jonesWenzl : ∀ n, aug (jonesWenzl δ n) = 1
   | 1 => by simp
   | m + 2 => by simp [jonesWenzl_add_two, aug_jonesWenzl (m + 1)]
 
+/-- On at most one strand, every element is its augmentation times the Jones–Wenzl projection. -/
+theorem eq_aug_smul_jonesWenzl_of_le_one {n : ℕ} (hn : n ≤ 1) (x : TemperleyLieb R δ n) :
+    x = aug x • jonesWenzl δ n := by
+  conv_lhs => rw [eq_algebraMap_aug_of_le_one hn x, Algebra.algebraMap_eq_smul_one]
+  have hn' : n = 0 ∨ n = 1 := by omega
+  rcases hn' with rfl | rfl <;> simp
+
 /-- The coefficient change along a ring homomorphism `φ` that reflects units carries the
 Jones–Wenzl projection at `δ` to the Jones–Wenzl projection at `δ' = φ δ`, with no invertibility
 assumption on the quantum integers. Reflecting units makes `φ` commute with `Ring.inverse`. -/
