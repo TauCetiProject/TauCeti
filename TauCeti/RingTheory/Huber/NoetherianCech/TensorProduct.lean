@@ -90,6 +90,12 @@ abbrev faceTensor := faceRatLoc f P hf p S ⊗[B] M
 noncomputable def faceTensorTopology : TopologicalSpace (faceTensor f P M hf p S) :=
   moduleTopology (faceRatLoc f P hf p S) (faceTensor f P M hf p S)
 
+/-- The face tensor carries the module topology over the completed rational localization. -/
+theorem isModuleTopology_faceTensorTopology :
+    letI := faceTensorTopology f P M hf p S
+    IsModuleTopology (faceRatLoc f P hf p S) (faceTensor f P M hf p S) :=
+  inferInstance
+
 /-- The product of the tensors of the completed face rings with `M`, with each factor
 carrying its natural topology as a module over the corresponding completed ring. -/
 @[instance_reducible]
