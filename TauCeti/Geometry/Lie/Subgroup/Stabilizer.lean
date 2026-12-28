@@ -84,9 +84,9 @@ with discrete stabilizer, at which the form is nondegenerate, a regular point of
   translation at the given point. For finite-dimensional targets this yields `dim G ≤ dim M`
   (`ModelWithCorners.finrank_le_of_totallyDisconnectedSpace_stabilizer`,
   `ModelWithCorners.finrank_le_of_stabilizer_eq_bot`).
-
 * `ModelWithCorners.finrank_le_of_isCancelSMul`: a free `C¹` action on a nonempty finite-dimensional
   manifold gives the same dimension bound. The additive forms are
+  `ModelWithCorners.finrank_le_of_totallyDisconnectedSpace_addAction_stabilizer`,
   `ModelWithCorners.finrank_le_of_addAction_stabilizer_eq_bot` and
   `ModelWithCorners.finrank_le_of_isCancelVAdd`.
 
@@ -406,14 +406,28 @@ variable {A : Type*} [TopologicalSpace A] [ChartedSpace H A] [AddGroup A]
 
 include I I'
 
+variable (I A I') in
+/-- A `C¹` action of an additive Banach Lie group `A` on a finite-dimensional manifold `N` with
+totally disconnected stabilizer at `x` satisfies `dim A ≤ dim N`. This includes discrete period
+groups. -/
+theorem finrank_le_of_totallyDisconnectedSpace_addAction_stabilizer
+    (x : N) [TotallyDisconnectedSpace (AddAction.stabilizer A x)] :
+    Module.finrank ℝ E ≤ Module.finrank ℝ E' := by
+  have : TotallyDisconnectedSpace (MulAction.stabilizer (Multiplicative A) x) := by
+    rw [stabilizer_multiplicative]
+    exact ‹TotallyDisconnectedSpace (AddAction.stabilizer A x)›
+  exact I.finrank_le_of_totallyDisconnectedSpace_stabilizer (Multiplicative A) I' x
+
 variable (I I') in
 /-- For a `C¹` action of an additive Banach Lie group `A` on a finite-dimensional manifold `N`,
 a point with trivial stabilizer gives the finrank inequality `dim A ≤ dim N`. -/
 theorem finrank_le_of_addAction_stabilizer_eq_bot {x : N}
     (hx : AddAction.stabilizer A x = ⊥) :
-    Module.finrank ℝ E ≤ Module.finrank ℝ E' :=
-  I.finrank_le_of_stabilizer_eq_bot (G := Multiplicative A) I' (x := x)
-    (by simp [hx])
+    Module.finrank ℝ E ≤ Module.finrank ℝ E' := by
+  have : Subsingleton (AddAction.stabilizer A x) := by
+    rw [hx]
+    infer_instance
+  exact I.finrank_le_of_totallyDisconnectedSpace_addAction_stabilizer A I' x
 
 include A N in
 variable (I A I' N) in

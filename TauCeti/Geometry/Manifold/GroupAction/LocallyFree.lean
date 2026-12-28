@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Torus
 public import TauCeti.Geometry.Manifold.GroupAction.GermKernel
 import Mathlib.Dynamics.FixedPoints.Topology
 import TauCeti.Geometry.Lie.Subgroup.Torus.Torsion
+import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
 # Effective actions of compact commutative Lie groups are generically locally free
@@ -45,6 +46,9 @@ stabilizer is a circle.
 * `TauCeti.Lie.exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot`: for a smooth action of a
   compact Lie group, a point with nontrivial isotropy algebra is fixed by an element `g ≠ 1` with
   `g ^ 2 = 1`.
+* `TauCeti.Lie.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot`: for a smooth action of a
+  compact Lie group on a Hausdorff manifold, each nontrivial stabilizer contains a
+  nonidentity element of finite order.
 * `TauCeti.Lie.exists_isOfFinOrder_smul_eq_exists_smul_ne_of_mem_isotropy`: for a smooth action
   of a compact Lie group, a point whose isotropy algebra contains an element `ξ` with `ξ_M ≠ 0` is
   fixed by an element of finite order that moves some point of `M`.
@@ -110,6 +114,27 @@ theorem exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot [CompactSpace G] {x :
   exact ⟨g, hg2, hg1, hle hg⟩
 
 variable [T2Space M]
+
+include I I' in
+variable (I) in
+/-- **Nontrivial stabilizers contain nontrivial elements of finite order.** For a smooth action of
+a compact Lie group on a Hausdorff manifold, a point with nontrivial stabilizer is
+fixed by an element `g ≠ 1` of finite order. If the isotropy algebra of the point is trivial, its
+stabilizer is finite. Otherwise an element of order two fixes the point. -/
+theorem exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot [CompactSpace G]
+    {x : M} (hx : stabilizer G x ≠ ⊥) :
+    ∃ g : G, IsOfFinOrder g ∧ g ≠ 1 ∧ g • x = x := by
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  by_cases hiso : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥
+  · have := properSMul_of_compactSpace G M
+    have : Finite (stabilizer G x) :=
+      (ProperSMul.finite_stabilizer_of_isotropy_eq_bot I hiso).to_subtype
+    obtain ⟨g, hg⟩ := Subgroup.ne_bot_iff_exists_ne_one.1 hx
+    exact ⟨g, (stabilizer G x).subtype.isOfFinOrder (isOfFinOrder_of_finite g),
+      fun h ↦ hg (Subtype.ext h), g.property⟩
+  · obtain ⟨g, hg2, hg1, hgx⟩ := exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot hiso
+    exact ⟨g, isOfFinOrder_iff_pow_eq_one.2 ⟨2, two_pos, hg2⟩, hg1, hgx⟩
 
 /-- **A point with isotropy beyond the kernel is fixed by a nontrivially acting element of finite
 order.** For a smooth action of a compact Lie group, if `ξ_M(x) = 0` for some `ξ` whose vector
