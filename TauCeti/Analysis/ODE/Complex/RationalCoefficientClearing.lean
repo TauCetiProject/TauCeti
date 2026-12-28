@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.ODE.Complex.MeromorphicBasis
 public import TauCeti.Analysis.Meromorphic.Order
 public import TauCeti.Analysis.Calculus.Deriv.Polynomial
-public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
+public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.Algebra.Polynomial.Roots
 
@@ -60,10 +60,17 @@ open meromorphicGerms
 /-- The field of algebraic numbers inside `ℂ`, used to model `ℚ̄`. -/
 abbrev Qbar : Type := algebraicClosure ℚ ℂ
 
-/-- The rational function `p`, evaluated as `num(z)/den(z)` (totalized to `0` at poles).
-This is the local meromorphic coefficient function used in the equation. -/
+/-- The rational function `p`, evaluated at `z` via Mathlib's `RatFunc.eval` (totalized to `0` at
+poles). This is the local meromorphic coefficient function used in the equation. -/
 noncomputable def ratCoeff (p : RatFunc Qbar) (z : ℂ) : ℂ :=
-  Polynomial.aeval z (RatFunc.num p) / Polynomial.aeval z (RatFunc.denom p)
+  RatFunc.eval (algebraMap Qbar ℂ) z p
+
+/-- `RatFunc.eval` agrees with the explicit totalized quotient `num(z)/den(z)`; at a pole both
+sides are `0`. -/
+theorem ratCoeff_eq (p : RatFunc Qbar) (z : ℂ) :
+    ratCoeff p z =
+      Polynomial.aeval z (RatFunc.num p) / Polynomial.aeval z (RatFunc.denom p) := by
+  simp [ratCoeff, RatFunc.eval, Polynomial.aeval_def]
 
 /-- A common denominator for a finite family of rational coefficients. -/
 noncomputable def commonDenominator (a : Fin (n + 1) → RatFunc Qbar) : Qbar[X] :=
@@ -79,31 +86,27 @@ theorem commonDenominator_ne_zero (a : Fin (n + 1) → RatFunc Qbar) :
   unfold commonDenominator
   exact Finset.prod_ne_zero_iff.mpr fun i _ => RatFunc.denom_ne_zero (a i)
 
+/-- The evaluation of a polynomial over `Qbar` is meromorphic at every complex point. -/
+private lemma meromorphicAt_aeval_polynomial (P : Qbar[X]) (α : ℂ) :
+    MeromorphicAt (fun z : ℂ => Polynomial.aeval z P) α := by
+  have hfun : (fun z : ℂ => Polynomial.aeval z P) =
+      fun z => (P.map (algebraMap Qbar ℂ)).eval z := by
+    funext z
+    simp [Polynomial.eval_map, Polynomial.aeval_def]
+  rw [hfun]
+  exact ((Polynomial.differentiable _).analyticAt α).meromorphicAt
+
 /-- A rational coefficient function is meromorphic at every point (`num/den` of analytic
 polynomials; the totalized value at a pole is irrelevant for meromorphy). -/
 theorem ratCoeff_meromorphicAt (p : RatFunc Qbar) (α : ℂ) :
     MeromorphicAt (ratCoeff p) α := by
-  have hnum : MeromorphicAt
-      (fun z : ℂ => Polynomial.aeval z (RatFunc.num p)) α :=
-    by
-      have hfun : (fun z : ℂ => Polynomial.aeval z (RatFunc.num p)) =
-          fun z => ((RatFunc.num p).map (algebraMap Qbar ℂ)).eval z := by
-        funext z
-        simp [Polynomial.eval_map, Polynomial.aeval_def]
-      rw [hfun]
-      exact ((Polynomial.differentiable _).analyticAt α).meromorphicAt
-  have hden : MeromorphicAt
-      (fun z : ℂ => Polynomial.aeval z (RatFunc.denom p)) α :=
-    by
-      have hfun : (fun z : ℂ => Polynomial.aeval z (RatFunc.denom p)) =
-          fun z => ((RatFunc.denom p).map (algebraMap Qbar ℂ)).eval z := by
-        funext z
-        simp [Polynomial.eval_map, Polynomial.aeval_def]
-      rw [hfun]
-      exact ((Polynomial.differentiable _).analyticAt α).meromorphicAt
-  change MeromorphicAt (fun z : ℂ => Polynomial.aeval z (RatFunc.num p) /
-    Polynomial.aeval z (RatFunc.denom p)) α
-  exact hnum.div hden
+  have hcoe : ratCoeff p = fun z : ℂ => Polynomial.aeval z (RatFunc.num p) /
+      Polynomial.aeval z (RatFunc.denom p) := by
+    funext z
+    exact ratCoeff_eq p z
+  rw [hcoe]
+  exact (meromorphicAt_aeval_polynomial (RatFunc.num p) α).div
+    (meromorphicAt_aeval_polynomial (RatFunc.denom p) α)
 
 /-- `aeval` commutes with finite products. -/
 private theorem aeval_finset_prod {ι : Type*} (s : Finset ι) (g : ι → Qbar[X]) (z : ℂ) :
@@ -120,22 +123,11 @@ theorem eventually_aeval_ne_zero_of_ne_zero {P : Qbar[X]} (hP : P ≠ 0) (α : �
     apply hP
     apply Polynomial.map_injective (algebraMap Qbar ℂ) (algebraMap Qbar ℂ).injective
     simpa [Pc] using h
-  have hfin : Set.Finite {z : ℂ | Polynomial.IsRoot Pc z} :=
-    Polynomial.finite_setOfPred_isRoot hPc
-  have hfin' : Set.Finite ({z : ℂ | Polynomial.IsRoot Pc z} \ {α}) :=
-    hfin.subset Set.sdiff_subset
-  have hclosed : IsClosed ({z : ℂ | Polynomial.IsRoot Pc z} \ {α}) := hfin'.isClosed
-  have hnot : α ∉ ({z : ℂ | Polynomial.IsRoot Pc z} \ {α}) := by simp
-  have hopen : ∀ᶠ z in 𝓝 α, z ∉ ({z : ℂ | Polynomial.IsRoot Pc z} \ {α}) :=
-    hclosed.isOpen_compl.mem_nhds hnot
-  have hopen' : ∀ᶠ z in 𝓝[≠] α, z ∉ ({z : ℂ | Polynomial.IsRoot Pc z} \ {α}) :=
-    hopen.filter_mono nhdsWithin_le_nhds
-  filter_upwards [hopen', self_mem_nhdsWithin] with z hz hzne
-  intro h0
-  apply hz
-  refine ⟨?_, hzne⟩
-  change Polynomial.IsRoot Pc z
-  simpa [Pc, Polynomial.eval_map, Polynomial.aeval_def, Polynomial.IsRoot] using h0
+  have hco : ∀ᶠ z in Filter.cofinite, Polynomial.eval z Pc ≠ 0 :=
+    Polynomial.eventually_eval_ne_zero_cofinite hPc
+  filter_upwards [hco.filter_mono (nhdsNE_le_cofinite α)] with z hz
+  simpa [Pc, Polynomial.eval_map, Polynomial.aeval_def] using hz
+
 
 /-- On the punctured neighbourhood where the common denominator `D` does not vanish,
 `D(z) * a_i(z) = p_i(z)`. -/
@@ -160,8 +152,8 @@ theorem ratCoeff_mul_commonDenominator_eq_at (a : Fin (n + 1) → RatFunc Qbar)
         ∏ j ∈ Finset.univ.erase i, den j) =
       Polynomial.aeval z (num i) * Polynomial.aeval z (∏ j ∈ Finset.univ.erase i, den j)
     rw [map_mul]
-  rw [hDfactor, hnum_prod]
-  simp only [ratCoeff, num, den]
+  rw [hDfactor, hnum_prod, ratCoeff_eq]
+  simp only [num, den]
   have hden_i' : Polynomial.aeval z (RatFunc.denom (a i)) ≠ 0 := by
     simpa [den] using hden_i
   field_simp [hden_i']
