@@ -13,6 +13,8 @@ public import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Data.Nat.Factorial.NatCast
+import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
 
 /-!
 # Derivative identities for power series
@@ -200,10 +202,8 @@ theorem coeff_iterate_derivative_eq_descFactorial (f : R⟦X⟧) (i M : ℕ) :
 `R` vanishes, since every coefficient of `f⁽ᵖ⁾` is a multiple of `p!`. -/
 theorem iterate_derivative_eq_zero_of_natCast_eq_zero {p : ℕ} (hp : p ≠ 0) (hpR : (p : R) = 0)
     (f : R⟦X⟧) : (d⁄dX)^[p] f = 0 := by
-  ext n
-  obtain ⟨c, hc⟩ := Nat.factorial_dvd_ascFactorial (n + 1) p
-  obtain ⟨d, hd⟩ := Nat.dvd_factorial (Nat.pos_of_ne_zero hp) (le_refl p)
-  simp [coeff_iterate_derivative, hc, hd, hpR]
+  rw [← factorial_smul_hasseDeriv, ← Nat.cast_smul_eq_nsmul R,
+    Nat.cast_factorial_eq_zero_of_le (Nat.pos_of_ne_zero hp) hpR le_rfl, zero_smul]
 
 /-- Multiplying the `i`-th derivative by `Xⁱ` multiplies the `M`-th coefficient by the falling
 factorial `M (M - 1) ⋯ (M - i + 1)`. -/
@@ -806,9 +806,7 @@ theorem smul_derivative_mem_adjoin {f : A⟦X⟧} {r : Polynomial R}
     (hr : r • d⁄dX f ∈ Algebra.adjoin (Polynomial R) {f}) {y : A⟦X⟧}
     (hy : y ∈ Algebra.adjoin (Polynomial R) {f}) :
     r • d⁄dX y ∈ Algebra.adjoin (Polynomial R) {f} := by
-  obtain ⟨Q, rfl⟩ : ∃ Q : Polynomial (Polynomial R), Polynomial.aeval f Q = y := by
-    rw [← AlgHom.mem_range, ← Algebra.adjoin_singleton_eq_range_aeval]
-    exact hy
+  obtain ⟨Q, rfl⟩ := Algebra.adjoin_mem_exists_aeval (Polynomial R) f hy
   rw [derivative_aeval_polynomial, smul_add, ← mul_smul_comm]
   exact add_mem (Subalgebra.smul_mem _ (Polynomial.aeval_mem_adjoin_singleton _ _) r)
     (Subalgebra.mul_mem _ (Polynomial.aeval_mem_adjoin_singleton _ _) hr)

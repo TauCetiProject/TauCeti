@@ -97,9 +97,7 @@ theorem Submodule.adjoin_le_saturation_span_range_natDegree {x : A} {P : Polynom
     Subalgebra.toSubmodule (Algebra.adjoin R {x}) ≤ Submodule.saturation M
       (Submodule.span R (Set.range fun i : Fin P.natDegree ↦ x ^ (i : ℕ))) := by
   intro y hy
-  obtain ⟨Q, rfl⟩ : ∃ Q : Polynomial R, Polynomial.aeval x Q = y := by
-    rw [← AlgHom.mem_range, ← Algebra.adjoin_singleton_eq_range_aeval]
-    exact hy
+  obtain ⟨Q, rfl⟩ := Algebra.adjoin_mem_exists_aeval R x hy
   refine Submodule.mem_saturation_iff.mpr ⟨_, pow_mem hM (Q.natDegree + 1 - P.natDegree), ?_⟩
   have he := congrArg (Polynomial.aeval x) (Polynomial.C_leadingCoeff_pow_mul_eq Q P)
   rw [map_mul, map_pow, Polynomial.aeval_C, map_add, map_mul, hP, mul_zero, zero_add] at he

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Derivation.Basic
-import Mathlib.Algebra.CharP.Algebra
 import TauCeti.Algebra.Polynomial.Derivative
 
 /-!
