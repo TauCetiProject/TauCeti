@@ -22,8 +22,8 @@ for any continuous derivation `D` which represents `θ x`.
 
 As `θ` is compatible with the anchors, `D (σ f) = σ (x f)` for `f` in `C`, where `x f` is the action
 of `x` on `f`. So the first-order motion of a character `χ` of `Z` along `D`, restricted to `C`, is
-the derivation `f ↦ χ (σ (x f))`. If `Z` acts on `M` by `χ` and the class of `x` vanishes, then this
-derivation acts by zero on `M`.
+the derivation `f ↦ χ (σ (x f))` (`LieRinehartAlgebra.Hom.snd_characterDeformation_of_mkQ_eq`). If
+`Z` acts on `M` by `χ` and the class of `x` vanishes, then this derivation acts by zero on `M`.
 
 ## Main definitions
 
@@ -34,8 +34,6 @@ derivation acts by zero on `M`.
 * `LieRinehartAlgebra.Hom.selfExtClass_eq_extClass`: the class of `x` in terms of a derivation which
   represents `θ x`.
 * `LieRinehartAlgebra.Hom.selfExtClass_naturality`: naturality in the module.
-* `LieRinehartAlgebra.Hom.snd_characterDeformation_of_mkQ_eq`: the first-order motion of a central
-  character along `θ x`.
 * `LieRinehartAlgebra.Hom.apply_lie_smul_eq_zero_of_selfExtClass_eq_zero`: if the class of `x`
   vanishes, then the motion of the central character of `M` along `θ x` acts by zero on `M`.
 
@@ -62,20 +60,6 @@ variable {R : Type*} [CommRing R] {A : Type u} [Ring A] [Algebra R A] [Topologic
   {C T : Type*} [CommRing C] [Algebra R C] [LieRing T] [Module C T] [LieRingModule T C]
   [LieAlgebra R T] {σ : C →ₐ[R] Subalgebra.center R A}
   (θ : LieRinehartAlgebra.Hom σ T (ContinuousOuterDerivation R A))
-
-/-! ### The action on the center -/
-
-variable {θ} in
-/-- **The first-order motion of a central character along `θ x`**: for every derivation `D` which
-represents `θ x`, the motion of the character `χ` along `D` is `f ↦ χ (σ (x f))` on `C`. -/
-theorem snd_characterDeformation_of_mkQ_eq {x : T} {D : continuousDerivationLieAlgebra R A}
-    (hD : (LieIdeal.mkQ _ D : ContinuousOuterDerivation R A) = θ x)
-    (χ : Subalgebra.center R A →ₐ[R] R) (f : C) :
-    TrivSqZeroExt.snd (derivationLieAlgebra.characterDeformation (D : derivationLieAlgebra R A) χ
-      (σ f)) = χ (σ ⁅x, f⁆) := by
-  rw [derivationLieAlgebra.snd_characterDeformation, restrictCenter_of_mkQ_eq hD]
-
-/-! ### The extension classes -/
 
 /-- **The self-extensions attached to a morphism to the outer derivations**: the map, semilinear
 over `σ`, which sends `x` to the class in `Ext¹(M, M)` of the outer derivation `θ x`. -/
