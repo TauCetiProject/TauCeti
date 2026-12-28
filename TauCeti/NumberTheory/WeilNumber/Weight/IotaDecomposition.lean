@@ -12,15 +12,13 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Algebra.Polynomial.Roots
 public import TauCeti.LinearAlgebra.Eigenspace.RootsFactor
-public import TauCeti.NumberTheory.WeilNumber.IotaWeight
 public import TauCeti.NumberTheory.WeilNumber.Weight.Decomposition
+public import TauCeti.NumberTheory.WeilNumber.Weight.Spectrum
 
-import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Eigenspace.Separation
-import TauCeti.NumberTheory.WeilNumber.Embedding
 
 /-!
 # Decomposition of a Frobenius module by real `ι`-weights
@@ -234,9 +232,10 @@ theorem prod_rootsFactor_isIotaPure {p : Ω[X]} (hp : p.Monic) (hs : p.Splits)
 of `F` is the product of the characteristic polynomials of the restrictions of `F` to its
 `ι`-weight parts, over the `ι`-weights of its eigenvalues. -/
 theorem prod_charpoly_restrict_iotaWeightPart (hF : IsUnit F) (hs : F.charpoly.Splits) :
-    ∏ β ∈ (F.charpoly.roots.map (iotaWeight ι q)).toFinset,
+    ∏ β ∈ ι.iotaWeights q F,
       (F.restrict (iotaWeightPart_le_comap (ι := ι) (q := q) (β := β))).charpoly = F.charpoly := by
   classical
+  rw [iotaWeights_def, aroots_def, Algebra.algebraMap_self, Polynomial.map_id]
   simp only [charpoly_restrict_iotaWeightPart]
   exact prod_rootsFactor_isIotaPure F.charpoly_monic hs
     (by simpa using LinearMap.zero_notMem_aroots_charpoly hF Ω)
