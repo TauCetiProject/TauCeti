@@ -44,7 +44,12 @@ part of the equivalence; native tangent-frame transitions give coordinate conjug
 * `ContMDiffAlmostComplexStructure.inChart_extChartAt_eq_conj`: derivative conjugation on overlaps,
   with the intertwining form `ContMDiffAlmostComplexStructure.tangentCoordChange_comp_inChart` and,
   on a boundaryless manifold, its ordinary-derivative form
-  `ContMDiffAlmostComplexStructure.eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart`.
+  `ContMDiffAlmostComplexStructure.eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart`,
+  with its pointwise form on the whole overlap
+  `ContMDiffAlmostComplexStructure.fderiv_extChartAt_comp_extChartAt_symm_comp_inChart`;
+  `ContMDiffAlmostComplexStructure.continuous_inChart_extChartAt_comp_extChartAt_symm_comp`: the
+  coordinate field of a second chart is continuous along the change of charts of a map with values
+  in the overlap.
 * `ContMDiffAlmostComplexStructure.inChart_modelWithCornersSelf`: on a model space the chart
   expression is the structure's own endomorphism field.
 * `ContMDiffAlmostComplexStructure.chartPushforward`: the structure read in the coordinates of a
@@ -466,6 +471,31 @@ theorem eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart [I.Bounda
   have h := J.tangentCoordChange_comp_inChart ((extChartAt I p).map_target hz) hzq
   rw [← fderiv_extChartAt_comp_extChartAt_symm (I := I), (extChartAt I p).right_inv hz] at h
   simpa only [Function.comp_apply] using h
+
+/-- On a boundaryless manifold, at every point of the domain of the change of extended charts, its
+derivative intertwines the chart-coordinate fields. This is the pointwise form of
+`eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart` on the whole overlap. -/
+theorem fderiv_extChartAt_comp_extChartAt_symm_comp_inChart [I.Boundaryless] {p q : M} {z : E}
+    (hz : z ∈ ((extChartAt I p).symm ≫ extChartAt I q).source) :
+    fderiv ℝ (extChartAt I q ∘ (extChartAt I p).symm) z ∘L J.inChart p z =
+      J.inChart q ((extChartAt I q ∘ (extChartAt I p).symm) z) ∘L
+        fderiv ℝ (extChartAt I q ∘ (extChartAt I p).symm) z := by
+  rw [PartialEquiv.trans_source, PartialEquiv.symm_source] at hz
+  have h := J.eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart
+    ((extChartAt I p).map_target hz.1) hz.2
+  rw [(extChartAt I p).right_inv hz.1] at h
+  exact h.self_of_nhds
+
+/-- The coordinate field in the chart at `y` is continuous along the change of charts from the
+chart at `x` of a continuous map with values in the chart overlap. -/
+theorem continuous_inChart_extChartAt_comp_extChartAt_symm_comp {X : Type*} [TopologicalSpace X]
+    {x y : M} {g : X → E} (hg : Continuous g)
+    (h : ∀ t, g t ∈ ((extChartAt I x).symm ≫ extChartAt I y).source) :
+    Continuous fun t ↦ J.inChart y ((extChartAt I y ∘ (extChartAt I x).symm) (g t)) := by
+  have : IsManifold I 1 M := .of_le (n := ∞) (by exact_mod_cast le_top)
+  exact (J.contDiffOn_inChart y).continuousOn.comp_continuous
+    ((contDiffOn_ext_coord_change (n := 1) y x).continuousOn.comp_continuous hg h)
+    fun t ↦ (extChartAt I y).map_source (h t).2
 
 /-- Exact reconstruction on an intrinsic open chart source from finite-regularity endomorphism
 fields on its open target in H. For models with corners the target need not be open in E. -/

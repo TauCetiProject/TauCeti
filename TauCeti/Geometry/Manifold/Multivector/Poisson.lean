@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.Multivector.Hamiltonian
-public import TauCeti.RingTheory.Poisson.LieAlgebra
 import Mathlib.Data.Fin.Tuple.Reflection
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.RingTheory.Poisson.Multiderivation
@@ -21,7 +20,7 @@ Schouten square `[π, π]` vanishes (`TauCeti.MultivectorField.IsPoisson`), that
 (`TauCeti.MultivectorField.isPoisson_iff_jacobi`). The bracket of a Poisson bivector field is then
 a Poisson bracket on the algebra `C^∞(M)` (`TauCeti.MultivectorField.IsPoisson.toPoissonBracket`),
 so the smooth functions form a Lie algebra under it, which acts by derivations of the product: the
-Poisson algebra `TauCeti.PoissonBracket.PoissonAlgebra` of that Poisson bracket.
+Poisson algebra `TauCeti.PoissonBracket.Lie` of that Poisson bracket.
 
 Conversely, on a boundaryless manifold every alternating biderivation of `C^∞(M)` is the bracket of
 a unique bivector field, which is Poisson exactly when the biderivation satisfies the Jacobi

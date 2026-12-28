@@ -56,8 +56,9 @@ which elaborating the quotient directly fails instance search, such as the cyclo
 * `Submodule.Subquotient.exact_map_id_map_id`: for `r ≤ q ≤ p`, the sequence
   `q / r → p / r → p / q` is exact; `Submodule.Subquotient.map_injective_iff` and
   `Submodule.Subquotient.map_surjective_iff` complete it to a short exact sequence.
-* `Antitone.subquotient_induction`: a property of modules that passes to extensions holds for
-  `F i / F j` if it holds for the graded pieces of the decreasing filtration `F` in between.
+* `Antitone.subquotient_induction`: a property of modules that holds for zero modules and passes
+  to extensions holds for `F i / F j` if it holds for the graded pieces of the decreasing
+  filtration `F` in between.
 * `Submodule.annihilator_subquotient`: the annihilator of `p / q` is the colon ideal of `q` and `p`,
   for any ring of scalars acting compatibly.
 * `Submodule.infSubquotientEquivOfLeSup`: if `q ≤ p ≤ q ⊔ t`, then `(p ⊓ t) / (q ⊓ t) ≃ p / q`.
