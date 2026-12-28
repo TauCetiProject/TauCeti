@@ -18,6 +18,7 @@ import TauCeti.Analysis.Contour.Residue.VerticalLineShift
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.ModulusProduct
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -73,6 +74,20 @@ open TauCeti (ne_intCast_of_mem_Ioo_neg_one_zero tendsto_nat_floor_sub_atTop)
 open scoped Nat Real Topology
 
 namespace Complex
+
+private lemma norm_sin_pi_mul_add_natCast (s : ℂ) (k : ℕ) :
+    ‖sin (π * (s + k))‖ = ‖sin (π * s)‖ := by
+  rw [mul_add, mul_comm (π : ℂ) k, sin_antiperiodic.add_nat_mul_eq]
+  simp
+
+private lemma ofReal_add_mul_I_add_natCast (c y : ℝ) (n : ℕ) :
+    (c : ℂ) + y * I + n = ((c + n : ℝ) : ℂ) + y * I := by
+  push_cast
+  exact add_right_comm _ _ _
+
+private lemma ofReal_sub_mul_I_eq_add_neg (x h : ℝ) :
+    (x : ℂ) - h * I = x + ((-h : ℝ) : ℂ) * I := by
+  rw [ofReal_neg, neg_mul, sub_eq_add_neg]
 
 variable {a b w : ℂ}
 
@@ -137,13 +152,10 @@ theorem norm_mellinBarnes_one_pair_add_natCast_le {s : ℂ} (ha : 1 ≤ (a + s).
       ‖π / sin (π * s) * (Gamma (a + s) * Gamma (b + s))⁻¹ * w ^ s‖ * (‖w‖ ^ k / k !) := by
   rcases eq_or_ne w 0 with rfl | hw
   · simp only [← barnesIntegrand_def, barnesIntegrand_zero, norm_zero, zero_mul, le_refl]
-  have hsin : ‖sin (π * (s + k))‖ = ‖sin (π * s)‖ := by
-    rw [mul_add, mul_comm (π : ℂ) k, sin_antiperiodic.add_nat_mul_eq]
-    simp
   have hk : ‖(Gamma (b + s))⁻¹‖ / k ! ≤ ‖(Gamma (b + s))⁻¹‖ :=
     div_le_self (norm_nonneg _) (mod_cast k.factorial_pos)
-  simp only [cpow_add _ _ hw, cpow_natCast, ← add_assoc, norm_mul, norm_div, norm_pow, hsin,
-    mul_inv]
+  simp only [cpow_add _ _ hw, cpow_natCast, ← add_assoc, norm_mul, norm_div, norm_pow,
+    norm_sin_pi_mul_add_natCast, mul_inv]
   calc _ ≤ ‖(π : ℂ)‖ / ‖sin (π * s)‖ * (‖(Gamma (a + s))⁻¹‖ / k ! * ‖(Gamma (b + s))⁻¹‖) *
         (‖w ^ s‖ * ‖w‖ ^ k) := by
         gcongr
@@ -249,9 +261,7 @@ private theorem loop_add_natCast (hw : w ≠ 0) {c h : ℝ} (hc : -1 < c) (hc0 :
     (hd.continuousOn.mono fun s hs ↦ ⟨hs.1.1, hs.2⟩)
     (hd.mono fun s hs ↦ ⟨⟨hs.1.1.1.le, hs.1.1.2.le⟩, hs.2⟩)
   rw [sum_poles hw] at hrect
-  have hshift (y : ℝ) : (c : ℂ) + y * I + n = ((c + n : ℝ) : ℂ) + y * I := by push_cast; ring
-  have hneg (x : ℝ) : (x : ℂ) - h * I = x + ((-h : ℝ) : ℂ) * I := by push_cast; ring
-  simp only [loop_def, hshift, hneg]
+  simp only [loop_def, ofReal_add_mul_I_add_natCast, ofReal_sub_mul_I_eq_add_neg]
   linear_combination hrect
 
 private theorem continuous_horizontal (a b w : ℂ) {t : ℝ} (ht : t ≠ 0) :
@@ -326,8 +336,7 @@ theorem tendsto_mellinBarnes_loop_one_pair (a b : ℂ) (hw : w ≠ 0) {c h : ℝ
   have hi {t : ℝ} (ht : t ≠ 0) (u v : ℝ) :
       IntervalIntegrable (fun x : ℝ ↦ barnesIntegrand a b w (x + t * I)) volume u v :=
     (continuous_horizontal a b w ht).intervalIntegrable u v
-  have hneg (x : ℝ) : (x : ℂ) - h * I = x + ((-h : ℝ) : ℂ) * I := by push_cast; ring
-  simp only [loop_def, Function.comp_apply, hneg]
+  simp only [loop_def, Function.comp_apply, ofReal_sub_mul_I_eq_add_neg]
   rw [← intervalIntegral.integral_add_adjacent_intervals (hi hh.ne' c (c + ⌊R - c⌋₊))
       (hi hh.ne' _ R),
     ← intervalIntegral.integral_add_adjacent_intervals (hi (neg_ne_zero.2 hh.ne') c
@@ -397,10 +406,10 @@ private theorem exists_norm_barnesIntegrand_vertical_le (a b : ℂ) {c : ℝ}
       C * (1 + |y|) ^ (1 - a.re - b.re - 2 * c) := by
   have hO := isBigO_barnesIntegrand_vertical a b zero_le_one c
   simp only [Real.norm_eq_abs, ofReal_one] at hO
-  have hdom (p : ℝ) : (fun y : ℝ ↦ (1 + |y|) ^ p) =O[cocompact ℝ] fun y : ℝ ↦ |y| ^ p :=
-    ((IsEquivalent.refl.const_add_of_norm_tendsto_atTop
-      ((tendsto_norm_cocompact_atTop (E := ℝ)).congr fun _ ↦ by simp)).rpow
-      fun y ↦ abs_nonneg y).isBigO
+  have hdom (p : ℝ) : (fun y : ℝ ↦ (1 + |y|) ^ p) =O[cocompact ℝ] fun y : ℝ ↦ |y| ^ p := by
+    simpa [Function.comp_def] using
+      (TauCeti.isTheta_one_add_rpow_rpow_atTop one_pos p).isBigO.comp_tendsto
+        (tendsto_norm_cocompact_atTop (E := ℝ))
   obtain ⟨C, hC⟩ := TauCeti.PhragmenLindelof.exists_norm_le_mul_rpow_of_isBigO_cocompact
     one_pos (continuous_barnesIntegrand_vertical a b 1 hc) (hO.trans (hdom _))
   refine ⟨max 1 C, one_pos.trans_le (le_max_left _ _), fun y ↦ ?_⟩
@@ -418,13 +427,11 @@ private theorem norm_barnesIntegrand_mul_Gamma_le {s : ℂ} (ha : 0 < (a + s).re
     rw [norm_inv, norm_inv, mul_comm, ← div_eq_mul_inv, mul_comm ‖Gamma z‖⁻¹,
       ← div_eq_mul_inv, add_comm z.re, add_comm z]
     simpa using TauCeti.Gamma_add_re_div_norm_Gamma_add_le hz (Nat.cast_nonneg k)
-  have hsin : ‖sin (π * (s + k))‖ = ‖sin (π * s)‖ := by
-    rw [mul_add, mul_comm (π : ℂ) k, sin_antiperiodic.add_nat_mul_eq]
-    simp
   have H := mul_le_mul (h _ ha) (h _ hb)
     (mul_nonneg (norm_nonneg _) (Real.Gamma_pos_of_pos (by positivity)).le)
     (mul_nonneg (norm_nonneg _) (Real.Gamma_pos_of_pos ha).le)
-  simp only [barnesIntegrand_def, one_cpow, mul_one, ← add_assoc, mul_inv, norm_mul, norm_div, hsin]
+  simp only [barnesIntegrand_def, one_cpow, mul_one, ← add_assoc, mul_inv, norm_mul, norm_div,
+    norm_sin_pi_mul_add_natCast]
   convert mul_le_mul_of_nonneg_left H (div_nonneg (norm_nonneg (π : ℂ))
     (norm_nonneg (sin (π * s)))) using 1 <;> ring
 
@@ -492,8 +499,7 @@ theorem integrable_mellinBarnes_one_pair {x c : ℝ} (hx : 0 ≤ x) (hc : ∀ k 
 private theorem integrable_barnesIntegrand_add_natCast {x c : ℝ} (hx : 0 ≤ x)
     (hc : ∀ k : ℤ, c ≠ k) (n : ℕ) (habc : 2 < a.re + b.re + 2 * (c + n)) :
     Integrable fun y : ℝ ↦ barnesIntegrand a b x (c + y * I + n) := by
-  have hshift (y : ℝ) : (c : ℂ) + y * I + n = ((c + n : ℝ) : ℂ) + y * I := by push_cast; ring
-  simp only [hshift]
+  simp only [ofReal_add_mul_I_add_natCast]
   refine integrable_mellinBarnes_one_pair hx ?_ habc
   simpa only [one_mul, Int.cast_natCast] using
     TauCeti.add_mul_intCast_ne (p := 1) (c := c) (by simpa using hc) n
@@ -529,7 +535,6 @@ private theorem integral_line_sub {x c : ℝ} (hx : 0 < x) (hc : -1 < c) (hc0 : 
       2 * π * ∑ k ∈ Finset.range n, (Gamma (a + k))⁻¹ * (Gamma (b + k))⁻¹ * (-(x : ℂ)) ^ k := by
   have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'
   have hd := differentiableOn_barnesIntegrand_strip a b x hc hc0 n
-  have hshift (y : ℝ) : (c : ℂ) + y * I + n = ((c + n : ℝ) : ℂ) + y * I := by push_cast; ring
   obtain ⟨C, hC0, hC'⟩ := exists_norm_mellinBarnes_one_pair_le a b hx.le c (c + n) one_pos
   have hC (s : ℂ) (hs : s.re ∈ Icc c (c + n)) (hy : 1 ≤ |s.im|) :
       ‖barnesIntegrand a b x s‖ ≤ C * (1 + |s.im|) ^ (-(a.re + b.re + 2 * c - 1)) :=
@@ -545,13 +550,13 @@ private theorem integral_line_sub {x c : ℝ} (hx : 0 < x) (hc : -1 < c) (hc0 : 
     (barnesIntegrand a b x) (d := c) (c := c + n) (by simp) (poles n)
     (fun p hp ↦ (re_mem_of_mem_poles hc hc0 hp).2) hd.continuousOn
     (hd.mono fun s hs ↦ ⟨⟨hs.1.1.le, hs.1.2.le⟩, hs.2⟩)
-    (by simpa only [hshift] using hi n) (by simpa using hi 0) hB (by
+    (by simpa only [ofReal_add_mul_I_add_natCast] using hi n) (by simpa using hi 0) hB (by
       filter_upwards [eventually_ge_atTop 1] with T hT t ht
       have hT' : 1 ≤ |T| := hT.trans (le_abs_self T)
       exact ⟨by simpa using hC (t + T * I) (by simpa using ht) (by simpa using hT'),
         by simpa using hC (t - T * I) (by simpa using ht) (by simpa using hT')⟩)
   rw [sum_poles hx0] at h
-  simpa only [hshift] using h
+  simpa only [ofReal_add_mul_I_add_natCast] using h
 
 /-- **Mellin–Barnes integral for the regularized `₁F₂(1; a, b; ·)`.** Let `x > 0`, `-1 < c < 0` and
 `2 < Re a + Re b + 2 c`. Then
