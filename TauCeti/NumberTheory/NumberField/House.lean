@@ -47,6 +47,8 @@ theorem.
 * `NumberField.house_natCast`: the house of a natural number is itself.
 * `NumberField.house_prod_le_prod_house`: the house of a finite product is at most the product of
   the houses.
+* `NumberField.house_sum_rat_smul_le`: a rational linear combination with coefficients of
+  absolute value at most `t` has house at most `t` times the sum of the houses.
 * `NumberField.house_mul_le_of_le`, `NumberField.house_pow_le_of_le`: bounds on the houses of the
   factors of a product, or of the base of a power, bound its house.
 * `NumberField.house_finsuppProd_pow_le`: a monomial of total degree at most `d` in elements of
@@ -120,6 +122,18 @@ theorem house_natCast (n : ℕ) : house (n : K) = n := by
 theorem house_prod_le_prod_house {ι : Type*} (s : Finset ι) (x : ι → K) :
     house (∏ i ∈ s, x i) ≤ ∏ i ∈ s, house (x i) := by
   simpa [house, map_prod] using norm_prod_le s fun i ↦ canonicalEmbedding K (x i)
+
+/-- The house of a linear combination with rational coefficients of absolute value at most `t` is at
+most `t` times the sum of the houses. -/
+theorem house_sum_rat_smul_le {ι : Type*} {s : Finset ι} {c : ι → ℚ} (x : ι → K) {t : ℝ}
+    (hc : ∀ i ∈ s, |(c i : ℝ)| ≤ t) :
+    house (∑ i ∈ s, c i • x i) ≤ (∑ i ∈ s, house (x i)) * t := by
+  rw [Finset.sum_mul]
+  refine (house_sum_le_sum_house _ _).trans (Finset.sum_le_sum fun i hi ↦ ?_)
+  refine house_le_of_forall_norm_embedding_le fun σ ↦ ?_
+  rw [Rat.smul_def, map_mul, map_ratCast, norm_mul, Complex.norm_ratCast,
+    mul_comm |(c i : ℝ)|]
+  exact mul_le_mul (norm_embedding_le_house _ σ) (hc i hi) (abs_nonneg _) (house_nonneg _)
 
 /-- Bounds on the houses of two factors bound the house of their product. -/
 theorem house_mul_le_of_le {x y : K} {X Y : ℝ} (hx : house x ≤ X) (hy : house y ≤ Y) :
