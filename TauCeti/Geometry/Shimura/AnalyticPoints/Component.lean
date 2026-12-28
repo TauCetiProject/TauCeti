@@ -17,7 +17,7 @@ Let `(G, X)` be a pure Shimura datum and `K` an open subgroup of `G(𝔸_f)`. Th
 `Sh_K(G, X) = G(ℚ)\(X × G(𝔸_f)/K)` into its connected components.
 
 Let `c` be a connected component of `X` and `a ∈ G(𝔸_f)`. Let `Γ` be the stabilizer of `c` in the
-arithmetic group `Γ_a = G(ℚ) ∩ a K a⁻¹`. The map `[x] ↦ [x, a]_K` identifies `Γ\c` with a connected
+level subgroup `Γ_a = G(ℚ) ∩ a K a⁻¹`. The map `[x] ↦ [x, a]_K` identifies `Γ\c` with a connected
 component of `Sh_K(G, X)`, and every component is of this form. Two pairs `(c, a)` and `(d, b)` give
 the same component exactly when `d = q c` and `b = q a k` for some `q ∈ G(ℚ)` and `k ∈ K`. So
 
@@ -36,6 +36,9 @@ compare the two groups.
 
 The groups `Γ` are written as stabilizers of `c` in `TauCeti.AdelicPoints.levelArithmetic a K`. By
 `MulAction.stabilizer_subgroupOf` they are the traces on `Γ_a` of the stabilizer of `c` in `G(ℚ)`.
+If `K` is also compact, the groups `Γ_a` are arithmetic subgroups of `G(ℚ)`. For general open `K`
+they need not be: if `K = G(𝔸_f)`, then `Γ_a = G(ℚ)`. The decomposition only needs `K` to be open.
+
 The statements are about topological spaces. No complex structure is involved.
 
 ## Main definitions
@@ -123,7 +126,7 @@ theorem componentClass_surjective : Function.Surjective (componentClass (D := D)
   rintro ⟨⟨x⟩, ⟨a⟩⟩
   exact ⟨mk K x a, componentClass_mk x a⟩
 
-/-! ### The quotients of the components by arithmetic groups -/
+/-! ### The quotients of the components by level subgroups -/
 
 variable (K) in
 /-- For a connected component `c` of `X` and `a ∈ G(𝔸_f)`, the map `Γ\c → Sh_K(G, X)`,
