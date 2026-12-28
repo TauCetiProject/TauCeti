@@ -56,7 +56,8 @@ stalk of its target is an isomorphism.
 If the set of generizations of `x` is open, `Spec 𝒪_{X,x} ⟶ X` is an open immersion
 (`Scheme.isOpenImmersion_fromSpecStalk`). In particular a scheme with the discrete topology is the
 disjoint union of the spectra of its local rings
-(`Scheme.nonempty_isColimit_cofanMk_fromSpecStalk`), which have Krull dimension zero.
+(`Scheme.nonempty_isColimit_cofanMk_fromSpecStalk`). These have Krull dimension zero, as do the
+local rings of every scheme all of whose points are closed (`Scheme.krullDimLE_zero_stalk`).
 
 When `X` is irreducible, the spectrum `Spec 𝒪_{X,x}` of every stalk is irreducible
 (`AlgebraicGeometry.Scheme.irreducibleSpace_spec_stalk`), and `Spec 𝒪_{X,x} ⟶ X` is dominant
@@ -129,8 +130,9 @@ theorem nonempty_isColimit_cofanMk_fromSpecStalk (X : Scheme.{u}) [DiscreteTopol
   · exact Opens.mem_iSup.2 ⟨x, by simp [← SetLike.mem_coe, hr]⟩
   · simpa [Function.onFun, ← Opens.coe_disjoint, hr] using hxy
 
-/-- The local rings of a scheme with the discrete topology have Krull dimension zero. -/
-instance krullDimLE_zero_stalk (X : Scheme.{u}) [DiscreteTopology X] (x : X) :
+/-- The local rings of a scheme all of whose points are closed, for instance of a scheme with the
+discrete topology, have Krull dimension zero. -/
+instance krullDimLE_zero_stalk (X : Scheme.{u}) [T1Space X] (x : X) :
     Ring.KrullDimLE 0 (X.presheaf.stalk x) :=
   krullDimLE_of_coheight_le
     (Order.coheight_eq_zero.2 fun _ hy ↦ (le_iff_specializes.1 hy).eq.le).le
