@@ -185,7 +185,7 @@ def piEquiv : Pushout f (Pi.constAlgHom k ι B) ≃ₐ[k] (ι → A₁) :=
   (Algebra.TensorProduct.piScalarRight B B A₁ ι).restrictScalars k
 
 @[simp]
-theorem piEquiv_inl (x : A₁) (i : ι) :
+theorem piEquiv_inl_apply (x : A₁) (i : ι) :
     piEquiv f ι (inl f (Pi.constAlgHom k ι B) x) i = x := by
   let := f.toRingHom.toAlgebra
   rw [inl_apply]
@@ -194,7 +194,7 @@ theorem piEquiv_inl (x : A₁) (i : ι) :
   rw [Algebra.TensorProduct.piScalarRight_tmul_apply, Pi.one_apply, one_smul]
 
 @[simp]
-theorem piEquiv_inr (y : ι → B) (i : ι) :
+theorem piEquiv_inr_apply (y : ι → B) (i : ι) :
     piEquiv f ι (inr f (Pi.constAlgHom k ι B) y) i = f (y i) := by
   let := f.toRingHom.toAlgebra
   rw [inr_apply]

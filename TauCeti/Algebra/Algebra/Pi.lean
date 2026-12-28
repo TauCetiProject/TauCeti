@@ -515,7 +515,7 @@ theorem piConvolution_apply (φ : G → B) :
   rw [e]
 
 @[simp]
-theorem piConvolution_const (b : B) :
+theorem piConvolution_constAlgHom (b : B) :
     piConvolution u v (Pi.constAlgHom k G B b) = u (Pi.constAlgHom k G B b) := by
   simp only [piConvolution_apply, Pi.constAlgHom_apply, Function.const_apply]
   simp only [← Finset.mul_sum, ← map_sum, ← Finset.sum_mul]

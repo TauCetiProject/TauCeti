@@ -194,7 +194,7 @@ theorem antipode_mul (g : L →ₐ[k] R) :
   simpa only [mul, ← AlgHom.comp_assoc, Pushout.comp_lift, AlgHom.comp_id] using h
 
 /-- A left inverse of a point agrees with its inverse in the groupoid. -/
-theorem antipode_eq_of_mul (g l : L →ₐ[k] R) (hl : l.comp H.target = g.comp H.source)
+theorem antipode_eq_of_mul_left (g l : L →ₐ[k] R) (hl : l.comp H.target = g.comp H.source)
     (left : H.mul l g hl = (g.comp H.target).comp H.counit) :
     g.comp H.antipode = l := by
   have hr : g.comp H.target = (g.comp H.antipode).comp H.source := by

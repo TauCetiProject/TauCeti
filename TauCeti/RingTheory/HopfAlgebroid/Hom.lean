@@ -77,7 +77,7 @@ theorem arr_comp_antipode : f.arr.comp H.antipode = H'.antipode.comp f.arr := by
         AlgHom.id_comp]
     rw [h, H'.lift_antipode_id_comp_comul, AlgHom.comp_assoc, f.counit_comp_arr,
       ← AlgHom.comp_assoc, ← f.arr_comp_target, AlgHom.comp_assoc]
-  apply H.antipode_eq_of_mul f.arr _ hl
+  apply H.antipode_eq_of_mul_left f.arr _ hl
   simpa only [AlgHom.comp_assoc] using left
 
 end Hom

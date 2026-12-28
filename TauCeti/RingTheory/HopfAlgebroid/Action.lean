@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.IsGaloisGroup.Defs
 public import TauCeti.Algebra.BigOperators.Pi
-import TauCeti.Algebra.Algebra.Pi
+public import TauCeti.Algebra.Algebra.Pi
 public import TauCeti.RingTheory.HopfAlgebroid.Hom
 public import TauCeti.RingTheory.Invariant.Free
 
@@ -29,6 +29,7 @@ morphism of Hopf algebroids from `(B, B ⊗_k B)` to `(B, G → B)`. On spectra 
 
 ## Main results
 
+* `TauCeti.CommHopfAlgebroid.action_mul` identifies composition of points with convolution.
 * `TauCeti.CommHopfAlgebroid.action_comul_apply` computes comultiplication for the finite action.
 * `TauCeti.CommHopfAlgebroid.codiscreteToAction_arr_bijective`: the arrow-ring map is bijective
   for a free finite action with invariant ring `k`.
@@ -100,7 +101,7 @@ private theorem actionComul_const [Finite G] (b : B) :
   have := Fintype.ofFinite G
   rw [actionComul_coord, AlgEquiv.symm_apply_eq]
   funext h g
-  simp only [Pushout.piEquiv_inl, Pi.constAlgHom_apply, Function.const_apply]
+  simp only [Pushout.piEquiv_inl_apply, Pi.constAlgHom_apply, Function.const_apply]
 
 private theorem actionComul_target [Finite G] (b : B) :
     actionComul k B G (actionTarget k B G b) =
@@ -109,7 +110,7 @@ private theorem actionComul_target [Finite G] (b : B) :
   have := Fintype.ofFinite G
   rw [actionComul_coord, AlgEquiv.symm_apply_eq]
   funext h g
-  simp only [Pushout.piEquiv_inr, actionTarget_apply, mul_smul]
+  simp only [Pushout.piEquiv_inr_apply, actionTarget_apply, mul_smul]
 
 /-- Postcomposition with any algebra map gives the convolution of its restrictions. -/
 private theorem comp_actionComul [Fintype G] [DecidableEq G] {R : Type*} [CommRing R]
@@ -236,6 +237,17 @@ theorem action_antipode_apply (φ : G → B) (g : G) : (action k B G).antipode �
   (rfl)
 
 end Lemmas
+
+/-- Composition of two composable points of the action groupoid is convolution. -/
+-- Keep this explicit so that the general laws for `mul` still apply before expansion.
+theorem action_mul [Fintype G] [DecidableEq G] {R : Type*} [CommRing R] [Algebra k R]
+    (u v : (G → B) →ₐ[k] R)
+    (h : u.comp (action k B G).target = v.comp (action k B G).source) :
+    (action k B G).mul u v h = AlgHom.piConvolution u v := by
+  rw [mul_def]
+  -- The pushout depends on the source and target fields of `action`. Unfold them together
+  -- with the comultiplication to apply the formula for the lift.
+  exact lift_comp_actionComul k B G u v h
 
 /-- Comultiplication sums over the pairs of labels whose product indexes the input. -/
 theorem action_comul_apply [Fintype G] [DecidableEq G] (φ : G → B) :
