@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
 public import TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients
+import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
@@ -818,8 +819,7 @@ theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_and_norm_le_of_thick
   have hN1 : 1 ≤ N := one_le_pow₀ (le_max_left _ _)
   have hN0 : 0 ≤ N := zero_le_one.trans hN1
   have hN {l : ℕ} (hl : l ≤ k + 2) {s R : ℝ} (hs : 0 ≤ s) (hsR : s ≤ R) : δ ^ l * s ≤ N * R :=
-    mul_le_mul ((pow_le_pow_left₀ hδ.le (le_max_right _ _) _).trans
-      (pow_le_pow_right₀ (le_max_left _ _) hl)) hsR hs hN0
+    mul_le_mul (pow_le_max_one_pow hδ.le hl) hsR hs hN0
   obtain ⟨C₀, hC₀, hint⟩ :=
     UniformlyEllipticOn.exists_value_eq_value_restrictL_and_seminorm_le_of_thickening (ι := ι) k
       (N * M)
@@ -850,12 +850,12 @@ variable [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMe
   {Omega : Opens (EuclideanSpace ℝ ι)}
 
 /-- **The interior `H^{m+2}` estimate near a point, normalized by the ellipticity constant.** For
-`x ∈ Ω` and bounds `ratio` and `A`, there are a ball `V` about `x` and a constant `C`, depending
-only on `x`, `Ω`, `m`, `ratio` and `A`, with the following property. Let `a` be uniformly elliptic
-on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`, with entries of class `C^{m+1}` on `Ω` whose derivatives
-of order at most `m + 1` are bounded by `A λ` there, and let `u ∈ H¹(Ω)` be a weak solution of
-`-∂ᵢ(aⁱʲ ∂ⱼu) = F` with `F ∈ W^{m,2}(Ω)`. Then the restriction of `u` to `Ω ∩ V` is the value of
-some `w ∈ W^{m+2,2}(Ω ∩ V)` with
+`x ∈ Ω` and bounds `ratio` and `A`, there are an open neighbourhood `V` of `x` and a constant `C`,
+depending only on `x`, `Ω`, the Haar measure `μ`, `m`, `ratio` and `A`, with the following
+property. Let `a` be uniformly elliptic on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`, with entries of
+class `C^{m+1}` on `Ω` whose derivatives of order at most `m + 1` are bounded by `A λ` there, and
+let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = F` with `F ∈ W^{m,2}(Ω)`. Then the
+restriction of `u` to `Ω ∩ V` is the value of some `w ∈ W^{m+2,2}(Ω ∩ V)` with
 
 `‖w‖_{W^{m+2,2}(Ω ∩ V)} ≤ C (‖F‖_{W^{m,2}(Ω)} / λ + ‖u‖_{H¹(Ω)})`.
 
@@ -877,48 +877,36 @@ theorem exists_value_eq_value_restrictL_and_norm_le_of_mem_of_le_mul (m : ℕ)
           ∃ w : Wkp mu (Omega ⊓ V) 2 (m + 2),
             Wkp.value (m + 2) w = W1p.value (W1p.restrictL inf_le_left u) ∧
             ‖w‖ ≤ C * (‖F‖ / lam + ‖u‖) := by
-  -- A ball `V = B(x, ρ / 2)` whose `ρ / 2`-thickening lies in `B = B(x, ρ) ⊆ Ω`.
+  -- A ball `V = B(x, ρ / 2)` whose `ρ / 2`-thickening lies in `B(x, ρ) ⊆ Ω`.
   obtain ⟨ρ, hρ, hρΩ⟩ := Metric.isOpen_iff.1 Omega.isOpen x hx
-  let B : Opens (EuclideanSpace ℝ ι) := ⟨ball x ρ, isOpen_ball⟩
   let V : Opens (EuclideanSpace ℝ ι) := ⟨ball x (ρ / 2), isOpen_ball⟩
-  have hB : B ≤ Omega := hρΩ
-  have hthick : thickening (ρ / 2) (V : Set (EuclideanSpace ℝ ι)) ⊆ B :=
-    (thickening_ball x (ρ / 2) (ρ / 2)).trans (by rw [add_halves]; rfl)
-  have hVB : V ≤ B := (self_subset_thickening (half_pos hρ) _).trans hthick
+  have hthick : thickening (ρ / 2) ((Omega ⊓ V : Opens _) : Set (EuclideanSpace ℝ ι)) ⊆ Omega :=
+    (thickening_subset_of_subset _ inter_subset_right).trans
+      ((thickening_ball x (ρ / 2) (ρ / 2)).trans (by rw [add_halves]; exact hρΩ))
   obtain ⟨C, hC, hest⟩ :=
     UniformlyEllipticOn.exists_value_eq_value_restrictL_and_norm_le_of_thickening (ι := ι) m
       (max ratio (max A 0)) (half_pos hρ)
   refine ⟨V, mem_ball_self (half_pos hρ), C, hC, fun {a lam Lam} ha hratio hdiff hA {F u} hu => ?_⟩
   have hlam := ha.pos
   have hM : 0 ≤ max ratio (max A 0) * lam := by positivity
-  -- The entries lie in `W^{m+1,∞}(B)`, with the bounds on their derivatives.
+  -- The entries lie in `W^{m+1,∞}(Ω)`, with the bounds on their derivatives.
   choose Aij hAij hAs using fun i j => Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn
-    (mu := mu) (Omega := B) (m + 1) ((hdiff i j).mono hρΩ)
+    (mu := mu) (Omega := Omega) (m + 1) (hdiff i j)
     (R := fun _ => max ratio (max A 0) * lam) (fun _ _ => hM)
-    fun l hl y hy => (hA i j l hl y (hρΩ hy)).trans (mul_le_mul_of_nonneg_right
+    fun l hl y hy => (hA i j l hl y hy).trans (mul_le_mul_of_nonneg_right
       ((le_max_left _ _).trans (le_max_right _ _)) hlam.le)
-  obtain ⟨U, hU, hUle⟩ := hest mu (b := 0) (c := 0) Aij 0 0 hthick (ha.mono_set hρΩ) hAij
+  obtain ⟨U, hU, hUle⟩ := hest mu (b := 0) (c := 0) Aij 0 0 hthick ha hAij
     (fun i => (Wkp.value_zero_ae m).trans (ae_of_all _ fun _ => by simp))
     ((Wkp.value_zero_ae m).trans (ae_of_all _ fun _ => by simp))
     (hratio.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hlam.le))
     (fun i j l hl _ => hAs i j l hl) (fun i l hl => by simpa using hM)
-    (fun l hl => by simpa using hM)
-    (energyFormH1_restrictL_eq_setIntegral_restrictL hB hu)
-  refine ⟨Wkp.restrictL (inf_le_right : Omega ⊓ V ≤ V) (m + 2) U, ?_,
-    (Wkp.norm_restrictL_le _ _ U).trans (hUle.trans ?_)⟩
-  · refine Lp.ext ?_
-    filter_upwards [Wkp.value_restrictL_ae inf_le_right (m + 2) U,
-      W1p.value_restrictL_ae inf_le_left u, ae_restrict_of_ae_restrict_of_subset
-        inter_subset_right (W1p.value_restrictL_ae (hVB.trans hB) u)] with y h₁ h₂ h₃
-    rw [h₁, h₂, hU, W1p.restrictL_restrictL, h₃]
-  · gcongr
-    · exact Wkp.norm_restrictL_le hB m F
-    · exact (W1p.norm_value_restrictL_le hB u).trans (W1p.norm_value_le u)
+    (fun l hl => by simpa using hM) hu
+  exact ⟨U, hU, hUle.trans (by gcongr; exact W1p.norm_value_le u)⟩
 
 /-- **The interior `H^{m+2}` estimate near a point, uniformly in the coefficient.** For `x ∈ Ω`
-there are a ball `V` about `x` and a constant `C` such that for every `a` uniformly elliptic on
-`Ω` with constants `λ`, `Λ`, with entries of class `C^{m+1}` on `Ω` whose derivatives of order at
-most `m + 1` are bounded by `A` there, and every weak solution `u ∈ H¹(Ω)` of
+there are an open neighbourhood `V` of `x` and a constant `C` such that for every `a` uniformly
+elliptic on `Ω` with constants `λ`, `Λ`, with entries of class `C^{m+1}` on `Ω` whose derivatives
+of order at most `m + 1` are bounded by `A` there, and every weak solution `u ∈ H¹(Ω)` of
 `-∂ᵢ(aⁱʲ ∂ⱼu) = F` with `F ∈ W^{m,2}(Ω)`, the restriction of `u` to `Ω ∩ V` is the value of some
 `w ∈ W^{m+2,2}(Ω ∩ V)` with `‖w‖ ≤ C (‖F‖ + ‖u‖_{H¹(Ω)})`. This is
 `TauCeti.PDE.exists_value_eq_value_restrictL_and_norm_le_of_mem_of_le_mul` for fixed `λ`. -/
