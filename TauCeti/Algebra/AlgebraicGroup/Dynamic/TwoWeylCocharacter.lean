@@ -8,9 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.RegularCocharacter
 
 /-!
 # Dynamic subgroups of the cocharacter `2ρ^∨`
@@ -282,25 +280,16 @@ variable {k H M : Type u} {ι : Type v} {N : Type x} [Field k] [CommRing H]
   [Finite ι] {P : RootDatum ι M N} (b : P.Base)
 
 /-- **The centralizer of `2ρ^∨` is the centralizer of the whole torus**, for a smooth connected
-group over a field all of whose nontrivial adjoint weights are roots: the centralizer of `T` is
-smooth, that of `2ρ^∨` is connected, and both have the trivial weight space as Lie algebra. -/
+group over a field all of whose nontrivial adjoint weights are roots: the cocharacter `2ρ^∨` is
+regular, since no root pairs to `0` with it. -/
 theorem leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_eq_centralizerHopfIdeal
     (hroots : Derivation.nontrivialAdjointWeights π ⊆
       Set.range fun i ↦ Multiplicative.ofAdd (P.root i)) :
     Cocharacter.leviDefiningHopfIdeal (π.cocharacter (P.twoWeylCocharacter b)) =
       centralizerHopfIdeal π := by
-  have hZ : Algebra.Smooth k (H ⧸ (centralizerHopfIdeal π).toIdeal) :=
-    (smoothCommHopfAlgProperty_iff _).mp <|
-      smoothCommHopfAlgProperty_quotient_centralizerHopfIdeal
-        (H := FiniteTypeCommHopfAlgCat.of k H) π
-  have hLie := (lieSubalgebra_leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_toSubmodule b
-    hroots).trans (lieSubalgebra_centralizerHopfIdeal_toSubmodule π).symm
-  refine HopfIdeal.eq_of_le_of_lieSubalgebra_le_of_geometricallyConnected
-    (K := _root_.CommHopfAlgCat.of k H)
-    (geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal _) ?_
-    (LieSubalgebra.toSubmodule_le_toSubmodule _ _ |>.mp hLie.le)
-  rw [leviDefiningHopfIdeal_eq_centralizerHopfIdeal, toMultiplicativeBialgEquiv_comp_cocharacter]
-  exact centralizerHopfIdeal_comp_le _ _
+  refine leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal fun χ hχ ↦ ?_
+  obtain ⟨i, rfl⟩ := hroots hχ
+  exact P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i
 
 end Centralizer
 

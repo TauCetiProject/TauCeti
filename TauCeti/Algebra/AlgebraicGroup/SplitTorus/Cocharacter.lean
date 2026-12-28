@@ -76,6 +76,8 @@ torus.
   slot, for arbitrary `σ`.
 * `TauCeti.SplitTorus.exists_forall_pairing_ne_zero`: a finite set of nontrivial characters
   admits a cocharacter that is regular for it, i.e. that pairs to `0` with none of them.
+* `TauCeti.SplitTorus.exists_injOn_pairing`: a finite set of characters admits a cocharacter whose
+  pairings with its members are pairwise distinct.
 * `TauCeti.SplitTorus.dotPairing`: the pairing as a `ℤ`-bilinear map between `X*(T) = σ →₀ ℤ`
   and the coordinate model `σ → ℤ`, with `TauCeti.SplitTorus.instIsPerfPair` proving it perfect
   (`LinearMap.IsPerfPair`) for a finite-rank split torus (`Finite σ`).
@@ -326,6 +328,19 @@ theorem exists_forall_pairing_ne_zero {s : Set (Multiplicative (σ →₀ ℤ))}
     exact h₁ (hχ ▸ χ.property)
   obtain ⟨ψ, hψ⟩ := AddMonoidHom.exists_forall_apply_ne_zero f hf
   exact ⟨ψ.toMul, fun χ hχ ↦ hψ ⟨χ, hχ⟩⟩
+
+/-- **Some cocharacter separates finitely many characters** of a split torus: its pairings with
+the members of a finite set of characters are pairwise distinct. -/
+theorem exists_injOn_pairing {s : Set (Multiplicative (σ →₀ ℤ))} (hs : s.Finite) :
+    ∃ ψ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ,
+      s.InjOn (DiagonalizableGroup.pairing · ψ) := by
+  -- Take `ψ` regular for the nontrivial quotients `χ / χ'` of members of `s`.
+  obtain ⟨ψ, hψ⟩ := exists_forall_pairing_ne_zero (s := Set.image2 (· / ·) s s \ {1})
+    (hs.image2 _ hs).sdiff fun h ↦ h.2 rfl
+  refine ⟨ψ, fun χ hχ χ' hχ' h ↦ by_contra fun hne ↦
+    hψ (χ / χ') ⟨Set.mem_image2_of_mem hχ hχ', fun h₁ ↦ hne (div_eq_one.mp h₁)⟩ ?_⟩
+  rw [DiagonalizableGroup.pairing_div_left, sub_eq_zero]
+  exact h
 
 /-- **Right non-degeneracy of the split-torus pairing.** A cocharacter `ψ` pairing to `0`
 against every character is trivial: `ψ = 1`. This holds for arbitrary `σ`; for finite `σ` the
