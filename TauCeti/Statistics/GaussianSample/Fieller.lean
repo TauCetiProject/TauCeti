@@ -18,8 +18,10 @@ import TauCeti.LinearAlgebra.Matrix.PosDef.CauchySchwarz
 
 For an observation `y = (y₀, y₁)`, a matrix `V` and a threshold `c`, Fieller's set
 `y.fiellerSet V c` is the set of the real `r` with
-`(y₀ - r y₁)² ≤ c (V₀₀ - 2 r V₀₁ + r² V₁₁)`. With `c = q² s²` it is the set of the ratios `r`
-at which the two-sided `t` test of `μ₀ - r μ₁ = 0` with critical value `|q|` does not reject.
+`(y₀ - r y₁)² ≤ c (V₀₀ - 2 r V₀₁ + r² V₁₁)`. For `V` positive definite, `s ≠ 0` and
+`c = q² s²`, where `s²` is the variance estimate and `s² V` is the estimated covariance matrix of
+`y`, it is the set of the ratios `r` at which the two-sided `t` test of `μ₀ - r μ₁ = 0` with
+critical value `|q|` does not reject.
 
 Membership is the quadratic inequality `a r² - 2 b r + e ≤ 0` with `a = y₁² - c V₁₁`,
 `b = y₀ y₁ - c V₀₁` and `e = y₀² - c V₀₀`. For `V` positive definite and
