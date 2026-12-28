@@ -132,9 +132,9 @@ theorem exists_grassmannianOrbitMap_comp_schemeIsoOfLinearEquiv_eq (σ : T →�
         (ψ : M ≃ₗ[R] M') (s : Module.End R M) (s' : Module.End R M') (hs : ∀ t, ψ (s t) = s' (ψ t))
         (y) : ψ.baseChange R H _ _ (s.baseChange H y) =
           s'.baseChange H (ψ.baseChange R H _ _ y) := by
-      induction y with
-      | add y z hy hz => simp only [map_add, hy, hz]
-      | tmul a t => simp [hs]
+      have hs' : ψ.toLinearMap ∘ₗ s = s' ∘ₗ ψ.toLinearMap := LinearMap.ext hs
+      simp only [← LinearEquiv.coe_toLinearMap, LinearEquiv.coe_baseChange,
+        ← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hs']
     simp only [f, LinearEquiv.trans_apply]
     rw [h θ _ (Algebra.lsmul R R (Fin n → B) (σ c)) (hθ c),
       (mem_range_pointsAction_generalLinear_iff _).1 ⟨g, rfl⟩,

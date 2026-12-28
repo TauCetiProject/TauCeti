@@ -22,10 +22,11 @@ basis of the target over the source. So the window `(R[X] ⧸ S_a²)ⁿ` for `GL
 window `(R[X] ⧸ S_b²)^(n e)` for `GL_{n e}`, linearly along `X ↦ q`.
 
 Let `ν (k, l) ∈ ℤⁿ` be coweights, and let `restrictScalarsCoweight ν k ∈ ℤ^(n e)` consist of the
-entries of the `ν (k, l)` for `l < e`. The diagonal lattices of the two families correspond under
-the isomorphism above only after a change of basis. When the differences of the points `a (k, l)`
-are invertible, `R[X] ⧸ S_a²` is a product of `e` copies of `R[X] ⧸ S_b²` by the Chinese remainder
-theorem, and this decomposition gives an isomorphism of windows that respects the diagonal lattices.
+entries of the `ν (k, l)` for `l < e`. The isomorphism above need not map the diagonal lattice of
+`restrictScalarsCoweight ν` at the points `b` into that of `ν` at the points `a`. When the
+differences of the points `a (k, l)` are invertible, `R[X] ⧸ S_a²` is a product of `e` copies of
+`R[X] ⧸ S_b²` by the Chinese remainder theorem, and this decomposition gives another isomorphism of
+windows, linear along `X ↦ q`, that does map the first diagonal lattice into the second.
 
 ## Main declarations
 

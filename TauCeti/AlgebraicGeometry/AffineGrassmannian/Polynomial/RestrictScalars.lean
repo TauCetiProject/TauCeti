@@ -36,11 +36,11 @@ identification with local models is not proved.
 
 The two closures lie in Grassmannians of windows that are isomorphic through
 `TauCeti.AffineGrassmannian.restrictScalarsWindowEquiv`. When the differences of the points `a x`
-are invertible, the diagonal lattices of the two sides correspond under some isomorphism of windows
-that is linear along `X ↦ q`. Every jet of `GLₙ` over the window ring of the points `a` is linear
-over the window ring of the points `b`, so orbits are mapped into orbits. In general the polynomial
-Schubert closures are the schematic closures of those over the total ring of fractions of `R`, where
-the differences are invertible.
+are invertible, some isomorphism of windows that is linear along `X ↦ q` maps the diagonal lattice
+at the points `b` into the diagonal lattice at the points `a`. Every jet of `GLₙ` over the window
+ring of the points `a` is linear over the window ring of the points `b`, so orbits are mapped into
+orbits. In general the polynomial Schubert closures are the schematic closures of those over the
+total ring of fractions of `R`, where the differences are invertible.
 
 ## Main declarations
 
@@ -95,15 +95,9 @@ theorem toSchemeHom_comp_restrictScalarsGrassmannianIso_hom {A : Type u} [CommRi
     (h : W'.toSubmodule.map ((restrictScalarsWindowEquiv n N hq).baseChange R A _ _).toLinearMap =
       W.toSubmodule) :
     toSchemeHom W ≫ (restrictScalarsGrassmannianIso hq N ν).hom = toSchemeHom W' := by
-  -- the ranks are equal, but not by definition
-  have key {M : Type u} [AddCommGroup M] [Module R M] {k k' : ℕ} (hk : k = k')
-      (P : G(k, A ⊗[R] M; A)) (P' : G(k', A ⊗[R] M; A)) (hP : P.toSubmodule = P'.toSubmodule) :
-      toSchemeHom P ≫ eqToHom (congrArg (scheme R M) hk) = toSchemeHom P' := by
-    subst hk
-    rw [eqToHom_refl, Category.comp_id, Module.Grassmannian.ext hP]
   rw [restrictScalarsGrassmannianIso, Iso.trans_hom, eqToIso.hom,
     toSchemeHom_comp_schemeIsoOfLinearEquiv_hom_assoc]
-  refine key (splitRank_restrictScalarsCoweight N ν).symm _ _ ?_
+  refine toSchemeHom_comp_eqToHom (splitRank_restrictScalarsCoweight N ν).symm ?_
   rw [LinearEquiv.toSubmodule_grassmannianCongr_apply, LinearEquiv.baseChange_symm]
   exact (Submodule.map_symm_eq_iff _).2 h
 
@@ -111,10 +105,7 @@ theorem toSchemeHom_comp_restrictScalarsGrassmannianIso_hom {A : Type u} [CommRi
 @[reassoc (attr := simp)]
 theorem restrictScalarsGrassmannianIso_hom_toSpec :
     (restrictScalarsGrassmannianIso hq N ν).hom ≫ toSpec R _ _ = toSpec R _ _ := by
-  have h {M : Type u} [AddCommGroup M] [Module R M] {k k' : ℕ} (hk : k = k') :
-      eqToHom (congrArg (scheme R M) hk) ≫ toSpec R M k' = toSpec R M k := by
-    subst hk; simp
-  simp [restrictScalarsGrassmannianIso, h]
+  simp [restrictScalarsGrassmannianIso]
 
 section BaseChange
 
@@ -133,15 +124,9 @@ theorem restrictScalarsGrassmannianIso_hom_comp_grassmannianSchemeHom :
       (Algebra.IsPushout.isBaseChange_compLeft R (SplitWindowRing a N) R'
           (SplitWindowRing (algebraMap R R' ∘ a) N) (Fin n)).grassmannianSchemeHom _ ≫
         (restrictScalarsGrassmannianIso hq N ν).hom := by
-  -- the ranks are equal, but not by definition
-  have key {M M' : Type u} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
-      [Module R' M'] [IsScalarTower R R' M'] {f : M →ₗ[R] M'} (hf : IsBaseChange R' f) {k k' : ℕ}
-      (hk : k = k') : eqToHom (congrArg (scheme R' M') hk) ≫ hf.grassmannianSchemeHom k' =
-        hf.grassmannianSchemeHom k ≫ eqToHom (congrArg (scheme R M) hk) := by
-    subst hk
-    simp
   simp only [restrictScalarsGrassmannianIso, Iso.trans_hom, eqToIso.hom, Category.assoc]
-  rw [key _ (splitRank_restrictScalarsCoweight N ν).symm, ← Category.assoc, ← Category.assoc]
+  rw [← eqToHom_naturality (fun k ↦ IsBaseChange.grassmannianSchemeHom _ k)
+    (splitRank_restrictScalarsCoweight N ν).symm, ← Category.assoc, ← Category.assoc]
   refine congrArg (· ≫ _) (IsBaseChange.grassmannianSchemeHom_comp_schemeIsoOfLinearEquiv_hom _ _
     (restrictScalarsWindowEquiv n N hq).symm
       (restrictScalarsWindowEquiv n N (map_sub_C_eq_prod_X_sub_C hq R')).symm fun m ↦ ?_).symm
@@ -165,22 +150,26 @@ private theorem exists_comp_ι_of_isUnit (ha : Pairwise fun x y ↦ IsUnit (a x 
       r ≫ polynomialSchubertClosureι b (abs_restrictScalarsCoweight_le hν) =
         polynomialSchubertClosureι a hν ≫ (restrictScalarsGrassmannianIso hq N ν).hom := by
   obtain ⟨θ, hθ, hW⟩ := exists_linearEquiv_map_splitWindowPoint hq ha hν
-  -- the ranks are equal, but not by definition
-  have key {k : ℕ} (hk : splitRank N ν = k)
-      (W₀ : G(k, Fin (n * e) → SplitWindowRing b N; R))
-      (hW₀ : ∀ t ∈ W₀.toSubmodule, θ t ∈ (splitWindowPoint a hν).toSubmodule) :
-      ∃ p, Comodule.grassmannianOrbitMap (SplitJetAlgebra n a N) (splitWindowPoint a hν) ≫
-          (schemeIsoOfLinearEquiv _ (restrictScalarsWindowEquiv n N hq).symm).hom ≫
-            eqToHom (congrArg (scheme R _) hk) =
-        p ≫ Comodule.grassmannianOrbitMap (SplitJetAlgebra (n * e) b N) W₀ := by
-    subst hk
-    simpa using Algebra.WeilRestriction.exists_grassmannianOrbitMap_comp_schemeIsoOfLinearEquiv_eq
-      (restrictScalarsWindowRingHom N hq) _ θ (restrictScalarsWindowEquiv_smul hq) hθ hW₀
-  obtain ⟨p, hp⟩ := key (splitRank_restrictScalarsCoweight N ν).symm _ hW
+  -- the diagonal lattice at the points `b`, as a point of the Grassmannian of rank `splitRank N ν`
+  have hk := splitRank_restrictScalarsCoweight N ν
+  let W₀ := cast (congrArg (fun k ↦ G(k, Fin (n * e) → SplitWindowRing b N; R)) hk)
+    (splitWindowPoint b (abs_restrictScalarsCoweight_le hν))
+  have hW₀ : W₀.toSubmodule = _ := toSubmodule_cast hk _
+  obtain ⟨p, hp⟩ :=
+    Algebra.WeilRestriction.exists_grassmannianOrbitMap_comp_schemeIsoOfLinearEquiv_eq
+      (restrictScalarsWindowRingHom N hq) (restrictScalarsWindowEquiv n N hq) θ
+      (restrictScalarsWindowEquiv_smul hq) hθ (W₀ := W₀) fun t ht ↦ hW t (hW₀ ▸ ht)
+  have hp₀ : Comodule.grassmannianOrbitMap (SplitJetAlgebra (n * e) b N) W₀ ≫
+      eqToHom (congrArg (scheme R _) hk.symm) = Comodule.grassmannianOrbitMap _
+        (splitWindowPoint b (abs_restrictScalarsCoweight_le hν)) := by
+    rw [Comodule.grassmannianOrbitMap_eq_toSchemeHom, Comodule.grassmannianOrbitMap_eq_toSchemeHom]
+    refine toSchemeHom_comp_eqToHom hk.symm ?_
+    rw [Comodule.toSubmodule_grassmannianOrbitPoint, hW₀,
+      Comodule.toSubmodule_grassmannianOrbitPoint]
   have h : (polynomialSchubertClosureι b (abs_restrictScalarsCoweight_le hν)).ker ≤
       (polynomialSchubertClosureι a hν ≫ (restrictScalarsGrassmannianIso hq N ν).hom).ker := by
     rw [Comodule.ker_grassmannianOrbitClosureι, Scheme.Hom.ker_imageι_comp,
-      restrictScalarsGrassmannianIso, Iso.trans_hom, eqToIso.hom, hp]
+      restrictScalarsGrassmannianIso, Iso.trans_hom, eqToIso.hom, reassoc_of% hp, hp₀]
     exact Scheme.Hom.le_ker_comp _ _
   exact ⟨_, IsClosedImmersion.lift_fac _ _ h⟩
 

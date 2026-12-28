@@ -18,7 +18,7 @@ Let `R` be a commutative ring and `q ∈ R[X]`. The map `p ↦ p(q)` is the ring
 (`AdjoinRoot.compAlgHom`), that is, `q` maps the closed subscheme `g = 0` into `f = 0`.
 
 For `g = f(q)` the closed subscheme `g = 0` is the preimage of `f = 0`. If `q` is monic of degree
-`n`, then `R[X] ⧸ (f(q))` is free over `R[X] ⧸ (f)` with basis `1, X, …, X ^ (n - 1)`
+`n > 0`, then `R[X] ⧸ (f(q))` is free over `R[X] ⧸ (f)` with basis `1, X, …, X ^ (n - 1)`
 (`AdjoinRoot.compBasis`).
 
 If `q` is étale at finitely many points `c i` and the values `q(c i)` are pairwise distinct in every
@@ -29,7 +29,7 @@ of the points `q(c i)` (`AdjoinRoot.compAlgHom_bijective`).
 
 * `AdjoinRoot.compAlgHom`: the map `R[X] ⧸ (f) → R[X] ⧸ (g)` given by `X ↦ q`.
 * `AdjoinRoot.algebraOfCompEq`: the algebra structure for `g = f(q)`.
-* `AdjoinRoot.compBasis`: the basis for `q` monic.
+* `AdjoinRoot.compBasis`: the basis for `q` monic of positive degree.
 * `AdjoinRoot.compAlgHom_bijective`: infinitesimal neighbourhoods of points at which `q` is étale.
 -/
 
@@ -154,9 +154,9 @@ section Neighbourhood
 variable {ι : Type*} [Fintype ι] {c : ι → R} {M : ι → ℕ}
 
 /-- Modulo `∏ i, (X - c i) ^ M i`, the polynomial `q - q(c i)` is a unit multiple of `X - c i` if
-`q` is étale at the points `c i` and separates them. -/
-theorem associated_mk_sub_C_eval (hq : ∀ i, IsUnit (q.derivative.eval (c i)))
-    (hqc : Pairwise fun i j ↦ IsUnit (q.eval (c i) - q.eval (c j))) (i : ι) :
+`q` is étale at the point `c i` and separates it from the other points. -/
+theorem associated_mk_sub_C_eval {i : ι} (hq : IsUnit (q.derivative.eval (c i)))
+    (hqc : ∀ j ≠ i, IsUnit (q.eval (c j) - q.eval (c i))) :
     Associated (mk (∏ i, (X - C (c i)) ^ M i) (X - C (c i)))
       (mk (∏ i, (X - C (c i)) ^ M i) (q - C (q.eval (c i)))) := by
   obtain ⟨w, hw⟩ := X_sub_C_dvd_sub_C_eval (p := q) (a := c i)
@@ -164,10 +164,10 @@ theorem associated_mk_sub_C_eval (hq : ∀ i, IsUnit (q.derivative.eval (c i)))
     simpa using (congrArg (fun p ↦ p.derivative.eval (c i)) hw).symm
   have hwj (j) : IsUnit (w.eval (c j)) := by
     obtain rfl | hij := eq_or_ne j i
-    · exact hwi ▸ hq j
+    · exact hwi ▸ hq
     · have h := congrArg (eval (c j)) hw
       rw [eval_sub, eval_C, eval_mul] at h
-      exact isUnit_of_mul_isUnit_right (by rw [← h]; exact hqc hij)
+      exact isUnit_of_mul_isUnit_right (by rw [← h]; exact hqc j hij)
   have hu : IsUnit (mk (∏ i, (X - C (c i)) ^ M i) w) := isUnit_mk_iff_isCoprime.2 <|
     .prod_left fun j _ ↦ .pow_left ((isCoprime_X_sub_C_iff_isUnit_eval w).2 (hwj j))
   rw [hw, map_mul]
@@ -183,7 +183,7 @@ private theorem compAlgHom_surjective (hq : ∀ i, IsUnit (q.derivative.eval (c 
   let t : AdjoinRoot f := mk f (∏ i, (X - C (q.eval (c i))))
   have ht : Associated (mk g (∏ i, (X - C (c i)))) (φ t) := by
     simp only [t, hφ, compAlgHom_mk, sub_comp, X_comp, C_comp, map_prod]
-    exact Associated.prod _ _ _ fun i _ ↦ hg ▸ associated_mk_sub_C_eval hq hqc i
+    exact Associated.prod _ _ _ fun i _ ↦ hg ▸ associated_mk_sub_C_eval (hq i) fun _ hj ↦ hqc hj
   have hc : Pairwise fun i j ↦ IsUnit (c i - c j) := fun i j hij ↦
     isUnit_of_dvd_unit (sub_dvd_eval_sub _ _ q) (hqc hij)
   -- so `φ` is surjective modulo `t`, by interpolation at the points `q(c i)`
