@@ -70,35 +70,21 @@ theorem measureReal_lt_abs_sum_dotProduct_mulVec_sub_trace_le (hA : A.PosSemidef
     simp only [Matrix.zero_mulVec, dotProduct_zero, Finset.sum_const_zero, mul_zero,
       Matrix.trace_zero, sub_zero, abs_zero, lt_self_iff_false, ofPred_false, measureReal_empty]
     positivity
-  rcases Nat.eq_zero_or_pos (Fintype.card m) with hm | hm
-  · -- For `k = 0` the bound is `2`.
-    rw [hm, Nat.cast_zero, neg_zero, zero_mul, zero_div, exp_zero, mul_one]
-    exact measureReal_le_one.trans one_le_two
   set k : ℝ := (Fintype.card m : ℝ)
-  have hk : 0 < k := Nat.cast_pos.2 hm
+  have hk : 0 ≤ k := Nat.cast_nonneg _
   set τ := A.trace
   set X : (m → n → ℝ) → ℝ := fun W ↦ ∑ i, W i ⬝ᵥ (A *ᵥ W i)
-  -- The deviation event lies in the union of the two tails.
-  have hsub : {W | ε * τ < |k⁻¹ * X W - τ|} ⊆
-      {W | (1 + ε) * k * τ ≤ X W} ∪ {W | X W < (1 - ε) * k * τ} := by
-    intro W hW
-    have hkS : k * (k⁻¹ * X W) = X W := by field_simp
-    simp only [mem_union, mem_ofPred_eq]
-    rcases lt_abs.1 hW.out with h | h
-    · left
-      nlinarith [mul_lt_mul_of_pos_left h hk]
-    · right
-      nlinarith [mul_lt_mul_of_pos_left h hk]
   have hX0 : ∀ᵐ W ∂(Measure.pi fun _ : m ↦ Measure.pi fun _ : n ↦ gaussianReal 0 1), 0 ≤ X W :=
     ae_of_all _ fun W ↦ Finset.sum_nonneg fun i _ ↦ by
       simpa using hA.dotProduct_mulVec_nonneg (W i)
-  refine (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans ?_)
+  -- The deviation event is bounded by the two tails.
+  refine (measureReal_mul_lt_abs_inv_mul_sub_le hk ε).trans ?_
   rw [two_mul]
   exact add_le_add
-    (measureReal_one_add_mul_ge_le_exp_of_mgf_le hk.le hτ
+    (measureReal_one_add_mul_ge_le_exp_of_mgf_le hk hτ
       (fun _ _ ↦ mem_integrableExpSet_sum_dotProduct_mulVec_pi_gaussianReal hA)
       (fun _ _ ↦ mgf_sum_dotProduct_mulVec_pi_gaussianReal_le hA) hε)
-    (measureReal_lt_one_sub_mul_le_exp_of_mgf_le hk.le hτ
+    (measureReal_lt_one_sub_mul_le_exp_of_mgf_le hk hτ
       (fun _ ht ↦ mem_integrableExpSet_sum_dotProduct_mulVec_pi_gaussianReal hA (by nlinarith))
       (fun _ ht ↦ mgf_sum_dotProduct_mulVec_pi_gaussianReal_le hA (by nlinarith)) hX0 hε)
 

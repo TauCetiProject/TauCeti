@@ -66,6 +66,9 @@ bounds are the case `τ = 1`.
 
 The four bounds also need an integrable exponential moment `exp (t X)` for the same `t`.
 
+The two tails with the thresholds `(1 ± ε) k τ` together bound the two-sided relative deviation
+event `|X / k - τ| > ε τ` (`TauCeti.Probability.measureReal_mul_lt_abs_inv_mul_sub_le`).
+
 ## References
 
 * S. Dasgupta and A. Gupta, *An elementary proof of a theorem of Johnson and Lindenstrauss*,
@@ -288,6 +291,22 @@ theorem measureReal_lt_one_sub_mul_le_exp_of_mgf_le (hk : 0 ≤ k) (hτ : 0 < τ
         (mul_nonpos_of_nonpos_of_nonneg (by linarith) hk) hτ.le))
     rw [measureReal_def, hnull, ENNReal.toReal_zero]
     positivity
+
+/-- For `k ≥ 0`, the relative deviation event `ε τ < |k⁻¹ X - τ|` has at most the sum of the
+measures of the events `X ≥ (1 + ε) k τ` and `X < (1 - ε) k τ`. The numbers `ε` and `τ` may have
+any sign. -/
+theorem measureReal_mul_lt_abs_inv_mul_sub_le [IsFiniteMeasure μ] (hk : 0 ≤ k) (ε : ℝ) :
+    μ.real {ω | ε * τ < |k⁻¹ * X ω - τ|} ≤
+      μ.real {ω | (1 + ε) * k * τ ≤ X ω} + μ.real {ω | X ω < (1 - ε) * k * τ} := by
+  refine (measureReal_mono fun ω hω ↦ ?_).trans (measureReal_union_le _ _)
+  simp only [mem_union, mem_ofPred_eq] at hω ⊢
+  rcases hk.eq_or_lt with rfl | hk
+  · -- For `k = 0` the two events cover the whole space.
+    simpa using le_or_gt 0 (X ω)
+  have hkX : k * (k⁻¹ * X ω) = X ω := mul_inv_cancel_left₀ hk.ne' _
+  rcases lt_abs.1 hω with h | h
+  · exact Or.inl (by nlinarith [mul_lt_mul_of_pos_left h hk])
+  · exact Or.inr (by nlinarith [mul_lt_mul_of_pos_left h hk])
 
 end MgfLe
 
