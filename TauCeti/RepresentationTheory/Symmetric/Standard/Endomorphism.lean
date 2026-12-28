@@ -64,7 +64,7 @@ theorem exists_eq_smul_id_standardRepresentation
     have hs : standardRepresentation k α (Equiv.swap y.val i.val) (b y) = b i := by
       apply Subtype.ext
       simp [hb, Equiv.Perm.smul_def, hx]
-    have hi := f.isIntertwining (Equiv.swap y.val i.val) (b y)
+    have hi := IntertwiningMap.isIntertwining _ _ f (Equiv.swap y.val i.val) (b y)
     rw [hs] at hi
     simp [c, a, Module.Basis.coord_apply, hi, hb, Equiv.Perm.smul_def, hx, i.property]
   refine ⟨a, IntertwiningMap.ext (LinearMap.ext fun v ↦ Subtype.ext ?_)⟩
