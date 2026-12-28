@@ -49,8 +49,8 @@ almost sure limit `W`.
 
 * `MeasureTheory.Measure.IsGaltonWatson.ae_exists_tendsto_div_pow`: `Z n / m ^ n` converges almost
   surely to a finite limit, for every offspring law.
-* `IsGaltonWatson.measureReal_tendsto_div_pow_zero_eq_extinctionProb_or_eq_one`, in the same
-  namespace: for every real `c`, the event `Z n / c ^ n → 0` has probability `q` or `1`.
+* `IsGaltonWatson.measureReal_setOf_tendsto_div_pow_zero_eq_extinctionProb_or_eq_one`, in the
+  same namespace: for every real `c`, the event `Z n / c ^ n → 0` has probability `q` or `1`.
 * `MeasureTheory.Measure.IsGaltonWatson.ae_tendsto_div_pow_zero_of_not_integrable_mul_log`: if
   `E[L log L] = ∞`, then `Z n / m ^ n → 0` almost surely.
 * `MeasureTheory.Measure.IsGaltonWatson.integral_eq_one_of_integrable_mul_log`: if `1 < m < ∞` and
@@ -216,8 +216,8 @@ theorem ae_exists_tendsto_div_pow (h : IsGaltonWatson ν Z μ) :
 /-- **A zero–one law on survival.** For every real `c`, the event that the population of a
 Galton–Watson process is negligible with respect to `c ^ n` has probability either the extinction
 probability or `1`: given survival, it has probability `0` or `1`. -/
-theorem measureReal_tendsto_div_pow_zero_eq_extinctionProb_or_eq_one (h : IsGaltonWatson ν Z μ)
-    (c : ℝ) :
+theorem measureReal_setOf_tendsto_div_pow_zero_eq_extinctionProb_or_eq_one
+    (h : IsGaltonWatson ν Z μ) (c : ℝ) :
     μ.real {ω | Tendsto (fun n ↦ (Z n ω : ℝ) / c ^ n) atTop (𝓝 0)} = ν.extinctionProb ∨
       μ.real {ω | Tendsto (fun n ↦ (Z n ω : ℝ) / c ^ n) atTop (𝓝 0)} = 1 := by
   have hmeas : MeasurableSet {x : ℕ → ℕ | Tendsto (fun n ↦ (x n : ℝ) / c ^ n) atTop (𝓝 0)} :=
@@ -297,7 +297,7 @@ theorem kestenStigum (h : IsGaltonWatson ν Z μ) (hm1 : 1 < ν.offspringMean)
     exact zero_ne_one h1
   refine ⟨W, hWm, hW, hiff, ⟨fun hL ↦ ?_, fun hWq ↦ ?_⟩, hzero⟩
   · rw [hset]
-    refine (h.measureReal_tendsto_div_pow_zero_eq_extinctionProb_or_eq_one _).resolve_right
+    refine (h.measureReal_setOf_tendsto_div_pow_zero_eq_extinctionProb_or_eq_one _).resolve_right
       fun h1 ↦ ?_
     -- otherwise `W = 0` almost surely, against `E[W] = 1`
     exact zero_ne_one
