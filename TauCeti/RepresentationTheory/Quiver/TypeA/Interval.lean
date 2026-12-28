@@ -166,6 +166,7 @@ theorem intervalRepCoord_smul_intervalRepGenerator (i : LineQuiver n)
     exact zero_smul k (intervalRepGenerator k a b i)
 
 /-- Outside the interval every scalar coordinate is zero. -/
+@[simp]
 theorem intervalRepCoord_eq_zero {i : LineQuiver n} (hi : ¬ (a ≤ i ∧ i ≤ b))
     (x : (intervalRep k a b).obj ((Paths.of (LineQuiver n)).obj i)) :
     dsimp% only [Paths.of_obj]

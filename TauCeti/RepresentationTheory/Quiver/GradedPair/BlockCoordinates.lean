@@ -132,6 +132,20 @@ theorem ext_standardCoord {v w : (standardSpace m).Carrier}
     simpa only [standardCoord_of_mem x.mem_occurrenceInterval, Basis.coord_apply,
       StandardIndex.mk_fst_snd] using h x.1 x.2
 
+/-- A vector of the degree-`a` piece is the combination of the standard vectors of degree `a`
+weighted by its coordinates. -/
+theorem sum_standardCoord_smul_standardVector {a : ℤ} {v : (standardSpace m).Carrier}
+    (hv : v ∈ (standardSpace m).grade a) :
+    ∑ i, standardCoord m i a v • standardVector m i a = v := by
+  refine ext_standardCoord fun k b ↦ ?_
+  simp only [map_sum, map_smul, standardCoord_standardVector, smul_eq_mul, mul_ite, mul_one,
+    mul_zero]
+  by_cases hb : b = a
+  · subst hb
+    by_cases hk : b ∈ occurrenceInterval m k <;> simp [hk]
+  · rw [Finset.sum_eq_zero fun i _ ↦ ite_eq_right fun h ↦ hb h.2.1.symm]
+    exact (standardCoord_eq_zero_of_mem_grade hv hb k).symm
+
 /-- Composing the coordinate functional at `(i, a + d.step)` with the standard pair in direction
 `d` gives the coordinate functional at `(i, a)` when `(i, a + d.step)` is a valid label, and zero
 otherwise. -/

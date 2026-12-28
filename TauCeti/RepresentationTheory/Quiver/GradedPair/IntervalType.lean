@@ -18,9 +18,10 @@ Every raising or lowering pair `P` on a finite graded coordinate space is graded
 the standard pair of a unique multisegment, its interval type `P.pairType`. Two pairs in the same
 direction are therefore graded-isomorphic exactly when their interval types agree, and the type is
 read off from the path ranks of `P` by the alternating-sum formula of
-`TauCeti.Multisegment.count_eq_containCount_sub`. In particular a pair is determined up to
-isomorphism by its grade dimensions together with its image, which is the reconstruction
-statement of Atobe–Kondo–Yasuda.
+`TauCeti.Multisegment.count_eq_containCount_sub`. In particular, among pairs in the same
+direction, a pair is determined up to isomorphism by its grade dimensions together with its
+image and the restricted operator on it, which is the reconstruction statement of
+Atobe–Kondo–Yasuda.
 
 Existence is the classification of finite-dimensional representations of a linearly oriented
 type-`A` quiver, transported along the finite-window equivalence
@@ -33,8 +34,6 @@ the standard pair of the multisegment of their degree intervals restricts to the
 
 ## Main definitions
 
-* `TauCeti.LineQuiver.windowInterval`: the integer interval of degrees between two vertices of a
-  window.
 * `TauCeti.GradedPair.pairType`: the interval type of a raising or lowering pair.
 
 ## Main results
@@ -52,8 +51,9 @@ the standard pair of the multisegment of their degree intervals restricts to the
   isomorphic if and only if they have the same path ranks.
 * `TauCeti.GradedPair.count_pairType_up`, `TauCeti.GradedPair.count_pairType_down`: the
   multiplicities of the type as alternating sums of path ranks.
-* `TauCeti.GradedPair.isomorphic_of_range_linearEquiv`: two pairs with grades of equal dimensions
-  and graded-isomorphic actual ranges are isomorphic.
+* `TauCeti.GradedPair.isomorphic_of_range_linearEquiv`: two pairs in the same direction with
+  grades of equal dimensions are isomorphic when their actual ranges are related by a
+  grade-preserving linear equivalence intertwining the restricted operators.
 
 ## References
 
@@ -70,75 +70,11 @@ open CategoryTheory CategoryTheory.Limits Module
 
 namespace TauCeti
 
-namespace LineQuiver
-
-open DoubledQuiver
-
-variable {n : ℕ}
-
-/-! ### Degree intervals of window vertices -/
-
-/-- The integer interval of degrees between the degrees of two vertices of a window: the join of
-the two point intervals. -/
-def windowInterval (a : ℤ) (d : StepDirection) (v w : LineQuiver n) : IntInterval :=
-  NonemptyInterval.pure (v.windowDegree a d) ⊔ NonemptyInterval.pure (w.windowDegree a d)
-
-/-- Membership in the degree interval of two window vertices compares with the smaller and the
-larger of their degrees. -/
-theorem mem_windowInterval_iff (a : ℤ) (d : StepDirection) (v w : LineQuiver n) (b : ℤ) :
-    b ∈ windowInterval a d v w ↔
-      min (v.windowDegree a d) (w.windowDegree a d) ≤ b ∧
-        b ≤ max (v.windowDegree a d) (w.windowDegree a d) := by
-  rw [windowInterval, NonemptyInterval.mem_def, NonemptyInterval.fst_sup, NonemptyInterval.snd_sup]
-  rfl
-
-/-- For vertices `v ≤ w` of a window, the degree of a vertex lies in their degree interval
-exactly when the vertex lies between them, in either direction of the window. -/
-theorem windowDegree_mem_windowInterval_iff (a : ℤ) (d : StepDirection) {v w : LineQuiver n}
-    (hvw : v ≤ w) (u : LineQuiver n) :
-    u.windowDegree a d ∈ windowInterval a d v w ↔ v ≤ u ∧ u ≤ w := by
-  rw [mem_windowInterval_iff, le_iff, le_iff]
-  rw [le_iff] at hvw
-  simp only [windowDegree_def, Fin.le_def] at hvw ⊢
-  cases d <;> simp only [StepDirection.step_up, StepDirection.step_down] <;> omega
-
-/-- Every degree in the degree interval of two window vertices is the degree of a vertex of the
-window. -/
-theorem exists_windowDegree_eq_of_mem_windowInterval {a : ℤ} {d : StepDirection}
-    {v w : LineQuiver n} {b : ℤ} (hb : b ∈ windowInterval a d v w) :
-    ∃ u : LineQuiver n, u.windowDegree a d = b := by
-  obtain ⟨u, hu⟩ := (mem_range_windowDegree_iff (n := n) a d b).2 (by
-    rw [mem_windowInterval_iff] at hb
-    have hv := ((OrientedQuiver.vertexEquiv _ _).symm v : Fin n).isLt
-    have hw := ((OrientedQuiver.vertexEquiv _ _).symm w : Fin n).isLt
-    simp only [windowDegree_def] at hb
-    rw [Set.mem_Ico]
-    cases d <;> simp only [StepDirection.step_up, StepDirection.step_down] at hb ⊢ <;> omega)
-  exact ⟨u, hu⟩
-
-end LineQuiver
-
 namespace Multisegment
 
 open LineQuiver
 
 variable {m : Multisegment}
-
-/-! ### Coordinates of the standard space -/
-
-/-- A vector of degree `b` is the combination of the standard vectors of degree `b` weighted by its
-coordinates. -/
-private theorem sum_standardCoord_smul_standardVector {b : ℤ} {x : (standardSpace m).Carrier}
-    (hx : x ∈ (standardSpace m).grade b) :
-    ∑ i, standardCoord m i b x • standardVector m i b = x := by
-  refine ext_standardCoord fun k c ↦ ?_
-  simp only [map_sum, map_smul, standardCoord_standardVector, smul_eq_mul, mul_ite, mul_one,
-    mul_zero]
-  by_cases hc : c = b
-  · subst hc
-    by_cases hk : c ∈ occurrenceInterval m k <;> simp [hk]
-  · rw [Finset.sum_eq_zero fun i _ ↦ ite_eq_right fun h ↦ hc h.2.1.symm]
-    exact (standardCoord_eq_zero_of_mem_grade hx hc k).symm
 
 /-! ### The standard pair in a window -/
 
@@ -201,9 +137,10 @@ private theorem intervalInclusionApp_naturality (i : Fin m.card) {v w : LineQuiv
   apply LinearMap.ext
   intro x
   apply Subtype.ext
-  refine (intervalRepCoord_map_smul_standardVector hI i e x).trans ?_
-  rw [← coe_intervalInclusionApp_apply hm]
-  exact (WindowPair.coe_arrowMap_apply (standardWindowPair d hm) e _).symm
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
+    coe_intervalInclusionApp_apply, WindowPair.coe_representation_map_apply,
+    coe_intervalInclusionApp_apply]
+  exact intervalRepCoord_map_smul_standardVector hI i e x
 
 omit hI in
 private theorem intervalProjectionApp_apply (i : Fin m.card) (v : LineQuiver n)
@@ -241,12 +178,10 @@ private theorem intervalProjectionApp_naturality (i : Fin m.card) {v w : LineQui
   apply ModuleCat.hom_ext
   apply LinearMap.ext
   intro x
-  have h := standardCoord_operator_smul_intervalRepGenerator hI i e
-    (Subtype.val (α := (standardSpace m).Carrier)
-      (p := (· ∈ (standardWindowPair d hm).vertexGrade v)) x)
-  rw [← WindowPair.coe_arrowMap_apply (standardWindowPair d hm) e x,
-    ← intervalProjectionApp_apply] at h
-  exact h
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
+    intervalProjectionApp_apply, intervalProjectionApp_apply,
+    WindowPair.coe_representation_map_apply]
+  exact standardCoord_operator_smul_intervalRepGenerator hI i e _
 
 /-- The inclusion of the `i`-th interval summand into the restricted standard pair. -/
 private noncomputable def intervalInclusion (i : Fin m.card) :
@@ -257,6 +192,14 @@ private noncomputable def intervalInclusion (i : Fin m.card) :
 private noncomputable def intervalProjection (i : Fin m.card) :
     (standardWindowPair d hm).representation ⟶ intervalRep ℂ (lo i) (hi i) :=
   Paths.liftNatTrans (intervalProjectionApp hm i) (intervalProjectionApp_naturality hm hI i)
+
+private theorem intervalInclusion_app (i : Fin m.card) (v : LineQuiver n) :
+    (intervalInclusion hm hI i).app v = intervalInclusionApp hm i v :=
+  rfl
+
+private theorem intervalProjection_app (i : Fin m.card) (v : LineQuiver n) :
+    (intervalProjection hm hI i).app v = intervalProjectionApp hm i v :=
+  rfl
 
 private theorem intervalProjection_intervalInclusion_self (i : Fin m.card) (v : LineQuiver n)
     (x : (intervalRep ℂ (lo i) (hi i)).obj v) :
@@ -304,31 +247,39 @@ private noncomputable def intervalBicone :
       apply ModuleCat.hom_ext
       apply LinearMap.ext
       intro x
+      rw [intervalInclusion_app, intervalProjection_app, ModuleCat.hom_comp, LinearMap.comp_apply,
+        intervalProjectionApp_apply, coe_intervalInclusionApp_apply]
       exact intervalProjection_intervalInclusion_self hI i v x
     · rw [NatTrans.app_zero]
       apply ModuleCat.hom_ext
       apply LinearMap.ext
       intro x
+      rw [intervalInclusion_app, intervalProjection_app, ModuleCat.hom_comp, LinearMap.comp_apply,
+        intervalProjectionApp_apply, coe_intervalInclusionApp_apply]
       exact intervalProjection_intervalInclusion_of_ne h v _
 
-private theorem intervalBicone_total :
-    ∑ i, (intervalBicone hm hI).π i ≫ (intervalBicone hm hI).ι i =
-      𝟙 (intervalBicone hm hI).pt := by
+/-- The projections onto the interval summands followed by the inclusions add up to the
+identity. -/
+private theorem sum_intervalProjection_comp_intervalInclusion :
+    ∑ i, intervalProjection hm hI i ≫ intervalInclusion hm hI i =
+      𝟙 (standardWindowPair d hm).representation := by
   apply NatTrans.ext
   funext v
   rw [NatTrans.app_sum, NatTrans.id_app]
   apply ModuleCat.hom_ext
   apply LinearMap.ext
   intro x
+  rw [ModuleCat.hom_sum, LinearMap.sum_apply, ModuleCat.hom_id, LinearMap.id_apply]
   apply Subtype.ext
-  rw [ModuleCat.hom_sum, LinearMap.sum_apply]
   -- The vertex object is the grade submodule; take the sum of the underlying vectors.
   refine (Submodule.coe_sum (p := (standardWindowPair d hm).vertexGrade v)
-    (fun i ↦ (intervalInclusionApp hm i v).hom ((intervalProjectionApp hm i v).hom x))
+    (fun i ↦ ((intervalProjection hm hI i ≫ intervalInclusion hm hI i).app v).hom x)
     Finset.univ).trans ?_
-  exact (Finset.sum_congr rfl fun i _ ↦
-    intervalRepCoord_smul_intervalRepGenerator_smul hI i v _).trans
-      (sum_standardCoord_smul_standardVector x.property)
+  refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans
+    (sum_standardCoord_smul_standardVector x.property)
+  rw [NatTrans.comp_app, intervalInclusion_app, intervalProjection_app, ModuleCat.hom_comp,
+    LinearMap.comp_apply, coe_intervalInclusionApp_apply, intervalProjectionApp_apply]
+  exact intervalRepCoord_smul_intervalRepGenerator_smul hI i v _
 
 omit hI in
 /-- The standard space of `m` is supported in a window containing every degree of every
@@ -348,7 +299,8 @@ representations of the occurrences of `m`, the `i`-th occurrence spanning the ve
 theorem nonempty_representation_iso_biproduct :
     Nonempty ((⟨standardSpace m, standardPair m d, hm⟩ : WindowPair a n d).representation ≅
       ⨁ fun i : Fin m.card ↦ intervalRep ℂ (lo i) (hi i)) :=
-  ⟨biproduct.uniqueUpToIso _ (isBilimitOfTotal _ (intervalBicone_total hm hI))⟩
+  ⟨biproduct.uniqueUpToIso _
+    (isBilimitOfTotal (intervalBicone hm hI) (sum_intervalProjection_comp_intervalInclusion hm hI))⟩
 
 end Multisegment
 
@@ -375,9 +327,8 @@ theorem exists_isomorphic_standardPair (P : GradedPair S d) :
   have hfib (s : IntInterval) :
       Fintype.card {j : Fin m.card // occurrenceInterval m j = s} =
         Fintype.card {i : Fin k // g i = s} := by
-    rw [Fintype.card_subtype, Fintype.card_subtype, Multisegment.card_filter_occurrenceInterval_eq,
-      Multiset.count, Multiset.countP_map, Finset.card_def, Finset.filter_val]
-    exact congrArg Multiset.card (Multiset.filter_congr fun _ _ ↦ eq_comm)
+    rw [Fintype.card_subtype, Fintype.card_subtype, card_filter_occurrenceInterval_eq]
+    simp [m, Finset.card_def, eq_comm]
   -- Match the occurrence labels of `m` with the summands.
   let σ : Fin m.card ≃ Fin k := Equiv.ofFiberEquiv fun s ↦ Fintype.equivOfCardEq (hfib s)
   have hσ (j : Fin m.card) : g (σ j) = occurrenceInterval m j := Equiv.ofFiberEquiv_map _ j
