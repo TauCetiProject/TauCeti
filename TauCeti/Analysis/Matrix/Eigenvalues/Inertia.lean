@@ -47,6 +47,12 @@ of `W` and `W'` add up to at least the size of `G`, then either `G` is singular 
   at most `θ` times the squared norm on a subspace, its dimension is at most the number of sorted
   eigenvalues less than `θ` plus the dimension of its intersection with the eigenspace of `θ`.
 * `Matrix.IsHermitian.neg_one_pow_finrank_mul_re_det_nonneg`: the sign of the determinant.
+* `Matrix.IsHermitian.card_neg_eigenvalues_le_rank`: there are at most as many negative
+  eigenvalues as the rank.
+* `Matrix.IsHermitian.one_le_card_neg_eigenvalues_of_diag_neg`: a negative diagonal entry gives a
+  negative eigenvalue.
+* `Matrix.IsHermitian.card_le_card_pos_eigenvalues_add_one`: if the form is positive at the
+  nonzero vectors vanishing at one coordinate, at most one eigenvalue is not positive.
 -/
 
 public section
@@ -305,5 +311,57 @@ theorem neg_one_pow_finrank_mul_re_det_nonneg (hG : G.IsHermitian) {W W' : Submo
   exact mul_nonneg
     (Finset.prod_nonneg fun i hi => neg_nonneg.2 (Finset.mem_filter.1 hi).2.le)
     (Finset.prod_nonneg fun i hi => not_lt.1 (Finset.mem_filter.1 hi).2)
+
+open Finset in
+/-- A Hermitian matrix has at most as many negative eigenvalues as its rank. -/
+theorem card_neg_eigenvalues_le_rank (hG : G.IsHermitian) :
+    #{i | hG.eigenvalues i < 0} ≤ G.rank := by
+  rw [hG.rank_eq_card_non_zero_eigs, Fintype.card_subtype]
+  exact card_le_card (monotone_filter_right _ fun _ _ ↦ ne_of_lt)
+
+open Finset in
+/-- A negative value of the Hermitian form guarantees a negative eigenvalue. -/
+theorem one_le_card_neg_eigenvalues_of_re_dotProduct_neg (hG : G.IsHermitian) {x : ι → 𝕜}
+    (hx : RCLike.re (star x ⬝ᵥ G *ᵥ x) < 0) : 1 ≤ #{i | hG.eigenvalues i < 0} := by
+  by_contra h
+  simp only [not_le, Nat.lt_one_iff, card_eq_zero, filter_eq_empty_iff, mem_univ, not_lt,
+    true_imp_iff] at h
+  have hpos := hG.posSemidef_iff_eigenvalues_nonneg.2 fun i ↦ by simpa using h (x := i)
+  exact hx.not_ge (hpos.re_dotProduct_nonneg x)
+
+open Finset in
+open scoped ComplexOrder in
+/-- A Hermitian matrix with a negative diagonal entry has a negative eigenvalue. -/
+theorem one_le_card_neg_eigenvalues_of_diag_neg (hG : G.IsHermitian) {v : ι} (hv : G v v < 0) :
+    1 ≤ #{i | hG.eigenvalues i < 0} := by
+  apply hG.one_le_card_neg_eigenvalues_of_re_dotProduct_neg (x := Pi.single v 1)
+  simpa [Pi.star_single, single_dotProduct, mulVec_single] using (RCLike.neg_iff.mp hv).1
+
+open Finset in
+/-- The dimension of a subspace on which the Hermitian form is positive definite is bounded
+by the number of positive eigenvalues. -/
+theorem finrank_le_card_pos_eigenvalues (hG : G.IsHermitian) {W : Submodule 𝕜 (ι → 𝕜)}
+    (hW : ∀ x ∈ W, x ≠ 0 → 0 < RCLike.re (star x ⬝ᵥ G *ᵥ x)) :
+    finrank 𝕜 W ≤ #{i | 0 < hG.eigenvalues i} := by
+  have h := hG.neg.finrank_le_card_eigenvalues₀_lt (θ := 0) (W := W)
+    fun x hx hx0 ↦ by simpa [neg_mulVec] using hW x hx hx0
+  have hrev : #{i | hG.neg.eigenvalues₀ i < 0} = #{i | 0 < hG.eigenvalues₀ i} := by
+    simp only [hG.eigenvalues₀_neg, neg_lt_zero, card_filter]
+    exact Equiv.sum_comp Fin.revPerm fun i ↦ if 0 < hG.eigenvalues₀ i then 1 else 0
+  rw [hrev, ← hG.card_eigenvalues_eq_card_eigenvalues₀ (0 < ·), Fintype.card_subtype] at h
+  exact h
+
+open Finset in
+/-- **Codimension one.** If the form of the Hermitian matrix `G` is positive at the nonzero
+vectors that vanish at the coordinate `v`, then at most one eigenvalue of `G` is not positive. -/
+theorem card_le_card_pos_eigenvalues_add_one (hG : G.IsHermitian) (v : ι)
+    (h : ∀ x : ι → 𝕜, x v = 0 → x ≠ 0 → 0 < RCLike.re (star x ⬝ᵥ G *ᵥ x)) :
+    Fintype.card ι ≤ #{i | 0 < hG.eigenvalues i} + 1 := by
+  let p : (ι → 𝕜) →ₗ[𝕜] 𝕜 := LinearMap.proj v
+  have hW := hG.finrank_le_card_pos_eigenvalues (W := LinearMap.ker p) fun x hx ↦
+    h x (by simpa [p] using hx)
+  have hp : p ≠ 0 := LinearMap.ne_zero_of_surjective (LinearMap.proj_surjective v)
+  simpa only [Module.Dual.finrank_ker_add_one_of_ne_zero hp, finrank_fintype_fun_eq_card] using
+    Nat.add_le_add_right hW 1
 
 end Matrix.IsHermitian

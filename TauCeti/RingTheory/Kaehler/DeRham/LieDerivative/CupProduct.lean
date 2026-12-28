@@ -10,6 +10,11 @@ import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 
 /-!
 # A cup product homotopy on a Čech intersection
+
+On a double intersection, contraction by the difference of two local lifts corrects the
+Lie derivative in the Čech–de Rham action. For this signed action see Katz–Oda (1968),
+§3, Theorem 2 and Katz (1972), (3.4.1.5), as cited in §3.3 of the Gauss–Manin roadmap.
+Here a bilinear homotopy witnesses the cup product Leibniz rule on the edge.
 -/
 
 public section
@@ -21,7 +26,8 @@ namespace Derivation
 /-- The Leibniz defect of the corrected action on the edge of a two-open cup
 product is null-homotopic. Here x₀,x₁ are the first factor on the two opens,
 y is the second factor on the second open, and u,v are the edge components.
-The minus in the last term accounts for the Čech degree of u. -/
+The corrected action `T` specializes Katz (1972), (3.4.1.5). The bilinear map `H`
+is the homotopy constructed here. The minus in the last term accounts for the Čech degree of u. -/
 theorem deRhamLieDeriv_cup_homotopy {k R S : Type*}
     [CommRing k] [CommRing R] [CommRing S] [Algebra k S] [Algebra R S]
     {P Q : Derivation k S S} {ε : Derivation R S S}

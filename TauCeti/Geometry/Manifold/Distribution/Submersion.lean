@@ -25,9 +25,10 @@ subspace `L⁻¹ (0 × F)` of the model space
 The *kernel distribution* `x ↦ ker (mfderiv f x)` of a submersion is therefore spanned, on the
 source of `φ`, by the pullbacks through `φ` of the constant vector fields `L⁻¹ (0, bᵢ)` for a basis
 `b` of `F`. These are the submersion-coordinate frames. Pulling back through a `C^n` chart costs
-one derivative, so for `m + 1 ≤ n` the kernel distribution of a `C^n` submersion between manifolds
-modelled on finite-dimensional spaces `E` and `E''` is a `C^m` distribution of rank
-`dim E - dim E''` (`Manifold.IsSubmersion.isContMDiffDistribution_ker_mfderiv`).
+one derivative, so for `m + 1 ≤ n` the kernel distribution of a `C^n` submersion from a manifold
+modelled on a complete finite-dimensional space `E` to a manifold modelled on `E''` is a `C^m`
+distribution of rank `dim E - dim E''`
+(`Manifold.IsSubmersion.isContMDiffDistribution_ker_mfderiv`).
 
 No Hausdorff or second-countability hypothesis is used, and the models may have boundary or
 corners. For the projection of a fibre bundle the kernel distribution is its vertical
@@ -130,39 +131,51 @@ theorem isDistributionFrameOn_ker_mfderiv [CompleteSpace E] [IsManifold I 1 M] {
 
 end IsSubmersionAtOfComplement
 
-/-- **The kernel distribution of a submersion.** For a `C^n` submersion `f : M → N` between
-manifolds modelled on finite-dimensional spaces `E` and `E''`, the family
+/-- **The kernel distribution of a submersion.** For a `C^n` submersion `f : M → N` from a manifold
+modelled on a complete finite-dimensional space `E` to a manifold modelled on `E''`, the family
 `x ↦ ker (mfderiv f x)` is a `C^m` distribution of rank `dim E - dim E''` when `m + 1 ≤ n`. Its
 local frames are the submersion-coordinate frames of
 `Manifold.IsSubmersionAtOfComplement.isDistributionFrameOn_ker_mfderiv`. -/
 theorem IsSubmersion.isContMDiffDistribution_ker_mfderiv [FiniteDimensional 𝕜 E]
-    [CompleteSpace E] [FiniteDimensional 𝕜 E''] [IsManifold I 1 M] (hf : IsSubmersion I J n f)
+    [CompleteSpace E] [IsManifold I 1 M] (hf : IsSubmersion I J n f)
     (hmn : m + 1 ≤ n) :
     IsContMDiffDistribution I m (finrank 𝕜 E - finrank 𝕜 E'')
       (fun x ↦ (mfderiv I J f x).ker) := by
   refine isContMDiffDistribution_iff.2 fun x ↦ ?_
   let h := (hf.isSubmersionAt x).isSubmersionAtOfComplement_complement
+  -- `E'' × complement ≃ E` is finite-dimensional, hence so are both factors
+  have : FiniteDimensional 𝕜 (E'' × (hf.isSubmersionAt x).complement) :=
+    h.equiv.toLinearEquiv.finiteDimensional
+  have : FiniteDimensional 𝕜 E'' :=
+    Module.Finite.of_surjective (LinearMap.fst 𝕜 E'' (hf.isSubmersionAt x).complement)
+      LinearMap.fst_surjective
   have : FiniteDimensional 𝕜 (hf.isSubmersionAt x).complement :=
-    Module.Finite.of_injective (h.equiv.symm.toLinearMap ∘ₗ LinearMap.inr 𝕜 E'' _)
-      (h.equiv.symm.injective.comp LinearMap.inr_injective)
+    Module.Finite.of_surjective (LinearMap.snd 𝕜 E'' (hf.isSubmersionAt x).complement)
+      LinearMap.snd_surjective
   have hrank : finrank 𝕜 (hf.isSubmersionAt x).complement = finrank 𝕜 E - finrank 𝕜 E'' := by
     rw [h.equiv.toLinearEquiv.finrank_eq, Module.finrank_prod, Nat.add_sub_cancel_left]
   exact ⟨h.domChart.source, h.domChart.open_source, h.mem_domChart_source, _,
     h.isDistributionFrameOn_ker_mfderiv ((Module.finBasis 𝕜 _).reindex (finCongr hrank)) hmn⟩
 
-/-- **The kernel bundle of a submersion.** For a `C^n` submersion `f : M → N` between manifolds
-modelled on finite-dimensional real or complex spaces `E` and `E''`, with `m + 1 ≤ n`, the kernels
+/-- **The kernel bundle of a submersion.** For a `C^n` submersion `f : M → N` from a manifold
+modelled on a finite-dimensional real or complex space `E` to a manifold modelled on `E''`, with
+`m + 1 ≤ n`, the kernels
 `ker (mfderiv f x)` form a `C^m` vector bundle of rank `dim E - dim E''`, the vertical bundle of
 `f`. Its total space carries the subspace topology of the tangent bundle and its trivializations
 are those of the `C^m` local frames of the kernel distribution, among them the
 submersion-coordinate frames. -/
 theorem IsSubmersion.contMDiffVectorBundle_ker_mfderiv [IsRCLikeNormedField 𝕜]
-    [FiniteDimensional 𝕜 E] [CompleteSpace E] [FiniteDimensional 𝕜 E''] [IsManifold I 1 M]
-    [IsManifold I (m + 1) M] (hf : IsSubmersion I J n f) (hmn : m + 1 ≤ n) :
+    [FiniteDimensional 𝕜 E] [IsManifold I (m + 1) M] (hf : IsSubmersion I J n f)
+    (hmn : m + 1 ≤ n) :
+    let _ : CompleteSpace E := by
+      let := IsRCLikeNormedField.rclike 𝕜
+      exact FiniteDimensional.completeSpace 𝕜 E
+    let _ : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
     letI := (hf.isContMDiffDistribution_ker_mfderiv hmn).fiberBundle
     letI := (hf.isContMDiffDistribution_ker_mfderiv hmn).vectorBundle
     ContMDiffVectorBundle m (Fin (finrank 𝕜 E - finrank 𝕜 E'') → 𝕜)
-      (fun x ↦ (mfderiv I J f x).ker) I :=
-  (hf.isContMDiffDistribution_ker_mfderiv hmn).contMDiffVectorBundle
+      (fun x ↦ (mfderiv I J f x).ker) I := by
+  intro _ _
+  exact (hf.isContMDiffDistribution_ker_mfderiv hmn).contMDiffVectorBundle
 
 end Manifold
