@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
+public import TauCeti.Algebra.Order.Group.DiagonalQuotient
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Polystable
 import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Homology.Ext.Retract
+import TauCeti.Data.Finsupp.Weight.Single
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 
 /-!
@@ -76,13 +78,19 @@ variable (σ : Type*) (n : ℕ)
 
 /-- The **character group** `(ℤ/n)^σ / ℤ/n·(1, …, 1)` of the `n`-th root stage of a polystable
 block in the coordinates `σ`. It is the character group of `{ζ ∈ μₙ^σ | ∏ ζᵢ = 1}`, equivalently
-`n⁻¹L / L` for the character lattice `L = ℤ^σ / ℤ·(1, …, 1)` of the torus of block product one. -/
+`n⁻¹L / L` for the character lattice `L = ℤ^σ / ℤ·(1, …, 1)` of the torus of block product one.
+It is the diagonal quotient of `σ → ℤ/n`. -/
 abbrev Character : Type _ :=
-  (σ → ZMod n) ⧸ AddSubgroup.zmultiples (1 : σ → ZMod n)
+  DiagonalQuotient σ (ZMod n)
 
 /-- The character of the coordinate `X_i`: the class of the `i`-th standard basis vector. -/
 noncomputable def characterWeight (i : σ) : Character σ n :=
-  QuotientAddGroup.mk fun j ↦ ((Finsupp.single i 1 : σ →₀ ℕ) j : ZMod n)
+  QuotientAddGroup.mk (Finsupp.single i (1 : ZMod n))
+
+/-- The character of `X_i` is the class of the `i`-th standard basis vector. -/
+theorem characterWeight_def (i : σ) :
+    characterWeight σ n i = QuotientAddGroup.mk ⇑(Finsupp.single i (1 : ZMod n)) :=
+  (rfl)
 
 variable {σ n}
 
@@ -90,34 +98,15 @@ variable {σ n}
 modulo `n`. -/
 @[simp]
 theorem weight_characterWeight (d : σ →₀ ℕ) :
-    Finsupp.weight (characterWeight σ n) d = QuotientAddGroup.mk fun i ↦ (d i : ZMod n) := by
-  induction d using Finsupp.induction_linear with
-  | zero =>
-    simp only [map_zero, FunLike.coe_zero, Pi.zero_apply, Nat.cast_zero]
-    exact (QuotientAddGroup.mk_zero _).symm
-  | add d e hd he =>
-    rw [map_add, hd, he, ← QuotientAddGroup.mk_add]
-    congr 1
-    ext i
-    simp
-  | single i k =>
-    rw [Finsupp.weight_single, characterWeight, ← QuotientAddGroup.mk_nsmul]
-    congr 1
-    ext j
-    classical
-    by_cases h : j = i <;> simp [Finsupp.single_apply, h]
+    Finsupp.weight (characterWeight σ n) d = QuotientAddGroup.mk fun i ↦ (d i : ZMod n) :=
+  Finsupp.weight_map_single_one (QuotientAddGroup.mk' (Pi.constAddMonoidHom σ (ZMod n)).range) d
 
 /-- A monomial has the trivial character exactly when its exponents are all congruent
 modulo `n`. -/
 theorem weight_characterWeight_eq_zero_iff (d : σ →₀ ℕ) :
     Finsupp.weight (characterWeight σ n) d = 0 ↔ ∃ c : ZMod n, ∀ i, (d i : ZMod n) = c := by
-  rw [weight_characterWeight, QuotientAddGroup.eq_zero_iff, AddSubgroup.mem_zmultiples_iff]
-  constructor
-  · rintro ⟨k, hk⟩
-    exact ⟨k, fun i ↦ by simpa using (congrFun hk i).symm⟩
-  · rintro ⟨c, hc⟩
-    obtain ⟨k, rfl⟩ := ZMod.intCast_surjective c
-    exact ⟨k, funext fun i ↦ by simp [hc]⟩
+  rw [weight_characterWeight, QuotientAddGroup.eq_zero_iff, AddMonoidHom.mem_range]
+  exact exists_congr fun c ↦ funext_iff.trans (forall_congr' fun i ↦ eq_comm)
 
 /-- An exponent vector of trivial character is `n` times a vector plus a constant vector below
 `n` (any constant vector when `n = 0`). -/
@@ -259,6 +248,71 @@ theorem mem_characterSummand_zero_iff {x : RootStage σ n ϖ} :
   · rintro ⟨a, rfl⟩
     obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective a
     exact ⟨expand n f, isWeightedHomogeneous_expand n f, by rw [rootMap_mk]⟩
+
+section Component
+
+variable (n) {b : R}
+
+local notation "B" => PolystableBlock R σ
+
+/-- Projection onto character `χ` in block coordinates, linear over the coefficient ring. -/
+noncomputable def characterComponent (b : R) (χ : Character σ n) : B b →ₗ[R] B b := by
+  letI := Classical.typeDecidableEq (Character σ n)
+  let p := homogeneousComponent (characterSummand n b) χ
+  let e := toRootStage (σ := σ) n b
+  exact {
+    toFun := fun x ↦ e.symm (p (e x))
+    map_add' := by intros; rw [map_add, map_add, map_add]
+    map_smul' := fun r x ↦ by
+      have he (z : B b) : e (r • z) = algebraMap R (B (b ^ n)) r • e z := by
+        rw [Algebra.smul_def r z, smul_toRootStage, AlgHom.commutes]
+      rw [RingHom.id_apply, he, map_smul, AddEquiv.symm_apply_eq, he, AddEquiv.apply_symm_apply] }
+
+/-- Each component in block coordinates agrees with the root-stage projection. -/
+@[simp]
+theorem toRootStage_characterComponent [dec : DecidableEq (Character σ n)]
+    (χ : Character σ n) (x : B b) :
+    toRootStage n b (characterComponent n b χ x) =
+      (DirectSum.decompose (characterSummand n b) (toRootStage n b x) χ : RootStage σ n b) := by
+  cases Subsingleton.elim dec (Classical.typeDecidableEq _)
+  simp only [characterComponent, LinearMap.coe_mk, AddHom.coe_mk, AddEquiv.apply_symm_apply,
+    homogeneousComponent_apply]
+
+/-- The projection lands in the specified character summand. -/
+theorem toRootStage_characterComponent_mem (χ : Character σ n) (x : B b) :
+    toRootStage n b (characterComponent n b χ x) ∈ characterSummand n b χ := by
+  classical
+  rw [toRootStage_characterComponent]
+  exact Subtype.property _
+
+/-- Projection fixes elements of the corresponding character summand. -/
+@[simp]
+theorem characterComponent_apply_of_mem {χ : Character σ n} {z : B b}
+    (hz : toRootStage n b z ∈ characterSummand n b χ) : characterComponent n b χ z = z := by
+  classical
+  apply (toRootStage n b).injective
+  rw [toRootStage_characterComponent, DirectSum.decompose_of_mem_same _ hz]
+
+/-- Projections onto distinct characters are orthogonal. -/
+@[simp]
+theorem characterComponent_characterComponent_of_ne {χ ψ : Character σ n} (h : χ ≠ ψ)
+    (z : B b) :
+    characterComponent n b χ (characterComponent n b ψ z) = 0 := by
+  classical
+  apply (toRootStage n b).injective
+  rw [toRootStage_characterComponent, _root_.map_zero,
+    DirectSum.decompose_of_mem_ne _ (toRootStage_characterComponent_mem n ψ z) h.symm]
+
+/-- For a finite character group the character projections sum to the identity. -/
+@[simp]
+theorem sum_characterComponent [Fintype (Character σ n)] (z : B b) :
+    ∑ χ, characterComponent n b χ z = z := by
+  classical
+  apply (toRootStage n b).injective
+  simp only [map_sum, toRootStage_characterComponent]
+  exact DirectSum.sum_decompose_of_support_subset _ _ (Finset.subset_univ _)
+
+end Component
 
 section Trace
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.FrameCoeff
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.UnitaryFrame
-import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Continuity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
@@ -39,12 +38,14 @@ chart of `M`.
 * `TauCeti.SmoothTwoForm.tendsto_floerFrameCoeff_of_tendsto_timeDependentFlowOf`: for a
   torsion-free connection `∇`, when the limits are those of the stationary cylinder over an orbit,
   `C` converges to `-i S_t`.
+* `TauCeti.SmoothTwoForm.tendsto_curveVelocity_snd_of_floer`: along a solution of the Floer equation
+  the decay `∂_s u → 0` over the orbit already gives the convergence `∂_t u → X_{G_t}`.
 * `tendstoUniformlyOn_floerFrameCoeff_of_tendsto_timeDependentFlowOf` (in the namespace
   `TauCeti.SmoothTwoForm`): for a torsion-free connection `∇` and a frame `Φ(s, t) = Θ_t(u(s, t))`
   coming from a `C¹` time-dependent frame `Θ` of `TM` near the orbit, `C¹` convergence of `u` to
   the orbit gives `C(s, t) → -i S_t` uniformly on compact sets of times.
 
-The first three statements are along an arbitrary filter on the `(s, t)`-plane on which `t`
+The first four statements are along an arbitrary filter on the `(s, t)`-plane on which `t`
 converges, so that they apply to positive and negative ends.
 
 ## References
@@ -149,21 +150,9 @@ theorem tendsto_floerFrameCoeff {F : Type*} [NormedAddCommGroup F] [NormedSpace 
         J t₀ y₀ (Φt v - cov (ω.hamiltonianVectorField (G t₀)) y₀ (Φ₀ v))) :
     Tendsto (fun z ↦ ω.floerFrameCoeff cov (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ G w.2) u Φ z) l
       (𝓝 C₀) := by
-  let b := Module.finBasis ℝ F
-  -- On the basis, `Φ z (C z b i) = D_u (Φ b i) z` converges to `Φ₀ (C₀ b i)`.
-  have hb (i : Fin (Module.finrank ℝ F)) : Tendsto (fun z ↦ ω.floerFrameCoeff cov (fun w ↦ J w.2)
-      (fun _ _ ↦ 0) (fun w ↦ G w.2) u Φ z (b i)) l (𝓝 (C₀ (b i))) := by
-    refine tendsto_of_tendsto_mk_apply (F := E) hΦ₀ hΦ ?_
-    rw [hC₀]
-    refine (ω.tendsto_floerLinearization cov hJ hX hl hu (hΦ (b i)) (hΦs (b i))
-      (hΦt (b i))).congr' ?_
-    filter_upwards [eventually_isInvertible_of_tendsto_mk_apply (F := E) hΦ₀ hΦ] with z hz
-    exact congrArg (TotalSpace.mk' E (u z))
-      (ω.apply_floerFrameCoeff_finBasis cov _ _ _ u hz i).symm
-  refine ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional.1 fun v ↦ ?_
-  rw [← b.sum_repr v]
-  simp only [map_sum, map_smul]
-  exact tendsto_finsetSum _ fun i _ ↦ (hb i).const_smul _
+  refine ω.tendsto_floerFrameCoeff_of_tendsto_floerLinearization cov _ _ _ u hΦ₀ hΦ fun v ↦ ?_
+  rw [hC₀]
+  exact ω.tendsto_floerLinearization cov hJ hX hl hu (hΦ v) (hΦs v) (hΦt v)
 
 variable [BoundarylessManifold I M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
   [FiniteDimensional ℂ F] {s₀ : ℝ} {x : M} {Ψ : ℝ → F →L[ℝ] E}
@@ -232,6 +221,45 @@ theorem tendsto_floerFrameCoeff_of_tendsto_timeDependentFlowOf (htor : cov.IsTor
   exact h₁.symm.trans (add_eq_right.2 (alongCurve_const_const cov _
     (mfderiv I I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ t₀) x
       (Ψ t₀ v)) 0))
+
+omit [T2Space M] [BoundarylessManifold I M] in
+/-- **On a Floer solution, `∂_s u → 0` gives `∂_t u → X`.** Let `J` and `X_G` be continuous at
+`(t₀, y₀)`, and let `u` solve the Floer equation `∂_s u + J_t (∂_t u - X_{G_t}) = 0` at the points
+`z = (s, t)` of a filter along which `t → t₀`. If `∂_s u` converges in the tangent bundle to the
+zero vector at `y₀`, then `∂_t u = X_{G_t} + J_t ∂_s u` converges to `X_{G_{t₀}}(y₀)`. -/
+theorem tendsto_curveVelocity_snd_of_floer
+    {J : ℝ → ∀ y : M, AlmostComplexStructure (TangentSpace I y)}
+    (hJ : ContinuousAt (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2
+          (J p.1 p.2).toLinearMap.toContinuousLinearMap) (t₀, y₀))
+    (hX : ContinuousAt
+      (fun p : ℝ × M ↦ (⟨p.2, ω.hamiltonianVectorField (G p.1) p.2⟩ : TangentBundle I M)) (t₀, y₀))
+    (hl : Tendsto Prod.snd l (𝓝 t₀))
+    (hu : ∀ᶠ z in l, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z)
+    (hfl : ∀ᶠ z in l, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ G w.2) u z).toLinearMap)
+    (hus : Tendsto (fun z ↦ (⟨u z, curveVelocity I (fun s ↦ u (s, z.2)) z.1⟩ : TangentBundle I M)) l
+      (𝓝 ⟨y₀, 0⟩)) :
+    Tendsto (fun z ↦ (⟨u z, curveVelocity I (fun t ↦ u (z.1, t)) z.2⟩ : TangentBundle I M)) l
+      (𝓝 ⟨y₀, ω.hamiltonianVectorField (G t₀) y₀⟩) := by
+  have hy : Tendsto u l (𝓝 y₀) :=
+    ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp hus
+  have hXu : Tendsto (fun z ↦ (⟨u z, ω.hamiltonianVectorField (G z.2) (u z)⟩ :
+      TangentBundle I M)) l (𝓝 ⟨y₀, ω.hamiltonianVectorField (G t₀) y₀⟩) :=
+    hX.tendsto.comp (hl.prodMk_nhds hy)
+  have h := tendsto_mk_add ℝ hXu
+    (tendsto_mk_clm_apply (hJ.tendsto.comp (hl.prodMk_nhds hy)) hus)
+  rw [map_zero, add_zero] at h
+  refine h.congr' ?_
+  filter_upwards [hu, hfl] with z hz hfz
+  refine congrArg (TotalSpace.mk' E (u z)) ?_
+  have hF := (ω.floerOperator_eq_zero_iff (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ G w.2) hz).2 hfz
+  rw [floerOperator_def, hamiltonianVectorField_const, Pi.zero_apply, sub_zero,
+    LinearMap.coe_toContinuousLinearMap'] at hF
+  -- Apply `J` to the equation.
+  have h' := congrArg (J z.2 (u z)) (eq_neg_of_add_eq_zero_left hF)
+  rw [map_neg, AlmostComplexStructure.apply_apply, neg_neg] at h'
+  rw [LinearMap.coe_toContinuousLinearMap', h', add_sub_cancel]
 
 /-- **The linearized Floer operator on an end converging to an orbit.** Let `∇` be a torsion-free
 connection, and let `u(s, ·)` converge in `C¹` along `l`, on a compact set `T` of times, to a

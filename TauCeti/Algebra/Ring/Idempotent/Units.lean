@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Group.Conj
 public import Mathlib.Algebra.Group.Units.Equiv
 public import Mathlib.Algebra.Ring.Idempotent
@@ -34,6 +35,11 @@ For the idempotent of `ZMod N` attached to an exact divisor `Q` of `N` it is the
 `(ZMod N)ˣ` inverting the residue modulo `Q` and fixing the residue modulo `N / Q`, through which
 the Atkin–Lehner operator `W_Q` shifts the nebentypus of a modular form.
 
+For an idempotent `p` of an algebra `A` over `S` the elements `t • p + (1 - p)`, for the units `t`
+of `S`, form a homomorphism `Sˣ →* Aˣ`, the **torus** of `p` (`IsIdempotentElem.torus`). For an
+idempotent endomorphism of a module it acts by the scalar `t` on the range and trivially on the
+kernel.
+
 For elements satisfying `e * p = p` and `p * e = e`, `TauCeti.idempotentConjUnit` is the
 unit `1 + e - p` conjugating `e` to `p`. Both elements are automatically idempotent.
 This is the algebraic similarity used in Blackadar, *K-Theory for Operator Algebras*,
@@ -53,6 +59,7 @@ diagonal matrix and `e` the diagonal idempotent supported where `d` vanishes mod
 
 * `TauCeti.idempotentConjUnit`: the explicit similarity between such idempotents.
 * `IsIdempotentElem.unitsInvPart`: the automorphism `u ↦ e u⁻¹ + (1 - e) u` of `Rˣ`.
+* `IsIdempotentElem.torus`: the homomorphism `t ↦ t • p + (1 - p)` from `Sˣ` to `Aˣ`.
 
 ## Main results
 
@@ -68,6 +75,8 @@ diagonal matrix and `e` the diagonal idempotent supported where `d` vanishes mod
 * `IsIdempotentElem.unitsInvPart_symm`: `unitsInvPart` is an involution.
 * `IsIdempotentElem.unitsInvPart_zero`, `IsIdempotentElem.unitsInvPart_one`: at `e = 0` and
   `e = 1` it is the identity and inversion.
+* `IsIdempotentElem.torus_zero`, `IsIdempotentElem.torus_one`: at `p = 0` the torus is trivial, and
+  at `p = 1` it consists of the scalars.
 
 ## References
 
@@ -165,6 +174,37 @@ theorem unitsInvPart_zero : (IsIdempotentElem.zero : IsIdempotentElem (0 : R)).u
 theorem unitsInvPart_one : (IsIdempotentElem.one : IsIdempotentElem (1 : R)).unitsInvPart =
     MulEquiv.inv Rˣ :=
   MulEquiv.ext fun u ↦ Units.ext <| by simp [val_unitsInvPart]
+
+section Torus
+
+variable {S A : Type*} [CommSemiring S] [Ring A] [Algebra S A] {p : A}
+
+/-- **The torus of an idempotent**: for an idempotent `p` of an `S`-algebra `A`, the homomorphism
+`t ↦ t • p + (1 - p)` from the units of `S` to the units of `A`. -/
+def torus (hp : IsIdempotentElem p) : Sˣ →* Aˣ :=
+  MonoidHom.toHomUnits
+    { toFun t := (t : S) • p + (1 - p)
+      map_one' := by simp
+      map_mul' s t := by rw [Units.val_mul, hp.smul_add_one_sub_mul_smul_add_one_sub] }
+
+/-- The value of the torus of `p` at a unit `t` is `t • p + (1 - p)`. -/
+@[simp]
+theorem val_torus (hp : IsIdempotentElem p) (t : Sˣ) :
+    (hp.torus t : A) = (t : S) • p + (1 - p) := (rfl)
+
+/-- The torus of the idempotent `0` is trivial. -/
+@[simp]
+theorem torus_zero :
+    (IsIdempotentElem.zero : IsIdempotentElem (0 : A)).torus = (1 : Sˣ →* Aˣ) :=
+  MonoidHom.ext fun t ↦ Units.ext <| by simp
+
+/-- The torus of the idempotent `1` consists of the scalars. -/
+@[simp]
+theorem torus_one : (IsIdempotentElem.one : IsIdempotentElem (1 : A)).torus =
+    Units.map (algebraMap S A : S →* A) :=
+  MonoidHom.ext fun t ↦ Units.ext <| by simp [Algebra.algebraMap_eq_smul_one]
+
+end Torus
 
 end IsIdempotentElem
 

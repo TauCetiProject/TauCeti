@@ -18,7 +18,9 @@ The range of a splitting complements the included kernel of an extension, and th
 determines the splitting uniquely. Conversely, a subgroup on which the projection to the quotient
 restricts to a bijection is the range of a splitting, `GroupExtension.Splitting.ofBijective`.
 Equivalences of extensions and compatible multiplicative equivalences on the middle and quotient
-groups transport splittings in both directions. These results allow splitting criteria to be
+groups transport splittings in both directions, and a homomorphism of extensions of the same
+quotient carries splittings to splittings, preserving kernel conjugacy
+(`GroupExtension.IsConj.map`). These results allow splitting criteria to be
 interpreted as existence criteria for actual subgroup complements. An endomorphism of the middle
 group that is compatible with the inclusion of the kernel and with a splitting is compatible with
 the projection, `GroupExtension.Splitting.rightHom_comp_eq_comp_rightHom`. This file also supplies
@@ -126,21 +128,21 @@ theorem Splitting.semidirectProductMulEquiv_symm_comp_toMonoidHom (s : S.Splitti
       SemidirectProduct.inr :=
   MonoidHom.ext s.semidirectProductMulEquiv_symm_splitting
 
+/-- The image of a section is a right transversal of the included kernel. -/
+theorem Section.isComplement_range (σ : S.Section) :
+    Subgroup.IsComplement (S.inl.range : Set E) (Set.range σ) := by
+  rw [S.range_inl_eq_ker_rightHom, Subgroup.isComplement_iff_existsUnique_mul_inv_mem]
+  intro e
+  refine ⟨⟨σ (S.rightHom e), Set.mem_range_self _⟩, by simp, ?_⟩
+  rintro ⟨_, g, rfl⟩ hg
+  have he : S.rightHom e = g := by simpa [mul_inv_eq_one] using hg
+  exact Subtype.ext (congrArg σ he.symm)
+
 /-- The range of a splitting is a complement of the included kernel. -/
 theorem Splitting.isComplement'_range (s : S.Splitting) :
-    S.inl.range.IsComplement' s.toMonoidHom.range := by
-  apply Subgroup.isComplement'_of_disjoint_and_mul_eq_univ
-  · rw [disjoint_iff_inf_le]
-    rintro x ⟨hx, g, rfl⟩
-    have hg : g = 1 := by
-      simpa using (S.range_inl_eq_ker_rightHom ▸ hx : s g ∈ S.rightHom.ker)
-    simp [hg]
-  · apply Set.eq_univ_iff_forall.mpr
-    intro e
-    refine ⟨e * (s (S.rightHom e))⁻¹, ?_, s (S.rightHom e), ⟨_, rfl⟩, ?_⟩
-    · rw [S.range_inl_eq_ker_rightHom]
-      simp
-    · simp
+    S.inl.range.IsComplement' s.toMonoidHom.range :=
+  -- The underlying set of the homomorphism range is the range of the section.
+  s.toSection.isComplement_range
 
 /-- Two splittings with the same range are equal. -/
 theorem Splitting.eq_of_range_eq (s t : S.Splitting)
@@ -160,14 +162,13 @@ theorem Splitting.rightHom_comp_eq_comp_rightHom (s : S.Splitting) {FN : N →* 
     (hs : s.toMonoidHom.comp FG = FE.comp s.toMonoidHom) :
     S.rightHom.comp FE = FG.comp S.rightHom := by
   ext e
-  obtain ⟨n, hn⟩ : e * (s (S.rightHom e))⁻¹ ∈ S.inl.range := by
-    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, s.rightHom_splitting,
-      mul_inv_cancel]
+  obtain ⟨n, hn⟩ := S.exists_eq_inl_mul_of_rightHom_eq (e := e) (e' := s (S.rightHom e))
+    (s.rightHom_splitting _).symm
   have he : FE e = S.inl (FN n) * s (FG (S.rightHom e)) := by
     have h₁ : FE (S.inl n) = S.inl (FN n) := (DFunLike.congr_fun hinl n).symm
     have h₂ : FE (s (S.rightHom e)) = s (FG (S.rightHom e)) :=
       (DFunLike.congr_fun hs (S.rightHom e)).symm
-    rw [← h₁, ← h₂, ← map_mul, hn, inv_mul_cancel_right]
+    rw [← h₁, ← h₂, ← map_mul, ← hn]
   rw [MonoidHom.comp_apply, MonoidHom.comp_apply, he, map_mul, S.rightHom_inl, one_mul,
     s.rightHom_splitting]
 
@@ -232,6 +233,42 @@ theorem Equiv.splittingEquiv_symm_apply (e : S.Equiv S') (s : S'.Splitting) (g :
 theorem Equiv.nonempty_splitting_iff (e : S.Equiv S') :
     Nonempty S.Splitting ↔ Nonempty S'.Splitting :=
   e.splittingEquiv.nonempty_congr
+
+section Map
+
+variable {N' : Type*} [Group N'] {T : GroupExtension N' E' G} (φ : E →* E')
+  (hφ : ∀ e, T.rightHom (φ e) = S.rightHom e)
+
+/-- A homomorphism `φ` of the middle groups of two extensions of `G`, compatible with the
+projections, carries a splitting `s` to the splitting `φ ∘ s`. -/
+def Splitting.map (s : S.Splitting) : T.Splitting where
+  toMonoidHom := φ.comp s.toMonoidHom
+  rightInverse_rightHom g := by simp [hφ]
+
+@[simp]
+theorem Splitting.coe_map (s : S.Splitting) : ⇑(s.map φ hφ) = φ ∘ s :=
+  (rfl)
+
+@[simp]
+theorem Splitting.map_id (s : S.Splitting) : s.map (MonoidHom.id E) (fun _ ↦ rfl) = s :=
+  (rfl)
+
+theorem Splitting.map_map {N'' E'' : Type*} [Group N''] [Group E''] {U : GroupExtension N'' E'' G}
+    (ψ : E' →* E'') (hψ : ∀ e, U.rightHom (ψ e) = T.rightHom e) (s : S.Splitting) :
+    (s.map φ hφ).map ψ hψ = s.map (ψ.comp φ) (fun e ↦ by simp [hψ, hφ]) :=
+  (rfl)
+
+/-- A homomorphism of extensions of `G` compatible with the projections preserves kernel conjugacy
+of splittings. -/
+theorem IsConj.map {t u : S.Splitting} (h : S.IsConj t u) :
+    T.IsConj (t.map φ hφ) (u.map φ hφ) := by
+  obtain ⟨n, hn⟩ := h
+  obtain ⟨n', hn'⟩ : φ (S.inl n) ∈ T.inl.range := by
+    rw [T.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, hφ, S.rightHom_inl]
+  refine ⟨n', funext fun g ↦ ?_⟩
+  simp [hn, hn']
+
+end Map
 
 section MulEquiv
 

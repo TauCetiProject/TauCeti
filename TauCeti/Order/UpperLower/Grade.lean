@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Grade
 public import Mathlib.Order.UpperLower.CompleteLattice
-import Mathlib.Order.UpperLower.Principal
+public import Mathlib.Order.UpperLower.Principal
 
 /-!
 # The lattice of lower sets of a finite poset is graded by cardinality
@@ -28,6 +28,7 @@ prescribed grades encode linear extensions with prescribed descents.
 
 * `LowerSet.coe_covBy_coe`: covering pairs of lower sets are covering pairs of sets.
 * `LowerSet.covBy_iff_exists_insert`: `I ⋖ J` exactly when `J = I ∪ {a}` for some `a ∉ I`.
+* `LowerSet.covBy_sup_Iic_iff`: `I ⋖ I ⊔ Iic a` exactly when `a` is minimal outside `I`.
 * `LowerSet.instGradeMinOrderNat`: the lower sets of a finite poset are graded by cardinality.
 
 ## References
@@ -67,6 +68,27 @@ element `a ∉ I`. -/
 theorem covBy_iff_exists_insert : I ⋖ J ↔ ∃ a ∉ I, insert a (I : Set α) = J := by
   rw [← coe_covBy_coe, Set.covBy_iff_exists_insert]
   simp only [SetLike.mem_coe]
+
+/-- Adjoining to a lower set `I` the principal lower set of `a` gives a lower set covering `I`
+exactly when `a ∉ I` and every element strictly below `a` lies in `I`, that is, when `a` is a
+minimal element of the complement of `I`. -/
+theorem covBy_sup_Iic_iff {a : α} : I ⋖ I ⊔ Iic a ↔ a ∉ I ∧ ∀ b < a, b ∈ I := by
+  have hmem (b : α) : b ∈ I ⊔ Iic b := Iic_le.1 le_sup_right
+  constructor
+  · intro h
+    have ha : a ∉ I := fun ha => h.lt.not_ge (sup_le le_rfl (Iic_le.2 ha))
+    refine ⟨ha, fun b hba => by_contra fun hb => h.2 (c := I ⊔ Iic b) ?_ ?_⟩
+    · exact lt_of_le_of_ne le_sup_left fun he => hb (he ▸ hmem b)
+    · -- `a` lies in `I ⊔ Iic a` but not in `I ⊔ Iic b`
+      refine lt_of_le_of_ne (sup_le_sup_left (Iic_le.2 (mem_Iic_iff.2 hba.le)) I) fun he => ?_
+      rcases mem_sup_iff.1 (he ▸ hmem a) with haI | hab
+      exacts [ha haI, hba.not_ge (mem_Iic_iff.1 hab)]
+  · rintro ⟨ha, hlt⟩
+    refine covBy_iff_exists_insert.2 ⟨a, ha, Set.ext fun x => ?_⟩
+    simp only [Set.mem_insert_iff, SetLike.mem_coe, mem_sup_iff, mem_Iic_iff]
+    exact ⟨fun hx => hx.elim (fun hxa => Or.inr hxa.le) Or.inl,
+      fun hx => hx.elim (fun hxI => Or.inr hxI) fun hxa =>
+        (eq_or_lt_of_le hxa).imp id (hlt x)⟩
 
 variable [Finite α]
 

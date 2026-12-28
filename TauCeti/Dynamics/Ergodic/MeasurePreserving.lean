@@ -30,6 +30,13 @@ import Mathlib.Order.SuccPred.IntervalSucc
   measure is nonzero.
 * `MeasureTheory.MeasurePreserving.trim_comap` — a measure-preserving map preserves the measures
   trimmed to a target sub-σ-algebra and its pullback on the source.
+* `MeasureTheory.MeasurePreserving.sigmaFinite_of_le_comap` — a σ-finite source measure on a
+  σ-algebra pulled back from the target makes the target of a measure-preserving map σ-finite.
+* `MeasureTheory.MeasurePreserving.sigmaFinite_trim_comap_iff_sigmaFinite_trim` — the target
+  measure is σ-finite on a sub-σ-algebra if and only if the source measure is σ-finite on its
+  pullback.
+* `MeasureTheory.MeasurePreserving.ae_comp_iff` — a null-measurable property holds almost
+  everywhere on the target if and only if its pullback holds almost everywhere on the source.
 * `MeasureTheory.MeasurePreserving.preimage_ae_eq_preimage_iff` — a measure-preserving map
   identifies almost-everywhere equality of null-measurable sets with that of their preimages.
 * `MeasureTheory.MeasurePreserving.comp_ae_eq_comp_iff` — a measure-preserving measurable
@@ -91,6 +98,42 @@ theorem trim_comap (hg : MeasurePreserving g μ ν) (hm : m ≤ mβ) :
   have hs' : MeasurableSet[m.comap g] (g ⁻¹' s) := ⟨s, hs, rfl⟩
   rw [Measure.map_apply hmeas hs, trim_measurableSet_eq hmg hs', trim_measurableSet_eq hm hs]
   exact hg.measure_preimage (hm s hs).nullMeasurableSet
+
+/-- If every measurable set of the source is a preimage, then σ-finiteness of the source measure
+passes to the target of a measure-preserving map. -/
+theorem sigmaFinite_of_le_comap [SigmaFinite μ] (hf : MeasurePreserving f μ ν)
+    (hle : mα ≤ mβ.comap f) : SigmaFinite ν := by
+  -- A spanning sequence of the source consists of preimages of sets `T n`, which cover the target
+  -- up to a set with empty preimage.
+  choose T hT hTS using fun n ↦
+    MeasurableSpace.measurableSet_comap.1 (hle _ (measurableSet_spanningSets μ n))
+  have hN : ν (⋃ n, T n)ᶜ = 0 := by
+    rw [← hf.measure_preimage (MeasurableSet.iUnion hT).compl.nullMeasurableSet,
+      Set.preimage_compl, Set.preimage_iUnion]
+    simp only [hTS, iUnion_spanningSets, Set.compl_univ, measure_empty]
+  refine ⟨⟨⟨fun n ↦ T n ∪ (⋃ n, T n)ᶜ, fun _ ↦ trivial, fun n ↦ ?_, ?_⟩⟩⟩
+  · refine (measure_union_le _ _).trans_lt ?_
+    rw [hN, add_zero, ← hf.measure_preimage (hT n).nullMeasurableSet, hTS]
+    exact measure_spanningSets_lt_top μ n
+  · rw [← Set.iUnion_union, Set.union_compl_self]
+
+/-- **σ-finiteness on a sub-σ-algebra transfers along a measure-preserving map.** The source
+measure is σ-finite on the pullback of `m` if and only if the target measure is σ-finite on `m`. -/
+theorem sigmaFinite_trim_comap_iff_sigmaFinite_trim (hg : MeasurePreserving g μ ν) (hm : m ≤ mβ) :
+    SigmaFinite (μ.trim ((MeasurableSpace.comap_mono hm).trans hg.measurable.comap_le)) ↔
+      SigmaFinite (ν.trim hm) := by
+  have htrim := hg.trim_comap hm
+  let : MeasurableSpace α := m.comap g
+  let : MeasurableSpace β := m
+  exact ⟨fun _ ↦ htrim.sigmaFinite_of_le_comap le_rfl, fun _ ↦ htrim.sigmaFinite⟩
+
+/-- A null-measurable property holds almost everywhere on the target of a measure-preserving map if
+and only if its pullback holds almost everywhere on the source. -/
+theorem ae_comp_iff (hf : MeasurePreserving f μ ν) {p : β → Prop}
+    (hp : NullMeasurableSet {y | p y} ν) : (∀ᵐ x ∂μ, p (f x)) ↔ ∀ᵐ y ∂ν, p y := by
+  have h := hf.measure_preimage hp.compl
+  rw [Set.compl_ofPred, Set.preimage_ofPred_eq] at h
+  rw [ae_iff, ae_iff, h]
 
 /-- A measure-preserving map identifies almost-everywhere equality of null-measurable sets with that
 of their preimages. -/

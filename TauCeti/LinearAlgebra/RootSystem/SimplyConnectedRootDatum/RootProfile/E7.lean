@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.BigOperators.Fin
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Bounds
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Candidate
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E7.Coefficient
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Certificate
 
@@ -21,9 +20,11 @@ no assertion that every diagram passing them is realized is made here.
 
 The adjoint root profile separates all `2187` diagrams labelled by `0`, `1`, `2`, with no
 opposition condition (opposition is trivial in type E₇) and without the multiplicity
-inequalities. This holds in particular on the candidate characteristics. The proof is the finite
-certificate of `TauCeti.DynkinType.adjointRootProfile_injective_of_setBits?_isSome`, evaluated by
-the kernel on the positive coroot table.
+inequalities. This holds in particular on the candidate characteristics
+(`TauCeti.DynkinType.candidateCharacteristics`). The proof is the finite certificate of
+`TauCeti.DynkinType.adjointRootProfile_injective_of_setBits?_isSome`, evaluated by the kernel on
+the positive coroot table. The principal labelling, with every label `2`, is a candidate: on the
+positive coroot table, the numbers of roots of the successive heights do not increase.
 
 ## References
 
@@ -35,6 +36,14 @@ the kernel on the positive coroot table.
 public noncomputable section
 
 namespace TauCeti.DynkinType
+
+/-- A root-counting formula for the profile using the explicit E₇ coroot table, which lists the
+simple-root coefficients since the type is simply laced. -/
+theorem adjointRootProfile_E7_apply (ht : E7.Valid) (a : Fin 7 → ℤ) (m : ℤ) :
+    E7.adjointRootProfile ht a m = (if m = 0 then 7 else 0) +
+      (Finset.univ.filter fun k : Fin 126 ↦ ∑ i, e7Coroot k i * a i = m).card := by
+  simpa +instances only [rank, numRoots, simpleRootCoefficients_E7] using
+    E7.adjointRootProfile_apply ht a m
 
 /-- The absolute-value weighting of the highest-root coefficients bounds the support,
 including for negative integral labels. -/
@@ -67,21 +76,26 @@ theorem forall_adjointRootProfile_E7_add_two_le_iff (ht : E7.Valid)
 needing the inequalities satisfied by characteristics of triples. -/
 theorem adjointRootProfile_E7_injective (ht : E7.Valid) :
     Function.Injective fun a : Fin 7 → Fin 3 ↦
-      E7.adjointRootProfile ht (fun i ↦ (a i : ℤ)) := by
+      E7.adjointRootProfile ht (fun i ↦ (a i : ℤ)) :=
   -- The modulus `208123` comes from a search; the kernel checks that the remainders modulo it of
   -- the profile codes of the `2187` label vectors are pairwise distinct.
-  have hpos (k : Fin 63) :
-      (e7Coroot (Fin.castAdd 63 k) : Fin E7.rank → ℤ) = e7PositiveCoroot k := by
-    simp [e7Coroot_apply]
-  have hneg (k : Fin 63) :
-      (e7Coroot (Fin.natAdd 63 k) : Fin E7.rank → ℤ) = -e7PositiveCoroot k := by
-    simp [e7Coroot_apply]
-  refine E7.adjointRootProfile_injective_of_setBits?_isSome ht e7PositiveCoroot
-    (fun k i ↦ hpos k ▸ e7Coroot_nonneg k i) (fun f ↦ ?_) (by decide +kernel) (M := 208123)
-    (by decide +kernel)
-  -- The roots are listed with the positive ones first, followed by their negatives.
-  calc ∑ k, f (E7.simpleRootCoefficients ht k) = ∑ k : Fin (63 + 63), f (e7Coroot k) :=
-        Finset.sum_congr rfl fun k _ ↦ congrArg f (simpleRootCoefficients_E7 ht k)
-    _ = _ := Fin.sum_comp_eq_sum_add_sum_neg hpos hneg f
+  E7.adjointRootProfile_injective_of_setBits?_isSome ht e7PositiveCoroot
+    e7PositiveCoroot_nonneg
+    (sum_comp_simpleRootCoefficients_E7 ht) (by decide +kernel) (M := 208123) (by decide +kernel)
+
+/-- In E₇ the adjoint root profile is injective on the candidate characteristics. -/
+theorem adjointRootProfile_E7_injOn_candidateCharacteristics (ht : E7.Valid) :
+    Set.InjOn (fun a : Fin 7 → Fin 3 ↦ E7.adjointRootProfile ht (fun i ↦ (a i : ℤ)))
+      (E7.candidateCharacteristics ht) :=
+  (adjointRootProfile_E7_injective ht).injOn
+
+/-- The principal labelling, with every label `2`, is a candidate characteristic of E₇: the
+numbers of positive roots of the successive heights do not increase. -/
+theorem two_mem_candidateCharacteristics_E7 (ht : E7.Valid) :
+    2 ∈ E7.candidateCharacteristics ht :=
+  E7.two_mem_candidateCharacteristics_of_card_le ht e7PositiveCoroot
+    e7PositiveCoroot_nonneg
+    (sum_comp_simpleRootCoefficients_E7 ht) (simpleRootCoefficients_E7_le ht) (B := 34)
+    (by decide) (by decide +kernel) (by decide +kernel)
 
 end TauCeti.DynkinType

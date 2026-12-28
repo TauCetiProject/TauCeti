@@ -29,11 +29,13 @@ so each vertex accounts for two ticks.
 The main results give the defining equations, the two zero endpoints and unit steps, and identify
 the maximum contour height with `PlaneTree.height`. Read with `List.getD` and the default `0`, two
 successive heights differ by at most one, also past the end
-(`PlaneTree.abs_contour_getD_succ_sub_le_one`). The contour determines an unlabelled plane tree
-(`PlaneTree.contour_injective`). A forest contour splits into the contours of its trees at the
-steps from `0` to `0` (`PlaneForest.splitBy_contour`), so it determines an unlabelled plane forest
-(`PlaneForest.contour_injective`). This file contains only the discrete sequence,
-not interpolation, address-valued walks, first visits, mirrors or the Dyck bijection.
+(`PlaneTree.abs_contour_getD_succ_sub_le_one`), and the height at a time `i ≤ 2 * (n - 1)` has the
+parity of `i` (`PlaneTree.contour_getD_mod_two`). The contour determines an unlabelled plane tree
+(`PlaneTree.contour_injective`), and so do its heights at the times `0, …, 2 * (n - 1)` when the
+size `n` is known (`PlaneTree.eq_of_contour_getD_eq`). A forest contour splits into the contours of
+its trees at the steps from `0` to `0` (`PlaneForest.splitBy_contour`), so it determines an
+unlabelled plane forest (`PlaneForest.contour_injective`). This file contains only the discrete
+sequence, not interpolation, address-valued walks, first visits, mirrors or the Dyck bijection.
 
 ## References
 
@@ -180,6 +182,30 @@ theorem abs_contour_getD_succ_sub_le_one (t : PlaneTree α) (k : ℕ) :
     rw [contour_getD_of_le (by omega), contour_getD_of_le (by omega)]
     simp
 
+/-- After `i` steps, the contour of a plane tree is at a height of the same parity as `i`, for each
+of the times `i ≤ 2 * (t.size - 1)` of the walk. -/
+theorem contour_getD_mod_two (t : PlaneTree α) {i : ℕ} (hi : i ≤ 2 * (t.size - 1)) :
+    t.contour.getD i 0 % 2 = i % 2 := by
+  have hsize := t.size_pos
+  induction i with
+  | zero => simp [List.getD_eq_getElem?_getD, ← List.head?_eq_getElem?]
+  | succ i ih =>
+    have hlen : i + 1 < t.contour.length := by
+      rw [length_contour]
+      omega
+    have hstep := List.isChain_iff_getElem.1 t.isChain_contour i hlen
+    have := ih (by omega)
+    rw [List.getD_eq_getElem _ _ (Nat.lt_of_succ_lt hlen)] at this
+    rw [List.getD_eq_getElem _ _ hlen]
+    omega
+
+/-- The simp normal form of `PlaneTree.contour_getD_mod_two`: `simp` rewrites `l.getD i 0` as
+`l[i]?.getD 0`. -/
+@[simp]
+theorem contour_getElem?_getD_mod_two (t : PlaneTree α) {i : ℕ} (hi : i ≤ 2 * (t.size - 1)) :
+    t.contour[i]?.getD 0 % 2 = i % 2 := by
+  rw [← List.getD_eq_getElem?_getD, contour_getD_mod_two t hi]
+
 private theorem le_height_of_contour_mem (t : PlaneTree α) {n : ℕ}
     (hn : n ∈ t.contour) : n ≤ t.height := by
   induction t generalizing n with
@@ -230,6 +256,18 @@ theorem contour_injective [Subsingleton α] :
     have hts : ts = ts' := List.eq_of_flatMap_append_singleton_eq (by simp)
       (fun t ht t' _ h' ↦ ih t ht (List.map_injective_iff.2 Nat.succ_injective h')) h
     rw [hts, Subsingleton.elim a b]
+
+/-- Two unlabelled plane trees with `n` vertices whose contours agree at the times
+`0, …, 2 * (n - 1)` are equal. -/
+theorem eq_of_contour_getD_eq [Subsingleton α] {t u : PlaneTree α} (hsize : t.size = u.size)
+    (h : ∀ k ≤ 2 * (t.size - 1), t.contour.getD k 0 = u.contour.getD k 0) : t = u := by
+  have hlen : t.contour.length = u.contour.length := by
+    rw [length_contour, length_contour, hsize]
+  refine contour_injective (List.ext_getElem hlen fun k hk hk' ↦ ?_)
+  have hle : k ≤ 2 * (t.size - 1) := by
+    rw [length_contour] at hk
+    omega
+  simpa only [List.getD_eq_getElem _ _ hk, List.getD_eq_getElem _ _ hk'] using h k hle
 
 end PlaneTree
 

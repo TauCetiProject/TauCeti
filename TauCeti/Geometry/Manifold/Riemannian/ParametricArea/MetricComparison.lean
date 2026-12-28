@@ -12,8 +12,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Gram.MetricComparison
 # Parametric area under a change of metric
 
 A pointwise comparison of the target metric quadratic forms bounds the Jacobian of
-any parametrization, including at points of deficient rank. Integrating the bound
-over a measurable carrier compares the parametric areas with factor
+any parametrization, including at points of deficient rank. An almost-everywhere bound
+under the restricted measure compares the parametric areas with factor
 `Real.sqrt c ^ Module.finrank ℝ F`, where `c` is the metric comparison constant.
 
 ## References
@@ -44,7 +44,7 @@ variable [NormedSpace ℝ F]
 theorem riemannianJacobian_le_of_inner_le
     (g₀ : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _))
     (g₁ : ContMDiffRiemannianMetric I m E (TangentSpace I : M → Type _))
-    (b : Module.Basis ι ℝ F) (f : F → M) (x : F) {c : ℝ} (hc : 0 ≤ c)
+    (b : Module.Basis ι ℝ F) (f : F → M) (x : F) {c : ℝ}
     (h : ∀ v, g₁.inner (f x) v v ≤ c * g₀.inner (f x) v v) :
     (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g₁.toRiemannianMetric⟩
      riemannianJacobian (I := I) b f x) ≤
@@ -53,7 +53,7 @@ theorem riemannianJacobian_le_of_inner_le
          riemannianJacobian (I := I) b f x) := by
   rw [g₁.riemannianJacobian_eq_sqrt_det_inner, g₀.riemannianJacobian_eq_sqrt_det_inner]
   exact g₀.sqrt_det_matrix_inner_le_of_inner_le g₁ (f x)
-    (fun i ↦ mfderiv 𝓘(ℝ, F) I f x (b i)) hc h
+    (fun i ↦ mfderiv 𝓘(ℝ, F) I f x (b i)) h
 
 end Jacobian
 
@@ -61,13 +61,13 @@ section Area
 
 variable [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
 
-/-- A quadratic comparison on the image of the carrier bounds parametric area, even when
-the parametrization has singular points or infinite area. -/
+/-- A quadratic comparison almost everywhere on the carrier bounds parametric area, even
+when the parametrization has singular points or infinite area. -/
 theorem parametricAreaOn_le_of_inner_le
     (g₀ : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _))
     (g₁ : ContMDiffRiemannianMetric I m E (TangentSpace I : M → Type _))
-    (f : F → M) {s : Set F} (hs : MeasurableSet s) {c : ℝ} (hc : 0 ≤ c)
-    (h : ∀ x ∈ s, ∀ v, g₁.inner (f x) v v ≤ c * g₀.inner (f x) v v) :
+    (f : F → M) {s : Set F} {c : ℝ}
+    (h : ∀ᵐ x ∂volume.restrict s, ∀ v, g₁.inner (f x) v v ≤ c * g₀.inner (f x) v v) :
     (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g₁.toRiemannianMetric⟩
      parametricAreaOn I f s) ≤
       ENNReal.ofReal (Real.sqrt c ^ Module.finrank ℝ F) *
@@ -77,21 +77,14 @@ theorem parametricAreaOn_le_of_inner_le
   let b := stdOrthonormalBasis ℝ F
   -- Match the classical decidable equality used by `parametricAreaOn_eq_lintegral`.
   let _ : DecidableEq (Fin (Module.finrank ℝ F)) := Classical.decEq _
-  let J (g : RiemannianMetric (TangentSpace I : M → Type _)) (x : F) :=
-    letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g⟩
-    ENNReal.ofReal (riemannianJacobian (I := I) b.toBasis f x)
-  have hArea {k : ℕ∞ω} (g : ContMDiffRiemannianMetric I k E (TangentSpace I : M → Type _)) :
-      (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-       parametricAreaOn I f s) = ∫⁻ x in s, J g.toRiemannianMetric x := by
-    let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-    simpa only [J] using parametricAreaOn_eq_lintegral (I := I) b f s
-  rw [hArea, hArea, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  apply setLIntegral_mono' hs
-  intro x hx
+  rw [g₁.parametricAreaOn_eq_lintegral b f s,
+    g₀.parametricAreaOn_eq_lintegral b f s,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_mono_ae (h.mono fun x hx ↦ ?_)
   rw [← ENNReal.ofReal_mul (pow_nonneg (Real.sqrt_nonneg _) _)]
   apply ENNReal.ofReal_le_ofReal
   simpa only [b, Fintype.card_fin] using g₀.riemannianJacobian_le_of_inner_le
-    g₁ b.toBasis f x hc (h x hx)
+    g₁ b.toBasis f x hx
 
 end Area
 

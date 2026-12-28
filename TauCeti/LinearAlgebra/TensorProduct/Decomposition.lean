@@ -13,6 +13,9 @@ import TauCeti.Algebra.DirectSum.Internal
 /-!
 # Tensor products of internal decompositions
 
+An ambient scalar-extension equivalence restricts to a linear equivalence on each internal
+summand whose scalar extension maps onto a specified target submodule.
+
 If `M` and `N` are internal direct sums of families of submodules `A i` and `B j`, then
 `M ⊗ N` is the internal direct sum of the images `A i ⊗ B j`. Mathlib supplies the external
 tensor-product/direct-sum equivalence and the decomposition obtained from one decomposed factor;
@@ -102,6 +105,29 @@ end Nat
 end TauCeti.DirectSum
 
 namespace DirectSum.IsInternal
+
+section BaseChange
+
+variable {ι R S M N : Type*} [DecidableEq ι] [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N] {A : ι → Submodule R M}
+  {i : ι} {q : Submodule S N}
+
+/-- An ambient scalar-extension equivalence restricts to the scalar extension of an internal
+summand when its image is the specified target submodule. -/
+noncomputable def summandBaseChangeEquiv (hA : IsInternal A) (e : S ⊗[R] M ≃ₗ[S] N)
+    (h : ((A i).baseChange S).map e.toLinearMap = q) : S ⊗[R] A i ≃ₗ[S] q :=
+  (LinearEquiv.ofBijective ((A i).toBaseChange S) (toBaseChange_bijective A hA i)).trans
+    (e.ofSubmodules _ _ h)
+
+/-- On pure tensors the summand comparison is the ambient scalar-extension equivalence. -/
+@[simp]
+theorem coe_summandBaseChangeEquiv_tmul (hA : IsInternal A) (e : S ⊗[R] M ≃ₗ[S] N)
+    (h : ((A i).baseChange S).map e.toLinearMap = q) (s : S) (x : A i) :
+    (hA.summandBaseChangeEquiv e h (s ⊗ₜ[R] x) : N) = e (s ⊗ₜ[R] (x : M)) := by
+  simp only [summandBaseChangeEquiv, LinearEquiv.trans_apply, LinearEquiv.ofBijective_apply,
+    LinearEquiv.ofSubmodules_apply, Submodule.coe_toBaseChange_tmul]
+
+end BaseChange
 
 universe u v w x y
 

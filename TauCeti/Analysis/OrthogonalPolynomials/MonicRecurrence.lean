@@ -55,6 +55,8 @@ Gram–Schmidt vector of the classes of the monomials, and the class of `orthono
 
 * `recA_monic`, `recB_monic`, `recC_monic`: the second-form coefficients of the monic system are
   `1`, `α_n` and `β_n`.
+* `IsOrthogonal.recB_eq_alpha`: `b_n = α_n` for every orthogonal system of a measure with finite
+  moments.
 * `beta_nonneg`: `β_n ≥ 0` for every measure.
 * `beta_pos_of_lt_encard`: `β_{n+1} > 0` for `n + 1 < g`; `beta_pos`: the case of an orthogonality
   measure.
@@ -135,6 +137,21 @@ theorem recC_monic (μ : Measure ℝ) (n : ℕ) : recC μ (monic μ) n = beta μ
 theorem alpha_def (μ : Measure ℝ) (n : ℕ) :
     alpha μ n = normSqX μ (monic μ) n / normSq μ (monic μ) n :=
   recB_def μ (monic μ) n
+
+/-- **`b_n` does not depend on the standardization**: for a measure with finite moments, the
+coefficient `b_n` of every orthogonal system is `α_n`. No condition on the size of the support is
+needed. -/
+theorem IsOrthogonal.recB_eq_alpha {p : ℕ → ℝ[X]} (hp : IsOrthogonal μ p)
+    (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) (n : ℕ) : recB μ p n = alpha μ n := by
+  rw [recB_def, alpha_def]
+  rcases le_or_gt (n : ℕ∞) μ.support.encard with hn | hn
+  · have hc : (p n).leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 (hp.ne_zero n)
+    rw [normSqX_eq_pairing, normSqX_eq_pairing, normSq_def, normSq_def,
+      hp.eq_C_leadingCoeff_mul_monic hint hn, mul_left_comm]
+    simp only [pairing_C_mul_left, pairing_C_mul_right]
+    rw [mul_div_mul_left _ _ hc, mul_div_mul_left _ _ hc]
+  · rw [hp.normSq_eq_zero_of_encard_support_le hn.le,
+      (isOrthogonal_monic hint).normSq_eq_zero_of_encard_support_le hn.le, div_zero, div_zero]
 
 /-- `β_n` is `0` for `n = 0` and `h_n / h_{n-1}` otherwise. -/
 theorem beta_def (μ : Measure ℝ) (n : ℕ) :

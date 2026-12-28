@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.End
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.Order.Interval.Set.Prod
@@ -26,8 +26,8 @@ compact subset of one symplectic chart.
 
 The general compactness theorem in a closed manifold,
 `IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset` in the
-namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`), applies
-once its hypotheses are checked for the plane.
+namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`),
+applies once its hypotheses are checked for the plane.
 
 * **The data in the charts of `M`.** The components `z ↦ K_z(v)` of the perturbation are `C³`
   jointly in the point `z` of the plane and the target point
@@ -48,8 +48,8 @@ once its hypotheses are checked for the plane.
   a fixed window, with a threshold that does not depend on the heights `Rₖ`. When `Rₖ → ∞`, the
   limits are where the Floer cylinders breaking off at the end are found.
 
-As in `TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`, sizes in `M` are measured through an
-injective differentiable map `e : M → F` into a normed space, such as the Whitney embedding of a
+As in `TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`, sizes in `M` are measured through
+an injective differentiable map `e : M → F` into a normed space, such as the Whitney embedding of a
 closed manifold, with the structures uniformly tame with respect to `e` and the pushforwards
 through `e` of the Hamiltonian vector fields bounded.
 

@@ -19,6 +19,10 @@ The `@[simp↓]` rules compute the isomorphism components and their forward and 
 before `simp` expands the natural isomorphisms into whiskerings, associators, and unitors.
 For example, the same rule handles `(e.trans f).unit.app X` and `(e.trans f).unitIso.hom.app X`.
 The morphism rules also have reassociated forms for postcomposition.
+
+If the unit of `e.trans f` is mapped by `e.functor` and followed by the counit of `e`, the result is
+the unit of `f` (`functor_map_trans_unit_app_comp_counit_app`). The dual statement holds for the
+inverse unit (`counitInv_app_comp_functor_map_trans_unitInv_app`).
 -/
 
 public section
@@ -64,5 +68,16 @@ theorem trans_counit_app (Y : E) :
     dsimp% (e.trans f).counit.app Y =
       f.functor.map (e.counit.app (f.inverse.obj Y)) ≫ f.counit.app Y :=
   congrArg Iso.hom (trans_counitIso_app e f Y)
+
+/-- The image under `e.functor` of the unit of a composite equivalence `e.trans f` at `X`, followed
+by the counit of `e`, is the unit of `f` at `e.functor.obj X`. -/
+@[to_dual (attr := reassoc) counitInv_app_comp_functor_map_trans_unitInv_app
+  /-- The inverse counit of `e`, followed by the image under `e.functor` of the inverse unit of a
+  composite equivalence `e.trans f` at `X`, is the inverse unit of `f` at `e.functor.obj X`. -/]
+theorem functor_map_trans_unit_app_comp_counit_app (X : C) :
+    dsimp% e.functor.map ((e.trans f).unit.app X) ≫
+        e.counit.app (f.inverse.obj (f.functor.obj (e.functor.obj X))) =
+      f.unit.app (e.functor.obj X) := by
+  simp
 
 end CategoryTheory.Equivalence

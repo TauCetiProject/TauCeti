@@ -54,6 +54,8 @@ operations of determinant one:
 * `Matrix.exists_SL_mul_mul_eq_of_det_eq_of_dvd_iff`: consequently a nonsingular `2 × 2`
   integer matrix is determined up to `SL₂(ℤ)`-equivalence by its determinant and the common
   divisors of its entries.
+* `Matrix.exists_SL_mul_diagonal_mul_eq_of_det_pos`: a `2 × 2` integer matrix of positive
+  determinant is `P * diag(c m, c) * Q` with `P, Q ∈ SL₂(ℤ)` and `0 < c, m`.
 
 `Matrix.exists_mul_mul_eq_diagonal` in
 `TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Diagonal` diagonalises over a PID with transformations
@@ -899,5 +901,28 @@ theorem exists_SL_mul_mul_eq_of_det_eq_of_dvd_iff {A B : Matrix (Fin 2) (Fin 2) 
               simp only [mul_assoc]
       _ = J * (J * B) := by rw [hPQ]
       _ = B := by rw [← mul_assoc, hJJ, one_mul]
+
+/-- **The `2 × 2` Smith normal form with the larger elementary divisor first.** An integer matrix
+of positive determinant is `P * diag(c m, c) * Q` with `P, Q ∈ SL₂(ℤ)` and `0 < c`, `0 < m`: the
+elementary divisors are `c ∣ c m`. -/
+theorem exists_SL_mul_diagonal_mul_eq_of_det_pos (A : Matrix (Fin 2) (Fin 2) ℤ) (hA : 0 < A.det) :
+    ∃ (P Q : SpecialLinearGroup (Fin 2) ℤ) (c m : ℤ), 0 < c ∧ 0 < m ∧
+      (P : Matrix (Fin 2) (Fin 2) ℤ) * !![c * m, 0; 0, c] * (Q : Matrix (Fin 2) (Fin 2) ℤ) =
+        A := by
+  obtain ⟨L, R, d, hd, hdvd, hLR⟩ := exists_smith_normal_form_of_det_pos A hA
+  obtain ⟨m, hm⟩ := hdvd (Fin.zero_le 1)
+  -- conjugating `diag(c, c m)` by the rotation `(0 -1; 1 0)` exchanges the two diagonal entries
+  let S : SpecialLinearGroup (Fin 2) ℤ := ⟨!![0, -1; 1, 0], by simp [det_fin_two_of]⟩
+  have hSinv : ((S⁻¹ : SpecialLinearGroup (Fin 2) ℤ) : Matrix (Fin 2) (Fin 2) ℤ) =
+      !![0, 1; -1, 0] := by
+    rw [SpecialLinearGroup.coe_inv]
+    simp [S, adjugate_fin_two]
+  have hS : (S : Matrix (Fin 2) (Fin 2) ℤ) * !![d 0 * m, 0; 0, d 0] *
+      ((S⁻¹ : SpecialLinearGroup (Fin 2) ℤ) : Matrix (Fin 2) (Fin 2) ℤ) = diagonal d := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [S, hSinv, Matrix.mul_apply, Fin.sum_univ_two, hm]
+  obtain ⟨P, Q, h⟩ := exists_SL_mul_mul_eq_of_mul_mul_eq (hS.trans hLR.symm)
+  exact ⟨P, Q, d 0, m, hd 0, (pos_iff_pos_of_mul_pos (hm ▸ hd 1)).1 (hd 0), h⟩
 
 end Matrix

@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Analysis.Matrix.DotProduct
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Form
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
@@ -65,6 +66,8 @@ that use the topology or the order of `ℝ` and `ℂ`.
   `unitaryGroupOf A`, for Hermitian `A`, as the preservation of the values `⟨z, z⟩`.
 * `LieAlgebra.Orthogonal.star_dotProduct_indefiniteDiagonal_mulVec_self`: the values of the
   indefinite Hermitian form.
+* `TauCeti.Matrix.re_indefiniteForm_self`: the same values, for the form as the sesquilinear map
+  `TauCeti.Matrix.indefiniteForm`.
 * `Matrix.sum_norm_sq_mulVec_of_mem_unitaryGroupOf_one`: over `ℝ` or `ℂ`, `unitaryGroupOf 1`
   preserves the squared Euclidean norm `∑ i, ‖v i‖ ^ 2`.
 * `Matrix.norm_det_eq_one_of_mem_unitaryGroupOf`: over `ℝ` or `ℂ` and for invertible `A`,
@@ -293,6 +296,15 @@ theorem star_dotProduct_indefiniteDiagonal_mulVec_self {p q 𝕜 : Type*} [Finty
       ((∑ i, ‖z (Sum.inl i)‖ ^ 2 - ∑ j, ‖z (Sum.inr j)‖ ^ 2 : ℝ) : 𝕜) := by
   simp [dotProduct, Fintype.sum_sum_type, indefiniteDiagonal, mulVec_diagonal, RCLike.conj_mul,
     sub_eq_add_neg]
+
+/-- The real part of `⟨z, z⟩`, for the form of signature `(p, q)` as a sesquilinear map. The value
+`⟨z, z⟩` is itself real. -/
+theorem _root_.TauCeti.Matrix.re_indefiniteForm_self {p q 𝕜 : Type*} [Fintype p] [Fintype q]
+    [DecidableEq p] [DecidableEq q] [RCLike 𝕜] (z : p ⊕ q → 𝕜) :
+    RCLike.re (TauCeti.Matrix.indefiniteForm p q 𝕜 z z) =
+      ∑ i, ‖z (Sum.inl i)‖ ^ 2 - ∑ j, ‖z (Sum.inr j)‖ ^ 2 := by
+  rw [TauCeti.Matrix.indefiniteForm_apply, star_dotProduct_indefiniteDiagonal_mulVec_self,
+    RCLike.ofReal_re]
 
 /-- For the form of signature `(p, q)`, a nonpositive vector with zero negative coordinates
 vanishes. -/

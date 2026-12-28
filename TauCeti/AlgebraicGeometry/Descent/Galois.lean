@@ -9,6 +9,9 @@ public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Torsor
 
 import TauCeti.AlgebraicGeometry.Descent.Morphism
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
+import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # Galois descent of morphisms of schemes
@@ -40,6 +43,11 @@ epimorphism. Hence a `G`-invariant morphism out of `X_A` descends to `X`
 `G`-equivariant morphism `X_A ⟶ Y_A` over `Spec A` descends to a unique morphism `X ⟶ Y` over
 `Spec R` (`AlgebraicGeometry.Scheme.existsUnique_comp_eq_and_comp_eq_comp_of_isFiniteEtaleTorsor`).
 No finiteness or separatedness hypothesis is imposed on `X`, `Y` or `Z`.
+
+If `π` is étale and surjective, it is enough that the `σ i` permute the points of `P` with values in
+algebraically closed fields transitively over `X`
+(`AlgebraicGeometry.Scheme.existsUnique_comp_eq_of_etale_of_transitive`), with no condition on
+the overlaps of the graphs of the `σ i`.
 
 ## References
 
@@ -177,5 +185,42 @@ theorem existsUnique_comp_eq_and_comp_eq_comp_of_isFiniteEtaleTorsor {Y Q : Sche
     (isPullback_specComap_of_isFiniteEtaleTorsor A G R) hP hQ σX hσXπ hσXs σY hσYπ φ hφs hφσ
 
 end Torsor
+
+section Transitive
+
+/-- **Descent along an étale cover with transitive geometric fibres.** Let `π : P ⟶ X` be étale and
+surjective, and let `σ i : P ⟶ P` be morphisms over `X` such that any two points of `P` with values
+in the same algebraically closed field and the same image in `X` are related by some `σ i`. Then
+every morphism `h : P ⟶ Z` invariant under all `σ i` factors uniquely through `π`. The kernel pair
+of `π` is not assumed to be the disjoint union of the graphs of the `σ i`: these graphs are open in
+it, and they cover it. -/
+theorem existsUnique_comp_eq_of_etale_of_transitive {X P Z : Scheme.{u}} {π : P ⟶ X} [Etale π]
+    [Surjective π] {ι : Type v} (σ : ι → (P ⟶ P)) (hσπ : ∀ i, σ i ≫ π = π)
+    (hσ : ∀ (K : Type u) [Field K] [IsAlgClosed K] (x y : Spec (.of K) ⟶ P),
+      x ≫ π = y ≫ π → ∃ i, x ≫ σ i = y)
+    (h : P ⟶ Z) (hh : ∀ i, σ i ≫ h = h) : ∃! h₀ : X ⟶ Z, π ≫ h₀ = h := by
+  let t (i : ι) : P ⟶ pullback π π := pullback.lift (𝟙 P) (σ i) (by simp [hσπ])
+  have (i : ι) : IsOpenImmersion (t i) :=
+    (t i).isOpenImmersion_of_comp_eq_id (pullback.lift_fst _ _ _)
+  let 𝒰 : (pullback π π).OpenCover :=
+    { I₀ := ι
+      X _ := P
+      f := t
+      mem₀ := by
+        rw [Scheme.presieve₀_mem_precoverage_iff]
+        refine ⟨fun w ↦ ?_, this⟩
+        let p := (pullback π π).fromSpecAlgebraicClosure w
+        obtain ⟨i, hi⟩ := hσ _ (p ≫ pullback.fst π π) (p ≫ pullback.snd π π)
+          (by simp only [Category.assoc, pullback.condition])
+        have hp : (p ≫ pullback.fst π π) ≫ t i = p :=
+          pullback.hom_ext (by simp [t]) (by simp only [Category.assoc] at hi; simp [t, hi])
+        exact ⟨i, (p ≫ pullback.fst π π) (IsLocalRing.closedPoint _),
+          (Scheme.Hom.comp_apply _ _ _).symm.trans
+            ((congr($hp _)).trans (Scheme.fromSpecAlgebraicClosure_apply _ _ _))⟩ }
+  have hw : pullback.fst π π ≫ h = pullback.snd π π ≫ h :=
+    𝒰.hom_ext _ _ fun (i : ι) ↦ by simp [𝒰, t, hh]
+  exact π.existsUnique_comp_eq_of_pullback_fst_comp_eq_snd_comp π h h hw
+
+end Transitive
 
 end AlgebraicGeometry.Scheme

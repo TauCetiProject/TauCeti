@@ -21,6 +21,8 @@ along derivations of `S`):
 
 * `KaehlerDifferential.inductionOn`: `S`-linear span induction on `Ω[S⁄R]` with cases
   `D R S s`, `s • ω`, and `ω₁ + ω₂`.
+* `KaehlerDifferential.tensorInductionOn`: induction on `M ⊗[S] Ω[S⁄R]` with cases `x ⊗ₜ D R S s`
+  and `t + u`.
 * `Derivation.liftKaehlerDifferential_zero`: the zero derivation induces the zero linear form on
   `Ω[S⁄R]`.
 * `TauCeti.KaehlerDifferential.span_image_D_eq_top_of_adjoin_eq_top`: the differentials of a set
@@ -54,6 +56,23 @@ theorem inductionOn {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
       ω ∈ Submodule.span S (Set.range (KaehlerDifferential.D R S)))
   rintro _ ⟨s, rfl⟩
   exact D s
+
+open scoped TensorProduct in
+/-- To prove a predicate on module-valued one-forms `t : M ⊗[S] Ω[S⁄R]`, it suffices to verify it on
+the elements `x ⊗ₜ D R S s` and show closure under addition: scalars move into `M`. -/
+@[elab_as_elim]
+theorem tensorInductionOn {R S M : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [AddCommMonoid M] [Module S M] {motive : M ⊗[S] Ω[S⁄R] → Prop} (t : M ⊗[S] Ω[S⁄R])
+    (tmul_D : ∀ (x : M) (s : S), motive (x ⊗ₜ[S] KaehlerDifferential.D R S s))
+    (add : ∀ t u : M ⊗[S] Ω[S⁄R], motive t → motive u → motive (t + u)) :
+    motive t := by
+  induction t using TensorProduct.inductionOn with
+  | tmul x ω =>
+    induction ω using inductionOn generalizing x with
+    | D s => exact tmul_D x s
+    | smul s ω ih => rw [← TensorProduct.smul_tmul]; exact ih (s • x)
+    | add ω₁ ω₂ h₁ h₂ => rw [TensorProduct.tmul_add]; exact add _ _ (h₁ x) (h₂ x)
+  | add t u ht hu => exact add t u ht hu
 
 end KaehlerDifferential
 

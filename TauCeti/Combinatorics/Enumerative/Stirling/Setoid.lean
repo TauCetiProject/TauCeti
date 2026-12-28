@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Combinatorics.Enumerative.Bell
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Combinatorics.Enumerative.Stirling.Bell
 import TauCeti.Combinatorics.Enumerative.Stirling.Surjection
 import TauCeti.Data.Finite.Equiv
@@ -41,6 +42,8 @@ and they number `j! S(#α, j)` by `TauCeti.card_surjective_eq_factorial_mul_stir
   equivalence relations with exactly `j` classes.
 * `Setoid.card_subtype_card_quotient_le_eq_sum_stirlingSecond`: it has `∑_{j ≤ n} S(#α, j)`
   equivalence relations with at most `n` classes.
+* `Setoid.sum_apply_card_quotient`: a sum over the equivalence relations on `α` of a function `f`
+  of the number of classes is `∑_{j ≤ #α} S(#α, j) f(j)`.
 * `Nat.card_setoid`: it has `B(#α)` equivalence relations.
 
 ## References
@@ -91,6 +94,19 @@ theorem card_subtype_card_quotient_le_eq_sum_stirlingSecond (α : Type*) [Finite
     Fintype.card_subtype]
   simpa only [mem_range, Nat.lt_succ_iff] using (sum_card_fiberwise_eq_card_filter univ
     (range (n + 1)) fun r : Setoid α ↦ Nat.card (Quotient r)).symm
+
+/-- The sum over the equivalence relations `r` on a finite type `α` of a function `f` of the number
+of classes of `r` is `∑_{j ≤ #α} S(#α, j) f(j)`. -/
+theorem sum_apply_card_quotient {M : Type*} [AddCommMonoid M] (α : Type*)
+    [Fintype (Setoid α)] (f : ℕ → M) :
+    ∑ r : Setoid α, f (Nat.card (Quotient r)) =
+      ∑ j ∈ range (Nat.card α + 1), Nat.stirlingSecond (Nat.card α) j • f j := by
+  have := finite_iff.1 (Finite.of_fintype (Setoid α))
+  rw [← TauCeti.sum_card_filter_nsmul_eq_sum_comp (t := range (Nat.card α + 1)) fun r _ ↦
+    mem_range_succ_iff.2 (Nat.card_le_card_of_surjective _ (Quotient.mk_surjective (s := r)))]
+  refine sum_congr rfl fun j _ ↦ ?_
+  rw [← card_subtype_card_quotient_eq_stirlingSecond, Nat.card_eq_fintype_card,
+    Fintype.card_subtype]
 
 end Setoid
 

@@ -32,10 +32,13 @@ point".
 * `Submonoid.ord_algebraMap_eq_length_localizedModule_quotient`: the order of the image of
   an element in a localization equals the length of the localized principal quotient;
 * `TauCeti.Ring.ord_eq_zero_iff`: `Ring.ord R x = 0` exactly when `x` is a unit;
+* `TauCeti.Ring.ord_mul_le`: the order of a product is at most the sum of the orders;
 * `TauCeti.Ring.ord_prod`: the order of a finite product of non-zero-divisors is the sum of the
   orders;
 * `TauCeti.Ring.log_ordFrac_algebraMap`: the order on the fraction field of an element of `R`, as
   an integer, is the length of the quotient by it;
+* `TauCeti.Ring.log_ordFrac_zpow_of_prime`: the `n`-th power of a prime element has order `n`, as an
+  integer, for every integer `n`;
 * `TauCeti.Ring.isUnit_iff_ordFrac_one`: `x` is a unit exactly when `Ring.ordFrac R x = 1`; this
   extends Mathlib's `Ring.isUnit_iff_ordFrac_one_of_isDiscreteValuationRing` to Noetherian domains
   of dimension at most one.
@@ -121,6 +124,14 @@ theorem ord_eq_zero_iff (x : R) : Ring.ord R x = 0 ↔ IsUnit x := by
   rw [Ring.ord, Module.length_eq_zero_iff, Submodule.Quotient.subsingleton_iff,
     Ideal.span_singleton_eq_top]
 
+/-- The order of vanishing is subadditive on products, with no hypothesis on the factors:
+`R ⧸ (a * b)` is an extension of `R ⧸ (a)` by a quotient of `R ⧸ (b)`. When `b` is a
+non-zero-divisor this is an equality, Mathlib's `Ring.ord_mul`. -/
+theorem ord_mul_le (a b : R) : Ring.ord R (a * b) ≤ Ring.ord R a + Ring.ord R b := by
+  rw [Ring.ord, Ring.ord, Ring.ord, ← Ideal.span_singleton_mul_span_singleton,
+    ← Ideal.smul_eq_mul, Submodule.ideal_span_singleton_smul, add_comm]
+  exact length_quotient_smul_ideal_le_add a (Ideal.span {b})
+
 /-- The order of vanishing of a finite product of non-zero-divisors is the sum of their orders. -/
 theorem ord_prod {ι : Type*} {s : Finset ι} {d : ι → R} (hd : ∀ i ∈ s, d i ∈ R⁰) :
     Ring.ord R (∏ i ∈ s, d i) = ∑ i ∈ s, Ring.ord R (d i) := by
@@ -142,6 +153,16 @@ theorem log_ordFrac_algebraMap {a : R} (ha : a ≠ 0) :
   have ha' := mem_nonZeroDivisors_of_ne_zero ha
   rw [Ring.ordFrac_eq_ord, Ring.ordMonoidWithZeroHom_eq_coe _ ha'
     (ENat.natCast_toNat (Ring.ord_ne_top ha')).symm, ← WithZero.exp_eq_coe_ofAdd, WithZero.log_exp]
+
+/-- The logarithm of the order of vanishing of the `n`-th power of a prime element `ϖ` is `n`, for
+every integer `n`. Over a discrete valuation ring, `ϖ` is a uniformizer. -/
+theorem log_ordFrac_zpow_of_prime {ϖ : R} (hϖ : Prime ϖ) (n : ℤ) :
+    WithZero.log (Ring.ordFrac R (algebraMap R K ϖ ^ n)) = n := by
+  have h : Ring.ord R ϖ = 1 := by
+    have := hϖ.isMaximal_span_singleton
+    rw [Ring.ord, Ideal.length_quotient_eq_one]
+  rw [map_zpow₀, WithZero.log_zpow, log_ordFrac_algebraMap hϖ.ne_zero, h]
+  simp
 
 /-- In a Noetherian domain of dimension at most one, an element is a unit exactly when its order
 of vanishing in the fraction field is trivial. This extends Mathlib's

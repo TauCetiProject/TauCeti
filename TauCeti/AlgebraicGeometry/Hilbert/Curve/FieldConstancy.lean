@@ -90,10 +90,9 @@ theorem comp_eq_of_zeroIdealSheaf_of_ne_zero (L : InvertibleSheaf X)
   have hc₀ : c ≠ 0 := by
     intro hc₀
     exact ht (by rw [← hct, hc₀, zero_smul])
-  let v : Γ(X, ⊤)ˣ := Units.map (baseRingToGlobalSections k X).toMonoidHom (Units.mk0 c hc₀)
   have hv : L.zeroIdealSheaf t = L.zeroIdealSheaf s := by
-    rw [← hct, base_smul_globalSections]
-    exact L.zeroIdealSheaf_units_smul v s
+    rw [← hct]
+    exact L.zeroIdealSheaf_base_smul (isUnit_iff_ne_zero.mpr hc₀) s
   have hxy : x = y := e.homEquiv.injective (Subtype.ext (by rw [hx, hy, hv]))
   rw [hxy]
 

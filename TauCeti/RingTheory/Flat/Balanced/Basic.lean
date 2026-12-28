@@ -6,7 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.EquationalCriterion
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Order.Filter.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
+
+import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import Mathlib.Order.Filter.Finite
 
 /-!
 # Flat modules over noncommutative rings
@@ -21,7 +26,12 @@ flatness elementwise: every relation `∑ j, a j • x j = 0` in `M` is trivial,
 `x j = ∑ i, b j i • z i` for some `z i ∈ M` and coefficients `b j i` with `∑ j, a j * b j i = 0`
 ([Chase 1960, Prop. 2.3]; [Lam-LMR, (4.24)]). For a commutative ring, this is Mathlib's
 equational criterion for `Module.Flat`, so the two notions agree
-(`TauCeti.Module.balancedFlat_iff_flat`).
+(`TauCeti.Module.balancedFlat_iff_flat`). In terms of maps, a relation in a flat module, given by an
+element `x` of the kernel of a map `p : F → M` from a free module, can be killed by a factorization
+of `p` through a free module (`TauCeti.Module.BalancedFlat.exists_factorization_of_apply_eq_zero`).
+Since the criterion concerns finitely many elements at a time, flatness can be checked on flat
+modules over subalgebras which exhaust `M` and `A`
+(`TauCeti.Module.BalancedFlat.of_eventually_mem`).
 
 ## Implementation notes
 
@@ -219,6 +229,53 @@ the single element `1`. -/
 instance self : BalancedFlat A A :=
   (balancedFlat_iff_equational_criterion A A).mpr fun {_ _ x} hx ↦
     ⟨1, fun j _ ↦ x j, fun _ ↦ 1, fun j ↦ by simp, fun _ ↦ by simpa using hx⟩
+
+/-- Let `p` be a map from a free module to a flat module, and let `p x = 0`. Then `p` factors
+through a map `q` to a free module with `q x = 0`. Its analogue for a commutative ring and
+finite `ι` is `Module.Flat.exists_factorization_of_apply_eq_zero_of_free`, where the map `q` goes to
+a finite free module. -/
+theorem exists_factorization_of_apply_eq_zero [BalancedFlat A M] {ι : Type*}
+    {p : (ι →₀ A) →ₗ[A] M} {x : ι →₀ A} (hx : p x = 0) :
+    ∃ (k : ℕ) (q : (ι →₀ A) →ₗ[A] (ι ⊕ Fin k →₀ A)) (p' : (ι ⊕ Fin k →₀ A) →ₗ[A] M),
+      p' ∘ₗ q = p ∧ q x = 0 := by
+  classical
+  let σ := x.support.equivFin
+  have h : ∑ j, x (σ.symm j) • p (.single (σ.symm j : ι) 1) = 0 := by
+    rw [σ.symm.sum_comp fun b : x.support ↦ x b • p (.single (b : ι) 1),
+      x.support.sum_coe_sort fun b ↦ x b • p (.single b 1), ← hx]
+    conv_rhs => rw [← x.sum_single, Finsupp.sum, map_sum]
+    simp [← map_smul]
+  obtain ⟨k, β, z, hz, hβ⟩ := (balancedFlat_iff_equational_criterion A M).1 ‹_› h
+  refine ⟨k, Finsupp.linearCombination A fun b ↦ if hb : b ∈ x.support then
+      ∑ i, .single (.inr i) (β (σ ⟨b, hb⟩) i) else .single (.inl b) 1,
+    Finsupp.linearCombination A (Sum.elim (fun b ↦ p (.single b 1)) z), ?_, ?_⟩
+  · ext b
+    by_cases hb : b ∈ x.support
+    · simpa [hb, -Finsupp.mem_support_iff] using (hz (σ ⟨b, hb⟩)).symm
+    · simp [hb, -Finsupp.mem_support_iff]
+  · rw [Finsupp.linearCombination_apply, Finsupp.sum, ← x.support.sum_coe_sort, ← σ.symm.sum_comp]
+    simp only [Finset.coe_mem, dite_eq_left, Subtype.coe_eta, Equiv.apply_symm_apply,
+      Finset.smul_sum, Finsupp.smul_single, smul_eq_mul]
+    rw [Finset.sum_comm]
+    refine Finset.sum_eq_zero fun i _ ↦ ?_
+    rw [← Finsupp.single_finsetSum, hβ, Finsupp.single_zero]
+
+/-- Let `S i` be subalgebras of `A` and let `P i ⊆ M` be flat modules over `S i`, for `i` in the
+index set of a nontrivial filter. If every element of `A` lies in `S i`, and every element of `M` in
+`P i`, for all large `i`, then `M` is flat over `A`. The `P i` need not be flat over a common ring,
+nor increase with `i`. -/
+theorem of_eventually_mem {R ι : Type*} [CommRing R] [Algebra R A] {l : Filter ι} [l.NeBot]
+    (S : ι → Subalgebra R A) (P : ∀ i, Submodule (S i) M) [∀ i, BalancedFlat (S i) (P i)]
+    (hS : ∀ a, ∀ᶠ i in l, a ∈ S i) (hP : ∀ x, ∀ᶠ i in l, x ∈ P i) : BalancedFlat A M := by
+  refine (balancedFlat_iff_equational_criterion A M).2 fun {n a x} h ↦ ?_
+  obtain ⟨i, ha, hx⟩ := ((Filter.eventually_all.2 fun j ↦ hS (a j)).and
+    (Filter.eventually_all.2 fun j ↦ hP (x j))).exists
+  have h' : ∑ j, (⟨a j, ha j⟩ : S i) • (⟨x j, hx j⟩ : P i) = 0 :=
+    Subtype.ext (by simpa [Subalgebra.smul_def] using h)
+  obtain ⟨m, b, z, hz, hb⟩ := (balancedFlat_iff_equational_criterion _ _).1 inferInstance h'
+  refine ⟨m, fun j k ↦ b j k, fun k ↦ z k, fun j ↦ ?_, fun k ↦ ?_⟩
+  · simpa [Subalgebra.smul_def] using congrArg Subtype.val (hz j)
+  · simpa using congrArg Subtype.val (hb k)
 
 end BalancedFlat
 

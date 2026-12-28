@@ -20,8 +20,8 @@ Let `(Σ, α, β, z₁, …, z_b)` be a balanced multipointed Heegaard diagram o
 `Σ - α` and of `Σ - β` contains exactly one basepoint. Attaching `b - 1` tubes to `Σ`, each
 joining two of the regions containing basepoints, gives a surface of genus `n` with `n` curves of
 each kind, a singly pointed Heegaard diagram of `Y_b = Y # (S¹ × S²) # ⋯ # (S¹ × S²)`, with
-`b - 1` copies of `S¹ × S²`. This is the auxiliary diagram through which Ozsváth, Stipsicz and
-Szabó compare the twisted complexes of a multipointed diagram with those of `Y_b`.
+`b - 1` copies of `S¹ × S²`. Ozsváth, Stipsicz and Szabó use this auxiliary diagram to define the
+twisted complex of a multipointed diagram, with coefficients in the group ring of `H₂(Y_b; ℤ)`.
 
 On the incidence data `TauCeti.HeegaardRegionSystem` the tubes only join regions: the curves,
 their intersection points and the order of the points along them are unchanged, and the regions
@@ -89,8 +89,8 @@ The lemmas of `TauCeti.LowDimTopology.Heegaard.MapRegion` apply to `joinBasepoin
 ## References
 
 * P. Ozsváth, A. Stipsicz and Z. Szabó, *Combinatorial Heegaard Floer homology and nice Heegaard
-  diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830), §10
-  (the stable and twisted invariants of multipointed diagrams, and their comparison with
+  diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830), §9
+  (joining the basepoint regions of a multipointed diagram to obtain a diagram for
   `Y # (S¹ × S²) # ⋯ # (S¹ × S²)`).
 * P. Ozsváth and Z. Szabó, *Holomorphic disks, link invariants and the multi-variable Alexander
   polynomial*, Algebr. Geom. Topol. **8** (2008),
@@ -375,10 +375,11 @@ theorem weaklyAdmissible_joinBasepoints_iff :
 two generators are joined by a domain of the joined system exactly when they are joined by a
 domain of `H`: adding multiples of the domains of the components of the basepoints gives a domain
 with the same multiplicity at all the basepoints, which is a pullback. -/
-theorem exists_isDomainBetween_joinBasepoints_iff [Finite Basepoint]
+theorem exists_isDomainBetween_joinBasepoints_iff
     (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
     {x y : H.Generator} :
     (∃ D, H.joinBasepoints.IsDomainBetween x y D) ↔ ∃ D, H.IsDomainBetween x y D := by
+  have := H.finite_basepoint (basepoint_injective_of_sameAlphaComponent hz)
   have := Fintype.ofFinite Basepoint
   refine ⟨fun ⟨D, hD⟩ => ⟨_, (isDomainBetween_mapRegion_iff _ _ _).1 hD⟩, fun ⟨D, hD⟩ => ?_⟩
   obtain ⟨D', hD'⟩ := H.exists_comp_joinRegion_eq_sub_sum_smul_alphaComponentDomain hz D
@@ -546,7 +547,7 @@ theorem coe_relativeGrading_joinBasepoints [Fintype Basepoint] {χ : Region → 
     (x y : H.Generator) :
     (H.joinBasepoints.relativeGrading (H.joinedEuler χ) x y : ℚ ⧸ H.periodicMaslovIndices χ x) =
       H.relativeGrading χ x y := by
-  have hinj : Injective H.basepoint := fun z z' h => hz z z' (h ▸ SameAlphaComponent.refl _)
+  have hinj : Injective H.basepoint := basepoint_injective_of_sameAlphaComponent hz
   by_cases hxy : ∃ D, H.IsDomainBetween x y D
   · obtain ⟨D', hD'⟩ := (H.exists_isDomainBetween_joinBasepoints_iff hz).2 hxy
     have h := hD'.coe_relativeGrading_eq

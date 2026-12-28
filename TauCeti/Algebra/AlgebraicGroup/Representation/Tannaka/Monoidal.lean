@@ -540,6 +540,16 @@ theorem fgPointTensorIsoHom_apply (g : WithConv (H →ₐ[R] A)) :
     fgPointTensorIsoHom R H A g = fgPointTensorIso R H A g :=
   rfl
 
+/-- The components of the tensor automorphism defined by a point are the action of the point on
+finite comodules. -/
+-- Not `@[simp]`: `fgPointTensorIsoHom_apply` rewrites the left side. Use after `← map_inv`.
+theorem scalarExtensionComponent_fgPointTensorIsoHom (g : WithConv (H →ₐ[R] A))
+    (M : FGComoduleCat.{u, v, u} R H) :
+    scalarExtensionComponent R H A (fgPointTensorIsoHom R H A g) M =
+      Comodule.endOfPoint M g.ofConv := by
+  rw [fgPointTensorIsoHom_apply, scalarExtensionComponent_fgPointTensorIso,
+    Comodule.pointsAction_toLinearMap]
+
 end Generic
 
 end TauCeti.Tannaka

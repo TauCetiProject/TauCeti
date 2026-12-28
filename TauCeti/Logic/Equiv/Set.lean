@@ -17,9 +17,10 @@ The preimage of `{y}` under `e` is `{e.symm y}` (`Equiv.preimage_singleton`). To
 `Set.preimage_comp`, this identifies fibres after relabelling the base by an equivalence.
 
 If an equivalence `e` maps `s` onto `t`, its inverse maps `t` into `s`
-(`Equiv.symm_apply_mem_of_image_eq`). If `f '' s` and `g '' t` are disjoint for an equivalence
-`g`, then `g.symm` sends no point of `f '' s` into `t`
-(`Equiv.symm_apply_notMem_of_disjoint_image`).
+(`Equiv.symm_apply_mem_of_image_eq`), and if `e x ∈ t ↔ x ∈ s` for every `x`, then
+`e.symm y ∈ s ↔ y ∈ t` for every `y` (`Equiv.symm_apply_mem_iff_of_forall_apply_mem_iff`). If
+`f '' s` and `g '' t` are disjoint for an equivalence `g`, then `g.symm` sends no point of `f '' s`
+into `t` (`Equiv.symm_apply_notMem_of_disjoint_image`).
 
 An image equality on a patch restricts to a preimage equality on any smaller patch
 (`Equiv.preimage_inter_of_image_inter`).
@@ -68,6 +69,13 @@ theorem symm_apply_mem_of_image_eq {α β : Type*} {e : α ≃ β} {s : Set α} 
     (he : e '' s = t) {y : β} (hy : y ∈ t) : e.symm y ∈ s := by
   rw [← he] at hy
   exact Set.mem_image_equiv.1 hy
+
+/-- If `e x ∈ t ↔ x ∈ s` for every `x`, then the inverse of the equivalence `e` satisfies
+`e.symm y ∈ s ↔ y ∈ t` for every `y`. For `s = t`, a set invariant under `e` is invariant under
+`e.symm`. -/
+theorem symm_apply_mem_iff_of_forall_apply_mem_iff {α β : Type*} {e : α ≃ β} {s : Set α}
+    {t : Set β} (h : ∀ x, e x ∈ t ↔ x ∈ s) (y : β) : e.symm y ∈ s ↔ y ∈ t := by
+  rw [← h, e.apply_symm_apply]
 
 /-- The preimage of a singleton under an equivalence is the singleton of its inverse image. -/
 @[simp]

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.WittVector.Verschiebung
 public import TauCeti.RingTheory.WittVector.Ramified.Frobenius
 public import TauCeti.RingTheory.WittVector.Ramified.Truncated
@@ -22,7 +23,14 @@ ramified Witt vectors `W_π(A)` is the `O`-linear endomorphism
 
 It is related to the Frobenius `F` by `F V = π` and by the projection formula
 `V (u * F y) = V u * y`. When `π` maps to `0` in `A`, for instance when `A` is a perfect
-`𝔽_q`-algebra, also `V F = π`, so that `π y = (0, y_0 ^ q, y_1 ^ q, …)`.
+`𝔽_q`-algebra, also `V F = π`, so that `π y = (0, y_0 ^ q, y_1 ^ q, …)`. Hence, for `A` perfect, a
+Witt vector is divisible by `π ^ n` exactly when its first `n` coordinates vanish, as for
+`p`-typical Witt vectors.
+
+The Verschiebung is injective, and its image is the ideal `I_π(A) = V W_π(A)` of vectors with
+vanishing zeroth coordinate, the kernel of the zeroth ghost component `w_0 : W_π(A) → A`. Its
+inverse `V⁻¹ : I_π(A) → W_π(A)` is `F`-semilinear by the projection formula:
+`V⁻¹ (y * x) = F y * V⁻¹ x`. It is the divided Frobenius of the Witt `O`-frame of `A`.
 
 The identities are checked by ghost components over a polynomial algebra over `O` that surjects
 onto `A`. There `π` is a nonzerodivisor, so the ghost map is injective.
@@ -30,6 +38,9 @@ onto `A`. There `π` is a nonzerodivisor, so the ghost map is injective.
 ## Main definitions
 
 * `TauCeti.RamifiedWittVector.verschiebung`: the Verschiebung `V : W_π(A) →ₗ[O] W_π(A)`.
+* `TauCeti.RamifiedWittVector.verschiebungIdeal π A`: the ideal `I_π(A) = V W_π(A) = ker w_0`.
+* `TauCeti.RamifiedWittVector.verschiebungInv`: the `F`-semilinear inverse
+  `V⁻¹ : I_π(A) → W_π(A)` of the Verschiebung.
 
 ## Main results
 
@@ -40,9 +51,33 @@ onto `A`. There `π` is a nonzerodivisor, so the ghost map is injective.
 * `TauCeti.RamifiedWittVector.frobenius_verschiebung`: `F (V x) = π x`.
 * `TauCeti.RamifiedWittVector.verschiebung_frobenius`: if `π` maps to `0` in `A`, then
   `V (F x) = π x`.
+* `TauCeti.RamifiedWittVector.ker_ghostComponent_zero`,
+  `TauCeti.RamifiedWittVector.mem_verschiebungIdeal_iff`,
+  `TauCeti.RamifiedWittVector.mem_verschiebungIdeal_iff_exists_verschiebung`: `I_π(A)` is the
+  kernel of `w_0`, consists of the vectors with vanishing zeroth coordinate, and is the image of
+  `V`.
+* `TauCeti.RamifiedWittVector.verschiebung_verschiebungInv`,
+  `TauCeti.RamifiedWittVector.verschiebungInv_verschiebung`: `V` and `V⁻¹` are inverse.
+* `TauCeti.RamifiedWittVector.verschiebung_mul_verschiebung`: `V y * V z = π V (y z)`.
+* `TauCeti.RamifiedWittVector.verschiebung_pow_mul_frobenius_pow`,
+  `TauCeti.RamifiedWittVector.frobenius_pow_verschiebung_pow`: the `n`-fold projection formula
+  `Vⁿ (u * Fⁿ y) = Vⁿ u * y` and `Fⁿ Vⁿ = πⁿ`.
+* `TauCeti.RamifiedWittVector.verschiebung_pow_mul_verschiebung_pow`,
+  `TauCeti.RamifiedWittVector.verschiebung_pow_pow_succ`: the `n`-fold product formula
+  `Vⁿ x * Vⁿ y = πⁿ Vⁿ (x y)` and the powers `(Vⁿ x) ^ (k + 1) = π ^ (n k) Vⁿ (x ^ (k + 1))`.
+* `TauCeti.RamifiedWittVector.coeff_succ_algebraMap_mul`: if `π` vanishes in `A`, then
+  `π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`.
+* `TauCeti.RamifiedWittVector.coeff_algebraMap_pow_mul`: if `π` maps to `0` in `A`, the
+  coordinates of `π ^ n * x`.
+* `TauCeti.RamifiedWittVector.algebraMap_pow_dvd_iff` and
+  `TauCeti.RamifiedWittVector.algebraMap_pow_dvd_sub_iff`: divisibility by `π ^ n` and congruence
+  modulo `π ^ n` in coordinates, for a perfect `𝔽_q`-algebra `A`.
+* `TauCeti.RamifiedWittVector.algebraMap_mul_eq_zero_iff`: if `A` is reduced, then `W_π(A)` has no
+  `π`-torsion.
+* `TauCeti.RamifiedWittVector.algebraMap_dvd_iff_coeff_zero_eq_zero`: if `π` maps to `0` in `A`
+  and every element of `A` is a `q`-th power, then `π ∣ x` exactly when `x_0 = 0`.
 * `TauCeti.RamifiedWittVector.ringEquivWittVector_verschiebung`: for `π = q = p` the Verschiebung is
   Mathlib's `p`-typical `WittVector.verschiebung`.
-
 * `TauCeti.RamifiedWittVector.existsUnique_verschiebung_expansion`: every section of the zeroth
   coordinate gives a unique expansion in powers of `V`.
 * `TauCeti.RamifiedWittVector.pow_dvd_iff_truncate_eq_zero`: over residue algebras with surjective
@@ -56,6 +91,9 @@ onto `A`. There `π` is a nonzerodivisor, so the ghost map is injective.
   `Mathlib.RingTheory.WittVector.Identities`, the `p`-typical case, whose names this file follows.
   The coordinate formulas for powers follow `WittVector.iterate_verschiebung_coeff` and
   `WittVector.iterate_verschiebung_coeff_eq_zero`.
+* J. Jiang, `Mathlib.RingTheory.WittVector.Complete`, whose
+  `WittVector.mem_span_p_pow_iff_le_coeff_eq_zero` is the `p`-typical case of
+  `algebraMap_pow_dvd_iff`.
 -/
 
 public section
@@ -191,6 +229,91 @@ theorem verschiebung_frobenius (hπ : algebraMap O A π = 0) (x : W A) :
     simp [coeff_frobenius_of_algebraMap_eq_zero hπ, -frobenius_verschiebung,
       (Nat.card_pos (α := ResidueField O)).ne']
 
+section VerschiebungIdeal
+
+variable (π A) in
+/-- The ideal `I_π(A) = V W_π(A)` of ramified Witt vectors whose zeroth coordinate vanishes, the
+kernel of the zeroth ghost component `w_0 : W_π(A) → A`. -/
+noncomputable def verschiebungIdeal : Ideal (W A) :=
+  RingHom.ker (ghostComponent (π := π) (A := A) 0 : W A →+* A)
+
+/-- `I_π(A)` is the kernel of the zeroth ghost component `w_0 : W_π(A) → A`. -/
+theorem ker_ghostComponent_zero :
+    RingHom.ker (ghostComponent (π := π) (A := A) 0 : W A →+* A) = verschiebungIdeal π A :=
+  (rfl)
+
+@[simp]
+theorem mem_verschiebungIdeal_iff {x : W A} : x ∈ verschiebungIdeal π A ↔ x.coeff 0 = 0 := by
+  rw [← ker_ghostComponent_zero, RingHom.mem_ker, RingHom.coe_coe, ghostComponent_zero]
+
+/-- `I_π(A)` is the image of the Verschiebung. -/
+theorem mem_verschiebungIdeal_iff_exists_verschiebung {x : W A} :
+    x ∈ verschiebungIdeal π A ↔ ∃ y, verschiebung y = x :=
+  ⟨fun h ↦ ⟨_, verschiebung_mk_coeff_succ (mem_verschiebungIdeal_iff.mp h)⟩,
+    by rintro ⟨y, rfl⟩; simp⟩
+
+theorem verschiebung_mem_verschiebungIdeal (y : W A) : verschiebung y ∈ verschiebungIdeal π A :=
+  mem_verschiebungIdeal_iff_exists_verschiebung.mpr ⟨y, rfl⟩
+
+/-- Coefficient maps carry `I_π(A)` into `I_π(B)`. -/
+theorem map_mem_verschiebungIdeal (f : A →ₐ[O] B) {x : W A} (hx : x ∈ verschiebungIdeal π A) :
+    map f x ∈ verschiebungIdeal π B := by
+  simp_all
+
+/-- The **inverse of the Verschiebung** `V⁻¹ : I_π(A) → W_π(A)`,
+`(0, u_0, u_1, …) ↦ (u_0, u_1, …)`. It is semilinear over the Frobenius: by the projection
+formula, `V⁻¹ (y * x) = F y * V⁻¹ x`. -/
+noncomputable def verschiebungInv :
+    verschiebungIdeal π A →ₛₗ[((frobenius : W A →ₐ[O] W A) : W A →+* W A)] W A where
+  toFun x := mk fun n ↦ (x : W A).coeff (n + 1)
+  map_add' x y := verschiebung_injective <| by
+    rw [map_add, verschiebung_mk_coeff_succ (mem_verschiebungIdeal_iff.mp x.property),
+      verschiebung_mk_coeff_succ (mem_verschiebungIdeal_iff.mp y.property),
+      verschiebung_mk_coeff_succ (mem_verschiebungIdeal_iff.mp (x + y).property), Submodule.coe_add]
+  -- Semilinearity is the projection formula in coordinates.
+  map_smul' s x := by
+    ext n
+    rw [coeff_mk, Submodule.coe_smul, smul_eq_mul, mul_comm,
+      coeff_succ_mul_of_coeff_zero_eq_zero (mem_verschiebungIdeal_iff.mp x.property),
+      RingHom.coe_coe, smul_eq_mul, mul_comm]
+
+@[simp]
+theorem coeff_verschiebungInv (x : verschiebungIdeal π A) (n : ℕ) :
+    (verschiebungInv x).coeff n = (x : W A).coeff (n + 1) :=
+  (rfl)
+
+@[simp]
+theorem verschiebung_verschiebungInv (x : verschiebungIdeal π A) :
+    verschiebung (verschiebungInv x) = x :=
+  verschiebung_mk_coeff_succ (mem_verschiebungIdeal_iff.mp x.property)
+
+@[simp]
+theorem verschiebungInv_verschiebung (y : W A) :
+    verschiebungInv ⟨verschiebung y, verschiebung_mem_verschiebungIdeal y⟩ = y := by
+  ext n
+  simp
+
+/-- `V⁻¹ x` is the unique `y` with `V y = x`. -/
+theorem verschiebungInv_eq_iff {x : verschiebungIdeal π A} {y : W A} :
+    verschiebungInv x = y ↔ verschiebung y = x :=
+  ⟨fun h ↦ h ▸ verschiebung_verschiebungInv x,
+    fun h ↦ verschiebung_injective (h ▸ verschiebung_verschiebungInv x)⟩
+
+/-- The inverse of the Verschiebung is natural in the coefficient algebra. -/
+theorem map_verschiebungInv (f : A →ₐ[O] B) (x : verschiebungIdeal π A) :
+    map f (verschiebungInv x) =
+      verschiebungInv ⟨map f x, map_mem_verschiebungIdeal f x.property⟩ := by
+  ext n
+  simp
+
+/-- The product of two Verschiebungen: `V y * V z = π V (y z)`. -/
+theorem verschiebung_mul_verschiebung (y z : W A) :
+    verschiebung y * verschiebung z = algebraMap O (W A) π * verschiebung (y * z) := by
+  rw [← verschiebung_mul_frobenius, frobenius_verschiebung, mul_left_comm, ← Algebra.smul_def,
+    map_smul, Algebra.smul_def]
+
+end VerschiebungIdeal
+
 /-- The `n`-fold Verschiebung shifts each coordinate up by `n`. -/
 @[simp]
 theorem verschiebung_pow_coeff_add (n k : ℕ) (x : W A) :
@@ -271,6 +394,41 @@ theorem existsUnique_verschiebung_expansion (s : A → W A) (hs : ∀ a, (s a).c
     simpa only [coeff_truncate, Fin.val_last, verschiebung_pow_coeff_self, hs] using
       congrArg (fun z ↦ z.coeff (Fin.last n)) h
 
+/-- The `n`-fold projection formula `Vⁿ (u * Fⁿ y) = Vⁿ u * y`. -/
+theorem verschiebung_pow_mul_frobenius_pow (n : ℕ) (u y : W A) :
+    (verschiebung ^ n) (u * (frobenius ^ n) y) = (verschiebung ^ n) u * y := by
+  induction n generalizing y with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ' verschiebung, pow_succ frobenius, AlgHom.mul_apply, mul_apply_eq_comp, ih,
+      verschiebung_mul_frobenius, mul_apply_eq_comp]
+
+/-- The `n`-fold Frobenius after the `n`-fold Verschiebung is multiplication by `π ^ n`. -/
+theorem frobenius_pow_verschiebung_pow (n : ℕ) (x : W A) :
+    (frobenius ^ n) ((verschiebung ^ n) x) = algebraMap O (W A) π ^ n * x := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ frobenius, pow_succ' verschiebung, AlgHom.mul_apply, mul_apply_eq_comp,
+      frobenius_verschiebung, map_mul, AlgHom.commutes, ih, ← mul_assoc, ← pow_succ']
+
+/-- **The product of two iterated Verschiebungs**: `V ^ n x * V ^ n y = π ^ n V ^ n (x y)`. -/
+theorem verschiebung_pow_mul_verschiebung_pow (n : ℕ) (x y : W A) :
+    (verschiebung ^ n) x * (verschiebung ^ n) y =
+      algebraMap O (W A) π ^ n * (verschiebung ^ n) (x * y) := by
+  rw [← verschiebung_pow_mul_frobenius_pow, frobenius_pow_verschiebung_pow, mul_left_comm,
+    ← map_pow, ← Algebra.smul_def, ← Algebra.smul_def, map_smul]
+
+/-- **The powers of a Verschiebung**: `(V ^ n x) ^ (k + 1) = π ^ (n k) V ^ n (x ^ (k + 1))`. -/
+theorem verschiebung_pow_pow_succ (n k : ℕ) (x : W A) :
+    ((verschiebung ^ n) x) ^ (k + 1) =
+      algebraMap O (W A) π ^ (n * k) * (verschiebung ^ n) (x ^ (k + 1)) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, ih, mul_assoc, verschiebung_pow_mul_verschiebung_pow, ← pow_succ, ← mul_assoc,
+      ← pow_add, ← Nat.mul_succ]
+
 /-- The relation `V F = π` for matching powers on residue algebras. -/
 theorem verschiebung_pow_frobenius_pow (hπ : algebraMap O A π = 0) (n : ℕ) (x : W A) :
     (verschiebung ^ n) ((frobenius ^ n) x) = algebraMap O (W A) π ^ n * x := by
@@ -291,14 +449,68 @@ theorem pow_dvd_iff_truncate_eq_zero (hπ : algebraMap O A π = 0)
     rw [← verschiebung_pow_frobenius_pow hπ, truncate_verschiebung_pow]
   · rw [truncate_eq_zero_iff_exists_verschiebung_pow]
     rintro ⟨y, rfl⟩
-    have hs := hq.iterate n
-    rw [pow_iterate] at hs
-    choose b hb using fun i ↦ hs (y.coeff i)
-    have he : (frobenius ^ n) (mk b : W A) = y := by
-      ext i
-      rw [coeff_frobenius_pow_of_algebraMap_eq_zero hπ, coeff_mk]
-      exact hb i
-    exact ⟨mk b, by rw [← he, verschiebung_pow_frobenius_pow hπ]⟩
+    obtain ⟨z, rfl⟩ := (frobenius_surjective hπ hq).iterate n y
+    exact ⟨z, by rw [← verschiebung_pow_frobenius_pow hπ, AlgHom.coe_pow]⟩
+
+/-- If `π` maps to `0` in `A`, multiplication by `π` shifts the coordinates and raises them to
+their `q`-th powers: `π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`. The zeroth coordinate is
+`mul_coeff_zero`. -/
+theorem coeff_succ_algebraMap_mul (hπ : algebraMap O A π = 0) (x : W A) (n : ℕ) :
+    (algebraMap O (W A) π * x).coeff (n + 1) = x.coeff n ^ q := by
+  rw [← verschiebung_frobenius hπ, verschiebung_coeff_succ,
+    coeff_frobenius_of_algebraMap_eq_zero hπ]
+
+/-- When `π = 0` in `A`, multiplication by `π ^ n` shifts the coordinates by `n` and raises them
+to the power `q ^ n`. -/
+theorem coeff_algebraMap_pow_mul (hπ : algebraMap O A π = 0) (n : ℕ) (x : W A) (i : ℕ) :
+    (algebraMap O (W A) π ^ n * x).coeff i = if i < n then 0 else x.coeff (i - n) ^ q ^ n := by
+  rw [← verschiebung_pow_frobenius_pow hπ]
+  split_ifs with h
+  · exact verschiebung_pow_coeff_of_lt h _
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.mp h)
+    rw [verschiebung_pow_coeff_add, coeff_frobenius_pow_of_algebraMap_eq_zero hπ,
+      Nat.add_sub_cancel]
+
+/-- **The `π`-adic filtration of `W_π(A)`.** For a perfect `𝔽_q`-algebra `A`, a ramified Witt
+vector is divisible by `π ^ n` exactly when its first `n` coordinates vanish. -/
+theorem algebraMap_pow_dvd_iff [PerfectRing A (Nat.card (ResidueField O))]
+    (hπ : algebraMap O A π = 0) {x : W A} {n : ℕ} :
+    algebraMap O (W A) π ^ n ∣ x ↔ ∀ i < n, x.coeff i = 0 :=
+  (pow_dvd_iff_truncate_eq_zero hπ (powMulEquiv A q).surjective n x).trans (mem_ker_truncate x)
+
+/-- For a perfect `𝔽_q`-algebra `A`, two ramified Witt vectors are congruent modulo `π ^ n` exactly
+when their first `n` coordinates agree. -/
+theorem algebraMap_pow_dvd_sub_iff [PerfectRing A (Nat.card (ResidueField O))]
+    (hπ : algebraMap O A π = 0) {x y : W A} {n : ℕ} :
+    algebraMap O (W A) π ^ n ∣ x - y ↔ ∀ i < n, x.coeff i = y.coeff i := by
+  rw [algebraMap_pow_dvd_iff hπ, ← mem_ker_truncate, RingHom.sub_mem_ker_iff]
+  simp [TruncatedRamifiedWittVector.ext_iff, funext_iff, Fin.forall_iff]
+
+/-- If `A` is reduced, then `W_π(A)` has no `π`-torsion. -/
+@[simp]
+theorem algebraMap_mul_eq_zero_iff [IsReduced A] {x : W A} :
+    algebraMap O (W A) π * x = 0 ↔ x = 0 := by
+  refine ⟨fun h ↦ RamifiedWittVector.ext (funext fun n ↦ ?_), fun h ↦ by rw [h, mul_zero]⟩
+  rw [zero_coeff, ← isNilpotent_iff_eq_zero, nilpotent_iff_mem_prime]
+  intro P _
+  -- Modulo a prime ideal, `π` is zero or a nonzerodivisor.
+  let g : W A →ₐ[O] W (A ⧸ P) := map (Ideal.Quotient.mkₐ O P)
+  have hg : algebraMap O (W (A ⧸ P)) π * g x = 0 := by rw [← g.commutes, ← map_mul, h, map_zero]
+  suffices (g x).coeff n = 0 by
+    rwa [coeff_map, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at this
+  by_cases hπ : algebraMap O (A ⧸ P) π = 0
+  · refine eq_zero_of_pow_eq_zero (n := q) ?_
+    rw [← coeff_succ_algebraMap_mul hπ, hg, zero_coeff]
+  · have hreg : algebraMap O (W (A ⧸ P)) π ∈ nonZeroDivisors _ :=
+      algebraMap_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hπ)
+    rw [mem_nonZeroDivisors_iff_left.1 hreg _ hg, zero_coeff]
+
+/-- If `π` maps to `0` in `A` and every element of `A` is a `q`-th power, then `π` divides a
+ramified Witt vector exactly when its zeroth coordinate vanishes. -/
+theorem algebraMap_dvd_iff_coeff_zero_eq_zero (hπ : algebraMap O A π = 0)
+    (hA : Function.Surjective fun a : A ↦ a ^ q) {x : W A} :
+    algebraMap O (W A) π ∣ x ↔ x.coeff 0 = 0 := by
+  simpa using (pow_dvd_iff_truncate_eq_zero hπ hA 1 x).trans (mem_ker_truncate x)
 
 /-- For uniformizer `p` and residue cardinality `p`, the Verschiebung of ramified Witt vectors is
 Mathlib's `p`-typical Verschiebung under the coordinate comparison `ringEquivWittVector`. -/

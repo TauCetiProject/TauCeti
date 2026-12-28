@@ -237,12 +237,8 @@ which no process is a Pólya urn. -/
 theorem isPolyaUrn_iff_pathLaw_eq (ha : ∀ c, 0 < a c) (hX : ∀ i, Measurable (X i))
     (p₀ : StdSimplex ℝ≥0 ι) : IsPolyaUrn μ X a ↔ pathLaw μ X = polyaUrnLaw p₀ a := by
   refine ⟨fun h => h.pathLaw_eq p₀, fun h => ⟨ha, hX, fun n w => ?_⟩⟩
-  have hnonneg : 0 ≤ polyaWordProb a w := by
-    rw [polyaWordProb_def]
-    exact prod_nonneg fun i _ => div_nonneg (add_nonneg (ha _).le (Nat.cast_nonneg _))
-      (add_nonneg (sum_nonneg fun c _ => (ha c).le) (Nat.cast_nonneg _))
   rw [measureReal_def, ← pathLaw_setOf_forall_fin_eq fun i => (hX i).aemeasurable, h,
-    polyaUrnLaw_setOf_forall_fin_eq p₀ ha, ENNReal.toReal_ofReal hnonneg]
+    polyaUrnLaw_setOf_forall_fin_eq p₀ ha, ENNReal.toReal_ofReal (polyaWordProb_pos ha w).le]
 
 /-- **Pólya urns exist.** Under the Dirichlet mixture `polyaUrnLaw p₀ a` with positive weights
 `a`, the coordinate process on `ℕ → ι` is the draw sequence of a Pólya urn with weights `a`. -/

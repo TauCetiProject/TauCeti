@@ -6,8 +6,10 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
+public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 import TauCeti.RingTheory.Localization.Colon
 import TauCeti.RingTheory.Ideal.Colon
+import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
 import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 
@@ -18,6 +20,18 @@ The colon `(D : E)` is the largest quasi-coherent ideal sheaf whose product with
 contained in `D`. It exists without finiteness assumptions. If the section ideals of `E` are
 finitely generated, its section ideals on affine opens are the ordinary colon ideals.
 This construction is the ideal-sheaf form of subtraction of effective Cartier divisors.
+The colon by `I` of the ideal sheaf of a closed subset `W` is the ideal sheaf of the closure of
+`W \ V(I)` (`TopologicalSpace.Closeds.vanishingIdeal_colon`).
+
+The colon `(0 : I)` is the ideal sheaf residual to `I`. On a reduced scheme it is the ideal sheaf of
+the closure of the complement of `V(I)` (`Scheme.IdealSheafData.bot_colon`), and it intersects `I`
+in zero (`Scheme.IdealSheafData.bot_colon_inf_self`). On a reduced scheme, the ideal sheaf residual
+to that of a closed subset `Z` is the ideal sheaf of the closure of the complement of `Z`
+(`TopologicalSpace.Closeds.bot_colon_vanishingIdeal`), and the ideal sheaf residual to that of the
+closure of the complement of any subset `Z` is the ideal sheaf of the closure of the interior of `Z`
+(`Set.bot_colon_vanishingIdeal_closure_compl`). If `V(I) ⟶ X` is locally of finite presentation, the
+section ideals of `(0 : I)` on affine opens are the annihilators of those of `I`
+(`Scheme.IdealSheafData.ideal_bot_colon`).
 -/
 
 public section
@@ -153,6 +167,61 @@ theorem colon_mul (D E F : X.IdealSheafData) :
   simp only [le_colon_iff]
   rw [mul_assoc, mul_comm F E]
 
+/-- Taking the colon of `D` three times is the same as taking it once: `(D : (D : (D : J)))` is
+`(D : J)`. -/
+@[simp]
+theorem colon_colon_colon (D J : X.IdealSheafData) :
+    D.colon (D.colon (D.colon J)) = D.colon J := by
+  have gc : GaloisConnection (OrderDual.toDual ∘ D.colon) (D.colon ∘ OrderDual.ofDual) :=
+    fun E F ↦ by
+      rw [Function.comp_apply, Function.comp_apply, OrderDual.toDual_le, le_colon_iff,
+        le_colon_iff, mul_comm]
+  simpa only [Function.comp_apply, OrderDual.ofDual_toDual, OrderDual.toDual_inj] using
+    gc.l_u_l_eq_l J
+
+open TopologicalSpace in
+/-- On any scheme, the colon by an ideal sheaf `I` of the ideal sheaf of a closed subset `W` is the
+ideal sheaf of the closure of the set of points of `W` outside `V(I)`. -/
+theorem _root_.TopologicalSpace.Closeds.vanishingIdeal_colon (W : Closeds X)
+    (I : X.IdealSheafData) :
+    (vanishingIdeal W).colon I =
+      vanishingIdeal (Closeds.closure ((W : Set X) \ I.support)) := by
+  refine eq_of_forall_le_iff fun F ↦ ?_
+  simp only [le_colon_iff, ← le_support_iff_le_vanishingIdeal, support_mul, Closeds.closure_le]
+  simp only [Set.sdiff_subset_iff, ← Closeds.coe_sup, SetLike.coe_subset_coe, sup_comm]
+
+open TopologicalSpace in
+/-- On a reduced scheme, the ideal sheaf residual to an ideal sheaf `I` is the ideal sheaf of the
+closure of the complement of `V(I)`. -/
+theorem bot_colon [IsReduced X] (I : X.IdealSheafData) :
+    (⊥ : X.IdealSheafData).colon I = vanishingIdeal (Closeds.closure (I.support : Set X)ᶜ) := by
+  rw [← nilradical_eq_bot, ← vanishingIdeal_top, Closeds.vanishingIdeal_colon, Closeds.coe_top,
+    ← Set.compl_eq_univ_sdiff]
+
+/-- On a reduced scheme an ideal sheaf `J` and its residual `(0 : J)` intersect in zero, so that the
+scheme is the union of `V(J)` and the residual closed subscheme. -/
+@[simp]
+theorem bot_colon_inf_self [IsReduced X] (J : X.IdealSheafData) :
+    (⊥ : X.IdealSheafData).colon J ⊓ J = ⊥ :=
+  TauCeti.AlgebraicGeometry.inf_eq_bot_of_mul_eq_bot (le_bot_iff.mp (colon_mul_le ⊥ J))
+
+open TopologicalSpace in
+/-- **The residual of a closed subset of a reduced scheme.** On a reduced scheme, the ideal sheaf
+residual to that of a closed subset `Z` is the ideal sheaf of the closure of the complement
+of `Z`. -/
+theorem _root_.TopologicalSpace.Closeds.bot_colon_vanishingIdeal [IsReduced X] (Z : Closeds X) :
+    (⊥ : X.IdealSheafData).colon (vanishingIdeal Z) =
+      vanishingIdeal (Closeds.closure (Z : Set X)ᶜ) := by
+  rw [bot_colon, support_vanishingIdeal]
+
+open TopologicalSpace in
+/-- On a reduced scheme, the ideal sheaf residual to that of the closure of the complement of a
+subset `Z` is the ideal sheaf of the closure of the interior of `Z`. -/
+theorem _root_.Set.bot_colon_vanishingIdeal_closure_compl [IsReduced X] (Z : Set X) :
+    (⊥ : X.IdealSheafData).colon (vanishingIdeal (Closeds.closure Zᶜ)) =
+      vanishingIdeal (Closeds.closure (interior Z)) := by
+  rw [Closeds.bot_colon_vanishingIdeal, Closeds.coe_closure, ← interior_eq_compl_closure_compl]
+
 /-- Over an affine scheme, the ideal-sheaf equivalence preserves colon without any finite
 generation hypothesis. -/
 theorem equivOfIsAffine_colon [IsAffine X] (D E : X.IdealSheafData) :
@@ -185,6 +254,15 @@ theorem ideal_colon (D E : X.IdealSheafData) (hE : ∀ U, (E.ideal U).FG)
         rw [← D.map_ideal_basicOpen, ← E.map_ideal_basicOpen]
         exact IsLocalization.map_colon (Submonoid.powers f) _ _ _ (hE V) }
   exact congrArg (fun J : X.IdealSheafData ↦ J.ideal U) (ofIdeals_ideal I)
+
+/-- Let `I` be an ideal sheaf whose closed subscheme `V(I) ⟶ X` is locally of finite presentation,
+as is every ideal sheaf on a locally Noetherian scheme. Then the residual ideal sheaf `(0 : I)` is
+given on an affine open by the annihilator of the ideal of `I`. -/
+@[simp]
+theorem ideal_bot_colon (I : X.IdealSheafData) [LocallyOfFinitePresentation I.subschemeι]
+    (V : X.affineOpens) :
+    ((⊥ : X.IdealSheafData).colon I).ideal V = (I.ideal V).annihilator := by
+  rw [ideal_colon _ _ I.fg_ideal, ideal_bot, Pi.bot_apply, Submodule.bot_colon]
 
 /-- For a finite-type denominator, a regular principal factor cancels from a local colon
 computation. The remaining factor is an arbitrary ideal. -/

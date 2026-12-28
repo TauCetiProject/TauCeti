@@ -94,30 +94,16 @@ disc is empty. -/
 theorem ball_subset_continuousResolventSet (hS : S.IsFormalAdjoint S) {z : 𝕜}
     (hz : z ∈ S.continuousResolventSet) : ball z |RCLike.im z| ⊆ S.continuousResolventSet := by
   intro w hw
-  have him : RCLike.im z ≠ 0 := by
-    rintro h
-    simp [h] at hw
-  refine TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one hz ?_
-  calc ‖w - z‖ * ‖S.resolvent z‖ ≤ ‖w - z‖ * |RCLike.im z|⁻¹ := by
-        gcongr
-        exact hS.norm_resolvent_le hz him
-    _ < 1 := by
-        rwa [← dist_eq_norm, mul_inv_lt_iff₀ (abs_pos.mpr him), one_mul, ← mem_ball]
+  rw [mem_ball, dist_eq_norm] at hw
+  exact mem_continuousResolventSet_of_norm_sub_lt hz (hS.abs_im_mul_norm_le_norm_smul_sub z) hw
 
 /-- **The resolvent set of a symmetric operator is relatively closed off the real axis.** Every
 nonreal point of the closure of the resolvent set is a resolvent point. -/
 theorem closure_continuousResolventSet_inter_subset (hS : S.IsFormalAdjoint S) :
     _root_.closure S.continuousResolventSet ∩ {z | RCLike.im z ≠ 0} ⊆ S.continuousResolventSet := by
   rintro w ⟨hw, him⟩
-  have him' : 0 < |RCLike.im w| := abs_pos.mpr him
-  obtain ⟨z, hz, hwz⟩ := Metric.mem_closure_iff.mp hw (|RCLike.im w| / 2) (by positivity)
-  refine hS.ball_subset_continuousResolventSet hz (mem_ball.mpr ?_)
-  -- `|im w| ≤ |im z| + |im (w - z)| ≤ |im z| + dist w z`, and `dist w z < |im w| / 2`.
-  have him_sub : |RCLike.im w - RCLike.im z| ≤ dist w z := by
-    rw [dist_eq_norm, ← _root_.map_sub RCLike.im w z]
-    exact RCLike.abs_im_le_norm _
-  have := abs_sub_abs_le_abs_sub (RCLike.im w) (RCLike.im z)
-  linarith
+  exact mem_continuousResolventSet_of_mem_closure (abs_pos.mpr him)
+    (hS.abs_im_mul_norm_le_norm_smul_sub w) hw
 
 /-- **Resolvent alternative on connected sets.** A preconnected set of nonreal scalars is either
 contained in the resolvent set of a symmetric operator or disjoint from it. -/
@@ -126,8 +112,8 @@ theorem subset_continuousResolventSet_or_disjoint (hS : S.IsFormalAdjoint S) {s 
     s ⊆ S.continuousResolventSet ∨ Disjoint s S.continuousResolventSet := by
   rcases (s ∩ S.continuousResolventSet).eq_empty_or_nonempty with h | h
   · exact Or.inr (disjoint_iff_inter_eq_empty.mpr h)
-  · exact Or.inl (hs.subset_of_closure_inter_subset S.isOpen_continuousResolventSet h
-      fun z hz ↦ hS.closure_continuousResolventSet_inter_subset ⟨hz.1, him z hz.2⟩)
+  · exact Or.inl (hs.subset_continuousResolventSet (fun z hz ↦
+      ⟨_, abs_pos.mpr (him z hz), hS.abs_im_mul_norm_le_norm_smul_sub z⟩) h)
 
 /-- A resolvent point in a preconnected set of nonreal scalars puts the whole set in the
 resolvent set of a symmetric operator. -/

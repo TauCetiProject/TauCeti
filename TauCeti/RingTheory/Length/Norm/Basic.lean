@@ -10,8 +10,13 @@ public import TauCeti.RingTheory.Length.Determinant
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Algebra.GroupWithZero.Indicator
 import Mathlib.Data.ENat.BigOperators
+import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.Algebra.Module.Torsion.Localization
+import TauCeti.RingTheory.Artinian.Torsion
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 import TauCeti.RingTheory.Localization.FiniteDimensional
+import TauCeti.RingTheory.Norm.NonZeroDivisors
+import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.RingTheory.OrderOfVanishing.Basic
 
 /-!
@@ -46,6 +51,8 @@ When `B` is free over `A`, the norm `N_{B/A}(b)` lies in `A` and the first step 
 `length_A (B ⧸ bB) = ord_A N_{B/A}(b)` directly in `A`
 (`TauCeti.length_quotient_span_singleton_eq_ord_norm`), with no fraction fields and no
 hypothesis that `B` is a domain: `B ⧸ bB` is the cokernel of a matrix of multiplication by `b`.
+In the complementary case `N_{B/A}(b) = 0`, over any non-field domain `A`, `B ⧸ bB` has infinite
+`A`-length (`TauCeti.length_quotient_span_singleton_eq_top_of_norm_eq_zero`).
 -/
 
 public section
@@ -104,13 +111,39 @@ theorem ordFrac_norm_eq_coe_of_length_eq {b : B} (hb : b ≠ 0) {n : ℕ}
 
 section Free
 
-variable {A B : Type*} [CommRing A] [IsDomain A] [IsNoetherianRing A] [Ring.KrullDimLE 1 A]
+variable {A B : Type*} [CommRing A] [IsDomain A]
   [CommRing B] [Algebra A B] [Module.Free A B] [Module.Finite A B]
+
+open scoped TensorProduct in
+/-- For a finite free algebra `B` over a domain `A` that is not a field, if `N_{B/A}(b) = 0` then
+`B ⧸ bB` has infinite `A`-length. -/
+theorem length_quotient_span_singleton_eq_top_of_norm_eq_zero (hA : ¬ IsField A) {b : B}
+    (hb : Algebra.norm A b = 0) :
+    Module.length A (B ⧸ Ideal.span {b}) = ⊤ := by
+  let K := FractionRing A
+  -- `K ⊗[A] (B ⧸ (b))` is nontrivial because `1 ⊗ b` has norm `0` in `K ⊗[A] B`, so it is not a
+  -- unit; thus `B ⧸ (b)` is not `A`-torsion.
+  have hnot_tors : ¬ Module.IsTorsion A (B ⧸ Ideal.span {b}) := by
+    rw [Module.isTorsion_iff_subsingleton_tensorProduct (K := K), not_subsingleton_iff_nontrivial]
+    let e := Algebra.TensorProduct.tensorQuotientEquiv (R := A) K B K (Ideal.span {b})
+    rw [e.toEquiv.nontrivial_congr, Submodule.Quotient.nontrivial_iff, ne_eq, Ideal.map_span,
+      Set.image_singleton, Ideal.span_singleton_eq_top]
+    intro hu
+    have hdet : IsUnit (Algebra.norm K ((1 : K) ⊗ₜ[A] b)) :=
+      (Algebra.isUnit_norm_iff (R := K)).mpr hu
+    rw [TauCeti.Algebra.norm_baseChange_tmul, hb, map_zero] at hdet
+    exact not_isUnit_zero hdet
+  -- Over a non-field domain, a module of finite length is Artinian and therefore torsion.
+  by_contra hne
+  have : IsArtinian A (B ⧸ Ideal.span {b}) :=
+    (isFiniteLength_iff_isNoetherian_isArtinian.mp (Module.length_ne_top_iff.mp hne)).2
+  exact hnot_tors (Module.isTorsion_of_isArtinian hA)
 
 /-- **The length of `B ⧸ bB` is the order of the norm**, for a finite free algebra `B` over a
 Noetherian domain `A` of dimension at most one: `B ⧸ bB` is the cokernel of multiplication by `b`,
 whose determinant is `N_{B/A}(b)`. -/
-theorem length_quotient_span_singleton_eq_ord_norm {b : B} (hb : Algebra.norm A b ≠ 0) :
+theorem length_quotient_span_singleton_eq_ord_norm [IsNoetherianRing A] [Ring.KrullDimLE 1 A]
+    {b : B} (hb : Algebra.norm A b ≠ 0) :
     Module.length A (B ⧸ Ideal.span {b}) = Ring.ord A (Algebra.norm A b) := by
   classical
   let e := Module.Free.chooseBasis A B

@@ -33,6 +33,9 @@ other indices (`Matrix.charpoly_eq_X_sub_C_mul_charpoly_toBlock`), and a matrix 
 ring with irreducible characteristic polynomial has a nonzero entry across every nontrivial
 bipartition of its index set (`Matrix.exists_ne_zero_of_irreducible_charpoly`).
 
+For the partition of the indices into singletons, the diagonal block at `a` is the `1 × 1` matrix
+`M a a`, with characteristic polynomial `X - M a a` (`Matrix.charpoly_toSquareBlock_id`).
+
 For a constant block map, the only diagonal block is the whole matrix, up to reindexing along
 `{i // a = a} ≃ n`, so it has the same characteristic polynomial
 (`Matrix.charpoly_toSquareBlock_const`).
@@ -119,6 +122,13 @@ theorem twoBlockTriangular_charpoly (M : Matrix n n R) (p : n → Prop) [Decidab
   congr 1 <;> rw [charpoly] <;> congr 1 <;> ext <;>
     simp [charmatrix_apply, diagonal_apply, Subtype.ext_iff]
 
+/-- For the partition of the indices into singletons, the diagonal block of `M` at `a` is the
+`1 × 1` matrix `M a a`, with characteristic polynomial `X - M a a`. -/
+@[simp]
+theorem charpoly_toSquareBlock_id (M : Matrix n n R) (a : n) :
+    (M.toSquareBlock id a).charpoly = X - C (M a a) := by
+  rw [charpoly, charmatrix_toSquareBlock, det_toSquareBlock_id, charmatrix_apply_eq]
+
 /-- If the column `i` of `M` vanishes off the diagonal, the characteristic polynomial of `M` is
 `X - M i i` times that of the square block of `M` on the indices other than `i`. -/
 theorem charpoly_eq_X_sub_C_mul_charpoly_toBlock {M : Matrix n n R} {i : n}
@@ -127,8 +137,7 @@ theorem charpoly_eq_X_sub_C_mul_charpoly_toBlock {M : Matrix n n R} {i : n}
   rw [twoBlockTriangular_charpoly M (· = i) fun r hr c hc ↦ hc ▸ hM r hr]
   congr 1
   -- The block on `i` alone is the square block of `id` at `i`.
-  change (M.toSquareBlock id i).charpoly = _
-  rw [charpoly, charmatrix_toSquareBlock, det_toSquareBlock_id, charmatrix_apply_eq]
+  exact charpoly_toSquareBlock_id M i
 
 /-- If column `i` of a matrix vanishes off the diagonal, its characteristic roots consist of
 the diagonal entry `M i i` and the roots of the square block omitting `i`, with multiplicity. -/
@@ -175,7 +184,7 @@ theorem charpoly_eq_prod_toSquareBlock {n α : Type*} [Fintype n] [DecidableEq n
     [DecidableEq α] (M : Matrix n n R) {b : n → α} (h : ∀ i j, b i ≠ b j → M i j = 0) :
     M.charpoly = ∏ a, (M.toSquareBlock b a).charpoly := by
   rw [← charpoly_blockDiagonal', ← charpoly_reindex (Equiv.sigmaFiberEquiv b),
-    reindex_blockDiagonal'_toSquareBlock M h]
+    reindex_blockDiagonal'_toBlock_eq_iff.2 h]
 
 section BlockTriangular
 

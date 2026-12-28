@@ -7,8 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.Analysis.OptimalControl.Basic
+import Mathlib.Analysis.ODE.PicardLindelof
 import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.ODE.NonlinearCaratheodory.Basic
+import TauCeti.Analysis.ODE.ScalarLinear
 import TauCeti.MeasureTheory.Integral.CompactControl
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
@@ -40,13 +42,16 @@ Every trajectory, as an indefinite integral of its integrable velocity, is absol
   `‖y s - y' s‖ ≤ e^(K (s - t)) ‖x - x'‖` for two admissible pairs with the same control;
   `TauCeti.ControlProblem.IsAdmissiblePair.norm_sub_le_exp_mul_of_ae_eq`: more generally, on
   `[t, τ]` when the controls agree almost everywhere on `(t, τ]`.
+* `TauCeti.ControlProblem.IsAdmissiblePair.sub_eq_exp_smul_of_f_eq`: for dynamics
+  `f(x, u) = a x + h(u)`, affine in the state, the exact difference
+  `y s - y' s = e^(a (s - t)) (x - x')` of two admissible pairs with the same control.
 * `TauCeti.ControlProblem.IsAdmissiblePair.norm_sub_le_mul`: if `‖f‖ ≤ M` on `ℝⁿ × U`, then
   `‖y s - x‖ ≤ M (s - t)`.
 * `TauCeti.ControlProblem.IsAdmissiblePair.absolutelyContinuousOnInterval` and
   `TauCeti.ControlProblem.IsAdmissiblePair.ae_hasDerivAt`: a trajectory is absolutely continuous on
   `[t, T]`, with derivative `f(y s, α s)` at almost every `s ∈ (t, T)`.
 
-Neither estimate, nor uniqueness, uses compactness of `U` or a growth bound.
+None of the estimates, nor uniqueness, uses compactness of `U` or a growth bound.
 
 ## Provenance
 
@@ -139,6 +144,32 @@ theorem norm_sub_le_exp_mul (hK : ∀ u ∈ P.U, LipschitzWith K (fun x ↦ P.f 
     (h : P.IsAdmissiblePair t x α y) (h' : P.IsAdmissiblePair t x' α y') {s : ℝ}
     (hs : s ∈ Icc t P.T) : ‖y s - y' s‖ ≤ exp (K * (s - t)) * ‖x - x'‖ :=
   h.norm_sub_le_exp_mul_of_ae_eq hK h' le_rfl .rfl hs
+
+/-- For dynamics `f(x, u) = a x + h(u)` on `ℝⁿ × U`, affine in the state, two admissible pairs with
+the same control from `(t, x)` and `(t, x')` satisfy `y s - y' s = e^(a (s - t)) (x - x')` on
+`[t, T]`. -/
+theorem sub_eq_exp_smul_of_f_eq {a : ℝ}
+    {h : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin n)}
+    (hf : ∀ x, ∀ u ∈ P.U, P.f x u = a • x + h u)
+    (hy : P.IsAdmissiblePair t x α y) (hy' : P.IsAdmissiblePair t x' α y') {s : ℝ}
+    (hs : s ∈ Icc t P.T) : y s - y' s = exp (a * (s - t)) • (x - x') := by
+  have ht : t ∈ Icc t P.T := ⟨le_rfl, hs.1.trans hs.2⟩
+  have hsub : Icc t s ⊆ Icc t P.T := Icc_subset_Icc_right hs.2
+  -- The difference `z = y - y'` solves the integral equation of `z' = a z` from `(t, x - x')`.
+  have heq (r : ℝ) (hr : r ∈ Icc t s) :
+      y r - y' r = ODE.picard (fun _ z ↦ a • z) t (x - x') (fun ρ ↦ y ρ - y' ρ) r := by
+    rw [ODE.picard_apply, hy.eq_integral r (hsub hr), hy'.eq_integral r (hsub hr),
+      add_sub_add_comm, ← intervalIntegral.integral_sub (hy.intervalIntegrable_f ht (hsub hr))
+        (hy'.intervalIntegrable_f ht (hsub hr))]
+    refine congrArg _ (intervalIntegral.integral_congr fun ρ _ ↦ ?_)
+    simp only [hf _ _ (hy.mem ρ), smul_sub, add_sub_add_right_eq_sub]
+  have hderiv : ∀ r ∈ uIcc t s,
+      HasDerivWithinAt (fun ρ ↦ y ρ - y' ρ) (a • (y r - y' r)) (uIcc t s) r := by
+    rw [uIcc_of_le hs.1]
+    exact fun r hr ↦ (ODE.hasDerivWithinAt_picard_Icc (f := fun _ z ↦ a • z) (u := univ)
+      ⟨le_rfl, hs.1⟩ (by fun_prop) ((hy.continuousOn.sub hy'.continuousOn).mono hsub)
+      (fun _ _ ↦ mem_univ _) (x - x') hr).congr_of_mem heq hr
+  rw [eq_exp_smul_of_hasDerivWithinAt_smul hderiv, hy.apply_initial ht.2, hy'.apply_initial ht.2]
 
 /-- If `‖f(x, u)‖ ≤ M` for all `x` and `u ∈ U`, an admissible pair from `(t, x)` satisfies
 `‖y s - x‖ ≤ M (s - t)` on `[t, T]`. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.BaseChange
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.BaseChange.Basic
 public import Mathlib.CategoryTheory.Subfunctor.Image
 
 import TauCeti.CategoryTheory.Subfunctor.Pullback

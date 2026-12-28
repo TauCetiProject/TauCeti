@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Pi
@@ -73,6 +74,8 @@ equivalence and is compatible with identities, composition and inverses.
 * `TensorProduct.piScalarRight_symm_algebraMap_comp`: conversely, `algebraMap R N ∘ v`
   corresponds to the pure tensor `1 ⊗ v`.
 * `TensorProduct.piScalarRight_rTensor`: `piScalarRight` is natural in the module.
+* `TensorProduct.piScalarRight_baseChange_mulLeft`: on `ι → A`, the base change of the diagonal
+  endomorphism of `ι → R` with entries `c` is multiplication by `algebraMap R A ∘ c`.
 * `TensorProduct.one_tmul_single_ne_zero`: the basis vector `1 ⊗ eᵢ` of `A ⊗[R] (ι → R)` is
   nonzero over a nontrivial `A`.
 * `TensorProduct.piRight_comp_baseChange_ofBlocks`: under `TensorProduct.piRight`, the base change
@@ -312,6 +315,16 @@ theorem piScalarRight_rTensor (S : Type*) {S' N N' : Type*} [CommSemiring S] [Al
   induction x using TensorProduct.inductionOn with
   | tmul a f => ext i; simp
   | add x y hx hy => ext i; simp only [map_add, hx, hy, Pi.add_apply, Function.comp_apply]
+
+/-- **Base change of a diagonal endomorphism.** Read on `ι → A`, the base change of the
+multiplication by a vector `c : ι → R` is the multiplication by `c` with coordinates mapped into
+`A`. -/
+theorem piScalarRight_baseChange_mulLeft (c : ι → R) (x : A ⊗[R] (ι → R)) :
+    piScalarRight R A A ι ((LinearMap.mulLeft R c).baseChange A x) =
+      (algebraMap R A ∘ c) * piScalarRight R A A ι x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a v => ext i; simp [_root_.Algebra.smul_def, mul_assoc]
+  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, mul_add]
 
 omit [Fintype ι] in
 /-- The basis vector `1 ⊗ eᵢ` of `A ⊗[R] (ι → R)` is nonzero over a nontrivial `A`. -/
