@@ -14,9 +14,9 @@ public import Mathlib.Algebra.Ring.Aut
 homomorphisms into a monoid homomorphism. Its range gives a finite quotient of the
 automorphism group whenever there are finitely many ring homomorphisms. The lemmas
 `RingAut.coe_mul_comp`, `RingAut.coe_one_comp` and `RingAut.coe_inv_comp_eq_iff` describe the
-postcomposition action itself. They rest on `RingAut.toRingHom_one` and `RingAut.toRingHom_mul`:
-as ring homomorphisms, the identity automorphism is `RingHom.id` and a product of automorphisms is
-the composite.
+postcomposition action itself. Separately, `RingAut.toRingHom_one` and `RingAut.toRingHom_mul`
+identify the identity automorphism with `RingHom.id` and a product `σ * τ` of automorphisms with
+the composite, as ring homomorphisms.
 -/
 
 public section

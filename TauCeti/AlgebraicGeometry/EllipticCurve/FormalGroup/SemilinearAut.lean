@@ -113,12 +113,6 @@ section Galois
 
 variable {K : Type*} [Field K] (W : WeierstrassCurve K) {L : Type*} [Field L] [Algebra K L]
 
-/-- `MulSemiringAction.toRingAut` sends `σ ∈ Gal(L/K)` to `σ` itself, viewed as a ring
-automorphism. -/
-private lemma coe_toRingAut (σ : Gal(L/K)) :
-    ((MulSemiringAction.toRingAut Gal(L/K) L σ : RingAut L) : L →+* L) = (σ : L →+* L) :=
-  RingHom.ext fun x ↦ AlgEquiv.smul_def σ x
-
 /-- The coordinate change induced by an automorphism of `W` over `L` commutes with the Galois
 action on coefficients. -/
 theorem autGroupToFormalCoordinate_autCoeffEquiv_symm_smul (σ : Gal(L/K)) (α : W.AutCoeff L) :
@@ -144,11 +138,14 @@ def semilinearAutToFormalGroupSemilinearAutGroup :
     (MulSemiringAction.toRingAut Gal(L/K) L) fun σ ↦ MonoidHom.ext fun α ↦ by
       simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
         MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
-        FormalCoordinate.mapRingAut_apply, coe_toRingAut,
+        FormalCoordinate.mapRingAut_apply, MulSemiringAction.toRingAut_apply,
+        MulSemiringAction.toRingEquiv_algEquiv, AlgEquiv.toRingEquiv_toRingHom,
         autGroupToFormalCoordinate_autCoeffEquiv_symm_smul]).codRestrict _
     fun g ↦ FormalGroup.mem_semilinearAutGroup_iff.mpr <| by
-      rw [SemidirectProduct.map_right, coe_toRingAut, ← AlgEquiv.toAlgHom_toRingHom,
-        map_formalGroup_baseChange]
+      rw [SemidirectProduct.map_left, SemidirectProduct.map_right, MonoidHom.comp_apply,
+        MulEquiv.coe_toMonoidHom, MulSemiringAction.toRingAut_apply,
+        MulSemiringAction.toRingEquiv_algEquiv, AlgEquiv.toRingEquiv_toRingHom,
+        ← AlgEquiv.toAlgHom_toRingHom, map_formalGroup_baseChange]
       exact autGroupToFormalCoordinate_smul_formalGroup _ _
 
 @[simp]
@@ -171,7 +168,8 @@ theorem semilinearAutToFormalGroupSemilinearAutGroup_injective :
   have hl := congrArg (fun x ↦ x.val.left) hgh
   have hr := congrArg (fun x ↦ ((x.val.right : RingAut L) : L →+* L)) hgh
   simp only [semilinearAutToFormalGroupSemilinearAutGroup_apply_left,
-    semilinearAutToFormalGroupSemilinearAutGroup_apply_right, coe_toRingAut] at hl hr
+    semilinearAutToFormalGroupSemilinearAutGroup_apply_right, MulSemiringAction.toRingAut_apply,
+    MulSemiringAction.toRingEquiv_algEquiv, AlgEquiv.toRingEquiv_toRingHom] at hl hr
   exact SemidirectProduct.ext ((W.autCoeffEquiv L).symm.injective
     ((W.baseChange L).autGroupToFormalCoordinate_injective hl))
     (AlgEquiv.ext (RingHom.congr_fun hr))
