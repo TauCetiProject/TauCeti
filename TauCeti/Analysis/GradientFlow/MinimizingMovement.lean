@@ -521,8 +521,9 @@ no role.
 
 The condition on the initial energies is weaker than that of Ambrosio–Gigli–Savaré, who ask that
 `φ (U k 0)` converge to `φ x₀`. Here they are only bounded, so the energy of `u` just after time `0`
-can exceed `φ x₀`. On the other hand, the time steps `τ k` here are uniform, while they also allow
-nonuniform partitions. -/
+can exceed `φ x₀`. Two other conditions here are stronger. The initial points `U k 0` tend to
+`x₀` for the metric, while they ask only that `d(U k 0, x₀)` stay bounded and that `U k 0 ⇀ x₀`.
+The time steps `τ k` are uniform, while they also allow nonuniform partitions. -/
 def IsGeneralizedMinimizingMovement (l : X → Filter X) (φ : X → EReal) (x₀ : X) (u : ℝ → X) :
     Prop :=
   ∃ (τ : ℕ → ℝ≥0) (U : ℕ → ℕ → X), (∀ k, 0 < τ k) ∧ Tendsto τ atTop (𝓝 0) ∧
