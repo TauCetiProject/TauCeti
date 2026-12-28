@@ -32,7 +32,7 @@ theorem sum_weight_mul_eq_weight_mapRange {α β R : Type*} [CommSemiring R] (u 
   simp only [weight_apply, sum_mul, smul_eq_mul]
   rw [sum_curry_index _ (fun i a k ↦ k * w a * u i),
     ← sum_uncurry_index' _ (fun a i k ↦ k * u i * w a), Finsupp.domCongr_apply,
-    equivMapDomain_eq_mapDomain, sum_mapDomain_index_inj (Equiv.injective _)]
+    sum_equivMapDomain]
   exact sum_congr fun p _ ↦ mul_right_comm _ _ _
 
 end Finsupp

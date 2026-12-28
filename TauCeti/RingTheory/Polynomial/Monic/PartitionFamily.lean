@@ -30,6 +30,8 @@ for `q`: for infinite `F` and `n ≠ 0` there are infinitely many functions, and
 
 * `TauCeti.Polynomial.finite_monicIrreducible_partitionFamily`: over a finite field there are
   finitely many such `Φ`.
+* `TauCeti.Polynomial.infinite_monicIrreducible_partitionFamily`: over an infinite field there are
+  infinitely many such `Φ` when `n ≠ 0`.
 * `TauCeti.Polynomial.natCard_monicIrreducible_partitionFamily`: they number `∑ μ, q ^ ℓ(μ)`.
 * `TauCeti.Polynomial.mk_natCard_monicIrreducible_partitionFamily`: their generating function is
   `Nat.Partition.partCountGenFun q`.
@@ -63,9 +65,10 @@ theorem finite_monicIrreducible_partitionFamily [Finite F] (n : ℕ) :
   finite_partitionFamily (fun f ↦ f.property.2.natDegree_pos.ne') n
     (finite_monicIrreducible_natDegree_le F n)
 
-/-- Over an infinite field, the functions with the partition `(n)` at a single `X - C a` already
-form an infinite set. -/
-private theorem infinite_monicIrreducible_partitionFamily [Infinite F] {n : ℕ} (hn : n ≠ 0) :
+/-- Over an infinite field and for `n ≠ 0`, there are infinitely many functions `Φ` from the monic
+irreducible polynomials to partitions, nonempty at finitely many `f`, with `∑ f, |Φ f| * deg f = n`:
+those with the partition `(n)` at a single `X - C a` already form an infinite set. -/
+theorem infinite_monicIrreducible_partitionFamily [Infinite F] {n : ℕ} (hn : n ≠ 0) :
     Infinite {Φ : MonicIrreducible F → Σ m, Nat.Partition m //
       {f | (Φ f).1 ≠ 0}.Finite ∧ ∑ᶠ f, (Φ f).1 * f.val.natDegree = n} := by
   classical

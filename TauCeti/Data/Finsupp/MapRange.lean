@@ -49,26 +49,20 @@ theorem mapRange_surjective_iff {f : M → N} (hf : f 0 = 0) :
 
 end Nonempty
 
-private theorem apply_coe_mapRange_fiber {f : M → N} {hf : f 0 = 0} {d : α →₀ N}
-    (c : {c : α →₀ M // c.mapRange f hf = d}) (a : α) : f (c.val a) = d a := by
-  simpa using DFunLike.congr_fun c.property a
-
 /-- If `f` vanishes only at `0`, a finitely supported function `c` with `mapRange f c = d` is a
 choice of a preimage of `d a` under `f` for each `a` in the support of `d`. -/
 noncomputable def mapRangeFiberEquiv {f : M → N} (hf : ∀ x, f x = 0 ↔ x = 0) (d : α →₀ N) :
     {c : α →₀ M // c.mapRange f ((hf 0).2 rfl) = d} ≃ ((a : d.support) → {x // f x = d a}) where
-  toFun c a := ⟨c.val a, apply_coe_mapRange_fiber c a⟩
+  toFun c a := ⟨c.val a, DFunLike.congr_fun c.property a.val⟩
   invFun x := ⟨indicator d.support fun a h ↦ (x ⟨a, h⟩).val, by
     ext a
     by_cases h : a ∈ d.support
     · rw [mapRange_apply, indicator_of_mem h, (x ⟨a, h⟩).property]
     · rw [mapRange_apply, indicator_of_notMem h, (hf 0).2 rfl, notMem_support_iff.1 h]⟩
   left_inv c := by
-    ext a
-    by_cases h : a ∈ d.support
-    · exact indicator_of_mem h _
-    · exact (indicator_of_notMem h _).trans
-        ((hf _).1 ((apply_coe_mapRange_fiber c a).trans (notMem_support_iff.1 h))).symm
+    have h : c.val.support = d.support :=
+      (support_mapRange_eq _ c.val fun x ↦ (hf x).1).symm.trans (congrArg support c.property)
+    exact Subtype.ext ((eq_indicator_self_iff _).2 h.subset).symm
   right_inv x := by
     ext a
     exact indicator_of_mem a.property _
