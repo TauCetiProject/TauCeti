@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.ParallelTransport
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Characterization
@@ -76,12 +77,6 @@ namespace TauCeti.HolderSection
 
 open CovariantDerivative
 
-/-- The constant by which a prescribed `ε` is divided absorbs a factor `C`. -/
-private lemma mul_div_two_mul_add_one_le {C ε : ℝ} (hC : 0 ≤ C) (hε : 0 < ε) :
-    C * (ε / (2 * (C + 1))) ≤ ε / 2 := by
-  rw [mul_div_assoc', div_le_div_iff₀ (by positivity) two_pos]
-  nlinarith
-
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
@@ -121,7 +116,7 @@ theorem mem_littleHolder_zero_iff_forall_exists_hasParallelIncrementLE
       (hL.trans (ENNReal.ofReal_le_ofReal (min_le_right _ _))))
     set ℓ := (pathELength 𝓘(ℝ, E) γ 0 1).toReal
     have hpow : 0 ≤ ℓ ^ (α : ℝ) := Real.rpow_nonneg ENNReal.toReal_nonneg _
-    have := mul_div_two_mul_add_one_le C.coe_nonneg hε
+    have := mul_le_half_of_le_div C.coe_nonneg hε.le le_rfl
     nlinarith [mul_le_mul_of_nonneg_right this hpow]
   · intro hw i ε hε
     obtain ⟨C, hC⟩ := A.exists_forall_norm_coord_sub_le_of_hasParallelIncrementLE cov
@@ -135,7 +130,7 @@ theorem mem_littleHolder_zero_iff_forall_exists_hasParallelIncrementLE
     have hpow : 0 ≤ dist y z ^ (α : ℝ) := Real.rpow_nonneg dist_nonneg _
     have hw : dist y z * ‖A.coord i (toSection w) y‖ ≤ dist y z * ‖w‖ :=
       mul_le_mul_of_nonneg_left (norm_coord_toSection_le w i ⟨y, hy⟩) dist_nonneg
-    have := mul_div_two_mul_add_one_le C.coe_nonneg hε
+    have := mul_le_half_of_le_div C.coe_nonneg hε.le le_rfl
     nlinarith [mul_le_mul_of_nonneg_right this hpow, mul_le_mul_of_nonneg_left hw C.coe_nonneg]
 
 /-- The case of an atlas with convex chart images of

@@ -17,8 +17,8 @@ negative-definite plumbing. The completed lattice complex on characteristic cove
 (`TauCeti.PlumbingGraph.completedCovectorDifferential`) has as chains the arbitrary functions
 `c : [K, E] ↦ c [K, E] ∈ 𝔽₂⟦U⟧`, the direct product of copies of `𝔽₂⟦U⟧` over the generators. The
 monomial `U ^ j [K, E]` has the rational absolute grading
-`gr(U ^ j [K, E]) = 2 g(K, E) + |E| + (K² + |V|) / 4 - 2 j`
-(`TauCeti.PlumbingGraph.covectorGrading`).
+`gr(U ^ j [K, E]) = 2 g(K, E) + |E| + (K² - 3 σ - 2 |V|) / 4 - 2 j`, where `V` is the vertex set
+and `σ` the signature of the intersection form (`TauCeti.PlumbingGraph.covectorGrading`).
 
 This file grades the completed complex by this absolute grading. Its homogeneous chains of degree
 `p` are the completed chains all of whose terms `U ^ j [K, E]` have grading `p`
@@ -70,10 +70,11 @@ homology and completed Heegaard Floer homology, which is graded for rational hom
 ## References
 
 * I. Zemke, *The equivalence of lattice and Heegaard Floer homology*,
-  [arXiv:2111.14962](https://arxiv.org/abs/2111.14962), §2.3 (the grading of the generators
-  `[K, E]` and the completed complex over `𝔽⟦U⟧`).
+  [arXiv:2111.14962](https://arxiv.org/abs/2111.14962), §2.3 (the completed complex over
+  `𝔽⟦U⟧`).
 * P. Ozsváth, A. Stipsicz and Z. Szabó, *A spectral sequence on lattice homology*,
-  [arXiv:1206.1654](https://arxiv.org/abs/1206.1654), §3 (the grading of `U ^ j [K, E]`).
+  [arXiv:1206.1654](https://arxiv.org/abs/1206.1654), §3, equation (3.4) (the
+  grading of `U ^ j [K, E]`).
 -/
 
 public section

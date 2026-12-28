@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.RingTheory.IntegralClosure.GoingDown
 public import TauCeti.AlgebraicGeometry.Morphisms.CodimensionOne.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
+import TauCeti.AlgebraicGeometry.AffineScheme.Height
 
 /-!
 # Codimension of points under integral morphisms to a normal scheme
@@ -73,13 +74,7 @@ every point. -/
     have h := IsAffineOpen.comap_primeIdealOf_appLE U hU (f ⁻¹ᵁ U) hV le_rfl hxU
     rw [Scheme.Hom.appLE_eq_app] at h
     exact congrArg PrimeSpectrum.asIdeal h
-  let q : Spec Γ(Y, U) := hU.primeIdealOf ⟨f x, hxU⟩
-  let Q : Spec Γ(X, f ⁻¹ᵁ U) := hV.primeIdealOf ⟨x, hxU⟩
-  have htarget : coheight (f x) = coheight q := by
-    rw [← coheight_eq_of_isOpenImmersion hU.fromSpec, hU.fromSpec_primeIdealOf]
-  have hsource : coheight x = coheight Q := by
-    rw [← coheight_eq_of_isOpenImmersion hV.fromSpec, hV.fromSpec_primeIdealOf]
-  rw [htarget, hsource, ← idealHeight_eq_coheight, ← idealHeight_eq_coheight, ← hcontract]
+  rw [← hU.height_primeIdealOf ⟨f x, hxU⟩, ← hV.height_primeIdealOf ⟨x, hxU⟩, ← hcontract]
   have : IsDomain Γ(X, f ⁻¹ᵁ U) := inferInstance
   exact (Ideal.height_eq_height_under_of_isIntegral_of_hasGoingDown _).symm
 

@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Gluing
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Domain
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Homothety
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.NearOrbit
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Homothety
-import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
@@ -93,13 +93,11 @@ private theorem differentiableAt_preglueComposition_positiveEndChart (hq : q ≠
     DifferentiableAt ℝ (preglueComposition q x u u' R) (positiveEndChart q ζ) := by
   refine ((contDiffOn_preglueComposition hq hxc hxp hu hu' hR).contDiffAt
     ((isOpen_plumbedSphere q (2 * R)).mem_nhds ⟨mem_thricePuncturedSphereReal_iff.1
-      (positiveEndChart_mem_thricePuncturedSphereReal h₀), fun h ↦ ?_⟩)).differentiableAt
-        one_ne_zero
-  -- The puncture `ψ(1)` lies beyond the height `2R`.
+      (positiveEndChart_mem_thricePuncturedSphereReal h₀),
+        q.ne_plumbingMap_one_of_re_endCoord_le ?_⟩)).differentiableAt one_ne_zero
   have hζ := fst_positiveEndCoord_positiveEndChart q ζ
-  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul, h,
-    re_endCoord_plumbingMap q _ one_ne_zero] at hζ
-  linarith [re_endCoord_inf_one_pos]
+  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at hζ
+  exact hζ.trans_le h₁.le
 
 /-- **The pre-glued composition is `C¹`-close to the orbit where both pieces are.** If at `ζ` the
 maps `u ∘ φ'_q` and the translate by `2R` of `u' ∘ φ_∞` are within `η` of the loop `x`, together
@@ -498,10 +496,9 @@ private theorem plumbedJetCoeff_sub_pieces_le (ω : SymplecticForm V)
             cylindricalWeight b d z • fst ℝ V (V × V)).prod (snd ℝ V (V × V)))‖ ≤ ε) := by
   have hzq : Complex.equivRealProdCLM.symm z ≠ q.endCenter := by simpa using hz 0
   refine ⟨fun h ↦ ?_, fun h hgz ↦ ?_⟩
-  · have hU := setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr (2 * R)
-    rw [plumbedCenters_def] at hU
-    rw [← ω.plumbedJetCoeff_eq_comp_receiving hq hab r (hJb z (by linarith))
-      (mem_thricePuncturedSphereReal_iff.2 (hU.subset hz).1) (by linarith) u]
+  · rw [← ω.plumbedJetCoeff_eq_comp_receiving hq hab r (hJb z (by linarith))
+      ((forall_ne_endCenter_plumbingMap_endCenter_iff hq hrq hr).1 hz).1
+      (by linarith) u]
     rcases lt_or_ge (q.endCoord (Complex.equivRealProdCLM.symm z)).re (3 * R / 8) with h' | h'
     · have heq := ω.floerConformalJetCoeff_congr_of_eventuallyEq
         (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])
@@ -799,22 +796,8 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition_of_reg
     exact_mod_cast this
   have h₀ := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
   have h₀' := Real.tendsto_const_mul_exp_mul_atBot C hκ
-  -- At a fixed height of the end `q` the structures `J_R` of a long neck are the end structures.
-  have hJe : ContDiff ℝ ℓ (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) := by
-    obtain ⟨R, hR, hTR⟩ := (hJℓ.and (eventually_ge_atTop (max T 1 + 2))).exists
-    have hs (t : ℝ) := endSign_mul_re_endCoord_positiveEndChart q (max T 1, t)
-    have hT1 := le_max_right T 1
-    refine contDiff_uncurry_of_comp_eq (χ := fun t ↦ positiveEndChart q (max T 1, t)) hR
-      ((contDiff_positiveEndChart q ℓ).comp (contDiff_const.prodMk contDiff_id)) (fun t ↦ ?_)
-      fun t ↦ ?_
-    · have hS : positiveEndChart q (max T 1, t) ∈ thricePuncturedSphereReal :=
-        positiveEndChart_mem_thricePuncturedSphereReal (zero_lt_one.trans_le hT1)
-      exact (forall_ne_endCenter_plumbingMap_endCenter_iff hq hrq hr).2 ⟨hS,
-        (mem_plumbedSphere_of_endSign_mul_re_endCoord_le hq (by linarith)
-          (mem_thricePuncturedSphereReal_iff.1 hS) (by rw [hs]; linarith)).2⟩
-    · have h := hs t
-      rw [endSign_eq_one hq, one_mul] at h
-      rw [hJb R _ (by rw [h]; linarith), hJbe _ (le_max_left T 1)]
+  have hJe : ContDiff ℝ ℓ (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) :=
+    contDiff_toContinuousLinearMap_of_eventually_contDiffOn_plumbed hq hrq hr hJℓ hJb hJbe
   -- The regular pieces give uniformly bounded right inverses along the pre-glued compositions.
   obtain ⟨C₁, hQ⟩ :=
     ω.exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueComposition hq hrq hr

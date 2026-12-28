@@ -54,7 +54,9 @@ classes (`integral_floerEnergyDensity_eq_action_add_action_sub_action` in the na
   `Φ(u(c_q))`.
 * `TauCeti.Floer.exists_partialDiffeomorph_eventually_forall_mem_and_norm_le`: on a boundaryless
   manifold, a chart at `u(c_q)` exists, and in it the loops of `u` along the end converge in `C¹`
-  to the constant loop, in the form of the end hypotheses of the cap-class energy identity.
+  to the constant loop, in the form of the end hypotheses of the cap-class energy identity;
+  `TauCeti.Floer.exists_partialDiffeomorph_periodic_of_contMDiffAt` states it with the limit loop
+  as a smooth periodic loop in the target of the chart.
 
 **The pole `∞`.** The output end is centred at the pole `∞`, a point of the sphere `ℂ ∪ {∞}` but
 not of the plane. Near it a map `u` is read in the chart `y ↦ y⁻¹`, as the map
@@ -310,6 +312,24 @@ theorem exists_partialDiffeomorph_eventually_forall_mem_and_norm_le [I.Boundaryl
     ((PartialDiffeomorph.open_source _).mem_nhds hΦ), fun ε hε ↦ ?_⟩
   simpa only [deriv_const, ContinuousLinearMap.smulRight_zero, sub_zero] using
     eventually_forall_norm_sub_add_norm_fderiv_comp_endChart_le (by exact_mod_cast le_top) hu hΦ hε
+
+/-- **The loops of a map `C¹` at the centre of an end converge to a periodic loop.** For a map `u`
+into a boundaryless manifold which is `C¹` at the centre `c_q` of the end `q`, the loops of `u`
+along the end converge in `C¹`, through a chart `Φ`, to a smooth one-periodic loop `ξ` in its
+target: the constant loop at `Φ(u(c_q))`
+(`TauCeti.Floer.exists_partialDiffeomorph_eventually_forall_mem_and_norm_le`). This is the form of
+the end hypotheses of the finiteness theorems for cap classes. -/
+theorem exists_partialDiffeomorph_periodic_of_contMDiffAt [I.Boundaryless]
+    [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+    (hu : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 u (Complex.equivRealProdCLM q.endCenter)) :
+    ∃ (Φ : PartialDiffeomorph I 𝓘(ℝ, E) M E ((⊤ : ℕ∞) : WithTop ℕ∞)) (ξ : ℝ → E),
+      ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ ∧ Periodic ξ 1 ∧ (∀ t, ξ t ∈ Φ.target) ∧
+        (∀ᶠ s in atTop, ∀ t, u (endChart q (s, t)) ∈ Φ.source) ∧
+        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u (endChart q (s, t))) - ξ t‖ +
+          ‖fderiv ℝ (Φ ∘ u ∘ endChart q) (s, t) -
+            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε := by
+  obtain ⟨Φ, hΦ, hs, hv⟩ := exists_partialDiffeomorph_eventually_forall_mem_and_norm_le hu
+  exact ⟨Φ, _, contDiff_const, fun _ ↦ rfl, fun _ ↦ Φ.map_source hΦ, hs, hv⟩
 
 /-! ### The pole `∞` -/
 

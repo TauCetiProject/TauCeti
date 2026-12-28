@@ -77,13 +77,20 @@ theorem lieModule : letI := p.lieRingModule V; LieModule k L (⨂[k] i, V i) :=
 
 variable {V}
 
+/-- On an arbitrary tensor the pullback bracket is the product Lie action at the image of
+the Lie algebra element. -/
+theorem lie_eq_piTensorProduct (X : L) (x : ⨂[k] i, V i) :
+    letI := p.lieRingModule V
+    ⁅X, x⁆ = LieModule.piTensorProduct k 𝔤 V (p.lie X) x := by
+  rw [LieRingModule.compLieHom_apply, LieHom.comp_apply, Module.End.lie_apply]
+
 /-- Differentiate one tensor factor at a time. -/
 @[simp]
 theorem lie_tprod (X : L) (v : ∀ i, V i) :
     letI := p.lieRingModule V
     ⁅X, PiTensorProduct.tprod k v⁆ =
       ∑ i, PiTensorProduct.tprod k (Function.update v i ⁅p.lie X i, v i⁆) := by
-  exact LieModule.piTensorProduct_tprod k 𝔤 V (p.lie X) v
+  rw [p.lie_eq_piTensorProduct, LieModule.piTensorProduct_tprod]
 
 end ProductHom
 
@@ -128,12 +135,8 @@ def tensor :
       p.compact⟩
   intro g X x
   let a (i : ι) := (M i).ρ (p.compact g i)
-  -- In product coordinates the two actions are the external action and the slot sum.
-  change Representation.piExternalTensor (fun i ↦ (M i).ρ) (p.compact g)
-      (LieModule.piTensorProduct k 𝔤 V (p.lie X) x) =
-    LieModule.piTensorProduct k 𝔤 V (p.lie (Ad g X))
-      (Representation.piExternalTensor (fun i ↦ (M i).ρ) (p.compact g) x)
-  rw [Representation.piExternalTensor_apply, LieModule.piTensorProduct_apply,
+  rw [p.lie_eq_piTensorProduct, p.lie_eq_piTensorProduct, MonoidHom.comp_apply,
+    Representation.piExternalTensor_apply, LieModule.piTensorProduct_apply,
     LieModule.piTensorProduct_apply]
   symm
   refine LinearMap.congr_fun (slotSum_comp_map a ?_) x
@@ -156,7 +159,7 @@ theorem tensor_tprod (g : K) (v : ∀ i, V i) :
     letI := p.lieModule V
     (p.tensor M).ρ g (PiTensorProduct.tprod k v) =
       PiTensorProduct.tprod k (fun i ↦ (M i).ρ (p.compact g i) (v i)) := by
-  exact Representation.piExternalTensor_apply_tprod (fun i ↦ (M i).ρ) (p.compact g) v
+  rw [tensor_ρ, MonoidHom.comp_apply, Representation.piExternalTensor_apply_tprod]
 
 variable {M} {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
   [∀ i, LieRingModule (𝔤 i) (W i)] [∀ i, LieModule k (𝔤 i) (W i)]
@@ -176,9 +179,7 @@ def tensorHom (q : ∀ i, (M i).Hom (N i)) :
   let f (i : ι) := (q i).toLieModuleHom.toLinearMap
   refine ⟨⟨PiTensorProduct.map f, ?_⟩, ?_⟩
   · intro X v
-    -- The bracket for the pulled back module is the tensor action evaluated at p.lie X.
-    change PiTensorProduct.map f (LieModule.piTensorProduct k 𝔤 V (p.lie X) v) =
-      LieModule.piTensorProduct k 𝔤 W (p.lie X) (PiTensorProduct.map f v)
+    rw [p.lie_eq_piTensorProduct, p.lie_eq_piTensorProduct]
     exact (LinearMap.congr_fun
       (LieModule.piTensorProduct_comp_map k (fun i ↦ (q i).toLieModuleHom) (p.lie X)) v).symm
   · intro g v
@@ -190,11 +191,7 @@ def tensorHom (q : ∀ i, (M i).Hom (N i)) :
       (fun i ↦ (q i).toIntertwiningMap.res (Pi.evalMonoidHom G i))).isIntertwining' (p.compact g)
     simp only [Representation.IntertwiningMap.piTensorProduct_toLinearMap,
       Representation.IntertwiningMap.toLinearMap_res, eq] at h
-    -- The compact representations are pulled back from the external tensor products.
-    change PiTensorProduct.map f
-        (Representation.piExternalTensor (fun i ↦ (M i).ρ) (p.compact g) v) =
-      Representation.piExternalTensor (fun i ↦ (N i).ρ) (p.compact g) (PiTensorProduct.map f v)
-    simp only [Representation.piExternalTensor_eq_piTensorProduct]
+    simp only [tensor_ρ, MonoidHom.comp_apply, Representation.piExternalTensor_eq_piTensorProduct]
     exact LinearMap.congr_fun h v
 
 /-- The underlying linear map is the indexed tensor product of the underlying maps. -/
@@ -216,7 +213,13 @@ theorem tensorHom_tprod (q : ∀ i, (M i).Hom (N i)) (v : ∀ i, V i) :
     letI := p.lieModule W
     p.tensorHom q (PiTensorProduct.tprod k v) =
       PiTensorProduct.tprod k (fun i ↦ q i (v i)) := by
-  exact PiTensorProduct.map_tprod (fun i ↦ (q i).toLieModuleHom.toLinearMap) v
+  let := p.lieRingModule V
+  let := p.lieModule V
+  let := p.lieRingModule W
+  let := p.lieModule W
+  rw [← Hom.coe_toLieModuleHom, ← LieModuleHom.coe_toLinearMap, tensorHom_toLinearMap,
+    PiTensorProduct.map_tprod]
+  simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom]
 
 /-- A family of isomorphisms induces a bijection on the tensor products. -/
 theorem tensorHom_bijective {q : ∀ i, (M i).Hom (N i)} (hq : ∀ i, Function.Bijective (q i)) :
@@ -246,12 +249,8 @@ theorem tensorHom_id (M : ∀ i, GKModule (α i) (V i)) :
     p.tensorHom (fun i ↦ Hom.id (M i)) = Hom.id (p.tensor M) := by
   let := p.lieRingModule V
   let := p.lieModule V
-  apply LinearMap.ofClass_injective
-  have hi (i : ι) : (Hom.id (M i)).toLieModuleHom.toLinearMap = LinearMap.id :=
-    LinearMap.ext (Hom.id_apply (M := M i))
-  have h := p.tensorHom_toLinearMap (fun i ↦ Hom.id (M i))
-  simp only [hi, PiTensorProduct.map_id] at h
-  exact h.trans (LinearMap.ext fun v ↦ (Hom.id_apply (M := p.tensor M) v).symm)
+  refine Hom.piTensorProduct_ext fun v ↦ ?_
+  simp only [tensorHom_tprod, Hom.id_apply]
 
 variable {U : ι → Type*} [∀ i, AddCommGroup (U i)] [∀ i, Module k (U i)]
   [∀ i, LieRingModule (𝔤 i) (U i)] [∀ i, LieModule k (𝔤 i) (U i)]
@@ -273,15 +272,8 @@ theorem tensorHom_comp (r : ∀ i, (N i).Hom (P i)) (q : ∀ i, (M i).Hom (N i))
   let := p.lieModule W
   let := p.lieRingModule U
   let := p.lieModule U
-  apply LinearMap.ofClass_injective
-  have hc (i : ι) : ((r i).comp (q i)).toLieModuleHom.toLinearMap =
-      (r i).toLieModuleHom.toLinearMap.comp (q i).toLieModuleHom.toLinearMap :=
-    LinearMap.ext (Hom.comp_apply _ _)
-  have h := p.tensorHom_toLinearMap (fun i ↦ (r i).comp (q i))
-  simp only [hc, PiTensorProduct.map_comp] at h
-  refine Eq.trans ?_ h.symm
-  rw [← p.tensorHom_toLinearMap, ← p.tensorHom_toLinearMap]
-  exact LinearMap.ext (Hom.comp_apply _ _)
+  refine Hom.piTensorProduct_ext fun v ↦ ?_
+  simp only [Hom.comp_apply, tensorHom_tprod]
 
 end ProductHom
 

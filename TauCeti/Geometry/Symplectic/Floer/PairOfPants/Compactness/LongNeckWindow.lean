@@ -88,10 +88,7 @@ theorem endWindow_two_add_mem_Ioi_prod_Ioo (m : ℕ) {b : Bool} {y : ℝ × ℝ}
 theorem isOpen_longNeckWindow (i : Option (Puncture × ℕ × Bool)) : IsOpen (longNeckWindow i) := by
   rcases i with _ | ⟨q, m, b⟩
   · rw [longNeckWindow_none]
-    refine isOpen_iff_mem_nhds.2 fun z ⟨hzS, hz⟩ ↦ ?_
-    exact (isOpen_thricePuncturedSphereReal.eventually_mem hzS).and
-      (Filter.eventually_all.2 fun q ↦ (continuousAt_fst_positiveEndCoord q (Puncture.ne_endCenter
-        (mem_thricePuncturedSphereReal_iff.1 hzS) q)).eventually_lt continuousAt_const (hz q))
+    exact isOpen_setOf_forall_fst_positiveEndCoord_lt 4
   · rw [longNeckWindow_some]
     exact ((isOpenMap_positiveEndChart q).comp (Homeomorph.addRight ((m : ℝ), (0 : ℝ))).isOpenMap)
       _ (isOpen_endWindow 2 b)
