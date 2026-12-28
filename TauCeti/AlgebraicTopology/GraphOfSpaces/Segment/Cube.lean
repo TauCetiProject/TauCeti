@@ -68,62 +68,6 @@ section Height
 variable {A B : Type u} {C : Type v} [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C]
   {f : C(C, A)} {g : C(C, B)}
 
-/-! ### The height function -/
-
-variable (f g) in
-/-- The height function on the double mapping cylinder. It is `0` on the first vertex space, `1` on
-the second one, and the second projection on the forward cylinder. -/
-def segmentHeight : C((segment f g).TotalSpace, I) :=
-  segmentLift f g (.const A 0) (.const B 1) .snd (fun _ ↦ rfl) fun _ ↦ rfl
-
-@[simp] theorem segmentHeight_vertexIncl_false (a : A) :
-    segmentHeight f g ((segment f g).vertexIncl false a) = 0 :=
-  segmentLift_vertex_false ..
-
-@[simp] theorem segmentHeight_vertexIncl_true (b : B) :
-    segmentHeight f g ((segment f g).vertexIncl true b) = 1 :=
-  segmentLift_vertex_true ..
-
-@[simp] theorem segmentHeight_cylinder_false (x : C × I) :
-    segmentHeight f g ((segment f g).cylinder false x) = x.2 :=
-  segmentLift_cylinder_false ..
-
-/-- The first vertex space is the set of points of height `0`. -/
-theorem range_segmentInl : range (segmentInl f g) = segmentHeight f g ⁻¹' {0} := by
-  ext x
-  refine ⟨by rintro ⟨a, rfl⟩; simp, fun hx ↦ ?_⟩
-  induction x using segment_ind with
-  | inl a => exact ⟨a, segmentInl_apply f g a⟩
-  | inr b => simp at hx
-  | cylinder x =>
-    obtain ⟨c, t⟩ := x
-    obtain rfl : t = 0 := by simpa using hx
-    exact ⟨f c, (segmentInl_apply ..).trans (segment_cylinder_false_zero f g c).symm⟩
-
-/-- The second vertex space is the set of points of height `1`. -/
-theorem range_segmentInr : range (segmentInr f g) = segmentHeight f g ⁻¹' {1} := by
-  ext x
-  refine ⟨by rintro ⟨b, rfl⟩; simp, fun hx ↦ ?_⟩
-  induction x using segment_ind with
-  | inl a => simp at hx
-  | inr b => exact ⟨b, segmentInr_apply f g b⟩
-  | cylinder x =>
-    obtain ⟨c, t⟩ := x
-    obtain rfl : t = 1 := by simpa using hx
-    exact ⟨g c, (segmentInr_apply ..).trans (segment_cylinder_false_one f g c).symm⟩
-
-/-- For `0 < t < 1`, the points of height `t` are those of the slice of the cylinder at `t`. -/
-theorem range_segment_cylinder_false {t : I} (h₀ : t ≠ 0) (h₁ : t ≠ 1) :
-    (range fun c ↦ (segment f g).cylinder false (c, t)) = segmentHeight f g ⁻¹' {t} := by
-  ext x
-  refine ⟨by rintro ⟨c, rfl⟩; simp, fun hx ↦ ?_⟩
-  induction x using segment_ind with
-  | inl a => exact absurd (by simpa using hx) h₀.symm
-  | inr b => exact absurd (by simpa using hx) h₁.symm
-  | cylinder x =>
-    obtain rfl : x.2 = t := by simpa using hx
-    exact ⟨x.1, rfl⟩
-
 /-! ### Reparametrising the height -/
 
 variable (k : C(I, I)) (h₀ : k 0 = 0) (h₁ : k 1 = 1)
@@ -253,7 +197,7 @@ private theorem isWeakHomotopyEquivalence_segmentInl_codRestrict
     ⟨fun t ↦ projIcc 0 1 zero_le_one (3 * t - 2), by fun_prop⟩
     (projIcc_of_le_left zero_le_one (by norm_num))
     (projIcc_of_right_le zero_le_one (by norm_num))
-    (isClosedEmbedding_segmentInl f g).isEmbedding ordConnected_lower range_segmentInl
+    (isClosedEmbedding_segmentInl f g).isEmbedding ordConnected_lower (range_segmentInl f g)
     (fun t ht ↦ projIcc_of_le_left zero_le_one (by linarith [mem_Iio.1 ht])) hU h
 
 private theorem isWeakHomotopyEquivalence_segmentInr_codRestrict
@@ -264,7 +208,7 @@ private theorem isWeakHomotopyEquivalence_segmentInr_codRestrict
     ⟨fun t ↦ projIcc 0 1 zero_le_one (3 * t), by fun_prop⟩
     (projIcc_of_le_left zero_le_one (by norm_num))
     (projIcc_of_right_le zero_le_one (by norm_num))
-    (isClosedEmbedding_segmentInr f g).isEmbedding ordConnected_upper range_segmentInr
+    (isClosedEmbedding_segmentInr f g).isEmbedding ordConnected_upper (range_segmentInr f g)
     (fun t ht ↦ projIcc_of_right_le zero_le_one (by linarith [mem_Ioi.1 ht])) hU h
 
 variable (f g) in
@@ -286,7 +230,7 @@ private theorem isWeakHomotopyEquivalence_segmentMid_codRestrict
       by fun_prop⟩ (projIcc_of_le_left zero_le_one (by norm_num))
     (projIcc_of_right_le zero_le_one (by norm_num))
     (isEmbedding_segment_cylinder_false f g h₀ h₁) (ordConnected_lower.inter ordConnected_upper)
-    (range_segment_cylinder_false h₀.ne' h₁.ne) (fun t ht ↦ ?_) hU h
+    (range_segment_cylinder_false f g h₀.ne' h₁.ne) (fun t ht ↦ ?_) hU h
   have e₁ : min (3 * (t : ℝ) / 2) (1 / 2) = 1 / 2 :=
     min_eq_right (by linarith [mem_Ioi.1 ht.2])
   have e₂ : max (1 / 2 : ℝ) ((3 * t - 1) / 2) = 1 / 2 :=
@@ -307,7 +251,7 @@ private noncomputable def segmentInlHomotopy :
 
 private theorem segmentHeight_segmentInlHomotopy (x : I × C) :
     segmentHeight f g (segmentInlHomotopy f g x) = Icc.convexComb 0 half x.1 :=
-  segmentHeight_cylinder_false _
+  segmentHeight_cylinder_false f g _
 
 variable (f g) in
 /-- The path from the second vertex space to the slice at height `1/2`. -/
@@ -322,7 +266,7 @@ private noncomputable def segmentInrHomotopy :
 
 private theorem segmentHeight_segmentInrHomotopy (x : I × C) :
     segmentHeight f g (segmentInrHomotopy f g x) = Icc.convexComb 1 half x.1 :=
-  segmentHeight_cylinder_false _
+  segmentHeight_cylinder_false f g _
 
 end Height
 
@@ -336,22 +280,7 @@ variable {A B : Type u} {C : Type v} [TopologicalSpace A] [TopologicalSpace B]
   {f : C(C, A)} {g : C(C, B)} {f' : C(C', A')} {g' : C(C', B')}
   {φA : C(A, A')} {φB : C(B, B')} {φC : C(C, C')}
 
-variable (hf : φA.comp f = f'.comp φC) (hg : φB.comp g = g'.comp φC)
-
-/-- Maps of double mapping cylinders preserve the height. -/
-@[simp] theorem segmentHeight_totalMap_segmentHom (x : (segment f g).TotalSpace) :
-    segmentHeight f' g' ((segmentHom hf hg).totalMap x) = segmentHeight f g x := by
-  induction x using segment_ind <;> simp
-
-theorem totalMap_segmentHom_comp_segmentInl :
-    (segmentHom hf hg).totalMap.comp (segmentInl f g) = (segmentInl f' g').comp φA := by
-  ext; simp
-
-theorem totalMap_segmentHom_comp_segmentInr :
-    (segmentHom hf hg).totalMap.comp (segmentInr f g) = (segmentInr f' g').comp φB := by
-  ext; simp
-
-variable {hf hg}
+variable {hf : φA.comp f = f'.comp φC} {hg : φB.comp g = g'.comp φC}
 
 private theorem isHomotopyCartesian_totalMap_segmentHom (hA : IsHomotopyCartesian hf)
     (hB : IsHomotopyCartesian hg) :

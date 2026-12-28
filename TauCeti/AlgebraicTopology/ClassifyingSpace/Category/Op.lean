@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Op
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Prod
+import TauCeti.CategoryTheory.Functor.Currying
 
 /-!
 # The classifying space of the opposite category
@@ -153,34 +154,6 @@ section Slices
 
 variable (C) {W : Type u} [Category.{v} W] {w w' : W}
 
-/-- Every transformation between functors out of `C` is obtained from the transformation given by an
-arrow of a category `W`, by a functor out of `W × C`. We take for `W` the ordered category `0 < 1`,
-lifted to the universes of `C`. -/
-private lemma exists_eq_whiskerRight_prod' {F G : C ⥤ D} (η : F ⟶ G) :
-    ∃ (W : Type u) (_ : Category.{v} W) (w w' : W) (h : w ⟶ w') (H : W × C ⥤ D)
-      (hF : ((Functor.const C).obj w).prod' (𝟭 C) ⋙ H = F)
-      (hG : ((Functor.const C).obj w').prod' (𝟭 C) ⋙ H = G),
-      η = eqToHom hF.symm ≫
-        Functor.whiskerRight (NatTrans.prod' ((Functor.const C).map h) (𝟙 (𝟭 C))) H ≫
-          eqToHom hG := by
-  let _ : Category (ULift.{u} (Fin 2)) := uliftCategory (Fin 2)
-  let R : ULiftHom.{v} (ULift.{u} (Fin 2)) ⥤ Fin 2 := ULiftHom.down ⋙ ULift.downFunctor
-  let H : ULiftHom.{v} (ULift.{u} (Fin 2)) × C ⥤ D :=
-    Functor.uncurry.obj (R ⋙ ComposableArrows.mk₁ η)
-  let w (i : Fin 2) : ULiftHom.{v} (ULift.{u} (Fin 2)) := ULiftHom.objUp ⟨i⟩
-  let h : w 0 ⟶ w 1 := ULiftHom.up.map (ULift.upFunctor.map (homOfLE (by simp)))
-  -- By definition `R ⋙ mk₁ η` sends `w 0` to `F` and `w 1` to `G`.
-  have hF : ((Functor.const C).obj (w 0)).prod' (𝟭 C) ⋙ H = F :=
-    Functor.const_obj_prod'_comp_uncurry_obj _ (w 0) (𝟭 C)
-  have hG : ((Functor.const C).obj (w 1)).prod' (𝟭 C) ⋙ H = G :=
-    Functor.const_obj_prod'_comp_uncurry_obj _ (w 1) (𝟭 C)
-  refine ⟨_, inferInstance, w 0, w 1, h, H, hF, hG, ?_⟩
-  ext c
-  rw [NatTrans.comp_app, eqToHom_app]
-  -- This `eqToHom` is the identity: `H` sends `(w 0, c)` to `F.obj c` by definition.
-  refine .trans ?_ (Category.id_comp _).symm
-  simp [H, R, h, w]
-
 /-- The homotopy of the transformation given by an arrow of `W` is reversed by passing to opposite
 categories. Points of `B(W × C)` are determined by their projections to `BW`, where the homotopy
 traces the edge path of the arrow, and to `BC`, where it is constant. -/
@@ -201,6 +174,7 @@ private lemma opHomeomorph_classifyingSpaceHomotopy_op_prod' (h : w ⟶ w') (t :
     simp only [mapOfFunctor_eq_classifyingSpaceMap]
     refine (opHomeomorph_classifyingSpaceMap_op _ _).symm.trans ?_
     rw [← NatTrans.classifyingSpaceHomotopy_whiskerRight_apply, hfst]
+    -- The ends of this transformation are constant functors only by definition.
     refine (congrArg _ (NatTrans.classifyingSpaceHomotopy_const_map_apply h.op t p)).trans ?_
     rw [NatTrans.classifyingSpaceHomotopy_const_map_apply]
     exact opHomeomorph_edge h t
@@ -225,7 +199,7 @@ lemma opHomeomorph_classifyingSpaceHomotopy_op {F G : C ⥤ D} (η : F ⟶ G) (t
     (p : classifyingSpace Cᵒᵖ) :
     opHomeomorph D ((NatTrans.op η).classifyingSpaceHomotopy (t, p)) =
       η.classifyingSpaceHomotopy (σ t, opHomeomorph C p) := by
-  obtain ⟨W, _, w, w', h, H, rfl, rfl, rfl⟩ := exists_eq_whiskerRight_prod' C η
+  obtain ⟨W, _, w, w', h, H, rfl, rfl, rfl⟩ := NatTrans.exists_eq_whiskerRight_prod' η
   simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
   rw [NatTrans.classifyingSpaceHomotopy_whiskerRight_apply,
     ← opHomeomorph_classifyingSpaceHomotopy_op_prod', ← opHomeomorph_classifyingSpaceMap_op,

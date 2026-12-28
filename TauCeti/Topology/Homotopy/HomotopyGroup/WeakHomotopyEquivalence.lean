@@ -72,8 +72,6 @@ equivalence, is `ContinuousMap.IsWeakHomotopyEquivalence.homotopyEquiv` in
   `ContinuousMap.isWeakHomotopyEquivalence_of_contractibleSpace`: every map between path-connected
   spaces with trivial positive-dimensional homotopy groups (in particular, between contractible
   spaces) is a weak homotopy equivalence.
-* `ContinuousMap.isWeakHomotopyEquivalence_const_prodMk_id`: a slice of a product with a
-  contractible space is a weak homotopy equivalence.
 * `Topology.IsEmbedding.isWeakHomotopyEquivalence_codRestrict`: an embedding is a weak homotopy
   equivalence onto its image.
 * `ContinuousMap.IsWeakHomotopyEquivalence.forall_surjective_map_iff_of_comp_eq`,
@@ -573,14 +571,6 @@ theorem isWeakHomotopyEquivalence_of_subsingleton_homotopyGroup [PathConnectedSp
 theorem isWeakHomotopyEquivalence_of_contractibleSpace [ContractibleSpace X] [ContractibleSpace Y]
     (f : C(X, Y)) : f.IsWeakHomotopyEquivalence :=
   f.isWeakHomotopyEquivalence_of_subsingleton_homotopyGroup
-
-/-- If `X` is contractible, the slice `y ↦ (x, y) : Y → X × Y` is a weak homotopy equivalence. -/
-theorem isWeakHomotopyEquivalence_const_prodMk_id [ContractibleSpace X] (x : X) :
-    ((const Y x).prodMk (.id Y)).IsWeakHomotopyEquivalence := by
-  convert ((HomotopyEquiv.prodContractibleAt Y x).trans
-    (Homeomorph.prodComm Y X).toHomotopyEquiv).isWeakHomotopyEquivalence using 1
-  ext : 1
-  simp
 
 end ContinuousMap
 

@@ -173,12 +173,14 @@ private theorem isHomotopyCartesian_nerveMap_snd
     refine .of_right (h₁₂ := nerveMap (Comma.preRight F T (𝟭 D)))
       (h₂₂ := SSet.yonedaEquiv.symm T) ?_ ?_ sq
     · rw [SSet.yonedaEquiv_symm_naturality_left, ← Functor.nerveMap_comp]
+      -- By definition, `Comma.preRight` along `s` followed by `Comma.preRight` along `T` is
+      -- `Comma.preRight` along `s ⋙ T`: both send an arrow `F c ⟶ T.obj (s.obj i)` to itself.
       exact Comma.isPullback_nerveMap_preRight F (𝟭 D) (n := 0) (s ⋙ T)
     · rw [nerve.nerveMap_comp_toStdSimplex, nerve.toStdSimplex_comp_stdSimplex_map]
       -- Both functors send an arrow `F c ⟶ (s ⋙ T).obj i` to `s.obj i`.
       rfl
-  rw [SSet.weakEquivalence_fst_snd_iff sq sq₀,
-    SSet.modelCategoryQuillen.weakEquivalence_iff]
+  refine ⟨_, _, _, _, _, _, sq, sq₀, ?_⟩
+  rw [SSet.modelCategoryQuillen.weakEquivalence_iff]
   exact isWeakHomotopyEquivalence_preRight hF (T ⋙ 𝟭 D) s
 
 /-! ### The comparison with the homotopy fibres -/
@@ -198,13 +200,7 @@ private lemma val_costructuredArrowToHomotopyFiber_snd (d : D) (p) :
       (CostructuredArrow.ι d (Comma.snd F (𝟭 D))) = eqToHom hd := by
     ext X
     simp
-  refine Prod.ext (by simp) (ContinuousMap.ext fun t ↦ ?_)
-  rw [costructuredArrowToHomotopyFiber_apply_val_snd_apply]
-  refine (NatTrans.classifyingSpaceHomotopy_whiskerLeft_apply _ _ t p).symm.trans ?_
-  rw [h]
-  refine (NatTrans.classifyingSpaceHomotopy_eqToHom_apply hd t p).trans ?_
-  rw [hd]
-  simp
+  exact costructuredArrowToHomotopyFiber_classifyingSpaceMap_val _ d _ hd h p
 
 /-- The classifying space of the strict fibre of the projection `Comma F (𝟭 D) ⥤ D` over `d` is
 weakly equivalent to the homotopy fibre, by the inclusion as constant paths. -/
@@ -263,7 +259,9 @@ theorem isWeakHomotopyEquivalence_costructuredArrowToHomotopyFiber
         ⟨𝟙 X.left, X.hom, congrArg (· ≫ X.hom) (F.map_id X.left)⟩ (Category.comp_id X.hom)
       naturality X Y f := by
         ext
+        -- By definition of `K`, the source components are `f.left ≫ 𝟙 _` and `𝟙 _ ≫ f.left`.
         · exact (Category.comp_id _).trans (Category.id_comp _).symm
+        -- The target components are `F.map f.left ≫ Y.hom` and `X.hom ≫ 𝟙 d`.
         · exact (CostructuredArrow.w f).trans (Category.comp_id _).symm }
   have hK : ((π.costructuredArrowToHomotopyFiber d).comp
       K.classifyingSpaceMap.hom).IsWeakHomotopyEquivalence :=

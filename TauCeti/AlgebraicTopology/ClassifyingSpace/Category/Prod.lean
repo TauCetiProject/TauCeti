@@ -285,6 +285,7 @@ lemma mapOfFunctor_fst_classifyingSpaceHomotopy_prod'
     mapOfFunctor (CategoryTheory.Prod.fst B E)
       ((NatTrans.prod' α β).classifyingSpaceHomotopy (t, p)) =
       α.classifyingSpaceHomotopy (t, p) := by
+  -- By definition, `Functor.prod'` followed by the projection is its first component.
   have h : Functor.whiskerRight (NatTrans.prod' α β) (CategoryTheory.Prod.fst B E) = α := by
     ext; simp
   rw [mapOfFunctor_eq_classifyingSpaceMap]
@@ -300,6 +301,7 @@ lemma mapOfFunctor_snd_classifyingSpaceHomotopy_prod'
     mapOfFunctor (CategoryTheory.Prod.snd W B)
       ((NatTrans.prod' α β).classifyingSpaceHomotopy (t, p)) =
       β.classifyingSpaceHomotopy (t, p) := by
+  -- By definition, `Functor.prod'` followed by the projection is its second component.
   have h : Functor.whiskerRight (NatTrans.prod' α β) (CategoryTheory.Prod.snd W B) = β := by
     ext; simp
   rw [mapOfFunctor_eq_classifyingSpaceMap]

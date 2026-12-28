@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.ContinuousMap.CodRestrict
 public import TauCeti.Topology.ContinuousMap.RestrictPreimage
 public import TauCeti.Topology.Homotopy.HomotopyPullback.Cartesian
+import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence.Prod
 import TauCeti.Topology.UnitInterval.Contractible
 
 /-!
@@ -35,9 +36,11 @@ map to the preimages of two subsets of the target may be replaced by a square of
 spaces, provided that the latter commutes up to compatible homotopies with the inclusions
 (`TauCeti.isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_homotopy`).
 
-The theorems are stated for homotopy-commutative squares, for strictly commutative squares of
-continuous maps, and for commutative squares in `TopCat`. The spaces may lie in different universes
-in the first two forms. As an application, homotopy pullback along a composite is iterated homotopy
+The pasting laws are stated for homotopy-commutative squares, for strictly commutative squares of
+continuous maps, and for commutative squares in `TopCat`, and the results on cancelling the
+left-hand square for the first two kinds. Homotopy invariance and the results on restrictions are
+stated for strictly commutative squares. The spaces may lie in different universes except in the
+statements for `TopCat`. As an application, homotopy pullback along a composite is iterated homotopy
 pullback (`TauCeti.HomotopyPullback.isWeakHomotopyEquivalence_lift_pasteHoriz_homotopy`).
 
 ## References
@@ -53,6 +56,27 @@ open CategoryTheory
 universe u v w
 
 /-! ### Homotopy-commutative squares -/
+
+namespace ContinuousMap.Homotopy
+
+/-- A pasted rectangle induces a weak homotopy equivalence on homotopy fibres over `b : B''` if and
+only if the composite of the maps induced by the left-hand square over `b` and by the right-hand
+square over `h' b` is one. -/
+theorem isWeakHomotopyEquivalence_mappingPathFiberSqMap_pasteHoriz_iff_comp
+    {E E' E'' B B' B'' : Type*} [TopologicalSpace E] [TopologicalSpace E']
+    [TopologicalSpace E''] [TopologicalSpace B] [TopologicalSpace B'] [TopologicalSpace B'']
+    {α' : C(E'', E')} {α : C(E', E)} {p'' : C(E'', B'')} {p' : C(E', B')} {p : C(E, B)}
+    {h' : C(B'', B')} {h : C(B', B)}
+    (L : (p'.comp α').Homotopy (h'.comp p'')) (R : (p.comp α).Homotopy (h.comp p')) (b : B'') :
+    ((L.pasteHoriz R).mappingPathFiberSqMap b).IsWeakHomotopyEquivalence ↔
+      ((R.mappingPathFiberSqMap (h' b)).comp
+        (L.mappingPathFiberSqMap b)).IsWeakHomotopyEquivalence := by
+  have hcomp : ((L.pasteHoriz R).mappingPathFiberSqMap b).Homotopic
+      ((R.mappingPathFiberSqMap (h' b)).comp (L.mappingPathFiberSqMap b)) :=
+    (mappingPathFiberSqMap_pasteHoriz_homotopicWith L R b).map HomotopyWith.toHomotopy
+  exact ⟨fun hf ↦ hf.of_homotopic hcomp, fun hf ↦ hf.of_homotopic hcomp.symm⟩
+
+end ContinuousMap.Homotopy
 
 namespace ContinuousMap.Homotopy.IsHomotopyCartesian
 
@@ -72,11 +96,7 @@ theorem paste_horiz_iff {R : (p.comp α).Homotopy (h.comp p')} (hR : R.IsHomotop
   rw [isHomotopyCartesian_iff_forall_mappingPathFiber] at hR
   simp only [isHomotopyCartesian_iff_forall_mappingPathFiber]
   refine forall_congr' fun b ↦ ?_
-  have hcomp : ((L.pasteHoriz R).mappingPathFiberSqMap b).Homotopic
-      ((R.mappingPathFiberSqMap (h' b)).comp (L.mappingPathFiberSqMap b)) :=
-    (mappingPathFiberSqMap_pasteHoriz_homotopicWith L R b).map HomotopyWith.toHomotopy
-  rw [← (hR (h' b)).postcomp_iff]
-  exact ⟨fun hf ↦ hf.of_homotopic hcomp, fun hf ↦ hf.of_homotopic hcomp.symm⟩
+  rw [isWeakHomotopyEquivalence_mappingPathFiberSqMap_pasteHoriz_iff_comp, (hR (h' b)).postcomp_iff]
 
 /-- Two homotopy-cartesian squares side by side paste to a homotopy-cartesian rectangle. -/
 theorem paste_horiz {L : (p'.comp α').Homotopy (h'.comp p'')} (hL : L.IsHomotopyCartesian)
@@ -128,13 +148,47 @@ theorem isWeakHomotopyEquivalence_mappingPathFiberSqMap_pasteHoriz_iff
     (R : (p.comp α).Homotopy (h.comp p')) (b : B'') :
     ((L.pasteHoriz R).mappingPathFiberSqMap b).IsWeakHomotopyEquivalence ↔
       (R.mappingPathFiberSqMap (h' b)).IsWeakHomotopyEquivalence := by
-  have hcomp : ((L.pasteHoriz R).mappingPathFiberSqMap b).Homotopic
-      ((R.mappingPathFiberSqMap (h' b)).comp (L.mappingPathFiberSqMap b)) :=
-    (mappingPathFiberSqMap_pasteHoriz_homotopicWith L R b).map HomotopyWith.toHomotopy
-  rw [← ((isHomotopyCartesian_iff_forall_mappingPathFiber L).1 hL b).precomp_iff]
-  exact ⟨fun hf ↦ hf.of_homotopic hcomp, fun hf ↦ hf.of_homotopic hcomp.symm⟩
+  rw [isWeakHomotopyEquivalence_mappingPathFiberSqMap_pasteHoriz_iff_comp,
+    ((isHomotopyCartesian_iff_forall_mappingPathFiber L).1 hL b).precomp_iff]
 
 end ContinuousMap.Homotopy.IsHomotopyCartesian
+
+namespace ContinuousMap.Homotopy
+
+variable {E E' B B' : Type*} [TopologicalSpace E] [TopologicalSpace E']
+  [TopologicalSpace B] [TopologicalSpace B'] {α : C(E', E)} {p' : C(E', B')} {p : C(E, B)}
+  {h : C(B', B)}
+
+/-- **Local recognition of homotopy-cartesian squares.** Suppose that every point `b'` of `B'` is
+joined by a path to a point in the image of a map `h' : B'' → B'` which is the bottom of a
+homotopy-cartesian square `L` over `p'`, and that the rectangle obtained by pasting `L` to the
+square `R` is homotopy-cartesian. Then `R` is homotopy-cartesian. -/
+theorem isHomotopyCartesian_of_forall_exists_pasteHoriz (R : (p.comp α).Homotopy (h.comp p'))
+    (H : ∀ b' : B', ∃ (E'' : Type v) (B'' : Type w) (_ : TopologicalSpace E'')
+      (_ : TopologicalSpace B'') (α' : C(E'', E')) (p'' : C(E'', B'')) (h' : C(B'', B'))
+      (L : (p'.comp α').Homotopy (h'.comp p'')),
+      L.IsHomotopyCartesian ∧ (L.pasteHoriz R).IsHomotopyCartesian ∧
+        ∃ b'', Joined (h' b'') b') : R.IsHomotopyCartesian := by
+  rw [isHomotopyCartesian_iff_forall_mappingPathFiber]
+  intro b'
+  obtain ⟨E'', B'', _, _, α', p'', h', L, hL, hLR, b'', hb⟩ := H b'
+  exact (isWeakHomotopyEquivalence_mappingPathFiberSqMap_iff_of_joined R hb).1
+    ((hL.isWeakHomotopyEquivalence_mappingPathFiberSqMap_pasteHoriz_iff R b'').1
+      ((isHomotopyCartesian_iff_forall_mappingPathFiber _).1 hLR b''))
+
+/-- If the horizontal maps `α'` and `h'` of the left-hand square `L` are weak homotopy equivalences,
+the pasted rectangle is homotopy-cartesian if and only if the right-hand square `R` is. -/
+theorem isHomotopyCartesian_pasteHoriz_iff_of_isWeakHomotopyEquivalence
+    {E'' : Type v} {B'' : Type w} [TopologicalSpace E''] [TopologicalSpace B'']
+    {α' : C(E'', E')} {p'' : C(E'', B'')} {h' : C(B'', B')}
+    (L : (p'.comp α').Homotopy (h'.comp p'')) (R : (p.comp α).Homotopy (h.comp p'))
+    (hα' : α'.IsWeakHomotopyEquivalence) (hh' : h'.IsWeakHomotopyEquivalence) :
+    (L.pasteHoriz R).IsHomotopyCartesian ↔ R.IsHomotopyCartesian := by
+  have hL := L.isHomotopyCartesian_of_horiz hα' hh'
+  exact ⟨fun H ↦ R.isHomotopyCartesian_of_forall_exists_pasteHoriz fun b' ↦
+    ⟨E'', B'', _, _, α', p'', h', L, hL, H, hh'.exists_joined b'⟩, hL.paste_horiz⟩
+
+end ContinuousMap.Homotopy
 
 /-! ### Iterated homotopy pullbacks -/
 
@@ -227,16 +281,12 @@ theorem isHomotopyCartesian_of_forall_exists_paste_horiz (hR : p.comp α = h.com
       (hL : p'.comp α' = h'.comp p''),
       IsHomotopyCartesian hL ∧ IsHomotopyCartesian (ContinuousMap.comp_eq_comp_horiz hL hR) ∧
         ∃ b'', Joined (h' b'') b') : IsHomotopyCartesian hR := by
-  rw [isHomotopyCartesian_iff_homotopy,
-    ContinuousMap.Homotopy.isHomotopyCartesian_iff_forall_mappingPathFiber]
-  intro b'
-  obtain ⟨E'', B'', _, _, α', p'', h', hL, hcartL, hcart, b'', hb⟩ := H b'
+  rw [isHomotopyCartesian_iff_homotopy]
+  refine ContinuousMap.Homotopy.isHomotopyCartesian_of_forall_exists_pasteHoriz _ fun b' ↦ ?_
+  obtain ⟨E'', B'', _, _, α', p'', h', hL, hcartL, hcart, hb⟩ := H b'
   rw [isHomotopyCartesian_iff_homotopy] at hcartL hcart
-  rw [← ContinuousMap.Homotopy.refl_cast_pasteHoriz_refl_cast hL hR,
-    ContinuousMap.Homotopy.isHomotopyCartesian_iff_forall_mappingPathFiber] at hcart
-  exact (ContinuousMap.Homotopy.isWeakHomotopyEquivalence_mappingPathFiberSqMap_iff_of_joined
-    _ hb).1 ((hcartL.isWeakHomotopyEquivalence_mappingPathFiberSqMap_pasteHoriz_iff _ b'').1
-      (hcart b''))
+  rw [← ContinuousMap.Homotopy.refl_cast_pasteHoriz_refl_cast hL hR] at hcart
+  exact ⟨E'', B'', _, _, α', p'', h', _, hcartL, hcart, hb⟩
 
 /-- If the horizontal maps `α'` and `h'` of the left-hand square are weak homotopy equivalences, the
 rectangle is homotopy-cartesian if and only if the right-hand square is. -/
@@ -246,10 +296,10 @@ theorem isHomotopyCartesian_paste_horiz_iff_of_isWeakHomotopyEquivalence
     (hR : p.comp α = h.comp p') (hα' : α'.IsWeakHomotopyEquivalence)
     (hh' : h'.IsWeakHomotopyEquivalence) :
     IsHomotopyCartesian (ContinuousMap.comp_eq_comp_horiz hL hR) ↔ IsHomotopyCartesian hR := by
-  have hcartL := (isHomotopyCartesian_iff_top_of_bot hL hh').2 hα'
-  refine ⟨fun H ↦ isHomotopyCartesian_of_forall_exists_paste_horiz hR fun b' ↦ ?_,
-    fun H ↦ hcartL.paste_horiz H⟩
-  exact ⟨E'', B'', _, _, α', p'', h', hL, hcartL, H, hh'.exists_joined b'⟩
+  rw [isHomotopyCartesian_iff_homotopy, isHomotopyCartesian_iff_homotopy,
+    ← ContinuousMap.Homotopy.refl_cast_pasteHoriz_refl_cast hL hR]
+  exact ContinuousMap.Homotopy.isHomotopyCartesian_pasteHoriz_iff_of_isWeakHomotopyEquivalence
+    _ _ hα' hh'
 
 /-- **Homotopy invariance of homotopy-cartesian squares.** Let `F` and `G` be homotopies of the top
 and of the bottom map of a commutative square which are compatible with the vertical maps. The

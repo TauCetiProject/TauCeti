@@ -41,9 +41,7 @@ vertices implies the general one.
 ## Main results
 
 * `SSet.isHomotopyCartesian_toTop_map_of_isPullback`: the realization of a pullback square of `p` is
-  homotopy-cartesian.
-* `SSet.weakEquivalence_fst_snd_iff`: the hypothesis on `p` may be checked on any choice of pullback
-  squares.
+  homotopy-cartesian. The hypothesis on `p` may be checked on any choice of base changes.
 
 ## References
 
@@ -198,36 +196,28 @@ private lemma FiberwiseWeak.vertexCartesian {q : X ⟶ S} (hq : FiberwiseWeak q)
         (DFunLike.congr_fun ((h₁.of_right' pB).toCommSq.map toTop).hom_comp_eq x.2)
   · exact fun x ↦ by simp
 
-/-- Whether the fibre of `p : X ⟶ S` over the vertex `v` of a simplex `σ` of `S` is included in the
-base change of `X` along `σ` by a weak equivalence does not depend on the choice of the two pullback
-squares. -/
-lemma weakEquivalence_fst_snd_iff {p : X ⟶ S} {n : ℕ} {σ : Δ[n] ⟶ S} {v : Δ[0] ⟶ Δ[n]}
-    {E F : SSet.{u}} {e : E ⟶ X} {r : E ⟶ Δ[n]} (h : IsPullback e r p σ)
-    {f : F ⟶ E} {c : F ⟶ Δ[0]} (h' : IsPullback f c r v) :
-    WeakEquivalence (pullback.fst (pullback.snd p σ) v) ↔ WeakEquivalence f := by
-  have hr : IsPullback h.isoPullback.hom r (pullback.snd p σ) (𝟙 _) := .of_horiz_isIso ⟨by simp⟩
-  have h'' : IsPullback (f ≫ h.isoPullback.hom) c (pullback.snd p σ) v := by
-    simpa using h'.paste_horiz hr
-  constructor <;> intro _
-  · have hf : f = h''.isoPullback.hom ≫ pullback.fst _ _ ≫ h.isoPullback.inv := by simp
-    rw [hf]
-    infer_instance
-  · have hf : pullback.fst (pullback.snd p σ) v = h''.isoPullback.inv ≫ f ≫ h.isoPullback.hom := by
-      simp
-    rw [hf]
-    infer_instance
-
 /-- **Pullbacks with homotopy-cartesian realization.** Let `p : X ⟶ S` be a map of simplicial sets
 such that for every simplex `σ` of `S` and every vertex `v` of `σ`, the inclusion of the fibre of
-`p` over `v` in the base change of `X` along `σ` is a weak equivalence. Then every pullback square
-of `p` realizes to a homotopy-cartesian square. -/
+`p` over `v` in the base change of `X` along `σ` is a weak equivalence. This may be checked on any
+choice of the base change `E` and of the fibre `F`. Then every pullback square of `p` realizes to a
+homotopy-cartesian square. -/
 theorem isHomotopyCartesian_toTop_map_of_isPullback {p : X ⟶ S}
     (hp : ∀ {n : ℕ} (σ : Δ[n] ⟶ S) (v : Δ[0] ⟶ Δ[n]),
-      WeakEquivalence (pullback.fst (pullback.snd p σ) v))
+      ∃ (E F : SSet.{u}) (e : E ⟶ X) (r : E ⟶ Δ[n]) (f : F ⟶ E) (c : F ⟶ Δ[0]),
+        IsPullback e r p σ ∧ IsPullback f c r v ∧ WeakEquivalence f)
     {Y K : SSet.{u}} {a : Y ⟶ X} {q : Y ⟶ K} {s : K ⟶ S} (sq : IsPullback a q p s) :
     (sq.toCommSq.map toTop).IsHomotopyCartesian := by
-  have hp' : FiberwiseWeak p := fun _ σ _ _ _ h v _ _ _ h' ↦
-    (weakEquivalence_fst_snd_iff h h').1 (hp σ v)
+  have hp' : FiberwiseWeak p := by
+    intro n σ E' e' r' h v F' f' c' h'
+    obtain ⟨E, F, e, r, f, c, k, k', _⟩ := hp σ v
+    -- The two choices of the base change and of the fibre are isomorphic over `f` and `f'`.
+    let i := h.isoIsPullback _ _ k
+    have hi : IsPullback i.hom r' r (𝟙 _) := .of_horiz_isIso ⟨by simp [i]⟩
+    have h'' : IsPullback (f' ≫ i.hom) c' r v := by simpa using h'.paste_horiz hi
+    have hf : f' = (h''.isoIsPullback _ _ k').hom ≫ f ≫ i.inv := by
+      rw [IsPullback.isoIsPullback_hom_fst_assoc, Category.assoc, i.hom_inv_id, Category.comp_id]
+    rw [hf]
+    infer_instance
   exact hp'.vertexCartesian.isHomotopyCartesian (hp'.of_isPullback sq).vertexCartesian sq
 
 end SSet

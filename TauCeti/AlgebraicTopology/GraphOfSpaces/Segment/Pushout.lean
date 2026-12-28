@@ -9,8 +9,6 @@ public import TauCeti.AlgebraicTopology.GraphOfSpaces.Segment.Basic
 public import TauCeti.Topology.Homotopy.Extension.Basic
 public import TauCeti.Topology.Homotopy.HomotopyPullback.Cartesian
 import TauCeti.AlgebraicTopology.GraphOfSpaces.Segment.Cube
-import TauCeti.Topology.Homotopy.Extension.HomotopyEquivRel
-import TauCeti.Topology.Homotopy.Extension.MappingCylinder
 import TauCeti.Topology.Homotopy.Extension.Pushout
 import TauCeti.Topology.Homotopy.HomotopyPullback.Pasting
 
@@ -28,11 +26,12 @@ A --k--> P
 ```
 
 of topological spaces, collapsing the cylinder defines a map from the double mapping cylinder of
-`a` and `i` to `P` (`TauCeti.GraphOfSpaces.segmentToPushout`). It is a weak homotopy equivalence if
-`i` is an embedding whose image has the homotopy extension property
-(`TauCeti.GraphOfSpaces.isWeakHomotopyEquivalence_segmentToPushout`). Indeed, by Dold's theorem the
-projection of the mapping cylinder of `i` to `B` is then a homotopy equivalence relative to `C`, and
-such equivalences can be glued to `A`.
+`i` and `a` to `P` (`TauCeti.GraphOfSpaces.segmentToPushout`), which is natural in maps of spans
+(`TauCeti.GraphOfSpaces.comp_segmentToPushout`). It is a homotopy equivalence if `i` is an embedding
+whose image has the homotopy extension property
+(`TauCeti.GraphOfSpaces.exists_homotopyEquiv_segmentToPushout`). Indeed, the double mapping cylinder
+is obtained by attaching `B` along `i` to the mapping cylinder of `a`, and `P` by attaching `B` along
+`i` to `A`, and such attachments preserve homotopy equivalences.
 
 So the cube theorem for double mapping cylinders gives **Mather's second cube theorem** for such
 pushouts: in a commutative cube whose bottom and top faces are pushouts of this kind and whose back
@@ -43,7 +42,8 @@ faces are homotopy-cartesian, the front faces are homotopy-cartesian
 ## References
 
 * M. Mather, *Pull-backs in homotopy theory*, Canad. J. Math. **28** (1976), 225–263, Theorem 25.
-* A. Dold, *Partitions of unity in the theory of fibrations*, Ann. of Math. **78** (1963), 223–255.
+* R. Brown, *Topology and Groupoids*, 2006, Section 7.5, for the gluing theorem for homotopy
+  equivalences.
 -/
 
 public section
@@ -60,92 +60,87 @@ variable {C A B P : TopCat.{u}} {i : C ⟶ B} {a : C ⟶ A} {j : B ⟶ P} {k : A
 
 /-- The map from the double mapping cylinder of a span to its pushout which collapses the
 cylinder. -/
-def segmentToPushout (h : IsPushout i a j k) : C((segment a.hom i.hom).TotalSpace, P) :=
-  segmentLift a.hom i.hom k.hom j.hom ((a ≫ k).hom.comp .fst) (fun _ ↦ rfl)
-    fun p ↦ (ConcreteCategory.congr_hom h.w p).symm
+def segmentToPushout (h : IsPushout i a j k) : C((segment i.hom a.hom).TotalSpace, P) :=
+  segmentLift i.hom a.hom j.hom k.hom ((i ≫ j).hom.comp .fst) (fun _ ↦ rfl)
+    fun p ↦ ConcreteCategory.congr_hom h.w p
 
-@[simp] theorem segmentToPushout_vertexIncl_false (h : IsPushout i a j k) (x : A) :
-    segmentToPushout h ((segment a.hom i.hom).vertexIncl false x) = k x :=
+@[simp] theorem segmentToPushout_vertexIncl_false (h : IsPushout i a j k) (x : B) :
+    segmentToPushout h ((segment i.hom a.hom).vertexIncl false x) = j x :=
   segmentLift_vertex_false ..
 
-@[simp] theorem segmentToPushout_vertexIncl_true (h : IsPushout i a j k) (x : B) :
-    segmentToPushout h ((segment a.hom i.hom).vertexIncl true x) = j x :=
+@[simp] theorem segmentToPushout_vertexIncl_true (h : IsPushout i a j k) (x : A) :
+    segmentToPushout h ((segment i.hom a.hom).vertexIncl true x) = k x :=
   segmentLift_vertex_true ..
 
 @[simp] theorem segmentToPushout_cylinder_false (h : IsPushout i a j k) (x : C × I) :
-    segmentToPushout h ((segment a.hom i.hom).cylinder false x) = k (a x.1) :=
+    segmentToPushout h ((segment i.hom a.hom).cylinder false x) = j (i x.1) :=
   segmentLift_cylinder_false ..
-
-/-- The homotopy equivalence from the mapping cylinder of `i : C → B` to `B` has an inverse relative
-to `C`, if `i` is an embedding whose image has the homotopy extension property. -/
-private theorem exists_inverse_mappingCylinder_homotopyEquiv (hi : IsEmbedding i)
-    (hB : HasHomotopyExtensionProperty (Set.range i)) :
-    ∃ G : C(B, MappingCylinder i.hom), (∀ c, G (i c) = MappingCylinder.incl i.hom c) ∧
-      (G.comp (MappingCylinder.homotopyEquiv i.hom).toFun).HomotopicRel (.id _)
-        (Set.range (MappingCylinder.incl i.hom)) ∧
-      ((MappingCylinder.homotopyEquiv i.hom).toFun.comp G).HomotopicRel (.id _) (Set.range i) := by
-  let e : Set.range (MappingCylinder.incl i.hom) ≃ₜ Set.range i :=
-    (MappingCylinder.inclHomeomorph i.hom).symm.trans hi.toHomeomorph
-  obtain ⟨G, hG, hG₁, hG₂⟩ := (MappingCylinder.hasHomotopyExtensionProperty_range_incl
-    (f := i.hom)).exists_inverse_homotopicRel hB (MappingCylinder.homotopyEquiv i.hom) e fun x ↦ by
-      obtain ⟨c, rfl⟩ := (MappingCylinder.inclHomeomorph i.hom).surjective x
-      simp [e]
-  refine ⟨G, fun c ↦ ?_, hG₁, hG₂⟩
-  have h' : hi.toHomeomorph c = ⟨i c, c, rfl⟩ := Subtype.ext (hi.toHomeomorph_apply_coe c)
-  rw [hG ⟨i c, c, rfl⟩]
-  simp [e, ← h']
 
 /-- **The double mapping cylinder computes the pushout along a cofibration.** If `i` is an embedding
 whose image has the homotopy extension property, then the map from the double mapping cylinder of
-`a` and `i` to the pushout is a weak homotopy equivalence. -/
+`i` and `a` to the pushout is a homotopy equivalence. -/
+theorem exists_homotopyEquiv_segmentToPushout (h : IsPushout i a j k) (hi : IsEmbedding i)
+    (hB : HasHomotopyExtensionProperty (Set.range i)) :
+    ∃ e : ContinuousMap.HomotopyEquiv (segment i.hom a.hom).TotalSpace P, e.toFun = segmentToPushout h := by
+  -- The universe lifts of `B` and `C` occur in the span of `segmentIsPushout`.
+  let up (X : TopCat.{u}) : X ≅ TopCat.of (ULift.{u} X) := TopCat.isoOfHomeo Homeomorph.ulift.symm
+  have h' : IsPushout (segmentSpanLeft i.hom)
+      (segmentSpanRight a.hom ≫ TopCat.ofHom (MappingCylinder.proj a.hom)) ((up B).inv ≫ j) k :=
+    h.of_iso (up C) (up B) (.refl _) (.refl _)
+      (by ext x; exact (congrArg ULift.down (segmentSpanLeft_apply i.hom x)).symm)
+      (by
+        ext x
+        exact ((congrArg (MappingCylinder.proj a.hom) (segmentSpanRight_apply a.hom x)).trans
+          (DFunLike.congr_fun MappingCylinder.proj_comp_incl x)).symm)
+      (by simp) (by simp)
+  have hi' : IsEmbedding (segmentSpanLeft i.hom) := by
+    convert Homeomorph.ulift.symm.isEmbedding.comp (hi.comp Homeomorph.ulift.isEmbedding) using 1
+    exact funext fun c ↦ segmentSpanLeft_apply i.hom c.down
+  have hB' : HasHomotopyExtensionProperty (Set.range (segmentSpanLeft i.hom)) := by
+    have hr : Set.range (segmentSpanLeft i.hom) = Homeomorph.ulift.symm '' Set.range i := by
+      rw [← Set.range_comp, ← ULift.up_surjective.range_comp]
+      exact congrArg Set.range (funext fun c ↦ segmentSpanLeft_apply i.hom c)
+    exact hr ▸ hB.image _
+  obtain ⟨G, -, h₁, h₂⟩ := (segmentIsPushout i.hom a.hom).exists_homotopic_id_of_homotopic_id h'
+    hi' hB' (f := TopCat.ofHom (MappingCylinder.homotopyEquiv a.hom).toFun)
+    (g := TopCat.ofHom (MappingCylinder.homotopyEquiv a.hom).invFun)
+    (by rw [MappingCylinder.homotopyEquiv_toFun])
+    (MappingCylinder.homotopyEquiv a.hom).left_inv (MappingCylinder.homotopyEquiv a.hom).right_inv
+    (F := TopCat.ofHom (segmentToPushout h))
+    (by ext x; exact segmentToPushout_vertexIncl_false h x.down)
+    (by
+      ext x
+      rw [TopCat.comp_app, TopCat.comp_app]
+      simp only [TopCat.hom_ofHom, MappingCylinder.homotopyEquiv_toFun]
+      induction x using MappingCylinder.ind with
+      | cyl x => simp [h.w_apply]
+      | base x => simp)
+  exact ⟨⟨segmentToPushout h, G.hom, h₁, h₂⟩, rfl⟩
+
+/-- If `i` is an embedding whose image has the homotopy extension property, then the map from the
+double mapping cylinder of `i` and `a` to the pushout is a weak homotopy equivalence. -/
 theorem isWeakHomotopyEquivalence_segmentToPushout (h : IsPushout i a j k) (hi : IsEmbedding i)
     (hB : HasHomotopyExtensionProperty (Set.range i)) :
     (segmentToPushout h).IsWeakHomotopyEquivalence := by
-  let m := segmentMappingCylinderMap a.hom i.hom
-  -- By Dold's theorem the projection of the mapping cylinder has a homotopy inverse `G` under `C`.
-  obtain ⟨G, hGi, hG₁, hG₂⟩ := exists_inverse_mappingCylinder_homotopyEquiv hi hB
-  have hπm : (segmentToPushout h).comp m = j.hom.comp (MappingCylinder.proj i.hom) := by
-    ext x <;> simp [m, h.w_apply]
-  -- Glueing `G` to the identity of `A` gives the inverse `s`.
-  let s : P ⟶ TopCat.of (segment a.hom i.hom).TotalSpace :=
-    h.desc (TopCat.ofHom (m.comp G)) (TopCat.ofHom (segmentInl a.hom i.hom)) (by
-      ext c
-      exact (congrArg m (hGi c)).trans <|
-        (segmentMappingCylinderMap_incl a.hom i.hom c).trans (segmentInl_apply ..).symm)
-  have hjs (b : B) : s (j b) = m (G b) := ConcreteCategory.congr_hom (h.inl_desc _ _ _) b
-  have hks (x : A) : s (k x) = (segment a.hom i.hom).vertexIncl false x :=
-    (ConcreteCategory.congr_hom (h.inr_desc _ _ _) x).trans (segmentInl_apply ..)
-  refine (ContinuousMap.HomotopyEquiv.mk (segmentToPushout h) s.hom ?_ ?_).isWeakHomotopyEquivalence
-  · obtain ⟨H⟩ := (segmentIsPushout a.hom i.hom).flip.homotopicRel_of_homotopicRel_comp_inl
-      (f := s.hom.comp (segmentToPushout h)) (g := .id _) (fun x ↦ by
-        obtain ⟨x, rfl⟩ := ULift.up_surjective x
-        exact (congrArg s (segmentToPushout_vertexIncl_false h x)).trans (hks x)) (by
-        have hsm : (s.hom.comp (segmentToPushout h)).comp m =
-            m.comp (G.comp (MappingCylinder.homotopyEquiv i.hom).toFun) := by
-          rw [ContinuousMap.comp_assoc, hπm, MappingCylinder.homotopyEquiv_toFun]
-          exact ContinuousMap.ext fun x ↦ hjs _
-        have hrange : Set.range (segmentSpanRight i.hom) =
-            Set.range (MappingCylinder.incl i.hom) := by
-          rw [← ULift.up_surjective.range_comp]
-          exact congrArg Set.range (funext fun c ↦ segmentSpanRight_apply i.hom c)
-        have hm := hG₁.comp_continuousMap m
-        rw [ContinuousMap.comp_id] at hm
-        rw [hrange, TopCat.hom_ofHom, hsm, ContinuousMap.id_comp]
-        exact hm)
-    exact ⟨H.toHomotopy⟩
-  · obtain ⟨H⟩ := h.homotopicRel_of_homotopicRel_comp_inl
-      (f := (segmentToPushout h).comp s.hom) (g := .id _) (fun x ↦
-        (congrArg (segmentToPushout h) (hks x)).trans (segmentToPushout_vertexIncl_false h x)) (by
-        have hsj : ((segmentToPushout h).comp s.hom).comp j.hom =
-            j.hom.comp ((MappingCylinder.homotopyEquiv i.hom).toFun.comp G) := by
-          rw [MappingCylinder.homotopyEquiv_toFun]
-          exact ContinuousMap.ext fun b ↦
-            (congrArg (segmentToPushout h) (hjs b)).trans (DFunLike.congr_fun hπm (G b))
-        have hj := hG₂.comp_continuousMap j.hom
-        rw [ContinuousMap.comp_id] at hj
-        rw [hsj, ContinuousMap.id_comp]
-        exact hj)
-    exact ⟨H.toHomotopy⟩
+  obtain ⟨e, he⟩ := exists_homotopyEquiv_segmentToPushout h hi hB
+  exact he ▸ e.isWeakHomotopyEquivalence
+
+variable {C' A' B' P' : TopCat.{u}} {i' : C' ⟶ B'} {a' : C' ⟶ A'} {j' : B' ⟶ P'} {k' : A' ⟶ P'}
+  {γ : C ⟶ C'} {α : A ⟶ A'} {β : B ⟶ B'} {π : P ⟶ P'}
+
+/-- The maps from the double mapping cylinders to the pushouts are natural in the span. -/
+theorem comp_segmentToPushout (h : IsPushout i a j k) (h' : IsPushout i' a' j' k')
+    (si : CommSq i γ β i') (sa : CommSq a γ α a') (sj : CommSq j β π j') (sk : CommSq k α π k') :
+    π.hom.comp (segmentToPushout h) =
+      (segmentToPushout h').comp (segmentHom si.hom_comp_eq sa.hom_comp_eq).totalMap := by
+  refine ContinuousMap.ext fun x ↦ ?_
+  induction x using segment_ind with
+  | inl x => simpa using ConcreteCategory.congr_hom sj.w x
+  | inr x => simpa using ConcreteCategory.congr_hom sk.w x
+  | cylinder x =>
+    have hx := ConcreteCategory.congr_hom sj.w (i x.1)
+    have hx' := ConcreteCategory.congr_hom si.w x.1
+    simp_all
 
 end GraphOfSpaces
 
@@ -157,20 +152,6 @@ variable {C A B P C' A' B' P' : TopCat.{u}}
   {i : C ⟶ B} {a : C ⟶ A} {j : B ⟶ P} {k : A ⟶ P}
   {i' : C' ⟶ B'} {a' : C' ⟶ A'} {j' : B' ⟶ P'} {k' : A' ⟶ P'}
   {γ : C ⟶ C'} {α : A ⟶ A'} {β : B ⟶ B'} {π : P ⟶ P'}
-
-/-- The maps from the double mapping cylinders to the pushouts are natural in the span. -/
-private theorem comp_segmentToPushout (h : IsPushout i a j k) (h' : IsPushout i' a' j' k')
-    (si : CommSq i γ β i') (sa : CommSq a γ α a') (sj : CommSq j β π j') (sk : CommSq k α π k') :
-    π.hom.comp (segmentToPushout h) =
-      (segmentToPushout h').comp (segmentHom sa.hom_comp_eq si.hom_comp_eq).totalMap := by
-  refine ContinuousMap.ext fun x ↦ ?_
-  induction x using segment_ind with
-  | inl x => simpa using ConcreteCategory.congr_hom sk.w x
-  | inr x => simpa using ConcreteCategory.congr_hom sj.w x
-  | cylinder x =>
-    have hx := ConcreteCategory.congr_hom sk.w (a x.1)
-    have hx' := ConcreteCategory.congr_hom sa.w x.1
-    simp_all
 
 /-- For pushouts along embeddings with the homotopy extension property, the naturality square of the
 maps from the double mapping cylinders to the pushouts is homotopy-cartesian. -/
@@ -195,7 +176,7 @@ theorem isHomotopyCartesian_of_isPushout_of_isHomotopyCartesian_left
     {si : CommSq i γ β i'} {sa : CommSq a γ α a'} (sj : CommSq j β π j') (sk : CommSq k α π k')
     (hsi : si.IsHomotopyCartesian) (hsa : sa.IsHomotopyCartesian) : sj.IsHomotopyCartesian := by
   rw [CommSq.isHomotopyCartesian_iff] at hsi hsa ⊢
-  exact ((isHomotopyCartesian_totalMap_segmentHom_segmentInr hsa hsi).paste_horiz
+  exact ((isHomotopyCartesian_totalMap_segmentHom_segmentInl hsi hsa).paste_horiz
     (isHomotopyCartesian_comp_segmentToPushout h h' hi hi' hB hB' si sa sj sk)).congr_horiz
       (by ext; simp) (by ext; simp) _
 
@@ -211,7 +192,7 @@ theorem isHomotopyCartesian_of_isPushout_of_isHomotopyCartesian_right
     {si : CommSq i γ β i'} {sa : CommSq a γ α a'} (sj : CommSq j β π j') (sk : CommSq k α π k')
     (hsi : si.IsHomotopyCartesian) (hsa : sa.IsHomotopyCartesian) : sk.IsHomotopyCartesian := by
   rw [CommSq.isHomotopyCartesian_iff] at hsi hsa ⊢
-  exact ((isHomotopyCartesian_totalMap_segmentHom_segmentInl hsa hsi).paste_horiz
+  exact ((isHomotopyCartesian_totalMap_segmentHom_segmentInr hsi hsa).paste_horiz
     (isHomotopyCartesian_comp_segmentToPushout h h' hi hi' hB hB' si sa sj sk)).congr_horiz
       (by ext; simp) (by ext; simp) _
 

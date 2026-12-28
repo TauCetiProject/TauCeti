@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Homotopy.HomotopyPullback.Cartesian
 import TauCeti.Topology.Homotopy.Contractible
+import TauCeti.Topology.Homotopy.MappingPath.WeakHomotopyEquivalence
 
 /-!
 # Homotopy-cartesian squares over contractible spaces
@@ -68,17 +69,6 @@ public section
 open ContinuousMap unitInterval
 
 universe u
-
-/-! ### Sections over contractible spaces -/
-
-/-- If `K` is contractible, every section of the projection from the homotopy fibre of `f : B → K`
-to `B` is a weak homotopy equivalence. -/
-theorem TauCeti.MappingPathFiber.isWeakHomotopyEquivalence_of_proj_comp_eq_id {B K : Type*}
-    [TopologicalSpace B] [TopologicalSpace K] [ContractibleSpace K] {f : C(B, K)} {k : K}
-    {s : C(B, MappingPathFiber f k)} (hs : (proj f k).comp s = .id B) :
-    s.IsWeakHomotopyEquivalence :=
-  (projHomotopyEquiv f k).isWeakHomotopyEquivalence.of_postcomp
-    (by rw [projHomotopyEquiv_toFun, hs]; exact .id)
 
 /-! ### The homotopy pullback over a contractible base -/
 
