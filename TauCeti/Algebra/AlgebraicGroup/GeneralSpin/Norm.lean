@@ -25,7 +25,8 @@ of `Spin(q)` with values in a commutative `R`-algebra `A` are `CliffordAlgebra.n
 
 * `TauCeti.GeneralSpin.normMap`, `TauCeti.GeneralSpin.norm`: the coordinate morphism and the
   morphism of group schemes `ν : GSpin(q) ⟶ 𝔾_m`.
-* `TauCeti.GeneralSpin.pointsMulEquiv_toConv_comp_normMap`: on points it is the Clifford norm.
+* `TauCeti.GeneralSpin.multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap`: on points it is the
+  Clifford norm.
 * `TauCeti.GeneralSpin.spinGroupScheme`, `TauCeti.GeneralSpin.spinInclusion`: the group scheme
   `Spin(q) = ker ν` and its closed immersion into `GSpin(q)`.
 * `TauCeti.GeneralSpin.spinPointsMulEquiv`: the points of `Spin(q)` with values in `A` are
@@ -82,14 +83,15 @@ theorem toGeneralPin_comp_norm : toGeneralPin b ≫ GeneralPin.norm hq b = norm 
 
 /-- **The Clifford norm on points** with values in an `R`-algebra in any universe is the Clifford
 norm `ν(g) = reverse(g) g` of `GSpin(q_A)`. -/
-theorem pointsMulEquiv_toConv_comp_normMap {A : Type w} [CommRing A] [Algebra R A]
+theorem multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap {A : Type w} [CommRing A]
+    [Algebra R A]
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A)) :
     MultiplicativeGroup.pointsMulEquiv
         (toConv (p.ofConv.comp ((normMap hq b).hom : R[T;T⁻¹] →ₐ[R] coordinateHopfAlgebra b))) =
       (hq.baseChangeForm A).specialCliffordGroupNorm (pointsMulEquiv b A p) := by
   rw [← QuadraticForm.IsDiscrNondegenerate.cliffordGroupNorm_inclusion,
     ← generalPin_pointsMulEquiv_toConv_comp_toGeneralPinMap,
-    ← GeneralPin.pointsMulEquiv_toConv_comp_normMap, normMap_def,
+    ← GeneralPin.multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap, normMap_def,
     CommHopfAlgCat.toConv_comp_hom_comp]
 
 /-! ### The group scheme `Spin(q)` -/
@@ -134,7 +136,8 @@ theorem mem_quotientPointsSubgroup_spinHopfIdeal_iff
         normOneSpinGroup (baseChangeForm q A) := by
   rw [← CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff,
     ← (hq.baseChangeForm A).specialCliffordGroupNorm_eq_one_iff,
-    ← pointsMulEquiv_toConv_comp_normMap, map_eq_one_iff _ (MulEquiv.injective _)]
+    ← multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap,
+    map_eq_one_iff _ (MulEquiv.injective _)]
 
 variable (A) in
 /-- **The points of `Spin(q)`** with values in an `R`-algebra `A` are the group

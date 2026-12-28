@@ -75,8 +75,8 @@ and `spinGroup` (over a field of characteristic not two) are in
   `CliffordAlgebra.normOneSpinGroup_eq_map_ker`).
 * `CliffordAlgebra.cliffordGroupToOrthogonal`: the vector action `GPin(Q) → O(Q)` when `ι` and the
   scalars embed.
-* `CliffordAlgebra.det_cliffordGroupToOrthogonal_of_mem_even`: even elements act on the vectors
-  with determinant one.
+* `CliffordAlgebra.det_cliffordGroupToOrthogonal_eq_one_of_mem_even`: even elements act on the
+  vectors with determinant one.
 
 ## References
 
@@ -519,7 +519,7 @@ theorem cliffordGroupToOrthogonal_eq_one_iff_forall (hι : Function.Injective (�
 
 /-- **Even elements of the Clifford group act on the vectors with determinant one**, for every
 quadratic form on a module over a commutative ring. -/
-theorem det_cliffordGroupToOrthogonal_of_mem_even
+theorem det_cliffordGroupToOrthogonal_eq_one_of_mem_even
     (hι : Function.Injective (ι Q)) (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q)))
     {x : cliffordGroup Q} (hx : ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∈ even Q) :
     LinearMap.det ((cliffordGroupToOrthogonal Q hι hinj x : M ≃ₗ[R] M) : M →ₗ[R] M) = 1 :=

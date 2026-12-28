@@ -40,8 +40,8 @@ Clifford norm of a scalar is its square, so the scalars in `Spin(q)` are the squ
   group schemes `𝔾_m ≅ ker ρ`, which composed with the inclusion of the kernel is
   `TauCeti.GeneralSpin.scalar`.
 * `TauCeti.GeneralSpin.isIso_scalar_of_le_one`: `GSpin(q) = 𝔾_m` in rank at most one.
-* `TauCeti.GeneralSpin.pointsMulEquiv_toConv_comp_normMap_comp_scalarMap_eq_sq`: the Clifford norm
-  of the scalar `c` is `c²`.
+* `TauCeti.GeneralSpin.multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap_comp_scalarMap_eq_sq`: the
+  Clifford norm of the scalar `c` is `c²`.
 
 ## References
 
@@ -154,14 +154,16 @@ theorem toConv_comp_vectorActionMap_eq_one_iff (hq : IsDiscrNondegenerate q)
     MonoidHom.coe_ofClass, Subgroup.coe_inclusion]
 
 /-- **The Clifford norm of a scalar is its square**: `ν(c) = c²`. -/
-theorem pointsMulEquiv_toConv_comp_normMap_comp_scalarMap_eq_sq (hq : IsDiscrNondegenerate q)
+theorem multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap_comp_scalarMap_eq_sq
+    (hq : IsDiscrNondegenerate q)
     (c : HopfAlgebra.points (R := R) (H := _root_.CommHopfAlgCat.of R R[T;T⁻¹])
       (CommAlgCat.of R A)) :
     MultiplicativeGroup.pointsMulEquiv
         (toConv (c.ofConv.comp ((normMap hq b ≫ scalarMap b).hom : R[T;T⁻¹] →ₐ[R] R[T;T⁻¹]))) =
       MultiplicativeGroup.pointsMulEquiv c ^ 2 := by
   rw [← (hq.baseChangeForm A).specialCliffordGroupNorm_scalarSpecialCliffordGroup,
-    ← pointsMulEquiv_toConv_comp_scalarMap b, ← pointsMulEquiv_toConv_comp_normMap,
+    ← pointsMulEquiv_toConv_comp_scalarMap b,
+    ← multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap,
     CommHopfAlgCat.toConv_comp_hom_comp]
 
 /-! ### The kernel of the vector action as a group scheme -/

@@ -30,7 +30,7 @@ nondegenerate of even rank, `SO(q)` is the kernel of the Dickson invariant, and 
   `ρ : GSpin(q) ⟶ O(q)`.
 * `TauCeti.GeneralSpin.pointsMulEquivOrthogonalGroup_toConv_comp_vectorActionMap`,
   `TauCeti.GeneralSpin.ι_mulVec_toConv_comp_vectorActionMap`: its description on points.
-* `TauCeti.GeneralSpin.det_toConv_comp_vectorActionMap`: `ρ(g)` has determinant one.
+* `TauCeti.GeneralSpin.det_toConv_comp_vectorActionMap_eq_one`: `ρ(g)` has determinant one.
 * `TauCeti.GeneralSpin.detKernelVectorAction`: the vector action as a morphism
   `GSpin(q) ⟶ ker(det)`.
 
@@ -120,12 +120,12 @@ theorem ι_mulVec_toConv_comp_vectorActionMap (v : Fin n → A) :
 
 /-- **The vector action of `GSpin(q)` has determinant one**, for every quadratic form. -/
 @[simp]
-theorem det_toConv_comp_vectorActionMap :
+theorem det_toConv_comp_vectorActionMap_eq_one :
     ((QuadraticOrthogonal.pointsMulEquiv R n q A
       (toConv (p.ofConv.comp ((vectorActionMap b).hom :
         QuadraticOrthogonal.coordinateHopfAlgebra R n q →ₐ[R] coordinateHopfAlgebra b))) :
           GL (Fin n) A) : Matrix (Fin n) (Fin n) A).det = 1 := by
-  have h := det_cliffordGroupToOrthogonal_of_mem_even
+  have h := det_cliffordGroupToOrthogonal_eq_one_of_mem_even
     (ι_injective_of_projective (baseChangeForm q A)) (algebraMap_injective_of_projective _)
     (x := Subgroup.inclusion (specialCliffordGroup_le_cliffordGroup _) (pointsMulEquiv b A p))
     (mem_specialCliffordGroup_iff.mp (pointsMulEquiv b A p).property).2
@@ -156,7 +156,7 @@ private theorem detKernelHopfIdeal_toIdeal_le_ker :
         (coordinateHopfAlgebra b) := by
     rw [QuadraticOrthogonal.hopfIdealPointsSubgroup_detKernelHopfIdeal,
       QuadraticOrthogonal.mem_detKernelPointsSubgroup_iff, QuadraticOrthogonal.pointsMulEquiv_coe]
-    exact ⟨Subtype.property _, det_toConv_comp_vectorActionMap b g⟩
+    exact ⟨Subtype.property _, det_toConv_comp_vectorActionMap_eq_one b g⟩
   rw [GeneralLinear.mem_hopfIdealPointsSubgroup_iff, MulEquiv.symm_apply_apply] at h
   intro x hx
   have h' := h x (HopfIdeal.mem_toIdeal.mp hx)
