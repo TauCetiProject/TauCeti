@@ -55,10 +55,6 @@ theorem hasDimensionLT_iff_krullDim_lt (d : ℕ) :
 
 attribute [local instance] specializationPreorder
 
--- The type synonym `Specialization X` carries exactly the specialization preorder on `X`.
-private lemma krullDim_specialization_eq (Y : Type*) [TopologicalSpace Y] :
-    krullDim (Specialization Y) = krullDim Y := rfl
-
 /-- The dimension of a nondegenerate simplex is at most the topological Krull dimension. -/
 theorem dim_le_topologicalKrullDim_of_nonDegenerate {n : ℕ}
     (x : SSet.nonDegenerate (specializationChainSpace X ⋙ forget TopCat) n) :
@@ -80,10 +76,13 @@ theorem hasDimensionLT_iff [QuasiSober X] (d : ℕ) :
 theorem succ_le_card_of_nonDegenerate [Fintype X] {n : ℕ}
     (x : SSet.nonDegenerate (specializationChainSpace X ⋙ forget TopCat) n) :
     n + 1 ≤ Fintype.card X := by
-  let _ : Finite (Specialization X)ᵒᵈ := inferInstanceAs (Finite X)
+  let _ : Finite (Specialization X)ᵒᵈ :=
+    Finite.of_equiv X (Specialization.toEquiv.trans OrderDual.toDual)
   have h := (SSet.hasDimensionLT_iff_of_iso (forgetIsoNerve X)
     (Nat.card (Specialization X)ᵒᵈ)).mpr inferInstance
-  rw [← Nat.card_eq_fintype_card]
+  have hc : Nat.card (Specialization X)ᵒᵈ = Nat.card X :=
+    Nat.card_congr (OrderDual.ofDual.trans Specialization.ofEquiv)
+  rw [← Nat.card_eq_fintype_card, ← hc]
   exact SSet.dim_lt_of_nonDegenerate _ x (Nat.card (Specialization X)ᵒᵈ)
 
 end TauCeti.specializationChainSpace
