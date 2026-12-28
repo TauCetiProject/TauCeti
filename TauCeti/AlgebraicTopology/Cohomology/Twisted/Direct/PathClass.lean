@@ -397,6 +397,14 @@ lemma pathChainHomCochain_pathChainLinearYonedaObjIso_inv_f_apply (n : ℕ)
     pathChainHomCochain F L ((pathChainLinearYonedaObjIso F L).inv.f n c) = c :=
   (pathChainHomLinearEquiv F L n).apply_symm_apply c
 
+/-- A map out of the path-class chains vanishes exactly when its cochain vanishes. -/
+@[simp]
+lemma pathChainHomCochain_eq_zero_iff {n : ℕ}
+    (φ : (pathChainComplex.{u, v, w} (R := R) F).X n ⟶ L) :
+    pathChainHomCochain F L φ = 0 ↔ φ = 0 := by
+  rw [← pathChainLinearYonedaObjIso_hom_f_apply]
+  exact map_eq_zero_iff _ (ModuleCat.mono_iff_injective _ |>.mp inferInstance)
+
 end Cochains
 
 end TauCeti.LocalCoefficientSystem

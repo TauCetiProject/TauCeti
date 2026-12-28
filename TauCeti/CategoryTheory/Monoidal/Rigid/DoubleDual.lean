@@ -97,6 +97,28 @@ theorem uncurry_doubleDualMap :
     uncurry (doubleDualMap Y) = (β_ (Y ⟶[C] 𝟙_ C) Y).hom ≫ (ihom.ev Y).app (𝟙_ C) :=
   uncurry_curry _
 
+section Target
+
+variable (A D : C) [Closed A] [Closed (A ⟶[C] D)]
+
+/-- The transpose of evaluation into `D` with the two factors exchanged. -/
+def doubleDualMapTo : A ⟶ ((A ⟶[C] D) ⟶[C] D) :=
+  curry ((β_ (A ⟶[C] D) A).hom ≫ (ihom.ev A).app D)
+
+/-- Uncurrying recovers evaluation after the exchange of factors. -/
+@[simp]
+theorem uncurry_doubleDualMapTo :
+    uncurry (doubleDualMapTo A D) = (β_ (A ⟶[C] D) A).hom ≫ (ihom.ev A).app D :=
+  uncurry_curry _
+
+end Target
+
+/-- For the unit, the map is the usual double-dual map. -/
+@[simp]
+theorem doubleDualMapTo_unit : doubleDualMapTo Y (𝟙_ C) = doubleDualMap Y := by
+  apply uncurry_injective
+  rw [uncurry_doubleDualMapTo, uncurry_doubleDualMap]
+
 /-- Evaluating the double dual at a global section `t : 𝟙_ C ⟶ (Y ⟶[C] 𝟙_ C)` of the dual is the
 morphism `uncurry' t : Y ⟶ 𝟙_ C` that `t` names: `y ↦ t(y)`. -/
 theorem doubleDualMap_comp_whiskerRight_comp_ev (t : 𝟙_ C ⟶ (Y ⟶[C] 𝟙_ C)) :

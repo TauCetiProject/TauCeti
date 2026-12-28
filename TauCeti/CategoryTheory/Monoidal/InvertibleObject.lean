@@ -279,6 +279,12 @@ instance IsInvertible.isIso_ihom_ev_app (X : C) [Closed X] [IsInvertible X] (Y :
   rw [← ihom.ihom_adjunction_counit]
   infer_instance
 
+/-- The tensor adjunction unit is invertible when tensoring on the left is fully faithful. -/
+instance isIso_ihom_coev_app (D : C) [Closed D] [(tensorLeft D).Full]
+    [(tensorLeft D).Faithful] (X : C) : IsIso ((ihom.coev D).app X) := by
+  rw [← ihom.ihom_adjunction_unit]
+  infer_instance
+
 /-- An object is invertible exactly when tensoring on the right with it is an equivalence. -/
 theorem isInvertible_iff_isEquivalence_tensorRight :
     IsInvertible X ↔ (tensorRight X).IsEquivalence := by
