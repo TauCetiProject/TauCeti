@@ -17,7 +17,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.GroupLike
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Basic
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RankOne
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Rank.One
 
 /-!
 # Weight tori in the general linear group scheme
