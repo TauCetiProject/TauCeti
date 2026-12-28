@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.TreeWalkCount
 public import TauCeti.Probability.Distributions.Arcsine.Basic
 public import TauCeti.Probability.Distributions.Semicircle.LocationScale
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Arcsine.PDF
@@ -20,8 +21,11 @@ import TauCeti.Probability.Distributions.Semicircle.Moments
 For `d ≥ 2` the Kesten–McKay law is the probability measure on `ℝ` with density
 `d √(4(d - 1) - x²) / (2π (d² - x²))`. It is carried by `[-2√(d - 1), 2√(d - 1)]`, the spectrum of
 the `d`-regular tree, and its `n`-th moment is the number `treeWalkCount d n 0` of closed walks of
-length `n` at the root of that tree. It is therefore the spectral measure of the `d`-regular tree
-at a vertex, and the limit of the eigenvalue distributions of finite `d`-regular graphs with few
+length `n` at the root of that tree.
+
+As context, not formalized in this file: since the law has compact support, these moments determine
+it, and identify it as the spectral measure of the `d`-regular tree at a vertex. McKay's theorem
+states that it is the limit of the eigenvalue distributions of finite `d`-regular graphs with few
 short cycles.
 
 ## Main definitions
@@ -239,11 +243,8 @@ theorem integral_sq_sub_sq_smul_kestenMcKay {E : Type*} [NormedAddCommGroup E] [
 
 /-- Every natural power is integrable against the Kesten–McKay law. -/
 theorem integrable_pow_kestenMcKay (d n : ℕ) :
-    Integrable (fun x : ℝ ↦ x ^ n) (kestenMcKay d) := by
-  refine .of_bound (by fun_prop) ((2 * √((d : ℝ) - 1)) ^ n) ?_
-  filter_upwards [ae_mem_Icc_kestenMcKay d] with x hx
-  rw [norm_pow, norm_eq_abs]
-  exact pow_le_pow_left₀ (abs_nonneg x) (abs_le.2 hx) n
+    Integrable (fun x : ℝ ↦ x ^ n) (kestenMcKay d) :=
+  integrable_pow_of_ae_abs_le ((ae_mem_Icc_kestenMcKay d).mono fun _ hx ↦ abs_le.2 hx) n
 
 /-- The odd moments of the Kesten–McKay law vanish. -/
 theorem integral_pow_kestenMcKay_of_odd (d : ℕ) {n : ℕ} (hn : Odd n) :
@@ -291,11 +292,11 @@ theorem kestenMcKay_two : kestenMcKay 2 = arcsineMeasure.map fun t ↦ 4 * t - 2
   funext x
   by_cases hx : x ∈ Ioo (-2 : ℝ) 2
   · have h : 0 < 4 - x ^ 2 := by nlinarith [hx.1, hx.2]
-    rw [indicator_of_mem hx]
+    rw [indicator_of_mem hx, sqrt_inv, Nat.cast_ofNat,
+      show (4 : ℝ) * (2 - 1) - x ^ 2 = 4 - x ^ 2 by ring,
+      show (2 : ℝ) ^ 2 - x ^ 2 = √(4 - x ^ 2) ^ 2 by rw [sq_sqrt h.le]; ring]
     congr 1
-    norm_num
     field_simp
-    rw [sq_sqrt h.le]
   · have h : 4 - x ^ 2 ≤ 0 := by
       by_contra! h
       exact hx (abs_lt.1 (abs_lt_of_sq_lt_sq (by linarith) zero_le_two))
