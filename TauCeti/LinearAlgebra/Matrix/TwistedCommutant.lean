@@ -125,7 +125,7 @@ private theorem twistedCommutantBaseChangeHom_injective [Module.Flat R A] :
     Function.Injective (twistedCommutantBaseChangeHom σ b A) := by
   have h := Algebra.TensorProduct.map_id_left_injective (H := A) (twistedCommutant σ b).val
     Subtype.val_injective
-  rw [← funext (Algebra.TensorProduct.map_id_left_restrictScalars_apply A _)] at h
+  rw [← funext (Algebra.TensorProduct.map_id_left_restrictScalars_apply (S := A) A _)] at h
   rw [twistedCommutantBaseChangeHom, AlgHom.coe_comp]
   exact (AlgEquiv.injective _).comp h
 

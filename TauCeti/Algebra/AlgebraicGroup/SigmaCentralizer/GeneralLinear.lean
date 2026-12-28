@@ -77,7 +77,7 @@ theorem mem_twistedCentralizerBaseChange_iff_pointsMulEquiv_mem
     pointsMulEquiv_mapValue, Units.ext_iff, Units.val_mul, Units.val_mul,
     Matrix.GeneralLinearGroup.val_map_apply, Matrix.GeneralLinearGroup.val_map_apply]
   -- The two sides differ in whether `id ⊗ σ` is linear over `K` or over `A`.
-  have h := funext (Algebra.TensorProduct.map_id_left_restrictScalars_apply A σ)
+  have h := funext (Algebra.TensorProduct.map_id_left_restrictScalars_apply (S := A) A σ)
   simp only [RingHom.coe_coe, h]
 
 variable [Module.Flat K A]
