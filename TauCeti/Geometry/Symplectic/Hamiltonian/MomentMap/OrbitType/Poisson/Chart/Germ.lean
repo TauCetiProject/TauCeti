@@ -278,9 +278,6 @@ private theorem exists_algEquiv (hS : IsInducedBySliceMap χ U S ψ) [ProperSMul
   · rw [AlgEquiv.coe_ofBijective, coe_germPullback]
   · obtain ⟨F₁', rfl⟩ := hN.toReducedSmoothGerms_surjective d _ φ₁
     obtain ⟨F₂', rfl⟩ := hN.toReducedSmoothGerms_surjective d _ φ₂
-    rw [SmoothTwoForm.IsEquivariantMomentMap.reducedSmoothGermsPoissonBracket_apply,
-      SmoothTwoForm.IsEquivariantMomentMap.reducedSmoothGermsPoissonBracket_apply,
-      AlgEquiv.coe_toAlgHom, AlgEquiv.coe_ofBijective]
     obtain ⟨F₁, hF₁⟩ := h.toReducedSmoothGerms_surjective c q
       (hS.germPullback hq (hN.toReducedSmoothGerms d _ F₁'))
     obtain ⟨F₂, hF₂⟩ := h.toReducedSmoothGerms_surjective c q
@@ -291,11 +288,14 @@ private theorem exists_algEquiv (hS : IsInducedBySliceMap χ U S ψ) [ProperSMul
         (F : _ → ℝ) =ᶠ[𝓝 q] (F' : _ → ℝ) ∘ χ :=
       Germ.coe_eq.1 ((h.coe_toReducedSmoothGerms F).symm.trans
         ((congrArg Subtype.val hF).trans (hS.coe_germPullback_toReducedSmoothGerms hq F')))
-    rw [← hF₁, ← hF₂, SmoothTwoForm.IsEquivariantMomentMap.reducedGermBracket_toReducedSmoothGerms,
-      SmoothTwoForm.IsEquivariantMomentMap.reducedGermBracket_toReducedSmoothGerms]
+    rw [AlgEquiv.coe_toAlgHom, AlgEquiv.coe_ofBijective, ← hF₁, ← hF₂,
+      ← (hN.isPoissonHom_toReducedSmoothGerms d _ hτ hτL).map_apply,
+      ← (h.isPoissonHom_toReducedSmoothGerms c q hσ hσG).map_apply]
     refine Subtype.ext ?_
     rw [coe_germPullback_toReducedSmoothGerms,
-      SmoothTwoForm.IsEquivariantMomentMap.coe_toReducedSmoothGerms, Germ.coe_eq]
+      SmoothTwoForm.IsEquivariantMomentMap.coe_toReducedSmoothGerms, Germ.coe_eq,
+      SmoothTwoForm.IsEquivariantMomentMap.coe_reducedSmoothFunctionsPoissonBracket_apply,
+      SmoothTwoForm.IsEquivariantMomentMap.coe_reducedSmoothFunctionsPoissonBracket_apply]
     exact (hS.reducedPoissonBracket_eventuallyEq hσ.isNondegenerate hσG hτ.isNondegenerate hτL
       F₁.property F₂.property F₁'.property F₂'.property hq (hlift hF₁) (hlift hF₂)).symm
 

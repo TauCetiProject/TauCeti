@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Filter.Germ.Algebra
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.SingularPoisson.SmoothFunctions
 import TauCeti.Geometry.Manifold.GroupAction.InvariantExtension
+import TauCeti.RingTheory.Poisson.Reduction
 
 /-!
 # Germs of smooth functions on a singular reduced space
@@ -21,11 +22,10 @@ Poisson algebra `C^∞_q(X)` of germs of smooth functions at an orbit `q ∈ X`:
 * **The algebra.** `C^∞_q(X)` consists of the germs at `q` of the functions in `C^∞(X)`
   (`reducedSmoothGerms`), a quotient of `C^∞(X)` (`toReducedSmoothGerms`).
 * **The bracket.** The reduced Poisson bracket is local
-  (`reducedPoissonBracket_apply_eq_of_eventuallyEq`), so it descends to a bilinear bracket on
-  `C^∞_q(X)` (`reducedGermBracket`), which is alternating, antisymmetric, a derivation in each
-  argument and satisfies the Jacobi identity. So `C^∞_q(X)` is a Poisson algebra
-  (`reducedSmoothGermsPoissonBracket`), and passing to germs is a homomorphism of Poisson algebras
-  `C^∞(X) → C^∞_q(X)` (`isPoissonHom_toReducedSmoothGerms`).
+  (`reducedPoissonBracket_apply_eq_of_eventuallyEq`), so the functions with zero germ at `q` form a
+  Poisson ideal of `C^∞(X)`, and `C^∞_q(X)` is a Poisson algebra with the bracket of the quotient
+  (`reducedSmoothGermsPoissonBracket`). Passing to germs is a homomorphism of Poisson algebras
+  `C^∞(X) → C^∞_q(X)` (`isPoissonHom_toReducedSmoothGerms`), that is, `{[F₁], [F₂]} = [{F₁, F₂}]`.
 * **Local lifts.** For a proper action, smoothness and the bracket are local on `M` as well: a
   function on `X` has a smooth germ at `[x]` as soon as it is induced near `x` by an invariant
   function smooth on an invariant open neighbourhood of `x`
@@ -42,17 +42,13 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
 
 * `reducedSmoothGerms`: the algebra `C^∞_q(X)` of germs at `q` of smooth functions on `X`.
 * `toReducedSmoothGerms`: the surjection `C^∞(X) → C^∞_q(X)`.
-* `reducedGermBracket`: the bracket of germs, as a bilinear map, for a nondegenerate form.
-* `reducedSmoothGermsPoissonBracket`: the bracket of germs as a Poisson bracket on the algebra
-  `C^∞_q(X)`, for a symplectic form.
+* `reducedSmoothGermsPoissonBracket`: the Poisson bracket on the algebra `C^∞_q(X)`, for a
+  symplectic form.
 
 ## Main results
 
-* `reducedGermBracket_toReducedSmoothGerms`: the bracket of the germs of two smooth functions is the
-  germ of their reduced bracket.
-* `reducedGermBracket_self`, `neg_reducedGermBracket`, `reducedGermBracket_mul_left`,
-  `reducedGermBracket_mul_right`, `reducedGermBracket_jacobi`: the laws of a Poisson algebra.
-* `isPoissonHom_toReducedSmoothGerms`: passing to germs is a homomorphism of Poisson algebras.
+* `isPoissonHom_toReducedSmoothGerms`: passing to germs is a homomorphism of Poisson algebras, so
+  the bracket of the germs of two smooth functions is the germ of their reduced bracket.
 * `coe_mem_reducedSmoothGerms_iff_exists_contMDiffOn`, `reducedPoissonBracket_mk_of_contMDiffOn`:
   for a proper action, smooth germs and their brackets are computed by local lifts.
 
@@ -138,146 +134,48 @@ theorem toReducedSmoothGerms_surjective : Surjective (h.toReducedSmoothGerms c q
 
 /-! ### The bracket of germs -/
 
-section Bracket
-
-variable [BoundarylessManifold I' M] (hσ : σ.IsNondegenerate)
-  (hσG : ∀ a : G, SmoothForm.mpullback (fun x : M ↦ a • x)
-    (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ = σ)
-
-/-- The germ at `q` of the reduced bracket of two smooth functions depends only on their germs. -/
-private theorem toReducedSmoothGerms_bracket_congr {F₁ F₁' F₂ F₂' : h.reducedSmoothFunctions c}
-    (h₁ : h.toReducedSmoothGerms c q F₁ = h.toReducedSmoothGerms c q F₁')
-    (h₂ : h.toReducedSmoothGerms c q F₂ = h.toReducedSmoothGerms c q F₂') :
-    h.toReducedSmoothGerms c q ⟨_, h.reducedPoissonBracket_mem hσ hσG F₁ F₂⟩ =
-      h.toReducedSmoothGerms c q ⟨_, h.reducedPoissonBracket_mem hσ hσG F₁' F₂'⟩ := by
-  rw [toReducedSmoothGerms_eq_iff] at h₁ h₂ ⊢
-  filter_upwards [h₁.eventually_nhds, h₂.eventually_nhds] with q' h₁' h₂'
-  exact h.reducedPoissonBracket_apply_eq_of_eventuallyEq hσ F₁.property F₁'.property F₂.property
-    F₂'.property h₁' h₂'
-
-variable (c q) in
-/-- **The Poisson bracket of germs of smooth functions** on the singular reduced space
-`X = μ⁻¹(O) / G` at an orbit `q`, as a bilinear map: the bracket of the germs of `F₁` and `F₂` is
-the germ of `{F₁, F₂}` (`reducedGermBracket_toReducedSmoothGerms`). -/
-def reducedGermBracket :
-    h.reducedSmoothGerms c q →ₗ[ℝ] h.reducedSmoothGerms c q →ₗ[ℝ] h.reducedSmoothGerms c q :=
-  let s := surjInv (h.toReducedSmoothGerms_surjective c q)
-  have hs (φ) : h.toReducedSmoothGerms c q (s φ) = φ := surjInv_eq _ φ
-  LinearMap.mk₂ ℝ (fun φ₁ φ₂ ↦ h.toReducedSmoothGerms c q
-      ⟨_, h.reducedPoissonBracket_mem hσ hσG (s φ₁) (s φ₂)⟩)
-    (fun φ₁ φ₂ φ ↦ by
-      rw [← map_add, h.toReducedSmoothGerms_bracket_congr hσ hσG (F₁' := s φ₁ + s φ₂)
-        (F₂' := s φ) (by rw [map_add, hs, hs, hs]) rfl]
-      exact congrArg _ (Subtype.ext
-        (h.reducedPoissonBracket_add_left hσ (s φ₁).property (s φ₂).property)))
-    (fun r φ₁ φ ↦ by
-      rw [← map_smul, h.toReducedSmoothGerms_bracket_congr hσ hσG (F₁' := r • s φ₁)
-        (F₂' := s φ) (by rw [map_smul, hs, hs]) rfl]
-      exact congrArg _ (Subtype.ext (h.reducedPoissonBracket_smul_left hσ r)))
-    (fun φ φ₁ φ₂ ↦ by
-      rw [← map_add, h.toReducedSmoothGerms_bracket_congr hσ hσG (F₁' := s φ)
-        (F₂' := s φ₁ + s φ₂) rfl (by rw [map_add, hs, hs, hs])]
-      exact congrArg _ (Subtype.ext
-        (h.reducedPoissonBracket_add_right hσ (s φ₁).property (s φ₂).property)))
-    (fun r φ φ₁ ↦ by
-      rw [← map_smul, h.toReducedSmoothGerms_bracket_congr hσ hσG (F₁' := s φ)
-        (F₂' := r • s φ₁) rfl (by rw [map_smul, hs, hs])]
-      exact congrArg _ (Subtype.ext (h.reducedPoissonBracket_smul_right hσ r)))
-
-/-- **The bracket of germs is the germ of the bracket**: for smooth functions `F₁`, `F₂` on the
-reduced space, `{[F₁], [F₂]} = [{F₁, F₂}]`. -/
-@[simp]
-theorem reducedGermBracket_toReducedSmoothGerms (F₁ F₂ : h.reducedSmoothFunctions c) :
-    h.reducedGermBracket c q hσ hσG (h.toReducedSmoothGerms c q F₁)
-        (h.toReducedSmoothGerms c q F₂) =
-      h.toReducedSmoothGerms c q ⟨_, h.reducedPoissonBracket_mem hσ hσG F₁ F₂⟩ := by
-  rw [reducedGermBracket, LinearMap.mk₂_apply]
-  exact h.toReducedSmoothGerms_bracket_congr hσ hσG (surjInv_eq _ _) (surjInv_eq _ _)
-
-/-- **The bracket of germs is alternating**, `{φ, φ} = 0`. -/
-@[simp]
-theorem reducedGermBracket_self (φ : h.reducedSmoothGerms c q) :
-    h.reducedGermBracket c q hσ hσG φ φ = 0 := by
-  obtain ⟨F, rfl⟩ := h.toReducedSmoothGerms_surjective c q φ
-  rw [reducedGermBracket_toReducedSmoothGerms, ← map_zero (h.toReducedSmoothGerms c q)]
-  exact congrArg _ (Subtype.ext (h.reducedPoissonBracket_self _))
-
-/-- **The bracket of germs is antisymmetric**, `-{φ₂, φ₁} = {φ₁, φ₂}`. -/
-theorem neg_reducedGermBracket (φ₁ φ₂ : h.reducedSmoothGerms c q) :
-    -h.reducedGermBracket c q hσ hσG φ₂ φ₁ = h.reducedGermBracket c q hσ hσG φ₁ φ₂ := by
-  obtain ⟨F₁, rfl⟩ := h.toReducedSmoothGerms_surjective c q φ₁
-  obtain ⟨F₂, rfl⟩ := h.toReducedSmoothGerms_surjective c q φ₂
-  rw [reducedGermBracket_toReducedSmoothGerms, reducedGermBracket_toReducedSmoothGerms, ← map_neg]
-  exact congrArg _ (Subtype.ext h.neg_reducedPoissonBracket)
-
-/-- **The Leibniz rule** for the bracket of germs in its second argument:
-`{φ₁, φ₂ φ₃} = φ₂ {φ₁, φ₃} + φ₃ {φ₁, φ₂}`. -/
-theorem reducedGermBracket_mul_right (φ₁ φ₂ φ₃ : h.reducedSmoothGerms c q) :
-    h.reducedGermBracket c q hσ hσG φ₁ (φ₂ * φ₃) =
-      φ₂ * h.reducedGermBracket c q hσ hσG φ₁ φ₃ + φ₃ * h.reducedGermBracket c q hσ hσG φ₁ φ₂ := by
-  obtain ⟨F₁, rfl⟩ := h.toReducedSmoothGerms_surjective c q φ₁
-  obtain ⟨F₂, rfl⟩ := h.toReducedSmoothGerms_surjective c q φ₂
-  obtain ⟨F₃, rfl⟩ := h.toReducedSmoothGerms_surjective c q φ₃
-  simp only [← map_mul, reducedGermBracket_toReducedSmoothGerms, ← map_add]
-  exact congrArg _ (Subtype.ext (h.reducedPoissonBracket_mul_right hσ F₂.property F₃.property))
-
-/-- **The Leibniz rule** for the bracket of germs in its first argument:
-`{φ₁ φ₂, φ₃} = φ₁ {φ₂, φ₃} + φ₂ {φ₁, φ₃}`. -/
-theorem reducedGermBracket_mul_left (φ₁ φ₂ φ₃ : h.reducedSmoothGerms c q) :
-    h.reducedGermBracket c q hσ hσG (φ₁ * φ₂) φ₃ =
-      φ₁ * h.reducedGermBracket c q hσ hσG φ₂ φ₃ + φ₂ * h.reducedGermBracket c q hσ hσG φ₁ φ₃ := by
-  obtain ⟨F₁, rfl⟩ := h.toReducedSmoothGerms_surjective c q φ₁
-  obtain ⟨F₂, rfl⟩ := h.toReducedSmoothGerms_surjective c q φ₂
-  obtain ⟨F₃, rfl⟩ := h.toReducedSmoothGerms_surjective c q φ₃
-  simp only [← map_mul, reducedGermBracket_toReducedSmoothGerms, ← map_add]
-  exact congrArg _ (Subtype.ext (h.reducedPoissonBracket_mul_left hσ F₁.property F₂.property))
-
-/-- **The Jacobi identity** for the bracket of germs,
-`{φ₁, {φ₂, φ₃}} + {φ₂, {φ₃, φ₁}} + {φ₃, {φ₁, φ₂}} = 0`, for a symplectic form `σ`. -/
-theorem reducedGermBracket_jacobi (hσc : σ.IsClosed) (φ₁ φ₂ φ₃ : h.reducedSmoothGerms c q) :
-    h.reducedGermBracket c q hσ hσG φ₁ (h.reducedGermBracket c q hσ hσG φ₂ φ₃) +
-        h.reducedGermBracket c q hσ hσG φ₂ (h.reducedGermBracket c q hσ hσG φ₃ φ₁) +
-      h.reducedGermBracket c q hσ hσG φ₃ (h.reducedGermBracket c q hσ hσG φ₁ φ₂) = 0 := by
-  obtain ⟨F₁, rfl⟩ := h.toReducedSmoothGerms_surjective c q φ₁
-  obtain ⟨F₂, rfl⟩ := h.toReducedSmoothGerms_surjective c q φ₂
-  obtain ⟨F₃, rfl⟩ := h.toReducedSmoothGerms_surjective c q φ₃
-  simp only [reducedGermBracket_toReducedSmoothGerms, ← map_add]
-  rw [← map_zero (h.toReducedSmoothGerms c q)]
-  exact congrArg _ (Subtype.ext (h.reducedPoissonBracket_jacobi ⟨hσc, hσ⟩ hσG))
-
-end Bracket
-
 section PoissonAlgebra
 
 variable [BoundarylessManifold I' M] (hσ : σ.IsSymplectic)
   (hσG : ∀ a : G, SmoothForm.mpullback (fun x : M ↦ a • x)
     (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ = σ)
 
+/-- The functions with zero germ at `q` form a Poisson ideal of `C^∞(X)`. -/
+private theorem reducedSmoothFunctionsPoissonBracket_mem_ker_toReducedSmoothGerms
+    (F₁ F₂ : h.reducedSmoothFunctions c)
+    (hF₂ : F₂ ∈ RingHom.ker (h.toReducedSmoothGerms c q : _ →+* h.reducedSmoothGerms c q)) :
+    h.reducedSmoothFunctionsPoissonBracket c hσ hσG F₁ F₂ ∈
+      RingHom.ker (h.toReducedSmoothGerms c q : _ →+* h.reducedSmoothGerms c q) := by
+  rw [RingHom.mem_ker, RingHom.coe_coe, ← map_zero (h.toReducedSmoothGerms c q),
+    toReducedSmoothGerms_eq_iff] at hF₂ ⊢
+  filter_upwards [hF₂.eventually_nhds] with q' hq'
+  rw [coe_reducedSmoothFunctionsPoissonBracket_apply,
+    h.reducedPoissonBracket_apply_eq_of_eventuallyEq hσ.isNondegenerate F₁.property F₁.property
+      F₂.property (zero_mem _) .rfl hq', h.reducedPoissonBracket_zero_right hσ.isNondegenerate,
+    ZeroMemClass.coe_zero]
+
 variable (c q) in
-/-- **The Poisson algebra of germs of smooth functions** on the singular reduced space at an orbit
-`q`: for a symplectic form `σ` preserved by `G`, the bracket of germs is a Poisson bracket on
-`C^∞_q(X)`. -/
+/-- **The Poisson algebra of germs of smooth functions** on the singular reduced space
+`X = μ⁻¹(O) / G` at an orbit `q`, for a symplectic form `σ` preserved by `G`: the Poisson bracket on
+`C^∞_q(X)` for which the bracket of the germs of `F₁` and `F₂` is the germ of `{F₁, F₂}`
+(`isPoissonHom_toReducedSmoothGerms`). -/
 def reducedSmoothGermsPoissonBracket : PoissonBracket ℝ (h.reducedSmoothGerms c q) :=
-  .ofBilinear (h.reducedGermBracket c q hσ.isNondegenerate hσG)
-    (h.reducedGermBracket_self hσ.isNondegenerate hσG)
-    (h.reducedGermBracket_mul_right hσ.isNondegenerate hσG)
-    (h.reducedGermBracket_jacobi hσ.isNondegenerate hσG hσ.isClosed)
-
-/-- The Poisson bracket on `C^∞_q(X)` is the bracket of germs. -/
-@[simp]
-theorem reducedSmoothGermsPoissonBracket_apply (φ₁ φ₂ : h.reducedSmoothGerms c q) :
-    h.reducedSmoothGermsPoissonBracket c q hσ hσG φ₁ φ₂ =
-      h.reducedGermBracket c q hσ.isNondegenerate hσG φ₁ φ₂ := by
-  rw [reducedSmoothGermsPoissonBracket, PoissonBracket.ofBilinear_apply]
+  PoissonBracket.congr
+    (Ideal.quotientKerAlgEquivOfSurjective (h.toReducedSmoothGerms_surjective c q))
+    ((h.reducedSmoothFunctionsPoissonBracket c hσ hσG).quotient _
+      (h.reducedSmoothFunctionsPoissonBracket_mem_ker_toReducedSmoothGerms hσ hσG))
 
 variable (c q) in
-/-- **Passing to germs is a homomorphism of Poisson algebras** `C^∞(X) → C^∞_q(X)`. -/
+/-- **Passing to germs is a homomorphism of Poisson algebras** `C^∞(X) → C^∞_q(X)`: for smooth
+functions `F₁`, `F₂` on the reduced space, `{[F₁], [F₂]} = [{F₁, F₂}]`. -/
 theorem isPoissonHom_toReducedSmoothGerms :
     PoissonBracket.IsPoissonHom (h.reducedSmoothFunctionsPoissonBracket c hσ hσG)
-      (h.reducedSmoothGermsPoissonBracket c q hσ hσG) (h.toReducedSmoothGerms c q) := by
-  refine PoissonBracket.isPoissonHom_iff.2 fun F₁ F₂ ↦ ?_
-  rw [reducedSmoothGermsPoissonBracket_apply, reducedGermBracket_toReducedSmoothGerms]
-  exact congrArg _ (Subtype.ext (h.coe_reducedSmoothFunctionsPoissonBracket_apply hσ hσG F₁ F₂))
+      (h.reducedSmoothGermsPoissonBracket c q hσ hσG) (h.toReducedSmoothGerms c q) :=
+  PoissonBracket.isPoissonHom_iff.2 fun F₁ F₂ ↦ by
+    rw [reducedSmoothGermsPoissonBracket, PoissonBracket.congr_apply,
+      Ideal.quotientKerAlgEquivOfSurjective_symm_apply,
+      Ideal.quotientKerAlgEquivOfSurjective_symm_apply, PoissonBracket.quotient_mk_mk,
+      Ideal.quotientKerAlgEquivOfSurjective_mk]
 
 end PoissonAlgebra
 
