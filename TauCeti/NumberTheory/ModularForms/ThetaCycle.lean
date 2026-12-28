@@ -22,6 +22,7 @@ ordered list. The starting point matters, even when two rows are cyclic permutat
   give the exact domain and size of the rows.
 * `TauCeti.ThetaCycle.hasLargeShape_of_largeTable_eq_some` verifies the one-run or
   two-run description up to rotation.
+* `TauCeti.ThetaCycle.hasLargeShape_congr` transports this description across rotations.
 
 These are arithmetic tables. Identifying the filtrations of an actual form with the
 entries requires the geometric theta operator and the filtration drop theorem.
@@ -78,7 +79,7 @@ nonordinary weight `p + 1`. The small rows are given explicitly for computation.
 variable {p k : ℕ} {ordinary : Bool} {row : List ℕ}
 
 /-- Outside the two exceptional characteristics the full table uses the large table. -/
-theorem table_eq_largeTable (h₂ : p ≠ 2) (h₃ : p ≠ 3) :
+@[simp] theorem table_eq_largeTable (h₂ : p ≠ 2) (h₃ : p ≠ 3) :
     table p k ordinary = largeTable p k ordinary := by
   simp [table, h₂, h₃]
 
@@ -98,14 +99,14 @@ theorem table_eq_largeTable (h₂ : p ≠ 2) (h₃ : p ≠ 3) :
   simp [largeTable, hp, hp₃, hp.ne_zero]
 
 /-- The two successive runs of an ordinary row strictly between weights one and `p`. -/
-theorem largeTable_ordinary (hp : p.Prime) (hp₃ : 3 < p) (hk : 2 ≤ k) (hkp : k < p) :
+@[simp] theorem largeTable_ordinary (hp : p.Prime) (hp₃ : 3 < p) (hk : 2 ≤ k) (hkp : k < p) :
     largeTable p k true = some (range' (k + p + 1) (p - k) (p + 1) ++
       range' (2 * p + 2 - k) (k - 1) (p + 1)) := by
   unfold largeTable
   split_ifs <;> grind
 
 /-- A nonordinary row from weight two through `p` ends by returning to its weight. -/
-theorem largeTable_nonordinary (hp : p.Prime) (hp₃ : 3 < p) (hk : 2 ≤ k) (hkp : k ≤ p) :
+@[simp] theorem largeTable_nonordinary (hp : p.Prime) (hp₃ : 3 < p) (hk : 2 ≤ k) (hkp : k ≤ p) :
     largeTable p k false = some (range' (k + p + 1) (p - k) (p + 1) ++
       range' (p + 3 - k) (k - 2) (p + 1) ++ [k]) := by
   unfold largeTable
@@ -210,6 +211,13 @@ theorem hasLargeShape_iff :
           row ~r (range' h (p - r + 1) (p + 1) ++
             range' (h + p + 3 - 2 * r) (r - 2) (p + 1)) := by
   rfl
+
+/-- Changing the starting point of a cycle preserves its large-prime shape. -/
+theorem hasLargeShape_congr {row' : List ℕ} (h : row ~r row') :
+    HasLargeShape p row ↔ HasLargeShape p row' := by
+  have rot (l : List ℕ) : row ~r l ↔ row' ~r l :=
+    ⟨h.symm.trans, h.trans⟩
+  simp only [hasLargeShape_iff, rot]
 
 -- The two starts have the same offset (zero or p) from complementary indices
 -- r and p + 3 - r. If the second index is smaller, interchange the runs.
