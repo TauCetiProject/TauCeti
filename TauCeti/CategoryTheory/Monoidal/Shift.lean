@@ -27,7 +27,10 @@ shifted morphism.
   under isomorphisms and arbitrary left tensoring is stable under the shifts;
 * `CategoryTheory.MonoidalCategory.shift_whiskerLeft`: `X⟦a⟧ ◁ f` is conjugate to `(X ◁ f)⟦a⟧'`;
 * `CategoryTheory.MonoidalCategory.shift_tensorUnit_whiskerLeft`: for a morphism `f` from the unit,
-  `(𝟙_ C)⟦a⟧ ◁ f` agrees with `f⟦a⟧'` up to isomorphisms.
+  `(𝟙_ C)⟦a⟧ ◁ f` agrees with `f⟦a⟧'` up to isomorphisms;
+* `CategoryTheory.MonoidalCategory.commShiftIso_tensorLeft_hom_app_comp_shift_tensorHom` and
+  `CategoryTheory.MonoidalCategory.commShiftIso_tensorRight_hom_app_comp_shift_tensorHom`: the
+  comparison isomorphisms are natural in both variables, with versions for their inverses.
 -/
 
 public section
@@ -73,6 +76,56 @@ lemma shift_tensorUnit_whiskerLeft (a : A) {U : C} (f : 𝟙_ C ⟶ U) :
   rw [shift_whiskerLeft, h₂, Functor.map_comp, Category.assoc, ← reassoc_of% h₁,
     whiskerRight_id_assoc]
 
+/-- The comparison of `- ⊗ Y` with the shifts is natural in both variables. -/
+@[reassoc]
+lemma commShiftIso_tensorRight_hom_app_comp_shift_tensorHom {X X' Y Y' : C} (f : X ⟶ X')
+    (g : Y ⟶ Y') (a : A) :
+    ((tensorRight Y).commShiftIso a).hom.app X ≫ (f ⊗ₘ g)⟦a⟧' =
+      (f⟦a⟧' ⊗ₘ g) ≫ ((tensorRight Y').commShiftIso a).hom.app X' := by
+  have h₁ := NatTrans.shift_app_comm ((curriedTensor C).flip.map g) a X'
+  have h₂ := (tensorRight Y).commShiftIso_hom_naturality f a
+  dsimp at h₁ h₂
+  simp only [tensorHom_def, Functor.map_comp, Category.assoc]
+  rw [← reassoc_of% h₂, h₁]
+
+/-- The inverse of the comparison of `- ⊗ Y` with the shifts is natural in both variables. -/
+@[reassoc]
+lemma commShiftIso_tensorRight_inv_app_comp_tensorHom_shift {X X' Y Y' : C} (f : X ⟶ X')
+    (g : Y ⟶ Y') (a : A) :
+    ((tensorRight Y).commShiftIso a).inv.app X ≫ (f⟦a⟧' ⊗ₘ g) =
+      (f ⊗ₘ g)⟦a⟧' ≫ ((tensorRight Y').commShiftIso a).inv.app X' := by
+  rw [← cancel_epi (((tensorRight Y).commShiftIso a).hom.app X), Iso.hom_inv_id_app_assoc,
+    commShiftIso_tensorRight_hom_app_comp_shift_tensorHom_assoc, Iso.hom_inv_id_app]
+  exact (Category.comp_id _).symm
+
 end MonoidalCategory
+
+/-- The comparison of `X ⊗ -` with the shifts is natural in both variables. -/
+@[reassoc]
+lemma MonoidalCategory.commShiftIso_tensorLeft_hom_app_comp_shift_tensorHom {C A : Type*}
+    [Category* C] [MonoidalCategory C] [AddMonoid A] [HasShift C A]
+    [∀ X : C, (tensorLeft X).CommShift A]
+    [∀ {X Y : C} (f : X ⟶ Y), NatTrans.CommShift ((curriedTensor C).map f) A]
+    {X X' Y Y' : C} (f : X ⟶ X') (g : Y ⟶ Y') (a : A) :
+    ((tensorLeft X).commShiftIso a).hom.app Y ≫ (f ⊗ₘ g)⟦a⟧' =
+      (f ⊗ₘ g⟦a⟧') ≫ ((tensorLeft X').commShiftIso a).hom.app Y' := by
+  have h₁ := NatTrans.shift_app_comm ((curriedTensor C).map f) a Y'
+  have h₂ := (tensorLeft X).commShiftIso_hom_naturality g a
+  dsimp at h₁ h₂
+  simp only [tensorHom_def', Functor.map_comp, Category.assoc]
+  rw [← reassoc_of% h₂, h₁]
+
+/-- The inverse of the comparison of `X ⊗ -` with the shifts is natural in both variables. -/
+@[reassoc]
+lemma MonoidalCategory.commShiftIso_tensorLeft_inv_app_comp_tensorHom_shift {C A : Type*}
+    [Category* C] [MonoidalCategory C] [AddMonoid A] [HasShift C A]
+    [∀ X : C, (tensorLeft X).CommShift A]
+    [∀ {X Y : C} (f : X ⟶ Y), NatTrans.CommShift ((curriedTensor C).map f) A]
+    {X X' Y Y' : C} (f : X ⟶ X') (g : Y ⟶ Y') (a : A) :
+    ((tensorLeft X).commShiftIso a).inv.app Y ≫ (f ⊗ₘ g⟦a⟧') =
+      (f ⊗ₘ g)⟦a⟧' ≫ ((tensorLeft X').commShiftIso a).inv.app Y' := by
+  rw [← cancel_epi (((tensorLeft X).commShiftIso a).hom.app Y), Iso.hom_inv_id_app_assoc,
+    commShiftIso_tensorLeft_hom_app_comp_shift_tensorHom_assoc, Iso.hom_inv_id_app]
+  exact (Category.comp_id _).symm
 
 end CategoryTheory
