@@ -66,9 +66,10 @@ one-parameter automorphism groups of C⋆-algebras.
 * `TauCeti.dysonSeriesLeft_neg_comp_neg`: the left series of the reflected path `s ↦ -p (-s)` is
   `t ↦ Γ (-t)`; for a path of period `d` it satisfies `Γ∨ t * Γ d = Γ (d - t)`
   (`TauCeti.dysonSeriesLeft_neg_comp_neg_mul_of_periodic`).
-* `TauCeti.exists_isUnit_hasDerivAt_Icc`: an invertible fundamental solution on a closed
-  interval in a Banach algebra, initialized at any time;
-  `TauCeti.exists_isInvertible_hasDerivAt_clm_Icc` is the case of bounded operators.
+* `Real.exists_isUnit_hasDerivAt_Icc`: an invertible fundamental solution of `P' = A * P` on a
+  closed interval in a Banach algebra, initialized at any time;
+  `Real.exists_isUnit_hasDerivAt_mul_right_Icc` is the same for `P' = P * A`, and
+  `Real.exists_isInvertible_hasDerivAt_clm_Icc` is the case of bounded operators.
 * `TauCeti.dysonSeriesLeft_mul_sub_mul_mul_eq`: rotating the left equation by a path `J` of
   square roots of `-1` conjugates its series by `J`. For a loop `J` of bounded operators, the
   rotated return map then has the same `det (1 - ·)`
@@ -715,7 +716,7 @@ theorem dysonSeriesLeft_mul_sub_mul_mul_eq {J D : ℝ → B} (hJ : ∀ t, HasDer
 /-- A continuous linear equation `P' t = A t * P t` on a closed interval in a Banach algebra
 admits an everywhere invertible fundamental solution equal to `1` at any prescribed time, inside
 the interval or not. The equation holds at every time of the interval, including its endpoints. -/
-theorem exists_isUnit_hasDerivAt_Icc {a b : ℝ} (t₀ : ℝ) (A : ℝ → B)
+theorem _root_.Real.exists_isUnit_hasDerivAt_Icc {a b : ℝ} (t₀ : ℝ) (A : ℝ → B)
     (hA : ContinuousOn A (Icc a b)) :
     ∃ P : ℝ → B,
       P t₀ = 1 ∧ (∀ t ∈ Icc a b, HasDerivAt P (A t * P t) t) ∧ ∀ t, IsUnit (P t) := by
@@ -726,19 +727,33 @@ theorem exists_isUnit_hasDerivAt_Icc {a b : ℝ} (t₀ : ℝ) (A : ℝ → B)
   simpa only [sub_add_cancel, heq ht] using
     (hasDerivAt_dysonSeriesLeft hD (t - t₀)).comp_sub_const t t₀
 
+/-- A continuous linear equation `P' t = P t * A t` on a closed interval in a Banach algebra
+admits an everywhere invertible fundamental solution equal to `1` at any prescribed time, inside
+the interval or not. The equation holds at every time of the interval, including its endpoints.
+This is `Real.exists_isUnit_hasDerivAt_Icc` in the opposite algebra. -/
+theorem _root_.Real.exists_isUnit_hasDerivAt_mul_right_Icc {a b : ℝ} (t₀ : ℝ) (A : ℝ → B)
+    (hA : ContinuousOn A (Icc a b)) :
+    ∃ P : ℝ → B,
+      P t₀ = 1 ∧ (∀ t ∈ Icc a b, HasDerivAt P (P t * A t) t) ∧ ∀ t, IsUnit (P t) := by
+  obtain ⟨Q, h0, hQ, hu⟩ := Real.exists_isUnit_hasDerivAt_Icc t₀
+    (fun t ↦ MulOpposite.op (A t)) (MulOpposite.continuous_op.comp_continuousOn hA)
+  refine ⟨fun t ↦ (Q t).unop, by simp [h0], fun t ht ↦ ?_, fun t ↦ (hu t).unop⟩
+  simpa [Function.comp_def] using
+    (MulOpposite.opContinuousLinearEquiv ℝ (M := B)).symm.hasFDerivAt.comp_hasDerivAt t (hQ t ht)
+
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
 
 /-- A continuous linear equation on a closed interval admits an everywhere invertible
 fundamental solution equal to `1` at any prescribed time, inside the interval or not. The original
 coefficient equation holds at every time of the interval, including its endpoints. This is
-`TauCeti.exists_isUnit_hasDerivAt_Icc` for the algebra of bounded operators. -/
-theorem exists_isInvertible_hasDerivAt_clm_Icc {a b : ℝ} (t₀ : ℝ) (A : ℝ → X →L[ℝ] X)
+`Real.exists_isUnit_hasDerivAt_Icc` for the algebra of bounded operators. -/
+theorem _root_.Real.exists_isInvertible_hasDerivAt_clm_Icc {a b : ℝ} (t₀ : ℝ) (A : ℝ → X →L[ℝ] X)
     (hA : ContinuousOn A (Icc a b)) :
     ∃ P : ℝ → X →L[ℝ] X,
       P t₀ = 1 ∧ (∀ t ∈ Icc a b, HasDerivAt P (A t * P t) t) ∧
         ∀ t, (P t).IsInvertible := by
   simpa only [ContinuousLinearMap.isInvertible_iff_isUnit] using
-    exists_isUnit_hasDerivAt_Icc t₀ A hA
+    Real.exists_isUnit_hasDerivAt_Icc t₀ A hA
 
 /-- **The propagator of a time-dependent linear equation.** Every solution of `w' t = M t (w t)`
 for a continuous path `M` of bounded operators is `w t = dysonSeriesLeft M t (w 0)`. -/
