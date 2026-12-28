@@ -42,7 +42,7 @@ trivial-intersection property alone is the rotation subgroup; that identificatio
 
 **Oddness is load-bearing there, not cosmetic.** For even `n > 0` the rotation `r (n/2)` is central
 and is neither the identity nor a reflection, so it normalizes the reflection subgroup while lying
-outside it, and the trivial-intersection property fails;
+outside it, and malnormality (`TauCeti.IsTISubgroup`) fails;
 `TauCeti.not_isTISubgroup_zpowers_dihedralSr` records that failure at every such degree. That is a
 statement about the *finite* dihedral groups only. At the remaining even degree `n = 0` the
 rotation `r (n/2)` is the identity, and the reflection subgroup of the infinite dihedral group
