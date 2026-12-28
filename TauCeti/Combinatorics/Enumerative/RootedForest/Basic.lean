@@ -23,7 +23,8 @@ so an unrooted tree on `n` vertices underlies `n` different rooted forests with 
 The number of children of `v` counts the vertices with parent `v`; it is not the degree of `v` in
 the underlying graph. The enumeration of rooted forests by their roots and numbers of children is
 in `TauCeti.Combinatorics.Enumerative.RootedForest.Polynomial`. Rooted spanning forests of a graph,
-as sets of edges, are `SimpleGraph.rootedForests`.
+as sets of edges, are `SimpleGraph.rootedForests`; the two descriptions are matched in
+`TauCeti.Combinatorics.Enumerative.RootedForest.EdgeSet`.
 
 ## Main definitions
 
@@ -108,6 +109,10 @@ theorem isRootedForest_iff_wellFounded :
 @[simp]
 theorem isRootedForest_const_none : IsRootedForest fun _ : V ↦ (none : Option V) :=
   isRootedForest_iff_exists_iterate.2 fun _ ↦ ⟨1, by simp⟩
+
+/-- No vertex of a rooted forest is its own parent. -/
+theorem IsRootedForest.some_ne_apply (hp : IsRootedForest p) (v : V) : some v ≠ p v :=
+  (isRootedForest_def.1 hp).ne_apply (Option.some_ne_none v)
 
 /-- A parent function `q` is a rooted forest if some map `f` to the vertices of a rooted forest `p`
 sends the parent of `w` under `q`, whenever there is one, to the parent of `f w` under `p`. In
