@@ -78,18 +78,25 @@ private theorem map_smul_enveloping (c : k) (x : A ⊗[k] Aᵐᵒᵖ) : e (c •
   exact (congrArg e (Algebra.smul_def c x)).trans <| (map_mul e _ _).trans <|
     (congrArg (· * e x) h').trans (Algebra.smul_def (σ c) (e x)).symm
 
+/-- The map of the outer factors, `m ↦ e(m)`, semilinear over `σ`. -/
+private def innerBimoduleMap : InnerBimodule k A →ₛₗ[σ] InnerBimodule k' A' where
+  toFun m := .of (e m.toEnveloping)
+  map_add' x y := by rw [InnerBimodule.toEnveloping_add, map_add, InnerBimodule.of_add]
+  map_smul' c x := by
+    rw [InnerBimodule.toEnveloping_smul_base, map_smul_enveloping σ φ hφ e he,
+      InnerBimodule.of_smul_base]
+
 /-- The map of bar chains induced by `σ` and `φ`, semilinear over `σ`. -/
 private def hochschildBarChainsMapₛₗ (n : ℕ) :
     hochschildBarChains k A n →ₛₗ[σ] hochschildBarChains k' A' n :=
-  TensorProduct.lift <| LinearMap.mk₂'ₛₗ σ σ
-    (fun x t ↦ (.of (e x.toEnveloping) : InnerBimodule k' A') ⊗ₜ[k']
-      PiTensorProduct.lift ((tprod k').compLinearMap fun _ ↦ semilinearOfComp σ φ hφ) t)
-    (fun x y t ↦ by simp [TensorProduct.add_tmul])
-    (fun c x t ↦ by
-      rw [InnerBimodule.toEnveloping_smul_base, map_smul_enveloping σ φ hφ e he,
-        InnerBimodule.of_smul_base, TensorProduct.smul_tmul'])
-    (fun x s t ↦ by simp [TensorProduct.tmul_add])
-    (fun c x t ↦ by rw [LinearMap.map_smulₛₗ, TensorProduct.tmul_smul])
+  TensorProduct.map (innerBimoduleMap σ φ hφ e he)
+    (PiTensorProduct.map fun _ ↦ semilinearOfComp σ φ hφ)
+
+private theorem hochschildBarChainsMapₛₗ_tmul (n : ℕ) (m : InnerBimodule k A) (t : ⨂[k]^n A) :
+    hochschildBarChainsMapₛₗ σ φ hφ e he n (m ⊗ₜ t) =
+      (.of (e m.toEnveloping) : InnerBimodule k' A') ⊗ₜ[k']
+        PiTensorProduct.map (fun _ ↦ semilinearOfComp σ φ hφ) t :=
+  TensorProduct.map_tmul _ _ m t
 
 /-- **The map of bar chains induced by a change of rings**: for `φ : A → A'` over `σ : k → k'`, the
 map `Bₙ(A) → Bₙ(A')`, `a₀ ⊗ ⋯ ⊗ aₙ₊₁ ↦ φ(a₀) ⊗ ⋯ ⊗ φ(aₙ₊₁)`, semilinear over the induced map `e` of
@@ -104,8 +111,7 @@ def hochschildBarChainsSemilinearMap (n : ℕ) :
     induction x using TensorProduct.inductionOn with
     | add x y hx hy => rw [smul_add, map_add, hx, hy, map_add, smul_add]
     | tmul x t =>
-      rw [TensorProduct.smul_tmul', hochschildBarChainsMapₛₗ, TensorProduct.lift.tmul,
-        TensorProduct.lift.tmul, LinearMap.mk₂'ₛₗ_apply, LinearMap.mk₂'ₛₗ_apply,
+      rw [TensorProduct.smul_tmul', hochschildBarChainsMapₛₗ_tmul, hochschildBarChainsMapₛₗ_tmul,
         InnerBimodule.toEnveloping_smul, map_mul, InnerBimodule.of_mul, TensorProduct.smul_tmul']
 
 /-- The value of the map of bar chains induced by a change of rings on `m ⊗ v₁ ⊗ ⋯ ⊗ vₙ`, where
@@ -116,8 +122,7 @@ theorem hochschildBarChainsSemilinearMap_tmul_tprod' {n : ℕ} (m : InnerBimodul
       .of (e m.toEnveloping) ⊗ₜ tprod k' (φ ∘ v) := by
   -- The goal is about the underlying function of `hochschildBarChainsMapₛₗ`.
   change hochschildBarChainsMapₛₗ σ φ hφ e he n (m ⊗ₜ tprod k v) = _
-  rw [hochschildBarChainsMapₛₗ, TensorProduct.lift.tmul, LinearMap.mk₂'ₛₗ_apply,
-    PiTensorProduct.lift.tprod, MultilinearMap.compLinearMap_apply]
+  rw [hochschildBarChainsMapₛₗ_tmul, PiTensorProduct.map_tprod]
   -- The underlying function of `semilinearOfComp σ φ hφ` is `φ`.
   rfl
 
