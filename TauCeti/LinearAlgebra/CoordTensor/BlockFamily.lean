@@ -67,6 +67,10 @@ any finite family into a block family.
 * `TauCeti.CoordTensor.isIntegralRestriction_sum_tag`: the ordinary sum of a family is an integral
   restriction of the sum of the tagged family.
 * `TauCeti.CoordTensor.IsBlockFamily.entrySize_sum_eq_sup`: the entry size of the sum.
+* `TauCeti.CoordTensor.IsBlockFamily.pairwise_disjoint_support_row_flattening`,
+  `TauCeti.CoordTensor.IsBlockFamily.pairwise_disjoint_support_col_flattening`: across a cut that
+  contains a site, respectively misses one, the flattenings of the members have disjoint rows,
+  respectively disjoint columns.
 * `TauCeti.CoordTensor.IsBlockFamily.flatRank_sum`,
   `TauCeti.CoordTensor.IsBlockFamily.flatRank_sum_eq_sup`: flattening ranks of the sum.
 
@@ -308,8 +312,37 @@ end EntrySize
 
 section FlatRank
 
-variable [Fintype κ] {f : κ → (∀ s, Fin (d s)) → K} {S : Finset ι}
-  [DecidablePred (· ∈ S)]
+variable {f : κ → (∀ s, Fin (d s)) → K} {S : Finset ι} [DecidablePred (· ∈ S)]
+
+/-- **Disjoint rows.** If the cut `S` contains a site `a`, the flattenings at `S` of the members of
+a block family have pairwise disjoint sets of nonzero rows: two members sharing a row agree at
+`a`. -/
+theorem IsBlockFamily.pairwise_disjoint_support_row_flattening [Zero K] (h : IsBlockFamily f)
+    {a : ι} (ha : a ∈ S) :
+    Pairwise (Disjoint on fun i => Function.support (Matrix.row
+      (m := ∀ p : {p // p ∈ S}, Fin (d p)) (n := ∀ p : {p // p ∉ S}, Fin (d p))
+      ((⟨d, f i⟩ : CoordTensor K ι).flattening S))) :=
+  fun i j hij => Set.disjoint_left.2 fun x hx hx' => by
+    obtain ⟨y, hy⟩ := Function.ne_iff.1 hx
+    obtain ⟨y', hy'⟩ := Function.ne_iff.1 hx'
+    rw [Matrix.row_apply, flattening_apply, Pi.zero_apply] at hy hy'
+    exact h.apply_ne hij hy hy' a (by simp [ha])
+
+/-- **Disjoint columns.** If the cut `S` misses a site `b`, the flattenings at `S` of the members of
+a block family have pairwise disjoint sets of nonzero columns: two members sharing a column agree at
+`b`. -/
+theorem IsBlockFamily.pairwise_disjoint_support_col_flattening [Zero K] (h : IsBlockFamily f)
+    {b : ι} (hb : b ∉ S) :
+    Pairwise (Disjoint on fun i => Function.support (Matrix.col
+      (m := ∀ p : {p // p ∈ S}, Fin (d p)) (n := ∀ p : {p // p ∉ S}, Fin (d p))
+      ((⟨d, f i⟩ : CoordTensor K ι).flattening S))) :=
+  fun i j hij => Set.disjoint_left.2 fun y hy hy' => by
+    obtain ⟨x, hx⟩ := Function.ne_iff.1 hy
+    obtain ⟨x', hx'⟩ := Function.ne_iff.1 hy'
+    rw [Matrix.col_apply, flattening_apply, Pi.zero_apply] at hx hx'
+    exact h.apply_ne hij hx hx' b (by simp [hb])
+
+variable [Fintype κ]
 
 /-- **Flattening ranks add on block families.** Over a commutative domain, if the cut `S`
 contains a site and misses another, the flattening rank at `S` of the sum of a block family is the
@@ -318,35 +351,12 @@ theorem IsBlockFamily.flatRank_sum [CommRing K] [IsDomain K] (h : IsBlockFamily 
     (ha : a ∈ S) (hb : b ∉ S) :
     (⟨d, ∑ i, f i⟩ : CoordTensor K ι).flatRank S =
       ∑ i, (⟨d, f i⟩ : CoordTensor K ι).flatRank S := by
-  -- The flattenings of the members, all with the rows and columns of the format `d`.
-  let M : κ → Matrix (∀ p : {p // p ∈ S}, Fin (d p)) (∀ p : {p // p ∉ S}, Fin (d p)) K :=
-    fun i => (⟨d, f i⟩ : CoordTensor K ι).flattening S
-  have hM (i : κ) (x y) : M i x y =
-      f i ((Equiv.piEquivPiSubtypeProd (· ∈ S) (fun p => Fin (d p))).symm (x, y)) :=
-    flattening_apply ..
-  have hsum : (⟨d, ∑ i, f i⟩ : CoordTensor K ι).flattening S = ∑ i, M i := by
-    ext x y
-    rw [flattening_apply, Matrix.sum_apply]
-    dsimp only
-    rw [Finset.sum_apply]
-    exact Finset.sum_congr rfl fun i _ => (hM i x y).symm
   simp only [flatRank_def]
-  rw [hsum]
+  rw [flattening_mk_sum]
   -- The flattenings have finitely many rows, as `S` is finite, so their ranks in `ℕ∞` are finite.
-  -- Two members sharing a row agree at the site `a ∈ S`, and two members sharing a column agree
-  -- at the site `b ∉ S`.
-  refine Matrix.rank_sum_of_pairwise_disjoint (fun i => Matrix.eRank_ne_top_of_finite_height _)
-    (fun i j hij => ?_) (fun i j hij => ?_)
-  · refine Set.disjoint_left.2 fun x hx hx' => ?_
-    obtain ⟨y, hy⟩ := Function.ne_iff.1 hx
-    obtain ⟨y', hy'⟩ := Function.ne_iff.1 hx'
-    rw [Matrix.row_apply, hM, Pi.zero_apply] at hy hy'
-    exact h.apply_ne hij hy hy' a (by simp [ha])
-  · refine Set.disjoint_left.2 fun y hy hy' => ?_
-    obtain ⟨x, hx⟩ := Function.ne_iff.1 hy
-    obtain ⟨x', hx'⟩ := Function.ne_iff.1 hy'
-    rw [Matrix.col_apply, hM, Pi.zero_apply] at hx hx'
-    exact h.apply_ne hij hx hx' b (by simp [hb])
+  exact Matrix.rank_sum_of_pairwise_disjoint (fun i => Matrix.eRank_ne_top_of_finite_height _)
+    (IsBlockFamily.pairwise_disjoint_support_row_flattening h ha)
+    (IsBlockFamily.pairwise_disjoint_support_col_flattening h hb)
 
 /-- **Flattening ranks on one side of a cut.** Over a domain with the strong rank condition,
 such as a commutative domain or a field, and with at least one site, if every site lies in `S` or
