@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-public import Mathlib.Analysis.SpecialFunctions.Exp
 public import TauCeti.Algebra.Module.Lattice.ValuationRing
 public import TauCeti.Analysis.InnerProductSpace.Compression
 public import TauCeti.Analysis.Normed.Ring.IntegralScalars
