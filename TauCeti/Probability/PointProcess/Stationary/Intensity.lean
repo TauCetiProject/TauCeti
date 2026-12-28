@@ -25,6 +25,9 @@ with nonempty interior is finite on compact sets, hence a multiple of Haar measu
 ## Main definitions
 
 * `TauCeti.Probability.intensityDensity P Λ U`: the mean mass `𝔼 Λ(U)` of the set `U`.
+* `TauCeti.lawIntensity P` is the mean number of points in the unit cube under a law
+  `P` on point measures. For stationary laws this gives the mean per unit volume. For other
+  laws the value can depend on the location of the cube.
 
 ## Main results
 
@@ -35,6 +38,11 @@ with nonempty interior is finite on compact sets, hence a multiple of Haar measu
   nonempty interior, it is a multiple of any Haar measure.
 * `TauCeti.Probability.IsStationary.intensity_eq`: a stationary point process on `ℝ^d` with finite
   intensity density `γ` on the unit cube has intensity measure `γ · volume`.
+* `TauCeti.lawIntensity_eq_intensityDensity`: `lawIntensity P` is the intensity density on the
+  unit cube of the identity process under `P`.
+* `TauCeti.lawIntensity_dirac`: the law `δ_γ` concentrated at one point measure `γ` has intensity
+  `γ([0, 1)^d)`; in particular the law `δ_0` of the empty configuration has intensity `0`.
+* `TauCeti.lawIntensity_zero`: the zero measure has intensity `0`.
 
 ## References
 
@@ -140,3 +148,41 @@ theorem IsStationary.intensity_eq {d : ℕ} {N : Ω → PointMeasure (EuclideanS
 end Haar
 
 end TauCeti.Probability
+
+namespace TauCeti
+
+variable {d : ℕ}
+
+/-- The **intensity of a law of a point process** on `ℝ^d`: the mean number
+`∫⁻ γ([0, 1)^d) dP` of points in the half-open unit cube. -/
+def lawIntensity (P : Measure (PointMeasure (EuclideanSpace ℝ (Fin d)))) : ℝ≥0∞ :=
+  ∫⁻ γ, (γ : Measure (EuclideanSpace ℝ (Fin d))) (unitCube d) ∂P
+
+theorem lawIntensity_def (P : Measure (PointMeasure (EuclideanSpace ℝ (Fin d)))) :
+    lawIntensity P = ∫⁻ γ, (γ : Measure (EuclideanSpace ℝ (Fin d))) (unitCube d) ∂P :=
+  (rfl)
+
+/-- The intensity of a law is the intensity density on the unit cube of the identity process
+under the law. -/
+theorem lawIntensity_eq_intensityDensity (P : Measure (PointMeasure (EuclideanSpace ℝ (Fin d)))) :
+    lawIntensity P = Probability.intensityDensity P
+      (fun γ ↦ (γ : LocallyFiniteMeasure (EuclideanSpace ℝ (Fin d)))) (unitCube d) := by
+  rw [Probability.intensityDensity_toLocallyFinite,
+    Measure.intensity_apply PointMeasure.measurable_toMeasure.aemeasurable
+      (measurableSet_unitCube d), lawIntensity_def]
+
+/-- The law concentrated at one point measure `γ` has intensity `γ([0, 1)^d)`. -/
+@[simp]
+theorem lawIntensity_dirac (γ : PointMeasure (EuclideanSpace ℝ (Fin d))) :
+    lawIntensity (Measure.dirac γ) = (γ : Measure (EuclideanSpace ℝ (Fin d))) (unitCube d) := by
+  rw [lawIntensity_def]
+  exact lintegral_dirac' γ
+    ((Measure.measurable_coe (measurableSet_unitCube d)).comp PointMeasure.measurable_toMeasure)
+
+/-- The zero measure has intensity `0`. -/
+@[simp]
+theorem lawIntensity_zero :
+    lawIntensity (0 : Measure (PointMeasure (EuclideanSpace ℝ (Fin d)))) = 0 := by
+  rw [lawIntensity_def, lintegral_zero_measure]
+
+end TauCeti
