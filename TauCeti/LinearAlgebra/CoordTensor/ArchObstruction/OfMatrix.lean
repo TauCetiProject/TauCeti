@@ -19,8 +19,14 @@ the ring of integers, read as a tensor `T` at two sites `a ≠ b` (`TauCeti.Coor
 Then `H` has the archimedean obstruction at `T` at all rates `α, γ > 0`
 (`TauCeti.IsLocalPrice.hasArchObstruction_ofMatrix`), and satisfies the height inequality at `T`
 with the bound `(1/2) log₂ r` (`TauCeti.IsLocalPrice.heightInequality_ofMatrix`): for every finite
-set `s` of finite places, if for infinitely many `k` every power `T^⊗k` is within `2^(k β_v)` at
-`v ∈ s` of a tensor cheaper than `k (H(T) - δ)`, then `∑_(v ∈ s) β_v + arch T ≥ (1/2) log₂ r`.
+set `s` of finite places, all reals `β_v` and every `δ > 0`, if for infinitely many `k` and every
+`v ∈ s` the power `T^⊗k` is within `2^(k β_v)` at `v`, entrywise, of some tensor `Z_v` with
+`H(Z_v) ≤ k (H(T) - δ)`, then `∑_(v ∈ s) β_v + arch T ≥ (1/2) log₂ r`.
+
+The obstruction holds in a stronger form: at given rates `α, γ > 0`, all large powers `T^⊗k`, and
+not only one, have no decomposition `E + Z` with `‖E‖_w ≤ 2^(-α k)` at every infinite place `w` and
+`H(Z) ≤ k (H(T) - γ)`
+(`TauCeti.IsLocalPrice.eventually_not_exists_coeff_npowRec_ofMatrix_eq_add`).
 
 The proofs go through the minors of the flattening of `T^⊗k` across `a`.
 
@@ -52,6 +58,8 @@ The proofs go through the minors of the flattening of `T^⊗k` across `a`.
 
 ## Main results
 
+* `TauCeti.IsLocalPrice.eventually_not_exists_coeff_npowRec_ofMatrix_eq_add`: at a nonzero integral
+  matrix at two sites, no large power has a decomposition as in the archimedean obstruction.
 * `TauCeti.IsLocalPrice.hasArchObstruction_ofMatrix`: the archimedean obstruction at a nonzero
   integral matrix at two sites.
 * `TauCeti.IsLocalPrice.heightInequality_ofMatrix`: the height inequality at a nonzero integral
@@ -159,8 +167,8 @@ end InfinitePlaces
 
 /-- **One power of the height inequality.** Let `M` be a nonzero matrix of rank `r` with entries
 in the ring of integers, as a tensor `T` at two sites `a ≠ b`, let `s` be a finite set of finite
-places and `θ ≥ 0`. If every `v ∈ s` has a tensor `Z_v` in the format of `T^⊗k` whose square
-submatrices of the flattening across `a` have rank at most `θ^k r^k`, with
+places and `θ` a real number. If every `v ∈ s` has a tensor `Z_v` in the format of `T^⊗k` whose
+square submatrices of the flattening across `a` have rank at most `θ^k r^k`, with
 `|(T^⊗k - Z_v)_x|_v ≤ 2^(k β_v)` at every entry `x`, then
 `k (-(arch T - (1/2) log₂ r)) ≤ k (1 - θ^k) ∑_(v ∈ s) min(β_v, 0)`. -/
 private theorem mul_neg_arch_sub_le_of_rank_submatrix_flattening_le [NumberField K] (hab : a ≠ b)
@@ -215,7 +223,7 @@ private theorem mul_neg_arch_sub_le_of_rank_submatrix_flattening_le [NumberField
     refine (logb_le_logb_of_le one_lt_two (normAbs_pos _ hdet) (normAbs_inl_det_le_pow_of_rank_le v
       (fun i j => normAbs_inl_le_one_of_isIntegral v (hBi i j)) le_rfl hBZ)).trans ?_
     rw [Fintype.card_fin, logb_pow, logb_rpow two_pos (by norm_num), Nat.cast_sub hqN]
-    nlinarith [mul_le_mul_of_nonpos_left hq hkβ]
+    linarith [mul_le_mul_of_nonpos_left hq hkβ]
   -- The product formula: `-∑_w log₂ |μ|_w ≤ ∑_(v ∈ s) log₂ |μ|_v`.
   have h := (neg_le_neg hinf).trans
     ((neg_sum_logb_normAbs_inr_le_sum_logb_normAbs_inl one_le_two
@@ -296,24 +304,27 @@ variable [NumberField K]
 
 namespace IsLocalPrice
 
-/-- **The archimedean obstruction at a matrix.** A local price `H` for the trivial absolute value
-of a number field has the archimedean obstruction, at all rates `α, γ > 0`, at every nonzero matrix
-`M` with entries in the ring of integers, as a tensor at two sites `a ≠ b`: some power `M^⊗k` is not
-`E + Z` with `‖E‖_w ≤ 2^(-α k)` at every infinite place `w` and `H(Z) ≤ k (H(M) - γ)`. -/
-theorem hasArchObstruction_ofMatrix (hH : IsLocalPrice AbsoluteValue.trivial W H) (hab : a ≠ b)
-    {m n : ℕ} (M : Matrix (Fin m) (Fin n) K) (hMi : ∀ i j, IsIntegral ℤ (M i j)) (hM : M ≠ 0)
-    {α γ : ℝ} (hα : 0 < α) (hγ : 0 < γ) :
-    HasArchObstruction H {a, b} (ofMatrix hab M) α γ := by
+/-- **No large power of a matrix has a cheap approximation.** Let `H` be a local price for the
+trivial absolute value of a number field, and `M` a nonzero matrix with entries in the ring of
+integers, as a tensor at two sites `a ≠ b`. For all rates `α, γ > 0` and all large `k`, the power
+`M^⊗k` is not `E + Z` with `‖E‖_w ≤ 2^(-α k)` at every infinite place `w` and
+`H(Z) ≤ k (H(M) - γ)`. -/
+theorem eventually_not_exists_coeff_npowRec_ofMatrix_eq_add
+    (hH : IsLocalPrice AbsoluteValue.trivial W H) (hab : a ≠ b) {m n : ℕ}
+    (M : Matrix (Fin m) (Fin n) K) (hMi : ∀ i j, IsIntegral ℤ (M i j)) (hM : M ≠ 0) {α γ : ℝ}
+    (hα : 0 < α) (hγ : 0 < γ) :
+    ∀ᶠ k : ℕ in atTop, ¬ ∃ E Z : (∀ s, Fin ((npowRec k (ofMatrix hab M)).dim s)) → K,
+      (npowRec k (ofMatrix hab M)).coeff = E + Z ∧
+        (∀ w : InfinitePlace K, w.archNorm E ≤ (2 : ℝ) ^ (-(α * k))) ∧
+        H {a, b} ⟨_, Z⟩ + ((k * γ : ℝ) : WithBot ℝ) ≤ k • H {a, b} (ofMatrix hab M) := by
   obtain ⟨θ, hθ0, hθ1, hθ⟩ := exists_rank_submatrix_flattening_le hH hab hM hγ
   have hT0 : (ofMatrix hab M).coeff ≠ 0 := by simpa using hM
   have harch : 0 ≤ arch (ofMatrix hab M).coeff :=
     arch_nonneg fun x => (mem_integralClosure_iff ℤ K).2 (by rw [coeff_ofMatrix]; exact hMi _ _)
   set T := ofMatrix hab M
-  -- A power `k ≥ 1` with `θ ^ k (α + arch T) < α`.
-  obtain ⟨k, hk1, hkθ⟩ : ∃ k : ℕ, 1 ≤ k ∧ θ ^ k * (α + arch T.coeff) < α :=
-    ((eventually_ge_atTop 1).and (((tendsto_pow_atTop_nhds_zero_of_lt_one hθ0 hθ1).mul_const
-      _).eventually_lt_const (by simpa using hα))).exists
-  refine hasArchObstruction_iff.2 ⟨k, ?_⟩
+  -- For large `k`, `k ≥ 1` and `θ ^ k (α + arch T) < α`.
+  filter_upwards [eventually_ge_atTop 1, ((tendsto_pow_atTop_nhds_zero_of_lt_one hθ0 hθ1).mul_const
+    (α + arch T.coeff)).eventually_lt_const (by simpa using hα)] with k hk1 hkθ
   rintro ⟨E, Z, hEZ, hE, hZ⟩
   -- A nonzero minor `μ` of size `N = r ^ k` of the flattening of `T^⊗k` across `a`.
   obtain ⟨N, hN⟩ : ∃ N, N = M.rank ^ k := ⟨_, rfl⟩
@@ -349,6 +360,17 @@ theorem hasArchObstruction_ofMatrix (hH : IsLocalPrice AbsoluteValue.trivial W H
   have h1 : (N - Z'.rank : ℝ) * α ≤ Z'.rank * arch T.coeff := by nlinarith
   nlinarith [mul_le_mul_of_nonneg_right hq (by positivity : 0 ≤ α + arch T.coeff)]
 
+/-- **The archimedean obstruction at a matrix.** A local price `H` for the trivial absolute value
+of a number field has the archimedean obstruction, at all rates `α, γ > 0`, at every nonzero matrix
+`M` with entries in the ring of integers, as a tensor at two sites `a ≠ b`: some power `M^⊗k` is not
+`E + Z` with `‖E‖_w ≤ 2^(-α k)` at every infinite place `w` and `H(Z) ≤ k (H(M) - γ)`. -/
+theorem hasArchObstruction_ofMatrix (hH : IsLocalPrice AbsoluteValue.trivial W H) (hab : a ≠ b)
+    {m n : ℕ} (M : Matrix (Fin m) (Fin n) K) (hMi : ∀ i j, IsIntegral ℤ (M i j)) (hM : M ≠ 0)
+    {α γ : ℝ} (hα : 0 < α) (hγ : 0 < γ) :
+    HasArchObstruction H {a, b} (ofMatrix hab M) α γ :=
+  hasArchObstruction_iff.2
+    (hH.eventually_not_exists_coeff_npowRec_ofMatrix_eq_add hab M hMi hM hα hγ).exists
+
 /-- **The height inequality at a matrix.** A local price `H` for the trivial absolute value of a
 number field satisfies the height inequality with the bound `(1/2) log₂ r` at every nonzero matrix
 `M` of rank `r` with entries in the ring of integers, as a tensor at two sites `a ≠ b`: for every
@@ -363,7 +385,6 @@ theorem heightInequality_ofMatrix (hH : IsLocalPrice AbsoluteValue.trivial W H) 
   obtain ⟨θ, hθ0, hθ1, hθ⟩ := exists_rank_submatrix_flattening_le hH hab hM hδ
   set A := arch (ofMatrix hab M).coeff - 1 / 2 * logb 2 M.rank with hA
   set B := ∑ v ∈ s, min (β v) 0
-  have hB : B ≤ 0 := Finset.sum_nonpos fun v _ => min_le_right _ _
   -- Letting `θ ^ k → 0` along the powers of the hypothesis gives `0 ≤ B + A`.
   suffices h : 0 ≤ B + A by
     have : B ≤ ∑ v ∈ s, β v := Finset.sum_le_sum fun v _ => min_le_left _ _
@@ -378,7 +399,7 @@ theorem heightInequality_ofMatrix (hH : IsLocalPrice AbsoluteValue.trivial W H) 
   have key := le_of_mul_le_mul_left
     (mul_neg_arch_sub_le_of_rank_submatrix_flattening_le hab M hMi hM fun v hv =>
       (hk v hv).imp fun Z hZ => ⟨hθ k hk1 Z hZ.1, hZ.2⟩) (by exact_mod_cast hk1 : (0 : ℝ) < k)
-  nlinarith [key, hB]
+  linarith
 
 end IsLocalPrice
 

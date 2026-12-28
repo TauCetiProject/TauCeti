@@ -33,11 +33,11 @@ The empty product of ideals is `⊤`, which contains the determinant `1` of a `0
 statement needs the index type to be nonempty.
 
 By multilinearity of the determinant in its columns, the determinant of a sum `∑ i, G i` is the
-sum of the determinants of the matrices formed by picking each column `j` from some `G (f j)`.
-So the determinant of an `R`-linear combination `∑ i, s i • G i` of matrices lies in an ideal `P`
-whenever every matrix formed by picking each column `j` from some `G (f j)` has determinant in
-`P`. Applied to a sum `Z + G` with the entries of
-`G` in an ideal `I`, this bounds the determinant by the rank of `Z`: a column selection taking more
+sum of the determinants of the matrices formed by picking each column `j` from some `G (f j)`
+(`Matrix.det_sum_eq_sum_det`). So the determinant of an `R`-linear combination `∑ i, s i • G i` of
+matrices lies in an ideal `P` whenever every matrix formed by picking each column `j` from some
+`G (f j)` has determinant in `P`. Applied to a sum `Z + G` with the entries of `G` in an ideal `I`,
+this bounds the determinant by the rank of `Z`: a column selection taking more
 than `rank Z` columns from `Z` has dependent columns, and one taking at most `r` columns from `Z`
 takes at least `card m - r` columns from `G`. So `det (Z + G) ∈ I ^ (card m - r)` when `Z` has rank
 at most `r`, the rank being read in a domain into which `R` embeds: `R` itself when it is a domain,
@@ -62,7 +62,6 @@ matrices of size `s`. The same count gives an ultrametric form: for a nonarchime
   divisibility statements for every full-row minor of a rectangular matrix.
 * `Matrix.dvd_det_of_forall_row_mem_span`: if every row of a square matrix `N` lies in the row span
   of `M`, any common divisor of the full-column minors of `M` divides `N.det`.
-* `Matrix.det_sum_eq_sum_det`: the multilinear expansion of the determinant of a sum by columns.
 * `Matrix.det_eq_zero_of_rank_map_le_of_col_eq`: a square matrix sharing more than `rank Z`
   columns with `Z` has determinant zero.
 * `Matrix.det_sum_smul_mem_of_forall_det_mem`: the determinant of `∑ i, s i • G i` lies in an
@@ -194,21 +193,6 @@ minor. -/
 theorem pow_card_dvd_det_submatrix (A : Matrix m n R) {r : R} (h : ∀ i j, r ∣ A i j)
     (c : m → n) : r ^ Fintype.card m ∣ (A.submatrix id c).det :=
   pow_card_dvd_det _ fun i j ↦ h i (c j)
-
-/-- **Multilinear expansion of the determinant of a sum.** The determinant of `∑ i, G i` is the
-sum, over all choices `f` of a summand `G (f j)` for every column `j`, of the determinant of the
-matrix whose column `j` is that of `G (f j)`. -/
-theorem det_sum_eq_sum_det {ι : Type*} [Fintype ι] (G : ι → Matrix m m R) :
-    (∑ i, G i).det = ∑ f : m → ι, (of fun i j ↦ G (f j) i j).det := by
-  -- This is the expansion by rows `Matrix.det_of_sum_rows`, for the transposed matrices.
-  have hrows : (∑ i, G i)ᵀ = of fun j l ↦ ∑ i ∈ univ, G i l j := by
-    ext j l
-    simp [Matrix.sum_apply]
-  rw [← det_transpose, hrows, det_of_sum_rows (fun _ ↦ univ) fun j i l ↦ G i l j,
-    Fintype.piFinset_univ]
-  refine sum_congr rfl fun f _ ↦ ?_
-  rw [← det_transpose]
-  exact congrArg det (by ext i j; simp)
 
 /-- **Determinant of a linear combination of matrices in an ideal.** If every matrix assembled by
 choosing column `j` from `G (f j)` has determinant in an ideal `P`, then the determinant of any

@@ -95,24 +95,26 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The Euclidean norm at an infinite place `w` of the coordinates of a Kronecker product is the
 product of those of the factors. -/
+@[simp]
 theorem CoordTensor.archNorm_coeff_mul (w : InfinitePlace K) (s t : CoordTensor K ι) :
     w.archNorm (s * t).coeff = w.archNorm s.coeff * w.archNorm t.coeff := by
-  simp_rw [InfinitePlace.archNorm_def, ← sqrt_mul (Finset.sum_nonneg fun _ _ => sq_nonneg _),
-    Finset.sum_mul_sum, ← Fintype.sum_prod_type']
-  congr 1
-  refine Fintype.sum_equiv ((Equiv.piCongrRight fun p => finProdFinEquiv.symm).trans
-    (Equiv.arrowProdEquivProdArrow _ _ _)) _ _ fun x => ?_
-  simp [coeff_mul, mul_pow, finProdFinEquiv_symm_apply]
+  have h := sum_map_coeff_mul ((powMonoidHom 2).comp (w : K →* ℝ)) s t
+  simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, powMonoidHom_apply] at h
+  rw [InfinitePlace.archNorm_def, h, sqrt_mul (Finset.sum_nonneg fun _ _ => sq_nonneg _),
+    ← InfinitePlace.archNorm_def, ← InfinitePlace.archNorm_def]
 
 /-- The Euclidean norm at an infinite place `w` of the coordinates of the Kronecker power
 `npowRec k t` is the `k`-th power of that of `t`. -/
+@[simp]
 theorem CoordTensor.archNorm_coeff_npowRec (w : InfinitePlace K) (t : CoordTensor K ι) (k : ℕ) :
     w.archNorm (npowRec k t).coeff = w.archNorm t.coeff ^ k := by
-  induction k with
-  | zero =>
-    rw [npowRec, pow_zero, InfinitePlace.archNorm_def]
-    simp
-  | succ k ih => rw [npowRec, archNorm_coeff_mul, ih, pow_succ]
+  have h := sum_map_coeff_npowRec ((powMonoidHom 2).comp (w : K →* ℝ)) t k
+  simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, powMonoidHom_apply] at h
+  -- `√(S ^ k) = √S ^ k` for the sum of squares `S ≥ 0`.
+  rw [InfinitePlace.archNorm_def, InfinitePlace.archNorm_def, h,
+    sqrt_eq_iff_eq_sq (pow_nonneg (Finset.sum_nonneg fun _ _ => sq_nonneg _) _)
+      (pow_nonneg (sqrt_nonneg _) _),
+    pow_right_comm, sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _)]
 
 /-- The Euclidean norm at an infinite place `w` of the entries of a submatrix of a flattening of a
 tensor `U`, selected by injective maps of rows and columns, is at most that of the coordinates of

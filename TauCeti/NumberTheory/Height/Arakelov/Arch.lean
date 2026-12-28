@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
 public import TauCeti.NumberTheory.Height.Arakelov.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
-public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import Mathlib.LinearAlgebra.Matrix.Rank
 
 import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.Analysis.InnerProductSpace.NormDet.Frobenius
@@ -193,8 +193,9 @@ variable [DecidableEq ι]
 theorem apply_det_le_archNorm_div_sqrt_pow (w : InfinitePlace K) (B : Matrix ι ι K) :
     w B.det ≤ (w.archNorm (fun p : ι × ι ↦ B p.1 p.2) / √(Fintype.card ι : ℝ)) ^
       Fintype.card ι := by
-  rw [archNorm_eq_frobenius_norm_map, ← norm_embedding_eq, RingHom.map_det]
-  exact Matrix.norm_det_le_frobenius_norm_div_sqrt_pow _
+  rw [archNorm_eq_frobenius_norm_map, ← norm_embedding_eq, RingHom.map_det,
+    RingHom.mapMatrix_apply]
+  exact Matrix.norm_det_le_frobenius_norm_div_sqrt_pow (B.map w.embedding)
 
 /-- **The determinant near a matrix of low rank, at an infinite place.** For square matrices `B`
 and `Z` of size `N` over `K` with `Z` of rank at most `k ≤ N`,

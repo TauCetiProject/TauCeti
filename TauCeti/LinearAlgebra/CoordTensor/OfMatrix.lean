@@ -212,6 +212,7 @@ theorem flattening_ofMatrix (M : Matrix (Fin m) (Fin n) K) :
   simp [flattening_apply, Equiv.piEquivPiSubtypeProd_symm_apply, Subtype.ext_iff, hab.symm]
 
 /-- The flattening rank of `ofMatrix hab M` across the site `a` is the rank of `M`. -/
+@[simp]
 theorem flatRank_ofMatrix [Semiring K] (M : Matrix (Fin m) (Fin n) K) :
     (ofMatrix hab M).flatRank {⟨a, by simp⟩} = M.rank := by
   -- `a` is the only party of the rows and `b` the only one of the columns, so reading the indices
