@@ -5,14 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Distributions.Stable.Basic
+public import TauCeti.Probability.Distributions.Stable.Tails
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 public import TauCeti.Probability.LevyProcesses.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.SequenceStepPath
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.Probability.Distributions.Stable.LevyMeasure.Triplet
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.InfinitelyDivisible.IidArray
 import TauCeti.Probability.LevyProcesses.CadlagLaw
+import TauCeti.Probability.LevyProcesses.Jump.MaxJump
+import TauCeti.Probability.LevyProcesses.Triplet
 import TauCeti.Probability.Process.SkorokhodSpace.Extrema
 import TauCeti.Probability.Process.SkorokhodSpace.FiniteDimensional
 import TauCeti.Probability.Process.SkorokhodSpace.RandomWalk
@@ -44,6 +49,8 @@ laws are tight (`MeasureTheory.TendstoInDistribution.isTightMeasureSet_map_stepP
   limiting Lévy process exists.
 * `ProbabilityTheory.iIndepFun.tendstoInDistribution_sup_nnnorm_sub_div_levy`: the largest
   normalized step up to time `T` converges in distribution to the largest jump of `Y` on `[0, T]`.
+* `ProbabilityTheory.iIndepFun.tendsto_measureReal_sup_nnnorm_sub_div_le_of_stableMeasure`: the
+  limit of the distribution function of the largest absolute normalized step, for a stable law `ν`.
 * `TauCeti.IsInDomainOfAttraction.exists_tendstoInDistribution_stepPath`: the convergence of the
   paths, for a law in the domain of attraction of `ν` and some norming and centering constants.
 
@@ -58,8 +65,8 @@ laws are tight (`MeasureTheory.TendstoInDistribution.isTightMeasureSet_map_stepP
 
 public section
 
-open Filter Finset MeasureTheory TauCeti TauCeti.Cadlag
-open scoped NNReal
+open Filter Finset MeasureTheory TauCeti TauCeti.Cadlag TauCeti.Probability
+open scoped NNReal Topology
 
 namespace ProbabilityTheory.iIndepFun
 
@@ -147,6 +154,37 @@ theorem tendstoInDistribution_sup_nnnorm_sub_div_levy (hξ : iIndepFun ξ P)
     exact (Y ω).isCadlag.inseparable_leftLim_iff.1 (.of_eq hω)
   simpa only [stepPath_sum_range_sub_mul_div, maxJump_stepPath_sum_range] using
     (hξ.tendstoInDistribution_stepPath_levy hident h hY hY1).cadlag_maxJump_apply hcont
+
+/-- **The largest step in the domain of attraction of a stable law.** Let `ξ 0, ξ 1, …` be
+independent identically distributed real random variables with partial sums `S j`, such that
+`(S n - b n) / a n` converges in distribution to the stable law `S₀(α, β, s, m)`. Then for `r > 0`
+the maximum of `|(ξ j - b n / n) / a n|` over `j < ⌊n t⌋`, which is `0` if there is no such `j`, is
+at most `r` with probability tending to `exp (-2 C t (s / r) ^ α)`, where
+`C = stableTailConstant α`. For `α = 2` or `s = 0` the limit is `1`, so that the maximum tends to
+`0` in probability. If `a n > 0` for large `n`, every limit law of the normalized sums is of this
+form: it is a point mass, which is the case `s = 0`, or a stable law, by
+`ProbabilityTheory.iIndepFun.exists_eq_stableMeasure_of_tendstoInDistribution`. -/
+theorem tendsto_measureReal_sup_nnnorm_sub_div_le_of_stableMeasure (hξ : iIndepFun ξ P)
+    (hident : ∀ i, IdentDistrib (ξ i) (ξ 0) P P) {α β m : ℝ} {s : ℝ≥0}
+    [IsProbabilityMeasure (stableMeasure α β s m)]
+    (h : TendstoInDistribution (fun n ω ↦ (∑ i ∈ range n, ξ i ω - b n) / a n) atTop id
+      (fun _ ↦ P) (stableMeasure α β s m)) (t : ℝ≥0) {r : ℝ} (hr : 0 < r) :
+    Tendsto (fun n : ℕ ↦ P.real {ω | (((range ⌊n * t⌋₊).sup fun j ↦
+      ‖(ξ j ω - b n / n) / a n‖₊ : ℝ≥0) : ℝ) ≤ r}) atTop
+      (𝓝 (Real.exp (-(2 * stableTailConstant α * t * (s / r) ^ α)))) := by
+  obtain ⟨Q, hQp, hQ, hQ1, -⟩ := hξ.exists_isLevyProcess_tendstoInDistribution_stepPath hident h
+  have hQ' := hQ.toIsLevyProcessInLaw
+  obtain ⟨T, hT⟩ := hQ.exists_hasLevyTriplet
+  -- The law of the largest jump of the limiting process has no atom at `r`.
+  have hne : ∀ᵐ x ∂Q, x.maxJump t ≠ r := hQ'.ae_maxJump_ne (Y := id) hT t hr.ne'
+    (HasLevyTriplet.levyMeasure_setOf_abs_eq_of_stableMeasure (hQ1 ▸ hT) r)
+  have hnull : Q ((fun x ↦ x.maxJump t) ⁻¹' frontier (Set.Iic r)) = 0 :=
+    measure_eq_zero_iff_ae_notMem.2 (hne.mono fun x hx hxr ↦ hx (frontier_Iic_subset r hxr))
+  have hlim := (hξ.tendstoInDistribution_sup_nnnorm_sub_div_levy hident h (Y := id) hQ' hQ1
+    t).tendsto_measure_preimage_of_null_frontier hnull
+  rw [← hQ'.measureReal_maxJump_le_of_stableMeasure (Y := id) hQ1 t hr]
+  simpa only [measureReal_def, Set.preimage, Set.mem_Iic, id, Function.comp_def] using
+    (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp hlim
 
 end ProbabilityTheory.iIndepFun
 

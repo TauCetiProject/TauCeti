@@ -31,8 +31,9 @@ At `α = 2` the law is normal and its triplet is given by `TauCeti.hasLevyTriple
 
 The Lévy measure of the law of scale `s` and location `m` is `s ^ α • stableLevyMeasure α β`. It has
 no atoms, and the masses of `(x, ∞)` and `(-∞, -x)`, for `x > 0`, are `C (1 + β) (s / x) ^ α` and
-`C (1 - β) (s / x) ^ α`, with `C` the constant `TauCeti.Probability.stableTailConstant α`. These
-statements include the shape `α = 2` and the scale `s = 0`, for which the Lévy measure is zero.
+`C (1 - β) (s / x) ^ α`, with `C` the constant `TauCeti.Probability.stableTailConstant α`. So the
+mass of `{y | x < |y|}` is `2 C (s / x) ^ α`, whatever the skewness is. These statements include the
+shape `α = 2` and the scale `s = 0`, for which the Lévy measure is zero.
 
 ## Main definitions
 
@@ -48,6 +49,9 @@ statements include the shape `α = 2` and the scale `s = 0`, for which the Lévy
   `TauCeti.HasLevyTriplet.measureReal_levyMeasure_Ioi_of_stableMeasure`,
   `TauCeti.HasLevyTriplet.measureReal_levyMeasure_Iio_of_stableMeasure`: the atoms and the tails of
   the Lévy measure of `stableMeasure α β s m`.
+* `TauCeti.HasLevyTriplet.levyMeasure_setOf_abs_eq_of_stableMeasure`,
+  `TauCeti.HasLevyTriplet.measureReal_levyMeasure_abs_gt_of_stableMeasure`: its masses of
+  `{x | |x| = r}` and `{y | x < |y|}`.
 * `TauCeti.Probability.mapAffine_stableLevyTriplet_one_drift`: its drift for `α = 1`.
 
 ## References
@@ -178,6 +182,12 @@ theorem _root_.TauCeti.HasLevyTriplet.levyMeasure_singleton_of_stableMeasure
     (h : HasLevyTriplet (stableMeasure α β s m) T) (x : ℝ) : T.levyMeasure {x} = 0 := by
   simp [h.levyMeasure_of_stableMeasure]
 
+/-- The Lévy measure of a stable law does not charge the spheres `{x | |x| = r}`. -/
+theorem _root_.TauCeti.HasLevyTriplet.levyMeasure_setOf_abs_eq_of_stableMeasure
+    (h : HasLevyTriplet (stableMeasure α β s m) T) (r : ℝ) : T.levyMeasure {x | |x| = r} = 0 :=
+  measure_mono_null (fun _ hx ↦ eq_or_eq_neg_of_abs_eq hx) <| measure_union_null_iff.2
+    ⟨h.levyMeasure_singleton_of_stableMeasure r, h.levyMeasure_singleton_of_stableMeasure (-r)⟩
+
 /-- **The right tail of the Lévy measure of a stable law** `S₀(α, β, s, m)` is
 `C (1 + β) (s / x) ^ α` for `x > 0`, with `C = stableTailConstant α`. For `α = 2` or `s = 0` both
 sides are `0`. -/
@@ -206,6 +216,16 @@ theorem _root_.TauCeti.HasLevyTriplet.measureReal_levyMeasure_Iio_of_stableMeasu
   · simp [stableLevyMeasure_eq_zero_of_not]
   rw [measureReal_stableLevyMeasure_Iio ⟨hα.1, hα2⟩ hβ hx, div_rpow s.coe_nonneg hx.le,
     rpow_neg hx.le]
+  ring
+
+/-- **The two-sided tail of the Lévy measure of a stable law** `S₀(α, β, s, m)` is
+`2 C (s / x) ^ α` for `x > 0`, with `C = stableTailConstant α`. It does not depend on the skewness
+`β`. For `α = 2` or `s = 0` both sides are `0`. -/
+theorem _root_.TauCeti.HasLevyTriplet.measureReal_levyMeasure_abs_gt_of_stableMeasure
+    (h : HasLevyTriplet (stableMeasure α β s m) T) {x : ℝ} (hx : 0 < x) :
+    T.levyMeasure.real {y | x < |y|} = 2 * stableTailConstant α * (s / x) ^ α := by
+  rw [T.measureReal_abs_gt_eq_add hx, h.measureReal_levyMeasure_Ioi_of_stableMeasure hx,
+    h.measureReal_levyMeasure_Iio_of_stableMeasure hx]
   ring
 
 end

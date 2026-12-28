@@ -52,6 +52,13 @@ theorem coe_expNeg_ofReal {x : ℝ} (hx : 0 ≤ x) :
     (expNeg (ENNReal.ofReal x) : ℝ≥0∞) = ENNReal.ofReal (Real.exp (-x)) := by
   rw [ENNReal.ofReal, expNeg_coe, Real.coe_toNNReal _ hx, ofNNReal_toNNReal]
 
+/-- At a finite argument, the real value of `expNeg` is the ordinary negative exponential. This
+fails at `∞`, where `expNeg` is `0` and `∞.toReal = 0`. -/
+theorem coe_expNeg_eq_exp_neg_toReal {x : ℝ≥0∞} (hx : x ≠ ∞) :
+    (expNeg x : ℝ) = Real.exp (-x.toReal) := by
+  lift x to ℝ≥0 using hx
+  simp [Real.exp_nonneg]
+
 /-- The negative exponential at zero is one. -/
 @[simp] theorem expNeg_zero : expNeg 0 = 1 := by simp [expNeg]
 

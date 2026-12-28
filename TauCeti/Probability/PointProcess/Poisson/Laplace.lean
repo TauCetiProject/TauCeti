@@ -210,9 +210,8 @@ probability `Real.exp (-(Λ A).toReal)`. -/
 theorem IsPoissonRandomMeasure.measureReal_apply_eq_zero_eq_exp
     (h : IsPoissonRandomMeasure P N Λ) {A : Set X} (hA : MeasurableSet A) (hfin : Λ A ≠ ∞) :
     P.real {ω | N ω A = 0} = Real.exp (-(Λ A).toReal) := by
-  lift Λ A to ℝ≥0 using hfin with a ha
-  rw [measureReal_def, h.measure_apply_eq_zero_eq_expNeg hA, ← ha, ENNReal.expNeg_coe]
-  simp [Real.exp_nonneg]
+  rw [measureReal_def, h.measure_apply_eq_zero_eq_expNeg hA, ENNReal.coe_toReal,
+    ENNReal.coe_expNeg_eq_exp_neg_toReal hfin]
 
 /-- **Void probability through atoms.** On a standard Borel space, a Poisson random measure with
 σ-finite intensity `Λ` has no atom in a measurable set `A` with probability `exp(-Λ(A))`; this is

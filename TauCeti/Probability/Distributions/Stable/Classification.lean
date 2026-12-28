@@ -336,9 +336,9 @@ theorem IsStableLaw.levyMeasure_singleton (h : IsStableLaw μ) (hT : HasLevyTrip
 /-- The Lévy measure of a stable law does not charge the spheres `{|x| = r}`. For `r = 1` this is
 the hypothesis under which `TauCeti.tendsto_iff_levyTriplet` applies with a stable limit. -/
 theorem IsStableLaw.levyMeasure_setOf_abs_eq (h : IsStableLaw μ) (hT : HasLevyTriplet μ T)
-    (r : ℝ) : T.levyMeasure {x | |x| = r} = 0 :=
-  measure_mono_null (fun _ hx ↦ eq_or_eq_neg_of_abs_eq hx) <| measure_union_null_iff.2
-    ⟨h.levyMeasure_singleton hT r, h.levyMeasure_singleton hT (-r)⟩
+    (r : ℝ) : T.levyMeasure {x | |x| = r} = 0 := by
+  obtain ⟨α, -, β, -, s, -, m, rfl⟩ := h.exists_eq_stableMeasure
+  exact hT.levyMeasure_setOf_abs_eq_of_stableMeasure r
 
 /-- A law on `ℝ` is stable with index `α` exactly when `0 < α ≤ 2` and it is a law
 `stableMeasure α β s m` with `|β| ≤ 1` and `s > 0`. -/
