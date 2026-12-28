@@ -76,7 +76,8 @@ This file develops the basic theory of chart modules:
   `M`.
 * `Ideal.chartModuleMap_toChartModule`, `Ideal.chartModuleMap_id` and
   `Ideal.chartModuleMap_comp`: functoriality.
-* `Ideal.restrictScalars_chartModule_of_le_span_singleton`: if `I ⊆ (a)`, the chart module is the
+* `Ideal.restrictScalars_chartModule_of_le_span_singleton` and
+  `Ideal.surjective_toChartModule_of_le_span_singleton`: if `I ⊆ (a)`, the chart module is the
   image of `M` (by `Ideal.affineBlowup_eq_bot_of_le_span_singleton`, `R[I/a]` is then the image of
   `R`).
 * `Ideal.coe_chartModule_algebraLinearMap`: the chart module of `R` is `R[I/a]`.
@@ -357,17 +358,21 @@ variable {I a S f} in
 /-- If `I ⊆ (a)`, the chart module is the image of `M` in `M[1/a]`. -/
 theorem restrictScalars_chartModule_of_le_span_singleton (h : I ≤ span {a}) :
     (I.chartModule a S f).restrictScalars R = LinearMap.range f := by
-  refine le_antisymm (fun y hy ↦ ?_) fun _ ⟨m, hm⟩ ↦ hm ▸ apply_mem_chartModule m
-  induction hy using chartModule_induction with
-  | mem m => exact ⟨m, rfl⟩
-  | zero => exact zero_mem _
-  | add y z _ _ hy hz => exact add_mem hy hz
-  | smul c y _ hy =>
-    -- Every element of `R[I/a]` is the image of an element of `R`.
-    obtain ⟨r, hr⟩ :=
-      Algebra.mem_bot.1 ((affineBlowup_eq_bot_of_le_span_singleton (S := S) h).le c.property)
-    rw [Subalgebra.smul_def, ← hr, algebraMap_smul]
-    exact Submodule.smul_mem _ r hy
+  -- Every element of `R[I/a]` is the image of an element of `R`.
+  have hs : Function.Surjective (algebraMap R (I.affineBlowup a S)) := fun c ↦
+    (Algebra.mem_bot.1 ((affineBlowup_eq_bot_of_le_span_singleton (S := S) h).le c.property)).imp
+      fun _ hr ↦ Subtype.ext hr
+  rw [chartModule_def, Submodule.restrictScalars_span R _ hs, ← LinearMap.coe_range,
+    Submodule.span_eq]
+
+variable {I a S f} in
+/-- If `I ⊆ (a)`, every element of the chart module is the image of an element of `M`. -/
+theorem surjective_toChartModule_of_le_span_singleton (h : I ≤ span {a}) :
+    Function.Surjective (I.toChartModule a S f) := fun y ↦ by
+  have hy : (y : M') ∈ (I.chartModule a S f).restrictScalars R := y.property
+  rw [restrictScalars_chartModule_of_le_span_singleton h] at hy
+  obtain ⟨m, hm⟩ := hy
+  exact ⟨m, Subtype.ext hm⟩
 
 /-- **The chart module of `R` is `R[I/a]`.** For `M = R`, with its localization `S`, the chart
 module is the affine blowup algebra `R[I/a]` itself. -/
@@ -393,13 +398,25 @@ noncomputable def chartModuleEquivRange (h : I ≤ span {a}) :
 
 variable {I a S f} in
 @[simp]
-theorem chartModuleEquivRange_toChartModule (h : I ≤ span {a}) (m : M) :
-    I.chartModuleEquivRange a S f h (I.toChartModule a S f m) =
-      ⟨f m, LinearMap.mem_range_self f m⟩ := by
-  ext
+theorem coe_chartModuleEquivRange_apply (h : I ≤ span {a}) (y : I.chartModule a S f) :
+    (I.chartModuleEquivRange a S f h y : M') = y := by
   rw [chartModuleEquivRange, LinearEquiv.trans_apply]
   -- `Submodule.restrictScalarsEquiv` does not change the underlying element of `M[1/a]`.
   exact LinearEquiv.coe_ofEq_apply _ _
+
+variable {I a S f} in
+@[simp]
+theorem coe_chartModuleEquivRange_symm_apply (h : I ≤ span {a}) (z : LinearMap.range f) :
+    ((I.chartModuleEquivRange a S f h).symm z : M') = z := by
+  conv_rhs => rw [← (I.chartModuleEquivRange a S f h).apply_symm_apply z]
+  exact (coe_chartModuleEquivRange_apply h _).symm
+
+variable {I a S f} in
+@[simp]
+theorem chartModuleEquivRange_toChartModule (h : I ≤ span {a}) (m : M) :
+    I.chartModuleEquivRange a S f h (I.toChartModule a S f m) =
+      ⟨f m, LinearMap.mem_range_self f m⟩ :=
+  Subtype.ext (coe_chartModuleEquivRange_apply h _)
 
 variable {I a S f} in
 @[simp]
@@ -425,6 +442,15 @@ theorem chartModuleEquivOfIsUnit_toChartModule [IsLocalizedModule (Submonoid.pow
   rw [chartModuleEquivOfIsUnit, LinearEquiv.trans_apply, chartModuleEquivRange_toChartModule,
     LinearEquiv.symm_apply_eq]
   exact Subtype.ext (LinearEquiv.ofInjective_apply f m).symm
+
+variable {I a S f} in
+@[simp]
+theorem apply_chartModuleEquivOfIsUnit [IsLocalizedModule (Submonoid.powers a) f]
+    (ha : IsUnit a) (y : I.chartModule a S f) :
+    f (I.chartModuleEquivOfIsUnit a S f ha y) = y := by
+  rw [chartModuleEquivOfIsUnit, LinearEquiv.trans_apply, ← LinearEquiv.ofInjective_apply
+    (h := IsLocalizedModule.injective_of_isSMulRegular_powers f (ha.isSMulRegular M)),
+    LinearEquiv.apply_symm_apply, coe_chartModuleEquivRange_apply]
 
 variable {I a S f} in
 @[simp]
