@@ -322,9 +322,7 @@ theorem exists_norm_iteratedFDeriv_le_mul_zpow_of_smul_eq {W G : Type*} [NormedA
   obtain ⟨A, hA⟩ := exists_norm_iteratedFDeriv_le_mul_rpow_of_smul_eq (d := d) hm
     fun t ht ξ hξ ↦ by rw [Real.rpow_intCast, hhom t ht ξ hξ]
   refine ⟨A, fun k hk ξ hξ ↦ (hA k hk ξ hξ).trans_eq ?_⟩
-  rw [← Real.rpow_intCast]
-  push_cast
-  rfl
+  rw [← Real.rpow_intCast, Int.cast_sub, Int.cast_natCast]
 
 /-- **Homogeneous maps of degree zero satisfy Mihlin's condition.** Let `m` be a map on a proper
 (for instance finite-dimensional) real normed space that is `C^N` away from the origin and
