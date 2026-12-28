@@ -27,8 +27,8 @@ onto its terminal copy is from
 
 ## Main results
 
-* `PreAbstractSimplicialComplex.IsCone.collapsesTo_point_orderedProd_interval_one`: the ordered
-  product of a finite cone and the interval collapses to the terminal apex.
+* `PreAbstractSimplicialComplex.CollapsesTo.orderedProd_interval_one`: if a complex collapses to a
+  vertex, its ordered product with the interval collapses to the terminal copy of that vertex.
 * `AbstractSimplicialComplex.collapsesTo_point_orderedCylinder_of_isCone`: a finite cone's
   ordered cylinder collapses to its terminal apex.
 * `AbstractSimplicialComplex.collapsesTo_point_orderedCylinder_top`: the cylinder of a finite full
@@ -43,15 +43,17 @@ namespace PreAbstractSimplicialComplex
 
 variable {ι : Type*} [LinearOrder ι]
 
-/-- The ordered product of a finite cone with the interval collapses to the terminal apex. Not every
-element of the vertex type need be a vertex of the cone. -/
-theorem IsCone.collapsesTo_point_orderedProd_interval_one {v : ι}
-    {K : PreAbstractSimplicialComplex ι} (hK : IsCone K v) (hfin : K.faces.Finite) :
+/-- If a complex collapses to a vertex, then its ordered product with the interval collapses to
+the terminal copy of that vertex. -/
+theorem CollapsesTo.orderedProd_interval_one {v : ι} {K : PreAbstractSimplicialComplex ι}
+    (h : CollapsesTo K (point v)) :
     CollapsesTo (orderedProd K (⊤ : PreAbstractSimplicialComplex (Fin 2)))
       (point (v, (1 : Fin 2))) := by
+  have hfin : K.faces.Finite := h.finite_faces
+    ((Set.finite_singleton {v}).subset fun _ hσ ↦ mem_point.1 hσ)
   rw [← map_point (fun a ↦ (a, (1 : Fin 2)))]
   exact (collapsesTo_orderedProd_interval_one K hfin).trans
-    ((hK.collapsesTo_point hfin).map _ (Prod.mk_left_injective 1))
+    (h.map _ (Prod.mk_left_injective 1))
 
 end PreAbstractSimplicialComplex
 
@@ -67,7 +69,7 @@ theorem collapsesTo_point_orderedCylinder_of_isCone {v : ι}
     PreAbstractSimplicialComplex.CollapsesTo K.orderedCylinder.toPreAbstractSimplicialComplex
       (PreAbstractSimplicialComplex.point (v, (1 : Fin 2))) := by
   rw [orderedCylinder_toPreAbstractSimplicialComplex]
-  exact hK.collapsesTo_point_orderedProd_interval_one hfin
+  exact (hK.collapsesTo_point hfin).orderedProd_interval_one
 
 /-- The ordered cylinder of a full simplex on a finite vertex type collapses to any vertex at the
 terminal endpoint. -/
