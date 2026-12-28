@@ -59,12 +59,12 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
 * `TauCeti.Comodule.lid_endOfPoint`: the equivalence `R ⊗[R] M ≃ₗ[R] M` intertwines the two actions
   of a base-valued point; `TauCeti.Comodule.basePointsRepresentation_eq_conj_endOfPoint` states this
   as a conjugation of endomorphisms.
-* `TauCeti.Comodule.pointsAction_eq_baseChange`: on `R ⊗[R] M`, a base-valued point acts by the
-  base change of its action on `M`.
 * `TauCeti.Comodule.mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation`: a base-valued point
   preserves a submodule exactly when it preserves its scalar extension along the identity.
 * `TauCeti.Comodule.isNilpotent_endOfPoint_sub_one_iff`: a base-valued point acts unipotently on
   `R ⊗[R] M` exactly when it acts unipotently on `M`.
+* `TauCeti.Comodule.pointsAction_mapValue_algebraOfId`: the constant `A`-valued point of a
+  base-valued point acts on `A ⊗[R] M` by the base change of its action on `M`.
 * `TauCeti.Comodule.basePointsRepresentation_eq_convolutionAction`: the same action, read in the
   convolution algebra of linear functionals on `H`.
 * `TauCeti.Comodule.basePointsRepresentation_apply_of_mem_weightSpace`: base-valued points act on
@@ -188,24 +188,6 @@ theorem basePointsRepresentation_eq_conj_endOfPoint (g : WithConv (H →ₐ[R] R
   LinearMap.ext fun m ↦ by
     rw [LinearEquiv.conj_apply_apply, lid_endOfPoint, LinearEquiv.apply_symm_apply]
 
-/-- **Base-valued points act on the scalar extension along the identity by base change.** The
-automorphism of `R ⊗[R] M` given by a base-valued point is the base change of the automorphism of
-`M` given by `basePointsRepresentation`. -/
-theorem pointsAction_eq_baseChange (g : WithConv (H →ₐ[R] R)) :
-    pointsAction M g = ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
-      (Representation.asGroupHom (basePointsRepresentation (H := H) M) g)).baseChange R R M M := by
-  apply LinearEquiv.toLinearMap_injective
-  refine TensorProduct.ext' fun r m ↦ ?_
-  have h1 : endOfPoint M g.ofConv (1 ⊗ₜ[R] m) =
-      1 ⊗ₜ[R] basePointsRepresentation (H := H) M g m := by
-    apply (TensorProduct.lid R M).injective
-    rw [lid_endOfPoint, TensorProduct.lid_tmul, TensorProduct.lid_tmul, one_smul, one_smul]
-  have h2 : r ⊗ₜ[R] m = r • (1 ⊗ₜ[R] m : R ⊗[R] M) := by
-    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  rw [pointsAction_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.baseChange_tmul,
-    LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv, Representation.asGroupHom_apply,
-    h2, LinearMap.map_smul, h1, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-
 /-- A base-valued point preserves the scalar extension of a submodule along the identity exactly
 when it preserves the submodule. -/
 theorem mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation (g : WithConv (H →ₐ[R] R))
@@ -296,6 +278,20 @@ theorem endOfPoint_mapValue_algebraOfId
   refine LinearMap.restrictScalars_injective R (TensorProduct.ext' fun a m ↦ ?_)
   rw [LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply,
     endOfPoint_mapValue_algebraOfId_tmul, LinearMap.baseChange_tmul]
+
+variable (M) in
+/-- **Constant points act by base change.** The automorphism of `A ⊗[R] M` given by the constant
+algebra-valued point of a base-valued point is the base change of the automorphism of `M` given by
+`basePointsRepresentation`. -/
+theorem pointsAction_mapValue_algebraOfId {A : Type*} [CommSemiring A] [Algebra R A]
+    (g : WithConv (H →ₐ[R] R)) :
+    pointsAction M (AlgHom.mapValue (Algebra.ofId R A) g) =
+      ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
+        (Representation.asGroupHom (basePointsRepresentation (H := H) M) g)).baseChange
+          R A M M := by
+  apply LinearEquiv.toLinearMap_injective
+  rw [pointsAction_toLinearMap, endOfPoint_mapValue_algebraOfId, LinearEquiv.coe_baseChange,
+    LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap, Representation.asGroupHom_apply]
 
 /-- Evaluating a matrix coefficient at a base-valued point pairs the functional with the
 point's action on the vector. -/

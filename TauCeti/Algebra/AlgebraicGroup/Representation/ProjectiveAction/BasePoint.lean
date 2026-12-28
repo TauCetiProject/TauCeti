@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveAction.Action
 public import TauCeti.AlgebraicGeometry.GroupAction.ClosedSubscheme
 
-import TauCeti.AlgebraicGeometry.AffineScheme.RelativeHom
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Base-valued points of an affine group acting on projective space
@@ -21,17 +21,17 @@ transformation `Proj.symmetricAlgebraAut` of that automorphism, which pulls back
 coordinates along its inverse. This file proves that the scheme action of `φ` is this projective
 transformation: translating a point `x` of `ℙ` with values in any scheme `Z` over `Spec R` by the
 constant group point `Z ⟶ Spec R ⟶ Spec H` of `φ` is `x` followed by the projective transformation
-(`TauCeti.Comodule.projectiveModObj_smul_left_eq_symmetricAlgebraAut`). Over a field this
+(`AlgHom.projectiveModObj_smul_left_eq_symmetricAlgebraAut`). Over a field this
 describes the underlying points of translates of rational points
-(`TauCeti.Comodule.pointValue_projectiveModObj_smul`).
+(`AlgHom.pointValue_projectiveModObj_smul`).
 
 Consequently, over an algebraically closed field `k`, a reduced affine group of finite type acting
 on `ℙ` restricts to a reduced closed subscheme `Y` of `ℙ`, locally of finite type, as soon as the
 projective transformation of every rational point maps the image of `Y` into itself
-(`TauCeti.Comodule.existsUnique_modObj_of_mapsTo_range`). The restricted action is unique, and the
-inclusion of `Y` is equivariant on points with values in every test scheme. This is how a closed
-subgroup of `GLₙ` preserving a projective curve, such as the stabilizer of the equations of a
-projective model of a curve, acts on that curve by a morphism of schemes.
+(`CategoryTheory.Over.Hom.existsUnique_modObj_of_mapsTo_range`). The restricted action is
+unique, and the inclusion of `Y` is equivariant on points with values in every test scheme. This
+is how a closed subgroup of `GLₙ` preserving a projective curve, such as the stabilizer of the
+equations of a projective model of a curve, acts on that curve by a morphism of schemes.
 
 ## References
 
@@ -61,7 +61,7 @@ base-valued point of `Spec H` and `g` the constant group point `Z ⟶ Spec R ⟶
 values in a scheme `Z` over `Spec R`. Then `g` translates every point `x` of `Proj(Sym_R M)` with
 values in `Z` by the projective transformation of the linear automorphism by which `φ` acts on
 `M`. -/
-theorem projectiveModObj_smul_left_eq_symmetricAlgebraAut {Z : Over (Spec (.of R))}
+theorem _root_.AlgHom.projectiveModObj_smul_left_eq_symmetricAlgebraAut {Z : Over (Spec (.of R))}
     (φ : H →ₐ[R] R) (g : Z ⟶ (Spec (.of H)).asOver (Spec (.of R)))
     (hg : g.left = Z.hom ≫ Spec.map (CommRingCat.ofHom (φ : H →+* R)))
     (x : Z ⟶ Over.mk (Proj.toSpecCoeff (homogeneousSubmodule R M))) :
@@ -72,14 +72,16 @@ theorem projectiveModObj_smul_left_eq_symmetricAlgebraAut {Z : Over (Spec (.of R
           (toConv φ)))).asIso.hom := by
   have ht : x.left ≫ Proj.toSpecCoeff (homogeneousSubmodule R M) =
       Z.hom ≫ Spec.map (CommRingCat.ofHom (algebraMap R R)) := by
-    rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id, Category.comp_id]
+    rw [Spec.map_algebraMap_self, Category.comp_id]
     exact Over.w x
   rw [projectiveModObj_smul_left_eq_projectivePointsAction φ g x Z.hom ht hg]
   have hP : (projectivePointsAction R H M R (toConv φ)).asIso =
       (Proj.symmetricAlgebraFamilyAut R R M (pointsAction M (toConv φ))).asIso := by
     rw [projectivePointsAction_apply, Proj.symmetricAlgebraFamilyAut_apply]
-  rw [hP, pointsAction_eq_baseChange, Proj.symmetricAlgebraFamilyAut_baseChange_hom_fst,
-    pullback.lift_fst_assoc]
+  -- `φ` is its own constant point along the identity `R → R`.
+  have hb := pointsAction_mapValue_algebraOfId (H := H) M (A := R) (toConv φ)
+  rw [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] at hb
+  rw [hP, hb, Proj.symmetricAlgebraFamilyAut_baseChange_hom_fst, pullback.lift_fst_assoc]
 
 end CommRing
 
@@ -91,7 +93,7 @@ variable {k H M : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
 /-- **Translates of rational points.** Over a field, the translate of a rational point `x` of
 `Proj(Sym_k M)` by the rational point of `Spec H` given by `φ` has as underlying point the image of
 that of `x` under the projective transformation by which `φ` acts. -/
-theorem pointValue_projectiveModObj_smul (φ : H →ₐ[k] k)
+theorem _root_.AlgHom.pointValue_projectiveModObj_smul (φ : H →ₐ[k] k)
     (g : 𝟙_ (Over (Spec (.of k))) ⟶ (Spec (.of H)).asOver (Spec (.of k)))
     (hg : g.left = Spec.map (CommRingCat.ofHom (φ : H →+* k)))
     (x : 𝟙_ (Over (Spec (.of k))) ⟶ Over.mk (Proj.toSpecCoeff (homogeneousSubmodule k M))) :
@@ -100,7 +102,7 @@ theorem pointValue_projectiveModObj_smul (φ : H →ₐ[k] k)
       ((LinearMap.GeneralLinearGroup.generalLinearEquiv k M)
         (Representation.asGroupHom (basePointsRepresentation (H := H) M)
           (toConv φ)))).asIso.hom (Over.pointValue x) := by
-  rw [Over.pointValue, projectiveModObj_smul_left_eq_symmetricAlgebraAut φ g
+  rw [Over.pointValue, φ.projectiveModObj_smul_left_eq_symmetricAlgebraAut g
     (hg.trans (Category.id_comp _).symm) x]
   -- The underlying point of a composite is the image of the underlying point.
   rfl
@@ -111,8 +113,8 @@ comodule `M`, and let `i : Y ⟶ Proj(Sym_k M)` be a closed immersion of a reduc
 finite type. If the projective transformation of every rational point of `Spec H` maps the image
 of `i` into itself, the action restricts uniquely to an action on `Y` for which `i` is
 equivariant. -/
-theorem existsUnique_modObj_of_mapsTo_range [IsAlgClosed k] [IsReduced H]
-    [Algebra.FiniteType k H] {Y : Over (Spec (.of k))}
+theorem _root_.CategoryTheory.Over.Hom.existsUnique_modObj_of_mapsTo_range [IsAlgClosed k]
+    [IsReduced H] [Algebra.FiniteType k H] {Y : Over (Spec (.of k))}
     (i : Y ⟶ Over.mk (Proj.toSpecCoeff (homogeneousSubmodule k M))) [IsClosedImmersion i.left]
     [IsReduced Y.left] [LocallyOfFiniteType Y.hom]
     (h : ∀ φ : H →ₐ[k] k, Set.MapsTo (Proj.symmetricAlgebraAut k
@@ -128,8 +130,9 @@ theorem existsUnique_modObj_of_mapsTo_range [IsAlgClosed k] [IsReduced H]
   have : LocallyOfFiniteType ((Spec (.of H)).asOver (Spec (.of k))).hom :=
     HasRingHomProperty.Spec_iff.mpr (RingHom.finiteType_algebraMap.mpr inferInstance)
   refine (i.existsUnique_modObj_iff_invariantPoints_of_isAlgClosed).mpr fun g y ↦ ?_
-  obtain ⟨φ, hφ⟩ := exists_algHom_left_eq_specMap g
-  rw [pointValue_projectiveModObj_smul φ g hφ, Over.pointValue_comp]
+  obtain ⟨φ, hφ⟩ := TauCeti.AlgebraicGeometry.exists_algHom_SpecMap_eq (R := k) g.left
+    ((Over.w g).trans (Spec.map_algebraMap_self k).symm)
+  rw [φ.pointValue_projectiveModObj_smul g hφ.symm, Over.pointValue_comp]
   exact h φ ⟨_, rfl⟩
 
 end Field

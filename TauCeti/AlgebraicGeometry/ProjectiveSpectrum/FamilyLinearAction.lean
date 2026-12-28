@@ -18,7 +18,8 @@ coefficients in `S` defines a scheme-theoretic family of projective transformati
 including over nonreduced parameter rings. Unit scalars give the identity family
 (`Proj.symmetricAlgebraFamilyAut_smulOfUnit`), and the base change of a linear automorphism
 defined over `R` gives the constant family
-(`Proj.symmetricAlgebraFamilyAut_baseChange_hom_fst`). No flatness assumption on `S`, or finiteness
+(`Proj.symmetricAlgebraFamilyAut_baseChange_hom_fst`, with inverse form
+`Proj.symmetricAlgebraFamilyAut_baseChange_inv_fst`). No flatness assumption on `S`, or finiteness
 or projectivity assumption on `M`, is needed.
 
 We use the convention that `M` is the module of homogeneous linear coordinates.
@@ -93,7 +94,7 @@ theorem symmetricAlgebraFamilyAut_smulOfUnit (c : Sˣ) :
 /-- **Constant families.** The family of projective transformations given by the base change
 `S ⊗[R] M ≃ S ⊗[R] M` of a linear automorphism `e` of `M` is the base change of the single
 projective transformation of `e`: it commutes with the projection to `Proj (Sym_R M)`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem symmetricAlgebraFamilyAut_baseChange_hom_fst (e : M ≃ₗ[R] M) :
     (symmetricAlgebraFamilyAut R S M (e.baseChange R S M M)).asIso.hom ≫ pullback.fst _ _ =
       pullback.fst _ _ ≫ (symmetricAlgebraAut R e).asIso.hom := by
@@ -110,7 +111,8 @@ theorem symmetricAlgebraFamilyAut_baseChange_hom_fst (e : M ≃ₗ[R] M) :
     (LinearMap.scalarTensorBialgEquiv_comp_map (S := S) (e.symm : M →ₗ[R] M)) (1 ⊗ₜ[R] a)
   simp only [AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply] at h
   have he : ((e.baseChange R S M M).symm : S ⊗[R] M →ₗ[S] S ⊗[R] M) =
-      (e.symm : M →ₗ[R] M).baseChange S := rfl
+      (e.symm : M →ₗ[R] M).baseChange S := by
+    rw [← LinearEquiv.baseChange_symm, LinearEquiv.coe_baseChange]
   -- the coercions of a graded algebra map and of its underlying graded ring map agree
   have hc (x : S ⊗[R] _root_.SymmetricAlgebra R M) :
       (scalarTensorGradedAlgHom (R := R) (S := S) (M := M)).toGradedRingHom x =
@@ -118,5 +120,15 @@ theorem symmetricAlgebraFamilyAut_baseChange_hom_fst (e : M ≃ₗ[R] M) :
     TensorProduct.scalarTensorGradedAlgHom_apply x
   rw [he, hc, hc]
   exact h.symm
+
+/-- **Constant families, inverse form.** The inverse of the constant family of projective
+transformations given by the base change of `e` commutes with the projection to `Proj (Sym_R M)`,
+where it is the inverse of the projective transformation of `e`. -/
+@[reassoc (attr := simp)]
+theorem symmetricAlgebraFamilyAut_baseChange_inv_fst (e : M ≃ₗ[R] M) :
+    (symmetricAlgebraFamilyAut R S M (e.baseChange R S M M)).asIso.inv ≫ pullback.fst _ _ =
+      pullback.fst _ _ ≫ (symmetricAlgebraAut R e).asIso.inv := by
+  rw [Iso.inv_comp_eq, symmetricAlgebraFamilyAut_baseChange_hom_fst_assoc, Iso.hom_inv_id,
+    Category.comp_id]
 
 end AlgebraicGeometry.Proj
