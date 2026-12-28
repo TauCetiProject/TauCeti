@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Limit
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.OneParameter
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -40,10 +41,9 @@ in a compact set in which every one-periodic orbit is nondegenerate.
 The target is a finite-dimensional symplectic vector space `(V, ω)`. The proof has three steps.
 
 * **The slice.** The cylinder `v` crosses the hyperplane `m = m (v z₀)` at `z₀` with nonzero speed,
-  so the translates of `w_k` cross it at points `z₀ + (s_k, 0)` with `s_k → 0`
-  (`Filter.Tendsto.exists_tendsto_eventually_apply_prodMk_add_eq`). With the parameter
-  `R'_k = R_k + s_k / 2`, the crossing of `w_k` is at `φ(z₀ + (2R'_k, 0))`, where the end
-  constraint wants it.
+  so the translates of `w_k` cross it at points `z₀ + (s_k, 0)` with `s_k → 0`. With the
+  parameter `R'_k = R_k + s_k / 2`, the crossing of `w_k` is at `φ(z₀ + (2R'_k, 0))`, where the
+  end constraint wants it (`Filter.Tendsto.exists_tendsto_sub_eventually_apply_add_prodMk_eq`).
 * **The a priori estimate.** The `w_k` still converge to `(u, v)` with the parameters `R'_k`, so
   their differences from `w_{R'_k}` tend to zero in `W^{1,p}(ℂ)` (`TauCeti.Floer.PSSPlane.`
   `eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_tendsto`).
@@ -174,21 +174,14 @@ theorem exists_tendsto_eventually_eq_preglueEnd_add_continuousValue
     ∃ R' : ι → ℝ, Tendsto (fun k ↦ R' k - R k) l (𝓝 0) ∧
       ∀ᶠ k in l, ∀ z, w k z = preglueEnd x u v (R' k) z +
         continuousValue p hasBoundedGeometry_cylindricalWeight (ξ (R' k)) z := by
-  -- Change `R k` to `R' k = R k + s k / 2`, so as to meet the slice.
+  -- Change `R k` to a nearby `R' k`, so as to meet the slice.
   have hφ := (contDiff_realChart (n := 0) positive.contDiff_cylindricalEndLift).continuous
-  have hadd (z : ℝ × ℝ) (c : ℝ) : z + (c, 0) = (z.1 + c, z.2) := Prod.ext rfl (add_zero _)
-  obtain ⟨s, hs, hsm⟩ := (hR.const_mul_atTop two_pos).exists_tendsto_eventually_apply_prodMk_add_eq
+  obtain ⟨R', hRR', h0, hsm⟩ := hR.exists_tendsto_sub_eventually_apply_add_prodMk_eq two_pos
     (g := fun k ↦ w k ∘ realChart positive.cylindricalEndLift) (a := 0)
     (.of_forall fun k ↦ ((hw k).continuous.comp hφ).continuousOn)
-    (.of_forall fun z ↦ by simpa only [hadd] using hwv.tendsto_at z)
-    ((hv.differentiable two_ne_zero z₀).hasFDerivAt.comp_hasDerivAt z₀.1
-      (hasDerivAt_id' z₀.1 |>.prodMk (hasDerivAt_const z₀.1 z₀.2))) hm
-  have hR' : Tendsto (fun k ↦ R k + s k / 2) l atTop :=
-    hR.atTop_add (by simpa using hs.div_const 2)
-  refine ⟨fun k ↦ R k + s k / 2, by simpa using hs.div_const 2, ?_⟩
-  have h0 : Tendsto (fun k ↦ ((2 * (R k + s k / 2), 0) - (2 * R k, 0) : ℝ × ℝ)) l (𝓝 0) := by
-    simpa [mul_add, mul_div_cancel₀ _ (two_ne_zero' ℝ), Prod.mk_zero_zero] using
-      hs.prodMk_nhds (tendsto_const_nhds (x := (0 : ℝ)))
+    (.of_forall hwv.tendsto_at) (hasDerivAt_slice_left (hv.differentiable two_ne_zero z₀)) hm
+  have hR' : Tendsto R' l atTop := by simpa using hR.atTop_add hRR'
+  refine ⟨R', hRR', ?_⟩
   -- `J_e` agrees with `J` along a line of the end, so it has period one.
   have hJeper : Periodic Je 1 := periodic_of_forall_comp_eq
     (realChart_cylindricalEndLift_add_one _ (R₁ + 1)) fun t ↦ hJeq (R₁ + 1, t) (lt_add_one R₁)
@@ -209,7 +202,7 @@ theorem exists_tendsto_eventually_eq_preglueEnd_add_continuousValue
       (hdwv.comp_add_of_tendsto_sub (hv.continuous_fderiv two_ne_zero) h0)
   have hxc : ContDiff ℝ 2 x := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1)
     (hHs.of_le (by norm_num)) hx
-  have hg {k : ι} := contDiff_preglueEnd (n := 2) (R := R k + s k / 2) hxc hxper hu hv hvp
+  have hg {k : ι} := contDiff_preglueEnd (n := 2) (R := R' k) hxc hxper hu hv hvp
   have hR1 := hR'.eventually_ge_atTop 1
   have hsmall := Eventually.eventually_exists_ae_eq_orthonormalJet_and_norm_le
     (hR1.mono fun k hk ↦ toLp_orthonormalJet_mem_W1p hpt
@@ -220,10 +213,9 @@ theorem exists_tendsto_eventually_eq_preglueEnd_add_continuousValue
   refine fun z ↦ ω.eqOn_add_continuousValue_of_ae_eq_orthonormalJet
     hasBoundedGeometry_cylindricalWeight hp hpt (fun z _ ↦ (hg hk1).differentiable two_ne_zero z)
     (fun z _ ↦ (hw k).differentiable three_ne_zero z) (fun z _ ↦ hwF k z)
-    (mem_univ (realChart positive.cylindricalEndLift (z₀ + (2 * (R k + s k / 2), 0))))
+    (mem_univ (realChart positive.cylindricalEndLift (z₀ + (2 * R' k, 0))))
     (l := m) ?_ hη hηr (fun x hx ↦ hξk x (by rwa [endConstraint_apply])) (mem_univ z)
-  rwa [preglueEnd_realChart_add_of_one_le hxper hvp (by linarith) (by linarith), mul_add,
-    mul_div_cancel₀ _ two_ne_zero, hadd]
+  rwa [preglueEnd_realChart_add_of_one_le hxper hvp (by linarith) (by linarith)]
 
 /-- **Floer planes converging to a regular broken PSS plane lie in one glued one-parameter family.**
 Let `2 < p < ∞` and `1 ≤ ℓ ≤ ∞`. Let `H` be a Hamiltonian of period one, of class `C³` and

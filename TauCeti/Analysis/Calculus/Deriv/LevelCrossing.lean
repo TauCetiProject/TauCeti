@@ -67,6 +67,8 @@ continuous at `z` and with `l (D z e) ≠ 0` for a functional `l`, then `l ∘ w
   crossings of a hyperplane along a line.
 * `Filter.Tendsto.exists_tendsto_eventually_apply_prodMk_add_eq`: the same for maps whose
   translates by `T i → ∞` in the first coordinate converge.
+* `Filter.Tendsto.exists_tendsto_sub_eventually_apply_add_prodMk_eq`: the same for translates by
+  `c * R i`, with the crossing at `z₀ + (c * R' i, 0)` for adjusted parameters `R' i - R i → 0`.
 * `TendstoLocallyUniformly.eventually_eq_zero_of_apply_add_smul_eq`: under locally uniform
   convergence of derivatives, such a crossing does not recur nearby.
 
@@ -299,6 +301,30 @@ theorem Filter.Tendsto.exists_tendsto_eventually_apply_prodMk_add_eq {ι E V : T
     (m.hasFDerivAt.comp_hasDerivAt (0 : ℝ) (.comp_const_add z₀.1 0 (by rwa [add_zero]))) hm
   refine ⟨s, hs, hsv.mono fun k hk ↦ ?_⟩
   simpa [add_assoc, add_comm (T k)] using hk
+
+/-- **Transverse crossings of a hyperplane persist along an end, after adjusting the parameter.**
+Let `R k → ∞`, `c > 0`, and let maps `g k`, continuous on the half-space `{z | a < z.1}` of
+`ℝ × E`, translated by `c * R k` in the first coordinate, converge to `v` at every point near `z₀`.
+Let `v'` be the derivative of `v` at `z₀` in the first coordinate, and `m` a functional with
+`m v' ≠ 0`. Then there are parameters `R' k` with `R' k - R k → 0`, so that also
+`(c * R' k, 0) - (c * R k, 0) → 0`, for which `g k` meets the hyperplane `m = m (v z₀)` at
+`z₀ + (c * R' k, 0)`, for all large `k`. -/
+theorem Filter.Tendsto.exists_tendsto_sub_eventually_apply_add_prodMk_eq {ι E V : Type*}
+    {l : Filter ι} [AddGroup E] [TopologicalSpace E] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {g : ι → ℝ × E → V} {v : ℝ × E → V} {v' : V} {z₀ : ℝ × E} {a c : ℝ} {R : ι → ℝ}
+    (hR : Tendsto R l atTop) (hc : 0 < c) (hg : ∀ᶠ k in l, ContinuousOn (g k) {z | a < z.1})
+    (hgv : ∀ᶠ z in 𝓝 z₀, Tendsto (fun k ↦ g k (z + (c * R k, 0))) l (𝓝 (v z)))
+    (hv : HasDerivAt (fun s ↦ v (s, z₀.2)) v' z₀.1) {m : V →L[ℝ] ℝ} (hm : m v' ≠ 0) :
+    ∃ R' : ι → ℝ, Tendsto (fun k ↦ R' k - R k) l (𝓝 0) ∧
+      Tendsto (fun k ↦ ((c * R' k, 0) - (c * R k, 0) : ℝ × E)) l (𝓝 0) ∧
+      ∀ᶠ k in l, m (g k (z₀ + (c * R' k, 0))) = m (v z₀) := by
+  have hadd (z : ℝ × E) (b : ℝ) : z + (b, 0) = (z.1 + b, z.2) := Prod.ext rfl (add_zero _)
+  obtain ⟨s, hs, hsm⟩ := (hR.const_mul_atTop hc).exists_tendsto_eventually_apply_prodMk_add_eq
+    hg (hgv.mono fun z hz ↦ by simpa only [hadd] using hz) hv hm
+  refine ⟨fun k ↦ R k + s k / c, by simpa using hs.div_const c, ?_,
+    hsm.mono fun k hk ↦ by rwa [mul_add, mul_div_cancel₀ _ hc.ne', hadd]⟩
+  simpa [mul_add, mul_div_cancel₀ _ hc.ne', Prod.mk_zero_zero] using
+    hs.prodMk_nhds (tendsto_const_nhds (x := (0 : E)))
 
 /-- **A transverse crossing of a hyperplane cannot recur nearby.** Let `w k` be maps
 whose derivatives converge locally uniformly to a family of linear maps `D` continuous at `z`, for
