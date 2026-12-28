@@ -6,18 +6,31 @@ Authors: Bora Basa
 module
 
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Extension
+public import TauCeti.MeasureTheory.Integral.EReal.Truncation
 import TauCeti.Analysis.Calculus.Gradient.ParametricIntegral
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
-# Riesz extension potentials of finite measures
+# Riesz gas potentials and their extensions
 
-Let the source be a finite measure on the trace plane. At each point off that plane
-where the extended potential converges absolutely, both partial derivatives are integrals
-of the corresponding point-kernel derivatives, and both derivative kernels are integrable.
-These formulas hold for every real exponent, including the logarithmic case. They identify
-the gradient in the weak Caffarelli–Silvestre equation for a distributed source.
+The extended-real potential of a measure is the convolution of the gas kernel with that measure,
+computed through lower truncations. The mass-weighted offset makes the potential scale linearly
+with the source, including the zero measure.
+
+For the extension, let the source be a finite measure on the trace plane. At each point off that
+plane where the extended potential converges absolutely, both partial derivatives are integrals of
+the corresponding point-kernel derivatives, and both derivative kernels are integrable. These
+formulas hold for every real exponent, including the logarithmic case. They identify the gradient
+in the weak Caffarelli–Silvestre equation for a distributed source.
+
+## Main definitions
+
+* `TauCeti.gasPotential s μ`: the extended-real potential `h^μ = g_s ∗ μ`.
+
+## Main statements
+
+* `TauCeti.gasPotential_smul`: scaling a source scales its potential, with zero source giving zero.
 
 ## References
 
@@ -29,11 +42,35 @@ public section
 noncomputable section
 
 open Filter MeasureTheory Metric
-open scoped ENNReal Topology
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
 variable {E : Type*}
+
+/-- The extended-real potential `h^μ = g_s ∗ μ`, defined by lower-truncated integration against
+the source measure. -/
+def gasPotential [SeminormedAddGroup E] [MeasurableSpace E]
+    (s : ℝ) (μ : Measure E) (x : E) : EReal :=
+  truncatedIntegral (fun y ↦ gasKernel s (x - y)) μ
+
+/-- Evaluate the gas potential as a lower-truncated integral. -/
+theorem gasPotential_apply [SeminormedAddGroup E] [MeasurableSpace E]
+    (s : ℝ) (μ : Measure E) (x : E) :
+    gasPotential s μ x = truncatedIntegral (fun y ↦ gasKernel s (x - y)) μ := (rfl)
+
+/-- The zero measure has zero gas potential. -/
+@[simp]
+theorem gasPotential_zero_measure [SeminormedAddGroup E] [MeasurableSpace E]
+    (s : ℝ) (x : E) : gasPotential s (0 : Measure E) x = 0 := by
+  rw [gasPotential_apply, truncatedIntegral_zero_measure]
+
+/-- Scaling a source measure scales its gas potential. -/
+@[simp]
+theorem gasPotential_smul [SeminormedAddGroup E] [MeasurableSpace E]
+    (s : ℝ) (μ : Measure E) (c : ℝ≥0) (x : E) :
+    gasPotential s (c • μ) x = ((c : ℝ) : EReal) * gasPotential s μ x := by
+  rw [gasPotential_apply, gasPotential_apply, truncatedIntegral_smul_measure]
 
 /-- The real extension potential of a measure. The point kernel has value zero at its
 pole, and the Bochner integral is zero where the integrand is not integrable. -/

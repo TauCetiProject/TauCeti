@@ -12,14 +12,22 @@ import TauCeti.Data.EReal.Operations
 /-!
 # Truncated integrals of extended-real functions
 
-For a function `K : γ → EReal`, a probability measure `μ` and a real level `a`, the integral of the
-lower truncation `max K a` is written `↑(∫⁻ z, (K z - a).toENNReal ∂μ) + a`: the lower integral of
-the part of `K` above `a`, plus `a`. This needs no integrability. It is monotone in `a`, it does not
-depend on `a` below an almost sure lower bound of `K`, and when `K` is almost everywhere an
-integrable real function `k`, its infimum over all levels is `∫ z, k z ∂μ`.
+For a function `K : γ → EReal`, a measure `μ` and a real level `a`, the truncated integral uses
+`↑(∫⁻ z, (K z - a).toENNReal ∂μ) + a * μ.univ.toReal`: the lower integral of the part of `K`
+above `a`, plus `a` weighted by the total mass. For finite `μ`, this is the integral of `max K a`.
+The infimum over all levels needs no integrability, vanishes for the zero measure, and scales
+linearly with the measure. For a probability measure, it is monotone in `a`, does not depend on `a`
+below an almost sure lower bound of `K`, and when `K` is almost everywhere an integrable real
+function `k`, its infimum over all levels is `∫ z, k z ∂μ`.
+
+## Main definitions
+
+* `MeasureTheory.truncatedIntegral K μ`: the infimum over levels of the lower-truncated integrals.
 
 ## Main statements
 
+* `MeasureTheory.truncatedIntegral_smul_measure`: scaling the measure scales the truncated
+  integral, with the zero measure giving zero.
 * `MeasureTheory.monotone_coe_lintegral_toENNReal_sub_add`: the truncated integral is monotone in
   the level.
 * `MeasureTheory.coe_lintegral_toENNReal_sub_add_eq_of_ae_le`: below an almost sure lower bound,
@@ -45,12 +53,57 @@ bounded below, and the unweighted logarithmic energy
 
 public section
 
+noncomputable section
+
 open Filter Topology
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory
 
 variable {γ : Type*} [MeasurableSpace γ] {μ : Measure γ}
+
+/-- The integral of an extended-real kernel, defined through its lower truncations. The real offset
+is weighted by the total mass, so the zero measure has integral zero and scaling the measure scales
+the integral. -/
+def truncatedIntegral (K : γ → EReal) (μ : Measure γ) : EReal :=
+  ⨅ a : ℝ, ((∫⁻ z, (K z - a).toENNReal ∂μ : ℝ≥0∞) : EReal) +
+    ((a * (μ Set.univ).toReal : ℝ) : EReal)
+
+/-- The defining formula of `MeasureTheory.truncatedIntegral`. -/
+theorem truncatedIntegral_def (K : γ → EReal) (μ : Measure γ) :
+    truncatedIntegral K μ = ⨅ a : ℝ, ((∫⁻ z, (K z - a).toENNReal ∂μ : ℝ≥0∞) : EReal) +
+      ((a * (μ Set.univ).toReal : ℝ) : EReal) := (rfl)
+
+/-- The truncated integral against the zero measure is zero. -/
+@[simp]
+theorem truncatedIntegral_zero_measure (K : γ → EReal) :
+    truncatedIntegral K (0 : Measure γ) = 0 := by
+  simp [truncatedIntegral_def]
+
+/-- Scaling a measure by a nonnegative real scales its truncated integral. -/
+@[simp]
+theorem truncatedIntegral_smul_measure (K : γ → EReal) (μ : Measure γ) (c : ℝ≥0) :
+    truncatedIntegral K (c • μ) = ((c : ℝ) : EReal) * truncatedIntegral K μ := by
+  by_cases hc0 : c = 0
+  · simp [hc0, truncatedIntegral_def]
+  have hc : 0 < (c : ℝ) := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hc0)
+  have hlint (a : ℝ) : (∫⁻ z, (K z - a).toENNReal ∂c • μ) =
+      (c : ℝ≥0∞) * ∫⁻ z, (K z - a).toENNReal ∂μ := by
+    rw [lintegral_smul_measure]
+    exact ENNReal.smul_def _ _
+  have hmass : ((c • μ) Set.univ).toReal = (c : ℝ) * (μ Set.univ).toReal := by
+    rw [Measure.coe_nnreal_smul_apply, ENNReal.toReal_mul, ENNReal.coe_toReal]
+  simp only [truncatedIntegral_def, hlint, hmass, EReal.coe_ennreal_mul,
+    EReal.coe_nnreal_eq_coe_real]
+  rw [EReal.mul_iInf (EReal.coe_pos.mpr hc) (EReal.coe_ne_top _)]
+  apply iInf_congr
+  intro a
+  rw [EReal.left_distrib_of_nonneg_of_ne_top (EReal.coe_nonneg.mpr hc.le)
+    (EReal.coe_ne_top _)]
+  congr 1
+  rw [← EReal.coe_mul]
+  congr 1
+  ring
 
 /-- An atom `z₀` where `K z₀ = ⊤` forces the infimum of the truncated integrals to be `⊤`. -/
 theorem iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_atom [MeasurableSingletonClass γ]
