@@ -68,7 +68,7 @@ attribute [local instance] Algebra.TensorProduct.isScalarTower_module instModule
 
 section Center
 
-variable (k A : Type u) (M : Type*) [CommRing k] [Ring A] [Algebra k A] [AddCommGroup M]
+variable (k A M : Type*) [CommSemiring k] [Semiring A] [Algebra k A] [AddCommGroup M]
   [Module k M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
   [SMulCommClass A Aᵐᵒᵖ M]
 
