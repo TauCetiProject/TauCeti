@@ -62,6 +62,11 @@ results that identify the operator as the derivative of the gradient and prove s
 * `TauCeti.hessianOperator_congr_of_eventuallyEq`: the operator depends only on the germ of the
   function at the point.
 * `TauCeti.hessianOperator_neg`: the Hessian operator of `-f` is the negative of that of `f`.
+* `TauCeti.hessianOperator_const_smul`: the Hessian operator is homogeneous in the function, with
+  no regularity assumption.
+* `TauCeti.hessianOperator_add` and `TauCeti.hessianOperator_sum`: at a point near which the
+  functions are differentiable and at which their gradients are differentiable, the Hessian
+  operator of a sum is the sum of the Hessian operators.
 * `ContDiff.contDiff_hessianOperator`: the Hessian operator of a `C^{m+2}` function is `Cᵐ`.
 * `ContDiffAt.isSelfAdjoint_hessianOperator`: symmetry of the second derivative becomes
   self-adjointness of the Hessian operator.
@@ -193,6 +198,36 @@ theorem hessianOperator_neg (f : E → ℝ) (x : E) :
   ext v
   refine ext_inner_right ℝ fun w ↦ ?_
   simp [h, fderiv_neg]
+
+/-- The Hessian operator of `c • f` is `c` times the Hessian operator of `f`, with no regularity
+assumption: both sides use Mathlib's totalized derivatives. -/
+@[simp]
+theorem hessianOperator_const_smul (c : ℝ) (f : E → ℝ) (x : E) :
+    hessianOperator (c • f) x = c • hessianOperator f x := by
+  ext v
+  refine ext_inner_right ℝ fun w ↦ ?_
+  simp [fderiv_fderiv_const_smul, real_inner_smul_left]
+
+/-- The Hessian operator is additive at a point near which both functions are differentiable and at
+which both gradients are differentiable. -/
+theorem hessianOperator_add (hf : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y)
+    (hf₂ : DifferentiableAt ℝ (∇ f) x) (hg : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ g y)
+    (hg₂ : DifferentiableAt ℝ (∇ g) x) :
+    hessianOperator (f + g) x = hessianOperator f x + hessianOperator g x := by
+  have h : ∇ (f + g) =ᶠ[𝓝 x] ∇ f + ∇ g := by
+    filter_upwards [hf, hg] with y hfy hgy using gradient_add hfy hgy
+  simp only [← fderiv_gradient, h.fderiv_eq, fderiv_add hf₂ hg₂]
+
+/-- The Hessian operator of a finite sum of functions that are differentiable near a point, with
+gradients differentiable at that point, is the sum of their Hessian operators there. -/
+theorem hessianOperator_sum {ι : Type*} {s : Finset ι} {f : ι → E → ℝ}
+    (hf : ∀ i ∈ s, ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (f i) y)
+    (hf₂ : ∀ i ∈ s, DifferentiableAt ℝ (∇ (f i)) x) :
+    hessianOperator (∑ i ∈ s, f i) x = ∑ i ∈ s, hessianOperator (f i) x := by
+  have h : ∇ (∑ i ∈ s, f i) =ᶠ[𝓝 x] ∑ i ∈ s, ∇ (f i) := by
+    filter_upwards [(eventually_all_finset s).2 hf] with y hy
+    rw [gradient_sum hy, Finset.sum_apply]
+  simp only [← fderiv_gradient, h.fderiv_eq, fderiv_sum hf₂]
 
 end TauCeti
 

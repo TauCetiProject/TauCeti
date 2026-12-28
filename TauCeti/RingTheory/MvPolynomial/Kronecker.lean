@@ -28,6 +28,12 @@ the Taylor expansion of `f` at `(a ^ eₛ)ₛ`. This gives a chain rule: Hasse d
 image of `f`, evaluated at `a`, are linear combinations of the Hasse derivatives of `f`
 evaluated at `(a ^ eₛ)ₛ`.
 
+## Main definitions
+
+* `MvPolynomial.ofKronecker e D`: the linear map from polynomials in one variable to polynomials
+  supported in the finite set `D` of exponent vectors that reads the coefficient of `X^μ` off the
+  coefficient of `T ^ (weight e μ)`.
+
 ## Main results
 
 * `Finsupp.exists_injOn_weight`: every finite set of exponent vectors is separated by
@@ -37,6 +43,12 @@ evaluated at `(a ^ eₛ)ₛ`.
 * `MvPolynomial.injOn_aeval_X_pow`, `MvPolynomial.linearIndependent_aeval_X_pow`: the
   substitution is injective on such polynomials and preserves linear independence of families
   supported there.
+* `MvPolynomial.map_aeval_X_pow`: the substitution commutes with ring homomorphisms of the
+  coefficients.
+* `MvPolynomial.support_ofKronecker_subset`: `MvPolynomial.ofKronecker e D` takes values in the
+  polynomials supported in `D`.
+* `MvPolynomial.ofKronecker_aeval_X_pow`: `MvPolynomial.ofKronecker e D` undoes the substitution on
+  the polynomials supported in `D` when `weight e` is injective on `D`.
 * `MvPolynomial.taylor_aeval_X_pow`: the substitution intertwines the Taylor expansions at `a`
   and at `(a ^ eₛ)ₛ`.
 * `MvPolynomial.eval_hasseDeriv_aeval_X_pow`: the chain rule for the substitution; the `k`-th
@@ -104,6 +116,15 @@ theorem coeff_aeval_X_pow_weight {e : σ → ℕ} {T : Set (σ →₀ ℕ)} (he 
     absurd (he hμ (hf hν) h).symm hne) fun h ↦ by simp [notMem_support_iff.mp h]]
   simp
 
+/-- The Kronecker substitution `Xₛ ↦ T ^ eₛ` commutes with applying a ring homomorphism to the
+coefficients. -/
+theorem map_aeval_X_pow {S : Type*} [CommSemiring S] (φ : R →+* S) (e : σ → ℕ)
+    (f : MvPolynomial σ R) :
+    (aeval (fun s ↦ (Polynomial.X : Polynomial R) ^ e s) f).map φ =
+      aeval (fun s ↦ (Polynomial.X : Polynomial S) ^ e s) (map φ f) := by
+  simpa using map_aeval_eq_aeval_map φ (Polynomial.mapRingHom φ) (by ext; simp) f
+    fun s ↦ (Polynomial.X : Polynomial R) ^ e s
+
 /-- The Kronecker substitution `Xₛ ↦ T ^ eₛ` is injective on the polynomials supported in a set
 of exponent vectors on which `weight e` is injective. -/
 theorem injOn_aeval_X_pow {e : σ → ℕ} {T : Set (σ →₀ ℕ)} (he : Set.InjOn (weight e) T) :
@@ -127,6 +148,54 @@ theorem linearIndependent_aeval_X_pow {ι : Type*} {e : σ → ℕ} {T : Set (σ
   rw [SetLike.coe_subset_coe, Submodule.span_le]
   rintro _ ⟨i, rfl⟩
   exact (mem_restrictSupport_iff (R := R)).mpr (hφT i)
+
+/-- The linear map `R[T] → R[X_σ]` that undoes the Kronecker substitution `Xₛ ↦ T ^ eₛ` on the
+polynomials supported in `D`, when `weight e` is injective on `D` (`ofKronecker_aeval_X_pow`): the
+coefficient of `X^μ` for `μ ∈ D` is the coefficient of `T ^ (weight e μ)` in `q`, and the other
+coefficients vanish. -/
+def ofKronecker (e : σ → ℕ) (D : Finset (σ →₀ ℕ)) : Polynomial R →ₗ[R] MvPolynomial σ R :=
+  ∑ μ ∈ D, monomial μ ∘ₗ Polynomial.lcoeff R (weight e μ)
+
+/-- The coefficients of `ofKronecker e D q`. -/
+@[simp]
+theorem coeff_ofKronecker (e : σ → ℕ) (D : Finset (σ →₀ ℕ)) (q : Polynomial R) (μ : σ →₀ ℕ)
+    [Decidable (μ ∈ D)] :
+    (ofKronecker e D q).coeff μ = if μ ∈ D then q.coeff (weight e μ) else 0 := by
+  classical
+  simp [ofKronecker, coeff_monomial]
+
+/-- `ofKronecker e D q` is supported in `D`. -/
+theorem support_ofKronecker_subset (e : σ → ℕ) (D : Finset (σ →₀ ℕ)) (q : Polynomial R) :
+    (ofKronecker e D q).support ⊆ D := by
+  classical
+  exact fun μ hμ ↦ not_not.mp fun h ↦ mem_support_iff.mp hμ (by simp [h])
+
+/-- `ofKronecker` takes multiplication by a constant to multiplication by that constant. -/
+@[simp]
+theorem ofKronecker_C_mul (e : σ → ℕ) (D : Finset (σ →₀ ℕ)) (a : R) (q : Polynomial R) :
+    ofKronecker e D (Polynomial.C a * q) = C a * ofKronecker e D q := by
+  rw [← Polynomial.smul_eq_C_mul, map_smul, smul_eq_C_mul]
+
+/-- `ofKronecker` commutes with applying a ring homomorphism to the coefficients. -/
+@[simp]
+theorem map_ofKronecker {S : Type*} [CommSemiring S] (φ : R →+* S) (e : σ → ℕ)
+    (D : Finset (σ →₀ ℕ)) (q : Polynomial R) :
+    map φ (ofKronecker e D q) = ofKronecker e D (q.map φ) := by
+  classical
+  ext μ
+  simp [coeff_map, apply_ite φ]
+
+/-- If `weight e` is injective on `D`, then `ofKronecker e D` is a left inverse of the Kronecker
+substitution `Xₛ ↦ T ^ eₛ` on the polynomials supported in `D`. -/
+theorem ofKronecker_aeval_X_pow {e : σ → ℕ} {D : Finset (σ →₀ ℕ)}
+    (he : Set.InjOn (weight e) (D : Set (σ →₀ ℕ))) {f : MvPolynomial σ R} (hf : f.support ⊆ D) :
+    ofKronecker e D (aeval (fun s ↦ (Polynomial.X : Polynomial R) ^ e s) f) = f := by
+  classical
+  ext μ
+  rw [coeff_ofKronecker]
+  split_ifs with hμ
+  · exact coeff_aeval_X_pow_weight he (Finset.coe_subset.mpr hf) hμ
+  · exact (notMem_support_iff.mp fun h ↦ hμ (hf h)).symm
 
 end CommSemiring
 

@@ -233,7 +233,9 @@ theorem tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants
   have hvv' : EqOn v' v thricePuncturedSphereReal := fun z hz ↦
     tendsto_nhds_unique (hlim.tendsto_at hz) ((huv z hz).comp (hns.comp hφ.tendsto_atTop))
   exact ⟨φ, (exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants
-    hKH hH hB hJet hJeq hL hnd hKs hKt hJ hv (fun n ↦ hu (ns (φ n))) (hlim.congr_right hvv')
+    (K := fun _ : Unit ↦ K) (J := fun _ ↦ J) (fun _ ↦ hKH) hH hB hJet (fun _ ↦ hJeq) hL hnd
+    (fun _ ↦ hKs) (fun _ ↦ hKt) (fun _ ↦ hJ) (c₀ := ()) hv (c := fun _ ↦ ())
+    (fun n ↦ hu (ns (φ n))) (hlim.congr_right hvv')
       (hdlim.congr_right fun z hz ↦ (eventuallyEq_of_mem
         (isOpen_thricePuncturedSphereReal.mem_nhds hz) hvv').fderiv_eq) p hpt).2.2⟩
 
