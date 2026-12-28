@@ -12,6 +12,7 @@ public import Mathlib.Topology.DiscreteSubset
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Connected
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ExtChartAt.EventuallyEq
 import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
@@ -120,10 +121,9 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
   Riemann surface.
 * `TauCeti.frequently_apply_ne_of_isPseudoholomorphic`: a nonconstant curve on a connected surface
   is nowhere locally constant.
-* `TauCeti.exists_writtenInExtChartAt_ne_of_frequently_apply_ne`,
-  `TauCeti.exists_writtenInExtChartAt_ne_of_isPseudoholomorphic`: the coordinate expression of a
-  map that is not constant near a point is not constant near the chart image of that point; in
-  particular this holds at every point for a nonconstant curve on a connected surface.
+* `TauCeti.exists_writtenInExtChartAt_ne_of_isPseudoholomorphic`: at every point, the coordinate
+  expression of a nonconstant curve on a connected surface is not constant near the chart image of
+  that point.
 * `TauCeti.setOf_ne_mem_codiscrete_of_isPseudoholomorphic`: the fibres of a nonconstant
   pseudoholomorphic map are discrete.
 * `TauCeti.eventually_nhdsNE_mfderiv_ne_zero_of_isPseudoholomorphic`: near a point where a `C¹`
@@ -233,26 +233,6 @@ private theorem exists_chartBall (n : WithTop ℕ∞) [IsManifold 𝓘(ℝ, ℂ)
       J.inChart_comp_inChart (u x) (hmaps (hball hz))⟩,
     fun z hz ↦ fderiv_writtenInExtChartAt_I hJu hc (hball hz).1 (hball hz).2⟩
 
-omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
-/-- If the coordinate expression of `u` takes the value `ψ (u y)` near the chart image of a point
-`x'` of the chart source, then `u` takes the value `u y` near `x'`. -/
-private theorem eventually_eq_of_writtenInExtChartAt {x x' : S} {y : N}
-    (hy : y ∈ (extChartAt I (u x)).source) {B : Set ℂ} (hB : IsOpen B)
-    (hBs : ∀ z ∈ B, u ((extChartAt 𝓘(ℝ, ℂ) x).symm z) ∈ (extChartAt I (u x)).source)
-    (hx' : x' ∈ (extChartAt 𝓘(ℝ, ℂ) x).source) (hx'B : extChartAt 𝓘(ℝ, ℂ) x x' ∈ B)
-    (hw : ∀ z ∈ B, writtenInExtChartAt 𝓘(ℝ, ℂ) I x u z = extChartAt I (u x) y) :
-    ∀ᶠ x'' in 𝓝 x', u x'' = y := by
-  have hmem : (extChartAt 𝓘(ℝ, ℂ) x).source ∩ extChartAt 𝓘(ℝ, ℂ) x ⁻¹' B ∈ 𝓝 x' :=
-    inter_mem ((isOpen_extChartAt_source x).mem_nhds hx')
-      ((continuousAt_extChartAt' hx').preimage_mem_nhds (hB.mem_nhds hx'B))
-  filter_upwards [hmem] with x'' ⟨hs, hb⟩
-  have hl := (extChartAt 𝓘(ℝ, ℂ) x).left_inv hs
-  have h := hw _ hb
-  have hs' := hBs _ hb
-  rw [hl] at hs'
-  rw [writtenInExtChartAt_apply_extChartAt hs] at h
-  exact (extChartAt I (u x)).injOn hs' hy h
-
 /-! ### Unique continuation -/
 
 /-- The set of points near which `u` is constant is closed, by local unique continuation. -/
@@ -282,8 +262,9 @@ private theorem isClosed_setOf_eventually_eq (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 
   rw [hval] at hJy
   have hconst := eqOn_const_of_cauchyRiemann_of_eventually_eq hJy.1.exists_lipschitzOnWith hJy.2
     hBo hBc hcd hCR hyB hw₀
-  have hux := eventually_eq_of_writtenInExtChartAt huy hBo hBs (mem_extChartAt_source x) hxB
-    hconst
+  have hux := eventually_eq_of_writtenInExtChartAt huy (mem_extChartAt_source x)
+    (mem_nhdsWithin_of_mem_nhds (hBo.mem_nhds hxB)) (fun z hz ↦ hBs z hz.1)
+    fun z hz ↦ hconst hz.1
   have hxy : u x = u y := hux.self_of_nhds
   rw [mem_ofPred_eq, hxy]
   exact hux
@@ -314,19 +295,6 @@ theorem frequently_apply_ne_of_isPseudoholomorphic [PreconnectedSpace S]
   exact h₁₂ ((eq_of_isPseudoholomorphic_of_eventually_eq hu hJu h x₁).trans
     (eq_of_isPseudoholomorphic_of_eventually_eq hu hJu h x₂).symm)
 
-omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
-/-- If `u` is not constant near `x`, then, in the charts at `x`, its coordinate expression is not
-constant on any open neighbourhood `B` of the chart image of `x` mapped into the target chart: it
-takes a value other than its value at `x` somewhere on `B`. -/
-theorem exists_writtenInExtChartAt_ne_of_frequently_apply_ne {x : S}
-    (hx : ∃ᶠ y in 𝓝 x, u y ≠ u x) {B : Set ℂ} (hB : IsOpen B)
-    (hxB : extChartAt 𝓘(ℝ, ℂ) x x ∈ B)
-    (hBs : ∀ z ∈ B, u ((extChartAt 𝓘(ℝ, ℂ) x).symm z) ∈ (extChartAt I (u x)).source) :
-    ∃ z ∈ B, writtenInExtChartAt 𝓘(ℝ, ℂ) I x u z ≠ extChartAt I (u x) (u x) := by
-  by_contra! h
-  exact hx ((eventually_eq_of_writtenInExtChartAt (mem_extChartAt_source (u x)) hB hBs
-    (mem_extChartAt_source x) hxB h).mono fun _ hy ↦ not_not.2 hy)
-
 /-- A nonconstant `C¹` pseudoholomorphic map on a connected Riemann surface has, in the charts at
 any point `x`, a coordinate expression that is not constant on any open neighbourhood `B` of the
 chart image of `x` mapped into the target chart: it takes a value other than its value at `x`
@@ -336,9 +304,11 @@ theorem exists_writtenInExtChartAt_ne_of_isPseudoholomorphic [PreconnectedSpace 
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {x : S} {B : Set ℂ} (hB : IsOpen B)
     (hxB : extChartAt 𝓘(ℝ, ℂ) x x ∈ B)
     (hBs : ∀ z ∈ B, u ((extChartAt 𝓘(ℝ, ℂ) x).symm z) ∈ (extChartAt I (u x)).source) :
-    ∃ z ∈ B, writtenInExtChartAt 𝓘(ℝ, ℂ) I x u z ≠ extChartAt I (u x) (u x) :=
-  exists_writtenInExtChartAt_ne_of_frequently_apply_ne
-    (frequently_apply_ne_of_isPseudoholomorphic hu hJu hne x) hB hxB hBs
+    ∃ z ∈ B, writtenInExtChartAt 𝓘(ℝ, ℂ) I x u z ≠ extChartAt I (u x) (u x) := by
+  obtain ⟨z, hz, hzne⟩ := exists_writtenInExtChartAt_ne_of_frequently_apply_ne
+    (I := 𝓘(ℝ, ℂ)) (I' := I) (frequently_apply_ne_of_isPseudoholomorphic hu hJu hne x)
+    (mem_nhdsWithin_of_mem_nhds (hB.mem_nhds hxB)) (fun z hz ↦ hBs z hz.1)
+  exact ⟨z, hz.1, hzne⟩
 
 /-! ### Immersed points -/
 
@@ -405,7 +375,9 @@ theorem eventually_nhdsNE_mfderiv_ne_zero_of_isPseudoholomorphic (hu : ContMDiff
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) {x : S}
     (hx : ∃ᶠ y in 𝓝 x, u y ≠ u x) : ∀ᶠ y in 𝓝[≠] x, mfderiv 𝓘(ℝ, ℂ) I u y ≠ 0 := by
   obtain ⟨B, hBo, hBc, hxB, -, hBs, hcd, hJ, hCR⟩ := exists_chartBall 1 hu hJu x
-  obtain ⟨z, hz, hzne⟩ := exists_writtenInExtChartAt_ne_of_frequently_apply_ne hx hBo hxB hBs
+  obtain ⟨z, ⟨hz, -⟩, hzne⟩ := exists_writtenInExtChartAt_ne_of_frequently_apply_ne
+    (I := 𝓘(ℝ, ℂ)) (I' := I) hx (mem_nhdsWithin_of_mem_nhds (hBo.mem_nhds hxB))
+    (fun z hz ↦ hBs z hz.1)
   have hdisc := setOf_fderiv_ne_zero_mem_codiscreteWithin_of_cauchyRiemann_comp hBo hBc
     (fun z hz ↦ (hJ z hz).1) (fun z hz ↦ (hJ z hz).2) hcd hCR
     ⟨z, hz, _, hxB, by rwa [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)]⟩
