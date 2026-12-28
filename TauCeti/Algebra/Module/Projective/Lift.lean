@@ -178,12 +178,14 @@ theorem _root_.Ideal.exists_isIdempotentElem_endMapQ_eq_of_finite_projective
     (Ideal.endMapQ_surjective I M e) he
   -- `f ↦ f.baseChange (S ⧸ I)` exhibits the scalar extension of `End_S(M)`.
   have h := LinearMap.isBaseChange_baseChangeHom S (S ⧸ I) M M
-  have hf : h.equiv (1 ⊗ₜ f) = f.baseChange (S ⧸ I) := by
-    rw [h.equiv_tmul, one_smul, LinearMap.baseChangeHom_apply]
+  have he : (h.equiv.restrictScalars S).toLinearMap ∘ₗ
+      TensorProduct.mk S (S ⧸ I) (Module.End S M) 1 = LinearMap.baseChangeHom S (S ⧸ I) M M := by
+    ext g x
+    simp [h.equiv_tmul]
+  -- So its kernel is that of `g ↦ 1 ⊗ g`, which is `I • ⊤`.
   rw [← RingHom.mem_ker, Ideal.mem_ker_endMapQ_iff, ← LinearMap.baseChange_quotient_eq_zero_iff,
-    ← hf, LinearEquiv.map_eq_zero_iff,
-    ← (TensorProduct.quotTensorEquivQuotSMul (Module.End S M) I).map_eq_zero_iff,
-    TensorProduct.quotTensorEquivQuotSMul_mk_one_tmul, Submodule.Quotient.mk_eq_zero]
+    ← LinearMap.baseChangeHom_apply S (S ⧸ I), ← LinearMap.mem_ker, ← he, LinearEquiv.ker_comp,
+    LinearMap.ker_tensorProductMk]
 
 /-- A direct summand of the reduction of a finite projective module over an adically complete
 commutative ring lifts to a finite projective direct summand `X`. The lift map is surjective with
