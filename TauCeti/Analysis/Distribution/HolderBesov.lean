@@ -376,7 +376,8 @@ private theorem abs_sub_mul_integral_le {f : EuclideanSpace ℝ (Fin m) → ℝ}
   rw [abs_mul, abs_of_pos (by positivity), inv_pow, inv_mul_le_iff₀ (by positivity)] at h2
   calc |f x - f y| * |∫ z, φ z|
       = |(∫ z, ψ z * (f z - f y)) - ∫ z, ψ z * (f z - f x)| := by
-        have hsub := fun c ↦ ψ.integral_smul_sub_const hf (hψx.tsupport_subset hφ hd.le) c
+        have hsub := fun c ↦ ψ.integral_smul_sub_const hf.locallyIntegrableOn
+          (hψx.tsupport_subset hφ hd.le) c
         simp only [smul_eq_mul] at hsub
         simp only [hsub, hψx.integral_eq hd]
         rw [← abs_mul]
@@ -409,8 +410,9 @@ private theorem exists_forall_abs_le_of_forall_abs_integral_mul_sub_le
     · have hdist : 1 < dist y x := not_le.1 fun h ↦ hy (closedBall_subset_cthickening hx 1 h)
       rw [indicator_of_notMem hy, hψ.apply_eq_zero hφ zero_le_one hdist, zero_mul, norm_zero]
   have hb := hC x hx φ hφ ψ hψ
-  have hsub := ψ.integral_smul_sub_const hf ((hψ.tsupport_subset hφ zero_le_one).trans
-    (closedBall_subset_cthickening hx 1)) (f x)
+  have hsub := ψ.integral_smul_sub_const hf.locallyIntegrableOn
+    ((hψ.tsupport_subset hφ zero_le_one).trans
+      (closedBall_subset_cthickening hx 1)) (f x)
   simp only [smul_eq_mul] at hsub
   rw [hsub, hψ.integral_eq one_pos] at hb
   calc |f x| * ∫ y, φ y = |(∫ y, φ y) * f x| := by
