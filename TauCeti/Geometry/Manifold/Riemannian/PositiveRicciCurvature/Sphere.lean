@@ -24,8 +24,7 @@ dimension one.
 * `TauCeti.hasPositiveRicciCurvature_sphereRoundMetricOfRadius`: the round sphere of radius `r`
   has positive Ricci curvature when `2 ≤ n`.
 * `TauCeti.not_hasPositiveRicciCurvature_sphereRoundMetricOfRadius_one`: the round circle does
-  not have positive Ricci curvature; its Ricci tensor vanishes by
-  `CovariantDerivative.ricciTensor_eq_zero_of_finrank_le_one`.
+  not have positive Ricci curvature.
 
 ## References
 
@@ -68,9 +67,6 @@ theorem hasPositiveRicciCurvature_sphereRoundMetricOfRadius_iff (hr : 0 < r) (hn
     refine (Bundle.ContMDiffRiemannianMetric.hasPositiveRicciCurvature_iff
       (g := sphereRoundMetricOfRadius (E := E) (n := n) r hr)).mpr ?_
     intro x v hv
-    let _ : RiemannianBundle (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x) :=
-      ⟨(sphereRoundMetricOfRadius (E := E) (n := n) r hr).toRiemannianMetric⟩
-    simp only [ricciTensor_def]
     rw [ricciTensor_sphereRoundMetricOfRadius hr x v v]
     have hinner : 0 < (sphereRoundMetricOfRadius (E := E) (n := n) r hr).inner x v v :=
       (sphereRoundMetricOfRadius (E := E) (n := n) r hr).pos x v hv
@@ -86,8 +82,7 @@ theorem hasPositiveRicciCurvature_sphereRoundMetricOfRadius (hr : 0 < r) (hn : 2
     (sphereRoundMetricOfRadius (E := E) (n := n) r hr).HasPositiveRicciCurvature :=
   (hasPositiveRicciCurvature_sphereRoundMetricOfRadius_iff hr (by omega)).2 hn
 
-/-- The round circle of radius `r > 0` does not have positive Ricci curvature. Its Ricci tensor
-vanishes identically by `CovariantDerivative.ricciTensor_eq_zero_of_finrank_le_one`. -/
+/-- The round circle of radius `r > 0` does not have positive Ricci curvature. -/
 theorem not_hasPositiveRicciCurvature_sphereRoundMetricOfRadius_one (hr : 0 < r)
     [Fact (finrank ℝ E = 1 + 1)] :
     ¬ (sphereRoundMetricOfRadius (E := E) (n := 1) r hr).HasPositiveRicciCurvature :=

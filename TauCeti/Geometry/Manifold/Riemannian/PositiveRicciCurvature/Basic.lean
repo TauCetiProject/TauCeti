@@ -25,13 +25,15 @@ The constant-rescaling law for the Ricci tensor makes positive Ricci curvature i
 positive constant rescaling: unlike scalar curvature, the Ricci tensor of a metric does not
 change when the metric is multiplied by a positive constant. Pulling back a metric along a smooth
 map whose differential is invertible preserves positive Ricci curvature, and in particular
-pullback along a diffeomorphism preserves it. The restriction to an open submanifold has positive
-Ricci curvature when the original metric does. On a disjoint union, the metric has positive Ricci
-curvature exactly when both factors do.
+pullback along a diffeomorphism preserves and reflects it. A local Riemannian isometry preserves
+and reflects positivity of the Ricci tensor at each point, so positivity pulls back along a local
+Riemannian isometry and, when the map is surjective, is equivalent to positivity of the target
+metric. The restriction to an open submanifold has positive Ricci curvature when the original
+metric does. On a disjoint union, the metric has positive Ricci curvature exactly when the
+metrics on both summands do.
 
-On the round `n`-sphere of radius `r > 0`, the Ricci tensor is `(n - 1) r⁻² g`, so for `n ≥ 2`
-the round sphere has positive Ricci curvature, while the round circle does not have positive
-Ricci curvature and is a negative control.
+The Ricci curvature of round spheres and circles is computed in
+`TauCeti.Geometry.Manifold.Riemannian.PositiveRicciCurvature.Sphere`.
 
 ## Main definitions and results
 
@@ -41,6 +43,14 @@ Ricci curvature and is a negative control.
   quadratic form of the Ricci tensor is positive definite at every point.
 * `Bundle.ContMDiffRiemannianMetric.hasPositiveRicciCurvature_rescale_const_iff`: positive
   constant rescaling preserves and reflects positive Ricci curvature.
+* `Bundle.ContMDiffRiemannianMetric.ricciTensor_pos_on_iff_of_isLocalRiemannianIsometry`: a local
+  Riemannian isometry preserves and reflects positivity of the Ricci tensor at each point.
+* `Bundle.ContMDiffRiemannianMetric.HasPositiveRicciCurvature.pullback_of_isLocalRiemannianIsometry`
+  and `Bundle.ContMDiffRiemannianMetric.hasPositiveRicciCurvature_iff_of_isLocalRiemannianIsometry`:
+  positivity pulls back along a local Riemannian isometry, and it is equivalent to positivity of
+  the target metric for a surjective local Riemannian isometry.
+* `Bundle.ContMDiffRiemannianMetric.hasPositiveRicciCurvature_pullback_iff`: pullback along a
+  diffeomorphism preserves and reflects positive Ricci curvature.
 * `Bundle.ContMDiffRiemannianMetric.HasPositiveRicciCurvature.pullback_of_isInvertible`: pullback
   along a smooth map with invertible differential preserves positive Ricci curvature.
 * `Bundle.ContMDiffRiemannianMetric.HasPositiveRicciCurvature.pullback`: pullback along a
@@ -50,6 +60,10 @@ Ricci curvature and is a negative control.
   curvature.
 * `Bundle.ContMDiffRiemannianMetric.hasPositiveRicciCurvature_sumTangentSpace_iff`: the disjoint
   union of two metrics has positive Ricci curvature exactly when both metrics do.
+* `Bundle.ContMDiffRiemannianMetric.HasPositiveRicciCurvature.exists_pos_mul_inner_le`: on a compact
+  manifold, positive Ricci curvature has a uniform positive lower bound against the metric.
+* `Bundle.ContMDiffRiemannianMetric.hasPositiveRicciCurvature_iff_exists_pos_mul_inner_le`: on a
+  compact manifold, positive Ricci curvature is equivalent to such a bound.
 * `Bundle.ContMDiffRiemannianMetric.not_hasPositiveRicciCurvature_of_finrank_eq_one`: a metric on
   a nonempty one-dimensional manifold does not have positive Ricci curvature.
 
@@ -136,10 +150,9 @@ theorem not_hasPositiveRicciCurvature_of_finrank_eq_one [Nonempty M]
     (show 0 < Module.finrank ℝ (TangentSpace I x) by
       rw [TauCeti.finrank_tangentSpace, h]
       norm_num)
-  have hpos' : 0 < g.ricciTensor x v v := hpos x v hv
-  have hzero' : g.ricciTensor x v v = 0 := by rw [hzero]; rfl
-  rw [hzero'] at hpos'
-  exact lt_irrefl 0 hpos'
+  have hzero' : g.ricciTensor x v v = 0 := by
+    rw [hzero, LinearMap.zero_apply, LinearMap.zero_apply]
+  exact (hpos x v hv).ne' hzero'
 
 variable {g} in
 /-- On a compact manifold, a metric of positive Ricci curvature has a uniform positive lower
@@ -200,53 +213,9 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
   {N : Type*} [TopologicalSpace N] [T2Space N] [ChartedSpace H' N] [IsManifold J ∞ N]
 
-variable {g : ContMDiffRiemannianMetric J ∞ F (fun y : N ↦ TangentSpace J y)} in
-/-- Pulling a metric of positive Ricci curvature back along a smooth map whose differential is
-invertible at every point gives a metric of positive Ricci curvature. -/
-theorem HasPositiveRicciCurvature.pullback_of_isInvertible (h : g.HasPositiveRicciCurvature)
-    {f : M → N} (hf : ContMDiff I J (∞ + 1) f)
-    (hinv : ∀ x, (mfderiv I J f x).IsInvertible) :
-    (g.pullback f hf fun x ↦ (hinv x).injective).HasPositiveRicciCurvature := by
-  intro x v hv
-  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
-    ⟨(g.pullback f hf fun x ↦ (hinv x).injective).toRiemannianMetric⟩
-  let _ : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g.toRiemannianMetric⟩
-  simp only [ricciTensor_def]
-  rw [ricciTensor_pullback_of_isInvertible g hf hinv x v v]
-  have hmv : mfderiv I J f x v ≠ 0 :=
-    (map_ne_zero_iff (mfderiv I J f x) (hinv x).injective).2 hv
-  simpa only [ricciTensor_def] using h (f x) _ hmv
-
-variable {g : ContMDiffRiemannianMetric J ∞ F (fun y : N ↦ TangentSpace J y)} in
-/-- Pulling a metric of positive Ricci curvature back along a diffeomorphism gives a metric of
-positive Ricci curvature. -/
-theorem HasPositiveRicciCurvature.pullback (h : g.HasPositiveRicciCurvature)
-    (Φ : M ≃ₘ^∞⟮I, J⟯ N) :
-    (g.pullback Φ (by simpa using Φ.contMDiff)
-      (fun x ↦ (Φ.isInvertible_mfderiv (by simp)).injective)).HasPositiveRicciCurvature :=
-  h.pullback_of_isInvertible (by simpa using Φ.contMDiff)
-    (fun x ↦ Φ.isInvertible_mfderiv (by simp))
-
-end Pullback
-
-section Restrict
-
-variable {g} in
-/-- The restriction of a metric of positive Ricci curvature to an open submanifold has positive
-Ricci curvature. -/
-theorem HasPositiveRicciCurvature.restrictOpenTangentSpace (h : g.HasPositiveRicciCurvature)
-    (U : TopologicalSpace.Opens M) :
-    (g.restrictOpenTangentSpace U).HasPositiveRicciCurvature :=
-  (g.restrictOpenTangentSpace_eq_pullback U) ▸
-    h.pullback_of_isInvertible contMDiff_subtypeVal
-      (fun x ↦ TauCeti.Manifold.isInvertible_mfderiv_subtype_val (I := I) x)
-
-end Restrict
-
-private theorem forall_pos_of_isLocalRiemannianIsometry
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
-    {N : Type*} [TopologicalSpace N] [T2Space N] [ChartedSpace H' N] [IsManifold J ∞ N]
+/-- A local Riemannian isometry preserves and reflects positivity of the Ricci tensor at each
+point. -/
+theorem ricciTensor_pos_on_iff_of_isLocalRiemannianIsometry
     (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     (g' : ContMDiffRiemannianMetric J ∞ F (fun y : N ↦ TangentSpace J y))
     {f : M → N}
@@ -273,6 +242,84 @@ private theorem forall_pos_of_isLocalRiemannianIsometry
     rw [ricciTensor_def] at h1 ⊢
     rwa [hf.ricciTensor_mfderiv x u u]
 
+variable {g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
+  {g' : ContMDiffRiemannianMetric J ∞ F (fun y : N ↦ TangentSpace J y)}
+  {f : M → N} in
+/-- Positivity of the Ricci tensor pulls back along a local Riemannian isometry. -/
+theorem HasPositiveRicciCurvature.pullback_of_isLocalRiemannianIsometry
+    (h : g'.HasPositiveRicciCurvature)
+    (hf : letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+          letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g'.toRiemannianMetric⟩
+          TauCeti.IsLocalRiemannianIsometry I J f) :
+    g.HasPositiveRicciCurvature :=
+  fun x ↦ (ricciTensor_pos_on_iff_of_isLocalRiemannianIsometry g g' hf x).1 (h (f x))
+
+variable {g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
+  {g' : ContMDiffRiemannianMetric J ∞ F (fun y : N ↦ TangentSpace J y)}
+  {f : M → N} in
+/-- A surjective local Riemannian isometry preserves and reflects positive Ricci curvature. -/
+theorem hasPositiveRicciCurvature_iff_of_isLocalRiemannianIsometry
+    (hf : letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+          letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g'.toRiemannianMetric⟩
+          TauCeti.IsLocalRiemannianIsometry I J f)
+    (hsurj : Function.Surjective f) :
+    g.HasPositiveRicciCurvature ↔ g'.HasPositiveRicciCurvature := by
+  constructor
+  · intro h y
+    obtain ⟨x, rfl⟩ := hsurj y
+    exact (ricciTensor_pos_on_iff_of_isLocalRiemannianIsometry g g' hf x).2 (h x)
+  · exact fun h ↦ h.pullback_of_isLocalRiemannianIsometry hf
+
+/-- The pullback of a metric along a diffeomorphism has positive Ricci curvature exactly when the
+metric does. -/
+@[simp]
+theorem hasPositiveRicciCurvature_pullback_iff
+    (g : ContMDiffRiemannianMetric J ∞ F (fun y : N ↦ TangentSpace J y))
+    (Φ : M ≃ₘ^∞⟮I, J⟯ N) (hf : ContMDiff I J (∞ + 1) Φ)
+    (hinj : ∀ x, Function.Injective (mfderiv I J Φ x)) :
+    (g.pullback Φ hf hinj).HasPositiveRicciCurvature ↔ g.HasPositiveRicciCurvature :=
+  hasPositiveRicciCurvature_iff_of_isLocalRiemannianIsometry
+    (g := g.pullback Φ hf hinj) (g' := g) (f := Φ)
+    (g.isLocalRiemannianIsometry_pullback_of_isInvertible hf
+      (fun x ↦ Φ.isInvertible_mfderiv (by simp)))
+    Φ.surjective
+
+variable {g : ContMDiffRiemannianMetric J ∞ F (fun y : N ↦ TangentSpace J y)} in
+/-- Pulling a metric of positive Ricci curvature back along a smooth map whose differential is
+invertible at every point gives a metric of positive Ricci curvature. -/
+theorem HasPositiveRicciCurvature.pullback_of_isInvertible (h : g.HasPositiveRicciCurvature)
+    {f : M → N} (hf : ContMDiff I J (∞ + 1) f)
+    (hinv : ∀ x, (mfderiv I J f x).IsInvertible) :
+    (g.pullback f hf fun x ↦ (hinv x).injective).HasPositiveRicciCurvature :=
+  h.pullback_of_isLocalRiemannianIsometry
+    (g.isLocalRiemannianIsometry_pullback_of_isInvertible hf hinv)
+
+variable {g : ContMDiffRiemannianMetric J ∞ F (fun y : N ↦ TangentSpace J y)} in
+/-- Pulling a metric of positive Ricci curvature back along a diffeomorphism gives a metric of
+positive Ricci curvature. -/
+theorem HasPositiveRicciCurvature.pullback (h : g.HasPositiveRicciCurvature)
+    (Φ : M ≃ₘ^∞⟮I, J⟯ N) :
+    (g.pullback Φ (by simpa using Φ.contMDiff)
+      (fun x ↦ (Φ.isInvertible_mfderiv (by simp)).injective)).HasPositiveRicciCurvature :=
+  (hasPositiveRicciCurvature_pullback_iff g Φ (by simpa using Φ.contMDiff)
+    (fun x ↦ (Φ.isInvertible_mfderiv (by simp)).injective)).2 h
+
+end Pullback
+
+section Restrict
+
+variable {g} in
+/-- The restriction of a metric of positive Ricci curvature to an open submanifold has positive
+Ricci curvature. -/
+theorem HasPositiveRicciCurvature.restrictOpenTangentSpace (h : g.HasPositiveRicciCurvature)
+    (U : TopologicalSpace.Opens M) :
+    (g.restrictOpenTangentSpace U).HasPositiveRicciCurvature :=
+  (g.restrictOpenTangentSpace_eq_pullback U) ▸
+    h.pullback_of_isInvertible contMDiff_subtypeVal
+      (fun x ↦ TauCeti.Manifold.isInvertible_mfderiv_subtype_val (I := I) x)
+
+end Restrict
+
 section Sum
 
 variable {M' : Type*} [TopologicalSpace M'] [T2Space M'] [ChartedSpace H M']
@@ -285,17 +332,14 @@ theorem hasPositiveRicciCurvature_sumTangentSpace_iff
     (g₂ : ContMDiffRiemannianMetric I ∞ E (fun y : M' ↦ TangentSpace I y)) :
     (g.sumTangentSpace g₂).HasPositiveRicciCurvature ↔
       g.HasPositiveRicciCurvature ∧ g₂.HasPositiveRicciCurvature := by
-  simp only [hasPositiveRicciCurvature_iff, Sum.forall, ricciTensor_sumTangentSpace_inl,
-    ricciTensor_sumTangentSpace_inr]
-  have hpt_inl (x : M) := by
-    simpa only [ricciTensor_sumTangentSpace_inl] using
-      (forall_pos_of_isLocalRiemannianIsometry g (g.sumTangentSpace g₂)
+  simp only [hasPositiveRicciCurvature_iff, Sum.forall]
+  exact and_congr
+    (forall_congr' fun x ↦
+      ricciTensor_pos_on_iff_of_isLocalRiemannianIsometry g (g.sumTangentSpace g₂)
         (g.isLocalRiemannianIsometry_sumInl g₂) x)
-  have hpt_inr (y : M') := by
-    simpa only [ricciTensor_sumTangentSpace_inr] using
-      (forall_pos_of_isLocalRiemannianIsometry g₂ (g.sumTangentSpace g₂)
+    (forall_congr' fun y ↦
+      ricciTensor_pos_on_iff_of_isLocalRiemannianIsometry g₂ (g.sumTangentSpace g₂)
         (g.isLocalRiemannianIsometry_sumInr g₂) y)
-  simp only [hpt_inl, hpt_inr]
 
 variable {g} in
 /-- The disjoint union of two metrics of positive Ricci curvature has positive Ricci curvature. -/
