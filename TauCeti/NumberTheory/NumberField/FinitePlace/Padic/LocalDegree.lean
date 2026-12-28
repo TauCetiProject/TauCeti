@@ -8,7 +8,9 @@ module
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Norm
 import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.NumberTheory.RamificationInertia.Splitting
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 
 /-!
@@ -33,6 +35,9 @@ The complex embeddings of `K` can be counted in the same way after the choice of
   `φ : K →+* C` into an algebraically closed field `C` such that `ι ∘ φ` induces `v`, where `ι` is
   an embedding of `C` into `Ω`. If `v` does not lie over `p`, there are no such embeddings
   (`RingHom.setOf_padicPrime_comp_eq_eq_empty`).
+
+* `RingHom.existsUnique_padicPrime_comp_eq_of_splitsCompletely`: over a completely split prime,
+  each place comes from exactly one embedding.
 
 ## References
 
@@ -98,6 +103,24 @@ theorem _root_.RingHom.ncard_setOf_padicPrime_comp_eq {C : Type*} [Field C] [IsA
   rw [← TauCeti.NumberField.ncard_setOf_padicPrime_eq Ω hv]
   exact Set.ncard_preimage_of_injective_subset_range (s := {σ : K →+* Ω | σ.padicPrime p = v})
     hι.1 fun σ _ ↦ hι.2 σ
+
+/-- If `p` splits completely in `K`, each place above it is induced by a unique embedding into
+`C` via `ι`. This does not require `K` to be Galois. -/
+theorem _root_.RingHom.existsUnique_padicPrime_comp_eq_of_splitsCompletely
+    {C : Type*} [Field C] [IsAlgClosed C] (ι : C →+* Ω)
+    (hs : ((Ideal.span {(p : ℤ)}).primesOver (𝓞 K)).ncard = Module.finrank ℚ K)
+    (hv : (p : 𝓞 K) ∈ v.asIdeal) :
+    ∃! τ : K →+* C, (ι.comp τ).padicPrime p = v := by
+  have := (liesOver_span_natCast_iff v.isPrime.ne_top).mpr hv
+  obtain ⟨he, hf⟩ :=
+    Ideal.ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank
+      (Ideal.span {(p : ℤ)}) v.asIdeal (by rwa [NumberField.RingOfIntegers.rank])
+  have hc := ι.ncard_setOf_padicPrime_comp_eq hv
+  rw [he, hf, one_mul, Set.ncard_eq_one] at hc
+  obtain ⟨τ, hτ⟩ := hc
+  have h (σ : K →+* C) : (ι.comp σ).padicPrime p = v ↔ σ = τ :=
+    Set.ext_iff.mp hτ σ
+  exact ⟨τ, (h τ).mpr rfl, fun σ ↦ (h σ).mp⟩
 
 omit [IsAlgClosed Ω] in
 /-- Let `v` be a finite place of `K` that does not lie over `p`, and let `ι` be a ring homomorphism
