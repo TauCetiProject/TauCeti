@@ -6,8 +6,12 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Hessian.Distance.Comparison
+public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Curvature.Bounds
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.SquaredDistance
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bound
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Bound
 
 /-!
 # Hessian comparison for squared distance
@@ -15,6 +19,10 @@ import TauCeti.Geometry.Manifold.Riemannian.Hessian.SquaredDistance
 On a metric normal ball, an upper radial sectional-curvature bound gives a lower
 bound on the Hessian of the squared distance. The radial coefficient is two, and
 the transverse coefficient is twice the distance times the model cotangent.
+
+Near a compact set of centres the curvature is bounded, so one normal radius and one constant `C`
+serve for all centres, with `Δ d² ≥ 2 dim M - C d²`. The error is of second order in the distance,
+which is what is needed to correct a truncated fundamental solution to a superharmonic function.
 
 ## References
 
@@ -116,3 +124,93 @@ theorem hessian_dist_sq_pos
     (h.min_mul_norm_sq_le_hessian_dist_sq hU hK hq hne hπ v)
 
 end TauCeti.Manifold.IsNormalDomain
+
+namespace TauCeti.Manifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M]
+
+/-- **Laplacian comparison for the squared distance.** On a normal ball about `p` of radius at most
+half the model radius, where the radial sectional curvatures are at most `κ ≥ 0`, the squared
+distance satisfies `Δ d(p, ·)² ≥ 2 n - 2 κ n d(p, ·)²`, `n = dim M`. For `κ = 0` this is
+`Δ d(p, ·)² ≥ 2 n`. -/
+theorem IsNormalDomain.sub_mul_le_laplaceBeltrami_dist_sq {p q : M} {U : Set (TangentSpace I p)}
+    {R κ : ℝ} (hn : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U) (hκ : 0 ≤ κ)
+    (hsec : ∀ q ∈ Metric.ball p R, q ≠ p → ∀ a : TangentSpace I q,
+      LinearIndependent ℝ ![a, mgradient I (fun x ↦ dist p x) q] →
+        (leviCivitaConnection I M).sectionalCurvature
+          (isMetricCompatible_leviCivitaConnection I) q a
+          (mgradient I (fun x ↦ dist p x) q) ≤ κ)
+    (hq : q ∈ Metric.ball p R) (hdκ : √κ * dist p q ≤ π / 2) :
+    2 * Module.finrank ℝ E - 2 * κ * Module.finrank ℝ E * dist p q ^ 2 ≤
+      laplaceBeltrami I (fun y ↦ dist p y ^ 2) q := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := E)
+    (V := fun x : M ↦ TangentSpace I x)
+  rcases eq_or_ne q p with rfl | hne
+  · rw [laplaceBeltrami_eq_sum_hessian I _ q (stdOrthonormalBasis ℝ (TangentSpace I q))]
+    simp [hessian_dist_sq_self, mul_comm]
+  have hd : 0 < dist p q := dist_pos.2 hne.symm
+  have hdκ' (hκ' : 0 < κ) : dist p q < π / √κ := by
+    rw [lt_div_iff₀ (Real.sqrt_pos.2 hκ')]
+    linarith [Real.pi_pos]
+  have hcot := one_sub_mul_sq_le_mul_curvatureCotangent hκ hd hdκ
+  have hmin : 2 - 2 * κ * dist p q ^ 2 ≤
+      min 2 (2 * dist p q * curvatureCotangent κ (dist p q)) :=
+    le_min (by linarith [mul_nonneg hκ (sq_nonneg (dist p q))]) (by linarith)
+  have e := stdOrthonormalBasis ℝ (TangentSpace I q)
+  rw [laplaceBeltrami_eq_sum_hessian I _ q e]
+  calc 2 * (Module.finrank ℝ E : ℝ) - 2 * κ * Module.finrank ℝ E * dist p q ^ 2
+      = ∑ i, (2 - 2 * κ * dist p q ^ 2) * ‖e i‖ ^ 2 := by
+        simp only [e.norm_eq_one, one_pow, mul_one, Finset.sum_const, Finset.card_univ,
+          Fintype.card_fin, nsmul_eq_mul, finrank_tangentSpace]
+        ring
+    _ ≤ _ := Finset.sum_le_sum fun i _ ↦
+        (mul_le_mul_of_nonneg_right hmin (sq_nonneg _)).trans
+          (hn.min_mul_norm_sq_le_hessian_dist_sq hU hsec hq hne hdκ' (e i))
+
+/-- **Laplacian comparison for the squared distance, uniform in the centre.** A compact set of
+centres `p` admits one positive normal radius and one constant `C` with
+`Δ d(p, ·)² ≥ 2 dim M - C d(p, ·)²` on the normal balls. In Euclidean space equality holds with
+`C = 0`. -/
+theorem _root_.IsCompact.exists_pos_isNormalDomain_ball_sub_mul_le_laplaceBeltrami_dist_sq
+    {K : Set M} (hK : IsCompact K) :
+    ∃ r > 0, ∃ C, 0 ≤ C ∧ ∀ p ∈ K, IsNormalDomain I M p (Metric.ball 0 r) ∧
+      ∀ q ∈ Metric.ball p r,
+        2 * Module.finrank ℝ E - C * dist p q ^ 2 ≤ laplaceBeltrami I (fun y ↦ dist p y ^ 2) q := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := E)
+    (V := fun x : M ↦ TangentSpace I x)
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  -- The sectional curvatures are bounded near `K`.
+  obtain ⟨K', hK', hKK'⟩ := exists_compact_superset hK
+  obtain ⟨δ, hδ, hthick⟩ := hK.exists_thickening_subset_open isOpen_interior hKK'
+  obtain ⟨C₀, -, hC₀⟩ := exists_norm_curvatureTensor_le_of_isCompact (F := E)
+    (V := fun x : M ↦ TangentSpace I x) (leviCivitaConnection I M) hK'
+  set κ := max C₀ 1
+  have hκ : 0 < κ := one_pos.trans_le (le_max_right _ _)
+  have : 0 < √κ := Real.sqrt_pos.2 hκ
+  obtain ⟨r, hr, hball⟩ :=
+    hK.exists_pos_isNormalDomain_ball_mul_norm_sq_le_hessian_dist_sq (I := I) one_lt_two
+  set R := min (min r δ) (π / (2 * √κ))
+  have hR : 0 < R := by positivity
+  have hRr : R ≤ r := (min_le_left _ _).trans (min_le_left _ _)
+  refine ⟨R, hR, 2 * κ * Module.finrank ℝ E, by positivity, fun p hp ↦ ?_⟩
+  have hn : IsNormalDomain I M p (Metric.ball 0 R) :=
+    (hball p hp).1.ball (Metric.ball_subset_ball hRr) hR
+  refine ⟨hn, fun q hq ↦ hn.sub_mul_le_laplaceBeltrami_dist_sq subset_rfl hκ.le
+    (fun y hy _ a ha ↦ ?_) hq ?_⟩
+  · have hy' : y ∈ K' := interior_subset (hthick (mem_thickening_iff.2 ⟨p, hp,
+      (mem_ball.1 hy).trans_le ((min_le_left _ _).trans (min_le_right _ _))⟩))
+    refine sectionalCurvature_le_of_norm_curvatureTensor_le _ (fun u v w ↦ ?_) _ _ ha
+    refine (hC₀ y hy' u v w).trans ?_
+    gcongr
+    exact le_max_left _ _
+  · have hdR : dist p q < π / (2 * √κ) := (mem_ball'.1 hq).trans_le (min_le_right _ _)
+    rw [lt_div_iff₀ (by positivity)] at hdR
+    linarith
+
+end TauCeti.Manifold

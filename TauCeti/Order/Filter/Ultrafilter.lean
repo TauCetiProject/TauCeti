@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.Order.Filter.CountableInter
 public import Mathlib.Order.Filter.Ultrafilter.Defs
+import Mathlib.Order.Filter.Ultrafilter.Basic
 
 /-!
 # Maps of ultrafilters and failures of intersection closure
@@ -24,6 +25,10 @@ For example, if `f` is an open map and `𝒰` converges to `f x`, then `l = 𝓝
 hypothesis, so `𝒰` lifts to an ultrafilter converging to `x`. This is how convergence in an orbit
 space is lifted to convergence of representatives, for instance to prove that an action on an
 orbit space is proper.
+
+Along an ultrafilter, a function either tends to the cofinite filter or is eventually constant
+(`Ultrafilter.tendsto_cofinite_or_exists_eventually_eq`). For values in `ℕ` this says that it tends
+to infinity or is eventually constant.
 
 An ultrafilter that is not countably complete contains a decreasing sequence of sets with empty
 intersection (`Ultrafilter.exists_antitone_iInter_eq_empty`), and a nontrivial filter finer than
@@ -50,6 +55,15 @@ variable {I : Type*} {U : Ultrafilter I}
     U.map f = pure b ↔ {i | f i = b} ∈ U := by
   rw [← coe_injective.eq_iff, coe_pure, (U.map f).neBot.eq_pure_iff, mem_coe, mem_map]
   rfl
+
+/-- Along an ultrafilter, a function either tends to the cofinite filter or is eventually constant.
+For values in `ℕ`, where `Nat.cofinite_eq_atTop` holds, it tends to infinity or is eventually
+constant. -/
+theorem tendsto_cofinite_or_exists_eventually_eq {B : Type*} (U : Ultrafilter I) (f : I → B) :
+    Tendsto f U cofinite ∨ ∃ b, ∀ᶠ i in U, f i = b := by
+  refine (U.map f).le_cofinite_or_eq_pure.imp (fun h ↦ ?_) fun ⟨b, hb⟩ ↦ ⟨b, tendsto_pure.1 ?_⟩
+  · rwa [Tendsto, ← coe_map]
+  · rw [Tendsto, ← coe_map, hb, coe_pure]
 
 /-- If every member of `S` belongs to `U` but `⋂₀ S` does not, some map `I → S` pushes
 `U` forward to a nonprincipal ultrafilter. -/

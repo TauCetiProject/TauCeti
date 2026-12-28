@@ -91,6 +91,22 @@ theorem smithExponents_eq_of_basis {ι : Type*} [Fintype ι] {t : X.stalkSubring
   apply hi.injective
   rw [map_smul, Basis.map_apply, he, hbc]
 
+/-- Any prescribed ordering of the Smith exponents can be realized in local frames.
+In particular a distinguished exponent can be placed in any chosen coordinate. -/
+theorem smithExponents_eq_iff_exists_basis {ι : Type*} [Fintype ι] {t : X.stalkSubring x}
+    (ht : Irreducible t) (a : ι → ℤ) :
+    smithExponents g x = Finset.univ.val.map a ↔
+      ∃ (b : Basis ι (X.stalkSubring x) (E.localLattice x))
+        (c : Basis ι (X.stalkSubring x) (F.localLattice x)),
+        ∀ i, g.hom.hom (b i) = algebraMap _ X.functionField t ^ a i •
+          (c i : ((genericFiber X).obj F).obj) := by
+  refine ⟨fun h ↦ ?_, fun ⟨b, c, hbc⟩ ↦ smithExponents_eq_of_basis g x ht b c a hbc⟩
+  obtain ⟨e, he⟩ := exists_targetEquiv g x
+  obtain ⟨c, b, hbc⟩ := Submodule.exists_basis_of_latticeElementaryDivisors_eq ht
+    ((smithExponents_def g x).symm.trans h)
+  refine ⟨b, c.map e.symm, fun i ↦ ?_⟩
+  rw [hbc, map_smul, Basis.map_apply, ← he (e.symm (c i)), e.apply_symm_apply]
+
 /-- Every uniformizer admits source and target frames in which the generic isomorphism
 is diagonal with the Smith exponents in nondecreasing order. -/
 theorem exists_basis_smithExponents {t : X.stalkSubring x} (ht : Irreducible t) :
@@ -100,11 +116,11 @@ theorem exists_basis_smithExponents {t : X.stalkSubring x} (ht : Irreducible t) 
       Monotone a ∧ smithExponents g x = Finset.univ.val.map a ∧
         ∀ i, g.hom.hom (b i) = algebraMap _ X.functionField t ^ a i •
           (c i : ((genericFiber X).obj F).obj) := by
-  obtain ⟨e, he⟩ := exists_targetEquiv g x
-  obtain ⟨a, c, b, ha, hD, hbc⟩ := (modifiedLattice g x).exists_basis_latticeElementaryDivisors
+  obtain ⟨a, _, _, ha, hD, -⟩ := (modifiedLattice g x).exists_basis_latticeElementaryDivisors
     (E.localLattice x) ht (K := X.functionField)
-  refine ⟨a, b, c.map e.symm, ha, (smithExponents_def g x).trans hD, fun i ↦ ?_⟩
-  rw [hbc, map_smul, Basis.map_apply, ← he (e.symm (c i)), e.apply_symm_apply]
+  have h := (smithExponents_def g x).trans hD
+  obtain ⟨b, c, hbc⟩ := (smithExponents_eq_iff_exists_basis g x ht a).mp h
+  exact ⟨a, b, c, ha, h, hbc⟩
 
 @[simp] theorem card_smithExponents :
     (smithExponents g x).card = finrank X.functionField ((genericFiber X).obj E).obj :=

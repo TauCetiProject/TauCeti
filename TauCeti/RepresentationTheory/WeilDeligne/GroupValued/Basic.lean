@@ -58,6 +58,10 @@ linear parameter with a basis gives a parameter with values in `G`, is treated i
   morphism of representations.
 * `TauCeti.GroupWeilDeligneParameter.conj`: the conjugate of a parameter by a point of the group.
 * `TauCeti.GroupWeilDeligneParameter.map`: the image of a parameter under a morphism of groups.
+* `TauCeti.GroupWeilDeligneParameter.codRestrict`: a parameter whose values and monodromy come from
+  a closed subgroup, as a parameter with values in that subgroup.
+* `TauCeti.GroupWeilDeligneParameter.centralTwist`: the product of the homomorphism with a
+  homomorphism to the centre of the group.
 
 ## Main results
 
@@ -286,6 +290,86 @@ theorem map_algebraicComp_eq_algebraicComp_corestrict (M : Type*) [AddCommGroup 
 
 end Map
 
+/-! ### Parameters with values in a closed subgroup -/
+
+section CodRestrict
+
+variable {K : Type*} [CommRing K] [HopfAlgebra E K] {f : H →ₐc[E] K}
+
+/-- Along a closed immersion of affine groups, given by a surjective map of coordinate algebras, a
+parameter is determined by its image. -/
+theorem map_injective (hf : Function.Surjective f) :
+    Function.Injective (map f : GroupWeilDeligneParameter E W K deg q → _) := fun D D' h ↦
+  GroupWeilDeligneParameter.ext
+    (MonoidHom.ext fun w ↦ BialgHom.mapDomain_injective_of_surjective f hf <| by
+      rw [← map_φ, ← map_φ, h])
+    (derivationComp_injective_of_surjective f hf <| by rw [← map_N, ← map_N, h])
+
+/-- The **restriction of the codomain** of a parameter to a closed subgroup, whose inclusion is
+given by a surjective map `f` of coordinate algebras: if every `φ(w)` is a point of the subgroup and
+`N` is tangent to it, then `(φ, N)` is a parameter with values in the subgroup. -/
+noncomputable def codRestrict (D : GroupWeilDeligneParameter E W H deg q)
+    (hf : Function.Surjective f) (hφ : ∀ w, D.φ w ∈ (BialgHom.mapDomain (A := E) f).range)
+    (hN : D.N ∈ Set.range (derivationComp (B := E) f)) :
+    GroupWeilDeligneParameter E W K deg q :=
+  have hinj := BialgHom.mapDomain_injective_of_surjective (A := E) f hf
+  let φ : W →* WithConv (K →ₐ[E] E) :=
+    (MonoidHom.ofInjective hinj).symm.toMonoidHom.comp (D.φ.codRestrict _ hφ)
+  have hφ' (w : W) : BialgHom.mapDomain f (φ w) = D.φ w :=
+    MonoidHom.apply_ofInjective_symm hinj ⟨D.φ w, hφ w⟩
+  { φ := φ
+    isOpen_ker := Subgroup.isOpen_mono (fun w hw ↦ MonoidHom.mem_ker.2 <| hinj <| by
+      rw [hφ', MonoidHom.mem_ker.1 hw, map_one]) D.isOpen_ker
+    N := hN.choose
+    exists_iterate_N := f.exists_iterate_leftInvariantDerivation_eq_zero_of_surjective hf _ <| by
+      rw [hN.choose_spec]
+      exact D.exists_iterate_N
+    adDerivation_N w := derivationComp_injective_of_surjective f hf <| by
+      rw [derivationComp_adDerivation, Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply,
+        hφ', hN.choose_spec, D.adDerivation_N, map_smul, hN.choose_spec] }
+
+-- This is not a `simp` lemma: `BialgHom.mapDomain_apply` rewrites the left-hand side first.
+/-- In the ambient group, the homomorphism of the restriction of `D` to a closed subgroup has the
+values of `D`. -/
+theorem mapDomain_codRestrict_φ (D : GroupWeilDeligneParameter E W H deg q)
+    (hf : Function.Surjective f) (hφ : ∀ w, D.φ w ∈ (BialgHom.mapDomain (A := E) f).range)
+    (hN : D.N ∈ Set.range (derivationComp (B := E) f)) (w : W) :
+    BialgHom.mapDomain f ((D.codRestrict hf hφ hN).φ w) = D.φ w :=
+  -- By definition, `(D.codRestrict hf hφ hN).φ w` is the preimage of `D.φ w` under `mapDomain f`.
+  MonoidHom.apply_ofInjective_symm
+    (BialgHom.mapDomain_injective_of_surjective (A := E) f hf) ⟨D.φ w, hφ w⟩
+
+/-- In the Lie algebra of the ambient group, the monodromy of the restriction of `D` to a closed
+subgroup is the monodromy of `D`. -/
+@[simp]
+theorem derivationComp_codRestrict_N (D : GroupWeilDeligneParameter E W H deg q)
+    (hf : Function.Surjective f) (hφ : ∀ w, D.φ w ∈ (BialgHom.mapDomain (A := E) f).range)
+    (hN : D.N ∈ Set.range (derivationComp (B := E) f)) :
+    derivationComp f (D.codRestrict hf hφ hN).N = D.N :=
+  -- By definition, `(D.codRestrict hf hφ hN).N` is a chosen preimage of `D.N`.
+  hN.choose_spec
+
+/-- The image in the ambient group of the restriction of a parameter to a closed subgroup is the
+parameter itself. -/
+@[simp]
+theorem map_codRestrict (D : GroupWeilDeligneParameter E W H deg q) (hf : Function.Surjective f)
+    (hφ : ∀ w, D.φ w ∈ (BialgHom.mapDomain (A := E) f).range)
+    (hN : D.N ∈ Set.range (derivationComp (B := E) f)) : (D.codRestrict hf hφ hN).map f = D :=
+  GroupWeilDeligneParameter.ext
+    (MonoidHom.ext fun w ↦ (map_φ f _ w).trans (mapDomain_codRestrict_φ D hf hφ hN w))
+    ((map_N f _).trans (derivationComp_codRestrict_N D hf hφ hN))
+
+/-- A parameter with values in a closed subgroup is the restriction of its image. -/
+@[simp]
+theorem codRestrict_map (D : GroupWeilDeligneParameter E W K deg q) (hf : Function.Surjective f)
+    (hφ : ∀ w, (D.map f).φ w ∈ (BialgHom.mapDomain (A := E) f).range :=
+      fun w ↦ ⟨D.φ w, (map_φ f D w).symm⟩)
+    (hN : (D.map f).N ∈ Set.range (derivationComp (B := E) f) := ⟨D.N, (map_N f D).symm⟩) :
+    (D.map f).codRestrict hf hφ hN = D :=
+  map_injective hf (map_codRestrict _ hf hφ hN)
+
+end CodRestrict
+
 /-! ### Conjugation -/
 
 section Conj
@@ -319,6 +403,24 @@ theorem conj_mul (g h : WithConv (H →ₐ[E] E)) : D.conj (g * h) = (D.conj h).
   GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp [mul_assoc]) <| by
     simp only [conj_N, map_mul, ← Derivation.adRepresentation_apply, mul_apply_eq_comp]
 
+variable {D} in
+/-- Finiteness of the inertia image is invariant under conjugation. -/
+theorem finite_image_conj_φ_ker (hI : (D.φ '' (deg.ker : Set W)).Finite)
+    (g : WithConv (H →ₐ[E] E)) : ((D.conj g).φ '' (deg.ker : Set W)).Finite := by
+  simpa only [Set.image_image, ← conj_φ] using hI.image fun x ↦ g * x * g⁻¹
+
+variable {D} in
+/-- Let `S` be a subgroup of the points such that every conjugate of `D` by a point of `S` which has
+the same homomorphism as `D'` is conjugate to `D'` by a point of `S`. Then `D` and `D'` are
+conjugate by a point of `S` exactly when their homomorphisms are. -/
+theorem exists_conj_eq_iff_of_forall_conj {D' : GroupWeilDeligneParameter E W H deg q}
+    {S : Subgroup (WithConv (H →ₐ[E] E))}
+    (h : ∀ g ∈ S, D'.φ = (D.conj g).φ → ∃ g' ∈ S, (D.conj g).conj g' = D') :
+    (∃ g ∈ S, D.conj g = D') ↔ ∃ g ∈ S, ∀ w, D'.φ w = g * D.φ w * g⁻¹ := by
+  refine ⟨fun ⟨g, hg, hD⟩ ↦ ⟨g, hg, fun w ↦ by rw [← hD, conj_φ]⟩, fun ⟨g, hg, hφ⟩ ↦ ?_⟩
+  obtain ⟨g', hg', hD⟩ := h g hg (MonoidHom.ext fun w ↦ by rw [hφ, conj_φ])
+  exact ⟨g' * g, mul_mem hg' hg, by rw [conj_mul, hD]⟩
+
 /-- **Conjugate parameters have isomorphic composites**: for an algebraic representation `ρ` on `M`,
 the automorphism `ρ(g)` is an isomorphism from the composite of `D` to that of its conjugate
 by `g`. -/
@@ -351,6 +453,82 @@ theorem map_conj {H' : Type*} [CommRing H'] [HopfAlgebra E H'] (f : H' →ₐc[E
       Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply, conj_N, map_N]
 
 end Conj
+
+/-! ### Central twists -/
+
+section CentralTwist
+
+open scoped IsMulCommutative
+
+variable (D : GroupWeilDeligneParameter E W H deg q)
+
+/-- The **central twist** `(z φ, N)` of a parameter by a homomorphism `z` with open kernel from `W`
+to the centre of the group: the homomorphism is `w ↦ z(w) φ(w)`, and the monodromy is unchanged.
+The centre is that of the group scheme: its points stay central after every change of coefficients
+(`TauCeti.HopfAlgebra.center`), so they act trivially on the Lie algebra. -/
+def centralTwist (z : W →* HopfAlgebra.center E H E) (hz : IsOpen (z.ker : Set W)) :
+    GroupWeilDeligneParameter E W H deg q where
+  φ := HopfAlgebra.centralTwist z D.φ
+  isOpen_ker := Subgroup.isOpen_mono (H₁ := z.ker ⊓ D.φ.ker)
+    (fun w hw ↦ by
+      rw [Subgroup.mem_inf, MonoidHom.mem_ker, MonoidHom.mem_ker] at hw
+      rw [MonoidHom.mem_ker, HopfAlgebra.centralTwist_apply, hw.1, hw.2, OneMemClass.coe_one,
+        one_mul])
+    (by rw [Subgroup.coe_inf]; exact hz.inter D.isOpen_ker)
+  N := D.N
+  exists_iterate_N := D.exists_iterate_N
+  adDerivation_N w := by
+    rw [HopfAlgebra.centralTwist_apply, map_mul,
+      ← Derivation.adRepresentation_apply, map_mul, mul_apply_eq_comp]
+    simp only [Derivation.adRepresentation_apply]
+    rw [D.adDerivation_N, ← Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm,
+      ← Derivation.mapValue_ofId_eq_pointInCounitAlgebra,
+      Derivation.adDerivation_eq_self_of_isCentralPoint _
+        ((HopfAlgebra.mem_center.1 (z w).property).mapValue _)]
+
+variable (z z' : W →* HopfAlgebra.center E H E) (hz : IsOpen (z.ker : Set W))
+  (hz' : IsOpen (z'.ker : Set W))
+
+/-- The homomorphism of a central twist. -/
+@[simp]
+theorem centralTwist_φ (w : W) : (D.centralTwist z hz).φ w = z w * D.φ w :=
+  HopfAlgebra.centralTwist_apply z D.φ w
+
+/-- A central twist does not change the monodromy. -/
+@[simp]
+theorem centralTwist_N : (D.centralTwist z hz).N = D.N :=
+  (rfl)
+
+/-- The twist by the trivial homomorphism is the identity. -/
+@[simp]
+theorem centralTwist_one (h1 : IsOpen ((1 : W →* HopfAlgebra.center E H E).ker : Set W)) :
+    D.centralTwist 1 h1 = D :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) (centralTwist_N D 1 h1)
+
+/-- Twisting by `z` and then by `z'` is twisting by `z' * z`. -/
+@[simp]
+theorem centralTwist_centralTwist :
+    (D.centralTwist z hz).centralTwist z' hz' =
+      D.centralTwist (z' * z)
+        (Subgroup.isOpen_mono (MonoidHom.ker_inf_ker_le_ker_mul z' z) (hz'.inter hz)) :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp [mul_assoc]) <| by
+    simp only [centralTwist_N]
+
+/-- Twisting by `z` and then by `z⁻¹` gives back the parameter. -/
+theorem centralTwist_centralTwist_inv (hzi : IsOpen ((z⁻¹).ker : Set W)) :
+    (D.centralTwist z hz).centralTwist z⁻¹ hzi = D :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) <| by simp only [centralTwist_N]
+
+/-- Central twists commute with conjugation. -/
+@[simp]
+theorem conj_centralTwist (g : WithConv (H →ₐ[E] E)) :
+    (D.centralTwist z hz).conj g = (D.conj g).centralTwist z hz :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by
+    simp only [conj_φ, centralTwist_φ, ← mul_assoc,
+      ((HopfAlgebra.mem_center.1 (z w).property).commute g).eq]) <| by
+    simp only [conj_N, centralTwist_N]
+
+end CentralTwist
 
 end GroupWeilDeligneParameter
 

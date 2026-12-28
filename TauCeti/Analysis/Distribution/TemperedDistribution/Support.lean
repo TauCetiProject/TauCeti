@@ -12,6 +12,7 @@ import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import Mathlib.LinearAlgebra.Multilinear.Basis
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
+import TauCeti.Analysis.Distribution.SchwartzSpace.Jet
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TemperedDistribution.Deriv
 import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
@@ -81,6 +82,9 @@ in Tate's local theory at the archimedean places.
   tempered distribution, vanishes off its support.
 * `TemperedDistribution.exists_pos_isVanishingOn_fourier_compl_closedBall_of_hasCompactSupport`: a
   Schwartz function whose Fourier transform has compact support is band-limited.
+* `TemperedDistribution.exists_isVanishingOn_fourier_compl_singleton_and_sub_apply_eq`: every
+  tempered distribution has a correction with spectrum at `x`, depending continuously and linearly
+  on it, after which it only tests functions whose inverse Fourier transform is flat at `x`.
 
 ## References
 
@@ -343,7 +347,7 @@ end SchwartzMap
 
 namespace TemperedDistribution
 
-open scoped FourierTransform
+open FourierTransform
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
@@ -361,5 +365,38 @@ theorem exists_pos_isVanishingOn_fourier_compl_closedBall_of_hasCompactSupport [
   exact Distribution.IsVanishingOn.mono
     (Set.compl_subset_compl.2 (hR₀.trans (Metric.closedBall_subset_closedBall (le_max_left _ _))))
     (SchwartzMap.isVanishingOn_toTemperedDistributionCLM_compl_tsupport _ _)
+
+/-- **Splitting off the spectrum at a point.** For a point `x` and an order `N` there are a
+continuous linear map `P` on Schwartz space such that `h - P h` is flat to order `N` at `x` for
+every `h`, and a continuous linear map `R` on the tempered distributions such that the Fourier
+transform of `R u` vanishes on `E \ {x}` and `(u - R u) ψ = u (𝓕 (𝓕⁻ ψ - P (𝓕⁻ ψ)))`. So modulo
+distributions with spectrum at `x`, a tempered distribution `u` only has to be tested against
+Fourier transforms of functions flat at `x`. -/
+theorem exists_isVanishingOn_fourier_compl_singleton_and_sub_apply_eq {F : Type*}
+    [AddCommGroup F] [Module ℂ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousConstSMul ℂ F] (x : E) (N : ℕ) :
+    ∃ (P : 𝓢(E, ℂ) →L[ℂ] 𝓢(E, ℂ)) (R : 𝓢'(E, F) →L[ℂ] 𝓢'(E, F)),
+      (∀ h : 𝓢(E, ℂ), ∀ i ≤ N, iteratedFDeriv ℝ i (h - P h) x = 0) ∧
+        (∀ u, Distribution.IsVanishingOn (𝓕 (R u) : 𝓢'(E, F)) {x}ᶜ) ∧
+          ∀ u ψ, (u - R u) ψ = u (𝓕 (𝓕⁻ ψ - P (𝓕⁻ ψ))) := by
+  obtain ⟨P, hPflat, hP0⟩ :=
+    SchwartzMap.exists_continuousLinearMap_iteratedFDeriv_sub_eq_zero ℂ (F := ℂ) x N
+  -- `R u` tests `u` against the part of `𝓕⁻ ψ` carried by its jet at `x`.
+  set R : 𝓢'(E, F) →L[ℂ] 𝓢'(E, F) := PointwiseConvergenceCLM.precomp F
+    (fourierCLM ℂ 𝓢(E, ℂ) ∘L P ∘L fourierInvCLM ℂ 𝓢(E, ℂ))
+  have hR (u : 𝓢'(E, F)) (ψ : 𝓢(E, ℂ)) : R u ψ = u (𝓕 (P (𝓕⁻ ψ))) := by
+    simp only [R, PointwiseConvergenceCLM.precomp_apply]
+    -- `𝓢'(E, F)` is a type synonym of `𝓢(E, ℂ) →L[ℂ] F` with its own coercion to functions, so
+    -- `ContinuousLinearMap.comp_apply` cannot rewrite the outer composition; unfold it by hand.
+    change u ((fourierCLM ℂ 𝓢(E, ℂ) ∘L P ∘L fourierInvCLM ℂ 𝓢(E, ℂ)) ψ) = _
+    simp only [ContinuousLinearMap.comp_apply, fourierCLM_apply, fourierInvCLM_apply]
+  refine ⟨P, R, hPflat, fun u ψ hψ ↦ ?_, fun u ψ ↦ ?_⟩
+  · -- A test function supported away from `x` has zero jet there.
+    have hψ0 : P ψ = 0 := hP0 ψ fun i _ ↦ Function.notMem_support.1 fun h ↦
+      hψ (support_iteratedFDeriv_subset i h) rfl
+    rw [fourier_apply, hR, fourierInv_fourier_eq, hψ0]
+    simp
+  · rw [_root_.sub_apply, hR, FourierTransform.fourier_sub, map_sub,
+      fourier_fourierInv_eq]
 
 end TemperedDistribution
