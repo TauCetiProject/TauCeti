@@ -126,8 +126,8 @@ noncomputable def equivSurjectiveOrderHom (hn : Nat.card P = n) :
     LinExt P n ≃ {f : P →o Fin n // Function.Surjective f} :=
   Equiv.ofBijective
     (fun w => ⟨⟨w.val.symm, w.property.monotone⟩, w.val.symm.surjective⟩) <| by
-      refine ⟨fun v w hvw => Subtype.ext <| Equiv.symm_bijective.injective <| Equiv.ext fun x =>
-        DFunLike.congr_fun (congrArg Subtype.val hvw) x, fun ⟨f, hf⟩ => ?_⟩
+      refine ⟨fun v w hvw => ext_symm fun x => DFunLike.congr_fun (congrArg Subtype.val hvw) x,
+        fun ⟨f, hf⟩ => ?_⟩
       have hbij : Function.Bijective f := by
         cases finite_or_infinite P
         · exact hf.bijective_of_nat_card_le (by rw [hn, Nat.card_fin])
