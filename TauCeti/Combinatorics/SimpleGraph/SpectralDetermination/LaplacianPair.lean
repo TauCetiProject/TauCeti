@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Kneser
 public import TauCeti.Combinatorics.SimpleGraph.Prod
 public import TauCeti.Combinatorics.SimpleGraph.SpectralDetermination
-public import TauCeti.Combinatorics.SimpleGraph.Sum
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.BoxProd
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Complement
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Petersen
@@ -19,11 +18,10 @@ import TauCeti.Combinatorics.SimpleGraph.Spectrum.Sum
 
 The disjoint union `K₅ ⊔ 5K₂` of the complete graph on five vertices and a perfect matching on
 ten vertices, here `⊥ (Fin 5) □ K₂`, and the disjoint union of the Petersen graph with five
-isolated vertices have the same Laplacian spectrum `0⁶, 2⁵, 5⁴`
-(`SimpleGraph.lapSpectrum_complete_sum_matching`). They are not isomorphic, since the second graph
-has isolated vertices and the first has none; so `K₅ ⊔ 5K₂` is not determined by its Laplacian
-spectrum. In contrast, as a disjoint union of complete graphs, it is determined by its adjacency
-spectrum (`SimpleGraph.isDeterminedByAdjSpectrum_of_isCompleteMultipartite_compl`).
+isolated vertices have the same Laplacian spectrum `0⁶, 2⁵, 5⁴`. The graphs are not isomorphic
+because only the second has isolated vertices. As a disjoint union of complete graphs, `K₅ ⊔ 5K₂`
+is determined by its adjacency spectrum
+(`SimpleGraph.isDeterminedByAdjSpectrum_of_isCompleteMultipartite_compl`).
 
 The spectra come from the regular pieces: for a `k`-regular graph the Laplacian eigenvalues are
 `k - θ` for the adjacency eigenvalues `θ`. `K₅` is `4`-regular with adjacency spectrum
@@ -32,7 +30,7 @@ The spectra come from the regular pieces: for a `k`-regular graph the Laplacian 
 
 ## Main results
 
-* `SimpleGraph.lapSpectrum_complete_sum_matching`: the two graphs have the same Laplacian
+* `TauCeti.lapSpectrum_complete_sum_matching`: the two graphs have the same Laplacian
   spectrum, and `K₅ ⊔ 5K₂` is not determined by its Laplacian spectrum.
 
 ## References
@@ -41,17 +39,20 @@ The spectra come from the regular pieces: for a `k`-regular graph the Laplacian 
   after Proposition 14.4.5, p. 208.
 * E. R. van Dam and W. H. Haemers, *Which graphs are determined by their spectrum?*, Linear
   Algebra Appl. 373 (2003), 241–272.
+* B. Braams, [lean-ASGT](https://github.com/bjbraams/lean-ASGT),
+  `ASGT/LineSystemsAndSwitching/SpectralDetermination.lean`, for the earlier Lean statement of
+  `lapSpectrum_complete_sum_matching`.
 -/
 
 public section
 
-open TauCeti
+open SimpleGraph
 
-namespace SimpleGraph
+namespace TauCeti
 
 /-- **A Laplacian cospectral pair.** `K₅ ⊔ 5K₂` and the Petersen graph together with five isolated
-vertices have the same Laplacian spectrum `0⁶, 2⁵, 5⁴`, and since they are not isomorphic,
-`K₅ ⊔ 5K₂` is not determined by its Laplacian spectrum. -/
+vertices have the same Laplacian spectrum, and `K₅ ⊔ 5K₂` is not determined by its Laplacian
+spectrum. -/
 theorem lapSpectrum_complete_sum_matching :
     ((⊤ : SimpleGraph (Fin 5)) ⊕g ((⊥ : SimpleGraph (Fin 5)) □
         (⊤ : SimpleGraph (Fin 2)))).lapSpectrum =
@@ -77,10 +78,9 @@ theorem lapSpectrum_complete_sum_matching :
   -- Every vertex of `K₅ ⊔ 5K₂` has a neighbour, but `Sum.inr 0` is isolated in the other graph.
   have hnbr : ∀ v, ∃ w, ((⊤ : SimpleGraph (Fin 5)) ⊕g ((⊥ : SimpleGraph (Fin 5)) □
       (⊤ : SimpleGraph (Fin 2)))).Adj v w := by decide
-  obtain ⟨w, hw⟩ := hnbr (e (.inr 0))
-  rw [← e.apply_symm_apply w, e.map_adj_iff] at hw
-  have hiso : ∀ x, ¬ (petersenGraph ⊕g (⊥ : SimpleGraph (Fin 5))).Adj (.inr 0) x := by
-    rintro (x | x) <;> simp
-  exact hiso _ hw
+  have hiso := e.image_neighborSet (v := .inr 0)
+  rw [neighborSet_sum_inr, neighborSet_bot, Set.image_empty, Set.image_empty] at hiso
+  apply Set.Nonempty.ne_empty _ hiso.symm
+  exact hnbr (e (.inr 0))
 
-end SimpleGraph
+end TauCeti
