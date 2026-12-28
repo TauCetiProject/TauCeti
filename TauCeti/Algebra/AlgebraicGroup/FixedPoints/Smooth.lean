@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.FixedPoints.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
+import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
 import TauCeti.RingTheory.Invariant.Coinvariant
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Smoothness of fixed-point closed subgroup schemes under tame finite group actions
@@ -44,18 +46,26 @@ variable {R : Type u} [CommRing R]
 
 /-- **Edixhoven's formal smoothness theorem** for affine group schemes under tame finite actions. -/
 theorem formallySmooth_fixedPoints {H : _root_.CommHopfAlgCat.{v} R} [Algebra.FormallySmooth R H]
-    {Θ : Type w} [Group Θ] [_root_.Finite Θ] (ρ : Θ →* Aut H) (hΘ : IsUnit (Nat.card Θ : R)) :
+    {Θ : Type w} [Group Θ] (ρ : Θ →* Aut H) (hΘ : IsUnit (Nat.card Θ : R)) :
     Algebra.FormallySmooth R (fixedPoints fun θ ↦ (ρ θ).asIso.hom) := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · have : Subsingleton (fixedPoints fun θ ↦ (ρ θ).asIso.hom) := Module.subsingleton R _
+    infer_instance
+  have : _root_.Finite Θ := finite_of_natCast_card_ne_zero hΘ.ne_zero
   refine formallySmooth_quotient_of_eq_iSup_span_range_sub
     ((_root_.CommHopfAlgCat.autToAlgEquiv H).comp ρ) ?_ hΘ
   simp [_root_.CommHopfAlgCat.autToAlgEquiv_apply, fixedPointsHopfIdeal_toIdeal]
 
 /-- **Edixhoven's smoothness theorem** for affine group schemes under tame finite actions. -/
 theorem smoothCommHopfAlgProperty_fixedPoints {H : _root_.CommHopfAlgCat.{v} R}
-    (hH : smoothCommHopfAlgProperty R H) {Θ : Type w} [Group Θ] [_root_.Finite Θ]
+    (hH : smoothCommHopfAlgProperty R H) {Θ : Type w} [Group Θ]
     (ρ : Θ →* Aut H) (hΘ : IsUnit (Nat.card Θ : R)) :
     smoothCommHopfAlgProperty R (fixedPoints fun θ ↦ (ρ θ).asIso.hom) := by
   rw [smoothCommHopfAlgProperty_iff] at hH ⊢
+  rcases subsingleton_or_nontrivial R with _ | _
+  · have : Subsingleton (fixedPoints fun θ ↦ (ρ θ).asIso.hom) := Module.subsingleton R _
+    infer_instance
+  have : _root_.Finite Θ := finite_of_natCast_card_ne_zero hΘ.ne_zero
   refine smooth_quotient_of_eq_iSup_span_range_sub
     ((_root_.CommHopfAlgCat.autToAlgEquiv H).comp ρ) ?_ hΘ
   simp [_root_.CommHopfAlgCat.autToAlgEquiv_apply, fixedPointsHopfIdeal_toIdeal]
@@ -68,7 +78,7 @@ variable {k : Type u} [CommRing k]
 
 /-- **Edixhoven's smoothness theorem** in `FiniteTypeCommHopfAlgCat`. -/
 theorem smoothCommHopfAlgProperty_fixedPoints (H : FiniteTypeCommHopfAlgCat.{u, v} k)
-    (hH : smoothCommHopfAlgProperty k H.obj) {Θ : Type w} [Group Θ] [_root_.Finite Θ]
+    (hH : smoothCommHopfAlgProperty k H.obj) {Θ : Type w} [Group Θ]
     (ρ : Θ →* Aut H) (hΘ : IsUnit (Nat.card Θ : k)) :
     smoothCommHopfAlgProperty k (fixedPoints fun θ ↦ (ρ θ).asIso.hom).obj := by
   simpa only [MonoidHom.comp_apply, Functor.mapAut_apply_asIso, Functor.mapIso_hom,

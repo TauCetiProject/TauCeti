@@ -6,13 +6,13 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
-public import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 
 /-!
-# Finite dominant homomorphisms to geometrically reduced groups
+# Finite dominant homomorphisms to reduced groups
 
-Over any field, a finite dominant homomorphism to a geometrically reduced affine group is an
-isogeny: faithful flatness follows from dominance.
+Over any field, a finite dominant homomorphism to a reduced affine group is an isogeny:
+faithful flatness follows from dominance.
 The source need not be reduced, and the field need not be perfect. This criterion lets
 quotient and isogeny constructions use geometric hypotheses instead of assuming flatness.
 
@@ -30,20 +30,14 @@ namespace TauCeti.CommHopfAlgCat
 universe u
 
 variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{u} k}
-  [Algebra.IsGeometricallyReduced k H]
+  [IsReduced H]
 
-/-- A homomorphism to a geometrically reduced affine group over a field is an isogeny exactly
-when it is finite and dominant. No reducedness assumption on the source
-or perfection assumption on the field is needed. -/
+/-- A homomorphism to a reduced affine group over a field is an isogeny exactly when it is finite
+and dominant. No reducedness assumption on the source or perfection assumption on the field is
+needed. -/
 theorem isIsogeny_iff_finite_and_dominant (f : H ⟶ K) :
     IsIsogeny f ↔ f.hom.toAlgHom.Finite ∧
       DenseRange (PrimeSpectrum.comap f.hom.toAlgHom.toRingHom) := by
-  constructor
-  · intro hf
-    exact ⟨hf.finite,
-      ((RingHom.FaithfullyFlat.iff_flat_and_comap_surjective.mp hf.faithfullyFlat).2).denseRange⟩
-  · rintro ⟨hfin, hdom⟩
-    exact (isIsogeny_iff f).mpr
-      ⟨hfin, (faithfullyFlat_iff_dominant_of_isGeometricallyReduced f).mpr hdom⟩
+  rw [isIsogeny_iff, f.faithfullyFlat_iff_dominant]
 
 end TauCeti.CommHopfAlgCat

@@ -6,12 +6,12 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Kernel
-public import TauCeti.Algebra.AlgebraicGroup.Isogeny.GeometricallyReduced
+public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Dominant
 
 /-!
 # Fppf quotients by kernels of finite dominant homomorphisms
 
-A finite dominant homomorphism to a geometrically reduced finite-type affine group over
+A finite dominant homomorphism to a reduced finite-type affine group over
 any field presents the target as the fppf quotient by its scheme-theoretic kernel. Neither
 flatness nor reducedness of the source is assumed. In particular, inseparable maps and
 nonreduced kernels are allowed.
@@ -35,9 +35,9 @@ namespace TauCeti.CommHopfAlgCat
 universe u
 
 variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{u} k}
-  [Algebra.FiniteType k H] [Algebra.IsGeometricallyReduced k H]
+  [Algebra.FiniteType k H] [IsReduced H]
 
-/-- A finite dominant homomorphism to a geometrically reduced finite-type affine group
+/-- A finite dominant homomorphism to a reduced finite-type affine group
 presents its target as the fppf quotient by its kernel, over an arbitrary field. -/
 theorem isIso_kernelFppfQuotientHom_of_finite_of_dominant (f : H ⟶ K)
     (hfin : f.hom.toAlgHom.Finite)

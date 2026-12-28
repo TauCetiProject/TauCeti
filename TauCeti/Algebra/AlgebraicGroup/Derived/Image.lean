@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Functoriality
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
 
 /-!
@@ -20,9 +19,9 @@ of `K` is the derived defining ideal of `H`.
 
 The ideal equality uses the universal property of the derived subgroup and injectivity of the
 tensor square of `f`. It requires neither finite type nor smoothness, and preserves the full
-scheme structure. The induced morphism is faithfully flat. For finite-type groups, it is
-surjective on points valued in any algebraically closed extension field. These results let
-derived-subgroup constructions pass through quotient homomorphisms.
+scheme structure. For finite-type groups, the induced morphism is surjective on points valued
+in any algebraically closed extension field. These results let derived-subgroup constructions
+pass through quotient homomorphisms.
 
 The construction uses the existing restriction map in
 `TauCeti.Algebra.AlgebraicGroup.Derived.Functoriality`.
@@ -122,11 +121,5 @@ theorem comap_comap_mkQuotient_derivedDefiningIdeal (f : H ⟶ K) (J : HopfIdeal
   have key := congrArg (fun φ ↦ φ.hom x) (mkQuotient_comp_quotientMap I J f hIJ)
   simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at key
   rw [key]
-
-/-- A schematically dominant homomorphism of affine groups over a field restricts to a faithfully
-flat homomorphism of derived subgroups. -/
-theorem faithfullyFlat_derivedMap {H K : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ K)
-    (hf : Function.Injective f.hom) : (derivedMap f).hom.toAlgHom.toRingHom.FaithfullyFlat :=
-  (CommHopfAlgCat.Hom.faithfullyFlat_iff_injective (derivedMap f)).mpr (derivedMap_injective f hf)
 
 end TauCeti.CommHopfAlgCat

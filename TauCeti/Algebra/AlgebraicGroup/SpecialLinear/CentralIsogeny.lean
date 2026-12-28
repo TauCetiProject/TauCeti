@@ -28,7 +28,7 @@ this file proves:
   morphism is injective, that is, `SLₙ → PGLₙ` is schematically dominant.
 
 Over a field these give the three conditions of `TauCeti.CommHopfAlgCat.IsCentralIsogeny`:
-faithful flatness follows from injectivity and geometric reducedness of `PGLₙ`.
+faithful flatness follows from injectivity of the coordinate morphism.
 
 ## Main declarations
 
