@@ -9,14 +9,21 @@ public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.Topology.Instances.AddCircle.Real
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Algebra.AddCircle
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
-# Closed arcs of an additive circle
+# Arcs of an additive circle
 
 An interval `[a, b]` of `ℝ` shorter than the period `p` maps injectively to `AddCircle p`, since
 the quotient map is injective on `[a, a + p)`. A continuous injection of a compact space into a
 Hausdorff space is a closed embedding, so the image of `[a, b]` is a closed arc homeomorphic to
 `[a, b]`. It is always compact, and contractible when `a ≤ b`, the interval being convex.
+
+For a compact set missing a circle point, the inverse circle chart at that point lifts
+the set into one open period. A smaller closed interval contains the lift in its
+interior. For a continuous map to a Hausdorff space, apply this to the closure of the
+preimage of a target set. The kernel image of the projected interior is an open
+neighborhood of the target set.
 
 Two closed arcs with the same ends can meet only there: for `0 ≤ p` in a linearly ordered field, the
 two half-circles from `0` to its antipode `p / 2`, the images of `[0, p / 2]` under `s ↦ s` and
@@ -28,6 +35,10 @@ two half-circles from `0` to its antipode `p / 2`, the images of `[0, p / 2]` un
   `[a, b] → ℝ / pℤ` is a closed embedding.
 * `TauCeti.AddCircle.contractibleSpace_range_coe_Icc`: for `a ≤ b < a + p`, the image of `[a, b]`
   in `ℝ / pℤ` is contractible.
+* `TauCeti.AddCircle.exists_Icc_inside_period_and_subset_image_Ioo` covers a compact set
+  missing a circle point by the projection of the interior of a shorter period interval.
+* `TauCeti.AddCircle.exists_isOpen_superset_and_range_inter_subset_image_Icc` gives an
+  open neighborhood where an injectively projected interval retains the trace of a map.
 * `AddCircle.image_Icc_inter_image_neg_Icc`: the two half-circles from `0` to its antipode meet
   only at their ends.
 -/
@@ -54,6 +65,65 @@ theorem contractibleSpace_range_coe_Icc (hab : a ≤ b) (hbp : b < a + p) :
     ContractibleSpace (range fun x : Icc a b ↦ ((x : ℝ) : AddCircle p)) :=
   have := (convex_Icc a b).contractibleSpace (nonempty_Icc.2 hab)
   (isClosedEmbedding_coe_comp_subtypeVal_Icc hbp).isEmbedding.toHomeomorph.symm.contractibleSpace
+
+/-- If a compact subset `C` of the additive circle avoids the class of `a`, there is a
+nondegenerate closed interval inside `(a, a + p)` whose projected interior contains `C`. -/
+theorem exists_Icc_inside_period_and_subset_image_Ioo {p : ℝ} [Fact (0 < p)]
+    {C : Set (AddCircle p)} (hC : IsCompact C) {a : ℝ} (ha : (a : AddCircle p) ∉ C) :
+    ∃ u v : ℝ, a < u ∧ u < v ∧ v < a + p ∧ C ⊆ ((↑) : ℝ → AddCircle p) '' Ioo u v := by
+  let τ := AddCircle.openPartialHomeomorphCoe p a
+  have htarget : C ⊆ τ.target := by
+    simpa only [τ, AddCircle.openPartialHomeomorphCoe_target, subset_compl_singleton_iff] using ha
+  have hK : IsCompact (τ.symm '' C) :=
+    hC.image_of_continuousOn (τ.symm.continuousOn.mono htarget)
+  have hKI : τ.symm '' C ⊆ Ioo a (a + p) := by
+    simpa only [τ, AddCircle.openPartialHomeomorphCoe_source] using
+      (τ.mapsTo_symm.mono_left htarget).image_subset
+  -- Adding a point of the chart interval also covers the case of an empty lift.
+  obtain ⟨x, hx⟩ := nonempty_Ioo.mpr (lt_add_of_pos_right a (Fact.out : 0 < p))
+  obtain ⟨u, v, hinside, hbound⟩ :=
+    (hK.insert x).exists_Icc_between (insert_nonempty _ _) (insert_subset hx hKI)
+  have huv : u < v := nonempty_Ioo.mp ((insert_nonempty _ _).mono hinside)
+  obtain ⟨hau, hva⟩ := (Icc_subset_Ioo_iff huv.le).mp hbound
+  have hcoe : (τ : ℝ → AddCircle p) = ((↑) : ℝ → AddCircle p) :=
+    funext (AddCircle.openPartialHomeomorphCoe_apply p a)
+  have himage : C ⊆ τ '' Ioo u v :=
+    (τ.toPartialEquiv.image_symm_image_of_subset_target htarget).symm.subset.trans
+      (image_mono ((subset_insert _ _).trans hinside))
+  refine ⟨u, v, hau, huv, hva, ?_⟩
+  simpa only [hcoe] using himage
+
+/-- Let `f` be continuous from an additive circle to a Hausdorff space. If the closure
+of the preimage of `K` misses a circle parameter, there is an open neighborhood `U` of
+`K` and a real interval `[u, v]` that projects injectively to the circle. Both endpoints
+map outside `U`, and the image of `[u, v]` under the periodic real parametrization
+contains the whole trace of `f` in `U`. -/
+theorem exists_isOpen_superset_and_range_inter_subset_image_Icc.{u} {p : ℝ} [Fact (0 < p)]
+    {M : Type u} [TopologicalSpace M] [T2Space M] (f : AddCircle p → M) (hf : Continuous f)
+    {K : Set M} (hmiss : ∃ z, z ∉ closure (f ⁻¹' K)) :
+    ∃ u v : ℝ, u < v ∧ InjOn ((↑) : ℝ → AddCircle p) (Icc u v) ∧
+      ∃ U : Set M, IsOpen U ∧ K ⊆ U ∧ f (u : AddCircle p) ∉ U ∧
+        f (v : AddCircle p) ∉ U ∧
+        range f ∩ U ⊆ (f ∘ ((↑) : ℝ → AddCircle p)) '' Icc u v := by
+  obtain ⟨z, hz⟩ := hmiss
+  obtain ⟨a, rfl⟩ := QuotientAddGroup.mk_surjective z
+  obtain ⟨u, v, hau, huv, hva, hinside⟩ :=
+    exists_Icc_inside_period_and_subset_image_Ioo isClosed_closure.isCompact (a := a) hz
+  have hi : InjOn ((↑) : ℝ → AddCircle p) (Icc u v) :=
+    (AddCircle.injOn_coe_Ico p a).mono ((Icc_subset_Ico_iff huv.le).mpr ⟨hau.le, hva⟩)
+  let A := ((↑) : ℝ → AddCircle p) '' Ioo u v
+  have hAo : IsOpen A := QuotientAddGroup.isOpenMap_coe _ isOpen_Ioo
+  let U := Set.kernImage f A
+  have hUo : IsOpen U := isClosedMap_iff_kernImage.mp hf.isClosedMap hAo
+  have hKU : K ⊆ U := Set.subset_kernImage_iff.mpr (subset_closure.trans hinside)
+  have hpre : f ⁻¹' U ⊆ A := Set.preimage_kernImage.l_u_le A
+  have hu : (u : AddCircle p) ∉ A :=
+    (hi.mem_image_iff Ioo_subset_Icc_self (left_mem_Icc.mpr huv.le)).not.mpr left_notMem_Ioo
+  have hv : (v : AddCircle p) ∉ A :=
+    (hi.mem_image_iff Ioo_subset_Icc_self (right_mem_Icc.mpr huv.le)).not.mpr right_notMem_Ioo
+  refine ⟨u, v, huv, hi, U, hUo, hKU, fun h ↦ hu (hpre h), fun h ↦ hv (hpre h), ?_⟩
+  rw [← Set.image_preimage_eq_range_inter, image_comp]
+  exact image_mono (hpre.trans (image_mono Ioo_subset_Icc_self))
 
 end TauCeti.AddCircle
 
