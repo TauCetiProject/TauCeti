@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Algebra.Group.Prod
 public import Mathlib.Algebra.Group.Submonoid.Membership
 public import Mathlib.GroupTheory.Finiteness
+public import TauCeti.Algebra.Group.Pointwise.Set.PowSaturation
 public import TauCeti.Algebra.Group.Submonoid.NSMulSaturation
 import TauCeti.Algebra.Group.Ideal
 import Mathlib.Algebra.Group.Pointwise.Set.BigOperators
@@ -58,6 +59,7 @@ monoid algebra with the ordinary blow-up of a saturated multiple.
   `(kJ')^sat = (knJ)^sat`, with the two inclusions
   `Set.saturatedMultiple_subset_saturatedMultiple_mul` and
   `Set.saturatedMultiple_mul_subset_saturatedMultiple` under weaker hypotheses.
+* `Set.nsmulSaturation_univ_add`: `(1J)^sat` is the saturation `Set.nsmulSaturation` of `J`.
 * `Set.saturatedMultiple_saturatedMultiple`: `(nJ)^sat` is saturated, `(k(nJ)^sat)^sat = (knJ)^sat`,
   using `Set.univ_add_saturatedMultiple`, which says `(nJ)^sat` is an ideal.
 * `Set.exists_finset_saturatedMultiple_eq_univ_add`: in a finitely generated commutative monoid,
@@ -248,6 +250,20 @@ theorem univ_add_saturatedMultiple (s : Set M) (n : ℕ) :
     Set.univ + s.saturatedMultiple n = s.saturatedMultiple n :=
   subset_antisymm (Set.add_subset_iff.mpr fun d _ _ hm ↦ add_mem_saturatedMultiple d hm)
     fun m hm ↦ ⟨0, Set.mem_univ 0, m, hm, zero_add m⟩
+
+/-- The saturation `(1J)^sat` of the ideal `J = M + s` is its saturation `Set.nsmulSaturation`:
+the `m` with `c • m ∈ cJ` for some `c ≠ 0`. -/
+theorem nsmulSaturation_univ_add (s : Set M) :
+    (Set.univ + s).nsmulSaturation = s.saturatedMultiple 1 := by
+  refine Set.Subset.antisymm (fun m hm ↦ ?_) fun m ⟨c, hc, t, hts, htc, d, hd⟩ ↦ ?_
+  · obtain ⟨c, hc, hm⟩ := Set.mem_nsmulSaturation.mp hm
+    refine (nsmul_mem_saturatedMultiple_mul_iff hc).mp (nsmul_saturatedMultiple_subset c 1 ?_)
+    exact Set.nsmul_subset_nsmul_left ((Set.add_subset_add_left subset_saturatedMultiple_one).trans
+      (univ_add_saturatedMultiple s 1).subset) hm
+  · refine Set.mem_nsmulSaturation.mpr ⟨c, hc.ne', ?_⟩
+    rw [nsmul_add, Set.nsmul_univ hc.ne', hd, add_comm t.sum d]
+    refine Set.add_mem_add (Set.mem_univ d) ?_
+    simpa [htc] using Set.multiset_sum_mem_multiset_sum t (fun _ ↦ s) id hts
 
 /-- **`(nJ)^sat` is saturated.** The saturated multiples of the ideal `(nJ)^sat` are those of `J`:
 `(k(nJ)^sat)^sat = (knJ)^sat`. For `k = 1` this says `((nJ)^sat)^sat = (nJ)^sat`. -/

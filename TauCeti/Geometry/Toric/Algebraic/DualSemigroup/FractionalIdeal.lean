@@ -15,8 +15,9 @@ import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Separation
 
 Let `i : N →+ V` be an integral lattice and `σ` a cone in `V`, with dual semigroup
 `P = σ^∨ ∩ M`, `M = Hom(N, ℤ)`. A fractional ideal of `P` is a subset `J ⊆ M` with `P + J ⊆ J`; it
-is coherent when it is `P + G` for a finite set `G`, and saturated when it is its own saturation
-`J^sat = {m | c • m ∈ cJ for some c ≠ 0}` (`Set.nsmulSaturation`, with `cJ` the `c`-fold sum).
+is coherent when it is `P + G` for a nonempty finite set `G`, and saturated when it is its own
+saturation `J^sat = {m | c • m ∈ cJ for some c ≠ 0}` (`Set.nsmulSaturation`, with `cJ` the
+`c`-fold sum).
 For a function `ψ : V → ℝ` the set `J_ψ = {m ∈ M | ⟨m, x⟩ ≥ ψ(x) for all x ∈ σ}`
 (`TauCeti.Toric.functionIdeal`) is a saturated fractional ideal of `P`, for any `ψ`. The order
 function `ord_J = min_{g ∈ G} g` of `J = P + G` (`TauCeti.Toric.orderFunction`), restricted to `σ`,
@@ -50,8 +51,8 @@ inverse `ψ ↦ J_ψ`.
 * `TauCeti.Toric.functionIdeal_realCharacter`: `J_g = P + g`, the fractional ideal of a character's
   real extension is principal.
 * `TauCeti.Toric.add_mem_functionIdeal_add_realCharacter_iff`: translation, `J_{ψ + p} = J_ψ + p`.
-* `TauCeti.Toric.subset_functionIdeal_iff_forall_le_orderFunction`: `G ⊆ J_ψ` exactly when
-  `ψ ≤ ord_G` on `σ`.
+* `TauCeti.Toric.subset_functionIdeal_iff_forall_le_orderFunction`: for `G` nonempty, `G ⊆ J_ψ`
+  exactly when `ψ ≤ ord_G` on `σ`.
 * `TauCeti.Toric.orderFunction_eq_of_dualSemigroup_add_eq`: the order function, restricted to `σ`,
   depends only on the fractional ideal.
 * `TauCeti.Toric.orderFunction_eq_of_functionIdeal_orderFunction_eq`: a finite generating set of
@@ -180,7 +181,7 @@ theorem add_mem_functionIdeal_add_realCharacter_iff {p : N →+ ℤ} :
 
 /-! ### Order functions of coherent fractional ideals -/
 
-/-- A finite set `G` lies in `J_ψ` exactly when `ψ ≤ ord_G` on `σ`. -/
+/-- A nonempty finite set `G` lies in `J_ψ` exactly when `ψ ≤ ord_G` on `σ`. -/
 theorem subset_functionIdeal_iff_forall_le_orderFunction {G : Finset (N →+ ℤ)}
     (hG : G.Nonempty) :
     (G : Set (N →+ ℤ)) ⊆ functionIdeal hi σ ψ ↔ ∀ x ∈ σ, ψ x ≤ orderFunction hi G x := by
