@@ -41,7 +41,8 @@ this is that the loops of `u` converge in `C¹` along the ends
 In the namespace `TauCeti.SmoothTwoForm`:
 
 * `IsFloerPairOfPants.hasLoopLimit`: the loops along the ends converge in `C¹`.
-* `IsFloerPairOfPants.setIntegral_floerEnergyDensity_eq_action`: the energy identity.
+* `IsFloerPairOfPants.setIntegral_floerEnergyDensity_eq_action_add_action_sub_action`: the energy
+  identity.
 
 ## References
 
@@ -159,7 +160,7 @@ end chart, to `J_q(t)`, with `J` tamed by `σ`. Let `u` be a Floer pair of pants
 loops are contractible one-periodic orbits `x_q` of the `H_q`. Then for all cap classes `κ_q` of the
 orbits the energy of `u` is `A(x_0, κ_0) + A(x_1, κ_1) - A(x_∞, κ_∞)`, plus the area of the class of
 `u` relative to the `κ_q`, minus the integrated curvature of `K`. -/
-theorem IsFloerPairOfPants.setIntegral_floerEnergyDensity_eq_action
+theorem IsFloerPairOfPants.setIntegral_floerEnergyDensity_eq_action_add_action_sub_action
     (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
     (hσ : σ.IsNondegenerate) {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
     (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)

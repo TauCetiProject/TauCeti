@@ -16,8 +16,8 @@ Let `u` be a Floer pair of pants (`TauCeti.SmoothTwoForm.IsFloerPairOfPants`) wh
 are contractible one-periodic orbits `x_q`, with cap classes `κ_q`. The class of `u` relative to the
 `κ_q` is the class of the period group by which the cap class glued from `κ_0` and `κ_1` along `u`
 differs from `κ_∞`. Its area enters the energy of `u`
-(`IsFloerPairOfPants.setIntegral_floerEnergyDensity_eq_action`), and its first Chern number enters
-the index of the linearized operator at `u`
+(`IsFloerPairOfPants.setIntegral_floerEnergyDensity_eq_action_add_action_sub_action`), and its first
+Chern number enters the index of the linearized operator at `u`
 (`IsFloerPairOfPants.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq`), both in the
 namespace `TauCeti.SmoothTwoForm`.
 
