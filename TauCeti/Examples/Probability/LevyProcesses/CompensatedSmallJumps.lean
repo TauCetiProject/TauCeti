@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.LevyProcesses.ShellSum
 public import Mathlib.NumberTheory.Harmonic.Defs
 import Mathlib.Analysis.PSeries
+import TauCeti.Probability.PointProcess.Poisson.Intensity
 
 /-!
 # Examples: the compensated sum of the small jumps
@@ -131,12 +132,10 @@ example {r : ℝ≥0} (hN : IsPoissonRandomMeasure P N (nnvolume.prod (r • Mea
       compensatedSmallJumps N (r • Measure.dirac 1) t ω =
         (N ω).real (Ioc 0 t ×ˢ univ) - r * t := by
   -- Almost surely all marks are equal to `1`, which lies in every shell but the empty one.
-  have h1 : (nnvolume.prod (r • Measure.dirac (1 : ℝ))) (univ ×ˢ {1}ᶜ) = 0 := by
-    simp [Measure.prod_prod]
-  filter_upwards [hN.ae_eq_zero h1] with ω hω t
-  have hae : ∀ᵐ p ∂N ω, p.2 = 1 := by
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hω] with p hp
-    simpa using hp
+  have h1 : ∀ᵐ p ∂nnvolume.prod (r • Measure.dirac (1 : ℝ)), p.2 = 1 :=
+    Measure.quasiMeasurePreserving_snd.ae (p := (· = 1))
+      (Measure.ae_smul_measure (by simp [ae_dirac_eq]) r)
+  filter_upwards [hN.ae_ae_of_ae h1] with ω hae t
   have hshell (n : ℕ) (hn : n ≠ 0) : compensatedShellSum N (r • Measure.dirac 1) n t ω =
       (N ω).real (Ioc 0 t ×ˢ univ) - r * t := by
     have hmem : (1 : ℝ) ∈ smallJumpShell n := by
