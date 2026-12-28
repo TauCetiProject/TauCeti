@@ -345,6 +345,25 @@ theorem _root_.ContinuousLinearMap.fourierMultiplierBound_const
   rw [heq]
   exact ⟨A.comp_memLp' hap, by simpa only [eNorm_eq_nnNorm] using A.eLpNorm_comp_le⟩
 
+/-- Restricting frequencies to a set `s` with multiplier bound `C` on the input space, and then
+applying a fixed operator `A`, has multiplier bound `‖A‖ C`. -/
+theorem FourierMultiplierBound.indicator_const {s : Set V}
+    (hs : FourierMultiplierBound p (s.indicator fun _ ↦ ContinuousLinearMap.id ℂ X) C)
+    (A : X →L[ℂ] Y) : FourierMultiplierBound p (s.indicator fun _ ↦ A) (‖A‖₊ * C) := by
+  convert (A.fourierMultiplierBound_const (V := V)).comp hs using 1
+  ext1 ξ
+  by_cases hξ : ξ ∈ s <;> simp [hξ]
+
+/-- Applying a fixed operator `A`, and then restricting frequencies to a set `s` with multiplier
+bound `C` on the output space, has multiplier bound `‖A‖ C`. -/
+theorem FourierMultiplierBound.indicator_const_of_codomain {s : Set V}
+    (hs : FourierMultiplierBound p (s.indicator fun _ ↦ ContinuousLinearMap.id ℂ Y) C)
+    (A : X →L[ℂ] Y) : FourierMultiplierBound p (s.indicator fun _ ↦ A) (‖A‖₊ * C) := by
+  rw [mul_comm]
+  convert hs.comp (A.fourierMultiplierBound_const (V := V)) using 1
+  ext1 ξ
+  by_cases hξ : ξ ∈ s <;> simp [hξ]
+
 /-- The identity symbol has Fourier multiplier bound one, including on the zero fibre. -/
 theorem fourierMultiplierBound_id :
     FourierMultiplierBound p (fun _ : V ↦ ContinuousLinearMap.id ℂ X) 1 := by

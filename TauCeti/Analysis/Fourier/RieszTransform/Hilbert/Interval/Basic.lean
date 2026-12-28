@@ -41,6 +41,11 @@ def intervalProjectionSymbol (X : Type*) [NormedAddCommGroup X] [NormedSpace ℂ
     (a b : ℝ) : ℝ → X →L[ℂ] X :=
   (Ioo a b).indicator (fun _ ↦ ContinuousLinearMap.id ℂ X)
 
+/-- The interval symbol is the indicator of the open interval with values in the operators. -/
+theorem intervalProjectionSymbol_def (a b : ℝ) :
+    intervalProjectionSymbol X a b =
+      (Ioo a b).indicator fun _ ↦ ContinuousLinearMap.id ℂ X := (rfl)
+
 /-- The interval symbol is the identity on the interval and zero elsewhere. -/
 @[simp]
 theorem intervalProjectionSymbol_apply (a b ξ : ℝ) :
@@ -242,20 +247,16 @@ restricted to the same open interval. -/
 theorem FourierMultiplierBound.indicator_Ioo_const
     (hI : FourierMultiplierBound p (intervalProjectionSymbol X a b) C) (A : X →L[ℂ] Y) :
     FourierMultiplierBound p ((Ioo a b).indicator (fun _ ↦ A)) (‖A‖₊ * C) := by
-  convert (A.fourierMultiplierBound_const (V := ℝ)).comp hI using 1
-  ext ξ
-  by_cases hξ : a < ξ ∧ ξ < b <;> simp [intervalProjectionSymbol_apply, hξ]
+  rw [intervalProjectionSymbol_def] at hI
+  exact hI.indicator_const A
 
 /-- An interval-projection bound on the output space controls a constant operator symbol
 restricted to the same open interval. -/
 theorem FourierMultiplierBound.indicator_Ioo_const_of_codomain
     (hI : FourierMultiplierBound p (intervalProjectionSymbol Y a b) C) (A : X →L[ℂ] Y) :
     FourierMultiplierBound p ((Ioo a b).indicator (fun _ ↦ A)) (‖A‖₊ * C) := by
-  have h := hI.comp (A.fourierMultiplierBound_const (V := ℝ))
-  rw [mul_comm] at h
-  convert h using 1
-  ext ξ
-  by_cases hξ : a < ξ ∧ ξ < b <;> simp [intervalProjectionSymbol_apply, hξ]
+  rw [intervalProjectionSymbol_def] at hI
+  exact hI.indicator_const_of_codomain A
 
 end
 

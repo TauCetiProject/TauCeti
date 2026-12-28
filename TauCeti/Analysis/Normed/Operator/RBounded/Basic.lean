@@ -246,6 +246,14 @@ theorem iSup_eNorm_le_familyBound (h0 : eLpNorm id p ν ≠ 0) (htop : eLpNorm i
     ⨆ T ∈ S, ‖T‖ₑ ≤ familyBound ν p p S :=
   iSup₂_le fun _ hT ↦ eNorm_le_familyBound h0 htop hT
 
+/-- A family with finite equal-moment `familyBound` is bounded in operator norm, whenever the scalar
+moment of the law is finite and nonzero. -/
+theorem isBounded_of_familyBound_ne_top (h0 : eLpNorm id p ν ≠ 0) (htop : eLpNorm id p ν ≠ ∞)
+    (hS : familyBound ν p p S ≠ ∞) : Bornology.IsBounded S := by
+  refine isBounded_iff_forall_norm_le.2 ⟨(familyBound ν p p S).toReal, fun T hT ↦ ?_⟩
+  rw [← toReal_eNorm]
+  exact ENNReal.toReal_mono hS (eNorm_le_familyBound h0 htop hT)
+
 /-- A single operator has equal-moment `familyBound` equal to its operator norm, whenever the
 scalar moment of the law is finite and nonzero. -/
 theorem familyBound_singleton (h0 : eLpNorm id p ν ≠ 0) (htop : eLpNorm id p ν ≠ ∞)

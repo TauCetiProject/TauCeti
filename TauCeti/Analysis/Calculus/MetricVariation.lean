@@ -30,6 +30,8 @@ increasing, for where it is flat the curve is constant.
 
 * `TauCeti.eVariationOn_eq_lintegral_enorm_derivWithin`: metric variation
   equals the integral of the derivative norm.
+* `TauCeti.eVariationOn_le_lintegral_enorm_of_hasDerivAt`: on an open order-connected set the
+  variation of a path with continuous derivative is at most the integral of the derivative norm.
 * `LocallyBoundedVariationOn.variationOnFromTo_eq_add_integral`: on a `C¹` piece, cumulative
   variation from a basepoint `a ∈ s` grows by the integral of the speed.
 * `LocallyBoundedVariationOn.hasDerivAt_variationOnFromTo`: at a point `t` with `s ∈ 𝓝 t` at
@@ -78,6 +80,31 @@ theorem eVariationOn_eq_lintegral_enorm_derivWithin {f : ℝ → F} {a b : ℝ}
       |>.differentiableAt one_ne_zero
   rw [hd.hasDerivAt.metricDerivative_eq,
     derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2)]
+
+/-- On an open order-connected set `s`, such as an open interval or half-line, the variation of a
+path with continuous derivative `g` on `s` is at most the integral of `‖g‖`, which may be infinite.
+Completeness of the target is not needed. -/
+theorem eVariationOn_le_lintegral_enorm_of_hasDerivAt {f g : ℝ → F} {s : Set ℝ} (hs : IsOpen s)
+    (hsc : s.OrdConnected) (hf : ∀ t ∈ s, HasDerivAt f (g t) t) (hg : ContinuousOn g s) :
+    eVariationOn f s ≤ ∫⁻ t in s, ‖g t‖ₑ := by
+  have hC : ContDiffOn ℝ 1 f s := by
+    rw [contDiffOn_one_iff_derivWithin hs.uniqueDiffOn]
+    refine ⟨fun t ht ↦ (hf t ht).differentiableAt.differentiableWithinAt, hg.congr fun t ht ↦ ?_⟩
+    rw [derivWithin_of_isOpen hs ht, (hf t ht).deriv]
+  -- It suffices to bound the variation on compact subintervals.
+  rw [eVariationOn.eq_biSup_inter_Icc]
+  refine iSup₂_le fun ⟨c, d⟩ ⟨hc, hd, _⟩ ↦ ?_
+  have hcd : Icc c d ⊆ s := hsc.out hc hd
+  calc eVariationOn f (s ∩ Icc c d) ≤ eVariationOn f (Icc c d) :=
+        eVariationOn.mono f inter_subset_right
+    _ = ∫⁻ t in Icc c d, ‖derivWithin f (Icc c d) t‖ₑ :=
+        eVariationOn_eq_lintegral_enorm_derivWithin (hC.mono hcd)
+    _ = ∫⁻ t in Icc c d, ‖g t‖ₑ := by
+        rw [← restrict_Ioo_eq_restrict_Icc]
+        refine setLIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
+        rw [derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2),
+          (hf t (hcd (Ioo_subset_Icc_self ht))).deriv]
+    _ ≤ ∫⁻ t in s, ‖g t‖ₑ := lintegral_mono_set hcd
 
 section variationOnFromTo
 

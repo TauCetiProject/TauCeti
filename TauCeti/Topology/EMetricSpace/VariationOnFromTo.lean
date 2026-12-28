@@ -18,7 +18,9 @@ In particular, the function is constant on each fibre of cumulative variation, a
 arclength factorization even when the original curve has pauses: where cumulative variation takes
 the same value at `x` and `y`, the function is constant on `s ∩ [x, y]`
 (`LocallyBoundedVariationOn.eqOn_of_variationOnFromTo_eq`). For locally bounded-variation
-functions, continuity of cumulative variation is equivalent to continuity of the function, and on a
+functions, continuity of cumulative variation is equivalent to continuity of the function, so the
+function has at most countably many discontinuities relative to `s`
+(`LocallyBoundedVariationOn.countable_not_continuousWithinAt`), and on a
 closed interval `[c, d] ⊆ s` on which the function is continuous, cumulative variation is continuous
 (`LocallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc`). On an interval `[c, x] ⊆ s`
 cumulative variation at `x` is its value at `c` plus the variation on `[c, x]`
@@ -337,6 +339,15 @@ theorem continuousWithinAt_variationOnFromTo_iff
       simp only [Function.comp_apply]
       rw [← variationOnFromTo.eq_of_le f s hy.2.le,
         variationOnFromTo.add hf ha hx hy.1]
+
+/-- A function of locally bounded variation on `s` is continuous within `s` at all but countably
+many points of `s`. -/
+theorem countable_not_continuousWithinAt (hf : LocallyBoundedVariationOn f s) :
+    {x ∈ s | ¬ContinuousWithinAt f s x}.Countable := by
+  rcases s.eq_empty_or_nonempty with rfl | ⟨a, ha⟩
+  · simp
+  refine (variationOnFromTo.monotoneOn hf ha).countable_not_continuousWithinAt.mono ?_
+  exact fun x hx ↦ ⟨hx.1, fun h ↦ hx.2 ((hf.continuousWithinAt_variationOnFromTo_iff ha hx.1).1 h)⟩
 
 /-- On a closed interval `[c, d] ⊆ s` on which a function of locally bounded variation on `s` is
 continuous, its cumulative variation from a basepoint `a ∈ s` is continuous. Only continuity
