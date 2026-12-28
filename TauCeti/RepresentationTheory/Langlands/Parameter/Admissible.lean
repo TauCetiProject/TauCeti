@@ -65,8 +65,7 @@ def admissibleParameterEquiv (I : Subgroup W) :
         rw [SpecialLinear.pointsContinuousMulEquiv_symm_apply]
         exact hs g⟩, by
     refine (congrArg Set.Finite (Set.image_congr fun w _ ↦ ?_)).mpr ψ.finite_image_left
-    rw [sl2Equiv_symm_apply, map_one]
-    rfl⟩
+    rw [sl2Equiv_symm_apply, map_one, ContinuousMonoidHom.coe_mk]⟩
   left_inv φ := Subtype.ext (sl2Equiv.symm_apply_apply φ.val)
   right_inv ψ := AdmissibleParameter.ext fun x ↦ by
     simp [← AdmissibleParameter.coe_toMonoidHom]
