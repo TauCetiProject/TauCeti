@@ -323,15 +323,20 @@ private theorem sq_card_mul_integral_norm_sq_eq_of_momentum_eq [CompleteSpace H]
   linear_combination ((Fintype.card ι : ℝ) * N + 2 * t * ∑ i, ‖X i‖ ^ 2) * hnN +
     4 * (∑ i, ‖X i‖ ^ 2) * hB
 
-/-- If equality holds in Heisenberg's inequality for a nonzero `f`, in the form
+/-- If equality holds in Heisenberg's inequality in the form
 `(n ∫ ‖f‖²)² = (4π)² (∫ ‖x - y‖² ‖f‖²) (∫ ‖ξ - z‖² ‖𝓕 f‖²)`, then `D f = -t X f` in the
 directions of an orthonormal basis, for some `t > 0`. With `t = n ∫ ‖f‖² / (2 ∫ ‖x - y‖² ‖f‖²)`,
 the sum over the basis of `‖t X + D‖²` vanishes, so each `t X + D` does. -/
 private theorem exists_momentum_eq_of_sq_card_mul_integral_norm_sq_eq [CompleteSpace H]
-    {ι : Type*} [Fintype ι] [Nonempty ι] (b : OrthonormalBasis ι ℝ V) {f : 𝓢(V, H)} (hf : f ≠ 0)
-    {y z : V} (h : (Fintype.card ι * ∫ x, ‖f x‖ ^ 2) ^ 2 = (4 * π) ^ 2 *
+    {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V) {f : 𝓢(V, H)} {y z : V}
+    (h : (Fintype.card ι * ∫ x, ‖f x‖ ^ 2) ^ 2 = (4 * π) ^ 2 *
       (∫ x, ‖x - y‖ ^ 2 * ‖f x‖ ^ 2) * (∫ ξ, ‖ξ - z‖ ^ 2 * ‖𝓕 f ξ‖ ^ 2)) :
     ∃ t : ℝ, 0 < t ∧ ∀ i, momentum (b i) z f = -(t : ℂ) • position (b i) y f := by
+  -- For `f = 0`, or a basis with no vectors, any `t` will do.
+  by_cases hf : f = 0
+  · exact ⟨1, one_pos, fun i ↦ by simp [hf, momentum, position]⟩
+  rcases isEmpty_or_nonempty ι with _ | _
+  · exact ⟨1, one_pos, isEmptyElim⟩
   set N := ∫ x, ‖f x‖ ^ 2
   set A := ∫ x, ‖x - y‖ ^ 2 * ‖f x‖ ^ 2
   set B := ∫ ξ, ‖ξ - z‖ ^ 2 * ‖𝓕 f ξ‖ ^ 2
@@ -387,7 +392,6 @@ theorem sq_integral_norm_sq_eq_iff [Nontrivial V] [CompleteSpace H] (f : 𝓢(V,
           Complex.exp ((-(B * ‖x - y‖ ^ 2) : ℝ) : ℂ)) • A := by
   let b := stdOrthonormalBasis ℝ V
   have hn : (finrank ℝ V : ℝ) ≠ 0 := mod_cast finrank_pos.ne'
-  have : Nonempty (Fin (finrank ℝ V)) := ⟨⟨0, finrank_pos⟩⟩
   have hcard : ((Fintype.card (Fin (finrank ℝ V)) : ℕ) : ℝ) = finrank ℝ V := by simp
   -- Clear the factor `n` from the equation.
   have key : (∫ x, ‖f x‖ ^ 2) ^ 2 = (4 * π / finrank ℝ V) ^ 2 *
@@ -403,9 +407,7 @@ theorem sq_integral_norm_sq_eq_iff [Nontrivial V] [CompleteSpace H] (f : 𝓢(V,
   rw [key]
   constructor
   · intro h
-    by_cases hf : f = 0
-    · exact ⟨0, 1, one_pos, fun x ↦ by simp [hf]⟩
-    obtain ⟨t, ht, hrel⟩ := exists_momentum_eq_of_sq_card_mul_integral_norm_sq_eq b hf h
+    obtain ⟨t, ht, hrel⟩ := exists_momentum_eq_of_sq_card_mul_integral_norm_sq_eq b h
     obtain ⟨A, hA⟩ := exists_apply_eq_of_momentum_eq b.toBasis f (t := t) (by simpa using hrel)
     exact ⟨A, t / 2, half_pos ht, hA⟩
   · rintro ⟨A, B, -, hf⟩
