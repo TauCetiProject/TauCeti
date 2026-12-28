@@ -79,11 +79,11 @@ globalizes the factorization of germs between two curves. If `u₀` is an immers
 Riemann surface and the points at which a curve `u₁` on a connected Riemann surface meets the
 image of `u₀` accumulate, then the points at which the germ of `u₁` factors through some germ of
 `u₀` form a nonempty open and closed set, so `u₁` takes all its values in the image of `u₀`
-(`TauCeti.range_subset_range_of_accPt`). If `u₁` maps a compact set of points into the image of
-`u₀`, as it does when its source is compact, this says that `u₁` meets the image of `u₀` at
-finitely many points or lies in it (`TauCeti.finite_preimage_range_or_range_subset_range`). In
-particular, if the image of `u₀` is infinite and contained in that of `u₁`, the two images are
-equal (`TauCeti.range_eq_range_of_range_subset_range`).
+(`TauCeti.range_subset_range_of_accPt`). If the set of all points mapped by `u₁` into the image of
+`u₀` is compact, as it is when the source of `u₁` is compact, this says that `u₁` meets the image of
+`u₀` at finitely many points or lies in it (`TauCeti.finite_preimage_range_or_range_subset_range`).
+In particular, if the image of `u₀` is infinite and contained in that of a curve `u₁` with compact
+source, the two images are equal (`TauCeti.range_eq_range_of_range_subset_range`).
 
 Finite fibres also bound the reparametrizations preserving a curve. On a connected Hausdorff `S`,
 a continuous self-map `φ` with `u ∘ φ = u` that fixes one point at which `u` is
@@ -149,8 +149,9 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
 * `TauCeti.germFactorsThrough_of_mem_closure`, `TauCeti.isClosed_setOf_germFactorsThrough`:
   coincidence of branches is a closed relation on the immersed points.
 * `TauCeti.range_subset_range_of_accPt`, `TauCeti.finite_preimage_range_or_range_subset_range`:
-  a closed curve meets the image of an immersed closed curve at finitely many points or lies in
-  it.
+  a curve on a connected Riemann surface whose coincidences with an immersed closed curve
+  accumulate lies in the image of that curve; if the set of its points mapped into that image is
+  compact, for instance if the curve is closed, this set is finite or the curve lies in the image.
 * `TauCeti.range_eq_range_of_range_subset_range`: an infinite immersed closed curve contained in
   the image of a closed curve has the same image.
 
@@ -692,9 +693,9 @@ theorem range_subset_range_of_accPt [CompactSpace S] [T2Space N] [PreconnectedSp
 /-- **Curves meet an immersed closed curve finitely often or lie in its image.** Let
 `u₀ : S → N` be a pseudoholomorphic immersion of class `C²` from a compact Riemann surface into a
 Hausdorff almost complex manifold, and `u₁ : S' → N` a pseudoholomorphic map of class `C¹` from a
-connected Riemann surface, mapping a compact set of points into the image of `u₀`; for instance,
-`S'` may be compact. Then either only finitely many points of `S'` are mapped by `u₁` into the
-image of `u₀`, or `u₁` takes all its values in the image of `u₀`. -/
+connected Riemann surface, such that the preimage `u₁⁻¹(u₀(S))` is compact; for instance, `S'` may
+be compact. Then either only finitely many points of `S'` are mapped by `u₁` into the image of `u₀`,
+or `u₁` takes all its values in the image of `u₀`. -/
 theorem finite_preimage_range_or_range_subset_range [CompactSpace S] [T2Space N]
     [PreconnectedSpace S'] (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I 2 u₀)
     (hJu₀ : IsPseudoholomorphic (ofComplexManifold ℂ S) J u₀)

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area
+import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.UnitDisc
 
 /-!
 # Distinct embedded pseudoholomorphic images meet in finitely many points
@@ -31,10 +32,16 @@ directions. Since an embedded image is infinite
 (`TauCeti.IsEmbeddedPseudoholomorphicImage.infinite`), an embedded image contained in another one
 is equal to it.
 
+The same argument applies to a pseudoholomorphic disc `𝔻 → X` meeting an embedded curve in a
+compact set of parameters. The disc cannot lie in the curve, since `𝔻` is not compact, so this set
+is finite.
+
 ## Main results
 
 * `TauCeti.EmbeddedPseudoholomorphicCurve.finite_inter_range_or_range_eq`: the images of two
   embedded pseudoholomorphic curves meet in a finite set or are equal.
+* `TauCeti.EmbeddedPseudoholomorphicCurve.finite_preimage_range_of_isCompact`: a pseudoholomorphic
+  disc meeting an embedded curve in a compact set of parameters meets it in a finite set.
 * `TauCeti.IsEmbeddedPseudoholomorphicImage.finite_inter_or_eq`,
   `TauCeti.IsEmbeddedPseudoholomorphicImage.finite_inter_of_ne`: two distinct embedded
   pseudoholomorphic images meet in a finite set.
@@ -49,8 +56,8 @@ is equal to it.
 
 public section
 
-open Set
-open scoped Manifold ContDiff TauCeti.ComplexManifold
+open Metric Set
+open scoped Complex.UnitDisc Manifold ContDiff TauCeti.ComplexManifold
 
 namespace TauCeti
 
@@ -74,6 +81,24 @@ theorem EmbeddedPseudoholomorphicCurve.finite_inter_range_or_range_eq
   rcases h C' C with h₂ | h₂
   · exact .inl (by simpa only [image_preimage_eq_range_inter] using h₂.image C.toFun)
   · exact .inr (h₂.antisymm h₁)
+
+/-- **Pseudoholomorphic discs meet an embedded curve finitely often.** Let `σ : 𝔻 → X` be the
+restriction of a map `u : ℂ → X` which is `C¹` and `J`-holomorphic on the open unit disc. If `σ`
+meets the curve `C` in a compact set of parameters, this set is finite: otherwise its points would
+accumulate, `σ` would lie in `C`, and the set would be all of the noncompact `𝔻`. -/
+theorem EmbeddedPseudoholomorphicCurve.finite_preimage_range_of_isCompact
+    (C : EmbeddedPseudoholomorphicCurve J) {σ : C(𝔻, X)}
+    (hσ : IsCompact (σ ⁻¹' range C.toContinuousMap)) {u : ℂ → X} (hu : ∀ z : 𝔻, u z = σ z)
+    (huC : ContMDiffOn 𝓘(ℝ, ℂ) I 1 u (ball 0 1))
+    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+      (ball 0 1)) :
+    (σ ⁻¹' range C.toContinuousMap).Finite := by
+  rw [C.coe_toContinuousMap] at hσ ⊢
+  refine (finite_preimage_range_or_range_subset_range (C.contMDiff.of_le (by simp))
+    C.isPseudoholomorphic C.mfderiv_ne_zero (huC.contMDiff_unitDisc hu)
+    (hhol.isPseudoholomorphic_unitDisc hu) hσ).resolve_right fun hσC ↦ ?_
+  rw [preimage_eq_univ_iff.2 hσC] at hσ
+  exact noncompact_univ 𝔻 hσ
 
 namespace IsEmbeddedPseudoholomorphicImage
 

@@ -19,9 +19,9 @@ pseudoholomorphic curves, `L` is the line `E` of a `Spinᶜ` structure on a clos
 four-manifold, the `s k` are the components `α` of solutions of the Seiberg-Witten equations at
 large parameter, and the cores are the components of the limit curve.
 
-The sections `s k` may vanish near `K` rather than on it, so none of them has a relative Euler class
-in `H²(Y, Y ∖ K; ℤ)`. The limit does: there is exactly one class `a ∈ H²(Y, Y ∖ K; ℤ)` with image
-`c₁(L)` in `H²(Y; ℤ)` whose charge (`TauCeti.relativeCharge`) on every disc `σ` with compact
+The sections `s k` may vanish near `K` rather than on it, so they need not have a relative Euler
+class in `H²(Y, Y ∖ K; ℤ)`. The limit does: there is exactly one class `a ∈ H²(Y, Y ∖ K; ℤ)` with
+image `c₁(L)` in `H²(Y; ℤ)` whose charge (`TauCeti.relativeCharge`) on every disc `σ` with compact
 `σ⁻¹(K)` is the limit zero charge of `σ`
 (`TauCeti.IsSectionZeroChargeLimit.existsUnique_singularCohomologyπ_eq_and_limitSectionZeroCharge_eq`).
 In particular `c₁(L)` and all the limit charges come from one integral class supported on the cores.
@@ -240,23 +240,21 @@ cores, and `i_!(U_(N i))` is the tubular extension of the Thom class of `N i`. -
 theorem lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_tubeExtension_of_disjoint
     (h : IsSectionZeroChargeLimit l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z)
     (hΦ : ∀ i, IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
-    (hf : ∀ i, IsClosed (range (f i))) (hd : Pairwise (Disjoint on fun i ↦ range (f i)))
-    (hZ : Z ⊆ ⋃ i, range (f i)) (x : ∀ i, S i) (φ : ∀ i, ℂ ≃L[ℝ] N i (x i))
+    (hd : Pairwise (Disjoint on fun i ↦ range (f i))) (hZ : Z ⊆ ⋃ i, range (f i))
+    (x : ∀ i, S i) (φ : ∀ i, ℂ ≃L[ℝ] N i (x i))
     (hφ : ∀ i, Complex.orientation.map (Fin 2) (φ i).toLinearEquiv = oN i (x i))
     (hφd : ∀ i, ∀ j ≠ i, Disjoint (range ((Φ i).tubeNormalDisc (x i) (φ i))) (range (f j))) :
     lineFirstChernClass ℂ L (finrank_self ℂ) =
       ∑ i, limitSectionZeroCharge l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z
           ((Φ i).tubeNormalDisc (x i) (φ i)) •
         tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ (N i)
-          (hΦ i) (hΦf i) (hf i) 2 ((oN i).thomClass Complex.finrank_real_complex) := by
+          (hΦ i) (hΦf i) (isCompact_range (f i).continuous).isClosed 2
+          ((oN i).thomClass Complex.finrank_real_complex) := by
   obtain ⟨a, ⟨ha, hcharge⟩, -⟩ :=
     h.existsUnique_singularCohomologyπ_eq_and_limitSectionZeroCharge_eq oN hΦ hΦf hd hZ
-  rw [← ha]
-  conv_lhs => rw [eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hd a x φ hφ hφd]
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_zsmul, TopCat.singularCohomologyπ_singularCohomologyComplRestrict_apply,
-    tubeExtension_apply, hcharge]
+  rw [← ha, singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul_of_disjoint oN hΦ hΦf
+    (fun i ↦ (isCompact_range (f i).continuous).isClosed) hd a x φ hφ hφd]
+  exact Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) (hcharge _ _).symm
 
 /-- **Limit zero charges are weighted intersection numbers with the cores.** In the setting of
 `TauCeti.IsSectionZeroChargeLimit.`
@@ -267,8 +265,8 @@ tube. -/
 theorem limitSectionZeroCharge_eq_sum_mul_relativeCharge
     (h : IsSectionZeroChargeLimit l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z)
     (hΦ : ∀ i, IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
-    (hf : ∀ i, IsClosed (range (f i))) (hd : Pairwise (Disjoint on fun i ↦ range (f i)))
-    (hZ : Z ⊆ ⋃ i, range (f i)) (x : ∀ i, S i) (φ : ∀ i, ℂ ≃L[ℝ] N i (x i))
+    (hd : Pairwise (Disjoint on fun i ↦ range (f i))) (hZ : Z ⊆ ⋃ i, range (f i))
+    (x : ∀ i, S i) (φ : ∀ i, ℂ ≃L[ℝ] N i (x i))
     (hφ : ∀ i, Complex.orientation.map (Fin 2) (φ i).toLinearEquiv = oN i (x i))
     (hφd : ∀ i, ∀ j ≠ i, Disjoint (range ((Φ i).tubeNormalDisc (x i) (φ i))) (range (f j)))
     {σ : C(𝔻, Y)} (hσ : ∀ i, IsCompact (σ ⁻¹' range (f i))) :
@@ -276,15 +274,16 @@ theorem limitSectionZeroCharge_eq_sum_mul_relativeCharge
       ∑ i, limitSectionZeroCharge l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z
           ((Φ i).tubeNormalDisc (x i) (φ i)) *
         relativeCharge ((tubeCohomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
-          (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ (N i) (hΦ i) (hΦf i) (hf i) 2).inv
+          (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ (N i) (hΦ i) (hΦf i)
+          (isCompact_range (f i).continuous).isClosed 2).inv
             ((oN i).thomClass Complex.finrank_real_complex)) σ (hσ i) := by
   obtain ⟨a, ⟨-, hcharge⟩, -⟩ :=
     h.existsUnique_singularCohomologyπ_eq_and_limitSectionZeroCharge_eq oN hΦ hΦf hd hZ
   have hσ' : IsCompact (σ ⁻¹' ⋃ i, range (f i)) := by
     rw [preimage_iUnion]
     exact isCompact_iUnion hσ
-  rw [hcharge σ hσ', eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hd a x φ hφ hφd,
-    relativeCharge_sum]
+  rw [hcharge σ hσ', eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf
+    (fun i ↦ (isCompact_range (f i).continuous).isClosed) hd a x φ hφ hφd, relativeCharge_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [relativeCharge_zsmul, ← hcharge]
   exact congrArg (_ * ·) (relativeCharge_singularCohomologyMap_ofSubsetMap _

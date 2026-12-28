@@ -390,15 +390,6 @@ private theorem card_toFinset_preimage_range (C D : EmbeddedPseudoholomorphicCur
   rw [← Set.ncard_eq_toFinset_card _ hZ, coe_toContinuousMap, coe_toContinuousMap, inter_comm,
     ← image_preimage_eq_range_inter, ncard_image_of_injective _ D.injective]
 
-omit [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space X] in
-/-- If `D` maps finitely many points into the image of `C`, each of them is isolated among the
-points that it maps there. -/
-private theorem eventually_notMem_range (C D : EmbeddedPseudoholomorphicCurve J)
-    (hZ : (D.toContinuousMap ⁻¹' range C.toContinuousMap).Finite) (z : D.carrier) :
-    ∀ᶠ x in 𝓝[≠] z, D.toContinuousMap x ∉ range C.toContinuousMap := by
-  filter_upwards [nhdsWithin_le_nhds ((hZ.sdiff (t := {z})).isClosed.isOpen_compl.mem_nhds
-    (by simp)), self_mem_nhdsWithin] with x hx hxz using fun h ↦ hx ⟨h, hxz⟩
-
 /-- **Local intersection numbers of two embedded curves are positive.** If the embedded curve `D`
 maps finitely many points into the image of the embedded curve `C`, the local evaluation along `D`,
 at each of them, of the Thom class of the complex orientation of the normal bundle of `C`,
@@ -423,7 +414,8 @@ private theorem localEval_normalTube_pos_of_finite [SecondCountableTopology X]
     (C.mapsTo_tangentRange_toSmoothEmbedding infty_ne_zero) D.toContinuousMap
     (by rw [coe_toContinuousMap]; exact D.contMDiff.of_le (by simp))
     (by rw [coe_toContinuousMap]; exact D.isPseudoholomorphic) hz
-    (eventually_notMem_range C D hZ z) (C.toSmoothEmbedding_tube_zeroSection infty_ne_zero hdim)
+    (nhdsNE_le_cofinite z hZ.compl_mem_cofinite)
+    (C.toSmoothEmbedding_tube_zeroSection infty_ne_zero hdim)
 
 section Compact
 

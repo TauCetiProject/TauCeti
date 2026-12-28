@@ -72,8 +72,11 @@ oriented normal disc of `Φ i` missing the other cores
 `H²(Y, Y ∖ ⋃ i, f i (S i); ℤ)`, the class `c` is the sum of the Thom classes of the tubes weighted
 by its charges on these discs (`TauCeti.eq_sum_relativeCharge_tubeNormalDisc_smul`), so it is
 determined by these charges
-(`TauCeti.singularCohomology_iUnion_range_ext_relativeCharge_tubeNormalDisc`), and in particular
-by its charges on all discs (`TauCeti.singularCohomology_iUnion_range_ext_relativeCharge`).
+(`TauCeti.singularCohomology_iUnion_range_ext_relativeCharge_tubeNormalDisc`), and its image in
+`H²(Y; ℤ)` is again `∑ i, mᵢ • i_!(U_(N i))`
+(`TauCeti.singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul_of_disjoint`). A class on
+disjoint cores is determined by its charges on all discs even if the plane bundles are not oriented
+and the cores not path-connected (`TauCeti.singularCohomology_iUnion_range_ext_relativeCharge`).
 
 **Closed disc bundles.** Let `ρ i` be fibre gauges on the `N i` (`TauCeti.IsFiberGauge`), whose
 closed disc bundles `Φ i {ρ i ≤ 1}` are closed, the image of each tube missing the closed disc
@@ -411,6 +414,28 @@ theorem relativeCharge_tubeNormalDisc_eq_of_joined [∀ x, IsTopologicalAddGroup
     _ = _ := relativeCharge_tubeNormalDisc_eq_of_map_eq _ hΦ.injective hΦf _ (h1.trans hφ'.symm)
 
 omit [VectorBundle ℝ ℂ N] in
+/-- **Small normal discs.** Let `W` be an open neighbourhood of a point `f x` of the core. Every
+frame of the fibre over `x` has a positive rescaling whose normal disc lies in `W`. -/
+theorem exists_pos_range_tubeNormalDisc_smulOfNeZero_trans_subset
+    (hΦf : ∀ b, Φ (zeroSection ℂ N b) = f b) (x : S) (φ : ℂ ≃L[ℝ] N x) {W : Set Y}
+    (hW : IsOpen W) (hx : f x ∈ W) :
+    ∃ (δ : ℝ) (hδ : 0 < δ), range (Φ.tubeNormalDisc x
+      ((LinearEquiv.smulOfNeZero ℝ ℂ δ hδ.ne').toContinuousLinearEquiv.trans φ)) ⊆ W := by
+  -- In the frame `φ`, the fibre stays in `W` on a disc of radius `δ`.
+  have hO : IsOpen {v : ℂ | Φ (TotalSpace.mk' ℂ x (φ v)) ∈ W} :=
+    hW.preimage (Φ.continuous.comp ((FiberBundle.continuous_totalSpaceMk ℂ N x).comp
+      φ.continuous))
+  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 hO 0 (by
+    simpa [← hΦf, zeroSection] using hx)
+  refine ⟨δ, hδ, ?_⟩
+  rintro _ ⟨z, rfl⟩
+  rw [ContinuousMap.tubeNormalDisc_apply, ContinuousLinearEquiv.trans_apply]
+  refine hball (mem_ball_zero_iff.2 ?_)
+  rw [LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.smulOfNeZero_apply, norm_smul,
+    Real.norm_of_nonneg hδ.le]
+  exact mul_lt_of_lt_one_right hδ z.norm_lt_one
+
+omit [VectorBundle ℝ ℂ N] in
 /-- **Small positively oriented normal discs.** Every open neighbourhood `W` of a point `f x` of the
 core contains a normal disc at `x` in a frame carrying the complex orientation of `ℂ` to the
 orientation of `N_x`. -/
@@ -419,29 +444,14 @@ theorem exists_map_orientation_eq_and_range_tubeNormalDisc_subset [VectorBundle 
     {W : Set Y} (hW : IsOpen W) (hx : f x ∈ W) :
     ∃ φ : ℂ ≃L[ℝ] N x, Complex.orientation.map (Fin 2) φ.toLinearEquiv = oN x ∧
       range (Φ.tubeNormalDisc x φ) ⊆ W := by
-  -- A positively oriented frame, read from a trivialization.
-  obtain ⟨φ₀, hφ₀⟩ : ∃ φ : ℂ ≃L[ℝ] N x, Complex.orientation.map (Fin 2) φ.toLinearEquiv = oN x := by
+  -- Rescale a positively oriented frame, read from a trivialization.
+  obtain ⟨φ, hφ⟩ : ∃ φ : ℂ ≃L[ℝ] N x, Complex.orientation.map (Fin 2) φ.toLinearEquiv = oN x := by
     obtain ⟨t, -, hy, σ, h⟩ := oN.exists_isOpen_map_orientation x
     exact ⟨_, h x (FiberBundle.mem_baseSet_trivializationAt' x) hy⟩
-  -- In this frame, the fibre stays in `W` on a disc of radius `δ`. Rescale the frame by `δ`.
-  have hO : IsOpen {v : ℂ | Φ (TotalSpace.mk' ℂ x (φ₀ v)) ∈ W} :=
-    hW.preimage (Φ.continuous.comp ((FiberBundle.continuous_totalSpaceMk ℂ N x).comp
-      φ₀.continuous))
-  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 hO 0 (by
-    simpa [← hΦf, zeroSection] using hx)
-  let k : ℂ ≃L[ℝ] ℂ := ContinuousLinearEquiv.smulLeft (Units.mk0 δ hδ.ne')
-  have hk (z : ℂ) : k z = δ • z := rfl
-  refine ⟨k.trans φ₀, ?_, ?_⟩
-  · have hko : Complex.orientation.map (Fin 2) k.toLinearEquiv = Complex.orientation := by
-      rw [show k.toLinearEquiv = LinearEquiv.smulOfNeZero ℝ ℂ δ hδ.ne' from
-        LinearEquiv.ext fun _ ↦ rfl]
-      exact Orientation.map_smulOfNeZero_of_pos _ hδ
-    rw [ContinuousLinearEquiv.trans_toLinearEquiv, Orientation.map_trans, hko, hφ₀]
-  · rintro _ ⟨z, rfl⟩
-    rw [ContinuousMap.tubeNormalDisc_apply]
-    refine hball (mem_ball_zero_iff.2 (?_ : ‖k (z : ℂ)‖ < δ))
-    rw [hk, norm_smul, Real.norm_of_nonneg hδ.le]
-    exact mul_lt_of_lt_one_right hδ z.norm_lt_one
+  obtain ⟨δ, hδ, hδW⟩ := exists_pos_range_tubeNormalDisc_smulOfNeZero_trans_subset hΦf x φ hW hx
+  refine ⟨_, ?_, hδW⟩
+  rw [ContinuousLinearEquiv.trans_toLinearEquiv, Orientation.map_trans,
+    LinearEquiv.toLinearEquiv_toContinuousLinearEquiv, Orientation.map_smulOfNeZero_of_pos _ hδ, hφ]
 
 /-! ### Classes on the core of a tube -/
 
@@ -505,6 +515,16 @@ theorem isCompact_preimage_tubeNormalDisc_iUnion_range_of_disjoint {i : ι} (hΦ
   rw [preimage_tubeNormalDisc_iUnion_range_of_disjoint hΦ hΦf hd]
   exact isCompact_singleton
 
+omit [∀ i x, AddCommGroup (N i x)] in
+/-- A point of one of finitely many closed, pairwise disjoint sets `f j (S j)` has an open
+neighbourhood missing the others. -/
+private theorem exists_isOpen_mem_forall_disjoint_range [Finite ι]
+    (hf : ∀ j, IsClosed (range (f j))) (hdf : Pairwise (Disjoint on fun j ↦ range (f j))) {i : ι}
+    (x : S i) : ∃ W : Set Y, IsOpen W ∧ f i x ∈ W ∧ ∀ j ≠ i, Disjoint W (range (f j)) :=
+  ⟨⋂ j ∈ {j | j ≠ i}, (range (f j))ᶜ, (toFinite _).isOpen_biInter fun j _ ↦ (hf j).isOpen_compl,
+    mem_iInter₂.2 fun _ hj ↦ (hdf hj.symm).notMem_of_mem_left (mem_range_self x),
+    fun j hj ↦ subset_compl_iff_disjoint_right.1 (iInter₂_subset j hj)⟩
+
 /-- **Normal discs missing the other cores.** For finitely many closed, pairwise disjoint sets
 `f j (S j)`, a tube `Φ i` around `f i` on an oriented plane bundle has, at every point of its core,
 a positively oriented normal disc missing `f j (S j)` for all `j ≠ i`. -/
@@ -514,12 +534,10 @@ theorem exists_map_orientation_eq_and_disjoint_range_tubeNormalDisc [Finite ι] 
     (hdf : Pairwise (Disjoint on fun j ↦ range (f j))) (x : S i) :
     ∃ φ : ℂ ≃L[ℝ] N i x, Complex.orientation.map (Fin 2) φ.toLinearEquiv = oN x ∧
       ∀ j ≠ i, Disjoint (range ((Φ i).tubeNormalDisc x φ)) (range (f j)) := by
-  obtain ⟨φ, hφ, hφW⟩ := exists_map_orientation_eq_and_range_tubeNormalDisc_subset oN hΦf x
-    (W := ⋂ j ∈ {j | j ≠ i}, (range (f j))ᶜ)
-    ((toFinite _).isOpen_biInter fun j _ ↦ (hf j).isOpen_compl)
-    (mem_iInter₂.2 fun j hj ↦ (hdf hj.symm).notMem_of_mem_left (mem_range_self x))
-  exact ⟨φ, hφ, fun j hj ↦ subset_compl_iff_disjoint_right.1
-    (hφW.trans (iInter₂_subset j hj))⟩
+  obtain ⟨W, hW, hxW, hWd⟩ := exists_isOpen_mem_forall_disjoint_range hf hdf x
+  obtain ⟨φ, hφ, hφW⟩ :=
+    exists_map_orientation_eq_and_range_tubeNormalDisc_subset oN hΦf x hW hxW
+  exact ⟨φ, hφ, fun j hj ↦ (hWd j hj).mono_left hφW⟩
 
 /-- A normal disc of one of a family of tubes, the image of each tube missing the cores of the
 others, meets the union of their cores in a compact set. -/
@@ -593,12 +611,12 @@ theorem singularCohomology_iUnion_range_ext_relativeCharge_tubeNormalDisc [Finit
     eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hdf c₂ x φ hφ hd]
   simp only [hc]
 
-omit [Fintype ι] in
-include oN in
+omit [∀ i x, IsTopologicalAddGroup (N i x)] [∀ i x, ContinuousSMul ℝ (N i x)]
+  [∀ i, PathConnectedSpace (S i)] [Fintype ι] in
 /-- **Classes on the cores of tubes are determined by their charges.** Let `Φ i` be finitely many
-tubes with closed, pairwise disjoint, path-connected cores on oriented plane bundles `N i`. Two
-classes supported on the union of the cores with the same charge on every disc meeting the cores in
-a compact set are equal. -/
+tubes with closed, pairwise disjoint cores on real plane bundles `N i`. Two classes supported on
+the union of the cores with the same charge on every disc meeting the cores in a compact set are
+equal. -/
 theorem singularCohomology_iUnion_range_ext_relativeCharge [Finite ι]
     (hΦ : ∀ i, IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
     (hf : ∀ i, IsClosed (range (f i))) (hdf : Pairwise (Disjoint on fun i ↦ range (f i)))
@@ -606,11 +624,55 @@ theorem singularCohomology_iUnion_range_ext_relativeCharge [Finite ι]
       (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2}
     (hc : ∀ (σ : C(𝔻, Y)) (hσ : IsCompact (σ ⁻¹' ⋃ i, range (f i))),
       relativeCharge c₁ σ hσ = relativeCharge c₂ σ hσ) : c₁ = c₂ := by
-  let x (i : ι) : S i := Classical.arbitrary (S i)
-  choose φ hφ hd using fun i ↦
-    exists_map_orientation_eq_and_disjoint_range_tubeNormalDisc (oN i) (hΦf i) hf hdf (x i)
-  exact singularCohomology_iUnion_range_ext_relativeCharge_tubeNormalDisc oN hΦ hΦf hf hdf x φ hφ
-    hd fun i ↦ hc _ _
+  have := Fintype.ofFinite ι
+  -- Every fibre has a frame whose normal disc misses the other cores.
+  have hφ (i : ι) (y : S i) : ∃ φ : ℂ ≃L[ℝ] N i y,
+      ∀ j ≠ i, Disjoint (range ((Φ i).tubeNormalDisc y φ)) (range (f j)) := by
+    obtain ⟨W, hW, hyW, hWd⟩ := exists_isOpen_mem_forall_disjoint_range hf hdf y
+    obtain ⟨δ, hδ, hδW⟩ := exists_pos_range_tubeNormalDisc_smulOfNeZero_trans_subset (hΦf i) y
+      ((trivializationAt ℂ (N i) y).continuousLinearEquivAt ℝ y
+        (FiberBundle.mem_baseSet_trivializationAt' y)).symm hW hyW
+    exact ⟨_, fun j hj ↦ (hWd j hj).mono_left hδW⟩
+  choose φ hd using hφ
+  -- Split the classes into classes supported on the separate cores, and compare these on the discs.
+  obtain ⟨a₁, rfl⟩ := TopCat.exists_eq_sum_singularCohomologyComplRestrict_of_pairwise_disjoint hf
+    hdf c₁
+  obtain ⟨a₂, rfl⟩ := TopCat.exists_eq_sum_singularCohomologyComplRestrict_of_pairwise_disjoint hf
+    hdf c₂
+  refine Finset.sum_congr rfl fun i _ ↦ congrArg _ <|
+    singularCohomology_ext_relativeCharge_tubeNormalDisc (hΦ i) (hΦf i) (hf i) (φ i) fun y ↦ ?_
+  have hdy : ∀ j ≠ i, ∀ z, (Φ i).tubeNormalDisc y (φ i y) z ∉ range (f j) := fun j hji z hz ↦
+    (hd i y j hji).ne_of_mem (mem_range_self _) hz rfl
+  have hσ := isCompact_preimage_tubeNormalDisc_iUnion_range_of_disjoint (hΦ i).injective (hΦf i)
+    (hd i y)
+  rw [← relativeCharge_sum_singularCohomologyComplRestrict a₁ hdy _ hσ,
+    ← relativeCharge_sum_singularCohomologyComplRestrict a₂ hdy _ hσ]
+  exact hc _ hσ
+
+/-- **The absolute class of a relative class on disjoint cores.** Let `Φ i` be finitely many tubes
+with closed, pairwise disjoint, path-connected cores `f i (S i)` on oriented plane bundles `N i`;
+the images of the tubes may overlap. Choose a positively oriented normal disc of each `Φ i` missing
+the other cores. The image in `H²(Y; ℤ)` of a class `c ∈ H²(Y, Y ∖ ⋃ i, f i (S i); ℤ)` is the sum
+over `i` of its charge on the `i`-th disc times the tubular extension of the Thom class of `N i`. -/
+theorem singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul_of_disjoint
+    (hΦ : ∀ i, IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
+    (hf : ∀ i, IsClosed (range (f i))) (hdf : Pairwise (Disjoint on fun i ↦ range (f i)))
+    (c : (TopPair.ofSubset ((⋃ i, range (f i))ᶜ : Set (TopCat.of Y))).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
+    (x : ∀ i, S i) (φ : ∀ i, ℂ ≃L[ℝ] N i (x i))
+    (hφ : ∀ i, Complex.orientation.map (Fin 2) (φ i).toLinearEquiv = oN i (x i))
+    (hd : ∀ i, ∀ j ≠ i, Disjoint (range ((Φ i).tubeNormalDisc (x i) (φ i))) (range (f j))) :
+    (TopPair.ofSubset ((⋃ i, range (f i))ᶜ : Set (TopCat.of Y))).singularCohomologyπ _ ℤ _ 2 c =
+      ∑ i, relativeCharge c ((Φ i).tubeNormalDisc (x i) (φ i))
+          (isCompact_preimage_tubeNormalDisc_iUnion_range_of_disjoint (hΦ i).injective (hΦf i)
+            (hd i)) •
+        tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ (N i)
+          (hΦ i) (hΦf i) (hf i) 2 ((oN i).thomClass Complex.finrank_real_complex) := by
+  conv_lhs => rw [eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hdf c x φ hφ hd]
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_zsmul, TopCat.singularCohomologyπ_singularCohomologyComplRestrict_apply,
+    tubeExtension_apply]
 
 /-- **The absolute class of a relative class on the cores of tubes.** Let `Φ i` be finitely many
 tubes with closed path-connected cores `f i (S i)` on oriented plane bundles `N i`, the image of
@@ -630,17 +692,11 @@ theorem singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul
           (isCompact_preimage_tubeNormalDisc_iUnion_range (fun i ↦ (hΦ i).injective) hΦf hd i
             (x i) (φ i)) •
         tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ (N i)
-          (hΦ i) (hΦf i) (hf i) 2 ((oN i).thomClass Complex.finrank_real_complex) := by
+          (hΦ i) (hΦf i) (hf i) 2 ((oN i).thomClass Complex.finrank_real_complex) :=
   -- The cores are disjoint, since each lies in the image of its tube.
-  have hdf : Pairwise (Disjoint on fun i ↦ range (f i)) := fun i j hij ↦
-    (hd hij).mono_left (range_subset_iff.2 fun b ↦ mem_range.2 ⟨_, hΦf i b⟩)
-  -- Take the image of the expansion of `c` in `H²(Y; ℤ)`.
-  conv_lhs => rw [eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hdf c x φ hφ fun i j hji ↦
-    (hd hji.symm).mono_left (range_tubeNormalDisc_subset (x i) (φ i))]
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_zsmul, TopCat.singularCohomologyπ_singularCohomologyComplRestrict_apply,
-    tubeExtension_apply]
+  singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul_of_disjoint oN hΦ hΦf hf
+    (fun i _ hij ↦ (hd hij).mono_left (range_subset_iff.2 fun b ↦ mem_range.2 ⟨_, hΦf i b⟩)) c x φ
+    hφ fun i _ hji ↦ (hd hji.symm).mono_left (range_tubeNormalDisc_subset (x i) (φ i))
 
 omit [∀ i, VectorBundle ℝ ℂ (N i)] [∀ i x, IsTopologicalAddGroup (N i x)]
   [∀ i x, ContinuousSMul ℝ (N i x)] [∀ i, PathConnectedSpace (S i)] [Fintype ι] in

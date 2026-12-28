@@ -259,11 +259,9 @@ theorem lineFirstChernClass_eq_sum_sectionZeroCharge_smul_pontryaginThomCollapse
         TopCat.singularCohomologyMap
           (TopCat.ofHom (pontryaginThomCollapseMap (h i).isOpenEmbedding)) 2
           ((onePointThomPair ℂ).singularCohomologyπ _ ℤ _ 2 θ) := by
-  rw [lineFirstChernClass_def, complexEulerClass_def]
-  refine (VectorBundleOrientation.eulerClass_eq_singularCohomologyπ_thomPairMapOfNeZero _ _ hs
-    hs₀).trans ((singularCohomologyπ_eq_sum_relativeCharge_normalDisc_smul h hd hθ _ x).trans
-      (Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) ?_))
-  exact (ContinuousMap.sectionZeroCharge_eq_relativeCharge_of_ne_zero _ hs₀ _).symm
+  obtain ⟨c, hc, hcharge⟩ := exists_singularCohomologyπ_eq_and_sectionZeroCharge_eq hs hs₀
+  rw [← hc, singularCohomologyπ_eq_sum_relativeCharge_normalDisc_smul h hd hθ c x]
+  exact Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) (hcharge _ _).symm
 
 attribute [local instance] MonoidalPreadditive.monoidalLinearInt in
 /-- **The first Chern class of a line is Poincaré dual to the cores weighted by the winding numbers
@@ -329,11 +327,10 @@ theorem lineFirstChernClass_eq_sum_sectionZeroCharge_smul_pontryaginThomCollapse
         TopCat.singularCohomologyMap
           (TopCat.ofHom (pontryaginThomCollapseMap (h i).isOpenEmbedding)) 2
           ((onePointThomPair ℂ).singularCohomologyπ _ ℤ _ 2 θ) := by
-  rw [lineFirstChernClass_def, complexEulerClass_def]
-  refine (VectorBundleOrientation.eulerClass_eq_singularCohomologyπ_thomPairMapOfNeZero _ _ hs
-    hs₀).trans ((singularCohomologyπ_eq_sum_relativeCharge_normalDisc_smul_of_closedBall h hd hr
-      hr₁ hθ _ x).trans (Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) ?_))
-  exact (ContinuousMap.sectionZeroCharge_eq_relativeCharge_of_ne_zero _ hs₀ _).symm
+  obtain ⟨c, hc, hcharge⟩ := exists_singularCohomologyπ_eq_and_sectionZeroCharge_eq hs hs₀
+  rw [← hc, singularCohomologyπ_eq_sum_relativeCharge_normalDisc_smul_of_closedBall h hd hr hr₁
+    hθ c x]
+  exact Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) (hcharge _ _).symm
 
 attribute [local instance] MonoidalPreadditive.monoidalLinearInt in
 /-- **The first Chern class of a line is Poincaré dual to the cores weighted by the winding numbers
@@ -460,11 +457,10 @@ theorem lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension
       ∑ i, (⟨_, hs⟩ : C(Y, TotalSpace ℂ E)).sectionZeroCharge ((Φ i).tubeNormalDisc (x i) (φ i)) •
         tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ (N i)
           (hΦ i) (hΦf i) (hf i) 2 ((oN i).thomClass Complex.finrank_real_complex) := by
-  rw [lineFirstChernClass_def, complexEulerClass_def]
-  refine (VectorBundleOrientation.eulerClass_eq_singularCohomologyπ_thomPairMapOfNeZero _ _ hs
-    hs₀).trans ((singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hd _ x
-      φ hφ).trans (Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) ?_))
-  exact (ContinuousMap.sectionZeroCharge_eq_relativeCharge_of_ne_zero _ hs₀ _).symm
+  obtain ⟨c, hc, hcharge⟩ := exists_singularCohomologyπ_eq_and_sectionZeroCharge_eq hs hs₀
+  rw [← hc, singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hd c x φ
+    hφ]
+  exact Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) (hcharge _ _).symm
 
 /-- **The first Chern class of a line from the winding numbers of a section vanishing near the cores
 of tubes.** Let `Φ i` be finitely many tubes with path-connected cores `f i (S i)` on oriented
@@ -493,12 +489,10 @@ theorem lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension_of_gauge
           (hΦ i) (hΦf i)
           (isClosed_range_of_isClosed_image_gaugeDiscBundle (hΦ i) (hΦf i) (hρ i) (hD i)) 2
           ((oN i).thomClass Complex.finrank_real_complex) := by
-  rw [lineFirstChernClass_def, complexEulerClass_def]
-  refine (VectorBundleOrientation.eulerClass_eq_singularCohomologyπ_thomPairMapOfNeZero _ _ hs
-    hs₀).trans ((singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul_of_gaugeDiscBundle
-      oN hΦ hΦf hρ hD hd _ x φ hφ hφρ).trans
-        (Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) ?_))
-  exact (ContinuousMap.sectionZeroCharge_eq_relativeCharge_of_ne_zero _ hs₀ _).symm
+  obtain ⟨c, hc, hcharge⟩ := exists_singularCohomologyπ_eq_and_sectionZeroCharge_eq hs hs₀
+  rw [← hc, singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul_of_gaugeDiscBundle oN
+    hΦ hΦf hρ hD hd c x φ hφ hφρ]
+  exact Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) (hcharge _ _).symm
 
 section PoincareDual
 

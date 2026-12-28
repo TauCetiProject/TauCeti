@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Inters
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Tube
 public import TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge
 import TauCeti.Geometry.MeasureTheory.SmoothImage
-import TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface
+import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Coincidence
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Positivity
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Disc
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.UnitDisc
@@ -34,6 +34,11 @@ is a class of `H²(X, X ∖ C(Σ); ℤ)`, the **relative Thom class** of `C`
 * **It has charge `1` on normal discs.** Every neighbourhood of a point of `C` contains a disc
   through the point meeting `C` only there, on which the relative Thom class has charge `1`
   (`TauCeti.EmbeddedPseudoholomorphicCurve.exists_relativeCharge_thomClass_eq_one`).
+* **It is the generator singled out by its charge.** Every class of `H²(X, X ∖ C(Σ); ℤ)` is an
+  integer multiple of the relative Thom class
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.exists_eq_zsmul_thomClass`), and is determined by its
+  charge on any one disc on which the relative Thom class has nonzero charge, such as a small normal
+  disc (`TauCeti.EmbeddedPseudoholomorphicCurve.singularCohomology_ext_relativeCharge`).
 * **It is positive on pseudoholomorphic discs.** The charge (`TauCeti.relativeCharge`) of the
   relative Thom class on a disc `σ : 𝔻 → X` is the intersection number of `σ` with `C`. If `σ` is
   `C¹`, `J`-holomorphic, and meets `C` in a compact nonempty set, this set is finite
@@ -78,23 +83,6 @@ local instance instIsManifoldRealCarrierThomClass (C : EmbeddedPseudoholomorphic
   IsManifold.restrictScalars ℝ C.isManifold
 
 variable (C : EmbeddedPseudoholomorphicCurve J) (hE : finrank ℝ E = 4)
-
-/-- **Pseudoholomorphic discs meet an embedded curve finitely often.** Let `σ : 𝔻 → X` be the
-restriction of a map `u : ℂ → X` which is `C¹` and `J`-holomorphic on the open unit disc. If `σ`
-meets the curve `C` in a compact set of parameters, this set is finite: otherwise its points would
-accumulate, `σ` would lie in `C`, and the set would be all of the noncompact `𝔻`. -/
-theorem finite_preimage_range_of_isCompact {σ : C(𝔻, X)}
-    (hσ : IsCompact (σ ⁻¹' range C.toContinuousMap)) {u : ℂ → X} (hu : ∀ z : 𝔻, u z = σ z)
-    (huC : ContMDiffOn 𝓘(ℝ, ℂ) I 1 u (ball 0 1))
-    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
-      (ball 0 1)) :
-    (σ ⁻¹' range C.toContinuousMap).Finite := by
-  rw [C.coe_toContinuousMap] at hσ ⊢
-  refine (finite_preimage_range_or_range_subset_range (C.contMDiff.of_le (by simp))
-    C.isPseudoholomorphic C.mfderiv_ne_zero (huC.contMDiff_unitDisc hu)
-    (hhol.isPseudoholomorphic_unitDisc hu) hσ).resolve_right fun hσC ↦ ?_
-  rw [preimage_eq_univ_iff.2 hσC] at hσ
-  exact noncompact_univ 𝔻 hσ
 
 section SecondCountable
 
@@ -159,6 +147,44 @@ theorem exists_relativeCharge_thomClass_eq_one {y : X} (hy : y ∈ range C.toCon
   · rw [C.thomClass_def hE hn hdim]
     exact relativeCharge_tubeNormalDisc_thomClass_eq_one _ hΦ hΦf _ a φ hφ
 
+/-- **The relative Thom class generates the classes supported on the curve.** Every class of
+`H²(X, X ∖ C(Σ); ℤ)` is an integer multiple of the relative Thom class of `C`. -/
+theorem exists_eq_zsmul_thomClass
+    (c : (TopPair.ofSubset ((range C.toContinuousMap)ᶜ : Set (TopCat.of X))).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2) :
+    ∃ n : ℤ, c = n • C.thomClass hE := by
+  have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+  have hdim : finrank ℝ ℂ = finrank ℝ E - finrank ℝ ℂ := by simp [hE]
+  let := C.toSmoothEmbedding.normalSpaceFiberBundle hn hdim
+  let := C.toSmoothEmbedding.normalSpaceVectorBundle hn hdim
+  have := ChartedSpace.locallyPathConnectedSpace ℂ C.carrier
+  have : PathConnectedSpace C.carrier := pathConnectedSpace_iff_connectedSpace.2 inferInstance
+  have hΦf := C.toSmoothEmbedding_tube_zeroSection hn hdim
+  let oN := (C.toSmoothEmbedding.normalComplexStructure hn J hdim
+    (C.mapsTo_tangentRange_toSmoothEmbedding hn)).orientation Complex.finrank_real_complex
+  obtain ⟨φ, hφ, -⟩ := exists_map_orientation_eq_and_range_tubeNormalDisc_subset oN hΦf
+    (Classical.arbitrary C.carrier) isOpen_univ (mem_univ _)
+  rw [C.thomClass_def hE hn hdim]
+  exact ⟨_, eq_relativeCharge_tubeNormalDisc_smul c oN
+    (C.toSmoothEmbedding.isOpenEmbedding_tube hdim) hΦf _ _ φ hφ⟩
+
+/-- **A class supported on the curve is determined by one charge.** Two classes of
+`H²(X, X ∖ C(Σ); ℤ)` with the same charge on one disc on which the relative Thom class of `C` has
+nonzero charge are equal. Small normal discs
+(`TauCeti.EmbeddedPseudoholomorphicCurve.exists_relativeCharge_thomClass_eq_one`) are such discs. In
+particular the relative Thom class is the only class with charge `1` on such a normal disc. -/
+theorem singularCohomology_ext_relativeCharge
+    {c₁ c₂ : (TopPair.ofSubset ((range C.toContinuousMap)ᶜ :
+      Set (TopCat.of X))).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) 2} {σ : C(𝔻, X)}
+    (hσ : IsCompact (σ ⁻¹' range C.toContinuousMap))
+    (hne : relativeCharge (C.thomClass hE) σ hσ ≠ 0)
+    (hc : relativeCharge c₁ σ hσ = relativeCharge c₂ σ hσ) : c₁ = c₂ := by
+  obtain ⟨n₁, rfl⟩ := C.exists_eq_zsmul_thomClass hE c₁
+  obtain ⟨n₂, rfl⟩ := C.exists_eq_zsmul_thomClass hE c₂
+  rw [relativeCharge_zsmul, relativeCharge_zsmul] at hc
+  rw [mul_right_cancel₀ hne hc]
+
 /-- **The relative Thom class is positive on pseudoholomorphic discs.** Let `σ : 𝔻 → X` be the
 restriction of a map `u : ℂ → X` which is `C¹` and `J`-holomorphic on the open unit disc. If `σ`
 meets the curve `C` in a compact, nonempty set of parameters, the charge of the relative Thom class
@@ -175,11 +201,9 @@ theorem relativeCharge_thomClass_pos {σ : C(𝔻, X)}
   have hfin := C.finite_preimage_range_of_isCompact hσ hu huC hhol
   rw [relativeCharge_eq_sum_localEval (hfin := hfin), C.thomClass_def hE hn hdim]
   refine Finset.sum_pos (fun z hz ↦ ?_) (hfin.toFinset_nonempty.2 hne)
-  refine localEval_normalTube_pos hE C hn hdim (C.mapsTo_tangentRange_toSmoothEmbedding hn) σ
-    (huC.contMDiff_unitDisc hu) (hhol.isPseudoholomorphic_unitDisc hu) (hfin.mem_toFinset.1 hz) ?_
-    (C.toSmoothEmbedding_tube_zeroSection hn hdim)
-  filter_upwards [nhdsWithin_le_nhds ((hfin.sdiff (t := {z})).isClosed.isOpen_compl.mem_nhds
-    (by simp)), self_mem_nhdsWithin] with x hx hxz using fun h ↦ hx ⟨h, hxz⟩
+  exact localEval_normalTube_pos hE C hn hdim (C.mapsTo_tangentRange_toSmoothEmbedding hn) σ
+    (huC.contMDiff_unitDisc hu) (hhol.isPseudoholomorphic_unitDisc hu) (hfin.mem_toFinset.1 hz)
+    (nhdsNE_le_cofinite z hfin.compl_mem_cofinite) (C.toSmoothEmbedding_tube_zeroSection hn hdim)
 
 /-- **Pseudoholomorphic discs of positive intersection number through the points of a curve.** Let
 `U` be a neighbourhood of a point `y` of the embedded pseudoholomorphic curve `C`. There is a

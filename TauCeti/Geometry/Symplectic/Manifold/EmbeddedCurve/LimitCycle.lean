@@ -129,11 +129,11 @@ theorem exists_secondPoincareDualEquiv_lineFirstChernClass_eq_sum_smul [Fintype 
   refine ⟨fun i ↦ limitSectionZeroCharge l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z
     (((C i).toSmoothEmbedding.tube hdim).tubeNormalDisc (x i) (φ i)), ?_, fun σ hσ ↦ ?_⟩
   · rw [h.lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_tubeExtension_of_disjoint oN hΦ
-      hΦf hf hd hZ' x φ hφ hφd, map_sum, map_sum]
+      hΦf hd hZ' x φ hφ hφd, map_sum, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [map_zsmul, map_zsmul, ← (C i).secondPoincareDualEquiv_thomClass hE,
       (C i).thomClass_def hE hn hdim, tubeExtension_apply]
-  · rw [h.limitSectionZeroCharge_eq_sum_mul_relativeCharge oN hΦ hΦf hf hd hZ' x φ hφ hφd hσ]
+  · rw [h.limitSectionZeroCharge_eq_sum_mul_relativeCharge oN hΦ hΦf hd hZ' x φ hφ hφd hσ]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [(C i).thomClass_def hE hn hdim]
 
 omit [CompactSpace X] [∀ y, Module ℝ (L y)] [∀ y, IsScalarTower ℝ ℂ (L y)] in
@@ -231,6 +231,8 @@ theorem exists_mem_embeddedCurveConfigurations_iUnion_support_eq [Finite κ]
   let e : κ ↪ Set X := ⟨fun i ↦ range (C i).toFun, fun i j hij ↦ by_contra fun hne ↦
     (range_nonempty (C i).toFun).ne_empty (disjoint_self.1 ((hC hne).mono_right hij.le))⟩
   let n : κ →₀ ℕ := Finsupp.equivFunOnFinite.symm fun i ↦ (m i).toNat
+  have he (i : κ) : e i = range (C i).toFun := rfl
+  have hn (i : κ) : (n i : ℤ) = m i := by simp [n, hm₀ i]
   have hsupp (i : κ) : i ∈ n.support ↔ 0 < m i := by simp [n]
   refine ⟨n.embDomain e, mem_embeddedCurveConfigurations.2 ⟨?_, ?_, ?_⟩, ?_⟩
   · simp only [Finsupp.support_embDomain, Finset.mem_map]
@@ -243,10 +245,7 @@ theorem exists_mem_embeddedCurveConfigurations_iUnion_support_eq [Finite κ]
     refine (Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ ?_).trans
       (Finset.sum_congr rfl fun i _ ↦ ?_)
     · rw [Finsupp.embDomain_apply_self, Finsupp.notMem_support_iff.1 hi, zero_smul]
-    · rw [Finsupp.embDomain_apply_self]
-      refine (congrArg _ (embeddedCurveClass_range (C i))).trans ?_
-      rw [← natCast_zsmul]
-      exact congrArg (· • _) (Int.toNat_of_nonneg (hm₀ i))
+    · rw [Finsupp.embDomain_apply_self, he, embeddedCurveClass_range, ← natCast_zsmul, hn]
   · rw [Finsupp.support_embDomain]
     refine Subset.antisymm (iUnion₂_subset fun S hS ↦ ?_) fun y hy ↦ ?_
     · obtain ⟨i, hi, rfl⟩ := Finset.mem_map.1 hS
