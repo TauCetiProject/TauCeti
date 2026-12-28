@@ -569,7 +569,7 @@ variable {C E : Type*} [Category* C] [Preadditive C]
 
 /-- Extend an additive functor to matrices by taking biproducts. This version of `Mat_.lift`
 allows the source and target to have independent object and morphism universes. -/
-def liftToBiproducts (F : C ⥤ E) [F.Additive] : Mat_ C ⥤ E where
+@[expose] def liftToBiproducts (F : C ⥤ E) [F.Additive] : Mat_ C ⥤ E where
   obj X := ⨁ fun i ↦ F.obj (X.X i)
   map f := biproduct.matrix fun i j ↦ F.map (f i j)
   map_id X := by
@@ -583,7 +583,7 @@ def liftToBiproducts (F : C ⥤ E) [F.Additive] : Mat_ C ⥤ E where
     simp [biproduct.lift_desc, ← Functor.map_comp]
 
 /-- The image of a matrix object is canonically the biproduct of the images of its summands. -/
-def liftToBiproductsObjIso (F : C ⥤ E) [F.Additive] (X : Mat_ C) :
+@[expose] def liftToBiproductsObjIso (F : C ⥤ E) [F.Additive] (X : Mat_ C) :
     F.liftToBiproducts.obj X ≅ ⨁ fun i ↦ F.obj (X.X i) :=
   Iso.refl _
 
@@ -827,6 +827,49 @@ end CategoryTheory.Functor
 
 namespace CategoryTheory.Mat_
 
+open Limits
+
+universe v u
+
+variable {C D : Type u} [Category.{v} C] [Preadditive C]
+  [Category.{v} D] [Preadditive D] [HasFiniteBiproducts D]
+
+/-- The original matrix lift and the universe-polymorphic biproduct lift are canonically
+isomorphic. Both constructions have the same object and morphism formulas; this named comparison
+lets later structure be transported without specializing the additive functor. -/
+@[expose] def liftComparison (F : C ⥤ D) [F.Additive] : Mat_.lift F ≅ F.liftToBiproducts :=
+  Iso.refl _
+
+/-- On one-term families, the generic comparison recovers the original restriction
+isomorphism. -/
+@[simp]
+theorem liftComparison_restrict (F : C ⥤ D) [F.Additive] :
+    Functor.isoWhiskerLeft (Mat_.embedding C) (liftComparison F) ≪≫
+      F.embeddingLiftToBiproductsIso = Mat_.embeddingLiftIso F := by
+  apply Iso.ext
+  ext X
+  simp only [Functor.comp_obj, Iso.trans_hom, Functor.isoWhiskerLeft_hom,
+    NatTrans.comp_app, Functor.whiskerLeft_app,
+    Functor.embeddingLiftToBiproductsIso_hom_app, embeddingLiftIso_hom_app]
+  apply biproduct.hom_ext'
+  rintro ⟨⟩
+  have h : (PUnit.unit : ((embedding C).obj X).ι) = default := Subsingleton.elim _ _
+  rw [h]
+  let A := fun i : ((embedding C).obj X).ι ↦ F.obj (((embedding C).obj X).X i)
+  -- Both restrictions are maps from the one-term biproduct. Exposing that wrapper reduces the
+  -- comparison to its unique inclusion--projection component.
+  change biproduct.ι A default ≫ 𝟙 _ ≫ 𝟙 _ ≫ biproduct.π A default =
+    biproduct.ι A default ≫ biproduct.desc fun _ ↦ 𝟙 (F.obj X)
+  repeat' erw [Category.id_comp]
+  erw [biproduct.ι_π, biproduct.ι_desc]
+  simp only [↓reduceDIte, eqToHom_refl]
+  change 𝟙 (F.obj X) = 𝟙 (F.obj X)
+  rfl
+
+end CategoryTheory.Mat_
+
+namespace CategoryTheory.Mat_
+
 open Limits Opposite
 
 variable {C : Type*} [Category* C] [Preadditive C]
@@ -959,6 +1002,21 @@ theorem natTransOfEmbedding_app_embedding {F G : Mat_ C ⥤ E} [F.Additive] [G.A
   erw [← Category.assoc (((embedding C).obj X).objIsoBiproductEmbedding F).hom
       (biproduct.π _ default) (α.app X),
     objIsoBiproductEmbedding_hom_π_default X F, Category.id_comp]
+
+universe v' u'
+
+/-- Extending an isomorphism between restrictions and evaluating it on a one-term family
+recovers the original component. -/
+@[simp]
+theorem ext_hom_app_embedding {C' : Type u'} [Category.{v'} C'] [Preadditive C']
+    {E' : Type u'} [Category.{v'} E'] [Preadditive E'] [HasFiniteBiproducts E']
+    {F G : Mat_ C' ⥤ E'} [F.Additive] [G.Additive]
+    (α : embedding C' ⋙ F ≅ embedding C' ⋙ G) (X : C') :
+    (Mat_.ext (F := F) (G := G) α).hom.app ((embedding C').obj X) = α.hom.app X := by
+  rw [ext_hom_app]
+  convert natTransOfEmbedding_app_embedding (E := E') α.hom X using 1
+  simp only [natTransOfEmbedding, additiveObjIsoBiproduct, objIsoBiproductEmbedding]
+  rfl
 
 /-- Extend an isomorphism between restrictions of additive functors to all finite families. -/
 def natIsoOfEmbedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
+public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Mat.Basic
 public import TauCeti.CategoryTheory.Preadditive.Mat.Components
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.WhiskerEquiv
@@ -26,6 +26,7 @@ extension a strong monoidal structure for the Kronecker tensor product of `Mat_ 
 * `CategoryTheory.Functor.liftToBiproducts_ε_comp_π`,
   `CategoryTheory.Functor.liftToBiproducts_μ_comp_π`: its unit and its tensorator, in terms of the
   projections `CategoryTheory.Functor.liftToBiproductsπ` to the summands.
+* `CategoryTheory.Mat_.isMonoidal_ext_hom`: monoidal uniqueness from one-term families.
 * The isomorphism `CategoryTheory.Functor.embeddingLiftToBiproductsIso`, which restricts the
   extension to one-term families, is monoidal.
 -/
@@ -240,3 +241,180 @@ instance : NatTrans.IsMonoidal F.embeddingLiftToBiproductsIso.hom where
     exact h
 
 end CategoryTheory.Functor
+
+/-! ## Monoidal structure on the original matrix lift -/
+
+namespace CategoryTheory.Mat_
+
+universe v u
+
+variable {C E : Type u} [Category.{v} C] [Preadditive C] [MonoidalCategory C]
+  [MonoidalPreadditive C]
+  [Category.{v} E] [Preadditive E] [HasFiniteBiproducts E]
+  [MonoidalCategory E] [MonoidalPreadditive E]
+  (F : C ⥤ E) [F.Additive] [F.Monoidal]
+
+/-- The original matrix lift acquires the strong monoidal structure transported from the
+universe-polymorphic biproduct lift. -/
+instance instMonoidalLift : (Mat_.lift F).Monoidal :=
+  Functor.Monoidal.transport (liftComparison F).symm
+
+/-- The inverse comparison is monoidal by construction of the transported structure. -/
+instance isMonoidal_liftComparison_inv :
+    NatTrans.IsMonoidal (liftComparison F).symm.hom :=
+  Functor.Monoidal.natTransIsMonoidal_of_transport (liftComparison F).symm
+
+/-- The comparison with the biproduct lift is a monoidal natural isomorphism. -/
+instance isMonoidal_liftComparison_hom :
+    NatTrans.IsMonoidal (liftComparison F).hom :=
+  Iso.instIsMonoidalInvFunctor (liftComparison F).symm
+
+/-- The unit comparison of the original matrix lift, on its unique family entry. -/
+@[reassoc]
+theorem lift_ε_comp_π :
+    Functor.LaxMonoidal.ε (Mat_.lift F) ≫ liftπ F (𝟙_ (Mat_ C)) PUnit.unit =
+      Functor.LaxMonoidal.ε F := by
+  simp only [Functor.Monoidal.transport_ε, liftπ, Iso.symm_hom, Category.assoc,
+    Iso.inv_hom_id_app_assoc]
+  rw [Functor.liftToBiproducts_ε_comp_π]
+
+/-- The inverse unit comparison of the original matrix lift. -/
+theorem lift_η_eq_π_comp :
+    Functor.OplaxMonoidal.η (Mat_.lift F) =
+      liftπ F (𝟙_ (Mat_ C)) PUnit.unit ≫ Functor.OplaxMonoidal.η F := by
+  rw [Functor.Monoidal.transport_η, liftπ, Iso.symm_inv, Category.assoc]
+  congr 1
+  apply (cancel_epi (Functor.LaxMonoidal.ε F.liftToBiproducts)).1
+  rw [Functor.Monoidal.ε_η, ← Category.assoc,
+    Functor.liftToBiproducts_ε_comp_π, Functor.Monoidal.ε_η]
+
+/-- Every finite-family entry of the tensor comparison is the original tensorator. -/
+@[reassoc]
+theorem lift_μ_comp_π (M N : Mat_ C) (p : M.ι × N.ι) :
+    Functor.LaxMonoidal.μ (Mat_.lift F) M N ≫ liftπ F (M ⊗ N) p =
+      (liftπ F M p.1 ⊗ₘ liftπ F N p.2) ≫
+        Functor.LaxMonoidal.μ F (M.X p.1) (N.X p.2) := by
+  simp only [Functor.Monoidal.transport_μ, liftπ, Iso.symm_hom, Iso.symm_inv,
+    Category.assoc, Iso.inv_hom_id_app_assoc]
+  rw [Functor.liftToBiproducts_μ_comp_π, ← Category.assoc, tensorHom_comp_tensorHom]
+
+/-- Every finite-family projection of the inverse tensor comparison is the original inverse
+tensorator. -/
+@[reassoc]
+theorem lift_δ_comp_tensor_π (M N : Mat_ C) (p : M.ι × N.ι) :
+    Functor.OplaxMonoidal.δ (Mat_.lift F) M N ≫
+        (liftπ F M p.1 ⊗ₘ liftπ F N p.2) =
+      liftπ F (M ⊗ N) p ≫ Functor.OplaxMonoidal.δ F (M.X p.1) (N.X p.2) := by
+  apply (cancel_mono (Functor.LaxMonoidal.μ F (M.X p.1) (N.X p.2))).1
+  rw [Category.assoc, ← lift_μ_comp_π, ← Category.assoc,
+    Functor.Monoidal.δ_μ, Category.id_comp, Category.assoc, Functor.Monoidal.δ_μ]
+  exact (Category.comp_id _).symm
+
+end CategoryTheory.Mat_
+
+
+/-! ## Monoidal uniqueness from one-term families -/
+
+namespace CategoryTheory.Mat_
+
+universe v₁ v₂ u₁ u₂
+
+variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] [MonoidalCategory C]
+  [MonoidalPreadditive C]
+  {E : Type u₂} [Category.{v₂} E] [Preadditive E]
+  [MonoidalCategory E] [MonoidalPreadditive E]
+  {F G : Mat_ C ⥤ E} [F.Additive] [F.LaxMonoidal] [G.LaxMonoidal]
+
+private def tensorConditionLeft (τ : F ⟶ G) (P : Mat_ C) :
+    F ⋙ (tensoringLeft E).obj (F.obj P) ⟶ (tensoringLeft (Mat_ C)).obj P ⋙ G where
+  app Q := Functor.LaxMonoidal.μ F P Q ≫ τ.app (P ⊗ Q)
+  naturality Q Q' f := by
+    simp only [Functor.comp_map, curriedTensor_obj_map, Category.assoc]
+    rw [Functor.LaxMonoidal.μ_natural_right_assoc, τ.naturality]
+
+private def tensorConditionRight (τ : F ⟶ G) (P : Mat_ C) :
+    F ⋙ (tensoringLeft E).obj (F.obj P) ⟶ (tensoringLeft (Mat_ C)).obj P ⋙ G where
+  app Q := (τ.app P ⊗ₘ τ.app Q) ≫ Functor.LaxMonoidal.μ G P Q
+  naturality Q Q' f := by
+    simp only [Functor.comp_map, curriedTensor_obj_map, Category.assoc]
+    rw [NatTrans.whiskerLeft_app_tensor_app_assoc, Functor.LaxMonoidal.μ_natural_right]
+
+private def tensorConditionLeftFixed (τ : F ⟶ G) (Y : C) :
+    F ⋙ (tensoringRight E).obj (F.obj ((embedding C).obj Y)) ⟶
+      (tensoringRight (Mat_ C)).obj ((embedding C).obj Y) ⋙ G where
+  app P := (tensorConditionLeft τ P).app ((embedding C).obj Y)
+  naturality P P' f := by
+    simp only [tensorConditionLeft, Functor.comp_map, Functor.flip_obj_map,
+      curriedTensor_map_app, Category.assoc]
+    rw [Functor.LaxMonoidal.μ_natural_left_assoc, τ.naturality]
+
+private def tensorConditionRightFixed (τ : F ⟶ G) (Y : C) :
+    F ⋙ (tensoringRight E).obj (F.obj ((embedding C).obj Y)) ⟶
+      (tensoringRight (Mat_ C)).obj ((embedding C).obj Y) ⋙ G where
+  app P := (tensorConditionRight τ P).app ((embedding C).obj Y)
+  naturality P P' f := by
+    simp only [tensorConditionRight, Functor.comp_map, Functor.flip_obj_map,
+      curriedTensor_map_app, Category.assoc]
+    rw [NatTrans.whiskerRight_app_tensor_app_assoc, Functor.LaxMonoidal.μ_natural_left]
+
+private theorem tensor_condition_of_whiskerLeft_embedding (τ : F ⟶ G)
+    [NatTrans.IsMonoidal (Functor.whiskerLeft (embedding C) τ)] (P Q : Mat_ C) :
+    Functor.LaxMonoidal.μ F P Q ≫ τ.app (P ⊗ Q) =
+      (τ.app P ⊗ₘ τ.app Q) ≫ Functor.LaxMonoidal.μ G P Q := by
+  suffices tensorConditionLeft τ P = tensorConditionRight τ P by
+    exact congrArg (fun t ↦ t.app Q) this
+  apply natTrans_ext_on_embedding
+  intro Y
+  suffices tensorConditionLeftFixed τ Y = tensorConditionRightFixed τ Y by
+    exact congrArg (fun t ↦ t.app P) this
+  apply natTrans_ext_on_embedding
+  intro X
+  have h := NatTrans.IsMonoidal.tensor
+    (τ := Functor.whiskerLeft (embedding C) τ) X Y
+  apply (cancel_mono (G.map (embeddingTensorIso X Y).hom)).1
+  dsimp only [tensorConditionLeftFixed, tensorConditionRightFixed, tensorConditionLeft,
+    tensorConditionRight]
+  rw [Category.assoc, ← τ.naturality]
+  simpa [Functor.LaxMonoidal.comp_μ, Category.assoc] using h
+
+/-- A natural transformation between lax monoidal functors on a matrix category is monoidal if
+its restriction to one-term families is monoidal. Only the source functor needs to be additive,
+and the source and target categories may live in independent universes. -/
+theorem isMonoidal_of_whiskerLeft_embedding (τ : F ⟶ G)
+    [Epi (τ.app (𝟙_ (Mat_ C)))]
+    [NatTrans.IsMonoidal (Functor.whiskerLeft (embedding C) τ)] :
+    NatTrans.IsMonoidal τ :=
+  NatTrans.IsMonoidal.of_tensor τ (tensor_condition_of_whiskerLeft_embedding τ)
+
+/-- The universe-polymorphic extension of an isomorphism from one-term families preserves
+monoidality. -/
+instance isMonoidal_natIsoOfEmbedding_hom [G.Additive]
+    (α : embedding C ⋙ F ≅ embedding C ⋙ G) [NatTrans.IsMonoidal α.hom] :
+    NatTrans.IsMonoidal (natIsoOfEmbedding α).hom := by
+  have h : Functor.whiskerLeft (embedding C) (natIsoOfEmbedding α).hom = α.hom := by
+    ext X
+    exact natIsoOfEmbedding_hom_app_embedding α X
+  let _ : NatTrans.IsMonoidal
+      (Functor.whiskerLeft (embedding C) (natIsoOfEmbedding α).hom) := h ▸ inferInstance
+  exact isMonoidal_of_whiskerLeft_embedding (natIsoOfEmbedding α).hom
+
+section SameUniverse
+
+variable {E' : Type u₁} [Category.{v₁} E'] [Preadditive E']
+  [MonoidalCategory E'] [MonoidalPreadditive E']
+  {F' G' : Mat_ C ⥤ E'} [F'.Additive] [F'.LaxMonoidal] [G'.Additive] [G'.LaxMonoidal]
+
+/-- The existing same-universe `Mat_.ext` preserves monoidality. -/
+instance isMonoidal_ext_hom [HasFiniteBiproducts E']
+    (α : embedding C ⋙ F' ≅ embedding C ⋙ G') [NatTrans.IsMonoidal α.hom] :
+    NatTrans.IsMonoidal (ext α).hom := by
+  have h : Functor.whiskerLeft (embedding C) (ext α).hom = α.hom := by
+    ext X
+    exact ext_hom_app_embedding α X
+  let _ : NatTrans.IsMonoidal (Functor.whiskerLeft (embedding C) (ext α).hom) :=
+    h ▸ inferInstance
+  exact isMonoidal_of_whiskerLeft_embedding (ext α).hom
+
+end SameUniverse
+
+end CategoryTheory.Mat_
