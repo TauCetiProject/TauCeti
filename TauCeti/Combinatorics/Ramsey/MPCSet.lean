@@ -46,7 +46,8 @@ their basic API.
 * `TauCeti.mpcRow_smul`, `TauCeti.mpcSet_smul`: scaling the generators by `d` scales each row and
   the whole set by `d`.
 * `TauCeti.mpcRow_cons_zero`, `TauCeti.mpcRow_cons_succ`: the rows of the set with generators
-  `Fin.cons x₀ y`. `TauCeti.mpcRow_last`: the last row is `{c * x (Fin.last m)}`.
+  `Fin.cons x₀ y`. `TauCeti.mem_mpcRow_zero`: the first row for arbitrary generators.
+  `TauCeti.mpcRow_last`: the last row is `{c * x (Fin.last m)}`.
 * `TauCeti.lt_of_mpcSet_pos`: if every element of the `(m, p, c)`-set is positive, then every
   generator is positive and `p * ∑ i ∈ Ioi j, x i < c * x j` for every `j`.
 * `TauCeti.mpcRow_comp_orderEmbedding`, `TauCeti.mpcSet_comp_orderEmbedding`: for an order
@@ -54,7 +55,7 @@ their basic API.
   the generators `x`, so `mpcSet p c (x ∘ e) ⊆ mpcSet p c x`.
 * `TauCeti.finsetSum_mem_mpcRow`: for `p ≥ 1`, every sum of the generators over a nonempty set
   `I` of indices lies in the row `I.min'` of the `(m, p, 1)`-set.
-* `TauCeti.mem_mpcSet_two`: a `(2, p, c)`-set consists of the numbers `c * x 0 + l * x 1` with
+* `TauCeti.mem_mpcSet_fin_two`: a `(2, p, c)`-set consists of the numbers `c * x 0 + l * x 1` with
   `|l| ≤ p` and of `c * x 1`. For `c = 1` it is an arithmetic progression with `2 p + 1` terms
   together with its common difference.
 
@@ -216,6 +217,16 @@ theorem mpcRow_last (x : Fin (m + 1) → ℤ) :
   rw [Set.mem_singleton_iff, Fin.sum_univ_castSucc,
     sum_eq_zero fun i _ ↦ by rw [h0 _ i.castSucc_lt_last, zero_mul], hc, zero_add]
 
+/-- The first row consists of the numbers `c * x 0 + ∑ i, ν i * x i.succ` with `|ν i| ≤ p`. This is
+`mpcRow_cons_zero` for generators that are not given in the form `Fin.cons x₀ y`. -/
+theorem mem_mpcRow_zero {x : Fin (m + 1) → ℤ} {z : ℤ} :
+    z ∈ mpcRow p c x 0 ↔
+      ∃ ν : Fin m → ℤ, (∀ i, |ν i| ≤ p) ∧ z = c * x 0 + ∑ i, ν i * x i.succ := by
+  have hrow := mpcRow_cons_zero (p := p) (c := c) (x 0) (Fin.tail x)
+  rw [Fin.cons_self_tail] at hrow
+  rw [hrow]
+  rfl
+
 /-- If every element of the `(m, p, c)`-set is positive, then every generator `x j` is positive and
 `p * ∑ i ∈ Ioi j, x i < c * x j`. -/
 theorem lt_of_mpcSet_pos {x : Fin m → ℤ} (hx : ∀ z ∈ mpcSet p c x, 0 < z) (j : Fin m) :
@@ -277,30 +288,28 @@ theorem finsetSum_mem_mpcRow (hp : 1 ≤ p) (x : Fin m → ℤ) (I : Finset (Fin
 /-- The first row of a `(2, p, c)`-set consists of the numbers `c * x 0 + l * x 1` with
 `|l| ≤ p`. -/
 @[simp high]
-theorem mem_mpcRow_two_zero {x : Fin 2 → ℤ} {z : ℤ} :
+theorem mem_mpcRow_fin_two_zero {x : Fin 2 → ℤ} {z : ℤ} :
     z ∈ mpcRow p c x 0 ↔ ∃ l : ℤ, |l| ≤ p ∧ z = c * x 0 + l * x 1 := by
-  have hrow := mpcRow_cons_zero (p := p) (c := c) (x 0) (Fin.tail x)
-  rw [Fin.cons_self_tail] at hrow
-  rw [hrow]
-  exact ⟨fun ⟨ν, hν, hz⟩ ↦ ⟨ν 0, hν 0, by simpa [Fin.tail] using hz⟩,
-    fun ⟨l, hl, hz⟩ ↦ ⟨fun _ ↦ l, fun _ ↦ hl, by simpa [Fin.tail] using hz⟩⟩
+  rw [mem_mpcRow_zero]
+  exact ⟨fun ⟨ν, hν, hz⟩ ↦ ⟨ν 0, hν 0, by simpa using hz⟩,
+    fun ⟨l, hl, hz⟩ ↦ ⟨fun _ ↦ l, fun _ ↦ hl, by simpa using hz⟩⟩
 
 /-- The second row of a `(2, p, c)`-set consists of `c * x 1`. -/
 @[simp high]
-theorem mem_mpcRow_two_one {x : Fin 2 → ℤ} {z : ℤ} : z ∈ mpcRow p c x 1 ↔ z = c * x 1 :=
+theorem mem_mpcRow_fin_two_one {x : Fin 2 → ℤ} {z : ℤ} : z ∈ mpcRow p c x 1 ↔ z = c * x 1 :=
   Set.ext_iff.1 (mpcRow_last x) z
 
 /-- A `(2, p, c)`-set consists of the numbers `c * x 0 + l * x 1` with `|l| ≤ p` and of
 `c * x 1`. -/
 @[simp high]
-theorem mem_mpcSet_two {x : Fin 2 → ℤ} {z : ℤ} :
+theorem mem_mpcSet_fin_two {x : Fin 2 → ℤ} {z : ℤ} :
     z ∈ mpcSet p c x ↔ (∃ l : ℤ, |l| ≤ p ∧ z = c * x 0 + l * x 1) ∨ z = c * x 1 := by
-  rw [mem_mpcSet, Fin.exists_fin_two, mem_mpcRow_two_zero, mem_mpcRow_two_one]
+  rw [mem_mpcSet, Fin.exists_fin_two, mem_mpcRow_fin_two_zero, mem_mpcRow_fin_two_one]
 
 /-- Check: the generators `3, 1` give the `(2, 1, 1)`-set `{2, 3, 4, 1}`. -/
 theorem mpcSet_one_one_three_one : mpcSet 1 1 ![3, 1] = {2, 3, 4, 1} := by
   ext z
-  simp only [mem_mpcSet_two, abs_le, Set.mem_insert_iff, Set.mem_singleton_iff, Nat.cast_one,
+  simp only [mem_mpcSet_fin_two, abs_le, Set.mem_insert_iff, Set.mem_singleton_iff, Nat.cast_one,
     Matrix.cons_val_zero, Matrix.cons_val_one, one_mul, mul_one]
   constructor
   · rintro (⟨l, hl, rfl⟩ | rfl) <;> omega

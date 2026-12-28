@@ -304,8 +304,8 @@ theorem mpcRowMonoNumber_one [Nonempty κ] (p c : ℕ) : mpcRowMonoNumber 1 p c 
   · exact mpcRowMonoNumber_succ_zero 0 p κ
   -- Each row of the single generator `1` is `{c}`.
   have hrow (j : Fin 1) (z : ℤ) (hz : z ∈ mpcRow p c (fun _ ↦ (1 : ℤ)) j) : z = c := by
-    obtain ⟨μ, -, hμ, -, rfl⟩ := mem_mpcRow.1 hz
-    rw [Fin.sum_univ_one, mul_one, ← hμ, Fin.fin_one_eq_zero j]
+    obtain rfl : j = Fin.last 0 := Subsingleton.elim _ _
+    rwa [mpcRow_last, Set.mem_singleton_iff, mul_one] at hz
   have hb : IsMPCRowMonoBound 1 p c κ c := isMPCRowMonoBound_iff.2 fun _ ↦
     ⟨fun _ ↦ 1, fun z hz ↦ by
       obtain ⟨j, hj⟩ := mem_mpcSet.1 hz
@@ -321,11 +321,8 @@ theorem mpcRowMonoNumber_one [Nonempty κ] (p c : ℕ) : mpcRowMonoNumber 1 p c 
 private lemma not_isMPCRowMonoBound_of_infinite [Infinite κ] (hp : 1 ≤ p) :
     ¬IsMPCRowMonoBound (m + 2) p c κ n := fun h ↦ by
   obtain ⟨x, hx, hχ⟩ := isMPCRowMonoBound_iff.1 h (Infinite.natEmbedding κ)
-  have hrow := mpcRow_cons_zero (p := p) (c := c) (x 0) (Fin.tail x)
-  rw [Fin.cons_self_tail] at hrow
   have hmem : (c : ℤ) * x 0 + x 1 ∈ mpcRow p c x 0 := by
-    rw [hrow]
-    refine ⟨Pi.single 0 1, fun i ↦ ?_, by simp [Pi.single_apply, ite_mul, Fin.tail]⟩
+    refine mem_mpcRow_zero.2 ⟨Pi.single 0 1, fun i ↦ ?_, by simp [Pi.single_apply, ite_mul]⟩
     rcases eq_or_ne i 0 with rfl | hi
     · simpa using hp
     · simp [hi]
@@ -531,8 +528,8 @@ theorem exists_mono_ap_and_diff [Finite κ] (k : ℕ) (χ : ℕ → κ) :
   obtain ⟨d, hd⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ x 1)
   -- The row `0` contains `a + j d` for `j ≤ k`, and the row `1` contains `d`.
   have hmem (j : ℕ) (hj : j ≤ k) : ((a + j * d : ℕ) : ℤ) ∈ mpcSet k 1 x :=
-    mem_mpcSet_two.2 (.inl ⟨j, by simpa using hj, by simp [ha, hd]⟩)
-  have hdmem : (d : ℤ) ∈ mpcSet k 1 x := mem_mpcSet_two.2 (.inr (by simp [hd]))
+    mem_mpcSet_fin_two.2 (.inl ⟨j, by simpa using hj, by simp [ha, hd]⟩)
+  have hdmem : (d : ℤ) ∈ mpcSet k 1 x := mem_mpcSet_fin_two.2 (.inr (by simp [hd]))
   refine ⟨a, d, by omega, by omega, by exact_mod_cast (hx _ (hmem k le_rfl)).2, fun j hj ↦ ?_⟩
   simpa only [Int.toNat_natCast] using hχ _ hdmem _ (hmem j hj)
 
