@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.RelSeries
 public import TauCeti.Algebra.Lie.CategoryO.HighestWeight
--- Non-public: the finite-dimensionality and the weight cone of a highest weight module, the image
--- of a submodule in a quotient, the generator of a cyclic submodule, and the transport of weight
--- vectors, used only in the proofs.
+-- Non-public: the finite-dimensionality and the weight cone of a highest weight module, the
+-- generator of a cyclic submodule, and the transport of weight vectors, used only in the proofs.
 import TauCeti.Algebra.Lie.HighestWeight.Multiplicity
-import TauCeti.Algebra.Lie.Quotient
 import TauCeti.Algebra.Lie.Submodule.Atom
 import TauCeti.Algebra.Lie.Weights.Basic
 
@@ -84,48 +83,26 @@ theorem highestWeight_induction (hM : IsCategoryO H (borelSubalgebra H b) M)
         P (N ⊔ LieSubmodule.lieSpan K L {v})) :
     P ⊤ := by
   have := hM.wellFoundedGT
-  -- every submodule satisfying `P` leads to `⊤`, by induction from the top
-  suffices h : ∀ N : LieSubmodule K L M, P N → P ⊤ from h ⊥ bot
-  intro N
-  induction N using WellFoundedGT.induction with
-  | ind N ih =>
-  intro hN
-  rcases eq_or_ne N ⊤ with rfl | hNtop
-  · exact hN
+  refine WellFoundedGT.induction_top ⟨⊥, bot⟩ fun N hNtop hN ↦ ?_
   obtain ⟨lam, v, hv⟩ := hM.exists_isHighestWeightVector_mk' hNtop
-  refine ih _ (lt_of_le_of_ne le_sup_left fun h ↦ hv.ne_zero ?_) (step N lam v hv hN)
+  refine ⟨_, lt_of_le_of_ne le_sup_left fun h ↦ hv.ne_zero ?_, step N lam v hv hN⟩
   rw [LieSubmodule.Quotient.mk_eq_zero, h]
   exact Submodule.mem_sup_right (LieSubmodule.subset_lieSpan rfl)
 
 /-- **Every object of `O` has a highest weight filtration** (Humphreys, Corollary 1.2): a chain of
-Lie submodules `0 = F 0 ⊆ F 1 ⊆ ⋯ ⊆ F n = M` with `F (i + 1) = F i + U(L) vᵢ`, where the image of
-`vᵢ` in `M ⧸ F i` is a highest weight vector of weight `lam i`. Each subquotient
-`F (i + 1) ⧸ F i` is therefore a highest weight module of highest weight `lam i`. -/
+Lie submodules `0 = N₀ ⊆ N₁ ⊆ ⋯ ⊆ Nₙ = M` with `Nᵢ₊₁ = Nᵢ + U(L) v`, where the image of `v` in
+`M ⧸ Nᵢ` is a highest weight vector of some weight `lam`. Each subquotient `Nᵢ₊₁ ⧸ Nᵢ` is
+therefore a highest weight module. -/
 theorem exists_highestWeight_filtration (hM : IsCategoryO H (borelSubalgebra H b) M) :
-    ∃ (n : ℕ) (F : Fin (n + 1) → LieSubmodule K L M) (lam : Fin n → Dual K H) (v : Fin n → M),
-      F 0 = ⊥ ∧ F (Fin.last n) = ⊤ ∧ ∀ i : Fin n,
-        IsHighestWeightVector b (lam i) (LieSubmodule.Quotient.mk' (F i.castSucc) (v i)) ∧
-          F i.succ = F i.castSucc ⊔ LieSubmodule.lieSpan K L {v i} := by
-  -- build the chain from `0` up to an arbitrary submodule, appending one step at a time
-  refine hM.highestWeight_induction (P := fun N ↦ ∃ (n : ℕ) (F : Fin (n + 1) → LieSubmodule K L M)
-    (lam : Fin n → Dual K H) (v : Fin n → M), F 0 = ⊥ ∧ F (Fin.last n) = N ∧ ∀ i : Fin n,
-      IsHighestWeightVector b (lam i) (LieSubmodule.Quotient.mk' (F i.castSucc) (v i)) ∧
-        F i.succ = F i.castSucc ⊔ LieSubmodule.lieSpan K L {v i})
-    ⟨0, fun _ ↦ ⊥, Fin.elim0, Fin.elim0, rfl, rfl, fun i ↦ i.elim0⟩ ?_
-  rintro N lam₀ v₀ hv₀ ⟨n, F, lam, v, h0, hlast, hF⟩
-  refine ⟨n + 1, Fin.snoc F (N ⊔ LieSubmodule.lieSpan K L {v₀}), Fin.snoc lam lam₀,
-    Fin.snoc v v₀, ?_, Fin.snoc_last _ _, fun i ↦ ?_⟩
-  · rw [← Fin.castSucc_zero, Fin.snoc_castSucc, h0]
-  -- the snoc'd submodules occur in the types of the quotients, so they are rewritten with `rw`
-  induction i using Fin.lastCases with
-  | last =>
-    rw [Fin.snoc_castSucc (α := fun _ ↦ LieSubmodule K L M), hlast, Fin.succ_last,
-      Fin.snoc_last (α := fun _ ↦ LieSubmodule K L M)]
-    simpa using hv₀
-  | cast i =>
-    rw [Fin.snoc_castSucc (α := fun _ ↦ LieSubmodule K L M), Fin.succ_castSucc,
-      Fin.snoc_castSucc (α := fun _ ↦ LieSubmodule K L M)]
-    simpa using hF i
+    ∃ s : RelSeries {(N₁, N₂) : LieSubmodule K L M × LieSubmodule K L M |
+        ∃ (lam : Dual K H) (v : M),
+          IsHighestWeightVector b lam (LieSubmodule.Quotient.mk' N₁ v) ∧
+            N₂ = N₁ ⊔ LieSubmodule.lieSpan K L {v}},
+      s.head = ⊥ ∧ s.last = ⊤ := by
+  refine hM.highestWeight_induction (P := fun N ↦ ∃ s : RelSeries _, s.head = ⊥ ∧ s.last = N)
+    ⟨.singleton _ ⊥, rfl, rfl⟩ ?_
+  rintro _ lam v hv ⟨s, hs, rfl⟩
+  exact ⟨s.snoc _ ⟨lam, v, hv, rfl⟩, by simpa using hs, by simp⟩
 
 end IsCategoryO
 
@@ -160,11 +137,8 @@ theorem finiteDimensional_weightSpace (hM : IsCategoryO H (borelSubalgebra H b) 
   · refine Submodule.FG.of_le (Submodule.FG.map (T.incl : T →ₗ[K] M ⧸ N)
       (Module.Finite.iff_fg.1 this)) ?_
     rintro _ ⟨x, ⟨hx, hxN⟩, rfl⟩
-    have hxT := LieSubmodule.mem_map_of_mem (f := LieSubmodule.Quotient.mk' N) hxN
-    rw [LieSubmodule.Quotient.map_mk'_sup_left, LieSubmodule.map_lieSpan,
-      Set.image_singleton] at hxT
-    exact (LieSubmodule.toSubmodule_map_weightSpace_incl T chi).ge
-      ⟨map_weightSpace_le ((LieSubmodule.Quotient.mk' N).restrictLie H) chi ⟨x, hx, rfl⟩, hxT⟩
+    have hxT := LieSubmodule.exists_mem_weightSpace_map_mk' hx hxN
+    rwa [LieSubmodule.map_lieSpan, Set.image_singleton] at hxT
   · have := ih chi
     refine Module.Finite.iff_fg.1 (Submodule.finiteDimensional_of_le
       (S₂ := (weightSpace M chi).toSubmodule ⊓ N.toSubmodule) fun x hx ↦ ?_)
@@ -197,16 +171,14 @@ theorem exists_finset_exists_sub_eq_of_weightSpace_ne_bot
     exact ⟨mu, Finset.mem_insert_of_mem hmu, hrest⟩
   -- otherwise `x` gives a nonzero weight vector of weight `chi` in a highest weight module
   set T := LieSubmodule.lieSpan K L {LieSubmodule.Quotient.mk' N v}
-  have hxT := LieSubmodule.mem_map_of_mem (f := LieSubmodule.Quotient.mk' N) hxN
-  rw [LieSubmodule.Quotient.map_mk'_sup_left, LieSubmodule.map_lieSpan,
-    Set.image_singleton] at hxT
-  obtain ⟨y, hy, hyx⟩ := (LieSubmodule.toSubmodule_map_weightSpace_incl T chi).ge
-    ⟨map_weightSpace_le ((LieSubmodule.Quotient.mk' N).restrictLie H) chi ⟨x, hx, rfl⟩, hxT⟩
+  have hxT := LieSubmodule.exists_mem_weightSpace_map_mk' hx hxN
+  rw [LieSubmodule.map_lieSpan, Set.image_singleton] at hxT
+  obtain ⟨y, hy, hyx⟩ := hxT
   have hne : genWeightSpace T chi ≠ ⊥ := by
     intro h
     have h0 := weightSpace_le_genWeightSpace _ chi hy
     rw [h, LieSubmodule.mem_bot] at h0
-    rw [h0, map_zero] at hyx
+    rw [h0, ZeroMemClass.coe_zero] at hyx
     exact hxN' ((LieSubmodule.Quotient.mk_eq_zero N).1 hyx.symm)
   obtain ⟨nu, hnu, heq⟩ :=
     exists_sub_eq_of_genWeightSpace_ne_bot_of_isHighestWeightVector_of_lieSpan_eq_top
