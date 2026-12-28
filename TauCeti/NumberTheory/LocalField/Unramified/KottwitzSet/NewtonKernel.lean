@@ -33,8 +33,8 @@ if `G` is smooth, then every class has a decent representative `b`. If its Newto
 trivial, then so is its cocharacter `l`, and `b σ(b) ⋯ σ^(r-1)(b) = l(π) = 1`.
 
 If `G` is commutative, then `B(G)` is a group, and the Newton kernel is its torsion subgroup. If the
-center of `G` is finite, for instance if `G` is semisimple, then the Newton kernel is the set of
-basic classes.
+center of `G` is finite, for instance if `G` is semisimple, or if `G` has no nontrivial central
+cocharacter over `E`, then the Newton kernel is the set of basic classes.
 
 ## Main definitions
 
@@ -51,7 +51,9 @@ The names are in the namespace `TauCeti.MaxUnramifiedCompletion`.
   Newton morphism.
 * `range_nonabelianH1ToKottwitzSet`: the image of Galois cohomology is the Newton kernel.
 * `range_nonabelianH1ToKottwitzSet_eq_setOf_isBasic`: if the center of `G` is finite, the image is
-  the set of basic classes.
+  the set of basic classes. By
+  `range_nonabelianH1ToKottwitzSet_eq_setOf_isBasic_of_forall_cocharacter` this also holds if every
+  central cocharacter of `G` over `E` is trivial.
 * `KottwitzSet.mem_newtonKernel_iff_isOfFinOrder`: for commutative `G`, the Newton kernel consists
   of the classes of finite order.
 * `KottwitzSet.newtonKernel_generalLinear`: for `G = GL_n` the Newton kernel is the class of `1`.
@@ -135,6 +137,16 @@ theorem coe_nonabelianH1EquivNewtonKernel_apply
 theorem nonabelianH1ToKottwitzSet_nonabelianH1EquivNewtonKernel_symm (x : newtonKernel E H) :
     nonabelianH1ToKottwitzSet E H ((nonabelianH1EquivNewtonKernel E H).symm x) = x := by
   rw [← coe_nonabelianH1EquivNewtonKernel_apply, Equiv.apply_symm_apply]
+
+/-- **If every central cocharacter of the smooth group `G` over `E` is trivial**, for instance if
+`G` is an anisotropic torus, then the image of `H¹(Gal(E^{ur}/E), G(E^{ur}))` in `B(G)` is the set
+of basic classes. -/
+theorem range_nonabelianH1ToKottwitzSet_eq_setOf_isBasic_of_forall_cocharacter
+    (h : ∀ l : H →ₐc[E] LaurentPolynomial E,
+      HopfAlgebra.IsCentralPoint (toConv l.toAlgHom) → l = trivialCocharacter E H) :
+    Set.range (nonabelianH1ToKottwitzSet E H) = {x | x.IsBasic} := by
+  rw [range_nonabelianH1ToKottwitzSet]
+  exact Set.ext fun _ ↦ (isBasic_iff_mem_newtonKernel_of_forall_cocharacter h).symm
 
 /-- **If the center of the smooth group `G` is finite**, for instance if `G` is semisimple, then the
 image of `H¹(Gal(E^{ur}/E), G(E^{ur}))` in `B(G)` is the set of basic classes. -/

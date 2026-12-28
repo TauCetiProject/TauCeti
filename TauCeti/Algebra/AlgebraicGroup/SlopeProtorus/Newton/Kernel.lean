@@ -25,12 +25,14 @@ homomorphism.
 
 The class of `b` is in the Newton kernel exactly when the isocrystals attached to `b` and the
 representations of `G` have only the slope `0`. Such a class is basic, and the converse holds if
-the center of `G` is finite, for instance if `G` is semisimple. If `G` is commutative, then `B(G)`
-is a group, and `x` is in the Newton kernel if `x ^ n` is for some `n ≠ 0`. So all classes of finite
-order are in the Newton kernel.
+the center of `G` is finite, for instance if `G` is semisimple, or if `G` is of finite type and has
+no nontrivial central cocharacter over `E`. If `G` is commutative, then `B(G)` is a group, and `x`
+is in the Newton kernel if `x ^ n` is for some `n ≠ 0`. So all classes of finite order are in the
+Newton kernel.
 
-No finiteness or smoothness of `G` is assumed here. If `G` is smooth, then the Newton kernel is
-the image of `H¹(Gal(E^{ur}/E), G(E^{ur}))`, see
+Smoothness of `G` is not assumed here, and finite type only for the statement on central
+cocharacters. If `G` is smooth, then the Newton kernel is the image of
+`H¹(Gal(E^{ur}/E), G(E^{ur}))`, see
 `TauCeti.MaxUnramifiedCompletion.range_nonabelianH1ToKottwitzSet`.
 
 ## Main definitions
@@ -52,6 +54,8 @@ are in the root namespace for dot notation, are in the namespace
   for every representation.
 * `isBasic_of_mem_newtonKernel`, `isBasic_iff_mem_newtonKernel`: classes in the Newton kernel are
   basic, and conversely if the center of `G` is finite.
+* `isBasic_iff_mem_newtonKernel_of_forall_cocharacter`: for `G` of finite type, the converse holds
+  if every central cocharacter of `G` over `E` is trivial.
 * `one_mem_newtonKernel`, `inv_mem_newtonKernel_iff`, `pow_mem_newtonKernel_iff`,
   `IsOfFinOrder.mem_newtonKernel`: the identity, inverses, powers and classes of finite order, for
   commutative `G`.
@@ -226,22 +230,47 @@ theorem isBasic_of_mem_newtonKernel (hx : x ∈ newtonKernel E H) : x.IsBasic :=
     ← ofConv_toConv (BialgHom.comp _ _), ← BialgHom.convOne_def, BialgHom.toAlgHom_convOne]
   exact HopfAlgebra.isCentralPoint_one
 
-/-- **If the center of `G` is finite, for instance if `G` is semisimple, then the basic classes are
-the classes in the Newton kernel.** A basic class has a central rational Newton representative, and
-a homomorphism from the slope protorus to the finite center is trivial. -/
-theorem isBasic_iff_mem_newtonKernel
-    [Module.Finite E (CommHopfAlgCat.centerCoordinateHopfAlgebra (.of E H))] :
+/-- **If every central homomorphism `D → G` over `E` is trivial, then the basic classes are the
+classes in the Newton kernel**, because a basic class has a central rational Newton
+representative. -/
+theorem isBasic_iff_mem_newtonKernel_of_forall_isCentralPoint
+    (h : ∀ ν : H →ₐc[E] SlopeProtorus.CoordinateRing E,
+      HopfAlgebra.IsCentralPoint (toConv ν.toAlgHom) →
+        ν = (Bialgebra.unitBialgHom E (SlopeProtorus.CoordinateRing E)).comp
+          (Bialgebra.counitBialgHom E H)) :
     x.IsBasic ↔ x ∈ newtonKernel E H := by
   refine ⟨fun hx ↦ ?_, isBasic_of_mem_newtonKernel⟩
   obtain ⟨ν, hν, hc⟩ := isBasic_iff_exists_isNewtonRepresentative_isCentralPoint.1 hx
+  exact mem_newtonKernel_iff_isNewtonRepresentative.2 (h ν hc ▸ hν)
+
+/-- **If `G` is of finite type and every central cocharacter of `G` over `E` is trivial, then the
+basic classes are the classes in the Newton kernel.** For reductive `G` the hypothesis says that the
+center is anisotropic. A positive multiple of a central homomorphism from the slope protorus is a
+central cocharacter. -/
+theorem isBasic_iff_mem_newtonKernel_of_forall_cocharacter [Algebra.FiniteType E H]
+    (h : ∀ l : H →ₐc[E] LaurentPolynomial E,
+      HopfAlgebra.IsCentralPoint (toConv l.toAlgHom) → l = trivialCocharacter E H) :
+    x.IsBasic ↔ x ∈ newtonKernel E H := by
+  refine isBasic_iff_mem_newtonKernel_of_forall_isCentralPoint fun ν hν ↦ ?_
+  obtain ⟨n, hn, l, hl, -⟩ := SlopeProtorus.exists_pos_existsUnique_character_one_comp_eq ν
+  exact (SlopeProtorus.eq_trivialCocharacter_iff_of_character_comp_eq one_ne_zero
+    (Nat.cast_ne_zero.2 hn.ne') hl).1
+      (h l (SlopeProtorus.isCentralPoint_of_character_one_comp_eq hl hν))
+
+/-- **If the center of `G` is finite, for instance if `G` is semisimple, then the basic classes are
+the classes in the Newton kernel**, because every homomorphism from the slope protorus to the finite
+center is trivial. -/
+theorem isBasic_iff_mem_newtonKernel
+    [Module.Finite E (CommHopfAlgCat.centerCoordinateHopfAlgebra (.of E H))] :
+    x.IsBasic ↔ x ∈ newtonKernel E H := by
+  refine isBasic_iff_mem_newtonKernel_of_forall_isCentralPoint fun ν hc ↦ ?_
   have hker := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker (.of E H) _
     (.of E (SlopeProtorus.CoordinateRing E)) _).1
       ((CommHopfAlgCat.mem_centerPointsSubgroup_iff _ _ _).2 hc)
-  rwa [← Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom
+  rw [← Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom
       (CommHopfAlgCat.centerDefiningIdeal (.of E H)).toIdeal ν hker,
     (Bialgebra.Quotient.liftBialgHom _ ν hker).eq_unitBialgHom_comp_counitBialgHom_of_finite,
-    BialgHom.unitBialgHom_comp_counitBialgHom_comp,
-    ← mem_newtonKernel_iff_isNewtonRepresentative] at hν
+    BialgHom.unitBialgHom_comp_counitBialgHom_comp]
 
 end CommRing
 
