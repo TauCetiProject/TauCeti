@@ -120,15 +120,14 @@ with children. -/
 theorem IsGaltonWatson.measure_totalProgeny_eq_zero_of_not_modEq_of_bernoulliMeasure {d : ℕ}
     (h : IsGaltonWatson (bernoulliMeasure d 0 a) Z μ) {k : ℕ} (hk : ¬ k ≡ 1 [MOD d]) :
     μ {ω | totalProgeny (fun n => Z n ω) = k} = 0 := by
-  rcases Nat.eq_zero_or_pos k with rfl | hk0
-  · rw [(isGaltonWatson_iff.1 h).measure_eq (measurableSet_totalProgeny_eq _)]
-    exact markovChainLaw_gwKernel_totalProgeny_eq_zero_of_lt zero_lt_one
-  have hpre : multiplesHom ℕ d ⁻¹' {k - 1} = ∅ := by
-    refine eq_empty_of_forall_notMem fun i hi => hk ((Nat.modEq_iff_dvd' hk0).2 ⟨i, ?_⟩).symm
-    simpa [mul_comm, eq_comm] using hi
-  refine h.measure_totalProgeny_eq_of_convolutionPower_eq hk0 ?_
-  rw [bernoulliMeasure_convolutionPower_multiples, map_apply (measurable_of_countable _)
-    (measurableSet_singleton _), hpre, measure_empty, mul_zero]
+  -- `d` divides both offspring numbers `d` and `0`, hence the span
+  have hd : d ∣ (bernoulliMeasure d 0 a).offspringSpan := dvd_offspringSpan_iff.2 fun i hi => by
+    contrapose hi
+    have hid : d ≠ i := by rintro rfl; exact hi dvd_rfl
+    have hi0 : 0 ≠ i := by rintro rfl; exact hi (dvd_zero d)
+    simp [hid, hi0]
+  by_contra hne
+  exact hk ((h.modEq_offspringSpan_of_measure_totalProgeny_ne_zero hne).of_dvd hd)
 
 /-! ### Binary splitting -/
 

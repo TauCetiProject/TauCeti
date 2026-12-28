@@ -48,6 +48,8 @@ infinite exactly when the process survives, so `P(T = ⊤) = 1 - q` for the exti
   total progeny of a Galton–Watson process, `k P(T = k) = ν^{*k}{k - 1}` for `k ≥ 1`. Its form with
   the factor `k` cancelled is
   `MeasureTheory.Measure.IsGaltonWatson.measure_totalProgeny_eq_of_convolutionPower_eq`.
+* `MeasureTheory.Measure.IsGaltonWatson.modEq_offspringSpan_of_measure_totalProgeny_ne_zero`: a
+  finite total progeny of positive probability is `1` modulo the span of the offspring law.
 * `MeasureTheory.Measure.IsGaltonWatson.measure_totalProgeny_eq_of_poissonMeasure`: Borel's law
   for Poisson offspring.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_totalProgeny_eq_top`: `P(T = ⊤) = 1 - q`.
@@ -284,6 +286,20 @@ theorem IsGaltonWatson.measure_totalProgeny_eq_of_convolutionPower_eq (h : IsGal
   refine (ENNReal.mul_right_inj (Nat.cast_ne_zero.2 (Nat.one_le_iff_ne_zero.1 hk))
     (ENNReal.natCast_ne_top k)).1 ?_
   rw [h.natCast_mul_measure_totalProgeny_eq hk, hx]
+
+/-- **The span condition for the total progeny.** If the total progeny of a Galton–Watson process
+is the finite number `k` with positive probability, then `k ≡ 1` modulo the span of the offspring
+law. For span `0`, that is `ν = δ₀`, this says `k = 1`. -/
+theorem IsGaltonWatson.modEq_offspringSpan_of_measure_totalProgeny_ne_zero
+    (h : IsGaltonWatson ν Z μ) {k : ℕ} (hk : μ {ω | totalProgeny (fun n => Z n ω) = k} ≠ 0) :
+    k ≡ 1 [MOD ν.offspringSpan] := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk0
+  · rw [(isGaltonWatson_iff.1 h).measure_eq (measurableSet_totalProgeny_eq _)] at hk
+    exact absurd (markovChainLaw_gwKernel_totalProgeny_eq_zero_of_lt zero_lt_one) hk
+  have hpow : ν.convolutionPower k {k - 1} ≠ 0 := by
+    rw [← h.natCast_mul_measure_totalProgeny_eq hk0]
+    exact mul_ne_zero (Nat.cast_ne_zero.2 hk0.ne') hk
+  exact ((Nat.modEq_iff_dvd' hk0).2 (offspringSpan_dvd_of_convolutionPower_ne_zero hpow)).symm
 
 /-- **Borel's law.** For a Galton–Watson process with Poisson offspring of mean `c`, the total
 progeny is `k ≥ 1` with probability `e^{-ck} (ck)^{k-1} / k!`. -/
