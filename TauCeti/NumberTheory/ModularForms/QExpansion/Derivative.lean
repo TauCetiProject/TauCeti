@@ -19,11 +19,11 @@ remains independent of the normalized derivative and its modular-form notation.
 
 `TauCeti.serreEuler h k r` is the first-order Serre operator in a cusp coordinate of real
 width `h` and complex exponent shift `r`. `TauCeti.serreEuler_apply` gives its pointwise
-formula, and `TauCeti.serreEuler_one_zero_apply` recovers the ordinary Euler derivative in
-the differential term at width one and shift zero. The comparisons
+formula, and `TauCeti.serreEuler_zero_apply` recovers the ordinary Euler derivative, divided
+by the width, in the differential term at shift zero. At positive width `h`, the comparisons
 `TauCeti.UpperHalfPlane.cuspFunction_serreDerivative` and
-`TauCeti.serreEuler_eventuallyEq_cuspFunction_serreDerivative` identify `serreEuler 1 k 0`
-with the native Serre step in the width-one cusp coordinate, pointwise and as a germ.
+`TauCeti.serreEuler_eventuallyEq_cuspFunction_serreDerivative` identify `serreEuler h k 0`
+with the native Serre step in the width-`h` cusp coordinate, pointwise and as a germ.
 -/
 
 public noncomputable section
@@ -133,49 +133,52 @@ theorem qParam_mul_serreDerivative_eq_serreEuler (h : ℝ) (k r : ℂ)
     (TauCeti.shiftedEulerOp r y (Function.Periodic.qParam h τ) / (h : ℂ) -
         k / 12 * EisensteinSeries.E2 τ * y (Function.Periodic.qParam h τ)) * hshift
 
-/-- At width one and shift zero the differential term is the ordinary Euler derivative. -/
-theorem serreEuler_one_zero_apply (k : ℂ) (e y : ℂ → ℂ) (q : ℂ) :
-    serreEuler 1 k 0 e y q = TauCeti.eulerDeriv y q - k / 12 * e q * y q := by
+/-- At shift zero the differential term is the ordinary Euler derivative divided by the
+width. -/
+theorem serreEuler_zero_apply (h : ℝ) (k : ℂ) (e y : ℂ → ℂ) (q : ℂ) :
+    serreEuler h k 0 e y q = TauCeti.eulerDeriv y q / (h : ℂ) - k / 12 * e q * y q := by
   simp only [serreEuler_apply, TauCeti.shiftedEulerOp_apply, zero_mul, add_zero,
-    Complex.ofReal_one, div_one, TauCeti.eulerDeriv_apply, smul_eq_mul]
+    TauCeti.eulerDeriv_apply, smul_eq_mul]
 
 namespace UpperHalfPlane
 
-/-- A native Serre derivative pulls back to `serreEuler 1 k 0` in the width-one cusp
-coordinate, at a point of the slit unit disc where the logarithmic lift is a point of
-differentiability for `F`. -/
-theorem cuspFunction_serreDerivative (k : ℂ) {F : ℍ → ℂ} {q : ℂ}
+/-- At positive width `h`, a native Serre derivative pulls back to `serreEuler h k 0` in the
+width-`h` cusp coordinate, at a point of the slit unit disc where the logarithmic lift is a point
+of differentiability for `F`. -/
+theorem cuspFunction_serreDerivative {h : ℝ} (hh : 0 < h) (k : ℂ) {F : ℍ → ℂ} {q : ℂ}
     (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) F
-      (UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)))
+      (UpperHalfPlane.ofComplex (Function.Periodic.invQParam h q)))
     (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
-    (UpperHalfPlane.cuspFunction 1) (serreDerivative k F) q = serreEuler 1 k 0
-      (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) ((UpperHalfPlane.cuspFunction 1) F) q :=
+    (UpperHalfPlane.cuspFunction h) (serreDerivative k F) q = serreEuler h k 0
+      (UpperHalfPlane.cuspFunction h EisensteinSeries.E2) ((UpperHalfPlane.cuspFunction h) F) q :=
       by
   have hq0 : q ≠ 0 := slitPlane_ne_zero hq
-  rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0, serreEuler_one_zero_apply,
-    TauCeti.UpperHalfPlane.eulerDeriv_cuspFunction one_pos.le (fun _ ↦ hF) hq hq1,
-    TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0,
-    TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0]
-  simp only [serreDerivative, div_eq_mul_inv, Complex.ofReal_one, one_mul]
+  rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := h) hq0, serreEuler_zero_apply,
+    TauCeti.UpperHalfPlane.eulerDeriv_cuspFunction hh.le (fun _ ↦ hF) hq hq1,
+    TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := h) hq0,
+    TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := h) hq0,
+    mul_div_cancel_left₀ _ (Complex.ofReal_ne_zero.mpr hh.ne')]
+  simp only [serreDerivative, div_eq_mul_inv]
 
 end UpperHalfPlane
 
-/-- Near a point of the slit unit disc, `serreEuler 1 k 0` applied to the width-one cusp function
-of `F` agrees as a germ with the width-one cusp function of `serreDerivative k F` if
-`F ∘ UpperHalfPlane.ofComplex` is analytic at the logarithmic lift. -/
-theorem serreEuler_eventuallyEq_cuspFunction_serreDerivative (k : ℂ) {F : ℍ → ℂ} {q : ℂ}
-    (hF : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (Function.Periodic.invQParam 1 q))
+/-- At positive width `h`, near a point of the slit unit disc, `serreEuler h k 0` applied to the
+width-`h` cusp function of `F` agrees as a germ with the width-`h` cusp function of
+`serreDerivative k F` if `F ∘ UpperHalfPlane.ofComplex` is analytic at the logarithmic lift. -/
+theorem serreEuler_eventuallyEq_cuspFunction_serreDerivative {h : ℝ} (hh : 0 < h) (k : ℂ)
+    {F : ℍ → ℂ} {q : ℂ}
+    (hF : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (Function.Periodic.invQParam h q))
     (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
-    serreEuler 1 k 0 (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
-      ((UpperHalfPlane.cuspFunction 1) F) =ᶠ[𝓝 q]
-      (UpperHalfPlane.cuspFunction 1) (serreDerivative k F) := by
-  have hinv := TauCeti.Periodic.analyticAt_invQParam (h := 1) hq
+    serreEuler h k 0 (UpperHalfPlane.cuspFunction h EisensteinSeries.E2)
+      ((UpperHalfPlane.cuspFunction h) F) =ᶠ[𝓝 q]
+      (UpperHalfPlane.cuspFunction h) (serreDerivative k F) := by
+  have hinv := TauCeti.Periodic.analyticAt_invQParam (h := h) hq
   filter_upwards [hinv.differentiableAt.continuousAt.tendsto.eventually
       hF.eventually_analyticAt, isOpen_slitPlane.mem_nhds hq,
     continuous_norm.continuousAt.eventually_lt continuousAt_const hq1]
     with z hFz hz hz1
-  exact (TauCeti.UpperHalfPlane.cuspFunction_serreDerivative k
-    ((TauCeti.UpperHalfPlane.mdifferentiableAt_ofComplex_invQParam_iff one_pos
+  exact (TauCeti.UpperHalfPlane.cuspFunction_serreDerivative hh k
+    ((TauCeti.UpperHalfPlane.mdifferentiableAt_ofComplex_invQParam_iff hh
       (slitPlane_ne_zero hz) (by simpa using hz1)).mpr hFz.differentiableAt)
     hz (by simpa using hz1)).symm
 

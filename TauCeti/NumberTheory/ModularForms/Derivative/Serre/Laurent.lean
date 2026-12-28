@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Derivative.LogarithmicCoefficients
 public import TauCeti.NumberTheory.ModularForms.QExpansion.ShiftedLaurent
-public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.QExpansion
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Shifted Laurent coefficients of the Serre derivative
@@ -105,21 +105,6 @@ theorem finite_setOf_serreLaurentCoeff_ne_zero_and_add_re_neg (h : ℕ+) (k r : 
   · rw [Int.lt_ceil]
     linarith [hn.2]
 
-private def tailIndex (n₀ : ℤ) (j : ℕ) : ℤ := n₀ + j
-
-private theorem tailIndex_injective (n₀ : ℤ) : Function.Injective (tailIndex n₀) := by
-  intro j l hj
-  dsimp [tailIndex] at hj
-  omega
-
-private theorem mem_range_tailIndex {n₀ n : ℤ} :
-    n ∈ Set.range (tailIndex n₀) ↔ n₀ ≤ n := by
-  constructor
-  · rintro ⟨j, rfl⟩
-    simp [tailIndex]
-  · intro hn
-    exact ⟨(n - n₀).toNat, by dsimp [tailIndex]; omega⟩
-
 /-- At the sole coordinate, a diagonal logarithmic mode is the scalar shifted mode. -/
 private theorem logarithmicMode_unit (h : ℕ+) (r : ℂ) (n : ℤ) (v : Unit → ℂ) (z : ℂ) :
     logarithmicMode (h : ℕ) (Matrix.diagonal fun _ : Unit ↦ r) n v z () =
@@ -142,21 +127,21 @@ private theorem logarithmicSeries_unit (h : ℕ+) (r : ℂ) (n₀ : ℤ) (a : �
     (ha : ∀ n, n₀ ≤ n → a₀ n () = a n) (z : ℂ) :
     logarithmicSeries (h : ℕ) (Matrix.diagonal fun _ : Unit ↦ r) a₀ z () =
       shiftedLaurentSum (h : ℝ) r n₀ a z := by
-  rw [logarithmicSeries_apply, shiftedLaurentSum_apply]
-  let mode (n : ℤ) := logarithmicMode (h : ℕ) (Matrix.diagonal fun _ : Unit ↦ r) n (a₀ n) z
-  change ContinuousLinearEquiv.funUnique Unit ℂ ℂ (∑' n, mode n) = _
-  rw [ContinuousLinearEquiv.map_tsum]
-  change (∑' n, logarithmicMode (h : ℕ) (Matrix.diagonal fun _ : Unit ↦ r) n (a₀ n) z ()) = _
-  rw [← (tailIndex_injective n₀).tsum_eq]
-  · refine tsum_congr fun j ↦ ?_
-    have hj : n₀ ≤ tailIndex n₀ j := mem_range_tailIndex.mp ⟨j, rfl⟩
-    rw [logarithmicMode_unit, shiftedLaurentTerm_def, shiftedLaurentMode_apply,
-      shiftedLaurentMode_apply, ha _ hj]
-    rfl
-  · intro n hn
-    by_contra h
-    have ha' := ha₀ n (lt_of_not_ge (fun hn' ↦ h (mem_range_tailIndex.mpr hn')))
-    simp [ha'] at hn
+  -- Evaluation at the sole coordinate is a continuous linear equivalence, so it commutes with
+  -- `tsum` without a summability hypothesis.
+  have heval : (∑' n, logarithmicMode (h : ℕ) (Matrix.diagonal fun _ : Unit ↦ r) n (a₀ n) z) () =
+      ∑' n, logarithmicMode (h : ℕ) (Matrix.diagonal fun _ : Unit ↦ r) n (a₀ n) z () := by
+    simpa only [ContinuousLinearEquiv.coe_funUnique, Function.eval, PUnit.default_eq_unit] using
+      (ContinuousLinearEquiv.funUnique Unit ℂ ℂ).map_tsum
+        (f := fun n ↦ logarithmicMode (h : ℕ) (Matrix.diagonal fun _ : Unit ↦ r) n (a₀ n) z)
+  rw [logarithmicSeries_apply, shiftedLaurentSum_apply, heval]
+  refine tsum_eq_tsum_of_hasSum_iff_hasSum fun {s} ↦ ?_
+  rw [hasSum_int_iff_natCast_sub (k := -n₀)
+      (f := fun n ↦ logarithmicMode (h : ℕ) (Matrix.diagonal fun _ : Unit ↦ r) n (a₀ n) z ())
+      fun j hj ↦ by rw [ha₀ j (by omega), logarithmicMode_zero, Pi.zero_apply]]
+  refine Iff.of_eq (congrArg (HasSum · s) (funext fun j ↦ ?_))
+  rw [show (j : ℤ) - -n₀ = n₀ + j by ring, logarithmicMode_unit, shiftedLaurentTerm_def,
+    shiftedLaurentMode_apply, shiftedLaurentMode_apply, ha _ (by omega)]
 
 /-- A uniform summable majorant for the input tail on a neighborhood of `τ` gives the
 shifted Laurent expansion of the native Serre derivative at `τ`. -/
@@ -167,25 +152,27 @@ theorem hasSum_shiftedLaurentTerm_serreLaurentCoeff (h : ℕ+) (k r : ℂ) (n₀
     HasSum (fun t ↦ shiftedLaurentTerm (h : ℝ) r n₀ (serreLaurentCoeff h k r n₀ a) t τ)
       (Derivative.serreDerivative k (shiftedLaurentFunction (h : ℝ) r n₀ a) τ) := by
   let a₀ (n : ℤ) : Unit → ℂ := if n₀ ≤ n then fun _ ↦ a n else 0
-  let u₀ := Function.extend (tailIndex n₀) u (fun _ ↦ 0)
+  let u₀ (n : ℤ) : ℝ := if n₀ ≤ n then u (n - n₀).toNat else 0
   let A := Matrix.diagonal fun _ : Unit ↦ r
   have ha₀ (n : ℤ) (hn : n < n₀) : a₀ n = 0 := ite_eq_right (not_le_of_gt hn)
   have ha (n : ℤ) (hn : n₀ ≤ n) : a₀ n () = a n := by simp [a₀, hn]
-  have hu₀ : Summable u₀ := (summable_extend_zero (tailIndex_injective n₀)).mpr hu
+  have hu₀ : Summable u₀ :=
+    ((hasSum_int_iff_natCast_sub (k := -n₀) (f := u₀) fun j hj ↦ ite_eq_right (by omega)).mpr
+      (hu.hasSum.congr_fun fun j ↦
+        (ite_eq_left (by omega)).trans (congrArg u (by omega)))).summable
   have hbound (n : ℤ) (z : ℂ) (hz : z ∈ U) :
       ‖logarithmicMode (h : ℕ) A n (a₀ n) z‖ ≤ u₀ n := by
     by_cases hn : n₀ ≤ n
-    · obtain ⟨j, rfl⟩ := mem_range_tailIndex.mpr hn
-      rw [show u₀ (tailIndex n₀ j) = u j from (tailIndex_injective n₀).extend_apply u (fun _ ↦ 0) j]
+    · obtain ⟨j, rfl⟩ : ∃ j : ℕ, n = n₀ + j := ⟨(n - n₀).toNat, by omega⟩
+      rw [show u₀ (n₀ + j) = u j from (ite_eq_left hn).trans (congrArg u (by omega))]
       have hm := hFmaj j z hz
       apply (pi_norm_le_iff_of_nonneg ((norm_nonneg _).trans hm)).mpr
       intro i
       cases i
-      rw [logarithmicMode_unit, shiftedLaurentMode_apply, ha _ (by simp [tailIndex])]
-      simpa [shiftedLaurentTerm_def, shiftedLaurentMode_apply, tailIndex] using hm
+      rw [logarithmicMode_unit, shiftedLaurentMode_apply, ha _ hn]
+      simpa [shiftedLaurentTerm_def, shiftedLaurentMode_apply] using hm
     · rw [ha₀ n (lt_of_not_ge hn), logarithmicMode_zero, norm_zero]
-      rw [show u₀ n = 0 from Function.extend_apply' (f := tailIndex n₀) u (fun _ ↦ 0) n
-        (fun hmem ↦ hn (mem_range_tailIndex.mp hmem))]
+      exact (ite_eq_right hn).ge
   have hs := hasSum_serreCoefficient_logarithmicMode hU k (h : ℕ) A n₀ a₀ u₀ hu₀
     hbound ha₀ τ hτ h.pos
   have hfun : (fun t : ℍ ↦ logarithmicSeries (h : ℕ) A a₀ (t : ℂ) ()) =
@@ -195,20 +182,19 @@ theorem hasSum_shiftedLaurentTerm_serreLaurentCoeff (h : ℕ+) (k r : ℂ) (n₀
     exact logarithmicSeries_unit h r n₀ a a₀ ha₀ ha t
   have hscalar := Pi.hasSum.mp hs ()
   rw [componentwiseSerreDerivative_apply, hfun] at hscalar
-  have htail := ((tailIndex_injective n₀).hasSum_iff (f := fun n ↦
+  have htail := (hasSum_int_iff_natCast_sub (k := -n₀) (f := fun n ↦
       logarithmicMode (h : ℕ) A n (serreCoefficient (h : ℕ) A k n₀ n a₀) (τ : ℂ) ())
-      (fun n hn ↦ by
-        rw [serreCoefficient_eq_zero_of_lt _ _ _ _ _ _ ha₀
-          (lt_of_not_ge (fun hle ↦ hn (mem_range_tailIndex.mpr hle)))]
-        simp)).mpr hscalar
+      fun n hn ↦ by
+        rw [serreCoefficient_eq_zero_of_lt _ _ _ _ _ _ ha₀ (by omega), logarithmicMode_zero,
+          Pi.zero_apply]).mp hscalar
   refine htail.congr_fun fun j ↦ ?_
-  have hn : n₀ ≤ tailIndex n₀ j := mem_range_tailIndex.mp ⟨j, rfl⟩
-  have hc : serreLaurentCoeff h k r n₀ a (tailIndex n₀ j) =
-      serreCoefficient (h : ℕ) A k n₀ (tailIndex n₀ j) a₀ () := by
-    rw [← serreLaurentCoeff_congr_above h k r n₀ (tailIndex n₀ j) (fun n ↦ a₀ n ()) a ha hn]
+  have hn : n₀ ≤ n₀ + j := by omega
+  have hc : serreLaurentCoeff h k r n₀ a (n₀ + j) =
+      serreCoefficient (h : ℕ) A k n₀ (n₀ + j) a₀ () := by
+    rw [← serreLaurentCoeff_congr_above h k r n₀ (n₀ + j) (fun n ↦ a₀ n ()) a ha hn]
     unfold serreLaurentCoeff
     congr 1
-  rw [Function.comp_apply, logarithmicMode_unit, shiftedLaurentTerm_def,
+  rw [show (j : ℤ) - -n₀ = n₀ + j by ring, logarithmicMode_unit, shiftedLaurentTerm_def,
     shiftedLaurentMode_apply, shiftedLaurentMode_apply]
   exact congrArg (· * _) hc
 

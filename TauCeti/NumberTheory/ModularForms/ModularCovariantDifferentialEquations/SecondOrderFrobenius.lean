@@ -71,7 +71,8 @@ theorem secondOrderSerreEuler_cuspFunction (k : ℂ) {B₁ B₀ F : ℍ → ℂ}
     filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz] with w hw
     simp only [Function.comp_apply, serreDerivative, normalizedDerivOfComplex,
       UpperHalfPlane.ofComplex_apply_of_im_pos hw]
-  have hinner := TauCeti.serreEuler_eventuallyEq_cuspFunction_serreDerivative k hF hq hq1
+  have hinner := TauCeti.serreEuler_eventuallyEq_cuspFunction_serreDerivative one_pos k hF hq
+    hq1
   have htheta : TauCeti.eulerDeriv
       (serreEuler 1 k 0 (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
         ((UpperHalfPlane.cuspFunction 1) F)) q =
@@ -92,7 +93,8 @@ theorem secondOrderSerreEuler_cuspFunction (k : ℂ) {B₁ B₀ F : ℍ → ℂ}
   have hDF : (UpperHalfPlane.cuspFunction 1) (serreDerivative k F) q =
       serreDerivative k F (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) :=
     TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0 _
-  rw [secondOrderSerreEuler, TauCeti.serreEuler_one_zero_apply, htheta, hinner.self_of_nhds,
+  rw [secondOrderSerreEuler, TauCeti.serreEuler_zero_apply, Complex.ofReal_one, div_one, htheta,
+    hinner.self_of_nhds,
     TauCeti.UpperHalfPlane.eulerDeriv_cuspFunction one_pos.le
       (fun _ ↦ (TauCeti.UpperHalfPlane.mdifferentiableAt_ofComplex_invQParam_iff
         one_pos hq0 hq1).mpr hserre.differentiableAt)
@@ -122,12 +124,12 @@ theorem secondOrderSerreEuler_eq (k : ℂ) {e b₁ b₀ y : ℂ → ℂ} {q : �
       k / 12 * (deriv e q * y q + e q * deriv y q) := by
     rw [show serreEuler 1 k 0 e y = fun z ↦
       TauCeti.eulerDeriv y z - k / 12 * e z * y z from
-        funext (fun z ↦ TauCeti.serreEuler_one_zero_apply k e y z)]
+        funext (fun z ↦ by rw [TauCeti.serreEuler_zero_apply, Complex.ofReal_one, div_one])]
     simpa only [Pi.sub_def, Pi.mul_def, mul_add, mul_assoc] using
       (hθy.hasDerivAt.sub
         ((he.hasDerivAt.const_mul (k / 12)).mul hy.hasDerivAt)).deriv
-  rw [secondOrderSerreEuler, TauCeti.serreEuler_one_zero_apply, TauCeti.serreEuler_one_zero_apply,
-    TauCeti.eulerDeriv_apply, smul_eq_mul, hserre]
+  rw [secondOrderSerreEuler, TauCeti.serreEuler_zero_apply, TauCeti.serreEuler_zero_apply,
+    Complex.ofReal_one, div_one, div_one, TauCeti.eulerDeriv_apply, smul_eq_mul, hserre]
   simp only [TauCeti.eulerDeriv_apply, smul_eq_mul, secondOrderFirstCoeff, secondOrderZeroCoeff]
   ring
 
