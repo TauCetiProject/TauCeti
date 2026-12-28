@@ -339,17 +339,10 @@ private theorem single_mem_curveSpan (hlam : Majorizes lam μ) (hij : i ≠ j) {
           ← map_transvectionUnit, map_smul_mem_schubertLatticeSubfunctor_iff]
         exact diagPoint_mem hlam A
       · have hr : robinHood lam i j (m : ℤ) = robinHood lam j i s ∘ Equiv.swap i j := by
-          rw [← hm']
-          ext l
-          rcases eq_or_ne l i with rfl | hli
-          · simp only [robinHood_apply_left _ hij, Function.comp_apply, Equiv.swap_apply_left,
-              robinHood_apply_left _ hij.symm]
-            omega
-          · rcases eq_or_ne l j with rfl | hlj
-            · simp only [robinHood_apply_right _ hij, Function.comp_apply, Equiv.swap_apply_right,
-                robinHood_apply_right _ hij.symm]
-              omega
-            · simp [hli, hlj, Equiv.swap_apply_of_ne_of_ne]
+          rw [robinHood_eq_robinHood_sub_comp_swap, hms]
+          congr 1
+          simp only [robinHood_def, Pi.single_neg]
+          abel
         have := latticeRootCurve_app_mem_schubertLatticeSubfunctor (R := k) (lam := lam) (μ := μ) 1
           hij (m := m) (by omega)
           (by rw [hr, majorizes_comp_perm_left_iff]; exact hs.resolve_left hs0.not_ge) a
