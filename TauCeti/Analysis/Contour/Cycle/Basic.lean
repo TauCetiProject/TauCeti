@@ -58,6 +58,8 @@ contribution to every additive invariant.
   vector.
 * `TauCeti.Contour.Cycle.norm_integral_le_of_norm_le_const`: a bound for the integrand on the
   trace, times the length of the cycle, bounds the integral.
+* `TauCeti.Contour.Cycle.exists_weightedIntegral`: integrating against a continuous weight
+  gives a bounded linear map on continuous functions on the trace.
 * `TauCeti.Contour.Cycle.windingNumber` — the additive extension of the winding number.
 * `TauCeti.Contour.Cycle.IsIn` and `TauCeti.Contour.Cycle.IsNullHomologous` — the cycle-level
   domain and null-homology predicates.
@@ -520,6 +522,48 @@ theorem norm_integral_le_of_norm_le_const {E : Type*} [NormedAddCommGroup E] [No
   exact mul_le_mul_of_nonneg_left
     (γ.intervalIntegrable_deriv.norm_intervalIntegral_deriv_smul_le
       fun z ⟨t, ht, htz⟩ ↦ hM z (mem_trace_iff.mpr ⟨γ, hγ, t, ht, htz⟩)) (abs_nonneg _)
+
+/-- Integration against a continuous weight is bounded for the uniform norm on the trace. -/
+theorem exists_weightedIntegral {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {Γ : Cycle} {f : ℂ → ℂ}
+    (hf : ContinuousOn f (Cycle.trace Γ)) :
+    ∃ T : C(Cycle.trace Γ, E) →L[ℂ] E, ∀ (g : ℂ → E) (G : C(Cycle.trace Γ, E)),
+      (∀ z : Cycle.trace Γ, G z = g z) → T G = Cycle.integral (fun z => f z • g z) Γ := by
+  classical
+  let := isCompact_iff_compactSpace.mp (Cycle.isCompact_trace Γ)
+  let ext (G : C(Cycle.trace Γ, E)) (z : ℂ) :=
+    if hz : z ∈ Cycle.trace Γ then G ⟨z, hz⟩ else 0
+  have he (G : C(Cycle.trace Γ, E)) (z : ℂ) (hz : z ∈ Cycle.trace Γ) :
+      ext G z = G ⟨z, hz⟩ := dite_eq_left hz
+  have hc (G : C(Cycle.trace Γ, E)) : ContinuousOn (fun z => f z • ext G z) (Cycle.trace Γ) := by
+    apply hf.smul
+    rw [continuousOn_iff_continuous_domRestrict]
+    exact G.continuous.congr (fun z => (he G z z.property).symm)
+  let T : C(Cycle.trace Γ, E) →ₗ[ℂ] E :=
+    { toFun := fun G => Cycle.integral (fun z => f z • ext G z) Γ
+      map_add' := by
+        intro G H
+        rw [← Cycle.integral_add (hc G) (hc H)]
+        exact Cycle.integral_congr fun z hz => by simp only [he _ z hz, _root_.add_apply,
+          smul_add]
+      map_smul' := by
+        intro c G
+        rw [RingHom.id_apply, ← Cycle.integral_smul]
+        exact Cycle.integral_congr fun z hz => by
+          simp only [he _ z hz, _root_.smul_apply, smul_comm (f z) c] }
+  obtain ⟨K, hK⟩ := (Cycle.isCompact_trace Γ).exists_bound_of_continuousOn hf
+  obtain ⟨B, hB⟩ : ∃ B : ℝ, ∀ (g : ℂ → E) (M : ℝ), (∀ z ∈ Cycle.trace Γ, ‖g z‖ ≤ M) →
+      ‖Cycle.integral g Γ‖ ≤ B * M :=
+    ⟨_, fun _ _ h => Cycle.norm_integral_le_of_norm_le_const h⟩
+  have hb (G : C(Cycle.trace Γ, E)) : ‖T G‖ ≤ B * K * ‖G‖ := by
+    rw [mul_assoc]
+    refine hB (fun z => f z • ext G z) _ fun z hz => ?_
+    rw [he G z hz, norm_smul]
+    exact mul_le_mul (hK z hz) (G.norm_coe_le_norm _) (norm_nonneg _)
+      ((norm_nonneg _).trans (hK z hz))
+  refine ⟨T.mkContinuous _ hb, fun g G hg => ?_⟩
+  exact Cycle.integral_congr (f := fun z => f z • ext G z) fun z hz =>
+    congrArg (f z • ·) ((he G z hz).trans (hg ⟨z, hz⟩))
 
 /-- The winding number of a cycle, obtained by additively extending the generalized winding number
 of its generators. Off the trace of the cycle each generator's principal value is an ordinary

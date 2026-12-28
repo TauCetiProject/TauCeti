@@ -5,20 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import TauCeti.LinearAlgebra.Matrix.Block.Spectrum
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Algebra.Algebra.Resolvent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 
 /-!
-# Inverses and resolvents of block diagonal matrices
+# Inverses and resolvents of block matrices
 
 The inverse of a block diagonal matrix with invertible blocks is block diagonal with the inverse
 blocks. Consequently the resolvent of a matrix that is block diagonal after a change of basis is
 computed block by block.
 
+For a block upper triangular matrix with equal diagonal blocks `A` and upper right block
+`H`, the upper right block of its resolvent is `R H R`, where `R` is the resolvent of `A`.
+
 ## Main results
 
+* `Matrix.resolvent_fromBlocks_zero₂₁_self`: the block formula, including spectral points.
 * `Matrix.inv_blockDiagonal'`: the inverse of a block diagonal matrix with invertible blocks.
 * `TauCeti.inv_smul_one_sub_conj_reindex_blockDiagonal'`: the resolvent of a matrix in block
   diagonal form after a change of basis.
@@ -37,6 +42,15 @@ theorem Matrix.inv_blockDiagonal' [Fintype ι] {M : ∀ k, Matrix (m k) (m k) K}
     (hM : ∀ k, IsUnit (M k)) : (blockDiagonal' M)⁻¹ = blockDiagonal' fun k ↦ (M k)⁻¹ := by
   simpa only [coe_units_inv, TauCeti.coe_blockDiagonal'GL, IsUnit.unit_spec] using
     TauCeti.coe_blockDiagonal'GL_inv fun k ↦ (hM k).unit
+
+/-- With equal diagonal blocks, the upper right block of the resolvent inserts `H` between
+two copies of the diagonal resolvent. On the spectrum both resolvents are zero. -/
+theorem Matrix.resolvent_fromBlocks_zero₂₁_self {R : Type*} [CommSemiring R] [Algebra R K]
+    (A H : Matrix n n K) (z : R) :
+    resolvent (fromBlocks A H 0 A) z =
+      fromBlocks (resolvent A z) (resolvent A z * H * resolvent A z) 0 (resolvent A z) := by
+  simp only [resolvent, ← nonsing_inv_eq_ringInverse, algebraMap_sub_fromBlocks_zero₂₁]
+  rw [inv_fromBlocks_zero₂₁_of_isUnit_iff _ _ _ Iff.rfl, Matrix.mul_neg, Matrix.neg_mul, neg_neg]
 
 namespace TauCeti
 
