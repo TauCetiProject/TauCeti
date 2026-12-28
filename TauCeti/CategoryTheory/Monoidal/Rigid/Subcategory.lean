@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Rigid.OfEquivalence
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
+import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!
 # Duality in full monoidal subcategories
@@ -96,24 +97,20 @@ on underlying morphisms. -/
 @[simp] theorem rightMate_hom {X X' Y Y' : P.FullSubcategory}
     [pX : ExactPairing X.obj X'.obj] [pY : ExactPairing Y.obj Y'.obj] (f : X ⟶ Y) :
     (ExactPairing.rightMate (exactPairingFullSubcategory X X')
-      (exactPairingFullSubcategory Y Y') f).hom = ExactPairing.rightMate pX pY f.hom := by
-  apply ExactPairing.rightHom_ext (X := X.obj)
-  rw [ExactPairing.rightMate_comp_evaluation]
-  have h := congrArg (fun u ↦ u.hom) (ExactPairing.rightMate_comp_evaluation
-    (exactPairingFullSubcategory X X') (exactPairingFullSubcategory Y Y') f)
-  simpa only [FullSubcategory.comp_hom, whiskerRight_def, whiskerLeft_def, homMk_hom,
-    exactPairingFullSubcategory_evaluation_hom] using h
+      (exactPairingFullSubcategory Y Y') f).hom = ExactPairing.rightMate pX pY f.hom :=
+  P.ι.map_rightMate_of_evaluation (𝟙 _) (exactPairingFullSubcategory X X')
+    (exactPairingFullSubcategory Y Y') pX pY
+    (by simp) (by simp) f
 
 /-- Taking the left mate for two restricted exact pairings gives the ambient left mate
 on underlying morphisms. -/
 @[simp] theorem leftMate_hom {X X' Y Y' : P.FullSubcategory}
     [pX : ExactPairing X'.obj X.obj] [pY : ExactPairing Y'.obj Y.obj] (f : X ⟶ Y) :
     (ExactPairing.leftMate (exactPairingFullSubcategory X' X)
-      (exactPairingFullSubcategory Y' Y) f).hom = ExactPairing.leftMate pX pY f.hom := by
-  have h := rightMate_hom (X' := Y) (Y' := X) (ExactPairing.leftMate
-    (exactPairingFullSubcategory X' X) (exactPairingFullSubcategory Y' Y) f)
-  rw [ExactPairing.rightMate_leftMate] at h
-  rw [h, ExactPairing.leftMate_rightMate]
+      (exactPairingFullSubcategory Y' Y) f).hom = ExactPairing.leftMate pX pY f.hom :=
+  P.ι.map_leftMate_of_evaluation (𝟙 _) (exactPairingFullSubcategory X' X)
+    (exactPairingFullSubcategory Y' Y) pX pY
+    (by simp) (by simp) f
 
 variable (P)
 
