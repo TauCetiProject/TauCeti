@@ -26,7 +26,7 @@ between unit-radius restricted series
 (`TauCeti.MvPowerSeries.isCompletelyContinuous_restrictedWeightedSubstCLM`). Without the larger
 radius this fails: the identity is a weighted substitution.
 
-Over ultrametric Tate scalars with `‖1‖ = 1`, it suffices that the coefficients of each
+Over ultrametric Tate scalars, it suffices that the coefficients of each
 substituted series at `t` have norm at most `∏ⱼ sⱼ ^ tⱼ` for rates `0 ≤ sⱼ < 1`.
 The weight can be any series restricted at unit radius. The resulting
 operator is compact in the sense of modules with property (Pr)
@@ -134,13 +134,13 @@ end RowCompact
 
 section CoefficientBounds
 
-variable [NormOneClass R] [Finite τ]
+variable [Finite τ]
   (h : Fin k → IsRestricted.subring (R := R) fun _ : τ ↦ (1 : ℝ)) (hh : ∀ i, ‖h i‖ ≤ 1)
   {s : τ → ℝ}
 
 /-- Substitution by series with geometric coefficient bounds is row compact on coefficient
 families. The constant terms may have norm one, and a rate of zero is allowed. -/
-theorem isRowCompact_weightedSubstCLM_one_of_norm_coeff_le
+theorem isRowCompact_weightedSubstCLM_one_of_norm_coeff_le [NormOneClass R]
     [DecidableEq (WithDiscreteTopology (Fin k →₀ ℕ))]
     (hs : ∀ j, s j ∈ Set.Ico 0 1)
     (hb : ∀ i t, ‖coeff t (h i : MvPowerSeries τ R)‖ ≤ t.prod (s · ^ ·)) :

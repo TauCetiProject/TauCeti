@@ -42,7 +42,7 @@ open MvPowerSeries MulOpposite TauCeti.Matrix
 
 namespace TauCeti.MvPowerSeries.RestrictedAutomorphyFactor
 
-variable {R : Type*} [NormedCommRing R] [NormOneClass R] [IsUltrametricDist R]
+variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R]
   [CompleteSpace R] [TauCeti.NormedRing.IsTate R] {k : ℕ}
 
 /-- A slash operator with Möbius substitutions is compact when the determinant in every
@@ -76,16 +76,19 @@ theorem isPrCompact_slash_of_norm_det_lt_one {γ : sigma0Submonoid I hI}
       (σ i) (hσ i) (hσI i) γ.property) fun i ↦ ?_
   simpa only [RingHom.map_det] using hdet i
 
-/-- A single chart with centre in the unit polydisc and strictly contracting scale acts
-compactly. Only the values of the coordinate maps at the centre and scale are needed. -/
+/-- A chart with strictly contracting scale acts compactly. Its centre lies in the unit
+polydisc because it is the constant term of the bounded substitution. -/
 theorem isPrCompact_slash_sigma0Chart {π x : O}
     (hsubst : ∀ i, A.subst (sigma0Chart π x) i =
       moebius i ((σ i).mapMatrix (!![π, x; 0, 1] : Matrix (Fin 2) (Fin 2) O)))
-    (hx : ∀ i, ‖σ i x‖ ≤ 1) (hlt : ∀ i, ‖σ i π‖ < 1) :
+    (hlt : ∀ i, ‖σ i π‖ < 1) :
     (A.slash (op (sigma0Chart π x))).IsPrCompact := by
   refine A.isPrCompact_slash_of_moebius hsubst (fun i ↦ ?_) (fun i ↦ ?_)
-  · rw [mem_moebiusSubmonoid_iff_of_eq_one (by simp)]
-    simp [(hlt i).le, hx i]
+  · have hx := (norm_constantCoeff_le _).trans (A.norm_subst_le (sigma0Chart π x) i)
+    rw [hsubst, moebius_eq_moebiusNum_of_eq_zero_of_eq_one i (by simp) (by simp),
+      ← coeff_zero_eq_constantCoeff_apply, coe_moebiusNum, map_add] at hx
+    rw [mem_moebiusSubmonoid_iff_of_eq_one (by simp)]
+    simpa [(hlt i).le, coeff_monomial, (Finsupp.single_ne_zero.mpr one_ne_zero).symm] using hx
   · simpa [Matrix.det_fin_two] using hlt i
 
 variable {π : O} [Fintype (O ⧸ Ideal.span {π})] (s : O ⧸ Ideal.span {π} → O)
@@ -106,15 +109,13 @@ theorem isPrCompact_discSlash (hπ : IsRegular π) {γ : sigma0Submonoid I hI}
   ext1 f
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, discSlash_apply]
 
-include hσ
-
 /-- Restricting to a finite family of residue discs of strictly smaller radius is compact. -/
 theorem isPrCompact_toDiscs
-    (hchart : ∀ x i, A.subst (sigma0Chart π x) i =
-      moebius i ((σ i).mapMatrix (!![π, x; 0, 1] : Matrix (Fin 2) (Fin 2) O)))
+    (hchart : ∀ a i, A.subst (sigma0Chart π (s a)) i =
+      moebius i ((σ i).mapMatrix (!![π, s a; 0, 1] : Matrix (Fin 2) (Fin 2) O)))
     (hlt : ∀ i, ‖σ i π‖ < 1) : (A.toDiscs s).IsPrCompact := by
   refine ContinuousLinearMap.isPrCompact_of_forall_proj_comp fun a ↦ ?_
-  convert A.isPrCompact_slash_sigma0Chart σ (hchart (s a)) (fun i ↦ hσ i _) hlt using 1
+  convert A.isPrCompact_slash_sigma0Chart σ (hchart a) hlt using 1
   ext1 f
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, toDiscs_apply]
 
@@ -123,13 +124,14 @@ is a compact map to the finer finite product. -/
 theorem isPrCompact_refineDiscs (π' : O) [Fintype (O ⧸ Ideal.span {π * π'})]
     (s' : O ⧸ Ideal.span {π * π'} → O)
     (hs' : ∀ b, Ideal.Quotient.mk (Ideal.span {π * π'}) (s' b) = b)
-    (hchart : ∀ x i, A.subst (sigma0Chart π' x) i =
-      moebius i ((σ i).mapMatrix (!![π', x; 0, 1] : Matrix (Fin 2) (Fin 2) O)))
+    (hchart : ∀ b i, A.subst (sigma0RefineChart π π' s hs s' hs' b) i =
+      moebius i ((σ i).mapMatrix
+        (!![π', sigma0RefineOffset π π' s hs s' hs' b; 0, 1] : Matrix (Fin 2) (Fin 2) O)))
     (hlt : ∀ i, ‖σ i π'‖ < 1) :
     (A.refineDiscs π' s hs s' hs').IsPrCompact := by
   refine ContinuousLinearMap.isPrCompact_of_forall_proj_comp fun b ↦ ?_
-  have hu := A.isPrCompact_slash_sigma0Chart σ
-    (hchart (sigma0RefineOffset π π' s hs s' hs' b)) (fun i ↦ hσ i _) hlt
+  simp only [sigma0RefineChart_def] at hchart
+  have hu := A.isPrCompact_slash_sigma0Chart σ (hchart b) hlt
   convert hu.comp_clm (ContinuousLinearMap.proj (Ideal.Quotient.factor
     (Ideal.span_singleton_le_span_singleton.2 (dvd_mul_right π π')) b)) hu.hasPr_source.pi using 1
   ext1 f
