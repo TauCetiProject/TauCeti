@@ -102,8 +102,10 @@ star-convex about every negative real, hence connected.
 * `Complex.one_sub_div_sub_one_mem_slitPlane`
 * `Complex.norm_div_one_sub_lt_one`
 * `Complex.one_sub_neg_four_mul_div_one_sub_sq_mem_slitPlane`,
+  `Complex.one_sub_neg_mul_div_one_sub_mem_slitPlane`,
   `Complex.one_sub_neg_twenty_seven_mul_div_mem_slitPlane`
 * `Complex.isOpen_setOf_one_sub_mem_slitPlane`,
+  `Complex.isOpen_slitPlane_inter_setOf_one_sub_mem_slitPlane`,
   `Complex.starConvex_setOf_one_sub_mem_slitPlane`,
   `Complex.starConvex_ofReal_setOf_one_sub_mem_slitPlane`,
   `Complex.starConvex_zero_setOf_one_sub_mem_slitPlane`,
@@ -695,6 +697,20 @@ theorem one_sub_neg_four_mul_div_one_sub_sq_mem_slitPlane {z : ℂ} (hz : ‖z�
   rw [h]
   exact TauCeti.mul_mem_slitPlane_of_re_pos hu hu
 
+/-- For `‖ζ − 1‖ ≤ 1` and `‖t‖ < 1`, the point `−ζt/(1 − t)` lies in the cut plane
+`ℂ \ [1, ∞)`: the map `t ↦ −ζt/(1 − t)` sends the unit disk into the cut plane. -/
+theorem one_sub_neg_mul_div_one_sub_mem_slitPlane {ζ t : ℂ} (hζ : ‖ζ - 1‖ ≤ 1)
+    (ht : ‖t‖ < 1) : 1 - -ζ * t / (1 - t) ∈ slitPlane := by
+  have h1t : 1 - t ≠ 0 := slitPlane_ne_zero (one_sub_mem_slitPlane_of_norm_lt_one ht)
+  have h : 1 - -ζ * t / (1 - t) = (1 + (ζ - 1) * t) / (1 - t) := by
+    field_simp
+    ring
+  rw [h]
+  refine TauCeti.div_mem_slitPlane_of_re_pos (TauCeti.re_pos_of_norm_sub_one_lt_one
+    (by rwa [sub_sub_cancel_left, norm_neg])) (TauCeti.re_pos_of_norm_sub_one_lt_one ?_)
+  rw [add_sub_cancel_left, norm_mul]
+  exact (mul_le_of_le_one_left (norm_nonneg t) hζ).trans_lt ht
+
 /-- For `‖z‖ < 1/2`, `1 + 27z/(4(1 − z)³) = p²(p + 3)/4` with `p = (1 + 2z)/(1 − z)` lies in the
 slit plane, since `‖p − 2‖ < 2`: the map `z ↦ −27z/(4(1 − z)³)` sends the disk `‖z‖ < 1/2` into
 the cut plane `ℂ \ [1, ∞)`. -/
@@ -746,6 +762,11 @@ theorem one_sub_neg_twenty_seven_mul_div_mem_slitPlane {z : ℂ} (hz : ‖z‖ <
 /-- The principal cut plane `{z : ℂ | 1 - z ∈ slitPlane}` is open. -/
 theorem isOpen_setOf_one_sub_mem_slitPlane : IsOpen {z : ℂ | 1 - z ∈ slitPlane} :=
   isOpen_slitPlane.preimage (continuous_const.sub continuous_id)
+
+/-- The set where both `z` and `1 - z` lie in the slit plane is open. -/
+theorem isOpen_slitPlane_inter_setOf_one_sub_mem_slitPlane :
+    IsOpen (slitPlane ∩ {z : ℂ | 1 - z ∈ slitPlane}) :=
+  isOpen_slitPlane.inter isOpen_setOf_one_sub_mem_slitPlane
 
 open scoped ComplexOrder in
 /-- The principal cut plane `{w : ℂ | 1 - w ∈ slitPlane}` is star-convex about every `z < 1` in

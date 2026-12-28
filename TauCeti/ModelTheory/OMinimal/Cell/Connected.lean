@@ -25,6 +25,11 @@ projection is an open map, so a separation of the cell induces one of its projec
 ## Main results
 
 * `TauCeti.OMinimalStructure.IsCell.subset_or_subset`: cells are definably connected.
+* `TauCeti.OMinimalStructure.IsCell.subset_of_subset_iUnion`: a cell covered by sets that are
+  open in it lies in each definable one that it meets and whose trace on it is disjoint from the
+  traces of the others.
+* `TauCeti.OMinimalStructure.IsCell.forall_lt_or_forall_lt`: two continuous definable functions on a
+  cell whose values never coincide are ordered in the same way at every point.
 
 ## References
 
@@ -108,5 +113,36 @@ theorem IsCell.subset_or_subset {C : Set (Fin n → R)} (h : S.IsCell n d C) {U 
     · rw [disjoint_left]
       rintro _ ⟨-, z, hz, rfl⟩ ⟨-, w, hw, hwz⟩
       exact disjoint_left.1 hUV ⟨hw.1, hsep hz.1 hw.1 hwz.symm hz.2⟩ hw
+
+/-- Let a cell `C` be covered by sets `U j` that are open in `C`. If `C` meets a definable member
+`U i`, and `U i` and `U j` have disjoint traces on `C` for each `j ≠ i`, then `C` lies in `U i`. -/
+theorem IsCell.subset_of_subset_iUnion {ι : Type*} {C : Set (Fin n → R)} (h : S.IsCell n d C)
+    {U : ι → Set (Fin n → R)} (hUo : ∀ i, IsOpen (Subtype.val ⁻¹' U i : Set C))
+    (hCU : C ⊆ ⋃ i, U i) {i : ι} (hU : S.Definable n (U i))
+    (hdisj : ∀ j, j ≠ i → Disjoint (C ∩ U i) (C ∩ U j)) (hi : (C ∩ U i).Nonempty) : C ⊆ U i := by
+  classical
+  have hd : Disjoint (C ∩ U i) (C ∩ ⋃ (j) (_ : j ≠ i), U j) := by
+    simpa only [inter_iUnion₂, disjoint_iUnion₂_right] using hdisj
+  refine (h.subset_or_subset hU (hUo i) (V := ⋃ (j) (_ : j ≠ i), U j) ?_ ?_ hd).resolve_right
+    fun hV => ?_
+  · simp_rw [preimage_iUnion]
+    exact isOpen_iUnion fun j => isOpen_iUnion fun _ => hUo j
+  · exact hCU.trans (iSup_split_single U i).le
+  · obtain ⟨x, hx⟩ := hi
+    exact disjoint_left.1 hd hx ⟨hx.1, hV hx.1⟩
+
+/-- Two continuous definable functions on a cell whose values never coincide are strictly ordered in
+the same way at every point of the cell. -/
+theorem IsCell.forall_lt_or_forall_lt {C : Set (Fin n → R)} (h : S.IsCell n d C)
+    {f g : (Fin n → R) → R} (hf : S.DefinableFunOn f C) (hfc : ContinuousOn f C)
+    (hg : S.DefinableFunOn g C) (hgc : ContinuousOn g C) (hne : ∀ x ∈ C, f x ≠ g x) :
+    (∀ x ∈ C, f x < g x) ∨ ∀ x ∈ C, g x < f x := by
+  have hopen {f g : (Fin n → R) → R} (hfc : ContinuousOn f C) (hgc : ContinuousOn g C) :
+      IsOpen (Subtype.val ⁻¹' {x ∈ C | f x < g x} : Set C) := by
+    simpa [preimage] using isOpen_lt hfc.domRestrict hgc.domRestrict
+  refine (h.subset_or_subset (hf.definable_inter_setOf_lt hg) (hopen hfc hgc) (hopen hgc hfc)
+    (fun x hx => (hne x hx).lt_or_gt.imp (.intro hx) (.intro hx)) ?_).imp
+      (fun h x hx => (h hx).2) fun h x hx => (h hx).2
+  exact disjoint_left.2 fun x hx hx' => hx.2.2.asymm hx'.2.2
 
 end TauCeti.OMinimalStructure

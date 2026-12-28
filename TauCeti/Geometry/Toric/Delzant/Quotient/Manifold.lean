@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.GroupAction.Quotient
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Smooth
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Basic
-import TauCeti.Geometry.Manifold.GroupAction.Slice.FiniteIsotropy
+import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.Submersion.Basic

@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 public import Mathlib.RingTheory.QuadraticAlgebra
 public import TauCeti.NumberTheory.NumberField.Quadratic.ComplexEmbedding
 public import TauCeti.NumberTheory.NumberField.IntegralSqrt
-public import TauCeti.Algebra.QuadraticAlgebra.RootsOfUnity
 import TauCeti.Algebra.Squarefree
 import TauCeti.NumberTheory.NumberField.Quadratic.Units
 
@@ -52,14 +51,9 @@ the lattice `ℤ + ℤ √(-d) i`, respectively `ℤ + ℤ (1 + √(-d) i)/2`.
   of the model satisfies the hypotheses of the intrinsic quadratic API, and
   `ringOfIntegersEquiv_symm_omega`, `ringOfIntegersEquivHalf_symm_omega` identify the generators
   of the integral models with `NumberField.integralSqrt` and `NumberField.halfGen`.
-
 * `QuadraticAlgebra.card_units_neg_one_zero` and `QuadraticAlgebra.card_units_neg_one_one` count
   the units of the Gaussian and Eisenstein integer models using
   `TauCeti.NumberField.Units.card_units_of_isTotallyComplex_of_discr`.
-* `QuadraticAlgebra.zpowers_unitsOmega_neg_one_zero` and
-  `QuadraticAlgebra.zpowers_unitsOmega_neg_one_one` show that every unit in these models is a power
-  of `QuadraticAlgebra.unitsOmega`, using its orders from
-  `TauCeti.Algebra.QuadraticAlgebra.RootsOfUnity`.
 
 ## References
 
@@ -350,23 +344,5 @@ theorem card_units_neg_one_one : Nat.card (QuadraticAlgebra ℤ (-1) 1)ˣ = 6 :=
     TauCeti.NumberField.Units.card_units_of_isTotallyComplex_of_discr (finrank_eq_two _ _),
     discr_eq_of_mod_four_eq_one hsf hd4]
   norm_num
-
-/-- Every unit of the Gaussian integer model is an integer power of the unit `ω`. -/
-theorem zpowers_unitsOmega_neg_one_zero : Subgroup.zpowers (unitsOmega (0 : ℤ)) = ⊤ := by
-  have hcard : Nat.card (QuadraticAlgebra ℤ (-1) 0)ˣ ≠ 0 := by
-    rw [card_units_neg_one_zero]
-    decide
-  let := Nat.finite_of_card_ne_zero hcard
-  rw [← Subgroup.card_eq_iff_eq_top, Nat.card_zpowers,
-    IsPrimitiveRoot.iff_orderOf.mp isPrimitiveRoot_unitsOmega_neg_one_zero, card_units_neg_one_zero]
-
-/-- Every unit of the Eisenstein integer model is an integer power of the unit `ω`. -/
-theorem zpowers_unitsOmega_neg_one_one : Subgroup.zpowers (unitsOmega (1 : ℤ)) = ⊤ := by
-  have hcard : Nat.card (QuadraticAlgebra ℤ (-1) 1)ˣ ≠ 0 := by
-    rw [card_units_neg_one_one]
-    decide
-  let := Nat.finite_of_card_ne_zero hcard
-  rw [← Subgroup.card_eq_iff_eq_top, Nat.card_zpowers,
-    IsPrimitiveRoot.iff_orderOf.mp isPrimitiveRoot_unitsOmega_neg_one_one, card_units_neg_one_one]
 
 end QuadraticAlgebra

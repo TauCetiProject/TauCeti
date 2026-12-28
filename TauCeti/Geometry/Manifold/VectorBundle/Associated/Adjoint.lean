@@ -10,7 +10,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.BilinMap
 public import Mathlib.Algebra.Lie.Abelian
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Bilinear
+public import TauCeti.Topology.VectorBundle.Associated.Metric
 import Mathlib.Analysis.Calculus.ContDiff.Basic
+import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 import TauCeti.Geometry.Lie.Subgroup.Commutative
 import TauCeti.Topology.Algebra.Lie.Bracket
 
@@ -44,6 +46,8 @@ associated bundle: it is nondegenerate when `β` is
 (`TauCeti.AssociatedBundle.bilinMap_pullbackEquiv`) and pairs smooth sections to smooth functions
 (`ContMDiff.bilinMap_associatedBundle`). It is `ad`-invariant on each fibre,
 `β_b (⁅x, y⁆, z) = -β_b (y, ⁅x, z⁆)` (`TauCeti.AdjointBundle.bilinMap_lie_eq_neg_bilinMap_lie`).
+In particular the bracket is skew-adjoint for the fibre metric of an `Ad`-invariant inner product
+(`TauCeti.AdjointBundle.inner_lie_left`).
 
 ## References
 
@@ -57,7 +61,7 @@ public section
 noncomputable section
 
 open Bundle Filter Set
-open scoped Manifold ContDiff Topology
+open scoped Manifold ContDiff Topology InnerProductSpace
 
 namespace TauCeti
 
@@ -153,6 +157,16 @@ theorem bilinMap_lie_eq_neg_bilinMap_lie [FiniteDimensional ℝ E]
   obtain ⟨Z, rfl⟩ := (mk_bijective (G := G) (F := AdjointModule I G) p).2 z
   rw [lie_mk, lie_mk, bilinMap_mk hβ, bilinMap_mk hβ]
   simpa only [ContinuousLinearMap.toBilinForm_apply] using hlie X Y Z
+
+/-- **The bracket of the adjoint bundle is skew-adjoint** for the fibre metric induced by an
+`Ad`-invariant inner product: `⟪⁅x, y⁆, z⟫ = -⟪x, ⁅z, y⁆⟫`. -/
+theorem inner_lie_left {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] {I : ModelWithCorners ℝ E H} [LieGroup I ∞ G]
+    [IsIsometricSMul G (AdjointModule I G)] {b : B} (x y z : AdjointBundle I G P b) :
+    ⟪⁅x, y⁆, z⟫_ℝ = -⟪x, ⁅z, y⁆⟫_ℝ := by
+  rw [inner_eq_bilinMap, inner_eq_bilinMap, ← lie_skew x y, ← lie_skew z y, map_neg, map_neg,
+    neg_apply, neg_neg, bilinMap_lie_eq_neg_bilinMap_lie
+      isBoundedBilinearMap_inner_toContinuousLinearMap_smul_smul, neg_neg]
 
 end AdjointBundle
 

@@ -43,8 +43,8 @@ so they are isomorphic.
 
 The main case is the quotient `A' = A ⧸ I` by an ideal for which `(A, I)` is a henselian pair,
 where every finite étale scheme over `Spec (A ⧸ I)` lifts
-(`TauCeti.FiniteEtaleScheme.essSurj_pullback_quotient`). For `I = (f)` this is the reduction, in
-the proof of the local Lefschetz extension theorem (Stacks, Lemma 58.20.7 (0BLM)), of the
+(`TauCeti.FiniteEtaleScheme.isEquivalence_pullback_quotient`). For `I = (f)` this is the reduction,
+in the proof of the local Lefschetz extension theorem (Stacks, Lemma 58.20.7 (0BLM)), of the
 extension of a cover `V` whose restriction to the hypersurface section extends, to the full
 faithfulness of restriction to the punctured spectrum of `A ⧸ (f)` (Stacks, Lemma 58.19.7 (0BLJ),
 for depth at least three). The same argument shows that purity (`TauCeti.IsLocalRing.PurityHolds`)
@@ -134,7 +134,8 @@ section Quotient
 variable {A : Type u} [CommRing A] [IsLocalRing A] (I : Ideal A) [IsLocalRing (A ⧸ I)]
   [HenselianRing A I]
 
-/-- `TauCeti.FiniteEtaleScheme.essSurj_pullback_quotient`, stated for `algebraMap A (A ⧸ I)`,
+/-- The essential surjectivity contained in
+`TauCeti.FiniteEtaleScheme.isEquivalence_pullback_quotient`, stated for `algebraMap A (A ⧸ I)`,
 which is `Ideal.Quotient.mk I`. -/
 local instance : (FiniteEtaleScheme.pullback
     (Spec.map (CommRingCat.ofHom (algebraMap A (A ⧸ I))))).EssSurj := by
@@ -343,7 +344,8 @@ end Lifting
 variable {f : A} [IsLocalRing (A ⧸ Ideal.span {f})]
 
 /-- The pullback of finite étale schemes along `Spec (A ⧸ (f)) ⟶ Spec A` is essentially surjective
-when `A` is `f`-adically complete, by `TauCeti.FiniteEtaleScheme.essSurj_pullback_quotient`. -/
+when `A` is `f`-adically complete, by
+`TauCeti.FiniteEtaleScheme.isEquivalence_pullback_quotient`. -/
 local instance [IsAdicComplete (Ideal.span {f}) A] : (FiniteEtaleScheme.pullback
     (Spec.map (CommRingCat.ofHom (algebraMap A (A ⧸ Ideal.span {f}))))).EssSurj := by
   have := IsAdicComplete.henselianRing A (Ideal.span {f})

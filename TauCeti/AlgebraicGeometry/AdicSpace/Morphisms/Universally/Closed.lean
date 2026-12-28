@@ -54,6 +54,9 @@ nonarchimedean field is closed, its target being a point, but it is not universa
 * `TauCeti.AdicSpace.UniversallyClosed.of_isIso`, `TauCeti.AdicSpace.UniversallyClosed.of_isEmpty`:
   isomorphisms, in particular identities, and morphisms out of the empty adic space are universally
   closed.
+* `TauCeti.AdicSpace.UniversallyClosed.of_comp_of_surjective`:
+  if `f ≫ g` is universally closed, `f`
+  is surjective on points and `g` is locally of weakly finite type, then `g` is universally closed.
 * `TauCeti.AdicSpace.UniversallyClosed.comp`,
   `TauCeti.AdicSpace.UniversallyClosed.isMultiplicative`,
   `TauCeti.AdicSpace.UniversallyClosed.respectsIso`: universal closedness is stable under
@@ -186,6 +189,16 @@ theorem UniversallyClosed.of_isEmpty (f : X ⟶ Y) [IsEmpty X.obj] : Universally
 theorem UniversallyClosed.comp {Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
     (hf : UniversallyClosed f) (hg : UniversallyClosed g) : UniversallyClosed (f ≫ g) :=
   universallyTopologically.comp (fun hf hg ↦ hg.comp hf) hf hg
+
+/-- **Universal closedness descends along surjections**: let `f : X ⟶ Y` be surjective on points
+and `g : Y ⟶ Z` locally of weakly finite type. If `f ≫ g` is universally closed, then so is `g`.
+This is the analogue for adic spaces of [Stacks, Tag 03GN]. -/
+theorem UniversallyClosed.of_comp_of_surjective
+    {Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hfg : UniversallyClosed (f ≫ g)) (hg : LocallyOfWeaklyFiniteType g)
+    (hf : Function.Surjective f.hom.base) : UniversallyClosed g :=
+  universallyTopologically.of_comp_of_surjective
+    (fun he he' hh ↦ IsClosedMap.of_comp_surjective he he' hh) hfg hg hf
 
 /-- Universal closedness is stable under composition. -/
 instance UniversallyClosed.isStableUnderComposition :

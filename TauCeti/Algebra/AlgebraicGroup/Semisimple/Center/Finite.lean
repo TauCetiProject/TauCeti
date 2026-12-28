@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Basic
 import TauCeti.Algebra.AlgebraicGroup.Center.Connected
 import TauCeti.Algebra.AlgebraicGroup.Center.Finite
 import TauCeti.Algebra.AlgebraicGroup.Center.Descent
+import TauCeti.Algebra.AlgebraicGroup.Center.GeometricPoints
+import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 
 /-!
 # The center of a semisimple group is finite
@@ -21,6 +24,10 @@ Over the algebraic closure, the reduced center is smooth. Its identity component
 connected central subgroup of the ambient semisimple group, hence trivial. Finiteness of
 the component group and of the nilpotent thickening then gives finiteness of the full center;
 finiteness descends to the ground field.
+
+Over an algebraically closed field the points of the scheme-theoretic center are the elements of the
+center of the group of points, so the latter is a finite group. Hence a semisimple closed subgroup
+of an affine group has only finitely many points that are central in the ambient group.
 
 ## References
 
@@ -62,5 +69,31 @@ theorem moduleFinite_centerCoordinate (hH : semisimpleCommHopfAlgProperty k H) :
   exact moduleFinite_centerCoordinate_of_reducedCenter_identityComponent_eq_augmentation
       (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H)
       (reducedCenter_identityComponent_eq_augmentation hH)
+
+/-- **The group of points of a semisimple group has finite center**, over an algebraically closed
+field. -/
+theorem finite_center_points [IsAlgClosed k] (hH : semisimpleCommHopfAlgProperty k H) :
+    Finite (Subgroup.center (WithConv (H →ₐ[k] k))) := by
+  have := hH.moduleFinite_centerCoordinate
+  have : IsReduced H.obj :=
+    let _ := hH.smooth
+    isReduced_of_smooth k H.obj
+  exact .of_equiv _ ((CommHopfAlgCat.centerPointsEquiv H.obj).toEquiv.symm.trans
+    (WithConv.equiv _)).symm
+
+/-- Over an algebraically closed field, only finitely many points of a semisimple closed subgroup
+are central in the ambient group. -/
+theorem finite_center_inf_quotientPointsSubgroup [IsAlgClosed k] {I : HopfIdeal k H}
+    (hN : semisimpleCommHopfAlgProperty k (quotient H I)) :
+    Finite ↥(Subgroup.center (WithConv (H →ₐ[k] k)) ⊓
+      CommHopfAlgCat.quotientPointsSubgroup H.obj I (CommAlgCat.of k k)) := by
+  -- Points of the subgroup that are central in the ambient group are central in the subgroup.
+  have := hN.finite_center_points
+  let f := (CommHopfAlgCat.quotientPointsHom H.obj I (CommAlgCat.of k k)).hom
+  refine Set.finite_coe_iff.mpr ((Set.toFinite (Subgroup.center (WithConv
+    (quotient H I →ₐ[k] k)) : Set _)).image f |>.subset ?_)
+  rintro _ ⟨hz, y, rfl⟩
+  have hf := CommHopfAlgCat.quotientPointsHom_injective H.obj I (CommAlgCat.of k k)
+  exact ⟨y, Subgroup.comap_center_le_center (f := f) hf (Subgroup.mem_comap.mpr hz), rfl⟩
 
 end TauCeti.semisimpleCommHopfAlgProperty

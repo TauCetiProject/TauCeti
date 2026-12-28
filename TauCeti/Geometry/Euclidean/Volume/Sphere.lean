@@ -15,6 +15,8 @@ import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Topology.MetricSpace.EBall
 
 /-!
@@ -86,6 +88,8 @@ lower bound on the dimension is needed: in dimension one, both measures count po
   value `|Sⁿ| = 2 π ^ ((n + 1) / 2) / Γ((n + 1) / 2)` and the positivity of `|Sⁿ|`.
 * `TauCeti.roundSphereVolume_zero`, `TauCeti.roundSphereVolume_one`,
   `TauCeti.roundSphereVolume_two`: `|S⁰| = 2`, `|S¹| = 2π` and `|S²| = 4π`.
+* `TauCeti.sq_integral_sphere_norm_mul_le`: Cauchy–Schwarz for functions continuous on
+  `sphere c r`, against the sphere's Hausdorff measure.
 * `TauCeti.eventually_integrableOn_sphere_of_isBigO_one`: in dimension `d + 1`, a function that
   is bounded at infinity is integrable on the spheres of large radius around the origin.
 * `TauCeti.tendsto_setIntegral_sphere_of_isLittleO`: in dimension `d + 1`, the integral over the
@@ -543,6 +547,22 @@ theorem _root_.ContinuousOn.integrableOn_sphere_euclideanHausdorffMeasure
     IntegrableOn f (sphere c r) μHE[finrank ℝ E - 1] :=
   hf.integrableOn_of_subset_isCompact (isCompact_sphere c r) isClosed_sphere.measurableSet
     Subset.rfl (euclideanHausdorffMeasure_sphere_lt_top c r).ne
+
+/-- **Cauchy–Schwarz on a sphere.** For `f`, `g` continuous on `sphere c r`,
+`(∫ ‖f‖ ‖g‖)² ≤ (∫ ‖f‖²) (∫ ‖g‖²)` against the codimension-one Euclidean Hausdorff measure. -/
+theorem sq_integral_sphere_norm_mul_le {F G : Type*} [NormedAddCommGroup F]
+    [NormedAddCommGroup G] {f : E → F} {g : E → G} {c : E} {r : ℝ}
+    (hf : ContinuousOn f (sphere c r)) (hg : ContinuousOn g (sphere c r)) :
+    (∫ x in sphere c r, ‖f x‖ * ‖g x‖ ∂μHE[finrank ℝ E - 1]) ^ 2 ≤
+      (∫ x in sphere c r, ‖f x‖ ^ 2 ∂μHE[finrank ℝ E - 1]) *
+        ∫ x in sphere c r, ‖g x‖ ^ 2 ∂μHE[finrank ℝ E - 1] := by
+  have : IsFiniteMeasure ((μHE[finrank ℝ E - 1] : Measure E).restrict (sphere c r)) :=
+    isFiniteMeasure_restrict.2 (euclideanHausdorffMeasure_sphere_lt_top c r).ne
+  exact sq_integral_mul_le_integral_sq_mul_integral_sq
+    ((hf.memLp_top_restrict_of_subset_isCompact (isCompact_sphere c r)
+      isClosed_sphere.measurableSet Subset.rfl).mono_exponent le_top).norm
+    ((hg.memLp_top_restrict_of_subset_isCompact (isCompact_sphere c r)
+      isClosed_sphere.measurableSet Subset.rfl).mono_exponent le_top).norm
 
 /-- A continuous function on a closed annulus has uniformly bounded surface integrals
 over the concentric spheres in the annulus. The radius-zero sphere may have positive measure. -/

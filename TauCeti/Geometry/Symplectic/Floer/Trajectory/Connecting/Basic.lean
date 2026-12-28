@@ -33,7 +33,9 @@ of period one in `t`, whose loops `u(s, ·)` converge uniformly to one-periodic 
 `s → -∞` and `x₁` as `s → ∞`. The predicate `TauCeti.SymplecticForm.IsConnectingTrajectory` bundles
 the conditions on `u`, together with its confinement to a set `K`, for arbitrary maps
 `x₀, x₁ : ℝ → V`. That `x₀` and `x₁` are orbits of `H` is not part of the predicate, but a separate
-hypothesis of the results that need it. This file records the facts that follow at once.
+hypothesis of the results that need it. This file records the facts that follow at once. The
+stationary cylinder over a one-periodic orbit is a connecting trajectory from the orbit to itself
+(`TauCeti.SymplecticForm.isConnectingTrajectory_comp_snd`).
 
 The data do not depend on `s`, so the translates `(s, t) ↦ u(s + c, t)` of a connecting trajectory
 are connecting trajectories with the same ends
@@ -44,9 +46,11 @@ other than the identity fixes it
 (`TauCeti.SymplecticForm.IsConnectingTrajectory.eq_zero_of_comp_add_eq`). A pointwise limit of
 translates of one connecting trajectory, along an ultrafilter, is again a translate of it, or the
 stationary cylinder over one of its ends
-(`TauCeti.SymplecticForm.IsConnectingTrajectory.eq_comp_add_or_eq_of_tendsto`). If `K` is compact,
-`ω` tames `J` on `K` and the ends are orbits, the actions of the loops of `u` tend to the actions of
-the ends
+(`TauCeti.SymplecticForm.IsConnectingTrajectory.eq_comp_add_or_eq_of_tendsto`), so if the ends are
+different and the translates converge to the trajectory itself, the translations tend to zero
+(`TauCeti.SymplecticForm.IsConnectingTrajectory.tendsto_zero_of_tendsto_comp_add`). If `K` is
+compact, `ω` tames `J` on `K` and the ends are orbits, the actions of the loops of `u` tend to the
+actions of the ends
 (`TauCeti.SymplecticForm.IsConnectingTrajectory.tendsto_hamiltonianAction_atBot` and
 `TauCeti.SymplecticForm.IsConnectingTrajectory.tendsto_hamiltonianAction_atTop`), since the
 derivative of `u` is bounded: the symplectic form of a vector space is exact, so no sphere bubbles
@@ -233,6 +237,16 @@ theorem eq_comp_add_or_eq_of_tendsto
     have := (h.tendstoUniformly_atTop.tendsto_at z.2).comp (tendsto_atTop_add_const_left _ z.1 ha)
     exact this.congr fun k ↦ congrArg u (by ext <;> simp)
 
+/-- **Small motion forces a small translation.** If the translates `u(s + a_k, t)` of a connecting
+trajectory with different ends converge pointwise to `u` itself, then `a_k → 0`. -/
+theorem tendsto_zero_of_tendsto_comp_add (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
+    (hne : x₀ ≠ x₁) {ι : Type*} {l : Filter ι} {a : ι → ℝ}
+    (hf : ∀ z, Tendsto (fun k ↦ u (z + (a k, 0))) l (𝓝 (u z))) : Tendsto a l (𝓝 0) := by
+  refine (tendsto_iff_ultrafilter _ _ _).2 fun g hg ↦ ?_
+  rcases h.eq_comp_add_or_eq_of_tendsto fun z ↦ (hf z).mono_left hg with ⟨c, hc, he⟩ | he | he
+  · exact h.eq_zero_of_comp_add_eq hne he ▸ hc
+  all_goals exact absurd he (h.not_forall_eq_apply_snd hne)
+
 /-- The derivative `∂_s u` of a connecting trajectory that is not stationary does not
 vanish identically. -/
 theorem exists_fderiv_apply_one_zero_ne_zero (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
@@ -243,6 +257,24 @@ theorem exists_fderiv_apply_one_zero_ne_zero (h : ω.IsConnectingTrajectory H J 
     ((h.contDiff_nat 1).differentiable (by simp)) hz s t)
 
 end IsConnectingTrajectory
+
+/-- **The stationary connecting trajectory.** The stationary cylinder `(s, t) ↦ x t` over a
+one-periodic orbit `x` in `K` of a smooth Hamiltonian `H` is a connecting trajectory from `x` to
+itself. -/
+theorem isConnectingTrajectory_comp_snd {ω : SymplecticForm V} {H : ℝ → V → ℝ}
+    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (J : ℝ → V → AlmostComplexStructure V) {K : Set V}
+    {x : ℝ → V} (hxper : Periodic x 1)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxK : ∀ t, x t ∈ K) :
+    ω.IsConnectingTrajectory H J K x x fun z ↦ x z.2 where
+  contDiff := (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := ⊤) hH hx).comp contDiff_snd
+  periodic _ := hxper
+  mem _ := hxK _
+  isComplexLinearMap z :=
+    (isComplexLinearMap_perturbedFDeriv_comp_snd_iff (hx z.2).differentiableAt).2 (hx z.2).deriv
+  lintegral_floerEnergyDensity_ne_top := by
+    simp [floerEnergyDensity_comp_snd (hx _).differentiableAt]
+  tendstoUniformly_atBot := fun _ hU ↦ .of_forall fun _ _ ↦ refl_mem_uniformity hU
+  tendstoUniformly_atTop := fun _ hU ↦ .of_forall fun _ _ ↦ refl_mem_uniformity hU
 
 /-- `ω.IsActionIncreasingConnection H J K y₀ y₁` says that `y₀` and `y₁` are orbits of `H`, that
 the action of `y₁` is larger than that of `y₀`, and that a connecting trajectory in `K` runs from
