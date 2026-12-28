@@ -909,7 +909,8 @@ namespace BimoduleCenter
 /-- The native unitor is equivariant for the recovered central comparison. -/
 theorem unitEvaluationUnit_comm (Z : BimoduleCenter C M) (c : C) :
     c ⊴ₗ (λₗ Z.obj).inv ≫
-        (((BimoduleFunctor.unitEvaluation C M).obj ((toBimoduleFunctor C M).obj Z)).halfBraiding.β c).hom =
+        (((BimoduleFunctor.unitEvaluation C M).obj
+          ((toBimoduleFunctor C M).obj Z)).halfBraiding.β c).hom =
       (Z.halfBraiding.β c).hom ≫ (λₗ Z.obj).inv ⊵ᵣ c := by
   have hu : (μₗUnitIso ((toBimoduleFunctor C M).obj Z).toFunctor c).hom =
       c ⊴ₗ (λₗ Z.obj).hom := μₗUnitIso_actionRight_hom Z.obj c
