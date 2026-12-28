@@ -247,10 +247,20 @@ theorem pbwAssociatedGradedEquiv_apply (s : SymmetricAlgebra A L) :
   (rfl)
 
 @[simp]
+theorem pbwAssociatedGradedEquiv_symm_pbwAssociatedGradedMap (s : SymmetricAlgebra A L) :
+    (pbwAssociatedGradedEquiv R A L).symm (pbwAssociatedGradedMap R A L s) = s := by
+  rw [← pbwAssociatedGradedEquiv_apply, AlgEquiv.symm_apply_apply]
+
+@[simp]
+theorem pbwAssociatedGradedMap_pbwAssociatedGradedEquiv_symm (u : AssociatedGraded R A L) :
+    pbwAssociatedGradedMap R A L ((pbwAssociatedGradedEquiv R A L).symm u) = u := by
+  rw [← pbwAssociatedGradedEquiv_apply, AlgEquiv.apply_symm_apply]
+
+@[simp]
 theorem pbwAssociatedGradedEquiv_symm_symbol_ιLie (x : L) :
     (pbwAssociatedGradedEquiv R A L).symm
       (symbol R A L 1 ⟨ιLie R A L x, ιLie_mem_filtration_one x⟩) = SymmetricAlgebra.ι A L x := by
-  rw [AlgEquiv.symm_apply_eq, pbwAssociatedGradedEquiv_apply, pbwAssociatedGradedMap_ι]
+  rw [← pbwAssociatedGradedMap_ι, pbwAssociatedGradedEquiv_symm_pbwAssociatedGradedMap]
 
 variable {R A L} in
 /-- An element of the symmetric algebra is a form of degree `n` exactly when its image in
@@ -271,8 +281,8 @@ theorem pbwAssociatedGradedEquiv_symm_mem_homogeneousSubmodule_iff {n : ℕ}
     {u : AssociatedGraded R A L} :
     (pbwAssociatedGradedEquiv R A L).symm u ∈
       TauCeti.SymmetricAlgebra.homogeneousSubmodule A L n ↔ u ∈ gradedPiece R A L n := by
-  rw [← pbwAssociatedGradedMap_mem_gradedPiece_iff (R := R), ← pbwAssociatedGradedEquiv_apply,
-    AlgEquiv.apply_symm_apply]
+  rw [← pbwAssociatedGradedMap_mem_gradedPiece_iff (R := R),
+    pbwAssociatedGradedMap_pbwAssociatedGradedEquiv_symm]
 
 /-- An element of `L` whose image in `V(A, L)` lies in the image of `A` is zero, when `L` is
 projective over `A`. -/
