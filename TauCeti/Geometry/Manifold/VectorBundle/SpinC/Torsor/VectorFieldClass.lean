@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Torsor
-public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.VectorFieldClass
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.VectorField.Class
 
 /-!
 # The `H²(M; ℤ)` torsor of classes of vector fields
@@ -31,8 +31,8 @@ the action uses the orientation, so the torsor is a definition and not an instan
 
 * `TauCeti.VectorFieldClass.toSpinCIsoClass_vadd`: the `Spinᶜ` structure of a vector field is
   equivariant for the actions of `H²(M; ℤ)`.
-* `TauCeti.VectorFieldClass.vsub_eq_iff`: the difference of two classes of vector fields is the
-  class of `H²(M; ℤ)` carrying one `Spinᶜ` structure to the other.
+* `TauCeti.VectorFieldClass.vsub_eq_iff_toSpinCIsoClass_eq_vadd`: the difference of two classes of
+  vector fields is the class of `H²(M; ℤ)` carrying one `Spinᶜ` structure to the other.
 
 ## References
 
@@ -106,7 +106,8 @@ theorem toSpinCIsoClass_vadd [Nonempty (VectorFieldClass F V)] (a : H²(M; ℤ))
 
 /-- The difference of two classes of vector fields is the class of `H²(M; ℤ)` whose twist carries
 the `Spinᶜ` structure of the second to that of the first. -/
-theorem vsub_eq_iff [Nonempty (VectorFieldClass F V)] {c d : VectorFieldClass F V} {a : H²(M; ℤ)} :
+theorem vsub_eq_iff_toSpinCIsoClass_eq_vadd [Nonempty (VectorFieldClass F V)]
+    {c d : VectorFieldClass F V} {a : H²(M; ℤ)} :
     letI := SpinCStructure.isoClassAddAction IM (F := F) (V := V) (n := 3)
     letI := addTorsor IM s o hEM hF
     c -ᵥ d = a ↔ toSpinCIsoClass s o hF c = a +ᵥ toSpinCIsoClass s o hF d := by

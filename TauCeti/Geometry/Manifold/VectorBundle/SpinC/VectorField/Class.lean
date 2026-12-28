@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
 public import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Turaev
-import TauCeti.Geometry.Manifold.ModelTransport.Homeomorph
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Nonvanishing.FiniteZeros
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Turaev
 import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Spinor
@@ -71,7 +70,6 @@ Two continuous nowhere vanishing sections of an oriented rank-three bundle over 
 three-manifold whose `Spinᶜ` structures are equivalent have the same class. -/
 theorem toSpinCIsoClass_injective (hE' : finrank ℝ E' = 3) (hF : finrank ℝ F = 3) :
     Function.Injective (toSpinCIsoClass s o hF : VectorFieldClass F E → _) := by
-  let _ : ChartedSpace E' X := I.toHomeomorph.chartedSpaceComp X
   intro c d hcd
   induction c using VectorFieldClass.ind with | mk V hV hV₀ =>
   induction d using VectorFieldClass.ind with | mk W hW hW₀ =>
@@ -82,7 +80,7 @@ theorem toSpinCIsoClass_injective (hE' : finrank ℝ E' = 3) (hF : finrank ℝ F
   have hφ₀ (x : X) : φ x ≠ 0 := fun h ↦ hW₀ x <| by
     rw [← hφW, SpinCStructure.vectorField_eq_zero_iff, h]
   -- The spinor bundle has rank four, so the spinor fields are homotopic outside a finite set.
-  obtain ⟨P, hP, h⟩ := exists_finite_nonvanishingHomotopicOn_compl E'
+  obtain ⟨P, hP, h⟩ := exists_finite_nonvanishingHomotopicOn_compl I
     (by rw [hE', ThreeSpinor.finrank_eq_four]; omega) hψ
     (fun x ↦ SpinCStructure.vectorField_eq_zero_iff.not.1 (hV₀ x)) hφ hφ₀
   exact mk_eq_mk_of_finite_of_nonvanishingHomotopicOn_compl I hE' hP hV hV₀ hW hW₀

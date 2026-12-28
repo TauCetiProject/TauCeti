@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import Mathlib.Topology.OpenPartialHomeomorph.Basic
+public import Mathlib.Logic.Equiv.PartialEquiv
 import Mathlib.Analysis.Complex.Tietze
 import Mathlib.Geometry.Manifold.SmoothApprox
 import Mathlib.Topology.MetricSpace.HausdorffDimension
@@ -27,18 +27,19 @@ Sard's theorem, and then the zeros in a compact set are finite in number
 (`ContinuousOn.exists_continuous_finite_zeros_dist_lt`).
 
 Read in a chart, the same holds for maps on a compact subset of the source of the chart
-(`OpenPartialHomeomorph.exists_continuousOn_forall_ne_zero_dist_lt`,
-`OpenPartialHomeomorph.exists_continuousOn_finite_zeros_dist_lt`).
+(`PartialEquiv.exists_continuousOn_forall_ne_zero_dist_lt`,
+`PartialEquiv.exists_continuousOn_finite_zeros_dist_lt`). The charts are partial equivalences
+continuous in both directions, so that the extended charts of a manifold with corners are allowed.
 
 ## Main results
 
 * `ContinuousOn.exists_continuous_forall_ne_zero_dist_lt`: approximation by maps without zeros.
 * `ContinuousOn.exists_continuous_finite_zeros_dist_lt`: approximation by maps with finitely many
   zeros in a compact set.
-* `OpenPartialHomeomorph.exists_continuousOn_forall_ne_zero_dist_lt`: approximation by maps without
-  zeros on a compact subset of the source of a chart.
-* `OpenPartialHomeomorph.exists_continuousOn_finite_zeros_dist_lt`: approximation by maps with
-  finitely many zeros in a compact subset of the source of a chart.
+* `PartialEquiv.exists_continuousOn_forall_ne_zero_dist_lt`: approximation by maps without zeros on
+  a compact subset of the source of a chart.
+* `PartialEquiv.exists_continuousOn_finite_zeros_dist_lt`: approximation by maps with finitely many
+  zeros in a compact subset of the source of a chart.
 
 ## References
 
@@ -116,53 +117,55 @@ theorem ContinuousOn.exists_continuous_finite_zeros_dist_lt
 
 section Chart
 
-variable {B : Type*} [TopologicalSpace B] (φ : OpenPartialHomeomorph B X) {T : Set B} {g : B → F}
-  {δ : ℝ}
+variable {B : Type*} [TopologicalSpace B] (φ : PartialEquiv B X) {T : Set B} {g : B → F} {δ : ℝ}
 
 omit [NormedSpace ℝ X] [FiniteDimensional ℝ X] [NormedSpace ℝ F] in
 /-- An approximation theorem for maps on compact subsets of `X`, read in a chart. -/
-private theorem OpenPartialHomeomorph.exists_continuous_dist_comp_lt (hT : IsCompact T)
-    (hTφ : T ⊆ φ.source) (hg : ContinuousOn g T) {p : (X → F) → Prop}
+private theorem PartialEquiv.exists_continuous_dist_comp_lt (hφ : ContinuousOn φ φ.source)
+    (hφ' : ContinuousOn φ.symm φ.target) (hT : IsCompact T) (hTφ : T ⊆ φ.source)
+    (hg : ContinuousOn g T) {p : (X → F) → Prop}
     (H : ∀ {g' : X → F}, IsCompact (φ '' T) → ContinuousOn g' (φ '' T) →
       ∃ h : X → F, Continuous h ∧ p h ∧ ∀ x ∈ φ '' T, dist (h x) (g' x) < δ) :
     ∃ h : X → F, Continuous h ∧ p h ∧ ∀ x ∈ T, dist (h (φ x)) (g x) < δ := by
-  have hφ : MapsTo φ.symm (φ '' T) T := by
+  have hφT : MapsTo φ.symm (φ '' T) T := by
     rintro _ ⟨x, hx, rfl⟩
     rwa [φ.left_inv (hTφ hx)]
-  obtain ⟨h, hh, hp, hhg⟩ := H (hT.image_of_continuousOn (φ.continuousOn.mono hTφ))
-    (hg.comp (φ.continuousOn_symm.mono (φ.mapsTo.mono_left hTφ).image_subset) hφ)
+  obtain ⟨h, hh, hp, hhg⟩ := H (hT.image_of_continuousOn (hφ.mono hTφ))
+    (hg.comp (hφ'.mono (φ.mapsTo.mono_left hTφ).image_subset) hφT)
   exact ⟨h, hh, hp, fun x hx ↦ by
     simpa [φ.left_inv (hTφ hx)] using hhg _ (mem_image_of_mem φ hx)⟩
 
 /-- **Approximation by nowhere-zero maps in a chart.** Let `φ` be a chart of a space `B` with values
-in a finite-dimensional real normed space `X`, and let `F` be a real normed space with
-`dim X < dim F`. A continuous map from a compact subset `T` of the source of `φ` to `F` is uniformly
-close, to any precision, to the restriction to `T` of a map `B → F` without zeros which is
+in a finite-dimensional real normed space `X`, continuous on its source with inverse continuous on
+its target, such as an extended chart of a manifold with corners. Let `F` be a real normed space
+with `dim X < dim F`. A continuous map from a compact subset `T` of the source of `φ` to `F` is
+uniformly close, to any precision, to the restriction to `T` of a map `B → F` without zeros which is
 continuous on the source of `φ`. -/
-theorem OpenPartialHomeomorph.exists_continuousOn_forall_ne_zero_dist_lt
-    (hdim : finrank ℝ X < finrank ℝ F) (hT : IsCompact T) (hTφ : T ⊆ φ.source)
-    (hg : ContinuousOn g T) (hδ : 0 < δ) :
+theorem PartialEquiv.exists_continuousOn_forall_ne_zero_dist_lt (hφ : ContinuousOn φ φ.source)
+    (hφ' : ContinuousOn φ.symm φ.target) (hdim : finrank ℝ X < finrank ℝ F) (hT : IsCompact T)
+    (hTφ : T ⊆ φ.source) (hg : ContinuousOn g T) (hδ : 0 < δ) :
     ∃ h : B → F, ContinuousOn h φ.source ∧ (∀ x, h x ≠ 0) ∧ ∀ x ∈ T, dist (h x) (g x) < δ := by
-  obtain ⟨h, hh, hh₀, hhg⟩ := φ.exists_continuous_dist_comp_lt hT hTφ hg fun hC hg' ↦
+  obtain ⟨h, hh, hh₀, hhg⟩ := φ.exists_continuous_dist_comp_lt hφ hφ' hT hTφ hg fun hC hg' ↦
     hg'.exists_continuous_forall_ne_zero_dist_lt hdim hC.isClosed hδ
-  exact ⟨h ∘ φ, hh.comp_continuousOn φ.continuousOn, fun x ↦ hh₀ (φ x), hhg⟩
+  exact ⟨h ∘ φ, hh.comp_continuousOn hφ, fun x ↦ hh₀ (φ x), hhg⟩
 
 /-- **Approximation by maps with finitely many zeros in a chart.** Let `φ` be a chart of a space `B`
-with values in a finite-dimensional real normed space `X`, and let `F` be a real normed space with
-`dim X ≤ dim F`. A continuous map from a compact subset `T` of the source of `φ` to `F` is uniformly
-close, to any precision, to the restriction to `T` of a map `B → F` with finitely many zeros in `T`
-which is continuous on the source of `φ`. -/
-theorem OpenPartialHomeomorph.exists_continuousOn_finite_zeros_dist_lt
-    (hdim : finrank ℝ X ≤ finrank ℝ F) (hT : IsCompact T) (hTφ : T ⊆ φ.source)
-    (hg : ContinuousOn g T) (hδ : 0 < δ) :
+with values in a finite-dimensional real normed space `X`, continuous on its source with inverse
+continuous on its target, such as an extended chart of a manifold with corners. Let `F` be a real
+normed space with `dim X ≤ dim F`. A continuous map from a compact subset `T` of the source of `φ`
+to `F` is uniformly close, to any precision, to the restriction to `T` of a map `B → F` with
+finitely many zeros in `T` which is continuous on the source of `φ`. -/
+theorem PartialEquiv.exists_continuousOn_finite_zeros_dist_lt (hφ : ContinuousOn φ φ.source)
+    (hφ' : ContinuousOn φ.symm φ.target) (hdim : finrank ℝ X ≤ finrank ℝ F) (hT : IsCompact T)
+    (hTφ : T ⊆ φ.source) (hg : ContinuousOn g T) (hδ : 0 < δ) :
     ∃ h : B → F, ContinuousOn h φ.source ∧ {x ∈ T | h x = 0}.Finite ∧
       ∀ x ∈ T, dist (h x) (g x) < δ := by
-  obtain ⟨h, hh, hh₀, hhg⟩ := φ.exists_continuous_dist_comp_lt hT hTφ hg
+  obtain ⟨h, hh, hh₀, hhg⟩ := φ.exists_continuous_dist_comp_lt hφ hφ' hT hTφ hg
     (p := fun h ↦ {x ∈ φ '' T | h x = 0}.Finite) fun hC hg' ↦
       hg'.exists_continuous_finite_zeros_dist_lt hdim hC hδ
-  have hφ : MapsTo φ {x ∈ T | h (φ x) = 0} {x ∈ φ '' T | h x = 0} :=
+  have hφT : MapsTo φ {x ∈ T | h (φ x) = 0} {x ∈ φ '' T | h x = 0} :=
     fun x hx ↦ ⟨mem_image_of_mem φ hx.1, hx.2⟩
-  exact ⟨h ∘ φ, hh.comp_continuousOn φ.continuousOn,
-    .of_injOn hφ (φ.injOn.mono fun x hx ↦ hTφ hx.1) hh₀, hhg⟩
+  exact ⟨h ∘ φ, hh.comp_continuousOn hφ,
+    .of_injOn hφT (φ.injOn.mono fun x hx ↦ hTφ hx.1) hh₀, hhg⟩
 
 end Chart
