@@ -369,14 +369,6 @@ theorem toSchemeHom_comp_eqToHom {k' : ℕ} (hk : k = k') {N : G(k, A ⊗[R] M; 
   subst hk
   rw [eqToHom_refl, Category.comp_id, Module.Grassmannian.ext h]
 
-/-- If the ranks `k` and `k'` are equal, the identification of `G(k, M)` with `G(k', M)` lies over
-`Spec R`. -/
-@[reassoc (attr := simp)]
-theorem eqToHom_comp_toSpec {k' : ℕ} (hk : k = k') :
-    eqToHom (congrArg (scheme R M) hk) ≫ toSpec R M k' = toSpec R M k := by
-  subst hk
-  simp
-
 /-- Distinct points are classified by distinct morphisms. -/
 theorem toSchemeHom_injective :
     Function.Injective (toSchemeHom : G(k, A ⊗[R] M; A) → (Spec (.of A) ⟶ scheme R M k)) := by
