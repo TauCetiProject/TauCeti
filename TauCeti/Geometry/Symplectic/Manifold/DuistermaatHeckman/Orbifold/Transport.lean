@@ -41,8 +41,9 @@ This file transports the reduced classes between such presentations of the two r
   (`TauCeti.SmoothTwoForm.IsMomentMap.sliceGaussManinTransport`) is the Gauss–Manin transport of
   basic cohomology (`TauCeti.SmoothTwoForm.IsMomentMap.gaussManinTransport`), read on the two
   presentations. Like that transport, it does not depend on how the levels are moved into each
-  other (`TauCeti.SmoothTwoForm.IsMomentMap.gaussManinTransport_eq`), and by construction it is
-  compatible with the Morita comparison of each presentation with its level.
+  other (`TauCeti.SmoothTwoForm.IsMomentMap.gaussManinTransport_eq`), and it is compatible with
+  the Morita comparison of each presentation with its level
+  (`sliceGaussManinTransport_basicCohomologyEquivInvariantCohomology`).
 * **Transport of presentations and level bundles.** The level transport is a `G`-equivariant
   diffeomorphism `e : P₀ ≃ P₁` joined to `i₀` by a smooth equivariant homotopy through the levels
   over the segment, `μ (Φ (p, t)) = c₀ + t (c₁ - c₀)`, from `i₀` to `i₁ ∘ e`; it is built from
@@ -93,6 +94,10 @@ corresponding statement is
 
 The results are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
+* `mpullback_comp_mem_closedForms_invariantSubcomplex`: the reduced form of a level is a closed
+  invariant form on every slice presentation.
+* `sliceGaussManinTransport_basicCohomologyEquivInvariantCohomology`: the restrictions to the slices
+  intertwine the Gauss–Manin transports of basic cohomology and of the presentations.
 * `sliceGaussManinTransport_mk_of_comp`: on presentations identified by a level transport, the
   Gauss–Manin transport is the identity.
 * `sliceGaussManinTransport_mk_mpullback`,
@@ -126,6 +131,60 @@ namespace SmoothTwoForm
 namespace IsMomentMap
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+/-! ### The reduced form on a slice presentation -/
+
+section ReducedForm
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace K M] [IsManifold J ∞ M] [MulAction G M]
+  [ContMDiffSMul I J ∞ G M] {σ : SmoothTwoForm J M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
+  {c : Module.Dual ℝ (GroupLieAlgebra I G)}
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {P : Type*} [TopologicalSpace P] [ChartedSpace H' P] [IsManifold I' ∞ P] [MulAction G P]
+  [ContMDiffSMul I I' ∞ G P]
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] {K' : Type*} [TopologicalSpace K']
+  {J' : ModelWithCorners ℝ F' K'} {X : Type*} [TopologicalSpace X] [ChartedSpace K' X]
+  [IsManifold J' ∞ X] {s : X → P}
+
+/-- **The reduced form on a slice presentation.** Let `σ` be closed and `G`-invariant, let
+`f : P → M` be a smooth equivariant map into one level of `μ`, such as the inclusion of the level,
+and let `s : X → P` be a family of slices. Then `(f ∘ s)^* σ` is a closed form of the complex of
+invariant forms of the slice presentation. -/
+theorem mpullback_comp_mem_closedForms_invariantSubcomplex
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ)
+    (hs : IsLocalDiffeomorph (I.prod J') I' ∞ fun p : G × X ↦ p.1 • s p.2) (hσ : σ.IsClosed)
+    (hσinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    {f : P → M} (hf : ContMDiff I' J ∞ f) (hfG : ∀ (g : G) p, f (g • p) = g • f p)
+    (hfμ : ∀ p, μ (f p) = c) :
+    haveI := topologicalGroup_of_lieGroup I ∞ (G := G)
+    letI := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+      hs.isLocalHomeomorph).chartedSpaceComap (H := K')
+    letI : IsManifold J' ∞ (Quiver.Total (InducedCategory (ActionCategory G P)
+        fun x : X ↦ ActionCategory.objEquiv G P (s x))) :=
+      (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+        hs.isLocalHomeomorph).isManifold_chartedSpaceComap
+    SmoothForm.mpullback (f ∘ s) (hf.comp (contMDiff_of_contMDiff_smul_slice hs.contMDiff)) σ ∈
+      (TauCeti.Quiver.invariantSubcomplex J' J'
+        ((InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+          hs.isLocalHomeomorph).contMDiff_chartedSpaceComap)
+        (InducedCategory.contMDiff_target_of_isLocalDiffeomorph_smul hs)).closedForms 2 :=
+  haveI := topologicalGroup_of_lieGroup I ∞ (G := G)
+  hs.mem_closedForms_invariantSubcomplex_of_mpullback_eq
+    (h.mpullback_mem_basicForms hσinv hf hfG hfμ)
+    (by rw [SmoothForm.mextDerivₗ_mpullback, (mem_closedForms_iff_mextDerivₗ_eq_zero J _).1
+      hσ.mem_closedForms, map_zero])
+    (SmoothForm.mpullback_mpullback _ _ _ _ σ)
+
+end ReducedForm
+
+/-! ### The Gauss–Manin transport on presentations -/
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -210,6 +269,20 @@ theorem sliceGaussManinTransport_def
         (hs₀.basicCohomologyEquivInvariantCohomology hcov₀ k) :=
   (rfl)
 
+/-- **Compatibility with the Morita comparison.** The restrictions to the slices intertwine the
+Gauss–Manin transport of basic cohomology with the Gauss–Manin transport on presentations. -/
+@[simp]
+theorem sliceGaussManinTransport_basicCohomologyEquivInvariantCohomology
+    (hs₁ : IsLocalDiffeomorph (I.prod J₁) I' ∞ fun p : G × X₁ ↦ p.1 • s₁ p.2)
+    (hcov₁ : ∀ y : P₁, ∃ g : G, ∃ x : X₁, g • s₁ x = y) (k : ℕ) (c : basicCohomology I G I' P₁ k) :
+    haveI := topologicalGroup_of_lieGroup I ∞ (G := G)
+    h.sliceGaussManinTransport hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hs₀ hcov₀ hs₁ hcov₁ k
+        (hs₁.basicCohomologyEquivInvariantCohomology hcov₁ k c) =
+      hs₀.basicCohomologyEquivInvariantCohomology hcov₀ k
+        (h.gaussManinTransport hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ k c) := by
+  rw [sliceGaussManinTransport_def, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.symm_apply_apply]
+
 /-- **On presentations identified by a level transport, the Gauss–Manin transport is the
 identity.** Let `e : P₀ ≃ P₁` be a `G`-equivariant diffeomorphism and `Φ` a smooth equivariant
 homotopy from `i₀` to `i₁ ∘ e` along which `μ` moves linearly from `c₀` to `c₁`, and let
@@ -254,24 +327,12 @@ theorem sliceGaussManinTransport_mk_of_comp (e : P₀ ≃ₘ⟮I', I'⟯ P₁)
         DeRhamSubcomplex.cohomology.mk _ k ⟨φ, hφ₀⟩ := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   intro hφ₁ hφ₀
-  -- `φ` is the restriction `(e ∘ s₀)^* β` of a closed basic form `β` on `P₁`.
-  have hbij := hs₁.bijOn_mpullback_basicForms_invariantForms hcov₁ ℝ k
-  have hφ := DeRhamSubcomplex.mem_closedForms.1 hφ₁
-  obtain ⟨β, hβ, hβφ⟩ := hbij.surjOn (by
-    simpa only [Quiver.invariantSubcomplex_forms, SetLike.mem_coe] using hφ.1)
-  have hdβ : mextDerivₗ I' k β = 0 := by
-    refine (hs₁.bijOn_mpullback_basicForms_invariantForms hcov₁ ℝ (k + 1)).injOn
-      (mextDerivₗ_mem_basicForms hβ) (zero_mem _) ?_
-    rw [← SmoothForm.mextDerivₗ_mpullback, hβφ, map_zero, hφ.2]
-  have hβ₁ := hs₁.basicCohomologyEquivInvariantCohomology_mk_of_mpullback_eq hcov₁ hβ hdβ hφ₁ hβφ
-  -- The transport is pullback along `e`, and `s₀^* e^* β = (e ∘ s₀)^* β = φ`.
-  rw [sliceGaussManinTransport_def, LinearEquiv.trans_apply, LinearEquiv.trans_apply, ← hβ₁,
-    LinearEquiv.symm_apply_apply,
+  -- The transport is pullback along `e`, and restriction to the slices is natural for `e`.
+  rw [sliceGaussManinTransport_def, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     h.gaussManinTransport_eq hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ e he hΦ hΦμ hΦG hΦ₀ hΦ₁,
-    basicCohomology.equivOfDiffeomorph_apply, basicCohomology.map_mk]
-  exact hs₀.basicCohomologyEquivInvariantCohomology_mk_of_mpullback_eq hcov₀ _ _ hφ₀
-    ((SmoothForm.mpullback_mpullback _ _ _ _ β).trans
-      ((SmoothForm.mpullback_congr _ _ (funext fun x ↦ (hse x).symm) β).trans hβφ))
+    basicCohomology.equivOfDiffeomorph_apply]
+  exact hs₀.basicCohomologyEquivInvariantCohomology_map_symm_mk contMDiff_id e.contMDiff he hcov₀
+    hse hs₁ hcov₁ hφ₁ hφ₀
 
 variable [FiniteDimensional ℝ E'] [I'.Boundaryless]
 
@@ -292,66 +353,46 @@ theorem sliceGaussManinTransport_mk_mpullback
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) α = α)
     (hα : ∀ p ξ, α.val p ![fundamentalVectorField I' ξ p] = (-(c₁ - c₀)) ξ) :
     haveI := topologicalGroup_of_lieGroup I ∞ (G := G)
-    letI := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
-      hs₀.isLocalHomeomorph).chartedSpaceComap (H := K₀)
-    letI : IsManifold J₀ ∞ (Quiver.Total (InducedCategory (ActionCategory G P₀)
-        fun x : X₀ ↦ ActionCategory.objEquiv G P₀ (s₀ x))) :=
-      (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
-        hs₀.isLocalHomeomorph).isManifold_chartedSpaceComap
-    letI := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
-      hs₁.isLocalHomeomorph).chartedSpaceComap (H := K₁)
-    letI : IsManifold J₁ ∞ (Quiver.Total (InducedCategory (ActionCategory G P₁)
-        fun x : X₁ ↦ ActionCategory.objEquiv G P₁ (s₁ x))) :=
-      (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
-        hs₁.isLocalHomeomorph).isManifold_chartedSpaceComap
-    ∀ (hω₁ : SmoothForm.mpullback (fun x ↦ i₁ (s₁ x))
-          (hi₁.contMDiff.comp (contMDiff_of_contMDiff_smul_slice hs₁.contMDiff)) σ ∈
-        (TauCeti.Quiver.invariantSubcomplex J₁ J₁
-          ((InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
-            hs₁.isLocalHomeomorph).contMDiff_chartedSpaceComap)
-          (InducedCategory.contMDiff_target_of_isLocalDiffeomorph_smul hs₁)).closedForms 2)
-      (hω₀ : SmoothForm.mpullback (fun x ↦ i₀ (s₀ x))
-          (hi₀.contMDiff.comp (contMDiff_of_contMDiff_smul_slice hs₀.contMDiff)) σ ∈
-        (TauCeti.Quiver.invariantSubcomplex J₀ J₀
-          ((InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
-            hs₀.isLocalHomeomorph).contMDiff_chartedSpaceComap)
-          (InducedCategory.contMDiff_target_of_isLocalDiffeomorph_smul hs₀)).closedForms 2)
-      (hF : mextDerivₗ J₀ 1 (SmoothForm.mpullback s₀
-          (contMDiff_of_contMDiff_smul_slice hs₀.contMDiff) α) ∈
-        (TauCeti.Quiver.invariantSubcomplex J₀ J₀
-          ((InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
-            hs₀.isLocalHomeomorph).contMDiff_chartedSpaceComap)
-          (InducedCategory.contMDiff_target_of_isLocalDiffeomorph_smul hs₀)).closedForms 2),
-      h.sliceGaussManinTransport hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hs₀ hcov₀ hs₁ hcov₁ 2
-          (DeRhamSubcomplex.cohomology.mk _ 2 ⟨_, hω₁⟩) =
-        DeRhamSubcomplex.cohomology.mk _ 2 ⟨_, hω₀⟩ +
-          DeRhamSubcomplex.cohomology.mk _ 2 ⟨_, hF⟩ := by
+    haveI := hi₀.isEmbedding.t2Space
+    h.sliceGaussManinTransport hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hs₀ hcov₀ hs₁ hcov₁ 2
+        (DeRhamSubcomplex.cohomology.mk _ 2 ⟨SmoothForm.mpullback (i₁ ∘ s₁)
+            (hi₁.contMDiff.comp (contMDiff_of_contMDiff_smul_slice hs₁.contMDiff)) σ,
+          h.mpullback_comp_mem_closedForms_invariantSubcomplex hs₁ hσ hσinv hi₁.contMDiff hi₁G
+            fun p ↦ mem_singleton_iff.1 (hi₁μ.subset (mem_range_self p))⟩) =
+      DeRhamSubcomplex.cohomology.mk _ 2 ⟨SmoothForm.mpullback (i₀ ∘ s₀)
+            (hi₀.contMDiff.comp (contMDiff_of_contMDiff_smul_slice hs₀.contMDiff)) σ,
+          h.mpullback_comp_mem_closedForms_invariantSubcomplex hs₀ hσ hσinv hi₀.contMDiff hi₀G
+            fun p ↦ mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))⟩ +
+        DeRhamSubcomplex.cohomology.mk _ 2 ⟨mextDerivₗ J₀ 1 (SmoothForm.mpullback s₀
+            (contMDiff_of_contMDiff_smul_slice hs₀.contMDiff) α),
+          hs₀.mem_closedForms_invariantSubcomplex_of_mpullback_eq
+            (mextDerivₗ_mem_basicForms_of_apply_fundamentalVectorField_eq hαinv hα)
+            (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) α)
+            (SmoothForm.mextDerivₗ_mpullback _ _ 1 α).symm⟩ := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have := hi₀.isEmbedding.t2Space
-  intro hω₁ hω₀ hF
+  -- Each class on a presentation is the restriction of the class of its level.
+  have hσd := (mem_closedForms_iff_mextDerivₗ_eq_zero J _).1 hσ.mem_closedForms
   have hi₀μ' (p : P₀) : μ (i₀ p) = c₀ := mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))
   have hi₁μ' (p : P₁) : μ (i₁ p) = c₁ := mem_singleton_iff.1 (hi₁μ.subset (mem_range_self p))
-  -- Each reduced class on a presentation is the restriction of the reduced class of its level.
-  have hσd := (mem_closedForms_iff_mextDerivₗ_eq_zero J _).1 hσ.mem_closedForms
   have hc₁ := hs₁.basicCohomologyEquivInvariantCohomology_mk_of_mpullback_eq hcov₁
     (h.mpullback_mem_basicForms hσinv hi₁.contMDiff hi₁G hi₁μ')
-    (by rw [SmoothForm.mextDerivₗ_mpullback, hσd, map_zero]) hω₁
+    (by rw [SmoothForm.mextDerivₗ_mpullback, hσd, map_zero])
     (SmoothForm.mpullback_mpullback _ _ _ _ σ)
   have hc₀ := hs₀.basicCohomologyEquivInvariantCohomology_mk_of_mpullback_eq hcov₀
     (h.mpullback_mem_basicForms hσinv hi₀.contMDiff hi₀G hi₀μ')
-    (by rw [SmoothForm.mextDerivₗ_mpullback, hσd, map_zero]) hω₀
+    (by rw [SmoothForm.mextDerivₗ_mpullback, hσd, map_zero])
     (SmoothForm.mpullback_mpullback _ _ _ _ σ)
   have hcF := hs₀.basicCohomologyEquivInvariantCohomology_mk_of_mpullback_eq hcov₀
     (mextDerivₗ_mem_basicForms_of_apply_fundamentalVectorField_eq hαinv hα)
-    (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) α) hF
+    (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) α)
     (SmoothForm.mextDerivₗ_mpullback _ _ 1 α).symm
   rw [← h.basicClass_def hσ hσinv hi₁.contMDiff hi₁G hi₁μ'] at hc₁
   rw [← h.basicClass_def hσ hσinv hi₀.contMDiff hi₀G hi₀μ'] at hc₀
   rw [← basicCohomology.transgression_def hαinv hα] at hcF
-  rw [sliceGaussManinTransport_def, LinearEquiv.trans_apply, LinearEquiv.trans_apply, ← hc₁,
-    LinearEquiv.symm_apply_apply,
+  rw [← hc₁, ← hc₀, ← hcF, sliceGaussManinTransport_basicCohomologyEquivInvariantCohomology,
     h.gaussManinTransport_basicClass hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hσ hσinv hαinv hα,
-    map_add, hc₀, hcF]
+    map_add]
 
 /-- **The Duistermaat–Heckman variation on orbifold presentations, with a connection form.** In the
 setting of `TauCeti.SmoothTwoForm.IsMomentMap.sliceGaussManinTransport_mk_mpullback`, suppose that
@@ -379,60 +420,34 @@ theorem sliceGaussManinTransport_mk_mpullback_of_connection
       SmoothForm.mapCoeff (F := E) (G := E) (Lie.adjointContinuousLinearMap (I := I) g) A)
     (hA : ∀ p (ξ : GroupLieAlgebra I G), A.val p ![fundamentalVectorField I' ξ p] = -ξ) :
     haveI := topologicalGroup_of_lieGroup I ∞ (G := G)
-    letI := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
-      hs₀.isLocalHomeomorph).chartedSpaceComap (H := K₀)
-    letI : IsManifold J₀ ∞ (Quiver.Total (InducedCategory (ActionCategory G P₀)
-        fun x : X₀ ↦ ActionCategory.objEquiv G P₀ (s₀ x))) :=
-      (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
-        hs₀.isLocalHomeomorph).isManifold_chartedSpaceComap
-    letI := (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
-      hs₁.isLocalHomeomorph).chartedSpaceComap (H := K₁)
-    letI : IsManifold J₁ ∞ (Quiver.Total (InducedCategory (ActionCategory G P₁)
-        fun x : X₁ ↦ ActionCategory.objEquiv G P₁ (s₁ x))) :=
-      (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
-        hs₁.isLocalHomeomorph).isManifold_chartedSpaceComap
-    ∀ (hω₁ : SmoothForm.mpullback (fun x ↦ i₁ (s₁ x))
-          (hi₁.contMDiff.comp (contMDiff_of_contMDiff_smul_slice hs₁.contMDiff)) σ ∈
-        (TauCeti.Quiver.invariantSubcomplex J₁ J₁
-          ((InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
-            hs₁.isLocalHomeomorph).contMDiff_chartedSpaceComap)
-          (InducedCategory.contMDiff_target_of_isLocalDiffeomorph_smul hs₁)).closedForms 2)
-      (hω₀ : SmoothForm.mpullback (fun x ↦ i₀ (s₀ x))
-          (hi₀.contMDiff.comp (contMDiff_of_contMDiff_smul_slice hs₀.contMDiff)) σ ∈
-        (TauCeti.Quiver.invariantSubcomplex J₀ J₀
-          ((InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
-            hs₀.isLocalHomeomorph).contMDiff_chartedSpaceComap)
-          (InducedCategory.contMDiff_target_of_isLocalDiffeomorph_smul hs₀)).closedForms 2)
-      (hF : SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₁ - c₀))
-          (mextDerivₗ J₀ 1 (SmoothForm.mpullback s₀
-            (contMDiff_of_contMDiff_smul_slice hs₀.contMDiff) A)) ∈
-        (TauCeti.Quiver.invariantSubcomplex J₀ J₀
-          ((InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
-            hs₀.isLocalHomeomorph).contMDiff_chartedSpaceComap)
-          (InducedCategory.contMDiff_target_of_isLocalDiffeomorph_smul hs₀)).closedForms 2),
-      h.sliceGaussManinTransport hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hs₀ hcov₀ hs₁ hcov₁ 2
-          (DeRhamSubcomplex.cohomology.mk _ 2 ⟨_, hω₁⟩) =
-        DeRhamSubcomplex.cohomology.mk _ 2 ⟨_, hω₀⟩ +
-          DeRhamSubcomplex.cohomology.mk _ 2 ⟨_, hF⟩ := by
+    haveI := hi₀.isEmbedding.t2Space
+    h.sliceGaussManinTransport hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hs₀ hcov₀ hs₁ hcov₁ 2
+        (DeRhamSubcomplex.cohomology.mk _ 2 ⟨SmoothForm.mpullback (i₁ ∘ s₁)
+            (hi₁.contMDiff.comp (contMDiff_of_contMDiff_smul_slice hs₁.contMDiff)) σ,
+          h.mpullback_comp_mem_closedForms_invariantSubcomplex hs₁ hσ hσinv hi₁.contMDiff hi₁G
+            fun p ↦ mem_singleton_iff.1 (hi₁μ.subset (mem_range_self p))⟩) =
+      DeRhamSubcomplex.cohomology.mk _ 2 ⟨SmoothForm.mpullback (i₀ ∘ s₀)
+            (hi₀.contMDiff.comp (contMDiff_of_contMDiff_smul_slice hs₀.contMDiff)) σ,
+          h.mpullback_comp_mem_closedForms_invariantSubcomplex hs₀ hσ hσinv hi₀.contMDiff hi₀G
+            fun p ↦ mem_singleton_iff.1 (hi₀μ.subset (mem_range_self p))⟩ +
+        DeRhamSubcomplex.cohomology.mk _ 2 ⟨SmoothForm.mapCoeff (F := E)
+            (LinearMap.toContinuousLinearMap (c₁ - c₀)) (mextDerivₗ J₀ 1 (SmoothForm.mpullback s₀
+              (contMDiff_of_contMDiff_smul_slice hs₀.contMDiff) A)),
+          hs₀.mem_closedForms_invariantSubcomplex_of_mpullback_eq
+            (mapCoeff_mextDerivₗ_mem_basicForms_of_connection hc hAinv hA)
+            ((SmoothForm.mextDerivₗ_mapCoeff _ _).trans ((congrArg _
+              (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) A)).trans (map_zero _)))
+            (by rw [SmoothForm.mpullback_mapCoeff, SmoothForm.mextDerivₗ_mpullback])⟩ := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have := hi₀.isEmbedding.t2Space
-  intro hω₁ hω₀ hF
-  -- The pairing `α = ⟨c₁ - c₀, A⟩` is invariant, and `d (s₀^* α) = ⟨c₁ - c₀, d (s₀^* A)⟩`.
-  have hdα : mextDerivₗ J₀ 1 (SmoothForm.mpullback s₀
-      (contMDiff_of_contMDiff_smul_slice hs₀.contMDiff)
-      (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₁ - c₀)) A)) =
-      SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₁ - c₀))
-        (mextDerivₗ J₀ 1 (SmoothForm.mpullback s₀
-          (contMDiff_of_contMDiff_smul_slice hs₀.contMDiff) A)) := by
-    rw [SmoothForm.mpullback_mapCoeff, SmoothForm.mextDerivₗ_mapCoeff]
-  have hF' := hdα ▸ hF
-  have key := h.sliceGaussManinTransport_mk_mpullback hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ
+  rw [h.sliceGaussManinTransport_mk_mpullback hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ
     hs₀ hcov₀ hs₁ hcov₁ hσ hσinv
     (fun g ↦ Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv g) (hc g))
-    (fun p ξ ↦ Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA p ξ) (c₁ - c₀)) hω₁ hω₀ hF'
-  rw [key]
+    (fun p ξ ↦ Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA p ξ) (c₁ - c₀))]
+  -- The pairing `α = ⟨c₁ - c₀, A⟩` has `d (s₀^* α) = ⟨c₁ - c₀, d (s₀^* A)⟩`.
   congr 2
-  exact Subtype.ext hdα
+  exact Subtype.ext ((congrArg (mextDerivₗ J₀ 1) (SmoothForm.mpullback_mapCoeff _ _ _ A)).trans
+    (SmoothForm.mextDerivₗ_mapCoeff _ _))
 
 end IsMomentMap
 

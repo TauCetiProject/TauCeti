@@ -48,6 +48,9 @@ by a smooth homotopy `F : N × [0, 1] → M` induce the same map as soon as the 
 
 * `TauCeti.DeRhamSubcomplex.cohomology.mk_eq_mk_iff`: two closed forms of `S` have the same
   class exactly when they differ by the exterior derivative of a form of `S`.
+* `TauCeti.DeRhamSubcomplex.exists_mem_closedForms_mpullback_eq_of_bijOn`: if pullback is a
+  bijection between the forms of two subcomplexes, every closed form is the pullback of a closed
+  form.
 * `TauCeti.DeRhamSubcomplex.map_eq_of_homotopy`: homotopy invariance.
 
 ## References
@@ -364,6 +367,19 @@ theorem map_congr {f g : M → M'} (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I
   rfl
 
 /-- If pullback along `f` is a bijection from the forms of `T` onto the forms of `S` in every
+degree, every closed form of `S` is the pullback of a closed form of `T`. -/
+theorem exists_mem_closedForms_mpullback_eq_of_bijOn (f : M → M') (hf : ContMDiff I I' ∞ f)
+    (h : ∀ k, BijOn (SmoothForm.mpullback (F := ℝ) (k := k) f hf)
+      (T.forms k) (S.forms k)) {k : ℕ} {ψ : SmoothForm I M ℝ k} (hψ : ψ ∈ S.closedForms k) :
+    ∃ φ ∈ T.closedForms k, SmoothForm.mpullback f hf φ = ψ := by
+  obtain ⟨hψ, hdψ⟩ := mem_closedForms.1 hψ
+  obtain ⟨φ, hφ, hφψ⟩ := (h k).surjOn hψ
+  refine ⟨φ, mem_closedForms.2 ⟨hφ, ?_⟩, hφψ⟩
+  -- `d φ` pulls back to `d ψ = 0`, and pullback is injective on the forms of `T`.
+  refine (h (k + 1)).injOn (T.mextDerivₗ_mem hφ) (T.forms (k + 1)).zero_mem ?_
+  rw [← SmoothForm.mextDerivₗ_mpullback, hφψ, hdψ, map_zero]
+
+/-- If pullback along `f` is a bijection from the forms of `T` onto the forms of `S` in every
 degree, it is bijective on cohomology. -/
 theorem map_bijective_of_bijOn (f : M → M') (hf : ContMDiff I I' ∞ f)
     (h : ∀ k, BijOn (SmoothForm.mpullback (F := ℝ) (k := k) f hf)
@@ -386,12 +402,8 @@ theorem map_bijective_of_bijOn (f : M → M') (hf : ContMDiff I I' ∞ f)
       refine ⟨γ, hγ, (h (k + 1)).injOn (T.mextDerivₗ_mem hγ) hφ ?_⟩
       rw [← SmoothForm.mextDerivₗ_mpullback, hdβ]
   · obtain ⟨ψ, rfl⟩ := cohomology.mk_surjective S k c
-    obtain ⟨hψ, hdψ⟩ := mem_closedForms.1 ψ.property
-    obtain ⟨φ, hφ, hφψ⟩ := (h k).surjOn hψ
-    have hdφ : mextDerivₗ I' k φ = 0 := by
-      refine (h (k + 1)).injOn (T.mextDerivₗ_mem hφ) (T.forms (k + 1)).zero_mem ?_
-      rw [← SmoothForm.mextDerivₗ_mpullback, hφψ, hdψ, map_zero]
-    refine ⟨cohomology.mk T k ⟨φ, mem_closedForms.2 ⟨hφ, hdφ⟩⟩, ?_⟩
+    obtain ⟨φ, hφ, hφψ⟩ := exists_mem_closedForms_mpullback_eq_of_bijOn f hf h ψ.property
+    refine ⟨cohomology.mk T k ⟨φ, hφ⟩, ?_⟩
     rw [map_mk]
     exact congrArg _ (Subtype.ext hφψ)
 
