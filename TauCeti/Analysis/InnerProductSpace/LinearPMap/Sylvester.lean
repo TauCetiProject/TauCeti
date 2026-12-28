@@ -10,7 +10,6 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Separation
 public import TauCeti.Analysis.Fourier.HaagerupZsido.Basic
 public import TauCeti.Analysis.Semigroups.Group.Unitary
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Sylvester
-import Mathlib.Analysis.Normed.Algebra.Exponential
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Fourier.HaagerupZsido.Mass
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Bounded
@@ -50,7 +49,7 @@ taking `s = t = Set.univ` gives the global bound `δ ‖X‖ ≤ (π / 2) ‖C�
 
 Under uniform positive separation `δ > 0` between the full spectra, the weak Haagerup–Zsidó
 integral `⟪x, X y⟫ = ∫ k(δ t) ⟪e^{-i t A} x, C e^{-i t B} y⟫ dt` defines the unique bounded
-solution of `A X - X B = C` (`LinearPMap.existsUnique_sylvesterEquation` and
+solution of `A X - X B = C` (`IsSelfAdjoint.existsUnique_sylvesterEquation` and
 `LinearPMap.SylvesterEquation.inner_apply_eq_integral_reciprocalKernel`). Integrability of this
 weak integrand holds for arbitrary strongly continuous unitary groups `U`, `V` and arbitrary
 `δ : ℝ`
@@ -222,7 +221,7 @@ private def weakIntegralSylvester
   orbitIntegralCLM (fun t : ℝ ↦ reciprocalKernel (δ * t) •
     ((A.spectralPVM hA).integral (BoundedBorelFunction.expSymbol t) ∘L C ∘L
       (B.spectralPVM hB).integral (BoundedBorelFunction.expSymbol (-t))))
-    (integrable_weakSylvesterOrbit hA hB C δ)
+    (fun y ↦ by simpa only [_root_.smul_apply] using integrable_weakSylvesterOrbit hA hB C δ y)
 
 private theorem inner_weakIntegralSylvester_apply
     {A : E →ₗ.[ℂ] E} {B : F →ₗ.[ℂ] F} (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B)
@@ -298,13 +297,15 @@ private theorem weak_sylvester_cutoff
   have hRA := hA.isReducing_range_spectralPVM_proj (Set.Icc (-(n : ℝ)) n) hsn
   have hRB := hB.isReducing_range_spectralPVM_proj (Set.Icc (-(n : ℝ)) n) hsn
   have hval := congrArg (fun T : V →L[ℂ] U ↦ ⟪xn, T yn⟫_ℂ) hsyl
-  rw [ContinuousLinearMap.sylvester_apply, _root_.sub_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, inner_sub_right, ← hsym,
-    ← ContinuousLinearMap.coe_coe Aₙ,
-    hRA.apply_orthogonalProjectionOnto_of_toPMap_top_eq_restrict hAₙ x,
-    ← ContinuousLinearMap.coe_coe Bₙ,
-    hRB.apply_orthogonalProjectionOnto_of_toPMap_top_eq_restrict hBₙ y,
-    hbridge, hbridge] at hval
+  simp only [ContinuousLinearMap.sylvester_apply, _root_.sub_apply,
+    ContinuousLinearMap.comp_apply, inner_sub_right] at hval
+  have hAx : Aₙ xn = U.orthogonalProjectionOnto (A x) := by
+    rw [← ContinuousLinearMap.coe_coe Aₙ]
+    exact hRA.apply_orthogonalProjectionOnto_of_toPMap_top_eq_restrict hAₙ x
+  have hBy : Bₙ yn = V.orthogonalProjectionOnto (B y) := by
+    rw [← ContinuousLinearMap.coe_coe Bₙ]
+    exact hRB.apply_orthogonalProjectionOnto_of_toPMap_top_eq_restrict hBₙ y
+  rw [← hsym, hAx, hBy, hbridge, hbridge] at hval
   simp only [Cₙ, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
     Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left] at hval
   simpa [xn, yn, U, V, X, Submodule.coe_orthogonalProjectionOnto_apply,
@@ -330,27 +331,30 @@ private theorem sylvesterEquation_weakIntegralSylvester
   have hR := (hP x).inner (𝕜 := ℂ) ((C.continuous.tendsto _).comp (hQ y))
   exact tendsto_nhds_unique (hL.congr (weak_sylvester_cutoff hA hB C hδ hsep x y)) hR
 
+omit [CompleteSpace F] in
+private theorem disjoint_spectrum_of_spectralSetsSeparated_univ
+    {A : E →ₗ.[ℂ] E} {B : F →ₗ.[ℂ] F} (hA : IsSelfAdjoint A) {δ : ℝ} (hδ : 0 < δ)
+    (hsep : SpectralSetsSeparated A B Set.univ Set.univ δ) :
+    Disjoint A.spectrum B.spectrum := by
+  refine Set.disjoint_left.2 fun z hzA hzB ↦ ?_
+  obtain ⟨a, rfl⟩ := hA.spectrum_subset_range_ofReal hzA
+  have h := hsep.bound (mem_realSpectrum_iff.2 hzA) trivial (mem_realSpectrum_iff.2 hzB) trivial
+  rw [sub_self, abs_zero] at h
+  exact (not_le_of_gt hδ) h
+
 /-- **Existence and uniqueness for the domain-aware Sylvester equation.** If `A` and `B` are
 self-adjoint partial linear maps on complex Hilbert spaces whose spectra are pairwise separated by
 `δ > 0`, then for every bounded `C : F →L[ℂ] E` there is a unique bounded `X : F →L[ℂ] E` solving
 `A X - X B = C`. -/
-theorem existsUnique_sylvesterEquation {A : E →ₗ.[ℂ] E} {B : F →ₗ.[ℂ] F}
+theorem _root_.IsSelfAdjoint.existsUnique_sylvesterEquation {A : E →ₗ.[ℂ] E} {B : F →ₗ.[ℂ] F}
     (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) {δ : ℝ} (hδ : 0 < δ)
     (hsep : SpectralSetsSeparated A B Set.univ Set.univ δ) (C : F →L[ℂ] E) :
-    ∃! X : F →L[ℂ] E, SylvesterEquation A B X C := by
-  have hdisj : Disjoint A.spectrum B.spectrum := by
-    refine Set.disjoint_left.2 fun z hzA hzB ↦ ?_
-    obtain ⟨a, rfl⟩ := hA.spectrum_subset_range_ofReal hzA
-    obtain ⟨b, hb⟩ := hB.spectrum_subset_range_ofReal hzB
-    have hab : a = b := Complex.ofReal_injective hb.symm
-    have h := hsep.bound (mem_realSpectrum_iff.2 hzA) trivial
-      (mem_realSpectrum_iff.2 (hb ▸ hzB)) trivial
-    rw [hab, sub_self, abs_zero] at h
-    exact (not_le_of_gt hδ) h
-  exact ⟨weakIntegralSylvester hA hB C δ,
+    ∃! X : F →L[ℂ] E, SylvesterEquation A B X C :=
+  ⟨weakIntegralSylvester hA hB C δ,
     sylvesterEquation_weakIntegralSylvester hA hB C hδ hsep,
-    fun Y hY ↦ hY.eq_of_disjoint_spectrum
-      (sylvesterEquation_weakIntegralSylvester hA hB C hδ hsep) hA hB hdisj⟩
+    fun _ hY ↦ hY.eq_of_disjoint_spectrum
+      (sylvesterEquation_weakIntegralSylvester hA hB C hδ hsep) hA hB
+      (disjoint_spectrum_of_spectralSetsSeparated_univ hA hδ hsep)⟩
 
 /-- **Weak Haagerup–Zsidó integral representation.** Let `U` and `V` be the unitary groups with
 complex generators `i A` and `i B`, whose spectra are pairwise separated by `δ > 0`. Then every
@@ -372,7 +376,7 @@ theorem SylvesterEquation.inner_apply_eq_integral_reciprocalKernel
   have hB : IsSelfAdjoint B :=
     (isSelfAdjoint_iff_exists_isUnitary_complexGenerator_eq_I_smul B).2 ⟨V, hV, hVB⟩
   have hX : X = weakIntegralSylvester hA hB C δ :=
-    (existsUnique_sylvesterEquation hA hB hδ hsep C).unique hEq
+    (hA.existsUnique_sylvesterEquation hB hδ hsep C).unique hEq
       (sylvesterEquation_weakIntegralSylvester hA hB C hδ hsep)
   rw [hX, inner_weakIntegralSylvester_apply,
     hA.eq_expGroup_spectralPVM hU hUA, hB.eq_expGroup_spectralPVM hV hVB]

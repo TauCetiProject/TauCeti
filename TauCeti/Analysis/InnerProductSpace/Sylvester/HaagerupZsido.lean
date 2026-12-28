@@ -91,6 +91,18 @@ private theorem norm_reciprocalKernel_smul_exp_comp_comp_exp_le {A : E →L[ℂ]
   rw [Complex.ofReal_neg] at hbd
   exact mul_le_mul_of_nonneg_left hbd (norm_nonneg _)
 
+private theorem exp_smul_I_smul_sum_smul {H ι : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] {s : Finset ι} {P : ι → H →L[ℂ] H}
+    (hPP : (s : Set ι).Pairwise fun i j ↦ P i * P j = 0) (hP1 : ∑ i ∈ s, P i = 1)
+    (α : ι → ℝ) (c : ℂ) :
+    NormedSpace.exp (c • (Complex.I • ∑ i ∈ s, (α i : ℂ) • P i)) =
+      ∑ i ∈ s, Complex.exp (c * (Complex.I * (α i : ℂ))) • P i := by
+  rw [show c • (Complex.I • ∑ i ∈ s, (α i : ℂ) • P i) =
+      ∑ i ∈ s, (c * (Complex.I * (α i : ℂ))) • P i by
+        simp only [Finset.smul_sum, smul_smul],
+    NormedSpace.exp_sum_smul_of_pairwise_mul_eq_zero_of_sum_eq_one hPP hP1]
+  simp_rw [Complex.exp_eq_exp_ℂ]
+
 /-- Expansion of the Haagerup–Zsidó integrand for finite orthogonal decompositions. -/
 private theorem reciprocalKernel_smul_exp_sum_smul_comp {ι κ : Type*}
     {s : Finset ι} {t : Finset κ} {P : ι → E →L[ℂ] E} {Q : κ → F →L[ℂ] F}
@@ -104,21 +116,9 @@ private theorem reciprocalKernel_smul_exp_sum_smul_comp {ι κ : Type*}
       ∑ i ∈ s, ∑ j ∈ t,
         (Complex.exp ((((α i - β j) / δ : ℝ) : ℂ) * v * Complex.I) * reciprocalKernel v) •
           (P i ∘L C ∘L Q j) := by
-  have hAexp : NormedSpace.exp (((v / δ : ℝ) : ℂ) • (Complex.I • ∑ i ∈ s, (α i : ℂ) • P i)) =
-      ∑ i ∈ s, Complex.exp (((v / δ : ℝ) : ℂ) * (Complex.I * (α i : ℂ))) • P i := by
-    rw [show ((v / δ : ℝ) : ℂ) • (Complex.I • ∑ i ∈ s, (α i : ℂ) • P i) =
-      ∑ i ∈ s, (((v / δ : ℝ) : ℂ) * (Complex.I * (α i : ℂ))) • P i by
-        simp only [Finset.smul_sum, smul_smul],
-      NormedSpace.exp_sum_smul_of_pairwise_mul_eq_zero_of_sum_eq_one hPP hP1]
-    simp_rw [Complex.exp_eq_exp_ℂ]
-  have hBexp : NormedSpace.exp (-((v / δ : ℝ) : ℂ) • (Complex.I • ∑ j ∈ t, (β j : ℂ) • Q j)) =
-      ∑ j ∈ t, Complex.exp (-(((v / δ : ℝ) : ℂ) * (Complex.I * (β j : ℂ)))) • Q j := by
-    rw [show -((v / δ : ℝ) : ℂ) • (Complex.I • ∑ j ∈ t, (β j : ℂ) • Q j) =
-      ∑ j ∈ t, (-(((v / δ : ℝ) : ℂ) * (Complex.I * (β j : ℂ)))) • Q j by
-        simp only [Finset.smul_sum, smul_smul, neg_smul, neg_mul],
-      NormedSpace.exp_sum_smul_of_pairwise_mul_eq_zero_of_sum_eq_one hQQ hQ1]
-    simp_rw [Complex.exp_eq_exp_ℂ]
-  rw [hAexp, hBexp, ContinuousLinearMap.finsetSum_comp]
+  rw [exp_smul_I_smul_sum_smul hPP hP1 α ((v / δ : ℝ) : ℂ),
+    exp_smul_I_smul_sum_smul hQQ hQ1 β (-((v / δ : ℝ) : ℂ)),
+    ContinuousLinearMap.finsetSum_comp]
   simp_rw [ContinuousLinearMap.comp_finsetSum, ContinuousLinearMap.smul_comp,
     ContinuousLinearMap.comp_smul, Finset.smul_sum, smul_smul]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
