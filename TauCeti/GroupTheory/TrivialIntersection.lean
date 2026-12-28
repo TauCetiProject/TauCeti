@@ -15,11 +15,13 @@ public import Mathlib.Tactic.Group
 /-!
 # Trivial-intersection subgroups and Frobenius complements
 
-A subgroup `H` of `G` is a **trivial-intersection subgroup** when it meets each of its distinct
-conjugates trivially: `H ⊓ g H g⁻¹ = ⊥` whenever `g ∉ H`.  Equivalently `H` is *malnormal*: a
-nonidentity element of `H` is conjugated out of `H` by every `g ∉ H`.  A **Frobenius complement**
-is such a subgroup that is in addition proper and nontrivial, and `G` is then called a Frobenius
-group with complement `H`.
+A subgroup `H` of `G` is called a **trivial-intersection subgroup** here when `H ⊓ g H g⁻¹ = ⊥`
+whenever `g ∉ H`. This is the condition that `H` is *malnormal*: a nonidentity element of `H` is
+conjugated out of `H` by every `g ∉ H`. It is stronger than the usual trivial-intersection
+condition, which asks only that `H` meet each of its distinct conjugates trivially: a proper
+nontrivial normal subgroup satisfies the usual condition and not this one. A **Frobenius
+complement** is such a subgroup that is in addition proper and nontrivial, and `G` is then called a
+Frobenius group with complement `H`.
 
 The elementwise form is the definition taken here, because it is what every proof uses; the
 lattice form is `TauCeti.isTISubgroup_iff_inf_conj_smul_eq_bot`.
@@ -57,7 +59,7 @@ with the Frobenius kernel.
 
 ## Main definitions
 
-* `TauCeti.IsTISubgroup`: `H` meets each of its distinct conjugates trivially.
+* `TauCeti.IsTISubgroup`: `H` meets `g H g⁻¹` trivially for every `g ∉ H`.
 * `TauCeti.IsTISet`: `S` is a trivial-intersection set relative to `H`.
 * `TauCeti.IsFrobeniusComplement`: `H` is a proper nontrivial trivial-intersection subgroup.
 
@@ -112,9 +114,11 @@ variable {G : Type*} [Group G] {H : Subgroup G} {S : Set G}
 
 /-! ### Trivial-intersection subgroups -/
 
-/-- **A trivial-intersection subgroup**: `H` meets each of its distinct conjugates trivially.
-Stated elementwise, as the malnormality condition that only the identity of `H` can be conjugated
-back into `H` by an element outside `H`; `TauCeti.isTISubgroup_iff_inf_conj_smul_eq_bot` is the
+/-- **A trivial-intersection subgroup**, in the strong sense of a malnormal subgroup: `H` meets
+`g H g⁻¹` trivially for every `g ∉ H`. The usual trivial-intersection condition asks this only when
+`g H g⁻¹ ≠ H`, so it is weaker: a proper nontrivial normal subgroup satisfies it and is not
+malnormal. The definition is stated elementwise: only the identity of `H` can be conjugated back
+into `H` by an element outside `H`; `TauCeti.isTISubgroup_iff_inf_conj_smul_eq_bot` is the
 equivalent statement `H ⊓ g H g⁻¹ = ⊥` about the subgroup lattice. -/
 def IsTISubgroup (H : Subgroup G) : Prop :=
   ∀ ⦃g x : G⦄, g ∉ H → x ∈ H → g * x * g⁻¹ ∈ H → x = 1
@@ -286,7 +290,7 @@ theorem index_eq_zero_or_one_of_infinite [Infinite G] (hH : IsTISubgroup H) :
 end IsTISubgroup
 
 /-- **The lattice form of the trivial-intersection condition**: `H` meets each conjugate
-`g H g⁻¹` with `g ∉ H` in the trivial subgroup.  This is how the condition is usually written; the
+`g H g⁻¹` with `g ∉ H` in the trivial subgroup.  This is the usual form of malnormality; the
 elementwise `TauCeti.IsTISubgroup` is the form the proofs use. -/
 theorem isTISubgroup_iff_inf_conj_smul_eq_bot :
     IsTISubgroup H ↔ ∀ g : G, g ∉ H → H ⊓ MulAut.conj g • H = ⊥ := by
