@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Subobject.MonoOver
+import TauCeti.CategoryTheory.Sites.EpiMono
 import TauCeti.CategoryTheory.Sites.Limits
 import TauCeti.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf.Lattice.Quotient
@@ -191,6 +192,23 @@ lemma latticeMapIso_hom (κ : K ≅ K') (u : X.sheaf ≅ Y.sheaf)
         i'.hom.app U (κ.hom.hom.app U k) • u.hom.hom.app U p) :
     (latticeMapIso κ u hu).hom = latticeMap κ.hom u.hom hu :=
   (rfl)
+
+/-- A section `p` of `X` belongs to a lattice `L` if and only if `u p` belongs to the image of `L`
+under `latticeMapIso κ u hu`. -/
+lemma mem_latticeMapIso_hom_hom_app_carrier_iff (κ : K ≅ K') (u : X.sheaf ≅ Y.sheaf)
+    (hu : ∀ (U : Cᵒᵖ) (k : K.obj.obj U) (p : X.sheaf.obj.obj U),
+      u.hom.hom.app U (i.hom.app U k • p) =
+        i'.hom.app U (κ.hom.hom.app U k) • u.hom.hom.app U p)
+    {U V : C} (L : Lattice i X U) {f : V ⟶ U} {p : X.sheaf.obj.obj (op V)} :
+    u.hom.hom.app (op V) p ∈ Lattice.carrier ((latticeMapIso κ u hu).hom.hom.app (op U) L) f ↔
+      p ∈ L.carrier f := by
+  refine ⟨fun h ↦ ?_, mem_latticeMap_hom_app_carrier κ.hom u.hom hu L⟩
+  have hinj : Function.Injective ((latticeMapIso κ u hu).hom.hom.app (op V)) :=
+    injective_app_of_mono (latticeMapIso κ u hu).hom (op V)
+  exact Lattice.ofSection_eq_restrict_iff.1 <| hinj <|
+    (latticeMap_hom_app_ofSection κ.hom u.hom hu p).trans <|
+      (Lattice.ofSection_eq_restrict_iff.2 h).trans <|
+        ((latticeSheaf_hom_app_restrict _ f L).trans (latticeSheaf_obj_map_apply i' Y f.op _)).symm
 
 /-- The projections to the sheaves of lattices intertwine `u.inv` and the inverse of
 `latticeMapIso κ u hu`. -/
