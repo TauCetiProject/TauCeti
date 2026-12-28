@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
+import TauCeti.CategoryTheory.Preadditive.Comma
 
 /-!
 # Biproducts of homological complexes and their homology
@@ -23,6 +24,8 @@ homology by morphisms into and out of `A ⊞ B` can be read off from their compo
 
 ## Main results
 
+* `HomologicalComplex.isZero_X_biprod_iff`: a term of `A ⊞ B` is zero if and only if those of `A`
+  and `B` are.
 * `HomologicalComplex.exactAt_biprod_iff`, `HomologicalComplex.acyclic_biprod_iff`: `A ⊞ B` is
   exact in a degree, or acyclic, if and only if `A` and `B` both are.
 * `HomologicalComplex.mono_biprod_lift_homologyMap_iff`,
@@ -48,6 +51,13 @@ instance instHasFiniteBiproducts {C ι : Type*} [Category* C] [Preadditive C]
     [HasFiniteBiproducts C] {c : ComplexShape ι} : HasFiniteBiproducts (HomologicalComplex C c) :=
   have : HasFiniteProducts (HomologicalComplex C c) := ⟨fun _ => inferInstance⟩
   HasFiniteBiproducts.of_hasFiniteProducts
+
+/-- A term of the binary biproduct `A ⊞ B` is zero if and only if those of `A` and `B` both are. -/
+@[simp]
+lemma isZero_X_biprod_iff {C ι : Type*} [Category* C] [Preadditive C] {c : ComplexShape ι}
+    (A B : HomologicalComplex C c) [∀ i, HasBinaryBiproduct (A.X i) (B.X i)] (i : ι) :
+    IsZero ((A ⊞ B).X i) ↔ IsZero (A.X i) ∧ IsZero (B.X i) :=
+  (biprodXIso A B i).isZero_iff.trans (biprod_isZero_iff _ _)
 
 variable {C ι : Type*} [Category* C] [Preadditive C] [HasBinaryBiproducts C]
   [CategoryWithHomology C] {c : ComplexShape ι} (A B : HomologicalComplex C c)
@@ -147,12 +157,12 @@ both are: each of them is a retract of it. -/
 lemma quasiIso_biprod_map_iff {A' B' : HomologicalComplex C c} (g₁ : A ⟶ A') (g₂ : B ⟶ B') :
     QuasiIso (biprod.map g₁ g₂) ↔ QuasiIso g₁ ∧ QuasiIso g₂ :=
   ⟨fun _ ↦ ⟨quasiIso_of_retractArrow (f' := biprod.map g₁ g₂)
-      { i := Arrow.homMk biprod.inl biprod.inl (biprod.inl_map _ _)
-        r := Arrow.homMk biprod.fst biprod.fst (biprod.map_fst _ _).symm
+      { i := Arrow.biprodInl g₁ g₂
+        r := Arrow.biprodFst g₁ g₂
         retract := Arrow.hom_ext _ _ biprod.inl_fst biprod.inl_fst },
     quasiIso_of_retractArrow (f' := biprod.map g₁ g₂)
-      { i := Arrow.homMk biprod.inr biprod.inr (biprod.inr_map _ _)
-        r := Arrow.homMk biprod.snd biprod.snd (biprod.map_snd _ _).symm
+      { i := Arrow.biprodInr g₁ g₂
+        r := Arrow.biprodSnd g₁ g₂
         retract := Arrow.hom_ext _ _ biprod.inr_snd biprod.inr_snd }⟩,
     fun ⟨_, _⟩ ↦ inferInstance⟩
 
