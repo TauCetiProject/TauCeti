@@ -139,9 +139,9 @@ image conjugate to `SL(2, 𝔽_p)` after an injective change of coefficients `f 
 identified with `ad⁰ ρ` by `ψ`, for instance `M(1)` when the base contains the `p`-th roots of
 unity, and `χ` an abelian character of `G`. Let `φ : G_K → G` come from a finite extension `K` of
 `ℚ_ℓ` with `p` prime to `ℓ` and `ρ ∘ φ` locally constant and protected, and `g : M → Hom(M_v, μ_p)`
-a continuous compatible bijection, with `M_v ≅ ad⁰ (ρ ∘ φ)` finite. Then a class of `H¹(G, M)` that restricts
-to zero on `ker ρ ∩ ker χ` and whose localization along `(φ, g)` satisfies the dual condition
-`L_v^⊥` is zero. -/
+a continuous compatible bijection, with `M_v ≅ ad⁰ (ρ ∘ φ)` finite. Then a class of `H¹(G, M)`
+that restricts to zero on `ker ρ ∩ ker χ` and whose localization along `(φ, g)` satisfies the dual
+condition `L_v^⊥` is zero. -/
 theorem eq_zero_of_explicitRes1_eq_zero_of_forall_dualityMap1_eq_zero (ℓ : ℕ) [Fact ℓ.Prime]
     [FinitePadicExtension K ℓ] [Finite Mv] {τ : inertiaSubgroup K}
     (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
