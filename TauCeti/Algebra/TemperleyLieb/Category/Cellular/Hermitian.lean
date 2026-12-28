@@ -24,7 +24,8 @@ determinants agree.
 * Every entry of the Gram matrix is `0` or a power `δ ^ e` of the loop value
   (`TauCeti.TLAlg.gramMatrix_cellularBasis`), hence self-adjoint, so the Hermitian cell form is
   Hermitian (`TauCeti.TLAlg.isSymm_cellSesqForm_cellularBasis`).
-* The cellular basis consists of diagrams, which coefficient conjugation `κ` fixes, so the cell
+* The cellular bases consist of diagrams, which coefficient conjugation
+  `κ : TLAlg R δ n → TLAlg R δ' n` (for `star δ = δ'`) carries to the same diagrams, so the cell
   representation of `κ a` is the entrywise conjugate of that of `a`
   (`TauCeti.TLAlg.cellRep_cellularBasis_conjEquivOfStarEq`). Since the anti-involution of the
   cellular basis is vertical reflection and the diagram adjoint is `a ↦ star (κ a)`
@@ -39,8 +40,8 @@ determinants agree.
 * `TauCeti.TLAlg.isSelfAdjoint_gramMatrix_cellularBasis`: the Gram matrices of the cellular
   basis have self-adjoint entries.
 * `TauCeti.TLAlg.isSymm_cellSesqForm_cellularBasis`: the Hermitian cell forms are Hermitian.
-* `TauCeti.TLAlg.cellRep_cellularBasis_conjEquivOfStarEq`: coefficient conjugation conjugates
-  the cell representations entrywise.
+* `TauCeti.TLAlg.cellRep_cellularBasis_conjEquivOfStarEq`: coefficient conjugation from loop
+  value `δ` to `star δ` conjugates the cell representations entrywise.
 * `TauCeti.TLAlg.cellSesqForm_cellularBasis_smul`,
   `TauCeti.TemperleyLieb.cellSesqForm_cellularBasis_toTLAlg_smul`: the Hermitian cell forms are
   invariant under the diagram adjoint, and under the analytic adjoint of the presented algebra.
@@ -78,15 +79,16 @@ theorem isSymm_cellSesqForm_cellularBasis (hδ : IsSelfAdjoint δ) (k : Fin (n +
   ((cellularBasis R δ n).isSymm_cellSesqForm_iff k).2
     (isSelfAdjoint_gramMatrix_cellularBasis hδ k)
 
-/-- Coefficient conjugation `κ` conjugates the cell representations entrywise, since it fixes
-the diagrams forming the cellular basis. -/
-theorem cellRep_cellularBasis_conjEquivOfStarEq (h : star δ = δ) (k : Fin (n + 1))
+/-- Coefficient conjugation `κ : TLAlg R δ n → TLAlg R δ' n`, for `star δ = δ'`, conjugates the
+cell representations entrywise, since it carries the diagrams forming the cellular basis at `δ`
+to the same diagrams forming the cellular basis at `δ'`. -/
+theorem cellRep_cellularBasis_conjEquivOfStarEq {δ' : R} (h : star δ = δ') (k : Fin (n + 1))
     (a : TLAlg R δ n) :
-    (cellularBasis R δ n).cellRep k (conjEquivOfStarEq h n a) =
+    (cellularBasis R δ' n).cellRep k (conjEquivOfStarEq h n a) =
       ((cellularBasis R δ n).cellRep k a).map star :=
   (cellularBasis R δ n).cellRep_eq_map_star (κ := (conjEquivOfStarEq h n).toRingHom)
     (conjEquivOfStarEq_smul _) (fun ⟨k, s, t⟩ ↦ by
-      rw [cellularBasis_basis]
+      rw [cellularBasis_basis, cellularBasis_basis]
       exact conjEquivOfStarEq_of_diagBasis _ _) k a
 
 variable [hδ : Fact (IsSelfAdjoint δ)]
