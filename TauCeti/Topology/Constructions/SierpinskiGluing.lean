@@ -10,8 +10,8 @@ public import TauCeti.Topology.Spectral.Taut
 /-!
 # Gluing two-point spaces along a generic point
 
-If every point of a compact set has a finite neighborhood, the set is finite.
-A space in which every point has such a neighborhood is quasi-separated.
+If every point of a compact set has a finite neighborhood relative to that set, the set is finite.
+A space in which every point has a finite neighborhood is quasi-separated.
 
 Suppose every pair `{η, x}` is open, including the singleton obtained when `x = η`.
 A compact subset lies in finitely many of these two-point charts, so it is finite.
@@ -26,11 +26,11 @@ open scoped Topology
 
 variable {X : Type*} [TopologicalSpace X]
 
-/-- A compact set is finite if every point in it has a finite neighborhood. -/
-theorem IsCompact.finite_of_finite_nhds {s : Set X} (hs : IsCompact s)
-    (h : ∀ x ∈ s, ∃ U ∈ 𝓝 x, U.Finite) : s.Finite := by
+/-- A compact set is finite if each of its points has a finite neighborhood relative to the set. -/
+theorem IsCompact.finite_of_finite_nhdsWithin {s : Set X} (hs : IsCompact s)
+    (h : ∀ x ∈ s, ∃ U ∈ 𝓝[s] x, U.Finite) : s.Finite := by
   choose U hU hfin using h
-  obtain ⟨t, ht⟩ := hs.elim_nhds_subcover' U hU
+  obtain ⟨t, ht⟩ := hs.elim_nhdsWithin_subcover' U hU
   exact (t.finite_toSet.biUnion (t := fun x : s ↦ U x x.property)
     fun x _ ↦ hfin x x.property).subset ht
 
@@ -38,15 +38,18 @@ theorem IsCompact.finite_of_finite_nhds {s : Set X} (hs : IsCompact s)
 theorem TauCeti.quasiSeparatedSpace_of_finite_nhds (h : ∀ x : X, ∃ U ∈ 𝓝 x, U.Finite) :
     QuasiSeparatedSpace X where
   inter_isCompact _ V _ hU _ _ :=
-    ((hU.finite_of_finite_nhds fun x _ ↦ h x).inter_of_left V).isCompact
+    ((hU.finite_of_finite_nhdsWithin fun x _ ↦ by
+      obtain ⟨W, hW, hf⟩ := h x
+      exact ⟨W, mem_nhdsWithin_of_mem_nhds hW, hf⟩).inter_of_left V).isCompact
 
 variable {η : X}
 
 /-- A compact set is finite if every point in it lies in an open pair with a fixed point. -/
 theorem IsCompact.finite_of_isOpen_pair {s : Set X} (hs : IsCompact s)
     (ho : ∀ x ∈ s, IsOpen ({η, x} : Set X)) : s.Finite := by
-  exact hs.finite_of_finite_nhds fun x hx ↦
-    ⟨{η, x}, (ho x hx).mem_nhds (mem_insert_of_mem _ rfl), (finite_singleton x).insert η⟩
+  exact hs.finite_of_finite_nhdsWithin fun x hx ↦
+    ⟨{η, x}, mem_nhdsWithin_of_mem_nhds ((ho x hx).mem_nhds (mem_insert_of_mem _ rfl)),
+      (finite_singleton x).insert η⟩
 
 /-- A space covered by open pairs with one common point is quasi-separated. -/
 theorem TauCeti.quasiSeparatedSpace_of_isOpen_pair (ho : ∀ x : X, IsOpen ({η, x} : Set X)) :
