@@ -88,10 +88,9 @@ theorem isSample_cutDivisorPrice (ι : K →+* A) (Y : Set X) {g : ℝ} (hg : 0 
     IsSample ι (cutPrice Y g) (cutWidth Y g) v e u (cutDivisorPrice u Y g) := by
   have hv : IsNonarchimedean u := AbsoluteValue.isNonarchimedean_iff_forall_natCast_le_one.2
     fun n => by
-      rw [← map_natCast ι n, hu, normAbs_inl]
-      exact Real.rpow_le_one (Real.rpow_nonneg (AbsoluteValue.nonneg _ _) _)
-        (Real.rpow_le_one (AbsoluteValue.nonneg _ _)
-          (NumberField.HeightOneSpectrum.adicAbv_natCast_le_one K v n) (by positivity)) he
+      rw [← map_natCast ι n, hu]
+      exact Real.rpow_le_one (normAbs_nonneg _ _)
+        (normAbs_inl_le_one_of_isIntegral v (isIntegral_natCast n)) he
   exact ⟨hu, isLocalPrice_cutDivisorPrice hv Y hg, fun _ _ hT => cutDivisorPrice_le_cutPrice hg hT⟩
 
 /-- **Cut samples.** For `Y ⊆ X` and `g ≥ 0`, the cut price across `Y` over a field `A` containing
