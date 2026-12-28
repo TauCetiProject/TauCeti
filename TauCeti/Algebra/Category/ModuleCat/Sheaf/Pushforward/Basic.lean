@@ -38,6 +38,8 @@ generators and local presentations can be carried along `φ`.
   gives surjectivity of `φ.hom.app U` for each object `U`.
 * `SheafOfModules.preservesColimitsOfSize_pushforward_overPost_comp_overMap`: the induced
   pushforward functors between modules on slice sites preserve colimits.
+
+An invertible site adjunction unit yields an invertible pushforward counit.
 -/
 
 public section
@@ -150,6 +152,34 @@ theorem sheafPushforwardContinuous_coefficient_hom_app_surjective_of_counit_comp
 end CategoryTheory.Adjunction
 
 namespace SheafOfModules
+
+section Adjunction
+
+universe v w
+
+variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
+  {J : GrothendieckTopology C} {K : GrothendieckTopology D} {F : C ⥤ D} {G : D ⥤ C}
+  {S : Sheaf J RingCat.{w}} {R : Sheaf K RingCat.{w}}
+  [Functor.IsContinuous F J K] [Functor.IsContinuous G K J]
+  (adj : F ⊣ G) (φ : S ⟶ (F.sheafPushforwardContinuous RingCat J K).obj R)
+  (ψ : R ⟶ (G.sheafPushforwardContinuous RingCat K J).obj S)
+  (H₁ : haveI := Functor.isContinuous_comp G F K J K
+    pushforwardIdHom R ≫ (Functor.sheafPushforwardContinuousNatTrans adj.counit _ _ _).app R =
+      pushforwardCompHom ψ φ)
+  (H₂ : haveI := Functor.isContinuous_comp F G J K J
+    pushforwardCompHom φ ψ ≫ (Functor.sheafPushforwardContinuousNatTrans adj.unit _ _ _).app S =
+      pushforwardIdHom S)
+
+/-- An invertible site adjunction unit gives an invertible counit for the induced
+pushforward adjunction on module sheaves. -/
+theorem isIso_pushforwardPushforwardAdj_counit [IsIso adj.unit] :
+    IsIso (pushforwardPushforwardAdj.{v} adj φ ψ H₁ H₂).counit := by
+  dsimp only [pushforwardPushforwardAdj]
+  have := Functor.isContinuous_comp F G J K J
+  refine IsIso.comp_isIso' (pushforwardComp _ _).isIso_hom (IsIso.comp_isIso' ?_ inferInstance)
+  exact (pushforwardNatIso _ (asIso adj.unit)).isIso_hom
+
+end Adjunction
 
 open Limits
 
