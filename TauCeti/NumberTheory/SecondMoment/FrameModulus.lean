@@ -167,7 +167,7 @@ theorem frameModulus_mem_integralAdeles {j : Fin (ϱ + 2)}
     algebraMap E 𝔸ᶠ[E] (S.frameModulus j Z) ∈
       IsDedekindDomain.FiniteAdeleRing.integralAdeles (𝓞 E) E :=
   (IsDedekindDomain.FiniteAdeleRing.algebraMap_mem_integralAdeles_iff _).2
-    ⟨⟨S.frameModulus j Z, S.isIntegral_frameModulus hminor⟩, rfl⟩
+    ⟨⟨S.frameModulus j Z, S.isIntegral_frameModulus hminor⟩, RingOfIntegers.map_mk _ _⟩
 
 /-! ### Generalised-index bounds for the moduli -/
 
