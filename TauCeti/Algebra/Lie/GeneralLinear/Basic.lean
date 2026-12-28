@@ -62,6 +62,8 @@ sits *inside* the derived ideal and the two are not complementary.
   `TauCeti.derivedSeries_one_toLieSubalgebra_eq_sl` reads this as `LieAlgebra.SpecialLinear.sl n R`.
 * `LieAlgebra.SpecialLinear.mem_sl_iff`: membership in `LieAlgebra.SpecialLinear.sl n R` is the
   vanishing of the trace.
+* `LieAlgebra.SpecialLinear.sl_toSubmodule`: the underlying submodule of
+  `LieAlgebra.SpecialLinear.sl n R` is the kernel of `Matrix.traceLinearMap`.
 * `TauCeti.isCompl_center_derivedSeries_one_matrix`: when `Fintype.card n` is invertible in `R`,
   the centre and the derived ideal are complementary submodules of `gl n R`.
 * `TauCeti.exists_sl_add_smul_one_eq`: every matrix is a trace-zero matrix plus a scalar matrix
@@ -213,6 +215,13 @@ theorem _root_.LieAlgebra.SpecialLinear.mem_sl_iff {A : Matrix n n R} :
     A ∈ LieAlgebra.SpecialLinear.sl n R ↔ A.trace = 0 := by
   rw [← slIdeal_toLieSubalgebra_eq_sl R n]
   exact mem_slIdeal_iff
+
+variable (R n) in
+/-- The underlying submodule of Mathlib's special linear Lie algebra `sl n R` is the kernel of the
+trace. -/
+theorem _root_.LieAlgebra.SpecialLinear.sl_toSubmodule :
+    (LieAlgebra.SpecialLinear.sl n R).toSubmodule = LinearMap.ker (Matrix.traceLinearMap n R R) :=
+  rfl
 
 variable (R n) in
 /-- The trace `gl n R → R`, a Lie algebra homomorphism since the trace of a commutator vanishes.
