@@ -37,9 +37,9 @@ and the comparison theorems in degrees zero, one and `dim M`, are statements abo
 Conversely, the general map being onto the Morse cochains, so is the one in degree one.
 
 **Degree one.** By `TauCeti.IsAdaptedPseudoGradient.unstableIntegral_of_morseIndex_eq_one`, for a
-basis vector `b` of the line of parameters, the integral over `W^u(p)` is the orbit integral of the
-point of parameter `b` minus that of `-b`. The function `f` decreases along `b` on the first
-trajectory and increases on the second, which gives their signs.
+positively oriented basis vector `b` of the line of parameters, the integral over `W^u(p)` is the
+orbit integral of the point of parameter `b` minus that of `-b`. The function `f` decreases along
+`b` on the first trajectory and increases on the second, which gives their signs.
 
 **Degree `dim M`.** The unstable manifolds of the critical points of index `dim M` are open and
 disjoint, and cover `M` up to a null set. Choosing for each of them a parametrization by the model

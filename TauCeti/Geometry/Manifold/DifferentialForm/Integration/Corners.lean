@@ -128,10 +128,8 @@ theorem exists_mem_nhds_integrableOn_mpullback_image {W : Type*}
   have hV : finrank ℝ V = k := by simpa using finrank_eq_card_basis b
   let A : V ≃L[ℝ] W := ContinuousLinearEquiv.ofFinrankEq (hV.trans hW.symm)
   -- Near `s₀` the map `G` is `C¹` and the coefficient of `G^* φ` is bounded.
-  obtain ⟨U₀, hU₀, hsU₀, hGU₀⟩ : ∃ U₀, IsOpen U₀ ∧ s₀ ∈ U₀ ∧ ContMDiffOn 𝓘(ℝ, W) I 1 G U₀ := by
-    obtain ⟨U₀, hU₀, h⟩ := (contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hG |>.exists_mem
-    obtain ⟨U₁, hU₁, hU₁o, hs⟩ := mem_nhds_iff.1 hU₀
-    exact ⟨U₁, hU₁o, hs, fun s hs ↦ (h s (hU₁ hs)).contMDiffWithinAt⟩
+  obtain ⟨U₀, hU₀, hsU₀, hGU₀⟩ := (contMDiffWithinAt_univ.2 hG).contMDiffOn' le_rfl (by simp)
+  rw [insert_eq_of_mem (mem_univ s₀), univ_inter] at hGU₀
   have hcont := hφ.continuousOn_mpullback_apply hU₀ hGU₀ (A ∘ b)
   obtain ⟨U, hU, hUo, hsU⟩ := mem_nhds_iff.1 <| Filter.inter_mem (hU₀.mem_nhds hsU₀) <|
     Filter.inter_mem (Metric.ball_mem_nhds s₀ one_pos) <|

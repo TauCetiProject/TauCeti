@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Witten
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Integral
 public import TauCeti.Geometry.Manifold.Morse.Stable.Unstable.Integral
-import TauCeti.Geometry.Manifold.Morse.Stable.Closure
+import TauCeti.Geometry.Manifold.Morse.Stable.Breaking
 
 /-!
 # The Witten integration map in every degree
@@ -133,16 +133,10 @@ private theorem IsMorseSmale.compl_iUnion_unstableSet_mem_nhds (h : hX.IsMorseSm
     (compl_subset_compl.2 (biUnion_mono subset_rfl fun _ _ ↦ subset_closure))
   simp only [mem_compl_iff, mem_iUnion, not_exists]
   intro p' hp' hmem
-  have hne (q : M) (hq : p.val.val ∈ hX.flow.unstableSet q) : q = p.val.val :=
-    (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.val.property) hq).symm
-  by_cases hpp : p.val.val ∈ hX.flow.unstableSet p'.val.val
-  · exact hp' (Subtype.ext (Subtype.ext (hne _ hpp)))
-  · have hq := h.closure_unstableSet_diff_subset hf _ ⟨hmem, hpp⟩
-    simp only [mem_iUnion] at hq
-    obtain ⟨q, -, hind, hq⟩ := hq
-    rw [hne q hq, p.property, p'.property] at hind
-    exact hind.false
+  refine (h.manifoldMorseIndex_lt_of_mem_closure_unstableSet_inter_unstableSet hf
+    (fun he ↦ hp' (Subtype.ext (Subtype.ext he.symm)))
+    ⟨_, hmem, hX.mem_unstableSet_self p.val.property⟩).ne ?_
+  rw [p.property, p'.property]
 
 /-- **The Witten integration map is onto the Morse cochains, in every degree.** For every Morse
 function on a compact manifold, every Morse–Smale adapted pseudo-gradient, all orientation data and

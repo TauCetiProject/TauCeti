@@ -164,6 +164,10 @@ theorem unstableIntegral_eq_integral_unstableFrame (θ : RoughForm 𝓘(ℝ, E) 
   rw [unstableIntegral_eq_integral θ b hb]
   refine integral_congr_ae (.of_forall fun c ↦ (mpullback_apply _ θ c b).trans ?_)
   rw [hX.mfderiv_unstableParam hφ]
+  -- Up to a beta reduction on the right, the two sides print identically. They differ only in
+  -- instance arguments: on the left `b i` is a tangent vector at `c`, the argument of the
+  -- derivative, and on the right an element of the model space, the domain of the unstable frame.
+  -- The instances of the tangent space are those of the model space, and `rfl` unfolds them.
   rfl
 
 /-- The integral over an unstable manifold depends only on the values of the form there. -/
@@ -264,6 +268,10 @@ theorem unstableIntegral_of_morseIndex_eq_one (hf : IsMorse 𝓘(ℝ, E) f)
     (integral_congr_ae (.of_forall fun r ↦ ?_))
   refine (mpullback_apply _ θ.val (A r) b).trans ?_
   rw [hX.mfderiv_unstableParam hφ, hA]
+  -- After `i = 0` the two sides print identically. As in
+  -- `unstableIntegral_eq_integral_unstableFrame`, they differ only in instance arguments, where
+  -- `b 0` is a tangent vector of the parameter space on the left and an element of the model space
+  -- on the right. `rfl` unfolds these instances, which the reducible `rfl` run by `rw` does not.
   exact congrArg (θ.val _) (funext fun i ↦ by rw [Subsingleton.elim i 0]; rfl)
 
 /-- Under the Morse–Smale condition, the pullback of a continuous form of degree `k` to the
