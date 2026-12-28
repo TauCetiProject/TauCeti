@@ -73,10 +73,10 @@ variable {ι ι' N V : Type*} [Fintype ι] [Fintype ι'] [AddCommGroup N] [Norme
 
 /-- **Renaming the facets gives an isomorphic toric orbifold.** Let `(u, c)` be a facet presentation
 in an integral lattice, with linearly independent active real normals at each point of the
-polyhedron, real normals spanning `V`, and a point on no facet, and let `e : ι' ≃ ι` be a bijection.
-Permuting the coordinates of `ℂ^ι'` along `e` induces an isomorphism from the toric orbifold of
-`(u ∘ e, c ∘ e)` to that of `(u, c)`. The conditions `hΔ'` and `hβ'` follow from `hΔ` and `hβ`; they
-are arguments because the atlas and the moment map of the level of `(u ∘ e, c ∘ e)` take them. -/
+polyhedron and real normals spanning `V`, and let `e : ι' ≃ ι` be a bijection. Permuting the
+coordinates of `ℂ^ι'` along `e` induces an isomorphism from the toric orbifold of `(u ∘ e, c ∘ e)`
+to that of `(u, c)`. The conditions `hΔ'` and `hβ'` follow from `hΔ` and `hβ`; they are arguments
+because the atlas and the moment map of the level of `(u ∘ e, c ∘ e)` take them. -/
 theorem exists_isToricOrbifoldIso_delzantLevel_comp_equiv (e : ι' ≃ ι)
     (hΔ : ∀ y ∈ facetPolyhedron i u c,
       LinearIndepOn ℝ (fun j ↦ i (u j)) (activeSet (facetPairing i u) c y))
@@ -84,8 +84,7 @@ theorem exists_isToricOrbifoldIso_delzantLevel_comp_equiv (e : ι' ≃ ι)
     (hΔ' : ∀ y ∈ facetPolyhedron i (u ∘ e) (c ∘ e),
       LinearIndepOn ℝ (fun j ↦ i ((u ∘ e) j)) (activeSet (facetPairing i (u ∘ e)) (c ∘ e) y))
     (hβ' : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i ((u ∘ e) j)))
-    (hi : IsIntegralLattice i)
-    (hne : ∃ y ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c y = ∅) :
+    (hi : IsIntegralLattice i) :
     letI := delzantLevelChartedSpace hΔ hβ
     letI := delzantLevelChartedSpace hΔ' hβ'
     haveI := isManifold_delzantLevel hΔ hβ ∞
@@ -109,7 +108,6 @@ theorem exists_isToricOrbifoldIso_delzantLevel_comp_equiv (e : ι' ≃ ι)
   let _ := delzantLevelChartedSpace hΔ' hβ'
   have := isManifold_delzantLevel hΔ hβ ∞
   have := isManifold_delzantLevel hΔ' hβ' ∞
-  have := contMDiffVAdd_delzantLevel hΔ hβ
   have := hi.discreteTopology_range_smul (2 * π)
   have hZ : ∀ x, weightReindex e x ∈ delzantLevel i u c ↔ x ∈ delzantLevel i (u ∘ e) (c ∘ e) :=
     fun _ ↦ weightReindex_mem_delzantLevel_iff e
@@ -135,9 +133,11 @@ theorem exists_isToricOrbifoldIso_delzantLevel_comp_equiv (e : ι' ≃ ι)
   -- The kernels are the kernel tori, by definition (`MonoidHom.coe_toMultiplicative_ker`).
   refine ⟨((DelzantQuotient.homeomorphOrbitRelQuotient i (u ∘ e) (c ∘ e)).symm.trans
     ((DelzantQuotient.relabel e).trans (DelzantQuotient.homeomorphOrbitRelQuotient i u c))).toEquiv,
-    SmoothTwoForm.isToricOrbifoldIso_of_isSymplecticMap
-      (isToricOrbifoldPresentation_delzantLevel hΔ hβ hi hne).apply_smul_eq hf hfσ χ hχ hfχ
+    SmoothTwoForm.isToricOrbifoldIso_of_isSymplecticMap (fun θ z ↦ ?_) hf hfσ χ hχ hfχ
       (fun z ↦ ?_) fun z ↦ ?_⟩
+  · exact congrArg ContinuousLinearMap.toLinearMap
+      ((congrArg _ (DelzantQuotient.vadd_mk θ.toAdd z).symm).trans
+        (DelzantQuotient.reducedMomentMap_vadd' hβ θ.toAdd _))
   · rw [← hr, DelzantQuotient.reducedMomentMap_relabel e hβ hβ']
   · refine Eq.trans (congrArg (fun q ↦ DelzantQuotient.homeomorphOrbitRelQuotient i u c
       (DelzantQuotient.relabel e q)) (DelzantQuotient.homeomorphOrbitRelQuotient_symm_mk z)) ?_
@@ -223,9 +223,7 @@ theorem exists_isToricOrbifoldIso_delzantLevel_iff (hΔ : IsRationalSimple i u c
     obtain rfl : u' ∘ e = u := funext fun j ↦ (he j).1
     obtain rfl : c' ∘ e = c := funext fun j ↦ (he j).2.1
     obtain rfl : m' ∘ e = m := funext fun j ↦ (he j).2.2
-    exact exists_isToricOrbifoldIso_delzantLevel_comp_equiv e hS' hβ' hS hβ hi (by
-      simp only [facetPolyhedron_nsmul hm', activeSet_nsmul hm']
-      exact hΔ'.exists_activeSet_eq_empty hi.injective)
+    exact exists_isToricOrbifoldIso_delzantLevel_comp_equiv e hS' hβ' hS hβ hi
 
 end IsRationalSimple
 
