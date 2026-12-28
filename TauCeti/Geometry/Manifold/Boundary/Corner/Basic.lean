@@ -62,7 +62,8 @@ For two half-lines, the image of the square `[0, 1)²` of collar depths under th
 rounded square `TauCeti.roundedSquare`, an open subset of the half-plane, and
 `TauCeti.roundedSquareHomeomorph : [0, 1)² ≃ₜ TauCeti.roundedSquare` is the rounding; a point of
 the plane is in the rounded square exactly when both of its square roots are less than one
-(`TauCeti.mem_roundedSquare_iff`).
+(`TauCeti.mem_roundedSquare_iff`). Near the corner point, both collar depths read from the rounded
+square are small (`TauCeti.eventually_normalCoord_lt_roundedSquareHomeomorph_symm`).
 
 Smoothness of these maps away from the corner is proved in
 `TauCeti.Geometry.Manifold.Boundary.Corner.Smooth`.

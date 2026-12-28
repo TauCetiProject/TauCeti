@@ -57,6 +57,8 @@ real interval `[0, 1)` (`TauCeti.SmoothCollar.isCollar`).
 * `TauCeti.SmoothCollar.contMDiff_of_comp`: a map out of a collared manifold is `C^m` if it is
   `C^m` on the interior and composed with the collar.
 * `TauCeti.SmoothCollar.boundary_subset_range`: its image contains the boundary.
+* `TauCeti.SmoothCollar.image_depth_lt_mem_nhdsSet`: the part of depth less than any `a > 0` of a
+  collar is a neighbourhood of the boundary.
 * `TauCeti.SmoothCollar.apply_mem_interior_iff`: a point is sent to the interior exactly when its
   depth is nonzero.
 * `TauCeti.SmoothCollar.prodMk_notMem_boundary_prod_iff`: a pair of points of two collars lies off
