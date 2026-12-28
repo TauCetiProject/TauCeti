@@ -65,9 +65,9 @@ terms, without the second-order terms of `γ_{n-1}`.
   in a floating-point format, terms that are numbers of the format and no overflow, both models
   hold with the unit roundoff of rounding to nearest, so the bounds above apply to actual
   floating-point sums.
-* `FreeAddMagma.abs_roundedEval_sub_sum_map_leaves_le_of_leaf_error`: for terms given with
-  relative error at most `ε ≤ u`, summation with rounding to nearest and no overflow has error
-  at most `(ε + (n - 1) u) ∑ |xᵢ|` in terms of the exact inputs.
+* `FreeAddMagma.abs_roundedEval_sub_sum_map_leaves_le_of_leaf_error`: if the leaf values are
+  numbers of the format with relative error at most `ε ≤ u`, summation with rounding to nearest
+  and no overflow has error at most `(ε + (n - 1) u) ∑ |xᵢ|` in terms of the exact inputs.
 * `FreeAddMagma.abs_roundedEval_sub_sum_le_of_isRoundToNearest`: **Rump's bound**. With correct
   rounding to nearest, terms that are numbers of the format and no overflow, summation of `n`
   terms on any tree has error at most `(n - 1) u ∑ |xᵢ|`, for every `n`.
@@ -137,12 +137,12 @@ theorem roundedEval_id (x : ι → ℝ) (t : FreeAddMagma ι) :
   | ih1 i => simp
   | ih2 a b iha ihb => simp [iha, ihb]
 
-/-- If the terms and all values of the rounding map lie in a set `s`, then so does the computed
-sum. -/
-theorem roundedEval_mem {s : Set ℝ} {rnd : ℝ → ℝ} {x : ι → ℝ} (hrnd : ∀ y, rnd y ∈ s)
-    (hx : ∀ i, x i ∈ s) (t : FreeAddMagma ι) : t.roundedEval rnd x ∈ s := by
+/-- If the leaf values and all values of the rounding map lie in a set `s`, then so does the
+computed sum. -/
+theorem roundedEval_mem (t : FreeAddMagma ι) {s : Set ℝ} {rnd : ℝ → ℝ} {x : ι → ℝ}
+    (hrnd : ∀ y, rnd y ∈ s) (hx : ∀ i ∈ t.leaves, x i ∈ s) : t.roundedEval rnd x ∈ s := by
   induction t using FreeAddMagma.recOnAdd with
-  | ih1 i => exact hx i
+  | ih1 i => exact hx i (by simp)
   | ih2 a b _ _ => exact hrnd _
 
 /-- The standard model `∘(a + b) = (a + b)(1 + δ)`, `|δ| ≤ u`, at every addition. -/
@@ -637,8 +637,9 @@ theorem hasStableEvaluation_of_isRoundToNearest (h : F.IsRoundToNearest rnd)
   | ih1 i => simp
   | ih2 a b iha ihb =>
     obtain ⟨ha, hb, hab⟩ := sumsBoundedBy_add_iff.1 hΩ
-    exact ⟨iha ha, ihb hb, (h.hasRelativeError_add (roundedEval_mem h.mem_numbers hx a)
-      (roundedEval_mem h.mem_numbers hx b) hab).1⟩
+    exact ⟨iha ha, ihb hb, (h.hasRelativeError_add
+      (a.roundedEval_mem h.mem_numbers (fun i _ ↦ hx i))
+      (b.roundedEval_mem h.mem_numbers (fun i _ ↦ hx i)) hab).1⟩
 
 /-- **Correctly rounded summation satisfies the inverse model.** If `rnd` rounds to nearest in a
 format `F`, the terms are numbers of `F` and no addition overflows, then every addition satisfies
@@ -650,8 +651,9 @@ theorem hasInverseRelativeError_of_isRoundToNearest (h : F.IsRoundToNearest rnd)
   | ih1 i => simp
   | ih2 a b iha ihb =>
     obtain ⟨ha, hb, hab⟩ := sumsBoundedBy_add_iff.1 hΩ
-    exact ⟨iha ha, ihb hb, (h.hasRelativeError_add (roundedEval_mem h.mem_numbers hx a)
-      (roundedEval_mem h.mem_numbers hx b) hab).2⟩
+    exact ⟨iha ha, ihb hb, (h.hasRelativeError_add
+      (a.roundedEval_mem h.mem_numbers (fun i _ ↦ hx i))
+      (b.roundedEval_mem h.mem_numbers (fun i _ ↦ hx i)) hab).2⟩
 
 /-- One addition with inexact leaves. The two subtrees have errors bounded by
 `(ε + m) S` and `(ε + n) T`, where `ε` comes from the leaves and `m, n` from additions.
@@ -700,24 +702,25 @@ private theorem abs_round_add_sub_add_le {A B a b S T m n ε : ℝ} (h : F.IsRou
   refine ((abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl)).trans ?_
   linarith
 
-/-- **Summation with inexact leaves.** Suppose the inputs `zᵢ` approximate `xᵢ` with relative
-error at most `ε ≤ u`. Summing the `zᵢ` in the format with rounding to nearest and no overflow
-gives a result within `(ε + (n - 1) u) ∑ |xᵢ|` of the exact sum of the `xᵢ`, counting the
-`n` leaves with multiplicity. There is no restriction on `n`. -/
+/-- **Summation with inexact leaves.** Suppose each leaf value `zᵢ` is a number of the format
+and approximates `xᵢ` with relative error at most `ε ≤ u`. Summing the `zᵢ` with rounding to
+nearest and no overflow gives a result within `(ε + (n - 1) u) ∑ |xᵢ|` of the exact sum of
+the `xᵢ`, counting the `n` leaves with multiplicity. There is no restriction on `n`. -/
 theorem abs_roundedEval_sub_sum_map_leaves_le_of_leaf_error {z : ι → ℝ} {ε : ℝ}
-    (h : F.IsRoundToNearest rnd) (hz : ∀ i, z i ∈ F.numbers)
-    (herr : ∀ i, |z i - x i| ≤ ε * |x i|) (hε : ε ≤ F.unitRoundoff .nearest)
-    {t : FreeAddMagma ι} (hΩ : t.SumsBoundedBy rnd z F.maxFinite) :
+    {t : FreeAddMagma ι} (h : F.IsRoundToNearest rnd) (hz : ∀ i ∈ t.leaves, z i ∈ F.numbers)
+    (herr : ∀ i ∈ t.leaves, |z i - x i| ≤ ε * |x i|) (hε : ε ≤ F.unitRoundoff .nearest)
+    (hΩ : t.SumsBoundedBy rnd z F.maxFinite) :
     |t.roundedEval rnd z - (t.leaves.map x).sum| ≤
       (ε + ((t.length - 1 : ℕ) : ℝ) * F.unitRoundoff .nearest) *
         (t.leaves.map fun i ↦ |x i|).sum := by
   have hu₀ := (F.unitRoundoff_pos .nearest).le
   induction t using FreeAddMagma.recOnAdd with
-  | ih1 i => simpa using herr i
+  | ih1 i => simpa using herr i (by simp)
   | ih2 a b iha ihb =>
     obtain ⟨ha, hb, hab⟩ := sumsBoundedBy_add_iff.1 hΩ
-    have hma := roundedEval_mem h.mem_numbers hz a
-    have hmb := roundedEval_mem h.mem_numbers hz b
+    rw [leaves_add, List.forall_mem_append] at hz herr
+    have hma := a.roundedEval_mem h.mem_numbers hz.1
+    have hmb := b.roundedEval_mem h.mem_numbers hz.2
     have hlen : (((a + b).length - 1 : ℕ) : ℝ) =
         ((a.length - 1 : ℕ) : ℝ) + ((b.length - 1 : ℕ) : ℝ) + 1 := by
       have := a.length_pos
@@ -729,14 +732,16 @@ theorem abs_roundedEval_sub_sum_map_leaves_le_of_leaf_error {z : ι → ℝ} {ε
       add_mul _ _ (F.unitRoundoff .nearest), one_mul]
     exact abs_round_add_sub_add_le h hma hmb hab hε
       (mul_nonneg (Nat.cast_nonneg _) hu₀) (mul_nonneg (Nat.cast_nonneg _) hu₀)
-      (abs_sum_map_leaves_le x a) (abs_sum_map_leaves_le x b) (iha ha) (ihb hb)
+      (abs_sum_map_leaves_le x a) (abs_sum_map_leaves_le x b)
+      (iha hz.1 herr.1 ha) (ihb hz.2 herr.2 hb)
 
 /-- **Rump's bound on a tree.** If `rnd` rounds to nearest in a format `F` with unit roundoff `u`,
 the terms are numbers of `F` and no addition overflows, then a tree with `n` leaves returns a
 computed sum within `(n - 1) u ∑ |xᵢ|` of the exact sum, the sums running over the leaves with
 multiplicity. -/
-theorem abs_roundedEval_sub_sum_map_leaves_le_of_isRoundToNearest (h : F.IsRoundToNearest rnd)
-    (hx : ∀ i, x i ∈ F.numbers) {t : FreeAddMagma ι} (hΩ : t.SumsBoundedBy rnd x F.maxFinite) :
+theorem abs_roundedEval_sub_sum_map_leaves_le_of_isRoundToNearest {t : FreeAddMagma ι}
+    (h : F.IsRoundToNearest rnd) (hx : ∀ i ∈ t.leaves, x i ∈ F.numbers)
+    (hΩ : t.SumsBoundedBy rnd x F.maxFinite) :
     |t.roundedEval rnd x - (t.leaves.map x).sum| ≤
       ((t.length - 1 : ℕ) : ℝ) * F.unitRoundoff .nearest * (t.leaves.map fun i ↦ |x i|).sum := by
   simpa only [zero_add] using abs_roundedEval_sub_sum_map_leaves_le_of_leaf_error
@@ -754,7 +759,7 @@ theorem abs_roundedEval_sub_sum_le_of_isRoundToNearest {n : ℕ} (t : FreeAddMag
       ((n - 1 : ℕ) : ℝ) * F.unitRoundoff .nearest * ∑ i, |x i| := by
   have hlen : t.length = n := by
     rw [← length_leaves, hperm.length_eq, List.length_finRange]
-  have := abs_roundedEval_sub_sum_map_leaves_le_of_isRoundToNearest h hx hΩ
+  have := abs_roundedEval_sub_sum_map_leaves_le_of_isRoundToNearest h (fun i _ ↦ hx i) hΩ
   rwa [sum_map_leaves_eq_sum hperm, sum_map_leaves_eq_sum hperm, hlen] at this
 
 end Nearest

@@ -10,7 +10,8 @@ public import TauCeti.NumericalAnalysis.FloatingPoint.SumTree
 /-!
 # Inner products with rounding to nearest
 
-Round each product and sum the rounded products on any binary tree. The Jeannerod–Rump
+Suppose each exact product is in the normal range or is representable, and no addition
+overflows. Round each product and sum the rounded products on any binary tree. The Jeannerod–Rump
 bound for the absolute error is `n u ∑ |xᵢ yᵢ|`, with no smallness condition on `n u`.
 It applies to any tie rule and allows gradual underflow in the additions.
 
@@ -53,7 +54,7 @@ theorem abs_roundedEval_sub_dotProduct_le_of_isRoundToNearest {F : FloatingPoint
     norm_cast
     omega
   have hsum := abs_roundedEval_sub_sum_map_leaves_le_of_leaf_error
-    (x := fun i ↦ x i * y i) h (fun i ↦ h.mem_numbers _) herr le_rfl hΩ
+    (x := fun i ↦ x i * y i) h (fun _ _ ↦ h.mem_numbers _) (fun i _ ↦ herr i) le_rfl hΩ
   rwa [sum_map_leaves_eq_sum hperm, sum_map_leaves_eq_sum hperm,
     ← one_add_mul, hlen] at hsum
 
