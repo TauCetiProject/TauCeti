@@ -243,9 +243,10 @@ theorem _root_.IsMIntegralCurveOn.fst_timeDependentSuspensionField {γ : ℝ →
     (hS : IsPreconnected S) (h0 : 0 ∈ S) (hγ0 : γ 0 = (s, x)) (hτ : τ ∈ S) :
     (γ τ).1 = s + τ := by
   have hv (u : ℝ) (_ : u ∈ S) : mvfderiv (𝓘(ℝ, ℝ).prod I) Prod.fst (γ u)
-      (timeDependentSuspensionField X (γ u)) = (1 : ℝ) :=
-    (mfderiv_fst_apply (γ u) (timeDependentSuspensionField X (γ u))).trans
-      (timeDependentSuspensionField_fst X _)
+      (timeDependentSuspensionField X (γ u)) = (1 : ℝ) := by
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      mfderiv_fst_apply]
+    exact timeDependentSuspensionField_fst X _
   simpa [hγ0] using hγ.apply_eq_add_smul_of_mvfderiv_apply_eq hS
     (fun _ _ ↦ mdifferentiableAt_fst) hv h0 hτ
 

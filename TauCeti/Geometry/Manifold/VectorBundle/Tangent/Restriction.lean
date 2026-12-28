@@ -31,8 +31,9 @@ sections restricted to open products and for restricted vector fields
 `TauCeti.Manifold.contMDiff_restrictOpen_vectorField`).
 The time-dependent version
 (`ContMDiffOn.contMDiffOn_timeDependentField_opens`) only needs joint regularity over the open
-submanifold and the chosen times. Conversely, joint regularity can be checked on open submanifolds
-(`IsOpen.contMDiffAt_timeDependentField_of_opens`). Likewise a field of linear maps between
+submanifold and the chosen times. Conversely, joint regularity can be checked on an open
+submanifold over any neighborhood of the chosen parameter
+(`ContMDiffOn.contMDiffAt_timeDependentField_of_opens`). Likewise a field of linear maps between
 tangent spaces along two maps, regular on the tangent bundle pulled back along the first, stays
 regular when both maps are read as maps into open submanifolds
 (`TauCeti.Manifold.contMDiff_pullback_codRestrict`) or restricted to an open subset of their source
@@ -393,23 +394,23 @@ theorem _root_.ContMDiffOn.contMDiff_timeDependentField_opens {n : ℕ∞ω}
       (fun p : P × U ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I U)) := by
   simpa only [univ_prod_univ, contMDiffOn_univ] using hX.contMDiffOn_timeDependentField_opens
 
-/-- **A parameterized vector field is `C^n` where it agrees with a `C^n` field on an open
-submanifold.** Suppose that for every parameter in an open set `T`, the field `X` agrees on `U`
-with the image of `Y` under the tangent map of the inclusion `U → M`. If `Y` is jointly `C^n` on
-`T × U`, then `X` is jointly `C^n` at every point of `T × U`. -/
-theorem _root_.IsOpen.contMDiffAt_timeDependentField_of_opens {n : ℕ∞ω}
+/-- **Joint regularity of a parameterized vector field can be checked on an open submanifold.**
+Suppose that for each parameter in a neighborhood `T` of `t₀`, the field `X` agrees on `U` with
+the image of `Y` under the tangent map of the inclusion `U → M`. If `Y` is jointly `C^n` on
+`T × U`, then `X` is jointly `C^n` at `(t₀, x₀)` for every `x₀ ∈ U`. -/
+theorem _root_.ContMDiffOn.contMDiffAt_timeDependentField_of_opens {n : ℕ∞ω}
     {X : P → (x : M) → TangentSpace I x}
-    {Y : P → (x : U) → TangentSpace I x} {T : Set P} (hT : IsOpen T)
+    {Y : P → (x : U) → TangentSpace I x} {T : Set P}
     (hY : ContMDiffOn (J.prod I) I.tangent n
       (fun q : P × U ↦ (⟨q.2, Y q.1 q.2⟩ : TangentBundle I U)) (T ×ˢ univ))
     (hXY : ∀ t ∈ T, ∀ x : U, X t x = mfderiv I I (Subtype.val : U → M) x (Y t x))
-    {t₀ : P} (ht₀ : t₀ ∈ T) {x₀ : M} (hx₀ : x₀ ∈ U) :
+    {t₀ : P} (hT : T ∈ 𝓝 t₀) {x₀ : M} (hx₀ : x₀ ∈ U) :
     ContMDiffAt (J.prod I) I.tangent n
       (fun p : P × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (t₀, x₀) := by
   have hi := isLocalDiffeomorph_subtype_val (I := I) (n := n) (U := U) ⟨x₀, hx₀⟩
   refine (hi.contMDiffAt_comp_prodMap_iff le_rfl).1 ?_
   refine Manifold.contMDiffAt_tangentBundle_opens_iff.1 ?_
-  refine (hY.congr ?_).contMDiffAt (prod_mem_nhds (hT.mem_nhds ht₀) univ_mem)
+  refine (hY.congr ?_).contMDiffAt (prod_mem_nhds hT univ_mem)
   intro q hq
   exact congrArg (fun v : E ↦ (⟨q.2, v⟩ : TangentBundle I U))
     ((hXY q.1 hq.1 q.2).trans (Manifold.mfderiv_subtype_val_apply q.2 _))
