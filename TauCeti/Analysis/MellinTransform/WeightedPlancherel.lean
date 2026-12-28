@@ -82,6 +82,11 @@ instance (c : ℝ) : SigmaFinite (mellinL2Measure c) := by
   rw [mellinL2Measure_def]
   infer_instance
 
+/-- At `c = 0` the Mellin weight gives multiplicative Haar measure `dx / x`. -/
+@[simp]
+theorem mellinL2Measure_zero : mellinL2Measure 0 = multHaar := by
+  simp [mellinL2Measure_def, multHaar_def, Real.rpow_neg_one]
+
 /-- For `c = 1/2` the measure `x ^ (2c - 1) dx` is Lebesgue measure on `(0, ∞)`. -/
 @[simp]
 theorem mellinL2Measure_one_half : mellinL2Measure 2⁻¹ = volume.restrict (Ioi 0) := by
@@ -149,22 +154,10 @@ theorem memLp_mellinL2Measure_iff {E : Type*} [NormedAddCommGroup E] [NormedSpac
 theorem eLpNorm_mellinL2Measure_eq_multHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (c : ℝ) (f : ℝ → E) :
     eLpNorm f 2 (mellinL2Measure c) = eLpNorm (fun x ↦ x ^ c • f x) 2 multHaar := by
-  have hsqrt : (fun x ↦ √x⁻¹ • x ^ c • f x) =ᵐ[volume.restrict (Ioi 0)]
-      fun x ↦ x ^ (c - 1 / 2) • f x := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
-    rw [smul_smul, Real.sqrt_inv, Real.sqrt_eq_rpow, ← Real.rpow_neg hx.le, ← Real.rpow_add hx,
-      neg_add_eq_sub]
-  rw [eLpNorm_mellinL2Measure, ← eLpNorm_congr_ae hsqrt]
-  by_cases hg : AEStronglyMeasurable (fun x ↦ x ^ c • f x) (volume.restrict (Ioi 0))
-  · rw [eLpNorm_sqrt_smul_eq_eLpNorm_withDensity _ _ (by fun_prop) hg, multHaar_def]
-  -- Otherwise both sides are `∞`: multiplication by `√x⁻¹` can be undone on `(0, ∞)`.
-  rw [eLpNorm_of_not_aestronglyMeasurable (mt aestronglyMeasurable_volume_Ioi_iff_multHaar.2 hg),
-    eLpNorm_of_not_aestronglyMeasurable fun h ↦ hg ?_]
-  have hsq : AEStronglyMeasurable (fun x : ℝ ↦ √x) (volume.restrict (Ioi 0)) :=
-    Real.continuous_sqrt.aestronglyMeasurable
-  refine (hsq.smul h).congr ?_
+  rw [← mellinL2Measure_zero, eLpNorm_mellinL2Measure, eLpNorm_mellinL2Measure]
+  refine eLpNorm_congr_ae ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
-  rw [Pi.smul_apply', Real.sqrt_inv, smul_inv_smul₀ (Real.sqrt_pos.2 hx).ne']
+  rw [smul_smul, ← Real.rpow_add hx, zero_sub, neg_add_eq_sub]
 
 /-- A function is square integrable for `x ^ (2c - 1) dx` if and only if `x ^ c f(x)` is square
 integrable for `dx / x`. -/
