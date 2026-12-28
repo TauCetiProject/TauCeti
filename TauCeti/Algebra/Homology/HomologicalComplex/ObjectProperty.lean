@@ -49,7 +49,8 @@ from `P`. The second is the analogue for complexes of `DerivedCategory.homologyI
 * `HomologicalComplex.homologyIn_isZero_iff`: the complexes with zero homology are the acyclic ones
 * `HomologicalComplex.termsIn_double_iff`, `HomologicalComplex.homologyIn_double_iff`: the criteria
   for a two-term complex `X₀ ⟶ X₁`, the second in terms of its kernel and cokernel
-* `CochainComplex.prop_cycles_of_exactAt`: the cycles of a bounded above complex with an exact tail
+* `CochainComplex.prop_cycles_of_exactAt_gt`: the cycles of a bounded above complex with an exact
+  tail
 
 ## References
 
@@ -311,7 +312,7 @@ end HomologicalComplex
 /-- Let `P` be a class of objects of an abelian category which is closed under kernels of
 epimorphisms between its objects. If a bounded above cochain complex `K` is exact in degrees `> n`
 and its terms in degrees `≥ n` satisfy `P`, then so do its cycles in degrees `≥ n`. -/
-theorem CochainComplex.prop_cycles_of_exactAt {C : Type u} [Category.{v} C] [Abelian C]
+theorem CochainComplex.prop_cycles_of_exactAt_gt {C : Type u} [Category.{v} C] [Abelian C]
     {P : ObjectProperty C}
     (hP : ∀ S : ShortComplex C, S.ShortExact → P S.X₂ → P S.X₃ → P S.X₁)
     (K : CochainComplex C ℤ) (b : ℤ) [K.IsStrictlyLE b] {n : ℤ} (hK : ∀ i, n ≤ i → P (K.X i))

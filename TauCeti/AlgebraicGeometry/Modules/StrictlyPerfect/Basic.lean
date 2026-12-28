@@ -233,7 +233,7 @@ theorem isStrictlyPerfect_truncLE {E : CochainComplex X.Modules ℤ} (hE : isStr
   obtain hi | rfl | hi := lt_trichotomy i n
   · exact (isFiniteLocallyFree X).prop_of_iso (E.truncLEXIso n i).symm (hfl i)
   · exact (isFiniteLocallyFree X).prop_of_iso (E.truncLEXIsoCycles i).symm
-      (E.prop_cycles_of_exactAt (fun _ hS ↦ hS.isFiniteLocallyFree_X₁) b (fun i _ ↦ hfl i) hn
+      (E.prop_cycles_of_exactAt_gt (fun _ hS ↦ hS.isFiniteLocallyFree_X₁) b (fun i _ ↦ hfl i) hn
         le_rfl)
   · exact (isFiniteLocallyFree X).prop_of_isZero ((E.truncLE n).isZero_of_isStrictlyLE n i)
 
