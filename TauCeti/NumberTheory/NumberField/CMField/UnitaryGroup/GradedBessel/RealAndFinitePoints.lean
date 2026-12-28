@@ -222,9 +222,8 @@ theorem exists_integral_eq_smul_integral_besselInfinite {F : Type*} [NormedAddCo
   have hJ_ind (t : V.besselFinite Y) :
       (J : Set (V.besselFinite Y)).indicator (fun _ ↦ (1 : ℝ)) t =
         (K : Set (finiteAdelicUnitaryGroup E ι)).indicator (fun _ ↦ (1 : ℝ)) t := by
-    rw [show (J : Set (V.besselFinite Y)) = Subtype.val ⁻¹' (K : Set _) from
-      Subgroup.coe_subgroupOf _ _]
-    exact Set.indicator_comp_right (f := Subtype.val) (g := fun _ ↦ (1 : ℝ))
+    classical
+    simp only [J, Set.indicator_apply, SetLike.mem_coe, Subgroup.mem_subgroupOf]
   exact ⟨c, hc.ne', fun t₀ f a hfa hf ↦
     h_eq t₀ (fun g t ↦ (hfa g t).trans (by rw [hJ_ind])) hf⟩
 

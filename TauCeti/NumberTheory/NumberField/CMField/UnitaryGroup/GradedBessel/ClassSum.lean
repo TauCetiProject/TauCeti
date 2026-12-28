@@ -72,7 +72,7 @@ theorem exists_integral_cutoffMeasure_besselRationalPoints_eq_sum {C : Type*} [F
       (h i : finiteAdelicUnitaryGroup E ι)⁻¹ * finitePart E s γ *
         (h j : finiteAdelicUnitaryGroup E ι) ∈ K → i = j)
     (hβ_one : ∀ (i : C) (x : V.besselInfinite Y),
-      ∑' u : classStabilizer (V.besselProdEquiv Y).toMulEquiv
+      ∑' u : (V.besselProdEquiv Y).toMulEquiv.classStabilizer
         ((V.besselRationalPoints Y).subgroupOf (V.besselGroup Y))
         (K.subgroupOf (V.besselFinite Y)) (h i),
         β i (((V.besselProdEquiv Y).symm u.val).1 * x) = 1) :

@@ -16,7 +16,7 @@ A nonempty pullback of a left coset is a left coset of the pulled-back subgroup.
 formula using a point of the pullback, as needed when restricting integrals to cosets.
 A coset stabilizer can likewise be written as the preimage of a left coset under right
 multiplication, which lets one use the topology of the left coset to study the stabilizer.
-For a group identified with a product `G₁ × G₂` via `e : G₁ × G₂ ≃* G`, `TauCeti.classStabilizer`
+For a group identified with a product `G₁ × G₂` via `e : G₁ × G₂ ≃* G`, `MulEquiv.classStabilizer`
 defines the stabilizer in a subgroup `Γ ≤ G` of a left coset `x K` in the second factor.
 -/
 
@@ -53,7 +53,7 @@ theorem Subgroup.stabilizer_quotient_mk_eq_preimage {G : Type*} [Group G]
   simp only [SetLike.mem_coe, MulAction.mem_stabilizer_iff, Subgroup.smul_def,
     MulAction.Quotient.smul_coe, smul_eq_mul, Set.mem_preimage, Set.mem_ofPred_eq]
 
-namespace TauCeti
+namespace MulEquiv
 
 /-- The stabilizer in `Γ ≤ G` of the left coset `x K` in the second factor of `e : G₁ × G₂ ≃* G`:
 the stabilizer of `x K` for the action of `Γ` on `G₂ ⧸ K` through the second component of `e⁻¹`. -/
@@ -66,8 +66,8 @@ def classStabilizer {G₁ G₂ G : Type*} [Group G₁] [Group G₂] [Group G] (e
 /-- Membership in `classStabilizer`: `γ` stabilizes `x K` iff `x⁻¹ (e⁻¹ γ)₂ x ∈ K`. -/
 @[simp] theorem mem_classStabilizer_iff {G₁ G₂ G : Type*} [Group G₁] [Group G₂] [Group G]
     (e : G₁ × G₂ ≃* G) (Γ : Subgroup G) (K : Subgroup G₂) (x : G₂) (γ : Γ) :
-    γ ∈ classStabilizer e Γ K x ↔ x⁻¹ * (e.symm γ).2 * x ∈ K :=
+    γ ∈ e.classStabilizer Γ K x ↔ x⁻¹ * (e.symm γ).2 * x ∈ K :=
   -- `γ` acts on `G₂ ⧸ K` as `(e.symm γ).2`, by definition of the action in `classStabilizer`.
-  smul_quotientGroup_mk_eq_self_iff K (e.symm γ).2 x
+  TauCeti.smul_quotientGroup_mk_eq_self_iff K (e.symm γ).2 x
 
-end TauCeti
+end MulEquiv
