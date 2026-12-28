@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.GradedAlgebra.Basic
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.Data.Multiset.CountLE
-import TauCeti.RingTheory.GradedAlgebra.HilbertSeries
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!

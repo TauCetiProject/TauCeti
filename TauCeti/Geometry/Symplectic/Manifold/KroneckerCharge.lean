@@ -624,7 +624,7 @@ theorem sectionZeroCharge_eq_relativeCharge_of_ne_zero (α : C(Y, TotalSpace ℂ
   have hZS : {y | (α y).snd = 0} ⊆ S := fun y hy ↦ by_contra fun hyS ↦ hS y hyS hy
   -- The zeros of `α ∘ σ` form a closed subset of the compact set `σ⁻¹(S)`.
   have hZ : IsCompact (σ ⁻¹' {y | (α y).snd = 0}) :=
-    h.of_isClosed_subset (α.continuous.isClosed_setOf_snd_eq_zero.preimage σ.continuous)
+    h.of_isClosed_subset ((α.continuous.isClosed_setOf_snd_eq_zero ℝ).preimage σ.continuous)
       (preimage_mono hZS)
   rw [α.sectionZeroCharge_eq_relativeCharge hZ,
     ← relativeCharge_singularCohomologyMap_ofSubsetMap _ hZS hZ h,
