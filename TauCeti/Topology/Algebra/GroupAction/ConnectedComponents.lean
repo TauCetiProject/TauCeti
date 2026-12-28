@@ -528,7 +528,8 @@ theorem image_quotientMk_connectedComponent {K X : Type*} [Group K] [Topological
       connectedComponent (Quotient.mk (orbitRel K X) x) :=
   image_quotientMk_connectedComponent_of_forall_exists_smul_mem fun y hy ↦ by
     simpa only [ConnectedComponents.smul_mk, ConnectedComponents.coe_eq_coe'] using
-      ConnectedComponents.mk_quotientMk_eq_mk_quotientMk_iff.1 (ConnectedComponents.coe_eq_coe'.2 hy)
+      ConnectedComponents.mk_quotientMk_eq_mk_quotientMk_iff.1
+        (ConnectedComponents.coe_eq_coe'.2 hy)
 
 end MulAction
 
