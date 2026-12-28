@@ -10,12 +10,11 @@ public import TauCeti.Analysis.Sobolev.Conformal.CauchyRiemann.Weighted
 public import TauCeti.Analysis.Sobolev.Conformal.Rellich
 public import TauCeti.Analysis.Sobolev.JetOperator
 import Mathlib.RingTheory.Artinian.Module
-import TauCeti.Analysis.Fredholm.CommonCore
+import TauCeti.Analysis.Fredholm.CommonRestriction
 import TauCeti.Analysis.Normed.Interpolation.Lebesgue
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Sobolev.Conformal.JetComparison
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
-import TauCeti.MeasureTheory.Function.WeightL2Isometry
 
 /-!
 # The Fredholm index of a Cauchy–Riemann operator does not depend on the exponent
@@ -29,7 +28,8 @@ for every `2 ≤ p < ∞`, and has the same index
 (`TauCeti.ConformalSobolev.IsCauchyRiemannField.isFredholm_and_index_eq`). The hypothesis can be
 checked on either realization of `W^{1,2}_0`, by orthonormal jets in `L²(ρ ds dt)`
 (`TauCeti.ConformalSobolev.W1p`) or by conformal jets in `L²(ds dt)`
-(`TauCeti.ConformalSobolev.H1`), as the two operators are conjugate by isometries.
+(`TauCeti.ConformalSobolev.H1`), as the two operators are conjugate by isometries
+(`TauCeti.ConformalSobolev.isFredholm_jetOperator_W1p_two_iff_H1`).
 
 **Proof.** The kernel of `D₂` is finite-dimensional and its range is closed, and for large `n`
 restriction to the set `K_n = {|τ| ≤ n}` is injective on the kernel. So there is an estimate
@@ -38,7 +38,8 @@ place of `2`, and Rellich's theorem on the compact set `K_n` shows that `D_p` ha
 operators restrict to the operator from `W^{1,2}_0 ∩ W^{1,p}_0` to `L² ∩ Lᵖ`, which is dense in `L²`
 and in `Lᵖ`. A jet in `W^{1,2}_0` whose image lies in `Lᵖ` lies in `W^{1,p}_0`, and conversely, by
 the regularity theorems which change the exponent. So the theorem on Fredholm operators with a
-common core (`ContinuousLinearMap.IsFredholm.isFredholm_and_index_eq_of_commonCore`) applies.
+common restriction (`ContinuousLinearMap.IsFredholm.isFredholm_and_index_eq_of_regularity`)
+applies.
 
 ## Main results
 
@@ -46,8 +47,6 @@ common core (`ContinuousLinearMap.IsFredholm.isFredholm_and_index_eq_of_commonCo
   estimate for an operator with closed range and finite-dimensional kernel.
 * `TauCeti.ConformalSobolev.IsCauchyRiemannField.isFredholm_and_index_eq`: the Fredholm index on
   `W^{1,p}` is the index on `W^{1,2}`.
-* `TauCeti.ConformalSobolev.isFredholm_jetOperator_W1p_two_iff_H1`: the comparison of the two
-  realizations of `W^{1,2}_0`.
 * `TauCeti.ConformalSobolev.IsCauchyRiemannField.isFredholm_and_index_eq_of_H1`: the main theorem
   from the realization by conformal jets.
 
@@ -89,8 +88,7 @@ private theorem eq_zero_of_forall_restrictValue_eq_zero [Fact (1 ≤ p)] (hρ : 
     rw [h n] at h₂
     filter_upwards [h₂, Lp.coeFn_zero V p ((areaMeasure U ρ).restrict {z ∈ U | |τ z| ≤ n})]
       with z hz hz'
-    rw [← hz, hz']
-    rfl
+    rw [← hz, hz', Pi.zero_apply]
   have hcov : U = ⋃ n : ℕ, {z ∈ U | |τ z| ≤ n} := by
     refine Subset.antisymm (fun z hz ↦ ?_) (iUnion_subset fun n ↦ sep_subset _ _)
     obtain ⟨n, hn⟩ := exists_nat_ge |τ z|
@@ -100,7 +98,7 @@ private theorem eq_zero_of_forall_restrictValue_eq_zero [Fact (1 ≤ p)] (hρ : 
   have h₃ : ∀ᵐ z ∂volume.restrict U, ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).1 = 0 := by
     rw [Measure.restrict_eq_self_of_ae_mem (ae_areaMeasure_mem hρ.isOpen.measurableSet)] at h₂
     exact hρ.volume_restrict_absolutelyContinuous.ae_le h₂
-  have h₄ := (isWeakJet_of_mem_W1p hρ x).ae_eq_zero hρ h₃
+  have h₄ := (isWeakJet_iff.2 (hasWeakFDerivOn_of_mem_W1p hρ x)).ae_eq_zero hρ h₃
   exact Subtype.ext (Lp.ext ((areaMeasure_absolutelyContinuous.ae_eq h₄).trans
     (Lp.coeFn_zero _ _ _).symm))
 
@@ -265,7 +263,7 @@ private theorem IsCauchyRiemannField.isClosed_range (hM : IsCauchyRiemannField U
   obtain ⟨C, hC, hCb⟩ := hM.exists_eLpNorm_le hρ hτ hC₂ hE hp hpt
   refine W1p.isClosed_range_of_estimate hρ.isWeight hpt hK hKU _ (C := C.toReal) fun ξ ↦ ?_
   set x := toW1p p hρ.isWeight ξ
-  have h := hCb _ (isWeakJet_of_mem_W1p hρ.isWeight x) (Lp.memLp _)
+  have h := hCb _ (isWeakJet_iff.2 (hasWeakFDerivOn_of_mem_W1p hρ.isWeight x)) (Lp.memLp _)
   have h₁ : eLpNorm (fun z ↦ M z ((x : Lp (V × V × V) p (areaMeasure U ρ)) z)) p
       (areaMeasure U ρ) = ‖(jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL x‖ₑ :=
     (eLpNorm_congr_ae (coeFn_jetOperator hM.memLp _)).symm.trans (Lp.eNorm_def _).symm
@@ -289,7 +287,7 @@ private theorem IsCauchyRiemannField.exists_commonFst_eq (hM : IsCauchyRiemannFi
     (h : (jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL x =
       (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).interFst y) :
     ∃ x₀, commonFst (p := p) x₀ = x := by
-  have hx := isWeakJet_of_mem_W1p hρ.isWeight x
+  have hx := isWeakJet_iff.2 (hasWeakFDerivOn_of_mem_W1p hρ.isWeight x)
   have hg : (fun z ↦ M z ((x : Lp (V × V × V) 2 (areaMeasure U ρ)) z)) =ᵐ[areaMeasure U ρ]
       (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).interSnd y :=
     ((coeFn_jetOperator hM.memLp _).symm.trans (Lp.ext_iff.1 h)).trans (by
@@ -311,7 +309,7 @@ private theorem exists_commonSnd_eq (hρ : IsWeight U ρ) (hM : MemLp M ∞ (are
     (h : (jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL x =
       (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).interSnd y) :
     ∃ x₀, commonSnd (p := p) x₀ = x := by
-  have hx := isWeakJet_of_mem_W1p hρ x
+  have hx := isWeakJet_iff.2 (hasWeakFDerivOn_of_mem_W1p hρ x)
   have hg : (fun z ↦ M z ((x : Lp (V × V × V) p (areaMeasure U ρ)) z)) =ᵐ[areaMeasure U ρ]
       (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).interFst y :=
     ((coeFn_jetOperator hM _).symm.trans (Lp.ext_iff.1 h)).trans (by
@@ -339,7 +337,7 @@ theorem IsCauchyRiemannField.isFredholm_and_index_eq (hM : IsCauchyRiemannField 
   have hcl := hM.isClosed_range hρ hτ hp hpt hKU hK hC₂ hE
   let C := CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p
   have hC : C.IsRegular := CompatibleCouple.isRegular_lebesgue ENNReal.ofNat_ne_top hpt
-  exact hF.isFredholm_and_index_eq_of_commonCore (T₀ := commonOperator (p := p) hM.memLp)
+  exact hF.isFredholm_and_index_eq_of_regularity (T₀ := commonOperator (p := p) hM.memLp)
     (i₁ := commonFst) (i₂ := commonSnd) (j₁ := C.interFst) (j₂ := C.interSnd) hcl
     (fun x ↦ (C.interFst_apply (commonOperator hM.memLp x)).symm) injective_commonFst
     C.interFst_injective hC.denseRange_interFst (hM.exists_commonFst_eq hρ hτ hp hpt)
@@ -348,81 +346,6 @@ theorem IsCauchyRiemannField.isFredholm_and_index_eq (hM : IsCauchyRiemannField 
     (exists_commonSnd_eq hw hM.memLp hτ hp hKU hK hC₂ hE)
 
 end CauchyRiemann
-
-/-! ### Comparison with the conformal realization of `W^{1,2}` -/
-
-section H1
-
-variable [NormedSpace ℝ V]
-
-/-- Multiplication by `√ρ` is an isometry from `L²` for the area measure to `L²` for Lebesgue
-measure on `U`. -/
-private theorem exists_sqrtWeightEquiv (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (hρ : IsWeight U ρ) :
-    ∃ e : Lp E 2 (areaMeasure U ρ) ≃ₗᵢ[ℝ] Lp E 2 (volume.restrict U),
-      ∀ f, e f =ᵐ[volume.restrict U] fun z ↦ √(ρ z) • f z := by
-  rw [areaMeasure_def]
-  exact ⟨weightL2Isometry ℝ (volume.restrict U) ρ
-    ((ae_restrict_mem hρ.isOpen.measurableSet).mono hρ.pos)
-    (hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet),
-    coeFn_weightL2Isometry ℝ (volume.restrict U) ρ _ _⟩
-
-/-- Multiplication by `√ρ` carries the closure of the orthonormal jets onto the closure of the
-conformal jets. -/
-private theorem map_W1p_two_eq_H1 (hρ : IsWeight U ρ)
-    (e : Lp (V × V × V) 2 (areaMeasure U ρ) ≃ₗᵢ[ℝ] Lp (V × V × V) 2 (volume.restrict U))
-    (he : ∀ f, e f =ᵐ[volume.restrict U] fun z ↦ √(ρ z) • f z) :
-    (W1p V U ρ 2).map (e.toLinearEquiv : _ →ₗ[ℝ] _) = H1 V U ρ := by
-  refine SetLike.coe_injective ?_
-  rw [Submodule.map_coe, coe_W1p 2 hρ, H1_def, Submodule.topologicalClosure_coe]
-  refine (e.toHomeomorph.image_closure _).trans (congrArg _ ?_)
-  have h (ξ : testSection V U) : e (jetLp 2 hρ ξ) =ᵐ[volume.restrict U] jet ρ (ξ : ℝ × ℝ → V) := by
-    filter_upwards [he (jetLp 2 hρ ξ),
-      hρ.volume_restrict_absolutelyContinuous.ae_eq (coeFn_jetLp 2 hρ ξ),
-      ae_restrict_mem hρ.isOpen.measurableSet] with z h₁ h₂ hz
-    rw [h₁, h₂, jet_eq_sqrt_smul_orthonormalJet (hρ.pos z hz)]
-  ext f
-  constructor
-  · rintro ⟨_, ⟨ξ, rfl⟩, rfl⟩
-    exact mem_jetSubmodule_iff.2 ⟨ξ, ξ.property, h ξ⟩
-  · intro hf
-    obtain ⟨ξ, hξ, hfξ⟩ := mem_jetSubmodule_iff.1 hf
-    exact ⟨_, ⟨⟨ξ, hξ⟩, rfl⟩, Lp.ext ((h ⟨ξ, hξ⟩).trans hfξ.symm)⟩
-
-/-- **The two realizations of the operator on `W^{1,2}`.** A first-order operator with an
-essentially bounded coefficient field is Fredholm on the closure `TauCeti.ConformalSobolev.H1` of
-the conformal jets if and only if it is on the closure `TauCeti.ConformalSobolev.W1p` of the
-orthonormal jets, and the two operators have the same index. -/
-theorem isFredholm_jetOperator_W1p_two_iff_H1 (hρ : IsWeight U ρ)
-    {M : ℝ × ℝ → V × V × V →L[ℝ] V} (hM : MemLp M ∞ (areaMeasure U ρ)) :
-    (IsFredholm ((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL) ↔
-      IsFredholm ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL)) ∧
-    ((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL).index =
-      ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).index := by
-  have hM' : MemLp M ∞ (volume.restrict U) :=
-    MeasureTheory.MemLp.mono_ac_top hM hρ.volume_restrict_absolutelyContinuous
-  obtain ⟨e, he⟩ := exists_sqrtWeightEquiv (V × V × V) hρ
-  obtain ⟨e', he'⟩ := exists_sqrtWeightEquiv V hρ
-  let Φ : W1p V U ρ 2 ≃ₗᵢ[ℝ] H1 V U ρ :=
-    (e.submoduleMap (W1p V U ρ 2)).trans (LinearIsometryEquiv.ofEq _ _ (map_W1p_two_eq_H1 hρ e he))
-  have h : (e'.toContinuousLinearEquiv : _ →L[ℝ] _).comp
-      ((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL) =
-        ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).comp
-          (Φ.toContinuousLinearEquiv : W1p V U ρ 2 →L[ℝ] H1 V U ρ) := by
-    refine ContinuousLinearMap.ext fun x ↦ Lp.ext ?_
-    filter_upwards [he' (jetOperator 2 (areaMeasure U ρ) M
-        (x : Lp (V × V × V) 2 (areaMeasure U ρ))),
-      hρ.volume_restrict_absolutelyContinuous.ae_eq (coeFn_jetOperator hM
-        (x : Lp (V × V × V) 2 (areaMeasure U ρ))),
-      coeFn_jetOperator hM' (e (x : Lp (V × V × V) 2 (areaMeasure U ρ))),
-      he (x : Lp (V × V × V) 2 (areaMeasure U ρ))] with z h₁ h₂ h₃ h₄
-    refine h₁.trans (Eq.trans ?_ h₃.symm)
-    rw [h₂, h₄, map_smul]
-  refine ⟨isFredholm_iff_of_comp_eq _ _ h, ?_⟩
-  have hi := congrArg ContinuousLinearMap.index h
-  rwa [index_equiv_comp, index_comp_equiv] at hi
-
-end H1
 
 /-- **The Fredholm index does not depend on the exponent**, from the conformal realization of
 `W^{1,2}`. Let `M` be a Cauchy–Riemann field over a weight `ρ` of bounded geometry with a height
@@ -438,8 +361,8 @@ theorem IsCauchyRiemannField.isFredholm_and_index_eq_of_H1 [InnerProductSpace �
     IsFredholm ((jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL) ∧
       ((jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL).index =
         ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).index := by
-  obtain ⟨h, hi⟩ := isFredholm_jetOperator_W1p_two_iff_H1 hρ.isWeight hM.memLp
-  obtain ⟨h₁, h₂⟩ := hM.isFredholm_and_index_eq hρ hτ hp hpt (h.2 hF)
-  exact ⟨h₁, h₂.trans hi⟩
+  obtain ⟨h₁, h₂⟩ := hM.isFredholm_and_index_eq hρ hτ hp hpt
+    ((isFredholm_jetOperator_W1p_two_iff_H1 hρ.isWeight).2 hF)
+  exact ⟨h₁, h₂.trans (index_jetOperator_W1p_two_eq_H1 hρ.isWeight)⟩
 
 end TauCeti.ConformalSobolev

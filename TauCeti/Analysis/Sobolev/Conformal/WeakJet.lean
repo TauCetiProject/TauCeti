@@ -22,8 +22,9 @@ Let `ρ` be a conformal weight on an open set `U` of the plane. The elements of 
 jets `(ξ, ρ^(-1/2) ∂s ξ, ρ^(-1/2) ∂t ξ)` in `Lᵖ(U, ρ ds dt)`, defined as limits of the jets of test
 functions. This file describes them without a limit and without fixing the exponent. A field
 `f = (ξ, ξ_s, ξ_t)` on `U` is a **weak jet** (`TauCeti.ConformalSobolev.IsWeakJet`) when the
-one-form `√ρ ξ_s ds + √ρ ξ_t dt` is the weak derivative of `ξ`. Elements of `W^{1,p}_0` are weak
-jets, and conversely:
+one-form `√ρ ξ_s ds + √ρ ξ_t dt` (`TauCeti.ConformalSobolev.jetForm`) is the weak derivative of `ξ`.
+Elements of `W^{1,p}_0` are weak jets (`TauCeti.ConformalSobolev.hasWeakFDerivOn_of_mem_W1p`), and
+conversely:
 
 * a weak jet in `Lᵖ`, `p < ∞`, which vanishes outside a compact subset of `U` lies in `W^{1,p}_0`,
   by mollification;
@@ -36,12 +37,10 @@ only, which is how regularity statements which change the exponent are proved.
 
 ## Main definitions
 
-* `TauCeti.ConformalSobolev.jetForm`: the one-form recorded by a jet.
 * `TauCeti.ConformalSobolev.IsWeakJet`: weak jets.
 
 ## Main results
 
-* `TauCeti.ConformalSobolev.isWeakJet_of_mem_W1p`: elements of `W^{1,p}_0` are weak jets.
 * `TauCeti.ConformalSobolev.IsWeakJet.ae_eq_zero`: a weak jet with vanishing value vanishes.
 * `TauCeti.ConformalSobolev.IsWeakJet.cutoffCoeff`: the Leibniz rule for a `C¹` function.
 * `TauCeti.ConformalSobolev.IsWeakJet.toLp_mem_W1p_of_isCompact`: weak jets in `Lᵖ` with compact
@@ -68,30 +67,6 @@ namespace TauCeti.ConformalSobolev
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 variable {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {p : ℝ≥0∞} {f : ℝ × ℝ → V × V × V}
 
-/-- The **differential recorded by a jet**: for a field `f = (ξ, ξ_s, ξ_t)`, the one-form
-`√ρ ξ_s ds + √ρ ξ_t dt`, whose components in the orthonormal frame `ρ^(-1/2) ∂s`, `ρ^(-1/2) ∂t` of
-the metric `ρ (ds² + dt²)` are `ξ_s` and `ξ_t`. -/
-def jetForm (ρ : ℝ × ℝ → ℝ) (f : ℝ × ℝ → V × V × V) (z : ℝ × ℝ) : ℝ × ℝ →L[ℝ] V :=
-  (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (√(ρ z) • (f z).2.1) +
-    (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (√(ρ z) • (f z).2.2)
-
-/-- The definition of the differential recorded by a jet, as a function of the point. -/
-theorem jetForm_def (ρ : ℝ × ℝ → ℝ) (f : ℝ × ℝ → V × V × V) :
-    jetForm ρ f = fun z ↦ (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (√(ρ z) • (f z).2.1) +
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (√(ρ z) • (f z).2.2) :=
-  (rfl)
-
-/-- The differential recorded by a jet, evaluated on a vector. -/
-theorem jetForm_apply (ρ : ℝ × ℝ → ℝ) (f : ℝ × ℝ → V × V × V) (z v : ℝ × ℝ) :
-    jetForm ρ f z v = v.1 • √(ρ z) • (f z).2.1 + v.2 • √(ρ z) • (f z).2.2 := by
-  simp [jetForm]
-
-/-- The differential recorded by a jet in `Lᵖ(U, ρ ds dt)` is locally `Lᵖ` on `U` for Lebesgue
-measure. -/
-theorem memLpLoc_jetForm (hρ : IsWeight U ρ) (hf : MemLp f p (areaMeasure U ρ)) :
-    MemLpLoc p U (jetForm ρ f) :=
-  memLpLoc_fst_smulRight_add_snd_smulRight hρ hf
-
 /-- A field `f = (ξ, ξ_s, ξ_t)` is a **weak jet** on the open set `U` for the weight `ρ` when the
 one-form `√ρ ξ_s ds + √ρ ξ_t dt` (`TauCeti.ConformalSobolev.jetForm`) is a weak derivative of `ξ` on
 `U`: then `ξ_s` and `ξ_t` are the weak derivatives of `ξ` in the directions of the orthonormal frame
@@ -103,12 +78,6 @@ def IsWeakJet (hU : IsOpen U) (ρ : ℝ × ℝ → ℝ) (f : ℝ × ℝ → V ×
 theorem isWeakJet_iff {hU : IsOpen U} : IsWeakJet hU ρ f ↔
     HasWeakFDerivOn volume ⟨U, hU⟩ (fun z ↦ (f z).1) (jetForm ρ f) :=
   Iff.rfl
-
-/-- The elements of `W^{1,p}_0(U, V)` are weak jets. -/
-theorem isWeakJet_of_mem_W1p [CompleteSpace V] [Fact (1 ≤ p)] (hρ : IsWeight U ρ)
-    (x : W1p V U ρ p) :
-    IsWeakJet hρ.isOpen ρ (x : Lp (V × V × V) p (areaMeasure U ρ)) :=
-  hasWeakFDerivOn_of_mem_W1p hρ x
 
 /-- A field that agrees with a weak jet almost everywhere on `U` is a weak jet. -/
 theorem IsWeakJet.congr_ae {hU : IsOpen U} (hf : IsWeakJet hU ρ f) {g : ℝ × ℝ → V × V × V}
@@ -239,9 +208,8 @@ private theorem exists_eLpNorm_orthonormalJet_sub_le (hρ : IsWeight U ρ) (hpt 
         refine (eLpNorm_add_le Fact.out).trans_eq ?_
         rw [eLpNorm_norm _ hvm, eLpNorm_norm _ hDm]
 
-/-- **Compactly supported weak jets lie in `W^{1,p}_0`.** For `1 ≤ p < ∞`, a weak jet in
-`Lᵖ(U, ρ ds dt)` that vanishes off a compact subset of `U` is the limit of the orthonormal jets of
-mollifications of its value. -/
+/-- **Compactly supported weak jets lie in `W^{1,p}_0`.** For `1 ≤ p < ∞`, the class of a weak jet
+in `Lᵖ(U, ρ ds dt)` that vanishes off a compact subset of `U` lies in `W^{1,p}_0(U, V)`. -/
 theorem IsWeakJet.toLp_mem_W1p_of_isCompact (hρ : IsWeight U ρ) (hf : IsWeakJet hρ.isOpen ρ f)
     (hpt : p ≠ ∞) (hfp : MemLp f p (areaMeasure U ρ)) {K : Set (ℝ × ℝ)} (hK : IsCompact K)
     (hKU : K ⊆ U) (hfK : ∀ z ∉ K, f z = 0) : hfp.toLp f ∈ W1p V U ρ p := by
@@ -295,20 +263,20 @@ theorem IsWeakJet.toLp_mem_W1p_of_isCompact (hρ : IsWeight U ρ) (hf : IsWeakJe
         eLpNorm_congr_ae (((coeFn_jetLp p hρ ⟨_, hmem n⟩).sub hfp.coeFn_toLp).symm)
 
 /-- **Weak jets in `Lᵖ` lie in `W^{1,p}_0` of an exhausted domain.** Let `ρ` be a weight on the open
-set `U` and `χ n` cutoffs of class `C²` with values in `[0, 1]`, compactly supported in `U`, each
+set `U` and `χ n` cutoffs of class `C¹` with values in `[0, 1]`, compactly supported in `U`, each
 equal to `1` near every point of `U` for all large `n`, with gradients in the metric bounded
 uniformly: `ρ^(-1/2) ‖dχ_n‖ ≤ B` on `U`. For `1 ≤ p < ∞`, the class of a weak jet in
 `Lᵖ(U, ρ ds dt)` lies in `W^{1,p}_0(U, V)`. For `C²` maps this is
 `TauCeti.ConformalSobolev.toLp_orthonormalJet_mem_W1p_of_exhaustion`. -/
 theorem IsWeakJet.toLp_mem_W1p_of_exhaustion (hρ : IsWeight U ρ) (hf : IsWeakJet hρ.isOpen ρ f)
     (hpt : p ≠ ∞) (hfp : MemLp f p (areaMeasure U ρ)) {χ : ℕ → ℝ × ℝ → ℝ}
-    (hχ : ∀ n, ContDiff ℝ 2 (χ n)) (hχc : ∀ n, HasCompactSupport (χ n))
+    (hχ : ∀ n, ContDiff ℝ 1 (χ n)) (hχc : ∀ n, HasCompactSupport (χ n))
     (hχU : ∀ n, tsupport (χ n) ⊆ U) (hχ01 : ∀ n z, χ n z ∈ Icc (0 : ℝ) 1)
     (hχ1 : ∀ z ∈ U, ∀ᶠ n in atTop, χ n =ᶠ[𝓝 z] fun _ ↦ 1) {B : ℝ}
     (hχB : ∀ n, ∀ z ∈ U, ‖fderiv ℝ (χ n) z‖ ≤ B * √(ρ z)) :
     hfp.toLp f ∈ W1p V U ρ p :=
-  toLp_mem_W1p_of_forall_cutoffCoeff hρ hpt hfp (fun n ↦ (hχ n).of_le one_le_two) hχ01 hχ1 hχB
-    fun n h ↦ (hf.cutoffCoeff hρ (hχ n).contDiffOn two_ne_zero).toLp_mem_W1p_of_isCompact hρ hpt h
+  toLp_mem_W1p_of_forall_cutoffCoeff hρ hpt hfp hχ hχ01 hχ1 hχB
+    fun n h ↦ (hf.cutoffCoeff hρ (hχ n).contDiffOn one_ne_zero).toLp_mem_W1p_of_isCompact hρ hpt h
       (hχc n) (hχU n) fun z hz ↦ by
         rw [cutoffCoeff_of_eventuallyEq (b := 0) (notMem_tsupport_iff_eventuallyEq.1 hz)]
         simp

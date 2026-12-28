@@ -104,7 +104,7 @@ private theorem norm_deriv_smoothTransition_sub_sqrt_le {L : ℝ}
   have h₂ := (Real.smoothTransition.contDiff (n := 1)).differentiable one_ne_zero
     (c - √(1 + t ^ 2))
   have h₃ := h₂.hasDerivAt.comp t h₁
-  change HasDerivAt (fun t : ℝ ↦ Real.smoothTransition (c - √(1 + t ^ 2))) _ t at h₃
+  rw [Function.comp_def] at h₃
   rw [h₃.deriv, norm_mul, norm_neg]
   refine (mul_le_mul (hL _) ?_ (norm_nonneg _) ((norm_nonneg _).trans (hL 0))).trans_eq (mul_one L)
   rw [Real.norm_eq_abs, add_comm]
@@ -184,6 +184,17 @@ theorem IsWeakJet.toLp_mem_W1p {V : Type*} [NormedAddCommGroup V] [NormedSpace �
 `τ` from `x`. -/
 def heightWeight (τ : ℝ × ℝ → ℝ) (δ x : ℝ) (z : ℝ × ℝ) : ℝ :=
   Real.exp (-(δ * √(1 + (τ z - x) ^ 2)))
+
+/-- The definition of an exponential weight. -/
+theorem heightWeight_def (τ : ℝ × ℝ → ℝ) (δ x : ℝ) (z : ℝ × ℝ) :
+    heightWeight τ δ x z = Real.exp (-(δ * √(1 + (τ z - x) ^ 2))) :=
+  (rfl)
+
+/-- The exponential weight centred at the height of `y`, evaluated at `z`, is the one centred at the
+height of `z`, evaluated at `y`. -/
+theorem heightWeight_comm (τ : ℝ × ℝ → ℝ) (δ : ℝ) (y z : ℝ × ℝ) :
+    heightWeight τ δ (τ y) z = heightWeight τ δ (τ z) y := by
+  rw [heightWeight_def, heightWeight_def, ← neg_sub (τ y) (τ z), neg_sq]
 
 /-- An exponential weight is positive. -/
 theorem heightWeight_pos (τ : ℝ × ℝ → ℝ) (δ x : ℝ) (z : ℝ × ℝ) : 0 < heightWeight τ δ x z :=
@@ -362,8 +373,7 @@ theorem IsHeight.aemeasurable_eLpNorm_heightWeight_smul (hU : IsOpen U) (hτ : I
   have h := (((hτ.aemeasurable_uncurry_heightWeight hU (2 * δ) hν).mul
     (hf.eNorm.pow_const (2 : ℝ)).comp_snd).lintegral_prod_right').pow_const (2⁻¹ : ℝ)
   refine h.congr (.of_forall fun z ↦ ?_)
-  change (∫⁻ y, ENNReal.ofReal (heightWeight τ (2 * δ) (τ z) y) * ‖f y‖ₑ ^ (2 : ℝ) ∂ν) ^
-    (2⁻¹ : ℝ) = _
+  simp only [Function.uncurry_apply_pair, Pi.mul_apply]
   rw [← hτ.eLpNorm_heightWeight_smul_rpow_two hU δ (τ z) hν hf, ← ENNReal.rpow_mul,
     mul_inv_cancel₀ two_ne_zero, ENNReal.rpow_one]
 
@@ -383,15 +393,11 @@ theorem IsHeight.exists_lintegral_eLpNorm_heightWeight_smul_le (hU : IsOpen U)
   refine ⟨A ^ (p.toReal / 2 - 1) * A, ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg
     (by linarith) hA) hA, fun ν hν E _ _ f hf ↦ ?_⟩
   have : SFinite ν := sfinite_of_absolutelyContinuous (Measure.absolutelyContinuous_of_le hν)
-  have hsymm (z x : ℝ × ℝ) : heightWeight τ (2 * δ) (τ z) x = heightWeight τ (2 * δ) (τ x) z := by
-    simp only [heightWeight]
-    congr 4
-    ring
   have h := lintegral_rpow_lintegral_mul_le (p := p.toReal / 2)
     (hτ.aemeasurable_uncurry_heightWeight hU (2 * δ) hν)
     (hf.eNorm.pow_const (2 : ℝ)) (by linarith) (A := A) (B := A)
     (.of_forall fun z ↦ (lintegral_mono' hν le_rfl).trans (hAb (τ z)))
-    (.of_forall fun x ↦ by simpa only [hsymm _ x] using hAb (τ x))
+    (.of_forall fun x ↦ by simpa only [heightWeight_comm τ (2 * δ) _ x] using hAb (τ x))
   have h2 : 2 * (p.toReal / 2) = p.toReal := mul_div_cancel₀ _ two_ne_zero
   simp_rw [← ENNReal.rpow_mul, h2, lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hpt hf,
     ← hτ.eLpNorm_heightWeight_smul_rpow_two hU δ _ hν hf, ← ENNReal.rpow_mul, h2] at h

@@ -481,6 +481,12 @@ theorem restrict_areaMeasure_le_smul_volume {K : Set (ℝ × ℝ)} (hK : Measura
     _ ≤ ENNReal.ofReal b • (volume : Measure (ℝ × ℝ)) :=
         by gcongr; exact Measure.restrict_le_self.trans Measure.restrict_le_self
 
+/-- On a measurable subset of `U`, the area measure is Lebesgue measure with the density `ρ`. -/
+theorem restrict_areaMeasure_eq {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) (hsU : s ⊆ U) :
+    (areaMeasure U ρ).restrict s =
+      (volume.restrict s).withDensity fun z ↦ ENNReal.ofReal (ρ z) := by
+  rw [areaMeasure_def, restrict_withDensity hs, Measure.restrict_restrict hs, inter_eq_left.2 hsU]
+
 /-- **Area measures agree where their weights agree.** On a measurable set `E` which lies almost
 everywhere in both `U` and `U'`, and on which the weights `ρ` and `ρ'` agree, the area measures of
 `ρ` on `U` and of `ρ'` on `U'` agree: both are `ρ ds dt` on `E`. -/

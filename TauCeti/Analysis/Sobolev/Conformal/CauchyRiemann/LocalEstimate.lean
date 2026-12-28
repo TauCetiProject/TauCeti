@@ -89,7 +89,8 @@ private theorem map_rescale {r : ℝ} (hr : 0 < r) (z : ℝ × ℝ) :
 private theorem continuous_rescale (r : ℝ) (z : ℝ × ℝ) : Continuous (rescale r z) :=
   (Complex.equivRealProdCLM.continuous.const_smul r).add continuous_const
 
-/-- The unit square in the complex plane, the preimage of the ball of radius `r` about `z`. -/
+/-- The square `{w | max |Re w| |Im w| < t}` in the complex plane; under `rescale r z` it is the
+preimage of `ball z (r * t)` (`preimage_rescale_ball`). -/
 private def unitSquare (t : ℝ) : Opens ℂ :=
   ⟨Complex.equivRealProdCLM ⁻¹' ball 0 t, isOpen_ball.preimage Complex.equivRealProdCLM.continuous⟩
 
@@ -103,12 +104,6 @@ private theorem map_rescale_restrict {r : ℝ} (hr : 0 < r) (z : ℝ × ℝ) (t 
       ENNReal.ofReal (r ^ 2)⁻¹ • volume.restrict (ball z (r * t)) := by
   rw [← preimage_rescale_ball hr z, ← Measure.restrict_map (continuous_rescale r z).measurable
     measurableSet_ball, map_rescale hr, Measure.restrict_smul]
-
-/-- On a measurable subset of `U`, the area measure is Lebesgue measure with the density `ρ`. -/
-private theorem restrict_areaMeasure_eq {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) (hsU : s ⊆ U) :
-    (areaMeasure U ρ).restrict s =
-      (volume.restrict s).withDensity fun z ↦ ENNReal.ofReal (ρ z) := by
-  rw [areaMeasure_def, restrict_withDensity hs, Measure.restrict_restrict hs, inter_eq_left.2 hsU]
 
 section Compare
 
@@ -220,6 +215,19 @@ private theorem radius_mul_sqrt_le {y : ℝ × ℝ} (hy : y ∈ ball z (c / √(
       one_mul]
     exact h₂'
 
+omit hC in
+/-- The rescaled coordinate of the ball of radius `c / √(ρ z)` maps the square `unitSquare 1` into
+that ball. -/
+private theorem rescale_mem_ball {w : ℂ} (hw : w ∈ (unitSquare 1 : Set ℂ)) :
+    rescale (c / √(ρ z)) z w ∈ ball z (c / √(ρ z)) := by
+  simpa using (preimage_rescale_ball (div_pos hc (Real.sqrt_pos.2 (hρ.pos z hz))) z 1).ge hw
+
+/-- The factor `r √ρ` between the plane and the metric is continuous in the rescaled coordinate. -/
+private theorem continuousOn_radius_mul_sqrt_rescale :
+    ContinuousOn (fun w ↦ c / √(ρ z) * √(ρ (rescale (c / √(ρ z)) z w))) (unitSquare 1 : Set ℂ) :=
+  continuousOn_const.mul (hρ.continuousOn.comp (continuous_rescale _ _).continuousOn
+    fun _ hw ↦ (hC z hz _ (rescale_mem_ball hρ hc hz hw)).1).sqrt
+
 end Compare
 
 end Rescale
@@ -308,22 +316,22 @@ private theorem norm_comp_rescale_le (hρ : IsWeight U ρ) (hc : 0 < c)
         ‖fderiv ℝ (J ∘ rescale (c / √(ρ z)) z) w‖ ≤
           B * (c * √C) * ‖(Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)‖ := by
   have hr : 0 < c / √(ρ z) := div_pos hc (Real.sqrt_pos.2 (hρ.pos z hz))
-  have hmem : ∀ w ∈ (unitSquare 1 : Set ℂ), rescale (c / √(ρ z)) z w ∈ ball z (c / √(ρ z)) :=
-    fun w hw ↦ by simpa using (preimage_rescale_ball hr z 1).ge hw
   have hd : ∀ w, HasFDerivAt (rescale (c / √(ρ z)) z)
       ((c / √(ρ z)) • (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)) w := fun w ↦ by
     unfold rescale
     exact ((Complex.equivRealProdCLM.hasFDerivAt (x := w)).const_smul (c / √(ρ z))).add_const z
   have hsmooth : ContDiff ℝ 1 (rescale (c / √(ρ z)) z) :=
     (Complex.equivRealProdCLM.contDiff.const_smul _).add contDiff_const
-  refine ⟨hJ.comp hsmooth.contDiffOn fun w hw ↦ (hC z hz _ (hmem w hw)).1, fun w hw ↦ ?_⟩
-  have hU := (hC z hz _ (hmem w hw)).1
+  refine ⟨hJ.comp hsmooth.contDiffOn fun _ hw ↦ (hC z hz _ (rescale_mem_ball hρ hc hz hw)).1,
+    fun w hw ↦ ?_⟩
+  have hmem := rescale_mem_ball hρ hc hz hw
+  have hU := (hC z hz _ hmem).1
   obtain ⟨h₁, h₂⟩ := hB _ hU
   have hB0 : 0 ≤ B := (norm_nonneg _).trans h₁
   refine ⟨h₁, ?_⟩
   have hJd := ((hJ.contDiffAt (hρ.isOpen.mem_nhds hU)).differentiableAt one_ne_zero).hasFDerivAt
   rw [(hJd.comp w (hd w)).fderiv]
-  have h₃ := (radius_mul_sqrt_le hρ hc hC hz (hmem w hw)).1
+  have h₃ := (radius_mul_sqrt_le hρ hc hC hz hmem).1
   calc ‖(fderiv ℝ J (rescale (c / √(ρ z)) z w)).comp
         ((c / √(ρ z)) • (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ))‖
       ≤ B * √(ρ (rescale (c / √(ρ z)) z w)) * (c / √(ρ z) *
@@ -346,15 +354,9 @@ private theorem eLpNorm_rescaledZeroth_le {M : ℝ × ℝ → V × V × V →L[�
       eLpNorm (rescaledZeroth ρ M (c / √(ρ z)) z) ∞ (volume.restrict (unitSquare 1 : Set ℂ)) ≤
         ENNReal.ofReal (c * √C * ((eLpNorm M ∞ (areaMeasure U ρ)).toReal *
           ‖ContinuousLinearMap.inl ℝ V (V × V)‖)) := by
-  have hr : 0 < c / √(ρ z) := div_pos hc (Real.sqrt_pos.2 (hρ.pos z hz))
-  have hmem : ∀ w ∈ (unitSquare 1 : Set ℂ), rescale (c / √(ρ z)) z w ∈ ball z (c / √(ρ z)) :=
-    fun w hw ↦ by simpa using (preimage_rescale_ball hr z 1).ge hw
   have hq := quasiMeasurePreserving_rescale hρ hc hC hz
   have hΩ := (unitSquare 1).isOpen.measurableSet
-  have hcont : ContinuousOn (fun w ↦ c / √(ρ z) * √(ρ (rescale (c / √(ρ z)) z w)))
-      (unitSquare 1 : Set ℂ) :=
-    continuousOn_const.mul (hρ.continuousOn.comp (continuous_rescale _ _).continuousOn
-      fun w hw ↦ (hC z hz _ (hmem w hw)).1).sqrt
+  have hcont := continuousOn_radius_mul_sqrt_rescale hρ hc hC hz
   have hmeas : AEStronglyMeasurable (rescaledZeroth ρ M (c / √(ρ z)) z)
       (volume.restrict (unitSquare 1 : Set ℂ)) :=
     (hcont.aestronglyMeasurable hΩ).smul
@@ -368,7 +370,7 @@ private theorem eLpNorm_rescaledZeroth_le {M : ℝ × ℝ → V × V × V →L[�
     refine (toReal_eNorm (M (rescale (c / √(ρ z)) z w))).symm.trans_le ?_
     exact ENNReal.toReal_mono hM.eLpNorm_ne_top (hw.trans eLpNormEssSup_le_eLpNorm_top)
   rw [rescaledZeroth, norm_smul, Real.norm_of_nonneg (by positivity)]
-  have := (radius_mul_sqrt_le hρ hc hC hz (hmem w hwΩ)).1
+  have := (radius_mul_sqrt_le hρ hc hC hz (rescale_mem_ball hρ hc hz hwΩ)).1
   gcongr
   exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (by gcongr)
 
@@ -416,16 +418,16 @@ private def rescaledForm (ρ : ℝ × ℝ → ℝ) (f : ℝ × ℝ → V × V ×
 private theorem rescaledForm_one (f : ℝ × ℝ → V × V × V) (r : ℝ) (z : ℝ × ℝ) (w : ℂ) :
     rescaledForm ρ f r z w 1 = (r * √(ρ (rescale r z w))) • (f (rescale r z w)).2.1 := by
   have h : Complex.equivRealProdCLM 1 = (1, 0) := by simp
-  change r • jetForm ρ f (rescale r z w) (Complex.equivRealProdCLM 1) = _
-  rw [h, jetForm_apply, mul_smul]
+  rw [rescaledForm, ContinuousLinearMap.comp_apply, FunLike.coe_smul, Pi.smul_apply,
+    ContinuousLinearEquiv.coe_coe, h, jetForm_apply, mul_smul]
   simp
 
 private theorem rescaledForm_I (f : ℝ × ℝ → V × V × V) (r : ℝ) (z : ℝ × ℝ) (w : ℂ) :
     rescaledForm ρ f r z w Complex.I =
       (r * √(ρ (rescale r z w))) • (f (rescale r z w)).2.2 := by
   have h : Complex.equivRealProdCLM Complex.I = (0, 1) := by simp
-  change r • jetForm ρ f (rescale r z w) (Complex.equivRealProdCLM Complex.I) = _
-  rw [h, jetForm_apply, mul_smul]
+  rw [rescaledForm, ContinuousLinearMap.comp_apply, FunLike.coe_smul, Pi.smul_apply,
+    ContinuousLinearEquiv.coe_coe, h, jetForm_apply, mul_smul]
   simp
 
 /-- In the rescaled coordinate of a ball, the value of a jet `f` solves the Cauchy–Riemann equation
@@ -446,7 +448,9 @@ private theorem IsCauchyRiemannField.ae_rescale {J : ℝ × ℝ → V →L[ℝ] 
   have h : f x = ((f x).1, 0, 0) + (0, (f x).2.1, (f x).2.2) :=
     Prod.ext (by simp) (Prod.ext (by simp) (by simp))
   have hS : rescaledZeroth ρ M (c / √(ρ z)) z w (f x).1 =
-      (c / √(ρ z) * √(ρ x)) • M x ((f x).1, 0, 0) := rfl
+      (c / √(ρ z) * √(ρ x)) • M x ((f x).1, 0, 0) := by
+    rw [rescaledZeroth, FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.inl_apply, Prod.zero_eq_mk]
   rw [rescaledForm_one, rescaledForm_I, hS, ← hx, Function.comp_apply, ← hx]
   conv_rhs => rw [h, map_add, hw]
   rw [map_smul, smul_add, smul_add]
@@ -459,10 +463,7 @@ private theorem norm_comp_rescale_jet_le (hρ : IsWeight U ρ) (hc : 0 < c)
     (f : ℝ × ℝ → V × V × V) {z : ℝ × ℝ} (hz : z ∈ U) {w : ℂ} (hw : w ∈ (unitSquare 1 : Set ℂ)) :
     ‖f (rescale (c / √(ρ z)) z w)‖ ≤ ‖(f (rescale (c / √(ρ z)) z w)).1‖ +
       √C / c * ‖rescaledForm ρ f (c / √(ρ z)) z w‖ := by
-  have hr : 0 < c / √(ρ z) := div_pos hc (Real.sqrt_pos.2 (hρ.pos z hz))
-  have hmem : rescale (c / √(ρ z)) z w ∈ ball z (c / √(ρ z)) := by
-    simpa using (preimage_rescale_ball hr z 1).ge hw
-  have h₁ := (radius_mul_sqrt_le hρ hc hC hz hmem).2
+  have h₁ := (radius_mul_sqrt_le hρ hc hC hz (rescale_mem_ball hρ hc hz hw)).2
   have key : ∀ (v : V) (a : ℂ), ‖a‖ = 1 → rescaledForm ρ f (c / √(ρ z)) z w a =
       (c / √(ρ z) * √(ρ (rescale (c / √(ρ z)) z w))) • v →
         ‖v‖ ≤ √C / c * ‖rescaledForm ρ f (c / √(ρ z)) z w‖ := fun v a ha hv ↦ by
@@ -513,16 +514,11 @@ private theorem IsCauchyRiemannField.exists_eLpNormWkp_rescale_le [FiniteDimensi
   obtain ⟨hco, hJN, hSN⟩ := hN z hz
   have hr : 0 < c / √(ρ z) := div_pos hc (Real.sqrt_pos.2 (hρ.pos z hz))
   have hzU : ball z (c / √(ρ z)) ⊆ U := fun y hy ↦ (hC z hz y hy).1
-  have hmem : ∀ w ∈ (unitSquare 1 : Set ℂ), rescale (c / √(ρ z)) z w ∈ ball z (c / √(ρ z)) :=
-    fun w hw ↦ by simpa using (preimage_rescale_ball hr z 1).ge hw
-  have hcont : ContinuousOn (fun w ↦ c / √(ρ z) * √(ρ (rescale (c / √(ρ z)) z w)))
-      (unitSquare 1 : Set ℂ) :=
-    continuousOn_const.mul (hρ.continuousOn.comp (continuous_rescale _ _).continuousOn
-      fun w hw ↦ hzU (hmem w hw)).sqrt
   have hη : MemLpLoc p (unitSquare 1 : Set ℂ)
       (fun w ↦ (c / √(ρ z) * √(ρ (rescale (c / √(ρ z)) z w))) •
         M (rescale (c / √(ρ z)) z w) (f (rescale (c / √(ρ z)) z w))) :=
-    (memLpLoc_comp_rescale (memLpLoc_of_memLp_areaMeasure hρ hg) hr hzU).continuousOn_smul hcont
+    (memLpLoc_comp_rescale (memLpLoc_of_memLp_areaMeasure hρ hg) hr hzU).continuousOn_smul
+      (continuousOn_radius_mul_sqrt_rescale hρ hc hC hz)
   have hξ : MemLpLoc 2 (unitSquare 1 : Set ℂ) (fun w ↦ (f (rescale (c / √(ρ z)) z w)).1) :=
     memLpLoc_comp_rescale ((memLpLoc_of_memLp_areaMeasure hρ
       ((ContinuousLinearMap.fst ℝ V (V × V)).comp_memLp' hfq)).mono_exponent hq) hr hzU
@@ -538,7 +534,7 @@ private theorem IsCauchyRiemannField.exists_eLpNormWkp_rescale_le [FiniteDimensi
     ENNReal.ofNat_ne_top ENNReal.ofNat_ne_top (hf.hasWeakFDerivOn_rescale hr hzU) hξ hD).2
       (hM.ae_rescale hρ hc hC f hz)
   exact hK _ _ _ _ _ hsol hco ((ae_restrict_mem (unitSquare 1).isOpen.measurableSet).mono
-    fun w hw ↦ hM.mul_self _ (hzU (hmem w hw))) hJN hSN hη
+    fun _ hw ↦ hM.mul_self _ (hzU (rescale_mem_ball hρ hc hz hw))) hJN hSN hη
 
 /-- A weak jet in the rescaled coordinate of a ball is bounded by the Sobolev norm of its value. -/
 private theorem eLpNorm_comp_rescale_jet_le (hρ : IsWeight U ρ) (hc : 0 < c)
@@ -584,20 +580,14 @@ private theorem eLpNorm_smul_comp_rescale_le (hρ : IsWeight U ρ) (hc : 0 < c)
       g (rescale (c / √(ρ z)) z w)) p (volume.restrict (unitSquare 1 : Set ℂ)) ≤
       ENNReal.ofReal (c * √C) * ENNReal.ofReal (C / c ^ 2) ^ (1 / p).toReal *
         eLpNorm g p ((areaMeasure U ρ).restrict (ball z (c / √(ρ z)))) := by
-  have hr : 0 < c / √(ρ z) := div_pos hc (Real.sqrt_pos.2 (hρ.pos z hz))
-  have hmem : ∀ w ∈ (unitSquare 1 : Set ℂ), rescale (c / √(ρ z)) z w ∈ ball z (c / √(ρ z)) :=
-    fun w hw ↦ by simpa using (preimage_rescale_ball hr z 1).ge hw
   have hq₁ := quasiMeasurePreserving_rescale hρ hc hC hz
-  have hcont : ContinuousOn (fun w ↦ c / √(ρ z) * √(ρ (rescale (c / √(ρ z)) z w)))
-      (unitSquare 1 : Set ℂ) :=
-    continuousOn_const.mul (hρ.continuousOn.comp (continuous_rescale _ _).continuousOn
-      fun w hw ↦ (hC z hz _ (hmem w hw)).1).sqrt
+  have hcont := continuousOn_radius_mul_sqrt_rescale hρ hc hC hz
   refine (eLpNorm_mono_ae (g := (c * √C) • (g ∘ rescale (c / √(ρ z)) z))
     ((hcont.aestronglyMeasurable (unitSquare 1).isOpen.measurableSet).smul
       (hg.comp_quasiMeasurePreserving hq₁))
       ((ae_restrict_mem (unitSquare 1).isOpen.measurableSet).mono fun w hw ↦ ?_)).trans
     (eLpNorm_const_smul_le.trans ?_)
-  · have := (radius_mul_sqrt_le hρ hc hC hz (hmem w hw)).1
+  · have := (radius_mul_sqrt_le hρ hc hC hz (rescale_mem_ball hρ hc hz hw)).1
     rw [Pi.smul_apply, Pi.smul_apply', norm_smul, norm_smul, Real.norm_of_nonneg (by positivity),
       Real.norm_of_nonneg (by positivity)]
     gcongr

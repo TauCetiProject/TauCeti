@@ -67,8 +67,9 @@ private theorem lintegral_lintegral_ball_eq (hρ : IsWeight U ρ) (c : ℝ) {g :
   have h (z : ℝ × ℝ) : ∫⁻ x in ball z (c / √(ρ z)), g x ∂areaMeasure U ρ =
       ∫⁻ x, {q : (ℝ × ℝ) × (ℝ × ℝ) | q.2 ∈ ball q.1 (c / √(ρ q.1))}.indicator
         (fun q ↦ g q.2) (z, x) ∂areaMeasure U ρ := by
+    classical
     rw [← lintegral_indicator measurableSet_ball]
-    rfl
+    simp only [indicator_apply, mem_ofPred_eq]
   simp_rw [h]
   rw [lintegral_lintegral_swap (f := fun z x ↦ {q : (ℝ × ℝ) × (ℝ × ℝ) |
     q.2 ∈ ball q.1 (c / √(ρ q.1))}.indicator (fun q ↦ g q.2) (z, x))
@@ -78,8 +79,9 @@ private theorem lintegral_lintegral_ball_eq (hρ : IsWeight U ρ) (c : ℝ) {g :
     simp only [mem_ball]
     exact nullMeasurableSet_lt (by fun_prop)
       ((Real.continuous_sqrt.measurable.comp_aemeasurable hρ.aemeasurable).const_div c)
+  classical
   rw [← lintegral_indicator_const₀ hms]
-  rfl
+  simp only [indicator_apply, mem_ofPred_eq]
 
 /-- The integral of a measurable function over the ball of radius `c / √(ρ z)` about `z` depends
 measurably on `z`. -/
