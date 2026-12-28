@@ -487,7 +487,7 @@ end TauCeti
 namespace Complex
 
 /-- Translating the argument by a natural number preserves the norm of `sin (π s)`. -/
-theorem norm_sin_pi_mul_add_natCast (s : ℂ) (k : ℕ) :
+@[simp] theorem norm_sin_pi_mul_add_natCast (s : ℂ) (k : ℕ) :
     ‖sin (π * (s + k))‖ = ‖sin (π * s)‖ := by
   rw [mul_add, mul_comm (π : ℂ) k, sin_antiperiodic.add_nat_mul_eq]
   simp

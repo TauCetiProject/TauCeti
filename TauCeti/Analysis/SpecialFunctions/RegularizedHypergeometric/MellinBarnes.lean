@@ -191,31 +191,12 @@ private theorem sum_poles (hw : w ≠ 0) (n : ℕ) :
   rw [poles, Finset.sum_image Nat.cast_injective.injOn]
   exact Finset.sum_congr rfl fun k _ ↦ residue_barnesIntegrand hw k
 
-private theorem re_mem_of_mem_poles {c : ℝ} (hc : -1 < c) (hc0 : c < 0) {n : ℕ} {p : ℂ}
-    (hp : p ∈ poles n) : p.im = 0 ∧ c < p.re ∧ p.re < c + n := by
-  obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 hp
-  have hkn : (k : ℝ) + 1 ≤ n := mod_cast Finset.mem_range.1 hk
-  simp only [natCast_im, natCast_re, true_and]
-  constructor <;> linarith [k.cast_nonneg (α := ℝ)]
-
-/-- In the strip `c ≤ Re s ≤ c + n` the integers are the points of `poles n`. -/
-private theorem ne_intCast_of_notMem_poles {c : ℝ} (hc : -1 < c) (hc0 : c < 0) {n : ℕ} {s : ℂ}
-    (h1 : c ≤ s.re) (h2 : s.re ≤ c + n) (hs : s ∉ poles n) (k : ℤ) : s ≠ k := by
-  rintro rfl
-  rw [intCast_re] at h1 h2
-  have hk0 : -1 < k := by exact_mod_cast hc.trans_le h1
-  have hkn : k < n := by
-    have : (k : ℝ) < n := by linarith
-    exact_mod_cast this
-  lift k to ℕ using by omega
-  exact hs (Finset.mem_image.2 ⟨k, Finset.mem_range.2 (by exact_mod_cast hkn), by simp⟩)
-
 private theorem differentiableOn_barnesIntegrand_strip (a b w : ℂ) {c : ℝ} (hc : -1 < c)
     (hc0 : c < 0) (n : ℕ) :
     DifferentiableOn ℂ (barnesIntegrand a b w)
       ({s : ℂ | c ≤ s.re ∧ s.re ≤ c + n} \ (poles n : Set ℂ)) := fun _ hs ↦
   (differentiableAt_barnesIntegrand a b w
-    (ne_intCast_of_notMem_poles hc hc0 hs.1.1 hs.1.2 hs.2)).differentiableWithinAt
+    (ne_intCast_of_notMem_image_range hc hc0 hs.1.1 hs.1.2 hs.2)).differentiableWithinAt
 
 /-! ### The loop -/
 
@@ -240,7 +221,7 @@ private theorem loop_add_natCast (hw : w ≠ 0) {c h : ℝ} (hc : -1 < c) (hc0 :
   have hrect := TauCeti.Contour.rectangle_boundary_integral_eq_residues
     (σ₁ := c) (σ₂ := c + n) (t₁ := -h) (t₂ := h) (P := poles n) (by simp) (by linarith)
     (fun p hp ↦ by
-      obtain ⟨h1, h2, h3⟩ := re_mem_of_mem_poles hc hc0 hp
+      obtain ⟨h1, h2, h3⟩ := im_eq_zero_and_re_mem_Ioo_of_mem_image_range hc hc0 hp
       exact ⟨⟨h2, h3⟩, by simp [h1, hh]⟩)
     (hd.continuousOn.mono fun s hs ↦ ⟨hs.1.1, hs.2⟩)
     (hd.mono fun s hs ↦ ⟨⟨hs.1.1.1.le, hs.1.1.2.le⟩, hs.2⟩)
@@ -515,7 +496,7 @@ private theorem integral_line_sub {x c : ℝ} (hx : 0 < x) (hc : -1 < c) (hc0 : 
     (by linarith [m.cast_nonneg (α := ℝ)])
   have h := TauCeti.Contour.integral_vertical_sub_eq_two_pi_mul_sum_residue_of_norm_le
     (barnesIntegrand a b x) (d := c) (c := c + n) (by simp) (poles n)
-    (fun p hp ↦ (re_mem_of_mem_poles hc hc0 hp).2) hd.continuousOn
+    (fun p hp ↦ (im_eq_zero_and_re_mem_Ioo_of_mem_image_range hc hc0 hp).2) hd.continuousOn
     (hd.mono fun s hs ↦ ⟨⟨hs.1.1.le, hs.1.2.le⟩, hs.2⟩)
     (by simpa only [ofReal_add_mul_I_add_natCast] using hi n) (by simpa using hi 0) hB (by
       filter_upwards [eventually_ge_atTop 1] with T hT t ht
