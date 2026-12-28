@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.Current.Sugawara.Anchor.Basic
 public import TauCeti.Algebra.Lie.Current.Sugawara.FeiginFrenkel
-import TauCeti.Algebra.Module.Basic
 
 /-!
 # The anchor and the self-extensions for `sl₂` at the critical level
