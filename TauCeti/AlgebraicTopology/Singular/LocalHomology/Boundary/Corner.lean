@@ -212,7 +212,8 @@ private lemma localHomologyMap_leftComm (hEA : finrank ℝ EA = p) (hES : finran
   have hpt : p + t + n = d := by omega
   have e₁ := localHomologyMap_prodAssoc_symm_localHomologyPointCross rfl hpt htn hd α ρ κ h₁
   have e₂ := localHomologyMap_prodMap_id_localHomologyPointCross (y := k) ContinuousMap.prodSwap
-    (preimage_prodSwap_singleton a s).subset h₂ hpt (localHomologyPointCross rfl α ρ) κ
+    (ContinuousMap.preimage_prodSwap_singleton a s).subset h₂ hpt
+    (localHomologyPointCross rfl α ρ) κ
   rw [localHomologyMap_prodSwap_localHomologyPointCross hEA hES rfl (Nat.add_comm t p),
     localHomologyPointCross_zsmul_left] at e₂
   have e₃ := localHomologyMap_prodAssoc_localHomologyPointCross (Nat.add_comm t p) hpt hpn hte
@@ -384,33 +385,6 @@ end Sign
 section Interior
 
 variable {X M : Type} [TopologicalSpace X] [TopologicalSpace M] {ι : M → X}
-
-omit [TopologicalSpace M] in
-/-- The complement of the interior is collared, when it is the image of a collared map. -/
-private lemma isCollared_subtypeVal_compl_range {N : Type*} [TopologicalSpace N] {f : N → X}
-    (hιf : range ι = (range f)ᶜ) (hf : IsCollared f) :
-    IsCollared (Subtype.val : ↥((range ι)ᶜ : Set X) → X) := by
-  rw [hιf, compl_compl]
-  exact hf.subtypeVal_range
-
-/-- The part of positive depth of a collar, as an open embedding into the interior. -/
-private lemma exists_isOpenEmbedding_interior (hι : IsOpenEmbedding ι)
-    {c : ↥((range ι)ᶜ : Set X) × Ico (0 : ℝ) 1 → X}
-    (hc : IsCollar (Subtype.val : ↥((range ι)ᶜ : Set X) → X) c) :
-    ∃ l : C(ℝ × ↥((range ι)ᶜ : Set X), M), IsOpenEmbedding l ∧
-      ∀ t z, ι (l (t, z)) = c (z, IsCollar.sigmoidDepth t) := by
-  have hmem (w : ℝ × ↥((range ι)ᶜ : Set X)) : c (w.2, IsCollar.sigmoidDepth w.1) ∈ range ι := by
-    by_contra h
-    have h₀ := hc.isOpenEmbedding.injective (hc.apply_zero ⟨_, h⟩)
-    have h₁ := congrArg (fun q ↦ (q.2 : ℝ)) h₀
-    simp only [IsCollar.coe_sigmoidDepth] at h₁
-    exact (Real.sigmoid_pos w.1).ne h₁
-  choose l hl using hmem
-  have hlo : IsOpenEmbedding l := (IsOpenEmbedding.of_comp_iff l hι).1 <|
-    (funext hl : ι ∘ l = c ∘ Prod.map id IsCollar.sigmoidDepth ∘ Homeomorph.prodComm ℝ _) ▸
-      hc.isOpenEmbedding.comp ((IsOpenEmbedding.id.prodMap
-        IsCollar.isOpenEmbedding_sigmoidDepth).comp (Homeomorph.prodComm ℝ _).isOpenEmbedding)
-  exact ⟨⟨l, hlo.continuous⟩, hlo, fun t z ↦ hl (t, z)⟩
 
 variable [T2Space X] [CompactSpace X] [T2Space M] {N : Type*} [TopologicalSpace N] {f : N → X}
   {E F : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M]
@@ -637,10 +611,10 @@ theorem localHomologyMap_localHomologyPointCross_eq_neg_one_pow_smul_boundary
         (oP.boundary (F := FP) hEP hιP hιfP hfP hmk (cP (a, b))).val := by
   obtain ⟨v⟩ := ‹Nonempty V›
   -- Collars of the two boundaries, and the chart of the corner that they define.
-  obtain ⟨κP, hκP⟩ := isCollared_iff.1 (isCollared_subtypeVal_compl_range hιfP hfP)
-  obtain ⟨κQ, hκQ⟩ := isCollared_iff.1 (isCollared_subtypeVal_compl_range hιfQ hfQ)
-  obtain ⟨lP, hlPo, hlP⟩ := exists_isOpenEmbedding_interior hιP hκP
-  obtain ⟨lQ, hlQo, hlQ⟩ := exists_isOpenEmbedding_interior hιQ hκQ
+  obtain ⟨κP, hκP⟩ := isCollared_iff.1 (hfP.subtypeVal_compl_range hιfP)
+  obtain ⟨κQ, hκQ⟩ := isCollared_iff.1 (hfQ.subtypeVal_compl_range hιfQ)
+  obtain ⟨lP, hlPo, hlP⟩ := hκP.exists_isOpenEmbedding_sigmoidDepth hιP (by intro; simp)
+  obtain ⟨lQ, hlQo, hlQ⟩ := hκQ.exists_isOpenEmbedding_sigmoidDepth hιQ (by intro; simp)
   obtain ⟨Φ, h₀, h₁, h₂⟩ := exists_corner_chart hg hκP hκQ hlP hlQ
   have hΦ : IsOpenEmbedding Φ := by
     let : ChartedSpace (EA × EB) (A × B) := prodChartedSpace EA A EB B

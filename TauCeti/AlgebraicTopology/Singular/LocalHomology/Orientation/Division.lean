@@ -163,7 +163,8 @@ theorem exists_forall_eq_localHomologyPointCross_right [ConnectedSpace N] (hp : 
     ← hoV]
   -- By definition, the map `⟨Homeomorph.prodComm V N, _⟩` is `ContinuousMap.prodSwap`, and its
   -- value `Homeomorph.prodComm V N (y, x)` is `(x, y)`.
-  exact (o.localHomologyMap_comap_apply hs (y, x) (preimage_prodSwap_singleton y x).subset).symm
+  exact (o.localHomologyMap_comap_apply hs (y, x)
+    (ContinuousMap.preimage_prodSwap_singleton y x).subset).symm
 
 end HomologicalOrientation
 

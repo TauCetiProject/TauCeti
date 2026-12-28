@@ -373,16 +373,6 @@ end OrientingCoordinates
 
 section Real
 
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] hE in
-/-- The identity coordinate on all of `ℝ` orients `ℝ`. -/
-private lemma isOrientingCoordinates_univ_id :
-    IsOrientingCoordinates (fun _ : ℝ ↦ univ) (fun _ ↦ id) where
-  isOpen _ := isOpen_univ
-  mem _ := mem_univ _
-  continuousOn _ := continuousOn_id
-  injOn _ := injOn_id _
-  coherent _ _ _ _ := Filter.Eventually.of_forall fun _ ↦ Iff.rfl
-
 omit hE in
 /-- **The positive orientation of `ℝ`**, the homological orientation of the identity coordinate,
 whose local orientation at `x` is `TauCeti.realLocalOrientation x`

@@ -113,16 +113,6 @@ private lemma localHomologyIsoOfIsOpenEmbedding_cross_eq_iff {S T K N : Type} [T
     localHomologyIsoOfIsOpenEmbedding_hom]
   exact ⟨fun e _ ↦ e, fun e ↦ e fun _ hw ↦ hφ.injective hw⟩
 
-/-- The composition maps, into the boundaries written as the complements of the unbroken
-half-trajectories. -/
-private lemma morseLatourCellComp_mem_compl_range {c : ι → ℝ}
-    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-    (x y : criticalPoints 𝓘(ℝ, E) f) (p) : hX.morseLatourCellComp hc x y p ∈
-      (range (Subtype.val : ↥(hX.morseLatourCellBoundary c x)ᶜ → hX.morseLatourCell c x))ᶜ := by
-  rw [compl_range_subtypeVal_compl]
-  exact hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x y) p
-
 /-- The composition maps stay injective with a smaller codomain. -/
 private lemma injective_codRestrict_morseLatourCellComp {c : ι → ℝ}
     (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x) (x y : criticalPoints 𝓘(ℝ, E) f)
@@ -201,7 +191,7 @@ theorem existsUnique_localHomologyCross_eq_boundary
   have := fun x : criticalPoints 𝓘(ℝ, E) f ↦
     h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) (x : M)
   have := hX.contractibleSpace_compl_morseLatourCellBoundary (c := c) hf y
-  have hA := morseLatourCellComp_mem_compl_range (hX := hX) hc hdense x y
+  have hA := hX.morseLatourCellComp_mem_compl_range hc (hdense x y)
   have hφ := h.isOpenEmbedding_codRestrict_morseLatourCellComp hf hc hdense x y hA
   have hBx := hB x (by omega)
   let : ChartedSpace (F x y × D y) (↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ ×
@@ -298,7 +288,7 @@ theorem localHomologyCross_eq_negOnePow_smul_boundary
     h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) (x : M)
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc
   have := hX.contractibleSpace_compl_morseLatourCellBoundary (c := c) hf y
-  have hL := morseLatourCellComp_mem_compl_range (hX := hX) hc hdense
+  have hL := fun x y ↦ hX.morseLatourCellComp_mem_compl_range hc (hdense x y)
   -- The face relations of the cells, in one degree on every boundary `∂Ū(x)`.
   have key (x y : criticalPoints 𝓘(ℝ, E) f)
       (hyx : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x) a b :=

@@ -7,10 +7,9 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross.Left
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
+public import TauCeti.Topology.ContinuousMap.Basic
 import TauCeti.AlgebraicTopology.Cohomology.Local.Product
-import TauCeti.AlgebraicTopology.Singular.Cubical.CrossProduct.Assoc
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross.Assoc
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross.Cubical
 import TauCeti.Geometry.Manifold.CoordinateBall
 
 /-!
@@ -201,13 +200,13 @@ theorem localHomologyMap_prodAssoc_localHomologyPointCross {pq qr : ℕ} (hpq : 
         d (localHomologyPointCross hd (localHomologyPointCross hpq a b) c) =
       localHomologyPointCross hd' a (localHomologyPointCross hqr b c) := by
   subst hpq hqr hd
-  obtain ⟨ca, ha⟩ := exists_isLocalCubicalRepresentative {x} a
-  obtain ⟨cb, hb⟩ := exists_isLocalCubicalRepresentative {y} b
-  obtain ⟨cc, hc⟩ := exists_isLocalCubicalRepresentative {z} c
-  simp only [localHomologyPointCross_rfl]
-  have := ((ha.localHomologyCrossLeft hb).localHomologyCrossLeft hc).map _ h
-  rw [NormalizedCubicalChain.crossProduct_assoc] at this
-  exact this.unique ((ha.localHomologyCrossLeft (hb.localHomologyCrossLeft hc)).cast hd')
+  have key := ConcreteCategory.congr_hom
+    (localHomologyCrossLeft_comp_localHomologyCrossLeft a b r z h) c
+  simp only [ConcreteCategory.comp_apply] at key
+  rw [localHomologyPointCross_eq_eqToHom hd', localHomologyPointCross_rfl,
+    localHomologyPointCross_rfl, localHomologyPointCross_rfl, key]
+  rw [← ConcreteCategory.comp_apply (eqToHom (C := ModuleCat.{0} ℤ) _) (eqToHom _), eqToHom_trans,
+    eqToHom_refl, ConcreteCategory.id_apply]
 
 /-- Associativity, read along the inverse homeomorphism `M × (N × P) ≃ₜ (M × N) × P`. -/
 theorem localHomologyMap_prodAssoc_symm_localHomologyPointCross {pq qr : ℕ} (hpq : p + q = pq)
@@ -225,12 +224,6 @@ theorem localHomologyMap_prodAssoc_symm_localHomologyPointCross {pq qr : ℕ} (h
   rw [← localHomologyMap_prodAssoc_localHomologyPointCross hpq hd hqr hd' a b c h']
   exact ConcreteCategory.congr_hom (localHomologyMap_comp_localHomologyMap_symm
     (ModuleCat.of ℤ (ULift.{0} ℤ)) (Homeomorph.prodAssoc M N P) h' h d) _
-
-/-- The map `(x, y) ↦ (y, x)` carries only `(x, y)` to `(y, x)`. -/
-lemma preimage_prodSwap_singleton (x : M) (y : N) :
-    (ContinuousMap.prodSwap : C(M × N, N × M)) ⁻¹' {(y, x)} = {(x, y)} := by
-  ext ⟨u, v⟩
-  simp [and_comm]
 
 /-- At points, the cross product of the images of absolute classes is the image of the singular
 cross product. -/
@@ -284,7 +277,7 @@ private lemma localHomologyMap_prodSwap_singularHomologyπ (h : p + q = d) (h' :
     (b : ((TopCat.toSSet.obj (TopCat.of N)).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) q :
       ModuleCat.{0} ℤ)) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.prodSwap : C(M × N, N × M))
-        (preimage_prodSwap_singleton x y).subset d
+        (ContinuousMap.preimage_prodSwap_singleton x y).subset d
         (localHomologyPointCross h
           ((TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyπ
             (ModuleCat.of ℤ (ULift.{0} ℤ)) p a)
@@ -331,14 +324,14 @@ private lemma localHomologyMap_prodSwap_prodMap {M' N' : Type} [TopologicalSpace
     (c : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
       ({(x, y)} : Set (M × N)) d) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.prodSwap : C(M' × N', N' × M'))
-        (preimage_prodSwap_singleton x' y').subset d
+        (ContinuousMap.preimage_prodSwap_singleton x' y').subset d
         (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (f.prodMap g) hfg d c) =
       localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (g.prodMap f) hgf d
         (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
-          (ContinuousMap.prodSwap : C(M × N, N × M)) (preimage_prodSwap_singleton x y).subset d
-          c) := by
+          (ContinuousMap.prodSwap : C(M × N, N × M))
+          (ContinuousMap.preimage_prodSwap_singleton x y).subset d c) := by
   have h : ((g.prodMap f).comp ContinuousMap.prodSwap) ⁻¹' {(y', x')} ⊆ {(x, y)} :=
-    fun _ hw ↦ (preimage_prodSwap_singleton x y).subset (hgf hw)
+    fun _ hw ↦ (ContinuousMap.preimage_prodSwap_singleton x y).subset (hgf hw)
   rw [localHomologyMap_comp_of_apply_eq_apply _ (fun _ ↦ rfl) hfg _ h,
     localHomologyMap_comp_of_apply_eq_apply _ (fun _ ↦ rfl) _ hgf h]
 
@@ -351,7 +344,7 @@ theorem localHomologyMap_prodSwap_localHomologyPointCross [T1Space M] [T1Space N
     (a : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) p)
     (b : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({y} : Set N) q) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.prodSwap : C(M × N, N × M))
-        (preimage_prodSwap_singleton x y).subset d (localHomologyPointCross h a b) =
+        (ContinuousMap.preimage_prodSwap_singleton x y).subset d (localHomologyPointCross h a b) =
       ((-1 : ℤ) ^ (p * q)) • localHomologyPointCross h' b a := by
   -- Read the classes in balls around the points.
   obtain ⟨κ, hκ, hκx⟩ := isOpen_univ.exists_isOpenEmbedding_apply_zero_eq (E := E) (mem_univ x)
@@ -420,7 +413,8 @@ theorem IsLocalOrientation.localHomologyPointCross_left_injective [T1Space M]
   intro a a' haa'
   have h' : q + p = d := (Nat.add_comm q p).trans h
   have key := congrArg (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
-    (ContinuousMap.prodSwap : C(M × N, N × M)) (preimage_prodSwap_singleton x y).subset d) haa'
+    (ContinuousMap.prodSwap : C(M × N, N × M))
+    (ContinuousMap.preimage_prodSwap_singleton x y).subset d) haa'
   simp only [localHomologyMap_prodSwap_localHomologyPointCross hE hF h h'] at key
   have hs : ((-1 : ℤ) ^ (p * q)) * (-1) ^ (p * q) = 1 := by
     rw [← mul_pow]; simp
