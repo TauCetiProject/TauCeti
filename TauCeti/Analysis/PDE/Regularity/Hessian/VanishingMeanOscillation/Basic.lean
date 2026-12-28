@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.SmallMeanOscillation
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
-import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Cutoff
+import TauCeti.Analysis.PDE.Ellipticity.MeanOscillation
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Matrix.Contraction.LpNorm
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
@@ -21,7 +21,7 @@ import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
+import TauCeti.MeasureTheory.Function.LpSeminorm.Ball.Basic
 
 /-!
 # Interior and whole-space `W^{2,p}` estimates for coefficients of vanishing mean oscillation
@@ -134,38 +134,6 @@ open scoped ENNReal NNReal InnerProductSpace Gradient ContDiff Matrix
 section Coefficient
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- **Extension of an elliptic coefficient field from a ball in BMO.** Let `a` be uniformly elliptic
-with the constants `λ, Λ` on `B(x₀, 2 R)`, locally integrable as a function with values in the
-operators on `ℝⁿ`, and let `η` be its VMO modulus. Then `a` agrees on `B(x₀, R)` with a locally
-integrable coefficient field `a'`, uniformly elliptic with the constants `λ, Λ` everywhere, whose
-BMO seminorm is at most `(2 + 20 · 8ⁿ) η(16 R)`. -/
-theorem UniformlyEllipticOn.exists_bmoSeminorm_le_and_eqOn_ball {lam Lam R : ℝ}
-    (hR : 0 < R) {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {x₀ : EuclideanSpace ℝ ι}
-    (hell : UniformlyEllipticOn (ball x₀ (2 * R)) a lam Lam)
-    (hloc : LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume) :
-    ∃ a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ,
-      LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a' x)) volume ∧
-      UniformlyEllipticOn univ a' lam Lam ∧
-      bmoSeminorm (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a' x)) volume ≤
-        (2 + 20 * 8 ^ finrank ℝ (EuclideanSpace ℝ ι)) *
-          vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * R) ∧
-      EqOn a' a (ball x₀ R) := by
-  obtain ⟨β, hβloc, hβK, hbmo, hβb⟩ :=
-    hloc.exists_forall_mem_and_bmoSeminorm_le_and_eqOn (E := EuclideanSpace ℝ ι)
-      (F := EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) (μ := volume)
-      (S := ellipticCLMSet lam Lam) (convex_ellipticCLMSet lam Lam)
-      (isClosed_ellipticCLMSet lam Lam) hR fun x hx =>
-        (toEuclideanCLM_mem_ellipticCLMSet_iff _).2 ((uniformlyEllipticOn_iff.1 hell).2.2 hx)
-  have he : (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ)
-      ((Matrix.toEuclideanCLM (𝕜 := ℝ)).symm (β x))) = β :=
-    funext fun x => StarAlgEquiv.apply_symm_apply _ _
-  refine ⟨fun x => (Matrix.toEuclideanCLM (𝕜 := ℝ)).symm (β x), by rwa [he],
-    uniformlyEllipticOn_of_forall_toEuclideanCLM_mem hell.pos hell.le fun x _ => ?_, by rwa [he],
-    fun x hx => ?_⟩
-  · rw [StarAlgEquiv.apply_symm_apply]
-    exact hβK x
-  · simp only [hβb hx, StarAlgEquiv.symm_apply_apply]
 
 /-- **Extension of a coefficient field from a ball.** Let `a` be uniformly elliptic with the
 constants `λ, Λ` on `B(x₀, 2 R)`, with VMO modulus `η(16 R) ≤ δ` as a function with values in the
