@@ -270,7 +270,7 @@ theorem sum_symmetricCharacterTable_mul_div_zPart {R : Type*} [Ring R]
     ∑ ν : n.Partition, (symmetricCharacterTable n μ ν : R) * symmetricCharacterTable n μ' ν *
         Ring.inverse (zPart ν : R) = if μ = μ' then 1 else 0 := by
   have hrow := congrArg (Int.cast : ℤ → R) (symmetricCharacterTable_row_orthogonality μ μ')
-  push_cast at hrow
+  simp only [Int.cast_sum, Int.cast_mul, Int.cast_natCast, Int.cast_ite, Int.cast_zero] at hrow
   apply hfac.mul_left_cancel
   rw [Finset.mul_sum, mul_ite, mul_one, mul_zero, ← hrow]
   refine Finset.sum_congr rfl fun ν _ ↦ ?_
