@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Semilinear
+public import TauCeti.Algebra.Algebra.Hom.RingHom
+public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Semilinear.Basic
 public import TauCeti.RingTheory.HopfAlgebroid.Basic
 
 /-!
@@ -27,16 +28,16 @@ source to the fibre at the target, and `V` defines a functor from the groupoid o
 
 * `TauCeti.CommHopfAlgebroid.Comodule`: a right comodule structure on a `B`-module.
 * `TauCeti.CommHopfAlgebroid.Comodule.unit`: the comodule `B`, the trivial representation.
-* `TauCeti.CommHopfAlgebroid.Comodule.pullback`: the map `R ⊗_{B,y} V → R ⊗_{B,x} V` of a point
+* `TauCeti.CommHopfAlgebroid.Comodule.homOfPoint`: the map `R ⊗_{B,y} V → R ⊗_{B,x} V` of a point
   from `x` to `y`.
 * `TauCeti.CommHopfAlgebroid.Comodule.fiberFunctor`: the functor `x ↦ R ⊗_{B,x} V` from the groupoid
   of `R`-points to `R`-modules.
 
 ## Main results
 
-* `TauCeti.CommHopfAlgebroid.Comodule.pullback_counit`: the identity of `x` acts as the identity.
-* `TauCeti.CommHopfAlgebroid.Comodule.pullback_mul`: a composite of points acts as the composite.
-* `TauCeti.CommHopfAlgebroid.Comodule.mapRingHom_pullback`: the action is natural in `R`.
+* `TauCeti.CommHopfAlgebroid.Comodule.homOfPoint_counit`: the identity of `x` acts as the identity.
+* `TauCeti.CommHopfAlgebroid.Comodule.homOfPoint_mul`: a composite of points acts as the composite.
+* `TauCeti.CommHopfAlgebroid.Comodule.mapRingHom_homOfPoint`: the action is natural in `R`.
 
 ## References
 
@@ -51,14 +52,6 @@ universe u u' v w w'
 
 open AlgHom (Pushout)
 open CategoryTheory ModuleCat ModuleCat.ExtendScalars Opposite TauCeti.CategoryTheory
-
-/-- An equation between a composite of algebra homomorphisms and an algebra homomorphism, for the
-underlying ring homomorphisms. -/
-theorem _root_.AlgHom.coe_comp_coe_eq {k A₁ A₂ A₃ : Type*} [CommSemiring k] [Semiring A₁]
-    [Semiring A₂] [Semiring A₃] [Algebra k A₁] [Algebra k A₂] [Algebra k A₃] {f : A₁ →ₐ[k] A₂}
-    {g : A₂ →ₐ[k] A₃} {e : A₁ →ₐ[k] A₃} (h : g.comp f = e) :
-    (g : A₂ →+* A₃).comp (f : A₁ →+* A₂) = e := by
-  rw [← h, AlgHom.comp_toRingHom]
 
 namespace TauCeti.CommHopfAlgebroid
 
@@ -78,111 +71,129 @@ structure Comodule (V : ModuleCat.{w} B) where
   identity. -/
   counit_coact (v : V) :
     liftSemilinear (f' := .id B) (H.counit : L →+* B)
-      ((AlgHom.coe_comp_coe_eq H.counit_comp_source).trans (AlgHom.id_toRingHom k B))
+      ((AlgHom.toRingHom_comp_toRingHom_of_comp_eq H.counit_comp_source).trans
+        (AlgHom.id_toRingHom k B))
       (LinearMap.id (R := B) (M := V)) (coact v) = v
   /-- The coaction is coassociative. The two sides are elements of `V ⊗_B L ⊗_B L`, the extension of
   scalars of `V` along the source of the first factor. On the left the comultiplication acts on `L`,
   and on the right the coaction acts on `V`: `v ⊗ l` goes to `coact v ⊗ l`. -/
   coassoc (v : V) :
     mapRingHom V (H.comul : L →+* Pushout H.target H.source)
-        (AlgHom.coe_comp_coe_eq H.comul_comp_source) (coact v) =
-      haveI : RingHomCompTriple (H.target : B →+* L)
+        (AlgHom.toRingHom_comp_toRingHom_of_comp_eq H.comul_comp_source) (coact v) =
+      letI : RingHomCompTriple (H.target : B →+* L)
           (Pushout.inl H.target H.source : L →+* Pushout H.target H.source)
           ((Pushout.inl H.target H.source).comp H.target : B →ₐ[k] _) :=
-        ⟨AlgHom.coe_comp_coe_eq rfl⟩
+        ⟨AlgHom.toRingHom_comp_toRingHom_of_comp_eq rfl⟩
       liftSemilinear (Pushout.inr H.target H.source : L →+* Pushout H.target H.source)
-        (AlgHom.coe_comp_coe_eq (Pushout.inl_comp H.target H.source).symm)
+        (AlgHom.toRingHom_comp_toRingHom_of_comp_eq (Pushout.inl_comp H.target H.source).symm)
         ((mapRingHom V (Pushout.inl H.target H.source : L →+* Pushout H.target H.source)
-          (AlgHom.coe_comp_coe_eq rfl)).comp coact) (coact v)
+          (AlgHom.toRingHom_comp_toRingHom_of_comp_eq rfl)).comp coact) (coact v)
 
 namespace Comodule
+
+private def unitCoact :
+    ModuleCat.of B B →ₛₗ[(H.target : B →+* L)]
+      (extendScalars (H.source : B →+* L)).obj (.of B B) where
+  toFun b := H.target b • oneTmul (H.source : B →+* L) (.of B B) (1 : B)
+  map_add' a b := by rw [map_add, add_smul]
+  map_smul' a b := by rw [smul_eq_mul, map_mul, mul_smul, RingHom.coe_coe]
+
+/-- The unit coaction scales the tensor of the two units by the target. -/
+private theorem unitCoact_apply (b : B) :
+    unitCoact H b = H.target b • oneTmul (H.source : B →+* L) (.of B B) (1 : B) :=
+  -- This is the defining function of unitCoact.
+  rfl
+
+/-- The unit coaction fixes the tensor of the two units at 1. -/
+private theorem unitCoact_one :
+    unitCoact H 1 = oneTmul (H.source : B →+* L) (.of B B) (1 : B) := by
+  rw [unitCoact_apply, map_one, one_smul]
 
 /-- The comodule `B` with the coaction `b ↦ 1 ⊗ target b`: the trivial representation of the
 groupoid. -/
 def unit : H.Comodule (.of B B) where
-  coact :=
-    { toFun b := H.target b • oneTmul (H.source : B →+* L) (.of B B) (1 : B)
-      map_add' a b := by rw [map_add, add_smul]
-      map_smul' a b := by
-        rw [smul_eq_mul, map_mul, mul_smul]
-        rfl }
+  coact := unitCoact H
   counit_coact b := by
     have h : H.counit (H.target b) = b := DFunLike.congr_fun H.counit_comp_target b
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, map_smulₛₗ, RingHom.coe_coe, h]
-    exact (congrArg (b * ·) (liftSemilinear_oneTmul _ _ _)).trans (mul_one b)
+    rw [unitCoact_apply, map_smulₛₗ, RingHom.coe_coe, h, liftSemilinear_oneTmul,
+      LinearMap.id_apply, smul_eq_mul, mul_one]
   coassoc b := by
     have h : H.comul (H.target b) = Pushout.inr H.target H.source (H.target b) :=
       DFunLike.congr_fun H.comul_comp_target b
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, map_smulₛₗ, RingHom.coe_coe, h]
-    refine congrArg _ ((mapRingHom_oneTmul _ _).trans
-      (Eq.symm ((liftSemilinear_oneTmul _ _ _).trans ?_)))
-    refine (congrArg (mapRingHom _ _ _) ?_).trans (mapRingHom_oneTmul _ _)
-    exact (congrArg (· • _) (map_one H.target)).trans (one_smul L _)
-
+    have : RingHomCompTriple (H.target : B →+* L)
+        (Pushout.inl H.target H.source : L →+* Pushout H.target H.source)
+        ((Pushout.inl H.target H.source).comp H.target : B →ₐ[k] _) :=
+      ⟨AlgHom.toRingHom_comp_toRingHom_of_comp_eq rfl⟩
+    rw [unitCoact_apply, map_smulₛₗ, map_smulₛₗ, RingHom.coe_coe, RingHom.coe_coe, h,
+      mapRingHom_oneTmul, liftSemilinear_oneTmul, LinearMap.comp_apply, unitCoact_one,
+      mapRingHom_oneTmul]
 /-- The coaction of the comodule `B` sends `b` to `1 ⊗ target b`. -/
 @[simp]
 theorem unit_coact (b : B) :
     (unit H).coact b = H.target b • oneTmul (H.source : B →+* L) (.of B B) (1 : B) :=
-  (rfl)
+  unitCoact_apply H b
 
 variable {H} {V : ModuleCat.{w} B} (ρ : H.Comodule V) {R S : Type*} [CommRing R] [CommRing S]
   [Algebra k R] [Algebra k S] {x y z : B →ₐ[k] R}
 
 /-- The action of a point `g` with source `x` and target `y` on the fibres of `V`: the `R`-linear
 map `R ⊗_{B,y} V → R ⊗_{B,x} V` that sends `1 ⊗ v` to the value of the coaction of `v` at `g`. -/
-def pullback (g : L →ₐ[k] R) (hx : g.comp H.source = x) (hy : g.comp H.target = y) :
+def homOfPoint (g : L →ₐ[k] R) (hx : g.comp H.source = x) (hy : g.comp H.target = y) :
     (extendScalars (y : B →+* R)).obj V →ₗ[R] (extendScalars (x : B →+* R)).obj V :=
   haveI : RingHomCompTriple (H.target : B →+* L) (g : L →+* R) (y : B →+* R) :=
-    ⟨AlgHom.coe_comp_coe_eq hy⟩
+    ⟨AlgHom.toRingHom_comp_toRingHom_of_comp_eq hy⟩
   liftSemilinear (.id R) (RingHom.id_comp _)
     ((mapRingHom V (g : L →+* R) (f' := (x : B →+* R))
-        (AlgHom.coe_comp_coe_eq hx)).comp ρ.coact)
+        (AlgHom.toRingHom_comp_toRingHom_of_comp_eq hx)).comp ρ.coact)
 
 /-- A point `g` sends `1 ⊗ v` to the value of the coaction of `v` at `g`. -/
 @[simp]
-theorem pullback_oneTmul (g : L →ₐ[k] R) (hx : g.comp H.source = x) (hy : g.comp H.target = y)
+theorem homOfPoint_oneTmul (g : L →ₐ[k] R) (hx : g.comp H.source = x) (hy : g.comp H.target = y)
     (v : V) :
-    ρ.pullback g hx hy (oneTmul (y : B →+* R) V v) =
+    ρ.homOfPoint g hx hy (oneTmul (y : B →+* R) V v) =
       mapRingHom V (g : L →+* R) (f' := (x : B →+* R))
-        (AlgHom.coe_comp_coe_eq hx) (ρ.coact v) :=
+        (AlgHom.toRingHom_comp_toRingHom_of_comp_eq hx) (ρ.coact v) :=
   liftSemilinear_oneTmul _ _ v
 
 /-- The coaction is the action of the universal point, the identity of `L`. -/
-theorem pullback_id_oneTmul (v : V) :
-    ρ.pullback (.id k L) (AlgHom.id_comp _) (AlgHom.id_comp _)
+theorem homOfPoint_id_oneTmul (v : V) :
+    ρ.homOfPoint (.id k L) (AlgHom.id_comp _) (AlgHom.id_comp _)
       (oneTmul (H.target : B →+* L) V v) = ρ.coact v :=
-  (ρ.pullback_oneTmul _ _ _ v).trans (mapRingHom_id _)
+  (ρ.homOfPoint_oneTmul _ _ _ v).trans (mapRingHom_id _)
 
 /-- The action of the points is natural in the ring `R`. -/
-theorem mapRingHom_pullback {x' y' : B →ₐ[k] S} (φ : R →ₐ[k] S) (hx' : φ.comp x = x')
+theorem mapRingHom_homOfPoint {x' y' : B →ₐ[k] S} (φ : R →ₐ[k] S) (hx' : φ.comp x = x')
     (hy' : φ.comp y = y') (g : L →ₐ[k] R) (hx : g.comp H.source = x) (hy : g.comp H.target = y)
     (m : (extendScalars (y : B →+* R)).obj V) :
-    mapRingHom V (f' := (x' : B →+* S)) (φ : R →+* S) (AlgHom.coe_comp_coe_eq hx')
-        (ρ.pullback g hx hy m) =
-      ρ.pullback (φ.comp g) (by rw [AlgHom.comp_assoc, hx, hx'])
+    mapRingHom V (f' := (x' : B →+* S)) (φ : R →+* S)
+          (AlgHom.toRingHom_comp_toRingHom_of_comp_eq hx')
+        (ρ.homOfPoint g hx hy m) =
+      ρ.homOfPoint (φ.comp g) (by rw [AlgHom.comp_assoc, hx, hx'])
         (by rw [AlgHom.comp_assoc, hy, hy'])
-        (mapRingHom V (f' := (y' : B →+* S)) (φ : R →+* S) (AlgHom.coe_comp_coe_eq hy') m) := by
+        (mapRingHom V (f' := (y' : B →+* S)) (φ : R →+* S)
+          (AlgHom.toRingHom_comp_toRingHom_of_comp_eq hy') m) := by
   refine LinearMap.congr_fun (semilinearMap_ext
     (p := (mapRingHom V (f' := (x' : B →+* S)) (φ : R →+* S)
-      (AlgHom.coe_comp_coe_eq hx')).comp (ρ.pullback g hx hy))
-    (q := (ρ.pullback (φ.comp g) (by rw [AlgHom.comp_assoc, hx, hx'])
+      (AlgHom.toRingHom_comp_toRingHom_of_comp_eq hx')).comp (ρ.homOfPoint g hx hy))
+    (q := (ρ.homOfPoint (φ.comp g) (by rw [AlgHom.comp_assoc, hx, hx'])
       (by rw [AlgHom.comp_assoc, hy, hy'])).comp (mapRingHom V (f' := (y' : B →+* S))
-        (φ : R →+* S) (AlgHom.coe_comp_coe_eq hy'))) fun v ↦ ?_) m
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, mapRingHom_oneTmul, pullback_oneTmul,
-    pullback_oneTmul]
+        (φ : R →+* S)
+          (AlgHom.toRingHom_comp_toRingHom_of_comp_eq hy'))) fun v ↦ ?_) m
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, mapRingHom_oneTmul, homOfPoint_oneTmul,
+    homOfPoint_oneTmul]
   exact mapRingHom_mapRingHom rfl _ _ _
 
 /-- Equal points act equally. The proofs of the source and the target change with the point. -/
-theorem pullback_congr {g g' : L →ₐ[k] R} (h : g = g') (hx : g.comp H.source = x)
+theorem homOfPoint_congr {g g' : L →ₐ[k] R} (h : g = g') (hx : g.comp H.source = x)
     (hy : g.comp H.target = y) :
-    ρ.pullback g hx hy = ρ.pullback g' (h ▸ hx) (h ▸ hy) := by
+    ρ.homOfPoint g hx hy = ρ.homOfPoint g' (h ▸ hx) (h ▸ hy) := by
   subst h
   rfl
 
 /-- The identity of `x` acts as the identity. -/
 @[simp]
-theorem pullback_counit (x : B →ₐ[k] R) :
-    ρ.pullback (x := x) (y := x) (x.comp H.counit)
+theorem homOfPoint_counit (x : B →ₐ[k] R) :
+    ρ.homOfPoint (x := x) (y := x) (x.comp H.counit)
       (by rw [AlgHom.comp_assoc, H.counit_comp_source, AlgHom.comp_id])
       (by rw [AlgHom.comp_assoc, H.counit_comp_target, AlgHom.comp_id]) = LinearMap.id := by
   refine semilinearMap_ext fun v ↦ ?_
@@ -192,51 +203,77 @@ theorem pullback_counit (x : B →ₐ[k] R) :
   have key : mapRingHom V ((x.comp H.counit : L →ₐ[k] R) : L →+* R) (f' := (x : B →+* R))
       (by rw [← AlgHom.comp_toRingHom, AlgHom.comp_assoc, H.counit_comp_source, AlgHom.comp_id]) =
       (oneTmul (x : B →+* R) V).comp (liftSemilinear (f' := .id B) (H.counit : L →+* B)
-        ((AlgHom.coe_comp_coe_eq H.counit_comp_source).trans (AlgHom.id_toRingHom k B))
+        ((AlgHom.toRingHom_comp_toRingHom_of_comp_eq H.counit_comp_source).trans
+        (AlgHom.id_toRingHom k B))
         (LinearMap.id (R := B) (M := V))) :=
     semilinearMap_ext fun w ↦ by simp
-  rw [pullback_oneTmul, LinearMap.id_apply]
+  rw [homOfPoint_oneTmul, LinearMap.id_apply]
   exact (LinearMap.congr_fun key _).trans (congrArg _ (ρ.counit_coact v))
 
 /-- Coassociativity at a homomorphism `ψ` from `L ⊗_B L`, that is, at a pair of composable points
 `g` and `h`: the value of the coaction at the composite of `g` and `h` is its value at `h`, followed
 by the action of `g`. -/
-theorem mapRingHom_comp_comul_coact (ψ : Pushout H.target H.source →ₐ[k] R) {g h : L →ₐ[k] R}
+private theorem mapRingHom_comp_comul_coact (ψ : Pushout H.target H.source →ₐ[k] R)
+    {g h : L →ₐ[k] R}
     (hg : ψ.comp (Pushout.inl H.target H.source) = g)
     (hh : ψ.comp (Pushout.inr H.target H.source) = h) (hx : g.comp H.source = x)
     (hy : g.comp H.target = y) (hy' : h.comp H.source = y) (v : V) :
     mapRingHom V (f' := (x : B →+* R)) ((ψ.comp H.comul : L →ₐ[k] R) : L →+* R)
-        (AlgHom.coe_comp_coe_eq (by rw [AlgHom.comp_assoc, H.comul_comp_source,
+        (AlgHom.toRingHom_comp_toRingHom_of_comp_eq (by rw [AlgHom.comp_assoc, H.comul_comp_source,
           ← AlgHom.comp_assoc, hg, hx])) (ρ.coact v) =
-      ρ.pullback g hx hy (mapRingHom V (f' := (y : B →+* R)) (h : L →+* R)
-        (AlgHom.coe_comp_coe_eq hy') (ρ.coact v)) := by
-  have hs := AlgHom.coe_comp_coe_eq (g := ψ) (f := (Pushout.inl H.target H.source).comp H.source)
+      ρ.homOfPoint g hx hy (mapRingHom V (f' := (y : B →+* R)) (h : L →+* R)
+        (AlgHom.toRingHom_comp_toRingHom_of_comp_eq hy') (ρ.coact v)) := by
+  have hs := AlgHom.toRingHom_comp_toRingHom_of_comp_eq (g := ψ)
+    (f := (Pushout.inl H.target H.source).comp H.source)
     (e := x) (by rw [← AlgHom.comp_assoc, hg, hx])
   have : RingHomCompTriple (Pushout.inr H.target H.source : L →+* Pushout H.target H.source)
-      (ψ : Pushout H.target H.source →+* R) (h : L →+* R) := ⟨AlgHom.coe_comp_coe_eq hh⟩
-  rw [← mapRingHom_mapRingHom (AlgHom.coe_comp_coe_eq (g := ψ) (f := H.comul) rfl)
-    (AlgHom.coe_comp_coe_eq H.comul_comp_source) hs, ρ.coassoc v]
+      (ψ : Pushout H.target H.source →+* R) (h : L →+* R) :=
+    ⟨AlgHom.toRingHom_comp_toRingHom_of_comp_eq hh⟩
+  rw [← mapRingHom_mapRingHom
+    (AlgHom.toRingHom_comp_toRingHom_of_comp_eq (g := ψ) (f := H.comul) rfl)
+    (AlgHom.toRingHom_comp_toRingHom_of_comp_eq H.comul_comp_source) hs, ρ.coassoc v]
   -- both sides are semilinear along `h` in the element `ρ.coact v` of `V ⊗_B L`
   generalize ρ.coact v = w
   refine LinearMap.congr_fun (semilinearMap_ext
     (p := (mapRingHom V (ψ : Pushout H.target H.source →+* R) hs).comp (liftSemilinear _ _ _))
-    (q := (ρ.pullback g hx hy).comp (mapRingHom V (f' := (y : B →+* R)) (h : L →+* R)
-      (AlgHom.coe_comp_coe_eq hy'))) fun u ↦ ?_) w
+    (q := (ρ.homOfPoint g hx hy).comp (mapRingHom V (f' := (y : B →+* R)) (h : L →+* R)
+      (AlgHom.toRingHom_comp_toRingHom_of_comp_eq hy'))) fun u ↦ ?_) w
   rw [LinearMap.comp_apply, LinearMap.comp_apply, liftSemilinear_oneTmul, mapRingHom_oneTmul,
-    pullback_oneTmul]
-  exact mapRingHom_mapRingHom (AlgHom.coe_comp_coe_eq hg) _ _ _
+    homOfPoint_oneTmul]
+  exact mapRingHom_mapRingHom (AlgHom.toRingHom_comp_toRingHom_of_comp_eq hg) _ _ _
 
 /-- The composite of two points acts as the composite of the actions. -/
-theorem pullback_mul (g h : L →ₐ[k] R) (hx : g.comp H.source = x) (hy : g.comp H.target = y)
+theorem homOfPoint_mul (g h : L →ₐ[k] R) (hx : g.comp H.source = x) (hy : g.comp H.target = y)
     (hy' : h.comp H.source = y) (hz : h.comp H.target = z) :
-    ρ.pullback (H.mul g h (hy.trans hy'.symm)) ((H.mul_comp_source g h _).trans hx)
+    ρ.homOfPoint (H.mul g h (hy.trans hy'.symm)) ((H.mul_comp_source g h _).trans hx)
         ((H.mul_comp_target g h _).trans hz) =
-      (ρ.pullback g hx hy).comp (ρ.pullback h hy' hz) := by
-  refine (ρ.pullback_congr (H.mul_def g h _) _ _).trans (semilinearMap_ext fun v ↦ ?_)
-  rw [LinearMap.comp_apply, pullback_oneTmul, pullback_oneTmul]
+      (ρ.homOfPoint g hx hy).comp (ρ.homOfPoint h hy' hz) := by
+  refine (ρ.homOfPoint_congr (H.mul_def g h _) _ _).trans (semilinearMap_ext fun v ↦ ?_)
+  rw [LinearMap.comp_apply, homOfPoint_oneTmul, homOfPoint_oneTmul]
   exact ρ.mapRingHom_comp_comul_coact (Pushout.lift g h _) (Pushout.lift_comp_inl g h _)
     (Pushout.lift_comp_inr g h _) hx hy hy' v
 
+/-- The action of the inverse point followed by that of the point is the identity. -/
+theorem homOfPoint_mul_antipode (g : L →ₐ[k] R) (hx : g.comp H.source = x)
+    (hy : g.comp H.target = y) :
+    (ρ.homOfPoint g hx hy).comp
+      (ρ.homOfPoint (g.comp H.antipode)
+        (by rw [AlgHom.comp_assoc, H.antipode_comp_source, hy])
+        (by rw [AlgHom.comp_assoc, H.antipode_comp_target, hx])) = LinearMap.id := by
+  subst x
+  refine (ρ.homOfPoint_mul g _ rfl hy _ _).symm.trans ?_
+  rw [ρ.homOfPoint_congr (H.mul_antipode g), ρ.homOfPoint_counit]
+
+/-- The action of the point followed by that of the inverse point is the identity. -/
+theorem homOfPoint_antipode_mul (g : L →ₐ[k] R) (hx : g.comp H.source = x)
+    (hy : g.comp H.target = y) :
+    (ρ.homOfPoint (g.comp H.antipode)
+        (by rw [AlgHom.comp_assoc, H.antipode_comp_source, hy])
+        (by rw [AlgHom.comp_assoc, H.antipode_comp_target, hx])).comp
+      (ρ.homOfPoint g hx hy) = LinearMap.id := by
+  subst y
+  refine (ρ.homOfPoint_mul _ g _ _ hx rfl).symm.trans ?_
+  rw [ρ.homOfPoint_congr (H.antipode_mul g), ρ.homOfPoint_counit]
 end Comodule
 
 end Comodule
@@ -257,22 +294,22 @@ def Comodule.fiberFunctor (ρ : H.Comodule V) (R : (CommAlgCat.{v} k)ᵒᵖᵒ�
   map {x y} φ := ofHom
     (X := (extendScalars ((x.as : B →ₐ[k] R.unop.unop) : B →+* R.unop.unop)).obj V)
     (Y := (extendScalars ((y.as : B →ₐ[k] R.unop.unop) : B →+* R.unop.unop)).obj V)
-    (ρ.pullback (inv φ).arr (inv φ).s_arr (inv φ).t_arr)
+    (ρ.homOfPoint (inv φ).arr (inv φ).s_arr (inv φ).t_arr)
   map_id x := by
     have h : (inv (𝟙 x)).arr = x.as.comp H.counit := by
       rw [IsIso.inv_id]
       -- the identity of the groupoid object of the points is composition with the counit
       rfl
-    exact hom_ext ((ρ.pullback_congr h (inv (𝟙 x)).s_arr (inv (𝟙 x)).t_arr).trans
-      (ρ.pullback_counit x.as))
+    exact hom_ext ((ρ.homOfPoint_congr h (inv (𝟙 x)).s_arr (inv (𝟙 x)).t_arr).trans
+      (ρ.homOfPoint_counit x.as))
   map_comp φ ψ := by
     have h : (inv (φ ≫ ψ)).arr = H.mul (inv ψ).arr (inv φ).arr
         ((inv ψ).t_arr.trans (inv φ).s_arr.symm) := by
       rw [IsIso.inv_comp]
       -- the composition of the groupoid object of the points is `H.mul`
       rfl
-    exact hom_ext ((ρ.pullback_congr h (inv (φ ≫ ψ)).s_arr (inv (φ ≫ ψ)).t_arr).trans
-      (ρ.pullback_mul (inv ψ).arr (inv φ).arr (inv ψ).s_arr (inv ψ).t_arr (inv φ).s_arr
+    exact hom_ext ((ρ.homOfPoint_congr h (inv (φ ≫ ψ)).s_arr (inv (φ ≫ ψ)).t_arr).trans
+      (ρ.homOfPoint_mul (inv ψ).arr (inv φ).arr (inv ψ).s_arr (inv ψ).t_arr (inv φ).s_arr
         (inv φ).t_arr))
 
 /-- The representation sends a point `x` of `Spec B` to the fibre of `V` at `x`. -/
@@ -286,7 +323,7 @@ theorem Comodule.fiberFunctor_obj (ρ : H.Comodule V) (R : (CommAlgCat.{v} k)ᵒ
 /-- The representation sends an arrow to the action of its inverse. -/
 theorem Comodule.fiberFunctor_map (ρ : H.Comodule V) (R : (CommAlgCat.{v} k)ᵒᵖᵒᵖ)
     {x y : H.toGroupoidObject.Fiber R} (φ : x ⟶ y) :
-    ((ρ.fiberFunctor R).map φ).hom = ρ.pullback (inv φ).arr (inv φ).s_arr (inv φ).t_arr :=
+    ((ρ.fiberFunctor R).map φ).hom = ρ.homOfPoint (inv φ).arr (inv φ).s_arr (inv φ).t_arr :=
   rfl
 
 end Fiber

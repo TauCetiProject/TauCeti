@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Semilinear maps out of an extension of scalars
@@ -48,34 +49,27 @@ variable {R : Type u₁} {S : Type u₂} {S' : Type u₃} [CommRing R] [CommRing
 
 /-- A semilinear map out of an extension of scalars is determined by its values on `1 ⊗ m`. -/
 theorem semilinearMap_ext {p q : (extendScalars f).obj M →ₛₗ[σ] N}
-    (h : ∀ m, p (oneTmul f M m) = q (oneTmul f M m)) : p = q := by
-  refine LinearMap.ext_on (span_range_oneTmul f M) ?_
-  rintro _ ⟨m, rfl⟩
-  exact h m
+    (h : ∀ m, p (oneTmul f M m) = q (oneTmul f M m)) : p = q :=
+  LinearMap.ext_on_range (span_range_oneTmul f M) h
 
 /-- The extension of a map `g : M → N`, semilinear along `f' = σ ∘ f`, to a map
 `S ⊗_{R,f} M → N`, `s ⊗ m ↦ σ s • g m`, semilinear along `σ`. -/
 noncomputable def liftSemilinear (σ : S →+* S') (h : σ.comp f = f') (g : M →ₛₗ[f'] N) :
     (extendScalars f).obj M →ₛₗ[σ] N :=
   letI := f.toAlgebra
-  let φ : TensorProduct R S M →+ N := TensorProduct.liftAddHom
-    { toFun s := (DistribSMul.toAddMonoidHom N (σ s)).comp g.toAddMonoidHom
-      map_zero' := by ext; simp
-      map_add' s t := by ext; simp [add_smul] }
-    fun r s m ↦ by simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra, ← h, mul_smul, mul_comm]
-  have hφ (s : S) (x : TensorProduct R S M) : φ (s • x) = σ s • φ x := by
-    induction x using TensorProduct.inductionOn with
-    | tmul t m => simp [φ, TensorProduct.smul_tmul', mul_smul]
-    | add x y hx hy => simp only [smul_add, map_add, hx, hy]
-  { toFun := φ
-    map_add' := φ.map_add
-    map_smul' := hφ }
-
+  -- With this algebra structure, the extended module is definitionally S ⊗[R] M
+  -- with the same S-action.
+  LinearMap.liftBaseChangeSemilinear (R := R) (S := S) (σ := σ)
+    { toFun := g
+      map_add' := g.map_add
+      map_smul' := fun r m ↦ by
+        rw [map_smulₛₗ, RingHom.algebraMap_toAlgebra, h] }
 /-- The extension of `g` sends `s ⊗ m` to `σ s • g m`. -/
 @[simp]
 theorem liftSemilinear_tmul (h : σ.comp f = f') (g : M →ₛₗ[f'] N) (s : S) (m : M) :
     liftSemilinear σ h g (s ⊗ₜ[R,f] m) = σ s • g m :=
-  (rfl)
+  letI := f.toAlgebra
+  LinearMap.liftBaseChangeSemilinear_tmul _ s m
 
 /-- The extension of `g` sends `1 ⊗ m` to `g m`. -/
 @[simp]
