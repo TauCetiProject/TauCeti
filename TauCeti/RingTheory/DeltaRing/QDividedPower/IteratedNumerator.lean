@@ -10,20 +10,20 @@ public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.RingTheory.DeltaRing.QDividedPower
 public import TauCeti.RingTheory.FilteredAlgebra.Adjoin
 import Mathlib.RingTheory.Localization.Away.Basic
+import Mathlib.RingTheory.Localization.Ideal
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import Mathlib.RingTheory.Regular.Flat
 import TauCeti.Algebra.Polynomial.Div
-import TauCeti.RingTheory.FilteredAlgebra.Localization
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
-import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 import TauCeti.RingTheory.Polynomial.QInteger
 
 /-!
 # Numerators of the lifts of iterated divided powers
 
 Let `D` be a `δ`-ring for a prime `p` and `q ∈ D`. Choose `a n` and `b n` with
-`p = (q - 1) ^ φ(p ^ (n + 1)) a n + Φ_{p ^ (n + 1)}(q) b n`. For `x ∈ D` define recursively `Γ₀ = x`
-and
+`p = (q - 1) ^ φ(p ^ (n + 1)) a n + Φ_{p ^ (n + 1)}(q) b n`, where the exponent is the value of
+Euler's function. For `x ∈ D` define recursively `Γ₀ = x` and
 
 `Γ_{n + 1} = φ Γ_n - Φ_{p ^ (n + 1)}(q) b_n δ Γ_n = Γ_n ^ p + (q - 1) ^ φ(p ^ (n + 1)) a_n δ Γ_n`.
 
@@ -52,7 +52,7 @@ Frobenius is flat.
 
 ## Main results
 
-* `TauCeti.QCrys.map_iteratedNumerator`: `Γ_n` reduces to `x ^ (p ^ n)` at `q = 1`.
+* `TauCeti.QCrys.map_iteratedNumerator_of_map_eq_one`: `Γ_n` reduces to `x ^ (p ^ n)` at `q = 1`.
 * `TauCeti.QCrys.iteratedNumerator_pow_mem`: the degree of `Γ_n ^ α`.
 * `TauCeti.QCrys.iteratedDenominator_dvd_iteratedNumerator_pow`: the divisibility.
 * `TauCeti.QCrys.isSMulRegular_quotient_iteratedDenominator_of_flat`: `p` is a nonzerodivisor modulo
@@ -79,7 +79,7 @@ variable {D : Type*} [CommRing D]
 
 /-- The denominator `∏_{i = 1}^n Φ_{p ^ i}(q) ^ (p ^ (n - i))` of the lift of the `n`-fold iterated
 divided power. At `q = 1` it is the denominator `p ^ (1 + p + ⋯ + p ^ (n - 1))` of the `n`-fold
-iterate of `y ↦ y ^ p / p` (`TauCeti.QCrys.iteratedDenominator_one_right`). -/
+iterate of `y ↦ y ^ p / p` (`TauCeti.QCrys.iteratedDenominator_at_one`). -/
 noncomputable def iteratedDenominator (p : ℕ) (q : D) (n : ℕ) : D :=
   ∏ i ∈ range n, (cyclotomic (p ^ (i + 1)) D).eval q ^ p ^ (n - 1 - i)
 
@@ -116,7 +116,7 @@ theorem map_iteratedDenominator {E : Type*} [CommRing E] (f : D →+* E) (n : �
   rw [← map_cyclotomic _ f, eval_map_apply]
 
 @[simp]
-theorem iteratedDenominator_one_right [Fact p.Prime] (n : ℕ) :
+theorem iteratedDenominator_at_one [Fact p.Prime] (n : ℕ) :
     iteratedDenominator p (1 : D) n = p ^ ∑ i ∈ range n, p ^ i := by
   simp [iteratedDenominator_def, prod_pow_eq_pow_sum, sum_range_reflect (fun i ↦ p ^ i) n]
 
@@ -195,14 +195,17 @@ variable (hab : ∀ n, (p : D) = (q - 1) ^ (p ^ (n + 1)).totient * a n +
   (cyclotomic (p ^ (n + 1)) D).eval q * b n)
 include hab
 
-/-- The second formula `Γ_{n + 1} = Γ_n ^ p + (q - 1) ^ φ(p ^ (n + 1)) a_n δ Γ_n`. -/
+/-- The second formula `Γ_{n + 1} = Γ_n ^ p + (q - 1) ^ φ(p ^ (n + 1)) a_n δ Γ_n`, for `a_n` and
+`b_n` with `p = (q - 1) ^ φ(p ^ (n + 1)) a_n + Φ_{p ^ (n + 1)}(q) b_n`. -/
 theorem iteratedNumerator_succ_eq_pow_add (n : ℕ) : iteratedNumerator p q b x (n + 1) =
     iteratedNumerator p q b x n ^ p + (q - 1) ^ (p ^ (n + 1)).totient *
       (a n * delta p (iteratedNumerator p q b x n)) := by
   rw [iteratedNumerator_succ, ← mul_assoc, ← mul_assoc, frobenius_sub_mul_delta_eq (hab n)]
 
-/-- Under a ring homomorphism with `q ↦ 1`, the image of `Γ_n` is that of `x ^ (p ^ n)`. -/
-theorem map_iteratedNumerator {R : Type*} [CommRing R] {f : D →+* R} (hq : f q = 1) (n : ℕ) :
+/-- Let `a_n` and `b_n` satisfy `p = (q - 1) ^ φ(p ^ (n + 1)) a_n + Φ_{p ^ (n + 1)}(q) b_n`.
+Under a ring homomorphism with `q ↦ 1`, the image of `Γ_n` is that of `x ^ (p ^ n)`. -/
+theorem map_iteratedNumerator_of_map_eq_one {R : Type*} [CommRing R] {f : D →+* R}
+    (hq : f q = 1) (n : ℕ) :
     f (iteratedNumerator p q b x n) = f x ^ p ^ n := by
   induction n with
   | zero => simp
@@ -213,7 +216,8 @@ theorem map_iteratedNumerator {R : Type*} [CommRing R] {f : D →+* R} (hq : f q
     rw [iteratedNumerator_succ_eq_pow_add hab, map_add, map_mul, h, zero_mul, add_zero, map_pow,
       ih, ← pow_mul, ← pow_succ]
 
-/-- If `x` has degree `1` and `q - 1` has degree `α ≥ 2`, then `Γ_n` has degree `p ^ n`. -/
+/-- Let `a_n` and `b_n` satisfy `p = (q - 1) ^ φ(p ^ (n + 1)) a_n + Φ_{p ^ (n + 1)}(q) b_n`.
+If `x` has degree `1` and `q - 1` has degree `α ≥ 2`, then `Γ_n` has degree `p ^ n`. -/
 theorem iteratedNumerator_mem {α : ℕ} (hα : 2 ≤ α) {F : AlgFiltration D}
     (hF : q - 1 ∈ F.ideal α) (hx : x ∈ F.ideal 1) (n : ℕ) :
     iteratedNumerator p q b x n ∈ F.ideal (p ^ n) := by
@@ -224,8 +228,9 @@ theorem iteratedNumerator_mem {α : ℕ} (hα : 2 ≤ α) {F : AlgFiltration D}
     refine add_mem ?_ (Ideal.mul_mem_right _ _ (sub_one_pow_totient_mem p q hα hF n))
     simpa [pow_succ'] using SetLike.pow_mem_graded p ih
 
-/-- **The degree of `Γ_n ^ α`**: if `x ^ α` and `q - 1` have degree one in a filtration, and
-`α ≠ 1`, then `Γ_n ^ α` has degree `p ^ n`. -/
+/-- **The degree of `Γ_n ^ α`**: let `a_n` and `b_n` satisfy
+`p = (q - 1) ^ φ(p ^ (n + 1)) a_n + Φ_{p ^ (n + 1)}(q) b_n`. If `x ^ α` and `q - 1` have degree
+one in a filtration, and `α ≠ 1`, then `Γ_n ^ α` has degree `p ^ n`. -/
 theorem iteratedNumerator_pow_mem {α : ℕ} (hα : α ≠ 1) {F : AlgFiltration D}
     (hq : q - 1 ∈ F.ideal 1) (hx : x ^ α ∈ F.ideal 1) (n : ℕ) :
     iteratedNumerator p q b x n ^ α ∈ F.ideal (p ^ n) := by
@@ -306,7 +311,8 @@ variable (hab : ∀ n, (p : D) = (q - 1) ^ (p ^ (n + 1)).totient * a n +
   (cyclotomic (p ^ (n + 1)) D).eval q * b n)
 include hab
 
-/-- Up to a power of `p`, the element `Γ_n` has weight at least `p ^ (n - i)` for all `i ≤ n`. -/
+/-- Up to a power of `p`, the element `Γ_n` has weight at least `p ^ (n - i)` for all `i ≤ n`, if
+`p = (q - 1) ^ φ(p ^ (n + 1)) a_n + Φ_{p ^ (n + 1)}(q) b_n` for all `n`. -/
 private theorem iteratedNumerator_mem_saturatedFiltration (hq : delta p q = 0) {α : ℕ}
     (hα : 2 ≤ α) {i n : ℕ} (hin : i ≤ n) : iteratedNumerator p q b x n ∈
       (saturatedFiltration p q α x i).ideal (p ^ (n - i)) := by
@@ -326,7 +332,8 @@ private theorem iteratedNumerator_mem_saturatedFiltration (hq : delta p q = 0) {
     obtain rfl | hi : i = n ∨ i + 1 ≤ n := by lia
     · rw [iteratedNumerator_succ]
       refine sub_mem hφ (Ideal.mul_mem_right _ _ (mem_saturatedFiltration_ideal_of_mem_adjoin ?_))
-      exact AlgFiltration.antitone _ (by simp; lia) (AlgFiltration.mem_adjoin_ideal ![1, α] _ 1)
+      exact AlgFiltration.antitone _ (by simpa using (by lia : 1 ≤ α))
+        (AlgFiltration.mem_adjoin_ideal ![1, α] _ 1)
     · have hpow : iteratedNumerator p q b x n ^ p ∈
           (saturatedFiltration p q α x (i + 1)).ideal (p ^ (n - i)) := by
         have h := SetLike.pow_mem_graded p (ih hi)
@@ -349,7 +356,8 @@ private theorem eval_cyclotomic_prime_pow_dvd_iterate_frobenius (hq : delta p q 
     rw [Function.iterate_succ_apply']
     exact (eval_cyclotomic_prime_pow_succ_dvd_frobenius hq (i + 1)).trans (map_dvd _ ih)
 
-/-- Up to a power of `p`, every factor of the denominator divides `Γ_n ^ α`. -/
+/-- Up to a power of `p`, every factor of the denominator divides `Γ_n ^ α`, if
+`p = (q - 1) ^ φ(p ^ (n + 1)) a_n + Φ_{p ^ (n + 1)}(q) b_n` for all `n`. -/
 private theorem exists_pow_dvd_natCast_pow_mul_iteratedNumerator_pow (hq : delta p q = 0) {α : ℕ}
     (hα : α ≠ 1) (hx : x ^ α ∈ frobeniusPreimageIdeal p q) {i n : ℕ} (hin : i < n) :
     ∃ k : ℕ, (cyclotomic (p ^ (i + 1)) D).eval q ^ p ^ (n - 1 - i) ∣
@@ -368,9 +376,10 @@ private theorem exists_pow_dvd_natCast_pow_mul_iteratedNumerator_pow (hq : delta
   rwa [Ideal.algFiltration_ideal, Ideal.span_singleton_pow, Ideal.mem_span_singleton,
     show n - (i + 1) = n - 1 - i by lia] at h
 
-/-- **Divisibility of `Γ_n ^ α`**: let `δ q = 0`, let `α ≠ 1`, and suppose that `[p]_q` divides
-`φ (x ^ α)` and that `p` is a nonzerodivisor modulo `∏_{i = 1}^n Φ_{p ^ i}(q) ^ (p ^ (n - i))`. Then
-this product divides `Γ_n ^ α`. -/
+/-- **Divisibility of `Γ_n ^ α`**: let `a_n` and `b_n` satisfy
+`p = (q - 1) ^ φ(p ^ (n + 1)) a_n + Φ_{p ^ (n + 1)}(q) b_n`. Let `δ q = 0`, let `α ≠ 1`, and
+suppose that `[p]_q` divides `φ (x ^ α)` and that `p` is a nonzerodivisor modulo
+`∏_{i = 1}^n Φ_{p ^ i}(q) ^ (p ^ (n - i))`. Then this product divides `Γ_n ^ α`. -/
 theorem iteratedDenominator_dvd_iteratedNumerator_pow (hq : delta p q = 0) {α : ℕ}
     (hα : α ≠ 1) (hx : x ^ α ∈ frobeniusPreimageIdeal p q) {n : ℕ}
     (hreg : IsSMulRegular (D ⧸ Ideal.span {iteratedDenominator p q n}) (p : D)) :

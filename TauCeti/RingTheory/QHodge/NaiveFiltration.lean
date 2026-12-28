@@ -337,10 +337,7 @@ theorem naiveFiltration_eq_adjoin {ι : Type*} {d : ι → ℕ} {y : ι → Q}
     exact (Ideal.mul_mono_left ((Ideal.span_singleton_le_iff_mem _).2 (hG none))).trans
       (G.ideal_mul_le 1 n)
   · exact Option.forall.2 ⟨H.self_mem_naiveFiltration_ideal_one, hy⟩
-  · rw [← AlgFiltration.map_ideal]
-    refine AlgFiltration.adjoin_ideal_le_iff.2 (fun i ↦ ?_) n
-    rw [AlgFiltration.map_ideal]
-    exact Ideal.mem_map_of_mem π (hG (some i))
+  · exact AlgFiltration.adjoin_comp_ideal_le_map_ideal π (fun i ↦ hG (some i)) n
 
 /-- If `F` is saturated and generated, as a multiplicative filtration, by images of elements of the
 naive filtration in the same degrees, then `F` is the image of the naive filtration. -/
@@ -350,10 +347,8 @@ theorem map_naiveFiltration_eq_of_le_adjoin {ι : Type*} {d : ι → ℕ} {y : �
     (naiveFiltration F c).map π = F := by
   rw [H.map_naiveFiltration_eq_iff hF]
   intro n
-  rw [H.naiveReduction_surjective_iff hF, ← AlgFiltration.map_ideal]
-  refine (hgen n).trans (AlgFiltration.adjoin_ideal_le_iff.2 (fun i ↦ ?_) n)
-  rw [AlgFiltration.map_ideal]
-  exact Ideal.mem_map_of_mem π (hy i)
+  rw [H.naiveReduction_surjective_iff hF]
+  exact (hgen n).trans (AlgFiltration.adjoin_comp_ideal_le_map_ideal π hy n)
 
 end Saturated
 
