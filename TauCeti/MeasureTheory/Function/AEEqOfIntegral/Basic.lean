@@ -23,8 +23,8 @@ with `∫ x in s, w x ∂ν = ∫ x in s, g x ∂ν` for every measurable `s`, i
 
 When both functions are integrable on a measurable set `s`, no σ-finiteness is needed: they agree
 almost everywhere on `s` as soon as they have the same integral over every measurable subset of
-`s`. The same holds on a countable union of such sets, on which the functions need not be
-integrable.
+`s` of finite measure. The same holds on a countable union of such sets, on which the functions need
+not be integrable.
 
 ## Main results
 
@@ -32,9 +32,10 @@ integrable.
   function with the same set integrals as a function integrable on sets of finite measure agrees
   with it almost everywhere, for a σ-finite measure.
 * `MeasureTheory.IntegrableOn.ae_eq_of_forall_setIntegral_eq`: a function integrable on `s` is
-  determined almost everywhere on `s` by its integrals over the measurable subsets of `s`.
+  determined almost everywhere on `s` by its integrals over the measurable subsets of `s` of finite
+  measure.
 * `TauCeti.ae_eq_restrict_iUnion_of_forall_setIntegral_eq`: uniqueness of a function on
-  `⋃ i, R i` with given integrals over the measurable subsets of every `R i`.
+  `⋃ i, R i` with given integrals over the measurable subsets of finite measure of every `R i`.
 -/
 
 public section
@@ -79,24 +80,25 @@ theorem ae_eq_of_forall_setIntegral_eq_of_integrableOn_right [SigmaFinite μ] {f
     exact (integral_congr_ae (ae_restrict_of_ae hff'.symm)).trans
       (hfg _ (hs.inter (hS n)) (hfin hs hμs))
 
-/-- Two functions integrable on `s` with the same integral over every measurable subset of `s`
-agree almost everywhere on `s`. The measure of `s` may be infinite. -/
+/-- Two functions integrable on `s` with the same integral over every measurable subset of `s` of
+finite measure agree almost everywhere on `s`. The measure of `s` may be infinite. -/
 theorem _root_.MeasureTheory.IntegrableOn.ae_eq_of_forall_setIntegral_eq
     {s : Set α} {f g : α → E} (hf : IntegrableOn f s μ) (hg : IntegrableOn g s μ)
     (hs : MeasurableSet s)
-    (h : ∀ t, MeasurableSet t → t ⊆ s → ∫ x in t, f x ∂μ = ∫ x in t, g x ∂μ) :
+    (h : ∀ t, MeasurableSet t → t ⊆ s → μ t < ∞ → ∫ x in t, f x ∂μ = ∫ x in t, g x ∂μ) :
     f =ᵐ[μ.restrict s] g := by
-  refine Integrable.ae_eq_of_forall_setIntegral_eq f g hf hg fun t ht _ ↦ ?_
+  refine Integrable.ae_eq_of_forall_setIntegral_eq f g hf hg fun t ht hμt ↦ ?_
+  rw [Measure.restrict_apply ht] at hμt
   rw [Measure.restrict_restrict ht]
-  exact h _ (ht.inter hs) inter_subset_right
+  exact h _ (ht.inter hs) inter_subset_right hμt
 
 /-- **Uniqueness of a locally integrable density.** Two functions integrable on each of countably
-many measurable sets `R i`, with the same integral over every measurable subset of every `R i`,
-agree almost everywhere on `⋃ i, R i`. -/
+many measurable sets `R i`, with the same integral over every measurable subset of finite measure of
+every `R i`, agree almost everywhere on `⋃ i, R i`. -/
 theorem ae_eq_restrict_iUnion_of_forall_setIntegral_eq {ι : Type*} [Countable ι]
     {R : ι → Set α} (hR : ∀ i, MeasurableSet (R i)) {f g : α → E}
     (hf : ∀ i, IntegrableOn f (R i) μ) (hg : ∀ i, IntegrableOn g (R i) μ)
-    (h : ∀ i t, MeasurableSet t → t ⊆ R i → ∫ x in t, f x ∂μ = ∫ x in t, g x ∂μ) :
+    (h : ∀ i t, MeasurableSet t → t ⊆ R i → μ t < ∞ → ∫ x in t, f x ∂μ = ∫ x in t, g x ∂μ) :
     f =ᵐ[μ.restrict (⋃ i, R i)] g :=
   (ae_restrict_iUnion_iff _ _).2 fun i ↦
     (hf i).ae_eq_of_forall_setIntegral_eq (hg i) (hR i) (h i)

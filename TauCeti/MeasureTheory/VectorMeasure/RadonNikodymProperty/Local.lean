@@ -65,13 +65,13 @@ variable [MeasurableSpace S] {μ : Measure S} {ν : ι → VectorMeasure S X}
 /-- **Densities of a consistent family of vector measures.** Let `R i` be countably many measurable
 sets such that `X` has the Radon–Nikodým property with respect to `μ.restrict (R i)`. Let `ν i` be
 vector measures whose variation on `R i` is finite and absolutely continuous with respect to `μ`,
-such that `ν i` and `ν j` agree on the measurable subsets of `R i ∩ R j`. There is one strongly
-measurable function, integrable on every `R i`, whose integral over every measurable `t ⊆ R i` is
-`ν i t`. -/
+such that `ν i` and `ν j` agree on the measurable subsets of `R i ∩ R j` of finite `μ`-measure.
+There is one strongly measurable function, integrable on every `R i`, whose integral over every
+measurable `t ⊆ R i`, of finite `μ`-measure or not, is `ν i t`. -/
 theorem exists_forall_setIntegral_eq_of_forall_hasRNPWith (hR : ∀ i, MeasurableSet (R i))
     (hX : ∀ i, HasRNPWith X (μ.restrict (R i))) (hfin : ∀ i, (ν i).variation (R i) ≠ ∞)
     (hac : ∀ i, (ν i).variation.restrict (R i) ≪ μ)
-    (hν : ∀ i j t, MeasurableSet t → t ⊆ R i ∩ R j → ν i t = ν j t) :
+    (hν : ∀ i j t, MeasurableSet t → t ⊆ R i ∩ R j → μ t < ∞ → ν i t = ν j t) :
     ∃ g : S → X, StronglyMeasurable g ∧ (∀ i, IntegrableOn g (R i) μ) ∧
       ∀ i t, MeasurableSet t → t ⊆ R i → ∫ x in t, g x ∂μ = ν i t := by
   have hvar (i : ι) : ((ν i).restrict (R i)).variation = (ν i).variation.restrict (R i) :=
@@ -94,9 +94,9 @@ theorem exists_forall_setIntegral_eq_of_forall_hasRNPWith (hR : ∀ i, Measurabl
       hti).symm
   obtain ⟨g, hg, hgf, -⟩ :=
     exists_stronglyMeasurable_forall_ae_eq_restrict_of_forall_setIntegral_eq (μ := μ) hR hf
-      fun i j t ht hts ↦ by
+      fun i j t ht hts hμt ↦ by
         rw [hfν i t ht (hts.trans inter_subset_left), hfν j t ht (hts.trans inter_subset_right),
-          hν i j t ht hts]
+          hν i j t ht hts hμt]
   exact ⟨g, hg, fun i ↦ (hf i).congr (hgf i).symm, fun i t ht hti ↦
     (integral_congr_ae (ae_restrict_of_ae_restrict_of_subset hti (hgf i))).trans (hfν i t ht hti)⟩
 
@@ -126,7 +126,8 @@ theorem HasRNP.exists_forall_setIntegral_eq_of_forall_eNorm_le (hX : HasRNP X)
   obtain ⟨f, -, hf, hfν⟩ := exists_forall_setIntegral_eq_of_forall_hasRNPWith hR
     (fun i ↦ hX.hasRNPWith (μ.restrict (R i))) hfin
     (fun i ↦ (Measure.absolutelyContinuous_of_le (hle' i)).trans
-      (Measure.restrict_le_self.absolutelyContinuous.smul_left _)) hν
+      (Measure.restrict_le_self.absolutelyContinuous.smul_left _))
+    fun i j t ht hts _ ↦ hν i j t ht hts
   -- The domination bounds the common density almost everywhere on every `R i`.
   have hfC (i : ι) : ∀ᵐ x ∂μ.restrict (R i), ‖f x‖ ≤ C := by
     have hνf : (ν i).restrict (R i) = (μ.restrict (R i)).withDensityᵥ f := by
@@ -137,7 +138,7 @@ theorem HasRNP.exists_forall_setIntegral_eq_of_forall_eNorm_le (hX : HasRNP X)
       with x hx using by exact_mod_cast hx
   -- Gluing the constant family `f` replaces it by a function bounded everywhere.
   obtain ⟨g, hg, hgC, hgf⟩ := exists_forall_setIntegral_eq_of_norm_le hR hf C.coe_nonneg hfC
-    fun _ _ _ _ _ ↦ rfl
+    fun _ _ _ _ _ _ ↦ rfl
   exact ⟨g, hg, hgC, fun i t ht hti ↦ (hgf i t ht hti).trans (hfν i t ht hti)⟩
 
 end Measure

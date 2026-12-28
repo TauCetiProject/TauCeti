@@ -14,10 +14,11 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.Gluing
 # Gluing functions with consistent set integrals
 
 A function integrable on a set `s` is determined almost everywhere on `s` by its integrals over the
-measurable subsets of `s` (`MeasureTheory.IntegrableOn.ae_eq_of_forall_setIntegral_eq`). So
-functions `g i`, each integrable on a member `R i` of a countable family of measurable sets, come
-from a single function as soon as their integrals are consistent: `g i` and `g j` have the same
-integral over every measurable subset of `R i ∩ R j`.
+measurable subsets of `s` of finite measure
+(`MeasureTheory.IntegrableOn.ae_eq_of_forall_setIntegral_eq`). So functions `g i`, each integrable
+on a member `R i` of a countable family of measurable sets, come from a single function as soon as
+their integrals are consistent: `g i` and `g j` have the same integral over every measurable subset
+of `R i ∩ R j` of finite measure.
 
 This is the form in which densities known only locally are assembled: a set function defined on the
 measurable subsets of each `R i`, but not of the union, may have a density `g i` on each `R i`, and
@@ -41,6 +42,7 @@ sets exhausting time and sample space, on which an increasing process is integra
 public section
 
 open MeasureTheory Set
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -48,12 +50,13 @@ variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGro
 
 /-- **Gluing functions with consistent integrals.** Let `R i` be countably many measurable sets and
 `g i` functions integrable on `R i`, such that `g i` and `g j` have the same integral over every
-measurable subset of `R i ∩ R j`. There is a strongly measurable function which agrees almost
-everywhere with `g i` on `R i` for every `i`, and which vanishes off `⋃ i, R i`. -/
+measurable subset of `R i ∩ R j` of finite measure. There is a strongly measurable function which
+agrees almost everywhere with `g i` on `R i` for every `i`, and which vanishes off `⋃ i, R i`. -/
 theorem exists_stronglyMeasurable_forall_ae_eq_restrict_of_forall_setIntegral_eq [CompleteSpace E]
     {ι : Type*} [Countable ι] {R : ι → Set α} (hR : ∀ i, MeasurableSet (R i)) {g : ι → α → E}
     (hg : ∀ i, IntegrableOn (g i) (R i) μ)
-    (h : ∀ i j t, MeasurableSet t → t ⊆ R i ∩ R j → ∫ x in t, g i x ∂μ = ∫ x in t, g j x ∂μ) :
+    (h : ∀ i j t, MeasurableSet t → t ⊆ R i ∩ R j → μ t < ∞ →
+      ∫ x in t, g i x ∂μ = ∫ x in t, g j x ∂μ) :
     ∃ g' : α → E, StronglyMeasurable g' ∧ (∀ i, g' =ᵐ[μ.restrict (R i)] g i) ∧
       ∀ x ∉ ⋃ i, R i, g' x = 0 := by
   have hmk (i : ι) := (hg i).aestronglyMeasurable.ae_eq_mk
@@ -70,15 +73,16 @@ theorem exists_stronglyMeasurable_forall_ae_eq_restrict_of_forall_setIntegral_eq
 
 /-- **Gluing bounded functions with consistent integrals.** Let `R i` be countably many measurable
 sets and `g i` functions integrable on `R i` and bounded by `C` almost everywhere on `R i`, such
-that `g i` and `g j` have the same integral over every measurable subset of `R i ∩ R j`. There is
-one strongly measurable function, bounded by `C` everywhere, which has the integrals of `g i` over
-the measurable subsets of `R i` for every `i`. The sets `R i` may have infinite measure, and the
-space `E` need not be complete. -/
+that `g i` and `g j` have the same integral over every measurable subset of `R i ∩ R j` of finite
+measure. There is one strongly measurable function, bounded by `C` everywhere, which has the
+integrals of `g i` over all the measurable subsets of `R i`, of finite measure or not, for every
+`i`. The sets `R i` may have infinite measure, and the space `E` need not be complete. -/
 theorem exists_forall_setIntegral_eq_of_norm_le {ι : Type*} [Countable ι] {R : ι → Set α}
     (hR : ∀ i, MeasurableSet (R i)) {g : ι → α → E}
     (hg : ∀ i, IntegrableOn (g i) (R i) μ) {C : ℝ} (hC : 0 ≤ C)
     (hgC : ∀ i, ∀ᵐ x ∂μ.restrict (R i), ‖g i x‖ ≤ C)
-    (h : ∀ i j t, MeasurableSet t → t ⊆ R i ∩ R j → ∫ x in t, g i x ∂μ = ∫ x in t, g j x ∂μ) :
+    (h : ∀ i j t, MeasurableSet t → t ⊆ R i ∩ R j → μ t < ∞ →
+      ∫ x in t, g i x ∂μ = ∫ x in t, g j x ∂μ) :
     ∃ g' : α → E, StronglyMeasurable g' ∧ (∀ x, ‖g' x‖ ≤ C) ∧
       ∀ i t, MeasurableSet t → t ⊆ R i → ∫ x in t, g' x ∂μ = ∫ x in t, g i x ∂μ := by
   by_cases hE : CompleteSpace E
@@ -116,7 +120,7 @@ theorem exists_forall_setIntegral_eq_of_monotone {R : ℕ → Set α} (hR : ∀ 
     | base => rfl
     | succ n hjn ih => exact ih.trans (h n t ht (htj.trans (hRmono hjn)))
   refine exists_forall_setIntegral_eq_of_norm_le hR
-    (fun n ↦ .of_bound (hRfin n).lt_top (hg n) C (hgC n)) hC hgC fun i j t ht hts ↦ ?_
+    (fun n ↦ .of_bound (hRfin n).lt_top (hg n) C (hgC n)) hC hgC fun i j t ht hts _ ↦ ?_
   rcases le_total i j with hij | hij
   · exact hle i j hij t ht (hts.trans inter_subset_left)
   · exact (hle j i hij t ht (hts.trans inter_subset_right)).symm
