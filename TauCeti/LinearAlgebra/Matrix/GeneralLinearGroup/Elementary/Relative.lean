@@ -397,17 +397,9 @@ off-diagonal blocks in `I` and of a conjugate of one by the elementary matrix `L
 theorem fromBlocksGL_inv_mem_relativeElementarySubgroupGL {g : GL m R}
     (hg : g ∈ congruenceSubgroupGL m I) :
     fromBlocksGL (g, g⁻¹) ∈ relativeElementarySubgroupGL (m ⊕ m) I := by
-  have h : fromBlocksGL (g, g⁻¹) =
-      upperBlockGL ((g : Matrix m m R) - 1) *
-        (lowerBlockGL 1 * upperBlockGL ((↑g⁻¹ : Matrix m m R) - 1) * (lowerBlockGL 1)⁻¹) *
-          lowerBlockGL (1 - (g : Matrix m m R)) := by
-    refine Units.ext ?_
-    simp only [coe_fromBlocksGL, Units.val_mul, coe_upperBlockGL, coe_lowerBlockGL,
-      lowerBlockGL_inv, fromBlocks_multiply]
-    congr 1 <;> simp [sub_mul, mul_sub, mul_add, -Matrix.coe_units_inv] <;> abel
   have hg₁ := mem_congruenceSubgroupGL_iff.1 hg
   have hg₂ := mem_congruenceSubgroupGL_iff.1 (inv_mem hg)
-  rw [h]
+  rw [fromBlocksGL_inv_eq_upperBlockGL_sub_one_mul]
   refine mul_mem (mul_mem (upperBlockGL_mem_relativeElementarySubgroupGL fun a b ↦ ?_)
     (conj_mem_relativeElementarySubgroupGL (lowerBlockGL_mem_elementarySubgroup 1)
       (upperBlockGL_mem_relativeElementarySubgroupGL fun a b ↦ ?_)))
@@ -422,11 +414,7 @@ of `e ⊕ 1` by the elementary matrix `g ⊕ g⁻¹`. -/
 theorem fromBlocksGL_conj_mem_relativeElementarySubgroupGL {g e : GL m R}
     (he : e ∈ relativeElementarySubgroupGL m I) :
     fromBlocksGL (g * e * g⁻¹, 1) ∈ relativeElementarySubgroupGL (m ⊕ m) I := by
-  have h : fromBlocksGL (g * e * g⁻¹, 1) =
-      fromBlocksGL (g, g⁻¹) * fromBlocksGL (e, 1) * (fromBlocksGL (g, g⁻¹))⁻¹ := by
-    rw [← map_inv, ← map_mul, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk, Prod.mk_mul_mk, mul_one,
-      mul_inv_cancel]
-  rw [h]
+  rw [fromBlocksGL_conj_one g e g⁻¹]
   exact conj_mem_relativeElementarySubgroupGL (fromBlocksGL_inv_mem_elementarySubgroup g)
     (map_relativeElementarySubgroupGL_le_relativeElementarySubgroupGL ⟨e, he, rfl⟩)
 
