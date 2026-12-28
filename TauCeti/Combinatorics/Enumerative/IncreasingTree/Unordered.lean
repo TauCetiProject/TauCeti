@@ -41,6 +41,8 @@ tree for each `n`, is a `TauCeti.RandomRecursiveTree.History`.
 ## Main results
 
 * `TauCeti.card_increasingTrees`: there are `n!` increasing trees on `0, 1, …, n`.
+* `TauCeti.sum_increasingTrees_succ`: a sum over the increasing trees on `0, 1, …, n + 1` is a sum
+  over the increasing trees on `0, 1, …, n` and the vertices to which `n + 1` can be attached.
 * `Equiv.Perm.filter_increasingTree_eq_zero`: the children of the root of `T'(σ)` are the vertices
   `σ k + 1` for the left-to-right minima `k` of `σ`.
 * `Equiv.Perm.forall_increasingTree_ne_succ_iff`: the vertex `σ k + 1` of `T'(σ)` has no child
@@ -91,6 +93,26 @@ theorem mem_increasingTrees {n : ℕ} {p : Fin n → Fin (n + 1)} :
 @[simp]
 theorem card_increasingTrees (n : ℕ) : #(increasingTrees n) = n ! := by
   simpa [increasingTrees, Fintype.card_piFinset] using Fintype.card_piFinset_range_add_one n
+
+/-- **Increasing trees grow by one vertex.** The sum of `f` over the increasing trees on
+`0, 1, …, n + 1` is the sum, over the increasing trees `p` on `0, 1, …, n` and their vertices `v`,
+of the value of `f` at the tree obtained from `p` by attaching the new vertex `n + 1` to `v`. Every
+increasing tree on `0, 1, …, n + 1` arises in this way exactly once. -/
+theorem sum_increasingTrees_succ {M : Type*} [AddCommMonoid M] {n : ℕ}
+    (f : (Fin (n + 1) → Fin (n + 2)) → M) :
+    ∑ q ∈ increasingTrees (n + 1), f q = ∑ p ∈ increasingTrees n, ∑ v : Fin (n + 1),
+      f (Fin.castSucc ∘ (Fin.snoc p v : Fin (n + 1) → Fin (n + 1))) := by
+  rw [← sum_product']
+  symm
+  refine sum_bij (fun x _ ↦ Fin.castSucc ∘ (Fin.snoc x.1 x.2 : Fin (n + 1) → Fin (n + 1)))
+    (fun x hx ↦ ?_) (fun x _ y _ h ↦ ?_) (fun q hq ↦ ?_) fun _ _ ↦ rfl
+  · simpa [Fin.forall_fin_succ', Fin.le_last] using hx
+  · exact Prod.ext_iff.2 (Fin.snoc_inj.1 ((Fin.castSucc_injective _).comp_left h))
+  · rw [mem_increasingTrees] at hq
+    obtain ⟨r, rfl⟩ : ∃ r : Fin (n + 1) → Fin (n + 1), Fin.castSucc ∘ r = q :=
+      ⟨fun i ↦ (q i).castPred ((hq i).trans_lt i.castSucc_lt_last).ne, by ext; simp⟩
+    refine ⟨(Fin.init r, r (Fin.last n)), ?_, by rw [Fin.snoc_init_self]⟩
+    simpa [Fin.init] using fun i ↦ hq (Fin.castSucc i)
 
 end TauCeti
 

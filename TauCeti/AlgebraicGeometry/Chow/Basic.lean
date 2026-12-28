@@ -21,9 +21,11 @@ import TauCeti.RingTheory.KrullDimension.Quotient
 # Cycles of dimension `k`, rational equivalence and Chow groups
 
 This file defines the Chow groups `CH_k(X)` of a locally Noetherian scheme `X` as quotients of
-Mathlib's algebraic cycles by rational equivalence, following
-[Stacks, Section 42.19](https://stacks.math.columbia.edu/tag/02RV) and Fulton, *Intersection
-Theory*, §1.3.
+Mathlib's algebraic cycles by rational equivalence. Compare Fulton, *Intersection Theory*, §1.3,
+and [Stacks, Section 42.19](https://stacks.math.columbia.edu/tag/02RV). Stacks takes `X` locally of
+finite type over a base with a dimension function
+([Stacks, Situation 42.7.1](https://stacks.math.columbia.edu/tag/02QL)). Here we use the
+dimension of each point's closure, which can give a different grading.
 
 * `Chow.pointsOfDimension X k`: the points `x` of `X` whose closure has dimension `k`, that is,
   whose height for the specialization order (`x ≤ y ↔ y ⤳ x`) is the natural number `k`.
@@ -231,10 +233,15 @@ summands. -/
 lemma cycle_apply (x : X) : F.cycle x = ∑ᶠ j, F.component j x :=
   Function.locallyFinsupp.locallyFiniteSum_apply _ _ x
 
+/-- The cycle of a finite family is the sum of its components. -/
+lemma cycle_eq_sum [Fintype F.ι] : F.cycle = ∑ j, F.component j :=
+  Function.locallyFinsupp.locallyFiniteSum_eq_sum F.component F.locallyFinite_support_component
+
 /-- The family with the single member `(W, r)`, for an integral closed subscheme `i : W ⟶ X` of
 dimension `k + 1` and a nonzero rational function `r` on it. Its cycle is `i_* div r`
-(`RatEquivFamily.cycle_single`). -/
-def single {W : Scheme.{u}} [IsIntegral W] (i : W ⟶ X) [IsClosedImmersion i]
+(`RatEquivFamily.cycle_single`). It is exposed because its index type is `PUnit`: a hypothesis on
+the members of a family is checked for it at the single member `(W, r)`. -/
+@[expose] def single {W : Scheme.{u}} [IsIntegral W] (i : W ⟶ X) [IsClosedImmersion i]
     (hW : genericPoint W ∈ pointsOfDimension W (k + 1)) (r : W.functionFieldˣ) :
     RatEquivFamily X k where
   ι := PUnit

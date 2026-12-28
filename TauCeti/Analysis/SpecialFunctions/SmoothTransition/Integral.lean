@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Convex.Deriv
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
 # The primitive of the smooth transition function
@@ -34,6 +35,7 @@ conjugate an operator `d/ds + λ ψ(s)` to `d/ds`.
   `G` is nondecreasing and convex.
 * `TauCeti.smoothTransitionIntegral_nonneg`, `TauCeti.sub_one_le_smoothTransitionIntegral` and
   `TauCeti.smoothTransitionIntegral_le_max`: `max (t - 1) 0 ≤ G(t) ≤ max t 0`.
+* `TauCeti.smoothTransitionIntegral_le_mul`: by convexity, `G(t) ≤ t G'(t) = t ψ(t)`.
 * `TauCeti.exists_contDiff_monotone_convexOn_concaveOn_step`: the difference `G(s) - G(s - 1)`,
   rescaled, is a smooth step from `0` to `h` across `[a, b]`, convex on the first half and concave
   on the second.
@@ -109,6 +111,21 @@ theorem smoothTransitionIntegral_of_one_le {t : ℝ} (ht : 1 ≤ t) :
   simp only [intervalIntegral.integral_const, smul_eq_mul, mul_one]
   ring
 
+/-- Symmetry of the transition gives its primitive the value `1 / 2` at `1`. -/
+@[simp]
+theorem smoothTransitionIntegral_one : smoothTransitionIntegral 1 = 1 / 2 := by
+  have hreflect :
+      (∫ x in (0 : ℝ)..1, Real.smoothTransition (1 - x)) =
+        ∫ x in (0 : ℝ)..1, Real.smoothTransition x := by
+    simpa only [sub_self, sub_zero] using
+      (intervalIntegral.integral_comp_sub_left (a := 0) (b := 1) Real.smoothTransition 1)
+  simp_rw [Real.smoothTransition.one_sub] at hreflect
+  rw [intervalIntegral.integral_sub intervalIntegrable_const
+    (Real.smoothTransition.continuous.intervalIntegrable _ _)] at hreflect
+  simp only [intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_one] at hreflect
+  rw [smoothTransitionIntegral_def]
+  linarith
+
 /-- The primitive is nondecreasing, since `ψ ≥ 0`. -/
 theorem monotone_smoothTransitionIntegral : Monotone smoothTransitionIntegral :=
   monotone_of_deriv_nonneg differentiable_smoothTransitionIntegral fun t ↦ by
@@ -125,12 +142,28 @@ theorem smoothTransitionIntegral_nonneg (t : ℝ) : 0 ≤ smoothTransitionIntegr
   · rw [smoothTransitionIntegral_of_nonpos ht]
   · exact intervalIntegral.integral_nonneg ht fun s _ ↦ Real.smoothTransition.nonneg s
 
+/-- The primitive lies above the line of slope one through its value at `1`. -/
+theorem sub_half_le_smoothTransitionIntegral (t : ℝ) : t - 1 / 2 ≤ smoothTransitionIntegral t := by
+  rcases le_total t 1 with ht | ht
+  · have h := image_sub_le_mul_sub_of_deriv_le differentiable_smoothTransitionIntegral
+      (fun x ↦ by simpa only [deriv_smoothTransitionIntegral] using
+        Real.smoothTransition.le_one x) ht
+    rw [smoothTransitionIntegral_one, one_mul] at h
+    linarith only [h]
+  · rw [smoothTransitionIntegral_of_one_le ht, smoothTransitionIntegral_one]
+    linarith
+
+/-- On `[0, 1]`, convexity bounds the primitive by the chord between its endpoint values. -/
+theorem smoothTransitionIntegral_le_div_two {t : ℝ} (ht : t ∈ Icc 0 1) :
+    smoothTransitionIntegral t ≤ t / 2 := by
+  have h := convexOn_smoothTransitionIntegral.2 (mem_univ (0 : ℝ)) (mem_univ (1 : ℝ))
+    (sub_nonneg.mpr ht.2) ht.1 (sub_add_cancel 1 t)
+  simpa only [smul_eq_mul, mul_zero, mul_one, zero_add, smoothTransitionIntegral_of_nonpos le_rfl,
+    smoothTransitionIntegral_one, div_eq_mul_inv, one_mul] using h
+
 /-- Since `ψ = 1` on `[1, ∞)`, the primitive grows at unit speed there. -/
 theorem sub_one_le_smoothTransitionIntegral (t : ℝ) : t - 1 ≤ smoothTransitionIntegral t := by
-  rcases le_total t 1 with h | h
-  · linarith [smoothTransitionIntegral_nonneg t]
-  · rw [smoothTransitionIntegral_of_one_le h]
-    linarith [smoothTransitionIntegral_nonneg 1]
+  linarith only [sub_half_le_smoothTransitionIntegral t]
 
 /-- Since `ψ ≤ 1`, the primitive is at most `max t 0`. -/
 theorem smoothTransitionIntegral_le_max (t : ℝ) : smoothTransitionIntegral t ≤ max t 0 := by
@@ -143,6 +176,17 @@ theorem smoothTransitionIntegral_le_max (t : ℝ) : smoothTransitionIntegral t �
           fun s _ ↦ Real.smoothTransition.le_one s
     _ = t := by simp
     _ ≤ max t 0 := le_max_left t 0
+
+/-- By convexity, the tangent line to the primitive `G` at any `t` is nonpositive at the origin,
+where `G` vanishes: `G(t) ≤ t G'(t) = t ψ(t)`. -/
+theorem smoothTransitionIntegral_le_mul (t : ℝ) :
+    smoothTransitionIntegral t ≤ t * Real.smoothTransition t := by
+  rcases le_or_gt t 0 with ht | ht
+  · simp [smoothTransitionIntegral_of_nonpos ht, Real.smoothTransition.zero_of_nonpos ht]
+  have h := convexOn_smoothTransitionIntegral.slope_le_of_hasDerivAt (mem_univ 0) (mem_univ t) ht
+    (hasDerivAt_smoothTransitionIntegral t)
+  rwa [slope_def_field, smoothTransitionIntegral_of_nonpos le_rfl, sub_zero, sub_zero,
+    div_le_iff₀ ht, mul_comm] at h
 
 /-- The derivative of the rescaled difference `h (G(s) - G(s - 1))`, `s = k (t - a)`. -/
 private theorem hasDerivAt_smoothTransitionIntegral_sub (k a h t : ℝ) :
