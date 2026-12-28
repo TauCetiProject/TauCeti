@@ -32,9 +32,9 @@ which `π` is a nonzerodivisor, together with a surjective `O`-algebra map `ρ :
 The ring `W_π(A)` of ramified Witt vectors is a strict lift of `A` through the zeroth Witt
 coordinate (`TauCeti.RamifiedWittVector.isStrictLift_ghostComponent_zero`). Indeed
 `π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`, so a Witt vector is divisible by `π ^ n` exactly when
-its first `n` coordinates vanish (`TauCeti.RamifiedWittVector.algebraMap_pow_dvd_iff`). The proof
-that `W_π(A)` is `π`-adically complete adapts the `p`-typical one of J. Jiang,
-`WittVector.isAdicCompleteIdealSpanP` in `Mathlib.RingTheory.WittVector.Complete`.
+its first `n` coordinates vanish (`TauCeti.RamifiedWittVector.algebraMap_pow_dvd_iff`). The ring
+`W_π(A)` is `π`-adically complete by
+`TauCeti.RamifiedWittVector.isAdicComplete_span_algebraMap_self`.
 
 Strict lifts are unique: if `ρ : S → A` is one, there is exactly one `O`-algebra isomorphism
 `W_π(A) ≃ S` from the ramified Witt vectors which carries the zeroth Witt coordinate to `ρ`
@@ -78,8 +78,6 @@ any surjection `R → B` for whose kernel `R` is complete
   Astérisque 406 (2018), §1.2.1.
 * J.-P. Serre, *Local Fields*, Graduate Texts in Mathematics 67, Springer (1979), Chapter II, §5,
   for strict `p`-rings.
-* J. Jiang, `Mathlib.RingTheory.WittVector.Complete`, for the `p`-adic completeness of
-  `p`-typical Witt vectors.
 -/
 
 public section

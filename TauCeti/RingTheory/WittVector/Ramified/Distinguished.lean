@@ -10,10 +10,9 @@ public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Basic
 public import TauCeti.RingTheory.WittVector.Ramified.Uniformizer
 
 import TauCeti.RingTheory.AdicCompletion.Basic
-import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.Quotient
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
-import TauCeti.RingTheory.Regular.Pair
 import TauCeti.RingTheory.Regular.PrimePair
 import TauCeti.RingTheory.WittVector.Ramified.Complete
 import TauCeti.RingTheory.WittVector.Ramified.Jacobson
@@ -69,13 +68,11 @@ The following results on the quotient `W_π(A) ⧸ (ξ)` all assume that `π` va
 
 * `TauCeti.RamifiedWittVector.isWeaklyRegular_pair_algebraMap_self`: the pair `(π, ξ)` is weakly
   regular if `A` is perfect and `ξ_0` is a nonzerodivisor of `A`.
-* `TauCeti.RamifiedWittVector.mk_algebraMap_self_mem_nonZeroDivisors`: if `A` is perfect and `ξ_0`
-  is a nonzerodivisor of `A`, then `W_π(A) ⧸ (ξ)` has no `π`-torsion.
-* `TauCeti.RamifiedWittVector.mk_algebraMap_self_mem_nonZeroDivisors_of_isUnit`: the same for a
-  subalgebra `A'` of `A` that contains the nilpotent elements of `A` and has surjective `q`-power
-  map, if `ξ_0` is a unit of `A`.
-* `TauCeti.RamifiedWittVector.isAdicComplete_quotient_span_singleton`: if `ξ_0` is a nonzerodivisor
-  of `A`, then `W_π(A) ⧸ (ξ)` is `π`-adically complete.
+* `TauCeti.RamifiedWittVector.isAdicComplete_quotient_span_singleton`: if the `q`-power map of `A`
+  is surjective and `ξ_0` is a nonzerodivisor of `A`, then `W_π(A) ⧸ (ξ)` is `π`-adically complete.
+* `TauCeti.RamifiedWittVector.mk_algebraMap_self_mem_nonZeroDivisors`: if moreover every nilpotent
+  element of `A` is divisible by all powers of `ξ_0`, for instance if `A` is reduced, then
+  `W_π(A) ⧸ (ξ)` has no `π`-torsion.
 * `TauCeti.RamifiedWittVector.IsDistinguished.associated_mk_teichmuller`: if the `q`-power map of
   `A` is surjective and `ξ` is distinguished, then `[ξ_0]` and `π` are associated in
   `W_π(A) ⧸ (ξ)`.
@@ -273,37 +270,19 @@ theorem IsDistinguished.dvd_algebraMap_mul_teichmuller (hA : Function.Surjective
 
 /-! ### The quotient by a distinguished element -/
 
-/-- If `π` vanishes in `A` and `ξ_0` is a nonzerodivisor of `A`, then `W_π(A) ⧸ (ξ)` is `π`-adically
-complete. -/
-theorem isAdicComplete_quotient_span_singleton {ξ : W A}
-    (hξ₀ : ξ.coeff 0 ∈ nonZeroDivisors A) :
+/-- If `π` vanishes in `A`, the `q`-power map of `A` is surjective and `ξ_0` is a nonzerodivisor of
+`A`, then `W_π(A) ⧸ (ξ)` is `π`-adically complete. -/
+theorem isAdicComplete_quotient_span_singleton (hA : Function.Surjective fun a : A ↦ a ^ q)
+    {ξ : W A} (hξ₀ : ξ.coeff 0 ∈ nonZeroDivisors A) :
     IsAdicComplete (Ideal.span {Ideal.Quotient.mk (Ideal.span {ξ}) (algebraMap O (W A) π)})
       (W A ⧸ Ideal.span {ξ}) := by
   have := isAdicComplete_span_algebraMap_self (π := π) hπ
-  rw [← Set.image_singleton, ← Ideal.map_span, ← Ideal.Quotient.algebraMap_eq]
-  have hprec := IsPrecomplete.of_finite (Ideal.span {algebraMap O (W A) π}) (W A ⧸ Ideal.span {ξ})
-  refine { haus' x hx := ?_, toIsPrecomplete := IsPrecomplete.map_algebraMap_iff.2 hprec }
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-  -- separatedness: `x - ξ aₙ ∈ (π ^ n)` for all `n`
-  have ha (n : ℕ) : ∃ a, truncate n x = truncate n (ξ * a) := by
-    have h := hx n
-    rw [SModEq.zero, smul_eq_mul, Ideal.mul_top, ← Ideal.map_pow, Ideal.Quotient.algebraMap_eq,
-      Ideal.mem_quotient_iff_mem_sup, Ideal.span_singleton_pow, sup_comm,
-      Ideal.mem_span_singleton_sup] at h
-    obtain ⟨a, b, hb, rfl⟩ := h
-    obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton.1 hb
-    exact ⟨a, by rw [map_add, truncate_algebraMap_self_pow_mul hπ, add_zero, mul_comm]⟩
-  choose a ha using ha
-  -- `aₙ₊₁` and `aₙ` have the same first `n` coordinates, so the `aₙ` have a limit `L`,
-  -- and `x = ξ L`
-  obtain ⟨L, hL⟩ := exists_forall_truncate_eq (u := a) fun n ↦ by
-    have h := congrArg (TruncatedRamifiedWittVector.truncate n.le_succ) (ha (n + 1))
-    simp only [TruncatedRamifiedWittVector.truncate_ramifiedWittVector_truncate, ha n] at h
-    rw [← sub_eq_zero, ← map_sub]
-    refine truncate_eq_zero_of_truncate_mul_eq_zero hπ hξ₀ ?_
-    rw [mul_sub, map_sub, h, sub_self]
-  rw [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
-  exact ⟨L, ext_truncate fun n ↦ by rw [ha, map_mul, map_mul, hL]⟩
+  have h := IsAdicComplete.quotient_span_singleton (I := Ideal.span {algebraMap O (W A) π})
+    (ξ := ξ) fun n x hx ↦ by
+      rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton,
+        pow_dvd_iff_truncate_eq_zero hπ hA] at hx ⊢
+      exact truncate_eq_zero_of_truncate_mul_eq_zero hπ hξ₀ hx
+  rwa [Ideal.map_span, Set.image_singleton] at h
 
 /-- **`[ξ_0]` and `π` are associated modulo a distinguished element `ξ`** if `π` vanishes in `A` and
 the `q`-power map of `A` is surjective. -/
@@ -331,44 +310,36 @@ theorem map_span_algebraMap_self_teichmuller_coeff_zero
   refine ⟨Ideal.Quotient.mk _ u, ?_⟩
   rw [← map_mul, ← hu, map_sub, Ideal.Quotient.mk_singleton_self, sub_zero]
 
-/-- Let `π` vanish in `A`, and let `A'` be a subalgebra which contains the nilpotent elements of `A`
-and whose `q`-power map is surjective. If `ξ_0` is a unit of `A`, then `π` is a nonzerodivisor of
-`W_π(A') ⧸ (ξ)`. The algebra `A'` need not be reduced. -/
-theorem mk_algebraMap_self_mem_nonZeroDivisors_of_isUnit {A' : Subalgebra O A}
-    (hA' : ∀ a : A, IsNilpotent a → a ∈ A') (hq : Function.Surjective fun a : A' ↦ a ^ q)
-    {ξ : W A'} (hξ₀ : IsUnit (ξ.coeff 0 : A)) :
-    Ideal.Quotient.mk (Ideal.span {ξ}) (algebraMap O (W A') π) ∈
-      nonZeroDivisors (W A' ⧸ Ideal.span {ξ}) := by
-  have hπ' : algebraMap O A' π = 0 := Subtype.ext (by simpa using hπ)
-  have hreg : ξ.coeff 0 ∈ nonZeroDivisors A' :=
-    mem_nonZeroDivisors_of_injective (f := A'.val) Subtype.val_injective hξ₀.mem_nonZeroDivisors
-  have := isAdicComplete_quotient_span_singleton hπ' hreg
+/-- **`W_π(A) ⧸ (ξ)` has no `π`-torsion** if `π` vanishes in `A`, the `q`-power map of `A` is
+surjective, `ξ_0` is a nonzerodivisor of `A`, and every nilpotent element of `A` is divisible by all
+powers of `ξ_0`. The last condition holds if `A` is reduced, for instance perfect. -/
+theorem mk_algebraMap_self_mem_nonZeroDivisors (hA : Function.Surjective fun a : A ↦ a ^ q)
+    {ξ : W A} (hξ₀ : ξ.coeff 0 ∈ nonZeroDivisors A)
+    (hnil : ∀ a : A, IsNilpotent a → ∀ n, ξ.coeff 0 ^ n ∣ a) :
+    Ideal.Quotient.mk (Ideal.span {ξ}) (algebraMap O (W A) π) ∈
+      nonZeroDivisors (W A ⧸ Ideal.span {ξ}) := by
+  have := isAdicComplete_quotient_span_singleton hπ hA hξ₀
   refine mem_nonZeroDivisors_iff_left.2 fun z hz ↦ ?_
   obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective z
   rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] at hz
   obtain ⟨y, hy⟩ := hz
   -- `π z = ξ y` implies `y = π y'`, and `z - ξ y'` is killed by `π`
-  obtain ⟨y', rfl⟩ := (algebraMap_dvd_iff_coeff_zero_eq_zero hπ' hq).2 <|
-    mem_nonZeroDivisors_iff_left.1 hreg _ <| by
-      rw [← mul_coeff_zero, ← hy, mul_coeff_zero, algebraMap_coeff_zero, hπ', zero_mul]
-  have ht : algebraMap O (W A') π * (z - ξ * y') = 0 := by linear_combination hy
-  -- so the coordinates of `z - ξ y'` are nilpotent, hence divisible in `A'` by all powers of `ξ_0`
-  have hdvd (n i : ℕ) : ξ.coeff 0 ^ n ∣ (z - ξ * y').coeff i := by
-    have hnil : IsNilpotent ((z - ξ * y').coeff i : A) := ⟨q, by
-      rw [← Subalgebra.coe_pow, ← coeff_succ_algebraMap_mul hπ', ht, zero_coeff,
-        ZeroMemClass.coe_zero]⟩
-    obtain ⟨v, hv⟩ := hξ₀.pow n
-    exact ⟨⟨↑v⁻¹ * ((z - ξ * y').coeff i : A), hA' _ ((Commute.all _ _).isNilpotent_mul_left hnil)⟩,
-      Subtype.ext (by simp [← hv])⟩
+  obtain ⟨y', rfl⟩ := (algebraMap_dvd_iff_coeff_zero_eq_zero hπ hA).2 <|
+    mem_nonZeroDivisors_iff_left.1 hξ₀ _ <| by
+      rw [← mul_coeff_zero, ← hy, mul_coeff_zero, algebraMap_coeff_zero, hπ, zero_mul]
+  have ht : algebraMap O (W A) π * (z - ξ * y') = 0 := by linear_combination hy
+  -- so the coordinates of `z - ξ y'` are nilpotent, and it lies in all the `(π, [ξ_0]) ^ n`
+  have hcoeff (i : ℕ) : IsNilpotent ((z - ξ * y').coeff i) :=
+    ⟨q, by rw [← coeff_succ_algebraMap_mul hπ, ht, zero_coeff]⟩
   have hmk : Ideal.Quotient.mk (Ideal.span {ξ}) z =
       Ideal.Quotient.mk (Ideal.span {ξ}) (z - ξ * y') := by simp
   rw [hmk]
   refine IsHausdorff.eq_zero_of_forall_pow_dvd (Ideal.Quotient.mk (Ideal.span {ξ})
-    (algebraMap O (W A') π)) fun n ↦ ?_
+    (algebraMap O (W A) π)) fun n ↦ ?_
   rw [← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow,
-    ← map_span_algebraMap_self_teichmuller_coeff_zero hπ' hq ξ, ← Ideal.map_pow]
+    ← map_span_algebraMap_self_teichmuller_coeff_zero hπ hA ξ, ← Ideal.map_pow]
   exact Ideal.mem_map_of_mem _ <|
-    mem_span_algebraMap_self_teichmuller_pow_of_forall_dvd hπ' hq fun i _ ↦ hdvd _ i
+    mem_span_algebraMap_self_teichmuller_pow_of_forall_dvd hπ hA fun i _ ↦ hnil _ (hcoeff i) _
 
 variable [PerfectRing A (Nat.card (ResidueField O))]
 
@@ -383,15 +354,6 @@ theorem isWeaklyRegular_pair_algebraMap_self {ξ : W A} (hξ₀ : ξ.coeff 0 ∈
   rw [← hρ.apply_eq_zero_iff, ghostComponent_zero] at hx ⊢
   rw [mul_coeff_zero] at hx
   exact mem_nonZeroDivisors_iff_left.1 hξ₀ _ hx
-
-/-- If `π` vanishes in `A`, `A` is perfect and `ξ_0` is a nonzerodivisor of `A`, then `π` is a
-nonzerodivisor of `W_π(A) ⧸ (ξ)`. -/
-theorem mk_algebraMap_self_mem_nonZeroDivisors {ξ : W A} (hξ₀ : ξ.coeff 0 ∈ nonZeroDivisors A) :
-    Ideal.Quotient.mk (Ideal.span {ξ}) (algebraMap O (W A) π) ∈
-      nonZeroDivisors (W A ⧸ Ideal.span {ξ}) := by
-  have h := (isWeaklyRegular_pair_algebraMap_self hπ hξ₀).isSMulRegular_mk_quotient_span_pow 1
-  rw [pow_one] at h
-  exact mem_nonZeroDivisors_iff_left.2 fun x hx ↦ h.right_eq_zero_of_smul hx
 
 end Residual
 

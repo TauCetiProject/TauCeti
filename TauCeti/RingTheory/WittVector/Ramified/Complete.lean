@@ -201,7 +201,8 @@ theorem isAdicComplete_span_algebraMap_self (hπ : algebraMap O A π = 0) :
         ∑ i ∈ Finset.range k, algebraMap O (W A) π ^ i * z (m + 1 + i) := by
     rw [Finset.sum_range_succ', Finset.mul_sum, pow_zero, one_mul, add_zero, add_comm (z m)]
     congr 1
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [add_right_comm m 1 i, pow_succ', mul_assoc]; rfl
+    exact Finset.sum_congr rfl fun i _ ↦ by
+      rw [pow_succ', mul_assoc, add_right_comm m 1 i, add_assoc]
   rw [telescope_apply, sub_eq_iff_eq_add, smul_eq_mul]
   refine ext_truncate fun k ↦ ?_
   calc truncate k (y m) = truncate k (∑ i ∈ Finset.range (k + 1),

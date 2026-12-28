@@ -252,8 +252,10 @@ private theorem mem_span_of_toIntervalLocalization_eq_mul
   simp only [← AlgHom.commutes (mapBounded _ _ hπ hA'), ← map_pow, ← map_mul] at hm
   replace hm := congrArg (Ideal.Quotient.mk (span {ξ})) (mapBounded_injective _ _ hπ hA' hm)
   -- `π` and `[ξ₀]` are associated nonzerodivisors modulo `ξ`
-  have hreg := mk_algebraMap_self_mem_nonZeroDivisors_of_isUnit hπ (fun a ha ↦ hA'' a <|
-    (hpow.eq_zero_of_isNilpotent (map_zero f) ha).trans_lt one_pos) hq h.isUnit_coeff_zero
+  have hreg := mk_algebraMap_self_mem_nonZeroDivisors hπ' hq h.coeff_zero_mem_nonZeroDivisors
+    fun a ha n ↦ h.coeff_zero_pow_dvd hA'' hc hρ <|
+      (hpow.eq_zero_of_isNilpotent (map_zero f) (ha.map A'.val)).trans_le
+        (pow_nonneg (apply_nonneg f _) _)
   obtain ⟨u, hu⟩ := h.isDistinguished.associated_mk_teichmuller hπ' hq
   rw [← Ideal.Quotient.eq_zero_iff_mem]
   refine mem_nonZeroDivisors_iff_left.1 (mul_mem (pow_mem hreg (m + n))
@@ -338,7 +340,7 @@ theorem toIntervalRing_mem_span_iff
     (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
     (hρ : ρ ∈ Set.uIcc r s) {x : W A'} : ιB x ∈ span {ιB ξ} ↔ x ∈ span {ξ} := by
   have := isAdicComplete_quotient_span_singleton (π := π) (A := A')
-    (Subtype.ext (by simpa using hπ)) h.coeff_zero_mem_nonZeroDivisors
+    (Subtype.ext (by simpa using hπ)) hq h.coeff_zero_mem_nonZeroDivisors
   refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
   · -- the class of `x` is divisible by all powers of `π` in `W(A') ⧸ (ξ)`
     rw [← Ideal.Quotient.eq_zero_iff_mem]

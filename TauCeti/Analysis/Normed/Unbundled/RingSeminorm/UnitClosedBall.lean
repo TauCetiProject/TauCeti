@@ -16,7 +16,7 @@ Let `f` be a nonarchimedean ring seminorm on an `O`-algebra `A` with `f ≤ 1` o
 Then `{f ≤ 1}` is a subalgebra of `A`. If `f` is power-multiplicative, this subalgebra contains all
 `n`-th roots in `A` of its elements, for `n ≠ 0`. So the `n`-th power map of the closed unit ball is
 surjective if that of `A` is, and the closed unit ball of a perfect algebra is perfect.
-Multiplication by a unit of the closed unit ball preserves `f`.
+Multiplication by a unit of the closed unit ball, or of a smaller subalgebra, preserves `f`.
 
 ## Main definitions
 
@@ -27,8 +27,8 @@ Multiplication by a unit of the closed unit ball preserves `f`.
 * `IsPowMul.pow_surjective_unitClosedBall`: the `n`-th power map of `{f ≤ 1}` is surjective if
   that of `A` is.
 * `IsPowMul.perfectRing_unitClosedBall`: the closed unit ball of a perfect algebra is perfect.
-* `RingSeminorm.apply_mul_eq_of_mul_eq_one`: `f (a x) = f x` if `a` has a left inverse `b` with
-  `f a, f b ≤ 1`.
+* `RingSeminorm.apply_mul_eq_of_isUnit`: multiplication by a unit of a subalgebra on which `f ≤ 1`
+  preserves `f`.
 -/
 
 public section
@@ -52,14 +52,15 @@ variable {hf : IsNonarchimedean f} {hO : ∀ a : O, f (algebraMap O A a) ≤ 1}
 theorem RingSeminorm.mem_unitClosedBall {a : A} : a ∈ RingSeminorm.unitClosedBall hf hO ↔ f a ≤ 1 :=
   .rfl
 
-omit [Algebra O A] [CommSemiring O] in
-/-- If `b a = 1` and `f a, f b ≤ 1`, then multiplication by `a` preserves the ring seminorm `f`. -/
-theorem RingSeminorm.apply_mul_eq_of_mul_eq_one {a b : A} (ha : f a ≤ 1) (hb : f b ≤ 1)
-    (hba : b * a = 1) (x : A) : f (a * x) = f x := by
-  have hle {a : A} (ha : f a ≤ 1) (x : A) : f (a * x) ≤ f x :=
-    (map_mul_le_mul f _ _).trans (mul_le_of_le_one_left (apply_nonneg f x) ha)
-  refine (hle ha x).antisymm ?_
-  simpa only [← mul_assoc, hba, one_mul] using hle hb (a * x)
+/-- If `f ≤ 1` on a subalgebra `S`, then multiplication by a unit of `S` preserves `f`. -/
+theorem RingSeminorm.apply_mul_eq_of_isUnit {S : Subalgebra O A} (hS : ∀ a ∈ S, f a ≤ 1) {u : S}
+    (hu : IsUnit u) (a : A) : f ((u : A) * a) = f a := by
+  have hle (v : S) (a : A) : f ((v : A) * a) ≤ f a :=
+    (map_mul_le_mul f _ _).trans (mul_le_of_le_one_left (apply_nonneg f a) (hS _ v.property))
+  obtain ⟨v, hv⟩ := hu.exists_left_inv
+  refine (hle u a).antisymm ?_
+  simpa only [← mul_assoc, ← Subalgebra.coe_mul, hv, Subalgebra.coe_one, one_mul] using
+    hle v ((u : A) * a)
 
 namespace IsPowMul
 

@@ -48,8 +48,8 @@ The divisor of `ξ` lies on the circle with exponent `ρ`: if `ρ ∉ [r, s]`, t
 * `TauCeti.RamifiedWittVector.isDistinguishedAt_teichmuller_add_algebraMap_mul_iff`: the elements
   `[a] + π u` of exponent `ρ`.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.exponent_unique`: the exponent is determined by `ξ`.
-* `TauCeti.RamifiedWittVector.IsDistinguishedAt.mul_left`: the exponent does not change if `ξ` is
-  multiplied by a unit.
+* `TauCeti.RamifiedWittVector.IsDistinguishedAt.mul_left`: if `ξ₀` lies in the Jacobson radical of
+  `A⁺`, the exponent does not change when `ξ` is multiplied by a unit.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.frobenius`: the Frobenius divides the exponent
   by `q`.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.isUnit_toIntervalRing`: `ξ` is invertible on annuli
@@ -187,11 +187,7 @@ variable {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c r 
 theorem IsDistinguishedAt.mul_left (hπ : algebraMap O A π = 0) (hA' : ∀ a ∈ A', f a ≤ 1)
     (h : IsDistinguishedAt f c ρ ξ) (hξ₀ : ξ.coeff 0 ∈ Ring.jacobson A') {y : W A'}
     (hy : IsUnit (y.coeff 0)) : IsDistinguishedAt f c ρ (y * ξ) := by
-  obtain ⟨v, hv⟩ := id hy
-  have hmul (a : A) : f ((y.coeff 0 : A) * a) = f a := by
-    rw [← hv]
-    exact RingSeminorm.apply_mul_eq_of_mul_eq_one (hA' _ v.val.property) (hA' _ v⁻¹.val.property)
-      (congrArg Subtype.val v.inv_mul) a
+  have hmul := RingSeminorm.apply_mul_eq_of_isUnit hA' hy
   have h₀ : ((y * ξ).coeff 0 : A) = (y.coeff 0 : A) * (ξ.coeff 0 : A) := by
     rw [mul_coeff_zero, Subalgebra.coe_mul]
   exact {
@@ -220,11 +216,7 @@ of `π`** on every interval ring. -/
 theorem IsDistinguished.mul_norm_le_intervalRing (hξ : ξ.IsDistinguished) (x : B) :
     c * ‖x‖ ≤ ‖toIntervalRing hpow hπ hc hr hs hA' ξ * x‖ := by
   -- `f` is invariant under multiplication by the unit `ξ₁` of `A'`
-  obtain ⟨u, hu⟩ := isDistinguished_iff.1 hξ
-  have hmul (a : A) : f ((ξ.coeff 1 : A) * a) = f a := by
-    rw [← hu]
-    exact RingSeminorm.apply_mul_eq_of_mul_eq_one (hA' _ u.val.property) (hA' _ u⁻¹.val.property)
-      (congrArg Subtype.val u.inv_mul) a
+  have hmul := RingSeminorm.apply_mul_eq_of_isUnit hA' (isDistinguished_iff.1 hξ)
   have h1 : f (ξ.coeff 1 : A) = f 1 := by rw [← hmul 1, mul_one]
   rcases hpow.map_one_eq_zero_or_one with h0 | h1'
   · -- then `f = 0` and `B_[r,s] = 0`
