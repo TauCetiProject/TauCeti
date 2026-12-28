@@ -31,6 +31,8 @@ allowed, so the result applies both to embeddings and to possibly singular proje
   for a real Gaussian measure.
 * `TauCeti.Probability.gaussianReal_map_linear_combination`: orthogonal combinations of two
   independent standard Gaussians remain standard Gaussian.
+* `TauCeti.Probability.map_toLp_pi_gaussianReal_zero`: the product of centred real Gaussians of
+  variance `v`, seen on Euclidean space, is the standard Gaussian scaled by `√v`.
 * `TauCeti.Probability.map_affine_multivariateGaussian`: the affine pushforward formula for a
   multivariate
   Gaussian measure.
@@ -51,6 +53,8 @@ allowed, so the result applies both to embeddings and to possibly singular proje
   `ProbabilityTheory.HasLaw.add_smul_multivariateGaussian`, and
   `ProbabilityTheory.HasLaw.comp_multivariateGaussian`: the corresponding affine, scalar-affine,
   and coordinate-reindexing laws for random vectors.
+* `ProbabilityTheory.iIndepFun.hasLaw_inner_multivariateGaussian`: linear functionals of independent
+  multivariate Gaussian vectors are jointly Gaussian with diagonal covariance.
 * `ProbabilityTheory.HasGaussianLaw.add_const`,
   `ProbabilityTheory.HasGaussianLaw.map_continuousAffineMap` and
   `ProbabilityTheory.HasGaussianLaw.map_affineMap`: translates and continuous (or
@@ -76,7 +80,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
-open scoped MatrixOrder RealInnerProductSpace NNReal
+open scoped Matrix MatrixOrder RealInnerProductSpace NNReal
 
 namespace TauCeti.Probability
 
@@ -125,6 +129,15 @@ theorem pi_gaussianReal_zero_eq_map_smul {ι : Type*} [Fintype ι] (v : ℝ≥0)
     ext _; rw [gaussianReal_map_const_mul]; simp [Real.sq_sqrt v.coe_nonneg]
   rw [hscale, ← Measure.pi_map_pi fun _ ↦ by fun_prop]
   rfl
+
+/-- The product of centred Gaussian laws of variance `v`, seen on Euclidean space, is the image of
+the standard Gaussian under scaling by `√v`. The formula includes `v = 0`. -/
+theorem map_toLp_pi_gaussianReal_zero {ι : Type*} [Fintype ι] (v : ℝ≥0) :
+    (Measure.pi fun _ : ι ↦ gaussianReal 0 v).map (WithLp.toLp 2) =
+      (stdGaussian (EuclideanSpace ℝ ι)).map (fun z ↦ √(v : ℝ) • z) := by
+  rw [pi_gaussianReal_zero_eq_map_smul, ← map_pi_eq_stdGaussian,
+    Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
+  simp only [Function.comp_def, WithLp.toLp_smul]
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
 
@@ -366,6 +379,26 @@ theorem HasLaw.comp_multivariateGaussian (hX : HasLaw X (multivariateGaussian m 
     HasLaw (fun ω ↦ WithLp.toLp 2 fun k ↦ X ω (f k))
       (multivariateGaussian (WithLp.toLp 2 fun k ↦ m (f k)) (S.submatrix f f)) P :=
   (HasLaw.mk (by fun_prop) (map_comp_multivariateGaussian m hS f)).comp hX
+
+/-- For independent multivariate Gaussian vectors `A i`, possibly of different dimensions, and fixed
+vectors `v i`, the random vector `(⟪v i, A i⟫)ᵢ` is Gaussian with mean `(⟪v i, m i⟫)ᵢ` and diagonal
+covariance with entries `v i ⬝ᵥ S i *ᵥ v i`. -/
+theorem iIndepFun.hasLaw_inner_multivariateGaussian {ι : κ → Type*} [∀ i, Fintype (ι i)]
+    [∀ i, DecidableEq (ι i)] {A : ∀ i, Ω → EuclideanSpace ℝ (ι i)}
+    {m : ∀ i, EuclideanSpace ℝ (ι i)} {S : ∀ i, Matrix (ι i) (ι i) ℝ} (hind : iIndepFun A P)
+    (hA : ∀ i, HasLaw (A i) (multivariateGaussian (m i) (S i)) P) (hS : ∀ i, (S i).PosSemidef)
+    (v : ∀ i, EuclideanSpace ℝ (ι i)) :
+    HasLaw (fun ω ↦ (WithLp.toLp 2 fun i ↦ ⟪v i, A i ω⟫ : EuclideanSpace ℝ κ))
+      (multivariateGaussian (WithLp.toLp 2 fun i ↦ ⟪v i, m i⟫)
+        (Matrix.diagonal fun i ↦ v i ⬝ᵥ S i *ᵥ v i)) P := by
+  have hq (i : κ) : 0 ≤ v i ⬝ᵥ S i *ᵥ v i := by
+    simpa using (hS i).dotProduct_mulVec_nonneg (v i)
+  have hdiag : (Matrix.diagonal fun i ↦ v i ⬝ᵥ S i *ᵥ v i) =
+      Matrix.diagonal fun i ↦ ((v i ⬝ᵥ S i *ᵥ v i).toNNReal : ℝ) := by
+    simp only [Real.coe_toNNReal _ (hq _)]
+  rw [hdiag, hasLaw_multivariateGaussian_diagonal_iff]
+  exact ⟨hind.comp (fun i x ↦ ⟪v i, x⟫) fun _ ↦ by fun_prop,
+    fun i ↦ (hA i).inner_multivariateGaussian (hS i) (v i)⟩
 
 section HasGaussianLaw
 

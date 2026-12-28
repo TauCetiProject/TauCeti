@@ -82,19 +82,12 @@ private theorem twistedPoint_coeff_conjugationAlgHom (F : WithConv (H →ₐ[R] 
     (h : H) (n : ℤ) :
     (twistedPoint l F).ofConv ((conjugationAlgHom l h).coeff n) =
       (F.ofConv ((conjugationAlgHom l h).coeff n)).toLaurent * LaurentPolynomial.T (-n) := by
-  -- The twisted point is generic conjugation of `F` followed by the substitution `T' ↦ T⁻¹`.
-  let ψ : LaurentPolynomial (LaurentPolynomial C) →ₐ[R] LaurentPolynomial C :=
-    (laurentEval (R := LaurentPolynomial C) (LaurentPolynomial.genericUnit C)⁻¹).restrictScalars R
-  have hψ : AlgHom.mapValue ψ (conjugate (LaurentPolynomial C) l (ofPolyPoint C F)) =
-      twistedPoint l F := by
-    rw [l.mapValue_laurentEval_conjugate (LaurentPolynomial.genericUnit C)⁻¹,
-      map_inv, inv_inv, ← genericPoint_eq_pointsHom, twistedPoint]
-  rw [← hψ, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
-    conjugate_ofConv_coeff_conjugationAlgHom, map_mul]
-  simp only [ψ, ofPolyPoint_apply, ofConv_toConv, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-    Polynomial.toLaurentAlg_apply, AlgHom.apply_laurentPolynomial_C,
-    Algebra.algebraMap_self, RingHom.id_apply, laurentEval_T,
-    inv_zpow', LaurentPolynomial.genericUnit_zpow_val]
+  -- The twisted point is the conjugate of `F` by the value of `l` at `T⁻¹`.
+  have h := l.ofConv_pointsHom_mul_mul_inv_coeff (LaurentPolynomial.genericUnit C)⁻¹
+    (ofPolyPoint C F) h n
+  rw [map_inv, inv_inv, ← genericPoint_eq_pointsHom, inv_zpow',
+    LaurentPolynomial.genericUnit_zpow_val] at h
+  simpa [twistedPoint, ofPolyPoint_apply] using h
 
 /-- If `F` reduces, along `φ`, to the extension over the affine line of the conjugation family of
 `g₀`, then the twisted point reduces to the constant point `g₀`. -/

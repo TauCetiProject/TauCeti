@@ -24,12 +24,14 @@ function vanishes on the mesh frontier. This gives conforming zero-boundary appr
 test functions, as needed for convergence of the Dirichlet Galerkin method.
 
 For `1 ≤ p < ∞` and `s ≤ k`, a function in `W^{s+1,p}(Ω)` with zero boundary values
-admits a degree-`k` Lagrange approximant with gradient error bounded by `C h^s |u|_{s+1,p}`,
-and for positive degree the same approximant has error at most `C h^{s+1} |u|_{s+1,p}` in `Lᵖ`.
+admits a degree-`k` Lagrange approximant with gradient error bounded by `C h^s |u|_{s+1,p}`.
 The constant depends only on the dimension, degree, exponent and shape bound. It works
 on every domain for meshes with connected stars satisfying that bound. For positive degree,
-Scott–Zhang interpolation preserves the boundary condition and summing the local
-estimates gives the global bounds. At degree zero the zero function suffices for the gradient.
+Scott–Zhang interpolation preserves the boundary condition and summing the local gradient
+estimates gives the global bound. At degree zero the zero function suffices. For positive degree
+the same approximant has error at most `C h^(s+1) |u|_{s+1,p}` in `Lᵖ`. In particular every function
+in `W₀^{1,p}(Ω)` has an approximant with error at most `C h ‖∇u‖` in `Lᵖ` and `C ‖∇u‖` in the
+gradient, which is the approximation property of coarse spaces in domain decomposition methods.
 
 ## References
 
@@ -227,13 +229,12 @@ theorem eventually_exists_lagrangeSubmoduleW1p0_norm_gradient_sub_lt {p : ℝ≥
     _ < ε / 2 + ε / 2 := add_lt_add ((W1p.norm_gradient_le _).trans_lt hclose) hvε
     _ = ε := by ring
 
-/-- **Zero-boundary Lagrange approximation.** In positive dimension, for `1 ≤ p < ∞`, positive
-degree `k` and shape bound `σ`, there is a constant `C ≥ 0` depending only on `d, k, p, σ`. It
-applies on every domain `Ω` to every simplicial mesh of `Ω` with connected stars and
-`h_K ≤ σ ρ_K` on each cell. For every `s ≤ k` and `w ∈ W^{s+1,p}(Ω)` with first-order part
-`u ∈ W₀^{1,p}(Ω)`, one zero-boundary Lagrange function `v` of degree `k` satisfies both
-`‖u - v‖_{Lᵖ} ≤ C h^{s+1} |w|_{s+1,p}` and `‖∇(u - v)‖_{Lᵖ} ≤ C h^s |w|_{s+1,p}`, where `h` is
-the mesh size. -/
+/-- In positive dimension, for `1 ≤ p < ∞`, positive degree `k` and shape bound `σ`, there is a
+constant `C ≥ 0` depending only on `d, k, p, σ`. It applies on every domain `Ω` to every simplicial
+mesh of `Ω` with connected stars and `h_K ≤ σ ρ_K` on each cell. For every `s ≤ k` and
+`w ∈ W^{s+1,p}(Ω)` with first-order part `u ∈ W₀^{1,p}(Ω)`, some zero-boundary Lagrange function `v`
+of degree `k` satisfies both `‖u - v‖_{Lᵖ} ≤ C h^(s+1) |w|_{s+1,p}` and
+`‖∇(u - v)‖_{Lᵖ} ≤ C h^s |w|_{s+1,p}`, where `h` is the mesh size. -/
 theorem exists_lagrangeSubmoduleW1p0_norm_value_sub_le_and_norm_gradient_sub_le {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp : p ≠ ∞) {k : ℕ} (hk : 0 < k) (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {Ω : Opens (EuclideanSpace ℝ (Fin d))} (M : SimplicialMesh d),
@@ -243,9 +244,9 @@ theorem exists_lagrangeSubmoduleW1p0_norm_value_sub_le_and_norm_gradient_sub_le 
         Wkp.firstOrder s w = (u : W1p volume Ω p) →
         ∃ v ∈ M.lagrangeSubmoduleW1p0 k Ω p,
           ‖W1p.value ((u : W1p volume Ω p) - (v : W1p volume Ω p))‖ ≤
-              C * M.meshSize ^ (s + 1) * Wkp.seminorm (s + 1) (s + 1) le_rfl w ∧
-            ‖W1p.gradient ((u : W1p volume Ω p) - (v : W1p volume Ω p))‖ ≤
-              C * M.meshSize ^ s * Wkp.seminorm (s + 1) (s + 1) le_rfl w := by
+            C * M.meshSize ^ (s + 1) * Wkp.seminorm (s + 1) (s + 1) le_rfl w ∧
+          ‖W1p.gradient ((u : W1p volume Ω p) - (v : W1p volume Ω p))‖ ≤
+            C * M.meshSize ^ s * Wkp.seminorm (s + 1) (s + 1) le_rfl w := by
   cases d with
   | zero => exact (NeZero.ne 0 rfl).elim
   | succ n =>
@@ -256,15 +257,37 @@ theorem exists_lagrangeSubmoduleW1p0_norm_value_sub_le_and_norm_gradient_sub_le 
     refine ⟨⟨I (u : W1p volume M.domainOpens p), hzero _ u.property⟩,
       M.mem_lagrangeSubmoduleW1p0_iff.mpr (hmem _), ?_⟩
     let e := Wkp.firstOrder s w - I (Wkp.firstOrder s w)
-    constructor
-    · simpa only [Subtype.coe_mk, e, hw] using
-        M.norm_le_mul_meshSize_pow_of_sum_le hp hC w (W1p.value e)
-          (fun i ↦ W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) e))
-          (fun i ↦ W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) e) (herr s hs w).1
-    · simpa only [Subtype.coe_mk, e, hw] using
-        M.norm_le_mul_meshSize_pow_of_sum_le hp hC w (W1p.gradient e)
-          (fun i ↦ W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) e))
-          (fun i ↦ W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) e) (herr s hs w).2
+    simpa only [Subtype.coe_mk, e, hw] using And.intro
+      (M.norm_le_mul_meshSize_pow_of_sum_le hp hC w (W1p.value e)
+        (fun i ↦ W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) e))
+        (fun i ↦ W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) e) (herr s hs w).1)
+      (M.norm_le_mul_meshSize_pow_of_sum_le hp hC w (W1p.gradient e)
+        (fun i ↦ W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) e))
+        (fun i ↦ W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) e) (herr s hs w).2)
+
+/-- **Approximation of `W₀^{1,p}` functions without extra smoothness.** In positive dimension, for
+`1 ≤ p < ∞`, positive degree `k` and shape bound `σ` there is `C ≥ 0` such that, on every simplicial
+mesh of `Ω` with connected stars and `h_K ≤ σ ρ_K` on each cell, every `u ∈ W₀^{1,p}(Ω)` has a
+zero-boundary Lagrange approximant `v` of degree `k` with `‖u - v‖_{Lᵖ} ≤ C h ‖∇u‖_{Lᵖ}` and
+`‖∇(u - v)‖_{Lᵖ} ≤ C ‖∇u‖_{Lᵖ}`. -/
+theorem exists_lagrangeSubmoduleW1p0_norm_value_sub_le_mul_norm_gradient {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hp : p ≠ ∞) {k : ℕ} (hk : 0 < k) (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {Ω : Opens (EuclideanSpace ℝ (Fin d))} (M : SimplicialMesh d),
+      M.domainOpens = Ω →
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
+      ∀ u : W1p0 volume Ω p, ∃ v ∈ M.lagrangeSubmoduleW1p0 k Ω p,
+        ‖W1p.value ((u : W1p volume Ω p) - (v : W1p volume Ω p))‖ ≤
+          C * M.meshSize * ‖W1p.gradient (u : W1p volume Ω p)‖ ∧
+        ‖W1p.gradient ((u : W1p volume Ω p) - (v : W1p volume Ω p))‖ ≤
+          C * ‖W1p.gradient (u : W1p volume Ω p)‖ := by
+  obtain ⟨C, hC, h⟩ :=
+    exists_lagrangeSubmoduleW1p0_norm_value_sub_le_and_norm_gradient_sub_le (d := d) hp hk σ
+  refine ⟨C, hC, fun {Ω} M hΩ hσ hM u ↦ ?_⟩
+  let w : Wkp volume Ω p 1 := (u : W1p volume Ω p)
+  have hw : Wkp.firstOrder 0 w = (u : W1p volume Ω p) := Wkp.firstOrder_zero w
+  obtain ⟨v, hv, h₀, h₁⟩ := h M hΩ hσ hM 0 k.zero_le w u hw
+  rw [Wkp.seminorm_one_apply 0 le_rfl w, hw] at h₀ h₁
+  exact ⟨v, hv, by simpa using h₀, by simpa using h₁⟩
 
 /-- In positive dimension, for `1 ≤ p < ∞`, degree `k` and shape bound `σ`, there is a
 constant `C ≥ 0` depending only on `d, k, p, σ`. It applies on every domain `Ω` to
@@ -290,11 +313,9 @@ theorem exists_lagrangeSubmoduleW1p0_norm_gradient_sub_le {p : ℝ≥0∞} [Fact
     simp only [Submodule.coe_zero, sub_zero, pow_zero, one_mul]
     rw [Wkp.seminorm_one_apply 0 le_rfl w, hw]
   | succ k =>
-    obtain ⟨C, hC, happ⟩ :=
-      exists_lagrangeSubmoduleW1p0_norm_value_sub_le_and_norm_gradient_sub_le
-        (d := d) hp k.succ_pos σ
-    refine ⟨C, hC, fun {Ω} M hΩ hσ hM s hs w u hw ↦ ?_⟩
-    obtain ⟨v, hv, -, hgrad⟩ := happ M hΩ hσ hM s hs w u hw
-    exact ⟨v, hv, hgrad⟩
+    obtain ⟨C, hC, h⟩ := exists_lagrangeSubmoduleW1p0_norm_value_sub_le_and_norm_gradient_sub_le
+      (d := d) hp k.succ_pos σ
+    exact ⟨C, hC, fun M hΩ hσ hM s hs w u hw ↦
+      (h M hΩ hσ hM s hs w u hw).imp fun _ hv ↦ ⟨hv.1, hv.2.2⟩⟩
 
 end TauCeti

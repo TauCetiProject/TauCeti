@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Complex
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Basic
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType.Vanishing
 
 /-!
 # The type components `∂*` and `∂bar*` of the codifferential
@@ -26,7 +27,8 @@ In real dimension `m = 2 n` the sign is `-1`, so these are Demailly's formulas `
 and `∂bar* = -⋆ ∂ ⋆`, with `⋆` the complex-linear star, of type `(n - q, n - p)` on forms of type
 `(p,q)` (Demailly, Chapter VI, (5.2)–(5.3)). On a Hermitian manifold they are the formal adjoints
 of `∂` and `∂bar`. This file does not integrate: it identifies both operators as type components
-of the codifferential, which is the formal adjoint of `d`.
+of the codifferential, which is the formal adjoint of `d`. The adjointness for `∂bar` is
+`TauCeti.SmoothAlmostComplexStructure.integral_inner_delBarSection`.
 
 When `J` is skew-adjoint for the metric at every point, as an orthogonal almost complex structure
 is, the Hodge star preserves the difference `p - q` of the types
@@ -43,6 +45,8 @@ complex manifold, where `d = ∂ + ∂bar`, the codifferential splits as `d* = �
 
 * `TauCeti.SmoothAlmostComplexStructure.delCodifferential J o hkl`: `∂* = ± ⋆ ∂bar ⋆`.
 * `TauCeti.SmoothAlmostComplexStructure.delBarCodifferential J o hkl`: `∂bar* = ± ⋆ ∂ ⋆`.
+* `TauCeti.SmoothAlmostComplexStructure.delBarHarmonicTypeForms J o hkl`: the `∂bar`-harmonic
+  forms of type `(p, q + 1)`, killed by `∂bar*` and `∂bar`.
 
 ## Main results
 
@@ -63,6 +67,10 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
   `⋆∂α = (-1) ^ (k + 1) ∂bar*⋆α`.
 * `mapCoeff_conj_delBarCodifferential`, `mapCoeff_conj_delCodifferential`: conjugation of the
   coefficients exchanges `∂*` and `∂bar*`.
+* `delBarCodifferential_eq_sum_typeProjection`, `delCodifferential_eq_sum_typeProjection`:
+  `∂bar*β = ∑ (d*(β^{p,q+1}))^{p,q}` and `∂*β = ∑ (d*(β^{p+1,q}))^{p,q}`, for `J` skew-adjoint.
+* `typeProjection_delBarCodifferential`, `typeProjection_delCodifferential`: `∂bar*` and `∂*`
+  intertwine the type projections.
 * `delBarCodifferential_delBarCodifferential_of_nijenhuis_eq_zero`,
   `delCodifferential_delCodifferential_of_nijenhuis_eq_zero`: `∂bar* ∂bar* = 0` and `∂* ∂* = 0`
   on a complex manifold.
@@ -310,5 +318,150 @@ theorem delCodifferential (o : Manifold.Orientation I M (Fin (2 * n)))
     J.isOfType_typeProjection (by have := hβ.add_eq; omega) _
 
 end SmoothForm.IsOfType
+
+/-! ### `∂*` and `∂bar*` as sums of type components of the codifferential -/
+
+namespace SmoothAlmostComplexStructure
+
+variable {n : ℕ} (J : SmoothAlmostComplexStructure I M)
+
+/-- **`∂bar*` as a sum of type components of the codifferential.** In real dimension `2 n` and for a
+smooth almost complex structure `J` that is skew-adjoint for the metric at every point,
+`∂bar*β = ∑ (d*(β^{p,q+1}))^{p,q}` over the types `(p,q)` with `p + q = k`. No integrability of
+`J` is needed. Together with the fibrewise self-adjointness of the type projections, this gives
+the formal adjointness `TauCeti.SmoothAlmostComplexStructure.integral_inner_delBarSection`. -/
+theorem delBarCodifferential_eq_sum_typeProjection (o : Manifold.Orientation I M (Fin (2 * n)))
+    (hkl : k + 1 + l = 2 * n) (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫)
+    (β : SmoothForm I M ℂ (k + 1)) :
+    J.delBarCodifferential o hkl β = ∑ pq ∈ Finset.antidiagonal k,
+      J.typeProjection pq.1 pq.2
+        (complexCodifferential o hkl (J.typeProjection pq.1 (pq.2 + 1) β)) := by
+  have hn : Module.finrank ℝ E = 2 * n := by simpa using o.card_eq.symm
+  refine (J.map_eq_of_forall_isOfType (f := J.delBarCodifferential o hkl)
+    (g := ∑ pq ∈ Finset.antidiagonal k, J.typeProjection pq.1 pq.2 ∘ₗ
+      complexCodifferential o hkl ∘ₗ J.typeProjection pq.1 (pq.2 + 1)) ?_ β).trans
+    (by simp [LinearMap.sum_apply])
+  intro p q hpq ψ hψ
+  -- Beyond the complex dimension there is nothing to prove.
+  by_cases hp : n < p
+  · simp [hψ.eq_zero_of_finrank_lt_two_mul_left (by omega)]
+  by_cases hq : n < q
+  · simp [hψ.eq_zero_of_finrank_lt_two_mul_right (by omega)]
+  simp only [LinearMap.sum_apply, LinearMap.comp_apply]
+  cases q with
+  | zero =>
+    -- `⋆ψ` has type `(n, n - p)`, so `∂⋆ψ` has type `(n + 1, n - p)` and vanishes.
+    have h₀ := (hψ.complexHodgeStar o hkl hJ (by omega) (Nat.zero_le n)).del
+      |>.eq_zero_of_finrank_lt_two_mul_left (by omega)
+    rw [delBarCodifferential_apply J o hkl (by omega), h₀, map_zero, smul_zero]
+    refine (Finset.sum_eq_zero fun pq _ ↦ ?_).symm
+    rw [hψ.typeProjection_of_ne (by simp), map_zero, map_zero]
+  | succ q =>
+    rw [Finset.sum_eq_single (p, q)]
+    · rw [hψ.typeProjection_self,
+        hψ.typeProjection_complexCodifferential_eq_delBarCodifferential o hkl hJ (by omega)
+          (by omega)]
+    · intro pq _ hne
+      rw [hψ.typeProjection_of_ne (by simpa [Prod.ext_iff] using hne), map_zero, map_zero]
+    · exact fun h ↦ absurd (Finset.mem_antidiagonal.2 (by omega)) h
+
+/-- **`∂*` as a sum of type components of the codifferential.** In real dimension `2 n` and for a
+smooth almost complex structure `J` that is skew-adjoint for the metric at every point,
+`∂*β = ∑ (d*(β^{p+1,q}))^{p,q}` over the types `(p,q)` with `p + q = k`. No integrability of `J`
+is needed. -/
+theorem delCodifferential_eq_sum_typeProjection (o : Manifold.Orientation I M (Fin (2 * n)))
+    (hkl : k + 1 + l = 2 * n) (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫)
+    (β : SmoothForm I M ℂ (k + 1)) :
+    J.delCodifferential o hkl β = ∑ pq ∈ Finset.antidiagonal k,
+      J.typeProjection pq.1 pq.2
+        (complexCodifferential o hkl (J.typeProjection (pq.1 + 1) pq.2 β)) := by
+  -- Conjugate the formula for `∂bar*`: conjugation exchanges the types `(p,q)` and `(q,p)`.
+  have hconj (c z : ℂ) : (Complex.conjCLE : ℂ →L[ℝ] ℂ) (c • z) =
+      (starRingEnd ℂ) c • (Complex.conjCLE : ℂ →L[ℝ] ℂ) z := by simp
+  rw [← mapCoeff_conj_mapCoeff_conj (J.delCodifferential o hkl β), mapCoeff_conj_delCodifferential,
+    J.delBarCodifferential_eq_sum_typeProjection o hkl hJ]
+  simp only [map_sum, J.mapCoeff_typeProjection_of_map_smul_conj hconj,
+    mapCoeff_conj_complexCodifferential, mapCoeff_conj_mapCoeff_conj]
+  exact Finset.Nat.sum_antidiagonal_swap (f := fun pq ↦ J.typeProjection pq.1 pq.2
+    (complexCodifferential o hkl (J.typeProjection (pq.1 + 1) pq.2 β)))
+
+/-- **`∂bar*` intertwines the type projections**: the type-`(p,q)` component of `∂bar*β` is
+`∂bar*` of the type-`(p, q + 1)` component of `β`, in real dimension `2 n` and for a smooth almost
+complex structure `J` that is skew-adjoint for the metric at every point. -/
+theorem typeProjection_delBarCodifferential (o : Manifold.Orientation I M (Fin (2 * n)))
+    (hkl : k + 1 + l = 2 * n) (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫)
+    (p q : ℕ) (β : SmoothForm I M ℂ (k + 1)) :
+    J.typeProjection p q (J.delBarCodifferential o hkl β) =
+      J.delBarCodifferential o hkl (J.typeProjection p (q + 1) β) := by
+  by_cases hpq : p + q = k
+  · rw [J.delBarCodifferential_eq_sum_typeProjection o hkl hJ,
+      J.delBarCodifferential_eq_sum_typeProjection o hkl hJ, map_sum]
+    refine Finset.sum_congr rfl fun ab _ ↦ ?_
+    by_cases hab : (p, q) = ab
+    · subst hab
+      simp
+    · have h' : ¬ (ab.1 = p ∧ ab.2 = q) := fun h ↦ hab (Prod.ext h.1.symm h.2.symm)
+      simp [hab, h']
+  · rw [J.typeProjection_eq_zero hpq, J.typeProjection_eq_zero (by omega)]
+    simp
+
+/-- **`∂*` intertwines the type projections**: the type-`(p,q)` component of `∂*β` is `∂*` of the
+type-`(p + 1, q)` component of `β`, in real dimension `2 n` and for a smooth almost complex
+structure `J` that is skew-adjoint for the metric at every point. -/
+theorem typeProjection_delCodifferential (o : Manifold.Orientation I M (Fin (2 * n)))
+    (hkl : k + 1 + l = 2 * n) (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫)
+    (p q : ℕ) (β : SmoothForm I M ℂ (k + 1)) :
+    J.typeProjection p q (J.delCodifferential o hkl β) =
+      J.delCodifferential o hkl (J.typeProjection (p + 1) q β) := by
+  -- Conjugate the statement for `∂bar*`: conjugation exchanges the types `(p,q)` and `(q,p)`.
+  have hconj (c z : ℂ) : (Complex.conjCLE : ℂ →L[ℝ] ℂ) (c • z) =
+      (starRingEnd ℂ) c • (Complex.conjCLE : ℂ →L[ℝ] ℂ) z := by simp
+  rw [← mapCoeff_conj_mapCoeff_conj (J.typeProjection p q _),
+    J.mapCoeff_typeProjection_of_map_smul_conj hconj, mapCoeff_conj_delCodifferential,
+    J.typeProjection_delBarCodifferential o hkl hJ,
+    ← J.mapCoeff_typeProjection_of_map_smul_conj hconj, ← mapCoeff_conj_delCodifferential,
+    mapCoeff_conj_mapCoeff_conj]
+
+/-! ### Harmonic forms of each type -/
+
+section Bidegree
+
+variable {p q : ℕ}
+
+/-- The **`∂bar`-harmonic forms of type `(p, q + 1)`**: the complex-valued smooth forms of type
+`(p, q + 1)` killed by `∂bar*` and `∂bar`. -/
+def delBarHarmonicTypeForms (o : Manifold.Orientation I M (Fin m)) (hkl : p + q + 1 + l = m) :
+    Submodule ℂ (J.typeForms (F := ℂ) p (q + 1)) :=
+  LinearMap.ker (J.delBarCodifferential o hkl ∘ₗ (J.typeForms (F := ℂ) p (q + 1)).subtype) ⊓
+    LinearMap.ker (J.delBarType p (q + 1))
+
+/-- The `∂bar`-harmonic forms of type `(p, q + 1)` are the intersection of the kernels of `∂bar*`
+and of `∂bar` on the forms of type `(p, q + 1)`. -/
+theorem delBarHarmonicTypeForms_def (o : Manifold.Orientation I M (Fin m))
+    (hkl : p + q + 1 + l = m) :
+    J.delBarHarmonicTypeForms o hkl =
+      LinearMap.ker (J.delBarCodifferential o hkl ∘ₗ (J.typeForms (F := ℂ) p (q + 1)).subtype) ⊓
+        LinearMap.ker (J.delBarType p (q + 1)) :=
+  (rfl)
+
+/-- A form of type `(p, q + 1)` is harmonic exactly when `∂bar*` and `∂bar` kill it. -/
+@[simp]
+theorem mem_delBarHarmonicTypeForms (o : Manifold.Orientation I M (Fin m)) (hkl : p + q + 1 + l = m)
+    (β : J.typeForms (F := ℂ) p (q + 1)) :
+    β ∈ J.delBarHarmonicTypeForms o hkl ↔
+      J.delBarCodifferential o hkl β = 0 ∧ J.delBar (β : SmoothForm I M ℂ (p + (q + 1))) = 0 := by
+  rw [delBarHarmonicTypeForms_def, Submodule.mem_inf, LinearMap.mem_ker, LinearMap.mem_ker,
+    ← Submodule.coe_eq_zero (x := J.delBarType p (q + 1) β), coe_delBarType, LinearMap.comp_apply,
+    Submodule.subtype_apply]
+
+/-- Harmonic forms of type `(p, q + 1)` are `∂bar`-closed. -/
+theorem delBarHarmonicTypeForms_le_ker (o : Manifold.Orientation I M (Fin m))
+    (hkl : p + q + 1 + l = m) :
+    J.delBarHarmonicTypeForms o hkl ≤ LinearMap.ker (J.delBarType p (q + 1)) :=
+  (J.delBarHarmonicTypeForms_def o hkl).trans_le inf_le_right
+
+end Bidegree
+
+end SmoothAlmostComplexStructure
 
 end TauCeti

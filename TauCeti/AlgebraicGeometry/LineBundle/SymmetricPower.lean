@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.SymmetricPower.TensorPow
 public import TauCeti.AlgebraicGeometry.LineBundle.Power
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
 import TauCeti.AlgebraicGeometry.VectorBundle.SymmetricPower.Basic
 
@@ -41,7 +42,9 @@ relative `Proj` recovers a polarised scheme (SGA 1, Exposé VIII, §7).
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.isIso_tensorPowToSymmetricPower`: for an invertible sheaf `M`, the
-  multiplication `M^{⊗n} ⟶ Symⁿ M` is an isomorphism.
+  multiplication `M^{⊗n} ⟶ Symⁿ M` is an isomorphism, and so is its version
+  `TauCeti.AlgebraicGeometry.isIso_tensorPowToGradedSymmetricAlgebra` with values in the
+  degree-`n` component of the graded symmetric algebra.
 * `TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible_symmetricPower`: symmetric powers of an
   invertible sheaf are invertible.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.symmetricPower`: symmetric powers as endofunctors of
@@ -90,6 +93,17 @@ instance isIso_tensorPowToSymmetricPower (M : X.Modules) [SheafOfModules.isInver
     (InvertibleSheaf.objTensorPow ⟨M, ‹_›⟩ n).property _
     (SheafOfModules.tensorPowToSymmetricPower (R := X.sheaf) M n)
     (SheafOfModules.epi_tensorPowToSymmetricPower M n)
+
+/-- For a quasicoherent sheaf `F` whose underlying module is invertible, the multiplication
+`F^{⊗n} ⟶ Symⁿ F` into the degree-`n` component of the graded symmetric algebra is an
+isomorphism. -/
+instance isIso_tensorPowToGradedSymmetricAlgebra (F : QuasicoherentSheaf X)
+    [SheafOfModules.isInvertible X F.obj] (n : ℕ) :
+    IsIso (tensorPowToGradedSymmetricAlgebra F n) := by
+  -- The factors live in the sheaf category, so supply their isomorphism instances explicitly.
+  have h {A B : X.Modules} (p : A = B) : IsIso (eqToHom p) := (eqToIso p).isIso_hom
+  rw [tensorPowToGradedSymmetricAlgebra_def]
+  exact IsIso.comp_isIso' (isIso_tensorPowToSymmetricPower F.obj n) (h _)
 
 namespace InvertibleSheaf
 

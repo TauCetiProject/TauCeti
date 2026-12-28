@@ -73,6 +73,7 @@ then `x = 0`.
 * `TauCeti.padicComplexTateTwistContinuousRep`: the twist on the fixed carrier `ℂ_p`.
 * `TauCeti.padicComplexTateTwist`: the associated bundled Banach representation.
 * `PadicComplex.twist i σ`: the scalar `χ(σ) ^ i ∈ ℂ_p` by which `σ` is twisted in `ℂ_p(i)`.
+* `PadicComplex.tateCharacter K`: the weight-one character with values in `ℂ_[p]ˣ`.
 * `PadicComplex.twistSpace j m`: the `PadicAlgCl p`-subspace of elements `c : ℂ_[p]` satisfying
   `j g • c = χ(j g) ^ m · c` near `1`, together with `PadicComplex.twistSpaceEquivOfMem`.
 
@@ -451,6 +452,31 @@ theorem twist_inv (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) : twist i σ�
 theorem twist_algEquiv_one {K : Type*} [Field K] [Algebra K (PadicAlgCl p)] (i : ℤ) :
     twist i (1 : PadicAlgCl p ≃ₐ[K] PadicAlgCl p).toRingEquiv = 1 :=
   twist_one i
+
+section TateCharacter
+
+variable (K : Type*) [Field K] [Algebra K (PadicAlgCl p)]
+
+/-- The cyclotomic character with values in the units of `ℂ_[p]`. -/
+noncomputable def tateCharacter : (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →* ℂ_[p]ˣ :=
+  MonoidHom.toHomUnits {
+    toFun := fun g => twist 1 g.toRingEquiv
+    map_one' := twist_algEquiv_one 1
+    map_mul' := twist_algEquiv_mul 1 }
+
+/-- The Tate character acts by the weight-one Tate scalar. -/
+@[simp] theorem tateCharacter_apply (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    (tateCharacter K g : ℂ_[p]) = twist 1 g.toRingEquiv := by
+  simp only [tateCharacter, MonoidHom.coe_toHomUnits, MonoidHom.coe_mk, OneHom.coe_mk]
+
+variable [Algebra ℚ_[p] K] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
+
+/-- The Tate character takes values fixed by the Galois action. -/
+theorem smul_tateCharacter (g h : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    g • (tateCharacter K h : ℂ_[p]) = (tateCharacter K h : ℂ_[p]) := by
+  rw [tateCharacter_apply, smul_twist]
+
+end TateCharacter
 
 /-- `twist_inv` for algebra automorphisms over a subfield `K`. -/
 @[simp]

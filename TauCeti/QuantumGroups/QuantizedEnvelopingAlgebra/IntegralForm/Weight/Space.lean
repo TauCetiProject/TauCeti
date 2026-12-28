@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.SpecializedGrading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Character
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
 
 /-!
 # Vectors of weight `μ` in modules over the specialized integral form
@@ -28,8 +28,12 @@ This fails for the conditions on the `K_y` alone, which do not depend on `μ` if
   independent, over every `R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.smul_mem_toralWeightSpace`: an element of `U_R` of degree `ν`
   maps weight `μ` to weight `μ + ν`.
+* `specializedDividedE_smul_mem_toralWeightSpace`, `specializedDividedF_smul_mem_toralWeightSpace`
+  (same namespace): `Eᵢ^(n)` and `Fᵢ^(n)` shift the weight by `nαᵢ` and `-nαᵢ`.
 * `one_tmul_smul_of_mem_toralWeightSpace` (same namespace): toral elements act on vectors of weight
   `μ` by their values at the character `e_y ↦ v^⟨μ, y⟩`.
+* `specializedToralBinomialPow_smul_of_mem_toralWeightSpace` (same namespace): the value of
+  `[K_(d y); c choose n]`, in the parameter `v^d` with `d > 0`, on a vector of weight `μ`.
 * `specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace` (same namespace): the value of
   `[Kᵢ; 0 choose n]` on a vector of weight `μ`.
 
@@ -193,6 +197,21 @@ theorem smul_mem_toralWeightSpace {u : IntegralFormBaseChange D R} {ν : X}
     ((LinearMap.toSpanSingleton (IntegralFormBaseChange D R) M m).restrictScalars R))).2
       (fun _ _ hc hx => by subst hc; exact one_tmul_smul_mem_toralWeightSpace hx hm) hu
 
+/-- `Eᵢ^(n)` maps vectors of weight `μ` to vectors of weight `μ + nαᵢ`. -/
+theorem specializedDividedE_smul_mem_toralWeightSpace {μ : X} {m : M}
+    (hm : m ∈ toralWeightSpace D R M μ) (i : ι) (n : ℕ) :
+    specializedDividedE D R i n • m ∈ toralWeightSpace D R M (μ + n • D.root i) := by
+  classical
+  exact smul_mem_toralWeightSpace (specializedDividedE_mem_specializedGrading i n) hm
+
+/-- `Fᵢ^(n)` maps vectors of weight `μ` to vectors of weight `μ - nαᵢ`. -/
+theorem specializedDividedF_smul_mem_toralWeightSpace {μ : X} {m : M}
+    (hm : m ∈ toralWeightSpace D R M μ) (i : ι) (n : ℕ) :
+    specializedDividedF D R i n • m ∈ toralWeightSpace D R M (μ - n • D.root i) := by
+  classical
+  rw [sub_eq_add_neg]
+  exact smul_mem_toralWeightSpace (specializedDividedF_mem_specializedGrading i n) hm
+
 /-- A toral element of `U_A` acts on vectors of weight `μ` by its value at the character
 `e_y ↦ v^⟨μ, y⟩`: if `t ∈ U_A` is the image of `x` in the integral toral subalgebra under
 `e_y ↦ K_y`, then `1 ⊗ t` acts by the value of `AddMonoidHom.integralToralCharacter` at `x`. -/
@@ -241,20 +260,27 @@ theorem one_tmul_smul_of_mem_toralWeightSpace {μ : X} {m : M} (hm : m ∈ toral
   obtain rfl : t' = t := Subtype.ext (ht'.trans ht.symm)
   exact h
 
+/-- For `d > 0`, the toral binomial `[K_(d y); c choose n]` in the parameter `v^d` acts on vectors
+of weight `μ` by `[⟨μ, y⟩ + c choose n]` in `v^d`. For `d = 0` and `n > 0` the toral binomial is
+`0`, since `v^0 = 1` makes its denominator vanish. -/
+theorem specializedToralBinomialPow_smul_of_mem_toralWeightSpace {μ : X} {m : M}
+    (hm : m ∈ toralWeightSpace D R M μ) {d : ℕ} (hd : 0 < d) (y : Y) (c : ℤ) (n : ℕ) :
+    specializedToralBinomialPow D R d y c n • m =
+      algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d)
+        (signedLaurentQuantumBinomial (D.pairing μ y + c) n)) • m := by
+  rw [← specializedTorusHom_toralBinomial_pow, specializedTorusHom_apply,
+    one_tmul_smul_of_mem_toralWeightSpace hm _ rfl,
+    AddMonoidHom.integralToralCharacter_toralBinomial_pow _ hd, LinearMap.toAddMonoidHom_coe]
+
 /-- `[Kᵢ; 0 choose n]` acts on vectors of weight `μ` by `[⟨μ, hᵢ⟩ choose n]` in `vᵢ`. -/
 theorem specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace {μ : X} {m : M}
     (hm : m ∈ toralWeightSpace D R M μ) (i : ι) (n : ℕ) :
     specializedSimpleToralBinomial D R i n • m =
       algebraMap ℤ[T;T⁻¹] R (laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit)
         (signedLaurentQuantumBinomial (D.pairing μ (D.coroot i)) n)) • m := by
-  have hu : genericUnit ℤ ^ D.symmetrizer i = (isUnit_T (R := ℤ) (D.symmetrizer i)).unit :=
-    Units.ext (by simp [T_pow])
-  rw [← specializedToralBinomialPow_symmetrizer_coroot, specializedToralBinomialPow_def,
-    one_tmul_smul_of_mem_toralWeightSpace hm
-      ⟨_, groupAlgebraEval_toralBinomialPolynomial_pow_mem_integralToralSubalgebra
-        (isGenericQuantumParameter_laurentParameter K₀) (D.symmetrizer i) (D.coroot i) 0 n⟩
-      ((toralBinomial_def ..).trans (torusAlgHom_groupAlgebraEval ..).symm),
-    AddMonoidHom.integralToralCharacter_toralBinomial_pow _ (D.symmetrizer_pos i), add_zero, hu,
-    LinearMap.toAddMonoidHom_coe]
+  have h : genericUnit ℤ ^ D.symmetrizer i = (isUnit_T (R := ℤ) (D.symmetrizer i)).unit :=
+    Units.ext (by simp [genericUnit_val, T_pow])
+  rw [← specializedToralBinomialPow_symmetrizer_coroot,
+    specializedToralBinomialPow_smul_of_mem_toralWeightSpace hm (D.symmetrizer_pos i), add_zero, h]
 
 end TauCeti.QuantizedEnvelopingAlgebra

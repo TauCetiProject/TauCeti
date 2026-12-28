@@ -309,9 +309,7 @@ theorem fractionalIntegral_fractionalIntegral_ae {μ ν T : ℝ} (hμ : 0 < μ) 
     filter_upwards [ae_restrict_of_ae (hF.ae_convolution_exists (ContinuousLinearMap.mul ℝ ℝ) hK),
       ae_restrict_mem measurableSet_Ioc] with x hx hxT
     exact fractionalIntegral_fractionalIntegral_of_convolutionExistsAt hμ hν hf hxT hx
-  · -- in an incomplete space every Bochner integral, hence every fractional integral, is `0`
-    exact ae_of_all _ fun x ↦ by
-      simp [fractionalIntegral_def, intervalIntegral, integral_of_not_completeSpace hE]
+  · exact ae_of_all _ fun x ↦ by simp [fractionalIntegral_of_not_completeSpace hE]
 
 /-- **Semigroup law of the Riemann–Liouville integral at every point**: for `μ, ν > 0` and `f`
 integrable on `(0, T]`, `I^μ I^ν f(x) = I^(μ + ν) f(x)` at every `x ∈ (0, T]` when `μ + ν ≥ 1`
@@ -322,8 +320,7 @@ theorem fractionalIntegral_fractionalIntegral {μ ν T : ℝ} (hμ : 0 < μ) (h�
     fractionalIntegral μ (fractionalIntegral ν f) x = fractionalIntegral (μ + ν) f x := by
   by_cases hE : CompleteSpace E
   swap
-  · -- in an incomplete space every Bochner integral, hence every fractional integral, is `0`
-    simp [fractionalIntegral_def, intervalIntegral, integral_of_not_completeSpace hE]
+  · simp [fractionalIntegral_of_not_completeSpace hE]
   refine fractionalIntegral_fractionalIntegral_of_convolutionExistsAt hμ hν hf hx ?_
   set F := (Ioc 0 T).indicator f
   have hF : Integrable F := (integrable_indicator_iff measurableSet_Ioc).2 hf
