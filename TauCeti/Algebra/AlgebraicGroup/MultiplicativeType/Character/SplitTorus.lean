@@ -51,6 +51,15 @@ universe u
 
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
+/-- For an injective homomorphism `e` on the quotient of `X` by its torsion subgroup and `n ≠ 0`, the
+`n`-th power of the image of `x` is trivial exactly when `x` has finite order. -/
+private theorem map_mk_torsion_pow_eq_one_iff {X Y : Type*} [CommGroup X] [Group Y]
+    {e : X ⧸ CommGroup.torsion X →* Y} (he : Function.Injective e) {n : ℕ} (hn : n ≠ 0) (x : X) :
+    e (QuotientGroup.mk' _ x) ^ n = 1 ↔ IsOfFinOrder x := by
+  rw [← map_pow, map_eq_one_iff e he, pow_eq_one_iff_left hn, QuotientGroup.mk'_apply,
+    QuotientGroup.eq_one_iff]
+  exact CommGroup.mem_torsion _
+
 /-- **The rational characters of a group of multiplicative type are detected, up to finite order, by
 a homomorphism from a split torus.** In coordinates, `ν : H → T` is the homomorphism `Spec T → M`
 from a split torus to `M = Spec H`, and a rational character of `M` pulls back to the trivial
@@ -108,8 +117,6 @@ theorem exists_splitTorus_hom (hH : multiplicativeTypeCommHopfAlgProperty k H) :
     refine groupLikeBaseChange_injective (K := AlgebraicClosure k) ?_
     rw [← CommHopfAlgCat.geometricCharacterMap_groupLikeBaseChange, hν, hf_apply, hN', map_pow,
       map_pow]
-  rw [key, ← map_pow, map_eq_one_iff e he,
-    pow_eq_one_iff_left Fintype.card_ne_zero, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-  exact CommGroup.mem_torsion _
+  rw [key, map_mk_torsion_pow_eq_one_iff he Fintype.card_ne_zero]
 
 end TauCeti.multiplicativeTypeCommHopfAlgProperty
