@@ -6,7 +6,6 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Sum
-public import TauCeti.AlgebraicGeometry.Hilbert.Curve.RelativeDivisor
 import TauCeti.AlgebraicGeometry.BaseChangeSection
 import TauCeti.AlgebraicGeometry.CartierDivisor.IdealSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
@@ -90,7 +89,7 @@ private theorem exists_relative_divisor_of_effective_cartier [IsIntegral (pullba
     exact_mod_cast (hEI ▸ h.symm)
   refine ⟨⟨E, hE⟩, ?_⟩
   rw [abelMapOfDegreeToPicardDegreeFppf_app_val, abelMap_app_apply,
-    relativePicardToFppfSheafOfMul_app_mk]
+    relativePicardToFppfSheafOfMul_app_mk, divisorBundleClass_def]
   have hclass' := congrArg (·⁻¹) (LineBundleClass.mk_toInvertibleSheaf_congr
     ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp E.property).isEffectiveCartier
     hI hEI)
@@ -114,7 +113,7 @@ theorem mem_range_abelMapOfDegreeToPicardDegreeFppf_app_iff {d : ℕ}
     have hE := ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
       E.val.property).isEffectiveCartier
     rw [abelMapOfDegreeToPicardDegreeFppf_app_val, abelMap_app_apply,
-      relativePicardToFppfSheafOfMul_app_mk] at hL
+      relativePicardToFppfSheafOfMul_app_mk, divisorBundleClass_def] at hL
     -- Line bundles on `Spec K` are trivial, so the quotient by `Pic(Spec K)` is injective.
     obtain ⟨c, hc⟩ := QuotientGroup.eq.mp ((relativePicardAddPresheafMk_eq_iff f _ _ _).mp
       (relativePicardToFppfSheaf_app_injective f g hL))
@@ -190,11 +189,8 @@ theorem abelJacobiMapOfDegreeToPicZeroFppf_app_surjective
     (baseChangeSection f x₀ hx₀ (Over.mk g))
     (baseChangeSection_fst f x₀ hx₀ (Over.mk g))).surjective
   let T := op (Over.mk g)
-  let B : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj T :=
-    ⟨_, graphDivisor_basePoint_pow_mem_relativeEffectiveCartierDegreeSubfunctor_obj f hx₀ d T⟩
-  let b := (abelMapOfDegreeToPicardDegreeFppf f d).app T (ULift.up B)
   intro σ
-  let a := relativePicardDegreeTranslateEquiv f 0 d (zero_add _) b
+  let a := relativePicardDegreeTranslateEquiv f 0 d (zero_add _) (basePointClass f hx₀ d T)
     ((relativePicardDegreeZeroFppfSheafIso f).hom.app T σ)
   obtain ⟨⟨D⟩, hD⟩ :=
     abelMapOfDegreeToPicardDegreeFppf_app_surjective_of_sheafification f g
@@ -296,21 +292,19 @@ section FieldBase
 variable (k : Type u) [Field k] {C : Scheme.{u}} [C.Over (Spec (.of k))]
   [IsProper (C ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (C ↘ Spec (.of k))]
   [GeometricallyConnected (C ↘ Spec (.of k))]
-  {d : ℕ} {P : Over (Spec (.of k))}
+  {d : ℕ} {D P : Over (Spec (.of k))}
+  (rD : (relativeEffectiveCartierDegreeSubfunctor (C ↘ Spec (.of k)) d).toFunctor.RepresentableBy
+    D)
 
 /-- Over a field, the represented Abel morphism is surjective in degrees at least the genus
 of the curve. -/
 theorem abelMorphismOfDegree_surjective_of_field
     (rP : (relativePicardDegreeFppfSubfunctor (C ↘ Spec (.of k)) d).toFunctor.RepresentableBy P)
     (hd : finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial C).obj 1) ≤ d) :
-    Surjective (abelMorphismOfDegree (C ↘ Spec (.of k))
-      (relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert (C ↘ Spec (.of k)) d)
-      rP).left := by
+    Surjective (abelMorphismOfDegree (C ↘ Spec (.of k)) rD rP).left := by
   have := QuasiCompact.compactSpace_of_compactSpace (C ↘ Spec (.of k))
   have := quasiSeparatedSpace_of_quasiSeparated (C ↘ Spec (.of k))
-  exact abelMorphismOfDegree_surjective _
-    (relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert _ d) rP
-    fun K _ _ g ↦
+  exact abelMorphismOfDegree_surjective _ rD rP fun K _ _ g ↦
     (finrank_cohomology_trivial_pullback k K g 1).le.trans hd
 
 /-- Over a field, the represented normalized Abel–Jacobi morphism is surjective in degrees
@@ -320,13 +314,10 @@ theorem abelJacobiMorphismOfDegree_surjective_of_field
     (rP : ((relativePicardDegreeZeroFppfSheaf (C ↘ Spec (.of k))).obj ⋙
       forget AddCommGrpCat).RepresentableBy P)
     (hd : finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial C).obj 1) ≤ d) :
-    Surjective (abelJacobiMorphismOfDegree (C ↘ Spec (.of k)) hx₀ rP
-      (relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert
-        (C ↘ Spec (.of k)) d)).left := by
+    Surjective (abelJacobiMorphismOfDegree (C ↘ Spec (.of k)) hx₀ rP rD).left := by
   have := QuasiCompact.compactSpace_of_compactSpace (C ↘ Spec (.of k))
   have := quasiSeparatedSpace_of_quasiSeparated (C ↘ Spec (.of k))
-  exact abelJacobiMorphismOfDegree_surjective _
-    (relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert _ d) hx₀ rP fun K _ _ g ↦
+  exact abelJacobiMorphismOfDegree_surjective _ rD hx₀ rP fun K _ _ g ↦
     (finrank_cohomology_trivial_pullback k K g 1).le.trans hd
 
 /-- The represented ordered Abel–Jacobi morphism of a pointed smooth proper geometrically

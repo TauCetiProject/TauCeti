@@ -227,8 +227,8 @@ theorem natCard_orbitQuotient_eq_ncard_morseTrajectorySlice {p q : M} :
     exact (Nat.card_congr (Equiv.ofBijective (Quotient.mk (Flow.connectingOrbitSetoid hX.flow p p))
       ⟨fun a b _ ↦ Subsingleton.elim a b, Quotient.mk_surjective⟩).symm)
   by_cases hlt : f q < f p
-  · obtain ⟨e, -⟩ := hX.exists_orbitQuotient_homeomorph_levelSlice hpq
-      (c := (f p + f q) / 2) ⟨by linarith, by linarith⟩
+  · obtain ⟨e, -⟩ := hX.exists_orbitQuotient_homeomorph_levelSlice
+      (a := p) (b := q) (c := (f p + f q) / 2) ⟨by linarith, by linarith⟩
     exact (Nat.card_congr e.toEquiv).trans (Nat.card_coe_set_eq _)
   · -- Without a drop in value there are no trajectories at all.
     have hC : hX.flow.unstableSet p ∩ hX.flow.stableSet q = ∅ :=
@@ -256,27 +256,27 @@ theorem bijOn_levelPoint_morseTrajectorySlice_source {α : Type*} (Q : M → Pro
   refine ⟨?_, ?_, ?_⟩
   · rintro ⟨a, z, y⟩ ⟨hpa, hQ, hz, hy⟩
     rw [mem_morseTrajectorySlice] at hz
-    obtain ⟨hpa', hac⟩ :=
+    obtain ⟨-, hac⟩ :=
       hX.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap hpa ⟨hz.1, hz.2.1⟩
-    obtain ⟨hmem, hzc⟩ := hX.mapsTo_levelPoint hpa' hac hc ⟨hz.1, hz.2.1⟩
+    obtain ⟨hmem, hzc⟩ := hX.mapsTo_levelPoint hac hc ⟨hz.1, hz.2.1⟩
     exact ⟨a, hpa, hQ, hmem, hzc, hy⟩
   · rintro ⟨a, z, y⟩ ⟨hpa, -, hz, -⟩ ⟨a', z', y'⟩ ⟨hpa₂, -, hz', -⟩ heq
     dsimp only at hpa hz hpa₂ hz'
     simp only [Prod.mk.injEq] at heq
     obtain ⟨heq, rfl⟩ := heq
     rw [mem_morseTrajectorySlice] at hz hz'
-    obtain ⟨hpa', hac⟩ :=
+    obtain ⟨-, hac⟩ :=
       hX.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap hpa ⟨hz.1, hz.2.1⟩
-    obtain ⟨hpa₂', hac'⟩ :=
+    obtain ⟨-, hac'⟩ :=
       hX.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap hpa₂ ⟨hz'.1, hz'.2.1⟩
-    obtain ⟨-, ha, rfl⟩ := hX.eq_of_levelPoint_eq_of_mem_midpoint hpa' hac hc hpa₂' hac' hc
+    obtain ⟨-, ha, rfl⟩ := hX.eq_of_levelPoint_eq_of_mem_midpoint hac hc hac' hc
       ⟨⟨hz.1, hz.2.1⟩, hz.2.2⟩ ⟨⟨hz'.1, hz'.2.1⟩, hz'.2.2⟩ heq
     rw [Subtype.ext ha]
   · rintro ⟨u, y⟩ ⟨a, hpa, hQ, hu, huc, hy⟩
     have ha := hX.mem_criticalPoints_of_mem_stableSet hu.2
-    obtain ⟨hpa', hac⟩ := hX.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap hpa hu
+    obtain ⟨-, hac⟩ := hX.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap hpa hu
     -- `u` is the level point of a point of the middle-level slice.
-    obtain ⟨z, hz, hzu⟩ := (hX.bijOn_levelPoint_midpoint hpa' hac hc).surjOn ⟨hu, huc⟩
+    obtain ⟨z, hz, hzu⟩ := (hX.bijOn_levelPoint_midpoint hac hc).surjOn ⟨hu, huc⟩
     exact ⟨(⟨a, ha⟩, z, y), ⟨hpa, hQ, (hX.mem_morseTrajectorySlice).2 ⟨hz.1.1, hz.1.2, hz.2⟩, hy⟩,
       Prod.ext hzu rfl⟩
 
@@ -296,28 +296,28 @@ theorem bijOn_levelPoint_morseTrajectorySlice_target {α : Type*} (Q : M → Pro
   refine ⟨?_, ?_, ?_⟩
   · rintro ⟨b, y, z⟩ ⟨hQ, hbq, hy, hz⟩
     rw [mem_morseTrajectorySlice] at hz
-    obtain ⟨hbq', hcb⟩ :=
+    obtain ⟨-, hcb⟩ :=
       hX.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap hbq ⟨hz.1, hz.2.1⟩
-    obtain ⟨hmem, hzc⟩ := hX.mapsTo_levelPoint hbq' hc hcb ⟨hz.1, hz.2.1⟩
+    obtain ⟨hmem, hzc⟩ := hX.mapsTo_levelPoint hc hcb ⟨hz.1, hz.2.1⟩
     exact ⟨b, hQ, hbq, hy, hmem, hzc⟩
   · rintro ⟨b, y, z⟩ ⟨-, hbq, -, hz⟩ ⟨b', y', z'⟩ ⟨-, hbq₂, -, hz'⟩ heq
     dsimp only at hbq hz hbq₂ hz'
     simp only [Prod.mk.injEq] at heq
     obtain ⟨rfl, heq⟩ := heq
     rw [mem_morseTrajectorySlice] at hz hz'
-    obtain ⟨hbq', hcb⟩ :=
+    obtain ⟨-, hcb⟩ :=
       hX.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap hbq ⟨hz.1, hz.2.1⟩
-    obtain ⟨hbq₂', hcb'⟩ :=
+    obtain ⟨-, hcb'⟩ :=
       hX.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap hbq₂ ⟨hz'.1, hz'.2.1⟩
-    obtain ⟨hb, -, rfl⟩ := hX.eq_of_levelPoint_eq_of_mem_midpoint hbq' hc hcb hbq₂' hc hcb'
+    obtain ⟨hb, -, rfl⟩ := hX.eq_of_levelPoint_eq_of_mem_midpoint hc hcb hc hcb'
       ⟨⟨hz.1, hz.2.1⟩, hz.2.2⟩ ⟨⟨hz'.1, hz'.2.1⟩, hz'.2.2⟩ heq
     rw [Subtype.ext hb]
   · rintro ⟨y, u⟩ ⟨b, hQ, hbq, hy, hu, huc⟩
     have hb := mem_criticalPoints_iff_mfderiv_eq_zero.2
       (hX.mfderiv_eq_zero_of_mem_unstableSet hu.1)
-    obtain ⟨hbq', hcb⟩ := hX.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap hbq hu
+    obtain ⟨-, hcb⟩ := hX.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap hbq hu
     -- `u` is the level point of a point of the middle-level slice.
-    obtain ⟨z, hz, hzu⟩ := (hX.bijOn_levelPoint_midpoint hbq' hc hcb).surjOn ⟨hu, huc⟩
+    obtain ⟨z, hz, hzu⟩ := (hX.bijOn_levelPoint_midpoint hc hcb).surjOn ⟨hu, huc⟩
     exact ⟨(⟨b, hb⟩, y, z), ⟨hQ, hbq, hy, (hX.mem_morseTrajectorySlice).2 ⟨hz.1.1, hz.1.2, hz.2⟩⟩,
       Prod.ext rfl hzu⟩
 

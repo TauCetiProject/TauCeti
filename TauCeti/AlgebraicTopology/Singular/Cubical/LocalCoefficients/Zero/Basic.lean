@@ -138,7 +138,7 @@ private lemma ι_cube_one (c : SingularCube X 1) (a : L.obj (FundamentalGroupoid
   rw [boundary_ofCube] at h
   simp only [Fin.sum_univ_succ, Finset.univ_eq_empty, Finset.sum_empty, add_zero, Fin.val_zero,
     pow_zero, one_smul] at h
-  have h' := sub_eq_zero.1 ((map_sub _ _ _).symm.trans h)
+  have h' := (sub_eq_zero.1 ((map_sub _ _ _).symm.trans h)).symm
   refine ι_cube_one_aux L c _ _ ?_ ?_ a
     ((ConcreteCategory.congr_hom (ιCube_eq L _) _).symm.trans
       (h'.trans (ConcreteCategory.congr_hom (ιCube_eq L _) _)))

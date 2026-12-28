@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.TorusActi
 public import TauCeti.Analysis.Convex.LocalToGlobal.Operations
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Rational
 
+import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Invariance
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Face
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Saturation
@@ -63,9 +64,9 @@ period lattice of `T` (`TauCeti.SmoothTwoForm.IsMomentMap.exists_finset_map_nhds
 The chamber map near `x` and the torus moment map near `y₀` have the same image filter, because
 both are read off the common image of the charts `V` and `G • V` above
 (`TauCeti.IsConvexChart.map_nhds_eq_nhdsWithin_image`). Transporting along `p ↦ (B p) ∘ dι` turns
-the period lattice of `T` into its image `{ξ ∈ t | exp (2π ξ) = 1}` under `dι`. These local cones
-are the local input for the rationality of the Kirwan polytope, whose facet normals lie in this
-lattice.
+the period lattice of `T` into its image `{ξ ∈ t | exp (2π ξ) = 1}` under `dι`. The facet
+normals of the Kirwan polytope lie in the same lattice; this is proved, without using these local
+cones, in `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Rational`.
 
 The global statements, convexity and preconnected fibres of a proper `μ₊` on each connected
 component of `μ₊⁻¹(C°)`, are the case `p = X` of convexity over the open star of a face

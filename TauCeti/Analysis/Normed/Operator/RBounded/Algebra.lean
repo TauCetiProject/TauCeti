@@ -20,11 +20,15 @@ family `S` of bounded operators, with output moment `p` and input moment `q`.
   the two bounds, for every coefficient law and `1 ≤ p`.
 * `TauCeti.RBounded.familyBound_smul`: scaling a family by `c` multiplies its bound by `‖c‖ₑ`,
   for every coefficient law and pair of moments.
+* `TauCeti.RBounded.familyBound_singleton_zero`: the family consisting of the zero operator has
+  bound zero, for every coefficient law and pair of moments.
 * `TauCeti.RBounded.familyBound_image_comp_right_le`: composing every member on the right with a
   fixed operator `L` multiplies the bound by at most `‖L‖ₑ`, for every coefficient law and pair
   of moments.
 * `TauCeti.RBounded.familyBound_union_le`: over `ℝ` or `ℂ`, a union has bound at most the sum of
   the two bounds, for a σ-finite coefficient law invariant under negation and `1 ≤ p`.
+* `TauCeti.RBounded.familyBound_insert_zero`: under the same hypotheses, adding the zero operator
+  to a family does not change its bound.
 * `TauCeti.RBounded.lawNorm_le_familyBound_mul_of_memLp`: for a probability law invariant under
   negation with a finite nonzero scalar moment of order `q`, over a field in which `2 ≠ 0`, every
   finite test holds with the optimal constant, even when that constant is infinite.
@@ -103,6 +107,14 @@ theorem familyBound_smul (c : 𝕜) :
   rw [smul_smul, inv_mul_cancel₀ hc, one_smul, eNorm_inv hc] at h
   exact (ENNReal.mul_le_iff_le_inv (eNorm_ne_zero.2 hc) eNorm_ne_top).2 h
 
+/-- The family consisting of the zero operator has bound zero, for every coefficient law and pair
+of moments. -/
+@[simp]
+theorem familyBound_singleton_zero : familyBound ν p q ({0} : Set (X →L[𝕜] Y)) = 0 := by
+  -- The zero family is its own multiple by zero.
+  have h := familyBound_smul (ν := ν) (p := p) (q := q) (S := {(0 : X →L[𝕜] Y)}) (0 : 𝕜)
+  rwa [Set.smul_set_singleton, smul_zero, eNorm_zero, zero_mul] at h
+
 /-- Composing every operator of a family on the right with a fixed bounded operator `L`
 multiplies its bound by at most `‖L‖ₑ`, for every coefficient law and pair of moments, including
 infinite bounds. In particular a contraction does not increase the bound. -/
@@ -166,6 +178,15 @@ theorem familyBound_union_le [SigmaFinite ν] (hp : 1 ≤ p) :
         (add_le_add (lawNorm_indicator_le hp _ _) (lawNorm_indicator_le hp _ _))) _
     _ = _ := ENNReal.add_div
     _ ≤ _ := add_le_add (div_le_familyBound hT₁ x) (div_le_familyBound hT₂ x)
+
+/-- Adding the zero operator to a family does not change its bound, for a σ-finite coefficient
+law invariant under negation, every input moment and output moment `1 ≤ p`. -/
+@[simp]
+theorem familyBound_insert_zero [SigmaFinite ν] (hp : 1 ≤ p) (S : Set (X →L[𝕜] Y)) :
+    familyBound ν p q (insert 0 S) = familyBound ν p q S := by
+  refine le_antisymm ?_ (familyBound_mono (Set.subset_insert 0 S))
+  simpa only [Set.insert_eq, familyBound_singleton_zero, zero_add] using
+    familyBound_union_le (ν := ν) (q := q) (S := {0}) (S' := S) hp
 
 /-- A finite family has equal-moment bound at most the sum of its operator norms, for a
 σ-finite coefficient law invariant under negation and `1 ≤ p`. -/

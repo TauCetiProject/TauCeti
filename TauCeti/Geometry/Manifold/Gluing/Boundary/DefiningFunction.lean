@@ -101,7 +101,7 @@ theorem apply_inl_eq_zero {x : M} (hx : x ∈ (𝓡∂ (n + 1)).boundary M) :
     ρ (pushout.inl (seamInl M) (seamInr _) x) = 0 := by
   simpa [coe_normalIioOpensZero] using
     (hρ.eventually_seamCollar (⟨x, hx⟩, depthOfNormal (normalIioOpensZero one_pos))
-      (by simp [coe_normalIioOpensZero])).self_of_nhds
+      (by simp)).self_of_nhds
 
 /-- A seam defining function vanishes on the seam, the boundary of `N`. -/
 theorem apply_inr_eq_zero {y : N} (hy : y ∈ (𝓡∂ (n + 1)).boundary N) :
@@ -165,7 +165,7 @@ theorem isRegularValue :
   have h : IsRegularPoint ((𝓡 n).prod 𝓘(ℝ)) 𝓘(ℝ) ((Subtype.val : signedDepth → ℝ) ∘ Prod.snd) p :=
     IsRegularPoint.comp (isRegularPoint_subtype_val _) (isRegularPoint_snd _)
   exact h.congr_of_eventuallyEq
-    (hρ.eventually_seamCollar p (by simp [p, coe_normalIioOpensZero]))
+    (hρ.eventually_seamCollar p (by simp [p]))
 
 /-- **A seam defining function restricts to a boundary defining function of `M`.** -/
 theorem isBoundaryDefiningFunctionOn :
@@ -362,7 +362,7 @@ theorem exists_isSeamDefiningFunction {K : Set (BoundaryPushout e.toHomeomorph)}
     · exact .inl (hβ0.self_of_nhdsSet _ hz)
   · obtain ⟨x, t⟩ := p
     obtain rfl : t = depthOfNormal (normalIioOpensZero one_pos) :=
-      Subtype.ext (hp.trans (by simp [coe_normalIioOpensZero]))
+      Subtype.ext (hp.trans (by simp))
     exact ⟨x, x.property, (seamCollar_depthOfNormal_zero c d e x).symm⟩
 
 /-- **Existence of seam defining functions, for a compact seam.** If `∂M` is compact, then for every

@@ -32,6 +32,8 @@ variables between globally minimal equations: they are exactly those defined ove
   of `O`.
 * `WeierstrassCurve.IsSemiGlobalMinimal O W`: `W` is globally minimal, or there is one height-one
   prime `v₀` at which `W` is merely integral while it is minimal at every other height-one prime.
+  Nothing bounds how far `W` is from minimal at `v₀`; the notion with discriminant valuation exactly
+  `12` above the minimal one at `v₀` is `WeierstrassCurve.IsSharpSemiGlobalMinimalAt`.
 
 ## Main results
 
@@ -77,6 +79,7 @@ The predicates are unexposed. Their interface is the `simp` lemmas `isGlobalMini
   semistability — need `Δ ≠ 0`, and for a singular cubic the products defining them lose their
   finite support. `IsGlobalMinimal` does not itself consume the instance, which its binder name
   records.
+
 The localisation instances that make `IsMinimal Oᵥ W` and `IsIntegral Oᵥ W` typecheck for an
 abstract fraction field `K` are in `TauCeti/RingTheory/Localization/AtPrime/FractionRing.lean` and
 `TauCeti/RingTheory/DedekindDomain/Localization/AtPrime.lean`.
@@ -85,10 +88,13 @@ abstract fraction field `K` are in `TauCeti/RingTheory/Localization/AtPrime/Frac
 
 The two definitions are adapted from LeanBridge (`github.com/CBirkbeck/LeanBridge`, Apache-2.0),
 file `LeanBridge/ForMathlib/4-EC.lean` at `JaneShi99/LeanBridge@d84dd305` (branch
-`formalize/ec-defs`), by Jane Shi, where they formalise the LMFDB knowls `ec.global_minimal_model`
-and `ec.semi_global_minimal_model`. Two departures: the semi-global predicate acquires the
-`IsGlobalMinimal` disjunct, and both predicates carry `[W.IsElliptic]`. The descent theorem is
-proved afresh here; LeanBridge records only that it had been proved and then removed.
+`formalize/ec-defs`), by Jane Shi. LeanBridge cites the LMFDB knowls `ec.global_minimal_model`
+and `ec.semi_global_minimal_model`. Both LeanBridge and this file use a weaker semi-global
+condition than the latter knowl, which specifies a discriminant valuation excess of `12` at
+the exceptional prime; that notion is `WeierstrassCurve.IsSharpSemiGlobalMinimalAt`. Relative to
+LeanBridge, the semi-global predicate acquires the `IsGlobalMinimal` disjunct, and both predicates
+carry `[W.IsElliptic]`. The descent theorem is proved afresh here; LeanBridge records only that it
+had been proved and then removed.
 -/
 
 public section
@@ -132,12 +138,16 @@ theorem IsGlobalMinimal.of_forall_isMinimal {W : WeierstrassCurve K} [W.IsEllipt
     IsGlobalMinimal O W :=
   h
 
-/-- **A semi-globally minimal Weierstrass equation** (LMFDB `ec.semi_global_minimal_model`): either
-`W` is globally minimal, or there is a height-one prime `v₀` of `O` at which `W` is integral and
-away from which it is minimal. Over a number field of class number greater than one a curve need
-not admit a globally minimal equation, but it always admits a semi-globally minimal one; that
-existence theorem is not proved here. The disjunct is load-bearing: over a field, whose
-height-one spectrum is empty, the existential alone is false while global minimality holds. -/
+/-- **A semi-globally minimal Weierstrass equation**, in a weak sense: either `W` is globally
+minimal, or there is a height-one prime `v₀` of `O` at which `W` is integral and away from which it
+is minimal. How far `W` is from minimal at `v₀` is not bounded. The LMFDB
+(`ec.semi_global_minimal_model`) asks in addition that the discriminant valuation at `v₀` exceed the
+minimal one by exactly `12`; that notion is `WeierstrassCurve.IsSharpSemiGlobalMinimalAt`, and it
+implies this one (`WeierstrassCurve.IsSharpSemiGlobalMinimalAt.isSemiGlobalMinimal`). Over a number
+field of class number greater than one a curve need not admit a globally minimal equation, but it
+always admits a semi-globally minimal one; that existence theorem is not proved here. The disjunct
+is load-bearing: over a field, whose height-one spectrum is empty, the existential alone is false
+while global minimality holds. -/
 def IsSemiGlobalMinimal (W : WeierstrassCurve K) [W.IsElliptic] : Prop :=
   IsGlobalMinimal O W ∨
     ∃ v₀ : HeightOneSpectrum O, IsIntegral (Localization.AtPrime v₀.asIdeal) W ∧

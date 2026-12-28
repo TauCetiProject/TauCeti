@@ -92,6 +92,13 @@ theorem eval_laplaceNormalSymbol (ξ' : E) (z : ℂ) :
     (laplaceNormalSymbol ξ').eval z = z ^ 2 + (‖ξ'‖ : ℂ) ^ 2 := by
   simp [laplaceNormalSymbol_def]
 
+/-- The derivative of the normal symbol of `-Δ` in `τ` is `2τ`. -/
+@[simp]
+theorem derivative_laplaceNormalSymbol (ξ' : E) :
+    derivative (laplaceNormalSymbol ξ') = C 2 * X := by
+  rw [laplaceNormalSymbol_def, derivative_add, derivative_C, add_zero, derivative_X_pow,
+    Nat.cast_ofNat, pow_one]
+
 /-- The normal symbol of `-Δ` factors as `(τ + i|ξ′|)(τ - i|ξ′|)`. -/
 theorem laplaceNormalSymbol_eq_mul (ξ' : E) :
     laplaceNormalSymbol ξ' = (X - C (-(I * ‖ξ'‖))) * (X - C (I * ‖ξ'‖)) := by

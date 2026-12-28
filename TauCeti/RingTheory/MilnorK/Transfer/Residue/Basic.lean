@@ -39,8 +39,9 @@ and the projection formula for the tame symbol, `Valuation.tameSymbol_normUnits`
 
 If symbols of this shape generate `K_{n+1}ᴹ(E)`, the square commutes on the whole group. This is the
 case for quadratic extensions, and for extensions of degree `p` when every irreducible polynomial
-over `F` has degree a power of `p`. The case of a normal extension of prime degree of an arbitrary
-complete field is `Valuation.degreeMilnorResidue_towerTransfer_of_finrank_prime`, in
+over `F` has degree a power of `p`. The case of a normal extension of prime degree such that
+the valuation ring of `w` is a finite module over that of `v` is
+`Valuation.degreeMilnorResidue_towerTransfer_of_finrank_prime`, in
 `TauCeti.RingTheory.MilnorK.Transfer.Residue.PrimeDegree`.
 
 ## Main results
@@ -154,25 +155,13 @@ theorem degreeMilnorResidue_towerTransfer_of_mem_span {n : ℕ} (x : degree E (n
         ∀ a ∈ l, a ∈ (Units.map (algebraMap F E : F →* E)).range})) :
     v.degreeMilnorResidue t ht n (towerTransfer h (n + 1) x) =
       towerTransfer h' n (w.degreeMilnorResidue s hs n x) := by
-  -- It suffices that the submodule on which the square commutes contains the generators.
-  let A := (v.degreeMilnorResidue t ht n).comp (towerTransfer h (n + 1))
-  let B := (towerTransfer h' n).comp (w.degreeMilnorResidue s hs n)
-  suffices hle : _ ⊆ ((LinearMap.eqLocus A B).map (degree E (n + 1)).subtype : Set (MilnorK E)) by
-    obtain ⟨x', hx', hxx'⟩ := Submodule.span_le.2 hle hx
-    obtain rfl : x' = x := Subtype.ext hxx'
-    simpa only [A, B, SetLike.mem_coe, LinearMap.mem_eqLocus, LinearMap.comp_apply] using hx'
-  rintro _ ⟨y, -, l, ⟨rfl, hlF⟩, rfl⟩
-  obtain ⟨l, rfl⟩ := (Set.range_list_map _).ge hlF
-  refine ⟨⟨symbol (y :: l.map _), symbol_mem_degree (y :: l.map _)⟩, ?_, rfl⟩
-  simp only [A, B, SetLike.mem_coe, LinearMap.mem_eqLocus, LinearMap.comp_apply]
-  -- `{y, a₁, …, aₙ} = res((-1) ^ n {a₁, …, aₙ}) · {y}`.
+  -- Both sides are additive, and `{a₁, …, aₙ, y} = res {a₁, …, aₙ} · {y}`.
+  refine degree_linearMap_apply_eq_of_mem_span_symbol_cons
+    (f := (v.degreeMilnorResidue t ht n).comp (towerTransfer h (n + 1)))
+    (g := (towerTransfer h' n).comp (w.degreeMilnorResidue s hs n)) (fun a y ↦ ?_) hx
   refine degreeMilnorResidue_towerTransfer_of_eq_map_mul_ofUnit v w t ht s hs h h'
-    ((-1 : ℤ) ^ (l.map (Units.map (algebraMap F E : F →* E))).length • ⟨symbol l, by
-      simpa using symbol_mem_degree l⟩) y ?_
-  refine (symbol_cons y _).trans ?_
-  rw [ofUnit_mul_of_mem_degree y (symbol_mem_degree _), AddSubgroupClass.coe_zsmul, map_zsmul,
-    map_symbol, smul_mul_assoc, zsmul_eq_mul]
-  simp
+    ⟨symbol (List.ofFn a), symbol_ofFn_mem_degree a⟩ y ?_
+  simp [-List.ofFn_succ, List.ofFn_succ', List.map_ofFn, Function.comp_def]
 
 /-- **The residue square for quadratic extensions**: if `[E : F] = 2`, then
 `∂_v ∘ N_{E/F} = N_{l/k} ∘ ∂_w` on `K_{n+1}ᴹ(E)` for every `n`. Neither extension needs to be

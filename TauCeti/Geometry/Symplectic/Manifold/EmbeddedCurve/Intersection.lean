@@ -38,6 +38,10 @@ restates those statements without that hypothesis.
 
 Consequently, for the intersection form of `X`:
 
+* the class of finitely many images disjoint from `S` has intersection number zero with `S`
+  (`TauCeti.HomologicalOrientation.intersectionForm_sum_embeddedCurveClass_eq_zero`), and the class
+  of finitely many pairwise disjoint images meets one of them, `S`, only through `S`
+  (`TauCeti.HomologicalOrientation.intersectionForm_sum_embeddedCurveClass_eq_of_mem`);
 * a component `c` of a configuration in class `A` meets `A` only through itself,
   `A · [c] = l c ([c] · [c])`
   (`TauCeti.HomologicalOrientation.intersectionForm_eq_mul_of_mem_embeddedCurveConfigurations`);
@@ -121,6 +125,26 @@ theorem intersectionForm_embeddedCurveClass_eq_zero_of_disjoint {S T : Set X}
       (embeddedCurveClass_mem_range S) (embeddedCurveClass_mem_range T)
   · rw [embeddedCurveClass_of_not hS]
     exact o.intersectionForm_eq_zero_of_isOfFinAddOrder_left hn h IsOfFinAddOrder.zero
+
+/-- The class of finitely many subsets disjoint from `S` has intersection number zero with `S`. -/
+theorem intersectionForm_sum_embeddedCurveClass_eq_zero {S : Set X} {F : Finset (Set X)}
+    (hd : ∀ T ∈ F, Disjoint T S) :
+    o.intersectionForm hn h (∑ T ∈ F, embeddedCurveClass J T) (embeddedCurveClass J S) = 0 := by
+  simp only [map_sum, LinearMap.sum_apply]
+  exact Finset.sum_eq_zero fun T hT ↦
+    o.intersectionForm_embeddedCurveClass_eq_zero_of_disjoint hn h (hd T hT)
+
+/-- The class of finitely many pairwise disjoint subsets meets one of them, `S`, only through
+`S`. -/
+theorem intersectionForm_sum_embeddedCurveClass_eq_of_mem {S : Set X} {F : Finset (Set X)}
+    (hd : (F : Set (Set X)).Pairwise Disjoint) (hS : S ∈ F) :
+    o.intersectionForm hn h (∑ T ∈ F, embeddedCurveClass J T) (embeddedCurveClass J S) =
+      o.intersectionForm hn h (embeddedCurveClass J S) (embeddedCurveClass J S) := by
+  classical
+  rw [← Finset.add_sum_erase _ _ hS]
+  simp only [map_add, LinearMap.add_apply]
+  rw [o.intersectionForm_sum_embeddedCurveClass_eq_zero hn h fun T hT ↦
+      hd (Finset.mem_of_mem_erase hT) hS (Finset.ne_of_mem_erase hT), add_zero]
 
 variable {A κ : secondHomology X} {l : Set X →₀ ℕ}
 

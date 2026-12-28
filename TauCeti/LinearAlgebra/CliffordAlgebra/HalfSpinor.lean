@@ -477,24 +477,6 @@ theorem coe_cliffordMulEquiv_apply {ε : ℂ} {ψ : W} (hψ : ψ ∈ eigenspace 
 
 end Module
 
-section Topology
-
-variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
-  (ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W) (ε : ℂ)
-
-omit hQ in
-/-- Chiral Clifford multiplication depends continuously on the vector in the operator norm. -/
-theorem continuous_halfSpinCliffordMul_toContinuousLinearMap :
-    Continuous (fun v ↦ (halfSpinCliffordMul o ρ ε v).toContinuousLinearMap) := by
-  -- Restrict the continuous complex scalar action to real scalars
-  -- to apply finite-dimensional continuity.
-  let : ContinuousSMul ℝ (eigenspace (ρ (chirality Q o)) ε →L[ℂ]
-      eigenspace (ρ (chirality Q o)) (-ε)) := IsScalarTower.continuousSMul ℂ
-  exact (((LinearMap.toContinuousLinearMap).restrictScalars ℝ).toLinearMap.comp
-    (halfSpinCliffordMul o ρ ε)).continuous_of_finiteDimensional
-
-end Topology
-
 variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
 
