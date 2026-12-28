@@ -102,8 +102,8 @@ theorem apply_ofMatrix_one (hF : IsLocalPrice v W F) {a b : X} (hab : a ≠ b) {
 
 /-- **Moving a leg.** Let `a` and `b` be sites of `S`. Moving a leg of dimension `q` of a tensor
 on `S` from `a` to `b` raises the value of a local price by at most `W {a, b} · log₂ q`, which for
-`a ≠ b` is the value of the wire `E_ab(q)`. Here the tensor carries, besides the legs grouped at the
-sites with the dimensions `d`, one leg of dimension `q`, placed at `a` or at `b`
+`a ≠ b` and `q ≠ 0` is the value of the wire `E_ab(q)`. Here the tensor carries, besides the legs
+grouped at the sites with the dimensions `d`, one leg of dimension `q`, placed at `a` or at `b`
 (`CoordTensor.placeLeg`). -/
 theorem apply_placeLeg_le (hF : IsLocalPrice v W F) {S : Finset X} {a b : X} (ha : a ∈ S)
     (hb : b ∈ S) (d : S → ℕ) (q : ℕ) (f : (∀ s, Fin (d s)) → Fin q → K) :

@@ -26,8 +26,9 @@ the wire `E_ab(q)`, the `q × q` identity matrix at `a` and `b` padded to the ot
 the end of the wire at `a`, by a covector with entries `0` and `1`; the other end of the wire, at
 `b`, then carries the index of the leg. Exchanging `a` and `b` gives the converse.
 
-For a local price this bounds the cost of moving a leg by the value of the wire,
-`TauCeti.IsLocalPrice.apply_placeLeg_le`, in `TauCeti.LinearAlgebra.CoordTensor.WidthFunction`.
+For a local price and `q ≠ 0` this bounds the cost of moving a leg by the value of the wire; see
+`TauCeti.IsLocalPrice.apply_placeLeg_le` in `TauCeti.LinearAlgebra.CoordTensor.WidthFunction`, which
+also covers `q = 0` and `a = b`.
 
 ## Main definitions
 
@@ -37,6 +38,13 @@ For a local price this bounds the cost of moving a leg by the value of the wire,
 
 * `TauCeti.CoordTensor.isIntegralRestriction_placeLeg`: moving a leg from `a` to `b` is an integral
   restriction of the product with the wire `E_ab(q)`.
+
+## References
+
+* OpenAI, *Euclidean geometry in the asymptotic spectrum of tensors*, preprint dated November 24,
+  2026, in the repository [openai/math](https://github.com/openai/math); not peer reviewed.
+  Sections 2.1–2.2, pp. 7–9: moving an index by a wire, before display (2.2), without a numbered
+  statement.
 -/
 
 public section
@@ -76,6 +84,7 @@ theorem dim_placeLeg_of_ne {s : ι} (hs : s ≠ p) : (placeLeg p d q f).dim s = 
 
 /-- The coordinates of `placeLeg p d q f`: the entry of `f` at the first components of the indices,
 and at the second component of the index at `p`, read as an index of the extra leg. -/
+@[simp]
 theorem coeff_placeLeg (x : ∀ s, Fin ((placeLeg p d q f).dim s)) :
     (placeLeg p d q f).coeff x =
       f (fun s => (Fin.cast (dim_placeLeg p d q f s) (x s)).divNat)
@@ -246,7 +255,7 @@ theorem isIntegralRestriction_placeLeg (v : AbsoluteValue K ℝ) :
       coeff_moveLegIndex]
     rw [Matrix.of_apply, ite_eq_left (moveLegRel_moveLegIndex hab ha hb d q f x s)]
   · intro y hy
-    rw [Matrix.kroneckerPi_apply]
+    rw [Matrix.kroneckerPi_apply, coeff_mul]
     by_contra hne
     have hA : ∀ s, _ ≠ (0 : K) := fun s h =>
       left_ne_zero_of_mul hne (Finset.prod_eq_zero (Finset.mem_univ s) h)
