@@ -42,17 +42,18 @@ of the dual complex (`TauCeti.Algebra.Homology.UniversalCoefficient.Dual`),
 `0 ⟶ Ext¹(Hⁱ⁺¹(CF), R) ⟶ Hᵢ(CF^∨) ⟶ Hom(Hⁱ(CF), R) ⟶ 0`
 
 is exact when the cocycles of `CF` are projective and split off, as they are for a complex of free
-abelian groups, and the second map `CochainComplex.dualKronecker` restricts a cycle of `CF^∨`, a
-linear form on `CFⁱ`, to the cocycles. The elements `v_Fᵏ δ'_F` are cocycles and the forms
+abelian groups, and the second map `HomologicalComplex.dualKronecker` restricts a cycle of
+`CF^∨`, a linear form on `CFⁱ`, to the cocycles. The elements `v_Fᵏ δ'_F` are cocycles and the forms
 `δ_F v_Fᵏ` vanish on coboundaries, so they define classes `[v_Fᵏ δ'_F]` in `Hⁱ(CF)`
 (`TauCeti.Instanton.CochainReducibleMaps.homologyδ'`) and forms on `Hⁱ(CF)`
-(`TauCeti.Instanton.CochainReducibleMaps.homologyδ`). Across the Kronecker map the invariants of
-the dual package are read off from them:
+(`TauCeti.Instanton.CochainReducibleMaps.homologyδ`), which pair to zero
+(`TauCeti.Instanton.CochainReducibleMaps.homologyδ_homologyδ'`). Across the Kronecker map the
+invariants of the dual package are read off from them:
 
 * `δⱼ x` is the form induced by `x` evaluated at `[v_Fʲ δ'_F]`
-  (`TauCeti.Instanton.CochainReducibleMaps.dual_homologyδ`), so a class lies in `Z(I)` exactly
-  when its form kills every `[v_Fʲ δ'_F]`, and the `Ext` term, the kernel of the Kronecker map,
-  lies in `Z(I)`;
+  (`TauCeti.Instanton.CochainReducibleMaps.dual_homologyδ_apply`), so a class lies in `Z(I)`
+  exactly when its form kills every `[v_Fʲ δ'_F]`, and the `Ext` term, the kernel of the
+  Kronecker map, lies in `Z(I)`;
 * `δ'ⱼ` induces the form `-δ_F v_Fʲ`
   (`TauCeti.Instanton.CochainReducibleMaps.dualKronecker_dual_homologyδ'`), so the Kronecker map
   carries `B(I)` onto the span of the forms `δ_F v_Fʲ`.
@@ -66,11 +67,13 @@ the dual package are read off from them:
   and `TauCeti.Instanton.CochainReducibleMaps.d_δ'Iter`.
 * `TauCeti.Instanton.CochainReducibleMaps.homologyδ`,
   `TauCeti.Instanton.CochainReducibleMaps.homologyδ'`: the forms `δ_F v_Fᵏ` on cohomology and
-  the classes `[v_Fᵏ δ'_F]`.
+  the classes `[v_Fᵏ δ'_F]`, with `TauCeti.Instanton.CochainReducibleMaps.homologyδ_homologyδ'`
+  and their degree supports `TauCeti.Instanton.CochainReducibleMaps.homologyδ_eq_zero` and
+  `TauCeti.Instanton.CochainReducibleMaps.homologyδ'_eq_zero`.
 * `TauCeti.Instanton.CochainReducibleMaps.dual`: the reducible maps on the dual chain complex.
 * `TauCeti.Instanton.CochainReducibleMaps.dual_δIter`,
   `TauCeti.Instanton.CochainReducibleMaps.dual_δ'Iter`: the iterates of the dual package.
-* `TauCeti.Instanton.CochainReducibleMaps.dual_homologyδ`,
+* `TauCeti.Instanton.CochainReducibleMaps.dual_homologyδ_apply`,
   `TauCeti.Instanton.CochainReducibleMaps.dualKronecker_dual_homologyδ'`: the maps `δⱼ` and the
   classes `δ'ⱼ` of the dual package across the Kronecker map.
 * `TauCeti.Instanton.CochainReducibleMaps.mem_dual_reducedCycles_iff`,
@@ -262,6 +265,25 @@ lemma homologyδ'_def (k : ℕ) (i : ZMod 8) :
       ⟨F.δ'Iter k i, F.d_δ'Iter k i (i + 1)⟩ :=
   (rfl)
 
+/-- The form `δ_F v_Fᵏ` on cohomology vanishes unless `i + 4 k = 4`. -/
+lemma homologyδ_eq_zero (k : ℕ) {i : ZMod 8} (hi : i + 4 * k ≠ 4) : F.homologyδ k i = 0 :=
+  LinearMap.ext fun x ↦ by
+    obtain ⟨z, rfl⟩ := CF.moduleCatKerHomologyClass_surjective (CochainComplex.next _ i) x
+    rw [homologyδ_moduleCatKerHomologyClass, F.δIter_eq_zero k hi, LinearMap.zero_apply,
+      LinearMap.zero_apply]
+
+/-- The class `[v_Fᵏ δ'_F]` vanishes unless `i = 1 + 4 k`. -/
+lemma homologyδ'_eq_zero (k : ℕ) {i : ZMod 8} (hi : i ≠ 1 + 4 * k) : F.homologyδ' k i = 0 := by
+  rw [homologyδ'_def, ← map_zero (CF.moduleCatKerHomologyClass (CochainComplex.next _ i))]
+  exact congrArg _ (Subtype.ext (F.δ'Iter_eq_zero k hi))
+
+/-- `δ_F v_Fʲ [v_Fᵏ δ'_F] = 0`: the forms `δ_F v_Fʲ` on cohomology vanish on the classes
+`[v_Fᵏ δ'_F]`. -/
+@[simp]
+lemma homologyδ_homologyδ' (j k : ℕ) (i : ZMod 8) : F.homologyδ j i (F.homologyδ' k i) = 0 := by
+  rw [homologyδ'_def, homologyδ_moduleCatKerHomologyClass]
+  exact F.δIter_δ'Iter j k i
+
 end CochainReducibleMaps
 
 end Ring
@@ -331,11 +353,11 @@ theorem dual_δ'Iter (k : ℕ) (i : ZMod 8) : F.dual.δ'Iter k i = -F.δIter k i
 /-- **`δⱼ` is the pairing with `[v_Fʲ δ'_F]`**: the map `δⱼ` of the dual package on `Hᵢ(CF^∨)`
 evaluates the form a class induces on `Hⁱ(CF)` at the cohomology class of `v_Fʲ δ'_F`. In
 particular it vanishes on the kernel of the Kronecker map, the `Ext` term. -/
-theorem dual_homologyδ (k : ℕ) (i : ZMod 8) (x : CF.dual.homology i) :
+theorem dual_homologyδ_apply (k : ℕ) (i : ZMod 8) (x : CF.dual.homology i) :
     F.dual.homologyδ k i x = CF.dualKronecker i x (F.homologyδ' k i) := by
   obtain ⟨f, rfl⟩ := CF.dual.moduleCatKerHomologyClass_surjective (ChainComplex.next _ i) x
   rw [ReducibleMaps.homologyδ_moduleCatKerHomologyClass, homologyδ'_def,
-    CochainComplex.dualKronecker_moduleCatKerHomologyClass, dual_δIter, Module.Dual.eval_apply]
+    HomologicalComplex.dualKronecker_moduleCatKerHomologyClass, dual_δIter, Module.Dual.eval_apply]
 
 /-- **`δ'ⱼ` induces `-δ_F v_Fʲ`**: the class `δ'ⱼ` of the dual package induces the form
 `-δ_F v_Fʲ` on `Hⁱ(CF)`. -/
@@ -344,7 +366,7 @@ theorem dualKronecker_dual_homologyδ' (k : ℕ) (i : ZMod 8) :
     CF.dualKronecker i (F.dual.homologyδ' k i) = -F.homologyδ k i := by
   refine LinearMap.ext fun z ↦ ?_
   obtain ⟨z, rfl⟩ := CF.moduleCatKerHomologyClass_surjective (CochainComplex.next _ i) z
-  rw [ReducibleMaps.homologyδ'_def, CochainComplex.dualKronecker_moduleCatKerHomologyClass,
+  rw [ReducibleMaps.homologyδ'_def, HomologicalComplex.dualKronecker_moduleCatKerHomologyClass,
     LinearMap.neg_apply, homologyδ_moduleCatKerHomologyClass]
   exact LinearMap.congr_fun (F.dual_δ'Iter k i) z
 
@@ -352,7 +374,7 @@ theorem dualKronecker_dual_homologyδ' (k : ℕ) (i : ZMod 8) :
 form it induces on `Hⁱ(CF)` vanishes on every class `[v_Fʲ δ'_F]`. -/
 theorem mem_dual_reducedCycles_iff {i : ZMod 8} {x : CF.dual.homology i} :
     x ∈ F.dual.reducedCycles i ↔ ∀ k, CF.dualKronecker i x (F.homologyδ' k i) = 0 := by
-  simp only [ReducibleMaps.mem_reducedCycles_iff, dual_homologyδ]
+  simp only [ReducibleMaps.mem_reducedCycles_iff, dual_homologyδ_apply]
 
 /-- The kernel of the Kronecker map `Hᵢ(CF^∨) → Hom(Hⁱ(CF), R)` lies in the reduced cycles `Z(I)`
 of the dual package. -/
@@ -377,11 +399,7 @@ theorem map_dualKronecker_dual_reducedBoundaries (i : ZMod 8) :
       Submodule.span R (Set.range fun k ↦ F.homologyδ k i) := by
   rw [ReducibleMaps.reducedBoundaries_def, Submodule.map_span, ← Set.range_comp]
   simp only [Function.comp_def, dualKronecker_dual_homologyδ']
-  refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_) <;>
-    rintro _ ⟨k, rfl⟩
-  · exact neg_mem (Submodule.subset_span ⟨k, rfl⟩)
-  · simpa using neg_mem (Submodule.subset_span (R := R) (Set.mem_range_self (f := fun k ↦
-      -F.homologyδ k i) k))
+  rw [← Set.neg_range, Submodule.span_neg]
 
 end CochainReducibleMaps
 

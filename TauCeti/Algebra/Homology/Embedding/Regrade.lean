@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.HomotopyCategory.Shift
 public import Mathlib.Tactic.Ring
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Basic
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homology
+import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
 
 /-!
 # Regrading a chain complex as a cochain complex
@@ -529,20 +530,16 @@ include h in
 `i`. -/
 lemma isSplitMono_restrictionDownIntUpInt_iCycles [IsSplitMono (K.iCycles j)] :
     IsSplitMono ((K.restriction embeddingDownIntUpInt).iCycles i) :=
-  IsSplitMono.mk'
-    { retraction := (K.restrictionXIso embeddingDownIntUpInt
-        (show embeddingDownIntUpInt.f i = j by simp; omega)).hom ≫
-          retraction (K.iCycles j) ≫ (K.restrictionDownIntUpIntCyclesIso i j h).inv
-      id := by
-        rw [← restrictionDownIntUpIntCyclesIso_hom_iCycles_assoc K i j h, IsSplitMono.id_assoc,
-          Iso.hom_inv_id] }
+  K.isSplitMono_restriction_iCycles_of_surjective _ (fun n ↦ ⟨-n, by simp⟩)
+    (show embeddingDownIntUpInt.f i = j by simp; omega)
 
 include h in
 /-- If the cycles of `K` are projective in degree `j = -i`, then so are those of `K⁻` in degree
 `i`. -/
 lemma projective_restrictionDownIntUpInt_cycles [Projective (K.cycles j)] :
     Projective ((K.restriction embeddingDownIntUpInt).cycles i) :=
-  Projective.of_iso (K.restrictionDownIntUpIntCyclesIso i j h).symm inferInstance
+  K.projective_restriction_cycles_of_surjective _ (fun n ↦ ⟨-n, by simp⟩)
+    (show embeddingDownIntUpInt.f i = j by simp; omega)
 
 include h in
 /-- If the quotient of `K` by its cycles is projective in degree `j = -i`, then so is that of `K⁻`

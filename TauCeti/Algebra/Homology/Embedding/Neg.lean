@@ -32,9 +32,10 @@ namespace ComplexShape
 variable (α : Type*) [AddCommGroup α] [One α]
 
 /-- Negation of the indices, as an embedding of `ComplexShape.down α` into `ComplexShape.up α`:
-`j + 1 = i` exactly when `-i + 1 = -j`. Its body is exposed so that the restriction of a cochain
-complex `K` along it has `K⁻ⁿ` in degree `n` definitionally. -/
-@[expose, simps]
+`j + 1 = i` exactly when `-i + 1 = -j`. Its body is exposed, and reducible when checking implicit
+arguments, so that the restriction of a cochain complex `K` along it has `K⁻ⁿ` in degree `n`
+definitionally, also for rewriting. -/
+@[expose, simps, implicit_reducible]
 def embeddingDownUpNeg : (down α).Embedding (up α) where
   f i := -i
   injective_f _ _ h := neg_injective h
