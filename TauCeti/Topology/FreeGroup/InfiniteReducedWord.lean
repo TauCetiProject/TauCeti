@@ -30,8 +30,8 @@ of letters is stated for the discrete topology on `α`.
 * `TauCeti.FreeGroup.InfiniteReducedWord.tendsto_nhds_iff`: a family of words converges exactly when
   each letter is eventually constant, with the value given by the limit.
 * `TauCeti.FreeGroup.InfiniteReducedWord.exists_forall_eventually_getElem?_toWord_eq`: a family of
-  elements of the free group whose reduced words are eventually constant in each place defines an
-  infinite reduced word.
+  elements of the free group whose reduced words eventually have, for each `k`, a `k`-th letter that
+  does not change defines an infinite reduced word.
 * `TauCeti.FreeGroup.InfiniteReducedWord.isClopen_setOf_apply_eq`,
   `TauCeti.FreeGroup.InfiniteReducedWord.finite_image_apply_of_isCompact`: the words with a given
   `n`-th letter form an open and closed set, and only finitely many letters occur in the `n`-th
@@ -86,8 +86,8 @@ theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {f : ι → InfiniteReduce
   simp only [isEmbedding_coe.tendsto_nhds_iff, tendsto_pi_nhds, nhds_discrete, tendsto_pure,
     comp_apply]
 
-/-- If, for each `k`, the `k`-th letter of the reduced words of a family of elements of the free
-group is eventually constant, these letters form an infinite reduced word. -/
+/-- If, for each `k`, the reduced words of a family of elements of the free group eventually have a
+`k`-th letter that does not change, these letters form an infinite reduced word. -/
 theorem exists_forall_eventually_getElem?_toWord_eq [DecidableEq α] {ι : Type*} {l : Filter ι}
     {w : ι → FreeGroup α} (h : ∀ k : ℕ, ∃ x, ∀ᶠ i in l, (w i).toWord[k]? = some x) :
     ∃ ξ : InfiniteReducedWord α, ∀ k : ℕ, ∀ᶠ i in l, (w i).toWord[k]? = some (ξ k) := by

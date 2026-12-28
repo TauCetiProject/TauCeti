@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.List.CommonPrefix
 public import TauCeti.Geometry.Group.WordMetric.Space
 public import TauCeti.Topology.Algebra.GroupAction.Convergence.GeometricallyFinite
 public import TauCeti.Topology.FreeGroup.InfiniteReducedWord
 public import TauCeti.Topology.MetricSpace.Hyperbolic.Boundary.Isometry
 import TauCeti.Geometry.Group.Hyperbolic.Free
+import TauCeti.GroupTheory.FreeGroup.Basis
 import TauCeti.Topology.Algebra.GroupAction.Convergence.FreeGroup
 
 /-!
@@ -22,9 +24,10 @@ the class of the sequence of its initial parts `ξ.initial n`. The identificatio
 and commutes with the actions of the free group.
 
 The reason is that Gromov products at `1` are lengths of common prefixes of reduced words. So a
-sequence converges at infinity if and only if each letter of its reduced words is eventually
-constant, and the basic neighbourhoods `{a | R < (ξ | a)_1}` of a boundary point are the cylinder
-sets, which consist of the words that start with a given initial part of `ξ`.
+sequence converges at infinity if and only if, for every `k`, its reduced words eventually have a
+`k`-th letter that does not change; in particular their lengths tend to infinity. The basic
+neighbourhoods `{a | R < (ξ | a)_1}` of a boundary point are the cylinder sets, which consist of the
+words that start with a given initial part of `ξ`.
 
 The hypothesis that `P` is a free basis is that `P.lift : FreeGroup ι →* G` is injective. The group
 acting on the boundary is the copy `P.WithWordMetric` of `G`, by left multiplication.
@@ -37,7 +40,8 @@ acting on the boundary is the copy `P.WithWordMetric` of `G`, by left multiplica
 ## Main results
 
 * `Group.Generators.convergesAtInfinity_lift_iff_of_lift_injective`: a sequence converges at
-  infinity if and only if each letter of its reduced words is eventually constant.
+  infinity if and only if, for every `k`, its reduced words eventually have a `k`-th letter that
+  does not change.
 * `Group.Generators.tendsto_ofSpace_lift_nhds_iff`: convergence to a boundary point in the
   bordification, letter by letter.
 * `Group.Generators.natCast_lt_extGromovProduct_ofSpace_iff`,
@@ -87,7 +91,7 @@ theorem convergesAtInfinity_lift_initial_of_lift_injective (hP : Function.Inject
   obtain ⟨k, hk⟩ := exists_nat_ge r
   filter_upwards [eventually_ge_atTop (k, k)] with n hn
   rw [P.gromovProduct_one_lift_of_lift_injective hP, InfiniteReducedWord.toWord_initial]
-  refine hk.trans (Nat.cast_le.2 (ξ.le_commonPrefixLength_map_range_iff.2 ⟨hn.1, fun i hi ↦ ?_⟩))
+  refine hk.trans (Nat.cast_le.2 (List.le_commonPrefixLength_map_range_iff.2 ⟨hn.1, fun i hi ↦ ?_⟩))
   simp [hi.trans_le hn.2]
 
 section ExtGromovProduct
@@ -107,7 +111,7 @@ theorem extGromovProduct_ofBoundary_ofSpace_lift [DecidableEq ι] :
   filter_upwards [eventually_ge_atTop g.norm] with n hn
   rw [P.gromovProduct_one_lift_of_lift_injective hP, ENNReal.ofReal_natCast, Nat.cast_inj]
   refine eq_of_forall_le_iff fun k ↦ ?_
-  simp only [InfiniteReducedWord.toWord_initial, ξ.le_commonPrefixLength_map_range_iff]
+  simp only [InfiniteReducedWord.toWord_initial, List.le_commonPrefixLength_map_range_iff]
   grind [FreeGroup.norm]
 
 /-- The extended Gromov product at `1` of the boundary points of two infinite reduced words is the
@@ -131,7 +135,7 @@ theorem extGromovProduct_ofBoundary_ofBoundary :
   rw [P.gromovProduct_one_lift_of_lift_injective hP, ENNReal.ofReal_natCast, Nat.cast_inj]
   refine eq_of_forall_le_iff fun k ↦ ?_
   rw [InfiniteReducedWord.toWord_initial, InfiniteReducedWord.toWord_initial,
-    ξ.le_commonPrefixLength_map_range_iff, Nat.le_find_iff]
+    List.le_commonPrefixLength_map_range_iff, Nat.le_find_iff]
   grind
 
 /-- **The basic neighbourhoods of a boundary point are cylinder sets**, for points of the group: the
@@ -142,7 +146,7 @@ theorem natCast_lt_extGromovProduct_ofSpace_iff [DecidableEq ι] {k : ℕ} :
       (ofBoundary (.mk _ (P.convergesAtInfinity_lift_initial_of_lift_injective hP ξ)))
       (ofSpace (P.toWithWordMetric (P.lift g))) ↔ ∀ i ≤ k, g.toWord[i]? = some (ξ i) := by
   rw [P.extGromovProduct_ofBoundary_ofSpace_lift hP, Nat.cast_lt, ← Nat.succ_le_iff,
-    ξ.le_commonPrefixLength_map_range_iff]
+    List.le_commonPrefixLength_map_range_iff]
   simp only [Nat.succ_eq_add_one, Nat.lt_succ_iff, and_iff_right_iff_imp]
   exact fun h ↦ (List.getElem?_eq_some_iff.1 (h k le_rfl)).1
 
@@ -197,7 +201,8 @@ private theorem mk_lift_eq_mk_lift_initial_iff {w : ℕ → FreeGroup ι} {ξ : 
 
 include hP in
 /-- **Convergence at infinity in a free group.** A sequence of elements of a free group converges at
-infinity if and only if each letter of its reduced words is eventually constant. -/
+infinity if and only if, for every `k`, its reduced words eventually have a `k`-th letter that does
+not change. In particular their lengths tend to infinity. -/
 theorem convergesAtInfinity_lift_iff_of_lift_injective {w : ℕ → FreeGroup ι} :
     ConvergesAtInfinity (fun n ↦ P.toWithWordMetric (P.lift (w n))) ↔
       ∀ k : ℕ, ∃ x, ∀ᶠ n in atTop, (w n).toWord[k]? = some x := by

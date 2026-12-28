@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Group.Action.End
 public import Mathlib.GroupTheory.FreeGroup.Reduce
 public import Mathlib.SetTheory.Cardinal.Finite
-public import TauCeti.Data.List.CommonPrefix
 import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.GroupTheory.FreeGroup.Reduce
 
@@ -261,19 +260,6 @@ theorem toWord_initial [DecidableEq α] (ξ : InfiniteReducedWord α) (n : ℕ) 
 theorem norm_initial [DecidableEq α] (ξ : InfiniteReducedWord α) (n : ℕ) :
     (ξ.initial n).norm = n := by
   simp [norm]
-
-/-- The common prefix of the first `n` letters of `ξ` with a list `l` has at least `k` letters if
-and only if `k ≤ n` and the first `k` entries of `l` are those of `ξ`. -/
-theorem le_commonPrefixLength_map_range_iff [DecidableEq α] (ξ : InfiniteReducedWord α) {k n : ℕ}
-    {l : List (α × Bool)} : k ≤ List.commonPrefixLength ((List.range n).map ξ) l ↔
-      k ≤ n ∧ ∀ i < k, l[i]? = some (ξ i) := by
-  have hpre : (List.range k).map ξ <+: l ↔ ∀ i < k, l[i]? = some (ξ i) := by
-    simp [List.prefix_iff_getElem?]
-  rw [List.le_commonPrefixLength_iff, List.length_map, List.length_range, ← hpre]
-  refine and_congr_right fun hk ↦ ?_
-  rw [← List.map_take, List.take_range, min_eq_left hk]
-  exact ⟨fun h ↦ h.2 ▸ List.take_prefix k l,
-    fun h ↦ ⟨by simpa using h.length_le, by simpa using List.prefix_iff_eq_take.1 h⟩⟩
 
 /-- An infinite reduced word is the product of its first `n` letters and the remaining word. -/
 @[simp]
