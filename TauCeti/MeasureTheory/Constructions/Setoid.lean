@@ -72,6 +72,13 @@ theorem measurableSet_setOf_rel (a b : α) : MeasurableSet {p : Setoid α | p a 
 theorem measurable_comap (f : β → α) : Measurable (comap f : Setoid α → Setoid β) :=
   measurable_iff_rel.2 fun a b => measurable_iff_rel.1 measurable_id (f a) (f b)
 
+/-- Restricting a measure on equivalence relations along `g` and then along `f` is restricting it
+along `g ∘ f`. -/
+theorem map_comap_map_comap {γ : Type*} (μ : Measure (Setoid α)) (g : β → α) (f : γ → β) :
+    (μ.map (comap g)).map (comap f) = μ.map (comap (g ∘ f)) := by
+  rw [Measure.map_map (measurable_comap f) (measurable_comap g)]
+  exact congrArg μ.map (funext fun p => (comap_comp p g f).symm)
+
 /-- The relation matrix map is measurable. -/
 @[fun_prop]
 theorem measurable_relMatrix : Measurable (relMatrix : Setoid α → α → α → Bool) := by
@@ -103,6 +110,12 @@ instance instBorelSpace [Countable α] : BorelSpace (Setoid α) := by
 theorem measurableSet_of_mem_finCylinders {s : Set (Setoid ℕ)} (hs : s ∈ finCylinders) :
     MeasurableSet s :=
   (isClopen_of_mem_finCylinders hs).isOpen.measurableSet
+
+/-- The mass of a partition `p` of `Fin n` under the restriction of a measure to the first `n`
+labels is the mass of the cylinder of `p`. -/
+theorem map_comap_val_singleton (μ : Measure (Setoid ℕ)) {n : ℕ} (p : Setoid (Fin n)) :
+    μ.map (comap Fin.val) {p} = μ (comap Fin.val ⁻¹' {p}) :=
+  Measure.map_apply (measurable_comap _) (measurableSet_singleton p)
 
 /-- **The cylinders form a π-system.** Of two cylinders that meet, the one at the longer initial
 segment is contained in the other, because the shorter restriction is read off the longer one. -/

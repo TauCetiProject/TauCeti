@@ -124,6 +124,17 @@ theorem codeRel_perm_smul (lt : L.Relations 2) (σ : Equiv.Perm V)
     fin_cases i <;> rfl
   rw [codeRel_iff, codeRel_iff, eval_perm_smul, Atom.map_atom, h]
 
+/-- The relation of a restricted configuration is the relation of the configuration, pulled back
+along the vertex map. -/
+@[simp]
+theorem codeRel_restrict (lt : L.Relations 2) {W : Type*} (f : W → V)
+    (c : RelationalConfiguration L V) (x y : W) :
+    codeRel lt (c.restrict f) x y ↔ codeRel lt c (f x) (f y) := by
+  have h : f ∘ ![x, y] = ![f x, f y] := by
+    ext i
+    fin_cases i <;> rfl
+  rw [codeRel_iff, codeRel_iff, eval_restrict, Atom.map_atom, h]
+
 /-- Each instance `codeRel lt c x y` of the relation of a binary symbol is a measurable condition
 on the configuration `c`. -/
 @[measurability]
