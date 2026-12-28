@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Semisimple.SplitSimpleFamily
 public import TauCeti.QuantumGroups.QuantumInteger.QuantumOrder
 import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.ClebschGordan
 import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Semisimple
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.Generation
 
 /-!
@@ -50,6 +51,8 @@ a pivotal structure on the envelope.
 
 ## Main results
 
+* `TauCeti.TLCat.isZero_toMonoidalQuotient_toEnvelope_jonesWenzlObj_iff`: if `[1], …, [m]` are
+  units, then `X_m` is zero in the quotient exactly when `[m + 1] = 0`.
 * `TauCeti.TLCat.bijective_algebraMap_end_quotientJonesWenzl`: the endomorphisms of these objects
   are the scalars, over every commutative ring.
 * `TauCeti.TLCat.isSplitSimpleFamily_quotientJonesWenzl`: over a local ring, the images of
@@ -61,7 +64,7 @@ a pivotal structure on the envelope.
   `TauCeti.TLCat.card_simpleClasses_negligibleQuotient`: over a field, the classification of the
   simple objects, and their number `n`.
 * `TauCeti.TLCat.nonempty_quotientJonesWenzl_last_tensor_one_iso`: the truncated fusion rule
-  `X_(n - 1) ⊗ X_1 ≅ X_(n - 2)`, over every commutative ring.
+  `X_(n - 1) ⊗ X_1 ≅ X_(n - 2)` for `n ≥ 2`, over every commutative ring.
 
 ## References
 
@@ -110,6 +113,17 @@ theorem toMonoidalQuotient_map_toEnvelope_map_eq_zero_iff {P Q : Karoubi (TLCat 
       ((Karoubi.toEnvelope (TLCat R δ)).map f) = 0 ↔ IsLeftNegligible f.f := by
   rw [MorphismIdeal.quotientFunctor_map_eq_zero_iff, MonoidalIdeal.toEnvelope_map_mem_iff,
     mem_negligibleIdeal_hom]
+
+/-- When `[1], …, [n]` are units, the image of `X_n` in the quotient is zero exactly when
+`[n + 1] = 0`. -/
+theorem isZero_toMonoidalQuotient_toEnvelope_jonesWenzlObj_iff
+    (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
+    IsZero ((toMonoidalQuotient (envelopeNegligibleIdeal R δ)).obj
+      ((Karoubi.toEnvelope (TLCat R δ)).obj (jonesWenzlObj n h))) ↔ qInt R δ (n + 1) = 0 := by
+  rw [MorphismIdeal.isZero_quotientFunctor_obj_iff, ← CategoryTheory.Functor.map_id,
+    MonoidalIdeal.toEnvelope_map_mem_iff, mem_negligibleIdeal_hom, Karoubi.id_f]
+  -- The idempotent of the formal summand `X_n` is `f_n` by definition (`jonesWenzlObj_p`).
+  exact isLeftNegligible_jonesWenzlHom_iff h
 
 /-- **The endomorphisms of `X_a` in the quotient are the scalars**, for `a < n`, when `[1], …, [n]`
 are units. -/
@@ -197,17 +211,11 @@ theorem nonempty_quotientJonesWenzl_last_tensor_one_iso
     Nonempty (quotientJonesWenzl h ⟨n + 1, by lia⟩ ⊗ quotientJonesWenzl h ⟨1, by lia⟩ ≅
       quotientJonesWenzl h ⟨n, by lia⟩) := by
   let Q := toMonoidalQuotient (envelopeNegligibleIdeal R δ)
-  let E := Karoubi.toEnvelope (TLCat R δ)
-  -- The composite `X_(n + 1) ⊗ X_1 ⟶ X_(n + 2) ⟶ X_(n + 1) ⊗ X_1` is negligible.
-  have hz : (E ⋙ Q).map (clebschGordanSnd n h ≫ clebschGordanInr n h) = 0 :=
-    toMonoidalQuotient_map_toEnvelope_map_eq_zero_iff.2 <| by
-      rw [Karoubi.comp_f, clebschGordanInr_f]
-      exact ((isLeftNegligible_jonesWenzlHom_iff h).2 h0).comp_left _
-  have h1 := congrArg (E ⋙ Q).map (clebschGordanFst_comp_inl_add_snd_comp_inr h)
-  rw [Functor.map_add, hz, add_zero, Functor.map_comp, CategoryTheory.Functor.map_id] at h1
-  have h2 := congrArg (E ⋙ Q).map (clebschGordanInl_comp_clebschGordanFst h)
-  rw [Functor.map_comp, CategoryTheory.Functor.map_id] at h2
-  exact ⟨Functor.Monoidal.μIso (E ⋙ Q) _ _ ≪≫ ⟨_, _, h1, h2⟩⟩
+  have := Q.isIso_map_biprod_fst_of_isZero
+    ((Karoubi.toEnvelope (TLCat R δ)).obj (jonesWenzlObj n (isUnit_qInt_of_le (by lia) h))) _
+    ((isZero_toMonoidalQuotient_toEnvelope_jonesWenzlObj_iff h).2 h0)
+  exact ⟨Functor.Monoidal.μIso Q _ _ ≪≫ Q.mapIso (clebschGordanIso n h) ≪≫
+    asIso (Q.map biprod.fst)⟩
 
 end CommRing
 
