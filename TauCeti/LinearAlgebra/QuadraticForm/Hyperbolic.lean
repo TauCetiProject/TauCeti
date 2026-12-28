@@ -62,6 +62,8 @@ hypothesis and is proved directly in `TauCeti/LinearAlgebra/QuadraticForm/Repres
   `QuadraticForm.equivalent_binaryQuadraticForm_zero_prod_restrict_orthogonal`: in every
   characteristic, the span of such a pair is complementary to its polar orthogonal complement, and
   splits `Q` as the `xy`-plane plus that complement.
+* `QuadraticForm.nondegenerate_polarBilin_restrict_orthogonal_span_pair`: over any field, the
+  polar orthogonal complement of such a pair has nondegenerate polar form when `Q` does.
 * `QuadraticForm.finrank_orthogonal_span_pair_add_two`: the orthogonal complement of such a
   hyperbolic plane has codimension two.
 * `TauCeti.exists_hyperbolicPlane_prod_equivalent`: in characteristic not two, every
@@ -536,6 +538,19 @@ theorem _root_.QuadraticMap.Nondegenerate.nondegenerate_restrict_orthogonal_span
       (LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span R {x, y}))).Nondegenerate :=
   hQ.nondegenerate_restrict_orthogonal_of_sup_eq_top
     (QuadraticForm.isCompl_span_pair_orthogonal_of_polar_eq_one hxQ hyQ hxy).sup_eq_top
+
+/-- Over any field, the polar orthogonal complement of a hyperbolic pair `e, f` is a quadratic space
+with nondegenerate polar form when `V` is. Unlike
+`QuadraticMap.Nondegenerate.nondegenerate_restrict_orthogonal_span_pair`, this is about the polar
+form, which is the relevant nondegeneracy in characteristic two. -/
+theorem _root_.QuadraticForm.nondegenerate_polarBilin_restrict_orthogonal_span_pair
+    {Q : QuadraticForm K V} {e f : V} (he : Q e = 0) (hf : Q f = 0) (hef : polar Q e f = 1)
+    (hQ : Q.polarBilin.Nondegenerate) :
+    (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin
+      (Submodule.span K {e, f}))).polarBilin.Nondegenerate :=
+  (QuadraticMap.nondegenerate_polarBilin_prod_iff.mp
+    ((QuadraticForm.equivalent_binaryQuadraticForm_zero_prod_restrict_orthogonal
+      he hf hef).some.nondegenerate_polarBilin_iff.mp hQ)).2
 
 /-- Over a field in which two is invertible, every finite-dimensional nondegenerate isotropic
 quadratic form splits as the orthogonal sum of a hyperbolic plane and a nondegenerate diagonal

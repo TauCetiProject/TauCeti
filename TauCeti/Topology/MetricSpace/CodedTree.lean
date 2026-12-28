@@ -9,13 +9,14 @@ public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.MetricSpace.GromovHausdorff
-public import TauCeti.Topology.ContinuousMap.Interpolate
+public import TauCeti.Topology.ContinuousMap.RunningInf
 public import TauCeti.Topology.MetricSpace.Length
 import Mathlib.Algebra.Order.Group.CompleteLattice
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval.OpenPos
 import TauCeti.Order.Monotone.Unimodal
-import TauCeti.Topology.MetricSpace.GromovHausdorff.Correspondence
+import TauCeti.Topology.MetricSpace.Bounded
+import TauCeti.Topology.MetricSpace.GromovHausdorff.Diameter
 import TauCeti.Topology.MetricSpace.Length.Dyadic
 import TauCeti.Topology.Order.IntermediateValue
 
@@ -69,7 +70,8 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 * `TauCeti.exists_codingDist_eq_half`: midpoints for `d_g`.
 * `MonotoneOn.codingDist_eq_abs_sub_of_antitoneOn`: `d_g(s, t) = |g s - g t|` for `s` and `t` in
   an interval on which `g` goes up and then down.
-* `TauCeti.codingDist_smul`: `d_{a g} = a d_g` for `a ≥ 0`.
+* `TauCeti.codingDist_smul`, `TauCeti.iSup_codingDist_smul`: `d_{a g} = a d_g` for `a ≥ 0`, and the
+  same for the largest values.
 * `TauCeti.codingMin_interpolate`: the minima of a piecewise linear function between grid points.
 * `TauCeti.codingDist_interpolate_of_mem_Icc`: `d_g` on a grid interval of a piecewise linear
   function.
@@ -84,10 +86,13 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 * `TauCeti.CodedTree.dist_root_proj`: when `g` is smallest at `0`, the distance from the root to
   `p_g(s)` is `g s - g 0`; so the largest distance to the root is `max g - g 0`
   (`TauCeti.CodedTree.iSup_dist_root`).
+* `TauCeti.CodedTree.diam_univ`: the diameter of `T_g` is the largest value of `d_g(s, t)`, and it
+  is attained at some `s ≤ t` (`TauCeti.CodedTree.exists_le_codingDist_eq_diam`).
 * `TauCeti.CodedTree.instIsGeodesicSpace`: `T_g` is a geodesic space.
 * `TauCeti.CodedTree.isOpenPosMeasure_mass`: the mass measure charges every nonempty open set, so
   its support is all of `T_g` (`MeasureTheory.Measure.support_eq_univ`).
-* `TauCeti.ghDist_codedTree_le`: `d_GH(T_g, T_h) ≤ 2 ‖g - h‖`.
+* `TauCeti.ghDist_codedTree_le`: `d_GH(T_g, T_h) ≤ 2 ‖g - h‖`. So the diameter of `T_g` is a
+  `4`-Lipschitz function of `g` (`TauCeti.lipschitzWith_iSup_codingDist`).
 
 ## References
 
@@ -146,6 +151,14 @@ theorem exists_mem_uIcc_eq_codingMin (g : C(I, ℝ)) (s t : I) :
 @[simp]
 theorem codingMin_self (g : C(I, ℝ)) (s : I) : codingMin g s s = g s := by
   simp [codingMin_def]
+
+/-- `m_g(0, t)` is the running infimum of `g` at `t`. -/
+theorem _root_.ContinuousMap.codingMin_zero_left (g : C(I, ℝ)) (t : I) :
+    codingMin g 0 t = g.runningInf t := by
+  have h : uIcc 0 t = Iic t := by
+    ext r
+    simp
+  rw [codingMin_def, h, ContinuousMap.runningInf_apply]
 
 /-- `m_g(s, t)` does not depend on the order of `s` and `t`. -/
 theorem codingMin_comm (g : C(I, ℝ)) (s t : I) : codingMin g s t = codingMin g t s := by
@@ -391,6 +404,11 @@ theorem codingDist_smul {a : ℝ} (ha : 0 ≤ a) (g : C(I, ℝ)) (s t : I) :
   simp only [codingDist_def, codingMin_smul ha, smul_apply, smul_eq_mul]
   ring
 
+/-- The largest value of `d_{a g}` is `a` times that of `d_g`, for `a ≥ 0`. -/
+theorem iSup_codingDist_smul {a : ℝ} (ha : 0 ≤ a) (g : C(I, ℝ)) :
+    ⨆ p : I × I, codingDist (a • g) p.1 p.2 = a * ⨆ p : I × I, codingDist g p.1 p.2 := by
+  simp only [codingDist_smul ha, Real.mul_iSup_of_nonneg ha]
+
 /-- The function `0` puts all times at distance `0`. -/
 @[simp]
 theorem codingDist_zero (s t : I) : codingDist 0 s t = 0 := by
@@ -595,6 +613,35 @@ theorem continuous_proj (g : C(I, ℝ)) : Continuous (proj g) := by
 instance (g : C(I, ℝ)) : CompactSpace (CodedTree g) :=
   Function.Surjective.compactSpace (continuous_proj g) (surjective_proj g)
 
+/-- No value of `d_g` exceeds the diameter of `T_g`. -/
+theorem codingDist_le_diam (g : C(I, ℝ)) (s t : I) :
+    codingDist g s t ≤ Metric.diam (univ : Set (CodedTree g)) := by
+  rw [← dist_proj]
+  exact Metric.dist_le_diam_of_mem (Bornology.IsBounded.all _) (mem_univ _) (mem_univ _)
+
+/-- The diameter of `T_g` is the value of `d_g` at some pair of times `s ≤ t`. -/
+theorem exists_le_codingDist_eq_diam (g : C(I, ℝ)) :
+    ∃ s t, s ≤ t ∧ codingDist g s t = Metric.diam (univ : Set (CodedTree g)) := by
+  obtain ⟨x, -, y, -, h⟩ :=
+    (isCompact_univ (X := CodedTree g)).exists_mem_diam_eq_dist univ_nonempty
+  obtain ⟨s, rfl⟩ := surjective_proj g x
+  obtain ⟨t, rfl⟩ := surjective_proj g y
+  rw [dist_proj] at h
+  rcases le_total s t with hst | hts
+  · exact ⟨s, t, hst, h.symm⟩
+  · exact ⟨t, s, hts, by rw [codingDist_comm, h]⟩
+
+/-- **The diameter of a coded tree** is the largest value of
+`d_g(s, t) = g s + g t - 2 m_g(s, t)`. The maximum is attained, at times `s ≤ t`
+(`TauCeti.CodedTree.exists_le_codingDist_eq_diam`). -/
+theorem diam_univ (g : C(I, ℝ)) :
+    Metric.diam (univ : Set (CodedTree g)) = ⨆ p : I × I, codingDist g p.1 p.2 := by
+  obtain ⟨s, t, -, h⟩ := exists_le_codingDist_eq_diam g
+  have hg : IsGreatest (range fun p : I × I ↦ codingDist g p.1 p.2)
+      (Metric.diam (univ : Set (CodedTree g))) :=
+    ⟨⟨(s, t), h⟩, forall_mem_range.2 fun p ↦ codingDist_le_diam g p.1 p.2⟩
+  exact hg.isLUB.iSup_eq.symm
+
 /-- `T_g` is a geodesic space: any two of its points are joined by a geodesic segment. -/
 instance instIsGeodesicSpace (g : C(I, ℝ)) : IsGeodesicSpace (CodedTree g) :=
   IsGeodesicSpace.of_exists_midpoint fun x y ↦ by
@@ -664,5 +711,16 @@ theorem ghDist_codedTree_le (g h : C(I, ℝ)) :
     exact ENNReal.ofReal_le_ofReal (abs_codingDist_sub_codingDist_le g h s t)
   have := ENNReal.toReal_le_of_le_ofReal (by positivity) hD
   linarith [ghDist_le_toReal_distortion_div_two hC]
+
+/-- The largest value of `d_g`, which is the diameter of `T_g` (`TauCeti.CodedTree.diam_univ`), is a
+`4`-Lipschitz function of `g` for the uniform norm. -/
+theorem lipschitzWith_iSup_codingDist :
+    LipschitzWith 4 fun g : C(I, ℝ) ↦ ⨆ p : I × I, codingDist g p.1 p.2 :=
+  .of_dist_le_mul fun g h ↦ by
+    have h₁ := abs_diam_sub_diam_le_two_mul_ghDist (CodedTree g) (CodedTree h)
+    have h₂ := ghDist_codedTree_le g h
+    rw [CodedTree.diam_univ, CodedTree.diam_univ] at h₁
+    rw [Real.dist_eq, dist_eq_norm, NNReal.coe_ofNat]
+    linarith
 
 end TauCeti

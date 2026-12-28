@@ -28,9 +28,9 @@ the order hierarchy:
   partition (`Finpartition.parts_top`, `Finpartition.eq_top_of_mem_parts`,
   `Finpartition.card_parts_eq_one_iff`), the dichotomy `Finpartition.le_or_disjoint_of_le` for parts
   of a refinement, the parts below a supremum of parts (`Finpartition.filter_le_sup_id_eq`), the
-  fact that a coarse part is determined by the fine parts below it
-  (`Finpartition.injOn_filter_le`), and the coarse parent `Finpartition.refinementParent` with its
-  double-sum grouping formula.
+  facts that a set of parts is determined by its supremum (`Finpartition.injOn_sup_id`) and a
+  coarse part by the fine parts below it (`Finpartition.injOn_filter_le`), and the coarse parent
+  `Finpartition.refinementParent` with its double-sum grouping formula.
 * **Modular lattices:** refinement relations, monotonicity, and sums/products for
   `Finpartition.bind`; the reconstruction of each coarse part as the supremum of the fine parts
   below it (`Finpartition.sup_filter_le_eq_of_le`, `Finpartition.sup_filter_refinementParent_eq`);
@@ -151,6 +151,13 @@ theorem filter_le_sup_id_eq (P : Finpartition a) {t : Finset α}
   refine mem_filter.trans ⟨fun ⟨hc, hct⟩ => ?_, fun hc => ⟨ht hc, le_sup (f := id) hc⟩⟩
   by_contra hc'
   exact P.ne_bot hc (disjoint_self.1 ((P.supIndep ht hc hc').mono_right hct))
+
+/-- Distinct sets of parts of `P` have distinct suprema. -/
+theorem injOn_sup_id (P : Finpartition a) :
+    Set.InjOn (·.sup id) (P.parts.powerset : Set (Finset α)) := by
+  classical
+  intro u hu v hv (huv : u.sup id = v.sup id)
+  rw [← P.filter_le_sup_id_eq (mem_powerset.1 hu), huv, P.filter_le_sup_id_eq (mem_powerset.1 hv)]
 
 /-- If `P` refines `Q`, then a part of `Q` is determined by the set of parts of `P` below it. -/
 theorem injOn_filter_le [DecidableLE α] (h : P ≤ Q) :

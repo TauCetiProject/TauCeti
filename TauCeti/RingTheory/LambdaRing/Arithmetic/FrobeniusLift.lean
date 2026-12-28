@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.PNat.PrimesLift
+public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.Basic
 
 import Mathlib.FieldTheory.Finite.Basic
@@ -36,6 +37,9 @@ way.
 
 * `TauCeti.ArithmeticLambdaStructure.ext_of_adams`: over a torsion-free ring, a `Λ`-structure is
   determined by its Adams operations at the primes.
+* `TauCeti.ArithmeticLambdaStructure.isFrobeniusLift_adams`: the Adams operation `ψ_p` at a prime
+  `p` is a Frobenius lift, over any ring.
+* `TauCeti.ArithmeticLambdaHom.instUniqueInt`: `ℤ` is initial among rings with a `Λ`-structure.
 * `TauCeti.ArithmeticLambdaStructure.existsUnique_adams_eq`: commuting lifts of the `p`-th power
   maps on a torsion-free ring are the Adams operations of exactly one `Λ`-structure.
 
@@ -89,6 +93,12 @@ theorem ext_of_adams {Λ Λ' : ArithmeticLambdaStructure A}
   ext1
   refine RingHom.ext fun a ↦ eq_of_ghostComponent_eq fun n ↦ ?_
   simpa using congrArg (· a) (DFunLike.congr_fun hψ n)
+
+omit [HasUniqueDiv A] in
+/-- For a prime `p`, the Adams operation `ψ_p` is a Frobenius lift. The ring may have torsion. -/
+theorem isFrobeniusLift_adams (Λ : ArithmeticLambdaStructure A) {p : ℕ+} (hp : p.Prime) :
+    DeltaRing.IsFrobeniusLift p (Λ.adams p) :=
+  ⟨fun a ↦ Ideal.mem_span_singleton.1 (Λ.adams_sub_pow_mem_span hp a)⟩
 
 /-! ### `Λ`-structures from Adams operations -/
 
@@ -183,5 +193,15 @@ instance : Unique (ArithmeticLambdaStructure ℤ) where
   uniq _ := ext_of_adams fun _ _ ↦ Subsingleton.elim _ _
 
 end ArithmeticLambdaStructure
+
+/-- Every ring with a `Λ`-structure receives exactly one `Λ`-map from `ℤ`. -/
+instance ArithmeticLambdaHom.instUniqueInt (Λ : ArithmeticLambdaStructure A) :
+    Unique (ArithmeticLambdaHom ArithmeticLambdaStructure.int Λ) where
+  default :=
+    { Int.castRingHom A with
+      map_coaction' := RingHom.congr_fun <| Subsingleton.elim
+        ((map (Int.castRingHom A)).comp ArithmeticLambdaStructure.int.coaction)
+        (Λ.coaction.comp (Int.castRingHom A)) }
+  uniq f := ext <| RingHom.congr_fun <| Subsingleton.elim (f : ℤ →+* A) _
 
 end TauCeti

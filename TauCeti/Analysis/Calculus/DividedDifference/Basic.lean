@@ -21,8 +21,9 @@ is defined by recursion on the number of nodes: `[x₀] f = f x₀`, and for `n 
 * otherwise it is `([x₁, …, xₙ] f - [x₀, …, x_{n-1}] f) / (xₙ - x₀)`.
 
 The definition is total. It is the usual divided difference on nodes that are distinct, where
-the first case does not occur, and on nondecreasing real nodes, where `x₀ = xₙ` means that all
-the nodes are equal; with two nodes it is Mathlib's `dslope`.
+the first case does not occur, and on nondecreasing real nodes, where `x₀ = xₙ` means that all the
+nodes are equal, provided `f` has `r - 1` derivatives at each node repeated `r` times; with two
+nodes it is Mathlib's `dslope`.
 
 On distinct nodes the divided difference is the sum of the values `f (xᵢ)` multiplied by the
 nodal weights `∏_{j ≠ i} (xᵢ - xⱼ)⁻¹`, and it is the coefficient of `Xⁿ` of the Lagrange

@@ -169,6 +169,21 @@ theorem eqOn_distLog (hφ : Continuous φ) (h0 : φ 0 = 1) (hne : ∀ t, φ t �
 
 section Algebra
 
+/-- The distinguished logarithm of an inverse is the negative of the distinguished logarithm. This
+holds also for the junk value `0`. -/
+@[simp]
+theorem distLog_inv (φ : ℝ → ℂ) : distLog φ⁻¹ = -distLog φ := by
+  by_cases h : ∃ ψ : ℝ → ℂ, Continuous ψ ∧ ψ 0 = 0 ∧ ∀ t, cexp (ψ t) = φ t
+  · obtain ⟨ψ, hψ, hψ0, hψφ⟩ := h
+    obtain rfl : (fun t ↦ cexp (ψ t)) = φ := funext hψφ
+    have hinv : (fun t ↦ cexp (ψ t))⁻¹ = fun t ↦ cexp ((-ψ) t) := by
+      ext t
+      simp [exp_neg]
+    rw [hinv, distLog_cexp hψ hψ0, distLog_cexp hψ.neg (by simp [hψ0])]
+  · rw [distLog_of_not_exists h, neg_zero]
+    exact distLog_of_not_exists fun ⟨ψ, hψ, hψ0, hψφ⟩ ↦
+      h ⟨-ψ, hψ.neg, by simp [hψ0], fun t ↦ by simp [exp_neg, hψφ]⟩
+
 variable (hφ : Continuous φ) (h0 : φ 0 = 1) (hne : ∀ t, φ t ≠ 0)
 include hφ h0 hne
 
@@ -179,17 +194,11 @@ theorem distLog_mul (hχ : Continuous χ) (hχ0 : χ 0 = 1) (hχne : ∀ t, χ t
     ⟨(continuous_distLog hφ h0 hne).add (continuous_distLog hχ hχ0 hχne), by simp, fun t ↦ by
       simp [exp_add, cexp_distLog hφ h0 hne, cexp_distLog hχ hχ0 hχne]⟩
 
-/-- The distinguished logarithm of an inverse is the negative of the distinguished logarithm. -/
-theorem distLog_inv : distLog φ⁻¹ = -distLog φ :=
-  (distLog_eq_iff (hφ.inv₀ hne) (by simp [h0]) fun t ↦ inv_ne_zero (hne t)).2
-    ⟨(continuous_distLog hφ h0 hne).neg, by simp, fun t ↦ by
-      simp [exp_neg, cexp_distLog hφ h0 hne]⟩
-
 /-- The distinguished logarithm of a quotient is the difference of the distinguished logarithms. -/
 theorem distLog_div (hχ : Continuous χ) (hχ0 : χ 0 = 1) (hχne : ∀ t, χ t ≠ 0) :
     distLog (φ / χ) = distLog φ - distLog χ := by
   rw [div_eq_mul_inv, distLog_mul hφ h0 hne (hχ.inv₀ hχne) (by simp [hχ0])
-    (fun t ↦ inv_ne_zero (hχne t)), distLog_inv hχ hχ0 hχne, sub_eq_add_neg]
+    (fun t ↦ inv_ne_zero (hχne t)), distLog_inv, sub_eq_add_neg]
 
 /-- The distinguished logarithm of a power is the corresponding multiple of the distinguished
 logarithm. -/

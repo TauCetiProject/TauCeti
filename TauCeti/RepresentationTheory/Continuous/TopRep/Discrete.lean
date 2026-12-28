@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Rep.Basic
+import TauCeti.Algebra.Category.ModuleCat.Topology.Iso
 import TauCeti.Algebra.GroupAction.Equiv
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
 
@@ -18,7 +19,9 @@ values are smooth. Restricting these objects along continuous maps to discrete q
 smooth coefficient objects for continuous cohomology.
 
 The construction retains Mathlib's `Rep` and `TopRep` carriers; it only supplies the topology
-and continuity proofs. Ring coefficients are required by Mathlib's `TopRep`.
+and continuity proofs.
+`TopRep.isIso_of_bijective` shows that a bijective morphism of topological representations with
+discrete target is an isomorphism. Ring coefficients are required by Mathlib's `TopRep`.
 -/
 
 public section
@@ -193,5 +196,13 @@ theorem isoOfAddEquiv_inv_apply {k G : Type*} [Ring k] [TopologicalSpace k] [Mon
     (hρ : ∀ (h : G) (m : Y.V), q (Y.ρ h m) = W.ρ h (q m)) (m : W.V) :
     (isoOfAddEquiv q hq hρ).inv.hom m = q.symm m :=
   (rfl)
+
+/-- A bijective morphism of topological representations with discrete target is an isomorphism. -/
+theorem isIso_of_bijective {k G : Type*} [Ring k] [TopologicalSpace k] [Monoid G]
+    {X Y : TopRep k G} [DiscreteTopology Y.V] (f : X ⟶ Y) (hf : Function.Bijective f.hom) :
+    IsIso f := by
+  have : DiscreteTopology (toActionTopModFunc.obj Y).V := inferInstanceAs (DiscreteTopology Y.V)
+  have : IsIso (toActionTopModFunc.map f).hom := TopModuleCat.isIso_of_bijective _ hf
+  exact isIso_of_reflects_iso f toActionTopModFunc
 
 end TopRep

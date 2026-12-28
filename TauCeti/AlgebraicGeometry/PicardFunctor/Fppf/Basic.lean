@@ -8,15 +8,16 @@ module
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Relative
 import TauCeti.AlgebraicGeometry.LineBundle.Zariski.Cohomology
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
+import TauCeti.AlgebraicGeometry.Sites.Fppf.Field
 public import Mathlib.Algebra.Category.Grp.Colimits
 public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
 public import Mathlib.Algebra.Category.Grp.Limits
+public import Mathlib.Algebra.Group.TypeTags.Hom
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.HomCongr
 public import Mathlib.CategoryTheory.ShrinkYoneda
 public import Mathlib.CategoryTheory.Sites.LeftExact
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.CategoryTheory.Sites.LocallyBijective
 import TauCeti.CategoryTheory.Sites.Whiskering
 
@@ -515,6 +516,71 @@ theorem relativePicardFppfSheaf_map_toFppfSheaf_mk {T U : Over S} (g : U ⟶ T)
         (LineBundleClass.pullback ((Over.pullback f).map g).left a)) := by
   rw [← NatTrans.naturality_apply, relativePicardAddPresheaf_map_mk, Quiver.Hom.unop_op]
 
+/-- If the test scheme has trivial Picard group and the sheafification map is bijective there,
+line-bundle classes on the base change identify with sections of the relative Picard sheaf. -/
+def lineBundleClassPicardFppfAddEquivOfBijective (T : Over S)
+    [Subsingleton (LineBundleClass T.left)]
+    (h : Function.Bijective ((relativePicardToFppfSheaf f).app (op T))) :
+    Additive (LineBundleClass (pullback T.hom f)) ≃+ (relativePicardFppfSheaf f).obj.obj (op T) :=
+  ((relativePicardPresheafObjMulEquiv f (op T)).symm.toAdditive).trans
+    ((((eqToIso (relativePicardAddPresheaf_eq f).symm).app (op T)).addCommGroupIsoToAddEquiv).trans
+      (AddEquiv.ofBijective ((relativePicardToFppfSheaf f).app (op T)).hom h))
+
+/-- The comparison sends a line-bundle class to the Picard sheaf section it represents. -/
+@[simp]
+theorem lineBundleClassPicardFppfAddEquivOfBijective_apply (T : Over S)
+    [Subsingleton (LineBundleClass T.left)]
+    (h : Function.Bijective ((relativePicardToFppfSheaf f).app (op T)))
+    (a : Additive (LineBundleClass (pullback T.hom f))) :
+    lineBundleClassPicardFppfAddEquivOfBijective f T h a =
+      (relativePicardToFppfSheaf f).app (op T) (relativePicardAddPresheafMk f (op T) a.toMul) := by
+  let e₁ : Additive (LineBundleClass (pullback T.hom f)) ≃+
+      (relativePicardPresheaf f ⋙ CommGrpCat.toAddCommGrp).obj (op T) :=
+    (relativePicardPresheafObjMulEquiv f (op T)).symm.toAdditive
+  let e₂ := ((eqToIso (relativePicardAddPresheaf_eq f).symm).app (op T)).addCommGroupIsoToAddEquiv
+  -- The tagged group in `e₁` is the value of the additive presheaf before transport.
+  change (e₁.trans (e₂.trans (AddEquiv.ofBijective ((relativePicardToFppfSheaf f).app
+    (op T)).hom h))) a = _
+  rw [AddEquiv.trans_apply, AddEquiv.trans_apply, AddEquiv.ofBijective_apply,
+    relativePicardAddPresheafMk_eq]
+  -- The type tag writes the multiplicative equivalence additively, and the isomorphism
+  -- of additive groups acts by its underlying homomorphism.
+  exact congrArg
+    (fun b : (relativePicardPresheaf f).obj (op T) ↦
+      (relativePicardToFppfSheaf f).app (op T)
+        ((eqToHom (relativePicardAddPresheaf_eq f).symm).app (op T) (.ofMul b)))
+    (relativePicardPresheafObjMulEquiv_symm_apply f (op T) a.toMul)
+
+/-- The inverse comparison recovers the line-bundle class representing a Picard section. -/
+@[simp]
+theorem lineBundleClassPicardFppfAddEquivOfBijective_symm_apply_toFppfSheaf_mk (T : Over S)
+    [Subsingleton (LineBundleClass T.left)]
+    (h : Function.Bijective ((relativePicardToFppfSheaf f).app (op T)))
+    (q : LineBundleClass (pullback T.hom f)) :
+    (lineBundleClassPicardFppfAddEquivOfBijective f T h).symm
+      ((relativePicardToFppfSheaf f).app (op T) (relativePicardAddPresheafMk f (op T) q)) =
+        .ofMul q := by
+  apply (lineBundleClassPicardFppfAddEquivOfBijective f T h).injective
+  rw [AddEquiv.apply_symm_apply, lineBundleClassPicardFppfAddEquivOfBijective_apply, toMul_ofMul]
+
+/-- Under the line-bundle comparison, restricting Picard sections is pullback. -/
+theorem map_lineBundleClassPicardFppfAddEquivOfBijective {T U : Over S} (i : U ⟶ T)
+    [Subsingleton (LineBundleClass T.left)] [Subsingleton (LineBundleClass U.left)]
+    (hT : Function.Bijective ((relativePicardToFppfSheaf f).app (op T)))
+    (hU : Function.Bijective ((relativePicardToFppfSheaf f).app (op U)))
+    (a : Additive (LineBundleClass (pullback T.hom f))) :
+    ((relativePicardFppfSheaf f).obj.map i.op).hom
+        (lineBundleClassPicardFppfAddEquivOfBijective f T hT a) =
+      lineBundleClassPicardFppfAddEquivOfBijective f U hU
+        ((LineBundleClass.pullbackHom ((Over.pullback f).map i).left).toAdditive a) := by
+  rw [lineBundleClassPicardFppfAddEquivOfBijective_apply,
+    lineBundleClassPicardFppfAddEquivOfBijective_apply]
+  have h : ((LineBundleClass.pullbackHom ((Over.pullback f).map i).left).toAdditive a).toMul =
+      LineBundleClass.pullback ((Over.pullback f).map i).left a.toMul :=
+    LineBundleClass.pullbackHom_apply _ _
+  rw [h]
+  exact relativePicardFppfSheaf_map_toFppfSheaf_mk f i a.toMul
+
 /-- **Universal property of the relative Picard fppf sheaf.** Maps from the sheafification to an
 fppf sheaf `F` are naturally equivalent to maps from the relative Picard presheaf to the
 underlying presheaf of `F`. -/
@@ -552,22 +618,12 @@ theorem exists_isFinite_relativePicardToFppfSheaf_app_eq {k : Type u} [Field k]
         (relativePicardAddPresheafMk f (op (Over.mk (e ≫ g))) a) =
           (relativePicardFppfSheaf f).obj.map
             (Over.homMk e : Over.mk (e ≫ g) ⟶ Over.mk g).op s := by
-  obtain ⟨𝒰, h𝒰⟩ := exists_fppfCover_relativePicardToFppfSheaf_app_eq_map f s
-  obtain ⟨p⟩ : Nonempty (Spec (CommRingCat.of k)) := inferInstance
-  obtain ⟨i, x, -⟩ := 𝒰.exists_eq p
-  have : LocallyOfFinitePresentation (𝒰.f i) := (𝒰.map_prop i).2
-  have : Nonempty (𝒰.X i) := ⟨x⟩
-  obtain ⟨K, _, e, he⟩ := (𝒰.f i).exists_finite_extension_point
-  obtain ⟨a, ha⟩ := h𝒰 i
-  -- Pull the line bundle on the member of the cover back to the finite point `e` of that member.
-  let U : Over S := Over.mk (𝒰.f i ≫ g)
-  let j : Over.mk ((e ≫ 𝒰.f i) ≫ g) ⟶ U := Over.homMk e (Category.assoc _ _ _).symm
-  refine ⟨K, inferInstance, e ≫ 𝒰.f i, he,
-    LineBundleClass.pullback ((Over.pullback f).map j).left a, ?_⟩
-  refine (relativePicardFppfSheaf_map_toFppfSheaf_mk f j a).symm.trans ?_
-  refine (congrArg ((relativePicardFppfSheaf f).obj.map j.op) ha).trans ?_
-  rw [← Functor.map_comp_apply, ← op_comp]
-  exact congrArg (fun φ : Over.mk ((e ≫ 𝒰.f i) ≫ g) ⟶ Over.mk g ↦
-    (relativePicardFppfSheaf f).obj.map φ.op s) (Over.OverMorphism.ext rfl)
+  have hl : Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S)
+    (relativePicardToFppfSheaf f) := inferInstance
+  obtain ⟨K, _, _, _, c, hc⟩ :=
+    Scheme.exists_finite_extension_of_mem_fppfTopology_over k g (hl.imageSieve_mem s)
+  obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective f _ c
+  exact ⟨K, inferInstance, Spec.map (CommRingCat.ofHom (algebraMap k K)),
+    (IsFinite.SpecMap_iff _).2 (RingHom.finite_algebraMap.2 inferInstance), a, hc⟩
 
 end TauCeti.AlgebraicGeometry

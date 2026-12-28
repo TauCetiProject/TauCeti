@@ -396,7 +396,7 @@ private theorem exists_ofGamma_smul_eq (hpN : p.Coprime N)
     refine eq_top_iff.2 fun A _ => ?_
     obtain ⟨γ, hγ, hA⟩ := exists_mem_Gamma_map_intCast_zmod_eq hpN
       (SpecialLinearGroup.map (PadicInt.residueField (p := p) : _ →+* ZMod p) A)
-    refine ⟨_, ⟨γ, hγ, rfl⟩, SpecialLinearGroup.ext _ _ fun i j =>
+    refine ⟨_, ⟨γ, hγ, rfl⟩, Matrix.SpecialLinearGroup.ext _ _ fun i j =>
       (PadicInt.residueField (p := p)).injective ?_⟩
     simpa using congrArg (fun g : SL(2, ZMod p) => g i j) hA
   obtain ⟨_, ⟨γ, hγ, rfl⟩, h⟩ := exists_mem_smul_eq_of_adj_stdLattice hS hy hz

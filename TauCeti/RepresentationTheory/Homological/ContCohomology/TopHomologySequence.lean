@@ -13,7 +13,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExactCocha
 /-!
 # The long exact sequence of continuous cohomology for topological coefficients
 
-Let `G` be a locally compact group (for instance a profinite group) and let
+Let `G` be a topological group (for instance a profinite group) and let
 `0 → X₁ → X₂ → X₃ → 0` be a topologically short exact sequence of topological representations
 (`CategoryTheory.ShortComplex.TopShortExact`): `X₁ → X₂` is a topological embedding, the sequence
 is exact at `X₂`, `X₂ → X₃` has a continuous set-theoretic section, and `G` acts jointly
@@ -28,7 +28,8 @@ sequence. This applies to compact coefficients, for which the section exists whe
 modules are profinite as additive groups
 (`AddMonoidHom.exists_continuous_section_of_surjective`), and to sequences such as
 `0 → T → V → V/T → 0` for a lattice `T` in a `ℚ_p`-vector space, where the quotient is discrete.
-For discrete coefficients it is the long exact sequence of
+For compact `G` and discrete coefficients the sequence agrees, after forgetting topologies, with the
+long exact sequence of
 `TauCeti.RepresentationTheory.Homological.ContCohomology.HomologySequence`.
 
 The connecting map `δ` is the snake-lemma connecting map of the short exact sequence of
@@ -72,7 +73,7 @@ open _root_.ContinuousCohomology TauCeti.ContinuousCohomology
 universe u v
 
 variable {R : Type u} [Ring R] [TopologicalSpace R]
-  {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
+  {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {S : ShortComplex (TopRep.{v} R G)} (hS : S.TopShortExact)
 
 /-- **The connecting map of continuous cohomology** `δ : Hⁿ(G, X₃) ⟶ Hⁿ⁺¹(G, X₁)` attached to a

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.ReductionPolynomial
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.TitsSystem.LengthZero
+import TauCeti.Algebra.MonoidAlgebra.ZeroSumFree
 
 /-!
 # Reduction polynomials detect nonempty affine Deligne–Lusztig loci
@@ -23,8 +24,12 @@ This reduces the nonemptiness of all loci to that of the loci of terminal elemen
 `CoxeterSystem.exists_hasReductionPolynomials`, whose hypothesis is
 `TauCeti.TitsSystem.exists_weylEquiv_coxeterSystem_simple_eq`.
 
-The second main result is the same statement for elements `ι(n) τ` of a larger group, with `τ` of
-length zero, as in `TauCeti.NumberTheory.HeckeStacks.ADLV.TitsSystem.LengthZero`.
+For one implication a single reduction path is enough: if `MonoidHom.HasReductionPath` relates `w`
+to an element `x`, terminal or not, and `X_x(b)` is nonempty, then so is `X_w(b)`. This constructs
+points of `X_w(b)` without computing the polynomials.
+
+Both statements also hold for elements `ι(n) τ` of a larger group, with `τ` of length zero, as in
+`TauCeti.NumberTheory.HeckeStacks.ADLV.TitsSystem.LengthZero`.
 
 ## Main results
 
@@ -32,6 +37,9 @@ length zero, as in `TauCeti.NumberTheory.HeckeStacks.ADLV.TitsSystem.LengthZero`
   for a Tits system.
 * `TauCeti.TitsSystem.affineDeligneLusztigPoints_mul_nonempty_iff_exists_mem_support`: the
   criterion with elements of length zero.
+* `TauCeti.TitsSystem.affineDeligneLusztigPoints_nonempty_of_hasReductionPath` and
+  `TauCeti.TitsSystem.affineDeligneLusztigPoints_mul_nonempty_of_hasReductionPath`: nonemptiness
+  propagates backwards along a reduction path, for a Tits system and with elements of length zero.
 
 ## References
 
@@ -66,6 +74,25 @@ theorem affineDeligneLusztigPoints_nonempty_iff_exists_mem_support {w : T.WeylGr
   · exact T.affineDeligneLusztigPoints_nonempty_iff_of_wordLength_add_two σ hB hN b s.property
       (by omega)
 
+/-- **Nonemptiness propagates backwards along reduction paths.** If there is a reduction path from
+`w` to `x` and `X_x(b)` is nonempty, then `X_w(b)` is nonempty. -/
+theorem affineDeligneLusztigPoints_nonempty_of_hasReductionPath {n : ℕ} {w x : T.WeylGroup}
+    (h : (T.weylEquiv T σ hB hN : _ →* _).HasReductionPath T.coxeterSystem.length
+      T.coxeterSystem.simple n w x) {b : G}
+    (hx : (T.affineDeligneLusztigPoints (σ : G →* G) b x).Nonempty) :
+    (T.affineDeligneLusztigPoints (σ : G →* G) b w).Nonempty := by
+  have hφ (s : T.simple) : ∃ t, (T.weylEquiv T σ hB hN : T.WeylGroup →* T.WeylGroup)
+      (T.coxeterSystem.simple s) = T.coxeterSystem.simple t := by
+    simpa only [MonoidHom.coe_ofClass] using T.exists_weylEquiv_coxeterSystem_simple_eq T σ hB hN s
+  obtain ⟨g, hg⟩ := T.coxeterSystem.exists_hasReductionPolynomials _ hφ x
+  obtain ⟨p, hp⟩ := CoxeterSystem.exists_hasReductionPolynomials_add hφ h hg
+  rw [T.affineDeligneLusztigPoints_nonempty_iff_exists_mem_support σ hB hN hg] at hx
+  rw [T.affineDeligneLusztigPoints_nonempty_iff_exists_mem_support σ hB hN hp]
+  -- The coefficients lie in `ℕ`, so no term of `X ^ n • g` cancels.
+  refine hx.imp fun y hy ↦ hy.imp_left fun hyg ↦ ?_
+  rw [Finsupp.mem_support_iff] at hyg ⊢
+  simp [hyg]
+
 end
 
 /-- **Reduction polynomials detect nonempty loci, with elements of length zero.** Let `τ ∈ H`
@@ -90,5 +117,25 @@ theorem affineDeligneLusztigPoints_mul_nonempty_iff_exists_mem_support
     T.affineDeligneLusztigPoints_nonempty_iff_exists_mem_support σ' hB hN hf,
     (QuotientGroup.mk_surjective (s := T.intersection)).exists]
   tauto
+
+/-- **Nonemptiness propagates backwards along reduction paths, with elements of length zero.** Let
+`τ ∈ H` normalize `ι(I)`, and suppose that `Ad(τ) ∘ σ` restricts to the automorphism `σ'` of `G`. If
+there is a reduction path for `σ'` from the class of `n ∈ N` to that of `m ∈ N`, and the locus of
+`ι(m) τ` is nonempty, then so is the locus of `ι(n) τ`. -/
+theorem affineDeligneLusztigPoints_mul_nonempty_of_hasReductionPath
+    {G H : Type*} [Group G] [Group H] (T : TitsSystem G) {ι : G →* H} {σ : H →* H}
+    (σ' : G ≃* G) (hB : T.subgroupB.map (σ' : G →* G) = T.subgroupB)
+    (hN : T.subgroupN.map (σ' : G →* G) = T.subgroupN) {τ : H}
+    (hσ : ∀ g, ι (σ' g) = τ * σ (ι g) * τ⁻¹)
+    (hτ : τ ∈ Subgroup.normalizer (T.subgroupB.map ι : Set H)) {b : H} {k : ℕ}
+    {n m : T.subgroupN}
+    (h : (T.weylEquiv T σ' hB hN : _ →* _).HasReductionPath T.coxeterSystem.length
+      T.coxeterSystem.simple k (QuotientGroup.mk n) (QuotientGroup.mk m))
+    (hm : (ADLV.affineDeligneLusztigPoints σ (T.subgroupB.map ι) b (ι m * τ)).Nonempty) :
+    (ADLV.affineDeligneLusztigPoints σ (T.subgroupB.map ι) b (ι n * τ)).Nonempty := by
+  simp_rw [ADLV.affineDeligneLusztigPoints_mul_nonempty_iff (σ' := (σ' : G →* G)) hσ hτ,
+    ← affineDeligneLusztigPoints_mk] at hm ⊢
+  exact hm.imp fun _ ⟨g, hg, hne⟩ ↦
+    ⟨g, hg, T.affineDeligneLusztigPoints_nonempty_of_hasReductionPath σ' hB hN h hne⟩
 
 end TauCeti.TitsSystem

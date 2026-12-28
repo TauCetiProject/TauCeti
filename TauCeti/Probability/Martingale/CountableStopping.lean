@@ -25,14 +25,18 @@ times of continuous-time processes, as used in localization.
 
 We first prove bounded optional sampling with conditioning at another countable-range time.
 The stopped-process theorem follows by capping the stopping time at a deterministic horizon.
-The values of a martingale at countable-range stopping times below one horizon are uniformly
-integrable, also in `Lᵖ` when the value at the horizon is in `Lᵖ`; this is what is needed to pass to
-limits of such times. A variable known at a countable-range stopping time is orthogonal to the
-increment of the martingale from this time to a later bounded one
+The values of a martingale at countable-range stopping times `ρ k ≤ T k` are uniformly integrable
+in `Lᵖ` when the values at the horizons `T k` are; this is what is needed to pass to limits of such
+times. For one horizon `T` it suffices that the value at `T` is in `Lᵖ`. A variable known at a
+countable-range stopping time is orthogonal to the increment of the martingale from this time to a
+later bounded one
 (`MeasureTheory.Martingale.integral_smul_stoppedValue_sub_stoppedValue_eq_zero_of_countable_range`).
 The martingale indicator-stopping theorem gives the form appearing in `ProbabilityTheory.IsStable`
 and `ProbabilityTheory.Locally`, so countable-range stopping times can be used for localization:
 paths stopped at the bottom time contribute zero, rather than their possibly nonzero initial value.
+Under a finite measure it makes no difference for the martingale property whether a function is
+applied before or after this stopping, even if it does not vanish at zero
+(`MeasureTheory.martingale_stopIndicator_comp_iff`).
 Countable-range stopping also preserves native local martingales, without assuming path
 regularity. The proof commutes the two stops and their positive-time indicators, as in
 Mathlib's `ProbabilityTheory.IsStable.locally`, using stability only at the given
@@ -80,15 +84,22 @@ theorem Martingale.integrable_stoppedValue_of_countable_range (hX : Martingale X
   integrable_condExp.congr
     (hX.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range hτ hb hc).symm
 
-/-- The values of a martingale at countable-range stopping times bounded by a common `T` form a
-uniformly `Lᵖ`-integrable family as soon as the value at `T` belongs to `Lᵖ`, for finite
-`p ≥ 1`. -/
-theorem Martingale.uniformIntegrable_stoppedValue_of_countable_range {κ : Type*}
-    (hX : Martingale X ℱ μ) {ρ : κ → Ω → WithTop ι} (hρ : ∀ k, IsStoppingTime ℱ (ρ k))
-    (hc : ∀ k, (range (ρ k)).Countable) {T : ι} (hb : ∀ k ω, ρ k ω ≤ T) {p : ℝ≥0∞}
-    (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hT : MemLp (X T) p μ) :
+omit [IsFiniteMeasure μ] in
+/-- The values of a martingale at countable-range stopping times `ρ k ≤ T k` form a uniformly
+`Lᵖ`-integrable family as soon as the values at the horizons `T k` do, for finite `p ≥ 1`. For a
+common horizon `T` this means that the value at `T` belongs to `Lᵖ`
+(`MeasureTheory.uniformIntegrable_const`). The measure is only assumed σ-finite at every time of the
+filtration. -/
+theorem Martingale.uniformIntegrable_stoppedValue_of_countable_range
+    [SigmaFiniteFiltration μ ℱ] {κ : Type*} (hX : Martingale X ℱ μ)
+    {ρ : κ → Ω → WithTop ι} (hρ : ∀ k, IsStoppingTime ℱ (ρ k))
+    (hc : ∀ k, (range (ρ k)).Countable) {T : κ → ι} (hb : ∀ k ω, ρ k ω ≤ T k) {p : ℝ≥0∞}
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hT : UniformIntegrable (fun k ↦ X (T k)) p μ) :
     UniformIntegrable (fun k ↦ stoppedValue X (ρ k)) p μ :=
-  (hT.uniformIntegrable_condExp hp hp_top fun k ↦ (hρ k).measurableSpace_le).ae_eq fun k ↦
+  have (k : κ) := (hρ k).sigmaFinite_stopping_time_of_countable_range (μ := μ) (hc k)
+  (hT.of_isRelativeCondExp (fun k ↦ (hρ k).measurableSpace_le)
+    (fun k ↦ (hX.integrable (T k)).isRelativeCondExp_condExp (hm := (hρ k).measurableSpace_le))
+    hp hp_top).ae_eq fun k ↦
     (hX.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range (hρ k) (hb k) (hc k)).symm
 
 end Integrability
@@ -159,6 +170,27 @@ theorem Martingale.stopIndicator_of_countable_range [OrderBot ι]
   rw [stopIndicator_eq_indicator']
   refine (hX.stoppedProcess_of_countable_range hτ hc).indicator (fun t ↦ ℱ.mono bot_le _ ?_)
   simpa only [Set.compl_ofPred, not_le, WithTop.coe_bot] using (hτ ⊥).compl
+
+/-- Let `τ` be a random time, under a finite measure, such that the event `{τ = ⊥}` is known at
+time `⊥`, for example a stopping time. For a function `φ` which need not vanish at zero,
+`stopIndicator τ (φ ∘ X)` is a martingale if and only if `φ ∘ stopIndicator τ X` is one. The two
+processes differ by the constant `φ 0` on the event `{τ = ⊥}`. -/
+theorem martingale_stopIndicator_comp_iff {ι Ω E G : Type*} [LinearOrder ι] [OrderBot ι]
+    {m : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ] {ℱ : Filtration ι m}
+    {τ : Ω → WithTop ι} [Zero E] [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+    {X : ι → Ω → E} (φ : E → G) (hτ : MeasurableSet[ℱ ⊥] {ω | τ ω ≤ (⊥ : ι)}) :
+    Martingale (stopIndicator τ fun t ω ↦ φ (X t ω)) ℱ μ ↔
+      Martingale (fun t ω ↦ φ (stopIndicator τ X t ω)) ℱ μ := by
+  have hc : Martingale (fun _ : ι ↦ {ω | τ ω ≤ (⊥ : ι)}.indicator fun _ ↦ φ 0) ℱ μ :=
+    (martingale_const ℱ μ (φ 0)).indicator fun t ↦ ℱ.mono bot_le _ hτ
+  have he : (fun t ω ↦ φ (stopIndicator τ X t ω)) = (stopIndicator τ fun t ω ↦ φ (X t ω)) +
+      fun _ : ι ↦ {ω | τ ω ≤ (⊥ : ι)}.indicator fun _ ↦ φ 0 := by
+    ext t ω
+    simp only [Pi.add_apply, stopIndicator_apply, indicator_apply, mem_ofPred_eq, WithTop.coe_bot,
+      ← not_lt]
+    split_ifs <;> simp_all
+  rw [he]
+  exact ⟨fun h ↦ h.add hc, fun h ↦ by simpa only [add_sub_cancel_right] using h.sub hc⟩
 
 end MeasureTheory
 
