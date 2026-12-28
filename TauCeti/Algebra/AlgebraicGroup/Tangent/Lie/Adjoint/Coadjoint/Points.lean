@@ -46,6 +46,8 @@ group in which the lifts of L-parameters take their values.
   `TauCeti.mem_coadjointNilpotentConePoints_of_adjoin_eq`: linear forms `ψ` with
   `ψ ∘ Ad(g) = c • ψ` for a point `g` of `G`.
 * `AlgHom.comp_endOfPoint_mem_coadjointNilpotentConePoints_iff`: the cone is stable under `G(A)`.
+* `BialgHom.comp_baseChange_dualCotangentMap_mem_coadjointNilpotentConePoints`: functoriality in `G`
+  for homomorphisms with injective comorphism, for example isomorphisms.
 * `MonoidHom.map_tangentAction_mem_coadjointInvariantPolynomials`: automorphisms of `G` preserve the
   invariant polynomials.
 * `MonoidHom.dual_semidirectAdjoint_mem_coadjointNilpotentConePoints_iff`: the cone is stable under
@@ -268,6 +270,27 @@ theorem _root_.AlgHom.comp_endOfPoint_mem_coadjointNilpotentConePoints_iff (g : 
       LinearMap.restrictScalars_apply, TensorProduct.mk_apply]
   rw [hψ, h]
 
+/-- **Dominant homomorphisms and the coadjoint nilpotent cone.** Let `φ : H → K` be injective. A
+linear form on the cone of `Spec H`, composed with the differential of the homomorphism
+`Spec K → Spec H` attached to `φ`, lies on the cone of `Spec K`. This applies to every isomorphism.
+The hypothesis cannot be dropped: the cone of a torus is the origin, but a linear form on the cone of
+`GL₂` can have a nonzero restriction to the diagonal matrices. -/
+theorem _root_.BialgHom.comp_baseChange_dualCotangentMap_mem_coadjointNilpotentConePoints
+    {K : Type*} [CommRing K] [HopfAlgebra R K] [Module.Finite R (Bialgebra.CotangentSpace R K)]
+    [Module.Projective R (Bialgebra.CotangentSpace R K)] (φ : H →ₐc[R] K)
+    (hφ : Function.Injective φ) {ψ : Module.Dual A (A ⊗[R] 𝔤)}
+    (hψ : ψ ∈ coadjointNilpotentConePoints R H A) :
+    ψ ∘ₗ (Derivation.dualCotangentMap φ).baseChange A ∈ coadjointNilpotentConePoints R K A := by
+  rw [mem_coadjointNilpotentConePoints] at hψ ⊢
+  intro p hp hp₀
+  have h := hψ _ (φ.map_dualCotangentMap_mem_coadjointInvariantPolynomials hφ hp) (by simpa)
+  have hψφ : (LinearMap.liftBaseChangeEquiv A).symm
+      (ψ ∘ₗ (Derivation.dualCotangentMap φ).baseChange A) =
+        (LinearMap.liftBaseChangeEquiv A).symm ψ ∘ₗ Derivation.dualCotangentMap φ := by
+    ext
+    simp
+  rwa [SymmetricAlgebra.lift_map_apply, ← hψφ] at h
+
 variable (R H A) in
 /-- **The coadjoint nilpotent cone of a commutative group.** If the coordinate Hopf algebra is
 cocommutative, then every linear function on `𝔤*` is invariant, so the cone has the single point `0`
@@ -297,21 +320,9 @@ automorphisms preserves the invariant polynomial functions on `𝔤*`. -/
 theorem _root_.MonoidHom.map_tangentAction_mem_coadjointInvariantPolynomials (ρ : Θ →* Aut H)
     (θ : Θ) {p : SymmetricAlgebra R 𝔤} (hp : p ∈ coadjointInvariantPolynomials R H) :
     SymmetricAlgebra.map R (tangentAction ρ θ) p ∈ coadjointInvariantPolynomials R H := by
-  refine mem_coadjointInvariantPolynomials_iff_lift_liftBaseChange_endOfPoint.mpr fun B _ _ g ψ ↦ ?_
-  -- A commutative `R`-algebra is a commutative ring, the setting of the action on points.
-  let : CommRing B := (algebraMap R B).commSemiringToCommRing
-  -- The translate of `ψ` by `g`, composed with `θ`, is the translate of `ψ ∘ θ` by `θ⁻¹ • g`.
-  rw [SymmetricAlgebra.lift_map_apply, SymmetricAlgebra.lift_map_apply,
-    ← lift_liftBaseChange_endOfPoint_of_mem_coadjointInvariantPolynomials hp
-      (pointsAction ρ B θ⁻¹ (WithConv.toConv g)).ofConv (ψ ∘ₗ tangentAction ρ θ)]
-  congr 2
-  ext x
-  have h := baseChange_tangentAction_endOfPoint ρ θ (pointsAction ρ B θ⁻¹ (WithConv.toConv g))
-    (1 ⊗ₜ[R] x)
-  simp only [← MulAut.mul_apply, ← map_mul, mul_inv_cancel, map_one, MulAut.one_apply,
-    LinearMap.baseChange_tmul, WithConv.ofConv_toConv] at h
-  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, TensorProduct.mk_apply,
-    LinearMap.liftBaseChange_comp, h]
+  rw [tangentAction_apply]
+  exact BialgHom.map_dualCotangentMap_mem_coadjointInvariantPolynomials _
+    (ConcreteCategory.bijective_of_isIso _).injective hp
 
 /-- **The coadjoint nilpotent cone is stable under the semidirect product** of the `A`-valued points
 of the group by a group `Θ` of automorphisms. -/
@@ -328,19 +339,10 @@ theorem _root_.MonoidHom.comp_semidirectAdjoint_mem_coadjointNilpotentConePoints
     have hy : semidirectAdjoint ρ A y =
         Comodule.endOfPoint 𝔤 y.left.ofConv ∘ₗ (tangentAction ρ y.right).baseChange A :=
       LinearMap.ext fun z ↦ by rw [semidirectAdjoint_apply, LinearMap.comp_apply]
-    rw [hy, ← LinearMap.comp_assoc]
-    replace hφ := y.left.ofConv.comp_endOfPoint_mem_coadjointNilpotentConePoints_iff.mpr hφ
-    rw [mem_coadjointNilpotentConePoints] at hφ ⊢
-    intro p hp hp₀
-    have := hφ _ (ρ.map_tangentAction_mem_coadjointInvariantPolynomials y.right hp) (by simpa)
-    -- Both values of `p` are the value at the restriction of `φ ∘ Ad(g)` composed with `θ`.
-    have hφθ : (LinearMap.liftBaseChangeEquiv A).symm ((φ ∘ₗ Comodule.endOfPoint 𝔤 y.left.ofConv) ∘ₗ
-        (tangentAction ρ y.right).baseChange A) = (LinearMap.liftBaseChangeEquiv A).symm
-          (φ ∘ₗ Comodule.endOfPoint 𝔤 y.left.ofConv) ∘ₗ tangentAction ρ y.right := by
-      ext
-      simp only [LinearMap.liftBaseChangeEquiv_symm_apply, LinearMap.comp_apply,
-        LinearMap.baseChange_tmul]
-    rwa [SymmetricAlgebra.lift_map_apply, ← hφθ] at this
+    rw [hy, ← LinearMap.comp_assoc, tangentAction_apply]
+    exact BialgHom.comp_baseChange_dualCotangentMap_mem_coadjointNilpotentConePoints _
+      (ConcreteCategory.bijective_of_isIso _).injective
+      (y.left.ofConv.comp_endOfPoint_mem_coadjointNilpotentConePoints_iff.mpr hφ)
   refine ⟨fun hψ ↦ ?_, h x⟩
   convert h x⁻¹ hψ using 1
   exact LinearMap.ext fun z ↦ by simp only [LinearMap.comp_apply, Representation.self_inv_apply]
