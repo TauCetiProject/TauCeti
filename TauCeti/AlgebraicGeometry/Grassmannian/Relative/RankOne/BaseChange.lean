@@ -59,20 +59,6 @@ universe u
 
 open CategoryTheory Limits TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.ProjectiveBundles
 
-namespace TauCeti.AlgebraicGeometry.QuasicoherentSheaf
-
-open _root_.AlgebraicGeometry
-
-/-- The identification of the pullback of the underlying module of `F` with the underlying module
-of its pullback as a quasi-coherent sheaf is an epimorphism of `𝒪_Y`-modules, being an
-isomorphism. Instance search does not find this from the isomorphism, which lives in
-`SheafOfModules Y.ringCatSheaf`: `Y.Modules` is that category only up to unfolding. -/
-instance epi_pullbackCompιIso_app_inv {X Y : Scheme.{u}} (g : Y ⟶ X) (F : QuasicoherentSheaf X) :
-    Epi (C := Y.Modules) ((pullbackCompιIso g).app F).inv :=
-  (inferInstance : Epi ((pullbackCompιIso g).app F).inv)
-
-end TauCeti.AlgebraicGeometry.QuasicoherentSheaf
-
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}} (g : Y ⟶ X) (F : QuasicoherentSheaf X)

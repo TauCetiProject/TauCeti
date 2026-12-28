@@ -431,14 +431,6 @@ theorem pullbackHom_pullback_universalQuotient_comp_pullbackHomTwistingSheafIso_
   exact (Iso.inv_comp_eq ((Scheme.Modules.pullbackComp m π).app F.obj)).mp
     ((Iso.inv_comp_eq ((Scheme.Modules.pullbackCongr (pullbackHom_projection g F)).app F.obj)).mp h)
 
-/-- `pullbackCongr` followed by the `eqToHom` between the same pullbacks is the identity. -/
-@[reassoc]
-private theorem pullbackCongr_inv_app_comp_eqToHom {T Z : Scheme.{u}} {f f' : T ⟶ Z} (p : f = f')
-    (M : Z.Modules) (h : (Scheme.Modules.pullback f).obj M = (Scheme.Modules.pullback f').obj M) :
-    (Scheme.Modules.pullbackCongr p).inv.app M ≫ eqToHom h = 𝟙 _ := by
-  subst p
-  simp [Scheme.Modules.pullbackCongr]
-
 /-- **The invertible quotient attached to a point, read in `P(F)`.** Let `a : T ⟶ P(g^* F)` lie over
 `t : T ⟶ X`. The invertible quotient of `(t ≫ g)^* F` attached to `a` followed by
 `P(g^* F) ⟶ P(F)`, read in `a^* 𝒪(1)` through the comparison of twisting sheaves, is the invertible
@@ -484,7 +476,7 @@ theorem quotientOfMap_comp_pullbackHom {T : Scheme.{u}} {t : T ⟶ X}
       (Scheme.Modules.pullback a).map ((Scheme.Modules.pullback (projection X _)).map
         ((QuasicoherentSheaf.pullbackCompιIso g).inv.app F)) :=
     (Scheme.Modules.pullbackComp a (projection X _)).inv.naturality _
-  rw [reassoc_of% hn, pullbackCongr_inv_app_comp_eqToHom_assoc _ F.obj]
+  rw [reassoc_of% hn, Scheme.Modules.pullbackCongr_inv_app_comp_eqToHom_assoc _ F.obj]
 
 end TwistingSheaf
 
