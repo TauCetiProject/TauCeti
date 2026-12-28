@@ -28,8 +28,9 @@ trivializations. Thus no global trivialization or constant target two-form is as
 Neither closedness of the two-form nor compactness of the target is needed. The resulting
 family is jointly `C^n` in the domain and target variables as a section of the tangent
 endomorphism bundle along the target projection, provided the end families have period one and
-are jointly `C^n` on `ℝ × M`. This is extension of coefficient data, not
-regularity of a curve operator.
+are jointly `C^n` on `ℝ × M`; the end families may moreover depend on a parameter in a manifold
+(`TauCeti.SmoothTwoForm.Compatible.contMDiff_pairOfPantsAlmostComplex_family`). This is extension
+of coefficient data, not regularity of a curve operator.
 
 ## References
 
@@ -303,6 +304,49 @@ theorem pairOfPantsAlmostComplex_eq_base_of_forall_le_one (w : ThricePuncturedSp
   rw [cayley_pairOfPantsAlmostComplex, AlmostComplexStructure.cayley_self]
   simp only [hc, zero_smul, Finset.sum_const_zero]
 
+/-- **The pair-of-pants structures depend smoothly on parameters.** Let the end families `J t`
+depend on a parameter `t` in a manifold `T`, have period one, and be jointly `C^n` on
+`ℝ × (T × M)`. Then the domain-dependent structures are jointly `C^n` along any `C^n` family of
+parameters `g`, domain points `f` avoiding the two deleted points, and target points `b`. -/
+theorem contMDiff_pairOfPantsAlmostComplex_family
+    {ET HT T F G N : Type*} [NormedAddCommGroup ET] [NormedSpace ℝ ET] [TopologicalSpace HT]
+    {IT : ModelWithCorners ℝ ET HT} [TopologicalSpace T] [ChartedSpace HT T]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G]
+    {I' : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N]
+    {n : ℕ∞ω} [ENat.LEInfty n] {J : T → Puncture → ℝ → SmoothAlmostComplexStructure I M}
+    (hJ : ∀ t q τ, σ.Tames (J t q τ)) (hJp : ∀ t q, Function.Periodic (J t q) 1)
+    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod (IT.prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun p : ℝ × (T × M) => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2.2 ((J p.2.1 q p.1).toEndomorphism p.2.2)))
+    {g : N → T} {f : N → ℂ} {b : N → M} (hg : ContMDiff I' IT n g)
+    (hf : ContMDiff I' 𝓘(ℝ, ℂ) n f) (hb : ContMDiff I' I n b) (hS : ∀ p, f p ≠ 0 ∧ f p ≠ 1) :
+    ContMDiff I' (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun p => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        (b p) ((h₀.pairOfPantsAlmostComplex (J (g p)) (hJ (g p)) ⟨f p, hS p⟩).toEndomorphism
+          (b p))) := by
+  intro y₀
+  have hq (q : Puncture) : f y₀ ≠ q.endCenter := ne_endCenter (hS y₀) q
+  simp only [pairOfPantsAlmostComplex, endWeightedAlmostComplex_toEndomorphism]
+  refine h₀.contMDiffAt_of_cayley_eq_sum
+    (K := fun y => endWeightedAt h₀ (J (g y)) (hJ (g y)) _ _ _ (f y) (b y))
+    (L := fun q y => J (g y) q (q.endCoord (f y)).im)
+    (a := fun q y => smoothTransition (q.endSign * (q.endCoord (f y)).re - 1))
+    (fun y => Floer.tames_endWeightedAlmostComplex (h₀.compatibleAt (b y)) _ ())
+    (fun q y => hJ (g y) q _) (fun y => cayley_endWeightedAt h₀ (J (g y)) (hJ (g y)) _ _ _ _ _)
+    (hb y₀)
+    (fun q => Floer.contMDiffAt_smoothTransition_endCoord_comp q (hf y₀) contMDiffAt_const (hq q))
+    fun q => ?_
+  -- Periodicity makes the end structures smooth in the angular coordinate.
+  have hp : Function.Periodic (fun τ (z : T × M) => TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+      z.2 ((J z.1 q τ).toEndomorphism z.2)) 1 := fun τ => by
+    funext z
+    simp only [hJp z.1 q τ]
+  exact (q.contMDiffAt_comp_im_endCoord hp (hJs q) (hq q) (g y₀, b y₀)).comp y₀
+    ((hf y₀).prodMk ((hg y₀).prodMk (hb y₀)))
+
 /-- The domain-dependent structures are jointly `C^n` along any `C^n` family of domain and
 target points, for period-one end families which are jointly `C^n` on `ℝ × M`. The domain family
 must avoid the two deleted points. This formulation also allows independent external manifold
@@ -321,11 +365,8 @@ theorem contMDiff_pairOfPantsAlmostComplex
       (fun p => TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
         (b p) ((h₀.pairOfPantsAlmostComplex J hJ ⟨f p, hS p⟩).toEndomorphism (b p))) := by
-  intro y₀
-  have hq (q : Puncture) : f y₀ ≠ q.endCenter := ne_endCenter (hS y₀) q
-  simp only [pairOfPantsAlmostComplex]
-  exact contMDiffAt_endWeightedAlmostComplex h₀ J hJ (hb y₀)
-    (fun q => Floer.contMDiffAt_smoothTransition_endCoord_comp q (hf y₀) contMDiffAt_const (hq q))
-    fun q => q.contMDiffAt_toEndomorphism_comp_im_endCoord (hJp q) (hJs q) (hf y₀) (hb y₀) (hq q)
+  exact h₀.contMDiff_pairOfPantsAlmostComplex_family (IT := 𝓘(ℝ)) (J := fun _ : ℝ => J)
+    (fun _ => hJ) (fun _ => hJp) (fun q => (hJs q).comp (contMDiff_fst.prodMk contMDiff_snd.snd))
+    (g := fun _ => 0) contMDiff_const hf hb hS
 
 end TauCeti.SmoothTwoForm.Compatible

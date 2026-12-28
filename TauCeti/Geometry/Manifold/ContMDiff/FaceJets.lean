@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Geometry.Manifold.PartitionOfUnity
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Geometry.Manifold.ContMDiff.Borel
 import TauCeti.Geometry.Manifold.ContMDiff.PartialDeriv
 
@@ -50,6 +51,8 @@ Banach space `F`, this necessary condition is sufficient.
   preserved by linear combinations.
 * `TauCeti.HasFaceJets.comp_snd`, `TauCeti.FaceJetsCompatible.comp_snd`: both conditions are
   preserved by pulling back along a map to `M`.
+* `TauCeti.HasFaceJets.clm_apply`, `TauCeti.FaceJetsCompatible.clm_apply`: both conditions are
+  preserved by continuous linear maps between the values, which may depend on the point of `M`.
 * `TauCeti.HasFaceJets.hasFaceJets_zero_sub`, `TauCeti.HasFaceJets.add_of_hasFaceJets_zero`: any two
   solutions differ by a function which is flat along the faces, that is with vanishing face jets,
   and adding such a function to a solution gives another solution.
@@ -210,6 +213,40 @@ theorem faceJetsCompatible_insert_iff {ψ : ι × ℝ} : FaceJetsCompatible (ins
   · exact (hψ χ hχ hne.symm m l t x hχt hφt).symm
   · exact hψ φ hφ hne l m t x hφt hχt
   · exact hS φ hφ χ hχ hne l m t x hφt hχt
+
+/-! ### Linear images of face jets -/
+
+section ClmApply
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [Fintype ι]
+
+/-- The restriction of a smooth function of the parameters to a coordinate line is `C^m` for every
+`m`, which is the regularity needed to compute its derivatives of order `m`. -/
+theorem _root_.ContDiff.contDiffAt_comp_update {f : (ι → ℝ) → F} (hf : ContDiff ℝ ∞ f) (i : ι)
+    (t : ι → ℝ) (m : ℕ) (c : ℝ) : ContDiffAt ℝ m (fun s ↦ f (update t i s)) c :=
+  ((hf.comp (contDiff_update ∞ t i)).of_le (by exact_mod_cast le_top)).contDiffAt
+
+/-- Continuous linear maps `L x`, which may depend on the point `x` of `M`, carry the face jets of a
+function to the face jets of its image. No regularity of `f` or `L` in `x` is needed. -/
+theorem HasFaceJets.clm_apply (h : HasFaceJets S a f)
+    (hf : ∀ x, ContDiff ℝ ∞ fun t ↦ f (t, x)) (L : M → F →L[ℝ] G) :
+    HasFaceJets S (fun φ m p ↦ L p.2 (a φ m p)) fun p ↦ L p.2 (f p) :=
+  fun φ hφ m t x ht ↦ ((L x).iteratedDeriv_comp_left
+    ((hf x).contDiffAt_comp_update φ.1 t m φ.2) le_rfl).trans
+      (congrArg (L x) (h φ hφ m t x ht))
+
+/-- Continuous linear maps `L x`, which may depend on the point `x` of `M`, carry compatible face
+jets to compatible face jets. -/
+theorem FaceJetsCompatible.clm_apply (h : FaceJetsCompatible S a)
+    (ha : ∀ φ ∈ S, ∀ m x, ContDiff ℝ ∞ fun t ↦ a φ m (t, x)) (L : M → F →L[ℝ] G) :
+    FaceJetsCompatible S fun φ m p ↦ L p.2 (a φ m p) :=
+  fun φ hφ ψ hψ hne l m t x hφt hψt ↦ ((L x).iteratedDeriv_comp_left
+    ((ha ψ hψ m x).contDiffAt_comp_update φ.1 t l φ.2) le_rfl).trans <|
+      (congrArg (L x) (h φ hφ ψ hψ hne l m t x hφt hψt)).trans
+        ((L x).iteratedDeriv_comp_left
+          ((ha φ hφ l x).contDiffAt_comp_update ψ.1 t m ψ.2) le_rfl).symm
+
+end ClmApply
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
