@@ -178,25 +178,35 @@ theorem exact_lerayEdge_one_lerayFiveTermMap :
 /-- **Exactness of `H¹(Y, N) ⟶ H⁰(X, R¹ g_* N) ⟶ H²(X, g_* N)` at `H⁰(X, R¹ g_* N)`.** -/
 theorem exact_lerayFiveTermMap_lerayTransgression :
     Function.Exact (g.lerayFiveTermMap N) (g.lerayTransgression N) := by
-  let e := ((Sheaf.functorH _ 0).mapIso
-    (g.toSheafHigherDirectImageObjIsoSheafHigherDirectImage N 1)).addCommGroupIsoToAddEquiv
-  refine Function.Exact.of_ladder_addEquiv_of_exact' (AddEquiv.refl _) e (AddEquiv.refl _)
-    ?_ rfl (Sheaf.H.exact_lerayFiveTermMap_lerayTransgression
+  let i := g.toSheafHigherDirectImageObjIsoSheafHigherDirectImage N 1
+  refine Function.Exact.of_ladder_addEquiv_of_exact' (AddEquiv.refl _)
+    (AddEquiv.ofBijective (Sheaf.H.map i.hom 0) (Sheaf.H.map_bijective_of_isIso _ 0))
+    (AddEquiv.refl _) ?_ ?_ (Sheaf.H.exact_lerayFiveTermMap_lerayTransgression
       ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
         (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
       ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
       (TauCeti.cokernelSequence_shortExact
         (Injective.ι ((SheafOfModules.toSheaf Y.ringCatSheaf).obj N))))
-  ext x
-  exact (e.apply_symm_apply _).symm
+  · -- By `lerayFiveTermMap_eq`, `g.lerayFiveTermMap N` is the site-level map followed by
+    -- `H⁰(i.inv)`; the ladder map applies `H⁰(i.hom)`, and `i.inv ≫ i.hom = 𝟙`.
+    ext x
+    have hi (y : Sheaf.H _ 0) : Sheaf.H.map i.hom 0 (Sheaf.H.map i.inv 0 y) = y := by
+      rw [← Sheaf.H.map_comp_apply, i.inv_hom_id, Sheaf.H.map_id_apply]
+    exact (hi _).symm
+  · -- The ladder map is `H⁰(i.hom)`, so this square is `lerayTransgression_eq`.
+    exact (lerayTransgression_eq g N).symm
 
 /-- **Exactness of `H⁰(X, R¹ g_* N) ⟶ H²(X, g_* N) ⟶ H²(Y, N)` at `H²(X, g_* N)`.** -/
 theorem exact_lerayTransgression_lerayEdge_two :
     Function.Exact (g.lerayTransgression N) (g.lerayEdge N 2) :=
+  -- The ladder map, `H⁰` of the comparison iso, turns `g.lerayTransgression N` into the
+  -- site-level transgression (`lerayTransgression_eq`); `g.lerayEdge N 2` is the site-level edge
+  -- map (`lerayEdge_eq`).
   Function.Exact.of_ladder_addEquiv_of_exact'
-    ((Sheaf.functorH _ 0).mapIso
-      (g.toSheafHigherDirectImageObjIsoSheafHigherDirectImage N 1)).addCommGroupIsoToAddEquiv
-    (AddEquiv.refl _) (AddEquiv.refl _) rfl rfl
+    (AddEquiv.ofBijective
+      (Sheaf.H.map (g.toSheafHigherDirectImageObjIsoSheafHigherDirectImage N 1).hom 0)
+      (Sheaf.H.map_bijective_of_isIso _ 0))
+    (AddEquiv.refl _) (AddEquiv.refl _) (lerayTransgression_eq g N) (lerayEdge_eq g N 2)
     (Sheaf.H.exact_lerayTransgression_lerayEdge_two
       ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
         (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
