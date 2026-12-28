@@ -88,12 +88,6 @@ private theorem exists_abs_det_mul_multivariateGaussianPDFReal_le (m : Euclidean
         C * (1 + ‖x‖) ^ Module.finrank ℝ (EuclideanSpace ℝ ι) := by
   let K : ℝ := (2 * Real.pi) ^ (-(Fintype.card ι : ℝ) / 2) * S.det ^ (-(1 : ℝ) / 2)
   have hK : 0 ≤ K := mul_nonneg (by positivity) (Real.rpow_nonneg hS.det_pos.le _)
-  have hp (x : EuclideanSpace ℝ ι) : multivariateGaussianPDFReal m S x ≤ K := by
-    rw [multivariateGaussianPDFReal_def]
-    refine mul_le_of_le_one_right hK (Real.exp_le_one_iff.2 ?_)
-    have h : 0 ≤ inner ℝ (x - m) (S⁻¹.toEuclideanLin (x - m)) :=
-      (Matrix.isPositive_toEuclideanLin_iff.2 hS.inv.posSemidef).inner_nonneg_right _
-    linarith
   refine ⟨K, fun x ↦ ?_⟩
   rw [norm_mul, Real.norm_of_nonneg (multivariateGaussianPDFReal_nonneg _ _ _), Real.norm_eq_abs,
     abs_abs, mul_comm]
@@ -101,7 +95,7 @@ private theorem exists_abs_det_mul_multivariateGaussianPDFReal_le (m : Euclidean
     refine (x.2.norm_det_le_opNorm_pow).trans ?_
     gcongr
     linarith [norm_snd_le x]
-  exact mul_le_mul (hp _) hdet (abs_nonneg _) hK
+  exact mul_le_mul (multivariateGaussianPDFReal_le hS.posSemidef m _) hdet (abs_nonneg _) hK
 
 /-- The Kac–Rice formula at the independent level `X t₀`, near a point `t₀` where the field is
 nondegenerate. The field `t ↦ A t u + (X t₀ - A t (X t))` is independent of `X t₀`, and near `t₀` it

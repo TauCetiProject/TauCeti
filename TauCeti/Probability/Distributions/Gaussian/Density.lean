@@ -42,8 +42,9 @@ of the covariance, which contributes the Jacobian `√(det S)` and turns the iso
 form into the one of `S⁻¹`.
 
 The real-valued density is continuous in the observation
-(`continuous_multivariateGaussianPDFReal`). For a positive covariance determinant the shifted
-and scaled density has a positive lower bound on each ball
+(`continuous_multivariateGaussianPDFReal`). For a positive semidefinite covariance parameter it is
+at most its value at the mean (`multivariateGaussianPDFReal_le`). For a positive covariance
+determinant the shifted and scaled density has a positive lower bound on each ball
 (`exists_pos_le_multivariateGaussianPDFReal_of_norm_le`), so a measure that integrates it is
 finite on balls (`measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFReal`).
 
@@ -282,6 +283,17 @@ theorem multivariateGaussianPDFReal_nonneg (m : EuclideanSpace ℝ ι) (S : Matr
   have hπ : (0 : ℝ) ≤ (2 * π) ^ (-(Fintype.card ι : ℝ) / 2) := Real.rpow_nonneg (by positivity) _
   rw [multivariateGaussianPDFReal]
   exact mul_nonneg (mul_nonneg hπ hdet) (Real.exp_nonneg _)
+
+/-- For a positive semidefinite covariance parameter the density expression is at most
+`(2π)^(-d/2) * (det S)^(-1/2)`, its value at the mean. -/
+theorem multivariateGaussianPDFReal_le (hS : S.PosSemidef) (m x : EuclideanSpace ℝ ι) :
+    multivariateGaussianPDFReal m S x ≤
+      (2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * S.det ^ (-(1 : ℝ) / 2) := by
+  have hq : 0 ≤ ⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ :=
+    (Matrix.isPositive_toEuclideanLin_iff.2 hS.inv).inner_nonneg_right _
+  have hdet := hS.det_nonneg
+  rw [multivariateGaussianPDFReal]
+  exact mul_le_of_le_one_right (by positivity) (exp_le_one_iff.2 (by linarith))
 
 /-- The `ℝ≥0∞`-valued density is positive wherever the determinant is. -/
 theorem multivariateGaussianPDF_pos (hdet : 0 < S.det) (m : EuclideanSpace ℝ ι)
