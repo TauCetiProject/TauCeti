@@ -67,6 +67,8 @@ parties, even with no party, where a tensor is a scalar.
   preorder.
 * `TauCeti.CoordTensor.restrictLE.add`, `TauCeti.CoordTensor.restrictLE.mul`: restriction is
   compatible with the direct sum and the Kronecker product.
+* `TauCeti.CoordTensor.coeff_one_ne_zero`: the unit tensor has a nonzero coordinate. It is a
+  two-sided unit for the Kronecker product, as an equality of tensors (a `MulOneClass` instance).
 * `TauCeti.CoordTensor.coeff_add_eq_kroneckerPi_mulVec`,
   `TauCeti.CoordTensor.coeff_mul_eq_kroneckerPi_mulVec`: the direct sum and the Kronecker product
   of two restrictions are the restrictions by the block-diagonal matrices and by the Kronecker
@@ -265,6 +267,22 @@ theorem coeff_unaryCast [CommSemiring F] [Fintype ι] (r : ℕ)
         refine (Finset.sum_eq_zero fun i _ => (ite_eq_right_iff.2 fun h' => ?_)).symm
         exact absurd (h' p) (by omega)
     · exact if_congr (forall_congr' fun p => by have := hx p; omega) rfl rfl
+
+/-- The unit tensor has a nonzero coordinate, for any set of parties. -/
+@[simp]
+theorem coeff_one_ne_zero [Zero F] [One F] [NeZero (1 : F)] : (1 : CoordTensor F ι).coeff ≠ 0 :=
+  Function.ne_iff.2 ⟨fun _ => ⟨0, by simp⟩, by simp⟩
+
+/-- The unit tensor is a two-sided unit for the Kronecker product, as an equality of tensors: the
+dimensions of `1 * t` and `t * 1` are those of `t`. -/
+instance [MulOneClass F] : MulOneClass (CoordTensor F ι) where
+  one_mul t := CoordTensor.ext (funext fun p => Nat.one_mul (t.dim p)) fun x => by
+    rw [coeff_mul, coeff_one, one_mul]
+    exact congrArg t.coeff (funext fun p => Fin.ext (by
+      simpa using Nat.mod_eq_of_lt (by simpa using (x p).isLt)))
+  mul_one t := CoordTensor.ext (funext fun p => Nat.mul_one (t.dim p)) fun x => by
+    rw [coeff_mul, coeff_one, mul_one]
+    exact congrArg t.coeff (funext fun p => Fin.ext (by simp))
 
 /-- Every power `t.coeff x ^ n` of a coordinate of `t` is a coordinate of the Kronecker power
 `npowRec n t`. -/
@@ -653,10 +671,7 @@ theorem antisymmRel_restrictLE_mul_assoc (s t u : CoordTensor F ι) :
 /-- The unit tensor `1` is a left unit for the Kronecker product up to equivalence. -/
 theorem antisymmRel_restrictLE_one_mul (t : CoordTensor F ι) :
     AntisymmRel restrictLE (1 * t) t := by
-  refine antisymmRel_restrictLE_of_coeff_eq (fun p => finCongr (Nat.one_mul (t.dim p)))
-    fun x => ?_
-  simp only [coeff_mul, coeff_one, one_mul]
-  exact coeff_congr _ fun p => by simpa using Nat.mod_eq_of_lt (by simpa using (x p).isLt)
+  rw [one_mul]
 
 /-- The zero tensor is absorbing for the Kronecker product up to equivalence. -/
 theorem antisymmRel_restrictLE_zero_mul (t : CoordTensor F ι) :
