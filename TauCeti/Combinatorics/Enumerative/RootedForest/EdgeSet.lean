@@ -40,14 +40,14 @@ to the rooted forests whose edges lie in a given graph.
   edges of a graph `H` on `Option V` correspond to the spanning trees of `H`;
   `SimpleGraph.bijOn_treeEdges_spanningTrees_neighbors_none` is the version with a given set of
   roots.
-* `TauCeti.bijOn_treeEdges_spanningTrees_top`, `TauCeti.bijOn_treeEdges`: the same for all rooted
+* `TauCeti.bijOn_treeEdges_spanningTrees_top`, `Finset.bijOn_treeEdges`: the same for all rooted
   forests on `V`, and for those with set of roots `R`, with the complete graph on `Option V`.
-* `TauCeti.bijOn_forestEdges`: the rooted forests with set of roots `R` correspond to the forests
+* `Finset.bijOn_forestEdges`: the rooted forests with set of roots `R` correspond to the forests
   of the complete graph rooted at `R`; `SimpleGraph.bijOn_forestEdges_rootedForests` is the version
   for the forests of an arbitrary graph on `V`.
 * `TauCeti.apply_eq_some_snd_of_isPath`: the parent of `v` is the next vertex on a path from `v` to
   a root.
-* `TauCeti.card_isRootedForest_rootSet_eq_card_rootedForests`,
+* `Finset.card_isRootedForest_rootSet_eq_card_rootedForests`,
   `SimpleGraph.card_isRootedForest_adj_eq_card_rootedForests`: the resulting equalities of numbers.
 * `TauCeti.IsRootedForest.card_treeEdges`,
   `TauCeti.IsRootedForest.card_forestEdges_add_card_rootSet`: the numbers of edges.
@@ -113,6 +113,11 @@ theorem mk_some_some_mem_treeEdges {u v : V} :
     s(some u, some v) ∈ treeEdges p ↔ p u = some v ∨ p v = some u := by
   simp only [mem_treeEdges, Sym2.eq_iff, Option.some_inj]
   grind
+
+/-- The definition of `forestEdges`, as a filter. -/
+theorem forestEdges_def (p : V → Option V) :
+    forestEdges p = ({e | ∃ v u, p v = some u ∧ s(v, u) = e} : Finset (Sym2 V)) :=
+  (rfl)
 
 /-- The edges of `forestEdges p` are the pairs of a vertex and its parent. -/
 theorem mem_forestEdges {e : Sym2 V} :
@@ -220,7 +225,7 @@ theorem bijOn_treeEdges_spanningTrees_top :
 its parent `p v`, or to `none` if it is a root, is a bijection from the rooted forests with set of
 roots `R` onto the trees on `Option V` in which the neighbours of `none` are exactly the vertices of
 `R`. -/
-theorem bijOn_treeEdges (R : Finset V) :
+theorem _root_.Finset.bijOn_treeEdges (R : Finset V) :
     Set.BijOn treeEdges {p : V → Option V | IsRootedForest p ∧ rootSet p = R}
       {T | T ∈ (⊤ : SimpleGraph (Option V)).spanningTrees ∧ ∀ v, s(none, some v) ∈ T ↔ v ∈ R} := by
   convert (⊤ : SimpleGraph (Option V)).bijOn_treeEdges_spanningTrees_neighbors_none R using 1
@@ -241,10 +246,10 @@ theorem IsRootedForest.card_treeEdges (hp : IsRootedForest p) :
 /-- **Rooted forests as edge sets.** Joining every vertex that is not a root to its parent is a
 bijection from the rooted forests with set of roots `R` onto the forests of the complete graph
 rooted at `R`. -/
-theorem bijOn_forestEdges [Fintype (⊤ : SimpleGraph V).edgeSet] (R : Finset V) :
+theorem _root_.Finset.bijOn_forestEdges [Fintype (⊤ : SimpleGraph V).edgeSet] (R : Finset V) :
     Set.BijOn forestEdges {p : V → Option V | IsRootedForest p ∧ rootSet p = R}
       ((⊤ : SimpleGraph V).rootedForests R : Set (Finset (Sym2 V))) :=
-  ((SimpleGraph.bijOn_preimage_some_rootedForests_top R).comp (bijOn_treeEdges R)).congr
+  ((SimpleGraph.bijOn_preimage_some_rootedForests_top R).comp R.bijOn_treeEdges).congr
     fun p _ ↦ preimage_some_treeEdges p
 
 /-- **Rooted forests of a graph as edge sets.** Joining every vertex that is not a root to its
@@ -255,7 +260,7 @@ theorem _root_.SimpleGraph.bijOn_forestEdges_rootedForests (G : SimpleGraph V) [
     Set.BijOn forestEdges
       {p : V → Option V | IsRootedForest p ∧ rootSet p = R ∧ ∀ v u, p v = some u → G.Adj v u}
       (G.rootedForests R : Set (Finset (Sym2 V))) := by
-  convert (bijOn_forestEdges R).inter_mapsTo
+  convert R.bijOn_forestEdges.inter_mapsTo
     (s₂ := {p | ∀ v u, p v = some u → G.Adj v u}) (t₂ := {F | F ⊆ G.edgeFinset})
     (fun p ↦ forestEdges_subset_edgeFinset_iff.2)
     (fun p hp ↦ forestEdges_subset_edgeFinset_iff.1 hp.2) using 1
@@ -279,7 +284,8 @@ theorem apply_eq_some_snd_of_isPath {v r : V} (hv : v ∉ rootSet p) (hr : r ∈
   | @cons v u _ h w ih =>
     rw [SimpleGraph.Walk.cons_isPath_iff] at hw
     rw [SimpleGraph.Walk.snd_cons]
-    have hu : p v = some u ∨ p u = some v := by simpa using h.1
+    have hu : p v = some u ∨ p u = some v := by
+      simpa using ((SimpleGraph.fromEdgeSet_adj _).mp h).1
     -- If `v` were the parent of `u`, then `v` would be the next vertex after `u` on the path.
     refine hu.resolve_right fun hu ↦ hw.2 ?_
     rw [Option.some.inj (hu.symm.trans (ih (by simp [hu]) hr hw.1))]
@@ -295,16 +301,16 @@ theorem _root_.SimpleGraph.card_isRootedForest_adj_eq_card_rootedForests (G : Si
 
 /-- There are as many rooted forests with set of roots `R`, as parent functions, as forests of the
 complete graph rooted at `R`, as edge sets. -/
-theorem card_isRootedForest_rootSet_eq_card_rootedForests [Fintype (⊤ : SimpleGraph V).edgeSet]
-    (R : Finset V) :
+theorem _root_.Finset.card_isRootedForest_rootSet_eq_card_rootedForests
+    [Fintype (⊤ : SimpleGraph V).edgeSet] (R : Finset V) :
     #{p : V → Option V | IsRootedForest p ∧ rootSet p = R} =
       #((⊤ : SimpleGraph V).rootedForests R) :=
-  Set.BijOn.finsetCard_eq forestEdges (by simpa using bijOn_forestEdges R)
+  Set.BijOn.finsetCard_eq forestEdges (by simpa using R.bijOn_forestEdges)
 
 /-- A rooted forest with `k` roots on `n` vertices has `n - k` edges, one for each vertex that is
 not a root. -/
 theorem IsRootedForest.card_forestEdges_add_card_rootSet (hp : IsRootedForest p) :
     #(forestEdges p) + #(rootSet p) = Fintype.card V :=
-  SimpleGraph.card_add_card_of_mem_rootedForests ((bijOn_forestEdges _).mapsTo ⟨hp, rfl⟩)
+  SimpleGraph.card_add_card_of_mem_rootedForests ((rootSet p).bijOn_forestEdges.mapsTo ⟨hp, rfl⟩)
 
 end TauCeti
