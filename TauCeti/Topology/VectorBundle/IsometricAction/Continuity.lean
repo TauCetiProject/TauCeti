@@ -14,10 +14,10 @@ import TauCeti.Topology.VectorBundle.Riemannian.Hermitian.Convergence
 
 Let a group `G` act on a space `M`, and on a vector bundle `E → M` by linear isometries of the
 fibres covering this action (`TauCeti.IsometricBundleAction`), so that `g` moves a section `s` to
-`y ↦ Φ g y (s (g⁻¹ • y))`. The action is continuous in the form used for the strong continuity of
-its `Lᵖ`-section representation
-(`TauCeti.IsometricBundleAction.continuous_lpSectionRepresentation_apply`) when moving a fixed
-continuous section gives a jointly continuous family `(g, y) ↦ Φ g y (s (g⁻¹ • y))`.
+`y ↦ Φ g y (s (g⁻¹ • y))`. The action is continuous in the form used here when moving a fixed
+continuous section gives a jointly continuous family `(g, y) ↦ Φ g y (s (g⁻¹ • y))`; for smooth
+sections this is the hypothesis of the strong continuity of its `Lᵖ`-section representation
+(`TauCeti.IsometricBundleAction.continuous_lpSectionRepresentation_apply`).
 
 This file shows that the same then holds for sections that depend on the group element: if
 `(g, x) ↦ t g x` is jointly continuous and `M` is compact, so is

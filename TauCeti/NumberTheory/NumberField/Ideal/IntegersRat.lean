@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.DedekindDomain.Different
 public import Mathlib.RingTheory.Frobenius
 public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import Mathlib.RingTheory.RamificationInertia.Ramification
+public import TauCeti.Algebra.Algebra.Epi
 public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
@@ -59,6 +60,8 @@ over `ℤ` and a ramification criterion for primes over a ring of integers `R` o
   `ℤ`, the primes above `Q ∩ 𝓞 ℚ` are the primes above `p`.
 * `Rat.RingOfIntegers.isPrincipalIdealRing`: `𝓞 ℚ` is a principal ideal ring, transported from
   `ℤ` along `Rat.ringOfIntegersEquiv`.
+* `Rat.isEpi_int_ringOfIntegers`, `Rat.isEpi_int_of_isLocalization`: `𝓞 ℚ` and its localizations
+  are epi over `ℤ`.
 * `Rat.HeightOneSpectrum.ramificationIdx_eq_one_of_absNorm_notMem_ramifiedPrimes`: a prime
   above an unramified rational prime in a number field has ramification index `1` over `R`.
 * `IsDedekindDomain.HeightOneSpectrum.intValuation_natCast_of_isUnramifiedAt`: the valuation
@@ -93,6 +96,16 @@ theorem Rat.algebraMap_int_ringOfIntegers_bijective : Function.Bijective (algebr
 /-- `𝓞 ℚ` is formally unramified over `ℤ`, since the structure map is surjective. -/
 instance Rat.formallyUnramified_int_ringOfIntegers : Algebra.FormallyUnramified ℤ (𝓞 ℚ) :=
   .of_surjective (Algebra.ofId ℤ (𝓞 ℚ)) Rat.algebraMap_int_ringOfIntegers_bijective.surjective
+
+/-- `𝓞 ℚ` is epi over `ℤ`, since the structure map is surjective. -/
+instance Rat.isEpi_int_ringOfIntegers : Algebra.IsEpi ℤ (𝓞 ℚ) :=
+  Algebra.isEpi_of_surjective_algebraMap _ _ Rat.algebraMap_int_ringOfIntegers_bijective.surjective
+
+/-- Every localization of `𝓞 ℚ` is epi over `ℤ`. -/
+theorem Rat.isEpi_int_of_isLocalization (M : Submonoid (𝓞 ℚ)) (R : Type*) [CommRing R]
+    [Algebra (𝓞 ℚ) R] [IsLocalization M R] : Algebra.IsEpi ℤ R :=
+  have : Algebra.IsEpi (𝓞 ℚ) R := IsLocalization.isEpi M R
+  .trans ℤ (𝓞 ℚ) R
 
 namespace Ideal
 

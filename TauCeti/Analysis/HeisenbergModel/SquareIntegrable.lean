@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.HeisenbergModel.StoneVonNeumann
 import TauCeti.Analysis.InnerProductSpace.PartialIsometry
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.ContinuousRepresentative
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 
 /-!
@@ -74,18 +75,22 @@ of `e`.
 ## References
 
 * The model, its Heisenberg operators and the form `⟨·, ·⟩` are those of
-  `TauCeti.Analysis.HeisenbergModel.Model`; the completion `ℋ` and the extension of isometries to
-  it are those of `TauCeti.Analysis.HeisenbergModel.HilbertCompletion`; the coefficients of a
+  `TauCeti.Analysis.HeisenbergModel.Model`; the completion `ℋ` is that of
+  `TauCeti.Analysis.HeisenbergModel.HilbertCompletion`, and the extension of isometries to it is
+  that of `TauCeti.Analysis.InnerProductSpace.SesquilinearForm.Completion`; the coefficients of a
   vacuum vector are those of `TauCeti.Analysis.HeisenbergModel.VacuumVector`, and the vacuum
   isometry and its inverse are those of `TauCeti.Analysis.HeisenbergModel.StoneVonNeumann`.
 -/
 
 public noncomputable section
 
-open MeasureTheory Filter Topology
+open MeasureTheory Filter
 open scoped ComplexConjugate InnerProductSpace
 
 namespace TauCeti.ReproducingModel
+
+open ContinuousLinearMap (denseRange_toHilbertCompletion
+  fromHilbertCompletionIsometry_toHilbertCompletion inner_toHilbertCompletion)
 
 variable {W : Type*} [AddCommGroup W] [TopologicalSpace W] [MeasurableSpace W]
   [IsTopologicalAddGroup W] [BorelSpace W]
@@ -169,13 +174,13 @@ variable (β μ e) in
 `toHilbertCompletion v` to the class `toL2 v` of `v`
 (`TauCeti.ReproducingModel.completionToL2_toHilbertCompletion`). -/
 def completionToL2 : HilbertCompletion β μ e →ₗᵢ[ℂ] Lp ℂ 2 μ :=
-  extendIsometry toL2 inner_toL2
+  innerSL.fromHilbertCompletionIsometry (conj_innerSL · ·) re_innerSL_self_pos toL2 inner_toL2
 
 /-- The isometry `ℋ → L²(μ)` sends `toHilbertCompletion v` to the class `toL2 v` of `v`. -/
 @[simp]
 theorem completionToL2_toHilbertCompletion (v : ReproducingModel β μ e) :
     completionToL2 β μ e (toHilbertCompletion v) = toL2 v :=
-  extendIsometry_toHilbertCompletion _ _ v
+  fromHilbertCompletionIsometry_toHilbertCompletion _ _ v
 
 /-- The image of the isometry `ℋ → L²(μ)` is the closure in `L²(μ)` of the classes of the elements
 of the model. -/
@@ -197,21 +202,12 @@ theorem range_completionToL2 :
 private theorem coeFn_completionToL2_eq_of_apply {ℓ : W → HilbertCompletion β μ e →L[ℂ] ℂ}
     (hℓ : ∀ x v, ℓ x (toHilbertCompletion v) = v x) (f : HilbertCompletion β μ e) :
     (completionToL2 β μ e f : W → ℂ) =ᵐ[μ] fun x ↦ ℓ x f := by
-  -- Approximate `f` by vectors `j (v n)` of the model. The classes `toL2 (v n)` converge in `L²`,
-  -- hence almost everywhere along a subsequence, and `v n x = ℓ x (j (v n))` converges to `ℓ x f`
-  -- for every `x`.
-  obtain ⟨u, hu, hlim⟩ := mem_closure_iff_seq_limit.1 (denseRange_toHilbertCompletion f)
-  choose v hv using hu
-  have hjv : Tendsto (fun n ↦ toHilbertCompletion (v n)) atTop (𝓝 f) := by
-    simpa only [hv] using hlim
-  have hL2 : Tendsto (fun n ↦ toL2 (v n)) atTop (𝓝 (completionToL2 β μ e f)) := by
-    simpa only [Function.comp_def, completionToL2_toHilbertCompletion] using
-      ((completionToL2 β μ e).continuous.tendsto f).comp hjv
-  obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hL2).exists_seq_tendsto_ae
-  filter_upwards [hae, ae_all_iff.2 fun n ↦ coeFn_toL2 (v n)] with x hx hvx
-  refine tendsto_nhds_unique hx ?_
-  simpa only [Function.comp_def, hℓ, hvx] using
-    (((ℓ x).continuous).tendsto f).comp (hjv.comp hns.tendsto_atTop)
+  -- Both sides are continuous in `f`, and at `f = j v` the class `toL2 v` is represented by
+  -- `v x = ℓ x (j v)`; the vectors `j v` are dense.
+  refine ae_comp_eq_of_denseRange (T := fun g x ↦ ℓ x g) denseRange_toHilbertCompletion
+    (completionToL2 β μ e).continuous (fun x ↦ (ℓ x).continuous) continuous_id (fun v ↦ ?_) f
+  filter_upwards [coeFn_toL2 v] with x hx
+  rw [completionToL2_toHilbertCompletion, id_eq, hx, hℓ]
 
 /-! ### The image of the completion: the reproduced functions -/
 

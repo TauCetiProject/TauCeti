@@ -6,7 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
-public import TauCeti.Analysis.Normed.Algebra.LogarithmicNorm
+public import TauCeti.Analysis.Normed.Algebra.LogarithmicNorm.Basic
 
 /-!
 # The logarithmic norm on an inner product space

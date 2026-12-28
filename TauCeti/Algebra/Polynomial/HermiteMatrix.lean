@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.LinearAlgebra.Matrix.Hankel
 public import TauCeti.RingTheory.Polynomial.Resultant.Bezout.Basic
+public import TauCeti.RingTheory.Trace.MultiplicationTable
 import Mathlib.Algebra.CharP.Algebra
 import TauCeti.Algebra.Polynomial.DivX
 import TauCeti.LinearAlgebra.Matrix.Determinant.Antitriangular
@@ -47,6 +48,8 @@ change of basis by which Hermite's matrix is congruent to a Bézout matrix.
 
 * `Polynomial.hermiteMatrix_eq_toMatrix_traceForm_compl₂_lmul`: for `f ≠ 0`, `Her(f, g)` is the
   Gram matrix of the trace form of `K[X]/(f)` twisted by `g` in the basis of powers of the root.
+* `Polynomial.hermiteMatrix_eq_weightedHermiteMatrix`: for `f ≠ 0`, `Her(f, g)` is the weighted
+  Hermite matrix of the class of `g` in the basis of powers of the root.
 * `Polynomial.algebraMap_hermiteMatrix_apply`: the entries of `Her(f, g)` are the power sums
   `∑ g(α) αʲ⁺ᵏ` over the roots of `f`, with multiplicity, in a domain in which `f` splits.
 * `Polynomial.det_hornerMatrix`: the determinant of the Horner matrix is
@@ -208,6 +211,17 @@ theorem hermiteMatrix_eq_toMatrix_traceForm_compl₂_lmul {f : K[X]} (hf : f ≠
     LinearMap.mul_apply', ← map_mul, ← map_mul]
   congr 2
   ring
+
+/-- **Hermite's matrix as a weighted Hermite matrix.** For `f ≠ 0`, Hermite's matrix `Her(f, g)`
+is the weighted Hermite matrix of the class of `g` in the power basis `1, x, …, xⁿ⁻¹` of
+`AdjoinRoot f`. -/
+theorem hermiteMatrix_eq_weightedHermiteMatrix {f : K[X]} (hf : f ≠ 0) (g : K[X]) :
+    hermiteMatrix f g =
+      TauCeti.weightedHermiteMatrix (AdjoinRoot.powerBasis hf).basis (AdjoinRoot.mk f g) := by
+  -- The power basis is indexed by `Fin (powerBasis hf).dim`, which is `Fin f.natDegree` by
+  -- definition, so the Gram matrix identity is applied by unification rather than by rewriting.
+  rw [TauCeti.weightedHermiteMatrix_eq_toMatrix]
+  exact hermiteMatrix_eq_toMatrix_traceForm_compl₂_lmul hf g
 
 /-- **Entries of Hermite's matrix as power sums.** In a domain `L` over `K` in which `f` splits,
 for instance an algebraically closed extension of `K`, the image of the `(j, k)` entry of

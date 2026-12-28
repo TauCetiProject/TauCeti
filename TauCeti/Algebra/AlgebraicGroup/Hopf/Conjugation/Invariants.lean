@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Coaction
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.IntegrallyClosed
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
 
 /-!
 # The ring of conjugation invariants of a reductive group
@@ -17,14 +18,16 @@ Let `G = Spec H` be an affine group over a field `k`. Its conjugation invariants
 `O(G)^G = TauCeti.HopfAlgebra.conjugationInvariants k H` are the coordinate ring of the conjugacy
 quotient `Conj_G = G // G`, and the inclusion `O(G)^G → O(G)` is the quotient map
 `χ_G : G → Conj_G`. This file proves that, for `G` linearly reductive of finite type, `Conj_G` is
-an affine scheme of finite type over `k` and `χ_G` is surjective:
+an affine scheme of finite type over `k`, and that `χ_G` is surjective for `G` geometrically
+reductive:
 
-* `O(G)^G` is a finitely generated `k`-algebra
+* if `G` is linearly reductive of finite type, then `O(G)^G` is a finitely generated `k`-algebra
   (`TauCeti.HopfAlgebra.finiteType_conjugationInvariants`), hence noetherian;
-* every prime of `O(G)^G` lies under a prime of `O(G)`
+* if `G` is geometrically reductive, then every prime of `O(G)^G` lies under a prime of `O(G)`
   (`TauCeti.HopfAlgebra.comap_surjective_conjugationInvariants`);
-* for every algebraically closed field `K` over `k`, every `K`-point of `Conj_G` is `χ_G(g)` for a
-  point `g ∈ G(K)` (`TauCeti.HopfAlgebra.surjective_comp_val_conjugationInvariants`).
+* if `G` is geometrically reductive of finite type, then for every algebraically closed field `K`
+  over `k`, every `K`-point of `Conj_G` is `χ_G(g)` for a point `g ∈ G(K)`
+  (`TauCeti.HopfAlgebra.surjective_comp_val_conjugationInvariants`).
 
 A reductive group over a field of characteristic zero is linearly reductive
 (`TauCeti.reductiveCommHopfAlgProperty.linearlyReductive`), so these hold for every reductive group
@@ -33,11 +36,11 @@ and `TauCeti.reductiveCommHopfAlgProperty.surjective_comp_val_conjugationInvaria
 reductivity hypothesis, `Conj_G` is normal when `G` is an integral normal scheme
 (`TauCeti.HopfAlgebra.isIntegrallyClosed_conjugationInvariants`).
 
-These are the general properties of affine quotients by linearly reductive groups, from
+These are the general properties of affine quotients, from
 `TauCeti.ComoduleAlgebra.finiteType_coinvariants` and
-`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal`, applied to the conjugation comodule
-algebra `TauCeti.HopfAlgebra.conjugationComoduleAlgebra`, which is not an instance because `H`
-already carries its regular comodule algebra structure.
+`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive`, applied to the conjugation
+comodule algebra `TauCeti.HopfAlgebra.conjugationComoduleAlgebra`, which is not an instance because
+`H` already carries its regular comodule algebra structure.
 
 ## References
 
@@ -94,15 +97,23 @@ theorem isNoetherianRing_conjugationInvariants [Algebra.FiniteType k H] :
   have := finiteType_conjugationInvariants hH
   Algebra.FiniteType.isNoetherianRing k _
 
-/-- **The conjugacy quotient map is surjective.** For a linearly reductive affine group, every
+end LinearlyReductive
+
+section GeometricallyReductive
+
+variable {k : Type u} [Field k] {H : Type v} [CommRing H] [_root_.HopfAlgebra k H]
+  (hH : Bialgebra.IsGeometricallyReductive k H)
+include hH
+
+/-- **The conjugacy quotient map is surjective.** For a geometrically reductive affine group, every
 prime of the conjugation invariants is the contraction of a prime of the coordinate ring. -/
 theorem comap_surjective_conjugationInvariants :
     Function.Surjective (PrimeSpectrum.comap (algebraMap (conjugationInvariants k H) H)) := by
   let := conjugationComoduleAlgebra (R := k) (H := H)
   rw [conjugationInvariants_def]
-  exact ComoduleAlgebra.comap_surjective_coinvariants hH
+  exact hH.comap_surjective_coinvariants
 
-/-- **The conjugacy quotient map is surjective on algebraically closed points.** For a linearly
+/-- **The conjugacy quotient map is surjective on algebraically closed points.** For a geometrically
 reductive affine group `G` of finite type over `k` and an algebraically closed field `K` over `k`,
 every `K`-point of the conjugacy quotient `Conj_G` is the image `χ_G(g)` of a point `g ∈ G(K)`. -/
 theorem surjective_comp_val_conjugationInvariants [Algebra.FiniteType k H] {K : Type*} [Field K]
@@ -110,9 +121,9 @@ theorem surjective_comp_val_conjugationInvariants [Algebra.FiniteType k H] {K : 
     Function.Surjective fun g : H →ₐ[k] K ↦ g.comp (conjugationInvariants k H).val := by
   let := conjugationComoduleAlgebra (R := k) (H := H)
   rw [conjugationInvariants_def]
-  exact ComoduleAlgebra.surjective_comp_val_coinvariants hH
+  exact hH.surjective_comp_val_coinvariants
 
-end LinearlyReductive
+end GeometricallyReductive
 
 end HopfAlgebra
 
@@ -137,7 +148,8 @@ theorem surjective_comp_val_conjugationInvariants {K : Type*} [Field K] [IsAlgCl
     [Algebra k K] :
     Function.Surjective fun g : H →ₐ[k] K ↦ g.comp (HopfAlgebra.conjugationInvariants k H).val :=
   HopfAlgebra.surjective_comp_val_conjugationInvariants
-    ((linearlyReductiveCommHopfAlgProperty_iff k H.obj).mp hH.linearlyReductive)
+    ((linearlyReductiveCommHopfAlgProperty_iff k H.obj).mp
+      hH.linearlyReductive).isGeometricallyReductive
 
 end reductiveCommHopfAlgProperty
 

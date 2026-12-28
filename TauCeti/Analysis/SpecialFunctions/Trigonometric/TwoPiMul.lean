@@ -13,8 +13,9 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 The functions `x ↦ cos (2π x)` and `x ↦ sin (2π x)` have period one. The cosine is positive for
 `x` within a quarter of an integer and negative for `x` within a quarter of an integer plus one
 half. This file records the two quarter-period sign facts on the period `(-1/4, 3/4)`, together
-with the period-one shifts, in the form `cos (2 * π * x)` and `sin (2 * π * x)` in which the
-functions appear for graphs, heights and Fourier modes on `ℝ / ℤ`.
+with the period-one shifts and the shift of the sine by three quarters of a period, in the form
+`cos (2 * π * x)` and `sin (2 * π * x)` in which the functions appear for graphs, heights and
+Fourier modes on `ℝ / ℤ`.
 
 ## Main results
 
@@ -26,6 +27,8 @@ functions appear for graphs, heights and Fourier modes on `ℝ / ℤ`.
   frequency `m`.
 * `TauCeti.sin_two_pi_mul_intCast_mul_add_one`: `sin (2π m (x + 1)) = sin (2π m x)` for an integer
   frequency `m`.
+* `Real.sin_two_pi_mul_three_quarters_add`: `sin (2π (3/4 + x)) = -cos (2π x)`.
+* `Real.sin_two_pi_mul_three_quarters`: `sin (2π (3/4)) = -1`.
 -/
 
 public section
@@ -63,3 +66,16 @@ theorem sin_two_pi_mul_intCast_mul_add_one (m : ℤ) (x : ℝ) :
   rw [show 2 * π * m * (x + 1) = 2 * π * m * x + m * (2 * π) by ring, sin_add_int_mul_two_pi]
 
 end TauCeti
+
+namespace Real
+
+/-- Shifted by three quarters of a period, the function `x ↦ sin (2π x)` is `x ↦ -cos (2π x)`. -/
+theorem sin_two_pi_mul_three_quarters_add (x : ℝ) :
+    sin (2 * π * (3 / 4 + x)) = -cos (2 * π * x) := by
+  rw [show 2 * π * (3 / 4 + x) = 2 * π * x + π / 2 + π by ring, sin_add_pi, sin_add_pi_div_two]
+
+/-- The function `x ↦ sin (2π x)` takes its minimum value `-1` at `3/4`. -/
+@[simp] theorem sin_two_pi_mul_three_quarters : sin (2 * π * (3 / 4)) = -1 := by
+  simpa using sin_two_pi_mul_three_quarters_add 0
+
+end Real

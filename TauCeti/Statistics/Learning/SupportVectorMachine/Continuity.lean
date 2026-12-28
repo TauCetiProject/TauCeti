@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Statistics.Learning.Risk.Surrogate
 public import TauCeti.Statistics.Learning.SupportVectorMachine.Basic
 
 /-!
@@ -29,6 +30,10 @@ risks of the machine over random samples, as in stability bounds and oracle ineq
   `λ > 0`, `(S, x) ↦ svm H λ S x` is measurable, and so is the hinge loss
   `(S, z) ↦ max(0, 1 - labelSign z.2 * svm H λ S z.1)`
   (`TauCeti.measurable_max_zero_one_sub_labelSign_mul_svm`).
+* `TauCeti.measurable_classificationError_signClassifier_svm`: under an s-finite law, the
+  misclassification risk of the sign classifier of the machine is a measurable function of the
+  sample. Since every element of `H` is then continuous, this risk is at most the hinge risk of
+  the machine, by `TauCeti.ofReal_classificationError_signClassifier_le_surrogateRisk_hingeLoss`.
 
 The Hölder bound comes from the quadratic growth of the two objectives at their minimizers:
 added, the growth terms give `2λ ‖h - h'‖²` on one side, while the regularization terms cancel
@@ -83,13 +88,6 @@ private theorem abs_svmObjective_sub_svmObjective_le (lam : ℝ) {S S' : ι → 
   gcongr
   exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ hterm i)
 
-/-- For `λ > 0`, the machine satisfies `‖svm H λ S‖ √λ ≤ 1`. -/
-private theorem norm_svm_mul_sqrt_le_one (hlam : 0 < lam) (S : ι → X × Bool) :
-    ‖svm H lam S‖ * √lam ≤ 1 := by
-  refine (pow_le_one_iff_of_nonneg (by positivity) two_ne_zero).1 ?_
-  rw [mul_pow, Real.sq_sqrt hlam.le, mul_comm]
-  exact mul_norm_svm_sq_le_one S
-
 /-- **Hölder continuity of the machine in the sample points.** For two samples `S`, `S'` of size
 `n` with the same labels, `λ √λ ‖svm H λ S - svm H λ S'‖² ≤ n⁻¹ ∑ᵢ ‖K(·, xᵢ) - K(·, x'ᵢ)‖`. The
 bound has content for `λ > 0`; for `λ ≤ 0` its left side is `0`, as `√λ = 0`. -/
@@ -117,8 +115,8 @@ theorem mul_sqrt_mul_norm_svm_sub_sq_le {S S' : ι → X × Bool}
     _ = (‖svm H lam S‖ * √lam + ‖svm H lam S'‖ * √lam) * T / 2 := by ring
     _ ≤ (1 + 1) * T / 2 := by
         gcongr
-        · exact norm_svm_mul_sqrt_le_one hlam S
-        · exact norm_svm_mul_sqrt_le_one hlam S'
+        · exact norm_svm_mul_sqrt_le_one S
+        · exact norm_svm_mul_sqrt_le_one S'
     _ = T := by ring
 
 variable [TopologicalSpace X]
@@ -176,5 +174,19 @@ theorem measurable_max_zero_one_sub_labelSign_mul_svm
   have hv : Continuous fun p : (ι → X × Bool) × (X × Bool) ↦ svm H lam p.1 p.2.1 :=
     (continuous_svm_apply hK hlam).comp (continuous_fst.prodMk (continuous_fst.comp continuous_snd))
   exact (continuous_const.max (continuous_const.sub (hs.mul hv))).measurable
+
+/-- **Measurability of the misclassification risk of the machine.** For a continuous kernel on a
+second-countable space with its Borel σ-algebra (or any finer one), `λ > 0` and an s-finite
+measure `P` on `X × Bool`, the misclassification risk of the sign classifier of the machine is a
+measurable function of the sample. -/
+theorem measurable_classificationError_signClassifier_svm
+    (hK : Continuous fun p : X × X ↦ RKHS.kernel H p.1 p.2) (hlam : 0 < lam)
+    (P : MeasureTheory.Measure (X × Bool)) [MeasureTheory.SFinite P] :
+    Measurable fun S : ι → X × Bool ↦ classificationError P (signClassifier (svm H lam S)) := by
+  refine measurable_classificationError P ?_
+  have e : Function.uncurry (fun S : ι → X × Bool ↦ signClassifier (svm H lam S)) =
+      signClassifier fun p : (ι → X × Bool) × X ↦ svm H lam p.1 p.2 :=
+    funext fun p ↦ by simp only [Function.uncurry, signClassifier_apply]
+  exact e ▸ (measurable_svm_apply hK hlam).signClassifier
 
 end TauCeti

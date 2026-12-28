@@ -6,12 +6,15 @@ Authors: jcguu95@gmail.com
 module
 
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Summable
+public import TauCeti.NumberTheory.ModularForms.QExpansion.SeriesDerivative
+public import TauCeti.RingTheory.PowerSeries.EvalAt
 
 /-!
 # The formal q-expansion of E₂
 
 This file records the formal power series whose coefficients are the q-expansion of the analytic
-Eisenstein series `E₂`.
+Eisenstein series `E₂`, and the analytic value of its product with a `q`-series converging on `ℍ`
+(`TauCeti.hasSum_formalE2_mul`).
 -/
 
 public noncomputable section
@@ -40,5 +43,26 @@ theorem hasSum_formalE2 (z : UpperHalfPlane) :
     HasSum (fun n : ℕ ↦ coeff n formalE2 •
       Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (z : ℂ)) ^ n) (EisensteinSeries.E2 z) := by
   simpa [formalE2] using EisensteinSeries.hasSum_qExpansion_E2 (z := z)
+
+/-- If a `q`-series `∑ cₙ qⁿ` converges at every point of `ℍ`, then the coefficients of
+`formalE2 * P` form a `q`-series summing to `E₂ τ * ∑ cₙ qⁿ`. -/
+theorem hasSum_formalE2_mul (P : ℂ⟦X⟧)
+    (hP : ∀ τ : UpperHalfPlane, Summable fun n ↦ coeff n P * Function.Periodic.qParam 1 τ ^ n)
+    (τ : UpperHalfPlane) :
+    HasSum (fun n ↦ coeff n (formalE2 * P) * Function.Periodic.qParam 1 τ ^ n)
+      (EisensteinSeries.E2 τ * ∑' n, coeff n P * Function.Periodic.qParam 1 τ ^ n) := by
+  have hE2 (τ : UpperHalfPlane) : HasSum
+      (fun n ↦ coeff n formalE2 * Function.Periodic.qParam 1 τ ^ n) (EisensteinSeries.E2 τ) := by
+    simpa [Function.Periodic.qParam] using hasSum_formalE2 τ
+  have hE2n : Summable fun n ↦ ‖coeff n formalE2 • Function.Periodic.qParam 1 τ ^ n‖ := by
+    simpa using UpperHalfPlane.summable_norm_mul_qParam_pow_of_summable one_pos
+      (fun τ ↦ (hE2 τ).summable) τ
+  have hPn : Summable fun n ↦ ‖coeff n P • Function.Periodic.qParam 1 τ ^ n‖ := by
+    simpa using UpperHalfPlane.summable_norm_mul_qParam_pow_of_summable one_pos hP τ
+  have h := hasSum_evalAt_of_summable_norm (R := ℂ) (A := ℂ)
+    (summable_norm_coeff_mul_smul_pow hE2n hPn)
+  rw [evalAt_mul_of_summable_norm hE2n hPn, evalAt_def, evalAt_def] at h
+  simp_rw [smul_eq_mul] at h
+  rwa [(hE2 τ).tsum_eq] at h
 
 end TauCeti

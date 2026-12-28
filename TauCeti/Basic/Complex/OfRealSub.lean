@@ -17,7 +17,9 @@ these give the nonvanishing of kernels such as `(t - z)⁻¹` and the off-suppor
 and resolvent (Stieltjes) transforms on the real line.
 
 The squared distance from a real point `x` to `z` is `(x - Re z) ^ 2 + (Im z) ^ 2`
-(`Complex.normSq_ofReal_sub`), the denominator of the Poisson kernel of the upper half-plane.
+(`Complex.normSq_ofReal_sub`), the denominator of the Poisson kernel of the upper half-plane. It is
+also the denominator of the real and imaginary parts of `(x - z)⁻¹` (`Complex.re_inv_ofReal_sub`,
+`Complex.im_inv_ofReal_sub`).
 -/
 
 public section
@@ -40,5 +42,17 @@ theorem normSq_ofReal_sub (z : ℂ) (x : ℝ) :
     normSq ((x : ℂ) - z) = (x - z.re) ^ 2 + z.im ^ 2 := by
   simp only [normSq_apply, sub_re, ofReal_re, sub_im, ofReal_im, zero_sub]
   ring
+
+/-- For a real point `x`, the real part of `(x - z)⁻¹` is
+`(x - Re z) / ((x - Re z) ^ 2 + (Im z) ^ 2)`. -/
+theorem re_inv_ofReal_sub (z : ℂ) (x : ℝ) :
+    (((x : ℂ) - z)⁻¹).re = (x - z.re) / ((x - z.re) ^ 2 + z.im ^ 2) := by
+  rw [inv_re, normSq_ofReal_sub, sub_re, ofReal_re]
+
+/-- For a real point `x`, the imaginary part of `(x - z)⁻¹` is
+`Im z / ((x - Re z) ^ 2 + (Im z) ^ 2)`. -/
+theorem im_inv_ofReal_sub (z : ℂ) (x : ℝ) :
+    (((x : ℂ) - z)⁻¹).im = z.im / ((x - z.re) ^ 2 + z.im ^ 2) := by
+  rw [inv_im, normSq_ofReal_sub, sub_im, ofReal_im, zero_sub, neg_neg]
 
 end Complex

@@ -15,7 +15,9 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Ample
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
+import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Affine
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
 # Finiteness of `K(L)` for an ample line bundle over a field
@@ -126,10 +128,8 @@ theorem ofPointSubgroup_pairingKernel_arrow_mem_pairingKernel :
       simp only [g, Over.lift_left, Over.comp_left, Over.toUnit_left]
       exact Limits.pullback.lift_fst _ _ _
     have hsq : IsPullback g (G.left ↘ Spec (.of K))
-        (Limits.pullback.fst (Z.left ↘ Spec (.of K)) (G.left ↘ Spec (.of K))) q.left := by
-      refine IsPullback.of_right ?_ hgfst (IsPullback.of_hasPullback _ _).flip
-      rw [hgsnd, show q.left ≫ (Z.left ↘ Spec (.of K)) = 𝟙 _ from Over.w q]
-      exact IsPullback.id_horiz _
+        (Limits.pullback.fst (Z.left ↘ Spec (.of K)) (G.left ↘ Spec (.of K))) q.left :=
+      (IsPullback.of_hasPullback _ _).of_sections (Over.w q) hgsnd hgfst
     refine (LineBundleClass.pullback_eq_one_iff_pullback_fiberι_eq_one _ _ hsq).1 ?_
     refine (pullback_pairing c (lift (toUnit G ≫ q) (𝟙 G)) (fst Z G ≫ i) (snd Z G)).trans ?_
     rw [lift_fst_assoc, lift_snd, Category.assoc]
@@ -188,10 +188,6 @@ private theorem finite_pairingKernel_of_isAmple_of_baseChange {K : Type u} [Fiel
   have : IsAffineHom (Limits.pullback.fst G.hom s) :=
     MorphismProperty.of_isPullback (P := @IsAffineHom)
       (IsPullback.of_hasPullback G.hom s).flip (isAffineHom_of_isAffine s)
-  have : IsProper ((Over.pullback s).obj G).hom :=
-    inferInstanceAs (IsProper (Limits.pullback.snd G.hom s))
-  have : GeometricallyIntegral ((Over.pullback s).obj G).hom :=
-    inferInstanceAs (GeometricallyIntegral (Limits.pullback.snd G.hom s))
   have := hL ((Over.pullback s).obj G) (hc.pullback (Limits.pullback.fst G.hom s))
   -- The `L`-points of `G` over `K` are the rational points of the base change of `G` to `L`.
   let e : (Over.map s).obj (𝟙_ (Over (Spec (.of L)))) ≅ Over.mk s :=

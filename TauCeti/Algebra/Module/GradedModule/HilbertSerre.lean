@@ -17,7 +17,7 @@ import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Module.GradedModule.Coarsen
-import TauCeti.Algebra.Module.GradedModule.Finite
+import TauCeti.Algebra.Module.GradedModule.Finite.Basic
 import TauCeti.Algebra.Module.GradedModule.Generated
 import TauCeti.Algebra.Module.GradedModule.Length
 import TauCeti.Algebra.Module.MvPolynomial
@@ -100,8 +100,8 @@ polynomial.
 
 * M. F. Atiyah and I. G. Macdonald, *Introduction to Commutative Algebra*, Addison–Wesley (1969),
   Chapter 11, Theorem 11.1 and Corollary 11.2.
-* The Stacks Project, Commutative Algebra, Section 10.58, Lemmas 10.58.5–10.58.7 (tags 00K7, 00K8,
-  00K9), <https://stacks.math.columbia.edu/tag/00K9>.
+* The Stacks Project, Commutative Algebra, Section 10.58, Lemmas 10.58.5 and 10.58.6 and
+  Proposition 10.58.7 (tags 00JZ, 00K0, 00K1), <https://stacks.math.columbia.edu/tag/00K1>.
 -/
 
 public section
