@@ -293,6 +293,12 @@ variable {M} in
 theorem IsPrimitive.flip {m : ℤ} {c : V} (h : M.IsPrimitive m c) : M.flip.IsPrimitive m c :=
   ⟨h.removeRight_eq_zero, h.removeLeft_eq_zero, h.scale_eq⟩
 
+variable {M} in
+/-- The primitive vectors of `M` and of `M.flip` are the same. -/
+@[simp] theorem isPrimitive_flip_iff {m : ℤ} {c : V} :
+    M.flip.IsPrimitive m c ↔ M.IsPrimitive m c :=
+  ⟨fun h => M.flip_flip ▸ h.flip, IsPrimitive.flip⟩
+
 /-- The zero vector is primitive of every weight. -/
 @[simp] theorem isPrimitive_zero (m : ℤ) : M.IsPrimitive m 0 := ⟨map_zero _, map_zero _, by simp⟩
 

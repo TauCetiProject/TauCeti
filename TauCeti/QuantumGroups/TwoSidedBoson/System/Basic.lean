@@ -130,7 +130,6 @@ namespace BosonSystem
 variable {I K V : Type*} [Field K] [AddCommGroup V] [Module K V] (S : BosonSystem I K V)
 
 /-- The same operators with the two sides exchanged. -/
-@[expose, simps]
 def flip : BosonSystem I K V where
   param := S.param
   boson i := (S.boson i).flip
@@ -162,18 +161,40 @@ def flip : BosonSystem I K V where
   wt_single_one_self := S.wt_single_one_self
   u_mem_piece := S.u_mem_piece
 
+@[simp] theorem flip_param (i : I) : S.flip.param i = S.param i := (rfl)
+
+@[simp] theorem flip_boson_mulLeft (i : I) :
+    (S.flip.boson i).mulLeft = (S.boson i).mulRight := (S.boson i).flip_mulLeft
+
+@[simp] theorem flip_boson_mulRight (i : I) :
+    (S.flip.boson i).mulRight = (S.boson i).mulLeft := (S.boson i).flip_mulRight
+
+@[simp] theorem flip_boson_removeLeft (i : I) :
+    (S.flip.boson i).removeLeft = (S.boson i).removeRight := (S.boson i).flip_removeLeft
+
+@[simp] theorem flip_boson_removeRight (i : I) :
+    (S.flip.boson i).removeRight = (S.boson i).removeLeft := (S.boson i).flip_removeRight
+
+@[simp] theorem flip_boson_scale (i : I) :
+    (S.flip.boson i).scale = (S.boson i).scale := (S.boson i).flip_scale
+
+@[simp] theorem flip_F (i : I) : S.flip.F i = S.flipF i := (rfl)
+
+@[simp] theorem flip_E (i : I) : S.flip.E i = S.flipE i := (rfl)
+
+@[simp] theorem flip_flipF (i : I) : S.flip.flipF i = S.F i := (rfl)
+
+@[simp] theorem flip_flipE (i : I) : S.flip.flipE i = S.E i := (rfl)
+
+@[simp] theorem flip_piece (β : I →₀ ℕ) : S.flip.piece β = S.piece β := (rfl)
+
+@[simp] theorem flip_wt (i : I) : S.flip.wt i = S.wt i := (rfl)
+
+@[simp] theorem flip_u : S.flip.u = S.u := (rfl)
+
 @[simp] theorem flip_flip : S.flip.flip = S := by
   cases S
   simp only [flip, TwoSidedBoson.flip_flip]
-
-/-- The primitive vectors of `S` and of `S.flip` are the same. -/
-theorem isPrimitive_flip_boson_iff {i : I} {m : ℤ} {c : V} :
-    (S.flip.boson i).IsPrimitive m c ↔ (S.boson i).IsPrimitive m c :=
-  ⟨fun h => (TwoSidedBoson.flip_flip (S.boson i)) ▸ h.flip, fun h => h.flip⟩
-
-/-- The strings of the actions of `S.flip` are those of the exchanged actions of `S`. -/
-theorem stringVec_flip_boson (i : I) (c : V) (n s : ℕ) :
-    (S.flip.boson i).stringVec c n s = (S.boson i).flip.stringVec c n s := rfl
 
 variable {S}
 
