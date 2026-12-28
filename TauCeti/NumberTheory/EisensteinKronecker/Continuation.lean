@@ -760,11 +760,17 @@ section AllMultiIndices
 
 variable (h : ι → ℝ) (Λ : Submodule ℤ (ι → ℂ)) (ν : ι → ℕ) (z w : ι → ℂ)
 
-private theorem kroneckerContinuation_of_isEmpty [IsEmpty ι] :
+/-- On `ℂ⁰` the Eisenstein–Kronecker series vanishes (`kroneckerSeries_of_isEmpty`), and so does
+its continuation. -/
+@[simp]
+theorem kroneckerContinuation_of_isEmpty [IsEmpty ι] :
     kroneckerContinuation h Λ ν z w = 0 := by
   rw [kroneckerContinuation_def, kroneckerSeries_of_isEmpty, meromorphicContinuation_zero]
 
-private theorem completedKroneckerContinuation_of_isEmpty [IsEmpty ι] :
+/-- On `ℂ⁰` the completed Eisenstein–Kronecker series vanishes
+(`completedKroneckerSeries_of_isEmpty`), and so does its continuation. -/
+@[simp]
+theorem completedKroneckerContinuation_of_isEmpty [IsEmpty ι] :
     completedKroneckerContinuation h Λ ν z w = 0 := by
   rw [completedKroneckerContinuation_def, completedKroneckerSeries_of_isEmpty,
     meromorphicContinuation_zero]
@@ -779,7 +785,7 @@ theorem kroneckerContinuation_eq_kroneckerSeries {s : ℂ}
     (hs : (Fintype.card ι : ℝ) + (∑ i, (ν i : ℝ)) / 2 < s.re) :
     kroneckerContinuation h Λ ν z w s = kroneckerSeries h Λ ν z w s := by
   rcases isEmpty_or_nonempty ι with hι | hι
-  · simp [kroneckerContinuation_of_isEmpty]
+  · simp
   rcases eq_or_ne ν 0 with rfl | hν
   · exact kroneckerContinuation_zero_eq_kroneckerSeries hh Λ z w (by simpa using hs)
   · exact kroneckerContinuation_eq_kroneckerSeries_of_ne_zero hh Λ hν z w hs
@@ -791,7 +797,7 @@ theorem completedKroneckerContinuation_eq_completedKroneckerSeries {s : ℂ}
     (hs : (Fintype.card ι : ℝ) + (∑ i, (ν i : ℝ)) / 2 < s.re) :
     completedKroneckerContinuation h Λ ν z w s = completedKroneckerSeries h Λ ν z w s := by
   rcases isEmpty_or_nonempty ι with hι | hι
-  · simp [completedKroneckerContinuation_of_isEmpty]
+  · simp
   rcases eq_or_ne ν 0 with rfl | hν
   · exact completedKroneckerContinuation_zero_eq_completedKroneckerSeries hh Λ z w
       (by simpa using hs)
@@ -809,7 +815,7 @@ theorem completedKroneckerContinuation_functional_equation (s : ℂ) :
       cexp (2 * Real.pi * I * (hermitianPairing h w z).im) / metricCovolume h Λ *
         completedKroneckerContinuation h (alternatingDual h Λ) ν w z s := by
   rcases isEmpty_or_nonempty ι with hι | hι
-  · simp [completedKroneckerContinuation_of_isEmpty]
+  · simp
   rcases eq_or_ne ν 0 with rfl | hν
   · simpa using completedKroneckerContinuation_zero_functional_equation hh Λ z w s
   · exact completedKroneckerContinuation_functional_equation_of_ne_zero hh Λ hν z w s
@@ -820,7 +826,7 @@ theorem completedKroneckerContinuation_eq_mul {s : ℂ} (hs : ∀ n : ℕ, s ≠
     completedKroneckerContinuation h Λ ν z w s =
       (Real.pi : ℂ) ^ (-s) * Gamma s * kroneckerContinuation h Λ ν z w s := by
   rcases isEmpty_or_nonempty ι with hι | hι
-  · simp [completedKroneckerContinuation_of_isEmpty, kroneckerContinuation_of_isEmpty]
+  · simp
   rcases eq_or_ne ν 0 with rfl | hν
   · exact completedKroneckerContinuation_zero_eq_mul hh Λ z w hs
   · exact completedKroneckerContinuation_eq_mul_of_ne_zero hh Λ hν z w hs
