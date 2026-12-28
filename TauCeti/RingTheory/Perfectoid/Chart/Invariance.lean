@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.Chart
+public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
 import TauCeti.RingTheory.AdicCompletion.Perfection
@@ -37,6 +38,8 @@ for every `s ∈ S` whenever `δ ∣ σ z - z`. Consequently, any `τ : A →+* 
 * `TauCeti.Perfectoid.Chart.map_fontaineTheta_eq_of_commute`,
   `TauCeti.Perfectoid.Chart.map_fontaineTheta_eq`: an endomorphism of `A` fixing `Λ` and `θ(z)`
   fixes `θ(s)` for every `s ∈ S`.
+* `TauCeti.Perfectoid.Chart.associated_E_smul`: `E` is a unit multiple of `g(E)` for every element
+  `g` of a group acting on `A` by ring automorphisms.
 
 ## Provenance
 
@@ -44,6 +47,10 @@ Adapted from `New.Lift.Chart.dvd_smul_sub_of_fixesLambda` and
 `New.Lift.Chart.smul_theta_of_fixesThetaZ` in `src/Lib/PadicHodge/Kisin/Charts.lean` of grh-lean
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to arbitrary ring endomorphisms.
+`associated_E_smul` is adapted from `New.Lift.Chart.associated_smul_E` in
+`src/Lib/PadicHodge/Kisin/PeriodMatrixBasis.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), generalized to any group acting on `A`.
 
 ## References
 
@@ -125,5 +132,15 @@ theorem map_fontaineTheta_eq (τ : A →+* A)
     τ (fontaineTheta A p s) = fontaineTheta A p s :=
   c.map_fontaineTheta_eq_of_commute τ (WittVector.map (PreTilt.map p τ))
     (WittVector.theta_natural τ) (WittVector.map_map_subtype_eq _ _ hconst) hz hs
+
+/-- **`E` is a unit multiple of `g(E)`**, for every element `g` of a group acting on `A` by ring
+automorphisms: `g` preserves the kernel of Fontaine's map, which `E` generates. -/
+theorem associated_E_smul [IsDomain (PreTilt A p)] {G : Type*} [Group G] [MulSemiringAction G A]
+    (g : G) : Associated c.E (g • c.E) := by
+  have hdvd (h : G) : c.E ∣ h • c.E := by
+    rw [← Ideal.mem_span_singleton, ← c.ker_fontaineTheta_eq_span_E, RingHom.mem_ker]
+    simp
+  refine associated_of_dvd_dvd (hdvd g) ?_
+  simpa [smul_smul] using map_dvd (MulSemiringAction.toRingHom G _ g) (hdvd g⁻¹)
 
 end TauCeti.Perfectoid.Chart

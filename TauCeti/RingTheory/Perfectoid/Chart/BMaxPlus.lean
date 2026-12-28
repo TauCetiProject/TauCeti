@@ -60,6 +60,8 @@ that the extended coordinates of `c.adicBasis` take their values in `S_B`, and t
 * `TauCeti.Perfectoid.Chart.map_mem_SB`: the criterion for taking values in `S_B`.
 * `TauCeti.Perfectoid.Chart.extendToBMaxPlus_apply_mul_of_mem_SB`: the extensions are
   `S_B`-linear.
+* `TauCeti.Perfectoid.Chart.exists_frobenius_extendToBMaxPlus_eq`: the extension of
+  `φ⁻¹ g φ` is the Frobenius conjugate of the extension of `g`.
 * `TauCeti.Perfectoid.Chart.extendedCoord_oneIndex_eq_self`: the extended retraction onto `S` is
   the identity on `S_B`.
 * `TauCeti.Perfectoid.Chart.adjoin_E_div_p_le_SB`, `TauCeti.Perfectoid.Chart.inv_natCast_mem_SB`,
@@ -105,6 +107,9 @@ built from the general principle `IsLocalizedModule.extendEnd` instead of a grap
 Galois statement is made for ring endomorphisms of `B⁺_max` induced from `A_inf` with the needed
 properties and the Frobenius statement for `BMaxPlus.frobenius`, both instead of the action of
 `G_p`, and `φ(E) ∼ p` in `A_max` is computed from `E = z ^ e A(z) + p`.
+`exists_frobenius_extendToBMaxPlus_eq` is adapted from
+`New.Lift.Chart.frobEnd_extendToBPlus_eq_extendToBPlus_frobEnd_of_comm` in
+`src/Lib/PadicHodge/Kisin/PeriodMatrixBasis.lean` of the same project.
 `dvd_of_map_sub_eq_z_mul` and `z_mul_dvd_map_sub` are adapted from the lemmas before
 `New.Lift.Chart.tau_mul_z_dvd_smul_sub` in `src/Lib/PadicHodge/RadiusLemma.lean` of the same
 project, with the cyclotomic period `φ⁻¹(μ)` replaced by any `ν` passing the test by
@@ -411,6 +416,42 @@ theorem inv_frobenius_E_mem_SB :
   refine Subalgebra.inv_mem_lmulCentralizer c.S ?_
   rw [IsUnit.unit_spec]
   exact c.algebraMap_mem_SB ε (c.frobenius_mem_S c.E_mem_S)
+
+/-- **Frobenius conjugates of an extension.** Every `S`-linear endomorphism `g` of `A_inf` has a
+Frobenius conjugate `g' = φ⁻¹ g φ`, again `S`-linear, whose extension to `B⁺_max` satisfies
+`φ ∘ g' = g ∘ φ`. -/
+theorem exists_frobenius_extendToBMaxPlus_eq (g : Module.End c.S (WittVector p (PreTilt A p))) :
+    ∃ g' : Module.End c.S (WittVector p (PreTilt A p)), ∀ y : BMaxPlus p ε,
+      BMaxPlus.frobenius p ε (c.extendToBMaxPlus hξ hE g' y) =
+        c.extendToBMaxPlus hξ hE g (BMaxPlus.frobenius p ε y) := by
+  let φ := frobeniusEquiv p (PreTilt A p)
+  have hφ (s : c.S) (a : WittVector p (PreTilt A p)) : φ (s • a) = c.frobenius s • φ a := by
+    rw [Subring.smul_def, Subring.smul_def, smul_eq_mul, smul_eq_mul, map_mul,
+      c.coe_frobenius_apply, WittVector.frobeniusEquiv_apply]
+  let g' : Module.End c.S (WittVector p (PreTilt A p)) :=
+    { toFun a := φ.symm (g (φ a))
+      map_add' a b := by simp only [map_add]
+      map_smul' s a := by
+        rw [RingHom.id_apply, RingEquiv.symm_apply_eq, hφ, hφ, map_smul,
+          RingEquiv.apply_symm_apply] }
+  have hg' (a : WittVector p (PreTilt A p)) : φ (g' a) = g (φ a) := φ.apply_symm_apply _
+  -- the difference of the two sides is additive, keeps `A_max` and vanishes on `A_inf`
+  refine ⟨g', fun y ↦ sub_eq_zero.mp (DFunLike.congr_fun
+    (BMaxPlus.eq_zero_of_mapsTo_of_forall_algebraMap_eq_zero p ε
+      (H := (BMaxPlus.frobenius p ε).toAddMonoidHom.comp
+          (c.extendToBMaxPlus hξ hE g').toAddMonoidHom -
+        (c.extendToBMaxPlus hξ hE g).toAddMonoidHom.comp
+          (BMaxPlus.frobenius p ε).toAddMonoidHom) ?_ fun a ↦ ?_) y)⟩
+  · rintro _ ⟨x, rfl⟩
+    obtain ⟨x₁, hx₁⟩ := c.extendToBMaxPlus_mapsTo hξ hE g' ⟨x, rfl⟩
+    obtain ⟨x₂, hx₂⟩ := c.extendToBMaxPlus_mapsTo hξ hE g ⟨AMax.frobenius p ε x, rfl⟩
+    exact ⟨AMax.frobenius p ε x₁ - x₂, by
+      simp [← hx₁, hx₂, BMaxPlus.frobenius_algebraMap]⟩
+  · rw [sub_apply, sub_eq_zero]
+    simp only [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, extendToBMaxPlus_apply,
+      RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
+      BMaxPlus.frobenius_algebraMap_wittVector]
+    exact congrArg _ (hg' a)
 
 variable [IsDomain (PreTilt A p)]
 

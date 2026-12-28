@@ -207,9 +207,7 @@ theorem exists_natCast_pow_mul_eq_mul_of_toBDeRham_eq_mul {α : PadicAlgCl p} {n
     ∃ (r : ℕ) (w : WittVector p (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f)),
       (p : BMaxAwayPeriod p ε) ^ r * a = algebraMap (WittVector p (PreTilt 𝓞_ℂ_[p] p)) _
         (WittVector.map (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f).subtype w) * b := by
-  have hE : Associated c.E (xi p ε) := by
-    rw [← Ideal.span_singleton_eq_span_singleton, ← c.ker_fontaineTheta_eq_span_E,
-      ker_fontaineTheta_eq_span_xi hε]
+  have hE := c.associated_E_xi_of_ker (ker_fontaineTheta_eq_span_xi hε)
   have hϖ := c.uniformizer_ne_zero_of_associated hξ[hε] hE
   have hker := ker_fontaineTheta_eq_span_xi hε
   have : IsDomain (BDeRham 𝓞_ℂ_[p] p) := (bDeRham_isField p ℂ_[p] 𝓞_ℂ_[p]).isDomain

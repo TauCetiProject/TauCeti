@@ -51,7 +51,10 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
 
 * `TauCeti.Perfectoid.Chart.ext`: a chart is determined by its map, `e` and `A(X)`.
 * `TauCeti.Perfectoid.Chart.ker_fontaineTheta_eq_span_E`: `E` generates the kernel of `θ`, and
-  `TauCeti.Perfectoid.Chart.associated_E_xi`: for `A = O_C`, `E` is a unit multiple of `ξ`.
+  `TauCeti.Perfectoid.Chart.associated_E_xi_of_ker`: if `ξ` generates it too, `E` is a unit multiple
+  of `ξ`; `TauCeti.Perfectoid.Chart.associated_E_xi` is the case `A = O_C`.
+* `TauCeti.Perfectoid.Chart.associated_E_mul_frobeniusEquiv_symm_mu`: then `E φ⁻¹(μ)` is a unit
+  multiple of `μ`.
 * `TauCeti.Perfectoid.Chart.ker_fontaineThetaShifted_eq_span_frobeniusEquiv_pow_E`,
   `TauCeti.Perfectoid.Chart.frobeniusEquiv_pow_E_dvd_iff`: `φⁿ(E)` generates `ker θ_n`, so
   `φⁿ(E) ∣ a ↔ θ_n(a) = 0`.
@@ -442,6 +445,18 @@ theorem seriesMapS_surjective : Function.Surjective c.seriesMapS :=
 theorem seriesMapS_X : c.seriesMapS X = ⟨c.z, c.z_mem_S⟩ :=
   Subtype.ext c.seriesMap_X_eq_z
 
+/-- If `ξ` generates the kernel of Fontaine's map, then `E` is a unit multiple of `ξ`. -/
+theorem associated_E_xi_of_ker [IsDomain (PreTilt A p)] {ε : PreTilt A p}
+    (hker : RingHom.ker (fontaineTheta A p) = Ideal.span {xi p ε}) : Associated c.E (xi p ε) := by
+  rw [← Ideal.span_singleton_eq_span_singleton, ← c.ker_fontaineTheta_eq_span_E, hker]
+
+/-- If `E` is a unit multiple of `ξ`, then `E φ⁻¹(μ)` is a unit multiple of `μ = ξ φ⁻¹(μ)`. -/
+theorem associated_E_mul_frobeniusEquiv_symm_mu {ε : PreTilt A p}
+    (hE : Associated c.E (xi p ε)) :
+    Associated (c.E * (WittVector.frobeniusEquiv p (PreTilt A p)).symm (mu p ε)) (mu p ε) := by
+  conv_rhs => rw [mu_eq_xi_mul_frobeniusEquiv_symm p ε]
+  exact hE.mul_right _
+
 end Chart
 
 end Chart
@@ -462,15 +477,6 @@ theorem Chart.associated_E_xi (c : Chart p 𝒪[C] f) (ε : PreTilt 𝒪[C] p)
       (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt 𝒪[C] p) p).symm ε)) p) :
     Associated c.E (xi p ε) :=
   (PreTilt.ker_fontaineTheta_eq_span_iff_associated_xi ε hε).mp c.ker_fontaineTheta_eq_span_E
-
-/-- For a chart `c` in `W(𝒪[C]♭)`, the product `c.E * φ⁻¹(μ)` is associated to `μ`. -/
-theorem Chart.associated_E_mul_frobeniusEquiv_symm_mu (c : Chart p 𝒪[C] f) (ε : PreTilt 𝒪[C] p)
-    (hε : IsPrimitiveRoot
-      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt 𝒪[C] p) p).symm ε)) p) :
-    Associated (c.E * (WittVector.frobeniusEquiv p (PreTilt 𝒪[C] p)).symm (mu p ε))
-      (mu p ε) := by
-  conv_rhs => rw [mu_eq_xi_mul_frobeniusEquiv_symm p ε]
-  exact (c.associated_E_xi ε hε).mul_right _
 
 end PerfectoidField
 
