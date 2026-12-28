@@ -863,7 +863,7 @@ theorem liftComparison_restrict (F : C ⥤ D) [F.Additive] :
   repeat' erw [Category.id_comp]
   erw [biproduct.ι_π, biproduct.ι_desc]
   simp only [↓reduceDIte, eqToHom_refl]
-  change 𝟙 (F.obj X) = 𝟙 (F.obj X)
+  -- Both sides are the identity of `F.obj X`, written through the one-term family's entry.
   rfl
 
 end CategoryTheory.Mat_
@@ -1015,6 +1015,9 @@ theorem ext_hom_app_embedding {C' : Type u'} [Category.{v'} C'] [Preadditive C']
     (Mat_.ext (F := F) (G := G) α).hom.app ((embedding C').obj X) = α.hom.app X := by
   rw [ext_hom_app]
   convert natTransOfEmbedding_app_embedding (E := E') α.hom X using 1
+  -- `Mat_.ext` uses Mathlib's same-universe `additiveObjIsoBiproduct`, and `natTransOfEmbedding`
+  -- its universe-polymorphic copy `objIsoBiproductEmbedding`; both unfold to
+  -- `L.mapIso M.isoBiproductEmbedding ≪≫ L.mapBiproduct _`, so the components coincide.
   simp only [natTransOfEmbedding, additiveObjIsoBiproduct, objIsoBiproductEmbedding]
   rfl
 

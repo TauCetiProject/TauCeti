@@ -324,6 +324,11 @@ uncurrying. -/
 instance isMonoidal_uncurryBifunctorCompLiftIso_hom
     [(Functor.uncurry.obj F).Monoidal] :
     NatTrans.IsMonoidal (uncurryBifunctorCompLiftIso (k := k) F).hom := by
+  -- The exposed composite is typed through the definitional identification of
+  -- `Functor.uncurry.obj (bifunctor k C D)` with
+  -- `Functor.uncurry.obj (LinearTensor.bifunctor k C D) ⋙ Mat_.embedding _`, so it is not
+  -- type-correct at reducible transparency and `Iso.trans_hom` cannot split it by rewriting.
+  -- `change` displays the four factors; each is monoidal by an existing instance.
   change NatTrans.IsMonoidal
     ((Functor.isoWhiskerLeft (Functor.uncurry.obj (bifunctor k C D))
         (liftComparison F)).hom ≫
@@ -360,22 +365,13 @@ instance isMonoidal_ext_hom {G H : DeligneProduct k C D ⥤ E} [G.Additive] [H.A
       bifunctor k C D ⋙ (Functor.whiskeringRight D _ E).obj H)
     [hα : NatTrans.IsMonoidal (uncurryRestrictionIso α).hom] :
     NatTrans.IsMonoidal (ext α).hom := by
-  have h : NatTrans.IsMonoidal
-      (LinearTensor.ext
-        (G := Mat_.embedding (LinearTensor k C D) ⋙ G)
-        (G' := Mat_.embedding (LinearTensor k C D) ⋙ H) α).hom :=
-    LinearTensor.isMonoidal_ext_hom
-      (k := k)
-      (G := Mat_.embedding (LinearTensor k C D) ⋙ G)
-      (H := Mat_.embedding (LinearTensor k C D) ⋙ H) α
-  let _ : NatTrans.IsMonoidal
-      (LinearTensor.ext
-        (G := Mat_.embedding (LinearTensor k C D) ⋙ G)
-        (G' := Mat_.embedding (LinearTensor k C D) ⋙ H) α).hom := h
-  exact Mat_.isMonoidal_ext_hom
-    (LinearTensor.ext
-      (G := Mat_.embedding (LinearTensor k C D) ⋙ G)
-      (G' := Mat_.embedding (LinearTensor k C D) ⋙ H) α)
+  -- `α` is typed with the Deligne pair functor, which is the linear-tensor pair functor followed by
+  -- `Mat_.embedding`; naming the restricted functors once lets `α` be read as a linear-tensor
+  -- restriction comparison, after which `ext α` is `Mat_.ext (LinearTensor.ext α)`.
+  have := LinearTensor.isMonoidal_ext_hom (k := k)
+    (G := Mat_.embedding (LinearTensor k C D) ⋙ G)
+    (H := Mat_.embedding (LinearTensor k C D) ⋙ H) α
+  exact Mat_.isMonoidal_ext_hom _
 
 /-- The existing finite Deligne uniqueness comparison is monoidal when its prescribed
 restriction comparison is monoidal on the ordinary product. -/
@@ -416,15 +412,37 @@ linear tensor products. -/
 instance instMonoidalMap : (map k F G).Monoidal :=
   inferInstanceAs ((lift k (mapBifunctor k F G)).Monoidal)
 
+/-! `map k F G` is `lift k (mapBifunctor k F G)`, and the strong monoidal structures on it and on
+the uncurried `mapBifunctor k F G` are both installed by `inferInstanceAs` from the composite
+`F.prod G ⋙ Functor.uncurry.obj (bifunctor k C' D')`. The four private bridges below record these
+definitional identifications once, via the linear-tensor formulas `lift_ε`, `lift_μ`, `lift_η` and
+`lift_δ`, so that the characteristic formulas after them are plain rewrites. -/
+
+private theorem map_ε_eq_comp : Functor.LaxMonoidal.ε (map k F G) =
+    Functor.LaxMonoidal.ε ((F.prod G) ⋙ Functor.uncurry.obj (bifunctor k C' D')) :=
+  lift_ε (mapBifunctor k F G)
+
+private theorem map_μ_eq_comp (P Q : LinearTensor k C D) :
+    Functor.LaxMonoidal.μ (map k F G) P Q =
+      Functor.LaxMonoidal.μ ((F.prod G) ⋙ Functor.uncurry.obj (bifunctor k C' D'))
+        (P.fst, P.snd) (Q.fst, Q.snd) :=
+  lift_μ (mapBifunctor k F G) P Q
+
+private theorem map_η_eq_comp : Functor.OplaxMonoidal.η (map k F G) =
+    Functor.OplaxMonoidal.η ((F.prod G) ⋙ Functor.uncurry.obj (bifunctor k C' D')) :=
+  lift_η (mapBifunctor k F G)
+
+private theorem map_δ_eq_comp (P Q : LinearTensor k C D) :
+    Functor.OplaxMonoidal.δ (map k F G) P Q =
+      Functor.OplaxMonoidal.δ ((F.prod G) ⋙ Functor.uncurry.obj (bifunctor k C' D'))
+        (P.fst, P.snd) (Q.fst, Q.snd) :=
+  lift_δ (mapBifunctor k F G) P Q
+
 /-- The factorwise functor's unit comparison is the pure tensor of the two unit comparisons. -/
 @[simp]
 theorem map_ε : Functor.LaxMonoidal.ε (map k F G) =
     tmul (Functor.LaxMonoidal.ε F) (Functor.LaxMonoidal.ε G) := by
-  change Functor.LaxMonoidal.ε (lift k (mapBifunctor k F G)) = _
-  rw [lift_ε]
-  change Functor.LaxMonoidal.ε
-      ((F.prod G) ⋙ Functor.uncurry.obj (bifunctor k C' D')) = _
-  simp [Functor.LaxMonoidal.comp_ε]
+  simp [map_ε_eq_comp, Functor.LaxMonoidal.comp_ε]
 
 /-- The factorwise functor's tensorator is the pure tensor of the two tensorators. -/
 @[simp]
@@ -432,23 +450,14 @@ theorem map_μ (P Q : LinearTensor k C D) :
     Functor.LaxMonoidal.μ (map k F G) P Q =
       tmul (Functor.LaxMonoidal.μ F P.fst Q.fst)
         (Functor.LaxMonoidal.μ G P.snd Q.snd) := by
-  change Functor.LaxMonoidal.μ (lift k (mapBifunctor k F G)) P Q = _
-  rw [lift_μ]
-  change Functor.LaxMonoidal.μ
-      ((F.prod G) ⋙ Functor.uncurry.obj (bifunctor k C' D'))
-      (P.fst, P.snd) (Q.fst, Q.snd) = _
-  simp [Functor.LaxMonoidal.comp_μ]
+  simp [map_μ_eq_comp, Functor.LaxMonoidal.comp_μ]
 
 /-- The factorwise functor's inverse unit comparison is the pure tensor of the two inverse unit
 comparisons. -/
 @[simp]
 theorem map_η : Functor.OplaxMonoidal.η (map k F G) =
     tmul (Functor.OplaxMonoidal.η F) (Functor.OplaxMonoidal.η G) := by
-  change Functor.OplaxMonoidal.η (lift k (mapBifunctor k F G)) = _
-  rw [lift_η]
-  change Functor.OplaxMonoidal.η
-      ((F.prod G) ⋙ Functor.uncurry.obj (bifunctor k C' D')) = _
-  simp [Functor.OplaxMonoidal.comp_η]
+  simp [map_η_eq_comp, Functor.OplaxMonoidal.comp_η]
 
 /-- The factorwise functor's inverse tensorator is the pure tensor of the two inverse
 tensorators. -/
@@ -457,12 +466,7 @@ theorem map_δ (P Q : LinearTensor k C D) :
     Functor.OplaxMonoidal.δ (map k F G) P Q =
       tmul (Functor.OplaxMonoidal.δ F P.fst Q.fst)
         (Functor.OplaxMonoidal.δ G P.snd Q.snd) := by
-  change Functor.OplaxMonoidal.δ (lift k (mapBifunctor k F G)) P Q = _
-  rw [lift_δ]
-  change Functor.OplaxMonoidal.δ
-      ((F.prod G) ⋙ Functor.uncurry.obj (bifunctor k C' D'))
-      (P.fst, P.snd) (Q.fst, Q.snd) = _
-  simp [Functor.OplaxMonoidal.comp_δ]
+  simp [map_δ_eq_comp, Functor.OplaxMonoidal.comp_δ]
 
 end FactorwiseMap
 

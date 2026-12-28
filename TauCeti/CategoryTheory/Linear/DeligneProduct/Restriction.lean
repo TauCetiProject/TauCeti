@@ -124,8 +124,8 @@ abbrev liftπ (M : DeligneProduct k C D) (i : M.ι) :
     (lift k F).obj M ⟶ (LinearTensor.lift k F).obj (M.X i) :=
   Mat_.liftπ (LinearTensor.lift k F) M i
 
-/-- The Deligne-lift projection is the actual projection from its defining biproduct. -/
-@[simp]
+/-- The Deligne-lift projection is the actual projection from its defining biproduct. Not a
+`simp` lemma: `liftπ` is reducible, so `Mat_.liftπ_eq_biproduct_π` already applies. -/
 theorem liftπ_eq_biproduct_π (M : DeligneProduct k C D) (i : M.ι) :
     liftπ F M i = biproduct.π _ i :=
   Mat_.liftπ_eq_biproduct_π (LinearTensor.lift k F) M i
@@ -150,6 +150,10 @@ theorem uncurryBifunctorCompLiftIso_eq :
         Functor.uncurry.mapIso (bifunctorCompLiftIso k F) := by
   apply Iso.ext
   ext P
+  -- `uncurryBifunctorCompLiftIso` is typed through the definitional identification of
+  -- `Functor.uncurry.obj (bifunctor k C D)` with
+  -- `Functor.uncurry.obj (LinearTensor.bifunctor k C D) ⋙ Mat_.embedding _`, so `Iso.trans_hom`
+  -- cannot split its component by rewriting; `change` displays the four component factors.
   change (liftComparison F).hom.app _ ≫
     ((Functor.associator (Functor.uncurry.obj (LinearTensor.bifunctor k C D))
         (Mat_.embedding (LinearTensor k C D))
@@ -159,11 +163,12 @@ theorem uncurryBifunctorCompLiftIso_eq :
         (LinearTensor.uncurryBifunctorCompLiftIso F).hom.app P)) = _
   rw [Functor.associator_hom_app, LinearTensor.uncurryBifunctorCompLiftIso_hom_app]
   simp only [Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app]
+  -- The associator and linear-tensor factors are identities whose objects match their neighbours
+  -- only up to the same identification, hence `erw` for the unit laws here and below.
   erw [Category.id_comp, Category.comp_id]
   rw [Iso.trans_hom, NatTrans.comp_app, Iso.symm_hom,
     Functor.uncurryObjCompIso_inv_app]
-  erw [Category.id_comp]
-  erw [Category.id_comp]
+  erw [Category.id_comp, Category.id_comp]
   simp only [Functor.embeddingLiftToBiproductsIso_hom_app,
     Functor.liftToBiproductsObjIso, Iso.refl_hom]
   rw [Functor.uncurry_mapIso_hom_app,
@@ -183,7 +188,7 @@ theorem uncurryBifunctorCompLiftIso_eq :
     biproduct.ι A default ≫ biproduct.desc fun _ ↦ 𝟙 ((F.obj P.1).obj P.2)
   erw [Category.id_comp, biproduct.ι_π, biproduct.ι_desc]
   simp only [↓reduceDIte, eqToHom_refl]
-  change 𝟙 ((F.obj P.1).obj P.2) = 𝟙 ((F.obj P.1).obj P.2)
+  -- Both sides are the identity of `F P.1 P.2`, written through the one-term family's entry.
   rfl
 
 /-- The forward Deligne restriction comparison on a pure pair is the one-term biproduct desc

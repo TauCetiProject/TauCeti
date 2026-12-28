@@ -176,6 +176,9 @@ theorem liftComparison_hom_app_comp_liftToBiproductsπ (X : Mat_ C) (i : X.ι) :
     (liftComparison F).hom.app X ≫ F.liftToBiproductsπ X i = biproduct.π _ i := by
   simp only [liftComparison, Functor.liftToBiproductsπ,
     Functor.liftToBiproductsObjIso]
+  -- Both comparisons are identities between the equal object formulas
+  -- `⨁ fun i ↦ F.obj (X.X i)` of `Mat_.lift F` and `F.liftToBiproducts`; their objects agree only
+  -- definitionally, hence `erw` for the unit laws.
   repeat' erw [Category.id_comp]
 
 /-- The transported projection is the actual projection from the defining biproduct. -/
