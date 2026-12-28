@@ -41,8 +41,7 @@ of the restriction of `s`. In other words, `s` trivializes `M` over `X_s`.
 On an affine open `U`, the nonvanishing locus of every section over `U` is affine: over a cover of
 `U` by basic opens trivializing `M` it is a basic open of each member. Moreover the sections over
 `U` generate every stalk, since the sections over a basic open `D(f) ⊆ U` are the localization at
-`f` of the sections over `U`. These are the two facts making every invertible sheaf on an affine
-scheme ample.
+`f` of the sections over `U`. These two facts make every invertible sheaf on an affine scheme ample.
 
 Pullback of sections commutes with nonvanishing loci for every scheme morphism, and the
 nonvanishing locus of a tensor product of sections is the intersection of their loci. Positive
@@ -57,12 +56,11 @@ For a section of a line bundle on `X`, the image of its nonvanishing locus under
 This description commutes with arbitrary base change. On reduced fibers it detects
 nonzero restriction, while on nonreduced fibers a nonzero section can vanish at every point.
 
-When `X` is integral and `f` is open over an open set `V` meeting its image, every nonzero
-section restricts nontrivially after any base change meeting a suitable nonempty open
-in `V` (`Scheme.Hom.exists_open_pullbackSections_ne_zero`). In particular this applies
-to tensor powers of a twisted canonical line before identifying their restrictions by
-adjunction, as in the fiber argument of OpenAI, *The reverse logarithmic Kodaira
-inequality and additivity*, §2.2, first paragraph.
+When `X` is integral and `f` is open over an open set `V` meeting its image, every nonzero section
+restricts nontrivially after any base change meeting a suitable nonempty open in `V`
+(`Scheme.Hom.exists_open_pullbackSections_ne_zero`). In particular this applies to tensor powers of
+a twisted canonical line before identifying their restrictions by adjunction, as in the fiber
+argument of OpenAI, *The reverse logarithmic Kodaira inequality and additivity*, §2.2, paragraph 1.
 
 For a line bundle `L` whose class in the Picard group is trivial, `L` is only isomorphic to `𝒪_X`,
 not equal to it, but the nonvanishing loci of its sections over `U` are still exactly the basic
@@ -85,8 +83,7 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
 * `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus_eq_bot_iff`: on a reduced scheme, `X_s` is
   empty only for `s = 0`;
 * `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus_eq_bot_of_mem_smul_top`: on a scheme over
-  `S`, `X_s` is empty for a section `s ∈ J • Γ(M, U)` with `J` an ideal of nilpotent elements of
-  `S`;
+  `S`, `X_s` is empty for a section `s ∈ J • Γ(M, U)` with `J` a nil ideal of `S`;
 * `AlgebraicGeometry.Scheme.Modules.le_nonvanishingLocus_iff`: `s` is a basis of `M` exactly over
   open subsets of `X_s`;
 * `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus_hom_app`: the nonvanishing locus is
@@ -159,10 +156,8 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
 
 ## References
 
-* The Stacks Project, Tag 01CT (the open `X_s` attached to a section of an invertible sheaf) and
-  Tag 01PS (ample invertible sheaves).
-* The Stacks Project, *Properties of Schemes*, the section on ample invertible sheaves (around
-  Tag 01PS), for the affineness of `X_s` on an affine scheme.
+* The Stacks Project, Tag 01PS (ampleness), [Tag 01CY](https://stacks.math.columbia.edu/tag/01CY)
+  (`X_s` is open) and [Tag 01PV](https://stacks.math.columbia.edu/tag/01PV) (affine if `U` is).
 * R. Hartshorne, *Algebraic Geometry*, Chapter II, Section 7.
 -/
 
@@ -1039,12 +1034,18 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.pullbackSections_ne_zero_of_nonvanis
 of `V` with the preimage of the original nonvanishing locus. -/
 @[simp]
 theorem _root_.AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSectionsLE
-    {Y : Scheme.{u}} (g : Y ⟶ X) {U : X.Opens} {V : Y.Opens} (hV : V ≤ g ⁻¹ᵁ U)
-    (s : Γ(M, U)) :
+    {Y : Scheme.{u}} (g : Y ⟶ X) {U : X.Opens} {V : Y.Opens} (hV : V ≤ g ⁻¹ᵁ U) (s : Γ(M, U)) :
     ((pullback g).obj M).nonvanishingLocus (g.pullbackSectionsLE M U V hV s) =
       V ⊓ g ⁻¹ᵁ M.nonvanishingLocus s := by
   rw [Scheme.Hom.pullbackSectionsLE_apply, nonvanishingLocus_map,
     Scheme.Hom.nonvanishingLocus_pullbackSections]
+
+/-- The nonvanishing locus of the pull-back of `s` lies over the nonvanishing locus of `s`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSectionsLE_le
+    {Y : Scheme.{u}} (g : Y ⟶ X) {U : X.Opens} {V : Y.Opens} (hV : V ≤ g ⁻¹ᵁ U) (s : Γ(M, U)) :
+    ((pullback g).obj M).nonvanishingLocus (g.pullbackSectionsLE M U V hV s) ≤
+      g ⁻¹ᵁ M.nonvanishingLocus s :=
+  (g.nonvanishingLocus_pullbackSectionsLE hV s).trans_le inf_le_right
 
 /-- The nonvanishing locus of the global pullback is the preimage of the original locus. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSectionsLE_top
