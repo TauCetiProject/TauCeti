@@ -220,8 +220,7 @@ instance isSplitMono_biprod_lift_chainComplexMap_f [Mono t] (i : ℕ) :
     IsSplitMono ((biprod.lift (chainComplexMap t R) (-chainComplexMap l R)).f i) := by
   -- `SSetPair.of t` has `t` as its structure map, so this is the split monomorphism instance for
   -- the chains of a pair of simplicial sets.
-  have : IsSplitMono ((chainComplexMap t R).f i) :=
-    inferInstanceAs (IsSplitMono ((chainComplexMap (SSetPair.of t).hom R).f i))
+  have := isSplitMono_chainComplexMap_f R t i
   exact IsSplitMono.mk'
     { retraction := (biprod.fst : X₂.chainComplex R ⊞ X₃.chainComplex R ⟶ _).f i ≫
         retraction ((chainComplexMap t R).f i)
