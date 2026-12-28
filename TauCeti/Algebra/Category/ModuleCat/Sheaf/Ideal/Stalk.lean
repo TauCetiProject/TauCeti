@@ -220,6 +220,7 @@ noncomputable def stalkToRing :
 
 variable (N) in
 /-- The map `N_x → R_x` sends the germ of a section of `N` to its germ as a section of `R`. -/
+@[simp]
 theorem stalkToRing_germ {V : Opens X} (hxV : x ∈ V) (m : N.toSheafOfModules.val.obj (op V)) :
     N.stalkToRing x (germ N.toSheafOfModules.val.presheaf V x hxV m) = germ R.obj V x hxV m.val :=
   (congrArg _ (PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x N.ι.val V hxV m)).trans
@@ -322,10 +323,13 @@ theorem stalkIdeal_eq_ker_of_isInducing (hf : Topology.IsInducing f) {y : Y}
     N.stalkIdeal (f y) = RingHom.ker ρ.hom := by
   ext a
   obtain ⟨U, hyU, s, rfl⟩ := exists_germ_eq R.obj a
+  -- the restriction maps of `f_* S` are by definition those of `S` along `(Opens.map f).map _`
+  have hc {V : Opens X} (k : V ⟶ U) : c.app (op V) (R.obj.map k.op s) =
+      S.obj.map ((Opens.map f).map k).op (c.app (op U) s) := c.naturality_apply k.op s
   refine Iff.trans ⟨fun h ↦ ?_, fun h ↦ ?_⟩ (Eq.congr_left (hρ U hyU s)).symm
   · obtain ⟨V, i, hyV, hV⟩ := exists_map_mem_sections_of_germ_mem h
     have h0 : S.obj.map ((Opens.map f).map i).op (c.app (op U) s) = 0 :=
-      (c.naturality_apply i.op s).symm.trans ((hN V _).mp hV)
+      (hc i).symm.trans ((hN V _).mp hV)
     exact (germ_res_apply S.obj ((Opens.map f).map i) y hyV _).symm.trans
       ((congrArg _ h0).trans (map_zero _))
   · -- the image of `s` vanishes on a neighbourhood of `y`, which is the preimage of some `V`
@@ -335,10 +339,9 @@ theorem stalkIdeal_eq_ker_of_isInducing (hf : Topology.IsInducing f) {y : Y}
     let k := Opens.infLELeft U ⟨V, hV⟩
     let l : (Opens.map f).obj (U ⊓ ⟨V, hV⟩) ⟶ W := CategoryTheory.homOfLE fun z hz ↦ hVW.subset hz.2
     rw [← germ_res_apply R.obj k (f y) ⟨hyU, hVW.symm.subset hyW⟩]
-    refine germ_mem_stalkIdeal ((hN _ _).mpr ((c.naturality_apply k.op s).trans ?_)) _
-    have h0 : S.obj.map (l ≫ i).op (c.app (op U) s) = 0 := by
-      rw [op_comp, Functor.map_comp, CommRingCat.comp_apply, hW, map_zero, map_zero]
-    exact h0
+    refine germ_mem_stalkIdeal ((hN _ _).mpr ?_) _
+    rw [hc, Subsingleton.elim ((Opens.map f).map k) (l ≫ i), op_comp, Functor.map_comp,
+      CommRingCat.comp_apply, hW, map_zero, map_zero]
 
 /-- The kernel of a morphism `c : R ⟶ f_* S` is the unit ideal at the points outside the closure of
 the image of `f`. -/

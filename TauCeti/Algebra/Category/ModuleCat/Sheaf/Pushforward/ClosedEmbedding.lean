@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Annihilator
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Surjective
 import Mathlib.Topology.Sheaves.LocallySurjective
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Presentation
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExactImageSieve
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination.Ker
 import TauCeti.LinearAlgebra.Span.Pi
 import TauCeti.Topology.Sheaves.ClosedEmbedding
@@ -42,8 +40,6 @@ In the statements the ideal sheaf `N` is any ideal sheaf whose sections over `U`
   finite type, direct image preserves finite presentation.
 * `TauCeti.SheafOfModules.isFiniteType_of_stalkIdeal_eq_comap`: if `N` is of finite type, so is the
   preimage in `𝒪_X` of an ideal sheaf of finite type on `Y`.
-* `TauCeti.SheafOfModules.isFiniteType_of_isFinitePresentation_pushforward_unit`: conversely, if
-  `𝒪_X` is a coherent sheaf of rings and `f_* 𝒪_Y` is of finite presentation, `N` is of finite type.
 
 ## References
 
@@ -128,6 +124,11 @@ section Kernel
 private abbrev structureHom : 𝒪X.obj ⟶ (TopCat.Presheaf.pushforward CommRingCat f).obj 𝒪Y.obj :=
   (commRingCatHom φ :)
 
+/-- On sections `structureHom φ` is `φ`. -/
+private theorem structureHom_app_apply (U : Opens X) (s : 𝒪X.obj.obj (op U)) :
+    (structureHom φ).app (op U) s = φ.hom.app (op U) s :=
+  congr($(commRingCatHom_app φ (op U)) s)
+
 variable {φ} {N : (SheafOfModules.unit (ringCatSheaf 𝒪X)).Submodule}
   (hN : ∀ (U : Opens X) (s : 𝒪X.obj.obj (op U)), s ∈ N.sections (op U) ↔ φ.hom.app (op U) s = 0)
   (hf : Topology.IsClosedEmbedding f) (hφ : ∀ y, Function.Surjective (ringStalkMap φ y))
@@ -137,7 +138,7 @@ include hN in
 /-- The kernel hypothesis on `N`, for the underlying morphism of presheaves of commutative rings. -/
 private theorem mem_sections_iff_structureHom_app (U : Opens X) (s : 𝒪X.obj.obj (op U)) :
     s ∈ N.sections (op U) ↔ (structureHom φ).app (op U) s = 0 :=
-  (hN U s).trans (Eq.congr_left congr($(commRingCatHom_app φ (op U)) s)).symm
+  (hN U s).trans (Eq.congr_left (structureHom_app_apply φ U s)).symm
 
 include hf hφ in
 /-- For a closed embedding `f` with surjective maps `𝒪_{X,f(y)} → 𝒪_{Y,y}`, the unit `G ⟶ f_* f^* G`
@@ -172,7 +173,8 @@ the kernel of `𝒪_{X,f(y)} → 𝒪_{Y,y}`. -/
 theorem stalkIdeal_eq_ker_ringStalkMap (hf : Topology.IsInducing f) (y : Y) :
     N.stalkIdeal (f y) = RingHom.ker (ringStalkMap φ y).hom :=
   SheafOfModules.Submodule.stalkIdeal_eq_ker_of_isInducing (structureHom φ)
-    (mem_sections_iff_structureHom_app hN) hf _ (ringStalkMap_germ φ y)
+    (mem_sections_iff_structureHom_app hN) hf _ fun U hy s ↦
+      (ringStalkMap_germ φ y U hy s).trans (congrArg _ (structureHom_app_apply φ U s).symm)
 
 include hN hf hφ
 
@@ -477,28 +479,6 @@ theorem isFiniteType_of_stalkIdeal_eq_comap [N.toSheafOfModules.IsFiniteType]
   · rw [htop hy', SheafOfModules.Submodule.stalkIdeal_eq_top_of_notMem_closure_range
       (structureHom φ) (mem_sections_iff_structureHom_app hN)
       (hf.isClosed_range.closure_eq.symm ▸ hy'), top_sup_eq]
-
-/-- **The kernel of a coherent quotient.** If `𝒪_X` is a coherent sheaf of rings and `f_* 𝒪_Y` is of
-finite presentation, the kernel `N` of `𝒪_X → f_* 𝒪_Y` is of finite type. -/
-theorem isFiniteType_of_isFinitePresentation_pushforward_unit [𝒪X.IsCoherentRing]
-    (hN : ∀ (U : Opens X) (s : 𝒪X.obj.obj (op U)), s ∈ N.sections (op U) ↔ φ.hom.app (op U) s = 0)
-    [h : ((pushforward φ).obj
-      (SheafOfModules.unit (ringCatSheaf 𝒪Y))).IsFinitePresentation] :
-    N.toSheafOfModules.IsFiniteType := by
-  have h0 : N.ι ≫ SheafOfModules.unitToPushforwardObjUnit φ = 0 := by
-    ext U s
-    -- `N.ι` is on sections the inclusion of `N` in `𝒪_X`, by definition, so the composite sends a
-    -- section `s` of `N` to the image of `s` under `unitToPushforwardObjUnit φ`
-    refine (SheafOfModules.unitToPushforwardObjUnit_val_app_apply φ _).trans ?_
-    exact (hN U.unop _).mp ((SheafOfModules.Submodule.mem_sections (R := 𝒪X)).mpr s.property)
-  have hS : (ShortComplex.mk N.ι _ h0).Exact :=
-    (ShortComplex.sheafOfModules_exact_iff_imageSieve_mem _).mpr fun U s hs ↦
-      GrothendieckTopology.superset_covering _ (fun V g _ ↦ ⟨(⟨(ringCatSheaf 𝒪X).obj.map g.op s,
-        N.toSubmodule.map g.op ((SheafOfModules.Submodule.mem_sections (R := 𝒪X)).mp
-          ((hN U s).mpr hs))⟩ : N.toSubmodule.obj (op V)), rfl⟩) (GrothendieckTopology.top_mem _ U)
-  have := (SheafOfModules.isFinitePresentation_iff_of_isCoherentRing.mp h).2
-  have := (SheafOfModules.isFinitePresentation (ringCatSheaf 𝒪X)).prop_unit
-  exact SheafOfModules.IsFiniteType.of_exact_of_mono hS
 
 end Finiteness
 

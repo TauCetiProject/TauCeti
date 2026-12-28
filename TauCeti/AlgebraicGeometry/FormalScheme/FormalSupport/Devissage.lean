@@ -14,7 +14,8 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.FormalSupport
 /-!
 # Dévissage for formally supported coherent modules
 
-Let `X` be a noetherian formal scheme and `i : Y ⟶ X` a closed immersion with ideal sheaf `𝒥`. A
+Let `X` be a noetherian formal scheme, or more generally a quasi-compact one whose structure sheaf is
+a coherent sheaf of rings, and `i : Y ⟶ X` a closed immersion with ideal sheaf `𝒥`. A
 coherent `𝒪_X`-module `F` formally supported on `Y` is killed by a power of `𝒥`, so it has the
 finite filtration `F ⊇ 𝒥 F ⊇ 𝒥² F ⊇ ⋯` by coherent submodules, and the factors, being killed by `𝒥`,
 are direct images of coherent modules on `Y`. By dévissage, direct image along `i` is an isomorphism
@@ -112,7 +113,7 @@ theorem cohSupported_pushforward {𝒥 : X.IdealSheafData} (i : Y ⟶ X) [IsClos
 
 section Devissage
 
-variable [X.IsLocallyNoetherian] [CompactSpace X] [Y.IsLocallyNoetherian]
+variable [X.sheaf.IsCoherentRing] [CompactSpace X] [Y.IsLocallyNoetherian]
   [Y'.IsLocallyNoetherian] [EssentiallySmall.{w} Y.Coh] [EssentiallySmall.{w''} Y'.Coh]
   {𝒥 𝒥' : X.IdealSheafData} [EssentiallySmall.{w'} 𝒥.cohSupported.FullSubcategory]
   [EssentiallySmall.{w'} 𝒥'.cohSupported.FullSubcategory]
@@ -125,9 +126,10 @@ variable (i : Y ⟶ X) [IsClosedImmersion i]
 attribute [local instance] comp_preservesFiniteLimits comp_preservesFiniteColimits
 
 /-- **Dévissage for formally supported coherent modules.** For a closed immersion `i : Y ⟶ X` into a
-noetherian formal scheme, direct image induces an isomorphism from `K′₀(Y)` to the Grothendieck
-group `K₀(Coh_Y(X))` of the coherent `𝒪_X`-modules formally supported on `Y`. These are the coherent
-modules formally supported on `V(𝒥)` for every ideal sheaf `𝒥` as in `h`, such as `𝒥 = ker i`. -/
+quasi-compact formal scheme whose structure sheaf is coherent, for instance a noetherian one, direct
+image induces an isomorphism from `K′₀(Y)` to the Grothendieck group `K₀(Coh_Y(X))` of the coherent
+`𝒪_X`-modules formally supported on `Y`. These are the coherent modules formally supported on `V(𝒥)`
+for every ideal sheaf `𝒥` as in `h`, such as `𝒥 = ker i`. -/
 noncomputable def cohK0EquivCohSupported :
     CohK0 Y ≃+ AbelianK0 𝒥.cohSupported.FullSubcategory :=
   AbelianK0.devissageEquivFullSubcategory (Coh.ι Y ⋙ Modules.pushforward i) 𝒥.cohSupported
@@ -192,7 +194,7 @@ theorem map_ιOfLE_cohK0EquivCohSupported (j : Y ⟶ Y') (i : Y' ⟶ X) [IsClose
     AbelianK0.map_of, cohK0Pushforward_of]
   exact AbelianK0.of_congr (ObjectProperty.isoMk _ ((Modules.pushforwardComp j i).app G.obj).symm)
 
-/-- Closed formal subschemes `Y` and `Y'` of a noetherian formal scheme with the same formally
+/-- Closed formal subschemes `Y` and `Y'` of `X` with the same formally
 supported modules have isomorphic groups `K′₀`: both are the Grothendieck group of the coherent
 modules formally supported on them (`cohK0EquivCohSupported_cohK0EquivOfFormallySupportedEq`). -/
 noncomputable def cohK0EquivOfFormallySupportedEq (i : Y ⟶ X) (i' : Y' ⟶ X) [IsClosedImmersion i]
@@ -213,7 +215,7 @@ theorem cohK0EquivCohSupported_cohK0EquivOfFormallySupportedEq (i : Y ⟶ X) (i'
   AddEquiv.apply_symm_apply _ _
 
 /-- For `Y ⊆ Y' ⊆ X`, the isomorphism `K′₀(Y) ≃+ K′₀(Y')` is direct image. -/
-theorem cohK0EquivOfFormallySupportedEq_comp (j : Y ⟶ Y') (i : Y' ⟶ X) [IsClosedImmersion j]
+theorem cohK0EquivOfFormallySupportedEq_comp_eq_cohK0Pushforward (j : Y ⟶ Y') (i : Y' ⟶ X) [IsClosedImmersion j]
     [IsClosedImmersion i] (h : (IdealSheafData.ker (j ≫ i)).formallySupported =
       (IdealSheafData.ker i).formallySupported) (x : CohK0 Y) :
     (cohK0EquivOfFormallySupportedEq (j ≫ i) i h x : CohK0 Y') = cohK0Pushforward j x := by
@@ -224,14 +226,14 @@ theorem cohK0EquivOfFormallySupportedEq_comp (j : Y ⟶ Y') (i : Y' ⟶ X) [IsCl
   exact (DFunLike.congr_fun (AbelianK0.map_id _) _).symm
 
 /-- **`K′₀` does not see nilpotent structure.** Let `Y ⊆ Y'` be closed formal subschemes of a
-noetherian formal scheme `X` with the same formally supported modules. Then direct image
+formal scheme `X`, for instance a noetherian one, with the same formally supported modules. Then direct image
 `K′₀(Y) → K′₀(Y')` is bijective. -/
 theorem cohK0Pushforward_bijective_of_formallySupported_eq (j : Y ⟶ Y') (i : Y' ⟶ X)
     [IsClosedImmersion j] [IsClosedImmersion i]
     (h : (IdealSheafData.ker (j ≫ i)).formallySupported =
       (IdealSheafData.ker i).formallySupported) :
     Function.Bijective (cohK0Pushforward j : CohK0 Y →+ CohK0 Y') :=
-  funext (cohK0EquivOfFormallySupportedEq_comp j i h) ▸
+  funext (cohK0EquivOfFormallySupportedEq_comp_eq_cohK0Pushforward j i h) ▸
     (cohK0EquivOfFormallySupportedEq (j ≫ i) i h).bijective
 
 /-- For `Y = V(𝒥)` and `Y' = V(𝒥ⁿ)`, direct image `K′₀(V(𝒥)) → K′₀(V(𝒥ⁿ))` is bijective. For `n = 0`
@@ -254,7 +256,8 @@ variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [I
   [IsNoetherianRing A]
 
 /-- For ideals `I` and `J` with the same radical of a noetherian adic ring `A`, the closed formal
-subschemes `Spf (A ⧸ I)` and `Spf (A ⧸ J)` of `Spf A` have isomorphic groups `K′₀`. -/
+subschemes `Spf (A ⧸ I)` and `Spf (A ⧸ J)` of `Spf A` have isomorphic groups `K′₀`. This abbreviates
+a case of `cohK0EquivOfFormallySupportedEq`, whose lemmas apply to it. -/
 noncomputable abbrev cohK0EquivOfRadicalEq {I J : Ideal A} (h : I.radical = J.radical)
     [EssentiallySmall.{w} (ofSpf (A ⧸ I)).Coh] [EssentiallySmall.{w'} (ofSpf (A ⧸ J)).Coh] :
     CohK0 (ofSpf (A ⧸ I)) ≃+ CohK0 (ofSpf (A ⧸ J)) :=

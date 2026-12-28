@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.Coherent.GrothendieckGroup
 public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.ClosedImmersion
+import TauCeti.CategoryTheory.Adjunction.Restrict
 
 /-!
 # Direct images of coherent modules along closed immersions
@@ -97,33 +98,23 @@ instance preservesFiniteColimits_pushforward : PreservesFiniteColimits (pushforw
 /-- For a closed immersion `i`, inverse image of coherent modules is left adjoint to direct
 image. -/
 noncomputable def pullbackPushforwardAdjunction : pullback i ⊣ pushforward i :=
-  (Modules.pullbackPushforwardAdjunction i).restrictFullyFaithful
-    (ObjectProperty.fullyFaithfulι _) (ObjectProperty.fullyFaithfulι _)
-    (eqToIso (pullback_comp_ι i).symm) (eqToIso (pushforward_comp_ι i).symm)
+  (Modules.pullbackPushforwardAdjunction i).fullSubcategory _ _
 
 /-- The unit of `pullbackPushforwardAdjunction` is that of `𝒪_Y`-modules. -/
 @[simp]
 theorem pullbackPushforwardAdjunction_unit_app_hom (F : Y.Coh) :
     ((pullbackPushforwardAdjunction i).unit.app F).hom =
       (Modules.pullbackPushforwardAdjunction i).unit.app F.obj := by
-  refine ((Modules.pullbackPushforwardAdjunction i).map_restrictFullyFaithful_unit_app
-    (ObjectProperty.fullyFaithfulι _) (ObjectProperty.fullyFaithfulι _) _ _ F).trans ?_
-  -- the remaining `eqToHom` is between two objects that are equal by definition
-  simp only [Functor.id_obj, ObjectProperty.ι_obj, Functor.comp_obj, eqToIso.hom, eqToHom_app,
-    eqToHom_map, eqToHom_trans]
-  exact Category.comp_id _
+  rw [pullbackPushforwardAdjunction]
+  exact Adjunction.fullSubcategory_unit_app_hom _ _ _ F
 
 /-- The counit of `pullbackPushforwardAdjunction` is that of `𝒪_X`-modules. -/
 @[simp]
 theorem pullbackPushforwardAdjunction_counit_app_hom (F : X.Coh) :
     ((pullbackPushforwardAdjunction i).counit.app F).hom =
       (Modules.pullbackPushforwardAdjunction i).counit.app F.obj := by
-  refine ((Modules.pullbackPushforwardAdjunction i).map_restrictFullyFaithful_counit_app
-    (ObjectProperty.fullyFaithfulι _) (ObjectProperty.fullyFaithfulι _) _ _ F).trans ?_
-  -- the remaining `eqToHom` is between two objects that are equal by definition
-  simp only [Functor.comp_obj, ObjectProperty.ι_obj, Functor.id_obj, eqToIso.inv, eqToHom_app,
-    eqToHom_map, eqToHom_trans_assoc]
-  exact Category.id_comp _
+  rw [pullbackPushforwardAdjunction]
+  exact Adjunction.fullSubcategory_counit_app_hom _ _ _ F
 
 /-- Direct image of coherent modules along a closed immersion preserves limits, as a right adjoint.
 With `preservesFiniteColimits_pushforward` it is exact. -/
