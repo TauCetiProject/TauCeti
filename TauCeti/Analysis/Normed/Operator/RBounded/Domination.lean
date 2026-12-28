@@ -75,11 +75,7 @@ theorem familyBound_le_mul_of_ae_norm_le (hν : SymmetricLaw 𝕜 id ν) (hp : p
     familyBound ν q p F ≤ A * ‖D‖ₑ := by
   rcases F.eq_empty_or_nonempty with rfl | ⟨T₀, hT₀⟩
   · simp
-  -- Testing one dominated operator on nonnegative functions shows that `D` is positive.
-  have hD : D.IsPositiveOnLp := isPositiveOnLp_iff.2 fun g hg ↦ by
-    filter_upwards [hF T₀ hT₀ (Lp.ofRealLI 𝕜 p μ g)] with t ht
-    rw [Lp.normLp_ofRealLI, abs_of_nonneg ((Lp.coeFn_nonneg g).1 hg)] at ht
-    exact (norm_nonneg _).trans ht
+  have hD : D.IsPositiveOnLp := isPositiveOnLp_of_ae_norm_le (hF T₀ hT₀)
   refine familyBound_le_of_forall_of_ne_top fun k T hT f hf ↦ ?_
   by_cases hf₀ : f = 0
   · simp [hf₀, ← Pi.zero_def]
