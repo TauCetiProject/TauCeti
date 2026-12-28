@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Hive.LittlewoodRichardson
-import TauCeti.Combinatorics.Hive.Multiplicity
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.LittlewoodRichardson
 
 /-!
 # Berenstein–Zelevinsky patterns
@@ -14,7 +14,7 @@ import TauCeti.Combinatorics.Hive.Multiplicity
 A **Berenstein–Zelevinsky pattern** of size `r` is an integer labelling `y` of the triangular array
 of nodes `(i, j, k)` with `i, j, k < r` and `i + j + k = r`. Its sums along the lines `i = c`,
 `j = c` and `k = c`, for `1 ≤ c < r`, are prescribed, and the partial sums along these lines are
-nonnegative. The labels themselves may be negative (`TauCeti.isBZPattern_four_neg`).
+nonnegative. The labels themselves may be negative (`TauCeti.isBZPattern_four_ite`).
 
 For Young diagrams `λ, μ, ν` with at most `r` rows and `|λ| = |μ| + |ν|`, the patterns whose line
 sums are the differences of consecutive row lengths of `λ`, `μ` and `ν` are counted by the
@@ -33,24 +33,26 @@ second term if `i = 0`. The three conditions defining a Littlewood–Richardson 
 three families of inequalities of a pattern:
 
 * the partial sums along `j = c` are the row counts `a p q` with `p - q = c`
-  (`TauCeti.LRTableau.sum_toBZPattern_snd`);
+  (`TauCeti.LRTableau.sum_bzLabeling_snd`);
 * the partial sums along `k = r - p` are the slacks of column strictness between the rows `p - 1`
-  and `p` (`TauCeti.LRTableau.sum_toBZPattern_thd`);
+  and `p` (`TauCeti.LRTableau.sum_bzLabeling_thd`);
 * the partial sums along `i = c` are the slacks of the ballot condition for the letters `c - 1`
-  and `c` (`TauCeti.LRTableau.sum_toBZPattern_fst`).
+  and `c` (`TauCeti.LRTableau.sum_bzLabeling_fst`).
 
 ## Main definitions
 
 * `TauCeti.bzIndex`: the triangular index set of the patterns of size `r`.
 * `TauCeti.IsBZPattern`: Berenstein–Zelevinsky patterns with given line sums.
 * `TauCeti.BZPattern`: the patterns with the line sums given by three Young diagrams.
-* `TauCeti.LRTableau.toBZPattern`: the pattern of a Littlewood–Richardson tableau.
+* `TauCeti.LRTableau.bzLabeling`: the pattern of a Littlewood–Richardson tableau.
 * `TauCeti.lrTableauEquivBZPattern`: the bijection between tableaux and patterns.
 
 ## Main results
 
+* `TauCeti.IsBZPattern.ext`: a pattern is determined by its values at the nodes.
+* `TauCeti.isBZPattern_congr`: only the values of the line sums at `1, …, r - 1` matter.
 * `TauCeti.finite_isBZPattern`: there are finitely many patterns with given line sums.
-* `TauCeti.LRTableau.isBZPattern_toBZPattern`: the pattern of a tableau is a
+* `TauCeti.LRTableau.isBZPattern_bzLabeling`: the pattern of a tableau is a
   Berenstein–Zelevinsky pattern.
 * `TauCeti.natCast_rowCount_lrTableauEquivBZPattern_symm`: the row counts of the tableau of a
   pattern are partial sums of the pattern.
@@ -90,7 +92,7 @@ on the nodes `(i, j, k) ∈ bzIndex r`, extended by zero, such that for `1 ≤ c
 the line `i = c`, `j = c`, `k = c` is `l (r - c)`, `m (r - c)`, `n (r - c)` respectively, and the
 partial sums along these lines, taken in increasing order of `k`, `i`, `j` respectively, are
 nonnegative.
-Only the values of `l`, `m`, `n` at `1, …, r - 1` matter. -/
+Only the values of `l`, `m`, `n` at `1, …, r - 1` matter (`TauCeti.isBZPattern_congr`). -/
 structure IsBZPattern (r : ℕ) (l m n : ℕ → ℕ) (y : ℕ × ℕ × ℕ → ℤ) : Prop where
   /-- The function vanishes off the nodes. -/
   eq_zero_of_notMem : ∀ x ∉ bzIndex r, y x = 0
@@ -113,6 +115,31 @@ structure IsBZPattern (r : ℕ) (l m n : ℕ → ℕ) (y : ℕ × ℕ × ℕ →
   sum_thd_nonneg : ∀ c, 1 ≤ c → c < r → ∀ s ≤ r - c,
     0 ≤ ∑ t ∈ range (s + 1), y (r - c - t, t, c)
 
+/-- A pattern is determined by its values at the nodes. -/
+theorem IsBZPattern.ext {r : ℕ} {l m n l' m' n' : ℕ → ℕ} {y y' : ℕ × ℕ × ℕ → ℤ}
+    (hy : IsBZPattern r l m n y) (hy' : IsBZPattern r l' m' n' y')
+    (h : ∀ x ∈ bzIndex r, y x = y' x) : y = y' := by
+  funext x
+  by_cases hx : x ∈ bzIndex r
+  · exact h x hx
+  · rw [hy.eq_zero_of_notMem x hx, hy'.eq_zero_of_notMem x hx]
+
+/-- Being a Berenstein–Zelevinsky pattern depends only on the values of the line sums at
+`1, …, r - 1`. -/
+theorem isBZPattern_congr {r : ℕ} {l m n l' m' n' : ℕ → ℕ} {y : ℕ × ℕ × ℕ → ℤ}
+    (hl : ∀ i, 1 ≤ i → i < r → l i = l' i) (hm : ∀ i, 1 ≤ i → i < r → m i = m' i)
+    (hn : ∀ i, 1 ≤ i → i < r → n i = n' i) :
+    IsBZPattern r l m n y ↔ IsBZPattern r l' m' n' y := by
+  have aux : ∀ {l m n l' m' n' : ℕ → ℕ}, (∀ i, 1 ≤ i → i < r → l i = l' i) →
+      (∀ i, 1 ≤ i → i < r → m i = m' i) → (∀ i, 1 ≤ i → i < r → n i = n' i) →
+      IsBZPattern r l m n y → IsBZPattern r l' m' n' y := fun hl hm hn hy =>
+    { hy with
+      sum_fst c hc hcr := by rw [hy.sum_fst c hc hcr, hl _ (by omega) (by omega)]
+      sum_snd c hc hcr := by rw [hy.sum_snd c hc hcr, hm _ (by omega) (by omega)]
+      sum_thd c hc hcr := by rw [hy.sum_thd c hc hcr, hn _ (by omega) (by omega)] }
+  exact ⟨aux hl hm hn, aux (fun i h h' => (hl i h h').symm) (fun i h h' => (hm i h h').symm)
+    fun i h h' => (hn i h h').symm⟩
+
 /-- The Berenstein–Zelevinsky patterns of size `r` attached to the diagrams `λ`, `μ`, `ν`: the
 line sums are `l i = λ_{r - i - 1} - λ_{r - i}`, `m i = μ_{i - 1} - μ_i` and
 `n i = ν_{i - 1} - ν_i`, with row lengths indexed from zero. If the diagrams have at most `r` rows
@@ -133,7 +160,7 @@ theorem isBZPattern_iff_eq_zero_of_le_one {r : ℕ} (hr : r ≤ 1) {l m n : ℕ 
 
 /-- Berenstein–Zelevinsky patterns can have negative values: here is one of size four with the
 value `-1` at `(2, 1, 1)`. -/
-theorem isBZPattern_four_neg :
+theorem isBZPattern_four_ite :
     IsBZPattern 4 (![0, 1, 2, 0] ∘ Fin.ofNat 4) (![0, 1, 1, 0] ∘ Fin.ofNat 4)
       (![0, 1, 2, 1] ∘ Fin.ofNat 4) fun x =>
         if x = (2, 0, 2) then 2 else if x = (2, 1, 1) then -1
@@ -476,64 +503,64 @@ variable {r : ℕ} {lam μ ν : YoungDiagram}
 and content `μ`. With `a p q` the number of letters `q` in row `p` of `T`, extended by
 `a p p := -(ν_p + a p 0 + ⋯ + a p (p - 1))` for `p < r` and `a r q := μ_{q - 1} - μ_q`, its value at
 a node `(i, j, k)` is `a (i + j) i - a (i + j - 1) (i - 1)`, without the second term if `i = 0`. The
-values are spelled out in `toBZPattern_zero`, `toBZPattern_succ`, `toBZPattern_succ_of_snd_eq_zero`
-and `toBZPattern_succ_of_thd_eq_zero`. -/
-def toBZPattern (r : ℕ) (T : LRTableau ν lam μ) : ℕ × ℕ × ℕ → ℤ :=
+values are spelled out in `bzLabeling_zero`, `bzLabeling_succ`, `bzLabeling_succ_of_snd_eq_zero`
+and `bzLabeling_succ_of_thd_eq_zero`. -/
+def bzLabeling (r : ℕ) (T : LRTableau ν lam μ) : ℕ × ℕ × ℕ → ℤ :=
   arrayPattern r (fun i => μ.rowLen i) (fun i => ν.rowLen i) fun p q => T.val.rowCount p q
 
-theorem toBZPattern_eq_zero_of_notMem (T : LRTableau ν lam μ) {x : ℕ × ℕ × ℕ}
-    (hx : x ∉ bzIndex r) : T.toBZPattern r x = 0 := ite_eq_right hx
+theorem bzLabeling_eq_zero_of_notMem (T : LRTableau ν lam μ) {x : ℕ × ℕ × ℕ}
+    (hx : x ∉ bzIndex r) : T.bzLabeling r x = 0 := ite_eq_right hx
 
 /-- On the side `i = 0` the pattern holds the numbers of letters `0` in the rows. -/
-theorem toBZPattern_zero (T : LRTableau ν lam μ) {j k : ℕ} (hj : j < r) (hk : k < r)
-    (h : j + k = r) : T.toBZPattern r (0, j, k) = T.val.rowCount j 0 :=
+theorem bzLabeling_zero (T : LRTableau ν lam μ) {j k : ℕ} (hj : j < r) (hk : k < r)
+    (h : j + k = r) : T.bzLabeling r (0, j, k) = T.val.rowCount j 0 :=
   arrayPattern_zero hj hk h
 
 /-- At a node with three positive coordinates, the pattern holds a difference of two row counts. -/
-theorem toBZPattern_succ (T : LRTableau ν lam μ) {i j k : ℕ} (hj : 1 ≤ j) (hk : 1 ≤ k)
+theorem bzLabeling_succ (T : LRTableau ν lam μ) {i j k : ℕ} (hj : 1 ≤ j) (hk : 1 ≤ k)
     (h : i + 1 + j + k = r) :
-    T.toBZPattern r (i + 1, j, k) =
+    T.bzLabeling r (i + 1, j, k) =
       (T.val.rowCount (i + 1 + j) (i + 1) : ℤ) - T.val.rowCount (i + j) i := by
-  unfold toBZPattern
+  unfold bzLabeling
   rw [arrayPattern_succ (by omega) h, extArray_of_lt (by omega) (by omega),
     extArray_of_lt (by omega) (by omega)]
 
 /-- The values of the pattern on the side `j = 0`. -/
-theorem toBZPattern_succ_of_snd_eq_zero (T : LRTableau ν lam μ) {i k : ℕ} (hk : 1 ≤ k)
+theorem bzLabeling_succ_of_snd_eq_zero (T : LRTableau ν lam μ) {i k : ℕ} (hk : 1 ≤ k)
     (h : i + 1 + k = r) :
-    T.toBZPattern r (i + 1, 0, k) =
+    T.bzLabeling r (i + 1, 0, k) =
       ((ν.rowLen i + ∑ q ∈ range i, T.val.rowCount i q : ℕ) : ℤ) -
         (ν.rowLen (i + 1) + ∑ q ∈ range (i + 1), T.val.rowCount (i + 1) q : ℕ) := by
-  unfold toBZPattern
+  unfold bzLabeling
   rw [arrayPattern_succ (by omega) h, add_zero, add_zero,
     extArray_diag (by omega), extArray_diag (by omega)]
   push_cast
   ring
 
 /-- The values of the pattern on the side `k = 0`. -/
-theorem toBZPattern_succ_of_thd_eq_zero (T : LRTableau ν lam μ) {i j : ℕ} (hj : 1 ≤ j)
+theorem bzLabeling_succ_of_thd_eq_zero (T : LRTableau ν lam μ) {i j : ℕ} (hj : 1 ≤ j)
     (h : i + 1 + j = r) :
-    T.toBZPattern r (i + 1, j, 0) =
+    T.bzLabeling r (i + 1, j, 0) =
       (μ.rowLen i : ℤ) - μ.rowLen (i + 1) - T.val.rowCount (r - 1) i := by
-  unfold toBZPattern
+  unfold bzLabeling
   rw [arrayPattern_succ (by omega) h, h, extArray_top,
     show i + j = r - 1 by omega, extArray_of_lt (by omega) (by omega), Nat.add_sub_cancel]
 
 /-- The proper partial sums of the pattern of a tableau along a line `j = c` are the row counts of
 the tableau off the diagonal. -/
-theorem sum_toBZPattern_snd (T : LRTableau ν lam μ) {c s : ℕ} (hc : 1 ≤ c) (hs : s + c < r) :
-    ∑ t ∈ range (s + 1), T.toBZPattern r (t, c, r - c - t) = T.val.rowCount (s + c) s := by
-  unfold toBZPattern
+theorem sum_bzLabeling_snd (T : LRTableau ν lam μ) {c s : ℕ} (hc : 1 ≤ c) (hs : s + c < r) :
+    ∑ t ∈ range (s + 1), T.bzLabeling r (t, c, r - c - t) = T.val.rowCount (s + c) s := by
+  unfold bzLabeling
   rw [sum_arrayPattern_snd hc (by omega) (by omega), extArray_of_lt (by omega) hs]
 
 /-- The partial sums of the pattern of a tableau along a line `k = r - (p + 1)` are the slacks of
 column strictness between the rows `p` and `p + 1`, in the row-count form
 `TauCeti.SkewSemistandardYoungTableau.rowLen_add_sum_range_rowCount_succ_le`. -/
-theorem sum_toBZPattern_thd (T : LRTableau ν lam μ) {p s : ℕ} (hp : p + 1 < r) (hs : s ≤ p + 1) :
-    ∑ t ∈ range (s + 1), T.toBZPattern r (p + 1 - t, t, r - (p + 1)) =
+theorem sum_bzLabeling_thd (T : LRTableau ν lam μ) {p s : ℕ} (hp : p + 1 < r) (hs : s ≤ p + 1) :
+    ∑ t ∈ range (s + 1), T.bzLabeling r (p + 1 - t, t, r - (p + 1)) =
       ((ν.rowLen p + ∑ q ∈ range (p - s), T.val.rowCount p q : ℕ) : ℤ) -
         (ν.rowLen (p + 1) + ∑ q ∈ range (p + 1 - s), T.val.rowCount (p + 1) q : ℕ) := by
-  unfold toBZPattern
+  unfold bzLabeling
   rw [sum_arrayPattern_thd hp hs]
   push_cast
   rfl
@@ -545,12 +572,12 @@ private theorem sum_rowCount_col (hlam : lam.colLen 0 ≤ r) (T : LRTableau ν l
 /-- The proper partial sums of the pattern of a tableau along a line `i = c + 1` are the slacks of
 the ballot condition for the letters `c` and `c + 1`, in the row-count form
 `TauCeti.SkewSemistandardYoungTableau.isLatticeWord_readingWord_iff`. -/
-theorem sum_toBZPattern_fst (hlam : lam.colLen 0 ≤ r) (T : LRTableau ν lam μ) {c s : ℕ}
+theorem sum_bzLabeling_fst (hlam : lam.colLen 0 ≤ r) (T : LRTableau ν lam μ) {c s : ℕ}
     (hs : s + (c + 1) < r) :
-    ∑ t ∈ range (s + 1), T.toBZPattern r (c + 1, r - (c + 1) - t, t) =
+    ∑ t ∈ range (s + 1), T.bzLabeling r (c + 1, r - (c + 1) - t, t) =
       ((∑ p ∈ range (r - 1 - s), T.val.rowCount p c : ℕ) : ℤ) -
         (∑ p ∈ range (r - s), T.val.rowCount p (c + 1) : ℕ) := by
-  unfold toBZPattern
+  unfold bzLabeling
   rw [sum_arrayPattern_fst hs, sum_rowCount_col hlam, sum_rowCount_col hlam]
   push_cast
   ring
@@ -561,11 +588,11 @@ private theorem rowLen_add_sum_rowCount (T : LRTableau ν lam μ) (p : ℕ) :
   rw [← Nat.cast_sum, T.sum_range_rowCount_of_lt (Nat.lt_succ_self p)]
   omega
 
-private theorem sum_toBZPattern_fst_top (hlam : lam.colLen 0 ≤ r) (T : LRTableau ν lam μ) {c : ℕ}
+private theorem sum_bzLabeling_fst_top (hlam : lam.colLen 0 ≤ r) (T : LRTableau ν lam μ) {c : ℕ}
     (hc : c + 1 < r) :
-    ∑ t ∈ range (r - (c + 1) + 1), T.toBZPattern r (c + 1, r - (c + 1) - t, t) =
+    ∑ t ∈ range (r - (c + 1) + 1), T.bzLabeling r (c + 1, r - (c + 1) - t, t) =
       lam.rowLen c - lam.rowLen (c + 1) := by
-  unfold toBZPattern
+  unfold bzLabeling
   rw [sum_arrayPattern_fst_top hc fun p q h => by rw [T.rowCount_eq_zero_of_lt h, Nat.cast_zero],
     sum_rowCount_col hlam, sum_rowCount_col hlam, rowLen_add_sum_rowCount,
     rowLen_add_sum_rowCount]
@@ -573,28 +600,28 @@ private theorem sum_toBZPattern_fst_top (hlam : lam.colLen 0 ≤ r) (T : LRTable
 
 /-- The pattern of a Littlewood–Richardson tableau of shape `λ / ν` and content `μ` is a
 Berenstein–Zelevinsky pattern with the line sums given by `λ`, `μ`, `ν`. -/
-theorem isBZPattern_toBZPattern (hlam : lam.colLen 0 ≤ r) (T : LRTableau ν lam μ) :
+theorem isBZPattern_bzLabeling (hlam : lam.colLen 0 ≤ r) (T : LRTableau ν lam μ) :
     IsBZPattern r (fun i => lam.rowLen (r - i - 1) - lam.rowLen (r - i))
       (fun i => μ.rowLen (i - 1) - μ.rowLen i) (fun i => ν.rowLen (i - 1) - ν.rowLen i)
-      (T.toBZPattern r) := by
-  have hsnd : ∀ c, 1 ≤ c → c < r → ∑ t ∈ range (r - c + 1), T.toBZPattern r (t, c, r - c - t) =
+      (T.bzLabeling r) := by
+  have hsnd : ∀ c, 1 ≤ c → c < r → ∑ t ∈ range (r - c + 1), T.bzLabeling r (t, c, r - c - t) =
       (μ.rowLen (r - c - 1) - μ.rowLen (r - c) : ℕ) := by
     intro c hc hcr
-    unfold toBZPattern
+    unfold bzLabeling
     rw [sum_arrayPattern_snd hc hcr le_rfl, Nat.sub_add_cancel hcr.le, extArray_top,
       Nat.cast_sub (μ.rowLen_anti _ _ (Nat.sub_le _ _))]
-  refine ⟨fun x hx => T.toBZPattern_eq_zero_of_notMem hx, ?_, ?_, hsnd, ?_, ?_, ?_⟩
+  refine ⟨fun x hx => T.bzLabeling_eq_zero_of_notMem hx, ?_, ?_, hsnd, ?_, ?_, ?_⟩
   · intro c hc hcr
     obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le' hc
-    rw [T.sum_toBZPattern_fst_top hlam hcr, show r - (r - (c + 1)) = c + 1 by omega,
+    rw [T.sum_bzLabeling_fst_top hlam hcr, show r - (r - (c + 1)) = c + 1 by omega,
       Nat.add_sub_cancel, Nat.cast_sub (lam.rowLen_anti _ _ (Nat.le_succ c))]
   · intro c hc hcr s hs
     obtain ⟨c, rfl⟩ := Nat.exists_eq_add_of_le' hc
     rcases hs.eq_or_lt with rfl | hs
-    · rw [T.sum_toBZPattern_fst_top hlam hcr]
+    · rw [T.sum_bzLabeling_fst_top hlam hcr]
       have := lam.rowLen_anti c (c + 1) (Nat.le_succ c)
       omega
-    · rw [T.sum_toBZPattern_fst hlam (by omega)]
+    · rw [T.sum_bzLabeling_fst hlam (by omega)]
       have h := T.val.isLatticeWord_readingWord_iff.mp T.property.2 c (r - 1 - s)
       rw [show r - 1 - s + 1 = r - s by omega] at h
       omega
@@ -602,11 +629,11 @@ theorem isBZPattern_toBZPattern (hlam : lam.colLen 0 ≤ r) (T : LRTableau ν la
     rcases hs.eq_or_lt with rfl | hs
     · rw [hsnd c hc hcr]
       exact Nat.cast_nonneg _
-    · rw [T.sum_toBZPattern_snd hc (by omega)]
+    · rw [T.sum_bzLabeling_snd hc (by omega)]
       exact Nat.cast_nonneg _
   · intro c hc hcr
     obtain ⟨p, hp⟩ : ∃ p, r - c = p + 1 := ⟨r - c - 1, by omega⟩
-    have h := T.sum_toBZPattern_thd (r := r) (p := p) (by omega) le_rfl
+    have h := T.sum_bzLabeling_thd (r := r) (p := p) (by omega) le_rfl
     rw [show r - (p + 1) = c by omega] at h
     have := ν.rowLen_anti p (p + 1) (Nat.le_succ p)
     rw [hp, h, Nat.sub_self, Nat.sub_eq_zero_of_le (Nat.le_succ p), sum_range_zero, sum_range_zero,
@@ -614,7 +641,7 @@ theorem isBZPattern_toBZPattern (hlam : lam.colLen 0 ≤ r) (T : LRTableau ν la
     omega
   · intro c hc hcr s hs
     obtain ⟨p, hp⟩ : ∃ p, r - c = p + 1 := ⟨r - c - 1, by omega⟩
-    have h := T.sum_toBZPattern_thd (r := r) (p := p) (s := s) (by omega) (by omega)
+    have h := T.sum_bzLabeling_thd (r := r) (p := p) (s := s) (by omega) (by omega)
     rw [show r - (p + 1) = c by omega] at h
     rw [hp, h, sub_nonneg, Nat.cast_le]
     rcases hs.eq_or_lt with rfl | hs
@@ -625,13 +652,13 @@ theorem isBZPattern_toBZPattern (hlam : lam.colLen 0 ≤ r) (T : LRTableau ν la
       exact T.val.rowLen_add_sum_range_rowCount_succ_le p (p - s)
 
 /-- A Littlewood–Richardson tableau is determined by its Berenstein–Zelevinsky pattern. -/
-theorem toBZPattern_injective (hlam : lam.colLen 0 ≤ r) :
-    Function.Injective (toBZPattern r : LRTableau ν lam μ → _) := by
+theorem bzLabeling_injective (hlam : lam.colLen 0 ≤ r) :
+    Function.Injective (bzLabeling r : LRTableau ν lam μ → _) := by
   intro T T' h
   have hlt : ∀ p q, q < p → p < r → T.val.rowCount p q = T'.val.rowCount p q := by
     intro p q hq hp
-    have h₁ := T.sum_toBZPattern_snd (r := r) (c := p - q) (s := q) (by omega) (by omega)
-    rw [h, T'.sum_toBZPattern_snd (by omega) (by omega), Nat.add_sub_cancel' hq.le] at h₁
+    have h₁ := T.sum_bzLabeling_snd (r := r) (c := p - q) (s := q) (by omega) (by omega)
+    rw [h, T'.sum_bzLabeling_snd (by omega) (by omega), Nat.add_sub_cancel' hq.le] at h₁
     exact_mod_cast h₁.symm
   refine Subtype.ext (SkewSemistandardYoungTableau.eq_of_rowCount_eq fun p q => ?_)
   rcases le_or_gt r p with hp | hp
@@ -655,9 +682,9 @@ section Equiv
 variable {r : ℕ} {lam μ ν : YoungDiagram}
 
 /-- Every Berenstein–Zelevinsky pattern is the pattern of a Littlewood–Richardson tableau. -/
-private theorem exists_toBZPattern_eq (hlam : lam.colLen 0 ≤ r) (hμ : μ.colLen 0 ≤ r)
+private theorem exists_bzLabeling_eq (hlam : lam.colLen 0 ≤ r) (hμ : μ.colLen 0 ≤ r)
     (hν : ν.colLen 0 ≤ r) (hcard : lam.card = μ.card + ν.card) (y : BZPattern r lam μ ν) :
-    ∃ T : LRTableau ν lam μ, T.toBZPattern r = y := by
+    ∃ T : LRTableau ν lam μ, T.bzLabeling r = y := by
   obtain ⟨y, hy⟩ := y
   set a := patternArray r (fun i => lam.rowLen i) (fun i => ν.rowLen i) y with ha
   have hya : arrayPattern r (fun i => μ.rowLen i) (fun i => ν.rowLen i) a = y :=
@@ -694,20 +721,20 @@ private theorem exists_toBZPattern_eq (hlam : lam.colLen 0 ≤ r) (hμ : μ.colL
   exact ⟨T, (arrayPattern_congr fun p q _ hp => hT p hp q).trans hya⟩
 
 /-- **Littlewood–Richardson tableaux and Berenstein–Zelevinsky patterns**: for diagrams `λ, μ, ν`
-with at most `r` rows and `|λ| = |μ| + |ν|`, the map `TauCeti.LRTableau.toBZPattern` is a bijection
+with at most `r` rows and `|λ| = |μ| + |ν|`, the map `TauCeti.LRTableau.bzLabeling` is a bijection
 from the Littlewood–Richardson tableaux of shape `λ / ν` and content `μ` to the patterns of `λ`,
 `μ`, `ν`. Its inverse is described by `TauCeti.natCast_rowCount_lrTableauEquivBZPattern_symm`. -/
 noncomputable def lrTableauEquivBZPattern (hlam : lam.colLen 0 ≤ r) (hμ : μ.colLen 0 ≤ r)
     (hν : ν.colLen 0 ≤ r) (hcard : lam.card = μ.card + ν.card) :
     LRTableau ν lam μ ≃ BZPattern r lam μ ν :=
-  .ofBijective (fun T => ⟨T.toBZPattern r, T.isBZPattern_toBZPattern hlam⟩)
-    ⟨fun _ _ h => LRTableau.toBZPattern_injective hlam (congrArg Subtype.val h), fun y =>
-      (exists_toBZPattern_eq hlam hμ hν hcard y).imp fun _ hT => Subtype.ext hT⟩
+  .ofBijective (fun T => ⟨T.bzLabeling r, T.isBZPattern_bzLabeling hlam⟩)
+    ⟨fun _ _ h => LRTableau.bzLabeling_injective hlam (congrArg Subtype.val h), fun y =>
+      (exists_bzLabeling_eq hlam hμ hν hcard y).imp fun _ hT => Subtype.ext hT⟩
 
 @[simp]
 theorem coe_lrTableauEquivBZPattern_apply (hlam : lam.colLen 0 ≤ r) (hμ : μ.colLen 0 ≤ r)
     (hν : ν.colLen 0 ≤ r) (hcard : lam.card = μ.card + ν.card) (T : LRTableau ν lam μ) :
-    (lrTableauEquivBZPattern hlam hμ hν hcard T).val = T.toBZPattern r := (rfl)
+    (lrTableauEquivBZPattern hlam hμ hν hcard T).val = T.bzLabeling r := (rfl)
 
 /-- The number of letters `q` in row `p` of the tableau of a pattern, for `q < p`, is a partial sum
 of the pattern along the line `j = p - q`. The letters `p` fill up the rest of row `p`. -/
@@ -716,7 +743,7 @@ theorem natCast_rowCount_lrTableauEquivBZPattern_symm (hlam : lam.colLen 0 ≤ r
     (y : BZPattern r lam μ ν) {p q : ℕ} (hq : q < p) (hp : p < r) :
     (((lrTableauEquivBZPattern hlam hμ hν hcard).symm y).val.rowCount p q : ℤ) =
       ∑ t ∈ range (q + 1), y.val (t, p - q, r - (p - q) - t) := by
-  have h := ((lrTableauEquivBZPattern hlam hμ hν hcard).symm y).sum_toBZPattern_snd (r := r)
+  have h := ((lrTableauEquivBZPattern hlam hμ hν hcard).symm y).sum_bzLabeling_snd (r := r)
     (c := p - q) (s := q) (by omega) (by omega)
   rw [← coe_lrTableauEquivBZPattern_apply hlam hμ hν hcard, Equiv.apply_symm_apply,
     Nat.add_sub_cancel' hq.le] at h

@@ -48,8 +48,6 @@ identifies integer hive counts with tensor-product multiplicities and invariant 
 * `TauCeti.Hive.finrank_hom_eq_hiveCount`: Hom-space dimension between rational Weyl modules equals
   `hiveCount (productBoundary lam μ γ)`.
 * `TauCeti.Hive.hiveCount_comm`: symmetry of `hiveCount (productBoundary l m p)` in `l` and `m`.
-* `TauCeti.natCard_lrTableau_comm`: symmetry `c^ν_{λ μ} = c^ν_{μ λ}` of the numbers of
-  Littlewood–Richardson tableaux.
 * `TauCeti.Hive.finrank_invariants_eq_hiveCount`: dimension of `GL n ℂ`-invariants in
   `V_lam ⊗ V_μ ⊗ V_ν` equals `hiveCount ![lam.val, μ.val, ν.val]`.
 * `TauCeti.Hive.finrank_hom_two_std_std`, `TauCeti.Hive.finrank_invariants_two_std_checks`,
@@ -297,17 +295,6 @@ theorem hiveCount_comm {n : ℕ} (l m p : DominantWeight n) :
   rw [← finrank_hom_eq_hiveCount, ← finrank_hom_eq_hiveCount]
   exact (Linear.homCongr ℂ (Iso.refl _)
     (β_ (rationalWeylFDRep ℂ n l) (rationalWeylFDRep ℂ n m))).finrank_eq
-
-/-- **Symmetry of the Littlewood–Richardson coefficients**: `c^ν_{λ μ} = c^ν_{μ λ}`, that is, there
-are as many Littlewood–Richardson tableaux of shape `ν / λ` and content `μ` as of shape `ν / μ` and
-content `λ`. -/
-theorem _root_.TauCeti.natCard_lrTableau_comm (lam μ ν : YoungDiagram) :
-    Nat.card (LRTableau lam ν μ) = Nat.card (LRTableau μ ν lam) := by
-  have hlam : lam.colLen 0 ≤ lam.colLen 0 + μ.colLen 0 + ν.colLen 0 := by omega
-  have hμ : μ.colLen 0 ≤ lam.colLen 0 + μ.colLen 0 + ν.colLen 0 := by omega
-  have hν : ν.colLen 0 ≤ lam.colLen 0 + μ.colLen 0 + ν.colLen 0 := by omega
-  rw [← hiveCount_productBoundary_eq_natCard_lrTableau hlam hν hμ, hiveCount_comm,
-    hiveCount_productBoundary_eq_natCard_lrTableau hμ hν hlam]
 
 /-- Reduces `Hom(𝟙, V_λ ⊗ V_μ ⊗ V_ν)` to `Hom(V_{ν*}, V_λ ⊗ V_μ)` by decomposing `V_λ ⊗ V_μ`
 into irreducibles `⊕_p V_σ`, evaluating `dim Hom(𝟙, V_σ ⊗ V_ν) = δ_{ν*, σ} = dim Hom(V_{ν*}, V_σ)`
