@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.C
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.SecondCohomology.Basic
 public import TauCeti.GroupTheory.SurfaceGroup.Basic
 import TauCeti.Examples.Geometry.Manifold.FiberBundle.Principal.Gauge.OrthogonalTwo
-import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.ParallelSection
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.TopCohomology
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.GroupCohomology.SurfaceGroup

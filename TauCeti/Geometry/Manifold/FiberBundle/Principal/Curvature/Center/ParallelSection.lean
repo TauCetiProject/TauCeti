@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Component
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Cohomology
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Residual
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
 
 /-!
 # The parallel sections of the central local system `𝔷_P` as invariants
