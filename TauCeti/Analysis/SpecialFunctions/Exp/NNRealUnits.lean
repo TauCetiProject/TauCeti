@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Hom.Monoid
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Instances.NNReal.Lemmas
@@ -14,11 +15,13 @@ public import Mathlib.Topology.Instances.NNReal.Lemmas
 
 The unit group `ℝ≥0ˣ` is the group of positive real numbers. The exponential is an isomorphism of
 topological groups from the additive group of `ℝ`, written multiplicatively, to `ℝ≥0ˣ`, with the
-logarithm as its inverse.
+logarithm as its inverse. It is also an isomorphism of ordered groups.
 
 ## Main declarations
 
 * `NNReal.expUnits`: the isomorphism `Multiplicative ℝ ≃ₜ* ℝ≥0ˣ`.
+* `NNReal.expUnitsOrderMonoidIso`: the same map as an isomorphism `Multiplicative ℝ ≃*o ℝ≥0ˣ` of
+  ordered groups.
 -/
 
 public section
@@ -56,5 +59,27 @@ theorem coe_expUnits (r : Multiplicative ℝ) : ((expUnits r : ℝ≥0) : ℝ) =
 theorem expUnits_symm_apply (u : ℝ≥0ˣ) : expUnits.symm u = .ofAdd (Real.log (u : ℝ≥0)) := by
   refine (ContinuousMulEquiv.symm_apply_eq _).2 (Units.ext (NNReal.coe_injective ?_))
   rw [coe_expUnits, toAdd_ofAdd, Real.exp_log (NNReal.coe_pos.2 (pos_iff_ne_zero.2 u.ne_zero))]
+
+/-- The exponential, as an isomorphism of ordered groups from the additive group of `ℝ` to the group
+`ℝ≥0ˣ` of positive real numbers. -/
+noncomputable def expUnitsOrderMonoidIso : Multiplicative ℝ ≃*o ℝ≥0ˣ where
+  toMulEquiv := expUnits.toMulEquiv
+  map_le_map_iff' {x y} := by
+    simp only [ContinuousMulEquiv.toMulEquiv_eq_coe, MulEquiv.toEquiv_eq_coe,
+      Equiv.toFun_as_coe, EquivLike.coe_coe, MulEquiv.coe_toMulEquiv]
+    rw [← Units.val_le_val, ← NNReal.coe_le_coe, coe_expUnits, coe_expUnits, Real.exp_le_exp,
+      Multiplicative.toAdd_le]
+
+/-- `expUnitsOrderMonoidIso` and `expUnits` are the same map. -/
+@[simp]
+theorem expUnitsOrderMonoidIso_apply (x : Multiplicative ℝ) :
+    expUnitsOrderMonoidIso x = expUnits x :=
+  (rfl)
+
+/-- The inverses of `expUnitsOrderMonoidIso` and `expUnits` are the same map. -/
+@[simp]
+theorem expUnitsOrderMonoidIso_symm_apply (u : ℝ≥0ˣ) :
+    expUnitsOrderMonoidIso.symm u = expUnits.symm u :=
+  (rfl)
 
 end NNReal

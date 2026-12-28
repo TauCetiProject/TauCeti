@@ -54,14 +54,22 @@ theorem mapGroupLike_injective {f : A →ₐc[R] B} (hf : Function.Injective f) 
     Function.Injective f.mapGroupLike := fun _ _ hxy ↦
   GroupLike.val_injective (hf (by simpa only [val_mapGroupLike] using congr(($hxy).val)))
 
+/-- If a bialgebra map is injective on group-like elements, and the group-like elements of the
+target are linearly independent, then the images of the group-like elements of the source are
+linearly independent. -/
+theorem linearIndep_comp_groupLikeVal_of_mapGroupLike_injective (f : A →ₐc[R] B)
+    (hf : Function.Injective f.mapGroupLike)
+    (hB : LinearIndependent R (GroupLike.val (R := R) (A := B))) :
+    LinearIndependent R ((f : A →ₗ[R] B) ∘ GroupLike.val (R := R) (A := A)) := by
+  simpa only [Function.comp_def, val_mapGroupLike, BialgHom.coe_toLinearMap] using
+    hB.comp f.mapGroupLike hf
+
 /-- A bialgebra map injective on group-like elements reflects their linear independence. -/
 theorem linearIndep_groupLikeVal_of_mapGroupLike_injective (f : A →ₐc[R] B)
     (hf : Function.Injective f.mapGroupLike)
     (hB : LinearIndependent R (GroupLike.val (R := R) (A := B))) :
-    LinearIndependent R (GroupLike.val (R := R) (A := A)) := by
-  apply LinearIndependent.of_comp (f : A →ₗ[R] B)
-  simpa only [Function.comp_def, val_mapGroupLike, BialgHom.coe_toLinearMap] using
-    hB.comp f.mapGroupLike hf
+    LinearIndependent R (GroupLike.val (R := R) (A := A)) :=
+  .of_comp (f : A →ₗ[R] B) (f.linearIndep_comp_groupLikeVal_of_mapGroupLike_injective hf hB)
 
 /-- **A bialgebra map out of a bialgebra spanned by its group-like elements is injective if it is
 injective on group-like elements** and the group-like elements of the target are linearly
@@ -70,11 +78,9 @@ theorem injective_of_mapGroupLike_injective {R A B : Type*} [CommRing R] [Ring A
     [Bialgebra R A] [Bialgebra R B] (f : A →ₐc[R] B)
     (hA : Submodule.span R (Set.range (GroupLike.val (R := R) (A := A))) = ⊤)
     (hf : Function.Injective f.mapGroupLike)
-    (hB : LinearIndependent R (GroupLike.val (R := R) (A := B))) : Function.Injective f := by
-  have h : LinearIndependent R ((f : A →ₗ[R] B) ∘ GroupLike.val (R := R) (A := A)) := by
-    simpa only [Function.comp_def, val_mapGroupLike, BialgHom.coe_toLinearMap] using
-      hB.comp f.mapGroupLike hf
-  exact LinearMap.injective_of_linearIndependent hA h
+    (hB : LinearIndependent R (GroupLike.val (R := R) (A := B))) : Function.Injective f :=
+  LinearMap.injective_of_linearIndependent hA
+    (f.linearIndep_comp_groupLikeVal_of_mapGroupLike_injective hf hB)
 
 /-- Mapping group-like elements respects identity bialgebra morphisms. -/
 @[simp]

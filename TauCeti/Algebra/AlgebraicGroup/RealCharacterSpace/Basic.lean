@@ -13,10 +13,10 @@ public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Algebra.Ring.Real
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 
-import Mathlib.Algebra.Category.Grp.Injective
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.Tactic.LinearCombination
+import TauCeti.GroupTheory.Divisible.Basic
 
 /-!
 # The real vector space of rational characters
@@ -332,14 +332,11 @@ variable {k H : Type*} [CommSemiring k] [CommSemiring H] [HopfAlgebra k H]
 theorem forall_apply_eq_zero_iff {χ : GroupLike k H} :
     (∀ a : RealCharacterSpace k H, a χ = 0) ↔ IsOfFinOrder χ := by
   refine ⟨fun h ↦ ?_, fun h a ↦ ?_⟩
-  · -- Otherwise `n ↦ χ ^ n` is injective, and `ℤ → ℝ` extends along it.
+  · -- Otherwise, as `ℝ` is divisible, some homomorphism to `ℝ` takes the value `1` at `χ`.
     by_contra hχ
-    let z : ℤ →+ Additive (GroupLike k H) := zmultiplesHom _ (Additive.ofMul χ)
-    have hz : Function.Injective z :=
-      injective_zsmul_iff_not_isOfFinAddOrder.2 (isOfFinAddOrder_ofMul_iff.not.2 hχ)
-    obtain ⟨f, hf⟩ := (Module.Baer.of_isDivisibleBy ℝ).extension_property_addMonoidHom z hz
-      (Int.castAddHom ℝ)
-    have h1 : f (Additive.ofMul χ) = 1 := by simpa [z] using DFunLike.congr_fun hf 1
+    obtain ⟨f, -, h1⟩ := (⊥ : AddSubgroup (Additive (GroupLike k H)))
+      |>.exists_addMonoidHom_eq_zero_and_apply_eq (d := .ofMul χ) (fun n hn h ↦
+        hχ (isOfFinOrder_iff_zpow_eq_one.2 ⟨n, hn, AddSubgroup.mem_bot.1 h⟩)) (1 : ℝ)
     have h0 := h ((linearEquiv k H).symm f)
     rw [linearEquiv_symm_apply, h1] at h0
     exact one_ne_zero h0

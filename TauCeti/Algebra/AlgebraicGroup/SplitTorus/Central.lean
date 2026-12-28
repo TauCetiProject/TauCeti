@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
-import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.RingTheory.Bialgebra.TensorProduct
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
@@ -162,38 +161,22 @@ theorem exists_le_le (hI : I.IsCentralSplitTorus) (hJ : J.IsCentralSplitTorus) :
       rw [← hr h, (mem_ker m).1 hh, map_zero, map_zero]
     exact mem_toIdeal.1 (Ideal.Quotient.eq_zero_iff_mem.1 h0)
 
-/-- The coordinate algebra of a central split torus is spanned by the characters of the torus. -/
-theorem span_groupLike_eq_top (hI : I.IsCentralSplitTorus) :
-    Submodule.span k (Set.range (GroupLike.val (R := k) (A := H ⧸ I.toIdeal))) = ⊤ :=
-  Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 <|
-    (DiagonalizableGroup.groupLikeSpannedProperty_iff k _).1 (hI.splitTorus.groupLikeSpanned k _)
-
 /-- **Every character of a central split torus has a positive power which extends to the ambient
 group.** -/
 theorem exists_mapGroupLike_eq_pow (hI : I.IsCentralSplitTorus) (ψ : GroupLike k (H ⧸ I.toIdeal)) :
     ∃ n, 0 < n ∧ ∃ χ : GroupLike k H,
       (Bialgebra.Quotient.mkBialgHom I.toIdeal).mapGroupLike χ = ψ ^ n :=
   BialgHom.exists_mapGroupLike_eq_pow (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)
-    (by rw [kerOfSurjective_mkBialgHom]; exact hI.isCentral) hI.span_groupLike_eq_top ψ
-
-/-- The characters of a central split torus form a torsion-free group. -/
-theorem isMulTorsionFree_groupLike (hI : I.IsCentralSplitTorus) :
-    IsMulTorsionFree (GroupLike k (H ⧸ I.toIdeal)) := by
-  have : IsReduced (H ⧸ I.toIdeal) := (hI.splitTorus.torus.geometricallyReduced k _).isReduced
-  have : ConnectedSpace (PrimeSpectrum (H ⧸ I.toIdeal)) :=
-    (hI.splitTorus.torus.geometricallyConnected k _).connectedSpace
-  exact isMulTorsionFree_groupLike_of_isReduced_of_connectedSpace k _
+    (by rw [kerOfSurjective_mkBialgHom]; exact hI.isCentral)
+      hI.splitTorus.span_groupLike_eq_top ψ
 
 /-- **The restriction of characters to a central split torus has finite cokernel.** -/
 theorem finite_quotient_range_mapGroupLike (hI : I.IsCentralSplitTorus) :
     Finite (GroupLike k (H ⧸ I.toIdeal) ⧸
-      (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal).mapGroupLike.range) := by
+      (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal).mapGroupLike.range) :=
   have : Group.FG (GroupLike k (H ⧸ I.toIdeal)) := inferInstance
-  refine CommGroup.finite_of_fg_isMulTorsion _ fun x ↦ ?_
-  obtain ⟨ψ, rfl⟩ := QuotientGroup.mk_surjective x
-  obtain ⟨n, hn, χ, hχ⟩ := hI.exists_mapGroupLike_eq_pow ψ
-  exact isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, by
-    rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]; exact ⟨χ, hχ⟩⟩
+  BialgHom.finite_quotient_range_mapGroupLike (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)
+    (by rw [kerOfSurjective_mkBialgHom]; exact hI.isCentral) hI.splitTorus.span_groupLike_eq_top
 
 /-- A central split torus containing another one of at least the same rank is equal to it. The rank
 is expressed through the real vector spaces `a_S` of the tori. -/
@@ -213,9 +196,10 @@ private theorem eq_of_le_of_finrank_le (hI : I.IsCentralSplitTorus) (hJ : J.IsCe
   have hsurj : Function.Surjective (RealCharacterSpace.map φ) :=
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (le_antisymm (LinearMap.finrank_le_finrank_of_injective hφ) hrank)).1 hφ
-  have := hJ.isMulTorsionFree_groupLike
+  have : IsMulTorsionFree (GroupLike k (H ⧸ J.toIdeal)) :=
+    hJ.splitTorus.isMulTorsionFree_groupLike
   refine (_root_.CommHopfAlgCat.quotientMapOfLe_injective_iff H.obj hle).1 <|
-    BialgHom.injective_of_mapGroupLike_injective φ hJ.span_groupLike_eq_top
+    BialgHom.injective_of_mapGroupLike_injective φ hJ.splitTorus.span_groupLike_eq_top
       ((injective_iff_map_eq_one _).2 fun χ hχ ↦ ?_) linearIndep_groupLikeVal
   refine (RealCharacterSpace.forall_apply_eq_zero_iff.1 fun b ↦ ?_).eq_one'
   obtain ⟨a, rfl⟩ := hsurj b

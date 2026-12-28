@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
-import Mathlib.GroupTheory.Torsion
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Continuous
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functoriality
@@ -17,8 +16,9 @@ import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.SeparableDesc
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
+import TauCeti.GroupTheory.Torsion.Basic
 import TauCeti.RingTheory.Invariant.Basic
-import TauCeti.Topology.Algebra.Group.OpenStabilizer
+import TauCeti.Topology.Algebra.GroupAction.OpenStabilizer
 
 /-!
 # Rational characters of a group of multiplicative type are detected by a split torus
@@ -50,15 +50,6 @@ namespace TauCeti.multiplicativeTypeCommHopfAlgProperty
 universe u
 
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-
-/-- For an injective homomorphism `e` on the quotient of `X` by its torsion subgroup and `n ≠ 0`,
-the `n`-th power of the image of `x` is trivial exactly when `x` has finite order. -/
-private theorem map_mk_torsion_pow_eq_one_iff {X Y : Type*} [CommGroup X] [Group Y]
-    {e : X ⧸ CommGroup.torsion X →* Y} (he : Function.Injective e) {n : ℕ} (hn : n ≠ 0) (x : X) :
-    e (QuotientGroup.mk' _ x) ^ n = 1 ↔ IsOfFinOrder x := by
-  rw [← map_pow, map_eq_one_iff e he, pow_eq_one_iff_left hn, QuotientGroup.mk'_apply,
-    QuotientGroup.eq_one_iff]
-  exact CommGroup.mem_torsion _
 
 /-- **The rational characters of a group of multiplicative type are detected, up to finite order, by
 a homomorphism from a split torus.** In coordinates, `ν : H → T` is the homomorphism `Spec T → M`
@@ -113,10 +104,10 @@ theorem exists_splitTorus_hom (hH : multiplicativeTypeCommHopfAlgProperty k H) :
   obtain ⟨ν, hν, -⟩ := existsUnique_geometricCharacterMap_eq_of_multiplicativeType hH
     (hT.torus.multiplicativeType k T) f hf
   refine ⟨T, ν, hT, fun χ ↦ ?_⟩
-  have key : ν.hom.mapGroupLike χ = e (QuotientGroup.mk' _ χ) ^ Fintype.card Γ := by
+  have key : ν.hom.mapGroupLike χ = e (QuotientGroup.mk' _ χ ^ Fintype.card Γ) := by
     refine groupLikeBaseChange_injective (K := AlgebraicClosure k) ?_
-    rw [← CommHopfAlgCat.geometricCharacterMap_groupLikeBaseChange, hν, hf_apply, hN', map_pow,
-      map_pow]
-  rw [key, map_mk_torsion_pow_eq_one_iff he Fintype.card_ne_zero]
+    rw [← CommHopfAlgCat.geometricCharacterMap_groupLikeBaseChange, hν, hf_apply, hN', map_pow]
+  rw [key, map_eq_one_iff e he]
+  exact CommGroup.mk_torsion_pow_eq_one_iff Fintype.card_ne_zero
 
 end TauCeti.multiplicativeTypeCommHopfAlgProperty

@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FiniteType
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+import Mathlib.GroupTheory.FiniteAbelian.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 
@@ -49,6 +50,8 @@ centralizer ideal `BialgHom.centralizerHopfIdeal π`.
   every character of it has a positive power extending to the ambient group.
   `BialgHom.exists_mapGroupLike_eq_pow` states this for a subgroup given by a coordinate algebra
   spanned by its characters.
+* `BialgHom.finite_quotient_range_mapGroupLike`: restriction of characters to such a subgroup has
+  finite cokernel if its character group is finitely generated.
 * `BialgHom.exists_weightSpace_eq_top`: a central diagonalizable subgroup acts on a simple
   representation through one character.
 * `BialgHom.moduleFinite_quotient_sup_derivedDefiningIdeal`: **a central diagonalizable subgroup
@@ -269,6 +272,21 @@ theorem exists_mapGroupLike_eq_pow {C : Type*} [CommRing C] [HopfAlgebra k C] {f
   refine ⟨n, hn, χ, GroupLike.val_injective ?_⟩
   rw [val_mapGroupLike, ← e.apply_symm_apply (f χ), ← hπf, hχ]
   simp [e]
+
+/-- **The restriction of characters to a central closed diagonalizable subgroup has finite
+cokernel**, for a subgroup whose coordinate algebra `C` is spanned by its characters and whose
+character group is finitely generated. -/
+theorem finite_quotient_range_mapGroupLike {C : Type*} [CommRing C] [HopfAlgebra k C]
+    [Group.FG (GroupLike k C)] {f : H →ₐc[k] C} (hf : Function.Surjective f)
+    (hcentral : (HopfIdeal.kerOfSurjective f hf).IsCentral)
+    (hC : Submodule.span k (Set.range (GroupLike.val (R := k) (A := C))) = ⊤) :
+    Finite (GroupLike k C ⧸ f.mapGroupLike.range) := by
+  refine CommGroup.finite_of_fg_isMulTorsion _ fun x ↦ ?_
+  obtain ⟨ψ, rfl⟩ := QuotientGroup.mk_surjective x
+  obtain ⟨n, hn, χ, hχ⟩ := exists_mapGroupLike_eq_pow hf hcentral hC ψ
+  refine isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, ?_⟩
+  rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]
+  exact ⟨χ, hχ⟩
 
 /-- **A central diagonalizable subgroup acts on a simple representation through one character.** If
 `D(X)` is central in `G`, a simple representation of `G` is equal to one of its weight spaces for

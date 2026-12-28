@@ -23,29 +23,16 @@ open scoped NNReal WithZero
 
 namespace Real
 
-/-- `NNReal.expUnits` as an isomorphism of ordered groups. -/
-private noncomputable def expOrderMonoidIsoUnits : Multiplicative ℝ ≃*o ℝ≥0ˣ where
-  toMulEquiv := NNReal.expUnits.toMulEquiv
-  map_le_map_iff' {x y} := by
-    simp only [ContinuousMulEquiv.toMulEquiv_eq_coe, MulEquiv.toEquiv_eq_coe,
-      Equiv.toFun_as_coe, EquivLike.coe_coe, MulEquiv.coe_toMulEquiv]
-    rw [← Units.val_le_val, ← NNReal.coe_le_coe, NNReal.coe_expUnits, NNReal.coe_expUnits,
-      Real.exp_le_exp, Multiplicative.toAdd_le]
-
-private theorem expOrderMonoidIsoUnits_apply (x : Multiplicative ℝ) :
-    expOrderMonoidIsoUnits x = NNReal.expUnits x :=
-  rfl
-
 /-- On finite exponents the map is the exponential, and the adjoined zero maps to zero. -/
 noncomputable def expOrderMonoidIsoWithZero : WithZero (Multiplicative ℝ) ≃*o ℝ≥0 :=
-  expOrderMonoidIsoUnits.withZero.trans OrderMonoidIso.withZeroUnits
+  NNReal.expUnitsOrderMonoidIso.withZero.trans OrderMonoidIso.withZeroUnits
 
 private theorem expOrderMonoidIsoWithZero_coe (x : Multiplicative ℝ) :
     expOrderMonoidIsoWithZero (x : WithZero (Multiplicative ℝ)) = NNReal.expUnits x := by
-  have h : expOrderMonoidIsoUnits.withZero (x : WithZero (Multiplicative ℝ)) =
+  have h : NNReal.expUnitsOrderMonoidIso.withZero (x : WithZero (Multiplicative ℝ)) =
       (NNReal.expUnits x : WithZero ℝ≥0ˣ) := by
     simp only [OrderMonoidIso.withZero_apply_apply, WithZero.map'_coe, MonoidHom.coe_ofClass,
-      OrderMonoidIso.coe_mulEquiv, expOrderMonoidIsoUnits_apply]
+      OrderMonoidIso.coe_mulEquiv, NNReal.expUnitsOrderMonoidIso_apply]
   rw [expOrderMonoidIsoWithZero, OrderMonoidIso.trans_apply, h, OrderMonoidIso.withZeroUnits_apply,
     WithZero.recZeroCoe_coe]
 

@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SplitCenter
 import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Log.ExpHom
 import TauCeti.Algebra.AlgebraicGroup.Reductive.SplitCenter
+import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
 
@@ -136,7 +137,7 @@ theorem finiteProjection_eq_one_of_mem_splitComponent {x : AdelicPoints (𝓞 K)
   have h1 : finiteProjection (𝓞 K) K _ s = 1 := by
     refine WithConv.ofConv_injective <| AlgHom.ext_of_span_groupLike
       (FiniteTypeCommHopfAlgCat.isCentralSplitTorus_splitCenterDefiningIdeal
-        H).span_groupLike_eq_top fun χ ↦ ?_
+        H).splitTorus.span_groupLike_eq_top fun χ ↦ ?_
     obtain ⟨t, ht⟩ := hs χ
     have h2 := congr(($ht : AdeleRing (𝓞 K) K).2)
     rw [coe_positiveRealIdele_snd, GroupLike.val_characterValue] at h2
@@ -244,7 +245,7 @@ private def splitCenterExp : Multiplicative (RealCharacterSpace K
       AdelicPoints (𝓞 K) K H :=
   (BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom _)).comp <|
     RealCharacterSpace.expHom (FiniteTypeCommHopfAlgCat.isCentralSplitTorus_splitCenterDefiningIdeal
-      H).span_groupLike_eq_top (positiveRealIdele K)
+      H).splitTorus.span_groupLike_eq_top (positiveRealIdele K)
 
 private theorem range_splitCenterExp : (splitCenterExp H).range = splitComponent H := by
   ext x
