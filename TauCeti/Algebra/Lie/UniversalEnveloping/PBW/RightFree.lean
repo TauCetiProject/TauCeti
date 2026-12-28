@@ -25,6 +25,8 @@ proof, the ordered monomials in a basis of the complement are a basis of `U(L)` 
 
 ## Main results
 
+* `LieSubalgebra.exists_basis_scalars_of_isCompl`: the right basis includes the unit, the empty
+  complement monomial.
 * `LieSubalgebra.free_scalars_of_isCompl`: `U(L)` is a free right `U(B)`-module if `B` and some
   complement of `B` in `L` are free `R`-modules.
 * `LieSubalgebra.free_scalars`: over a field, `U(L)` is a free right `U(B)`-module.
@@ -43,14 +45,16 @@ open Module TauCeti TauCeti.UniversalEnvelopingAlgebra
 
 universe u v
 
-/-- Let `B` be a Lie subalgebra of `L` with a complement `A`. If `A` and `B` are free over the
-commutative ring `R`, then `U(L)` is a free right `U(B)`-module. -/
-theorem free_scalars_of_isCompl {R : Type u} {L : Type v} [CommRing R] [LieRing L]
+/-- If a Lie subalgebra `B` and a module complement are free over `R`, then the right
+`U(B)`-module `U(L)` has a basis containing the unit at the empty complement monomial. -/
+theorem exists_basis_scalars_of_isCompl {R : Type u} {L : Type v} [CommRing R] [LieRing L]
     [LieAlgebra R L] (B : LieSubalgebra R L) {A : Submodule R L}
     (hA : IsCompl A (B : Submodule R L)) [Module.Free R A] [Module.Free R B] :
-    Module.Free (_root_.UniversalEnvelopingAlgebra R B)ᵐᵒᵖ
-      (BalancedExtension.Scalars
-        (RingHomClass.toRingHom (UniversalEnvelopingAlgebra.map R B.incl))) := by
+    ∃ (ι : Type v) (b : Basis ι (_root_.UniversalEnvelopingAlgebra R B)ᵐᵒᵖ
+        (BalancedExtension.Scalars
+          (RingHomClass.toRingHom (UniversalEnvelopingAlgebra.map R B.incl)))) (i : ι),
+      b i = BalancedExtension.Scalars.of
+        (RingHomClass.toRingHom (UniversalEnvelopingAlgebra.map R B.incl)) 1 := by
   let _ : LinearOrder (Module.Free.ChooseBasisIndex R A) := IsWellOrder.linearOrder WellOrderingRel
   let _ : LinearOrder (Module.Free.ChooseBasisIndex R B) := IsWellOrder.linearOrder WellOrderingRel
   let bA := Module.Free.chooseBasis R A
@@ -68,10 +72,24 @@ theorem free_scalars_of_isCompl {R : Type u} {L : Type v} [CommRing R] [LieRing 
       rw [← algebraMap_smul (_root_.UniversalEnvelopingAlgebra R B)ᵐᵒᵖ r
         (BalancedExtension.Scalars.of f x)]
       simp [hr, Algebra.smul_def, Algebra.commutes]
-  exact .of_basis <| (bB.pbwBasis.map (MulOpposite.opLinearEquiv R)).ofSMulTower'
+  let b := (bB.pbwBasis.map (MulOpposite.opLinearEquiv R)).ofSMulTower'
     ((relativePBWBasis B hA bA bB).map e)
     (fun α ↦ .of f (pbwMonomial R L (fun i ↦ (bA i : L)) (α.toMultiset.sort (· ≤ ·))))
     fun α β ↦ by simp [e, f, relativePBWBasis_apply]
+  refine ⟨_, b, 0, ?_⟩
+  change b 0 = BalancedExtension.Scalars.of f 1
+  simp [b, pbwMonomial_nil]
+
+/-- Let `B` be a Lie subalgebra of `L` with a complement `A`. If `A` and `B` are free over the
+commutative ring `R`, then `U(L)` is a free right `U(B)`-module. -/
+theorem free_scalars_of_isCompl {R : Type u} {L : Type v} [CommRing R] [LieRing L]
+    [LieAlgebra R L] (B : LieSubalgebra R L) {A : Submodule R L}
+    (hA : IsCompl A (B : Submodule R L)) [Module.Free R A] [Module.Free R B] :
+    Module.Free (_root_.UniversalEnvelopingAlgebra R B)ᵐᵒᵖ
+      (BalancedExtension.Scalars
+        (RingHomClass.toRingHom (UniversalEnvelopingAlgebra.map R B.incl))) :=
+  let ⟨_, b, _, _⟩ := B.exists_basis_scalars_of_isCompl hA
+  .of_basis b
 
 /-- **The enveloping algebra is free over that of a Lie subalgebra.** Over a field, `U(L)` is a
 free right `U(B)`-module for every Lie subalgebra `B` of `L`. -/
