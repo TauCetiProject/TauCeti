@@ -193,6 +193,13 @@ theorem mem_periodFiltrationIdeal [hp : Fact p.Prime] {i : ℕ} {x : v.integer} 
   | add x y _ _ hx hy => exact (v.map_add_pow_le_max _ _ _).trans (max_le hx hy)
   | smul a x _ hx => exact (valuation_mul_pow_le a x _).trans hx
 
+/-- The filtration condition is precisely integral divisibility by the signed power of `p`
+in the divided Frobenius formula. -/
+theorem mem_periodFiltrationIdeal_iff_dvd [Fact p.Prime] {i : ℕ} {x : v.integer} :
+    x ∈ v.periodFiltrationIdeal p i ↔ (-(p : v.integer)) ^ i ∣ x ^ p := by
+  rw [mem_periodFiltrationIdeal, (integer.integers v).dvd_iff_le]
+  simp [Algebra.algebraMap_ofSubsemiring_apply]
+
 /-- An element of the truncation lies in `Filⁱ A` exactly when it is the class of an integer `x`
 with `v x ^ p ≤ v p ^ i`. -/
 theorem mem_periodFiltration [Fact p.Prime] {i : ℕ} {a : v.PeriodTruncation p r} :
@@ -256,19 +263,21 @@ theorem periodFiltration_eq_bot [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p
 
 /-! ### The divided Frobenius -/
 
+/-- For two elements of the filtration ideal, the `p`-th power of the valuation of a
+monomial of total degree `k + m` is at most `(v p ^ i) ^ (k + m)`. -/
+theorem pow_mul_pow_le_of_mem_periodFiltrationIdeal [Fact p.Prime] {i : ℕ} {x y : v.integer}
+    (hx : x ∈ v.periodFiltrationIdeal p i) (hy : y ∈ v.periodFiltrationIdeal p i) (k m : ℕ) :
+    (v (x : E) ^ k * v (y : E) ^ m) ^ p ≤ (v (p : E) ^ i) ^ (k + m) := by
+  rw [mem_periodFiltrationIdeal] at hx hy
+  rw [mul_pow, pow_right_comm _ k, pow_right_comm _ m, pow_add]
+  exact mul_le_mul' (pow_le_pow_left₀ zero_le hx k) (pow_le_pow_left₀ zero_le hy m)
+
 private lemma dvd_of_mem_periodFiltrationIdeal [hp : Fact p.Prime] {i k : ℕ} (hk : k ≤ p)
     {x y : v.integer} (hx : x ∈ v.periodFiltrationIdeal p i)
     (hy : y ∈ v.periodFiltrationIdeal p i) :
     (-(p : v.integer)) ^ i ∣ x ^ k * y ^ (p - k) := by
-  rw [mem_periodFiltrationIdeal] at hx hy
-  -- The `p`-th power of the bound follows from `v x ^ p ≤ v p ^ i` and `v y ^ p ≤ v p ^ i`.
-  have key : (v (x : E) ^ k * v (y : E) ^ (p - k)) ^ p ≤ (v (p : E) ^ i) ^ p :=
-    calc (v (x : E) ^ k * v (y : E) ^ (p - k)) ^ p
-        = (v (x : E) ^ p) ^ k * (v (y : E) ^ p) ^ (p - k) := by
-          rw [mul_pow, pow_right_comm _ k, pow_right_comm _ (p - k)]
-      _ ≤ (v (p : E) ^ i) ^ k * (v (p : E) ^ i) ^ (p - k) :=
-          mul_le_mul' (pow_le_pow_left₀ zero_le hx k) (pow_le_pow_left₀ zero_le hy _)
-      _ = (v (p : E) ^ i) ^ p := by rw [← pow_add, Nat.add_sub_cancel' hk]
+  have key := pow_mul_pow_le_of_mem_periodFiltrationIdeal hx hy k (p - k)
+  rw [Nat.add_sub_cancel' hk] at key
   refine (integer.integers v).dvd_of_le ?_
   simpa [Algebra.algebraMap_ofSubsemiring_apply] using
     (pow_le_pow_iff_left₀ zero_le zero_le hp.out.ne_zero).1 key
@@ -285,8 +294,7 @@ noncomputable def periodFrobeniusLift (i : ℕ) (x : v.integer) : v.integer :=
 theorem periodFrobeniusLift_spec [Fact p.Prime] {i : ℕ} {x : v.integer}
     (hx : x ∈ v.periodFiltrationIdeal p i) :
     (-(p : v.integer)) ^ i * periodFrobeniusLift p i x = x ^ p := by
-  have h : (-(p : v.integer)) ^ i ∣ x ^ p := by
-    simpa using dvd_of_mem_periodFiltrationIdeal le_rfl hx hx
+  have h := mem_periodFiltrationIdeal_iff_dvd.mp hx
   simp only [periodFrobeniusLift, h, ↓reduceDIte, ← h.choose_spec]
 
 /-- `Valuation.periodFrobeniusLift p i x` is the unique quotient of `x ^ p` by `(-p) ^ i` when
@@ -394,10 +402,7 @@ theorem periodFrobenius_mk_eq_mk_iff [Fact p.Prime] (hp0 : (p : E) ≠ 0)
     rw [periodFrobenius_eq_mk hp0 hp1 hr hi hx rfl (periodFrobeniusLift_spec hx)] at heq
     exact heq
   · rintro ⟨z, hz, hzy⟩
-    have hx : x ∈ v.periodFiltrationIdeal p i := by
-      rw [mem_periodFiltrationIdeal]
-      simpa [Algebra.algebraMap_ofSubsemiring_apply] using
-        (integer.integers v).le_of_dvd (show (-(p : v.integer)) ^ i ∣ x ^ p from ⟨z, hz⟩)
+    have hx : x ∈ v.periodFiltrationIdeal p i := mem_periodFiltrationIdeal_iff_dvd.mpr ⟨z, hz⟩
     exact ⟨Ideal.mem_map_of_mem _ hx, (periodFrobenius_eq_mk hp0 hp1 hr hi hx rfl hz.symm).trans
       (Ideal.Quotient.eq.mpr hzy)⟩
 

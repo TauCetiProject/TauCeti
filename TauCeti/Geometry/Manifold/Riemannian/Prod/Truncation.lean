@@ -230,7 +230,7 @@ theorem exists_rTensorCompletion_comp_projection_eq_integralOperatorL2
   obtain ⟨K, hK, hT⟩ := exists_comp_projection_eq_integralOperatorL2
     (toLp_ofSmooth_prod_mul_eq_mapₗᵢ_tensorProduct hu hv) _ s
     fun p hp ↦ rTensorCompletion_mapₗᵢ_tensorProduct hv S (hw p hp)
-  exact ⟨K, fun z z' ↦ by simp [hK, ContMDiffMap.fst_apply, ContMDiffMap.snd_apply],
+  exact ⟨K, fun z z' ↦ by simp [hK],
     by simpa only [ContinuousLinearMap.comp_assoc] using hT⟩
 
 omit [I.Boundaryless] [J.Boundaryless] in
@@ -262,7 +262,7 @@ theorem exists_lTensorCompletion_comp_projection_eq_integralOperatorL2
   obtain ⟨K, hK, hT⟩ := exists_comp_projection_eq_integralOperatorL2
     (toLp_ofSmooth_prod_mul_eq_mapₗᵢ_tensorProduct hu hv) _ s
     fun p hp ↦ lTensorCompletion_mapₗᵢ_tensorProduct hu S' (hw' p hp)
-  exact ⟨K, fun z z' ↦ by simp [hK, ContMDiffMap.fst_apply, ContMDiffMap.snd_apply],
+  exact ⟨K, fun z z' ↦ by simp [hK],
     by simpa only [ContinuousLinearMap.comp_assoc] using hT⟩
 
 /-- **Approximation of `S ⊗ 1` by operators with smooth kernels in `H¹(M × N)`.** Let `uᵢ` and `vⱼ`

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.WeilNumber.Norm
 public import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 import Mathlib.Data.Nat.Factorization.PrimePow
+import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.RamificationInertia.Basic
@@ -51,6 +52,8 @@ two real places, and `1 + 2 / 2 = 2` is the number of infinite places.
   not a nonzero prime.
 * `TauCeti.tateInvariant_map_ringEquiv`: for an isomorphism `σ` of Dedekind domains, the invariant
   of `σ π` at `σ v` is the invariant of `π` at `v`.
+* `TauCeti.tateInvariant_algebraMap`: in an extension `T` of `S`, the invariant of `π` at an ideal
+  `w ≠ 0` of `T` over `v` is `e(w ∣ v) f(w ∣ v)` times its invariant at `v`.
 * `TauCeti.tateInvariant_eq_mul_div`: if `p ≠ 0` in `S`, then for an ideal `v` over `p` the
   invariant is `e(v) f(v) ord_v(π) / ord_v(p ^ a)`.
 * `TauCeti.tateInvariant_pow`: the invariant of `π ^ n` is `n` times the invariant of `π`.
@@ -192,6 +195,31 @@ theorem tateInvariant_map_ringEquiv {T : Type*} [CommRing T] [IsDedekindDomain T
   have hdeg : (v.map (σ : S →+* T)).inertiaDeg ℤ = v.inertiaDeg ℤ := by
     rw [← hσ, inertiaDeg_map_algEquiv]
   rw [tateInvariant_def, tateInvariant_def, hcount, hdeg]
+
+/-- **Tate's invariant in an extension.** Let `T` be a Dedekind domain over `S` and `w` a nonzero
+ideal of `T` over an ideal `v` of `S`. Tate's invariant of the image of `π` at `w` is the product
+`e(w ∣ v) f(w ∣ v)` of the relative ramification index and residue degree, times the invariant of
+`π` at `v`. For an extension of number fields, `e(w ∣ v) f(w ∣ v)` is the local degree
+`[L_w : K_v]`. -/
+theorem tateInvariant_algebraMap {T : Type*} [CommRing T] [IsDedekindDomain T] [Algebra S T]
+    (a : ℕ) (π : S) {w : Ideal T} (hw : w ≠ ⊥) [w.LiesOver v] :
+    tateInvariant a (algebraMap S T π) w =
+      (w.ramificationIdx S * w.inertiaDeg S : ℕ) * tateInvariant a π v := by
+  classical
+  by_cases hwp : w.IsPrime
+  swap
+  · rw [tateInvariant_eq_zero_of_not_prime (fun h ↦ hwp (isPrime_of_prime h)),
+      ramificationIdx_of_not_isPrime w S hwp]
+    simp
+  have : v.IsPrime := isPrime_of_liesOver w v
+  have hcount : (normalizedFactors (span {algebraMap S T π})).count w =
+      w.ramificationIdx S * (normalizedFactors (span {π})).count v := by
+    rw [Ideal.count_normalizedFactors_eq_multiplicity,
+      Ideal.count_normalizedFactors_eq_multiplicity, ← Set.image_singleton, ← map_span,
+      IsDedekindDomain.multiplicity_map_eq_ramificationIdx_mul v w hw]
+  rw [tateInvariant_def, tateInvariant_def, hcount, inertiaDeg_tower (R := ℤ) v w]
+  push_cast
+  ring
 
 section LiesOver
 

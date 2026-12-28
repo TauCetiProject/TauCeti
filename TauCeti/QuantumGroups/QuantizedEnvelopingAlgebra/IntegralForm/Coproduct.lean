@@ -38,6 +38,8 @@ makes `U_A` a Hopf algebra over `A`.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.isStableUnderHopfOps_integralForm`: `U_A` is stable under
   `Δ`, `ε` and `S`, checked on the generators.
+* `TauCeti.QuantizedEnvelopingAlgebra.coe_antipode_integralForm`: the antipode of `U_A` is the
+  restriction of `antipodeLinearEquiv`.
 * `TauCeti.QuantizedEnvelopingAlgebra.comulAlgHom_mem_range_tensorSquareMap_of_mem_integralForm`:
   `Δ(U_A)` lies in the image of `U_A ⊗[A] U_A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.compatibleSMul_of_isFractionRing`: the tensor products of
@@ -138,6 +140,14 @@ theorem isStableUnderHopfOps_integralForm :
       counitAlgHom_mem_range_of_mem_integralForm (subset_integralForm D K hx)
   · simpa [← integralForm_def] using
       antipodeLinearEquiv_mem_integralForm (subset_integralForm D K hx)
+
+/-- The antipode of `U_A` is the restriction of the antipode of `U_v`. -/
+theorem coe_antipode_integralForm (x : integralForm D K) :
+    (isStableUnderHopfOps_integralForm.antipode x :
+        QuantizedEnvelopingAlgebra D (laurentParameter K)) =
+      antipodeLinearEquiv D (laurentParameter K) x := by
+  rw [Subalgebra.IsStableUnderHopfOps.coe_antipode, hopfAlgebra_antipode,
+    LinearEquiv.coe_toLinearMap]
 
 /-- **`U_A` is stable under the coproduct**: `Δ` maps `U_A` into the image of
 `U_A ⊗[A] U_A → U_v ⊗[K] U_v`, the `A`-span of the tensors `x ⊗ y` with `x, y ∈ U_A`. -/
