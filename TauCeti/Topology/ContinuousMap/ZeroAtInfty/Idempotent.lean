@@ -9,17 +9,18 @@ public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Basic
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star
 import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Topology.Algebra.Ring.Idempotent
 
 /-!
 # Idempotent matrices over functions vanishing at infinity
 
 Let `X` be a connected space that is not compact and let `A` be a normed ring, possibly without
-unit. The norm of an idempotent of a normed ring is `0` or at least `1`, so the norm of an
-idempotent matrix over `C₀(X, A)`, a continuous function on `X` that tends to `0` at infinity,
-vanishes. Hence `0` is the only idempotent matrix over `C₀(X, A)`
-(`IsIdempotentElem.matrix_zeroAtInfty_eq_zero`), and the monoid `V(C₀(X, A))` of Murray–von Neumann
-classes of matrix projections is trivial. This does not make the K-theory of `C₀(X, A)` trivial,
-since it is defined with projections over the unitization.
+unit. An idempotent matrix over `C₀(X, A)` is a continuous family of idempotent matrices over `A`
+that tends to `0` at infinity. An idempotent of norm less than `1` is `0`, so the family vanishes at
+some point, and hence everywhere (`Continuous.eq_zero_of_isIdempotentElem`). So `0` is the only
+idempotent matrix over `C₀(X, A)` (`IsIdempotentElem.matrix_zeroAtInfty_eq_zero`), and the monoid
+`V(C₀(X, A))` of Murray–von Neumann classes of matrix projections is trivial. This does not make the
+K-theory of `C₀(X, A)` trivial, since it is defined with projections over the unitization.
 
 ## References
 
@@ -48,14 +49,9 @@ theorem IsIdempotentElem.matrix_zeroAtInfty_eq_zero {n : Type*} [Fintype n]
     continuous_pi fun i ↦ continuous_pi fun j ↦ (p i j).continuous
   have h0 : Tendsto P (cocompact X) (𝓝 0) :=
     tendsto_pi_nhds.2 fun i ↦ tendsto_pi_nhds.2 fun j ↦ zero_at_infty (p i j)
-  obtain ⟨y, hy⟩ := (h0.norm.eventually_lt_const (by simp : ‖(0 : Matrix n n A)‖ < 2⁻¹)).exists
-  have hz (x : X) : P x = 0 := by
-    by_contra hx
-    -- Otherwise the norm takes the value `1/2`, which is not the norm of an idempotent.
-    obtain ⟨z, hz : ‖P z‖ = 2⁻¹⟩ := intermediate_value_univ y x hc.norm
-      ⟨hy.le, (by norm_num : (2⁻¹ : ℝ) ≤ 1).trans ((hP x).one_le_norm_iff.2 hx)⟩
-    have hz' : P z = 0 := (hP z).norm_lt_one_iff.1 (by rw [hz]; norm_num)
-    norm_num [hz'] at hz
+  -- Near infinity the norm of the idempotent `P y` is less than `1`, so `P y = 0`.
+  obtain ⟨y, hy⟩ := (h0.norm.eventually_lt_const (by simp : ‖(0 : Matrix n n A)‖ < 1)).exists
+  have hz := hc.eq_zero_of_isIdempotentElem hP ((hP y).norm_lt_one_iff.1 hy)
   ext i j x
   exact congr_fun₂ (hz x) i j
 

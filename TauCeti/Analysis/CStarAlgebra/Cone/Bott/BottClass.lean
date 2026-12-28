@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.ContinuousMap.ZeroAtInftyUnitization
 public import TauCeti.Analysis.CStarAlgebra.Cone.Bott.DoubleSuspension
-public import TauCeti.Analysis.Matrix.BottProjection
+public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.BottClass
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.ProjectionClass
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Analysis.CStarAlgebra.Cone.RotationLift
@@ -16,12 +15,11 @@ import TauCeti.Analysis.Matrix.ProjectionKZero.Basic
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Idempotent
 
 /-!
-# The Bott class of the plane
+# The Bott class generates the K-theory of the plane
 
-The Bott projection `p(z) = (1 + |z|²)⁻¹ [[|z|², z], [conj z, 1]]` tends to `diag(1, 0)` as
-`z → ∞`, so it is a projection in `M₂(C₀(ℂ)⁺)` with scalar part `diag(1, 0)`
-(`TauCeti.unitizationBottProjection`). The **Bott class** is `β = [p] - [diag(1, 0)] ∈ K₀(C₀(ℂ))`
-(`TauCeti.bottClass`).
+Let `β = [p] - [diag(1, 0)] ∈ K₀(C₀(ℂ))` be the Bott class (`TauCeti.bottClass`), where
+`p(z) = (1 + |z|²)⁻¹ [[|z|², z], [conj z, 1]]` is the Bott projection
+(`TauCeti.unitizationBottProjection`).
 
 Identify the double suspension `S²ℂ` with `C₀(ℂ)` through the coordinate
 `z = tan (π(s - 1/2)) + i tan (π(t - 1/2))`, where `s` is the variable of the outer suspension.
@@ -49,8 +47,6 @@ absolute value, and so the pullback does not change the class.
 
 ## Main definitions
 
-* `TauCeti.unitizationBottProjection`: the Bott projection as a matrix over `C₀(ℂ)⁺`.
-* `TauCeti.bottClass`: the Bott class `β ∈ K₀(C₀(ℂ))`.
 * `TauCeti.zeroAtInftyComplexKZeroEquiv`: the isomorphism `K₀(C₀(ℂ)) ≃+ ℤ` with `β ↦ 1`.
 
 ## Main statements
@@ -74,108 +70,11 @@ public section
 
 noncomputable section
 
-open Filter Matrix OnePoint Real Set Topology
+open Filter Matrix Real Set Topology
 open Algebra (GrothendieckAddGroup)
 open scoped ZeroAtInfty
 
 namespace TauCeti
-
-/-! ## The Bott projection over the unitization of `C₀(ℂ)` -/
-
-/-- **The Bott projection** `p(z) = (1 + |z|²)⁻¹ [[|z|², z], [conj z, 1]]` as a matrix over the
-unitization of `C₀(ℂ)`. Its scalar part is the value `diag(1, 0)` at infinity
-(`TauCeti.unitizationBottProjection_map_fst`), and its value at `z` is `TauCeti.bottProjection z`
-(`TauCeti.unitizationBottProjection_fst_add_snd`). -/
-def unitizationBottProjection : Matrix (Fin 2) (Fin 2) (Unitization ℂ C₀(ℂ, ℂ)) :=
-  Matrix.of fun i j ↦ (ZeroAtInftyContinuousMap.unitizationEquiv ℂ ℂ).symm
-    ⟨fun x ↦ Projectivization.hermitianProjector (OnePoint.equivProjectivization ℂ x) i j,
-      (continuous_apply_apply i j).comp (Projectivization.continuous_hermitianProjector.comp
-        OnePoint.continuous_equivProjectivization)⟩
-
-private theorem unitizationEquiv_unitizationBottProjection (i j : Fin 2) (x : OnePoint ℂ) :
-    ZeroAtInftyContinuousMap.unitizationEquiv ℂ ℂ (unitizationBottProjection i j) x =
-      Projectivization.hermitianProjector (OnePoint.equivProjectivization ℂ x) i j := by
-  simp only [unitizationBottProjection, Matrix.of_apply, Equiv.apply_symm_apply,
-    ContinuousMap.coe_mk]
-
-/-- The scalar part of the Bott projection is its value `diag(1, 0)` at infinity. -/
-@[simp]
-theorem unitizationBottProjection_map_fst :
-    unitizationBottProjection.map (fun a ↦ a.fst) = !![1, 0; 0, 0] := by
-  rw [← hermitianProjector_equivProjectivization_infty]
-  ext i j
-  rw [← unitizationEquiv_unitizationBottProjection]
-  simp
-
-/-- The value of the Bott projection at a point of the plane. -/
-theorem unitizationBottProjection_fst_add_snd (i j : Fin 2) (z : ℂ) :
-    (unitizationBottProjection i j).fst + (unitizationBottProjection i j).snd z =
-      bottProjection z i j := by
-  rw [bottProjection_eq_hermitianProjector, ← unitizationEquiv_unitizationBottProjection]
-  simp
-
-/-- The Bott projection over the unitization of `C₀(ℂ)` is a projection. -/
-theorem isStarProjection_unitizationBottProjection :
-    IsStarProjection unitizationBottProjection := by
-  let e := ZeroAtInftyContinuousMap.unitizationStarAlgEquiv ℂ ℂ ℂ
-  have he (i j) (x : OnePoint ℂ) : e (unitizationBottProjection i j) x =
-      Projectivization.hermitianProjector (OnePoint.equivProjectivization ℂ x) i j :=
-    unitizationEquiv_unitizationBottProjection i j x
-  have hp (x : OnePoint ℂ) := (mem_hermitianProjectorLocus.1
-    (Projectivization.hermitianProjector_mem_hermitianProjectorLocus
-      (OnePoint.equivProjectivization ℂ x))).1
-  refine ⟨?_, ?_⟩ <;>
-    refine Matrix.ext fun i j ↦ EquivLike.injective e (ContinuousMap.ext fun x ↦ ?_)
-  · simpa [Matrix.mul_apply, he] using congr_fun₂ (hp x).isIdempotentElem i j
-  · simpa [star_eq_conjTranspose, map_star, he] using congr_fun₂ (hp x).isSelfAdjoint i j
-
-/-! ## The Bott class -/
-
-/-- **The Bott class** `β = [p] - [diag(1, 0)]` in `K₀(C₀(ℂ))`, where `p` is the Bott projection
-`p(z) = (1 + |z|²)⁻¹ [[|z|², z], [conj z, 1]]` and `diag(1, 0)` its value at infinity. -/
-def bottClass : UnitizationKZero ℂ C₀(ℂ, ℂ) :=
-  ⟨_, UnitizationKZero.of_mk_sub_inl_of_mk_mem isStarProjection_unitizationBottProjection
-    isStarProjection_diag_one_zero unitizationBottProjection_map_fst⟩
-
-private theorem mk_diag_one_zero : ProjectionMonoid.mk _ isStarProjection_diag_one_zero =
-    ProjectionMonoid.mk (1 : Matrix (Fin 1) (Fin 1) ℂ) (.one _) := by
-  rw [← ProjectionMonoid.mk_fromBlocks_zero (n := Fin 1)
-      (IsStarProjection.one (Matrix (Fin 1) (Fin 1) ℂ)),
-    ← ProjectionMonoid.mk_submatrix _ (finSumFinEquiv : Fin 1 ⊕ Fin 1 ≃ Fin 2)]
-  congr 1
-  -- `finSumFinEquiv` sends the two points of `Fin 1 ⊕ Fin 1` to `0` and `1`, so that each of the
-  -- four entries is a numeral on both sides
-  ext (i | i) (j | j) <;> rw [Subsingleton.elim i 0, Subsingleton.elim j 0] <;> rfl
-
-/-- In `K₀(C₀(ℂ)⁺)`, the Bott class is `[p] - [1]`, with `1` the unit of `C₀(ℂ)⁺`. -/
-theorem coe_bottClass : (bottClass : ProjectionKZero (Unitization ℂ C₀(ℂ, ℂ))) =
-    GrothendieckAddGroup.of
-        (ProjectionMonoid.mk _ isStarProjection_unitizationBottProjection) -
-      GrothendieckAddGroup.of (ProjectionMonoid.mk
-        (1 : Matrix (Fin 1) (Fin 1) (Unitization ℂ C₀(ℂ, ℂ))) (.one _)) := by
-  have h : UnitizationKZero.inl ℂ C₀(ℂ, ℂ)
-      (GrothendieckAddGroup.of (ProjectionMonoid.mk _ isStarProjection_diag_one_zero)) =
-      GrothendieckAddGroup.of (ProjectionMonoid.mk
-        (1 : Matrix (Fin 1) (Fin 1) (Unitization ℂ C₀(ℂ, ℂ))) (.one _)) := by
-    rw [mk_diag_one_zero, UnitizationKZero.inl_def, ProjectionKZero.map_of_mk]
-    congr 2
-    exact Matrix.map_one _ (by simp) (by simp)
-  exact congrArg (GrothendieckAddGroup.of
-    (ProjectionMonoid.mk _ isStarProjection_unitizationBottProjection) - ·) h
-
-/-- **Pullbacks of the Bott class.** The image of the Bott class under a star homomorphism
-`ψ : C₀(ℂ) → A` is `[ψ⁺(p)] - [1]` in `K₀(A⁺)`. -/
-theorem coe_map_bottClass {A : Type*} [NonUnitalCStarAlgebra A] (ψ : C₀(ℂ, ℂ) →⋆ₙₐ[ℂ] A) :
-    (UnitizationKZero.map ψ bottClass : ProjectionKZero (Unitization ℂ A)) =
-      GrothendieckAddGroup.of
-          (ProjectionMonoid.mk (unitizationBottProjection.map (Unitization.starMap ψ))
-            (isStarProjection_unitizationBottProjection.matrix_map _)) -
-        GrothendieckAddGroup.of
-          (ProjectionMonoid.mk (1 : Matrix (Fin 1) (Fin 1) (Unitization ℂ A)) (.one _)) := by
-  rw [UnitizationKZero.coe_map, coe_bottClass, map_sub, ProjectionKZero.map_of_mk,
-    ProjectionKZero.map_of_mk]
-  congr 3
-  exact Matrix.map_one _ (by simp) (by simp)
 
 /-! ## A proper homotopy of the plane -/
 
@@ -227,10 +126,8 @@ private theorem map_comp_shearOne {A : Type*} [NonUnitalCStarAlgebra A]
   have h := (NonUnitalStarAlgHom.Homotopy.ofCocompactMap (𝕜 := ℂ) (A := ℂ) (g₀ := .id ℂ)
     (g₁ := shearOne) shearHomotopy (fun z ↦ by simp [shearHomotopy, shear])
     (fun z ↦ by simp [shearHomotopy, shearOne])).homotopic.unitizationKZero_map_eq
-  have hid : ZeroAtInftyContinuousMap.compNonUnitalStarAlgHom ℂ ℂ (CocompactMap.id ℂ) =
-      .id ℂ C₀(ℂ, ℂ) := by
-    ext f z; simp
-  rw [UnitizationKZero.map_comp, ← h, hid, UnitizationKZero.map_id, AddMonoidHom.comp_id]
+  rw [UnitizationKZero.map_comp, ← h, ZeroAtInftyContinuousMap.compNonUnitalStarAlgHom_id,
+    UnitizationKZero.map_id, AddMonoidHom.comp_id]
 
 /-! ## The rotation lift of the loop `exp(2πit)` -/
 

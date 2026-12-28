@@ -89,33 +89,29 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] {n : Type*} [DecidableEq n]
 
 namespace CStarCone
 
-/-- The element `s ↦ f(s) a` of the cone, for a scalar function `f` with `f(0) = 0`. -/
-private def smulConst (f : C(ℝ, ℝ)) (hf : f 0 = 0) (a : A) : CStarCone A :=
-  ofUnitIntervalMap ⟨fun s ↦ (f s : ℂ) • a, by fun_prop⟩ (by simp [hf])
+/-- The function `s ↦ sin² (πs/2)`, as an element of the cone over `ℂ`. -/
+private def sinSq : CStarCone ℂ :=
+  ofUnitIntervalMap ⟨fun s ↦ ((sin (π * s / 2) ^ 2 : ℝ) : ℂ), by fun_prop⟩ (by simp)
 
-private theorem smulConst_apply (f : C(ℝ, ℝ)) (hf : f 0 = 0) (a : A) (s : Ioc (0 : ℝ) 1) :
-    smulConst f hf a s = (f s : ℂ) • a := by
-  simp [smulConst]
+private theorem sinSq_apply (s : Ioc (0 : ℝ) 1) :
+    sinSq s = ((sin (π * s / 2) ^ 2 : ℝ) : ℂ) := by
+  simp [sinSq]
 
-/-- The function `s ↦ sin² (πs/2)`. -/
-private def sinSq : C(ℝ, ℝ) := ⟨fun s ↦ sin (π * s / 2) ^ 2, by fun_prop⟩
+/-- The function `s ↦ sin (πs/2) cos (πs/2)`, as an element of the cone over `ℂ`. -/
+private def sinMulCos : CStarCone ℂ :=
+  ofUnitIntervalMap ⟨fun s ↦ ((sin (π * s / 2) * cos (π * s / 2) : ℝ) : ℂ), by fun_prop⟩ (by simp)
 
-private theorem sinSq_apply (s : ℝ) : sinSq s = sin (π * s / 2) ^ 2 := rfl
-
-/-- The function `s ↦ sin (πs/2) cos (πs/2)`. -/
-private def sinMulCos : C(ℝ, ℝ) := ⟨fun s ↦ sin (π * s / 2) * cos (π * s / 2), by fun_prop⟩
-
-private theorem sinMulCos_apply (s : ℝ) : sinMulCos s = sin (π * s / 2) * cos (π * s / 2) := rfl
+private theorem sinMulCos_apply (s : Ioc (0 : ℝ) 1) :
+    sinMulCos s = ((sin (π * s / 2) * cos (π * s / 2) : ℝ) : ℂ) := by
+  simp [sinMulCos]
 
 /-- **The rotation lift** of a matrix `b` over `A`: the matrix over `(CA)⁺` with scalar part `1`
 whose value at `s ∈ (0, 1]` is `[[1 + S² b, -SC b⋆], [SC b, 1 + S² b⋆]]`, where `S = sin (πs/2)` and
 `C = cos (πs/2)` (`TauCeti.CStarCone.rotationLift_map_eval`). When `u = 1 + b` is unitary, it is a
 unitary lift of `diag(u, u⋆)`. -/
 def rotationLift (b : Matrix n n A) : Matrix (n ⊕ n) (n ⊕ n) (Unitization ℂ (CStarCone A)) :=
-  1 + (fromBlocks (b.map (smulConst sinSq (by simp [sinSq_apply])))
-    (-(star b).map (smulConst sinMulCos (by simp [sinMulCos_apply])))
-    (b.map (smulConst sinMulCos (by simp [sinMulCos_apply])))
-    ((star b).map (smulConst sinSq (by simp [sinSq_apply])))).map (↑)
+  1 + (fromBlocks (b.map sinSq.smulConst) (-(star b).map sinMulCos.smulConst)
+    (b.map sinMulCos.smulConst) ((star b).map sinSq.smulConst)).map (↑)
 
 /-- **Values of the rotation lift.** -/
 theorem rotationLift_map_eval (b : Matrix n n A) (s : Ioc (0 : ℝ) 1) :
@@ -127,7 +123,7 @@ theorem rotationLift_map_eval (b : Matrix n n A) (s : Ioc (0 : ℝ) 1) :
         (1 + ((sin (π * s / 2) ^ 2 : ℝ) : ℂ) • star (b.map (↑))) := by
   rw [rotationLift, ← fromBlocks_one]
   ext (i | i) (j | j) <;>
-    simp [smulConst_apply, sinSq_apply, sinMulCos_apply, Matrix.one_apply, apply_ite,
+    simp [sinSq_apply, sinMulCos_apply, Matrix.one_apply, apply_ite,
       star_eq_conjTranspose]
 
 /-- **The rotation lift is a lift of `diag(u, u⋆)`** for `u = 1 + b`: this is its value at `1`. -/

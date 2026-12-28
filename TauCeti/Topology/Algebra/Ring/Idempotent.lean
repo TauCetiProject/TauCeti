@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Idempotent
+public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.Ring.Basic
+import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Ring.Idempotent.Pair
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Nearby idempotents are conjugate by units close to `1`
@@ -30,6 +33,8 @@ slice for a conjugation action.
   eventually conjugate to `e₀` by units in any given neighbourhood of `1`.
 * `Continuous.isConj_of_isIdempotentElem`: the idempotents of a continuous family over a
   preconnected space, such as a path, are pairwise conjugate.
+* `Continuous.eq_zero_of_isIdempotentElem`: such a family in a normed ring, possibly without unit,
+  is `0` if one of its values is `0`.
 
 ## Attribution
 
@@ -77,5 +82,16 @@ theorem _root_.Continuous.isConj_of_isIdempotentElem [TopologicalSpace Y]
         (.of_forall he) univ_mem] with y ⟨u, _, hu⟩
       exact ConjClasses.mk_eq_mk_iff_isConj.2 (isConj_comm.1 ⟨u, hu⟩)
   exact ConjClasses.mk_eq_mk_iff_isConj.1 (h.apply_eq_of_preconnectedSpace a b)
+
+/-- **A continuous family of idempotents that vanishes somewhere is zero.** Over a preconnected
+space, a continuous family of idempotents of a normed ring, possibly without unit, is `0` if one of
+its values is `0`, since the idempotents of norm less than `1` are all `0`. -/
+theorem _root_.Continuous.eq_zero_of_isIdempotentElem {X A : Type*} [TopologicalSpace X]
+    [PreconnectedSpace X] [NonUnitalNormedRing A] {p : X → A} (h_cont : Continuous p)
+    (hp : ∀ x, IsIdempotentElem (p x)) {x₀ : X} (h₀ : p x₀ = 0) (x : X) : p x = 0 := by
+  have h : IsClopen {y | p y = 0} := by
+    refine ⟨isClosed_eq h_cont continuous_const, ?_⟩
+    simpa only [← (hp _).norm_lt_one_iff] using isOpen_lt h_cont.norm continuous_const
+  exact Set.eq_univ_iff_forall.1 (h.eq_univ ⟨x₀, h₀⟩) x
 
 end IsIdempotentElem
