@@ -280,11 +280,11 @@ theorem frobeniusDual_coevaluation_hom (M : P.FullSubcategory) :
 
 open scoped TensorProduct in
 /-- The categorical right mate acts on linear forms by precomposition. -/
-theorem rightAdjointMate_apply {M N : P.FullSubcategory} (f : M ⟶ N)
-    (φ : Module.Dual S N.obj.carrier)
-    (v : M.obj.carrier) :
-    -- The chosen right dual has the linear dual as its underlying module.
-    (show Module.Dual S M.obj.carrier from (fᘁ).hom.hom.f.hom φ) v = φ (f.hom.hom.f.hom v) := by
+@[simp] theorem rightAdjointMate_hom_hom_f {M N : P.FullSubcategory} (f : M ⟶ N) :
+    (fᘁ).hom.hom.f = ModuleCat.ofHom f.hom.hom.f.hom.dualMap := by
+  -- The carriers of the chosen right duals are the modules of linear forms.
+  apply ModuleCat.hom_ext
+  refine LinearMap.ext fun φ ↦ LinearMap.ext fun v ↦ ?_
   have h := congrArg (fun u ↦ u.hom.hom.f) (rightAdjointMate_comp_evaluation f)
   rw [comp_hom, comp_hom, frobeniusDual_evaluation_hom, frobeniusDual_evaluation_hom,
     TauCeti.FrobeniusModuleCat.comp_hom_f, TauCeti.FrobeniusModuleCat.comp_hom_f] at h
@@ -294,6 +294,14 @@ theorem rightAdjointMate_apply {M N : P.FullSubcategory} (f : M ⟶ N)
   have he := congrArg (fun u ↦ u.hom (φ ⊗ₜ[S] v)) h
   exact ((M.obj.evaluation_hom_f_tmul _ _).symm.trans he).trans
     (N.obj.evaluation_hom_f_tmul _ _)
+
+/-- Simplify the mate on a linear form before the bundled map is rewritten.
+The chosen right dual carries its module structure through the full subcategory. -/
+@[simp↓] theorem rightAdjointMate_hom_hom_f_apply {M N : P.FullSubcategory} (f : M ⟶ N)
+    (φ : Module.Dual S N.obj.carrier) :
+    (fᘁ).hom.hom.f.hom φ = f.hom.hom.f.hom.dualMap φ := by
+  rw [rightAdjointMate_hom_hom_f]
+  rfl
 
 end CategoryTheory.ObjectProperty.FullSubcategory
 

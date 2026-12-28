@@ -66,12 +66,14 @@ def dualFrobeniusIso : A.dual.toFrobeniusModule.obj ≅ A.toFrobeniusModule.obj.
     A.bundle.dualGenericFiberEquiv (A.dual.toFrobeniusModule.obj.frobenius φ)
       (A.toFrobeniusModule.obj.frobenius v) =
     σ.hom.functionFieldMap.hom (A.bundle.dualGenericFiberEquiv φ v) := by
-  have h := FrobeniusModuleCat.map_frobenius A.dualFrobeniusIso.hom φ
-  rw [A.toFrobeniusModule.obj.frobenius_dual] at h
-  erw [dualFrobeniusIso_hom_hom_f] at h
-  exact (congrArg (fun l : Module.Dual X.functionField A.toFrobeniusModule.obj.carrier ↦
-    l (A.toFrobeniusModule.obj.frobenius v)) h).trans
-      (A.toFrobeniusModule.obj.dualFrobenius_apply_frobenius _ v)
+  have h : A.bundle.dualGenericFiberEquiv (A.dual.toFrobeniusModule.obj.frobenius φ) =
+      A.toFrobeniusModule.obj.dualFrobenius (A.bundle.dualGenericFiberEquiv φ) := by
+    have hφ := FrobeniusModuleCat.map_frobenius A.dualFrobeniusIso.hom φ
+    rw [A.toFrobeniusModule.obj.frobenius_dual] at hφ
+    -- The dual carrier is Module.Dual, and toModuleIso.hom acts by dualGenericFiberEquiv.
+    erw [dualFrobeniusIso_hom_hom_f] at hφ
+    exact hφ
+  rw [h, FrobeniusModuleCat.dualFrobenius_apply_frobenius]
 
 variable {A} {B : RationalDifferenceConnection σ}
 
@@ -130,6 +132,13 @@ def dualNatIso : dualFunctor σ ⋙ genericFiberFunctor σ ≅ genericDualFuncto
 @[simp] theorem dualFunctor_map {E F : (WithRationalHom σ)ᵒᵖ} (f : E ⟶ F) :
     (dualFunctor σ).map f = dualHom f.unop := rfl
 
+@[simp] theorem dualHom_id (E : WithRationalHom σ) : dualHom (𝟙 E) = 𝟙 _ :=
+  (dualFunctor σ).map_id (Opposite.op E)
+
+@[simp] theorem dualHom_comp {G : WithRationalHom σ} (f : E ⟶ F) (g : F ⟶ G) :
+    dualHom (f ≫ g) = dualHom g ≫ dualHom f :=
+  (dualFunctor σ).map_comp g.op f.op
+
 @[simp] theorem dualNatIso_hom_app (E : (WithRationalHom σ)ᵒᵖ) :
     (dualNatIso σ).hom.app E = E.unop.dualComparison.hom := (rfl)
 
@@ -163,12 +172,11 @@ def dualNatIso : dualFunctor σ ⋙ genericFiberFunctor σ ≅ genericDualFuncto
   rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
     FrobeniusModuleCat.comp_hom_f, FrobeniusModuleCat.comp_hom_f,
     dualComparison_hom_hom_hom_f, dualComparison_hom_hom_hom_f] at h
-  apply LinearMap.ext
-  intro v
+  rw [ObjectProperty.FullSubcategory.rightAdjointMate_hom_hom_f,
+    genericFiberFunctor_map, genericFiberFunctor_map] at h
   rw [fiberMap_hom, fiberMap_hom]
-  -- The right dual of the generic Frobenius module has linear forms as its carrier.
-  exact (congrArg (fun u ↦ (show Module.Dual X.functionField E.toFrobeniusModule.obj.carrier
-    from u.hom φ) v) h).trans (ObjectProperty.FullSubcategory.rightAdjointMate_apply f.hom _ v)
+  -- The two comparison maps evaluate by the dual generic-fiber equivalences.
+  exact congrArg (fun u ↦ u.hom φ) h
 
 end WithRationalHom
 
@@ -199,7 +207,8 @@ def dualHom (f : A ⟶ B) : B.dual ⟶ A.dual :=
 @[simp] theorem toWithRationalHom_map_dualHom (f : A ⟶ B) :
     (toWithRationalHom σ).map (dualHom f) =
       WithRationalHom.dualHom ((toWithRationalHom σ).map f) := by
-  erw [toWithRationalHom_map_eq_iff, dualHom_hom_hom]
+  apply (toWithRationalHom_map_eq_iff (E := B.dual) (F := A.dual) _ _).mpr
+  rw [dualHom_hom_hom]
   exact genericFiber_map_dual f
 
 variable (σ) in
@@ -216,5 +225,12 @@ def dualFunctor : (RationalDifferenceConnection σ)ᵒᵖ ⥤ RationalDifference
 
 @[simp] theorem dualFunctor_map {E F : (RationalDifferenceConnection σ)ᵒᵖ} (f : E ⟶ F) :
     (dualFunctor σ).map f = dualHom f.unop := rfl
+
+@[simp] theorem dualHom_id (A : RationalDifferenceConnection σ) : dualHom (𝟙 A) = 𝟙 _ :=
+  (dualFunctor σ).map_id (Opposite.op A)
+
+@[simp] theorem dualHom_comp {C : RationalDifferenceConnection σ} (f : A ⟶ B) (g : B ⟶ C) :
+    dualHom (f ≫ g) = dualHom g ≫ dualHom f :=
+  (dualFunctor σ).map_comp g.op f.op
 
 end TauCeti.AlgebraicGeometry.RationalDifferenceConnection
