@@ -68,13 +68,6 @@ theorem commute_depthScaling_letterRep {r : ℕ} {g : GL (Fin k) W}
   exact (T.isWeightedHomogeneous_twistedAction_of_mem_leviSubgroup hg hmono).coeff_eq_zero
     α.val (fun he ↦ h (congrArg (T.w ^ ·) ((T.weight_eq_depth r α.val).symm.trans he)))
 
-/-- If deep variables have value `w` and the others `1`, the monomial with exponent `β` has value
-`w ^ depth r β`. -/
-private theorem prod_ite_pow_eq_pow_depth (r : ℕ) (β : Fin k × ZMod N →₀ ℕ) :
-    (β.prod fun x m ↦ (if T.IsDeep r x then T.w else 1) ^ m) = T.w ^ T.depth r β := by
-  simp only [depth_apply, Finsupp.prod, Finsupp.sum, ← Finset.prod_pow_eq_pow_sum, ite_pow,
-    one_pow, pow_ite, pow_zero]
-
 /-- A parahoric element preserves the halfway-lattice depth scaling: there is an integral matrix
 `A` on forms such that `depthScaling * letterRep n u = A * depthScaling`.
 

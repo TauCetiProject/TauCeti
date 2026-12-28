@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Forms
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.OneRow
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Complete
-import TauCeti.Algebra.MvPolynomial.Rename
+import TauCeti.RingTheory.MvPowerSeries.Rename
 
 /-!
 # One-row tableau coordinates and Frobenius-cycle symmetric powers

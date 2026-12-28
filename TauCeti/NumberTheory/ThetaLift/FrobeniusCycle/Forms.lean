@@ -78,8 +78,11 @@ forms are two instances.
 * `TauCeti.FrobeniusCycle.blockLetterRep_one`, `TauCeti.FrobeniusCycle.blockLetterRep_mul`,
   `TauCeti.FrobeniusCycle.blockLetterRep_map`,
   `TauCeti.FrobeniusCycle.blockLetterRep_letterMatrix`,
+  `TauCeti.FrobeniusCycle.prod_ite_pow_eq_pow_depth`,
+  `TauCeti.FrobeniusCycle.blockLetterRep_diagonal_isDeep`,
   `TauCeti.FrobeniusCycle.totalDegree_blockLetterRep_le`: monoid, base-change, compatibility,
-  and degree-bound properties of the general letterwise matrix action on forms.
+  diagonal depth-scaling, and degree-bound properties of the general letterwise matrix action on
+  forms.
 * `TauCeti.FrobeniusCycle.letterRep_mulVec_mem_translatesIn`: the conditions on translates by
   the Levi subgroup of `τ` are stable under that subgroup.
 * `TauCeti.FrobeniusCycle.translatesIn_mono`, `TauCeti.FrobeniusCycle.defectConditions_mono`,
@@ -568,6 +571,14 @@ theorem blockLetterRep_letterMatrix (n : ℕ) (g : GL (Fin k) W) :
     blockLetterRep n (fun s ↦ T.letterMatrix s g) = T.letterRep n g := by
   rfl
 
+/-- If deep variables have value `c` and the others `1`, the monomial with exponent `β` has value
+`c ^ depth r β`. -/
+theorem prod_ite_pow_eq_pow_depth {M : Type*} [CommMonoid M] (r : ℕ) (c : M)
+    (β : Fin k × ZMod N →₀ ℕ) :
+    (β.prod fun x m ↦ (if T.IsDeep r x then c else 1) ^ m) = c ^ T.depth r β := by
+  simp only [depth_apply, Finsupp.prod, Finsupp.sum, ← Finset.prod_pow_eq_pow_sum, ite_pow,
+    one_pow, pow_ite, pow_zero]
+
 /-- `blockLetterRep` of a diagonal family `diag(c ^ (if IsDeep then 1 else 0))` is the diagonal
 matrix `diag(c ^ depth)`. -/
 theorem blockLetterRep_diagonal_isDeep {S : Type*} [CommSemiring S] {r : ℕ} (a : ℕ) (c : S) :
@@ -581,12 +592,7 @@ theorem blockLetterRep_diagonal_isDeep {S : Type*} [CommSemiring S] {r : ℕ} (a
   rw [blockLetterRep_apply, diagonal_apply,
     Matrix.blockDiagonal_diagonal (fun s i ↦ c ^ (if T.IsDeep r (i, s) then 1 else 0)),
     polynomialAction_diagonal, rescale_monomial, coeff_monomial]
-  have hprod : (β.val.prod fun x e ↦ (c ^ (if T.IsDeep r x then 1 else 0)) ^ e) =
-      c ^ T.depth r β.val := by
-    rw [T.depth_apply, Finsupp.prod, Finsupp.sum, ← Finset.prod_pow_eq_pow_sum]
-    refine Finset.prod_congr rfl fun x _ ↦ ?_
-    split_ifs <;> simp
-  rw [hprod, mul_one]
+  simp only [pow_ite, pow_one, pow_zero, T.prod_ite_pow_eq_pow_depth, mul_one]
   by_cases h : α = β
   · subst h; simp
   · simp [h, Subtype.ext_iff.not.mp h]

@@ -5,18 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.Rect.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms.FreeLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.SplitHecke.Edge.Localization
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.SplitHecke.Level
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.OneRow
 import TauCeti.Data.Fintype.BigOperators
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
-import TauCeti.NumberTheory.NumberField.CMField.Basic
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.SchurMatrix
 import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.IntegralScalars
-import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # Split Hecke operators as edge Hecke operators for a Frobenius cycle
@@ -292,20 +287,14 @@ private lemma exists_extra_matrix_of_edge
         ((X).locEdgeCosetSystem J c πE r g e.1) e.2
       have hproj := congrArg (proj E (Fin n) (vOf τ.val)) hrep
       simp only [map_mul, proj_ofSplitPlace_of_ne hv hvw hvw', mul_one] at hproj
-      have hγ_proj : proj E (Fin n) (vOf τ.val) ((X).finiteRationalEmbedding
-          ((X).splitEdgeRationalPart J c hc hv e.1
-            ((X).locEdgeCosetSystem J c πE r g e.1) e.2)) =
-          proj E (Fin n) (vOf τ.val) (c e.1) *
-            (proj E (Fin n) (vOf τ.val) ((X).splitEdgeLevelPart J c hc hv e.1
-              ((X).locEdgeCosetSystem J c πE r g e.1) e.2).val)⁻¹ *
-            (proj E (Fin n) (vOf τ.val) (c ((X).splitEdgeOrigin J c hv e.1
-              ((X).locEdgeCosetSystem J c πE r g e.1) e.2)))⁻¹ := by
-        rw [hproj]; group
-      rw [← FramedHermitianSpace.proj_finiteRationalEmbedding_standard, hγ_proj]
-      exact mul_mem (mul_mem (mem_integralOn_iff.mp (hc_rem τ.val τ.property hμτ e.1) _ rfl)
-        (inv_mem (mem_integralOn_iff.mp (hJ_rem τ.val τ.property hμτ
-          ((X).splitEdgeLevelPart J c hc hv e.1 _ e.2).property) _ rfl)))
-        (inv_mem (mem_integralOn_iff.mp (hc_rem τ.val τ.property hμτ _) _ rfl))
+      have hce := mem_integralOn_iff.mp (hc_rem τ.val τ.property hμτ e.1) _ rfl
+      rw [hproj] at hce
+      rw [← FramedHermitianSpace.proj_finiteRationalEmbedding_standard]
+      exact (Subgroup.mul_mem_cancel_right _
+        (mem_integralOn_iff.mp (hc_rem τ.val τ.property hμτ _) _ rfl)).mp
+        ((Subgroup.mul_mem_cancel_right _
+          (mem_integralOn_iff.mp (hJ_rem τ.val τ.property hμτ
+            ((X).splitEdgeLevelPart J c hc hv e.1 _ e.2).property) _ rfl)).mp hce)
 
 omit [NormedAlgebra ℚ_[p] F] in
 private lemma scaled_prodSchurMatrix_eq_edgeHeckeBlock

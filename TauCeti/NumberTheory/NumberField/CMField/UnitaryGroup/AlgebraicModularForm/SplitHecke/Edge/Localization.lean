@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.SplitHecke.Edge.Coordinates
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Localization
 public import TauCeti.RingTheory.Ideal.Norm.AbsNorm
-import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Parahoric
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.GeneralLinearGroup
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Parahoric
 

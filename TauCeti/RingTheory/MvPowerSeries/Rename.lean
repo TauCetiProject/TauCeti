@@ -89,9 +89,11 @@ reindexing the three-variable ambient ring as well, along
   case of the two embeddings into a disjoint union.
 * `MvPowerSeries.coeff_prod_rename`: for finitely many series `p i` renamed into the blocks of
   `Σ i, σ i`, the coefficient of the product at `d` is `∏ i, coeff (d.split i) (p i)`.
-* `MvPolynomial.coeff_prod_rename` and `MvPolynomial.exists_int_dual_coeffs_prod_rename`: the
-  polynomial specialization of `MvPowerSeries.coeff_prod_rename` and the resulting product of
-  finite integer dual functionals on monomial coefficients.
+* `MvPolynomial.coeff_prod_rename`, `MvPolynomial.coeff_prod_rename_mapDomain`, and
+  `MvPolynomial.exists_int_dual_coeffs_prod_rename`: the polynomial specialization of
+  `MvPowerSeries.coeff_prod_rename` (both over a sigma type and over a finite index set in a
+  product alphabet) and the resulting product of finite integer dual functionals on monomial
+  coefficients.
 
 ## Provenance
 
@@ -567,6 +569,41 @@ theorem coeff_prod_rename {R Φ : Type*} [CommSemiring R] [Fintype Φ] {σ : Φ 
   exact h.trans (Finset.prod_congr rfl fun τ _ ↦ congrArg (p τ).coeff
     (Finsupp.ext fun x ↦ (Finsupp.split_apply m τ x).trans
       (Finsupp.sigmaFinsuppEquivPiFinsupp_apply m τ x).symm))
+
+/-- Extracting the coefficient of a sum of disjoint block-exponents from a product of polynomials
+renamed into disjoint variable blocks `(·, s)` factors as the product of the individual
+coefficients. -/
+theorem coeff_prod_rename_mapDomain {ι κ R : Type*} [CommSemiring R]
+    (S : Finset κ) (p : κ → MvPolynomial ι R) (d : κ → (ι →₀ ℕ)) :
+    (∏ s ∈ S, rename (fun b : ι ↦ (b, s)) (p s)).coeff
+        (∑ s ∈ S, (d s).mapDomain (fun b : ι ↦ (b, s))) =
+      ∏ s ∈ S, (p s).coeff (d s) := by
+  let f : (Σ _ : ↥S, ι) → ι × κ := fun x ↦ (x.2, x.1.val)
+  have hf : Function.Injective f := by
+    rintro ⟨⟨s₁, _⟩, b₁⟩ ⟨⟨s₂, _⟩, b₂⟩ h
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+    rfl
+  have hprod : (∏ s ∈ S, rename (fun b : ι ↦ (b, s)) (p s)) =
+      rename f (∏ s : ↥S, rename (Sigma.mk s) (p s.val)) := by
+    rw [← Finset.prod_coe_sort, map_prod]
+    refine Finset.prod_congr rfl fun s _ ↦ ?_
+    rw [rename_rename]
+    rfl
+  have hsum : (∑ s ∈ S, (d s).mapDomain (fun b : ι ↦ (b, s))) =
+      (∑ s : ↥S, Finsupp.embSigma (ι := fun _ : ↥S ↦ ι) (k := s) (d s.val)).mapDomain f := by
+    rw [← Finset.sum_coe_sort, Finsupp.mapDomain_finsetSum]
+    refine Finset.sum_congr rfl fun s _ ↦ ?_
+    rw [Finsupp.embSigma, Finsupp.embDomain_eq_mapDomain, ← Finsupp.mapDomain_comp]
+    rfl
+  rw [hprod, hsum, coeff_rename_mapDomain _ hf, coeff_prod_rename, ← Finset.prod_coe_sort S]
+  refine Finset.prod_congr rfl fun (s : ↥S) _ ↦ congrArg (p s.val).coeff ?_
+  have hsplit : Finsupp.sigmaFinsuppEquivPiFinsupp
+      (∑ t : ↥S, Finsupp.embSigma (ι := fun _ : ↥S ↦ ι) (k := t) (d t.val)) s =
+      (∑ t : ↥S, Finsupp.embSigma (ι := fun _ : ↥S ↦ ι) (k := t) (d t.val)).split s :=
+    Finsupp.ext fun b ↦ (Finsupp.sigmaFinsuppEquivPiFinsupp_apply _ _ _).trans
+      (Finsupp.split_apply _ _ _).symm
+  rw [hsplit, Finsupp.split_sum_embSigma (ι := fun _ : ↥S ↦ ι) (fun t : ↥S ↦ d t.val)
+    (Finset.mem_univ s)]
 
 /-- If each factor family `f τ : ι τ → MvPolynomial (σ τ) ℤ` admits finite integer dual functionals
 on monomial coefficients, then the product family `U ↦ ∏ τ, rename (Sigma.mk τ) (f τ (U τ))` also
