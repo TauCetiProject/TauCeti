@@ -361,11 +361,15 @@ private theorem span_germ_map_eq_top_and_span_eq_germRelations
             (fun j i ↦ 𝒪X.obj.map (Opens.infLERight V₁ V₂).op (c (j, i)))
             (fun p ↦ Pi.single p.2 (𝒪X.obj.map (Opens.infLELeft V₁ V₂).op p.1.val)) k i)) =
         germRelations (fun i ↦ F.val.map (homOfLE hV).op (t i)) y hy := by
-  have hq := Submodule.span_range_sumElim_single
-    (fun j i ↦ germ 𝒪X.obj V₂ y hy.2 (c (j, i))) fun g : S ↦ germ 𝒪X.obj V₁ y hy.1 g.val
   have hN : Submodule.span _ (Set.range fun g : S ↦ germ 𝒪X.obj V₁ y hy.1 g.val) =
       N.stalkIdeal y := hS.symm ▸ congrArg _ (Set.image_eq_range _ _).symm
-  rw [hN] at hq
+  have hq : Submodule.span ↑(stalk 𝒪X.obj y) (Set.range (Sum.elim
+        (fun j i ↦ germ 𝒪X.obj V₂ y hy.2 (c (j, i)))
+        fun p : S × I ↦ Pi.single p.2 (germ 𝒪X.obj V₁ y hy.1 p.1.val))) =
+      Submodule.span _ (Set.range fun j i ↦ germ 𝒪X.obj V₂ y hy.2 (c (j, i))) ⊔
+        Submodule.pi Set.univ fun _ ↦ N.stalkIdeal y := by
+    rw [Set.Sum.elim_range, Submodule.span_union, Submodule.span_range_single_eq_pi
+      fun _ (g : S) ↦ germ 𝒪X.obj V₁ y hy.1 g.val, hN]
   have ht : (fun i ↦ germ F.val.presheaf (V₁ ⊓ V₂) y hy (F.val.map (homOfLE hV).op (t i))) =
       fun i ↦ germ F.val.presheaf V₀ y (hV hy) (t i) :=
     funext fun i ↦ germ_res_apply F.val.presheaf (homOfLE hV) y hy (t i)

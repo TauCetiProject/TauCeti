@@ -225,7 +225,10 @@ variable (N) in
 /-- The map `N_x → R_x` sends the germ of a section of `N` to its germ as a section of `R`. -/
 @[simp]
 theorem stalkToRing_germ {V : Opens X} (hxV : x ∈ V) (m : N.toSheafOfModules.val.obj (op V)) :
-    N.stalkToRing x (germ N.toSheafOfModules.val.presheaf V x hxV m) = germ R.obj V x hxV m.val :=
+    dsimp% only [sheafCompose_obj_obj, PresheafOfModules.presheaf_obj_coe, Functor.comp_obj,
+      CommRingCat.forgetToRingCat_obj]
+    (N.stalkToRing x (germ N.toSheafOfModules.val.presheaf V x hxV m) =
+      germ R.obj V x hxV m.val) :=
   (congrArg _ (PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x N.ι.val V hxV m)).trans
     (PresheafOfModules.unitStalkLinearEquivCommRing_symm_germ x R.obj V hxV m.val)
 
