@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
-public import TauCeti.CategoryTheory.Endomorphism.Power
+public import TauCeti.CategoryTheory.Endomorphism.Power.Basic
 import TauCeti.Topology.Sets.Closeds
 
 /-!

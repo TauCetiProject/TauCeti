@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ExpNeg
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Bounds
@@ -114,10 +115,8 @@ private theorem exp_neg_div_pow_sq (hm : m ≠ 0) (ε : ℝ) :
 private theorem norm_qPochhammer_radial_pos (hζ : IsPrimitiveRoot ζ m) (hm : m ≠ 0) (hε : 0 < ε)
     (n : ℕ) :
     0 < ‖qPochhammer (ζ * (exp (-(ε / m)) : ℝ)) (ζ * (exp (-(ε / m)) : ℝ)) n‖ := by
-  have hq : ‖ζ * (exp (-(ε / m)) : ℝ)‖ < 1 := by
-    rw [norm_mul, Complex.norm_eq_one_of_pow_eq_one hζ.pow_eq_one hm, one_mul, Complex.norm_real,
-      norm_of_nonneg (exp_pos _).le]
-    exact exp_lt_one_iff.2 (neg_neg_of_pos (by positivity))
+  have hq := Complex.norm_mul_exp_neg_lt_one (Complex.norm_eq_one_of_pow_eq_one hζ.pow_eq_one hm).le
+    (show 0 < ε / m by positivity)
   exact norm_pos_iff.2 (qPochhammer_ne_zero_of_norm_lt_one hq hq.le n)
 
 /-- **Lower bound for the modulus of a finite Euler product near a root of unity.** Let `ζ` be a

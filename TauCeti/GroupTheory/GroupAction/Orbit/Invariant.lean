@@ -23,6 +23,8 @@ namespace TauCeti
 
 /-- A set is invariant under a group action exactly when it equals the pullback of its image in
 the orbit quotient. -/
+@[to_additive isInvariantBlock_iff_preimage_image_addQuotientMk /-- A set is invariant under an
+additive group action exactly when it equals the pullback of its image in the orbit quotient. -/]
 theorem isInvariantBlock_iff_preimage_image_quotientMk {G X : Type*} [Group G] [MulAction G X]
     {A : Set X} :
     MulAction.IsInvariantBlock G A ↔

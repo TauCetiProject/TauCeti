@@ -41,8 +41,9 @@ The antipode gives inverses of points and hence conjugation by the generic point
   is the constant Laurent coefficient (`WithConv.coeff_zero_ofPolyPoint_ofConv_apply`).
 * `TauCeti.Cocharacter.pointsHom` and `TauCeti.Cocharacter.genericPoint`: the map from
   multiplicative-group points and its generic value, which determines the cocharacter
-  (`TauCeti.Cocharacter.genericPoint_injective`). Over a domain, so does its value at one unit of
-  infinite order (`BialgHom.eq_of_pointsHom_eq`). The value of the generic point at a unit `u` is
+  (`TauCeti.Cocharacter.genericPoint_injective`). Over a domain, so do its values at infinitely
+  many units (`BialgHom.eq_of_infinite_setOf_pointsHom_eq`) and its value at one unit of infinite
+  order (`BialgHom.eq_of_pointsHom_eq`). The value of the generic point at a unit `u` is
   `BialgHom.mapValue_laurentEval_genericPoint`, and rescaling its variable by `u` multiplies it
   by `l(u)` (`BialgHom.mapValue_rescale_genericPoint`).
 * `BialgHom.oppositeCocharacter`: the opposite cocharacter, compatible with composition
@@ -56,6 +57,9 @@ The antipode gives inverses of points and hence conjugation by the generic point
   `BialgHom.powCocharacter_neg_one` (the power `λ⁻¹` is the opposite cocharacter),
   `BialgHom.powCocharacter_apply_eq_zero_iff` (nonzero powers have the same kernel) and the
   point formula `BialgHom.pointsHom_powCocharacter`.
+* `TauCeti.trivialCocharacter`: the trivial cocharacter, whose points are trivial
+  (`TauCeti.Cocharacter.pointsHom_trivialCocharacter`). It is the power with exponent `0` of every
+  cocharacter (`BialgHom.powCocharacter_zero`).
 * `TauCeti.Cocharacter.conjugate` sends `g` to `l(T) · g · l(T)⁻¹` over the Laurent polynomials.
   Characters take the same value at `g` and at its conjugate
   (`BialgHom.conjugate_ofConv_groupLike`).
@@ -147,6 +151,61 @@ theorem powCocharacter_apply_eq_zero_iff (l : H →ₐc[R] LaurentPolynomial R) 
     (AddMonoidAlgebra.mapDomain_zero _)
 
 end BialgHom
+
+namespace TauCeti
+
+section Trivial
+
+variable (R H : Type*) [CommSemiring R] [Semiring H] [Bialgebra R H]
+
+/-- The trivial cocharacter of the affine monoid with coordinate algebra `H` over `R`. It is the
+unit for the convolution product of bialgebra morphisms. -/
+noncomputable abbrev trivialCocharacter : H →ₐc[R] LaurentPolynomial R :=
+  (1 : WithConv (H →ₐc[R] LaurentPolynomial R)).ofConv
+
+/-- The trivial cocharacter is the counit followed by the unit. -/
+theorem trivialCocharacter_def : trivialCocharacter R H =
+    (Bialgebra.unitBialgHom R (LaurentPolynomial R)).comp (Bialgebra.counitBialgHom R H) :=
+  (rfl)
+
+variable {R H}
+
+/-- The trivial cocharacter on coordinates is the counit. -/
+theorem trivialCocharacter_apply (h : H) :
+    trivialCocharacter R H h = LaurentPolynomial.C (Coalgebra.counit h) := by
+  rw [LaurentPolynomial.C_eq_algebraMap]
+  exact BialgHom.convOne_apply h
+
+/-- The power of a cocharacter with exponent `0` is trivial. -/
+@[simp]
+theorem _root_.BialgHom.powCocharacter_zero (l : H →ₐc[R] LaurentPolynomial R) :
+    l.powCocharacter 0 = trivialCocharacter R H := by
+  ext h : 1
+  rw [BialgHom.powCocharacter_apply, trivialCocharacter_apply,
+    ← CoalgHomClass.counit_comp_apply l h]
+  induction l h using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add p q hp hq => simp only [AddMonoidAlgebra.mapDomain_add, map_add, hp, hq]
+  | single n r =>
+    rw [AddMonoidAlgebra.mapDomain_single, mul_zero, LaurentPolynomial.single_eq_C]
+    simp
+
+/-- The powers of the trivial cocharacter are trivial. -/
+@[simp]
+theorem _root_.BialgHom.powCocharacter_trivialCocharacter (n : ℤ) :
+    (trivialCocharacter R H).powCocharacter n = trivialCocharacter R H := by
+  rw [← (trivialCocharacter R H).powCocharacter_zero, BialgHom.powCocharacter_powCocharacter,
+    zero_mul]
+
+/-- The opposite of the trivial cocharacter is trivial. -/
+@[simp]
+theorem _root_.BialgHom.oppositeCocharacter_trivialCocharacter :
+    (trivialCocharacter R H).oppositeCocharacter = trivialCocharacter R H := by
+  rw [← BialgHom.powCocharacter_neg_one, BialgHom.powCocharacter_trivialCocharacter]
+
+end Trivial
+
+end TauCeti
 
 namespace TauCeti.Cocharacter
 
@@ -311,6 +370,14 @@ theorem pointsHom_apply (l : H →ₐc[R] LaurentPolynomial R) (u : Aˣ) :
   exact congrArg (BialgHom.mapDomain l)
     (MultiplicativeGroup.pointsMulEquiv_symm_apply (R := R) u)
 
+variable (R H A) in
+/-- The trivial cocharacter has trivial values. -/
+@[simp]
+theorem pointsHom_trivialCocharacter : pointsHom A (trivialCocharacter R H) = 1 := by
+  ext1 u
+  rw [pointsHom_apply, trivialCocharacter_def, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom,
+    one_apply]
+
 /-- The opposite cocharacter evaluates at the inverse unit. -/
 @[simp]
 theorem pointsHom_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R) (u : Aˣ) :
@@ -379,17 +446,27 @@ theorem genericPoint_injective :
     AddMonoidAlgebra.mapAlgHom_id] at h
   exact BialgHom.ext fun x ↦ DFunLike.congr_fun h x
 
+/-- **A cocharacter is determined by infinitely many values.** Over a domain `A` containing `R`, two
+cocharacters with the same value at infinitely many units are equal. -/
+theorem _root_.BialgHom.eq_of_infinite_setOf_pointsHom_eq {A : Type*} [CommRing A] [IsDomain A]
+    [Algebra R A] (hA : Function.Injective (algebraMap R A)) {l l' : H →ₐc[R] LaurentPolynomial R}
+    (h : {u : Aˣ | pointsHom A l u = pointsHom A l' u}.Infinite) : l = l' := by
+  ext x : 1
+  refine RingHom.laurent_eval₂_family_injective (algebraMap R A) hA
+    (Subtype.val : {u : Aˣ | pointsHom A l u = pointsHom A l' u} → Aˣ)
+    (by rwa [Subtype.range_coe]) (funext fun u ↦ ?_)
+  simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂] using
+    DFunLike.congr_fun (congrArg WithConv.ofConv u.property) x
+
 /-- **A cocharacter is determined by one value.** Over a domain `A` containing `R`, two
 cocharacters with the same value at a unit of infinite order are equal. -/
 theorem _root_.BialgHom.eq_of_pointsHom_eq {A : Type*} [CommRing A] [IsDomain A] [Algebra R A]
     (hA : Function.Injective (algebraMap R A)) {l l' : H →ₐc[R] LaurentPolynomial R} {u : Aˣ}
     (hu : ¬IsOfFinOrder u) (h : pointsHom A l u = pointsHom A l' u) : l = l' := by
-  ext x : 1
-  refine RingHom.laurent_eval₂_family_injective (algebraMap R A) hA (fun n : ℕ ↦ u ^ n)
-    (Set.infinite_range_of_injective (injective_pow_iff_not_isOfFinOrder.2 hu)) (funext fun n ↦ ?_)
-  have hn : pointsHom A l (u ^ n) = pointsHom A l' (u ^ n) := by rw [map_pow, map_pow, h]
-  simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂] using
-    DFunLike.congr_fun (congrArg WithConv.ofConv hn) x
+  refine BialgHom.eq_of_infinite_setOf_pointsHom_eq hA <|
+    (Set.infinite_range_of_injective (injective_pow_iff_not_isOfFinOrder.2 hu)).mono ?_
+  rintro _ ⟨n, rfl⟩
+  rw [Set.mem_ofPred_eq, map_pow, map_pow, h]
 
 /-! ### Naturality in the value algebra -/
 

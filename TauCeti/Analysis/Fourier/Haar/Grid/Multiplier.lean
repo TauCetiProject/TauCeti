@@ -22,7 +22,7 @@ one can integrate the estimate over complex phases before removing the smooth Fo
 factors in a sharp Littlewood–Paley estimate.
 
 The cell argument uses the top-cell expansion of
-`haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff_on_cell` and the
+`haarShiftGeneration_haarStep_eq_sum_haarFun_smul_haarCoeff_on_cell` and the
 level multiplier bound `UMD.CubeBound.eLpNorm_sum_smul_haar_level_le`.
 
 ## References
@@ -42,27 +42,6 @@ open TauCeti.unitInterval
 
 variable {ι 𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace ℝ X]
   [NormedSpace 𝕜 X] [CompleteSpace X] {p : ℝ≥0∞} {B : ℝ≥0}
-
-omit [CompleteSpace X] in
-private theorem randomHaarShiftGeneration_haarStep_on_cell
-    {f : ℝ → X} {r : ℝ} (hr : 0 < r) (ω : ℤ → Fin 2) (T : ℤ) (q : ℤ) (l : ℕ)
-    {t : I} (ht : (t : ℝ) < 1)
-    (hg : Integrable (fun u : I ↦ f (r * randomDyadicOffset ω T +
-      q • ((2 : ℝ) ^ T * r) + (2 : ℝ) ^ T * r * u))) :
-    randomHaarShiftGeneration haarStep f r (T - l) ω
-      (r * randomDyadicOffset ω T + q • ((2 : ℝ) ^ T * r) + (2 : ℝ) ^ T * r * t) =
-      ∑ n ∈ Finset.Ico (2 ^ l) (2 ^ (l + 1)), haarFun n t •
-        haarCoeff (fun u : I ↦ f (r * randomDyadicOffset ω T +
-          q • ((2 : ℝ) ^ T * r) + (2 : ℝ) ^ T * r * u)) n := by
-  have hk (u : ℝ) : haarStep u =
-      ∑ i ∈ Finset.range (2 ^ 0), (1 : ℝ) * haarStep (2 ^ 0 * u - i) := by simp
-  rw [randomHaarShiftGeneration_eq_haarShiftGeneration _ _ hr,
-    haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff_on_cell
-      (d := 0) (c := fun _ ↦ 1) hk (L := (2 : ℝ) ^ T * r) (by positivity)
-      (r * randomDyadicOffset ω T) q l ht hg]
-  refine Finset.sum_congr rfl fun n hn ↦ ?_
-  rw [haarBlockGenerator_zero_depth, one_mul,
-    Nat.sub_add_cancel (Nat.one_le_two_pow.trans (Finset.mem_Ico.mp hn).1)]
 
 /-- Contractive scalar multipliers of distinct generations of the original Haar expansion
 are bounded by the UMD cube constant on every realization of the grid. -/
@@ -96,8 +75,9 @@ theorem UMD.CubeBound.eLpNorm_sum_smul_randomHaarShiftGeneration_haarStep_le
     hp ht hg s l hl c hc)
   filter_upwards [unitInterval.ae_coe_lt_one] with t ht'
   refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [← he i hi, randomHaarShiftGeneration_haarStep_on_cell hr ω T q (l i) ht'
-    (hg.integrable hp)]
+  rw [← he i hi, randomHaarShiftGeneration_eq_haarShiftGeneration _ _ hr,
+    haarShiftGeneration_haarStep_eq_sum_haarFun_smul_haarCoeff_on_cell
+      hL a q (l i) ht' (hg.integrable hp)]
   simp only [Function.comp_def, φ, a, L]
 
 /-- **Even Haar convolutions.** At any positive base scale, every finite combination

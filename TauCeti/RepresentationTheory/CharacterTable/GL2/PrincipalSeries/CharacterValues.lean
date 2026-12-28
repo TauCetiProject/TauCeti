@@ -76,26 +76,19 @@ universe u
 variable {F : Type u} [Field F]
 
 /-- Conjugating a diagonal matrix by the Weyl element swaps its two entries. This is
-`TauCeti.permutationGL_mul_diagGL_mul_inv` at the transposition, which
+`TauCeti.permutationGL_swap_mul_diagGL_mul_permutationGL_swap`, whose permutation matrix
 `TauCeti.gl2WeylElement_eq_permutationGL_swap` identifies the Weyl element with.
 
 `TauCeti.GL2Borel.inv_weyl_mul_torusHom_mul_weyl` is the same fact for the split torus
 `TauCeti.GL2Borel.torusHom` of the Borel subgroup rather than for
-`Matrix.GeneralLinearGroup.diagonal`. The two
-presentations of a diagonal matrix are equal but not definitionally so, and the conjugacy-class
-representatives of `GL₂(𝔽_q)` are stated with `Matrix.GeneralLinearGroup.diagonal`; nothing is
-recomputed here, the
-general permutation lemma above does the work. -/
+`Matrix.GeneralLinearGroup.diagonal`. The two presentations of a diagonal matrix are equal but not
+definitionally so, and the conjugacy-class representatives of `GL₂(𝔽_q)` are stated with
+`Matrix.GeneralLinearGroup.diagonal`. -/
 private theorem inv_gl2WeylElement_mul_diagGL_mul_gl2WeylElement (a b : Fˣ) :
     (GL2WeylElement F)⁻¹ * Matrix.GeneralLinearGroup.diagonal ![a,
         b] * GL2WeylElement F = Matrix.GeneralLinearGroup.diagonal ![b, a] := by
-  have hinv : (permutationGL (k := F) (Equiv.swap (0 : Fin 2) 1))⁻¹ =
-      permutationGL (k := F) (Equiv.swap (0 : Fin 2) 1) := by
-    rw [← map_inv, Equiv.swap_inv]
-  rw [gl2WeylElement_inv, gl2WeylElement_eq_permutationGL_swap]
-  nth_rewrite 2 [← hinv]
-  rw [permutationGL_mul_diagGL_mul_inv]
-  exact congrArg Matrix.GeneralLinearGroup.diagonal (funext fun i => by fin_cases i <;> simp)
+  rw [gl2WeylElement_inv, gl2WeylElement_eq_permutationGL_swap,
+    permutationGL_swap_mul_diagGL_mul_permutationGL_swap]
 
 /-! ### The summands of the induced-character formula -/
 

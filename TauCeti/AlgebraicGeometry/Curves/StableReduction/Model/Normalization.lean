@@ -16,11 +16,13 @@ public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Image
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.Normalization.Finite
 import TauCeti.AlgebraicGeometry.PuncturedSpectrum.Normal
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 import TauCeti.RingTheory.IntegralClosure.SeparatingCoordinate
 import TauCeti.RingTheory.Smooth.MinimalPrime
 
@@ -241,7 +243,8 @@ abbrev normalization : Model R K C toK where
     have : Flat (M.genericι.toNormalization ≫ M.genericι.fromNormalization ≫ M.toBase) := by
       rw [Scheme.Hom.toNormalization_fromNormalization_assoc]
       infer_instance
-    exact M.genericι.toNormalization.flat_of_isSchemeTheoreticallyDominant_of_flat_comp _
+    exact M.genericι.toNormalization.flat_of_isSchemeTheoreticallyDominant_of_flat_comp
+      (fun _ ↦ inferInstance) _
   locallyOfFinitePresentation := by
     have := LocallyOfFiniteType.isLocallyNoetherian M.toBase
     infer_instance
