@@ -81,28 +81,6 @@ private theorem base_map_mapRep_comp {t : ∀ X : EllObj B, P'.obj (op X) → (X
       t _ (q.app _ (D.universal X)) := by
   rw [← ht, map_baseChangeFunctor_map_mapRep]
 
-/-- Let `𝒬` be a rigidifier represented by `U`. If `𝒫_U ⟶ 𝒫'_U` is an epimorphism, two natural
-families of morphisms on `𝒫'` are equal when they agree on the structures coming from `𝒫`. -/
-private theorem ext_of_epi (R : Q.RepresentableBy U) (hf : DQ.HasProperty @Flat)
-    (hs : DQ.HasProperty @Surjective) (hU : Epi (U.baseChangeFunctor.map (D.mapRep D' q U)).base)
-    {t t' : ∀ X : EllObj B, P'.obj (op X) → (X.base ⟶ Z)}
-    (ht : ∀ {X Y : EllObj B} (f : X ⟶ Y) (α : P'.obj (op Y)), t X (P'.map f.op α) = f.base ≫ t Y α)
-    (ht' : ∀ {X Y : EllObj B} (f : X ⟶ Y) (α : P'.obj (op Y)),
-      t' X (P'.map f.op α) = f.base ≫ t' Y α)
-    (h : ∀ X α, t X (q.app (op X) α) = t' X (q.app (op X) α)) : t = t' := by
-  have huniv : t _ (D'.universal U) = t' _ (D'.universal U) := by
-    rw [← cancel_epi (U.baseChangeFunctor.map (D.mapRep D' q U)).base, base_map_mapRep_comp ht,
-      base_map_mapRep_comp ht', h]
-  funext X α
-  let p := X.baseChangeFunctorHom (DQ.rep X)
-  have : Epi p.base := by
-    have : Flat (DQ.rep X).hom := DQ.hasProperty_iff.mp hf X
-    have : Surjective (DQ.rep X).hom := DQ.hasProperty_iff.mp hs X
-    have h : Epi (DQ.rep X).hom := Flat.epi_of_flat_of_surjective _
-    rwa [EllObj.baseChangeFunctorHom_base]
-  rw [← cancel_epi p.base, ← ht, ← ht',
-    ← D'.map_classify_universal (R.homEquiv.symm (DQ.universal X)) (P'.map p.op α), ht, ht', huniv]
-
 /-- Let `𝒬` be represented by `U`, so that `(𝒬, 𝒬)` is represented over the scheme `𝒬_U`, by an
 object `W` with two projections to `U`. Suppose that `𝒫_W ⟶ 𝒫'_W` is an epimorphism. If the value
 on the universal `𝒫`-structure over `U` of a natural family `g` on `𝒫` factors through a morphism
@@ -208,8 +186,14 @@ theorem isCategoricalQuotient_map {H : Type w} [Monoid H] (K : KatzMazurQuotient
     refine ⟨C'.desc t ht, C.hom_ext fun X α ↦ by simp [htq, g], fun φ hφ ↦
       C'.hom_ext fun X α ↦ ?_⟩
     rw [C'.classify_desc]
-    refine congrFun (congrFun (ext_of_epi (q := K.q) (t := fun X α ↦ C'.classify X α ≫ φ) R hf hs
-      ⟨fun _ _ ↦ hU.hom_ext⟩ (fun a α ↦ by simp) ht fun X α ↦ ?_) X) α
+    have hφ' {X Y : EllObj B} (a : X ⟶ Y) (α : P'.obj (op Y)) :
+        C'.classify X (P'.map a.op α) ≫ φ = a.base ≫ C'.classify Y α ≫ φ := by simp
+    refine congrFun (congrFun (invariant_ext_of_isFppfLocallyPullback
+      (t := fun X α ↦ C'.classify X α ≫ φ)
+      (fun X a ↦ DQ.isFppfLocallyPullback_universal R hf hl hs K.relRep' a)
+      (fun a α ↦ (hφ' a α).symm) (fun a α ↦ (ht a α).symm) (hU.hom_ext ?_)) X) α
+    refine (base_map_mapRep_comp (t := fun X α ↦ C'.classify X α ≫ φ) hφ' U).trans
+      (.trans ?_ (base_map_mapRep_comp ht U).symm)
     simp [htq, g, ← hφ]
 
 /-- The morphism `M(𝒫) ⟶ M(𝒫')` of `isCategoricalQuotient_map` is also the categorical quotient by
