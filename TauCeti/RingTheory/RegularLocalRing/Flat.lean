@@ -12,8 +12,6 @@ public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Flat
 public import TauCeti.RingTheory.RegularLocalRing.Descent
 
 import Mathlib.RingTheory.Flat.Localization
-import Mathlib.RingTheory.RingHom.Flat
-import TauCeti.RingTheory.Flat.Localization
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Quotient
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.RingTheory.RegularLocalRing.OfQuotient
@@ -51,9 +49,7 @@ smooth over a regular ring is regular.
 * `TauCeti.IsRegularLocalRing.of_flat_of_map_maximalIdeal_eq`: regularity ascends along such a
   homomorphism;
 * `TauCeti.IsRegularLocalRing.of_flat_of_formallyUnramified`: the same for a flat, formally
-  unramified local homomorphism essentially of finite type;
-* `TauCeti.isRegularLocalRing_localization_iff_of_map_eq`: for a flat algebra `B` over `A` and a
-  prime `Q = P B` of `B`, with `P` a prime of `A`, `B_Q` is regular if and only if `A_P` is.
+  unramified local homomorphism essentially of finite type.
 
 ## References
 
@@ -151,35 +147,5 @@ theorem IsRegularRing.of_flat_of_isRegularRing_fiber [IsRegularRing R] [IsNoethe
     _root_.IsRegularLocalRing.of_ringEquiv (R := Localization.AtPrime q) e
   exact IsRegularLocalRing.of_hasGoingDown_of_quotient_map_maximalIdeal
     (R := Localization.AtPrime P) (S := Localization.AtPrime Q)
-
-/-- **Regularity at a prime with a field as fibre.** Let `B` be a flat `A`-algebra and `Q` a prime
-of `B` of the form `P B` for a prime `P` of `A`. Then the local ring `B_Q` is regular if and only if
-`A_P` is, provided that `B_Q` is Noetherian. This is the case of a prime of the closed fibre of a
-base change to the completion of a Noetherian local ring. -/
-theorem isRegularLocalRing_localization_iff_of_map_eq {A B : Type*} [CommRing A] [CommRing B]
-    [Algebra A B] [Module.Flat A B] (P : Ideal A) [P.IsPrime] (Q : Ideal B) [Q.IsPrime]
-    (h : P.map (algebraMap A B) = Q) [IsNoetherianRing (Localization.AtPrime Q)] :
-    _root_.IsRegularLocalRing (Localization.AtPrime Q) ↔
-      _root_.IsRegularLocalRing (Localization.AtPrime P) := by
-  -- `Q` lies over `P`: by flatness, the extensions of `P` to `B_Q` and to `A_{Q ∩ A}` contract to
-  -- the same ideal of `A`. The first is `Q B_Q`, contracting to `Q ∩ A`; the second contracts
-  -- to `P`, as `P ⊆ Q ∩ A` is prime.
-  have hle : P ≤ Q.under A := h ▸ Ideal.le_comap_map
-  have hsat := Ideal.comap_map_localization_atPrime_of_flat P Q
-  have hQ : (maximalIdeal (Localization.AtPrime Q)).comap (algebraMap B _) = Q :=
-    Localization.AtPrime.under_maximalIdeal
-  rw [IsScalarTower.algebraMap_eq A B (Localization.AtPrime Q), ← Ideal.map_map, h,
-    Localization.AtPrime.map_eq_maximalIdeal, ← Ideal.comap_comap, hQ] at hsat
-  have : Q.LiesOver P := ⟨(hsat.trans (IsLocalization.under_map_of_isPrime_disjoint
-    (Q.under A).primeCompl (Localization.AtPrime (Q.under A)) ‹_›
-    (Set.disjoint_left.mpr fun _ ha haP ↦ ha (hle haP)))).symm⟩
-  let := Localization.AtPrime.algebraOfLiesOver P Q
-  have : Module.Flat (Localization.AtPrime P) (Localization.AtPrime Q) :=
-    RingHom.Flat.localRingHom (RingHom.flat_algebraMap_iff.mpr inferInstance) Q P
-      Ideal.LiesOver.over
-  refine isRegularLocalRing_iff_of_flat_of_map_maximalIdeal_eq ?_
-  rw [← Localization.AtPrime.map_eq_maximalIdeal, ← Localization.AtPrime.map_eq_maximalIdeal,
-    Ideal.map_map, ← IsScalarTower.algebraMap_eq, IsScalarTower.algebraMap_eq A B, ← Ideal.map_map,
-    h]
 
 end TauCeti

@@ -8,17 +8,19 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
-public import TauCeti.RingTheory.Henselization.Neighbourhood
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 import Mathlib.RingTheory.AdicCompletion.LocalRing
 import Mathlib.RingTheory.RingHom.FaithfullyFlat
+import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Descent
 import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Specializes
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Flat.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
+import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 import TauCeti.RingTheory.RegularLocalRing.Flat
 
 /-!
@@ -30,13 +32,12 @@ maximal ideal `I`. Let `X` be a scheme over `Spec R` and `Y = X ×_R R'`, with p
 `p : Y ⟶ X`. At a point `y` of `Y` lying over `V(I) ⊆ Spec R`, the local ring of `Y` is regular if
 and only if the local ring of `X` at `p y` is
 (`AlgebraicGeometry.Scheme.Hom.isRegularLocalRing_stalk_pullback_iff`). Indeed, on an affine open
-`Spec A` of `X` with preimage `Spec (A ⊗[R] R')`, if `P` is the prime of `A` at `p y`, then
-`A ⧸ P → (A ⊗[R] R') ⧸ P (A ⊗[R] R')` is surjective
-(`TauCeti.Henselization.reducedMap_surjective_baseChange_of_le`), so the prime `Q` at `y` is
-`P (A ⊗[R] R')` (`TauCeti.Henselization.eq_map_of_comap_eq_of_reducedMap_surjective`). The flat
-local homomorphism `A_P → (A ⊗[R] R')_Q` therefore maps the maximal ideal onto the maximal ideal,
-and preserves and reflects regularity
-(`TauCeti.isRegularLocalRing_localization_iff_of_map_eq`).
+`Spec A` of `X` with preimage `Spec (A ⊗[R] R')`, the map `A ⧸ I A → (A ⊗[R] R') ⧸ I (A ⊗[R] R')`
+is surjective (`Ideal.quotientMap_tensorProduct_surjective`). So if `Q` is the prime at `y` and
+`P` the prime of `A` below it, the maximal ideal of `A_P` generates that of `(A ⊗[R] R')_Q`
+(`Ideal.map_maximalIdeal_localization_eq_of_quotientMap_surjective`), and the flat local
+homomorphism `A_P → (A ⊗[R] R')_Q` preserves and reflects regularity
+(`TauCeti.isRegularLocalRing_iff_of_flat_of_map_maximalIdeal_eq`).
 
 For a scheme `X` universally closed and locally of finite type over a Noetherian local ring `A`, for
 instance a proper one, `X` is regular if and only if its base change to the completion `Â` is
@@ -51,7 +52,7 @@ of a local ring with that of the corresponding normalized blowup of its completi
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.isRegularLocalRing_stalk_pullback_iff`: along a flat base change
-  `R → R'` which is an isomorphism modulo `I`, the local rings over `V(I)` of the base change are
+  `R → R'` which is surjective modulo `I`, the local rings over `V(I)` of the base change are
   regular exactly when the corresponding local rings of `X` are.
 * `AlgebraicGeometry.Scheme.Hom.isRegular_pullback_adicCompletion_iff`: a scheme universally closed
   and locally of finite type over a Noetherian local ring is regular if and only if its base change
@@ -78,7 +79,8 @@ variable {R R' : Type u} [CommRing R] [CommRing R'] [Algebra R R'] [Module.Flat 
 /-- The affine case of `isRegularLocalRing_stalk_pullback_iff`, for `X = Spec A`. -/
 private theorem isRegularLocalRing_stalk_pullback_Spec_iff {A : Type u} [CommRing A]
     (f : Spec (.of A) ⟶ Spec (.of R))
-    (hI : Function.Surjective (Henselization.reducedMap I R'))
+    (hI : Function.Surjective
+      (Ideal.quotientMap (I.map (algebraMap R R')) (algebraMap R R') Ideal.le_comap_map))
     (y : (pullback f (Spec.map (CommRingCat.ofHom (algebraMap R R'))) : Scheme.{u}))
     (hy : I ≤ (f (pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap R R'))) y)).asIdeal)
     [IsNoetherianRing ((pullback f (Spec.map (CommRingCat.ofHom (algebraMap R R')))).presheaf.stalk
@@ -109,12 +111,18 @@ private theorem isRegularLocalRing_stalk_pullback_Spec_iff {A : Type u} [CommRin
   set P := Q.comap (algebraMap A (A ⊗[R] R'))
   have : Q.IsPrime := (e.hom y).isPrime
   have : P.IsPrime := Ideal.IsPrime.comap _
-  -- `P` contains `I A`, so `A ⧸ P → (A ⊗[R] R') ⧸ P (A ⊗[R] R')` is surjective, and
-  -- `Q = P (A ⊗[R] R')`.
-  have hP : I.map (algebraMap R A) ≤ P := Ideal.map_le_iff_le_comap.mpr hy
-  have hQ := Henselization.eq_map_of_comap_eq_of_reducedMap_surjective P
-    (Henselization.reducedMap_surjective_baseChange_of_le I R' hI hP) (J := Q) rfl
-  exact isRegularLocalRing_localization_iff_of_map_eq P Q hQ.symm
+  have : Q.LiesOver P := ⟨rfl⟩
+  let := Localization.AtPrime.algebraOfLiesOver P Q
+  have : Module.Flat (Localization.AtPrime P) (Localization.AtPrime Q) :=
+    RingHom.Flat.localRingHom (RingHom.flat_algebraMap_iff.mpr inferInstance) Q P
+      Ideal.LiesOver.over
+  -- `Q` contains `I (A ⊗[R] R')`, and `A ⧸ I A → (A ⊗[R] R') ⧸ I (A ⊗[R] R')` is surjective.
+  have hQ : (I.map (algebraMap R A)).map (algebraMap A (A ⊗[R] R')) ≤ Q :=
+    Ideal.map_le_iff_le_comap.mpr (Ideal.map_le_iff_le_comap.mpr hy)
+  change IsRegularLocalRing (Localization.AtPrime Q) ↔ IsRegularLocalRing (Localization.AtPrime P)
+  exact isRegularLocalRing_iff_of_flat_of_map_maximalIdeal_eq
+    (Ideal.map_maximalIdeal_localization_eq_of_quotientMap_surjective
+      (Ideal.quotientMap_tensorProduct_surjective hI) P Q hQ)
 
 /-- **Regularity at points over the closed fibre of a base change.** Let `R → R'` be flat with
 `R ⧸ I → R' ⧸ I R'` surjective, for instance the completion of a Noetherian local ring `R` at its
@@ -123,7 +131,8 @@ maximal ideal `I`, and let `X` be a scheme over `R`. At a point `y` of `Y = X ×
 local ring of `X` at the image of `y` is. -/
 @[stacks 0BG6 "(2), for any flat base change surjective modulo `I`"]
 theorem isRegularLocalRing_stalk_pullback_iff {X : Scheme.{u}} (f : X ⟶ Spec (.of R))
-    (hI : Function.Surjective (Henselization.reducedMap I R'))
+    (hI : Function.Surjective
+      (Ideal.quotientMap (I.map (algebraMap R R')) (algebraMap R R') Ideal.le_comap_map))
     (y : (pullback f (Spec.map (CommRingCat.ofHom (algebraMap R R'))) : Scheme.{u}))
     (hy : I ≤ (f (pullback.fst f (Spec.map (CommRingCat.ofHom (algebraMap R R'))) y)).asIdeal)
     [IsNoetherianRing ((pullback f (Spec.map (CommRingCat.ofHom (algebraMap R R')))).presheaf.stalk
@@ -193,8 +202,8 @@ theorem isRegular_pullback_adicCompletion_iff {X : Scheme.{u}} (f : X ⟶ Spec (
     change maximalIdeal A ≤ (pullback.snd f g y).asIdeal.comap (algebraMap A _)
     rw [hmax]
     exact Ideal.map_le_iff_le_comap.mp (map_maximalIdeal_le _)
-  refine (isRegularLocalRing_stalk_pullback_iff f ?_ y hy).mpr inferInstance
-  rw [Henselization.reducedMap_eq_quotientMap]
-  exact (AdicCompletion.quotientMap_algebraMap_bijective_one (IsNoetherian.noetherian _)).2
+  exact (isRegularLocalRing_stalk_pullback_iff f
+    (AdicCompletion.quotientMap_algebraMap_bijective_one (IsNoetherian.noetherian _)).2 y hy).mpr
+    inferInstance
 
 end AlgebraicGeometry.Scheme.Hom
