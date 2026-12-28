@@ -158,4 +158,11 @@ theorem coe_centralizerEquivStabilizerHolonomyTuple_apply (ρ : Γ →* G)
     (centralizerEquivStabilizerHolonomyTuple e ρ u : ConjAct G) = ConjAct.toConjAct (u : G) :=
   (rfl)
 
+@[simp]
+theorem coe_centralizerEquivStabilizerHolonomyTuple_symm_apply (ρ : Γ →* G)
+    (k : MulAction.stabilizer (ConjAct G) (holonomyTuple e ρ)) :
+    ((centralizerEquivStabilizerHolonomyTuple e ρ).symm k : G) =
+      ConjAct.ofConjAct (k : ConjAct G) :=
+  (rfl)
+
 end TauCeti.SurfaceGroup

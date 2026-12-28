@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
 import Mathlib.Topology.Separation.Connected
-import TauCeti.Geometry.Lie.Exponential.Classification
+import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Exponential
 
 /-!
@@ -153,17 +153,14 @@ theorem ker_adCovariantDeriv_eq_bot_of_finite_gaugeStabilizer [Finite (gaugeStab
       ((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x).subset ?_
     rintro _ ⟨t, rfl⟩
     exact ⟨⟨_, hmem t⟩, rfl⟩
-  have hcont : Continuous fun t : ℝ ↦ mulInvariantExp (I := IG) (G := G) (t • X) := by
-    simp only [← mulInvariantOneParameterSubgroup_eq_mulInvariantExp_smul]
-    exact (map_continuous _).comp continuous_ofAdd
+  have hcont : Continuous fun t : ℝ ↦ mulInvariantExp (I := IG) (G := G) (t • X) :=
+    (contMDiff_mulInvariantExp_smul X).continuous
   -- A connected finite subset of a Hausdorff group has at most one point.
   have hsub := Set.not_nontrivial_iff.1 fun h ↦
     (isPreconnected_range hcont).infinite_of_nontrivial h hfin
-  have hX : X = 0 := mulInvariantOneParameterSubgroup_injective (I := IG) (G := G)
-    (ContinuousMonoidHom.ext fun t ↦ by
-      rw [← ofAdd_toAdd t, mulInvariantOneParameterSubgroup_eq_mulInvariantExp_smul,
-        mulInvariantOneParameterSubgroup_eq_mulInvariantExp_smul, smul_zero, ← zero_smul ℝ X]
-      exact hsub ⟨_, rfl⟩ ⟨_, rfl⟩)
+  have hX : X = 0 := (forall_mulInvariantExp_smul_eq_one_iff (I := IG) (G := G)).1 fun t ↦ by
+    rw [← mulInvariantExp_zero (I := IG) (G := G), ← zero_smul ℝ X]
+    exact hsub ⟨t, rfl⟩ ⟨0, rfl⟩
   rw [Submodule.coe_zero, SmoothBundleForm.val_zero_apply]
   exact hX
 

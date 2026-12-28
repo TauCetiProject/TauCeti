@@ -81,4 +81,16 @@ theorem coe_gaugeStabilizerEquivStabilizerHolonomyTuple_apply (u : gaugeStabiliz
     congrArg ConjAct.toConjAct <| hA.1.gaugeStabilizerEquivCentralizerRangeHolonomy_apply
       (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2) hy₀ u
 
+/-- The gauge transformation attached to an element `k` of the holonomy stabilizer takes the value
+`k` at `y₀`. -/
+@[simp]
+theorem gaugeStabilizerEquivStabilizerHolonomyTuple_symm_apply_apply
+    (k : MulAction.stabilizer (ConjAct G) (holonomyTuple e (flatHolonomy hβ y₀ hy₀ A))) :
+    ((((gaugeStabilizerEquivStabilizerHolonomyTuple hβ e hy₀ A).symm k : gaugeStabilizer A.val) :
+      gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) y₀ =
+      ConjAct.ofConjAct (k : ConjAct G) := by
+  apply ConjAct.toConjAct.injective
+  rw [← coe_gaugeStabilizerEquivStabilizerHolonomyTuple_apply hβ e hy₀ A,
+    MulEquiv.apply_symm_apply, ConjAct.toConjAct_ofConjAct]
+
 end TauCeti.PrincipalBundle

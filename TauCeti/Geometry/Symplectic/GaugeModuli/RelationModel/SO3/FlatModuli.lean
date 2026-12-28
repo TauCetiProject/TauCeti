@@ -104,7 +104,9 @@ local notation "hβ₃" => GroupLieAlgebra.bracketCLM_apply I₃ SO3
 
 /-! ### Flat connections on principal `SO(3)`-bundles over a surface -/
 
-variable {B : Type} {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+section Flat
+
+variable {B : Type*} {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
   [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B] [FiniteDimensional ℝ EB]
   [IB.Boundaryless] [T2Space B] [PathConnectedSpace B]
@@ -175,37 +177,6 @@ theorem ker_adCovariantDeriv_eq_bot_of_not_liftsAlong :
     LinearMap.ker (adCovariantDeriv hβ₃ ((mem_flatConnectionForms_iff hβ₃).1 A.property).1) = ⊥ :=
   have := finite_gaugeStabilizer_of_not_liftsAlong e A hP
   IsConnectionForm.ker_adCovariantDeriv_eq_bot_of_finite_gaugeStabilizer hβ₃ _
-
-include e in
-/-- **The deformation space of a flat connection on a bundle with `w₂ ≠ 0` has dimension
-`6g - 6`**: `dim H¹_A(ad P) + 6 = 6g`. No assumption is made on the finite stabilizer of `A`. -/
-theorem finrank_adCohomologyOne_add_six_of_not_liftsAlong :
-    finrank ℝ (adCohomologyOne hβ₃ ((mem_flatConnectionForms_iff hβ₃).1 A.property).1) + 6 =
-      6 * g := by
-  have hA := (mem_flatConnectionForms_iff hβ₃).1 A.property
-  have h : _ + 2 * finrank ℝ (GroupLieAlgebra I₃ SO3) =
-      2 * g * finrank ℝ (GroupLieAlgebra I₃ SO3) + _ :=
-    adCohomologyOne.finrank_add_two_mul_finrank_of_orientable_of_compactSpace hβ₃ hA.1
-      (gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero hA.2) e
-  rw [ker_adCovariantDeriv_eq_bot_of_not_liftsAlong e A hP, finrank_bot,
-    finrank_groupLieAlgebra_specialOrthogonalGroup_fin_three] at h
-  omega
-
-include e in
-/-- **The framed deformation space of a flat connection on a bundle with `w₂ ≠ 0` has dimension
-`6g - 3`**: it exceeds `H¹_A(ad P)` by the dimension of `𝔰𝔬(3)`. -/
-theorem finrank_adFramedDeformationSpace_add_three_of_not_liftsAlong
-    (hy₀ : ManifoldTotalSpace.proj SO3 P y₀ = b₀) :
-    finrank ℝ (adFramedDeformationSpace hβ₃
-      ((mem_flatConnectionForms_iff hβ₃).1 A.property).1 y₀) + 3 = 6 * g := by
-  have hA := (mem_flatConnectionForms_iff hβ₃).1 A.property
-  have h : _ + finrank ℝ (GroupLieAlgebra I₃ SO3) =
-      2 * g * finrank ℝ (GroupLieAlgebra I₃ SO3) + _ :=
-    adFramedDeformationSpace.finrank_add_finrank_of_orientable_of_compactSpace hβ₃ hA.1
-      (gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero hA.2) e y₀ hy₀
-  rw [ker_adCovariantDeriv_eq_bot_of_not_liftsAlong e A hP, finrank_bot,
-    finrank_groupLieAlgebra_specialOrthogonalGroup_fin_three] at h
-  omega
 
 /-- **The holonomy map to the `SO(3)` holonomy model**, for a bundle `P` with `w₂ ≠ 0`: it sends
 the gauge class of a flat connection on `P` to the conjugacy class of its holonomy tuple. -/
@@ -319,5 +290,56 @@ theorem isClosedEmbedding_flatModuliToRelationModuliSO3 :
       (isOpenEmbedding_relationSetSO3ToHom_neg_one e).continuous
 
 end Compact
+
+end Flat
+
+/-! ### The dimension of the deformation spaces -/
+
+section Dimension
+
+-- The base lies in `Type`, as in the comparison of `H¹_A(ad P)` with group cohomology, through
+-- which the Euler formula over a surface is proved.
+variable {B : Type} {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B] [FiniteDimensional ℝ EB]
+  [IB.Boundaryless] [T2Space B] [PathConnectedSpace B]
+  {P : B → Type*} [TopologicalSpace (TotalSpace SO3 P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle SO3 P] [∀ b, MulAction SO3ᵐᵒᵖ (P b)] [PrincipalBundle SO3 P]
+  [ContMDiffFiberBundle ∞ SO3 P IB I₃]
+
+variable {b₀ : B} {g : ℕ} (e : SurfaceGroup.Orientable g 0 ≃* FundamentalGroup B b₀)
+  (A : flatConnectionForms SO3 P IB I₃ hβ₃)
+
+variable [SigmaCompactSpace B] (hP : ¬LiftsAlong IB I₂ I₃ P SU2.toSO3)
+include e hP
+
+/-- **The deformation space of a flat connection on a bundle with `w₂ ≠ 0` has dimension
+`6g - 6`**: `dim H¹_A(ad P) + 6 = 6g`. No assumption is made on the finite stabilizer of `A`. -/
+theorem finrank_adCohomologyOne_add_six_of_not_liftsAlong :
+    finrank ℝ (adCohomologyOne hβ₃ ((mem_flatConnectionForms_iff hβ₃).1 A.property).1) + 6 =
+      6 * g := by
+  have hA := (mem_flatConnectionForms_iff hβ₃).1 A.property
+  have h := adCohomologyOne.finrank_add_two_mul_finrank_of_orientable_of_compactSpace hβ₃ hA.1
+    (gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero hA.2) e
+  rw [ker_adCovariantDeriv_eq_bot_of_not_liftsAlong e A hP, finrank_bot,
+    ← finrank_tangentSpace (I := I₃) (1 : SO3),
+    finrank_groupLieAlgebra_specialOrthogonalGroup_fin_three] at h
+  omega
+
+/-- **The framed deformation space of a flat connection on a bundle with `w₂ ≠ 0` has dimension
+`6g - 3`**: it exceeds `H¹_A(ad P)` by the dimension of `𝔰𝔬(3)`. -/
+theorem finrank_adFramedDeformationSpace_add_three_of_not_liftsAlong
+    {y₀ : ManifoldTotalSpace SO3 P} (hy₀ : ManifoldTotalSpace.proj SO3 P y₀ = b₀) :
+    finrank ℝ (adFramedDeformationSpace hβ₃
+      ((mem_flatConnectionForms_iff hβ₃).1 A.property).1 y₀) + 3 = 6 * g := by
+  have hA := (mem_flatConnectionForms_iff hβ₃).1 A.property
+  have h := adFramedDeformationSpace.finrank_add_finrank_of_orientable_of_compactSpace hβ₃ hA.1
+    (gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero hA.2) e y₀ hy₀
+  rw [ker_adCovariantDeriv_eq_bot_of_not_liftsAlong e A hP, finrank_bot,
+    ← finrank_tangentSpace (I := I₃) (1 : SO3),
+    finrank_groupLieAlgebra_specialOrthogonalGroup_fin_three] at h
+  omega
+
+end Dimension
 
 end TauCeti.GaugeModuli

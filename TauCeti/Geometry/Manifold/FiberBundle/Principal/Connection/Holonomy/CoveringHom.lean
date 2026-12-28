@@ -117,8 +117,8 @@ theorem exists_flatHolonomy_eq_comp (hβ : ∀ a b : GroupLieAlgebra IG G, β a 
   have hconn : IsConnectionForm A' := hA.mapCoeff_symm_mpullback φ hF hFφ e he
   have hAA' : SmoothForm.mpullback F hF A.val = SmoothForm.mapCoeff (F := EG) (G := EH) D A' := by
     refine SmoothBundleForm.ext fun x v ↦ ?_
-    simp only [hA', SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
-    exact (e.apply_symm_apply _).symm
+    simp only [hA', D, ← he, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
+      ContinuousLinearEquiv.coe_coe, e.apply_symm_apply]
   have hflat : gaugeCurvature β A' = 0 := by
     have h : SmoothForm.mapCoeff (F := EG) (G := EH) D (gaugeCurvature β A') = 0 := by
       rw [← gaugeCurvature_mpullback_eq_zero hF hA0, hAA']
