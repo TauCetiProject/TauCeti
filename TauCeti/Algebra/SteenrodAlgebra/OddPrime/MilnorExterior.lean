@@ -234,7 +234,7 @@ theorem isAdemFamily_reducedPower_reducedPower [Fact p.Prime] (x : MilnorExterio
     by_cases hj : j = 0 <;> simp [hj, Algebra.algebraMap_eq_smul_one]
   | primitive k => exact isAdemFamily_reducedPower_reducedPower_primitive k
   | mul x y hx hy =>
-    convert hx.sum_antidiagonal_apply hy (LinearMap.mul (ZMod p) (MilnorExterior p)) using 3
+    convert hx.sum_antidiagonal_map₂ hy (LinearMap.mul (ZMod p) (MilnorExterior p)) using 3
       with i j
     simp only [reducedPower_mul, map_sum, LinearMap.mul_apply']
     exact sum_comm
@@ -294,7 +294,7 @@ theorem isAdemFamily_tensorReducedPower_mul_tensorReducedPower [Fact p.Prime] {T
     induction z with
     | add z w hz hw => simpa only [map_add] using hz.add hw
     | tmul x y =>
-      convert (isAdemFamily_reducedPower_reducedPower x).sum_antidiagonal_apply
+      convert (isAdemFamily_reducedPower_reducedPower x).sum_antidiagonal_map₂
         (hT.map (AddMonoidHom.mulRight y)) (TensorProduct.mk (ZMod p) _ B) using 3 with i j
       simp only [mul_apply_eq_comp, tensorReducedPower_tmul, map_sum, mul_assoc,
         AddMonoidHom.coe_mulRight, TensorProduct.mk_apply]

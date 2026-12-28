@@ -21,23 +21,24 @@ Moving the Bocksteins of such a product to the left, across the reduced powers, 
 elements `Q₀ = β`, `Qₛ₊₁ = P^(p^s) Qₛ - Qₛ P^(p^s)` of Milnor: each reduced power which a factor
 `Qₛ` crosses can turn it into `Qₛ₊₁`, at the cost of `p ^ s` in the exponent of the power. When
 every factor is raised by every power which it crosses, the result is a product
-`Q_{s₁} ⋯ Q_{sₘ} P^j₁ ⋯ P^jₖ`. The sequences `s₁ < ⋯ < sₘ` (`TauCeti.primitiveIndices`) and
-`j₁, …, jₖ` (`TauCeti.reducedPowerIndices`) determine the admissible sequence, and `j₁, …, jₖ` is
-admissible in the sense of `TauCeti.IsAdmissibleSequence` up to zeros at its end.
+`Q_{s₁} ⋯ Q_{sₘ} P^j₁ ⋯ P^jₖ`. The sequence `s₁ < ⋯ < sₘ` consists of `0`, if `ε₀ = 1`, and the
+indices `TauCeti.primitiveIndices`, which are positive and do not depend on `ε₀`. Together with
+`j₁, …, jₖ` (`TauCeti.reducedPowerIndices`) it determines `ε₀` and the admissible sequence, and
+`j₁, …, jₖ` is admissible in the sense of `TauCeti.IsAdmissibleSequence` up to zeros at its end.
 
 ## Main definitions
 
 * `TauCeti.IsAdmissibleBocksteinSequence`: admissible sequences with Bocksteins.
-* `TauCeti.primitiveIndices`, `TauCeti.reducedPowerIndices`: the sequences `s₁, …, sₘ` and
-  `j₁, …, jₖ`.
+* `TauCeti.primitiveIndices`, `TauCeti.reducedPowerIndices`: the positive numbers in the
+  sequence `s₁, …, sₘ`, and the sequence `j₁, …, jₖ`.
 
 ## Main results
 
 * `TauCeti.pairwise_replicate_append_primitiveIndices`: the sequence `s₁, …, sₘ` is increasing.
 * `TauCeti.IsAdmissibleBocksteinSequence.isAdmissibleSequence_filter_reducedPowerIndices`: the
   sequence `j₁, …, jₖ`, without its zeros, is admissible.
-* `TauCeti.IsAdmissibleBocksteinSequence.eq_and_eq_of_indices_eq`: the two sequences determine the
-  admissible sequence.
+* `TauCeti.IsAdmissibleBocksteinSequence.eq_and_eq_of_indices_eq`: the two sequences determine
+  `ε₀` and the admissible sequence.
 
 ## References
 
@@ -139,6 +140,15 @@ theorem pairwise_replicate_append_primitiveIndices (e : Fin 2) (l : List (ℕ ×
     · simpa using h
     · simpa [h] using fun a ha ↦ Nat.pos_of_ne_zero (ne_of_mem_of_not_mem ha this)
 
+/-- The index `0` occurs in the sequence of `β^ε P^i₁ β^ε₁ ⋯` only for the first Bockstein, so the
+sequence determines `ε` and `primitiveIndices`. -/
+private theorem eq_and_primitiveIndices_eq {e e' : Fin 2} {l l' : List (ℕ × Fin 2)}
+    (h : List.replicate e 0 ++ primitiveIndices l = List.replicate e' 0 ++ primitiveIndices l') :
+    e = e' ∧ primitiveIndices l = primitiveIndices l' := by
+  have h₁ := zero_notMem_primitiveIndices l
+  have h₂ := zero_notMem_primitiveIndices l'
+  fin_cases e <;> fin_cases e' <;> simp at h ⊢ <;> grind
+
 namespace IsAdmissibleBocksteinSequence
 
 /-- The first exponent of an admissible sequence is large enough for its reduced power to raise the
@@ -188,14 +198,8 @@ theorem eq_and_eq_of_indices_eq (hp : p ≠ 0) {e e' : Fin 2} {l l' : List (ℕ 
     (h₁ : List.replicate e 0 ++ primitiveIndices l = List.replicate e' 0 ++ primitiveIndices l')
     (h₂ : (reducedPowerIndices p l).filter (· ≠ 0) = (reducedPowerIndices p l').filter (· ≠ 0)) :
     e = e' ∧ l = l' := by
-  have key {e e' : Fin 2} {l l' : List (ℕ × Fin 2)}
-      (h : List.replicate e 0 ++ primitiveIndices l = List.replicate e' 0 ++ primitiveIndices l') :
-      e = e' ∧ primitiveIndices l = primitiveIndices l' := by
-    have h₁ := zero_notMem_primitiveIndices l
-    have h₂ := zero_notMem_primitiveIndices l'
-    fin_cases e <;> fin_cases e' <;> simp at h ⊢ <;> grind
-  refine ⟨(key h₁).1, ?_⟩
-  replace h₁ := (key h₁).2
+  refine ⟨(eq_and_primitiveIndices_eq h₁).1, ?_⟩
+  replace h₁ := (eq_and_primitiveIndices_eq h₁).2
   clear e e'
   -- The first power of a nonempty sequence without Bocksteins does not vanish.
   have hnil {y : ℕ × Fin 2} {l : List (ℕ × Fin 2)} (hl : IsAdmissibleBocksteinSequence p (y :: l))
@@ -204,6 +208,10 @@ theorem eq_and_eq_of_indices_eq (hp : p ≠ 0) {e e' : Fin 2} {l l' : List (ℕ 
     have hy := (isAdmissibleBocksteinSequence_cons.1 hl).1
     rw [primitiveIndices_cons, List.map_eq_nil_iff] at h₁
     simp [reducedPowerIndices_cons, h₁, hy]
+  -- If the first power of a sequence with `iⱼ ≥ p iⱼ₊₁` vanishes, then all of them do.
+  have hnull {i : ℕ} {l : List ℕ} (hl : (i :: l).IsChain fun i j ↦ p * j ≤ i) (hi : i = 0) :
+      l.filter (· ≠ 0) = [] := by
+    simpa using hl.cons_induction (· = 0) l (fun x y h hx ↦ by simpa [hx, hp] using h) hi
   induction l generalizing l' with
   | nil =>
     cases l' with
@@ -215,14 +223,14 @@ theorem eq_and_eq_of_indices_eq (hp : p ≠ 0) {e e' : Fin 2} {l l' : List (ℕ 
     | cons y l' =>
       rw [primitiveIndices_cons, primitiveIndices_cons,
         (List.map_injective_iff.2 (add_left_injective 1)).eq_iff] at h₁
-      obtain ⟨hxy, hpr⟩ := key h₁
+      obtain ⟨hxy, hpr⟩ := eq_and_primitiveIndices_eq h₁
       have hx := hl.sum_map_pow_primitiveIndices_le
       have hy := hl'.sum_map_pow_primitiveIndices_le
       have hc := hl.isChain_reducedPowerIndices
       have hc' := hl'.isChain_reducedPowerIndices
       rw [reducedPowerIndices_cons] at hc hc'
-      have ht := hc.filter_ne_zero_eq_nil hp
-      have ht' := hc'.filter_ne_zero_eq_nil hp
+      have ht := hnull hc
+      have ht' := hnull hc'
       rw [reducedPowerIndices_cons, reducedPowerIndices_cons, List.filter_cons, List.filter_cons]
         at h₂
       rw [h₁] at h₂ hx ht

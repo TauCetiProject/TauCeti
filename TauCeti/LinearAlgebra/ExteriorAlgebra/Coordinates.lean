@@ -56,9 +56,10 @@ and `ιⱼ εᵢ` reduces to a diagonal term plus commutators
 For an orthonormal basis of a Euclidean space the standard pairing is the induced inner product on
 `⋀ M`, so `ιᵢ` is the adjoint of `εᵢ`.
 
-For a basis indexed by any linear order, finite or not, products of basis vectors in any order are
-exterior basis vectors up to sign (`Module.Basis.exists_prod_map_ι_eq_smul_exteriorAlgebra`), and
-the file also describes left multiplication by an arbitrary vector in coordinates
+For a basis indexed by any linear order, finite or not, products of distinct basis vectors in any
+order are exterior basis vectors up to sign, and products with a repeated basis vector vanish
+(`Module.Basis.exists_prod_map_ι_eq_smul_exteriorAlgebra`). The file also describes left
+multiplication by an arbitrary vector in coordinates
 (`Module.Basis.exteriorAlgebra_repr_ι_mul_eq_sum`), the span of the exterior basis vectors it
 involves (`Module.Basis.ι_mul_mem_span_exteriorAlgebra_image`), and its effect on leading terms for
 the colexicographic order on index sets

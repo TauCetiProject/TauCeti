@@ -57,7 +57,7 @@ dual of the Milnor Hopf algebra.
 * The coefficients of a polynomial in `x + y` and `x ^ p * y` form an Adem family
   (`TauCeti.isAdemFamily_coeff_coeff_of_mem_adjoin`).
 * Bilinear maps, with the Cartan formula, combine two Adem families to an Adem family
-  (`TauCeti.IsAdemFamily.sum_antidiagonal_apply`).
+  (`TauCeti.IsAdemFamily.sum_antidiagonal_map₂`).
 * The families obtained from Adem families by the Cartan formula, with the operations
   `P^i y^q = (q choose i) y^(q + (p - 1) i)` on the powers of a class `y` in the other factor, are
   Adem families (`TauCeti.isAdemFamily_sum_antidiagonal_choose_mul_choose_smul`). Negative `q` are
@@ -658,7 +658,7 @@ private theorem isAdemFamily_iff_dual {M : Type*} [AddCommGroup M] [Module (ZMod
 /-- **The Cartan formula preserves the Adem relations.** Let `a` and `b` be Adem families, in the
 place of `P^k P^l x` and `P^k P^l y`, and let `B` be a bilinear map. The family of the elements
 `P^k P^l (B x y)`, computed by the Cartan formula, is an Adem family. -/
-theorem IsAdemFamily.sum_antidiagonal_apply {M N L : Type*} [AddCommGroup M] [Module (ZMod p) M]
+theorem IsAdemFamily.sum_antidiagonal_map₂ {M N L : Type*} [AddCommGroup M] [Module (ZMod p) M]
     [AddCommGroup N] [Module (ZMod p) N] [AddCommGroup L] [Module (ZMod p) L] {a : ℕ → ℕ → M}
     {b : ℕ → ℕ → N} (ha : IsAdemFamily p a) (hb : IsAdemFamily p b)
     (B : M →ₗ[ZMod p] N →ₗ[ZMod p] L) :
