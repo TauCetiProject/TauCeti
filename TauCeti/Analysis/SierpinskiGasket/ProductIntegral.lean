@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SierpinskiGasket.Measure
-public import TauCeti.Analysis.SierpinskiGasket.OscillationDecay
+public import TauCeti.Analysis.SierpinskiGasket.PiecewiseHarmonic
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.SierpinskiGasket.Dirichlet
@@ -33,9 +33,16 @@ level `m`, so the two sides differ by at most a constant times `(3/5)^m`.
 
 If only the restrictions of `g` and `h` to the cells of level `m` follow the rule, the integral is
 the average over these cells of the same expression in the corner values on the cell
-(`integral_mul_eq_of_followsRule_comp_wordMap`). Products of two piecewise harmonic functions are
-of this kind, in particular those of the tent functions of level `m` with a piecewise harmonic
-right-hand side `φ`, whose integrals are the right-hand sides of the level-`m` systems for
+(`integral_mul_eq_of_followsRule_comp_wordMap`). Collecting the terms by vertices gives
+
+`∫ g h dμ = 3^(-m) ((2/3) ∑_(x ∈ V_m \ V₀) g(x) h(x) + (1/3) ∑ᵢ g(pᵢ) h(pᵢ))`
+`  - (4/45) 5^(-m) E_m(g, h)`
+
+(`FollowsRuleFrom.integral_mul_eq`). The first term is the quadrature sum of `g h` whose weight at
+a vertex `x` is the integral of the tent function of level `m` at `x`; so the error of this
+quadrature is exactly `(4/45) 5^(-m)` times the level form of `g` and `h`. Products of the tent
+functions of level `m` with a continuous right-hand side `φ` that is piecewise harmonic from level
+`m` are of this kind, and their integrals are the right-hand sides of the level-`m` systems for
 `Δf = φ`.
 
 ## References
@@ -197,5 +204,41 @@ theorem integral_mul_eq_of_followsRule_comp_wordMap (hK : sierpinskiIFS.IsAttrac
   have hw := sierpinskiIFS.mapsTo_wordMap hK.mapsTo (List.ofFn w)
   have hwc := (sierpinskiIFS.lipschitzWith_wordMap (List.ofFn w)).continuous.continuousOn (s := K)
   exact (hg w).integral_mul_eq hK hμ (hh w) (hgc.comp hwc hw) (hhc.comp hwc hw)
+
+open Classical in
+/-- **The error of the vertex quadrature.** Let `g` and `h` be continuous on the gasket and follow
+the `(2/5, 2/5, 1/5)` rule from level `m`. The integral of `g h` against the self-similar
+probability measure with weights `1/3` is the sum of the values of `g h` at the vertices of level
+`m`, with weight `(1/3) 3^(-m)` at the three corners and `(2/3) 3^(-m)` at the other vertices, minus
+`(4/45) 5^(-m)` times the level form `E_m(g, h)`. -/
+theorem FollowsRuleFrom.integral_mul_eq (hK : sierpinskiIFS.IsAttractor K)
+    (hμ : sierpinskiIFS.IsSelfSimilarMeasure (fun _ ↦ 3⁻¹) μ) {m : ℕ} (hg : FollowsRuleFrom m g)
+    (hh : FollowsRuleFrom m h) (hgc : ContinuousOn g K) (hhc : ContinuousOn h K) :
+    ∫ x, g x * h x ∂μ =
+      (3 ^ m : ℝ)⁻¹ * (2 / 3 * ∑ x ∈ vertices m \ vertices 0, g x * h x +
+        1 / 3 * ∑ i, g (corner i) * h (corner i)) - 4 / 45 * (5 ^ m : ℝ)⁻¹ * energyForm m g h := by
+  -- On one cell the two expressions agree by the formula for the level-`0` form.
+  have hcell (w : Fin m → Fin 3) :
+      (3 * ∑ i, g (sierpinskiIFS.wordMap (List.ofFn w) (corner i)) *
+            h (sierpinskiIFS.wordMap (List.ofFn w) (corner i)) +
+          4 * (∑ i, g (sierpinskiIFS.wordMap (List.ofFn w) (corner i))) *
+            ∑ i, h (sierpinskiIFS.wordMap (List.ofFn w) (corner i))) / 45 =
+        1 / 3 * ∑ i, g (sierpinskiIFS.wordMap (List.ofFn w) (corner i)) *
+            h (sierpinskiIFS.wordMap (List.ofFn w) (corner i)) -
+          4 / 45 * energyForm 0 (g ∘ sierpinskiIFS.wordMap (List.ofFn w))
+            (h ∘ sierpinskiIFS.wordMap (List.ofFn w)) := by
+    simp only [energyForm_zero, Function.comp_apply, Fin.sum_univ_three, Fin.isValue,
+      Fin.reduceAdd]
+    ring
+  have hpow : (3 ^ m : ℝ)⁻¹ = (5 ^ m : ℝ)⁻¹ * (5 / 3) ^ m := by
+    rw [div_pow]
+    field_simp
+  rw [integral_mul_eq_of_followsRule_comp_wordMap hK hμ m
+    (fun w ↦ followsRuleFrom_iff.1 hg _ List.length_ofFn)
+    (fun w ↦ followsRuleFrom_iff.1 hh _ List.length_ofFn) hgc hhc,
+    ← add_zero m, energyForm_add_eq_sum_comp_wordMap m 0 g h, add_zero]
+  simp only [hcell, sum_sub_distrib, ← mul_sum, sum_wordMap_corner m fun x ↦ g x * h x,
+    nsmul_eq_mul, Nat.cast_ofNat, hpow]
+  ring
 
 end TauCeti.SierpinskiGasket

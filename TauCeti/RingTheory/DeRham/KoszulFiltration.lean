@@ -58,11 +58,14 @@ construct the Gauss–Manin connection.
 * `TauCeti.DeRham.koszulQuotientD_koszulGradedMap`: the differential of the graded pieces is
   `(-1)ʳ (id ⊗ d_(S/A))`, using that `Ω•_(S/R) → Ω•_(S/A)` commutes with `d`
   (`TauCeti.DeRham.exteriorPower_map_map_d`).
+* `TauCeti.DeRham.koszul_exact_iff_exists_lift_closed_mod_filtration`: a boundary tensor is
+  exact precisely when a corrected lift is closed modulo the next filtration step, provided
+  the kernel of the graded map consists of boundaries.
 
 ## References
 
 * N. M. Katz and T. Oda, *On the differentiation of de Rham cohomology classes with respect to
-  parameters*, J. Math. Kyoto Univ. **8** (1968), 199–213, §2.
+  parameters*, J. Math. Kyoto Univ. **8** (1968), 199–213, §2 and §3 (13) for the first step.
 * N. M. Katz, *Nilpotent connections and the monodromy theorem: applications of a result of
   Turrittin*, Publ. Math. IHÉS **39** (1970), (3.1)–(3.2).
 * The Stacks Project, Tag 0FMK.
@@ -284,5 +287,62 @@ theorem koszulQuotientD_koszulGradedMap {r j : ℕ} (t : Forms R A r ⊗[A] Form
       koszulGradedMap_tmul_map, koszulQuotientD_mk, ← Submodule.Quotient.mk_smul,
       Submodule.Quotient.eq]
     exact d_wedge_pullback_sub_mem R A S α η
+
+/-- A correction making `ω` closed modulo `Kʳ⁺¹` exists precisely when the class of
+`dω` is the graded image of a signed relative boundary. This uses
+`koszulQuotientD_koszulGradedMap` and `range_koszulGradedMap` without any kernel condition. -/
+theorem koszul_exists_boundary_iff_exists_lift_closed_mod_filtration {r j : ℕ}
+    (ω : Forms R S (r + j)) :
+    (∃ v, Submodule.Quotient.mk (d R S (r + j) ω) = koszulGradedMap R A S r (j + 1)
+      ((-1 : ℤ) ^ r • (d A S j).lTensor (Forms R A r) v)) ↔
+      ∃ η ∈ koszulFiltration R A S (r + j) r,
+        d R S (r + j) (ω - η) ∈ koszulFiltration R A S (r + j + 1) (r + 1) := by
+  let D := (d A S j).lTensor (Forms R A r)
+  let G := koszulGradedMap R A S r (j + 1)
+  have key (η : Forms R S (r + j)) (v)
+      (hv : koszulGradedMap R A S r j v = Submodule.Quotient.mk η) :
+      Submodule.Quotient.mk (d R S (r + j) ω) = G ((-1 : ℤ) ^ r • D v) ↔
+        d R S (r + j) (ω - η) ∈ koszulFiltration R A S (r + j + 1) (r + 1) := by
+    have he := koszulQuotientD_koszulGradedMap R A S v
+    rw [hv, koszulQuotientD_mk] at he
+    simp only [G, D, map_zsmul, ← he, Submodule.Quotient.eq, map_sub]
+    rfl
+  constructor
+  · rintro ⟨v, h⟩
+    have hm := LinearMap.mem_range_self (koszulGradedMap R A S r j) v
+    rw [range_koszulGradedMap, Submodule.restrictScalars_mem, Submodule.mem_map] at hm
+    obtain ⟨η, hη, he⟩ := hm
+    exact ⟨η, hη, (key η v he.symm).mp h⟩
+  · rintro ⟨η, hη, h⟩
+    have hm : Submodule.Quotient.mk η ∈ LinearMap.range (koszulGradedMap R A S r j) := by
+      rw [range_koszulGradedMap, Submodule.restrictScalars_mem, Submodule.mem_map]
+      exact ⟨η, hη, Submodule.mkQ_apply _ _⟩
+    obtain ⟨v, hv⟩ := LinearMap.mem_range.mp hm
+    exact ⟨v, (key η v hv).mpr h⟩
+
+/-- If the graded image of `t` is the class of `dω` modulo `Kʳ⁺¹`, then `t` lies in the
+image of the signed relative differential exactly when a correction in `Kʳ` makes `ω`
+closed modulo `Kʳ⁺¹`. By `koszulQuotientD_koszulGradedMap` and `range_koszulGradedMap`,
+only the reverse implication needs the kernel to consist of boundaries. -/
+theorem koszul_exact_iff_exists_lift_closed_mod_filtration {r j : ℕ}
+    (ω : Forms R S (r + j)) (t : Forms R A r ⊗[A] Forms A S (j + 1))
+    (ht : koszulGradedMap R A S r (j + 1) t = Submodule.Quotient.mk (d R S (r + j) ω))
+    (hk : LinearMap.ker (koszulGradedMap R A S r (j + 1)) ≤
+      LinearMap.range ((d A S j).lTensor (Forms R A r))) :
+    (∃ v, t = (-1 : ℤ) ^ r • (d A S j).lTensor (Forms R A r) v) ↔
+      ∃ η ∈ koszulFiltration R A S (r + j) r,
+        d R S (r + j) (ω - η) ∈ koszulFiltration R A S (r + j + 1) (r + 1) := by
+  rw [← koszul_exists_boundary_iff_exists_lift_closed_mod_filtration, ← ht]
+  constructor
+  · rintro ⟨v, rfl⟩
+    exact ⟨v, rfl⟩
+  · rintro ⟨v, he⟩
+    have hm' : t - (-1 : ℤ) ^ r • (d A S j).lTensor (Forms R A r) v ∈
+        LinearMap.ker (koszulGradedMap R A S r (j + 1)) :=
+      by simpa only [LinearMap.mem_ker, map_sub, sub_eq_zero] using he
+    obtain ⟨w, hw⟩ := LinearMap.mem_range.mp (hk hm')
+    refine ⟨(-1 : ℤ) ^ r • w + v, ?_⟩
+    rw [map_add, map_zsmul, smul_add, smul_smul, ← pow_add, (Even.add_self r).neg_one_pow]
+    rw [one_smul, hw, sub_add_cancel]
 
 end TauCeti.DeRham
