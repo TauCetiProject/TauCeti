@@ -52,6 +52,10 @@ a union and of an intersection of two families become ring identities among comm
 
 * `TauCeti.inclusionExclusion_insert`, `TauCeti.inclusionExclusion_image`: the recursion of the
   inclusion–exclusion sum, and its independence of repetitions in the family.
+* `TauCeti.isPolyconvex_biUnion`, `TauCeti.isPolyconvex_biInter`: the convex ring is closed under
+  finite unions and, in a Hausdorff space, under nonempty finite intersections.
+* `TauCeti.convexRingExtension_congr`, `TauCeti.HasInclusionExclusion.congr`: the extension and
+  the inclusion–exclusion principle only depend on the values of `φ` on convex bodies.
 * `TauCeti.HasInclusionExclusion.inclusionExclusion_eq_of_biUnion_eq`: for `φ` satisfying the
   inclusion–exclusion principle, two finite families of convex bodies with the same union have the
   same inclusion–exclusion sum.
@@ -282,34 +286,6 @@ theorem isPolyconvex_def {K : Set E} :
       ∃ S : Finset (Set E), (∀ C ∈ S, IsCompact C ∧ Convex ℝ C) ∧ ⋃₀ (S : Set (Set E)) = K :=
   Iff.rfl
 
-/-- The union of a finite family of compact convex sets is polyconvex. -/
-theorem isPolyconvex_biUnion {s : Finset ι} {C : ι → Set E}
-    (hC : ∀ i ∈ s, IsCompact (C i) ∧ Convex ℝ (C i)) : IsPolyconvex (⋃ i ∈ s, C i) := by
-  classical
-  refine ⟨s.image C, fun K hK ↦ ?_, by simp [Set.sUnion_image]⟩
-  obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hK
-  exact hC i hi
-
-/-- The union of a family of compact convex sets indexed by a finite type is polyconvex. -/
-theorem isPolyconvex_iUnion [Finite ι] {C : ι → Set E}
-    (hC : ∀ i, IsCompact (C i) ∧ Convex ℝ (C i)) : IsPolyconvex (⋃ i, C i) := by
-  have := Fintype.ofFinite ι
-  simpa using isPolyconvex_biUnion (s := Finset.univ) fun i _ ↦ hC i
-
-/-- A set is polyconvex if and only if it is the union of finitely many compact convex sets
-`C 0, …, C (m - 1)`. -/
-theorem isPolyconvex_iff_exists_fin {K : Set E} :
-    IsPolyconvex K ↔ ∃ (m : ℕ) (C : Fin m → Set E),
-      (∀ i, IsCompact (C i) ∧ Convex ℝ (C i)) ∧ ⋃ i, C i = K := by
-  constructor
-  · rintro ⟨S, hS, rfl⟩
-    refine ⟨#S, fun i ↦ S.equivFin.symm i, fun i ↦ hS _ (S.equivFin.symm i).property, ?_⟩
-    rw [S.equivFin.symm.surjective.iUnion_comp (fun C : S ↦ (C : Set E))]
-    ext x
-    simp
-  · rintro ⟨m, C, hC, rfl⟩
-    exact isPolyconvex_iUnion hC
-
 /-- A compact convex set is polyconvex. -/
 theorem _root_.IsCompact.isPolyconvex {K : Set E} (hK : IsCompact K) (hKc : Convex ℝ K) :
     IsPolyconvex K :=
@@ -329,6 +305,37 @@ theorem IsPolyconvex.union {K M : Set E} (hK : IsPolyconvex K) (hM : IsPolyconve
   rcases Finset.mem_union.1 hC with hC | hC
   exacts [hS C hC, hT C hC]
 
+/-- The convex ring is closed under finite unions. -/
+theorem isPolyconvex_biUnion {s : Finset ι} {C : ι → Set E}
+    (hC : ∀ i ∈ s, IsPolyconvex (C i)) : IsPolyconvex (⋃ i ∈ s, C i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s _ ih =>
+    rw [Finset.set_biUnion_insert]
+    exact (hC a (Finset.mem_insert_self a s)).union
+      (ih fun i hi ↦ hC i (Finset.mem_insert_of_mem hi))
+
+/-- The union of a family of polyconvex sets indexed by a finite type is polyconvex. -/
+theorem isPolyconvex_iUnion [Finite ι] {C : ι → Set E} (hC : ∀ i, IsPolyconvex (C i)) :
+    IsPolyconvex (⋃ i, C i) := by
+  have := Fintype.ofFinite ι
+  simpa using isPolyconvex_biUnion (s := Finset.univ) fun i _ ↦ hC i
+
+/-- A set is polyconvex if and only if it is the union of finitely many compact convex sets
+`C 0, …, C (m - 1)`. -/
+theorem isPolyconvex_iff_exists_fin {K : Set E} :
+    IsPolyconvex K ↔ ∃ (m : ℕ) (C : Fin m → Set E),
+      (∀ i, IsCompact (C i) ∧ Convex ℝ (C i)) ∧ ⋃ i, C i = K := by
+  constructor
+  · rintro ⟨S, hS, rfl⟩
+    refine ⟨#S, fun i ↦ S.equivFin.symm i, fun i ↦ hS _ (S.equivFin.symm i).property, ?_⟩
+    rw [S.equivFin.symm.surjective.iUnion_comp (fun C : S ↦ (C : Set E))]
+    ext x
+    simp
+  · rintro ⟨m, C, hC, rfl⟩
+    exact isPolyconvex_iUnion fun i ↦ (hC i).1.isPolyconvex (hC i).2
+
 private theorem sUnion_coe {α : Type*} (S : Finset (Set α)) :
     ⋃₀ (S : Set (Set α)) = ⋃ K ∈ S, id K := by
   simp [Set.sUnion_eq_biUnion]
@@ -346,21 +353,40 @@ theorem IsPolyconvex.inter [T2Space E] {K M : Set E} (hK : IsPolyconvex K)
   rw [sUnion_coe, sUnion_coe, ← Finset.set_biUnion_product_inter S T id id]
   refine isPolyconvex_biUnion fun p hp ↦ ?_
   obtain ⟨hp₁, hp₂⟩ := Finset.mem_product.1 hp
-  exact ⟨(hS _ hp₁).1.inter (hT _ hp₂).1, (hS _ hp₁).2.inter (hT _ hp₂).2⟩
+  exact ((hS _ hp₁).1.inter (hT _ hp₂).1).isPolyconvex ((hS _ hp₁).2.inter (hT _ hp₂).2)
+
+/-- In a Hausdorff space the convex ring is closed under nonempty finite intersections. -/
+theorem isPolyconvex_biInter [T2Space E] {s : Finset ι} {C : ι → Set E} (hs : s.Nonempty)
+    (hC : ∀ i ∈ s, IsPolyconvex (C i)) : IsPolyconvex (⋂ i ∈ s, C i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact absurd hs Finset.not_nonempty_empty
+  | insert a s _ ih =>
+    rw [Finset.set_biInter_insert]
+    rcases s.eq_empty_or_nonempty with rfl | hs'
+    · simpa using hC a (Finset.mem_singleton_self a)
+    · exact (hC a (Finset.mem_insert_self a s)).inter
+        (ih hs' fun i hi ↦ hC i (Finset.mem_insert_of_mem hi))
+
+/-- Every intersection `⋂_{i ∈ t} C i` occurring in the inclusion–exclusion sum over a family of
+compact convex sets is compact and convex. -/
+private theorem isCompact_convex_biInter_of_mem [T2Space E] {s t : Finset ι} {C : ι → Set E}
+    (hC : ∀ i ∈ s, IsCompact (C i) ∧ Convex ℝ (C i)) (ht : t ∈ {t ∈ s.powerset | t.Nonempty}) :
+    IsCompact (⋂ i ∈ t, C i) ∧ Convex ℝ (⋂ i ∈ t, C i) := by
+  obtain ⟨hts, htne⟩ := Finset.mem_filter.1 ht
+  have hCt (i : ι) (hi : i ∈ t) := hC i (Finset.mem_powerset.1 hts hi)
+  rw [← Finset.set_biInter_coe]
+  exact ⟨isCompact_biInter (Finset.coe_nonempty.2 htne) fun i hi ↦ (hCt i hi).1,
+    convex_iInter₂ fun i hi ↦ (hCt i hi).2⟩
 
 /-- Two functionals that agree on compact convex sets have the same inclusion–exclusion sums over
 finite families of compact convex sets. -/
-private theorem inclusionExclusion_congr_of_eq_on_convex [T2Space E] {φ ψ : Set E → ℝ}
+theorem inclusionExclusion_congr_of_eq_on_convex [T2Space E] {φ ψ : Set E → ℝ}
     (hψφ : ∀ K, IsCompact K → Convex ℝ K → ψ K = φ K) {s : Finset ι} {C : ι → Set E}
     (hC : ∀ i ∈ s, IsCompact (C i) ∧ Convex ℝ (C i)) :
     inclusionExclusion ψ s C = inclusionExclusion φ s C := by
   refine Finset.sum_congr rfl fun t ht ↦ ?_
-  obtain ⟨hts, htne⟩ := Finset.mem_filter.1 ht
-  have hCt : IsCompact (⋂ i ∈ t, C i) ∧ Convex ℝ (⋂ i ∈ t, C i) := by
-    have hCt' (i : ι) (hi : i ∈ t) := hC i (Finset.mem_powerset.1 hts hi)
-    rw [← Finset.set_biInter_coe]
-    exact ⟨isCompact_biInter (Finset.coe_nonempty.2 htne) fun i hi ↦ (hCt' i hi).1,
-      convex_iInter₂ fun i hi ↦ (hCt' i hi).2⟩
+  have hCt := isCompact_convex_biInter_of_mem hC ht
   rw [hψφ _ hCt.1 hCt.2]
 
 namespace HasInclusionExclusion
@@ -396,6 +422,16 @@ theorem isConvexValuation (hφ : HasInclusionExclusion φ) : IsConvexValuation �
   rw [h, Set.inter_comm M K]
   ring
 
+/-- In a Hausdorff space the inclusion–exclusion principle only depends on the values of a
+functional on compact convex sets. -/
+theorem congr [T2Space E] (hφ : HasInclusionExclusion φ) {ψ : Set E → ℝ}
+    (hψφ : ∀ K, IsCompact K → Convex ℝ K → ψ K = φ K) : HasInclusionExclusion ψ := by
+  intro S hS hconv
+  have hcomp : IsCompact (⋃₀ (S : Set (Set E))) :=
+    S.finite_toSet.isCompact_sUnion fun C hC ↦ (hS C hC).1
+  rw [hψφ _ hcomp hconv, hφ S hS hconv]
+  exact (inclusionExclusion_congr_of_eq_on_convex (C := id) hψφ hS).symm
+
 variable [T2Space E]
 
 /-- If `φ` satisfies the inclusion–exclusion principle and the union of `(C i)_{i ∈ s}` is
@@ -409,12 +445,8 @@ private theorem evalMob_ieMob_mul (hφ : HasInclusionExclusion φ) {s : Finset �
     evalMob φ (ieMob s C * ieMob u D) = inclusionExclusion φ s C := by
   rw [ieMob_eq_sum, Finset.sum_mul, map_sum, inclusionExclusion]
   refine Finset.sum_congr rfl fun t ht ↦ ?_
+  have hCt := isCompact_convex_biInter_of_mem hC ht
   obtain ⟨hts, htne⟩ := Finset.mem_filter.1 ht
-  have hCt : IsCompact (⋂ i ∈ t, C i) ∧ Convex ℝ (⋂ i ∈ t, C i) := by
-    have hCt' (i : ι) (hi : i ∈ t) := hC i (Finset.mem_powerset.1 hts hi)
-    rw [← Finset.set_biInter_coe]
-    exact ⟨isCompact_biInter (Finset.coe_nonempty.2 htne) fun i hi ↦ (hCt' i hi).1,
-      convex_iInter₂ fun i hi ↦ (hCt' i hi).2⟩
   have hU : ⋃ j ∈ u, D j ∩ ⋂ i ∈ t, C i = ⋂ i ∈ t, C i := by
     rw [← Set.iUnion₂_inter, Set.inter_eq_right]
     obtain ⟨i₀, hi₀⟩ := htne
@@ -454,6 +486,17 @@ theorem convexRingExtension_of_not_isPolyconvex (φ : Set E → ℝ) {K : Set E}
     (hK : ¬IsPolyconvex K) : convexRingExtension φ K = 0 := by
   simp [convexRingExtension, hK]
 
+/-- In a Hausdorff space the extension of a functional to the convex ring only depends on its
+values on compact convex sets. -/
+theorem convexRingExtension_congr [T2Space E] {φ ψ : Set E → ℝ}
+    (hψφ : ∀ K, IsCompact K → Convex ℝ K → ψ K = φ K) :
+    convexRingExtension ψ = convexRingExtension φ := by
+  ext K
+  by_cases hK : IsPolyconvex K
+  · simp only [convexRingExtension, hK, ↓reduceDIte]
+    exact inclusionExclusion_congr_of_eq_on_convex hψφ hK.choose_spec.1
+  · simp [convexRingExtension, hK]
+
 namespace HasInclusionExclusion
 
 variable [T2Space E] {φ : Set E → ℝ}
@@ -463,7 +506,7 @@ inclusion–exclusion sum over every representation of a polyconvex set. -/
 theorem convexRingExtension_biUnion (hφ : HasInclusionExclusion φ) {s : Finset ι}
     {C : ι → Set E} (hC : ∀ i ∈ s, IsCompact (C i) ∧ Convex ℝ (C i)) :
     convexRingExtension φ (⋃ i ∈ s, C i) = inclusionExclusion φ s C := by
-  have hK := isPolyconvex_biUnion hC
+  have hK := isPolyconvex_biUnion fun i hi ↦ (hC i hi).1.isPolyconvex (hC i hi).2
   simp only [convexRingExtension, hK, ↓reduceDIte]
   obtain ⟨hS, hSK⟩ := hK.choose_spec
   exact hφ.inclusionExclusion_eq_of_biUnion_eq hS hC ((sUnion_coe _).symm.trans hSK)
@@ -529,7 +572,8 @@ theorem apply_biUnion_eq_inclusionExclusion [T2Space E] {ψ : Set E → ℝ} (h�
     have hCa := hC a (Finset.mem_insert_self a s)
     have hinter : C a ∩ ⋃ i ∈ s, C i = ⋃ i ∈ s, (C i ∩ C a) := by
       rw [Set.inter_comm, Set.iUnion₂_inter]
-    have h := hψ _ _ (hCa.1.isPolyconvex hCa.2) (isPolyconvex_biUnion hCs)
+    have h := hψ _ _ (hCa.1.isPolyconvex hCa.2)
+      (isPolyconvex_biUnion fun i hi ↦ (hCs i hi).1.isPolyconvex (hCs i hi).2)
     rw [hinter, ih fun i hi ↦ ⟨(hCs i hi).1.inter hCa.1, (hCs i hi).2.inter hCa.2⟩,
       ih hCs] at h
     rw [Finset.set_biUnion_insert, inclusionExclusion_insert]
