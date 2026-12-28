@@ -52,6 +52,8 @@ includes the infinitesimal part of the subgroup in residue characteristic dividi
   order `N` is canonically a closed subgroup of `E[N]`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsCyclicSubgroup.comap`: cyclic subgroups are
   stable under base change.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsCyclicSubgroup.pos`: the order of a cyclic
+  subgroup is positive, over a nonempty base.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isCyclicSubgroup_one_iff`: the zero section is the
   unique cyclic subgroup of order one.
 
@@ -118,6 +120,16 @@ theorem IsOfExactOrder.isCyclicSubgroup_multiplesDivisor
       ⟨inferInstance, inferInstance⟩,
     fun _ ↦ ⟨E, 𝟙 _, .id_horiz _, (Category.comp_id _).trans (Category.id_comp _).symm, P, h,
       Scheme.IdealSheafData.comap_id _⟩⟩
+
+/-- The order of a cyclic subgroup of an elliptic curve over a nonempty base is positive. -/
+theorem IsCyclicSubgroup.pos [Nonempty S] (h : E.IsCyclicSubgroup I N) : 0 < N := by
+  obtain ⟨s⟩ := ‹Nonempty S›
+  obtain ⟨_, _⟩ := h.exists_grpObj_isMonHom
+  have := h.isFinite
+  have := h.flat
+  -- the unit section is a point of the subgroup over `s`
+  exact (Scheme.Hom.one_le_finrank_map (I.subschemeι ≫ E.structureMap)
+    (η[Over.mk (I.subschemeι ≫ E.structureMap)].left s)).trans_eq (h.finrank_eq _)
 
 /-! ### Containment in the torsion subgroup -/
 

@@ -28,7 +28,7 @@ itself, and `exists_grpObj_isMonHom_iff_ker_subschemeι` passes between a closed
 closed subscheme cut out by its ideal sheaf. The compatible group structure is unique,
 and is commutative if the ambient group scheme is commutative. The resulting inclusion
 can be used with `ClosedSubgroupScheme.mk`. A subgroup scheme is stable under translation by its
-own points (`ker_comap_leftTranslation_le`).
+own points (`ker_comap_leftTranslation`).
 
 The criterion applies to arbitrary closed subschemes, in particular to the finite locally
 free divisors used to define Drinfeld structures. No Cartier, flatness, finiteness, or
@@ -179,13 +179,26 @@ theorem isCommMonObj_grpObjOfClosedImmersion [IsCommMonObj G]
 
 /-- **A subgroup scheme is stable under translation by its points.** Let `i : H ⟶ G` be a
 homomorphism of group schemes over `S` and `x` an `S`-point of `H`. Then left translation by
-`x ≫ i` on `G` carries the closed subscheme cut out by the ideal sheaf of `i` into itself: the
-inverse image of that ideal sheaf under the translation is contained in it. -/
-theorem ker_comap_leftTranslation_le [GrpObj H] (i : H ⟶ G) [IsMonHom i]
-    (x : 𝟙_ (Over S) ⟶ H) : i.left.ker.comap (leftTranslation (x ≫ i)).hom.left ≤ i.left.ker := by
-  rw [← Scheme.IdealSheafData.le_map_iff_comap_le, Scheme.IdealSheafData.map_ker,
-    ← Over.comp_left, ← leftTranslation_hom_comp, Over.comp_left]
-  exact Scheme.Hom.le_ker_comp _ _
+`x ≫ i` on `G` pulls the ideal sheaf of `i` back to itself. -/
+theorem ker_comap_leftTranslation [GrpObj H] (i : H ⟶ G) [IsMonHom i] (x : 𝟙_ (Over S) ⟶ H) :
+    i.left.ker.comap (leftTranslation (x ≫ i)).hom.left = i.left.ker := by
+  have hle (y : 𝟙_ (Over S) ⟶ H) :
+      i.left.ker.comap (leftTranslation (y ≫ i)).hom.left ≤ i.left.ker := by
+    rw [← Scheme.IdealSheafData.le_map_iff_comap_le, Scheme.IdealSheafData.map_ker,
+      ← Over.comp_left, ← leftTranslation_hom_comp, Over.comp_left]
+    exact Scheme.Hom.le_ker_comp _ _
+  refine le_antisymm (hle x) ?_
+  -- translation by the inverse of `x` also carries the subgroup scheme into itself
+  have h := hle x⁻¹
+  rw [GrpObj.inv_comp, ← leftTranslation_inv] at h
+  calc i.left.ker
+      = i.left.ker.comap ((leftTranslation (x ≫ i)).hom ≫ (leftTranslation (x ≫ i)).inv).left := by
+        rw [Iso.hom_inv_id, Over.id_left, Scheme.IdealSheafData.comap_id]
+    _ = (i.left.ker.comap (leftTranslation (x ≫ i)).inv.left).comap
+          (leftTranslation (x ≫ i)).hom.left := by
+        rw [Over.comp_left, Scheme.IdealSheafData.comap_comp]
+    _ ≤ i.left.ker.comap (leftTranslation (x ≫ i)).hom.left :=
+        Scheme.IdealSheafData.comap_mono _ h
 
 end TauCeti.GroupScheme
 
