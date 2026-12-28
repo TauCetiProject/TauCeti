@@ -152,14 +152,8 @@ theorem exists_isFramedTube [T2Space X] [SecondCountableTopology X] [I'.Boundary
     rwa [φ.source_eq, hb, preimage_univ, contMDiffOn_univ] at this
   have hs' : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞
       φ.toOpenPartialHomeomorph.symm := by
-    have ht (p) : p ∈ φ.target := by simp [φ.target_eq, hb]
-    intro p
-    rw [← contMDiffWithinAt_univ, Trivialization.contMDiffWithinAt_iff_of_mem_maximalAtlas hφ
-      (φ.map_target (ht p))]
-    exact ⟨contMDiffWithinAt_fst.congr (fun q _ ↦ φ.proj_symm_apply (ht q))
-        (φ.proj_symm_apply (ht p)),
-      contMDiffWithinAt_snd.congr (fun q _ ↦ congrArg Prod.snd (φ.apply_symm_apply (ht q)))
-        (congrArg Prod.snd (φ.apply_symm_apply (ht p)))⟩
+    have := Trivialization.contMDiffOn_symm_of_mem_maximalAtlas hφ
+    rwa [φ.target_eq, hb, univ_prod_univ, contMDiffOn_univ] at this
   obtain ⟨τ, h1, h2, -, h3⟩ := T.toSmoothEmbedding.exists_isFramedTube_tubeNormalMap_eq
     _ _ φ hb hs hs'
     isOpen_univ (subset_univ _)

@@ -263,10 +263,8 @@ theorem exists_torusCoeff_eq_of_range_eq (T T' : NormallyFramedTorus J hW)
   obtain ⟨φ, hcomp, hφh⟩ := T.exists_diffeomorph_comp_eq T' h
   obtain ⟨a, ha, hΛ, b, hb⟩ := exists_eq_add_torusDilation_of_injective hφh φ.injective
   -- The frame of `T`, pulled back along `φ`.
-  let hJ := fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (n := ∞) (by simp)
-    (T.isPseudoholomorphic.isPseudoholomorphicAt x)
-  let hJ' := fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (n := ∞) (by simp)
-    (T'.isPseudoholomorphic.isPseudoholomorphicAt x)
+  let hJ := T.mapsTo_tangentRange
+  let hJ' := T'.mapsTo_tangentRange
   obtain ⟨e', he's, hrel⟩ := SmoothEmbedding.exists_contMDiff_normalMap_fiberEquiv_eq (P := ℂ)
     (by simp) φ hcomp (by simp [hW]) hJ hJ' T.contMDiff_frame
   have he' (y) : e' y ≠ 0 := fun h₀ ↦ T.frame_ne_zero (φ y) <| by
