@@ -10,6 +10,7 @@ public import TauCeti.Analysis.ODE.LinearMultistep.BDF
 public import TauCeti.Analysis.ODE.LinearMultistep.GStability
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -51,6 +52,11 @@ open TauCeti TauCeti.LinearMultistepMethod Matrix
 
 /-- The trapezoidal rule `y (n + 1) - y n = h (f n + f (n + 1)) / 2`. -/
 noncomputable def trapezoid : LinearMultistepMethod 1 := ⟨![-1, 1], ![1 / 2, 1 / 2]⟩
+
+/-- The trapezoidal rule satisfies the order conditions up to `2`. -/
+theorem trapezoid_orderConditions_two : trapezoid.OrderConditions 2 := by
+  refine trapezoid.orderConditions_iff.2 fun q hq ↦ ?_
+  interval_cases q <;> norm_num [trapezoid, Fin.sum_univ_succ]
 
 /-- The trapezoidal rule is G-stable with `G = (1)`. -/
 theorem trapezoid_isGStableWith_one : trapezoid.IsGStableWith 1 := by

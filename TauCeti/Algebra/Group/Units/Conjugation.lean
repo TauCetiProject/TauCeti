@@ -122,6 +122,14 @@ theorem mem_conjStabilizer_iff_toConjAct :
   exact eq_top_iff.2 fun b _ ↦ mem_conjStabilizer_iff.2
     ⟨fun y hy ↦ (h b y hy).symm ▸ hy, fun y hy ↦ (h b⁻¹ y hy).symm ▸ hy⟩
 
+/-- If a submodule is stable under an involution, so is its stabilizer under conjugation. -/
+theorem star_mem_conjStabilizer {E : Type*} [Semiring E] [StarMul E] [Algebra R E]
+    {D : Submodule R E} (hD : ∀ x ∈ D, star x ∈ D) {g : Eˣ} (hg : g ∈ D.conjStabilizer) :
+    star g ∈ D.conjStabilizer := by
+  rw [mem_conjStabilizer_iff] at hg ⊢
+  exact ⟨fun y hy ↦ by simpa [mul_assoc] using hD _ (hg.2 _ (hD y hy)),
+    fun y hy ↦ by simpa [mul_assoc] using hD _ (hg.1 _ (hD y hy))⟩
+
 end Submodule
 
 namespace Subalgebra

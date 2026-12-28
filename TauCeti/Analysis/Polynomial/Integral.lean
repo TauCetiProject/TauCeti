@@ -133,6 +133,12 @@ theorem integral_eval_pos {p : ℝ[X]} (hp : p ≠ 0) {a b : ℝ} (hab : a < b)
   · rw [Set.uIoc_of_le hab.le]
     exact (ae_restrict_iff' measurableSet_Ioc).mpr (ae_of_all _ fun x hx => hnn x ⟨hx.1.le, hx.2⟩)
 
+/-- The square of a nonzero real polynomial has positive integral over `[a, b]` when `a < b`. -/
+theorem integral_eval_mul_self_pos {p : ℝ[X]} (hp : p ≠ 0) {a b : ℝ} (hab : a < b) :
+    0 < ∫ x in a..b, p.eval x * p.eval x := by
+  simpa only [eval_mul] using integral_eval_pos (mul_ne_zero hp hp) hab
+    (fun x _ ↦ by rw [eval_mul]; exact mul_self_nonneg _)
+
 end Polynomial
 
 namespace Lagrange

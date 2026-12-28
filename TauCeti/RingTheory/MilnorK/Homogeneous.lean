@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import TauCeti.LinearAlgebra.TensorAlgebra.ToTensorPower
 public import TauCeti.RingTheory.MilnorK.Basic
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Data.List.OfFn
 
 /-!
 # Homogeneity of the Steinberg ideal
@@ -53,6 +54,7 @@ K-groups of an algebraically closed field are uniquely divisible in degrees at l
   `TauCeti.MilnorK.gMul_mem_steinbergRelations_right`: `T_i R_j + R_i T_j ⊆ R_{i + j}`.
 * `TauCeti.MilnorK.steinbergRelations_eq_bot`: `R_0 = R_1 = 0`.
 * `TauCeti.MilnorK.range_ofTensorPower`: the image of `T_n` is `K_nᴹ(R)`.
+* `TauCeti.MilnorK.symbol_ofFn_update_mul`: symbols of tuples are additive in every entry.
 * `TauCeti.MilnorK.degreeLift_symbol`, `TauCeti.MilnorK.degree_linearMap_ext`: the value of
   `degreeLift` on symbols, and uniqueness of maps out of `K_nᴹ(R)` agreeing on symbols.
 * `TauCeti.MilnorK.isInternal_degree`: `K_*ᴹ(R)` is the internal direct sum of the `K_nᴹ(R)`.
@@ -369,6 +371,12 @@ theorem degreeEquiv_symm_symbol {n : ℕ} (f : Fin n → Rˣ) :
   rw [LinearEquiv.symm_apply_eq]
   ext
   simp
+
+/-- Milnor symbols of tuples are additive in every entry. -/
+theorem symbol_ofFn_update_mul {n : ℕ} (f : Fin n → Rˣ) (i : Fin n) (a b : Rˣ) :
+    symbol (List.ofFn (Function.update f i (a * b))) =
+      symbol (List.ofFn (Function.update f i a)) + symbol (List.ofFn (Function.update f i b)) := by
+  simp only [List.ofFn_update, symbol_append_cons_mul]
 
 /-- A symbol `{f₀, …, f_{n-1}}` with two neighbouring entries adding up to one vanishes. -/
 theorem symbol_ofFn_eq_zero_of_add_eq_one {n : ℕ} (f : Fin n → Rˣ) (i : ℕ) (hi : i + 1 < n)

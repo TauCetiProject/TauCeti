@@ -540,8 +540,9 @@ theorem ZpExtension.lift_layer_eq_adjoin_pow_eq_one (E : ZpExtension p K (cyclot
     have hfix := E.mem_layer_iff.mp hζM (σ ^ p ^ m)
       (E.mem_layerSubgroup_iff.mp (E.mem_layerSubgroup_iff_exists_pow_eq.mpr ⟨σ, rfl⟩))
     rw [hζ.apply_eq_self_iff_cyclotomicTowerCharacter_mem_unitsPrincipal, map_pow] at hfix
-    exact pow_pow_notMem_unitsPrincipal hd hd₂ (cyclotomicTowerCharacter_mem_unitsPrincipal hmu σ)
-      hσ m (unitsPrincipal_antitone p (by omega) hfix)
+    exact pow_pow_notMem_unitsPrincipal (fun h ↦ unitsPrincipal_antitone p (hd₂ h)
+      (cyclotomicTowerCharacter_mem_unitsPrincipal hmu σ)) hσ m
+      (unitsPrincipal_antitone p (by omega) hfix)
   rw [← hm, lift_restrict]
 
 /-! ### The layers of the cyclotomic `ℤ_p`-extension and the cyclotomic levels -/

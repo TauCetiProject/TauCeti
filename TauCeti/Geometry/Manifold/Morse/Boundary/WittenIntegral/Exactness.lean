@@ -68,25 +68,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {f : C^∞⟮𝓘(ℝ, E), M; ℝ⟯} {hX : IsAdaptedPseudoGradient (⇑f) X} {𝔬 : MorseOrientation (⇑f) X}
   {hf : IsMorse 𝓘(ℝ, E) f}
 
-/-- **Sums over the two trajectories leaving a critical point of index `1`.** If the trajectories
-from `p` cross the middle levels at the two points `w i`, ending at `b i`, then a sum over the
-critical points `q` of index `0` and the trajectories from `p` to `q` has these two terms. -/
-private theorem finsum_finsum_mem_morseTrajectorySlice (hf : IsMorse 𝓘(ℝ, E) f)
-    {p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1}} {w : Fin 2 → M}
-    {b : Fin 2 → {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0}}
-    (hw : Function.Injective w)
-    (hslice : ∀ q, hX.morseTrajectorySlice p.val.val q.val.val = w '' {i | b i = q})
-    (F : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0} → M → ℝ) :
-    ∑ᶠ q, ∑ᶠ y ∈ hX.morseTrajectorySlice p.val.val q.val.val, F q y = ∑ i, F (b i) (w i) := by
-  classical
-  have := hf.finite_criticalPoints.to_subtype
-  have := Fintype.ofFinite {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0}
-  rw [finsum_eq_sum_of_fintype, ← Finset.sum_fiberwise Finset.univ b]
-  refine Finset.sum_congr rfl fun q _ ↦ ?_
-  rw [hslice, finsum_mem_image hw.injOn, finsum_mem_eq_finite_toFinset_sum _ (toFinite _)]
-  refine Finset.sum_congr (by ext; simp) fun i hi ↦ ?_
-  rw [(Finset.mem_filter.1 hi).2]
-
 /-- A Morse coboundary at a critical point `p` of index `1`, as a sum over the trajectories leaving
 `p`: the value `η_q a(q)` at the end `q` of each trajectory, weighted by its sign. -/
 private theorem apply_signedMorseBoundaryAt_single_eq_finsum (h : hX.IsMorseSmale)
