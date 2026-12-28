@@ -24,8 +24,8 @@ Let `(V, ω)` be a finite-dimensional symplectic vector space, let `(J, K_s, K_t
 the cylinder, meant to interpolate between the data of two Hamiltonians `H₋` and `H₊` (the
 definition does not require this), and let `B` be a subset of `V`. The matrix
 `TauCeti.SymplecticForm.continuationMatrix` has its rows indexed by the one-periodic orbits of
-`H₋` in `B` and its columns by those of `H₊`. Its entry at `(x₋, x₊)` is the number modulo two of
-the Floer cylinders from `x₋` to `x₊` with values in `B`
+`H₋` in `B` (`TauCeti.SymplecticForm.periodicOrbitsIn`) and its columns by those of `H₊`. Its entry
+at `(x₋, x₊)` is the number modulo two of the Floer cylinders from `x₋` to `x₊` with values in `B`
 (`TauCeti.SymplecticForm.connectingCylinderSet`) if the two orbits have the same Conley–Zehnder
 index, and zero otherwise. A row vector `f` of coefficients of the orbits of `H₋` is mapped to the
 row vector `f ᵥ* M`. This is the continuation map on the generators of the mod-two Floer complexes.
@@ -64,8 +64,10 @@ on action at most `c` are sent to vectors supported on action at most `c + ∫ b
 
 Only cylinders with values in `B` are counted, so the matrix is meant for a compact set `B` that
 satisfies an a priori bound: every finite-energy cylinder between orbits in `B` has its values in
-`B`. The results here do not assume the bound. That the matrix commutes with the Floer
-differentials, for which the bound is needed, is not proved here.
+`B`. The results here do not assume the bound. The matrix commutes with the Floer differentials
+exactly when certain numbers of once-broken cylinders are even
+(`floerMatrix_mul_continuationMatrix_eq_iff`, in the namespace `TauCeti.SymplecticForm`). Their
+evenness, for which the bound is needed, is not proved.
 
 ## References
 
@@ -101,17 +103,10 @@ hypotheses of `finite_connectingCylinderSet_of_orbitConleyZehnderIndex_eq` the s
 noncomputable def continuationMatrix (ω : SymplecticForm V)
     (J : ℝ × ℝ → V → AlmostComplexStructure V) (Ks Kt : ℝ × ℝ → V → ℝ) {Hm Hp : ℝ → V → ℝ}
     (hHm : ContDiff ℝ 2 (uncurry Hm)) (hHp : ContDiff ℝ 2 (uncurry Hp)) (B : Set V) :
-    Matrix
-      {x : ℝ → V | Periodic x 1 ∧
-        (∀ t, HasDerivAt x (ω.hamiltonianVectorField (Hm t) (x t)) t) ∧ ∀ t, x t ∈ B}
-      {x : ℝ → V | Periodic x 1 ∧
-        (∀ t, HasDerivAt x (ω.hamiltonianVectorField (Hp t) (x t)) t) ∧ ∀ t, x t ∈ B}
-      (ZMod 2) :=
+    Matrix (ω.periodicOrbitsIn Hm B) (ω.periodicOrbitsIn Hp B) (ZMod 2) :=
   Matrix.of fun x y ↦
-    if ω.orbitConleyZehnderIndex hHm
-        (continuous_iff_continuousAt.2 fun t ↦ (x.property.2.1 t).continuousAt) =
-      ω.orbitConleyZehnderIndex hHp
-        (continuous_iff_continuousAt.2 fun t ↦ (y.property.2.1 t).continuousAt)
+    if ω.orbitConleyZehnderIndex hHm (periodicOrbitsIn.continuous x) =
+      ω.orbitConleyZehnderIndex hHp (periodicOrbitsIn.continuous y)
     then (Nat.card (ω.connectingCylinderSet J Ks Kt B x y) : ZMod 2) else 0
 
 variable {ω : SymplecticForm V} {J : ℝ × ℝ → V → AlmostComplexStructure V}
@@ -121,10 +116,8 @@ variable {ω : SymplecticForm V} {J : ℝ × ℝ → V → AlmostComplexStructur
 /-- Between orbits of the same Conley–Zehnder index, the continuation matrix counts the Floer
 cylinders modulo two. -/
 theorem continuationMatrix_apply_of_eq {x y}
-    (h : ω.orbitConleyZehnderIndex hHm
-        (continuous_iff_continuousAt.2 fun t ↦ (x.property.2.1 t).continuousAt) =
-      ω.orbitConleyZehnderIndex hHp
-        (continuous_iff_continuousAt.2 fun t ↦ (y.property.2.1 t).continuousAt)) :
+    (h : ω.orbitConleyZehnderIndex hHm (periodicOrbitsIn.continuous x) =
+      ω.orbitConleyZehnderIndex hHp (periodicOrbitsIn.continuous y)) :
     ω.continuationMatrix J Ks Kt hHm hHp B x y =
       Nat.card (ω.connectingCylinderSet J Ks Kt B x y) := by
   rw [continuationMatrix, Matrix.of_apply, ite_eq_left h]
@@ -132,10 +125,8 @@ theorem continuationMatrix_apply_of_eq {x y}
 /-- Between orbits of different Conley–Zehnder indices, the entry of the continuation matrix is
 zero. -/
 theorem continuationMatrix_apply_of_ne {x y}
-    (h : ω.orbitConleyZehnderIndex hHm
-        (continuous_iff_continuousAt.2 fun t ↦ (x.property.2.1 t).continuousAt) ≠
-      ω.orbitConleyZehnderIndex hHp
-        (continuous_iff_continuousAt.2 fun t ↦ (y.property.2.1 t).continuousAt)) :
+    (h : ω.orbitConleyZehnderIndex hHm (periodicOrbitsIn.continuous x) ≠
+      ω.orbitConleyZehnderIndex hHp (periodicOrbitsIn.continuous y)) :
     ω.continuationMatrix J Ks Kt hHm hHp B x y = 0 := by
   rw [continuationMatrix, Matrix.of_apply, ite_eq_right h]
 
@@ -143,10 +134,8 @@ theorem continuationMatrix_apply_of_ne {x y}
 orbits of the same Conley–Zehnder index. -/
 theorem orbitConleyZehnderIndex_eq_of_continuationMatrix_ne_zero {x y}
     (h : ω.continuationMatrix J Ks Kt hHm hHp B x y ≠ 0) :
-    ω.orbitConleyZehnderIndex hHm
-        (continuous_iff_continuousAt.2 fun t ↦ (x.property.2.1 t).continuousAt) =
-      ω.orbitConleyZehnderIndex hHp
-        (continuous_iff_continuousAt.2 fun t ↦ (y.property.2.1 t).continuousAt) := by
+    ω.orbitConleyZehnderIndex hHm (periodicOrbitsIn.continuous x) =
+      ω.orbitConleyZehnderIndex hHp (periodicOrbitsIn.continuous y) := by
   by_contra hne
   exact h (continuationMatrix_apply_of_ne hne)
 
@@ -193,18 +182,15 @@ theorem hamiltonianAction_le_add_integral_of_continuationMatrix_ne_zero {x y}
       ω.hamiltonianAction Hp y + ∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, b z := by
   obtain ⟨u, hu⟩ := nonempty_connectingCylinderSet_of_continuationMatrix_ne_zero h
   exact hamiltonianAction_le_add_integral_of_mem_connectingCylinderSet hcyl hH hJ hHper hB hJt
-    x.property.2.1 y.property.2.1 hb hHb hu
+    (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.hasDerivAt y) hb hHb hu
 
 /-- **The continuation map shifts the action filtration by at most `∫ b`.** Under the hypotheses of
 `TauCeti.SymplecticForm.hamiltonianAction_le_add_integral_of_continuationMatrix_ne_zero`, if the
 coefficients `f` are supported on the orbits of `H₋` of action at least `a`, then their image under
 the continuation map is supported on the orbits of `H₊` of action at least `a - ∫ b`. -/
 theorem sub_integral_le_hamiltonianAction_of_vecMul_continuationMatrix_ne_zero
-    [Fintype {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (Hm t) (x t)) t) ∧ ∀ t, x t ∈ B}]
-    {f : {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (Hm t) (x t)) t) ∧ ∀ t, x t ∈ B} → ZMod 2}
-    {a : ℝ} (hf : ∀ x, f x ≠ 0 → a ≤ ω.hamiltonianAction Hm x) {y}
+    [Fintype (ω.periodicOrbitsIn Hm B)] {f : ω.periodicOrbitsIn Hm B → ZMod 2} {a : ℝ}
+    (hf : ∀ x, f x ≠ 0 → a ≤ ω.hamiltonianAction Hm x) {y}
     (hy : (f ᵥ* ω.continuationMatrix J (fun _ _ ↦ 0) H hHm hHp B) y ≠ 0) :
     a - ∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, b z ≤ ω.hamiltonianAction Hp y := by
   rw [Matrix.vecMul, dotProduct] at hy
@@ -322,8 +308,7 @@ theorem finite_connectingCylinderSet_of_orbitConleyZehnderIndex_eq
 section Constant
 
 variable {J : ℝ → F → AlmostComplexStructure F} {H : ℝ → F → ℝ}
-  [DecidableEq {x : ℝ → F | Periodic x 1 ∧
-    (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ B}]
+  [DecidableEq (ω.periodicOrbitsIn H B)]
   (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
   (hHper : Periodic H 1)
   (hJ : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
@@ -346,19 +331,17 @@ not depend on `s`, is the identity matrix. -/
 theorem continuationMatrix_comp_snd_eq_one {hH₀ hH₁ : ContDiff ℝ 2 (uncurry H)} :
     ω.continuationMatrix (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) hH₀ hH₁ B = 1 := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  have hndw (w : ω.periodicOrbitsIn H B) := hnd _ (periodicOrbitsIn.periodic w)
+    (periodicOrbitsIn.hasDerivAt w) (periodicOrbitsIn.apply_mem w)
   -- A trajectory between orbits of the same index is stationary, since others raise the index.
-  have hstat {x y : {x : ℝ → F | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ B}}
-      (hxy : ω.orbitConleyZehnderIndex hH₀
-          (continuous_iff_continuousAt.2 fun t ↦ (x.property.2.1 t).continuousAt) =
-        ω.orbitConleyZehnderIndex hH₁
-          (continuous_iff_continuousAt.2 fun t ↦ (y.property.2.1 t).continuousAt)) {u : ℝ × ℝ → F}
+  have hstat {x y : ω.periodicOrbitsIn H B}
+      (hxy : ω.orbitConleyZehnderIndex hH₀ (periodicOrbitsIn.continuous x) =
+        ω.orbitConleyZehnderIndex hH₁ (periodicOrbitsIn.continuous y)) {u : ℝ × ℝ → F}
       (hu : ω.IsConnectingTrajectory H J B x y u) (s t : ℝ) : u (s, t) = u (0, t) := by
     by_contra hne
     exact (lt_add_one _).not_ge ((hu.orbitConleyZehnderIndex_add_one_le ⟨s, t, hne⟩ hω
-      (hH.of_le (hle (n := 3))) hHper (hJ.of_le (hle (n := 2))) hJper hB hJc hL x.property.2.1
-      (hnd _ x.property.1 x.property.2.1 x.property.2.2) y.property.2.1
-      (hnd _ y.property.1 y.property.2.1 y.property.2.2)
+      (hH.of_le (hle (n := 3))) hHper (hJ.of_le (hle (n := 2))) hJper hB hJc hL
+      (periodicOrbitsIn.hasDerivAt x) (hndw x) (periodicOrbitsIn.hasDerivAt y) (hndw y)
       (hreg _ _ u hu ⟨s, t, hne⟩)).trans_eq hxy.symm)
   ext x y
   by_cases hxy : x = y
@@ -367,7 +350,8 @@ theorem continuationMatrix_comp_snd_eq_one {hH₀ hH₁ : ContDiff ℝ 2 (uncurr
     have hset : ω.connectingCylinderSet (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) B x x =
         {fun z ↦ (x : ℝ → F) z.2} := by
       refine eq_singleton_iff_unique_mem.2 ⟨mem_connectingCylinderSet_comp_snd_iff.2
-        (isConnectingTrajectory_comp_snd hH J x.property.1 x.property.2.1 x.property.2.2),
+        (isConnectingTrajectory_comp_snd hH J (periodicOrbitsIn.periodic x)
+          (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.apply_mem x)),
         fun u hu ↦ ?_⟩
       rw [mem_connectingCylinderSet_comp_snd_iff] at hu
       refine funext fun ⟨s, t⟩ ↦ (hstat rfl hu s t).trans (tendsto_nhds_unique ?_
