@@ -82,27 +82,6 @@ theorem inertia_le_ker_sign : inertia k ≤ (sign k).ker := fun g hg ↦ by
   simp only [MonoidHom.mem_ker, MonoidHom.coe_snd] at hg
   simp [sign, hg]
 
-/-- The unipotent matrix `(1 t; 0 1)` fixes the first basis vector and moves every vector by a
-multiple of it. -/
-private theorem unipotent_apply_sub_mem (t : Multiplicative k) (x : Fin 2 → k) :
-    unipotent k t x - x ∈ k ∙ Pi.single 0 1 := by
-  refine Submodule.mem_span_singleton.mpr ⟨t.toAdd * x 1, ?_⟩
-  ext i
-  fin_cases i <;> simp [dotProduct, Fin.sum_univ_two]
-
-/-- The unipotent matrix `(1 t; 0 1)` fixes the first basis vector. -/
-private theorem unipotent_apply_single_zero (t : Multiplicative k) :
-    unipotent k t (Pi.single 0 1) = Pi.single 0 1 := by
-  ext i
-  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-
-/-- The unipotent matrix `(1 1; 0 1)` is not the identity. -/
-private theorem unipotent_ofAdd_one_ne_one [Nontrivial k] :
-    unipotent k (Multiplicative.ofAdd 1) ≠ 1 := by
-  intro h
-  have := congrFun (LinearMap.congr_fun h (Pi.single 1 1)) 0
-  simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two] at this
-
 /-- The element `(1, 1)` lies in the inertia subgroup of the model. -/
 private theorem ofAdd_one_one_mem_inertia :
     ((Multiplicative.ofAdd 1, 1) : Multiplicative k × ℤˣ) ∈ inertia k :=

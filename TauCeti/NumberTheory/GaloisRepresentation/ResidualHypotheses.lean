@@ -51,9 +51,11 @@ apply to any model of the Galois groups.
   cyclotomic character `ω` unramified at `ℓ` and an unramified twist `μ` that is quadratic or
   trivial, on which `I` acts nontrivially. Such an extension is nonsplit
   (`Representation.FWExplicitCondition.isEmpty_equiv_prod_ofLinearCharacter`), its inertia
-  invariants are a line, and it satisfies the auxiliary condition exactly when `μ ω ^ (1 - m)` is
-  nontrivial (`Representation.FWExplicitCondition.fwAuxiliaryCondition_top_iff`); in weight two,
-  exactly when the twist `μ` is nontrivial
+  invariants are the line of the sub-character
+  (`Representation.FWExplicitCondition.invariants_comp_subtype_eq_span`), and it satisfies the
+  auxiliary condition exactly when `μ ω ^ (1 - m)` is nontrivial
+  (`Representation.FWExplicitCondition.fwAuxiliaryCondition_top_iff`); in weight two, exactly when
+  the twist `μ` is nontrivial
   (`Representation.FWExplicitCondition.fwAuxiliaryCondition_top_iff_ne_one`). The auxiliary
   condition of a global representation on `D ⊇ I` is that of its restriction to `D`
   (`Representation.fwAuxiliaryCondition_comp_subtype_iff`).
@@ -310,8 +312,10 @@ theorem le_ker_twist_mul_zpow (h : ρ.FWExplicitCondition I ω m μ) (n : ℤ) :
     I ≤ (μ * ω ^ n).ker := fun g hg ↦ by
   simp [MonoidHom.mem_ker.mp (h.le_ker_twist hg), MonoidHom.mem_ker.mp (h.le_ker_cyclotomic hg)]
 
-/-- Under the explicit condition, the inertia invariants are the line of the sub-character. -/
-private theorem invariants_comp_subtype_eq_span (h : ρ.FWExplicitCondition I ω m μ) {v : V}
+/-- **The inertia invariants are the line of the sub-character.** Under the explicit condition of
+Fouquet–Wan, the `I`-invariants of `ρ` are the line through any nonzero vector `v` of weight
+`μ ω ^ (1 - m)`, such as the one given by `Representation.FWExplicitCondition.exists_extension`. -/
+theorem invariants_comp_subtype_eq_span (h : ρ.FWExplicitCondition I ω m μ) {v : V}
     (hv : v ≠ 0) (hv₁ : v ∈ ρ.weightSpace ((Units.coeHom k).comp (μ * ω ^ (1 - m)))) :
     invariants (ρ.comp I.subtype) = k ∙ v := by
   have : FiniteDimensional k V := Module.finite_of_finrank_eq_succ h.finrank_eq_two
@@ -330,7 +334,7 @@ private theorem invariants_comp_subtype_eq_span (h : ρ.FWExplicitCondition I ω
 
 /-- **The inertia invariants are a line.** Under the explicit condition of Fouquet–Wan, the
 `I`-invariants of `ρ` are one-dimensional: they are the line of the sub-character
-`μ ω ^ (1 - m)`. -/
+`μ ω ^ (1 - m)` (`Representation.FWExplicitCondition.invariants_comp_subtype_eq_span`). -/
 theorem finrank_invariants_comp_subtype (h : ρ.FWExplicitCondition I ω m μ) :
     finrank k (invariants (ρ.comp I.subtype)) = 1 := by
   obtain ⟨v, hv, hv₁, -⟩ := h.exists_extension
