@@ -14,14 +14,17 @@ import TauCeti.FieldTheory.IntermediateField.NormalSubfield.Basic
 
 Fontaine's integral equations can be tested after embedding a valued field into a larger
 one. The image consists exactly of solutions whose coordinates belong to the smaller field.
-In a Galois extension these are the tuples fixed by the subgroup fixing the smaller field.
+When the extension over the smaller field is Galois, these are the tuples fixed by its
+fixing subgroup.
 This argument takes place **before** reduction, avoiding descent of fixed classes through
 a valuation quotient.
 
 For a Galois-invariant valuation ring and coefficient matrix, `exactPeriodSolutionsPerm`
-records the permutation action. When the ambient solution set is finite, the smaller field
+records the permutation action. Suppose the ambient field is Galois over the field generated
+by all solution coordinates. When the ambient solution set is finite, the smaller field
 has as many solutions as the ambient field exactly when it contains the fixed field of
-the kernel of this action, or equivalently admits an embedding of that field.
+the kernel of this action. If that field is normal over the base, containment is equivalent
+to admitting an embedding of that field.
 No completeness of the smaller field or additive structure on solutions is required.
 
 ## References
@@ -31,16 +34,14 @@ No completeness of the smaller field or additive structure on solutions is requi
 
 public section
 
-namespace Valuation
-
-open IntermediateField
+open IntermediateField Valuation
 
 variable {E F : Type*} [Field E] [Field F] {Γ Δ : Type*}
   [LinearOrderedCommGroupWithZero Γ] [LinearOrderedCommGroupWithZero Δ]
   {v : Valuation E Γ} {u : Valuation F Δ} {ι : Type*} [Fintype ι]
   {p : ℕ} {w : ι → ℕ} {L : Matrix ι ι v.integer} {M : Matrix ι ι u.integer}
 
-section Map
+namespace RingHom
 
 variable (f : E →+* F) (hf : ∀ a ∈ v.integer, f a ∈ u.integer)
   (hL : ∀ s t, f (L s t) = (M s t : F))
@@ -59,23 +60,15 @@ theorem mem_exactPeriodSolutions_iff_of_map {x : ι → v.integer} {y : ι → u
 /-- Apply a field embedding coordinatewise, with the coefficient lifts matched in the
 ambient field. The embedding need only preserve integrality. -/
 def mapExactPeriodSolutions :
-    v.exactPeriodSolutions p w L ↪ u.exactPeriodSolutions p w M where
-  toFun x := ⟨fun t => ⟨f (x.val t), hf _ (x.val t).property⟩,
-    (mem_exactPeriodSolutions_iff_of_map f hL (fun _ => rfl)).1 x.property⟩
-  inj' := by
-    intro x y h
-    exact Subtype.ext (funext fun t => Subtype.ext (f.injective
-      (congrArg (fun z : u.exactPeriodSolutions p w M => (z.val t : F)) h)))
+    v.exactPeriodSolutions p w L ↪ u.exactPeriodSolutions p w M := by
+  let e : E ↪ F := ⟨f, f.injective⟩
+  let g : v.integer ↪ u.integer := e.subtypeMap (fun {a} ha => hf a ha)
+  exact g.arrowCongrRight.subtypeMap fun {_} hx =>
+    (mem_exactPeriodSolutions_iff_of_map f hL (fun _ => rfl)).1 hx
 
 @[simp]
 theorem mapExactPeriodSolutions_apply (x : v.exactPeriodSolutions p w L) (t : ι) :
     ((mapExactPeriodSolutions f hf hL x).val t : F) = f (x.val t) := (rfl)
-
-include hf hL in
-/-- The ambient finite solution count bounds the count over the source field. -/
-theorem natCard_exactPeriodSolutions_le [Finite (u.exactPeriodSolutions p w M)] :
-    Nat.card (v.exactPeriodSolutions p w L) ≤ Nat.card (u.exactPeriodSolutions p w M) :=
-  Nat.card_le_card_of_injective _ (mapExactPeriodSolutions f hf hL).injective
 
 /-- A tuple descends precisely when its coordinates do. -/
 theorem mem_range_mapExactPeriodSolutions
@@ -93,7 +86,11 @@ theorem mem_range_mapExactPeriodSolutions
     ext t
     exact (mapExactPeriodSolutions_apply _ _ _ _ t).trans (hx t)
 
-end Map
+end RingHom
+
+open RingHom
+
+namespace Valuation
 
 section Galois
 
@@ -103,17 +100,11 @@ variable {K : Type*} [Field K] [Algebra K F]
 
 /-- The Galois action on exact tuples for invariant coefficient lifts. -/
 def exactPeriodSolutionsPerm :
-    (F ≃ₐ[K] F) →* Equiv.Perm (u.exactPeriodSolutions p w M) where
-  toFun σ :=
-    -- The embedding stores the image as a subtype pair, so projecting twice reduces
-    -- the inverse and multiplication laws to the field automorphism laws.
-    { toFun := mapExactPeriodSolutions σ.toAlgHom.toRingHom (hu σ) (hM σ)
-      invFun := mapExactPeriodSolutions σ.symm.toAlgHom.toRingHom (hu σ.symm)
-        (hM σ.symm)
-      left_inv := fun x => Subtype.ext (funext fun t => Subtype.ext (σ.symm_apply_apply _))
-      right_inv := fun x => Subtype.ext (funext fun t => Subtype.ext (σ.apply_symm_apply _)) }
-  map_one' := by ext; rfl
-  map_mul' := by intros; ext; rfl
+    (F ≃ₐ[K] F) →* Equiv.Perm (u.exactPeriodSolutions p w M) :=
+  MonoidHom.toHomPerm
+    { toFun := fun σ x => σ.toAlgHom.toRingHom.mapExactPeriodSolutions (hu σ) (hM σ) x
+      map_one' := by funext x; rfl
+      map_mul' := by intros; funext x; rfl }
 
 @[simp]
 theorem exactPeriodSolutionsPerm_apply (σ : F ≃ₐ[K] F) (x : u.exactPeriodSolutions p w M)
@@ -131,7 +122,9 @@ theorem mem_ker_exactPeriodSolutionsPerm (σ : F ≃ₐ[K] F) :
     rw [Subtype.ext_iff, exactPeriodSolutionsPerm_apply, Equiv.Perm.one_apply]
 
 /-- The kernel field is generated by the coordinates of all exact solutions. -/
-theorem fixedField_ker_exactPeriodSolutionsPerm [IsGalois K F] :
+theorem fixedField_ker_exactPeriodSolutionsPerm
+    [IsGalois
+      (adjoin K (Set.range fun z : u.exactPeriodSolutions p w M × ι => (z.1.val z.2 : F))) F] :
     fixedField (exactPeriodSolutionsPerm (p := p) (w := w) hu hM).ker =
       adjoin K (Set.range fun z : u.exactPeriodSolutions p w M × ι => (z.1.val z.2 : F)) := by
   rw [← fixedField_iInf_stabilizer_eq_adjoin_range]
@@ -146,7 +139,7 @@ variable [Algebra K E] (f : E →ₐ[K] F)
 
 /-- Over a Galois extension, descent amounts to invariance under the subgroup fixing the
 image of the source field. This needs no Galois invariance of the entire solution set. -/
-theorem mem_range_mapExactPeriodSolutions_iff_fixed [IsGalois K F]
+theorem _root_.AlgHom.mem_range_mapExactPeriodSolutions_iff_fixed [IsGalois f.fieldRange F]
     (y : u.exactPeriodSolutions p w M) :
     y ∈ Set.range (mapExactPeriodSolutions f.toRingHom (fun a => (hf a).2) hL) ↔
       ∀ σ ∈ f.fieldRange.fixingSubgroup, ∀ t, σ (y.val t) = (y.val t : F) := by
@@ -154,12 +147,14 @@ theorem mem_range_mapExactPeriodSolutions_iff_fixed [IsGalois K F]
   have h : ∀ z : F, z ∈ Set.range f.toRingHom ↔
       ∀ σ ∈ f.fieldRange.fixingSubgroup, σ z = z := by
     intro z
-    rw [← mem_fixedField_iff, InfiniteGalois.fixedField_fixingSubgroup]
+    rw [← mem_fixedField_iff, IntermediateField.fixedField_fixingSubgroup]
     exact AlgHom.mem_fieldRange'.symm
   simp only [h]
   exact ⟨fun H σ hσ t => H t σ hσ, fun H t σ hσ => H σ hσ t⟩
 
-variable [IsGalois K F] [Finite (u.exactPeriodSolutions p w M)]
+variable [IsGalois
+      (adjoin K (Set.range fun z : u.exactPeriodSolutions p w M × ι => (z.1.val z.2 : F))) F]
+  [Finite (u.exactPeriodSolutions p w M)]
 
 include hf hL in
 /-- The ambient solution count is attained exactly over fields containing the field cut out
@@ -176,12 +171,15 @@ theorem natCard_exactPeriodSolutions_eq_iff_fixedField_le :
   exact forall_congr' fun y => mem_range_mapExactPeriodSolutions f.toRingHom hL hf y
 
 include hf hL in
-/-- Intrinsic version of the counting criterion: the kernel field need only admit a
+/-- When the coordinate field is normal over the base, the kernel field need only admit a
 `K`-embedding into the source. -/
-theorem natCard_exactPeriodSolutions_eq_iff_nonempty_algHom :
+theorem natCard_exactPeriodSolutions_eq_iff_nonempty_algHom
+    [Normal K
+      (adjoin K (Set.range fun z : u.exactPeriodSolutions p w M × ι => (z.1.val z.2 : F)))] :
     Nat.card (v.exactPeriodSolutions p w L) = Nat.card (u.exactPeriodSolutions p w M) ↔
       Nonempty (fixedField (exactPeriodSolutionsPerm (p := p) (w := w) hu hM).ker →ₐ[K] E) := by
-  rw [natCard_exactPeriodSolutions_eq_iff_fixedField_le hu hM f hf hL]
+  rw [natCard_exactPeriodSolutions_eq_iff_fixedField_le hu hM f hf hL,
+    fixedField_ker_exactPeriodSolutionsPerm]
   constructor
   · exact fun h => ⟨f.equivFieldRange.symm.toAlgHom.comp (inclusion h)⟩
   · rintro ⟨g⟩
