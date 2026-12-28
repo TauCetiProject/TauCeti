@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Normed.Operator.ApproximateInverse
+import TauCeti.Geometry.Manifold.ContMDiff.ContinuousLinearEquiv
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
@@ -120,9 +121,10 @@ theorem ContMDiffAt.inverse_frame_apply
   have hT : ContMDiffAt IP 𝓘(𝕜, G →L[𝕜] F) n
       (fun p ↦ (e.continuousLinearMapAt 𝕜 (b p)).comp (Φ p)) p₀ :=
     TauCeti.contMDiffAt_clm_apply.2 fun v ↦ hread (hΦ v)
-  exact ((((e.isInvertible_continuousLinearMapAt_comp_iff hb₀).2 hi).contDiffAt_map_inverse
-    |>.contMDiffAt.comp p₀ hT).clm_apply (hread hs)).congr_of_eventuallyEq
-      (hbase.mono fun p hp ↦ (e.inverse_continuousLinearMapAt_comp_apply hp _ _).symm)
+  have hinv := contMDiffWithinAt_univ.1 (hT.contMDiffWithinAt.clm_inverse
+    ((e.isInvertible_continuousLinearMapAt_comp_iff hb₀).2 hi))
+  exact (hinv.clm_apply (hread hs)).congr_of_eventuallyEq
+    (hbase.mono fun p hp ↦ (e.inverse_continuousLinearMapAt_comp_apply hp _ _).symm)
 
 /-- **Coordinates in a frame along a map are differentiable.** If a section `s` of `V` along `b`
 and all `p ↦ Φ p v`, for a family `Φ p : G →L[𝕜] V (b p)` of linear maps from a finite-dimensional

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.FrameCoef
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 
@@ -25,17 +26,20 @@ near a map `u₀` one uses a **fibre chart** along `u₀`: a map `Φ : ℝ × �
 `u z = Φ z (ξ z)` for functions `ξ` with values in the fixed vector space `F`. This file computes
 the Floer equation and its covariant linearization in terms of `ξ`, for an arbitrary `Φ`.
 
-* `TauCeti.SmoothTwoForm.fiberChartFrame I Φ z y : F → T_{Φ z y} M` is the derivative of `Φ z` at
-  `y`, and `TauCeti.SmoothTwoForm.fiberChartStructure J Φ z y` and
+* `TauCeti.Floer.fiberChartFrame I Φ z y : F → T_{Φ z y} M` is the derivative of `Φ z` at
+  `y`, and `TauCeti.Floer.fiberChartStructure J Φ z y` and
   `TauCeti.SmoothTwoForm.fiberChartZerothOrder` are the structure `J` and the Floer operator of the
-  map `w ↦ Φ w y`, both read in this frame.
+  map `w ↦ Φ w y`, both read in this frame. Where the frame is invertible,
+  `TauCeti.Floer.fiberChartStructure_eq_iff` characterizes the former, and
+  `TauCeti.SmoothTwoForm.fiberChartZerothOrder_eq_zero_iff` says that the latter vanishes exactly
+  where `w ↦ Φ w y` solves the Floer equation.
 * `TauCeti.SmoothTwoForm.floerOperator_fiberChart`: where the frame is invertible,
   `F(Φ(·, ξ)) = Φ' (ξ_s + A(z, ξ) ξ_t + G(z, ξ))`
   with `A = fiberChartStructure J Φ` and `G = fiberChartZerothOrder`. The Floer equation is a
   quasilinear first-order equation for `ξ`.
 * `TauCeti.SmoothTwoForm.fiberChartZerothOrder_add_sum_mul`: adding `∑ cᵢ δKᵢ` to `K_s` subtracts
   the fields `∑ cᵢ X_{δKᵢ}`, read in the frame, from `G`.
-* `TauCeti.SmoothTwoForm.differentiableAt_fiberChartStructure` and
+* `TauCeti.Floer.differentiableAt_fiberChartStructure` and
   `TauCeti.SmoothTwoForm.differentiableAt_fiberChartZerothOrder`: for a `C²` chart, `A` and `G` are
   differentiable in the fibre where `J` and the Hamiltonian fields are.
 * `TauCeti.SmoothTwoForm.floerLinearization_fiberChart`: at a solution, the linearization of the
@@ -65,7 +69,7 @@ open Bundle CovariantDerivative Filter Function
 open TauCeti.Manifold
 open scoped Manifold Topology
 
-namespace TauCeti.SmoothTwoForm
+namespace TauCeti.Floer
 
 variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -91,9 +95,10 @@ variable {Φ : ℝ × ℝ → F → M} {ξ : ℝ × ℝ → F} {z : ℝ × ℝ}
 theorem fiberChartFrame_apply {y : F}
     (hΦ : MDifferentiableAt 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) (z, y)) (v : F) :
     fiberChartFrame I Φ z y v =
-      mfderiv 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) (z, y) ((0 : ℝ × ℝ), v) :=
-  DFunLike.congr_fun ((hΦ.hasMFDerivAt.comp y
-    (hasFDerivAt_prodMk_right (𝕜 := ℝ) z y).hasMFDerivAt).mfderiv) v
+      mfderiv 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) (z, y) ((0 : ℝ × ℝ), v) := by
+  -- The model of `(ℝ × ℝ) × F` is the product of the models of the factors.
+  rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod] at hΦ ⊢
+  exact (hΦ.mfderiv_uncurry_apply_zero_mk v).symm
 
 /-- The frame of a `C^n` fibre chart is `C^m` in `(z, y)`, for `m + 1 ≤ n`, as a family of maps into
 the tangent bundle. -/
@@ -109,6 +114,16 @@ theorem contMDiffAt_fiberChartFrame_apply [IsManifold I 1 M] {m n : WithTop ℕ�
     contDiffAt_id contDiffAt_const hmn).congr_of_eventuallyEq (hev.mono fun q' hq ↦ ?_)
   exact congrArg (TotalSpace.mk' E (Φ q'.1 q'.2)) (fiberChartFrame_apply hq v)
 
+/-- The velocity of `t ↦ Φ (a t) y`, for a fixed fibre point `y`, is the derivative of
+`(z, y) ↦ Φ z y` in the direction of the velocity of `a`. -/
+private theorem curveVelocity_fiberChart_const {a : ℝ → ℝ × ℝ} {t₀ : ℝ} {v : ℝ × ℝ} {y : F}
+    (hΦ : MDifferentiableAt 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) (a t₀, y)) (ha : HasDerivAt a v t₀) :
+    curveVelocity I (fun t ↦ Φ (a t) y) t₀ =
+      mfderiv 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) (a t₀, y) (v, (0 : F)) := by
+  -- The model of `(ℝ × ℝ) × F` is the product of the models of the factors.
+  rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod] at hΦ ⊢
+  exact hΦ.curveVelocity_eq_mfderiv_uncurry_apply_mk_zero ha
+
 /-- The velocity of `t ↦ Φ (a t) (ξ (a t))` is the velocity with `ξ` frozen plus the frame applied
 to the derivative of `ξ`. -/
 private theorem curveVelocity_fiberChart {a : ℝ → ℝ × ℝ} {t₀ : ℝ} {v : ℝ × ℝ}
@@ -117,14 +132,17 @@ private theorem curveVelocity_fiberChart {a : ℝ → ℝ × ℝ} {t₀ : ℝ} {
     curveVelocity I (fun t ↦ Φ (a t) (ξ (a t))) t₀ =
       curveVelocity I (fun t ↦ Φ (a t) (ξ (a t₀))) t₀ +
         fiberChartFrame I Φ (a t₀) (ξ (a t₀)) (fderiv ℝ ξ (a t₀) v) := by
-  have hξa := hξ.hasFDerivAt.comp_hasDerivAt t₀ ha
-  have h₁ := MDifferentiableAt.curveVelocity_comp_mfderiv (I := I) (f := uncurry Φ)
-    (g := fun t ↦ (a t, ξ (a t))) hΦ (ha.prodMk hξa)
-  have h₂ := MDifferentiableAt.curveVelocity_comp_mfderiv (I := I) (f := uncurry Φ)
-    (g := fun t ↦ (a t, ξ (a t₀))) hΦ (ha.prodMk (hasDerivAt_const t₀ _))
-  refine h₁.trans (Eq.trans ?_ (congrArg₂ (· + ·) h₂.symm (fiberChartFrame_apply hΦ _).symm))
-  have hv : ((v, fderiv ℝ ξ (a t₀) v) : (ℝ × ℝ) × F) = (v, 0) + (0, fderiv ℝ ξ (a t₀) v) := by simp
-  exact Eq.trans (congrArg _ hv) (map_add _ _ _)
+  have hξa : HasDerivAt (fun t ↦ ξ (a t)) (fderiv ℝ ξ (a t₀) v) t₀ :=
+    hξ.hasFDerivAt.comp_hasDerivAt t₀ ha
+  have hf : MDifferentiableAt 𝓘(ℝ, ℝ × F) I (fun p : ℝ × F ↦ Φ (a p.1) p.2) (t₀, ξ (a t₀)) :=
+    hΦ.comp (t₀, ξ (a t₀)) (f := fun p : ℝ × F ↦ (a p.1, p.2))
+      ((ha.differentiableAt.comp (t₀, ξ (a t₀)) differentiableAt_fst).prodMk
+        differentiableAt_snd).mdifferentiableAt
+  -- The model of `ℝ × F` is the product of the models of the factors.
+  rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod] at hf
+  rw [fiberChartFrame_def, ← hξa.deriv, ← curveVelocity_eq_deriv]
+  exact curveVelocity_apply_curve (f := fun t ↦ Φ (a t)) (γ := fun t ↦ ξ (a t)) hf
+    hξa.differentiableAt.mdifferentiableAt
 
 end Frame
 
@@ -147,6 +165,68 @@ theorem fiberChartFrame_fiberChartStructure_apply {Φ : ℝ × ℝ → F → M} 
     fiberChartFrame I Φ z y (fiberChartStructure J Φ z y v) =
       J z (Φ z y) (fiberChartFrame I Φ z y v) :=
   hi.self_apply_inverse _
+
+/-- Where the frame is invertible, `fiberChartStructure` is the only endomorphism of the model space
+which the frame intertwines with `J`. -/
+theorem fiberChartStructure_eq_iff {Φ : ℝ × ℝ → F → M} {z : ℝ × ℝ} {y : F}
+    (hi : (fiberChartFrame I Φ z y).IsInvertible) {T : F →L[ℝ] F} :
+    fiberChartStructure J Φ z y = T ↔
+      ∀ v, J z (Φ z y) (fiberChartFrame I Φ z y v) = fiberChartFrame I Φ z y (T v) := by
+  simp only [← fiberChartFrame_fiberChartStructure_apply J hi, hi.injective.eq_iff,
+    ContinuousLinearMap.ext_iff]
+
+section Differentiability
+
+variable {Φ : ℝ × ℝ → F → M} {z : ℝ × ℝ} {y : F}
+
+/-- The restriction of a `C²` fibre chart to a fibre, followed by the derivative of the chart in a
+fixed direction, is differentiable into the tangent bundle. -/
+private theorem mdifferentiableAt_mfderiv_uncurry_apply [IsManifold I 1 M]
+    (hΦ : ContMDiffAt 𝓘(ℝ, (ℝ × ℝ) × F) I 2 (uncurry Φ) (z, y)) (v : (ℝ × ℝ) × F) :
+    MDifferentiableAt 𝓘(ℝ, F) I.tangent (fun y' ↦ (⟨Φ z y',
+      mfderiv 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) (z, y') v⟩ : TangentBundle I M)) y :=
+  (ContMDiffAt.mfderiv_apply_modelSpace (n := 1) (b := fun y' ↦ (z, y')) (s := fun _ ↦ v) hΦ
+    (contDiffAt_const.prodMk contDiffAt_id) contDiffAt_const (by norm_num)).mdifferentiableAt
+      one_ne_zero
+
+/-- The frame of a `C²` fibre chart is differentiable in the fibre variable. -/
+private theorem mdifferentiableAt_fiberChartFrame_apply [IsManifold I 1 M]
+    (hΦ : ContMDiffAt 𝓘(ℝ, (ℝ × ℝ) × F) I 2 (uncurry Φ) (z, y)) (v : F) :
+    MDifferentiableAt 𝓘(ℝ, F) I.tangent
+      (fun y' ↦ (⟨Φ z y', fiberChartFrame I Φ z y' v⟩ : TangentBundle I M)) y :=
+  ((contMDiffAt_fiberChartFrame_apply (m := 1) hΦ (by norm_num) v).comp y
+    (contDiffAt_const.prodMk contDiffAt_id).contMDiffAt).mdifferentiableAt one_ne_zero
+
+/-- **The structure in a fibre chart is differentiable in the fibre.** If the chart is `C²` with
+invertible frame at `(z, y)` and `J z` is differentiable at `Φ z y`, then
+`fiberChartStructure J Φ z` is differentiable at `y`. -/
+theorem differentiableAt_fiberChartStructure [IsManifold I 1 M] [FiniteDimensional ℝ F]
+    (hΦ : ContMDiffAt 𝓘(ℝ, (ℝ × ℝ) × F) I 2 (uncurry Φ) (z, y))
+    (hi : (fiberChartFrame I Φ z y).IsInvertible)
+    (hJ : MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x (J z x)) (Φ z y)) :
+    DifferentiableAt ℝ (fiberChartStructure J Φ z) y := by
+  have hframe := mdifferentiableAt_fiberChartFrame_apply hΦ
+  have hb : MDifferentiableAt 𝓘(ℝ, F) I (Φ z) y :=
+    ((mdifferentiableAt_totalSpace_iff I _).1 (hframe 0)).1
+  refine differentiableAt_clm_apply.2 fun v ↦ mdifferentiableAt_iff_differentiableAt.1 ?_
+  exact MDifferentiableAt.inverse_frame_apply (V := TangentSpace I) (IB := I) (b := Φ z)
+    (Φ := fiberChartFrame I Φ z) (MDifferentiableAt.clm_bundle_apply (E₁ := TangentSpace I)
+      (E₂ := TangentSpace I) (b := Φ z) (ϕ := fun y' ↦ J z (Φ z y')) (hJ.comp y hb) (hframe v))
+    hframe hi
+
+end Differentiability
+end TauCeti.Floer
+
+namespace TauCeti.SmoothTwoForm
+
+open TauCeti.Floer
+
+variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+variable (J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x)
 
 variable [IsManifold I (⊤ : ℕ∞) M] (ω : SmoothTwoForm I M) (Ks Kt : ℝ × ℝ → M → ℝ)
 
@@ -171,6 +251,14 @@ theorem fiberChartFrame_fiberChartZerothOrder {y : F}
     fiberChartFrame I Φ z y (ω.fiberChartZerothOrder J Ks Kt Φ z y) =
       ω.floerOperator J Ks Kt (fun w ↦ Φ w y) z :=
   hi.self_apply_inverse _
+
+/-- Where the frame is invertible, `fiberChartZerothOrder` vanishes if and only if the map
+`w ↦ Φ w y` solves the Floer equation. -/
+theorem fiberChartZerothOrder_eq_zero_iff {y : F}
+    (hi : (fiberChartFrame I Φ z y).IsInvertible) :
+    ω.fiberChartZerothOrder J Ks Kt Φ z y = 0 ↔
+      ω.floerOperator J Ks Kt (fun w ↦ Φ w y) z = 0 := by
+  rw [← ω.fiberChartFrame_fiberChartZerothOrder J Ks Kt hi, map_eq_zero_iff _ hi.injective]
 
 /-- **The Floer operator in a fibre chart.** For `u w = Φ w (ξ w)`, at a point where the frame is
 invertible, `F(u) = Φ' (ξ_s + A(z, ξ) ξ_t + G(z, ξ))` with `A = fiberChartStructure J Φ` and
@@ -221,45 +309,6 @@ section Differentiability
 
 variable [FiniteDimensional ℝ F] {y : F}
 
-omit [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ F] in
-/-- The restriction of a `C²` fibre chart to a fibre, followed by the derivative of the chart in a
-fixed direction, is differentiable into the tangent bundle. -/
-private theorem mdifferentiableAt_mfderiv_uncurry_apply [IsManifold I 1 M]
-    (hΦ : ContMDiffAt 𝓘(ℝ, (ℝ × ℝ) × F) I 2 (uncurry Φ) (z, y)) (v : (ℝ × ℝ) × F) :
-    MDifferentiableAt 𝓘(ℝ, F) I.tangent (fun y' ↦ (⟨Φ z y',
-      mfderiv 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) (z, y') v⟩ : TangentBundle I M)) y :=
-  (ContMDiffAt.mfderiv_apply_modelSpace (n := 1) (b := fun y' ↦ (z, y')) (s := fun _ ↦ v) hΦ
-    (contDiffAt_const.prodMk contDiffAt_id) contDiffAt_const (by norm_num)).mdifferentiableAt
-      one_ne_zero
-
-omit [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ F] in
-/-- The frame of a `C²` fibre chart is differentiable in the fibre variable. -/
-private theorem mdifferentiableAt_fiberChartFrame_apply [IsManifold I 1 M]
-    (hΦ : ContMDiffAt 𝓘(ℝ, (ℝ × ℝ) × F) I 2 (uncurry Φ) (z, y)) (v : F) :
-    MDifferentiableAt 𝓘(ℝ, F) I.tangent
-      (fun y' ↦ (⟨Φ z y', fiberChartFrame I Φ z y' v⟩ : TangentBundle I M)) y :=
-  ((contMDiffAt_fiberChartFrame_apply (m := 1) hΦ (by norm_num) v).comp y
-    (contDiffAt_const.prodMk contDiffAt_id).contMDiffAt).mdifferentiableAt one_ne_zero
-
-omit [IsManifold I (⊤ : ℕ∞) M] in
-/-- **The structure in a fibre chart is differentiable in the fibre.** If the chart is `C²` with
-invertible frame at `(z, y)` and `J z` is differentiable at `Φ z y`, then
-`fiberChartStructure J Φ z` is differentiable at `y`. -/
-theorem differentiableAt_fiberChartStructure [IsManifold I 1 M]
-    (hΦ : ContMDiffAt 𝓘(ℝ, (ℝ × ℝ) × F) I 2 (uncurry Φ) (z, y))
-    (hi : (fiberChartFrame I Φ z y).IsInvertible)
-    (hJ : MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
-      (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x (J z x)) (Φ z y)) :
-    DifferentiableAt ℝ (fiberChartStructure J Φ z) y := by
-  have hframe := mdifferentiableAt_fiberChartFrame_apply hΦ
-  have hb : MDifferentiableAt 𝓘(ℝ, F) I (Φ z) y :=
-    ((mdifferentiableAt_totalSpace_iff I _).1 (hframe 0)).1
-  refine differentiableAt_clm_apply.2 fun v ↦ mdifferentiableAt_iff_differentiableAt.1 ?_
-  exact MDifferentiableAt.inverse_frame_apply (V := TangentSpace I) (IB := I) (b := Φ z)
-    (Φ := fiberChartFrame I Φ z) (MDifferentiableAt.clm_bundle_apply (E₁ := TangentSpace I)
-      (E₂ := TangentSpace I) (b := Φ z) (ϕ := fun y' ↦ J z (Φ z y')) (hJ.comp y hb) (hframe v))
-    hframe hi
-
 /-- **The zeroth-order term in a fibre chart is differentiable in the fibre.** If the chart is `C²`
 with invertible frame at `(z, y)`, and `J z` and the Hamiltonian fields of `Ks z` and `Kt z` are
 differentiable at `Φ z y`, then `ω.fiberChartZerothOrder J Ks Kt Φ z` is differentiable at `y`. -/
@@ -294,15 +343,17 @@ theorem differentiableAt_fiberChartZerothOrder
     (hcoord (hKs.comp y hb))).add
       ((hJX (mdifferentiableAt_mfderiv_uncurry_apply hΦ ((0, 1), 0))).sub
         (hJX (hKt.comp y hb)))).congr_of_eventuallyEq (hev.mono fun y' hy' ↦ ?_)
-  have hs := MDifferentiableAt.curveVelocity_comp_mfderiv (I := I) (f := uncurry Φ)
-    (g := fun s ↦ ((s, z.2), y')) (t := z.1) hy'
-    (((hasDerivAt_id _).prodMk (hasDerivAt_const _ _)).prodMk (hasDerivAt_const _ _))
-  have ht := MDifferentiableAt.curveVelocity_comp_mfderiv (I := I) (f := uncurry Φ)
-    (g := fun t ↦ ((z.1, t), y')) (t := z.2) hy'
-    (((hasDerivAt_const _ _).prodMk (hasDerivAt_id _)).prodMk (hasDerivAt_const _ _))
+  have hs : curveVelocity I (fun s ↦ Φ (s, z.2) y') z.1 =
+      mfderiv 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) (z, y') ((1, 0), 0) :=
+    curveVelocity_fiberChart_const (a := fun s ↦ (s, z.2)) hy'
+      ((hasDerivAt_id _).prodMk (hasDerivAt_const _ _))
+  have ht : curveVelocity I (fun t ↦ Φ (z.1, t) y') z.2 =
+      mfderiv 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) (z, y') ((0, 1), 0) :=
+    curveVelocity_fiberChart_const (a := fun t ↦ (z.1, t)) hy'
+      ((hasDerivAt_const _ _).prodMk (hasDerivAt_id _))
   simp only [fiberChartZerothOrder_def, floerOperator_def, map_add, map_sub]
-  exact congrArg₂ (· + ·) (congrArg (· - _) (congrArg _ hs))
-    (congrArg (· - _) (congrArg (fun v ↦ (fiberChartFrame I Φ z y').inverse (J z (Φ z y') v)) ht))
+  rw [hs, ht]
+  simp only [Pi.add_apply, Pi.sub_apply]
 
 end Differentiability
 

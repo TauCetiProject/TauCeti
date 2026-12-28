@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Topology.Algebra.Equicontinuity
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
@@ -27,6 +28,10 @@ checked and used.
 * `TauCeti.IsUniformlyC1On U s H`: the family `H z`, for `z ∈ U`, is differentiable at the points of
   `s`, jointly continuous with its derivative on `U × s`, and the derivatives are bounded and
   uniformly equicontinuous on `s`, uniformly in `z ∈ U`.
+* `TauCeti.IsUniformlyC1On.add`, `TauCeti.IsUniformlyC1On.const_smul` and
+  `TauCeti.IsUniformlyC1On.sum`: closure under linear combinations; and
+  `TauCeti.IsUniformlyC1On.congr`: the condition depends only on the values on `U × s`, for open
+  `s`.
 * `TauCeti.IsUniformlyC1On.smul_of_contDiffOn`: a jointly `C¹` family vanishing for `z` off a
   compact set, multiplied by a continuous weight in `z`, is uniformly `C¹` on smaller balls.
 * `TauCeti.IsUniformlyC1On.comp_right`: precomposition with a compactly supported `C¹` map `κ` into
@@ -83,6 +88,68 @@ theorem const (U : Set X) (s : Set V) (y₀ : Y) :
   exists_norm_fderiv_le := ⟨0, by simp⟩
   uniformEquicontinuousOn_fderiv W hW := .of_forall fun _ _ ↦ by
     simpa using refl_mem_uniformity hW
+
+/-- For an open set `s` of fibre points, being uniformly `C¹` depends only on the values of the
+family on `U × s`. -/
+theorem congr {H' : X → V → Y} (h : IsUniformlyC1On U s H) (hs : IsOpen s)
+    (hH : ∀ z ∈ U, ∀ y ∈ s, H' z y = H z y) : IsUniformlyC1On U s H' := by
+  have hev (z : X) (hz : z ∈ U) (y : V) (hy : y ∈ s) : H' z =ᶠ[𝓝 y] H z :=
+    Filter.eventually_of_mem (hs.mem_nhds hy) (hH z hz)
+  have hd (z : X) (hz : z ∈ U) (y : V) (hy : y ∈ s) : fderiv ℝ (H' z) y = fderiv ℝ (H z) y :=
+    (hev z hz y hy).fderiv_eq
+  refine ⟨h.continuousOn.congr fun q hq ↦ hH q.1 hq.1 q.2 hq.2,
+    fun z hz y hy ↦ (h.differentiableAt z hz y hy).congr_of_eventuallyEq (hev z hz y hy),
+    h.continuousOn_fderiv.congr fun q hq ↦ hd q.1 hq.1 q.2 hq.2, ?_, ?_⟩
+  · obtain ⟨K, hK⟩ := h.exists_norm_fderiv_le
+    exact ⟨K, fun z hz y hy ↦ (hd z hz y hy).symm ▸ hK z hz y hy⟩
+  · exact uniformEquicontinuousOn_iff_uniformContinuousOn.2
+      ((uniformEquicontinuousOn_iff_uniformContinuousOn.1 h.uniformEquicontinuousOn_fderiv).congr
+        fun y hy ↦ congrArg UniformFun.ofFun (funext fun z : U ↦ (hd z z.property y hy).symm))
+
+/-- The sum of two uniformly `C¹` families is uniformly `C¹`. -/
+theorem add {H' : X → V → Y} (h : IsUniformlyC1On U s H) (h' : IsUniformlyC1On U s H') :
+    IsUniformlyC1On U s fun z y ↦ H z y + H' z y := by
+  have hd (z : X) (hz : z ∈ U) (y : V) (hy : y ∈ s) :
+      fderiv ℝ (fun y ↦ H z y + H' z y) y = fderiv ℝ (H z) y + fderiv ℝ (H' z) y :=
+    fderiv_fun_add (h.differentiableAt z hz y hy) (h'.differentiableAt z hz y hy)
+  refine ⟨h.continuousOn.add h'.continuousOn,
+    fun z hz y hy ↦ (h.differentiableAt z hz y hy).fun_add (h'.differentiableAt z hz y hy),
+    (h.continuousOn_fderiv.add h'.continuousOn_fderiv).congr fun q hq ↦ hd q.1 hq.1 q.2 hq.2,
+    ?_, ?_⟩
+  · obtain ⟨K, hK⟩ := h.exists_norm_fderiv_le
+    obtain ⟨K', hK'⟩ := h'.exists_norm_fderiv_le
+    refine ⟨K + K', fun z hz y hy ↦ ?_⟩
+    rw [hd z hz y hy, NNReal.coe_add]
+    exact norm_add_le_of_le (hK z hz y hy) (hK' z hz y hy)
+  · exact uniformEquicontinuousOn_iff_uniformContinuousOn.2
+      ((uniformEquicontinuousOn_iff_uniformContinuousOn.1
+        (h.uniformEquicontinuousOn_fderiv.add h'.uniformEquicontinuousOn_fderiv)).congr
+          fun y hy ↦ congrArg UniformFun.ofFun (funext fun z : U ↦ (hd z z.property y hy).symm))
+
+/-- A constant multiple of a uniformly `C¹` family is uniformly `C¹`. -/
+theorem const_smul (h : IsUniformlyC1On U s H) (c : ℝ) :
+    IsUniformlyC1On U s fun z y ↦ c • H z y := by
+  have hd (z : X) (y : V) : fderiv ℝ (fun y ↦ c • H z y) y = c • fderiv ℝ (H z) y :=
+    congrFun (fderiv_const_smul_field c) y
+  refine ⟨h.continuousOn.const_smul c,
+    fun z hz y hy ↦ (h.differentiableAt z hz y hy).fun_const_smul c, ?_, ?_, ?_⟩
+  · exact (h.continuousOn_fderiv.const_smul c).congr fun q _ ↦ hd q.1 q.2
+  · obtain ⟨K, hK⟩ := h.exists_norm_fderiv_le
+    refine ⟨‖c‖₊ * K, fun z hz y hy ↦ ?_⟩
+    rw [hd, norm_smul, NNReal.coe_mul, coe_nnNorm]
+    exact mul_le_mul_of_nonneg_left (hK z hz y hy) (norm_nonneg c)
+  · simpa only [← hd] using h.uniformEquicontinuousOn_fderiv.const_smul c
+
+/-- A finite sum of uniformly `C¹` families is uniformly `C¹`. -/
+theorem sum {ι : Type*} {t : Finset ι} {H : ι → X → V → Y}
+    (h : ∀ i ∈ t, IsUniformlyC1On U s (H i)) :
+    IsUniformlyC1On U s fun z y ↦ ∑ i ∈ t, H i z y := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => simpa using const U s (0 : Y)
+  | insert i t hi ih =>
+    simp only [Finset.sum_insert hi]
+    exact (h i (t.mem_insert_self i)).add (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
 
 /-- On a ball around the origin, a uniformly `C¹` family bounded at the origin is bounded. -/
 theorem exists_norm_le {r C : ℝ} (h : IsUniformlyC1On U (ball 0 r) H) (hC : ∀ z ∈ U, ‖H z 0‖ ≤ C) :

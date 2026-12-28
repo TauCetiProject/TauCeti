@@ -29,7 +29,7 @@ metric the Floer equation reads
 
 `ξ_s + A(z, ξ) ξ_t + ρ^(-1/2) G(z, ξ) = 0`,
 
-where `(ξ, ξ_s, ξ_t)` is the orthonormal jet, `A` is `TauCeti.SmoothTwoForm.fiberChartStructure` and
+where `(ξ, ξ_s, ξ_t)` is the orthonormal jet, `A` is `TauCeti.Floer.fiberChartStructure` and
 `G` is `TauCeti.SmoothTwoForm.fiberChartZerothOrder`
 (`TauCeti.SmoothTwoForm.floerOperator_fiberChart_eq_zero_iff_orthonormalJet`).
 
@@ -73,7 +73,7 @@ public section
 
 noncomputable section
 
-open Bundle Function MeasureTheory Metric Set Filter TauCeti.ConformalSobolev
+open Bundle Function MeasureTheory Metric Set Filter TauCeti.ConformalSobolev TauCeti.Floer
 open scoped ENNReal Manifold Topology
 
 namespace TauCeti.SmoothTwoForm
@@ -349,16 +349,15 @@ theorem IsNondegenerate.exists_hamiltonianVariations_isNowhereDense_forall_exist
     hρ.isWeight hΦ hi hr' ((hδK i).1.of_le (by simp)) (hδK i).2.1
     ((hδK i).2.2.1.trans fun q hq ↦ ⟨hOU hq.2.1, mem_univ _⟩)
   have hstr (z : ℝ × ℝ) (hz : z ∈ U) (v : F) : fiberChartStructure J Φ z 0 v = Complex.I • v :=
-    (hi z hz 0 h0).injective
-      ((fiberChartFrame_fiberChartStructure_apply J (hi z hz 0 h0) _).trans (hJΦ z hz _))
+    congr($((fiberChartStructure_eq_iff J (hi z hz 0 h0)
+      (T := ContinuousLinearMap.lsmul ℝ ℂ Complex.I)).2 (hJΦ z hz)) v)
   obtain ⟨U', hU', N, hN, hreg⟩ := exists_mem_nhds_isNowhereDense_forall_exists_ae_linearization_eq
     (C := 1) (e := continuousValue p hρ) (fst_ae_eq_continuousValue hρ hp hpt)
     (ae_areaMeasure_mem hUm) (half_pos hr) (hA.mono hsub)
     (fun z hz ↦ ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by
       rw [hstr z hz, norm_smul, Complex.norm_I])
     (hG.mono hsub) (fun z hz ↦ by
-      rw [(hi z hz 0 h0).injective ((ω.fiberChartFrame_fiberChartZerothOrder J Ks Kt
-        (hi z hz 0 h0)).trans ((hF z hz).trans (map_zero _).symm)), smul_zero]) hg
+      rw [(ω.fiberChartZerothOrder_eq_zero_iff J Ks Kt (hi z hz 0 h0)).2 (hF z hz), smul_zero]) hg
     (fun i ↦ (hδK i).2.2.2) (fun h ↦ by
       filter_upwards [coeFn_jetOperator (p := p) hM (h : Lp (F × F × F) p (areaMeasure U ρ)),
         ae_areaMeasure_mem hUm] with z h₁ hz
