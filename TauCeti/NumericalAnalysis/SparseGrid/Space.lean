@@ -7,8 +7,12 @@ module
 
 public import TauCeti.NumericalAnalysis.SparseGrid.Hierarchical
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.LinearAlgebra.DFinsupp
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.Algebra.Order.Antidiag.Pi
-import TauCeti.Data.Nat.Choose.TwoPowSum
+import TauCeti.Data.Nat.Choose.Sum
+import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
 # Sparse-grid and full-grid spaces
@@ -88,6 +92,30 @@ theorem sparseGridSpace_def (d n : ℕ) :
 theorem fullGridSpace_def (d n : ℕ) :
     fullGridSpace d n = ⨆ l ∈ fullLevels d n, incrementSpace l := (rfl)
 
+/-- The sparse-grid space is a finite sum of finite-dimensional increments. -/
+instance (d n : ℕ) : FiniteDimensional ℝ (sparseGridSpace d n) := by
+  rw [sparseGridSpace_def, iSup_subtype']
+  infer_instance
+
+/-- A function belongs to the sparse-grid space exactly when it is a sum of functions from
+the corresponding hierarchical increments. -/
+theorem mem_sparseGridSpace_iff {f : (Fin d → ℝ) → ℝ} :
+    f ∈ sparseGridSpace d n ↔ ∃ g : ∀ l : Fin d → ℕ, incrementSpace l,
+      ∑ l ∈ sparseLevels d n, (g l : (Fin d → ℝ) → ℝ) = f :=
+  Submodule.mem_iSup_finset_iff_exists_sum incrementSpace f
+
+/-- The full-grid space is a finite sum of finite-dimensional increments. -/
+instance (d n : ℕ) : FiniteDimensional ℝ (fullGridSpace d n) := by
+  rw [fullGridSpace_def, iSup_subtype']
+  infer_instance
+
+/-- A function belongs to the full-grid space exactly when it is a sum of functions from
+the corresponding hierarchical increments. -/
+theorem mem_fullGridSpace_iff {f : (Fin d → ℝ) → ℝ} :
+    f ∈ fullGridSpace d n ↔ ∃ g : ∀ l : Fin d → ℕ, incrementSpace l,
+      ∑ l ∈ fullLevels d n, (g l : (Fin d → ℝ) → ℝ) = f :=
+  Submodule.mem_iSup_finset_iff_exists_sum incrementSpace f
+
 /-- A level vector is a sparse-grid level exactly when all its entries are at least `1` and their
 sum is at most `n + d − 1`. -/
 @[simp]
@@ -128,29 +156,33 @@ theorem incrementSpace_le_fullGridSpace {l : Fin d → ℕ} (hl : l ∈ fullLeve
 tuples of length `d` summing to `i`, for `d ≥ 1` and `i < n`. -/
 private theorem card_filter_sparseLevels (hd : 1 ≤ d) {i : ℕ} (hi : i < n) :
     #{l ∈ sparseLevels d n | ∑ j, l j - d = i} = (d - 1 + i).choose (d - 1) := by
-  have hsub {l : Fin d → ℕ} (hl : ∀ j, 1 ≤ l j) : ∑ j, (l j - 1) = ∑ j, l j - d := by
-    rw [sum_tsub_distrib _ fun j _ ↦ hl j]
-    simp
-  -- subtracting `1` from every entry maps these levels onto the tuples summing to `i`
-  have hadd (m : Fin d → ℕ) : ∑ j, (m j + 1) = ∑ j, m j + d := by simp [sum_add_distrib]
-  rw [card_nbij' (fun l j ↦ l j - 1) (fun m j ↦ m j + 1) (t := (univ : Finset (Fin d)).piAntidiag i)
-    (fun l hl ↦ ?_) (fun m hm ↦ ?_) (fun l hl ↦ ?_) (fun m _ ↦ by simp),
-    card_piAntidiag_nat_eq_choose, card_univ, Fintype.card_fin]
-  · obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le' hd
-    simp only [Nat.add_sub_cancel, Nat.add_right_comm e 1 i, Nat.choose_symm_add]
-  · simp only [coe_filter, Set.mem_ofPred_eq, mem_sparseLevels] at hl
-    simp only [mem_coe, mem_piAntidiag, mem_univ, implies_true, and_true, hsub hl.1.1, hl.2]
-  · simp only [mem_coe, mem_piAntidiag, mem_univ, implies_true, and_true] at hm
-    simp only [coe_filter, Set.mem_ofPred_eq, mem_sparseLevels, hadd, hm]
-    exact ⟨⟨fun j ↦ Nat.le_add_left 1 (m j), by omega⟩, by omega⟩
-  · simp only [coe_filter, Set.mem_ofPred_eq, mem_sparseLevels] at hl
-    exact funext fun j ↦ Nat.sub_add_cancel (hl.1.1 j)
+  rw [card_eq_sum_ones]
+  refine Eq.trans ?_ ((sum_filter_piAntidiag_ne_zero (n := d + i) (univ : Finset (Fin d))
+    (by simp) (fun _ ↦ (1 : ℕ))).trans ?_)
+  · refine sum_congr ?_ fun _ _ ↦ rfl
+    ext l
+    simp only [mem_filter, mem_sparseLevels, mem_piAntidiag, mem_univ, implies_true, and_true,
+      true_implies, Nat.one_le_iff_ne_zero]
+    change ((_ ∧ _) ∧ _) ↔ (∑ j, l j) = d + i ∧ _
+    constructor
+    · rintro ⟨⟨hl, _⟩, he⟩
+      have h : ∑ _ : Fin d, 1 ≤ ∑ j, l j := sum_le_sum fun j _ ↦ Nat.one_le_iff_ne_zero.2 (hl j)
+      simp at h
+      exact ⟨by omega, hl⟩
+    · rintro ⟨he, hl⟩
+      exact ⟨⟨hl, by omega⟩, by omega⟩
+  rw [← card_eq_sum_ones, card_piAntidiag_nat_eq_choose, card_univ, Fintype.card_fin,
+    Nat.add_sub_cancel_left]
+  obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le' hd
+  simp only [Nat.add_sub_cancel, Nat.add_right_comm e 1 i,
+    Nat.choose_symm_add]
 
 /-- **Dimension of the sparse-grid space**: for `d ≥ 1`,
 `dim V_n^{(1)} = ∑_{i < n} 2^i C(d − 1 + i, d − 1)`. -/
 theorem finrank_sparseGridSpace_eq_sum (hd : 1 ≤ d) (n : ℕ) :
     finrank ℝ (sparseGridSpace d n) = ∑ i ∈ range n, 2 ^ i * (d - 1 + i).choose (d - 1) := by
-  rw [sparseGridSpace_def, finrank_biSup_incrementSpace,
+  rw [sparseGridSpace_def,
+    finrank_biSup_eq_sum_finrank_of_iSupIndep iSupIndep_incrementSpace,
     sum_congr rfl fun l hl ↦ finrank_incrementSpace l (mem_sparseLevels.1 hl).1]
   have hmaps : ∀ l ∈ sparseLevels d n, ∑ j, l j - d ∈ range n := fun l hl ↦ by
     have h1 : ∑ _j : Fin d, 1 ≤ ∑ j, l j := sum_le_sum fun j _ ↦ (mem_sparseLevels.1 hl).1 j
@@ -161,7 +193,7 @@ theorem finrank_sparseGridSpace_eq_sum (hd : 1 ≤ d) (n : ℕ) :
   -- group the levels by `|l|₁ = d + i`
   rw [← sum_fiberwise_of_maps_to hmaps]
   refine sum_congr rfl fun i hi ↦ ?_
-  rw [sum_congr rfl fun l hl ↦ by rw [(mem_filter.1 hl).2], sum_const, smul_eq_mul, mul_comm,
+  rw [sum_const_nat (m := 2 ^ i) fun l hl ↦ by rw [(mem_filter.1 hl).2], mul_comm,
     card_filter_sparseLevels hd (mem_range.1 hi)]
 
 /-- **Dimension of the sparse-grid space**, in the form of Bungartz and Griebel: for `d ≥ 1`,
@@ -177,7 +209,7 @@ theorem finrank_sparseGridSpace (hd : 1 ≤ d) (n : ℕ) :
   obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le' hd
   simp only [Nat.add_sub_cancel, ← Nat.add_assoc]
   push_cast
-  exact Nat.sum_range_two_pow_mul_choose e n
+  exact Nat.sum_range_two_pow_mul_choose (R := ℤ) e n
 
 /-- **Dimension of the full-grid space**: `dim V_n^{(∞)} = (2^n − 1)^d`, for all `d` and `n`;
 for `d = 0` both sides are `1`. -/
@@ -186,9 +218,10 @@ theorem finrank_fullGridSpace (d n : ℕ) : finrank ℝ (fullGridSpace d n) = (2
   have hgeom : ∑ a ∈ Icc 1 n, 2 ^ a / 2 = 2 ^ n - 1 := by
     rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range]
     simpa [pow_add] using Nat.geomSum_eq le_rfl n
-  rw [fullGridSpace_def, finrank_biSup_incrementSpace]
+  rw [fullGridSpace_def,
+    finrank_biSup_eq_sum_finrank_of_iSupIndep iSupIndep_incrementSpace]
   simp only [finrank_incrementSpace_eq_prod, fullLevels_def]
-  rw [← prod_univ_sum (fun _ : Fin d ↦ Icc 1 n) fun _ a ↦ 2 ^ a / 2, hgeom, prod_const,
-    card_univ, Fintype.card_fin]
+  rw [← prod_univ_sum (fun _ : Fin d ↦ Icc 1 n) fun _ a ↦ 2 ^ a / 2, hgeom]
+  exact Fin.prod_const _ _
 
 end TauCeti

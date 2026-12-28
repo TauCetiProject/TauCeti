@@ -7,10 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Analysis.SpecialFunctions.Hat
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.Tactic.Positivity
 import TauCeti.Data.Nat.Interval
+import TauCeti.LinearAlgebra.LinearIndependent.Lemmas
 
 /-!
 # The hierarchical basis of sparse grids
@@ -38,13 +40,12 @@ cube that are in no coarser grid. For levels `lⱼ ≥ 1` the increment has dime
   index vectors `i`, are linearly independent.
 * `TauCeti.tensorHat_natCast_div_two_pow_eq_zero`: `φ_{l',i'}(x_{l,i}) = 0` if `l'ⱼ > lⱼ` and
   `i'ⱼ` is odd for some `j`.
-* `TauCeti.linearIndependent_tensorHat_sigma`: the hierarchical hat functions of all levels
+* `TauCeti.linearIndependent_tensorHat_hierarchical`: the hierarchical hat functions of all levels
   together are linearly independent.
 * `TauCeti.card_hierarchicalIndices`: `#I_l = ∏ⱼ 2^{lⱼ} / 2`.
 * `TauCeti.finrank_incrementSpace`: `dim W_l = 2^{|l|₁ − d}` if all `lⱼ ≥ 1`.
 * `TauCeti.incrementSpace_eq_bot`: `W_l = 0` if some `lⱼ = 0`.
-* `TauCeti.finrank_biSup_incrementSpace`: the sum of finitely many increments is direct, so its
-  dimension is the sum of their dimensions.
+* `TauCeti.iSupIndep_incrementSpace` shows that the increments form a direct sum.
 
 ## References
 
@@ -201,6 +202,7 @@ theorem tensorHat_natCast_div_two_pow_eq_zero {l l' i i' : Fin d → ℕ} {j : F
     push_cast
     field_simp
     ring
+  rw [tensorHat_def]
   refine prod_eq_zero (mem_univ j) ?_
   rw [hval]
   refine hatFunction_intCast_eq_zero (sub_ne_zero.2 fun h ↦ ?_)
@@ -211,57 +213,41 @@ theorem tensorHat_natCast_div_two_pow_eq_zero {l l' i i' : Fin d → ℕ} {j : F
 
 /-- **Independence across levels**: the hierarchical hat functions `φ_{l,i}`, over all levels
 `l` and all `i ∈ I_l`, are linearly independent. -/
-theorem linearIndependent_tensorHat_sigma :
-    LinearIndependent ℝ fun p : {p : (_ : Fin d → ℕ) × (Fin d → ℕ) //
-      p.snd ∈ hierarchicalIndices p.fst} ↦ tensorHat p.val.fst p.val.snd := by
+theorem linearIndependent_tensorHat_hierarchical :
+    LinearIndependent ℝ fun p : Σ l : Fin d → ℕ, hierarchicalIndices l ↦
+      tensorHat p.1 p.2 := by
   classical
-  -- evaluate at the grid point of a level with minimal `|l|₁` among the nonzero coefficients
-  refine linearIndependent_iff'.2 fun s g hg p hp ↦ by_contra fun hgp ↦ ?_
-  obtain ⟨q, hq, hmin⟩ := (s.filter fun r ↦ g r ≠ 0).exists_min_image
-    (fun r ↦ ∑ j, r.val.fst j) ⟨p, mem_filter.2 ⟨hp, hgp⟩⟩
-  have hq' := mem_filter.1 hq
-  have hsum := congrFun hg fun j ↦ (q.val.snd j : ℝ) / 2 ^ q.val.fst j
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hsum
-  rw [sum_eq_single_of_mem q hq'.1 fun r hr hrq ↦ ?_] at hsum
-  · simp only [tensorHat_natCast_div_two_pow, ↓reduceIte, mul_one] at hsum
-    exact hq'.2 hsum
-  by_cases hgr : g r = 0
-  · simp [hgr]
-  by_cases hl : r.val.fst = q.val.fst
-  · have hi : r.val.snd ≠ q.val.snd := fun hi ↦ hrq (Subtype.ext (Sigma.ext hl (heq_of_eq hi)))
-    rw [← hl, tensorHat_natCast_div_two_pow]
-    simp [hi]
-  by_cases hlt : ∃ j, q.val.fst j < r.val.fst j
-  · obtain ⟨j, hj⟩ := hlt
-    rw [tensorHat_natCast_div_two_pow_eq_zero hj (mem_hierarchicalIndices.1 r.prop j).2,
-      mul_zero]
-  simp only [not_exists, not_lt] at hlt
-  obtain ⟨j, hj⟩ := Function.ne_iff.1 hl
-  have := hmin r (mem_filter.2 ⟨hr, hgr⟩)
-  have hlt' : ∑ j, r.val.fst j < ∑ j, q.val.fst j :=
-    sum_lt_sum (fun j _ ↦ hlt j) ⟨j, mem_univ j, lt_of_le_of_ne (hlt j) hj⟩
-  omega
+  refine LinearIndependent.of_dual_eq_zero_of_not_lt _
+    (fun p ↦ LinearMap.proj (fun j ↦ (p.2.val j : ℝ) / 2 ^ p.1 j)) Sigma.fst ?_ ?_
+  · rintro ⟨l, i⟩ ⟨m, k⟩ hne hlt
+    simp only [LinearMap.proj_apply]
+    by_cases h : m = l
+    · subst m
+      have hki : k.val ≠ i.val := fun he ↦ hne (by rw [Subtype.ext he])
+      simp [hki]
+    have hn : ¬ ∀ j, m j ≤ l j := fun hle ↦ hlt (lt_of_le_of_ne hle h)
+    obtain ⟨j, hj⟩ := not_forall.mp hn
+    exact tensorHat_natCast_div_two_pow_eq_zero (lt_of_not_ge hj)
+      (mem_hierarchicalIndices.1 k.prop j).2
+  · intro p
+    simp
 
-/-- **Dimension of a sum of increments**: for every finite set `L` of levels, the sum of the
-hierarchical increments `W_l`, `l ∈ L`, has the dimension `∑_{l ∈ L} dim W_l`; the sum is
-direct. -/
-theorem finrank_biSup_incrementSpace (L : Finset (Fin d → ℕ)) :
-    finrank ℝ ↥(⨆ l ∈ L, incrementSpace l) = ∑ l ∈ L, finrank ℝ (incrementSpace l) := by
-  classical
-  let e : L.sigma hierarchicalIndices → {p : (_ : Fin d → ℕ) × (Fin d → ℕ) //
-      p.snd ∈ hierarchicalIndices p.fst} := fun p ↦ ⟨p.val, (mem_sigma.1 p.prop).2⟩
-  have he : Function.Injective e := fun p q h ↦
-    Subtype.ext (by simpa [e] using congrArg Subtype.val h)
-  let w : L.sigma hierarchicalIndices → (Fin d → ℝ) → ℝ := fun p ↦ tensorHat p.val.fst p.val.snd
-  have hw : LinearIndependent ℝ w := linearIndependent_tensorHat_sigma.comp e he
-  have hspan : (⨆ l ∈ L, incrementSpace l) = Submodule.span ℝ (Set.range w) := by
-    refine le_antisymm (iSup₂_le fun l hl ↦ incrementSpace_le_iff.2 fun i hi ↦ ?_) ?_
-    · exact Submodule.subset_span ⟨⟨⟨l, i⟩, mem_sigma.2 ⟨hl, hi⟩⟩, rfl⟩
-    · refine Submodule.span_le.2 ?_
-      rintro _ ⟨p, rfl⟩
-      exact le_iSup₂ (f := fun l (_ : l ∈ L) ↦ incrementSpace l) p.val.fst
-        (mem_sigma.1 p.prop).1 (tensorHat_mem_incrementSpace (mem_sigma.1 p.prop).2)
-  rw [hspan, finrank_span_eq_card hw, Fintype.card_coe, card_sigma]
-  simp [finrank_incrementSpace_eq_prod]
+/-- Each increment is spanned by finitely many hierarchical hats. -/
+instance (l : Fin d → ℕ) : FiniteDimensional ℝ (incrementSpace l) :=
+  Module.Finite.span_of_finite ℝ ((hierarchicalIndices l).finite_toSet.image (tensorHat l))
+
+/-- The hierarchical increments form a direct sum across all levels. -/
+theorem iSupIndep_incrementSpace : iSupIndep (incrementSpace (d := d)) := by
+  rw [iSupIndep_def]
+  intro l
+  have h := (linearIndependent_tensorHat_hierarchical (d := d)).iSupIndep_span_singleton
+  refine (h.disjoint_biSup_biSup (s := {p | p.1 = l}) (t := {p | p.1 ≠ l})
+    (Set.disjoint_left.2 fun _ he hn ↦ hn he)).mono ?_ ?_
+  · refine incrementSpace_le_iff.2 fun i hi ↦ ?_
+    rw [← Submodule.span_singleton_le_iff_mem]
+    exact le_iSup₂_of_le ⟨l, i, hi⟩ rfl le_rfl
+  · refine iSup₂_le fun m hm ↦ incrementSpace_le_iff.2 fun i hi ↦ ?_
+    rw [← Submodule.span_singleton_le_iff_mem]
+    exact le_iSup₂_of_le ⟨m, i, hi⟩ hm le_rfl
 
 end TauCeti

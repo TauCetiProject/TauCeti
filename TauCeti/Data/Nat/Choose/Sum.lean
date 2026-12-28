@@ -16,6 +16,8 @@ import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.Choose.Vandermonde
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Nat.Choose.Basic
 
 /-!
@@ -75,9 +77,13 @@ coefficient one, so it splits off as `fₙ`.
 * `Nat.sum_range_one_div_factorial_mul_factorial`: `∑ j ≤ N, 1 / (j! (N - j)!) = 2 ^ N / N!`.
 * `Nat.sum_Icc_factorial_div_mul_pow_mul_pow`: the derivative of the binomial theorem,
   `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`.
+* `Nat.sum_range_two_pow_mul_choose` evaluates the sparse-grid dimension sum
+  `∑_{i < n} 2^i C(e + i, e)` in a commutative ring.
 
 ## References
 
+* H.-J. Bungartz, M. Griebel, *Sparse grids*, Acta Numerica 13 (2004), 147–269, §3, Lemma 3.6,
+  (3.62), p. 173.
 * R. L. Graham, D. E. Knuth, O. Patashnik, *Concrete Mathematics*, 2nd ed., Addison-Wesley, 1994,
   Section 5.1, equation (5.26).
 -/
@@ -378,6 +384,41 @@ theorem sum_Icc_factorial_div_mul_pow_mul_pow {K : Type*} [Semifield K] [CharZer
     Nat.cast_choose K hk', Nat.factorial_succ]
   push_cast
   field_simp
+
+/-- With `T(N) = ∑_{i ≤ e} C(N, i) (-2)^(e - i)`, the difference `2 T(N + 1) - T(N)` is the
+single binomial coefficient `C(N, e)`. -/
+theorem two_mul_sum_choose_succ_mul_neg_two_pow_sub {R : Type*} [CommRing R]
+    (N e : ℕ) :
+    2 * ∑ i ∈ range (e + 1), ((N + 1).choose i : R) * (-2) ^ (e - i) -
+      ∑ i ∈ range (e + 1), (N.choose i : R) * (-2) ^ (e - i) = N.choose e := by
+  induction e with
+  | zero => norm_num
+  | succ e ih =>
+    -- peel off the top term and factor `-2` out of the others
+    have hs (f : ℕ → R) : ∑ i ∈ range (e + 1 + 1), f i * (-2) ^ (e + 1 - i) =
+        -2 * ∑ i ∈ range (e + 1), f i * (-2) ^ (e - i) + f (e + 1) := by
+      simpa [smul_eq_mul, add_comm] using TauCeti.sum_range_succ_smul_pow_sub f (-2 : R) e
+    rw [hs, hs, Nat.choose_succ_succ', Nat.cast_add]
+    linear_combination (-2) * ih
+
+/-- The sum `∑_{i < n} 2^i C(e + i, e)` in closed form:
+`(-1)^(e + 1) + 2^n ∑_{i ≤ e} C(n + e, i) (-2)^(e - i)`, in any commutative ring. -/
+theorem sum_range_two_pow_mul_choose {R : Type*} [CommRing R] (e n : ℕ) :
+    (∑ i ∈ range n, 2 ^ i * (e + i).choose e : R) =
+      (-1) ^ (e + 1) + 2 ^ n * ∑ i ∈ range (e + 1), ((n + e).choose i : R) * (-2) ^ (e - i) := by
+  induction n with
+  | zero =>
+    -- The sum on the right is the binomial expansion of `(1 + (-2)) ^ e`.
+    have h := (add_pow (1 : R) (-2) e).symm
+    simp only [one_pow, one_mul] at h
+    simp only [range_zero, sum_empty, pow_zero, zero_add, one_mul]
+    rw [sum_congr rfl fun _ _ ↦ mul_comm _ _, h]
+    norm_num [pow_succ]
+  | succ n ih =>
+    have h := two_mul_sum_choose_succ_mul_neg_two_pow_sub (R := R) (n + e) e
+    rw [sum_range_succ (fun i ↦ (2 : R) ^ i * ((e + i).choose e : R)) n, ih,
+      Nat.add_right_comm n 1 e, Nat.add_comm e n]
+    linear_combination (-(2 : R) ^ n) * h
 
 end Nat
 
