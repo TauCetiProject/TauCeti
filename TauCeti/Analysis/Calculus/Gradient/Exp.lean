@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import TauCeti.Analysis.Calculus.Gradient
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.Calculus.Gradient.Lipschitz
 
 /-!
 # Gradients of exponential compositions
@@ -28,6 +29,9 @@ hypothesis), and specializes to `TauCeti.gradient_exp_inner` (the case `φ = inn
 * `TauCeti.gradient_exp_inner`: the gradient of the exponential barrier `y ↦ exp (α ⟪u, y⟫)`.
 * `TauCeti.norm_gradient_exp_const_mul`: the gradient norm identity
   `‖∇ (fun y ↦ exp (c * φ y)) x‖ = |c| * exp (c * φ x) * ‖∇ φ x‖`.
+* `LipschitzWith.norm_gradient_exp_const_mul_le`: the bound
+  `‖∇ (fun y ↦ exp (c * φ y)) x‖ ≤ |c| * exp (|c| * M) * C` for a `C`-Lipschitz `φ` with
+  `|φ x| ≤ M`.
 -/
 
 public section
@@ -76,5 +80,18 @@ theorem norm_gradient_exp_const_mul (φ : E → ℝ) (c : ℝ) (x : E) :
     ‖∇ (fun y ↦ Real.exp (c * φ y)) x‖ = |c| * Real.exp (c * φ x) * ‖∇ φ x‖ := by
   rw [gradient_exp_const_mul, norm_smul, norm_mul, Real.norm_of_nonneg (Real.exp_nonneg _),
     Real.norm_eq_abs]
+
+/-- The gradient of an exponential weight `y ↦ exp (c * φ y)` has norm at most
+`|c| * exp (|c| * M) * C` at `x`, if `φ` is `C`-Lipschitz and `|φ x| ≤ M`. -/
+theorem _root_.LipschitzWith.norm_gradient_exp_const_mul_le {φ : E → ℝ} {C : NNReal}
+    (hφ : LipschitzWith C φ) {x : E} {M : ℝ} (hM : |φ x| ≤ M) (c : ℝ) :
+    ‖∇ (fun y ↦ Real.exp (c * φ y)) x‖ ≤ |c| * Real.exp (|c| * M) * C := by
+  have h : c * φ x ≤ |c| * M := by
+    refine (le_abs_self _).trans ?_
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left hM (abs_nonneg c)
+  rw [norm_gradient_exp_const_mul]
+  exact mul_le_mul (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 h) (abs_nonneg c))
+    (hφ.norm_gradient_le x) (norm_nonneg _) (by positivity)
 
 end TauCeti

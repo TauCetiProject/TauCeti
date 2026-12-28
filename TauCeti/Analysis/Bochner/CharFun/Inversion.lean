@@ -56,11 +56,16 @@ it is also zero for a measure that is not finite, whose characteristic function 
   integral of another inversion density.
 * `MeasureTheory.Measure.charFunDensity_of_not_absolutelyContinuous`: the inversion density of a
   measure that is not absolutely continuous with respect to Lebesgue measure is zero.
+* `MeasureTheory.Measure.charFunDensity_map_add_const`: translating a measure translates its
+  inversion density.
 * `MeasureTheory.Measure.charFunDensity_nonneg`, `MeasureTheory.Measure.continuous_charFunDensity`
   and `MeasureTheory.Measure.charFunDensity_le`: nonnegativity, continuity and the uniform bound.
 * `MeasureTheory.Measure.tendsto_charFunDensity_cocompact` and
   `MeasureTheory.Measure.uniformContinuous_charFunDensity`: the inversion density tends to `0` at
   infinity and is uniformly continuous.
+* `MeasureTheory.Measure.iSup_charFunDensity_pos`: the largest value of the inversion density is
+  positive, for a nonzero finite measure with integrable characteristic function.
+* `MeasureTheory.Measure.charFunDensity_map_affine`: the inversion density of an affine image.
 
 ## References
 
@@ -157,6 +162,17 @@ theorem charFunDensity_of_not_integrable (h : ¬ Integrable (charFun μ))
   rw [charFunDensity_def, integral_undef ((integrable_cexp_mul_charFun_iff x).not.mpr h)]
   simp
 
+/-- Translating a measure translates its inversion density. No finiteness or integrability
+assumption is needed. -/
+theorem charFunDensity_map_add_const (μ : Measure ℝ) (a x : ℝ) :
+    charFunDensity (μ.map (· + a)) x = charFunDensity μ (x - a) := by
+  simp_rw [charFunDensity_def, charFun_map_add_const]
+  congr 3 with t
+  rw [mul_left_comm, ← Complex.exp_add, mul_comm (charFun μ t)]
+  congr 2
+  simp
+  ring
+
 /-- The inversion density of a point mass vanishes: its characteristic function has modulus `1`. -/
 @[simp]
 theorem charFunDensity_dirac (c : ℝ) : charFunDensity (dirac c) = 0 := by
@@ -223,6 +239,10 @@ theorem charFunDensity_le (μ : Measure ℝ) (x : ℝ) :
     _ ≤ ∫ t : ℝ, ‖cexp (-(t * x * I)) * charFun μ t‖ := norm_integral_le_integral_norm _
     _ = ∫ t, ‖charFun μ t‖ := by simp_rw [norm_cexp_mul_charFun]
 
+/-- The inversion density of a measure is bounded above. -/
+theorem bddAbove_range_charFunDensity (μ : Measure ℝ) : BddAbove (Set.range (charFunDensity μ)) :=
+  ⟨_, Set.forall_mem_range.2 (charFunDensity_le μ)⟩
+
 /-- The distance between the inversion densities of two measures with integrable characteristic
 functions is at most `(2π)⁻¹` times the `L¹` distance between their characteristic functions. -/
 theorem abs_charFunDensity_sub_le {μ' : Measure ℝ} (hμ : Integrable (charFun μ))
@@ -255,6 +275,15 @@ theorem charFunDensity_eq_of_eq_withDensity [IsFiniteMeasure μ] (h : Integrable
     (hμ : μ = volume.withDensity fun x ↦ ENNReal.ofReal (f x)) : charFunDensity μ = f :=
   continuous_eq_of_withDensity_ofReal_eq continuous_charFunDensity hf
     (fun x ↦ charFunDensity_nonneg x) hf₀ ((eq_withDensity_charFunDensity h).symm.trans hμ)
+
+/-- The largest value of the inversion density of a nonzero finite measure with integrable
+characteristic function is positive. Without integrability the inversion density is `0`. -/
+theorem iSup_charFunDensity_pos [IsFiniteMeasure μ] [NeZero μ] (h : Integrable (charFun μ)) :
+    0 < ⨆ x, charFunDensity μ x := by
+  by_contra! hle
+  refine NeZero.ne μ ?_
+  rw [eq_withDensity_charFunDensity h]
+  simp [ENNReal.ofReal_of_nonpos ((le_ciSup (bddAbove_range_charFunDensity μ) _).trans hle)]
 
 /-- The mass of a set under a finite measure with integrable characteristic function is the integral
 of the inversion density over the set. The set need not be measurable. -/
@@ -290,5 +319,34 @@ theorem charFunDensity_of_not_absolutelyContinuous (hμ : ¬ μ ≪ volume) : ch
     rw [eq_withDensity_charFunDensity h]
     exact withDensity_absolutelyContinuous _ _
   · exact charFunDensity_of_not_isFiniteMeasure hfin
+
+/-- **Affine change of variables.** The inversion density of the image of `μ` under `x ↦ a + b * x`
+is `|b|⁻¹ * f((x - a) / b)`, where `f` is the inversion density of `μ`. No finiteness or
+integrability is needed. For `b = 0` the image is a multiple of a point mass, and both sides are
+`0`. -/
+theorem charFunDensity_map_affine (μ : Measure ℝ) (a b x : ℝ) :
+    (μ.map fun y ↦ a + b * y).charFunDensity x = |b|⁻¹ * μ.charFunDensity ((x - a) / b) := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · rcases eq_or_ne μ 0 with rfl | hμ
+    · simp [charFunDensity_def]
+    · have hsing : ¬ (μ.map fun y ↦ a + 0 * y) ≪ volume := fun h ↦ by
+        simpa [Measure.map_const, hμ] using h (measure_singleton a)
+      rw [charFunDensity_of_not_absolutelyContinuous hsing]
+      simp
+  have hmap : (μ.map fun y ↦ a + b * y) = (μ.map (b * ·)).map (a + ·) :=
+    (map_map (measurable_const_add a) (measurable_const_mul b)).symm
+  have hb' : (b : ℂ) ≠ 0 := ofReal_ne_zero.2 hb
+  have hint (t : ℝ) : cexp (-(t * x * I)) * charFun (μ.map fun y ↦ a + b * y) t =
+      cexp (-((b * t : ℝ) * ((x - a) / b : ℝ) * I)) * charFun μ (b * t) := by
+    rw [hmap, charFun_map_const_add, charFun_map_mul, mul_left_comm, mul_comm (charFun μ _),
+      ← Complex.exp_add]
+    congr 2
+    simp
+    field_simp
+    ring
+  have h := integral_comp_mul_left
+    (fun t : ℝ ↦ cexp (-(t * ((x - a) / b : ℝ) * I)) * charFun μ t) b
+  rw [charFunDensity_def, charFunDensity_def, integral_congr_ae (ae_of_all _ hint), h,
+    Complex.smul_re, abs_inv, smul_eq_mul, mul_left_comm]
 
 end MeasureTheory.Measure

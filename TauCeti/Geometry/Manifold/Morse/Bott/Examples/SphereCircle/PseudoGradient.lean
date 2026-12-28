@@ -416,8 +416,7 @@ private theorem mfderiv_uncurry_mk_prodVectorField_neg_mgradient (huv : ⟪v, (u
   -- The gradient of `f` at `[t, x]` is the image of `(0, grad h x)`, and the gradient of the
   -- separated sum `h` is the pair of the gradients of its summands.
   have hgrad := SmoothMappingTorus.mfderiv_uncurry_mk_mgradient
-    (sphereCircleHeight_sphereCircleReflection huv ε) hY
-    (contMDiff_sphereCircleHeight (m := 1) u ε) t x
+    (sphereCircleHeight_sphereCircleReflection huv ε) hY t x
   rw [← sphereCircleTorusHeight_eq_liftOfInvariant huv ε] at hgrad
   rw [sphereCircleHeight_eq_add, mgradient_comp_fst_add_comp_snd
     ((contMDiff_sphereHeight (m := 1) u).mdifferentiable one_ne_zero)

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Gluing.Boundary.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
+import TauCeti.Topology.Category.TopCat.Pushout
 
 /-!
 # Diffeomorphisms between manifolds glued along their boundaries
@@ -52,6 +53,10 @@ at `0`.
   seam collar near every point of depth zero.
 * `TauCeti.BoundaryPushout.congrDiffeomorph_symm`: the inverse of the induced map is induced by
   the inverses.
+* `TauCeti.BoundaryPushout.congrDiffeomorph_refl` and `congrDiffeomorph_trans`: the induced maps
+  respect identity and composition.
+* `TauCeti.BoundaryPushout.diffeomorph_ext`: a diffeomorphism out of the pushout is determined
+  by its values on the two pieces.
 * `TauCeti.BoundaryPushout.isSmoothEmbedding_inr`: for `1 ≤ k`, the inclusion of `N` into
   `M ∪_e N` is a smooth embedding, since exchanging the pieces carries it to the inclusion of `N`
   into `N ∪_{e⁻¹} M`.
@@ -431,6 +436,74 @@ theorem congrDiffeomorph_inr (y : N) :
     congrDiffeomorph φ ψ hc hd he (pushout.inr (seamInl M) (seamInr e.toHomeomorph) y) =
       pushout.inr (seamInl M') (seamInr e'.toHomeomorph) (ψ y) :=
   congrHomeomorph_inr φ ψ he y
+
+omit [IsManifold (𝓡∂ (n + 1)) k M] [IsManifold (𝓡∂ (n + 1)) k N] in
+/-- Two diffeomorphisms out of a boundary pushout are equal if they agree on both pieces. -/
+theorem diffeomorph_ext {E' H' X : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace X]
+    [ChartedSpace H' X] :
+    letI := chartedSpace c d e
+    ∀ (f g : BoundaryPushout e.toHomeomorph ≃ₘ^k⟮𝓡 (n + 1), I'⟯ X),
+      (∀ x : M, f (pushout.inl (seamInl M) (seamInr e.toHomeomorph) x) =
+        g (pushout.inl (seamInl M) (seamInr e.toHomeomorph) x)) →
+      (∀ y : N, f (pushout.inr (seamInl M) (seamInr e.toHomeomorph) y) =
+        g (pushout.inr (seamInl M) (seamInr e.toHomeomorph) y)) → f = g := by
+  let := chartedSpace c d e
+  intro f g hl hr
+  exact Diffeomorph.ext fun x ↦ DFunLike.congr_fun
+    ((IsPushout.of_hasPushout _ _).continuousMap_ext
+      (f := ⟨f, f.continuous⟩) (g := ⟨g, g.continuous⟩) hl hr) x
+
+/-- Gluing the identities of the two pieces gives the identity of the glued manifold. -/
+@[simp]
+theorem congrDiffeomorph_refl :
+    letI := chartedSpace c d e
+    congrDiffeomorph (Diffeomorph.refl _ M k) (Diffeomorph.refl _ N k)
+      (by intro x; simp) (by intro y; simp) (by intro x; simp) =
+      Diffeomorph.refl _ (BoundaryPushout e.toHomeomorph) k := by
+  let := chartedSpace c d e
+  apply diffeomorph_ext
+  · intro x
+    exact congrDiffeomorph_inl (Diffeomorph.refl _ M k) (Diffeomorph.refl _ N k) _ _ _ x
+  · intro y
+    exact congrDiffeomorph_inr (Diffeomorph.refl _ M k) (Diffeomorph.refl _ N k) _ _ _ y
+
+/-- Two induced diffeomorphisms compose by composing the diffeomorphisms of the pieces. -/
+theorem congrDiffeomorph_trans {M'' N'' : Type u} [TopologicalSpace M''] [TopologicalSpace N'']
+    [ChartedSpace (EuclideanHalfSpace (n + 1)) M''] [ChartedSpace (EuclideanHalfSpace (n + 1)) N'']
+    [IsManifold (𝓡∂ (n + 1)) k M''] [IsManifold (𝓡∂ (n + 1)) k N'']
+    {c'' : SmoothCollar n k M''} {d'' : SmoothCollar n k N''}
+    {e'' : ↥((𝓡∂ (n + 1)).boundary M'') ≃ₘ^k⟮𝓡 n, 𝓡 n⟯ ↥((𝓡∂ (n + 1)).boundary N'')}
+    (φ' : M' ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M'')
+    (ψ' : N' ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ N'')
+    (hc' : ∀ x, ∀ᶠ p in 𝓝 (x, normalIioOpensZero one_pos),
+      φ' (c' p) = c'' (φ'.restrictBoundary p.1, p.2))
+    (hd' : ∀ y, ∀ᶠ p in 𝓝 (y, normalIioOpensZero one_pos),
+      ψ' (d' p) = d'' (ψ'.restrictBoundary p.1, p.2))
+    (he' : ∀ x, ψ'.restrictBoundary (e' x) = e'' (φ'.restrictBoundary x)) :
+    letI := chartedSpace c d e
+    letI := chartedSpace c' d' e'
+    letI := chartedSpace c'' d'' e''
+    (congrDiffeomorph φ ψ hc hd he).trans (congrDiffeomorph φ' ψ' hc' hd' he') =
+      congrDiffeomorph (φ.trans φ') (ψ.trans ψ')
+        (SmoothCollar.eventually_trans_apply_collar hc hc')
+        (SmoothCollar.eventually_trans_apply_collar hd hd')
+        (by intro x; simp only [Diffeomorph.restrictBoundary_trans, Diffeomorph.coe_trans,
+          Function.comp_apply, he, he']) := by
+  let := chartedSpace c d e
+  let := chartedSpace c' d' e'
+  let := chartedSpace c'' d'' e''
+  apply diffeomorph_ext
+  · intro x
+    simp only [Diffeomorph.coe_trans, Function.comp_apply]
+    rw [congrDiffeomorph_inl φ ψ hc hd he x,
+      congrDiffeomorph_inl φ' ψ' hc' hd' he' (φ x)]
+    exact (congrDiffeomorph_inl (φ.trans φ') (ψ.trans ψ') _ _ _ x).symm
+  · intro y
+    simp only [Diffeomorph.coe_trans, Function.comp_apply]
+    rw [congrDiffeomorph_inr φ ψ hc hd he y,
+      congrDiffeomorph_inr φ' ψ' hc' hd' he' (ψ y)]
+    exact (congrDiffeomorph_inr (φ.trans φ') (ψ.trans ψ') _ _ _ y).symm
 
 /-- **The induced diffeomorphism preserves the seam collar.** It moves the point of signed depth
 `t` over `x ∈ ∂M` to the point of signed depth `t` over `φ x ∈ ∂M'`, if `φ` and `ψ` carry the

@@ -16,7 +16,7 @@ public import TauCeti.RingTheory.GradedAlgebra.Supercommutativity.TensorProduct
 Over a characteristic-zero field, two DG maps from a free graded-commutative algebra on closed
 generators into a graded-commutative target are polynomially homotopic exactly when their images
 of each generator differ by a homogeneous boundary. Choosing those primitives gives a single
-homotopy and transitivity for this source.
+homotopy.
 The generator family may be empty or infinite, with arbitrary nonnegative degrees.
 
 ## References
@@ -152,24 +152,6 @@ theorem homotopic_iff_generator_boundaries [CharZero K]
     choose b hb hdb using hh
     let := invertibleOfNonzero (show (2 : K) ≠ 0 by norm_num)
     exact hx.homotopic_of_generator_boundaries hdx hAc f₀ f₁ hb hdb
-
-/-- Polynomial homotopy is transitive for DG maps from a free graded-commutative algebra
-on closed generators to a graded-commutative target, over a field of characteristic zero. -/
-theorem homotopic_trans_of_closed_generators [CharZero K]
-    (hx : IsFreeGradedCommutative ℳ x deg) (hdx : ∀ i, dM (x i) = 0)
-    (hAc : ∀ {p q : ℤ} {a b : A}, a ∈ 𝒜 p → b ∈ 𝒜 q →
-      a * b = (p * q).negOnePow • (b * a))
-    {f₀ f₁ f₂ : DGAlgHom hM hA} (h₀₁ : f₀.Homotopic f₁) (h₁₂ : f₁.Homotopic f₂) :
-    f₀.Homotopic f₂ := by
-  have hb := (hx.homotopic_iff_generator_boundaries hdx hAc f₀ f₁).mp h₀₁
-  have hc := (hx.homotopic_iff_generator_boundaries hdx hAc f₁ f₂).mp h₁₂
-  apply (hx.homotopic_iff_generator_boundaries hdx hAc f₀ f₂).mpr
-  intro i
-  obtain ⟨b, hb, hdb⟩ := hb i
-  obtain ⟨c, hc, hdc⟩ := hc i
-  refine ⟨b + c, add_mem hb hc, ?_⟩
-  rw [map_add, hdb, hdc]
-  abel
 
 end IsFreeGradedCommutative
 

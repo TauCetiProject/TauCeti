@@ -34,6 +34,8 @@ In the namespace `TauCeti.LatticeFieldTheory`:
 
 * `nearestNeighborCoupling`: the nearest-neighbour coupling of strength `1`.
 * `partitionFunction_nearestNeighborCoupling_ne_top`: stability on every finite set.
+* `partitionFunction_smul_nearestNeighborCoupling_ne_top`: stability on every finite set for the
+  coupling of strength `J ≥ 0` and the Gaussian single-site measure `γ_b`, `b ≤ -(d J)`.
 * `gibbsMeasure_nearestNeighborCoupling`: the field is Gaussian with covariance `(m - Δ_S)⁻¹`.
 * `integral_extend_mul_extend_gibbsMeasure_nearestNeighborCoupling`: its two-point function is the
   Dirichlet Green function.
@@ -184,5 +186,34 @@ theorem tendsto_integral_extend_mul_extend_gibbsMeasure_nearestNeighborCoupling_
     Pi.tendsto_Icc_neg_natCast_atTop
 
 end
+
+/-- **Stability of nearest-neighbour Gaussian lattice fields.** For the nearest-neighbour coupling
+of strength `J ≥ 0` and the Gaussian single-site measure `γ_b` with `b ≤ -(d J)`, the partition
+function on every finite `S ⊆ ℤ^d` is finite. -/
+theorem partitionFunction_smul_nearestNeighborCoupling_ne_top {J b : ℝ} (hJ : 0 ≤ J)
+    (hbJ : b ≤ -(d * J)) (S : Finset (Fin d → ℤ)) :
+    partitionFunction ((J • nearestNeighborCoupling d) ∘ Sym2.map ((↑) : S → Fin d → ℤ))
+      (phi4Measure 0 b) ≠ ∞ := by
+  rcases hJ.eq_or_lt with rfl | hJ
+  · rw [zero_smul, Pi.zero_comp, partitionFunction_zero_left]
+    exact ENNReal.pow_ne_top (measure_ne_top _ _)
+  rcases eq_zero_or_neZero d with rfl | hd
+  · rw [partitionFunction_of_subsingleton]
+    exact ENNReal.pow_ne_top (measure_ne_top _ _)
+  have hb : b < 0 := by
+    have := mul_pos (Nat.cast_pos'.mpr (NeZero.pos d) : (0 : ℝ) < d) hJ
+    linarith
+  -- The matrix is `J (m - Δ_S)` with mass `m = 2 (-b / J - d) ≥ 0`.
+  have hm : 0 ≤ 2 * (-b / J - d) := by
+    have : (d : ℝ) ≤ -b / J := (le_div_iff₀ hJ).mpr (by linarith)
+    linarith
+  refine (partitionFunction_phi4Measure_zero_left_ne_top_iff hb).mpr ?_
+  convert (posDef_smul_one_sub_weightMatrix_nearestNeighborCoupling hm S).smul hJ using 1
+  have habs : 2 * |b| = J * (2 * |-(d + 2 * (-b / J - d) / 2)|) := by
+    rw [abs_of_neg hb, abs_of_nonpos (by linarith [div_pos (neg_pos.mpr hb) hJ])]
+    field_simp
+    ring
+  ext x y
+  simp [habs, mul_sub, mul_assoc, SimpleGraph.weightMatrix_apply, Sym2.map_mk]
 
 end TauCeti.LatticeFieldTheory

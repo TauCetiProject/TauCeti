@@ -39,10 +39,13 @@ A pair `(m, n)` in `ℕ∞` is the pair of cardinalities of a set and of its com
 `m + n = ENat.card α` (`Set.exists_encard_eq_and_encard_compl_eq_iff`).
 
 Adding a fresh element to a set removes one element from its complement
-(`Set.encard_compl_insert_add_one`), and removing two distinct elements of a finite set lowers its
-`Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`). A set of naturals containing `0` has one more
-element, in `ℕ∞`, than the set of indices whose successor lies in it
-(`Set.encard_preimage_succ_add_one`).
+(`Set.encard_compl_insert_add_one`, `Set.ncard_compl_insert_add_one`), and removing two distinct
+elements of a finite set lowers its `Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`). A set of
+naturals containing `0` has one more element, in `ℕ∞`, than the set of indices whose successor lies
+in it (`Set.encard_preimage_succ_add_one`).
+
+A subset of a partial order with finitely many elements in every `[c, ∞)` is determined by the
+numbers of its elements in these sets (`Set.eq_of_forall_encard_inter_Ici_eq`).
 
 The points of the range of a map `φ` into a sigma type that lie in the fibre over `i` are counted
 by the arguments that `φ` maps into that fibre, provided `φ` is injective on those arguments
@@ -55,6 +58,9 @@ subsets of `s` on each of which the map is injective and takes the value `y`, it
 elements as there are subsets (`Set.encard_inter_preimage_singleton_eq_of_cover`). In particular,
 a set covered by pairwise disjoint nonempty subsets with at most one element each has as many
 elements as there are subsets (`Set.encard_eq_of_pairwiseDisjoint_subsingleton_cover`).
+
+A subset of a linear order has at least `k + 1` elements exactly when it has at least `k` elements
+above one of its own (`Set.natCast_add_one_le_encard_iff_exists_mem`).
 
 A property read off the same function on both copies of `ι` in `ι ⊕ ι` holds on twice as many
 indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordinate of `α × β` holds
@@ -107,6 +113,10 @@ A set of naturals with at most `n` elements up to `2n`, for arbitrarily large `n
 `n + 1` numbers up to `2n` outside it for each such `n`, so its complement is infinite
 (`Set.infinite_compl_of_ncard_inter_Iic_le`). Constructions of simple sets obtain
 coinfiniteness from this counting invariant.
+
+If a set has finitely many points up to each `t`, their number is nondecreasing in `t`
+(`Set.monotone_ncard_inter_Iic`). A point `t` of the set adds one to the number of points strictly
+before `t` (`Set.Finite.ncard_inter_Iic_of_mem`).
 
 The statement `Set.ncard_preimage_div` needs no hypotheses: `Set.ncard` is `0` on infinite sets,
 and `i / 0 = 0` makes the preimage under division by zero either `∅` or all of `ℕ`, so both
@@ -191,6 +201,13 @@ theorem encard_range_le {ι α : Type*} (f : ι → α) : (range f).encard ≤ E
 theorem encard_compl_insert_add_one {α : Type*} {s : Set α} {x : α} (hx : x ∉ s) :
     (insert x s)ᶜ.encard + 1 = sᶜ.encard := by
   rw [← encard_sdiff_singleton_add_one (mem_compl hx), insert_eq, compl_union, sdiff_eq,
+    inter_comm]
+
+/-- Adding a fresh element to a set with finite complement removes one element from the complement:
+the `Set.ncard` form of `Set.encard_compl_insert_add_one`. -/
+theorem ncard_compl_insert_add_one {α : Type*} {s : Set α} {x : α} (hx : x ∉ s)
+    (hs : sᶜ.Finite := by toFinite_tac) : (insert x s)ᶜ.ncard + 1 = sᶜ.ncard := by
+  rw [← ncard_sdiff_singleton_add_one (mem_compl hx) hs, insert_eq, compl_union, sdiff_eq,
     inter_comm]
 
 /-- **Cardinalities of a set and of its complement.** A pair `(m, n)` of extended natural numbers
@@ -446,6 +463,17 @@ theorem ncard_sep_eq_add {Y α β γ : Type*} {ι : Y → γ} (hι : Function.In
       ((hs.subset (sep_subset _ _)).image _) ((ht.subset (sep_subset _ _)).image _),
     (hR.mono (sep_subset _ _)).ncard_image, (hR'.mono (sep_subset _ _)).ncard_image]
 
+/-- If `t` belongs to `A`, the number of points of `A` up to `t` is one more than the number of
+points of `A` strictly before `t`, if the latter are finitely many. -/
+theorem Finite.ncard_inter_Iic_of_mem {α : Type*} [PartialOrder α] {A : Set α} {t : α}
+    (hA : (A ∩ Iio t).Finite) (ht : t ∈ A) : (A ∩ Iic t).ncard = (A ∩ Iio t).ncard + 1 := by
+  rw [← insert_Iio, inter_insert_of_mem ht, ncard_insert_of_notMem (by simp) hA]
+
+/-- If `A` has finitely many points up to each `t`, their number is nondecreasing in `t`. -/
+theorem monotone_ncard_inter_Iic {α : Type*} [Preorder α] {A : Set α}
+    (hA : ∀ t, (A ∩ Iic t).Finite) : Monotone fun t ↦ (A ∩ Iic t).ncard := fun _ t hst ↦
+  ncard_le_ncard (inter_subset_inter_right A (Iic_subset_Iic.2 hst)) (hA t)
+
 /-- **The counting invariant gives coinfiniteness.** A set of naturals with at most `n` elements
 up to `2 * n`, for arbitrarily large `n`, has an infinite complement. -/
 theorem infinite_compl_of_ncard_inter_Iic_le {A : Set ℕ}
@@ -658,6 +686,30 @@ theorem encard_setOf_natCast_lt (m : ℕ∞) : {k : ℕ | (k : ℕ∞) < m}.enca
   induction m using ENat.recTopCoe with
   | top => simp
   | coe n => simpa using Nat.encard_range n
+
+/-- A subset of a linear order has at least `k + 1` elements exactly when it has at least `k`
+elements above one of its own. -/
+theorem natCast_add_one_le_encard_iff_exists_mem {α : Type*} [LinearOrder α] {A : Set α} {k : ℕ} :
+    ((k + 1 : ℕ) : ℕ∞) ≤ A.encard ↔ ∃ t ∈ A, (k : ℕ∞) ≤ (A ∩ Ioi t).encard := by
+  constructor
+  · intro h
+    obtain ⟨B, hBA, hB⟩ := exists_subset_encard_eq h
+    have hfin : B.Finite := finite_of_encard_eq_coe hB
+    have hne : B.Nonempty := by
+      rw [← encard_pos, hB]
+      exact_mod_cast k.succ_pos
+    obtain ⟨t, ht, hmin⟩ := hfin.exists_minimalFor id B hne
+    refine ⟨t, hBA ht, ?_⟩
+    have hsub : B \ {t} ⊆ A ∩ Ioi t := fun s hs =>
+      ⟨hBA hs.1, lt_of_le_of_ne ((le_total t s).elim id fun h => hmin hs.1 h) (Ne.symm hs.2)⟩
+    refine le_trans ?_ (encard_le_encard hsub)
+    rw [encard_sdiff_singleton_of_mem ht, hB]
+    norm_cast
+  · rintro ⟨t, ht, h⟩
+    have hsub : insert t (A ∩ Ioi t) ⊆ A := insert_subset ht inter_subset_left
+    refine le_trans ?_ (encard_le_encard hsub)
+    rw [encard_insert_of_notMem (by simp), Nat.cast_add, Nat.cast_one]
+    gcongr
 
 /-- For finite sets, equality of `Set.encard` is equivalent to equality of `Set.ncard`. -/
 theorem encard_eq_encard_iff_ncard_eq_ncard {α β : Type*} {s : Set α} {t : Set β}
@@ -884,3 +936,34 @@ theorem Set.sum_natCard_notMem {ι β : Type*} [Finite ι] [Fintype β] (T : ι 
     ∑ b, Nat.card {i // b ∉ T i} = (Fintype.card β - k) * Nat.card ι := by
   rw [← Finset.card_univ]
   exact Finset.sum_natCard_notMem_of_subset _ T (fun _ => by simp) hT
+
+/-- A subset of a partial order with finitely many elements in every `[c, ∞)` is determined by the
+numbers of its elements in these sets. -/
+theorem Set.eq_of_forall_encard_inter_Ici_eq {α : Type*} [PartialOrder α] {S T : Set α}
+    (hS : ∀ c, (S ∩ Set.Ici c).Finite)
+    (h : ∀ c, (S ∩ Set.Ici c).encard = (T ∩ Set.Ici c).encard) : S = T := by
+  have hT (c : α) : (T ∩ Set.Ici c).Finite :=
+    Set.encard_ne_top_iff.mp ((h c).symm.trans_ne (Set.encard_ne_top_iff.mpr (hS c)))
+  -- If `S` and `T` agree above `b`, then `b ∈ S` implies `b ∈ T`.
+  have key {S T : Set α} {b : α} (hS : (S ∩ Set.Ici b).Finite)
+      (h : (S ∩ Set.Ici b).encard = (T ∩ Set.Ici b).encard) (hb : ∀ c, b < c → (c ∈ S ↔ c ∈ T))
+      (hbS : b ∈ S) : b ∈ T := by
+    by_contra hbT
+    have hsub : T ∩ Set.Ici b ⊆ S ∩ Set.Ici b := fun c hc ↦
+      ⟨(hb c (hc.2.lt_of_ne fun hbc ↦ hbT (hbc ▸ hc.1))).mpr hc.1, hc.2⟩
+    have hbT' : b ∈ T ∩ Set.Ici b := by
+      rw [(hS.subset hsub).eq_of_subset_of_encard_le hsub h.le]
+      exact ⟨hbS, Set.self_mem_Ici⟩
+    exact hbT hbT'.1
+  ext a
+  by_contra ha
+  -- Take a maximal `b ≥ a` which lies in only one of the two sets.
+  have hfin : ({c | ¬ (c ∈ S ↔ c ∈ T)} ∩ Set.Ici a).Finite := by
+    refine ((hS a).union (hT a)).subset fun c ⟨hc, hac⟩ ↦ ?_
+    by_cases hcS : c ∈ S
+    · exact .inl ⟨hcS, hac⟩
+    · exact .inr ⟨by_contra fun hcT ↦ hc (iff_of_false hcS hcT), hac⟩
+  obtain ⟨b, hb⟩ := hfin.exists_maximal ⟨a, ha, Set.self_mem_Ici⟩
+  have hagree (c : α) (hbc : b < c) : c ∈ S ↔ c ∈ T :=
+    by_contra fun hc ↦ hb.not_gt ⟨hc, hb.prop.2.trans hbc.le⟩ hbc
+  exact hb.prop.1 ⟨key (hS b) (h b) hagree, key (hT b) (h b).symm fun c hc ↦ (hagree c hc).symm⟩

@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor
 public import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.AlgebraicGeometry.Grassmannian.Smooth
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # The generic diagonal of a standard lattice chain
@@ -73,11 +74,13 @@ theorem standardChainCoordinates_toLinearMap (u : Aˣ) (hu : algebraMap R A π =
     (standardChainCoordinates a u i).toLinearMap =
       (TensorProduct.piScalarRight R A A (Fin h)).toLinearMap ∘ₗ
         (standardLatticeInclusion R π (a i)).baseChange A := by
-  refine AlgebraTensorModule.ext fun b x ↦ funext fun k ↦ ?_
-  simp only [LinearEquiv.coe_toLinearMap, standardChainCoordinates_tmul, LinearMap.comp_apply,
-    LinearMap.baseChange_tmul, standardLatticeInclusion_apply, TensorProduct.piScalarRight_apply,
-    TensorProduct.piScalarRightHom_tmul, Pi.mul_apply, Algebra.smul_def, map_mul,
-    apply_ite (algebraMap R A), hu, map_one, mul_assoc]
+  have h : standardLatticeInclusion R π (a i) =
+      LinearMap.mulLeft R fun k ↦ if k < a i then π else 1 :=
+    LinearMap.ext (standardLatticeInclusion_apply π (a i))
+  refine LinearMap.ext fun x ↦ funext fun k ↦ ?_
+  rw [h, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+    piScalarRight_baseChange_mulLeft]
+  by_cases hk : k < a i <;> simp [standardChainCoordinates, hk, hu, LinearEquiv.smulOfUnit_apply]
 
 /-- In common coordinates, a transition is the identity if it decreases the lattice index, and
 multiplication by the period parameter otherwise. For a strictly increasing `a` only the

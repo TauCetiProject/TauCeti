@@ -315,7 +315,6 @@ private theorem realPairEquiv_symm_apply (p : PolynomialJet ℂ ι (α ⊕ α)) 
       aeval (Sum.elim (fun j ↦ X (Sum.inl j)) fun aI ↦ pairField aI.1 aI.2) p :=
   (rfl)
 
-@[simp]
 theorem realPairEquiv_C (c : ℂ) : realPairEquiv (ι := ι) (α := α) (C c) = C c := by
   simp [realPairEquiv_apply]
 
@@ -336,7 +335,6 @@ theorem realPairEquiv_X_field_inr (a : α) (I : ι →₀ ℕ) :
       X (Sum.inr (Sum.inl a, I)) - Complex.I • X (Sum.inr (Sum.inr a, I)) := by
   simp [realPairEquiv_apply, realPairField]
 
-@[simp]
 theorem realPairEquiv_symm_C (c : ℂ) :
     (realPairEquiv (ι := ι) (α := α)).symm (C c) = C c := by
   simp [realPairEquiv_symm_apply]

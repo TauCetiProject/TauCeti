@@ -52,6 +52,8 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 * `MeasureTheory.Measure.dilateLp`: the normalized dilation of `Lᵖ`, and
   `MeasureTheory.Measure.eLpNorm_dilateLp`, its effect `r ^ (n / q - n / p)` on every `Lᵠ`
   seminorm.
+* `MeasureTheory.Measure.translateLp_dilateLp`: translating a dilate by `h` is dilating the
+  translate by `r⁻¹ • h`.
 * `ContinuousLinearMap.compLp_dilateLp`: the normalized dilation commutes with postcomposition by
   a real-linear map, for instance with the complexification of a real vector field, and
   `LinearIsometry.compLpₗᵢ_dilateLp` is the same fact for postcomposition by a real-linear
@@ -470,6 +472,21 @@ theorem dilateLp_symm (hr : 0 < r) :
   refine LinearIsometryEquiv.ext fun f ↦ (dilateLp μ 𝕜 p r hr).injective ?_
   rw [LinearIsometryEquiv.apply_symm_apply, ← LinearIsometryEquiv.trans_apply, ← dilateLp_mul]
   simp only [mul_inv_cancel₀ hr.ne', dilateLp_one]
+
+/-- **Translating a dilate:** translating the normalized dilation by `r` of `f` by `h` is the
+dilation of `f` translated by `r⁻¹ • h`, since `f (r⁻¹ • (x + h)) = f (r⁻¹ • x + r⁻¹ • h)`. -/
+theorem translateLp_dilateLp (hr : 0 < r) (h : E) (f : Lp F p μ) :
+    translateLp μ p h (dilateLp μ 𝕜 p r hr f) =
+      dilateLp μ 𝕜 p r hr (translateLp μ p (r⁻¹ • h) f) := by
+  apply Lp.ext
+  filter_upwards [coeFn_translateLp (mu := μ) h (dilateLp μ 𝕜 p r hr f),
+    (measurePreserving_add_right μ h).quasiMeasurePreserving.ae_eq_comp
+      (coeFn_dilateLp (𝕜 := 𝕜) hr f),
+    coeFn_dilateLp (𝕜 := 𝕜) hr (translateLp μ p (r⁻¹ • h) f),
+    (quasiMeasurePreserving_smul μ (inv_ne_zero hr.ne')).ae_eq_comp
+      (coeFn_translateLp (mu := μ) (r⁻¹ • h) f)] with x h₁ h₂ h₃ h₄
+  simp only [Function.comp_apply] at h₁ h₂ h₄
+  rw [h₁, h₂, h₃, h₄, smul_add]
 
 /-- **Dilation commutes with postcomposition by a real-linear map:**
 `L ∘ (r ^ (-n / p) • f (r⁻¹ • ·)) = r ^ (-n / p) • (L ∘ f) (r⁻¹ • ·)`. -/

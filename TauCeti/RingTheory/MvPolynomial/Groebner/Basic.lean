@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Groebner
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import TauCeti.RingTheory.MvPolynomial.MonomialOrder
+import Mathlib.Algebra.MvPolynomial.Division
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 
 /-!
@@ -31,12 +32,12 @@ a Gröbner basis decide ideal membership.
 
 * `MonomialOrder.exists_isRemainder`: remainders exist when every nonzero divisor has a unit
   leading coefficient; this is `MonomialOrder.div_set`.
-* `MonomialOrder.isGroebnerBasis_singleton_of_leadingCoeff_mem_nonZeroDivisors`: a polynomial
-  whose leading coefficient is a non-zero-divisor forms a Gröbner basis of its principal ideal.
 * `MonomialOrder.IsGroebnerBasis.exists_degree_le_degree`: the leading monomial of every nonzero
   element of `I` is divisible by the leading monomial of a nonzero element of a Gröbner basis.
 * `MonomialOrder.isGroebnerBasis_iff_forall_exists_degree_le_degree`: the converse, for a family
   whose nonzero members have unit leading coefficients.
+* `MonomialOrder.monomial_mem_span_leadingTerm_of_mem_span_leadingCoeff`: a coefficient in the
+  coefficient ideal for an exponent gives a monomial in the leading-term ideal at that exponent.
 * `MonomialOrder.IsGroebnerBasis.image_leadingTerm`: the leading terms of such a Gröbner basis of
   `I` form a Gröbner basis of the ideal of leading terms of `I`.
 * `MonomialOrder.IsGroebnerBasis.sub_mem_iff`: for remainders `r₁`, `r₂` of `f₁`, `f₂` on division
@@ -278,6 +279,24 @@ theorem coeff_mem_span_leadingCoeff {p : MvPolynomial σ R}
     rw [Finset.mem_antidiagonal] at he
     exact fun g hg ↦ ⟨hg.1, hg.2.trans (he ▸ le_add_self)⟩
 
+/-- A scalar in the coefficient ideal for an exponent produces a term in the leading-term
+ideal at that exponent. -/
+theorem monomial_mem_span_leadingTerm_of_mem_span_leadingCoeff {D : σ →₀ ℕ} {a : R}
+    (ha : a ∈ Ideal.span (m.leadingCoeff '' {g ∈ G | m.degree g ≤ D})) :
+    monomial D a ∈ Ideal.span (m.leadingTerm '' G) := by
+  induction ha using Submodule.span_induction with
+  | mem b hb =>
+    obtain ⟨g, hg, rfl⟩ := hb
+    have hg' : m.leadingTerm g ∈ Ideal.span (m.leadingTerm '' G) :=
+      Ideal.subset_span ⟨g, hg.1, rfl⟩
+    exact (Ideal.span (m.leadingTerm '' G)).mem_of_dvd
+      (monomial_dvd_monomial.2 ⟨Or.inr hg.2, dvd_rfl⟩) hg'
+  | zero => simp
+  | add b c _ _ hb hc => simpa only [map_add] using add_mem hb hc
+  | smul b c _ hc =>
+    simpa only [smul_eq_mul, C_mul_monomial] using
+      (Ideal.span (m.leadingTerm '' G)).mul_mem_left (C b) hc
+
 /-- A Gröbner basis of `I` is contained in `I`. -/
 theorem IsGroebnerBasis.subset (h : m.IsGroebnerBasis G I) : G ⊆ I :=
   h.1
@@ -290,19 +309,6 @@ theorem IsGroebnerBasis.span_leadingTerm_image (h : m.IsGroebnerBasis G I) :
 /-- An ideal is a Gröbner basis of itself. -/
 theorem isGroebnerBasis_self (I : Ideal (MvPolynomial σ R)) : m.IsGroebnerBasis (I : Set _) I :=
   .mk subset_rfl rfl
-
-variable (m) in
-/-- A single polynomial whose leading coefficient is a non-zero-divisor forms a Gröbner
-basis of the ideal it generates. -/
-theorem isGroebnerBasis_singleton_of_leadingCoeff_mem_nonZeroDivisors
-    (hf : m.leadingCoeff f ∈ nonZeroDivisors R) :
-    m.IsGroebnerBasis {f} (Ideal.span {f}) := by
-  refine .mk Ideal.subset_span (le_antisymm ?_ (Ideal.span_mono (Set.image_mono Ideal.subset_span)))
-  rw [Ideal.span_le, Set.image_singleton]
-  rintro _ ⟨p, hp, rfl⟩
-  obtain ⟨q, rfl⟩ := Ideal.mem_span_singleton.mp hp
-  rw [leadingTerm_mul_of_left_mem_nonZeroDivisors hf]
-  exact Ideal.mem_span_singleton.mpr (dvd_mul_right _ _)
 
 /-- Adjoining further elements of `I` to a Gröbner basis of `I` gives a Gröbner basis of `I`. -/
 theorem IsGroebnerBasis.mono (h : m.IsGroebnerBasis G I) (hGG' : G ⊆ G') (hG'I : G' ⊆ I) :

@@ -32,6 +32,12 @@ and Gaitsgory before opers are identified along oper isomorphisms.
 * `TauCeti.HopfAlgebra.isomonodromyGroupoidToGauge`: the comparison with
   `TauCeti.HopfAlgebra.gaugeGroupoidFunctor`.
 
+## Main results
+
+* `TauCeti.HopfAlgebra.isIsofibration_isomonodromyGroupoidFunctor_map_iff`: base change along
+  `R ⟶ S` is an isofibration exactly when isomorphisms between members of the family lift from
+  `S` to `R`.
+
 ## References
 
 * E. Frenkel and D. Gaitsgory, *Local geometric Langlands correspondence and affine Kac–Moody
@@ -95,6 +101,20 @@ lemma gauge_isomonodromyGroupoidFunctor_map {R S : CommAlgCat.{w} k} (f : R ⟶ 
     IsomonodromyGroupoid.gauge (((isomonodromyGroupoidFunctor c hc).map f).map g) =
       (loopGroup k H).map f (IsomonodromyGroupoid.gauge g) :=
   IsomonodromyGroupoid.gauge_map _ _ _ _ g
+
+/-- **When isomorphisms of connections lift along `f`.** Base change along `f : R ⟶ S` is an
+isofibration exactly when every loop `g ∈ G(S⸨t⸩)` that takes the base change of `c x` to a member
+`c y` of the family over `S` lifts to a loop over `R` that takes `c x` to a member of the family
+with parameter above `y`. -/
+lemma isIsofibration_isomonodromyGroupoidFunctor_map_iff {R S : CommAlgCat.{w} k} (f : R ⟶ S) :
+    ((isomonodromyGroupoidFunctor c hc).map f).IsIsofibration ↔
+      ∀ (x : F.obj R) (y : F.obj S) (g : (loopGroup k H).obj S),
+        (relativeLaurentSeriesDerivation k S).pointGauge g
+            (mapValue (HahnSeries.mapAlgHom f.hom) (c R x)) = c S y →
+          ∃ (x' : F.obj R) (g' : (loopGroup k H).obj R),
+            (relativeLaurentSeriesDerivation k R).pointGauge g' (c R x) = c R x' ∧
+              F.map f x' = y ∧ (loopGroup k H).map f g' = g :=
+  IsomonodromyGroupoid.isIsofibration_map_iff _ _ _ (hc f)
 
 /-- **The comparison with the gauge groupoid functor**: over `R` it is the fully faithful functor
 `Derivation.IsomonodromyGroupoid.toGaugeGroupoid`, sending a parameter to its connection. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.UpperLower.Closure
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Basic
 public import TauCeti.RingTheory.MvPolynomial.RestrictSupport
+import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 
 /-!
 # Standard monomials and normal forms
@@ -35,6 +36,14 @@ coefficients, and constructs the corresponding linear normal-form map.
   the standard monomials of `I` lies in `I`. This holds for every ideal, with no Gröbner basis.
 * `MonomialOrder.standardMonomials_span_leadingTerm`: `I` and its ideal of leading terms have the
   same standard monomials.
+* `MonomialOrder.image_degree_eq_compl_standardMonomials`: the leading exponents of the nonzero
+  elements of `I` are exactly the exponents that are not standard.
+* `MonomialOrder.standardMonomials_eq_empty_iff`: over a field, only the unit ideal has no standard
+  monomials.
+* `MonomialOrder.Monic.free_quotient_span_singleton`,
+  `MonomialOrder.Monic.isReduced_quotient_span_singleton`: the quotient of `R[X]` by one monic
+  polynomial is free over `R`, and reduced if `R` is reduced and the leading monomial is
+  squarefree.
 * `MonomialOrder.IsGroebnerBasis.normalForm_eq_iff`: `normalForm f` is characterized as the
   polynomial supported on the standard monomials that is congruent to `f` modulo `I`.
 * `MonomialOrder.IsGroebnerBasis.isRemainder_iff_eq_normalForm`: the remainders of `f` on division
@@ -127,6 +136,40 @@ theorem image_degree_subset_compl_standardMonomials
     m.degree '' G ⊆ (m.standardMonomials I)ᶜ := by
   rintro _ ⟨g, hg, rfl⟩ hc
   exact hc g (hGI hg) (hG g hg) le_rfl
+
+variable (m I) in
+/-- The leading exponents of the nonzero elements of an ideal are exactly its nonstandard
+exponents. -/
+theorem image_degree_eq_compl_standardMonomials :
+    m.degree '' {f | f ∈ I ∧ f ≠ 0} = (m.standardMonomials I)ᶜ := by
+  refine Set.Subset.antisymm (m.image_degree_subset_compl_standardMonomials
+    (fun _ hf ↦ hf.1) fun _ hf ↦ hf.2) fun c hc ↦ ?_
+  rw [Set.mem_compl_iff, mem_standardMonomials_iff] at hc
+  push Not at hc
+  obtain ⟨p, hp, hp0, hpc⟩ := hc
+  obtain ⟨e, rfl⟩ := exists_add_of_le hpc
+  have : Nontrivial R := nontrivial_of_ne _ _ (m.leadingCoeff_ne_zero_iff.2 hp0)
+  have hlc : m.leadingCoeff p * m.leadingCoeff (monomial e (1 : R)) ≠ 0 := by
+    simpa using hp0
+  refine ⟨p * monomial e 1, ⟨I.mul_mem_right _ hp, fun h0 ↦ hlc ?_⟩, ?_⟩
+  · rw [← m.leadingCoeff_mul_of_mul_leadingCoeff_ne_zero hlc, h0, leadingCoeff_zero]
+  · classical
+    rw [m.degree_mul_of_mul_leadingCoeff_ne_zero hlc, degree_monomial, ite_eq_right one_ne_zero]
+
+/-- Over a field, an ideal has no standard monomials exactly when it is the unit ideal. -/
+@[simp]
+theorem standardMonomials_eq_empty_iff {k : Type*} [Field k] {I : Ideal (MvPolynomial σ k)} :
+    m.standardMonomials I = ∅ ↔ I = ⊤ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ m.standardMonomials_top⟩
+  obtain ⟨f, ⟨hf, hf0⟩, hdeg⟩ : (0 : σ →₀ ℕ) ∈ m.degree '' {f | f ∈ I ∧ f ≠ 0} := by
+    simp [image_degree_eq_compl_standardMonomials, h]
+  rw [m.eq_C_of_degree_eq_zero hdeg] at hf
+  exact I.eq_top_of_isUnit_mem hf
+    ((IsUnit.mk0 _ (m.leadingCoeff_ne_zero_iff.2 hf0)).map C)
+
+/-- A standard monomial of `I` differs from the leading exponent of every nonzero element of `I`. -/
+theorem ne_degree_of_mem_standardMonomials (hc : c ∈ m.standardMonomials I) (hf : f ∈ I)
+    (hf0 : f ≠ 0) : c ≠ m.degree f := fun h ↦ mem_standardMonomials_iff.1 hc f hf hf0 h.ge
 
 /-- The nonzero elements of a Gröbner basis generate all nonstandard monomials
 by divisibility of their leading monomials. -/
@@ -232,6 +275,30 @@ theorem IsGroebnerBasis.basisQuotient_apply (h : m.IsGroebnerBasis G I)
     (hG : ∀ g ∈ G, g ≠ 0 → IsUnit (m.leadingCoeff g)) (c : m.standardMonomials I) :
     h.basisQuotient hG c = Ideal.Quotient.mk I (monomial (c : σ →₀ ℕ) 1) := by
   simp [basisQuotient]
+
+/-- A monic polynomial is a Gröbner basis of the ideal it generates. -/
+theorem Monic.isGroebnerBasis_singleton {f : MvPolynomial σ R} (hf : m.Monic f) :
+    m.IsGroebnerBasis {f} (Ideal.span {f}) :=
+  MonomialOrder.isGroebnerBasis_singleton (by rw [hf.leadingCoeff_eq_one]; exact one_mem _)
+
+/-- The quotient of a polynomial ring by one monic polynomial is free over the coefficients. -/
+theorem Monic.free_quotient_span_singleton {f : MvPolynomial σ R} (hf : m.Monic f) :
+    Module.Free R (MvPolynomial σ R ⧸ Ideal.span {f}) :=
+  .of_basis <| hf.isGroebnerBasis_singleton.basisQuotient <| by
+    rintro _ rfl -
+    simp [hf.leadingCoeff_eq_one]
+
+/-- The quotient of a polynomial ring over a reduced ring by one monic polynomial with squarefree
+leading monomial is reduced. -/
+theorem Monic.isReduced_quotient_span_singleton [IsReduced R] {f : MvPolynomial σ R}
+    (hf : m.Monic f) (hdeg : ∀ i, m.degree f i ≤ 1) :
+    IsReduced (MvPolynomial σ R ⧸ Ideal.span {f}) := by
+  refine (Ideal.isRadical_iff_quotient_reduced _).1
+    (hf.isGroebnerBasis_singleton.isRadical ?_ ?_)
+  · rintro _ rfl -
+    simp [hf.leadingCoeff_eq_one]
+  · rintro _ rfl -
+    exact hdeg
 
 /-- **The normal form** modulo an ideal `I` with a Gröbner basis whose nonzero members have unit
 leading coefficients: the `R`-linear map sending `f` to the unique polynomial supported on the

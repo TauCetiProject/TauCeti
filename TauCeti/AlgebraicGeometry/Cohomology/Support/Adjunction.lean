@@ -348,6 +348,20 @@ lemma restrictToClosedDerivedπ_app_Q_obj (K : CochainComplex X.Modules ℤ) :
             (restrictToClosedFunctor Z).mapDerivedCategoryFactors.inv.app K := by
   rw [restrictToClosedDerivedπ, NatTrans.comp_app, NatTrans.mapDerivedCategory_app_Q_obj]
 
+/-- On the class of a complex `K`, the projection `E ⟶ E_Z` is induced by the degreewise
+projection `K ⟶ K_Z`: followed by the identification of the derived `(-)_Z` on `K` with the
+class of `K_Z`, it is the image of that projection in `D(𝒪_X)`. -/
+@[reassoc]
+lemma restrictToClosedDerivedπ_app_Qh_obj_fac (K : CochainComplex X.Modules ℤ) :
+    (restrictToClosedDerivedπ Z).app
+        (DerivedCategory.Qh.obj ((HomotopyCategory.quotient _ _).obj K)) ≫
+      (restrictToClosedFunctor Z).mapDerivedCategoryFactorsh.hom.app
+        ((HomotopyCategory.quotient _ _).obj K) =
+    DerivedCategory.Qh.map ((HomotopyCategory.quotient _ _).map
+      ((Functor.mapHomologicalComplexIdIso _ _).inv.app K ≫
+        (NatTrans.mapHomologicalComplex (restrictToClosedπ Z) _).app K)) :=
+  NatTrans.mapDerivedCategoryIdIso_inv_comp_mapDerivedCategory_app_Qh_obj_fac _ K
+
 /-- On a complex `K` whose restriction to the complement of `Z` is zero in the derived category,
 the projection `K ⟶ K_Z` is a quasi-isomorphism: it is the cokernel of the degreewise
 monomorphism `j_! (K|_U) ⟶ K`, whose source is then zero in the derived category. -/
@@ -402,6 +416,32 @@ lemma supportedDerivedι_app (N : DerivedCategory X.Modules) :
     (supportedDerivedι Z).app N = (restrictToClosedDerivedπ Z).app _ ≫
       (restrictToClosedDerivedAdjunction Z).counit.app N := by
   simp [supportedDerivedι]
+
+/-- On the class of a complex `K`, the natural map `RH_Z(K) ⟶ K` is induced by the termwise
+inclusion `H_Z(K) ⟶ K`: precomposed with the comparison `H_Z(K) ⟶ RH_Z(K)`, it is the image of
+that inclusion in `D(𝒪_X)`. -/
+@[reassoc]
+lemma supportedDerivedι_app_fac (K : CochainComplex X.Modules ℤ) :
+    (supportedSubsheafFunctor Z).rightDerivedFunctorUnith.app
+        ((HomotopyCategory.quotient _ _).obj K) ≫
+      (supportedDerivedι Z).app (DerivedCategory.Qh.obj ((HomotopyCategory.quotient _ _).obj K)) =
+      DerivedCategory.Qh.map ((HomotopyCategory.quotient _ _).map
+        ((NatTrans.mapHomologicalComplex (supportedSubsheafι Z) _).app K ≫
+          (Functor.mapHomologicalComplexIdIso _ _).hom.app K)) := by
+  have h₁ := (restrictToClosedDerivedπ Z).naturality
+    ((supportedSubsheafFunctor Z).rightDerivedFunctorUnith.app
+      ((HomotopyCategory.quotient _ _).obj K))
+  dsimp only [Functor.id_map, Functor.id_obj, Functor.comp_obj] at h₁
+  rw [supportedDerivedι_app, reassoc_of% h₁, restrictToClosedDerivedAdjunction,
+    Adjunction.mapDerivedCategoryAdjunction_counit_fac_app]
+  refine (restrictToClosedDerivedπ_app_Qh_obj_fac_assoc Z _ _).trans ?_
+  rw [Adjunction.mapHomotopyCategory_counit_app, ← Functor.map_comp, ← Functor.map_comp]
+  congr 2
+  refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
+  simp only [HomologicalComplex.comp_f, NatTrans.mapHomologicalComplex_app_f,
+    Adjunction.mapHomologicalComplex_counit_app_f, Functor.mapHomologicalComplexIdIso_hom_app_f,
+    Functor.mapHomologicalComplexIdIso_inv_app_f, Category.id_comp]
+  exact restrictToClosedπ_app_comp_restrictToClosedAdjunction_counit_app Z (K.X n)
 
 /-- **`RH_Z` is right adjoint to the inclusion of the objects supported in `Z`.** For an object
 `E` of `D(𝒪_X)` whose restriction to the complement of `Z` is zero, morphisms `E ⟶ RH_Z(N)` are

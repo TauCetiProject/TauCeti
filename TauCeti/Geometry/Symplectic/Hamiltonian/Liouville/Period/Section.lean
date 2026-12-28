@@ -198,7 +198,6 @@ private theorem sectionMap_coordinateCover (q : (ι → ℝ) × B) :
   classical
   -- The covector `-∑ j, c_j dκ_j` is the differential of `g = (-c) ⬝ᵥ κ`.
   let L : (ι → ℝ) →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (dotProductEquiv ℝ ι (-q.1))
-  have hg : ContMDiff J 𝓘(ℝ) 2 (L ∘ κ) := (L.contMDiff.comp hκ).of_le (by simp)
   have hgd : mvfderiv J (L ∘ κ) (coordinateCover J κ q).proj = -(coordinateCover J κ q).snd := by
     rw [CotangentBundle.proj_coordinateCover]
     ext u
@@ -211,7 +210,7 @@ private theorem sectionMap_coordinateCover (q : (ι → ℝ) × B) :
     exact neg_dotProduct _ _
   have hfun : (L ∘ κ) ∘ π = fun y ↦ -q.1 ⬝ᵥ (κ ∘ π) y :=
     funext fun y ↦ by simp [L, dotProductEquiv]
-  rw [sectionMap, h.coe_fiberAction_eq_flowOf hσc (coordinateCover J κ q).proj hg hgd, hfun,
+  rw [sectionMap, h.coe_fiberAction_eq_flowOf hσc (coordinateCover J κ q).proj hgd, hfun,
     h.hamiltonianFlowActionComp_apply]
   -- The point `⟨s x, hs x⟩` of the fibre over `(coordinateCover J κ q).proj = x` is `s x`.
   exact congrArg (fun b ↦ flowOf _ 1 (s b)) (CotangentBundle.proj_coordinateCover J κ q)
@@ -222,7 +221,7 @@ variable (s) in
 private def coverSection (q : (ι → ℝ) × B) : M :=
   h.hamiltonianFlowActionComp hσc hκ (-q.1) (s q.2)
 
-omit [FiniteDimensional ℝ F] [T2Space B] in
+omit [BoundarylessManifold I M] [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B] in
 include hs in
 /-- **The pullback along `(c, x) ↦ (-c) • s x`.** It pulls `σ` back to `s^* σ` plus the form
 `(w, u), (w', u') ↦ w' ⬝ᵥ dκ u - w ⬝ᵥ dκ u'`. -/
@@ -270,7 +269,7 @@ private theorem eval₂_mfderiv_coverSection (hsm : ContMDiff J I ∞ s) (q : (�
     ring
   exact congrArg₂ (· + ·) rfl (e _ _ _ _)
 
-omit [FiniteDimensional ℝ F] [T2Space B] in
+omit [BoundarylessManifold I M] [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B] in
 /-- The map `(c, x) ↦ (-c) • s x` is smooth. -/
 private theorem contMDiff_coverSection (hsm : ContMDiff J I ∞ s) :
     ContMDiff (𝓘(ℝ, ι → ℝ).prod J) I ∞ (h.coverSection hσc s hκ) :=

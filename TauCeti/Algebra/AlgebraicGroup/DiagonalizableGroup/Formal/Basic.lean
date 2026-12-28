@@ -100,13 +100,13 @@ formal diagonalizable group, the completion of `D(G)` at the identity of its spe
 def formalPoints (I : Ideal A) : Subgroup (WithConv (MonoidAlgebra R G →ₐ[R] A)) where
   carrier := {f | ∀ g, charOfPoint f.ofConv g ∈ I.principalUnitGroup}
   one_mem' g := by
-    rw [← pointsMulEquiv_apply, map_one, one_apply]
+    rw [charOfPoint_convOne, one_apply]
     exact one_mem _
   mul_mem' {f f'} hf hf' g := by
-    rw [← pointsMulEquiv_apply, map_mul, mul_apply]
+    rw [charOfPoint_convMul, mul_apply]
     exact mul_mem (hf g) (hf' g)
   inv_mem' {f} hf g := by
-    rw [← pointsMulEquiv_apply, map_inv, inv_apply]
+    rw [charOfPoint_convInv, inv_apply]
     exact inv_mem (hf g)
 
 /-- A point reduces to the identity modulo `I` exactly when its character takes values in the

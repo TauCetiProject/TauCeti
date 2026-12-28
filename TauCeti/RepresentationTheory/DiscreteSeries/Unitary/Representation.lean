@@ -12,11 +12,12 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Matrix.Exponential.Unitary.GroupOf
 public import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
+public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Star
-import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
+import TauCeti.Analysis.InnerProductSpace.PairingSpace
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 
@@ -58,6 +59,9 @@ to show that a representation vanishes when its coefficients are orthogonal to t
   `π g⁻¹`.
 * `TauCeti.DiscreteSeries.IsDerivedAction.isCoeffMap`: if `ρ` is the derivative of `π` along `ι`,
   then `g ↦ φ ∘ π g ∘ ι` is a coefficient map for every bounded linear map `φ`.
+* `TauCeti.DiscreteSeries.IsDerivedAction.continuousLinearMap_comp`: if `ρ` is the derivative of
+  `π` along `ι`, it is the derivative along `T ∘ ι` of a representation that a bounded linear map
+  `T` intertwines with `π`.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.form_self_pos`,
   `TauCeti.DiscreteSeries.IsUnitaryRep.form_self_nonneg`: `0 < B x x` for `x ≠ 0` and
   `0 ≤ B x x`, in the order of `ℂ`.
@@ -71,6 +75,8 @@ to show that a representation vanishes when its coefficients are orthogonal to t
   carries `B` to an inner product is injective.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.exists_innerProductSpace`: `B` is the inner product of an
   inner product space linearly isomorphic to `X`, on which every `π g` is an isometry.
+* `TauCeti.DiscreteSeries.isUnitaryRep_of_isUnitary`: a strongly continuous unitary representation
+  on an inner product space is a unitary representation of exponent `0` for the inner product.
 * `TauCeti.DiscreteSeries.isCoeffMap_mulVecLin`: the defining representation `g ↦ (v ↦ g *ᵥ v)` is a
   coefficient map for the `𝔤𝔩_n`-module `n → ℂ` with `Y` acting by `v ↦ Y *ᵥ v`.
 * `TauCeti.DiscreteSeries.integrable_smul_apply_of_norm_le`: for a strongly continuous
@@ -280,6 +286,17 @@ theorem IsDerivedAction.isCoeffMap (hd : IsDerivedAction π ι ρ) (φ : X →L[
   exact (((φ ∘L π (g * expU (t • Y))).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
     h_shift).congr_of_eventuallyEq (.of_forall h_fun)
 
+/-- If `ρ` is the derivative of `π` along `ι`, it is the derivative along `T ∘ ι` of a
+representation `π'` on `H` that a bounded linear map `T : X → H` intertwines with `π`,
+`π' g (T x) = T (π g x)`. -/
+theorem IsDerivedAction.continuousLinearMap_comp (hd : IsDerivedAction π ι ρ)
+    {π' : Matrix.unitaryGroupOf J →* H →L[ℂ] H} (T : X →L[ℂ] H)
+    (hT : ∀ g x, π' g (T x) = T (π g x)) : IsDerivedAction π' (T.toLinearMap ∘ₗ ι) ρ :=
+  isDerivedAction_iff.2 fun Y v ↦ by
+    simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, Function.comp_def,
+      ContinuousLinearMap.coe_restrictScalars', hT] using
+      (T.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt 0 (isDerivedAction_iff.1 hd Y v)
+
 end Basic
 
 section Adjoint
@@ -399,23 +416,36 @@ theorem IsUnitaryRep.exists_innerProductSpace (hπ : IsUnitaryRep A π B) :
     ∃ (H : Type u) (_ : NormedAddCommGroup H) (_ : InnerProductSpace ℂ H) (j : X ≃ₗ[ℂ] H),
       (∀ x y : X, ⟪j x, j y⟫_ℂ = B x y) ∧
         ∀ (g : Matrix.unitaryGroupOf J) (x : X), ‖j (π g x)‖ = ‖j x‖ := by
-  -- `B` is a positive definite hermitian form, so it is the inner product of
-  -- `LinearMap.IsSymm.innerProductCore`
-  have hB : (ContinuousLinearMap.toLinearMap₁₂ B).IsSymm :=
-    LinearMap.isSymm_def.2 fun x y ↦ hπ.conj_symm x y
-  have hpos (x : X) (hx : x ≠ 0) : 0 < RCLike.re (ContinuousLinearMap.toLinearMap₁₂ B x x) :=
-    hπ.pos x hx
-  -- take `X` with the instances built from `hB.innerProductCore hpos`, and `j = 1`
-  refine ⟨X, (hB.innerProductCore hpos).toNormedAddCommGroup,
-    .ofCore (hB.innerProductCore hpos).toCore, 1,
-    fun x y ↦ hB.inner_ofCore_innerProductCore hpos x y, fun g x ↦ ?_⟩
-  -- `‖x‖ = √(re ⟪x, x⟫)` by the construction of `InnerProductSpace.Core.toNormedAddCommGroup`,
-  -- `⟪x, x⟫ = B x x` (`LinearMap.IsSymm.inner_ofCore_innerProductCore`), and `B` is invariant
-  exact congrArg (fun z : ℂ ↦ √(RCLike.re z))
-    ((hB.inner_ofCore_innerProductCore hpos _ _).trans
-      ((hπ.invariant g x x).trans (hB.inner_ofCore_innerProductCore hpos x x).symm))
+  -- `B` is a positive definite hermitian form, so it is the inner product of its pairing space;
+  -- take `j = LinearMap.PairingSpace.equiv B`
+  let := B.isPosDef_toLinearMap₁₂ hπ.conj_symm hπ.pos
+  refine ⟨LinearMap.PairingSpace (ContinuousLinearMap.toLinearMap₁₂ B), inferInstance,
+    inferInstance, LinearMap.PairingSpace.equiv _, LinearMap.PairingSpace.inner_def _, fun g x ↦ ?_⟩
+  -- `π g` preserves `B`, so it acts on the pairing space as a linear isometry
+  rw [← ContinuousLinearMap.coe_coe,
+    ← LinearMap.PairingSpace.linearIsometry_apply _ _ (hπ.invariant g), LinearIsometry.norm_map]
 
 end InnerProductSpace
+
+section ContRepresentation
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
+  {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+
+/-- A strongly continuous unitary representation `π` of `U(J)` on an inner product space is a
+unitary representation of exponent `0` whose invariant form is the inner product. -/
+theorem isUnitaryRep_of_isUnitary {π : ContRepresentation ℂ (Matrix.unitaryGroupOf J) H}
+    (hu : π.IsUnitary) (hc : ∀ x, Continuous fun g ↦ π g x) :
+    IsUnitaryRep 0 π.toMonoidHom (innerSL ℂ) where
+  continuous := hc
+  invariant g x y := by
+    simpa only [innerSL_apply_apply, ContRepresentation.toMonoidHom_apply] using
+      hu.inner_map_map g x y
+  conj_symm x y := by simp
+  pos x hx := by simpa using (re_inner_self_pos (𝕜 := ℂ)).2 hx
+  growth := ⟨1, fun g ↦ (hu.norm_le_one g).trans_eq (by simp)⟩
+
+end ContRepresentation
 
 section DefiningRep
 

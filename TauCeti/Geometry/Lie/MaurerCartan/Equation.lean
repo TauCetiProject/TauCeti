@@ -46,6 +46,8 @@ again a flat potential.
   form vanishes.
 * `TauCeti.gaugeCurvature_mpullback_leftMaurerCartanForm`: the pullback `u^* θ` by a smooth map
   into `G` is flat.
+* `TauCeti.gaugeCurvature_neg_rightMaurerCartanForm`: the form `-θ_R` is flat, for the right
+  Maurer–Cartan form `θ_R`.
 
 ## References
 
@@ -124,5 +126,12 @@ theorem gaugeCurvature_mpullback_leftMaurerCartanForm
     (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆) {u : M → G} (hu : ContMDiff IM I ∞ u) :
     gaugeCurvature β (SmoothForm.mpullback u hu (leftMaurerCartanForm I G)) = 0 := by
   rw [← mpullback_gaugeCurvature, gaugeCurvature_leftMaurerCartanForm hβ, map_zero]
+
+/-- **The form `-θ_R` is flat**, for the right Maurer–Cartan form `θ_R`: it is the pullback of the
+left Maurer–Cartan form along the inversion. -/
+theorem gaugeCurvature_neg_rightMaurerCartanForm
+    (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆) :
+    gaugeCurvature β (-rightMaurerCartanForm I G) = 0 := by
+  rw [neg_rightMaurerCartanForm, gaugeCurvature_mpullback_leftMaurerCartanForm hβ]
 
 end TauCeti

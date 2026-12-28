@@ -8,14 +8,15 @@ module
 public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Basic
 public import TauCeti.Algebra.Module.Filtration.Factors
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
-import Mathlib.LinearAlgebra.Basis.Exact
 import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.Algebra.Lie.HighestWeight.Verma.Induced
 import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Decomposition
 import TauCeti.Algebra.Module.Filtration.PrimaryComponent
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.RightFree
+import TauCeti.LinearAlgebra.Basis.QuotientSpan
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.RootSystem.Dominance
+import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Exact
 
 /-!
@@ -187,15 +188,19 @@ theorem _root_.Module.Basis.hasVermaFlag_balancedExtension [Fintype ι] (e : Bas
       funext fun a ↦ LieCharacter.toSpanSingleton_apply _ _ a
     have hφ' : Function.Injective φ := hφ ▸ smul_left_injective K (e.ne_zero i)
     have hexact := LinearMap.exact_map_mkQ_range φ
+    have hspan : Submodule.span K (e '' {i}) = (LinearMap.range φ).restrictScalars K := by
+      ext x
+      rw [Set.image_singleton, Submodule.mem_span_singleton, Submodule.restrictScalars_mem,
+        LinearMap.mem_range, hφ]
+      simp only [LinearMap.toSpanSingleton_apply]
     -- The other basis vectors give a basis of weight vectors of the quotient.
     let e' : Basis {j // j ≠ i} K (E ⧸ LinearMap.range φ) :=
-      .ofSplitExact (f := LinearMap.toSpanSingleton K E (e i))
-        (g := (LinearMap.range φ).mkQ.restrictScalars K) (s := e.coord i) (a := Subtype.val)
-        (b := fun _ : Unit ↦ i) (LinearMap.ext_ring (by simp)) (hφ ▸ hexact)
-        (LinearMap.range φ).mkQ_surjective e Subtype.val_injective (fun j ↦ by simp [j.property])
-        (.of_subsingleton () (by simp)) (codisjoint_iff.mpr (by ext j; simpa using eq_or_ne j i))
-    have he' (j : {j // j ≠ i}) : e' j = (LinearMap.range φ).mkQ (e j) :=
-      Basis.ofSplitExact_apply ..
+      ((e.quotientSpanImage {i}).map (Submodule.quotEquivOfEqRestrictScalars _ _ hspan)).reindex
+        (Equiv.subtypeEquivRight fun _ ↦ Set.mem_compl_singleton_iff)
+    have he' (j : {j // j ≠ i}) : e' j = (LinearMap.range φ).mkQ (e j) := by
+      rw [Basis.reindex_apply, Basis.map_apply, Basis.quotientSpanImage_apply,
+        Submodule.quotEquivOfEqRestrictScalars_mk, Equiv.subtypeEquivRight_symm_apply_coe,
+        Submodule.mkQ_apply]
     have hflag := ih e' (μ := fun j ↦ μ j) (fun j x hx ↦ by
       rw [he', ← map_smul, he j x hx]
       exact map_smul ((LinearMap.range φ).mkQ.restrictScalars K) _ _)

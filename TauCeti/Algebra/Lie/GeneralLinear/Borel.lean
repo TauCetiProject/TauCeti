@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.RootSpace
+public import TauCeti.Algebra.Lie.GeneralLinear.Root.Space
 public import Mathlib.Algebra.Lie.Nilpotent
 public import Mathlib.Algebra.Lie.Solvable
 -- Private: `fin_cases` is used only inside proofs.

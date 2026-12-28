@@ -16,20 +16,22 @@ Let `E` be a CM field, `s ∈ {±1}^ι` a sign vector, `G_∞(s)` the archimedea
 (`TauCeti.infiniteAdelicUnitaryGroup`) and `x_w ∈ U(diag s)(ℂ)` the component of `x ∈ G_∞(s)` at
 an infinite place `w` (`TauCeti.infiniteAdelicUnitaryGroup.proj`). For a kernel `e_w` on
 `U(diag s)(ℂ)` at every infinite place `w`, the *place kernel* is `x ↦ ∏_w e_w(x_w)`
-(`TauCeti.infiniteAdelicUnitaryGroup.placeKernel`). For the discrete series kernels
-`e_w = d(l_w)·conj c_{l_w}`, formal degree times conjugate matrix coefficient, it is the type kernel
-`e_l` of the parameter `l = (l_w)_w`. Each component `x_w` is read through `proj s w`, that is
-through the embedding attached to `w`, so a consumer defining the type kernel from this must use the
-same reading: `TauCeti.CMType.unitaryAt Φ w s` agrees with it when that embedding belongs to `Φ` and
-differs from it by complex conjugation of the entries otherwise.
+(`TauCeti.infiniteAdelicUnitaryGroup.placeKernel`). Each component `x_w` is read through `proj s w`,
+that is through the embedding attached to `w`. The type kernel `e_l` of a parameter `l = (l_w)_w`,
+`TauCeti.CMType.discreteSeriesKernel`, is instead the product of the discrete series kernels
+`e_w = d(l_w)·conj c_{l_w}`, formal degree times conjugate matrix coefficient, at the components
+read through a CM type `Φ`. The reading `TauCeti.CMType.unitaryAt Φ w s` agrees with `proj s w` when
+the embedding attached to `w` belongs to `Φ` and differs from it by complex conjugation of the
+entries otherwise, so `e_l` is the place kernel of the same factors when all these embeddings belong
+to `Φ`.
 
 If every `e_w` is an idempotent kernel for a σ-finite measure `μ_w`, the place kernel is an
 idempotent kernel for every measure on `G_∞(s)` that the isomorphism
 `G_∞(s) ≃ ∏_w U(diag s)(ℂ)` (`TauCeti.infiniteAdelicUnitaryGroup.placeEquiv`) carries to the
 product measure `∏_w μ_w`, in particular for `∏_w μ_w` carried back along it (a Haar measure if
 every `μ_w` is, by Mathlib's `Measure.pi.isHaarMeasure` and
-`ContinuousMulEquiv.isHaarMeasure_map`). For the type kernel, idempotence is one of the conditions
-for a cusp kernel. `TauCeti.infiniteAdelicUnitaryGroup.isCuspKernel_placeKernel` reduces the others,
+`ContinuousMulEquiv.isHaarMeasure_map`). Idempotence is one of the conditions for a cusp kernel.
+`TauCeti.infiniteAdelicUnitaryGroup.isCuspKernel_placeKernel` reduces the others,
 on the moment, the decay and a reproducing function, to the same conditions at each place, which are
 hypotheses there and are not proved for the discrete series kernels.
 

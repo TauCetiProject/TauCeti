@@ -22,6 +22,8 @@ constant (`IsLocallyConstant.finsetProd`). On a finite discrete space every loca
 function is a combination of characteristic functions of points (`LocallyConstant.sum_smul_charFn`).
 On every space, a locally constant integer function is a difference of locally constant
 natural-number functions (`LocallyConstant.map_toNat_sub_map_toNat_neg`).
+The ring homomorphism `LocallyConstant.comapRingHom f` is pullback along `f`
+(`LocallyConstant.comapRingHom_apply`).
 
 It also packages precomposition with a locally constant map `π : X → Y` as a linear map
 `IsLocallyConstant.funLeft` from all functions on `Y` to locally constant functions on `X`, the
@@ -78,6 +80,12 @@ theorem closure_range_map_natCast :
 
 /-- An integer cast into `LocallyConstant X Y` is the corresponding constant function. -/
 theorem intCast_eq_const [IntCast Y] (n : ℤ) : (n : LocallyConstant X Y) = const X (n : Y) :=
+  (rfl)
+
+/-- Mathlib's `LocallyConstant.comapRingHom f` is pullback `LocallyConstant.comap f` along `f`. -/
+@[simp]
+theorem comapRingHom_apply [TopologicalSpace Y] {Z : Type*} [Semiring Z] (f : C(X, Y))
+    (g : LocallyConstant Y Z) : comapRingHom f g = g.comap f :=
   (rfl)
 
 end LocallyConstant

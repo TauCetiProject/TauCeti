@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.ArchimedeanWeight
 public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Multiplicity
 import TauCeti.Analysis.Complex.VerticalStrip.Line.Basic
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.Contour.Residue.Rectangle
+import TauCeti.Analysis.MellinTransform.AEInversion
 import TauCeti.Analysis.MellinTransform.Decay
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogDeriv.Bound
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
@@ -18,6 +20,7 @@ import TauCeti.NumberTheory.LSeries.RiemannZeta.FunctionalEquation
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Basic
 import TauCeti.NumberTheory.LSeries.SmoothedSum.Basic
 import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.SafeHeight
+import TauCeti.Topology.Instances.Real.TSupport
 
 /-!
 # Weil's explicit formula for the Riemann zeta function
@@ -34,6 +37,10 @@ is an unconditional sum.
 This is the identity through which Weil's quadratic form
 (`TauCeti.LFunctions.weilForm`, a sum over the zeros of the Mellin transform of an
 autocorrelation) is compared with the primes, for instance in Yoshida's local positivity.
+For tests vanishing on the positive ray outside `[1/2, 2]` with quadratic Mellin decay on
+`-1 ≤ Re s ≤ 2`, the zero sum admits a critical-line formula without a prime sum. When the
+transform converges, Mellin inversion gives a continuous representative on the positive ray
+vanishing at both endpoints.
 
 ## Main results
 
@@ -47,6 +54,9 @@ autocorrelation) is compared with the primes, for instance in Yoshida's local po
   transform decays like `|Im s|⁻²` on the strip `-1 ≤ Re s ≤ 2`.
 * `TauCeti.LFunctions.riemannZeta_weilExplicitFormula`: Weil's explicit formula for `φ` of class
   `C²`.
+* `TauCeti.LFunctions.riemannZeta_weilExplicitFormula_of_support_inter_Ioi_subset_Icc`:
+  the critical-line formula, with summability of the zero family, for tests vanishing on `(0, ∞)`
+  off `[1/2, 2]` with the same quadratic Mellin decay, without a continuity assumption.
 
 ## Proof
 
@@ -65,6 +75,8 @@ the prime side
 
 ## References
 
+* E. Bombieri, *Remarks on Weil's quadratic functional in the theory of prime numbers, I*,
+  Rend. Mat. Acc. Lincei s. 9 v. 11 (2000), §12, (12.3), pp. 226–227, for autocorrelations.
 * S. Lang, *Algebraic Number Theory*, 2nd ed., GTM 110, Chapter XVII, §3, Theorem 3.1.
 * H. Davenport, *Multiplicative Number Theory*, 3rd ed., §17, for the contour at well-chosen
   heights.
@@ -377,5 +389,58 @@ theorem riemannZeta_weilExplicitFormula {φ : ℝ → ℂ} (hφ : ContDiffOn ℝ
   obtain ⟨CG, -, hCG⟩ := exists_one_add_abs_im_pow_mul_norm_mellin_le (N := 2) hφ hc
     (isCompact_Icc (a := (-1 : ℝ)) (b := 2))
   exact riemannZeta_weilExplicitFormula_of_one_add_abs_im_sq_mul_norm_le hφ.continuousOn hc hCG
+
+/-- Weil's explicit formula on the critical line for a test vanishing on the positive ray off
+`[1/2, 2]` whose Mellin transform decays quadratically on `-1 ≤ Re s ≤ 2`: the family over the
+zeros is summable, and its sum is given without a prime term. Both statements depend only on the
+transform, so even the values of the test at `1/2` and `2` are immaterial. -/
+theorem riemannZeta_weilExplicitFormula_of_support_inter_Ioi_subset_Icc {φ : ℝ → ℂ}
+    (hs : Function.support φ ∩ Ioi 0 ⊆ Icc (1 / 2) 2) {B : ℝ}
+    (hB : ∀ s : ℂ, s.re ∈ Icc (-1 : ℝ) 2 → (1 + |s.im|) ^ 2 * ‖mellin φ s‖ ≤ B) :
+    Summable (fun ρ : ℂ ↦ (zetaZeroMult ρ : ℂ) * mellin φ ρ) ∧
+      ∑' ρ : ℂ, (zetaZeroMult ρ : ℂ) * mellin φ ρ =
+        mellin φ 0 + mellin φ 1 + (2 * π : ℂ)⁻¹ *
+          ∫ v : ℝ, (weilArchimedeanWeight v : ℂ) * mellin φ (1 / 2 + v * I) := by
+  rcases eq_or_ne (mellin φ) 0 with hz | hz
+  · simp [hz]
+  obtain ⟨s₀, hs₀⟩ := Function.ne_iff.mp hz
+  have hm₀ : MellinConvergent φ s₀ := Integrable.of_integral_ne_zero hs₀
+  have hm := hm₀.of_support_inter_Ioi_subset_Icc one_half_pos hs
+  have hc := isCompact_tsupport_inter_Ioi_of_support_inter_Ioi_subset_Icc one_half_pos hs
+  have hd := hc.differentiable_mellin_of_tsupport_inter_Ioi
+  have hv : VerticalIntegrable (mellin φ) 0 :=
+    integrable_of_one_add_abs_sq_mul_norm_le
+      (hd.continuous.comp (by fun_prop)).aestronglyMeasurable
+      (B := B) (ae_of_all _ fun v ↦ by simpa using hB (v * I) (by norm_num))
+  -- Only the continuous representative enters the prime sum.
+  obtain ⟨ψ, hψ, hsψ, hae⟩ := (hm (0 : ℝ))
+    |>.exists_continuousOn_ae_eq_of_support_inter_Ioi_subset hv isClosed_Icc hs
+  rw [interior_Icc] at hsψ
+  have he : mellin ψ = mellin φ := funext fun s ↦
+    ((hasMellin_congr_ae hae (s := s) (m := mellin φ s)).mpr ⟨hm s, rfl⟩).2
+  have hcψ := isCompact_tsupport_inter_Ioi_of_support_inter_Ioi_subset_Icc one_half_pos
+    (hsψ.trans Ioo_subset_Icc_self)
+  have hW := riemannZeta_weilExplicitFormula_of_one_add_abs_im_sq_mul_norm_le hψ hcψ
+    (CG := B) (by rwa [he])
+  have hp : (∑' n : ℕ, (Λ n : ℂ) * (ψ n + ψ (n : ℝ)⁻¹ / n)) = 0 := by
+    refine (tsum_congr (g := fun _ ↦ (0 : ℂ)) fun n ↦ ?_).trans tsum_zero
+    by_cases hn : Λ n = 0
+    · simp [hn]
+    have hn₂ : (2 : ℝ) ≤ n := by exact_mod_cast (vonMangoldt_ne_zero_iff.mp hn).two_le
+    have hn₀ := two_pos.trans_le hn₂
+    have hi : (n : ℝ)⁻¹ ≤ 1 / 2 := by simpa [one_div] using inv_anti₀ two_pos hn₂
+    have h₁ : ψ n = 0 := Function.notMem_support.mp fun h ↦
+      hn₂.not_gt (hsψ ⟨h, hn₀⟩).2
+    have h₂ : ψ (n : ℝ)⁻¹ = 0 := Function.notMem_support.mp fun h ↦
+      hi.not_gt (hsψ ⟨h, inv_pos.mpr hn₀⟩).1
+    simp [h₁, h₂]
+  have hleft : (1 : ℝ) - 2 = -1 := by norm_num
+  have hshift := integral_logDeriv_Gammaℝ_mul_add_one_sub_eq_integral_weilArchimedeanWeight_mul
+    (H := mellin φ) (c := 2) (by norm_num)
+    hd.continuous.continuousOn hd.differentiableOn (B := B) (by rwa [hleft])
+  rw [he, hp, sub_zero] at hW
+  refine ⟨hW.1, hW.2.trans ?_⟩
+  simpa only [ofReal_ofNat] using congrArg
+    (fun z ↦ mellin φ 0 + mellin φ 1 + (2 * π : ℂ)⁻¹ * z) hshift
 
 end TauCeti.LFunctions

@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorPower.Basic
 public import TauCeti.LinearAlgebra.TensorPower.Basic
 public import TauCeti.RingTheory.PicardGroup.Contraction
+import TauCeti.LinearAlgebra.Multilinear.Span
 import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 
 /-!
@@ -27,6 +28,8 @@ by diagonal tensors: if `ξ y` is the value of a functional on a vector, then
   invertible module.
 * `Module.Invertible.piTensorProduct`: a finite tensor product of invertible modules is invertible;
   tensor powers are the case of a constant family.
+* `Module.Invertible.span_image_tprod_eq_top_iff`: pure tensors of vectors from sets `s i` generate
+  a finite tensor product of invertible modules exactly when every `s i` generates its factor.
 * `CommRing.Pic.mk_tensorPower`: the class of `⨂[R]^n L` is the `n`-th power of the class of `L`.
 -/
 
@@ -57,6 +60,52 @@ theorem apply_pow_card_smul_tprod {ι : Type*} [Fintype ι] (ξ : Dual R M) (y :
         simp [MultilinearMap.map_smul_univ]
     _ = tprod R fun i ↦ ξ (x i) • y := by simp_rw [apply_smul_comm ξ y]
     _ = (∏ i, ξ (x i)) • tprod R fun _ : ι ↦ y := by simp [MultilinearMap.map_smul_univ]
+
+end Module.Invertible
+
+namespace Module.Invertible
+
+variable {R : Type*} [CommRing R]
+
+/-- **Pure tensors that generate a product of lines.** For a finite family of invertible modules
+`L i` and sets `s i ⊆ L i`, the pure tensors of vectors from the sets `s i` span `⨂ i, L i` exactly
+when every `s i` spans `L i`. -/
+theorem span_image_tprod_eq_top_iff {ι : Type*} [Finite ι] {L : ι → Type*}
+    [∀ i, AddCommGroup (L i)] [∀ i, Module R (L i)] [∀ i, Module.Invertible R (L i)]
+    {s : ∀ i, Set (L i)} :
+    Submodule.span R (PiTensorProduct.tprod R '' Set.univ.pi s) = ⊤ ↔
+      ∀ i, Submodule.span R (s i) = ⊤ := by
+  classical
+  cases nonempty_fintype ι
+  refine ⟨fun h i ↦ ?_, fun h ↦ ?_⟩
+  · by_contra hi
+    -- A maximal submodule containing `span (s i)` is the kernel of a map onto a residue field.
+    obtain ⟨N, hN, hle⟩ := (eq_top_or_exists_le_coatom (Submodule.span R (s i))).resolve_left hi
+    have := isSimpleModule_iff_isCoatom.2 hN
+    obtain ⟨m, hm, ⟨e⟩⟩ := isSimpleModule_iff_quot_maximal.1 this
+    have hψ (j : ι) : ∃ ψ : L j →ₗ[R] R ⧸ m, (∃ y, ψ y ≠ 0) ∧ (j = i → ∀ y ∈ s j, ψ y = 0) := by
+      obtain rfl | hj := eq_or_ne j i
+      · obtain ⟨y, hy⟩ := SetLike.exists_notMem_of_ne_top N hN.1
+        exact ⟨e.toLinearMap ∘ₗ N.mkQ, ⟨y, by simpa using hy⟩, fun _ y hy ↦ by
+          simpa using hle (Submodule.subset_span hy)⟩
+      · -- Some linear form `φ` on `L j` has a value outside `m`, since such values generate `R`.
+        obtain ⟨t, ht⟩ := exists_finset_sum_apply_eq_one (R := R) (M := L j)
+        obtain ⟨⟨φ, y⟩, -, hy⟩ : ∃ q ∈ t, q.1 q.2 ∉ m := by
+          by_contra! h
+          exact (Ideal.ne_top_iff_one m).1 hm.ne_top (ht ▸ sum_mem h)
+        exact ⟨(Ideal.Quotient.mkₐ R m).toLinearMap ∘ₗ φ,
+          ⟨y, by simpa [Ideal.Quotient.eq_zero_iff_mem] using hy⟩, fun h ↦ (hj h).elim⟩
+    choose ψ hψ hψi using hψ
+    choose y hy using hψ
+    let f := PiTensorProduct.lift ((MultilinearMap.mkPiAlgebra R ι (R ⧸ m)).compLinearMap ψ)
+    have hf : f = 0 := LinearMap.ext_on h <| by
+      rintro _ ⟨v, hv, rfl⟩
+      simpa [f] using Finset.prod_eq_zero (Finset.mem_univ i) (hψi i rfl _ (hv i trivial))
+    have := LinearMap.congr_fun hf (PiTensorProduct.tprod R y)
+    simp [f, Finset.prod_eq_zero_iff, hy] at this
+  · rw [← top_le_iff, ← PiTensorProduct.span_tprod_eq_top, Submodule.span_le]
+    rintro _ ⟨v, rfl⟩
+    exact (PiTensorProduct.tprod R).map_mem_span_image_pi s fun i ↦ h i ▸ Submodule.mem_top
 
 end Module.Invertible
 

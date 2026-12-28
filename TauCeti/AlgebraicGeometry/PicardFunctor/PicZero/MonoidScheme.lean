@@ -141,11 +141,11 @@ lemma pullback_mem_rigidifiedPicardZeroSubgroup {T T' : Over S} (φ : T' ⟶ T)
       (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)}
     (ha : a ∈ rigidifiedPicardZeroSubgroup G T) :
     RigidifiedLineBundleClass.pullback
-        (baseChangeSection_comp_pullback_map G.hom η[G].left _ φ) a ∈
+        (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ φ) a ∈
       rigidifiedPicardZeroSubgroup G T' := by
   intro Ω _ _ t'
   rw [RigidifiedLineBundleClass.toLineBundleClass_pullback, LineBundleClass.pullback_comp,
-    fiberToBaseChange_comp_pullback_map, ← LineBundleClass.pullback_comp,
+    fiberToBaseChange_comp_baseChangeMap, ← LineBundleClass.pullback_comp,
     mumfordClass_pullback_congrHom_eq_one_iff]
   exact ha Ω (t' ≫ φ.left)
 
@@ -156,7 +156,7 @@ def rigidifiedPicardZeroFunctor : (Over S)ᵒᵖ ⥤ CommGrpCat.{u + 1} where
   obj T := CommGrpCat.of (rigidifiedPicardZeroSubgroup G T.unop)
   map φ := CommGrpCat.ofHom <|
     ((RigidifiedLineBundleClass.pullbackHom
-      (baseChangeSection_comp_pullback_map G.hom η[G].left _ φ.unop)).comp
+      (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ φ.unop)).comp
         (rigidifiedPicardZeroSubgroup G _).subtype).codRestrict _ fun a ↦ by
           simpa only [MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
             RigidifiedLineBundleClass.pullbackHom_apply] using
@@ -170,7 +170,7 @@ def rigidifiedPicardZeroFunctor : (Over S)ᵒᵖ ⥤ CommGrpCat.{u + 1} where
       Function.comp_apply, MonoidHom.codRestrict_apply, Subgroup.coe_subtype,
       RigidifiedLineBundleClass.pullbackHom_apply]
     refine (RigidifiedLineBundleClass.pullback_comp ?_ (by simp) _ _ _ a.val).symm
-    rw [← Over.comp_left, ← Functor.map_comp, ← unop_comp]
+    rw [unop_comp, baseChangeMap_comp]
 
 /-- The value of `Pic⁰` at `T` is the subgroup of translation-invariant rigidified classes. -/
 lemma rigidifiedPicardZeroFunctor_obj (T : (Over S)ᵒᵖ) :
@@ -195,7 +195,7 @@ lemma rigidifiedPicardZeroFunctor_map_mk {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T')
     (rigidifiedPicardZeroFunctor G).map φ (rigidifiedPicardZeroFunctor.mk G a ha) =
       rigidifiedPicardZeroFunctor.mk G
         (RigidifiedLineBundleClass.pullback
-          (baseChangeSection_comp_pullback_map G.hom η[G].left _ φ.unop) a)
+          (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ φ.unop) a)
         (pullback_mem_rigidifiedPicardZeroSubgroup G φ.unop ha) :=
   Subtype.ext (RigidifiedLineBundleClass.pullbackHom_apply _ a)
 

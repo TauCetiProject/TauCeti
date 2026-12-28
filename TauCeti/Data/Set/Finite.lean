@@ -142,6 +142,17 @@ theorem setOf_ne_trans {δ : α → Type*} {f u v : ∀ i, δ i} (h : {i | f i �
     (h' : {i | u i ≠ v i}.Finite) : {i | f i ≠ v i}.Finite :=
   (h.union h').subset fun _ hi ↦ not_and_or.1 fun hn ↦ hi (hn.1.trans hn.2)
 
+/-- Updating a dependent function at one index preserves agreement with another
+function outside a finite set. -/
+theorem setOf_update_ne [DecidableEq α] {δ : α → Type*} {f w : ∀ i, δ i}
+    (hf : {i | f i ≠ w i}.Finite) (j : α) (x : δ j) :
+    {i | Function.update f j x i ≠ w i}.Finite := by
+  refine (hf.insert j).subset fun i hi ↦ ?_
+  by_cases e : i = j
+  · exact mem_insert_iff.mpr (Or.inl e)
+  · apply mem_insert_of_mem
+    simpa only [mem_ofPred_eq, Function.update_of_ne e] using hi
+
 /-- A set of integers is finite if its pullback along each residue-class parametrization
 `q ↦ r + N * q` modulo a nonzero integer `N` is finite. -/
 theorem of_finite_residue_classes {N : ℤ} (hN : N ≠ 0) {s : Set ℤ}

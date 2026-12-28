@@ -46,6 +46,9 @@ matrix of the `π ^ (r * s i)`.
   vector `w`, the class of `diag(π ^ w)` has the Newton vector `w`.
 * `TauCeti.IsDiscreteValuationRing.newtonVectorEquiv_eq_of_irreducible`: the bijection does not
   depend on the uniformizer.
+* `twistedConjClassesMk_generalLinearGroup_eq_mk_one_of_twistedNorm_eq_one`, in the namespace
+  `TauCeti.IsDiscreteValuationRing`: an invertible matrix `b` with
+  `b * σ b * ⋯ * σ ^ (r - 1) b = 1` for some `r ≠ 0` is `σ`-conjugate to `1`.
 
 ## References
 
@@ -142,6 +145,34 @@ theorem newtonVectorEquiv_eq_of_irreducible {ϖ : O} (hϖ : Irreducible ϖ) (hφ
   obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective _ x
   rw [newtonVectorEquiv_mk_eq_iff, LinearMap.hasNewtonSlopes_iff_of_irreducible hσ hf hφ hπ hϖ,
     ← newtonVectorEquiv_mk_eq_iff hσ hf hφ hϖ hφϖ]
+
+include hσ hf hφ hπ hφπ in
+/-- **Invertible matrices of twisted norm `1` are `σ`-conjugate to `1`.** If
+`b * σ b * ⋯ * σ ^ (r - 1) b = 1` for some `r ≠ 0`, then all Newton slopes of `x ↦ b σ(x)` are `0`,
+so `b = g * σ(g)⁻¹` for some `g`. -/
+theorem twistedConjClassesMk_generalLinearGroup_eq_mk_one_of_twistedNorm_eq_one {n : ℕ}
+    {b : GL (Fin n) L} {r : ℕ} (hr : r ≠ 0)
+    (hb : (GeneralLinearGroup.map (n := Fin n) σ).twistedNorm r b = 1) :
+    TwistedConjClasses.mk (GeneralLinearGroup.map σ) b = .mk _ 1 := by
+  have key {c : GL (Fin n) L} (hc : (GeneralLinearGroup.map (n := Fin n) σ).twistedNorm r c = 1) :
+      newtonVectorEquiv hσ hf hφ hπ hφπ n (.mk _ c) =
+        ⟨_, isNewtonVector_intCast (antitone_const (c := 0))⟩ := by
+    refine (newtonVectorEquiv_mk_eq_iff hσ hf hφ hπ hφπ).mpr ?_
+    -- The twisted norm of the matrix `c` is the diagonal matrix with entries `π ^ 0`.
+    have hnorm : (σ.mapMatrix : Matrix (Fin n) (Fin n) L →+* _).toMonoidHom.twistedNorm r c =
+        diagonal fun _ ↦ algebraMap O L π ^ (0 : ℤ) := by
+      have h := map_twistedNorm (Units.coeHom (Matrix (Fin n) (Fin n) L))
+        (τ := GeneralLinearGroup.map σ)
+        (τ' := (σ.mapMatrix : Matrix (Fin n) (Fin n) L →+* _).toMonoidHom)
+        (fun _ ↦ by ext; simp) r c
+      rw [hc, map_one, Units.coeHom_apply] at h
+      rw [← h, zpow_zero, diagonal_one]
+    -- So the Newton slopes are `0 / r = 0`.
+    rw [← toMatrix_basisFun_mulVecSemilinear σ (c : Matrix (Fin n) (Fin n) L)] at hnorm
+    have hslopes := LinearMap.hasNewtonSlopes_of_twistedNorm_toMatrix_eq_diagonal _ hr hnorm
+    simpa only [Int.cast_zero, zero_div] using hslopes
+  exact (newtonVectorEquiv hσ hf hφ hπ hφπ n).injective
+    ((key hb).trans (key (twistedNorm_one _ r)).symm)
 
 /-- Let `Φ` be a `σ`-semilinear automorphism of an `n`-dimensional space. The class of its matrix in
 any basis corresponds to the Newton vector `ν` exactly when `ν` is a tuple of Newton slopes of `Φ`.

@@ -28,11 +28,13 @@ Here `Rep(G^I)` is the category of the representations on finite projective modu
 When `G` is the dual group and `E = End(C)`, this is the action of the Hecke operators with the
 action of the Weil group on the legs, as in Fargues and Scholze. If `G` is the semidirect product of
 the dual group and a nontrivial finite quotient `Q` of `Γ`, their data are also linear over the
-representations of `Q^I`. This condition is not part of the structure of this file.
+representations of `Q^I`. This additional datum is the structure
+`TauCeti.PowerRepAction.RepLinear`.
 
 ## Main definitions
 
 * `TauCeti.PowerRepAction`: the structure.
+* `TauCeti.PowerRepAction.underlying`: the functor for `I`, without the action of `I → Γ`.
 * `TauCeti.PowerRepAction.externalTensorIso`: the functor for `I ⊕ J` takes the external tensor
   product of `V` and `W` to the external product of the two actions.
 * `TauCeti.PowerRepAction.diagonalFusionIso`: at the pullback of the external tensor product of `V`
@@ -109,14 +111,20 @@ variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} {Γ : Type v} [Mon
   {E : Type w} [Category.{x} E] [MonoidalCategory E] [Preadditive E] [Linear R E]
   (T : PowerRepAction R H Γ E) {I J : Type} [Finite I] [Finite J]
 
+variable (I) in
+/-- The functor from the representations of `G^I` to `E`, without the action of `I → Γ`. -/
+-- An abbreviation, so that the monoidal structure of the composite is found by its users.
+noncomputable abbrev underlying : PowerRep R H I ⥤ E :=
+  T.functor I ⋙ Action.forget E (I → Γ)
+
 /-- The monoid `I → Γ` acts trivially on the value at the trivial representation. -/
 @[simp]
 theorem ρ_tensorUnit (γ : I → Γ) : (((T.functor I).obj (𝟙_ _)).ρ γ).asHom = 𝟙 _ := by
-  -- The lemma asks for an action on `(T.functor I ⋙ Action.forget E _).obj V`. By
+  -- The lemma asks for an action on `(T.underlying I).obj V`. By
   -- `Functor.comp_obj` and `Action.forget_obj` this object is definitionally
   -- `((T.functor I).obj V).V`, so the family of the `ρ` has the type that the lemma asks for, and
   -- its conclusion is the statement.
-  refine (T.functor I ⋙ Action.forget E (I → Γ)).asHom_ρ_tensorUnit
+  refine (T.underlying I).asHom_ρ_tensorUnit
     (fun V ↦ ((T.functor I).obj V).ρ) (fun g ↦ ?_) γ
   simpa using ((ε (T.functor I)).comm g).symm
 

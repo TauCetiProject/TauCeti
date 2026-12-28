@@ -5,21 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.Topology.MetricSpace.Polish
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
-import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.Algebra.Group.Quotient
 import TauCeti.MeasureTheory.MeasurableSpace.Selection
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
-# Borel sections of orbit maps
+# Borel sections and measurable embeddings of orbit maps
+
+For a Polish group and a continuous orbit map,
+`MulAction.measurableEmbedding_ofQuotientStabilizer` gives a measurable embedding
+from the quotient by the stabilizer into the ambient Hausdorff space.
+Both spaces carry their Borel σ-algebras.
 
 Let a Polish group act on a Hausdorff space. The group is Hausdorff,
 and the ambient space can carry any σ-algebra that contains its open sets. A continuous
 orbit map admits a Borel section even if the orbit is not closed.
-We restrict the orbit map to a Borel set of representatives for the
-quotient by the stabilizer and invert this measurable embedding.
+To obtain the section, invert the measurable embedding of the stabilizer quotient
+on the orbit. Then apply a Borel section of the quotient map.
 The group topology makes the quotient map open. Continuity of the orbit
 map alone need not give a Borel orbit.
 -/
@@ -27,6 +33,25 @@ map alone need not give a Borel orbit.
 public section
 
 open Set Topology MulAction
+
+namespace MulAction
+
+variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [PolishSpace G]
+  [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X]
+  [MulAction G X]
+
+variable {y : X} [MeasurableSpace (G ⧸ stabilizer G y)]
+  [BorelSpace (G ⧸ stabilizer G y)]
+
+/-- If the orbit map at `y` is continuous, the map from the quotient by the stabilizer
+of `y` to the ambient space is a measurable embedding. -/
+theorem measurableEmbedding_ofQuotientStabilizer (hc : Continuous (fun g : G ↦ g • y)) :
+    MeasurableEmbedding (ofQuotientStabilizer G y) := by
+  exact (QuotientGroup.isOpenQuotientMap_mk (N := stabilizer G y)).measurableEmbedding_of_injective
+    (TauCeti.continuous_ofQuotientStabilizer G y hc) (injective_ofQuotientStabilizer G y)
+
+end MulAction
 
 namespace TauCeti
 
@@ -51,27 +76,13 @@ theorem exists_measurable_orbit_section (y : X) (hc : Continuous (fun g : G ↦ 
   let q : G → G ⧸ stabilizer G y := QuotientGroup.mk
   have hq : IsOpenQuotientMap q := QuotientGroup.isOpenQuotientMap_mk
   obtain ⟨r, hr, hri⟩ := hq.exists_measurable_rightInverse
-  let T := {g : G | r (q g) = g}
-  have hT : MeasurableSet T :=
-    measurableSet_eq_fun (hr.comp hq.continuous.measurable) measurable_id
-  have hmem (g : G) : r (q g) ∈ T := congrArg r (hri (q g))
-  have hi : InjOn (fun g : G ↦ g • y) T := by
-    intro a ha b hb he
-    have h : q a = q b := by
-      apply injective_ofQuotientStabilizer G y
-      simpa only [q, ofQuotientStabilizer_mk] using he
-    have ha' : r (q a) = a := ha
-    have hb' : r (q b) = b := hb
-    exact ha'.symm.trans ((congrArg r h).trans hb')
-  have he := ContinuousOn.measurableEmbedding hT hc.continuousOn hi
-  have : Nonempty T := ⟨⟨_, hmem 1⟩⟩
-  refine ⟨Subtype.val ∘ he.invFun, measurable_subtypeVal.comp he.measurable_invFun, ?_⟩
+  have hf := measurableEmbedding_ofQuotientStabilizer hc
+  refine ⟨r ∘ hf.invFun, hr.comp hf.measurable_invFun, ?_⟩
   rintro _ ⟨g, rfl⟩
-  let u : T := ⟨_, hmem g⟩
-  have hu : T.domRestrict (fun a : G ↦ a • y) u = g • y := by
-    simpa only [q, u, domRestrict_apply, ofQuotientStabilizer_mk] using
-      congrArg (ofQuotientStabilizer G y) (hri (q g))
-  rw [Function.comp_apply, (congrArg he.invFun hu.symm).trans (he.leftInverse_invFun u)]
-  exact hu
+  have he : hf.invFun (g • y) = q g := by
+    simpa only [q, ofQuotientStabilizer_mk] using hf.leftInverse_invFun (q g)
+  rw [Function.comp_apply, he]
+  simpa only [q, ofQuotientStabilizer_mk] using
+    congrArg (ofQuotientStabilizer G y) (hri (q g))
 
 end TauCeti

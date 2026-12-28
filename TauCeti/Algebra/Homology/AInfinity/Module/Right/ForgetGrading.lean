@@ -282,7 +282,7 @@ theorem stasheffSum_eq_ungradedStasheff_of_apply_eq [CharP R 2]
     {act : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M)}
     (hact : ∀ (k : ℕ) (a : Fin k → A) (x : M), act k a x = m (k + 1) x a) (n : ℕ) (x : M)
     (e : ℤ) (deg : ℕ → ℤ) (b : ℕ → A) :
-    stasheffSum h.toAInfinityAlgebra m x e deg b n =
+    stasheffSum h.toAInfinityAlgebra.m m x e deg b n =
       ungradedStasheffComp act n (fun i : Fin n => b i) x +
         ungradedStasheffDiff act d n (fun i : Fin n => b i) x +
         ungradedStasheffMul act n (fun i : Fin n => b i) x := by
@@ -308,7 +308,7 @@ Over a ring of characteristic two, the unsuspended module Stasheff expression of
 and algebra inputs `b 0, …, b (n - 1)` and whatever degrees are supplied. -/
 theorem stasheffSum_eq_ungradedStasheff [CharP R 2] (n : ℕ) (x : M) (e : ℤ) (deg : ℕ → ℤ)
     (b : ℕ → A) :
-    stasheffSum h.toAInfinityAlgebra MM.m x e deg b n =
+    stasheffSum h.toAInfinityAlgebra.m MM.m x e deg b n =
       ungradedStasheffComp MM.ungradedAct n (fun i : Fin n => b i) x +
         ungradedStasheffDiff MM.ungradedAct d n (fun i : Fin n => b i) x +
         ungradedStasheffMul MM.ungradedAct n (fun i : Fin n => b i) x :=

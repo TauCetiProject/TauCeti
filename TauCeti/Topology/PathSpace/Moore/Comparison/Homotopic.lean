@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 public import TauCeti.Topology.PathSpace.Moore.Comparison.Between
 public import TauCeti.Topology.PathSpace.Moore.Comparison.Trans
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # Homotopy classes of reparametrized Moore paths between two points
@@ -25,6 +26,10 @@ path depends on the Moore path, which is what the fundamental groupoid sees of t
   reparametrizations (`TauCeti.MoorePathBetween.homotopic_toPath_of_joined`). Closing both up with
   the reversal of one of them reduces this to loops, where joined loops are homotopic
   (`Path.joined_iff_homotopic`).
+
+Families of Moore loops, that is maps into the Moore loop space, are likewise determined up to
+homotopy by their reparametrizations (`TauCeti.MooreLoopSpace.homotopic_of_toPath_eq`), so the
+durations of the loops of a family do not matter.
 
 ## References
 
@@ -107,3 +112,17 @@ theorem homotopic_toPath_of_joined {γ δ : MoorePathBetween X a b} (h : Joined 
   exact Path.Homotopic.Quotient.eq.1 hq'
 
 end TauCeti.MoorePathBetween
+
+namespace TauCeti.MooreLoopSpace
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {x : X}
+
+/-- **Two families of Moore loops with the same reparametrizations to the unit interval are
+homotopic**, since `TauCeti.MooreLoopSpace.toPath` is a homotopy equivalence. -/
+theorem homotopic_of_toPath_eq {g g' : C(Y, MooreLoopSpace X x)}
+    (h : ∀ y, (g y).toPath = (g' y).toPath) : g.Homotopic g' := by
+  have key : (homotopyEquivPath x).toFun.comp g = (homotopyEquivPath x).toFun.comp g' :=
+    ContinuousMap.ext fun y ↦ by simpa using h y
+  rw [← (homotopyEquivPath x).comp_homotopic_comp_iff, key]
+
+end TauCeti.MooreLoopSpace

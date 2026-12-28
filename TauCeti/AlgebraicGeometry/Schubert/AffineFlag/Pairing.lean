@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.Grassmannian.Isotropic.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Basic
@@ -12,6 +13,7 @@ public import TauCeti.RingTheory.Grassmannian.Isotropic
 import TauCeti.AlgebraicGeometry.Scheme.AffinePoints
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Forget
 
 /-!
 # Orthogonality conditions on transition schemes
@@ -139,6 +141,13 @@ theorem ker_pairingSchemeι :
 /-- Forgetting the pairing conditions is a closed immersion into the transition scheme. -/
 instance : IsClosedImmersion (pairingSchemeι R M q s t α u v ω).left :=
   inferInstanceAs (IsClosedImmersion (pairingIncidence R M q s t α u v ω).subschemeι)
+
+/-- The pairing scheme of a finite module is proper over the base, as a closed subscheme of the
+transition scheme. -/
+instance isProper_pairingScheme_hom [Module.Finite R M] :
+    IsProper (pairingScheme R M q s t α u v ω).hom := by
+  rw [← Over.w (pairingSchemeι R M q s t α u v ω)]
+  infer_instance
 
 /-- The morphism remembering the `i`th Grassmannian point of a family in the pairing scheme. -/
 noncomputable def pairingSchemeπ (i : Fin n) :

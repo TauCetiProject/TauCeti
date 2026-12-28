@@ -8,8 +8,10 @@ module
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.LinearAlgebra.Matrix.WeightSupport.Submodule
+import Mathlib.LinearAlgebra.Matrix.Unique
 import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Cyclic families of square matrices as one graded matrix
@@ -35,6 +37,11 @@ values in `ℤ/r` for which `V_i` has degree `-i`.
 * `Matrix.cyclicBlockMatrix_mem_weightSubmodule`,
   `Matrix.cyclicBlockMatrix_eq_of_mem_weightSubmodule`: the matrix with the blocks `C_i` has weight
   one, and every matrix of weight one is the matrix with its own blocks.
+* `Matrix.cyclicBlockMatrix_pow_mulVec_apply`: the powers of the matrix with the blocks `C_i` act
+  through the composites of consecutive blocks.
+* `Matrix.cyclicBlockMatrix_pow_eq_smul_one_iff`: its `r`th power is the scalar `c` exactly when
+  every composite of the blocks once around the cycle is `c`; for `r ≥ 1` blocks of size one, this
+  says that their product is `c` (`Matrix.cyclicBlockMatrix_pow_eq_smul_one_iff_prod_eq`).
 -/
 
 public section
@@ -117,5 +124,87 @@ theorem cyclicBlockMatrix_eq_of_mem_weightSubmodule [Semiring A]
   split_ifs with hj
   · rw [← hj]
   · exact (mem_weightSubmodule.1 hT _ _ fun hd ↦ hj (cyclicBlockDegree_sub_eq_one_iff.1 hd)).symm
+
+/-! ### Powers of the matrix with given blocks -/
+
+/-- Applying a map that preserves zero to the entries of the matrix with the blocks `C i` applies
+it to the blocks. -/
+theorem cyclicBlockMatrix_map [Zero A] {B : Type*} [Zero B] (C : Fin r → Matrix m m A) (f : A → B)
+    (hf : f 0 = 0) : (cyclicBlockMatrix C).map f = cyclicBlockMatrix fun i ↦ (C i).map f := by
+  ext p p'
+  simp only [map_apply, cyclicBlockMatrix_apply, apply_ite f, hf]
+
+/-- The `i`th component of the `n`th power of the matrix with the blocks `C`, applied to a vector
+`v`, is the product `C_i C_{i+1} ⋯ C_{i+n-1}`, with the indices read cyclically, applied to the
+`(i + n)`th component of `v`. -/
+theorem cyclicBlockMatrix_pow_mulVec_apply [Semiring A] [Fintype m] [DecidableEq m]
+    (C : Fin r → Matrix m m A) (n : ℕ) (v : Fin r × m → A) (i : Fin r) (x : m) :
+    (cyclicBlockMatrix C ^ n *ᵥ v) (i, x) =
+      (((List.range n).map fun k ↦ C ((finRotate r)^[k] i)).prod *ᵥ
+        fun y ↦ v ((finRotate r)^[n] i, y)) x := by
+  induction n generalizing i x with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', ← mulVec_mulVec, mulVec_apply_of_mem_weightSubmodule_cyclicBlockDegree
+      (cyclicBlockMatrix_mem_weightSubmodule C), cyclicBlockMatrix_block, funext (ih _),
+      mulVec_mulVec, List.range_succ_eq_map, List.map_cons, List.prod_cons, List.map_map]
+    simp only [Function.iterate_succ_apply, Function.iterate_zero_apply, Function.comp_def]
+
+/-- The `r`th power of the matrix with the blocks `C` is the scalar `c` if and only if every
+composite `C_i C_{i+1} ⋯ C_{i+r-1}` of the blocks once around the cycle is `c`. -/
+theorem cyclicBlockMatrix_pow_eq_smul_one_iff [Semiring A] [Fintype m] [DecidableEq m]
+    {C : Fin r → Matrix m m A} {c : A} :
+    cyclicBlockMatrix C ^ r = c • 1 ↔
+      ∀ i, ((List.range r).map fun k ↦ C ((finRotate r)^[k] i)).prod = c • 1 := by
+  have key (v : Fin r × m → A) (i : Fin r) (x : m) : (cyclicBlockMatrix C ^ r *ᵥ v) (i, x) =
+      (((List.range r).map fun k ↦ C ((finRotate r)^[k] i)).prod *ᵥ fun y ↦ v (i, y)) x := by
+    rw [cyclicBlockMatrix_pow_mulVec_apply, ← Equiv.Perm.coe_pow, Fin.finRotate_pow_self,
+      Equiv.Perm.one_apply]
+  refine ⟨fun h i ↦ mulVec_injective <| funext fun w ↦ funext fun x ↦ ?_,
+    fun h ↦ mulVec_injective <| funext fun v ↦ funext fun ⟨i, x⟩ ↦ ?_⟩
+  · have := key (fun p ↦ w p.2) i x
+    rw [h, smul_mulVec, one_mulVec] at this
+    rw [← this, smul_mulVec, one_mulVec, Pi.smul_apply, Pi.smul_apply]
+  · rw [key, h, smul_mulVec, one_mulVec, smul_mulVec, one_mulVec, Pi.smul_apply, Pi.smul_apply]
+
+/-- If the `r`th power of the matrix with the blocks `C` is the scalar `c`, then after applying a
+ring homomorphism `f` to the blocks it is the scalar `f c`. -/
+theorem cyclicBlockMatrix_map_pow_eq_smul_one [Semiring A] [Fintype m] [DecidableEq m] {B : Type*}
+    [Semiring B] {C : Fin r → Matrix m m A} {c : A} (h : cyclicBlockMatrix C ^ r = c • 1)
+    (f : A →+* B) : (cyclicBlockMatrix fun i ↦ (C i).map f) ^ r = f c • 1 := by
+  rw [← cyclicBlockMatrix_map C f (map_zero f), ← RingHom.mapMatrix_apply, ← map_pow, h]
+  ext p p'
+  simp [Matrix.one_apply, apply_ite f]
+
+/-- For two blocks, the square of the matrix with the blocks `C` is the scalar `c` if and only if
+the blocks compose to `c` in both orders. -/
+theorem cyclicBlockMatrix_pow_two_eq_smul_one_iff [Semiring A] [Fintype m] [DecidableEq m]
+    {C : Fin 2 → Matrix m m A} {c : A} :
+    cyclicBlockMatrix C ^ 2 = c • 1 ↔ C 0 * C 1 = c • 1 ∧ C 1 * C 0 = c • 1 := by
+  rw [cyclicBlockMatrix_pow_eq_smul_one_iff, Fin.forall_fin_two]
+  simp [List.range_succ]
+
+/-- For `r ≥ 1` blocks of size one, the `r`th power of the matrix with the blocks `C` is the scalar
+`c` if and only if the product of the entries of the blocks is `c`. -/
+theorem cyclicBlockMatrix_pow_eq_smul_one_iff_prod_eq [NeZero r] [CommSemiring A] [Fintype m]
+    [DecidableEq m] [Unique m] {C : Fin r → Matrix m m A} {c : A} :
+    cyclicBlockMatrix C ^ r = c • 1 ↔ ∏ i, C i default default = c := by
+  have key (i : Fin r) : ((List.range r).map fun k ↦ C ((finRotate r)^[k] i)).prod
+      default default = ∏ i, C i default default := by
+    have h (l : List (Matrix m m A)) : l.prod default default =
+        (l.map fun M ↦ M default default).prod := by
+      obtain rfl : Unique.fintype = ‹Fintype m› := Subsingleton.elim _ _
+      rw [← uniqueRingEquiv_apply l.prod, map_list_prod, funext uniqueRingEquiv_apply]
+    rw [h, List.map_map, ← Equiv.prod_comp (finCycle i), ← List.prod_ofFn, List.ofFn_eq_map,
+      ← List.map_coe_finRange_eq_range, List.map_map]
+    refine congrArg List.prod (List.map_congr_left fun k _ ↦ ?_)
+    rw [Function.comp_apply, Function.comp_apply, finCycle_apply, add_comm, ← finCycle_apply,
+      finCycle_eq_finRotate_iterate]
+  rw [cyclicBlockMatrix_pow_eq_smul_one_iff]
+  refine ⟨fun h ↦ ?_, fun h i ↦ ?_⟩
+  · simpa [key] using congr_fun₂ (h 0) default default
+  · ext x y
+    rw [Unique.eq_default x, Unique.eq_default y, key, h]
+    simp
 
 end Matrix

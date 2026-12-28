@@ -190,6 +190,29 @@ theorem innerLimit_subset_innerLimit_comp (C : ι → Set X) {l' : Filter κ} {�
     (hφ : Tendsto φ l' l) : innerLimit l C ⊆ innerLimit l' (C ∘ φ) :=
   fun _ hx U hU => hφ.eventually (hx U hU)
 
+/-- A function continuous at a point of the inner limit takes it to the inner limit
+of the target sets if it eventually maps each source set into the target set. -/
+theorem map_mem_innerLimit {Y : Type*} [TopologicalSpace Y] {E : ι → Set Y} {f : X → Y}
+    (hf : ContinuousAt f x) (hm : ∀ᶠ i in l, MapsTo f (C i) (E i))
+    (hx : x ∈ innerLimit l C) : f x ∈ innerLimit l E := by
+  refine mem_innerLimit_iff.mpr fun U hU ↦ ?_
+  filter_upwards [hm, mem_innerLimit_iff.mp hx _ (hf.preimage_mem_nhds hU)]
+    with i hi ⟨a, ha, hu⟩
+  exact ⟨f a, hi ha, hu⟩
+
+/-- A continuous binary operation preserves inner limits when it eventually maps
+each pair of source sets into the corresponding target set. -/
+theorem map_mem_innerLimit₂ {Y Z : Type*} [TopologicalSpace Y] [TopologicalSpace Z]
+    {A : ι → Set Y} {E : ι → Set Z} {y : Y} {f : X → Y → Z}
+    (hf : ContinuousAt (Function.uncurry f) (x, y))
+    (hm : ∀ᶠ i in l, ∀ a ∈ C i, ∀ b ∈ A i, f a b ∈ E i)
+    (hx : x ∈ innerLimit l C) (hy : y ∈ innerLimit l A) : f x y ∈ innerLimit l E := by
+  refine mem_innerLimit_iff.mpr fun U hU ↦ ?_
+  obtain ⟨V, hV, W, hW, hVW⟩ := mem_nhds_prod_iff.mp (hf.preimage_mem_nhds hU)
+  filter_upwards [hm, mem_innerLimit_iff.mp hx V hV, mem_innerLimit_iff.mp hy W hW]
+    with i hi ⟨u, hu, huV⟩ ⟨v, hv, hvW⟩
+  exact ⟨f u v, hi u hu v hv, hVW (mk_mem_prod huV hvW)⟩
+
 /-! ### Sequential description -/
 
 /-- The limit along `l` of points `u i ∈ C i`, for `i` eventually in `l`, is in the inner limit

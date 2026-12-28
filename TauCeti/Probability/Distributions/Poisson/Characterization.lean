@@ -58,7 +58,7 @@ theorem eq_poissonMeasure_of_small_time (μ : ℝ≥0 → Measure ℕ)
   have hexp := eq_exp_mul_of_add_eq_mul_of_tendsto_div
     (f := fun s ↦ pgf id (μ s) z)
     (by simp [h0, pgf_def])
-    (fun s u ↦ by rw [hadd, Measure.pgf_conv_of_abs_le_one _ _ hzabs]) hslope t
+    (fun s u ↦ by rw [hadd, Measure.pgf_conv]) hslope t
   rw [hexp, pgf_poissonMeasure]
   congr 1
   push_cast

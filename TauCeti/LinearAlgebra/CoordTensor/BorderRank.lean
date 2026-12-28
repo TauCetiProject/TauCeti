@@ -32,7 +32,8 @@ numbers of terms multiply. With at least one party, the degree and the number of
 raised. Consequently the border rank is at most the tensor rank and is monotone under restriction,
 and, with at least one party, it is subadditive and submultiplicative.
 With at least one party, the degree-zero case also bounds the tensor rank of a finite direct
-sum by the sum of the tensor ranks.
+sum by the sum of the tensor ranks, and that of a Kronecker product by the product of the tensor
+ranks.
 
 Conversely, an approximate decomposition bounds the tensor rank, by interpolation: the coefficient
 at `X ^ h` of a product of one polynomial for each of `n` parties is a sum of products of their
@@ -68,8 +69,9 @@ while `1/2 + 1/2 = 1` has border rank `1`.
   number of terms.
 * `TauCeti.CoordTensor.HasBorderDecomposition.add`,
   `TauCeti.CoordTensor.HasBorderDecomposition.add_max`,
-  `TauCeti.CoordTensor.HasBorderDecomposition.mul`: approximate decompositions of the direct sum
-  and of the Kronecker product.
+  `TauCeti.CoordTensor.HasBorderDecomposition.mul`,
+  `TauCeti.CoordTensor.HasBorderDecomposition.npowRec`: approximate decompositions of the direct
+  sum, of the Kronecker product and of powers.
 * `TauCeti.CoordTensor.HasBorderDecomposition.borderRank_le`,
   `TauCeti.CoordTensor.borderRank_le_iff`: an approximate decomposition with `r` terms bounds the
   border rank by `r`, and with at least one party `borderRank t ≤ r` exactly when `t` has one of
@@ -80,6 +82,12 @@ while `1/2 + 1/2 = 1` has border rank `1`.
   under restriction, and, with at least one party, subadditive and submultiplicative.
 * `TauCeti.CoordTensor.tensorRank_add_le`, `List.tensorRank_sum_le`: with at least one party,
   tensor rank is subadditive for binary and finite direct sums.
+* `TauCeti.CoordTensor.tensorRank_sum_replicate_le`,
+  `TauCeti.CoordTensor.tensorRank_le_tensorRank_sum_replicate`: with at least one party, the direct
+  sum of `f` copies of `t` has tensor rank at most `f` times that of `t`, and, for `f ≠ 0`, at
+  least that of `t`.
+* `TauCeti.CoordTensor.tensorRank_mul_le`: with at least one party, tensor rank is
+  submultiplicative.
 * `TauCeti.CoordTensor.HasBorderDecomposition.hasDecomposition_multichoose_mul`,
   `TauCeti.CoordTensor.HasBorderDecomposition.tensorRank_le_multichoose_mul`: an approximate
   decomposition of degree `h` with `r` terms gives a decomposition with
@@ -283,6 +291,21 @@ theorem HasBorderDecomposition.mul {s t : CoordTensor F ι} {h h' r r' : ℕ}
   simp only [hq, hq', coeff_X_pow_mul', le_refl, ite_true, Nat.sub_self] at h₁ h₂ ⊢
   exact ⟨by rw [mul_coeff_zero, h₁, h₂, CoordTensor.coeff_mul], fun j hj => ite_eq_right (by omega)⟩
 
+/-- Raising a tensor to the power `s` turns an approximate decomposition of degree `h` with `r`
+terms into one of degree `h * s` with `r ^ s` terms. -/
+theorem HasBorderDecomposition.npowRec {t : CoordTensor F ι} {h r : ℕ}
+    (ht : t.HasBorderDecomposition h r) (s : ℕ) :
+    (npowRec s t).HasBorderDecomposition (h * s) (r ^ s) := by
+  classical
+  induction s with
+  | zero =>
+    rw [mul_zero, pow_zero, npowRec.eq_1, hasBorderDecomposition_zero_iff,
+      ← restrictLE_unaryCast_iff]
+    exact antisymmRel_restrictLE_unaryCast_one.2
+  | succ s ih =>
+    rw [Nat.mul_succ, pow_succ, npowRec.eq_2]
+    exact ih.mul ht
+
 /-- With at least one party, approximate decompositions of `s` (degree `h`, `r` terms) and of `t`
 (degree `h'`, `r'` terms) give one of the direct sum `s + t` of degree `max h h'` with `r + r'`
 terms. -/
@@ -320,6 +343,13 @@ theorem tensorRank_add_le [Nonempty ι] (s t : CoordTensor F ι) :
   rw [tensorRank_le_iff, ← hasBorderDecomposition_zero_iff]
   exact (hasBorderDecomposition_zero_tensorRank s).add (hasBorderDecomposition_zero_tensorRank t)
 
+/-- With at least one party, tensor rank is submultiplicative for Kronecker products. -/
+theorem tensorRank_mul_le [Nonempty ι] (s t : CoordTensor F ι) :
+    (s * t).tensorRank ≤ s.tensorRank * t.tensorRank := by
+  rw [tensorRank_le_iff, ← hasBorderDecomposition_zero_iff]
+  simpa only [Nat.add_zero] using
+    (hasBorderDecomposition_zero_tensorRank s).mul (hasBorderDecomposition_zero_tensorRank t)
+
 /-- With at least one party, the tensor rank of the direct sum of a list of tensors is at most
 the sum of their tensor ranks. -/
 theorem _root_.List.tensorRank_sum_le [Nonempty ι] (ts : List (CoordTensor F ι)) :
@@ -329,6 +359,22 @@ theorem _root_.List.tensorRank_sum_le [Nonempty ι] (ts : List (CoordTensor F ι
   | cons t ts ih =>
     simp only [List.map_cons, List.sum_cons]
     exact (t.tensorRank_add_le ts.sum).trans (add_le_add_right ih _)
+
+/-- With at least one party, `f` disjoint copies of `t` have tensor rank at most `f` times that
+of `t`. -/
+theorem tensorRank_sum_replicate_le [Nonempty ι] (f : ℕ) (t : CoordTensor F ι) :
+    (List.replicate f t).sum.tensorRank ≤ f * t.tensorRank := by
+  refine (List.tensorRank_sum_le _).trans_eq ?_
+  rw [List.map_replicate, List.sum_replicate, smul_eq_mul]
+
+/-- With at least one party, for `f ≠ 0`, the tensor rank of `t` is at most that of `f` disjoint
+copies of `t`. -/
+theorem tensorRank_le_tensorRank_sum_replicate [Nonempty ι] {f : ℕ} (hf : f ≠ 0)
+    (t : CoordTensor F ι) : t.tensorRank ≤ (List.replicate f t).sum.tensorRank := by
+  classical
+  obtain ⟨f, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hf
+  rw [List.replicate_succ, List.sum_cons]
+  exact tensorRank_le_of_restrictLE (restrictLE_self_add _ _)
 
 /-- With at least one party, `borderRank t ≤ r` exactly when `t` has an approximate decomposition
 with `r` terms of some degree. -/

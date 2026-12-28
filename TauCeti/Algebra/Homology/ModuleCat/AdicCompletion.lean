@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.BoundedTorsion
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.RingTheory.AdicCompletion.Basic
 
@@ -247,12 +248,8 @@ theorem isAdicComplete_homology_of_bounded_torsion
   have hi := (hH i).isPrecomplete (Submodule.fg_span_singleton r)
   have hj := ((hH j).bijective (Ideal.mem_span_singleton_self r)).injective
   let e := K.adicCompletionHomologyEquiv h hij hi hj
-  refine (hH i).isAdicComplete_span_singleton_of_bounded_torsion_adicCompletion (k := k)
-    fun x hx ↦ ?_
-  apply e.injective
-  rw [map_smul, map_zero]
-  apply ht
-  rw [← map_smul, hx, map_zero]
+  exact (hH i).isAdicComplete_span_singleton_of_bounded_torsion_adicCompletion (k := k)
+    fun _ hx ↦ e.symm.smul_eq_zero_of_smul_eq_zero ht hx
 
 include h hij in
 /-- Suppose `c.Rel i j` and each term of `K` is derived `(r)`-complete with `r` acting

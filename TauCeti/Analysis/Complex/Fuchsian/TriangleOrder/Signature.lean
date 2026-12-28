@@ -109,7 +109,7 @@ private theorem isLeft_and_cycleMap_ne_one_iff (j : Fin 4) :
         (P.doubleTriangleSidePairing h₀ h₁).cycleMap j ≠ 1 ↔
       (P.vertex ((![0, 2, 1, 2] : Fin 4 → Fin 3) j)).isLeft := by
   rw [← isLeft_doubleTriangle_vertex (h₀ := h₀) (h₁ := h₁)]
-  exact ⟨And.left, fun hj ↦ ⟨hj, doubleTriangleSidePairing_cycleMap_ne_one hj⟩⟩
+  exact and_iff_left (doubleTriangleSidePairing_cycleMap_ne_one j)
 
 /-! ### Vertex cycles -/
 

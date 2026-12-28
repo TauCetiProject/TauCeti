@@ -93,9 +93,10 @@ The tensor products in `M ⊠ P` and `P ⊠ N` are taken over `R` on the generat
 tensor differential of `TauCeti.LowDimTopology.Bordered.TypeA`; the elementary tensors `y ⊗ x` whose
 idempotents do not match are among the generators of `P ⊠ N`, and they vanish in the tensor product
 over the idempotents, which `P ⊠_I N` discards. The type `A` module `M ⊠ P` is built here from a
-differential module `M`; for a general `A∞` module `M` whose operations vanish from some arity on it
-is `TauCeti.TypeDAStructure.typeABoxModule`, in `TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA`,
-and the associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)` for such a module is
+differential module `M`; for a general `A∞` module `M`, when `P` is left bounded or the operations
+of `M` vanish from some arity on, it is `TauCeti.TypeDAStructure.typeABoxModule`, in
+`TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA`, and the associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`
+for a module whose operations vanish from some arity on is
 `TauCeti.TypeDAStructure.typeABoxDifferential_typeABoxModule`, in
 `TauCeti.LowDimTopology.Bordered.TypeA.Associativity`.
 

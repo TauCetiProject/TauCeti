@@ -37,8 +37,10 @@ On the complex side, for `c ≥ 0` and `|α| ≤ 1` the principal power satisfie
 `c cos (α π) ‖z‖ ^ α ≤ Re (c z ^ α)` on the whole plane, which gives the pointwise bound
 `TauCeti.norm_cexp_neg_mul_cpow_le`. In any closed sector `|α * arg z| ≤ θ` with `θ < π / 2`,
 `exp (-c z ^ α)` is little-o of every real power of `‖z‖` for any `α > 0`:
-`TauCeti.isLittleO_cexp_neg_mul_cpow_sector`. Specializing to `θ = α π` for `0 < α < 1/2`
-yields decay along `cobounded ℂ`: `TauCeti.isLittleO_cexp_neg_mul_cpow_cobounded`. At `α = 1/2`
+`TauCeti.isLittleO_cexp_neg_mul_cpow_sector`. The same holds after multiplication by a complex
+power of `z`: `TauCeti.isLittleO_cpow_mul_cexp_neg_mul_cpow_sector`. Specializing to `θ = α π` for
+`0 < α < 1/2` yields decay along `cobounded ℂ`:
+`TauCeti.isLittleO_cexp_neg_mul_cpow_cobounded`. At `α = 1/2`
 this whole-plane decay fails along `cobounded ℂ`, because `exp (-c z ^ (1/2))` has norm one on the
 negative real axis. The function `exp (-c z ^ α)` is holomorphic on the slit plane:
 `TauCeti.differentiableAt_cexp_neg_mul_cpow`. These estimates generalize the
@@ -167,6 +169,21 @@ theorem isLittleO_cexp_neg_mul_cpow_sector {c α θ : ℝ} (hc : 0 < c) (hα : 0
       exact lt_of_lt_of_le (not_le.mp hθ0) (abs_nonneg _)
     rw [hemp, principal_empty, inf_bot_eq]
     exact isLittleO_bot _ _
+
+/-- For `c > 0`, `α > 0`, `θ < π / 2` and any complex `b`, the function `z ^ b * exp (-c z ^ α)` is
+little-o of every real power of `‖z‖` along `cobounded ℂ ⊓ 𝓟 {z : ℂ | |α * z.arg| ≤ θ}`. -/
+theorem isLittleO_cpow_mul_cexp_neg_mul_cpow_sector {c α θ : ℝ} (hc : 0 < c) (hα : 0 < α)
+    (hθ : θ < π / 2) (b : ℂ) (r : ℝ) :
+    (fun z : ℂ => z ^ b * cexp (-(c * z ^ (α : ℂ)))) =o[
+      cobounded ℂ ⊓ 𝓟 {z : ℂ | |α * z.arg| ≤ θ}] fun z => ‖z‖ ^ r := by
+  have h0 : ∀ᶠ z in cobounded ℂ ⊓ 𝓟 {z : ℂ | |α * z.arg| ≤ θ}, z ≠ 0 :=
+    mem_inf_of_left (eventually_ne_cobounded 0)
+  have hpow : (fun z : ℂ => z ^ b) =O[cobounded ℂ ⊓ 𝓟 {z : ℂ | |α * z.arg| ≤ θ}]
+      fun z => ‖z‖ ^ b.re := (isTheta_cpow_const_rpow fun _ _ => h0).isBigO
+  refine (hpow.mul_isLittleO (isLittleO_cexp_neg_mul_cpow_sector hc hα hθ (r - b.re))).congr' .rfl
+    (h0.mono fun z hz => ?_)
+  dsimp only
+  rw [← Real.rpow_add (norm_pos_iff.2 hz), add_sub_cancel]
 
 /-- For `c > 0` and `0 < α < 1/2`, the function `exp (-c z ^ α)` is little-o of every real power
 of `‖z‖` along `cobounded ℂ`. -/

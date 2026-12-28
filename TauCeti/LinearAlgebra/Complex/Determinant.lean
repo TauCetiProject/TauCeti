@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Complex
 public import Mathlib.RingTheory.Norm.Transitivity
 
 import Mathlib.Analysis.InnerProductSpace.TwoDim
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.LinearAlgebra.Complex.Finrank
 
 /-!
@@ -29,10 +30,12 @@ for the injective complex-linear endomorphisms
 
 Two complex numbers `ω₁`, `ω₂` are linearly independent over `ℝ` exactly when their real
 determinant, the oriented area `Im (conj ω₁ ω₂)` of the parallelogram they span, is nonzero
-(`TauCeti.linearIndependent_pair_iff_im_conj_mul_ne_zero`). Passing to the real combinations
-`a ω₁ + b ω₂`, `c ω₁ + d ω₂` multiplies this oriented area by the determinant `a d - b c`
-(`TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add`), so a change of basis with nonzero
-determinant keeps the pair independent
+(`TauCeti.linearIndependent_pair_iff_im_conj_mul_ne_zero`), equivalently when the complex matrix
+`(ω₁, conj ω₁; ω₂, conj ω₂)` is invertible, its determinant being `-2 i Im (conj ω₁ ω₂)`
+(`TauCeti.linearIndependent_pair_iff_mul_conj_sub_conj_mul_ne_zero`). Passing to the real
+combinations `a ω₁ + b ω₂`, `c ω₁ + d ω₂` multiplies this oriented area by the determinant
+`a d - b c` (`TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add`), so a change of basis with
+nonzero determinant keeps the pair independent
 (`TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add_ne_zero`). Oriented areas also give the
 coordinates of any `x` in the frame `u, v` (`TauCeti.im_mul_conj_mul`).
 
@@ -138,6 +141,18 @@ theorem linearIndependent_pair_iff_im_conj_mul_ne_zero {ω₁ ω₂ : ℂ} :
       Complex.orientation.volumeForm_robust orthonormalBasisOneI rfl, toBasis_orthonormalBasisOneI]
   rw [← hD, ← isUnit_iff_ne_zero, ← Module.Basis.is_basis_iff_det, and_iff_left_of_imp]
   exact fun h ↦ h.span_eq_top_of_card_eq_finrank (by simp)
+
+/-- Two complex numbers `ω₁`, `ω₂` are linearly independent over `ℝ` exactly when the complex
+matrix `(ω₁, conj ω₁; ω₂, conj ω₂)` is invertible: its determinant `ω₁ conj ω₂ - conj ω₁ ω₂` is
+`-2 i Im (conj ω₁ ω₂)`. -/
+theorem linearIndependent_pair_iff_mul_conj_sub_conj_mul_ne_zero {ω₁ ω₂ : ℂ} :
+    LinearIndependent ℝ ![ω₁, ω₂] ↔ ω₁ * conj ω₂ - conj ω₁ * ω₂ ≠ 0 := by
+  have h : ω₁ * conj ω₂ - conj ω₁ * ω₂ = -(2 * I * (conj ω₁ * ω₂).im) := by
+    rw [two_mul_I_mul_im_conj_mul]
+    ring
+  rw [linearIndependent_pair_iff_im_conj_mul_ne_zero, h, neg_ne_zero, mul_ne_zero_iff,
+    ofReal_ne_zero]
+  simp [I_ne_zero]
 
 /-- Swapping which factor is conjugated negates the imaginary part:
 `Im (u conj v) = -Im (conj u v)`. -/

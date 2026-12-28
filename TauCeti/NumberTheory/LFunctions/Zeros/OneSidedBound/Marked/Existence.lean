@@ -106,10 +106,8 @@ theorem IsFullMark.collisionSum_placesInducing_eq_zero (h : D.IsFullMark p ι Λ
   have hconj : (P.hostPadicPrime (22 * D.e) p ι τ).conjPlace ∈ Λ :=
     (h.mem_or_conjPlace_mem τ hτ_a).resolve_left (by simpa using hτ_not)
   have hpartner : P.placeOfInt (22 * D.e) (-((p : ℤ) ^ e)) * τ ∈ D.placesInducing p ι Λ := by
-    rw [mem_placesInducing, mul_comm _ τ, ← Nat.cast_pow,
-      P.hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (22 * D.e) ι τ
-        h.isExceptional.legendreSym_eq_neg_one hc.odd]
-    rwa [← HeightOneSpectrum.conjPlace_eq_restrictScalars_smul]
+    rwa [mem_placesInducing, P.hostPadicPrime_placeOfInt_neg_pow_mul_eq_conjPlace (22 * D.e) ι τ
+      h.isExceptional.legendreSym_eq_neg_one hc.odd]
   exact (mem_sdiff.mp hpartner_sdiff).2 hpartner
 
 /-- A cyclotomic label whose induced prime or its conjugate lies in a marked set is not a

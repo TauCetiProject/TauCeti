@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Submonoid.Finite
 public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.GroupTheory.NoncommPiCoprod
 public import Mathlib.LinearAlgebra.Multilinear.Basic
+public import Mathlib.RingTheory.Ideal.Span
 
 /-!
 # First-order deformations of the norm
@@ -38,12 +39,16 @@ algebraic properties of the coefficients `N_S` that the operators at auxiliary p
 
 ## Main results
 
-* `TauCeti.nsmul_eq_norm_mul`, `TauCeti.nsmul_eq_mul_norm`: if `∑ g⁻¹ Ψ g = n`, then `n` times
-  an element fixed by the group is a multiple of the norm.
+* `MonoidHom.sum_mul_smul_eq_nsmul`, `TauCeti.nsmul_eq_norm_mul`, `TauCeti.nsmul_eq_mul_norm`: if
+  `∑ g⁻¹ Ψ g = c`, then `((∑ g) Ψ) • y = c • y` for a group-invariant `y` in any module, and in
+  particular `c` times an element fixed by the group is a multiple of the norm.
 * `TauCeti.commutingProd_add_eq_sum_normDeformationCoeff`: `∏ⱼ (Nmⱼ + ∂ⱼ) = ∑_S N_S`.
 * `TauCeti.exists_empty_eq_sum_and_insert_eq_mul`: the properties (a) of the coefficients.
-* `TauCeti.map_top_coeff_mul_C_sub_X_mul_C_eq_zero`: the vanishing (b) of a top coefficient.
+* `TauCeti.map_top_coeff_mul_C_sub_X_mul_C_eq_zero`, `TauCeti.map_top_coeff_eq_zero_of_mem_span`:
+  the vanishing (b) of a top coefficient, for a single tie and across the ideal `Ideal.span s`.
 * `TauCeti.exists_map_pow_mul_family_eq_mul_norm`: the factorisation (c) through the norm.
+* `TauCeti.exists_deformed_norm_family`: the assembly of the family `𝒩` with its commutation,
+  normalisation, ideal-killing and factorisation properties.
 
 ## References
 
@@ -51,7 +56,10 @@ The statements and their proofs are adapted from grh-lean (https://github.com/ls
 Copyright 2026 Anthropic PBC), file `src/New/Congruences/FirstOrder/OnePrime.lean`
 (`New.Patching.familyCoeff`, `New.Patching.exists_empty_eq_sum_and_insert_eq_mul`,
 `New.Patching.map_top_coeff_mul_C_sub_X_mul_C_eq_zero`,
-`New.Patching.exists_map_pow_mul_family_eq_mul_norm`). The first-order deformation of the norm is
+`New.Patching.exists_map_pow_mul_family_eq_mul_norm`) and file
+`src/New/Congruences/FirstOrder/AuxiliaryPrimeTie.lean`
+(`New.Patching.BaseLevel.exists_norm_apply_eq_smul`,
+`New.Patching.BaseLevel.exists_deformed_norm_family`). The first-order deformation of the norm is
 the algebraic core of the Taylor–Wiles patching argument at auxiliary primes: A. Wiles, *Modular
 elliptic curves and Fermat's Last Theorem*, Ann. of Math. 141 (1995), and R. Taylor and A. Wiles,
 *Ring-theoretic properties of certain Hecke algebras*, ibid.
@@ -79,14 +87,33 @@ theorem sum_monoidHom_mul (g : Γ) : (∑ h : Γ, ρ h) * ρ g = ∑ h : Γ, ρ 
 
 variable {ρ} {Ψ : R} {n : ℕ}
 
+/-- If `Ψ` satisfies the Higman identity `∑ g : G, ρ g⁻¹ * Ψ * ρ g = c` for a finite group
+representation `ρ : G →* E`, then `((∑ g : G, ρ g) * Ψ) • y = c • y` for every `ρ`-invariant
+vector `y : V`.
+
+Adapted from `New.Patching.BaseLevel.exists_norm_apply_eq_smul` in
+`grh/src/New/Congruences/FirstOrder/AuxiliaryPrimeTie.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem _root_.MonoidHom.sum_mul_smul_eq_nsmul {G E V : Type*} [Group G] [Fintype G]
+    [Semiring E] [AddCommMonoid V] [Module E V] (ρ : G →* E) {Ψ : E} {c : ℕ}
+    (hΨ : ∑ g : G, ρ g⁻¹ * Ψ * ρ g = (c : E)) {y : V} (hy : ∀ g : G, ρ g • y = y) :
+    ((∑ g : G, ρ g) * Ψ) • y = c • y := by
+  calc ((∑ g : G, ρ g) * Ψ) • y
+    _ = ((∑ g : G, ρ g⁻¹) * Ψ) • y := by
+      rw [← Equiv.sum_comp (Equiv.inv G) ρ]; simp only [Equiv.inv_apply]
+    _ = (∑ g : G, ρ g⁻¹ * Ψ * ρ g) • y := by
+      rw [Finset.sum_mul, Finset.sum_smul, Finset.sum_smul]
+      refine Finset.sum_congr rfl fun g _ ↦ ?_
+      rw [mul_smul (ρ g⁻¹ * Ψ), hy g]
+    _ = c • y := by rw [hΨ, Nat.cast_smul_eq_nsmul]
+
 /-- If `∑ g⁻¹ Ψ g = n` and `g A = A` for all `g`, then `n A = Nm Ψ A`, where `g` stands for `ρ g`
-and `Nm = ∑ g` is the norm. -/
+and `Nm = ∑ g` is the norm. This is `MonoidHom.sum_mul_smul_eq_nsmul` for the regular module
+`V = E = R`. -/
 theorem nsmul_eq_norm_mul (hΨ : ∑ g : Γ, ρ g⁻¹ * Ψ * ρ g = n) {A : R}
-    (hA : ∀ g : Γ, ρ g * A = A) : n • A = (∑ g : Γ, ρ g) * Ψ * A := by
-  have sum_inv : ∑ g, ρ g⁻¹ = ∑ g, ρ g := Equiv.sum_comp (.inv Γ) ρ
-  calc n • A = (∑ g, ρ g⁻¹ * Ψ * ρ g) * A := by rw [hΨ, nsmul_eq_mul]
-    _ = (∑ g, ρ g⁻¹) * Ψ * A := by simp only [sum_mul, mul_assoc, hA]
-    _ = (∑ g, ρ g) * Ψ * A := by rw [sum_inv]
+    (hA : ∀ g : Γ, ρ g * A = A) : n • A = (∑ g : Γ, ρ g) * Ψ * A :=
+  (ρ.sum_mul_smul_eq_nsmul hΨ hA).symm
 
 /-- If `∑ g⁻¹ Ψ g = n` and `A g = A` for all `g`, then `n A = A Ψ Nm`, where `g` stands for `ρ g`
 and `Nm = ∑ g` is the norm. -/
@@ -314,6 +341,42 @@ theorem map_top_coeff_mul_C_sub_X_mul_C_eq_zero {N : Finset J → R} {der : J �
     h_S, h_insert, tie, map_sub ac, mul_sub, kill]
   simp
 
+/-- Write `a ≡ b` for `σ a = σ b` and let `𝒩 = ∑_S N S ∏_{i ∈ S} Xᵢ`, whose top coefficient paired
+with a polynomial `G` is `∑_S N Sᶜ * ac (coeff_S G)`, where
+`coeff_S G = G.coeff (∑ i ∈ S, .single i 1)`.
+Suppose `N` factors at each `j ∉ S` through `Nm j` and `der j`, meaning `N S = N' * Nm j` and
+`N (insert j S) = N' * der j` for a common `N'`, and every generator in `s` is either a multiple
+`m • P` with `(m : R') = 0` or a tie `C t - X j * C r` with `Nm j * ac t = 0` and
+`der j * ac t ≡ Nm j * ac r`. Then the top coefficient of `𝒩 · G` is `≡ 0` for every
+`G ∈ Ideal.span s`. -/
+theorem map_top_coeff_eq_zero_of_mem_span {N : Finset J → R} {der : J → R} {T : Type*}
+    [CommRing T] (ac : T →+* R) {Nm : J → R}
+    (h_factor : ∀ (j : J) (S : Finset J), j ∉ S →
+      ∃ N' : R, N S = N' * Nm j ∧ N (insert j S) = N' * der j)
+    {m : ℕ} (hm : (m : R') = 0) {s : Set (MvPolynomial J T)}
+    (hs : ∀ z ∈ s, (∃ P : MvPolynomial J T, z = m • P) ∨
+      ∃ (j : J) (t r : T), z = C t - X j * C r ∧
+        Nm j * ac t = 0 ∧ σ (der j * ac t) = σ (Nm j * ac r))
+    {G : MvPolynomial J T} (hG : G ∈ Ideal.span s) :
+    σ (∑ S : Finset J, N Sᶜ * ac (G.coeff (∑ i ∈ S, .single i 1))) = 0 := by
+  suffices ∀ G' : MvPolynomial J T,
+      σ (∑ S : Finset J, N Sᶜ * ac ((G' * G).coeff (∑ i ∈ S, .single i 1))) = 0 by
+    simpa only [one_mul] using this 1
+  intro G'
+  induction hG using Submodule.span_induction generalizing G' with
+  | zero => simp
+  | add G₁ G₂ _ _ h₁ h₂ =>
+    simp only [mul_add, AddMonoidAlgebra.coeff_add, add_apply, map_add, sum_add_distrib,
+      h₁, h₂, add_zero]
+  | smul G₁ G₂ _ h =>
+    rw [smul_eq_mul, ← mul_assoc]
+    exact h _
+  | mem z hz =>
+    rcases hs z hz with ⟨P, rfl⟩ | ⟨j, t, r, rfl, h_norm, h_tie⟩
+    · simp only [mul_smul_comm, AddMonoidAlgebra.coeff_smul, smul_apply, map_nsmul, ← smul_sum]
+      rw [nsmul_eq_mul, hm, zero_mul]
+    · exact map_top_coeff_mul_C_sub_X_mul_C_eq_zero ac h_factor h_norm h_tie G'
+
 end TopCoefficient
 
 section Factorisation
@@ -385,6 +448,65 @@ theorem exists_map_pow_mul_family_eq_mul_norm {ρ : (∀ j : J, Γ j) →* R} {N
     rw [hA, smul_smul, ← sq, pow_succ', ← smul_mul_assoc, ← smul_mul_assoc]
   refine ⟨A * Ψ, ?_, fun h ↦ absurd h hS.ne_empty⟩
   rw [pow_mul_eq, map_nsmul_eq_mul_norm ρ hΨ invariant]
+
+/-- **Assembly of the deformed norm family.** Write `Nm j = ∑ k : Γ j, ρ (Pi.mulSingle j k)` for
+the local norm at `j` and `a ≡ b` for `σ a = σ b`. Suppose given local subrings `𝒜 j ≤ R`
+commuting across distinct indices (`h_comm`) and containing the local representations
+`ρ (Pi.mulSingle j g)` (`hρ`) and the first-order derivatives `der j` (`h_der_mem`), a commutative
+ring `T` acting via `ac : T →+* R`, a Higman operator `Ψ` with `∑ g, ρ g⁻¹ * Ψ * ρ g = n` (`hΨ`),
+a natural number `m` with `(m : R') = 0` (`hm`), an element `δ' : R` commuting with each `𝒜 j`
+(`hδ'`), and for every `j` and `g : Γ j` an element `Z` with
+`n • (der j * (ρ (Pi.mulSingle j g) - 1)) ≡ Nm j * Z` and `δ' * (∑ k, ρ k) * Z = 0` (`h_der`).
+Suppose finally an ideal `I = Ideal.span s` of `MvPolynomial J T` each of whose generators is
+either a multiple `m • P` or a tie `C t - X j * C r` with `Nm j * ac t = 0` (so `Nm j` annihilates
+`ac t`) and `der j * ac t ≡ Nm j * ac r` (`hs`).
+
+Then there exist families `𝒩 Y : Finset J → R` such that `𝒩` commutes with every element that
+commutes with all `𝒜 j`, with `𝒩 ∅ = ∑ g, ρ g`, such that the top coefficient
+`∑ S, 𝒩 Sᶜ * ac (G.coeff (∑ j ∈ S, Finsupp.single j 1))` is `≡ 0` for every `G ∈ I`, and factoring
+`(n ^ 2 • δ') ^ #J * 𝒩 S ≡ Y S * ∑ g, ρ g` with `Y ∅ = (n ^ 2 • δ') ^ #J`.
+
+Adapted from `New.Patching.BaseLevel.exists_deformed_norm_family` in
+`grh/src/New/Congruences/FirstOrder/AuxiliaryPrimeTie.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem exists_deformed_norm_family {T : Type*} [CommRing T] (ρ : (∀ j : J, Γ j) →* R)
+    (𝒜 : J → Subring R) (h_comm : ∀ i j : J, i ≠ j → ∀ x ∈ 𝒜 i, ∀ y ∈ 𝒜 j, Commute x y)
+    (hρ : ∀ (j : J) (g : Γ j), ρ (Pi.mulSingle j g) ∈ 𝒜 j)
+    (ac : T →+* R) {der : J → R} (h_der_mem : ∀ j : J, der j ∈ 𝒜 j)
+    {Ψ δ' : R} {n m : ℕ} (hΨ : ∑ g : (j : J) → Γ j, ρ g⁻¹ * Ψ * ρ g = n)
+    (hm : (m : R') = 0) (hδ' : ∀ j : J, ∀ x ∈ 𝒜 j, Commute δ' x)
+    (h_der : ∀ (j : J) (g : Γ j), ∃ Z : R,
+      σ (n • (der j * (ρ (Pi.mulSingle j g) - 1))) = σ ((∑ k : Γ j, ρ (Pi.mulSingle j k)) * Z) ∧
+        δ' * (∑ k : (j : J) → Γ j, ρ k) * Z = 0)
+    {s : Set (MvPolynomial J T)}
+    (hs : ∀ z ∈ s, (∃ P : MvPolynomial J T, z = m • P) ∨
+      ∃ (j : J) (t r : T), z = MvPolynomial.C t - MvPolynomial.X j * MvPolynomial.C r ∧
+        (∑ k : Γ j, ρ (Pi.mulSingle j k)) * ac t = 0 ∧
+        σ (der j * ac t) = σ ((∑ k : Γ j, ρ (Pi.mulSingle j k)) * ac r)) :
+    ∃ 𝒩 Y : Finset J → R,
+      (∀ t : R, (∀ j : J, ∀ x ∈ 𝒜 j, Commute t x) → ∀ S : Finset J, Commute t (𝒩 S)) ∧
+      𝒩 ∅ = ∑ g : (j : J) → Γ j, ρ g ∧
+      (∀ G ∈ Ideal.span s,
+        σ (∑ S : Finset J, 𝒩 Sᶜ * ac (G.coeff (∑ j ∈ S, Finsupp.single j 1))) = 0) ∧
+      (∀ S : Finset J, σ ((n ^ 2 • δ') ^ Fintype.card J * 𝒩 S) =
+        σ (Y S * ∑ g : (j : J) → Γ j, ρ g)) ∧
+      Y ∅ = (n ^ 2 • δ') ^ Fintype.card J := by
+  obtain ⟨𝒩, h_comm_N, h_empty, h_last⟩ :=
+    exists_empty_eq_sum_and_insert_eq_mul ρ 𝒜 h_comm hρ h_der_mem
+  -- `δ'` commutes with `ρ g` on the factors, which generate the product group.
+  have hδ'ρ (g : ∀ j : J, Γ j) : Commute δ' (ρ g) := by
+    have hg : g ∈ (Submonoid.centralizer {δ'}).comap ρ :=
+      Submonoid.pi_mem_of_mulSingle_mem g fun j ↦ Submonoid.mem_comap.2 <|
+        Submonoid.mem_centralizer_iff.2 <| by
+          rintro _ rfl
+          exact (hδ' j _ (hρ j _)).eq
+    exact Submonoid.mem_centralizer_iff.1 hg δ' rfl
+  choose Y h_factor hY_empty using fun S : Finset J ↦
+    exists_map_pow_mul_family_eq_mul_norm hΨ hδ'ρ (h_comm_N δ' hδ') h_empty h_last h_der S
+      S.card_le_univ
+  refine ⟨𝒩, Y, h_comm_N, h_empty, fun G hG ↦
+    map_top_coeff_eq_zero_of_mem_span ac h_last hm hs hG, h_factor, hY_empty ∅ rfl⟩
 
 end Factorisation
 

@@ -70,8 +70,8 @@ theorem exists_isMorse_sublevel_eq_of_contMDiffOn (hf : Continuous f)
       filter_upwards [(isOpen_lt hf continuous_const).mem_nhds (hfx.trans_lt ham)] with y hy
       exact heq (le_of_lt hy)
     exact ((hS a ha).isRegularPoint hfx).congr_of_eventuallyEq hnear
-  obtain ⟨g, hg, hgh, hgS⟩ :=
-    exists_isMorse_isRegularValue_sublevel_eq hh hh.continuous.isProperMap hδ S hreg
+  obtain ⟨g, -, hg, hgh, hgS⟩ := exists_isMorse_isRegularValue_sublevel_eq hh
+    hh.continuous.isProperMap ContMDiffMap.StrongCkControl.empty hδ S hreg
   refine ⟨g, hg, fun x hx ↦ ?_, fun a ha ↦ ?_⟩
   · rw [← heq (hx.trans hbm.le)]
     exact hgh x

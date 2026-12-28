@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Basic
 
+import Mathlib.Order.Int.LeastGreatest
 import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Data.NNRat.CommonDenominator
 
@@ -49,6 +50,11 @@ degenerate exponents, and establishes their behaviour under pullback, monotonici
 * `TauCeti.ValuationSpectrum.mem_fracPowLE_of_le`, `TauCeti.ValuationSpectrum.mem_fracPowGE_of_le`:
   where `|g| ≤ 1`, the bound `|f| ≤ |g| ^ q` weakens and `|f| ≥ |g| ^ q` strengthens as `q`
   decreases.
+* `TauCeti.ValuationSpectrum.notMem_fracPowGE_of_mem_fracPowLE`: where `0 < |g| < 1`, the bounds
+  `|f| ≤ |g| ^ q` and `|f| ≥ |g| ^ q'` exclude each other for `q' < q`.
+* `TauCeti.ValuationSpectrum.exists_mem_fracPowLE_zpow_mem_fracPowGE_zpow`: where `|g| ≤ 1` and
+  each of `|f|`, `|g|` exceeds a power of the other, `|g| ^ (c ^ (n + 1)) ≤ |f| ≤ |g| ^ (c ^ n)`
+  for some integer `n`, for every ratio `c > 1`.
 * `TauCeti.ValuationSpectrum.fracPowLE_pow`, `TauCeti.ValuationSpectrum.fracPowGE_pow`: the power
   rule `|f ^ n| ≤ |g| ^ (n q) ↔ |f| ≤ |g| ^ q`.
 * `TauCeti.ValuationSpectrum.fracPowLE_inter_fracPowLE_subset`,
@@ -218,6 +224,59 @@ theorem mem_fracPowGE_of_le {q' : ℚ≥0} {v : Spv A} (hg : v.toValuativeRel.vl
   rw [mem_fracPowGE_iff hb h₂, ← valuation_le_iff, map_pow, map_pow]
   rw [← valuation_le_iff, map_one] at hg
   exact (pow_le_pow_of_le_one zero_le hg (NNRat.le_def.mp hq)).trans hv
+
+/-- The two bounds with the same exponent cover the valuation spectrum: a point outside
+`{|f| ≤ |g| ^ q}` lies in `{|f| ≥ |g| ^ q}`. -/
+theorem mem_fracPowGE_of_notMem_fracPowLE {v : Spv A} (h : v ∉ fracPowLE f g q) :
+    v ∈ fracPowGE f g q := by
+  rw [mem_fracPowLE, ← valuation_le_iff, not_le] at h
+  rw [mem_fracPowGE, ← valuation_le_iff]
+  exact h.le
+
+/-- **Separation of the bounds** where `0 < |g| < 1`: if `|f(v)| ≤ |g(v)| ^ q` and `q' < q`, then
+`|f(v)| ≥ |g(v)| ^ q'` fails. -/
+theorem notMem_fracPowGE_of_mem_fracPowLE {q' : ℚ≥0} {v : Spv A} (h0 : 0 < v.valuation g)
+    (h1 : v.valuation g < 1) (hq : q' < q) (h : v ∈ fracPowLE f g q) : v ∉ fracPowGE f g q' := by
+  intro h'
+  obtain ⟨h₁, h₂⟩ := NNRat.eq_div_den_mul_den q q'
+  have hb := mul_ne_zero q.den_ne_zero q'.den_ne_zero
+  rw [mem_fracPowLE_iff hb h₁, ← valuation_le_iff, map_pow, map_pow] at h
+  rw [mem_fracPowGE_iff hb h₂, ← valuation_le_iff, map_pow, map_pow] at h'
+  exact (pow_lt_pow_right_of_lt_one₀ h0 h1 (NNRat.lt_def.mp hq)).not_ge (h'.trans h)
+
+/-- **The exponent lies between consecutive powers of any ratio `c > 1`.** Suppose `v(g) ≤ 1`,
+some power of `f` is strictly below `g` at `v`, and some power of `g` is strictly below `f` at `v`.
+Then `|g(v)| ^ (c ^ (n + 1)) ≤ |f(v)| ≤ |g(v)| ^ (c ^ n)` for some integer `n`. -/
+theorem exists_mem_fracPowLE_zpow_mem_fracPowGE_zpow {c : ℚ≥0} (hc : 1 < c) {v : Spv A}
+    (hg : v.toValuativeRel.vle g 1) (hfg : ∃ b : ℕ, v.toValuativeRel.vlt (f ^ b) g)
+    (hgf : ∃ b : ℕ, v.toValuativeRel.vlt (g ^ b) f) :
+    ∃ n : ℤ, v ∈ fracPowLE f g (c ^ n) ∧ v ∈ fracPowGE f g (c ^ (n + 1)) := by
+  obtain ⟨b, hb⟩ := hfg
+  obtain ⟨b', hb'⟩ := hgf
+  rw [← valuation_lt_iff] at hb hb'
+  have hb0 : b ≠ 0 := by
+    rintro rfl
+    rw [pow_zero] at hb
+    exact hb.not_ge ((valuation_le_iff v g 1).mpr hg)
+  -- `v(f ^ b) ≤ v(g)` gives the bound with exponent `1 / b`, hence with some `c ^ (-m) ≤ 1 / b`
+  obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (b : ℚ≥0) hc
+  have hlow : v ∈ fracPowLE f g (c ^ (-(m : ℤ))) := by
+    refine mem_fracPowLE_of_le hg (q' := 1 / b) ?_
+      ((mem_fracPowLE_iff (a := 1) hb0 (by rw [Nat.cast_one])).mpr ?_)
+    · rw [zpow_neg, zpow_natCast, inv_eq_one_div]
+      exact one_div_le_one_div_of_le (by exact_mod_cast hb0.bot_lt) hm.le
+    · rw [pow_one, ← valuation_le_iff]
+      exact hb.le
+  -- `v(g ^ b') < v(f)` excludes the bound with exponent `b'`, hence with every larger one
+  obtain ⟨m', hm'⟩ := pow_unbounded_of_one_lt (b' : ℚ≥0) hc
+  have hhigh (z : ℤ) (hz : v ∈ fracPowLE f g (c ^ z)) : z ≤ m' := by
+    by_contra! hlt
+    have h := mem_fracPowLE_of_le hg
+      (hm'.le.trans ((zpow_natCast c m').symm.le.trans (zpow_le_zpow_right₀ hc.le hlt.le))) hz
+    rw [fracPowLE_natCast, Set.mem_ofPred_eq, ← valuation_le_iff] at h
+    exact h.not_gt hb'
+  obtain ⟨n, hn, hmax⟩ := Int.exists_greatest_of_bdd ⟨_, hhigh⟩ ⟨_, hlow⟩
+  exact ⟨n, hn, mem_fracPowGE_of_notMem_fracPowLE fun h ↦ (lt_add_one n).not_ge (hmax _ h)⟩
 
 /-! ### The power and product rules -/
 
