@@ -38,12 +38,12 @@ variable (X : TopCat.{u}) [DiscreteTopology X]
 space is the additive group of all functions from the points to `R`. -/
 noncomputable def discreteConstantSheafHZeroEquiv (R : Type u) [Ring R] :
     Sheaf.H.{u} ((constantSheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}).obj
-      (AddCommGrpCat.of R)) 0 ≃+ (X → R) := by
-  let e := (TopCat.constantSheafIsoLocallyConstant X R).hom.hom.app (op ⊤)
-  let a := (asIso e).addCommGroupIsoToAddEquiv
-  exact (Sheaf.H.equiv₀ _ Limits.isTerminalTop).trans (a.trans
-    ((LocallyConstant.congrLeftₗ R (Homeomorph.Set.univ X)).trans
-      (LocallyConstant.linearEquivFnOfDiscrete R)).toAddEquiv)
+      (AddCommGrpCat.of R)) 0 ≃+ (X → R) :=
+  (Sheaf.H.equiv₀ _ Limits.isTerminalTop).trans
+    ((asIso ((constantSheafIsoLocallyConstant X R).hom.hom.app
+      (op ⊤))).addCommGroupIsoToAddEquiv.trans
+      ((LocallyConstant.congrLeftₗ R (Homeomorph.Set.univ X)).trans
+        (LocallyConstant.linearEquivFnOfDiscrete R)).toAddEquiv)
 
 /-- A coordinate of the comparison is the value of the corresponding global section. -/
 @[simp]
@@ -55,6 +55,13 @@ theorem discreteConstantSheafHZeroEquiv_apply (R : Type u) [Ring R]
         (Sheaf.H.equiv₀ _ Limits.isTerminalTop z)
     X.discreteConstantSheafHZeroEquiv R z x = sectionValue ⟨x, Set.mem_univ x⟩ := by
   intro sectionValue
+  unfold discreteConstantSheafHZeroEquiv
+  rw [AddEquiv.trans_apply]
+  -- The inner AddEquiv.trans applies the hom of the isomorphism through
+  -- addCommGroupIsoToAddEquiv, then the linear composite through toAddEquiv.
+  -- In LinearEquiv.trans, congrLeftₗ pulls back along (Homeomorph.Set.univ X).symm,
+  -- which sends x to ⟨x, Set.mem_univ x⟩. linearEquivFnOfDiscrete takes the
+  -- underlying function, so evaluating at x gives the stated value.
   exact congrFun (congrFun (LocallyConstant.coe_linearEquivFnOfDiscrete (X := X) (M := R) R)
     (LocallyConstant.congrLeftₗ R (Homeomorph.Set.univ X) sectionValue)) x
 

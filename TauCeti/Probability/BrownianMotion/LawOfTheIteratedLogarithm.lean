@@ -9,6 +9,7 @@ public import Mathlib.Probability.BrownianMotion.Basic
 import Mathlib.Analysis.PSeries
 import Mathlib.Probability.BorelCantelli
 import TauCeti.Analysis.SpecialFunctions.Log.LogLog
+import TauCeti.MeasureTheory.OuterMeasure.AE
 import TauCeti.Probability.BrownianMotion.Reflection
 import TauCeti.Probability.BrownianMotion.TimeInversion
 import TauCeti.Probability.BrownianMotion.Version
@@ -148,20 +149,13 @@ private theorem ae_eventually_le_mul_of_lt_sq (hB : IsBrownianReal B P) {θ : �
 `B t ≤ c √(2 t log (log t))` for all large `t`. -/
 theorem ae_eventually_le_mul_sqrt_mul_log_log (hB : IsBrownianReal B P) :
     ∀ᵐ ω ∂P, ∀ c > 1, ∀ᶠ t : ℝ≥0 in atTop, B t ω ≤ c * √(2 * t * log (log t)) := by
-  -- Take `θ = c = 1 + 1 / (k + 1)` for each `k`.
-  have hk (k : ℕ) : ∀ᵐ ω ∂P, ∀ᶠ t : ℝ≥0 in atTop,
-      B t ω ≤ (1 + 1 / ((k : ℝ) + 1)) * √(2 * t * log (log t)) := by
-    have hx : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
-    refine hB.ae_eventually_le_mul_of_lt_sq (θ := 1 + 1 / ((k : ℝ≥0) + 1)) ?_ (by positivity) ?_
-    · rw [← NNReal.coe_lt_coe]
-      push_cast
-      linarith
-    · push_cast
-      nlinarith
-  filter_upwards [ae_all_iff.2 hk] with ω hω c hc
-  obtain ⟨k, hkc⟩ := exists_nat_one_div_lt (sub_pos.2 hc)
-  filter_upwards [hω k] with t ht
-  exact ht.trans (mul_le_mul_of_nonneg_right (by linarith) (sqrt_nonneg _))
+  refine TauCeti.ae_forall_gt_of_frequently_nhdsGT
+    (fun ω _ _ hle hω ↦ hω.mono fun _ ht ↦ ht.trans (by gcongr))
+    (eventually_mem_nhdsWithin.mono fun c (hc : 1 < c) ↦ ?_).frequently
+  -- Take `θ = c`.
+  have hc0 : 0 < c := one_pos.trans hc
+  lift c to ℝ≥0 using hc0.le
+  exact hB.ae_eventually_le_mul_of_lt_sq (θ := c) (by exact_mod_cast hc) hc0 (by nlinarith)
 
 /-- The increment of a Brownian motion from `θ ^ n` to `θ ^ (n + 1)`, of variance
 `θ ^ (n + 1) (1 - θ⁻¹)`, exceeds `x` with probability `1 - Φ(x / √(θ ^ (n + 1) (1 - θ⁻¹)))`. -/

@@ -200,9 +200,7 @@ theorem natDegree_powerSubstitution_le (B : ℕ) (F : MvPolynomial (Fin 2) R) :
 @[simp]
 theorem powerSubstitution_map (f : R →+* S) (B : ℕ) (F : MvPolynomial (Fin 2) R) :
     powerSubstitution B (map f F) = Polynomial.map f (powerSubstitution B F) := by
-  induction F using MvPolynomial.induction_on' with
-  | monomial μ c => simp
-  | add F G hF hG => simp [hF, hG, Polynomial.map_add]
+  rw [powerSubstitution_eq_aeval_X_pow, powerSubstitution_eq_aeval_X_pow, map_aeval_X_pow]
 
 /-- Evaluating `F(X, X ^ B)` at `a` in an `R`-algebra `S` gives `F(a, a ^ B)`. -/
 @[simp]
