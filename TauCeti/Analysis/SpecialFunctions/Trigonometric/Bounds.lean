@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
@@ -490,18 +491,12 @@ theorem exists_cosine_rule_parameter {α β γ : ℝ} (hα : 0 < α) (hβ : 0 < 
 theorem exists_nat_mul_ge_pi {φ : ℝ} (hφ₀ : 0 < φ) (hφ : φ < Real.pi / 2) :
     ∃ l : ℕ, 3 ≤ l ∧ Real.pi ≤ l * φ ∧ (l * φ < Real.pi + φ) ∧
       ∀ k : ℕ, 0 < k → k < l → 0 < Real.sin (k * φ) := by
-  have hlt : (⌈Real.pi / φ⌉₊ : ℝ) * φ < Real.pi + φ := by
-    have := mul_lt_mul_of_pos_right (Nat.ceil_lt_add_one (div_pos Real.pi_pos hφ₀).le) hφ₀
-    rwa [add_mul, one_mul, div_mul_cancel₀ _ hφ₀.ne'] at this
-  refine ⟨⌈Real.pi / φ⌉₊, Nat.lt_ceil.2 ?_, (div_le_iff₀ hφ₀).1 (Nat.le_ceil _), hlt,
-    fun k hk hkl ↦ Real.sin_pos_of_pos_of_lt_pi (by positivity) ?_⟩
-  · rw [lt_div_iff₀ hφ₀]
-    push_cast
-    linarith
-  · have : ((k + 1 : ℕ) : ℝ) * φ ≤ ⌈Real.pi / φ⌉₊ * φ :=
-      mul_le_mul_of_nonneg_right (Nat.cast_le.2 hkl) hφ₀.le
-    push_cast at this
-    linarith
+  refine ⟨⌈Real.pi / φ⌉₊, Nat.lt_ceil.2 ?_, le_ceil_div_mul hφ₀,
+    ceil_div_mul_lt_add Real.pi_pos.le hφ₀, fun k hk hkl ↦
+      Real.sin_pos_of_pos_of_lt_pi (by positivity) ((lt_div_iff₀ hφ₀).1 (Nat.lt_ceil.1 hkl))⟩
+  rw [lt_div_iff₀ hφ₀]
+  push_cast
+  linarith
 
 end TauCeti
 
