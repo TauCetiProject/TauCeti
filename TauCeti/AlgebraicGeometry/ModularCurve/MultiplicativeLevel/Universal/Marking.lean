@@ -155,6 +155,11 @@ theorem exists_universal_marking (hM : IsUnit (M : A)) :
     (W.toEllObjOverBaseChangeIso A e hφ.symm).hom.op (P.universal (W.toEllObjOver A)))
   have : IsMonHom β.val := β.property.1
   have : IsClosedImmersion β.val.left := β.property.2
+  have hβ : levelStructure A _ β.val = (multiplicativeLevel _ M).map
+      (W.toEllObjOverBaseChangeIso A e hφ.symm).hom.op (P.universal (W.toEllObjOver A)) := by
+    -- the subtype element which `levelStructure` builds from `β.val` is `β`
+    rw [levelStructure]
+    exact Equiv.symm_apply_apply _ _
   refine ⟨Γ(T.left, ⊤), inferInstance, φ.hom, ⟨W.map φ.hom, β.val⟩, ?_, ?_, rfl, ?_⟩
   · have : Etale (Spec.map φ) := by rw [hφ]; infer_instance
     exact (HasRingHomProperty.Spec_iff (P := @Etale)).mp this
@@ -162,9 +167,9 @@ theorem exists_universal_marking (hM : IsUnit (M : A)) :
     rw [hφ]
     exact ⟨inferInstance, inferInstance⟩
   · rintro D _ ψ ⟨V, γ⟩ rfl
+    -- the structure homomorphisms of `Γ(T.left, ⊤)` and `D` are `φ` and `ψ` by definition
     let : Algebra A D := ψ.toAlgebra
-    obtain ⟨χ, hχ, huniq⟩ := W.existsUnique_map_eq P e hφ.symm (β := β.val)
-      (Equiv.symm_apply_apply _ _) γ
+    obtain ⟨χ, hχ, huniq⟩ := W.existsUnique_map_eq P e hφ.symm hβ γ
     refine ⟨χ, ⟨χ.comp_algebraMap, hχ⟩, fun χ' h ↦ ?_⟩
     rw [← huniq { χ' with commutes' := RingHom.congr_fun h.1 } h.2]
     exact (AlgHom.toRingHom_mk _ _).symm

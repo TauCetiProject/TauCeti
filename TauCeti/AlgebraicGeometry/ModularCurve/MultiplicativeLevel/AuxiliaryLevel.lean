@@ -132,6 +132,7 @@ theorem MuMarkedWeierstrassCurve.exists_restrict_eq_map (h : N.Coprime M) (hM : 
   let := (φ.comp (algebraMap K A)).toAlgebra
   obtain ⟨Y, hY, -⟩ := MuMarkedWeierstrassCurve.exists_restrict_eq h (X.map φ) Z
     ((X.map_curve φ).trans hZ.symm)
+  -- the ring homomorphism underlying the homomorphism of `K`-algebras given by `φ` is `φ`
   exact ⟨.of K B, { φ with commutes' := fun _ ↦ rfl }, Y, hφ, hY⟩
 
 variable {g : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A (N * M) → A}
@@ -226,7 +227,8 @@ invertible in `K`. -/
 theorem weakArithmeticFormsRestrict_injective (h : N.Coprime M) (hM : IsUnit (M : K)) (k : ℤ) :
     Function.Injective (weakArithmeticFormsRestrict K (dvd_mul_right N M) k) := fun f f' hff' ↦
   Subtype.ext <| (mem_weakArithmeticForms.mp f.property).eq_of_apply_restrict_eq h hM
-    (mem_weakArithmeticForms.mp f'.property) fun A Y ↦ congrArg (fun F ↦ F.val A Y) hff'
+    (mem_weakArithmeticForms.mp f'.property) fun A Y ↦ by
+      simpa only [coe_weakArithmeticFormsRestrict] using congrArg (fun F ↦ F.val A Y) hff'
 
 /-- **The forms of level `N` inside those of level `N * M`**, for `M` prime to `N` and invertible in
 `K`: a form of level `N * M` is the restriction of a form of level `N` exactly when its value at a
@@ -243,7 +245,9 @@ theorem mem_range_weakArithmeticFormsRestrict_iff (h : N.Coprime M) (hM : IsUnit
   · intro hinv
     obtain ⟨f, hf, hfg⟩ :=
       (mem_weakArithmeticForms.mp g.property).exists_apply_restrict_eq h hM hinv
-    exact ⟨⟨f, mem_weakArithmeticForms.mpr hf⟩, Subtype.ext (funext fun A ↦ funext (hfg A))⟩
+    refine ⟨⟨f, mem_weakArithmeticForms.mpr hf⟩, Subtype.ext ?_⟩
+    rw [coe_weakArithmeticFormsRestrict]
+    exact funext₂ hfg
 
 /-! ### Checking the descent condition at points -/
 
@@ -262,6 +266,8 @@ private theorem exists_universal_marking_isReduced (hM : (M : K) ≠ 0) (R : Com
   obtain ⟨R', _, ρ, Z, hρ, -, hZ, huniv⟩ := V.exists_universal_marking (M := M)
     (by simpa using (IsUnit.mk0 _ hM).map (algebraMap K R))
   algebraize [ρ, ρ.comp (algebraMap K R)]
+  -- the ring homomorphism underlying the homomorphism of `K`-algebras given by `ρ` is `ρ`, and
+  -- likewise for `χ` below
   refine ⟨.of K R', { ρ with commutes' := fun _ ↦ rfl }, Z, isReduced_of_smooth R R',
     .trans (S := R) ‹_› inferInstance, hZ, fun A ψ Z' hZ' ↦ ?_⟩
   obtain ⟨χ, ⟨hχ, hZχ⟩, -⟩ := huniv A ψ Z' hZ'

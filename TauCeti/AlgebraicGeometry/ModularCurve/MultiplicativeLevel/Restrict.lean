@@ -88,11 +88,8 @@ theorem eq_muHomRestrict_iff {β : (mu S d).X ⟶ (E.torsion d).X} :
   rw [← muHomRestrict_torsionι, cancel_mono]
 
 /-- The restriction of a homomorphism is a homomorphism. -/
-instance isMonHom_muHomRestrict : IsMonHom (muHomRestrict h α) := by
-  have : IsMonHom (muHomRestrict h α ≫ E.torsionι d) := by
-    rw [muHomRestrict_torsionι]
-    infer_instance
-  exact isMonHom_of_comp_mono _ (E.torsionι d)
+instance isMonHom_muHomRestrict : IsMonHom (muHomRestrict h α) :=
+  isMonHom_torsionLift _ _
 
 /-- The restriction of a closed immersion is a closed immersion. -/
 instance isClosedImmersion_muHomRestrict_left [IsClosedImmersion α.left] :
@@ -114,8 +111,8 @@ theorem muHomRestrict_self : muHomRestrict (dvd_refl N) α = α :=
 theorem muHomRestrict_muHomRestrict {e : ℕ} [NeZero e] (h' : e ∣ d) :
     muHomRestrict h' (muHomRestrict h α) = muHomRestrict (h'.trans h) α :=
   (eq_muHomRestrict_iff _ _).mpr (by
-    rw [muHomRestrict_torsionι, muHomRestrict_torsionι, ← muInclusion_comp_muInclusion S h' h]
-    exact (Category.assoc _ _ _).symm)
+    rw [muHomRestrict_torsionι, muHomRestrict_torsionι, ← muInclusion_comp_muInclusion S h' h,
+      Grp.comp_hom_hom, Category.assoc])
 
 /-- **Restriction commutes with base change.** -/
 theorem muHomPullback_muHomRestrict {S' : Scheme.{u}} {E' : EllipticCurveGeom S'}
@@ -265,8 +262,7 @@ theorem exists_restrict_eq (h : N.Coprime M) (X : MuMarkedWeierstrassCurve A N)
   let δ : (mu (Spec (.of A)) (N * M)).X ⟶ (E.torsion (N * M : ℕ)).X := torsionLift k (by
     rw [comp_mulBy, zpow_natCast, mu_hom_pow_eq_one])
   have hβ : δ ≫ E.torsionι (N * M : ℕ) = k := torsionLift_torsionι _ _
-  have : IsMonHom (δ ≫ E.torsionι (N * M : ℕ)) := hβ ▸ hk
-  have : IsMonHom δ := isMonHom_of_comp_mono _ (E.torsionι (N * M : ℕ))
+  have : IsMonHom δ := isMonHom_torsionLift _ _
   have hN' : muHomRestrict (dvd_mul_right N M) δ = α := by
     rw [← cancel_mono (E.torsionι N), muHomRestrict_torsionι, hβ, hN]
   have hM' : muHomRestrict (dvd_mul_left M N) δ = β := by
