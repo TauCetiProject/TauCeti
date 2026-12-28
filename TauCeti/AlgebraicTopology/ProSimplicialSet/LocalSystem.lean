@@ -135,6 +135,7 @@ def pullbackId (X : ProSSet.{u}) : pullback (D := D) (𝟙 X) ≅ 𝟭 (LocalSys
     Pro.TwoColimit.pullbackId _ _
 
 /-- The components of `TauCeti.ProSSet.LocalSystem.pullbackId` are canonical. -/
+@[simp, grind ←]
 theorem isCanonical_pullbackId_hom_app (X : ProSSet.{u}) (A : LocalSystem D X) :
     IsCanonical ((pullbackId D X).hom.app A) :=
   (Pro.TwoColimit.isCanonical_pullbackCongr_hom_app _ A).comp
@@ -146,6 +147,7 @@ def pullbackComp {X Y Z : ProSSet.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
   Pro.TwoColimit.pullbackCongr (by simp) ≪≫ Pro.TwoColimit.pullbackComp _ _
 
 /-- The components of `TauCeti.ProSSet.LocalSystem.pullbackComp` are canonical. -/
+@[simp, grind ←]
 theorem isCanonical_pullbackComp_hom_app {X Y Z : ProSSet.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
     (A : LocalSystem D Z) : IsCanonical ((pullbackComp f g).hom.app A) :=
   (Pro.TwoColimit.isCanonical_pullbackCongr_hom_app _ A).comp

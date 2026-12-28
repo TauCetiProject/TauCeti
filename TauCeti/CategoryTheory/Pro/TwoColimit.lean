@@ -128,6 +128,7 @@ def stageMapIso {F : I ⥤ C} {T : C} {i i' : I} (g : F.obj i ⟶ T) (g' : F.obj
     ((π_comp_const_map_eq_iff F g g').1 h).choose_spec.choose_spec.choose_spec
 
 /-- The components of `TauCeti.Pro.TwoColimit.stageMapIso` are canonical. -/
+@[simp, grind ←]
 theorem isCanonical_stageMapIso_hom_app {F : I ⥤ C} {T : C} {i i' : I} (g : F.obj i ⟶ T)
     (g' : F.obj i' ⟶ T) (h : π F i ≫ const.map g = π F i' ≫ const.map g')
     (A : Ψ.obj (op T)) : IsCanonical ((stageMapIso g g' h).hom.app A) :=
@@ -141,6 +142,7 @@ def ιIsoStageMapFunctor (F : I ⥤ C) (i : I) :
     rw [op_id, Ψ.map_id, Cat.Hom.id_toFunctor, Functor.id_comp])
 
 /-- The components of `TauCeti.Pro.TwoColimit.ιIsoStageMapFunctor` are canonical. -/
+@[simp, grind ←]
 theorem isCanonical_ιIsoStageMapFunctor_hom_app (F : I ⥤ C) (i : I) (A : Ψ.obj (op (F.obj i))) :
     IsCanonical ((ιIsoStageMapFunctor (Ψ := Ψ) F i).hom.app A) := by
   rw [ιIsoStageMapFunctor, eqToIso.hom, eqToHom_app]
@@ -162,6 +164,7 @@ private theorem isCanonical_stageMapFunctorCompIso_hom_app {F : I ⥤ C} {T T' :
     (h := congrArg Cat.Hom.toFunctor (Ψ.map_comp t.op g.op).symm) A)
 
 /-- The image under a functor given by a stage map of an identity of objects is canonical. -/
+@[grind ←]
 theorem isCanonical_stageMapFunctor_map_eqToHom {F : I ⥤ C} {T : C} {i : I} (g : F.obj i ⟶ T)
     {A B : Ψ.obj (op T)} {h : A = B} :
     IsCanonical ((stageMapFunctor (Ψ := Ψ) g).map (eqToHom h)) := by
@@ -227,6 +230,7 @@ def pullback (f : mk F ⟶ mk F') : TwoColimit Ψ F' ⥤ TwoColimit Ψ F :=
   desc (pullbackCocone Ψ f)
 
 /-- Pullback sends canonical morphisms to canonical morphisms. -/
+@[simp, grind ←]
 theorem isCanonical_pullback_map (f : mk F ⟶ mk F') {X Y : TwoColimit Ψ F'} {φ : X ⟶ Y}
     (hφ : IsCanonical φ) : IsCanonical ((pullback Ψ f).map φ) := by
   obtain ⟨k, a, b, h, rfl⟩ := (isCanonical_iff φ).1 hφ
@@ -252,6 +256,7 @@ def ιCompPullbackIso (f : mk F ⟶ mk F') {j : J} {i : I} (g : F.obj i ⟶ F'.o
     stageMapIso _ _ ((π_comp_const_map_rep f j).trans hg.symm)
 
 /-- The components of `TauCeti.Pro.TwoColimit.ιCompPullbackIso` are canonical. -/
+@[simp, grind ←]
 theorem isCanonical_ιCompPullbackIso_hom_app (f : mk F ⟶ mk F') {j : J} {i : I}
     (g : F.obj i ⟶ F'.obj j) (hg : π F i ≫ const.map g = f ≫ π F' j)
     (A : Ψ.obj (op (F'.obj j))) :
@@ -310,6 +315,7 @@ def pullbackComp (f : mk F ⟶ mk F') (f' : mk F' ⟶ mk F'') :
         (isCanonical_pullbackCocone_iso_hom_app _ a X)))).symm
 
 /-- The components of `TauCeti.Pro.TwoColimit.pullbackId` are canonical. -/
+@[simp, grind ←]
 theorem isCanonical_pullbackId_hom_app (X : TwoColimit Ψ F) :
     IsCanonical ((pullbackId Ψ F).hom.app X) := by
   obtain ⟨i, A⟩ := X
@@ -320,6 +326,7 @@ theorem isCanonical_pullbackId_hom_app (X : TwoColimit Ψ F) :
     (isCanonical_stageMapIso_hom_app _ _ _ _)
 
 /-- The components of `TauCeti.Pro.TwoColimit.pullbackComp` are canonical. -/
+@[simp, grind ←]
 theorem isCanonical_pullbackComp_hom_app (f : mk F ⟶ mk F') (f' : mk F' ⟶ mk F'')
     (X : TwoColimit Ψ F'') : IsCanonical ((pullbackComp f f').hom.app X) := by
   obtain ⟨k, A⟩ := X
@@ -333,6 +340,7 @@ def pullbackCongr {f f' : mk F ⟶ mk F'} (h : f = f') : pullback Ψ f ≅ pullb
   eqToIso (congrArg (pullback Ψ) h)
 
 /-- The components of `TauCeti.Pro.TwoColimit.pullbackCongr` are canonical. -/
+@[simp, grind ←]
 theorem isCanonical_pullbackCongr_hom_app {f f' : mk F ⟶ mk F'} (h : f = f')
     (X : TwoColimit Ψ F') : IsCanonical ((pullbackCongr (Ψ := Ψ) h).hom.app X) := by
   rw [pullbackCongr, eqToIso.hom, eqToHom_app]
@@ -415,6 +423,7 @@ def ιIsoConstEquivInverse (A : C) (i : I) :
     (Iso.refl _ : _ ≅ (constEquiv Ψ A).inverse)
 
 /-- The components of `TauCeti.Pro.TwoColimit.ιIsoConstEquivInverse` are canonical. -/
+@[simp, grind ←]
 theorem isCanonical_ιIsoConstEquivInverse_hom_app (A : C) (i : I) (X : Ψ.obj (op A)) :
     IsCanonical ((ιIsoConstEquivInverse Ψ A i).hom.app X) :=
   (isCanonical_ιIsoStageMapFunctor_hom_app ((Functor.const I).obj A) i X).comp
