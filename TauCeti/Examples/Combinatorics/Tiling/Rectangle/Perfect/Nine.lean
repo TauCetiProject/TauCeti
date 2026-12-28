@@ -1,0 +1,169 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.ElectricalNetwork.SpanningTree
+public import TauCeti.Combinatorics.Tiling.Rectangle.SmithNetwork
+import Mathlib.Tactic.FinCases
+import TauCeti.Combinatorics.Tiling.Rectangle.IncMatrix
+
+/-!
+# The perfect squared rectangle with sides 69 and 61
+
+The rectangle of width `69` and height `61` is tiled by nine squares of the pairwise distinct sides
+`36, 33, 28, 25, 16, 9, 7, 5, 2`. This file constructs the tiling and counts the spanning trees of
+its Smith network.
+
+* The network has six segments (`segmentEquiv`), at the levels `0, 33, 36, 38, 45, 61`
+  (`level_eq`).
+* It has `69` spanning trees (`numSpanningTrees_smithNetwork`), and its spanning forests rooted at
+  the top and the bottom edge have total weight `61` (`sum_rootedForests_smithNetwork`).
+
+These are the width and the height themselves, so the rectangle is drawn with its full sides in the
+sense of Brooks, Smith, Stone and Tutte.
+
+## References
+
+* R. L. Brooks, C. A. B. Smith, A. H. Stone and W. T. Tutte, *The dissection of rectangles
+  into squares*, Duke Math. J. 7 (1940), 312–340, the table of §5.3, p. 324, order 9.
+-/
+
+public section
+
+noncomputable section
+
+open Finset Function SimpleGraph
+
+namespace TauCeti.Examples.PerfectOrderNine
+
+open TauCeti RectTiling
+
+/-! ### The tiling -/
+
+/-- The tiling of the rectangle `[0, 69) × [0, 61)` by nine squares. -/
+def tiling : RectTiling (Fin 9) where
+  W := 69
+  H := 61
+  x := ![0, 36, 36, 41, 0, 25, 34, 34, 25]
+  y := ![0, 0, 33, 33, 36, 36, 36, 38, 45]
+  a := ![36, 33, 5, 28, 25, 9, 2, 7, 16]
+  b := ![36, 33, 5, 28, 25, 9, 2, 7, 16]
+  W_pos := by norm_num
+  H_pos := by norm_num
+  a_pos := by simp [Fin.forall_fin_succ]
+  b_pos := by simp [Fin.forall_fin_succ]
+  pairwise_disjoint := by
+    intro i j hij
+    rw [onFun, Set.disjoint_prod, Set.Ico_disjoint_Ico, Set.Ico_disjoint_Ico]
+    fin_cases i <;> fin_cases j <;> first | exact absurd rfl hij | norm_num
+  iUnion_eq := by
+    ext ⟨s, t⟩
+    simp only [Set.mem_iUnion, Fin.exists_fin_succ, Set.mem_prod, Set.mem_Ico,
+      Matrix.cons_val_zero, Matrix.cons_val_succ, IsEmpty.exists_iff, or_false]
+    grind
+
+/-- The width of the rectangle. -/
+@[simp] theorem tiling_W : tiling.W = 69 := (rfl)
+
+/-- The height of the rectangle. -/
+@[simp] theorem tiling_H : tiling.H = 61 := (rfl)
+
+/-- The left coordinates of the nine squares. -/
+@[simp] theorem tiling_x : tiling.x = ![0, 36, 36, 41, 0, 25, 34, 34, 25] := (rfl)
+
+/-- The bottom coordinates of the nine squares. -/
+@[simp] theorem tiling_y : tiling.y = ![0, 0, 33, 33, 36, 36, 36, 38, 45] := (rfl)
+
+/-- The widths of the nine squares. -/
+@[simp] theorem tiling_a : tiling.a = ![36, 33, 5, 28, 25, 9, 2, 7, 16] := (rfl)
+
+/-- The nine tiles are squares. -/
+@[simp] theorem tiling_b : tiling.b = tiling.a := (rfl)
+
+/-- The rectangle is perfect: its nine squares have pairwise distinct sides. -/
+theorem injective_tiling_a : Injective tiling.a := by
+  intro i j
+  rw [tiling_a]
+  fin_cases i <;> fin_cases j <;> norm_num
+
+/-! ### The six segments -/
+
+/-- The number of the segment carrying a side, the segments being numbered upwards. -/
+private def sideIndex (σ : Bool × Fin 9) : Fin 6 :=
+  if σ.1 then ![2, 1, 3, 5, 5, 4, 3, 4, 5] σ.2 else ![0, 0, 1, 1, 2, 2, 2, 3, 4] σ.2
+
+/-- A side of each segment that meets all the other sides of the segment. -/
+private def mainSide : Fin 6 → Bool × Fin 9 :=
+  ![(false, 0), (true, 1), (true, 0), (false, 7), (false, 8), (true, 8)]
+
+private theorem sideHeight_eq (σ : Bool × Fin 9) :
+    tiling.sideHeight σ = ![0, 33, 36, 38, 45, 61] (sideIndex σ) := by
+  obtain ⟨_ | _, i⟩ := σ <;> fin_cases i <;> norm_num [sideIndex]
+
+private theorem injective_levels : Injective (![0, 33, 36, 38, 45, 61] : Fin 6 → ℝ) := by
+  intro i j
+  fin_cases i <;> fin_cases j <;> norm_num
+
+private theorem sidesMeet_mainSide (σ : Bool × Fin 9) :
+    tiling.SidesMeet (mainSide (sideIndex σ)) σ := by
+  rw [sidesMeet_iff, sideHeight_eq, sideHeight_eq]
+  obtain ⟨_ | _, i⟩ := σ <;> fin_cases i <;> norm_num [sideIndex, mainSide]
+
+/-- The six segments of the tiling, numbered upwards. -/
+def segmentEquiv : tiling.SmithVertex ≃ Fin 6 :=
+  tiling.smithVertexEquivOfSideHeight sideIndex mainSide ![0, 33, 36, 38, 45, 61] sideHeight_eq
+    injective_levels sidesMeet_mainSide (by unfold LeftInverse; decide)
+
+/-- The numbers of the segments carrying the top sides of the nine squares. -/
+@[simp] theorem segmentEquiv_topOf (i : Fin 9) :
+    segmentEquiv (tiling.topOf i) = ![2, 1, 3, 5, 5, 4, 3, 4, 5] i := by
+  simp [segmentEquiv, sideIndex]
+
+/-- The numbers of the segments carrying the bottom sides of the nine squares. -/
+@[simp] theorem segmentEquiv_bottomOf (i : Fin 9) :
+    segmentEquiv (tiling.bottomOf i) = ![0, 0, 1, 1, 2, 2, 2, 3, 4] i := by
+  simp [segmentEquiv, sideIndex]
+
+/-- The levels of the six segments. -/
+theorem level_eq (p : tiling.SmithVertex) :
+    tiling.level p = ![0, 33, 36, 38, 45, 61] (segmentEquiv p) :=
+  tiling.level_eq_apply_smithVertexEquiv sideHeight_eq _ _ _ p
+
+/-! ### Spanning trees and forests -/
+
+section SpanningTrees
+
+variable [DecidableRel tiling.smithNetwork.graph.Adj]
+
+/-- The total weight of the spanning trees of the Smith network is `69`, the width of the
+rectangle. -/
+theorem sum_prod_edgeCond_smithNetwork :
+    ∑ T ∈ tiling.smithNetwork.graph.spanningTrees, ∏ e ∈ T, tiling.smithNetwork.edgeCond e =
+      69 := by
+  rw [tiling.sum_prod_edgeCond_smithNetwork_eq_intCast_det (fun i => by simp) segmentEquiv
+    (Fin.succ_injective 5) (Fin.range_succ 5)]
+  simp only [submatrix_tileIncMatrix_symm, segmentEquiv_topOf, segmentEquiv_bottomOf]
+  exact_mod_cast (by decide +kernel : _ = (69 : ℤ))
+
+/-- The Smith network has `69` spanning trees. -/
+theorem numSpanningTrees_smithNetwork : tiling.smithNetwork.graph.numSpanningTrees = 69 := by
+  have h := tiling.sum_prod_edgeCond_smithNetwork_eq_numSpanningTrees (fun i => by simp)
+    injective_tiling_a
+  rw [sum_prod_edgeCond_smithNetwork] at h
+  exact_mod_cast h.symm
+
+/-- The spanning forests of the Smith network rooted at the top and the bottom edge have total
+weight `61`, the height of the rectangle. -/
+theorem sum_rootedForests_smithNetwork :
+    ∑ F ∈ tiling.smithNetwork.graph.rootedForests {tiling.topOf 8, tiling.bottomOf 0},
+      ∏ e ∈ F, tiling.smithNetwork.edgeCond e = 61 := by
+  rw [tiling.sum_rootedForests_smithNetwork (by norm_num) (by simp),
+    sum_prod_edgeCond_smithNetwork, tiling_W, tiling_H]
+  norm_num
+
+end SpanningTrees
+
+end TauCeti.Examples.PerfectOrderNine

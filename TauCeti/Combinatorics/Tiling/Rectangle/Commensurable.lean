@@ -189,30 +189,6 @@ example : ∃ D : RectTiling (Fin 1 × Fin 1), ¬ ∃ q : ℚ, D.H / D.W = q :=
   ⟨grid 1 1 one_pos (Real.sqrt_pos.2 two_pos), fun ⟨q, hq⟩ =>
     irrational_sqrt_two ⟨q, by simpa using hq.symm⟩⟩
 
-/-- A tiling of the `2 × 2` square by four rectangles, not all squares, whose ratios of width to
-height are `3 / 2`, `1 / 4`, `1 / 2` and `1`. -/
-example : ∃ D : RectTiling (Fin 4), D.W = 2 ∧ D.H = 2 ∧
-    ∀ i, D.a i / D.b i = ![3 / 2, 1 / 4, 1 / 2, 1] i :=
-  ⟨{ W := 2
-     H := 2
-     x := ![0, 3 / 2, 0, 1 / 2]
-     y := ![0, 0, 1, 1]
-     a := ![3 / 2, 1 / 2, 1 / 2, 1]
-     b := ![1, 2, 1, 1]
-     W_pos := two_pos
-     H_pos := two_pos
-     a_pos := by simp [Fin.forall_fin_succ]
-     b_pos := by simp [Fin.forall_fin_succ]
-     pairwise_disjoint := by
-       simp only [Pairwise, onFun, disjoint_left, Prod.forall, mem_prod, mem_Ico,
-         Fin.forall_fin_succ, Matrix.cons_val_zero, Matrix.cons_val_succ]
-       grind
-     iUnion_eq := by
-       ext ⟨s, t⟩
-       simp only [mem_iUnion, Fin.exists_fin_succ, mem_prod, mem_Ico, Matrix.cons_val_zero,
-         Matrix.cons_val_succ, IsEmpty.exists_iff, or_false]
-       grind }, rfl, rfl, by norm_num [Fin.forall_fin_succ]⟩
-
 end RectTiling
 
 /-! ### Dehn's theorem -/
