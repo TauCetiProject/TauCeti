@@ -79,8 +79,8 @@ theorem freeCoopEquiv_toConv_smul_apply (ψ : Module.Dual R (Coop E))
       simp only [LinearMap.convMul_eq_comp_tensorComponent, LinearMap.comp_apply]
     _ = ψ (Coop.mk (LinearMap.tensorComponent φ
           (TensorProduct.comm R E E (Coalgebra.comul (R := R) e)))) := by
-      have hl : (φ ∘ₗ l) ∘ₗ (Coop.linearEquiv R E).symm.toLinearMap = φ := by
-        simp only [l, LinearMap.comp_assoc, LinearEquiv.comp_symm, LinearMap.comp_id]
+      have hl : (φ ∘ₗ l) ∘ₗ (Coop.linearEquiv R E).symm.toLinearMap = φ :=
+        LinearEquiv.comp_symm_cancel_right _ φ
       rw [Coop.comul_mk, LinearMap.tensorComponent_map, hl, LinearEquiv.coe_toLinearMap,
         Coop.linearEquiv_symm_apply]
     _ = _ := by

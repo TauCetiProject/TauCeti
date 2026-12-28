@@ -100,9 +100,8 @@ theorem coalgHomDesc_twistedPolynomialCoalgHom_injective (N : ℕ) (m : ℤ) :
   -- Compare the components of degree `e` in the polynomial ring.
   let φ := (MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n)).symm
   have hφ (d : Fin (N + 1)) : φ (p d) ∈ homogeneousSubmodule (Fin n × Fin n) R d := by
-    rw [mem_homogeneousSubmodule, ← MatrixMonoid.mem_homogeneousSubcoalgebra,
-      AlgEquiv.apply_symm_apply]
-    exact (p d).property
+    simpa only [φ, MatrixMonoid.coe_homogeneousSubcoalgebraEquiv_symm] using
+      ((MatrixMonoid.homogeneousSubcoalgebraEquiv R (Fin n) d).symm (p d)).property
   have h := congrArg (fun x ↦ homogeneousComponent (e : ℕ) (φ x)) hp
   simp only [map_sum, map_zero, homogeneousComponent_of_mem (hφ _), Fin.val_inj] at h
   simpa [φ] using h
