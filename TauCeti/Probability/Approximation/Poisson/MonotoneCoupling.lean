@@ -27,6 +27,8 @@ written there.
 
 ## Main statements
 
+* `TauCeti.Probability.measureReal_and_le_mul_of_monotoneCoupling`: under a coupling
+  for the index `i` that does not increase the `j`-th indicator, `P(xᵢ = xⱼ = true) ≤ pᵢ pⱼ`.
 * `integral_occurrences_mul_le_of_monotoneCoupling` compares the size-biased count with
   the original count plus one against increasing test functions.
 * `integral_stein_le_of_monotoneCoupling` bounds the Stein expectation using only an upper
@@ -71,6 +73,28 @@ private theorem occurrences_le_occurrences_add_one {i : ι} {x y : ι → Bool}
   by_cases hji : j = i
   · exact .inl hji
   · exact .inr ⟨Finset.mem_univ j, Bool.le_iff_imp.1 (h j hji) hj.2⟩
+
+omit [Fintype ι] in
+/-- Monotone couplings force negative correlation: if some coupling of `ξ` with `ξ` conditioned on
+`xᵢ = true` does not increase the `j`-th indicator, then
+`P(xᵢ = xⱼ = true) ≤ P(xᵢ = true) P(xⱼ = true)`. -/
+theorem measureReal_and_le_mul_of_monotoneCoupling {ξ : Measure (ι → Bool)} [IsFiniteMeasure ξ]
+    {i j : ι} {γ : Measure ((ι → Bool) × (ι → Bool))} (hγ : IsCoupling γ ξ (ξ[|{x | x i = true}]))
+    (hle : ∀ᵐ z ∂γ, z.2 j ≤ z.1 j) :
+    ξ.real {x | x i = true ∧ x j = true} ≤
+      ξ.real {x | x i = true} * ξ.real {x | x j = true} := by
+  have hm (k : ι) : MeasurableSet {x : ι → Bool | x k = true} :=
+    measurableSet_eq_fun (measurable_pi_apply k) measurable_const
+  have : IsFiniteMeasure γ := hγ.isFiniteMeasure
+  -- Under the coupling the conditional probability of `xⱼ = true` is at most its probability.
+  have hcond : (ξ[|{x | x i = true}]).real {x | x j = true} ≤ ξ.real {x | x j = true} := by
+    rw [← hγ.measurePreserving_snd.measureReal_preimage (hm j).nullMeasurableSet,
+      ← hγ.measurePreserving_fst.measureReal_preimage (hm j).nullMeasurableSet]
+    exact ENNReal.toReal_mono (measure_ne_top _ _)
+      (measure_mono_ae (hle.mono fun z hz ↦ Bool.le_iff_imp.1 hz))
+  refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left hcond measureReal_nonneg)
+  rw [mul_comm, measureReal_def, measureReal_def, measureReal_def, ← ENNReal.toReal_mul,
+    cond_mul_eq_inter (hm i), Set.ofPred_and]
 
 section
 
