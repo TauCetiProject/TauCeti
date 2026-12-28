@@ -105,7 +105,7 @@ private theorem exists_continuous_ae_eq_orthonormalJet_sub
     hJ hpt (hu f) hw (huy f) hwy
   refine ⟨fun f ↦ ⟨(hj f).toLp _, toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt
     ((hsm (hu f)).sub (hsm hw)) (hj f)⟩, ?_, fun f v hfv ↦ (hj f).coeFn_toLp.trans
-      (ae_eq_orthonormalJet_of_eqOn hS fun z hz ↦ ?_)⟩
+      (orthonormalJet_ae_eq_of_eqOn hS fun z hz ↦ ?_)⟩
   · -- Pairs of pants converging locally uniformly converge in `W^{1,p}`.
     refine Continuous.subtype_mk (continuous_iff_seqContinuous.2 fun f g hfg ↦ ?_) _
     refine (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ (fun n ↦ hj (f n)) _ (hj g)).2 ?_

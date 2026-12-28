@@ -202,7 +202,7 @@ theorem orthonormalJet_smul (c : ℝ) (ξ : ℝ × ℝ → V) :
 
 /-- The orthonormal jets of two maps which agree on an open set `U` agree almost everywhere for the
 area measure of `U`. -/
-theorem ae_eq_orthonormalJet_of_eqOn (hU : IsOpen U) (h : EqOn ξ η U) :
+theorem orthonormalJet_ae_eq_of_eqOn (hU : IsOpen U) (h : EqOn ξ η U) :
     orthonormalJet ρ ξ =ᵐ[areaMeasure U ρ] orthonormalJet ρ η := by
   filter_upwards [ae_areaMeasure_mem hU.measurableSet] with z hz
   rw [orthonormalJet_apply, orthonormalJet_apply, h hz,
