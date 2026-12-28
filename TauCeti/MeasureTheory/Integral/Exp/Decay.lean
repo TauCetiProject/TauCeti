@@ -22,6 +22,7 @@ import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Sign
 import TauCeti.MeasureTheory.Integral.Asymptotics
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.SchurTest
 import TauCeti.Topology.Compactness.Normed
 
@@ -949,34 +950,27 @@ theorem integrableOn_exp_neg_mul_smul_of_forall_integral_norm_le {E : Type*}
   have hb : 0 ≤ b := le_max_right a 0
   set q := Real.exp (-(x * δ)) with hq
   have hq1 : q < 1 := Real.exp_lt_one_iff.2 (neg_neg_of_pos (mul_pos hx hδ))
-  have hfi {c d : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) : IntervalIntegrable f volume c d :=
-    (hf.integrableOn_compact_subset (fun t (ht : t ∈ uIcc c d) ↦ (le_min hc hd).trans ht.1)
-      isCompact_uIcc).intervalIntegrable
+  have hM0 : 0 ≤ M := (intervalIntegral.integral_nonneg (by linarith)
+    fun _ _ ↦ norm_nonneg _).trans (hM a le_rfl)
   have hg : LocallyIntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ici 0) :=
     hf.continuousOn_smul isClosed_Ici.isLocallyClosed (by fun_prop)
-  have hgi {c d : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) :
-      IntervalIntegrable (fun t ↦ Real.exp (-(x * t)) • f t) volume c d :=
-    (hg.integrableOn_compact_subset (fun t (ht : t ∈ uIcc c d) ↦ (le_min hc hd).trans ht.1)
-      isCompact_uIcc).intervalIntegrable
   -- The integral over the `k`-th interval `[b + k δ, b + (k + 1) δ]` is at most `M q ^ k`.
   have hblock (k : ℕ) : ∫ t in b + k * δ..b + (k + 1 : ℕ) * δ, ‖Real.exp (-(x * t)) • f t‖ ≤
       M * q ^ k := by
     set s := b + k * δ
-    have hs : 0 ≤ s := by positivity
+    have hs : uIcc s (s + δ) ⊆ Ici 0 := fun t ht ↦
+      (le_min (by positivity) (by positivity)).trans ht.1
     rw [show b + (k + 1 : ℕ) * δ = s + δ by push_cast; ring]
-    calc ∫ t in s..s + δ, ‖Real.exp (-(x * t)) • f t‖
-        ≤ ∫ t in s..s + δ, Real.exp (-(x * s)) * ‖f t‖ := by
-          refine intervalIntegral.integral_mono_on (by linarith) (hgi hs (by linarith)).norm
-            ((hfi hs (by linarith)).norm.const_mul _) fun t ht ↦ ?_
+    calc _ ≤ ∫ t in s..s + δ, Real.exp (-(x * s)) * ‖f t‖ := by
+          refine intervalIntegral.integral_mono_on (by linarith) (hg.intervalIntegrable hs).norm
+            ((hf.intervalIntegrable hs).norm.const_mul _) fun t ht ↦ ?_
           rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-          gcongr
-          exact ht.1
-      _ = Real.exp (-(x * s)) * ∫ t in s..s + δ, ‖f t‖ := intervalIntegral.integral_const_mul _ _
-      _ ≤ Real.exp (-(x * (k * δ))) * M :=
-          mul_le_mul (Real.exp_le_exp.2 (by nlinarith)) (hM s ((le_max_left a 0).trans
-            (le_add_of_nonneg_right (by positivity)))) (intervalIntegral.integral_nonneg
-              (by linarith) fun _ _ ↦ norm_nonneg _) (Real.exp_pos _).le
-      _ = M * q ^ k := by rw [mul_comm, hq, ← Real.exp_natCast_mul]; ring_nf
+          exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (by nlinarith [ht.1])) (norm_nonneg _)
+      _ ≤ M * q ^ k := by
+          rw [intervalIntegral.integral_const_mul, mul_comm M, hq, ← Real.exp_natCast_mul]
+          exact mul_le_mul (Real.exp_le_exp.2 (by nlinarith)) (hM s (le_add_of_le_of_nonneg
+            (le_max_left a 0) (by positivity))) (intervalIntegral.integral_nonneg (by linarith)
+              fun _ _ ↦ norm_nonneg _) (Real.exp_pos _).le
   rw [← Ioc_union_Ioi_eq_Ioi hb]
   refine IntegrableOn.union ((hg.integrableOn_compact_subset Icc_subset_Ici_self
     isCompact_Icc).mono_set Ioc_subset_Icc_self) ?_
@@ -988,11 +982,10 @@ theorem integrableOn_exp_neg_mul_smul_of_forall_integral_norm_le {E : Type*}
       isCompact_Icc).mono_set Ioc_subset_Icc_self
   · have hsum := intervalIntegral.sum_integral_adjacent_intervals (μ := volume)
       (f := fun t ↦ ‖Real.exp (-(x * t)) • f t‖) (a := fun k : ℕ ↦ b + k * δ) (n := n)
-      fun k _ ↦ (hgi (by positivity) (by positivity)).norm
+      fun k _ ↦ (hg.intervalIntegrable fun t ht ↦
+        (le_min (by positivity) (by positivity)).trans ht.1).norm
     simp only [Nat.cast_zero, zero_mul, add_zero] at hsum
     rw [← hsum]
-    have hM0 : 0 ≤ M := (intervalIntegral.integral_nonneg (by linarith)
-      fun _ _ ↦ norm_nonneg _).trans (hM a le_rfl)
     calc _ ≤ ∑ k ∈ Finset.range n, M * q ^ k := Finset.sum_le_sum fun k _ ↦ hblock k
       _ = M * ∑ k ∈ Finset.range n, q ^ k := (Finset.mul_sum _ _ _).symm
       _ ≤ M * (1 - q)⁻¹ := by
