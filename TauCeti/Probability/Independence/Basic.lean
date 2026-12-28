@@ -226,8 +226,8 @@ theorem iIndepFun_of_ae_eq_const_outside_subsingleton {f : ∀ i, Ω → β i} {
 /-- **Successive independence gives joint independence.** If for every `k ∈ s` the coordinates of
 `s` after time `k` are jointly independent of `Xₖ`, then the coordinates of `s` are mutually
 independent. The coordinates need not be measurable. This is a converse of
-`TauCeti.indep_iSup_comap_of_iIndepFun`: the hypothesis holds in particular if the coordinates of
-`s` after each time `k` are independent of `ℱₖ`, for a filtration `ℱ` to which `X` is adapted. -/
+`TauCeti.indep_iSup_comap_of_iIndepFun`; for coordinates adapted to a filtration `ℱ`, with future
+independent of `ℱₖ`, see `TauCeti.iIndepFun_of_indep_iSup_comap_filtration`. -/
 theorem iIndepFun_of_indep_iSup_comap [LinearOrder ι] {X : ∀ i, Ω → β i} {s : Set ι}
     (hfut : ∀ k ∈ s, Indep (⨆ (j) (_ : j ∈ s) (_ : k < j),
       MeasurableSpace.comap (X j) inferInstance) (MeasurableSpace.comap (X k) inferInstance) μ) :

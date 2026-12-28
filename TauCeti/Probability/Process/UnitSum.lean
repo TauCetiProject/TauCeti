@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Process.Adapted
+public import Mathlib.Probability.Process.Filtration
 public import TauCeti.Probability.RandomSums.CoefficientLaw
-import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
-import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.CondExp
+import TauCeti.Probability.Process.Filtration.Natural
 import TauCeti.Probability.RandomSums.Realization
 
 /-!
@@ -17,11 +16,12 @@ import TauCeti.Probability.RandomSums.Realization
 
 Let `ν` be a unit probability law on `𝕜 = ℝ` or `ℂ` (`MeasureTheory.Measure.IsUnitLaw`): the law
 of a random sign over `ℝ`, the uniform law on the unit circle over `ℂ`. Let `r : ι → Ω → 𝕜` be
-random scalars, adapted to a filtration `ℱ` indexed by a linear order `ι`, with law `ν` on a finite
-set of times `s`, such that for each time `k` the scalars of `s` after `k` are independent of `ℱₖ`.
-Let `x : ι → E` be vectors of a seminormed space over `𝕜`. This file shows that a block of the
-random sum that starts at time `k` has, on every `ℱₖ`-measurable set `A`, the same moments as the
-unconditioned random sum of its vectors: for `T ⊆ s` with all times `≥ k` and `0 ≤ q`,
+random scalars and `ℱ` a filtration, both indexed by a linear order `ι`. On a finite set of times
+`s`, let the scalars be adapted to `ℱ` with law `ν`, and for each time `k` let the scalars of `s`
+after `k` be independent of `ℱₖ`. Let `x : ι → E` be vectors of a seminormed space over `𝕜`. This
+file shows that a block of the random sum that starts at time `k` has, on every `ℱₖ`-measurable set
+`A`, the same moments as the unconditioned random sum of its vectors: for `T ⊆ s` with all times
+`≥ k` and `0 ≤ q`,
 
 `∫_A ‖∑ j ∈ T, rⱼ xⱼ‖ ^ q = μ(A) H_q(x|T) ^ q`,
 
@@ -33,7 +33,7 @@ does not matter: it has modulus one, so it can be divided out of the norm of the
 joint law of the later scalars is invariant under multiplication by a common unit scalar.
 
 The scalars of `s` are mutually independent, by
-`TauCeti.Probability.iIndepFun_of_indep_iSup_comap`.
+`TauCeti.iIndepFun_of_indep_iSup_comap_filtration`.
 Conversely, the independence hypothesis holds for mutually independent scalars and the filtration
 they generate (`TauCeti.indep_iSup_comap_of_iIndepFun`).
 
@@ -56,14 +56,14 @@ variable {Ω ι 𝕜 E : Type*} [LinearOrder ι] {m : MeasurableSpace Ω} {μ : 
   {F : Filtration ι m} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {ν : Measure 𝕜}
   [IsProbabilityMeasure ν] {r : ι → Ω → 𝕜} {s : Finset ι}
 
-/-- Scalars adapted to `ℱ` such that the scalars of `s` after each time `k` are independent of
-`ℱₖ` are mutually independent on every `T ⊆ s`. -/
-private theorem iIndepFun_restrict [IsProbabilityMeasure μ] (hr : StronglyAdapted F r)
+/-- If the scalars are adapted to `ℱ` on `s` and the scalars of `s` after each time `k` are
+independent of `ℱₖ`, then they are mutually independent on every `T ⊆ s`. -/
+private theorem iIndepFun_restrict [IsProbabilityMeasure μ]
+    (hr : ∀ j ∈ s, StronglyMeasurable[F j] (r j))
     (hfut : ∀ k, Indep (⨆ (j) (_ : j ∈ s) (_ : k < j), MeasurableSpace.comap (r j) inferInstance)
       (F k) μ) {T : Finset ι} (hTs : T ⊆ s) : iIndepFun (fun j : T ↦ r j) μ :=
-  (Probability.iIndepFun_of_indep_iSup_comap (s := (s : Set ι)) fun k _ ↦
-    indep_of_indep_of_le_right (hfut k) (hr k).measurable.comap_le).precomp
-      (Set.inclusion_injective hTs)
+  (iIndepFun_of_indep_iSup_comap_filtration (X := r) (s := (s : Set ι))
+    (fun k hk ↦ (hr k hk).measurable) fun k _ ↦ hfut k).precomp (Set.inclusion_injective hTs)
 
 variable [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
@@ -90,7 +90,8 @@ private theorem lintegral_enorm_smul_add_sum_smul_rpow_eq [SigmaFinite ν] (hν 
 `T ⊆ s` a set of times after `k`. On every `A ∈ ℱₖ` the `q`-th moment of `Z v + ∑ j ∈ T, rⱼ xⱼ` is
 `μ(A)` times its unconditioned `q`-th moment. -/
 private theorem setLIntegral_enorm_smul_add_sum_smul_rpow_eq [IsProbabilityMeasure μ]
-    (hν : ν.IsUnitLaw) (hr : StronglyAdapted F r) (hlaw : ∀ j ∈ s, HasLaw (r j) ν μ)
+    (hν : ν.IsUnitLaw) (hr : ∀ j ∈ s, StronglyMeasurable[F j] (r j))
+    (hlaw : ∀ j ∈ s, HasLaw (r j) ν μ)
     (hfut : ∀ k, Indep (⨆ (j) (_ : j ∈ s) (_ : k < j), MeasurableSpace.comap (r j) inferInstance)
       (F k) μ)
     {k : ι} {A : Set Ω} (hA : MeasurableSet[F k] A) {T : Finset ι} (hTs : T ⊆ s)
@@ -100,7 +101,8 @@ private theorem setLIntegral_enorm_smul_add_sum_smul_rpow_eq [IsProbabilityMeasu
       μ A * ∫⁻ ω, ‖Z ω • v + ∑ j ∈ T, r j ω • x j‖ₑ ^ q ∂μ := by
   -- The later scalars `Y` are independent of `ℱₖ` and have the product law.
   set Y : Ω → T → 𝕜 := fun ω j ↦ r j ω
-  have hY : Measurable Y := Measurable.of_eval fun j ↦ ((hr j).mono (F.le j)).measurable
+  have hY : Measurable Y := Measurable.of_eval fun j ↦
+    ((hr j (hTs j.property)).mono (F.le j)).measurable
   have hYlaw : μ.map Y = Measure.pi fun _ ↦ ν :=
     (iIndepFun.hasLaw_pi (μ := fun _ ↦ ν) (X := fun j : T ↦ r j)
       (fun j ↦ hlaw j (hTs j.property)) (iIndepFun_restrict hr hfut hTs)).map_eq
@@ -129,8 +131,8 @@ private theorem setLIntegral_enorm_smul_add_sum_smul_rpow_eq [IsProbabilityMeasu
   simp only [hsum]
   rw [key hA, huniv]
 
-/-- **Moments of a block of a unit-law sum on a conditioning set.** Let the scalars `r` be adapted
-to `ℱ`, with a unit probability law `ν` on `s`, and let the scalars of `s` after each time `k` be
+/-- **Moments of a block of a unit-law sum on a conditioning set.** On `s`, let the scalars `r` be
+adapted to `ℱ` with a unit probability law `ν`, and let the scalars of `s` after each time `k` be
 independent of `ℱₖ`. For `A ∈ ℱₖ`, a set `T ⊆ s` of times `≥ k` and `0 ≤ q`,
 
 `∫_A ‖∑ j ∈ T, rⱼ xⱼ‖ ^ q = μ(A) H_q(x|T) ^ q`,
@@ -139,30 +141,22 @@ where `H_q` is the random norm `ν.lawNorm q`. So on every conditioning set of t
 the random sum that starts at time `k` has the same moments as the unconditioned random sum of its
 vectors. -/
 theorem setLIntegral_enorm_sum_smul_rpow_eq_mul_lawNorm (hν : ν.IsUnitLaw)
-    (hr : StronglyAdapted F r) (hlaw : ∀ j ∈ s, HasLaw (r j) ν μ)
+    (hr : ∀ j ∈ s, StronglyMeasurable[F j] (r j)) (hlaw : ∀ j ∈ s, HasLaw (r j) ν μ)
     (hfut : ∀ k, Indep (⨆ (j) (_ : j ∈ s) (_ : k < j), MeasurableSpace.comap (r j) inferInstance)
       (F k) μ)
     {k : ι} {A : Set Ω} (hA : MeasurableSet[F k] A) {T : Finset ι} (hTs : T ⊆ s)
     (hkT : ∀ j ∈ T, k ≤ j) (x : ι → E) {q : ℝ} (hq : 0 ≤ q) :
     ∫⁻ ω in A, ‖∑ j ∈ T, r j ω • x j‖ₑ ^ q ∂μ =
       μ A * ν.lawNorm (.ofReal q) (fun j : T ↦ x j) ^ q := by
-  rcases hq.eq_or_lt with rfl | hq
-  · simp
   rcases T.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
   · simp [mul_comm]
   have : IsProbabilityMeasure μ := (hlaw i (hTs hi)).isProbabilityMeasure_iff.2 inferInstance
   -- The unconditioned moment is the random norm, since the scalars of `T` are independent.
   have hfull : ∫⁻ ω, ‖∑ j ∈ T, r j ω • x j‖ₑ ^ q ∂μ =
       ν.lawNorm (.ofReal q) (fun j : T ↦ x j) ^ q := by
-    have hm : AEStronglyMeasurable (fun ω ↦ ∑ j : T, r j ω • x j) μ :=
-      Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
-        (((hr j).mono (F.le j)).smul_const (x j)).aestronglyMeasurable
-    have h := lintegral_rpow_enorm_eq_eLpNorm_rpow (p := .ofReal q) (by simpa using hq)
-      ENNReal.ofReal_ne_top hm
-    rw [ENNReal.toReal_ofReal hq.le] at h
-    rw [← (iIndepFun_restrict hr hfut hTs).eLpNorm_sum_smul_eq_lawNorm
-      (fun j ↦ hlaw j (hTs j.property)), ← h]
-    simp only [← sum_coe_sort T]
+    simpa only [← sum_coe_sort T] using
+      (iIndepFun_restrict hr hfut hTs).lintegral_enorm_sum_smul_rpow_eq_lawNorm_rpow
+        (fun j ↦ hlaw j (hTs j.property)) hq fun j : T ↦ x j
   rw [← hfull]
   by_cases hk : k ∈ T
   · -- The scalar at time `k` is known on `ℱₖ` and has modulus one.
@@ -172,7 +166,7 @@ theorem setLIntegral_enorm_sum_smul_rpow_eq_mul_lawNorm (hν : ν.IsUnitLaw)
     exact setLIntegral_enorm_smul_add_sum_smul_rpow_eq hν hr hlaw hfut hA
       ((erase_subset k T).trans hTs)
       (fun j hj ↦ lt_of_le_of_ne (hkT j (mem_of_mem_erase hj)) (ne_of_mem_erase hj).symm)
-      (hr k).measurable hnorm (x k) x q
+      (hr k (hTs hk)).measurable hnorm (x k) x q
   · simpa using setLIntegral_enorm_smul_add_sum_smul_rpow_eq hν hr hlaw hfut hA hTs
       (fun j hj ↦ lt_of_le_of_ne (hkT j hj) fun h ↦ hk (h ▸ hj)) (Z := fun _ ↦ 1)
       measurable_const (ae_of_all _ fun _ ↦ norm_one) 0 x q

@@ -10,27 +10,28 @@ public import TauCeti.Probability.Process.JohnNirenberg.Inequality
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.MomentBound.Basic
 import Mathlib.Probability.HasLawExists
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Probability.Process.Adapted
 import TauCeti.Probability.Process.Filtration.Natural
 import TauCeti.Probability.Process.UnitSum
 import TauCeti.Probability.RandomSums.Norm.Index
 import TauCeti.Probability.RandomSums.Norm.Sign
+import TauCeti.Probability.RandomSums.Realization
 
 /-!
 # Conditional oscillation of unit-law sums and the Kahane–Khintchine inequality
 
 Let `ν` be a unit probability law on `𝕜 = ℝ` or `ℂ` (`MeasureTheory.Measure.IsUnitLaw`): the law
 of a random sign over `ℝ`, the uniform law on the unit circle over `ℂ`. Let `r : ℤ → Ω → 𝕜` be
-random scalars, adapted to a filtration `ℱ` indexed by `ℤ`, with law `ν` on a finite set of times
-`s`, such that for each time `k` the scalars of `s` after `k` are independent of `ℱₖ`, and let
-`x : ℤ → E` be vectors of a seminormed space over `𝕜`. The partial sums
+random scalars and `ℱ` a filtration indexed by `ℤ`. On a finite set of times `s`, let the scalars be
+adapted to `ℱ` with law `ν`, and for each time `k` let the scalars of `s` after `k` be independent
+of `ℱₖ`. Let `x : ℤ → E` be vectors of a seminormed space over `𝕜`. This file computes the tests of
+the conditional oscillation `A_q` (`TauCeti.conditionalOscillation`) of the partial sums
 
 `Sₙ = ∑ j ∈ s, j ≤ n, rⱼ xⱼ`
 
-form a strongly adapted sequence (`MeasureTheory.StronglyAdapted.sum_smul`). This file computes
-the tests of its conditional oscillation `A_q` (`TauCeti.conditionalOscillation`) exactly: for
-`k ≤ n` and an `ℱₖ`-measurable set `A`,
+exactly: for `k ≤ n` and an `ℱₖ`-measurable set `A`,
 
 `∫_A ‖Sₙ - Sₖ₋₁‖ ^ q = μ(A) H_q(x|T) ^ q`,  `T = {j ∈ s | k ≤ j ≤ n}`,
 
@@ -41,7 +42,7 @@ by the factor `c_q = ENNReal.LpAddConst q`, which is `2 ^ (1 / q - 1)` for `0 < 
 
 * `TauCeti.conditionalOscillation_sum_smul_le`: `A_q(S) ≤ c_q H_q(x|s)` for `0 < q`;
 * `TauCeti.lawNorm_le_conditionalOscillation_sum_smul`: `H_q(x|s) ≤ A_q(S)` for `0 < q`, by testing
-  on the whole space;
+  on the whole space; this needs only independent scalars with a common law, not a unit law;
 * `TauCeti.conditionalOscillation_sum_smul_eq_lawNorm`: `A_q(S) = H_q(x|s)` for `1 ≤ q`.
 
 The independence hypothesis holds for mutually independent scalars and the filtration they generate
@@ -63,7 +64,8 @@ conditional oscillation `B_p ≥ A_p` by `K(p, q) A_q`, where `K(p, q)` is
   `MeasureTheory.Measure.IsUnitLaw.momentBound_mul_div`.
 
 To apply the estimates to a given family, realize it as a random sum indexed by `ℤ` over
-independent scalars with their natural filtration, and chain `H_p ≤ A_p ≤ B_p ≤ K(p, q) A_q`.
+independent scalars with their natural filtration, whose partial sums are strongly adapted
+(`MeasureTheory.StronglyAdapted.sum_smul`), and chain `H_p ≤ A_p ≤ B_p ≤ K(p, q) A_q`.
 
 For real signs `H_q` is the Rademacher moment `K_q = TauCeti.rademacherMoment q`, and the
 inequalities read
@@ -97,20 +99,10 @@ variable {Ω E : Type*} {𝕜 : Type u} {m : MeasurableSpace Ω} {μ : Measure �
 
 /-! ### The partial sums and their conditional oscillation -/
 
-omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
-/-- The increment `Sₙ - Sₖ₋₁` of the partial sums is the block of terms with times in `[k, n]`. -/
-private theorem sum_smul_sub_sum_smul (s : Finset ℤ) (x : ℤ → E) (ω : Ω) {k n : ℤ}
-    (hkn : k ≤ n) :
-    (∑ j ∈ s with j ≤ n, r j ω • x j) - ∑ j ∈ s with j ≤ k - 1, r j ω • x j =
-      ∑ j ∈ s with k ≤ j ∧ j ≤ n, r j ω • x j := by
-  simp only [sum_filter, ← sum_sub_distrib]
-  refine sum_congr rfl fun j _ ↦ ?_
-  split_ifs <;> first | omega | simp
-
 /-- Each test of the conditional `q`-oscillation of the partial sums is the random norm of the
 block of vectors it sees. -/
-private theorem setLAverage_rpow_inv_eq (hν : ν.IsUnitLaw) (hr : StronglyAdapted F r)
-    (hlaw : ∀ j ∈ s, HasLaw (r j) ν μ)
+private theorem setLAverage_rpow_inv_eq (hν : ν.IsUnitLaw)
+    (hr : ∀ j ∈ s, StronglyMeasurable[F j] (r j)) (hlaw : ∀ j ∈ s, HasLaw (r j) ν μ)
     (hfut : ∀ k, Indep (⨆ (j) (_ : j ∈ s) (_ : k < j), MeasurableSpace.comap (r j) inferInstance)
       (F k) μ)
     (x : ℤ → E) {q : ℝ} (hq : 0 < q) {k n : ℤ} (hkn : k ≤ n) {A : Set Ω}
@@ -118,19 +110,19 @@ private theorem setLAverage_rpow_inv_eq (hν : ν.IsUnitLaw) (hr : StronglyAdapt
     (⨍⁻ ω in A, ‖(∑ j ∈ s with j ≤ n, r j ω • x j) -
         ∑ j ∈ s with j ≤ k - 1, r j ω • x j‖ₑ ^ q ∂μ) ^ q⁻¹ =
       ν.lawNorm (.ofReal q) fun j : (s.filter fun j ↦ k ≤ j ∧ j ≤ n) ↦ x j := by
-  simp_rw [sum_smul_sub_sum_smul s x _ hkn]
+  simp_rw [Int.le_sub_one_iff, sum_filter_le_sub_sum_filter_lt s _ hkn]
   rw [setLAverage_eq, setLIntegral_enorm_sum_smul_rpow_eq_mul_lawNorm hν hr hlaw hfut hA
     (filter_subset _ s) (fun j hj ↦ (mem_filter.1 hj).2.1) x hq.le,
     mul_div_assoc, ENNReal.mul_div_cancel h₀.ne' h_top.ne, ENNReal.rpow_rpow_inv hq.ne']
 
-/-- **Conditional oscillation of a unit-law sum.** Let the scalars `r` be adapted to `ℱ`, with a
-unit probability law `ν` on the finite set of times `s`, and let the scalars of `s` after each time
-`k` be independent of `ℱₖ`. For `0 < q`, the conditional `q`-oscillation of the partial sums
+/-- **Conditional oscillation of a unit-law sum.** On a finite set of times `s`, let the scalars `r`
+be adapted to `ℱ` with a unit probability law `ν`, and let the scalars of `s` after each time `k`
+be independent of `ℱₖ`. For `0 < q`, the conditional `q`-oscillation of the partial sums
 `Sₙ = ∑ j ∈ s, j ≤ n, rⱼ xⱼ` is at most `ENNReal.LpAddConst q` times the random norm of `x|s`.
 The factor is `2 ^ (1 / q - 1)` for `q < 1`. For `1 ≤ q` it is one, and equality holds
 (`TauCeti.conditionalOscillation_sum_smul_eq_lawNorm`). -/
-theorem conditionalOscillation_sum_smul_le (hν : ν.IsUnitLaw) (hr : StronglyAdapted F r)
-    (hlaw : ∀ j ∈ s, HasLaw (r j) ν μ)
+theorem conditionalOscillation_sum_smul_le (hν : ν.IsUnitLaw)
+    (hr : ∀ j ∈ s, StronglyMeasurable[F j] (r j)) (hlaw : ∀ j ∈ s, HasLaw (r j) ν μ)
     (hfut : ∀ k, Indep (⨆ (j) (_ : j ∈ s) (_ : k < j), MeasurableSpace.comap (r j) inferInstance)
       (F k) μ)
     (x : ℤ → E) {q : ℝ} (hq : 0 < q) :
@@ -143,43 +135,53 @@ theorem conditionalOscillation_sum_smul_le (hν : ν.IsUnitLaw) (hr : StronglyAd
     ⟨Set.inclusion (filter_subset (fun j ↦ k ≤ j ∧ j ≤ n) s), Set.inclusion_injective _⟩
     fun j : s ↦ x j
 
-/-- **The random norm as a test of the conditional oscillation.** Under the hypotheses of
-`TauCeti.conditionalOscillation_sum_smul_le`, for `0 < q` the random norm of `x|s`, the `q`-th
-moment norm of the full sum, is at most the conditional `q`-oscillation of the partial sums. -/
-theorem lawNorm_le_conditionalOscillation_sum_smul (hν : ν.IsUnitLaw) (hr : StronglyAdapted F r)
-    (hlaw : ∀ j ∈ s, HasLaw (r j) ν μ)
-    (hfut : ∀ k, Indep (⨆ (j) (_ : j ∈ s) (_ : k < j), MeasurableSpace.comap (r j) inferInstance)
-      (F k) μ)
-    (x : ℤ → E) {q : ℝ} (hq : 0 < q) :
+omit [IsProbabilityMeasure ν] in
+/-- **The random norm as a test of the conditional oscillation.** Let the scalars `rⱼ`, `j ∈ s`, be
+independent with common law `ν`, which need not be a unit law. For `0 < q` and every filtration, the
+random norm of `x|s`, the `q`-th moment norm of the full sum, is at most the conditional
+`q`-oscillation of the partial sums. -/
+theorem lawNorm_le_conditionalOscillation_sum_smul (hi : iIndepFun (fun j : s ↦ r j) μ)
+    (hlaw : ∀ j ∈ s, HasLaw (r j) ν μ) (x : ℤ → E) {q : ℝ} (hq : 0 < q) :
     ν.lawNorm (.ofReal q) (fun j : s ↦ x j) ≤
       conditionalOscillation μ F (fun n ω ↦ ∑ j ∈ s with j ≤ n, r j ω • x j) q := by
+  have := hi.isProbabilityMeasure
   rcases s.eq_empty_or_nonempty with rfl | hs
   · simp
-  -- Test on the whole space, from the first to the last time of `s`.
-  have : IsProbabilityMeasure μ :=
-    (hlaw _ (s.min'_mem hs)).isProbabilityMeasure_iff.2 inferInstance
-  have hT : (s.filter fun j ↦ s.min' hs ≤ j ∧ j ≤ s.max' hs) = s :=
-    filter_true_of_mem fun j hj ↦ ⟨s.min'_le j hj, s.le_max' j hj⟩
+  -- Test on the whole space, from the first to the last time of `s`, where the block is full.
+  have hlast : s.filter (· ≤ s.max' hs) = s := filter_true_of_mem fun j hj ↦ s.le_max' j hj
+  have hfirst : s.filter (· ≤ s.min' hs - 1) = ∅ := filter_false_of_mem fun j hj ↦ by
+    have := s.min'_le j hj
+    omega
+  have hmoment : ∫⁻ ω, ‖∑ j ∈ s, r j ω • x j‖ₑ ^ q ∂μ =
+      ν.lawNorm (.ofReal q) (fun j : s ↦ x j) ^ q := by
+    simpa only [← sum_coe_sort s] using hi.lintegral_enorm_sum_smul_rpow_eq_lawNorm_rpow
+      (fun j ↦ hlaw j j.property) hq.le fun j : s ↦ x j
   have h := le_conditionalOscillation (μ := μ) (f := fun n ω ↦ ∑ j ∈ s with j ≤ n, r j ω • x j)
     (p := q) (MeasurableSet.univ : MeasurableSet[F (s.min' hs)] Set.univ)
     (by simp) (by simp) (s.min'_le_max' hs)
-  rwa [setLAverage_rpow_inv_eq hν hr hlaw hfut x hq (s.min'_le_max' hs) MeasurableSet.univ
-    (by simp) (by simp), hT] at h
+  simp only [hlast, hfirst, sum_empty, sub_zero] at h
+  rwa [Measure.restrict_univ, laverage_eq_lintegral, hmoment, ENNReal.rpow_rpow_inv hq.ne'] at h
 
 /-- **The conditional oscillation of a unit-law sum for `1 ≤ q`.** Under the hypotheses of
 `TauCeti.conditionalOscillation_sum_smul_le`, for `1 ≤ q` the conditional `q`-oscillation of the
 partial sums is the random norm of `x|s`, the `q`-th moment norm of the full sum. -/
-theorem conditionalOscillation_sum_smul_eq_lawNorm (hν : ν.IsUnitLaw) (hr : StronglyAdapted F r)
-    (hlaw : ∀ j ∈ s, HasLaw (r j) ν μ)
+theorem conditionalOscillation_sum_smul_eq_lawNorm (hν : ν.IsUnitLaw)
+    (hr : ∀ j ∈ s, StronglyMeasurable[F j] (r j)) (hlaw : ∀ j ∈ s, HasLaw (r j) ν μ)
     (hfut : ∀ k, Indep (⨆ (j) (_ : j ∈ s) (_ : k < j), MeasurableSpace.comap (r j) inferInstance)
       (F k) μ)
     (x : ℤ → E) {q : ℝ} (hq : 1 ≤ q) :
     conditionalOscillation μ F (fun n ω ↦ ∑ j ∈ s with j ≤ n, r j ω • x j) q =
       ν.lawNorm (.ofReal q) fun j : s ↦ x j := by
   have hq₀ : 0 < q := one_pos.trans_le hq
-  refine le_antisymm ?_ (lawNorm_le_conditionalOscillation_sum_smul hν hr hlaw hfut x hq₀)
-  simpa [ENNReal.LpAddConst_of_one_le (ENNReal.one_le_ofReal.2 hq)] using
-    conditionalOscillation_sum_smul_le hν hr hlaw hfut x hq₀
+  refine le_antisymm (by
+    simpa [ENNReal.LpAddConst_of_one_le (ENNReal.one_le_ofReal.2 hq)] using
+      conditionalOscillation_sum_smul_le hν hr hlaw hfut x hq₀) ?_
+  rcases s.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
+  · simp
+  have : IsProbabilityMeasure μ := (hlaw i hi).isProbabilityMeasure_iff.2 inferInstance
+  exact lawNorm_le_conditionalOscillation_sum_smul
+    (iIndepFun_of_indep_iSup_comap_filtration (X := r) (s := (s : Set ℤ))
+      (fun j hj ↦ (hr j hj).measurable) fun k _ ↦ hfut k) hlaw x hq₀
 
 /-! ### Kahane–Khintchine inequality with the John–Nirenberg constant -/
 
@@ -203,11 +205,8 @@ private theorem exists_unitSum_model (ν : Measure 𝕜) [IsProbabilityMeasure �
     univ.image ψ, Function.extend ψ x 0, hprob, Filtration.stronglyAdapted_natural _,
     fun j _ ↦ hlaw j, fun k ↦ indep_iSup_comap_of_iIndepFun hmeas hind (fun _ ↦ le_rfl) _ k,
     fun p ↦ ?_⟩
-  let e : ι ≃ univ.image ψ := Equiv.ofBijective
-    (fun i ↦ ⟨ψ i, mem_image_of_mem ψ (mem_univ i)⟩)
-    ⟨fun i j h ↦ hψ (congrArg Subtype.val h), fun ⟨j, hj⟩ ↦ by
-      obtain ⟨i, -, rfl⟩ := mem_image.1 hj
-      exact ⟨i, rfl⟩⟩
+  let e : ι ≃ univ.image ψ :=
+    (Equiv.ofInjective ψ hψ).trans (Set.equivOfEq Fintype.coe_image_univ.symm)
   rw [← Measure.lawNorm_comp_equiv e]
   congr 1
   ext i
@@ -232,10 +231,13 @@ theorem lawNorm_le_LpAddConst_mul_johnNirenbergFactor_mul (hν : ν.IsUnitLaw) {
     ν.lawNorm (.ofReal p) x ≤ ENNReal.LpAddConst (.ofReal q) *
       ENNReal.ofReal (johnNirenbergFactor p q) * ν.lawNorm (.ofReal q) x := by
   obtain ⟨Ω', m', μ', F', r', s', y, hprob, hr, hlaw, hfut, hy⟩ := exists_unitSum_model ν x
+  have hi : iIndepFun (fun j : s' ↦ r' j) μ' :=
+    iIndepFun_of_indep_iSup_comap_filtration (X := r') (s := (s' : Set ℤ))
+      (fun j _ ↦ (hr j).measurable) fun k _ ↦ hfut k
   rw [← hy, ← hy]
   calc ν.lawNorm (.ofReal p) (fun j : s' ↦ y j)
       ≤ maximalConditionalOscillation μ' F' (fun n ω ↦ ∑ j ∈ s' with j ≤ n, r' j ω • y j) p :=
-        (lawNorm_le_conditionalOscillation_sum_smul hν hr hlaw hfut y hp).trans
+        (lawNorm_le_conditionalOscillation_sum_smul hi hlaw y hp).trans
           (conditionalOscillation_le_maximalConditionalOscillation _ _ _ _)
     _ ≤ ENNReal.ofReal (johnNirenbergFactor p q) *
           conditionalOscillation μ' F' (fun n ω ↦ ∑ j ∈ s' with j ≤ n, r' j ω • y j) q :=
@@ -243,7 +245,7 @@ theorem lawNorm_le_LpAddConst_mul_johnNirenbergFactor_mul (hν : ν.IsUnitLaw) {
     _ ≤ ENNReal.ofReal (johnNirenbergFactor p q) *
           (ENNReal.LpAddConst (.ofReal q) * ν.lawNorm (.ofReal q) fun j : s' ↦ y j) := by
         gcongr
-        exact conditionalOscillation_sum_smul_le hν hr hlaw hfut y hq
+        exact conditionalOscillation_sum_smul_le hν (fun j _ ↦ hr j) hlaw hfut y hq
     _ = _ := by rw [mul_left_comm, mul_assoc]
 
 /-- **Kahane–Khintchine inequality with the John–Nirenberg constant for `1 ≤ q`.** For a unit
