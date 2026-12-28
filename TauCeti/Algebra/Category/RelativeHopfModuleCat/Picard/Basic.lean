@@ -286,8 +286,10 @@ theorem nonempty_twist_tensorUnit_iso_iff_exists (χ : GroupLike R H)
     simpa [g, isoToLinearEquiv_apply] using h
   · -- The isomorphism sends `b` to `b • x`; it commutes with the coactions because `x` has
     -- weight `χ`.
-    let g : A ≃ₗ[A] X := LinearEquiv.ofBijective (LinearMap.toSpanSingleton A X x) hbij
-    have hg (b : A) : g b = b • x := (rfl)
+    let g : A ≃ₗ[A] X := LinearEquiv.ofBijective (LinearMap.toSpanSingleton A X x)
+      (by simpa only [← LinearMap.toSpanSingleton_apply] using hbij)
+    have hg (b : A) : g b = b • x := by
+      rw [LinearEquiv.ofBijective_apply, LinearMap.toSpanSingleton_apply]
     refine ⟨(t.symm.trans g).toRelativeHopfModuleCatIso fun m ↦ ?_⟩
     obtain ⟨b, rfl⟩ := t.surjective m
     rw [ht, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply, hg,

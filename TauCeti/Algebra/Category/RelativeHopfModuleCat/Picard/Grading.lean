@@ -89,9 +89,8 @@ theorem exists_bijective_smul_coact_eq_single [PreconnectedSpace (PrimeSpectrum 
   -- The weight submodules of `X`, carried to `A` along `e`, form a compatible grading of `A`.
   let ℳ (n : ℤ) : Submodule R A :=
     (addWeightSpace R ℤ X n).comap (e.symm.toLinearMap.restrictScalars R)
-  let _ : DirectSum.Decomposition ℳ :=
-    (DirectSum.isInternal_comap (addWeightSpace R ℤ X) ℳ e.symm e.symm.injective
-      (fun _ _ ↦ Iff.rfl) fun _ _ ↦ e.symm.surjective _).chooseDecomposition
+  let _ : DirectSum.Decomposition ℳ := DirectSum.Decomposition.restrict (addWeightSpace R ℤ X) ℳ
+    e.symm e.symm.injective (fun _ _ ↦ Iff.rfl) fun _ _ ↦ e.symm.surjective _
   have : SetLike.GradedSMul (addWeightSpace R ℤ A) ℳ := ⟨fun {_ _ a m} ha hm ↦ by
     have h := SetLike.GradedSMul.smul_mem (B := addWeightSpace R ℤ X) ha (Submodule.mem_comap.1 hm)
     rw [LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap, ← map_smul] at h
