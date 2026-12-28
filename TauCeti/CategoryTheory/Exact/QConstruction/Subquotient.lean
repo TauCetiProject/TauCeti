@@ -147,6 +147,20 @@ theorem subquotientPresentationEquiv_apply (S : SubquotientPresentation M N) :
     subquotientPresentationEquiv M N S = ofSubquotientPresentation S :=
   (rfl)
 
+/-- The presentation attached to the Q-morphism of a presentation is that presentation. -/
+@[simp]
+theorem subquotientPresentationEquiv_symm_ofSubquotientPresentation
+    (S : SubquotientPresentation M N) :
+    (subquotientPresentationEquiv M N).symm (ofSubquotientPresentation S) = S :=
+  (subquotientPresentationEquiv M N).symm_apply_apply S
+
+/-- The Q-morphism of the presentation attached to a Q-morphism is that Q-morphism. -/
+@[simp]
+theorem ofSubquotientPresentation_subquotientPresentationEquiv_symm
+    (f : mk (abelian A) N ⟶ mk (abelian A) M) :
+    ofSubquotientPresentation ((subquotientPresentationEquiv M N).symm f) = f :=
+  (subquotientPresentationEquiv M N).apply_symm_apply f
+
 /-- If the subobjects of `M` presenting `N` lie between those presenting `N'`, then the Q-morphism
 `N ⟶ M` factors uniquely through the Q-morphism `N' ⟶ M`. -/
 theorem existsUnique_comp_ofSubquotientPresentation_eq (S : SubquotientPresentation M N)

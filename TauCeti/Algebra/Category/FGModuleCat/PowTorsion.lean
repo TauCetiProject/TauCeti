@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.FGModuleCat.Zero
 public import TauCeti.Algebra.Category.ModuleCat.Annihilated
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.CategoryTheory.Abelian.SerreClass.FiniteFlag
+import TauCeti.RingTheory.Ideal.Operations.SMul
 
 /-!
 # Finitely generated modules killed by a power of an ideal
@@ -80,24 +81,8 @@ killed by a power of `s`. -/
 theorem isPowTorsion_span_singleton_iff {R : Type u} [Ring R] {s : R} (hs : s ∈ Subring.center R)
     (M : FGModuleCat.{v} R) :
     isPowTorsion (Ideal.span {s}) M ↔ ∃ n : ℕ, ∀ m : M, s ^ n • m = 0 := by
-  have h (n : ℕ) (N P : Submodule R M) :
-      Ideal.span {s} ^ n • N ≤ P ↔ ∀ m ∈ N, s ^ n • m ∈ P := by
-    induction n generalizing N with
-    | zero => simpa [Submodule.pow_zero] using IsMemLE.le_iff_mem_imp_mem
-    | succ n ih =>
-      rw [Submodule.pow_succ, Submodule.mul_smul, ih]
-      refine ⟨fun h m hm ↦ ?_, fun h m hm ↦ ?_⟩
-      · rw [pow_succ, mul_smul]
-        exact h _ (Submodule.smul_mem_smul (Ideal.mem_span_singleton_self s) hm)
-      · refine Submodule.smul_induction_on hm (fun r hr m hm ↦ ?_) fun x y hx hy ↦ ?_
-        · obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 hr
-          have ha : s ^ n * (a * s) = a * s ^ (n + 1) := by
-            rw [← mul_assoc, ← Subring.mem_center_iff.1 (pow_mem hs n) a, mul_assoc, pow_succ]
-          rw [smul_smul, ha, mul_smul]
-          exact P.smul_mem a (h m hm)
-        · rw [smul_add]
-          exact P.add_mem hx hy
-  simp_rw [isPowTorsion_iff, ← le_bot_iff, h, Submodule.mem_top, true_imp_iff, Submodule.mem_bot]
+  simp_rw [isPowTorsion_iff, ← le_bot_iff, Submodule.ideal_span_singleton_pow_smul_le_iff hs,
+    Submodule.mem_top, true_imp_iff, Submodule.mem_bot]
 
 end FGModuleCat
 

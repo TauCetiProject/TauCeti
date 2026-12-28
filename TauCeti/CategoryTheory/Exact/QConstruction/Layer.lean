@@ -59,9 +59,17 @@ noncomputable def costructuredArrowMapPresentation {M : A}
 @[simp]
 theorem ofSubquotientPresentation_costructuredArrowMapPresentation {M : A}
     (Y : CostructuredArrow (map hF) (mk (abelian A) M)) :
-    ofSubquotientPresentation (costructuredArrowMapPresentation hF Y) = Y.hom := by
-  rw [← subquotientPresentationEquiv_apply]
-  exact (subquotientPresentationEquiv M (F.obj Y.left.obj)).apply_symm_apply Y.hom
+    ofSubquotientPresentation (costructuredArrowMapPresentation hF Y) = Y.hom :=
+  ofSubquotientPresentation_subquotientPresentationEquiv_symm Y.hom
+
+/-- The presentation attached to the Q-morphism `F Z ⟶ M` of a presentation of `F Z` is that
+presentation. -/
+@[simp]
+theorem costructuredArrowMapPresentation_mk {M : A} {Z : B}
+    (S : SubquotientPresentation M (F.obj Z)) :
+    costructuredArrowMapPresentation hF
+      (.mk (Y := mk (abelian B) Z) (ofSubquotientPresentation S)) = S :=
+  subquotientPresentationEquiv_symm_ofSubquotientPresentation S
 
 /-- The functor which sends a Q-morphism `F Y ⟶ M`, represented by a span `F Y ↞ Z ↣ M`, to the
 layer `(B, Z)` of `M`, where `B` is the kernel of `Z ↠ F Y`. -/
@@ -119,11 +127,9 @@ instance [F.Full] [F.Faithful] [F.essImage.IsClosedUnderSubobjects] (M : A) :
   essSurj := ⟨fun I ↦ by
     obtain ⟨Z, ⟨e⟩⟩ := I.property
     let S := (SubquotientPresentation.quotient _ _ I.val.fst_le_snd).mapIso e.symm
-    let Y : CostructuredArrow (map hF) (mk (abelian A) M) :=
-      .mk (Y := mk (abelian B) Z) (ofSubquotientPresentation S)
-    have hS : costructuredArrowMapPresentation hF Y = S :=
-      (Equiv.symm_apply_eq _).2 (subquotientPresentationEquiv_apply S).symm
-    exact ⟨Y, ⟨eqToIso (Layer.ext (congrArg SubquotientPresentation.B hS)
-      (congrArg SubquotientPresentation.Z hS))⟩⟩⟩
+    have hS := costructuredArrowMapPresentation_mk hF S
+    exact ⟨.mk (Y := mk (abelian B) Z) (ofSubquotientPresentation S),
+      ⟨eqToIso (Layer.ext (congrArg SubquotientPresentation.B hS)
+        (congrArg SubquotientPresentation.Z hS))⟩⟩⟩
 
 end TauCeti.ExactStructure.QConstruction

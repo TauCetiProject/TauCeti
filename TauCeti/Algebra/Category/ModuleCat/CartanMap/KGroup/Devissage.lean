@@ -91,6 +91,15 @@ theorem finiteModulesKGroupDevissageEquiv_apply (hker : IsNilpotent (RingHom.ker
       (f.isConflationExact_finiteModulesRestrictScalars (f.finite_toModule_of_surjective hs)) n x :=
   (rfl)
 
+/-- The inverse of the dévissage isomorphism undoes the map induced by restriction of scalars. -/
+@[simp]
+theorem finiteModulesKGroupDevissageEquiv_symm_map (hker : IsNilpotent (RingHom.ker f)) (n : ℕ)
+    (x : (finiteModulesExactStructure S).SmallKGroup.{u} n) :
+    (f.finiteModulesKGroupDevissageEquiv hs hker n).symm (SmallKGroup.map
+      (f.isConflationExact_finiteModulesRestrictScalars
+        (f.finite_toModule_of_surjective hs)) n x) = x :=
+  (f.finiteModulesKGroupDevissageEquiv hs hker n).symm_apply_apply x
+
 section PowTorsion
 
 /-- Restriction of scalars along `f`, as a functor to the abelian category of finitely generated
@@ -126,6 +135,15 @@ theorem finiteModulesKGroupPowTorsionEquiv_apply (n : ℕ)
     f.finiteModulesKGroupPowTorsionEquiv hs n x =
       SmallKGroup.map (f.isConflationExact_lift_finiteModulesRestrictScalars hs) n x :=
   (rfl)
+
+/-- The inverse of the isomorphism of dévissage with supports undoes the map induced by restriction
+of scalars. -/
+@[simp]
+theorem finiteModulesKGroupPowTorsionEquiv_symm_map (n : ℕ)
+    (x : (finiteModulesExactStructure S).SmallKGroup.{u} n) :
+    (f.finiteModulesKGroupPowTorsionEquiv hs n).symm
+      (SmallKGroup.map (f.isConflationExact_lift_finiteModulesRestrictScalars hs) n x) = x :=
+  (f.finiteModulesKGroupPowTorsionEquiv hs n).symm_apply_apply x
 
 end PowTorsion
 
