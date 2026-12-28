@@ -11,8 +11,10 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.JInvariant
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Specialization
 public import TauCeti.Topology.Algebra.ValuativeRel.Norm
--- Proof-only: the unit-`c₄` minimality criterion and Tate's test for split multiplicative
+-- Proof-only: transport of split multiplicative reduction between two presentations of the same
+-- valuation ring, the unit-`c₄` minimality criterion and Tate's test for split multiplicative
 -- reduction on an equation whose reduction is singular at the origin.
+import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial.Transport
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateAlgorithm.Basic
 -- Proof-only: the nonintegrality of `j` under multiplicative reduction, the classification of
@@ -67,6 +69,8 @@ discriminant, so the twist is unramified.
 * `TauCeti.hasSplitMultiplicativeReduction_tateCurveAt_valuation_integer`: `E_q` has split
   multiplicative reduction over the valuation ring `𝒪[K]` of a valuative relation defining the
   norm topology with archimedean value group, for instance that of a nonarchimedean local field.
+* `TauCeti.existsUnique_smul_eq_tateCurveAt_valuation_integer`: over that ring too, a curve with
+  split multiplicative reduction is isomorphic over `K` to `E_q` for exactly one `q`.
 
 ## References
 
@@ -214,14 +218,30 @@ instance hasSplitMultiplicativeReduction_tateCurveAt_valuation_integer (q : Kˣ)
   let : NontriviallyNormedField K := .ofNormNeOne ⟨q, q.ne_zero, hq.ne⟩
   have hint := valued_integer_eq_integer (K := K)
   have : IsDiscreteValuationRing (Valued.integer K) := hint ▸ inferInstance
-  -- both valuation rings carry the inclusion into `K` as algebra structure, and the remaining
-  -- instance arguments of the reduction predicate are propositions
-  have key : ∀ {S T : Subring K}, S = T → ∀ [IsDiscreteValuationRing S] [IsDiscreteValuationRing T]
-      [IsFractionRing S K] [IsFractionRing T K], HasSplitMultiplicativeReduction S
-        (tateCurveAt q hq) → HasSplitMultiplicativeReduction T (tateCurveAt q hq) := by
-    rintro S T rfl _ _ _ _
-    exact id
-  exact key hint (hasSplitMultiplicativeReduction_tateCurveAt q hq)
+  exact (hasSplitMultiplicativeReduction_map_ringEquiv_iff (RingEquiv.subringCongr hint)
+    (σ := .refl K) (fun _ ↦ rfl) _).mpr (hasSplitMultiplicativeReduction_tateCurveAt q hq)
+
+open scoped _root_.NormedField in
+/-- **A curve with split multiplicative reduction over the valuation ring of a valuative relation
+is a Tate curve**, when that relation defines the norm topology with archimedean value group, as
+for a nonarchimedean local field. This is `TauCeti.existsUnique_smul_eq_tateCurveAt` over the
+valuation ring of the norm, which is the same ring (`TauCeti.valued_integer_eq_integer`). -/
+theorem existsUnique_smul_eq_tateCurveAt_valuation_integer (E : WeierstrassCurve K) [E.IsElliptic]
+    [hE : E.HasSplitMultiplicativeReduction (valuation K).integer] :
+    ∃! q : {q : Kˣ // ‖(q : K)‖ < 1},
+      ∃ C : VariableChange K, C • E = tateCurveAt q.val q.property := by
+  -- the norm is nontrivial, since the maximal ideal of the valuation ring is nonzero
+  obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (IsDiscreteValuationRing.not_a_field (valuation K).integer)
+  have hx₁ : ‖(x : K)‖ < 1 := valuation_lt_one_iff_norm_lt_one.mp
+    (Valuation.Integer.not_isUnit_iff_valuation_lt_one.mp ((IsLocalRing.mem_maximalIdeal x).mp hx))
+  let : NontriviallyNormedField K := .ofNormNeOne ⟨x, by simpa using hx₀, hx₁.ne⟩
+  have hint := valued_integer_eq_integer (K := K)
+  have : IsDiscreteValuationRing (Valued.integer K) := hint ▸ inferInstance
+  have : E.HasSplitMultiplicativeReduction (Valued.integer K) :=
+    (hasSplitMultiplicativeReduction_map_ringEquiv_iff (RingEquiv.subringCongr hint.symm)
+      (σ := .refl K) (fun _ ↦ rfl) E).mpr hE
+  exact existsUnique_smul_eq_tateCurveAt E
 
 end TauCeti
 

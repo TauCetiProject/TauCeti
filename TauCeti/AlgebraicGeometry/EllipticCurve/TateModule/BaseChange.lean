@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Galois
-import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Basic
+import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 
 /-!
 # Base change of the Tate module of an elliptic curve
@@ -18,22 +19,22 @@ instance `L` is a completion of a number field `F` and `f` is an embedding of al
 Applying `f` to coordinates maps the points of `W` over `K` to the points of `W⁄L` over `Ω`
 (`WeierstrassCurve.pointBaseChange`), and hence `T_ℓ W` to `T_ℓ (W⁄L)`.
 
-If `K` and `Ω` are separably closed, `ℓ` is invertible in `F` and `W` is an elliptic curve, this
-is an isomorphism: it is injective, and the groups of `ℓ ^ n`-torsion points over `K` and over `Ω`
-both have `(ℓ ^ n) ^ 2` elements. It intertwines `g ∈ Gal(K/F)` with `σ ∈ Gal(Ω/L)` as soon as
-`f ∘ g = σ ∘ f`, so the restriction of the `ℓ`-adic representation of `W` to a decomposition group
-is the `ℓ`-adic representation of `W⁄L`.
+If `K` is separably closed, `ℓ` is invertible in `F` and `W` is an elliptic curve, this is an
+isomorphism, for every field `Ω`: the `ℓ ^ n`-torsion points of `W` over `Ω` all come from `K`
+(`WeierstrassCurve.torsionMapAlong_bijective`). It intertwines
+`g ∈ Gal(K/F)` with `σ ∈ Gal(Ω/L)` as soon as `f ∘ g = σ ∘ f`, so the restriction of the `ℓ`-adic
+representation of `W` to a decomposition group is the `ℓ`-adic representation of `W⁄L`.
 
 ## Main definitions
 
 * `WeierstrassCurve.tateModuleBaseChange`: the map `T_ℓ W → T_ℓ (W⁄L)` given by `f`.
 * `WeierstrassCurve.tateModuleBaseChangeEquiv`: this map as an isomorphism, for an elliptic curve
-  over separably closed `K` and `Ω` with `ℓ` invertible.
+  over a separably closed field `K` with `ℓ` invertible.
 
 ## Main results
 
 * `WeierstrassCurve.tateModuleBaseChange_bijective`: the Tate module does not change under
-  extension of the separably closed field.
+  extension of a separably closed field.
 * `WeierstrassCurve.tateModuleBaseChange_tateModuleGaloisRepresentation`: the base-change map is
   Galois-equivariant.
 
@@ -88,32 +89,33 @@ theorem tateModuleBaseChange_tateModuleGaloisRepresentation {g : K ≃ₐ[F] K} 
       coe_proj_tateModuleGaloisRepresentation, coe_proj_tateModuleBaseChange,
       W.pointBaseChange_map L h]
 
-variable [W.IsElliptic] [IsSepClosed K] [IsSepClosed Ω] {ℓ}
+variable [W.IsElliptic] [IsSepClosed K] {ℓ}
 
-/-- **Torsion points do not change under extension of the separably closed field**: for `ℓ`
-invertible in `F`, an embedding `f : K → Ω` of separably closed fields is a bijection on the
-`ℓ ^ n`-torsion points of an elliptic curve. -/
+omit [Fact ℓ.Prime] in
+/-- **Torsion points do not change under extension of a separably closed field**: for `ℓ`
+invertible in `F` and `K` separably closed, an embedding `f : K → Ω` into any field is a bijection
+on the `ℓ ^ n`-torsion points of an elliptic curve. -/
 theorem levelMap_pointBaseChange_bijective (hℓ : (ℓ : F) ≠ 0) (n : ℕ) :
     Function.Bijective (TateModule.levelMap (p := ℓ) (W.pointBaseChange L f) n) := by
-  have hinj : Function.Injective (TateModule.levelMap (p := ℓ) (W.pointBaseChange L f) n) :=
-    fun x y hxy ↦ Subtype.ext <| W.pointBaseChange_injective L f <| by
-      simpa only [TateModule.levelMap_apply] using congrArg Subtype.val hxy
-  have hK : (ℓ : K) ≠ 0 := by
-    simpa only [map_natCast] using (map_ne_zero (algebraMap F K)).mpr hℓ
-  have hΩ : (ℓ : Ω) ≠ 0 := by
-    simpa only [map_natCast] using (map_ne_zero (algebraMap F Ω)).mpr hℓ
-  -- The count of `E[ℓ ^ n]` is stated with the classical decidable equality.
-  have hcardK : Nat.card (TateModuleLevel ℓ (W⁄K).toAffine.Point n) = (ℓ ^ n) ^ 2 := by
-    convert (W⁄K).natCard_tateModuleLevel hK n
-  have hcardΩ : Nat.card (TateModuleLevel ℓ ((W⁄L)⁄Ω).toAffine.Point n) = (ℓ ^ n) ^ 2 := by
-    convert ((W⁄L)⁄Ω).natCard_tateModuleLevel hΩ n
-  have : Finite (TateModuleLevel ℓ ((W⁄L)⁄Ω).toAffine.Point n) :=
-    Nat.finite_of_card_ne_zero <| hcardΩ ▸
-      pow_ne_zero 2 (pow_ne_zero n (Fact.out : ℓ.Prime).ne_zero)
-  exact hinj.bijective_of_nat_card_le (hcardΩ.trans hcardK.symm).le
+  refine ⟨fun x y hxy ↦ Subtype.ext <| W.pointBaseChange_injective L f <| by
+    simpa only [TateModule.levelMap_apply] using congrArg Subtype.val hxy, fun y ↦ ?_⟩
+  have hK : (((ℓ ^ n : ℕ) : ℤ) : K) ≠ 0 := by
+    simpa using pow_ne_zero n ((map_ne_zero (algebraMap F K)).mpr hℓ)
+  -- Read `y` on `(W⁄K).map f`, the target of `torsionMapAlong`, and lift it along that map.
+  have hW : (W⁄K).map (f : K →+* Ω) = (W⁄L)⁄Ω :=
+    (W.map_baseChange f).trans (W.baseChange_baseChange (A := L) Ω).symm
+  let c := AddEquiv.cast (M := fun V : WeierstrassCurve Ω ↦ V.toAffine.Point) hW
+  obtain ⟨x, hx⟩ := ((W⁄K).torsionMapAlong_bijective (f : K →+* Ω) hK).2
+    ((AddEquiv.torsionByCongr c _).symm y)
+  have hx' := (W⁄K).coe_torsionMapAlong_apply (f : K →+* Ω) _ x
+  rw [hx, AddEquiv.torsionByCongr_symm_apply_coe] at hx'
+  refine ⟨x, Subtype.ext ?_⟩
+  rw [TateModule.levelMap_apply, pointBaseChange_apply, Affine.Point.map_eq_cast_mapAlong,
+    AddEquiv.cast_apply, cast_cast]
+  exact (c.symm_apply_eq.mp hx').symm
 
-/-- **The Tate module does not change under extension of the separably closed field**: for `ℓ`
-invertible in `F` and `K`, `Ω` separably closed, the base-change map `T_ℓ W → T_ℓ (W⁄L)` of an
+/-- **The Tate module does not change under extension of a separably closed field**: for `ℓ`
+invertible in `F` and `K` separably closed, the base-change map `T_ℓ W → T_ℓ (W⁄L)` of an
 elliptic curve is bijective. -/
 theorem tateModuleBaseChange_bijective (hℓ : (ℓ : F) ≠ 0) :
     Function.Bijective (W.tateModuleBaseChange L f ℓ) := by
@@ -123,8 +125,8 @@ theorem tateModuleBaseChange_bijective (hℓ : (ℓ : F) ≠ 0) :
     fun n ↦ (hlevel n).2 (TateModule.proj n y)
   exact ⟨x, by rw [tateModuleBaseChange, TateModule.mapLinearMap_apply, hx]⟩
 
-/-- For `ℓ` invertible in `F`, an `F`-embedding `f : K → Ω` of separably closed fields identifies
-the Tate module of an elliptic curve `W` over `K` with that of `W⁄L` over `Ω`. -/
+/-- For `ℓ` invertible in `F`, an `F`-embedding `f : K → Ω` of a separably closed field `K`
+identifies the Tate module of an elliptic curve `W` over `K` with that of `W⁄L` over `Ω`. -/
 def tateModuleBaseChangeEquiv (hℓ : (ℓ : F) ≠ 0) :
     TateModule ℓ (W⁄K).toAffine.Point ≃ₗ[ℤ_[ℓ]] TateModule ℓ ((W⁄L)⁄Ω).toAffine.Point :=
   .ofBijective (W.tateModuleBaseChange L f ℓ) (W.tateModuleBaseChange_bijective L f hℓ)

@@ -43,6 +43,8 @@ characteristic is the absolute ramification index of `K`.
 
 * `TauCeti.natCast_ne_zero_of_coprime_ringChar`: a natural number prime to the residue
   characteristic is nonzero in `K`.
+* `TauCeti.natCast_ne_zero_of_algebra_of_coprime_ringChar`: it is also nonzero in every
+  commutative semiring `F` over which `K` is an algebra.
 * `TauCeti.natCast_ne_zero_of_residueField_natCast_ne_zero`: a natural number nonzero in the
   residue field is nonzero in every nontrivial `K`-algebra.
 * `TauCeti.valuation_natCast_eq_one_of_residueField_natCast_ne_zero`: such a natural number has
@@ -94,6 +96,13 @@ theorem natCast_ne_zero_of_coprime_ringChar {n : ℕ} (hn : n.Coprime (ringChar 
     (n : K) ≠ 0 :=
   natCast_ne_zero_of_isUnit <| IsLocalRing.isUnit_natCast_iff_not_dvd.2 fun h ↦
     CharP.ringChar_ne_one (hn.symm.eq_one_of_dvd h)
+
+/-- A natural number prime to the residue characteristic of `K` is nonzero in every commutative
+semiring `F` over which `K` is an algebra, such as a number field with completion `K`. -/
+theorem natCast_ne_zero_of_algebra_of_coprime_ringChar (F : Type*) [CommSemiring F] [Algebra F K]
+    {n : ℕ} (hn : n.Coprime (ringChar 𝓀[K])) : (n : F) ≠ 0 :=
+  ne_zero_of_map (f := algebraMap F K) <| by
+    simpa only [map_natCast] using natCast_ne_zero_of_coprime_ringChar hn
 
 /-- A natural number that is nonzero in the residue field is nonzero in every nontrivial algebra
 over the field, such as an algebraic closure: a prime different from the residue characteristic

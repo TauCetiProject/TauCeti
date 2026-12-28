@@ -137,9 +137,6 @@ theorem finrank_eigenspace_baseChange_tateModuleMap [IsSepClosed K] [Field L] [A
       (QuadraticMap.polar (fun h : Hom W.toAffine W.toAffine ↦ (h.degree : ℤ)) f 1 : ℤ))
     (hmul : μ * ν = f.degree) (hne : μ ≠ ν) :
     finrank L (End.eigenspace ((f.tateModuleMap ℓ).baseChange L) μ) = 1 := by
-  -- The rank of the Tate module is stated with classical decidable equality on `K`.
-  obtain rfl : ‹DecidableEq K› = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
-  classical
   have := W.free_tateModule hℓ
   have := W.finite_tateModule hℓ
   have h2V : finrank L (TensorProduct ℤ_[ℓ] L (TateModule ℓ W.toAffine.Point)) = 2 := by

@@ -30,10 +30,10 @@ numbers.
   `WeierstrassCurve.hasMultiplicativeReduction_map_ringEquiv_iff` and
   `WeierstrassCurve.hasAdditiveReduction_map_ringEquiv_iff`: so do good, multiplicative and
   additive reduction.
+* `WeierstrassCurve.reduction_map_ringEquiv`: so does the reduction.
 * `WeierstrassCurve.hasMultiplicativeReduction_minimal_congr`: two presentations of the same
   valuation ring, such as `ℤ_[p]` and `𝒪[ℚ_[p]]`, give the same notion of multiplicative reduction
   for an elliptic curve.
-* `WeierstrassCurve.reduction_map_ringEquiv`: so does the reduction.
 
 ## References
 

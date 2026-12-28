@@ -24,6 +24,8 @@ Over a separably closed field in which the prime `ℓ` is invertible, the level 
 ## Main results
 
 * `WeierstrassCurve.natCard_tateModuleLevel`: `E[ℓ ^ n]` has `(ℓ ^ n) ^ 2` elements.
+* `WeierstrassCurve.proj_tateModule_surjective`: every point of `E[ℓ ^ n]` is the component of a
+  point of `T_ℓ E`.
 * `WeierstrassCurve.nonempty_linearEquiv_tateModule`: `T_ℓ E ≃ ℤ_ℓ²`.
 * `WeierstrassCurve.free_tateModule`, `WeierstrassCurve.finite_tateModule`,
   `WeierstrassCurve.finrank_tateModule`: `T_ℓ E` is free and finitely generated of rank `2`.
@@ -56,42 +58,46 @@ section IsSepClosed
 
 variable [IsSepClosed K] {ℓ : ℕ}
 
-open scoped Classical in
 /-- Over a separably closed field in which `ℓ` is invertible, the `ℓ ^ n`-torsion of an elliptic
 curve has `(ℓ ^ n) ^ 2` elements. -/
-theorem natCard_tateModuleLevel (hℓ : (ℓ : K) ≠ 0) (n : ℕ) :
+theorem natCard_tateModuleLevel [DecidableEq K] (hℓ : (ℓ : K) ≠ 0) (n : ℕ) :
     Nat.card (TateModuleLevel ℓ W.toAffine.Point n) = (ℓ ^ n) ^ 2 := by
   have h := W.natCard_torsionBy (n := ((ℓ ^ n : ℕ) : ℤ)) (by simpa using pow_ne_zero n hℓ)
-  rwa [Int.natAbs_natCast] at h
+  rw [Int.natAbs_natCast] at h
+  -- The count of the torsion is stated with the classical decidable equality on `K`.
+  convert h
 
 variable [Fact ℓ.Prime]
 
-open scoped Classical in
+/-- Over a separably closed field in which the prime `ℓ` is invertible, every point of `E[ℓ ^ n]`
+is the `n`-th component of a point of the Tate module `T_ℓ E`. -/
+theorem proj_tateModule_surjective [DecidableEq K] (hℓ : (ℓ : K) ≠ 0) (n : ℕ) :
+    Function.Surjective (TateModule.proj (p := ℓ) (A := W.toAffine.Point) n) :=
+  TateModule.proj_surjective (TateModule.tateModuleTransition_surjective_of_natCard
+    (Fact.out : ℓ.Prime).ne_zero (W.natCard_tateModuleLevel hℓ)) n
+
 /-- **The Tate module `T_ℓ E` is free of rank `2` over `ℤ_ℓ`**, over a separably closed field in
 which the prime `ℓ` is invertible. The isomorphism is noncanonical, so the result asserts its
 existence. -/
-theorem nonempty_linearEquiv_tateModule (hℓ : (ℓ : K) ≠ 0) :
+theorem nonempty_linearEquiv_tateModule [DecidableEq K] (hℓ : (ℓ : K) ≠ 0) :
     Nonempty (TateModule ℓ W.toAffine.Point ≃ₗ[ℤ_[ℓ]] (Fin 2 → ℤ_[ℓ])) :=
   TateModule.nonempty_linearEquiv_of_natCard (W.natCard_tateModuleLevel hℓ)
 
-open scoped Classical in
 /-- The Tate module `T_ℓ E` is a free `ℤ_ℓ`-module, over a separably closed field in which the
 prime `ℓ` is invertible. -/
-theorem free_tateModule (hℓ : (ℓ : K) ≠ 0) :
+theorem free_tateModule [DecidableEq K] (hℓ : (ℓ : K) ≠ 0) :
     Module.Free ℤ_[ℓ] (TateModule ℓ W.toAffine.Point) :=
   TateModule.free_of_natCard (W.natCard_tateModuleLevel hℓ)
 
-open scoped Classical in
 /-- The Tate module `T_ℓ E` is a finitely generated `ℤ_ℓ`-module, over a separably closed field in
 which the prime `ℓ` is invertible. -/
-theorem finite_tateModule (hℓ : (ℓ : K) ≠ 0) :
+theorem finite_tateModule [DecidableEq K] (hℓ : (ℓ : K) ≠ 0) :
     Module.Finite ℤ_[ℓ] (TateModule ℓ W.toAffine.Point) :=
   TateModule.finite_of_natCard (W.natCard_tateModuleLevel hℓ)
 
-open scoped Classical in
 /-- The Tate module `T_ℓ E` has rank `2` over `ℤ_ℓ`, over a separably closed field in which the
 prime `ℓ` is invertible. -/
-theorem finrank_tateModule (hℓ : (ℓ : K) ≠ 0) :
+theorem finrank_tateModule [DecidableEq K] (hℓ : (ℓ : K) ≠ 0) :
     Module.finrank ℤ_[ℓ] (TateModule ℓ W.toAffine.Point) = 2 :=
   TateModule.finrank_eq_of_natCard (W.natCard_tateModuleLevel hℓ)
 

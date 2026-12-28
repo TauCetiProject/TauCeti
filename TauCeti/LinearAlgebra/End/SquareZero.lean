@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
+import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # Finite-order endomorphisms with square-zero displacement
@@ -25,11 +26,25 @@ normal directions into that tangent space.
 
 On a two-dimensional space, a square-zero endomorphism `f` has a basis `v, u` with `f u = 0` and
 `f v` a multiple of `u` (`Module.End.exists_linearIndependent_of_mul_self_eq_zero`).
+
+Over any ring, square-zero displacement is invariant under an intertwining linear equivalence
+(`Module.End.sub_one_sq_eq_zero_congr_iff`).
 -/
 
 public section
 
 namespace Module.End
+
+-- Not a simp lemma: the target endomorphism is not determined by the left-hand side.
+/-- Intertwining linear equivalences preserve square-zero displacement: if `e` intertwines `u` with
+`v`, then `(u - 1) ^ 2 = 0` if and only if `(v - 1) ^ 2 = 0`. -/
+theorem sub_one_sq_eq_zero_congr_iff {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] {u : End R M} {v : End R N} (e : M ≃ₗ[R] N)
+    (h : e.toLinearMap ∘ₗ u = v ∘ₗ e.toLinearMap) : (u - 1) ^ 2 = 0 ↔ (v - 1) ^ 2 = 0 := by
+  simp only [pow_two, mul_eq_comp]
+  refine (e.comp_self_eq_zero_iff_of_comp_eq ?_).symm
+  rw [LinearMap.comp_sub, LinearMap.sub_comp, h, one_eq_id, one_eq_id, LinearMap.comp_id,
+    LinearMap.id_comp]
 
 variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
 
