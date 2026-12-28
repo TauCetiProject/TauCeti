@@ -342,11 +342,11 @@ private theorem exists_lt_forall_lt_hamiltonianAction (y : ℝ → V) :
     ∃ c, ω.hamiltonianAction H y < c ∧ ∀ z : ℝ → V, Periodic z 1 →
       (∀ t, HasDerivAt z (ω.hamiltonianVectorField (H t) (z t)) t) → (∀ t, z t ∈ K) →
       ω.hamiltonianAction H y < ω.hamiltonianAction H z → c < ω.hamiltonianAction H z := by
-  have hfin := (ω.finite_setOf_periodic_hasDerivAt_of_isNondegenerateFixedPt hL hK hnd).image
-    (ω.hamiltonianAction H)
+  have hfin := (ω.finite_periodicOrbitsIn hL hK hnd).image (ω.hamiltonianAction H)
   obtain ⟨c, hyc, hc⟩ := (Set.finite_singleton (ω.hamiltonianAction H y)).exists_between'
     (hfin.inter_of_left (Ioi _)) (by rintro _ rfl b hb; exact hb.2)
-  exact ⟨c, hyc _ rfl, fun z hzper hz hzK h ↦ hc _ ⟨⟨z, ⟨hzper, hz, hzK⟩, rfl⟩, h⟩⟩
+  exact ⟨c, hyc _ rfl, fun z hzper hz hzK h ↦
+    hc _ ⟨⟨z, mem_periodicOrbitsIn.2 ⟨hzper, hz, hzK⟩, rfl⟩, h⟩⟩
 
 omit hnd hL in
 /-- **Heights of a given action.** If the half-cylinders `u_n` with end `x` have actions near `A` in
@@ -530,10 +530,8 @@ theorem reflTransGen_isActionIncreasingConnection_of_tendsto {u : ℕ → ℝ ×
     (p := fun n s ↦ u n (s, 0)) (α := fun n s ↦ ω.hamiltonianAction H (fun t ↦ u n (s, t))) huv
     hAuv (.of_forall fun n ↦ (hu n).monotoneOn_hamiltonianAction (hH.of_le (by simp)) hJt) hvy hAvy
   clear huv hAuv hvy hAvy
-  have hfin := (ω.finite_setOf_periodic_hasDerivAt_of_isNondegenerateFixedPt hL hK hnd).image
-    (ω.hamiltonianAction H)
-  set Λ := ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-    (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K}
+  have hfin := (ω.finite_periodicOrbitsIn hL hK hnd).image (ω.hamiltonianAction H)
+  set Λ := ω.hamiltonianAction H '' ω.periodicOrbitsIn H K
   -- Induct on the number of orbit actions in `(A_H(y), A_H(x)]`.
   induction hm : (Λ ∩ Ioc (ω.hamiltonianAction H y) (ω.hamiltonianAction H x)).ncard
     using Nat.strong_induction_on generalizing u y τ with
@@ -563,8 +561,8 @@ theorem reflTransGen_isActionIncreasingConnection_of_tendsto {u : ℕ → ℝ ×
       hw.right_periodic hy₁ (hw.right_mem hK.isClosed) _ hτ' huy₁ hAy₁ rfl)
     rw [← hm]
     refine Set.ncard_lt_ncard (ssubset_iff_exists.2 ⟨inter_subset_inter_right _
-      (Ioc_subset_Ioc_left hyy₁.le), _, ⟨⟨y₁, ⟨hw.right_periodic, hy₁, hw.right_mem hK.isClosed⟩,
-        rfl⟩, hyy₁, hy₁x⟩, fun h ↦ h.2.1.false⟩) (hfin.inter_of_left _)
+      (Ioc_subset_Ioc_left hyy₁.le), _, ⟨⟨y₁, mem_periodicOrbitsIn.2 ⟨hw.right_periodic, hy₁,
+        hw.right_mem hK.isClosed⟩, rfl⟩, hyy₁, hy₁x⟩, fun h ↦ h.2.1.false⟩) (hfin.inter_of_left _)
 
 end Chain
 

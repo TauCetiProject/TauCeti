@@ -13,6 +13,7 @@ public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Probability.Process.Stopping
 import TauCeti.Algebra.Notation.Indicator
 import Mathlib.Topology.Metrizable.Urysohn
+import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Process.StoppedValue
@@ -34,6 +35,12 @@ therefore gives the adapted representative. Any almost-sure path property, such 
 continuity, transfers along this simultaneous-time equality. This does not by itself
 assert that the new representative satisfies the original local property: stopping a
 merely adapted replacement at a general stopping time requires additional measurability.
+
+In particular the value of such a process at time `t` is almost everywhere equal to a function which
+is strongly measurable for the past of `t` (`ProbabilityTheory.Locally.aestronglyMeasurable`), and
+the running supremum of the norm is almost everywhere measurable if almost every path is
+right-continuous and the time axis is second-countable
+(`ProbabilityTheory.Locally.aemeasurable_iSup_le_eNorm`).
 
 For any pre-localizing sequence or native local property, the stopped stages converge almost
 surely at each fixed time to the original process
@@ -297,6 +304,45 @@ theorem Locally.exists_stronglyAdapted_ae_eq [TopologicalSpace E]
       tendsto_const_nhds.congr' heq.symm
     have hex : ∃ c, Tendsto (fun n ↦ Z n t ω) atTop (𝓝 c) := ⟨_, hlim⟩
     simp only [Y, ite_eq_left hex, hlim.limUnder_eq]
+
+/-- If a process locally has a property implying strong adaptation, its value at time `t` is almost
+everywhere equal to an `ℱ t`-strongly measurable function, although the process need not be adapted.
+For a local martingale, take `hp := fun _ h ↦ h.stronglyAdapted`. The state space need not be
+complete. -/
+theorem Locally.aestronglyMeasurable [TopologicalSpace E] [PseudoMetrizableSpace E]
+    {p : (ι → Ω → E) → Prop} (hX : Locally p ℱ X P) (hp : ∀ Y, p Y → StronglyAdapted ℱ Y) (t : ι) :
+    AEStronglyMeasurable[ℱ t] (X t) P := by
+  -- the stopped stages converge on the event `C` that `t` is eventually before the localizing times
+  let C := {ω | ∀ᶠ n in atTop, (t : WithTop ι) < hX.localSeq n ω}
+  have hC : MeasurableSet[ℱ t] C := by
+    have hCl : C = liminf (fun n ↦ {ω | (t : WithTop ι) < hX.localSeq n ω}) atTop := by
+      ext ω
+      simp only [C, mem_liminf_iff_eventually_mem, Set.mem_ofPred_eq]
+    let : MeasurableSpace Ω := ℱ t
+    exact hCl ▸ MeasurableSet.measurableSet_liminf fun n ↦
+      (hX.isLocalizingSequence_localSeq.isStoppingTime n).measurableSet_gt t
+  refine ⟨C.indicator (X t), stronglyMeasurable_of_tendsto atTop
+    (fun n ↦ (hp _ (hX.stopIndicator_localSeq n) t).indicator hC)
+    (tendsto_pi_nhds.2 fun ω ↦ ?_), ?_⟩
+  · by_cases hω : ω ∈ C
+    · simp only [Set.indicator_of_mem hω]
+      exact tendsto_const_nhds.congr' (hω.mono fun n hn ↦ (stopIndicator_apply_of_lt hn).symm)
+    · simp only [Set.indicator_of_notMem hω, tendsto_const_nhds]
+  · filter_upwards [hX.isLocalizingSequence_localSeq.tendsto_top] with ω hω
+    exact (Set.indicator_of_mem (s := C)
+      (hω.eventually (Ioi_mem_nhds (WithTop.coe_lt_top t))) (X t)).symm
+
+/-- The running supremum `⨆ t ≤ T, ‖X t ω‖ₑ` of a process which locally has a property implying
+strong adaptation, and whose paths are almost surely right-continuous before `T`, is almost
+everywhere measurable, for a second-countable time axis. For a local martingale, take
+`hp := fun _ h ↦ h.stronglyAdapted`. -/
+protected theorem Locally.aemeasurable_iSup_le_eNorm [SecondCountableTopology ι]
+    [TopologicalSpace E] [PseudoMetrizableSpace E] [ContinuousENorm E] {p : (ι → Ω → E) → Prop}
+    (hX : Locally p ℱ X P) (hp : ∀ Y, p Y → StronglyAdapted ℱ Y) {T : ι}
+    (hc : ∀ᵐ ω ∂P, ∀ t < T, ContinuousWithinAt (X · ω) (Set.Ioi t) t) :
+    AEMeasurable (fun ω ↦ ⨆ t ≤ T, ‖X t ω‖ₑ) P :=
+  MeasureTheory.aemeasurable_iSup_le_eNorm
+    (fun t _ ↦ ((hX.aestronglyMeasurable hp t).mono (ℱ.le t)).eNorm) hc
 
 end ProbabilityTheory
 

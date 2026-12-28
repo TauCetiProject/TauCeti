@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.EReal.Operations
 public import Mathlib.Topology.EMetricSpace.Weak
 
 /-!
@@ -24,6 +25,7 @@ distances between points of persistence diagrams are built.
   arguments one of which is infinite.
 * `EReal.lt_coe_add_of_edist_lt`, `EReal.coe_sub_lt_of_edist_lt`: a point within `ε` of a point
   below (above) a real `s` lies strictly below `s + ε` (above `s - ε`).
+* `EReal.edist_sub_coe_le`: subtracting `δ ≥ 0` moves an extended real by at most `δ`.
 -/
 
 public section
@@ -102,7 +104,14 @@ theorem coe_sub_lt_of_edist_lt {a b : EReal} {s : ℝ} {ε : ℝ≥0} (h : edist
   by_contra hb
   push Not at hb
   have := lt_coe_add_of_edist_lt (edist_comm a b ▸ h) hb
-  rw [sub_add_cancel] at this
+  rw [_root_.sub_add_cancel] at this
   exact this.not_ge ha
+
+/-- Subtracting `δ ≥ 0` moves an extended real by at most `δ`; it fixes `⊥` and `⊤`. -/
+theorem edist_sub_coe_le (e : EReal) (δ : ℝ≥0) : edist (e - ((δ : ℝ) : EReal)) e ≤ δ := by
+  induction e using EReal.rec with
+  | bot => simp [EReal.bot_sub]
+  | top => simp
+  | coe e => simp [← EReal.coe_sub, ENNReal.ofReal_coe_nnreal]
 
 end EReal
