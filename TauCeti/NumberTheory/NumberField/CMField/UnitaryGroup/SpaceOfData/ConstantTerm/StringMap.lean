@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom.Degree
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.StringMap
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.Unimodular
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ConstantTerm.Rational
@@ -18,8 +19,9 @@ import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.StringM
 Let `S` and `T` be hermitian spaces with adelic frames over a CM field `E`, and `ω_{a,b}` the Weil
 representation of the pair `G(S) × G(T)` on the space of data of `Hom(S, T)`. For gradings `Y` of
 `S` and `Y'` of `T`, the entry `(i, j)` of a map `S → T` has the degree `grade'(i) - grade(j)`, and
-the form of `Hom(S, T)` pairs only opposite degrees, so constant terms along the maps of positive
-degree are defined (`TauCeti.FramedHermitianSpace.constantTerm`).
+the form of `Hom(S, T)` pairs only opposite degrees
+(`TauCeti.FramedHermitianSpace.gram_hom_eq_zero_of_grade_add_ne_zero`), so constant terms along the
+maps of positive degree are defined (`TauCeti.FramedHermitianSpace.constantTerm`).
 
 This file proves the laws of these constant terms that the unfolding of Bessel periods uses, and
 defines the function that one step of the unfolding leaves. It rests on the phase law of
@@ -51,11 +53,9 @@ terms of `ω_{a,b}(g₀ g, h₀ h) f` and `ω_{a,b}(g, h) f` at `w` differ by `�
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.gram_hom_eq_zero_of_grade_add_ne_zero`: the form of `Hom(S, T)`
-  pairs only opposite degrees.
 * `TauCeti.FramedHermitianSpace.constantTerm_stringMap_pairWeilRep_mul_mul`: rational invariance at
   the string map.
-* `TauCeti.FramedHermitianSpace.constantTerm_stringMap_pairWeilRep_mul_besselUnipotent`: an
+* `TauCeti.FramedHermitianSpace.constantTerm_stringMap_pairWeilRep_besselUnipotent_mul`: an
   element `u` of the Bessel group of `Y'` raising the grade by at least `2` multiplies the constant
   term at the string map by `ψ'_U(u)`.
 * `TauCeti.FramedHermitianSpace.IsBesselEquivariant.mul_constantTerm_pairWeilRep_mul`: the law of
@@ -89,31 +89,6 @@ open scoped NumberField.AdeleRing
 namespace TauCeti.FramedHermitianSpace
 
 open WeilData
-
-/-! ### The form of the space of maps between graded spaces -/
-
-section Gram
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n n' : Type*} [Fintype n]
-  [DecidableEq n] [Fintype n'] [DecidableEq n'] {s : n → ℤˣ} {s' : n' → ℤˣ}
-  (S : FramedHermitianSpace E s) (T : FramedHermitianSpace E s') {X : Type*} [DecidableEq X]
-  {k : ℕ} {N c : E} (Y : S.gram.Grading X k N c)
-
-/-- **The form of `Hom(S, T)` pairs only opposite degrees.** Let `Y` grade `S` and let `d` be a
-degree on the coordinates of `T` such that `J_T i i' = 0` unless `d(i) + d(i') = 0`, as the grade
-of a grading of `T` is (`Matrix.Grading.gram_apply_eq_zero_of_grade_add_ne_zero`). With the degree
-`d(i) - grade(j)` on the entry `(i, j)` of a map `S → T`, the form of `Hom(S, T)` vanishes at two
-entries whose degrees do not add up to `0`. -/
-theorem gram_hom_eq_zero_of_grade_add_ne_zero {d : n' → ℤ}
-    (hd : ∀ i i', d i + d i' ≠ 0 → T.gram i i' = 0) {r r' : n' × n}
-    (h : d r.1 - Y.grade r.2 + (d r'.1 - Y.grade r'.2) ≠ 0) :
-    (S.hom T).gram r r' = 0 := by
-  rw [gram_hom, kroneckerMap_apply, transpose_apply]
-  by_cases h' : d r.1 + d r'.1 = 0
-  · rw [Y.inv_gram_apply_eq_zero_of_grade_add_ne_zero (by omega), mul_zero]
-  · rw [hd _ _ h', zero_mul]
-
-end Gram
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n' : Type*} [Fintype n]
   [DecidableEq n] [Fintype n'] [DecidableEq n'] {s : n → ℤˣ} {s' : n' → ℤˣ}
@@ -188,24 +163,6 @@ section StringMap
 variable {X X' : Type*} [DecidableEq X] [DecidableEq X'] {m : ℕ} {N c : E}
   (Y : S.gram.Grading X (m + 1) N c) (Y' : T.gram.Grading X' m N c)
 
-/-- The string map `T₀` lowers the grade by exactly one, so an `M` with `M - 1` raising the grade
-by at least `2` fixes the entries of `T₀` of degree `≤ 0`. -/
-private theorem mul_map_stringMap_apply {R : Type*} [CommRing R] [Algebra E R]
-    {M : Matrix n' n' R} (hM : RaisesDegree Y'.grade 2 (M - 1)) {i : n'} {j : n}
-    (hij : Y'.grade i - Y.grade j ≤ 0) :
-    (M * (Y.stringMap Y').map (algebraMap E R)) i j = algebraMap E R (Y.stringMap Y' i j) := by
-  have hT (l : n') (hl : Y'.grade l ≠ Y.grade j - 1) : Y.stringMap Y' l j = 0 := by
-    rw [Matrix.Grading.stringMap_def, submatrix_apply]
-    exact stringMap_apply_eq_zero_of_ne N c (by simpa [Matrix.Grading.grade_def] using hl)
-  have hsub : ((M - 1) * (Y.stringMap Y').map (algebraMap E R) : Matrix n' n R) i j = 0 := by
-    rw [Matrix.mul_apply]
-    refine Finset.sum_eq_zero fun l _ ↦ ?_
-    by_cases hl : Y'.grade l = Y.grade j - 1
-    · rw [hM.apply_eq_zero (by omega), zero_mul]
-    · rw [map_apply, hT l hl, map_zero, mul_zero]
-  rw [Matrix.sub_mul, Matrix.one_mul, Matrix.sub_apply, sub_eq_zero] at hsub
-  rw [hsub, map_apply]
-
 /-- An isometry `h₀` of `T` whose rational coordinates differ from `1` by matrices raising the
 grade by at least `2` fixes the entries of degree `≤ 0` of the string map. -/
 private theorem frameCoords_onHom_one_smul_stringMap {h₀ : adelicUnitaryGroup E s'}
@@ -217,8 +174,10 @@ private theorem frameCoords_onHom_one_smul_stringMap {h₀ : adelicUnitaryGroup 
       (S.hom T).frameCoords ((S.hom T).rationalVectors (vec (Y.stringMap Y')ᵀ)) r := by
   rw [frameCoords_onHom_smul_rationalVectors, frameCoords_rationalVectors, inv_one, map_one,
     Prod.fst_one, Prod.snd_one, Matrix.mul_one, Matrix.mul_one,
-    mul_map_stringMap_apply S T Y Y' hh₁ hr, mul_map_stringMap_apply S T Y Y' hh₂ hr]
-  rfl
+    Y.mul_map_stringMap_apply_of_raisesDegree Y' _ hh₁ (sub_nonpos.1 hr),
+    Y.mul_map_stringMap_apply_of_raisesDegree Y' _ hh₂ (sub_nonpos.1 hr)]
+  exact Prod.ext (by simp [vec, AdeleRing.algebraMap_fst_def])
+    (by simp [vec, AdeleRing.algebraMap_snd_def])
 
 variable [Fintype X] [Fintype X']
   [MeasurableSpace
@@ -285,7 +244,7 @@ self-adjoint. For an element `u` of the Bessel group of `Y'` raising the grade b
 constant term at the string map `T₀` of `ω_{a,b}(g, u h) f` is `ψ'_U(u)` times that of
 `ω_{a,b}(g, h) f`, for the unipotent character `ψ'_U` of `Y'` and the character `ψ(½ j ·)` of the
 Weil representation. -/
-theorem constantTerm_stringMap_pairWeilRep_mul_besselUnipotent (hN : N ≠ 0) (hN' : star N = N)
+theorem constantTerm_stringMap_pairWeilRep_besselUnipotent_mul (hN : N ≠ 0) (hN' : star N = N)
     (hc : star c = c) {u : adelicUnitaryGroup E s'}
     (hu : u ∈ T.besselUnipotentFiltration Y' 2) (g : adelicUnitaryGroup E s)
     (h : adelicUnitaryGroup E s') (f : W.spaceOfData (pairSigns s' s)) :
@@ -321,8 +280,8 @@ theorem constantTerm_stringMap_pairWeilRep_mul_besselUnipotent (hN : N ≠ 0) (h
   -- The phase is `β(T₀, u⁻¹ T₀) = β(u T₀, T₀) = ψ'_U(u)`.
   rw [← adelicHeisenbergDatum_stringMap_eq_besselUnipotentChar_target S T (W.j / 2)
       W.half_j_mem_skewAdjoint Y Y' hN hN' hc u,
-    ← adelicHeisenbergDatum_smul_smul _ _ (adelicUnitaryGroup.onHom E s s' (1, u)), smul_smul,
-    ← map_mul, inv_one, Prod.mk_mul_mk, mul_one, mul_inv_cancel, Prod.mk_one_one, map_one, one_smul]
+    ← adelicHeisenbergDatum_smul_smul _ _ (adelicUnitaryGroup.onHom E s s' (1, u)),
+    ← Prod.inv_mk, map_inv, smul_inv_smul]
 
 end StringMap
 
@@ -422,7 +381,7 @@ theorem unfoldStep_besselUnipotent_mul [Fintype X'] [ν.IsAddRightInvariant] (hN
       T.besselUnipotentChar Y' ((adeleAddChar E).mulShift (algebraMap E 𝔸[E] (W.j / 2))) u *
         S.unfoldStep T W a b h₄ h₇ hθ Y Y' ν μ φ f h := by
   simp only [unfoldStep_eq_integral,
-    constantTerm_stringMap_pairWeilRep_mul_besselUnipotent W a b h₄ h₇ hθ Y Y' ν hN hN' hc hu,
+    constantTerm_stringMap_pairWeilRep_besselUnipotent_mul W a b h₄ h₇ hθ Y Y' ν hN hN' hc hu,
     mul_left_comm (φ _), integral_const_mul]
 
 variable {S T W a b h₄ h₇ hθ Y Y' ν} in

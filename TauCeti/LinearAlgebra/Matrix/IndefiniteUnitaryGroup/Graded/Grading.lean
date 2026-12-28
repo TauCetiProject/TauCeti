@@ -53,6 +53,7 @@ those of `TauCeti.gradedStringGram m N`.
   `Matrix.Grading.inv_gram_apply_eq_zero_of_grade_add_ne_zero`: `J` and `J⁻¹` pair only opposite
   grades.
 * `Matrix.Grading.raisesDegree_shift`: the shift raises the grade by at least `-2`.
+* `Matrix.Grading.stringMap_apply_eq_zero_of_ne`: the string map lowers the grade by exactly one.
 * `Matrix.Grading.trace_gradedShift_mul_submatrix`: the trace of the shift times a matrix, computed
   in the coordinates of the grading.
 * `Matrix.Grading.formAdjoint_stringMap_mul_stringMap`,
@@ -328,6 +329,13 @@ theorem stringMap_def : Y.stringMap Y' =
     (Y.stringMap Y').submatrix Y'.indexEquiv.symm Y.indexEquiv.symm =
       TauCeti.stringMap X X' m N c := by
   simp [stringMap_def]
+
+/-- The string map lowers the grade by exactly one: its entry `(i, j)` vanishes unless the grade of
+`i` is one less than that of `j`. -/
+theorem stringMap_apply_eq_zero_of_ne {i : ι'} {j : ι} (h : Y'.grade i ≠ Y.grade j - 1) :
+    Y.stringMap Y' i j = 0 := by
+  rw [stringMap_def, submatrix_apply]
+  exact TauCeti.stringMap_apply_eq_zero_of_ne N c (by simpa [grade_def] using h)
 
 /-- The string map of the images of two gradings is the image of the string map. -/
 @[simp] theorem stringMap_map {S : Type*} [Ring S] (f : R →+* S) :

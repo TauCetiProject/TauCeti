@@ -221,8 +221,7 @@ theorem constantTerm_pairWeilRep_mul_mul_eq_adelicHeisenbergDatum_mul {g₀ : ad
   -- Move `w` to `v = h₀⁻¹ w g₀` by the unipotent law, and back at the cost of a phase.
   set v := adelicUnitaryGroup.onHom E s s' (g₀⁻¹, h₀⁻¹) • w
   have hv : adelicUnitaryGroup.onHom E s s' (g₀, h₀) • v = w := by
-    rw [smul_smul, ← map_mul, Prod.mk_mul_mk, mul_inv_cancel, mul_inv_cancel, Prod.mk_one_one,
-      map_one, one_smul]
+    simp only [v, ← Prod.inv_mk, map_inv, smul_inv_smul]
   have hlaw := S.constantTerm_pairWeilRep_mul_mul_of_raisesDegree T W a b h₄ h₇ hdeg hθ ν hg₁ hg₂
     hh₁ hh₂ g h v f
   rw [hv] at hlaw

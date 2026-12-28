@@ -33,6 +33,10 @@ assumption on `N`.
 * `TauCeti.mul_stringMap_mul_sub_stringMap_apply_eq_zero`: `δ T g - T` has degree at least `0`.
 * `Matrix.Grading.mul_stringMap_mul_sub_stringMap_apply_eq_zero`: the same for the string map of
   two gradings and isometries whose images in the gradings lie in the Bessel groups.
+* `Matrix.Grading.mul_map_stringMap_apply_of_raisesDegree`: a matrix that differs from the identity
+  by one raising the grade by at least `2`, as the elements of the Bessel group of the target in
+  the second step of its unipotent filtration do, fixes the entries of degree at most `0` of the
+  string map.
 
 ## References
 
@@ -163,5 +167,25 @@ theorem _root_.Matrix.Grading.mul_stringMap_mul_sub_stringMap_apply_eq_zero {ι 
     Matrix.sub_apply, submatrix_apply, submatrix_apply, ← Matrix.sub_apply]
   exact TauCeti.mul_stringMap_mul_sub_stringMap_apply_eq_zero c hγ hδ
     (by simpa [Matrix.Grading.grade_def] using hij)
+
+omit [Fintype X] [Fintype X'] in
+/-- **The string map up to matrices raising the grade by two.** Let `Y` and `Y'` grade `J` and `J'`
+with strings of lengths `s + 1` and `s` and the same constants, and let `T` be the image of the
+string map under a ring homomorphism `f`. The string map lowers the grade by exactly one, so a
+matrix `M` with `M - 1` raising the grade of `Y'` by at least `2` fixes the entries of `T` of degree
+at most `0`: `(M T) i j = T i j` whenever the grade of `i` is at most that of `j`. -/
+theorem _root_.Matrix.Grading.mul_map_stringMap_apply_of_raisesDegree {A B : Type*} [Ring A]
+    [Ring B] {ι ι' : Type*} [Fintype ι'] [DecidableEq ι'] {J : Matrix ι ι A} {J' : Matrix ι' ι' A}
+    {N c : A} (Y : J.Grading X (s + 1) N c) (Y' : J'.Grading X' s N c) (f : A →+* B)
+    {M : Matrix ι' ι' B} (hM : RaisesDegree Y'.grade 2 (M - 1)) {i : ι'} {j : ι}
+    (hij : Y'.grade i ≤ Y.grade j) :
+    (M * (Y.stringMap Y').map f) i j = f (Y.stringMap Y' i j) := by
+  have hsub : ((M - 1) * (Y.stringMap Y').map f : Matrix ι' ι B) i j = 0 := by
+    rw [Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun l _ ↦ ?_
+    by_cases hl : Y'.grade l = Y.grade j - 1
+    · rw [hM.apply_eq_zero (by omega), zero_mul]
+    · rw [map_apply, Y.stringMap_apply_eq_zero_of_ne Y' hl, map_zero, mul_zero]
+  rwa [Matrix.sub_mul, Matrix.one_mul, Matrix.sub_apply, sub_eq_zero, map_apply] at hsub
 
 end TauCeti
