@@ -56,6 +56,13 @@ instance (m : ℕ) : LieAlgebra.IsKilling k
       (Bialgebra.CounitAlgebra k (coordinateHopfAlgebra k m) k)) :=
   LieEquiv.isKilling (tangentLieEquivSp (R := k) (B := k) m).symm
 
+/-- The Lie algebra of `Sp₂ₘ`, in its cotangent-dual model, has nondegenerate Killing form in
+characteristic zero. -/
+instance (m : ℕ) : LieAlgebra.IsKilling k
+    (Module.Dual k (Bialgebra.CotangentSpace k (coordinateHopfAlgebra k m))) :=
+  LieEquiv.isKilling
+    (Derivation.cotangentDualLieEquiv (R := k) (H := coordinateHopfAlgebra k m)).symm
+
 /-- **`Sp₂ₘ` is linearly reductive in characteristic zero.** Every finite-dimensional comodule
 over its coordinate Hopf algebra is completely reducible. -/
 theorem linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra (m : ℕ) :

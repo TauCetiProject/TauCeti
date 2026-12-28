@@ -32,6 +32,9 @@ closure of `f v`. The divisors `g_v^* E_{f v}` satisfy
 
 * `Chow.pullbackCartierFamily`: the family `v ↦ g_v^* E_{f v}`, and
   `Chow.toLineBundleClass_pullbackCartierFamily`: its line bundles;
+* `Chow.pullbackCartierFamily_eq_pullback`: its value at `v` is the pullback of `E_{f v}` along any
+  dominant morphism compatible with the inclusions of the closures, and
+  `Chow.pullbackCartierFamily_comp`: it is functorial;
 * `Chow.map_height_cartierIntersection_pullbackCartierFamily`: the projection formula for cycles;
 * `Chow.properPushforward_cyclesC1`: the projection formula for `c₁`.
 
@@ -80,6 +83,35 @@ theorem toLineBundleClass_pullbackCartierFamily {a : LineBundleClass Y} {v : X}
         (LineBundleClass.pullback f a) := by
   rw [pullbackCartierFamily, Scheme.CartierDivisor.toLineBundleClass_pullback, h,
     LineBundleClass.pullback_comp, LineBundleClass.pullback_comp, Scheme.Hom.closureMap_subschemeι]
+
+/-- The value of the pulled-back family at `v` is the pullback of `E y` along any dominant morphism
+`ψ` from the closure of `v` to the closure of a point `y` that is compatible with the
+inclusions of the closures and `f`; such a `ψ` forces `y = f v`. -/
+theorem pullbackCartierFamily_eq_pullback {v : X} {y : Y}
+    (ψ : (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme ⟶
+      (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).subscheme) [IsDominant ψ]
+    (hψ : ψ ≫ (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).subschemeι =
+      (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι ≫ f) :
+    pullbackCartierFamily f E v = (E y).pullback ψ
+      (Scheme.CartierDivisor.isLocalEquationAt_one_of_isDominant _ _) := by
+  -- `ψ` maps the generic point of the closure of `v` to that of the closure of `y`.
+  obtain rfl : f v = y := by
+    rw [← subschemeι_genericPoint_vanishingIdeal_closure_singleton v, ← Scheme.Hom.comp_apply,
+      ← hψ, Scheme.Hom.comp_apply, ψ.genericPoint_eq_of_isDominant,
+      subschemeι_genericPoint_vanishingIdeal_closure_singleton]
+  obtain rfl : f.closureMap v = ψ :=
+    (cancel_mono _).mp (by rw [hψ, Scheme.Hom.closureMap_subschemeι])
+  exact pullbackCartierFamily_apply f E v
+
+/-- Pulling back families of Cartier divisors is functorial: `g^* (f^* E) = (g ≫ f)^* E`. -/
+theorem pullbackCartierFamily_comp {Z : Scheme.{u}} (g : Z ⟶ X) :
+    pullbackCartierFamily g (pullbackCartierFamily f E) = pullbackCartierFamily (g ≫ f) E := by
+  funext z
+  rw [pullbackCartierFamily_apply, pullbackCartierFamily_apply,
+    Scheme.CartierDivisor.pullback_comp _ _ _
+      (Scheme.CartierDivisor.isLocalEquationAt_one_of_isDominant _ _),
+    pullbackCartierFamily_eq_pullback (g ≫ f) E
+      (g.closureMap z ≫ f.closureMap (g z)) (by simp)]
 
 variable [IsLocallyNoetherian X] [IsLocallyNoetherian Y] (κ : Type u) [Field κ]
   [X.Over (Spec (.of κ))] [Y.Over (Spec (.of κ))]

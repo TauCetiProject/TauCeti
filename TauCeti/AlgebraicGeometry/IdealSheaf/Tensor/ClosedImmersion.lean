@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Annihilator
-public import TauCeti.AlgebraicGeometry.Modules.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.Modules.Pushforward.ClosedEmbedding
 import TauCeti.Algebra.Homology.Ext.Map.ExactRightAdjoint
 import TauCeti.Algebra.Homology.Ext.Realization
 import TauCeti.AlgebraicGeometry.Modules.Pullback.ClosedImmersion

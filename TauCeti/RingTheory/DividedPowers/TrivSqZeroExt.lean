@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.TrivSqZeroExt.Ideal
 public import Mathlib.RingTheory.DividedPowers.RatAlgebra
 public import TauCeti.RingTheory.DividedPowers.Compatibility
+public import TauCeti.RingTheory.DividedPowers.Derivation
 public import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 import TauCeti.Algebra.TrivSqZeroExt.Basic
 import TauCeti.RingTheory.DividedPowers.Basic
@@ -305,10 +306,14 @@ theorem isDPMorphism_liftTrivSqZeroExt_iff {A₀ : Type*} [CommSemiring A₀] [A
     IsDPMorphism hI (hI.trivSqZeroExt M)
         (θ.liftTrivSqZeroExt (AlgHom.id A₀ A) (fun _ _ ↦ by rw [AlgHom.id_apply])
           (fun _ _ ↦ by rw [AlgHom.id_apply, op_smul_eq_smul]) : A →+* TrivSqZeroExt A M) ↔
-      ∀ n, ∀ x ∈ I, θ (hI.dpow (n + 1) x) = hI.dpow n x • θ x := by
-  rw [isDPMorphism_trivSqZeroExt_iff hI fun a ↦ Derivation.liftTrivSqZeroExt_fst ..]
-  refine forall_congr' fun n ↦ forall₂_congr fun x _ ↦ ?_
-  rw [RingHom.coe_coe, Derivation.liftTrivSqZeroExt_snd, Derivation.liftTrivSqZeroExt_snd]
+      hI.IsDPDerivation θ := by
+  rw [isDPMorphism_trivSqZeroExt_iff hI fun a ↦ Derivation.liftTrivSqZeroExt_fst ..,
+    isDPDerivation_def]
+  constructor
+  · intro h x hx n
+    simpa only [RingHom.coe_coe, Derivation.liftTrivSqZeroExt_snd] using h n x hx
+  · intro h n x hx
+    simpa only [RingHom.coe_coe, Derivation.liftTrivSqZeroExt_snd] using h hx n
 
 section Compatible
 
