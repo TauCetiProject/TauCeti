@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
+import TauCeti.Analysis.Inequalities.HomogeneousKernel.Basic
 import TauCeti.Analysis.Normed.Interpolation.Exponent
-import TauCeti.MeasureTheory.Integral.SchurTest
 
 /-!
 # Bilinear real interpolation
@@ -54,9 +54,9 @@ for `s ∈ [2 ^ j, 2 ^ (j + 1))` and `r ∈ [2 ^ k, 2 ^ (k + 1))`. Integrating a
 with the kernel `κ(s, r) = s ^ θ₀ r ^ θ₁ min s⁻¹ r⁻¹ ^ (θ₀ + θ₁)`. It depends only on `s / r`
 and has integral `θ₀⁻¹ + θ₁⁻¹` in each variable
 (`TauCeti.lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_right` and `_left`), so Schur's test
-and Hölder's inequality (`AEMeasurable.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm`)
-bound
-the double integral by `(θ₀⁻¹ + θ₁⁻¹) ‖f‖_{L^p(ds / s)} ‖g‖_{L^q(dr / r)}`, which are the two
+and Hölder's inequality
+(`TauCeti.lintegral_lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_le`) bound the double
+integral by `(θ₀⁻¹ + θ₁⁻¹) ‖f‖_{L^p(ds / s)} ‖g‖_{L^q(dr / r)}`, which are the two
 `K`-method norms.
 
 ## References
@@ -389,37 +389,6 @@ private theorem lintegral_le_mul_kernel_of_mem_Ico (hM₀ : 0 < M₀) (hM₁ : 0
     ENNReal.ofReal_ofNat]
   ring
 
-/-- **Schur's test for the dyadic kernel.** The kernel `s ^ θ₀ r ^ θ₁ min(s⁻¹, r⁻¹) ^ (θ₀ + θ₁)` has
-integral `θ₀⁻¹ + θ₁⁻¹` in each variable, so it pairs `L^p(dt / t)` with `L^{p'}(dt / t)`. -/
-private theorem lintegral_lintegral_mul_kernel_mul_le {θ₀ θ₁ : ℝ} (hθ₀ : 0 < θ₀) (hθ₁ : 0 < θ₁)
-    {p p' : ℝ≥0∞} [p.HolderConjugate p'] {f g : ℝ → ℝ≥0∞} (hf : Measurable f) (hg : Measurable g)
-    (c : ℝ≥0∞) :
-    ∫⁻ s, ∫⁻ r, c * (f s * (ENNReal.ofReal (s ^ θ₀ * r ^ θ₁ * min s⁻¹ r⁻¹ ^ (θ₀ + θ₁)) * g r))
-        ∂multHaar ∂multHaar ≤
-      c * (ENNReal.ofReal (θ₀⁻¹ + θ₁⁻¹) * eLpNorm f p multHaar * eLpNorm g p' multHaar) := by
-  set κ : ℝ → ℝ → ℝ≥0∞ := fun s r => ENNReal.ofReal (s ^ θ₀ * r ^ θ₁ * min s⁻¹ r⁻¹ ^ (θ₀ + θ₁))
-  have hκ : Measurable (Function.uncurry κ) := by
-    simp only [κ, Function.uncurry_def]
-    fun_prop
-  have hF : Measurable (Function.uncurry fun s r => f s * (κ s r * g r)) :=
-    (hf.comp measurable_fst).mul (hκ.mul (hg.comp measurable_snd))
-  have hmeas : Measurable fun s => ∫⁻ r, f s * (κ s r * g r) ∂multHaar :=
-    hF.lintegral_prod_right'
-  calc ∫⁻ s, ∫⁻ r, c * (f s * (κ s r * g r)) ∂multHaar ∂multHaar
-      = c * ∫⁻ s, ∫⁻ r, f s * (κ s r * g r) ∂multHaar ∂multHaar := by
-        rw [← lintegral_const_mul _ hmeas]
-        exact lintegral_congr fun s => lintegral_const_mul _ (hF.comp measurable_prodMk_left)
-    _ ≤ _ := by
-        gcongr
-        have hrow : ∀ᵐ s ∂multHaar, ∫⁻ r, κ s r ∂multHaar ≤ ENNReal.ofReal (θ₀⁻¹ + θ₁⁻¹) := by
-          filter_upwards [ae_pos_multHaar] with s hs using
-            (lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_right hθ₀ hθ₁ hs).le
-        have hcol : ∀ᵐ r ∂multHaar, ∫⁻ s, κ s r ∂multHaar ≤ ENNReal.ofReal (θ₀⁻¹ + θ₁⁻¹) := by
-          filter_upwards [ae_pos_multHaar] with r hr using
-            (lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_left hθ₀ hθ₁ hr).le
-        exact hκ.aemeasurable.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm
-          (p := p) (q := p') hrow hcol
-
 /-- The case of positive constants of `kMethodENorm_apply_apply_le`. -/
 private theorem kMethodENorm_apply_apply_le_of_pos [T1Space V] [T1Space W]
     (T : A.inter →ₗ[𝕜] B.inter →ₗ[𝕜] C.SumSpace) (hM₀ : 0 < M₀) (hM₁ : 0 < M₁)
@@ -469,7 +438,19 @@ private theorem kMethodENorm_apply_apply_le_of_pos [T1Space V] [T1Space W]
               lintegral_le_mul_kernel_of_mem_Ico hM₀ hM₁ hK (da.norm_interFst_le j)
                 (da.zpow_mul_norm_interSnd_le j) (db.norm_interFst_le k)
                 (db.zpow_mul_norm_interSnd_le k) (hI j ▸ hs) (hI k ▸ hr)
-      _ ≤ _ := lintegral_lintegral_mul_kernel_mul_le hθ₀ hθ₁ hf hg Cst
+      _ ≤ _ := by
+          have hF : Measurable (Function.uncurry fun s r => f s * (κ s r * g r)) := by
+            simp only [κ, Function.uncurry_def]
+            fun_prop
+          have hmeas : Measurable fun s => ∫⁻ r, f s * (κ s r * g r) ∂multHaar :=
+            hF.lintegral_prod_right'
+          have h : ∫⁻ s, ∫⁻ r, Cst * (f s * (κ s r * g r)) ∂multHaar ∂multHaar =
+              Cst * ∫⁻ s, ∫⁻ r, f s * (κ s r * g r) ∂multHaar ∂multHaar := by
+            rw [← lintegral_const_mul _ hmeas]
+            exact lintegral_congr fun s => lintegral_const_mul _ (hF.comp measurable_prodMk_left)
+          rw [h]
+          gcongr
+          exact lintegral_lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_le hθ₀ hθ₁
   -- divide by `(log 2)²` and identify the two `L^p(dt / t)` norms as `K`-method norms
   calc C.kMethodENorm θ 1 (T a b) = L⁻¹ * (L⁻¹ * (L * (L * C.kMethodENorm θ 1 (T a b)))) := by
         rw [← mul_assoc L⁻¹ L, ENNReal.inv_mul_cancel hL ENNReal.ofReal_ne_top, one_mul,
