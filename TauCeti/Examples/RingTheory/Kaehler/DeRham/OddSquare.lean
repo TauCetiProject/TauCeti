@@ -32,6 +32,8 @@ We write `k[x, t]` as `MvPolynomial (Fin 2) k`, with `x = X 0` and `t = X 1`.
 * `TauCeti.Examples.OddSquare.X_zero_mem_weightedHomogeneousSubmodule`,
   `TauCeti.Examples.OddSquare.X_one_mem_weightedHomogeneousSubmodule`: `x` has degree `0` and `t`
   has degree `1` in the grading by `t`-degree.
+* `TauCeti.Examples.OddSquare.X_one_sq_ne_zero`: the degree-one variable has nonzero square
+  over every nontrivial coefficient ring.
 * `TauCeti.Examples.OddSquare.d_d`: the differential `d` has square zero.
 * `TauCeti.Examples.OddSquare.isDGAlgebra`: in characteristic `2`, `k[x, t]` with `d` is a
   differential graded algebra for the grading by `t`-degree.
@@ -73,6 +75,11 @@ theorem X_one_mem_weightedHomogeneousSubmodule :
     (MvPolynomial.X 1 : MvPolynomial (Fin 2) k) ∈
       MvPolynomial.weightedHomogeneousSubmodule k ![(0 : ℤ), 1] 1 :=
   MvPolynomial.isWeightedHomogeneous_X k ![(0 : ℤ), 1] 1
+
+/-- The degree-one variable has nonzero square over every nontrivial coefficient ring. -/
+theorem X_one_sq_ne_zero [Nontrivial k] :
+    (MvPolynomial.X 1 : MvPolynomial (Fin 2) k) ^ 2 ≠ 0 := by
+  simp [MvPolynomial.X_pow_eq_monomial]
 
 /-- In characteristic `2` the differential `d` has square zero. -/
 @[simp]
@@ -144,6 +151,6 @@ theorem not_exists_ringHom_deRham [Nontrivial k] :
     rw [← extDeriv_algebraMap, hd, hB, Polynomial.aeval_X, d_X_zero]
   have h : (MvPolynomial.X 1 : MvPolynomial (Fin 2) k) ^ 2 = 0 := by
     rw [← hX, ← map_pow, pow_two, ExteriorAlgebra.ι_sq_zero, map_zero]
-  simp [MvPolynomial.X_pow_eq_monomial] at h
+  exact X_one_sq_ne_zero k h
 
 end TauCeti.Examples.OddSquare

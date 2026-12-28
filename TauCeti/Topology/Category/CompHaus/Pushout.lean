@@ -42,11 +42,15 @@ correspond to modules over `C(X, A)` and `C(Y, A)` glued along `C(S, A)`.
 * `CompHaus.continuousMapPushoutAlgEquiv i j R A`: the `R`-algebra isomorphism of
   `C(pushout i j, A)` with the fibre product `AlgHom.pullback` of the restrictions
   `C(X, A) → C(S, A)` and `C(Y, A) → C(S, A)`.
+* `CompHaus.pushoutHomeomorph`: a Hausdorff space covered by injective images of `X` and `Y` that
+  meet exactly along `S` is homeomorphic to `pushout i j`.
 * `CompHaus.compRightRingHom A f`: precomposition with `f` as a ring homomorphism, and
   `CompHaus.continuousMapPushoutRingEquiv i j A`: the same identification for the fibre product
   `RingHom.pullback` of rings. For commutative `A`,
   `CompHaus.continuousMapPushoutOpRingEquiv i j A` is the same map onto the opposite of the fibre
   product, whose left modules are the right modules over the fibre product.
+* `CompHaus.pullbackRingEquivOfHomeomorph A e`: the fibre product as the ring of functions on a
+  space homeomorphic to `pushout i j`.
 
 ## Main results
 
@@ -188,6 +192,58 @@ theorem continuousMapPushoutDesc_inl (f : C(X, T)) (g : C(Y, T)) (h : ∀ s, f (
 theorem continuousMapPushoutDesc_inr (f : C(X, T)) (g : C(Y, T)) (h : ∀ s, f (i s) = g (j s))
     (y : Y) : continuousMapPushoutDesc i j f g h (pushout.inr i j y) = g y := by
   simp [continuousMapPushoutDesc, descCompact_inr]
+
+section Homeomorph
+
+variable (f : C(X, T)) (g : C(Y, T)) (h : ∀ s, f (i s) = g (j s))
+  (hf : Function.Injective f) (hg : Function.Injective g)
+  (hfg : ∀ x y, f x = g y → ∃ s, i s = x ∧ j s = y)
+  (hT : ∀ t, (∃ x, f x = t) ∨ ∃ y, g y = t)
+
+include hf hg hfg hT in
+/-- The map glued from two injective maps is bijective if their images cover the target and meet
+only in the images of the points of `S`. -/
+private theorem continuousMapPushoutDesc_bijective :
+    Function.Bijective (continuousMapPushoutDesc i j f g h) := by
+  have hc (s : S) : pushout.inl i j (i s) = pushout.inr i j (j s) :=
+    congr($(pushout.condition (f := i) (g := j)) s)
+  refine ⟨fun m m' hm ↦ ?_, fun t ↦ ?_⟩
+  · obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := pushout_jointly_surjective i j m <;>
+      obtain ⟨x', rfl⟩ | ⟨y', rfl⟩ := pushout_jointly_surjective i j m' <;>
+      simp only [continuousMapPushoutDesc_inl, continuousMapPushoutDesc_inr] at hm
+    · rw [hf hm]
+    · obtain ⟨s, rfl, rfl⟩ := hfg _ _ hm
+      exact hc s
+    · obtain ⟨s, rfl, rfl⟩ := hfg _ _ hm.symm
+      exact (hc s).symm
+    · rw [hg hm]
+  · obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ := hT t
+    exacts [⟨_, continuousMapPushoutDesc_inl i j f g h x⟩,
+      ⟨_, continuousMapPushoutDesc_inr i j f g h y⟩]
+
+/-- **Recognizing a pushout of compact Hausdorff spaces.** Suppose that a Hausdorff space `T` is
+covered by the images of two injective maps `f : X → T` and `g : Y → T` that agree on `S`, and that
+points of `X` and `Y` have the same image in `T` only if they come from the same point of `S`. Then
+gluing `f` and `g` is a homeomorphism of `pushout i j` with `T`. -/
+def pushoutHomeomorph : (pushout i j : CompHaus.{u}) ≃ₜ T :=
+  (continuousMapPushoutDesc i j f g h).continuous.homeoOfEquivCompactToT2
+    (f := .ofBijective _ (continuousMapPushoutDesc_bijective i j f g h hf hg hfg hT))
+
+/-- On `X` the homeomorphism is `f`. -/
+@[simp]
+theorem pushoutHomeomorph_inl (x : X) :
+    pushoutHomeomorph i j f g h hf hg hfg hT (pushout.inl i j x) = f x :=
+  by rw [← Homeomorph.coe_toEquiv, pushoutHomeomorph, Continuous.toEquiv_homeoOfEquivCompactToT2,
+    Equiv.ofBijective_apply, continuousMapPushoutDesc_inl]
+
+/-- On `Y` the homeomorphism is `g`. -/
+@[simp]
+theorem pushoutHomeomorph_inr (y : Y) :
+    pushoutHomeomorph i j f g h hf hg hfg hT (pushout.inr i j y) = g y :=
+  by rw [← Homeomorph.coe_toEquiv, pushoutHomeomorph, Continuous.toEquiv_homeoOfEquivCompactToT2,
+    Equiv.ofBijective_apply, continuousMapPushoutDesc_inr]
+
+end Homeomorph
 
 variable {i j} in
 /-- **Gluing sections over a pushout.** Let `E` be a family of types over the pushout of two maps of
@@ -397,6 +453,38 @@ theorem continuousMapPushoutRingEquiv_symm_apply_inr [T2Space A]
       (p : C(X, A) × C(Y, A)).2 y := by
   obtain ⟨f, rfl⟩ := (continuousMapPushoutRingEquiv i j A).surjective p
   simp
+
+section Homeomorph
+
+variable {M : Type*} [TopologicalSpace M] [T2Space A]
+
+variable {i j} in
+/-- The ring of functions on a space `M` homeomorphic to `pushout i j`, as the fibre product of the
+restrictions `C(X, A) → C(S, A)` and `C(Y, A) → C(S, A)`: a pair of functions that agree on `S`
+glues to a function on `M`. -/
+def pullbackRingEquivOfHomeomorph (e : (pushout i j : CompHaus.{u}) ≃ₜ M) :
+    (compRightRingHom A i).pullback (compRightRingHom A j) ≃+* C(M, A) :=
+  (continuousMapPushoutRingEquiv i j A).symm.trans (e.symm.compRightAlgEquiv ℤ A).toRingEquiv
+
+/-- Read on `pushout i j`, the function on `M` glued from a pair is the function on `pushout i j`
+glued from the pair. -/
+@[simp]
+theorem pullbackRingEquivOfHomeomorph_apply_apply (e : (pushout i j : CompHaus.{u}) ≃ₜ M)
+    (p : (compRightRingHom A i).pullback (compRightRingHom A j)) (m : ↥(pushout i j)) :
+    pullbackRingEquivOfHomeomorph A e p (e m) = (continuousMapPushoutRingEquiv i j A).symm p m := by
+  simp [pullbackRingEquivOfHomeomorph]
+
+/-- The pair attached to a function on `M` consists of its restrictions to `X` and to `Y`. -/
+@[simp]
+theorem coe_pullbackRingEquivOfHomeomorph_symm_apply (e : (pushout i j : CompHaus.{u}) ≃ₜ M)
+    (f : C(M, A)) :
+    ((pullbackRingEquivOfHomeomorph A e).symm f : C(X, A) × C(Y, A)) =
+      (compRightRingHom A (pushout.inl i j) (f.comp e.toContinuousMap),
+        compRightRingHom A (pushout.inr i j) (f.comp e.toContinuousMap)) := by
+  obtain ⟨p, rfl⟩ := (pullbackRingEquivOfHomeomorph A e).surjective f
+  refine Prod.ext ?_ ?_ <;> ext <;> simp
+
+end Homeomorph
 
 /-- A matrix over the fibre product, read as a matrix of functions on the pushout and evaluated at
 the image of `x ∈ X`, is its first component evaluated at `x`. -/

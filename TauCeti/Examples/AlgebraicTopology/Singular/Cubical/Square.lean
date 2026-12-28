@@ -31,15 +31,15 @@ the identity square `y ↦ (y 0, y 1)` (`TauCeti.Examples.squareChain`).
 * Its boundary is the signed sum of its four edges
   (`TauCeti.Examples.boundary_squareChain`),
 
-  `∂(I × I) = [t ↦ (0, t)] - [t ↦ (1, t)] - [t ↦ (t, 0)] + [t ↦ (t, 1)]`,
+  `∂(I × I) = [t ↦ (1, t)] - [t ↦ (0, t)] - [t ↦ (t, 1)] + [t ↦ (t, 0)]`,
 
   which is the cross-product formula `∂(ι × ι) = ∂ι × ι - ι × ∂ι` for the interval `ι`, with
-  `∂ι = [0] - [1]`: the edges `t ↦ (a, t)` and `t ↦ (t, a)` are the cross products of the point `a`
+  `∂ι = [1] - [0]`: the edges `t ↦ (a, t)` and `t ↦ (t, a)` are the cross products of the point `a`
   with the interval and of the interval with the point `a`
   (`TauCeti.Examples.crossProduct_point_intervalCube`,
   `TauCeti.Examples.crossProduct_intervalCube_point`).
 
-The convention `∂c = Σᵢ (-1)ⁱ (c|_{yᵢ = 0} - c|_{yᵢ = 1})` is Massey's, used by Tau Ceti's
+The convention `∂c = Σᵢ (-1)ⁱ (c|_{yᵢ = 1} - c|_{yᵢ = 0})` is Massey's, used by Tau Ceti's
 normalized cubical chains.
 
 ## References
@@ -108,13 +108,13 @@ theorem crossProduct_ofCube_intervalCube :
     squareChain]
 
 /-- **The boundary of the square is the signed sum of its four edges**,
-`[t ↦ (0, t)] - [t ↦ (1, t)] - [t ↦ (t, 0)] + [t ↦ (t, 1)]`. -/
+`[t ↦ (1, t)] - [t ↦ (0, t)] - [t ↦ (t, 1)] + [t ↦ (t, 0)]`. -/
 theorem boundary_squareChain :
     NormalizedCubicalChain.boundary (I × I) ℤ 1 squareChain =
-      NormalizedCubicalChain.ofCube _ ℤ (verticalEdge 0) -
-        NormalizedCubicalChain.ofCube _ ℤ (verticalEdge 1) -
-        NormalizedCubicalChain.ofCube _ ℤ (horizontalEdge 0) +
-        NormalizedCubicalChain.ofCube _ ℤ (horizontalEdge 1) := by
+      NormalizedCubicalChain.ofCube _ ℤ (verticalEdge 1) -
+        NormalizedCubicalChain.ofCube _ ℤ (verticalEdge 0) -
+        NormalizedCubicalChain.ofCube _ ℤ (horizontalEdge 1) +
+        NormalizedCubicalChain.ofCube _ ℤ (horizontalEdge 0) := by
   have h₀ (t : I) : SingularCube.face 0 t squareCube = verticalEdge t := by
     ext y <;> simp
   have h₁ (t : I) : SingularCube.face 1 t squareCube = horizontalEdge t := by

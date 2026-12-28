@@ -26,6 +26,8 @@ the count is almost surely infinite. For `f` integrable against `Λ`, the integr
 * `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_apply`: `∫⁻ ω, N ω B ∂P = Λ B` for
   measurable `B`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.intensity_eq`: `intensity P N = Λ`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_eq_zero_iff`: almost surely no point lies in a
+  null-measurable set if and only if its intensity is `0`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.ae_ae_of_ae`: a property holding `Λ`-almost
   everywhere holds `N ω`-almost everywhere for almost every `ω`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_lintegral`: Campbell's formula
@@ -83,6 +85,13 @@ theorem IsPoissonRandomMeasure.intensity_eq (h : IsPoissonRandomMeasure P N Λ) 
     Measure.intensity P N = Λ :=
   Measure.ext fun _ hB ↦
     (Measure.intensity_apply h.measurable.aemeasurable hB).trans (h.lintegral_apply hB)
+
+/-- A Poisson random measure almost surely has no point in a null-measurable set if and only if the
+set has zero intensity. The set may have infinite intensity. -/
+theorem IsPoissonRandomMeasure.ae_eq_zero_iff (h : IsPoissonRandomMeasure P N Λ) {B : Set X}
+    (hB : NullMeasurableSet B Λ) : (∀ᵐ ω ∂P, N ω B = 0) ↔ Λ B = 0 := by
+  rw [← h.intensity_eq] at hB ⊢
+  exact (h.measurable.aemeasurable.intensity_apply_eq_zero_iff hB).symm
 
 /-- A property holding `Λ`-almost everywhere holds `N ω`-almost everywhere for almost every `ω`.
 -/

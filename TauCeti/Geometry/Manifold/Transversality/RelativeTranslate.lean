@@ -45,6 +45,8 @@ identically to `V = ℝ`, `M` a point, `f = 0` and `β = 1`, every parameter is 
 
 * `TauCeti.addHaar_setOf_not_forall_isTransverseAt_relativeTranslate_eq_zero`: the parameters
   whose relative translate fails to be transverse to `j` somewhere form a Haar-null set.
+* `TauCeti.ae_forall_isTransverseAt_relativeTranslate`: almost every parameter works for a
+  countable family of maps simultaneously.
 * `TauCeti.dense_setOf_forall_isTransverseAt_relativeTranslate`,
   `TauCeti.exists_forall_isTransverseAt_relativeTranslate`: good parameters are dense, and
   arbitrarily small ones fix `f` on the zero set of `β`.
@@ -135,6 +137,23 @@ theorem addHaar_setOf_not_forall_isTransverseAt_relativeTranslate_eq_zero
         (extChartAt J b).left_inv hyb] using hxy)
   rw [relativeTranslate_comp] at h
   exact (surjective_coprod_fderiv_comp_extChartAt_symm_iff hxa hyb).1 h
+
+/-- For a countable family of maps, each satisfying the hypotheses of
+`TauCeti.addHaar_setOf_not_forall_isTransverseAt_relativeTranslate_eq_zero` including the
+Morse–Sard smoothness bound, almost every parameter makes all the relative translates
+simultaneously transverse to `j`. -/
+theorem ae_forall_isTransverseAt_relativeTranslate
+    [LindelofSpace M] [LindelofSpace N] [MeasurableSpace V] [BorelSpace V]
+    {n : ℕ∞ω} [IsManifold I n M] [IsManifold J n N] {ι : Type*} [Countable ι]
+    (μ : Measure V) [IsAddHaarMeasure μ] {f : ι → M → V} {β : M → ℝ} {j : N → V}
+    (hf : ∀ i, ContMDiff I 𝓘(ℝ, V) n (f i)) (hβ : ContMDiff I 𝓘(ℝ) n β)
+    (hj : ContMDiff J 𝓘(ℝ, V) n j) (hnonneg : ∀ x, 0 ≤ β x)
+    (hgood : ∀ i x, β x = 0 → IsTransverseAt I J (f i) j x)
+    (hn : ((finrank ℝ E + finrank ℝ F - finrank ℝ V + 1 : ℕ) : ℕ∞ω) ≤ n) :
+    ∀ᵐ p ∂μ, ∀ i x, IsTransverseAt I J (relativeTranslate (f i) β p) j x :=
+  ae_all_iff.2 fun i ↦ ae_iff.2 <|
+    addHaar_setOf_not_forall_isTransverseAt_relativeTranslate_eq_zero μ (hf i) hβ hj hnonneg
+      (hgood i) hn
 
 /-- Under the hypotheses of
 `TauCeti.addHaar_setOf_not_forall_isTransverseAt_relativeTranslate_eq_zero`, the parameters `p`

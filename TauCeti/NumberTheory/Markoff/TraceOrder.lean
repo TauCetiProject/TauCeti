@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.Basic
-public import TauCeti.NumberTheory.Markoff.Rotation
+public import TauCeti.NumberTheory.Markoff.Rotation.Basic
 
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Data.Fin.Basic
@@ -46,7 +46,7 @@ With the Fricke identity this reads the rotation period in trace coordinates: fo
 `A, B ∈ SL(2, R)` with `tr ⁅A, B⁆ ≠ 2`, the trace triple `(tr A, tr B, tr (A B))` lies on the
 surface of coefficient `1` and level `tr ⁅A, B⁆ + 2`, the rotation about its first coordinate is
 the trace transformation of `(A, B) ↦ (A, A B)` (both facts are in
-`TauCeti.NumberTheory.Markoff.Rotation`), and unless `tr B = tr (A B) = 0` its period is
+`TauCeti.NumberTheory.Markoff.Rotation.Basic`), and unless `tr B = tr (A B) = 0` its period is
 `orderOf A`.
 
 ## Main definitions

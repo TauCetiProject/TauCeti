@@ -136,7 +136,7 @@ private theorem exists_strictMono_forall_mem_exists_isBubbleTree_cappedExchange
   have hS₁ : IsOpen {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 1} :=
     isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const
   have hX (w : ℂ) (α : M) := (contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation
-    hω hH hHs hL w α).mono (prod_mono (inter_subset_right (s := W)) subset_rfl)
+    (n := 2) hω hH hHs hL w α).mono (prod_mono (inter_subset_right (s := W)) subset_rfl)
   -- The data are read on the open set `W ∩ (ℝ × S₁)`, which contains `{c₀} × S₁`.
   obtain ⟨χ, hχ, htree⟩ :=
     hω.exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton_prod_subset
