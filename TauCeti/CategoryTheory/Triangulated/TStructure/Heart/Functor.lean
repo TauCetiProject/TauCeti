@@ -369,6 +369,7 @@ noncomputable def standardRestriction :
     ((L.heartFunctorCompIsoOfRightTExact R t₁ t₂ t₁).symm ≪≫
       (Functor.isoWhiskerLeft t₁.heart.ι
         (Functor.isoWhiskerRight (asIso adj.unit) t₁.homologyZero)).symm ≪≫
+      Functor.isoWhiskerLeft t₁.heart.ι (Functor.leftUnitor t₁.homologyZero) ≪≫
       t₁.heartιCompHomologyZeroIso)
   (asIso (adj.heartFunctor t₁ t₂).unit).symm
 
@@ -401,6 +402,7 @@ noncomputable def costandardRestriction :
     (R.heartFunctorCompIsoOfLeftTExact L t₂ t₁ t₂ ≪≫
       Functor.isoWhiskerLeft t₂.heart.ι
         (Functor.isoWhiskerRight (asIso adj.counit) t₂.homologyZero) ≪≫
+      Functor.isoWhiskerLeft t₂.heart.ι (Functor.leftUnitor t₂.homologyZero) ≪≫
       t₂.heartιCompHomologyZeroIso)
   asIso (adj.heartFunctor t₁ t₂).counit
 
