@@ -38,7 +38,8 @@ classical specialization at `v = 1` at the same time.
 
 * `TauCeti.laurentQuantumInteger r`: the quantum integer `[r]_v` in `ℤ[v, v⁻¹]`.
 * `TauCeti.laurentParameter K`: the image of `v` in a `ℤ[v, v⁻¹]`-algebra field `K`, generic
-  when `ℤ[v, v⁻¹] → K` is injective (`TauCeti.isGenericQuantumParameter_laurentParameter`).
+  when `ℤ[v, v⁻¹] → K` is injective (`TauCeti.isGenericQuantumParameter_laurentParameter`), and
+  then even transcendental over `ℤ` (`TauCeti.transcendental_laurentParameter`).
 
 ## Main results
 
@@ -49,6 +50,8 @@ classical specialization at `v = 1` at the same time.
 * `TauCeti.laurentEval_one_laurentQuantumInteger`: the value at `v = 1` is `r`.
 * `TauCeti.algebraMap_laurentEval_T`: evaluation at `T^d`, mapped to `K`, is evaluation at the
   power `v^d` of the parameter `v` of `K`.
+* `TauCeti.map_algebraMap_laurentPolynomial_int`: a ring endomorphism of `K` which inverts the
+  parameter restricts to `v ↦ v⁻¹` on the image of `ℤ[v, v⁻¹]`.
 * `TauCeti.laurentQuantumInteger_ne_zero`: `[n]_v` is nonzero for `n ≠ 0`.
 * `TauCeti.laurentQuantumInteger_add`: the addition formula `[a + b]_v = v^a [b]_v + v^(-b) [a]_v`.
 * `TauCeti.laurentQuantumInteger_sub`: `[a - b]_v = [a]_v [b + 1]_v - [a + 1]_v [b]_v`.
@@ -83,6 +86,10 @@ namespace TauCeti
 `[n]_v = v^(n-1) + v^(n-3) + ⋯ + v^(1-n)` for `n ≥ 0`, and `[-n]_v = -[n]_v`. -/
 noncomputable def laurentQuantumInteger (r : ℤ) : ℤ[T;T⁻¹] :=
   Polynomial.eval₂ C (T 1 + T (-1)) (S ℤ (r - 1))
+
+/-- The Chebyshev expansion of the Laurent quantum integer, for signed indices. -/
+theorem _root_.Int.laurentQuantumInteger_def (r : ℤ) :
+    laurentQuantumInteger r = Polynomial.eval₂ C (T 1 + T (-1)) (S ℤ (r - 1)) := (rfl)
 
 /-- The symmetric quantum integer is invariant under inversion of the Laurent variable. -/
 @[simp]
@@ -285,6 +292,17 @@ theorem isGenericQuantumParameter_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K
   exact T_sub_T_ne_zero (R := ℤ) (by omega)
     (sub_eq_zero.mpr (FaithfulSMul.algebraMap_injective _ _ h))
 
+/-- When `ℤ[v, v⁻¹] → K` is injective, `v` is transcendental over `ℤ`. -/
+theorem transcendental_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K] :
+    Transcendental ℤ (laurentParameter K) := by
+  have h : (algebraMap ℤ[T;T⁻¹] K).comp Polynomial.toLaurent =
+      (Polynomial.aeval (laurentParameter K)).toRingHom :=
+    Polynomial.ringHom_ext (fun _ => by simp) (by simp)
+  rintro ⟨p, hp0, hp⟩
+  refine hp0 (Polynomial.toLaurent_injective (FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K ?_))
+  rw [map_zero, map_zero, ← hp]
+  exact DFunLike.congr_fun h p
+
 /-- The image `v = laurentParameter K` of the variable, as a unit of `K`. -/
 noncomputable def laurentParameterUnit : Kˣ :=
   Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)
@@ -299,6 +317,15 @@ theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
     algebraMap ℤ[T;T⁻¹] K p = laurentEval (laurentParameterUnit K) p :=
   DFunLike.congr_fun (laurentEval_unique (laurentParameterUnit K)
     (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom (laurentParameter_def K).symm) p
+
+/-- A ring endomorphism of `K` which inverts `v` restricts to `v ↦ v⁻¹` on the image of
+`ℤ[v, v⁻¹]`. -/
+theorem map_algebraMap_laurentPolynomial_int {σ : K →+* K}
+    (hσ : σ (laurentParameter K) = (laurentParameter K)⁻¹) (a : ℤ[T;T⁻¹]) :
+    σ (algebraMap ℤ[T;T⁻¹] K a) = algebraMap ℤ[T;T⁻¹] K (invert a) := by
+  induction a using LaurentPolynomial.induction_on' with
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | C_mul_T n a => simp [hσ]
 
 variable (K) in
 /-- Evaluation at `T^d ∈ ℤ[T;T⁻¹]`, mapped to `K`, is evaluation at the power `v^d` of the

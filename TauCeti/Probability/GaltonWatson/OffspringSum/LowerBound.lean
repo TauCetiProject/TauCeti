@@ -56,11 +56,10 @@ variable {ν : Measure ℕ}
 private theorem eventually_half_le_convolutionPower [IsProbabilityMeasure ν]
     (hcrit : ν.offspringMean = 1) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ n : ℕ in atTop, 1 / 2 ≤ (ν.convolutionPower n).real {s : ℕ | |(s : ℝ) - n| ≤ δ * n} := by
-  have hmean : ∫ k, (k : ℝ) ∂ν = 1 := by
-    rw [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, hcrit, ENNReal.toReal_one]
+  have hmean := integral_natCast_eq_one_of_offspringMean_eq_one hcrit
   have hmeas := TauCeti.tendstoInMeasure_sampleMean_of_iid _ ν _
     ν.isIndependentIdenticallyDistributed_eval_infinitePi (fun k : ℕ ↦ (k : ℝ))
-    (offspringMean_lt_top_iff.1 (by simp [hcrit]))
+    (integrable_natCast_of_offspringMean_eq_one hcrit)
   simp only [hmean, inv_mul_eq_div, tendstoInMeasure_iff_measureReal_dist] at hmeas
   filter_upwards [(hmeas δ hδ).eventually (ge_mem_nhds one_half_pos), eventually_gt_atTop 0]
     with n hn hn0

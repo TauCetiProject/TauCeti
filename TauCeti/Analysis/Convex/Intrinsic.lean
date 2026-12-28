@@ -17,10 +17,11 @@ import TauCeti.Topology.LocallyClosed
 /-!
 # Intrinsic interior points of compact and convex sets
 
-Follow the ray from a point `p` of a compact set `C` through another point `x` of `C`. The last
-point of `C` on this ray lies in the intrinsic frontier of `C`
-(`IsCompact.exists_lineMap_mem_intrinsicFrontier`): beyond it the ray leaves `C`, so it cannot be
-an intrinsic interior point. No convexity is needed.
+Follow the ray from a point `p` of a closed set `C` through another point `x` of `C`. If the part
+of `C` on this ray is bounded, its last point lies in the intrinsic frontier of `C`
+(`IsClosed.exists_lineMap_mem_intrinsicFrontier`): beyond it the ray leaves `C`, so it cannot be
+an intrinsic interior point. In a compact set this applies to every ray
+(`IsCompact.exists_lineMap_mem_intrinsicFrontier`). No convexity is needed.
 
 In a Hausdorff real topological vector space, a convex set with finite-dimensional affine span has
 nonempty intrinsic interior if and only if it is nonempty (`Convex.intrinsicInterior_nonempty`).
@@ -109,25 +110,21 @@ open Set
 section Ray
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-  [ContinuousSMul ℝ E] [T2Space E] {C : Set E} {p x : E}
+  [ContinuousSMul ℝ E] {C : Set E} {p x : E}
 
-/-- On the ray from a point `p` of a compact set `C` through another point `x` of `C`, some point
-at parameter `T ≥ 1` lies in the intrinsic frontier of `C`. -/
-theorem IsCompact.exists_lineMap_mem_intrinsicFrontier (hC : IsCompact C) (hp : p ∈ C)
-    (hx : x ∈ C) (hxp : x ≠ p) :
+/-- On the ray from a point `p` of a closed set `C` through another point `x` of `C`, some point
+at parameter `T ≥ 1` lies in the intrinsic frontier of `C`, provided the parameters of the points
+of `C` on the ray are bounded above. -/
+theorem IsClosed.exists_lineMap_mem_intrinsicFrontier (hC : IsClosed C) (hp : p ∈ C)
+    (hx : x ∈ C) (hb : BddAbove {t : ℝ | AffineMap.lineMap p x t ∈ C}) :
     ∃ T : ℝ, 1 ≤ T ∧ AffineMap.lineMap p x T ∈ intrinsicFrontier ℝ C := by
   -- the last parameter `T` at which the ray `f` is still in `C`
   set f : ℝ → E := ⇑(AffineMap.lineMap (k := ℝ) p x)
-  have hf : Topology.IsClosedEmbedding f := by
-    have : f = (· + p) ∘ fun t : ℝ => t • (x - p) := by
-      ext t
-      simp [f, AffineMap.lineMap_apply]
-    rw [this]
-    exact (Homeomorph.addRight p).isClosedEmbedding.comp
-      (isClosedEmbedding_smul_left (sub_ne_zero.2 hxp))
-  have hf1 : (1 : ℝ) ∈ f ⁻¹' C ∩ Ici 0 := ⟨by simpa [f] using hx, zero_le_one⟩
-  obtain ⟨T, ⟨hTC, hT0⟩, hTmax⟩ :=
-    ((hf.isCompact_preimage hC).inter_right isClosed_Ici).exists_isGreatest ⟨1, hf1⟩
+  have hf : Continuous f := AffineMap.lineMap_continuous
+  have hf1 : (1 : ℝ) ∈ f ⁻¹' C := by simpa [f] using hx
+  have hT := (hC.preimage hf).isGreatest_csSup ⟨1, hf1⟩ hb
+  set T := sSup (f ⁻¹' C)
+  obtain ⟨hTC, hTmax⟩ := hT
   refine ⟨T, hTmax hf1, ?_⟩
   rw [← intrinsicClosure_sdiff_intrinsicInterior]
   refine ⟨subset_intrinsicClosure hTC, fun hTi => ?_⟩
@@ -139,7 +136,7 @@ theorem IsCompact.exists_lineMap_mem_intrinsicFrontier (hC : IsCompact C) (hp : 
   have hgT : g T = z := Subtype.ext ((hg T).trans hzT.symm)
   have hgTi : g T ∈ interior ((↑) ⁻¹' C) := hgT ▸ hz
   have hnhds : g ⁻¹' interior ((↑) ⁻¹' C) ∈ nhds T :=
-    (isOpen_interior.preimage (hf.continuous.subtype_mk _)).mem_nhds hgTi
+    (isOpen_interior.preimage (hf.subtype_mk _)).mem_nhds hgTi
   obtain ⟨u, hTu, hsub⟩ := exists_Ico_subset_of_mem_nhds hnhds ⟨T + 1, by linarith⟩
   have hmid : (T + u) / 2 ∈ Ico T u := ⟨by linarith, by linarith⟩
   have hgmid : g ((T + u) / 2) ∈ ((↑) ⁻¹' C : Set (affineSpan ℝ C)) :=
@@ -147,7 +144,21 @@ theorem IsCompact.exists_lineMap_mem_intrinsicFrontier (hC : IsCompact C) (hp : 
   have hmemC : f ((T + u) / 2) ∈ C := by
     rw [← hg]
     exact mem_preimage.1 hgmid
-  linarith [hTmax ⟨hmemC, mem_Ici.2 (by linarith [mem_Ici.1 hT0])⟩]
+  linarith [hTmax (mem_preimage.2 hmemC)]
+
+/-- On the ray from a point `p` of a compact set `C` through another point `x` of `C`, some point
+at parameter `T ≥ 1` lies in the intrinsic frontier of `C`. -/
+theorem IsCompact.exists_lineMap_mem_intrinsicFrontier [T2Space E] (hC : IsCompact C) (hp : p ∈ C)
+    (hx : x ∈ C) (hxp : x ≠ p) :
+    ∃ T : ℝ, 1 ≤ T ∧ AffineMap.lineMap p x T ∈ intrinsicFrontier ℝ C := by
+  have hf : Topology.IsClosedEmbedding (AffineMap.lineMap (k := ℝ) p x) := by
+    have : ⇑(AffineMap.lineMap (k := ℝ) p x) = (· + p) ∘ fun t : ℝ => t • (x - p) := by
+      ext t
+      simp [AffineMap.lineMap_apply]
+    rw [this]
+    exact (Homeomorph.addRight p).isClosedEmbedding.comp
+      (isClosedEmbedding_smul_left (sub_ne_zero.2 hxp))
+  exact hC.isClosed.exists_lineMap_mem_intrinsicFrontier hp hx (hf.isCompact_preimage hC).bddAbove
 
 end Ray
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.TrivSqZeroExt.Ideal
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.DualNumber
@@ -37,6 +38,7 @@ For an ideal `I` of `R`, the ideal `I ⊕ M` of `TrivSqZeroExt R M` is generated
 
 ## Main results
 
+* `TrivSqZeroExt.exact_inr_fst`: the sequence `M → TrivSqZeroExt R M → R` is exact.
 * `TrivSqZeroExt.snd_mul_of_isCentralScalar`: the `M`-component of a product when the two actions
   of `R` on `M` agree.
 * `TrivSqZeroExt.fstHom_comp_inlAlgHom`: `(fstHom k R M).comp (inlAlgHom k R M) = AlgHom.id k R`.
@@ -52,6 +54,11 @@ For an ideal `I` of `R`, the ideal `I ⊕ M` of `TrivSqZeroExt R M` is generated
 public section
 
 namespace TrivSqZeroExt
+
+/-- The sequence `M → TrivSqZeroExt R M → R` is exact. -/
+theorem exact_inr_fst (R M : Type*) [Zero R] :
+    Function.Exact (inr : M → TrivSqZeroExt R M) fst := fun x ↦
+  ⟨fun h ↦ ⟨x.snd, ext h.symm rfl⟩, by rintro ⟨m, rfl⟩; exact fst_inr R m⟩
 
 section Coordinates
 

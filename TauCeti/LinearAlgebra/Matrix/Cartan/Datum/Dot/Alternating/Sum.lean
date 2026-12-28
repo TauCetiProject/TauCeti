@@ -69,7 +69,7 @@ supported on `λ - Q⁺`, then the dot orbit of every weight in its support cont
 weight. -/
 theorem exists_isDominant_dotAction_of_apply_ne_zero [IsAddTorsionFree S]
     (halt : ∀ i μ, c (D.dotReflection i μ) = -c μ)
-    (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + Finsupp.linearCombination ℕ D.root γ = lam)
+    (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + D.degreeWeight γ = lam)
     {μ : X} (hμ : c μ ≠ 0) : ∃ w, D.IsDominant (D.dotAction w μ) := by
   have horb (w : D.weylGroup) : c (D.dotAction w μ) ≠ 0 :=
     (apply_dotAction_ne_zero_iff halt w μ).mpr hμ
@@ -110,7 +110,7 @@ than `λ` in its support. Then `∑ᶠ_μ c(μ) g(μ) = ∑ᶠ_w (-1)^ℓ(w) c(�
 convention for `finsum`. -/
 theorem finsum_smul_eq_finsum_weylGroup [IsAddTorsionFree S] {M : Type*} [AddCommMonoid M]
     [Module S M] (halt : ∀ i μ, c (D.dotReflection i μ) = -c μ)
-    (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + Finsupp.linearCombination ℕ D.root γ = lam)
+    (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + D.degreeWeight γ = lam)
     (hsep : ∀ μ, c μ ≠ 0 → D.IsDominant μ → μ = lam) (g : X → M) :
     ∑ᶠ μ, c μ • g μ =
       ∑ᶠ w : D.weylGroup, ((-1) ^ D.weylCoxeterSystem.length w * c lam) •

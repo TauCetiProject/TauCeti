@@ -55,9 +55,13 @@ inequality below, in two steps.
   stage, the coefficients `a_i` with the same exponents `l_i` and the same polynomial part
   `(m_i, e_i)` sum to zero.
 * `TauCeti.Yu.eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero`: when the data
-  `(l_i, m_i, e_i)` are distinct, as they are for Yu's rational integer coefficients, every
-  coefficient of the last stage vanishes. This contradicts the nonzero coefficient retained
-  through the induction.
+  `(l_i, m_i, e_i)` are distinct, every coefficient of the last stage vanishes.
+
+In Yu's application several indices share their data, and the coefficients have the form
+`a_i σ(ξ_i)` with rational integers `a_i`. The theorem
+`TauCeti.Yu.eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt` in
+`TauCeti.NumberTheory.Transcendental.Yu.MainInduction` handles this case using the
+`ℚ`-independence of the `ξ_d` in each data class.
 
 ## References
 
@@ -179,9 +183,10 @@ theorem sum_filter_eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero {t
 /-- **The last stage of Yu's main induction: every coefficient vanishes** (Yu 1990, §2.5). Under
 the hypotheses of
 `TauCeti.Yu.sum_filter_eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero`, if moreover
-the data `i ↦ (l_i, m_i, e_i)` are distinct on `t`, then `a_{i₀} = 0`. In Yu's argument the
-class `t` retains a nonzero coefficient through every stage, so this is the final
-contradiction. -/
+the data `i ↦ (l_i, m_i, e_i)` are distinct on `t`, then `a_{i₀} = 0`. In Yu's application
+several indices share their data; the theorem
+`TauCeti.Yu.eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt` handles that case
+using the `ℚ`-independence of the basis factors `ξ_d`. -/
 theorem eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero {t : Finset κ}
     {a : κ → K} {b : Option ι → ℤ} (hb : b none ≠ 0) {l : κ → Option ι → ℤ} {L : ι → ℕ}
     (hl : ∀ i ∈ t, l i none = 0 ∧ ∀ j, 0 ≤ l i (some j) ∧ l i (some j) ≤ L j)

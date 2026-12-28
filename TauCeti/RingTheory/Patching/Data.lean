@@ -66,8 +66,8 @@ This is the two-module presentation of a glueing datum `(M₁, M₂, M₁₂, ψ
 
 * K. S. Kedlaya, R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
   Definition 1.3.7 and Lemmas 1.3.8–1.3.9 ([arXiv:1301.0792](https://arxiv.org/abs/1301.0792)).
-* [The Stacks Project, Section 15.92](https://stacks.math.columbia.edu/tag/0BNI), the category
-  of glueing data before Theorem 15.92.16.
+* [The Stacks Project, Tag 0BNI](https://stacks.math.columbia.edu/tag/0BNI), the category
+  of glueing data in the statement of Tag 0BP2.
 -/
 
 public section

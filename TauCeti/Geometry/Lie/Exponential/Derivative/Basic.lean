@@ -27,6 +27,8 @@ calculation supplies reusable chain rules for functions along translated exponen
   tangent-space exponential has derivative the identity at zero.
 * `TauCeti.hasFDerivAt_extChartAt_mulInvariantExp_zero_complex`: on complex charts, the derivative
   is the complex identity.
+* `TauCeti.hasMFDerivAt_mulInvariantExp_zero_complex`: the same derivative, as a map of tangent
+  spaces.
 * `hasFDerivAt_extChartAt_lieExp_zero`: the identity-chart derivative of the derivation-based
   exponential is the canonical linear isometry to the model space.
 * `hasFDerivAt_extChartAt_mulInvariantExp_smul_mul_mulInvariantExp_smul_zero`: two exponential
@@ -293,6 +295,22 @@ theorem hasFDerivAt_extChartAt_mulInvariantExp_zero_complex [NormedSpace ℂ E]
   exact hasFDerivAt_of_restrictScalars ℝ
     (hasFDerivAt_extChartAt_mulInvariantExp_zero (I := 𝓘(ℝ, E)))
     (ContinuousLinearMap.ext fun _ ↦ rfl)
+
+/-- **The derivative of the exponential at `0` is the identity**, as a map of tangent spaces of a
+real Lie group charted by a complex space `E`, taken over `ℂ`. -/
+theorem hasMFDerivAt_mulInvariantExp_zero_complex {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedSpace ℂ E] [IsScalarTower ℝ ℂ E] [FiniteDimensional ℝ E]
+    {G : Type*} [TopologicalSpace G] [Group G] [ChartedSpace E G] [LieGroup 𝓘(ℝ, E) ∞ G]
+    [T2Space G] :
+    HasMFDerivAt 𝓘(ℂ, E) 𝓘(ℂ, E) (fun v : E ↦ mulInvariantExp (I := 𝓘(ℝ, E)) (G := G)
+      (v : GroupLieAlgebra 𝓘(ℝ, E) G)) 0 (ContinuousLinearMap.id ℂ E) := by
+  have h1 : mulInvariantExp (I := 𝓘(ℝ, E)) (G := G) ((0 : E) : GroupLieAlgebra 𝓘(ℝ, E) G) = 1 :=
+    mulInvariantExp_zero
+  refine ⟨(contMDiffAt_mulInvariantExp_modelSpace_zero (I := 𝓘(ℝ, E)) (G := G)).continuousAt, ?_⟩
+  simp only [writtenInExtChartAt, h1, extChartAt_model_space_eq_id, modelWithCornersSelf_coe,
+    Set.range_id, hasFDerivWithinAt_univ, PartialEquiv.refl_symm, PartialEquiv.refl_coe,
+    Function.comp_id, id_eq]
+  exact hasFDerivAt_extChartAt_mulInvariantExp_zero_complex
 
 end TauCeti
 

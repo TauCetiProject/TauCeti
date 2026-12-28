@@ -97,16 +97,9 @@ theorem topologicalKrullDim_closure_inter_sdiff_lt (hVc : IsCompact V) (hV : IsO
     (hZ : IsClosed Z) (hZne : Z.Nonempty) (hZd : topologicalKrullDim Z ≠ ⊤) :
     topologicalKrullDim ↥(closure (V ∩ Z) \ V) < topologicalKrullDim Z := by
   have h := hVc.topologicalKrullDim_closure_inter_sdiff_add_one_le hV hZ
-  -- A nonempty space has Krull dimension at least the codimension of any of its points, so the
-  -- dimension of `Z` is a natural number.
-  obtain ⟨z⟩ := hZne.to_subtype
-  obtain ⟨m, hm⟩ := WithBot.ne_bot_iff_exists.mp
-    (ne_bot_of_le_ne_bot WithBot.coe_ne_bot (TauCeti.coheight_le_topologicalKrullDim z))
-  have hm' : m ≠ ⊤ := by
-    rintro rfl
-    exact hZd hm.symm
-  obtain ⟨n, rfl⟩ := ENat.ne_top_iff_exists.mp hm'
-  rw [← hm] at h ⊢
+  have := hZne.to_subtype
+  obtain ⟨n, hn⟩ := TauCeti.exists_topologicalKrullDim_eq_natCast hZd
+  rw [hn] at h ⊢
   exact ENat.WithBot.add_one_le_natCast_iff.mp h
 
 end IsCompact

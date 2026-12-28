@@ -65,9 +65,9 @@ the sum, and the sum of a block diagonal datum is the product of the sums of the
 ## References
 
 * S. Garoufalidis and D. Zagier, *Asymptotics of Nahm sums at roots of unity*, Ramanujan J. 55
-  (2021), equation (12).
+  (2021), equations (1) and (11).
 * F. Calegari, S. Garoufalidis and D. Zagier, *Bloch groups, algebraic K-theory, units, and
-  Nahm's conjecture*, Ann. Sci. Éc. Norm. Supér. 56 (2023), §7.1, equation (40).
+  Nahm's conjecture*, Ann. Sci. Éc. Norm. Supér. 56 (2023), §7.1, equation (42).
 -/
 
 public section

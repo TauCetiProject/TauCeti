@@ -38,7 +38,10 @@ The matrix `H⁺_m = arnoldiMatrix A b m = (q_i* A q_j)` of size `(m + 1) × m` 
 `H_m = lanczosMatrix A b m` is upper Hessenberg, with real nonnegative subdiagonal entries that
 are positive when `dim K_m(A, b) = m`. When the Krylov space `K_m(A, b)` is invariant under `A`
 the relation closes up, `A Q_m = Q_m H_m`; if moreover `dim K_m(A, b) = m`, every eigenvalue of
-`H_m` is an eigenvalue of `A`.
+`H_m` is an eigenvalue of `A`. In general `H_m` is the compression of `A` to `K_m(A, b)` in
+the coordinates of the Arnoldi vectors: `Q_mᴴ A v = H_m Q_mᴴ v` for every `v ∈ K_m(A, b)`, even
+when `A v` leaves `K_m(A, b)`. Hence, for `m ≥ 1`, `Q_mᴴ p(A) b = ‖b‖ p(H_m) e₀` for every
+polynomial `p` of degree at most `m`.
 These are the foundations of the Arnoldi method for eigenvalues and of the GMRES method, whose
 iterates are computed from the small Hessenberg matrix `H⁺_m`.
 
@@ -65,6 +68,9 @@ iterates are computed from the small Hessenberg matrix `H⁺_m`.
   the subdiagonal entries of `H_m` are real and nonnegative, and positive when
   `dim K_m(A, b) = m`, so that `H_m` is then unreduced
   (`Matrix.lanczosMatrix_isUnreducedHessenberg`).
+* `Matrix.conjTranspose_arnoldiBasis_mulVec_self`: `Q_(m+1)ᴴ b = ‖b‖ e₀`.
+* `Matrix.conjTranspose_arnoldiBasis_mulVec_aeval_mulVec`: `Q_mᴴ p(A) b = p(H_m) Q_mᴴ b` for
+  `deg p ≤ m`.
 * `Matrix.spectrum_lanczosMatrix_subset`: at an invariant Krylov space of dimension `m`, every
   eigenvalue of `H_m` is an eigenvalue of `A`.
 
@@ -502,6 +508,61 @@ theorem lanczosMatrix_isUnreducedHessenberg {m : ℕ} (hm : finrank 𝕜 (krylov
   isUnreducedHessenberg_fin_iff.2
     ⟨isUpperHessenberg_fin_iff.1 (lanczosMatrix_isUpperHessenberg A b m),
       fun _ _ hij ↦ (lanczosMatrix_apply_pos_of_eq_succ hm hij).ne'⟩
+
+/-! ### Polynomials in `A` and in `H_m` -/
+
+/-- The `i`-th coordinate of `Q_mᴴ v` is the component `q_i* v` of `v` along the `i`-th Arnoldi
+vector. -/
+@[simp]
+theorem conjTranspose_arnoldiBasis_mulVec_apply {m : ℕ} (v : ι → 𝕜) (i : Fin m) :
+    ((arnoldiBasis A b m)ᴴ *ᵥ v) i = star (lanczosVec A b i) ⬝ᵥ v :=
+  -- Both sides are `∑ k, star (q_i k) * v k` by the definitions of `mulVec` and `conjTranspose`.
+  (rfl)
+
+/-- The coordinates of `b` along the Arnoldi vectors are `‖b‖ e₀`:
+`Q_(m+1)ᴴ b = ‖b‖ e₀`, also when `b = 0`. -/
+theorem conjTranspose_arnoldiBasis_mulVec_self (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (m : ℕ) :
+    (arnoldiBasis A b (m + 1))ᴴ *ᵥ b =
+      (‖(WithLp.toLp 2 b : EuclideanSpace 𝕜 ι)‖ : 𝕜) • Pi.single 0 1 := by
+  ext i
+  rw [conjTranspose_arnoldiBasis_mulVec_apply]
+  rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨k, rfl⟩
+  · have h := star_lanczosVec_dotProduct_pow_mulVec (A := A) (b := b) 0
+    rw [gramSchmidt_def] at h
+    simpa [-lanczosVec_zero, krylovSeq] using h
+  · rw [Fin.val_succ, star_lanczosVec_dotProduct_of_mem_krylov_of_le (Nat.le_add_left 1 k)
+      (self_mem_krylov one_pos)]
+    simp
+
+/-- For `v ∈ K_m(A, b)`, the coordinates of `A v` along the first `m` Arnoldi vectors are those
+of `v` multiplied by `H_m`: `Q_mᴴ A v = H_m Q_mᴴ v`. -/
+theorem conjTranspose_arnoldiBasis_mulVec_mulVec_of_mem_krylov {m : ℕ} {v : ι → 𝕜}
+    (hv : v ∈ krylov A b m) :
+    (arnoldiBasis A b m)ᴴ *ᵥ (A *ᵥ v) =
+      lanczosMatrix A b m *ᵥ ((arnoldiBasis A b m)ᴴ *ᵥ v) := by
+  conv_lhs => rw [← arnoldiBasis_mulVec_conjTranspose_mulVec hv]
+  simp only [lanczosMatrix_eq, mulVec_mulVec, Matrix.mul_assoc]
+
+/-- For `j ≤ m`, `Q_mᴴ A^j b = H_m^j Q_mᴴ b`. -/
+theorem conjTranspose_arnoldiBasis_mulVec_pow_mulVec {m j : ℕ} (hj : j ≤ m) :
+    (arnoldiBasis A b m)ᴴ *ᵥ ((A ^ j) *ᵥ b) =
+      (lanczosMatrix A b m ^ j) *ᵥ ((arnoldiBasis A b m)ᴴ *ᵥ b) := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    rw [pow_succ', ← mulVec_mulVec,
+      conjTranspose_arnoldiBasis_mulVec_mulVec_of_mem_krylov (pow_mulVec_mem_krylov hj),
+      ih (by omega), mulVec_mulVec, ← pow_succ']
+
+/-- For a polynomial `p` of degree at most `m`, `Q_mᴴ p(A) b = p(H_m) Q_mᴴ b`. With
+`Matrix.conjTranspose_arnoldiBasis_mulVec_self` this is `Q_mᴴ p(A) b = ‖b‖ p(H_m) e₀`. -/
+theorem conjTranspose_arnoldiBasis_mulVec_aeval_mulVec {m : ℕ} {p : Polynomial 𝕜}
+    (hp : p.natDegree ≤ m) :
+    (arnoldiBasis A b m)ᴴ *ᵥ (Polynomial.aeval A p *ᵥ b) =
+      Polynomial.aeval (lanczosMatrix A b m) p *ᵥ ((arnoldiBasis A b m)ᴴ *ᵥ b) := by
+  simp only [Polynomial.aeval_eq_sum_range, sum_mulVec, mulVec_sum, smul_mulVec, mulVec_smul]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [conjTranspose_arnoldiBasis_mulVec_pow_mulVec ((Finset.mem_range_succ_iff.1 hi).trans hp)]
 
 /-! ### Ritz values at an invariant Krylov space -/
 

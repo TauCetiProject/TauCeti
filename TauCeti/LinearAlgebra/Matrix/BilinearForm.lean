@@ -24,6 +24,7 @@ import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
@@ -341,23 +342,13 @@ theorem isAlt_toBilin'_iff (Λ : Matrix I I R) :
     Λ.toBilin'.IsAlt ↔ Λᵀ = -Λ ∧ ∀ i, Λ i i = 0 := by
   refine ⟨fun h ↦ ⟨transpose_eq_neg_of_isAlt_toBilin' h,
     apply_self_eq_zero_of_isAlt_toBilin' h⟩, ?_⟩
-  rintro ⟨ht, hd⟩ x
-  have hsum : (∑ p : I × I, x p.1 * Λ p.1 p.2 * x p.2) = 0 := by
-    apply Finset.sum_ninvolution Prod.swap
-    · rintro ⟨i, j⟩
-      have hij : Λ j i = -Λ i j := congr_fun (congr_fun ht i) j
-      simp only [Prod.fst_swap, Prod.snd_swap]
-      rw [hij]
-      ring
-    · rintro ⟨i, j⟩ hf he
-      have hij : j = i := congrArg Prod.fst he
-      subst j
-      exact hf (by simp [hd])
-    · intro p
-      exact Finset.mem_univ _
-    · intro p
-      exact Prod.swap_swap p
-  simpa only [Matrix.toBilin'_apply, Fintype.sum_prod_type] using hsum
+  rintro ⟨ht, hd⟩
+  refine LinearMap.IsAlt.of_add_eq_zero_of_span_eq_top (ω := Λ.toBilin') (Pi.basisFun R I).span_eq
+    (fun x y ↦ ?_) ?_
+  · rw [toBilin'_apply', toBilin'_apply', dotProduct_mulVec y, ← mulVec_transpose, ht, neg_mulVec,
+      neg_dotProduct, dotProduct_comm (Λ *ᵥ y), add_neg_cancel]
+  · rintro _ ⟨i, rfl⟩
+    simp [hd]
 
 end BilinearAlternationRing
 

@@ -246,8 +246,6 @@ private theorem morseStopRecord_slideLevel_mem (q : I × hX.morseBrokenTrajector
   have hdense' := subset_closure_range_domRestrict_preimage isOpen_Ioo hdense
   have hzx := value_lt_of_mem_morseBrokenTrajectorySpace w.property
   have hne : (x : M) ≠ z := (mem_morseBrokenTrajectorySpace.1 w.property).1
-  have hx := mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property
-  have hz := mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property
   -- No trajectory from `x` to `z` breaks.
   have hwu : (w : c ⁻¹' Ioo (f z) (f x) → M) ∈
       hX.morseTrajectoryRecords x z ((c ⁻¹' Ioo (f z) (f x)).domRestrict c) :=
@@ -266,8 +264,7 @@ private theorem morseStopRecord_slideLevel_mem (q : I × hX.morseBrokenTrajector
     rw [morseStopRecord_of_apply_le hax.ge, ← coe_morseLatourCellBase]
     exact Subtype.property _
   -- Strictly between the levels, the point lies on a trajectory from `x` to `z`.
-  have hyu := hX.morseLevelPoint_mem_of_mem_morseTrajectoryRecords hf hdense' hx hz hne hwu
-    ⟨haz, hax⟩
+  have hyu := hX.morseLevelPoint_mem_of_mem_morseTrajectoryRecords hf hdense' hwu ⟨haz, hax⟩
   -- The slide is unbroken: each record is the point of the orbit through the end on the level
   -- `max a (c i)`, its upper level point.
   rw [mem_morseLatourCell]

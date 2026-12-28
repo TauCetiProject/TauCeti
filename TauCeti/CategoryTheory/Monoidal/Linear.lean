@@ -45,6 +45,13 @@ lemma tensorHom_smul {W X Y Z : C} (r : R) (f : W ⟶ X) (g : Y ⟶ Z) :
     f ⊗ₘ (r • g) = r • (f ⊗ₘ g) := by
   rw [tensorHom_def, tensorHom_def, MonoidalLinear.whiskerLeft_smul, Linear.comp_smul]
 
+/-- Tensoring a scalar endomorphism of the unit with a morphism detects exactly
+whether that scalar annihilates the morphism. -/
+lemma smul_id_tensorUnit_tensorHom_eq_zero_iff {X Y : C} (r : R) (f : X ⟶ Y) :
+    (r • 𝟙 (𝟙_ C)) ⊗ₘ f = 0 ↔ r • f = 0 := by
+  rw [smul_tensorHom, ← tensorHom_smul, id_tensorHom]
+  simpa only [MonoidalPreadditive.whiskerLeft_zero] using whiskerLeft_iff (r • f) 0
+
 end
 
 variable {R : Type*} [CommSemiring R] {C : Type*} [Category* C] [Preadditive C] [Linear R C]

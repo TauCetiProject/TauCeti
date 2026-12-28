@@ -78,6 +78,8 @@ Neither normality nor a separation axiom is needed.
   set passes to its translates.
 * `IsQuotientCoveringMap.mapsTo_smul_preimage`: the preimage of a set under the quotient covering
   map is invariant under the action.
+* `IsQuotientCoveringMap.properlyDiscontinuousSMul`: a covering action with Hausdorff quotient is
+  properly discontinuous.
 * `IsQuotientCoveringMap.of_smul_eq`: a quotient covering map for `G` is one for any group
   isomorphic to `G` acting compatibly, and `IsQuotientCoveringMap.ulift`: in particular for the
   copy `ULift G` of `G` in any universe.
@@ -223,6 +225,39 @@ theorem _root_.IsQuotientCoveringMap.injOn_smul (hq : IsQuotientCoveringMap q G)
 theorem _root_.IsQuotientCoveringMap.mapsTo_smul_preimage (hq : IsQuotientCoveringMap q G)
     (s : Set X) (g : G) : Set.MapsTo (g • ·) (q ⁻¹' s) (q ⁻¹' s) :=
   fun e he ↦ by rwa [Set.mem_preimage, hq.map_smul]
+
+/-- **A covering action with Hausdorff quotient is properly discontinuous.** -/
+theorem _root_.IsQuotientCoveringMap.properlyDiscontinuousSMul (hq : IsQuotientCoveringMap q G)
+    [T2Space X] : ProperlyDiscontinuousSMul G E where
+  finite_disjoint_inter_image {K L} hK hL := by
+    have := hq.toContinuousConstSMul
+    -- By compactness of `K × L` it suffices to find, for all `x` and `y`, neighbourhoods `A` of `x`
+    -- and `B` of `y` such that `g A` meets `B` for finitely many `g`.
+    have key : {g : G | ∃ z ∈ K ×ˢ L, g • z.1 = z.2}.Finite := by
+      refine (hK.prod hL).induction_on (p := fun s ↦ {g : G | ∃ z ∈ s, g • z.1 = z.2}.Finite)
+        (by simp) (fun s t hst ht ↦ ht.subset fun g ⟨z, hz, h⟩ ↦ ⟨z, hst hz, h⟩)
+        (fun s t hs ht ↦ (hs.union ht).subset ?_) ?_
+      · rintro g ⟨z, hz | hz, h⟩
+        exacts [Or.inl ⟨z, hz, h⟩, Or.inr ⟨z, hz, h⟩]
+      rintro ⟨x, y⟩ -
+      by_cases hxy : q x = q y
+      · obtain ⟨k, rfl⟩ := hq.apply_eq_iff_mem_orbit.1 hxy.symm
+        obtain ⟨N, hN, hdisj⟩ := hq.disjoint x
+        refine ⟨N ×ˢ (k • N), mem_nhdsWithin_of_mem_nhds
+          (prod_mem_nhds hN (smul_mem_nhds_smul k hN)), (Set.finite_singleton k).subset ?_⟩
+        rintro g ⟨⟨a, _⟩, ⟨ha, b, hb, rfl⟩, h⟩
+        refine (inv_mul_eq_one.1 (hdisj (k⁻¹ * g) ⟨b, ⟨a, ha, ?_⟩, hb⟩)).symm
+        simpa [mul_smul, inv_smul_eq_iff] using h
+      · obtain ⟨A, B, hA, hB, hxA, hyB, hAB⟩ := t2_separation hxy
+        refine ⟨(q ⁻¹' A) ×ˢ (q ⁻¹' B), mem_nhdsWithin_of_mem_nhds (prod_mem_nhds
+          ((hA.preimage hq.continuous).mem_nhds hxA) ((hB.preimage hq.continuous).mem_nhds hyB)),
+          Set.finite_empty.subset ?_⟩
+        rintro g ⟨⟨a, b⟩, ⟨ha, hb⟩, h⟩
+        have hab : q a = q b := (hq.map_smul g).symm.trans (congrArg q h)
+        exact Set.disjoint_left.1 hAB ha (by simpa [hab] using hb)
+    refine key.subset ?_
+    rintro g ⟨_, ⟨a, ha, rfl⟩, h⟩
+    exact ⟨(a, g • a), ⟨ha, h⟩, rfl⟩
 
 /-- **Openness in a quotient covering map is detected on a single translate.** A subset `W` of the
 image of `U` is open as soon as the part of its preimage lying in `U` is open, because the whole

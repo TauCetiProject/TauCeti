@@ -151,7 +151,8 @@ theorem mpullback_timeDependentFlowOf_contactHamiltonianVectorField_of_jet_eq_ze
   -- The flow fixes `p`, where the rescaling rate `R_α G_u` vanishes.
   have hrate (u : ℝ) : mvfderiv I (G u) (timeDependentFlowOf X s u p)
       (α.reebVectorField (timeDependentFlowOf X s u p)) = 0 := by
-    rw [timeDependentFlowOf_eq_self_of_forall_eq_zero hX h0 s u, (hp u).2, zero_apply]
+    rw [timeDependentFlowOf_eq_self_of_forall_eq_zero
+      (fun _ ↦ hX.contMDiffAt) h0 s u, (hp u).2, zero_apply]
   simp only [hrate, intervalIntegral.integral_zero, Real.exp_zero, one_smul]
 
 /-- **The differential of a time-dependent contact Hamiltonian flow preserves the contact form at
@@ -171,7 +172,8 @@ theorem apply_mfderiv_timeDependentFlowOf_contactHamiltonianVectorField (hα : �
   set X : ℝ → (x : M) → TangentSpace I x := fun u ↦ α.contactHamiltonianVectorField (G u)
   have hX := contMDiff_timeDependent_contactHamiltonianVectorField hα (m := 1) (by simp)
     (by norm_num) hG
-  rw [TauCeti.mpullback_apply_one, timeDependentFlowOf_eq_self_of_forall_eq_zero hX
+  rw [TauCeti.mpullback_apply_one, timeDependentFlowOf_eq_self_of_forall_eq_zero
+    (fun _ ↦ hX.contMDiffAt)
     (fun u ↦ α.contactHamiltonianVectorField_eq_zero_of_jet_eq_zero (hp u).1 (hp u).2) s t] at h
   exact h
 
@@ -201,7 +203,8 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_of_jet_eq_zero (hα : α.IsC
       (mem_timeDependentFlowDomain_of_forall_eq_zero (hK' p hp) s t),
     fun p hp ↦ (mem_timeDependentFlowPartialDiffeomorph_target_iff le_top hX).2
       (mem_timeDependentFlowDomain_of_forall_eq_zero (hK' p hp) t s),
-    fun p hp ↦ hφ ▸ timeDependentFlowOf_eq_self_of_forall_eq_zero (hX.of_le (by simp))
+    fun p hp ↦ hφ ▸ timeDependentFlowOf_eq_self_of_forall_eq_zero
+      (fun _ ↦ (hX.of_le (by simp)).contMDiffAt)
       (hK' p hp) s t,
     fun x hx ↦ ⟨_, Real.exp_pos _, hφ ▸
       hα.mpullback_timeDependentFlowOf_contactHamiltonianVectorField (hG.of_le (by simp))

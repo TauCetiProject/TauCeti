@@ -11,7 +11,9 @@ public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.GeneralizedInverse
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
+import Mathlib.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Topology.Algebra.Module.Complement
 
 /-!
 # Continuity of inverses and left inverses of operators
@@ -49,6 +51,8 @@ This gives continuity of quotient-range coordinates for families of valid splitt
 * `ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional_domain`: over `ℝ` or `ℂ`,
   an injective continuous linear map from a finite-dimensional topological vector space into a
   Hausdorff locally convex space has a continuous left inverse.
+* `ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional_ker`: over `ℝ` or `ℂ`, a
+  surjection between Banach spaces with a finite-dimensional kernel has a continuous right inverse.
 * `ContinuousWithinAt.clm_inverse_of_eventually_isInvertible`,
   `ContinuousAt.clm_inverse_of_eventually_isInvertible`: inversion preserves continuity within a
   set or at a point where the family is invertible nearby, without completeness.
@@ -114,6 +118,15 @@ theorem HasLeftInverse.of_injective_of_finiteDimensional_domain [IsRCLikeNormedF
   exact ⟨g, fun v ↦ hf congr($hg v)⟩
 
 end ContinuousLinearMap
+
+/-- Over `ℝ` or `ℂ`, a continuous linear surjection between Banach spaces whose kernel is
+finite-dimensional has a continuous linear right inverse. -/
+theorem ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional_ker
+    [IsRCLikeNormedField 𝕜] {E₁ F₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁]
+    [CompleteSpace E₁] [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [CompleteSpace F₁]
+    {f : E₁ →L[𝕜] F₁} [FiniteDimensional 𝕜 f.ker] (hf : Surjective f) : f.HasRightInverse :=
+  (f.exists_rightInverse_iff_closedComplemented_ker (f.isQuotientMap hf)).2
+    (.of_finiteDimensional _)
 
 /-- Inversion preserves continuity within a set at a point of an operator family which is
 invertible at that point and eventually invertible within the set, without completeness of
