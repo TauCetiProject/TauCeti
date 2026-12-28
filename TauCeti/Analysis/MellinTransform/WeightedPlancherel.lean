@@ -205,7 +205,7 @@ theorem integral_rpow_smul_inner_eq (hf : MellinConvergent f c)
     rw [integral_mellinL2Measure, ← (hh.integral_norm_sq_mul_rpow_eq hh₂).2]
     simp only [smul_eq_mul, mul_comm]
   have hline {h : ℝ → E} (hh : MellinConvergent h c) (τ : ℝ) : MellinConvergent h (c + τ * I) :=
-    hh.of_re_mem_Icc hh (by simp)
+    hh.of_re_eq (by simp)
   have hI := hg.const_smul (RCLike.I : ℂ)
   have hI₂ := hg₂.const_smul (RCLike.I : ℂ)
   have hmI (τ : ℝ) : mellin (fun x => (RCLike.I : ℂ) • g x) (c + τ * I) =

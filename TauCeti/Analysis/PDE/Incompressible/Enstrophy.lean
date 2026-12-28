@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.PDE.HeatKernel.WeakHessian
 import TauCeti.Analysis.PDE.Incompressible.Convective.Planar
+import TauCeti.Analysis.PDE.Incompressible.Convective.Solenoidal
 import TauCeti.Analysis.PDE.Incompressible.StokesSemigroup
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -292,21 +293,6 @@ private theorem integral_inner_eq_neg_inner_lerayProjection
   filter_upwards [hc] with x hx
   rw [hx, real_inner_comm]
 
-/-- If `c` represents `(u · ∇) u`, the image of `ℙ(-c)` in the dual of `H¹_σ(E)` is `-B(u, u)`. -/
-private theorem gelfandDual_solenoidalProjection_neg_eq (hd : finrank ℝ E ∈ Icc 2 4)
-    {c : Lp E 2 (volume : Measure E)}
-    (hc : c =ᵐ[volume] fun x ↦ weakFDerivL E 2 volume u x
-      ((toLpL E 2 volume u : Lp E 2 (volume : Measure E)) x)) :
-    (toLpL E 2 (volume : Measure E)).gelfandDual (solenoidalProjection volume (-c)) =
-      -convectiveFormL hd u u := by
-  ext v'
-  rw [gelfandDual_toLpL_solenoidalProjection_apply, inner_neg_left, L2.inner_def, neg_apply,
-    convectiveFormL_apply_apply_apply]
-  congr 1
-  refine integral_congr_ae ?_
-  filter_upwards [hc] with x hx
-  rw [hx]
-
 /-- If `Δu = L ∈ L²`, `c` represents `(u · ∇) u`, and `d ∈ L²_σ` satisfies
 `ν ∫ ⟪∇u, ∇v⟫ = ⟪ℙ(ℙ(-c)) - d, v⟫` for every `v ∈ H¹_σ`, then `d = ℙ(-c) + ν L`, so
 `⟪ℙ(ℙ(-c)) - d, d⟫ = ν ∫ ⟪(u · ∇) u, L⟫ - ν² ‖L‖₂²`. -/
@@ -428,7 +414,8 @@ private theorem memLp_and_isLinearStokesSolution (hd : finrank ℝ E ∈ Icc 2 4
   have hgd : ∀ᵐ t ∂volume.restrict (Ioo a b),
       (toLpL E 2 (volume : Measure E)).gelfandDual (solenoidalProjection volume (-c t)) =
         -convectiveFormL hd (u t) (u t) :=
-    hc.mono fun t ht ↦ SolenoidalW1p.gelfandDual_solenoidalProjection_neg_eq hd ht.1
+    hc.mono fun t ht ↦ by
+      rw [map_neg, map_neg, SolenoidalW1p.convectiveFormL_apply_apply_eq_gelfandDual hd _ _ ht.1]
   have hgm : AEStronglyMeasurable (fun t ↦ solenoidalProjection volume (-c t))
       (volume.restrict (Ioo a b)) :=
     aestronglyMeasurable_of_gelfandDual

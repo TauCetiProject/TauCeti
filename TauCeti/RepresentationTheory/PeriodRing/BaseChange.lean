@@ -182,10 +182,10 @@ end BasisEquiv
 
 section InvariantsAndComparison
 
-variable {F R S G V ι : Type*} [Field F] [CommSemiring R] [Algebra F R]
-  [Ring S] [Algebra F S] [Algebra R S] [IsScalarTower F R S]
-  [AddCommGroup V] [Module R V] [Module F V] [IsScalarTower F R V]
-  [Monoid G] (B : Type*) [CommRing B] [Algebra F B] [MulSemiringAction G B]
+variable {F R S G V ι : Type*} [CommSemiring F] [CommSemiring R] [Algebra F R]
+  [Semiring S] [Algebra F S] [Algebra R S] [IsScalarTower F R S]
+  [AddCommMonoid V] [Module R V] [Module F V] [IsScalarTower F R V]
+  [Monoid G] (B : Type*) [CommSemiring B] [Algebra F B] [MulSemiringAction G B]
   [SMulCommClass G F B]
 
 /-- `periodBaseChangeEquiv` intertwines the diagonal period action on `S ⊗[R] V` with the
@@ -364,11 +364,11 @@ end InvariantsAndComparison
 
 section Admissibility
 
-variable {F R S G V : Type*} [Field F] [CommSemiring R] [Algebra F R]
-  [Ring S] [Algebra F S] [Algebra R S] [IsScalarTower F R S]
+variable {F R S G V : Type*} [CommSemiring F] [CommSemiring R] [Algebra F R]
+  [Semiring S] [Algebra F S] [Algebra R S] [IsScalarTower F R S]
   [Module.Free R S] [Nontrivial S]
-  [AddCommGroup V] [Module R V] [Module F V] [IsScalarTower F R V]
-  [Monoid G] (B E : Type*) [CommRing B] [Algebra F B] [MulSemiringAction G B]
+  [AddCommMonoid V] [Module R V] [Module F V] [IsScalarTower F R V]
+  [Monoid G] (B E : Type*) [CommSemiring B] [Algebra F B] [MulSemiringAction G B]
   [SMulCommClass G F B] [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
 
 /-- For a nontrivial free `R`-algebra `S`, injectivity of `periodComparisonFilter B E l` is
