@@ -46,13 +46,11 @@ variable {k F K E : Type*} [Field k] [Field F] [Field K] [Field E]
 `E = F · K` of a finite group `H` of automorphisms of `F` is the compositum `F ^ H · K`. -/
 theorem fixedField_map_constantExtensionHom [Algebra.IsAlgebraic k K] [Finite H] :
     fixedField (H.map (AlgEquiv.constantExtensionHom hex h)) =
-      IntermediateField.adjoin K (Set.range (algebraMap (fixedField H) E)) := by
+      constantCompositum K (fixedField H) E := by
   set H' := H.map (AlgEquiv.constantExtensionHom hex h)
-  set C' := IntermediateField.adjoin K (Set.range (algebraMap (fixedField H) E))
+  set C' := constantCompositum K (fixedField H) E
   have hle : C' ≤ fixedField H' := by
-    rw [IntermediateField.adjoin_le_iff]
-    rintro _ ⟨x, rfl⟩
-    rw [SetLike.mem_coe, mem_fixedField_iff]
+    refine (constantCompositum_le_iff ..).2 fun x ↦ (mem_fixedField_iff H' _).2 ?_
     rintro _ ⟨σ, hσ, rfl⟩
     rw [AlgEquiv.constantExtensionHom_apply, IsScalarTower.algebraMap_apply (fixedField H) F E,
       AlgEquiv.constantExtension_algebraMap, IntermediateField.algebraMap_apply,
@@ -60,6 +58,7 @@ theorem fixedField_map_constantExtensionHom [Algebra.IsAlgebraic k K] [Finite H]
   -- A basis of `F` over `F ^ H` spans `E` over `F ^ H · K`, so `[E : F ^ H · K] ≤ [F : F ^ H]`.
   let b := Module.finBasis (fixedField H) F
   have hspan := span_range_basis_of_constantCompositum_eq_top h (fixedField H) b
+  rw [← constantCompositum_def] at hspan
   have : FiniteDimensional C' E :=
     ⟨⟨(Set.finite_range _).toFinset, by rwa [Set.Finite.coe_toFinset]⟩⟩
   have hrank := finrank_range_le_card (R := C') (algebraMap F E ∘ b)
@@ -75,7 +74,7 @@ theorem genus_fixedField_map_constantExtensionHom [Algebra.IsSeparable k K] [Fin
     (hF : IsFunctionField k F) :
     genus K (fixedField (H.map (AlgEquiv.constantExtensionHom hex h))) =
       genus k (fixedField H) := by
-  rw [fixedField_map_constantExtensionHom hex h H, ← constantCompositum_def]
+  rw [fixedField_map_constantExtensionHom hex h H]
   let C' := constantCompositum K (fixedField H) E
   let : Algebra (fixedField H) C' := constantCompositumAlgebra K (fixedField H) E
   have : IsScalarTower (fixedField H) C' E := isScalarTower_constantCompositum K (fixedField H) E
