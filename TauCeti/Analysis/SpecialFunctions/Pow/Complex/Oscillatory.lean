@@ -19,23 +19,15 @@ open scoped Real
 
 namespace Complex
 
-/-- On `‖z‖ ≥ r > 0`, `‖z^{w-1} e^{iκz}‖ ≤ e^{π |Im w|} r^{Re w - 1} e^{-κ Im z}` when
-`Re w ≤ 1`. -/
-theorem norm_cpow_mul_exp_le {κ : ℝ} {w : ℂ} (hw : w.re ≤ 1) {z : ℂ} {r : ℝ}
-    (hr : 0 < r) (hrz : r ≤ ‖z‖) :
-    ‖z ^ (w - 1) * cexp (κ * z * I)‖ ≤
-      Real.exp (π * |w.im|) * r ^ (w.re - 1) * Real.exp (-κ * z.im) := by
-  have hpow := norm_cpow_le_mul_exp z (w - 1)
-  simp only [sub_re, one_re, sub_im, one_im, sub_zero] at hpow
+/-- A lower bound on the modulus controls complex powers with nonpositive real exponent
+multiplied by an oscillatory exponential. -/
+theorem norm_cpow_mul_exp_mul_I_le_of_le_norm {κ : ℝ} {d z : ℂ} {r : ℝ}
+    (hd : d.re ≤ 0) (hr : 0 < r) (hrz : r ≤ ‖z‖) :
+    ‖z ^ d * cexp (κ * z * I)‖ ≤
+      Real.exp (π * |d.im|) * r ^ d.re * Real.exp (-κ * z.im) := by
   have hexp : ((κ : ℂ) * z * I).re = -κ * z.im := by simp [mul_re, mul_im]
-  rw [norm_mul, norm_exp, hexp]
-  calc ‖z ^ (w - 1)‖ * Real.exp (-κ * z.im) ≤
-        (‖z‖ ^ (w.re - 1) * Real.exp (π * |w.im|)) * Real.exp (-κ * z.im) := by
-        gcongr
-    _ ≤ (r ^ (w.re - 1) * Real.exp (π * |w.im|)) * Real.exp (-κ * z.im) :=
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
-          (Real.rpow_le_rpow_of_nonpos hr hrz (by linarith)) (Real.exp_pos _).le)
-          (Real.exp_pos _).le
-    _ = _ := by ring
+  rw [norm_mul, norm_exp, hexp, mul_comm (Real.exp (π * _))]
+  refine mul_le_mul_of_nonneg_right ((norm_cpow_le_mul_exp z d).trans ?_) (Real.exp_pos _).le
+  exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos hr hrz hd) (Real.exp_pos _).le
 
 end Complex
