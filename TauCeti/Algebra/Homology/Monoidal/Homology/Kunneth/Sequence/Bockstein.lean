@@ -213,7 +213,7 @@ theorem homologyToTor_homologyπ {r : R} (hr : IsSMulRegular R r) {p q m : I} (h
     ((tensorObj K L).homologyπ (m + 1) z)
   have hr' := ConcreteCategory.congr_hom (ι_homologyTorToHomologyQuotient K L p q m h)
     (ModuleCat.torOneMk hr (K.homology p) (L.homology q) u v)
-  have ht := ModuleCat.torOneIsoKernel_hom_torOneMk hr
+  have ht := ModuleCat.ι_torOneIsoKernel_hom_torOneMk hr
     (L.homologyPresentation_shortExact (q + 1) q (by simp)) u v (h₂.trans hv) h₁
   refine hl.trans <| h₃.trans ?_
   rw [map_zsmul_unit]
