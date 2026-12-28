@@ -34,15 +34,15 @@ seamed paths `γ_s t = (t, s)` sweeps out a torus covering `F` once, of nonzero 
 
 The **reference-cylinder cover** `TauCeti.Floer.ReferenceCylinderCover γ₀ Iω Ic` is the connected
 covering space of `C` attached to the joint kernel of the two transgressions
-(`TauCeti.Floer.referenceCylinderCoverSubgroup`), the quotient of the universal cover of `C` by
-it. When `C` is locally path-connected and semilocally simply connected, for instance when the
-space of seamed paths is, the projection is a covering map
+(`TauCeti.Floer.referenceCylinderCoverSubgroup`), the quotient of the universal cover of `C` by it.
+When `C` is locally path-connected and semilocally simply connected, for instance when the space of
+seamed paths is, the projection is a covering map
 (`TauCeti.Floer.isCoveringMap_referenceCylinderCoverProj`), so paths and their homotopies in `C`
 lift to it. The cover is regular with deck group `Γ`
-(`TauCeti.Floer.referenceCylinderCoverDeckEquiv`): the period class of a loop acts by transport
-around that loop (`TauCeti.Floer.seamedPeriodClass_vadd_mk`), and every fibre is a
-torsor under `Γ` (`TauCeti.Floer.instAddTorsorReferenceCylinderCoverFiber`), the difference of two
-points of a fibre being the period class of the loop relating them
+(`TauCeti.Floer.referenceCylinderCoverDeckEquiv`): the period class of a loop acts as the loop acts
+on the universal cover (`TauCeti.Floer.seamedPeriodClass_vadd_mk`), and every fibre is a torsor
+under `Γ` (`TauCeti.Floer.instAddTorsorReferenceCylinderCoverFiber`), the difference of two points
+of a fibre being the period class of the loop relating them
 (`TauCeti.Floer.ReferenceCylinderCover.vsub_mk`).
 
 **Transport.** A homeomorphism `e` from the `φ`-seamed paths to the `ψ`-seamed paths maps the
@@ -459,9 +459,8 @@ theorem referenceCylinderCoverProj_vadd (g : seamedPeriodGroup γ₀ Iω Ic)
     referenceCylinderCoverProj γ₀ Iω Ic (g +ᵥ e) = referenceCylinderCoverProj γ₀ Iω Ic e :=
   Deck.proj_addActionOfMulEquiv_vadd (referenceCylinderCoverDeckEquiv γ₀ Iω Ic) g e
 
-/-- **Transporting a reference cylinder around a loop of seamed paths adds the period class of
-the torus it sweeps out**: the period class of `a ∈ π₁(C, γ₀)` acts on the reference-cylinder cover
-as `a` acts on the universal cover of `C`. -/
+/-- **The action of a period class on the reference-cylinder cover**: the period class of
+`a ∈ π₁(C, γ₀)` acts on the reference-cylinder cover as `a` acts on the universal cover of `C`. -/
 @[simp]
 theorem seamedPeriodClass_vadd_mk
     (a : HomotopyGroup (Fin 1) (pathComponent γ₀) (pathComponentSelf γ₀))

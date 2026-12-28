@@ -33,7 +33,8 @@ variable {k : Type u} [Field k] [ValuativeRel k] [TopologicalSpace k]
 Hecke triple with the whole group of rational points. -/
 instance isHeckeTriple_integralPoints (M N : SmoothModel 𝒪[k] k H) :
     IsHeckeTriple ⊤ M.integralPoints N.integralPoints :=
-  .top_of_compactOpenSubgroups M.isCompact_integralPoints M.isOpen_integralPoints
+  .top_of_isCompact_of_isOpen_of_isCompact_of_isOpen
+    M.isCompact_integralPoints M.isOpen_integralPoints
     N.isCompact_integralPoints N.isOpen_integralPoints
 
 end TauCeti.IntegralModel.SmoothModel

@@ -145,13 +145,13 @@ theorem derivedCompleteAt.bijective_restrictScalars_map_derivedCompletionAtUnit_
     ObjectProperty.trW.mk P hT <| P.prop_of_iso ((R.commShiftIso (1 : ℤ)).app _).symm
       (P.le_shift (1 : ℤ) _ (leftOrthogonal_restrictScalars_ihom f h J))
   -- The unit is this restricted map up to the isomorphism `M ≅ Q.obj J`.
-  let e : M ≅ Q.obj J :=
-    asIso (inv ((kInjectiveReplacementAdjunction (ModuleCat.{u} B)).counit.app M) ≫
-      (quotientCompQhIso (ModuleCat.{u} B)).hom.app J)
+  let e : M ≅ Q.obj J := M.QObjKInjectiveReplacementIso.symm
   have hfac : R.map ((derivedCompletionAtUnit T).app M) = R.map e.hom ≫ R.map (Q.map
-      (CochainComplex.mappingCone.inr (localizationEvalComplex T J))) :=
-    (congrArg R.map ((derivedCompletionAtUnit_app T M).trans (Category.assoc _ _ _).symm)).trans
-      (R.map_comp _ _)
+      (CochainComplex.mappingCone.inr (localizationEvalComplex T J))) := by
+    rw [show e.hom = M.QObjKInjectiveReplacementIso.inv from Iso.symm_hom _,
+      QObjKInjectiveReplacementIso_inv]
+    exact (congrArg R.map ((derivedCompletionAtUnit_app T M).trans
+      (Category.assoc _ _ _).symm)).trans (R.map_comp _ _)
   have hunit : P.trW (R.map ((derivedCompletionAtUnit T).app M)) := by
     rw [hfac]
     exact (P.trW.cancel_left_of_respectsIso _ _).2 hinr

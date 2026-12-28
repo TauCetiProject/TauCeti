@@ -25,7 +25,8 @@ orbits (`TauCeti.FiniteStabilizerOrbits.of_isHeckeTriple`), so the Hecke algebra
 
 * `IsHeckeTriple.top_of_isCompact_of_isOpen`: a compact open subgroup of a topological group is
   commensurated by the whole group.
-* `IsHeckeTriple.top_of_compactOpenSubgroups` allows two different compact open levels.
+* `IsHeckeTriple.top_of_isCompact_of_isOpen_of_isCompact_of_isOpen` allows two different
+  compact open levels.
   Both results only require separate continuity of multiplication.
 * `IsHeckeTriple.top_of_normal`: a normal subgroup is commensurated by the whole group.
 * `IsHeckeTriple.finite_decompQuotient_top`: for `U` commensurated by `G`, the decomposition
@@ -49,7 +50,8 @@ theorem IsHeckeTriple.top_of_isCompact_of_isOpen {G : Type*} [Group G] [Topologi
 
 /-- Two compact open subgroups form a Hecke triple with the whole group, allowing Hecke
 operators between different levels. Separate continuity of multiplication suffices. -/
-theorem IsHeckeTriple.top_of_compactOpenSubgroups {G : Type*} [Group G] [TopologicalSpace G]
+theorem IsHeckeTriple.top_of_isCompact_of_isOpen_of_isCompact_of_isOpen
+    {G : Type*} [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] {U V : Subgroup G} (hUc : IsCompact (U : Set G))
     (hUo : IsOpen (U : Set G)) (hVc : IsCompact (V : Set G)) (hVo : IsOpen (V : Set G)) :
     IsHeckeTriple (⊤ : Submonoid G) U V where
