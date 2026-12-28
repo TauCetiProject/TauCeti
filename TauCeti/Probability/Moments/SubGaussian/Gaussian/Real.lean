@@ -18,6 +18,8 @@ moment-generating function is exactly `exp (v * t ^ 2 / 2)`.
 ## Main results
 
 * `ProbabilityTheory.HasLaw.hasSubgaussianMGF`
+* `ProbabilityTheory.hasSubgaussianMGF_sub_gaussianReal`: the law `gaussianReal m v`, centred at
+  its mean `m`, is `v`-sub-Gaussian.
 
 ## References
 
@@ -36,5 +38,12 @@ theorem HasLaw.hasSubgaussianMGF {Ω : Type*} [MeasurableSpace Ω] {μ : Measure
     {v : ℝ≥0} (hX : HasLaw X (gaussianReal 0 v) μ) : HasSubgaussianMGF X v μ := by
   rw [← HasSubgaussianMGF.id_map_iff hX.aemeasurable, hX.map_eq]
   exact ⟨integrable_exp_mul_gaussianReal, fun t ↦ by simp [mgf_id_gaussianReal]⟩
+
+/-- Under the real Gaussian law `gaussianReal m v`, the centred variable `x ↦ x - m` is
+`v`-sub-Gaussian. -/
+theorem hasSubgaussianMGF_sub_gaussianReal (m : ℝ) (v : ℝ≥0) :
+    HasSubgaussianMGF (fun x ↦ x - m) v (gaussianReal m v) :=
+  HasLaw.hasSubgaussianMGF <| by
+    simpa only [id_eq, sub_self] using gaussianReal_sub_const (HasLaw.id (μ := gaussianReal m v)) m
 
 end ProbabilityTheory

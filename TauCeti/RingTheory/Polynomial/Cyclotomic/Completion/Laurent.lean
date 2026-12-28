@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Seri
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 
 import Mathlib.RingTheory.PowerSeries.WellKnown
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # The unit `q` and the Laurent map of a cyclotomic completion
@@ -32,9 +33,9 @@ modulo `f`, so `f` divides `g` among the Laurent polynomials, and as `f` is a no
 of `R[q]^S`, `x` is the Laurent polynomial `g / f`.
 
 In the full completion `R[q]^{ℕ_{>0}}` the inverse of `q` has the explicit factorial expansion
-`q⁻¹ = ∑_{n ≥ 0} q ^ n P_n`, `P_n = (1 - q) ⋯ (1 - q ^ n)`. This follows from the polynomial
-telescoping identity `q ∑_{n < N} q ^ n P_n = 1 - P_N`
-(`TauCeti.X_mul_sum_X_pow_mul_factorialPoly`), since `P_N` vanishes modulo `P_N`. As
+`q⁻¹ = ∑_{n ≥ 0} q ^ n P_n`, `P_n = (1 - q) ⋯ (1 - q ^ n)`. More generally, dividing `∑ b_n P_n` by
+`q` replaces `b_n` by `(b_0 + ⋯ + b_n) q ^ n`. This follows from the polynomial summation by parts
+`TauCeti.X_mul_sum_sum_mul_X_pow_mul_factorialPoly`, since `P_N` vanishes modulo `P_N`. As
 `deg q ^ n ≤ n`, the normalized factorial digits of `q⁻¹` are the powers `q ^ n`.
 
 The inverse of `q` does not make the cyclotomic factors units: over a nonzero ring the image of
@@ -53,7 +54,8 @@ The inverse of `q` does not make the cyclotomic factors units: over a nonzero ri
 * `TauCeti.CycloCompletion.root_mul_proj_val_inv_unitX`: modulo every index, `q⁻¹` is the
   inverse of the class of `q`.
 * `TauCeti.CycloCompletion.map_unitX`, `TauCeti.CycloCompletion.restrict_unitX`: coefficient change
-  and order restriction preserve the unit `q`, hence its inverse.
+  and order restriction preserve the unit `q`, hence its inverse and its integer powers
+  (`TauCeti.CycloCompletion.map_val_unitX_zpow`, `TauCeti.CycloCompletion.restrict_val_unitX_zpow`).
 * `TauCeti.CycloCompletion.fromLaurent_toLaurent`, `TauCeti.CycloCompletion.eq_fromLaurent`: the
   Laurent map extends the polynomial map, and is the only `R`-algebra map that does.
 * `TauCeti.CycloCompletion.ker_proj_comp_fromLaurent`, `TauCeti.CycloCompletion.proj_fromLaurent`:
@@ -66,9 +68,12 @@ The inverse of `q` does not make the cyclotomic factors units: over a nonzero ri
 * `TauCeti.CycloCompletion.fromLaurent_injective_iff`: the Laurent map is injective exactly when
   `S` contains a positive order or `R` is the zero ring.
 * `TauCeti.CycloCompletion.val_inv_unitX_eq_factorialSeries`: in the full completion,
-  `q⁻¹ = ∑_{n ≥ 0} q ^ n P_n`.
+  `q⁻¹ = ∑_{n ≥ 0} q ^ n P_n`. More generally
+  `TauCeti.CycloCompletion.val_inv_unitX_mul_factorialSeries` divides any factorial series by `q`.
 * `TauCeti.CycloCompletion.factorialDigit_val_inv_unitX`: the `n`th normalized factorial digit of
   `q⁻¹` is `q ^ n`.
+* `TauCeti.CycloCompletion.factorialDigit_kontsevich_mul_val_inv_unitX`: the `n`th normalized
+  factorial digit of `F q⁻¹`, for Kontsevich's element `F = ∑ P_n`, is `(n + 1) q ^ n`.
 * `TauCeti.CycloCompletion.taylorAt_one_val_inv_unitX`: when `1 ∈ S`, the Taylor expansion of
   `q⁻¹` at one is the alternating geometric series `∑ (-1) ^ n X ^ n`.
 
@@ -140,6 +145,19 @@ theorem map_val_inv_unitX (φ : R →+* R') (S : Set ℕ) :
     map φ S ↑(unitX R S)⁻¹ = ↑(unitX R' S)⁻¹ := by
   rw [← map_unitX φ S, Units.coe_map_inv, MonoidHom.coe_ofClass]
 
+/-- Coefficient change sends `q ^ n` to `q ^ n`, for every integer `n`. -/
+@[simp]
+theorem map_val_unitX_zpow (φ : R →+* R') (S : Set ℕ) (n : ℤ) :
+    map φ S ↑(unitX R S ^ n) = ↑(unitX R' S ^ n) :=
+  Units.map_val_zpow (by simp) n
+
+/-- Coefficient change sends the inverse of `q ^ n` to the inverse of `q ^ n`, for every integer
+`n`. -/
+@[simp]
+theorem map_val_inv_unitX_zpow (φ : R →+* R') (S : Set ℕ) (n : ℤ) :
+    map φ S ↑(unitX R S ^ n)⁻¹ = ↑(unitX R' S ^ n)⁻¹ := by
+  simpa only [zpow_neg] using map_val_unitX_zpow φ S (-n)
+
 /-- Order restriction sends the unit `q` to the unit `q`. -/
 @[simp]
 theorem restrict_unitX (hUS : U ⊆ S) :
@@ -152,6 +170,19 @@ theorem restrict_unitX (hUS : U ⊆ S) :
 theorem restrict_val_inv_unitX (hUS : U ⊆ S) :
     restrict R hUS ↑(unitX R S)⁻¹ = ↑(unitX R U)⁻¹ := by
   rw [← restrict_unitX hUS, Units.coe_map_inv, MonoidHom.coe_ofClass]
+
+/-- Order restriction sends `q ^ n` to `q ^ n`, for every integer `n`. -/
+@[simp]
+theorem restrict_val_unitX_zpow (hUS : U ⊆ S) (n : ℤ) :
+    restrict R hUS ↑(unitX R S ^ n) = ↑(unitX R U ^ n) :=
+  Units.map_val_zpow (by simp) n
+
+/-- Order restriction sends the inverse of `q ^ n` to the inverse of `q ^ n`, for every integer
+`n`. -/
+@[simp]
+theorem restrict_val_inv_unitX_zpow (hUS : U ⊆ S) (n : ℤ) :
+    restrict R hUS ↑(unitX R S ^ n)⁻¹ = ↑(unitX R U ^ n)⁻¹ := by
+  simpa only [zpow_neg] using restrict_val_unitX_zpow hUS (-n)
 
 /-! ### The Laurent-polynomial map -/
 
@@ -208,7 +239,7 @@ theorem map_fromLaurent (φ : R →+* R') (S : Set ℕ) (p : R[T;T⁻¹]) :
   | C_mul_T n a =>
     simp only [map_mul, AlgHom.apply_laurentPolynomial_C, mapRingHom_C, map_algebraMap,
       mapRingHom_T, fromLaurent_T]
-    rw [← map_unitX φ S, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
+    rw [map_val_unitX_zpow]
 
 /-- **Finite Laurent comparison.** Modulo an index `f`, the Laurent map is the comparison
 isomorphism `R[T;T⁻¹] ⧸ (f) ≃ R[q]/(f)` applied to the class of a Laurent polynomial. -/
@@ -258,18 +289,23 @@ theorem fromLaurent_injective {n : ℕ} (hn : n ∈ S) (hpos : 0 < n) :
 
 /-! ### The factorial expansion of `q⁻¹` in the full completion -/
 
-/-- **The inverse of `q` in the full completion.** `q⁻¹ = ∑_{n ≥ 0} q ^ n P_n`, by the
-telescoping identity `q ∑_{n < N} q ^ n P_n = 1 - P_N`. -/
+/-- **Division of a factorial series by `q`.** `q⁻¹ ∑_{n ≥ 0} b_n P_n = ∑_{n ≥ 0} s_n q ^ n P_n`
+with the partial sums `s_n = ∑_{m ≤ n} b_m`, by summation by parts. -/
+theorem val_inv_unitX_mul_factorialSeries (b : ℕ → R[X]) :
+    (↑(unitX R {n | 0 < n})⁻¹ : CycloCompletion R {n | 0 < n}) * factorialSeries b =
+      factorialSeries fun n ↦ (∑ m ∈ range (n + 1), b m) * X ^ n := by
+  rw [Units.inv_mul_eq_iff_eq_mul, val_unitX, fromPoly_mul_factorialSeries]
+  refine ext_factorialIndex fun N ↦ ?_
+  simp only [proj_factorialIndex_factorialSeries, AdjoinRoot.mk_eq_mk, factorialIndex_dvd_iff]
+  simp only [mul_assoc X, ← mul_sum, X_mul_sum_sum_mul_X_pow_mul_factorialPoly, sub_sub_cancel,
+    dvd_mul_left]
+
+/-- **The inverse of `q` in the full completion.** `q⁻¹ = ∑_{n ≥ 0} q ^ n P_n`: this is
+`TauCeti.CycloCompletion.val_inv_unitX_mul_factorialSeries` for the series `1 = P_0`. -/
 theorem val_inv_unitX_eq_factorialSeries :
     (↑(unitX R {n | 0 < n})⁻¹ : CycloCompletion R {n | 0 < n}) =
       factorialSeries fun n ↦ X ^ n := by
-  refine (Units.eq_inv_of_mul_eq_one_left ?_).symm
-  rw [val_unitX, fromPoly_mul_factorialSeries]
-  refine ext_factorialIndex fun N ↦ ?_
-  rw [proj_factorialIndex_factorialSeries, map_one, ← map_one (AdjoinRoot.mk _),
-    AdjoinRoot.mk_eq_mk, factorialIndex_dvd_iff]
-  simp only [mul_assoc, ← mul_sum, X_mul_sum_X_pow_mul_factorialPoly, sub_sub_cancel_left,
-    dvd_neg, dvd_refl]
+  simpa using val_inv_unitX_mul_factorialSeries (R := R) (Pi.single 0 1)
 
 /-- **Normalized factorial digits of `q⁻¹`.** The `n`th digit of the inverse of `q` in the full
 completion is `q ^ n`. -/
@@ -283,6 +319,22 @@ theorem proj_factorialIndex_val_inv_unitX (N : ℕ) :
     proj (factorialIndex R N) (↑(unitX R {n | 0 < n})⁻¹ : CycloCompletion R {n | 0 < n}) =
       AdjoinRoot.mk _ (∑ n ∈ range N, X ^ n * factorialPoly R n) := by
   rw [val_inv_unitX_eq_factorialSeries, proj_factorialIndex_factorialSeries]
+
+/-- **Kontsevich's element divided by `q`.** `F q⁻¹ = ∑_{n ≥ 0} (n + 1) q ^ n P_n`. -/
+theorem kontsevich_mul_val_inv_unitX :
+    kontsevich R * (↑(unitX R {n | 0 < n})⁻¹ : CycloCompletion R {n | 0 < n}) =
+      factorialSeries fun n ↦ ((n : R[X]) + 1) * X ^ n := by
+  rw [mul_comm, kontsevich_def, val_inv_unitX_mul_factorialSeries]
+  simp
+
+/-- **Normalized factorial digits of `F q⁻¹`.** The `n`th digit of Kontsevich's element divided by
+`q` is `(n + 1) q ^ n`. -/
+@[simp]
+theorem factorialDigit_kontsevich_mul_val_inv_unitX (n : ℕ) :
+    (kontsevich R * (↑(unitX R {n | 0 < n})⁻¹ : CycloCompletion R {n | 0 < n})).factorialDigit n =
+      ((n : R[X]) + 1) * X ^ n := by
+  rw [kontsevich_mul_val_inv_unitX, factorialDigit_factorialSeries fun n ↦ ?_]
+  simpa using degree_C_mul_X_pow_le n ((n : R) + 1)
 
 /-! ### The Taylor expansion of `q⁻¹` at one -/
 

@@ -34,8 +34,9 @@ of integration for random predictable integrands.
 The integrals form a jointly Gaussian family (`isGaussianProcess_wienerIntegral`),
 with mean zero, covariance equal to the time-`L²` inner product, and variance equal to
 the squared time-`L²` norm. Interval formulas and uniqueness among continuous linear
-maps characterize the construction. Extension by zero to longer horizons and changes
-of Brownian version almost surely at each time preserve the integral. Linearity,
+maps characterize the construction. Extension by zero to longer horizons
+(`wienerIntegral_timeMeasureExtendLp`, or `wienerIntegral_toLp_indicator_Iic` for functions)
+and changes of Brownian version almost surely at each time preserve the integral. Linearity,
 isometry and preservation of inner products are provided by its bundled type.
 
 For a function `f` square integrable on `(0,T]`, the integral is centered Gaussian with
@@ -70,12 +71,6 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {B : ℝ≥0 → Ω 
 private def timeIndicator (T t : ℝ≥0) : Lp ℝ 2 (TauCeti.Probability.timeMeasure T) :=
   indicatorConstLp 2 (measurableSet_Iic (a := t)) (measure_ne_top _ _) 1
 
-private theorem inner_timeIndicator (T s t : ℝ≥0) :
-    ⟪timeIndicator T s, timeIndicator T t⟫_ℝ = (min (min s t) T : ℝ≥0) := by
-  simp only [timeIndicator, L2.inner_indicatorConstLp_one_indicatorConstLp_one,
-    Iic_inter_Iic, measureReal_def, TauCeti.Probability.timeMeasure_Iic, ENNReal.coe_toReal,
-    RCLike.ofReal_real_eq_id, id_eq]
-
 private def timeStep (T : ℝ≥0) :
     (ℝ≥0 →₀ ℝ) →ₗ[ℝ] Lp ℝ 2 (TauCeti.Probability.timeMeasure T) :=
   Finsupp.linearCombination ℝ (timeIndicator T)
@@ -96,7 +91,9 @@ private theorem norm_brownianStep (hB : IsPreBrownianReal B P) (T : ℝ≥0) (v 
   have hinner (s t : ℝ≥0) :
       ⟪hB.toL2 (min s T), hB.toL2 (min t T)⟫_ℝ =
         ⟪timeIndicator T s, timeIndicator T t⟫_ℝ := by
-    rw [hB.inner_toL2, inner_timeIndicator]
+    rw [hB.inner_toL2, timeIndicator, timeIndicator,
+      TauCeti.Probability.inner_indicatorConstLp_Iic_indicatorConstLp_Iic_timeMeasure,
+      RCLike.ofReal_real_eq_id, id_eq]
     congr 1
     exact min_min_min_comm s T t T |>.trans (by simp [min_assoc])
   exact v.norm_linearCombination_eq_of_inner_eq hinner
@@ -119,6 +116,20 @@ theorem wienerIntegral_indicatorConstLp_Iic (hB : IsPreBrownianReal B P) (T t : 
     (norm_brownianStep hB T) (Finsupp.single t c)
   simpa [wienerIntegral, timeStep, timeIndicator, brownianStep,
     ← TauCeti.indicatorConstLp_smul, smul_eq_mul] using h
+
+/-- The Wiener integral on `(0, T]` of a step function `∑ i ∈ I, c i • 1_{[0, t i]}` is the linear
+combination `∑ i ∈ I, c i * B (min (t i) T)` of Brownian values. -/
+theorem coeFn_wienerIntegral_sum_smul_indicatorConstLp_Iic (hB : IsPreBrownianReal B P) (T : ℝ≥0)
+    {ι : Type*} (I : Finset ι) (t : ι → ℝ≥0) (c : ι → ℝ) :
+    hB.wienerIntegral T (∑ i ∈ I, c i • indicatorConstLp 2 (measurableSet_Iic (a := t i))
+      (measure_ne_top (TauCeti.Probability.timeMeasure T) _) (1 : ℝ)) =ᵐ[P]
+      fun ω ↦ ∑ i ∈ I, c i * B (min (t i) T) ω := by
+  simp only [map_sum, map_smul, wienerIntegral_indicatorConstLp_Iic, one_smul]
+  have hsum : MemLp (fun ω ↦ ∑ i ∈ I, c i * B (min (t i) T) ω) 2 P :=
+    memLp_finsetSum I fun i _ ↦
+      ((hB.hasLaw_eval _).memLp (memLp_id_gaussianReal 2)).const_mul (c i)
+  rw [← hB.toLp_sum_mul_eval I (fun i ↦ min (t i) T) c hsum]
+  exact hsum.coeFn_toLp
 
 /-- The deterministic Wiener integral is uniquely determined among continuous real
 linear maps by its values on initial-interval indicators with endpoints up to the horizon. -/
@@ -155,6 +166,21 @@ theorem wienerIntegral_timeMeasureExtendLp (hB : IsPreBrownianReal B P)
       TauCeti.Probability.timeMeasureExtendLp_indicatorConstLp_Iic, min_eq_left ht,
       wienerIntegral_indicatorConstLp_Iic, min_eq_left (ht.trans hST), one_smul]
   exact congrArg (fun A : Lp ℝ 2 (TauCeti.Probability.timeMeasure S) →L[ℝ] Lp ℝ 2 P ↦ A f) hmap
+
+/-- Cutting off a square integrable function after `T` and integrating it on a longer horizon gives
+its Wiener integral on `[0, T]`. -/
+theorem wienerIntegral_toLp_indicator_Iic (hB : IsPreBrownianReal B P) {S T : ℝ≥0} (hTS : T ≤ S)
+    {f : ℝ≥0 → ℝ} (hf : MemLp f 2 (TauCeti.Probability.timeMeasure T)) :
+    hB.wienerIntegral S ((hf.indicator_Iic_timeMeasure S).toLp _) =
+      hB.wienerIntegral T (hf.toLp f) := by
+  rw [← hB.wienerIntegral_timeMeasureExtendLp hTS]
+  congr 1
+  refine Lp.ext ?_
+  filter_upwards [(hf.indicator_Iic_timeMeasure S).coeFn_toLp,
+    TauCeti.Probability.coeFn_timeMeasureExtendLp_of_ae_eq (𝕜 := ℝ) hTS hf.coeFn_toLp,
+    TauCeti.Probability.ae_mem_Ioc_timeMeasure S] with s h₁ h₂ hs
+  rw [h₁, h₂]
+  by_cases hsT : s ≤ T <;> simp [hsT, hs.1]
 
 /-- Changing the Brownian version almost surely at each time up to the horizon does
 not change the deterministic Wiener integral. -/
@@ -239,6 +265,20 @@ theorem covariance_wienerIntegral (hB : IsPreBrownianReal B P) (T : ℝ≥0)
     integral_wienerIntegral, zero_mul, sub_zero]
   simpa only [L2.inner_def, RCLike.inner_apply, conj_trivial, Pi.mul_apply, mul_comm] using
     (hB.wienerIntegral T).inner_map_map f g
+
+/-- The Wiener integrals of two functions `k` and `l` up to the horizons `S` and `T` have covariance
+`∫₀^{S ∧ T} k l`. -/
+theorem covariance_wienerIntegral_of_ae_eq (hB : IsPreBrownianReal B P) {k l : ℝ≥0 → ℝ}
+    {S T : ℝ≥0}
+    {f : Lp ℝ 2 (TauCeti.Probability.timeMeasure S)}
+    {g : Lp ℝ 2 (TauCeti.Probability.timeMeasure T)}
+    (hf : f =ᵐ[TauCeti.Probability.timeMeasure S] k)
+    (hg : g =ᵐ[TauCeti.Probability.timeMeasure T] l) :
+    cov[hB.wienerIntegral S f, hB.wienerIntegral T g; P] =
+      ∫ r, k r * l r ∂TauCeti.Probability.timeMeasure (min S T) := by
+  rw [← hB.wienerIntegral_timeMeasureExtendLp (le_max_left S T),
+    ← hB.wienerIntegral_timeMeasureExtendLp (le_max_right S T), hB.covariance_wienerIntegral,
+    TauCeti.Probability.inner_timeMeasureExtendLp _ _ hf hg]
 
 /-- The variance of a deterministic Wiener integral is its squared time-`L²` norm. -/
 @[simp]

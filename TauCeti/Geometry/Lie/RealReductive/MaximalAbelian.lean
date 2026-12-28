@@ -1,0 +1,227 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
+public import TauCeti.Geometry.Lie.Adjoint.Normalizer
+public import TauCeti.Geometry.Lie.RealReductive.Basic
+import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
+import TauCeti.Geometry.Lie.Adjoint.CartanInvolution
+import TauCeti.Geometry.Lie.Adjoint.InvariantForm
+import TauCeti.Geometry.Lie.Exponential.Generation
+import TauCeti.Geometry.Lie.RealReductive.Polar
+import TauCeti.Geometry.Lie.RealReductive.TraceForm
+
+/-!
+# Conjugacy of maximal abelian subspaces of `𝔭` in a real reductive group
+
+Let `θ` be a Cartan involution of a real Lie group `G` (`TauCeti.Lie.CartanInvolution`), `K` its
+fixed subgroup and `K⁰` the identity component of `K`, and let `𝔞` be a maximal abelian subspace of
+the `-1`-eigenspace `𝔭` of `dθ`. Neither `G` nor `K` is assumed connected, and the Lie algebra `𝔤`
+of `G` may have a centre. This file proves:
+
+* `𝔭` is the union of the subspaces `Ad k 𝔞` for `k ∈ K⁰`;
+* any two maximal abelian subspaces of `𝔭` are conjugate under `K⁰`;
+* the normalizer `N_K(𝔞)` meets every connected component of `K` and of `G`: `K = N_K(𝔞) K⁰` and
+  `G = N_K(𝔞) G⁰`.
+
+The remaining elementary fact of this circle, that `𝔞` contains the split central part `𝔷 ∩ 𝔭`,
+is `LieEquiv.IsMaximalAbelianInP.cartanP_inf_center_le`; it holds for every automorphism of a Lie
+algebra.
+
+These are statements about the involution. A reductive Cartan datum
+(`TauCeti.Lie.ReductiveCartanDatum`) enters only through the proof, by its invariant form `B`: for
+`Y, H ∈ 𝔭`, let `k ∈ K⁰` maximize `B (Ad k Y, H)` on the compact group `K⁰`. The derivative along
+`t ↦ exp (t Z) k`, for `Z ∈ 𝔨`, is `B (⁅Z, Ad k Y⁆, H) = B (Z, ⁅Ad k Y, H⁆)`. It vanishes for
+`Z = ⁅Ad k Y, H⁆ ∈ 𝔨`, on which `B` is negative definite, so `Ad k Y` commutes with `H`. For `H`
+regular in `𝔞` this puts `Ad k Y` in `𝔞`.
+
+Regularity of `H` is needed: in `GL₂(ℝ)` every `k` maximizes `tr (k Y k⁻¹ 1) = tr Y`. So is
+maximality of `𝔞`: the line through a trace-zero symmetric matrix is abelian, but misses the
+identity.
+
+The corresponding results for matrix groups are in
+`TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Conjugacy`, and those for the group of inner
+automorphisms of a semisimple Lie algebra that commute with a Cartan involution are in
+`TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Conjugacy`.
+
+## Main results
+
+* `TauCeti.Lie.CartanInvolution.isMaximalAbelianInP_map_Ad`: `Ad k 𝔞` is maximal abelian in `𝔭`
+  for `k ∈ K`.
+* `TauCeti.Lie.CartanInvolution.exists_Ad_lie_eq_zero`: for `Y, H ∈ 𝔭`, some `k ∈ K⁰` makes
+  `Ad k Y` commute with `H`.
+* `TauCeti.Lie.CartanInvolution.exists_Ad_mem` and
+  `TauCeti.Lie.CartanInvolution.biUnion_image_Ad_eq_cartanP`: `𝔭 = ⋃ Ad k 𝔞` over `k ∈ K⁰`.
+* `TauCeti.Lie.CartanInvolution.exists_map_Ad_eq`: conjugacy of maximal abelian subspaces under
+  `K⁰`.
+* `TauCeti.Lie.CartanInvolution.exists_adjointNormalizer_mul_eq_of_mem_fixedSubgroup` and
+  `TauCeti.Lie.CartanInvolution.exists_adjointNormalizer_mul_eq`: `K = N_K(𝔞) K⁰` and
+  `G = N_K(𝔞) G⁰`.
+
+## References
+
+* Anthony W. Knapp, *Lie Groups Beyond an Introduction*, second edition, Progress in Mathematics
+  140, Birkhäuser, 2002, Chapter VI, Section 5.
+-/
+
+public section
+
+noncomputable section
+
+open scoped ContDiff Manifold
+
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
+namespace TauCeti.Lie
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+
+namespace CartanInvolution
+
+variable (D : CartanInvolution I G)
+
+/-! ### Transport by the fixed subgroup -/
+
+section Transport
+
+variable {D} {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)}
+
+/-- **`Ad k 𝔞` is a maximal abelian subspace of `𝔭`** when `𝔞` is one and `k` is fixed by the Cartan
+involution. -/
+theorem isMaximalAbelianInP_map_Ad (h𝔞 : D.differential.IsMaximalAbelianInP 𝔞) {k : G}
+    (hk : k ∈ D.fixedSubgroup) :
+    D.differential.IsMaximalAbelianInP
+      (𝔞.map (Ad (I := I) k).toLinearEquiv.toLinearMap) := by
+  simpa only [conj_Ad_differential hk] using h𝔞.map (Ad (I := I) k)
+
+end Transport
+
+/-! ### Commuting elements of `𝔭` -/
+
+variable [IsTopologicalGroup G]
+
+/-- **Moving an element of `𝔭` to commute with another**, for a reductive Cartan datum. The
+statement does not involve the form of the datum, so it holds for every Cartan involution
+(`TauCeti.Lie.CartanInvolution.exists_Ad_lie_eq_zero`). -/
+private theorem exists_Ad_lie_eq_zero_aux (D : ReductiveCartanDatum I G)
+    {Y H : LeftInvariantDerivation I G} (hY : Y ∈ D.differential.cartanP)
+    (hH : H ∈ D.differential.cartanP) :
+    ∃ k ∈ D.fixedSubgroup.ambientConnectedComponentOfOne, ⁅Ad (I := I) k Y, H⁆ = 0 := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  obtain ⟨k, hk, hzero⟩ := exists_mem_apply_lie_Ad_self_eq_zero D.lieInvariant_form
+    (Subgroup.isCompact_ambientConnectedComponentOfOne D.isCompact_fixedSubgroup) Y H
+  refine ⟨k, hk, ?_⟩
+  -- `Z = ⁅Ad k Y, H⁆` lies in `𝔨`, so `exp (s Z) ∈ K⁰`, and `B` is negative definite on `𝔨`.
+  have hZ : ⁅Ad (I := I) k Y, H⁆ ∈ D.differential.toLieHom.fixedSubalgebra :=
+    LieEquiv.lie_mem_fixedSubalgebra_of_mem_cartanP (ContinuousMulEquiv.Ad_mem_cartanP_lieEquiv
+      (D.mem_fixedSubgroup.1 (Subgroup.ambientConnectedComponentOfOne_le _ hk)) hY) hH
+  by_contra hne
+  exact (D.form_apply_self_neg_of_mem_fixedSubalgebra hZ hne).ne (hzero fun s ↦
+    D.lieExp_mem_ambientConnectedComponentOfOne (SMulMemClass.smul_mem s hZ))
+
+/-- **Moving an element of `𝔭` to commute with another.** For elements `Y` and `H` of `𝔭`, some `k`
+in the identity component of the fixed subgroup of the Cartan involution makes `Ad k Y` commute with
+`H`. -/
+theorem exists_Ad_lie_eq_zero {Y H : LeftInvariantDerivation I G}
+    (hY : Y ∈ D.differential.cartanP) (hH : H ∈ D.differential.cartanP) :
+    ∃ k ∈ D.fixedSubgroup.ambientConnectedComponentOfOne, ⁅Ad (I := I) k Y, H⁆ = 0 := by
+  rw [← D.toCartanInvolution_reductiveCartanDatum] at hY hH ⊢
+  exact exists_Ad_lie_eq_zero_aux D.reductiveCartanDatum hY hH
+
+/-! ### Conjugacy -/
+
+variable {D} {𝔞 𝔞' : Submodule ℝ (LeftInvariantDerivation I G)}
+
+/-- **`𝔭` is the union of the conjugates of `𝔞` under `K⁰`**: every element of `𝔭` is carried into a
+maximal abelian subspace `𝔞` of `𝔭` by `Ad k` for some `k` in the identity component of the fixed
+subgroup of the Cartan involution. -/
+theorem exists_Ad_mem (h𝔞 : D.differential.IsMaximalAbelianInP 𝔞)
+    {Y : LeftInvariantDerivation I G} (hY : Y ∈ D.differential.cartanP) :
+    ∃ k ∈ D.fixedSubgroup.ambientConnectedComponentOfOne, Ad (I := I) k Y ∈ 𝔞 := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  obtain ⟨H, hH𝔞, hH⟩ :=
+    D.isReductiveCartanInvolution_differential.exists_ker_ad_inf_cartanP_eq h𝔞
+  obtain ⟨k, hk, hkY⟩ := D.exists_Ad_lie_eq_zero hY (h𝔞.le_cartanP hH𝔞)
+  refine ⟨k, hk, hH.le (Submodule.mem_inf.2 ⟨?_, ContinuousMulEquiv.Ad_mem_cartanP_lieEquiv
+    (D.mem_fixedSubgroup.1 (Subgroup.ambientConnectedComponentOfOne_le _ hk)) hY⟩)⟩
+  rw [LinearMap.mem_ker, LieAlgebra.ad_apply, ← lie_skew, hkY, neg_zero]
+
+/-- **`𝔭 = ⋃ Ad k 𝔞`**, the union over `k` in the identity component `K⁰` of the fixed subgroup of
+the Cartan involution, for a maximal abelian subspace `𝔞` of `𝔭`. -/
+theorem biUnion_image_Ad_eq_cartanP (h𝔞 : D.differential.IsMaximalAbelianInP 𝔞) :
+    ⋃ k ∈ D.fixedSubgroup.ambientConnectedComponentOfOne,
+      Ad (I := I) k '' (𝔞 : Set (LeftInvariantDerivation I G)) = D.differential.cartanP := by
+  refine Set.Subset.antisymm (Set.iUnion₂_subset fun k hk ↦ ?_) fun Y hY ↦ ?_
+  · rintro _ ⟨X, hX, rfl⟩
+    exact ContinuousMulEquiv.Ad_mem_cartanP_lieEquiv (D.mem_fixedSubgroup.1
+      (Subgroup.ambientConnectedComponentOfOne_le _ hk)) (h𝔞.le_cartanP hX)
+  · obtain ⟨k, hk, hkY⟩ := exists_Ad_mem h𝔞 hY
+    exact Set.mem_iUnion₂.2 ⟨k⁻¹, inv_mem hk, Ad (I := I) k Y, hkY, by simp⟩
+
+/-- **Conjugacy of maximal abelian subspaces of `𝔭` under `K⁰`**: any two maximal abelian subspaces
+`𝔞` and `𝔞'` of `𝔭` satisfy `Ad k 𝔞 = 𝔞'` for some `k` in the identity component of the fixed
+subgroup of the Cartan involution. -/
+theorem exists_map_Ad_eq (h𝔞 : D.differential.IsMaximalAbelianInP 𝔞)
+    (h𝔞' : D.differential.IsMaximalAbelianInP 𝔞') :
+    ∃ k ∈ D.fixedSubgroup.ambientConnectedComponentOfOne,
+      𝔞.map (Ad (I := I) k).toLinearEquiv.toLinearMap = 𝔞' := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  -- `Ad k` carries `𝔞` onto `𝔞'` as soon as it carries a regular element of `𝔞` into `𝔞'`.
+  obtain ⟨H, hH𝔞, hH⟩ :=
+    D.isReductiveCartanInvolution_differential.exists_ker_ad_inf_cartanP_eq h𝔞
+  obtain ⟨k, hk, hkH⟩ := exists_Ad_mem h𝔞' (h𝔞.le_cartanP hH𝔞)
+  exact ⟨k, hk, h𝔞.map_eq_of_apply_mem hH.le (Ad (I := I) k)
+    (by rwa [conj_Ad_differential (Subgroup.ambientConnectedComponentOfOne_le _ hk)]) hkH⟩
+
+/-! ### The normalizer of `𝔞` meets every component -/
+
+/-- **`K = N_K(𝔞) K⁰`**: every element of the fixed subgroup `K` of the Cartan involution is the
+product of an element of `K` normalizing the maximal abelian subspace `𝔞` of `𝔭` and an element of
+the identity component of `K`. -/
+theorem exists_adjointNormalizer_mul_eq_of_mem_fixedSubgroup
+    (h𝔞 : D.differential.IsMaximalAbelianInP 𝔞) {k : G} (hk : k ∈ D.fixedSubgroup) :
+    ∃ n ∈ D.fixedSubgroup ⊓ adjointNormalizer 𝔞,
+      ∃ k₁ ∈ D.fixedSubgroup.ambientConnectedComponentOfOne, n * k₁ = k := by
+  -- `k⁻¹` carries `𝔞` to a maximal abelian subspace, which some `k₁ ∈ K⁰` carries back.
+  obtain ⟨k₁, hk₁, h⟩ := exists_map_Ad_eq h𝔞 (isMaximalAbelianInP_map_Ad h𝔞 (inv_mem hk))
+  refine ⟨k * k₁, ⟨mul_mem hk (Subgroup.ambientConnectedComponentOfOne_le _ hk₁),
+    mem_adjointNormalizer_iff_forall_mem.2 fun X hX ↦ ?_⟩, k₁⁻¹, inv_mem hk₁,
+    mul_inv_cancel_right k k₁⟩
+  have hk₁X := Submodule.mem_map_of_mem (f := (Ad (I := I) k₁).toLinearEquiv.toLinearMap) hX
+  rw [h] at hk₁X
+  obtain ⟨X', hX', hXX'⟩ := hk₁X
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
+    LieEquiv.coe_toLinearEquiv] at hXX'
+  have hX : Ad (I := I) (k * k₁) X = X' := by rw [map_mul, mul_apply_eq_comp, ← hXX']; simp
+  exact hX ▸ hX'
+
+/-- **`G = N_K(𝔞) G⁰`**: every element of `G` is the product of an element of the fixed subgroup `K`
+of the Cartan involution normalizing the maximal abelian subspace `𝔞` of `𝔭` and an element of the
+identity component of `G`. So `N_K(𝔞)` meets every connected component of `G`. -/
+theorem exists_adjointNormalizer_mul_eq (h𝔞 : D.differential.IsMaximalAbelianInP 𝔞) (g : G) :
+    ∃ n ∈ D.fixedSubgroup ⊓ adjointNormalizer 𝔞,
+      ∃ g₁ ∈ Subgroup.connectedComponentOfOne G, n * g₁ = g := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  -- `g = k exp X` with `k ∈ K` and `X ∈ 𝔭`, and `exp X ∈ G⁰`.
+  obtain ⟨⟨k, X⟩, rfl⟩ := D.cartanHomeomorph.surjective g
+  obtain ⟨n, hn, k₁, hk₁, hnk⟩ :=
+    exists_adjointNormalizer_mul_eq_of_mem_fixedSubgroup h𝔞 k.property
+  refine ⟨n, hn, k₁ * lieExp X.val, mul_mem ?_ ?_, by
+    rw [← mul_assoc, hnk, cartanHomeomorph_apply]⟩
+  · exact (Subgroup.isPreconnected_ambientConnectedComponentOfOne _).subset_connectedComponent
+      (one_mem _) hk₁
+  · exact lieExp_mem_connectedComponent_one X.val
+
+end CartanInvolution
+
+end TauCeti.Lie

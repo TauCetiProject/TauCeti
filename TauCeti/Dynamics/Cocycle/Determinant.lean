@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Dynamics.BirkhoffSum.Basic
+public import Mathlib.Dynamics.BirkhoffSum.Average
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.Invariants
 public import TauCeti.Dynamics.Cocycle.LyapunovExponent
+public import TauCeti.Dynamics.Cocycle.VolumeGrowth
 import TauCeti.Probability.Ergodic.PointwiseErgodic
 
 /-!
@@ -26,8 +27,15 @@ conditional expectation of `log |det A|` on the σ-algebra of `T`-invariant sets
 
 * `TauCeti.log_abs_det_cocycle_eq_birkhoffSum`: `log |det A_n(x)|` is the `n`-th Birkhoff sum of
   `log |det A|` along an orbit of units.
+* `TauCeti.lyapunovSum_finrank_eq_of_tendsto`: a pointwise limit of the determinant averages
+  gives the sum of all exponents along an orbit of units.
 * `MeasureTheory.MeasurePreserving.sum_range_lyapunovExponent_ae_eq_condExp`: the sum of the
   Lyapunov exponents is almost everywhere `E[log |det A| | invariant σ-algebra]`.
+* `MeasureTheory.AEStronglyMeasurable.integrable_log_abs_det`: the integrability of `log |det A|`.
+* `MeasureTheory.MeasurePreserving.integral_sum_range_lyapunovExponent`: the sum of the exponents
+  has the same integral as `log |det A|`.
+* `MeasureTheory.MeasurePreserving.ae_tendsto_log_normDet_cocycle`: the sum of the exponents is the
+  exponential rate of the volume growth `normDet A_n(x)`.
 
 ## References
 
@@ -39,6 +47,7 @@ conditional expectation of `log |det A|` on the σ-algebra of `T`-invariant sets
 public section
 
 open Filter MeasureTheory Module Topology ContinuousLinearMap
+open scoped Ring
 
 variable {Ω : Type*} {T : Ω → Ω}
 
@@ -61,6 +70,19 @@ theorem log_abs_det_cocycle_eq_birkhoffSum {F : Type*} [AddCommGroup F] [Module 
     rw [cocycle_succ, birkhoffSum_succ_apply, toLinearMap_mul, map_mul, abs_mul,
       Real.log_mul (hdet (hx n n.lt_succ_self)) (hdet (isUnit_cocycle fun j hj ↦ hx j
         (hj.trans n.lt_succ_self))), ih fun j hj ↦ hx j (hj.trans n.lt_succ_self), add_comm]
+
+/-- At a point whose orbit meets only invertible generators, if the Birkhoff averages of
+`log |det A|` converge to `l`, then the sum `lyapunovSum A T (dim E) x` of all the exponents
+is `l`. -/
+theorem lyapunovSum_finrank_eq_of_tendsto {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {A : Ω → E →L[ℝ] E} {x : Ω}
+    (hx : ∀ j, IsUnit (A (T^[j] x))) {l : ℝ}
+    (h : Tendsto (fun n ↦ birkhoffAverage ℝ T
+      (fun y ↦ Real.log |LinearMap.det (A y : E →ₗ[ℝ] E)|) n x) atTop (𝓝 l)) :
+    lyapunovSum A T (finrank ℝ E) x = l :=
+  lyapunovSum_eq_of_tendsto <| h.congr fun n ↦ by
+    rw [birkhoffAverage, smul_eq_mul, wedgeNorm_finrank,
+      log_abs_det_cocycle_eq_birkhoffSum fun j _ ↦ hx j]
 
 end TauCeti
 
@@ -85,8 +107,44 @@ theorem sum_range_lyapunovExponent_ae_eq_condExp [IsFiniteMeasure μ]
   filter_upwards [hT.ae_tendsto_birkhoffAverage_condExp hdet,
     ae_all_iff.2 fun j ↦ (hT.quasiMeasurePreserving.iterate j).ae hinv] with x hx hunit
   rw [sum_range_lyapunovExponent]
-  refine lyapunovSum_eq_of_tendsto (hx.congr fun n ↦ ?_)
-  rw [birkhoffAverage, ← log_abs_det_cocycle_eq_birkhoffSum fun j _ ↦ hunit j, wedgeNorm_finrank,
-    smul_eq_mul]
+  exact lyapunovSum_finrank_eq_of_tendsto hunit hx
+
+/-- Let the operator-valued function `A` be almost everywhere strongly measurable and invertible,
+with `log⁺ ‖A‖` and `log⁺ ‖A⁻¹‖` integrable. Then `log |det A|` is integrable. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_log_abs_det
+    (hA : AEStronglyMeasurable A μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
+    (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ)
+    (hA₂ : Integrable (fun x ↦ Real.posLog ‖(A x)⁻¹ʳ‖) μ) :
+    Integrable (fun x ↦ Real.log |LinearMap.det (A x : E →ₗ[ℝ] E)|) μ := by
+  -- The determinant is the top wedge norm of the one-step cocycle over the identity map.
+  simpa [wedgeNorm_finrank] using
+    (MeasurePreserving.id μ).integrable_log_wedgeNorm_cocycle hA hinv hA₁ hA₂ (finrank ℝ E) 1
+
+/-- If `T` preserves a finite measure and `A` is almost everywhere invertible with `log |det A|`
+integrable, then the integral of the sum of the Lyapunov exponents is that of `log |det A|`. -/
+theorem integral_sum_range_lyapunovExponent [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
+    (hdet : Integrable (fun x ↦ Real.log |LinearMap.det (A x : E →ₗ[ℝ] E)|) μ) :
+    ∫ x, ∑ i ∈ Finset.range (finrank ℝ E), lyapunovExponent A T i x ∂μ =
+      ∫ x, Real.log |LinearMap.det (A x : E →ₗ[ℝ] E)| ∂μ := by
+  rw [integral_congr_ae (hT.sum_range_lyapunovExponent_ae_eq_condExp hinv hdet), integral_condExp]
+  exact MeasurableSpace.invariants_le T
+
+/-- If `T` preserves a finite measure and `A` is almost everywhere invertible with `log |det A|`
+integrable, then the volume growth of the cocycle on the whole space has almost everywhere the sum
+of the Lyapunov exponents as its exponential rate. -/
+theorem ae_tendsto_log_normDet_cocycle [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
+    (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
+    (hdet : Integrable (fun x ↦ Real.log |LinearMap.det (A x : E →ₗ[ℝ] E)|) μ) :
+    ∀ᵐ x ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ *
+      Real.log (cocycle A T n x).toLinearMap.normDet) atTop
+        (𝓝 (∑ i ∈ Finset.range (finrank ℝ E), lyapunovExponent A T i x)) := by
+  filter_upwards [hT.ae_tendsto_birkhoffAverage_condExp hdet,
+    hT.sum_range_lyapunovExponent_ae_eq_condExp hinv hdet,
+    ae_all_iff.2 fun j ↦ (hT.quasiMeasurePreserving.iterate j).ae hinv] with x hx hsum hunit
+  rw [hsum]
+  refine hx.congr fun n ↦ ?_
+  rw [birkhoffAverage, smul_eq_mul, ← log_abs_det_cocycle_eq_birkhoffSum fun j _ ↦ hunit j,
+    LinearMap.normDet_eq_abs_det]
 
 end MeasureTheory.MeasurePreserving

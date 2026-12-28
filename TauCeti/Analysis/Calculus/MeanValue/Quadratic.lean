@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.AffineMap
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 
 /-!
@@ -63,6 +66,8 @@ the parameter (`IsCompact.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul`).
   with `φ = f' z`, for a normed space over `𝕜 = ℝ` or `ℂ`.
 * `TauCeti.summable_norm_image_sub_sub_div_of_norm_hasFDerivAt_sub_le_ball`: along pairs of
   points with summable distances to `z`, the remainders divided by `‖y - x‖` are summable.
+* `ContDiffAt.isBigO_sub_sub_fderiv`: for `f` of class `C²` at `x`,
+  `f y - f z - Df(z) (y - z) = O(‖y - z‖ ^ 2)` as `(y, z) → (x, x)`.
 
 ## References
 
@@ -290,3 +295,23 @@ theorem summable_norm_image_sub_sub_div_of_norm_hasFDerivAt_sub_le_ball {ι : Ty
   exact le_abs_self L
 
 end TauCeti
+
+/-- **The first-order expansion of a `C²` map at a moving point.** If `f` is `C²` at `x`, then
+`f y - f z - Df(z) (y - z) = O(‖y - z‖ ^ 2)` as `(y, z) → (x, x)`. -/
+theorem ContDiffAt.isBigO_sub_sub_fderiv {𝕜 E G : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace 𝕜 G] {f : E → G} {x : E}
+    (hf : ContDiffAt 𝕜 2 f x) :
+    (fun p : E × E ↦ f p.1 - f p.2 - fderiv 𝕜 f p.2 (p.1 - p.2)) =O[𝓝 (x, x)]
+      fun p ↦ ‖p.1 - p.2‖ ^ 2 := by
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  obtain ⟨K, t, ht, hK⟩ := (hf.fderiv_right (m := 1) (by norm_num)).exists_lipschitzOnWith
+  have hd : ∀ᶠ y in 𝓝 x, DifferentiableAt 𝕜 f y :=
+    (hf.eventually (by simp)).mono fun y hy ↦ hy.differentiableAt (by norm_num)
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hd.and ht)
+  refine .of_bound (K / 2) ?_
+  filter_upwards [prod_mem_nhds (ball_mem_nhds x hr) (ball_mem_nhds x hr)] with p hp
+  have := (convex_ball x r).norm_image_sub_sub_le_of_lipschitzOnWith
+    (fun y hy ↦ (hball y hy).1.hasFDerivAt.hasFDerivWithinAt)
+    (hK.mono fun y hy ↦ (hball y hy).2) hp.2 hp.2 hp.1
+  rwa [sub_self, norm_zero, zero_add, mul_assoc, ← sq, ← Real.norm_of_nonneg (sq_nonneg _)]
+    at this

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
+import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # The kernel of a multiplicative seminorm
@@ -15,7 +16,8 @@ The elements of seminorm zero for a multiplicative seminorm `p` on a commutative
 prime ideal, the kernel `MulRingSeminorm.ker p` (`MulRingSeminorm.isPrime_ker`). Since `p` is
 constant on cosets of its kernel (`MulRingSeminorm.apply_eq_of_sub_mem_ker`), it descends to an
 absolute value `MulRingSeminorm.kerLift p` on the domain `R ⧸ p.ker`, which is nonarchimedean
-when `p` is (`MulRingSeminorm.isNonarchimedean_kerLift`).
+when `p` is (`MulRingSeminorm.isNonarchimedean_kerLift`). A ring homomorphism with the same kernel
+as `p` induces an injective ring homomorphism `MulRingSeminorm.kerLiftHom` on `R ⧸ p.ker`.
 -/
 
 public section
@@ -83,5 +85,25 @@ theorem isNonarchimedean_kerLift (hp : IsNonarchimedean p) : IsNonarchimedean p.
   obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective v
   rw [← map_add, kerLift_mk, kerLift_mk, kerLift_mk]
   exact hp a b
+
+section KerLiftHom
+
+variable {S : Type*} [Semiring S] (e : R →+* S)
+  (hker : ∀ a, p a = 0 ↔ e a = 0)
+
+/-- The ring homomorphism `R ⧸ p.ker →+* S` induced by a ring homomorphism `e : R →+* S` with the
+same kernel as `p`. It is injective (`MulRingSeminorm.kerLiftHom_injective`). -/
+noncomputable def kerLiftHom : R ⧸ p.ker →+* S :=
+  Ideal.Quotient.lift p.ker e fun a ha ↦ (hker a).mp (p.mem_ker.mp ha)
+
+@[simp]
+theorem kerLiftHom_mk (a : R) : p.kerLiftHom e hker (Ideal.Quotient.mk p.ker a) = e a :=
+  Ideal.Quotient.lift_mk _ _ _
+
+theorem kerLiftHom_injective : Function.Injective (p.kerLiftHom e hker) :=
+  RingHom.lift_injective_of_ker_le_ideal p.ker _ fun a ha ↦
+    p.mem_ker.mpr ((hker a).mpr ha)
+
+end KerLiftHom
 
 end MulRingSeminorm

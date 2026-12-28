@@ -47,8 +47,9 @@ the Poisson integral of its boundary values.
 * `TauCeti.integral_ballPoissonKernel`: the Poisson kernel of the ball has mass one.
 * `TauCeti.ballPoissonIntegral`: the Poisson integral of boundary data on the unit sphere.
 * `TauCeti.ballPoissonIntegral_const`, `TauCeti.ballPoissonIntegral_add`,
-  `TauCeti.ballPoissonIntegral_smul`, `TauCeti.ballPoissonIntegral_mono`: the Poisson integral is
-  a positive linear operator preserving constants.
+  `TauCeti.ballPoissonIntegral_smul`, `TauCeti.ballPoissonIntegral_mono`,
+  `TauCeti.ballPoissonIntegral_mono_ae`: the Poisson integral is a positive linear operator
+  preserving constants.
 * `TauCeti.ballPoissonIntegral_apply_zero`: at the centre the Poisson integral is the average over
   the sphere.
 * `TauCeti.tendsto_ballPoissonIntegral_of_tendsto_lintegral`: at a point off the sphere the
@@ -321,15 +322,23 @@ theorem ballPoissonIntegral_sub_const (hn : n ≠ 0)
   exact (integral_sub (integrable_ballPoissonKernel_mul hg)
     (integrable_ballPoissonKernel_mul (integrable_const a))).symm
 
+/-- The Poisson integral preserves almost-everywhere order between integrable boundary data in
+the open unit ball. -/
+theorem ballPoissonIntegral_mono_ae {g₁ g₂ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ}
+    (hg₁ : Integrable g₁ volume.toSphere) (hg₂ : Integrable g₂ volume.toSphere)
+    (hle : g₁ ≤ᵐ[volume.toSphere] g₂) {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x‖ < 1) :
+    ballPoissonIntegral g₁ x ≤ ballPoissonIntegral g₂ x :=
+  integral_mono_ae (integrable_ballPoissonKernel_mul hg₁)
+    (integrable_ballPoissonKernel_mul hg₂) (hle.mono fun y hy ↦
+      mul_le_mul_of_nonneg_left hy (ballPoissonKernel_pos_on_sphere x hx y).le)
+
 /-- The Poisson integral preserves order between integrable boundary data in the open unit
 ball. -/
 theorem ballPoissonIntegral_mono {g₁ g₂ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ}
     (hg₁ : Integrable g₁ volume.toSphere) (hg₂ : Integrable g₂ volume.toSphere)
     (hle : g₁ ≤ g₂) {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x‖ < 1) :
     ballPoissonIntegral g₁ x ≤ ballPoissonIntegral g₂ x :=
-  integral_mono (integrable_ballPoissonKernel_mul hg₁)
-    (integrable_ballPoissonKernel_mul hg₂) fun y ↦
-      mul_le_mul_of_nonneg_left (hle y) (ballPoissonKernel_pos_on_sphere x hx y).le
+  ballPoissonIntegral_mono_ae hg₁ hg₂ (ae_of_all _ hle) hx
 
 /-- Nonnegative boundary data have a nonnegative Poisson integral in the open unit ball. -/
 theorem ballPoissonIntegral_nonneg {g : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ}

@@ -253,16 +253,9 @@ theorem proj_flatBundleLift (e : E) :
 @[simp]
 theorem flatBundleLift_smul (g : Γ) (e : E) :
     ρ.flatBundleLift hp (g • e) = MulOpposite.op (ρ g)⁻¹ • ρ.flatBundleLift hp e := by
-  have hge : p e ∈ (hp.isLocalHomeomorph.localInverseAt (g • e)).source := by
-    simpa only [hp.map_smul] using hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source
-      (x := g • e)
-  -- The deck transformation from the chosen point to `g • e` is `g` times that to `e`.
-  have hδ := hp.deckChange_mul_deckChange (x := p e)
-    ⟨⟨hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective (p e),
-      hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source (x := e)⟩, hge⟩
-  rw [hp.deckChange_self_smul] at hδ
-  rw [flatBundleLift, flatBundleLift, hp.map_smul, ← hδ, smul_smul, ← MulOpposite.op_mul, map_mul,
-    mul_inv_rev]
+  rw [flatBundleLift, flatBundleLift, hp.map_smul, hp.deckChange_smul_right
+    (hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective (p e)) g, smul_smul,
+    ← MulOpposite.op_mul, map_mul, mul_inv_rev]
 
 /-- Over the base set of the chart at `j`, the point `[e, 1]` is the right translate of the
 preferred section of chart `j` by `ρ (δ)⁻¹`, for `δ = hp.deckChange eⱼ e (p e)` the deck
@@ -500,8 +493,7 @@ variable (IB IG) in
 a point over the base set of the chart at `j`, the map `e ↦ [e, 1]` is a fixed right translate of
 the horizontal preferred section of chart `j`, composed with `p`, since the deck transformation
 from the chosen point over `j` to `e` is locally constant
-(`IsQuotientCoveringMap.deckChange_localInverseAt_right`,
-`IsQuotientCoveringMap.eventually_deckChange_eq`). -/
+(`IsQuotientCoveringMap.eventually_deckChange_apply_eq`). -/
 theorem continuous_flatBundleLift [IB.Boundaryless] :
     Continuous fun e : E ↦
       (⟨ρ.flatBundleLift hp e⟩ : WithHorizontalLeafTopology (ρ.flatConnection hp IB IG)) := by
@@ -512,23 +504,9 @@ theorem continuous_flatBundleLift [IB.Boundaryless] :
   have hU : t.baseSet ∈ 𝓝 j := t.open_baseSet.mem_nhds (mem_baseSet_trivializationAt G _ j)
   have hpre : p ⁻¹' t.baseSet ∈ 𝓝 e := hpc.continuousAt.preimage_mem_nhds hU
   set c := ρ (hp.deckChange (surjInv hp.surjective j) e j)
-  -- Near `e`, the deck transformation from the chosen point over `j` to `e'` is constant: `e'`
-  -- is the value at `p e'` of the local inverse through `e`, and the deck transformation
-  -- between two local inverses is locally constant.
-  have hj := hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective j
-  have he := hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source (x := e)
-  have hδ : ∀ᶠ e' in 𝓝 e,
-      hp.deckChange (surjInv hp.surjective j) e' (p e') =
-        hp.deckChange (surjInv hp.surjective j) e j := by
-    filter_upwards [hp.isLocalHomeomorph.localInverseAt_comp_eventuallyEq (e := e) continuousAt_id
-        hp.isLocalHomeomorph.self_mem_localInverseAt_target (Eventually.of_forall fun _ ↦ rfl),
-      hpc.continuousAt.eventually (hp.eventually_deckChange_eq ⟨hj, he⟩),
-      hpc.continuousAt.preimage_mem_nhds
-        ((hp.isLocalHomeomorph.localInverseAt e).open_source.mem_nhds he)] with e' h₁ h₂ h₃
-    simp only [Function.comp_apply, id_eq] at h₁
-    have h := hp.deckChange_localInverseAt_right (e := surjInv hp.surjective j) h₃
-    rw [h₁] at h
-    exact h.trans h₂
+  -- Near `e`, the deck transformation from the chosen point over `j` to `e'` is constant.
+  have hδ := hp.eventually_deckChange_apply_eq (y := e)
+    (hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective j)
   have hs := ((ρ.isHorizontalSectionOn_preferredSection_flatConnection hp (IB := IB) (IG := IG)
     j).op_smul (ρ.isConnectionForm_flatConnection hp) t.open_baseSet c⁻¹)
   have hcont := (WithHorizontalLeafTopology.continuousOn_mk (ρ.isConnectionForm_flatConnection hp)

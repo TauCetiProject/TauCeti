@@ -5,13 +5,37 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Logic.Propositional.Clause
+public import TauCeti.Logic.Propositional.MinimalImplicate
 
 /-!
 # Horn clauses and infima of models
 
 Models of Horn clauses are closed under pointwise infima of nonempty families.
 The infimum of all models of a satisfiable Horn clause set is consequently its least model.
+
+Over finitely many variables, closure under binary conjunction already suffices for
+Horn definability.
+
+* `Models.inf` gives closure under binary conjunction for any type of variables.
+* `exists_cnf_isHorn_of_and_mem` represents any set of assignments on finitely many
+  variables closed under conjunction by a finite set of Horn clauses.
+
+We prove the converse by considering the minimal implicates of the relation.
+This separates the Horn condition from the finiteness needed for the representation.
+Two distinct positive literals in a minimal implicate would give two assignments
+whose conjunction falsifies it.
+
+For example, the two assignments `10` and `01` satisfy the disjunction of the two
+variables, but their conjunction `00` falsifies it. Any Horn formula satisfied by
+both assignments must also hold at `00`.
+
+## References
+
+* T. J. Schaefer, *The complexity of satisfiability problems*, STOC (1978), 216–226,
+  for the classification of Boolean constraint problems.
+* P. Gopalan, P. G. Kolaitis, E. Maneva and C. H. Papadimitriou, *The Connectivity of
+  Boolean Satisfiability: Dichotomies and Structural Properties*,
+  for the characterization of Horn relations by conjunction.
 -/
 
 public section
@@ -128,5 +152,35 @@ theorem models_infModels (hHorn : ∀ C ∈ S, C.IsHorn) (hSat : Satisfiable S) 
 theorem isLeast_infModels (hHorn : ∀ C ∈ S, C.IsHorn) (hSat : Satisfiable S) :
     IsLeast {τ | Models τ S} (infModels S) :=
   ⟨models_infModels hHorn hSat, fun _ hτ ↦ infModels_le hτ⟩
+
+/-! ## Horn formulas from closure under conjunction -/
+
+/-- Every minimal implicate of a relation closed under pointwise conjunction is Horn,
+even over an infinite type of variables. Here `InfClosed M` means that `fun v ↦ σ v && τ v`
+belongs to `M` for all `σ` and `τ` in `M`. -/
+theorem Clause.IsMinimalImplicate.isHorn_of_and_mem {M : Set (V → Bool)} {C : Clause V}
+    (h : C.IsMinimalImplicate M) (hM : InfClosed M) : C.IsHorn := by
+  refine Clause.isHorn_iff.mpr ?_
+  intro v w hv hw
+  obtain ⟨σ, hσ, hσv⟩ := h.exists_mem_forall_eq hv
+  obtain ⟨τ, hτ, hτw⟩ := h.exists_mem_forall_eq hw
+  obtain ⟨⟨u, b⟩, hu, ht⟩ := satisfies_iff.mp (h.satisfies (hM hσ hτ))
+  rw [Pi.inf_apply, Bool.min_eq_and] at ht
+  cases b
+  · -- A negative literal true in the conjunction is true in at least one input.
+    rcases Bool.and_eq_false_iff.mp ht with hs | ht
+    · exact nomatch hσv _ hu hs
+    · exact nomatch hτw _ hu ht
+  · -- A positive literal must be true in both inputs.
+    obtain ⟨hs, ht⟩ := Bool.and_eq_true_iff.mp ht
+    exact congrArg Prod.fst ((hσv _ hu hs).symm.trans (hτw _ hu ht))
+
+/-- Every set of assignments on finitely many variables closed under pointwise conjunction
+is exactly the model set of a Horn CNF. Here `InfClosed M` means that `fun v ↦ σ v && τ v`
+belongs to `M` for all `σ` and `τ` in `M`. -/
+theorem exists_cnf_isHorn_of_and_mem [Finite V] (M : Set (V → Bool)) (hM : InfClosed M) :
+    ∃ F : CNF V, (∀ C ∈ F, C.IsHorn) ∧ ∀ τ, Models τ (F : Set (Clause V)) ↔ τ ∈ M := by
+  obtain ⟨F, hF, hmodels⟩ := exists_cnf_isMinimalImplicate M
+  exact ⟨F, fun C hC ↦ (hF C hC).isHorn_of_and_mem hM, hmodels⟩
 
 end TauCeti.Propositional

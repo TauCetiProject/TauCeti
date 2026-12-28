@@ -100,6 +100,10 @@ theorem isPerfectFpAlgebra.isReduced {S : CommAlgCat.{w} R} (hS : isPerfectFpAlg
   have := hS.1
   TauCeti.isReduced_of_perfectRing_of_natCast_eq_zero hS.2
 
+/-- The objects of the category of perfect `R`-algebras of characteristic `p` are reduced. -/
+instance (S : (isPerfectFpAlgebra.{w} (R := R) p).FullSubcategory) : IsReduced S.obj :=
+  S.property.isReduced
+
 /-! ### Closure properties -/
 
 /-- A perfect `R`-algebra of characteristic `p` is a perfect ring. -/

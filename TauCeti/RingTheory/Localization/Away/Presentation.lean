@@ -30,7 +30,7 @@ whose first two terms are free. So `A[1/f]` has projective dimension at most one
 
 ## References
 
-* [Stacks Project, Lemma 15.93.1 (Tag 091P)](https://stacks.math.columbia.edu/tag/091P), whose
+* [Stacks Project, Lemma 15.94.1 (Tag 091P)](https://stacks.math.columbia.edu/tag/091P), whose
   proof uses this resolution.
 -/
 

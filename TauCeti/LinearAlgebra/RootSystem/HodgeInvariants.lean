@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Chamber
+public import TauCeti.LinearAlgebra.RootSystem.DualAction.BaseChange
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.Smooth
+public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Integrality
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parity
 public import TauCeti.RepresentationTheory.Coinvariants.Restriction
 public import TauCeti.RepresentationTheory.Smooth.Averaging.BaseChange
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.RepresentationTheory.Coinvariants.Quotient
 
 /-!
@@ -52,12 +56,21 @@ datum, that is, the action for the quasi-split inner form.
 ## Main definitions
 
 * `RootPairing.hodgeSharp P μ`: the integral invariant `x ↦ x^♯`, a linear map.
+* `RootPairing.fundamentalGroupCoinvariantsRepresentation P μ I`: the action of `Γ` on the
+  coinvariants `(π₁)_I`, for a normal subgroup `I`.
 * `RootPairing.Base.hodgeDiamond b μ`: the rational invariant `x ↦ x^◇`.
 
 ## Main results
 
 * `RootPairing.ker_hodgeSharp`: `x^♯ = 0` exactly when `x` lies in `ℤΦ^∨` plus the span of the
   differences `σ y - y`.
+* `RootPairing.hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers`: if `Γ` acts through the powers
+  of `φ`, then `x^♯ = y^♯` exactly when the classes of `x` and `y` in `π₁` differ by some
+  `φ z - z`.
+* `RootPairing.one_tmul_sub_one_tmul_mem_displacementSubgroup`: in that case, if `x^♯ = y^♯`, then
+  `x` and `y` agree modulo `ℤΦ^∨ + (1 - φ) V` in `V = S ⊗ N`.
+* `RootPairing.coweightParity_eq_of_hodgeSharp_eq`: `x^♯` determines the parity of `⟨2ρ, x⟩`, for
+  the sum `2ρ` of the positive roots.
 * `RootPairing.hodgeSharp_weylGroup_smul`, `RootPairing.Base.hodgeDiamond_weylGroup_smul`: both
   invariants depend only on the Weyl orbit.
 * `RootPairing.Base.hodgeDiamond_eq_finsum_orbit`,
@@ -66,11 +79,15 @@ datum, that is, the action for the quasi-split inner form.
 * `RootPairing.Base.hodgeDiamond_mem_invariants`,
   `RootPairing.Base.hodgeDiamond_mem_dominantChamber`: the rational invariant is fixed by `Γ` and
   dominant.
+* `RootPairing.Base.baseChangeHom_autFlip_smul_hodgeDiamond_eq_self`: the same invariance for the
+  automorphisms of the extended dual root pairing.
 * `RootPairing.Base.baseChange_mkQ_hodgeDiamond`: `δ (x^◇)` is the average of `x^♯`, and
   `RootPairing.Base.isOfFinAddOrder_hodgeSharp_iff`: `x^♯` is torsion exactly when `δ (x^◇) = 0`.
 * `RootPairing.compMap_hodgeSharp_comp`,
   `RootPairing.Base.smoothAverage_hodgeDiamond_comp_subtype`: the behaviour of the two invariants
   under restriction of `Γ`.
+* `RootPairing.fundamentalGroupCoinvariantsRepresentation_hodgeSharp`: the integral invariant for a
+  normal subgroup `I` of `Γ`, with values in `(π₁)_I`, is equivariant for `Γ`.
 * `RootPairing.Base.hodgeDiamond_neg`: `(-x)^◇ = -w₀ (x^◇)`.
 
 ## References
@@ -143,6 +160,42 @@ theorem ker_hodgeSharp :
   rw [← h, LinearMap.mem_ker, LinearMap.mem_ker, hodgeSharp_apply, LinearMap.comp_apply,
     Submodule.mkQ_apply]
 
+/-- **Equality of integral Hodge invariants for a cyclic action.** If `Γ` acts through the powers of
+`φ`, then `x^♯ = y^♯` exactly when the classes of `x` and `y` in `N ⧸ ℤΦ^∨` differ by `φ z - z` for
+some `z`. -/
+theorem hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers {φ : Γ}
+    (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) {x y : N} :
+    P.hodgeSharp μ x = P.hodgeSharp μ y ↔ ∃ z : N ⧸ P.corootSpan ℤ,
+      P.fundamentalGroupRepresentation μ φ z - z =
+        Submodule.Quotient.mk x - Submodule.Quotient.mk y := by
+  rw [hodgeSharp_apply, hodgeSharp_apply, Coinvariants.mk_eq_iff,
+    coinvariantsKer_eq_range_of_forall_map_mem_zpowers
+      (P.fundamentalGroupRepresentation (MonoidHom.id P.Aut)) μ
+      (by rw [← fundamentalGroupRepresentation_comp, MonoidHom.id_comp]) hφ]
+  simp only [LinearMap.mem_range, LinearMap.sub_apply, LinearMap.id_apply]
+
+/-- **Cocharacters with the same integral Hodge invariant agree modulo the displacement subgroup.**
+If `Γ` acts through the powers of `φ` and `x^♯ = y^♯`, then `1 ⊗ x - 1 ⊗ y` lies in
+`ℤΦ^∨ + (1 - φ) (S ⊗ N) + ∑_{j ∈ J} S αⱼ^∨`, for every set `J` of roots. -/
+theorem one_tmul_sub_one_tmul_mem_displacementSubgroup (S : Type*) [CommRing S] [FaithfulSMul ℤ S]
+    [Module.Free ℤ M] [Module.Finite ℤ M] {φ : Γ} (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ))
+    (J : Set ι) {x y : N} (hxy : P.hodgeSharp μ x = P.hodgeSharp μ y) :
+    (1 : S) ⊗ₜ[ℤ] x - (1 : S) ⊗ₜ[ℤ] y ∈ (P.flip.baseChange S).displacementSubgroup
+      (Equiv.baseChangeHom P.flip S (Equiv.autFlip P (μ φ))) J := by
+  obtain ⟨z, hz⟩ := (P.hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers μ hφ).mp hxy
+  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+  rw [fundamentalGroupRepresentation_mk, dualGaloisRepresentation_apply_eq_coweightEquiv_symm,
+    ← Submodule.Quotient.mk_sub, ← Submodule.Quotient.mk_sub, eq_comm, Submodule.Quotient.eq] at hz
+  have h₁ : (1 : S) ⊗ₜ[ℤ] _ ∈ (P.flip.baseChange S).displacementSubgroup
+      (Equiv.baseChangeHom P.flip S (Equiv.autFlip P (μ φ))) J :=
+    mem_displacementSubgroup_of_mem_rootSpan (mem_rootSpan_baseChange_iff.mpr ⟨_, hz, rfl⟩)
+  have h₂ := sub_smul_mem_displacementSubgroup (P := P.flip.baseChange S)
+    (σ := Equiv.baseChangeHom P.flip S (Equiv.autFlip P (μ φ))) (J := J) ((1 : S) ⊗ₜ[ℤ] z)
+  rw [Equiv.baseChangeHom_smul_tmul, Equiv.autFlip_smul_coweight] at h₂
+  convert sub_mem h₁ h₂ using 1
+  simp only [tmul_sub]
+  abel
+
 /-- **Restricting the action**: the integral Hodge invariant for `Γ` is the image of the one for a
 subgroup, or more generally for a group mapping to `Γ`, in the smaller coinvariants. -/
 @[simp]
@@ -160,7 +213,50 @@ theorem hodgeSharp_dominantRepresentative [Finite ι] [P.flip.IsReduced] (b : P.
   obtain ⟨w, hw⟩ := P.flip.dominantRepresentative_mem_orbit b.flip x
   rw [← hw, hodgeSharp_weylGroup_smul]
 
+/-- **The integral Hodge invariant determines the parity** `⟨2ρ, x⟩ mod 2` of `x`, for the sum `2ρ`
+of the positive roots. -/
+theorem coweightParity_eq_of_hodgeSharp_eq [Finite ι] (b : P.Base) {x y : N}
+    (h : P.hodgeSharp μ x = P.hodgeSharp μ y) :
+    P.coweightParity b x = P.coweightParity b y := by
+  have := b.isReduced
+  have hle : LinearMap.ker (P.hodgeSharp μ) ≤
+      LinearMap.ker (P.coweightParity b).toIntLinearMap := by
+    rw [ker_hodgeSharp]
+    refine sup_le (fun z hz ↦ ?_) (Submodule.span_le.mpr ?_)
+    · rw [LinearMap.mem_ker, AddMonoidHom.coe_toIntLinearMap]
+      exact P.coweightParity_eq_zero_of_mem_corootSpan b hz
+    rintro _ ⟨⟨γ, z⟩, rfl⟩
+    have hz := P.coweightParity_coweightMap b (μ γ) ((μ γ).coweightEquiv.symm z)
+    rw [Equiv.coweightMap_coweightEquiv_symm] at hz
+    simp [hz]
+  have hxy := hle (LinearMap.sub_mem_ker_iff.mpr h)
+  rwa [LinearMap.mem_ker, AddMonoidHom.coe_toIntLinearMap, map_sub, sub_eq_zero] at hxy
+
 end Sharp
+
+/-! ### The action on the coinvariants of a normal subgroup -/
+
+section Normal
+
+variable [Group Γ] (P : RootPairing ι ℤ M N) (μ : Γ →* P.Aut) (I : Subgroup Γ) [I.Normal]
+
+/-- **The action of `Γ` on the coinvariants `(π₁)_I`** of the algebraic fundamental group under a
+normal subgroup `I`. For the inertia subgroup `I` of a Galois group, this includes the action of
+Frobenius. -/
+noncomputable abbrev fundamentalGroupCoinvariantsRepresentation :
+    Representation ℤ Γ (Coinvariants (P.fundamentalGroupRepresentation (μ.comp I.subtype))) :=
+  (P.fundamentalGroupRepresentation μ).toCoinvariantsOfEq I
+    (P.fundamentalGroupRepresentation_comp μ I.subtype)
+
+/-- The class `x_I` of a cocharacter `x` in `(π₁)_I` is equivariant in `x`. -/
+@[simp]
+theorem fundamentalGroupCoinvariantsRepresentation_hodgeSharp (γ : Γ) (x : N) :
+    P.fundamentalGroupCoinvariantsRepresentation μ I γ (P.hodgeSharp (μ.comp I.subtype) x) =
+      P.hodgeSharp (μ.comp I.subtype) (P.dualGaloisRepresentation μ γ x) := by
+  rw [hodgeSharp_apply, hodgeSharp_apply, ← fundamentalGroupRepresentation_mk]
+  exact toCoinvariantsOfEq_mk _ I _ γ _
+
+end Normal
 
 /-! ### The rational invariant `μ^◇` -/
 
@@ -253,6 +349,17 @@ theorem hodgeDiamond_mem_invariants (x : N) :
     b.hodgeDiamond μ x ∈ ((P.dualGaloisRepresentation μ).baseChange ℚ).invariants := by
   rw [hodgeDiamond]
   exact smoothAverage_apply_mem_invariants _ _ _
+
+/-- The rational Hodge invariant is fixed by the automorphism of `ℚ ⊗ N` attached to an element of
+`Γ`. This is `RootPairing.Base.hodgeDiamond_mem_invariants` for the action of the automorphism group
+of the extended dual root pairing. -/
+@[simp]
+theorem baseChangeHom_autFlip_smul_hodgeDiamond_eq_self [Module.Free ℤ M] [Module.Finite ℤ M]
+    (γ : Γ) (x : N) :
+    Equiv.baseChangeHom P.flip ℚ (Equiv.autFlip P (μ γ)) • b.hodgeDiamond μ x =
+      b.hodgeDiamond μ x := by
+  rw [← dualGaloisAction_apply, baseChangeHom_dualGaloisAction_smul]
+  exact (mem_invariants _ _).mp (b.hodgeDiamond_mem_invariants μ x) γ
 
 /-- If the dominant representative is fixed by `Γ`, it is the rational Hodge invariant. -/
 theorem hodgeDiamond_of_dominantRepresentative_mem_invariants {x : N}

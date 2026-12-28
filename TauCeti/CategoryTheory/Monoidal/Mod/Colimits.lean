@@ -35,6 +35,11 @@ Thus colimits of modules can be computed in the ambient category.
   `CategoryTheory.Mod.forgetCreatesColimits`,
   `CategoryTheory.Mod.hasColimitsOfShape`, and `CategoryTheory.Mod.hasColimitsOfSize`:
   colimit creation and inheritance for internal module objects.
+* `CategoryTheory.IsPushout.modObj`: compatible actions on `X`, `Y` and `U` induce an action on the
+  pushout of `X ← U → Y`. It is the only action for which the two coprojections are equivariant
+  (`CategoryTheory.IsPushout.isModHom_inl`, `CategoryTheory.IsPushout.isModHom_inr`,
+  `CategoryTheory.IsPushout.eq_modObj`), and a morphism out of the pushout is equivariant if and
+  only if its composites with the coprojections are (`CategoryTheory.IsPushout.isModHom_iff`).
 
 The construction follows `Monad.ForgetCreatesColimits` in Mathlib's
 `CategoryTheory/Monad/Limits`, using the native monoidal-action and module APIs.
@@ -287,6 +292,110 @@ instance hasColimitsOfSize [HasColimitsOfSize.{v₃, u₃} D] :
 end Size
 
 end CategoryTheory.Mod
+
+/-! ## Actions on pushouts -/
+
+namespace CategoryTheory.IsPushout
+
+open Limits MonoidalCategory MonoidalLeftAction
+open scoped ModObj
+
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
+  {D : Type u₂} [Category.{v₂} D] [MonoidalLeftAction C D] (A : C) [MonObj A]
+  {U X Y P : D} [ModObj A U] [ModObj A X] [ModObj A Y]
+  {f : U ⟶ X} {g : U ⟶ Y} {i : X ⟶ P} {j : Y ⟶ P} [IsModHom A f] [IsModHom A g]
+
+variable (f g) in
+/-- The span `X ← U → Y` of objects with an action of `A`. -/
+private def modSpan : WalkingSpan ⥤ Mod D A :=
+  span (X := ⟨X⟩) (Y := ⟨Y⟩) (Z := ⟨U⟩) ⟨f⟩ ⟨g⟩
+
+variable (f g) in
+private def modSpanCompForgetIso : modSpan A f g ⋙ Mod.forget A ≅ span f g :=
+  spanCompIso _ _ _
+
+variable (h : IsPushout f g i j)
+
+private noncomputable def isColimitModSpanCocone :
+    IsColimit ((Cocone.precompose (modSpanCompForgetIso A f g).hom).obj h.cocone) :=
+  (IsColimit.precomposeHomEquiv (modSpanCompForgetIso A f g) _).symm h.isColimit
+
+variable [PreservesColimit (span f g) (actionLeft D A)]
+
+private instance preservesColimit_modSpan :
+    PreservesColimit (modSpan A f g ⋙ Mod.forget A) (actionLeft D A) :=
+  preservesColimit_of_iso_diagram _ (modSpanCompForgetIso A f g).symm
+
+variable [PreservesColimit (span (A ⊴ₗ f) (A ⊴ₗ g)) (actionLeft D A)]
+
+private instance preservesColimit_modSpan_actionLeft :
+    PreservesColimit ((modSpan A f g ⋙ Mod.forget A) ⋙ actionLeft D A) (actionLeft D A) :=
+  have : PreservesColimit (span ((actionLeft D A).map f) ((actionLeft D A).map g))
+    (actionLeft D A) := ‹_›
+  preservesColimit_of_iso_diagram _ (Functor.isoWhiskerRight (modSpanCompForgetIso A f g) _ ≪≫
+    spanCompIso (actionLeft D A) f g).symm
+
+/-- **Actions on pushouts.** Let `P` be the pushout of `X ← U → Y`, and let `A` act on `X`, `Y` and
+`U` such that `U ⟶ X` and `U ⟶ Y` are equivariant. If the action of `A` preserves this pushout and
+the pushout obtained by acting on it once, then `A` acts on `P`. The action is characterized by the
+equivariance of the two coprojections (`CategoryTheory.IsPushout.eq_modObj`). -/
+@[instance_reducible]
+noncomputable def modObj : ModObj A P :=
+  Mod.ColimitConstruction.action _ _ (h.isColimitModSpanCocone A)
+
+/-- The first coprojection is equivariant for the action on a pushout. -/
+theorem isModHom_inl : letI := h.modObj A; IsModHom A i := by
+  let := h.modObj A
+  -- The component of `modSpanCompForgetIso` at each vertex is an identity, and the leg of
+  -- `h.cocone` at the left vertex is `i`.
+  have hi : ((Cocone.precompose (modSpanCompForgetIso A f g).hom).obj h.cocone).ι.app
+      WalkingSpan.left = i := Category.id_comp i
+  have := Mod.ColimitConstruction.ι_action_smul _ _ (h.isColimitModSpanCocone A) WalkingSpan.left
+  rw [hi] at this
+  exact ⟨this.symm⟩
+
+/-- The second coprojection is equivariant for the action on a pushout. -/
+theorem isModHom_inr : letI := h.modObj A; IsModHom A j := by
+  let := h.modObj A
+  -- As in `isModHom_inl`; the leg of `h.cocone` at the right vertex is `j`.
+  have hj : ((Cocone.precompose (modSpanCompForgetIso A f g).hom).obj h.cocone).ι.app
+      WalkingSpan.right = j := Category.id_comp j
+  have := Mod.ColimitConstruction.ι_action_smul _ _ (h.isColimitModSpanCocone A) WalkingSpan.right
+  rw [hj] at this
+  exact ⟨this.symm⟩
+
+/-- An action on a pushout for which the two coprojections are equivariant is `h.modObj A`. -/
+theorem eq_modObj (m : ModObj A P) (hi : letI := m; IsModHom A i) (hj : letI := m; IsModHom A j) :
+    m = h.modObj A := by
+  have hA : IsPushout (A ⊴ₗ f) (A ⊴ₗ g) (A ⊴ₗ i) (A ⊴ₗ j) := h.map (actionLeft D A)
+  have hs : m.smul = (h.modObj A).smul :=
+    hA.hom_ext (hi.smul_hom.symm.trans (h.isModHom_inl A).smul_hom)
+      (hj.smul_hom.symm.trans (h.isModHom_inr A).smul_hom)
+  generalize h.modObj A = m' at hs
+  cases m
+  cases m'
+  congr
+
+/-- A morphism out of a pushout is equivariant for `h.modObj A` if and only if its composites with
+the two coprojections are equivariant. -/
+theorem isModHom_iff {Z : D} [ModObj A Z] (t : P ⟶ Z) :
+    letI := h.modObj A
+    IsModHom A t ↔ IsModHom A (i ≫ t) ∧ IsModHom A (j ≫ t) := by
+  let := h.modObj A
+  have := h.isModHom_inl A
+  have := h.isModHom_inr A
+  refine ⟨fun _ ↦ ⟨inferInstance, inferInstance⟩, fun ⟨hi, hj⟩ ↦ ⟨?_⟩⟩
+  have hA : IsPushout (A ⊴ₗ f) (A ⊴ₗ g) (A ⊴ₗ i) (A ⊴ₗ j) := h.map (actionLeft D A)
+  refine hA.hom_ext ?_ ?_
+  · rw [← IsModHom.smul_hom_assoc, hi.smul_hom, actionHomRight_comp_assoc]
+  · rw [← IsModHom.smul_hom_assoc, hj.smul_hom, actionHomRight_comp_assoc]
+
+/-- The morphism out of a pushout induced by two equivariant morphisms is equivariant. -/
+theorem isModHom_desc {Z : D} [ModObj A Z] (a : X ⟶ Z) (b : Y ⟶ Z) (w : f ≫ a = g ≫ b)
+    [IsModHom A a] [IsModHom A b] : letI := h.modObj A; IsModHom A (h.desc a b w) :=
+  (h.isModHom_iff A _).mpr ⟨by rwa [h.inl_desc], by rwa [h.inr_desc]⟩
+
+end CategoryTheory.IsPushout
 
 /-! ## Colimits of native right modules
 

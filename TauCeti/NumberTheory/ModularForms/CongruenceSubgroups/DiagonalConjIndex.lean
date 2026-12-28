@@ -12,6 +12,8 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.UpperGamma0L
 public import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.ConjGL
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.LevelSubgroup
 import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
 import TauCeti.GroupTheory.Coset.Basic
@@ -38,7 +40,9 @@ left cosets rather than the `p + 1` branches of the local correspondence at `p`.
 
 These left cosets are the `γ g Γ_ℚ` for `γ ∈ Γ`, and `γ g Γ_ℚ = γ' g Γ_ℚ` exactly when `γ⁻¹ γ'`
 lies in `CongruenceSubgroup.diagConjSubgroup p Γ`, the pullback of `g Γ_ℚ g⁻¹`
-(`CongruenceSubgroup.mk_mapGL_mul_diagonal_eq_mk_iff`). Each one has an integral
+(`CongruenceSubgroup.mk_mapGL_mul_diagonal_eq_mk_iff`). There are finitely many of them whenever
+`Γ` has finite index in `SL(2, ℤ)`, for every nonzero `p`
+(`CongruenceSubgroup.isFiniteRelIndex_diagConjSubgroup`). Each one has an integral
 determinant-`p` representative `M = γ g`, and `CongruenceSubgroup.diagCosetLine` sends it to the
 image of `adj(M)ᵀ` modulo `p`, a point of `ℙ¹(𝔽_p)`: the line through `(d, -b)` for
 `γ = [[a, b], [c, d]]` (`CongruenceSubgroup.diagCosetLine_mk_eq_adjugateLine`). Every other
@@ -191,6 +195,16 @@ theorem relIndex_conj_diag_eq_tameIndex_mul (hp : p.Prime) (hpN : p.Coprime N)
   rw [← Subgroup.relIndex_inf_mul_relIndex,
     relIndex_eq_index_of_Gamma_le hpN (Gamma_le_upperGamma0 p) hLN, upperGamma0_prime_index hp]
 
+/-- **The tame index is one at level one.** The group `GL(2, ℤ/1)` is trivial, so the tame index
+`[H : H ∩ g H g⁻¹]` of `CongruenceSubgroup.relIndex_conj_diag_eq_tameIndex_mul` is `1` at
+`N = 1`. -/
+theorem relIndex_conj_diag_zmod_one (Γ : Subgroup SL(2, ℤ)) :
+    (ConjAct.toConjAct
+          (GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime p (Nat.coprime_one_right p), 1]) •
+        (Γ.map (map (Int.castRingHom (ZMod 1)))).map toGL).relIndex
+      ((Γ.map (map (Int.castRingHom (ZMod 1)))).map toGL) = 1 :=
+  Subgroup.relIndex_eq_one.mpr fun x _ ↦ Subsingleton.elim x 1 ▸ Subgroup.one_mem _
+
 /-! ### The projective point of a left coset of `Γ g Γ` -/
 
 section Cosets
@@ -241,6 +255,41 @@ theorem diagConjSubgroup_le_upperGamma0 : diagConjSubgroup p Γ ≤ upperGamma0 
   intro γ hγ
   obtain ⟨δ, -, hδ⟩ := mem_diagConjSubgroup_iff.mp hγ
   exact mem_upperGamma0_iff_dvd.mpr ((exists_mapGL_eq_diag_conj_iff _ γ).mp ⟨δ, hδ⟩)
+
+/-- `diagConjSubgroup p Γ = SL(2, ℤ) ∩ g Γ g⁻¹`, for `g = diag(p, 1)`, is Mathlib's `conjGL` of `Γ`
+at the real matrix `g⁻¹`. -/
+theorem diagConjSubgroup_eq_conjGL :
+    diagConjSubgroup p Γ = conjGL Γ ((GeneralLinearGroup.diagonal
+      ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr (NeZero.ne p)), 1])⁻¹.map (Rat.castHom ℝ)) := by
+  ext γ
+  rw [mem_diagConjSubgroup_iff, mem_conjGL]
+  refine exists_congr fun δ ↦ and_congr_right fun _ ↦ ?_
+  rw [← (GeneralLinearGroup.map_injective (Rat.castHom ℝ).injective).eq_iff]
+  simp only [map_mul, map_inv, inv_inv, map_mapGL_int, coe_GL_eq_mapGL]
+
+/-- If `Γ` has finite index in `SL(2, ℤ)`, then so does `SL(2, ℤ) ∩ g Γ g⁻¹`, for
+`g = diag(p, 1)`. -/
+instance finiteIndex_diagConjSubgroup [Γ.FiniteIndex] : (diagConjSubgroup p Γ).FiniteIndex := by
+  rw [diagConjSubgroup_eq_conjGL]
+  exact finiteIndex_conjGL_of_finiteIndex Γ _
+
+/-- If `Γ` has finite index in `SL(2, ℤ)`, the double coset `Γ g Γ`, for `g = diag(p, 1)`, has
+finitely many left cosets: `Γ ∩ diagConjSubgroup p Γ` has finite index in `Γ`. -/
+instance isFiniteRelIndex_diagConjSubgroup [Γ.FiniteIndex] :
+    (diagConjSubgroup p Γ).IsFiniteRelIndex Γ :=
+  Subgroup.isFiniteRelIndex_of_finiteIndex
+
+/-- The matrix `γ g δ` of `GL(2, ℚ)`, for `g = diag(p, 1)` and `γ, δ ∈ SL(2, ℤ)`, is the image of
+the integral matrix `γ g δ`. -/
+theorem coe_mapGL_mul_diagonal_mul (γ δ : SL(2, ℤ)) :
+    ((mapGL ℚ γ * GeneralLinearGroup.diagonal
+        ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr (NeZero.ne p)), 1] * mapGL ℚ δ :
+        GL (Fin 2) ℚ) : Matrix (Fin 2) (Fin 2) ℚ) =
+      ((γ : Matrix (Fin 2) (Fin 2) ℤ) * diagonal ![(p : ℤ), 1] * δ).map (Int.castRingHom ℚ) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_two, GeneralLinearGroup.coe_diagonal_apply,
+      mapGL_coe_matrix, diagonal_apply]
 
 end Stabilizer
 

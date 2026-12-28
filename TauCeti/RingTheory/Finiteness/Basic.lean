@@ -14,6 +14,8 @@ import Mathlib.RingTheory.Finiteness.Basic
 
 For a surjective ring homomorphism `f : S →+* R`, an `R`-module `M` is finitely generated over `S`
 under scalar pullback `Module.compHom M f` if and only if it is finitely generated over `R`.
+Consequently a finite product of finitely generated modules `M i` over semirings `R i` is finitely
+generated over the product semiring `∀ i, R i`, acting coordinatewise.
 
 For a scalar tower `R`, `A`, `M`, the `A`-submodules of `M` that are finitely generated over `R`
 are closed under binary sups and under images by `A`-linear maps.
@@ -30,6 +32,9 @@ instance `Module.Finite R S`.
   preserves `Module.Finite`.
 * `RingHom.finite_toModule_algebraMap`: a finite `R`-algebra `S` is finite for
   `(algebraMap R S).toModule`.
+* `RingHom.finite_toModule_of_surjective`: a surjective ring homomorphism `f : R →+* S` makes `S` a
+  finitely generated `R`-module.
+* `Module.Finite.pi'`: a finite product of finite `R i`-modules is finite over `∀ i, R i`.
 * `Submodule.FG.restrictScalars_sup`, `Submodule.FG.restrictScalars_map`: finite generation over
   `R` of `A`-submodules passes to sups and to images under `A`-linear maps.
 -/
@@ -58,6 +63,17 @@ theorem compHom_of_surjective {R S M : Type*} [Semiring R] [Semiring S] [AddComm
     Module.Finite S M :=
   (compHom_iff_of_surjective f hf).2 inferInstance
 
+/-- For a finite family of semirings `R i` and finite `R i`-modules `M i`, the product `∀ i, M i`
+is a finite module over `∀ i, R i` with coordinatewise scalar multiplication. -/
+theorem pi' {ι : Type*} [Finite ι] {R M : ι → Type*} [∀ i, Semiring (R i)]
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module (R i) (M i)] [∀ i, Module.Finite (R i) (M i)] :
+    Module.Finite (∀ i, R i) (∀ i, M i) := by
+  let _ : ∀ i, Module (∀ j, R j) (M i) := fun i ↦ Module.compHom (M i) (Pi.evalRingHom R i)
+  have : ∀ i, Module.Finite (∀ j, R j) (M i) := fun i ↦
+    .compHom_of_surjective (Pi.evalRingHom R i) (Function.surjective_eval i)
+  -- Unfolding `Module.compHom`, the product of the restricted actions is the coordinatewise one.
+  exact Module.Finite.pi
+
 end Module.Finite
 
 /-- A finite `R`-algebra `S` is finite for the module structure given by `algebraMap R S`. For
@@ -66,6 +82,14 @@ theorem RingHom.finite_toModule_algebraMap (R S : Type*) [CommSemiring R] [Semir
     [Algebra R S] [Module.Finite R S] :
     letI := (algebraMap R S).toModule; Module.Finite R S := by
   rwa [Module.ext' (algebraMap R S).toModule Algebra.toModule fun r s ↦ (Algebra.smul_def r s).symm]
+
+/-- A surjective ring homomorphism `f : R →+* S` makes `S` a finitely generated `R`-module. For
+commutative rings this is Mathlib's `RingHom.Finite.of_surjective`. -/
+theorem RingHom.finite_toModule_of_surjective {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S)
+    (hf : Function.Surjective f) :
+    letI := f.toModule; Module.Finite R S :=
+  -- `RingHom.toModule` is by definition the scalar pullback of the regular module.
+  Module.Finite.compHom_of_surjective f hf
 
 namespace Submodule.FG
 

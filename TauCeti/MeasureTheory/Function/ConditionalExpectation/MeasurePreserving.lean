@@ -20,9 +20,14 @@ provided the conditioning σ-algebra is pulled back as well. The map need not be
 injective. In particular, adjoining an independent probability space preserves conditional
 expectations of old observables given old information.
 
-The results hold for Banach-valued observables, including finite vectors and matrices. Only the
-measure trimmed to the conditioning σ-algebra needs to be sigma-finite. Nonintegrable observables
-are covered using Mathlib's convention that their conditional expectation is zero.
+The results hold for Banach-valued observables, including finite vectors and matrices, and for
+arbitrary measures. Nonintegrable observables, and conditioning σ-algebras on which the measure is
+not σ-finite, are covered using Mathlib's convention that the conditional expectation is then zero:
+σ-finiteness on the conditioning σ-algebra holds for one of the two measures if and only if it holds
+for the other (`MeasureTheory.MeasurePreserving.sigmaFinite_trim_comap_iff_sigmaFinite_trim`). So a
+formula for a conditional expectation holds on the target if and only if its pullback holds on the
+source
+(`MeasureTheory.MeasurePreserving.condExp_comap_ae_eq_comp_iff`).
 
 The same holds for relative conditional expectations, which need neither integrability nor
 σ-finiteness of the trimmed measure: σ-integrability pulls back along a measure-preserving map
@@ -88,16 +93,17 @@ variable {α β E : Type*} {m : MeasurableSpace β}
   {μ : Measure α} {ν : Measure β} {g : α → β}
 
 /-- Conditional expectation commutes with pullback along a measure-preserving map when the
-conditioning σ-algebra is also pulled back. No injectivity or inverse for the map is required. -/
-theorem condExp_comap (hg : MeasurePreserving g μ ν) (hm : m ≤ mβ)
-    [SigmaFinite (ν.trim hm)] {f : β → E} (hf : AEStronglyMeasurable f ν) :
-    μ[f ∘ g | m.comap g] =ᵐ[μ] (ν[f | m]) ∘ g := by
+conditioning σ-algebra is also pulled back. No injectivity or inverse for the map is required. If
+the trimmed measures are not σ-finite, both sides are `0`. -/
+theorem condExp_comap (hg : MeasurePreserving g μ ν) (hm : m ≤ mβ) {f : β → E}
+    (hf : AEStronglyMeasurable f ν) : μ[f ∘ g | m.comap g] =ᵐ[μ] (ν[f | m]) ∘ g := by
   have hmg : m.comap g ≤ mα := (MeasurableSpace.comap_mono hm).trans hg.measurable.comap_le
-  have htrim := hg.trim_comap hm
-  have : SigmaFinite (μ.trim hmg) := by
-    let : MeasurableSpace α := m.comap g
-    let : MeasurableSpace β := m
-    exact htrim.sigmaFinite
+  by_cases hν : SigmaFinite (ν.trim hm)
+  swap
+  · rw [condExp_of_not_sigmaFinite hm hν,
+      condExp_of_not_sigmaFinite hmg (mt (hg.sigmaFinite_trim_comap_iff_sigmaFinite_trim hm).1 hν)]
+    exact Filter.EventuallyEq.rfl
+  have : SigmaFinite (μ.trim hmg) := (hg.sigmaFinite_trim_comap_iff_sigmaFinite_trim hm).2 hν
   by_cases hfi : Integrable f ν
   · have hcomp : Integrable (f ∘ g) μ := hg.integrable_comp_of_integrable hfi
     have hce : Integrable ((ν[f | m]) ∘ g) μ :=
@@ -113,6 +119,18 @@ theorem condExp_comap (hg : MeasurePreserving g μ ν) (hm : m ≤ mβ)
     rw [condExp_of_not_integrable hcomp, condExp_of_not_integrable hfi]
     exact Filter.EventuallyEq.rfl
 
+/-- A formula for a conditional expectation can be checked after pulling back along a
+measure-preserving map: `h` is a version of the conditional expectation of `f` given `m` if and only
+if `h ∘ g` is one of the conditional expectation of `f ∘ g` given the pullback of `m`. -/
+theorem condExp_comap_ae_eq_comp_iff (hg : MeasurePreserving g μ ν) (hm : m ≤ mβ) {f h : β → E}
+    (hf : AEStronglyMeasurable f ν) (hh : AEStronglyMeasurable h ν) :
+    μ[f ∘ g | m.comap g] =ᵐ[μ] h ∘ g ↔ ν[f | m] =ᵐ[ν] h := by
+  have hpull := hg.condExp_comap hm hf
+  have hnull := (integrable_condExp (μ := ν) (m := m) (f := f)).aestronglyMeasurable
+    |>.nullMeasurableSet_eq_fun hh
+  exact ⟨fun H ↦ (hg.ae_comp_iff hnull).1 (hpull.symm.trans H), fun H ↦
+    hpull.trans (hg.quasiMeasurePreserving.ae_eq_comp H)⟩
+
 end MeasureTheory.MeasurePreserving
 
 namespace TauCeti
@@ -124,9 +142,9 @@ variable {α β E : Type*} {m : MeasurableSpace α}
 
 /-- Adjoining an independent probability space preserves conditional expectations of old
 observables given the pullback of the old conditioning σ-algebra. The old measure need not be a
-probability measure or even finite. -/
-theorem condExp_prod_fst [IsProbabilityMeasure ν] (hm : m ≤ mα)
-    [SigmaFinite (μ.trim hm)] {f : α → E} (hf : AEStronglyMeasurable f μ) :
+probability measure or even σ-finite. -/
+theorem condExp_prod_fst [IsProbabilityMeasure ν] (hm : m ≤ mα) {f : α → E}
+    (hf : AEStronglyMeasurable f μ) :
     (μ.prod ν)[f ∘ Prod.fst | m.comap Prod.fst] =ᵐ[μ.prod ν] (μ[f | m]) ∘ Prod.fst :=
   (measurePreserving_fst (μ := μ) (ν := ν)).condExp_comap hm hf
 

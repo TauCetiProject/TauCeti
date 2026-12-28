@@ -112,7 +112,10 @@ Initial summands can be dropped from a coproduct. Restricting a colimit cofan to
 outside of which every summand is initial gives a colimit cofan
 (`Cofan.isColimitRestrictOfIsInitial`). In particular the coproduct of `X ∘ f`, for an injective
 `f`, is that of `X` when the summands outside the range of `f` are initial
-(`Sigma.compIsoOfInjectiveOfIsInitial`).
+(`Sigma.compIsoOfInjectiveOfIsInitial`). So a category with an initial object and coproducts indexed
+by `J` has coproducts indexed by any type which embeds in `J`
+(`hasCoproductsOfShape_of_injective`), for instance binary coproducts if it has coproducts indexed
+by `ℕ`.
 
 A morphism `Sigma.desc F` out of a coproduct is an isomorphism exactly when the morphism out of
 the coproduct of the family reindexed along an equivalence of index types is
@@ -393,6 +396,24 @@ end Shift
 
 section FiniteSupport
 
+universe v
+
+/-- The nonzero summands of a coproduct are indexed by a type small in the morphism
+universe, since their coordinate idempotents are distinct endomorphisms of the coproduct. -/
+theorem small_setOf_not_isZero_of_hasCoproduct {C : Type*} [Category.{v} C]
+    [HasZeroMorphisms C] {J : Type*} (X : J → C)
+    [HasCoproduct X] : Small.{v} {j // ¬ IsZero (X j)} := by
+  classical
+  refine small_of_injective (f := fun j : {j // ¬ IsZero (X j)} ↦
+    Sigma.π X j.val ≫ Sigma.ι X j.val) ?_
+  intro i j hij
+  apply Subtype.ext
+  by_contra hne
+  apply i.property
+  apply (IsZero.iff_id_eq_zero _).2
+  have h := congrArg (fun f ↦ Sigma.ι X i.val ≫ f ≫ Sigma.π X i.val) hij
+  simpa [Sigma.ι_π_of_ne_assoc X hne] using h
+
 variable {C : Type*} [Category* C] [HasFiniteCoproducts C]
 
 /-- A family of objects which are zero outside a finite set of indices has a coproduct in a
@@ -481,6 +502,24 @@ lemma isIso_inj_of_isInitial {C : Type*} [Category* C] {ι : Type*} {X : ι → 
 end IsColimit
 
 end CategoryTheory.Limits.Cofan
+
+namespace CategoryTheory.Limits
+
+/-- A category with an initial object and coproducts indexed by `J` has coproducts indexed by any
+type `K` which embeds in `J`: extend a family by the initial object. -/
+theorem hasCoproductsOfShape_of_injective {C : Type*} [Category* C]
+    [HasInitial C] {J K : Type*} [HasCoproductsOfShape J C] {f : K → J}
+    (hf : Function.Injective f) : HasCoproductsOfShape K C := by
+  have h (X : K → C) : HasCoproduct X := by
+    let Y : J → C := Function.extend f X fun _ ↦ ⊥_ C
+    have : HasCoproduct fun j : Set.range f ↦ Y j :=
+      ⟨_, Cofan.isColimitRestrictOfIsInitial _ (coproductIsCoproduct Y) (Set.range f) fun j hj ↦
+        initialIsInitial.ofIso (eqToIso (Function.extend_apply' X (fun _ ↦ ⊥_ C) j hj).symm)⟩
+    exact hasCoproduct_of_equiv_of_iso (fun j : Set.range f ↦ Y j) X (Equiv.ofInjective f hf)
+      fun k ↦ eqToIso (hf.extend_apply X (fun _ ↦ ⊥_ C) k).symm
+  exact ⟨fun F ↦ have := h (F.obj ∘ Discrete.mk); hasColimit_of_iso Discrete.natIsoFunctor⟩
+
+end CategoryTheory.Limits
 
 namespace CategoryTheory.Limits.Fan
 

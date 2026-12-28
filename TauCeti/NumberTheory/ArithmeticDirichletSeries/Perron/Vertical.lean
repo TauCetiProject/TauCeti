@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Basic
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Distant vertical integrals in Perron inversion
@@ -16,6 +17,12 @@ In particular, logarithmic growth suffices.
 The left abscissae can approach `−∞` through a sequence avoiding poles; the bound need
 not hold in the whole left half-plane. The contour method is from Koukoulopoulos,
 *The Distribution of Prime Numbers*, Chapter 8, proof of Theorem 5.1.
+
+For `x ≥ 0` on a fixed line `Re s = c`, the bound
+`norm_integral_mul_perronIntegrand_sub_integral_le` controls the change in the vertical integral
+when its height increases from `T > 0` to `H ≥ T`. The product of the multiplier and the Perron
+integrand is interval integrable over `(-H)..H`, and the multiplier is bounded at almost every
+height `t` with `T ≤ |t| ≤ H`.
 -/
 
 public section
@@ -24,6 +31,37 @@ open Complex Filter MeasureTheory Set
 open scoped Interval NNReal Topology
 
 namespace TauCeti
+
+/-- Let `x ≥ 0` and `0 < T ≤ H`, let the product of `F` and the Perron integrand on the line
+`Re s = c` be interval integrable over `(-H)..H`, and let `F` be bounded by `B` in modulus at
+almost every height `t` with `T ≤ |t| ≤ H`. The integrals of this product over `(-H)..H` and
+`(-T)..T` differ by at most the total length `2 * (H - T)` of the two added segments times
+`B * (x ^ c / T)`. -/
+theorem norm_integral_mul_perronIntegrand_sub_integral_le {F : ℂ → ℂ} {x c T H B : ℝ}
+    (hx : 0 ≤ x) (hT : 0 < T) (hH : T ≤ H)
+    (hF : IntervalIntegrable (fun t : ℝ ↦ F (c + t * I) * perronIntegrand x c t) volume (-H) H)
+    (hB : ∀ᵐ t : ℝ, T ≤ |t| → |t| ≤ H → ‖F (c + t * I)‖ ≤ B) :
+    ‖(∫ t in (-H)..H, F (c + t * I) * perronIntegrand x c t) -
+        ∫ t in (-T)..T, F (c + t * I) * perronIntegrand x c t‖ ≤
+      2 * B * (x ^ c / T) * (H - T) := by
+  have hbound : ∀ᵐ t : ℝ, T ≤ |t| → |t| ≤ H →
+      ‖F (c + t * I) * perronIntegrand x c t‖ ≤ B * (x ^ c / T) := by
+    filter_upwards [hB] with t hFt hTt htH
+    exact norm_mul_le_of_le (hFt hTt htH) (norm_perronIntegrand_le_of_le_abs hx hT hTt)
+  have hbound_neg := (quasiMeasurePreserving_neg (volume : Measure ℝ)).ae hbound
+  have hsub : uIcc (-T) T ⊆ uIcc (-H) H :=
+    uIcc_subset_uIcc (mem_uIcc_of_le (neg_le_neg hH) (by linarith))
+      (mem_uIcc_of_le (by linarith) hH)
+  rw [intervalIntegral.integral_sub_integral_eq_integral_comp_neg_add hF (hF.mono_set hsub),
+    ← abs_of_nonneg (sub_nonneg.mpr hH)]
+  refine intervalIntegral.norm_integral_le_of_norm_le_const_ae ?_
+  filter_upwards [hbound, hbound_neg] with t hpos hneg ht
+  rw [uIoc_of_le hH] at ht
+  have habs : |t| = t := abs_of_pos (hT.trans ht.1)
+  have hTt : T ≤ |t| := ht.1.le.trans_eq habs.symm
+  have htH : |t| ≤ H := habs.trans_le ht.2
+  exact (norm_add_le_of_le (hneg (by rwa [abs_neg]) (by rwa [abs_neg]))
+    (hpos hTt htH)).trans_eq (by ring)
 
 /-- An almost-everywhere linear growth bound in `‖s‖` for the multiplier cancels the divisor `s`
 on a vertical segment. The bound is the segment length times the sum of the two endpoint powers,

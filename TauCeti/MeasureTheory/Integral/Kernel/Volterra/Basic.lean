@@ -545,7 +545,9 @@ private theorem integral_mul_add_integral_eq {T : ℝ} {H R : ℝ → ℝ → �
         rw [uIcc_of_le ht.1] at hw
         simp only [← hRH (t, w) ⟨hw.1, hw.2, ht.2⟩]
 
-private theorem continuousOn_volterra_mul {T : ℝ} {y : ℝ → ℝ} {d : ℝ × ℝ → ℝ}
+/-- If `d` is continuous on the triangle `{(t, s) | 0 ≤ s ≤ t ≤ T}` and `y` is continuous on
+`[0, T]`, then `(v, s) ↦ d (v, s) * y s` is continuous on the triangle. -/
+theorem continuousOn_volterra_mul {T : ℝ} {y : ℝ → ℝ} {d : ℝ × ℝ → ℝ}
     (hd : ContinuousOn d (volterraTriangle T)) (hy : ContinuousOn y (Icc 0 T)) :
     ContinuousOn (Function.uncurry fun v s ↦ d (v, s) * y s) (volterraTriangle T) := by
   have hm : MapsTo Prod.snd (volterraTriangle T) (Icc 0 T) := by

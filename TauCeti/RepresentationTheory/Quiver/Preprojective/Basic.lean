@@ -42,7 +42,9 @@ ones, and a map out of it may be built by checking either.
 
 ## Main definitions
 
-* `TauCeti.doubledVertexIdempotent`: the vertex idempotent of the doubled path algebra.
+* `TauCeti.doubledVertexIdempotent`: the vertex idempotent of the doubled path algebra; these are
+  orthogonal idempotents summing to `1`
+  (`TauCeti.completeOrthogonalIdempotents_doubledVertexIdempotent`).
 * `TauCeti.headBacktrackElem` and `TauCeti.tailBacktrackElem`: the two length-two loops `a a*` and
   `a* a` attached to an arrow `a` of `Q`.
 * `TauCeti.doubledArrowSign`: the sign of an arrow of the doubled quiver in a local relator.
@@ -124,6 +126,43 @@ theorem doubledVertexIdempotent_def (v : Q) :
     doubledVertexIdempotent k v =
       @vertexIdempotent k (Symmetrify Q) _ (symmetrifyQuiver Q) (Symmetrify.of.obj v) := by
   rw [doubledVertexIdempotent]
+
+/-- The doubled vertex idempotents are idempotent. -/
+@[simp]
+theorem doubledVertexIdempotent_mul_self (v : Q) :
+    doubledVertexIdempotent k v * doubledVertexIdempotent k v = doubledVertexIdempotent k v := by
+  rw [doubledVertexIdempotent_def, vertexIdempotent_mul_self]
+
+/-- Distinct doubled vertex idempotents are orthogonal. -/
+@[simp]
+theorem doubledVertexIdempotent_mul_doubledVertexIdempotent_of_ne {u v : Q} (h : u ≠ v) :
+    doubledVertexIdempotent k u * doubledVertexIdempotent k v = 0 := by
+  rw [doubledVertexIdempotent_def, doubledVertexIdempotent_def]
+  exact vertexIdempotent_mul_vertexIdempotent_of_ne (symmetrify_of_obj_bijective.injective.ne h)
+
+/-- A doubled vertex idempotent fixes its scalar multiples on the left. -/
+@[simp]
+theorem doubledVertexIdempotent_mul_smul_self (r : k) (v : Q) :
+    doubledVertexIdempotent k v * (r • doubledVertexIdempotent k v) =
+      r • doubledVertexIdempotent k v := by
+  rw [doubledVertexIdempotent_def, vertexIdempotent_eq_single, smul_single, mul_one,
+    ← vertexIdempotent_eq_single]
+  exact vertexIdempotent_mul_single _ r
+
+/-- The doubled vertex idempotents sum to the unit of the doubled path algebra. -/
+theorem sum_doubledVertexIdempotent [Fintype Q] :
+    ∑ v : Q, doubledVertexIdempotent k v = 1 := by
+  rw [one_def]
+  exact Fintype.sum_equiv (Equiv.ofBijective _ symmetrify_of_obj_bijective) _ _ fun v => by
+    rw [Equiv.ofBijective_apply, doubledVertexIdempotent_def]
+
+/-- The doubled vertex idempotents form a complete family of orthogonal idempotents. -/
+theorem completeOrthogonalIdempotents_doubledVertexIdempotent [Fintype Q] :
+    CompleteOrthogonalIdempotents (doubledVertexIdempotent k : Q → pathAlgebra k (Symmetrify Q))
+    where
+  idem := doubledVertexIdempotent_mul_self k
+  ortho _ _ h := doubledVertexIdempotent_mul_doubledVertexIdempotent_of_ne k h
+  complete := sum_doubledVertexIdempotent k
 
 /-- The **head backtrack** of an arrow `a : i ⟶ j`: the length-two loop of the doubled quiver at
 the head `j` of `a` which traverses the formal reverse `a*` and then `a`. In Tau Ceti's

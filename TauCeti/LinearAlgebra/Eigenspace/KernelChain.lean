@@ -29,6 +29,9 @@ domain acting on a torsion-free module, whenever `μ n` is an eigenvalue of `f` 
 * `Module.End.maxGenEigenspace_zero_eq_ker_of_ker_sq_eq`: when the kernels of the powers of `f`
   stop growing at the first step, `ker (f ^ 2) = ker f`, the generalized `0`-eigenspace of `f` is
   its kernel.
+* `Module.End.maxGenEigenspace_eq_eigenspace_of_ker_sq_le`: when `f - μ` has no Jordan chains of
+  length two, `ker ((f - μ) ^ 2) ≤ ker (f - μ)`, the generalized `μ`-eigenspace of `f` is its
+  `μ`-eigenspace.
 -/
 
 public section
@@ -104,5 +107,15 @@ theorem maxGenEigenspace_zero_eq_ker_of_ker_sq_eq (f : Module.End 𝕜 E)
   cases k with
   | zero => simp_all
   | succ k => rwa [← hpow k, LinearMap.mem_ker]
+
+/-- If `f - μ` has no Jordan chains of length two, `ker ((f - μ) ^ 2) ≤ ker (f - μ)`, then the
+generalized `μ`-eigenspace of `f` is its `μ`-eigenspace. -/
+theorem maxGenEigenspace_eq_eigenspace_of_ker_sq_le (f : Module.End 𝕜 E) {μ : 𝕜}
+    (h : LinearMap.ker ((f - μ • 1) ^ 2) ≤ LinearMap.ker (f - μ • 1)) :
+    f.maxGenEigenspace μ = f.eigenspace μ := by
+  have hker : LinearMap.ker ((f - μ • 1) ^ 2) = LinearMap.ker (f - μ • 1) :=
+    le_antisymm h fun v hv ↦ by simp_all [sq]
+  rw [maxGenEigenspace_eq_maxGenEigenspace_zero, maxGenEigenspace_zero_eq_ker_of_ker_sq_eq _ hker,
+    eigenspace_def]
 
 end Module.End

@@ -24,9 +24,10 @@ Tail sums and sums are linear and commute with restriction of the parameter. Two
 them:
 
 * explicit tail sums (`TauCeti.IsLightSolid.tailSum_map_eq`, `TauCeti.IsLightSolid.sum_map_eq`):
-  when a reindexing `κ` of a null family `y` agrees at each index with a reindexing `δ` or with
-  itself at the next index, restriction along `κ` gives the tail sums of the restriction along
-  `δ`;
+  let `δ` and `κ` be reindexings of a null family `y` that send `∞` to `∞`. Suppose that at each
+  index either `κ` agrees with `δ`, and `κ` is at infinity at the next index, or `κ` agrees with
+  itself at the next index, and `δ` is at infinity at this one. Then restriction along `κ` gives the
+  tail sums of the restriction along `δ`;
 * interchange of summation (`TauCeti.IsLightSolid.sum_sum_sub_map_natShift`): for a double family
   `Z` of null sequences, summing `Z` at the first value of its second index agrees with summing
   its differences in the second index first over the first index and then over the second.
@@ -179,7 +180,8 @@ lemma map_inftyPoint_sum {b : M.obj.obj (op (liftedSequence ⊗ (liftedSequence 
     M.obj.map (inftyPoint ▷ X).op (hM.sum b) = 0 := by
   rw [hM.map_sum _ hb, hb', sum_zero]
 
-/-- Explicit tail sums: if `κ` agrees at each index with either `δ` or with `κ` at the next
+/-- Explicit tail sums: let `y` be a family of null sequences, and let `δ` and `κ` be reindexings
+that are at infinity over `∞`. If `κ` agrees at each index with either `δ` or with `κ` at the next
 index, the other one being at infinity, then restriction along `κ` gives the tail sums of the
 restriction along `δ`. -/
 lemma tailSum_map_eq {Y : LightProfinite.{u}} {y : M.obj.obj (op (liftedSequence ⊗ Y))}

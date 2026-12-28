@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Analytic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.HuberPair
 
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.ValuedField
+import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGeneralization
 import TauCeti.RingTheory.Huber.ValuedField
 
 /-!
@@ -38,18 +39,26 @@ open Huber
 
 variable {A : Type*} [CommRing A]
 
-/-- The completed residue field of an analytic point is Tate. -/
+/-- The valued residue field of a continuous analytic point, before completion, is Tate. -/
+theorem IsAnalyticPoint.isTateRing_withVal_residueFieldValuation
+    [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A] {v : Spv A}
+    (ha : v.IsAnalyticPoint) (hv : v.IsContinuous) :
+    IsTateRing (WithVal (residueFieldValuation v)) := by
+  obtain ⟨a, hnil, ha'⟩ :=
+    (isAnalyticPoint_iff_exists_isTopologicallyNilpotent_notMem_supp v).mp ha
+  apply IsTateRing.of_valued _ (hnil.map (continuous_algebraMap_residueFieldValuation hv))
+  intro heq
+  apply ha'
+  rw [v.supp_eq_valuation_supp, Valuation.mem_supp_iff,
+    ← valued_algebraMap_residueFieldValuation v a, heq, map_zero]
+
+/-- The completed residue field of a continuous analytic point is Tate. -/
 theorem IsAnalyticPoint.isTateRing_residueFieldCompletion
     [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A] {v : Spv A}
     (ha : v.IsAnalyticPoint) (hv : v.IsContinuous) :
     IsTateRing (residueFieldValuation v).Completion := by
-  obtain ⟨a, hnil, ha'⟩ :=
-    (isAnalyticPoint_iff_exists_isTopologicallyNilpotent_notMem_supp v).mp ha
-  apply IsTateRing.of_valued _ (hnil.map (continuous_residueFieldCompletionMap hv))
-  intro heq
-  apply ha'
-  rw [← ker_residueFieldCompletionMap]
-  exact RingHom.mem_ker.mpr heq
+  have := ha.isTateRing_withVal_residueFieldValuation hv
+  exact IsTateRing.completion
 
 section
 
@@ -137,6 +146,53 @@ theorem residueFieldCompletionHom_spaComap_specializes
   simpa only [residueFieldCompletionHom_spaComap_point] using
     (specializes_residueFieldCompletionPoint x.val y).map
       (residueFieldCompletionHom S x).continuous_spaComap
+
+omit [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A] in
+/-- At an analytic point `v`, every continuous generization of `v` is the restriction of a
+point of the completed residue spectrum. -/
+theorem exists_comap_residueFieldCompletionMap_eq [TopologicalSpace A] [IsTopologicalRing A]
+    [IsHuberRing A] (v : Spv A) [IsHuberRing (residueFieldValuation v).Completion]
+    (hana : v.IsAnalyticPoint) {z : Spv A} (hz : z.IsContinuous) (hzv : z ⤳ v) :
+    ∃ w : spa (residueFieldCompletionPair v).plus,
+      comap (residueFieldCompletionMap v) w.val = z := by
+  have hsupp := hz.supp_eq_of_specializes hana hzv
+  set p := residueFieldCompletionPoint v
+  have hp : comap (residueFieldCompletionMap v) p.val = v := by
+    rw [coe_residueFieldCompletionPoint, comap_ofValuation,
+      valued_comap_residueFieldCompletionMap, ofValuation_valuation]
+  obtain ⟨y, hyp, hy⟩ := exists_specializes_comap_eq (φ := residueFieldCompletionMap v)
+    (y := p.val) (hp.symm ▸ hzv) (by rw [hp]; exact hsupp)
+  refine ⟨⟨y, mem_spa_of_specializes_of_supp_eq p.property hyp
+    ((Ideal.eq_bot_of_prime y.supp).trans (Ideal.eq_bot_of_prime p.val.supp).symm) ?_⟩, hy⟩
+  rintro ⟨q, hq⟩
+  refine notMem_range_trivialSection_of_supp_eq hz hana hsupp
+    ⟨PrimeSpectrum.comap (residueFieldCompletionMap v) q, ?_⟩
+  rw [← comap_trivialSection, hq, hy]
+
+/-- At an analytic point `x`, the image of the spectrum of the completed residue pair is the set
+of generizations of `x`. -/
+theorem range_spaComap_residueFieldCompletionHom (hana : x.val.IsAnalyticPoint) :
+    Set.range (residueFieldCompletionHom S x).spaComap = {z | z ⤳ x} := by
+  refine Set.Subset.antisymm ?_ fun z hz ↦ ?_
+  · rintro _ ⟨y, rfl⟩
+    exact residueFieldCompletionHom_spaComap_specializes S x y
+  obtain ⟨w, hw⟩ := exists_comap_residueFieldCompletionMap_eq x.val hana
+    ((mem_spa_iff _ _).mp z.property).1 (Specializes.map hz continuous_subtypeVal)
+  refine ⟨w, Subtype.ext ?_⟩
+  rw [Pair.Hom.spaComap_val, residueFieldCompletionHom_toRingHom, hw]
+
+/-- An analytic point of rank at most one is the only point in the image of the spectrum of its
+completed residue pair. -/
+theorem range_spaComap_residueFieldCompletionHom_of_isRankLeOne (hana : x.val.IsAnalyticPoint)
+    (hx : @ValuativeRel.IsRankLeOne A _ x.val.toValuativeRel) :
+    Set.range (residueFieldCompletionHom S x).spaComap = {x} := by
+  rw [range_spaComap_residueFieldCompletionHom S x hana]
+  refine Set.Subset.antisymm (fun z hz ↦ ?_) (Set.singleton_subset_iff.mpr specializes_rfl)
+  have h : z.val ⤳ x.val := Specializes.map hz continuous_subtypeVal
+  have hzc := ((mem_spa_iff _ _).mp z.property).1
+  have hsupp := hzc.supp_eq_of_specializes hana h
+  exact Subtype.ext (eq_of_specializes_of_isRankLeOne h hsupp hx
+    (notMem_range_trivialSection_of_supp_eq hzc hana hsupp))
 
 end
 

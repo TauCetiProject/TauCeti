@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Basic
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Holder.Little.Cutoff
+import TauCeti.Analysis.Holder.Little.OpenSet
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.ChartSection
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.ExtendByZero
 
@@ -48,6 +49,8 @@ subset `L` of the chart domain. Extension by zero from chart `i`
 * `TauCeti.HolderSection.mem_littleHolder_iff_forall_mem_littleHolder_component`: for `α < 1`,
   an element of `C^{k,α}(V)` lies in `h^{k,α}(V)` exactly when its chart readings have vanishing
   small-scale `α`-Hölder modulus of their `k`-th derivatives.
+* `TauCeti.HolderSection.mem_littleHolder_zero_iff_forall_norm_coord_sub_le`: the case `k = 0`
+  spelled out as an estimate on the increments of the chart readings.
 
 ## References
 
@@ -189,6 +192,24 @@ theorem mem_littleHolder_iff_forall_mem_littleHolder_component (hα : α < 1)
     rw [← Finset.sum_smul, ← finsum_eq_sum_of_fintype, ρ.sum_eq_one (mem_univ x), one_smul]
   rw [hsum]
   exact Submodule.sum_mem _ fun i _ ↦ hv i
+
+/-- For `α < 1`, a `C^{0,α}` section is a little Hölder section exactly when, in every chart of the
+atlas, the increments of its coordinate representative over distances `d` are `o(d ^ α)`, uniformly
+over the chart image. -/
+theorem mem_littleHolder_zero_iff_forall_norm_coord_sub_le (hα : α < 1)
+    {w : HolderSection A 0 α} :
+    w ∈ littleHolder A 0 α ↔ ∀ i, ∀ ε > (0 : ℝ), ∃ δ > (0 : ℝ),
+      ∀ y ∈ A.image i, ∀ z ∈ A.image i, dist y z ≤ δ →
+        ‖A.coord i (toSection w) y - A.coord i (toSection w) z‖ ≤ ε * dist y z ^ (α : ℝ) := by
+  rw [mem_littleHolder_iff_forall_mem_littleHolder_component hα]
+  refine forall_congr' fun i ↦ ?_
+  rw [CkHolderSpaceOn.mem_littleHolder_zero_iff, memLittleHolder_iff]
+  refine forall₂_congr fun ε _ ↦ ⟨fun ⟨δ, hδ, h⟩ ↦ ⟨δ / 2, half_pos hδ, fun y hy z hz hyz ↦ ?_⟩,
+    fun ⟨δ, hδ, h⟩ ↦ ⟨δ, hδ, fun y z hyz ↦ ?_⟩⟩
+  · rw [coord_toSection w i ⟨y, hy⟩, coord_toSection w i ⟨z, hz⟩, ← dist_eq_norm]
+    exact h ⟨y, hy⟩ ⟨z, hz⟩ (hyz.trans_lt (half_lt_self hδ))
+  · rw [← coord_toSection, ← coord_toSection, dist_eq_norm]
+    exact h y y.property z z.property hyz.le
 
 end HolderSection
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Pi
+public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -21,8 +22,8 @@ Mathlib already constructs the convolution `Monoid` on `WithConv (H →ₐ[R] A)
 bialgebra (`Mathlib/RingTheory/Bialgebra/Convolution.lean`): multiplication is the
 convolution product `(f * g)(h) = ∑ f(h₍₁₎) * g(h₍₂₎)` and the unit is
 `algebraMap ∘ ε`.
-What is added here is the **inverse** and hence the **group** structure, available exactly
-when `H` carries an antipode `S`: the inverse of `f` is `f ∘ S`.
+What is added here is the **inverse** and hence the **group** structure, available when `H`
+carries an antipode `S`: the inverse of `f` is `f ∘ S`.
 Mathlib's `AlgHom.convInv` and `AlgHom.convGroup` additionally assume that the source is
 commutative and the value algebra is a bialgebra; the constructions here remove those requirements.
 
@@ -33,10 +34,10 @@ on `H` (the convolution monoid), so it lives in its own `Bialgebra` section.
 
 ## Application: affine group schemes
 
-When `H` is moreover *commutative*, `Spec H` is an affine group scheme, and the above is
-the group structure on its functor of points `A ↦ (H →ₐ[R] A)`, with functoriality in
-`A` realizing the `R-Alg ⥤ Grp` structure, where the counit is the identity and `f ∘ S` is
-the inverse.
+When `R` and `H` are commutative rings, `Spec H` is an affine group scheme over `Spec R`, and
+the above is the group structure on its functor of points `A ↦ (H →ₐ[R] A)` for commutative rings
+`A` over `R`, with functoriality in `A` realizing the `R-Alg ⥤ Grp` structure, where the counit is
+the identity and `f ∘ S` is the inverse.
 
 ## Main results
 
@@ -48,22 +49,28 @@ the inverse.
   its inverse are convolution inverses as linear maps.
 * `AlgHom.mapValue`: post-composition with `φ : A →ₐ[R] B` as a monoid homomorphism of
   convolution monoids, with `AlgHom.ofConv_comp_mapValue` describing it on underlying
-  homomorphisms, `AlgHom.mapValue_id`, `AlgHom.mapValue_comp` and `AlgHom.mapValue_mapValue`
-  recording its functoriality in the value algebra, `AlgHom.mapValue_injective` recording that it
-  loses no information when `φ` does not, `AlgHom.range_mapValue` describing its image and
-  `AlgHom.mapValue_surjective` recording that points lift when algebra homomorphisms do.
+  homomorphisms, `AlgHom.mapValue_id`, `AlgHom.mapValue_comp`, `AlgHom.mapValue_mapValue` and
+  `AlgHom.mapValue_comp_mapValue_eq` recording its functoriality in the value algebra,
+  `AlgHom.mapValue_injective` recording that it loses no information when `φ` does not,
+  `AlgHom.range_mapValue` describing its image and `AlgHom.mapValue_surjective` recording that
+  points lift when algebra homomorphisms do.
 * `AlgHom.mem_mrange_mapValue_iff_mapValue_eq_mapValue`: points preserve equalizers; when an
   injective `φ` maps onto the equalizer of `ψ₁` and `ψ₂`, the points coming from the source of `φ`
   are those on which `mapValue ψ₁` and `mapValue ψ₂` agree.
 * `AlgHom.mem_mrange_mapValue_iff_mapValue_eq`: when the image of an injective `φ` is the fixed
   ring of an endomorphism `τ`, the points coming from the source of `φ` are those fixed by
   `mapValue τ`.
+* `AlgHom.periodicPts_mapValue_subset_range`: when the image of an injective `φ` contains the
+  periodic points of an endomorphism `τ`, the periodic points of `mapValue τ` come from the source
+  of `φ`.
 * `AlgHom.iterate_mapValue`: the iterates of the action of an endomorphism of the value algebra on
   points are the actions of its powers; `AlgEquiv.iterate_mapValue` is the form for automorphisms.
 * `AlgEquiv.mapValueMulEquiv`: an isomorphism of value algebras induces an isomorphism of
   convolution monoids.
 * `AlgHom.piValueMulEquiv`: points valued in a product of commutative algebras are families of
   points valued in the factors.
+* `AlgHom.ofConv_convPow_id_apply`: the convolution powers of the identity of a commutative
+  bialgebra are the coordinate maps of the power maps on points.
 * `AlgHom.mapValue_mapValue_ofId`: extending a base-valued point to `A` and then mapping it along
   `φ : A →ₐ[R] B` extends it to `B`.
 
@@ -133,8 +140,8 @@ lemma _root_.WithConv.algHom_inv_apply (f : WithConv (H →ₐ[R] A)) (h : H) :
 
 /-- For a Hopf algebra `H` over `R` and a commutative `R`-algebra `A`, the convolution
 monoid of `R`-algebra homomorphisms `H →ₐ[R] A` is a group, with inverse `f ↦ f ∘ S`. When
-`H` is moreover commutative, `Spec H` is an affine group scheme and this is the group
-structure on its functor of points evaluated at `A`. -/
+`R`, `H` and `A` are commutative rings, `Spec H` is an affine group scheme over `Spec R` and this
+is the group structure on its functor of points evaluated at `A`. -/
 noncomputable instance convGroupOfSemiring : Group (WithConv (H →ₐ[R] A)) where
   inv_mul_cancel f := by
     -- Pass to linear maps to use the Sweedler formula for convolution.
@@ -267,6 +274,16 @@ lemma mem_mrange_mapValue_iff_mapValue_eq {φ : A →ₐ[R] B} (hφ : Function.I
   rw [mem_mrange_mapValue_iff_mapValue_eq_mapValue hφ (ψ₂ := AlgHom.id R B) hτ, mapValue_id,
     MonoidHom.id_apply]
 
+/-- When the image of an injective `φ : A →ₐ[R] B` contains the periodic points of an endomorphism
+`τ` of `B`, every periodic point of `mapValue τ` comes from a point valued in `A`. -/
+lemma periodicPts_mapValue_subset_range {φ : A →ₐ[R] B} (hφ : Function.Injective φ) {τ : B →ₐ[R] B}
+    (hτ : Function.periodicPts τ ⊆ Set.range φ) :
+    Function.periodicPts (mapValue (H := H) τ) ⊆ Set.range (mapValue φ) := by
+  rintro f ⟨n, hn, hf⟩
+  have heval (x : H) : Function.Semiconj (fun g : WithConv (H →ₐ[R] B) ↦ g.ofConv x)
+      (mapValue τ) τ := fun g ↦ by simp
+  exact (mem_mrange_mapValue_iff hφ).mpr fun x ↦ hτ ⟨n, hn, hf.map (heval x)⟩
+
 /-- `mapValue` preserves composition: `mapValue (ψ ∘ φ) = mapValue ψ ∘ mapValue φ`. -/
 lemma mapValue_comp (ψ : B →ₐ[R] C) (φ : A →ₐ[R] B) :
     mapValue (H := H) (ψ.comp φ) = (mapValue ψ).comp (mapValue φ) := by
@@ -277,6 +294,14 @@ lemma mapValue_comp (ψ : B →ₐ[R] C) (φ : A →ₐ[R] B) :
 lemma mapValue_mapValue (ψ : B →ₐ[R] C) (φ : A →ₐ[R] B) (f : WithConv (H →ₐ[R] A)) :
     mapValue ψ (mapValue φ f) = mapValue (ψ.comp φ) f := by
   rw [mapValue_comp, MonoidHom.comp_apply]
+
+/-- A commutative square of value algebras induces a commutative square on points. For two equal
+sides, a map that intertwines endomorphisms of the value algebras also intertwines the endomorphisms
+of the points. -/
+lemma mapValue_comp_mapValue_eq {D : Type*} [CommSemiring D] [Algebra R D] {ψ : B →ₐ[R] D}
+    {φ : A →ₐ[R] B} {ψ' : C →ₐ[R] D} {φ' : A →ₐ[R] C} (h : ψ.comp φ = ψ'.comp φ') :
+    (mapValue (H := H) ψ).comp (mapValue φ) = (mapValue ψ').comp (mapValue φ') := by
+  rw [← mapValue_comp, h, mapValue_comp]
 
 /-- The iterates of the map on points along an endomorphism `φ` of the value algebra are the maps
 along the powers of `φ`. -/
@@ -321,6 +346,14 @@ lemma _root_.AlgEquiv.mapValueMulEquiv_apply (e : A ≃ₐ[R] B) (f : WithConv (
 @[simp]
 lemma _root_.AlgEquiv.mapValueMulEquiv_symm_apply (e : A ≃ₐ[R] B) (f : WithConv (H →ₐ[R] B)) :
     e.mapValueMulEquiv.symm f = mapValue (e.symm : B →ₐ[R] A) f := (rfl)
+
+/-- The `n`-th convolution power of the identity of a commutative bialgebra `K` is the coordinate
+map of `x ↦ x ^ n` on points. -/
+lemma ofConv_convPow_id_apply {K : Type*} [CommSemiring K] [_root_.Bialgebra R K]
+    (x : WithConv (K →ₐ[R] A)) (n : ℕ) (f : K) :
+    x.ofConv ((toConv (AlgHom.id R K) ^ n).ofConv f) = (x ^ n).ofConv f := by
+  simpa using congrArg (fun z ↦ z.ofConv f)
+    (map_pow (mapValue (H := K) x.ofConv) (toConv (AlgHom.id R K)) n)
 
 end Bialgebra
 

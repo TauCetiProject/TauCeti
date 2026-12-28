@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Secti
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.LeftInverse
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 
 /-!
 # Complex bundle maps acting on smooth `(0,1)`-forms
@@ -22,7 +23,8 @@ again of type `(0,1)`. This file records the action on smooth forms as a real li
 * if `φ` is injective on the fibres, it is injective on `(0,1)`-forms;
 * if `V₁ → V₂ → V₃` is exact on the fibres and every `φ x` has a continuous left inverse, then it
   is exact on `(0,1)`-forms;
-* if `ψ` has a smooth real linear right inverse `s`, then `ψ` is onto on `(0,1)`-forms.
+* if `ψ` has a smooth real linear right inverse `s`, then `ψ` is onto on `(0,1)`-forms; over a
+  σ-compact Hausdorff base such an `s` exists as soon as `ψ` is onto on every fibre.
 
 The corresponding statements for sections are in
 `TauCeti.Geometry.Manifold.VectorBundle.Section.Exact`.
@@ -39,6 +41,8 @@ metric which need not be Hermitian. A lift `s ∘ η` of a `(0,1)`-form `η` is 
 
 * `TauCeti.smoothZeroOneSectionsMap_injective`, `TauCeti.exact_smoothZeroOneSectionsMap` and
   `TauCeti.smoothZeroOneSectionsMap_surjective`: exactness on smooth `(0,1)`-forms.
+* `TauCeti.smoothZeroOneSectionsMap_surjective_of_surjective`: a complex bundle map onto on every
+  fibre is onto on smooth `(0,1)`-forms.
 -/
 
 public noncomputable section
@@ -174,5 +178,17 @@ theorem smoothZeroOneSectionsMap_surjective
     smoothZeroOneSectionsMap_apply]
   refine (congrArg (ψ x) (zeroOnePart_apply (σ x) v)).trans ?_
   rw [map_smul, map_add, hψ, hσ, hσ, zeroOnePart_apply]
+
+/-- **Surjectivity on `(0,1)`-forms of a fibrewise surjection.** A smooth map of complex vector
+bundles that is complex linear and onto on every fibre is onto on smooth `(0,1)`-forms. -/
+theorem smoothZeroOneSectionsMap_surjective_of_surjective [T2Space M] [SigmaCompactSpace M]
+    [FiniteDimensional ℝ F₃] [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, ℂ)]
+    [ContMDiffVectorBundle ∞ F₃ V₃ 𝓘(ℝ, ℂ)] (hsurj : ∀ x, Function.Surjective (ψ x)) :
+    Function.Surjective (smoothZeroOneSectionsMap ψ hψ) := by
+  have (x : M) : FiniteDimensional ℝ (V₃ x) := VectorBundle.finiteDimensional ℝ F₃ V₃ x
+  have (x : M) : T2Space (V₃ x) := FiberBundle.t2Space F₃ V₃ x
+  obtain ⟨s, hs, hψs⟩ := ψ.contMDiff.exists_contMDiff_clm_bundle_rightInverse fun x ↦
+    ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional (hsurj x)
+  exact smoothZeroOneSectionsMap_surjective ψ hψ ⟨s, hs⟩ fun x v ↦ DFunLike.congr_fun (hψs x) v
 
 end TauCeti

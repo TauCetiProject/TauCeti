@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.CategoryTheory.Pi.Basic
-public import TauCeti.CategoryTheory.GradedObject.FiniteSupport
+public import TauCeti.CategoryTheory.GradedObject.FiniteSupport.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.FiniteSupport
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 

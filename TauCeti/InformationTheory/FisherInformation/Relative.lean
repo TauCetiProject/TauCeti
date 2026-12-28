@@ -13,18 +13,21 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 /-!
 # Relative Fisher information
 
-For a measure `μ` on a real inner product space `F` and a function `h : F → ℝ`, the *relative
-Fisher information* is
+For a measure `μ` on a real Hilbert space `F` and a function `h : F → ℝ`, the *relative Fisher
+information* is
 
 `I(h μ ‖ μ) = ∫⁻ x, ‖∇h(x)‖² / h(x) ∂μ`,
 
-valued in `[0, ∞]`. For a positive differentiable probability density `h` against `μ`, it is the
-Fisher information of the law `h μ` relative to `μ`, the second moment `∫ ‖∇ log h‖² d(h μ)` of
-the relative score (`MeasureTheory.Measure.relativeFisherInformation_eq_lintegral_gradient_log`).
-For a probability measure `μ`, it is the right side of the logarithmic Sobolev inequality written
-in divergence form, `KL(h μ ‖ μ) ≤ (C/2) I(h μ ‖ μ)`. For `μ = e^{-V} dx` it is also, under
-suitable regularity assumptions, the rate at which the relative entropy with respect to `μ` decays
-along the Langevin diffusion `dX = -∇V(X) dt + √2 dB` with unit diffusion coefficient.
+valued in `[0, ∞]`. For a positive differentiable probability density `h` against a measure `μ` that
+is positive on nonempty open sets, it is the Fisher information of the law `h μ` relative to `μ`,
+the second moment `∫ ‖∇ log h‖² d(h μ)` of the relative score
+(`MeasureTheory.Measure.relativeFisherInformation_eq_lintegral_gradient_log`). In general the value
+depends on `h`, not only on `h μ`: for `μ = δ₀` on `ℝ`, the densities `1` and `exp` give the same
+law, with values `0` and `1`. For a probability measure `μ`, it is the right side of the logarithmic
+Sobolev inequality written in divergence form, `KL(h μ ‖ μ) ≤ (C/2) I(h μ ‖ μ)`. For `μ = e^{-V} dx`
+it is also, under suitable regularity assumptions, the rate at which the relative entropy with
+respect to `μ` decays along the Langevin diffusion `dX = -∇V(X) dt + √2 dB` with unit diffusion
+coefficient.
 
 With `μ = volume` the definition is the location Fisher information of a Lebesgue density
 (`MeasureTheory.Measure.relativeFisherInformation_volume`), but for a probability reference it is
@@ -42,6 +45,12 @@ densities; at a point where `h = 0` the integrand is `0` by the convention `a / 
 
 ## Main results
 
+* `MeasureTheory.Measure.relativeFisherInformation_eq_ofReal_integral`,
+  `MeasureTheory.Measure.relativeFisherInformation_ne_top`: when `‖∇h‖² / h` is `μ`-integrable,
+  the relative Fisher information is finite and, for `0 ≤ᵐ[μ] h`, equals
+  `ENNReal.ofReal (∫ ‖∇h‖² / h dμ)`.
+* `MeasureTheory.Measure.toReal_relativeFisherInformation`: for `0 ≤ᵐ[μ] h` with a.e. strongly
+  measurable `‖∇h‖² / h`, `(μ.relativeFisherInformation h).toReal = ∫ ‖∇h‖² / h dμ`.
 * `MeasureTheory.Measure.relativeFisherInformation_eq_lintegral_gradient_log`: for a
   differentiable `h`, the score form `I(h μ ‖ μ) = ∫⁻ ‖∇ log h‖² d(h μ)`.
 * `MeasureTheory.Measure.relativeFisherInformation_sq`: for `f` differentiable and nonzero
@@ -91,6 +100,31 @@ itself. -/
 theorem relativeFisherInformation_const (μ : Measure F) (c : ℝ) :
     μ.relativeFisherInformation (fun _ ↦ c) = 0 := by
   simp [relativeFisherInformation_def]
+
+/-- For an a.e. nonnegative function `h` with `μ`-integrable `‖∇h‖² / h`, the relative Fisher
+information equals `ENNReal.ofReal (∫ ‖∇h‖² / h dμ)`. -/
+theorem relativeFisherInformation_eq_ofReal_integral (μ : Measure F) {h : F → ℝ}
+    (hh : 0 ≤ᵐ[μ] h) (hi : Integrable (fun x ↦ ‖∇ h x‖ ^ 2 / h x) μ) :
+    μ.relativeFisherInformation h = ENNReal.ofReal (∫ x, ‖∇ h x‖ ^ 2 / h x ∂μ) := by
+  rw [relativeFisherInformation_def,
+    ← ofReal_integral_eq_lintegral_ofReal hi
+      (hh.mono fun _ hx ↦ div_nonneg (sq_nonneg _) hx)]
+
+/-- If `‖∇h‖² / h` is `μ`-integrable, then the relative Fisher information `I(h μ ‖ μ)` is
+finite. -/
+theorem relativeFisherInformation_ne_top (μ : Measure F) {h : F → ℝ}
+    (hi : Integrable (fun x ↦ ‖∇ h x‖ ^ 2 / h x) μ) :
+    μ.relativeFisherInformation h ≠ ∞ :=
+  ((lintegral_mono fun _ ↦ Real.ofReal_le_eNorm _).trans_lt hi.2).ne
+
+/-- For an a.e. nonnegative function `h` with a.e. strongly measurable `‖∇h‖² / h`, the
+real-valued relative Fisher information equals `∫ ‖∇h‖² / h dμ`. -/
+theorem toReal_relativeFisherInformation (μ : Measure F) {h : F → ℝ}
+    (hh : 0 ≤ᵐ[μ] h) (hm : AEStronglyMeasurable (fun x ↦ ‖∇ h x‖ ^ 2 / h x) μ) :
+    (μ.relativeFisherInformation h).toReal = ∫ x, ‖∇ h x‖ ^ 2 / h x ∂μ := by
+  rw [relativeFisherInformation_def]
+  exact (integral_eq_lintegral_of_nonneg_ae
+    (hh.mono fun _ hx ↦ div_nonneg (sq_nonneg _) hx) hm).symm
 
 /-- **The score form of the relative Fisher information.** For a differentiable `h`, the relative
 Fisher information is the second moment of the relative score `∇ log h` against `h μ`:

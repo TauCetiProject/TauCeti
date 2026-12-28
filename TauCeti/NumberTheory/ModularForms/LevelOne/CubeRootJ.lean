@@ -19,6 +19,7 @@ import TauCeti.NumberTheory.ModularForms.DedekindEta.QExpansion
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 import TauCeti.RingTheory.PowerSeries.EvalAt
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # The cube root of `j`
@@ -439,15 +440,18 @@ private theorem coeff_qExpansion_qParam_three_mul_cubeRootJ (n : ℕ) :
       (cubeRootJQ3Series.coeff ((n : ℤ) - 1) : ℂ) := by
   refine (qExpansion_coeff_unique (c := fun m : ℕ ↦ (cubeRootJQ3Series.coeff ((m : ℤ) - 1) : ℂ))
     (by norm_num) analyticAt_cuspFunction_qParam_three_mul_cubeRootJ (fun τ ↦ ?_) n).symm
-  have hinj : Function.Injective fun n : ℕ ↦ 3 * n := fun a b h ↦ by simpa using h
-  refine (hinj.hasSum_iff fun m hm ↦ ?_).mp ?_
-  · rw [cubeRootJQ3Series_coeff_eq_zero_of_not_dvd, Nat.cast_zero, zero_smul]
-    rintro ⟨d, hd⟩
-    exact hm ⟨d.toNat, show 3 * d.toNat = m by omega⟩
-  · refine (hasSum_cubeRootJCoeff_qParam_one τ).congr_fun fun n ↦ ?_
-    rw [Function.comp_apply, Nat.cast_mul, Nat.cast_ofNat, sub_eq_neg_add, cubeRootJQ3Series_coeff,
+  refine ((TauCeti.hasSum_ite_dvd_iff (d := (3 : ℕ)) (by decide)
+    (fun m ↦ (cubeRootJQ3Series.coeff ((m : ℤ) - 1) : ℂ) • qParam 3 τ ^ m) _).mp
+    ((hasSum_cubeRootJCoeff_qParam_one τ).congr_fun fun n ↦ ?_)).congr_fun fun m ↦ ?_
+  · rw [Nat.cast_mul, Nat.cast_ofNat, sub_eq_neg_add, cubeRootJQ3Series_coeff,
       smul_eq_mul, ← TauCeti.Periodic.qParam_nat_mul_pow (m := 3) (h := 1) (by norm_num),
       Nat.cast_ofNat, mul_one, pow_mul]
+  · by_cases hm : 3 ∣ m
+    · rw [ite_eq_left hm]
+    · have hk : ¬ (3 : ℤ) ∣ (m : ℤ) - 1 + 1 := by
+        rw [sub_add_cancel]
+        exact fun h ↦ hm (Int.natCast_dvd_natCast.mp h)
+      rw [ite_eq_right hm, cubeRootJQ3Series_coeff_eq_zero_of_not_dvd hk, Nat.cast_zero, zero_smul]
 
 /-- The Laurent expansion of `E₄ / η⁸` in `q₃ = exp (2 π i τ / 3)` is the complex cast of the
 formal Laurent series `cubeRootJQ3Series`. -/

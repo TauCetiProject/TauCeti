@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 public import Mathlib.Algebra.Ring.Subring.Basic
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.SubringCoeff
 
 /-!
@@ -35,12 +36,21 @@ whose coefficients determine those of `Y` recursively without any division
 (`PowerSeries.coeff_mem_of_one_add_pow_mul_pow_eq`). The general case follows by taking `n`-th
 roots `a` times.
 
+The `n`-th root of a perfect power `g ^ m`, with `g` integral, is integral when `n ∣ m`
+(`PowerSeries.coeff_binomialPow_inv_mem_of_dvd`). Over `ℤ ⊆ ℚ` this is the only case if the linear
+coefficient `c` of `g` is prime to `n`, since the root has linear coefficient `m c / n`
+(`PowerSeries.forall_coeff_binomialPow_inv_mem_range_iff_dvd`).
+
 ## Main results
 
 * `PowerSeries.exists_binomialPow_eq_one_add_pow_mul`: `(1 + n ^ (a + j + 1) g) ^ (1 / n ^ a)`
   is `1 + n ^ (j + 1) Y` for some `Y ∈ X R⟦X⟧`.
 * `PowerSeries.coeff_binomialPow_inv_pow_mem`: `(1 + n ^ (a + 1) g) ^ (1 / n ^ a)` has
   coefficients in `R`.
+* `PowerSeries.coeff_binomialPow_inv_mem_of_dvd`: if `g` has coefficients in `R` and `n ∣ m`, then
+  `(g ^ m) ^ (1 / n)` has coefficients in `R`.
+* `PowerSeries.forall_coeff_binomialPow_inv_mem_range_iff_dvd`: if `g` is integral with linear
+  coefficient prime to `n`, then `(g ^ m) ^ (1 / n)` is integral exactly when `n ∣ m`.
 -/
 
 public section
@@ -109,5 +119,45 @@ theorem coeff_binomialPow_inv_pow_mem {g : S⟦X⟧} (hg₀ : constantCoeff g = 
   rw [coeff_one]
   split_ifs
   exacts [R.one_mem, R.zero_mem]
+
+/-- If `g` has constant coefficient `1` and coefficients in `R`, and `n ∣ m`, then the binomial root
+`(g ^ m) ^ (1 / n) = g ^ (m / n)` has coefficients in `R`. -/
+theorem coeff_binomialPow_inv_mem_of_dvd {g : S⟦X⟧} (hg₀ : constantCoeff g = 1)
+    (hg : ∀ k, coeff k g ∈ R) {m n : ℕ} (h : n ∣ m) (k : ℕ) :
+    coeff k ((g ^ m).binomialPow (n : ℚ)⁻¹) ∈ R := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [zero_dvd_iff.mp h, pow_zero, binomialPow_one_left, coeff_one]
+    split_ifs
+    exacts [R.one_mem, R.zero_mem]
+  obtain ⟨d, rfl⟩ := h
+  have hd : (n * d) • (n : ℚ)⁻¹ = d := by
+    rw [nsmul_eq_mul, Nat.cast_mul, mul_right_comm,
+      mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn), one_mul]
+  rw [binomialPow_pow hg₀, hd, binomialPow_natCast hg₀]
+  exact coeff_pow_mem_of_forall_lt (n := k + 1) (fun j _ ↦ hg j) d (Nat.lt_succ_self k)
+
+/-- **Integrality of roots of a perfect power.** Let `g` be an integral series with constant
+coefficient `1` whose linear coefficient `c` is prime to `n`. The binomial root `(g ^ m) ^ (1 / n)`
+has integral coefficients exactly when `n ∣ m`: its linear coefficient is `m c / n`. -/
+theorem forall_coeff_binomialPow_inv_mem_range_iff_dvd {g : ℤ⟦X⟧} (hg₀ : constantCoeff g = 1)
+    {n : ℕ} (hg₁ : IsCoprime (n : ℤ) (coeff 1 g)) (hn : n ≠ 0) (m : ℕ) :
+    (∀ k, coeff k ((map (Int.castRingHom ℚ) (g ^ m)).binomialPow (n : ℚ)⁻¹) ∈
+      (Int.castRingHom ℚ).range) ↔ n ∣ m := by
+  have hg₀' : constantCoeff (map (Int.castRingHom ℚ) g) = 1 := by
+    rw [constantCoeff_map, hg₀, map_one]
+  have hgm : constantCoeff (map (Int.castRingHom ℚ) g ^ m) = 1 := by
+    rw [map_pow, hg₀', one_pow]
+  rw [map_pow]
+  refine ⟨fun h ↦ ?_, coeff_binomialPow_inv_mem_of_dvd hg₀'
+    (fun k ↦ by rw [coeff_map]; exact RingHom.mem_range_self _ _)⟩
+  obtain ⟨a, ha⟩ := h 1
+  -- the linear coefficient `m c / n` is the integer `a`
+  have hma : (m : ℤ) * coeff 1 g = a * n := by
+    have hn' : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+    simp only [coeff_one_binomialPow hgm, coeff_one_pow, hg₀', coeff_map, eq_intCast, one_pow,
+      mul_one, smul_eq_mul] at ha
+    field_simp at ha
+    exact_mod_cast ha.symm
+  exact Int.natCast_dvd_natCast.mp (hg₁.dvd_of_dvd_mul_right (hma ▸ dvd_mul_left _ _))
 
 end PowerSeries

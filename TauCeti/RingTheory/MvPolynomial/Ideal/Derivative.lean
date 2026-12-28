@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.Derivation.DerivationIdeal
 public import TauCeti.RingTheory.MvPolynomial.LocalOrder
+import Mathlib.RingTheory.Derivation.Lie
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.Order.Bound
 
 /-!
@@ -53,6 +55,8 @@ here too, since `(Xᵢ ^ p)` is stable in characteristic `p`.
   of order one.
 * `Ideal.derivativeIdeal_le_self_iff`: in characteristic zero, an ideal contains its derivative
   ideal if and only if it is `⊥` or `⊤`.
+* `Ideal.eq_zero_of_mem_of_forall_derivation_mem`: a vanishing criterion for an element of an ideal
+  `I` killed by a set of derivations that controls all derivatives of elements of `I` modulo `I`.
 
 ## References
 
@@ -200,24 +204,76 @@ theorem derivativeIdeal_le_self_iff [CharZero k] : I.derivativeIdeal k ≤ I ↔
   have hC (c : k) (hc : C c ∈ I) : c = 0 := by
     by_contra hc0
     exact hI (I.eq_top_of_isUnit_mem hc ((isUnit_iff_ne_zero.mpr hc0).map C))
-  -- Every element of `I` of total degree at most `n` vanishes, by induction on `n`: the partial
-  -- derivatives of such an element lie in `I` and have total degree at most `n - 1`, so they
-  -- vanish, and the element is a constant of `I`, hence zero.
-  have key (n : ℕ) : ∀ f ∈ I, f.totalDegree ≤ n → f = 0 := by
-    induction n with
-    | zero =>
-      intro f hf hdeg
-      rw [totalDegree_eq_zero_iff_eq_C.mp (Nat.le_zero.mp hdeg)] at hf ⊢
-      rw [hC _ hf, C_0]
-    | succ n ih =>
-      intro f hf hdeg
-      have hD (i : σ) : pderiv i f = 0 :=
-        ih _ ((derivativeIdeal_le_iff_pderiv.mp h).2 i f hf)
-          ((totalDegree_pderiv_le i f).trans (by omega))
-      rw [eq_C_constantCoeff_of_forall_pderiv_eq_zero hD] at hf ⊢
-      rw [hC _ hf, C_0]
-  exact eq_bot_iff.mpr fun f hf ↦ (mem_bot).mpr (key _ f hf le_rfl)
+  exact eq_bot_iff.mpr fun f hf ↦ mem_bot.mpr <|
+    eq_zero_of_mem_of_forall_pderiv_mem (S := I)
+      (fun q hq i ↦ (derivativeIdeal_le_iff_pderiv.mp h).2 i q hq) hC hf
 
 end Field
+
+section IteratedDerivatives
+
+variable {R C : Type*} [CommRing R] [CommRing C] [Algebra R C]
+
+/-- The elements of `C` that stay in the ideal `I` after applying at most `m` derivations. -/
+private def iterKernel (I : Ideal C) : ℕ → Submodule R C
+  | 0 => I.restrictScalars R
+  | m + 1 => iterKernel I m ⊓ ⨅ E : Derivation R C C, (iterKernel I m).comap E.toLinearMap
+
+private theorem mem_iterKernel_zero {I : Ideal C} {H : C} :
+    H ∈ iterKernel (R := R) I 0 ↔ H ∈ I := by
+  simp [iterKernel]
+
+private theorem mem_iterKernel_succ {I : Ideal C} {m : ℕ} {H : C} :
+    H ∈ iterKernel (R := R) I (m + 1) ↔
+      H ∈ iterKernel (R := R) I m ∧ ∀ E : Derivation R C C, E H ∈ iterKernel (R := R) I m := by
+  simp [iterKernel]
+
+/-- Let `𝒟` be a set of derivations such that, for `H` in an ideal `I`, the elements `D H ∈ I` for
+`D ∈ 𝒟` control the derivatives of `H` in all directions modulo `I`. Then the same holds for higher
+derivatives. -/
+private theorem derivation_mem_iterKernel {I : Ideal C} {𝒟 : Set (Derivation R C C)}
+    (hI : ∀ H ∈ I, (∀ D ∈ 𝒟, D H ∈ I) → ∀ E : Derivation R C C, E H ∈ I) (m : ℕ) :
+    ∀ H ∈ iterKernel (R := R) I m, (∀ D ∈ 𝒟, D H ∈ iterKernel (R := R) I m) →
+      ∀ E : Derivation R C C, E H ∈ iterKernel (R := R) I m := by
+  induction m with
+  | zero => simpa only [mem_iterKernel_zero] using hI
+  | succ m ih =>
+    intro H hH hD E
+    rw [mem_iterKernel_succ] at hH ⊢
+    refine ⟨hH.2 E, ih (E H) (hH.2 E) fun D hDm ↦ ?_⟩
+    -- `D (E H) = E (D H) + ⁅D, E⁆ H`
+    rw [← sub_add_cancel (D (E H)) (E (D H)), ← Derivation.commutator_apply]
+    exact add_mem (hH.2 _) ((mem_iterKernel_succ.1 (hD D hDm)).2 E)
+
+/-- **Differential induction.** Let `C` be a polynomial ring over a ring `R` with unique division by
+positive integers, let `I` be an ideal of `C` that contains no nonzero constant, and let `𝒟` be a
+set of derivations of `C` such that an element `H` of `I` with `D H ∈ I` for all `D ∈ 𝒟` has all its
+derivatives in `I`. Then an element of `I` killed by `𝒟` is zero.
+
+Commuting derivations past each other shows that all iterated derivatives of the element lie in `I`,
+so that a nonzero one would have a nonzero constant among them. -/
+theorem eq_zero_of_mem_of_forall_derivation_mem {σ : Type*} [HasUniqueDiv R]
+    (e : C ≃ₐ[R] MvPolynomial σ R) {I : Ideal C} (hC : ∀ r, algebraMap R C r ∈ I → r = 0)
+    {𝒟 : Set (Derivation R C C)}
+    (hI : ∀ H ∈ I, (∀ D ∈ 𝒟, D H ∈ I) → ∀ E : Derivation R C C, E H ∈ I) {G : C} (hG : G ∈ I)
+    (hD : ∀ D ∈ 𝒟, D G = 0) : G = 0 := by
+  have hGm (m : ℕ) : G ∈ iterKernel (R := R) I m := by
+    induction m with
+    | zero => exact mem_iterKernel_zero.2 hG
+    | succ m ih =>
+      exact mem_iterKernel_succ.2 ⟨ih, derivation_mem_iterKernel hI m G ih fun D hDm ↦ by
+        rw [hD D hDm]
+        exact zero_mem _⟩
+  have h : e G = 0 := eq_zero_of_mem_of_forall_pderiv_mem
+    (S := {P | ∀ m, e.symm P ∈ iterKernel (R := R) I m})
+    (fun P hP i m ↦ by
+      simpa using (mem_iterKernel_succ.1 (hP (m + 1))).2 ((pderiv i).conjAlgEquiv e.symm))
+    (fun r hr ↦ hC r (by
+      have := mem_iterKernel_zero.1 (hr 0)
+      rwa [← algebraMap_eq, e.symm.commutes] at this))
+    (by simpa using hGm)
+  simpa using h
+
+end IteratedDerivatives
 
 end Ideal

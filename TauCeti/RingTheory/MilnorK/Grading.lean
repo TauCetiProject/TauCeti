@@ -195,8 +195,8 @@ theorem degreeMap_algebraMap_degreeMap_algebraMap (S : Type v) {T : Type w} [Com
 /-- If a ring homomorphism `f` has a left inverse `g`, then `f` is injective on `K_nᴹ`. -/
 theorem degreeMap_injective_of_comp_eq_id {S : Type w} [CommRing S] {f : R →+* S} {g : S →+* R}
     (h : g.comp f = RingHom.id R) (n : ℕ) : Function.Injective (degreeMap f n) :=
-  Function.LeftInverse.injective (g := degreeMap g n) fun x ↦ Subtype.ext (by
-    rw [coe_degreeMap, coe_degreeMap, map_map, h, map_id, RingHom.id_apply])
+  fun x y hxy ↦ Subtype.ext (map_injective_of_comp_eq_id h (by
+    simpa only [coe_degreeMap] using congrArg Subtype.val hxy))
 
 /-- If the structure map of an `R`-algebra `A` has an `R`-algebra retraction `A → R`, then it
 induces an injection `K_nᴹ(R) → K_nᴹ(A)`. -/

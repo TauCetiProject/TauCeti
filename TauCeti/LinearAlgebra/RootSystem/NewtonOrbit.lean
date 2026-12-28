@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Rational
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.BaseChange
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.FundamentalGroup
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Dominance
@@ -67,7 +68,8 @@ of `P.flip.baseChange ℚ` and `b.flip.baseChange ℚ`. As in
 
 * `RootPairing.NewtonOrbit.le_iff_exists_nonneg`: for a finite reduced root datum, `ν ≤ ν'`
   exactly when the difference of the dominant representatives is a nonnegative rational combination
-  of the simple coroots.
+  of the simple coroots. `RootPairing.NewtonOrbit.le_iff_exists_nonneg_rationalCocharacterEquiv` is
+  the same criterion for the values of the dominant representatives at the weights.
 * `RootPairing.NewtonOrbit.dominant_mem_invariants`: the dominant representative is fixed by an
   action which preserves the base.
 * `RootPairing.NewtonOrbit.fundamentalGroupClass_eq_of_le` and
@@ -294,6 +296,25 @@ theorem le_iff_exists_nonneg {ν ν' : NewtonOrbit μ} :
       ν'.dominant b - ν.dominant b = ∑ i ∈ b.support, c i ⊗ₜ[ℤ] P.coroot i := by
   rw [le_iff_rootConeLE_dominant b, rootConeLE_iff_exists_nonneg]
   simp [smul_tmul']
+
+/-- The dominant representative takes nonnegative values at the simple roots. -/
+theorem rationalCocharacterEquiv_dominant_root_nonneg (ν : NewtonOrbit μ) {i : ι}
+    (hi : i ∈ b.support) : 0 ≤ P.rationalCocharacterEquiv (ν.dominant b) (P.root i) := by
+  have h := (mem_dominantChamber _ _ _).mp (ν.dominant_mem_dominantChamber b) i (by simpa using hi)
+  simpa [rationalCocharacterEquiv_apply, coroot'] using h
+
+/-- **Rational dominance in terms of the values at the weights**: `ν ≤ ν'` exactly when the
+dominant representative of `ν'`, as an additive map from the weights to `ℚ`, is the sum of that of
+`ν` and a nonnegative rational combination of the simple coroots. -/
+theorem le_iff_exists_nonneg_rationalCocharacterEquiv {ν ν' : NewtonOrbit μ} :
+    ν ≤ ν' ↔ ∃ c : ι → ℚ, (∀ i ∈ b.support, 0 ≤ c i) ∧
+      ∀ x, P.rationalCocharacterEquiv (ν'.dominant b) x =
+        P.rationalCocharacterEquiv (ν.dominant b) x + ∑ i ∈ b.support, P.coroot' i x • c i := by
+  rw [le_iff_exists_nonneg b]
+  refine exists_congr fun c ↦ and_congr_right fun _ ↦ ?_
+  rw [← P.rationalCocharacterEquiv.injective.eq_iff, DFunLike.ext_iff]
+  refine forall_congr' fun x ↦ ?_
+  simp [sub_eq_iff_eq_add', sum_apply, mul_comm]
 
 end Dominant
 

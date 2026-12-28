@@ -12,7 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Log.LogLog
 import TauCeti.Probability.BrownianMotion.Reflection
 import TauCeti.Probability.BrownianMotion.TimeInversion
 import TauCeti.Probability.BrownianMotion.Version
-import TauCeti.Probability.Distributions.Gaussian.Cdf
+import TauCeti.Probability.Distributions.Gaussian.MillsRatio
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.BorelCantelli
 
@@ -183,33 +183,6 @@ private theorem measure_le_sub_eq (hB : IsBrownianReal B P) {θ : ℝ≥0} (hθ 
   rw [hlaw, ← ofReal_measureReal (measure_ne_top _ _), Ici_def,
     TauCeti.Probability.measureReal_Ici_gaussianReal_eq_one_sub_cdf 0 hv0, sub_zero, hv]
 
-/-- For `0 < q < 1` and `r ≥ max 1 (4q / (1 - q))`, `e^{−r²/(2q)}/√(2π) ≤ 1 − Φ(r)`: the factor
-`2r` in `TauCeti.Probability.gaussianPDFReal_div_two_mul_le_one_sub_cdf` is absorbed into
-`e^{δ r²}` with `δ = (1 - q) / (2q)`. -/
-private theorem exp_div_sqrt_le_one_sub_cdf {q r : ℝ} (hq0 : 0 < q) (hq : q < 1)
-    (hr1 : 1 ≤ r) (hr : 4 * q / (1 - q) ≤ r) :
-    exp (-r ^ 2 / (2 * q)) / √(2 * π) ≤ 1 - cdf (gaussianReal 0 1) r := by
-  refine le_trans ?_ (TauCeti.Probability.gaussianPDFReal_div_two_mul_le_one_sub_cdf hr1)
-  set δ := (1 - q) / (2 * q)
-  have hδr : 2 ≤ δ * r := by
-    have h := (div_le_iff₀ (by linarith : (0 : ℝ) < 1 - q)).1 hr
-    rw [show δ * r = (1 - q) * r / (2 * q) by ring, le_div_iff₀ (by positivity)]
-    linarith
-  -- `2 r ≤ exp (δ r²)`, and `exp (-r² / 2) = exp (δ r²) * exp (-r² / (2q))`.
-  have h2r : 2 * r ≤ exp (δ * r ^ 2) := by
-    nlinarith [add_one_le_exp (δ * r ^ 2)]
-  have hsplit : exp (-(r ^ 2 / 2)) = exp (δ * r ^ 2) * exp (-r ^ 2 / (2 * q)) := by
-    rw [← exp_add]
-    congr 1
-    simp only [δ]
-    field_simp
-    ring
-  have hr0 : 0 < r := by linarith
-  rw [TauCeti.Probability.gaussianPDFReal_zero_one, hsplit]
-  calc exp (-r ^ 2 / (2 * q)) / √(2 * π)
-      = (√(2 * π))⁻¹ * (2 * r * exp (-r ^ 2 / (2 * q))) / (2 * r) := by field_simp [hr0.ne']
-    _ ≤ (√(2 * π))⁻¹ * (exp (δ * r ^ 2) * exp (-r ^ 2 / (2 * q))) / (2 * r) := by gcongr
-
 /-- For `θ > 1` and `0 < a` with `a² < 1 - θ⁻¹`, the increment of a Brownian motion from `θ ^ n`
 to `θ ^ (n + 1)` eventually exceeds `a √(2 θ ^ (n + 1) log (log θ ^ (n + 1)))` with probability
 at least `1 / (√(2π) (n + 1) log θ)`. -/
@@ -229,7 +202,7 @@ private theorem eventually_ofReal_le_measure_le_sub (hB : IsBrownianReal B P) {�
     tendsto_log_atTop.comp <| (tendsto_atTop_add_const_right _ 1
       tendsto_natCast_atTop_atTop).atTop_mul_const hlogθ
   filter_upwards [hL.eventually_ge_atTop 0,
-    hL.eventually_ge_atTop ((max 1 (4 * q / (1 - q))) ^ 2 / (2 * q))] with n hL0 hLR
+    hL.eventually_ge_atTop ((2 * q / (1 - q)) ^ 2 / (2 * q))] with n hL0 hLR
   set L := log (((n : ℝ) + 1) * log θ)
   set T : ℝ := (θ : ℝ) ^ (n + 1)
   have hT : 0 < T := by positivity
@@ -243,13 +216,13 @@ private theorem eventually_ofReal_le_measure_le_sub (hB : IsBrownianReal B P) {�
     rw [div_pow, mul_pow, sq_sqrt (by positivity), sq_sqrt (by positivity)]
     simp only [q]
     field_simp
-  have hrR : max 1 (4 * q / (1 - q)) ≤ r := by
+  have hrR : 2 * q / (1 - q) ≤ r := by
     refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 ?_
     rw [hr2]
     rw [div_le_iff₀ (by positivity)] at hLR
     linarith
-  refine le_trans (le_of_eq ?_) (exp_div_sqrt_le_one_sub_cdf hq0 hq
-    ((le_max_left _ _).trans hrR) ((le_max_right _ _).trans hrR))
+  refine le_trans (le_of_eq ?_)
+    (TauCeti.Probability.exp_div_sqrt_two_mul_pi_le_one_sub_cdf hq0 hq hrR)
   rw [hr2, show -(2 * q * L) / (2 * q) = -L by field_simp, exp_neg,
     exp_log (mul_pos (by positivity) hlogθ)]
   field_simp

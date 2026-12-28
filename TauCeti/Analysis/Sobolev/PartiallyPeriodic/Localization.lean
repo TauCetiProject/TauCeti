@@ -9,11 +9,12 @@ public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.WholeSpace
 public import TauCeti.Analysis.Calculus.BumpFunction.DiscreteSubgroupPartition
 import TauCeti.Algebra.BigOperators.MultiIndexChoose
 import TauCeti.Analysis.Normed.Group.InfiniteSum
-import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Trivial
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Localisation of partially periodic Sobolev functions

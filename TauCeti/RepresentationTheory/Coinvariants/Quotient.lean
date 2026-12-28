@@ -86,9 +86,6 @@ theorem toCoinvariantsKer_eq_iff {x y : U.toSubmodule} :
 /-- The relations on the subrepresentation are cut out by the ambient augmentation submodule. -/
 theorem ker_toCoinvariantsKer :
     LinearMap.ker U.toCoinvariantsKer = (Coinvariants.ker ρ).submoduleOf U.toSubmodule := by
-  -- Coinvariants.mk is the quotient map by the ambient augmentation submodule.
-  have h : LinearMap.ker (Coinvariants.mk ρ) = Coinvariants.ker ρ :=
-    Submodule.ker_mkQ (Coinvariants.ker ρ)
-  rw [toCoinvariantsKer, LinearMap.ker_restrict, h, Submodule.submoduleOf]
+  rw [toCoinvariantsKer, LinearMap.ker_restrict, Coinvariants.ker_mk, Submodule.submoduleOf]
 
 end Subrepresentation

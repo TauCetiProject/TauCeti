@@ -504,76 +504,21 @@ noncomputable def forgetToCoreHom :
 
 variable {I n B}
 
-/-- Construct an element of `ContMDiffPicardGroup I n B` from a `C^n` core `A`, a tensor-inverse
-`D`, and an isomorphism `A ⊗ D ≅ 𝟙_`. -/
-noncomputable def mkOfTensorIsoUnit {A D : ContMDiffFiniteRankBundleCore I n B}
-    (e : A ⊗ D ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B)) :
-    ContMDiffPicardGroup I n B :=
-  Units.mkOfMulEqOne (toSkeleton A) (toSkeleton D) <| by
-    rw [← Skeleton.toSkeleton_tensorObj]
-    exact Quotient.sound ⟨e⟩
-
-@[simp]
-theorem val_mkOfTensorIsoUnit {A D : ContMDiffFiniteRankBundleCore I n B}
-    (e : A ⊗ D ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B)) :
-    (mkOfTensorIsoUnit e : Skeleton (ContMDiffFiniteRankBundleCore I n B)) = toSkeleton A :=
-  (rfl)
-
-@[simp]
-theorem val_inv_mkOfTensorIsoUnit {A D : ContMDiffFiniteRankBundleCore I n B}
-    (e : A ⊗ D ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B)) :
-    (↑(mkOfTensorIsoUnit e)⁻¹ : Skeleton (ContMDiffFiniteRankBundleCore I n B)) = toSkeleton D :=
-  (rfl)
-
-@[simp] theorem forgetToCoreHom_mkOfTensorIsoUnit
+@[simp] theorem forgetToCoreHom_unitOfTensorIso
     {A D : ContMDiffFiniteRankBundleCore I n B}
     (e : A ⊗ D ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B)) :
-    forgetToCoreHom I n B (mkOfTensorIsoUnit e) =
-      Units.mkOfMulEqOne (toSkeleton A.toCore) (toSkeleton D.toCore) (by
-        rw [← Skeleton.toSkeleton_tensorObj]
-        exact Quotient.sound ⟨(ContMDiffFiniteRankBundleCore.forgetToCore I n B).mapIso e⟩) :=
-  Units.ext <| by
-    rw [val_forgetToCoreHom_apply, val_mkOfTensorIsoUnit, Units.val_mkOfMulEqOne]
-    exact (ContMDiffFiniteRankBundleCore.forgetToCore I n B).mapSkeleton_obj_toSkeleton A
-
-/-- Two tensor-invertible `C^n` cores define the same class in `ContMDiffPicardGroup I n B` if and
-only if they are isomorphic in `ContMDiffFiniteRankBundleCore I n B`. -/
-theorem mkOfTensorIsoUnit_eq_mkOfTensorIsoUnit_iff
-    {A D A' D' : ContMDiffFiniteRankBundleCore I n B}
-    (e : A ⊗ D ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B))
-    (e' : A' ⊗ D' ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B)) :
-    mkOfTensorIsoUnit e = mkOfTensorIsoUnit e' ↔ Nonempty (A ≅ A') := by
-  rw [Units.ext_iff, val_mkOfTensorIsoUnit, val_mkOfTensorIsoUnit]
-  exact Quotient.eq
-
-/-- A tensor-invertible `C^n` core represents `1` in `ContMDiffPicardGroup I n B` if and only if it
-is isomorphic to the monoidal unit `𝟙_`. -/
-theorem mkOfTensorIsoUnit_eq_one_iff {A D : ContMDiffFiniteRankBundleCore I n B}
-    (e : A ⊗ D ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B)) :
-    mkOfTensorIsoUnit e = 1 ↔ Nonempty (A ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B)) := by
-  rw [Units.ext_iff, val_mkOfTensorIsoUnit, Units.val_one, Skeleton.one_eq]
-  exact Quotient.eq
-
-/-- The `m`-th power of a class in `ContMDiffPicardGroup I n B` is trivial if and only if the `m`-th
-tensor power of its representative core is isomorphic to `𝟙_`. -/
-theorem pow_mkOfTensorIsoUnit_eq_one_iff {A D : ContMDiffFiniteRankBundleCore I n B}
-    (e : A ⊗ D ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B)) (m : ℕ) :
-    mkOfTensorIsoUnit e ^ m = 1 ↔
-      Nonempty (tensorPow A m ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B)) := by
-  rw [Units.ext_iff, Units.val_pow_eq_pow_val, val_mkOfTensorIsoUnit,
-    ← toSkeleton_tensorPow A m, Units.val_one, Skeleton.one_eq]
-  exact Quotient.eq
+    forgetToCoreHom I n B (Skeleton.unitOfTensorIso e) =
+      Skeleton.unitOfTensorIso (X := A.toCore) (Y := D.toCore)
+        -- `forgetToCore` is strictly monoidal, so the image of `e` has this type by definition.
+        (by exact (ContMDiffFiniteRankBundleCore.forgetToCore I n B).mapIso e) :=
+  (Skeleton.map_monoidHom_unitOfTensorIso _ e).trans <|
+    (Skeleton.unitOfTensorIso_eq_unitOfTensorIso_iff _ _).2 ⟨Iso.refl A.toCore⟩
 
 /-- Over a nonempty base, any representative of a class in `ContMDiffPicardGroup I n B` has rank
 one. -/
 theorem rank_out_eq_one [Nonempty B] (L : ContMDiffPicardGroup I n B) :
     (L : Skeleton (ContMDiffFiniteRankBundleCore I n B)).out.toCore.rank = 1 := by
-  have hmul : toSkeleton
-      ((L : Skeleton (ContMDiffFiniteRankBundleCore I n B)).out ⊗
-        (↑L⁻¹ : Skeleton (ContMDiffFiniteRankBundleCore I n B)).out) =
-      toSkeleton (𝟙_ (ContMDiffFiniteRankBundleCore I n B)) := by
-    rw [← Skeleton.mul_eq, ← Skeleton.one_eq, Units.mul_inv]
-  obtain ⟨e⟩ := Quotient.exact hmul
+  obtain ⟨e⟩ := Skeleton.nonempty_out_tensor_out_inv_iso L
   exact ContMDiffFiniteRankBundleCore.rank_eq_one_of_tensor_iso_tensorUnit e
 
 end ContMDiffPicardGroup
@@ -961,20 +906,18 @@ namespace ContMDiffPicardGroup
 /-- The Picard-group class of a rank-one `C^n` core `A`, with inverse `A.dual`. -/
 noncomputable def ofRankOne (A : ContMDiffFiniteRankBundleCore I n B)
     (hA : A.toCore.rank = 1) : ContMDiffPicardGroup I n B :=
-  mkOfTensorIsoUnit ((β_ A A.dual) ≪≫ A.dualTensorIsoUnit hA)
+  Skeleton.unitOfTensorIso ((β_ A A.dual) ≪≫ A.dualTensorIsoUnit hA)
 
 @[simp] theorem val_ofRankOne (A : ContMDiffFiniteRankBundleCore I n B) (hA : A.toCore.rank = 1) :
-    (ofRankOne A hA : Skeleton (ContMDiffFiniteRankBundleCore I n B)) = toSkeleton A := (rfl)
+    (ofRankOne A hA : Skeleton (ContMDiffFiniteRankBundleCore I n B)) = toSkeleton A :=
+  Skeleton.val_unitOfTensorIso _
 
 @[simp] theorem forgetToCoreHom_ofRankOne (A : ContMDiffFiniteRankBundleCore I n B)
     (hA : A.toCore.rank = 1) :
     forgetToCoreHom I n B (ofRankOne A hA) =
-      Units.mkOfMulEqOne (toSkeleton A.toCore) (toSkeleton A.toCore.dual) (by
-        rw [← Skeleton.toSkeleton_tensorObj]
-        exact Quotient.sound ⟨(β_ A.toCore A.toCore.dual) ≪≫ A.toCore.dualTensorIsoUnit hA⟩) :=
-  Units.ext <| by
-    rw [val_forgetToCoreHom_apply, val_ofRankOne, Units.val_mkOfMulEqOne]
-    exact (ContMDiffFiniteRankBundleCore.forgetToCore I n B).mapSkeleton_obj_toSkeleton A
+      Skeleton.unitOfTensorIso ((β_ A.toCore A.toCore.dual) ≪≫ A.toCore.dualTensorIsoUnit hA) :=
+  (forgetToCoreHom_unitOfTensorIso _).trans <|
+    (Skeleton.unitOfTensorIso_eq_unitOfTensorIso_iff _ _).2 ⟨Iso.refl A.toCore⟩
 
 @[simp] theorem ofRankOne_tensorUnit
     (h : (𝟙_ (ContMDiffFiniteRankBundleCore I n B)).toCore.rank = 1) :
@@ -990,7 +933,7 @@ noncomputable def ofRankOne (A : ContMDiffFiniteRankBundleCore I n B)
 
 @[simp] theorem ofRankOne_dual (A : ContMDiffFiniteRankBundleCore I n B) (hA : A.toCore.rank = 1) :
     ofRankOne A.dual (by simp [hA]) = (ofRankOne A hA)⁻¹ :=
-  Units.ext <| by rw [val_ofRankOne, ofRankOne, val_inv_mkOfTensorIsoUnit]
+  Units.ext <| by rw [val_ofRankOne, ofRankOne, Skeleton.val_inv_unitOfTensorIso]
 
 @[simp] theorem ofRankOne_tensorPow (A : ContMDiffFiniteRankBundleCore I n B)
     (hA : A.toCore.rank = 1) (m : ℕ) :
@@ -1004,14 +947,14 @@ they are isomorphic in `ContMDiffFiniteRankBundleCore I n B`. -/
 theorem ofRankOne_eq_ofRankOne_iff (A D : ContMDiffFiniteRankBundleCore I n B)
     (hA : A.toCore.rank = 1) (hD : D.toCore.rank = 1) :
     ofRankOne A hA = ofRankOne D hD ↔ Nonempty (A ≅ D) :=
-  mkOfTensorIsoUnit_eq_mkOfTensorIsoUnit_iff _ _
+  Skeleton.unitOfTensorIso_eq_unitOfTensorIso_iff _ _
 
 /-- A rank-one `C^n` core represents `1` in `ContMDiffPicardGroup I n B` if and only if it is
 isomorphic to the monoidal unit `𝟙_`. -/
 theorem ofRankOne_eq_one_iff (A : ContMDiffFiniteRankBundleCore I n B)
     (hA : A.toCore.rank = 1) :
     ofRankOne A hA = 1 ↔ Nonempty (A ≅ 𝟙_ (ContMDiffFiniteRankBundleCore I n B)) :=
-  mkOfTensorIsoUnit_eq_one_iff _
+  Skeleton.unitOfTensorIso_eq_one_iff _
 
 /-- A rank-one `C^n` core represents `1` in `ContMDiffPicardGroup I n B` if and only if it admits a
 nowhere-vanishing `C^n` section. -/

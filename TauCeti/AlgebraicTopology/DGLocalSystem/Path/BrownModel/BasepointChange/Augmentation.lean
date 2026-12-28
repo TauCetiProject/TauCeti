@@ -45,10 +45,12 @@ vanish off index `0` by degree.
 
 * `TauCeti.BrownModel.nonempty_bimoduleParametrizedCocycle_of_augmentation_eq`: continuation
   cocycles through the path chains with the same augmentations are joined by a parametrized cocycle.
+* `TauCeti.BrownModel.nonempty_bimoduleParametrizedCocycle_of_forall_augmentation_eq`: the same when
+  the entries between generators of index `0` have the same augmentations.
 * `TauCeti.BrownModel.homologyMap_continuationHom_eq_of_augmentation_eq`: their continuation maps
   agree in homology.
-* `TauCeti.BrownModel.homologyMap_continuationHom_eq_of_forall_augmentation_eq`: the same when the
-  entries between generators of index `0` have the same augmentations.
+* `TauCeti.BrownModel.homologyMap_continuationHom_eq_of_forall_augmentation_eq`: so do they when
+  the entries between generators of index `0` have the same augmentations.
 
 ## References
 
@@ -232,9 +234,28 @@ theorem homologyMap_continuationHom_eq_of_augmentation_eq (𝓜 : BrownModel B b
   have ⟨η⟩ := 𝓜.nonempty_bimoduleParametrizedCocycle_of_augmentation_eq hm ν₀ ν₁ hε
   η.homologyMap_continuationHom_eq 𝓕 n
 
+/-- **Continuation cocycles through the path chains are detected by the augmentations of their
+entries in index `0`**: two continuation cocycles through `C_*(P_{a→b} B)` into the cocycle of a
+Brown model at `b` whose entries between generators of index `0` have the same augmentations are
+joined by a parametrized cocycle. The other entries out of a generator of index `0` have
+augmentation zero, by degree. -/
+theorem nonempty_bimoduleParametrizedCocycle_of_forall_augmentation_eq
+    (𝓜 : BrownModel B b H R Q indQ) (hm : 𝓜.cocycle = mQ.toRowFinite)
+    (ν₀ ν₁ : BimoduleContinuationCocycle mP mQ (pathChainBimodule B a b R))
+    (hε : ∀ x y, ind x = 0 → indQ y = 0 →
+      cubicalChainModuleAugmentation (MoorePathBetween B a b) (MooreLoopSpace B b) R (ν₀.ν x y) =
+        cubicalChainModuleAugmentation (MoorePathBetween B a b) (MooreLoopSpace B b) R
+          (ν₁.ν x y)) :
+    Nonempty (BimoduleParametrizedCocycle ν₀ ν₁) := by
+  refine 𝓜.nonempty_bimoduleParametrizedCocycle_of_augmentation_eq hm ν₀ ν₁ fun x hx ↦ ?_
+  refine Finset.sum_congr rfl fun y _ ↦ congrArg (· * _) ?_
+  by_cases hy : indQ y = 0
+  · exact hε x y hx hy
+  · rw [cubicalChainModuleAugmentation_eq_zero_of_mem (by omega) (ν₀.mem_graded x y),
+      cubicalChainModuleAugmentation_eq_zero_of_mem (by omega) (ν₁.mem_graded x y)]
+
 /-- Continuation cocycles through the path chains whose entries between generators of index `0`
-have the same augmentations induce the same map in homology: the other entries out of a generator of
-index `0` have augmentation zero, by degree. -/
+have the same augmentations induce the same map in homology. -/
 theorem homologyMap_continuationHom_eq_of_forall_augmentation_eq (𝓜 : BrownModel B b H R Q indQ)
     (hm : 𝓜.cocycle = mQ.toRowFinite)
     (ν₀ ν₁ : BimoduleContinuationCocycle mP mQ (pathChainBimodule B a b R))
@@ -243,13 +264,9 @@ theorem homologyMap_continuationHom_eq_of_forall_augmentation_eq (𝓜 : BrownMo
         cubicalChainModuleAugmentation (MoorePathBetween B a b) (MooreLoopSpace B b) R (ν₁.ν x y))
     (𝓕 : DGLocalSystem.{max u v} B a R) (n : ℤ) :
     HomologicalComplex.homologyMap (ν₀.continuationHom 𝓕) n =
-      HomologicalComplex.homologyMap (ν₁.continuationHom 𝓕) n := by
-  refine 𝓜.homologyMap_continuationHom_eq_of_augmentation_eq hm ν₀ ν₁ (fun x hx ↦ ?_) 𝓕 n
-  refine Finset.sum_congr rfl fun y _ ↦ congrArg (· * _) ?_
-  by_cases hy : indQ y = 0
-  · exact hε x y hx hy
-  · rw [cubicalChainModuleAugmentation_eq_zero_of_mem (by omega) (ν₀.mem_graded x y),
-      cubicalChainModuleAugmentation_eq_zero_of_mem (by omega) (ν₁.mem_graded x y)]
+      HomologicalComplex.homologyMap (ν₁.continuationHom 𝓕) n :=
+  have ⟨η⟩ := 𝓜.nonempty_bimoduleParametrizedCocycle_of_forall_augmentation_eq hm ν₀ ν₁ hε
+  η.homologyMap_continuationHom_eq 𝓕 n
 
 end BrownModel
 

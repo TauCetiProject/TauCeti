@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Infinity
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Flux
-public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Coordinate
+public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Coordinate.Basic
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Matrix

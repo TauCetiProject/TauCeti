@@ -52,7 +52,8 @@ For cochain complexes indexed by `ℤ`, Mathlib's `CochainComplex.mappingCone` d
 mapping cone through the cochains `inl`, `fst`, `snd` and the morphism `inr`. On elements, the
 differential of the cone and its two components are `CochainComplex.mappingCone.inl_v_d_apply`,
 `CochainComplex.mappingCone.d_fst_v_apply` and `CochainComplex.mappingCone.d_snd_v_apply`; on the
-image of `inr` it is `HomologicalComplex.Hom.comm_apply`.
+image of `inr` it is `HomologicalComplex.Hom.comm_apply`. An element of the cone is determined by
+its images under `fst` and `snd` (`CochainComplex.mappingCone.ext_apply`).
 -/
 
 public section
@@ -325,6 +326,16 @@ namespace CochainComplex.mappingCone
 open HomComplex
 
 variable {R : Type*} [Ring R] {K L : CochainComplex (ModuleCat R) ℤ} (φ : K ⟶ L)
+
+/-- An element of the mapping cone is determined by its two components; this is
+`CochainComplex.mappingCone.ext_to` on elements. -/
+theorem ext_apply (i j : ℤ) (hij : i + 1 = j) {x y : (mappingCone φ).X i}
+    (h₁ : (fst φ).val.v i j hij x = (fst φ).val.v i j hij y)
+    (h₂ : (snd φ).v i i (add_zero i) x = (snd φ).v i i (add_zero i) y) : x = y := by
+  have h (x : (mappingCone φ).X i) := ConcreteCategory.congr_hom (id_X φ i j hij) x
+  simp only [ModuleCat.hom_add, ModuleCat.hom_comp, LinearMap.add_apply, LinearMap.comp_apply,
+    ModuleCat.id_apply] at h
+  rw [← h x, ← h y, h₁, h₂]
 
 /-- The differential of the mapping cone on an element of `K`; this is
 `CochainComplex.mappingCone.inl_v_d` on elements. -/

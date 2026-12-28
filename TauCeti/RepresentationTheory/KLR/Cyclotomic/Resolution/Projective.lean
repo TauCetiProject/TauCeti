@@ -59,7 +59,7 @@ noncomputable section
 
 namespace TauCeti.KLR.BlockCyclotomicModule
 
-open Polynomial QuiverHeckeAlgebra
+open _root_.Polynomial QuiverHeckeAlgebra
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ)
@@ -94,7 +94,7 @@ end TauCeti.KLR.BlockCyclotomicModule
 
 namespace TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
 
-open Polynomial BlockCyclotomicModule
+open _root_.Polynomial BlockCyclotomicModule
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ)

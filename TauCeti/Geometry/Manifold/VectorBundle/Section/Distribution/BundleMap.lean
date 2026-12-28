@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Contract
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Support
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalOperator
@@ -65,8 +66,7 @@ map: if `A = ∑ᵢ gᵢ Bᵢ`, then `A T = ∑ᵢ gᵢ (Bᵢ T)`
   the hom bundle.
 * `TauCeti.BundleDistribution.mapCLM`: a smooth section of the hom bundle acting on distributional
   sections, with `TauCeti.BundleDistribution.mapCLM_ofSection`.
-* `TauCeti.toSpanSingletonSection`, `TauCeti.contractSection`: the hom-bundle section
-  `x ↦ (r ↦ r • s x)` of a section `s`, and the contraction of a section with a covector field.
+* `TauCeti.toSpanSingletonSection`: the hom-bundle section `x ↦ (r ↦ r • s x)` of a section `s`.
 * `TauCeti.BundleTest.smulSectionCLM`, `TauCeti.BundleTest.smulSectionDualCLM`: the tests `φ s`
   for scalar tests `φ` and a smooth section `s`, and the transpose, the contraction of a functional
   on the tests of `V` with `s`.
@@ -121,7 +121,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
   [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W I]
 
-/-! ### Spanning and contracting sections -/
+/-! ### Spanning sections -/
 
 section Span
 
@@ -149,26 +149,6 @@ theorem contMDiff_toSpanSingletonSection (s : Cₛ^∞⟮I; G, W⟯) :
   exact (hσ'.smul_section s.contMDiff).congr fun x ↦ by simp
 
 end Span
-
-section Contract
-
-variable {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x}
-  (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-    (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x)))
-
-/-- The **contraction** `x ↦ ε x (s x)` of a smooth section `s` of `V` with a smooth section `ε` of
-the dual `V* = Hom(V, ℝ)`, as a smooth function. -/
-def contractSection (s : Cₛ^∞⟮I; F, V⟯) : C^∞⟮I, M; ℝ⟯ :=
-  ⟨fun x ↦ ε x (s x), (Bundle.Trivial.contMDiff_mk_iff.1 (hε.clm_bundle_apply s.contMDiff)).2⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] [LindelofSpace M]
-  [ContMDiffVectorBundle ∞ F V I] in
-@[simp]
-theorem contractSection_apply (s : Cₛ^∞⟮I; F, V⟯) (x : M) :
-    contractSection hε s x = ε x (s x) :=
-  (rfl)
-
-end Contract
 
 namespace BundleTest
 
@@ -203,8 +183,9 @@ variable [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] {ϕ : ∀ x, V x �
 include hϕψ in
 /-- If `ψ` is a fibrewise right inverse of `ϕ`, then transposing a functional by `ϕ` and then by
 `ψ` gives it back: `(T ∘ ϕ) ∘ ψ = T`. -/
-theorem localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap
-    (T : BundleTest I G W →L_c[ℝ] ℝ) :
+theorem localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap {U : Type*}
+    [AddCommGroup U] [Module ℝ U] [TopologicalSpace U] [IsTopologicalAddGroup U]
+    [ContinuousConstSMul ℝ U] (T : BundleTest I G W →L_c[ℝ] U) :
     localOperatorDualCLM (ContMDiffSection.mapLinearMap ψ hψ) (fun _ _ ↦
         ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ψ hψ)
       (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦

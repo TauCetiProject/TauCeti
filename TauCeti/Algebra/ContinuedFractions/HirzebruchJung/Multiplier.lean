@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Span.Defs
 public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung.Quadratic
 
@@ -53,7 +54,9 @@ data of Hilbert modular surfaces.
 * `TauCeti.HirzebruchJung.hjMultiplier_zero`: the fixed point `0` has multiplier `0`.
 * `TauCeti.HirzebruchJung.hjMultiplier_mul_mem_span_iff`: a nonzero multiplier satisfies
   `ε (ℤ + ℤ w) = ℤ + ℤ w`.
-* `TauCeti.HirzebruchJung.IsReduced.isReduced_hjMultiplier`: `v₁ ε > 1` and `0 < v₂ ε < 1`.
+* `TauCeti.HirzebruchJung.IsReduced.isReduced_hjMultiplier`: `v₁ ε > 1` and `0 < v₂ ε < 1`; in
+  particular `ε` has infinite order as a unit
+  (`TauCeti.HirzebruchJung.IsReduced.orderOf_mk0_hjMultiplier_eq_zero`).
 * `TauCeti.HirzebruchJung.IsReduced.one_le_add`: a positive element `p + q w` of the lattice of a
   reduced `w` has `p + q ≥ 1`.
 * `TauCeti.HirzebruchJung.IsReduced.eq_of_span_eq`: two reduced elements with the same lattice
@@ -240,6 +243,17 @@ theorem IsReduced.isReduced_hjMultiplier (h : IsReduced v₁ v₂ w)
   obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_lt (minimalPeriod_pos_of_mem_periodicPts hper)
   rw [hjMultiplier_def, hn, zero_add]
   exact h.isReduced_hjQuotientProd n
+
+/-- The multiplier of a reduced, purely periodic `w` has infinite order as a unit, since
+`v₁ ε > 1`. -/
+theorem IsReduced.orderOf_mk0_hjMultiplier_eq_zero (h : IsReduced v₁ v₂ w)
+    (hper : w ∈ periodicPts (hjStep v₁)) :
+    orderOf (Units.mk0 (hjMultiplier v₁ w) h.hjMultiplier_ne_zero) = 0 := by
+  refine orderOf_eq_zero_iff'.2 fun n hn hε => ?_
+  have h₁ := (isReduced_iff.1 (h.isReduced_hjMultiplier hper)).1
+  have := congrArg (fun u : Fˣ => v₁ (u : F)) hε
+  simp only [Units.val_pow_eq_pow_val, Units.val_mk0, map_pow, Units.val_one, map_one] at this
+  exact (one_lt_pow₀ h₁ hn.ne').ne' this
 
 /-! ### Positive elements of the lattice of a reduced element -/
 

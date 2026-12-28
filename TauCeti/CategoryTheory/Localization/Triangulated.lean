@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Localization.Triangulated
+public import TauCeti.CategoryTheory.Shift.CommShift.Localization
 
 /-!
 # Triangulated localizations: equivalences and induced functors
@@ -29,6 +30,10 @@ A localizer morphism whose underlying functor is a triangle functor induces a fu
 triangulated localizations of its source and target; this induced functor is again a triangle
 functor. Comparison functors between Verdier quotients arise this way.
 
+Likewise, a bifunctor on triangulated localizations that lifts a bifunctor which is a triangle
+functor in one variable is a triangle functor in that variable. For example, the tensor product of a
+localized monoidal category is exact in each variable if the original tensor product is.
+
 ## Main results
 
 * `TauCeti.instHasLeftCalculusOfFractionsIsomorphisms`: the isomorphisms admit a left calculus
@@ -42,6 +47,9 @@ functor. Comparison functors between Verdier quotients arise this way.
 * `CategoryTheory.LocalizerMorphism.isTriangulated_localizedFunctor`: the functor induced on
   triangulated localizations by a localizer morphism whose underlying functor is a triangle
   functor is a triangle functor.
+* `CategoryTheory.Functor.isTriangulated_obj_of_localization` and
+  `CategoryTheory.Functor.isTriangulated_flip_obj_of_localization`: exactness of a localized
+  bifunctor in each variable.
 -/
 
 public section
@@ -118,3 +126,74 @@ instance isTriangulated_localizedFunctor : (Φ.localizedFunctor L₁ L₂).IsTri
   exact Functor.isTriangulated_of_precomp_iso (CatCommSq.iso Φ.functor L₁ L₂ _).symm
 
 end CategoryTheory.LocalizerMorphism
+
+namespace CategoryTheory.Functor
+
+open Limits Localization
+
+section
+
+variable {C D D' E : Type*} [Category* C] [Category* D] [Category* D'] [Category* E]
+  [HasZeroObject C] [HasZeroObject D] [HasZeroObject E] [Preadditive C] [Preadditive D]
+  [Preadditive E] [HasShift C ℤ] [HasShift D ℤ] [HasShift E ℤ]
+  [∀ n : ℤ, (shiftFunctor C n).Additive] [∀ n : ℤ, (shiftFunctor D n).Additive]
+  [∀ n : ℤ, (shiftFunctor E n).Additive] [Pretriangulated C] [Pretriangulated D]
+  [Pretriangulated E]
+
+/-- Exactness of the functors `H.obj Y` of a bifunctor `H` can be checked after replacing `Y` by an
+isomorphic object and precomposing with a triangulated localization functor. -/
+private lemma isTriangulated_obj_of_iso (L : C ⥤ D) [L.CommShift ℤ] [L.IsTriangulated]
+    [L.mapArrow.EssSurj] (H : D' ⥤ D ⥤ E) [∀ Y, (H.obj Y).CommShift ℤ]
+    [∀ {Y Z : D'} (f : Y ⟶ Z), NatTrans.CommShift (H.map f) ℤ] {X Y : D'} (i : X ≅ Y)
+    {K : C ⥤ E} [K.CommShift ℤ] [K.IsTriangulated] (e : L ⋙ H.obj X ≅ K)
+    [NatTrans.CommShift e.hom ℤ] : (H.obj Y).IsTriangulated :=
+  have : (H.obj X).IsTriangulated := isTriangulated_of_precomp_iso e
+  have : NatTrans.CommShift (H.mapIso i).hom ℤ := inferInstanceAs (NatTrans.CommShift (H.map _) ℤ)
+  isTriangulated_of_iso (H.mapIso i)
+
+end
+
+variable {C₁ C₂ D₁ D₂ E : Type*} [Category* C₁] [Category* C₂] [Category* D₁] [Category* D₂]
+  [Category* E] [HasShift C₁ ℤ] [HasShift C₂ ℤ] [HasShift D₁ ℤ] [HasShift D₂ ℤ] [HasShift E ℤ]
+  [Preadditive E] [∀ n : ℤ, (shiftFunctor E n).Additive] [HasZeroObject E] [Pretriangulated E]
+  (L₁ : C₁ ⥤ D₁) (L₂ : C₂ ⥤ D₂) (W₁ : MorphismProperty C₁) (W₂ : MorphismProperty C₂)
+  [L₁.IsLocalization W₁] [L₂.IsLocalization W₂] [L₁.CommShift ℤ] [L₂.CommShift ℤ]
+  (G : C₁ ⥤ C₂ ⥤ E) [G.CommShift₂Int] (G' : D₁ ⥤ D₂ ⥤ E) [Lifting₂ L₁ L₂ W₁ W₂ G G']
+
+/-- **Exactness of a localized bifunctor in the second variable.** If the functors `G.obj X` are
+triangle functors, then so are the functors `G'.obj Y` for a bifunctor `G'` that lifts `G` to
+localizations, where the localization in the second variable is triangulated. -/
+theorem isTriangulated_obj_of_localization [HasZeroObject C₂] [HasZeroObject D₂] [Preadditive C₂]
+    [Preadditive D₂] [∀ n : ℤ, (shiftFunctor C₂ n).Additive]
+    [∀ n : ℤ, (shiftFunctor D₂ n).Additive] [Pretriangulated C₂] [Pretriangulated D₂]
+    [W₂.HasLeftCalculusOfFractions] [L₂.IsTriangulated] [∀ X, (G.obj X).IsTriangulated] (Y : D₁) :
+    letI := commShift₂OfLocalization L₁ L₂ W₁ W₂ G G' .int
+    (G'.obj Y).IsTriangulated :=
+  letI := commShift₂OfLocalization L₁ L₂ W₁ W₂ G G' .int
+  have := essSurj L₁ W₁
+  have := Localization.essSurj_mapArrow L₂ W₂
+  let e : L₂ ⋙ G'.obj (L₁.obj (L₁.objPreimage Y)) ≅ G.obj (L₁.objPreimage Y) :=
+    (Lifting₂.iso L₁ L₂ W₁ W₂ G G').app _
+  have : NatTrans.CommShift e.hom ℤ := commShift_lifting₂Iso_hom_app L₁ L₂ W₁ W₂ G G' .int _
+  isTriangulated_obj_of_iso L₂ G' (L₁.objObjPreimageIso Y) e
+
+/-- **Exactness of a localized bifunctor in the first variable.** If the functors `G.flip.obj X` are
+triangle functors, then so are the functors `G'.flip.obj Y` for a bifunctor `G'` that lifts `G` to
+localizations, where the localization in the first variable is triangulated. -/
+theorem isTriangulated_flip_obj_of_localization [HasZeroObject C₁] [HasZeroObject D₁]
+    [Preadditive C₁] [Preadditive D₁] [∀ n : ℤ, (shiftFunctor C₁ n).Additive]
+    [∀ n : ℤ, (shiftFunctor D₁ n).Additive] [Pretriangulated C₁] [Pretriangulated D₁]
+    [W₁.HasLeftCalculusOfFractions] [L₁.IsTriangulated] [∀ X, (G.flip.obj X).IsTriangulated]
+    (Y : D₂) :
+    letI := commShift₂OfLocalization L₁ L₂ W₁ W₂ G G' .int
+    (G'.flip.obj Y).IsTriangulated :=
+  letI := commShift₂OfLocalization L₁ L₂ W₁ W₂ G G' .int
+  have := essSurj L₂ W₂
+  have := Localization.essSurj_mapArrow L₁ W₁
+  let e : L₁ ⋙ G'.flip.obj (L₂.obj (L₂.objPreimage Y)) ≅ G.flip.obj (L₂.objPreimage Y) :=
+    (Lifting₂.iso L₂ L₁ W₂ W₁ G.flip G'.flip).app _
+  have : NatTrans.CommShift e.hom ℤ :=
+    commShift_lifting₂Iso_hom_flip_app L₁ L₂ W₁ W₂ G G' .int _
+  isTriangulated_obj_of_iso L₁ G'.flip (L₂.objObjPreimageIso Y) e
+
+end CategoryTheory.Functor

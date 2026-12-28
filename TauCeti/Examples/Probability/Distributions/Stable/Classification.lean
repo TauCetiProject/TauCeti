@@ -10,7 +10,6 @@ public import TauCeti.Probability.Distributions.Stable.PDF
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.CentralLimitTheorem
 import TauCeti.Probability.Distributions.Cauchy.Basic
-import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.Distributions.Stable.Operations
 import TauCeti.Probability.InfinitelyDivisible.Uniqueness
 
@@ -48,9 +47,7 @@ example (v : ℝ≥0) : gaussianReal 0 v = stableMeasure 2 0 (NNReal.sqrt (v / 2
 /-- For `v > 0` the density of the limit is the normal density. For `v = 0` the law is `δ₀`, which
 has no density, and both functions are `0`. -/
 example (v : ℝ≥0) : stablePDFReal 2 0 (NNReal.sqrt (v / 2)) 0 = gaussianPDFReal 0 v := by
-  ext x
-  rw [stablePDFReal_def, stableMeasure_two (by simp), charFunDensity_gaussianReal, NNReal.sq_sqrt,
-    mul_div_cancel₀ _ two_ne_zero]
+  rw [stablePDFReal_two (by simp), NNReal.sq_sqrt, mul_div_cancel₀ _ two_ne_zero]
 
 /-- For square-integrable summands with mean `m` and variance `v`, `(S n - n m) / √n` converges in
 distribution to `N(0, v)`, which is `stableMeasure 2 0 √(v / 2) 0`. -/
@@ -75,25 +72,11 @@ example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure
     (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) (cauchyMeasure 0 1) P) :
     TendstoInDistribution (fun (n : ℕ) ω ↦ (∑ i ∈ Finset.range n, X i ω - 0) / n) atTop id
       (fun _ ↦ P) (cauchyMeasure 0 1) := by
-  have hX (i : ℕ) : AEMeasurable (X i) P := (hlaw i).aemeasurable
-  refine (tendstoInDistribution_iff_tendsto_charFun (fun _ ↦ by fun_prop) aemeasurable_id).2
-    fun t ↦ tendsto_const_nhds.congr' ((eventually_gt_atTop 0).mono fun n hn ↦ ?_)
-  -- The average of `n ≥ 1` summands has the law of one summand.
-  have : NeZero n := ⟨hn.ne'⟩
-  have h := (hindep.precomp Fin.val_injective).hasLaw_average_cauchyMeasure
-    (fun i : Fin n ↦ hlaw i)
-  simp only [Fintype.card_fin] at h
-  simp only [Measure.map_id, sub_zero, Finset.sum_range, div_eq_inv_mul, h.map_eq]
+  simpa using hindep.tendstoInDistribution_of_hasLaw_cauchyMeasure hlaw
 
 /-- The standard Cauchy density at `0` is `1 / π`. -/
 example : stablePDFReal 1 0 1 0 0 = 1 / Real.pi := by
-  have h2 (t : ℝ) : Complex.exp (-(t * (0 : ℝ) * Complex.I)) * charFun (cauchyMeasure 0 1) t =
-      (Real.exp (-(1 * |t|)) : ℂ) := by
-    simp [charFun_cauchyMeasure]
-  rw [stablePDFReal_def, stableMeasure_one_zero, Measure.charFunDensity_def]
-  simp_rw [h2]
-  rw [integral_complex_ofReal, integral_exp_neg_mul_abs one_pos, Complex.ofReal_re]
-  field_simp
+  simp [cauchyPDFReal_def]
 
 /-! ### Totally skewed laws of index one half -/
 

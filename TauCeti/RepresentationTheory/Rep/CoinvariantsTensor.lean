@@ -143,6 +143,15 @@ namespace Rep
 
 open MonoidalCategory
 
+/-- If `g` fixes `a`, then `a ⊗ g • x` and `a ⊗ x` have the same class in the tensor
+coinvariants. -/
+theorem coinvariantsTensorMk_ρ_right {k : Type u} {G : Type*} [CommRing k] [Monoid G]
+    (A : Rep.{u} k G) {X : Rep.{u} k G} {g : G} {a : A} (ha : A.ρ g a = a) (x : X) :
+    coinvariantsTensorMk A X a (X.ρ g x) = coinvariantsTensorMk A X a x := by
+  have h := Coinvariants.mk_self_apply (A.ρ.tprod X.ρ) g (a ⊗ₜ[k] x)
+  rw [tprod_apply, TensorProduct.map_tmul, ha] at h
+  simpa only [coinvariantsTensorMk, LinearMap.compr₂_apply, TensorProduct.mk_apply] using h
+
 section Monoid
 
 variable {k G : Type u} [CommRing k] [Monoid G] (N : Type u) [AddCommGroup N] [Module k N]

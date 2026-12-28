@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.MetricSpace.CodedTree
 public import TauCeti.Topology.MetricSpace.RealTree.FourPoint
+import TauCeti.Topology.UnitInterval
 
 /-!
 # Trees coded by continuous functions are real trees
@@ -35,6 +36,11 @@ closer to `ρ` than the segment from `P s` to `P t` does.
 * `TauCeti.isRealTree_codedTree`: `T_g` is a real tree, for every continuous `g`.
 * `TauCeti.IsRealTree.codingDist_eq_dist_iff`: the criterion above for a path in a real tree to be
   coded by its distance to a point.
+* `TauCeti.CodedTree.proj_interpolate_mem_treeSegment`: for the linear interpolation of finitely
+  many values, a point coded by a time between two times of the same grid interval is on the segment
+  between the points coded by these two times.
+* `TauCeti.exists_codingDist_interpolate_le`: for such a function `g`, every time is at most as far
+  from a given time, for `d_g`, as some grid point.
 * `TauCeti.CodedTree.isAncestor_proj_iff`: when `g` is smallest at `0`, `p_g(s)` is an ancestor of
   `p_g(t)` exactly when `m_g(s, t) = g s`.
 * `TauCeti.CodedTree.treeSegment_inter_treeSegment`: when `g` is smallest at `0`,
@@ -111,13 +117,28 @@ theorem IsRealTree.codingDist_eq_dist_iff {T : Type*} [MetricSpace T] (hT : IsRe
   obtain ⟨r, hr, rfl⟩ := hT.fourPointCondition.treeSegment_subset_of_isPreconnected
     (isPreconnected_uIcc.image P hP) (mem_image_of_mem P left_mem_uIcc)
     (mem_image_of_mem P right_mem_uIcc) hcst
-  have hmin : codingMin h s t = dist ρ (P r) := by
-    refine le_antisymm (hh r hr ▸ codingMin_le h hr) ((le_codingMin_iff h).2 fun q hq ↦ ?_)
-    rw [hh q hq]
+  have hmin : IsMinOn h (uIcc s t) r := isMinOn_iff.2 fun q hq ↦ by
+    rw [hh r hr, hh q hq]
     linarith [hle q hq, Metric.gromovProduct_eq ρ (P s) (P t)]
-  rw [hmin, hd]
+  rw [hmin.codingMin_eq hr, hh r hr, hd]
 
 namespace CodedTree
+
+/-- **Coded points between two times in the same grid interval.** For the linear interpolation `g`
+of `f 0, …, f n`, a point `p_g(r)`, with `r` between two times `s` and `t` of the grid interval
+`[k / n, (k + 1) / n]`, is on the segment between `p_g(s)` and `p_g(t)`. (For `n = 0` the function
+is constant, and all these points are the same.) -/
+theorem proj_interpolate_mem_treeSegment {n k : ℕ} (f : ℕ → ℝ) {r s t : I}
+    (hs : (n : ℝ) * s ∈ Icc (k : ℝ) (k + 1)) (ht : (n : ℝ) * t ∈ Icc (k : ℝ) (k + 1))
+    (hr : (n : ℝ) * r ∈ uIcc ((n : ℝ) * s) (n * t)) :
+    proj (interpolate n f) r ∈
+      treeSegment (proj (interpolate n f) s) (proj (interpolate n f) t) := by
+  have hr' := uIcc_subset_Icc hs ht hr
+  have hadd : |(n : ℝ) * s - n * r| + |(n : ℝ) * r - n * t| = |(n : ℝ) * s - n * t| := by
+    simpa only [mem_treeSegment, Real.dist_eq] using (Real.treeSegment_eq_uIcc _ _).ge hr
+  simp only [mem_treeSegment, dist_proj]
+  rw [codingDist_interpolate_of_mem_Icc f hs hr', codingDist_interpolate_of_mem_Icc f hr' ht,
+    codingDist_interpolate_of_mem_Icc f hs ht, ← add_mul, hadd]
 
 /-- **The ancestral order of a coded tree.** When `g` is smallest at `0`, `p_g(s)` is an ancestor
 of `p_g(t)` in `T_g` rooted at `p_g(0)` exactly when `m_g(s, t) = g s`, that is, when `g` does not
@@ -158,5 +179,35 @@ theorem treeSegment_inter_treeSegment {g : C(I, ℝ)} (h : ∀ u, g 0 ≤ g u) {
   · exact ht ▸ codingMin_le_codingMin g (uIcc_subset_uIcc left_mem_uIcc hr')
 
 end CodedTree
+
+/-- **Distances to grid points.** For the linear interpolation `g` of `f 0, …, f n`, every time `s`
+is at most as far from a given time `r`, for `d_g`, as some grid point `k / n`: one of the two ends
+of the grid interval that contains `s`. (For `n = 0` the function is constant, all distances are `0`
+and the only grid point is `0`.) -/
+theorem exists_codingDist_interpolate_le {n : ℕ} (f : ℕ → ℝ) (s r : I) :
+    ∃ k ≤ n, codingDist (interpolate n f) s r ≤
+      codingDist (interpolate n f) (projIcc 0 1 zero_le_one ((k : ℝ) / n)) r := by
+  have hsn : (n : ℝ) * s ≤ n := mul_le_of_le_one_right n.cast_nonneg s.property.2
+  obtain ⟨hle, hlt⟩ := natCast_mul_mem_Ico_floor n s
+  -- The time `s` is in the grid interval from `k` to `j`; if `s = 1`, both are `n`.
+  set k := ⌊(n : ℝ) * s⌋₊
+  set j := min (k + 1) n
+  have hkn : k ≤ n := Nat.floor_le_of_le hsn
+  have hjn : j ≤ n := min_le_right _ _
+  have hsj : (n : ℝ) * s ≤ j := by simpa [j] using ⟨hlt.le, hsn⟩
+  have hjk : (j : ℝ) ≤ k + 1 := by exact_mod_cast min_le_left (k + 1) n
+  -- The point coded by `s` is on the segment between the points coded by the two ends.
+  have hmem : CodedTree.proj (interpolate n f) s ∈
+      treeSegment (CodedTree.proj _ (projIcc 0 1 zero_le_one ((k : ℝ) / n)))
+        (CodedTree.proj _ (projIcc 0 1 zero_le_one ((j : ℝ) / n))) := by
+    apply CodedTree.proj_interpolate_mem_treeSegment (k := k) <;>
+      simp only [natCast_mul_projIcc_div hkn, natCast_mul_projIcc_div hjn]
+    · simp
+    · exact ⟨hle.trans hsj, hjk⟩
+    · exact Icc_subset_uIcc ⟨hle, hsj⟩
+  have h := (CodedTree.fourPointCondition _).dist_le_max_of_mem_treeSegment hmem
+    (CodedTree.proj _ r)
+  simp only [CodedTree.dist_proj, le_max_iff] at h
+  exact h.elim (⟨k, hkn, ·⟩) (⟨j, hjn, ·⟩)
 
 end TauCeti

@@ -28,6 +28,8 @@ so this applies to the nonsingular points of singular Weierstrass curves as well
   coordinate formulas; `WeierstrassCurve.Affine.Point.equivVariableChange_zero` and
   `WeierstrassCurve.Affine.Point.equivVariableChange_symm_zero`: both fix the point at
   infinity. All four are tagged `@[simp]`.
+* `WeierstrassCurve.Affine.Point.exists_equivVariableChange_symm_some_eq`: the inverse coordinate
+  formula `(x, y) ↦ (u⁻²(x - r), u⁻³(y - s(x - r) - t))`.
 * `WeierstrassCurve.Affine.Point.equivVariableChange_one` and
   `WeierstrassCurve.Affine.Point.equivVariableChange_mul`: the bijections are compatible with the
   group structure of changes of variables, up to transport of points along `1 • W = W` and
@@ -169,6 +171,22 @@ private lemma equivVariableChange_symm_apply (P : W.toAffine.Point) :
           ((variableChange_nonsingular (C • W) C⁻¹ x y).mpr
             ((inv_smul_smul C W).symm ▸ h)) := by
   rw [equivVariableChange_symm_apply, mapVariableChangeInvFun_some]
+
+/-- The inverse coordinate formula in the coordinates of `C = (u, r, s, t)` itself: the inverse of
+the change-of-variables bijection sends `(x, y)` to `(u⁻²(x - r), u⁻³(y - s(x - r) - t))`. -/
+theorem exists_equivVariableChange_symm_some_eq {x y : R} (h : W.toAffine.Nonsingular x y) :
+    ∃ h', (equivVariableChange W C).symm (.some x y h) =
+      .some (((C.u⁻¹ : Rˣ) : R) ^ 2 * (x - C.r))
+        (((C.u⁻¹ : Rˣ) : R) ^ 3 * (y - C.s * (x - C.r) - C.t)) h' := by
+  have hx : ((C⁻¹).u : R) ^ 2 * x + (C⁻¹).r = ((C.u⁻¹ : Rˣ) : R) ^ 2 * (x - C.r) := by
+    simp only [VariableChange.inv_def]
+    ring
+  have hy : ((C⁻¹).u : R) ^ 3 * y + ((C⁻¹).u : R) ^ 2 * (C⁻¹).s * x + (C⁻¹).t =
+      ((C.u⁻¹ : Rˣ) : R) ^ 3 * (y - C.s * (x - C.r) - C.t) := by
+    simp only [VariableChange.inv_def]
+    ring
+  rw [equivVariableChange_symm_some, ← hx, ← hy]
+  exact ⟨_, rfl⟩
 
 /-- The change-of-variables bijection of the identity change of variables is the transport of
 points along `1 • W = W`. -/
