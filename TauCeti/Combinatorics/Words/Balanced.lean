@@ -10,9 +10,10 @@ public import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Topology.Algebra.InfiniteSum.Order
 import Mathlib.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 
 /-!
-# Balanced words are mechanical words
+# Balanced words and Sturmian words
 
 An infinite word of integers is *balanced* if the sums of any two of its factors of the same length
 differ by at most `1`. For a word over `{0, 1}` the sum of a factor is its number of letters `1`.
@@ -46,6 +47,8 @@ The proof goes directly from balance to the slope and the intercept.
 * `TauCeti.IsBalancedWord.exists_abs_sum_sub_mul_le_one`: a balanced word has a slope.
 * `TauCeti.IsBalancedWord.irrational_iff_not_eventually_periodic`: the slope of a balanced word is
   irrational exactly when the word is not eventually periodic.
+* `TauCeti.sum_range_eq_floor_sub_floor` and `TauCeti.sum_range_eq_ceil_sub_ceil`: the sums of the
+  first letters of a lower and of an upper mechanical word.
 * `TauCeti.exists_eq_floor_sub_floor_or_eq_ceil_sub_ceil_iff`: the mechanical words of a given
   slope, in terms of the sums of their first letters.
 * `TauCeti.isBalancedWord_and_not_eventually_periodic_iff`: the balanced words that are not
@@ -58,7 +61,10 @@ The proof goes directly from balance to the slope and the intercept.
 * P. Alessandri, V. Berthé, *Three distance theorems and combinatorics on words*, Enseign. Math.
   44 (1998), 103–132, §2.1, where the characterisation is stated without proof.
 * M. Lothaire, *Algebraic Combinatorics on Words*, Cambridge University Press, 2002, Chapter 2,
-  for the terminology.
+  for the terminology and for the characterisation. The argument here, from balance to the slope and
+  then to the intercept, is the standard one found there.
+* M. Morse, G. A. Hedlund, *Symbolic dynamics II. Sturmian trajectories*, Amer. J. Math. 62 (1940),
+  1–42, to whom the characterisation of the Sturmian words is due.
 -/
 
 public section
@@ -96,6 +102,12 @@ theorem isBalancedWord_neg_iff : IsBalancedWord (-u) ↔ IsBalancedWord u := by
   simp only [isBalancedWord_iff, Pi.neg_apply, sum_neg_distrib, ← neg_sub', abs_neg]
 
 alias ⟨_, IsBalancedWord.neg⟩ := isBalancedWord_neg_iff
+
+/-- Adding a constant to all letters of a word does not change whether it is balanced. -/
+@[simp]
+theorem isBalancedWord_const_add_iff (c : ℤ) :
+    IsBalancedWord (fun n ↦ c + u n) ↔ IsBalancedWord u := by
+  simp only [isBalancedWord_iff, sum_add_distrib, add_sub_add_left_eq_sub]
 
 /-- A word is balanced if, for some real number `α`, the sum of every factor of length `n` differs
 from `n α` by less than `1`. -/
@@ -157,11 +169,12 @@ theorem IsBalancedWord.exists_abs_sum_sub_mul_le_one (hu : IsBalancedWord u) :
 /-! ### Balanced words of rational slope -/
 
 /-- If the slope `α` satisfies `q α = p` and no factor of length `q` has a sum below `p`, then the
-sums of the factors of length `q` are equal to `p` from some position on. -/
-private theorem eventually_sum_eq_of_forall_le {q : ℕ} {p : ℤ}
+sums of the factors of length `q` are equal to `p` from some position on, and the word has period
+`q` from this position on. -/
+private theorem eventually_periodic_of_forall_le {q : ℕ} {p : ℤ}
     (hα : ∀ i n : ℕ, |((∑ k ∈ range n, u (i + k) : ℤ) : ℝ) - n * α| ≤ 1) (hq : q * α = p)
     (hp : ∀ i, p ≤ ∑ k ∈ range q, u (i + k)) :
-    ∀ᶠ i in atTop, ∑ k ∈ range q, u (i + k) = p := by
+    ∃ N, ∀ n ≥ N, u (n + q) = u n := by
   have hsum : Summable fun i ↦ ((∑ k ∈ range q, u (i + k) - p : ℤ) : ℝ) := by
     refine summable_of_sum_range_le (c := q) (fun i ↦ by exact_mod_cast sub_nonneg.2 (hp i))
       fun N ↦ ?_
@@ -174,24 +187,11 @@ private theorem eventually_sum_eq_of_forall_le {q : ℕ} {p : ℤ}
       ring
     rw [h]
     simpa using sum_le_card_nsmul (range q) _ 1 fun k _ ↦ (abs_le.1 (hα k N)).2
-  filter_upwards [hsum.tendsto_atTop_zero.eventually_lt_const one_pos] with i hi
-  have : ∑ k ∈ range q, u (i + k) - p < 1 := by exact_mod_cast hi
-  linarith [hp i]
-
-/-- A word whose factors of length `q` have the same sum from some position on has period `q` from
-this position on. -/
-private theorem eventually_periodic_of_eventually_sum_eq {q : ℕ} {p : ℤ}
-    (h : ∀ᶠ i in atTop, ∑ k ∈ range q, u (i + k) = p) :
-    ∃ N, ∀ n ≥ N, u (n + q) = u n := by
-  obtain ⟨N, hN⟩ := eventually_atTop.1 h
-  refine ⟨N, fun n hn ↦ ?_⟩
-  have h₁ := sum_range_succ (fun k ↦ u (n + k)) q
-  have h₂ := sum_range_succ' (fun k ↦ u (n + k)) q
-  have h₃ := hN (n + 1) (by lia)
-  simp only [add_assoc, add_comm 1] at h₃
-  rw [hN n hn] at h₁
-  rw [h₃, add_zero] at h₂
-  linarith
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hsum.tendsto_atTop_zero.eventually_lt_const one_pos)
+  have hN' (i : ℕ) (hi : i ≥ N) : ∑ k ∈ range q, u (i + k) = p := by
+    have : ∑ k ∈ range q, u (i + k) - p < 1 := by exact_mod_cast hN i hi
+    linarith [hp i]
+  exact ⟨N, forall_ge_sum_range_add_eq_iff.1 fun i hi ↦ (hN' i hi).trans (hN' N le_rfl).symm⟩
 
 /-- The slope of an eventually periodic word is rational. -/
 private theorem not_irrational_of_eventually_periodic {N p : ℕ}
@@ -236,8 +236,7 @@ theorem IsBalancedWord.irrational_iff_not_eventually_periodic (hu : IsBalancedWo
   apply h
   -- by balance, the sums of the factors of length `r.den` lie on one side of `r.num`
   by_cases hle : ∀ i, r.num ≤ ∑ k ∈ range r.den, u (i + k)
-  · obtain ⟨N, hN⟩ := eventually_periodic_of_eventually_sum_eq
-      (eventually_sum_eq_of_forall_le hα hr hle)
+  · obtain ⟨N, hN⟩ := eventually_periodic_of_forall_le hα hr hle
     exact ⟨N, r.den, r.den_pos, hN⟩
   · push Not at hle
     obtain ⟨i, hi⟩ := hle
@@ -251,11 +250,24 @@ theorem IsBalancedWord.irrational_iff_not_eventually_periodic (hu : IsBalancedWo
       simp only [Pi.neg_apply, sum_neg_distrib]
       push_cast
       ring
-    obtain ⟨N, hN⟩ := eventually_periodic_of_eventually_sum_eq
-      (eventually_sum_eq_of_forall_le hα' (by push_cast; linarith) hge)
+    obtain ⟨N, hN⟩ := eventually_periodic_of_forall_le hα' (by push_cast; linarith) hge
     exact ⟨N, r.den, r.den_pos, fun n hn ↦ neg_injective (hN n hn)⟩
 
 /-! ### The intercept -/
+
+/-- The sum of the first `n` letters of the lower mechanical word of slope `α` and intercept `ρ` is
+`⌊n α + ρ⌋ - ⌊ρ⌋`. -/
+theorem sum_range_eq_floor_sub_floor {ρ : ℝ}
+    (hu : ∀ n : ℕ, u n = ⌊((n : ℝ) + 1) * α + ρ⌋ - ⌊(n : ℝ) * α + ρ⌋) (n : ℕ) :
+    ∑ k ∈ range n, u k = ⌊(n : ℝ) * α + ρ⌋ - ⌊ρ⌋ := by
+  simpa [hu] using sum_range_sub (fun k : ℕ ↦ ⌊(k : ℝ) * α + ρ⌋) n
+
+/-- The sum of the first `n` letters of the upper mechanical word of slope `α` and intercept `ρ` is
+`⌈n α + ρ⌉ - ⌈ρ⌉`. -/
+theorem sum_range_eq_ceil_sub_ceil {ρ : ℝ}
+    (hu : ∀ n : ℕ, u n = ⌈((n : ℝ) + 1) * α + ρ⌉ - ⌈(n : ℝ) * α + ρ⌉) (n : ℕ) :
+    ∑ k ∈ range n, u k = ⌈(n : ℝ) * α + ρ⌉ - ⌈ρ⌉ := by
+  simpa [hu] using sum_range_sub (fun k : ℕ ↦ ⌈(k : ℝ) * α + ρ⌉) n
 
 /-- **The mechanical words of a given slope.** A word `u` is the lower or the upper mechanical word
 of slope `α` and some intercept if and only if the numbers `(u₀ + ⋯ + uₙ₋₁) - n α` differ by less
@@ -267,14 +279,10 @@ theorem exists_eq_floor_sub_floor_or_eq_ceil_sub_ceil_iff :
         ((∑ k ∈ range n, u k : ℤ) : ℝ) - n * α + 1 := by
   constructor
   · rintro ⟨ρ, hu | hu⟩ m n
-    · have hsum (n : ℕ) : ∑ k ∈ range n, u k = ⌊(n : ℝ) * α + ρ⌋ - ⌊ρ⌋ := by
-        simpa [hu] using sum_range_sub (fun k : ℕ ↦ ⌊(k : ℝ) * α + ρ⌋) n
-      rw [hsum, hsum]
+    · rw [sum_range_eq_floor_sub_floor hu, sum_range_eq_floor_sub_floor hu]
       push_cast
       linarith [Int.floor_le (m * α + ρ), Int.lt_floor_add_one (n * α + ρ)]
-    · have hsum (n : ℕ) : ∑ k ∈ range n, u k = ⌈(n : ℝ) * α + ρ⌉ - ⌈ρ⌉ := by
-        simpa [hu] using sum_range_sub (fun k : ℕ ↦ ⌈(k : ℝ) * α + ρ⌉) n
-      rw [hsum, hsum]
+    · rw [sum_range_eq_ceil_sub_ceil hu, sum_range_eq_ceil_sub_ceil hu]
       push_cast
       linarith [Int.ceil_lt_add_one (m * α + ρ), Int.le_ceil (n * α + ρ)]
   intro h
@@ -372,9 +380,10 @@ theorem isBalancedWord_and_not_eventually_periodic_iff :
     exact ⟨hbal, (hbal.irrational_iff_not_eventually_periodic fun i n ↦
       (abs_sum_sub_mul_lt_one_of_eq_floor_or_eq_ceil hu i n).le).1 hirr⟩
 
-/-- **Sturmian words are the balanced aperiodic binary words.** An infinite word takes only the
-values `0` and `1`, is balanced and is not eventually periodic if and only if it is the lower or the
-upper mechanical word of some irrational slope `0 < α < 1` and some intercept. -/
+/-- **Sturmian words are the balanced aperiodic binary words** (Morse and Hedlund). An infinite
+word takes only the values `0` and `1`, is balanced and is not eventually periodic if and only if it
+is the lower or the upper mechanical word of some irrational slope `0 < α < 1` and some
+intercept. -/
 theorem binary_and_isBalancedWord_and_not_eventually_periodic_iff :
     ((∀ n, u n = 0 ∨ u n = 1) ∧ IsBalancedWord u ∧ ¬∃ N p, 0 < p ∧ ∀ n ≥ N, u (n + p) = u n) ↔
       ∃ α ρ : ℝ, Irrational α ∧ 0 < α ∧ α < 1 ∧

@@ -56,11 +56,8 @@ example {α : ℝ} (hα : Irrational α) (ρ : ℝ) :
   -- comparing the sums of the first letters bounds `⌈n α⌉ - n α` by the fractional part of `ρ`
   have key (n : ℕ) : (⌈(n : ℝ) * α⌉ : ℝ) - n * α ≤ Int.fract ρ := by
     have h₁ : ⌊(n : ℝ) * α + ρ⌋ - ⌊ρ⌋ = ⌈(n : ℝ) * α⌉ := by
-      have h₂ := sum_range_sub (fun k : ℕ ↦ ⌊(k : ℝ) * α + ρ⌋) n
-      have h₃ := sum_range_sub (fun k : ℕ ↦ ⌈(k : ℝ) * α⌉) n
-      simp only [Nat.cast_add_one, Nat.cast_zero, zero_mul, zero_add, Int.ceil_zero, sub_zero, h]
-        at h₂ h₃
-      exact h₂.symm.trans h₃
+      rw [← sum_range_eq_floor_sub_floor h, sum_range_eq_ceil_sub_ceil (α := α) (ρ := 0) (by simp)]
+      simp
     rw [← h₁, Int.fract]
     push_cast
     linarith [Int.floor_le (n * α + ρ)]
@@ -100,22 +97,13 @@ example :
     let u : ℕ → ℤ := fun n ↦ 5 + (⌊((n : ℝ) + 1) * (√2 - 1)⌋ - ⌊(n : ℝ) * (√2 - 1)⌋)
     IsBalancedWord u ∧ (¬∃ N p, 0 < p ∧ ∀ n ≥ N, u (n + p) = u n) ∧ u 0 = 5 := by
   intro u
-  -- `u` is the lower mechanical word of slope `5 + (√2 - 1)`
-  have hu (n : ℕ) : u n = ⌊((n : ℝ) + 1) * ((5 : ℤ) + (√2 - 1)) + 0⌋ -
-      ⌊(n : ℝ) * ((5 : ℤ) + (√2 - 1)) + 0⌋ := by
-    have h₁ : ((n : ℝ) + 1) * ((5 : ℤ) + (√2 - 1)) + 0 =
-        ((n + 1) * 5 : ℤ) + (n + 1) * (√2 - 1) := by push_cast; ring
-    have h₂ : (n : ℝ) * ((5 : ℤ) + (√2 - 1)) + 0 = (n * 5 : ℤ) + n * (√2 - 1) := by
-      push_cast; ring
-    rw [h₁, h₂, Int.floor_intCast_add, Int.floor_intCast_add]
-    ring
   have hirr : Irrational (√2 - 1) := by simpa using irrational_sqrt_two.sub_intCast 1
-  have h := isBalancedWord_and_not_eventually_periodic_iff.2
-    ⟨_, 0, hirr.intCast_add 5, .inl hu⟩
+  have h := isBalancedWord_and_not_eventually_periodic_iff.2 ⟨_, 0, hirr, .inl fun _ ↦ rfl⟩
+  simp only [add_zero] at h
   have h₁ : 1 < √2 := Real.one_lt_sqrt_two
   have h₂ : √2 < 2 := Real.sqrt_two_lt_three_halves.trans (by norm_num)
   have hf : ⌊√2 - 1⌋ = 0 := Int.floor_eq_zero_iff.2 ⟨by linarith, by linarith⟩
-  exact ⟨h.1, h.2, by simp [u, hf]⟩
+  exact ⟨(isBalancedWord_const_add_iff 5).2 h.1, by simpa [u] using h.2, by simp [u, hf]⟩
 
 /-- The Thue–Morse word `0110100110010110…` is not balanced: it contains `11` and `00`. -/
 example : ¬IsBalancedWord fun n ↦ ((thueMorse n).val : ℤ) := by
