@@ -32,12 +32,12 @@ If the action of `H` on `L` is triangularizable, then the elements `h` of `H` wi
 every nonzero weight is a root. So the generalized zero eigenspace of `ad h` is the zero root space
 exactly when no root vanishes at `h`.
 
-When the Killing form is non-degenerate and the characteristic is zero the two numbers are equal.
-The coefficient of index `LieAlgebra.rank K L` of the characteristic polynomial of `ad x` is a
-nonzero polynomial function of `x` that is invariant under inner automorphisms, and the conjugates
-of `H` under inner automorphisms are Zariski dense
-(`LieSubalgebra.polynomial_eq_zero_of_intCartan`). So this coefficient is nonzero at some element
-of `H`, whereas for `h ∈ H` the characteristic polynomial of `ad h` is divisible by
+Suppose moreover that the Killing form is non-degenerate and the characteristic is zero. Then for
+such a splitting `H` the rank of `L` is equal to the dimension of `H`. The coefficient of index
+`LieAlgebra.rank K L` of the characteristic polynomial of `ad x` is a nonzero polynomial function of
+`x` that is invariant under inner automorphisms, and the conjugates of `H` under inner automorphisms
+are Zariski dense (`LieSubalgebra.polynomial_eq_zero_of_intCartan`). So this coefficient is nonzero
+at some element of `H`, whereas for `h ∈ H` the characteristic polynomial of `ad h` is divisible by
 `X ^ finrank K H`.
 
 The equality turns quantities phrased through the rank into root-system data: the exponents
