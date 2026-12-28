@@ -256,8 +256,8 @@ theorem exists_natCast_eq_one_and_map_intCast_eq_qExpansion_nsmul_E {k : ℕ} (h
         exact_mod_cast congrArg (fun x : ℚ ↦ (m : ℂ) * (x : ℂ)) c.den_mul_eq_num
       simp only [coeff_map, coeff_mk, hn, ite_false, eq_intCast, Int.cast_mul, Int.cast_natCast,
         PowerSeries.coeff_smul, coeff_eisensteinQExpansionRat, smul_eq_mul, Rat.coe_castHom,
-        Rat.cast_mul, Rat.cast_natCast, ← mul_assoc]
-      exact (congrArg (· * ((σ (k - 1) n : ℕ) : ℂ)) hc).symm
+        Rat.cast_mul, Rat.cast_natCast]
+      linear_combination -((σ (k - 1) n : ℕ) : ℂ) * hc
   · ext n
     rcases eq_or_ne n 0 with rfl | hn
     · simpa using hm

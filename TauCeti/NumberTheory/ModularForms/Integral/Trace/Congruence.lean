@@ -127,8 +127,11 @@ theorem exists_mem_modFormCharSpace_one_qExpansion_eq_map_and_atkinLehnerOperato
         zpow_natCast]
     rw [atkinLehnerOperatorGamma1_levelRaise_one_sub_smul_levelRaise hpN h h₁ hp', FunLike.coe_smul,
       ModularForm.qExpansion_smul one_pos (one_mem_strictPeriods_Gamma1_map N),
-      qExpansion_levelRaise_sub_levelRaise_one h₁ hp' e, he, ← map_expand, ← map_sub, hG',
-      smul_eq_C_mul, map_mul, map_C, ← mul_assoc, ← map_mul, eq_intCast, hpa]
+      qExpansion_levelRaise_sub_levelRaise_one h₁ hp' e, he, ← map_expand, ← map_sub, hG']
+    ext n
+    simp only [PowerSeries.coeff_smul, coeff_map, coeff_C_mul, Int.coe_castRingHom, Int.cast_mul,
+      smul_eq_mul]
+    linear_combination ((coeff n G' : ℤ) : ℂ) * hpa
 
 /-! ### The trace step -/
 
