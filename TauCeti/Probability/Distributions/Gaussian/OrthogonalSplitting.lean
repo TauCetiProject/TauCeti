@@ -49,6 +49,8 @@ identities turn a norm into an average of scalar moduli.
 * `TauCeti.Probability.stdGaussian_real`: the standard Gaussian on `ℝ` is `gaussianReal 0 1`.
 * `TauCeti.Probability.map_const_mul_stdGaussian_real`: scaling it by `c` gives
   `gaussianReal 0 (c ^ 2)`.
+* `TauCeti.Probability.map_sqrt_smul_stdGaussian_real`: scaling it by `√c` gives
+  `gaussianReal 0 c`.
 * `TauCeti.Probability.map_cdf_inner_stdGaussian_of_norm_eq_one`: for a unit vector `ν`, the
   level `Φ ⟪x, ν⟫` is uniform on `[0, 1]`.
 * `TauCeti.Probability.map_inner_stdGaussian_eq_of_norm_eq`: the law of `⟪g, v⟫_𝕜` depends only
@@ -183,6 +185,13 @@ variance `c ^ 2`. -/
 theorem map_const_mul_stdGaussian_real (c : ℝ) :
     (stdGaussian ℝ).map (c * ·) = gaussianReal 0 (.mk (c ^ 2) (sq_nonneg c)) := by
   rw [stdGaussian_real, gaussianReal_map_const_mul, mul_zero, mul_one]
+
+/-- Scaling the standard Gaussian measure on `ℝ` by `√c` gives the centered normal law of
+variance `c`. -/
+theorem map_sqrt_smul_stdGaussian_real (c : ℝ≥0) :
+    (stdGaussian ℝ).map (√(c : ℝ) • ·) = gaussianReal 0 c := by
+  simp_rw [smul_eq_mul, map_const_mul_stdGaussian_real]
+  exact congrArg (gaussianReal 0) (NNReal.eq (Real.sq_sqrt c.coe_nonneg))
 
 /-- **Probability integral transform along a unit vector.** Under the standard Gaussian, the
 level `Φ ⟪x, ν⟫` along a unit vector `ν` is uniformly distributed on `[0, 1]`. -/

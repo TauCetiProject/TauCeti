@@ -86,25 +86,15 @@ namespace MeasureTheory
 
 variable {μ ν : Measure ℝ}
 
-/-- The pushforward of the standard Gaussian measure on `ℝ` under `t ↦ √(2s) t` is
-`gaussianReal 0 (2 s)`: the case `c = √(2s)` of
-`TauCeti.Probability.map_const_mul_stdGaussian_real`. -/
-private theorem map_sqrt_smul_stdGaussian (s : ℝ≥0) :
-    (stdGaussian ℝ).map (fun t : ℝ ↦ √(2 * (s : ℝ)) • t) = gaussianReal 0 (2 * s) := by
-  simp_rw [smul_eq_mul, TauCeti.Probability.map_const_mul_stdGaussian_real]
-  congr 1
-  ext
-  push_cast
-  exact Real.sq_sqrt (by positivity)
-
 /-- The Gaussian kernel `exp (-s (x - y)²)` integrated against `μ ⊗ ν` is the Gaussian average
 of `φ_μ · conj φ_ν`, since the kernel is the characteristic function of `gaussianReal 0 (2 s)` at
 `x - y`. This is `TauCeti.integral_exp_neg_mul_sq_norm_sub_prod` on `ℝ`. -/
 theorem integral_exp_neg_mul_sq_sub_prod [IsFiniteMeasure μ] [IsFiniteMeasure ν] (s : ℝ≥0) :
     ((∫ z, Real.exp (-(s * (z.1 - z.2) ^ 2)) ∂μ.prod ν : ℝ) : ℂ) =
       ∫ t, charFun μ t * conj (charFun ν t) ∂gaussianReal 0 (2 * s) := by
-  rw [← map_sqrt_smul_stdGaussian, integral_map (by fun_prop)
-    (TauCeti.integrable_charFun_mul_conj_charFun μ ν _).aestronglyMeasurable]
+  rw [← TauCeti.Probability.map_sqrt_smul_stdGaussian_real, integral_map (by fun_prop)
+    (TauCeti.integrable_charFun_mul_conj_charFun μ ν _).aestronglyMeasurable,
+    NNReal.coe_mul, NNReal.coe_ofNat]
   refine Eq.trans ?_ (TauCeti.integral_exp_neg_mul_sq_norm_sub_prod (E := ℝ) s.coe_nonneg)
   simp only [Real.norm_eq_abs, sq_abs]
 
@@ -118,8 +108,9 @@ theorem integral_norm_charFun_sub_sq_gaussianReal [IsFiniteMeasure μ] [IsFinite
       (∫ z, Real.exp (-(s * (z.1 - z.2) ^ 2)) ∂μ.prod μ) +
         (∫ z, Real.exp (-(s * (z.1 - z.2) ^ 2)) ∂ν.prod ν) -
           2 * ∫ z, Real.exp (-(s * (z.1 - z.2) ^ 2)) ∂μ.prod ν := by
-  rw [← map_sqrt_smul_stdGaussian, integral_map (by fun_prop)
-    (TauCeti.integrable_norm_charFun_sub_sq μ ν _).aestronglyMeasurable]
+  rw [← TauCeti.Probability.map_sqrt_smul_stdGaussian_real, integral_map (by fun_prop)
+    (TauCeti.integrable_norm_charFun_sub_sq μ ν _).aestronglyMeasurable,
+    NNReal.coe_mul, NNReal.coe_ofNat]
   refine (TauCeti.integral_norm_charFun_sub_sq_stdGaussian (E := ℝ) s.coe_nonneg).trans ?_
   simp only [Real.norm_eq_abs, sq_abs]
 
