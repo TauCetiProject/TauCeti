@@ -13,9 +13,9 @@ import Mathlib.RingTheory.Adjoin.FG
 # Huber rings of noetherian type
 
 A Huber ring is of noetherian type when it either has a noetherian ring of definition or is a
-strongly noetherian Tate ring. For a complete ring this is the pair of hypotheses in Huber's
-sheafiness theorem. In general the theorem asks for a noetherian ring of definition only of the
-completion (Wedhorn, Theorem 8.28), which is weaker.
+strongly noetherian Tate ring. For a complete Hausdorff ring this is the pair of hypotheses in
+Huber's sheafiness theorem. In general the theorem asks for a noetherian ring of definition only of
+the completion (Wedhorn, Theorem 8.28), which is weaker.
 
 The two alternatives are genuinely needed. In particular, an arbitrary discrete ring need not be
 noetherian, but it has its prime subring as a noetherian ring of definition and is therefore of
