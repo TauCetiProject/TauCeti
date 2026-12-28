@@ -144,6 +144,20 @@ theorem mem_lagrangeSubmoduleW1p0_iff {u : W1p0 volume Ω p} :
       (u : W1p volume Ω p) ∈ M.lagrangeSubmoduleW1p k Ω p :=
   Iff.rfl
 
+/-- An inclusion of Lagrange spaces, possibly of different meshes and degrees, gives an inclusion of
+the spaces of Sobolev functions that they represent. -/
+theorem lagrangeSubmoduleW1p_le_of_lagrangeSpace_le {M' : SimplicialMesh d} {l : ℕ}
+    (h : M.lagrangeSpace k ≤ M'.lagrangeSpace l) :
+    M.lagrangeSubmoduleW1p k Ω p ≤ M'.lagrangeSubmoduleW1p l Ω p :=
+  fun _ ⟨v, hv, huv⟩ ↦ ⟨v, h hv, huv⟩
+
+/-- An inclusion of Lagrange spaces, possibly of different meshes and degrees, gives an inclusion of
+the zero-boundary finite element spaces. -/
+theorem lagrangeSubmoduleW1p0_le_of_lagrangeSpace_le {M' : SimplicialMesh d} {l : ℕ}
+    (h : M.lagrangeSpace k ≤ M'.lagrangeSpace l) :
+    M.lagrangeSubmoduleW1p0 k Ω p ≤ M'.lagrangeSubmoduleW1p0 l Ω p :=
+  Submodule.comap_mono (M.lagrangeSubmoduleW1p_le_of_lagrangeSpace_le h)
+
 /-- The Lagrange finite element functions in `W^{1,p}(Ω)` form a finite-dimensional space, for
 every open set `Ω`. -/
 instance finiteDimensional_lagrangeSubmoduleW1p :
