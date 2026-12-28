@@ -198,8 +198,8 @@ theorem forall_inv_mulVec_mem_iff_of_eq_mul {S : Subalgebra R A}
     (h : (g : Matrix ι ι A) = B * k) {v : ι → A} :
     (∀ i, ((↑g⁻¹ : Matrix ι ι A) *ᵥ v) i ∈ S) ↔ ∀ i, (B⁻¹ *ᵥ v) i ∈ S := by
   obtain rfl : B = ((g * k⁻¹ : Matrix.GeneralLinearGroup ι A) : Matrix ι ι A) := by
-    rw [Units.val_mul, h, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-      Matrix.mul_one]
+    rw [Units.val_mul]
+    exact (Units.eq_mul_inv_iff_mul_eq k).2 h.symm
   rw [← Matrix.coe_units_inv, _root_.mul_inv_rev, inv_inv, Units.val_mul, ← Matrix.mulVec_mulVec]
   exact (forall_mulVec_mem_iff hk).symm
 

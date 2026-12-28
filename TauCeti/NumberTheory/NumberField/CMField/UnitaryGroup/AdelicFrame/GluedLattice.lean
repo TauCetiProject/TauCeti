@@ -127,33 +127,26 @@ theorem SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_
         ∀ b : Fin m, w b ∈ integralAdeles (𝓞 E) E := by
   let y : (X ⊕ Unit) ⊕ Fin m → 𝔸ᶠ[E] :=
     Sum.elim (Sum.elim (fun i ↦ x (.inl i)) fun _ ↦ star (π : 𝔸ᶠ[E]) * x (.inr ())) w
-  have h_cancel : star (↑π⁻¹ : 𝔸ᶠ[E]) * star (π : 𝔸ᶠ[E]) = 1 := by
-    rw [← star_mul, Units.mul_inv, star_one]
+  have h_cancel : star (↑π⁻¹ : 𝔸ᶠ[E]) * (star (π : 𝔸ᶠ[E]) * x (.inr ())) = x (.inr ()) := by
+    simpa [Units.coe_star_inv, Units.coe_star] using (star π).inv_mul_cancel_left (x (.inr ()))
   have h_basis : gradedGluedBasis X m u a π *ᵥ y = vec ∘ Y.indexEquiv.symm := by
     funext i
     rcases i with (i | ⟨⟩) | b
     · simp [y, h_definite]
     · rw [gradedGluedBasis_mulVec_inl_inr_of_odd hm]
-      simp [y, h_definite, ← mul_assoc, h_cancel]
+      simp [y, h_definite, h_cancel]
     · rw [gradedGluedBasis_mulVec_inr_of_odd hm]
       by_cases hb : 2 * b.val + 1 = m
       · have h_glue : (u : 𝔸ᶠ[E]) * (↑π⁻¹ * star (↑π⁻¹ : 𝔸ᶠ[E])) *
             (star (π : 𝔸ᶠ[E]) * x (.inr ())) = (u : 𝔸ᶠ[E]) * (↑π⁻¹ * x (.inr ())) := by
-          rw [mul_assoc, mul_assoc, ← mul_assoc (star (↑π⁻¹ : 𝔸ᶠ[E])), h_cancel, one_mul,
-            ← mul_assoc]
+          rw [mul_assoc, mul_assoc, h_cancel]
         simp only [y, h_string, hb, ↓reduceIte, Sum.elim_inr, Sum.elim_inl, Function.comp_apply,
           h_glue, mul_add]
         exact add_comm _ _
       · simp [y, h_string, hb]
   rw [hV.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff, ← h_basis,
     nonsing_inv_mulVec_mulVec ((isUnit_iff_isUnit_det _).1 (isUnit_gradedGluedBasis u a π))]
-  constructor
-  · intro hy
-    exact ⟨fun i ↦ hy (.inl (.inl i)), hy (.inl (.inr ())), fun b ↦ hy (.inr b)⟩
-  · rintro ⟨hx, hlast, hw⟩ ((i | ⟨⟩) | b)
-    · exact hx i
-    · exact hlast
-    · exact hw b
+  simp [y, Sum.forall, and_assoc]
 
 /-- **Integrality of the definite rows for an even glued lattice.** If `V` spans the glued
 lattice for `u`, `a`, `π` along a grading `Y` with even string length `m`, then the rows of the
