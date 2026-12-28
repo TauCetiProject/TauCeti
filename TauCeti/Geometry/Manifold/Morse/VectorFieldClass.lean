@@ -38,7 +38,10 @@ are given, and the dependence of the class on them is not studied.
 
 ## Main results
 
-* `TauCeti.CancellingBalls.exists_continuous_ne_zero`: such vector fields exist.
+* `TauCeti.CancellingBalls.exists_continuous_ne_zero_of_zeroSign_eq`: a vector field with
+  nondegenerate zeros at the critical points, of index given by the parity of the Morse index, can
+  be made nowhere zero inside the balls.
+* `TauCeti.CancellingBalls.exists_continuous_ne_zero`: such modifications of the gradient exist.
 * `TauCeti.CancellingBalls.vectorFieldClass_eq_mk`: they all have the same class.
 
 ## References
@@ -91,6 +94,37 @@ def support : Set M := ⋃ i, B.toFun i '' ball 0 1
 
 theorem support_def : B.support = ⋃ i, B.toFun i '' ball 0 1 := (rfl)
 
+/-- **Cancelling the zeros of a vector field inside cancelling balls.** Let `V` be a continuous
+vector field on a manifold of dimension `d ≥ 3` whose zeros are the critical points of `f`, paired
+by finitely many cancelling balls. Let these zeros be nondegenerate, of index `(-1) ^ k` at the
+critical points of Morse index `k`, up to a common factor `c`. Then some continuous nowhere
+vanishing vector field agrees with `V` outside the open balls. -/
+theorem exists_continuous_ne_zero_of_zeroSign_eq [I.Boundaryless] [T2Space M]
+    [IsManifold I 1 M] [Finite ι] (hd : 3 ≤ d) {V : ∀ x : M, TangentSpace I x}
+    (hV : Continuous fun x ↦ (V x : TangentBundle I M))
+    (hzero : ∀ x, V x = 0 ↔ x ∈ criticalPoints I f) (hdet : ∀ x, V x = 0 → zeroDet I V x ≠ 0)
+    {c : ℤ} (hsign : ∀ x, V x = 0 → zeroSign I V x = c * (-1) ^ manifoldMorseIndex I f x) :
+    ∃ W : ∀ x : M, TangentSpace I x, Continuous (fun x ↦ (W x : TangentBundle I M)) ∧
+      (∀ x, W x ≠ 0) ∧ ∀ x ∉ B.support, W x = V x := by
+  refine exists_continuous_ne_zero_of_finsum_zeroSign_eq_zero hd B.isLocalDiffeomorph_toFun
+    B.injective_toFun B.pairwise_disjoint hV hdet
+    (fun x hx ↦ B.criticalPoints_subset ((hzero x).1 hx)) fun i ↦ ?_
+  obtain ⟨x, y, hxy, hodd⟩ := B.exists_inter_criticalPoints i
+  have hset : B.toFun i '' ball 0 1 ∩ {x | V x = 0} = {x, y} := by
+    rw [← hxy]
+    ext z
+    simp only [mem_inter_iff, mem_ofPred_eq, hzero]
+  have hmem {z : M} (hz : z ∈ ({x, y} : Set M)) : V z = 0 :=
+    (hzero z).2 (hxy ▸ hz : z ∈ _ ∩ criticalPoints I f).2
+  -- The two critical points are distinct, and the field has opposite indices at them.
+  have hne : x ≠ y := by
+    rintro rfl
+    exact Nat.not_odd_iff_even.2 (Even.add_self _) hodd
+  rw [hset, finsum_mem_pair hne, hsign x (hmem (by simp)), hsign y (hmem (by simp)), ← mul_add]
+  rcases Nat.even_or_odd (manifoldMorseIndex I f x) with h | h
+  · rw [h.neg_one_pow, ((Nat.odd_add'.1 hodd).2 h).neg_one_pow, add_neg_cancel, mul_zero]
+  · rw [h.neg_one_pow, ((Nat.odd_add.1 hodd).1 h).neg_one_pow, neg_add_cancel, mul_zero]
+
 variable [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space M] [IsManifold I 2 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [Finite ι]
@@ -103,29 +137,11 @@ theorem exists_continuous_ne_zero (hd : 3 ≤ d) (hf : IsMorse I f) :
     ∃ W : ∀ x : M, TangentSpace I x, Continuous (fun x ↦ (W x : TangentBundle I M)) ∧
       (∀ x, W x ≠ 0) ∧ ∀ x ∉ B.support, W x = Manifold.mgradient I f x := by
   have : IsManifold I 1 M := .of_le (n := 2) (by norm_num)
-  have hzero (x : M) : Manifold.mgradient I f x = 0 ↔ x ∈ criticalPoints I f := by
-    rw [mem_criticalPoints, Manifold.mgradient_eq_zero_iff]
-  refine exists_continuous_ne_zero_of_finsum_zeroSign_eq_zero hd B.isLocalDiffeomorph_toFun
-    B.injective_toFun B.pairwise_disjoint
+  exact B.exists_continuous_ne_zero_of_zeroSign_eq hd
     (Manifold.mdifferentiable_mgradient (hf.contMDiff.of_le (by norm_num))).continuous
-    (fun x ↦ hf.zeroDet_mgradient_ne_zero) (fun x hx ↦ B.criticalPoints_subset ((hzero x).1 hx))
-    fun i ↦ ?_
-  obtain ⟨x, y, hxy, hodd⟩ := B.exists_inter_criticalPoints i
-  have hset : B.toFun i '' ball 0 1 ∩ {x | Manifold.mgradient I f x = 0} = {x, y} := by
-    rw [← hxy]
-    ext z
-    simp only [mem_inter_iff, mem_ofPred_eq, hzero]
-  have hmem {z : M} (hz : z ∈ ({x, y} : Set M)) : Manifold.mgradient I f z = 0 :=
-    (hzero z).2 (hxy ▸ hz : z ∈ _ ∩ criticalPoints I f).2
-  -- The two critical points are distinct, and the gradient has opposite indices at them.
-  have hne : x ≠ y := by
-    rintro rfl
-    exact Nat.not_odd_iff_even.2 (Even.add_self _) hodd
-  rw [hset, finsum_mem_pair hne, hf.zeroSign_mgradient (hmem (by simp)),
-    hf.zeroSign_mgradient (hmem (by simp))]
-  rcases Nat.even_or_odd (manifoldMorseIndex I f x) with h | h
-  · rw [h.neg_one_pow, ((Nat.odd_add'.1 hodd).2 h).neg_one_pow, add_neg_cancel]
-  · rw [h.neg_one_pow, ((Nat.odd_add.1 hodd).1 h).neg_one_pow, neg_add_cancel]
+    (fun x ↦ by rw [mem_criticalPoints, Manifold.mgradient_eq_zero_iff])
+    (fun x ↦ hf.zeroDet_mgradient_ne_zero) (c := 1)
+    fun x hx ↦ by rw [hf.zeroSign_mgradient hx, one_mul]
 
 /-- **The class of a Morse gradient modified inside cancelling balls.** For a Morse function on a
 Riemannian three-manifold whose critical points are paired by finitely many cancelling balls, this

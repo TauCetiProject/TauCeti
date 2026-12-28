@@ -45,7 +45,8 @@ its factors, and the path traced by a fixed point is constant (`Flow.connectingP
 The range of the path is the orbit of `y` together with `p` and `q`
 (`Flow.range_connectingPath`), so in a Hausdorff space this set is closed
 (`Flow.isClosed_insert_insert_orbit`): the closure of a connecting orbit adds at most its two
-limits.
+limits. In a Hausdorff space such closed connecting orbits are disjoint as soon as their pairs of
+limits are (`Flow.disjoint_insert_insert_orbit`).
 -/
 
 public section
@@ -250,6 +251,25 @@ of `y` adds at most `p` and `q`. -/
 theorem isClosed_insert_insert_orbit [T2Space α] (hp : y ∈ unstableSet φ p)
     (hq : y ∈ stableSet φ q) : IsClosed (insert p (insert q (orbit φ y))) :=
   range_connectingPath hp hq ▸ (isCompact_range (connectingPath hp hq).continuous).isClosed
+
+/-- **Closed connecting orbits with different limits are disjoint.** If the trajectory of `y` runs
+from `p` to `q` and the trajectory of `y'` from `p'` to `q'`, and `{p, q}` and `{p', q'}` are
+disjoint, then the two orbits completed by their limits are disjoint: every point of the first has
+forward limit `p` or `q`, and every point of the second has forward limit `p'` or `q'`. -/
+theorem disjoint_insert_insert_orbit [T2Space α] {p' q' y' : α} (hp : y ∈ unstableSet φ p)
+    (hq : y ∈ stableSet φ q) (hp' : y' ∈ unstableSet φ p') (hq' : y' ∈ stableSet φ q')
+    (h : Disjoint ({p, q} : Set α) {p', q'}) :
+    Disjoint (insert p (insert q (orbit φ y))) (insert p' (insert q' (orbit φ y'))) := by
+  have key {a b z x : α} (ha : z ∈ unstableSet φ a) (hb : z ∈ stableSet φ b)
+      (hx : x ∈ insert a (insert b (orbit φ z))) : ∃ c ∈ ({a, b} : Set α), x ∈ stableSet φ c := by
+    rcases hx with rfl | rfl | ⟨t, rfl⟩
+    · exact ⟨x, mem_insert _ _, self_mem_stableSet_iff.2 (fixed_of_mem_unstableSet ha)⟩
+    · exact ⟨x, mem_insert_of_mem _ rfl, self_mem_stableSet_iff.2 (fixed_of_mem_stableSet hb)⟩
+    · exact ⟨b, mem_insert_of_mem _ rfl, (apply_mem_stableSet_iff φ t).2 hb⟩
+  refine disjoint_left.2 fun x hx hx' ↦ ?_
+  obtain ⟨c, hc, hxc⟩ := key hp hq hx
+  obtain ⟨c', hc', hxc'⟩ := key hp' hq' hx'
+  exact disjoint_left.1 h hc (eq_of_mem_stableSet_of_mem_stableSet hxc hxc' ▸ hc')
 
 end ConnectingPath
 
