@@ -159,8 +159,7 @@ theorem exists_ghostMap_eq_pow_smul (y : Fin n → R) :
       · have hm : m = ⟨j, hjn⟩ := Fin.ext hmj
         simp [y', a, hm]
     refine ⟨x + WittVector.truncate n z, funext fun m ↦ ?_⟩
-    rw [map_add, Pi.add_apply, hx, hz, Pi.smul_apply, Pi.smul_apply, nsmul_eq_mul, nsmul_eq_mul,
-      Nat.cast_pow, ← mul_add]
-    simp [y']
+    rw [map_add, Pi.add_apply, hx, hz]
+    simp [y', nsmul_eq_mul, mul_sub, mul_ite]
 
 end TruncatedWittVector

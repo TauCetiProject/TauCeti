@@ -108,9 +108,7 @@ theorem isCoherentRing_truncatedWittVector (hp : (p : R) ∈ R⁰) (hb : HasBoun
   have hc (s : Fin r → R) : (p : TruncatedWittVector p r R) ^ (r - 1) • s ∈
       Set.range (algebraMap (TruncatedWittVector p r R) (Fin r → R)) := by
     obtain ⟨x, hx⟩ := TruncatedWittVector.exists_ghostMap_eq_pow_smul (p := p) s
-    refine ⟨x, ?_⟩
-    rw [Algebra.smul_def, map_pow, map_natCast, ← Nat.cast_pow, ← nsmul_eq_mul]
-    exact hx
+    exact ⟨x, by simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra, nsmul_eq_mul] using hx⟩
   have hpS : algebraMap (TruncatedWittVector p r R) (Fin r → R) p = algebraMap R (Fin r → R) p := by
     rw [map_natCast, map_natCast]
   -- `p` is a nonzerodivisor with bounded power torsion in `W_r(R)`, as it is in `R ^ r`.
