@@ -53,6 +53,9 @@ object of `TLDiagCat` to that of its image along the identity
   the identity.
 * `TauCeti.TLCat.linearize_sendsSelfDuality`: linearization sends each self-duality of
   `TLDiagCat` to the corresponding one of `TLCat R δ`.
+* `TauCeti.TLCat.liftDiag_sendsSelfDuality`: the `R`-linear extension of a monoidal functor out of
+  `TLDiagCat` sends the self-duality of `of n` to the same self-duality as the functor sends that
+  of `TLDiagCat.of n`.
 
 ## References
 
@@ -238,6 +241,38 @@ theorem linearize_sendsSelfDuality (X : TLDiagCat) :
     -- passes through `(linearize R δ).obj (𝟙_ TLDiagCat)`, while the identity is that of
     -- `𝟙_ (TLCat R δ)`. These agree only after unfolding `linearize` on objects.
     exact Category.comp_id _
+
+/-- **Linear extension preserves sending self-dualities**: the `R`-linear extension
+`liftDiag F hF` of a monoidal functor `F` out of `TLDiagCat` sends the self-duality of `of n` to
+the self-duality of `W`, if `F` sends the self-duality of `TLDiagCat.of n` to it. -/
+theorem liftDiag_sendsSelfDuality {D : Type*} [Category D] [Preadditive D]
+    [CategoryTheory.Linear R D] [MonoidalCategory D] [MonoidalPreadditive D] [MonoidalLinear R D]
+    (F : TLDiagCat ⥤ D) [F.Monoidal]
+    (hF : ∀ {n m : ℕ} (x : PlanarMatching (n + m)) (c : ℕ),
+      F.map (TLDiagCat.Hom.mk ⟨x, c + 1⟩ : .of n ⟶ .of m) =
+        δ • F.map (TLDiagCat.Hom.mk ⟨x, c⟩ : .of n ⟶ .of m))
+    {n : ℕ} {W : D} [ExactPairing W W] {e : F.obj (TLDiagCat.of n) ≅ W}
+    (he : SendsSelfDuality F W e) :
+    SendsSelfDuality (g := (of n : TLCat R δ)) (liftDiag F hF) W e where
+  coevaluation := by
+    -- The coevaluation of `of n` is by definition the image of that of `TLDiagCat.of n` under
+    -- linearization.
+    have h : (liftDiag F hF).map (η_ (of n : TLCat R δ) (of n)) =
+        F.map (η_ (TLDiagCat.of n) (TLDiagCat.of n)) :=
+      liftDiag_map_linearize_map F hF _
+    rw [liftDiag_ε, liftDiag_μ, h]
+    -- The objects `(liftDiag F hF).obj (of n)` and `(liftDiag F hF).obj (of n ⊗ of n)` are by
+    -- definition `F.obj (TLDiagCat.of n)` and `F.obj (TLDiagCat.of n ⊗ TLDiagCat.of n)`, so the
+    -- goal is the corresponding field of `he` up to unfolding `liftDiag` on objects.
+    exact he.coevaluation
+  evaluation := by
+    -- The evaluation of `of n` is likewise the image of that of `TLDiagCat.of n`.
+    have h : (liftDiag F hF).map (ε_ (of n : TLCat R δ) (of n)) =
+        F.map (ε_ (TLDiagCat.of n) (TLDiagCat.of n)) :=
+      liftDiag_map_linearize_map F hF _
+    rw [liftDiag_μ, h]
+    -- As for the coevaluation, the goal is `he.evaluation` up to unfolding `liftDiag` on objects.
+    exact he.evaluation
 
 end TLCat
 

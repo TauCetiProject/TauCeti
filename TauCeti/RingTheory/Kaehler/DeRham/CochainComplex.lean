@@ -53,9 +53,8 @@ ring `k`. These are the restriction maps for local lifts of base derivations. -/
 noncomputable def cochainComplexRestrictScalarsMap (f : S →ₐ[R] B) :
     cochainComplexRestrictScalars k R S ⟶ cochainComplexRestrictScalars k R B :=
   gradedCochainComplexHom ((map f).toGradedAlgHom.toAlgHom.toLinearMap.restrictScalars k)
-    (LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by
-      rw [add_zero]
-      exact (map f).map_mem hx)
+    (by simpa only [LinearMap.isHomogeneous_def, Submodule.restrictScalars_mem] using
+      (map f).toGradedAlgHom.isHomogeneous_toLinearMap.restrictScalars k)
     fun _ x ↦ (map f).map_d x
 
 /-- Evaluation of pullback on homogeneous forms. -/
@@ -79,7 +78,7 @@ theorem cochainComplexRestrictScalarsMap_symm_apply (f : S →ₐ[R] B) (p : ℤ
   simp
 
 /-- The pullback is determined by its values on homogeneous forms. -/
-theorem cochainComplexRestrictScalarsMap_def (f : S →ₐ[R] B)
+theorem cochainComplexRestrictScalarsMap_eq_iff (f : S →ₐ[R] B)
     (g : cochainComplexRestrictScalars k R S ⟶ cochainComplexRestrictScalars k R B) :
     cochainComplexRestrictScalarsMap k f = g ↔ ∀ p x,
       (gradedCochainComplexXEquiv p ((g.f p).hom x) : ExteriorAlgebra B Ω[B⁄R]) =
@@ -95,7 +94,7 @@ theorem cochainComplexRestrictScalarsMap_def (f : S →ₐ[R] B)
 @[simp]
 theorem cochainComplexRestrictScalarsMap_id :
     cochainComplexRestrictScalarsMap k (AlgHom.id R S) = 𝟙 _ := by
-  rw [cochainComplexRestrictScalarsMap_def]
+  rw [cochainComplexRestrictScalarsMap_eq_iff]
   intro p x
   simp
 
@@ -104,7 +103,7 @@ theorem cochainComplexRestrictScalarsMap_id :
 theorem cochainComplexRestrictScalarsMap_comp (g : B →ₐ[R] C) (f : S →ₐ[R] B) :
     cochainComplexRestrictScalarsMap k (g.comp f) =
       cochainComplexRestrictScalarsMap k f ≫ cochainComplexRestrictScalarsMap k g := by
-  rw [cochainComplexRestrictScalarsMap_def]
+  rw [cochainComplexRestrictScalarsMap_eq_iff]
   intro p x
   simp
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Dawson
+public import TauCeti.Analysis.SpecialFunctions.Dawson.Basic
 
 /-!
 # The complex error functions
