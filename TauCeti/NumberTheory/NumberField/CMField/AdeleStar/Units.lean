@@ -31,6 +31,8 @@ pairs `{w, conj w}`, and on a set `T ⊇ S` holding one place of each pair, `a =
   unitary element of `Ô`.
 * `TauCeti.exists_unitary_mul_unit`: `b = u a` with `u` unitary and `a` a unit of `Ô` that is `1`
   on `S`.
+* `TauCeti.star_apply_eq_neg_inv_of_star_mul_self_eq_neg_one`: a finite adele `a` with
+  `conj a * a = -1` has `conj a = -a⁻¹` at every finite place.
 
 ## References
 
@@ -153,5 +155,13 @@ theorem natCast_adicCompletionIntegers_ne_zero_of_eq_mul_star {N : ℕ} {π : �
     have h := congrArg (proj E v) hN
     simpa [proj_apply, Units.coe_star] using h
   exact coe_units_apply_ne_zero (π * star π) v (hNv.symm.trans h0')
+
+/-- If `star a * a = -1` in `𝔸ᶠ[E]`, then `star a v = -(a v)⁻¹` at every finite place `v`. -/
+theorem star_apply_eq_neg_inv_of_star_mul_self_eq_neg_one {a : 𝔸ᶠ[E]} (ha : star a * a = -1)
+    (v : HeightOneSpectrum (𝓞 E)) : star a v = -(a v)⁻¹ := by
+  have hv : -star a v * a v = 1 := by
+    rw [neg_mul, ← FiniteAdeleRing.mul_apply, ha, FiniteAdeleRing.neg_apply,
+      FiniteAdeleRing.one_apply, neg_neg]
+  rw [← eq_inv_of_mul_eq_one_left hv, neg_neg]
 
 end TauCeti

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 public import TauCeti.RingTheory.Valuation.Pair
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
@@ -54,6 +55,8 @@ and a unit of `∏_{v ∈ S} 𝒪_v`, extended by `1` off `S`, is an everywhere-
   reduction is locally constant.
 * `IsDedekindDomain.FiniteAdeleRing.isOpen_setOf_isUnit_piIntegers`: for finite `S`, the units of
   `∏_{v ∈ S} 𝒪_v` form an open subset.
+* `IsDedekindDomain.FiniteAdeleRing.exists_mem_piIntegralAdeles_extendByZero`: integral vectors
+  given at the places of `S` extend by zero to a vector of integral finite adeles.
 * `IsDedekindDomain.FiniteAdeleRing.extendByOneUnits_map_mem_integralUnits`: a unit of
   `∏_{v ∈ S} 𝒪_v`, extended by `1` off `S`, is an everywhere-integral finite idele.
 
@@ -207,6 +210,22 @@ theorem coe_piIntegersExtendByZero (hS : S.Finite) (y : piIntegers K S) :
   · rw [integralProj_piIntegersExtendByZero_of_mem y hv, extendByZeroAt_apply_of_mem hS _ hv,
       coe_piIntegersEval_apply]
   · rw [integralProj_piIntegersExtendByZero_of_notMem y hv, extendByZeroAt_apply_of_notMem hS _ hv,
+      ZeroMemClass.coe_zero]
+
+/-- Integral vectors `y v ∈ 𝒪_vⁿ` at the places `v` of any set `S` extend by zero to an integral
+vector of finite adeles. -/
+theorem exists_mem_piIntegralAdeles_extendByZero {n : Type*} (S : Set (HeightOneSpectrum R))
+    (y : (v : S) → n → v.val.adicCompletionIntegers K) :
+    ∃ z ∈ piIntegralAdeles R K n,
+      (∀ (v : S) (i : n), z i v.val = (y v i : v.val.adicCompletion K)) ∧
+        ∀ v ∉ S, ∀ i, z i v = 0 := by
+  let x (i : n) : piIntegers K S := ⟨fun v ↦ y v i, mem_piIntegers.2 fun v ↦ (y v i).property⟩
+  refine ⟨fun i ↦ piIntegersExtendByZero K S (x i),
+    mem_piIntegralAdeles.2 fun i ↦ (piIntegersExtendByZero K S (x i)).property,
+    fun v i ↦ ?_, fun v hv i ↦ ?_⟩
+  · rw [← coe_integralProj_apply, integralProj_piIntegersExtendByZero_of_mem _ v.property,
+      coe_piIntegersEval_apply]
+  · rw [← coe_integralProj_apply, integralProj_piIntegersExtendByZero_of_notMem _ hv,
       ZeroMemClass.coe_zero]
 
 /-- For a finite set `S` of places, the finite idele with components a unit `t` of
