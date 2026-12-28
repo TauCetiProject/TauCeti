@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
-public import TauCeti.Analysis.InnerProductSpace.SkewPartBasis
+public import TauCeti.Analysis.InnerProductSpace.SkewPart
+public import TauCeti.Analysis.Normed.Ring.Units
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.LieGroup
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Tangent.Continuous
 
@@ -59,7 +60,8 @@ If two isometries `g` and `h` near the identity give the same data, then `g p = 
 `Y`, and equality of the skew-adjoint parts of `L g` and `L h` says that the skew-adjoint part of
 `Y` equals that of `-X Y` (`Module.Basis.inner_sub_inner_eq_of_forall_lt` recovers the whole
 skew-adjoint part from its upper triangular entries). Hence `‖Y‖` is bounded by a multiple of
-`(‖X‖ + ‖Y‖) * ‖Y‖`, which forces `Y = 0` when `X` and `Y` are small. So `g` and `h` agree on a
+`(‖X‖ + ‖Y‖) * ‖Y‖`, which forces `Y = 0` when `X` and `Y` are small
+(`ContinuousLinearMap.eq_one_of_inner_sub_inner_eq`). So `g` and `h` agree on a
 frame at `p`, and an isometry is determined by its values on one frame in each component
 (`IsometryEquiv.exists_orthonormalBasis_isClosedEmbedding_tangentMap`).
 
@@ -78,79 +80,6 @@ noncomputable section
 
 open Bundle Filter Function Manifold Module Set Topology
 open scoped ContDiff Manifold InnerProductSpace
-
-/-- If `T` and `T ∘ A` are both within `1 / 4` of the identity, then `A` is within `2 / 3` of the
-identity. -/
-private theorem norm_sub_one_le_of_norm_comp_sub_one_le {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] {T A : V →L[ℝ] V} (hT : ‖T - 1‖ ≤ 1 / 4) (hTA : ‖T ∘L A - 1‖ ≤ 1 / 4) :
-    ‖A - 1‖ ≤ 2 / 3 := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (by norm_num) fun w ↦ ?_
-  -- `T (A - 1) = (T ∘ A - 1) - (T - 1)` is small, and `T` is close to the identity.
-  have h1 : T ((A - 1) w) = (T ∘L A - 1) w - (T - 1) w := by simp
-  have h2 : ‖T ((A - 1) w)‖ ≤ 1 / 4 * ‖w‖ + 1 / 4 * ‖w‖ := by
-    rw [h1]
-    exact (norm_sub_le _ _).trans (add_le_add ((T ∘L A - 1).le_of_opNorm_le hTA w)
-      ((T - 1).le_of_opNorm_le hT w))
-  have h3 : ‖(T - 1) ((A - 1) w)‖ ≤ 1 / 4 * ‖(A - 1) w‖ := (T - 1).le_of_opNorm_le hT _
-  have h4 : ‖(A - 1) w‖ ≤ ‖T ((A - 1) w)‖ + ‖(T - 1) ((A - 1) w)‖ := by
-    simpa using norm_sub_le (T ((A - 1) w)) ((T - 1) ((A - 1) w))
-  linarith
-
-/-- An orthogonal map `A` such that `T` and `T ∘ A` are both within `1 / 4` of the identity and
-have the same skew-adjoint part is the identity. -/
-private theorem eq_one_of_inner_sub_inner_eq {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] {T A : V →L[ℝ] V} (hA : ∀ u w, ⟪A u, A w⟫_ℝ = ⟪u, w⟫_ℝ)
-    (hT : ‖T - 1‖ ≤ 1 / 4) (hTA : ‖T ∘L A - 1‖ ≤ 1 / 4)
-    (hskew : ∀ u w, ⟪u, T (A w)⟫_ℝ - ⟪w, T (A u)⟫_ℝ = ⟪u, T w⟫_ℝ - ⟪w, T u⟫_ℝ) :
-    A = 1 := by
-  have hYle := norm_sub_one_le_of_norm_comp_sub_one_le hT hTA
-  set X := T - 1
-  set Y := A - 1 with hY
-  have hTv (v : V) : T v = v + X v := by simp [X]
-  have hAv (v : V) : A v = v + Y v := by simp [Y]
-  -- The two hypotheses combine to `2 ⟪u, Y w⟫ = ⟪w, X (Y u)⟫ - ⟪u, X (Y w)⟫ - ⟪Y u, Y w⟫`.
-  have key (u w : V) :
-      2 * ⟪u, Y w⟫_ℝ = ⟪w, X (Y u)⟫_ℝ - ⟪u, X (Y w)⟫_ℝ - ⟪Y u, Y w⟫_ℝ := by
-    have h1 := hskew u w
-    have h2 := hA u w
-    have hTA (v : V) : T (A v) = T v + Y v + X (Y v) := by
-      rw [hAv, map_add, hTv (Y v)]
-      abel
-    rw [hTA, hTA] at h1
-    rw [hAv, hAv] at h2
-    simp only [inner_add_left, inner_add_right] at h1 h2
-    rw [real_inner_comm w (Y u)] at h2
-    linarith
-  -- Hence `‖Y‖ ≤ ‖Y‖ / 4 + ‖Y‖ ^ 2 / 2`, which forces `Y = 0` as `‖Y‖ ≤ 2 / 3`.
-  set y := ‖Y‖
-  have hXY (v : V) : ‖X (Y v)‖ ≤ 1 / 4 * (y * ‖v‖) :=
-    (X.le_of_opNorm_le hT (Y v)).trans
-      (mul_le_mul_of_nonneg_left (Y.le_opNorm v) (by norm_num))
-  have hbound : y ≤ y / 4 + y ^ 2 / 2 := by
-    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
-    have hk := key (Y w) w
-    rw [real_inner_self_eq_norm_sq] at hk
-    have e1 : ⟪w, X (Y (Y w))⟫_ℝ ≤ ‖w‖ * (1 / 4 * (y * ‖Y w‖)) :=
-      (real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left (hXY (Y w)) (norm_nonneg w))
-    have e2 : -⟪Y w, X (Y w)⟫_ℝ ≤ ‖Y w‖ * (1 / 4 * (y * ‖w‖)) := by
-      rw [← inner_neg_right]
-      refine (real_inner_le_norm _ _).trans ?_
-      rw [norm_neg]
-      exact mul_le_mul_of_nonneg_left (hXY w) (norm_nonneg _)
-    have e3 : -⟪Y (Y w), Y w⟫_ℝ ≤ (y * ‖Y w‖) * (y * ‖w‖) := by
-      rw [← inner_neg_right]
-      refine (real_inner_le_norm _ _).trans ?_
-      rw [norm_neg]
-      exact mul_le_mul (Y.le_opNorm _) (Y.le_opNorm _) (norm_nonneg _)
-        (mul_nonneg (norm_nonneg _) (norm_nonneg _))
-    have hsq : 2 * ‖Y w‖ ^ 2 ≤ (y / 2 + y ^ 2) * ‖w‖ * ‖Y w‖ := by nlinarith
-    rcases (norm_nonneg (Y w)).eq_or_lt with h | h
-    · rw [← h]
-      positivity
-    · nlinarith [hsq]
-  have hy0 : y = 0 := by nlinarith [norm_nonneg Y]
-  have : Y = 0 := norm_eq_zero.1 hy0
-  rwa [hY, sub_eq_zero] at this
 
 namespace IsometryEquiv
 
@@ -171,6 +100,17 @@ private def tangentCoord (p : M) (g : M ≃ᵢ M) : TangentSpace I p →L[ℝ] T
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] in
+/-- The defining formula of `tangentCoord`, applied to a vector. The composition lemmas for
+continuous linear maps do not rewrite `tangentCoord`, as the trivialization takes values in `E` and
+`tangentCoord` in `T_p M`, which is `E` by definition. -/
+private theorem tangentCoord_apply (p : M) (g : M ≃ᵢ M) (v : TangentSpace I p) :
+    tangentCoord I p g v =
+      (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ (g p) (mfderiv I I g p v) :=
+  rfl
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M] in
 private theorem tangentCoord_apply_of_mem (p : M) {g : M ≃ᵢ M}
     (hg : g p ∈ (chartAt H p).source) (v : TangentSpace I p) :
     tangentCoord I p g v = ((trivializationAt E (TangentSpace I) p) (tangentMap I I g ⟨p, v⟩)).2 :=
@@ -181,9 +121,13 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [RiemannianBundle (fun x : M ↦
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] in
 private theorem tangentCoord_one (p : M) : tangentCoord I p 1 = 1 := by
-  simp only [tangentCoord, coe_one, mfderiv_id, id_eq]
-  rw [TangentBundle.continuousLinearMapAt_trivializationAt (mem_chart_source H p),
+  ext v
+  rw [tangentCoord_apply, coe_one, mfderiv_id, id_eq,
+    TangentBundle.continuousLinearMapAt_trivializationAt (mem_chart_source H p),
     mfderiv_extChartAt_self]
+  -- Both sides are now the identity applied to `v`. `ContinuousLinearMap.id_apply` does not rewrite
+  -- the left side, whose outer identity map takes values in `E`; it is `v` as `T_p M` is `E` by
+  -- definition.
   rfl
 
 private theorem continuousOn_tangentCoord_apply (p : M) (v : TangentSpace I p) :
@@ -287,18 +231,20 @@ private theorem tangentMap_eq_of_frameCoord_eq (p : M)
     have h3 : mfderiv I I h p (e.symm (mfderiv I I g p v)) = mfderiv I I g p v := by
       rw [← he']
       exact e.apply_symm_apply _
-    change (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ (h p)
-        (mfderiv I I h p (e.symm (mfderiv I I g p v))) =
-      (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ (g p) (mfderiv I I g p v)
+    have hAv : A v = e.symm (mfderiv I I g p v) := ContinuousLinearMap.comp_apply _ _ v
     -- Rewriting `g p` to `h p` is type-correct as all the tangent spaces are `E`.
-    rw [h3, hq]
+    rw [ContinuousLinearMap.comp_apply, tangentCoord_apply, tangentCoord_apply, hAv, h3, hq]
   have hskew := b.toBasis.inner_sub_inner_eq_of_forall_lt (S := tangentCoord I p g)
     (T := tangentCoord I p h) fun i j hij ↦ by
       simpa only [frameCoord, OrthonormalBasis.coe_toBasis, ContinuousLinearMap.coe_coe] using
         congrFun (congrArg Prod.snd he) ⟨(i, j), hij⟩
-  have hA1 : A = 1 := eq_one_of_inner_sub_inner_eq hA hh.2 (hLA ▸ hg.2) fun u w ↦ by
-    simpa only [ContinuousLinearMap.coe_coe, ← ContinuousLinearMap.comp_apply, hLA] using
-      hskew u w
+  have hAle : ‖A - 1‖ ≤ (1 / 4 + 1 / 4) / (1 - 1 / 4) :=
+    NormedRing.norm_sub_one_le_of_norm_mul_sub_one_le (t := tangentCoord I p h) (by norm_num) hh.2
+      (by rw [ContinuousLinearMap.mul_def, hLA]; exact hg.2)
+  have hA1 : A = 1 := ContinuousLinearMap.eq_one_of_inner_sub_inner_eq (T := tangentCoord I p h) hA
+    (by linarith [hh.2]) fun u w ↦ by
+      simpa only [ContinuousLinearMap.coe_coe, ← ContinuousLinearMap.comp_apply, hLA,
+        real_inner_comm w] using hskew u w
   have hL : tangentCoord I p g v = tangentCoord I p h v := by
     rw [← hLA, hA1, ContinuousLinearMap.one_def, ContinuousLinearMap.comp_id]
   rw [tangentCoord_apply_of_mem p hg.1, tangentCoord_apply_of_mem p hh.1] at hL
@@ -395,9 +341,9 @@ theorem exists_le_lieGroup_of_preconnectedSpace [PreconnectedSpace M] :
       ∃ atlas : ChartedSpace (EuclideanSpace ℝ (Fin d)) (M ≃ᵢ M),
         letI := atlas
         LieGroup 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) ∞ (M ≃ᵢ M) := by
-  obtain ⟨d, hd, hG⟩ := exists_le_card_connectedComponents_mul_lieGroup I (M := M)
-  refine ⟨d, hd.trans ?_, hG⟩
-  simpa using Nat.mul_le_mul_right (finrank ℝ E * (finrank ℝ E + 1) / 2)
-    (Finite.card_le_one_iff_subsingleton.2 inferInstance : Nat.card (ConnectedComponents M) ≤ 1)
+  obtain ⟨d, atlas, hG⟩ := exists_lieGroup I (M := M)
+  let := atlas
+  refine ⟨d, ?_, atlas, hG⟩
+  simpa using finrank_le_of_preconnectedSpace I (M := M) (F := EuclideanSpace ℝ (Fin d))
 
 end IsometryEquiv

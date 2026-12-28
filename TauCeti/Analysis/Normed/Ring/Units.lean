@@ -43,6 +43,8 @@ satisfies `‖(u + D)⁻¹ * u - 1‖ ≤ θ / (1 - θ)`. This follows from the 
 displacement of a left inverse of `1 + E` with `‖E‖ = θ` (which also specializes directly to
 `NormedRing.norm_units_inv_sub_one_le` and `NormedRing.norm_units_inv_sub_one_lt_one` for a unit
 near `1`). If geometric series are summable, the bound `θ < 1` ensures that `u + D` is a unit.
+More generally, if `t` and `t * a` are within `δ < 1` and `ε` of `1`, then
+`‖a - 1‖ ≤ (δ + ε) / (1 - δ)` (`NormedRing.norm_sub_one_le_of_norm_mul_sub_one_le`).
 
 For `‖u - 1‖ < 1 / 2`, right multiplication by the inverse at most doubles the norm
 (`Units.norm_mul_inv_le_two_mul`). If `g` and `h` are both within distance `1 / 2` of one,
@@ -130,6 +132,17 @@ theorem norm_sub_one_le_div_of_mul_one_add_eq_one
     _ ≤ ‖E‖ + ‖X - 1‖ * ‖E‖ := add_le_add (le_of_eq (norm_neg E)) (_root_.norm_mul_le (X - 1) E)
   rw [le_div_iff₀ (sub_pos.mpr hE)]
   linarith only [hle]
+
+/-- If `t` and `t * a` are within `δ < 1` and `ε` of `1`, then `a` is within `(δ + ε) / (1 - δ)` of
+`1`. -/
+theorem norm_sub_one_le_of_norm_mul_sub_one_le {t a : R} {δ ε : ℝ} (hδ : δ < 1)
+    (ht : ‖t - 1‖ ≤ δ) (hta : ‖t * a - 1‖ ≤ ε) : ‖a - 1‖ ≤ (δ + ε) / (1 - δ) := by
+  have e : a - 1 = (t * a - 1) - (t - 1) - (t - 1) * (a - 1) := by noncomm_ring
+  have h : ‖a - 1‖ ≤ ε + δ + δ * ‖a - 1‖ := by
+    conv_lhs => rw [e]
+    exact norm_sub_le_of_le (norm_sub_le_of_le hta ht) (norm_mul_le_of_le ht le_rfl)
+  rw [le_div_iff₀ (sub_pos.mpr hδ)]
+  linarith
 
 /-- If the perturbation of a unit is already known to be a unit, the relative inverse
 displacement is controlled by the norm of the relative perturbation. -/
