@@ -24,6 +24,7 @@ import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Polynomial.Degree.Map
 import TauCeti.LinearAlgebra.Eigenspace.AlgHom
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 
 /-!
 # The nilpotent cone of an affine group

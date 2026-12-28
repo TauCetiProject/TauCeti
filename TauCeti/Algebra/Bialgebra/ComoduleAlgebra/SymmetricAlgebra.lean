@@ -444,7 +444,8 @@ theorem map_symmetricAlgebraHilbertIdeal (f : Hom R H M N) (g : Hom R H N M)
         (SymmetricAlgebra.map R f.toLinearMap) =
       (coinvariants R H (SymmetricAlgebra R N)).symmetricAlgebraHilbertIdeal := by
   refine le_antisymm f.map_symmetricAlgebraHilbertIdeal_le fun q hq ↦ ?_
-  rw [← SymmetricAlgebra.map_leftInverse R (f := g.toLinearMap) (g := f.toLinearMap) hfg q]
+  rw [← (SymmetricAlgebra.leftInverse_map_iff R
+    (f := g.toLinearMap) (g := f.toLinearMap)).mpr hfg q]
   exact Ideal.mem_map_of_mem _ (g.map_symmetricAlgebraHilbertIdeal_le (Ideal.mem_map_of_mem _ hq))
 
 end Comodule.Hom

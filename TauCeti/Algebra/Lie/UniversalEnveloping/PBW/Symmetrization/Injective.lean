@@ -115,7 +115,7 @@ theorem pbwSymmetrizationMap_injective : Function.Injective (pbwSymmetrizationMa
   obtain ⟨π, hπ⟩ := TauCeti.exists_lieHom_surjective_freeLieCover R L
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro a ha
-  obtain ⟨p, rfl⟩ := SymmetricAlgebra.map_surjective R π.toLinearMap hπ a
+  obtain ⟨p, rfl⟩ := (SymmetricAlgebra.map_surjective_iff R π.toLinearMap).mpr hπ a
   have hker : UniversalEnvelopingAlgebra.map R π
       (pbwSymmetrizationMap R (TauCeti.FreeLieCover R L) p) = 0 := by
     rw [map_pbwSymmetrizationMap]; exact ha

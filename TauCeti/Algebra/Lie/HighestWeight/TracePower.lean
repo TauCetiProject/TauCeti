@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Lie.Killing.CartanRestriction
 public import TauCeti.Algebra.Lie.TracePowerPolynomial
 public import TauCeti.Algebra.Lie.Weights.InvariantForm
 import TauCeti.Algebra.Lie.HighestWeight.Weight.Density
+import TauCeti.LinearAlgebra.Dual.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Reynolds
 

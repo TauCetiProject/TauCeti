@@ -1118,8 +1118,8 @@ lemma coefficientMap_irrelevant :
       (HomogeneousIdeal.irrelevant_le_map_of_surjective _
         scalarTensorGradedAlgHom_rightInverse.surjective))
     (HomogeneousIdeal.irrelevant_le_map_of_surjective _ ?_)
-  convert _root_.SymmetricAlgebra.map_surjective S
-      (TensorProduct.piScalarRight R S S (Fin 2)).toLinearMap
+  convert (_root_.SymmetricAlgebra.map_surjective_iff S
+      (TensorProduct.piScalarRight R S S (Fin 2)).toLinearMap).mpr
       (TensorProduct.piScalarRight R S S (Fin 2)).surjective using 1
   ext x
   exact _root_.SymmetricAlgebra.gradedMap_apply S _ x

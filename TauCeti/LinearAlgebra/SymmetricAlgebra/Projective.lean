@@ -35,6 +35,6 @@ instance instModuleProjective {R M : Type*} [CommSemiring R] [AddCommMonoid M] [
   refine Module.Projective.of_split (SymmetricAlgebra.map R s).toLinearMap
     (SymmetricAlgebra.map R (Finsupp.linearCombination R id)).toLinearMap ?_
   ext x
-  exact SymmetricAlgebra.map_leftInverse R hs x
+  exact (SymmetricAlgebra.leftInverse_map_iff R).mpr hs x
 
 end TauCeti.SymmetricAlgebra

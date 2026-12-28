@@ -54,7 +54,7 @@ theorem mapAssociatedGraded_injective (f : L →ₗ⁅K⁆ M) (hf : Function.Inj
   simp only [AlgHom.comp_apply] at hnat
   rw [hnat a, hnat b] at hxy
   exact congrArg (pbwAssociatedGradedMap K L)
-    (SymmetricAlgebra.map_injective f.toLinearMap hf
+    ((SymmetricAlgebra.map_injective_iff f.toLinearMap).mpr hf
       (pbwAssociatedGradedMap_injective K M hxy))
 
 /-- An injective Lie map induces an injective map on every PBW graded piece. -/

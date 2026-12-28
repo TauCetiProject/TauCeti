@@ -319,7 +319,7 @@ theorem map_symmetricAlgebraInvariants_of_leftInverse {f : M →ₗ[R] N} {s : N
       ρ'.symmetricAlgebraInvariants :=
   le_antisymm (Subalgebra.map_le.2 fun _ ↦ map_mem_symmetricAlgebraInvariants hf)
     fun q hq ↦ ⟨SymmetricAlgebra.map R s q, map_mem_symmetricAlgebraInvariants hs hq,
-      SymmetricAlgebra.map_leftInverse R hfs q⟩
+      (SymmetricAlgebra.leftInverse_map_iff R).mpr hfs q⟩
 
 end Map
 

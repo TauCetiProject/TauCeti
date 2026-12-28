@@ -154,7 +154,7 @@ theorem vacuumPBWEquiv_symm_sugawaraVacuum_notMem_pbwFiltration_one
     (hmk.trans (map_zero (pbwHomogeneousComponentMap K Nneg 2)).symm)
   have hmap : SymmetricAlgebra.map K (negativeSingle Φ hΦ hΦs neg_one_lt_zero)
       (symmetricCasimir K L) = 0 := congrArg Subtype.val hsym
-  have hcas := SymmetricAlgebra.map_injective (negativeSingle Φ hΦ hΦs neg_one_lt_zero)
+  have hcas := (SymmetricAlgebra.map_injective_iff (negativeSingle Φ hΦ hΦs neg_one_lt_zero)).mpr
     (negativeSingle_injective neg_one_lt_zero) (hmap.trans (map_zero _).symm)
   exact symmetricCasimir_ne_zero K L hcas
 

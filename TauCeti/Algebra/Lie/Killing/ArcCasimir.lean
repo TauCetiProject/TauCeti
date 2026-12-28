@@ -91,8 +91,8 @@ theorem _root_.LieEquiv.currentInvariants_le_adjoin_jetCoord_symmetricCasimir {L
       Algebra.adjoin K (Set.range (jetCoord K ⊤ (symmetricCasimir K L))) := by
   let φ : SymmetricAlgebra K L →ₐ[K] SymmetricAlgebra K L' := map K e.toLieHom.toLinearMap
   have hφ : Function.Injective (HasseSchmidtAlgebra.map (n := ⊤) φ) :=
-    map_injective_of_leftInverse <| map_leftInverse K (f := e.toLieHom.toLinearMap)
-      (g := e.symm.toLieHom.toLinearMap) e.symm_apply_apply
+    map_injective_of_leftInverse <| (leftInverse_map_iff K (f := e.toLieHom.toLinearMap)
+      (g := e.symm.toLieHom.toLinearMap)).mpr e.symm_apply_apply
   have hrange : Set.range (jetCoord K ⊤ (symmetricCasimir K L')) =
       HasseSchmidtAlgebra.map φ '' Set.range (jetCoord K ⊤ (symmetricCasimir K L)) := by
     rw [← Set.range_comp, ← e.map_symmetricCasimir]

@@ -192,7 +192,7 @@ theorem eq_zero_of_orbitCoordinates_one_eq_zero {n : ℕ}
   have hs' : s' ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R) n :=
     TauCeti.SymmetricAlgebra.map_mem_homogeneousSubmodule _ hs
   have hss' : SymmetricAlgebra.map R e.toLinearMap s' = s :=
-    SymmetricAlgebra.map_rightInverse R (f := e.toLinearMap) (g := e.symm.toLinearMap)
+    (SymmetricAlgebra.rightInverse_map_iff R (f := e.toLinearMap) (g := e.symm.toLinearMap)).mpr
       e.apply_symm_apply s
   have hcomp := AlgHom.congr_fun (orbitCoordinates_one_comp_map_toDual R) s'
   rw [AlgHom.comp_apply, AlgHom.comp_apply] at hcomp

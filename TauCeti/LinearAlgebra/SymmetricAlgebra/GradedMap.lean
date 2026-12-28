@@ -158,7 +158,7 @@ theorem gradedMap_apply (f : M →ₗ[R] N) (a : SymmetricAlgebra R M) :
 /-- A surjective linear map induces a surjective graded map of symmetric algebras. -/
 theorem gradedMap_surjective (f : M →ₗ[R] N) (hf : Function.Surjective f) :
     Function.Surjective (gradedMap R f) := by
-  simpa only [Function.Surjective, gradedMap_apply] using map_surjective R f hf
+  simpa only [Function.Surjective, gradedMap_apply] using (map_surjective_iff R f).mpr hf
 
 /-- The underlying ring homomorphism is the ordinary symmetric-algebra map. -/
 @[simp]

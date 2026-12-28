@@ -154,7 +154,7 @@ on a subspace extend. -/
 theorem restrictAffine_surjective (e : M) (V : Submodule K M) :
     Function.Surjective (restrictAffine e V) := by
   rw [restrictAffine_def, AlgHom.coe_comp]
-  exact (map_surjective K _ (Subspace.dualRestrict_surjective (W := V))).comp
+  exact ((map_surjective_iff K _).mpr (Subspace.dualRestrict_surjective (W := V))).comp
     (translation _).surjective
 
 /-- **The scheme-theoretic ideal of an affine subspace.** Over a field, the polynomials on `M`

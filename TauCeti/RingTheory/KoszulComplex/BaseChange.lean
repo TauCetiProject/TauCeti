@@ -236,7 +236,7 @@ theorem exact_baseChangeKoszulDifferential_symmetricAlgebra [Module.Flat R V] (k
   -- Lift the cycle `z` to `Sym F ⊗ ⋀ᵏ⁺¹ F` for the free module `F = V →₀ R`. Some endomorphism `h`
   -- of `F` over `V` kills the differential of the lift, so it maps the lift to a boundary.
   have hS : Function.Surjective (SymmetricAlgebra.map R p).toLinearMap := by
-    simpa using SymmetricAlgebra.map_surjective R p hp
+    simpa using (SymmetricAlgebra.map_surjective_iff R p).mpr hp
   obtain ⟨z, rfl⟩ := TensorProduct.map_surjective hS (exteriorPower.map_surjective hp) z
   rw [LinearMap.baseChangeKoszulDifferential_map (SymmetricAlgebra.map_comp_ι R p)] at hz
   obtain ⟨h, hh, hz⟩ :=
