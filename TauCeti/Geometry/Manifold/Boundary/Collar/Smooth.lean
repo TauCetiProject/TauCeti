@@ -202,6 +202,13 @@ theorem apply_mem_opensRange (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIio
 theorem opensRange_mem_nhdsSet : (c.opensRange : Set M) ∈ 𝓝ˢ ((𝓡∂ (n + 1)).boundary M) :=
   c.isOpen_range.mem_nhdsSet.2 c.boundary_subset_range
 
+/-- The part of depth less than `a > 0` of a smooth collar is a neighbourhood of the boundary. -/
+theorem image_depth_lt_mem_nhdsSet {a : ℝ} (ha : 0 < a) :
+    c '' {s | (s.2 : EuclideanHalfSpace 1).val 0 < a} ∈ 𝓝ˢ ((𝓡∂ (n + 1)).boundary M) := by
+  refine mem_nhdsSet_iff_forall.2 fun x hx ↦ ?_
+  simpa only [c.apply_zero] using
+    c.isOpenEmbedding.isOpenMap.image_mem_nhds (setOf_normalCoord_lt_mem_nhds one_pos ha ⟨x, hx⟩)
+
 /-- **A smooth collar is a diffeomorphism onto its image**, the open subset `c.opensRange` with
 the charts Mathlib restricts to it. -/
 def diffeomorphOpensRange :

@@ -127,16 +127,6 @@ theorem contDiff_depthProfile : ContDiff ℝ ∞ depthProfile := by
 
 variable (c : SmoothCollar n k M)
 
-/-- The part of depth less than `a > 0` of a smooth collar is a neighbourhood of the boundary. -/
-theorem image_depth_lt_mem_nhdsSet {a : ℝ} (ha : 0 < a) :
-    c '' {s | (s.2 : EuclideanHalfSpace 1).val 0 < a} ∈ 𝓝ˢ ((𝓡∂ (n + 1)).boundary M) := by
-  have hopen : IsOpen {s : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 |
-      (s.2 : EuclideanHalfSpace 1).val 0 < a} :=
-    isOpen_lt (by fun_prop) continuous_const
-  refine (c.isOpenEmbedding.isOpenMap _ hopen).mem_nhdsSet.2 fun x hx ↦
-    ⟨(⟨x, hx⟩, normalIioOpensZero one_pos), ?_, c.apply_zero _⟩
-  simpa [coe_normalIioOpensZero] using ha
-
 open Classical in
 /-- The **global depth** of a smooth collar `c`: `depthProfile t` at the point `c (y, t)`
 of the image of the collar and `1 / 2` outside it. -/

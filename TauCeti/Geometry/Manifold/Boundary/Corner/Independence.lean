@@ -14,11 +14,11 @@ public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Prod
 # Independence of the rounded product from the collars
 
 The rounded atlas `TauCeti.roundedChartedSpace c d` of a product `M × N` of manifolds with boundary
-depends on the collars `c` of `M` and `d` of `N`. Let `M` and `N` be `C^k` Hausdorff manifolds with
-compact boundaries, `1 ≤ k ≤ ∞`, and `c, c'` and `d, d'` two `C^k` collars of `M` and of `N`. This
-file shows that the two rounded products are `C^k` diffeomorphic. The diffeomorphism is the identity
-outside the collar `c' × d` of the corner, namely outside the product of the parts of depth less
-than `3 / 8` of `c'` and `d`. It reads as the identity in the corner charts near the corner, and it
+depends on the collars `c` of `M` and `d` of `N`. Let `M` and `N` be smooth (`C^∞`) Hausdorff
+manifolds with compact boundaries, `1 ≤ k ≤ ∞`, and `c, c'` and `d, d'` two `C^k` collars of `M`
+and of `N`. This file shows that the two rounded products are `C^k` diffeomorphic. The
+diffeomorphism is the identity outside the collar `c' × d` of the corner, namely outside the
+product of the parts of depth less than `3 / 8` of `c'` and `d`. It reads as the identity in the corner charts near the corner, and it
 preserves the two pieces `∂M × N` and `M × ∂N` of the boundary.
 
 ## Construction
@@ -44,7 +44,7 @@ rounded products by `TauCeti.roundedDiffeomorph`.
 
 ## Main results
 
-* `TauCeti.exists_diffeomorph_roundedChartedSpace`: for Hausdorff `C^k` manifolds with compact
+* `TauCeti.exists_diffeomorph_roundedChartedSpace`: for smooth Hausdorff manifolds with compact
   boundaries, `1 ≤ k`, the rounded products for two choices of `C^k` collars are `C^k`
   diffeomorphic, by a map that is the identity outside the collar `c' × d` of the corner, is
   `c' × d' ∘ (c × d)⁻¹` near the corner and preserves `∂M × N` and `M × ∂N`.
@@ -91,9 +91,10 @@ private theorem exists_diffeomorph_prod_collar (c c' : SmoothCollar p k M)
       (∀ z, F z ∈ (𝓡∂ (p + 1)).boundary M ×ˢ univ ↔ z ∈ (𝓡∂ (p + 1)).boundary M ×ˢ univ) ∧
       ∀ z, F z ∈ univ ×ˢ (𝓡∂ (q + 1)).boundary N ↔ z ∈ univ ×ˢ (𝓡∂ (q + 1)).boundary N := by
   have hk' : (k : WithTop ℕ∞) ≤ ∞ := by exact_mod_cast le_top
-  obtain ⟨Φ, hΦb, hΦK, δ₁, hδ₁, hΦ⟩ := c.exists_diffeotopy_final_apply_eq_of_mem_nhdsSet c' hk
+  have hk0 : (k : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hk).ne'
+  obtain ⟨Φ, -, hΦK, δ₁, hδ₁, hΦ⟩ := c.exists_diffeotopy_final_apply_eq_of_mem_nhdsSet c' hk
     (c'.image_depth_lt_mem_nhdsSet (by norm_num : (0 : ℝ) < 3 / 8))
-  obtain ⟨Ψ, hΨb, hΨK, δ₂, hδ₂, hΨ⟩ := d.exists_diffeotopy_final_apply_eq_of_mem_nhdsSet d' hk
+  obtain ⟨Ψ, -, hΨK, δ₂, hδ₂, hΨ⟩ := d.exists_diffeotopy_final_apply_eq_of_mem_nhdsSet d' hk
     (d.image_depth_lt_mem_nhdsSet (by norm_num : (0 : ℝ) < 3 / 8))
   let G := (Φ.sliceProdLeft (d.contMDiff_depthCutoff hk')).trans
     (Ψ.sliceProdRight (c'.contMDiff_depthCutoff hk'))
@@ -117,8 +118,13 @@ private theorem exists_diffeomorph_prod_collar (c c' : SmoothCollar p k M)
         (d.depthCutoff_apply_eq_one (p := (y, t)) ht'.2.le), hΦ (x, s) (lt_min_iff.1 hs'.1).1,
       Diffeotopy.sliceProdRight_apply_of_eq_one _ _
         (c'.depthCutoff_apply_eq_one (p := (x, s)) hs'.2.le), hΨ (y, t) (lt_min_iff.1 ht'.1).2]
-  · simp only [hG, mem_prod, mem_univ, and_true, Φ.apply_mem_iff_of_forall_apply_eq _ (hΦb _)]
-  · simp only [hG, mem_prod, mem_univ, true_and, Ψ.apply_mem_iff_of_forall_apply_eq _ (hΨb _)]
+  · have h := Set.ext_iff.1 ((Φ.timeSlice (d.depthCutoff z.2)).preimage_boundary hk0) z.1
+    rw [mem_preimage, Diffeotopy.timeSlice_apply] at h
+    simpa only [hG, mem_prod, mem_univ, and_true] using h
+  · have h := Set.ext_iff.1 ((Ψ.timeSlice
+      (c'.depthCutoff (Φ (d.depthCutoff z.2, z.1)))).preimage_boundary hk0) z.2
+    rw [mem_preimage, Diffeotopy.timeSlice_apply] at h
+    simpa only [hG, mem_prod, mem_univ, true_and] using h
 
 /-- **Independence of the rounded product from the collars.** Let `M` and `N` be smooth Hausdorff
 manifolds with compact boundaries, `c, c'` two `C^k` collars of `M` and `d, d'` two `C^k` collars
@@ -153,7 +159,7 @@ theorem exists_diffeomorph_roundedChartedSpace (c c' : SmoothCollar p k M)
       G (roundedCorner c d v) = roundedCorner c' d' v := by
     simp only [roundedCorner_apply]
     exact hcorner _ _ _ _ hv.1 hv.2
-  refine ⟨roundedDiffeomorph c d c' d' G
+  refine ⟨roundedDiffeomorph c d c' d' le_rfl G
       (fun x ↦ ⟨id, contMDiffAt_id, by
         filter_upwards [eventually_normalCoord_lt_roundedSquareHomeomorph_symm hδ x] with v hv
         exact hGc v hv⟩)
