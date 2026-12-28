@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Analytic.SeriesJet
 public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.Basic
 import Mathlib.Algebra.Ring.Action.ConjAct
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.LinearAlgebra.Matrix.Block.Polynomial
 import TauCeti.LinearAlgebra.Matrix.JordanBlock.JordanForm
 import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.Block
@@ -165,7 +166,8 @@ private theorem summable_smul_sub_pow_iff_radius (a : ℕ → ℂ) (α : ℂ) (A
   refine forall_congr' fun μ ↦ imp_congr_right fun hμ ↦ ?_
   have hpos := (jordanIndex_pos_iff A μ).mpr hμ
   refine ⟨fun h ↦ ?_, fun h j hj ↦ ?_⟩
-  · have hle := (hzero μ (h 0 hpos)).le_radius_ofScalars_of_seriesHasseDerivTerm_zero
+  · have ht := (hzero μ (h 0 hpos)).congr (seriesHasseDerivTerm_zero_order a α μ)
+    have hle := ht.le_radius_ofScalars_of_tendsto
     exact hle.lt_or_eq.imp_right fun heq ↦ ⟨heq, h _ (by omega)⟩
   · rcases h with hr | ⟨_, hs⟩
     · exact (summable_seriesHasseDerivTerm_of_lt_radius a hr j).mono_filter L.le_atTop
@@ -195,12 +197,8 @@ theorem tendsto_sum_smul_sub_pow_iff (a : ℕ → ℂ) (α : ℂ) (A : Matrix n 
         ‖μ - α‖ₑ < (FormalMultilinearSeries.ofScalars ℂ a).radius ∨
           (‖μ - α‖ₑ = (FormalMultilinearSeries.ofScalars ℂ a).radius ∧
             Summable (seriesHasseDerivTerm a α μ (jordanIndex A μ - 1)) (conditional ℕ)) := by
-  have hzero (μ) (h : Summable (seriesHasseDerivTerm a α μ 0) (conditional ℕ)) :
-      Tendsto (seriesHasseDerivTerm a α μ 0) atTop (𝓝 0) := by
-    obtain ⟨S, hS⟩ := summable_conditional_nat_iff.mp h
-    simpa only [sub_self, Function.comp_apply, Finset.sum_range_succ_sub_sum] using
-      (hS.comp (tendsto_add_atTop_nat 1)).sub hS
-  exact summable_conditional_nat_iff.symm.trans (summable_smul_sub_pow_iff_radius a α A hzero
-    fun _ _ h ↦ h.conditional_seriesHasseDerivTerm_of_succ)
+  exact summable_conditional_nat_iff.symm.trans (summable_smul_sub_pow_iff_radius a α A
+    (fun _ h ↦ h.tendsto_atTop_zero_of_conditional)
+    (fun _ _ h ↦ h.conditional_seriesHasseDerivTerm_of_succ))
 
 end TauCeti

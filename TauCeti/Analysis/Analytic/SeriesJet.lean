@@ -124,16 +124,6 @@ theorem _root_.Summable.seriesHasseDerivTerm_of_succ {𝕜 : Type*} [RCLike 𝕜
   have hk : 1 ≤ (k : ℝ) + 1 := le_add_of_nonneg_left (Nat.cast_nonneg k)
   exact inv_le_one_of_one_le₀ hk
 
-/-- If the original series terms tend to zero at a point, its distance to the centre is at
-most the scalar radius of convergence. -/
-theorem _root_.Filter.Tendsto.le_radius_ofScalars_of_seriesHasseDerivTerm_zero {𝕜 : Type*}
-    [NontriviallyNormedField 𝕜] {a : ℕ → 𝕜} {α μ : 𝕜}
-    (h : Tendsto (seriesHasseDerivTerm a α μ 0) atTop (𝓝 0)) :
-    ‖μ - α‖ₑ ≤ (FormalMultilinearSeries.ofScalars 𝕜 a).radius := by
-  apply (FormalMultilinearSeries.ofScalars 𝕜 a).le_radius_of_tendsto (l := 0)
-  simpa only [seriesHasseDerivTerm_zero_order, FormalMultilinearSeries.ofScalars_norm, coe_nnNorm,
-    norm_mul, norm_pow, norm_zero] using h.norm
-
 /-- Convergence of ordinary partial sums of the termwise derivative of order `j + 1`
 implies convergence at order `j`. -/
 theorem _root_.Summable.conditional_seriesHasseDerivTerm_of_succ {𝕜 : Type*} [RCLike 𝕜]

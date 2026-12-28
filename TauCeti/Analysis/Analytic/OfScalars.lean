@@ -484,6 +484,16 @@ theorem _root_.HasFPowerSeriesOnBall.comp_pow_ofScalars {𝕂 A : Type*} [Nontri
     · simp [Nat.mul_div_cancel_left _ hm, ← pow_mul]
     · simp only [ite_smul, zero_smul]
 
+open scoped Topology in
+open Filter in
+/-- If the terms of a scalar power series converge at `z`, then `‖z‖ₑ` is at most the radius
+of convergence. -/
+theorem _root_.Filter.Tendsto.le_radius_ofScalars_of_tendsto {𝕜 : Type*}
+    [NontriviallyNormedField 𝕜] {c : ℕ → 𝕜} {z l : 𝕜}
+    (h : Tendsto (fun n ↦ c n * z ^ n) atTop (𝓝 l)) : ‖z‖ₑ ≤ (ofScalars 𝕜 c).radius := by
+  apply (ofScalars 𝕜 c).le_radius_of_tendsto (l := ‖l‖)
+  simpa only [ofScalars_norm, coe_nnNorm, norm_mul, norm_pow] using h.norm
+
 /-- **Convergence at a point bounds the radius below.** If the scalar series converges at `z`,
 then `‖z‖₊` is at most the radius of convergence. -/
 theorem le_radius_ofScalars_of_summable_at {𝕜 : Type*} [NontriviallyNormedField 𝕜]
