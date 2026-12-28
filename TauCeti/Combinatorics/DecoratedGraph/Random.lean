@@ -115,11 +115,14 @@ theorem freeDataLaw_setOf_label_eq (hlevel : ∀ v, 0 < level v) {v w : V} (h : 
     exact congrArg (· * _) (Nat.card_congr (e.subtypeEquiv fun _ ↦ Iff.rfl))
   have h0 : (s.ncard : ℝ≥0∞) ≠ 0 :=
     Nat.cast_ne_zero.2 (Nat.pos_of_mul_pos_right (hcard ▸ Nat.card_pos)).ne'
-  rw [hset, freeDataLaw, (measurePreserving_eval_infinitePi _ _).measure_preimage
-    s.toFinite.measurableSet.nullMeasurableSet, TauCeti.Probability.uniformOn_univ_apply, ← hcard,
-    Nat.cast_mul, Nat.cast_pow, div_eq_mul_inv,
-    ENNReal.mul_inv (.inl h0) (.inl (ENNReal.natCast_ne_top _)),
-    ENNReal.mul_inv_cancel_left h0 (ENNReal.natCast_ne_top _)]
+  have hlaw : freeDataLaw L level ((fun x ↦ x (.ofNe h)) ⁻¹' s) =
+      s.ncard / Nat.card (CoordValue L level (.ofNe h)) := by
+    rw [freeDataLaw, (measurePreserving_eval_infinitePi _ _).measure_preimage
+      s.toFinite.measurableSet.nullMeasurableSet, TauCeti.Probability.uniformOn_univ_apply]
+  rw [hset, hlaw, ← hcard, ← one_div,
+    ← ENNReal.mul_div_mul_left 1 _ h0 (ENNReal.natCast_ne_top s.ncard)]
+  push_cast
+  rw [mul_one]
 
 section Realization
 
@@ -137,16 +140,6 @@ private theorem freeDataLaw_setOf_forall_block_eq (v : {v // v ∉ S ∧ level v
   simp only [Pattern.block_none, Pattern.block_some, CoordValue.card_vertex, CoordValue.card_ofNe,
     hn]
 
-omit [LinearOrder V] in
-/-- The vertices outside a finite set at a given level are infinitely many if the level is taken
-infinitely often. -/
-private theorem infinite_subtype_notMem_and (S : Finset V) {n : ℕ}
-    (h : {v | level v = n}.Infinite) : Infinite {v // v ∉ S ∧ level v = n} := by
-  refine Set.Infinite.to_subtype (s := {v | v ∉ S ∧ level v = n})
-    ((h.sdiff S.finite_toSet).mono ?_)
-  rintro v ⟨hv, hS⟩
-  exact ⟨hS, hv⟩
-
 /-- The blocks of different vertices are disjoint. -/
 private theorem pairwise_disjoint_range_block (S : Finset V) (n : ℕ) :
     Pairwise (Function.onFun Disjoint fun v : {v // v ∉ S ∧ level v = n} ↦
@@ -158,7 +151,9 @@ pattern. -/
 private theorem ae_exists_forall_block_eq (h : {v | level v = p.n}.Infinite) :
     ∀ᵐ x ∂freeDataLaw L level, ∃ v : {v // v ∉ S ∧ level v = p.n}, ∀ a,
       x (Pattern.block v.property.1 a) = p.target v.property.1 v.property.2 a := by
-  have := infinite_subtype_notMem_and S h
+  have : Infinite {v // v ∉ S ∧ level v = p.n} :=
+    Set.Infinite.to_subtype (s := {v | v ∉ S ∧ level v = p.n}) <|
+      (h.sdiff S.finite_toSet).mono fun _ hv ↦ by exact ⟨hv.2, hv.1⟩
   have hc : (Nat.card (VertexData L p.n) : ℝ≥0∞)⁻¹ *
       ∏ s : S, (Nat.card (PairData ℓ p.n (level s)) : ℝ≥0∞)⁻¹ ≠ 0 :=
     mul_ne_zero (by simp) (Finset.prod_ne_zero_iff.2 fun _ _ ↦ by simp)
@@ -225,7 +220,9 @@ theorem dense_setOf_isRado (hlevel : ∀ v, 0 < level v)
     fun v : {v // v ∉ S ∧ level v = p.n} ↦ p.target v.property.1 v.property.2
   refine dense_iInter_of_Gδ (fun S ↦ .iInter fun p ↦ (hopen S p).isGδ) fun S ↦
     dense_iInter_of_isOpen (hopen S) fun p ↦ ?_
-  have := infinite_subtype_notMem_and S (hfib _ p.one_le)
+  have : Infinite {v // v ∉ S ∧ level v = p.n} :=
+    Set.Infinite.to_subtype (s := {v | v ∉ S ∧ level v = p.n}) <|
+      ((hfib _ p.one_le).sdiff S.finite_toSet).mono fun _ hv ↦ by exact ⟨hv.2, hv.1⟩
   exact dense_setOf_exists_forall_eq (fun v ↦ Pattern.block_injective v.property.1)
     (pairwise_disjoint_range_block S p.n) _
 

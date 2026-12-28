@@ -133,7 +133,6 @@ instance : Nonempty (PairData ℓ m n) :=
       · simp [h] }⟩
 
 /-- Exchanging the two vertices of a pair. -/
-@[expose, simps]
 def swap (d : PairData ℓ m n) : PairData ℓ n m where
   out := d.inc
   inc := d.out
@@ -141,14 +140,29 @@ def swap (d : PairData ℓ m n) : PairData ℓ n m where
 
 omit hℓ in
 @[simp]
+theorem swap_out (d : PairData ℓ m n) : d.swap.out = d.inc := (rfl)
+
+omit hℓ in
+@[simp]
+theorem swap_inc (d : PairData ℓ m n) : d.swap.inc = d.out := (rfl)
+
+omit hℓ in
+@[simp]
 theorem swap_swap (d : PairData ℓ m n) : d.swap.swap = d := (rfl)
 
 variable (ℓ m n) in
 /-- Exchanging the two vertices of a pair, as an equivalence. -/
-@[expose, simps]
 def swapEquiv : PairData ℓ m n ≃ PairData ℓ n m where
   toFun := swap
   invFun := swap
+
+omit hℓ in
+@[simp]
+theorem swapEquiv_apply (d : PairData ℓ m n) : swapEquiv ℓ m n d = d.swap := (rfl)
+
+omit hℓ in
+@[simp]
+theorem swapEquiv_symm_apply (d : PairData ℓ n m) : (swapEquiv ℓ m n).symm d = d.swap := (rfl)
 
 /-- Adding the same residue to both labels of a pair. This keeps the parity of their sum. -/
 private def shift (hm : 0 < m) (hn : 0 < n) (a : ZMod (ℓ ^ min m n)) (d : PairData ℓ m n) :
@@ -279,12 +293,15 @@ private theorem cast_apply (x : FreeData L level) {i j : Coord V} (h : i = j) :
 theorem atPair_of_lt (x : FreeData L level) {v w : V} (h : v < w) :
     x.atPair h.ne = x (.pair v w h) := by
   rw [atPair, CoordValue.pairEquiv, dite_eq_left h]
-  exact x.cast_apply (Coord.ofNe_of_lt h)
+  -- `CoordValue` at `Coord.pair` is `PairData` by definition, which `rw` does not see.
+  exact (Equiv.cast_apply _ _).trans (x.cast_apply (Coord.ofNe_of_lt h))
 
 theorem atPair_of_gt (x : FreeData L level) {v w : V} (h : w < v) :
     x.atPair h.ne' = PairData.swap (x (.pair w v h)) := by
   rw [atPair, CoordValue.pairEquiv, dite_eq_right h.not_gt]
-  exact congrArg PairData.swap (x.cast_apply (Coord.ofNe_of_gt h))
+  -- `CoordValue` at `Coord.pair` is `PairData` by definition, which `rw` does not see.
+  exact (Equiv.trans_apply _ _ _).trans <| (PairData.swapEquiv_apply _).trans <|
+    congrArg PairData.swap <| (Equiv.cast_apply _ _).trans (x.cast_apply (Coord.ofNe_of_gt h))
 
 @[simp]
 theorem swap_atPair (x : FreeData L level) {v w : V} (h : v ≠ w) :
@@ -391,25 +408,44 @@ theorem atPair_toFreeData_inc {v w : V} (h : v ≠ w) :
     ((Φ.toFreeData hΦ).atPair h).inc = Φ.label w v := by
   rw [← atPair_toFreeData_out Φ hΦ h.symm, ← FreeData.swap_atPair _ h, PairData.swap_out]
 
+/-- A decorated graph is determined by its free data. -/
+@[simp]
+theorem ofFreeData_toFreeData (hlevel : ∀ v, 0 < level v) :
+    ofFreeData hlevel (Φ.toFreeData hΦ) = Φ := by
+  refine DecoratedGraph.ext (by ext; simp) ?_ (by ext; simp) (by ext; simp)
+  funext v w
+  rcases eq_or_ne v w with rfl | h
+  · simp
+  · simp [ofFreeData_label_eq_out hlevel _ h]
+
 end ToFreeData
+
+/-- The free data of the decorated graph built from `x` are `x`. -/
+@[simp]
+theorem toFreeData_ofFreeData (hlevel : ∀ v, 0 < level v) (x : FreeData L level)
+    (hx : ℓ = 2 → (ofFreeData hlevel x).IsReciprocity) :
+    (ofFreeData hlevel x).toFreeData hx = x := by
+  refine FreeData.ext_iff.2 ⟨fun v ↦ by ext1 <;> simp, fun v w h ↦ ?_⟩
+  ext1 <;> simp [ofFreeData_label_eq_out hlevel x h, ofFreeData_label_eq_inc hlevel x h]
 
 /-- **Free data are decorated graphs.** If all levels are positive, a choice at every vertex and at
 every pair `v < w` is the same as a decorated graph, which has to satisfy the reciprocity law if
 `ℓ = 2`. -/
-@[expose, simps]
 def freeDataEquiv (hlevel : ∀ v, 0 < level v) :
     FreeData L level ≃ {Φ : DecoratedGraph ℓ L V level // ℓ = 2 → Φ.IsReciprocity} where
   toFun x := ⟨ofFreeData hlevel x, isReciprocity_ofFreeData hlevel x⟩
   invFun Φ := Φ.val.toFreeData Φ.property
-  left_inv x := by
-    refine FreeData.ext_iff.2 ⟨fun v ↦ VertexData.ext rfl rfl rfl, fun v w h ↦ ?_⟩
-    ext1 <;> simp [ofFreeData_label_eq_out hlevel x h, ofFreeData_label_eq_inc hlevel x h]
-  right_inv Φ := by
-    refine Subtype.ext (DecoratedGraph.ext (by ext; simp) ?_ (by ext; simp) (by ext; simp))
-    funext v w
-    rcases eq_or_ne v w with rfl | h
-    · simp
-    · simp [ofFreeData_label_eq_out hlevel _ h]
+  left_inv x := toFreeData_ofFreeData hlevel x _
+  right_inv Φ := Subtype.ext (ofFreeData_toFreeData Φ.val Φ.property hlevel)
+
+@[simp]
+theorem freeDataEquiv_apply_coe (hlevel : ∀ v, 0 < level v) (x : FreeData L level) :
+    (freeDataEquiv hlevel x : DecoratedGraph ℓ L V level) = ofFreeData hlevel x := (rfl)
+
+@[simp]
+theorem freeDataEquiv_symm_apply (hlevel : ∀ v, 0 < level v)
+    (Φ : {Φ : DecoratedGraph ℓ L V level // ℓ = 2 → Φ.IsReciprocity}) :
+    (freeDataEquiv hlevel).symm Φ = Φ.val.toFreeData Φ.property := (rfl)
 
 /-! ### Extension requests in coordinates -/
 
@@ -441,6 +477,8 @@ instance : Countable (Pattern L level S) := by
   obtain ⟨rfl, h⟩ := h
   simp_all
 
+-- Exposed because the statements of the `simps` lemmas on the fields after `n`, whose types depend
+-- on the level, have the right types only after unfolding `toRequest`.
 omit [LinearOrder V] in
 /-- The extension request over `S` of a decorated graph that a pattern describes. -/
 @[expose, simps]
@@ -472,6 +510,8 @@ theorem toRequest_surjective (Φ : DecoratedGraph ℓ L V level) :
   rw [← eq_add_ite_mul_ite_iff_of_charTwo, mul_comm, ← hTwo h2, ← Φ.cast_labelTwo_of_eq_two h2]
   exact r.reciprocity h2 s
 
+-- Exposed because the statements of `target_none` and `pairEquiv_target_some` have the right types
+-- only after unfolding `block`.
 /-- The coordinates that decide whether the vertex `v ∉ S` realizes an extension request over `S`:
 the coordinate of `v` and the coordinates of the pairs formed by `v` and the vertices of `S`. -/
 @[expose]
@@ -556,38 +596,35 @@ theorem isRealizedBy_toRequest_iff (p : Pattern L level S) (hlevel : ∀ v, 0 < 
     (p.toRequest (ofFreeData hlevel x)).IsRealizedBy v 1 ↔
       ∃ (hv : v ∉ S) (hn : level v = p.n), ∀ a, x (block hv a) = p.target hv hn a := by
   obtain ⟨n, one_le, d, e⟩ := p
-  have hone (s : S) (a : ZMod (ℓ ^ min n (level s))) :
-      ((1 : (ZMod (ℓ ^ n))ˣ) : ZMod (ℓ ^ n)).cast * a = a := by
-    rw [Units.val_one, ZMod.cast_one (pow_dvd_pow ℓ (min_le_left _ _)), one_mul]
+  have hone (s : S) : ((1 : ZMod (ℓ ^ n)).cast : ZMod (ℓ ^ min n (level s))) = 1 :=
+    ZMod.cast_one (pow_dvd_pow ℓ (min_le_left _ _))
+  -- Unfolding the request lets `simp` see that the casts below are between equal moduli.
+  unfold toRequest
   constructor
   · intro h
     obtain rfl : level v = n := h.level_eq
     have hne (s : S) := (ne_of_mem_of_not_mem s.property h.notMem).symm
-    have hd : x.atVertex v = d := VertexData.ext
-      (Units.ext ((ZMod.cast_id _ _).symm.trans h.cast_gen_eq))
-      ((ZMod.cast_id _ _).symm.trans h.cast_labelOne_eq)
-      ((ZMod.cast_id _ _).symm.trans h.cast_labelTwo_eq)
-    have he (s : S) : x.atPair (hne s) = e s := PairData.ext
-      ((ofFreeData_label_eq_out hlevel x (hne s)).symm.trans <| (ZMod.cast_id _ _).symm.trans <|
-        (h.cast_label_out_eq s).trans (hone s _))
-      ((ofFreeData_label_eq_inc hlevel x (hne s)).symm.trans <| (ZMod.cast_id _ _).symm.trans <|
-        h.cast_label_inc_eq s)
     -- The transports in `forall_block_eq_target_iff` are along `rfl`.
-    exact ⟨h.notMem, rfl, (forall_block_eq_target_iff _ _ _ _).2 ⟨hd, he⟩⟩
+    refine ⟨h.notMem, rfl, (forall_block_eq_target_iff _ _ _ _).2
+      ⟨VertexData.ext (Units.ext ?_) ?_ ?_, fun s ↦ PairData.ext ?_ ?_⟩⟩
+    · simpa [ZMod.cast_id] using h.cast_gen_eq
+    · simpa [ZMod.cast_id] using h.cast_labelOne_eq
+    · simpa [ZMod.cast_id] using h.cast_labelTwo_eq
+    · simpa [ofFreeData_label_eq_out hlevel x (hne s), hone, ZMod.cast_id] using
+        h.cast_label_out_eq s
+    · simpa [ofFreeData_label_eq_inc hlevel x (hne s), ZMod.cast_id] using h.cast_label_inc_eq s
   · rintro ⟨hv, hn, h⟩
     obtain rfl : level v = n := hn
     have hne (s : S) := (ne_of_mem_of_not_mem s.property hv).symm
     -- The transports in `forall_block_eq_target_iff` are along `rfl`.
     obtain ⟨hd, he⟩ : x.atVertex v = d ∧ ∀ s : S, x.atPair (hne s) = e s :=
       (forall_block_eq_target_iff _ _ _ _).1 h
-    exact ⟨hv, rfl,
-      (ZMod.cast_id _ _).trans (congrArg (fun d ↦ (d.gen : ZMod (ℓ ^ level v))) hd),
-      (ZMod.cast_id _ _).trans (congrArg VertexData.labelOne hd),
-      (ZMod.cast_id _ _).trans (congrArg VertexData.labelTwo hd),
-      fun s ↦ (ZMod.cast_id _ _).trans <| (ofFreeData_label_eq_out hlevel x (hne s)).trans <|
-        (congrArg PairData.out (he s)).trans (hone s _).symm,
-      fun s ↦ (ZMod.cast_id _ _).trans <| (ofFreeData_label_eq_inc hlevel x (hne s)).trans <|
-        congrArg PairData.inc (he s)⟩
+    refine ⟨hv, rfl, ?_, ?_, ?_, fun s ↦ ?_, fun s ↦ ?_⟩
+    · simp [hd, ZMod.cast_id]
+    · simp [hd, ZMod.cast_id]
+    · simp [hd, ZMod.cast_id]
+    · simp [ofFreeData_label_eq_out hlevel x (hne s), he, hone, ZMod.cast_id]
+    · simp [ofFreeData_label_eq_inc hlevel x (hne s), he, ZMod.cast_id]
 
 end Pattern
 
