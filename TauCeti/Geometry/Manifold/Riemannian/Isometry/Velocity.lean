@@ -33,8 +33,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 velocities at equal base points, with independent parameter sets. -/
 theorem IsLocalRiemannianIsometry.inner_curveVelocityWithin_curveVelocityWithin_comp
     {f : M → N} (hf : IsLocalRiemannianIsometry I J f) {γ σ : ℝ → M} {a u : ℝ}
-    {s T : Set ℝ} (hbase : σ u = γ a) (hT : UniqueDiffWithinAt ℝ T u)
-    (hs : UniqueDiffWithinAt ℝ s a)
+    {s T : Set ℝ} (hbase : σ u = γ a)
     (hσ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I σ T u)
     (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s a) :
     ⟪tangentSpaceCast J (f (σ u)) (f (γ a))
@@ -42,15 +41,15 @@ theorem IsLocalRiemannianIsometry.inner_curveVelocityWithin_curveVelocityWithin_
       Manifold.curveVelocityWithin J (f ∘ γ) s a⟫_ℝ =
       ⟪tangentSpaceCast I (σ u) (γ a) (Manifold.curveVelocityWithin I σ T u),
         Manifold.curveVelocityWithin I γ s a⟫_ℝ := by
-  rw [Manifold.curveVelocityWithin_map (hf.mdifferentiableAt (σ u)) hT hσ,
-    Manifold.curveVelocityWithin_map (hf.mdifferentiableAt (γ a)) hs hγ]
+  rw [Manifold.curveVelocityWithin_map (hf.mdifferentiableAt (σ u)) hσ,
+    Manifold.curveVelocityWithin_map (hf.mdifferentiableAt (γ a)) hγ]
   exact hf.inner_mfderiv_cast hbase _ _
 
 /-- Native local isometries preserve the pairing between an endpoint-curve velocity and a
 one-sided central-curve velocity. Both tangent vectors use their actual native carriers. -/
 theorem IsLocalRiemannianIsometry.inner_curveVelocity_curveVelocityWithin_comp
     {f : M → N} (hf : IsLocalRiemannianIsometry I J f) {γ σ : ℝ → M} {a u : ℝ}
-    {s : Set ℝ} (hbase : σ u = γ a) (hs : UniqueDiffWithinAt ℝ s a)
+    {s : Set ℝ} (hbase : σ u = γ a)
     (hσ : MDifferentiableAt 𝓘(ℝ, ℝ) I σ u)
     (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s a) :
     ⟪tangentSpaceCast J (f (σ u)) (f (γ a))
@@ -59,18 +58,18 @@ theorem IsLocalRiemannianIsometry.inner_curveVelocity_curveVelocityWithin_comp
       ⟪tangentSpaceCast I (σ u) (γ a) (Manifold.curveVelocity I σ u),
         Manifold.curveVelocityWithin I γ s a⟫_ℝ := by
   simpa only [Manifold.curveVelocityWithin_univ] using
-    hf.inner_curveVelocityWithin_curveVelocityWithin_comp hbase uniqueDiffWithinAt_univ hs
+    hf.inner_curveVelocityWithin_curveVelocityWithin_comp (T := Set.univ) hbase
       hσ.mdifferentiableWithinAt hγ
 
 /-- Local Riemannian isometries preserve genuine one-sided native curve speeds. -/
 @[simp]
 theorem IsLocalRiemannianIsometry.norm_curveVelocityWithin_comp
     {f : M → N} (hf : IsLocalRiemannianIsometry I J f) {γ : ℝ → M}
-    {T : Set ℝ} {t : ℝ} (hT : UniqueDiffWithinAt ℝ T t)
+    {T : Set ℝ} {t : ℝ}
     (hγ : MDifferentiableWithinAt 𝓘(ℝ) I γ T t) :
     ‖Manifold.curveVelocityWithin J (f ∘ γ) T t‖ =
       ‖Manifold.curveVelocityWithin I γ T t‖ := by
-  rw [Manifold.curveVelocityWithin_map (hf.mdifferentiableAt (γ t)) hT hγ]
+  rw [Manifold.curveVelocityWithin_map (hf.mdifferentiableAt (γ t)) hγ]
   exact hf.norm_mfderiv _ _
 /-- Local Riemannian isometries preserve actual unrestricted native curve speeds. -/
 @[simp]
@@ -79,5 +78,5 @@ theorem IsLocalRiemannianIsometry.norm_curveVelocity_comp
     (hγ : MDifferentiableAt 𝓘(ℝ) I γ t) :
     ‖Manifold.curveVelocity J (f ∘ γ) t‖ = ‖Manifold.curveVelocity I γ t‖ := by
   simpa only [Manifold.curveVelocityWithin_univ] using
-    hf.norm_curveVelocityWithin_comp uniqueDiffWithinAt_univ hγ.mdifferentiableWithinAt
+    hf.norm_curveVelocityWithin_comp (T := Set.univ) hγ.mdifferentiableWithinAt
 end TauCeti

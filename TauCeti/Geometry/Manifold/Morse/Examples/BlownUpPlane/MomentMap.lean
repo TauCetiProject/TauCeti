@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.Kahler
 public import TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.Morse
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.DiagonalCircle
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Prod
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
@@ -174,9 +175,8 @@ theorem mfderiv_subtypeVal_projectiveBlownUpPlaneCircleVectorField (x : projecti
     (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)).1 0).mdifferentiableAt (by simp)
   have hγ₁ := (contMDiff_projectiveDiagonalAction_apply ![1, -1]
     (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)).2 0).mdifferentiableAt (by simp)
-  have h₂ := Manifold.tangentSpaceProdEquiv_curveVelocityWithin_prod (s := Set.univ) (t := 0)
-    hγ₂.mdifferentiableWithinAt hγ₁.mdifferentiableWithinAt
-  simp only [Manifold.curveVelocityWithin_univ] at h₂
+  have h₂ := Manifold.tangentSpaceProdEquiv_curveVelocity (hγ₂.prodMk hγ₁)
+  simp only [Function.comp_def] at h₂
   rw [← projectiveDiagonalVectorField_def, ← projectiveDiagonalVectorField_def] at h₂
   rw [projectiveBlownUpPlaneCircleVectorField_def, ← h₁,
     subtypeVal_comp_projectiveBlownUpPlaneCircleDiffeomorph_apply]

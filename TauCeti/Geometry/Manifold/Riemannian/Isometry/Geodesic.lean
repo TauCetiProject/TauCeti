@@ -111,7 +111,7 @@ theorem isGeodesicCurveOnFrom_comp_iff {f : M → N} (hf : IsLocalRiemannianIsom
   apply hf.mfderiv_injective (γ 0)
   have hvel := h.initial_eq
   rw [Function.comp_apply, TotalSpace.mk_inj, curveVelocityWithin_map (hf.mdifferentiableAt (γ 0))
-    (hgeo.uniqueDiffOn 0 h.zero_mem) (hgeo.mdifferentiableOn 0 h.zero_mem)] at hvel
+    (hgeo.mdifferentiableOn 0 h.zero_mem)] at hvel
   exact hvel
 
 end IsLocalRiemannianIsometry

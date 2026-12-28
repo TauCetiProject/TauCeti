@@ -99,16 +99,16 @@ open scoped ENNReal
 
 variable {γ : ℝ → M} {s : Set ℝ} {t : ℝ}
 
-/-- Along a curve differentiable within `s` at `t` with unique derivatives, the velocity is the
+/-- Along a curve differentiable within `s` at `t`, the velocity is the
 horizontal lift of the projected velocity if and only if it is horizontal. -/
-theorem curveVelocityWithin_eq_horizontalLift_iff (hs : UniqueDiffWithinAt ℝ s t)
+theorem curveVelocityWithin_eq_horizontalLift_iff
     (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s t) :
     curveVelocityWithin I γ s t =
         h.horizontalLift (γ t) (curveVelocityWithin J (f ∘ γ) s t) ↔
       curveVelocityWithin I γ s t ∈ (mfderiv I J f (γ t)).kerᗮ := by
   have hf : MDifferentiableAt I J f (γ t) :=
     h.isSubmersion.contMDiff.mdifferentiableAt (by simp)
-  rw [curveVelocityWithin_map hf hs hγ, h.eq_horizontalLift_iff, and_iff_left rfl]
+  rw [curveVelocityWithin_map hf hγ, h.eq_horizontalLift_iff, and_iff_left rfl]
 
 /-- Along a curve differentiable at `t`, the velocity is the horizontal lift of the projected
 velocity if and only if it is horizontal. -/
@@ -116,16 +116,14 @@ theorem curveVelocity_eq_horizontalLift_iff (hγ : MDifferentiableAt 𝓘(ℝ, �
     curveVelocity I γ t = h.horizontalLift (γ t) (curveVelocity J (f ∘ γ) t) ↔
       curveVelocity I γ t ∈ (mfderiv I J f (γ t)).kerᗮ := by
   simpa only [curveVelocityWithin_univ] using
-    h.curveVelocityWithin_eq_horizontalLift_iff uniqueDiffWithinAt_univ hγ.mdifferentiableWithinAt
+    h.curveVelocityWithin_eq_horizontalLift_iff (s := Set.univ) hγ.mdifferentiableWithinAt
 
 /-- Projecting a differentiable curve through a Riemannian submersion does not increase the norm
 of its velocity within `s`. -/
 theorem norm_curveVelocityWithin_comp_le (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s t) :
     ‖curveVelocityWithin J (f ∘ γ) s t‖ ≤ ‖curveVelocityWithin I γ s t‖ := by
-  by_cases hs : UniqueDiffWithinAt ℝ s t
-  · rw [curveVelocityWithin_map (h.isSubmersion.contMDiff.mdifferentiableAt (by simp)) hs hγ]
-    exact h.norm_mfderiv_le (γ t) _
-  · simp [curveVelocityWithin_eq_zero_of_not_uniqueDiffWithinAt hs]
+  rw [curveVelocityWithin_map (h.isSubmersion.contMDiff.mdifferentiableAt (by simp)) hγ]
+  exact h.norm_mfderiv_le (γ t) _
 
 /-- Projecting a differentiable curve through a Riemannian submersion does not increase its
 speed. -/
@@ -134,13 +132,13 @@ theorem norm_curveVelocity_comp_le (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ 
   simpa only [curveVelocityWithin_univ] using
     h.norm_curveVelocityWithin_comp_le (s := Set.univ) hγ.mdifferentiableWithinAt
 
-/-- With unique derivatives, the projected velocity has the same norm as the source velocity if
+/-- The projected velocity has the same norm as the source velocity if
 and only if the source velocity is horizontal. -/
-theorem norm_curveVelocityWithin_comp_eq_iff (hs : UniqueDiffWithinAt ℝ s t)
+theorem norm_curveVelocityWithin_comp_eq_iff
     (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s t) :
     ‖curveVelocityWithin J (f ∘ γ) s t‖ = ‖curveVelocityWithin I γ s t‖ ↔
       curveVelocityWithin I γ s t ∈ (mfderiv I J f (γ t)).kerᗮ := by
-  rw [curveVelocityWithin_map (h.isSubmersion.contMDiff.mdifferentiableAt (by simp)) hs hγ]
+  rw [curveVelocityWithin_map (h.isSubmersion.contMDiff.mdifferentiableAt (by simp)) hγ]
   exact h.norm_mfderiv_eq_iff (γ t) _
 
 /-- A differentiable curve has the same speed as its projection if and only if its velocity is
@@ -149,7 +147,7 @@ theorem norm_curveVelocity_comp_eq_iff (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I
     ‖curveVelocity J (f ∘ γ) t‖ = ‖curveVelocity I γ t‖ ↔
       curveVelocity I γ t ∈ (mfderiv I J f (γ t)).kerᗮ := by
   simpa only [curveVelocityWithin_univ] using
-    h.norm_curveVelocityWithin_comp_eq_iff uniqueDiffWithinAt_univ hγ.mdifferentiableWithinAt
+    h.norm_curveVelocityWithin_comp_eq_iff (s := Set.univ) hγ.mdifferentiableWithinAt
 
 /-- Projecting a curve differentiable on `(a, b)` through a Riemannian submersion does not
 increase its Riemannian path length on `[a, b]`. -/
@@ -365,7 +363,7 @@ theorem mfderiv_alongCurveWithin_horizontalLift
     alongCurveWithin_pullback_curveVelocityWithin covN (f ∘ γ)
       ((trivializationAt F (TangentSpace J) (f (γ t))).localFrame b i) hs hfγ
       ((hE i).mdifferentiableAt one_ne_zero),
-    (h.curveVelocityWithin_eq_horizontalLift_iff hs hγ).mpr hhor,
+    (h.curveVelocityWithin_eq_horizontalLift_iff hγ).mpr hhor,
     map_add, map_smul, map_smul, h.horizontalLiftLocalFrame_def]
   simp only [Function.comp_apply]
   rw [h.mfderiv_horizontalLift, h.mfderiv_covariantDerivative_horizontalLift hM hN (hE i)]
@@ -513,7 +511,7 @@ theorem accelerationWithin_eq_horizontalLift (hs : UniqueDiffOn ℝ s)
   have hvel (r : ℝ) (hr : r ∈ s) :
       curveVelocityWithin I γ s r =
         h.horizontalLift (γ r) (curveVelocityWithin J (f ∘ γ) s r) :=
-    (h.curveVelocityWithin_eq_horizontalLift_iff (hs r hr)
+    (h.curveVelocityWithin_eq_horizontalLift_iff
       ((hγ.mdifferentiableOn (by norm_num)) r hr)).mpr (hhor r hr)
   have hU : DifferentiableWithinAt ℝ
       (sectionCoord ℝ (F := F) (f ∘ γ) (curveVelocityWithin J (f ∘ γ) s) (f (γ t))) s t :=

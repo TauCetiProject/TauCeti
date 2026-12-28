@@ -136,10 +136,8 @@ that flow exists. No completeness of the vector field or the Riemannian metric i
     exact hf.mdifferentiableAt (by simp)
   have heq := h.norm_variationField_flowOf hc (by simpa only [hc0] using ht)
   have hmap : curveVelocity I ((flowOf X t) ∘ c) 0 =
-      mfderiv I I (flowOf X t) (c 0) (curveVelocity I c 0) := by
-    simpa only [curveVelocityWithin_univ] using
-      curveVelocityWithin_map (by simpa only [hc0] using hflow) uniqueDiffWithinAt_univ
-        (hc.mdifferentiableAt (by norm_num)).mdifferentiableWithinAt
+      mfderiv I I (flowOf X t) (c 0) (curveVelocity I c 0) :=
+    curveVelocity_map (by simpa only [hc0] using hflow) (hc.mdifferentiableAt (by norm_num))
   rw [variationField_apply, ← Function.comp_def, hmap, hc0, hvel] at heq
   exact heq
 

@@ -44,12 +44,11 @@ theorem inner_curveVelocityWithin_self_eq_metric
       G p.val
         (NormedSpace.fromTangentSpace p.val (tangentSpaceOpenEquiv (I := IP) p w))
         (NormedSpace.fromTangentSpace p.val (tangentSpaceOpenEquiv (I := IP) p z)))
-    {γ : ℝ → U} {s : Set ℝ} {t : ℝ}
-    (hγ : MDifferentiableWithinAt 𝓘(ℝ) IP γ s t) (hs : UniqueDiffWithinAt ℝ s t) :
+    {γ : ℝ → U} {s : Set ℝ} {t : ℝ} :
     inner ℝ (curveVelocityWithin IP γ s t) (curveVelocityWithin IP γ s t) =
       G (γ t).val (derivWithin (fun r ↦ (γ r).val) s t)
         (derivWithin (fun r ↦ (γ r).val) s t) := by
-  rw [hmetric, fromTangentSpace_curveVelocityWithin hγ hs]
+  rw [hmetric, fromTangentSpace_curveVelocityWithin]
 
 /-- On a time domain with unique derivatives, the native geodesic equation is the
 second-order coordinate equation of the given metric, using derivatives within the domain. -/

@@ -250,7 +250,7 @@ theorem eq_curveVelocityLiftWithin_of_hasMFDerivWithinAt {z : 𝕜 → TangentBu
   have hvel : curveVelocityWithin I (fun r ↦ (z r).proj) s t = (z t).snd := by
     refine (curveVelocityWithin_map (f := π E (TangentSpace I))
       ((contMDiff_proj (TangentSpace I) (z t)).mdifferentiableAt (n := 1) one_ne_zero)
-      hs hz.mdifferentiableWithinAt).trans ?_
+      hz.mdifferentiableWithinAt).trans ?_
     rw [curveVelocityWithin_eq_of_hasMFDerivWithinAt hz hs, hw]
   rw [curveVelocityLiftWithin_apply, hvel]
 

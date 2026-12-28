@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Acceleration
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Prod
 import Mathlib.Analysis.Calculus.Deriv.Prod
 
@@ -175,7 +176,7 @@ theorem tangentSpaceProdEquiv_accelerationWithin_leviCivitaConnection_prod
   have hγd := hγ.mdifferentiableOn two_ne_zero
   have hδd := hδ.mdifferentiableOn two_ne_zero
   have hv r (hr : r ∈ s) := ((tangentSpaceProdEquiv (I := I) (J := J) (γ r, δ r)).symm_apply_eq.mpr
-    (tangentSpaceProdEquiv_curveVelocityWithin_prod (hγd r hr) (hδd r hr)).symm).symm
+    (tangentSpaceProdEquiv_curveVelocityWithin ((hγd r hr).prodMk (hδd r hr))).symm).symm
   have hcongr := alongCurveWithin_congr (leviCivitaConnection (I.prod J) (M × N))
     (fun r ↦ (γ r, δ r)) (curveVelocityWithin (I.prod J) (fun r ↦ (γ r, δ r)) s)
     (eventually_mem_nhdsWithin.mono hv) (hv t ht)

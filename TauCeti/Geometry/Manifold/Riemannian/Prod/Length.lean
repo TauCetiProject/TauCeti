@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 public import Mathlib.Geometry.Manifold.Riemannian.PathELength
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 import TauCeti.Geometry.Manifold.Riemannian.PathELength
@@ -74,8 +75,8 @@ theorem norm_curveVelocityWithin_prod_sq {α : ℝ → M} {β : ℝ → N} {s : 
       ‖curveVelocityWithin I α s t‖ ^ 2 + ‖curveVelocityWithin J β s t‖ ^ 2 := by
   rw [← (tangentSpaceProdLinearIsometryEquiv (α t, β t)).norm_map,
     tangentSpaceProdLinearIsometryEquiv_apply,
-    tangentSpaceProdEquiv_curveVelocityWithin_prod hα hβ, WithLp.prod_norm_sq_eq_of_L2]
-  simp only [WithLp.toLp_fst, WithLp.toLp_snd]
+    tangentSpaceProdEquiv_curveVelocityWithin (hα.prodMk hβ), WithLp.prod_norm_sq_eq_of_L2]
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd, Function.comp_def]
 
 variable [IsManifold I 1 M] [IsManifold J 1 N]
   [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]

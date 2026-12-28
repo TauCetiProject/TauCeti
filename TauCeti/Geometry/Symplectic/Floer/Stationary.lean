@@ -161,13 +161,11 @@ theorem floerEnergyDensity_comp_snd :
   exact ContinuousAlternatingMap.map_coord_zero _ 0 rfl
 
 /-- **A Floer cylinder that does not move in `s` moves along the Hamiltonian vector field.** Let
-`v` be differentiable at `(a, t)` and solve the Floer equation
-`∂_s v + J_t(v) (∂_t v - X_{H_t}(v)) = 0` for `K = H_t dt` there. If `v (r, t) = v (a, t)` for every
-`r`, then both components of the perturbed derivative vanish at `(a, t)`: `∂_s v = 0` and
-`∂_t v = X_{H_t}(v)`. -/
+`v` solve the Floer equation `∂_s v + J_t(v) (∂_t v - X_{H_t}(v)) = 0` for `K = H_t dt` at
+`(a, t)`. If `v (r, t) = v (a, t)` for every `r`, then both components of the perturbed derivative
+vanish at `(a, t)`: `∂_s v = 0` and `∂_t v = X_{H_t}(v)`. -/
 theorem mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
     {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {v : ℝ × ℝ → M} {a t : ℝ}
-    (hv : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I v (a, t))
     (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J t (v (a, t)))
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) v (a, t)).toLinearMap)
     (hst : ∀ r, v (r, t) = v (a, t)) :
@@ -176,7 +174,7 @@ theorem mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
         ω.hamiltonianVectorField (H t) (v (a, t)) := by
   have hs0 : mfderiv 𝓘(ℝ, ℝ × ℝ) I v (a, t) stdComplexLineReal = 0 := by
     rw [stdComplexLineReal_eq]
-    exact Manifold.mfderiv_apply_one_zero_eq_zero_of_apply_eq hv hst
+    exact Manifold.mfderiv_apply_one_zero_eq_zero_of_apply_eq (.of_forall hst)
   refine ⟨hs0, ?_⟩
   -- The Floer equation `∂_s v + J (∂_t v - X) = 0` with `∂_s v = 0` gives `J (∂_t v - X) = 0`, and
   -- an almost complex structure is injective, since `J (J w) = -w`.
@@ -204,7 +202,7 @@ theorem mem_periodicSolutions_of_forall_apply_eq
     hgt.comp t ((differentiableAt_const 0).prodMk differentiableAt_id).mdifferentiableAt
   have h := Manifold.hasMFDerivAt_curveVelocity hc
   rwa [Manifold.curveVelocity_eq_mfderiv_snd (f := fun a b ↦ g (a, b)) hgt,
-    ← stdComplexLineImag_eq, (mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq hgt
+    ← stdComplexLineImag_eq, (mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
       (hgfl (0, t)) fun r ↦ hst r t).2] at h
 
 end Stationary
@@ -318,7 +316,7 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_zero_iff (hω : ω.IsNon
         mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal = 0 := by
       rw [stdComplexLineReal_eq]
       exact Manifold.mfderiv_apply_one_zero_eq_zero_of_apply_eq
-        ((hu z).mdifferentiableAt one_ne_zero) fun s ↦ hst s z.2 hz.2
+        (.of_forall fun s ↦ hst s z.2 hz.2)
     rw [setLIntegral_congr_fun (MeasurableSet.univ.prod measurableSet_Icc) fun z hz ↦ by
       rw [(hiff z hz).2 (hs z hz), ENNReal.ofReal_zero]]
     exact lintegral_zero
