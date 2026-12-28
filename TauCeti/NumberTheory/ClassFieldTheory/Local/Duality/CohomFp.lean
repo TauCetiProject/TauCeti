@@ -103,6 +103,14 @@ private theorem eq_zero_of_mem_H0_internalHom_kummerCoeff (h : rootsOfUnity n K 
   rw [← ZMod.intCast_zmod_cast x, ← zsmul_one, map_zsmul, ← hy, hy0, smul_zero]
   rfl
 
+/-- Identification between `cohomFp n (Field.absoluteGaloisGroup K) 2` and
+`H2 (AbsoluteGaloisGroup K) (ZMod n)` with the trivial action. -/
+noncomputable def cohomFpTwoAbsoluteGaloisGroupAddEquivH2 (n : ℕ) [NeZero n] (K : Type) [Field K]
+    [ContinuousSMul (AbsoluteGaloisGroup K) (ZMod n)] :
+    cohomFp n (Field.absoluteGaloisGroup K) 2 ≃+ H2 (AbsoluteGaloisGroup K) (ZMod n) :=
+  (cohomFpLinearEquiv n (absoluteGaloisGroupRestrictEquiv K) 2).toAddEquiv.trans
+    (cohomFpAddEquivH2 n _ fun _ _ ↦ rfl)
+
 variable [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 
 /-- **`H²(G_K, ℤ/n)` vanishes when `K` has no nontrivial `n`th root of unity**, for a
@@ -118,8 +126,7 @@ theorem subsingleton_cohomFp_two_absoluteGaloisGroup (hn : IsUnit (n : K))
   have : Subsingleton (H2 (AbsoluteGaloisGroup K) (ZMod n)) :=
     ⟨fun x y ↦ hinj (AddMonoidHom.ext fun φ ↦ by
       rw [eq_zero_of_mem_H0_internalHom_kummerCoeff h φ, map_zero, map_zero])⟩
-  exact ((cohomFpLinearEquiv n (absoluteGaloisGroupRestrictEquiv K) 2).toAddEquiv.trans
-    (cohomFpAddEquivH2 n _ fun _ _ ↦ rfl)).subsingleton
+  exact (cohomFpTwoAbsoluteGaloisGroupAddEquivH2 n K).subsingleton
 
 /-- **`H¹(G_K, ℤ/n)` has as many elements as `Kˣ/(Kˣ)ⁿ`**, for a nonarchimedean local field `K`
 in which `n` is invertible. By local Tate duality `H¹(G_K, ℤ/n)` is the group of homomorphisms

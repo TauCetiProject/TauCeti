@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.NumberTheory.LocalField.Basic
-public import TauCeti.FieldTheory.Galois.Complex
 public import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
 
 /-!

@@ -43,10 +43,11 @@ The case `n = p` prime is the linear algebra of the `𝔽_p`-vector space `M`.
   `ℤ/n`-linear maps of a `ℤ/n`-module. Without the exponent hypothesis, a finite `M` has at most
   as many (`TauCeti.natCard_addMonoidHom_zmod_le`).
 * `TauCeti.exists_addMonoidHom_zmod_apply_ne_zero`: for `a ≠ 0` in `M` killed by `n`, some
-  `f : M →+ ZMod n` has `f a ≠ 0`; `TauCeti.exists_addMonoidHom_apply_eq_of_nsmul_eq_zero`: for
-  prime `p`, a nonzero element of a `p`-torsion group is sent to any prescribed `p`-torsion
-  element of an additive commutative group; `TauCeti.exists_distribMulActionHom_apply_ne_zero`: the same separation
-  for equivariant maps to any `N ≃+ ZMod n` when a monoid acts trivially on `M` and `N`.
+  `f : M →+ ZMod n` has `f a ≠ 0`; `TauCeti.exists_distribMulActionHom_apply_ne_zero`: the same
+  separation for equivariant maps to any `N ≃+ ZMod n` when a monoid acts trivially on `M` and
+  `N`.
+* `TauCeti.exists_addMonoidHom_apply_eq_of_nsmul_eq_zero`: for prime `p`, a nonzero element of a
+  `p`-torsion group is sent to any prescribed `p`-torsion element of an additive commutative group.
 * `TauCeti.forall_eq_zero_and_exists_eq_of_bijective_flip`: a pairing `M × M' → ZMod n`, `M`
   finite and killed by `n`, one of whose adjoints `M' → (M →+ ZMod n)` is bijective, is perfect;
   `TauCeti.forall_eq_zero_and_exists_eq_of_bijective_flip_of_addEquiv` reads it through additive

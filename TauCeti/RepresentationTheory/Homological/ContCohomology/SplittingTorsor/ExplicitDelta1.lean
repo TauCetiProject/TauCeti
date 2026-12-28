@@ -75,9 +75,7 @@ variable {G : Type uG} [Group G] [TopologicalSpace G] [ContinuousInv G]
 the image of `TauCeti.ContCohomology.DiscreteShortExact.explicitSplittingClass` under the
 identification `Hom_pt(C, A) ≅ InternalHom G C A`. -/
 noncomputable def explicitDiscreteSplittingClass [AddMonoid.FG C] [Nonempty S.AddSection] :
-    let _ := continuousSMul_internalHom_of_fg (G := G) (M := C) (N := A)
     H1 G (InternalHom G C A) :=
-  let _ := continuousSMul_internalHom_of_fg (G := G) (M := C) (N := A)
   explicitCoeff1Equiv G (PointwiseHom G C A) PointwiseHom.toInternalHom
     (PointwiseHom.internalHomHomeomorph.continuous.congr
       (fun f ↦ PointwiseHom.internalHomHomeomorph_apply f))
@@ -88,7 +86,6 @@ noncomputable def explicitDiscreteSplittingClass [AddMonoid.FG C] [Nonempty S.Ad
 /-- The discrete splitting class is the image of `explicitSplittingClass` under
 `PointwiseHom.toInternalHom`. -/
 theorem explicitDiscreteSplittingClass_def [AddMonoid.FG C] [Nonempty S.AddSection] :
-    let _ := continuousSMul_internalHom_of_fg (G := G) (M := C) (N := A)
     S.explicitDiscreteSplittingClass =
       explicitCoeff1Equiv G (PointwiseHom G C A) PointwiseHom.toInternalHom
         (PointwiseHom.internalHomHomeomorph.continuous.congr
@@ -101,10 +98,8 @@ theorem explicitDiscreteSplittingClass_def [AddMonoid.FG C] [Nonempty S.AddSecti
 /-- **The explicit discrete splitting class vanishes exactly when the sequence has an equivariant
 additive section.** -/
 theorem explicitDiscreteSplittingClass_eq_zero_iff [AddMonoid.FG C] [Nonempty S.AddSection] :
-    let _ := continuousSMul_internalHom_of_fg (G := G) (M := C) (N := A)
     S.explicitDiscreteSplittingClass = 0 ↔
       ∃ s : S.AddSection, ∀ (g : G) (c : C), s (g • c) = g • s c := by
-  let _ := continuousSMul_internalHom_of_fg (G := G) (M := C) (N := A)
   rw [explicitDiscreteSplittingClass_def, map_eq_zero_iff _ (AddEquiv.injective _),
     S.explicitSplittingClass_eq_zero_iff]
 
@@ -156,7 +151,6 @@ theorem explicitDelta1_eq_explicitDualityPairing11_explicitDiscreteSplittingClas
     [Finite C] [Nonempty S.AddSection] (x : H1 G C) :
     S.explicitDelta1 x =
       explicitDualityPairing11 G C A S.explicitDiscreteSplittingClass x := by
-  let _ := continuousSMul_internalHom_of_fg (G := G) (M := C) (N := A)
   rw [S.explicitDelta1_eq_explicitCup11_explicitSplittingClass,
     explicitDualityPairing11_def, explicitDiscreteSplittingClass_def]
   let toInt : PointwiseHom G C A →+[G] InternalHom G C A :=

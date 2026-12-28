@@ -7,10 +7,12 @@ module
 
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.Topology.Instances.ZMod
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.TwoBoundary
 public import TauCeti.NumberTheory.LocalField.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Massey.Dwyer
 import TauCeti.Data.ZMod.TrivialAction
+import TauCeti.FieldTheory.Galois.Complex
 import TauCeti.FieldTheory.GaloisCohomology.ArtinSchreier
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.AdjacentQuotient
@@ -19,7 +21,6 @@ import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Archimedean.Duality
 import TauCeti.NumberTheory.ClassFieldTheory.Local.Duality.CohomFp
 import TauCeti.NumberTheory.ClassFieldTheory.Local.Duality.FiniteModule
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Massey.TwistedBoundary
-import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialFp.Explicit
 
 /-!
 # Refined local lifting and local Massey vanishing
@@ -69,14 +70,6 @@ open UpperUnitriangularGroup ClassFieldTheory
 
 attribute [local instance] trivialZModAction
 
-private theorem subsingleton_H2_of_subsingleton_cohomFp {K : Type} [Field K] {p : ℕ}
-    [Fact p.Prime] [ContinuousSMul (AbsoluteGaloisGroup K) (ZMod p)]
-    (h : Subsingleton (cohomFp p (Field.absoluteGaloisGroup K) 2)) :
-    Subsingleton (H2 (AbsoluteGaloisGroup K) (ZMod p)) := by
-  have : Subsingleton (cohomFp p (AbsoluteGaloisGroup K) 2) :=
-    (cohomFpLinearEquiv p (absoluteGaloisGroupRestrictEquiv K) 2).symm.toEquiv.subsingleton
-  exact (cohomFpAddEquivH2 p (AbsoluteGaloisGroup K) fun _ _ ↦ rfl).symm.toEquiv.subsingleton
-
 private theorem exists_twoBoundary_lift_of_kummer_duality {K : Type} [Field K] {p n r s : ℕ}
     [Fact p.Prime] (hrs : r + s + 1 = n) (hpU : IsUnit (p : K))
     {ζ : K} (hζ : IsPrimitiveRoot ζ p)
@@ -124,12 +117,12 @@ theorem exists_lift_nonarchimedean_of_charP_or_not_mu (K : Type) [Field K] [Valu
   have hsub2 : Subsingleton (H2 (AbsoluteGaloisGroup K) (ZMod p)) := by
     by_cases hp0 : (p : K) = 0
     · have : CharP K p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hp0
-      exact subsingleton_H2_of_subsingleton_cohomFp
-        (subsingleton_cohomFp_two_absoluteGaloisGroup_of_charP p K)
+      have := subsingleton_cohomFp_two_absoluteGaloisGroup_of_charP p K
+      exact (cohomFpTwoAbsoluteGaloisGroupAddEquivH2 p K).symm.subsingleton
     · have hmu : ¬ ∃ ζ : K, IsPrimitiveRoot ζ p := h.resolve_left hp0
       have : NeZero (p : K) := ⟨hp0⟩
-      exact subsingleton_H2_of_subsingleton_cohomFp
-        (subsingleton_cohomFp_two_absoluteGaloisGroup_of_not_mu p K hmu)
+      have := subsingleton_cohomFp_two_absoluteGaloisGroup_of_not_mu p K hmu
+      exact (cohomFpTwoAbsoluteGaloisGroupAddEquivH2 p K).symm.subsingleton
   exact exists_lift_of_pullbackCornerExtensionClass_eq_zero (fun _ _ ↦ rfl) ρ hρ (hsub2.elim _ 0)
 
 /-- **Refined local lifting for nonarchimedean local fields.** Every continuous homomorphism

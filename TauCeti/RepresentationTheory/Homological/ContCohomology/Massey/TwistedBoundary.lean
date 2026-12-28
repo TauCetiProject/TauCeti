@@ -360,6 +360,22 @@ private noncomputable def twoBoundaryProjHom :
       (twoBoundarySubgroup (R := R) n r s))).toAdditive).comp
     (twoBoundaryModuleAddEquiv hrs β).symm.toAddMonoidHom
 
+-- Unfolds the additive-wrapper and `toAdditive` compositions defining `twoBoundaryInclHom`.
+omit [TopologicalSpace R] [DiscreteTopology R] [DistribMulAction Γ R] in
+private theorem twoBoundaryInclHom_apply_val (t : R) :
+    (twoBoundaryInclHom hrs β t).toSubgroup.val =
+      have : NeZero n := ⟨by omega⟩
+      cornerHom (Multiplicative.ofAdd t) := by
+  unfold twoBoundaryInclHom twoBoundaryModuleAddEquiv
+  rfl
+
+-- Unfolds the additive-wrapper and `toAdditive` compositions defining `twoBoundaryProjHom`.
+omit [TopologicalSpace R] [DiscreteTopology R] [DistribMulAction Γ R] in
+private theorem twoBoundaryProjHom_apply_toQuotient (x : TwoBoundaryModule hrs β) :
+    (twoBoundaryProjHom hrs β x).toQuotient = QuotientGroup.mk x.toSubgroup := by
+  unfold twoBoundaryProjHom twoBoundaryModuleAddEquiv twoBoundaryQuotientModuleAddEquiv
+  rfl
+
 omit [TopologicalSpace R] [DiscreteTopology R] [DistribMulAction Γ R] in
 private theorem twoBoundaryShortExact_exact (x : TwoBoundaryModule hrs β) :
     twoBoundaryProjHom hrs β x = 0 ↔ x ∈ Set.range (twoBoundaryInclHom hrs β) := by
@@ -390,20 +406,17 @@ noncomputable def twoBoundaryShortExact (htriv : ∀ (g : Γ) (t : R), g • t =
   proj := twoBoundaryProjHom hrs β
   incl_equivariant := fun g t ↦ by
     have : NeZero n := ⟨by omega⟩
-    have hincl : (twoBoundaryInclHom hrs β t).toSubgroup.val =
-        cornerHom (Multiplicative.ofAdd t) := rfl
     apply TwoBoundaryModule.ext
     apply Subtype.ext
     rw [htriv]
     obtain ⟨u, hu⟩ := QuotientGroup.mk_surjective (β g)
-    rw [coe_smul_twoBoundaryModule_of_mk hrs β g _ hu, hincl]
+    rw [coe_smul_twoBoundaryModule_of_mk hrs β g _ hu, twoBoundaryInclHom_apply_val]
     rw [Subgroup.mem_center_iff.1 (cornerHom_mem_center (Multiplicative.ofAdd t)) u,
       mul_inv_cancel_right]
   proj_equivariant := fun g x ↦ by
-    have hproj (y : TwoBoundaryModule hrs β) :
-        (twoBoundaryProjHom hrs β y).toQuotient = QuotientGroup.mk y.toSubgroup := rfl
     apply TwoBoundaryQuotientModule.ext
-    rw [hproj, TwoBoundaryQuotientModule.toQuotient_smul, hproj, TwoBoundaryModule.toSubgroup_smul]
+    rw [twoBoundaryProjHom_apply_toQuotient, TwoBoundaryQuotientModule.toQuotient_smul,
+      twoBoundaryProjHom_apply_toQuotient, TwoBoundaryModule.toSubgroup_smul]
     obtain ⟨u, hu⟩ := QuotientGroup.mk_surjective (β g)
     rw [← hu, twoBoundaryQuotientConjHom_mk, twoBoundaryConjHom_mk]
   incl_injective := fun _ _ h ↦ by
@@ -420,17 +433,14 @@ noncomputable def twoBoundaryShortExact (htriv : ∀ (g : Γ) (t : R), g • t =
 theorem twoBoundaryShortExact_incl_val (t : R) :
     ((twoBoundaryShortExact hrs β htriv).incl t).toSubgroup.val =
       have : NeZero n := ⟨by omega⟩
-      cornerHom (Multiplicative.ofAdd t) := by
-  unfold twoBoundaryShortExact twoBoundaryInclHom twoBoundaryModuleAddEquiv
-  rfl
+      cornerHom (Multiplicative.ofAdd t) :=
+  twoBoundaryInclHom_apply_val hrs β t
 
 /-- The projection of `twoBoundaryShortExact` is the quotient map `P_(r,s) → P_(r,s)/Z`. -/
 @[simp]
 theorem twoBoundaryShortExact_proj_toQuotient (x : TwoBoundaryModule hrs β) :
-    ((twoBoundaryShortExact hrs β htriv).proj x).toQuotient = QuotientGroup.mk x.toSubgroup := by
-  unfold twoBoundaryShortExact twoBoundaryProjHom twoBoundaryModuleAddEquiv
-    twoBoundaryQuotientModuleAddEquiv
-  rfl
+    ((twoBoundaryShortExact hrs β htriv).proj x).toQuotient = QuotientGroup.mk x.toSubgroup :=
+  twoBoundaryProjHom_apply_toQuotient hrs β x
 
 private noncomputable def twoBoundaryAddSectionHom :
     TwoBoundaryQuotientModule hrs β →+ TwoBoundaryModule hrs β :=
@@ -646,8 +656,7 @@ theorem twoBoundaryPointwiseHomRestrict_smul (h : H)
       h • twoBoundaryPointwiseHomRestrict hrs β H φ :=
   PointwiseHom.ext fun q ↦ by
     simp only [twoBoundaryPointwiseHomRestrict_apply, PointwiseHom.smul_apply,
-      twoBoundaryQuotientModuleRestrictEquiv_smul, Subgroup.coe_inv]
-    rfl
+      twoBoundaryQuotientModuleRestrictEquiv_smul, Subgroup.coe_inv, Subgroup.smul_def]
 
 /-- **Restriction compatibility of the splitting class**: the splitting class of the twisted
 boundary sequence attached to `β|_H` is the image of the splitting class attached to `β` under

@@ -120,7 +120,9 @@ theorem exists_central_mul_hom_of_H2pi_eq_zero (htriv : ∀ (g : Γ) (r : R), g 
   let _ : MulDistribMulAction Γ (upperUnitriangularGroup (Fin (n + 1)) R) :=
     MulDistribMulAction.compHom (upperUnitriangularGroup (Fin (n + 1)) R)
       (1 : Γ →* MulAut (upperUnitriangularGroup (Fin (n + 1)) R))
-  have htrivU (g : Γ) (u : upperUnitriangularGroup (Fin (n + 1)) R) : g • u = u := rfl
+  have htrivU (g : Γ) (u : upperUnitriangularGroup (Fin (n + 1)) R) : g • u = u := by
+    change (1 : Γ →* MulAut (upperUnitriangularGroup (Fin (n + 1)) R)) g u = u
+    simp only [one_apply, MulAut.one_apply]
   have hequiv : ∀ (g : Γ) (m : Multiplicative R),
       cornerHom (n := n) (g • m) = g • cornerHom (n := n) m := fun g m ↦ by
     have hsm : g • m = m := Multiplicative.toAdd.injective (htriv g m.toAdd)

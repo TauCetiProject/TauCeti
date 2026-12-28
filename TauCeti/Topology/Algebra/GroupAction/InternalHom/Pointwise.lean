@@ -311,7 +311,7 @@ end PointwiseHom
 /-- For a finitely generated discrete `G`-module `M` and a discrete `G`-module `N`, the conjugation
 action on `InternalHom G M N` is continuous (transported through
 `PointwiseHom.internalHomHomeomorph`). Only continuous inversion on `G` is required. -/
-theorem continuousSMul_internalHom_of_fg
+instance continuousSMul_internalHom_of_fg
     {G M N : Type*} [Group G] [TopologicalSpace G] [ContinuousInv G]
     [AddMonoid M] [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M]
     [ContinuousSMul G M] [AddMonoid.FG M]
