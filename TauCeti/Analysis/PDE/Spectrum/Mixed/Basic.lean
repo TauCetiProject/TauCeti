@@ -102,7 +102,10 @@ attribute [local instance] W1pVanishingOn.instNormedAddCommGroup
 `H¹_Γ(Ω)`: the reciprocal of the norm of the mixed solution operator. For a symmetric energy form
 it is the optimal constant in `λ₁ ‖u‖²_{L²} ≤ a(u, u)`
 (`TauCeti.PDE.isGreatest_firstMixedEigenvalue`), and on a domain with the Rellich property it is
-the least mixed eigenvalue (`TauCeti.PDE.isLeast_spectrum_mixedOperator_firstMixedEigenvalue`). -/
+the least mixed eigenvalue (`TauCeti.PDE.isLeast_spectrum_mixedOperator_firstMixedEigenvalue`).
+
+When the energy form is not symmetric, for instance with a drift term, this number is still defined
+but need not be a mixed eigenvalue. -/
 def firstMixedEigenvalue
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (Γ : Set (EuclideanSpace ℝ ι)) (hB : IsCoercive (mixedForm hcoeff Γ 0)) : ℝ :=

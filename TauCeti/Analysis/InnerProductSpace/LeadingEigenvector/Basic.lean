@@ -57,7 +57,9 @@ namespace LinearMap
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {M : E →ₗ[ℝ] E} {u v : E}
 
 /-- A leading unit eigenvector of `M`: a unit vector `u` maximizing the Rayleigh quotient,
-`⟪v, M v⟫ ≤ ⟪u, M u⟫ ‖v‖²` for every `v`. -/
+`⟪v, M v⟫ ≤ ⟪u, M u⟫ ‖v‖²` for every `v`. For a symmetric `M` it is an eigenvector
+(`LinearMap.IsLeadingUnitEigenvector.apply_eq_smul`). For a general `M` it need not be one: for a
+quarter turn of the plane every unit vector qualifies. -/
 def IsLeadingUnitEigenvector (M : E →ₗ[ℝ] E) (u : E) : Prop :=
   ‖u‖ = 1 ∧ ∀ v, ⟪v, M v⟫ ≤ ⟪u, M u⟫ * ‖v‖ ^ 2
 

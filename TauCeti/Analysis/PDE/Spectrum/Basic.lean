@@ -69,12 +69,12 @@ weak solution for every `f ∈ L²(Ω)`, with mass coefficient written explicitl
 
 ## The variational characterization
 
-The first Dirichlet eigenvalue is not only the least one: it is the minimum of the Rayleigh
-quotient `a(u, u) / ‖u‖²_{L²(Ω)}` over `H¹₀(Ω)`, equivalently the largest constant `C` for which
-the Poincaré-type inequality `C‖u‖²_{L²(Ω)} ≤ a(u, u)` holds.  The inequality itself needs
-neither boundedness nor nonemptiness of `Ω`; boundedness together with nonemptiness makes the
-minimum *attained*, through compactness of the solution operator and nonvanishing of the value
-map.
+For a symmetric energy form the first Dirichlet eigenvalue is not only the least one: it is the
+minimum of the Rayleigh quotient `a(u, u) / ‖u‖²_{L²(Ω)}` over `H¹₀(Ω)`, equivalently the largest
+constant `C` for which the Poincaré-type inequality `C‖u‖²_{L²(Ω)} ≤ a(u, u)` holds. The inequality
+itself needs neither boundedness nor nonemptiness of `Ω`; boundedness together with nonemptiness
+makes the minimum *attained*, through compactness of the solution operator and nonvanishing of the
+value map.
 
 ## Main declarations
 
@@ -367,9 +367,10 @@ theorem le_of_isDirichletEigenvalue
   exact hlower u
 
 /-- The **first Dirichlet eigenvalue** is the reciprocal of the norm of the Dirichlet solution
-operator.  On a nonempty bounded domain with symmetric energy form this value is attained and is
-the least Dirichlet eigenvalue; see `TauCeti.PDE.isDirichletEigenvalue_first` and
-`TauCeti.PDE.firstDirichletEigenvalue_le`. -/
+operator. On a nonempty bounded domain with symmetric energy form this value is attained and is the
+least Dirichlet eigenvalue; see `TauCeti.PDE.isDirichletEigenvalue_first` and
+`TauCeti.PDE.firstDirichletEigenvalue_le`. When the energy form is not symmetric, for instance with
+a drift term, this number is still defined but need not be a Dirichlet eigenvalue. -/
 def firstDirichletEigenvalue
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hcoercive : IsCoercive (energyFormH1L0 hcoeff)) : ℝ :=
