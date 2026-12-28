@@ -9,8 +9,6 @@ public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import TauCeti.Topology.Sheaves.Cohomology.Instances
 public import TauCeti.Topology.Sheaves.LocallyConstant.ConstantSheaf
-import Mathlib.Algebra.Module.TransferInstance
-import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.Topology.LocallyConstant.Algebra
 
 /-!
