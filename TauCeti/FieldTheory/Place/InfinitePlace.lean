@@ -80,6 +80,7 @@ theorem isNontrivial_comp_rep_fieldPlace (σ : L →+* K) :
   -- The value projection of the restricted infinite place is the composite absolute value.
   exact (w.comap σ).isNontrivial
 
+/-- The comparison commutes with restriction along any field embedding. -/
 @[simp]
 theorem comap_fieldPlace (σ : L →+* K) (h : (w.fieldPlace.rep.comp σ.injective).IsNontrivial) :
     w.fieldPlace.comap σ h = (w.comap σ).fieldPlace := by
@@ -87,6 +88,8 @@ theorem comap_fieldPlace (σ : L →+* K) (h : (w.fieldPlace.rep.comp σ.injecti
   -- The value projection of InfinitePlace.comap is definitionally AbsoluteValue.comp.
   rfl
 
+/-- For an algebraic extension, the place below `w.fieldPlace` is the field place of the
+restriction of `w` to the base field. -/
 @[simp]
 theorem under_fieldPlace [Algebra L K] [Algebra.IsAlgebraic L K] :
     w.fieldPlace.under L = (w.comap (algebraMap L K)).fieldPlace :=
@@ -96,18 +99,13 @@ theorem under_fieldPlace [Algebra L K] [Algebra.IsAlgebraic L K] :
 /-- The comparison identifies the two fibers of restriction above an infinite place. -/
 theorem image_fieldPlace_placesOver [Algebra K L] [Algebra.IsAlgebraic K L] :
     fieldPlace '' w.placesOver L = {u : Place L | u.under K = w.fieldPlace} := by
-  ext u
-  constructor
-  · rintro ⟨z, hz, rfl⟩
-    exact (z.under_fieldPlace (L := K)).trans (congrArg fieldPlace (liesOver_iff_comap_eq.mp hz))
-  · intro hu
-    have he : u.under K = w.fieldPlace := hu
-    have ha : u.IsArchimedean := (Place.isArchimedean_under_iff K).mp
-      (he.symm ▸ w.isArchimedean_fieldPlace)
-    have hm : u ∈ Set.range fieldPlace := by rwa [range_fieldPlace]
-    obtain ⟨z, rfl⟩ := hm
-    rw [under_fieldPlace, fieldPlace_inj] at he
-    exact ⟨z, liesOver_iff_comap_eq.mpr he, rfl⟩
+  have hs : {u : Place L | u.under K = w.fieldPlace} ⊆ Set.range fieldPlace := by
+    rw [range_fieldPlace]
+    intro u hu
+    rw [Set.mem_ofPred_eq] at hu
+    exact (Place.isArchimedean_under_iff K).mp (hu.symm ▸ w.isArchimedean_fieldPlace)
+  simpa only [Set.preimage_ofPred_eq, under_fieldPlace, fieldPlace_inj, placesOver,
+    liesOver_iff_comap_eq] using Set.image_preimage_eq_of_subset hs
 
 /-- At a real infinite place the field-place completion is topologically isomorphic to ℝ. -/
 theorem isReal_iff_exists_ringEquiv_fieldPlace_completion_real :
