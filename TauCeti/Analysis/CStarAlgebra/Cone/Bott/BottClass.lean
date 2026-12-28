@@ -131,12 +131,6 @@ theorem isStarProjection_unitizationBottProjection :
 
 /-! ## The Bott class -/
 
-private theorem isStarProjection_diag_one_zero :
-    IsStarProjection (!![1, 0; 0, 0] : Matrix (Fin 2) (Fin 2) ℂ) := by
-  rw [← hermitianProjector_equivProjectivization_infty]
-  exact (mem_hermitianProjectorLocus.1
-    (Projectivization.hermitianProjector_mem_hermitianProjectorLocus _)).1
-
 /-- **The Bott class** `β = [p] - [diag(1, 0)]` in `K₀(C₀(ℂ))`, where `p` is the Bott projection
 `p(z) = (1 + |z|²)⁻¹ [[|z|², z], [conj z, 1]]` and `diag(1, 0)` its value at infinity. -/
 def bottClass : UnitizationKZero ℂ C₀(ℂ, ℂ) :=
@@ -258,11 +252,6 @@ private theorem upper_mul_star_add_lower_mul_star {w : ℂ} (hw : w * star w = 1
   linear_combination (sin (π * s / 2) ^ 2 : ℂ) * hw +
     (sin (π * s / 2) ^ 2 : ℂ) * (w - 1) * ((starRingEnd ℂ) w - 1) * h
 
-/-- The coordinate `tan (π(x - 1/2))` is `-cos (πx) / sin (πx)`. -/
-private theorem tan_pi_mul_sub_half (x : ℝ) : tan (π * (x - 2⁻¹)) = -cos (π * x) / sin (π * x) := by
-  rw [show π * (x - 2⁻¹) = π * x - π / 2 by ring, tan_eq_sin_div_cos, sin_sub_pi_div_two,
-    cos_sub_pi_div_two]
-
 /-- **The slope of the first column.** For `w = exp(2πit)`, the ratio of the entries of the first
 column of the rotation lift at `s` is `x + i y √(1 + x²)`, where `x = tan (π(s - 1/2))` and
 `y = tan (π(t - 1/2))`. -/
@@ -305,13 +294,6 @@ private theorem upper_eq_lower_mul_shear {s t : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1
   linear_combination (C' * Complex.I - S') * hct +
     (S' ^ 3 + 2 * S' * C' ^ 2 + S' ^ 2 * C' * Complex.I) * Complex.I_sq
 
-private theorem exp_mul_star_exp (t : ℝ) :
-    Complex.exp (2 * π * Complex.I * t) * star (Complex.exp (2 * π * Complex.I * t)) = 1 := by
-  rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq,
-    show (2 * π * Complex.I * t : ℂ) = (2 * π * t : ℝ) * Complex.I by push_cast; ring,
-    Complex.norm_exp_ofReal_mul_I]
-  simp
-
 /-- The value at `t` of an element of `(Sℂ)⁺`, as a character. -/
 private def evalChar (t : Ioo (0 : ℝ) 1) : Unitization ℂ (CStarSuspension ℂ) →⋆ₐ[ℂ] ℂ :=
   Unitization.starLift (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ ℂ t)
@@ -337,11 +319,14 @@ private theorem fst_add_toCone_apply {ψ : C₀(ℂ, ℂ) →⋆ₙₐ[ℂ] CSta
       let a := upper (Complex.exp (2 * π * Complex.I * t)) s
       let c := lower (Complex.exp (2 * π * Complex.I * t)) s
       !![a * star a, a * star c; c * star a, c * star c] i j := by
+  have hw (t : ℝ) : Complex.exp (2 * π * Complex.I * t) *
+      star (Complex.exp (2 * π * Complex.I * t)) = 1 :=
+    Unitary.mul_star_self_of_mem (exp_two_pi_mul_I_mul_mem_unitary t)
   obtain ⟨s, hs0, hs1⟩ := s
   dsimp only
   rcases hs1.lt_or_eq with hs1 | rfl
   · rw [← bottProjection_eq_of_eq_mul (upper_eq_lower_mul_shear ⟨hs0, hs1⟩ t.property)
-        (upper_mul_star_add_lower_mul_star (exp_mul_star_exp t) s),
+        (upper_mul_star_add_lower_mul_star (hw t) s),
       ← unitizationBottProjection_fst_add_snd]
     have hc (f : CStarSuspension (CStarSuspension ℂ)) :
         CStarSuspension.toCone f ⟨s, hs0, hs1.le⟩ = f ⟨s, hs0, hs1⟩ :=
@@ -351,7 +336,7 @@ private theorem fst_add_toCone_apply {ψ : C₀(ℂ, ℂ) →⋆ₙₐ[ℂ] CSta
         CStarSuspension.toCone f ⟨1, hs0, hs1⟩ = 0 := CStarSuspension.toCone_apply_one f
     have hp : (unitizationBottProjection i j).fst = (!![1, 0; 0, 0] : Matrix _ _ ℂ) i j :=
       congr_fun₂ unitizationBottProjection_map_fst i j
-    have := exp_mul_star_exp t
+    have := hw t
     rw [hc, _root_.zero_apply, add_zero, hp]
     fin_cases i <;> fin_cases j <;> simp_all [upper, lower]
 
@@ -437,7 +422,7 @@ double suspension `S²ℂ` with `C₀(ℂ)` by the coordinate
 `z = tan (π(s - 1/2)) + i tan (π(t - 1/2))`, with the outer variable `s` real, the isomorphism
 `K₀(ℂ) ≃ K₁(Sℂ) ≃ K₀(S²ℂ)` sends the class of `1` to the Bott class `β`. -/
 theorem UnitizationKZero.mapEquiv_doubleSuspensionEquiv_one :
-    mapEquiv (CStarSuspension.doubleEquivComplex ℂ)
+    mapEquiv (CStarSuspension.doubleEquivComplex ℂ ℂ)
       (doubleSuspensionEquiv ℂ (projectionClass ℂ (.one ℂ))) = bottClass := by
   rw [← AddEquiv.eq_symm_apply, mapEquiv_symm_apply, ← map_comp_shearOne]
   refine doubleSuspensionEquiv_one fun f s t ↦ ?_
@@ -450,14 +435,14 @@ theorem UnitizationKZero.mapEquiv_doubleSuspensionEquiv_one :
 followed by the rank `K₀(ℂ) ≃ ℤ`. -/
 def zeroAtInftyComplexKZeroEquiv : UnitizationKZero ℂ C₀(ℂ, ℂ) ≃+ ℤ :=
   ((UnitizationKZero.doubleSuspensionEquiv ℂ).trans
-    (UnitizationKZero.mapEquiv (CStarSuspension.doubleEquivComplex ℂ))).symm.trans
+    (UnitizationKZero.mapEquiv (CStarSuspension.doubleEquivComplex ℂ ℂ))).symm.trans
       ((UnitizationKZero.unitalEquiv ℂ ℂ).trans (ProjectionKZero.rankAddEquiv ℂ))
 
 /-- The isomorphism `K₀(C₀(ℂ)) ≃ ℤ` sends the Bott class to `1`. -/
 @[simp]
 theorem zeroAtInftyComplexKZeroEquiv_bottClass : zeroAtInftyComplexKZeroEquiv bottClass = 1 := by
   have h : ((UnitizationKZero.doubleSuspensionEquiv ℂ).trans
-      (UnitizationKZero.mapEquiv (CStarSuspension.doubleEquivComplex ℂ))).symm bottClass =
+      (UnitizationKZero.mapEquiv (CStarSuspension.doubleEquivComplex ℂ ℂ))).symm bottClass =
       UnitizationKZero.projectionClass ℂ (.one ℂ) := by
     rw [AddEquiv.symm_apply_eq, AddEquiv.trans_apply,
       UnitizationKZero.mapEquiv_doubleSuspensionEquiv_one]
@@ -481,7 +466,7 @@ theorem bottClass_ne_zero : bottClass ≠ 0 := fun h ↦ by
 instance instSubsingletonUnitizationKOneZeroAtInftyComplex :
     Subsingleton (UnitizationKOne ℂ C₀(ℂ, ℂ)) :=
   ((UnitizationKOne.doubleSuspensionEquiv ℂ).trans (UnitizationKOne.mapEquiv
-    (CStarSuspension.doubleEquivComplex ℂ)).toAdditive).symm.toEquiv.subsingleton
+    (CStarSuspension.doubleEquivComplex ℂ ℂ)).toAdditive).symm.toEquiv.subsingleton
 
 /-- **Projections over a C⋆-algebra need not generate its `K₀`.** Every matrix projection over
 `C₀(ℂ)` is `0`, so the map from the Grothendieck group of these projections to `K₀(C₀(ℂ))` is zero,

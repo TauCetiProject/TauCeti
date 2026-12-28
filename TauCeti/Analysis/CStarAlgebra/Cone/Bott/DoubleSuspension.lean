@@ -17,18 +17,13 @@ isomorphism `K₀(A) ≃ K₀(S²A)` (`TauCeti.UnitizationKZero.doubleSuspension
 parity, the index isomorphism `K₁(A) ≃ K₀(SA)` followed by the Bott isomorphism of `SA` gives
 `K₁(A) ≃ K₁(S²A)` (`TauCeti.UnitizationKOne.doubleSuspensionEquiv`). Both are natural in `A`.
 
-The double suspension `S²A` consists of functions of two variables `s, t ∈ (0, 1)`, where `s` is
-the variable of the outer suspension. The homeomorphism
-`(s, t) ↦ tan (π(s - 1/2)) + i tan (π(t - 1/2))` identifies the open square with the complex plane
-(`TauCeti.iooProdHomeomorphComplex`), with the outer variable real, and so `S²A` with `C₀(ℂ, A)`
-(`TauCeti.CStarSuspension.doubleEquivComplex`). The order of the two coordinates fixes the
-orientation of the plane, and with it the sign of the Bott class.
+The double suspension `S²A` is identified with `C₀(ℂ, A)` by
+`TauCeti.CStarSuspension.doubleEquivComplex`.
 
 ## Main definitions
 
 * `TauCeti.UnitizationKZero.doubleSuspensionEquiv`: the isomorphism `K₀(A) ≃+ K₀(S²A)`.
 * `TauCeti.UnitizationKOne.doubleSuspensionEquiv`: the isomorphism `K₁(A) ≃+ K₁(S²A)`.
-* `TauCeti.CStarSuspension.doubleEquivComplex`: the star isomorphism `S²A ≃ C₀(ℂ, A)`.
 
 ## Main statements
 
@@ -46,9 +41,6 @@ orientation of the plane, and with it the sign of the Bott class.
 public section
 
 noncomputable section
-
-open Set
-open scoped ZeroAtInfty
 
 namespace TauCeti
 
@@ -125,34 +117,5 @@ theorem doubleSuspensionEquiv_map (φ : A →⋆ₙₐ[ℂ] B) (x : UnitizationK
   rw [doubleSuspensionEquiv_apply, suspensionEquiv_map, h, doubleSuspensionEquiv_apply]
 
 end UnitizationKOne
-
-/-! ## The double suspension as functions on the plane -/
-
-namespace CStarSuspension
-
-variable (A) in
-/-- **The double suspension as functions on the plane**: the star isomorphism `S²A ≃ C₀(ℂ, A)`
-given by the coordinate `z = tan (π(s - 1/2)) + i tan (π(t - 1/2))`, where `s` is the variable of
-the outer suspension and `t` that of the inner one. -/
-def doubleEquivComplex : CStarSuspension (CStarSuspension A) ≃⋆ₐ[ℂ] C₀(ℂ, A) :=
-  (ZeroAtInftyContinuousMap.uncurryStarAlgEquiv ℂ (Ioo (0 : ℝ) 1) (Ioo (0 : ℝ) 1) A).trans
-    (ZeroAtInftyContinuousMap.congrLeftStarAlgEquiv ℂ A iooProdHomeomorphComplex)
-
-/-- The function on the plane attached to an element of the double suspension. -/
-@[simp]
-theorem doubleEquivComplex_apply (f : CStarSuspension (CStarSuspension A)) (z : ℂ) :
-    doubleEquivComplex A f z =
-      f (iooZeroOneHomeomorphReal.symm z.re) (iooZeroOneHomeomorphReal.symm z.im) := by
-  simp [doubleEquivComplex]
-
-/-- The element of the double suspension attached to a function on the plane. -/
-@[simp]
-theorem doubleEquivComplex_symm_apply (f : C₀(ℂ, A)) (s t : Ioo (0 : ℝ) 1) :
-    (doubleEquivComplex A).symm f s t =
-      f ⟨iooZeroOneHomeomorphReal s, iooZeroOneHomeomorphReal t⟩ := by
-  rw [← iooProdHomeomorphComplex_apply (s, t)]
-  simp [doubleEquivComplex, -iooProdHomeomorphComplex_apply]
-
-end CStarSuspension
 
 end TauCeti

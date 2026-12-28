@@ -143,8 +143,10 @@ variable [Fintype n]
 theorem rotationLift_mem_unitary {b : Matrix n n A}
     (hb : 1 + b.map (↑) ∈ unitary (Matrix n n (Unitization ℂ A))) :
     rotationLift b ∈ unitary (Matrix (n ⊕ n) (n ⊕ n) (Unitization ℂ (CStarCone A))) := by
-  have key (s : Ioc (0 : ℝ) 1) := rotationLift_map_eval b s ▸
-    fromBlocks_rotation_mem_unitary (sin_sq_add_cos_sq (π * s / 2)) hb
+  have key (s : Ioc (0 : ℝ) 1) : (rotationLift b).map (Unitization.starMap
+      (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A s)) ∈ unitary _ := by
+    rw [rotationLift_map_eval]
+    exact fromBlocks_rotation_mem_unitary (sin_sq_add_cos_sq (π * s / 2)) hb
   have : Nonempty (Ioc (0 : ℝ) 1) := ⟨1⟩
   rw [Unitary.mem_iff]
   constructor <;> refine ZeroAtInftyContinuousMap.matrix_unitization_ext fun s ↦ ?_ <;>

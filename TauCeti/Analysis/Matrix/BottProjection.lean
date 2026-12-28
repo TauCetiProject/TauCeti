@@ -139,6 +139,13 @@ theorem hermitianProjector_equivProjectivization_infty :
   fin_cases i <;> fin_cases j <;>
     simp [rankOneHermitianProjector_apply, dotProduct, Fin.sum_univ_two]
 
+/-- The matrix `diag(1, 0)`, the value of the Bott projection at infinity, is a projection. -/
+theorem isStarProjection_diag_one_zero :
+    IsStarProjection (!![1, 0; 0, 0] : Matrix (Fin 2) (Fin 2) ℂ) := by
+  rw [← hermitianProjector_equivProjectivization_infty]
+  exact (mem_hermitianProjectorLocus.1
+    (Projectivization.hermitianProjector_mem_hermitianProjectorLocus _)).1
+
 /-- As `z → ∞`, the Bott projection tends to `diag(1, 0)`. -/
 theorem tendsto_bottProjection_cocompact :
     Tendsto bottProjection (cocompact ℂ) (𝓝 !![1, 0; 0, 0]) := by
