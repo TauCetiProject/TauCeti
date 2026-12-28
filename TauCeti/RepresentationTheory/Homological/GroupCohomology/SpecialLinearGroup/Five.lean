@@ -8,6 +8,9 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.RepresentationTheory.OfGL
+import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.RepresentationTheory.OfGL.UpperUnipotent
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Evaluation
 import TauCeti.GroupTheory.TriangleGroup.Basic
 import Mathlib.Algebra.Field.ZMod
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.PresentedGroup
@@ -23,11 +26,13 @@ import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
-# Restriction of adjoint `H¹` of `SL₂(𝔽₅)` to subgroups of order five
+# Adjoint `H¹` of `SL₂(𝔽₅)` and restriction to subgroups of order five
 
 We prove that restriction from `SL₂(𝔽₅)` to any subgroup of order five induces a bijection on
 first cohomology with coefficients in the trace-zero adjoint representation over a commutative
-`𝔽₅`-algebra `k`.
+`𝔽₅`-algebra `k`. This cohomology is free of rank one over `k`, with coordinate given by
+the lower-left entry of a cocycle at the upper transvection. Over a field this gives the exceptional
+nonvanishing case for the trace-zero adjoint in characteristic five.
 
 Write `U = [[1, 1], [0, 1]]` for the upper transvection. Every trace-zero matrix `V` over `k` is
 the value at `U` of some one-cocycle of `SL₂(𝔽₅)`: we prescribe values on the generators of the
@@ -42,6 +47,8 @@ since the index is `24`.
   trace-zero matrix is the value at `U` of a one-cocycle.
 * `TauCeti.SLTwoZModFive.map_subtype_bijective_of_natCard_eq_five`: restriction
   to a subgroup of order five is bijective on `H¹`.
+* `TauCeti.SLTwoZModFive.H1AdZeroLinearEquiv`: the lower-left entry identifies `H¹` with `k`.
+* `TauCeti.SLTwoZModFive.finrank_H1_adZero`: over a field the dimension is one.
 
 ## References
 
@@ -230,5 +237,72 @@ theorem map_subtype_bijective_of_natCard_eq_five
     rw [congrFun (cocycles₁.coe_add (d₀₁ToCocycles₁ (Rep.of ρ) (f s)) f) u, Pi.add_apply,
       d₀₁ToCocycles₁_apply]
     simpa [ρ] using hv.symm
+
+-- Use the coordinate of Rep.FiniteCyclicGroup.groupCohomologyAdZeroLinearEquivOdd
+-- directly on inhomogeneous cocycles, without passing to the periodic resolution.
+private noncomputable def transvectionEntry :
+    cocycles₁ (Rep.of (adZeroRepresentation
+      (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k))) →ₗ[k] k :=
+  entryLinearMap k k (1 : Fin 2) (0 : Fin 2) ∘ₗ
+    (LinearMap.ker (traceLinearMap (Fin 2) k k)).subtype ∘ₗ
+    LinearMap.proj (SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) (1 : ZMod 5)) ∘ₗ
+    (cocycles₁ _).subtype
+
+private theorem transvectionEntry_apply (c : cocycles₁ (Rep.of (adZeroRepresentation
+    (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k)))) :
+    transvectionEntry k c =
+      (c (SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) (1 : ZMod 5)) :
+        Matrix (Fin 2) (Fin 2) k) 1 0 := by
+  simp [transvectionEntry]
+
+private theorem ker_H1π_eq_ker_transvectionEntry :
+    LinearMap.ker (H1π (Rep.of (adZeroRepresentation
+      (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k)))).hom =
+      LinearMap.ker (transvectionEntry k) := by
+  let ρ := SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k
+  let A := Rep.of (adZeroRepresentation ρ)
+  let U := SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) (1 : ZMod 5)
+  have hU : ρ U = GeneralLinearGroup.upperRightHom 1 := by
+    simp only [ρ, U, SpecialLinearGroup.mapGL_transvection_zero_one, map_one]
+  have h2 : IsUnit (2 : k) := by
+    simpa only [map_ofNat] using
+      (show IsUnit (2 : ZMod 5) by decide).map (algebraMap (ZMod 5) k)
+  have hinj : Function.Injective ((resNatTrans k (Subgroup.zpowers U).subtype 1).app A) :=
+    (map_subtype_bijective_of_natCard_eq_five k _
+      (SpecialLinearGroup.natCard_zpowers_transvection _ one_ne_zero)).injective
+  ext c
+  rw [LinearMap.mem_ker, LinearMap.mem_ker, ← map_eq_zero_iff _ hinj,
+    resNatTrans_app_H1π_zpowers_eq_zero_iff, Rep.of_ρ]
+  rw [transvectionEntry_apply]
+  exact mem_range_adZeroRepresentation_sub_one_iff_of_upperRightHom ρ hU h2 (c U)
+
+/-- The trace-zero adjoint first cohomology of `SL₂(𝔽₅)` is free of rank one over
+any commutative `𝔽₅`-algebra. The coordinate is the lower-left entry at the upper transvection. -/
+noncomputable def H1AdZeroLinearEquiv :
+    H1 (Rep.of (adZeroRepresentation
+      (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k))) ≃ₗ[k] k :=
+  LinearMap.equivOfSurjectiveOfKerEq (H1π _).hom (transvectionEntry k) (H1π_surjective _)
+    (by
+      intro x
+      obtain ⟨c, hc⟩ := cocycles₁_apply_transvection_surjective k ⟨!![0, 0; x, 0], by simp⟩
+      dsimp only at hc
+      exact ⟨c, by rw [transvectionEntry_apply, hc]; simp⟩)
+    (ker_H1π_eq_ker_transvectionEntry k)
+
+/-- Read the coordinate of a class from any cocycle representative. -/
+@[simp]
+theorem H1AdZeroLinearEquiv_H1π (c : cocycles₁ (Rep.of (adZeroRepresentation
+    (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k)))) :
+    H1AdZeroLinearEquiv k (H1π _ c) =
+      (c (SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) (1 : ZMod 5)) :
+        Matrix (Fin 2) (Fin 2) k) 1 0 := by
+  rw [H1AdZeroLinearEquiv, ← transvectionEntry_apply]
+  apply LinearMap.equivOfSurjectiveOfKerEq_apply
+
+/-- The exceptional trace-zero adjoint first cohomology of `SL₂(𝔽₅)` has dimension one. -/
+theorem finrank_H1_adZero (K : Type) [Field K] [Algebra (ZMod 5) K] :
+    Module.finrank K (H1 (Rep.of (adZeroRepresentation
+      (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) K)))) = 1 :=
+  (H1AdZeroLinearEquiv K).finrank_eq.trans (Module.finrank_self K)
 
 end TauCeti.SLTwoZModFive
