@@ -212,8 +212,6 @@ a bound on a product of ordered successive minima bounds each minimum.
   `((1 - δ) ^ θ)⁻¹ ≤ 1 + ε` for `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and `θ ≤ 1`.
 * `Real.rpow_mul_add_mul_le`: `(l a + (1 - l) b) ^ α ≤ l ^ α a ^ α + (1 - l ^ α) b ^ α` for
   `0 ≤ b ≤ a`, `l ∈ [0, 1]` and `0 ≤ α ≤ 1`.
-* `Real.inv_one_add_mul_pow_le`: `((1 + t a) ^ N)⁻¹ ≤ 2 ^ N ((1 + t b) ^ N)⁻¹` for `0 ≤ b ≤ 2 a`
-  and `0 ≤ t`.
 * `Real.antitoneOn_rpow_inv_log_div_log`: `t ^ (1 / log z) / log t` is antitone on `(1, z]`.
 * `TauCeti.log_rpow_le_div_rpow_mul_rpow` and `TauCeti.log_pow_le_div_pow_mul_rpow`:
   `(log x) ^ p ≤ (p / ε) ^ p * x ^ ε` for `1 ≤ x`, `0 < ε` and a real `p ≥ 0` or a natural `p`.
@@ -832,15 +830,6 @@ theorem rpow_mul_add_mul_le {a b l α : ℝ} (hb : 0 ≤ b) (hba : b ≤ a)
   simp only [Pi.neg_apply, Real.mul_rpow hl.1 (hb.trans hba), Real.mul_rpow hl.1 hb] at h
   rw [show l * a + (1 - l) * b = l * a + b - l * b by ring]
   linarith
-
-/-- If `b ≤ 2 a` with `b ≥ 0`, the weight `(1 + t a) ^ (-N)` is at most `2 ^ N` times
-`(1 + t b) ^ (-N)`, for every `t ≥ 0`. -/
-theorem inv_one_add_mul_pow_le {t a b : ℝ} {N : ℕ} (ht : 0 ≤ t) (hb : 0 ≤ b) (hab : b ≤ 2 * a) :
-    ((1 + t * a) ^ N)⁻¹ ≤ 2 ^ N * ((1 + t * b) ^ N)⁻¹ := by
-  have ha : 0 ≤ a := by linarith
-  rw [← div_eq_mul_inv, le_div_iff₀ (by positivity), inv_mul_le_iff₀ (by positivity), ← mul_pow]
-  gcongr
-  nlinarith
 
 end Real
 

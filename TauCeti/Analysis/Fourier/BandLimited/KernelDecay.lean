@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Algebra.Order.Field.InvOneAddPow
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.CompactSupport
 import TauCeti.Analysis.Fourier.Decay
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
@@ -212,13 +212,17 @@ theorem norm_fourierInv_sub_le_of_tsupport_subset_closedBall (ht : 0 < t) (hf : 
   have hx : x ∈ closedBall y (‖y‖ / 2) := by
     rw [mem_closedBall, dist_eq_norm]
     linarith
+  have hweight {z : V} (hz : ‖y‖ ≤ 2 * ‖z‖) :
+      ((1 + t * ‖z‖) ^ N)⁻¹ ≤ 2 ^ N * ((1 + t * ‖y‖) ^ N)⁻¹ := by
+    simpa using inv_one_add_pow_le_pow_mul_inv_one_add_pow_mul N one_le_two le_rfl
+      (r := t * ‖z‖) (d := t * ‖y‖) (by positivity) (by positivity) (by nlinarith)
   set B : ℝ := 16 ^ N * (4 * π) * v * A * t ^ n * ((1 + t * ‖y‖) ^ N)⁻¹
   have hsize {z : V} (hz : ‖y‖ ≤ 2 * ‖z‖) : ‖𝓕⁻ f z‖ ≤ B / 2 := by
     refine (norm_fourierInv_le_of_tsupport_subset_closedBall ht hf hft hA z).trans ?_
     rw [div_eq_mul_inv]
     calc _ ≤ 4 ^ N * v * A * t ^ n * (2 ^ N * ((1 + t * ‖y‖) ^ N)⁻¹) := by
           gcongr
-          exact Real.inv_one_add_mul_pow_le ht.le (norm_nonneg y) hz
+          exact hweight hz
       _ = (4 * 2) ^ N * 1 * (v * A * t ^ n * ((1 + t * ‖y‖) ^ N)⁻¹) := by rw [mul_pow]; ring
       _ ≤ 16 ^ N * (2 * π) * (v * A * t ^ n * ((1 + t * ‖y‖) ^ N)⁻¹) := by
           gcongr
@@ -231,7 +235,7 @@ theorem norm_fourierInv_sub_le_of_tsupport_subset_closedBall (ht : 0 < t) (hf : 
     rw [div_eq_mul_inv]
     calc _ ≤ 8 ^ N * (2 * π) * v * A * t ^ (n + 1) * (2 ^ N * ((1 + t * ‖y‖) ^ N)⁻¹) := by
           gcongr
-          exact Real.inv_one_add_mul_pow_le ht.le (norm_nonneg y) (hball hz)
+          exact hweight (hball hz)
       _ = (8 * 2) ^ N * (2 * π) * (v * A * t ^ (n + 1) * ((1 + t * ‖y‖) ^ N)⁻¹) := by
           rw [mul_pow]; ring
       _ ≤ 16 ^ N * (4 * π) * (v * A * t ^ (n + 1) * ((1 + t * ‖y‖) ^ N)⁻¹) := by

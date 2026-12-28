@@ -18,6 +18,7 @@ import TauCeti.Analysis.Fourier.BandLimited.KernelDecay
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.L2Multiplier.IntegrableSymbol
+import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
@@ -352,9 +353,7 @@ private theorem tendsto_sum_fourierMultiplierCLM_littlewoodPaley_smul (hm : Cont
           ((φ.memLp_littlewoodPaley_smul volume hm.continuousOn j ∞).toLp _) f)
       atTop (𝓝 (Lp.fourierMultiplierCLM F m' f)) := by
   have hψ (j : ℤ) : MemLp (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) ∞ (volume : Measure V) :=
-    (Complex.continuous_ofReal.comp (φ.contDiff_littlewoodPaley (n := 0) j).continuous
-      ).memLp_of_hasCompactSupport ((φ.hasCompactSupport_littlewoodPaley j).comp_left
-        Complex.ofReal_zero)
+    φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero
   refine (φ.tendsto_sum_fourierMultiplierCLM_littlewoodPaley (fun j ↦ (hψ j).coeFn_toLp)
     (Lp.fourierMultiplierCLM F m' f)).congr fun n ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   rw [Lp.fourierMultiplierCLM_fourierMultiplierCLM_apply]
