@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
-public import TauCeti.GroupTheory.SemidirectProduct
 public import TauCeti.GroupTheory.SemidirectProduct.TwistedRoot
-import Mathlib.Algebra.BigOperators.Pi
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!

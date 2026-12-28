@@ -18,7 +18,7 @@ converges, and `TauCeti.evalIntBivariateSeries` evaluates them as a ring homomor
 transfers the formal Tate equation to the resulting values.
 
 For a point of the strict annulus `|q| < |u| < 1`, one takes `v = q / u`; then both `u` and `v`
-belong to the open unit ball. The module `TateCurve.CoordinateEvaluation` identifies these
+belong to the open unit ball. The module `TateCurve.Coordinates.Evaluation` identifies these
 evaluated formal coordinates with the bilateral series `tateUniformizationX` and
 `tateUniformizationY`, and deduces their specialized Tate equation on the strict annulus.
 

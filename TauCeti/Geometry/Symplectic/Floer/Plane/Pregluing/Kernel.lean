@@ -114,24 +114,24 @@ open StripSobolev (stripMeasure)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- Read in the end lift, the operator of the cylinder piece is `D_v` followed by the invertible
-multiplication by the rotation of the end lift for `J_e(t, v)`, so it has the kernel of `D_v`. This
-holds for the operator `D_v` of any jointly `C²` cylinder Hamiltonian `H_{(s, t)}`, such as the end
-datum `H(t) dt` or a continuation homotopy. -/
-theorem ker_jetOperator_endRotation_comp_floerJetCoeff (ω : SymplecticForm V)
-    {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
+/-- Read in the end lift, the operator of the cylinder piece on `W^{1,p}` is `D_v` followed by the
+invertible multiplication by the rotation of the end lift for `J_e(t, v)`, so it has the kernel of
+`D_v`. This holds for the operator `D_v` of any jointly `C²` cylinder Hamiltonian `H_{(s, t)}`, such
+as the end datum `H(t) dt` or a continuation homotopy. -/
+theorem ker_jetOperator_endRotation_comp_floerJetCoeff (ω : SymplecticForm V) (p : ℝ≥0∞)
+    [Fact (1 ≤ p)] {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
     {Je : ℝ → V → AlmostComplexStructure V}
     (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
     {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
     {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) :
-    ((jetOperator 2 stripMeasure fun ζ ↦ (endRotation (Je ζ.2 (v ζ)) ζ.2).comp
+    ((jetOperator p stripMeasure fun ζ ↦ (endRotation (Je ζ.2 (v ζ)) ζ.2).comp
       (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker =
-      (ω.floerSobolevOperator 2 (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+        Hv v ζ)).comp (CylinderSobolev.W1p V p).subtypeL).ker =
+      (ω.floerSobolevOperator p (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) Hv v).ker := by
   simpa only [endRotation_def] using
-    ker_jetOperator_rotation_comp_floerJetCoeff ω 2 hHv hJe hv
+    ker_jetOperator_rotation_comp_floerJetCoeff ω p hHv hJe hv
       (e := fun ζ ↦ (cos (2 * π * ζ.2), sin (2 * π * ζ.2))) (by fun_prop)
       (fun _ ↦ cos_sq_add_sin_sq _) hvB
 
@@ -148,7 +148,7 @@ theorem finiteDimensional_ker_jetOperator_endRotation_comp_floerJetCoeff
     FiniteDimensional ℝ ((jetOperator 2 stripMeasure fun ζ ↦ (endRotation (Je ζ.2 (v ζ)) ζ.2).comp
         (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker := by
-  rw [ker_jetOperator_endRotation_comp_floerJetCoeff ω hHv hJe hv hvB]
+  rw [ker_jetOperator_endRotation_comp_floerJetCoeff ω 2 hHv hJe hv hvB]
   infer_instance
 
 /-- **The index along the pre-glued plane is additive.** Let `H` be a jointly `C²` Hamiltonian of
@@ -423,7 +423,7 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_of_glued
               (((k.1 : _), ()), ((k.2 : _), ()))).1 := by
   obtain ⟨B, hglued⟩ := hglued
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHv hJe hv hvB
-  have hker := ker_jetOperator_endRotation_comp_floerJetCoeff ω hHv hJe hv hvB
+  have hker := ker_jetOperator_endRotation_comp_floerJetCoeff ω 2 hHv hJe hv hvB
   -- The kernels of the pieces, read as kernels of first-order operators, are finite-dimensional.
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff univ cylindricalWeight ω
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u

@@ -17,7 +17,6 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.FieldTheory.Galois.FixedField
-import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.GroupTheory.SemidirectProduct.NormHom
 
 /-!

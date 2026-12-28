@@ -152,29 +152,12 @@ theorem groupLikeScalarTowerEquiv_mem_nontrivialAdjointWeights_iff
       χ ∈ Derivation.nontrivialAdjointWeights (f.characterRestriction hK) := by
   let e : GroupLike K (K ⊗[k] A) ≃* GroupLike L (L ⊗[k] A) := groupLikeScalarTowerEquiv hK
   let t := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K H L
-  -- The restriction over `L`, on `L ⊗[K] (K ⊗[k] H)` and labelled by the characters over `K`.
-  let π := (MonoidAlgebra.domCongrBialgEquiv L L e.symm).toBialgHom.comp
-    ((f.characterRestriction hL).comp t.toBialgHom)
-  -- Relabelling the characters along `e` and back is the identity.
-  have he (y : MonoidAlgebra L (GroupLike K (K ⊗[k] A))) :
-      MonoidAlgebra.domCongrBialgEquiv L L e.symm (MonoidAlgebra.domCongr L L e y) = y := by
-    -- `domCongrBialgEquiv` is by definition `domCongr` with its coalgebra compatibility.
-    change MonoidAlgebra.domCongr L L e.symm (MonoidAlgebra.domCongr L L e y) = y
-    rw [← MonoidAlgebra.domCongr_symm, AlgEquiv.symm_apply_apply]
-  have hπ (x : K ⊗[k] H) : π (1 ⊗ₜ x) =
-      MonoidAlgebra.mapAlgHom _ (Algebra.ofId K L) (f.characterRestriction hK x) := by
-    simp only [π, t, BialgHom.comp_apply, BialgEquiv.coe_toBialgHom,
-      TensorProduct.baseChangeTowerBialgEquiv_one_tmul, characterRestriction_baseChange f hK hL]
-    exact he _
-  have hspace : Derivation.adjointWeightSpace π χ =
-      Derivation.adjointWeightSpace ((f.characterRestriction hL).comp t.toBialgHom) (e χ) := by
-    simpa only [MulEquiv.symm_apply_apply] using
-      Derivation.adjointWeightSpace_domCongr e.symm
-        ((f.characterRestriction hL).comp t.toBialgHom) (e χ)
-  rw [← Derivation.nontrivialAdjointWeights_baseChange _ π hπ,
-    ← Derivation.nontrivialAdjointWeights_comp_bialgEquiv t,
-    Derivation.mem_nontrivialAdjointWeights, Derivation.mem_nontrivialAdjointWeights, hspace]
-  exact and_congr_left' (not_congr e.map_eq_one_iff)
+  -- The restriction over `L`, on `L ⊗[K] (K ⊗[k] H)`, is the base change of the one over `K`.
+  rw [← Derivation.nontrivialAdjointWeights_comp_bialgEquiv t]
+  refine Derivation.apply_mem_nontrivialAdjointWeights_iff_of_baseChange
+    (f.characterRestriction hK) _ e fun x ↦ ?_
+  rw [BialgHom.comp_apply, BialgEquiv.coe_toBialgHom,
+    TensorProduct.baseChangeTowerBialgEquiv_one_tmul, characterRestriction_baseChange f hK hL]
 
 omit [Algebra K L] [IsScalarTower k K L] in
 /-- **The nontrivial adjoint weights are unchanged by an embedding of splitting fields**: if the

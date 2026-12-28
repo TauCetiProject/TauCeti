@@ -54,6 +54,7 @@ and its independence of the lifts do not need this.
 
 * `AlgHom.exists_completedDifferentialToDerivation_eq_add`: the change of the lifts.
 * `AlgHom.completedDifferentialToOuterDerivation_eq`: `θ` does not depend on the lifts.
+* `AlgHom.map_orderedLift_eq_center`: the ordered lift `s z` is a lift of `c z`.
 * `AlgHom.completedDifferentialToDerivation_d`: `D_(dz) = δ_(s z)` for the ordered lift `s z`, if
   `A` is complete and Hausdorff with a topology defined by left ideals.
 * `AlgHom.completedDifferentialToOuterDerivation_d`: under the same assumption, `θ (dz) = [δ_x]` for
@@ -295,8 +296,9 @@ variable [IsUniformAddGroup A] [IsLinearTopology A A] [CompleteSpace A] [T2Space
 include hopen hc hxc in
 omit [IsTopologicalRing A] [IsUniformAddGroup B] [SeparatelyContinuousMul B] [IsLinearTopology B B]
   [CompleteSpace B] [ContinuousConstSMul k B] in
-/-- The ordered substitution of the lifts of the `c q_(i,j)` lifts `c`. -/
-private theorem map_orderedLift_eq_center [LinearOrder ι] (z : LaurentCoordinateAlgebra ι k) :
+/-- The ordered substitution of lifts `x (i,j)` of the central elements `c q_(i,j)` lifts `c`: its
+value at `z` is a lift of `c z`. -/
+theorem map_orderedLift_eq_center [LinearOrder ι] (z : LaurentCoordinateAlgebra ι k) :
     π (orderedLift (fun p ↦ (x p : A))
       ((continuous_subtypeVal.tendsto' 0 0 (Subalgebra.coe_zero _)).comp hx) z) = c z := by
   simpa using map_orderedLift _ π hopen.continuous ((Subalgebra.center k B).val.comp c)

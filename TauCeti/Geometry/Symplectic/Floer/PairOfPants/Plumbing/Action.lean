@@ -113,7 +113,7 @@ theorem integral_floerEnergyDensity_image_plumbingMap (ω : SymplecticForm V) (h
       realChart (q.plumbingMap L) w ∈ Complex.equivRealProdCLM.symm ⁻¹'
         {w | (w ≠ 0 ∧ w ≠ 1) ∧ w ≠ q.plumbingMap L 1} := by
     rw [mem_preimage, equivRealProdCLM_symm_realChart]
-    exact mapsTo_plumbingMap hq (by linarith) ⟨(hB hw).1, by linarith [(hB hw).2]⟩
+    exact mapsTo_plumbingMap hq ⟨(hB hw).1, by linarith [(hB hw).2]⟩
   rw [ω.integral_floerEnergyDensity_image hBm
     (realChart_injective (q.plumbingMap_injective L)).injOn
     (fun w _ ↦ (contDiff_realChart_plumbingMap q L (n := 1)).differentiable one_ne_zero w)
@@ -204,10 +204,10 @@ private theorem integral_floerEnergyDensity_plumbedPerturbation_receiving (ω : 
     rwa [endSign_eq_one hq, one_mul] at h
   have h := integral_floerEnergyDensity_pairOfPantsPerturbation_inter_eq_sum_hamiltonianAction
     ω hHb hHbs q (c := L / 2) (by linarith) hR (u := u) (hu.mono fun z hz ↦ ⟨⟨hz.1, hz.2.1⟩,
-      fun h ↦ by
+      q.ne_plumbingMap_one_of_re_endCoord_le (by
         have h' := hz.2.2
-        rw [h, re_endCoord_plumbingMap q L one_ne_zero, endSign_eq_one hq, one_mul] at h'
-        linarith [re_endCoord_inf_one_pos]⟩)
+        rw [endSign_eq_one hq, one_mul] at h'
+        linarith)⟩)
   rw [← hA, endSign_eq_one hq, one_mul, one_mul] at h
   have hAE : ∫ z in A, ω.floerEnergyDensity
       (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
@@ -284,7 +284,7 @@ private theorem integral_floerEnergyDensity_plumbedPerturbation_inserted (ω : S
       have hre : -(inf.endCoord (Complex.equivRealProdCLM.symm z)).re < L / 2 + 1 := by
         simpa [endSign_inf] using hz.2.2
       rw [mem_ofPred_eq, equivRealProdCLM_symm_realChart]
-      exact mapsTo_plumbingMap hq (by linarith) ⟨⟨hz.1, hz.2.1⟩, by linarith⟩)
+      exact mapsTo_plumbingMap hq ⟨⟨hz.1, hz.2.1⟩, by linarith⟩)
   -- The loop along the cut is the loop along the circle `Re z = L/2` of the end `q`, and the
   -- loops along the input ends are the images under the plumbing map.
   have hneck : (fun t : ℝ ↦ (u ∘ realChart (q.plumbingMap L)) (Complex.equivRealProdCLM
