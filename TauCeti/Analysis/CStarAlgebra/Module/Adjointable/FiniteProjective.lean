@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Finiteness.Projective
-public import TauCeti.Analysis.CStarAlgebra.Module.Action
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.DenseRange
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Frame
 public import TauCeti.Analysis.CStarAlgebra.Module.Complemented.Range
-import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.ClosedRange
+import TauCeti.Analysis.CStarAlgebra.Idempotent
 
 /-!
 # Hilbert C⋆-module structures on finitely generated projective modules
@@ -28,9 +27,9 @@ Hermitian theory of these modules have the same isomorphism classes.
   C⋆-module structures on one finitely generated module are unitarily isomorphic: the choice of
   `A`-valued inner product does not matter up to isomorphism.
 * *Existence.* A finitely generated projective module is the range of an idempotent `A`-linear
-  endomorphism of some `A^n`. That idempotent is adjointable by the first point, so its range is
-  orthogonally complemented, and hence is the range of a projection `p`. The range of `p` is a
-  complete Hilbert C⋆-module.
+  endomorphism of some `A^n`. That idempotent is adjointable by the first point, so in the
+  C⋆-algebra of adjointable operators there is a projection `p` with the same range. The range of
+  `p` is a complete Hilbert C⋆-module.
 
 For `A = C(X)` with `X` compact Hausdorff, the finitely generated projective modules are the modules
 of sections of complex vector bundles, by Swan's theorem. A Hilbert C⋆-module structure is then a
@@ -49,9 +48,9 @@ Modules are left `A`-modules. For right Hilbert `B`-modules take `A = Bᵐᵒᵖ
 * `TauCeti.CStarModuleUnitary.nonempty_iff_nonempty_linearEquiv`: two complete Hilbert C⋆-modules,
   one of them finitely generated, are unitarily isomorphic if and only if they are isomorphic as
   `A`-modules.
-* `TauCeti.AdjointableMap.exists_isStarProjection_nonempty_unitary_iff_finite`: a complete Hilbert
-  C⋆-module is finitely generated if and only if it is unitarily isomorphic to the range of a
-  projection on some `A^n`.
+* `TauCeti.AdjointableMap.exists_isStarProjection_nonempty_cStarModuleUnitary_iff_moduleFinite`:
+  a complete Hilbert C⋆-module is finitely generated if and only if it is unitarily isomorphic to
+  the range of a projection on some `A^n`.
 * `Module.Projective.exists_isStarProjection_nonempty_linearEquiv`: every finitely generated
   projective `A`-module is isomorphic to the range of a projection on some `A^n`.
 
@@ -119,6 +118,15 @@ theorem toAdjointableMap_mem_compactOperator (T : E →ₗ[A] F) :
   exact Submodule.sum_mem _ fun i _ ↦ rankOne_mem_compactOperator _ _
 
 @[simp]
+theorem toAdjointableMap_zero : (0 : E →ₗ[A] F).toAdjointableMap = 0 :=
+  AdjointableMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toAdjointableMap_add (S T : E →ₗ[A] F) :
+    (S + T).toAdjointableMap = S.toAdjointableMap + T.toAdjointableMap :=
+  AdjointableMap.ext fun _ ↦ by simp
+
+@[simp]
 theorem toAdjointableMap_id : (LinearMap.id : E →ₗ[A] E).toAdjointableMap = .id A E :=
   AdjointableMap.ext fun _ ↦ by simp
 
@@ -132,14 +140,19 @@ theorem toCoeffLinearMap_toAdjointableMap (T : E →ₗ[A] F) :
     T.toAdjointableMap.toCoeffLinearMap = T :=
   LinearMap.ext fun _ ↦ by simp
 
+@[simp]
+theorem _root_.TauCeti.AdjointableMap.toAdjointableMap_toCoeffLinearMap
+    (T : AdjointableMap A E F) : T.toCoeffLinearMap.toAdjointableMap = T :=
+  AdjointableMap.ext fun _ ↦ by simp
+
 /-- Out of a finitely generated complete Hilbert C⋆-module over a unital C⋆-algebra `A`, the
 `A`-linear maps are exactly the adjointable maps. -/
 noncomputable def toAdjointableMapEquiv : (E →ₗ[A] F) ≃+ AdjointableMap A E F where
   toFun := toAdjointableMap
   invFun := toCoeffLinearMap
   left_inv := toCoeffLinearMap_toAdjointableMap
-  right_inv T := AdjointableMap.ext fun _ ↦ by simp
-  map_add' S T := AdjointableMap.ext fun _ ↦ by simp
+  right_inv := toAdjointableMap_toCoeffLinearMap
+  map_add' := toAdjointableMap_add
 
 @[simp]
 theorem toAdjointableMapEquiv_apply (T : E →ₗ[A] F) :
@@ -223,17 +236,10 @@ end TauCeti.CStarModuleUnitary
 
 /-! ### Ranges of projections on free modules -/
 
-/-- Over a unital C⋆-algebra `A`, the range of an adjointable map is an `A`-module. This is
-`CStarModule.module`, which is not a global instance; it is registered for ranges only, since an
-instance on every C⋆-submodule slows down the search for the coefficient action when `A` is not
-unital. -/
-noncomputable instance TauCeti.AdjointableMap.instModuleRangeSubmodule (T : AdjointableMap A E F) :
-    Module A T.rangeSubmodule :=
-  CStarModule.module A T.rangeSubmodule
-
 /-- A complete Hilbert C⋆-module over a unital C⋆-algebra `A` is finitely generated as an algebraic
 module if and only if it is unitarily isomorphic to the range of a projection on some `A^n`. -/
-theorem TauCeti.AdjointableMap.exists_isStarProjection_nonempty_unitary_iff_finite
+theorem
+    TauCeti.AdjointableMap.exists_isStarProjection_nonempty_cStarModuleUnitary_iff_moduleFinite
     [CompleteSpace E] :
     (∃ (n : ℕ) (p : AdjointableMap A C⋆ᵐᵒᵈ(A, Fin n → A) C⋆ᵐᵒᵈ(A, Fin n → A)),
       IsStarProjection p ∧ Nonempty (CStarModuleUnitary A E p.rangeSubmodule)) ↔
@@ -255,9 +261,9 @@ theorem TauCeti.AdjointableMap.exists_isStarProjection_nonempty_unitary_iff_fini
 
 /-- Every finitely generated projective module over a unital C⋆-algebra `A` is isomorphic to the
 range of a projection on some `A^n`, and so carries a Hilbert C⋆-module structure. That range is
-complete, because the range of an idempotent is closed
-(`TauCeti.AdjointableMap.isClosed_range_of_isIdempotentElem`), and the structure is unique up to
-unitary isomorphism (`TauCeti.CStarModuleUnitary.nonempty_iff_nonempty_linearEquiv`). -/
+complete (`TauCeti.AdjointableMap.completeSpace_rangeSubmodule_of_isIdempotentElem`), and the
+structure is unique up to unitary isomorphism
+(`TauCeti.CStarModuleUnitary.nonempty_iff_nonempty_linearEquiv`). -/
 theorem Module.Projective.exists_isStarProjection_nonempty_linearEquiv (A P : Type*)
     [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A] [AddCommGroup P] [Module A P]
     [Module.Finite A P] [Module.Projective A P] :
@@ -270,12 +276,9 @@ theorem Module.Projective.exists_isStarProjection_nonempty_linearEquiv (A P : Ty
   have hqj (z : P) : q (j z) = z := by simpa [q, j] using LinearMap.congr_fun hfg z
   let e := (j ∘ₗ q).toAdjointableMap
   have he : IsIdempotentElem e := AdjointableMap.ext fun z ↦ by simp [e, mul_def, hqj]
-  obtain ⟨p, hp, hpe⟩ := CStarSubmodule.isOrthogonallyComplemented_iff_exists_isStarProjection.mp <|
-    isOrthogonallyComplemented_rangeSubmodule_of_isClosed_range
-      (isClosed_range_of_isIdempotentElem he)
-  have hmem (z : P) : j z ∈ p.rangeSubmodule := by
-    rw [hpe, mem_rangeSubmodule]
-    exact ⟨j z, by simp [e, hqj]⟩
+  obtain ⟨p, ⟨hp, hep, hpe⟩, -⟩ := he.existsUnique_isStarProjection_mul_eq_right
+  have hmem (z : P) : j z ∈ p.rangeSubmodule :=
+    mem_rangeSubmodule.mpr ⟨j z, by simpa [e, mul_def, hqj] using DFunLike.congr_fun hpe (j z)⟩
   refine ⟨n, p, hp, ⟨.ofBijective
     { toFun z := ⟨j z, hmem z⟩
       map_add' _ _ := Subtype.ext (map_add j _ _)
@@ -283,6 +286,5 @@ theorem Module.Projective.exists_isStarProjection_nonempty_linearEquiv (A P : Ty
     ⟨fun z w h ↦ ?_, fun ⟨y, hy⟩ ↦ ?_⟩⟩⟩
   · rw [← hqj z, ← hqj w]
     exact congrArg q (congrArg Subtype.val h)
-  · rw [hpe, mem_rangeSubmodule] at hy
-    obtain ⟨z, rfl⟩ := hy
-    exact ⟨q z, Subtype.ext (by simp [e])⟩
+  · obtain ⟨z, rfl⟩ := mem_rangeSubmodule.mp hy
+    exact ⟨q (p z), Subtype.ext (by simpa [e, mul_def] using DFunLike.congr_fun hep z)⟩

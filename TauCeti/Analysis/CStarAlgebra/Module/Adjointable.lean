@@ -53,6 +53,8 @@ generation, nor nontriviality of the modules is assumed; in particular the zero 
   conjugate-linear equivalence and as a conjugate-linear isometric equivalence
   `AdjointableMap A E F ≃ₗᵢ⋆[ℂ] AdjointableMap A F E`.
 * `TauCeti.AdjointableMap.compL`: composition as a continuous bilinear map.
+* `TauCeti.AdjointableMap.toCoeffLinearMap`: over a unital coefficient ring, an adjointable map as
+  an `A`-linear map.
 
 ## Main results
 
@@ -254,20 +256,6 @@ theorem eq_adjoint_iff {S : AdjointableMap A F E} {T : AdjointableMap A E F} :
 theorem map_smul_coeff (T : AdjointableMap A E F) (a : A) (x : E) :
     T (a • x) = a • T x :=
   T.isAdjointPair.map_smul_coeff_cstarModule a x
-
-/-- Over a unital coefficient ring, an adjointable operator is a linear map of `A`-modules. -/
-def toCoeffLinearMap {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
-    [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E] [Module A E]
-    [CStarModule A E] [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F] [CStarModule A F]
-    (T : AdjointableMap A E F) : E →ₗ[A] F :=
-  { T.toContinuousLinearMap.toAddMonoidHom with map_smul' := T.map_smul_coeff }
-
-@[simp]
-theorem coe_toCoeffLinearMap {A E F : Type*} [Ring A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
-    [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E] [Module A E]
-    [CStarModule A E] [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F] [CStarModule A F]
-    (T : AdjointableMap A E F) : ⇑T.toCoeffLinearMap = T :=
-  (rfl)
 
 /-- Vectors in the range of an adjointable operator `T` and the kernel of its adjoint `T.adjoint`
 are orthogonal for the `A`-valued inner product. -/
@@ -579,6 +567,43 @@ instance applyIsScalarTowerComplex : IsScalarTower ℂ (AdjointableMap A E E) E 
     smul_one_smul (AdjointableMap A E E)]
 
 end Basic
+
+/-! ### Adjointable operators as linear maps over a unital coefficient ring -/
+
+section CoeffLinearMap
+
+variable {A E F G : Type*} [Ring A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
+  [PartialOrder A] [Norm A]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [Module A E] [CStarModule A E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F] [CStarModule A F]
+  [NormedAddCommGroup G] [NormedSpace ℂ G] [Module A G] [CStarModule A G]
+
+/-- Over a unital coefficient ring, an adjointable operator is a linear map of `A`-modules. -/
+def toCoeffLinearMap (T : AdjointableMap A E F) : E →ₗ[A] F :=
+  { T.toContinuousLinearMap.toAddMonoidHom with map_smul' := T.map_smul_coeff }
+
+@[simp]
+theorem coe_toCoeffLinearMap (T : AdjointableMap A E F) : ⇑T.toCoeffLinearMap = T := (rfl)
+
+@[simp]
+theorem toCoeffLinearMap_zero : (0 : AdjointableMap A E F).toCoeffLinearMap = 0 :=
+  LinearMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearMap_add (S T : AdjointableMap A E F) :
+    (S + T).toCoeffLinearMap = S.toCoeffLinearMap + T.toCoeffLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearMap_id : (AdjointableMap.id A E).toCoeffLinearMap = LinearMap.id :=
+  LinearMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearMap_comp (S : AdjointableMap A F G) (T : AdjointableMap A E F) :
+    (S.comp T).toCoeffLinearMap = S.toCoeffLinearMap.comp T.toCoeffLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
+end CoeffLinearMap
 
 /-! ### Right-module inner-product convenience lemmas -/
 

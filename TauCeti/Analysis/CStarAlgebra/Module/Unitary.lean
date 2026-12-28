@@ -485,6 +485,22 @@ theorem symm_toCoeffLinearEquiv {A E F : Type*} [Ring A] [StarRing A] [Module �
     U.toCoeffLinearEquiv.symm = U.symm.toCoeffLinearEquiv :=
   (rfl)
 
+@[simp]
+theorem toCoeffLinearEquiv_refl {A E : Type*} [Ring A] [StarRing A] [Module ℂ A]
+    [StarModule ℂ A] [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [Module A E] [CStarModule A E] :
+    (CStarModuleUnitary.refl A E).toCoeffLinearEquiv = .refl A E :=
+  LinearEquiv.ext fun _ ↦ by simp
+
+@[simp]
+theorem toCoeffLinearEquiv_trans {A E F G : Type*} [Ring A] [StarRing A] [Module ℂ A]
+    [StarModule ℂ A] [PartialOrder A] [Norm A] [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [Module A E] [CStarModule A E] [NormedAddCommGroup F] [NormedSpace ℂ F] [Module A F]
+    [CStarModule A F] [NormedAddCommGroup G] [NormedSpace ℂ G] [Module A G] [CStarModule A G]
+    (U : CStarModuleUnitary A E F) (V : CStarModuleUnitary A F G) :
+    (U.trans V).toCoeffLinearEquiv = U.toCoeffLinearEquiv.trans V.toCoeffLinearEquiv :=
+  LinearEquiv.ext fun _ ↦ by simp
+
 /-- Conjugation by a Hilbert C⋆-module unitary `U : CStarModuleUnitary A E F` as a unital
 `⋆`-algebra isomorphism `AdjointableMap A E E ≃⋆ₐ[ℂ] AdjointableMap A F F` sending `T` to
 `U ∘ T ∘ U*`. -/
