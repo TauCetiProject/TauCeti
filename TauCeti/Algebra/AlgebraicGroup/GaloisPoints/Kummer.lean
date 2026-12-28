@@ -142,12 +142,6 @@ theorem kummerCocycle_mul {α β : Lˣ} {a b : kˣ}
     rw [Cocycle.mul_apply, map_mul]
     simp only [toUnits_apply, rootsOfUnityEquiv_kummerCocycle, smul_mul', mul_div_mul_comm]
 
-/-- A fixed unit has fixed underlying value. -/
-private theorem smul_val_eq_of_smul_eq (σ : L ≃ₐ[k] L) {u : Lˣ} (h : σ • u = u) :
-    σ • (u : L) = u := by
-  simpa only [AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass,
-    AlgEquiv.smul_def] using congrArg Units.val h
-
 variable [IsGalois k L]
 
 /-- Over a Galois extension the entire unit action is continuous, so the Kummer cocycle
@@ -179,7 +173,7 @@ theorem mk_kummerCocycle_eq_mk_kummerCocycle_iff {α β : Lˣ} {a b : kˣ}
   constructor
   · rintro ⟨u, hu, ζ, hζ⟩
     obtain ⟨t, ht⟩ := Algebra.IsInvariant.exists_unitsMap_eq (A := k) (G := L ≃ₐ[k] L)
-      (u := u) fun σ ↦ smul_val_eq_of_smul_eq σ (hu σ)
+      (u := u) fun σ ↦ (σ.smul_units_eq_iff u).1 (hu σ)
     refine ⟨t, Units.map_injective (f := (algebraMap k L).toMonoidHom)
       (algebraMap k L).injective ?_⟩
     have hz : toUnitsContinuous ζ ^ n = 1 := by
@@ -217,7 +211,7 @@ theorem exists_kummerCocycle_eq
     (((IsLocallyConstant.iff_continuous _).mpr c.continuous).comp toUnits)
   -- Take values only after proving the equality of units needed for descent.
   obtain ⟨a, ha⟩ := Algebra.IsInvariant.exists_unitsMap_eq (A := k) (G := L ≃ₐ[k] L)
-    (u := α ^ n) fun σ ↦ smul_val_eq_of_smul_eq σ (show σ • α ^ n = α ^ n from by
+    (u := α ^ n) fun σ ↦ (σ.smul_units_eq_iff (α ^ n)).1 (by
       rw [smul_pow', ← div_eq_one, ← div_pow, hα, toUnits_pow_eq_one])
   refine ⟨a, α, ha.symm, Cocycle.ext fun σ ↦ toUnits_injective ?_⟩
   rw [toUnits_apply, rootsOfUnityEquiv_kummerCocycle, hα]
