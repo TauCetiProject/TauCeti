@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Basic
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Transverse
 public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.LinearAlgebra.Quotient.Prod
@@ -110,6 +111,8 @@ family of maps.
   `E × E × E × E`.
 * `TauCeti.IsTreeTransverseAt.of_snd_bot` and `TauCeti.IsTreeTransverseAt.snd_bot_rotate`:
   transversality at a four-valent vertex.
+* `TauCeti.IsTreeTransverseAt.sup_eq_top_and_inf_sup_eq_top_of_snd_bot`: four tangent spaces in
+  general position stay so when the third is omitted.
 * `TauCeti.IsTreeTransverseAt.swap_root`, `TauCeti.IsTreeTransverseAt.swap_inner`: exchanging
   the two sets at the root vertex or at the inner vertex.
 * `TauCeti.IsTreeTransverseAt.of_leftInverse`: reading a tree from its inner vertex, with the
@@ -122,6 +125,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `IsMorseSmaleTree.isTreeTransverseAt_of_fst_neg`, `IsMorseSmaleTree.isTreeTransverseAt_of_fst_pos`
   and `IsMorseSmaleTree.isTreeTransverseAt_of_fst_eq_zero`, and
   `IsMorseSmaleTree.isTreeTransverseAt_of_fst_nonneg`, which extends the second to length zero.
+* `IsMorseSmaleTree.isMorseSmaleTriple_omit_second_leaf`: the root and the first and third leaves
+  of Morse–Smale tree data form a Morse–Smale triple.
 * `IsMorseSmaleTree.manifoldMorseIndex_add_le`,
   `IsMorseSmaleTree.manifoldMorseIndex_add_le_of_fst_eq_zero`,
   `IsMorseSmaleTree.morseTreeSlice_eq_empty`: the index count.
@@ -253,6 +258,36 @@ theorem IsTreeTransverseAt.snd_bot_rotate (h : IsTreeTransverseAt E Prod.snd ⊥
   refine Submodule.mem_sup.2 ⟨_, ⟨((0 : ℝ), w), hv, rfl⟩, (z₁, z₄, z₂, z₃),
     ⟨hz.1, hz.2.2.2, hz.2.1, hz.2.2.1⟩, ?_⟩
   exact congrArg (· + (z₁, z₄, z₂, z₃)) (hsnd w)
+
+/-- **Omitting the third of four sets in general position.** If the tree map of `Prod.snd` is
+transverse at `x` to `A × B × C × C'` with a fixed length, then the tangent spaces `U`, `S` and `S'`
+of `A`, `B` and `C'` at `x.2` satisfy `U + S = E` and `(U ∩ S) + S' = E`. -/
+theorem IsTreeTransverseAt.sup_eq_top_and_inf_sup_eq_top_of_snd_bot
+    (h : IsTreeTransverseAt E Prod.snd ⊥ A B C C' x) :
+    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A x.2) ⊔
+        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B x.2) = ⊤ ∧
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A x.2) ⊓
+          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B x.2) ⊔
+        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C' x.2) = ⊤ := by
+  rw [isTreeTransverseAt_iff, eq_top_iff] at h
+  -- Every `(a, b, 0, d)` is `(w, w, w, w)` plus an element of the product of the tangent spaces.
+  have key (a b d : E) : ∃ w : E, a - w ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A x.2) ∧
+      b - w ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B x.2) ∧
+      d - w ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C' x.2) := by
+    obtain ⟨_, ⟨⟨t, w⟩, hv, rfl⟩, z, hz, hyz⟩ :=
+      Submodule.mem_sup.1 (h (Submodule.mem_top (x := (a, b, 0, d))))
+    obtain rfl : t = 0 := by simpa using hv.1
+    replace hyz : ((w, w, w, w) : E × E × E × E) + z = (a, b, 0, d) :=
+      (congrArg (· + z) (snd_prod_snd_prod_mfderiv_prod_mfderiv_apply_zero_mk (Ψ := Prod.snd)
+        (fun w ↦ mfderiv_snd_apply x ((0 : ℝ), w)) w).symm).trans hyz
+    obtain rfl := eq_sub_of_add_eq' hyz
+    exact ⟨w, hz.1, hz.2.1, hz.2.2.2⟩
+  refine ⟨eq_top_iff.2 fun u _ ↦ ?_, eq_top_iff.2 fun u _ ↦ ?_⟩
+  · obtain ⟨w, hA, hB, -⟩ := key u 0 0
+    exact Submodule.mem_sup.2 ⟨u - w, hA, w, by simpa using hB, sub_add_cancel u w⟩
+  · obtain ⟨w, hA, hB, hC⟩ := key 0 0 u
+    exact Submodule.mem_sup.2
+      ⟨w, ⟨by simpa using hA, by simpa using hB⟩, u - w, hC, add_sub_cancel w u⟩
 
 /-- **Rearranging a transverse tree map.** Let `π` be an additive surjection of `E × E × E × E`.
 If the tree map of `Φ` is transverse at `x` to `A × B × C × C'`, and `π` carries the image of its
@@ -518,6 +553,18 @@ theorem isTreeTransverseAt_of_fst_nonneg (h : IsMorseSmaleTree hX₀ hX₁ hX₂
     exact (h.isTreeTransverseAt_of_fst_eq_zero hx rfl).of_snd_bot (by simp)
       (hd.mfderiv_apply_zero_mk_of_forall_eq (by simp))
   · exact h.isTreeTransverseAt_of_fst_pos hx ht
+
+/-- **Omitting the second leaf of Morse–Smale tree data.** The root `X₀` and the leaves `X₁` and
+`X₃` of Morse–Smale tree data form a Morse–Smale triple. -/
+theorem isMorseSmaleTriple_omit_second_leaf (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ hY hY') :
+    IsMorseSmaleTriple hX₀ hX₁ hX₃ := by
+  refine isMorseSmaleTriple_iff.2 fun a b d y hy ↦ ?_
+  obtain ⟨ha, hb, hd⟩ := (hX₀.mem_morseYSlice hX₁ hX₃).1 hy
+  -- `y` lies on the stable manifold of some `c`, so it is a four-valent vertex.
+  obtain ⟨c, -, hc⟩ := hX₂.exists_mem_stableSet y
+  exact (h.isTreeTransverseAt_of_fst_eq_zero (x := (0, y))
+    ((hX₀.mk_zero_mem_morseTreeSlice_iff hX₁ hX₂ hX₃ hY hY').2 ⟨ha, hb, hc, hd⟩)
+    rfl).sup_eq_top_and_inf_sup_eq_top_of_snd_bot
 
 end IsMorseSmaleTree
 

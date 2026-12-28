@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Cochain
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Refl
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Transverse
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.ChainMap
@@ -47,12 +46,13 @@ with root `X₀`, leaves `X₁`, `X₂` and `X₃`, and internal edges `Y` and `
 
 Let `(X₀; X₁, X₂)` and `(Y₀; Y₁, Y₂)` be two triples of Morse data. For classes `α` of `Y₁` and `β`
 of `Y₂`, the third identity, for the tree with leaves `Y₁`, `Y₂`, `Z` and internal edges `Y₀`, `X₂`,
-and the second, for the tree with leaves `Y₁`, `Z`, `X₂` and internal edges `X₁`, `X₂`, give
+and the second, for the tree with leaves `Y₁`, `Z'`, `X₂` and internal edges `X₁`, `X₂`, give
 
 `κ(α ∪ β) = α ∪ κ(β) = κ(α) ∪ κ(β)`,
 
-the middle product being that of `(X₀; Y₁, X₂)`. Here `Z` is an auxiliary Morse datum that carries
-only the unit class. No homotopy between the two cup products has to be constructed. The
+the middle product being that of `(X₀; Y₁, X₂)`, which is a Morse–Smale triple because the second
+tree is transverse at length zero. Here `Z` and `Z'` are auxiliary Morse data that carry only the
+unit class. No homotopy between the two cup products has to be constructed. The
 transversality of the two trees is a hypothesis; that it holds after small perturbations of the
 data is not treated here.
 
@@ -74,10 +74,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §3 (Morse cohomology) and §4.1 (continuation maps).
-* S. Mescher, *Perturbed gradient flow trees and A∞-algebra structures in Morse cohomology*,
-  [arXiv:1611.07916](https://arxiv.org/abs/1611.07916), §§1–5 (the cup product from Y-shaped flow
-  trees, its associativity and its independence of the Morse data on cohomology).
+  pseudoholomorphic curves)*, 2002, §4.1 (continuation maps).
+* S. Mescher, *Perturbed gradient flow trees and A∞-algebra structures on Morse cochain complexes*,
+  [arXiv:1611.07916](https://arxiv.org/abs/1611.07916), §§3–5 (perturbed flow trees of one Morse
+  function, and the A∞ relations of the products counting them).
 -/
 
 public section
@@ -92,8 +92,8 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
-  {f₀ f₁ f₂ f₃ g₀ g₁ g₂ g g' k : M → ℝ}
-  {X₀ X₁ X₂ X₃ Y₀ Y₁ Y₂ Y Y' Z : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {f₀ f₁ f₂ f₃ g₀ g₁ g₂ g g' k k' : M → ℝ}
+  {X₀ X₁ X₂ X₃ Y₀ Y₁ Y₂ Y Y' Z Z' : (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
 namespace IsAdaptedPseudoGradient
 
@@ -174,7 +174,8 @@ theorem signedMorseCochainCupProduct_signedMorseCochainUnit_right_eq_comp_signed
     signedMorseCochainRestriction_signedMorseCochainExtension]
 
 /-- **The cup product with the unit class on the left is the comparison map**: `1 ∪ β = κ₀₂ β` for
-a class `β` of `f₂`. When `X₂ = X₀` this is the left unit law
+a class `β` of `f₂`. When the root and the second leaf are the same Morse datum
+`(f₂, X₂, 𝔬₂) = (f₀, X₀, 𝔬₀)`, this is the left unit law
 `signedMorseCohomologyCupProduct_signedMorseCohomologyUnit_left`. -/
 theorem signedMorseCohomologyCupProduct_signedMorseCohomologyUnit_left_eq_comparison {j : ℕ}
     (β : (h₂.signedMorseCochainComplex 𝔬₂ hf₂ R).homology j) :
@@ -186,13 +187,14 @@ theorem signedMorseCohomologyCupProduct_signedMorseCohomologyUnit_left_eq_compar
     IsMorseSmalePair.signedMorseCohomologyComparison_def]
   exact CochainComplex.moduleCatHomologyMap₂_left_eq_homologyMap _ _ _ _
     (h₁.signedMorseCochainComplex_d_signedMorseCochainUnit 𝔬₁ hf₁ R)
-    (fun b ↦
+    (fun _ ↦
       (h.signedMorseCochainCupProduct_signedMorseCochainUnit_left_eq_comp_signedContinuationMapAt
-        h₀ h₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₀ hf₁ hf₂ R b).trans
-        (signedContinuationCochainMap_f_apply h₀ h₂ _ R j b).symm) β
+        h₀ h₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₀ hf₁ hf₂ R _).trans
+        (signedContinuationCochainMap_f_apply h₀ h₂ _ R j _).symm) β
 
 /-- **The cup product with the unit class on the right is the comparison map**: `α ∪ 1 = κ₀₁ α` for
-a class `α` of `f₁`. When `X₁ = X₀` this is the right unit law
+a class `α` of `f₁`. When the root and the first leaf are the same Morse datum
+`(f₁, X₁, 𝔬₁) = (f₀, X₀, 𝔬₀)`, this is the right unit law
 `signedMorseCohomologyCupProduct_signedMorseCohomologyUnit_right`. -/
 theorem signedMorseCohomologyCupProduct_signedMorseCohomologyUnit_right_eq_comparison {i : ℕ}
     (α : (h₁.signedMorseCochainComplex 𝔬₁ hf₁ R).homology i) :
@@ -204,10 +206,10 @@ theorem signedMorseCohomologyCupProduct_signedMorseCohomologyUnit_right_eq_compa
     IsMorseSmalePair.signedMorseCohomologyComparison_def]
   exact CochainComplex.moduleCatHomologyMap₂_right_eq_homologyMap _ _ _ _
     (h₂.signedMorseCochainComplex_d_signedMorseCochainUnit 𝔬₂ hf₂ R)
-    (fun a ↦
+    (fun _ ↦
       (h.signedMorseCochainCupProduct_signedMorseCochainUnit_right_eq_comp_signedContinuationMapAt
-        h₀ h₁ 𝔬₀ 𝔬₁ 𝔬₂ hf₀ hf₁ hf₂ R a).trans
-        (signedContinuationCochainMap_f_apply h₀ h₁ _ R i a).symm) α
+        h₀ h₁ 𝔬₀ 𝔬₁ 𝔬₂ hf₀ hf₁ hf₂ R _).trans
+        (signedContinuationCochainMap_f_apply h₀ h₁ _ R i _).symm) α
 
 end IsMorseSmaleTriple
 
@@ -315,33 +317,34 @@ section Naturality
 
 variable {hY₀ : IsAdaptedPseudoGradient g₀ Y₀} {hY₁ : IsAdaptedPseudoGradient g₁ Y₁}
   {hY₂ : IsAdaptedPseudoGradient g₂ Y₂} {hZ : IsAdaptedPseudoGradient k Z}
+  {hZ' : IsAdaptedPseudoGradient k' Z'}
 
 /-- **The comparison maps carry one integral Morse cup product to another.** Let `(X₀; X₁, X₂)` and
 `(Y₀; Y₁, Y₂)` be Morse–Smale triples of Morse–Smale pseudo-gradients adapted to Morse functions on
 a compact boundaryless manifold, with any orientation data. Suppose that for some Morse–Smale
-pseudo-gradient `Z` adapted to a Morse function
+pseudo-gradients `Z` and `Z'` adapted to Morse functions
 
 * the tree data with root `X₀`, leaves `Y₁`, `Y₂`, `Z` and internal edges `Y₀`, `X₂`, and
-* the tree data with root `X₀`, leaves `Y₁`, `Z`, `X₂` and internal edges `X₁`, `X₂`
+* the tree data with root `X₀`, leaves `Y₁`, `Z'`, `X₂` and internal edges `X₁`, `X₂`
 
-are Morse–Smale, together with the triples `(X₀; Y₁, X₂)`, `(X₀; Y₀, Z)`, `(X₁; Y₁, Z)` and
-`(X₂; Y₂, Z)`, `(X₂; Z, X₂)` at their vertices. Then for classes `α` of `g₁` and `β` of `g₂` with
+are Morse–Smale, together with the triples `(X₀; Y₀, Z)`, `(X₂; Y₂, Z)`, `(X₁; Y₁, Z')` and
+`(X₂; Z', X₂)` at their vertices. Then for classes `α` of `g₁` and `β` of `g₂` with
 coefficients in a commutative ring, the comparison maps `κᵢ` from the Morse cohomology of
 `(gᵢ, Yᵢ)` to that of `(fᵢ, Xᵢ)` satisfy `κ₀(α ∪ β) = κ₁(α) ∪ κ₂(β)`. -/
 theorem signedMorseCohomologyComparison_signedMorseCohomologyCupProduct
-    (hT : IsMorseSmaleTree hX₀ hY₁ hY₂ hZ hY₀ hX₂) (hT' : IsMorseSmaleTree hX₀ hY₁ hZ hX₂ hX₁ hX₂)
+    (hT : IsMorseSmaleTree hX₀ hY₁ hY₂ hZ hY₀ hX₂) (hT' : IsMorseSmaleTree hX₀ hY₁ hZ' hX₂ hX₁ hX₂)
     (hX : IsMorseSmaleTriple hX₀ hX₁ hX₂) (hY : IsMorseSmaleTriple hY₀ hY₁ hY₂)
-    (hXY : IsMorseSmaleTriple hX₀ hY₁ hX₂) (hZ₀ : IsMorseSmaleTriple hX₀ hY₀ hZ)
-    (hZ₁ : IsMorseSmaleTriple hX₁ hY₁ hZ) (hZ₂ : IsMorseSmaleTriple hX₂ hY₂ hZ)
-    (hZ₂' : IsMorseSmaleTriple hX₂ hZ hX₂)
+    (hZ₀ : IsMorseSmaleTriple hX₀ hY₀ hZ) (hZ₁ : IsMorseSmaleTriple hX₁ hY₁ hZ')
+    (hZ₂ : IsMorseSmaleTriple hX₂ hY₂ hZ) (hZ₂' : IsMorseSmaleTriple hX₂ hZ' hX₂)
     (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale)
     (h₀' : hY₀.IsMorseSmale) (h₁' : hY₁.IsMorseSmale) (h₂' : hY₂.IsMorseSmale)
-    (hZs : hZ.IsMorseSmale)
+    (hZs : hZ.IsMorseSmale) (hZs' : hZ'.IsMorseSmale)
     (𝔬₀ : MorseOrientation f₀ X₀) (𝔬₁ : MorseOrientation f₁ X₁) (𝔬₂ : MorseOrientation f₂ X₂)
     (𝔬₀' : MorseOrientation g₀ Y₀) (𝔬₁' : MorseOrientation g₁ Y₁) (𝔬₂' : MorseOrientation g₂ Y₂)
     (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
     (hg₀ : IsMorse 𝓘(ℝ, E) g₀) (hg₁ : IsMorse 𝓘(ℝ, E) g₁) (hg₂ : IsMorse 𝓘(ℝ, E) g₂)
-    (hk : IsMorse 𝓘(ℝ, E) k) (R : Type v) [CommRing R] {i j n : ℕ} (hn : i + j = n)
+    (hk : IsMorse 𝓘(ℝ, E) k) (hk' : IsMorse 𝓘(ℝ, E) k') (R : Type v) [CommRing R] {i j n : ℕ}
+    (hn : i + j = n)
     (α : (h₁'.signedMorseCochainComplex 𝔬₁' hg₁ R).homology i)
     (β : (h₂'.signedMorseCochainComplex 𝔬₂' hg₂ R).homology j) :
     hZ₀.isMorseSmalePair_left.signedMorseCohomologyComparison h₀ h₀' 𝔬₀ 𝔬₀' hf₀ hg₀ R n
@@ -355,12 +358,13 @@ theorem signedMorseCohomologyComparison_signedMorseCohomologyCupProduct
         (hZ₂.isMorseSmalePair_left.signedMorseCohomologyComparison h₂ h₂' 𝔬₂ 𝔬₂' hf₂ hg₂ R j
           β) := by
   -- `κ₀(α ∪ β) = α ∪ κ₂(β) = κ₁(α) ∪ κ₂(β)`, the middle product being that of `(X₀; Y₁, X₂)`.
+  have hXY := hT'.isMorseSmaleTriple_omit_second_leaf
   rw [hT.signedMorseCohomologyComparison_signedMorseCohomologyCupProduct_eq_right hZ₀ hY hXY hZ₂ h₀
       h₁' h₂' hZs h₀' h₂
       𝔬₀ 𝔬₁' 𝔬₂' 𝔬₀' 𝔬₂ hf₀ hg₁ hg₂ hk hg₀ hf₂,
     hT'.signedMorseCohomologyCupProduct_signedMorseCohomologyComparison_left_eq_right hX hZ₁ hXY
-      hZ₂' h₀ h₁' hZs h₂ h₁ h₂
-      𝔬₀ 𝔬₁' 𝔬₂ 𝔬₁ 𝔬₂ hf₀ hg₁ hk hf₂ hf₁ hf₂,
+      hZ₂' h₀ h₁' hZs' h₂ h₁ h₂
+      𝔬₀ 𝔬₁' 𝔬₂ 𝔬₁ 𝔬₂ hf₀ hg₁ hk' hf₂ hf₁ hf₂,
     h₂.signedMorseCohomologyComparison_self, LinearMap.id_apply]
 
 end Naturality

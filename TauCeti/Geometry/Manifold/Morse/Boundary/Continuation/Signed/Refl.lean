@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Cochain
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Hom
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SameFunction
 import TauCeti.LinearAlgebra.Finsupp.TriangularIntMatrix
 
@@ -43,7 +42,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §3 (Morse cohomology) and §4.1 (continuation maps over `ℤ`).
+  pseudoholomorphic curves)*, 2002, §4.1 (continuation maps).
 -/
 
 public section
@@ -80,7 +79,7 @@ section Cohomology
 variable {f₀ f₁ : M → ℝ} {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
   {hX₁ : IsAdaptedPseudoGradient f₁ X₁} (h : IsMorseSmalePair hX₀ hX₁) (h₀ : hX₀.IsMorseSmale)
   (h₁ : hX₁.IsMorseSmale) (𝔬₀ : MorseOrientation f₀ X₀) (𝔬₁ : MorseOrientation f₁ X₁)
-  (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (R : Type*) [CommRing R] (n : ℕ)
+  (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (R : Type*) [Ring R] (n : ℕ)
 
 /-- **The comparison map on integral Morse cohomology.** For a Morse–Smale pair `(X₀, X₁)` of
 Morse–Smale pseudo-gradients adapted to Morse functions `f₀` and `f₁`, the map
