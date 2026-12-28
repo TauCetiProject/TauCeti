@@ -42,6 +42,12 @@ theorem Hom.toRingHom_toPowerBounded (S : Pair A) :
     S.toPowerBounded.toRingHom = RingHom.id A :=
   Hom.toRingHom_ofLE _
 
+/-- The map to the power-bounded pair is the inclusion for any proof of the plus-ring inequality. -/
+theorem toPowerBounded_eq_ofLE (S : Pair A) (h : S.plus ≤ (powerBounded A).plus) :
+    S.toPowerBounded = Hom.ofLE h := by
+  apply Hom.ext
+  rw [Hom.toRingHom_toPowerBounded, Hom.toRingHom_ofLE]
+
 /-- The morphism from the maximal pair to itself is the identity. -/
 @[simp]
 theorem toPowerBounded_powerBounded :

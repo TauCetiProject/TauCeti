@@ -116,10 +116,11 @@ theorem _root_.TauCeti.Huber.Pair.isEmbedding_spaComap_ofLE {S T : Pair A}
 /-- The canonical map `Spa(A, A°) → Spa(A, A⁺)` is a topological embedding. -/
 theorem _root_.TauCeti.Huber.Pair.isEmbedding_spaComap_toPowerBounded (S : Pair A) :
     Topology.IsEmbedding S.toPowerBounded.spaComap := by
-  rw [spaComap_def]
-  apply ValuationSpectrum.isEmbedding_spaComap
-  rw [toRingHom_toPowerBounded, ValuationSpectrum.comap_id]
-  exact Topology.IsEmbedding.id
+  have h : S.plus ≤ (powerBounded A).plus := by
+    rw [powerBounded_plus]
+    exact S.isRingOfIntegralElements.le_powerBoundedSubring
+  rw [toPowerBounded_eq_ofLE S h]
+  exact isEmbedding_spaComap_ofLE h
 
 open scoped Classical in
 /-- The preimage of a rational subset under the map induced by a morphism of Huber pairs is the
