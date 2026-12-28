@@ -8,8 +8,8 @@ module
 public import Mathlib.CategoryTheory.Action.Limits
 public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
 public import TauCeti.CategoryTheory.Action.TrivialOn.Basic
+public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 public import TauCeti.CategoryTheory.Preadditive.Telescope
-public import TauCeti.CategoryTheory.Triangulated.Compact.Basic
 public import TauCeti.RepresentationTheory.Smooth.UnitProOrder
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Ring.SquareZero
@@ -24,14 +24,17 @@ by a unipotent endomorphism: the square of `M.ρ g - 1` is zero. In general `M.�
 identity. It is the identity if a power `M.ρ g ^ n` is, for an integer `n` which is invertible in
 the endomorphisms of `M`: if `x ^ 2 = 0`, then `(1 + x) ^ n = 1 + n x`.
 
-This applies to a group `P` which acts continuously through a homomorphism `P →* G`, if the
-pro-order of `P` is invertible in the coefficient ring. So for these groups the objects with trivial
-action of `P` are closed under extensions, and under the homotopy colimits which are compact and
-whose stages are successive extensions. For example `P` can be a pro-`p` group and the coefficients
-a finite algebra over `ℤ_ℓ`, with `ℓ ≠ p`.
+Let the coefficient ring `R` be a noetherian `I`-adic ring with `I` in the Jacobson radical, and let
+`P` be a group whose pro-order is invertible in `R`. The above applies if `P` acts continuously
+through a homomorphism `P →* G`. So for these groups the objects with trivial action of `P` are
+closed under extensions, and under the homotopy colimits which are compact and whose stages are
+successive extensions. For example `P` can be a pro-`p` group and `R` a finite algebra over `ℤ_ℓ`,
+with `ℓ ≠ p`.
 
 The hypothesis on the pro-order cannot be omitted. The cyclic group of order `ℓ` acts on `𝔽_ℓ²` by
-unipotent matrices, and the action is trivial on an invariant line and on the quotient by it.
+unipotent matrices, and the action is trivial on an invariant line and on the quotient by it. The
+same holds for the hypothesis that `R` is `I`-adic with `I` in the Jacobson radical: the pro-order
+of `ℤ_ℓ` is invertible in `ℚ_ℓ`, and `ℤ_ℓ` acts continuously on `ℚ_ℓ²` by unipotent matrices.
 
 ## Main results
 
@@ -40,11 +43,13 @@ unipotent matrices, and the action is trivial on an invariant line and on the qu
 * `Action.trivialOnSet_of_exact` and `Action.trivialOnSet_of_distTriang`: triviality on the middle
   of an extension, for elements which have a finite order invertible in the coefficients.
 * `Action.trivialOnSet_range_of_distTriang`: the same for the image of a group of invertible
-  pro-order which acts continuously.
+  pro-order which acts continuously, over a noetherian `I`-adic ring with `I` in the Jacobson
+  radical.
 * `Action.trivialOnSet_of_telescope`: a compact homotopy colimit of objects with trivial action has
   trivial action.
 * `Action.trivialOnSet_range_of_filtration`: the same if the first stage and the successive cones
-  have trivial action, for a group of invertible pro-order which acts continuously on the stages.
+  have trivial action, for a group of invertible pro-order which acts continuously on the stages,
+  over a noetherian `I`-adic ring with `I` in the Jacobson radical.
 
 ## References
 
@@ -132,9 +137,9 @@ section Continuous
 variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsNoetherianRing R] [Linear R C]
   {I : Ideal R} {P : Type*} [Group P] [TopologicalSpace P] {φ : P →* G}
 
-/-- Let `P` be a group whose pro-order is invertible in the coefficient ring. If `P` acts trivially
-on the two ends of an extension and continuously on the middle, then it acts trivially on the
-middle. -/
+/-- Let `R` be a noetherian `I`-adic ring with `I` in the Jacobson radical, and let `P` be a group
+whose pro-order is invertible in `R`. If `P` acts trivially on the two ends of an extension and
+continuously on the middle, then it acts trivially on the middle. -/
 theorem trivialOnSet_range_of_distTriang (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R)
     (hP : HasUnitProOrder R P) (f : M' ⟶ M) (q : M ⟶ M'') {δ : M''.V ⟶ M'.V⟦(1 : ℤ)⟧}
     (hT : Triangle.mk f.hom q.hom δ ∈ distTriang C)
@@ -147,9 +152,10 @@ theorem trivialOnSet_range_of_distTriang (hI : IsAdic I) (hIj : I ≤ Ring.jacob
     (M.ρ.comp φ).exists_isUnit_pow_eq_one_of_fgContinuous hI hIj hP hφ x
   exact ⟨n, hn.natCast_of_algebra, hpow⟩
 
-/-- Let `P` be a group whose pro-order is invertible in the coefficient ring, and let `D` be a
-sequential diagram of objects on which `P` acts continuously. If `P` acts trivially on the first
-stage and on the cone `Q n` of each transition morphism, then it acts trivially on each stage. -/
+/-- Let `R` be a noetherian `I`-adic ring with `I` in the Jacobson radical, and let `P` be a group
+whose pro-order is invertible in `R`. Let `D` be a sequential diagram of objects on which `P` acts
+continuously. If `P` acts trivially on the first stage and on the cone `Q n` of each transition
+morphism, then it acts trivially on each stage. -/
 theorem trivialOnSet_range_obj_of_filtration (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R)
     (hP : HasUnitProOrder R P) {D : ℕ ⥤ Action C G} {Q : ℕ → Action C G}
     (q : ∀ n, D.obj (n + 1) ⟶ Q n) {δ : ∀ n, (Q n).V ⟶ (D.obj n).V⟦(1 : ℤ)⟧}
@@ -161,10 +167,11 @@ theorem trivialOnSet_range_obj_of_filtration (hI : IsAdic I) (hIj : I ≤ Ring.j
   | zero => exact h₀
   | succ n ih => exact trivialOnSet_range_of_distTriang hI hIj hP _ (q n) (hT n) (hφ _) ih (hQ n)
 
-/-- **Compact resolutions.** Let `P` be a group whose pro-order is invertible in the coefficient
-ring. Let `M` be compact and a homotopy colimit of a sequential diagram `D` of objects on which `P`
-acts continuously, with equivariant morphisms `D.obj n ⟶ M`. If `P` acts trivially on the first
-stage and on the cone `Q n` of each transition morphism, then it acts trivially on `M`. -/
+/-- **Compact resolutions.** Let `R` be a noetherian `I`-adic ring with `I` in the Jacobson radical,
+and let `P` be a group whose pro-order is invertible in `R`. Let `M` be compact and a homotopy
+colimit of a sequential diagram `D` of objects on which `P` acts continuously, with equivariant
+morphisms `D.obj n ⟶ M`. If `P` acts trivially on the first stage and on the cone `Q n` of each
+transition morphism, then it acts trivially on `M`. -/
 theorem trivialOnSet_range_of_filtration (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R)
     (hP : HasUnitProOrder R P) {D : ℕ ⥤ Action C G} [HasCoproduct (D ⋙ forget C G).obj]
     {Q : ℕ → Action C G} (q : ∀ n, D.obj (n + 1) ⟶ Q n)

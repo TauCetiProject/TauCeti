@@ -35,9 +35,10 @@ then `P^I` acts trivially on `T_V(A)` for all retracts `V` of finite sums of ten
 `⨁ i, U_i`, where `U_i` is the representation `U` of the factor `i` of `G^I`.
 
 The functor `T` is also exact in the applications, so an extension of representations gives a
-distinguished triangle, and a resolution gives a homotopy colimit. For these, `P` must be a group
-with invertible pro-order which acts continuously. Closure under arbitrary subobjects or quotients
-does not follow.
+distinguished triangle, and a resolution gives a homotopy colimit. For these, `R` must be a
+noetherian `𝔞`-adic ring with `𝔞` in the Jacobson radical, for example `ℤ_ℓ`, and `P` must be the
+image of a group whose pro-order is invertible in `R` and which acts continuously. Closure under
+arbitrary subobjects or quotients does not follow.
 
 ## Main definitions
 
@@ -50,7 +51,7 @@ does not follow.
 
 * `TauCeti.PowerRepAction.isTrivialOn_externalTensor`: if `P^I` acts trivially on `T_V(A)` and `P^J`
   acts trivially on `T_W(A)`, then `P^(I ⊕ J)` acts trivially on `T_{V ⊠ W}(A)`.
-* `TauCeti.PowerRepAction.isTrivialOn_isMonoidal`: the class contains the trivial representation and
+* `TauCeti.PowerRepAction.isMonoidal_isTrivialOn`: the class contains the trivial representation and
   is closed under tensor products. It is also closed under retracts and finite sums.
 * `TauCeti.PowerRepAction.isTrivialOn_eq_inverseImage_essImage_res`: for a normal subgroup `P`, the
   class consists of the representations for which the action on `T_V(A)` descends to the quotient by
@@ -59,7 +60,7 @@ does not follow.
   along an injective map of legs preserves and reflects the triviality.
 * `TauCeti.PowerRepAction.isTrivialOn_mrange_of_distTriang` and
   `TauCeti.PowerRepAction.isTrivialOn_mrange_of_filtration`: closure under extensions and
-  resolutions.
+  resolutions, under these hypotheses on `R` and `P`.
 * `TauCeti.PowerRepAction.tensorPowRetractHull_le_isTrivialOn`: the reduction to one leg.
 
 ## References
@@ -121,10 +122,12 @@ theorem isTrivialOn_antitone : Antitone fun P ↦ T.isTrivialOn P I A :=
 theorem isTrivialOn_iff_mulSingle [DecidableEq I] : T.isTrivialOn P I A V ↔
     ∀ i, ∀ x ∈ P, (((T.functor I).obj V).ρ (Pi.mulSingle i x)).asHom.app A = 𝟙 _ := by
   refine ⟨fun h i x hx ↦ isTrivialOn_iff.mp h _ ?_, fun h ↦
-    Action.trivialOnSet_pi_iff.mpr fun i ↦ Action.trivialOnSet_iff_asHom.mpr ?_⟩
+    isTrivialOn_iff_actionAt.mpr <| Action.trivialOnSet_pi_iff.mpr fun i ↦
+      Action.trivialOnSet_iff_asHom.mpr ?_⟩
   · exact fun j ↦ (Submonoid.mulSingle_mem_pi (I := Set.univ) (S := fun _ ↦ P) i x).mpr
       (fun _ ↦ hx) j trivial
   · rintro _ ⟨x, hx, rfl⟩
+    -- The two identities are of `T_V(A)`, by `Functor.mapAction_obj_V`.
     exact (actionAt_obj_ρ_asHom ..).trans (h i x hx)
 
 /-- The class of the representations at which `P` acts trivially is closed under retracts. -/
@@ -134,9 +137,11 @@ instance : (T.isTrivialOn P I A).IsStableUnderRetracts :=
 /-- The class of the representations at which `P` acts trivially is closed under finite sums. -/
 instance : (T.isTrivialOn P I A).IsClosedUnderFiniteProducts where
   isClosedUnderLimitsOfShape _ _ :=
-    { limitsOfShape_le := fun _ ⟨c⟩ ↦ Action.trivialOnSet_of_isLimit
-        (c := (T.actionAt I A).mapCone ⟨_, c.π⟩)
-        (isLimitOfPreserves (T.actionAt I A ⋙ Action.forget C (I → Γ)) c.isLimit) c.prop_diag_obj }
+    { limitsOfShape_le := fun _ ⟨c⟩ ↦ isTrivialOn_iff_actionAt.mpr <|
+        Action.trivialOnSet_of_isLimit (c := (T.actionAt I A).mapCone ⟨_, c.π⟩)
+          ((isLimitOfPreserves (T.actionAt I A ⋙ Action.forget C (I → Γ)) c.isLimit).ofIsoLimit
+            (Functor.mapConeMapCone _).symm)
+          fun j ↦ isTrivialOn_iff_actionAt.mp (c.prop_diag_obj j) }
 
 /-- If `P` acts trivially on `T_V(A)`, then it acts trivially on `T_V(B)` for each retract `B` of
 `A`. -/
@@ -153,8 +158,8 @@ theorem isTrivialOn_eq_inverseImage_essImage_res {Γ : Type v} [Group Γ]
     T.isTrivialOn P.toSubmonoid I A =
       (Action.res C (QuotientGroup.mk' (Subgroup.pi Set.univ fun _ : I ↦ P))).essImage.inverseImage
         (T.actionAt I A) := by
-  rw [← Action.trivialOnSet_eq_essImage_res, Subgroup.coe_pi]
-  rfl
+  rw [isTrivialOn, ← Action.trivialOnSet_eq_essImage_res, Subgroup.coe_pi,
+    Subgroup.coe_toSubmonoid]
 
 /-! ### Change of the legs -/
 
@@ -184,6 +189,7 @@ theorem actionAtPullbackIso_inv_app_hom (f : I → J) (V : PowerRep R H I) :
 /-- The pullback along a map of legs preserves the triviality. -/
 theorem isTrivialOn_repPullbackProjective (f : I → J) (hV : T.isTrivialOn P I A V) :
     T.isTrivialOn P J A ((repPullbackProjective R H f).obj V) := by
+  rw [isTrivialOn_iff_actionAt] at hV ⊢
   refine (Action.trivialOnSet C _).prop_of_iso ((T.actionAtPullbackIso A f).app V).symm ?_
   rw [Functor.comp_obj, Action.trivialOnSet_res_obj_iff]
   refine Action.trivialOnSet_antitone _ ?_ _ hV
@@ -195,6 +201,7 @@ theorem isTrivialOn_repPullbackProjective (f : I → J) (hV : T.isTrivialOn P I 
 theorem isTrivialOn_repPullbackProjective_iff {f : I → J} (hf : Function.Injective f) :
     T.isTrivialOn P J A ((repPullbackProjective R H f).obj V) ↔ T.isTrivialOn P I A V := by
   refine ⟨fun h ↦ ?_, isTrivialOn_repPullbackProjective f⟩
+  rw [isTrivialOn_iff_actionAt] at h ⊢
   have h := (Action.trivialOnSet C _).prop_of_iso ((T.actionAtPullbackIso A f).app V) h
   rw [Functor.comp_obj, Action.trivialOnSet_res_obj_iff] at h
   refine Action.trivialOnSet_antitone _ (fun γ hγ ↦ ?_) _ h
@@ -211,6 +218,7 @@ theorem trivialOnSet_actionAt_tensorObj_of_functor_right {S : Set (I → Γ)} {X
     (hX : Action.trivialOnSet C S ((T.actionAt I A).obj X))
     (hY : Action.trivialOnSet (C ⥤ C) S ((T.functor I).obj Y)) :
     Action.trivialOnSet C S ((T.actionAt I A).obj (X ⊗ Y)) :=
+  -- By `Functor.comp_obj`, `T.actionAt I A` is evaluation at `A` after `T.functor I`.
   (Action.trivialOnSet C S).prop_of_iso
     ((((evaluation C C).obj A).mapAction (I → Γ)).mapIso (Functor.Monoidal.μIso (T.functor I) X Y))
     (Action.trivialOnSet_mapAction_evaluation_tensorObj hX hY)
@@ -231,11 +239,11 @@ theorem isTrivialOn_externalTensor (hV : T.isTrivialOn P I A V) (hW : T.isTrivia
     T.isTrivialOn P (I ⊕ J) A (PowerRep.externalTensor V W) := by
   classical
   have hV' := Action.trivialOnSet_pi_iff.mp
-    (isTrivialOn_repPullbackProjective (Sum.inl : I → I ⊕ J) hV)
+    (isTrivialOn_iff_actionAt.mp (isTrivialOn_repPullbackProjective (Sum.inl : I → I ⊕ J) hV))
   have hW' := Action.trivialOnSet_pi_iff.mp
-    (isTrivialOn_repPullbackProjective (Sum.inr : J → I ⊕ J) hW)
+    (isTrivialOn_iff_actionAt.mp (isTrivialOn_repPullbackProjective (Sum.inr : J → I ⊕ J) hW))
   -- A leg of `V` acts trivially on the functor of `W`, and a leg of `W` on the functor of `V`.
-  refine Action.trivialOnSet_pi_iff.mpr ?_
+  refine isTrivialOn_iff_actionAt.mpr (Action.trivialOnSet_pi_iff.mpr ?_)
   rintro (i | j)
   · refine trivialOnSet_actionAt_tensorObj_of_functor_right (hV' _) (Action.trivialOnSet_iff.mpr ?_)
     rintro _ ⟨x, -, rfl⟩
@@ -246,12 +254,15 @@ theorem isTrivialOn_externalTensor (hV : T.isTrivialOn P I A V) (hW : T.isTrivia
 
 /-- **Tensor products.** The class of the representations `V` of `G^I` such that `P^I` acts
 trivially on `T_V(A)` contains the trivial representation and is closed under tensor products. -/
-instance isTrivialOn_isMonoidal : (T.isTrivialOn P I A).IsMonoidal where
-  prop_unit := isTrivialOn_iff.mpr fun γ _ ↦ by rw [ρ_tensorUnit]; rfl
-  prop_tensor V W hV hW := (Action.trivialOnSet C _).prop_of_iso
-    ((((evaluation C C).obj A).mapAction (I → Γ)).mapIso
-      (T.diagonalFusionIso V W ≪≫ Functor.Monoidal.μIso (T.functor I) V W))
-    (isTrivialOn_repPullbackProjective (Sum.elim id id) (isTrivialOn_externalTensor hV hW))
+instance isMonoidal_isTrivialOn : (T.isTrivialOn P I A).IsMonoidal where
+  prop_unit := isTrivialOn_iff.mpr fun γ _ ↦ by rw [ρ_tensorUnit, NatTrans.id_app]
+  prop_tensor V W hV hW := isTrivialOn_iff_actionAt.mpr <|
+    -- By `Functor.comp_obj`, `T.actionAt I A` is evaluation at `A` after `T.functor I`.
+    (Action.trivialOnSet C _).prop_of_iso
+      ((((evaluation C C).obj A).mapAction (I → Γ)).mapIso
+        (T.diagonalFusionIso V W ≪≫ Functor.Monoidal.μIso (T.functor I) V W))
+      (isTrivialOn_iff_actionAt.mp <|
+        isTrivialOn_repPullbackProjective (Sum.elim id id) (isTrivialOn_externalTensor hV hW))
 
 /-! ### Extensions and resolutions -/
 
@@ -261,11 +272,12 @@ variable [TopologicalSpace R] [IsNoetherianRing R] [HasZeroObject C] [HasShift C
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
   {𝔞 : Ideal R} {K : Type*} [Group K] [TopologicalSpace K] {φ : K →* Γ}
 
-/-- **Extensions.** Let `K` be a group whose pro-order is invertible in the coefficient ring, and
-let `V' ⟶ V ⟶ V''` be morphisms of representations which give a distinguished triangle on the values
-at `A`, for example a short exact sequence if `T` is exact. Suppose that `K` acts continuously on
-`T_V(A)` through each leg. If the powers of the image of `K` act trivially on `T_{V'}(A)` and
-`T_{V''}(A)`, then they act trivially on `T_V(A)`. -/
+/-- **Extensions.** Let `R` be a noetherian `𝔞`-adic ring with `𝔞` in the Jacobson radical, and let
+`K` be a group whose pro-order is invertible in `R`. Let `V' ⟶ V ⟶ V''` be morphisms of
+representations which give a distinguished triangle on the values at `A`, for example a short exact
+sequence if `T` is exact. Suppose that `K` acts continuously on `T_V(A)` through each leg. If the
+powers of the image of `K` act trivially on `T_{V'}(A)` and `T_{V''}(A)`, then they act trivially on
+`T_V(A)`. -/
 theorem isTrivialOn_mrange_of_distTriang [DecidableEq I] (h𝔞 : IsAdic 𝔞)
     (h𝔞j : 𝔞 ≤ Ring.jacobson R) (hK : HasUnitProOrder R K) {V' V'' : PowerRep R H I}
     (f : V' ⟶ V) (q : V ⟶ V'')
@@ -274,17 +286,17 @@ theorem isTrivialOn_mrange_of_distTriang [DecidableEq I] (h𝔞 : IsAdic 𝔞)
     (hφ : ∀ i, FGContinuous R fun x ↦ ((T.actionAt I A).obj V).ρ (Pi.mulSingle i (φ x)))
     (h' : T.isTrivialOn (MonoidHom.mrange φ) I A V')
     (h'' : T.isTrivialOn (MonoidHom.mrange φ) I A V'') :
-    T.isTrivialOn (MonoidHom.mrange φ) I A V :=
-  Action.trivialOnSet_pi_mrange_iff.mpr fun i ↦
-    Action.trivialOnSet_range_of_distTriang h𝔞 h𝔞j hK _ _ hT (hφ i)
-      (Action.trivialOnSet_pi_mrange_iff.mp h' i) (Action.trivialOnSet_pi_mrange_iff.mp h'' i)
+    T.isTrivialOn (MonoidHom.mrange φ) I A V := by
+  rw [isTrivialOn_iff_actionAt, Action.trivialOnSet_pi_mrange_iff] at h' h'' ⊢
+  exact fun i ↦ Action.trivialOnSet_range_of_distTriang h𝔞 h𝔞j hK _ _ hT (hφ i) (h' i) (h'' i)
 
-/-- **Resolutions.** Let `K` be a group whose pro-order is invertible in the coefficient ring. Let
-`T_V(A)` be compact and a homotopy colimit of a sequential diagram `D` of objects on which `K` acts
-continuously through each leg. Suppose that the cone of `D.obj n ⟶ D.obj (n + 1)` is a shift of
-`T_{W n}(A)` for a representation `W n`. This is the case if `D` consists of the truncations of
-the complex given by a resolution of `V` by the `W n`. If the powers of the image of `K` act
-trivially on the first stage and on each `T_{W n}(A)`, then they act trivially on `T_V(A)`. -/
+/-- **Resolutions.** Let `R` be a noetherian `𝔞`-adic ring with `𝔞` in the Jacobson radical, and let
+`K` be a group whose pro-order is invertible in `R`. Let `T_V(A)` be compact and a homotopy colimit
+of a sequential diagram `D` of objects on which `K` acts continuously through each leg. Suppose that
+the cone of `D.obj n ⟶ D.obj (n + 1)` is a shift of `T_{W n}(A)` for a representation `W n`. This is
+the case if `D` consists of the truncations of the complex given by a resolution of `V` by the
+`W n`. If the powers of the image of `K` act trivially on the first stage and on each `T_{W n}(A)`,
+then they act trivially on `T_V(A)`. -/
 theorem isTrivialOn_mrange_of_filtration [DecidableEq I] (h𝔞 : IsAdic 𝔞)
     (h𝔞j : 𝔞 ≤ Ring.jacobson R) (hK : HasUnitProOrder R K) {D : ℕ ⥤ Action C (I → Γ)}
     [HasCoproduct (D ⋙ Action.forget C (I → Γ)).obj] {W : ℕ → PowerRep R H I} {a : ℕ → ℤ}
@@ -300,12 +312,10 @@ theorem isTrivialOn_mrange_of_filtration [DecidableEq I] (h𝔞 : IsAdic 𝔞)
     (hV : Triangle.mk (D ⋙ Action.forget C (I → Γ)).telescopeMap
       (Sigma.desc fun n ↦ (c n).hom) ε ∈ distTriang C)
     (hVc : IsCompactForCoproducts ((T.actionAt I A).obj V).V) :
-    T.isTrivialOn (MonoidHom.mrange φ) I A V :=
-  Action.trivialOnSet_pi_mrange_iff.mpr fun i ↦
-    Action.trivialOnSet_range_of_filtration h𝔞 h𝔞j hK q hT (hφ · i)
-      (Action.trivialOnSet_pi_mrange_iff.mp h₀ i)
-      (fun n ↦ Action.trivialOnSet_mapAction_obj _ (Action.trivialOnSet_pi_mrange_iff.mp (hW n) i))
-      c hV hVc
+    T.isTrivialOn (MonoidHom.mrange φ) I A V := by
+  simp_rw [isTrivialOn_iff_actionAt, Action.trivialOnSet_pi_mrange_iff] at h₀ hW ⊢
+  exact fun i ↦ Action.trivialOnSet_range_of_filtration h𝔞 h𝔞j hK q hT (hφ · i) (h₀ i)
+    (fun n ↦ Action.trivialOnSet_mapAction_obj _ (hW n i)) c hV hVc
 
 end Continuous
 

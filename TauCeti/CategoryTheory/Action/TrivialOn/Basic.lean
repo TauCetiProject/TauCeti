@@ -70,6 +70,7 @@ theorem trivialOnSet_submonoidClosure (S : Set G) :
 @[simp]
 theorem trivialOnSet_res_obj_iff {H : Type*} [Monoid H] (f : H →* G) {S : Set H} :
     trivialOnSet V S ((res V f).obj M) ↔ trivialOnSet V (f '' S) M :=
+  -- By `Action.res_obj_ρ`, the action of `x` on the restriction is `M.ρ (f x)`.
   (Set.forall_mem_image (p := fun g ↦ M.ρ g = 1)).symm
 
 /-- The product of the submonoids `P i` acts trivially exactly when each factor does. -/
@@ -115,18 +116,14 @@ underlying cone is a limit cone. -/
 theorem trivialOnSet_of_isLimit {J : Type*} [Category* J] {K : J ⥤ Action V G} {c : Cone K}
     (hc : IsLimit ((forget V G).mapCone c)) (hK : ∀ j, trivialOnSet V S (K.obj j)) :
     trivialOnSet V S c.pt := trivialOnSet_iff_asHom.mpr fun g hg ↦ hc.hom_ext fun j ↦ by
-  have h := (c.π.app j).comm g
-  rw [trivialOnSet_iff_asHom.mp (hK j) g hg, Category.comp_id] at h
-  exact h.trans (Category.id_comp _).symm
+  simp [dsimp% (c.π.app j).comm g, trivialOnSet_iff_asHom.mp (hK j) g hg]
 
 /-- If `S` acts trivially on each object of a diagram, then it acts trivially on each cocone whose
 underlying cocone is a colimit cocone. -/
 theorem trivialOnSet_of_isColimit {J : Type*} [Category* J] {K : J ⥤ Action V G} {c : Cocone K}
     (hc : IsColimit ((forget V G).mapCocone c)) (hK : ∀ j, trivialOnSet V S (K.obj j)) :
     trivialOnSet V S c.pt := trivialOnSet_iff_asHom.mpr fun g hg ↦ hc.hom_ext fun j ↦ by
-  have h := (c.ι.app j).comm g
-  rw [trivialOnSet_iff_asHom.mp (hK j) g hg, Category.id_comp] at h
-  exact h.symm.trans (Category.comp_id _).symm
+  simp [← dsimp% (c.ι.app j).comm g, trivialOnSet_iff_asHom.mp (hK j) g hg]
 
 /-- The class of objects on which `S` acts trivially is closed under finite products. -/
 instance [HasFiniteProducts V] : (trivialOnSet V S).IsClosedUnderFiniteProducts :=
@@ -156,7 +153,7 @@ end Functor
 /-- The class of objects on which `S` acts trivially contains the unit and is closed under tensor
 products. -/
 instance [MonoidalCategory V] : (trivialOnSet V S).IsMonoidal where
-  prop_unit _ _ := rfl
+  prop_unit _ _ := tensorUnit_ρ
   prop_tensor M N hM hN := trivialOnSet_iff_asHom.mpr fun g hg ↦ by
     simp [trivialOnSet_iff_asHom.mp hM g hg, trivialOnSet_iff_asHom.mp hN g hg]
 
@@ -168,7 +165,10 @@ theorem trivialOnSet_mapAction_evaluation_tensorObj {M N : Action (V ⥤ V) G} {
     (hN : trivialOnSet (V ⥤ V) S N) :
     trivialOnSet V S ((((evaluation V V).obj A).mapAction G).obj (M ⊗ N)) :=
   trivialOnSet_iff_asHom.mpr fun g hg ↦ by
-    have hM' : (M.ρ g).asHom.app A = 𝟙 _ := trivialOnSet_iff_asHom.mp hM g hg
+    -- The two identities are of `M.V.obj A`, by `Functor.mapAction_obj_V`.
+    have hM' : (M.ρ g).asHom.app A = 𝟙 _ :=
+      (Functor.mapAction_obj_ρ_apply_asHom ..).symm.trans (trivialOnSet_iff_asHom.mp hM g hg)
+    rw [Functor.mapAction_obj_ρ_apply_asHom]
     -- The value of `M ⊗ N` at `A` is `N.V.obj (M.V.obj A)`, by definition of the tensor product.
     change ((M ⊗ N).ρ g).asHom.app A = 𝟙 _
     simp [hM', trivialOnSet_iff_asHom.mp hN g hg]
@@ -184,7 +184,8 @@ variable {G : Type*} [Group G]
 theorem trivialOnSet_subgroupClosure (S : Set G) :
     trivialOnSet V (Subgroup.closure S : Set G) = trivialOnSet V S := by
   ext M
-  exact Subgroup.closure_le M.ρ.ker
+  rw [trivialOnSet_iff_subset_mker, trivialOnSet_iff_subset_mker, ← MonoidHom.ker_toSubmonoid,
+    Subgroup.coe_toSubmonoid, SetLike.coe_subset_coe, Subgroup.closure_le]
 
 /-- **Descent to the quotient.** A normal subgroup `N` acts trivially on an object exactly when the
 action comes from an action of `G ⧸ N`. By `Action.full_res`, the category of the actions of
@@ -192,7 +193,8 @@ action comes from an action of `G ⧸ N`. By `Action.full_res`, the category of 
 theorem trivialOnSet_eq_essImage_res (N : Subgroup G) [N.Normal] :
     trivialOnSet V (N : Set G) = (res V (QuotientGroup.mk' N)).essImage := by
   ext M
-  refine ⟨fun h ↦ ⟨⟨M.V, QuotientGroup.lift N M.ρ h⟩, ⟨mkIso (Iso.refl _) fun g ↦ ?_⟩⟩,
+  refine ⟨fun h ↦ ⟨⟨M.V, QuotientGroup.lift N M.ρ (trivialOnSet_iff.mp h)⟩,
+      ⟨mkIso (Iso.refl _) fun g ↦ ?_⟩⟩,
     fun ⟨M', ⟨e⟩⟩ ↦ (trivialOnSet V _).prop_of_iso e ?_⟩
   · -- By `Action.res_obj_V` and `Action.res_obj_ρ`, the restricted object is `M.V`, and `g` acts on
     -- it by the lift at the class of `g`, which `QuotientGroup.lift_mk'` identifies with `M.ρ g`.
