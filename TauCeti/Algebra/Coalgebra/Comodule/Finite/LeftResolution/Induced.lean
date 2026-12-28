@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.SumOfUnits
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Trivial
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Dual
 import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Dual
 
 /-!
@@ -30,8 +31,9 @@ of copies of `W`; so if `H` contains a torus, no new weights occur. One then ite
 kernels, which are again finite projective over `R`. The resolutions can be infinite, and no
 representation has to be semisimple.
 
-For `H` the trivial group, this gives left resolutions by finite direct sums of the dual of the
-regular representation of a finite group scheme `G`.
+For `H` the trivial group, `O(G/H)^∨` is the dual of the regular representation of a finite group
+scheme `G`. Left resolutions by finite direct sums of this dual are a case of the resolutions by
+duals of subcoalgebras in `TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Dual`.
 
 ## Main definitions
 
@@ -195,6 +197,7 @@ theorem inducedTrivialDualCounitBialgHomIso_hom_apply
     (inducedTrivialDualCounitBialgHomIso R C).hom φ = φ ∘ₗ (selfToInducedTrivial R C).toLinearMap :=
   (rfl)
 
+omit [Module.Flat R C] in
 /-- **Left resolutions by the regular representation.** Let `C` be a commutative Hopf algebra which
 is finite projective over `R`, for example the functions on a finite group `Q`. Then each finite
 projective comodule `V` over `C` has a left resolution whose terms are finite direct sums of copies
@@ -206,33 +209,22 @@ theorem exists_isLeftResolution_biproduct_dual_self (V : FGComoduleCat.{u, u, u}
     ∃ (K : ChainComplex (FGComoduleCat.{u, u, u} R C) ℕ) (ε : K.X 0 ⟶ V),
       IsLeftResolution ε ∧ ∀ n, ∃ (ι : Type) (_ : Finite ι),
         Nonempty (K.X n ≅ ⨁ fun _ : ι ↦ of (R := R) (C := C) (Module.Dual R C)) := by
-  let f := Bialgebra.counitBialgHom R C
-  let _ := Corestrict (M := inducedTrivial f) f.toCoalgHom
-  let 𝒲 : ObjectProperty (FGComoduleCat.{u, u, u} R C) := fun W ↦
-    IsSumOfUnits W ∧ isProjective R C W
-  -- Over the trivial group, any linear map from a finite free module onto `V` is a cover.
-  have hcover (V : FGComoduleCat.{u, u, u} R C) : ∃ W, 𝒲 W ∧
-      ∃ p : (corestrict f.toCoalgHom).obj W ⟶ (corestrict f.toCoalgHom).obj V,
-        Function.Surjective p := by
-    obtain ⟨W, hW, -, _, g, hg⟩ := exists_isSumOfUnits_linearMap_surjective (R := R) C V
-    exact ⟨W, ⟨hW, (isProjective_iff W).mpr inferInstance⟩,
-      ofFixed (X := (corestrict f.toCoalgHom).obj W) (Y := (corestrict f.toCoalgHom).obj V)
-        (fixedSubcomodule_self_eq_top R _) g
-        fun _ ↦ by simp only [fixedSubcomodule_self_eq_top, Subcomodule.mem_top],
-      ofFixed_surjective _ _ _ hg⟩
-  -- There is no condition on the restrictions to the trivial group.
-  have : (⊤ : ObjectProperty (FGComoduleCat.{u, u, u} R R)).IsClosedUnderFiniteProducts := { }
-  -- The tensor product of a sum of units with the dual regular comodule is a sum of copies of it.
-  let 𝒲' : ObjectProperty (FGComoduleCat.{u, u, u} R C) := fun Y ↦
-    ∃ (ι : Type) (_ : Finite ι), Nonempty (Y ≅ ⨁ fun _ : ι ↦ of (Module.Dual R C))
-  have h𝒲' (W : FGComoduleCat.{u, u, u} R C) (hW : 𝒲 W) : 𝒲' (W ⊗ inducedTrivialDual f) := by
-    obtain ⟨ι, _, ⟨j⟩⟩ := hW.1.exists_tensor_iso_biproduct_left (inducedTrivialDual f)
-    exact ⟨ι, inferInstance,
-      ⟨j ≪≫ biproduct.mapIso fun _ ↦ inducedTrivialDualCounitBialgHomIso R C⟩⟩
-  obtain ⟨K, ε, hε, hK⟩ := exists_isLeftResolution_of_corestrict f
-    (fixedSubcomodule_self_eq_top R (inducedTrivial f)) ⊤ 𝒲 𝒲' (fun W hW ↦ hW.2) h𝒲'
-    (fun V _ _ ↦ (hcover V).imp fun _ h ↦ ⟨h.1, trivial, h.2⟩) V hV trivial
-  exact ⟨K, ε, hε, fun n ↦ (hK n).1⟩
+  -- The dual regular comodule is the dual of `C`, regarded as a comodule along the identity of `C`.
+  -- By `CoalgHom.corestrictFreeOneIso` this is the free comodule of rank one over `Coop C`,
+  -- regarded as a comodule along the antipode.
+  let i := CoalgHom.id R C
+  have hi : Corestrict (M := C) i = instSelf R C :=
+    Comodule.ext ((corestrict_coact i).trans corestrictCoact_id)
+  -- By definition, `dual R C (of C)` is `of (Module.Dual R C)`.
+  let j : (corestrict i.antipodeComp).obj (freeOne R (Coop C)) ≅ dual R C (of C) :=
+    hi ▸ i.corestrictFreeOneIso
+  have hsurj : Function.Surjective i.antipodeComp.toLinearMap := fun c ↦
+    ⟨Coop.mk (HopfAlgebra.antipode R c), by simp [i]⟩
+  obtain ⟨K, ε, hε, hK⟩ := i.antipodeComp.exists_isLeftResolution_biproduct_corestrict_freeOne
+    (CoalgHom.antipodeComp_injective (Function.Involutive.injective HopfAlgebra.antipode_antipode)
+      Function.injective_id) V hV fun v ↦ LinearMap.lTensor_surjective V hsurj _
+  exact ⟨K, ε, hε, fun n ↦ (hK n).imp fun _ ↦ Exists.imp fun _ ⟨e⟩ ↦
+    ⟨e ≪≫ biproduct.mapIso fun _ ↦ j⟩⟩
 
 end Regular
 
