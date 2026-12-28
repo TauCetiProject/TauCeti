@@ -61,8 +61,11 @@ Lagarias and Li attach to these parameters (Definition 5.1 and Theorem 2.2, with
 it diverges: for `a ∈ ℤ` it is `0` when `re s ≤ 1`, for `c ∈ ℤ` it is `0` when `0 ≤ re s`, and when
 both are integers it is `0` for every `s`. Where the integral converges it agrees with the
 continuation: if exactly one of `a` and `c` is an integer, this is for `re s > 1` (`a ∈ ℤ`) or
-`re s < 0` (`c ∈ ℤ`), and there the even functional equations are the classical ones. Elsewhere they
-remain true but only say `0 = 0`. For example, at `a = 0`, `c = 1 / 2`, `s = -1` both sides are `0`,
+`re s < 0` (`c ∈ ℤ`), and there `completedLerchZetaEven_functional_equation` is the classical one.
+Elsewhere it remains true but only says `0 = 0`. The dual-kernel form
+`completedLerchZetaEven_one_sub` has `1 - s` on its left-hand side, so for it `s` is replaced by
+`1 - s` in these half-planes. For example, in `completedLerchZetaEven_functional_equation` at
+`a = 0`, `c = 1 / 2`, `s = -1` both sides are `0`,
 while the continuation takes the value `-π / 6`. For `a = 0` the continuation is
 `2 * HurwitzZeta.completedHurwitzZetaEven c s`. The odd functions need no such exception.
 
