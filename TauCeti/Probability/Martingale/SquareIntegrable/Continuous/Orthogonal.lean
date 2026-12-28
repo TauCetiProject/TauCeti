@@ -17,7 +17,7 @@ import TauCeti.Probability.Process.Predictable.Basic
 # Strong orthogonality of the continuous and purely discontinuous parts
 
 Let `E` be a Hilbert space. A square-integrable martingale `N` with values in `E` is purely
-discontinuous if it is orthogonal, in the Hilbert space `ℳ²(E)`, to every square-integrable
+discontinuous if it is orthogonal, in the inner product space `ℳ²(E)`, to every square-integrable
 martingale `M` without jumps. This is one equation between expectations, `E⟪M_∞, N_∞⟫ = 0`. This
 file proves that `M` and `N` are then *strongly* orthogonal if `N` is strongly adapted: the process
 `⟪M, N⟫` is a martingale.
@@ -81,7 +81,8 @@ private theorem setIntegral_inner_sub_eq_zero [SigmaFiniteFiltration P 𝓕]
   -- Test `N` against the martingale without jumps `r ↦ 1_A (M_{t ∧ r} - M_{s ∧ r})`.
   set Y : ι → Ω → E := fun r ↦ A.indicator (M (min t r) - M (min s r)) with hY_def
   have hY : IsAESquareIntegrable Y 𝓕 P := (hM.martingale.isSquareIntegrable_indicator_min_sub_min
-    hM.isCadlag hst (hM.memLp_two t) hA).isAESquareIntegrable
+    hM.isCadlag hst hA (((hM.memLp_two t).sub (hM.memLp_two s)).indicator
+      (𝓕.le s A hA).nullMeasurableSet)).isAESquareIntegrable
   have hYj : ∀ᵐ ω ∂P, HasNoJumps (Y · ω) := by
     filter_upwards [hMj] with ω hω
     by_cases hωA : ω ∈ A

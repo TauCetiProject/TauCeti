@@ -60,7 +60,7 @@ controls a stochastic integral.
   `MeasureTheory.Martingale.setIntegral_inner_sub_sub_eq_zero`,
   `MeasureTheory.Martingale.setIntegral_norm_add_sub_add_sq`: if `⟪X, Y⟫` is a martingale, then so
   is `‖X + Y‖² - (‖X‖² + ‖Y‖²)`, the increments of `X` and `Y` are orthogonal on every event known
-  at time `i`, and their second moments add up there.
+  at time `i`, and their second moments add up there if `X j` and `Y j` are square integrable.
 * `MeasureTheory.Martingale.condExp_sq`, `MeasureTheory.Martingale.setIntegral_sub_sq`: the real
   forms, with squares in place of squared norms.
 
