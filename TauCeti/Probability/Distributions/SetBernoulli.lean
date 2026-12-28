@@ -121,6 +121,13 @@ theorem map_pi_preimage_setBernoulli {κ : Type*} {α : κ → Type*} (e : (Σ k
     measurable_set_iff.2 fun i ↦ measurable_set_mem (e i)
   have hsplit : Measurable fun (s : Set (Σ k, α k)) (k : κ) ↦ (Sigma.mk k : α k → _) ⁻¹' s :=
     .of_eval fun k ↦ measurable_set_iff.2 fun a ↦ measurable_set_mem (⟨k, a⟩ : Σ k, α k)
+  have hcurry : (fun (s : Set (Σ k, α k)) (k : κ) ↦ (Sigma.mk k : α k → _) ⁻¹' s) ∘
+        (fun P : (Σ k, α k) → Prop ↦ {i | P i}) =
+      (fun (P : ∀ k, α k → Prop) (k : κ) ↦ {a | P k a}) ∘
+        MeasurableEquiv.piCurry fun _ _ ↦ Prop := by
+    funext P k
+    ext a
+    simp [MeasurableEquiv.coe_piCurry, Sigma.curry]
   calc setBer(u, p).map (fun s k ↦ (fun a : α k ↦ e ⟨k, a⟩) ⁻¹' s)
       -- pull back to the disjoint union, and then to each of its parts
       _ = setBer(e ⁻¹' u, p).map fun s k ↦ (Sigma.mk k : α k → _) ⁻¹' s := by
@@ -130,8 +137,8 @@ theorem map_pi_preimage_setBernoulli {κ : Type*} {α : κ → Type*} (e : (Σ k
       _ = ((infinitePi fun i : Σ k, α k ↦ Ber(i ∈ e ⁻¹' u, False, p)).map
             (MeasurableEquiv.piCurry fun _ _ ↦ Prop)).map fun P k ↦ {a | P k a} := by
         rw [setBernoulli_eq_map, map_map (f := fun P : (Σ k, α k) → Prop ↦ {i | P i}) hsplit
-          MeasurableEquiv.setOfPred.measurable, map_map hsets (MeasurableEquiv.measurable _)]
-        congr 1
+          MeasurableEquiv.setOfPred.measurable, map_map hsets (MeasurableEquiv.measurable _),
+          hcurry]
       _ = _ := by
         rw [infinitePi_map_piCurry fun k (a : α k) ↦ Ber((⟨k, a⟩ : Σ k, α k) ∈ e ⁻¹' u, False, p),
           infinitePi_map_pi _ hset]

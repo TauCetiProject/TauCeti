@@ -134,11 +134,16 @@ private theorem map_restrict_rootDegree_prod_setBernoulli [IsProbabilityMeasure 
         Measure.pi fun _ : Fin k ↦ (bgwLaw ν).prod setBer(Set.univ, p) :=
     (measurePreserving_arrowProdEquivProdArrow LocallyFiniteTree (Set (List ℕ)) (Fin k)
       (fun _ ↦ bgwLaw ν) fun _ ↦ setBer(Set.univ, p)).symm.map_eq
+  have hset : {x : LocallyFiniteTree × Set (List ℕ) | x.1.rootDegree = k} =
+      Prod.fst ⁻¹' (rootDegree ⁻¹' {k}) := by
+    ext
+    simp
   calc
     _ = ((((bgwLaw ν).restrict (rootDegree ⁻¹' {k})).prod setBer(Set.univ, p)).map
           (Prod.map (fun T (i : Fin k) ↦ T.child ((i : ℕ) + 1))
             fun ω (i : Fin k) ↦ (((i : ℕ) + 1) :: ·) ⁻¹' ω)).map pairing := by
-      rw [map_map pairing.measurable (hc.prodMap hωm), restrict_prod_eq_prod_univ, Set.prod_univ]
+      rw [map_map pairing.measurable (hc.prodMap hωm), restrict_prod_eq_prod_univ, Set.prod_univ,
+        hset]
       -- both maps send `(T, ω)` to the family of pairs: `pairing` computes by `rfl`
       rfl
     _ = ((ν {k} • Measure.pi fun _ : Fin k ↦ bgwLaw ν).prod
