@@ -169,10 +169,18 @@ uses the functor for `I` only. -/
 theorem asHom_excursionOperator_twoLeg (a : 𝟙_ _ ⟶ V ⊗ W) (b : V ⊗ W ⟶ 𝟙_ _) (γ₁ γ₂ : I → Γ) :
     (L.excursionOperator h hp (ExcursionDatum.twoLeg n a b γ₁ γ₂)).asHom =
       (T.functor I).twoLegCoefficient a b γ₁ γ₂ := by
-  rw [excursionOperator_def, asHom_excursion, Functor.twoLegCoefficient_eq_coefficient]
-  refine (congrArg₂ (((T.functor (I ⊕ I)).obj (PowerRep.externalTensor V W)).coefficient · ·
-    (Sum.elim γ₁ γ₂)) (L.creation_toDiagonalExternalTensor h hp a)
-      (L.annihilation_ofDiagonalExternalTensor h hp b)).trans ?_
+  have h1 := L.asHom_excursion h hp (PowerRep.externalTensor V W) (Sum.elim γ₁ γ₂)
+    (ε (repRestrictProjective n) ≫
+      (repRestrictProjective n).map (PowerRep.toDiagonalExternalTensor a))
+    ((repRestrictProjective n).map (PowerRep.ofDiagonalExternalTensor b) ≫
+      η (repRestrictProjective n))
+  rw [creation_toDiagonalExternalTensor, annihilation_ofDiagonalExternalTensor] at h1
+  rw [excursionOperator_def, Functor.twoLegCoefficient_eq_coefficient]
+  -- The fields of `ExcursionDatum.twoLeg` are the arguments in `h1`, by definition. `rw` does not
+  -- apply, because the finiteness of the legs is also a field of the datum.
+  refine h1.trans ?_
+  -- `rw` does not apply: the images of `a` and `b` are maps to and from the object of the tensor
+  -- product, which `Action.externalProduct_V` identifies with that of the external product.
   exact Action.coefficient_iso (T.externalTensorIso V W).symm _ _ _
 
 /-- For an exact pairing `(V, W)`, the creation map of the coevaluation is the coevaluation of the

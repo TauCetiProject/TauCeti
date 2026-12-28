@@ -358,10 +358,8 @@ theorem creation_map_comp_ρ_const (V : PowerRep R H I)
     L.creation h hp V (ε (repRestrictProjective n) ≫ (repRestrictProjective n).map j) ≫
         (((T.functor I).obj V).ρ fun _ ↦ γ).asHom =
       L.creation h hp V (ε (repRestrictProjective n) ≫ (repRestrictProjective n).map j) := by
-  rw [creation_map]
-  refine (Category.assoc _ _ _).trans
-    ((congrArg (_ ≫ ·) (T.ρ_const_comp_diagonalIso_hom V γ).symm).trans ?_)
-  rw [← Category.assoc, Action.tensorUnit_hom_comp_ρ]
+  rw [creation_map, Category.assoc, ← T.ρ_const_comp_diagonalIso_hom, ← Category.assoc,
+    Action.tensorUnit_hom_comp_ρ]
 
 /-- The annihilation map of a `G`-equivariant map is fixed by the constant tuples. -/
 theorem ρ_const_comp_annihilation_map (V : PowerRep R H I)
@@ -369,10 +367,8 @@ theorem ρ_const_comp_annihilation_map (V : PowerRep R H I)
     (((T.functor I).obj V).ρ fun _ ↦ γ).asHom ≫
         L.annihilation h hp V ((repRestrictProjective n).map j ≫ η (repRestrictProjective n)) =
       L.annihilation h hp V ((repRestrictProjective n).map j ≫ η (repRestrictProjective n)) := by
-  rw [annihilation_map]
-  refine (Category.assoc _ _ _).symm.trans
-    ((congrArg (· ≫ _) (T.ρ_const_comp_diagonalIso_inv V γ)).trans ?_)
-  rw [Category.assoc, Action.ρ_comp_tensorUnit_hom]
+  rw [annihilation_map, ← Category.assoc, T.ρ_const_comp_diagonalIso_inv, Category.assoc,
+    Action.ρ_comp_tensorUnit_hom]
 
 /-- The creation map of `α`, followed by the annihilation map of `β`, is the value of the extension
 at `α ≫ β`. -/
