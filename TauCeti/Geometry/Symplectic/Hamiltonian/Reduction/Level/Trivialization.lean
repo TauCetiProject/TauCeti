@@ -18,9 +18,9 @@ import TauCeti.Geometry.Manifold.SmoothEmbedding.Slice
 Let a group `G` act on a manifold `M`, let `μ : M → 𝔤*` be a map, read in the coordinates of a basis
 `b` of `𝔤`, and let `U` be an open set of values. A *level trivialization* over `U` is a
 `G`-equivariant smooth embedding `Θ : P × U → M` onto `μ⁻¹(U)` which carries `P × {u}` onto the
-level of `μ` at `u`. It identifies `P` equivariantly with every level over `U`, so with the reduced
-spaces `μ⁻¹(c) / G` for `c` in `U`. This file sets up these trivializations; the comparison of the
-cohomology of the reduced spaces which they induce is in
+level of `μ` at `u`. It identifies `P` equivariantly with every level over `U`, so `P / G` with the
+reduced spaces `μ⁻¹(c) / G` for `c` with coordinates in `U`. This file sets up these
+trivializations; the comparison of the cohomology of the reduced spaces which they induce is in
 `TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Level.Trivialization`.
 
 ## Main definitions

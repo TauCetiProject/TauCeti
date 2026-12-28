@@ -35,8 +35,9 @@ the identifications given by a level trivialization.
   segments.
 * **Variation.** If `σ` is closed and `G`-invariant with a moment map `μ`, the coadjoint action is
   trivial, as for a torus, and `A` is a connection form on `P`, then the reduced classes satisfy
-  `[ω_{c₁}] = [ω_{c₀}] + ⟨c₁ - c₀, [dA]⟩` in the basic cohomology of `P`, for all `c₀` and `c₁` in a
-  connected `U`, whether or not the segment from `c₀` to `c₁` lies in it
+  `[Θ(·, u₁)^* σ] = [Θ(·, u₀)^* σ] + [⟨c₁ - c₀, dA⟩]` in the basic cohomology of `P`, for all `u₀`
+  and `u₁` in a connected `U`, where `c₀` and `c₁` are the covectors with coordinates `u₀` and `u₁`,
+  whether or not the segment from `u₀` to `u₁` lies in `U`
   (`TauCeti.SmoothTwoForm.IsMomentMap.basicClass_slice_eq_add`). Neither properness nor regularity
   of `μ` is used.
 
@@ -104,8 +105,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 omit [I'.Boundaryless] in
 /-- **A level trivialization computes the Gauss–Manin transports along segments.** Let
-`Θ : P × U → M` be a level trivialization, let the segment `[c₁, c₂]` lie in `U` and consist of
-regular values, and let `e₁ : P ≃ P₁` and `e₂ : P ≃ P₂` be the identifications of `P` with the
+`Θ : P × U → M` be a level trivialization, let the segment `[c₁, c₂]` consist of regular values with
+coordinates in `U`, and let `e₁ : P ≃ P₁` and `e₂ : P ≃ P₂` be the identifications of `P` with the
 levels at `c₁` and `c₂` given by `Θ`. Then the Gauss–Manin transport `T : H_bas(P₂) ≃ H_bas(P₁)`
 satisfies `e₁^* ∘ T = e₂^*`. The levels `P₁` and `P₂` may be modelled on a different space from
 `P`. -/
@@ -155,8 +156,8 @@ theorem gaussManinTransport_trans_equivOfDiffeomorph
     LinearEquiv.symm_trans_self, LinearEquiv.trans_refl]
 
 /-- **The Gauss–Manin transport between two slices of a level trivialization is the identity.** If
-the segment `[c₁, c₂]` joining the values with coordinates `u₁` and `u₂` lies in `U` and consists of
-regular values, the Gauss–Manin transport between the slices of `Θ` at `u₁` and `u₂` is the
+the segment `[c₁, c₂]` joining the values with coordinates `u₁` and `u₂` consists of regular values
+with coordinates in `U`, the Gauss–Manin transport between the slices of `Θ` at `u₁` and `u₂` is the
 identity of the basic cohomology of `P`. -/
 theorem gaussManinTransport_slice_eq_refl {Θ : P × U → M}
     (hΘ : IsLevelTrivialization J I' μ b U Θ)
@@ -244,8 +245,9 @@ theorem IsLevelTrivialization.basicCohomology_equivOfDiffeomorph_eq
 trivialization over a connected open set of values of a moment map `μ`, let `σ` be closed and
 `G`-invariant, let the coadjoint action of `G` be trivial, as for a torus, and let `A` be a
 `𝔤`-valued one-form on `P` with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_P) = -ξ`. Then
-`[Θ(·, c₁)^* σ] = [Θ(·, c₀)^* σ] + [⟨c₁ - c₀, dA⟩]` in the basic cohomology of `P`, for all `c₀` and
-`c₁` in `U`. Neither properness nor regularity of `μ` is needed. -/
+`[Θ(·, u₁)^* σ] = [Θ(·, u₀)^* σ] + [⟨c₁ - c₀, dA⟩]` in the basic cohomology of `P`, for all `u₀` and
+`u₁` in `U`, where `c₀` and `c₁` are the covectors with coordinates `u₀` and `u₁` in the basis `b`.
+Neither properness nor regularity of `μ` is needed. -/
 theorem SmoothTwoForm.IsMomentMap.basicClass_slice_eq_add [FiniteDimensional ℝ E]
     [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold J ∞ M] [T2Space M]
     [ContMDiffSMul I J ∞ G M] [CompleteSpace F] {σ : SmoothTwoForm J M}
