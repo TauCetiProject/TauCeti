@@ -64,6 +64,17 @@ theorem norm_map_commutatorElement_sub_one_le_half {g h : G}
     Units.norm_commutator_sub_one_le_half (g := ρ.toHomUnits g) (h := ρ.toHomUnits h)
       (by rwa [coe_toHomUnits]) (by rwa [coe_toHomUnits])
 
+/-- If `‖ρ g - 1‖ < 1 / 32`, then `‖ρ g⁻¹ - 1‖ < 1 / 16`: the inverse of a unit close to `1` is
+close to `1`. -/
+private theorem norm_map_inv_sub_one_lt {g : G} (hg : ‖ρ g - 1‖ < 1 / 32) :
+    ‖ρ g⁻¹ - 1‖ < 1 / 16 := by
+  have hinv := NormedRing.norm_units_inv_sub_one_le (ρ.toHomUnits g) (by
+    rw [coe_toHomUnits]; linarith)
+  rw [← map_inv, coe_toHomUnits, coe_toHomUnits] at hinv
+  refine hinv.trans_lt ?_
+  rw [div_lt_iff₀ (by linarith [norm_nonneg (ρ g - 1)])]
+  nlinarith [norm_nonneg (ρ g - 1)]
+
 /-- Suppose only the identity of `Γ` maps into some ball about `1`.
 If `g ∈ Γ`, `g ≠ 1` and `‖ρ g - 1‖ < 1 / 16`, there is a nonidentity `k ∈ Γ`
 with `‖ρ k - 1‖ ≤ ‖ρ g - 1‖` that commutes with every `h ∈ Γ` with `‖ρ h - 1‖ < 1 / 16`. -/
@@ -161,16 +172,7 @@ theorem exists_mem_nhds_one_isNilpotent_closure [TopologicalSpace G] (hρ : IsIn
   have hle : Subgroup.closure ((Δ : Set G) ∩ {g | ‖ρ g - 1‖ < 1 / 32}) ≤
       Subgroup.closure {g | g ∈ Δ ∧ ‖ρ g - 1‖ < 1 / 16 ∧ ‖ρ g⁻¹ - 1‖ < 1 / 16} := by
     refine Subgroup.closure_mono fun g ⟨hg, (hg₁ : ‖ρ g - 1‖ < 1 / 32)⟩ ↦
-      ⟨hg, by linarith, ?_⟩
-    -- The inverse of a unit close to `1` is close to `1`.
-    have hinv := NormedRing.norm_units_inv_sub_one_le (ρ.toHomUnits g) (by
-      rw [MonoidHom.coe_toHomUnits]; linarith)
-    have e : ((ρ.toHomUnits g)⁻¹ : Rˣ) = ρ g⁻¹ := by
-      rw [← map_inv, MonoidHom.coe_toHomUnits]
-    rw [e, MonoidHom.coe_toHomUnits] at hinv
-    refine hinv.trans_lt ?_
-    rw [div_lt_iff₀ (by linarith [norm_nonneg (ρ g - 1)])]
-    nlinarith [norm_nonneg (ρ g - 1)]
+      ⟨hg, by linarith, ρ.norm_map_inv_sub_one_lt hg₁⟩
   exact (Group.isNilpotent_congr (Subgroup.subgroupOfEquivOfLe hle)).1 inferInstance
 
 end MonoidHom

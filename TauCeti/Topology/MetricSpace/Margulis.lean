@@ -121,9 +121,7 @@ private theorem exists_isNilpotent_index_le_of_subset_iUnion {Δ : Subgroup G} {
     obtain ⟨b, hb, hb'⟩ := mem_smul_set.1 hpg
     refine QuotientGroup.eq.2 (Subgroup.mem_subgroupOf.2
       ⟨SetLike.coe_mem _, Subgroup.subset_closure ⟨hΛΔ (SetLike.coe_mem _), ?_⟩⟩)
-    rw [Subgroup.coe_mul, Subgroup.coe_inv, ← ha', ← hb', smul_eq_mul, smul_eq_mul, mul_inv_rev,
-      mul_assoc, inv_mul_cancel_left]
-    exact hW a ha b hb
+    simpa [← ha', ← hb', mul_assoc] using hW a ha b hb
   have hfin : ((↑) '' (F ^ n) : Set (Λ ⧸ Λ₀.subgroupOf Λ)).Finite := (finite_range f).subset hsub
   have hn : ((↑) '' (F ^ n) : Set (Λ ⧸ Λ₀.subgroupOf Λ)).ncard ≤ n := by
     refine (ncard_le_ncard hsub (finite_range f)).trans ?_
