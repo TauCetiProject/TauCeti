@@ -33,8 +33,7 @@ every energy level and not only below the bubbling threshold of
   `ω` tames `J(z₀, x)` for `x ∈ K`. The bubble `v` at `z₀` is a `C¹` plane, holomorphic for the
   frozen structure `J(z₀, ·)`, with `‖dv(0)‖ = 1` and with area at most `E`. Tameness on the
   compact set `K` bounds `‖dv‖²` by a multiple of the area density, so `‖dv‖²` is integrable, and
-  then `v` is constant
-  (`TauCeti.SymplecticForm.exists_eq_const_of_isComplexLinearMap_of_contDiff_one`), which
+  then `v` is constant (`exists_eq_const_of_isComplexLinearMap_of_lintegral_ne_top`), which
   contradicts `‖dv(0)‖ = 1`.
 * **Bounded derivatives on compact sets**
   (`exists_forall_norm_fderiv_le_of_isCompact_of_setLIntegral_floerEnergyDensity_le`). For a
@@ -74,6 +73,39 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {Ks Kt : ℝ × ℝ → V → ℝ} {J : ℝ × ℝ → V → AlmostComplexStructure V} {U : Set (ℝ × ℝ)}
   {z₀ : ℝ × ℝ}
 
+/-- **Finite-area pseudoholomorphic planes in a compact set of a symplectic vector space are
+constant.** Let `J₀` be a `C²` almost complex structure on `V` tamed by `ω` on the compact set `K`,
+and let `v` be a `C¹` solution of the Cauchy–Riemann equation `∂ₜv = J₀(v) ∂ₛv` on the plane with
+values in `K`. If its area `∫ ω(∂ₛv, ∂ₜv)` is finite, then `v` is constant. -/
+theorem exists_eq_const_of_isComplexLinearMap_of_lintegral_ne_top (ω : SymplecticForm V)
+    {K : Set V} (hK : IsCompact K) {J₀ : V → AlmostComplexStructure V}
+    (hJ₀ : ContDiff ℝ 2 fun x ↦ (J₀ x).toLinearMap.toContinuousLinearMap)
+    (htame : ∀ x ∈ K, ω.Tames (J₀ x)) {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v) (hvK : ∀ w, v w ∈ K)
+    (hCR : ∀ w, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J₀ (v w))
+      (fderiv ℝ v w : ℝ × ℝ →ₗ[ℝ] V))
+    (hA : ∫⁻ w, ENNReal.ofReal
+      (ω (fderiv ℝ v w stdComplexLineReal) (fderiv ℝ v w stdComplexLineImag)) ≠ ⊤) :
+    ∃ a, v = fun _ ↦ a := by
+  -- Tameness on `K` bounds `‖dv‖²` by a multiple of the area density, so `‖dv‖²` is integrable.
+  obtain ⟨c, hc, M, hcM⟩ := exists_pos_forall_mul_norm_sq_le_and_norm_le (ω := ω)
+    (J := fun _ ↦ J₀) hK
+    (hJ₀.continuous.comp continuous_snd).continuousOn (fun _ ↦ rfl) fun _ ↦ htame
+  have hpt (w : ℝ × ℝ) : ENNReal.ofReal (‖fderiv ℝ v w‖ ^ 2) ≤ ENNReal.ofReal ((1 + M) ^ 2 / c) *
+      ENNReal.ofReal (ω (fderiv ℝ v w stdComplexLineReal) (fderiv ℝ v w stdComplexLineImag)) := by
+    rw [← ENNReal.ofReal_mul (by positivity)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [div_mul_eq_mul_div, le_div_iff₀ hc, mul_comm]
+    exact ω.mul_opNorm_sq_le_of_isComplexLinearMap hc (fun a ↦ (hcM 0 _ (hvK w) a).1)
+      (fun a ↦ (hcM 0 _ (hvK w) a).2) (hCR w)
+  have hint : Integrable fun w ↦ ‖fderiv ℝ v w‖ ^ 2 := by
+    refine ⟨((hv.continuous_fderiv one_ne_zero).norm.pow 2).aestronglyMeasurable,
+      (hasFiniteIntegral_iff_ofReal (.of_forall fun w ↦ by positivity)).2 ?_⟩
+    refine (lintegral_mono hpt).trans_lt ?_
+    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hA.lt_top
+  exact ω.exists_eq_const_of_isComplexLinearMap_of_contDiff_one isOpen_univ
+    hJ₀.contDiffOn hv (fun _ ↦ mem_univ _) (fun w ↦ htame _ (hvK w)) hCR hint
+
 /-- **No blow-up of the derivatives in a symplectic vector space.** Let the perturbation
 `Ks ds + Kt dt` be `C²` and `J(z, x)` be `C²` on `U × V` for an open set `U ⊆ ℝ × ℝ`, and let
 `uₙ` be smooth solutions of the Floer equation `(du - X_{Ks,Kt})^{0,1} = 0` for `J(z, u)` on `U`,
@@ -98,41 +130,16 @@ theorem not_tendsto_norm_fderiv_atTop_of_setLIntegral_floerEnergyDensity_le
   obtain ⟨φ, c, ε, v, -, -, -, -, -, -, hv, hvK, hhol, hv0, -, harea⟩ :=
     ω.exists_tendstoLocallyUniformly_rescale_of_tendsto_norm_fderiv hU hz₀ hK hKs hKt
       (hJ.of_le one_le_two) hu huK hsol hz hblow
-  -- The bubble `v` is holomorphic for the structure `J₀ = J(z₀, ·)`, which is `C²`.
-  set J₀ : V → AlmostComplexStructure V := J z₀
-  have hJ₀ : ContDiff ℝ 2 (fun x ↦ (J₀ x).toLinearMap.toContinuousLinearMap) :=
-    contDiffOn_univ.1 (hJ.comp (contDiff_const.prodMk contDiff_id).contDiffOn
-      fun x _ ↦ ⟨hz₀, mem_univ x⟩)
-  have hCR (w : ℝ × ℝ) : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J₀ (v w))
-      (fderiv ℝ v w : ℝ × ℝ →ₗ[ℝ] V) :=
-    (hhol w).fderiv_isComplexLinear
-  -- Its area is at most `E`, the energy over a disc about `z₀` inside `U`.
+  -- The bubble `v` is holomorphic for the structure `J(z₀, ·)`, which is `C²`, and its area is at
+  -- most `E`, the energy over a disc about `z₀` inside `U`.
   obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 hU z₀ hz₀
-  have hA : ∫⁻ w, ENNReal.ofReal
-      (ω (fderiv ℝ v w stdComplexLineReal) (fderiv ℝ v w stdComplexLineImag)) ≤
-        ENNReal.ofReal E :=
-    (harea δ hδ).trans (liminf_le_of_frequently_le' (Frequently.of_forall fun n ↦
-      (lintegral_mono_set hball).trans (hE _)))
-  -- Tameness on `K` bounds `‖dv‖²` by a multiple of the area density, so `‖dv‖²` is integrable.
-  obtain ⟨c, hc, M, hcM⟩ := exists_pos_forall_mul_norm_sq_le_and_norm_le (ω := ω)
-    (J := fun _ ↦ J₀) hK
-    (hJ₀.continuous.comp continuous_snd).continuousOn (fun _ ↦ rfl) fun _ ↦ htame
-  have hpt (w : ℝ × ℝ) : ENNReal.ofReal (‖fderiv ℝ v w‖ ^ 2) ≤ ENNReal.ofReal ((1 + M) ^ 2 / c) *
-      ENNReal.ofReal (ω (fderiv ℝ v w stdComplexLineReal) (fderiv ℝ v w stdComplexLineImag)) := by
-    rw [← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    rw [div_mul_eq_mul_div, le_div_iff₀ hc, mul_comm]
-    exact ω.mul_opNorm_sq_le_of_isComplexLinearMap hc (fun a ↦ (hcM 0 _ (hvK w) a).1)
-      (fun a ↦ (hcM 0 _ (hvK w) a).2) (hCR w)
-  have hint : Integrable fun w ↦ ‖fderiv ℝ v w‖ ^ 2 := by
-    refine ⟨((hv.continuous_fderiv one_ne_zero).norm.pow 2).aestronglyMeasurable,
-      (hasFiniteIntegral_iff_ofReal (.of_forall fun w ↦ by positivity)).2 ?_⟩
-    refine (lintegral_mono hpt).trans_lt ?_
-    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hA.trans_lt ENNReal.ofReal_lt_top)
+  have hA := (harea δ hδ).trans (liminf_le_of_frequently_le' (Frequently.of_forall fun n ↦
+    (lintegral_mono_set hball).trans (hE _)))
   -- So the bubble is constant, contradicting `‖dv(0)‖ = 1`.
-  obtain ⟨a, rfl⟩ := ω.exists_eq_const_of_isComplexLinearMap_of_contDiff_one isOpen_univ
-    hJ₀.contDiffOn hv (fun _ ↦ mem_univ _) (fun w ↦ htame _ (hvK w)) hCR hint
+  obtain ⟨a, rfl⟩ := ω.exists_eq_const_of_isComplexLinearMap_of_lintegral_ne_top hK
+    (contDiffOn_univ.1 (hJ.comp (contDiff_const.prodMk contDiff_id).contDiffOn
+      fun x _ ↦ ⟨hz₀, mem_univ x⟩)) htame hv hvK (fun w ↦ (hhol w).fderiv_isComplexLinear)
+    (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hA)
   simp at hv0
 
 /-- **Floer solutions of bounded energy in a symplectic vector space have bounded derivatives on

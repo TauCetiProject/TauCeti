@@ -66,6 +66,8 @@ Hamiltonian fields is kept.
 
 In the namespace `TauCeti.SymplecticForm`:
 
+* `eq_of_forall_eq_or_orbitConleyZehnderIndex_add_one_le`: no end has broken if the total index has
+  not dropped.
 * `finite_image_domRestrict_floerPairsOfPants_of_sum_orbitConleyZehnderIndex_eq`: finiteness of the
   regular solutions of index zero.
 
@@ -96,7 +98,7 @@ attribute [local instance] InnerProductSpace.complexToReal
 /-- **No end has broken if the total index has not dropped.** If at every end `r` the orbit `y_r` is
 `x_r` or has Conley–Zehnder index lower by at least one, and the sum of the indices of the `y_r` is
 at least that of the `x_r`, then `y = x`. -/
-private theorem eq_of_forall_eq_or_orbitConleyZehnderIndex_add_one_le {H : Puncture → ℝ → F → ℝ}
+theorem eq_of_forall_eq_or_orbitConleyZehnderIndex_add_one_le {H : Puncture → ℝ → F → ℝ}
     (hH : ∀ r, ContDiff ℝ 2 (uncurry (H r))) {x y : Puncture → ℝ → F}
     (hx : ∀ r, Continuous (x r)) (hy : ∀ r, Continuous (y r))
     (h : ∀ r, y r = x r ∨ ω.orbitConleyZehnderIndex (hH r) (hy r) + 1 ≤
@@ -189,9 +191,10 @@ theorem finite_image_domRestrict_floerPairsOfPants_of_sum_orbitConleyZehnderInde
     (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (hJ.of_le (hle (n := 2)))
       (hJeq r)) (periodic_of_forall_positiveEndChart_eq r (hJeq r)) hB (hJec r) (hL r) (hnd r)
     (hregEnd r) (hx r) (hy r)
-    (reflTransGen_isActionIncreasingConnection_of_mem_floerPairsOfPants (hKH r) (hH r) hB (hJet r)
-      (hJeq r) (hL r) (hnd r) hKs hKt hJ (fun n ↦ (hw (φ n)).1) hv hconv hdconv
-      (fun n ↦ (hw (φ n)).2 r) (hvy r))
+    (reflTransGen_isActionIncreasingConnection_of_mem_floerPairsOfPants (K := fun _ : Unit ↦ K)
+      (J := fun _ ↦ J) (fun _ ↦ hKH r) (hH r) hB (hJet r) (fun _ ↦ hJeq r) (hL r) (hnd r)
+      (fun _ ↦ hKs) (fun _ ↦ hKt) (fun _ ↦ hJ) (c := fun _ ↦ ()) (fun n ↦ (hw (φ n)).1) (c₀ := ())
+      hv hconv hdconv (fun n ↦ (hw (φ n)).2 r) (hvy r))
   obtain ⟨hfred, hind⟩ :=
     isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_mem_floerPairsOfPants hω hKH hH hHs
       hB hJeq hL hnd hKs hKt hJ hJc hv hy hvy

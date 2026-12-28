@@ -62,6 +62,9 @@ with `s → ∞` at the puncture.
 * In the same namespace,
   `exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_exp_of_mem_floerPairsOfPants`:
   a Floer pair of pants converges to orbits exponentially fast in `C¹` at every end.
+* `TauCeti.SymplecticForm.exists_mem_floerPairsOfPants_of_tendstoLocallyUniformlyOn`: a `C¹` limit
+  of Floer pairs of pants, for data that may vary along the sequence with fixed ends, is a Floer
+  pair of pants, with actions in the action windows.
 * `TauCeti.SymplecticForm.exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants`:
   compactness up to breaking at the ends.
 
@@ -462,6 +465,86 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_exp_of_m
       (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ)
   exact ⟨κ, hκ, C, h⟩
 
+/-- **Limits of Floer pairs of pants are Floer pairs of pants.** Let `(K_c, J_c)` be data indexed by
+a set of `c`, with the same ends: every `K_c` is equal to `H_q(t) dt` beyond `T₀` on each end `q`,
+for `1`-periodic Hamiltonians `H_q`, and beyond `T₀` the structures `J_c(z, x)` read in the positive
+end chart `φ'_r` of every end are `J_r(t, x)`, tamed by `ω` for `x` in the compact set `B`. Let
+every perturbation `K_c` and every `J_c` be smooth on `S × V`, for `S = ℂ ∖ {0, 1}`. Suppose that
+the suspended Hamiltonian vector field of every end Hamiltonian `H'_r`
+(`TauCeti.Floer.positiveEndHamiltonian`) is globally Lipschitz, so that its evolution is defined,
+and that every `1`-periodic orbit in `B` of every `H'_r` is nondegenerate.
+
+Let `u_n` be Floer pairs of pants in `B` for the data at `c_n`, with energy at most `E`, `E ≥ 0`,
+and with actions tending to `a_r` along every end `r`. If they converge in `C¹`, locally uniformly
+on `S`, to a smooth solution `v` in `B` of the Floer equation for one of the data `(K_c, J_c)`, of
+energy at most `E`, then the actions of `v` tend to some `b_r ∈ [a_r - E, a_r]` along every end
+`r`. -/
+theorem exists_mem_floerPairsOfPants_of_tendstoLocallyUniformlyOn {Q : Type*}
+    {K : Q → ℂ → V → ℂ →L[ℝ] ℝ} {J : Q → ℝ × ℝ → V → AlmostComplexStructure V}
+    (hKH : ∀ c q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K c w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V} (hJet : ∀ r t, ∀ x ∈ B, ω.Tames (Je r t x))
+    (hJeq : ∀ c r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J c (positiveEndChart r ζ) = Je r ζ.2)
+    {L : Puncture → ℝ≥0}
+    (hL : ∀ r, LipschitzWith (L r)
+      (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H r)))
+    (hnd : ∀ r, ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y t)) t) →
+      (∀ t, y t ∈ B) → IsNondegenerateFixedPt 𝓘(ℝ, V)
+        (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H r) (hL r) 0 1) (y 0))
+    (hKs : ∀ c, ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K c (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ∀ c, ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K c (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ∀ c, ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J c p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    {E : ℝ} (hE₀ : 0 ≤ E) {a : Puncture → ℝ} {c : ℕ → Q} {u : ℕ → ℝ × ℝ → V}
+    (hu : ∀ n, u n ∈ ω.floerPairsOfPants (K (c n)) (J (c n)) H B E a) {c₀ : Q} {v : ℝ × ℝ → V}
+    (hv : ContDiffOn ℝ (⊤ : ℕ∞) v thricePuncturedSphereReal)
+    (hvB : MapsTo v thricePuncturedSphereReal B)
+    (hvfl : ∀ z ∈ thricePuncturedSphereReal, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J c₀ z (v z)) (ω.perturbedFDeriv (fun z x ↦ K c₀ (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K c₀ (Complex.equivRealProdCLM.symm z) x Complex.I) v z : ℝ × ℝ →ₗ[ℝ] V))
+    (hvE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ K c₀ (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K c₀ (Complex.equivRealProdCLM.symm z) x Complex.I) v z) ≤ ENNReal.ofReal E)
+    (hconv : TendstoLocallyUniformlyOn u v atTop thricePuncturedSphereReal)
+    (hdconv : TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (u n)) (fderiv ℝ v) atTop
+      thricePuncturedSphereReal) :
+    ∃ b : Puncture → ℝ, (∀ r, b r ∈ Icc (a r - E) (a r)) ∧
+      v ∈ ω.floerPairsOfPants (K c₀) (J c₀) H B E b := by
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  have h1 := hle (n := 1)
+  -- The end Hamiltonians are smooth, as `K` is, and the end structures are smooth, as `J` is.
+  have hHs (q : Puncture) := contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH c₀ q) (hH q)
+    ((hKs c₀).of_le (hle (n := 3))) ((hKt c₀).of_le (hle (n := 3)))
+  have hJe (r : Puncture) :=
+    (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (n := 2)
+      ((hJ c₀).of_le (hle (n := 2))) (hJeq c₀ r)).contDiffOn (s := univ)
+  choose y _ _ _ _ hyA using fun r ↦
+    (exists_tendstoUniformly_comp_positiveEndChart_and_norm_fderiv_le (hKH c₀ r) (hH r) (hHs r)
+      isOpen_univ (hJe r) hB (subset_univ _) (hJet r) (hJeq c₀ r) (hL r) (hnd r)
+      (hv.of_le (hle (n := 3))) hvB hvfl (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hvE)).1
+  refine ⟨_, fun r ↦ ?_, mem_floerPairsOfPants.2 ⟨hv.of_le h1, hvB, hvfl, hvE, hyA⟩⟩
+  -- At every height the action of the loop of `v` is the limit of those of the `u_n`.
+  refine isClosed_Icc.mem_of_tendsto (hyA r) ((eventually_gt_atTop (max T₀ 0)).mono fun s hs ↦ ?_)
+  refine isClosed_Icc.mem_of_tendsto
+    (ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn
+      (contDiff_uncurry_positiveEndHamiltonian (hHs r)).continuous isOpen_thricePuncturedSphereReal
+      (hv.of_le h1) (.of_forall fun n ↦ contDiffOn_one_of_mem_floerPairsOfPants (hu n))
+      hconv hdconv (O := Ioi (max T₀ 0) ×ˢ univ) (isOpen_Ioi.prod isOpen_univ)
+      (contDiff_positiveEndChart r 1).contDiffOn
+      (fun z hz ↦ positiveEndChart_mem_thricePuncturedSphereReal
+        ((le_max_right _ _).trans_lt hz.1)) fun t _ ↦ ⟨hs, mem_univ t⟩).2 (.of_forall fun n ↦ ?_)
+  exact hamiltonianAction_comp_positiveEndChart_mem_Icc (hKH _ r) (hH r)
+    ((hHs r).of_le (by norm_num)) (hJet r) (hJeq _ r) hE₀ (hu n)
+    (contDiffOn_of_mem_floerPairsOfPants (ℓ := 2) ((hKs _).of_le (by simp))
+      ((hKt _).of_le (by simp)) ((hJ _).of_le (hle (n := 2))) (hu n)) hs
+
 /-- **Compactness of Floer pairs of pants, up to breaking at the ends.** Let `K` be equal to
 `H_q(t) dt` beyond `T₀` on each end `q`, for `1`-periodic Hamiltonians `H_q`, and let the
 perturbation and `J(z, x)` be smooth on `S × V`, for `S = ℂ ∖ {0, 1}`, with `J(z, x)` tamed by `ω`
@@ -504,17 +587,6 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants
         TendstoLocallyUniformlyOn (fun n ↦ u (φ n)) v atTop thricePuncturedSphereReal ∧
         TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (u (φ n))) (fderiv ℝ v) atTop
           thricePuncturedSphereReal := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have h3 := hle (n := 3)
-  have h1 := hle (n := 1)
-  -- The end Hamiltonians are smooth, as `K` is, and the end structures are smooth and tamed, as
-  -- `J` is.
-  have hHs (q : Puncture) := contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH q) (hH q)
-    (hKs.of_le h3) (hKt.of_le h3)
-  have hJe (r : Puncture) :=
-    (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (n := 2) (hJ.of_le (hle (n := 2)))
-      (hJeq r)).contDiffOn (s := univ)
-  have hJet (r : Puncture) := forall_apply_of_forall_positiveEndChart_eq ω.Tames hJt (hJeq r)
   have huE (n : ℕ) := setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants (hu n)
   obtain ⟨φ, v, hφ, hv, hvB, hvfl, hvE, hconv, hdconv⟩ :=
     ω.exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_setLIntegral_floerEnergyDensity_le
@@ -526,26 +598,12 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants
   -- The energy is lower semicontinuous.
   replace hvE := (hvE _ subset_rfl isOpen_thricePuncturedSphereReal.measurableSet).trans
     (liminf_le_of_frequently_le' (.of_forall fun n ↦ huE (φ n)))
-  choose y _ _ _ _ hyA using fun r ↦
-    (exists_tendstoUniformly_comp_positiveEndChart_and_norm_fderiv_le (hKH r) (hH r) (hHs r)
-      isOpen_univ (hJe r) hB (subset_univ _) (hJet r) (hJeq r) (hL r) (hnd r) (hv.of_le h3) hvB hvfl
-      (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hvE)).1
-  refine ⟨φ, _, hφ, fun r ↦ ?_, v, mem_floerPairsOfPants.2 ⟨hv.of_le h1, hvB, hvfl, hvE, hyA⟩, hv,
-    hconv, hdconv⟩
-  -- At every height the action of the loop of `v` is the limit of those of the `u_n`.
-  refine isClosed_Icc.mem_of_tendsto (hyA r) ((eventually_gt_atTop (max T₀ 0)).mono fun s hs ↦ ?_)
-  refine isClosed_Icc.mem_of_tendsto
-    (ω.tendsto_comp_and_tendsto_hamiltonianAction_of_tendstoLocallyUniformlyOn
-      (contDiff_uncurry_positiveEndHamiltonian (hHs r)).continuous isOpen_thricePuncturedSphereReal
-      (hv.of_le h1) (.of_forall fun n ↦ contDiffOn_one_of_mem_floerPairsOfPants (hu (φ n)))
-      hconv hdconv (O := Ioi (max T₀ 0) ×ˢ univ) (isOpen_Ioi.prod isOpen_univ)
-      (contDiff_positiveEndChart r 1).contDiffOn
-      (fun z hz ↦ positiveEndChart_mem_thricePuncturedSphereReal
-        ((le_max_right _ _).trans_lt hz.1)) fun t _ ↦ ⟨hs, mem_univ t⟩).2 (.of_forall fun n ↦ ?_)
-  exact hamiltonianAction_comp_positiveEndChart_mem_Icc (hKH r) (hH r)
-    ((hHs r).of_le (by norm_num)) (hJet r) (hJeq r) hE₀ (hu (φ n))
-    (contDiffOn_of_mem_floerPairsOfPants (ℓ := 2) (hKs.of_le (by simp)) (hKt.of_le (by simp))
-      (hJ.of_le (hle (n := 2))) (hu (φ n))) hs
+  obtain ⟨b, hb, hvb⟩ := exists_mem_floerPairsOfPants_of_tendstoLocallyUniformlyOn
+    (K := fun _ : Unit ↦ K) (J := fun _ ↦ J) (fun _ ↦ hKH) hH hB
+    (fun r ↦ forall_apply_of_forall_positiveEndChart_eq ω.Tames hJt (hJeq r)) (fun _ ↦ hJeq) hL hnd
+    (fun _ ↦ hKs) (fun _ ↦ hKt) (fun _ ↦ hJ) hE₀ (c := fun _ ↦ ()) (fun n ↦ hu (φ n)) (c₀ := ())
+    hv hvB hvfl hvE hconv hdconv
+  exact ⟨φ, b, hφ, hb, v, hvb, hv, hconv, hdconv⟩
 
 end SymplecticForm
 

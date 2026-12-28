@@ -126,8 +126,10 @@ theorem eventually_eqOn_of_mem_floerPairsOfPants_of_injective_floerConformalSobo
     (contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hf).of_le
       (hle (n := 2))
   have hsob (p : ℝ≥0∞) [Fact (1 ≤ p)] (hpt : p ≠ ∞) :=
-    exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants hKH hH hB
-      hJet hJeq hL hnd hKs hKt hJ hv hw hwv hdwv p hpt
+    exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants
+      (K := fun _ : Unit ↦ K) (J := fun _ ↦ J)
+      (fun _ ↦ hKH) hH hB hJet (fun _ ↦ hJeq) hL hnd (fun _ ↦ hKs) (fun _ ↦ hKt) (fun _ ↦ hJ)
+      (c₀ := ()) hv (c := fun _ ↦ ()) hw hwv hdwv p hpt
   obtain ⟨⟨C, hC⟩, hjet, -⟩ := hsob 2 ENNReal.ofNat_ne_top
   -- Convergence in `W^{1,3}` is uniform convergence, by Morrey's estimate.
   have : Fact ((1 : ℝ≥0∞) ≤ ((3 : ℝ≥0) : ℝ≥0∞)) := ⟨by norm_num⟩
