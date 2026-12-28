@@ -469,19 +469,17 @@ theorem binomialRandom_real_eq_sum_powerset [Fintype V] [DecidableEq V]
         fromEdgeSet (SetLike.coe A) ∈ S},
         (p : ℝ) ^ #A * (1 - p) ^ ((Fintype.card V).choose 2 - #A) := by
   classical
-  have hA {A : Finset (Sym2 V)} (h : A ⊆ (⊤ : SimpleGraph V).edgeFinset) :
-      (fromEdgeSet (A : Set (Sym2 V))).edgeSet = A :=
-    edgeSet_fromEdgeSet_of_forall_not_isDiag fun e he ↦ by simpa using h he
+  have h := sum_filter_le_le_eq_sum_Icc_edgeFinset (⊥ : SimpleGraph V) ⊤ fun A ↦
+    if fromEdgeSet (SetLike.coe A) ∈ S then
+      (p : ℝ) ^ #A * (1 - p) ^ ((Fintype.card V).choose 2 - #A) else 0
+  simp only [bot_le, le_top, and_self, Finset.filter_true, coe_edgeFinset, fromEdgeSet_edgeSet] at h
+  rw [Finset.sum_filter]
+  refine Eq.trans ?_ (h.trans (Finset.sum_congr (by ext; simp [← Finset.coe_subset]) fun _ _ ↦ rfl))
   have hS : G(V, p).real S = ∑ G ∈ S.toFinset, G(V, p).real {G} := by
     rw [sum_measureReal_singleton, Set.coe_toFinset]
-  rw [hS]
-  refine Finset.sum_nbij' (fun G ↦ G.edgeSet.toFinset) (fun A ↦ fromEdgeSet A)
-    (fun G hG ↦ ?_) (fun A hA' ↦ by simp_all) (fun G _ ↦ by simp) (fun A h ↦ ?_) fun G _ ↦ ?_
-  · simp only [Finset.mem_filter, Finset.mem_powerset, Set.coe_toFinset, fromEdgeSet_edgeSet]
-    exact ⟨by simp, by simpa using hG⟩
-  · simp only [Finset.mem_filter, Finset.mem_powerset] at h
-    simp [hA h.1]
-  · simp [measureReal_def, Set.ncard_eq_toFinset_card', Nat.card_eq_fintype_card]
+  rw [← Finset.sum_filter, hS]
+  refine Finset.sum_congr (by ext; simp) fun G _ ↦ ?_
+  simp [measureReal_def, ← Set.ncard_coe_finset, Nat.card_eq_fintype_card]
 
 /-- **Many edges are unlikely.** `G(V, p)` has at least `m` edges with probability at most
 `C(C(|V|, 2), m) * p ^ m`, the expected number of sets of `m` edges. -/

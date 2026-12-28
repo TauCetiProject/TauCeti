@@ -10,16 +10,17 @@ public import TauCeti.Probability.Approximation.Poisson.ChenStein
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
-import Mathlib.Combinatorics.Colex
-import TauCeti.MeasureTheory.Measure.ProductKernel
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.Combinatorics.SimpleGraph.Finite
+import TauCeti.Data.Nat.Bit.Indices
+import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
+import TauCeti.Probability.Approximation.Poisson.Mixture
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
-import TauCeti.Probability.Distributions.Bernoulli.Basic
-import TauCeti.Probability.Distributions.Bernoulli.Measurability
-import TauCeti.Probability.Distributions.PoissonBinomial.Count
-import TauCeti.Probability.MarkovChain.Cylinder
+import TauCeti.Probability.Distributions.Binomial.Measurability
+import TauCeti.Probability.Process.Markov.Chain
 
 /-!
 # Exact distances of three dependent counts from the Poisson law
@@ -93,38 +94,15 @@ private theorem abs_exp_neg_one_div_fifty_sub_lt :
 
 /-! ### A mixture of independent indicators -/
 
-/-- The law of four tosses of a coin whose bias is `a` or `b`, with probability `1/2` each: the
-probability of an event is the average of its probabilities for the two biases. -/
-private theorem measureReal_mixture (a b : I) (S : Set (Fin 4 → Bool)) :
-    ((bernoulliMeasure a b unitInterval.half).bind fun q ↦
-      Measure.pi fun _ : Fin 4 ↦ bernoulliMeasure true false q).real S =
-    ((Measure.pi fun _ : Fin 4 ↦ bernoulliMeasure true false a).real S +
-      (Measure.pi fun _ : Fin 4 ↦ bernoulliMeasure true false b).real S) / 2 := by
-  have hm : Measurable fun q : I ↦ Measure.pi fun _ : Fin 4 ↦ bernoulliMeasure true false q :=
-    TauCeti.MeasureTheory.measurable_probabilityMeasure_pi_const_toMeasure
-      (fun q : I ↦ ⟨bernoulliMeasure true false q, inferInstance⟩)
-      (Measurable.subtype_mk (by fun_prop))
-  rw [measureReal_def, Measure.bind_apply .of_discrete hm.aemeasurable, lintegral_bernoulliMeasure,
-    ENNReal.smul_def, ENNReal.smul_def, smul_eq_mul, smul_eq_mul,
-    ENNReal.toReal_add (by finiteness) (by finiteness)]
-  simp only [ENNReal.toReal_mul, ENNReal.coe_toReal,
-    unitInterval.coe_toNNReal, unitInterval.coe_symm_eq, unitInterval.coe_half, ← measureReal_def]
+/-- The mixture of two binomial laws with weights `1/2` gives each value the average of its two
+probabilities. -/
+private theorem measureReal_bind_binomial_singleton (a b : I) (n k : ℕ) :
+    ((bernoulliMeasure a b unitInterval.half).bind fun q ↦ binomial n q).real {k} =
+      ((binomial n a).real {k} + (binomial n b).real {k}) / 2 := by
+  have hm : Measurable fun q : I ↦ binomial n q := by fun_prop
+  rw [Measure.bind_apply_real hm.aemeasurable .of_discrete (ae_of_all _ fun _ ↦ measure_ne_top _ _),
+    integral_bernoulliMeasure, unitInterval.coe_half, smul_eq_mul, smul_eq_mul]
   ring
-
-/-- The number of heads in four tosses of a coin whose bias is `a` or `b`, with probability `1/2`
-each, has the average of the two binomial laws. -/
-private theorem measureReal_map_occurrences_mixture (a b : I) (k : ℕ) :
-    (((bernoulliMeasure a b unitInterval.half).bind fun q ↦
-      Measure.pi fun _ : Fin 4 ↦ bernoulliMeasure true false q).map occurrences).real {k} =
-    ((binomial 4 a).real {k} + (binomial 4 b).real {k}) / 2 := by
-  have hocc (q : I) : (Measure.pi fun _ : Fin 4 ↦ bernoulliMeasure true false q).real
-      (occurrences ⁻¹' {k}) = (binomial 4 q).real {k} := by
-    have h := (hasLaw_card_filter_pi_bernoulliMeasure (ι := Fin 4) (a := true) (b := false)
-      (by decide) .of_discrete q).map_eq
-    rw [Fintype.card_fin] at h
-    rw [← h, map_measureReal_apply .of_discrete .of_discrete]
-    simp only [Set.preimage, occurrences_def, Set.mem_singleton_iff]
-  rw [map_measureReal_apply .of_discrete .of_discrete, measureReal_mixture, hocc, hocc]
 
 /-- Four tosses of a coin whose bias is `1/10` or `1/5`, with probability `1/2` each, have mean
 number of heads `3/5`. -/
@@ -132,8 +110,8 @@ theorem intensity_mixture {a b : I} (ha : (a : ℝ) = 1 / 10) (hb : (b : ℝ) = 
     intensity ((bernoulliMeasure a b unitInterval.half).bind fun q ↦
       Measure.pi fun _ : Fin 4 ↦ bernoulliMeasure true false q) = 3 / 5 := by
   ext
-  simp only [coe_intensity, measureReal_mixture, measureReal_pi_bernoulliMeasure_eval_eq_true, ha,
-    hb]
+  rw [coe_intensity_bind_pi_bernoulliMeasure (p := fun q _ ↦ q) fun _ ↦ aemeasurable_id]
+  simp only [integral_bernoulliMeasure, unitInterval.coe_half, ha, hb]
   norm_num
 
 /-- For four tosses of a coin whose bias is `1/10` or `1/5`, with probability `1/2` each, the total
@@ -148,22 +126,24 @@ theorem tvDist_mixture_eq {a b : I} (ha : (a : ℝ) = 1 / 10) (hb : (b : ℝ) = 
     rw [poissonMeasure_real_singleton]
     norm_num
   obtain ⟨hlo, hhi⟩ := abs_lt.1 abs_exp_neg_three_fifths_sub_lt
-  have hprob : IsProbabilityMeasure ((bernoulliMeasure a b unitInterval.half).bind fun q ↦
-      Measure.pi fun _ : Fin 4 ↦ bernoulliMeasure true false q) :=
-    isProbabilityMeasure_iff_real.2 (by simp [measureReal_mixture])
+  have hm : Measurable fun q : I ↦ binomial 4 q := by fun_prop
+  have hprob : IsProbabilityMeasure
+      ((bernoulliMeasure a b unitInterval.half).bind fun q ↦ binomial 4 q) :=
+    isProbabilityMeasure_bind hm.aemeasurable (ae_of_all _ fun _ ↦ inferInstance)
   -- the count has the larger mass exactly at `1` and `2`
   have hset : ({1, 2} : Set ℕ) = (({1, 2} : Finset ℕ) : Set ℕ) := by simp
-  rw [tvDist_eq_two_mul_measureReal_sub_of_forall_singleton_le (by simp) (s := {1, 2}) ?_ ?_,
+  rw [map_occurrences_bind_pi_bernoulliMeasure (q := fun q ↦ q) aemeasurable_id,
+    tvDist_eq_two_mul_measureReal_sub_of_forall_singleton_le (by simp) (s := {1, 2}) ?_ ?_,
     hset, ← sum_measureReal_singleton, ← sum_measureReal_singleton, Finset.sum_pair (by decide),
     Finset.sum_pair (by decide)]
-  · simp only [measureReal_map_occurrences_mixture, binomial_real_singleton, hP, ha, hb]
+  · simp only [measureReal_bind_binomial_singleton, binomial_real_singleton, hP, ha, hb]
     norm_num [Nat.choose, Nat.factorial]
     ring
   · rintro x (rfl | rfl) <;>
-    simp only [measureReal_map_occurrences_mixture, binomial_real_singleton, hP, ha, hb] <;>
+    simp only [measureReal_bind_binomial_singleton, binomial_real_singleton, hP, ha, hb] <;>
     norm_num [Nat.choose, Nat.factorial] at hlo hhi ⊢ <;> linarith
   · intro x hx
-    rw [measureReal_map_occurrences_mixture, binomial_real_singleton, binomial_real_singleton]
+    rw [measureReal_bind_binomial_singleton, binomial_real_singleton, binomial_real_singleton]
     match x, hx with
     | 0, _ | 3, _ | 4, _ =>
       simp only [hP, ha, hb]
@@ -196,15 +176,7 @@ private theorem measureReal_threeStates_singleton (x : Fin 3 → Bool) :
     ((markovChainLaw ν (twoStateChain a b)).map fun ω (i : Fin 3) ↦ ω i).real {x} =
       ν.real {x 0} * ((twoStateChain a b (x 0)).real {x 1} *
         (twoStateChain a b (x 1)).real {x 2}) := by
-  have h := Measure.markovChainLaw_setOf_forall_apply_eq ν (twoStateChain a b) 2
-    (t := fun i ↦ (i : ℕ)) Fin.val_strictMono.monotone x
-  have hset : (fun (ω : ℕ → Bool) (i : Fin 3) ↦ ω i) ⁻¹' {x} = {ω | ∀ i : Fin 3, ω i = x i} := by
-    ext ω
-    simp [funext_iff]
-  have hid : (((twoStateChain a b) ^ 0 : Kernel Bool Bool) ∘ₘ ν) = ν := by
-    rw [pow_zero]
-    exact Measure.id_comp
-  rw [map_measureReal_apply (by fun_prop) .of_discrete, hset, measureReal_def, h, Fin.val_zero, hid]
+  rw [measureReal_def, markovChainLaw_map_prefix_apply_singleton ν (twoStateChain a b) 2 x]
   simp [Fin.prod_univ_two, measureReal_def]
 
 variable [IsProbabilityMeasure ν]
@@ -319,23 +291,6 @@ section TriangleCount
 /-- The code `∑ i ∈ A, 2 ^ i` of a finite set of natural numbers. -/
 local notation "bitCode" => Finset.equivBitIndices.symm
 
-/-- Inclusion of sets in terms of the bitwise conjunction of their codes. -/
-private theorem land_bitCode_eq_iff (A B : Finset ℕ) :
-    Nat.land (bitCode A) (bitCode B) = bitCode B ↔ B ⊆ A := by
-  have h (C : Finset ℕ) (i : ℕ) : (bitCode C).testBit i ↔ i ∈ C := by
-    rw [← Nat.mem_bitIndices, ← List.mem_toFinset, Finset.equivBitIndices_symm_apply,
-      Finset.toFinset_bitIndices_sum_two_pow]
-  -- `&&&` on `ℕ` is `Nat.land`, which the kernel evaluates directly
-  change bitCode A &&& bitCode B = bitCode B ↔ _
-  constructor
-  · intro e i hi
-    have := (h B i).2 hi
-    rw [← e, Nat.testBit_and, Bool.and_eq_true] at this
-    exact (h A i).1 this.1
-  · refine fun hs ↦ Nat.eq_of_testBit_eq fun i ↦ ?_
-    rw [Nat.testBit_and, Bool.and_eq_right_iff_imp]
-    exact fun hi ↦ (h A i).2 (hs ((h B i).1 hi))
-
 /-- The number `s` increased by the number of codes in `ms` that are contained in the code `c`. The
 functions of `Nat` are used without their notation to keep the evaluation in the kernel short. -/
 private def closedCount (c : ℕ) (ms : List ℕ) (s : ℕ) : ℕ :=
@@ -367,18 +322,16 @@ private theorem closedCount_eq (C : Finset ℕ) (ps : List (ℕ × ℕ)) (hp : �
     have ih := ih fun q hq ↦ hp q (by simp [hq])
     simp only [closedCount, List.map_cons, List.foldr_cons] at ih ⊢
     rw [ih, List.countP_cons, hq]
-    by_cases h : q.1 ∈ C ∧ q.2 ∈ C
-    · have h1 : Nat.beq (Nat.land (bitCode C) (bitCode {q.1, q.2})) (bitCode {q.1, q.2}) = true :=
-        (Nat.beq_eq_true_eq _ _).mpr
-          ((land_bitCode_eq_iff _ _).2 (by simp [Finset.insert_subset_iff, h]))
-      rw [h1]
-      simp [h, add_assoc]
-    · have h1 : Nat.beq (Nat.land (bitCode C) (bitCode {q.1, q.2})) (bitCode {q.1, q.2}) = false :=
-        Bool.eq_false_iff.2 fun h2 ↦ h (by
-          simpa [Finset.insert_subset_iff] using
-            (land_bitCode_eq_iff _ _).1 ((Nat.beq_eq_true_eq _ _).mp h2))
-      rw [h1]
-      simp [h]
+    have hbeq : Nat.beq (Nat.land (bitCode C) (bitCode {q.1, q.2})) (bitCode {q.1, q.2}) =
+        decide (q.1 ∈ C ∧ q.2 ∈ C) := by
+      have h := Finset.equivBitIndices_subset_iff (bitCode {q.1, q.2}) (bitCode C)
+      rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply, Finset.insert_subset_iff,
+        Finset.singleton_subset_iff] at h
+      rw [Bool.eq_iff_iff, decide_eq_true_iff, h, Nat.land_comm]
+      -- `&&&` and `==` on `ℕ` are `Nat.land` and `Nat.beq`, which the kernel evaluates directly
+      exact iff_of_eq (Nat.beq_eq_true_eq _ _)
+    rw [hbeq]
+    by_cases h : q.1 ∈ C ∧ q.2 ∈ C <;> simp [h, add_assoc]
 
 /-- The number of triangles in a set `A` of pairs numbered from `j` on, for the list `P` of the
 couples of lower pairs of the triangles that each pair closes. -/
@@ -500,26 +453,17 @@ private theorem isClique_fromEdgeSet_iff {A : Finset ℕ} (hA : A ⊆ Finset.ran
     (s : Finset (Fin 6)) :
     (fromEdgeSet (SetLike.coe (A.image vertexPair))).IsClique (SetLike.coe s) ↔
       {k ∈ Finset.range 15 | vertexPair k ∈ s.sym2} ⊆ A := by
-  have hd : ∀ k ∈ Finset.range 15, ¬ (vertexPair k).IsDiag := by decide +kernel
-  constructor
-  · intro h k hk
-    obtain ⟨hk, hks⟩ := Finset.mem_filter.1 hk
-    have hdk := hd k hk
-    have : vertexPair k ∈ A.image vertexPair := by
-      induction he : vertexPair k with | mk a b
-      rw [he, Finset.mk_mem_sym2_iff] at hks
-      rw [he, Sym2.mk_isDiag_iff] at hdk
-      exact mod_cast ((fromEdgeSet_adj _).1 (h hks.1 hks.2 hdk)).1
-    obtain ⟨j, hj, hjk⟩ := Finset.mem_image.1 this
-    exact vertexPair_injOn (hA hj) hk hjk ▸ hj
-  · intro h a ha b hb hab
-    have : s(a, b) ∈ (Finset.range 15).image vertexPair := by simp [image_vertexPair, hab]
-    obtain ⟨k, hk, hke⟩ := Finset.mem_image.1 this
-    have hks : vertexPair k ∈ s.sym2 := by
-      rw [hke]
-      simpa using ⟨ha, hb⟩
-    exact (fromEdgeSet_adj _).2 ⟨Finset.mem_coe.2
-      (Finset.mem_image.2 ⟨k, h (Finset.mem_filter.2 ⟨hk, hks⟩), hke⟩), hab⟩
+  have hpairs : {e ∈ s.sym2 | ¬ e.IsDiag} =
+      {k ∈ Finset.range 15 | vertexPair k ∈ s.sym2}.image vertexPair := by
+    rw [← Finset.filter_image (p := (· ∈ s.sym2)), image_vertexPair]
+    ext e
+    simp [and_comm]
+  have hsub : SetLike.coe (A.image vertexPair) ⊆ (⊤ : SimpleGraph (Fin 6)).edgeSet := by
+    rw [← coe_edgeFinset, Finset.coe_subset, ← image_vertexPair]
+    exact Finset.image_subset_image hA
+  rw [isClique_iff_filter_sym2_subset_edgeSet, edgeSet_fromEdgeSet_of_subset hsub, hpairs,
+    Finset.coe_subset,
+    Finset.image_subset_image_iff_of_injOn vertexPair_injOn (Finset.filter_subset _ _) hA]
 
 /-- The number of triangles of the graph with the pairs `A` as edges. -/
 private theorem triangleCount_fromEdgeSet {A : Finset ℕ} (hA : A ⊆ Finset.range 15) :
