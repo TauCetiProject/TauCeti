@@ -73,9 +73,9 @@ at most `|x - Re e| ^ s`.
 * `TauCeti.lintegral_min_rpow_div_lt_top`: for `0 < s < 1` and `q > 0`, the truncated kernel
   `min (K ‖h‖, L) ^ q / ‖h‖ ^ (d + s q)` has finite Haar integral.
 * `TauCeti.integrable_norm_rpow_mul_min_one_mul_norm` and
-  `TauCeti.integral_norm_rpow_mul_min_one_mul_norm`: for `-(d + 1) < s < -d`, the kernel
-  `‖x‖ ^ s * min 1 (r ‖x‖)` is integrable, and its integral is homogeneous of degree `-(d + s)`
-  in `r ≥ 0`.
+  `TauCeti.integral_norm_rpow_mul_min_one_mul_norm`: for `-(d + 1) < s < -d` and `r ≥ 0`, the
+  kernel `‖x‖ ^ s * min 1 (r ‖x‖)` is integrable, and its integral is homogeneous of degree
+  `-(d + s)` in `r`.
 * `MeasureTheory.Measure.not_integrable_norm_sub_rpow`: a power of the distance to a point is
   never integrable over the whole space, for an additive Haar measure on a nontrivial space.
 * `TauCeti.integrableOn_norm_sub_rpow_ball_iff_integrableOn_norm_rpow_ball`,
@@ -323,9 +323,9 @@ theorem lintegral_min_rpow_div_lt_top {s q : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
           (((integrableOn_norm_rpow_compl_closedBall_iff (by norm_num)).2
             (by nlinarith)).setLIntegral_lt_top)
 
-/-- For `-(d + 1) < s < -d`, where `d = dim E`, the function `‖x‖ ^ s * min 1 (r * ‖x‖)` is
-integrable: the factor `min 1 (r * ‖x‖)` gains one power of `‖x‖` at the origin and is bounded at
-infinity. -/
+/-- For `-(d + 1) < s < -d`, where `d = dim E`, and `0 ≤ r`, the function
+`‖x‖ ^ s * min 1 (r * ‖x‖)` is integrable: the factor `min 1 (r * ‖x‖)` gains one power of `‖x‖`
+at the origin and is bounded at infinity. -/
 theorem integrable_norm_rpow_mul_min_one_mul_norm {s r : ℝ}
     (hs0 : -(Module.finrank ℝ E + 1 : ℝ) < s) (hs1 : s < -(Module.finrank ℝ E : ℝ))
     (hr : 0 ≤ r) : Integrable (fun x : E => ‖x‖ ^ s * min 1 (r * ‖x‖)) mu := by

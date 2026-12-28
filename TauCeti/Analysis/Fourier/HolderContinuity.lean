@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Topology.MetricSpace.Holder
-import Mathlib.Analysis.Complex.OperatorNorm
 import Mathlib.MeasureTheory.Integral.Asymptotics
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.FourierCharDeriv
@@ -24,9 +23,10 @@ everywhere with an `α`-Hölder function. The exponent is the critical one: the 
 `‖ξ‖ ^ α ‖𝓕 f ξ‖` need not be integrable, so the increments of the Fourier integral cannot be
 bounded by a fractional moment. Instead the phases are compared at the scale of the increment,
 `‖𝐞 ⟪ξ, x⟫ - 𝐞 ⟪ξ, y⟫‖ ≤ 2 min 1 (π ‖ξ‖ ‖x - y‖)`, and the integral
-`∫ ‖ξ‖ ^ (-(n + α)) min 1 (r ‖ξ‖) dξ`, which is finite because `0 < α < 1`, is homogeneous of
-degree `α` in `r`. At `α = 1` the integral diverges; there an integrable first moment of the
-Fourier transform gives a Lipschitz bound (`Real.norm_fourierInv_sub_fourierInv_le`).
+`∫ ‖ξ‖ ^ (-(n + α)) min 1 (r ‖ξ‖) dξ`, which is finite for `r ≥ 0` because `0 < α < 1`, is
+homogeneous of degree `α` in `r ≥ 0`. At `α = 1` the integral diverges if `r > 0` and `n > 0`;
+there an integrable first moment of the Fourier transform gives a Lipschitz bound
+(`Real.norm_fourierInv_sub_fourierInv_le`).
 
 This is how the regularity of a function given by its Fourier transform, such as the scaling
 function of a wavelet basis, is read off from a pointwise bound of the transform.
