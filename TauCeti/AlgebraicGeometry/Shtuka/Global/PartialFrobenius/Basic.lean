@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Snoc
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
+import TauCeti.CategoryTheory.CommSq
 
 /-!
 # The partial Frobenius of global shtukas
@@ -33,12 +34,13 @@ _partial Frobenius_ `TauCeti.AlgebraicGeometry.GlobalShtuka.partialFrobenius`. O
 the Frobenius in the coordinates of the first block, and the identity in the others.
 
 As for base change, any legs away from which the new modifications are defined are allowed for the
-result (`TauCeti.AlgebraicGeometry.GlobalShtuka.IsLegRotation`). The legs just described have this
-property (`TauCeti.AlgebraicGeometry.GlobalShtuka.isLegRotation_rotateLegs`).
+result (`TauCeti.AlgebraicGeometry.GlobalShtuka.IsPartialFrobeniusAdmissible`). The legs just
+described have this property
+(`TauCeti.AlgebraicGeometry.GlobalShtuka.isPartialFrobeniusAdmissible_rotateLegs`).
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.IsLegRotation`: the condition on the legs;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.IsPartialFrobeniusAdmissible`: the condition on the legs;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.rotateLegs`: the rotated partition, and the legs with
   Frobenius applied to the first block;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.partialFrobenius`: the partial Frobenius functor;
@@ -75,8 +77,8 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
 into blocks by `c`, to shtukas with legs `x'`, divided into blocks by `c'`. Away from the legs of
 the `j`-th new block, the `(j + 1)`-st modification is defined, and away from those of the last new
 block, the Frobenius twist of the first modification is defined. The legs `rotateLegs` satisfy it,
-see `isLegRotation_rotateLegs`. -/
-structure IsLegRotation (ha : Nat.card k = p ^ a) (c : I → Fin (m + 1))
+see `isPartialFrobeniusAdmissible_rotateLegs`. -/
+structure IsPartialFrobeniusAdmissible (ha : Nat.card k = p ^ a) (c : I → Fin (m + 1))
     (x : I → (S ⟶ Over.mk f)) (c' : I' → Fin (m + 1)) (x' : I' → (S ⟶ Over.mk f)) : Prop where
   castSucc_le (j : Fin m) : legsCompl c' x' j.castSucc ≤ legsCompl c x j.succ
   last_le : legsCompl c' x' (Fin.last m) ≤
@@ -91,13 +93,6 @@ def rotateLegs (ha : Nat.card k = p ^ a)
     (I → Fin (m + 1)) × (I → (S ⟶ Over.mk f)) :=
   (fun i ↦ l.1 i - 1, fun i ↦ if l.1 i = 0 then qPowerFrobeniusOver k a ha S ≫ l.2 i else l.2 i)
 
-/-- For a commutative square `i ≫ g = q ≫ j`, the morphism `g` maps the scheme-theoretic image of
-`i` to that of `j`. -/
-private theorem apply_mem_support_ker {W V Y Z : Scheme.{u}} {i : W ⟶ Y} {g : Y ⟶ Z} {q : W ⟶ V}
-    {j : V ⟶ Z} (w : i ≫ g = q ≫ j) {y : Y} (hy : y ∈ i.ker.support) : g y ∈ j.ker.support := by
-  have h := IdealSheafData.support_antitone (IdealSheafData.comap_le_ker_of_le_ker w le_rfl) hy
-  rwa [IdealSheafData.support_comap] at h
-
 /-- The complement of the legs commutes with base change along the `q`-power Frobenius of `S`. For
 this morphism `legsCompl_comp` holds without separatedness of `X`, since `Frob_S × id_X` and
 `id_S × Frob_X` are inverse to each other on points. -/
@@ -109,9 +104,9 @@ theorem legsCompl_qPowerFrobeniusOver_comp (c : I → Fin m) (x : I → (S ⟶ O
       z ∈ (graphSection (qPowerFrobeniusOver k a ha S ≫ x)).ker.support ↔
         Scheme.partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha z ∈
           (graphSection x).ker.support := by
-    refine ⟨apply_mem_support_ker (q := (qPowerFrobeniusOver k a ha S).left) ?_, fun hz ↦ ?_⟩
+    refine ⟨Hom.apply_mem_support_ker (p := (qPowerFrobeniusOver k a ha S).left) ?_, fun hz ↦ ?_⟩
     · rw [partialFrobenius_eq_baseChangeMap, graphSection_comp_baseChangeMap]
-    · have h₁ := apply_mem_support_ker (q := 𝟙 _) ((Category.id_comp _).trans
+    · have h₁ := Hom.apply_mem_support_ker (p := 𝟙 _) ((Category.id_comp _).trans
         (graphSection_qPowerFrobeniusOver_comp ha x)).symm hz
       rwa [partialFrobenius_flip_apply_partialFrobenius_apply
         (IsPullback.of_hasPullback S.hom f).flip ha z] at h₁
@@ -120,8 +115,8 @@ theorem legsCompl_qPowerFrobeniusOver_comp (c : I → Fin m) (x : I → (S ⟶ O
   simp only [mem_legsCompl_iff_notMem_support, h]
 
 /-- The partial Frobenius sends shtukas with given legs to shtukas with the legs `rotateLegs`. -/
-theorem isLegRotation_rotateLegs (l : (I → Fin (m + 1)) × (I → (S ⟶ Over.mk f))) :
-    IsLegRotation ha l.1 l.2 (rotateLegs ha l).1 (rotateLegs ha l).2 where
+theorem isPartialFrobeniusAdmissible_rotateLegs (l : (I → Fin (m + 1)) × (I → (S ⟶ Over.mk f))) :
+    IsPartialFrobeniusAdmissible ha l.1 l.2 (rotateLegs ha l).1 (rotateLegs ha l).2 where
   castSucc_le j z hz := by
     rw [mem_legsCompl_iff_notMem_support] at hz ⊢
     intro i hi
@@ -174,7 +169,7 @@ theorem closingIso_hom_naturality {E F : GlobalShtuka ha c n x} (φ : E ⟶ F)
   exact (((CommSq.mk h₁).map (FiniteLocallyFreeSheaf.pullback W.ι)).horiz_comp
     (CommSq.pullbackOpenHom _ hW ⟨φ.hom.hom.comm 0⟩)).w.symm
 
-variable (h : IsLegRotation ha c x c' x')
+variable (h : IsPartialFrobeniusAdmissible ha c x c' x')
 
 /-- `closingIso` as a natural isomorphism, in the form needed for `ModificationChain.snoc`. -/
 private def closingNatIso :
@@ -286,15 +281,6 @@ theorem partialFrobenius_obj_frobeniusIso_inv_comp_map (E : GlobalShtuka ha c n 
       (partialFrobeniusLastIso h E).hom :=
   (Iso.inv_comp_eq _).2 (partialFrobenius_obj_frobeniusIso_hom h E).symm
 
-/-- Pasting of a commutative square with the inverse of another one. -/
-private theorem comp_comp_inv_eq_map_comp_inv_comp {A B : Type*} [Category* A] [Category* B]
-    {F : A ⥤ B} {P P' P'' : A} {Q Q' Q'' : B} {r : F.obj P ⟶ Q} {s : F.obj P' ⟶ Q'}
-    {t : F.obj P'' ⟶ Q''} {u : P ⟶ P''} {c : P' ≅ P''} {v : Q ⟶ Q''} {l : Q' ≅ Q''}
-    (h₁ : r ≫ v = F.map u ≫ t) (h₂ : s ≫ l.hom = F.map c.hom ≫ t) :
-    r ≫ v ≫ l.inv = F.map (u ≫ c.inv) ≫ s := by
-  rw [← cancel_mono l.hom]
-  simp [h₁, h₂]
-
 variable {h} {E : GlobalShtuka ha c n x} {F : GlobalShtuka ha c' n x'}
     (u : ∀ j : Fin (m + 1), (F.chain.bundle j.castSucc).obj ≅ (E.chain.bundle j.succ).obj)
     (v : (F.chain.bundle (Fin.last (m + 1))).obj ≅
@@ -320,8 +306,10 @@ def isoPartialFrobeniusObjMk : F ≅ (partialFrobenius h).obj E :=
         0 = (u 0).hom ≫ (partialFrobeniusCastSuccIso h E 0).inv :=
       ModificationChain.isoSnocObjMk_hom_app_castSucc hu hv 0
     rw [h₁, h₀]
-    exact comp_comp_inv_eq_map_comp_inv_comp (hF.trans (Category.comp_id _).symm)
-      ((partialFrobenius_obj_frobeniusIso_hom h E).trans (Category.comp_id _).symm))
+    exact CommSq.vert_comp_w_of_eq (hF.trans (Category.comp_id _).symm)
+      (CommSq.vert_inv (g := (frobeniusTwist f S ha).mapIso (partialFrobeniusCastSuccIso h E 0))
+        ⟨(partialFrobenius_obj_frobeniusIso_hom h E).trans (Category.comp_id _).symm⟩).w
+      rfl (Functor.map_comp _ _ _).symm)
 
 @[simp]
 theorem isoPartialFrobeniusObjMk_hom_app_castSucc (j : Fin (m + 1)) :

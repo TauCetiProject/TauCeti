@@ -7,14 +7,15 @@ module
 
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.BaseChange
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.PartialFrobenius.Basic
+import TauCeti.CategoryTheory.CommSq
 
 /-!
 # Base change of the partial Frobenius of global shtukas
 
 The partial Frobenius of global shtukas commutes with base change along a morphism `φ : S' ⟶ S` of
-schemes over the finite field. So the partial Frobenius functors over the various `S` are the values
-of one morphism between the moduli problems of shtukas, lying over the Frobenius in the coordinates
-of the first block of legs.
+schemes over the finite field. This compatibility is needed to assemble the partial Frobenius
+functors over the various `S` into a morphism of moduli stacks of shtukas. That morphism is not
+constructed here.
 
 ## Main declarations
 
@@ -52,32 +53,8 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
   {d : J → Fin (m + 1)} {y : J → (S' ⟶ Over.mk f)}
   {d' : J' → Fin (m + 1)} {y' : J' → (S' ⟶ Over.mk f)}
 
-/-! The following lemmas record how the squares below are pasted. They are stated in general
-categories, since the bundles of a base change agree with those they are compared with only after
-unfolding. -/
-
-private theorem comp_eq_of_eq {A B : Type*} [Category* A] [Category* B] {F : A ⥤ B}
-    {P P' : A} {Q R : B} (u : P ⟶ P') {P'' : A} (e : P'' ≅ P')
-    {s : F.obj P'' ⟶ Q} {t : F.obj P ⟶ R} {w : F.obj P' ⟶ R} {v : R ⟶ Q}
-    (h₁ : t = F.map u ≫ w) (h₂ : s = F.map e.hom ≫ w ≫ v) :
-    F.map (u ≫ e.inv) ≫ s = t ≫ v := by
-  rw [h₁, h₂]
-  simp
-
-private theorem comp_map_comp_eq {A B : Type*} [Category* A] [Category* B] {F : A ⥤ B}
-    {P P' P'' : A} {Q R : B} {s : Q ⟶ F.obj P} {v : P ⟶ P'} (z : P' ⟶ P'') {q : Q ⟶ R}
-    {t : R ⟶ F.obj P'} (h : s ≫ F.map v = q ≫ t) :
-    s ≫ F.map (v ≫ z) = q ≫ t ≫ F.map z := by
-  rw [Functor.map_comp, reassoc_of% h]
-
-private theorem map_comp_map_comp {A B : Type*} [Category* A] [Category* B] {F : A ⥤ B}
-    {P P' P'' : A} {Q R : B} {r : P ⟶ P'} {s : P' ⟶ P''} {t : P ⟶ P''} (u : Q ⟶ F.obj P)
-    (v : F.obj P'' ⟶ R) (h : r ≫ s = t) :
-    (u ≫ F.map r) ≫ F.map s ≫ v = u ≫ F.map t ≫ v := by
-  simp [← h]
-
 /-- The isomorphism closing the rotated chain is compatible with base change along `φ : S' ⟶ S`. -/
-theorem closingIso_baseChange_obj_hom (φ : S' ⟶ S)
+theorem baseChange_obj_closingIso_hom (φ : S' ⟶ S)
     (hφ : ∀ j, legsCompl d y j ≤ baseChangeMap f φ ⁻¹ᵁ legsCompl c x j)
     (E : GlobalShtuka ha c n x) {W : (pullback S.hom f).Opens} {W' : (pullback S'.hom f).Opens}
     (hW) (hW') (hWW' : W' ≤ baseChangeMap f φ ⁻¹ᵁ W) :
@@ -98,12 +75,16 @@ theorem closingIso_baseChange_obj_hom (φ : S' ⟶ S)
   have h₂ := pullbackOpenHom_partialFrobenius_pullbackOpenHom_baseChangeMap (ha := ha) φ (hφ 0)
     hW' hW hWW' (E.chain.modification 0).hom
   rw [closingIso_hom, closingIso_hom, h₀]
-  exact comp_eq_of_eq _ ((frobeniusBaseChangeIso f ha φ).app (E.chain.bundle 0).obj) h₁ h₂
+  -- Paste the square of `h₁` with the one obtained from `h₂` by inverting the comparison.
+  exact (CommSq.vert_comp_w_of_eq ((Category.comp_id _).trans h₁)
+    ((Iso.inv_comp_eq ((FiniteLocallyFreeSheaf.pullback W'.ι).mapIso
+      ((frobeniusBaseChangeIso f ha φ).app (E.chain.bundle 0).obj))).2 h₂).symm
+    (Category.id_comp _) (Functor.map_comp _ _ _).symm).symm
 
 variable (φ : S' ⟶ S)
   (hφ : ∀ j, legsCompl d y j ≤ baseChangeMap f φ ⁻¹ᵁ legsCompl c x j)
   (hφ' : ∀ j, legsCompl d' y' j ≤ baseChangeMap f φ ⁻¹ᵁ legsCompl c' x' j)
-  (h : IsLegRotation ha c x c' x') (h' : IsLegRotation ha d y d' y')
+  (h : IsPartialFrobeniusAdmissible ha c x c' x') (h' : IsPartialFrobeniusAdmissible ha d y d' y')
 
 /-- The object part of `partialFrobeniusBaseChange`. -/
 private def partialFrobeniusBaseChangeObjIso (E : GlobalShtuka ha c n x) :
@@ -119,14 +100,18 @@ private def partialFrobeniusBaseChangeObjIso (E : GlobalShtuka ha c n x) :
         ((pullbackOpenHom_restrictOpenHom _ _ _ _).trans
           (restrictOpenHom_pullbackOpenHom _ _ _ _).symm)))
     (by
-      rw [closingIso_baseChange_obj_hom φ hφ E h.last_le h'.last_le (hφ' (Fin.last m))]
-      exact comp_map_comp_eq _ (CommSq.pullbackOpenHom (baseChangeMap f φ) (hφ' (Fin.last m))
-        ⟨partialFrobenius_obj_modification_last h E⟩).w)
+      rw [baseChange_obj_closingIso_hom φ hφ E h.last_le h'.last_le (hφ' (Fin.last m))]
+      exact CommSq.vert_comp_w_of_eq (CommSq.pullbackOpenHom (baseChangeMap f φ)
+        (hφ' (Fin.last m)) ⟨partialFrobenius_obj_modification_last h E⟩).w
+          (Category.id_comp _).symm (Functor.map_comp _ _ _).symm (Category.comp_id _))
     (by
       rw [baseChange_obj_frobeniusIso]
-      exact (map_comp_map_comp _ _ (partialFrobenius_obj_frobeniusIso_hom h E)).trans
-        (NatIso.naturality_2 (frobeniusBaseChangeIso f ha φ)
-          (partialFrobeniusCastSuccIso h E 0).hom))
+      have h₀ := congrArg (FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map
+        (partialFrobenius_obj_frobeniusIso_hom h E)
+      rw [Functor.map_comp] at h₀
+      exact (CommSq.vert_comp_w_of_eq ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) h₀))
+        ((frobeniusBaseChangeIso f ha φ).inv.naturality (partialFrobeniusCastSuccIso h E 0).hom)
+        rfl ((frobeniusBaseChangeIso f ha φ).hom_inv_id_app _)).trans (Category.id_comp _))
 
 private theorem partialFrobeniusBaseChangeObjIso_naturality {E F : GlobalShtuka ha c n x}
     (g : E ⟶ F) :
