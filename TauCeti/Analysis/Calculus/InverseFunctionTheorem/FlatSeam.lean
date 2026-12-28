@@ -149,7 +149,7 @@ theorem exists_openPartialHomeomorph_apply_eq_of_flatSeam [FiniteDimensional ℝ
   have hfd : HasFDerivAt f D x₀ :=
     ((hf.differentiableOn hn').differentiableAt (hs.mem_nhds hx₀)).hasFDerivAt
   have hD := hfd.apply_eq_mul_of_flatSeam hv (hs.mem_nhds hx₀) hρ₀ hseam
-  obtain ⟨C, L, hσC, hL⟩ := D.exists_equiv_prod_ker_of_injective hinj hpos.ne'
+  obtain ⟨C, L, hσC, hL⟩ := D.exists_le_ker_and_equiv_prod_of_injective hinj hpos.ne'
   -- The map `Ψ (x, c) = f x + c` has invertible derivative `L` at `(x₀, 0)`.
   let Ψ : E × C → F := fun p ↦ f p.1 + p.2
   have hΨ : ContDiffOn ℝ n Ψ (Prod.fst ⁻¹' s) :=

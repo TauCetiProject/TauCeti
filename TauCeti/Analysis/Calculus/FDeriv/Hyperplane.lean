@@ -203,27 +203,28 @@ theorem transverse_nonneg_and_eq_zero_iff_of_mem_convex
 
 end TauCeti
 
-/-- A map sending the hyperplane `ρ = 0` near `x₀` into the hyperplane `σ = 0` has a derivative
-at `x₀` whose normal component is proportional to `ρ`: `σ (D w) = σ (D v) * ρ w`, where
-`ρ v = 1`. -/
-theorem HasFDerivAt.apply_eq_mul_of_flatSeam {E G : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup G] [NormedSpace ℝ G] {f : E → G} {D : E →L[ℝ] G}
-    {x₀ : E} (hf : HasFDerivAt f D x₀) {ρ : E →L[ℝ] ℝ} {σ : G →L[ℝ] ℝ} {v : E} (hv : ρ v = 1)
+/-- A map sending the hyperplane `ρ = 0` near a point `x₀` of that hyperplane into the hyperplane
+`σ = 0` has a derivative at `x₀` whose normal component is proportional to `ρ`:
+`σ (D w) = σ (D v) * ρ w`, where `ρ v = 1`. -/
+theorem HasFDerivAt.apply_eq_mul_of_flatSeam {𝕜 E G : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup G] [NormedSpace 𝕜 G] {f : E → G}
+    {D : E →L[𝕜] G} {x₀ : E} (hf : HasFDerivAt f D x₀) {ρ : E →L[𝕜] 𝕜} {σ : G →L[𝕜] 𝕜} {v : E}
+    (hv : ρ v = 1)
     {s : Set E} (hs : s ∈ 𝓝 x₀) (hρ₀ : ρ x₀ = 0) (hseam : ∀ x ∈ s, ρ x = 0 → σ (f x) = 0)
     (w : E) : σ (D w) = σ (D v) * ρ w := by
   -- Along the hyperplane direction `w' = w - ρ w • v`, the function `t ↦ σ (f (x₀ + t w'))`
   -- vanishes near `0`, so its derivative `σ (D w')` there vanishes.
   set w' := w - ρ w • v
   have hw' : ρ w' = 0 := by simp [w', hv]
-  have hline : HasDerivAt (fun t : ℝ ↦ x₀ + t • w') w' 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const w').const_add x₀
-  have hd : HasDerivAt (fun t : ℝ ↦ σ (f (x₀ + t • w'))) (σ (D w')) 0 :=
-    σ.hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hf.comp_hasDerivAt_of_eq (0 : ℝ) hline (by simp))
-  have hzero : (fun t : ℝ ↦ σ (f (x₀ + t • w'))) =ᶠ[𝓝 0] fun _ ↦ 0 := by
+  have hline : HasDerivAt (fun t : 𝕜 ↦ x₀ + t • w') w' 0 := by
+    simpa using ((hasDerivAt_id (0 : 𝕜)).smul_const w').const_add x₀
+  have hd : HasDerivAt (fun t : 𝕜 ↦ σ (f (x₀ + t • w'))) (σ (D w')) 0 :=
+    σ.hasFDerivAt.comp_hasDerivAt (0 : 𝕜) (hf.comp_hasDerivAt_of_eq (0 : 𝕜) hline (by simp))
+  have hzero : (fun t : 𝕜 ↦ σ (f (x₀ + t • w'))) =ᶠ[𝓝 0] fun _ ↦ 0 := by
     filter_upwards [hline.continuousAt.preimage_mem_nhds (by simpa using hs)] with t ht
     exact hseam _ ht (by simp [hρ₀, hw'])
   have h0 : σ (D w') = 0 :=
-    hd.unique ((hasDerivAt_const (0 : ℝ) (0 : ℝ)).congr_of_eventuallyEq hzero)
+    hd.unique ((hasDerivAt_const (0 : 𝕜) (0 : 𝕜)).congr_of_eventuallyEq hzero)
   have hw : w = w' + ρ w • v := by simp [w']
   rw [hw]
   simp only [map_add, map_smul, smul_eq_mul, h0, hw', hv]

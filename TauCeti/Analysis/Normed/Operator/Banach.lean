@@ -50,7 +50,7 @@ of more regular functions, then the solution is bounded in the smaller space by 
 * `ContinuousLinearMap.coe_coprodSubtypeLEquivOfIsCompl`: Mathlib's equivalence
   `f.coprodSubtypeLEquivOfIsCompl` of `E × G` with `F`, for an injective `f` whose range has
   the complement `G`, is `f.coprod G.subtypeL` as a continuous linear map.
-* `ContinuousLinearMap.exists_equiv_prod_ker_of_injective`: an injective `D` into a
+* `ContinuousLinearMap.exists_le_ker_and_equiv_prod_of_injective`: an injective `D` into a
   finite-dimensional space whose range is not contained in a hyperplane `ker σ` has a complement
   `C ≤ ker σ` of its range, with `(x, c) ↦ D x + c` a continuous linear equivalence `E × C ≃ F`.
 * `ContinuousLinearMap.isInvertible_iff_bijective`: by the open mapping theorem, a continuous
@@ -204,9 +204,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
 /-- **A complement of the range inside a hyperplane.** Let `D : E →L[𝕜] F` be injective, with `F`
 finite-dimensional over a complete field, and let its range not lie in the hyperplane `ker σ`,
 as witnessed by `σ (D v) ≠ 0`. Then the range of `D` has a complement `C` inside `ker σ`, and
-`(x, c) ↦ D x + c` is a continuous linear equivalence `E × C ≃ F`, namely
-`D.coprodSubtypeLEquivOfIsCompl`. -/
-theorem exists_equiv_prod_ker_of_injective (D : E →L[𝕜] F) (hinj : Injective D)
+`(x, c) ↦ D x + c` is a continuous linear equivalence `E × C ≃ F`. -/
+theorem exists_le_ker_and_equiv_prod_of_injective (D : E →L[𝕜] F) (hinj : Injective D)
     {σ : F →L[𝕜] 𝕜} {v : E} (hv : σ (D v) ≠ 0) :
     ∃ (C : Submodule 𝕜 F) (L : (E × C) ≃L[𝕜] F),
       (∀ c : C, σ c = 0) ∧ ∀ p : E × C, L p = D p.1 + p.2 := by
