@@ -435,6 +435,7 @@ theorem apply_residueLift (x : 𝕎 k) : π (residueLift π hπ x) = x.coeff 0 :
 
 /-- `residueLift π hπ` lifts `WittVector.constantCoeff` through `π`; this is the bundled form of
 `apply_residueLift`. -/
+@[simp]
 theorem comp_residueLift : π.comp (residueLift π hπ) = (constantCoeff : 𝕎 k →+* k) :=
   ext (apply_residueLift π hπ)
 

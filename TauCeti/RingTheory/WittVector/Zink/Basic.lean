@@ -28,7 +28,8 @@ Since `W^(𝔞)` is an ideal of `W(R)` and `s` is a ring homomorphism, the Witt 
 `x - s (W(π) x) ∈ W^(𝔞)` form a subring `RingHom.zinkRing π hπ`, stable under the Frobenius
 (`RingHom.frobenius_mem_zinkRing`, `RingHom.zinkRingFrobenius`). Its elements are exactly the sums
 `s y + z` with `z ∈ W^(𝔞)` (`RingHom.mem_zinkRing_iff_exists`). The reduction `W^(R) → W(k)`
-(`RingHom.zinkRingReduction`) is surjective with kernel `W^(𝔞)`, and
+(`RingHom.zinkRingReduction`) is surjective with kernel `W^(𝔞)`, the section `s` corestricts to a
+ring homomorphism `W(k) → W^(R)` splitting it (`RingHom.zinkRingSection`), and
 `x ↦ (W(π) x, x - s (W(π) x))` is the canonical additive splitting `W^(R) ≃ W(k) × W^(𝔞)`
 (`RingHom.zinkRingAddEquiv`).
 
@@ -49,6 +50,7 @@ Zink's ring into Zink's ring (`RingHom.map_mem_zinkRing`), and for `R = k` Zink'
 
 * `RingHom.zinkRing π hπ`: Zink's coefficient ring `W^(R)`, a subring of `W(R)`.
 * `RingHom.zinkRingReduction π hπ`: the reduction `W^(R) →+* W(k)`.
+* `RingHom.zinkRingSection π hπ`: the canonical lift `W(k) →+* W^(R)`, a section of the reduction.
 * `RingHom.zinkRingFrobenius π hπ`: the Frobenius endomorphism of `W^(R)`.
 * `RingHom.zinkRingAddEquiv π hπ`: the additive splitting `W^(R) ≃+ W(k) × W^(𝔞)`.
 
@@ -61,6 +63,7 @@ Zink's ring into Zink's ring (`RingHom.map_mem_zinkRing`), and for `R = k` Zink'
 * `RingHom.map_mem_zinkRing`: functoriality of `W^(R)` in `R` and `k`.
 * `RingHom.zinkRingReduction_surjective`, `RingHom.zinkRingReduction_eq_zero_iff`: the reduction
   `W^(R) → W(k)` is surjective with kernel `W^(𝔞)`.
+* `RingHom.zinkRingReduction_comp_zinkRingSection`: `zinkRingSection` splits the reduction.
 
 ## References
 
@@ -212,9 +215,28 @@ theorem zinkRingReduction_apply (x : zinkRing π hπ) : zinkRingReduction π hπ
   domRestrict_apply _ _
 
 variable (π hπ) in
-/-- The reduction `W^(R) → W(k)` is surjective, split by the canonical section. -/
+/-- The canonical lift `W(k) →+* W^(R)` into Zink's ring, the corestriction of
+`residueSection π hπ`. It is a section of the reduction `W^(R) → W(k)`
+(`zinkRingReduction_comp_zinkRingSection`). -/
+def zinkRingSection : 𝕎 k →+* zinkRing π hπ :=
+  (residueSection π hπ).codRestrict (zinkRing π hπ) (residueSection_mem_zinkRing π hπ)
+
+@[simp]
+theorem coe_zinkRingSection (y : 𝕎 k) :
+    (zinkRingSection π hπ y : 𝕎 R) = residueSection π hπ y :=
+  codRestrict_apply _ _ _ _
+
+variable (π hπ) in
+/-- `zinkRingSection π hπ` is a section of the reduction `W^(R) → W(k)`. -/
+@[simp]
+theorem zinkRingReduction_comp_zinkRingSection :
+    (zinkRingReduction π hπ).comp (zinkRingSection π hπ) = .id (𝕎 k) :=
+  ext fun y ↦ by simp
+
+variable (π hπ) in
+/-- The reduction `W^(R) → W(k)` is surjective, split by `zinkRingSection π hπ`. -/
 theorem zinkRingReduction_surjective : Function.Surjective (zinkRingReduction π hπ) :=
-  fun y ↦ ⟨⟨_, residueSection_mem_zinkRing π hπ y⟩, map_residueSection π hπ y⟩
+  fun y ↦ ⟨zinkRingSection π hπ y, by simp⟩
 
 /-- The kernel of the reduction `W^(R) → W(k)` is Zink's ideal `W^(𝔞)`. -/
 theorem zinkRingReduction_eq_zero_iff {x : zinkRing π hπ} :
@@ -238,9 +260,9 @@ inverse sends `(y, z)` to `s y + z` (`zinkRingAddEquiv_symm_apply`). -/
 def zinkRingAddEquiv : zinkRing π hπ ≃+ 𝕎 k × decayingIdeal p (ker π) where
   toFun x :=
     (map π x, ⟨x - residueSection π hπ (map π x), mem_zinkRing_iff.1 x.property⟩)
-  invFun yz := ⟨residueSection π hπ yz.1 + yz.2,
-    add_mem (residueSection_mem_zinkRing π hπ _) (mem_zinkRing_of_mem_decayingIdeal yz.2.property)⟩
-  left_inv x := Subtype.ext (add_sub_cancel _ _)
+  invFun yz :=
+    zinkRingSection π hπ yz.1 + ⟨yz.2, mem_zinkRing_of_mem_decayingIdeal yz.2.property⟩
+  left_inv x := Subtype.ext (by simp)
   right_inv yz := by
     have hz := map_eq_zero_of_mem_decayingIdeal π yz.2.property
     refine Prod.ext ?_ (Subtype.ext ?_) <;> simp [hz]

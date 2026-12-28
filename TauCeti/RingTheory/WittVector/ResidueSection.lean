@@ -130,6 +130,7 @@ theorem map_residueSection (x : 𝕎 k) : map π (residueSection π hπ x) = x :
 
 /-- `s` is a section of the reduction `W(π) : W(R) → W(k)`; the bundled form of
 `map_residueSection`. -/
+@[simp]
 theorem map_comp_residueSection : (map π).comp (residueSection π hπ) = .id (𝕎 k) :=
   ext (map_residueSection π hπ)
 
