@@ -30,8 +30,9 @@ integrable over `S`.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
-* `setIntegral_truncation_add_eq_pairOfPantsPerturbation`: over `S_R`, the energy plus the
-  integrated curvature is the same for `K` and for the pair-of-pants perturbation.
+* `setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_pairOfPantsPerturbation`: over
+  `S_R`, the energy plus the integrated curvature is the same for `K` and for the pair-of-pants
+  perturbation.
 * `integral_floerEnergyDensity_truncation_of_eq_smul_endAngularForm`: the energy identity over
   `S_R`.
 
@@ -59,7 +60,8 @@ Hamiltonians.** Let `K` be a `C¹` perturbation which is `H_q(t) dt` beyond the 
 end `q`, and `u` a map which is `C¹` on `S`. For `R ≥ max T₀ 2` the energy of `u` over the
 truncation `S_R` plus the integrated curvature of `K` is that for the pair-of-pants perturbation of
 the `H_q`. -/
-theorem setIntegral_truncation_add_eq_pairOfPantsPerturbation (hω : ω.IsNondegenerate)
+theorem setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_pairOfPantsPerturbation
+    (hω : ω.IsNondegenerate)
     (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
       ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
         (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x))
@@ -135,7 +137,8 @@ theorem integral_floerEnergyDensity_truncation_of_eq_smul_endAngularForm (hω : 
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
   have hR₂ : 2 ≤ R := (le_max_right _ _).trans hR
-  have hcmp := hω.setIntegral_truncation_add_eq_pairOfPantsPerturbation hK hKH hH hHs hu hR
+  have hcmp := hω.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_pairOfPantsPerturbation
+    hK hKH hH hHs hu hR
   rw [hω.integral_floerEnergyDensity_pairOfPantsPerturbation_truncation hH hHs
       isOpen_thricePuncturedSphereReal (preimage_truncation_subset_thricePuncturedSphereReal R) hu
       (by linarith), smoothTransition.one_of_one_le (by linarith), one_mul] at hcmp

@@ -162,8 +162,8 @@ theorem integral_floerEnergyDensity_truncation_eq_neg_sum_contractibleLoopAction
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
           z (u z) := by
   -- The energy plus the integrated curvature over `S_R` is that for the pair-of-pants perturbation.
-  have hcmp := hω.setIntegral_truncation_add_eq_pairOfPantsPerturbation hK hKH hH hHs
-    (hu.of_le (by simp)) hR
+  have hcmp := hω.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_pairOfPantsPerturbation
+    hK hKH hH hHs (hu.of_le (by simp)) hR
   rw [hω.integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_aux hωe hH hHs hu hcap
     ((le_max_right _ _).trans hR)] at hcmp
   linarith

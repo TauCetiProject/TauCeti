@@ -89,22 +89,35 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
     (TopCat.of M) →+ ℤ}
   {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {T₀ τ : ℝ}
 
-/-- If the integral of `σ` over every sphere is `τ` times its first Chern number, then `a = τ c` on
-spherical classes, for homomorphisms `a` and `c` on `H₂(M; ℤ)` which are the integral of `σ` and the
-first Chern number on them. -/
-private theorem apply_eq_mul_of_mem_sphericalClasses {hσ₁ : IsSmoothForm I 1 σ.val}
-    {hdσ : mextDeriv σ.val = 0} {hσ : σ.IsNondegenerate}
-    (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
-    (hc : ∀ y b, c (hurewiczIntHom M y 1 b) = hσ.firstChernHom y b)
-    (hτ : ∀ y b, sphereIntegralHom y hσ₁ hdσ b = τ * hσ.firstChernHom y b)
-    (s : sphericalClasses M 1) :
-    a.comp (sphericalClasses M 1).subtype s = τ * c.comp (sphericalClasses M 1).subtype s := by
-  have hle : sphericalClasses M 1 ≤
-      (a - (AddMonoidHom.mulLeft τ).comp ((Int.castAddHom ℝ).comp c)).ker :=
-    sphericalClasses_le_iff.2 fun y b ↦ by simp [ha, hc, hτ]
-  simpa [sub_eq_zero] using hle s.property
-
 variable [PathConnectedSpace M]
+
+/-- The recapping law of the action, in the form taken by the torsor-level statements of
+`TauCeti.Geometry.Symplectic.Floer.Cap.Monotone`. -/
+private theorem action_vadd_eq_area_add {X : ℝ → (x : M) → TangentSpace I x}
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ((⊤ : ℕ∞) : WithTop ℕ∞)
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    {hσ₁ : IsSmoothForm I 1 σ.val} {hdσ : mextDeriv σ.val = 0}
+    (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b) (Ham : ℝ → M → ℝ)
+    (x : contractiblePeriodicSolutions X 1) (B : SphericalPeriodGroup a c)
+    (κ : OrbitCapClass a c x) :
+    CappedOrbit.action hX hσ₁ hdσ ha Ham ⟨x, B +ᵥ κ⟩ =
+      PeriodGroup.area _ _ B + CappedOrbit.action hX hσ₁ hdσ ha Ham ⟨x, κ⟩ :=
+  (CappedOrbit.action_vadd _ _ _ _ _ _ _ _).trans (add_comm _ _)
+
+/-- The recapping law of the grading, in the form taken by the torsor-level statements of
+`TauCeti.Geometry.Symplectic.Floer.Cap.Monotone`. -/
+private theorem grading_vadd_eq_two_mul_chern_add {X : ℝ → (x : M) → TangentSpace I x}
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ((⊤ : ℕ∞) : WithTop ℕ∞)
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    (hσ : σ.IsSymplectic) {Ham : ℝ → M → ℝ}
+    (hXH : ∀ t, σ.IsHamiltonianVectorField (Ham t) (X t)) (hHam : ∀ t, ContMDiff I 𝓘(ℝ) 2 (Ham t))
+    (hc : ∀ y b, c (hurewiczIntHom M y 1 b) = hσ.isNondegenerate.firstChernHom y b)
+    (x : contractiblePeriodicSolutions X 1) (B : SphericalPeriodGroup a c)
+    (κ : OrbitCapClass a c x) :
+    CappedOrbit.grading hX hσ hXH hHam hc ⟨x, B +ᵥ κ⟩ =
+      2 * PeriodGroup.chern _ _ B + CappedOrbit.grading hX hσ hXH hHam hc ⟨x, κ⟩ := by
+  rw [← PeriodGroup.degree_apply, add_comm]
+  exact CappedOrbit.grading_vadd _ _ _ _ _ _ _ _
 
 section Identity
 
@@ -160,16 +173,16 @@ theorem IsFloerPairOfPants.setIntegral_floerEnergyDensity_eq_div_two_mul_index_a
           (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z) := by
   intro A μ
-  -- The recapping laws, in the form used for torsors.
-  have hAv (q : Puncture) (B : SphericalPeriodGroup a c) (κ : OrbitCapClass a c (x q)) :
-      A q ⟨x q, B +ᵥ κ⟩ = PeriodGroup.area _ _ B + A q ⟨x q, κ⟩ :=
-    (CappedOrbit.action_vadd _ _ _ _ _ _ _ _).trans (add_comm _ _)
-  have hμv (q : Puncture) (B : SphericalPeriodGroup a c) (κ : OrbitCapClass a c (x q)) :
-      μ q ⟨x q, B +ᵥ κ⟩ = 2 * PeriodGroup.chern _ _ B + μ q ⟨x q, κ⟩ := by
-    rw [← PeriodGroup.degree_apply, add_comm]
-    exact CappedOrbit.grading_vadd _ _ _ _ _ _ _ _
+  have hAv (q : Puncture) := action_vadd_eq_area_add (c := c)
+    (hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs q)) ha (H q) (x q)
+  have hμv (q : Puncture) := grading_vadd_eq_two_mul_chern_add (a := a)
+    (hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs q)) hσ
+    (fun _ ↦ hσ.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField _)
+    (fun t ↦ ((hHs q).comp (contMDiff_const (c := t) |>.prodMk contMDiff_id)).of_le (by simp))
+    hc (x q)
   have h := add_sub_add_area_eq_div_two_mul_add_of_area_eq_mul_chern
-    (apply_eq_mul_of_mem_sphericalClasses ha hc hτ)
+    (SphericalPeriodGroup.area_eq_mul_chern_of_forall_hurewiczIntHom fun y b ↦ by
+      rw [ha, hc, hτ])
     (a₁ := fun κ ↦ A .zero ⟨x .zero, κ⟩) (a₂ := fun κ ↦ A .one ⟨x .one, κ⟩)
     (a₀ := fun κ ↦ A .inf ⟨x .inf, κ⟩) (m₁ := fun κ ↦ μ .zero ⟨x .zero, κ⟩)
     (m₂ := fun κ ↦ μ .one ⟨x .one, κ⟩) (m₀ := fun κ ↦ μ .inf ⟨x .inf, κ⟩)
@@ -207,8 +220,9 @@ uniform constant.** Let `(M, σ)` be a closed connected symplectic manifold in w
 pair of pants, equal to `H_q(t) dt` beyond the height `T₀` on every end `q`, for smooth one-periodic
 Hamiltonians `H_q` whose contractible one-periodic orbits are nondegenerate. There is a constant `C`
 such that `|E(u) - (τ / 2) (2 c₁(A_u) + μ(x_0, κ_0) + μ(x_1, κ_1) - μ(x_∞, κ_∞))| ≤ C` for all
-smooth `J` tamed by `σ` and cylindrical beyond `T₀`, all contractible orbits `x_q` with cap classes
-`κ_q`, and all Floer pairs of pants `u` with these orbits. -/
+smooth `J` tamed by `σ` and cylindrical beyond some height `T₁` on every end, whatever `T₁`, all
+contractible orbits `x_q` with cap classes `κ_q`, and all Floer pairs of pants `u` with these
+orbits. -/
 theorem exists_forall_abs_setIntegral_floerEnergyDensity_sub_div_two_mul_index_le :
     let μ (q : Puncture) (p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t)) : ℤ :=
       CappedOrbit.grading
@@ -216,13 +230,13 @@ theorem exists_forall_abs_setIntegral_floerEnergyDensity_sub_div_two_mul_index_l
         (fun _ ↦ hσ.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField _)
         (fun t ↦ ((hHs q).comp (contMDiff_const (c := t) |>.prodMk contMDiff_id)).of_le (by simp))
         hc p
-    ∃ C : ℝ, ∀ (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
+    ∃ C : ℝ, ∀ (T₁ : ℝ) (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
       (Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)),
       (∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
         (thricePuncturedSphereReal ×ˢ (extChartAt I α).target)) →
       (∀ z ∈ thricePuncturedSphereReal, ∀ x,
         (hσ.isNondegenerate.symplecticFormAt x).Tames (J z x)) →
-      (∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x) →
+      (∀ q s t x, T₁ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x) →
       ∀ (x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1)
         (κ : ∀ q, OrbitCapClass a c (x q)) (u : ℝ × ℝ → M)
         (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u),
@@ -236,22 +250,36 @@ theorem exists_forall_abs_setIntegral_floerEnergyDensity_sub_div_two_mul_index_l
       Finite (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1) :=
     hσ.isNondegenerate.finite_contractiblePeriodicSolutions_hamiltonianVectorField
       ((hHs q).of_le (by simp)) (hnd q)
-  -- Measure every orbit against one reference cap class.
-  let r (q : Puncture)
-      (x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1) :
-      OrbitCapClass a c x := Classical.arbitrary _
-  obtain ⟨C₁, hC₁⟩ := (Set.finite_range fun
-    x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1 ↦
-      |∑ q, q.endSign * (CappedOrbit.action
-        (hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs q)) hσ₁ hdσ ha
-          (H q) ⟨x q, r q (x q)⟩ - τ / 2 * μ q ⟨x q, r q (x q)⟩)|).bddAbove
+  let A (q : Puncture) (p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t)) : ℝ :=
+    CappedOrbit.action
+      (hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs q)) hσ₁ hdσ ha
+      (H q) p
+  have hAv (q : Puncture) := action_vadd_eq_area_add (c := c)
+    (X := fun t ↦ σ.hamiltonianVectorField (H q t))
+    (hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs q)) ha (H q)
+  have hμv (q : Puncture) := grading_vadd_eq_two_mul_chern_add (a := a)
+    (X := fun t ↦ σ.hamiltonianVectorField (H q t))
+    (hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs q)) hσ
+    (fun _ ↦ hσ.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField _)
+    (fun t ↦ ((hHs q).comp (contMDiff_const (c := t) |>.prodMk contMDiff_id)).of_le (by simp)) hc
+  -- With finitely many orbits the topological energy is `τ / 2` times the index up to a constant.
+  obtain ⟨C₁, hC₁⟩ := exists_forall_abs_sub_div_two_mul_le_of_area_eq_mul_chern
+    (SphericalPeriodGroup.area_eq_mul_chern_of_forall_hurewiczIntHom fun y b ↦ by
+      rw [ha, hc, hτ])
+    (a₁ := fun i D ↦ A .zero ⟨i, D⟩) (a₂ := fun j D ↦ A .one ⟨j, D⟩)
+    (a₀ := fun k D ↦ A .inf ⟨k, D⟩) (m₁ := fun i D ↦ μ .zero ⟨i, D⟩)
+    (m₂ := fun j D ↦ μ .one ⟨j, D⟩) (m₀ := fun k D ↦ μ .inf ⟨k, D⟩)
+    (hAv .zero) (hμv .zero) (hAv .one) (hμv .one) (hAv .inf) (hμv .inf)
   obtain ⟨C₂, -, hC₂⟩ :=
     hσ.isNondegenerate.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
       (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) hKH hH fun q ↦ (hHs q).of_le (by simp)
-  refine ⟨C₁ + C₂, fun J Jq hJ hJt hJe x κ u hu ↦ ?_⟩
-  rw [hu.setIntegral_floerEnergyDensity_eq_div_two_mul_index_add hσ ha hc hτ hK hKH hH hHs hJ hJt
-    hJe κ fun q ↦ r q (x q), add_sub_assoc, add_sub_cancel_left]
-  exact (abs_sub _ _).trans (add_le_add (hC₁ ⟨x, rfl⟩) (hC₂ u))
+  refine ⟨C₁ + C₂, fun T₁ J Jq hJ hJt hJe x κ u hu ↦ ?_⟩
+  rw [hu.setIntegral_floerEnergyDensity_eq_action hσ.isNondegenerate ha hK (T₀ := max T₀ T₁)
+    (fun q w x hw ↦ hKH q w x ((le_max_left _ _).trans hw)) hH hHs hJ hJt
+    (fun q s t x hs ↦ hJe q s t x ((le_max_right _ _).trans hs)) κ, sub_right_comm,
+    show ∀ m₁ m₂ m₀ d : ℤ, d + m₁ + m₂ - m₀ = m₁ + m₂ - m₀ + d from fun _ _ _ _ ↦ by ring]
+  exact (abs_sub _ _).trans (add_le_add (hC₁ (x .zero) (x .one) (x .inf) (κ .zero) (κ .one)
+    (κ .inf) (hu.productClass κ)) (hC₂ u))
 
 /-- **The energy ceiling of a positively monotone manifold.** In the setting of
 `exists_forall_abs_setIntegral_floerEnergyDensity_sub_div_two_mul_index_le`, let `τ ≥ 0`. For every
@@ -265,13 +293,13 @@ theorem exists_forall_setIntegral_floerEnergyDensity_le_of_index_le (hτ₀ : 0 
         (fun _ ↦ hσ.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField _)
         (fun t ↦ ((hHs q).comp (contMDiff_const (c := t) |>.prodMk contMDiff_id)).of_le (by simp))
         hc p
-    ∃ C : ℝ, ∀ (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
+    ∃ C : ℝ, ∀ (T₁ : ℝ) (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
       (Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)),
       (∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
         (thricePuncturedSphereReal ×ˢ (extChartAt I α).target)) →
       (∀ z ∈ thricePuncturedSphereReal, ∀ x,
         (hσ.isNondegenerate.symplecticFormAt x).Tames (J z x)) →
-      (∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x) →
+      (∀ q s t x, T₁ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x) →
       ∀ (x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1)
         (κ : ∀ q, OrbitCapClass a c (x q)) (u : ℝ × ℝ → M)
         (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u),
@@ -283,8 +311,8 @@ theorem exists_forall_setIntegral_floerEnergyDensity_le_of_index_le (hτ₀ : 0 
   intro μ
   obtain ⟨C, hC⟩ := exists_forall_abs_setIntegral_floerEnergyDensity_sub_div_two_mul_index_le
     hσ ha hc hτ hK hKH hH hHs hnd
-  refine ⟨τ / 2 * N + C, fun J Jq hJ hJt hJe x κ u hu hN ↦ ?_⟩
-  linarith [(abs_le.1 (hC J Jq hJ hJt hJe x κ u hu)).2,
+  refine ⟨τ / 2 * N + C, fun T₁ J Jq hJ hJt hJe x κ u hu hN ↦ ?_⟩
+  linarith [(abs_le.1 (hC T₁ J Jq hJ hJt hJe x κ u hu)).2,
     mul_le_mul_of_nonneg_left (Int.cast_le (R := ℝ).2 hN) (div_nonneg hτ₀ zero_le_two)]
 
 /-- **On a positively monotone manifold the index of Floer pairs of pants is bounded below.** In the
@@ -299,13 +327,13 @@ theorem exists_forall_le_index_of_isFloerPairOfPants (hτ₀ : 0 < τ) :
         (fun _ ↦ hσ.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField _)
         (fun t ↦ ((hHs q).comp (contMDiff_const (c := t) |>.prodMk contMDiff_id)).of_le (by simp))
         hc p
-    ∃ m : ℤ, ∀ (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
+    ∃ m : ℤ, ∀ (T₁ : ℝ) (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
       (Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)),
       (∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
         (thricePuncturedSphereReal ×ˢ (extChartAt I α).target)) →
       (∀ z ∈ thricePuncturedSphereReal, ∀ x,
         (hσ.isNondegenerate.symplecticFormAt x).Tames (J z x)) →
-      (∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x) →
+      (∀ q s t x, T₁ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x) →
       ∀ (x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1)
         (κ : ∀ q, OrbitCapClass a c (x q)) (u : ℝ × ℝ → M)
         (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u),
@@ -314,9 +342,9 @@ theorem exists_forall_le_index_of_isFloerPairOfPants (hτ₀ : 0 < τ) :
   intro μ
   obtain ⟨C, hC⟩ := exists_forall_abs_setIntegral_floerEnergyDensity_sub_div_two_mul_index_le
     hσ ha hc hτ hK hKH hH hHs hnd
-  refine ⟨⌊-C / (τ / 2)⌋, fun J Jq hJ hJt hJe x κ u hu ↦ Int.cast_le (R := ℝ).1 ?_⟩
+  refine ⟨⌊-C / (τ / 2)⌋, fun T₁ J Jq hJ hJt hJe x κ u hu ↦ Int.cast_le (R := ℝ).1 ?_⟩
   refine (Int.floor_le _).trans ((div_le_iff₀' (half_pos hτ₀)).2 ?_)
-  linarith [(abs_le.1 (hC J Jq hJ hJt hJe x κ u hu)).2,
+  linarith [(abs_le.1 (hC T₁ J Jq hJ hJt hJe x κ u hu)).2,
     hu.setIntegral_floerEnergyDensity_nonneg hσ.isNondegenerate hJt]
 
 end Uniform
