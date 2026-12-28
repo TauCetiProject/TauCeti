@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.Algebra.Group.Units.Conjugation
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.RingTheory.IntegralOrder.Maximal
+public import TauCeti.RingTheory.PruferDomain.Basic
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
+import TauCeti.Algebra.Module.Lattice.Prufer
 import TauCeti.Algebra.Module.Submodule.Pointwise
 
 /-!
@@ -36,6 +38,11 @@ The definition makes sense for every field `K` over `O`, every ring `B` over `K`
   lattices by order automorphisms.
 * `TauCeti.ELDatum.homothety`: over a valuation ring `O`, the datum `B = K`, `O_B = O` with
   `𝓛 = {c Λ | c ∈ Kˣ}` for a lattice `Λ`.
+
+## Main results
+
+* `TauCeti.ELDatum.Lattice.mem_order_iff`: if `B` acts faithfully on `V` and `K` acts on `V` through
+  `B`, then `O_B` is the set of elements of `B` preserving any given lattice of the datum.
 
 ## References
 
@@ -88,6 +95,18 @@ variable {O K B V : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebr
 abbrev normalizer : Subgroup Bˣ :=
   (Subalgebra.toSubmodule D.order).conjStabilizer
 
+/-- A nonzero element of `O` is a unit of `B` which normalizes `O_B`. -/
+theorem exists_normalizer_eq_algebraMap [FaithfulSMul O K] {c : O} (hc : c ≠ 0) :
+    ∃ b : D.normalizer, ((b : Bˣ) : B) = algebraMap O B c := by
+  let b : Bˣ := Units.map (algebraMap K B).toMonoidHom
+    (Units.mk0 (algebraMap O K c)
+      ((map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective O K)).2 hc))
+  have hb : (b : B) = algebraMap O B c := (IsScalarTower.algebraMap_apply O K B c).symm
+  have hcomm (y : B) : Commute (b : B) y := hb ▸ Algebra.commutes c y
+  refine ⟨⟨b, Submodule.mem_conjStabilizer_iff.2 ⟨fun y hy ↦ ?_, fun y hy ↦ ?_⟩⟩, hb⟩
+  · simpa [(hcomm y).eq] using hy
+  · simpa [mul_assoc, ← (hcomm y).eq] using hy
+
 /-- The lattices of an EL datum, as a type. -/
 @[ext]
 structure Lattice where
@@ -123,6 +142,15 @@ instance : Nonempty D.Lattice :=
 instance (Λ : D.Lattice) : Λ.toSubmodule.IsFullLattice K :=
   D.isFullLattice _ Λ.toSubmodule_mem
 
+instance (Λ : D.Lattice) : Module.Finite O Λ.toSubmodule :=
+  Submodule.IsLattice.finite K Λ.toSubmodule
+
+/-- The lattices of an EL datum over a Prüfer domain `O` contained in `K`, for instance over a
+discrete valuation ring with fraction field `K`, are projective. -/
+instance [IsDomain O] [IsPruferDomain O] [FaithfulSMul O K] (Λ : D.Lattice) :
+    Module.Projective O Λ.toSubmodule :=
+  Submodule.IsLattice.projective K Λ.toSubmodule
+
 /-- The lattices of an EL datum are stable under the order `O_B`. -/
 theorem smul_mem (Λ : D.Lattice) {a : B} (ha : a ∈ D.order) {v : V} (hv : v ∈ Λ.toSubmodule) :
     a • v ∈ Λ.toSubmodule :=
@@ -156,6 +184,29 @@ theorem smul_le_iff {b : D.normalizer} {Λ Λ' : D.Lattice} :
   rw [← toSubmodule_le_toSubmodule, toSubmodule_smul, Units.smul_def, Submodule.pointwise_smul_def,
     Submodule.map_le_iff_le_comap, le_iff_mem_imp_mem]
   simp
+
+/-- If `B` acts faithfully on `V` and `K` acts on `V` through `B`, which is automatic if `K` is the
+fraction field of `O`, the maximal order `O_B` consists of the elements of `B` which preserve a
+given lattice of the datum. -/
+theorem mem_order_iff [IsScalarTower K B V] [FaithfulSMul B V]
+    (Λ : D.Lattice) {b : B} : b ∈ D.order ↔ ∀ v ∈ Λ.toSubmodule, b • v ∈ Λ.toSubmodule :=
+  D.isMaximalOrder.mem_iff_forall_smul_mem Λ.toSubmodule fun _ ha _ hv ↦ Λ.smul_mem ha hv
+
+/-- An element of `O_B` which normalizes `O_B` maps every lattice into itself. -/
+theorem smul_le_self {b : D.normalizer} (hb : ((b : Bˣ) : B) ∈ D.order) (Λ : D.Lattice) :
+    b • Λ ≤ Λ :=
+  smul_le_iff.2 fun _ hv ↦ Λ.smul_mem hb hv
+
+/-- An inclusion into `b Λ` is an inclusion of the translate by `b⁻¹` into `Λ`. -/
+theorem le_smul_iff {b : D.normalizer} {Λ Λ' : D.Lattice} : Λ' ≤ b • Λ ↔ b⁻¹ • Λ' ≤ Λ := by
+  rw [← smul_le_smul_iff b (Λ := b⁻¹ • Λ'), smul_inv_smul]
+
+/-- Multiplication by a unit normalizing `O_B` preserves immediate predecessors. -/
+@[simp]
+theorem smul_covBy_smul_iff (b : D.normalizer) {Λ Λ' : D.Lattice} : b • Λ ⋖ b • Λ' ↔ Λ ⋖ Λ' :=
+  -- `e Λ` is `b • Λ` by definition of `MulAction.toPerm`
+  let e : D.Lattice ≃o D.Lattice := ⟨MulAction.toPerm b, smul_le_smul_iff b⟩
+  apply_covBy_apply_iff e
 
 end Lattice
 

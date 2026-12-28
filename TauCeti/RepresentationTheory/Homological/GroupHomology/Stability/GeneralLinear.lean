@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
+public import TauCeti.RingTheory.Jacobson.Semilocal
 public import TauCeti.RingTheory.StableRange
 import TauCeti.Data.Set.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.ColumnRowFixing
@@ -65,7 +66,7 @@ which exchanges `R` with the opposite ring.
 * `TauCeti.HasStableRangeLE.groupHomology_stabilizeGL`: stability for `g ↦ diag(g, 1)`.
 * `TauCeti.groupHomology_stabilizeGL_of_ringKrullDim_le`: commutative noetherian rings of finite
   Krull dimension.
-* `TauCeti.groupHomology_stabilizeGL_of_isSemisimpleRing`: semilocal rings.
+* `TauCeti.groupHomology_stabilizeGL_of_isSemilocalRing`: semilocal rings.
 
 ## References
 
@@ -843,17 +844,17 @@ theorem groupHomology_stabilizeGL_of_ringKrullDim_le (R : Type u) [CommRing R]
     (2 * b + max 1 d ≤ n → Function.Bijective (map (stabilizeGL R h) φ b)) := by
   simpa using (hasStableRangeLE_of_ringKrullDim_le R d hd).groupHomology_stabilizeGL b h φ hφ
 
-/-- **Van der Kallen's homology stability, semilocal form.** For a ring `R`, not necessarily
-commutative, whose quotient by its Jacobson radical is semisimple, and `n ≤ m`, the stabilization
-`g ↦ diag(g, 1)` induces a map `H_b(GL_n(R); k) → H_b(GL_m(R); k)` which is onto for `2b ≤ n` and
-bijective for `2b + 1 ≤ n`. The coefficient map `φ` is the identity of `k`. -/
-theorem groupHomology_stabilizeGL_of_isSemisimpleRing (R : Type u) [Ring R]
-    [IsSemisimpleRing (R ⧸ Ring.jacobson R)] (b : ℕ) {n m : ℕ} (h : n ≤ m)
+/-- **Van der Kallen's homology stability, semilocal form.** For a semilocal ring `R`, not
+necessarily commutative, that is, one whose quotient by its Jacobson radical is semisimple, and
+`n ≤ m`, the stabilization `g ↦ diag(g, 1)` induces a map `H_b(GL_n(R); k) → H_b(GL_m(R); k)` which
+is onto for `2b ≤ n` and bijective for `2b + 1 ≤ n`. The coefficient map `φ` is the identity of
+`k`. -/
+theorem groupHomology_stabilizeGL_of_isSemilocalRing (R : Type u) [Ring R] [IsSemilocalRing R]
+    (b : ℕ) {n m : ℕ} (h : n ≤ m)
     (φ : Rep.trivial k (GL (Fin n) R) k ⟶ Rep.res (stabilizeGL R h)
       (Rep.trivial k (GL (Fin m) R) k)) (hφ : ∀ z : k, φ.hom.toLinearMap z = z) :
     (2 * b ≤ n → Function.Surjective (map (stabilizeGL R h) φ b)) ∧
     (2 * b + 1 ≤ n → Function.Bijective (map (stabilizeGL R h) φ b)) := by
-  have : IsSemilocalRing R := ⟨inferInstance⟩
   simpa using (hasStableRangeLE_one_of_isSemilocalRing R).groupHomology_stabilizeGL b h φ hφ
 
 end TauCeti

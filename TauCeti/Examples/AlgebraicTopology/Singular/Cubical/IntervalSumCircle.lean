@@ -28,11 +28,10 @@ circuit `t ↦ [t]` of `S¹` (`TauCeti.Examples.intervalSumCircleChain`).
   `TauCeti.isCubicalRepresentative_sumInlMap_add_sumInrMap`).
 * Its boundary is the difference of the two endpoints
   (`TauCeti.Examples.boundary_intervalSumCircleChain`): the loop contributes nothing, and the
-  cubical boundary of a `1`-cube `c` is `c(0) - c(1)`, so the boundary is `[0] - [1]`, each
+  cubical boundary of a `1`-cube `c` is `c(1) - c(0)`, so the boundary is `[1] - [0]`, each
   endpoint with a sign, a fundamental chain of `∂X`.
 
-The convention `∂c = c(0) - c(1)` is Massey's, used by Tau Ceti's normalized cubical chains. The
-chain with boundary `[1] - [0]` is minus this one, which is also a fundamental chain.
+The convention `∂c = c(1) - c(0)` is Massey's, used by Tau Ceti's normalized cubical chains.
 
 ## References
 
@@ -64,11 +63,11 @@ def intervalSumCircleChain : NormalizedCubicalChain (I ⊕ AddCircle (1 : ℝ)) 
         (AddCircle.circuitGenLoop 1 : SingularCube (AddCircle (1 : ℝ)) 1))
 
 /-- **The boundary of the fundamental chain of `[0, 1] ⊔ S¹` is the difference of the
-endpoints** of the interval, `[0] - [1]` in the cubical convention: the loop has no boundary. -/
+endpoints** of the interval, `[1] - [0]`: the loop has no boundary. -/
 theorem boundary_intervalSumCircleChain :
     NormalizedCubicalChain.boundary _ ℤ 0 intervalSumCircleChain =
-      NormalizedCubicalChain.ofCube _ ℤ (SingularCube.point (Sum.inl 0)) -
-        NormalizedCubicalChain.ofCube _ ℤ (SingularCube.point (Sum.inl 1)) := by
+      NormalizedCubicalChain.ofCube _ ℤ (SingularCube.point (Sum.inl 1)) -
+        NormalizedCubicalChain.ofCube _ ℤ (SingularCube.point (Sum.inl 0)) := by
   have h0 : (AddCircle.circuitGenLoop 1 : SingularCube (AddCircle (1 : ℝ)) 1) (fun _ ↦ 0) =
       (AddCircle.circuitGenLoop 1 : SingularCube (AddCircle (1 : ℝ)) 1) (fun _ ↦ 1) :=
     (AddCircle.circuitGenLoop_apply 1 _).trans

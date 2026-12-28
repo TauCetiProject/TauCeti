@@ -27,7 +27,7 @@ restrict it. The Čech differential is the alternating sum of these maps for the
 * `CategoryTheory.Functor.cechFaceMap_map`: restrictions along composable maps compose.
 * `CategoryTheory.Functor.cech_d_comp_cechFaceMap`: the Čech differential in terms of the
   restrictions.
-* `CategoryTheory.Functor.map_f_comp_cechFaceMap`: naturality in the presheaf.
+* `CategoryTheory.Functor.cechComplexFunctor_map_f_comp_cechFaceMap`: naturality in the presheaf.
 * `CategoryTheory.Functor.cechComplexMap_f_comp_cechFaceMap`: naturality under morphisms of
   families.
 -/
@@ -92,7 +92,7 @@ theorem cech_d_comp_cechFaceMap {m n : ℕ} (k : Fin (n + 1) → ι) (σ : Fin (
 
 /-- Naturality of `cechFaceMap` in the presheaf. -/
 @[reassoc]
-theorem map_f_comp_cechFaceMap {G : Cᵒᵖ ⥤ B} (α : F ⟶ G) {m n : ℕ} (k : Fin (n + 1) → ι)
+theorem cechComplexFunctor_map_f_comp_cechFaceMap {G : Cᵒᵖ ⥤ B} (α : F ⟶ G) {m n : ℕ} (k : Fin (n + 1) → ι)
     (σ : Fin (m + 1) → Fin (n + 1)) :
     ((cechComplexFunctor U).map α).f m ≫ G.cechFaceMap (U := U) k σ =
       F.cechFaceMap (U := U) k σ ≫ α.app (op (∏ᶜ fun j ↦ U (k j))) := by

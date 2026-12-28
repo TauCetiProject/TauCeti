@@ -144,7 +144,7 @@ private lemma reverseX_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (n : ℕ) :
       reverseX U P n ≫ ((cechComplexFunctor U).map α).f n := by
   refine hom_ext U Q fun k ↦ ?_
   rw [Category.assoc, Category.assoc, reverseX_comp_factor, Preadditive.comp_zsmul,
-    P.map_f_comp_cechFaceMap, map_f_comp_factor, reassoc_of% reverseX_comp_factor,
+    P.cechComplexFunctor_map_f_comp_cechFaceMap, map_f_comp_factor, reassoc_of% reverseX_comp_factor,
     Preadditive.zsmul_comp]
 
 private lemma cechComplexMap_f_comp_factor {κ : Type w} {V : κ → C}
@@ -200,9 +200,9 @@ theorem cechReverse_comp_cechReverse : cechReverse A U ≫ cechReverse A U = �
   simp only [NatTrans.comp_app, NatTrans.id_app, HomologicalComplex.comp_f,
     HomologicalComplex.id_f, Category.assoc, cechReverse_app_f, reverseX_comp_factor,
     Preadditive.comp_zsmul, reverseX_comp_cechFaceMap, Fin.rev_involutive.comp_self,
-    Category.id_comp, smul_smul, ← mul_pow, Int.reduceNeg, mul_neg, mul_one, neg_neg, one_pow,
-    one_smul]
-  rw [Functor.cechFaceMap_id, cechXIso_hom_π, factor]
+    Category.id_comp]
+  rw [smul_smul, ← mul_pow]
+  simpa [cechXIso_hom_π, factor] using one_smul ℤ (factor U P k)
 
 /-- The order-reversing operator on the Čech complex of a presheaf is an involution. -/
 @[reassoc (attr := simp)]
