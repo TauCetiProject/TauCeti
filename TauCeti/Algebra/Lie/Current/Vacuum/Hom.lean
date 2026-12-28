@@ -84,7 +84,8 @@ noncomputable section
 
 open scoped LaurentSeries VertexOperator
 open LieAlgebra LieModule.Cohomology TauCeti.UniversalEnvelopingAlgebra VertexOperator
-open LieAlgebra.ofTwoCocycle (centralElement envelopingι)
+open LieAlgebra.ofTwoCocycle (centralElement envelopingι envelopingι_apply
+  ofProd_symm_centralElement)
 open TauCeti.FormalVertexAxioms.VertexSubalgebra
 
 attribute [local instance 1100] HahnSeries.instAlgebra
@@ -181,33 +182,30 @@ theorem vacuumCurrentState_apply (x : L) :
 
 variable [HasUniqueDiv (VacuumModule Φ hΦ hΦs a)]
 
-/-- The field of the generating state `x₋₁|0⟩` is the current field `J^x(z)`. -/
-@[simp]
-theorem vacuumFormalVertexAxioms_field_vacuumCurrentState (x : L) :
-    (vacuumFormalVertexAxioms Φ hΦ hΦs a).field (vacuumCurrentState Φ hΦ hΦs a x) = J x :=
-  vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum Φ hΦ hΦs a x
-
 /-- The generating states `x₋₁|0⟩` of the affine vertex algebra form an affine current map. -/
 theorem isAffineCurrentMap_vacuumCurrentState :
     IsAffineCurrentMap Φ a (vacuumFormalVertexAxioms Φ hΦ hΦs a)
       (vacuumCurrentState Φ hΦ hΦs a) where
   ncoeff_zero_field_apply x y := by
-    rw [vacuumFormalVertexAxioms_field_vacuumCurrentState, vacuumCurrentState_apply,
-      vacuumCurrentState_apply, ncoeff_zero_currentField_ncoeff_currentField_vacuum]
+    rw [vacuumCurrentState_apply, vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum,
+      vacuumCurrentState_apply, vacuumCurrentState_apply,
+      ncoeff_zero_currentField_ncoeff_currentField_vacuum]
   ncoeff_one_field_apply x y := by
-    rw [vacuumFormalVertexAxioms_field_vacuumCurrentState, vacuumCurrentState_apply,
-      ncoeff_one_currentField_ncoeff_currentField_vacuum, vacuumFormalVertexAxioms_vacuum]
+    rw [vacuumCurrentState_apply, vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum,
+      vacuumCurrentState_apply, ncoeff_one_currentField_ncoeff_currentField_vacuum,
+      vacuumFormalVertexAxioms_vacuum]
   ncoeff_field_apply_eq_zero_of_two_le x y n hn := by
-    rw [vacuumFormalVertexAxioms_field_vacuumCurrentState, vacuumCurrentState_apply,
+    rw [vacuumCurrentState_apply, vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum,
+      vacuumCurrentState_apply,
       ncoeff_currentField_ncoeff_currentField_vacuum_eq_zero_of_two_le Φ hΦ hΦs a x y hn]
 
-/-- The generating states `x₋₁|0⟩` generate the affine vertex algebra. -/
-theorem adjoin_range_vacuumCurrentState_eq_top :
-    adjoin (vacuumFormalVertexAxioms Φ hΦ hΦs a) (Set.range (vacuumCurrentState Φ hΦ hΦs a)) =
-      ⊤ :=
-  adjoin_current_vacuum_eq_top Φ hΦ hΦs a
-
 variable {Φ hΦ hΦs a}
+
+/-- Morphisms out of the affine vertex algebra send its vacuum `|0⟩` to the vacuum. -/
+@[simp]
+theorem vacuumVertexHom_apply_vacuum {B : FormalVertexAxioms R W}
+    (f : (vacuumFormalVertexAxioms Φ hΦ hΦs a).Hom B) : f (vacuum Φ hΦ hΦs a) = B.vacuum := by
+  rw [← f.map_vacuum, vacuumFormalVertexAxioms_vacuum]
 
 /-- **Morphisms out of the affine vertex algebra are determined by the currents.** Two morphisms
 agreeing on every generating state `x₋₁|0⟩` are equal. -/
@@ -215,7 +213,7 @@ theorem vacuumVertexHom_ext {B : FormalVertexAxioms R W}
     {f g : (vacuumFormalVertexAxioms Φ hΦ hΦs a).Hom B}
     (h : ∀ x : L, f (vacuumCurrentState Φ hΦ hΦs a x) = g (vacuumCurrentState Φ hΦ hΦs a x)) :
     f = g :=
-  FormalVertexAxioms.Hom.ext_of_adjoin_eq_top (adjoin_range_vacuumCurrentState_eq_top Φ hΦ hΦs a)
+  FormalVertexAxioms.Hom.ext_of_adjoin_eq_top (adjoin_current_vacuum_eq_top Φ hΦ hΦs a)
     (by rintro _ ⟨x, rfl⟩; exact h x)
 
 end Vacuum
@@ -333,10 +331,6 @@ private theorem isLoopSmooth_loopAction : IsLoopSmooth (loopAction hφ) := by
 
 /-! #### The action of the level enveloping algebra -/
 
-/-- The action of the formal currents on the bounded subspace, by finite truncation. -/
-private def currentAction : currentAlgebra R L →ₗ[R] Module.End R (boundedSubmodule B φ) :=
-  extendAction (loopAction hφ) (isLoopSmooth_loopAction hφ)
-
 variable [HasUniqueDiv R] (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm)
 
 local notation "ZP" => TrivialLieModule R P R
@@ -373,80 +367,94 @@ private theorem extensionAction_lie (X Y : ofTwoCocycle cP) :
   rw [← loopAction_mul_sub_mul]
   abel
 
-include hΦ hΦs in
-/-- The formal currents satisfy the commutator relations of the residue central extension. -/
-private theorem currentAction_mul_sub_mul (u v : currentAlgebra R L) :
-    currentAction hφ u * currentAction hφ v - currentAction hφ v * currentAction hφ u =
-      currentAction hφ ⁅u, v⁆ + algebraMap R (Module.End R (boundedSubmodule B φ))
-        (a * residuePairing R L Φ u v) := by
-  have hρ : IsLoopSmooth (extensionAction hφ hΦ hΦs ∘ₗ sP) := by
-    rw [extensionAction_comp_section]
-    exact isLoopSmooth_loopAction hφ
-  have hext : extendAction (extensionAction hφ hΦ hΦs ∘ₗ sP) hρ = currentAction hφ := by
-    rw [currentAction]
-    congr 1
-    exact extensionAction_comp_section hφ hΦ hΦs
-  have h := extendExtensionAction_lie (extensionAction hφ hΦ hΦs) hρ
-    (extensionAction_lie hφ hΦ hΦs) (ofProd cC (u, 0)) (ofProd cC (v, 0))
-  simp only [bracket_ofTwoCocycle, Equiv.symm_apply_apply, trivial_lie_zero, add_zero, sub_zero,
-    extendExtensionAction_ofProd, map_zero, twoCocycleOfBilinear_coe, twoCochain_val_apply,
-    twoCochainOfBilinear_apply_apply, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
-    extensionAction_ofProd, mul_zero, zero_add, hext] at h
-  exact h.symm
+section LieHom
 
-/-- The level enveloping algebra acts on the bounded subspace. -/
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- The action of the polynomial residue central extension, as a Lie algebra morphism. -/
+private def extensionLieHom : ofTwoCocycle cP →ₗ⁅R⁆ Module.End R (boundedSubmodule B φ) where
+  __ := extensionAction hφ hΦ hΦs
+  map_lie' {X Y} := (extensionAction_lie hφ hΦ hΦs X Y).trans
+    (LieRing.of_associative_ring_bracket _ _).symm
+
+private theorem toLinearMap_extensionLieHom :
+    (extensionLieHom hφ hΦ hΦs).toLinearMap = extensionAction hφ hΦ hΦs :=
+  (rfl)
+
+private theorem isLoopSmooth_extensionLieHom :
+    IsLoopSmooth ((extensionLieHom hφ hΦ hΦs).toLinearMap ∘ₗ sP) := by
+  rw [toLinearMap_extensionLieHom, extensionAction_comp_section]
+  exact isLoopSmooth_loopAction hφ
+
+/-- The level enveloping algebra acts on the bounded subspace, through the extension of the
+action of the polynomial residue central extension to the formal one. -/
 private def envelopingHom : UK →ₐ[R] Module.End R (boundedSubmodule B φ) :=
-  liftOfCurrents Φ hΦ hΦs a (currentAction hφ) (currentAction_mul_sub_mul hφ hΦ hΦs)
+  CentralQuotient.lift (extendExtensionLieHom (extensionLieHom hφ hΦ hΦs)
+    (isLoopSmooth_extensionLieHom hφ hΦ hΦs)) <| by
+    rw [← ofLoopExtension_centralElement Φ hΦ hΦs, ← LieHom.comp_apply,
+      extendExtensionLieHom_comp_ofLoopExtension,
+      ← (ofProd cP).apply_symm_apply (centralElement cP), ofProd_symm_centralElement,
+      ← LieHom.coe_toLinearMap, toLinearMap_extensionLieHom, extensionAction_ofProd]
+    simp
+
+/-- A formal current acts on the bounded subspace by the finite-truncation extension of the action
+of the polynomial currents. -/
+private theorem envelopingHom_envelopingι (u : currentAlgebra R L) :
+    envelopingHom hφ hΦ hΦs (envelopingι cC a u) =
+      extendAction ((extensionLieHom hφ hΦ hΦs).toLinearMap ∘ₗ sP)
+        (isLoopSmooth_extensionLieHom hφ hΦ hΦs) u := by
+  rw [envelopingι_apply, envelopingHom, CentralQuotient.lift_ι, ← LieHom.coe_toLinearMap,
+    toLinearMap_extendExtensionLieHom, extendExtensionAction_ofProd]
+  simp [← Prod.zero_eq_mk]
 
 private theorem envelopingHom_envelopingι_single (n : ℤ) (x : L) :
     envelopingHom hφ hΦ hΦs (envelopingι cC a (HahnSeries.single n 1 ⊗ₜ x)) =
       boundedMode hφ n x := by
-  have h := extendAction_ofLoop (loopAction hφ) (isLoopSmooth_loopAction hφ)
-    (AddMonoidAlgebra.single n 1 ⊗ₜ x)
-  rw [ofLoop_tmul, LaurentPolynomial.toLaurentSeries_single, loopAction_single_tmul] at h
-  rw [envelopingHom, liftOfCurrents_envelopingι, currentAction, h]
+  have h := extendAction_ofLoop ((extensionLieHom hφ hΦ hΦs).toLinearMap ∘ₗ sP)
+    (isLoopSmooth_extensionLieHom hφ hΦ hΦs) (AddMonoidAlgebra.single n 1 ⊗ₜ x)
+  rw [ofLoop_tmul, LaurentPolynomial.toLaurentSeries_single] at h
+  rw [envelopingHom_envelopingι, h, toLinearMap_extensionLieHom, extensionAction_comp_section,
+    loopAction_single_tmul]
 
-/-- The orbit map of the vacuum kills the left ideal generated by the nonnegative currents. -/
-private theorem envelopingHom_apply_vacuum_eq_zero {u : UK}
-    (hu : u ∈ orderLeftIdeal Φ hΦ hΦs a 0) :
-    envelopingHom hφ hΦ hΦs u ⟨B.vacuum, vacuum_mem_boundedSubmodule⟩ = 0 := by
-  -- The elements killing the vacuum form a left ideal.
-  let I : Submodule UK UK :=
-    { carrier := {u | envelopingHom hφ hΦ hΦs u ⟨B.vacuum, vacuum_mem_boundedSubmodule⟩ = 0}
-      add_mem' := fun hu hv ↦ by simp_all
-      zero_mem' := by simp
-      smul_mem' := fun b u hu ↦ by simp_all }
-  refine (orderLeftIdeal_le_iff (I := I)).2 (fun v hv ↦ ?_) hu
+/-- The currents of nonnegative order kill the vacuum. -/
+private theorem envelopingHom_envelopingι_apply_vacuum {u : currentAlgebra R L}
+    (hu : u ∈ orderSubmodule R L 0) :
+    envelopingHom hφ hΦ hΦs (envelopingι cC a u) ⟨B.vacuum, vacuum_mem_boundedSubmodule⟩ = 0 := by
   -- A current of nonnegative order acts on the vacuum through its truncation below `0`.
-  have hvac : ∀ n : ℤ, 0 ≤ n → ∀ x : L, loopAction hφ (AddMonoidAlgebra.single n 1 ⊗ₜ x)
-      ⟨B.vacuum, vacuum_mem_boundedSubmodule⟩ = 0 := fun n hn x ↦ by
-    rw [loopAction_single_tmul]
-    ext
-    rw [coe_boundedMode_apply, B.ncoeff_field_apply_vacuum_of_nonneg _ _ hn, ZeroMemClass.coe_zero]
-  have h := extendAction_apply_of_forall (loopAction hφ) (isLoopSmooth_loopAction hφ) hvac v
-  rw [trunc_eq_zero_of_mem_orderSubmodule R L hv, map_zero, LinearMap.zero_apply] at h
-  change envelopingHom hφ hΦ hΦs (envelopingι cC a v) ⟨B.vacuum, vacuum_mem_boundedSubmodule⟩ = 0
-  rw [envelopingHom, liftOfCurrents_envelopingι, currentAction, h]
+  have hvac : ∀ n : ℤ, 0 ≤ n → ∀ x : L, ((extensionLieHom hφ hΦ hΦs).toLinearMap ∘ₗ sP)
+      (AddMonoidAlgebra.single n 1 ⊗ₜ x) ⟨B.vacuum, vacuum_mem_boundedSubmodule⟩ = 0 :=
+    fun n hn x ↦ by
+      rw [toLinearMap_extensionLieHom, extensionAction_comp_section, loopAction_single_tmul]
+      ext
+      rw [coe_boundedMode_apply, B.ncoeff_field_apply_vacuum_of_nonneg _ _ hn,
+        ZeroMemClass.coe_zero]
+  rw [envelopingHom_envelopingι, extendAction_apply_of_forall _ _ hvac,
+    trunc_eq_zero_of_mem_orderSubmodule R L hu, map_zero, LinearMap.zero_apply]
+
+end LieHom
 
 /-! #### The orbit map of the vacuum -/
 
-/-- The orbit map of the vacuum of `B`, through the vacuum module. -/
+/-- The orbit map of the vacuum of `B`, through the vacuum module: the `vacuumLift` of the vacuum
+of `B` for the action of the level enveloping algebra on the bounded subspace. -/
 private def vacuumOrbit : VacuumModule Φ hΦ hΦs a →ₗ[R] W :=
-  (boundedSubmodule B φ).subtype ∘ₗ
-    ((orderLeftIdeal Φ hΦ hΦs a 0).restrictScalars R).liftQ
-      (LinearMap.applyₗ (⟨B.vacuum, vacuum_mem_boundedSubmodule⟩ : boundedSubmodule B φ) ∘ₗ
-        (envelopingHom hφ hΦ hΦs).toLinearMap)
-      (fun _ hu ↦ LinearMap.mem_ker.2 <| envelopingHom_apply_vacuum_eq_zero hφ hΦ hΦs
-        ((Submodule.restrictScalars_mem R _ _).1 hu)) ∘ₗ
-    (Submodule.Quotient.restrictScalarsEquiv R (orderLeftIdeal Φ hΦ hΦs a 0)).symm.toLinearMap
+  letI : Module UK (boundedSubmodule B φ) := Module.compHom _ (envelopingHom hφ hΦ hΦs).toRingHom
+  haveI : IsScalarTower R UK (boundedSubmodule B φ) :=
+    .of_algebraMap_smul fun r w ↦ by
+      -- By `Module.compHom`, an element of `U` acts through `envelopingHom`.
+      change envelopingHom hφ hΦ hΦs (algebraMap R UK r) w = r • w
+      rw [AlgHom.commutes, Module.algebraMap_end_apply]
+  (boundedSubmodule B φ).subtype ∘ₗ (vacuumLift ⟨B.vacuum, vacuum_mem_boundedSubmodule⟩
+    fun _ hu ↦ envelopingHom_envelopingι_apply_vacuum hφ hΦ hΦs hu).restrictScalars R
 
 private theorem vacuumOrbit_smul_vacuum (u : UK) :
     vacuumOrbit hφ hΦ hΦs (u • vacuum Φ hΦ hΦs a) =
       (envelopingHom hφ hΦ hΦs u ⟨B.vacuum, vacuum_mem_boundedSubmodule⟩ : W) := by
-  rw [← mk_eq_smul_vacuum, vacuumOrbit, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, Submodule.Quotient.restrictScalarsEquiv_symm_mk,
-    Submodule.liftQ_apply, LinearMap.comp_apply, LinearMap.applyₗ_apply_apply,
-    AlgHom.toLinearMap_apply, Submodule.subtype_apply]
+  let : Module UK (boundedSubmodule B φ) := Module.compHom _ (envelopingHom hφ hΦ hΦs).toRingHom
+  simp only [vacuumOrbit, LinearMap.coe_comp, Function.comp_apply, LinearMap.coe_restrictScalars,
+    vacuumLift_smul_vacuum, Submodule.subtype_apply]
+  -- The scalar action of `U` on the bounded subspace is `envelopingHom`.
+  rfl
 
 private theorem vacuumOrbit_vacuum : vacuumOrbit hφ hΦ hΦs (vacuum Φ hΦ hΦs a) = B.vacuum := by
   simpa using vacuumOrbit_smul_vacuum hφ hΦ hΦs 1
@@ -468,6 +476,7 @@ private theorem vacuumOrbit_ncoeff_currentField_apply (x : L) (n : ℤ)
 
 variable {hΦ hΦs} [HasUniqueDiv (VacuumModule Φ hΦ hΦs a)]
 
+variable (hΦ hΦs) in
 /-- **The morphism out of the affine vertex algebra attached to `φ`.** If `φ : L → W` is an affine
 current map, there is a morphism of formal vertex algebras from the affine vertex algebra to `B`
 sending each generating state `x₋₁|0⟩` to `φ x`
@@ -475,33 +484,36 @@ sending each generating state `x₋₁|0⟩` to `φ x`
 `TauCeti.CurrentAlgebra.vacuumVertexHom_ext`. -/
 def vacuumVertexLift : (vacuumFormalVertexAxioms Φ hΦ hΦs a).Hom B :=
   FormalVertexAxioms.Hom.ofAdjoinEqTop (vacuumOrbit hφ hΦ hΦs)
-    (adjoin_range_vacuumCurrentState_eq_top Φ hΦ hΦs a)
+    (adjoin_current_vacuum_eq_top Φ hΦ hΦs a)
     (by rw [vacuumFormalVertexAxioms_vacuum, vacuumOrbit_vacuum])
     (by
       rintro _ ⟨x, rfl⟩ n v
-      rw [vacuumFormalVertexAxioms_field_vacuumCurrentState, vacuumCurrentState_apply,
+      rw [vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum,
         vacuumOrbit_ncoeff_currentField_apply, vacuumOrbit_ncoeff_currentField_apply,
         vacuumOrbit_vacuum, B.ncoeff_neg_one_field_apply_vacuum])
 
 /-- The lift sends the generating state `x₋₁|0⟩` to `φ x`. -/
 @[simp]
 theorem vacuumVertexLift_vacuumCurrentState (x : L) :
-    vacuumVertexLift hφ (vacuumCurrentState Φ hΦ hΦs a x) = φ x := by
+    vacuumVertexLift hφ hΦ hΦs (vacuumCurrentState Φ hΦ hΦs a x) = φ x := by
   rw [vacuumVertexLift, FormalVertexAxioms.Hom.coe_ofAdjoinEqTop, vacuumCurrentState_apply,
     vacuumOrbit_ncoeff_currentField_apply, vacuumOrbit_vacuum, B.ncoeff_neg_one_field_apply_vacuum]
 
-/-- The lift intertwines the current modes: `f (xₙ v) = (φ x)₍ₙ₎ (f v)`. -/
-theorem vacuumVertexLift_ncoeff_currentField_apply (x : L) (n : ℤ)
-    (v : VacuumModule Φ hΦ hΦs a) :
-    vacuumVertexLift hφ (((J x)[[n]]) v) = ((B.field (φ x))[[n]]) (vacuumVertexLift hφ v) := by
-  rw [← vacuumFormalVertexAxioms_field_vacuumCurrentState,
-    FormalVertexAxioms.Hom.map_ncoeff_field_apply, vacuumVertexLift_vacuumCurrentState]
+/-- The lift intertwines the current modes: `f (xₙ v) = (φ x)₍ₙ₎ (f v)`, where the mode
+`xₙ = J^x[[n]]` acts by its current `x ⊗ tⁿ` (the simp normal form of `J^x[[n]] v`). -/
+@[simp]
+theorem vacuumVertexLift_envelopingι_single_smul (x : L) (n : ℤ) (v : VacuumModule Φ hΦ hΦs a) :
+    vacuumVertexLift hφ hΦ hΦs (envelopingι cC a (HahnSeries.single n 1 ⊗ₜ x) • v) =
+      ((B.field (φ x))[[n]]) (vacuumVertexLift hφ hΦ hΦs v) := by
+  have h := vacuumOrbit_ncoeff_currentField_apply hφ hΦ hΦs x n v
+  rw [ncoeff_currentField, envelopingAction_apply] at h
+  rw [vacuumVertexLift, FormalVertexAxioms.Hom.coe_ofAdjoinEqTop, h]
 
 /-- **Naturality of the lift.** Composing the lift of `φ` with a morphism `g : B → C` gives the lift
 of `g ∘ φ`. -/
 theorem comp_vacuumVertexLift {X : Type*} [AddCommGroup X] [Module R X] [HasUniqueDiv X]
     {C : FormalVertexAxioms R X} (g : B.Hom C) :
-    g.comp (vacuumVertexLift hφ) = vacuumVertexLift (hΦ := hΦ) (hΦs := hΦs) (hφ.comp g) :=
+    g.comp (vacuumVertexLift hφ hΦ hΦs) = vacuumVertexLift (hφ.comp g) hΦ hΦs :=
   vacuumVertexHom_ext fun x ↦ by simp
 
 end Lift
@@ -521,7 +533,7 @@ def vacuumVertexHomEquiv (B : FormalVertexAxioms R W) :
       {φ : L →ₗ[R] W // IsAffineCurrentMap Φ a B φ} where
   toFun f := ⟨(f : VacuumModule Φ hΦ hΦs a →ₗ[R] W) ∘ₗ vacuumCurrentState Φ hΦ hΦs a,
     (isAffineCurrentMap_vacuumCurrentState Φ hΦ hΦs a).comp f⟩
-  invFun φ := vacuumVertexLift φ.property
+  invFun φ := vacuumVertexLift φ.property hΦ hΦs
   left_inv f := vacuumVertexHom_ext fun x ↦ by simp
   right_inv φ := Subtype.ext <| LinearMap.ext fun x ↦ by simp
 
@@ -536,7 +548,7 @@ theorem vacuumVertexHomEquiv_apply_coe (f : (vacuumFormalVertexAxioms Φ hΦ hΦ
 /-- The inverse of the universal property is `vacuumVertexLift`. -/
 @[simp]
 theorem vacuumVertexHomEquiv_symm_apply (φ : {φ : L →ₗ[R] W // IsAffineCurrentMap Φ a B φ}) :
-    (vacuumVertexHomEquiv Φ hΦ hΦs a B).symm φ = vacuumVertexLift φ.property :=
+    (vacuumVertexHomEquiv Φ hΦ hΦs a B).symm φ = vacuumVertexLift φ.property hΦ hΦs :=
   (rfl)
 
 end Equiv
