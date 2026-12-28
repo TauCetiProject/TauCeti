@@ -48,8 +48,8 @@ theorem integral_toNat (hf : AEMeasurable f μ) :
   rw [← integral_map (f := fun x : Bool ↦ (x.toNat : ℝ)) hf
     (measurable_of_finite _).aestronglyMeasurable, h,
     integral_indicator_one (measurableSet_singleton true),
-    map_measureReal_apply_of_aemeasurable hf (measurableSet_singleton true)]
-  rfl
+    map_measureReal_apply_of_aemeasurable hf (measurableSet_singleton true),
+    Set.preimage_singleton]
 
 /-- The mean of the product of two indicators is the measure of the event that both are `true`. -/
 theorem integral_toNat_mul_toNat (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
@@ -65,8 +65,9 @@ theorem integral_abs_toNat_sub_measureReal [IsProbabilityMeasure μ] (hf : AEMea
     ∫ ω, |((f ω).toNat : ℝ) - μ.real {ω | f ω = true}| ∂μ =
       2 * (μ.real {ω | f ω = true} * (1 - μ.real {ω | f ω = true})) := by
   have := (Measure.isProbabilityMeasure_map_iff hf).2 ‹_›
-  have hp : μ.real {ω | f ω = true} = (μ.map f).real {true} :=
-    (map_measureReal_apply_of_aemeasurable hf (measurableSet_singleton true)).symm
+  have hp : μ.real {ω | f ω = true} = (μ.map f).real {true} := by
+    rw [map_measureReal_apply_of_aemeasurable hf (measurableSet_singleton true),
+      Set.preimage_singleton]
   have h1 : (μ.map f).real {true} ≤ 1 := measureReal_le_one
   rw [hp, ← integral_map (f := fun x : Bool ↦ |(x.toNat : ℝ) - (μ.map f).real {true}|) hf
     (measurable_of_finite _).aestronglyMeasurable, integral_fintype .of_finite, Fintype.sum_bool,

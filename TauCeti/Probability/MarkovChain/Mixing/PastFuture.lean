@@ -255,7 +255,7 @@ theorem _root_.MeasureTheory.Measure.integral_abs_condExp_markovChainLaw_le [Cou
   rw [integral_congr_ae ((condExp_congr_ae hZZ').mono fun ω h ↦ congrArg norm h),
     integral_congr_ae ((condExp_congr_ae (m := 𝓕) hZZ').mono fun ω h ↦ congrArg abs h),
     integral_congr_ae (hZZ'.mono fun ω h ↦ congrArg abs h)]
-  simpa only [MeasurableSpace.comap_id, Real.norm_eq_abs] using!
+  simpa only [MeasurableSpace.comap_id, Real.norm_eq_abs] using
     integral_abs_condExp_le_of_measurable ν κ n r (mT := 𝓕) (U := id)
       (measurable_id'' h𝓕) hZ'.measurable hZ'i
 
