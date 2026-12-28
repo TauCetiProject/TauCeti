@@ -43,9 +43,8 @@ in the Lyndon sequence of `Γ'`.
   `TauCeti.groupCohomology.amalgamδ_doubleCosetTerm`: the double-coset maps commute with the
   restrictions to the factors, with the difference of the restrictions to `Δ`, and with the
   connecting maps.
-* `TauCeti.groupCohomology.inv_mul_mul_mem_of_forall_factor`,
-  `TauCeti.groupCohomology.exists_inv_mul_mem_mackeySubgroup_factor`: if the double coset of `s`
-  preserves the diagram, the conditions on `Δ` and `P b` in the second of these theorems hold.
+* `TauCeti.groupCohomology.inv_mul_mul_mem_of_forall_factor`: if conjugation by `s⁻¹` is compatible
+  with the factors, then it is compatible with the amalgamated subgroups.
 
 ## References
 
@@ -78,14 +77,14 @@ variable (J J') in
 /-- Conjugation `y ↦ s⁻¹ys` from `J ∩ sJ's⁻¹`, read inside `J`, to `J'`. -/
 private abbrev conjHom : (mackeySubgroup s J' J).subgroupOf J →* J' :=
   conjResHom J' (J.subtype.comp ((mackeySubgroup s J' J).subgroupOf J).subtype) s
-    (inv_mul_mul_mem_of_mem_mackeySubgroup J' J s)
+    (inv_mul_mul_mem_of_mem_mackeySubgroup s J' J)
 
 variable (J J') in
 /-- The action `a ↦ s • a` on the coefficients, compatible with `conjHom`. -/
 private abbrev conjCoeff : res (conjHom s J J') (res J'.subtype A) ⟶
     res ((mackeySubgroup s J' J).subgroupOf J).subtype (res J.subtype A) :=
   conjResCoeff A J' (J.subtype.comp ((mackeySubgroup s J' J).subgroupOf J).subtype) s
-    (inv_mul_mul_mem_of_mem_mackeySubgroup J' J s)
+    (inv_mul_mul_mem_of_mem_mackeySubgroup s J' J)
 
 private theorem conjCoeff_hom_toLinearMap : (conjCoeff A s J J').hom.toLinearMap = A.ρ s :=
   conjResCoeff_hom_toLinearMap A J' _ s _
@@ -95,29 +94,12 @@ private theorem doubleCosetTerm_eq [(mackeySubgroup s J' J).IsFiniteRelIndex J] 
       corestriction ((mackeySubgroup s J' J).subgroupOf J) (res J.subtype A) n := by
   rw [doubleCosetTerm_def, conjRes_def]
 
-variable {s} in
-private theorem mem_mackeySubgroup_subgroupOf_iff (hI : I ≤ J) (hI' : I' ≤ J')
-    (hs : ∀ x ∈ I, s⁻¹ * x * s ∈ J' → s⁻¹ * x * s ∈ I') (x : I) :
-    x ∈ (mackeySubgroup s I' I).subgroupOf I ↔
-      Subgroup.inclusion hI x ∈ (mackeySubgroup s J' J).subgroupOf J := by
-  simp only [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff, Subgroup.coe_inclusion]
-  exact ⟨fun h ↦ ⟨hI h.1, hI' h.2⟩, fun h ↦ ⟨x.property, hs x x.property h.2⟩⟩
-
 private theorem conjHom_inclusion (hI : I ≤ J) (hI' : I' ≤ J')
     (x : (mackeySubgroup s I' I).subgroupOf I) (y : (mackeySubgroup s J' J).subgroupOf J)
     (h : (y : J) = Subgroup.inclusion hI x) :
     conjHom s J J' y = Subgroup.inclusion hI' (conjHom s I I' x) := by
   ext
   simp [h]
-
-variable {s} in
-private theorem surjective_quotient_mackeySubgroup (hI : I ≤ J)
-    (hs : ∀ g ∈ J, ∃ x ∈ I, x⁻¹ * g ∈ mackeySubgroup s J' J) :
-    Function.Surjective fun x : I ↦
-      (Subgroup.inclusion hI x : J ⧸ (mackeySubgroup s J' J).subgroupOf J) := fun q ↦ by
-  induction q using QuotientGroup.induction_on with | H g => ?_
-  obtain ⟨x, hx, h⟩ := hs g g.property
-  exact ⟨⟨x, hx⟩, QuotientGroup.eq.2 (Subgroup.mem_subgroupOf.2 h)⟩
 
 end Pair
 
@@ -128,11 +110,12 @@ variable {Γ Γ' Δ Δ' : Subgroup 𝒢} {P P' : Bool → Subgroup 𝒢} (hP : �
   (A : Rep.{u} k 𝒢) (n : ℕ) {s : 𝒢}
 
 include hΔ in
-/-- Let `Γ' = P' false ∗_Δ' P' true`. If conjugation by `s⁻¹` sends an element of `P b` that it sends
-into `Γ'` into `P' b`, for both factors, then it sends an element of `Δ ≤ P b` that it sends into
-`Γ'` into `Δ'`: in an amalgam, the amalgamated subgroup is the intersection of the factors. -/
+/-- Let `P' false ∗_Δ' P' true` be an amalgam of subgroups of `Γ'` that embeds in `Γ'`. If
+conjugation by `s⁻¹` sends an element of `P b` that it sends into `Γ'` into `P' b`, for both
+factors, then it sends an element of `Δ ≤ P b` that it sends into `Γ'` into `Δ'`: in an amalgam,
+the amalgamated subgroup is the intersection of the factors. -/
 theorem inv_mul_mul_mem_of_forall_factor
-    (h' : Function.Bijective (PushoutI.lift (φ := fun b ↦ Subgroup.inclusion (hΔ' b))
+    (h' : Function.Injective (PushoutI.lift (φ := fun b ↦ Subgroup.inclusion (hΔ' b))
       (fun b ↦ Subgroup.inclusion (hP' b))
       (Subgroup.inclusion ((hΔ' false).trans (hP' false))) fun _ ↦ rfl))
     (hsP : ∀ b, ∀ x ∈ P b, s⁻¹ * x * s ∈ Γ' → s⁻¹ * x * s ∈ P' b) :
@@ -141,21 +124,10 @@ theorem inv_mul_mul_mem_of_forall_factor
   obtain ⟨d, hd⟩ : (⟨s⁻¹ * x * s, hxs⟩ : Γ') ∈
       (Subgroup.inclusion ((hΔ' false).trans (hP' false))).range := by
     rw [← PushoutI.range_inf_range_of_injective_lift
-      (fun b ↦ Subgroup.inclusion_injective (hΔ' b)) h'.injective Bool.false_ne_true]
+      (fun b ↦ Subgroup.inclusion_injective (hΔ' b)) h' Bool.false_ne_true]
     exact ⟨⟨⟨_, hsP false x (hΔ false hx) hxs⟩, rfl⟩, ⟨⟨_, hsP true x (hΔ true hx) hxs⟩, rfl⟩⟩
   have hd' : (d : 𝒢) = s⁻¹ * x * s := congrArg Subtype.val hd
   exact hd' ▸ d.property
-
-include hP hΔ in
-/-- If `Γ s Γ' = Δ s Γ'` and conjugation by `s⁻¹` sends an element of `P b` that it sends into `Γ'`
-into `P' b`, then `P b s P' b = Δ s P' b`. -/
-theorem exists_inv_mul_mem_mackeySubgroup_factor (b : Bool)
-    (hsP : ∀ x ∈ P b, s⁻¹ * x * s ∈ Γ' → s⁻¹ * x * s ∈ P' b)
-    (hsΓ : ∀ g ∈ Γ, ∃ x ∈ Δ, x⁻¹ * g ∈ mackeySubgroup s Γ' Γ) :
-    ∀ g ∈ P b, ∃ x ∈ Δ, x⁻¹ * g ∈ mackeySubgroup s (P' b) (P b) := fun g hg ↦ by
-  obtain ⟨x, hx, h⟩ := hsΓ g (hP b hg)
-  have hxg := mul_mem (inv_mem (hΔ b hx)) hg
-  exact ⟨x, hx, mem_mackeySubgroup_iff.2 ⟨hxg, hsP _ hxg (mem_mackeySubgroup_iff.1 h).2⟩⟩
 
 /-- **Double-coset maps commute with the restrictions to the factors**, if conjugation by `s⁻¹`
 sends an element of `P b` that it sends into `Γ'` into `P' b`, and if `Γ s Γ' = P b s Γ'` for both
@@ -173,8 +145,8 @@ theorem amalgamRes_doubleCosetTerm [(mackeySubgroup s Γ' Γ).IsFiniteRelIndex �
           ((res Γ'.subtype A).amalgamRes n (fun b ↦ Subgroup.inclusion (hP' b)) z).2) := by
   rw [doubleCosetTerm_eq, doubleCosetTerm_eq, doubleCosetTerm_eq]
   exact Rep.amalgamRes_corestriction_map (res Γ.subtype A) n
-    (fun b ↦ mem_mackeySubgroup_subgroupOf_iff (hP b) (hP' b) (hsP b))
-    (fun b ↦ surjective_quotient_mackeySubgroup (hP b) (hsΓ b))
+    (fun b ↦ mem_subgroupOf_mackeySubgroup_iff_inclusion (hP b) (hP' b) (hsP b))
+    (fun b ↦ surjective_inclusion_mk_mackeySubgroup (hP b) (hsΓ b))
     (fun b ↦ conjHom_inclusion s (hP b) (hP' b)) (conjCoeff A s Γ Γ')
     (fun b ↦ conjCoeff A s (P b) (P' b))
     (fun b ↦ (conjCoeff_hom_toLinearMap A s).trans (conjCoeff_hom_toLinearMap A s).symm) z
@@ -185,7 +157,7 @@ conjugation by `s⁻¹` sends an element of `Δ` that it sends into `P' b` into 
 two amalgams `Γ` and `Γ'`, that is, under the hypotheses of
 `TauCeti.groupCohomology.amalgamδ_doubleCosetTerm`: the first by
 `TauCeti.groupCohomology.inv_mul_mul_mem_of_forall_factor`, the second by
-`TauCeti.groupCohomology.exists_inv_mul_mem_mackeySubgroup_factor`. -/
+`TauCeti.exists_inv_mul_mem_mackeySubgroup_of_le`. -/
 theorem amalgamDiff_doubleCosetTerm [∀ b, (mackeySubgroup s (P' b) (P b)).IsFiniteRelIndex (P b)]
     [(mackeySubgroup s Δ' Δ).IsFiniteRelIndex Δ]
     (hsΔ : ∀ b, ∀ x ∈ Δ, s⁻¹ * x * s ∈ P' b → s⁻¹ * x * s ∈ Δ')
@@ -204,8 +176,8 @@ theorem amalgamDiff_doubleCosetTerm [∀ b, (mackeySubgroup s (P' b) (P b)).IsFi
     (φ := fun b ↦ Subgroup.inclusion (hΔ b)) (j := fun b ↦ Subgroup.inclusion (hP b))
     (φ' := fun b ↦ Subgroup.inclusion (hΔ' b)) (j' := fun b ↦ Subgroup.inclusion (hP' b))
     (fK := fun b ↦ conjHom s (P b) (P' b)) (fH := conjHom s Δ Δ') (res Γ.subtype A) n rfl rfl
-    (fun b ↦ mem_mackeySubgroup_subgroupOf_iff (hΔ b) (hΔ' b) (hsΔ b))
-    (fun b ↦ surjective_quotient_mackeySubgroup (hΔ b) (hsP b))
+    (fun b ↦ mem_subgroupOf_mackeySubgroup_iff_inclusion (hΔ b) (hΔ' b) (hsΔ b))
+    (fun b ↦ surjective_inclusion_mk_mackeySubgroup (hΔ b) (hsP b))
     (fun b ↦ conjHom_inclusion s (hΔ b) (hΔ' b)) (fun b ↦ conjCoeff A s (P b) (P' b))
     (conjCoeff A s Δ Δ')
     (fun b ↦ (conjCoeff_hom_toLinearMap A s (J := P b) (J' := P' b)).trans
@@ -229,13 +201,13 @@ theorem amalgamδ_doubleCosetTerm [(mackeySubgroup s Γ' Γ).IsFiniteRelIndex Γ
         (fun b ↦ Subgroup.inclusion_injective (hΔ' b)) h' z) =
       (res Γ.subtype A).amalgamδ n (fun b ↦ Subgroup.inclusion_injective (hΔ b)) h
         (doubleCosetTerm Δ' Δ A s n z) := by
-  have hsΔ := inv_mul_mul_mem_of_forall_factor hP' hΔ hΔ' h' hsP
+  have hsΔ := inv_mul_mul_mem_of_forall_factor hP' hΔ hΔ' h'.injective hsP
   rw [doubleCosetTerm_eq, doubleCosetTerm_eq]
   exact Rep.amalgamδ_corestriction_map (res Γ.subtype A) n _ h _ h'
-    (fun b ↦ mem_mackeySubgroup_subgroupOf_iff (hP b) (hP' b) (hsP b))
-    (mem_mackeySubgroup_subgroupOf_iff ((hΔ false).trans (hP false))
+    (fun b ↦ mem_subgroupOf_mackeySubgroup_iff_inclusion (hP b) (hP' b) (hsP b))
+    (mem_subgroupOf_mackeySubgroup_iff_inclusion ((hΔ false).trans (hP false))
       ((hΔ' false).trans (hP' false)) hsΔ)
-    (surjective_quotient_mackeySubgroup ((hΔ false).trans (hP false)) hsΓ)
+    (surjective_inclusion_mk_mackeySubgroup ((hΔ false).trans (hP false)) hsΓ)
     (fun b ↦ conjHom_inclusion s (hP b) (hP' b))
     (conjHom_inclusion s ((hΔ false).trans (hP false)) ((hΔ' false).trans (hP' false)))
     (conjCoeff A s Γ Γ') (conjCoeff A s Δ Δ')

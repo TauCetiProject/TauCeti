@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.PushoutI.
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction.Naturality
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
+import TauCeti.GroupTheory.Coset.Transport
 import TauCeti.GroupTheory.PushoutI.Basic
 import TauCeti.GroupTheory.PushoutI.Map
 

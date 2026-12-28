@@ -186,13 +186,6 @@ theorem doubleCosetTerm_eq_of_mk_eq {s s' : G} [(mackeySubgroup s H K).IsFiniteR
 
 section Formula
 
-/-- An element `y` of the Mackey subgroup `K ∩ sHs⁻¹`, read inside `K`, is conjugated into `H`
-by `s⁻¹`: `s⁻¹ y s ∈ H`. -/
-theorem inv_mul_mul_mem_of_mem_mackeySubgroup (s : G)
-    (y : (mackeySubgroup s H K).subgroupOf K) :
-    s⁻¹ * (K.subtype.comp ((mackeySubgroup s H K).subgroupOf K).subtype) y * s ∈ H :=
-  (mem_mackeySubgroup_iff.mp (Subgroup.mem_subgroupOf.mp y.property)).2
-
 variable [H.FiniteIndex]
 
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
@@ -207,7 +200,7 @@ private noncomputable def mackeyTrace (s : G) :
       (res K.subtype ((coindFunctor k H.subtype).obj (res H.subtype M)))
       (res ((mackeySubgroup s H K).subgroupOf K).subtype (res K.subtype M))
       (coindConjResCoeff H M (K.subtype.comp ((mackeySubgroup s H K).subgroupOf K).subtype) s
-        (inv_mul_mul_mem_of_mem_mackeySubgroup H K s)) ≫
+        (inv_mul_mul_mem_of_mem_mackeySubgroup s H K)) ≫
     (coindResAdjunction.{u, u, u} k ((mackeySubgroup s H K).subgroupOf K)).counit.app
       (res K.subtype M)
 
@@ -278,7 +271,7 @@ private theorem coindIso_hom_comp_doubleCosetTerm (s : G) (n : ℕ) :
         map (MonoidHom.id K) (mackeyTrace H K M s) n := by
   classical
   rw [doubleCosetTerm_def, reassoc_of% (coindIso_hom_comp_conjRes H M _ s
-    (inv_mul_mul_mem_of_mem_mackeySubgroup H K s) n), mackeyTrace,
+    (inv_mul_mul_mem_of_mem_mackeySubgroup s H K) n), mackeyTrace,
     ← map_subtype_comp_corestriction, ← Category.assoc, ← map_comp]
   exact congrArg (· ≫ _) (map_congr rfl (by simp) n)
 
