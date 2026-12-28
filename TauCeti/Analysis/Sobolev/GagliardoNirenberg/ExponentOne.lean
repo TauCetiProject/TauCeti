@@ -6,23 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Basic.ENNReal.Holder
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
-import Mathlib.MeasureTheory.Integral.MeanInequalities
-import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
-import TauCeti.MeasureTheory.Measure.Haar.Line
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Line
 
 /-!
 # The one-step interpolation inequality with the second derivative in `L¹`
@@ -97,9 +92,8 @@ private theorem norm_le_integral_norm_add {u u' : ℝ → F} (hu : ∀ t, HasDer
   have hcont : Continuous fun t ↦ ‖u t‖ :=
     (continuous_iff_continuousAt.2 fun t ↦ (hu t).continuousAt).norm
   have hi (a b : ℝ) : IntervalIntegrable (fun t ↦ ‖u t‖) volume a b := hcont.intervalIntegrable a b
-  obtain ⟨x, hx, hxu⟩ := hcont.continuousOn.exists_mul_le_intervalIntegral
-    (show s < s + ℓ / 3 by linarith)
-  obtain ⟨y, hy, hyu⟩ := hcont.continuousOn.exists_mul_le_intervalIntegral
+  obtain ⟨x, hx, hxu⟩ := (hi _ _).exists_mul_le_intervalIntegral (show s < s + ℓ / 3 by linarith)
+  obtain ⟨y, hy, hyu⟩ := (hi _ _).exists_mul_le_intervalIntegral
     (show s + 2 * ℓ / 3 < s + ℓ by linarith)
   have hmid : 0 ≤ ∫ t in (s + ℓ / 3)..(s + 2 * ℓ / 3), ‖u t‖ :=
     intervalIntegral.integral_nonneg (by linarith) fun _ _ ↦ norm_nonneg _
@@ -239,7 +233,7 @@ on which either `ℓ = δ` and `∫ ‖u‖ ≤ ℓ² ∫ ‖u''‖`, or `∫ �
 two terms of the bound. -/
 private theorem exists_integral_norm_deriv_rpow_le (hu : ∀ t, HasDerivAt u (u' t) t)
     (hu' : ∀ t, HasDerivAt u' (u'' t) t) (hc : Continuous u'') (hui : Integrable fun t ↦ ‖u t‖)
-    (hg0 : ∀ t, 0 ≤ g t) (hN : 0 ≤ N) (hM : 0 ≤ M) (hq : 1 ≤ q) (hqθ : q * (1 + θ) = 2) {s δ : ℝ}
+    (hg0 : ∀ t, 0 ≤ g t) (hN : 0 ≤ N) (hq : 1 ≤ q) (hqθ : q * (1 + θ) = 2) {s δ : ℝ}
     (hle : ∀ ℓ > 0, ∫ t in s..s + ℓ, ‖u t‖ ≤ N * ℓ ^ (1 - θ) * (∫ t in s..s + ℓ, g t) ^ θ)
     (hMle : ∀ ℓ > 0, (∫ t in s..s + ℓ, ‖u'' t‖) ^ (q - 1) ≤ M) (hδ : 0 < δ)
     (hne : ¬ ∀ c ≥ s, u' c = 0) :
@@ -248,6 +242,7 @@ private theorem exists_integral_norm_deriv_rpow_le (hu : ∀ t, HasDerivAt u (u'
         δ * M * ∫ t in s..s + ℓ, ‖u'' t‖) := by
   have hnn {f : ℝ → ℝ} (hf : ∀ t, 0 ≤ f t) {ℓ : ℝ} (hℓ : 0 < ℓ) : 0 ≤ ∫ t in s..s + ℓ, f t :=
     intervalIntegral.integral_nonneg (by linarith) fun t _ ↦ hf t
+  have hM : 0 ≤ M := (Real.rpow_nonneg (hnn (fun t ↦ norm_nonneg (u'' t)) hδ) _).trans (hMle δ hδ)
   have hcu : Continuous u := continuous_iff_continuousAt.2 fun t ↦ (hu t).continuousAt
   set h : ℝ → ℝ := fun ℓ ↦ ℓ ^ 2 * (∫ t in s..s + ℓ, ‖u'' t‖) - ∫ t in s..s + ℓ, ‖u t‖
   rcases le_or_gt 0 (h δ) with h0 | h0
@@ -286,7 +281,7 @@ leave the support of `u'`. -/
 private theorem integral_Ioi_norm_deriv_rpow_le (hu : ∀ t, HasDerivAt u (u' t) t)
     (hu' : ∀ t, HasDerivAt u' (u'' t) t) (hc : Continuous u'') (hui : Integrable fun t ↦ ‖u t‖)
     (hu'q : Integrable fun t ↦ ‖u' t‖ ^ q) (hu''i : Integrable fun t ↦ ‖u'' t‖)
-    (hgi : Integrable g) (hg0 : ∀ t, 0 ≤ g t) (hN : 0 ≤ N) (hM : 0 ≤ M) (hq : 1 ≤ q) (hθ : 0 ≤ θ)
+    (hgi : Integrable g) (hg0 : ∀ t, 0 ≤ g t) (hN : 0 ≤ N) (hq : 1 ≤ q) (hθ : 0 ≤ θ)
     (hqθ : q * (1 + θ) = 2)
     (hle : ∀ s, ∀ ℓ > 0, ∫ t in s..s + ℓ, ‖u t‖ ≤ N * ℓ ^ (1 - θ) * (∫ t in s..s + ℓ, g t) ^ θ)
     (hMle : ∀ s, ∀ ℓ > 0, (∫ t in s..s + ℓ, ‖u'' t‖) ^ (q - 1) ≤ M) {δ : ℝ} (hδ : 0 < δ) (m : ℕ) :
@@ -295,6 +290,8 @@ private theorem integral_Ioi_norm_deriv_rpow_le (hu : ∀ t, HasDerivAt u (u' t)
         δ * M * ∫ t in Ioi s, ‖u'' t‖) := by
   have hnn {f : ℝ → ℝ} (hf : ∀ t, 0 ≤ f t) (s : ℝ) : 0 ≤ ∫ t in Ioi s, f t :=
     setIntegral_nonneg measurableSet_Ioi fun t _ ↦ hf t
+  have hM : 0 ≤ M := (Real.rpow_nonneg (intervalIntegral.integral_nonneg (by linarith)
+    fun t _ ↦ norm_nonneg (u'' t)) _).trans (hMle 0 δ hδ)
   have hzero (s : ℝ) (hs : ∀ c ≥ s, u' c = 0) : ∫ t in Ioi s, ‖u' t‖ ^ q ≤ 10 ^ q * (N ^ (q / 2) *
       ((∫ t in Ioi s, g t) ^ (θ * q / 2) * (∫ t in Ioi s, ‖u'' t‖) ^ (q / 2)) +
         δ * M * ∫ t in Ioi s, ‖u'' t‖) := by
@@ -309,7 +306,7 @@ private theorem integral_Ioi_norm_deriv_rpow_le (hu : ∀ t, HasDerivAt u (u' t)
     intro s hs
     by_cases hall : ∀ c ≥ s, u' c = 0
     · exact hzero s hall
-    obtain ⟨ℓ, hℓ, hstep⟩ := exists_integral_norm_deriv_rpow_le hu hu' hc hui hg0 hN hM hq hqθ
+    obtain ⟨ℓ, hℓ, hstep⟩ := exists_integral_norm_deriv_rpow_le hu hu' hc hui hg0 hN hq hqθ
       (hle s) (hMle s) hδ hall
     have htail := ih (s + ℓ) fun c hc ↦ hs c (by push_cast; linarith)
     have hsplit {f : ℝ → ℝ} (hf : Integrable f) :
@@ -348,7 +345,6 @@ private theorem integral_norm_deriv_rpow_le_of_forall_interval (hu : ∀ t, HasD
     by_contra hne
     exact hcR.not_ge (by simpa using hR (subset_tsupport _ hne))
   set B := ∫ t, ‖u'' t‖
-  have hB : 0 ≤ B := integral_nonneg fun _ ↦ norm_nonneg _
   have hle_all {f : ℝ → ℝ} (hf : Integrable f) (hf0 : ∀ t, 0 ≤ f t) (s : ℝ) :
       ∫ t in Ioi s, f t ≤ ∫ t, f t := setIntegral_le_integral hf (ae_of_all _ hf0)
   have hMle (s ℓ : ℝ) (hℓ : ℓ > 0) : (∫ t in s..s + ℓ, ‖u'' t‖) ^ (q - 1) ≤ B ^ (q - 1) := by
@@ -368,8 +364,8 @@ private theorem integral_norm_deriv_rpow_le_of_forall_interval (hu : ∀ t, HasD
     obtain ⟨m, hm⟩ := exists_nat_ge ((2 * (|R| + 1)) / δ)
     rw [div_le_iff₀ hδ] at hm
     rw [← hs]
-    refine (integral_Ioi_norm_deriv_rpow_le hu hu' hc hui hu'q hu''i hgi hg0 hN
-      (Real.rpow_nonneg hB _) hq hθ hqθ hle hMle hδ m s fun c hc ↦ hout c ?_).trans ?_
+    refine (integral_Ioi_norm_deriv_rpow_le hu hu' hc hui hu'q hu''i hgi hg0 hN hq hθ hqθ hle hMle
+      hδ m s fun c hc ↦ hout c ?_).trans ?_
     · have : -(|R| + 1) + m * δ ≤ c := hc
       exact lt_of_lt_of_le (by linarith [le_abs_self R]) (le_abs_self c)
     · have hG' : 0 ≤ ∫ t, g t := integral_nonneg hg0
