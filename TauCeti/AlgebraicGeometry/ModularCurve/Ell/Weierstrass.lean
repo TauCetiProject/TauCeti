@@ -60,14 +60,8 @@ variable (C : VariableChange R)
 /-- The pointed isomorphism from the transformed equation to the original in `Ell/Spec R`, given on
 total spaces by `toEllipticCurveGeomVariableChangeIso`. -/
 noncomputable def toEllObjVariableChangeIso : (C • W).toEllObj ≅ W.toEllObj :=
-  let f : (C • W).toEllObj ⟶ W.toEllObj := {
-    base := 𝟙 _
-    base_structureMap := Category.id_comp _
-    total := (toEllipticCurveGeomVariableChangeIso rfl).hom
-    isPullback := IsPullback.of_horiz_isIso ⟨by simp⟩
-    zero_total := by simp }
-  have : IsIso f := (EllObj.isIso_iff_isIso_base _ f).mpr (by simp only [f]; infer_instance)
-  asIso f
+  asIso (EllObj.homOfPointedIso (𝟙 _) (toEllipticCurveGeomVariableChangeIso rfl)
+    (by simp) (by simp))
 
 /-- On projective models the isomorphism is the usual coordinate substitution. -/
 @[reassoc (attr := simp)]
