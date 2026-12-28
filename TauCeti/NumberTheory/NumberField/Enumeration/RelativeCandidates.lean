@@ -66,9 +66,9 @@ theorem relCandidates_finite (r : ℕ) (B : ℝ) : (relCandidates F r B).Finite 
   let bound (k : ℕ) := (r.choose k : ℝ) * (B / r) ^ ((k : ℝ) / 2)
   let box (i : Fin r) := {a : 𝓞 F | ∀ τ : F →+* ℂ, ‖τ a‖ ≤ bound (r - i.val)}
   have hbox (i : Fin r) : (box i).Finite := by
-    refine Set.Finite.of_finite_image (f := ((↑) : 𝓞 F → F)) ?_ Subtype.val_injective.injOn
-    exact (Embeddings.finite_of_norm_le F ℂ (bound (r - i.val))).subset
-      (Set.image_subset_iff.mpr fun a ha ↦ ⟨a.isIntegral_coe, ha⟩)
+    refine Set.Finite.of_injOn (f := ((↑) : 𝓞 F → F)) ?_
+      Subtype.val_injective.injOn (Embeddings.finite_of_norm_le F ℂ (bound (r - i.val)))
+    exact fun a ha ↦ ⟨a.isIntegral_coe, ha⟩
   apply (TauCeti.Polynomial.finite_setOf_monic_natDegree_eq_coeff_mem_pi r hbox).subset
   rintro P ⟨hm, hd, hB⟩
   refine ⟨hm, hd, fun i τ ↦ ?_⟩

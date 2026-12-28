@@ -425,7 +425,7 @@ theorem sum_norm_sq_embeddings_eq_finrank_mul_relT2 (θ : 𝓞 K) (F : Type*)
   rw [Fintype.sum_equiv (RingHom.equivRatAlgHom K ℂ) (fun σ ↦ ‖σ (θ : K)‖ ^ 2)
     (fun σ ↦ ‖σ (θ : K)‖ ^ 2) (fun _ ↦ by simp [RingHom.equivRatAlgHom_apply])]
   rw [Fintype.sum_equiv (algHomEquivSigma (B := F)) (fun σ : K →ₐ[ℚ] ℂ ↦ ‖σ (θ : K)‖ ^ 2)
-    (fun p ↦ ‖p.2 (θ : K)‖ ^ 2) (fun _ ↦ rfl), ← Finset.univ_sigma_univ, Finset.sum_sigma]
+    (fun p ↦ ‖p.2 (θ : K)‖ ^ 2) (fun _ ↦ rfl), Fintype.sum_sigma]
   rw [relT2_def, Finset.mul_sum]
   refine Fintype.sum_equiv (RingHom.equivRatAlgHom F ℂ).symm _ _ fun τ ↦ ?_
   -- In this fibre the algebra map F → ℂ is precisely τ.
