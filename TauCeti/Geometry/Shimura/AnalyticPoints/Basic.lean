@@ -189,15 +189,13 @@ theorem continuous_iff_forall_continuous_mk [TopologicalSpace Z]
 /-- **Change of level.** For `K' ≤ K`, the map `Sh_{K'}(G, X) → Sh_K(G, X)`,
 `[x, a]_{K'} ↦ [x, a]_K`. -/
 def levelMap (h : K' ≤ K) : AnalyticPoints D K' → AnalyticPoints D K :=
-  BalancedProduct.mapRight (Subgroup.quotientMapOfLE h) fun q a ↦
-    QuotientGroup.induction_on a fun a ↦ by
-      simp only [AdelicPoints.rational_smul_mk, Subgroup.quotientMapOfLE_apply_mk]
+  BalancedProduct.mapRight (Subgroup.quotientMapOfLE h)
+    (AdelicPoints.quotientMapOfLE_rational_smul h)
 
 /-- The change-of-level map is the map of balanced products induced by `G(𝔸_f)/K' → G(𝔸_f)/K`. -/
 theorem levelMap_def (h : K' ≤ K) (s : AnalyticPoints D K') :
-    levelMap h s = BalancedProduct.mapRight (Subgroup.quotientMapOfLE h) (fun q a ↦ by
-      induction a using QuotientGroup.induction_on
-      simp only [AdelicPoints.rational_smul_mk, Subgroup.quotientMapOfLE_apply_mk]) s :=
+    levelMap h s = BalancedProduct.mapRight (Subgroup.quotientMapOfLE h)
+      (AdelicPoints.quotientMapOfLE_rational_smul h) s :=
   (rfl)
 
 /-- The change-of-level map sends `[x, a]_{K'}` to `[x, a]_K`. -/

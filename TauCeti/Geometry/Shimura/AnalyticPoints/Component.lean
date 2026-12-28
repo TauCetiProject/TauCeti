@@ -84,6 +84,8 @@ public section
 
 open MulAction Set Topology
 
+open ConnectedComponents (orbitRelQuotientHomeomorphOfEq orbitRelQuotientHomeomorphOfEq_mk)
+
 open scoped TauCeti.PointTopology
 
 namespace TauCeti.Shimura.AnalyticPoints
@@ -123,28 +125,11 @@ theorem componentClass_mk (x : D.Point) (a : D.FiniteAdelicPoints) :
 @[simp]
 theorem componentClass_levelMap (h : K' ≤ K) (s : AnalyticPoints D K') :
     BalancedProduct.componentClass (levelMap h s) =
-      BalancedProduct.mapRight (Subgroup.quotientMapOfLE h) (fun q a ↦ by
-        induction a using QuotientGroup.induction_on
-        simp only [AdelicPoints.rational_smul_mk, Subgroup.quotientMapOfLE_apply_mk])
-        (BalancedProduct.componentClass s) := by
+      BalancedProduct.mapRight (Subgroup.quotientMapOfLE h)
+        (AdelicPoints.quotientMapOfLE_rational_smul h) (BalancedProduct.componentClass s) := by
   rw [levelMap_def, BalancedProduct.componentClass_mapRight]
 
 /-! ### The quotients of the components by level subgroups -/
-
-/-- The quotients of the component `c` attached to two equal groups of rational points. -/
-private def componentQuotientCongr {Γ Γ' : Subgroup D.RationalPoints} (h : Γ = Γ')
-    (c : ConnectedComponents D.Point) :
-    orbitRel.Quotient (stabilizer Γ c) (c.toSubMulAction Γ) ≃ₜ
-      orbitRel.Quotient (stabilizer Γ' c) (c.toSubMulAction Γ') :=
-  h ▸ .refl _
-
-private theorem componentQuotientCongr_mk {Γ Γ' : Subgroup D.RationalPoints} (h : Γ = Γ')
-    (c : ConnectedComponents D.Point) (x : c.toSubMulAction Γ) :
-    componentQuotientCongr h c (Quotient.mk _ x) =
-      Quotient.mk _ ⟨x, ConnectedComponents.mem_toSubMulAction.2
-        (ConnectedComponents.mem_toSubMulAction.1 x.property)⟩ := by
-  subst h
-  rfl
 
 variable (K) in
 /-- For a connected component `c` of `X` and `a ∈ G(𝔸_f)`, the map `Γ\c → Sh_K(G, X)`,
@@ -163,25 +148,25 @@ theorem componentMap_mk (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoi
 
 /-- The map `Γ\c → Sh_K(G, X)` is the map of the balanced product `Sh_K(G, X)` for the label
 `a K`, whose stabilizer is `Γ_a`. -/
-private theorem componentMap_eq (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints) :
+theorem componentMap_eq (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints) :
     componentMap K c a = BalancedProduct.componentMap c (a : D.FiniteAdelicPoints ⧸ K) ∘
-      componentQuotientCongr (AdelicPoints.stabilizer_mk a K).symm c := by
+      orbitRelQuotientHomeomorphOfEq (AdelicPoints.stabilizer_mk a K).symm c := by
   ext y
   obtain ⟨x, rfl⟩ := Quotient.mk_surjective y
-  rw [componentMap_mk, Function.comp_apply, componentQuotientCongr_mk,
+  rw [componentMap_mk, Function.comp_apply, orbitRelQuotientHomeomorphOfEq_mk,
     BalancedProduct.componentMap_mk, mk_def]
 
 /-- The map `Γ\c → Sh_K(G, X)` is injective. -/
 theorem componentMap_injective (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints) :
     Function.Injective (componentMap K c a) :=
   componentMap_eq (K := K) c a ▸ (BalancedProduct.componentMap_injective c _).comp
-    (componentQuotientCongr _ c).injective
+    (orbitRelQuotientHomeomorphOfEq _ c).injective
 
 /-- The image of `Γ\c` in `Sh_K(G, X)` is the fibre over the class `[c, a]`. -/
 theorem range_componentMap (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints) :
     range (componentMap K c a) =
       BalancedProduct.componentClass ⁻¹' {.mk _ c (a : D.FiniteAdelicPoints ⧸ K)} := by
-  rw [componentMap_eq, (componentQuotientCongr _ c).surjective.range_comp,
+  rw [componentMap_eq, (orbitRelQuotientHomeomorphOfEq _ c).surjective.range_comp,
     BalancedProduct.range_componentMap]
 
 /-- For open `K`, the quotient `Γ\c` is an open subspace of `Sh_K(G, X)`. -/
@@ -190,7 +175,7 @@ theorem isOpenEmbedding_componentMap (hK : IsOpen (K : Set D.FiniteAdelicPoints)
     IsOpenEmbedding (componentMap K c a) :=
   have := QuotientGroup.discreteTopology hK
   componentMap_eq (K := K) c a ▸ (BalancedProduct.isOpenEmbedding_componentMap c _).comp
-    (componentQuotientCongr _ c).isOpenEmbedding
+    (orbitRelQuotientHomeomorphOfEq _ c).isOpenEmbedding
 
 /-! ### Change of representatives -/
 
@@ -212,9 +197,9 @@ def componentHomeomorph (q : D.RationalPoints) (hk : k ∈ K) (hd : d = q • c)
         (c.toSubMulAction (AdelicPoints.levelArithmetic a K)) ≃ₜ
       orbitRel.Quotient (stabilizer (AdelicPoints.levelArithmetic b K) d)
         (d.toSubMulAction (AdelicPoints.levelArithmetic b K)) :=
-  (componentQuotientCongr (AdelicPoints.stabilizer_mk a K).symm c).trans <|
+  (orbitRelQuotientHomeomorphOfEq (AdelicPoints.stabilizer_mk a K).symm c).trans <|
     (BalancedProduct.componentHomeomorph q hd (coe_eq_smul_coe hk hb)).trans <|
-      componentQuotientCongr (AdelicPoints.stabilizer_mk b K) d
+      orbitRelQuotientHomeomorphOfEq (AdelicPoints.stabilizer_mk b K) d
 
 /-- The change of representatives sends the orbit of `x` to that of `q x`. -/
 @[simp]
@@ -224,7 +209,8 @@ theorem componentHomeomorph_mk (hk : k ∈ K) (hd : d = q • c) (hb : b = q •
       Quotient.mk _
         ⟨q • (x : D.Point), ConnectedComponents.smul_mem_toSubMulAction hd x.property⟩ := by
   rw [componentHomeomorph, Homeomorph.trans_apply, Homeomorph.trans_apply,
-    componentQuotientCongr_mk, BalancedProduct.componentHomeomorph_mk, componentQuotientCongr_mk]
+    orbitRelQuotientHomeomorphOfEq_mk, BalancedProduct.componentHomeomorph_mk,
+    orbitRelQuotientHomeomorphOfEq_mk]
 
 /-- The change of representatives is compatible with the maps to `Sh_K(G, X)`. -/
 @[simp]
@@ -294,21 +280,12 @@ theorem connectedComponentsEquiv_symm_mk (hK : IsOpen (K : Set D.FiniteAdelicPoi
         (.mk _ (x : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints ⧸ K)) = mk K x a := by
   rw [Equiv.symm_apply_eq, connectedComponentsEquiv_coe, componentClass_mk]
 
-/-- If `G(ℚ)\G(𝔸_f)/K` is finite, `Sh_K(G, X)` has finitely many connected components: it is the
-union of the images of finitely many maps `x ↦ [x, a]_K`, and `X` has finitely many components. -/
+/-- If `G(ℚ)\G(𝔸_f)/K` is finite, `Sh_K(G, X)` has finitely many connected components, because `X`
+has finitely many. -/
 theorem finite_connectedComponents [Finite (DoubleCosets D K)] :
     Finite (ConnectedComponents (AnalyticPoints D K)) := by
-  have hrep (d : DoubleCosets D K) : ∃ a, DoubleCoset.mk _ K a = d := ⟨_, DoubleCoset.out_eq' d⟩
-  choose rep hrep using hrep
-  have hcont (d : DoubleCosets D K) : Continuous fun x : D.Point ↦ mk K x (rep d) :=
-    continuous_mk continuous_id continuous_const
-  refine .of_surjective (fun p : ConnectedComponents D.Point × DoubleCosets D K ↦
-    (hcont p.2).connectedComponentsMap p.1) fun s ↦ ?_
-  obtain ⟨s, rfl⟩ := ConnectedComponents.surjective_coe s
-  obtain ⟨y, hy⟩ := (range_fiberMap (rep (doubleCoset s))).ge (hrep _).symm
-  obtain ⟨x, rfl⟩ := Quotient.mk_surjective y
-  refine ⟨(x, doubleCoset s), ((hcont _).connectedComponentsMap_mk x).trans ?_⟩
-  rw [← fiberMap_mk, hy]
+  have := Finite.of_equiv _ (AdelicPoints.doubleCosetEquivOrbitRelQuotient K)
+  exact BalancedProduct.finite_connectedComponents
 
 /-! ### The decomposition -/
 
@@ -328,7 +305,7 @@ def sigmaComponentHomeomorph (hK : IsOpen (K : Set D.FiniteAdelicPoints))
       ((c i).toSubMulAction (AdelicPoints.levelArithmetic (a i) K))) ≃ₜ AnalyticPoints D K :=
   have := QuotientGroup.discreteTopology hK
   (Homeomorph.sigmaCongrRight fun i ↦
-    componentQuotientCongr (AdelicPoints.stabilizer_mk (a i) K).symm (c i)).trans <|
+    orbitRelQuotientHomeomorphOfEq (AdelicPoints.stabilizer_mk (a i) K).symm (c i)).trans <|
       BalancedProduct.sigmaComponentHomeomorph c (fun i ↦ (a i : D.FiniteAdelicPoints ⧸ K)) h
 
 /-- On the piece of `i` the decomposition is the map `Γ_i\(c i) → Sh_K(G, X)`. -/

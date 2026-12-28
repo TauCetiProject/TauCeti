@@ -16,7 +16,7 @@ import TauCeti.GroupTheory.GroupAction.Orbit.Invariant
 import TauCeti.Topology.Algebra.GroupAction.Transitive
 import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Compactness.Compact
-import TauCeti.Topology.Maps.OpenQuotient
+import TauCeti.Topology.Homeomorph.Cast
 
 /-!
 # Connected components of orbit spaces
@@ -76,6 +76,8 @@ with open components, the components of `X` are the orbits of the identity compo
   space of component orbits is totally disconnected, for instance if the components of `X` are open,
   the components of the orbit space are the orbits of components, for every group.
 * `ConnectedComponents.toSubMulAction`: a component `c` with the action of its stabilizer `G_c`.
+* `ConnectedComponents.orbitRelQuotientHomeomorphOfEq`: the quotients of a component by its
+  stabilizers in two equal subgroups are homeomorphic.
 * `ConnectedComponents.orbitRelQuotientMap_toSubMulAction_injective`: the map `c / G_c → X / G` is
   injective. By `ConnectedComponents.isOpenEmbedding_orbitRelQuotientMap_toSubMulAction` it is an
   open embedding if the components of `X` are open.
@@ -619,6 +621,30 @@ instance connectedSpace_toSubMulAction (c : ConnectedComponents X) :
   obtain ⟨x, rfl⟩ := surjective_coe c
   exact isConnected_iff_connectedSpace.1 (coe_toSubMulAction_mk (G := G) x ▸
     isConnected_connectedComponent)
+
+/-- The quotients of the component `c` by its stabilizers in two equal subgroups of `G` are
+homeomorphic. -/
+noncomputable def orbitRelQuotientHomeomorphOfEq {H H' : Subgroup G} (h : H = H')
+    (c : ConnectedComponents X) :
+    orbitRel.Quotient (stabilizer H c) (c.toSubMulAction H) ≃ₜ
+      orbitRel.Quotient (stabilizer H' c) (c.toSubMulAction H') :=
+  .cast (fun Γ : Subgroup G ↦ orbitRel.Quotient (stabilizer Γ c) (c.toSubMulAction Γ)) h
+
+/-- The homeomorphism for two equal subgroups sends the orbit of `x` to the orbit of `x`. -/
+@[simp]
+theorem orbitRelQuotientHomeomorphOfEq_mk {H H' : Subgroup G} (h : H = H')
+    (c : ConnectedComponents X) (x : c.toSubMulAction H) :
+    orbitRelQuotientHomeomorphOfEq h c (Quotient.mk _ x) =
+      Quotient.mk _ ⟨x, mem_toSubMulAction.2 (mem_toSubMulAction.1 x.property)⟩ := by
+  subst h
+  exact DFunLike.congr_fun (Homeomorph.cast_refl _) _
+
+/-- The inverse of the homeomorphism for `H = H'` is that for `H' = H`. -/
+@[simp]
+theorem orbitRelQuotientHomeomorphOfEq_symm {H H' : Subgroup G} (h : H = H')
+    (c : ConnectedComponents X) :
+    (orbitRelQuotientHomeomorphOfEq h c).symm = orbitRelQuotientHomeomorphOfEq h.symm c :=
+  Homeomorph.cast_symm _ h
 
 /-- An element `g` of `G` carries the points of the component `c` to points of the component `g c`,
 whatever subgroups act on the two. -/

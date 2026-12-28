@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Algebra.ConstMulAction
 public import TauCeti.Topology.Algebra.GroupAction.ConnectedComponents
 public import TauCeti.Topology.Covering.BalancedProduct.OrbitDecomposition
+import TauCeti.Topology.Homeomorph.Quotient
 import TauCeti.Topology.Homeomorph.Sigma
 import TauCeti.Topology.Maps.OpenQuotient
 
@@ -43,6 +44,8 @@ This refines the decomposition of `E ×_G A` into the pieces `G_a\E`
 * `TauCeti.BalancedProduct.isOpenEmbedding_componentMap` and
   `TauCeti.BalancedProduct.range_componentMap_coe`: `Γ\c` is an open subspace of `E ×_G A`, and it
   is a connected component.
+* `TauCeti.BalancedProduct.finite_connectedComponents`: if `E` has finitely many components and `A`
+  has finitely many orbits, `E ×_G A` has finitely many components.
 * `TauCeti.BalancedProduct.componentClass_eq_componentClass_iff`: two points lie in the same
   component exactly when they have the same class in `π₀(E) ×_G A`.
 -/
@@ -136,39 +139,20 @@ section ChangeOfRepresentatives
 
 variable {c d : ConnectedComponents E} {a b : A} {g : G}
 
-/-- The map `Γ\c → Γ'\(g c)`, `[e] ↦ [g e]`, between the quotients for `(c, a)` and `(g c, g a)`. -/
-private def componentTranslate (hd : d = g • c) (hb : b = g • a) :
-    orbitRel.Quotient (stabilizer (stabilizer G a) c) (c.toSubMulAction (stabilizer G a)) →
-      orbitRel.Quotient (stabilizer (stabilizer G b) d) (d.toSubMulAction (stabilizer G b)) :=
-  Quotient.lift (fun x ↦ Quotient.mk _
-      ⟨g • (x : E), ConnectedComponents.smul_mem_toSubMulAction hd x.property⟩) fun x y h ↦
-    componentMap_injective d b <| by
-      rw [componentMap_mk, componentMap_mk, hb, mk_smul_left, mk_smul_left, inv_smul_smul,
-        ← componentMap_mk, ← componentMap_mk, Quotient.sound h]
-
-private theorem componentTranslate_mk (hd : d = g • c) (hb : b = g • a)
-    (x : c.toSubMulAction (stabilizer G a)) :
-    componentTranslate hd hb (Quotient.mk _ x) = Quotient.mk _
-      ⟨g • (x : E), ConnectedComponents.smul_mem_toSubMulAction hd x.property⟩ :=
-  rfl
-
-private theorem continuous_componentTranslate (hd : d = g • c) (hb : b = g • a) :
-    Continuous (componentTranslate hd hb) :=
-  (continuous_quotient_mk'.comp
-    ((continuous_subtypeVal.const_smul g).subtype_mk _)).quotient_lift _
-
 /-- **Change of representatives.** If `(d, b) = (g c, g a)`, translation by `g` is a homeomorphism
 `Γ\c ≃ Γ'\d`, `[e] ↦ [g e]`, where `Γ` and `Γ'` are the stabilizers of `c` and `d` in the
 stabilizers of `a` and `b`. -/
 def componentHomeomorph (g : G) (hd : d = g • c) (hb : b = g • a) :
     orbitRel.Quotient (stabilizer (stabilizer G a) c) (c.toSubMulAction (stabilizer G a)) ≃ₜ
-      orbitRel.Quotient (stabilizer (stabilizer G b) d) (d.toSubMulAction (stabilizer G b)) where
-  toFun := componentTranslate hd hb
-  invFun := componentTranslate (eq_inv_smul_iff.2 hd.symm) (eq_inv_smul_iff.2 hb.symm)
-  left_inv := Quotient.ind fun x ↦ by simp only [componentTranslate_mk, inv_smul_smul]
-  right_inv := Quotient.ind fun x ↦ by simp only [componentTranslate_mk, smul_inv_smul]
-  continuous_toFun := continuous_componentTranslate hd hb
-  continuous_invFun := continuous_componentTranslate _ _
+      orbitRel.Quotient (stabilizer (stabilizer G b) d) (d.toSubMulAction (stabilizer G b)) :=
+  Homeomorph.Quotient.congr
+    ((Homeomorph.smul g).subtype fun e ↦ ⟨ConnectedComponents.smul_mem_toSubMulAction hd, fun h ↦ by
+      simpa using ConnectedComponents.smul_mem_toSubMulAction (H' := stabilizer G a)
+        (eq_inv_smul_iff.2 hd.symm) h⟩) fun x y ↦ by
+    -- Two points lie in one orbit exactly when they have the same image in `E ×_G A`.
+    rw [← Quotient.eq, ← Quotient.eq, ← (componentMap_injective c a).eq_iff,
+      ← (componentMap_injective d b).eq_iff]
+    simp [hb]
 
 /-- The change of representatives sends the orbit of `e` to that of `g e`. -/
 @[simp]
@@ -176,7 +160,7 @@ theorem componentHomeomorph_mk (hd : d = g • c) (hb : b = g • a)
     (x : c.toSubMulAction (stabilizer G a)) :
     componentHomeomorph g hd hb (Quotient.mk _ x) =
       Quotient.mk _ ⟨g • (x : E), ConnectedComponents.smul_mem_toSubMulAction hd x.property⟩ :=
-  componentTranslate_mk hd hb x
+  Homeomorph.Quotient.congr_mk _ _ x
 
 /-- The inverse change of representatives sends the orbit of `e` to that of `g⁻¹ e`. -/
 @[simp]
@@ -184,8 +168,8 @@ theorem componentHomeomorph_symm_mk (hd : d = g • c) (hb : b = g • a)
     (y : d.toSubMulAction (stabilizer G b)) :
     (componentHomeomorph g hd hb).symm (Quotient.mk _ y) =
       Quotient.mk _ ⟨g⁻¹ • (y : E),
-        ConnectedComponents.smul_mem_toSubMulAction (eq_inv_smul_iff.2 hd.symm) y.property⟩ :=
-  componentTranslate_mk (eq_inv_smul_iff.2 hd.symm) (eq_inv_smul_iff.2 hb.symm) y
+        ConnectedComponents.smul_mem_toSubMulAction (eq_inv_smul_iff.2 hd.symm) y.property⟩ := by
+  simp only [Homeomorph.symm_apply_eq, componentHomeomorph_mk, smul_inv_smul]
 
 /-- The change of representatives is compatible with the maps to `E ×_G A`. -/
 @[simp]
@@ -196,6 +180,23 @@ theorem componentMap_componentHomeomorph (hd : d = g • c) (hb : b = g • a)
   rw [componentHomeomorph_mk, componentMap_mk, componentMap_mk, hb, mk_smul_left, inv_smul_smul]
 
 end ChangeOfRepresentatives
+
+/-! ### Finiteness -/
+
+omit [ContinuousConstSMul G E] in
+/-- If `E` has finitely many connected components and `G` has finitely many orbits on `A`, the
+balanced product `E ×_G A` has finitely many connected components: it is the union of the images of
+finitely many maps `e ↦ [e, a]`. -/
+theorem finite_connectedComponents [TopologicalSpace A] [Finite (ConnectedComponents E)]
+    [Finite (orbitRel.Quotient G A)] : Finite (ConnectedComponents (BalancedProduct G E A)) := by
+  have hcont (a : A) : Continuous fun e : E ↦ mk G e a := continuous_mk.comp (.prodMk_left a)
+  refine .of_surjective (fun p : ConnectedComponents E × orbitRel.Quotient G A ↦
+    (hcont p.2.out).connectedComponentsMap p.1) fun z ↦ ?_
+  obtain ⟨z, rfl⟩ := ConnectedComponents.surjective_coe z
+  induction z using ind with | h e b
+  obtain ⟨g, hg⟩ := mem_orbit_iff.1 (orbitRel_apply.1 (Quotient.mk_out (s := orbitRel G A) b))
+  refine ⟨((g • e : E), Quotient.mk _ b), ((hcont _).connectedComponentsMap_mk _).trans ?_⟩
+  rw [mk_smul_left, ← hg, inv_smul_smul]
 
 variable [DiscreteTopology (ConnectedComponents E)] [TopologicalSpace A] [DiscreteTopology A]
 

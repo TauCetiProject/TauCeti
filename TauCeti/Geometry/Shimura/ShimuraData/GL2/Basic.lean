@@ -451,6 +451,7 @@ theorem rationalPointsMulEquiv_apply (q : gl2.RationalPoints) (i j : Fin 2) :
   exact pointToGeneralLinear_apply (R := ℚ) (A := ℚ) 2 q i j
 
 /-- The real matrix of a rational point of the group of `gl2` is its rational matrix. -/
+@[simp]
 theorem realPointsMulEquiv_pointsBaseChange (q : gl2.RationalPoints) :
     realPointsMulEquiv (AlgHom.pointsBaseChange (A := gl2.G.obj.obj) ℝ q) =
       (rationalPointsMulEquiv q).map (algebraMap ℚ ℝ) := by

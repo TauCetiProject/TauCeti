@@ -204,6 +204,14 @@ theorem rational_smul_mk (U : Subgroup (FiniteAdelicPoints R K H)) (γ : WithCon
       ((finiteDiagonal R K H γ * x : FiniteAdelicPoints R K H) : FiniteAdelicPoints R K H ⧸ U) :=
   (rfl)
 
+/-- For `U' ≤ U`, the projection `G(𝔸_{K,f}) ⧸ U' → G(𝔸_{K,f}) ⧸ U` of level quotients is
+equivariant for the rational points. -/
+theorem quotientMapOfLE_rational_smul {U U' : Subgroup (FiniteAdelicPoints R K H)} (h : U' ≤ U)
+    (γ : WithConv (H →ₐ[K] K)) (x : FiniteAdelicPoints R K H ⧸ U') :
+    Subgroup.quotientMapOfLE h (γ • x) = γ • Subgroup.quotientMapOfLE h x := by
+  induction x using QuotientGroup.induction_on
+  simp only [rational_smul_mk, Subgroup.quotientMapOfLE_apply_mk]
+
 instance : ContinuousConstSMul (WithConv (H →ₐ[K] K)) (FiniteAdelicPoints R K H) :=
   ⟨fun γ ↦ continuous_const_mul (finiteDiagonal R K H γ)⟩
 
