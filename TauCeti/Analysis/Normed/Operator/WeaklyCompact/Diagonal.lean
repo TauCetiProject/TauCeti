@@ -10,6 +10,8 @@ public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Bidual
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Diagonal
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 public import TauCeti.Analysis.Normed.Lp.BoundedContinuous
+import TauCeti.Analysis.Normed.Operator.RowCompact.Compactoid
+import TauCeti.Analysis.Normed.Operator.RowCompact.Diagonal
 
 /-!
 # Compact diagonal operators on the space of null families
@@ -46,6 +48,13 @@ theorem isCompactOperator_diagonalCLM [NontriviallyNormedField 𝕜] [LocallyCom
   rw [← preimage_comp, he]
   exact h
 
+/-- Over a locally compact field, a diagonal operator is compact exactly when its entries
+vanish at infinity. -/
+theorem isCompactOperator_diagonalCLM_iff [NontriviallyNormedField 𝕜] [LocallyCompactSpace 𝕜]
+    {d : ι →ᵇ 𝕜} : IsCompactOperator (diagonalCLM d) ↔ Tendsto d cofinite (𝓝 0) := by
+  classical
+  exact ⟨fun h ↦ isRowCompact_diagonalCLM_iff.mp h.isRowCompact, isCompactOperator_diagonalCLM⟩
+
 variable [RCLike 𝕜]
 
 /-- Under the bidual identification, the second transpose is the same diagonal on `ℓ∞`. -/
@@ -76,10 +85,5 @@ theorem isWeaklyCompact_diagonalCLM_iff {d : ι →ᵇ 𝕜} :
   have hmem := h.range_precomp_precomp_subset (mem_range_self (bidualEquiv 𝕜 ι 1))
   rw [precomp_precomp_diagonalCLM_bidualEquiv, mem_range_inclusionInDoubleDual_iff] at hmem
   simpa using hmem
-
-/-- Compactness of a diagonal operator is equivalent to decay of its entries. -/
-theorem isCompactOperator_diagonalCLM_iff {d : ι →ᵇ 𝕜} :
-    IsCompactOperator (diagonalCLM d) ↔ Tendsto d cofinite (𝓝 0) :=
-  ⟨fun h ↦ isWeaklyCompact_diagonalCLM_iff.mp h.isWeaklyCompact, isCompactOperator_diagonalCLM⟩
 
 end ZeroAtInftyContinuousMap
