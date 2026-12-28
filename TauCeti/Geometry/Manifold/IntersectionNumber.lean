@@ -27,10 +27,12 @@ many pairs `(x, y)`, then the homological intersection number of the two maps is
 (`TauCeti.HomologicalOrientation.`
 `intersectionPairing_map_intFundamentalClass_eq_sum_intersectionIndex`). The local index at `(x, y)`
 (`TauCeti.HomologicalOrientation.intersectionIndex`) is the local index of the difference `φ (f x')
-- φ (g y')` in a chart `φ` of `X` around the common value, a map of oriented `2p`-manifolds with an
-isolated zero at `(x, y)`. No transversality or smoothness of `f` and `g` is needed, and the maps
-need not be injective: each branch through a common value counts separately. For `p = 2`, maps of
-surfaces into a four-manifold, the global sign is `+`
+- φ (g y')`, a map of oriented `2p`-manifolds with an isolated zero at `(x, y)`, for a chart `φ` of
+`X` around the common value which carries `oX` to the chosen orientation of the model space
+(`TauCeti.HomologicalOrientation.intersectionIndex_eq_localIndex_sub`). No transversality or
+smoothness of `f` and `g` is needed, and the maps need not be injective: each branch through a
+common value counts separately. For `p = 2`, maps of surfaces into a four-manifold, the global sign
+is `+`
 (`TauCeti.HomologicalOrientation.intersectionForm_mapFundamentalClass_eq_sum_intersectionIndex`).
 
 The proof evaluates the class `c ∈ H²ᵖ(X × X, X × X ∖ Δ; ℤ)` of the diagonal, the Thom class of a
@@ -77,7 +79,7 @@ open scoped _root_.Manifold ContDiff
 
 variable {X EX H : Type} [TopologicalSpace X] [T2Space X] [CompactSpace X] [ConnectedSpace X]
   [NormedAddCommGroup EX] [NormedSpace ℝ EX] [FiniteDimensional ℝ EX] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ EX H} [I.Boundaryless] [ChartedSpace H X] [IsManifold I ∞ X]
+  (I : ModelWithCorners ℝ EX H) [I.Boundaryless] [ChartedSpace H X] [IsManifold I ∞ X]
   [ChartedSpace EX X] {p : ℕ} (oX : HomologicalOrientation X EX (p + p))
   (hn : finrank ℝ EX = p + p)
 
@@ -203,7 +205,7 @@ theorem intersectionPairing_map_intFundamentalClass_eq_sum_intersectionIndex
           (TopCat.ofHom g)).hom (oN.intFundamentalClass hN)) =
       (-1) ^ (p * p) * ∑ q ∈ hfin.toFinset,
         (oM.prod hM oN).intersectionIndex oX (f.comp .fst) (g.comp .snd) q := by
-  obtain ⟨c, ε, hε, hs, hc⟩ := exists_diagonalClass (I := I) oX hn hp
+  obtain ⟨c, ε, hε, hs, hc⟩ := exists_diagonalClass I oX hn hp
   rw [hc oM oN hM hN f g, evalFundamentalClass_prodMap_eq_sum_mul oX hn c hs _ _ f g hfin]
   rcases hε with rfl | rfl <;> ring
 
@@ -220,7 +222,7 @@ theorem intersectionForm_mapFundamentalClass_eq_sum_intersectionIndex [Orientabl
     oX.intersectionForm hn rfl (oM.mapFundamentalClass hM f) (oN.mapFundamentalClass hN g) =
       ∑ q ∈ hfin.toFinset, (oM.prod hM oN).intersectionIndex oX (f.comp .fst) (g.comp .snd) q := by
   rw [intersectionForm_apply, uliftIntHomologyIso_hom]
-  have h := intersectionPairing_map_intFundamentalClass_eq_sum_intersectionIndex (I := I)
+  have h := intersectionPairing_map_intFundamentalClass_eq_sum_intersectionIndex I
     (p := 2) oX hn two_ne_zero oM oN hM hN f g hfin
   rw [show (-1 : ℤ) ^ (2 * 2) = 1 by norm_num, one_mul] at h
   refine Eq.trans ?_ h

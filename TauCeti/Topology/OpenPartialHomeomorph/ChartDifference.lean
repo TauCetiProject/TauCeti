@@ -63,13 +63,15 @@ def chartDifferenceDomain : Opens P where
 
 variable {φ f g x₀} in
 /-- Membership in the domain of the chart difference. -/
+@[simp]
 theorem mem_chartDifferenceDomain {q : P} : q ∈ φ.chartDifferenceDomain f g x₀ ↔
     f q ∈ φ.source ∧ g q ∈ φ.source ∧ φ (f q) - φ (g q) + φ x₀ ∈ φ.target :=
   and_assoc
 
 /-- **The chart difference** of two maps `f` and `g` into `X`: the coordinate difference
-`φ (f q) - φ (g q)`, translated by `φ x₀` and read back in `X`. It takes the value `x₀` exactly at
-the coincidences of `f` and `g` (`OpenPartialHomeomorph.chartDifference_eq_iff`). -/
+`φ (f q) - φ (g q)`, translated by `φ x₀` and read back in `X`. For `x₀` in the source of `φ`, it
+takes the value `x₀` exactly at the coincidences of `f` and `g`
+(`OpenPartialHomeomorph.chartDifference_eq_iff`). -/
 def chartDifference : C(φ.chartDifferenceDomain f g x₀, X) where
   toFun q := φ.symm (φ (f q) - φ (g q) + φ x₀)
   continuous_toFun := by

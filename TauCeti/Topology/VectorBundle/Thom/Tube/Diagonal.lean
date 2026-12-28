@@ -16,14 +16,17 @@ Let `X` be a closed connected topological manifold of dimension `n` with an orie
 let `Φ` be a tube around the diagonal `δ : X → X × X`: an open embedding of the total space of a
 vector bundle over `X` restricting to `δ` on the zero section. A Thom class of the bundle extends by
 zero to a class `D ∈ Hⁿ(X × X; ℤ)` (`TauCeti.tubeExtension`), the **diagonal class**. This file
-proves that `D` computes intersection numbers up to sign: for `a, b ∈ Hₚ(X; ℤ)` with `n = 2p`,
+proves that `D` computes intersection numbers up to sign: for maps `f : M → X` and `g : N → X` from
+closed oriented `p`-manifolds, with `n = 2p`,
 
-`a · b = ε (-1)ᵖᵖ ⟨D, a × b⟩`,
+`f_*[M] · g_*[N] = ε (-1)ᵖᵖ ⟨D, (f × g)_*[M × N]⟩`,
 
 where the sign `ε = ±1` is the evaluation of `D` on any slice `X × {x₀}`
 (`TauCeti.exists_evalFundamentalClass_tubeExtension_diagonal`). The sign compares the orientation of
 the bundle with that of `X`. It is not determined here, because the applications multiply `D` by the
-same sign twice.
+same sign twice. If the shriek map of the tube sends `[X × X]` to `[X]`, then
+`a · b = (-1)ᵖᵖ ⟨D, a × b⟩` for all `a, b ∈ Hₚ(X; ℤ)`
+(`TauCeti.intersectionPairing_eq_singularKronecker_tubeExtension`).
 
 The proof uses two properties of `D`. A map `r : X × X → X` with `r ∘ δ = id`, such as either
 projection, satisfies `⟨r^*α ⌣ D, z⟩ = ± ⟨α, i^! z⟩`, for the shriek map `i^!` of the tube
