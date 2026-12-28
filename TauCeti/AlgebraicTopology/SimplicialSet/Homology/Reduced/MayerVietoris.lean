@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.Algebra.Homology.HomologicalComplex.Biprod
+public import TauCeti.Algebra.Homology.HomologySequenceBiprod
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced.Colimit
 public import TauCeti.CategoryTheory.Abelian.CommSq.ShortExact
 
@@ -38,6 +39,9 @@ The unreduced sequence is in `TauCeti.AlgebraicTopology.SimplicialSet.Homology.M
 * `SSet.augmentedMayerVietorisδ`: its connecting morphism, natural in maps of pushout squares by
   `SSet.augmentedMayerVietorisδ_naturality` and in the coefficients by
   `SSet.augmentedMayerVietorisδ_coefficient_naturality`.
+* `SSet.augmentedMayerVietoris_exact₁`, `SSet.augmentedMayerVietoris_exact₂`,
+  `SSet.augmentedMayerVietoris_exact₃`: exactness of the long exact sequence at the reduced homology
+  of `X₁`, of `X₂` and `X₃`, and of `X₄`.
 * `SSet.isIso_augmentedMayerVietorisδ`: it is an isomorphism when `X₂` and `X₃` are acyclic in the
   two degrees concerned.
 
@@ -77,6 +81,60 @@ lemma augmentedMayerVietorisδ_def (sq : IsPushout t l r b) [Mono t] (n m : ℕ)
     (h : m + 1 = n := by lia) :
     augmentedMayerVietorisδ R sq n m h =
       (shortExact_augmentedMayerVietorisShortComplex R sq).δ n m h := (rfl)
+
+/-- The reduced Mayer–Vietoris short exact sequence, written with its maps `(t, -l)` and `r + b`. -/
+private lemma shortExact_augmentedMayerVietoris (sq : IsPushout t l r b) [Mono t] :
+    (ShortComplex.mk
+      (biprod.lift (augmentedChainComplexMap t R) (-augmentedChainComplexMap l R))
+      (biprod.desc (augmentedChainComplexMap r R) (augmentedChainComplexMap b R))
+      (sq.map ((augmentedChainComplexFunctor C).obj R)).shortComplex.zero).ShortExact :=
+  -- These are by definition the maps of `CommSq.shortComplex`. For the same reason the connecting
+  -- morphism of this sequence is `augmentedMayerVietorisδ` in the proofs below.
+  shortExact_augmentedMayerVietorisShortComplex R sq
+
+/-- The reduced Mayer–Vietoris connecting morphism followed by the map `(t_*, -l_*)` is zero. -/
+@[reassoc (attr := simp)]
+lemma augmentedMayerVietorisδ_comp_biprod_lift (sq : IsPushout t l r b) [Mono t] (n m : ℕ)
+    (h : m + 1 = n := by lia) :
+    augmentedMayerVietorisδ R sq n m h ≫
+      biprod.lift (HomologicalComplex.homologyMap (augmentedChainComplexMap t R) m)
+        (-HomologicalComplex.homologyMap (augmentedChainComplexMap l R) m) = 0 := by
+  rw [← HomologicalComplex.homologyMap_neg]
+  exact (shortExact_augmentedMayerVietoris R sq).δ_comp_biprod_lift_homologyMap n m h
+
+/-- The map `r_* + b_*` followed by the reduced Mayer–Vietoris connecting morphism is zero. -/
+@[reassoc (attr := simp)]
+lemma biprod_desc_comp_augmentedMayerVietorisδ (sq : IsPushout t l r b) [Mono t] (n m : ℕ)
+    (h : m + 1 = n := by lia) :
+    biprod.desc (HomologicalComplex.homologyMap (augmentedChainComplexMap r R) n)
+        (HomologicalComplex.homologyMap (augmentedChainComplexMap b R) n) ≫
+      augmentedMayerVietorisδ R sq n m h = 0 :=
+  (shortExact_augmentedMayerVietoris R sq).biprod_desc_homologyMap_comp_δ n m h
+
+/-- **Exactness of the reduced Mayer–Vietoris sequence at the reduced homology of `X₁`.** -/
+lemma augmentedMayerVietoris_exact₁ (sq : IsPushout t l r b) [Mono t] (n m : ℕ)
+    (h : m + 1 = n := by lia) :
+    (ShortComplex.mk _ _ (augmentedMayerVietorisδ_comp_biprod_lift R sq n m h)).Exact := by
+  simp only [← HomologicalComplex.homologyMap_neg]
+  exact (shortExact_augmentedMayerVietoris R sq).biprod_homology_exact₁ n m h
+
+/-- **Exactness of the reduced Mayer–Vietoris sequence at the reduced homology of `X₂` and `X₃`.**
+-/
+lemma augmentedMayerVietoris_exact₂ (sq : IsPushout t l r b) [Mono t] (n : ℕ) :
+    (ShortComplex.mk
+      (biprod.lift (HomologicalComplex.homologyMap (augmentedChainComplexMap t R) n)
+        (-HomologicalComplex.homologyMap (augmentedChainComplexMap l R) n))
+      (biprod.desc (HomologicalComplex.homologyMap (augmentedChainComplexMap r R) n)
+        (HomologicalComplex.homologyMap (augmentedChainComplexMap b R) n))
+      (by simp [← HomologicalComplex.homologyMap_comp, ← Functor.map_comp, sq.w])).Exact := by
+  simp only [← HomologicalComplex.homologyMap_neg]
+  exact (shortExact_augmentedMayerVietoris R sq).biprod_homology_exact₂ n
+
+/-- **Exactness of the reduced Mayer–Vietoris sequence at the reduced homology of `X₄`.** -/
+lemma augmentedMayerVietoris_exact₃ (sq : IsPushout t l r b) [Mono t] (n m : ℕ)
+    (h : m + 1 = n := by lia) :
+    (ShortComplex.mk _ _ (biprod_desc_comp_augmentedMayerVietorisδ R sq n m h)).Exact :=
+  (shortExact_augmentedMayerVietoris R sq).biprod_homology_exact₃ n m h
 
 /-- **Reduced Mayer–Vietoris for two acyclic pieces.** If the reduced homology of `X₂` and `X₃`
 vanishes in the two degrees concerned, then the connecting morphism is an isomorphism. -/

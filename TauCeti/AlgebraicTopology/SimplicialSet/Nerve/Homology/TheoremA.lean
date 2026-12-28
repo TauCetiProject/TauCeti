@@ -166,8 +166,8 @@ private lemma costructuredArrowChainsSection_comp_retraction (q : ℕ) :
     costructuredArrowChainsSection F R q ≫ costructuredArrowChainsRetraction F R q = 𝟙 _ := by
   ext d
   refine costructuredArrowChains_hom_ext fun s ↦ ?_
-  refine (ιCostructuredArrowChains_desc_assoc _ _ _).trans ?_
-  rw [assoc, costructuredArrowChainsRetraction, ← NatTrans.comp_app, Sigma.ι_comp_desc,
+  rw [NatTrans.comp_app, costructuredArrowChainsSection, ιCostructuredArrowChains_desc_assoc,
+    assoc, costructuredArrowChainsRetraction, ← NatTrans.comp_app, Sigma.ι_comp_desc,
     ιEvaluationLeftAdjoint_desc, NatTrans.id_app, comp_id,
     ComposableArrows.frontCostructuredArrow_last_comp_map F s]
 
@@ -208,6 +208,9 @@ private def colimCostructuredArrowChains :
   f q := colimit.desc _ (costructuredArrowChainsCocone F R q)
   comm' p q _ := by
     refine colimit.hom_ext fun d ↦ ?_
+    -- The terms of the source are by definition the colimits of the functors of `q`-chains, and its
+    -- differentials the maps of colimits; the point of the cocone in degree `q` is by definition the
+    -- term of the chain complex of `nerve C`.
     refine (colimit.ι_desc_assoc (costructuredArrowChainsCocone F R p) d _).trans ?_
     refine Eq.trans ?_ (colimit.ι_map_assoc _ _ _).symm
     refine Eq.trans ?_ (congrArg _ (colimit.ι_desc (costructuredArrowChainsCocone F R q) d).symm)
@@ -243,9 +246,8 @@ private lemma map_comp_colimCostructuredArrowChains :
         colimCostructuredArrowChains F R ≫ SSet.chainComplexMap (nerveMap F) R := by
   ext q : 1
   refine colimit.hom_ext fun d ↦ ?_
-  refine (colimit.ι_map_assoc _ _ _).trans ?_
-  refine (congrArg _ (ι_colimCostructuredArrowChains (𝟭 D) R q d)).trans ?_
-  refine Eq.trans ?_ (ι_colimCostructuredArrowChains_assoc F R q d _).symm
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, Functor.mapHomologicalComplex_map_f,
+    colimit.ι_map_assoc, ι_colimCostructuredArrowChains, ι_colimCostructuredArrowChains_assoc]
   -- By `asHomologicalComplexMap_f_app` the first map at `d` is the chain map given by
   -- `CostructuredArrow.pre F (𝟭 D) d`, by definition of `costructuredArrowChainsMap`.
   exact (SSet.chainComplexMap_f_comp _ _ R q).trans

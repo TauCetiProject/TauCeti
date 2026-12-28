@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.RepresentationTheory.Basic
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced.Basic
 public import TauCeti.AlgebraicTopology.TitsBuilding.Basic
 public import TauCeti.LinearAlgebra.Basis.Semilinear
 

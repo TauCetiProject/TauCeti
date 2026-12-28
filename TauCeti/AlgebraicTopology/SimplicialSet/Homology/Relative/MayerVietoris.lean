@@ -99,6 +99,9 @@ theorem shortExact_mayerVietoris (sqL : IsPushout t.left l.left r.left b.left)
   -- `t.left` is mono since `t.left ≫ P₂.hom = P₁.hom ≫ t.right` is.
   have : Mono t.left := mono_of_mono_fac (h := P₁.hom ≫ t.right) t.w
   let F := (SSet.chainComplexFunctor C).obj R
+  -- The short complex of the statement is by definition that of the image of `sq` under the
+  -- relative chain complex functor, and those of `SSet.shortExact_mayerVietoris` are by definition
+  -- those of the images of `sqL` and `sqR` under `F`.
   let sq : CommSq t l r b := ⟨MorphismProperty.Arrow.Hom.ext sqL.w sqR.w⟩
   -- The morphism from the absolute Mayer–Vietoris short exact sequence of the subobjects to that of
   -- the ambient simplicial sets, given by the inclusions of the subobjects.
@@ -118,6 +121,7 @@ theorem shortExact_mayerVietoris (sqL : IsPushout t.left l.left r.left b.left)
     · simp [v, π]
     · apply biprod.hom_ext' <;> simp [v, π]
     · simp [v, π]
+  -- By definition `v.τ₃` is the map of chain complexes given by `P₄.hom`.
   have : Mono v.τ₃ := inferInstanceAs (Mono (SSet.chainComplexMap P₄.hom R))
   have := (SSet.shortExact_mayerVietoris R sqL).epi_g
   refine (SSet.shortExact_mayerVietoris R sqR).of_isColimit_cokernelCofork
@@ -337,6 +341,8 @@ lemma mayerVietorisδ_coefficient_naturality {R' : C} (φ : R ⟶ R') (n m : ℕ
         mayerVietorisδ R' sqL sqR n m h := by
   -- The coefficient morphism acts on each term of the relative Mayer–Vietoris short exact
   -- sequence; the squares commute by naturality of `(chainComplexFunctor C).map φ` in the pairs.
+  -- The short complexes of `shortExact_mayerVietoris` are by definition those of the images of `sq`
+  -- under the chain complex functors.
   let α := (chainComplexFunctor C).map φ
   let sq : CommSq t l r b := ⟨MorphismProperty.Arrow.Hom.ext sqL.w sqR.w⟩
   exact HomologicalComplex.HomologySequence.δ_naturality

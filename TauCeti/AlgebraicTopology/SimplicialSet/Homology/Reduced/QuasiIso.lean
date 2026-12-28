@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.QuasiIso
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced.Basic
 
 /-!
 # Homology isomorphisms are isomorphisms on reduced homology

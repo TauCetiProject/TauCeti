@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Preorder
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Homotopy
 import TauCeti.Data.Fin.SuccAbove

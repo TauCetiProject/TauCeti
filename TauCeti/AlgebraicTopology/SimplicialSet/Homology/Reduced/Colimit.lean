@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced.Basic
 import Mathlib.CategoryTheory.Limits.Connected
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Coproduct
 
