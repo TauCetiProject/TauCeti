@@ -42,8 +42,8 @@ the local-boundedness input to normality arguments (Montel's theorem).
 * `DifferentiableOn.norm_deriv_le_mul_exp_of_injOn`: for univalent holomorphic `f` on `ball c R` and
   `ρ < R`, `‖f' z‖ ≤ ‖f' c‖ * exp (t * ((4 + 2 t) / (1 - t²)))` on `closedBall c ρ`, where
   `t = ρ / R`.
-* `DifferentiableOn.norm_sub_le_mul_norm_deriv_of_injOn`: for univalent holomorphic `f` on `ball c R`
-  and `ρ < R`, `‖f z - f c‖ ≤ ρ * exp (t * ((4 + 2 t) / (1 - t²))) * ‖deriv f c‖` on
+* `DifferentiableOn.norm_sub_le_mul_norm_deriv_of_injOn`: for univalent holomorphic `f`
+  on `ball c R` and `ρ < R`, `‖f z - f c‖ ≤ ρ * exp (t * ((4 + 2 t) / (1 - t²))) * ‖deriv f c‖` on
   `closedBall c ρ`, where `t = ρ / R`.
 * `TauCeti.exists_norm_sub_le_mul_norm_deriv_of_injOn`: for every `ρ < R` there is
   `C(ρ) ≥ 0` such that every injective holomorphic `f` on `ball c R` satisfies
