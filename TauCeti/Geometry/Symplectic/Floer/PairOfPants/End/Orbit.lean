@@ -48,8 +48,8 @@ most the energy of `u` over `S`
 Its energy over any measurable part `s` of a band `(max T₀ 0, ∞) × [t₀, t₀ + 1)` of angular width
 one is the energy of `u` over `φ'_q(s)`
 (`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset`),
-so over a part of the open band `(max T₀ 0, ∞) × (t₀, t₀ + 1)` it is at most the energy of `u` over
-`S` (`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset`).
+so it is at most the energy of `u` over `S`
+(`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset`).
 The same holds for the translated ends `z ↦ u(φ'_q(z + (R, 0)))` at every height `R`: they solve
 the Floer equation of the half-cylinder where `z.1 + R > max T₀ 0`
 (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_add`), and
@@ -413,13 +413,13 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset
 /-- **The energy of a part of an end of a Floer pair of pants.** Under the hypotheses of
 `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart`, the energy of
 `u ∘ φ'_q` for the end Hamiltonian `H'_q` over a measurable subset `s` of a band
-`(max T₀ 0, ∞) × (t₀, t₀ + 1)` of angular width one is at most the energy of `u` over `S`. -/
+`(max T₀ 0, ∞) × [t₀, t₀ + 1)` of angular width one is at most the energy of `u` over `S`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset
     {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
     (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) {s : Set (ℝ × ℝ)}
-    (hs : MeasurableSet s) {t₀ : ℝ} (hst : s ⊆ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1)) :
+    (hs : MeasurableSet s) {t₀ : ℝ} (hst : s ⊆ Ioi (max T₀ 0) ×ˢ Ico t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z) ≤
       ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
@@ -473,7 +473,7 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_add
 the hypotheses of
 `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart`, let `R` be a
 height and `s` a measurable set whose translate `s + (R, 0)` lies in a band
-`(max T₀ 0, ∞) × (t₀, t₀ + 1)` of angular width one. Then the energy of the translated end
+`(max T₀ 0, ∞) × [t₀, t₀ + 1)` of angular width one. Then the energy of the translated end
 `z ↦ u(φ'_q(z + (R, 0)))` for the end Hamiltonian `H'_q` over `s` is the energy of `u` over the
 image of `s` under `z ↦ φ'_q(z + (R, 0))`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq
@@ -482,7 +482,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq
     (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
     (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) (R : ℝ)
     {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) {t₀ : ℝ}
-    (hst : ∀ z ∈ s, z + (R, 0) ∈ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1)) :
+    (hst : ∀ z ∈ s, z + (R, 0) ∈ Ioi (max T₀ 0) ×ˢ Ico t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (fun z ↦ u (positiveEndChart q (z + (R, 0)))) z) =
       ∫⁻ z in (fun z ↦ positiveEndChart q (z + (R, 0))) '' s, ENNReal.ofReal
@@ -497,7 +497,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq
 /-- **The energy of a translated end of a Floer pair of pants.** Under the hypotheses of
 `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart`, let `R` be a
 height and `s` a measurable set whose translate `s + (R, 0)` lies in a band
-`(max T₀ 0, ∞) × (t₀, t₀ + 1)` of angular width one. Then the energy of the translated end
+`(max T₀ 0, ∞) × [t₀, t₀ + 1)` of angular width one. Then the energy of the translated end
 `z ↦ u(φ'_q(z + (R, 0)))` for the end Hamiltonian `H'_q` over `s` is at most the energy of `u`
 over `S`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le
@@ -506,7 +506,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le
     (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
     (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) (R : ℝ)
     {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) {t₀ : ℝ}
-    (hst : ∀ z ∈ s, z + (R, 0) ∈ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1)) :
+    (hst : ∀ z ∈ s, z + (R, 0) ∈ Ioi (max T₀ 0) ×ˢ Ico t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (fun z ↦ u (positiveEndChart q (z + (R, 0)))) z) ≤
       ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
