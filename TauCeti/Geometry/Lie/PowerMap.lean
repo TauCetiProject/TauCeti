@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Binary
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Normed.MulAction
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Topology.MetricSpace.Contracting
 import TauCeti.Geometry.Manifold.ModelWithCorners.Boundaryless
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Ultrametric
 
@@ -40,14 +41,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 local notation "e" => extChartAt I (1 : G)
 
-section Monoid
-
-variable [Monoid G] [ContMDiffMul I ω G]
-
-section Differential
-
-variable [I.Boundaryless]
-
+variable [MulOneClass G] [ContMDiffMul I ω G] [I.Boundaryless] in
 /-- In coordinates at the identity, multiplication has strict derivative addition. -/
 theorem hasStrictFDerivAt_extChartAt_mul :
     HasStrictFDerivAt (fun z : E × E ↦ e ((e).symm z.1 * (e).symm z.2))
@@ -62,6 +56,21 @@ theorem hasStrictFDerivAt_extChartAt_mul :
     exact h.congr_fderiv (by ext; simp)
   · simp only [one_mul]
     exact h.congr_fderiv (by ext; simp)
+
+section Monoid
+
+variable [Monoid G] [ContMDiffMul I ω G]
+
+private theorem eventually_pow_mem_extChartAt_source (n : ℕ) :
+    ∀ᶠ a in 𝓝 (e 1), (e).symm a ^ n ∈ (e).source := by
+  have : ContinuousMul G := continuousMul_of_contMDiffMul I ω
+  exact extChartAt_preimage_mem_nhds (I := I) (x := (1 : G))
+    ((continuousAt_id.pow n).preimage_mem_nhds (t := (e).source)
+      (by simp only [Pi.pow_apply, id_eq, one_pow]; exact extChartAt_source_mem_nhds _))
+
+section Differential
+
+variable [I.Boundaryless]
 
 /-- In coordinates at the identity, taking the `n`-th power has strict derivative
 multiplication by `n`. -/
@@ -78,12 +87,7 @@ theorem hasStrictFDerivAt_extChartAt_pow (n : ℕ) :
     refine (h.congr_fderiv ?_).congr_of_eventuallyEq ?_
     · ext
       simp [add_smul]
-    · have : ContinuousMul G := continuousMul_of_contMDiffMul I ω
-      have hc := (continuousAt_extChartAt_symm (I := I) (1 : G)).pow n
-      filter_upwards [hc.preimage_mem_nhds (t := (e).source)
-        (by rw [Pi.pow_apply, extChartAt_to_inv, one_pow]; exact extChartAt_source_mem_nhds _)]
-        with a ha
-      simp only [mem_preimage, Pi.pow_apply] at ha
+    · filter_upwards [eventually_pow_mem_extChartAt_source I G n] with a ha
       rw [(e).left_inv ha, id_eq, pow_succ]
 
 include I in
@@ -91,7 +95,6 @@ include I in
 identity tends to the identity under iteration of the p-th power map. -/
 theorem eventually_tendsto_pow_pow {p : ℕ} (hlt : ‖(p : 𝕜)‖ < 1) :
     ∀ᶠ g : G in 𝓝 1, Tendsto (fun n : ℕ ↦ g ^ p ^ n) atTop (𝓝 1) := by
-  have : ContinuousMul G := continuousMul_of_contMDiffMul I ω
   obtain ⟨c, hc, hc1⟩ := exists_between hlt
   have hc0 := (norm_nonneg _).trans hc.le
   have hd := I.hasStrictFDerivAt_extChartAt_pow G p
@@ -100,32 +103,32 @@ theorem eventually_tendsto_pow_pow {p : ℕ} (hlt : ‖(p : 𝕜)‖ < 1) :
     rw [coe_nnNorm, norm_smul]
     exact lt_of_le_of_lt (mul_le_of_le_one_right (norm_nonneg _)
       ContinuousLinearMap.norm_id_le) hc)
-  have ht : ∀ᶠ a in 𝓝 (e 1), (e).symm a ^ p ∈ (e).source := by
-    apply ((continuousAt_extChartAt_symm (I := I) (1 : G)).pow p).eventually
-    rw [Pi.pow_apply, extChartAt_to_inv, one_pow]
-    exact extChartAt_source_mem_nhds _
-  obtain ⟨r, hr, hsub⟩ := nhds_basis_closedBall.mem_iff.mp (inter_mem hs ht)
+  obtain ⟨r, hr, hsub⟩ := nhds_basis_closedBall.mem_iff.mp
+    (inter_mem hs (eventually_pow_mem_extChartAt_source I G p))
+  let f := fun a ↦ e ((e).symm a ^ p)
+  have hfix : f (e 1) = e 1 := by simp [f]
+  have hl : LipschitzOnWith ⟨c, hc0⟩ f (closedBall (e 1) r) :=
+    h.mono fun _ ha ↦ (hsub ha).1
+  have h0 := mem_closedBall_self (x := e 1) hr.le
+  have hm : MapsTo f (closedBall (e 1) r) (closedBall (e 1) r) := by
+    intro a ha
+    have hd := hl.dist_le_mul a ha _ h0
+    rw [hfix] at hd
+    exact mem_closedBall.mpr (hd.trans
+      ((mul_le_of_le_one_left dist_nonneg hc1.le).trans (mem_closedBall.mp ha)))
   filter_upwards [extChartAt_symm_image_closedBall_mem_nhds (I := I) (x := (1 : G)) hr]
     with g hg
-  have hmem (n : ℕ) : g ^ p ^ n ∈ (e).symm '' closedBall (e 1) (c ^ n * r) := by
-    induction n with
-    | zero => simpa using hg
-    | succ n ih =>
-      obtain ⟨a, ha, he⟩ := ih
-      have ha' := hsub (closedBall_subset_closedBall
-        (mul_le_of_le_one_left hr.le (pow_le_one₀ hc0 hc1.le)) ha)
-      rw [pow_succ p, pow_mul, ← he, pow_succ', mul_assoc]
-      refine ⟨_, mem_closedBall.mpr ?_, (e).left_inv ha'.2⟩
-      have hle := h.dist_le_mul a ha'.1 (e 1) (mem_of_mem_nhds hs)
-      rw [extChartAt_to_inv, one_pow] at hle
-      exact hle.trans (mul_le_mul_of_nonneg_left (mem_closedBall.mp ha) hc0)
-  have hlim : Tendsto (fun n : ℕ ↦ c ^ n * r) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hc0 hc1).mul_const r
-  refine tendsto_def.mpr fun s hs ↦ ?_
-  have hcont := continuousAt_extChartAt_symm (I := I) (1 : G)
-  have hs' := hcont.preimage_mem_nhds (t := s) (by rwa [extChartAt_to_inv])
-  filter_upwards [hlim.eventually (eventually_closedBall_subset hs')] with n hn
-  exact image_subset_iff.mpr hn (hmem n)
+  obtain ⟨a, ha, rfl⟩ := hg
+  have ht := hl.tendsto_iterate_of_isFixedPt (NNReal.coe_lt_one.mp hc1) hm ha h0 hfix
+  have hlim := (continuousAt_extChartAt_symm (I := I) (1 : G)).tendsto.comp ht
+  rw [extChartAt_to_inv] at hlim
+  refine hlim.congr fun n ↦ ?_
+  dsimp only [Function.comp_apply]
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', pow_succ p, pow_mul, ← ih]
+    exact (e).left_inv (hsub (hm.iterate n ha)).2
 
 end Differential
 
@@ -137,17 +140,13 @@ theorem eventually_image_pow_extChartAt_symm_closedBall [CompleteSpace E]
     {n : ℕ} (hn : (n : 𝕜) ≠ 0) :
     ∀ᶠ r in 𝓝 (0 : ℝ), (fun g : G ↦ g ^ n) '' ((e).symm '' closedBall (e 1) r) =
       (e).symm '' closedBall (e 1) (‖(n : 𝕜)‖ * r) := by
-  have : ContinuousMul G := continuousMul_of_contMDiffMul I ω
   let f := fun a ↦ (n : 𝕜)⁻¹ • e ((e).symm a ^ n)
   have hf : HasStrictFDerivAt f (ContinuousLinearMap.id 𝕜 E) (e 1) := by
     exact ((hasStrictFDerivAt_extChartAt_pow I G n).const_smul (n : 𝕜)⁻¹).congr_fderiv
       (inv_smul_smul₀ hn _)
   obtain ⟨s, hs, h⟩ := hf.approximates_deriv_on_nhds (c := 1 / 2) (Or.inr (by norm_num))
-  have ht : ∀ᶠ a in 𝓝 (e 1), (e).symm a ^ n ∈ (e).source := by
-    apply ((continuousAt_extChartAt_symm (I := I) (1 : G)).pow n).eventually
-    rw [Pi.pow_apply, extChartAt_to_inv, one_pow]
-    exact extChartAt_source_mem_nhds _
-  filter_upwards [eventually_closedBall_subset hs, eventually_closedBall_subset ht] with r hr hr'
+  filter_upwards [eventually_closedBall_subset hs,
+    eventually_closedBall_subset (eventually_pow_mem_extChartAt_source I G n)] with r hr hr'
   have heq := (h.mono_set hr).image_closedBall_eq_of_isUltrametricDist (by norm_num)
   have h0 : (n : 𝕜) • f (e 1) = e 1 := by simp [f, smul_inv_smul₀ hn]
   have him := smul_image_closedBall hn (f (e 1)) r
@@ -204,10 +203,6 @@ theorem eventually_commutatorElement_mem_extChartAt_symm_closedBall
   simp at hle
   exact hle.trans (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.mp hab) hc.le)
 
-end Differential
-
-variable [IsUltrametricDist E]
-
 /-- On sufficiently small chart balls every commutator is a single `n`-th power
 of an element of the same ball, for any fixed exponent nonzero in the field. -/
 theorem eventually_exists_pow_eq_commutatorElement [CompleteSpace E]
@@ -215,11 +210,27 @@ theorem eventually_exists_pow_eq_commutatorElement [CompleteSpace E]
     ∀ᶠ r in 𝓝 (0 : ℝ), ∀ x ∈ (e).symm '' closedBall (e 1) r,
       ∀ y ∈ (e).symm '' closedBall (e 1) r,
         ∃ z ∈ (e).symm '' closedBall (e 1) r, z ^ n = ⁅x, y⁆ := by
-  filter_upwards [eventually_image_pow_extChartAt_symm_closedBall I G hn,
-    eventually_commutatorElement_mem_extChartAt_symm_closedBall I G (norm_pos_iff.mpr hn)]
-    with r hr hc x hx y hy
-  have h := hc x hx y hy
-  rw [← hr] at h
-  exact h
+  have hn' := norm_pos_iff.mpr hn
+  let R : ((n : 𝕜) • ContinuousLinearMap.id 𝕜 E).NonlinearRightInverse :=
+    { toFun := fun x ↦ (n : 𝕜)⁻¹ • x
+      nnNorm := ‖(n : 𝕜)‖₊⁻¹
+      bound' := fun x ↦ by simp [norm_smul]
+      right_inv' := fun x ↦ smul_inv_smul₀ hn x }
+  obtain ⟨s, hs, h⟩ := (I.hasStrictFDerivAt_extChartAt_pow G n).approximates_deriv_on_nhds
+    (c := ‖(n : 𝕜)‖₊ / 2) (Or.inr (by simpa using half_pos hn'))
+  filter_upwards [eventually_closedBall_subset hs,
+    eventually_closedBall_subset (eventually_pow_mem_extChartAt_source I G n),
+    eventually_commutatorElement_mem_extChartAt_symm_closedBall I G (half_pos hn')]
+    with r hr ht hc x hx y hy
+  obtain ⟨a, ha, he⟩ := hc x hx y hy
+  have hr0 := dist_nonneg.trans (mem_closedBall.mp hx.choose_spec.1)
+  have hsurj := h.surjOn_closedBall_of_nonlinearRightInverse R hr0 hr
+  simp only [R, NNReal.coe_inv, coe_nnNorm, inv_inv, NNReal.coe_div, NNReal.coe_ofNat,
+    sub_half, extChartAt_to_inv, one_pow] at hsurj
+  obtain ⟨b, hb, hba⟩ := hsurj ha
+  exact ⟨_, mem_image_of_mem _ hb, ((e).left_inv (ht hb)).symm.trans
+    ((congrArg (e).symm hba).trans he)⟩
+
+end Differential
 
 end ModelWithCorners

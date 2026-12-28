@@ -65,8 +65,7 @@ theorem eventually_exists_isPowerful_isProP [CompleteSpace E] [CharZero 𝕜] [F
     have : q ≠ 0 := by unfold q; split <;> simp [Nat.Prime.ne_zero (Fact.out : p.Prime)]
     exact_mod_cast this
   have ht := I.eventually_tendsto_pow_pow G hlt
-  have hs := (continuousAt_extChartAt_symm (I := I) (1 : G)).preimage_mem_nhds
-    (by rw [extChartAt_to_inv]; exact ht)
+  have hs := extChartAt_preimage_mem_nhds (I := I) ht
   filter_upwards [eventually_exists_openSubgroup_eq_extChartAt_symm_closedBall I G,
     eventually_nhdsWithin_of_eventually_nhds (eventually_closedBall_subset hs),
     eventually_nhdsWithin_of_eventually_nhds
