@@ -358,8 +358,8 @@ theorem IsBaseChange.span_algebraMap_eq_ker_linearCombination {A B M N : Type*} 
 /-- If the `g a` generate a left ideal `I`, then the span of the `r j` and of the vectors with one
 nonzero coordinate `g a` is the sum of the span of the `r j` and of the vectors with coordinates in
 `I`. -/
-theorem Submodule.span_range_sumElim_single {R ι κ G : Type*} [Ring R] [Finite ι] [DecidableEq ι]
-    (r : κ → ι → R) (g : G → R) :
+theorem Submodule.span_range_sumElim_single {R ι κ G : Type*} [Semiring R] [Finite ι]
+    [DecidableEq ι] (r : κ → ι → R) (g : G → R) :
     Submodule.span R (Set.range (Sum.elim r fun p : G × ι ↦ Pi.single p.2 (g p.1))) =
       Submodule.span R (Set.range r) ⊔
         Submodule.pi Set.univ fun _ ↦ Submodule.span R (Set.range g) := by

@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.ClosedEmbedding
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
-import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Pushforward
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
@@ -96,6 +95,7 @@ on stalks. -/
 theorem stalkₗ_unit_app_surjective_of_isClosedImmersion (x : X) :
     Function.Surjective (((pullbackPushforwardAdjunction i).unit.app M).stalkₗ x) := by
   rw [Hom.stalkₗ_eq_stalkMapCommRing]
+  -- the adjunction is by definition that of `SheafOfModules` along `i.toRingCatSheafHom`
   exact TauCeti.SheafOfModules.stalkMapCommRing_unit_app_surjective i.isClosedEmbedding
     i.ringStalkMap_surjective M x
 
@@ -107,10 +107,11 @@ theorem ker_stalkₗ_unit_app_of_isClosedImmersion (x : X) :
   by_cases hx : x ∈ Set.range i
   · obtain ⟨z, rfl⟩ := hx
     rw [Hom.stalkₗ_eq_stalkMapCommRing]
+    -- the adjunction is by definition that of `SheafOfModules` along `i.toRingCatSheafHom`
     have h := TauCeti.SheafOfModules.ker_stalkMapCommRing_unit_app_of_isInducing
       i.toRingCatSheafHom i.isEmbedding.isInducing (i.ringStalkMap_surjective z) M
     rwa [i.ringStalkMap_toRingCatSheafHom, i.ker_stalkMap_of_isClosedImmersion] at h
-  · have := subsingleton_stalk_pushforward_of_notMem_closure_range i ((pullback i).obj M)
+  · have := subsingleton_stalk_pushforward i ((pullback i).obj M)
       (i.isClosedEmbedding.isClosed_range.closure_eq.symm ▸ hx)
     rw [i.stalkIdeal_ker_eq_top_of_notMem_range hx, Submodule.top_smul]
     exact eq_top_iff.2 fun m _ ↦
@@ -126,8 +127,8 @@ namespace AlgebraicGeometry.Scheme.Modules
 epimorphism. -/
 instance epi_pullbackPushforwardAdjunction_unit_app {X Z : Scheme.{u}} (i : Z ⟶ X)
     [IsClosedImmersion i] (M : X.Modules) : Epi ((pullbackPushforwardAdjunction i).unit.app M) :=
-  Preadditive.epi_of_isZero_cokernel _ ((isZero_iff_forall_subsingleton_stalk _).2 fun x ↦
-    Hom.subsingleton_stalk_cokernel_of_surjective_stalkₗ _
-      (i.stalkₗ_unit_app_surjective_of_isClosedImmersion M x))
+  -- the adjunction is by definition that of `SheafOfModules` along `i.toRingCatSheafHom`
+  TauCeti.SheafOfModules.epi_pullbackPushforwardAdjunction_unit_app
+    (φ := i.toRingCatSheafHom) i.isClosedEmbedding i.ringStalkMap_surjective M
 
 end AlgebraicGeometry.Scheme.Modules

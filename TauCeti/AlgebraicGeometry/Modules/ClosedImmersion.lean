@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
-import TauCeti.Topology.Sheaves.ClosedEmbedding
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.ClosedEmbedding
 
 /-!
 # Exact pushforward of modules along closed immersions
@@ -16,8 +16,9 @@ Pushforward along a closed immersion is exact on all sheaves of modules. This pe
 injective-resolution computations of higher direct images without any quasicoherence
 or flatness assumption on the coefficient.
 
-Exactness is reflected by the exact faithful functor to abelian sheaves, using
-`TauCeti.Topology.exact_pushforward_of_isClosedEmbedding` on their underlying spaces.
+This is the case of schemes of
+`TauCeti.SheafOfModules.preservesFiniteColimits_pushforward_of_isClosedEmbedding`, which holds for
+closed embeddings of ringed spaces.
 
 ## References
 
@@ -34,30 +35,22 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) [IsClosedImmersion f]
 
-/-- Closed-immersion pushforward is exact on all module sheaves. -/
-theorem exact_pushforward_of_isClosedImmersion (S : ShortComplex X.Modules)
-    (hS : S.Exact) : (S.map (Scheme.Modules.pushforward f)).Exact := by
-  let G := TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf Y
-  have : (TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X).PreservesZeroMorphisms :=
-    inferInstanceAs (SheafOfModules.toSheaf X.ringCatSheaf).PreservesZeroMorphisms
-  apply G.reflects_exact_of_faithful
-  have hS' := hS.map (TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X)
-  have h := TauCeti.Topology.exact_pushforward_of_isClosedEmbedding f.base
-    f.isClosedEmbedding _ hS'
-  -- The forgetful functors and pushforward agree on the underlying abelian sheaves.
-  exact h
-
-/-- Closed-immersion pushforward preserves homology of complexes of module sheaves. -/
-instance preservesHomology_pushforward_of_isClosedImmersion :
-    (Scheme.Modules.pushforward f).PreservesHomology := by
-  have : (Scheme.Modules.pushforward f).Additive :=
-    (Scheme.Modules.pushforward f).additive_of_preserves_binary_products
-  exact Functor.preservesHomology_of_map_exact _
-    (fun S hS ↦ f.exact_pushforward_of_isClosedImmersion S hS)
-
 /-- Closed-immersion pushforward preserves finite colimits of module sheaves. -/
 instance preservesFiniteColimits_pushforward_of_isClosedImmersion :
     Limits.PreservesFiniteColimits (Scheme.Modules.pushforward f) :=
-  Functor.preservesFiniteColimits_of_preservesHomology _
+  -- `Scheme.Modules.pushforward f` is by definition the direct image of `SheafOfModules` along
+  -- `f.toRingCatSheafHom`
+  TauCeti.SheafOfModules.preservesFiniteColimits_pushforward_of_isClosedEmbedding
+    f.toRingCatSheafHom f.isClosedEmbedding
+
+/-- Closed-immersion pushforward is exact on all module sheaves. -/
+theorem exact_pushforward_of_isClosedImmersion (S : ShortComplex X.Modules)
+    (hS : S.Exact) : (S.map (Scheme.Modules.pushforward f)).Exact :=
+  hS.map _
+
+/-- Closed-immersion pushforward preserves homology of complexes of module sheaves. -/
+instance preservesHomology_pushforward_of_isClosedImmersion :
+    (Scheme.Modules.pushforward f).PreservesHomology :=
+  Functor.preservesHomology_of_map_exact _ f.exact_pushforward_of_isClosedImmersion
 
 end AlgebraicGeometry.Scheme.Hom

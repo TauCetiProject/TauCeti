@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.Coherent.GrothendieckGroup
 public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.ClosedImmersion
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.ClosedEmbedding
 
 /-!
 # Direct images of coherent modules along closed immersions
@@ -29,9 +28,8 @@ sheaf of `X` kills it. On a locally noetherian formal scheme it induces a homomo
 
 ## Main results
 
-* `TauCeti.FormalScheme.Modules.essImage_pushforward_iff`: the modules on `Y` killed by the ideal
-  sheaf of a closed immersion are the direct images.
-* `TauCeti.FormalScheme.Coh.essImage_pushforward_iff`: the same for coherent modules.
+* `TauCeti.FormalScheme.Coh.essImage_pushforward_iff`: the coherent modules on `Y` killed by the
+  ideal sheaf of a closed immersion are the direct images of coherent modules.
 * `TauCeti.FormalScheme.cohK0Pushforward_id`, `TauCeti.FormalScheme.cohK0Pushforward_comp`:
   functoriality of `i_*` on `K′₀`.
 
@@ -49,55 +47,6 @@ open CategoryTheory Limits AlgebraicGeometry
 namespace TauCeti.FormalScheme
 
 variable {X Y Z : FormalScheme.{u}}
-
-namespace Modules
-
-variable (i : X ⟶ Y) [IsClosedImmersion i]
-
-/-- Direct image of modules along a closed immersion is exact. It preserves all limits, as a right
-adjoint. -/
-instance preservesFiniteColimits_pushforward : PreservesFiniteColimits (pushforward i) :=
-  TauCeti.SheafOfModules.preservesFiniteColimits_pushforward_of_isClosedEmbedding (𝒪X := Y.sheaf)
-    (𝒪Y := X.sheaf) (toRingCatSheafHom i) (IsClosedImmersion.isClosedEmbedding i)
-
-/-- Direct image of modules along a closed immersion is fully faithful. -/
-noncomputable def fullyFaithfulPushforward : (pushforward i).FullyFaithful :=
-  TauCeti.SheafOfModules.fullyFaithfulPushforward (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
-    (toRingCatSheafHom i) (IsClosedImmersion.isClosedEmbedding i).isInducing
-    (IsClosedImmersion.ringStalkMap_surjective i)
-
-instance full_pushforward : (pushforward i).Full := (fullyFaithfulPushforward i).full
-
-instance faithful_pushforward : (pushforward i).Faithful := (fullyFaithfulPushforward i).faithful
-
-/-- **Modules on a closed formal subscheme.** An `𝒪_Y`-module is a direct image along the closed
-immersion `i : X ⟶ Y` exactly when the ideal sheaf of `X` kills it. -/
-theorem essImage_pushforward_iff {F : Y.Modules} : (pushforward i).essImage F ↔
-    IdealSheafData.ker i ≤ SheafOfModules.annihilator (R := Y.sheaf) F :=
-  TauCeti.SheafOfModules.essImage_pushforward_iff (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
-    (φ := toRingCatSheafHom i) (fun _ _ ↦ IdealSheafData.mem_ker_sections_iff i)
-    (IsClosedImmersion.isClosedEmbedding i) (IsClosedImmersion.ringStalkMap_surjective i)
-
-/-- For a closed immersion `i : X ⟶ Y`, the unit `F ⟶ i_* i^* F` is an epimorphism. -/
-instance epi_pullbackPushforwardAdjunction_unit_app (F : Y.Modules) :
-    Epi ((pullbackPushforwardAdjunction i).unit.app F) := by
-  rw [pullbackPushforwardAdjunction_eq]
-  exact TauCeti.SheafOfModules.epi_pullbackPushforwardAdjunction_unit_app (𝒪X := Y.sheaf)
-    (𝒪Y := X.sheaf) (φ := toRingCatSheafHom i) (IsClosedImmersion.isClosedEmbedding i)
-    (IsClosedImmersion.ringStalkMap_surjective i) F
-
-/-- For a closed immersion `i : X ⟶ Y` with ideal sheaf `𝒥`, if `𝒦 * 𝒥` kills `F`, then `𝒦` kills
-the kernel `𝒥 F` of the unit `F ⟶ i_* i^* F`. -/
-theorem le_annihilator_kernel_unit_app {F : Y.Modules} {𝒦 : Y.IdealSheafData}
-    (h : 𝒦 * IdealSheafData.ker i ≤ SheafOfModules.annihilator (R := Y.sheaf) F) :
-    𝒦 ≤ SheafOfModules.annihilator (R := Y.sheaf)
-      (kernel ((pullbackPushforwardAdjunction i).unit.app F)) := by
-  rw [pullbackPushforwardAdjunction_eq]
-  exact TauCeti.SheafOfModules.le_annihilator_kernel_unit_app (𝒪X := Y.sheaf) (𝒪Y := X.sheaf)
-    (φ := toRingCatSheafHom i) (fun _ _ ↦ IdealSheafData.mem_ker_sections_iff i)
-    (IsClosedImmersion.isClosedEmbedding i) (IsClosedImmersion.ringStalkMap_surjective i) h
-
-end Modules
 
 namespace Coh
 
