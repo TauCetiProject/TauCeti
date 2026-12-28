@@ -372,8 +372,9 @@ private theorem exists_measurable_expSq_le {A : Set (∀ i, α i)} (hA : Measura
   refine ⟨fun x ↦ H (.unit, f.symm x), (hH.comp measurable_prodMk_left).comp f.symm.measurable,
     fun x ↦ ?_, ?_⟩
   · refine le_trans (le_of_eq ?_) (hAH .unit (f.symm x))
-    have h : convexDistance (f ⁻¹' A) (f.symm x) = convexDistance A (f (f.symm x)) :=
-      convexDistance_preimage_piCongrLeft e A (f.symm x)
+    have h : convexDistance (f ⁻¹' A) (f.symm x) = convexDistance A (f (f.symm x)) := by
+      simpa only [f, MeasurableEquiv.coe_piCongrLeft] using
+        convexDistance_preimage_piCongrLeft e A (f.symm x)
     rw [f.apply_symm_apply] at h
     have hA' : Prod.mk PUnit.unit ⁻¹' (Prod.snd ⁻¹' (f ⁻¹' A)) = f ⁻¹' A := by
       ext; simp only [mem_preimage]
