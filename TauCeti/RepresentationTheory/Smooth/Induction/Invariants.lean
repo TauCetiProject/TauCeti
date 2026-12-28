@@ -54,8 +54,6 @@ invariants level by level is how exactness of induction is proved.
 * `Representation.isCompact_coindSupport_iff_finite`: for `K` compact open, a `K`-invariant
   coinduced function has compact support modulo `H` if and only if it is nonzero at only
   finitely many representatives.
-* `Representation.exists_finite_forall_apply_eq_of_mem_compactInduction`: up to the action of `H`,
-  a vector of `c-Ind_H^G σ` takes only finitely many values.
 
 ## References
 
@@ -307,37 +305,5 @@ theorem invariantsCompactInductionEquiv_symm_apply_rep (hKo : IsOpen (K : Set G)
   rw [← σ.coe_invariantsCompactInductionEquiv_apply hKo hKc hc, LinearEquiv.apply_symm_apply]
 
 end CompactInduction
-
-section FiniteValues
-
-variable {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
-  [AddCommMonoid V] [Module A V] {H : Subgroup G} (σ : Representation A H V)
-
-/-- A vector of the compact induction takes, up to the action of `H`, only finitely many values:
-there is a finite set `s` of vectors such that every value of `f` is `σ h v` with `h : H` and
-`v ∈ s`. -/
-theorem exists_finite_forall_apply_eq_of_mem_compactInduction {f : σ.coindV H.subtype}
-    (hf : f ∈ σ.compactInduction) :
-    ∃ s : Set V, s.Finite ∧ ∀ x : G, ∃ h : H, ∃ v ∈ s, f.val x = σ h v := by
-  obtain ⟨hs, hc⟩ := mem_compactInduction_iff.1 hf
-  let r (x : G) := f.val x⁻¹
-  have hr : IsLocallyConstant r := isLocallyConstant_coindV_inv_of_mem_smoothVectors hs
-  let O (v : V) : Set (G ⧸ H) := QuotientGroup.mk '' {x | r x = v}
-  have hO (v : V) : IsOpen (O v) := QuotientGroup.isOpenMap_coe _ (hr.isOpen_fiber v)
-  obtain ⟨t, ht⟩ := hc.elim_finite_subcover O hO <| by
-    rw [coindSupport_def]
-    rintro _ ⟨x, _, rfl⟩
-    exact mem_iUnion.2 ⟨r x⁻¹, x⁻¹, rfl, rfl⟩
-  refine ⟨insert 0 (t : Set V), t.finite_toSet.insert 0, fun x ↦ ?_⟩
-  by_cases hx : f.val x = 0
-  · exact ⟨1, 0, .inl rfl, by rw [hx, map_zero]⟩
-  obtain ⟨v, hv, y, he, hy⟩ := mem_iUnion₂.1 (ht (coindSupport_mk_inv_mem_iff.2 hx))
-  have hm : x * y ∈ H := by simpa only [inv_inv] using QuotientGroup.eq.mp hy.symm
-  refine ⟨⟨x * y, hm⟩, v, .inr hv, ?_⟩
-  have hcov := f.property ⟨x * y, hm⟩ y⁻¹
-  simp only [Subgroup.subtype_apply, mul_inv_cancel_right] at hcov
-  exact hcov.trans (congrArg (σ ⟨x * y, hm⟩) he)
-
-end FiniteValues
 
 end Representation

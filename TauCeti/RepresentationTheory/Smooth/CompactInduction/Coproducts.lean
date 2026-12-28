@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Smooth.Induction
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Products
 import TauCeti.RepresentationTheory.Smooth.Colimits
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Comparison
-import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 
 /-!
 # Compact induction commutes with direct sums
@@ -64,7 +63,7 @@ instance preservesColimitsOfShape_discrete_cIndFunctor (α : Type w') :
   let F := cIndFunctor.{u, v, w} A H
   have hc := coproductIsCoproduct X
   have ne (i j : α) (h : i ≠ j) : Sigma.ι X i ≫ Sigma.π X j = 0 := Sigma.ι_π_of_ne X h
-  have fin := finite_ne_zero_of_isColimit hc (Sigma.π X) ne
+  have fin := hc.smoothRep_finite_ne_zero (Sigma.π X) ne
   have fin' := finite_cIndFunctor_map_ne_zero (Sigma.π X) fin
   obtain ⟨h⟩ := nonempty_isColimit_of_finsum_eq
     (c := Cofan.mk (F.obj (∐ X)) fun i ↦ F.map (Sigma.ι X i)) (fun i ↦ F.map (Sigma.π X i))
@@ -77,7 +76,7 @@ instance preservesColimitsOfShape_discrete_cIndFunctor (α : Type w') :
       refine (map_finsum ev ((fin' f).subset fun i hi ↦
         ne_zero_of_map (f := (F.map (Sigma.ι X i)).hom.hom) hi)).trans <|
         (finsum_congr fun i ↦ ?_).trans
-          (finsum_inj_apply_eq_of_isColimit hc (Sigma.π X) (Sigma.ι_π_eq_id X) ne (f.val.val g))
+          (hc.smoothRep_finsum_inj_apply_eq (Sigma.π X) (Sigma.ι_π_eq_id X) ne (f.val.val g))
       exact (cIndFunctor_map_hom_hom_apply_val_val (Sigma.ι X i) _ g).trans
           (congrArg (Sigma.ι X i).hom.hom (cIndFunctor_map_hom_hom_apply_val_val (Sigma.π X i) f g))
   exact preservesColimit_of_preserves_colimit_cocone hc

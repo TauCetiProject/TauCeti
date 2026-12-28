@@ -30,11 +30,12 @@ colimits, computed in `Rep A G`, and the inclusion `SmoothRep A G ⥤ Rep A G` p
 * `TauCeti.SmoothRep.hasColimitsOfSize`: `SmoothRep A G` has all colimits.
 * `TauCeti.SmoothRep.preservesColimitsOfSize_ι`: the inclusion into `Rep A G` preserves all
   colimits.
-* `TauCeti.SmoothRep.iSup_range_eq_top_of_isColimit`: the legs of a colimit cocone in
+* `CategoryTheory.Limits.IsColimit.smoothRep_iSup_range_eq_top`: the legs of a colimit cocone in
   `SmoothRep A G` jointly span its point.
 * `TauCeti.SmoothRep.nonempty_isColimit_of_finsum_eq`,
-  `TauCeti.SmoothRep.finite_ne_zero_of_isColimit` and
-  `TauCeti.SmoothRep.finsum_inj_apply_eq_of_isColimit`: a cofan with projections is a coproduct if
+  `CategoryTheory.Limits.IsColimit.smoothRep_finite_ne_zero` and
+  `CategoryTheory.Limits.IsColimit.smoothRep_finsum_inj_apply_eq`: a cofan with projections
+  is a coproduct if
   and only if every vector of its point has finitely many nonzero components and is their sum.
 
 ## References
@@ -80,7 +81,8 @@ variable {A G}
 
 /-- The ranges of the legs of a colimit cocone in `SmoothRep A G` span its point.
 The inclusion preserves colimits of any shape by the smooth part adjunction. -/
-theorem iSup_range_eq_top_of_isColimit {J : Type w'} [Category.{w''} J] {F : J ⥤ SmoothRep.{w} A G}
+theorem _root_.CategoryTheory.Limits.IsColimit.smoothRep_iSup_range_eq_top
+    {J : Type w'} [Category.{w''} J] {F : J ⥤ SmoothRep.{w} A G}
     {c : Cocone F} (hc : IsColimit c) :
     ⨆ j, LinearMap.range (Rep.Hom.hom (B := c.pt.obj) (c.ι.app j).hom).toLinearMap = ⊤ := by
   let : PreservesColimitsOfSize.{w'', w'} (ι.{w} A G) :=
@@ -167,11 +169,12 @@ variable {A : Type u} [Ring A] {G : Type v} [Group G] [TopologicalSpace G]
 
 /-- In a coproduct of smooth representations, every vector has only finitely many nonzero
 components. -/
-theorem finite_ne_zero_of_isColimit (hc : IsColimit c) (pr : ∀ i, c.pt ⟶ X i)
+theorem _root_.CategoryTheory.Limits.IsColimit.smoothRep_finite_ne_zero
+    (hc : IsColimit c) (pr : ∀ i, c.pt ⟶ X i)
     (ne : ∀ i j, i ≠ j → c.inj i ≫ pr j = 0) (p : c.pt.obj) :
     {i | (pr i).hom.hom p ≠ 0}.Finite := by
   have hp : p ∈ ⨆ j, LinearMap.range (Rep.Hom.hom (B := c.pt.obj) (c.ι.app j).hom).toLinearMap :=
-    iSup_range_eq_top_of_isColimit hc ▸ Submodule.mem_top
+    hc.smoothRep_iSup_range_eq_top ▸ Submodule.mem_top
   induction hp using Submodule.iSup_induction' with
   | mem j x hx =>
     obtain ⟨j⟩ := j
@@ -187,10 +190,11 @@ theorem finite_ne_zero_of_isColimit (hc : IsColimit c) (pr : ∀ i, c.pt ⟶ X i
 
 /-- In a coproduct of smooth representations, every vector is the finite sum of the images of its
 components. -/
-theorem finsum_inj_apply_eq_of_isColimit (hc : IsColimit c) (pr : ∀ i, c.pt ⟶ X i)
+theorem _root_.CategoryTheory.Limits.IsColimit.smoothRep_finsum_inj_apply_eq
+    (hc : IsColimit c) (pr : ∀ i, c.pt ⟶ X i)
     (self : ∀ i, c.inj i ≫ pr i = 𝟙 _) (ne : ∀ i j, i ≠ j → c.inj i ≫ pr j = 0)
     (p : c.pt.obj) : ∑ᶠ i, (c.inj i).hom.hom ((pr i).hom.hom p) = p := by
-  let fin := finite_ne_zero_of_isColimit hc pr ne
+  let fin := hc.smoothRep_finite_ne_zero pr ne
   have h : coproductDesc pr fin c = 𝟙 _ := Cofan.IsColimit.hom_ext hc _ _ fun j ↦
     (coproductDesc_inj pr fin self ne c j).trans (Category.comp_id _).symm
   exact (coproductDesc_apply pr fin c p).symm.trans congr(($h).hom.hom p)
