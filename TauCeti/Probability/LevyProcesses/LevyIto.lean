@@ -320,10 +320,7 @@ private lemma ae_tendsto_compensatedShellSum (hX : IsLevyProcess X P)
     ∀ᵐ ω ∂P, (∀ t, Tendsto (fun n ↦ compensatedShellSum (levyJumpMeasure X) T.levyMeasure n t ω)
       atTop (𝓝 (compensatedSmallJumps (levyJumpMeasure X) T.levyMeasure t ω))) ∧
         IsCadlag fun t ↦ compensatedSmallJumps (levyJumpMeasure X) T.levyMeasure t ω := by
-  have hν : ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂T.levyMeasure < ∞ := by
-    refine (setLIntegral_mono' (measurableSet_le (by fun_prop) measurable_const) fun r hr ↦ ?_)
-      |>.trans_lt ((setLIntegral_le_lintegral _ _).trans_lt T.lintegral_min_lt_top)
-    exact ENNReal.ofReal_le_ofReal (le_min ((sq_le_one_iff_abs_le_one r).2 hr) le_rfl)
+  have hν := T.setLIntegral_sq_lt_top
   have hN := hX.isPoissonRandomMeasure_levyJumpMeasure hc hT
   filter_upwards [hN.ae_tendstoUniformlyOn_compensatedShellSum hν,
     hN.ae_isCadlag_compensatedSmallJumps hν] with ω h₁ h₂

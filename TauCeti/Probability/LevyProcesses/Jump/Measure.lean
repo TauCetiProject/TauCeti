@@ -25,7 +25,9 @@ measure: if every coordinate `X t` is measurable and every path is càdlàg, the
 against the jump measure are sums over the jumps (`TauCeti.lintegral_levyJumpMeasure`; for a Banach
 space valued function vanishing near `0`, `IsCadlag.setIntegral_levyJumpMeasure_Ioc_prod`), and a
 window of times holds only finitely many jumps with size in a set bounded away from `0`
-(`TauCeti.levyJumpMeasure_Ioc_prod_lt_top`).
+(`TauCeti.levyJumpMeasure_Ioc_prod_lt_top`). On a càdlàg path, a measurable set which
+contains no point `(s, 0)` is null for the jump measure exactly when it contains no point
+`(s, ΔX_s)` (`IsCadlag.levyJumpMeasure_apply_eq_zero_iff`).
 
 The integral over a window `(a, b]` of a function vanishing near `0` depends measurably on the
 centred path `s ↦ X s - X a` on `[a, b]`
@@ -91,6 +93,15 @@ theorem lintegral_levyJumpMeasure [TopologicalSpace E] [AddGroup E] [MeasurableS
       ∑' s, f (s, X s ω - Function.leftLim (fun t ↦ X t ω) s) := by
   simpa only [levyJumpMeasure_def, Cadlag.coe_ofFun hc] using
     (Cadlag.ofFun fun t ↦ X t ω).lintegral_jumpPointMeasure hf hf0
+
+/-- On a càdlàg path, the jump measure does not charge a measurable set `A` which contains no point
+`(s, 0)` if and only if `(s, ΔX_s) ∉ A` for every time `s`, where `ΔX_s = X s ω - X (s-) ω`. -/
+theorem _root_.IsCadlag.levyJumpMeasure_apply_eq_zero_iff [TopologicalSpace E] [AddGroup E]
+    [MeasurableSpace E] {X : ℝ≥0 → Ω → E} {ω : Ω} (hc : IsCadlag fun t ↦ X t ω) {A : Set (ℝ≥0 × E)}
+    (hA : MeasurableSet A) (hA0 : ∀ s, (s, 0) ∉ A) :
+    levyJumpMeasure X ω A = 0 ↔ ∀ s, (s, X s ω - Function.leftLim (fun t ↦ X t ω) s) ∉ A := by
+  simpa only [levyJumpMeasure_def, Cadlag.coe_ofFun hc] using
+    (Cadlag.ofFun fun t ↦ X t ω).jumpPointMeasure_apply_eq_zero_iff hA hA0
 
 /-- The jump measure has no mass at time `0`. -/
 @[simp]
