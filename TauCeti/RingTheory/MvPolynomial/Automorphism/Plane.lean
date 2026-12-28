@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 public import TauCeti.RingTheory.MvPolynomial.Automorphism.Tame
 public import TauCeti.RingTheory.MvPolynomial.Automorphism.Triangular
+import TauCeti.Algebra.MvPolynomial.AffineMap
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Units
 import TauCeti.Algebra.MvPolynomial.Variables
@@ -41,8 +42,6 @@ representation `MvPolynomial.shearRep`.
 
 ## Main results
 
-* `MvPolynomial.totalDegree_le_one_iff_fin_two`: the polynomials of total degree at most one are the
-  `p x + q y + r`.
 * `MvPolynomial.mem_triangularSubgroup_fin_two`: the explicit form of the elements of `J`.
 * `MvPolynomial.normal_range_shearAutHom_subgroupOf`: the shears are normal in `J`.
 * `MvPolynomial.totalDegree_apply_X_zero_of_mem_triangularSubgroup` and
@@ -73,18 +72,6 @@ open scoped Polynomial
 namespace MvPolynomial
 
 variable {R : Type*} [CommRing R]
-
-/-- The polynomials of total degree at most one in `R[x, y]` are the `p x + q y + r`. -/
-theorem totalDegree_le_one_iff_fin_two {f : MvPolynomial (Fin 2) R} :
-    f.totalDegree ≤ 1 ↔ ∃ p q r : R, f = C p * X 0 + C q * X 1 + C r := by
-  constructor
-  · intro hf
-    obtain ⟨ℓ, rfl⟩ := AffineMap.exists_toMvPolynomial_eq_of_totalDegree_le_one hf
-    exact ⟨_, _, _, by rw [AffineMap.toMvPolynomial_eq_sum, Fin.sum_univ_two]⟩
-  · rintro ⟨p, q, r, rfl⟩
-    exact (totalDegree_add _ _).trans <| max_le ((totalDegree_add _ _).trans <| max_le
-      (isHomogeneous_C_mul_X _ _).totalDegree_le (isHomogeneous_C_mul_X _ _).totalDegree_le)
-      (by simp)
 
 /-- A polynomial in `R[x, y]` not involving one of the variables is a polynomial in the other. -/
 private theorem exists_toMvPolynomial_eq {i j : Fin 2} (hij : i ≠ j) {p : MvPolynomial (Fin 2) R}

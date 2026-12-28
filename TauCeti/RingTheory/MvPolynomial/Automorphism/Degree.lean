@@ -62,6 +62,16 @@ theorem totalDegree_apply_X_pos [Nontrivial R] (α : MvPolynomial σ R ≃ₐ[R]
     exact totalDegree_eq_zero_iff_eq_C.1 h
   simpa using congrArg MvPolynomial.totalDegree hX
 
+/-- If the images of the variables under an automorphism have total degree at most `D`, then the
+automorphism multiplies the total degree of a polynomial by at most `D`. -/
+private theorem totalDegree_apply_le_of_forall {α : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R} {D : ℕ}
+    (h : ∀ i, (α (X i)).totalDegree ≤ D) (p : MvPolynomial σ R) :
+    (α p).totalDegree ≤ p.totalDegree * D := by
+  have hp : α p = aeval (fun i ↦ α (X i)) p :=
+    DFunLike.congr_fun (aeval_unique (α : MvPolynomial σ R →ₐ[R] MvPolynomial σ R)) p
+  rw [hp]
+  exact totalDegree_aeval_le p fun i _ ↦ h i
+
 variable [Fintype σ]
 
 /-- The degree of an automorphism `α` of `R[X_σ]`, for finitely many variables: the largest total
@@ -80,11 +90,8 @@ theorem totalDegree_apply_X_le (i : σ) : (α (X i)).totalDegree ≤ α.totalDeg
 
 /-- An automorphism of degree `d` multiplies the total degree of a polynomial by at most `d`. -/
 theorem totalDegree_apply_le (p : MvPolynomial σ R) :
-    (α p).totalDegree ≤ p.totalDegree * α.totalDegree := by
-  have h : α p = aeval (fun i ↦ α (X i)) p :=
-    DFunLike.congr_fun (aeval_unique (α : MvPolynomial σ R →ₐ[R] MvPolynomial σ R)) p
-  rw [h]
-  exact totalDegree_aeval_le p fun i _ ↦ α.totalDegree_apply_X_le i
+    (α p).totalDegree ≤ p.totalDegree * α.totalDegree :=
+  totalDegree_apply_le_of_forall α.totalDegree_apply_X_le p
 
 /-- The degree of polynomial automorphisms is submultiplicative. -/
 theorem totalDegree_mul_le : (α * β).totalDegree ≤ α.totalDegree * β.totalDegree :=
@@ -115,10 +122,7 @@ theorem totalDegree_apply_of_mem_affineSubgroup (hα : α ∈ affineSubgroup σ 
     (p : MvPolynomial σ R) : (α p).totalDegree = p.totalDegree := by
   have h {γ : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R} (hγ : γ ∈ affineSubgroup σ R)
       (q : MvPolynomial σ R) : (γ q).totalDegree ≤ q.totalDegree := by
-    have hq : γ q = aeval (fun i ↦ γ (X i)) q :=
-      DFunLike.congr_fun (aeval_unique (γ : MvPolynomial σ R →ₐ[R] MvPolynomial σ R)) q
-    rw [hq]
-    simpa using totalDegree_aeval_le (D := 1) q fun i _ ↦ mem_affineSubgroup.1 hγ i
+    simpa using totalDegree_apply_le_of_forall (mem_affineSubgroup.1 hγ) q
   refine (h hα p).antisymm ?_
   simpa [AlgEquiv.aut_inv] using h (inv_mem hα) (α p)
 
@@ -134,10 +138,14 @@ theorem totalDegree_eq_one_iff [Nontrivial R] [Nonempty σ] :
   have := α.totalDegree_pos
   omega
 
+/-- Composing on the left with an affine automorphism does not change the degree of an
+automorphism. -/
 theorem totalDegree_mul_of_mem_affineSubgroup_left (hα : α ∈ affineSubgroup σ R) :
     (α * β).totalDegree = β.totalDegree := by
   simp only [totalDegree, AlgEquiv.mul_apply, totalDegree_apply_of_mem_affineSubgroup hα]
 
+/-- Composing on the right with an affine automorphism does not change the degree of an
+automorphism. -/
 theorem totalDegree_mul_of_mem_affineSubgroup_right (hβ : β ∈ affineSubgroup σ R) :
     (α * β).totalDegree = α.totalDegree := by
   have h {γ δ : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R} (hδ : δ ∈ affineSubgroup σ R) :

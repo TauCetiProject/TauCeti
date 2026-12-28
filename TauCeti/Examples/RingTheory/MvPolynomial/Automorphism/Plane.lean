@@ -73,17 +73,29 @@ theorem totalDegree_quadraticShear_mul_swapAut_pow [IsDomain R] (n : ℕ) :
     decide
   have hS := swapAut_mem_affineSubgroup (R := R)
   have hS' : (swapAut R).totalDegree = 1 := AlgEquiv.totalDegree_eq_one_iff.2 hS
-  let l (n : ℕ) := (List.replicate n [quadraticShear R, swapAut R]).flatten
-  have hc (n : ℕ) : (l n).IsChain fun α β ↦
+  let l := (List.replicate n [quadraticShear R, swapAut R]).flatten
+  have hc : l.IsChain fun α β ↦
       α ∈ affineSubgroup (Fin 2) R ↔ β ∉ affineSubgroup (Fin 2) R := by
-    induction n with
-    | zero => exact .nil
-    | succ n ih =>
-      cases n <;> simp_all [-mem_affineSubgroup, l, List.replicate_succ]
-  have h := totalDegree_list_prod_of_isChain (l := l n)
-    (by simp [-mem_affineSubgroup, -mem_triangularSubgroup, l, or_imp, forall_and, hJ, hA, hS,
-      swapAut_notMem_triangularSubgroup]) (hc n)
-  simpa [l, List.prod_flatten, List.map_flatten, hS'] using h
+    rw [List.isChain_flatten (by simp)]
+    refine ⟨fun w hw ↦ ?_, List.isChain_replicate_of_rel n ?_⟩
+    · rw [List.eq_of_mem_replicate hw, List.isChain_pair]
+      exact iff_of_false hA (not_not.2 hS)
+    · rintro _ ⟨⟩ _ ⟨⟩
+      exact iff_of_true hS hA
+  have hl : ∀ α ∈ l, α ∈ affineSubgroup (Fin 2) R ↔ α ∉ triangularSubgroup (Fin 2) R := by
+    intro α hα
+    obtain ⟨w, hw, hαw⟩ := List.mem_flatten.1 hα
+    rw [List.eq_of_mem_replicate hw, List.mem_pair] at hαw
+    obtain rfl | rfl := hαw
+    · exact iff_of_false hA (not_not.2 hJ)
+    · exact iff_of_true hS swapAut_notMem_triangularSubgroup
+  have hprod : l.prod = (quadraticShear R * swapAut R) ^ n := by
+    rw [List.prod_flatten, List.map_replicate, List.prod_replicate, List.prod_pair]
+  have hdeg : (l.map AlgEquiv.totalDegree).prod = 2 ^ n := by
+    rw [List.map_flatten, List.map_replicate, List.prod_flatten, List.map_replicate,
+      List.prod_replicate, List.map_cons, List.map_singleton, List.prod_pair,
+      totalDegree_quadraticShear, hS', mul_one]
+  rw [← hprod, AlgEquiv.totalDegree_list_prod_of_isChain hl hc, hdeg]
 
 /-- With two triangular letters, the word sends `x` to `x + (y + x²)²` and `y` to `y + x²`, and has
 degree four. -/

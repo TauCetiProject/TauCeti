@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.PushoutI
 public import TauCeti.RingTheory.MvPolynomial.Automorphism.Degree
 public import TauCeti.RingTheory.MvPolynomial.Automorphism.Plane
+import TauCeti.Algebra.MvPolynomial.AffineMap
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.GroupTheory.PushoutI.Basic
 import TauCeti.GroupTheory.PushoutI.Reduced
@@ -20,7 +21,7 @@ Let `R` be a domain, and let `A` and `J` be the affine and the triangular subgro
 automorphism group of `R[x, y]`, with intersection `B`. A word in automorphisms is *reduced* when
 its letters lie alternately in `A` and in `J` and none lies in `B`. This file computes the degree
 of the product of a reduced word: it is the product of the degrees of the letters
-(`MvPolynomial.totalDegree_list_prod_of_isChain`). The affine letters have degree one and the
+(`AlgEquiv.totalDegree_list_prod_of_isChain`). The affine letters have degree one and the
 triangular ones degree at least two, so a word with `r` triangular letters has degree at least
 `2 ^ r`.
 
@@ -48,10 +49,12 @@ degree of `h(f)` can be smaller than the product of the degrees.
 
 ## Main results
 
-* `MvPolynomial.totalDegree_list_prod_of_isChain`: the degree of a reduced word is the product of
+* `AlgEquiv.totalDegree_list_prod_of_isChain`: the degree of a reduced word is the product of
   the degrees of its letters.
-* `MvPolynomial.two_pow_countP_le_totalDegree_list_prod`: a reduced word with `r` triangular letters
+* `AlgEquiv.two_pow_countP_le_totalDegree_list_prod`: a reduced word with `r` triangular letters
   has degree at least `2 ^ r`.
+* `MvPolynomial.list_prod_notMem_affineSubgroup_inf_triangularSubgroup`: the product of a nonempty
+  reduced word is not in `B`; in particular it is not the identity.
 * `MvPolynomial.planeAmalgamToAut_injective` and `MvPolynomial.range_planeAmalgamToAut`: over a
   domain the homomorphism from the amalgamated product is injective, and its image is the tame
   subgroup.
@@ -59,7 +62,7 @@ degree of `h(f)` can be smaller than the product of the degrees.
   of `B` times the product of a reduced word.
 * `MvPolynomial.forall₂_mem_affineSubgroup_iff_of_mul_list_prod_eq`: the length of such a word, and
   the positions of its affine letters, are determined by the automorphism.
-* `MvPolynomial.totalDegree_inv_of_mem_tameSubgroup`: a tame automorphism and its inverse have the
+* `AlgEquiv.totalDegree_inv_of_mem_tameSubgroup`: a tame automorphism and its inverse have the
   same degree.
 * `MvPolynomial.totalDegree_dvd_or_dvd_of_mem_tameSubgroup`: for a tame automorphism, one of the
   degrees of the images of `x` and `y` divides the other.
@@ -85,23 +88,23 @@ variable {R : Type*} [CommRing R]
 
 /-- The degree of a triangular automorphism `x ↦ a x + b`, `y ↦ c y + h(x)` is the degree of the
 image of `y`. -/
-theorem totalDegree_of_mem_triangularSubgroup [Nontrivial R]
-    {α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R}
+theorem _root_.AlgEquiv.totalDegree_eq_totalDegree_apply_X_one_of_mem_triangularSubgroup
+    [Nontrivial R] {α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R}
     (hα : α ∈ triangularSubgroup (Fin 2) R) : α.totalDegree = (α (X 1)).totalDegree := by
   rw [AlgEquiv.totalDegree_fin_two, totalDegree_apply_X_zero_of_mem_triangularSubgroup hα]
   exact max_eq_right (α.totalDegree_apply_X_pos 1)
 
 /-- The degree of the shear `x ↦ x`, `y ↦ y + h(x)` is the larger of `1` and the degree of `h`. -/
 @[simp]
-theorem totalDegree_shearAutHom [Nontrivial R] (h : Multiplicative R[X]) :
+theorem _root_.AlgEquiv.totalDegree_shearAutHom [Nontrivial R] (h : Multiplicative R[X]) :
     (shearAutHom h).totalDegree = max 1 h.toAdd.natDegree := by
-  rw [totalDegree_of_mem_triangularSubgroup (shearAutHom_mem_triangularSubgroup h),
-    shearAutHom_apply_X_one]
+  rw [AlgEquiv.totalDegree_eq_totalDegree_apply_X_one_of_mem_triangularSubgroup
+    (shearAutHom_mem_triangularSubgroup h), shearAutHom_apply_X_one]
   simpa using Polynomial.totalDegree_C_mul_X_add_toMvPolynomial (R := R)
     (Fin.zero_ne_one (n := 0)).symm one_ne_zero h.toAdd
 
 /-- A triangular automorphism of the plane and its inverse have the same degree. -/
-theorem totalDegree_inv_of_mem_triangularSubgroup [Nontrivial R]
+theorem _root_.AlgEquiv.totalDegree_inv_of_mem_triangularSubgroup [Nontrivial R]
     {α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R}
     (hα : α ∈ triangularSubgroup (Fin 2) R) : α⁻¹.totalDegree = α.totalDegree := by
   obtain ⟨x, hx⟩ := (triangularSubgroupFinTwoEquiv R).surjective ⟨α, hα⟩
@@ -110,19 +113,14 @@ theorem totalDegree_inv_of_mem_triangularSubgroup [Nontrivial R]
   rw [coe_triangularSubgroupFinTwoEquiv, mul_inv_rev,
     AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_left (inv_mem hq),
     AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_right hq, ← map_inv,
-    totalDegree_shearAutHom, totalDegree_shearAutHom, toAdd_inv, Polynomial.natDegree_neg]
+    AlgEquiv.totalDegree_shearAutHom, AlgEquiv.totalDegree_shearAutHom, toAdd_inv,
+    Polynomial.natDegree_neg]
 
 /-! ### Multiplying by a letter -/
 
 section IsDomain
 
 variable [IsDomain R] {α β : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R}
-
-private theorem totalDegree_C_mul_add_C {f : MvPolynomial (Fin 2) R} {a : R} (ha : a ≠ 0) (b : R) :
-    (C a * f + C b).totalDegree = f.totalDegree := by
-  have h := totalDegree_polynomial_aeval f (Polynomial.C a * Polynomial.X + Polynomial.C b)
-  rwa [Polynomial.natDegree_linear ha, one_mul, map_add, map_mul, Polynomial.aeval_C,
-    Polynomial.aeval_C, Polynomial.aeval_X, algebraMap_eq] at h
 
 /-- Let `deg β(y) ≤ deg β(x) = d`. Multiplying `β` on the right by a triangular automorphism of
 degree `e` that is not affine keeps the degree of the image of `x` and makes that of the image of
@@ -132,7 +130,7 @@ private theorem totalDegree_mul_apply_X_of_triangular (hα : α ∈ triangularSu
     (h : (β (X 1)).totalDegree ≤ (β (X 0)).totalDegree) :
     ((β * α) (X 0)).totalDegree = (β (X 0)).totalDegree ∧
       ((β * α) (X 1)).totalDegree = (β (X 0)).totalDegree * α.totalDegree := by
-  have hdeg := totalDegree_of_mem_triangularSubgroup hα
+  have hdeg := AlgEquiv.totalDegree_eq_totalDegree_apply_X_one_of_mem_triangularSubgroup hα
   have hone := (mem_affineSubgroup_fin_two_iff_of_mem_triangularSubgroup hα).not.1 hα'
   obtain ⟨a, b, c, p, h₀, h₁⟩ := mem_triangularSubgroup_fin_two.1 hα
   rw [h₁, Polynomial.totalDegree_C_mul_X_add_toMvPolynomial Fin.zero_ne_one.symm c.ne_zero]
@@ -140,8 +138,8 @@ private theorem totalDegree_mul_apply_X_of_triangular (hα : α ∈ triangularSu
   have hp : (Polynomial.aeval (β (X 0)) p).totalDegree = (β (X 0)).totalDegree * α.totalDegree := by
     rw [totalDegree_polynomial_aeval, mul_comm, hdeg, max_eq_right (by omega)]
   have hy : (C (c : R) * β (X 1)).totalDegree ≤ (β (X 1)).totalDegree := by
-    simpa using (totalDegree_C_mul_add_C (f := β (X 1)) c.ne_zero 0).le
-  refine ⟨by simp [h₀, totalDegree_C_mul_add_C a.ne_zero], ?_⟩
+    simpa using (totalDegree_C_mul_add_C (β (X 1)) c.ne_zero 0).le
+  refine ⟨by simp [h₀, totalDegree_C_mul_add_C _ a.ne_zero], ?_⟩
   rw [AlgEquiv.mul_apply, h₁, map_add, map_mul, algEquiv_C, Polynomial.algHom_toMvPolynomial,
     totalDegree_add_eq_right_of_totalDegree_lt, hp]
   rw [hp]
@@ -160,8 +158,8 @@ private theorem totalDegree_mul_apply_X_of_affine (hα : α ∈ affineSubgroup (
   -- The coefficient of `y` decides which of the two images dominates.
   have key {p q r : R} (hq : q ≠ 0) :
       (C p * β (X 0) + C q * β (X 1) + C r).totalDegree = (β (X 1)).totalDegree := by
-    rw [add_assoc, totalDegree_add_eq_right_of_totalDegree_lt, totalDegree_C_mul_add_C hq]
-    rw [totalDegree_C_mul_add_C hq]
+    rw [add_assoc, totalDegree_add_eq_right_of_totalDegree_lt, totalDegree_C_mul_add_C _ hq]
+    rw [totalDegree_C_mul_add_C _ hq]
     exact ((totalDegree_mul _ _).trans (by simp)).trans_lt h
   obtain ⟨p, q, r, h₀⟩ := totalDegree_le_one_iff_fin_two.1 (mem_affineSubgroup.1 hα 0)
   obtain ⟨t, s, w, h₁⟩ := totalDegree_le_one_iff_fin_two.1 (mem_affineSubgroup.1 hα 1)
@@ -174,7 +172,7 @@ private theorem totalDegree_mul_apply_X_of_affine (hα : α ∈ affineSubgroup (
   · have ht : t ≠ 0 := by
       rintro rfl
       simpa [h₁, hs] using α.totalDegree_apply_X_pos 1
-    simpa [h₁, hs, totalDegree_C_mul_add_C ht] using hdvd
+    simpa [h₁, hs, totalDegree_C_mul_add_C _ ht] using hdvd
   · simpa [h₁] using (key hs).dvd
 
 /-! ### The degree of a reduced word -/
@@ -233,7 +231,7 @@ of the degrees of the triangular letters.
 By `AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_left` and
 `AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_right`, multiplying the word on either side by an
 arbitrary affine automorphism does not change the degree. -/
-theorem totalDegree_list_prod_of_isChain
+theorem _root_.AlgEquiv.totalDegree_list_prod_of_isChain
     {l : List (MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R)}
     (hl : ∀ α ∈ l, α ∈ affineSubgroup (Fin 2) R ↔ α ∉ triangularSubgroup (Fin 2) R)
     (hc : l.IsChain fun α β ↦ α ∈ affineSubgroup (Fin 2) R ↔ β ∉ affineSubgroup (Fin 2) R) :
@@ -250,12 +248,12 @@ theorem totalDegree_list_prod_of_isChain
 
 open scoped Classical in
 /-- The degree of the product of a reduced word with `r` triangular letters is at least `2 ^ r`. -/
-theorem two_pow_countP_le_totalDegree_list_prod
+theorem _root_.AlgEquiv.two_pow_countP_le_totalDegree_list_prod
     {l : List (MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R)}
     (hl : ∀ α ∈ l, α ∈ affineSubgroup (Fin 2) R ↔ α ∉ triangularSubgroup (Fin 2) R)
     (hc : l.IsChain fun α β ↦ α ∈ affineSubgroup (Fin 2) R ↔ β ∉ affineSubgroup (Fin 2) R) :
     2 ^ l.countP (· ∈ triangularSubgroup (Fin 2) R) ≤ l.prod.totalDegree := by
-  rw [totalDegree_list_prod_of_isChain hl hc]
+  rw [AlgEquiv.totalDegree_list_prod_of_isChain hl hc]
   clear hc
   induction l with
   | nil => simp
@@ -268,8 +266,9 @@ theorem two_pow_countP_le_totalDegree_list_prod
       simpa [h, pow_succ'] using Nat.mul_le_mul this ih
     · simpa [h] using ih.trans (Nat.le_mul_of_pos_left _ α.totalDegree_pos)
 
-/-- The product of a nonempty reduced word is not both affine and triangular. -/
-private theorem list_prod_notMem_inf
+/-- The product of a nonempty reduced word is not both affine and triangular. In particular it is
+not the identity. -/
+theorem list_prod_notMem_affineSubgroup_inf_triangularSubgroup
     {l : List (MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R)} (hne : l ≠ [])
     (hl : ∀ α ∈ l, α ∈ affineSubgroup (Fin 2) R ↔ α ∉ triangularSubgroup (Fin 2) R)
     (hc : l.IsChain fun α β ↦ α ∈ affineSubgroup (Fin 2) R ↔ β ∉ affineSubgroup (Fin 2) R) :
@@ -277,7 +276,7 @@ private theorem list_prod_notMem_inf
   classical
   intro ⟨haff, htri⟩
   -- An affine product has degree one, so there is no triangular letter.
-  have hdeg := two_pow_countP_le_totalDegree_list_prod hl hc
+  have hdeg := AlgEquiv.two_pow_countP_le_totalDegree_list_prod hl hc
   rw [AlgEquiv.totalDegree_eq_one_iff.2 haff] at hdeg
   replace hdeg := List.countP_eq_zero.1 <| by_contra fun h ↦ (Nat.one_lt_two_pow h).not_ge hdeg
   match l, hne with
@@ -441,7 +440,7 @@ theorem planeAmalgamToAut_injective : Function.Injective (planeAmalgamToAut R) :
     fun L hne hc hred ↦ by
       obtain ⟨hl, hc'⟩ := isChain_map_coe hc hred
       rw [Subgroup.range_subtype]
-      exact list_prod_notMem_inf (by simpa using hne) hl hc'
+      exact list_prod_notMem_affineSubgroup_inf_triangularSubgroup (by simpa using hne) hl hc'
 
 variable (R) in
 /-- **The tame subgroup of the plane as an amalgamated product.** Over a domain, the tame subgroup
@@ -488,19 +487,19 @@ theorem forall₂_mem_affineSubgroup_iff_of_mul_list_prod_eq
 /-! ### Tame automorphisms -/
 
 /-- A tame automorphism of the plane over a domain has the same degree as its inverse. -/
-theorem totalDegree_inv_of_mem_tameSubgroup
+theorem _root_.AlgEquiv.totalDegree_inv_of_mem_tameSubgroup
     {α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R} (hα : α ∈ tameSubgroup (Fin 2) R) :
     α⁻¹.totalDegree = α.totalDegree := by
   obtain ⟨β, hβ, l, hl, hc, rfl⟩ := exists_eq_mul_list_prod_of_mem_tameSubgroup hα
   rw [mul_inv_rev, AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_right (inv_mem hβ.1),
     AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_left hβ.1, List.prod_inv_reverse,
-    totalDegree_list_prod_of_isChain hl hc, totalDegree_list_prod_of_isChain, List.map_reverse,
-    List.prod_reverse, List.map_map]
+    AlgEquiv.totalDegree_list_prod_of_isChain hl hc, AlgEquiv.totalDegree_list_prod_of_isChain,
+    List.map_reverse, List.prod_reverse, List.map_map]
   · refine congrArg List.prod (List.map_congr_left fun γ hγ ↦ ?_)
     by_cases h : γ ∈ affineSubgroup (Fin 2) R
     · exact (AlgEquiv.totalDegree_eq_one_iff.2 (inv_mem h)).trans
         (AlgEquiv.totalDegree_eq_one_iff.2 h).symm
-    · exact totalDegree_inv_of_mem_triangularSubgroup (not_not.1 ((hl γ hγ).not.1 h))
+    · exact AlgEquiv.totalDegree_inv_of_mem_triangularSubgroup (not_not.1 ((hl γ hγ).not.1 h))
   · intro γ hγ
     obtain ⟨δ, hδ, rfl⟩ := List.mem_map.1 (List.mem_reverse.1 hγ)
     simpa only [inv_mem_iff] using hl δ hδ
