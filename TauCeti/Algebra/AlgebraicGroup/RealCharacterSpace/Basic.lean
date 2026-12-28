@@ -339,7 +339,10 @@ theorem forall_apply_eq_zero_iff {χ : GroupLike k H} :
       injective_zsmul_iff_not_isOfFinAddOrder.2 (isOfFinAddOrder_ofMul_iff.not.2 hχ)
     obtain ⟨f, hf⟩ := (Module.Baer.of_isDivisibleBy ℝ).extension_property_addMonoidHom z hz
       (Int.castAddHom ℝ)
-    simpa [z, ← linearEquiv_symm_apply f χ, h] using DFunLike.congr_fun hf 1
+    have h1 : f (Additive.ofMul χ) = 1 := by simpa [z] using DFunLike.congr_fun hf 1
+    have h0 := h ((linearEquiv k H).symm f)
+    rw [linearEquiv_symm_apply, h1] at h0
+    exact one_ne_zero h0
   · obtain ⟨n, hn, hχ⟩ := isOfFinOrder_iff_pow_eq_one.1 h
     have := a.apply_pow χ n
     rw [hχ, apply_one, eq_comm, mul_eq_zero] at this

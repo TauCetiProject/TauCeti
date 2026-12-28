@@ -45,7 +45,8 @@ theorem splitTorusCommHopfAlgProperty.of_injective {k : Type u} [Field k]
     (f : H ⟶ K) (hf : Function.Injective (FiniteTypeCommHopfAlgCat.toBialgHom f)) :
     splitTorusCommHopfAlgProperty k H := by
   have hf' : Function.Injective
-      ((FiniteTypeCommHopfAlgCat.toBialgHom f).toAlgHom.toRingHom : H →+* K) := hf
+      ((FiniteTypeCommHopfAlgCat.toBialgHom f).toAlgHom.toRingHom : H →+* K) := by
+    simpa using hf
   have : IsReduced K := (hK.torus.geometricallyReduced k K).isReduced
   have : ConnectedSpace (PrimeSpectrum K) := (hK.torus.geometricallyConnected k K).connectedSpace
   have : IsReduced H := isReduced_of_injective _ hf'

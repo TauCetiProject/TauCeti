@@ -45,7 +45,8 @@ and reductive, in characteristic zero
 * `TauCeti.HopfIdeal.IsCentralSplitTorus`: a Hopf ideal cuts out a central split torus.
 * `TauCeti.HopfIdeal.IsCentralSplitTorus.exists_le_le`: two central split tori lie in a common one.
 * `TauCeti.HopfIdeal.isCentralSplitTorus_ker`: the image of a split torus under a homomorphism with
-  central image is a central split torus.
+  central image is a central split torus, with
+  `TauCeti.HopfIdeal.isCentralSplitTorus_ker_mkQuotient_comp` for a homomorphism to the centre.
 * `TauCeti.FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal`: the Hopf ideal cutting out the
   largest central split torus, with
   `TauCeti.FiniteTypeCommHopfAlgCat.isLeast_splitCenterDefiningIdeal`.
@@ -100,6 +101,18 @@ theorem isCentralSplitTorus_ker {K : FiniteTypeCommHopfAlgCat.{u, u} k}
   splitTorus := hK.of_injective (ObjectProperty.homMk (CommHopfAlgCat.imageι f))
     (CommHopfAlgCat.imageι_injective f)
 
+/-- **The image in `G` of a homomorphism from a split torus to the centre of `G` is a central split
+torus.** Here `g` is the coordinate map of the homomorphism to the centre of `G = Spec H`. -/
+theorem isCentralSplitTorus_ker_mkQuotient_comp {K : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hK : splitTorusCommHopfAlgProperty k K)
+    (g : _root_.CommHopfAlgCat.quotient H.obj (CommHopfAlgCat.centerDefiningIdeal H.obj) ⟶ K.obj) :
+    (HopfIdeal.ker (_root_.CommHopfAlgCat.mkQuotient H.obj
+      (CommHopfAlgCat.centerDefiningIdeal H.obj) ≫ g).hom).IsCentralSplitTorus := by
+  refine isCentralSplitTorus_ker hK _
+    ((CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).mono fun h hh ↦ ?_)
+  rw [mem_ker, _root_.CommHopfAlgCat.comp_apply,
+    (_root_.CommHopfAlgCat.mkQuotient_eq_zero_iff H.obj _ h).2 hh, map_zero]
+
 namespace IsCentralSplitTorus
 
 variable {I J : HopfIdeal k H}
@@ -115,10 +128,10 @@ theorem exists_le_le (hI : I.IsCentralSplitTorus) (hJ : J.IsCentralSplitTorus) :
     ((CommHopfAlgCat.centerDefiningIdeal_le_iff H.obj I).2 hI.isCentral)).hom
   let q := (_root_.CommHopfAlgCat.quotientMapOfLe H.obj
     ((CommHopfAlgCat.centerDefiningIdeal_le_iff H.obj J).2 hJ.isCentral)).hom
+  let g := _root_.CommHopfAlgCat.ofHom ((Bialgebra.TensorProduct.map p q).comp
+    (Bialgebra.comulBialgHom k (_root_.CommHopfAlgCat.quotient H.obj Z)))
   let m : H →ₐc[k] (H ⧸ I.toIdeal) ⊗[k] (H ⧸ J.toIdeal) :=
-    ((Bialgebra.TensorProduct.map p q).comp
-      (Bialgebra.comulBialgHom k (_root_.CommHopfAlgCat.quotient H.obj Z))).comp
-        (_root_.CommHopfAlgCat.mkQuotient H.obj Z).hom
+    (_root_.CommHopfAlgCat.mkQuotient H.obj Z ≫ g).hom
   -- `m` is by definition the composite of these maps.
   have hm (h : H) : m h = TensorProduct.map p.toCoalgHom.toLinearMap q.toCoalgHom.toLinearMap
       (Coalgebra.comul ((_root_.CommHopfAlgCat.mkQuotient H.obj Z).hom h)) := rfl
@@ -135,13 +148,8 @@ theorem exists_le_le (hI : I.IsCentralSplitTorus) (hJ : J.IsCentralSplitTorus) :
       Ideal.Quotient.mk J.toIdeal h := by
     rw [hm, CoalgHom.rTensor_counit_map_comul, TensorProduct.lid_tmul, one_smul]
     exact hq h
-  have hker : Z ≤ HopfIdeal.ker m := fun h hh ↦ (mem_ker m).2 <| by
-    have : (_root_.CommHopfAlgCat.mkQuotient H.obj Z).hom h = 0 :=
-      (_root_.CommHopfAlgCat.mkQuotient_eq_zero_iff H.obj Z h).2 hh
-    simp only [m, BialgHom.comp_apply, this, map_zero]
-  refine ⟨HopfIdeal.ker m, isCentralSplitTorus_ker
-    (hI.splitTorus.tensorProduct k _ _ hJ.splitTorus) (_root_.CommHopfAlgCat.ofHom m)
-    (hZ.mono hker), fun h hh ↦ ?_, fun h hh ↦ ?_⟩
+  refine ⟨HopfIdeal.ker m, isCentralSplitTorus_ker_mkQuotient_comp
+    (hI.splitTorus.tensorProduct k _ _ hJ.splitTorus) g, fun h hh ↦ ?_, fun h hh ↦ ?_⟩
   · have h0 : Ideal.Quotient.mk I.toIdeal h = 0 := by
       rw [← hl h, (mem_ker m).1 hh, map_zero, map_zero]
     exact Ideal.Quotient.eq_zero_iff_mem.1 h0

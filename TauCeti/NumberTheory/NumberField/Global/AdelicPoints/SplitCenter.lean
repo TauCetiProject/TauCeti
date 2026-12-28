@@ -322,6 +322,7 @@ theorem harishChandra_splitComponentSection (a : Multiplicative (RealCharacterSp
   have hd : (Module.finrank ℚ K : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
   rw [splitComponentSection_apply, harishChandra_splitCenterExp, toAdd_ofAdd]
   refine Multiplicative.toAdd.injective ?_
+  -- `splitComponentScale` is by definition the inverse isomorphism divided by the degree of `K`.
   have h : (Module.finrank ℚ K : ℝ) • splitComponentScale hH a.toAdd =
       hH.splitCenterRealCharacterSpaceEquiv.symm a.toAdd := smul_inv_smul₀ hd _
   rw [h, toAdd_ofAdd]
@@ -396,13 +397,15 @@ def normOneProdSplitComponentEquiv :
   let i : splitComponent H →ₜ* AdelicPoints (𝓞 K) K H :=
     { toMonoidHom := (splitComponent H).subtype
       continuous_toFun := continuous_subtypeVal }
+  -- `p` and `i` are by definition these maps, bundled as continuous homomorphisms.
+  have hp (x) : p x = (splitComponentEquiv hH).symm (harishChandra K H x) := rfl
+  have hi (x) : i x = x := rfl
   (ContinuousMulEquiv.kerProdOfRightInverseOfCommute p i
-    (fun x ↦ (splitComponentEquiv hH).symm_apply_apply x)
+    (fun x ↦ by rw [hp, hi, ← splitComponentEquiv_apply hH, ContinuousMulEquiv.symm_apply_apply])
     (fun x y ↦ (Subgroup.mem_center_iff.1 (splitComponent_le_center H y.property) x).symm)
     fun x ↦ by
-      rw [← ker_harishChandra, MonoidHom.mem_ker]
-      exact (map_eq_one_iff (splitComponentEquiv hH).symm
-        (splitComponentEquiv hH).symm.injective).symm).symm
+      rw [hp, map_eq_one_iff _ (splitComponentEquiv hH).symm.injective, ← ker_harishChandra,
+        MonoidHom.mem_ker]).symm
 
 /-- The decomposition `G(𝔸_K)^1 × A_G(ℝ)^0 ≃ₜ* G(𝔸_K)` is multiplication. -/
 @[simp]

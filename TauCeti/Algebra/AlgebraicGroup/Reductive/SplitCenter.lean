@@ -60,12 +60,9 @@ theorem mapGroupLike_mkQuotient_splitCenterDefiningIdeal_injective
   obtain ⟨T, ν, hT, hν⟩ := hG.multiplicativeType_center.exists_splitTorus_hom
   -- The image of the torus `T → Z(G) → G` is a central split torus, so it lies in `A_G`.
   let f : G.obj ⟶ T.obj := _root_.CommHopfAlgCat.mkQuotient G.obj Z ≫ ν
-  have hZ : Z ≤ HopfIdeal.ker f.hom := fun h hh ↦ (HopfIdeal.mem_ker f.hom).2 <| by
-    rw [_root_.CommHopfAlgCat.comp_apply,
-      (_root_.CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj Z h).2 hh, map_zero]
   have hle : FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal G ≤ HopfIdeal.ker f.hom :=
-    FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal_le <| HopfIdeal.isCentralSplitTorus_ker hT f
-      ((CommHopfAlgCat.isCentral_centerDefiningIdeal G.obj).mono hZ)
+    FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal_le <|
+      HopfIdeal.isCentralSplitTorus_ker_mkQuotient_comp hT ν
   have hmem : (χ.val - 1 : G.obj) ∈ FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal G := by
     refine HopfIdeal.mem_toIdeal.1 (Ideal.Quotient.eq.1 ?_)
     have h := congrArg GroupLike.val hχ
