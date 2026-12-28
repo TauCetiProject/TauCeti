@@ -55,6 +55,8 @@ the product of the Levi-Civita connection and a unitary connection lifts to it
   `(A (d pr₁ v), A' (d pr₂ v))`.
 * `TauCeti.PrincipalBundle.FiberProd.eq_prodForm_iff`: it is the only one-form on the fibre
   product whose components are `pr₁^* A` and `pr₂^* A'`.
+* `TauCeti.PrincipalBundle.FiberProd.mapCoeff_prodForm`: a coefficient map
+  `(ξ, η) ↦ N₁ ξ + N₂ η` sends it to `pr₁^* (N₁ A) + pr₂^* (N₂ A')`.
 * `TauCeti.PrincipalBundle.FiberProd.prodForm_add_left`,
   `TauCeti.PrincipalBundle.FiberProd.prodForm_add_right`: it is additive in each factor.
 * `TauCeti.PrincipalBundle.IsConnectionForm.prodForm`: it is a connection form when `A` and `A'`
@@ -144,6 +146,21 @@ theorem mapCoeff_snd_prodForm :
   SmoothBundleForm.ext_eval₁ fun z v ↦ by
     rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, prodForm_apply,
       ContinuousLinearMap.coe_snd']
+
+/-- **Coefficient maps of a product of one-forms.** If a linear map `N` on `𝔤 × 𝔥` is
+`N (ξ, η) = N₁ ξ + N₂ η`, then applying it to the values of `(pr₁^* A, pr₂^* A')` gives
+`pr₁^* (N₁ A) + pr₂^* (N₂ A')`. -/
+theorem mapCoeff_prodForm {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {N : EG × EH →L[ℝ] V} {N₁ : EG →L[ℝ] V} {N₂ : EH →L[ℝ] V}
+    (hN : ∀ ξ η, N (ξ, η) = N₁ ξ + N₂ η) :
+    SmoothForm.mapCoeff N (prodForm A A') =
+      SmoothForm.mpullback _ contMDiff_fiberwiseMap_fst (SmoothForm.mapCoeff N₁ A) +
+        SmoothForm.mpullback _ contMDiff_fiberwiseMap_snd (SmoothForm.mapCoeff N₂ A') := by
+  refine SmoothBundleForm.ext_eval₁ fun z v ↦ ?_
+  rw [SmoothForm.mpullback_mapCoeff, SmoothForm.mpullback_mapCoeff, Submodule.coe_add,
+    Pi.add_apply, add_apply]
+  simp only [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
+  rw [prodForm_apply, hN]
 
 /-- Adding a one-form `C` to the first factor adds its pullback `pr₁^* C`, placed in the first
 coordinate, to the product of one-forms. -/

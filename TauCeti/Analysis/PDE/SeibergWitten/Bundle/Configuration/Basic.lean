@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.MonopoleMap
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.MonopoleMap.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Commutative
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Determinant
 import TauCeti.Geometry.Lie.MaurerCartan.Circle
@@ -118,7 +118,7 @@ structure MonopoleConfiguration where
 
 namespace MonopoleConfiguration
 
-variable {s} [IB.Boundaryless]
+variable {s}
 
 /-- A gauge transformation `u : B → U(1)` acts by `u • (A, ψ) = (A - 2 u⁻¹ du, u ψ)`: on the
 connection as the gauge transformation `u²` of the determinant circle bundle. -/
@@ -189,7 +189,7 @@ theorem spinor_smul_eq_zero_iff (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
   simp [DFunLike.ext_iff]
 
 /-- **Gauge transformations preserve the curvature.** -/
-theorem circleCurvature_connection_smul (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
+theorem circleCurvature_connection_smul [IB.Boundaryless] (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
     (c : s.MonopoleConfiguration o hQ b ρ hρ IB) :
     (u • c).connection.isConnectionForm.circleCurvature =
       c.connection.isConnectionForm.circleCurvature := by
