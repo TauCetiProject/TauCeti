@@ -469,6 +469,7 @@ protected theorem neg_vsub_eq_vsub_rev (q' q : SphericalCapClass ω c γ) :
 
 /-- The classes of the period group by which cap classes differ add up. Unlike the torsor lemma
 `vsub_add_vsub_cancel`, this needs no path-connectedness. -/
+@[simp]
 protected theorem vsub_add_vsub_cancel (q₁ q₂ q₃ : SphericalCapClass ω c γ) :
     (q₁ -ᵥ q₂) + (q₂ -ᵥ q₃) = q₁ -ᵥ q₃ := by
   induction q₁ using induction_on with | h D₁ =>

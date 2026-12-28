@@ -247,6 +247,7 @@ protected theorem vsub_self (q : OrbitCapClass ω c x) : q -ᵥ q = 0 := by
 
 /-- The classes of the period group by which orbit cap classes differ add up. Unlike the torsor
 lemma `vsub_add_vsub_cancel`, this needs no path-connectedness. -/
+@[simp]
 protected theorem vsub_add_vsub_cancel (q₁ q₂ q₃ : OrbitCapClass ω c x) :
     (q₁ -ᵥ q₂) + (q₂ -ᵥ q₃) = q₁ -ᵥ q₃ := by
   rw [vsub_def, vsub_def, vsub_def, ← neg_add, SphericalCapClass.vsub_add_vsub_cancel]

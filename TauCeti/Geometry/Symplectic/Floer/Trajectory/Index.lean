@@ -52,7 +52,8 @@ function on the moduli space of trajectories, whether or not `M` is monotone.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.hasLoopLimit_atTop`,
   `TauCeti.SmoothTwoForm.IsFloerTrajectory.hasLoopLimit_atBot`: the loops of a Floer trajectory
   converge to its ends in `C¹`.
-* `TauCeti.SmoothTwoForm.IsFloerTrajectory.index_eq_index`: the index does not depend on the cap
+* `TauCeti.SmoothTwoForm.IsFloerTrajectory.index_eq_index`,
+  `TauCeti.SmoothTwoForm.FloerModuliSpace.index_eq_index`: the index does not depend on the cap
   classes.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.index_comp_add`,
   `TauCeti.SmoothTwoForm.FloerModuliSpace.index_mk`: translations preserve the index, so the
@@ -265,6 +266,16 @@ theorem _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.index_mk
     FloerModuliSpace.index hσ hc hH κ₀ κ₁ (Quotient.mk _ f) =
       (mem_floerTrajectorySpace.1 f.property).index hσ hc hH κ₀ κ₁ :=
   (rfl)
+
+/-- **The index of a class of the moduli space does not depend on the cap classes** of the ends. -/
+theorem _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.index_eq_index
+    (κ₀ κ₀' : OrbitCapClass a c x₀) (κ₁ κ₁' : OrbitCapClass a c x₁)
+    (q : FloerModuliSpace σ H J x₀.val x₁.val) :
+    FloerModuliSpace.index hσ hc hH κ₀ κ₁ q = FloerModuliSpace.index hσ hc hH κ₀' κ₁' q := by
+  induction q using Quotient.inductionOn with
+  | h f =>
+    rw [FloerModuliSpace.index_mk, FloerModuliSpace.index_mk]
+    exact (mem_floerTrajectorySpace.1 f.property).index_eq_index hσ hc hH κ₀ κ₀' κ₁ κ₁'
 
 /-- The index of a Floer trajectory has the parity of the difference of the gradings of its ends. -/
 theorem even_index_sub (hu : IsFloerTrajectory σ H J x₀.val x₁.val u) (κ₀ : OrbitCapClass a c x₀)
