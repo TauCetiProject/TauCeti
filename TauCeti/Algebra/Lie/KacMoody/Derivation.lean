@@ -95,7 +95,7 @@ private theorem ad_pow_lie_pair_eq_zero {h y : PresentedLieAlgebra R} {m n : M}
   have h2 : ⁅pair h m, (ad K _ (pair (x i) (X i)) ^ (-A i j).toNat)
       ⁅pair (x i) (X i), pair (x j) (X j)⁆⁆ = ((2 - A i j : ℤ) : K) •
         (ad K _ (pair (x i) (X i)) ^ (-A i j).toNat) ⁅pair (x i) (X i), pair (x j) (X j)⁆ := by
-    rw [← hc]
+    rw [← hc, ad_eq_toEnd]
     exact lie_pow_toEnd_eq_smul h1 (hw i) (-A i j).toNat
   obtain ⟨s, hs⟩ := exists_eq_pair (θ := (ad K _ (pair (x i) (X i)) ^ (-A i j).toNat)
       ⁅pair (x i) (X i), pair (x j) (X j)⁆) (by

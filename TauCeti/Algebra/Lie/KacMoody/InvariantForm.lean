@@ -878,31 +878,15 @@ theorem invariantForm_eq_zero_of_mem_negativeSubalgebra {x y : PresentedLieAlgeb
 
 /-! ### The radical -/
 
-/-- The invariant form viewed as an equivariant map to the dual of the adjoint module. -/
-noncomputable def invariantFormHom :
-    PresentedLieAlgebra R →ₗ⁅K, PresentedLieAlgebra R⁆ Dual K (PresentedLieAlgebra R) :=
-  LieModule.maxTrivLinearMapEquivLieModuleHom
-    ⟨invariantForm B, ((invariantForm B).lieInvariant_iff (L := PresentedLieAlgebra R)).1
-      (lieInvariant_invariantForm B)⟩
-
-/-- The underlying linear map of the invariant-form morphism is the invariant form. -/
-@[simp]
-theorem toLinearMap_invariantFormHom : (invariantFormHom B).toLinearMap = invariantForm B := by
-  rw [invariantFormHom, LieModule.toLinearMap_maxTrivLinearMapEquivLieModuleHom]
-
-/-- Evaluating the bundled invariant-form morphism gives the invariant form. -/
-@[simp]
-theorem invariantFormHom_apply (x : PresentedLieAlgebra R) :
-    invariantFormHom B x = invariantForm B x :=
-  LinearMap.congr_fun (toLinearMap_invariantFormHom B) x
-
 /-- The radical of the invariant form is the sum of its intersections with the root spaces. -/
 theorem ker_invariantForm_eq_iSup :
     LinearMap.ker (invariantForm B) =
       ⨆ α, LinearMap.ker (invariantForm B) ⊓ rootSpace R α := by
-  have h := (invariantFormHom B).ker.inf_iSup_kacMoodyWeightSpace
+  have h := LieSubmodule.inf_iSup_kacMoodyWeightSpace
+    (LieAlgebra.InvariantForm.orthogonal _ (lieInvariant_invariantForm B) ⊤)
   simpa only [weightSpace_eq_rootSpace, iSup_rootSpace_eq_top, inf_top_eq,
-    LieModuleHom.ker_toSubmodule, toLinearMap_invariantFormHom] using h
+    LieAlgebra.InvariantForm.orthogonal_toSubmodule, LieSubmodule.top_toSubmodule,
+    LinearMap.BilinForm.orthogonal_top_eq_ker (isSymm_invariantForm B).isRefl] using h
 
 end InvariantForm
 

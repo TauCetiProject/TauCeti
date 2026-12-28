@@ -27,7 +27,7 @@ that vanishes on the Cartan subalgebra and sends the raising and lowering genera
 
 public section
 
-open LieModule TensorProduct TensorProduct.LieModule
+open LieAlgebra LieModule TensorProduct TensorProduct.LieModule exteriorPower
 
 open scoped TensorProduct
 
@@ -44,44 +44,52 @@ theorem existsUnique_cobracket :
         (PresentedLieAlgebra R ⊗[K] PresentedLieAlgebra R),
       (∀ h, δ (cartanElement R h) = 0) ∧
       (∀ i, δ (positiveGenerator R i) =
-        (A.symmetrizer i : K) • wedge K (cartanElement R (R.coroot i)) (positiveGenerator R i)) ∧
+        (A.symmetrizer i : K) •
+          antisymmetrizeTwo
+            (ιMulti K 2 ![cartanElement R (R.coroot i), positiveGenerator R i])) ∧
       ∀ i, δ (negativeGenerator R i) =
-        (A.symmetrizer i : K) • wedge K (cartanElement R (R.coroot i)) (negativeGenerator R i) := by
+        (A.symmetrizer i : K) •
+        antisymmetrizeTwo (ιMulti K 2 ![cartanElement R (R.coroot i), negativeGenerator R i]) := by
   simpa only [LinearMap.zero_apply] using existsUnique_lieDerivation (R := R)
     (M := PresentedLieAlgebra R ⊗[K] PresentedLieAlgebra R) A.isGeneralizedCartan.diag
     A.isGeneralizedCartan.offDiag_nonpos
-    (fun i => exists_pow_toEnd_tensorProduct_eq_zero (locallyNilpotent_positiveGenerator R i)
-      (locallyNilpotent_positiveGenerator R i))
-    (fun i => exists_pow_toEnd_tensorProduct_eq_zero (locallyNilpotent_negativeGenerator R i)
-      (locallyNilpotent_negativeGenerator R i))
+    (fun i => exists_pow_toEnd_tensorProduct_eq_zero
+      (by simpa only [ad_eq_toEnd] using locallyNilpotent_positiveGenerator R i)
+      (by simpa only [ad_eq_toEnd] using locallyNilpotent_positiveGenerator R i))
+    (fun i => exists_pow_toEnd_tensorProduct_eq_zero
+      (by simpa only [ad_eq_toEnd] using locallyNilpotent_negativeGenerator R i)
+      (by simpa only [ad_eq_toEnd] using locallyNilpotent_negativeGenerator R i))
     (φ := 0)
     (E := fun i => (A.symmetrizer i : K) •
-      wedge K (cartanElement R (R.coroot i)) (positiveGenerator R i))
+      antisymmetrizeTwo (ιMulti K 2 ![cartanElement R (R.coroot i), positiveGenerator R i]))
     (F := fun i => (A.symmetrizer i : K) •
-      wedge K (cartanElement R (R.coroot i)) (negativeGenerator R i))
+      antisymmetrizeTwo (ιMulti K 2 ![cartanElement R (R.coroot i), negativeGenerator R i]))
     (by simp)
     (fun x i => by
-      simp only [LinearMap.zero_apply, lie_zero, sub_zero, lie_smul, lie_wedge,
-        lie_cartanElement_cartanElement, map_zero, lie_cartanElement_positiveGenerator, map_smul,
-        zero_add, smul_comm (A.symmetrizer i : K)])
+      simp only [LinearMap.zero_apply, lie_zero, sub_zero, lie_smul, lie_antisymmetrizeTwo_ιMulti,
+        lie_cartanElement_cartanElement, ιMulti_two_zero_left, map_zero,
+        lie_cartanElement_positiveGenerator, ιMulti_two_smul_right, map_smul, zero_add,
+        smul_comm (A.symmetrizer i : K)])
     (fun x i => by
-      simp only [LinearMap.zero_apply, lie_zero, sub_zero, lie_smul, lie_wedge,
-        lie_cartanElement_cartanElement, map_zero, lie_cartanElement_negativeGenerator, map_smul,
-        map_neg, zero_add, smul_neg, smul_comm (A.symmetrizer i : K)])
+      simp only [LinearMap.zero_apply, lie_zero, sub_zero, lie_smul, lie_antisymmetrizeTwo_ιMulti,
+        lie_cartanElement_cartanElement, ιMulti_two_zero_left, map_zero,
+        lie_cartanElement_negativeGenerator, ιMulti_two_neg_right, ιMulti_two_smul_right,
+        map_smul, map_neg, zero_add, smul_neg, smul_comm (A.symmetrizer i : K)])
     (fun i => by
-      simp only [lie_smul, lie_wedge, lie_positiveGenerator_cartanElement,
+      simp only [lie_smul, lie_antisymmetrizeTwo_ιMulti, lie_positiveGenerator_cartanElement,
         lie_negativeGenerator_cartanElement, lie_positiveGenerator_negativeGenerator_self,
-        ← lie_skew (negativeGenerator R i) (positiveGenerator R i), map_neg, map_smul,
-        LinearMap.neg_apply, LinearMap.smul_apply, wedge_self,
-        wedge_swap K (negativeGenerator R i), LinearMap.zero_apply]
+        ← lie_skew (negativeGenerator R i) (positiveGenerator R i), ιMulti_two_neg_left,
+        ιMulti_two_neg_right, ιMulti_two_smul_left, map_neg, map_smul, ιMulti_two_self, map_zero,
+        ιMulti_two_swap (w := negativeGenerator R i), LinearMap.zero_apply]
       module)
     (fun i j hij => by
       have hA : (A.symmetrizer i : K) * A.cartan i j = A.symmetrizer j * A.cartan j i := by
         exact_mod_cast A.symmetrizes i j
-      simp only [lie_smul, lie_wedge, lie_positiveGenerator_cartanElement,
+      simp only [lie_smul, lie_antisymmetrizeTwo_ιMulti, lie_positiveGenerator_cartanElement,
         lie_negativeGenerator_cartanElement, lie_positiveGenerator_negativeGenerator_of_ne R hij,
-        ← lie_skew (negativeGenerator R j) (positiveGenerator R i), map_neg, map_smul, map_zero,
-        LinearMap.neg_apply, LinearMap.smul_apply, wedge_swap K (negativeGenerator R j), neg_zero,
+        ← lie_skew (negativeGenerator R j) (positiveGenerator R i), ιMulti_two_neg_left,
+        ιMulti_two_smul_left, ιMulti_two_zero_right, map_neg, map_smul, map_zero,
+        ιMulti_two_swap (w := negativeGenerator R j), neg_zero,
         R.root_coroot, Matrix.map_apply, smul_neg, smul_smul, add_zero, hA])
 
 end TauCeti.KacMoody

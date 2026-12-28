@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.TensorProduct
+public import TauCeti.LinearAlgebra.ExteriorPower.Square
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -39,6 +40,8 @@ public section
 open scoped TensorProduct
 
 namespace TensorProduct.LieModule
+
+open exteriorPower
 
 variable {R L M N P : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
   [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
@@ -83,22 +86,27 @@ on the contraction of `t`, and `φ` is composed with the action of `x` on the ri
 theorem _root_.LinearMap.tensorComponent_lie (φ : N →ₗ[R] R) (x : L) (t : M ⊗[R] N) :
     LinearMap.tensorComponent φ ⁅x, t⁆ = ⁅x, LinearMap.tensorComponent φ t⁆ +
       LinearMap.tensorComponent (φ ∘ₗ LieModule.toEnd R L N x) t := by
-  change LinearMap.tensorComponent φ (hasBracketAux x t) = _
-  simp only [hasBracketAux, LinearMap.add_apply, map_add, LinearMap.tensorComponent_rTensor,
-    LinearMap.tensorComponent_lTensor, LieModule.toEnd_apply_apply]
+  induction t with
+  | tmul m n =>
+    simp only [lie_tmul_right, map_add, LinearMap.tensorComponent_tmul, lie_smul,
+      LinearMap.comp_apply, LieModule.toEnd_apply_apply]
+  | add s t hs ht =>
+    simp only [lie_add, map_add, hs, ht]
+    abel
 
 /-- The diagonal Lie action on the wedge of two module elements. -/
-@[simp]
-theorem lie_wedge (z : L) (x y : M) :
-    ⁅z, wedge R x y⁆ = wedge R ⁅z, x⁆ y + wedge R x ⁅z, y⁆ := by
-  simp only [wedge_apply, lie_sub, lie_tmul_right]
+theorem lie_antisymmetrizeTwo_ιMulti (z : L) (x y : M) :
+    ⁅z, antisymmetrizeTwo (ιMulti R 2 ![x, y])⁆ =
+      antisymmetrizeTwo (ιMulti R 2 ![⁅z, x⁆, y]) +
+        antisymmetrizeTwo (ιMulti R 2 ![x, ⁅z, y⁆]) := by
+  simp only [antisymmetrizeTwo_ιMulti, lie_sub, lie_tmul_right]
   abel
 
 /-- Bracketing the factors of an antisymmetrized tensor gives twice their bracket. -/
-@[simp]
-theorem toModuleHom_wedge (x y : L) :
-    _root_.LieModule.toModuleHom R L L (wedge R x y) = (2 : R) • ⁅x, y⁆ := by
-  rw [wedge_apply, map_sub, _root_.LieModule.toModuleHom_apply,
+theorem toModuleHom_antisymmetrizeTwo_ιMulti (x y : L) :
+    _root_.LieModule.toModuleHom R L L (antisymmetrizeTwo (ιMulti R 2 ![x, y])) =
+      (2 : R) • ⁅x, y⁆ := by
+  rw [antisymmetrizeTwo_ιMulti, map_sub, _root_.LieModule.toModuleHom_apply,
     _root_.LieModule.toModuleHom_apply, ← lie_skew x y]
   module
 

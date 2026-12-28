@@ -60,7 +60,7 @@ weight `α` has minimal height among the nonzero weights in `Q₊` occurring in 
   Bulletin of the American Mathematical Society (N.S.) 5 (1981), 185–189.
 -/
 
-open LieAlgebra LieModule Module TensorProduct TensorProduct.LieModule
+open LieAlgebra LieModule Module TensorProduct TensorProduct.LieModule exteriorPower
 
 open scoped TensorProduct
 
@@ -134,8 +134,9 @@ private theorem tmul_mem_positiveTensor {α β γ : Dual K H} (hβ : β ∈ R.po
 omit [CharZero K] in
 private theorem wedge_mem_positiveTensor {α β γ : Dual K H} (hβ : β ∈ R.posRootCone ∧ β ≠ 0)
     (hγ : γ ∈ R.posRootCone ∧ γ ≠ 0) (h : β + γ = α) {y z : PresentedLieAlgebra R}
-    (hy : y ∈ rootSpace R β) (hz : z ∈ rootSpace R γ) : wedge K y z ∈ positiveTensor R α := by
-  rw [wedge_apply]
+    (hy : y ∈ rootSpace R β) (hz : z ∈ rootSpace R γ) :
+    antisymmetrizeTwo (ιMulti K 2 ![y, z]) ∈ positiveTensor R α := by
+  rw [antisymmetrizeTwo_ιMulti]
   exact sub_mem (tmul_mem_positiveTensor hβ hγ h hy hz)
     (tmul_mem_positiveTensor hγ hβ (by rw [add_comm, h]) hz hy)
 
@@ -162,21 +163,24 @@ private theorem cobracket_lie_positiveGenerator {t : Dual K H →ₗ[K] H} {c : 
     (hc : ∀ i, c (R.root i) = 4 * A.symmetrizer i)
     {δ : LieDerivation K (PresentedLieAlgebra R) (PresentedLieAlgebra R ⊗[K] PresentedLieAlgebra R)}
     (hδ : ∀ i, δ (positiveGenerator R i) =
-      (A.symmetrizer i : K) • wedge K (cartanElement R (R.coroot i)) (positiveGenerator R i))
+      (A.symmetrizer i : K) •
+        antisymmetrizeTwo (ιMulti K 2 ![cartanElement R (R.coroot i), positiveGenerator R i]))
     (j : I) {β : Dual K H} (hβ : β ∈ R.posRootCone ∧ β ≠ 0) {y : PresentedLieAlgebra R}
     (hxw : y ∈ rootSpace R β)
     (h1 : LieModule.toModuleHom K (PresentedLieAlgebra R) (PresentedLieAlgebra R) (δ y) = c β • y)
-    (h2 : δ y - wedge K (cartanElement R (t β)) y ∈ positiveTensor R β) :
+    (h2 : δ y - antisymmetrizeTwo (ιMulti K 2 ![cartanElement R (t β), y]) ∈
+      positiveTensor R β) :
     LieModule.toModuleHom K (PresentedLieAlgebra R) (PresentedLieAlgebra R)
         (δ ⁅positiveGenerator R j, y⁆) = c (R.root j + β) • ⁅positiveGenerator R j, y⁆ ∧
       δ ⁅positiveGenerator R j, y⁆ -
-        wedge K (cartanElement R (t (R.root j + β))) ⁅positiveGenerator R j, y⁆ ∈
+        antisymmetrizeTwo (ιMulti K 2 ![cartanElement R (t (R.root j + β)),
+          ⁅positiveGenerator R j, y⁆]) ∈
           positiveTensor R (R.root j + β) := by
   have hy (h : H) : ⁅y, cartanElement R h⁆ = -(β h • y) := by
     rw [← lie_skew, lie_cartanElement_of_mem_rootSpace R hxw]
   rw [LieDerivation.apply_lie_eq_sub, hδ]
   constructor
-  · simp only [map_sub, LieModuleHom.map_lie, h1, map_smul, toModuleHom_wedge,
+  · simp only [map_sub, LieModuleHom.map_lie, h1, map_smul, toModuleHom_antisymmetrizeTwo_ιMulti,
       lie_cartanElement_positiveGenerator, R.root_coroot, map_add, hc, lie_smul,
       ← lie_skew y (positiveGenerator R j), Matrix.map_apply, A.cartan_apply_self]
     module
@@ -185,19 +189,25 @@ private theorem cobracket_lie_positiveGenerator {t : Dual K H →ₗ[K] H} {c : 
       R.root_linearIndependent.ne_zero j⟩ hβ rfl (positiveGenerator_mem_rootSpace R j) hxw
     have h5 := add_mem h3 (Submodule.smul_mem _
       (-R.root j (t β) - A.symmetrizer j * β (R.coroot j)) h4)
-    have h6 : ⁅positiveGenerator R j, wedge K (cartanElement R (t β)) y⁆ =
-        -(R.root j (t β) • wedge K (positiveGenerator R j) y) +
-          wedge K (cartanElement R (t β)) ⁅positiveGenerator R j, y⁆ := by
-      simp only [lie_wedge, lie_positiveGenerator_cartanElement, map_neg, map_smul,
-        LinearMap.neg_apply, LinearMap.smul_apply]
-    have h7 : ⁅y, wedge K (cartanElement R (R.coroot j)) (positiveGenerator R j)⁆ =
-        β (R.coroot j) • wedge K (positiveGenerator R j) y -
-          wedge K (cartanElement R (R.coroot j)) ⁅positiveGenerator R j, y⁆ := by
-      simp only [lie_wedge, hy, ← lie_skew y (positiveGenerator R j), map_neg, map_smul,
-        LinearMap.neg_apply, LinearMap.smul_apply, wedge_swap K y]
+    have h6 : ⁅positiveGenerator R j, antisymmetrizeTwo
+        (ιMulti K 2 ![cartanElement R (t β), y])⁆ =
+        -(R.root j (t β) • antisymmetrizeTwo (ιMulti K 2 ![positiveGenerator R j, y])) +
+          antisymmetrizeTwo
+            (ιMulti K 2 ![cartanElement R (t β), ⁅positiveGenerator R j, y⁆]) := by
+      simp only [lie_antisymmetrizeTwo_ιMulti, lie_positiveGenerator_cartanElement,
+        ιMulti_two_neg_left, ιMulti_two_smul_left, map_neg, map_smul]
+    have h7 : ⁅y, antisymmetrizeTwo
+        (ιMulti K 2 ![cartanElement R (R.coroot j), positiveGenerator R j])⁆ =
+        β (R.coroot j) • antisymmetrizeTwo (ιMulti K 2 ![positiveGenerator R j, y]) -
+          antisymmetrizeTwo
+            (ιMulti K 2 ![cartanElement R (R.coroot j), ⁅positiveGenerator R j, y⁆]) := by
+      simp only [lie_antisymmetrizeTwo_ιMulti, hy, ← lie_skew y (positiveGenerator R j),
+        ιMulti_two_neg_left, ιMulti_two_neg_right, ιMulti_two_smul_left,
+        ιMulti_two_swap (w := y), map_neg, map_smul]
       module
     rw [lie_sub, h6] at h5
-    simp only [lie_smul, h7, map_add, ht, map_smul, LinearMap.add_apply, LinearMap.smul_apply]
+    simp only [lie_smul, h7, map_add, ht, map_smul, ιMulti_two_add_left,
+      ιMulti_two_smul_left]
     convert h5 using 1
     module
 
@@ -208,11 +218,13 @@ private theorem cobracket_of_mem_rootSpace {t : Dual K H →ₗ[K] H} {c : Dual 
     (hc : ∀ i, c (R.root i) = 4 * A.symmetrizer i)
     {δ : LieDerivation K (PresentedLieAlgebra R) (PresentedLieAlgebra R ⊗[K] PresentedLieAlgebra R)}
     (hδ : ∀ i, δ (positiveGenerator R i) =
-      (A.symmetrizer i : K) • wedge K (cartanElement R (R.coroot i)) (positiveGenerator R i))
+      (A.symmetrizer i : K) •
+        antisymmetrizeTwo (ιMulti K 2 ![cartanElement R (R.coroot i), positiveGenerator R i]))
     {α : Dual K H} (hα : -α ∉ R.posRootCone) {x : PresentedLieAlgebra R}
     (hx : x ∈ rootSpace R α) :
     LieModule.toModuleHom K (PresentedLieAlgebra R) (PresentedLieAlgebra R) (δ x) = c α • x ∧
-      δ x - wedge K (cartanElement R (t α)) x ∈ positiveTensor R α := by
+      δ x - antisymmetrizeTwo (ιMulti K 2 ![cartanElement R (t α), x]) ∈
+        positiveTensor R α := by
   rw [rootSpace_eq_span_rightNormedBracket_positiveGenerator R hα] at hx
   induction hx using Submodule.span_induction with
   | mem _ hx =>
@@ -222,9 +234,9 @@ private theorem cobracket_of_mem_rootSpace {t : Dual K H →ₗ[K] H} {c : Dual 
     induction w generalizing α with
     | nil =>
       obtain rfl : R.root i = α := by simpa using hw
-      simp only [rightNormedBracket_nil, hδ, ht, map_smul, LinearMap.smul_apply,
-        sub_self, toModuleHom_wedge, lie_cartanElement_positiveGenerator, R.root_coroot, hc,
-        Matrix.map_apply, A.cartan_apply_self]
+      simp only [rightNormedBracket_nil, hδ, ht, map_smul, ιMulti_two_smul_left,
+        sub_self, toModuleHom_antisymmetrizeTwo_ιMulti, lie_cartanElement_positiveGenerator,
+        R.root_coroot, hc, Matrix.map_apply, A.cartan_apply_self]
       refine ⟨?_, zero_mem _⟩
       module
     | cons j w ih =>
@@ -241,11 +253,11 @@ private theorem cobracket_of_mem_rootSpace {t : Dual K H →ₗ[K] H} {c : Dual 
   | zero => simp
   | add _ _ _ _ h h' =>
     refine ⟨by rw [map_add, map_add, h.1, h'.1, smul_add], ?_⟩
-    rw [map_add, map_add, add_sub_add_comm]
+    rw [ιMulti_two_add_right, map_add, map_add, add_sub_add_comm]
     exact add_mem h.2 h'.2
   | smul k _ _ h =>
     refine ⟨by rw [map_smul, map_smul, h.1, smul_comm], ?_⟩
-    rw [map_smul, map_smul, ← smul_sub]
+    rw [ιMulti_two_smul_right, map_smul, map_smul, ← smul_sub]
     exact Submodule.smul_mem _ _ h.2
 
 /-! ### The radical has no root of positive weight -/
@@ -293,7 +305,7 @@ private theorem eq_zero_of_mem_positiveTensor {α : Dual K H}
   have hN : N ≤ LinearMap.ker (invariantForm B) := by
     refine le_ker_invariantForm B hNpos ?_
     rintro i _ ⟨φ, rfl⟩
-    refine ⟨-(φ ∘ₗ ad K _ (negativeGenerator R i)), ?_⟩
+    refine ⟨-(φ ∘ₗ toEnd K _ _ (negativeGenerator R i)), ?_⟩
     have h := φ.tensorComponent_lie (negativeGenerator R i) w
     rw [hf, map_zero] at h
     rw [LinearMap.flip_apply, LinearMap.flip_apply, map_neg, LinearMap.neg_apply]
@@ -364,11 +376,12 @@ private theorem eq_zero_of_minimal {α : Dual K H} (hα : α ∈ R.posRootCone) 
       rw [← sub_eq_zero, ← LieDerivation.apply_lie_eq_sub, hf, map_zero]
     have h5 : ⁅x, cartanElement R (R.coroot i)⁆ = -(α (R.coroot i) • x) := by
       rw [← lie_skew, lie_cartanElement_of_mem_rootSpace R hx]
-    simp only [hδf, lie_smul, lie_wedge, h5, ← lie_skew x (negativeGenerator R i),
-      hf, neg_zero, map_zero, add_zero] at h4
-    simp only [lie_sub, h4, lie_wedge, lie_negativeGenerator_cartanElement, hf, map_zero,
-      add_zero, htα,
-      map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply, wedge_swap K x]
+    simp only [hδf, lie_smul, lie_antisymmetrizeTwo_ιMulti, h5,
+      ← lie_skew x (negativeGenerator R i), hf, neg_zero, ιMulti_two_zero_right, map_zero,
+      add_zero] at h4
+    simp only [lie_sub, h4, lie_antisymmetrizeTwo_ιMulti, lie_negativeGenerator_cartanElement,
+      hf, ιMulti_two_zero_right, map_zero, add_zero, htα, ιMulti_two_neg_left,
+      ιMulti_two_smul_left, ιMulti_two_swap (w := x), map_neg, map_smul]
     module
   rw [sub_eq_zero] at h3
   by_contra hx0
@@ -376,10 +389,12 @@ private theorem eq_zero_of_minimal {α : Dual K H} (hα : α ∈ R.posRootCone) 
     (eq_zero_of_mem_posRootCone_of_apply_coroot_nonpos_of_apply_eq_two_mul ht hc hα
       (fun i => ?_) ?_)
   · obtain ⟨k, hk⟩ := locallyNilpotent_positiveGenerator R i x
+    rw [ad_eq_toEnd] at hk
     exact exists_nat_of_pow_positiveGenerator_eq_zero (M := PresentedLieAlgebra R)
       (A.isGeneralizedCartan.diag i) hx0
       (lie_cartanElement_of_mem_rootSpace R hx _) (hf i) hk
-  · rw [h3, toModuleHom_wedge, lie_cartanElement_of_mem_rootSpace R hx, smul_smul] at h1
+  · rw [h3, toModuleHom_antisymmetrizeTwo_ιMulti, lie_cartanElement_of_mem_rootSpace R hx,
+      smul_smul] at h1
     exact (smul_left_injective K hx0 h1).symm
 
 /-- The radical of the invariant form contains no root vector of positive weight. -/
@@ -406,8 +421,8 @@ private theorem ker_inf_rootSpace_of_mem_posRootCone {α : Dual K H} (hα : α �
   · have h := IH _ (hlt hpos (R.root_mem_posRootCone i) (R.root_linearIndependent.ne_zero i)
       (by abel)) hpos (sub_ne_zero.2 fun h => hi ⟨i, h⟩) rfl
     refine (Submodule.eq_bot_iff _).1 h _ ⟨?_, hfx⟩
-    rw [← toLinearMap_invariantFormHom, ← LieModuleHom.ker_toSubmodule] at hxk ⊢
-    exact (invariantFormHom B).ker.lie_mem hxk
+    apply LinearMap.mem_ker.2
+    rw [← (lieInvariant_invariantForm B).lie_apply_eq, LinearMap.mem_ker.1 hxk, lie_zero]
   by_cases hneg : -(α - R.root i) ∈ R.posRootCone
   · exfalso
     rcases R.eq_zero_or_eq_zero_of_add_eq_root hneg hα (by simp : -(α - R.root i) + α = R.root i)
