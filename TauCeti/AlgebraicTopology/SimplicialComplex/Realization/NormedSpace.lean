@@ -15,6 +15,7 @@ import Mathlib.Topology.Homotopy.Affine
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.PartitionOfUnity
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.SimplicialApproximation
+import TauCeti.Analysis.Normed.Lp.Finsupp
 import TauCeti.Analysis.Normed.Lp.Infty
 import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 import TauCeti.Topology.PartitionOfUnity.Shrink
@@ -98,34 +99,20 @@ private def coord (K : AbstractSimplicialComplex ι) (w : ι) : C(coordNhd K, �
 private theorem coord_apply (K : AbstractSimplicialComplex ι) (w : ι) (x : coordNhd K) :
     coord K w x = |x.val w| := rfl
 
-open scoped Classical in
-/-- The point of `|K|` read as the bounded function of its barycentric coordinates. -/
-private noncomputable def realizationCoord (K : AbstractSimplicialComplex ι) (y : Realization K) :
-    BoundedFn ι :=
-  K.linearExtension (fun v ↦ lp.single ∞ v (1 : ℝ)) y
-
-private theorem realizationCoord_apply (K : AbstractSimplicialComplex ι) (y : Realization K)
-    (w : ι) : realizationCoord K y w = y.val w := by
-  classical
-  have h (a : ι →₀ ℝ) : (Finsupp.linearCombination ℝ (fun v ↦ lp.single ∞ v (1 : ℝ)) a :
-      BoundedFn ι) w = a w := by
-    induction a using Finsupp.induction_linear with
-    | zero => simp
-    | add a b ha hb => simp [ha, hb]
-    | single v c =>
-      rw [Finsupp.linearCombination_single, FunLike.coe_smul, Pi.smul_apply, lp.single_apply]
-      simp [Pi.single_apply, Finsupp.single_apply]
-  rw [realizationCoord, linearExtension_apply]
-  exact h y.val
-
-private theorem realizationCoord_mem (K : AbstractSimplicialComplex ι) (y : Realization K) :
-    realizationCoord K y ∈ coordNhd K := by
-  have h0 : realizationCoord K y ≠ 0 := fun h ↦ by
-    obtain ⟨v, hv⟩ := support_nonempty K y
-    exact Finsupp.mem_support_iff.1 hv (by
-      rw [← realizationCoord_apply, h, FunLike.coe_zero, Pi.zero_apply])
+/-- The barycentric coordinates of a point of `|K|`, as a bounded function, lie in `coordNhd K`. -/
+private theorem toLp_mem_coordNhd (K : AbstractSimplicialComplex ι) (y : Realization K) :
+    Finsupp.toLp ∞ y.val ∈ coordNhd K := by
+  have h0 : Finsupp.toLp ∞ y.val ≠ 0 :=
+    Finsupp.toLp_eq_zero.not.2 (Finsupp.support_nonempty_iff.1 (support_nonempty K y))
   refine ⟨h0, y.val.support, support_mem K y, _, half_pos (norm_pos_iff.2 h0), fun w hw ↦ ?_⟩
-  rw [realizationCoord_apply, Finsupp.notMem_support_iff.1 hw, abs_zero, zero_add]
+  rw [Finsupp.toLp_apply, Finsupp.notMem_support_iff.1 hw, abs_zero, zero_add]
+
+private theorem continuous_toLp (K : AbstractSimplicialComplex ι) :
+    Continuous fun y : Realization K ↦ Finsupp.toLp ∞ y.val := by
+  classical
+  refine (K.continuous_linearExtension fun v ↦ lp.single ∞ v (1 : ℝ)).congr fun y ↦ ?_
+  rw [linearExtension_apply, Finsupp.linearCombination_apply, Finsupp.toLp_eq_sum_single]
+  simp only [Finsupp.sum, ← lp.single_smul, smul_eq_mul, mul_one]
 
 /-- **A polyhedron is dominated by an open subset of a normed space.** For every abstract simplicial
 complex `K` there are an open subset `U` of a real normed space and maps `i : |K| → U` and
@@ -165,9 +152,9 @@ theorem _root_.AbstractSimplicialComplex.exists_isOpen_homotopic_id
     by_contra hws
     linarith [h w hws, (hρ x w).1 hw]
   classical
-  let i : C(Realization K, coordNhd K) := ⟨fun y ↦ ⟨_, realizationCoord_mem K y⟩,
-    (continuous_linearExtension _).subtype_mk _⟩
-  have hi (y : Realization K) (w : ι) : (i y).val w = y.val w := realizationCoord_apply K y w
+  let i : C(Realization K, coordNhd K) := ⟨fun y ↦ ⟨_, toLp_mem_coordNhd K y⟩,
+    (continuous_toLp K).subtype_mk _⟩
+  have hi (y : Realization K) (w : ι) : (i y).val w = y.val w := Finsupp.toLp_apply ∞ y.val w
   refine ⟨BoundedFn ι, inferInstance, inferInstance, coordNhd K, isOpen_coordNhd K, i,
     ρ.toRealization hK, ⟨affineHomotopy _ _ fun y ↦ ?_⟩⟩
   have hsub : (ρ.toRealization hK (i y)).val.support ⊆ y.val.support := fun w hw ↦ by
@@ -189,6 +176,10 @@ private def ballNerve (r : U → ℝ) (hr : ∀ x, 0 < r x) : AbstractSimplicial
     obtain ⟨-, z, hz⟩ := hs
     exact ⟨z, fun x hx ↦ hz x (hts hx)⟩
   singleton_mem v := ⟨by simp, v, by simpa using hr v⟩
+
+omit [NormedSpace ℝ E] in
+private theorem mem_ballNerve_iff {r : U → ℝ} {hr : ∀ x, 0 < r x} {s : Finset U} :
+    s ∈ ballNerve r hr ↔ s.Nonempty ∧ ∃ z : E, ∀ x ∈ s, dist z x < r x / 3 := Iff.rfl
 
 private theorem exists_convex {r : U → ℝ} (hrU : ∀ x : U, ball (x : E) (r x) ⊆ U)
     {s : Finset U} (hs : s.Nonempty) {z : E} (hz : ∀ x ∈ s, dist z x < r x / 3) :
@@ -221,10 +212,10 @@ theorem _root_.IsOpen.exists_realization_homotopic_id (hU : IsOpen U) :
     hρ x (subset_tsupport _ ((ρ.mem_finsupport z).1 hx))
   have hne (z : U) : (ρ.finsupport z).Nonempty :=
     let ⟨x, hx⟩ := ρ.exists_pos (mem_univ z); ⟨x, (ρ.mem_finsupport z).2 hx.ne'⟩
-  have hK (z : U) : ρ.finsupport z ∈ K := ⟨hne z, z, hρV z⟩
+  have hK (z : U) : ρ.finsupport z ∈ K := mem_ballNerve_iff.2 ⟨hne z, z, hρV z⟩
   let u : C(U, Realization K) := ρ.toRealization hK
   have hvU (y : Realization K) : K.linearExtension ((↑) : U → E) y ∈ U := by
-    obtain ⟨hs, z, hz⟩ := support_mem K y
+    obtain ⟨hs, z, hz⟩ := mem_ballNerve_iff.1 (support_mem K y)
     obtain ⟨C, hCU, hC, -, hsC⟩ := exists_convex hrU hs hz
     exact hCU (hC.linearExtension_mem hsC)
   let v : C(Realization K, U) :=
@@ -235,10 +226,11 @@ theorem _root_.IsOpen.exists_realization_homotopic_id (hU : IsOpen U) :
     obtain ⟨C, hCU, hC, hzC, hsC⟩ := exists_convex hrU (hne p.2) (hρV p.2)
     have h₁ : K.linearExtension ((↑) : U → E) (u p.2) ∈ C :=
       hC.linearExtension_mem (by simpa [u] using hsC)
-    have h₂ : H p ∈ segment ℝ (K.linearExtension ((↑) : U → E) (u p.2)) (p.2 : E) := by
-      rw [← Path.range_segment]
-      exact mem_range_self p.1
-    exact hCU (hC.segment_subset h₁ hzC h₂)
+    have h₂ : H p = AffineMap.lineMap (K.linearExtension ((↑) : U → E) (u p.2)) (p.2 : E)
+        (p.1 : ℝ) := by
+      simp [H, ι, v]
+    rw [h₂]
+    exact hCU (hC.lineMap_mem h₁ hzC p.1.property)
   exact ⟨K, u, v,
     ⟨{ toFun p := ⟨H p, hH p⟩
        continuous_toFun := H.continuous.subtype_mk _

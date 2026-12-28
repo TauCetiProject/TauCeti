@@ -130,6 +130,13 @@ theorem exists_comp_realizationMap_eq_of_nullhomotopic {L : AbstractSimplicialCo
   obtain ⟨F, hF⟩ := (K.hasHomotopyExtensionProperty_setOf_support_mem
     L.toPreAbstractSimplicialComplex).exists_extension_of_nullhomotopic
       (hf.comp_left e.symm.toContinuousMap)
-  exact ⟨F, funext fun x ↦ (DFunLike.congr_fun hF (e x)).trans (congrArg f (e.symm_apply_apply x))⟩
+  -- `Homeomorph.setCongr` does not change the underlying point.
+  have he (x : Realization L) : (e x).val = realizationMap hL x :=
+    (isClosedEmbedding_realizationMap hL).toHomeomorph_apply_coe x
+  refine ⟨F, funext fun x ↦ ?_⟩
+  have h := DFunLike.congr_fun hF (e x)
+  rw [ContinuousMap.restrict_apply, he] at h
+  rw [Function.comp_apply, h]
+  simp
 
 end AbstractSimplicialComplex

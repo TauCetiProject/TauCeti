@@ -364,6 +364,7 @@ theorem homotopic_lift (hj : ∀ v w, j v ∉ (f w).verts) :
     (AbstractSimplicialComplex.homotopic_realizationMap_orderComplexMap_of_le
       (faceSimplex_le_joinSimplex hj)).symm).comp
         (.refl (barycentricSubdivisionRealizationHomeomorph L).symm.toContinuousMap)
+  rw [lift, sdLift]
   rwa [ContinuousMap.comp_assoc, Homeomorph.toContinuousMap_comp_symm, ContinuousMap.comp_id] at h
 
 end Compare
@@ -400,6 +401,7 @@ theorem nullhomotopic_lift [Nonempty κ] (j : κ ↪ N) {ψ : C(Realization L, Y
     simpa only [ContinuousMap.comp_id] using
       (id_nullhomotopic (Sd (⊤ : AbstractSimplicialComplex κ))).comp_right (sdLift j ψ')
   have hc' : (sdLift j ψ).Nullhomotopic := h ▸ hc.comp_left _
+  rw [lift]
   exact hc'.comp_left _
 
 end Lift
@@ -488,12 +490,13 @@ theorem exists_joined_basePoint (x : Model N Y) :
     ⟨fun _ ↦ A, fun s hs ↦ by
       rw [Finset.image_const (L.isRelLowerSet_faces.prop_of_mem hs)]
       exact (orderComplex (LabelledSimplex N Y)).singleton_mem A⟩
+  have hf (w : Unit) : f w = A := rfl
   refine ⟨A.verts, eval.comp f.realizationMap (vertex L ()), fun v hv ↦ ?_⟩
   let j : Unit ↪ N := ⟨fun _ ↦ v, fun _ _ _ ↦ rfl⟩
-  obtain ⟨H⟩ := homotopic_lift (f := f) (j := j) fun _ _ ↦ hv
+  have hj (w : Unit) : j w = v := rfl
+  obtain ⟨H⟩ := homotopic_lift (f := f) (j := j) fun w w' ↦ by rwa [hj, hf]
   have h₂ : Joined _ _ := ⟨H.evalAt (vertex L ())⟩
-  rw [lift_vertex,
-    PreAbstractSimplicialComplex.SimplicialMap.realizationMap_vertex] at h₂
+  rw [lift_vertex, hj, PreAbstractSimplicialComplex.SimplicialMap.realizationMap_vertex, hf] at h₂
   exact h₁.trans h₂
 
 theorem joined_of_joined_eval {x x' : Model ℕ Y} (h : Joined (eval x) (eval x')) :
