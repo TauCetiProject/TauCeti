@@ -79,8 +79,7 @@ theorem separable_squarefreeFactor {f : F[X]}
 theorem not_pow_dvd_derivative_of_dvd_squarefreeFactor {f p : F[X]} {j : ℕ}
     (hpd : derivative p ≠ 0) (hj : (j : F) ≠ 0)
     (hpj : p ∣ squarefreeFactor f j) : ¬p ^ j ∣ derivative f := by
-  have hp : ¬IsUnit p := fun hu ↦ hpd (dvd_derivative_iff.mp hu.dvd)
-  obtain ⟨h, rfl, hph⟩ := exists_eq_pow_mul_of_dvd_squarefreeFactor hp hpj
+  obtain ⟨h, rfl, hph⟩ := exists_eq_pow_mul_of_dvd_squarefreeFactor hpj
   have hc : IsCoprime p (C (j : F) * h) := by
     rwa [isCoprime_mul_unit_left_right (isUnit_C.mpr hj.isUnit)]
   exact not_pow_dvd_derivative_pow_mul fun hd ↦

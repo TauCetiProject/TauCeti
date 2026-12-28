@@ -43,8 +43,8 @@ the output of Yun's algorithm, which computes them from `f` by gcds with the der
   `lc(f) ∏_{1 ≤ i ≤ deg f} gᵢ^(i-1) = f / rad(f)`.
 * `Polynomial.mem_Icc_of_dvd_squarefreeFactor`: if a non-unit divides `gⱼ`, then
   `1 ≤ j ≤ deg f`.
-* `Polynomial.exists_eq_pow_mul_of_dvd_squarefreeFactor`: a non-unit divisor `p` of `gⱼ`
-  divides `f` exactly `j` times.
+* `Polynomial.exists_eq_pow_mul_of_dvd_squarefreeFactor`: for any divisor `p` of `gⱼ`,
+  `f = pʲ h` with `p` and `h` coprime.
 * `Polynomial.squarefreeFactor_eq_of_C_mul_prod_pow_eq`: if `f = c ∏_{1 ≤ i ≤ m} hᵢⁱ` with
   `c ≠ 0` and `h₁, …, hₘ` monic, squarefree and pairwise coprime, then `gᵢ = hᵢ` for
   `1 ≤ i ≤ m` and `gᵢ = 1` for `i > m`.
@@ -200,10 +200,13 @@ theorem mem_Icc_of_dvd_squarefreeFactor {f p : F[X]} (hp : ¬IsUnit p) {j : ℕ}
   rw [Finset.mem_Icc, not_and_or, not_le, not_le, Nat.lt_one_iff] at hj
   exact hp (isUnit_of_dvd_one (squarefreeFactor_eq_one hj ▸ hpj))
 
-/-- A non-unit divisor `p` of the `j`-th squarefree factor of `f` divides `f` exactly `j`
-times: `f = pʲ h` with `p` and `h` coprime. -/
-theorem exists_eq_pow_mul_of_dvd_squarefreeFactor {f p : F[X]} (hp : ¬IsUnit p) {j : ℕ}
+/-- If `p` divides the `j`-th squarefree factor of `f`, then `f = pʲ h` for some `h`
+coprime to `p`. -/
+theorem exists_eq_pow_mul_of_dvd_squarefreeFactor {f p : F[X]} {j : ℕ}
     (hpj : p ∣ squarefreeFactor f j) : ∃ h, f = p ^ j * h ∧ IsCoprime p h := by
+  by_cases hp : IsUnit p
+  · obtain ⟨h, hh⟩ : p ^ j ∣ f := (hp.pow j).dvd
+    exact ⟨h, hh, hp.isRelPrime_left.isCoprime⟩
   have hj := mem_Icc_of_dvd_squarefreeFactor hp hpj
   have hf : f ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by have := Finset.mem_Icc.mp hj; omega)
   obtain ⟨r, hr⟩ := hpj
