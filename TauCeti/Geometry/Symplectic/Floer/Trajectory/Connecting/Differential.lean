@@ -294,6 +294,7 @@ theorem floerMatrix_mul_self_eq_zero_iff
     · rw [floerMatrix_mul_self_apply hω hHper hJper hK hJc hL hnd hreg hH hJ h, h0 x z h,
         Matrix.zero_apply]
     · -- A composite of two entries raises the degree by two.
+      rw [Matrix.mul_apply, Matrix.zero_apply]
       refine Finset.sum_eq_zero fun y _ ↦ by_contra fun hne ↦ h ?_
       have h₁ := floerDegree_eq_add_one_of_floerMatrix_ne_zero (left_ne_zero_of_mul hne)
       have h₂ := floerDegree_eq_add_one_of_floerMatrix_ne_zero (right_ne_zero_of_mul hne)

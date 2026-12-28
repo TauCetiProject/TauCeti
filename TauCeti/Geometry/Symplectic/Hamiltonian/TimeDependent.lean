@@ -551,7 +551,9 @@ theorem finite_periodicOrbitsIn (omega : SymplecticForm V)
       (∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) → (∀ t, x t ∈ C) →
       IsNondegenerateFixedPt 𝓘(ℝ, V) (omega.timeDependentHamiltonianFlow H hX 0 1) (x 0)) :
     (omega.periodicOrbitsIn H C).Finite := by
-  set O := omega.periodicOrbitsIn H C
+  rw [periodicOrbitsIn_def]
+  set O := {x : ℝ → V | Periodic x 1 ∧
+    (∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ C}
   have hflow (t : ℝ) : Continuous fun p : V ↦ omega.timeDependentHamiltonianFlow H hX 0 t p :=
     (omega.continuous_timeDependentHamiltonianFlow H hX).comp
       (continuous_const.prodMk continuous_id : Continuous fun p : V ↦ (((0 : ℝ), t), p))
