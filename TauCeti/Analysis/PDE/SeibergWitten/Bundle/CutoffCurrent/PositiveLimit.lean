@@ -35,7 +35,7 @@ weak cluster point which is closed, positive and has that pairing with `σ`
 (`TauCeti.SmoothTwoForm.Tames.exists_mapClusterPt_formCurrent_cutoffCurrent_isPositive`).
 
 **Curvature currents.** If `∫ |1 - |αₙ|²|` and `∫ |∂bar αₙ|` tend to zero, then the currents of `Θₙ`
-and of `i F_∇ₙ` have the same weak cluster points
+and of `i F_∇ₙ` have the same weak cluster points; this holds on a closed manifold of any dimension
 (`CovariantDerivative.IsHermitianLine.mapClusterPt_formCurrent_cutoffCurrent_iff`).
 
 ## Main results
@@ -167,23 +167,25 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {J : Π x : M, V x →L[ℝ] V x} {j : SmoothAlmostComplexStructure I M}
 
 /-- **The cutoff and curvature currents have the same weak limits.** On a closed oriented
-Riemannian four-manifold with an almost complex structure `j`, let `∇ₙ` be unitary connections on a
+Riemannian manifold with an almost complex structure `j`, let `∇ₙ` be unitary connections on a
 Hermitian line with curvature forms `fₙ`, `αₙ` smooth sections and `χ` a smooth cutoff with
 `|χ| ≤ 1` vanishing near `0`. If `∫ |1 - |αₙ|²|` and `∫ Dₙ` tend to zero, for continuous bounds
 `Dₙ` of `|∂bar αₙ|`, then the currents of the cutoff currents `Θₙ` and those of `i F_∇ₙ = -fₙ`
-have the same weak cluster points. -/
-theorem IsHermitianLine.mapClusterPt_formCurrent_cutoffCurrent_iff {ι : Type*} {l : Filter ι}
+have the same weak cluster points. The manifold has dimension `2 + l`, and the currents act on test
+`l`-forms. -/
+theorem IsHermitianLine.mapClusterPt_formCurrent_cutoffCurrent_iff {ι : Type*} {L : Filter ι}
     {cov : ι → CovariantDerivative I F V} [∀ n, ContMDiffCovariantDerivative (cov n) ∞]
     (hL : ∀ n, (cov n).IsHermitianLine J) {α : ι → Π x : M, V x} (hα : ∀ n, CMDiff ∞ (T% (α n)))
     {χ : ℝ → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχ₁ : ∀ t, |χ t| ≤ 1)
-    (o : Manifold.Orientation I M (Fin (2 + 2))) {D : ι → M → ℝ} (hD : ∀ n, Continuous (D n))
+    {l : ℕ} (o : Manifold.Orientation I M (Fin (2 + l))) {D : ι → M → ℝ}
+    (hD : ∀ n, Continuous (D n))
     (hDα : ∀ n x, ‖(cov n).covariantDBar J j (α n) x‖ ≤ D n x)
     (hα₁ : Tendsto (fun n ↦ integralTopForm o
-      (fun x ↦ |1 - ‖α n x‖ ^ 2| • riemannianVolumeForm o x)) l (𝓝 0))
-    (hD₀ : Tendsto (fun n ↦ integralTopForm o (fun x ↦ D n x • riemannianVolumeForm o x)) l (𝓝 0))
-    {S : TestForm I M 2 → ℝ} :
-    MapClusterPt S l (fun n ↦ ⇑(o.formCurrent ((cov n).cutoffCurrent J χ (α n)))) ↔
-      MapClusterPt S l (fun n ↦ ⇑(o.formCurrent (-(cov n).lineCurvatureForm J))) := by
+      (fun x ↦ |1 - ‖α n x‖ ^ 2| • riemannianVolumeForm o x)) L (𝓝 0))
+    (hD₀ : Tendsto (fun n ↦ integralTopForm o (fun x ↦ D n x • riemannianVolumeForm o x)) L (𝓝 0))
+    {S : TestForm I M l → ℝ} :
+    MapClusterPt S L (fun n ↦ ⇑(o.formCurrent ((cov n).cutoffCurrent J χ (α n)))) ↔
+      MapClusterPt S L (fun n ↦ ⇑(o.formCurrent (-(cov n).lineCurvatureForm J))) := by
   have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
     IsContinuousRiemannianBundle.toIsContMDiffZero
   -- `χ` vanishes on some interval `[0, c)`.
@@ -193,7 +195,7 @@ theorem IsHermitianLine.mapClusterPt_formCurrent_cutoffCurrent_iff {ι : Type*} 
   -- Along an ultrafilter, both families converge on each test form to the same limit, or neither.
   simp only [mapClusterPt_iff_ultrafilter, tendsto_pi_nhds]
   refine exists_congr fun U ↦ and_congr_right fun hU ↦ forall_congr' fun ζ ↦ ?_
-  let ζ' : SmoothForm I M ℝ 2 := ⟨_, (TestForm.isSmoothForm_formEquiv ζ).mem_smoothBundleForms⟩
+  let ζ' : SmoothForm I M ℝ l := ⟨_, (TestForm.isSmoothForm_formEquiv ζ).mem_smoothBundleForms⟩
   have h := IsHermitianLine.tendsto_integralTopForm_cutoffCurrent_wedge_iff j hL hα hχ hχ₀ hc hχc'
     hχ₁ o ζ' hD hDα (hα₁.mono_left hU) (hD₀.mono_left hU) (a := S ζ)
   have h₁ (n : ι) : o.formCurrent ((cov n).cutoffCurrent J χ (α n)) ζ =
@@ -211,10 +213,10 @@ variable [MeasurableSpace M] [BorelSpace M] {σ : SmoothTwoForm I M}
 
 /-- **Closed positive weak limits of cutoff currents.** On a closed oriented Riemannian
 four-manifold let `j` be an almost complex structure with positively oriented unitary frames,
-tamed by a closed two-form `σ`. There is a constant `C`, independent of the line, with the
-following property. Let `∇ₙ` be unitary connections on a Hermitian line `V` with curvature forms
-`fₙ`, indexed along a nontrivial filter, `αₙ` smooth sections, and `χ` a smooth nondecreasing
-cutoff with `χ ≤ 1` vanishing near `0`. If the integrals of
+tamed by a closed two-form `σ`. There is a constant `C`, independent of the connections, sections
+and cutoff, with the following property. Let `∇ₙ` be unitary connections on a Hermitian line `V`
+with curvature forms `fₙ`, indexed along a nontrivial filter, `αₙ` smooth sections, and `χ` a
+smooth nondecreasing cutoff with `χ ≤ 1` vanishing near `0`. If the integrals of
 
 `(1 - χ(|αₙ|²)) dist(-fₙ, positiveCone) + 4 χ'(|αₙ|²) |∂bar αₙ| |∇ₙ αₙ|`
 
