@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import TauCeti.Geometry.Manifold.RegularValue
-import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.Geometry.Manifold.RegularValue.LocalEquations
 import TauCeti.MeasureTheory.Measure.Hausdorff.Prod
 
@@ -30,7 +29,7 @@ or locally zero, `s + (dim V - dim E)`-dimensional measure at the regular points
 
 The proof straightens `F` by a slice chart (`ContMDiffOn.exists_sliceChart_of_isRegularPoint`),
 whose inverse is Lipschitz near the image of `x`, and bounds the Hausdorff measure of the product of
-`S ∩ U` with a ball (`TauCeti.hausdorffMeasure_prod_le`).
+`S ∩ U` with a ball (`TauCeti.hausdorffMeasure_prod_closedBall_le`).
 
 ## Main results
 
@@ -50,36 +49,6 @@ open Filter MeasureTheory Measure Metric Module Set Topology
 open scoped ContDiff ENNReal Manifold NNReal
 
 namespace TauCeti
-
-/-- The Hausdorff measure of the product of a set `A` with a closed ball of radius `1` in a
-finite-dimensional space of dimension `k`, in dimension `s + k`, is at most a constant times the
-`s`-dimensional measure of `A`. -/
-private theorem exists_hausdorffMeasure_prod_closedBall_le {X K : Type*} [MetricSpace X]
-    [MeasurableSpace X] [BorelSpace X] [NormedAddCommGroup K] [NormedSpace ℝ K]
-    [FiniteDimensional ℝ K] [MeasurableSpace (X × K)] [BorelSpace (X × K)] (c : K) {s : ℝ}
-    (hs : 0 ≤ s) :
-    ∃ C : ℝ≥0, ∀ A : Set X, μH[s + finrank ℝ K] (A ×ˢ closedBall c 1) ≤ C * μH[s] A := by
-  set k := finrank ℝ K
-  have hcov : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, (coveringNumber ε (closedBall c 1) : ℝ≥0∞) ≤
-      ((3 ^ k : ℝ≥0) : ℝ≥0∞) * (ε : ℝ≥0∞)⁻¹ ^ ((k : ℝ≥0) : ℝ) := by
-    filter_upwards [Ioc_mem_nhdsGT one_pos] with ε ⟨_, hε1⟩
-    have hε' : (1 : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ := by
-      simpa using ENNReal.inv_le_inv.2 (ENNReal.coe_le_coe.2 hε1)
-    calc (coveringNumber ε (closedBall c 1) : ℝ≥0∞)
-        ≤ (1 + 2 * (1 : ℝ≥0) / ε) ^ k :=
-          coveringNumber_le_of_subset_closedBall (x := c) (by simp)
-      _ ≤ (3 * (ε : ℝ≥0∞)⁻¹) ^ k := by
-          gcongr
-          calc (1 + 2 * (1 : ℝ≥0) / ε : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ + 2 * (ε : ℝ≥0∞)⁻¹ := by
-                rw [ENNReal.coe_one, mul_one, div_eq_mul_inv]
-                gcongr
-            _ = 3 * (ε : ℝ≥0∞)⁻¹ := by ring
-      _ = _ := by simp [mul_pow]
-  refine ⟨3 ^ k * 2 ^ (s + k), fun A ↦ ?_⟩
-  have h := hausdorffMeasure_prod_le A s hcov
-  rw [NNReal.coe_natCast] at h
-  refine h.trans_eq ?_
-  rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ (by positivity), ENNReal.coe_ofNat]
 
 variable {V E H M : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
@@ -103,10 +72,11 @@ private theorem IsRegularPoint.exists_openPartialHomeomorph_snd_eq {F : V → M}
     rw [← contMDiffAt_iff_contDiffAt]
     exact (contMDiffAt_extChartAt (I := I) (x := F x)).comp x hF
   have hgreg : IsRegularPoint 𝓘(ℝ, V) 𝓘(ℝ, E) g x := by
-    rw [isRegularPoint_iff_surjective_fderiv]
-    simpa [g, extChartAt, Function.comp_assoc] using
-      (isRegularPoint_iff_surjective_fderiv_extChartAt 𝓘(ℝ, V) I (x₀ := x)
-        (y₀ := F x) hF.continuousAt (mem_chart_source V x) (mem_chart_source H (F x))).1 hreg
+    have h := (isRegularPoint_iff_surjective_fderiv_extChartAt 𝓘(ℝ, V) I (x₀ := x)
+      (y₀ := F x) hF.continuousAt (mem_chart_source V x) (mem_chart_source H (F x))).1 hreg
+    rw [extChartAt_model_space_eq_id, PartialEquiv.refl_symm, PartialEquiv.refl_coe,
+      Function.comp_id, id_eq] at h
+    exact isRegularPoint_iff_surjective_fderiv.2 h
   obtain ⟨O, hOsub, hO, hxO⟩ := _root_.mem_nhds_iff.1
     ((hg.eventually (by simp)).and (hF.continuousAt.preimage_mem_nhds hU))
   obtain ⟨e, hxe, heO, -, hesymm, he2, -⟩ :=
@@ -131,19 +101,21 @@ theorem IsRegularPoint.exists_mem_nhds_hausdorffMeasure_preimage_inter_le {F : V
   obtain ⟨hdim, e, hxe, he, hc⟩ := hreg.exists_openPartialHomeomorph_snd_eq hF hU
   obtain ⟨K, T, hT, hKT⟩ := hc.exists_lipschitzOnWith
   -- The product estimate, for the fibre coordinate in a ball.
-  obtain ⟨C, hC⟩ := exists_hausdorffMeasure_prod_closedBall_le (X := E) (e x).1 hs
   have hk : ((finrank ℝ (Fin (finrank ℝ V - finrank ℝ E) → ℝ) : ℕ) : ℝ) =
       finrank ℝ V - finrank ℝ E := by
     rw [finrank_fin_fun, Nat.cast_sub hdim]
-  rw [hk] at hC
   set d : ℝ := s + (finrank ℝ V - finrank ℝ E)
   have hd : 0 ≤ d := by
     have : (finrank ℝ E : ℝ) ≤ finrank ℝ V := by exact_mod_cast hdim
     linarith
+  have hC (A : Set E) : μH[d] (A ×ˢ closedBall (e x).1 1) ≤
+      (3 ^ (finrank ℝ V - finrank ℝ E) : ℝ≥0) * 2 ^ d * μH[s] A := by
+    have h := hausdorffMeasure_prod_closedBall_le A (e x).1 one_ne_zero s
+    rwa [hk, NNReal.coe_one, mul_one, finrank_fin_fun] at h
   have hW : e.source ∩ e ⁻¹' (T ∩ closedBall (e x) 1) ∈ 𝓝 x :=
     inter_mem (e.open_source.mem_nhds hxe) ((e.continuousAt hxe).preimage_mem_nhds
       (inter_mem hT (closedBall_mem_nhds _ one_pos)))
-  refine ⟨_, hW, K ^ d * C, fun S ↦ ?_⟩
+  refine ⟨_, hW, K ^ d * (3 ^ (finrank ℝ V - finrank ℝ E) * 2 ^ d), fun S ↦ ?_⟩
   set A := extChartAt I (F x) '' (S ∩ U)
   set B := closedBall (e x).1 1
   have hsub : F ⁻¹' S ∩ (e.source ∩ e ⁻¹' (T ∩ closedBall (e x) 1)) ⊆
@@ -163,9 +135,12 @@ theorem IsRegularPoint.exists_mem_nhds_hausdorffMeasure_preimage_inter_le {F : V
         have h := (LipschitzWith.prod_snd.prodMk
           LipschitzWith.prod_fst).hausdorffMeasure_image_le hd (A ×ˢ B)
         rwa [max_self, ENNReal.coe_one, ENNReal.one_rpow, one_mul] at h
-    _ ≤ K ^ d * (C * μH[s] A) := by
+    _ ≤ K ^ d * ((3 ^ (finrank ℝ V - finrank ℝ E) : ℝ≥0) * 2 ^ d * μH[s] A) := by
         gcongr
         exact hC A
-    _ = _ := by rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hd, mul_assoc]
+    _ = _ := by
+        rw [ENNReal.coe_mul, ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hd,
+          ENNReal.coe_rpow_of_nonneg _ hd, ENNReal.coe_ofNat]
+        ring
 
 end TauCeti

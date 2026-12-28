@@ -17,8 +17,10 @@ subset `Z` of an almost complex manifold `(Y, J)`. In Taubes's reconstruction of
 curve from the large-parameter limits of Seiberg–Witten solutions, `Z` is the support of the
 limiting curve and the charges of `A` are its intersection numbers with discs, counted with
 multiplicities. This file shows that `A` is determined by its charges on small discs through the
-regular points of `Z`, and that when `Z` is a union of finitely many irreducible curves, `A` is the
-sum of their intersection numbers with one positive integer multiplicity for each of them.
+points of `Z` off a set `S` of locally zero measure in codimension two. It also shows that when `Z`
+is a finite union of closed sets `Zs i`, each connected off `S` and meeting the others only in `S`,
+and `B i` are given assignments to the `Zs i`, each counting `Zs i` once off `S`, then `A` is
+`∑ i, m i • B i` with one positive integer multiplicity `m i` for each of them.
 
 **Discs in general position.** Let `Z` have locally finite Hausdorff measure in codimension two,
 that is, locally finite `μH[dim Y - 2]` in the charts at its points; on a four-manifold this is
@@ -40,17 +42,19 @@ they have the same restrictions to the members of an open cover
 **Multiplicities.** A **sheet chart** of `Z` (`TauCeti.IsSheetChart`) is a chart
 `e : B(p₀, δ) × B(0, ε) → Y` in which `Z` is the core `B(p₀, δ) × {0}`. On discs in its target every
 assignment to `Z` is an integer multiple of any assignment `B` with charge `1` on the normal disc
-`w ↦ e (p₀, ε w)`
-(`TauCeti.PositiveCohomologyAssignment.charge_eq_zeroCharge_mul_of_source_eq_prod`); such a `B`
+`w ↦ e (p₀, ε w)` (`TauCeti.IsSheetChart.exists_forall_charge_eq_mul`); such a `B`
 **counts `Z` once** (`TauCeti.PositiveCohomologyAssignment.CountsOnceAt`), as the intersection
-numbers with a curve do at its smooth points. The multiple is unique and locally constant, hence
-constant along a connected set of such points, and it is positive because both assignments are
-positive on a small pseudoholomorphic disc through a point of `Z`. With uniqueness:
+numbers with a curve do at its smooth points. Where the closed sets `Zs i` do not meet, assignments
+`B i` counting each `Zs i` once sum to an assignment counting the union once
+(`TauCeti.PositiveCohomologyAssignment.CountsOnceAt.sum`). The multiple is unique and locally
+constant, hence constant along a connected set of such points, and it is positive because both
+assignments are positive on a small pseudoholomorphic disc through a point of `Z`. With
+uniqueness:
 
 * if `Z` is connected off `S` and `B` counts it once there, then `A = m • B` for a positive integer
   `m` (`TauCeti.PositiveCohomologyAssignment.exists_eq_smul_of_isPreconnected`);
 * if `Z = ⋃ i, Zs i` is a finite union of closed sets, each connected off `S` and meeting the others
-  only in `S`, and `∑ i, B i` counts `Z` once off `S`, for assignments `B i` to `Zs i`, then
+  only in `S`, and each `B i` is an assignment to `Zs i` counting it once off `S`, then
   `A = ∑ i, m i • B i` for positive integers `m i`
   (`TauCeti.PositiveCohomologyAssignment.exists_eq_sum_smul`).
 
@@ -61,8 +65,6 @@ the assignments `B i` are hypotheses.
 
 ## Main definitions
 
-* `TauCeti.IsSheetChart e Z p₀ δ ε`: `e` is a chart on a product of balls in which `Z` is the core.
-* `TauCeti.IsSheetChart.normalDisc`: the normal disc over the centre of the core.
 * `TauCeti.PositiveCohomologyAssignment.CountsOnceAt P B y`: `B` has charge `1` on the normal disc
   of a sheet chart of `Z` about `y`.
 
@@ -74,6 +76,8 @@ the assignments `B i` are hypotheses.
   `TauCeti.PositiveCohomologyAssignment.ext_of_forall_exists_mem_nhds`,
   `TauCeti.PositiveCohomologyAssignment.ext_of_restrictOpen_eq`: an assignment is determined by its
   local charges, and by its restrictions to an open cover, off a set of measure zero.
+* `TauCeti.PositiveCohomologyAssignment.CountsOnceAt.sum`: assignments counting disjoint closed
+  sets once sum to an assignment counting their union once.
 * `TauCeti.PositiveCohomologyAssignment.exists_eq_smul_of_isPreconnected`,
   `TauCeti.PositiveCohomologyAssignment.exists_eq_sum_smul`: an assignment is a sum of positive
   multiples of assignments counting the components of its support once.
@@ -191,32 +195,6 @@ theorem exists_forall_charge_eq_sum_localCharge (hE : 2 ≤ finrank ℝ E) (hZc 
 
 end Generic
 
-/-- **A local charge is the charge of a small disc.** Let `σ` be a disc meeting `Z` in the finite
-set `s`. For every neighbourhood `O` of `σ z`, some round subdisc of `σ` about `z` lies in `O`,
-meets `Z` at most at its centre, and has as charge the local charge of `σ` at `z`, for every
-positive cohomology assignment to `Z`. -/
-theorem exists_forall_localCharge_eq_charge {Z : Set Y} {σ : C(𝔻, Y)} (s : Finset 𝔻)
-    (hs : ∀ z, σ z ∈ Z ↔ z ∈ s) (z : 𝔻) {O : Set Y} (hO : O ∈ 𝓝 (σ z)) :
-    ∃ (τ : C(𝔻, Y)) (h : IsCompact (τ ⁻¹' Z)), τ 0 = σ z ∧ range τ ⊆ O ∧
-      (∀ w, τ w ∈ Z → w = 0) ∧
-      ∀ (J : SmoothAlmostComplexStructure I Y) (A : PositiveCohomologyAssignment J Z),
-        A.localCharge σ z = A.charge τ h := by
-  obtain ⟨R, hR, hiso⟩ := z.exists_pos_forall_mem_ball_eq s
-  have hmem := σ.continuous.continuousAt.preimage_mem_nhds hO
-  rw [isEmbedding_coe.isInducing.nhds_eq_comap, mem_comap] at hmem
-  obtain ⟨T, hT, hTO⟩ := hmem
-  obtain ⟨R', hR', hball⟩ := Metric.mem_nhds_iff.1 hT
-  obtain ⟨r, hr, hrR, hc⟩ := exists_pos_lt_and_norm_add_le_one z (lt_min hR hR')
-  have hiso' : ∀ w, σ w ∈ Z → (w : ℂ) ∈ ball (z : ℂ) R → w = z :=
-    fun w hw ↦ hiso w ((hs w).1 hw)
-  have hrR₁ : r < R := hrR.trans_le (min_le_left _ _)
-  refine ⟨σ.comp (subdisc z r hc hr),
-    isCompact_preimage_comp_subdisc_of_isolated hc hr hrR₁ hiso', by simp,
-    range_subset_iff.2 fun w ↦ hTO (hball ?_),
-    fun w hw ↦ eq_zero_of_comp_subdisc_mem_of_isolated hc hr hrR₁ hiso' hw,
-    fun J A ↦ A.localCharge_eq_charge_comp_subdisc hc hr hrR₁ hiso'⟩
-  exact ball_subset_ball (hrR.le.trans (min_le_right _ _)) (mem_range_subdisc.1 ⟨w, rfl⟩)
-
 /-! ### Uniqueness -/
 
 section Uniqueness
@@ -285,128 +263,6 @@ theorem ext_of_restrictOpen_eq (hE : 2 ≤ finrank ℝ E) (hZc : IsClosed Z)
 
 end Uniqueness
 
-end PositiveCohomologyAssignment
-
-/-! ### Sheet charts -/
-
-/-- A chart `e : P × ℂ → Y` is a **sheet chart** of `Z ⊆ Y` if its source is a product
-`B(p₀, δ) × B(0, ε)` of balls and `Z` meets its target exactly in the core, the points of normal
-coordinate `(e⁻¹ x).2 = 0`. So `Z` is a topological submanifold of codimension two in the target of
-`e`. -/
-structure IsSheetChart {P : Type*} [NormedAddCommGroup P] (e : OpenPartialHomeomorph (P × ℂ) Y)
-    (Z : Set Y) (p₀ : P) (δ ε : ℝ) : Prop where
-  /-- The radius of the base is positive. -/
-  base_pos : 0 < δ
-  /-- The radius of the fibre is positive. -/
-  fibre_pos : 0 < ε
-  /-- The source is the product of the base and the fibre. -/
-  source_eq : e.source = ball p₀ δ ×ˢ ball 0 ε
-  /-- `Z` is the core in the target of the chart. -/
-  mem_iff : ∀ x ∈ e.target, x ∈ Z ↔ (e.symm x).2 = 0
-
-namespace IsSheetChart
-
-variable {P : Type*} [NormedAddCommGroup P] {e : OpenPartialHomeomorph (P × ℂ) Y} {Z : Set Y}
-  {p₀ : P} {δ ε : ℝ} (h : IsSheetChart e Z p₀ δ ε)
-
-include h
-
-/-- The point `(p, η w)` lies in the source of a sheet chart for `p` in the base and `0 < η ≤ ε`. -/
-theorem mk_mul_mem_source {p : P} (hp : p ∈ ball p₀ δ) {η : ℝ} (hη : 0 < η) (hηε : η ≤ ε) (w : 𝔻) :
-    (p, (η * w : ℂ)) ∈ e.source := by
-  rw [h.source_eq]
-  refine ⟨hp, ball_subset_ball hηε ?_⟩
-  rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hη.le]
-  exact mul_lt_of_lt_one_right hη w.norm_lt_one
-
-/-- The **normal disc** `w ↦ e (p₀, ε w)` of a sheet chart, over the centre `p₀` of its base. -/
-def normalDisc : C(𝔻, Y) where
-  toFun w := e (p₀, ε * w)
-  continuous_toFun := e.continuousOn.comp_continuous (by fun_prop)
-    (h.mk_mul_mem_source (mem_ball_self h.base_pos) h.fibre_pos le_rfl)
-
-/-- The value of the normal disc. -/
-@[simp]
-theorem normalDisc_apply (w : 𝔻) : h.normalDisc w = e (p₀, ε * w) :=
-  (rfl)
-
-/-- The normal disc lies in the target of the chart. -/
-theorem normalDisc_mem_target (w : 𝔻) : h.normalDisc w ∈ e.target :=
-  e.map_source (h.mk_mul_mem_source (mem_ball_self h.base_pos) h.fibre_pos le_rfl w)
-
-/-- A disc `w ↦ e (p, η w)` normal to the core of a sheet chart meets `Z` only at its centre. -/
-theorem apply_mk_mul_mem_iff {p : P} (hp : p ∈ ball p₀ δ) {η : ℝ} (hη : 0 < η) (hηε : η ≤ ε)
-    (w : 𝔻) : e (p, η * w) ∈ Z ↔ w = 0 := by
-  have hw := h.mk_mul_mem_source hp hη hηε w
-  rw [h.mem_iff _ (e.map_source hw), e.left_inv hw]
-  simp [hη.ne']
-
-/-- The normal disc of a sheet chart of `Z` has compact preimage of `Z`: it meets `Z` only at its
-centre. -/
-theorem isCompact_preimage_normalDisc : IsCompact (h.normalDisc ⁻¹' Z) := by
-  have : h.normalDisc ⁻¹' Z = {0} := by
-    ext w
-    exact h.apply_mk_mul_mem_iff (mem_ball_self h.base_pos) h.fibre_pos le_rfl w
-  exact this ▸ isCompact_singleton
-
-variable [NormedSpace ℝ P] {J : SmoothAlmostComplexStructure I Y}
-
-/-- **Charges in a sheet chart.** A disc in the target of a sheet chart of `Z` with compact preimage
-of `Z` has as charge an integer, depending only on the disc, times the charge of the normal disc.
-The integer is the zero charge of the normal coordinate of the disc. -/
-theorem exists_forall_charge_eq_mul {σ : C(𝔻, Y)} (hσ : range σ ⊆ e.target)
-    (hσZ : IsCompact (σ ⁻¹' Z)) :
-    ∃ n : ℤ, ∀ A : PositiveCohomologyAssignment J Z,
-      A.charge σ hσZ = n * A.charge h.normalDisc h.isCompact_preimage_normalDisc := by
-  have hσ' (z : 𝔻) : σ z ∈ e.target := hσ ⟨z, rfl⟩
-  let b : C(𝔻, ℂ) := ⟨fun z ↦ (e.symm (σ z)).2,
-    continuous_snd.comp (e.continuousOn_symm.comp_continuous σ.continuous hσ')⟩
-  exact ⟨_, fun A ↦ A.charge_eq_zeroCharge_mul_of_source_eq_prod h.base_pos h.fibre_pos h.source_eq
-    h.mem_iff h.normalDisc_apply _ hσ' hσZ (b := b) fun _ ↦ rfl⟩
-
-/-- **Small normal discs.** Near every point `y` of `Z` in the target of a sheet chart there is a
-disc with the same charge as the normal disc, for every positive cohomology assignment to `Z`. -/
-theorem exists_range_subset_forall_charge_eq {y : Y} (hy : y ∈ e.target) (hyZ : y ∈ Z) {O : Set Y}
-    (hO : O ∈ 𝓝 y) :
-    ∃ (σ : C(𝔻, Y)) (hσ : IsCompact (σ ⁻¹' Z)), range σ ⊆ O ∧
-      ∀ A : PositiveCohomologyAssignment J Z,
-        A.charge σ hσ = A.charge h.normalDisc h.isCompact_preimage_normalDisc := by
-  -- The disc `w ↦ e (p, η w)`, for `y = e (p, 0)` and `η` small.
-  set p := (e.symm y).1
-  have hey : e.symm y = (p, 0) := Prod.ext rfl ((h.mem_iff y hy).1 hyZ)
-  have hp0 : (p, (0 : ℂ)) ∈ ball p₀ δ ×ˢ ball 0 ε := h.source_eq ▸ hey ▸ e.map_target hy
-  have hep : e (p, 0) = y := hey ▸ e.right_inv hy
-  have hcont : Tendsto (fun z : ℂ ↦ e (p, z)) (𝓝 0) (𝓝 y) := by
-    have h0 : ContinuousAt e (p, 0) := e.continuousAt (h.source_eq ▸ hp0)
-    rw [ContinuousAt, hep] at h0
-    exact h0.comp (Continuous.prodMk_right p).continuousAt
-  obtain ⟨η', hη', hball⟩ := Metric.mem_nhds_iff.1 (hcont hO)
-  set η := min η' ε
-  have hη : 0 < η := lt_min hη' h.fibre_pos
-  have hmem := h.mk_mul_mem_source hp0.1 hη (min_le_right _ _)
-  let σ : C(𝔻, Y) := ⟨fun w ↦ e (p, η * w), e.continuousOn.comp_continuous (by fun_prop) hmem⟩
-  have hσZ : IsCompact (σ ⁻¹' Z) := by
-    have : σ ⁻¹' Z = {0} := by
-      ext w
-      exact h.apply_mk_mul_mem_iff hp0.1 hη (min_le_right _ _) w
-    exact this ▸ isCompact_singleton
-  refine ⟨σ, hσZ, range_subset_iff.2 fun w ↦ hball ?_, fun A ↦ ?_⟩
-  · rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hη.le]
-    exact (mul_lt_of_lt_one_right hη w.norm_lt_one).trans_le (min_le_left _ _)
-  · -- Its normal coordinate `w ↦ η w` has zero charge `1`.
-    let b : C(𝔻, ℂ) := ⟨fun w ↦ η * w, by fun_prop⟩
-    have hb : (ContinuousMap.id ℂ).zeroCharge b = 1 := by
-      rw [ContinuousMap.zeroCharge_eq_ite_norm_sub_lt (c := 0) (r := η) (a := 0) hη
-        fun w ↦ by simp [b]]
-      simpa using hη
-    rw [A.charge_eq_zeroCharge_mul_of_source_eq_prod h.base_pos h.fibre_pos h.source_eq h.mem_iff
-      h.normalDisc_apply h.isCompact_preimage_normalDisc (fun w ↦ e.map_source (hmem w)) hσZ
-      (b := b) fun w ↦ by simp [σ, b, e.left_inv (hmem w)], hb, one_mul]
-
-end IsSheetChart
-
-namespace PositiveCohomologyAssignment
-
 /-! ### Multiplicities along a connected sheet -/
 
 section Multiplicity
@@ -421,6 +277,31 @@ def CountsOnceAt (P : Type*) [NormedAddCommGroup P] (B : PositiveCohomologyAssig
     (y : Y) : Prop :=
   ∃ (e : OpenPartialHomeomorph (P × ℂ) Y) (p₀ : P) (δ ε : ℝ) (h : IsSheetChart e Z p₀ δ ε),
     y ∈ e.target ∧ B.charge h.normalDisc h.isCompact_preimage_normalDisc = 1
+
+/-- **Counting a union once.** If `B i` counts `Zs i` once at a point `y` of `Zs i` that lies in
+no other `Zs j`, then the sum of the `B j` counts the union of the `Zs j` once at `y`. -/
+theorem CountsOnceAt.sum {ι : Type*} [Fintype ι] {Zs : ι → Set Y}
+    {B : ∀ i, PositiveCohomologyAssignment J (Zs i)} (hZc : ∀ i, IsClosed (Zs i)) {i : ι} {y : Y}
+    (hB : (B i).CountsOnceAt P y) (hy : y ∈ Zs i) (hyj : ∀ j ≠ i, y ∉ Zs j) :
+    (sum B hZc).CountsOnceAt P y := by
+  obtain ⟨e, p₀, δ, ε, h, hye, hB1⟩ := hB
+  -- Shrink the chart so that its target misses the other `Zs j`.
+  have hO : {x | ∀ j ≠ i, x ∉ Zs j} ∈ 𝓝 y := eventually_all.2 fun j ↦
+    eventually_imp_distrib_left.2 fun hj ↦ (hZc j).isOpen_compl.mem_nhds (hyj j hj)
+  obtain ⟨e', p, δ', ε', h', hye', hO', hch⟩ := h.exists_target_subset (J := J) hye hy hO
+  have hZ (x : Y) (hx : x ∈ e'.target) : x ∈ ⋃ j, Zs j ↔ x ∈ Zs i := by
+    refine ⟨fun hxZ ↦ ?_, fun hxi ↦ mem_iUnion.2 ⟨i, hxi⟩⟩
+    obtain ⟨j, hj⟩ := mem_iUnion.1 hxZ
+    obtain rfl : j = i := of_not_not fun hji ↦ hO' hx j hji hj
+    exact hj
+  have h'' : IsSheetChart e' (⋃ j, Zs j) p δ' ε' :=
+    { h' with
+      isSliceChart := isSliceChart_iff.2 fun x hx ↦ (hZ x hx).trans (h'.isSliceChart.mem_iff hx) }
+  refine ⟨e', p, δ', ε', h'', hye', ?_⟩
+  rw [charge_sum, Finset.sum_eq_single i (fun j _ hj ↦ (B j).charge_eq_zero _ _ fun w hw ↦
+    hO' (h''.normalDisc_mem_target w) j hj hw) (by simp)]
+  exact ((B i).charge_congr (ContinuousMap.ext fun w ↦ by simp) _ _).trans
+    ((hch (B i)).trans hB1)
 
 /-- `A` has multiplicity `m` over `B` near `y`: every disc near `y` with compact preimage of `Z` has
 `m` times the charge for `A` that it has for `B`. -/
@@ -530,9 +411,9 @@ theorem exists_eq_smul_of_isPreconnected (A : PositiveCohomologyAssignment J Z)
 complex manifold without boundary, modelled on a finite-dimensional space of dimension at least `4`,
 and let `Z = ⋃ i, Zs i` be a finite union of closed sets, of locally finite area in the charts at
 its points. Let `S ⊆ Y` have locally zero measure in codimension two, and suppose that every `Zs i`
-is connected off `S` and meets the other `Zs j` only in `S`. Let `B i` be assignments to the `Zs i`
-whose sum counts `Z` once at every point of `Z` off `S`. Then every positive cohomology assignment
-to `Z` is `∑ i, m i • B i` for some positive integers `m i`. -/
+is connected off `S` and meets the other `Zs j` only in `S`. Let `B i` be assignments to the `Zs i`,
+each counting `Zs i` once at every point of `Zs i` off `S`. Then every positive cohomology
+assignment to `Z` is `∑ i, m i • B i` for some positive integers `m i`. -/
 theorem exists_eq_sum_smul {ι : Type*} [Fintype ι] {Zs : ι → Set Y}
     (A : PositiveCohomologyAssignment J (⋃ i, Zs i))
     {B : ∀ i, PositiveCohomologyAssignment J (Zs i)} (hE : 4 ≤ finrank ℝ E)
@@ -540,11 +421,12 @@ theorem exists_eq_sum_smul {ι : Type*} [Fintype ι] {Zs : ι → Set Y}
     (hZ : ∀ y ∈ ⋃ i, Zs i, ∃ U ∈ 𝓝 y, μH[2] (extChartAt I y '' ((⋃ i, Zs i) ∩ U)) ≠ ⊤)
     (hS : ∀ y ∈ S, ∃ U ∈ 𝓝 y, μH[(finrank ℝ E : ℝ) - 2] (extChartAt I y '' (S ∩ U)) = 0)
     (hinter : Pairwise fun i j ↦ Zs i ∩ Zs j ⊆ S) (hconn : ∀ i, IsPreconnected (Zs i \ S))
-    (hB : ∀ y ∈ (⋃ i, Zs i) \ S, (sum B hZc).CountsOnceAt P y) :
+    (hB : ∀ i, ∀ y ∈ Zs i \ S, (B i).CountsOnceAt P y) :
     ∃ m : ι → ℕ+, A = sum (fun i ↦ m i • B i) hZc := by
   have hc : IsClosed (⋃ i, Zs i) := isClosed_iUnion_of_finite hZc
   choose m hm using fun i ↦ A.exists_pnat_forall_multAt hE hc hZ (hconn i)
-    (sdiff_subset.trans (subset_iUnion Zs i)) fun y hy ↦ hB y ⟨mem_iUnion.2 ⟨i, hy.1⟩, hy.2⟩
+    (sdiff_subset.trans (subset_iUnion Zs i)) fun y hy ↦
+      (hB i y hy).sum hZc hy.1 fun j hj hyj ↦ hy.2 (hinter hj ⟨hyj, hy.1⟩)
   refine ⟨m, ext_of_forall_exists_mem_nhds (by omega) hc (fun y hy ↦
     let ⟨U, hU, hUZ⟩ := hZ y hy
     ⟨U, hU, hausdorffMeasure_finrank_sub_two_ne_top hE hUZ⟩) hS fun y hy ↦ ?_⟩
