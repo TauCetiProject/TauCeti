@@ -17,14 +17,17 @@ The diagrammatic Markov trace `TauCeti.TLAlg.trace`, which closes every strand o
 cyclic on products of diagrams. Its pullback along the comparison map
 `TauCeti.TemperleyLieb.toTLAlg` from the presented algebras is a Markov trace on the presented
 tower (`TauCeti.TemperleyLieb.isMarkovTrace_trace_comp_toTLAlg`), so the `IsMarkovTrace` API of
-the presented algebras applies to it. In particular, for a unit `q` with `δ = -(q + q⁻¹)`, this
-pullback is the spin-model trace `TauCeti.TemperleyLieb.markovTrace q hδ`
+the presented algebras applies to it. Conversely, every Markov trace on the presented tower is this
+pullback (`TauCeti.TemperleyLieb.IsMarkovTrace.trace_toTLAlg`). In particular, for a unit `q` with
+`δ = -(q + q⁻¹)`, this pullback is the spin-model trace `TauCeti.TemperleyLieb.markovTrace q hδ`
 (`TauCeti.TemperleyLieb.trace_toTLAlg_eq_markovTrace`). On the diagram algebras the diagrammatic
 trace is the only family of linear forms that is tracial, normalized on no strands, compatible
 with the tower and has the Markov property (`TauCeti.TLAlg.eq_trace`).
 
 ## Main results
 
+* `TauCeti.TemperleyLieb.IsMarkovTrace.trace_toTLAlg`: every Markov trace on the presented
+  algebras is the diagrammatic trace of the image under `toTLAlg`.
 * `TauCeti.TemperleyLieb.isMarkovTrace_trace_comp_toTLAlg`: the diagrammatic trace is a Markov
   trace on the presented algebras.
 * `TauCeti.TemperleyLieb.trace_toTLAlg_eq_markovTrace`: comparison with the spin-model trace.
@@ -50,8 +53,8 @@ namespace TemperleyLieb
 variable {R : Type u} [CommRing R] {δ : R}
 
 /-- Every Markov trace on the presented algebras is the diagrammatic trace of the image under
-`toTLAlg`. The argument is that of `TauCeti.TemperleyLieb.IsMarkovTraceUpTo.unique`, with the
-expectation identities of `TauCeti.TLAlg.condExp` supplying the reductions on the diagram side. -/
+`toTLAlg`: `trace (toTLAlg x) = τ n x`, over every commutative ring and for every loop value
+`δ`. -/
 theorem IsMarkovTrace.trace_toTLAlg {τ : ∀ n : ℕ, TemperleyLieb R δ n →ₗ[R] R}
     (hτ : IsMarkovTrace R δ τ) : ∀ {n : ℕ} (x : TemperleyLieb R δ n),
       TLAlg.trace R δ n (toTLAlg R δ n x) = τ n x
@@ -62,7 +65,8 @@ theorem IsMarkovTrace.trace_toTLAlg {τ : ∀ n : ℕ, TemperleyLieb R δ n →�
       TLAlg.trace_one, hτ.map_one]
   | n + 2, x => by
     -- Both sides are determined by their values on the tower normal form, where they reduce to
-    -- `n + 1` strands.
+    -- `n + 1` strands. The argument is that of `IsMarkovTraceUpTo.unique`, with the expectation
+    -- identities of `TLAlg.condExp` supplying the reductions on the diagram side.
     have ih (x : TemperleyLieb R δ (n + 1)) : TLAlg.trace R δ (n + 1) (toTLAlg R δ (n + 1) x) =
         τ (n + 1) x :=
       hτ.trace_toTLAlg x
