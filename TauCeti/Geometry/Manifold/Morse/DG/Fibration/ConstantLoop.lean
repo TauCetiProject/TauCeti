@@ -40,9 +40,9 @@ cotangent bundles.
 The space `𝓛₀Y` is not a manifold, so its homology with DG coefficients is computed by a Brown model
 `N'` (`TauCeti.BrownModel`; one exists by `TauCeti.nonempty_brownModel`), and `i_*` is the direct
 map `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexRowFiniteDirectHom` along a continuation cocycle
-`ψ` lifting `i` (`TauCeti.BrownModel.IsLift`). The Barraud–Cornea cocycle of `f` must be the cocycle
-of a Brown model `N` of `Y`. For a Morse function on a closed connected manifold, over a commutative
-ring whose only unit is `1`, such as `ZMod 2`, all of this data exists
+`ψ` lifting `i` up to a homotopy. The Barraud–Cornea cocycle of `f` must be the cocycle of a Brown
+model `N` of `Y`. For a Morse function on a closed connected manifold, over a commutative ring whose
+only unit is `1`, such as `ZMod 2`, all of this data exists
 (`TauCeti.IsMorse.exists_dgMorseConstContractibleLoopPullbackDoubleLoopHomologyIso`).
 
 ## Main definitions
@@ -196,14 +196,31 @@ variable (N' : BrownModel (contractibleLoops Y) (constContractibleLoop y₀) K R
   (ψ : RowFiniteContinuationCocycle
     ((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.map
       (loopChainMap R constContractibleLoop rfl)) N'.cocycle)
-  (hψ : (N.copy _ hN).IsLift N' ψ)
+  {k : criticalPoints 𝓘(ℝ, E) f →
+    cubicalChainModule (MoorePathFrom (contractibleLoops Y) (constContractibleLoop y₀)) K R}
+  (hk_mem : ∀ x : criticalPoints 𝓘(ℝ, E) f, k x ∈ cubicalChainModuleGrading
+    (MoorePathFrom (contractibleLoops Y) (constContractibleLoop y₀)) K R
+      (-(manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - 1))
+  (hk : ∀ x : criticalPoints 𝓘(ℝ, E) f, cubicalChainModuleDifferential
+      (MoorePathFrom (contractibleLoops Y) (constContractibleLoop y₀)) K R (k x) +
+      rowFiniteSignedMap (R := R)
+        (A := loopChainAlgebra (contractibleLoops Y) (constContractibleLoop y₀) R)
+        (𝒜 := cubicalChainGrading
+          (MooreLoopSpace (contractibleLoops Y) (constContractibleLoop y₀)) R) k
+        (((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.map
+          (loopChainMap R constContractibleLoop rfl)).m x) =
+    cubicalChainModuleLinearMap R (MoorePathFrom.map constContractibleLoop rfl)
+        (N.comparison x) -
+      Finsupp.linearCombination
+        (loopChainAlgebra (contractibleLoops Y) (constContractibleLoop y₀) R) N'.comparison
+        (ψ.ν x))
 
-include hψ
+include hN hk_mem hk
 
 /-- **The direct map of the constant loops is the map from the double loop space to a point.** Let
-`ψ` lift the constant loops `i : Y → 𝓛₀Y` to a continuation cocycle from the Barraud–Cornea cocycle,
-the cocycle of a Brown model `N` of `Y`, to that of a Brown model `N'` of `𝓛₀Y` at `⋆`. Under the
-isomorphisms `H(M; i^* 𝓕) ≅ H_n(Ω²Y)`
+`ψ` lift the constant loops `i : Y → 𝓛₀Y`, up to a homotopy `k`, to a continuation cocycle from the
+Barraud–Cornea cocycle, the cocycle of a Brown model `N` of `Y`, to that of a Brown model `N'` of
+`𝓛₀Y` at `⋆`. Under the isomorphisms `H(M; i^* 𝓕) ≅ H_n(Ω²Y)`
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseConstContractibleLoopPullbackDoubleLoopHomologyIso`) and
 `H(𝓛₀Y; 𝓕) ≅ H_n(pt)` (`TauCeti.BrownModel.fibrationHomologyIso`), the direct map `i_*` along `ψ`,
 with coefficients in `𝓕 = C_*(Ω𝓛₀Y)`, is the map induced by `Ω²Y → pt`. -/
@@ -217,7 +234,7 @@ theorem homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop (n : 
         homologyMap ((normalizedCubicalChainComplex R).map
           (TopCat.ofHom (ContinuousMap.const (Ω (Ω Y y₀) (Path.refl y₀)) ()))) n := by
   rw [homologyMap_dgMorseComplexRowFiniteDirectHom_fibrationHomologyIso_hom hX hf hdense hθ hc hN N'
-      ψ hψ, dgMorseConstContractibleLoopPullbackDoubleLoopHomologyIso_hom, Category.assoc,
+      ψ hk_mem hk, dgMorseConstContractibleLoopPullbackDoubleLoopHomologyIso_hom, Category.assoc,
     ← homologyMap_comp, ← CategoryTheory.Functor.map_comp]
   -- The two sides differ only in their map to `Unit`, and any two such maps are equal.
   exact congrArg (fun g ↦ _ ≫ homologyMap ((normalizedCubicalChainComplex R).map g) n)
@@ -236,7 +253,7 @@ def kernelHomologyMapDGMorseConstContractibleLoopIso (n : ℕ) :
         (TopCat.of (Ω (Ω Y y₀) (Path.refl y₀))) :=
   hX.kernelHomologyMapDGMorseComplexRowFiniteDirectHomIso hf hc hdense hθ constContractibleLoop rfl
       ψ _ _ ≪≫
-    (N.copy _ hN).kernelHomologyMapDirectMapConstContractibleLoopIso Y y₀ N' ψ hψ n
+    (N.copy _ hN).kernelHomologyMapDirectMapConstContractibleLoopIso Y y₀ N' ψ hk_mem hk n
 
 /-- Under `kernelHomologyMapDGMorseConstContractibleLoopIso`, the inclusion of the kernel of `i_*`
 is the map induced on reduced homology by the homotopy inverse `Ω²Y → P_{⋆→Y} 𝓛₀Y`, followed by the
@@ -244,7 +261,7 @@ inclusion of reduced homology and the inverse of
 `dgMorseConstContractibleLoopPullbackSingularHomologyIso`. -/
 @[reassoc]
 theorem kernelHomologyMapDGMorseConstContractibleLoopIso_inv_ι (n : ℕ) :
-    (hX.kernelHomologyMapDGMorseConstContractibleLoopIso hf hdense hθ hc hN N' ψ hψ n).inv ≫
+    (hX.kernelHomologyMapDGMorseConstContractibleLoopIso hf hdense hθ hc hN N' ψ hk_mem hk n).inv ≫
         kernel.ι _ =
       (reducedSingularHomologyFunctor (ModuleCat.of R R) n).map
           (TopCat.ofHom (basedConstContractibleMoorePathsHomotopyEquiv Y y₀).invFun) ≫
@@ -256,7 +273,8 @@ theorem kernelHomologyMapDGMorseConstContractibleLoopIso_inv_ι (n : ℕ) :
   exact (Category.assoc _ _ _).trans <| (whisker_eq _
     (hX.kernelHomologyMapDGMorseComplexRowFiniteDirectHomIso_inv_ι hf hc hdense hθ
       constContractibleLoop rfl ψ _ _)).trans <|
-    ((N.copy _ hN).kernelHomologyMapDirectMapConstContractibleLoopIso_inv_ι_assoc Y y₀ N' ψ hψ n _)
+    ((N.copy _ hN).kernelHomologyMapDirectMapConstContractibleLoopIso_inv_ι_assoc Y y₀ N' ψ hk_mem
+      hk n _)
 
 /-- **The kernel of `i_*` in degree zero is free on the nontrivial elements of `π₂(Y, y₀)`.** In the
 setting of `homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop`, the kernel in
@@ -269,7 +287,8 @@ def kernelHomologyMapDGMorseConstContractibleLoopZeroLinearEquiv :
       ≃ₗ[R] ({a : π_ 2 Y y₀ // a ≠ 1} →₀ R) :=
   (hX.kernelHomologyMapDGMorseComplexRowFiniteDirectHomIso hf hc hdense hθ constContractibleLoop rfl
       ψ _ 0).toLinearEquiv.trans
-    ((N.copy _ hN).kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv Y y₀ N' ψ hψ)
+    ((N.copy _ hN).kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv Y y₀ N' ψ hk_mem
+      hk)
 
 /-- The class of the kernel of `i_*` in degree zero given by the value `r` at the class of a
 nontrivial double loop `γ` is, read in `H₀(Ω²Y; R)` through
@@ -279,14 +298,14 @@ theorem kernelHomologyMapDGMorseConstContractibleLoopZeroLinearEquiv_symm_single
     (γ : Ω (Ω Y y₀) (Path.refl y₀)) (h : zerothHomotopyDoubleLoopSpaceEquiv y₀ (.mk γ) ≠ 1)
     (r : R) :
     (reducedSingularHomologyι (ModuleCat.of R R) 0).app (TopCat.of (Ω (Ω Y y₀) (Path.refl y₀)))
-        ((hX.kernelHomologyMapDGMorseConstContractibleLoopIso hf hdense hθ hc hN N' ψ hψ 0).hom
-          ((hX.kernelHomologyMapDGMorseConstContractibleLoopZeroLinearEquiv hf hdense hθ hc hN N'
-            ψ hψ).symm (Finsupp.single ⟨_, h⟩ r))) =
+        ((hX.kernelHomologyMapDGMorseConstContractibleLoopIso hf hdense hθ hc hN N' ψ hk_mem hk
+          0).hom ((hX.kernelHomologyMapDGMorseConstContractibleLoopZeroLinearEquiv hf hdense hθ hc
+            hN N' ψ hk_mem hk).symm (Finsupp.single ⟨_, h⟩ r))) =
       (singularHomology₀Section (ModuleCat.of R R) (X := TopCat.of (Ω (Ω Y y₀) (Path.refl y₀))) γ -
         singularHomology₀Section (ModuleCat.of R R) (X := TopCat.of (Ω (Ω Y y₀) (Path.refl y₀)))
           (Path.refl (Path.refl y₀))).hom r := by
   rw [← (N.copy _ hN).kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv_symm_single Y
-    y₀ N' ψ hψ γ h r]
+    y₀ N' ψ hk_mem hk γ h r]
   -- Both sides start from the same class of the kernel of the direct map of `ψ`, on the left
   -- carried to the kernel of `i_*` and back.
   exact congrArg _ (congrArg _ (Iso.inv_hom_id_apply
@@ -305,7 +324,7 @@ theorem homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop_succ_
   -- The DG Morse complex is the twisted complex of the copy of `N` only up to unfolding
   -- `dgMorseComplex` and `BrownModel.copy`, so the vanishing for Brown models is pasted as a term.
   exact (whisker_eq _ ((N.copy _ hN).homologyMap_directMap_constContractibleLoop_succ_eq_zero Y y₀
-    N' ψ hψ n)).trans comp_zero
+    N' ψ hk_mem hk n)).trans comp_zero
 
 end DirectMap
 
@@ -328,9 +347,26 @@ variable {ι : Type*} (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (hf : 
   (ψ : RowFiniteContinuationCocycle
     ((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.map
       (loopChainMap ℤ constContractibleLoop rfl)) N'.cocycle)
-  (hψ : (N.copy _ hN).IsLift N' ψ)
+  {k : criticalPoints 𝓘(ℝ, E) f →
+    cubicalChainModule (MoorePathFrom (contractibleLoops Y) (constContractibleLoop y₀)) K ℤ}
+  (hk_mem : ∀ x : criticalPoints 𝓘(ℝ, E) f, k x ∈ cubicalChainModuleGrading
+    (MoorePathFrom (contractibleLoops Y) (constContractibleLoop y₀)) K ℤ
+      (-(manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - 1))
+  (hk : ∀ x : criticalPoints 𝓘(ℝ, E) f, cubicalChainModuleDifferential
+      (MoorePathFrom (contractibleLoops Y) (constContractibleLoop y₀)) K ℤ (k x) +
+      rowFiniteSignedMap (R := ℤ)
+        (A := loopChainAlgebra (contractibleLoops Y) (constContractibleLoop y₀) ℤ)
+        (𝒜 := cubicalChainGrading
+          (MooreLoopSpace (contractibleLoops Y) (constContractibleLoop y₀)) ℤ) k
+        (((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.map
+          (loopChainMap ℤ constContractibleLoop rfl)).m x) =
+    cubicalChainModuleLinearMap ℤ (MoorePathFrom.map constContractibleLoop rfl)
+        (N.comparison x) -
+      Finsupp.linearCombination
+        (loopChainAlgebra (contractibleLoops Y) (constContractibleLoop y₀) ℤ) N'.comparison
+        (ψ.ν x))
 
-include hψ
+include hN hk_mem hk
 
 /-- **The kernel of `i_*` over `ℤ` below the first nontrivial higher homotopy group.** In the
 setting of `homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop` with integral
@@ -342,8 +378,8 @@ def kernelHomologyMapDGMorseConstContractibleLoopAddEquiv (n : ℕ)
       hdense hθ constContractibleLoop rfl ψ (fibrationLocalSystem ℤ
         (ContinuousMap.const Unit (constContractibleLoop y₀)) (constContractibleLoop y₀)))
           (-(n + 1 : ℕ))) : ModuleCat.{0} ℤ) :=
-  (BrownModel.kernelHomologyMapDirectMapConstContractibleLoopAddEquiv (M := N.copy _ hN) ψ hψ
-      n hY).trans
+  (BrownModel.kernelHomologyMapDirectMapConstContractibleLoopAddEquiv (M := N.copy _ hN) ψ hk_mem
+      hk n hY).trans
     (hX.kernelHomologyMapDGMorseComplexRowFiniteDirectHomIso hf hc hdense hθ constContractibleLoop
       rfl ψ _ _).symm.toLinearEquiv.toAddEquiv
 
@@ -357,8 +393,8 @@ theorem kernel_ι_kernelHomologyMapDGMorseConstContractibleLoopAddEquiv_apply (n
         constContractibleLoop rfl ψ (fibrationLocalSystem ℤ
           (ContinuousMap.const Unit (constContractibleLoop y₀)) (constContractibleLoop y₀)))
             (-(n + 1 : ℕ)))
-        (hX.kernelHomologyMapDGMorseConstContractibleLoopAddEquiv hf hdense hθ hc hN N' ψ hψ n hY
-          a) =
+        (hX.kernelHomologyMapDGMorseConstContractibleLoopAddEquiv hf hdense hθ hc hN N' ψ hk_mem
+          hk n hY a) =
       (hX.dgMorseConstContractibleLoopPullbackSingularHomologyIso hf hdense hθ hc hN (n + 1)).inv
         (basedConstContractibleMoorePathsHomologyAddEquiv y₀ n hY a) := by
   rw [dgMorseConstContractibleLoopPullbackSingularHomologyIso_inv]
@@ -372,7 +408,7 @@ theorem kernel_ι_kernelHomologyMapDGMorseConstContractibleLoopAddEquiv_apply (n
     (Eq.trans ?_ (ConcreteCategory.comp_apply _ _ _).symm)
   apply congrArg
   exact BrownModel.kernel_ι_kernelHomologyMapDirectMapConstContractibleLoopAddEquiv_apply
-    (M := N.copy _ hN) ψ hψ n hY a
+    (M := N.copy _ hN) ψ hk_mem hk n hY a
 
 /-- **Proposition 5.11 of Barraud–Damian–Humilière–Oancea for DG Morse homology.** In the setting of
 `homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop` with integral coefficients, if
@@ -387,7 +423,7 @@ theorem exists_zsmul_ne_zero_homologyMap_dgMorseComplexRowFiniteDirectHom_constC
         (-(n : ℤ))).hom z = 0 ∧ d • z ≠ 0 := by
   obtain ⟨n, z, hz, hdz⟩ :=
     BrownModel.exists_smul_ne_zero_homologyMap_directMap_constContractibleLoop Y y₀ hY (N.copy _ hN)
-      N' ψ hψ
+      N' ψ hk_mem hk
   obtain ⟨z', hz', hdz'⟩ :=
     hX.exists_homologyMap_dgMorseComplexRowFiniteDirectHom_eq_zero_and_smul_ne_zero hf hc hdense hθ
       _ _ ψ _ d _ ⟨z, hz, fun h0 ↦ hdz ((int_smul_eq_zsmul _ _ _).symm.trans h0)⟩
@@ -406,8 +442,8 @@ adapted pseudo-gradient `X`, levels `c` on which to record its trajectories, a m
 homotopic to the identity which sends every critical point to `m₀`, and a chain system `S`
 representing the fundamental classes of the trajectory spaces, with the following property. For
 every Brown model `N'` of the contractible free loops `𝓛₀M` at the constant loop `⋆` at `m₀`, some
-continuation cocycle `ψ` lifts the constant loops `i : M → 𝓛₀M`, and with coefficients in
-`𝓕 = C_*(Ω𝓛₀M)`:
+continuation cocycle `ψ` lifts the constant loops `i : M → 𝓛₀M` up to a homotopy `k`, and with
+coefficients in `𝓕 = C_*(Ω𝓛₀M)`:
 
 * the DG Morse homology `H(M; i^* 𝓕)` in degree `-n` is isomorphic to `H_n(Ω²M)`;
 * under this isomorphism and `H(𝓛₀M; 𝓕) ≅ H_n(pt)`, the direct map `i_*` along `ψ` is the map
@@ -437,13 +473,30 @@ theorem IsMorse.exists_dgMorseConstContractibleLoopPullbackDoubleLoopHomologyIso
           (ψ : RowFiniteContinuationCocycle
             ((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.map
               (loopChainMap R constContractibleLoop rfl)) N'.cocycle)
+          (k : criticalPoints 𝓘(ℝ, E) f → cubicalChainModule
+            (MoorePathFrom (contractibleLoops M) (constContractibleLoop m₀)) K R)
           (Ψ : ∀ n : ℕ, (hX.dgMorseComplex hf hdense hθ hc S
               ((DGLocalSystem.pullback R constContractibleLoop rfl).obj
                 (fibrationLocalSystem R (ContinuousMap.const Unit (constContractibleLoop m₀))
                   (constContractibleLoop m₀)))).homology (-n) ≅
             ((normalizedCubicalChainComplex R).obj
               (TopCat.of (Ω (Ω M m₀) (Path.refl m₀)))).homology n),
-          (N.copy _ hN).IsLift N' ψ ∧ ∀ n : ℕ,
+          (∀ x : criticalPoints 𝓘(ℝ, E) f, k x ∈ cubicalChainModuleGrading
+            (MoorePathFrom (contractibleLoops M) (constContractibleLoop m₀)) K R
+              (-(manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - 1)) ∧
+          (∀ x : criticalPoints 𝓘(ℝ, E) f, cubicalChainModuleDifferential
+              (MoorePathFrom (contractibleLoops M) (constContractibleLoop m₀)) K R (k x) +
+              rowFiniteSignedMap (R := R)
+                (A := loopChainAlgebra (contractibleLoops M) (constContractibleLoop m₀) R)
+                (𝒜 := cubicalChainGrading
+                  (MooreLoopSpace (contractibleLoops M) (constContractibleLoop m₀)) R) k
+                (((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.map
+                  (loopChainMap R constContractibleLoop rfl)).m x) =
+            cubicalChainModuleLinearMap R (MoorePathFrom.map constContractibleLoop rfl)
+                (N.comparison x) -
+              Finsupp.linearCombination
+                (loopChainAlgebra (contractibleLoops M) (constContractibleLoop m₀) R)
+                N'.comparison (ψ.ν x)) ∧ ∀ n : ℕ,
             homologyMap (hX.dgMorseComplexRowFiniteDirectHom hf hc hdense hθ constContractibleLoop
                 rfl ψ (fibrationLocalSystem R (ContinuousMap.const Unit (constContractibleLoop m₀))
                   (constContractibleLoop m₀))) (-n) ≫
@@ -464,12 +517,14 @@ theorem IsMorse.exists_dgMorseConstContractibleLoopPullbackDoubleLoopHomologyIso
   obtain ⟨S, hS⟩ := h.exists_representsFundamentalClasses hf hc hdense R
   refine ⟨X, hX, ℕ, inferInstance, c, hc, hdense, θ, fun x ↦ hθm x x.property, S, h, hθ, hS,
     fun P indP N' ↦ ?_⟩
-  obtain ⟨N, hN, ψ, hψ⟩ := h.exists_brownModel_isLift hf hdense _ hc hS (.of_homotopic .id hθ)
-    constContractibleLoop rfl N'
-  exact ⟨N, hN, ψ,
-    hX.dgMorseConstContractibleLoopPullbackDoubleLoopHomologyIso hf hdense _ hc hN, hψ, fun n ↦
+  obtain ⟨N, hN, ψ, k, hk_mem, hk⟩ :=
+    h.exists_brownModel_rowFiniteContinuationCocycle_map_homotopy hf hdense _ hc hS
+      (.of_homotopic .id hθ) constContractibleLoop rfl N'
+  exact ⟨N, hN, ψ, k,
+    hX.dgMorseConstContractibleLoopPullbackDoubleLoopHomologyIso hf hdense _ hc hN, hk_mem, hk,
+    fun n ↦
       ⟨hX.homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop hf hdense _ hc hN N'
-        ψ hψ n,
-      ⟨hX.kernelHomologyMapDGMorseConstContractibleLoopIso hf hdense _ hc hN N' ψ hψ n⟩⟩⟩
+        ψ hk_mem hk n,
+      ⟨hX.kernelHomologyMapDGMorseConstContractibleLoopIso hf hdense _ hc hN N' ψ hk_mem hk n⟩⟩⟩
 
 end TauCeti

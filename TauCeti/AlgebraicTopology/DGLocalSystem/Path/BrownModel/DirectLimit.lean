@@ -165,7 +165,20 @@ theorem pullbackDirectSystem_map_homOfLE_succ (n : ℕ) :
       pullbackDirectSystemMap d q hb hx R M ν k n :=
   Functor.ofSequence_map_homOfLE_succ _ n
 
-variable (hν : ∀ n, (M n).IsLift (M (n + 1)) (ν n))
+variable
+  (hν : ∀ n, ∃ c : P n → cubicalChainModule (MoorePathFrom (F.obj (n + 1)) (b (n + 1))) H R,
+    (∀ y, c y ∈ cubicalChainModuleGrading (MoorePathFrom (F.obj (n + 1)) (b (n + 1))) H R
+      (-ind n y - 1)) ∧
+    ∀ y, cubicalChainModuleDifferential (MoorePathFrom (F.obj (n + 1)) (b (n + 1))) H R (c y) +
+        rowFiniteSignedMap (R := R) (A := loopChainAlgebra (F.obj (n + 1)) (b (n + 1)) R)
+          (𝒜 := cubicalChainGrading (MooreLoopSpace (F.obj (n + 1)) (b (n + 1))) R) c
+          (((M n).cocycle.map
+            (loopChainMap R (F.map (homOfLE (n.le_add_right 1))).hom (hb n))).m y) =
+      cubicalChainModuleLinearMap R
+          (MoorePathFrom.map (F.map (homOfLE (n.le_add_right 1))).hom (hb n))
+          ((M n).comparison y) -
+        Finsupp.linearCombination (loopChainAlgebra (F.obj (n + 1)) (b (n + 1)) R)
+          (M (n + 1)).comparison ((ν n).ν y))
 
 include hν in
 /-- **The fibration comparisons are natural along the direct system.** The transition map
@@ -183,11 +196,12 @@ theorem pullbackDirectSystemMap_comp_pullbackFibrationComparisonHomologyMap (n :
         homologyMap ((normalizedCubicalChainComplex R).map
           ((d.pullbackFunctor (TopCat.ofHom (endpoint q))).map (homOfLE (n.le_add_right 1))))
           k := by
+  obtain ⟨c, hc_mem, hc⟩ := hν n
   rw [pullbackDirectSystemMap, Category.assoc]
   -- The base changes along the legs are those of `Cocone.pullbackFunctor` only up to unfolding
   -- the coercions of `TopCat.ofHom`, so the transition lemma is applied up to defeq.
   exact homologyMap_directMap_pullbackFibrationComparisonHomologyMap (M n) (M (n + 1)) (ν n)
-    (hν n) _ (hx (n + 1)) _ (hx n) _ q _ (CommSq.pullbackMapOfCompEq_comp_pullbackFst _ _ _)
+    hc_mem hc _ (hx (n + 1)) _ (hx n) _ q _ (CommSq.pullbackMapOfCompEq_comp_pullbackFst _ _ _)
     ((CommSq.pullbackMapOfCompEq_comp_pullbackSnd _ _ _).trans (Category.comp_id _)) k
 
 include hν in
@@ -207,12 +221,13 @@ theorem pullbackDirectSystemMap_comp_pullbackFibrationHomologyIsoPreimagePathCom
       ((M n).pullbackFibrationHomologyIsoPreimagePathComponent (d.ι.app n).hom (hx n) q k).hom ≫
         homologyMap ((normalizedCubicalChainComplex R).map
           (d.pullbackPathComponentMap (TopCat.ofHom (endpoint q)) hb n)) k := by
+  obtain ⟨c, hc_mem, hc⟩ := hν n
   rw [pullbackDirectSystemMap, Category.assoc]
   -- The parts of the base changes along the legs are those of
   -- `Cocone.pullbackPathComponentFunctor` only up to unfolding the coercions of `TopCat.ofHom`, so
   -- the transition lemma is applied up to defeq.
   exact homologyMap_directMap_pullbackFibrationHomologyIsoPreimagePathComponent_hom (M n)
-    (M (n + 1)) (ν n) (hν n) _ (hx (n + 1)) _ (hx n) _ q _
+    (M (n + 1)) (ν n) hc_mem hc _ (hx (n + 1)) _ (hx n) _ q _
     (CommSq.pullbackMapOfCompEq_comp_pullbackFst _ _ _)
     ((CommSq.pullbackMapOfCompEq_comp_pullbackSnd _ _ _).trans (Category.comp_id _))
     (d.pullbackPathComponentMap (TopCat.ofHom (endpoint q)) hb n).hom
@@ -371,11 +386,11 @@ include hν in
 /-- **The direct-limit form of Brown's fibration theorem.** Let `Fₙ` be a sequence of `T1` spaces
 with embedded stages, `c` its colimit and `d` a cocone with path-connected apex `X` whose induced
 map `colim Fₙ → X` is a weak homotopy equivalence; the stages need not be path connected. Let
-`q : E → X` be any map, `Mₙ` Brown models at points `bₙ` of the stages carried to one another by the
-stage maps, and `νₙ` continuation cocycles lifting the stage maps (`TauCeti.BrownModel.IsLift`).
-Then `H_k(E)` is the colimit of the homologies `H(Fₙ; dₙ^* C_*(F'_q))` in degree `-k` along the
-direct maps of the `νₙ`, through the fibration comparison on each stage, although each stage
-contributes only the part of `Fₙ ×_X E'_q` over the path component of `bₙ`. -/
+`q : E → X` be any map, `Mₙ` Brown models at points `bₙ` of the stages carried to one another by
+the stage maps, and `νₙ` continuation cocycles lifting the stage maps, with their homotopies. Then
+`H_k(E)` is the colimit of the homologies `H(Fₙ; dₙ^* C_*(F'_q))` in degree `-k` along the direct
+maps of the `νₙ`, through the fibration comparison on each stage, although each stage contributes
+only the part of `Fₙ ×_X E'_q` over the path component of `bₙ`. -/
 def isColimitPullbackDirectSystemCocone {c : Cocone F} (hc : IsColimit c)
     [∀ n, T1Space (F.obj n)] (hι : ∀ n, IsEmbedding (c.ι.app n))
     (hd : (hc.desc d).hom.IsWeakHomotopyEquivalence) [PathConnectedSpace d.pt] :
@@ -438,10 +453,10 @@ def isColimitPullbackDirectSystemCocone {c : Cocone F} (hc : IsColimit c)
   exact Category.assoc _ _ _
 
 /-- **The direct-limit form of Brown's fibration theorem, with chosen models.** In the setting of
-`TauCeti.BrownModel.isColimitPullbackDirectSystemCocone`, there exist Brown models of the stages at
-the base points and continuation cocycles lifting the stage maps (`TauCeti.BrownModel.IsLift`), for
-which `TauCeti.BrownModel.pullbackDirectSystemCocone` is a colimit: `H_k(E)` is the colimit of the
-homologies `H(Fₙ; dₙ^* C_*(F'_q))` in degree `-k`. That the cocone is a colimit for every such
+`TauCeti.BrownModel.isColimitPullbackDirectSystemCocone`, there exist Brown models of the
+stages at the base points and continuation cocycles lifting the stage maps, with their homotopies,
+for which `TauCeti.BrownModel.pullbackDirectSystemCocone` is a colimit: `H_k(E)` is the colimit of
+the homologies `H(Fₙ; dₙ^* C_*(F'_q))` in degree `-k`. That the cocone is a colimit for every such
 choice is `TauCeti.BrownModel.isColimitPullbackDirectSystemCocone`. -/
 theorem exists_isColimit_pullbackDirectSystemCocone {c : Cocone F} (hc : IsColimit c)
     [∀ n, T1Space (F.obj n)]
@@ -451,13 +466,26 @@ theorem exists_isColimit_pullbackDirectSystemCocone {c : Cocone F} (hc : IsColim
       (ν : ∀ n, RowFiniteContinuationCocycle
         ((M n).cocycle.map (loopChainMap R (F.map (homOfLE (n.le_add_right 1))).hom (hb n)))
         (M (n + 1)).cocycle)
-      (hν : ∀ n, (M n).IsLift (M (n + 1)) (ν n)),
+      (hν : ∀ n, ∃ c : P n → cubicalChainModule (MoorePathFrom (F.obj (n + 1)) (b (n + 1))) H R,
+        (∀ y, c y ∈ cubicalChainModuleGrading (MoorePathFrom (F.obj (n + 1)) (b (n + 1))) H R
+          (-ind n y - 1)) ∧
+        ∀ y, cubicalChainModuleDifferential (MoorePathFrom (F.obj (n + 1)) (b (n + 1))) H R (c y) +
+            rowFiniteSignedMap (R := R) (A := loopChainAlgebra (F.obj (n + 1)) (b (n + 1)) R)
+              (𝒜 := cubicalChainGrading (MooreLoopSpace (F.obj (n + 1)) (b (n + 1))) R) c
+              (((M n).cocycle.map
+                (loopChainMap R (F.map (homOfLE (n.le_add_right 1))).hom (hb n))).m y) =
+          cubicalChainModuleLinearMap R
+              (MoorePathFrom.map (F.map (homOfLE (n.le_add_right 1))).hom (hb n))
+              ((M n).comparison y) -
+            Finsupp.linearCombination (loopChainAlgebra (F.obj (n + 1)) (b (n + 1)) R)
+              (M (n + 1)).comparison ((ν n).ν y)),
       Nonempty (IsColimit (pullbackDirectSystemCocone d q hb hx R M ν k hν)) := by
   choose P ind hM using fun n ↦ nonempty_brownModel H R (b n)
   let M n := (hM n).some
-  choose ν hν using fun n ↦ exists_isLift (M n) (M (n + 1))
-    (F.map (homOfLE (n.le_add_right 1))).hom (hb n)
-  exact ⟨P, ind, M, ν, hν, ⟨isColimitPullbackDirectSystemCocone d q hb hx R M ν k hν hc hι hd⟩⟩
+  choose ν κ hκ_mem hκ using fun n ↦ exists_rowFiniteContinuationCocycle_map_homotopy (M n)
+    (M (n + 1)) (F.map (homOfLE (n.le_add_right 1))).hom (hb n)
+  exact ⟨P, ind, M, ν, fun n ↦ ⟨κ n, hκ_mem n, hκ n⟩,
+    ⟨isColimitPullbackDirectSystemCocone d q hb hx R M ν k _ hc hι hd⟩⟩
 
 end DirectLimit
 

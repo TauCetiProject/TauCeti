@@ -22,8 +22,8 @@ is the homology of the homotopy pullback of `φ` and `q`,
 
 `H_n(M; φ^* C_*(F'_q)) ≅ H_n(Y ×_{Y'} E'_q)`.
 
-For a continuation cocycle `ψ` lifting `φ` (`TauCeti.BrownModel.IsLift`), it also identifies the
-direct map `φ_* : H_n(M; φ^* C_*(F'_q)) → H_n(Y'; C_*(F'_q))` with the map of total spaces
+For a continuation cocycle `ψ` lifting `φ` up to a homotopy, it also identifies the direct map
+`φ_* : H_n(M; φ^* C_*(F'_q)) → H_n(Y'; C_*(F'_q))` with the map of total spaces
 `Y ×_{Y'} E'_q → E'_q → Z`. The space `Y'` need not be a manifold: its homology with DG coefficients
 is computed by a Brown model (`TauCeti.BrownModel`), and the direct map is
 `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexRowFiniteDirectHom`. The contractible free loop space
@@ -45,9 +45,9 @@ of any `φ` to any Brown model of `Y'` exists too.
 
 * `homologyMap_dgMorseComplexRowFiniteDirectHom_fibrationHomologyIso_hom` in the namespace
   `TauCeti.IsAdaptedPseudoGradient`: the direct map is the map of total spaces.
-* `exists_brownModel_isLift` in the namespace
-  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`: the Brown model `N` and the lift `ψ` exist over a
-  commutative ring whose only unit is `1`.
+* `exists_brownModel_rowFiniteContinuationCocycle_map_homotopy` in the namespace
+  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`: the Brown model `N`, the lift `ψ` and its homotopy
+  exist over a commutative ring whose only unit is `1`.
 
 ## References
 
@@ -124,7 +124,8 @@ theorem dgMorsePullbackFibrationHomologyIso_hom (φ : C(Y, Y')) (hφ : φ y₀ =
 /-- **The direct map out of a DG Morse complex is a map of total spaces.** Let `N` be a Brown model
 of a path-connected space `Y` whose cocycle is the Barraud–Cornea cocycle of the chain system `S`,
 `φ : Y → Y'` a map to a path-connected space with `φ y₀ = y'`, `N'` a Brown model of `Y'` at `y'`,
-and `ψ` a continuation cocycle lifting `φ` (`TauCeti.BrownModel.IsLift`). Under the isomorphisms
+and `ψ` a continuation cocycle lifting `φ` up to a homotopy `k`, as given by
+`TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`. Under the isomorphisms
 `H(M; φ^* C_*(F'_q)) ≅ H_n(Y ×_{Y'} E'_q)`
 (`TauCeti.IsAdaptedPseudoGradient.dgMorsePullbackFibrationHomologyIso`) and
 `H(Y'; C_*(F'_q)) ≅ H_n(Z)` (`TauCeti.BrownModel.fibrationHomologyIso`), the direct map along `ψ` is
@@ -135,7 +136,18 @@ theorem homologyMap_dgMorseComplexRowFiniteDirectHom_fibrationHomologyIso_hom
     (ψ : RowFiniteContinuationCocycle
       ((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.map (loopChainMap R φ hφ))
       N'.cocycle)
-    (hψ : (N.copy _ hN).IsLift N' ψ)
+    {k : criticalPoints 𝓘(ℝ, E) f → cubicalChainModule (MoorePathFrom Y' y') K R}
+    (hk_mem : ∀ x : criticalPoints 𝓘(ℝ, E) f, k x ∈ cubicalChainModuleGrading
+      (MoorePathFrom Y' y') K R (-(manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - 1))
+    (hk : ∀ x : criticalPoints 𝓘(ℝ, E) f, cubicalChainModuleDifferential
+        (MoorePathFrom Y' y') K R (k x) +
+        rowFiniteSignedMap (R := R) (A := loopChainAlgebra Y' y' R)
+          (𝒜 := cubicalChainGrading (MooreLoopSpace Y' y') R) k
+          (((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.map
+            (loopChainMap R φ hφ)).m x) =
+      cubicalChainModuleLinearMap R (MoorePathFrom.map φ hφ) (N.comparison x) -
+        Finsupp.linearCombination (loopChainAlgebra Y' y' R) N'.comparison
+          (ψ.ν x))
     (q : C(Z, Y')) (n : ℕ) :
     homologyMap (hX.dgMorseComplexRowFiniteDirectHom hf hc hdense hθ φ hφ ψ
           (fibrationLocalSystem R q y')) (-n) ≫ (N'.fibrationHomologyIso q n).hom =
@@ -146,8 +158,8 @@ theorem homologyMap_dgMorseComplexRowFiniteDirectHom_fibrationHomologyIso_hom
   -- The DG Morse complex is the twisted complex only up to unfolding `dgMorseComplex`, so the
   -- square of the Brown models is pasted as a term.
   exact (Category.assoc _ _ _).trans <| (whisker_eq _
-    (BrownModel.homologyMap_directMap_fibrationHomologyIso_hom (N.copy _ hN) N' ψ hψ q
-      n)).trans (Category.assoc _ _ _).symm
+    (BrownModel.homologyMap_directMap_fibrationHomologyIso_hom (N.copy _ hN) N' ψ hk_mem hk
+      q n)).trans (Category.assoc _ _ _).symm
 
 end Pullback
 
@@ -158,10 +170,10 @@ namespace IsMorseSmale
 the Morse function `f` to `y₀`, and `S` a chain system representing the fundamental classes of the
 trajectory spaces. For every map `φ : Y → Y'` with `φ y₀ = y'` and every Brown model `N'` of `Y'` at
 `y'`, the Barraud–Cornea cocycle of `S` is the cocycle of a Brown model `N` of `Y`, and some
-continuation cocycle `ψ` from its image under `C_*(Ωφ)` to the cocycle of `N'` lifts `φ`. These are
-the data of
+continuation cocycle `ψ` from its image under `C_*(Ωφ)` to the cocycle of `N'` lifts `φ` up to a
+homotopy `k`. These are the data of
 `homologyMap_dgMorseComplexRowFiniteDirectHom_fibrationHomologyIso_hom`. -/
-theorem exists_brownModel_isLift {ι : Type} [Countable ι]
+theorem exists_brownModel_rowFiniteContinuationCocycle_map_homotopy {ι : Type} [Countable ι]
     {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
     (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
     (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
@@ -175,9 +187,20 @@ theorem exists_brownModel_isLift {ι : Type} [Countable ι]
       (hN : N.cocycle = (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite)
       (ψ : RowFiniteContinuationCocycle
         ((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.map (loopChainMap R φ hφ))
-        N'.cocycle), (N.copy _ hN).IsLift N' ψ := by
+        N'.cocycle)
+      (k : criticalPoints 𝓘(ℝ, E) f → cubicalChainModule (MoorePathFrom Y' y') K R),
+      (∀ x : criticalPoints 𝓘(ℝ, E) f, k x ∈ cubicalChainModuleGrading
+        (MoorePathFrom Y' y') K R (-(manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - 1)) ∧
+      ∀ x : criticalPoints 𝓘(ℝ, E) f, cubicalChainModuleDifferential
+          (MoorePathFrom Y' y') K R (k x) +
+          rowFiniteSignedMap (R := R) (A := loopChainAlgebra Y' y' R)
+            (𝒜 := cubicalChainGrading (MooreLoopSpace Y' y') R) k
+            (((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.map
+              (loopChainMap R φ hφ)).m x) =
+        cubicalChainModuleLinearMap R (MoorePathFrom.map φ hφ) (N.comparison x) -
+          Finsupp.linearCombination (loopChainAlgebra Y' y' R) N'.comparison (ψ.ν x) := by
   obtain ⟨N, hN⟩ := h.exists_brownModel_cocycle_eq hf hdense hθ hc hS hθw K
-  exact ⟨N, hN, (N.copy _ hN).exists_isLift N' φ hφ⟩
+  exact ⟨N, hN, (N.copy _ hN).exists_rowFiniteContinuationCocycle_map_homotopy N' φ hφ⟩
 
 end IsMorseSmale
 

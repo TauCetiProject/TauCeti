@@ -60,10 +60,10 @@ aspherical `Y` the direct map `i_*` is a quasi-isomorphism
 **The direct map of the constant loops.** The space `𝓛₀Y` is not a manifold, so `i_*` is computed by
 Brown models: it is `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexRowFiniteDirectHom` along a
 continuation cocycle `ψ`, from the Barraud–Cornea cocycle of `M'` to the cocycle of a Brown model
-`B'` of `𝓛₀Y`, that lifts `i` (`TauCeti.BrownModel.IsLift`). The Barraud–Cornea cocycle must itself
-be the cocycle of a Brown model `B` of `Y`, as `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`
-provides under its hypotheses. Then `B'` and `ψ` always exist, by `TauCeti.nonempty_brownModel` and
-`TauCeti.BrownModel.exists_isLift`.
+`B'` of `𝓛₀Y`, that lifts `i` up to a homotopy `k`. The Barraud–Cornea cocycle must itself be the
+cocycle of a Brown model `B` of `Y`, as `TauCeti.IsAdaptedPseudoGradient.morseBrownModel` provides
+under its hypotheses. Then `B'`, `ψ` and `k` always exist, by `TauCeti.nonempty_brownModel` and
+`TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`.
 
 ## Main results
 
@@ -201,7 +201,24 @@ variable {ι : Type} [Countable ι] {hX₀ : IsAdaptedPseudoGradient f₀ X₀} 
   (ψ : RowFiniteContinuationCocycle
     ((hX₁.negBarraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁).toRowFinite.map
       (loopChainMap ℤ constContractibleLoop rfl)) B'.cocycle)
-  (hψ : (B.copy _ hB).IsLift B' ψ)
+  {k : criticalPoints 𝓘(ℝ, E') (-f₁) →
+    cubicalChainModule (MoorePathFrom (contractibleLoops Y) (constContractibleLoop y₀)) K' ℤ}
+  (hk_mem : ∀ x : criticalPoints 𝓘(ℝ, E') (-f₁), k x ∈ cubicalChainModuleGrading
+    (MoorePathFrom (contractibleLoops Y) (constContractibleLoop y₀)) K' ℤ
+      (-(manifoldMorseIndex 𝓘(ℝ, E') (-f₁) x : ℤ) - 1))
+  (hk : ∀ x : criticalPoints 𝓘(ℝ, E') (-f₁), cubicalChainModuleDifferential
+      (MoorePathFrom (contractibleLoops Y) (constContractibleLoop y₀)) K' ℤ (k x) +
+      rowFiniteSignedMap (R := ℤ)
+        (A := loopChainAlgebra (contractibleLoops Y) (constContractibleLoop y₀) ℤ)
+        (𝒜 := cubicalChainGrading
+          (MooreLoopSpace (contractibleLoops Y) (constContractibleLoop y₀)) ℤ) k
+        (((hX₁.negBarraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁).toRowFinite.map
+          (loopChainMap ℤ constContractibleLoop rfl)).m x) =
+    cubicalChainModuleLinearMap ℤ (MoorePathFrom.map constContractibleLoop rfl)
+        (B.comparison x) -
+      Finsupp.linearCombination
+        (loopChainAlgebra (contractibleLoops Y) (constContractibleLoop y₀) ℤ) B'.comparison
+        (ψ.ν x))
   (𝔬₀ : MorseOrientation f₀ X₀) (𝔬₁ : MorseOrientation f₁ X₁)
   (oM : Manifold.Orientation 𝓘(ℝ, E) M (Fin (finrank ℝ E)))
   (oM' : Manifold.Orientation 𝓘(ℝ, E') M' (Fin (finrank ℝ E')))
@@ -222,17 +239,17 @@ variable {ι : Type} [Countable ι] {hX₀ : IsAdaptedPseudoGradient f₀ X₀} 
       ((𝔬₁.dual hX₁ hf₁ oM').augmentationSign w : ℤ))
   [ConnectedSpace M'] [PathConnectedSpace Y]
 
-include h h' hT hT' hΓ Tm' K Γ hε hψ in
-/-- **Some class killed by the constant loops survives the Umkehr map**, over `ℤ`. Let `φ : M → M'`
-be a continuous map between closed manifolds of the same dimension, oriented by `oM` and `oM'`, with
-`M'` connected, under the hypotheses of
+include h h' hT hT' hΓ Tm' K Γ hε hB hk_mem hk in
+/-- **Some class killed by the constant loops survives the Umkehr map**, over `ℤ`. Let
+`φ : M → M'` be a continuous map between closed manifolds of the same dimension, oriented by `oM`
+and `oM'`, with `M'` connected, under the hypotheses of
 `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_continuousDegree_smul`, which
 give `φ_* φ_! = deg(φ) · Id`. Let `M'` be mapped by `θ` to a path-connected space `Y` whose homotopy
 groups detect the degree of `φ` (`TauCeti.HomotopyGroupsDetectDegree`). Take coefficients in the
-pullback `i^* 𝓕` of `𝓕 = C_*(Ω𝓛₀Y)` along the constant loops `i : Y → 𝓛₀Y`. Let `ψ` lift `i`
-(`TauCeti.BrownModel.IsLift`) to a continuation cocycle from the Barraud–Cornea cocycle of `-f₁`,
-the cocycle of a Brown model `B` of `Y`, to that of a Brown model `B'` of `𝓛₀Y`. Then in some degree
-`-n` the kernel of the direct map `i_*` along `ψ` is not contained in the kernel of `φ_!`. -/
+pullback `i^* 𝓕` of `𝓕 = C_*(Ω𝓛₀Y)` along the constant loops `i : Y → 𝓛₀Y`. Let `ψ` lift `i`, up to
+the homotopy `k`, to a continuation cocycle from the Barraud–Cornea cocycle of `-f₁`, the cocycle of
+a Brown model `B` of `Y`, to that of a Brown model `B'` of `𝓛₀Y`. Then in some degree `-n` the
+kernel of the direct map `i_*` along `ψ` is not contained in the kernel of `φ_!`. -/
 theorem
     exists_not_ker_homologyMap_dgMorseComplexRowFiniteDirectHom_le_ker_homologyMap_umkehrHom
     (hY : HomotopyGroupsDetectDegree Y y₀
@@ -254,7 +271,7 @@ theorem
   classical
   obtain ⟨n, z', hz', hrz'⟩ := (hX₁.neg hf₁)
     |>.exists_zsmul_ne_zero_homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop
-      hf₁.neg _ _ _ hB B' ψ hψ hY
+      hf₁.neg _ _ _ hB B' ψ hk_mem hk hY
   -- If `φ_!` killed `z'`, then so would `φ_* φ_! = deg(φ) · Id`.
   exact ⟨n, fun hle ↦ hrz' ((int_smul_eq_zsmul _ _ _).symm.trans
     (smul_eq_zero_of_homologyMap_comp_eq_smul_id _ _ _ _
@@ -363,7 +380,24 @@ variable {ι : Type} [Countable ι] {hX₀ : IsAdaptedPseudoGradient f₀ X₀} 
   (ψ : RowFiniteContinuationCocycle
     ((hX₁.negBarraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁).toRowFinite.map
       (loopChainMap (ZMod 2) constContractibleLoop rfl)) B'.cocycle)
-  (hψ : (B.copy _ hB).IsLift B' ψ)
+  {k : criticalPoints 𝓘(ℝ, E') (-f₁) →
+    cubicalChainModule (MoorePathFrom (contractibleLoops Y) (constContractibleLoop y₀)) K' (ZMod 2)}
+  (hk_mem : ∀ x : criticalPoints 𝓘(ℝ, E') (-f₁), k x ∈ cubicalChainModuleGrading
+    (MoorePathFrom (contractibleLoops Y) (constContractibleLoop y₀)) K' (ZMod 2)
+      (-(manifoldMorseIndex 𝓘(ℝ, E') (-f₁) x : ℤ) - 1))
+  (hk : ∀ x : criticalPoints 𝓘(ℝ, E') (-f₁), cubicalChainModuleDifferential
+      (MoorePathFrom (contractibleLoops Y) (constContractibleLoop y₀)) K' (ZMod 2) (k x) +
+      rowFiniteSignedMap (R := ZMod 2)
+        (A := loopChainAlgebra (contractibleLoops Y) (constContractibleLoop y₀) (ZMod 2))
+        (𝒜 := cubicalChainGrading
+          (MooreLoopSpace (contractibleLoops Y) (constContractibleLoop y₀)) (ZMod 2)) k
+        (((hX₁.negBarraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁).toRowFinite.map
+          (loopChainMap (ZMod 2) constContractibleLoop rfl)).m x) =
+    cubicalChainModuleLinearMap (ZMod 2) (MoorePathFrom.map constContractibleLoop rfl)
+        (B.comparison x) -
+      Finsupp.linearCombination
+        (loopChainAlgebra (contractibleLoops Y) (constContractibleLoop y₀) (ZMod 2)) B'.comparison
+        (ψ.ν x))
   (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ)
   {μT : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
     ((TopPair.ofSubset (X := TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
@@ -410,7 +444,7 @@ variable {ι : Type} [Countable ι] {hX₀ : IsAdaptedPseudoGradient f₀ X₀} 
     (ModuleCat.of (ZMod 2) (ZMod 2))).map (TopCat.ofHom φ)).hom μ = d • ν)
   [PathConnectedSpace Y]
 
-include h h' hφ hT hμT hT' hμT' hμΓ hΓ hdim hμ hν hd Tm' K Γ hε hψ in
+include h h' hφ hT hμT hT' hμT' hμΓ hΓ hdim hμ hν hd Tm' K Γ hε hB hk_mem hk in
 /-- **Some class killed by the constant loops survives the Umkehr map**, over `ℤ/2`. Let
 `φ : M → M'` be a map of class `C¹` between closed manifolds of the same dimension, with `M'`
 connected, under the hypotheses of
@@ -441,9 +475,13 @@ theorem
             (fibrationLocalSystem (ZMod 2) (ContinuousMap.const Unit (constContractibleLoop y₀))
               (constContractibleLoop y₀)))) (-(n : ℤ))).hom := by
   classical
-  obtain ⟨n, z, hz, hz₀⟩ :=
-    BrownModel.exists_ne_zero_homologyMap_directMap_constContractibleLoop_zmod_two Y y₀ hY
-      (B.copy _ hB) B' ψ hψ
+  obtain ⟨n, z, hz, hz₀⟩ : ∃ n : ℕ, ∃ z, (homologyMap (ψ.directMap (fibrationLocalSystem (ZMod 2)
+      (ContinuousMap.const Unit (constContractibleLoop y₀)) (constContractibleLoop y₀)))
+        (-(n : ℤ))).hom z = 0 ∧ z ≠ 0 := by
+    generalize (hX₁.negBarraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁).toRowFinite = m at *
+    subst hB
+    exact BrownModel.exists_ne_zero_homologyMap_directMap_constContractibleLoop_zmod_two Y y₀ hY B
+      B' ψ hk_mem hk
   obtain ⟨z', hz', hrz'⟩ :=
     (hX₁.neg hf₁).exists_homologyMap_dgMorseComplexRowFiniteDirectHom_eq_zero_and_smul_ne_zero
       hf₁.neg _ _ _ _ _ ψ _ d _ ⟨z, hz, smul_ne_zero hd₀ hz₀⟩

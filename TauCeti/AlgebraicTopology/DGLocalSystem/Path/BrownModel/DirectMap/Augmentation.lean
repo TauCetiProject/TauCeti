@@ -14,24 +14,25 @@ public import TauCeti.Algebra.Homology.Linear
 
 Let `M` and `N` be Brown models at `b ∈ B` and `b' ∈ B'` (`TauCeti.BrownModel`), with comparisons
 `g_M : K_{m_M} → C_*(P_b B)` and `g_N : K_{m_N} → C_*(P_{b'} B')`, and `φ : B → B'` a map with
-`φ b = b'`. The direct maps of homology with DG coefficients and their identification with maps of
-total spaces (`TauCeti.BrownModel.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom`) are
-stated for a continuation cocycle `ν` from `C_*(Ωφ) ∘ m_M` to `m_N` that lifts `φ`
-(`TauCeti.BrownModel.IsLift`): some homotopy `k`, of degree `-1` and given on the generators, joins
-`g_N ∘ ν` to the push-forward `φ_* g_M`. This file shows that `ν` lifts `φ` as soon as `ν` preserves
-the augmentations of the generators of index zero, `ε(g_M(x)) = ε(g_N(ν x))`
-(`TauCeti.BrownModel.isLift_of_augmentation_eq`), and that the condition is necessary when no
-generator has index `-1` (`TauCeti.BrownModel.isLift_iff_augmentation_eq`). So a continuation
-cocycle lifts `φ` as soon as its degree-zero part does. Direct maps along such cocycles are
-functorial in homology: they do not depend on the cocycle, the identity goes to the identity, and
-composites go to composites (`TauCeti.BrownModel.homologyMap_directMap_eq_of_augmentation_eq`,
+`φ b = b'`. The direct maps of homology with DG coefficients and their identification with maps
+of total spaces (`TauCeti.BrownModel.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom`) are
+stated for a continuation cocycle `ν` from `C_*(Ωφ) ∘ m_M` to `m_N` together with a homotopy `k`,
+of degree `-1` and given on the generators, from `g_N ∘ ν` to the push-forward `φ_* g_M`. This
+file shows that such a homotopy exists as soon as `ν` preserves the augmentations of the generators
+of index zero, `ε(g_M(x)) = ε(g_N(ν x))`
+(`TauCeti.BrownModel.exists_homotopy_of_augmentation_eq`), and that the condition is necessary
+when no generator has index `-1` (`TauCeti.BrownModel.exists_homotopy_iff_augmentation_eq`). So a
+continuation cocycle lifts `φ` as soon as its degree-zero part does. Direct maps along such
+cocycles are functorial in homology: they do not depend on the cocycle, the identity goes to the
+identity, and composites go to composites
+(`TauCeti.BrownModel.homologyMap_directMap_eq_of_augmentation_eq`,
 `TauCeti.BrownModel.homologyMap_directMap_id_of_augmentation_eq`,
 `TauCeti.BrownModel.homologyMap_directMap_comp_of_augmentation_eq`). They also correspond to the
 maps of total spaces under Brown's theorem
 (`BrownModel.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom_of_augmentation_eq`, in the
 namespace `TauCeti`). The file also compares two arbitrary continuation cocycles from
-`C_*(Ωφ) ∘ m_M` to `m_N`, neither of which needs to lift `φ`, by their augmentations, and treats the
-continuation cocycles multiplying the augmentations by a scalar `r`.
+`C_*(Ωφ) ∘ m_M` to `m_N`, neither of which needs to lift `φ`, by their augmentations, and treats
+the continuation cocycles multiplying the augmentations by a scalar `r`.
 
 The reason is that the based path space is contractible: its augmentation
 `TauCeti.pathFromChainAugmentationHom` is a quasi-isomorphism of left modules over the loop chains
@@ -74,9 +75,9 @@ no homotopy as input.
 
 ## Main results
 
-* `TauCeti.BrownModel.isLift_of_augmentation_eq`: a continuation cocycle preserving the
+* `TauCeti.BrownModel.exists_homotopy_of_augmentation_eq`: a continuation cocycle preserving the
   augmentations of the generators of index zero lifts `φ_* g_M` along `g_N` up to homotopy.
-* `TauCeti.BrownModel.isLift_iff_augmentation_eq`: when no generator has index `-1`, this
+* `TauCeti.BrownModel.exists_homotopy_iff_augmentation_eq`: when no generator has index `-1`, this
   condition is also necessary.
 * `TauCeti.BrownModel.exists_rowFiniteParametrizedCocycle_refl_of_augmentation_eq`,
   `TauCeti.BrownModel.exists_rowFiniteParametrizedCocycle_comp_of_augmentation_eq`: under this
@@ -194,21 +195,28 @@ private theorem exists_homotopy_of_pathFromChainAugmentationHom_eq (M : BrownMod
 Brown models at `b` and `b'`, `φ : B → B'` a map with `φ b = b'`, and `ν` a continuation cocycle
 from `C_*(Ωφ) ∘ m_M` to `m_N`. Suppose that on every generator `x` of index zero, the comparison
 `g_M(x)` of `M` and the image `g_N(ν x)` of `x` under `ν` and the comparison of `N` have the same
-augmentation. Then `ν` lifts the push-forward `φ_* g_M` along `g_N` up to homotopy, that is, `ν`
-lifts `φ` (`TauCeti.BrownModel.IsLift`). This is the hypothesis of
-`TauCeti.BrownModel.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom` and of the
-functoriality of direct maps. -/
-theorem isLift_of_augmentation_eq (M : BrownModel B b H R P ind)
+augmentation. Then `ν` lifts the push-forward `φ_* g_M` along `g_N` up to homotopy: there is a
+family `k` of chains on the Moore paths from `b'`, of degree `-1` and given on the generators, with
+`∂ k_x + ∑_y (-1)^{|m_{x,y}|} φ_*(m_{x,y}) · k_y = φ_* g_M(x) - g_N(ν x)`. These are the
+hypotheses of `TauCeti.BrownModel.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom` and of
+the functoriality of direct maps. -/
+theorem exists_homotopy_of_augmentation_eq (M : BrownModel B b H R P ind)
     (N : BrownModel B' b' H R Q indQ)
     (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hb)) N.cocycle)
     (hε : ∀ x, ind x = 0 →
       cubicalChainModuleAugmentation (MoorePathFrom B b) H R (M.comparison x) =
         cubicalChainModuleAugmentation (MoorePathFrom B' b') H R
           (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))) :
-    M.IsLift N ν :=
+    ∃ k : P → cubicalChainModule (MoorePathFrom B' b') H R,
+      (∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x - 1)) ∧
+      ∀ x, cubicalChainModuleDifferential (MoorePathFrom B' b') H R (k x) +
+          rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
+            (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R) k
+            ((M.cocycle.map (loopChainMap R φ hb)).m x) =
+        cubicalChainModuleLinearMap R (MoorePathFrom.map φ hb) (M.comparison x) -
+          linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x) :=
   -- The two maps out of `K_{C_*(Ωφ) ∘ m_M}` agree after the augmentation, on every generator.
-  isLift_iff.2 <| M.exists_homotopy_of_pathFromChainAugmentationHom_eq
-    (linearCombination_comparison_ν_mem N ν)
+  M.exists_homotopy_of_pathFromChainAugmentationHom_eq (linearCombination_comparison_ν_mem N ν)
     (fun x ↦ cubicalChainModuleLinearMap_mem _ (M.comparison_mem x))
     (linearCombination_comparison_ν_m N ν) (M.linearCombination_map_m φ hb) fun x ↦
       pathFromChainAugmentationHom_eq_of_augmentation_eq (linearCombination_comparison_ν_mem N ν x)
@@ -218,20 +226,27 @@ theorem isLift_of_augmentation_eq (M : BrownModel B b H R P ind)
 
 /-- **A lift of a based map preserves augmentations.** Let `M` and `N` be Brown models at `b` and
 `b'`, where no generator of `M` has index `-1`, as when the indices are nonnegative, for the cells
-of a CW complex or the critical points of a Morse function, and `φ : B → B'` a map with `φ b = b'`.
-A continuation cocycle `ν` from `C_*(Ωφ) ∘ m_M` to `m_N` lifts `φ` (`TauCeti.BrownModel.IsLift`)
-exactly when it preserves the augmentations of the generators of index zero:
-`ε(g_M(x)) = ε(g_N(ν x))` whenever `x` has index zero. -/
-theorem isLift_iff_augmentation_eq (M : BrownModel B b H R P ind)
+of a CW complex or the critical points of a Morse function, and `φ : B → B'` a map with
+`φ b = b'`. A continuation cocycle `ν` from `C_*(Ωφ) ∘ m_M` to `m_N` lifts the push-forward
+`φ_* g_M` along `g_N` up to a homotopy `k`, of degree `-1` and given on the generators, exactly
+when it preserves the augmentations of the generators of index zero: `ε(g_M(x)) = ε(g_N(ν x))`
+whenever `x` has index zero. -/
+theorem exists_homotopy_iff_augmentation_eq (M : BrownModel B b H R P ind)
     (N : BrownModel B' b' H R Q indQ) (hind : ∀ x, ind x ≠ -1)
     (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hb)) N.cocycle) :
-    M.IsLift N ν ↔
+    (∃ k : P → cubicalChainModule (MoorePathFrom B' b') H R,
+      (∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x - 1)) ∧
+      ∀ x, cubicalChainModuleDifferential (MoorePathFrom B' b') H R (k x) +
+          rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
+            (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R) k
+            ((M.cocycle.map (loopChainMap R φ hb)).m x) =
+        cubicalChainModuleLinearMap R (MoorePathFrom.map φ hb) (M.comparison x) -
+          linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x)) ↔
       ∀ x, ind x = 0 →
         cubicalChainModuleAugmentation (MoorePathFrom B b) H R (M.comparison x) =
           cubicalChainModuleAugmentation (MoorePathFrom B' b') H R
             (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x)) := by
-  refine ⟨fun hν x _ ↦ ?_, M.isLift_of_augmentation_eq N ν⟩
-  obtain ⟨k, hk_mem, hk⟩ := isLift_iff.1 hν
+  refine ⟨fun ⟨k, hk_mem, hk⟩ x _ ↦ ?_, M.exists_homotopy_of_augmentation_eq N ν⟩
   -- Apply the augmentation to the homotopy equation at `x`: the boundary `∂ k_x` has augmentation
   -- zero, and so has every `k_y`, whose degree `-ind y - 1` is not zero.
   have hk0 (y : P) : cubicalChainModuleAugmentation (MoorePathFrom B' b') H R (k y) = 0 :=
@@ -391,7 +406,7 @@ theorem exists_rowFiniteParametrizedCocycle_smul_refl_of_augmentation_eq
       ν'.ν = r • (RowFiniteContinuationCocycle.refl M.cocycle (loopChain_isDGAlgebra B b R)).ν ∧
         Nonempty (RowFiniteParametrizedCocycle ν ν') := by
   -- The direct-map clause of the lift is not used; its universe of coefficients is fixed to `0`.
-  obtain ⟨ν', -, hν', -⟩ := exists_isLift_id.{_, 0} M
+  obtain ⟨ν', -, -, -, hν', -⟩ := exists_rowFiniteContinuationCocycle_map_homotopy_id.{_, 0} M
   refine ⟨r • ν', by rw [RowFiniteContinuationCocycle.smul_ν, hν'],
     M.nonempty_rowFiniteParametrizedCocycle_of_augmentation_eq M ν (r • ν') fun x hx ↦ ?_⟩
   rw [hε x hx, augmentation_linearCombination_smul_ν,
@@ -534,7 +549,7 @@ theorem homologyMap_directMap_id_eq_smul_of_augmentation_eq (M : BrownModel B b 
     (𝓕 : DGLocalSystem.{uM} B b R) (n : ℤ) :
     homologyMap (M.cocycle.coefficientCochainComplexMap _ _
         ((DGLocalSystem.pullbackId R).inv.app 𝓕)) n ≫ homologyMap (ν.directMap 𝓕) n = r • 𝟙 _ := by
-  obtain ⟨ν', -, hν', hdirect⟩ := M.exists_isLift_id
+  obtain ⟨ν', -, -, -, hν', hdirect⟩ := M.exists_rowFiniteContinuationCocycle_map_homotopy_id
   rw [M.homologyMap_directMap_eq_smul_of_augmentation_eq M ν ν' r hε
       (fun x _ ↦ augmentation_comparison_eq_of_ν_eq_refl M ν' hν' x) 𝓕 n,
     Linear.comp_smul, ← homologyMap_comp, hdirect 𝓕, homologyMap_id]
@@ -639,13 +654,16 @@ theorem exists_rowFiniteParametrizedCocycle_comp_of_augmentation_eq (M : BrownMo
         O.cocycle,
       ν'.ν = ((νφ.map (loopChainMap R ψ hb')).comp νψ (loopChain_isDGAlgebra B'' b'' R)).ν ∧
         Nonempty (RowFiniteParametrizedCocycle ν ν') := by
-  have hνφ := M.isLift_of_augmentation_eq N νφ hεφ
-  have hνψ := N.isLift_of_augmentation_eq O νψ hεψ
-  have hν := M.isLift_of_augmentation_eq O ν hε
+  obtain ⟨kφ, hkφ_mem, hkφ⟩ := M.exists_homotopy_of_augmentation_eq N νφ hεφ
+  obtain ⟨kψ, hkψ_mem, hkψ⟩ := N.exists_homotopy_of_augmentation_eq O νψ hεψ
+  obtain ⟨k, hk_mem, hk⟩ := M.exists_homotopy_of_augmentation_eq O ν hε
   -- The direct-map clause of the composite lift is not used; its universe of coefficients is
   -- fixed to `0`.
-  obtain ⟨ν', hν', h, -⟩ := exists_isLift_comp.{_, 0} M N O νφ hνφ νψ hνψ
-  exact ⟨ν', h, M.nonempty_rowFiniteParametrizedCocycle_of_isLift O ν ν' hν hν'⟩
+  obtain ⟨ν', k', hk'_mem, hk', hν', -⟩ :=
+    exists_rowFiniteContinuationCocycle_map_homotopy_comp.{_, 0} M N O νφ hkφ_mem hkφ νψ hkψ_mem
+      hkψ
+  exact ⟨ν', hν', M.nonempty_rowFiniteParametrizedCocycle_of_map_homotopy O ν ν' hk_mem hk hk'_mem
+    hk'⟩
 
 /-- **Direct maps preserving augmentations compose in homology.** For Brown models `M`, `N`, `O` at
 `b`, `b'`, `b''`, maps `φ : B → B'` and `ψ : B' → B''` with `φ b = b'` and `ψ b' = b''`, and
@@ -678,10 +696,10 @@ theorem homologyMap_directMap_comp_of_augmentation_eq (M : BrownModel B b H R P 
           homologyMap (ν.directMap 𝓕) n =
       homologyMap (νφ.directMap ((DGLocalSystem.pullback R ψ hb').obj 𝓕)) n ≫
         homologyMap (νψ.directMap 𝓕) n := by
-  have hνφ := M.isLift_of_augmentation_eq N νφ hεφ
-  have hνψ := N.isLift_of_augmentation_eq O νψ hεψ
-  have hν := M.isLift_of_augmentation_eq O ν hε
-  exact M.homologyMap_directMap_comp N O νφ hνφ νψ hνψ ν hν 𝓕 n
+  obtain ⟨kφ, hkφ_mem, hkφ⟩ := M.exists_homotopy_of_augmentation_eq N νφ hεφ
+  obtain ⟨kψ, hkψ_mem, hkψ⟩ := N.exists_homotopy_of_augmentation_eq O νψ hεψ
+  obtain ⟨k, hk_mem, hk⟩ := M.exists_homotopy_of_augmentation_eq O ν hε
+  exact M.homologyMap_directMap_comp N O νφ hkφ_mem hkφ νψ hkψ_mem hkψ ν hk_mem hk 𝓕 n
 
 end Functoriality
 
@@ -713,8 +731,8 @@ theorem homologyMap_fibrationDirectMap_fibrationHomologyIso_hom_of_augmentation_
     homologyMap (ν.fibrationDirectMap h hsq) (-n) ≫ (N.fibrationHomologyIso p' n).hom =
       (M.fibrationHomologyIso p n).hom ≫
         homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom h)) n := by
-  have hν := M.isLift_of_augmentation_eq N ν hε
-  exact M.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom N ν hν h hsq n
+  obtain ⟨k, hk_mem, hk⟩ := M.exists_homotopy_of_augmentation_eq N ν hε
+  exact M.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom N ν hk_mem hk h hsq n
 
 /-- **Direct maps preserving augmentations are maps of total spaces**, for cocycles equal to those
 of the models: for a continuation cocycle `ν` over `φ : (B, b) → (B', b')` preserving the

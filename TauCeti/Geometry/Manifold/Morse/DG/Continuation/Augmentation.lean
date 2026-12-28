@@ -47,7 +47,7 @@ at `r₀` and `0` elsewhere
 
 A continuation cocycle between Brown models lifts a based map as soon as it satisfies the
 degree-zero condition `ε(g(x)) = ε(g'(ν x))` at the generators `x` of index `0`
-(`TauCeti.BrownModel.isLift_of_augmentation_eq`). For the evaluated Latour cells `g` and
+(`TauCeti.BrownModel.exists_homotopy_of_augmentation_eq`). For the evaluated Latour cells `g` and
 `g'` of the critical points, when the cells of the critical points of index `0`, which are points,
 carry chains of augmentation one, the right-hand side at `p` is the sum
 `∑ r, ε(ν(p, r))` computed here, since the cells of positive dimension have augmentation zero.

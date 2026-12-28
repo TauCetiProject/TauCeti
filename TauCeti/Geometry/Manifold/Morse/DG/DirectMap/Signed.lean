@@ -462,7 +462,7 @@ Then, at every critical point `x` of index `0` of `f₀`, the evaluated Latour c
 Morse Brown model of `f₀` and the image of `x` under the continuation cocycle of the DG Morse
 direct map, followed by the evaluated Latour cells of `f₁`, have the same augmentation. This is the
 condition under which the direct cocycle lifts the based map `g` between the Morse Brown models
-(`TauCeti.BrownModel.isLift_of_augmentation_eq`). -/
+(`TauCeti.BrownModel.exists_homotopy_of_augmentation_eq`). -/
 theorem augmentation_morseBrownModel_comparison_eq_of_augmentationSign
     (hφ : IsMorseSmaleMap hX₀ hX₁ φ)
     (hT : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
