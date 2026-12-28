@@ -257,6 +257,12 @@ theorem integralClosure_pow_mul_integralClosure_pow_le (I : Ideal R) (m n : ℕ)
   rw [mem_integralClosure_pow_iff_isIntegral_monomial] at ha hb ⊢
   simpa [monomial_mul_monomial] using ha.mul hb
 
+/-- `I ^ m * (I ^ n)‾ ≤ (I ^ (m + n))‾`. -/
+theorem pow_mul_integralClosure_pow_le (I : Ideal R) (m n : ℕ) :
+    I ^ m * (I ^ n).integralClosure ≤ (I ^ (m + n)).integralClosure :=
+  (mul_mono_left (le_integralClosure _)).trans
+    (integralClosure_pow_mul_integralClosure_pow_le I m n)
+
 /-- `(I‾) ^ n ≤ (I ^ n)‾`. -/
 theorem integralClosure_pow_le (I : Ideal R) (n : ℕ) :
     I.integralClosure ^ n ≤ (I ^ n).integralClosure := by
