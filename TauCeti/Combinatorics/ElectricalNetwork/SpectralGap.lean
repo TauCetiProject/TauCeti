@@ -31,8 +31,8 @@ move, `γ` is the junk value `0` and the bound fails.
 
 In the other direction `γ * π(B) * ∑ x, c x * f x ^ 2 ≤ D(f)` for every `f` vanishing on `B`.
 Applied to an eigenfunction of the principal Dirichlet eigenvalue `λ_B`, the least energy of such
-an `f` with `∑ x, c x * f x ^ 2 = 1`, this gives `γ * π(B) ≤ λ_B`, that is, `γ ≤ λ_B / π(B)` for
-nonempty `B`, whenever some vertex of positive weight lies outside `B`. On a preconnected network
+an `f` with `∑ x, c x * f x ^ 2 = 1`, this gives `γ * π(B) ≤ λ_B`, that is, `γ ≤ λ_B / π(B)` when
+`π(B) > 0`, whenever some vertex of positive weight lies outside `B`. On a preconnected network
 it is enough that some vertex lies outside `B`. Connectivity cannot be dropped: if `B` is a
 component that carries all the weight and the vertices outside `B` are isolated without loops,
 then `π(B) = 1`, the gap can be positive, and `λ_B` is the junk value `0`.
