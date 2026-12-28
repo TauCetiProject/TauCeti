@@ -25,7 +25,7 @@ namespace TauCeti.Langlands.RealNormOneTorus
 
 /-- Only the dual coordinate on the complex Weil group needs to be tested for continuity. -/
 theorem continuous_iff_restriction
-    (φ : (toGroupExtension (galoisAction.comp toGalois.toMonoidHom)).Splitting) :
+    (φ : (toGroupExtension (galoisAction.comp (toGalois : WeilGroupReal →* _))).Splitting) :
     Continuous φ ↔ Continuous fun z ↦ (φ (includeComplex z)).left := by
   refine (continuous_iff_continuous_comp_includeComplex (G := WeilLGroup)
     φ.toMonoidHom).trans ?_
@@ -38,9 +38,9 @@ open GroupExtension.ContinuousConjClasses
 
 /-- The dual character of a continuous parameter class, trivial on real units. -/
 noncomputable def restriction :
-    (toGroupExtension (galoisAction.comp toGalois.toMonoidHom)).ContinuousConjClasses →
+    (toGroupExtension (galoisAction.comp (toGalois : WeilGroupReal →* _))).ContinuousConjClasses →
       {χ : ℂˣ →ₜ* ℂˣ // ∀ r : ℝˣ, χ (Units.map (algebraMap ℝ ℂ : ℝ →* ℂ) r) = 1} := by
-  let f (φ : (toGroupExtension (galoisAction.comp toGalois.toMonoidHom)).Splitting)
+  let f (φ : (toGroupExtension (galoisAction.comp (toGalois : WeilGroupReal →* _))).Splitting)
       (hφ : Continuous φ) :
       {χ : ℂˣ →ₜ* ℂˣ // ∀ r : ℝˣ, χ (Units.map (algebraMap ℝ ℂ : ℝ →* ℂ) r) = 1} := by
     let χ : ℂˣ →ₜ* ℂˣ :=
@@ -56,7 +56,7 @@ noncomputable def restriction :
 
 @[simp]
 theorem restriction_mk_apply
-    (φ : (toGroupExtension (galoisAction.comp toGalois.toMonoidHom)).Splitting)
+    (φ : (toGroupExtension (galoisAction.comp (toGalois : WeilGroupReal →* _))).Splitting)
     (hφ : Continuous φ) (z : ℂˣ) :
     (restriction (GroupExtension.ContinuousConjClasses.mk φ hφ)).val z =
       (φ (includeComplex z)).left := by
@@ -67,7 +67,7 @@ theorem restriction_mk_apply
 /-- Restriction for the real norm-one torus identifies continuous parameter classes
 with continuous characters of the complex units trivial on the real units. -/
 noncomputable def restrictionEquiv :
-    (toGroupExtension (galoisAction.comp toGalois.toMonoidHom)).ContinuousConjClasses ≃
+    (toGroupExtension (galoisAction.comp (toGalois : WeilGroupReal →* _))).ContinuousConjClasses ≃
       {χ : ℂˣ →ₜ* ℂˣ // ∀ r : ℝˣ, χ (Units.map (algebraMap ℝ ℂ : ℝ →* ℂ) r) = 1} := by
   refine Equiv.ofBijective restriction ⟨?_, ?_⟩
   · intro x y
@@ -76,7 +76,8 @@ noncomputable def restrictionEquiv :
       induction y using induction_on with
       | mk ψ hψ =>
         intro h
-        rw [mk_eq_mk_iff, isConj_iff_restriction_eq]
+        rw [mk_eq_mk_iff]
+        apply (isConj_iff_restriction_eq ψ φ).mpr
         intro z
         simpa only [restriction_mk_apply] using congrArg (fun χ ↦ χ.val z) h.symm
   · rintro ⟨χ, hχ⟩
@@ -90,7 +91,8 @@ noncomputable def restrictionEquiv :
 
 @[simp]
 theorem restrictionEquiv_apply
-    (x : (toGroupExtension (galoisAction.comp toGalois.toMonoidHom)).ContinuousConjClasses) :
+    (x :
+    (toGroupExtension (galoisAction.comp (toGalois : WeilGroupReal →* _))).ContinuousConjClasses) :
     restrictionEquiv x = restriction x := by rfl
 
 end TauCeti.Langlands.RealNormOneTorus
