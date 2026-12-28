@@ -16,6 +16,9 @@ A proper homogeneous ideal over a semifield contains no polynomial with nonzero
 constant term. Over a field, its minimal primes are homogeneous by
 `Ideal.IsHomogeneous.of_mem_minimalPrimes`, so every irreducible component of
 the corresponding affine cone contains the origin.
+
+Changing the coefficients of a homogeneous ideal along a ring homomorphism gives a homogeneous
+ideal (`Ideal.IsHomogeneous.map_mvPolynomialMap`).
 -/
 
 public section
@@ -39,6 +42,17 @@ theorem le_idealOfVars {k : Type*} [Semifield k] {I : Ideal (MvPolynomial σ k)}
   have hc := homogeneousComponent_mem_of_mem hI hp 0
   rw [homogeneousComponent_zero, ← constantCoeff_eq] at hc
   exact hne (I.eq_top_of_isUnit_mem hc ((isUnit_iff_ne_zero.mpr h).map C))
+
+/-- Changing the coefficients of a homogeneous ideal gives a homogeneous ideal. -/
+theorem map_mvPolynomialMap {R S : Type*} [CommSemiring R] [CommSemiring S]
+    {I : Ideal (MvPolynomial σ R)} (hI : I.IsHomogeneous (homogeneousSubmodule σ R))
+    (f : R →+* S) : (I.map (MvPolynomial.map f)).IsHomogeneous (homogeneousSubmodule σ S) := by
+  obtain ⟨T, rfl⟩ := (Ideal.IsHomogeneous.iff_exists _ _).1 hI
+  rw [Ideal.map_span]
+  refine Ideal.homogeneous_span _ _ ?_
+  rintro _ ⟨_, ⟨x, -, rfl⟩, rfl⟩
+  obtain ⟨d, hd⟩ := x.property
+  exact ⟨d, (mem_homogeneousSubmodule d _).2 (((mem_homogeneousSubmodule d _).1 hd).map f)⟩
 
 variable {k : Type*} [Field k] {I J : Ideal (MvPolynomial σ k)}
 
