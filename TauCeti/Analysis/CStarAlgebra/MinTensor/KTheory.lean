@@ -124,10 +124,7 @@ theorem range_map_minTensorProductMap (hι₁ : Function.Injective ι₁) (h₁ 
   rw [AddSubgroup.mem_inf]
   refine ⟨?_, fun ⟨hz₁, hz₂⟩ ↦ ?_⟩
   · rintro ⟨x, rfl⟩
-    rw [AddMonoidHom.mem_ker, AddMonoidHom.mem_ker, map_map, map_map, ← MinTensorProduct.map_comp,
-      ← MinTensorProduct.map_comp, h₁₀, h₂₀, MinTensorProduct.map_zero_left,
-      MinTensorProduct.map_zero_right, map_zero, map_zero, zero_apply, zero_apply]
-    exact ⟨rfl, rfl⟩
+    simp [map_map, ← MinTensorProduct.map_comp, h₁₀, h₂₀]
   -- lift `z` along `ι₁ ⊗ 1`, and then the lift along `1 ⊗ ι₂`
   rw [← range_map_eq_ker_map (MinTensorProduct.map_injective_left hι₁)
     (MinTensorProduct.map_surjective hπ₁ Function.surjective_id)
@@ -135,9 +132,8 @@ theorem range_map_minTensorProductMap (hι₁ : Function.Injective ι₁) (h₁ 
   obtain ⟨w, rfl⟩ := hz₁
   have hw : w ∈ (map (MinTensorProduct.map (.id ℂ J₁) π₂)).ker := by
     refine map_minTensorProductMap_id_right_injective Q₂ hι₁ h₁ hs₁ ?_
-    rw [_root_.map_zero, map_map, ← AddMonoidHom.mem_ker.1 hz₂, map_map,
-      ← MinTensorProduct.map_comp, ← MinTensorProduct.map_comp]
-    simp
+    -- `ι₁ ⊗ 1` after `1 ⊗ π₂` is `1 ⊗ π₂` after `ι₁ ⊗ 1`, which kills `w`
+    simpa [map_map, ← MinTensorProduct.map_comp] using hz₂
   rw [← range_map_eq_ker_map (MinTensorProduct.map_injective_right hι₂)
     (MinTensorProduct.map_surjective Function.surjective_id hπ₂)
     (MinTensorProduct.exact_map_id_left J₁ h₂ hs₂)] at hw

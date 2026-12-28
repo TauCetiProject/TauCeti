@@ -85,6 +85,13 @@ def externalProduct :
     ProjectionKZero A →+ ProjectionKZero B →+ ProjectionKZero (MinTensorProduct A B) :=
   (tensor ℂ A B).compr₂ (map (.ofClass (of (minCStarTensorNorm A B))))
 
+/-- The external product of `K₀`-classes of projections is their tensor product
+`TauCeti.ProjectionKZero.tensor` followed by the map induced by `A ⊗[ℂ] B → A ⊗min B`. -/
+theorem externalProduct_apply (x : ProjectionKZero A) (y : ProjectionKZero B) :
+    externalProduct A B x y =
+      map (.ofClass (of (minCStarTensorNorm A B))) (tensor ℂ A B x y) := by
+  rw [externalProduct, AddMonoidHom.compr₂_apply]
+
 /-- The external product of `[p]` and `[q]` is the class of the Kronecker product `p ⊗ q`. -/
 theorem externalProduct_of_mk {p : Matrix m m A} {q : Matrix n n B} (hp : IsStarProjection p)
     (hq : IsStarProjection q) :
@@ -93,7 +100,7 @@ theorem externalProduct_of_mk {p : Matrix m m A} {q : Matrix n n B} (hp : IsStar
       GrothendieckAddGroup.of (ProjectionMonoid.mk
         ((p ⊗ₖₜ[ℂ] q).map (of (minCStarTensorNorm A B)))
         ((hp.kroneckerTMul ℂ hq).matrix_map _)) := by
-  rw [externalProduct, AddMonoidHom.compr₂_apply, tensor_of_mk, map_of_mk]
+  rw [externalProduct_apply, tensor_of_mk, map_of_mk]
   simp only [NonUnitalStarRingHom.coe_ofClass]
 
 /-- **Naturality** of the external product of `K₀`-classes of projections. -/
@@ -101,8 +108,7 @@ theorem map_externalProduct (φ : A →⋆ₙₐ[ℂ] A') (ψ : B →⋆ₙₐ[�
     (y : ProjectionKZero B) :
     map (.ofClass (MinTensorProduct.map φ ψ)) (externalProduct A B x y) =
       externalProduct A' B' (map (.ofClass φ) x) (map (.ofClass ψ) y) := by
-  rw [externalProduct, externalProduct, AddMonoidHom.compr₂_apply, AddMonoidHom.compr₂_apply,
-    ← map_tensor, map_map, map_map]
+  rw [externalProduct_apply, externalProduct_apply, ← map_tensor, map_map, map_map]
   congr 2
   ext t
   simp
@@ -112,8 +118,7 @@ theorem map_externalProduct (φ : A →⋆ₙₐ[ℂ] A') (ψ : B →⋆ₙₐ[�
 theorem map_comm_externalProduct (x : ProjectionKZero A) (y : ProjectionKZero B) :
     map (.ofClass (commHom (minCStarTensorNorm_comm (A := A) (B := B)))) (externalProduct A B x y) =
       externalProduct B A y x := by
-  rw [externalProduct, externalProduct, AddMonoidHom.compr₂_apply, AddMonoidHom.compr₂_apply,
-    ← map_comm_tensor x y, map_map, map_map]
+  rw [externalProduct_apply, externalProduct_apply, ← map_comm_tensor x y, map_map, map_map]
   congr 2
   ext t
   simp [TensorProduct.coe_commNonUnitalStarAlgHom]
@@ -186,13 +191,8 @@ private theorem mem_range (x : UnitizationKZero ℂ A) (y : UnitizationKZero ℂ
         (inrNonUnitalStarAlgHom ℂ B))).range := by
   rw [range_map_minTensorProductMap
     inr_injective (exact_inrNonUnitalStarAlgHom_fstStarAlgHom ℂ A) (fstStarAlgHom_comp_ofId ℂ A)
-    inr_injective (exact_inrNonUnitalStarAlgHom_fstStarAlgHom ℂ B) (fstStarAlgHom_comp_ofId ℂ B),
-    AddSubgroup.mem_inf, AddMonoidHom.mem_ker, AddMonoidHom.mem_ker, map_ofProjectionKZero,
-    map_ofProjectionKZero, ProjectionKZero.map_externalProduct,
-    ProjectionKZero.map_externalProduct, StarAlgHom.ofClass_toNonUnitalStarAlgHom,
-    StarAlgHom.ofClass_toNonUnitalStarAlgHom, ← augmentation_def, ← augmentation_def,
-    augmentation_coe, augmentation_coe]
-  simp
+    inr_injective (exact_inrNonUnitalStarAlgHom_fstStarAlgHom ℂ B) (fstStarAlgHom_comp_ofId ℂ B)]
+  simp [AddSubgroup.mem_inf, ProjectionKZero.map_externalProduct, ← augmentation_def]
 
 /-- The external product with a fixed first argument `x`: the preimage in `K₀(A ⊗min B)` of the
 product over the unitizations. -/
@@ -236,11 +236,10 @@ theorem map_externalProduct (φ : A →⋆ₙₐ[ℂ] A') (ψ : B →⋆ₙₐ[�
     map (MinTensorProduct.map φ ψ) (externalProduct A B x y) =
       externalProduct A' B' (map φ x) (map ψ y) := by
   refine map_minTensorProductMap_inr_injective A' B' ?_
+  -- move `φ ⊗ ψ` past the inclusions, where it becomes `φ⁺ ⊗ ψ⁺`
   rw [map_map, ← MinTensorProduct.map_comp, inrNonUnitalStarAlgHom_comp,
-    inrNonUnitalStarAlgHom_comp, MinTensorProduct.map_comp, ← map_map,
-    map_minTensorProductMap_inr_externalProduct, map_minTensorProductMap_inr_externalProduct,
-    map_ofProjectionKZero, ProjectionKZero.map_externalProduct, coe_map, coe_map,
-    StarAlgHom.ofClass_toNonUnitalStarAlgHom, StarAlgHom.ofClass_toNonUnitalStarAlgHom]
+    inrNonUnitalStarAlgHom_comp, MinTensorProduct.map_comp, ← map_map]
+  simp [map_minTensorProductMap_inr_externalProduct, ProjectionKZero.map_externalProduct]
 
 /-- On classes of matrix projections over `A` and `B` themselves, the external product is the
 product `[p] × [q] = [p ⊗ q]` of `TauCeti.ProjectionKZero.externalProduct`. -/

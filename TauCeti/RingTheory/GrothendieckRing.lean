@@ -150,6 +150,12 @@ theorem lift₂_of_of (f : M →+ N →+ G) (a : M) (b : N) : lift₂ f (of a) (
   rw [lift₂, lift_of, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, coe_liftAddEquiv,
     lift_of]
 
+/-- **Uniqueness for biadditive maps.** Two biadditive maps out of Grothendieck groups agree as soon
+as they agree on the images of the monoids. -/
+theorem addHom_ext₂ {F₁ F₂ : GrothendieckAddGroup M →+ GrothendieckAddGroup N →+ G}
+    (h : ∀ (a : M) (b : N), F₁ (of a) (of b) = F₂ (of a) (of b)) : F₁ = F₂ :=
+  addHom_ext fun a ↦ addHom_ext (h a)
+
 /-! ### Products -/
 
 section Prod
