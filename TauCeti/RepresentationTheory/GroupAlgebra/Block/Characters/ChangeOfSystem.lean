@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Cyclotomic.Completion
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters.Height.ScalarExtension
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Lift.ScalarExtension
-public import TauCeti.RepresentationTheory.Modular.Splitting.Comparison
 import TauCeti.RepresentationTheory.Induction.Cyclotomic.SplittingField
 import TauCeti.RepresentationTheory.Modular.Splitting.ResidueField
 
@@ -25,7 +25,9 @@ public section
 open CategoryTheory IsDedekindDomain IsLocalRing NumberField MonoidAlgebra
 open scoped MonoidAlgebra
 
-namespace TauCeti.Cyclotomic
+namespace IsPrimitiveRoot
+
+open TauCeti TauCeti.Cyclotomic
 
 variable {e : ℕ} [NeZero e] {O K : Type*} [CommRing O] [IsDomain O]
   [IsDiscreteValuationRing O] [IsAdicComplete (maximalIdeal O) O]
@@ -35,31 +37,33 @@ local notation "F" => complexField e
 
 /-- Changing from a complete modular system with a primitive `e`-th root of unity to the
 cyclotomic system below it gives a bijection on block idempotents. Extension of values gives
-bijections on the ordinary and height-zero characters of corresponding blocks. -/
-theorem exists_bijOn_blocks_and_characters_of_isPrimitiveRoot {p : ℕ} [Fact p.Prime]
-    [CharP (ResidueField O) p] {ζ : K} (hζ : IsPrimitiveRoot ζ e)
-    {G : Type*} [Group G] [Finite G] (hG : Monoid.exponent G ∣ e) :
+bijections on the ordinary and height-zero characters of corresponding blocks. The same maps
+work for every finite group whose exponent divides `e`. -/
+theorem exists_bijOn_blocks_and_characters {p : ℕ} [Fact p.Prime]
+    [CharP (ResidueField O) p] {ζ : K} (hζ : IsPrimitiveRoot ζ e) :
     ∃ v : HeightOneSpectrum (𝓞 F), (p : 𝓞 F) ∈ v.asIdeal ∧
       ∃ (f : v.adicCompletion F →+* K) (fO : v.adicCompletionIntegers F →+* O),
         IsLocalHom fO ∧
         (algebraMap O K).comp fO = f.comp (algebraMap (v.adicCompletionIntegers F) _) ∧
         f (algebraMap F (v.adicCompletion F) (complexField.zeta e)) = ζ ∧
-        Set.BijOn (centerMapRingHom G fO) {b | IsBlockIdempotent b}
-          {b | IsBlockIdempotent b} ∧
-        ∀ b : Subalgebra.center (v.adicCompletionIntegers F) (v.adicCompletionIntegers F)[G],
-          Set.BijOn (fun χ ↦ f ∘ χ)
-            (blockCharacters (v.adicCompletion F) (b : (v.adicCompletionIntegers F)[G]))
-            (blockCharacters K (centerMapRingHom G fO b : O[G])) ∧
-          Set.BijOn (fun χ ↦ f ∘ χ)
-            (heightZeroCharacters (v.adicCompletion F) p (residue _)
-              (b : (v.adicCompletionIntegers F)[G]))
-            (heightZeroCharacters K p (residue O) (centerMapRingHom G fO b : O[G])) := by
+        ∀ {G : Type*} [Group G] [Finite G], Monoid.exponent G ∣ e →
+          Set.BijOn (centerMapRingHom G fO) {b | IsBlockIdempotent b}
+            {b | IsBlockIdempotent b} ∧
+          ∀ b : Subalgebra.center (v.adicCompletionIntegers F) (v.adicCompletionIntegers F)[G],
+            Set.BijOn (fun χ ↦ f ∘ χ)
+              (blockCharacters (v.adicCompletion F) (b : (v.adicCompletionIntegers F)[G]))
+              (blockCharacters K (centerMapRingHom G fO b : O[G])) ∧
+            Set.BijOn (fun χ ↦ f ∘ χ)
+              (heightZeroCharacters (v.adicCompletion F) p (residue _)
+                (b : (v.adicCompletionIntegers F)[G]))
+              (heightZeroCharacters K p (residue O) (centerMapRingHom G fO b : O[G])) := by
   obtain ⟨v, hv, f, fO, hlocal, hroot, hcomm⟩ :=
-    exists_modularSystemEmbedding (O := O) hζ (p := p)
+    hζ.exists_modularSystemEmbedding (O := O) (p := p)
+  refine ⟨v, hv, f, fO, hlocal, hcomm, hroot, ?_⟩
+  intro G _ _ hG
   have hk := finrank_end_eq_one_residueField_adicCompletionIntegers_of_isPrimitiveRoot (G := G)
     (complexField.isPrimitiveRoot_zeta e) hG v hv
-  refine ⟨v, hv, f, fO, hlocal, hcomm, hroot,
-    fO.bijOn_centerMapRingHom_isBlockIdempotent_of_scalarSchur hk, ?_⟩
+  refine ⟨fO.bijOn_centerMapRingHom_isBlockIdempotent_of_scalarSchur hk, ?_⟩
   let : Algebra (v.adicCompletion F) K := f.toAlgebra
   have hK (V : FDRep (v.adicCompletion F) G) (hV : CategoryTheory.Simple V) :
       Module.finrank (v.adicCompletion F) (V ⟶ V) = 1 :=
@@ -70,4 +74,4 @@ theorem exists_bijOn_blocks_and_characters_of_isPrimitiveRoot {p : ℕ} [Fact p.
     bijOn_algebraMap_comp_heightZeroCharacters hcomm hK (ResidueField.map fO).injective
       (ResidueField.map_comp_residue fO).symm⟩
 
-end TauCeti.Cyclotomic
+end IsPrimitiveRoot

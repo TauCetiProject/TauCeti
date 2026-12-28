@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
-public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
-import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegersExtension
 import TauCeti.RingTheory.DiscreteValuationRing.ValuedFractionField
 
 /-!
@@ -21,9 +20,10 @@ complete DVR and its fraction field by identifying the target with its own compl
 
 public section
 
-namespace IsDiscreteValuationRing
+namespace TauCeti.IsDiscreteValuationRing
 
-open IsDedekindDomain HeightOneSpectrum
+open IsDedekindDomain HeightOneSpectrum _root_.IsDiscreteValuationRing
+open scoped AdicCompletionExtension
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
@@ -44,9 +44,9 @@ theorem exists_adicCompletionHom {A E : Type*} [CommRing A] [IsDedekindDomain A]
   let jR := adicCompletionIntegersEquiv (R := R) K
   let g := v.adicCompletionExtension E K w
   let gR := v.adicCompletionIntegersExtension E K w
-  have : IsLocalHom gR :=
-    ((IsLocalRing.local_hom_tfae gR).out 5 1).mp
-      (v.comap_maximalIdeal_adicCompletionIntegersExtension E K w)
+  have : IsLocalHom gR := by
+    simpa only [gR, ← algebraMap_adicCompletionIntegersExtensionAlgebra] using
+      isLocalHom_algebraMap_adicCompletionIntegers E K v w
   have : IsLocalHom jR.symm.toRingHom := jR.symm.surjective.isLocalHom
   refine ⟨j.symm.toRingHom.comp g, jR.symm.toRingHom.comp gR,
     RingHom.isLocalHom_comp _ _, ?_, ?_⟩
@@ -61,6 +61,7 @@ theorem exists_adicCompletionHom {A E : Type*} [CommRing A] [IsDedekindDomain A]
       adicCompletionEquiv_apply]
     have h := congrArg Subtype.val hx
     rw [algebraMap_adicCompletionIntegers_apply, coe_adicCompletionIntegersExtension] at h
-    exact h
+    simpa only [algebraMap_adicCompletion, Function.comp_apply, Algebra.algebraMap_self_apply,
+      ValuationSubring.algebraMap_apply] using h
 
-end IsDiscreteValuationRing
+end TauCeti.IsDiscreteValuationRing

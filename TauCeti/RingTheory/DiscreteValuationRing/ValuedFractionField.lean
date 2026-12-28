@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
-public import Mathlib.Topology.Algebra.Valued.WithVal
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
-public import Mathlib.RingTheory.AdicCompletion.Basic
 
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.IdealCompletion
 import TauCeti.RingTheory.Huber.CompleteRankOneBase.FractionRing
+import TauCeti.Topology.Algebra.UniformRing
 
 /-!
 # The valued fraction field of a complete discrete valuation ring
@@ -56,31 +56,26 @@ theorem completeSpace_withVal_of_isAdicComplete [IsAdicComplete (IsLocalRing.max
   exact heq.uniformEquiv.completeSpace_iff.mpr
     (Huber.IsCompleteRankOneBase.completeSpace_withVal π K)
 
-end TauCeti.IsDiscreteValuationRing
-
-namespace IsDiscreteValuationRing
-
 open IsDedekindDomain HeightOneSpectrum
 
-variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
-  [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
+variable [IsAdicComplete (IsLocalRing.maximalIdeal R) R]
 
 local notation "w" => maximalIdeal R
 
 /-- The fraction field of a complete DVR is canonically isomorphic to its completion at the
 maximal ideal. -/
 noncomputable def adicCompletionEquiv : K ≃+* (w).adicCompletion K := by
-  letI := TauCeti.IsDiscreteValuationRing.completeSpace_withVal_of_isAdicComplete (R := R) K
-  have hclosed := (UniformSpace.Completion.isUniformInducing_coe
-    (WithVal ((w).valuation K))).isComplete_range.isClosed
-  have hrange : Set.range ((↑) : WithVal ((w).valuation K) → ((w).valuation K).Completion) =
-      Set.univ := hclosed.closure_eq.symm.trans UniformSpace.Completion.denseRange_coe.closure_range
+  letI := completeSpace_withVal_of_isAdicComplete (R := R) K
   refine RingEquiv.ofBijective (algebraMap K ((w).adicCompletion K))
     ⟨FaithfulSMul.algebraMap_injective K _, fun x ↦ ?_⟩
-  have hx : x.toCompletion ∈ _ := hrange ▸ Set.mem_univ _
-  obtain ⟨y, hy⟩ := Set.mem_range.mp hx
-  exact ⟨WithVal.equiv _ y, (adicCompletion.ext K w hy)⟩
+  obtain ⟨y, hy⟩ :=
+    (UniformSpace.Completion.completeRingEquivSelf (WithVal ((w).valuation K))).symm.surjective
+      x.toCompletion
+  rw [UniformSpace.Completion.coe_completeRingEquivSelf_symm] at hy
+  refine ⟨WithVal.equiv _ y, adicCompletion.ext K w ?_⟩
+  rw [algebraMap_adicCompletion, Function.comp_apply, Algebra.algebraMap_self_apply,
+    adicCompletion.coe_toCompletion]
+  simpa only [WithVal.equiv_apply, WithVal.toVal_ofVal] using hy
 
 /-- The completion equivalence is the canonical map from the fraction field. -/
 @[simp]
@@ -88,26 +83,32 @@ theorem adicCompletionEquiv_apply (x : K) :
     adicCompletionEquiv K x = algebraMap K ((w).adicCompletion K) x :=
   (rfl)
 
+/-- The inverse completion equivalence sends the canonical image of a fraction back to it. -/
+@[simp]
+theorem adicCompletionEquiv_symm_algebraMap (x : K) :
+    (adicCompletionEquiv K).symm (algebraMap K ((w).adicCompletion K) x) = x := by
+  rw [← adicCompletionEquiv_apply, RingEquiv.symm_apply_apply]
+
 /-- A complete DVR is canonically isomorphic to the valuation ring of the completion of its
 fraction field. -/
-noncomputable def adicCompletionIntegersEquiv : R ≃+* (w).adicCompletionIntegers K := by
-  refine RingEquiv.ofBijective (algebraMap R ((w).adicCompletionIntegers K))
-    ⟨FaithfulSMul.algebraMap_injective R _, fun x ↦ ?_⟩
-  obtain ⟨y, hy⟩ := (adicCompletionEquiv K).surjective (x : (w).adicCompletion K)
-  rw [adicCompletionEquiv_apply] at hy
-  have hx : (w).valuation K y ≤ 1 := by
-    rw [← adicCompletion.valued_coe K w y]
-    have hx := (mem_adicCompletionIntegers R K w).mp x.property
-    rwa [← hy] at hx
-  obtain ⟨a, rfl⟩ := exists_lift_of_le_one hx
-  refine ⟨a, Subtype.ext ?_⟩
-  rw [algebraMap_adicCompletionIntegers_apply]
-  exact hy
+noncomputable def adicCompletionIntegersEquiv : R ≃+* (w).adicCompletionIntegers K :=
+  letI : IsAdicComplete (w).asIdeal R :=
+    inferInstanceAs (IsAdicComplete (IsLocalRing.maximalIdeal R) R)
+  ((AdicCompletion.ofAlgEquiv (w).asIdeal).trans
+    ((w).adicCompletionAsIdealAlgEquivIntegers K)).toRingEquiv
 
 /-- The equivalence of valuation rings is the canonical map on the DVR. -/
 @[simp]
 theorem adicCompletionIntegersEquiv_apply (a : R) :
-    adicCompletionIntegersEquiv K a = algebraMap R ((w).adicCompletionIntegers K) a :=
-  (rfl)
+    adicCompletionIntegersEquiv K a = algebraMap R ((w).adicCompletionIntegers K) a := by
+  simp only [adicCompletionIntegersEquiv, AlgEquiv.coe_toRingEquiv, AlgEquiv.trans_apply,
+    AdicCompletion.ofAlgEquiv_apply, adicCompletionAsIdealAlgEquivIntegers_of]
 
-end IsDiscreteValuationRing
+/-- The inverse equivalence of valuation rings sends the canonical image of a DVR element
+back to it. -/
+@[simp]
+theorem adicCompletionIntegersEquiv_symm_algebraMap (a : R) :
+    (adicCompletionIntegersEquiv K).symm (algebraMap R ((w).adicCompletionIntegers K) a) = a := by
+  rw [← adicCompletionIntegersEquiv_apply, RingEquiv.symm_apply_apply]
+
+end TauCeti.IsDiscreteValuationRing
