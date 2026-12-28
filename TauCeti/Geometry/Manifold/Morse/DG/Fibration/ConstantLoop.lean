@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.ConstantLoop
 public import TauCeti.Geometry.Manifold.Morse.DG.Fibration.Pullback
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Levels
-import TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Representing
 import TauCeti.Geometry.Manifold.Morse.Stable.Existence
 import TauCeti.Topology.Homotopy.Extension.Finite
 
@@ -237,8 +236,7 @@ def kernelHomologyMapDGMorseConstContractibleLoopIso (n : ℕ) :
         (TopCat.of (Ω (Ω Y y₀) (Path.refl y₀))) :=
   hX.kernelHomologyMapDGMorseComplexRowFiniteDirectHomIso hf hc hdense hθ constContractibleLoop rfl
       ψ _ _ ≪≫
-    (N.copy _ hN).kernelHomologyMapDirectMapConstContractibleLoopIso Y y₀ N' ψ
-      (BrownModel.isLift_iff.1 hψ).choose_spec.1 (BrownModel.isLift_iff.1 hψ).choose_spec.2 n
+    (N.copy _ hN).kernelHomologyMapDirectMapConstContractibleLoopIso Y y₀ N' ψ hψ n
 
 /-- Under `kernelHomologyMapDGMorseConstContractibleLoopIso`, the inclusion of the kernel of `i_*`
 is the map induced on reduced homology by the homotopy inverse `Ω²Y → P_{⋆→Y} 𝓛₀Y`, followed by the
@@ -258,7 +256,7 @@ theorem kernelHomologyMapDGMorseConstContractibleLoopIso_inv_ι (n : ℕ) :
   exact (Category.assoc _ _ _).trans <| (whisker_eq _
     (hX.kernelHomologyMapDGMorseComplexRowFiniteDirectHomIso_inv_ι hf hc hdense hθ
       constContractibleLoop rfl ψ _ _)).trans <|
-    ((N.copy _ hN).kernelHomologyMapDirectMapConstContractibleLoopIso_inv_ι_assoc Y y₀ N' ψ _ _ n _)
+    ((N.copy _ hN).kernelHomologyMapDirectMapConstContractibleLoopIso_inv_ι_assoc Y y₀ N' ψ hψ n _)
 
 /-- **The kernel of `i_*` in degree zero is free on the nontrivial elements of `π₂(Y, y₀)`.** In the
 setting of `homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop`, the kernel in
@@ -271,8 +269,7 @@ def kernelHomologyMapDGMorseConstContractibleLoopZeroLinearEquiv :
       ≃ₗ[R] ({a : π_ 2 Y y₀ // a ≠ 1} →₀ R) :=
   (hX.kernelHomologyMapDGMorseComplexRowFiniteDirectHomIso hf hc hdense hθ constContractibleLoop rfl
       ψ _ 0).toLinearEquiv.trans
-    ((N.copy _ hN).kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv Y y₀ N' ψ
-      (BrownModel.isLift_iff.1 hψ).choose_spec.1 (BrownModel.isLift_iff.1 hψ).choose_spec.2)
+    ((N.copy _ hN).kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv Y y₀ N' ψ hψ)
 
 /-- The class of the kernel of `i_*` in degree zero given by the value `r` at the class of a
 nontrivial double loop `γ` is, read in `H₀(Ω²Y; R)` through
@@ -289,8 +286,7 @@ theorem kernelHomologyMapDGMorseConstContractibleLoopZeroLinearEquiv_symm_single
         singularHomology₀Section (ModuleCat.of R R) (X := TopCat.of (Ω (Ω Y y₀) (Path.refl y₀)))
           (Path.refl (Path.refl y₀))).hom r := by
   rw [← (N.copy _ hN).kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv_symm_single Y
-    y₀ N' ψ (BrownModel.isLift_iff.1 hψ).choose_spec.1 (BrownModel.isLift_iff.1 hψ).choose_spec.2 γ
-    h r]
+    y₀ N' ψ hψ γ h r]
   -- Both sides start from the same class of the kernel of the direct map of `ψ`, on the left
   -- carried to the kernel of `i_*` and back.
   exact congrArg _ (congrArg _ (Iso.inv_hom_id_apply
@@ -306,9 +302,10 @@ theorem homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop_succ_
         (fibrationLocalSystem R (ContinuousMap.const Unit (constContractibleLoop y₀))
           (constContractibleLoop y₀))) (-(n + 1 : ℕ)) = 0 := by
   rw [homologyMap_dgMorseComplexRowFiniteDirectHom]
+  -- The DG Morse complex is the twisted complex of the copy of `N` only up to unfolding
+  -- `dgMorseComplex` and `BrownModel.copy`, so the vanishing for Brown models is pasted as a term.
   exact (whisker_eq _ ((N.copy _ hN).homologyMap_directMap_constContractibleLoop_succ_eq_zero Y y₀
-    N' ψ (BrownModel.isLift_iff.1 hψ).choose_spec.1
-      (BrownModel.isLift_iff.1 hψ).choose_spec.2 n)).trans comp_zero
+    N' ψ hψ n)).trans comp_zero
 
 end DirectMap
 
@@ -345,8 +342,7 @@ def kernelHomologyMapDGMorseConstContractibleLoopAddEquiv (n : ℕ)
       hdense hθ constContractibleLoop rfl ψ (fibrationLocalSystem ℤ
         (ContinuousMap.const Unit (constContractibleLoop y₀)) (constContractibleLoop y₀)))
           (-(n + 1 : ℕ))) : ModuleCat.{0} ℤ) :=
-  (BrownModel.kernelHomologyMapDirectMapConstContractibleLoopAddEquiv (M := N.copy _ hN) ψ
-      (BrownModel.isLift_iff.1 hψ).choose_spec.1 (BrownModel.isLift_iff.1 hψ).choose_spec.2
+  (BrownModel.kernelHomologyMapDirectMapConstContractibleLoopAddEquiv (M := N.copy _ hN) ψ hψ
       n hY).trans
     (hX.kernelHomologyMapDGMorseComplexRowFiniteDirectHomIso hf hc hdense hθ constContractibleLoop
       rfl ψ _ _).symm.toLinearEquiv.toAddEquiv
@@ -366,6 +362,9 @@ theorem kernel_ι_kernelHomologyMapDGMorseConstContractibleLoopAddEquiv_apply (n
       (hX.dgMorseConstContractibleLoopPullbackSingularHomologyIso hf hdense hθ hc hN (n + 1)).inv
         (basedConstContractibleMoorePathsHomologyAddEquiv y₀ n hY a) := by
   rw [dgMorseConstContractibleLoopPullbackSingularHomologyIso_inv]
+  -- The DG Morse complex is the twisted complex of the copy of `N` only up to unfolding
+  -- `dgMorseComplex` and `BrownModel.copy`, so the compatibility of the kernels and the formula for
+  -- Brown models are pasted as terms.
   refine (ConcreteCategory.congr_hom
     (hX.kernelHomologyMapDGMorseComplexRowFiniteDirectHomIso_inv_ι hf hc hdense hθ
       constContractibleLoop rfl ψ _ _) _).trans ?_
@@ -373,7 +372,7 @@ theorem kernel_ι_kernelHomologyMapDGMorseConstContractibleLoopAddEquiv_apply (n
     (Eq.trans ?_ (ConcreteCategory.comp_apply _ _ _).symm)
   apply congrArg
   exact BrownModel.kernel_ι_kernelHomologyMapDirectMapConstContractibleLoopAddEquiv_apply
-    (M := N.copy _ hN) ψ _ _ n hY a
+    (M := N.copy _ hN) ψ hψ n hY a
 
 /-- **Proposition 5.11 of Barraud–Damian–Humilière–Oancea for DG Morse homology.** In the setting of
 `homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop` with integral coefficients, if
@@ -388,8 +387,7 @@ theorem exists_zsmul_ne_zero_homologyMap_dgMorseComplexRowFiniteDirectHom_constC
         (-(n : ℤ))).hom z = 0 ∧ d • z ≠ 0 := by
   obtain ⟨n, z, hz, hdz⟩ :=
     BrownModel.exists_smul_ne_zero_homologyMap_directMap_constContractibleLoop Y y₀ hY (N.copy _ hN)
-      N' ψ (BrownModel.isLift_iff.1 hψ).choose_spec.1
-      (BrownModel.isLift_iff.1 hψ).choose_spec.2
+      N' ψ hψ
   obtain ⟨z', hz', hdz'⟩ :=
     hX.exists_homologyMap_dgMorseComplexRowFiniteDirectHom_eq_zero_and_smul_ne_zero hf hc hdense hθ
       _ _ ψ _ d _ ⟨z, hz, fun h0 ↦ hdz ((int_smul_eq_zsmul _ _ _).symm.trans h0)⟩

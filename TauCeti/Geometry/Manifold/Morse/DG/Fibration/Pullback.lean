@@ -22,18 +22,19 @@ is the homology of the homotopy pullback of `φ` and `q`,
 
 `H_n(M; φ^* C_*(F'_q)) ≅ H_n(Y ×_{Y'} E'_q)`.
 
-For a map `ψ` of twisted complexes lifting `φ`, it also identifies the direct map
-`φ_* : H_n(M; φ^* C_*(F'_q)) → H_n(Y'; C_*(F'_q))` with the map of total spaces
+For a continuation cocycle `ψ` lifting `φ` (`TauCeti.BrownModel.IsLift`), it also identifies the
+direct map `φ_* : H_n(M; φ^* C_*(F'_q)) → H_n(Y'; C_*(F'_q))` with the map of total spaces
 `Y ×_{Y'} E'_q → E'_q → Z`. The space `Y'` need not be a manifold: its homology with DG coefficients
 is computed by a Brown model (`TauCeti.BrownModel`), and the direct map is
 `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexRowFiniteDirectHom`. The contractible free loop space
 of a manifold is such a `Y'`.
 
 The hypothesis on `M` is that the Barraud–Cornea cocycle of `f` is the cocycle of a Brown model `N`
-of `Y`. Over a commutative ring whose only unit is `1`, such as `ZMod 2`, it holds when `θ` is a
-weak homotopy equivalence and the chain system represents the fundamental classes of the trajectory
-spaces (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_brownModel_cocycle_eq`), and then a
-lift `ψ` of any `φ` to any Brown model of `Y'` exists too.
+of `Y`. Over a commutative ring whose only unit is `1`, such as `ZMod 2`, it holds when the adapted
+pseudo-gradient is Morse–Smale, `θ` is a weak homotopy equivalence and the chain system represents
+the fundamental classes of the trajectory spaces
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_brownModel_cocycle_eq`), and then a lift `ψ`
+of any `φ` to any Brown model of `Y'` exists too.
 
 ## Main definitions
 
@@ -141,12 +142,11 @@ theorem homologyMap_dgMorseComplexRowFiniteDirectHom_fibrationHomologyIso_hom
       (hX.dgMorsePullbackFibrationHomologyIso hf hdense hθ hc hN φ hφ q n).hom ≫
         homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom ((proj q).comp
           (TopCat.pullbackSnd (TopCat.ofHom φ) (TopCat.ofHom (endpoint q))).hom))) n := by
-  obtain ⟨k, hk_mem, hk⟩ := BrownModel.isLift_iff.1 hψ
   rw [homologyMap_dgMorseComplexRowFiniteDirectHom, dgMorsePullbackFibrationHomologyIso_hom]
   -- The DG Morse complex is the twisted complex only up to unfolding `dgMorseComplex`, so the
   -- square of the Brown models is pasted as a term.
   exact (Category.assoc _ _ _).trans <| (whisker_eq _
-    (BrownModel.homologyMap_directMap_fibrationHomologyIso_hom (N.copy _ hN) N' ψ hk_mem hk q
+    (BrownModel.homologyMap_directMap_fibrationHomologyIso_hom (N.copy _ hN) N' ψ hψ q
       n)).trans (Category.assoc _ _ _).symm
 
 end Pullback
@@ -177,9 +177,7 @@ theorem exists_brownModel_isLift {ι : Type} [Countable ι]
         ((hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.map (loopChainMap R φ hφ))
         N'.cocycle), (N.copy _ hN).IsLift N' ψ := by
   obtain ⟨N, hN⟩ := h.exists_brownModel_cocycle_eq hf hdense hθ hc hS hθw K
-  obtain ⟨ψ, k, hk_mem, hk⟩ :=
-    (N.copy _ hN).exists_rowFiniteContinuationCocycle_map_homotopy N' φ hφ
-  exact ⟨N, hN, ψ, BrownModel.isLift_iff.2 ⟨k, hk_mem, hk⟩⟩
+  exact ⟨N, hN, (N.copy _ hN).exists_isLift N' φ hφ⟩
 
 end IsMorseSmale
 

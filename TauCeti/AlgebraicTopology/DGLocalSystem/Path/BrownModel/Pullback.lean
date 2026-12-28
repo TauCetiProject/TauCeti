@@ -402,14 +402,7 @@ comparison of the base change `B ×_{B'} E'_q → B` followed by the projection 
 through the quasi-isomorphism of DG local systems of the base change square. -/
 private theorem homologyMap_directMap_projFibrationComparisonCochainMap_endpoint
     (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hφ)) N.cocycle)
-    {k : P → cubicalChainModule (MoorePathFrom B' b') H R}
-    (hk_mem : ∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x - 1))
-    (hk : ∀ x, cubicalChainModuleDifferential (MoorePathFrom B' b') H R (k x) +
-        rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
-          (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R) k
-          ((M.cocycle.map (loopChainMap R φ hφ)).m x) =
-      cubicalChainModuleLinearMap R (MoorePathFrom.map φ hφ) (M.comparison x) -
-        Finsupp.linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))
+    (hν : M.IsLift N ν)
     (q : C(E, B')) (n : ℕ) :
     homologyMap (ν.directMap (fibrationLocalSystem R (endpoint q) b')) (-n) ≫
         homologyMap (N.projFibrationComparisonCochainMap (endpoint q)) (-n) =
@@ -421,7 +414,7 @@ private theorem homologyMap_directMap_projFibrationComparisonCochainMap_endpoint
           (TopCat.pullbackSnd (TopCat.ofHom φ) (TopCat.ofHom (endpoint q))).hom))
           ComplexShape.embeddingDownNat) (-n) := by
   -- The direct map of the base change square is the map of total spaces in homology.
-  have hc := homologyMap_fibrationDirectMap_comp_projFibrationComparisonCochainMap M N ν hk_mem hk
+  have hc := homologyMap_fibrationDirectMap_comp_projFibrationComparisonCochainMap M N ν hν
     (TopCat.pullbackSnd (TopCat.ofHom φ) (TopCat.ofHom (endpoint q))).hom
     (TopCat.comp_pullbackSnd_eq_comp_pullbackFst (TopCat.ofHom φ) (TopCat.ofHom (endpoint q))) (-n)
   rw [RowFiniteContinuationCocycle.fibrationDirectMap_eq_comp_directMap,
@@ -429,27 +422,19 @@ private theorem homologyMap_directMap_projFibrationComparisonCochainMap_endpoint
   rw [Iso.eq_inv_comp, isoOfQuasiIsoAt_hom]
   exact hc
 
-/-- **The direct map with pulled-back coefficients is a map of total spaces.** Let `φ : B → B'` be
-a map of path-connected spaces with `φ b = b'`, `q : E → B'` any map, `M` and `N` Brown models at
-`b` and `b'`, and `ν` a continuation cocycle from `C_*(Ωφ) ∘ m_M` to `m_N` lifting `φ_* g_M` along
-`g_N` up to a homotopy `k`, as given by
-`TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`. Under the isomorphisms
-`H(B; φ^* C_*(F'_q)) ≅ H_n(B ×_{B'} E'_q)` (`TauCeti.BrownModel.pullbackFibrationHomologyIso`) and
-`H(B'; C_*(F'_q)) ≅ H_n(E)` (`TauCeti.BrownModel.fibrationHomologyIso`), the
-direct map `φ_*` with coefficients in `C_*(F'_q)`
-(`TauCeti.RowFiniteContinuationCocycle.directMap`) is the map induced by
-`B ×_{B'} E'_q → E'_q → E`, `(y, (e, γ)) ↦ e`. -/
+/-- **The direct map with pulled-back coefficients is a map of total spaces.** Let `φ : B → B'` be a
+map of path-connected spaces with `φ b = b'`, `q : E → B'` any map, `M` and `N` Brown models at `b`
+and `b'`, and `ν` a continuation cocycle from `C_*(Ωφ) ∘ m_M` to `m_N` lifting `φ`
+(`TauCeti.BrownModel.IsLift`), as given by `TauCeti.BrownModel.exists_isLift`. Under the
+isomorphisms `H(B; φ^* C_*(F'_q)) ≅ H_n(B ×_{B'} E'_q)`
+(`TauCeti.BrownModel.pullbackFibrationHomologyIso`) and `H(B'; C_*(F'_q)) ≅ H_n(E)`
+(`TauCeti.BrownModel.fibrationHomologyIso`), the direct map `φ_*` with coefficients in `C_*(F'_q)`
+(`TauCeti.RowFiniteContinuationCocycle.directMap`) is the map induced by `B ×_{B'} E'_q → E'_q → E`,
+`(y, (e, γ)) ↦ e`. -/
 @[reassoc]
 theorem homologyMap_directMap_fibrationHomologyIso_hom
     (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hφ)) N.cocycle)
-    {k : P → cubicalChainModule (MoorePathFrom B' b') H R}
-    (hk_mem : ∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x - 1))
-    (hk : ∀ x, cubicalChainModuleDifferential (MoorePathFrom B' b') H R (k x) +
-        rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
-          (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R) k
-          ((M.cocycle.map (loopChainMap R φ hφ)).m x) =
-      cubicalChainModuleLinearMap R (MoorePathFrom.map φ hφ) (M.comparison x) -
-        Finsupp.linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))
+    (hν : M.IsLift N ν)
     (q : C(E, B')) (n : ℕ) :
     homologyMap (ν.directMap (fibrationLocalSystem R q b')) (-n) ≫
         (N.fibrationHomologyIso q n).hom =
@@ -463,7 +448,7 @@ theorem homologyMap_directMap_fibrationHomologyIso_hom
   rw [← homologyMap_comp_assoc,
     ← RowFiniteContinuationCocycle.coefficientCochainComplexMap_pullback_map_comp_directMap,
     homologyMap_comp_assoc, reassoc_of%
-      homologyMap_directMap_projFibrationComparisonCochainMap_endpoint M N ν hk_mem hk q n]
+      homologyMap_directMap_projFibrationComparisonCochainMap_endpoint M N ν hν q n]
   -- Both sides now begin with the inclusion of `q`, the inverse of the base change square and the
   -- comparison of the base change; split the push-forward along `B ×_{B'} E'_q → E'_q → E` and
   -- move it across the identification of the homology of the reindexed chain complex.
@@ -486,14 +471,7 @@ systems of its base changes, with the fibration comparisons of the base changes 
 isomorphisms, so that neither `B` nor `B'` need be path connected. -/
 private theorem homologyMap_directMap_projFibrationComparisonCochainMap_pullbackFst
     (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hφ)) N.cocycle)
-    {k : P → cubicalChainModule (MoorePathFrom B' b') H R}
-    (hk_mem : ∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x - 1))
-    (hk : ∀ x, cubicalChainModuleDifferential (MoorePathFrom B' b') H R (k x) +
-        rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
-          (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R) k
-          ((M.cocycle.map (loopChainMap R φ hφ)).m x) =
-      cubicalChainModuleLinearMap R (MoorePathFrom.map φ hφ) (M.comparison x) -
-        Finsupp.linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))
+    (hν : M.IsLift N ν)
     (ψ : C(B', X)) (hψ : ψ b' = x) (hχ : (ψ.comp φ) b = x) (q : C(E, X))
     (h : TopCat.of {y : B × MooreReplacement q // (ψ.comp φ) y.1 = endpoint q y.2} ⟶
       TopCat.of {y : B' × MooreReplacement q // ψ y.1 = endpoint q y.2})
@@ -533,7 +511,7 @@ private theorem homologyMap_directMap_projFibrationComparisonCochainMap_pullback
   -- Read the direct map of the square of `h` as the map of total spaces.
   rw [← homologyMap_comp_assoc, ← homologyMap_comp_assoc,
     ← RowFiniteContinuationCocycle.fibrationDirectMap_eq_comp_directMap,
-    homologyMap_fibrationDirectMap_comp_projFibrationComparisonCochainMap M N ν hk_mem hk,
+    homologyMap_fibrationDirectMap_comp_projFibrationComparisonCochainMap M N ν hν,
     homologyMap_comp_assoc]
   -- The source of `h` is the base change only up to unfolding the coercion of `TopCat.ofHom`,
   -- which `rw` and `simp` do not see through.
@@ -542,9 +520,9 @@ private theorem homologyMap_directMap_projFibrationComparisonCochainMap_pullback
 
 /-- **Naturality of the fibration comparison with pulled-back coefficients.** Let `φ : B → B'` be a
 map with `φ b = b'`, `ψ : B' → X` and `χ = ψ ∘ φ` maps to a space `X`, `q : E → X` any map, `M` and
-`N` Brown models at `b` and `b'`, and `ν` a continuation cocycle lifting `φ` with its homotopy `k`,
-as given by `TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`; neither `B` nor
-`B'` need be path connected. Under the fibration comparisons
+`N` Brown models at `b` and `b'`, and `ν` a continuation cocycle lifting `φ`
+(`TauCeti.BrownModel.IsLift`), as given by `TauCeti.BrownModel.exists_isLift`; neither `B` nor `B'`
+need be path connected. Under the fibration comparisons
 `TauCeti.BrownModel.pullbackFibrationComparisonHomologyMap`, the direct map `φ_*` with coefficients
 in `ψ^* C_*(F'_q)`, read through `χ^* = φ^* ψ^*`, is the map induced by the map
 `h : B ×_X E'_q → B' ×_X E'_q`, `(y, e) ↦ (φ y, e)`, of base changes of the Moore-path replacement
@@ -552,14 +530,7 @@ in `ψ^* C_*(F'_q)`, read through `χ^* = φ^* ψ^*`, is the map induced by the 
 @[reassoc]
 theorem homologyMap_directMap_pullbackFibrationComparisonHomologyMap
     (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hφ)) N.cocycle)
-    {k : P → cubicalChainModule (MoorePathFrom B' b') H R}
-    (hk_mem : ∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x - 1))
-    (hk : ∀ x, cubicalChainModuleDifferential (MoorePathFrom B' b') H R (k x) +
-        rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
-          (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R) k
-          ((M.cocycle.map (loopChainMap R φ hφ)).m x) =
-      cubicalChainModuleLinearMap R (MoorePathFrom.map φ hφ) (M.comparison x) -
-        Finsupp.linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))
+    (hν : M.IsLift N ν)
     (ψ : C(B', X)) (hψ : ψ b' = x) (χ : C(B, X)) (hχ : χ b = x) (hψφ : ψ.comp φ = χ)
     (q : C(E, X))
     (h : TopCat.of {y : B × MooreReplacement q // χ y.1 = endpoint q y.2} ⟶
@@ -599,33 +570,26 @@ theorem homologyMap_directMap_pullbackFibrationComparisonHomologyMap
   rw [DGLocalSystem.pullbackCompOfEq_rfl,
     ← ν.homologyMap_coefficientCochainComplexMap_pullback_map_comp_directMap_assoc,
     reassoc_of% hnat,
-    homologyMap_directMap_projFibrationComparisonCochainMap_pullbackFst M N ν hk_mem hk ψ hψ hχ q
+    homologyMap_directMap_projFibrationComparisonCochainMap_pullbackFst M N ν hν ψ hψ hχ q
       h (congrArg TopCat.Hom.hom hh₁) hh₂ n]
 
 /-- **Direct maps between stages are maps of homotopy pullbacks.** Let `φ : B → B'` be a map of
 path-connected spaces, `ψ : B' → X` and `χ = ψ ∘ φ` maps to a space `X`, `q : E → X` any map, `M`
-and `N` Brown models at `b` and `b'`, and `ν` a continuation cocycle lifting `φ` with its homotopy
-`k`, as given by `TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`. Under the
+and `N` Brown models at `b` and `b'`, and `ν` a continuation cocycle lifting `φ`
+(`TauCeti.BrownModel.IsLift`), as given by `TauCeti.BrownModel.exists_isLift`. Under the
 isomorphisms `H(B; χ^* C_*(F'_q)) ≅ H_n(B ×_X E'_q)` and `H(B'; ψ^* C_*(F'_q)) ≅ H_n(B' ×_X E'_q)`
 (`TauCeti.BrownModel.pullbackFibrationHomologyIso`), the direct map `φ_*` with coefficients in
 `ψ^* C_*(F'_q)`, read through `χ^* = φ^* ψ^*`, is the map induced by the map
-`h : B ×_X E'_q → B' ×_X E'_q`, `(y, e) ↦ (φ y, e)`, of base changes of the Moore-path
-replacement `E'_q → X`. Over bases that are not path connected, the same holds on the parts over
-the path components of the base points
+`h : B ×_X E'_q → B' ×_X E'_q`, `(y, e) ↦ (φ y, e)`, of base changes of the Moore-path replacement
+`E'_q → X`. Over bases that are not path connected, the same holds on the parts over the path
+components of the base points
 (`TauCeti.BrownModel.homologyMap_directMap_pullbackFibrationHomologyIsoPreimagePathComponent_hom`).
 -/
 @[reassoc]
 theorem homologyMap_directMap_pullbackFibrationHomologyIso_hom [PathConnectedSpace B]
     [PathConnectedSpace B']
     (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hφ)) N.cocycle)
-    {k : P → cubicalChainModule (MoorePathFrom B' b') H R}
-    (hk_mem : ∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x - 1))
-    (hk : ∀ x, cubicalChainModuleDifferential (MoorePathFrom B' b') H R (k x) +
-        rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
-          (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R) k
-          ((M.cocycle.map (loopChainMap R φ hφ)).m x) =
-      cubicalChainModuleLinearMap R (MoorePathFrom.map φ hφ) (M.comparison x) -
-        Finsupp.linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))
+    (hν : M.IsLift N ν)
     (ψ : C(B', X)) (hψ : ψ b' = x) (χ : C(B, X)) (hχ : χ b = x) (hψφ : ψ.comp φ = χ)
     (q : C(E, X))
     (h : TopCat.of {y : B × MooreReplacement q // χ y.1 = endpoint q y.2} ⟶
@@ -644,30 +608,22 @@ theorem homologyMap_directMap_pullbackFibrationHomologyIso_hom [PathConnectedSpa
         homologyMap ((normalizedCubicalChainComplex R).map h) n := by
   rw [pullbackFibrationHomologyIso_hom_eq_pullbackFibrationComparisonHomologyMap,
     pullbackFibrationHomologyIso_hom_eq_pullbackFibrationComparisonHomologyMap]
-  exact homologyMap_directMap_pullbackFibrationComparisonHomologyMap M N ν hk_mem hk ψ hψ χ hχ hψφ q
+  exact homologyMap_directMap_pullbackFibrationComparisonHomologyMap M N ν hν ψ hψ χ hχ hψφ q
     h hh₁ hh₂ n
 
-/-- **Direct maps between stages over path components.** Let `φ : B → B'` be a map with
-`φ b = b'`, `ψ : B' → X` and `χ = ψ ∘ φ` maps to a space `X`, `q : E → X` any map, `M` and `N`
-Brown models at `b` and `b'`, and `ν` a continuation cocycle lifting `φ` with its homotopy `k`, as
-given by `TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`; neither `B` nor
-`B'` need be path connected. Let `h : B ×_X E'_q → B' ×_X E'_q`, `(y, e) ↦ (φ y, e)`, be the map of
-base changes of the Moore-path replacement `E'_q → X`, and `h₀` its restriction to the parts over
-the path components of `b` and `b'`. Under the isomorphisms of Brown's theorem over these path
-components (`TauCeti.BrownModel.pullbackFibrationHomologyIsoPreimagePathComponent`), the direct
-map `φ_*` with coefficients in `ψ^* C_*(F'_q)`, read through `χ^* = φ^* ψ^*`, is the map induced by
-`h₀`. -/
+/-- **Direct maps between stages over path components.** Let `φ : B → B'` be a map with `φ b = b'`,
+`ψ : B' → X` and `χ = ψ ∘ φ` maps to a space `X`, `q : E → X` any map, `M` and `N` Brown models at
+`b` and `b'`, and `ν` a continuation cocycle lifting `φ` (`TauCeti.BrownModel.IsLift`), as given by
+`TauCeti.BrownModel.exists_isLift`; neither `B` nor `B'` need be path connected. Let
+`h : B ×_X E'_q → B' ×_X E'_q`, `(y, e) ↦ (φ y, e)`, be the map of base changes of the Moore-path
+replacement `E'_q → X`, and `h₀` its restriction to the parts over the path components of `b` and
+`b'`. Under the isomorphisms of Brown's theorem over these path components
+(`TauCeti.BrownModel.pullbackFibrationHomologyIsoPreimagePathComponent`), the direct map `φ_*` with
+coefficients in `ψ^* C_*(F'_q)`, read through `χ^* = φ^* ψ^*`, is the map induced by `h₀`. -/
 @[reassoc]
 theorem homologyMap_directMap_pullbackFibrationHomologyIsoPreimagePathComponent_hom
     (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hφ)) N.cocycle)
-    {k : P → cubicalChainModule (MoorePathFrom B' b') H R}
-    (hk_mem : ∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x - 1))
-    (hk : ∀ x, cubicalChainModuleDifferential (MoorePathFrom B' b') H R (k x) +
-        rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
-          (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R) k
-          ((M.cocycle.map (loopChainMap R φ hφ)).m x) =
-      cubicalChainModuleLinearMap R (MoorePathFrom.map φ hφ) (M.comparison x) -
-        Finsupp.linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))
+    (hν : M.IsLift N ν)
     (ψ : C(B', X)) (hψ : ψ b' = x) (χ : C(B, X)) (hχ : χ b = x) (hψφ : ψ.comp φ = χ)
     (q : C(E, X))
     (h : TopCat.of {y : B × MooreReplacement q // χ y.1 = endpoint q y.2} ⟶
@@ -716,7 +672,7 @@ theorem homologyMap_directMap_pullbackFibrationHomologyIsoPreimagePathComponent_
   -- Read both sides in the whole base changes, where they are the fibration comparisons.
   rw [hsq, pullbackFibrationHomologyIsoPreimagePathComponent_hom_comp_homologyMap,
     pullbackFibrationHomologyIsoPreimagePathComponent_hom_comp_homologyMap_assoc]
-  exact homologyMap_directMap_pullbackFibrationComparisonHomologyMap M N ν hk_mem hk ψ hψ χ hχ hψφ q
+  exact homologyMap_directMap_pullbackFibrationComparisonHomologyMap M N ν hν ψ hψ χ hχ hψφ q
     h hh₁ hh₂ n
 
 end Transition

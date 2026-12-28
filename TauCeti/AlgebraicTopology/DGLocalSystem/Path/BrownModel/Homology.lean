@@ -357,6 +357,8 @@ theorem fibrationHomologyIso_copy (p : C(Z, B)) [QuasiIso (M.projFibrationCompar
     (M.copy m hm).fibrationHomologyIso p n = fibrationHomologyIsoOfCocycleEq hm p n := by
   subst hm
   rw [fibrationHomologyIsoOfCocycleEq_rfl]
+  -- `M.copy M.cocycle rfl` is `M` by eta for structures (`TauCeti.BrownModel.copy_eq`), and the two
+  -- `QuasiIso` instances, which are proofs, then agree.
   rfl
 
 /-- **Naturality of Brown's isomorphism in maps over `B`**, for a cocycle equal to that of the

@@ -190,8 +190,25 @@ through the copy. -/
   exists_differential_eq_and_linearCombination_add_eq :=
     hm ▸ M.exists_differential_eq_and_linearCombination_add_eq
 
-/-- A copy of a Brown model is equal to the original. -/
+/-- The cocycle of a copy of a Brown model is the given one. -/
 @[simp]
+theorem copy_cocycle (M : BrownModel B b H R P ind)
+    (m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+      (cubicalChainGrading (MooreLoopSpace B b) R)
+      (cubicalChainDifferential (MooreLoopSpace B b) R) P ind)
+    (hm : M.cocycle = m) : (M.copy m hm).cocycle = m :=
+  (rfl)
+
+/-- The comparison of a copy of a Brown model is that of the original. -/
+@[simp]
+theorem copy_comparison (M : BrownModel B b H R P ind)
+    (m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+      (cubicalChainGrading (MooreLoopSpace B b) R)
+      (cubicalChainDifferential (MooreLoopSpace B b) R) P ind)
+    (hm : M.cocycle = m) : (M.copy m hm).comparison = M.comparison :=
+  (rfl)
+
+/-- A copy of a Brown model is equal to the original. -/
 theorem copy_eq (M : BrownModel B b H R P ind)
     (m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
       (cubicalChainGrading (MooreLoopSpace B b) R)

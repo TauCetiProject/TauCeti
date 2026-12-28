@@ -74,38 +74,19 @@ variable (x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
     (constContractibleLoop x) H ℤ S indS)
   (ν : RowFiniteContinuationCocycle
     (M.cocycle.map (loopChainMap ℤ constContractibleLoop rfl)) N.cocycle)
-  {k : P → cubicalChainModule (MoorePathFrom
-    (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)) (constContractibleLoop x)) H ℤ}
-  (hk_mem : ∀ y, k y ∈ cubicalChainModuleGrading (MoorePathFrom
-    (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)) (constContractibleLoop x))
-      H ℤ (-ind y - 1))
-  (hk : ∀ y, cubicalChainModuleDifferential (MoorePathFrom
-      (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)) (constContractibleLoop x))
-        H ℤ (k y) +
-      rowFiniteSignedMap (R := ℤ)
-        (A := loopChainAlgebra (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1))
-          (constContractibleLoop x) ℤ)
-        (𝒜 := cubicalChainGrading (MooreLoopSpace
-          (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1))
-            (constContractibleLoop x)) ℤ) k
-        ((M.cocycle.map (loopChainMap ℤ constContractibleLoop rfl)).m y) =
-    cubicalChainModuleLinearMap ℤ (MoorePathFrom.map constContractibleLoop rfl)
-        (M.comparison y) -
-      Finsupp.linearCombination (loopChainAlgebra
-        (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)) (constContractibleLoop x)
-          ℤ) N.comparison (ν.ν y))
-include hk_mem hk
+  (hν : M.IsLift N ν)
+include hν
 
 /-- **On `S²` the kernel of `i_{S²*}` contains `ℤ` in degree zero**: for every continuation cocycle
-`ν` lifting the constant loops of `S²` up to a homotopy `k`, the direct map `i_{S²*}` kills a class
-of `H⁰(S²; i_{S²}^* 𝓕)` that no nonzero integer kills. -/
+`ν` lifting the constant loops of `S²`, the direct map `i_{S²*}` kills a class of
+`H⁰(S²; i_{S²}^* 𝓕)` that no nonzero integer kills. -/
 theorem exists_homologyMap_directMap_constContractibleLoop_sphere_two_eq_zero_and_injective_smul :
     ∃ z, (homologyMap (ν.directMap (fibrationLocalSystem ℤ
       (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x))) 0).hom z =
         0 ∧ Function.Injective fun d : ℤ ↦ d • z := by
   have := nontrivial_homotopyGroup_sphere (n := 0) finrank_euclideanSpace_fin x
   obtain ⟨f, hf, hf0⟩ :=
-    BrownModel.exists_injective_homologyMap_directMap_constContractibleLoop_zero _ x M N ν hk_mem hk
+    BrownModel.exists_injective_homologyMap_directMap_constContractibleLoop_zero _ x M N ν hν
   exact ⟨f 1, hf0 1, fun d d' h ↦
     hf ((f.toAddMonoidHom.apply_int _ d).trans (h.trans (f.toAddMonoidHom.apply_int _ d').symm))⟩
 
@@ -117,7 +98,7 @@ theorem rank_kernel_homologyMap_directMap_constContractibleLoop_sphere_two_zero 
     Module.rank ℤ ↑(kernel (homologyMap (ν.directMap (fibrationLocalSystem ℤ
       (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x))) 0)) =
         Cardinal.aleph0 := by
-  rw [BrownModel.rank_kernel_homologyMap_directMap_constContractibleLoop_zero _ x M N ν hk_mem hk]
+  rw [BrownModel.rank_kernel_homologyMap_directMap_constContractibleLoop_zero _ x M N ν hν]
   have e : π_ 2 (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) x ≃ ℤ :=
     Additive.ofMul.trans
       (homotopyGroupSphereAddEquivOfFinrankEq (n := 0) finrank_euclideanSpace_fin x).toEquiv
@@ -141,22 +122,8 @@ variable (x : mooreSpace) (M : BrownModel mooreSpace x H (ZMod 2) P ind)
   (N : BrownModel (contractibleLoops mooreSpace) (constContractibleLoop x) H (ZMod 2) S indS)
   (ν : RowFiniteContinuationCocycle
     (M.cocycle.map (loopChainMap (ZMod 2) constContractibleLoop rfl)) N.cocycle)
-  {k : P → cubicalChainModule (MoorePathFrom (contractibleLoops mooreSpace)
-    (constContractibleLoop x)) H (ZMod 2)}
-  (hk_mem : ∀ y, k y ∈ cubicalChainModuleGrading (MoorePathFrom (contractibleLoops mooreSpace)
-    (constContractibleLoop x)) H (ZMod 2) (-ind y - 1))
-  (hk : ∀ y, cubicalChainModuleDifferential (MoorePathFrom (contractibleLoops mooreSpace)
-        (constContractibleLoop x)) H (ZMod 2) (k y) +
-      rowFiniteSignedMap (R := ZMod 2)
-        (A := loopChainAlgebra (contractibleLoops mooreSpace) (constContractibleLoop x) (ZMod 2))
-        (𝒜 := cubicalChainGrading (MooreLoopSpace (contractibleLoops mooreSpace)
-          (constContractibleLoop x)) (ZMod 2)) k
-        ((M.cocycle.map (loopChainMap (ZMod 2) constContractibleLoop rfl)).m y) =
-    cubicalChainModuleLinearMap (ZMod 2) (MoorePathFrom.map constContractibleLoop rfl)
-        (M.comparison y) -
-      Finsupp.linearCombination (loopChainAlgebra (contractibleLoops mooreSpace)
-        (constContractibleLoop x) (ZMod 2)) N.comparison (ν.ν y))
-include hk_mem hk
+  (hν : M.IsLift N ν)
+include hν
 
 /-- **On `M(ℤ/3, 2)` the mod-two kernel of `i_{Q*}` in degree zero has dimension two.** The double
 loop space of `M(ℤ/3, 2)` has the three path components `π₂(M(ℤ/3, 2)) ≅ ℤ/3`, so
@@ -171,8 +138,8 @@ theorem finrank_kernel_homologyMap_directMap_constContractibleLoop_mooreSpace_ze
   have : PathConnectedSpace mooreSpace :=
     have := simplyConnectedSpace_mooreSpace
     inferInstance
-  rw [BrownModel.finrank_kernel_homologyMap_directMap_constContractibleLoop_zero _ x M N ν hk_mem
-    hk, Nat.card_congr (Additive.ofMul.trans (homotopyGroupTwoAddEquiv x).toEquiv), Nat.card_zmod]
+  rw [BrownModel.finrank_kernel_homologyMap_directMap_constContractibleLoop_zero _ x M N ν hν,
+    Nat.card_congr (Additive.ofMul.trans (homotopyGroupTwoAddEquiv x).toEquiv), Nat.card_zmod]
 
 end MooreSpace
 
@@ -186,37 +153,17 @@ variable (n : ℕ) (x : sphere (0 : EuclideanSpace ℝ (Fin (n + 4))) 1)
     (constContractibleLoop x) H ℤ S indS}
   (ν : RowFiniteContinuationCocycle
     (M.cocycle.map (loopChainMap ℤ constContractibleLoop rfl)) N.cocycle)
-  {k : P → cubicalChainModule (MoorePathFrom
-    (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin (n + 4))) 1)) (constContractibleLoop x))
-      H ℤ}
-  (hk_mem : ∀ y, k y ∈ cubicalChainModuleGrading (MoorePathFrom
-    (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin (n + 4))) 1)) (constContractibleLoop x))
-      H ℤ (-ind y - 1))
-  (hk : ∀ y, cubicalChainModuleDifferential (MoorePathFrom
-      (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin (n + 4))) 1))
-        (constContractibleLoop x)) H ℤ (k y) +
-      rowFiniteSignedMap (R := ℤ)
-        (A := loopChainAlgebra (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin (n + 4))) 1))
-          (constContractibleLoop x) ℤ)
-        (𝒜 := cubicalChainGrading (MooreLoopSpace
-          (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin (n + 4))) 1))
-            (constContractibleLoop x)) ℤ) k
-        ((M.cocycle.map (loopChainMap ℤ constContractibleLoop rfl)).m y) =
-    cubicalChainModuleLinearMap ℤ (MoorePathFrom.map constContractibleLoop rfl)
-        (M.comparison y) -
-      Finsupp.linearCombination (loopChainAlgebra
-        (contractibleLoops (sphere (0 : EuclideanSpace ℝ (Fin (n + 4))) 1))
-          (constContractibleLoop x) ℤ) N.comparison (ν.ν y))
-include hk_mem hk
+  (hν : M.IsLift N ν)
+include hν
 
 /-- **The kernel of `i_{Sⁿ⁺³*}` in degree `-(n + 1)` is `ℤ`**: it is `π_{n+3}(Sⁿ⁺³) ≅ ℤ`, for every
-continuation cocycle `ν` lifting the constant loops up to a homotopy, since the homotopy groups
-`π₂, …, π_{n+2}` of `Sⁿ⁺³` vanish. For `n = 0` this is `H₁(Ω²S³; ℤ) ≅ π₃(S³) ≅ ℤ`. -/
+continuation cocycle `ν` lifting the constant loops, since the homotopy groups `π₂, …, π_{n+2}` of
+`Sⁿ⁺³` vanish. For `n = 0` this is `H₁(Ω²S³; ℤ) ≅ π₃(S³) ≅ ℤ`. -/
 def kernelHomologyMapDirectMapConstContractibleLoopSphereAddEquivInt :
     ↑(kernel (homologyMap (ν.directMap (fibrationLocalSystem ℤ
       (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x)))
         (-(n + 1 : ℕ))) : ModuleCat.{0} ℤ) ≃+ ℤ :=
-  (BrownModel.kernelHomologyMapDirectMapConstContractibleLoopAddEquiv ν hk_mem hk n
+  (BrownModel.kernelHomologyMapDirectMapConstContractibleLoopAddEquiv ν hν n
     fun _ hj ↦ subsingleton_homotopyGroup_sphere_of_lt (n := n + 3) finrank_euclideanSpace_fin
       (by simp; omega) x).symm.trans
       (homotopyGroupSphereAddEquivOfFinrankEq (n := n + 1) finrank_euclideanSpace_fin x)
@@ -236,8 +183,7 @@ theorem exists_homologyMap_directMap_constContractibleLoop_sphere_eq_zero_and_in
   let i := homologyMap (ν.directMap (fibrationLocalSystem ℤ
     (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x))) (-(n + 1 : ℕ))
   let φ : ℤ →+ _ := (kernel.ι i).hom.toAddMonoidHom.comp
-    (kernelHomologyMapDirectMapConstContractibleLoopSphereAddEquivInt n x ν hk_mem
-      hk).symm.toAddMonoidHom
+    (kernelHomologyMapDirectMapConstContractibleLoopSphereAddEquivInt n x ν hν).symm.toAddMonoidHom
   have hinj : Function.Injective φ :=
     ((ModuleCat.mono_iff_injective _).1 inferInstance).comp (AddEquiv.injective _)
   exact ⟨φ 1, kernel.condition_apply i _, fun d d' h ↦

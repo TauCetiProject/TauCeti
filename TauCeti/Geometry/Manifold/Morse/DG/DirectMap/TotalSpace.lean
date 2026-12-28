@@ -287,7 +287,7 @@ by the chains of the Latour cells of `f₁`. Then the evaluated Latour cell of `
 model of `f₀` and the image of `x` under the continuation cocycle of the DG Morse direct map,
 followed by the evaluated Latour cells of `f₁`, have the same augmentation. This is the condition
 under which the direct cocycle lifts the based map `g` between the Morse Brown models
-(`TauCeti.BrownModel.exists_homotopy_of_augmentation_eq`). When `φ` is Morse–Smale and the
+(`TauCeti.BrownModel.isLift_of_augmentation_eq`). When `φ` is Morse–Smale and the
 chains are of integral fundamental classes, the hypothesis is a sign condition on the points that
 they represent; over a ring whose only unit is `1` it holds when `φ` is Morse–Smale for chains
 representing fundamental classes
@@ -457,7 +457,7 @@ critical point `x` of index `0` of `f₀`, the evaluated Latour cell of `x` in t
 of `f₀` and the image of `x` under the continuation cocycle of the DG Morse direct map, followed by
 the evaluated Latour cells of `f₁`, have the same augmentation. This is the condition under which
 the direct cocycle lifts the based map `g` between the Morse Brown models
-(`TauCeti.BrownModel.exists_homotopy_of_augmentation_eq`). -/
+(`TauCeti.BrownModel.isLift_of_augmentation_eq`). -/
 theorem augmentation_morseBrownModel_comparison_eq [Subsingleton Rˣ]
     (hT : T.IsRepresenting
       (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
