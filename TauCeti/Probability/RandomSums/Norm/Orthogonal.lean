@@ -148,10 +148,10 @@ theorem lawNorm_two_const_eq_card_rpow {E : Type*} [NormedAddCommGroup E] [Norme
     (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (x : E) :
     lawNorm ν 2 (fun _ : ι ↦ x) =
       eLpNorm id 2 ν * ((Fintype.card ι : ℝ≥0∞) ^ (2 : ℝ)⁻¹ * ‖x‖ₑ) := by
-  let : MeasurableSpace ι := ⊤
-  have : MeasurableSingletonClass ι := ⟨fun _ ↦ trivial⟩
-  rw [lawNorm_two_const hν h0, ofReal_norm, ← eLpNorm_count_eq_enorm_toLp,
-    eLpNorm_const' _ two_ne_zero ENNReal.ofNat_ne_top, Measure.count_univ, mul_comm ‖x‖ₑ]
+  have h := PiLp.norm_toLp_const (ι := ι) (p := 2) ENNReal.ofNat_ne_top x
+  rw [← Function.const_def] at h
+  rw [lawNorm_two_const hν h0, h, ENNReal.ofReal_mul (by positivity), ofReal_norm,
+    ← ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity)]
   simp
 
 /-- For a centred law with second absolute moment one, the random norm at moment two of a tuple
