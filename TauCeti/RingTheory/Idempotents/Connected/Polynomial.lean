@@ -37,7 +37,7 @@ theorem connectedSpace_primeSpectrum_of_polynomial_contraction {R S : Type*} [Co
     [CommRing S] [ConnectedSpace (PrimeSpectrum S)] (a : R →+* R[X]) (π : R →+* S)
     (θ : S →+* R) (h₁ : ∀ r, (a r).eval 1 = r) (h₀ : ∀ r, (a r).eval 0 = θ (π r)) :
     ConnectedSpace (PrimeSpectrum R) := by
-  have : Nontrivial S := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  have : Nontrivial S := nontrivial_of_connectedSpace_primeSpectrum
   have : Nontrivial R := π.domain_nontrivial
   refine connectedSpace_primeSpectrum_iff_idempotent_eq_zero_or_one.mpr fun e he ↦ ?_
   rcases (he.map π).eq_zero_or_eq_one_of_preconnectedSpace with h | h
