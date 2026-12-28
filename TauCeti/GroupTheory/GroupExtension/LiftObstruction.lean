@@ -9,7 +9,6 @@ public import TauCeti.Algebra.GroupAction.Trivial
 public import TauCeti.GroupTheory.GroupExtension.Cohomology
 public import TauCeti.GroupTheory.GroupExtension.Cohomology.Comap
 public import TauCeti.GroupTheory.GroupExtension.Pullback
-public import TauCeti.GroupTheory.GroupExtension.Splitting
 
 /-!
 # The obstruction to lifting a homomorphism through an extension with abelian kernel
