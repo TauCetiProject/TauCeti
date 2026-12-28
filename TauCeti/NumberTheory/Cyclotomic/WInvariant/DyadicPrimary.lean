@@ -19,10 +19,10 @@ import TauCeti.RingTheory.RootsOfUnity.Basic
 /-!
 # The dyadic primary part of `w_i(F)`
 
-Let `F` be a field and `i ≠ 0` an integer. Put `E = F(μ₄)`, and let `2 ^ a` be the largest order of
-a root of unity of two-power order in `E`, assuming there is one. Then `a ≥ 2`. The order of the
-`2`-primary part of `W_i(F) = H⁰(F, ℚ/ℤ(i))` is given by the following table, whose rows are read
-from the top.
+Let `F` be a field in which `2 ≠ 0`, and let `i ≠ 0` be an integer. Put `E = F(μ₄)`, and let `2 ^ a`
+be the largest order of a root of unity of two-power order in `E`, assuming there is one. Then
+`a ≥ 2`. The order of the `2`-primary part of `W_i(F) = H⁰(F, ℚ/ℤ(i))` is given by the following
+table, whose rows are read from the top.
 
 * `-1` is a square in `F`: `2 ^ (a + v₂(i))`;
 * `i` is odd: `2`;
@@ -30,7 +30,7 @@ from the top.
 * `F` is not exceptional: `2 ^ (a + v₂(i) - 1)`.
 
 By the exponent criterion `TauCeti.WInvariant.torsionBy_le_iff_exponent_dvd` the order is determined
-by the exponents of the groups `Gal(F(μ_{2^ν}) / F)`. For `ν ≥ 2` such a group has order
+by the exponents of the groups `Gal(F(μ_{2^ν}) / F)`. For `ν ≥ a` such a group has order
 `[E : F] 2 ^ (ν - a)`. If `F` is not exceptional, it is cyclic, so its exponent is its order. If `F`
 is exceptional, it is not cyclic for `ν > a`, and its exponent is half its order.
 
@@ -91,7 +91,8 @@ variable (E : Type*) [Field E] [Algebra F E] [IsCyclotomicExtension {4} F E] {a 
 
 /-- Let `F` be a field that is not exceptional and `E` a fourth cyclotomic extension of `F` with a
 primitive `2 ^ a`-th but no primitive `2 ^ (a + 1)`-th root of unity. For `ν ≥ 2`, the `2 ^ ν`-th
-roots of unity all lie in `W_i(F)` exactly when `[E : F] * 2 ^ (ν - a)` divides `i`. -/
+roots of unity all lie in `W_i(F)` exactly when `[E : F] * 2 ^ (ν - a)` divides `i`, where `ν - a`
+is read as `0` for `ν ≤ a`. -/
 theorem torsionBy_two_pow_le_iff_of_not_isExceptional (hF : ¬ IsExceptional F)
     (hζ : IsPrimitiveRoot ζ (2 ^ a)) (hmax : ∀ ξ : E, ¬ IsPrimitiveRoot ξ (2 ^ (a + 1))) {ν : ℕ}
     (hν : 2 ≤ ν) [HasEnoughRootsOfUnity K (2 ^ ν)] :

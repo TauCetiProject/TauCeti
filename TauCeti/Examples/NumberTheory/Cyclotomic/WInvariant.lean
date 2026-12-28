@@ -8,12 +8,15 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.OddPrimary
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.GaussianField
 public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 import Mathlib.NumberTheory.Cyclotomic.Gal
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
+import TauCeti.NumberTheory.Cyclotomic.RootsOfUnity
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.DyadicPrimary
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Finite
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Rat
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
 import TauCeti.NumberTheory.Padics.PadicVal.Int
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
@@ -124,29 +127,10 @@ theorem wInvariant_rat_ten : wInvariant ℚ (AlgebraicClosure ℚ) 10 = 264 := b
 
 end Rat
 
-/-- A number field with a primitive `m`-th and a primitive `n`-th root of unity has degree at least
-`φ(lcm m n)`. -/
-private theorem totient_lcm_le_finrank {E : Type*} [Field E] [NumberField E] {m n : ℕ} [NeZero m]
-    [NeZero n] {ζ ξ : E} (hζ : IsPrimitiveRoot ζ m) (hξ : IsPrimitiveRoot ξ n) :
-    (m.lcm n).totient ≤ Module.finrank ℚ E :=
-  hζ.lcm_totient_le_finrank hξ
-    (Polynomial.cyclotomic.irreducible_rat (Nat.lcm_pos (NeZero.pos m) (NeZero.pos n)))
-
 section Gaussian
 
 /-- The field `ℚ(i)`. -/
-local notation "ℚi" => CyclotomicField 4 ℚ
-
-private theorem isCyclotomicExtension_four : IsCyclotomicExtension {4} ℚ ℚi :=
-  CyclotomicField.isCyclotomicExtension 4 ℚ
-
-private theorem finrank_gaussian : Module.finrank ℚ ℚi = 2 :=
-  have := isCyclotomicExtension_four
-  IsCyclotomicExtension.finrank_four_eq_two not_isSquare_neg_one _
-
-private theorem isSquare_neg_one_gaussian : IsSquare (-1 : ℚi) :=
-  have := isCyclotomicExtension_four
-  IsCyclotomicExtension.isSquare_neg_one ℚ ℚi
+local notation "ℚi" => GaussianField
 
 /-- For `i ≠ 0`, the `2`-primary part of `W_i(ℚ(i))` has order `2 ^ (2 + v₂(i))`. -/
 theorem natCard_primary_two_gaussian {i : ℤ} (hi : i ≠ 0) :
@@ -155,11 +139,12 @@ theorem natCard_primary_two_gaussian {i : ℤ} (hi : i ≠ 0) :
   have : IsCyclotomicExtension {4} ℚi E := CyclotomicField.isCyclotomicExtension 4 ℚi
   have hζ : IsPrimitiveRoot (IsCyclotomicExtension.zeta 4 ℚi E) (2 ^ 2) :=
     IsCyclotomicExtension.zeta_spec 4 ℚi E
-  refine natCard_primary_two_of_isSquare_neg_one E isSquare_neg_one_gaussian hζ (fun ξ hξ ↦ ?_) hi
+  have hsq : IsSquare (-1 : ℚi) := IsCyclotomicExtension.isSquare_neg_one ℚ ℚi
+  refine natCard_primary_two_of_isSquare_neg_one E hsq hζ (fun ξ hξ ↦ ?_) hi
   -- `E = ℚ(i)` has degree `2 < φ(8)`.
-  have h := totient_lcm_le_finrank hξ hξ
-  rw [← Module.finrank_mul_finrank ℚ ℚi E, finrank_gaussian,
-    (IsCyclotomicExtension.finrank_four_eq_one_iff ℚi E).2 isSquare_neg_one_gaussian] at h
+  have h := hξ.totient_lcm_le_finrank hξ
+  rw [← Module.finrank_mul_finrank ℚ ℚi E, finrank_eq_two_of_isCyclotomicExtension_four,
+    (IsCyclotomicExtension.finrank_four_eq_one_iff ℚi E).2 hsq] at h
   exact absurd h (by decide)
 
 /-- The `2`-primary part of `W_1(ℚ(i))` has order `4`. -/
@@ -179,16 +164,14 @@ theorem natCard_primary_gaussian_two_two :
 private theorem finrank_gaussian_cyclotomic {ℓ : ℕ} (hℓ : ℓ.Prime) (h2 : ℓ ≠ 2) (E : Type*)
     [Field E] [Algebra ℚi E] [IsCyclotomicExtension {ℓ} ℚi E] : Module.finrank ℚi E = ℓ - 1 := by
   have : NeZero ℓ := ⟨hℓ.ne_zero⟩
-  have := isCyclotomicExtension_four
   have : NumberField E := IsCyclotomicExtension.numberField {ℓ} ℚi E
   have hcop : Nat.Coprime 4 ℓ :=
     ((Nat.coprime_primes Nat.prime_two hℓ).2 h2.symm).pow_left 2
   have hle := IsCyclotomicExtension.finrank_le_totient (n := ℓ) ℚi E
-  have h := totient_lcm_le_finrank
-    ((IsCyclotomicExtension.zeta_spec 4 ℚ ℚi).map_of_injective (algebraMap ℚi E).injective)
-    (IsCyclotomicExtension.zeta_spec ℓ ℚi E)
-  rw [hcop.lcm_eq_mul, Nat.totient_mul hcop, ← Module.finrank_mul_finrank ℚ ℚi E, finrank_gaussian,
-    show Nat.totient 4 = 2 by decide] at h
+  have h := ((IsCyclotomicExtension.zeta_spec 4 ℚ ℚi).map_of_injective
+    (algebraMap ℚi E).injective).totient_lcm_le_finrank (IsCyclotomicExtension.zeta_spec ℓ ℚi E)
+  rw [hcop.lcm_eq_mul, Nat.totient_mul hcop, ← Module.finrank_mul_finrank ℚ ℚi E,
+    finrank_eq_two_of_isCyclotomicExtension_four, show Nat.totient 4 = 2 by decide] at h
   rw [Nat.totient_prime hℓ] at h hle
   omega
 
@@ -202,8 +185,8 @@ theorem natCard_primary_gaussian_two_three :
     IsCyclotomicExtension.zeta_spec 3 ℚi E
   -- `E` has degree `4 < φ(9)`.
   have hmax (ξ : E) : ¬ IsPrimitiveRoot ξ (3 ^ (1 + 1)) := fun hξ ↦ by
-    have h := totient_lcm_le_finrank hξ hξ
-    rw [← Module.finrank_mul_finrank ℚ ℚi E, finrank_gaussian, hE] at h
+    have h := hξ.totient_lcm_le_finrank hξ
+    rw [← Module.finrank_mul_finrank ℚ ℚi E, finrank_eq_two_of_isCyclotomicExtension_four, hE] at h
     exact absurd h (by decide)
   rw [natCard_primary_of_odd (by norm_num) E hζ hmax two_ne_zero, hE, ite_eq_left (by norm_num),
     padicValInt_eq_of_dvd_of_not_dvd (v := 0) (by norm_num) (by norm_num)]
@@ -247,7 +230,7 @@ private theorem not_isSquare_neg_one_sqrtNegTwo : ¬ IsSquare (-1 : ℚ√-2) :=
   obtain ⟨x, hx⟩ := h.exists_sq
   obtain ⟨s, hs⟩ := isSquare_neg_two.exists_sq
   have hζ := isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two hx.symm hs.symm
-  have h := totient_lcm_le_finrank hζ hζ
+  have h := hζ.totient_lcm_le_finrank hζ
   rw [finrank_sqrtNegTwo] at h
   exact absurd h (by decide)
 
@@ -269,7 +252,7 @@ theorem natCard_primary_sqrtNegTwo_two_two :
     isPrimitiveRoot_one_add_div_of_sq_eq_neg_one_of_sq_eq_neg_two hx.symm hs.symm
   -- `E` has degree `4 < φ(16)`.
   have hmax (ξ : E) : ¬ IsPrimitiveRoot ξ (2 ^ (3 + 1)) := fun hξ ↦ by
-    have h := totient_lcm_le_finrank hξ hξ
+    have h := hξ.totient_lcm_le_finrank hξ
     rw [← Module.finrank_mul_finrank ℚ ℚ√-2 E, finrank_sqrtNegTwo,
       IsCyclotomicExtension.finrank_four_eq_two not_isSquare_neg_one_sqrtNegTwo E] at h
     exact absurd h (by decide)

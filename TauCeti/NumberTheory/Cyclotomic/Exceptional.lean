@@ -10,7 +10,6 @@ import Mathlib.Algebra.CharP.Two
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
-import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Exceptional fields

@@ -398,8 +398,9 @@ theorem not_isCyclic_aut_two_pow_iff {ν : ℕ} (L : Type*) [Field L] [Algebra F
     by_contra fun h2 ↦ h (TauCeti.isCyclic_of_natCard_le_two (not_lt.1 h2))⟩,
     fun ⟨h1, h2⟩ h ↦ (TauCeti.ZMod.natCard_le_two_of_neg_one_mem_units_two_pow h1).not_gt h2⟩
 
-/-- **Restriction to a smaller base is injective.** Let `E` be an extension of `F`. The Galois group
-of an `n`-th cyclotomic extension of `E` embeds in that of an `n`-th cyclotomic extension of `F`. -/
+/-- **Cyclotomic Galois groups embed under extension of the base.** Let `E` be an extension of `F`.
+The Galois group of an `n`-th cyclotomic extension of `E` embeds in that of an `n`-th cyclotomic
+extension of `F`. -/
 theorem exists_injective_monoidHom_aut {n : ℕ} (E : Type*) [Field E] [Algebra F E]
     (LE : Type*) [Field LE] [Algebra E LE] [IsCyclotomicExtension {n} E LE]
     (L : Type*) [Field L] [Algebra F L] [IsCyclotomicExtension {n} F L] :

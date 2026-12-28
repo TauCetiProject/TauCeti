@@ -44,7 +44,7 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
   `a ≥ 1`, and `a ≥ 2` if `p = 2`.
 * `IsCyclotomicExtension.finrank_prime_pow_eq_finrank_mul_pow_sub`: a `p ^ ν`-th cyclotomic
   extension of `F` has degree `[E : F] * p ^ (ν - a)`, where `E = F(μ_{p ^ k})` and `p ^ a` is the
-  maximal order of its `p`-power roots of unity.
+  maximal order of its `p`-power roots of unity; here `ν - a` is read as `0` for `ν ≤ a`.
 * `IsCyclotomicExtension.finrank_four_eq_one_iff`, `IsCyclotomicExtension.finrank_four_eq_two`: a
   fourth cyclotomic extension of `F` has degree `1` if `-1` is a square in `F`, and `2` otherwise.
 * `irreducible_cyclotomic_of_coprime_finrank`: irreducibility is preserved by a base change
@@ -198,7 +198,7 @@ theorem finrank_prime_pow_eq_pow_sub {p : ℕ} (hp : p.Prime) {a ν : ℕ} {K : 
 /-- **Degrees in the `p`-power cyclotomic tower over `F(μ_{p ^ k})`.** Let `p` be a prime, `k ≥ 1`,
 and `k ≥ 2` if `p = 2`, and let `E` be a `p ^ k`-th cyclotomic extension of a field `F`, with a
 primitive `p ^ a`-th but no primitive `p ^ (a + 1)`-th root of unity. For `ν ≥ k`, a `p ^ ν`-th
-cyclotomic extension of `F` has degree `[E : F] * p ^ (ν - a)`. -/
+cyclotomic extension of `F` has degree `[E : F] * p ^ (ν - a)`, which is `[E : F]` for `ν ≤ a`. -/
 theorem finrank_prime_pow_eq_finrank_mul_pow_sub {p : ℕ} (hp : p.Prime) {k a ν : ℕ} (hk : k ≠ 0)
     (hk2 : p = 2 → k ≠ 1) (hkν : k ≤ ν) {F : Type*} [Field F] {E : Type*} [Field E] [Algebra F E]
     [IsCyclotomicExtension {p ^ k} F E] {ζ : E} (hζ : IsPrimitiveRoot ζ (p ^ a))
