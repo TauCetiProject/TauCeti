@@ -109,9 +109,8 @@ theorem exists_isCompact_adelicUnipotent_mul_mem :
   obtain ⟨γ, hγ, k, hk, hγk⟩ := Set.mem_mul.1 (h_univ.symm.subset (Set.mem_univ u))
   obtain ⟨y, z, hyz⟩ := (D.mem_adelicUnipotentRadical_adelicK_iff hj).1 (γ⁻¹ : _).property
   refine ⟨y, z, hyz ▸ inv_mem (Subgroup.mem_subgroupOf.1 hγ), k, hk, ?_⟩
-  rw [hyz]
-  change (k : adelicUnitaryGroup E s) = (γ⁻¹ : adelicUnipotentRadical s D.adelicK) * u
-  rw [← Subgroup.coe_mul, ← hγk, inv_mul_cancel_left]
+  have hk' : k = γ⁻¹ * u := by rw [← hγk, inv_mul_cancel_left]
+  simp only [hyz, hk', Subgroup.coe_mul, u]
 
 /-- **The rational parabolic subgroup is cocompact in the unipotent radical**: there is a compact
 set `C ⊆ N` with `(P_D(E) ∩ N) C = N`. -/
