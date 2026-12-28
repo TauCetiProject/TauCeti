@@ -183,6 +183,7 @@ def diagonalKoszulBarMap : diagonalKoszulComplex k m ⟶ hochschildBarComplex k 
 
 /-- The comparison map `ι` on a wedge of basis vectors is the antisymmetrized bar chain
 `∑_σ sgn(σ) 1 ⊗ X_{i_σ(1)} ⊗ ⋯ ⊗ X_{i_σ(j)} ⊗ 1`. -/
+@[simp]
 theorem diagonalKoszulBarMap_f_hom_ιMulti (j : ℕ) (i : Fin j → Fin m) :
     ((diagonalKoszulBarMap k m).f j).hom (exteriorPower.ιMulti E j fun p ↦ Pi.single (i p) 1) =
       antisymmetrizedHochschildChain k P (InnerBimodule k P) j (.of 1) fun p ↦ X (i p) :=
@@ -208,7 +209,7 @@ theorem hochschildBarChainsTensorEquiv_tmul_diagonalKoszulBarMap (j : ℕ) (x : 
         (((diagonalKoszulBarMap k m).f j).hom
           (exteriorPower.ιMulti E j fun p ↦ Pi.single (i p) 1))) =
       antisymmetrizedHochschildChain k P M j x fun p ↦ X (i p) := by
-  have h₁ : (1 : E) = (1 : P) ⊗ₜ[k] op (1 : P) := by rw [op_one]; rfl
+  have h₁ : (1 : E) = (1 : P) ⊗ₜ[k] op (1 : P) := by rw [op_one, Algebra.TensorProduct.one_def]
   rw [diagonalKoszulBarMap_f_hom_ιMulti, antisymmetrizedHochschildChain_apply,
     antisymmetrizedHochschildChain_apply, BalancedTensorProduct.tmul_sum, map_sum]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
@@ -227,7 +228,7 @@ private theorem hochschildBarAugmentation_diagonalKoszulBarMapAux (x : ⋀[E]^0 
   have h : (exteriorPower.zeroEquiv E (Fin m → E)).symm r =
       r • exteriorPower.ιMulti E 0 fun p ↦ Pi.single (Fin.elim0 p : Fin m) 1 := by
     rw [LinearEquiv.symm_apply_eq, map_smul, exteriorPower.zeroEquiv_ιMulti, smul_eq_mul, mul_one]
-  have h₁ : (1 : E) = (1 : P) ⊗ₜ[k] op (1 : P) := by rw [op_one]; rfl
+  have h₁ : (1 : E) = (1 : P) ⊗ₜ[k] op (1 : P) := by rw [op_one, Algebra.TensorProduct.one_def]
   rw [LinearEquiv.apply_symm_apply, h, map_smul, map_smul, diagonalKoszulBarMapAux_ιMulti,
     antisymmetrizedHochschildChain_of_le_one (Nat.zero_le 1), h₁,
     hochschildBarAugmentation_tmul_tprod, mul_one]
