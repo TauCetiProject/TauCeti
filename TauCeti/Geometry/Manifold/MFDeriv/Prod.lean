@@ -108,6 +108,10 @@ fields on a product manifold.
   to `g` on a slice `{x} × M'` is the differential of `g` on vertical vectors `(0, u)`;
   `MDifferentiableAt.mfderiv_apply_zero_mk_of_forall_eq` is the case of a family starting at the
   identity.
+* `MDifferentiableAt.mfderiv_eq_zero_of_eventuallyEq_const`: a map which is constant along both
+  slices through a point has vanishing differential there, and
+  `MDifferentiableAt.mfderiv_comp_diag_eq_zero_of_eventuallyEq_const`: so does its restriction to
+  the diagonal.
 * `MDifferentiableAt.mfderiv_uncurry_apply_mfderiv_uncurry_apply`: the differential of a family
   inverse at each parameter to another undoes the differential of that family, keeping the
   parameter direction.
@@ -849,6 +853,36 @@ theorem MDifferentiableAt.mfderiv_apply_zero_mk_of_forall_eq {τ : M × M' → M
   -- `u` lies in `TangentSpace I' y`, only definitionally the model space `E'` on which `id` acts,
   -- so `ContinuousLinearMap.id_apply` closes the goal up to that identification but cannot rewrite.
   exact ContinuousLinearMap.id_apply u
+
+open Topology in
+/-- **A map constant along the axes has vanishing differential.** If a map `τ : M × M' → N`
+differentiable at `(x, y)` is constant near `(x, y)` along both slices `M × {y}` and `{x} × M'`,
+then its differential at `(x, y)` is zero. -/
+theorem MDifferentiableAt.mfderiv_eq_zero_of_eventuallyEq_const {τ : M × M' → N}
+    (hτ : MDifferentiableAt (I.prod I') J τ (x, y)) {c c' : N}
+    (hl : (fun x' ↦ τ (x', y)) =ᶠ[𝓝 x] fun _ ↦ c) (hr : (fun y' ↦ τ (x, y')) =ᶠ[𝓝 y] fun _ ↦ c') :
+    mfderiv (I.prod I') J τ (x, y) = 0 := by
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  have hl' : mfderiv I J (fun x' ↦ τ (x', y)) x = 0 :=
+    ((hasMFDerivAt_const c x).congr_of_eventuallyEq_abuse hl).mfderiv
+  have hr' : mfderiv I' J (fun y' ↦ τ (x, y')) y = 0 :=
+    ((hasMFDerivAt_const c' y).congr_of_eventuallyEq_abuse hr).mfderiv
+  -- The zero maps are evaluated in the model space `F` of `TangentSpace J _`.
+  exact (mfderiv_prod_eq_add_apply hτ).trans ((congrArg₂ (fun (A : E →L[𝕜] F) (B : E' →L[𝕜] F) ↦
+    A v.1 + B v.2) hl' hr').trans (add_zero (0 : F)))
+
+open Topology in
+/-- **The first variation on the diagonal vanishes.** If a map `τ : M × M → N` differentiable at
+`(x, x)` is constant near `(x, x)` along both slices through this point, then `z ↦ τ (z, z)` has
+differential zero at `x`. -/
+theorem MDifferentiableAt.mfderiv_comp_diag_eq_zero_of_eventuallyEq_const {τ : M × M → N}
+    (hτ : MDifferentiableAt (I.prod I) J τ (x, x)) {c c' : N}
+    (hl : (fun x' ↦ τ (x', x)) =ᶠ[𝓝 x] fun _ ↦ c) (hr : (fun y' ↦ τ (x, y')) =ᶠ[𝓝 x] fun _ ↦ c') :
+    mfderiv I J (fun z ↦ τ (z, z)) x = 0 := by
+  have h := (HasMFDerivAt.comp (f := fun z : M ↦ (z, z)) x hτ.hasMFDerivAt
+    (TauCeti.hasMFDerivAt_diag x)).mfderiv
+  rw [hτ.mfderiv_eq_zero_of_eventuallyEq_const hl hr] at h
+  exact h.trans (ContinuousLinearMap.zero_comp _)
 
 /-- The differentials of two families inverse to each other at each parameter: if
 `ψ x (φ x y) = y` for all `x` and `y`, then the differential of `(x, w) ↦ ψ x w` at
