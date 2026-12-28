@@ -49,8 +49,8 @@ the finite factor is `x`, and whenever `x` is the longest element of `W`.
 * `RootPairing.Base.iwahoriWeylLength_finiteFactor_mul_of_normalFormLeft_eq_longestElement`:
   **the `σ`-conjugation of `w₀ t_λ y` to `σ⁻¹(y) w₀ t_λ` preserves the length**, `w₀` being the
   longest element.
-* `RootPairing.Base.iwahoriWeylLength_eq_finiteFactor_add_of_mem_dominantChamber` and
-  `RootPairing.Base.iwahoriWeylLength_longestElement_mul_eq_finiteFactor_add`:
+* `iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_eq_finiteFactor_add`
+  and `RootPairing.Base.iwahoriWeylLength_longestElement_mul_eq_finiteFactor_add`:
   **`ℓ(f) = ℓ(η_σ(f)) + ℓ(t_λ)`** for `f = x t_λ` and for `f = w₀ t_λ y`, where `λ` is dominant and
   no inversion of `y⁻¹` is orthogonal to `λ`.
 
@@ -233,8 +233,8 @@ theorem iwahoriWeylLength_finiteFactor_mul_of_normalFormLeft_eq_longestElement
 variable {b}
 
 /-- **The length of `x t_λ`** for dominant `λ` is `ℓ(η_σ(x t_λ)) + ℓ(t_λ)`. -/
-theorem iwahoriWeylLength_eq_finiteFactor_add_of_mem_dominantChamber {lam : N}
-    (hlam : lam ∈ dominantChamber P.flip b.flip) (x : P.weylGroup) :
+theorem iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_eq_finiteFactor_add
+    {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip) (x : P.weylGroup) :
     b.iwahoriWeylLength (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam)) =
       (inversions P b (b.finiteFactor σ
         (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam)))).ncard +

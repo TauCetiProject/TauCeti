@@ -35,6 +35,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
   values of the finitely supported function `single x p + single y (1 - p)`;
 * `Bool.bernoulliMeasure_half_singleton`: the fair Boolean Bernoulli law gives each outcome the mass
   `1 / 2`;
+* `bernoulliMeasure_half_singleton_mul_singleton`: for `x ≠ y`, the masses of `x` and `y` under the
+  fair law on them have product `1 / 4`;
 * `covariance_bernoulliMeasure`: on a space with measurable singletons, the covariance of any real
   functions `f` and `g` under `Ber(x, y, p)` is `p (1 - p) (f x - f y) (g x - g y)`;
 * `variance_bernoulliMeasure`: on a space with measurable singletons, the variance of any real
@@ -167,6 +169,16 @@ theorem measureReal_bernoulliMeasure_singleton {α : Type*} [MeasurableSpace α]
 theorem _root_.Bool.bernoulliMeasure_half_singleton (b : Bool) :
     bernoulliMeasure true false unitInterval.half {b} = 2⁻¹ := by
   cases b <;> simp
+
+/-- For `x ≠ y`, the masses of `x` and `y` under the fair law `Ber(x, y, 1/2)` have product
+`1 / 4`. -/
+theorem bernoulliMeasure_half_singleton_mul_singleton {α : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] {x y : α} (h : x ≠ y) :
+    bernoulliMeasure x y unitInterval.half {x} * bernoulliMeasure x y unitInterval.half {y} =
+      4⁻¹ := by
+  rw [bernoulliMeasure_apply_singleton_left _ h, bernoulliMeasure_apply_singleton_right _ h,
+    unitInterval.symm_half, ← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
+  norm_num
 
 /-- The probability-generating function of a Bernoulli distribution. -/
 @[simp]

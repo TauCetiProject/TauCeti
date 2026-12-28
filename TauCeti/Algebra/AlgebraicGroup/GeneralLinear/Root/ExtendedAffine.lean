@@ -14,9 +14,11 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.AlcoveShift
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.FiniteFactor
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NewtonPoint
+public import TauCeti.RingTheory.Valuation.Discrete.Order
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.FundamentalGroup
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Classes
 
@@ -49,11 +51,12 @@ The coordinates also give:
   (`TauCeti.GeneralLinear.twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight`);
 * the lengths of `x t_λ` and `w₀ t_λ y` in terms of the finite factor, if `λ` is decreasing and, for
   the second one, no inversion of `y⁻¹` is orthogonal to `λ`
-  (`TauCeti.GeneralLinear.iwahoriWeylLength_inr_mul_inl`,
-  `TauCeti.GeneralLinear.iwahoriWeylLength_revPerm_mul_inl_mul_inr`);
-* the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`), and a
-  sufficient condition on the entries of an integral matrix for conjugation by a lift to map it into
-  the Iwahori subgroup
+  (`iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_eq_finiteFactor_add`,
+  `iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_revPerm_mul_eq_finiteFactor_add`);
+* the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`), the orders
+  of the determinants of its diagonal blocks
+  (`TauCeti.GeneralLinear.ord_det_toBlock_iwahoriWeylLift`), and a sufficient condition on the
+  entries of an integral matrix for conjugation by a lift to map it into the Iwahori subgroup
   (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori`).
 
 See I. G. Macdonald, *Affine Hecke Algebras and Orthogonal Polynomials* (2003), Chapters 1–2,
@@ -63,6 +66,7 @@ for the affine root hyperplanes and the extended affine Weyl group.
 public section
 
 open Function Equiv
+open scoped WithZero
 
 namespace TauCeti.GeneralLinear
 
@@ -383,10 +387,11 @@ section FiniteFactor
 variable {n : ℕ} [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
   {a : Fin (n + 1) → Multiplicative ℤ}
 
+open RootPairing.Base in
 /-- **The length of `x t_λ`** for a decreasing vector `λ` and a permutation `x` is
 `ℓ(η_σ(x t_λ)) + ℓ(t_λ)`, for the finite factor `η_σ` (`RootPairing.Base.finiteFactor`) of every
 automorphism `σ` of the based root datum. -/
-theorem iwahoriWeylLength_inr_mul_inl
+theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_eq_finiteFactor_add
     (σ : (diagonalRootBase.{u} n).basedAut) (ha : Antitone a) (x : Perm (Fin (n + 1))) :
     (diagonalRootBase n).iwahoriWeylLength
         (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (.inr x * .inl a)) =
@@ -396,14 +401,15 @@ theorem iwahoriWeylLength_inr_mul_inl
           (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (.inl a)) := by
   rw [map_mul, diagonalExtendedAffineWeylGroupMulEquiv_inl,
     diagonalExtendedAffineWeylGroupMulEquiv_inr]
-  exact RootPairing.Base.iwahoriWeylLength_eq_finiteFactor_add_of_mem_dominantChamber
-    σ (toAdd_comp_down_mem_dominantChamber ha) _
+  exact
+    iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_eq_finiteFactor_add
+      σ (toAdd_comp_down_mem_dominantChamber ha) _
 
 /-- **The length of `w₀ t_λ y`** is `ℓ(η_σ(w₀ t_λ y)) + ℓ(t_λ)`, where `w₀` is the longest
 permutation, `λ` is a decreasing vector and `y` is a permutation such that no inversion of `y⁻¹` is
 orthogonal to `λ`. Here `η_σ` is the finite factor (`RootPairing.Base.finiteFactor`) for any
 automorphism `σ` of the based root datum. -/
-theorem iwahoriWeylLength_revPerm_mul_inl_mul_inr
+theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_revPerm_mul_eq_finiteFactor_add
     (σ : (diagonalRootBase.{u} n).basedAut) (ha : Antitone a) {y : Perm (Fin (n + 1))}
     (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → a i ≠ a j) :
     (diagonalRootBase n).iwahoriWeylLength
@@ -490,6 +496,36 @@ theorem coe_iwahoriWeylLift_mul_mul_inv_apply (u : kˣ)
       (u ^ ((g.left j).toAdd - (g.left i).toAdd) : kˣ) * x (g.right⁻¹ i) (g.right⁻¹ j) := by
   rw [iwahoriWeylLift_apply, coe_diagGL_mul_permutationGL_mul_mul_inv_apply, mul_right_comm,
     ← Units.val_mul, ← zpow_neg, neg_neg, ← zpow_add, neg_add_eq_sub]
+
+/-- **The orders of the diagonal blocks of the lift.** Let the set of indices with `P` be stable
+under `σ`. Then the determinant of the block of the lift of `(a, σ)` at these indices has the order
+`∑ i, -a i`, over the indices `i` with `P i`, times the order of `u`. -/
+theorem ord_det_toBlock_iwahoriWeylLift (v : Valuation k ℤᵐ⁰) (u : kˣ)
+    {g : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι} {P : ι → Prop} [DecidablePred P]
+    (hP : ∀ i, P (g.right i) ↔ P i) :
+    v.ord ((iwahoriWeylLift u g).val.toBlock P P).det =
+      (∑ i with P i, -(g.left i).toAdd) * v.ord (u : k) := by
+  -- the block is again a diagonal matrix times a permutation matrix
+  have hblock : (iwahoriWeylLift u g).val.toBlock P P =
+      (Matrix.GeneralLinearGroup.diagonal (fun i : {i // P i} ↦ u ^ (-(g.left i).toAdd)) *
+        permutationGL (g.right.subtypePerm hP)).val := by
+    ext i j
+    rw [Matrix.toBlock_apply, iwahoriWeylLift_apply, coe_mul_permutationGL_apply,
+      coe_mul_permutationGL_apply]
+    simp [Subtype.ext_iff]
+  have hsign (τ : Perm {i // P i}) :
+      v.ord (Matrix.GeneralLinearGroup.det (permutationGL (k := k) τ) : k) = 0 := by
+    rw [det_permutationGL]
+    obtain h | h := Int.units_eq_one_or (Perm.sign τ) <;> simp [h]
+  have hdiag : v.ord (Matrix.GeneralLinearGroup.det (Matrix.GeneralLinearGroup.diagonal
+      (fun i : {i // P i} ↦ u ^ (-(g.left i).toAdd))) : k) =
+      (∑ i with P i, -(g.left i).toAdd) * v.ord (u : k) := by
+    rw [Matrix.GeneralLinearGroup.val_det_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply,
+      Matrix.det_diagonal, v.ord_prod _ fun i _ ↦ ((Units.isUnit _).map v).ne_zero, Finset.sum_mul,
+      ← Finset.sum_subtype_eq_sum_filter, Finset.subtype_univ]
+    simp [Valuation.ord_def, map_units_zpow]
+  rw [hblock, ← Matrix.GeneralLinearGroup.val_det_apply, map_mul, Units.val_mul, v.ord_units_mul,
+    hdiag, hsign, add_zero]
 
 /-- A ring homomorphism sends the lift for `u` to the lift for the image of `u`. -/
 @[simp]

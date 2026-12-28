@@ -195,7 +195,8 @@ include hσ hf hφ hπ hφπ hu ha
 every permutation `x`. -/
 theorem isCordial_inr_mul_inl (x : Perm (Fin (n + 1))) : IsCordial σ I u (.inr x * .inl a) :=
   (isGenericClass_inr_mul_inl hσ hf hφ hπ hφπ hu ha x).isCordial ha
-    (iwahoriWeylLength_inr_mul_inl 1 ha x)
+    (iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_eq_finiteFactor_add
+      1 ha x)
 
 /-- **The element `w₀ t_λ y` is cordial** for the Iwahori subgroup, where `w₀` is the longest
 permutation, `λ` is a decreasing vector and `y` is a permutation such that no inversion of `y⁻¹` is
@@ -204,7 +205,8 @@ theorem isCordial_revPerm_mul_inl_mul_inr {y : Perm (Fin (n + 1))}
     (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → a i ≠ a j) :
     IsCordial σ I u (.inr Fin.revPerm * .inl a * .inr y) :=
   (isGenericClass_revPerm_mul_inl_mul_inr hσ hf hφ hπ hφπ hu ha hy).isCordial ha
-    (iwahoriWeylLength_revPerm_mul_inl_mul_inr 1 ha hy)
+    (iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_revPerm_mul_eq_finiteFactor_add
+      1 ha hy)
 
 end DiscreteValuationRing
 
@@ -226,7 +228,8 @@ and every permutation `x`. -/
 theorem isCordial_wittVector_inr_mul_inl (x : Perm (Fin (n + 1))) :
     IsCordial φ(p, k) I u (.inr x * .inl a) :=
   (isGenericClass_wittVector_inr_mul_inl hu ha x).isCordial ha
-    (iwahoriWeylLength_inr_mul_inl 1 ha x)
+    (iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_eq_finiteFactor_add
+      1 ha x)
 
 /-- **The element `w₀ t_λ y` is cordial over the Witt vectors** of an algebraically closed field of
 characteristic `p`, for the Frobenius of `K(p, k)` and the uniformizer `p`. Here `w₀` is the longest
@@ -236,7 +239,8 @@ theorem isCordial_wittVector_revPerm_mul_inl_mul_inr {y : Perm (Fin (n + 1))}
     (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → a i ≠ a j) :
     IsCordial φ(p, k) I u (.inr Fin.revPerm * .inl a * .inr y) :=
   (isGenericClass_wittVector_revPerm_mul_inl_mul_inr hu ha hy).isCordial ha
-    (iwahoriWeylLength_revPerm_mul_inl_mul_inr 1 ha hy)
+    (iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_revPerm_mul_eq_finiteFactor_add
+      1 ha hy)
 
 end WittVector
 
@@ -260,7 +264,9 @@ include hπ hu ha
 of the nonarchimedean local field `E`, every decreasing vector `λ` and every permutation `x`. -/
 theorem isCordial_breve_inr_mul_inl (x : Perm (Fin (n + 1))) :
     IsCordial (frobenius E : Breve E →+* Breve E) I u (.inr x * .inl a) :=
-  (isGenericClass_breve_inr_mul_inl hπ hu ha x).isCordial ha (iwahoriWeylLength_inr_mul_inl 1 ha x)
+  (isGenericClass_breve_inr_mul_inl hπ hu ha x).isCordial ha
+    (iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_eq_finiteFactor_add
+      1 ha x)
 
 /-- **The element `w₀ t_λ y` is cordial over `Breve E`**, for the arithmetic Frobenius and a
 uniformizer of the nonarchimedean local field `E`. Here `w₀` is the longest permutation, `λ` is a
@@ -269,7 +275,8 @@ theorem isCordial_breve_revPerm_mul_inl_mul_inr {y : Perm (Fin (n + 1))}
     (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → a i ≠ a j) :
     IsCordial (frobenius E : Breve E →+* Breve E) I u (.inr Fin.revPerm * .inl a * .inr y) :=
   (isGenericClass_breve_revPerm_mul_inl_mul_inr hπ hu ha hy).isCordial ha
-    (iwahoriWeylLength_revPerm_mul_inl_mul_inr 1 ha hy)
+    (iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_revPerm_mul_eq_finiteFactor_add
+      1 ha hy)
 
 end LocalField
 
