@@ -122,7 +122,7 @@ theorem isQuotientCoveringMap_map_of_le_orbitRel [(H.subgroupOf K).Normal] (hHK 
       (K ⧸ H.subgroupOf K) := by
   let := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK
   refine (isQuotientCoveringMap_iff_isCoveringMap_and _ _).mpr
-    ⟨?_, Setoid.map_of_le_surjective _, ⟨fun γ ↦ ?_⟩,
+    ⟨?_, Setoid.map_of_le_surjective _, ?_,
       MulAction.isCancelSMul_orbitRelQuotientSubgroupOf hHK hstab,
       MulAction.map_of_le_eq_map_of_le_iff_mem_orbit hHK⟩
   · rw [← MulAction.map_of_le_comp_orbitRelQuotientSubgroupOfEquiv_symm hHK,
@@ -130,10 +130,12 @@ theorem isQuotientCoveringMap_map_of_le_orbitRel [(H.subgroupOf K).Normal] (hHK 
     exact (isQuotientCoveringMap_map_of_le_orbitRel_subgroup_le X hH hstab).isCoveringMap
       |>.comp_homeomorph _
   · let e := MulAction.orbitRelQuotientSubgroupOfHomeomorph (X := X) hHK
-    exact e.isQuotientMap.continuous_iff.mpr <|
-      (e.continuous.comp (continuous_const_smul γ)).congr fun q ↦ by
-        simpa only [e, Function.comp_apply, MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph]
-          using MulAction.orbitRelQuotientSubgroupOfEquiv_smul hHK γ q
+    refine e.symm.isInducing.continuousConstSMul id ?_
+    intro γ q
+    rw [e.symm_apply_eq]
+    simpa only [e, id_eq, MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph,
+      MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph_symm, Equiv.apply_symm_apply]
+      using (MulAction.orbitRelQuotientSubgroupOfEquiv_smul hHK γ (e.symm q)).symm
 
 /-- **The projection to the orbit space of a larger subgroup is a finite cover.** Let `H ≤ K` be
 subgroups of `G`, with `H` open and of finite index in `K`. If `K` acts properly on `X` and `H`

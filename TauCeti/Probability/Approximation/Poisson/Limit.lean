@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.Distributions.Poisson.Basic
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.EdgeProb
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.InfinitelyDivisible.IidArray
 
@@ -54,8 +55,5 @@ theorem TauCeti.tendstoInDistribution_sum_bernoulliMeasure_div {r : ℝ≥0} :
     TendstoInDistribution (fun n (x : Fin n → ℝ) ↦ ∑ i, x i) atTop id
       (fun n ↦ Measure.pi fun _ ↦ Ber((1 : ℝ), 0, Set.projIcc (0 : ℝ) 1 zero_le_one (r / n)))
       Po(ℝ, r) := by
-  refine Tendsto.tendstoInDistribution_sum_bernoulliMeasure (tendsto_const_nhds.congr' ?_)
-  filter_upwards [eventually_ge_atTop ⌈r⌉₊, eventually_ne_atTop 0] with n hn hn0
-  have hr : (r / n : ℝ) ≤ 1 := div_le_one_of_le₀ (mod_cast Nat.ceil_le.1 hn) n.cast_nonneg
-  rw [Set.projIcc_of_mem zero_le_one ⟨by positivity, hr⟩]
-  field_simp
+  have h := RandomGraph.tendsto_natCast_mul_edgeProb r.coe_nonneg
+  simpa only [RandomGraph.edgeProb_def] using h.tendstoInDistribution_sum_bernoulliMeasure

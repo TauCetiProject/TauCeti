@@ -167,10 +167,11 @@ theorem MulAction.map_of_le_eq_map_of_le_iff_mem_orbit (hHK : H ≤ K) [(H.subgr
   rw [← MulAction.map_of_le_comp_orbitRelQuotientSubgroupOfEquiv_symm hHK,
     Function.comp_apply, Function.comp_apply,
     MulAction.map_of_le_eq_map_of_le_iff_mem_orbit_normal]
-  refine exists_congr fun γ ↦ ?_
-  dsimp only
-  rw [← e.apply_eq_iff_eq, MulAction.orbitRelQuotientSubgroupOfEquiv_smul,
-    e.apply_symm_apply, e.apply_symm_apply]
+  let f : MulAction.orbitRel.Quotient (H.subgroupOf K) X →[K ⧸ H.subgroupOf K]
+      MulAction.orbitRel.Quotient H X :=
+    ⟨e, fun γ q ↦ MulAction.orbitRelQuotientSubgroupOfEquiv_smul hHK γ q⟩
+  exact MulAction.orbitRel_apply_iff_of_injective
+    (f := f.inverse e.symm e.left_inv e.right_inv) e.symm.injective
 
 /-- **The action of `K ⧸ H` on the space of `H`-orbits is free if `H` contains the stabilizers in
 `K` of all points of `X`**, for subgroups `H ≤ K` of `G` with `H` normal in `K`. If `K` acts freely

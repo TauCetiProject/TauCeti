@@ -40,6 +40,8 @@ pseudofunctor on all of `TauCeti.RelativeParameters Γ H`, by
 
 * `TauCeti.prescribedCharacterFamily`: the pseudofunctor `(R, p) ↦ C_R(p)`, with its inclusion
   `TauCeti.prescribedCharacterFamilyι` into all modules;
+* `TauCeti.preadditiveFiberPrescribedCharacterFamily`,
+  `TauCeti.linearFiberPrescribedCharacterFamily`: the linear structures of its categories;
 * `TauCeti.prescribedBaseChangeCharacterFamilyIso`: its base change functors are
   `CommAlgCat.relativeDiscreteCentralCharacterBaseChange`, by `s ⊗ m ↦ s ⊗ m`;
 * `TauCeti.prescribedActionCharacterFamilyIso`: the elements of `H R` act by the twists of
@@ -137,6 +139,22 @@ actions of the monoids `H R` on `F R ⊗[k] Λ`. An arrow acts by base change al
     LocallyDiscrete (PrescribedParameters Γ H) ⥤ᵖ Cat.{u, max (u + 1) v} :=
   haveI := isClosedUnderMapObj_prescribedCharacterObjectProperty χ a hR ha hc hz hχ
   (prescribedCharacterObjectProperty χ a hR ha).fullsubcategory
+
+/-- The categories prescribed by the family are preadditive, as full subcategories of modules. -/
+instance preadditiveFiberPrescribedCharacterFamily (R : A) (p : Γ.obj R) :
+    Preadditive (EquivariantGroupoidLift.fiber
+      (prescribedAction (prescribedCharacterFamily χ a hR ha hc hz hχ) R) p) :=
+  inferInstanceAs
+    (Preadditive (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory)
+
+/-- The categories prescribed by the family over `R` are linear over every commutative ring `S` for
+which `F R ⊗[k] Λ` is an `S`-algebra, in particular over `F R` and over `k`. -/
+instance linearFiberPrescribedCharacterFamily (R : A) (p : Γ.obj R) (S : Type*) [CommRing S]
+    [Algebra S (F.obj R ⊗[k] Λ)] :
+    CategoryTheory.Linear S (EquivariantGroupoidLift.fiber
+      (prescribedAction (prescribedCharacterFamily χ a hR ha hc hz hχ) R) p) :=
+  inferInstanceAs
+    (CategoryTheory.Linear S (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory)
 
 /-- The inclusion of the character fibers into all modules, as a strong transformation of
 pseudofunctors with identity naturality isomorphisms. -/
@@ -249,6 +267,35 @@ lemma prescribedCharacterFamily_mapComp'_inv_toNatTrans_app_hom (φ : X ⟶ Y) (
         (congrArg (fun f ↦ f.as.hom) h)).inv.app M.obj := by
   subst h
   rw [Pseudofunctor.mapComp'_eq_mapComp, prescribedCharacterFamily_mapComp_inv_toNatTrans_app_hom]
+
+/-- At an arrow which equals an identity, the unit isomorphism of the family sends `r ⊗ m` to
+`r • m`.
+
+Not a simp lemma: `simp` first rewrites the left-hand side, by
+`TauCeti.prescribedCharacterFamily_mapId'_hom_toNatTrans_app_hom`. -/
+lemma prescribedCharacterFamily_mapId'_hom_toNatTrans_app_hom_hom_tmul (φ : X ⟶ X) (h : φ = 𝟙 X)
+    (r : F.obj X.as.obj.base) (m : M.obj) :
+    (((prescribedCharacterFamily χ a hR ha hc hz hχ).mapId' φ h).hom.toNatTrans.app M).hom.hom
+        (twistedBaseChangeTmul a φ.as.hom r m) = r • m :=
+  -- The objects are values of functors only up to unfolding, so the formulas are applied as terms.
+  (congrArg (fun f : (_ : ModuleCat.{u} (F.obj X.as.obj.base ⊗[k] Λ)) ⟶ _ ↦ f.hom _)
+    (prescribedCharacterFamily_mapId'_hom_toNatTrans_app_hom χ a hR ha hc hz hχ M φ h)).trans
+      (twistedBaseChangeId_hom_app_hom_tmul a φ.as.hom _ M.obj r m)
+
+/-- At a factorization `φ ≫ ψ = ω`, the composition isomorphism of the family sends `t ⊗ m` to
+`t ⊗ (1 ⊗ m)`.
+
+Not a simp lemma: `simp` first rewrites the left-hand side, by
+`TauCeti.prescribedCharacterFamily_mapComp'_hom_toNatTrans_app_hom`. -/
+lemma prescribedCharacterFamily_mapComp'_hom_toNatTrans_app_hom_hom_tmul (φ : X ⟶ Y) (ψ : Y ⟶ Z)
+    (ω : X ⟶ Z) (h : φ ≫ ψ = ω) (t : F.obj Z.as.obj.base) (m : M.obj) :
+    (((prescribedCharacterFamily χ a hR ha hc hz hχ).mapComp' φ ψ ω h).hom.toNatTrans.app M).hom.hom
+        (twistedBaseChangeTmul a ω.as.hom t m) =
+      twistedBaseChangeTmul a ψ.as.hom t (twistedBaseChangeTmul a φ.as.hom 1 m) :=
+  -- As above.
+  (congrArg (fun f : (_ : ModuleCat.{u} (F.obj Z.as.obj.base ⊗[k] Λ)) ⟶ _ ↦ f.hom _)
+    (prescribedCharacterFamily_mapComp'_hom_toNatTrans_app_hom χ a hR ha hc hz hχ M φ ψ ω h)).trans
+      (twistedBaseChangeComp_hom_app_hom_tmul a hR ha φ.as.hom ψ.as.hom ω.as.hom _ M.obj t m)
 
 /-- The naturality isomorphisms of the inclusion of the character fibers are identities. -/
 @[simp]

@@ -77,10 +77,8 @@ theorem IsRelativelyAmple.of_isPullback_of_surjective_of_flat
     have : IsAffine U := hU
     have : Surjective (p ∣_ U) := MorphismProperty.of_isPullback
       (isPullback_morphismRestrict p U).flip inferInstance
-    have hle : f' ⁻¹ᵁ (p ⁻¹ᵁ U) ≤ g ⁻¹ᵁ (f ⁻¹ᵁ U) := by
-      rw [← Scheme.Hom.comp_preimage, ← Scheme.Hom.comp_preimage, H.w]
-    have H' := Scheme.Hom.isPullback_resLE H le_rfl le_rfl (inf_eq_right.mpr hle).symm
-    simp only [Scheme.Hom.resLE_eq_morphismRestrict] at H'
+    have H' := H.restrictTarget (le_refl (p ⁻¹ᵁ U))
+    rw [Scheme.Hom.resLE_eq_morphismRestrict] at H'
     have h' := h.morphismRestrict (p ⁻¹ᵁ U)
     apply IsRelativelyAmple.isAmple_of_isPullback_of_surjective_of_flat (H := H')
     simpa only [pullback_comp, Scheme.Hom.resLE_comp_ι] using h'

@@ -204,6 +204,12 @@ theorem classSupp_supportedOn {Y : Set (Spc C)} (hY : IsOpen[inverseTopology (Sp
   obtain rfl := compl_inj_iff.1 hX
   exact supp_subset_classSupp (subset_sUnion_of_mem hZ)
 
+/-- The complement of a quasi-compact open is the support of a class of objects. -/
+theorem exists_classSupp_eq_compl_of_isOpen_of_isCompact (U : Set (Spc C))
+    (hU : IsOpen U) (hc : IsCompact U) : ∃ J : ObjectProperty C, classSupp J = Uᶜ :=
+  ⟨_, classSupp_supportedOn (isOpen_inverseTopology_of_isClosed hU.isClosed_compl
+    (by simpa only [compl_compl] using hc))⟩
+
 /-- For a Thomason subset `Y`, all objects supported on `Y` are supported on `Z` exactly when `Y` is
 contained in `Z`. -/
 theorem supportedOn_le_supportedOn_iff {Y Z : Set (Spc C)}

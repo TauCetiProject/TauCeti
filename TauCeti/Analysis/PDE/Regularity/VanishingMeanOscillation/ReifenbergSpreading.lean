@@ -66,8 +66,9 @@ into the global `Lᵖ` bound for `∇u`, `p > 2`, on Reifenberg-flat domains.
   nearest frontier point `x₀` of `Ω` (`exists_mem_frontier_infDist_compl_eq_dist`) has
   `dist x x₀ < 4 r`, and Reifenberg flatness at `x₀` and the scale `R = 80 r` traps `Ω` between two
   hyperplanes. For `δ ≤ 1/2` a Reifenberg-flat domain has exterior density at least `8⁻ᵈ`
-  (`Set.IsReifenbergFlat.mul_measureReal_ball_le_measureReal_ball_diff_of_notMem`), so the boundary
-  case applies with `ε 80⁻ᵈ` in place of `ε`, and `|B(x₀, 80 r)| = 80ᵈ |B(x, r)|`.
+  (in the namespace `Set.IsReifenbergFlat`,
+  `mul_measureReal_ball_le_measureReal_ball_diff_of_mem_closure_compl_of_le_half`), so the
+  boundary case applies with `ε 80⁻ᵈ` in place of `ε`, and `|B(x₀, 80 r)| = 80ᵈ |B(x, r)|`.
 
 ## References
 
@@ -173,19 +174,6 @@ private theorem ofReal_pow_mul_mul_volume_ball {x x' : EuclideanSpace ℝ (Fin (
   rw [Measure.addHaar_ball_mul_of_pos _ _ hc, Measure.addHaar_ball_center _ x,
     finrank_euclideanSpace_fin, ENNReal.ofReal_mul (by positivity)]
   ring
-
-/-- For `0 ≤ δ ≤ 1/2`, a `(δ, R)`-Reifenberg-flat subset of `ℝ^{n+1}` has exterior density at least
-`8^{-(n+1)}` at every point outside it and every scale up to `2 R`. -/
-private theorem one_div_eight_pow_mul_measureReal_ball_le_of_isReifenbergFlat
-    {Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))} {δ R : ℝ} (h : Ω.IsReifenbergFlat δ R) (hδ0 : 0 ≤ δ)
-    (hδ : δ ≤ 1 / 2) {z : EuclideanSpace ℝ (Fin (n + 1))} (hz : z ∉ Ω) {ρ : ℝ} (hρ : 0 < ρ)
-    (hρR : ρ ≤ 2 * R) :
-    (1 / 8) ^ (n + 1) * volume.real (ball z ρ) ≤ volume.real (ball z ρ \ Ω) := by
-  have h' := h.mul_measureReal_ball_le_measureReal_ball_diff_of_notMem volume hδ0 (by linarith) hz
-    hρ hρR
-  rw [finrank_euclideanSpace_fin] at h'
-  exact le_trans (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by norm_num) (by linarith) _)
-    measureReal_nonneg) h'
 
 /-- **Spreading of the level sets of the gradient's maximal function near a flat boundary piece.**
 For `0 < λ`, `Λ` and an exterior density `κ > 0` there is `N > 1`, depending only on `n`, `λ`, `Λ`
@@ -369,8 +357,10 @@ theorem exists_volume_lt_maximalFunction_inter_ball_lt_of_isReifenbergFlat {lam 
       isReifenbergFlat_iff.1 (hflat.mono hδ₂' le_rfl) x₀ hx₀ (80 * r) (by positivity) hr80
     obtain ⟨A, hA, hoscA⟩ := hosc x₀ (80 * r / 2) (by positivity) (by linarith)
     have hlt := hbd ha ham hA hfin hG hu
-      (fun w hw ρ hρ hρR => one_div_eight_pow_mul_measureReal_ball_le_of_isReifenbergFlat hflat
-        (lt_min (lt_min hδ₁ hδ₂) (by norm_num)).le (min_le_right _ _) hw hρ hρR)
+      (fun w hw ρ _ hρR => by
+        simpa only [finrank_euclideanSpace_fin] using
+          hflat.mul_measureReal_ball_le_measureReal_ball_diff_of_mem_closure_compl_of_le_half volume
+            (min_le_right _ _) (subset_closure hw) hρR)
       (by linarith) hν hin hout (hoscA.trans (by gcongr)) (by linarith) hy hMu
       (hMG.trans (by gcongr))
     rw [← ofReal_pow_mul_mul_volume_ball (by norm_num : (0 : ℝ) < 80), mul_div_cancel₀ _ h80.ne']
