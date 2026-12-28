@@ -54,8 +54,8 @@ theorem IsDuality.smul (h : P.IsDuality bar) (g : N.gaugeGroup R) : (g • P).Is
     have := Fin.subsingleton_iff_le_one.2 h₁.le
     have := Fin.subsingleton_iff_le_one.2 h₂.le
     -- The entries of the invertible `1 × 1` matrices of the gauge are units.
-    have hg := Matrix.val_mul_inv_apply_of_subsingleton (g.val (bar a) a N.unit) i
-    have hg' := Matrix.val_mul_inv_apply_of_subsingleton (g.val a (bar a) N.unit)⁻¹ k
+    have hg := (g.val (bar a) a N.unit).val_mul_inv_apply_of_subsingleton i
+    have hg' := (g.val a (bar a) N.unit)⁻¹.val_mul_inv_apply_of_subsingleton k
     rw [FusionRules.gaugeGroup.smul_fSymbols_toPreFSymbols,
       FusionRules.gaugeGroup.smul_F_unit_unit g _ h₁.le h₂.le]
     exact ((IsUnit.of_mul_eq_one _ hg).mul (h.isUnit a i k)).mul (.of_mul_eq_one _ hg')

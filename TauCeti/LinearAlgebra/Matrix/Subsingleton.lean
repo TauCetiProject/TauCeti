@@ -15,12 +15,12 @@ entry, and the entry of the inverse matrix is the inverse of that unit.
 
 ## Main results
 
-* `Matrix.val_mul_inv_apply_of_subsingleton`: the product of the two entries is `1`.
+* `Units.val_mul_inv_apply_of_subsingleton`: the product of the two entries is `1`.
 -/
 
 public section
 
-namespace Matrix
+namespace Units
 
 variable {n R : Type*} [Fintype n] [DecidableEq n] [Subsingleton n] [Semiring R]
 
@@ -29,6 +29,6 @@ its inverse is `1`. -/
 theorem val_mul_inv_apply_of_subsingleton (U : (Matrix n n R)ˣ) (i : n) :
     U.val i i * U.inv i i = 1 := by
   have h := congrFun (congrFun U.val_inv i) i
-  rwa [Matrix.mul_apply, Fintype.sum_subsingleton _ i, one_apply_eq] at h
+  rwa [Matrix.mul_apply, Fintype.sum_subsingleton _ i, Matrix.one_apply_eq] at h
 
-end Matrix
+end Units

@@ -68,7 +68,7 @@ theorem smul_F_unit_unit_self (g : N.gaugeGroup R) (P : PreFSymbols R N) {a : ι
   have := Fin.subsingleton_iff_le_one.2 ha
   obtain rfl : i = k := Subsingleton.elim i k
   -- The two scalars of the gauge are the same entry of a `1 × 1` matrix and of its inverse.
-  rw [smul_F_unit_unit g P ha ha, mul_right_comm, Matrix.val_mul_inv_apply_of_subsingleton, one_mul]
+  rw [smul_F_unit_unit g P ha ha, mul_right_comm, Units.val_mul_inv_apply_of_subsingleton, one_mul]
 
 end FusionRules.gaugeGroup
 
