@@ -19,14 +19,14 @@ to the coefficient above the place below it. Restriction commutes with the Galoi
 and the weight is constant on orbits, including at the infinite places.
 -/
 
-@[expose] public section
+public section
 
 open NumberField IsDedekindDomain
 open scoped Pointwise
 
 namespace TauCeti.GlobalNumberFields.Place
 
-variable {F K L : Type*} [Field F] [Field K] [Field L] [NumberField L]
+variable {F K L : Type*} [Field F] [Field K] [Field L]
   [Algebra K L]
 
 variable (K) in
@@ -35,16 +35,30 @@ noncomputable def under : Place L → Place K :=
   Sum.map (fun p ↦ p.under (𝓞 K)) (fun w ↦ w.comap (algebraMap K L))
 
 variable (K) in
+/-- Restriction of a finite place is the prime below it. -/
+@[simp] theorem under_inl (p : HeightOneSpectrum (𝓞 L)) :
+    under K (.inl p) = .inl (p.under (𝓞 K)) := (rfl)
+
+variable (K) in
+/-- Restriction of an infinite place is composition with the field map. -/
+@[simp] theorem under_inr (w : InfinitePlace L) :
+    under K (.inr w) = .inr (w.comap (algebraMap K L)) := (rfl)
+
+variable [NumberField L]
+
+variable (K) in
 /-- The local degree over the place below, at finite and infinite places alike. -/
 noncomputable def localDegree : Place L → ℕ
   | .inl p => (FinitePlace.mk p).localDegree K
   | .inr w => (w.comap (algebraMap K L)).inertiaDeg w
 
 variable (K) in
+/-- At a finite place the weight is the finite local degree. -/
 @[simp] theorem localDegree_inl (p : HeightOneSpectrum (𝓞 L)) :
     localDegree K (.inl p) = (FinitePlace.mk p).localDegree K := (rfl)
 
 variable (K) in
+/-- At an infinite place the weight is the inertia degree over its restriction. -/
 @[simp] theorem localDegree_inr (w : InfinitePlace L) :
     localDegree K (.inr w) = (w.comap (algebraMap K L)).inertiaDeg w := (rfl)
 
@@ -52,19 +66,20 @@ variable [Algebra F K] [Algebra F L] [IsScalarTower F K L] [Normal F K]
 
 omit [NumberField L] in
 /-- Restriction of places commutes with restriction of automorphisms. -/
-@[simp] theorem restrictNormal_smul_under (σ : L ≃ₐ[F] L) (v : Place L) :
+@[simp] theorem _root_.AlgEquiv.restrictNormal_smul_placeUnder (σ : L ≃ₐ[F] L) (v : Place L) :
     σ.restrictNormal K • under K v = under K (σ • v) := by
   cases v with
-  | inl p => simp only [under, Sum.map_inl, Sum.smul_inl, AlgEquiv.restrictNormal_smul_under]
-  | inr w => simp only [under, Sum.map_inr, Sum.smul_inr, AlgEquiv.restrictNormal_smul_comap]
+  | inl p => simp only [under_inl, Sum.smul_inl, AlgEquiv.restrictNormal_smul_under]
+  | inr w => simp only [under_inr, Sum.smul_inr, AlgEquiv.restrictNormal_smul_comap]
 
-variable [NumberField K] in
 variable (K) in
 /-- Conjugate places have the same local degree over a normal intermediate field. -/
 @[simp] theorem localDegree_smul (σ : L ≃ₐ[F] L) (v : Place L) :
     localDegree K (σ • v) = localDegree K v := by
   cases v with
   | inl p =>
+    have : CharZero K := (algebraMap K L).charZero
+    have : NumberField K := NumberField.of_tower ℚ L K
     simp only [Sum.smul_inl, localDegree_inl, FinitePlace.localDegree_def,
       FinitePlace.maximalIdeal_mk,
       HeightOneSpectrum.asIdeal_smul, AlgEquiv.ramificationIdx_smul, AlgEquiv.inertiaDeg_smul]
