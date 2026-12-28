@@ -46,8 +46,8 @@ hypothesis with `c = 1/12`, by the distributional Johnson–Lindenstrauss lemma.
   property from the concentration inequality, with explicit constants.
 * `TauCeti.measureReal_lt_restrictedIsometryConstant_le_of_gaussian`: the restricted isometry
   property of `m^{-1/2} A` for a matrix `A` with independent standard Gaussian entries.
-* `TauCeti.exists_restrictedIsometryConstant_le`: matrices with `δₛ ≤ δ` exist as soon as
-  `m > 8 δ⁻² (s (9 + 2 log (N / s)) + 2 log 2)`.
+* `TauCeti.exists_restrictedIsometryConstant_le`: for `s ≤ N` and `δ > 0`, some real `m × N` matrix
+  has `δₛ ≤ δ` as soon as `m > 8 δ⁻² (s (9 + 2 log (N / s)) + 2 log 2)`.
 
 `TauCeti.rip_of_subgaussian` is the corresponding statement for matrices with independent
 sub-Gaussian entries, with constants that are not explicit.
