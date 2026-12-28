@@ -403,19 +403,21 @@ theorem _root_.MeasureTheory.Measure.measureReal_pi_forall_ne_gt {ι : Type*} [F
   have : NullSingletonClass Q := ‹NullSingletonClass P›
   Q.measureReal_pi_forall_ne_lt k
 
-/-- **The strict minimum of observations restricted to a set.** Let `μ` be a σ-finite measure with
-null singletons and `S` a measurable set of finite measure. Under the product of copies of `μ`
-indexed by a finite type `ι`, the event that all observations lie in `S` and observation `k` is
+/-- **The strict minimum of observations restricted to a set.** Let `S` be a measurable set of
+finite measure on which `μ` has null singletons. Under the product of copies of `μ` indexed by a
+finite type `ι`, the event that all observations lie in `S` and observation `k` is
 smaller than every other one has measure `μ S ^ card ι / card ι`. -/
 theorem _root_.MeasureTheory.Measure.measureReal_pi_forall_mem_and_forall_ne_gt {ι : Type*}
-    [Fintype ι] (μ : Measure α) [SigmaFinite μ] [NullSingletonClass μ] {S : Set α}
+    [Fintype ι] (μ : Measure α) {S : Set α} [NullSingletonClass (μ.restrict S)]
     (hSm : MeasurableSet S) (hS : μ S ≠ ∞) (k : ι) :
     (Measure.pi fun _ : ι ↦ μ).real {y | (∀ i, y i ∈ S) ∧ ∀ i ≠ k, y k < y i} =
       μ.real S ^ Fintype.card ι / Fintype.card ι := by
   have hsub : {y : ι → α | (∀ i, y i ∈ S) ∧ ∀ i ≠ k, y k < y i} ⊆ univ.pi fun _ ↦ S :=
     fun y hy i _ ↦ hy.1 i
   have hcard : Fintype.card ι ≠ 0 := (Fintype.card_pos_iff.2 ⟨k⟩).ne'
-  rw [measureReal_def, Measure.pi_eq_pow_mul_pi_cond_of_subset_univ_pi μ hS hsub,
+  rw [measureReal_def, ← Measure.restrict_eq_self _ hsub,
+    Measure.restrict_pi_pi_of_measurableSet _ fun _ ↦ hSm,
+    Measure.pi_restrict_eq_pow_smul_pi_cond μ S hS, smul_apply, smul_eq_mul,
     ENNReal.toReal_mul, ENNReal.toReal_pow, ← measureReal_def, ← measureReal_def]
   rcases eq_or_ne (μ S) 0 with h0 | h0
   · simp [measureReal_def, h0, hcard]

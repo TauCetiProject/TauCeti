@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.PairBirth
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # Regression examples: births of isolated pairs
 
-* On two vertices the only pair is born isolated after `s` with probability `1 - s`, and on three
-  vertices each pair with probability `(1 - s) ^ 3 / 3`.
+* On two vertices the only non-diagonal pair is born isolated after `s` with probability `1 - s`,
+  and on three vertices each non-diagonal pair with probability `(1 - s) ^ 3 / 3`.
 * On four vertices, let the clocks ring in the order `s(0, 1)`, `s(2, 3)`, `s(0, 2)`, followed by
-  the other pairs. The property `SimpleGraph.AtMostOneNontrivialComponent` holds after the first
-  ring, fails after the second and holds again after the third, so it is not monotone along the
-  process. The failure is the birth of the isolated pair `s(2, 3)`.
+  the other non-diagonal pairs. The property `SimpleGraph.AtMostOneNontrivialComponent` holds
+  after the first ring, fails after the second and holds again after the third, so it is not
+  monotone along the process. The failure is the birth of the isolated pair `s(2, 3)`.
 -/
 
 public section
@@ -41,7 +42,7 @@ example : (atTime U (U s(0, 1))).AtMostOneNontrivialComponent := by
   have hadj {x y : Fin 4} (h : (atTime U (U s(0, 1))).Adj x y) : s(x, y) = s(0, 1) := by
     rw [atTime_adj] at h
     by_contra hne
-    have := h₃ s(x, y) h.2 hne
+    have := h₃ s(x, y) (by simpa only [Sym2.mk_isDiag_iff] using h.2) hne
     grind
   have h01 : (atTime U (U s(0, 1))).Reachable 0 1 := Adj.reachable (by simp)
   refine atMostOneNontrivialComponent_iff.2 fun x ⟨x', hx⟩ y ⟨y', hy⟩ ↦ ?_
@@ -54,17 +55,13 @@ example : ¬ (atTime U (U s(2, 3))).AtMostOneNontrivialComponent := by
       s(x, y) = s(0, 1) ∨ s(x, y) = s(2, 3) := by
     rw [atTime_adj] at h
     by_contra hne
-    have := h₃ s(x, y) h.2
+    have := h₃ s(x, y) (by simpa only [Sym2.mk_isDiag_iff] using h.2)
     grind
-  -- No edge leaves `{0, 1}`.
-  have hwalk {x y : Fin 4} (p : (atTime U (U s(2, 3))).Walk x y) :
-      (x = 0 ∨ x = 1) → (y = 0 ∨ y = 1) := by
-    induction p with
-    | nil => exact id
-    | cons h _ ih => exact fun hx ↦ ih (by grind)
   intro h
-  obtain ⟨p⟩ := atMostOneNontrivialComponent_iff.1 h 0 ⟨1, by simp [h₁.le]⟩ 2 ⟨3, by simp⟩
-  simpa using hwalk p (.inl rfl)
+  have h02 := atMostOneNontrivialComponent_iff.1 h 0 ⟨1, by simp [h₁.le]⟩ 2 ⟨3, by simp⟩
+  -- No edge leaves `{0, 1}`.
+  simpa using h02.imp_of_adj (p := fun v ↦ v = 0 ∨ v = 1)
+    (fun a b hab ha ↦ by have := hadj hab; grind) (.inl rfl)
 
 omit h₃ in
 example : (atTime U (U s(0, 2))).AtMostOneNontrivialComponent := by

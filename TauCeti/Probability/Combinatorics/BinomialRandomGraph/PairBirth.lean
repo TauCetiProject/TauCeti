@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.AtMostOneNontrivialComponent
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Clocks
 import TauCeti.Combinatorics.SimpleGraph.NeighborSetWindow
+import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Distributions.OrderStatistic.Ranks
 import TauCeti.Probability.ProductMeasure
 
@@ -20,18 +21,20 @@ were both isolated, while some other component already contains an edge. The pro
 monotone, since the new pair may later merge with the rest of the graph, so a bound at each fixed
 time does not by itself control all later times.
 
-`TauCeti.RandomGraph.PairBirth s e U` is the event that the clock of the pair `e` rings after `s`
-and before the clocks of all pairs that share exactly one vertex with `e`. For almost all clocks,
-if `AtMostOneNontrivialComponent` holds at time `s` and fails at some time `t ≥ s`, then this event
-occurs for some pair.
+For a pair `e` of distinct vertices, `TauCeti.RandomGraph.PairBirth s e U` is the event that the
+clock of `e` rings after `s` and before the clocks of all non-diagonal pairs that share exactly one
+vertex with `e`. For almost all clocks, if `AtMostOneNontrivialComponent` holds at time `s` and
+fails at some time `t ≥ s`, then this event occurs for some pair of distinct vertices.
 
-On `n` vertices, `2 n - 3` pairs meet a given pair, counting the pair itself. Each of them is
-equally likely to ring first, so the event has probability `(1 - s) ^ (2 n - 3) / (2 n - 3)` for a
-given pair. A union bound over the pairs then controls all times `t ≥ s` at once.
+On `n` vertices, `2 n - 3` non-diagonal pairs meet a given non-diagonal pair, counting the pair
+itself. Each of them is equally likely to ring first, so the event has probability
+`(1 - s) ^ (2 n - 3) / (2 n - 3)` for a given non-diagonal pair. A union bound over the
+non-diagonal pairs then controls all times `t ≥ s` at once.
 
 ## Main results
 
-* `TauCeti.RandomGraph.clocks_real_setOf_pairBirth`: the probability of `PairBirth s e`.
+* `TauCeti.RandomGraph.clocks_real_setOf_pairBirth`: the probability of `PairBirth s e` for a
+  non-diagonal pair `e`.
 * `TauCeti.RandomGraph.exists_pairBirth_of_not_atMostOneNontrivialComponent`: a failure after `s`
   forces a pair birth.
 * `TauCeti.RandomGraph.clocks_real_setOf_exists_not_atMostOneNontrivialComponent_le`: the
@@ -78,16 +81,17 @@ theorem measurableSet_setOf_pairBirth [Countable V] (s : I) (e : Sym2 V) :
   exact (measurableSet_lt (by fun_prop) (by fun_prop)).inter <| .iInter fun _ ↦ .iInter fun _ ↦
     .iInter fun _ ↦ .iInter fun _ ↦ measurableSet_lt (by fun_prop) (by fun_prop)
 
-/-- **The probability that a given pair is born isolated after time `s`.** On `n` vertices this is
-`(1 - s) ^ (2 n - 3) / (2 n - 3)`: all `2 n - 3` pairs meeting `e` must ring after `s`, and `e` is
-the first of them with probability `1 / (2 n - 3)`. -/
+/-- **The probability that a given pair of distinct vertices is born isolated after time `s`.** On
+`n` vertices this is `(1 - s) ^ (2 n - 3) / (2 n - 3)` for a non-diagonal pair `e`: all `2 n - 3`
+non-diagonal pairs meeting `e` must ring after `s`, and `e` is the first of them with probability
+`1 / (2 n - 3)`. -/
 theorem clocks_real_setOf_pairBirth [Finite V] (s : I) {e : Sym2 V} (he : ¬ e.IsDiag) :
     (clocks V).real {U | PairBirth s e U} =
       (1 - s : ℝ) ^ (2 * Nat.card V - 3) / (2 * Nat.card V - 3 : ℕ) := by
   classical
   have := Fintype.ofFinite V
   induction e with | _ x y
-  have hxy : x ≠ y := he
+  have hxy : x ≠ y := by simpa only [Sym2.mk_isDiag_iff] using he
   -- The event only involves the clocks of the pairs containing `x` or `y`.
   set T := (⊤ : SimpleGraph V).incidenceFinset x ∪ (⊤ : SimpleGraph V).incidenceFinset y with hT
   have hmem (f : Sym2 V) : f ∈ T ↔ ¬ f.IsDiag ∧ (x ∈ f ∨ y ∈ f) := by
@@ -112,10 +116,20 @@ theorem clocks_real_setOf_pairBirth [Finite V] (s : I) {e : Sym2 V} (he : ¬ e.I
       .iInter fun _ ↦ .iInter fun _ ↦ measurableSet_lt (by fun_prop) (by fun_prop)
   have hread := measurePreserving_infinitePi_pi_comp_of_injective
     (fun _ : Sym2 V ↦ (volume : Measure I)) (Subtype.val_injective (p := (· ∈ T)))
-  rw [hevent, clocks_def, hread.measureReal_preimage hmeas.nullMeasurableSet,
-    Measure.measureReal_pi_forall_mem_and_forall_ne_gt _ measurableSet_Ioi (measure_ne_top _ _) k,
-    Fintype.card_coe, card_incidenceFinset_top_union hxy, Nat.card_eq_fintype_card,
-    measureReal_def, unitInterval.volume_Ioi, ENNReal.toReal_ofReal (unitInterval.one_sub_nonneg s)]
+  have hcard : Fintype.card T = 2 * Nat.card V - 3 := by
+    rw [Fintype.card_coe, card_incidenceFinset_top_union hxy, Nat.card_eq_fintype_card]
+  have hvol : (volume : Measure I).real (Set.Ioi s) = 1 - s := by
+    rw [measureReal_def, unitInterval.volume_Ioi,
+      ENNReal.toReal_ofReal (unitInterval.one_sub_nonneg s)]
+  calc (clocks V).real {U | PairBirth s s(x, y) U}
+      = (Measure.pi fun _ : T ↦ (volume : Measure I)).real
+          {u | (∀ f, u f ∈ Set.Ioi s) ∧ ∀ f ≠ k, u k < u f} := by
+        rw [hevent, clocks_def, hread.measureReal_preimage hmeas.nullMeasurableSet]
+    _ = (volume : Measure I).real (Set.Ioi s) ^ Fintype.card T / Fintype.card T :=
+        Measure.measureReal_pi_forall_mem_and_forall_ne_gt _ measurableSet_Ioi
+          (measure_ne_top _ _) k
+    _ = (1 - s : ℝ) ^ (2 * Nat.card V - 3) / (2 * Nat.card V - 3 : ℕ) := by
+        simp only [hcard, hvol]
 
 /-- **A later failure needs the birth of an isolated pair.** Suppose that the clocks of distinct
 non-diagonal pairs are distinct and that the graph at time `s` has at most one nontrivial component.
@@ -143,15 +157,19 @@ theorem exists_pairBirth_of_not_atMostOneNontrivialComponent [Finite V]
     exact ((hmin f hf).trans hfr).not_gt hre
   refine ⟨e, he, hse, fun v hv w hw ↦ ?_⟩
   obtain ⟨y, rfl⟩ := Sym2.mem_iff_exists.1 hv
+  have hcompl {a b : V} (h : a ≠ b) : s(a, b) ∈ Sym2.diagSetᶜ := by
+    simpa only [Set.mem_compl_iff, Sym2.mem_diagSet, Sym2.mk_isDiag_iff] using h
+  have hvy : v ≠ y := by simpa only [Sym2.mk_isDiag_iff] using he
   -- The new graph is the old one with the edge `e`, so `v` was isolated before.
   have hadd : atTime U (U s(v, y)) = fromEdgeSet {f | U f < U s(v, y)} ⊔ edge v y := by
     ext a b
-    have hab (h : a ≠ b) : U s(a, b) = U s(v, y) ↔ s(a, b) = s(v, y) := hU.eq_iff h he
+    have hab (h : a ≠ b) : U s(a, b) = U s(v, y) ↔ s(a, b) = s(v, y) :=
+      hU.eq_iff (hcompl h) (hcompl hvy)
     simp only [atTime_adj, sup_adj, fromEdgeSet_adj, adj_edge, Set.mem_ofPred_eq]
     grind
   by_contra hlt
   have hvw : v ≠ w := fun h ↦ hw (h ▸ hv)
-  have hne : U s(v, w) ≠ U s(v, y) := hU.ne hvw he (by grind)
+  have hne : U s(v, w) ≠ U s(v, y) := hU.ne (hcompl hvw) (hcompl hvy) (by grind)
   exact hfail <| hadd ▸ hbefore.sup_edge ⟨w, by grind [fromEdgeSet_adj]⟩ y
 
 /-- **At most one nontrivial component at all late times.** Under independent uniform edge clocks on
@@ -165,23 +183,20 @@ theorem clocks_real_setOf_exists_not_atMostOneNontrivialComponent_le [Finite V] 
         (Nat.card V).choose 2 * (1 - s : ℝ) ^ (2 * Nat.card V - 3) / (2 * Nat.card V - 3 : ℕ) := by
   classical
   have := Fintype.ofFinite V
-  let D : Finset (Sym2 V) := {e | ¬ e.IsDiag}
   have hcover : {U : Sym2 V → I | ∃ t, s ≤ t ∧ ¬ (atTime U t).AtMostOneNontrivialComponent}
       ≤ᵐ[clocks V] (fun U ↦ atTime U s) ⁻¹' {G | ¬ G.AtMostOneNontrivialComponent} ∪
-        ⋃ e ∈ D, {U | PairBirth s e U} := by
+        ⋃ e : {e : Sym2 V // ¬ e.IsDiag}, {U | PairBirth s e U} := by
     filter_upwards [ae_injective_clocks] with U hU ⟨t, hst, ht⟩
     by_cases hs : (atTime U s).AtMostOneNontrivialComponent
     · obtain ⟨e, he, hb⟩ := exists_pairBirth_of_not_atMostOneNontrivialComponent hU.injOn hs hst ht
-      exact .inr (Set.mem_iUnion₂.2 ⟨e, by simpa [D] using he, hb⟩)
+      exact .inr (Set.mem_iUnion.2 ⟨⟨e, he⟩, hb⟩)
     · exact .inl hs
   refine (ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae hcover)).trans <|
     (measureReal_union_le _ _).trans (add_le_add ?_ ?_)
   · rw [← map_measureReal_apply (measurable_atTime s) .of_discrete, law_atTime]
     exact binomialRandom_real_setOf_not_atMostOneNontrivialComponent_le s
-  · refine (measureReal_biUnion_finset_le _ _).trans_eq ?_
-    have hD : D.card = (Nat.card V).choose 2 := by
-      rw [Nat.card_eq_fintype_card, ← Sym2.card_subtype_not_diag, Fintype.card_subtype]
-    rw [Finset.sum_congr rfl fun e he ↦ clocks_real_setOf_pairBirth s (by simpa [D] using he),
-      Finset.sum_const, nsmul_eq_mul, mul_div_assoc, hD]
+  · refine ((clocks V).measureReal_iUnion_fintype_le_card_mul fun e ↦
+      (clocks_real_setOf_pairBirth s e.property).le).trans_eq ?_
+    rw [Sym2.card_subtype_not_diag, ← Nat.card_eq_fintype_card, mul_div_assoc]
 
 end TauCeti.RandomGraph
