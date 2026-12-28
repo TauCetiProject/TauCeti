@@ -145,6 +145,19 @@ theorem range_subset_interior_image_gaugeDiscBundle (hΦ : IsOpenEmbedding Φ)
   rintro _ ⟨b, rfl⟩
   exact ⟨_, (hρ.eq_zero_of_snd_eq_zero (zeroSection_snd F E b)).trans_lt one_pos, hΦf b⟩
 
+/-- The union of the images `Φ i (D_(ρ i)(E i))` of the disc bundles of fibre gauges under tubes
+`Φ i` is a neighbourhood of the union of the cores. -/
+theorem iUnion_range_subset_interior_iUnion_image_gaugeDiscBundle {ι : Type*}
+    {B : ι → Type w} [∀ i, TopologicalSpace (B i)] {F : ι → Type*}
+    {E : ∀ i, B i → Type w} [∀ i b, AddCommGroup (E i b)] [∀ i b, Module ℝ (E i b)]
+    [∀ i, TopologicalSpace (TotalSpace (F i) (E i))] {f : ∀ i, C(B i, X)}
+    {Φ : ∀ i, C(TotalSpace (F i) (E i), X)} {ρ : ∀ i, TotalSpace (F i) (E i) → ℝ}
+    (hΦ : ∀ i, IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection (F i) (E i) b) = f i b)
+    (hρ : ∀ i, IsFiberGauge (ρ i)) :
+    ⋃ i, range (f i) ⊆ interior (⋃ i, Φ i '' gaugeDiscBundle (ρ i)) :=
+  iUnion_subset fun i ↦ (range_subset_interior_image_gaugeDiscBundle (hΦ i) (hΦf i) (hρ i)).trans
+    (interior_mono (subset_iUnion (fun i ↦ Φ i '' gaugeDiscBundle (ρ i)) i))
+
 /-- **Tubes contain small compact disc bundles.** Let `Φ` be a tube around `f` on a real vector
 bundle `E` with finite-dimensional fibres over a compact Hausdorff space, and let `W` be an open
 neighbourhood of the core. Then `E` has a fibre gauge whose disc bundle is compact and is mapped by

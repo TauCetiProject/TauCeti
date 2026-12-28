@@ -31,10 +31,12 @@ positively oriented normal discs. Hence
 
 * `c₁(L) = ∑ i, mᵢ • i_!(U_(N i))` in `H²(Y; ℤ)`, torsion included, for the tubular extensions
   `i_!(U_(N i))` of the Thom classes
-  (`TauCeti.IsSectionZeroChargeLimit.lineFirstChernClass_eq_sum_smul_tubeExtension_of_disjoint`);
+  (`TauCeti.IsSectionZeroChargeLimit.`
+  `lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_tubeExtension_of_disjoint`);
 * the limit zero charge of a disc `σ` with compact `σ⁻¹(K)` is `∑ i, mᵢ ⟨U_(N i), σ⟩`, where
   `⟨U_(N i), σ⟩` is the charge of the Thom class of `N i` on `σ`, the intersection number of `σ`
-  with the `i`-th core (`TauCeti.IsSectionZeroChargeLimit.limitSectionZeroCharge_eq_sum_mul`).
+  with the `i`-th core
+  (`TauCeti.IsSectionZeroChargeLimit.limitSectionZeroCharge_eq_sum_mul_relativeCharge`).
 
 Only the cores have to be disjoint: the images of the tubes may overlap, as those of tubular
 neighbourhoods constructed separately around the components of a curve may do.
@@ -58,10 +60,11 @@ family `σ j`.
 * `TauCeti.IsSectionZeroChargeLimit.`
   `existsUnique_singularCohomologyπ_eq_and_limitSectionZeroCharge_eq`: the limit zero charges are
   the charges of exactly one lift of `c₁(L)` to `H²(Y, Y ∖ K; ℤ)`.
-* `TauCeti.IsSectionZeroChargeLimit.lineFirstChernClass_eq_sum_smul_tubeExtension_of_disjoint`:
+* `TauCeti.IsSectionZeroChargeLimit.`
+  `lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_tubeExtension_of_disjoint`:
   `c₁(L) = ∑ i, mᵢ • i_!(U_(N i))`.
-* `TauCeti.IsSectionZeroChargeLimit.limitSectionZeroCharge_eq_sum_mul`: the limit zero charges are
-  the intersection numbers with the cores, weighted by the `mᵢ`.
+* `TauCeti.IsSectionZeroChargeLimit.limitSectionZeroCharge_eq_sum_mul_relativeCharge`: the limit
+  zero charges are the intersection numbers with the cores, weighted by the `mᵢ`.
 
 ## References
 
@@ -86,7 +89,7 @@ variable {ι : Type*} {l : Filter ι} {Y : Type} [TopologicalSpace Y] [CompactSp
   [∀ y, Module ℝ (L y)] [∀ y, IsScalarTower ℝ ℂ (L y)]
   {s : ι → ∀ y, L y} {hs : ∀ k, Continuous fun y ↦ TotalSpace.mk' ℂ y (s k y)} {Z : Set Y}
   {κ : Type*} {S : κ → Type} [∀ i, TopologicalSpace (S i)] [∀ i, CompactSpace (S i)]
-  [∀ i, T2Space (S i)] {N : ∀ i, S i → Type} [∀ i x, AddCommGroup (N i x)]
+  {N : ∀ i, S i → Type} [∀ i x, AddCommGroup (N i x)]
   [∀ i x, Module ℝ (N i x)] [∀ i x, TopologicalSpace (N i x)]
   [∀ i, TopologicalSpace (TotalSpace ℂ (N i))] [∀ i, FiberBundle ℂ (N i)]
   [∀ i, VectorBundle ℝ ℂ (N i)] [∀ i x, IsTopologicalAddGroup (N i x)]
@@ -98,7 +101,7 @@ with pairwise disjoint compact cores in compact sets. There are radii `r₀ j < 
 pairwise disjoint disc bundles about the cores such that `σ j` meets the cores only at points of
 norm less than `r₀ j`, and meets the disc bundles in the closed disc of radius `r j` only at such
 points. -/
-private theorem exists_isFiberGauge_forall_norm_lt [Finite κ]
+private theorem exists_isFiberGauge_forall_norm_lt [Finite κ] [∀ i, T2Space (S i)]
     (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
     (hd : Pairwise (Disjoint on fun i ↦ range (f i)))
     {J : Type*} [Finite J] (σ : J → C(𝔻, Y)) (hσ : ∀ j, IsCompact (σ j ⁻¹' ⋃ i, range (f i))) :
@@ -137,14 +140,18 @@ private theorem exists_forall_limitSectionZeroCharge_eq_relativeCharge [Finite �
         lineFirstChernClass ℂ L (finrank_self ℂ) ∧
       ∀ j, limitSectionZeroCharge l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z (σ j) =
         relativeCharge a (σ j) (hσ j) := by
+  -- The cores are Hausdorff, as they embed into `Y`.
+  have (i : κ) : T2Space (S i) := .of_injective_continuous
+    (fun b b' hbb' ↦ zeroSection_injective ℂ (N i)
+      ((hΦ i).injective ((hΦf i b).trans (hbb'.trans (hΦf i b').symm))))
+    (f i).continuous
   obtain ⟨r₀, r, ρ, hr₀, hr₀r, hr₁, hσr₀, hρ, hD, hDd, hDr₀⟩ :=
     exists_isFiberGauge_forall_norm_lt hΦf hd σ hσ
   have hr (j : J) : 0 ≤ r j := (hr₀ j).trans (hr₀r j).le
   have hKD (i : κ) : range (f i) ⊆ Φ i '' gaugeDiscBundle (ρ i) :=
     range_subset_image_gaugeDiscBundle (hΦf i) (hρ i)
-  have hZU : Z ⊆ interior (⋃ i, Φ i '' gaugeDiscBundle (ρ i)) := hZ.trans (iUnion_subset fun i ↦
-    (range_subset_interior_image_gaugeDiscBundle (hΦ i) (hΦf i) (hρ i)).trans
-      (interior_mono (subset_iUnion (fun i ↦ Φ i '' gaugeDiscBundle (ρ i)) i)))
+  have hZU : Z ⊆ interior (⋃ i, Φ i '' gaugeDiscBundle (ρ i)) :=
+    hZ.trans (iUnion_range_subset_interior_iUnion_image_gaugeDiscBundle hΦ hΦf hρ)
   -- Some section `s k` vanishes nowhere off the disc bundles and has the limit zero charges on the
   -- discs `σ j` cut off at radius `r j`. Its relative Euler class comes from a class `a` on the
   -- cores.
@@ -198,7 +205,6 @@ theorem existsUnique_singularCohomologyπ_eq_and_limitSectionZeroCharge_eq [Fini
       ∀ (σ : C(𝔻, Y)) (hσ : IsCompact (σ ⁻¹' ⋃ i, range (f i))),
         limitSectionZeroCharge l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z σ =
           relativeCharge a σ hσ := by
-  have := Fintype.ofFinite κ
   have hf (i : κ) : IsClosed (range (f i)) := (isCompact_range (f i).continuous).isClosed
   -- A class on the cores is determined by its charges on one normal disc `ν i` of each tube.
   let x (i : κ) : S i := Classical.arbitrary (S i)
@@ -213,17 +219,11 @@ theorem existsUnique_singularCohomologyπ_eq_and_limitSectionZeroCharge_eq [Fini
     obtain ⟨b, -, hb⟩ := h.exists_forall_limitSectionZeroCharge_eq_relativeCharge hΦ hΦf hd hZ
       (fun j : Option κ ↦ j.elim σ fun i ↦ (Φ i).tubeNormalDisc (x i) (φ i))
       (Option.forall.2 ⟨hσ, hν⟩)
-    have hba : b = a := by
-      rw [eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hd b x φ hφ hφd,
-        eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hd a x φ hφ hφd]
-      exact Finset.sum_congr rfl fun i _ ↦
-        congrArg (· • _) ((hb (some i)).symm.trans (haν i))
-    rw [← hba]
+    rw [← singularCohomology_iUnion_range_ext_relativeCharge_tubeNormalDisc oN hΦ hΦf hf hd x φ hφ
+      hφd fun i ↦ (hb (some i)).symm.trans (haν i)]
     exact hb none
-  · rw [eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hd a' x φ hφ hφd,
-      eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hd a x φ hφ hφd]
-    exact Finset.sum_congr rfl fun i _ ↦
-      congrArg (· • _) ((ha'.2 _ (hν i)).symm.trans (haν i))
+  · exact singularCohomology_iUnion_range_ext_relativeCharge_tubeNormalDisc oN hΦ hΦf hf hd x φ hφ
+      hφd fun i ↦ (ha'.2 _ (hν i)).symm.trans (haν i)
 
 variable [Fintype κ]
 
@@ -237,7 +237,7 @@ Then
 
 where `mᵢ` is the limit zero charge of a positively oriented normal disc of `Φ i` missing the other
 cores, and `i_!(U_(N i))` is the tubular extension of the Thom class of `N i`. -/
-theorem lineFirstChernClass_eq_sum_smul_tubeExtension_of_disjoint
+theorem lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_tubeExtension_of_disjoint
     (h : IsSectionZeroChargeLimit l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z)
     (hΦ : ∀ i, IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
     (hf : ∀ i, IsClosed (range (f i))) (hd : Pairwise (Disjoint on fun i ↦ range (f i)))
@@ -259,11 +259,12 @@ theorem lineFirstChernClass_eq_sum_smul_tubeExtension_of_disjoint
     tubeExtension_apply, hcharge]
 
 /-- **Limit zero charges are weighted intersection numbers with the cores.** In the setting of
-`TauCeti.IsSectionZeroChargeLimit.lineFirstChernClass_eq_sum_smul_tubeExtension_of_disjoint`, the
-limit zero charge of a disc `σ` meeting the union of the cores in a compact set is the sum over `i`
-of `mᵢ` times the charge on `σ` of the Thom class of `N i`, read in `H²(Y, Y ∖ f i (S i); ℤ)`
-through the tube. -/
-theorem limitSectionZeroCharge_eq_sum_mul
+`TauCeti.IsSectionZeroChargeLimit.`
+`lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_tubeExtension_of_disjoint`, the limit zero
+charge of a disc `σ` meeting the union of the cores in a compact set is the sum over `i` of `mᵢ`
+times the charge on `σ` of the Thom class of `N i`, read in `H²(Y, Y ∖ f i (S i); ℤ)` through the
+tube. -/
+theorem limitSectionZeroCharge_eq_sum_mul_relativeCharge
     (h : IsSectionZeroChargeLimit l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z)
     (hΦ : ∀ i, IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
     (hf : ∀ i, IsClosed (range (f i))) (hd : Pairwise (Disjoint on fun i ↦ range (f i)))

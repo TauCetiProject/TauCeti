@@ -67,6 +67,7 @@ theorem EmbeddedPseudoholomorphicCurve.finite_inter_range_or_range_eq
       (C'.toFun ⁻¹' range C.toFun).Finite ∨ range C'.toFun ⊆ range C.toFun :=
     finite_preimage_range_or_range_subset_range (C.contMDiff.of_le (by simp)) C.isPseudoholomorphic
       C.mfderiv_ne_zero (C'.contMDiff.of_le (by simp)) C'.isPseudoholomorphic
+      ((isCompact_range C.continuous).isClosed.preimage C'.continuous).isCompact
   -- The intersection is the image of the points of either curve mapped into the other image.
   rcases h C C' with h₁ | h₁
   · exact .inl (by simpa only [image_preimage_eq_inter_range] using h₁.image C'.toFun)

@@ -71,7 +71,9 @@ oriented normal disc of `Φ i` missing the other cores
 (`TauCeti.exists_map_orientation_eq_and_disjoint_range_tubeNormalDisc`). Already in
 `H²(Y, Y ∖ ⋃ i, f i (S i); ℤ)`, the class `c` is the sum of the Thom classes of the tubes weighted
 by its charges on these discs (`TauCeti.eq_sum_relativeCharge_tubeNormalDisc_smul`), so it is
-determined by its charges (`TauCeti.singularCohomology_iUnion_range_ext_relativeCharge`).
+determined by these charges
+(`TauCeti.singularCohomology_iUnion_range_ext_relativeCharge_tubeNormalDisc`), and in particular
+by its charges on all discs (`TauCeti.singularCohomology_iUnion_range_ext_relativeCharge`).
 
 **Closed disc bundles.** Let `ρ i` be fibre gauges on the `N i` (`TauCeti.IsFiberGauge`), whose
 closed disc bundles `Φ i {ρ i ≤ 1}` are closed, the image of each tube missing the closed disc
@@ -431,10 +433,9 @@ theorem exists_map_orientation_eq_and_range_tubeNormalDisc_subset [VectorBundle 
   have hk (z : ℂ) : k z = δ • z := rfl
   refine ⟨k.trans φ₀, ?_, ?_⟩
   · have hko : Complex.orientation.map (Fin 2) k.toLinearEquiv = Complex.orientation := by
-      rw [Orientation.map_eq_iff_det_pos _ _ (by simp [Complex.finrank_real_complex]),
-        show (k.toLinearEquiv : ℂ →ₗ[ℝ] ℂ) = δ • LinearMap.id from LinearMap.ext hk,
-        LinearMap.det_smul, LinearMap.det_id, mul_one]
-      positivity
+      rw [show k.toLinearEquiv = LinearEquiv.smulOfNeZero ℝ ℂ δ hδ.ne' from
+        LinearEquiv.ext fun _ ↦ rfl]
+      exact Orientation.map_smulOfNeZero_of_pos _ hδ
     rw [ContinuousLinearEquiv.trans_toLinearEquiv, Orientation.map_trans, hko, hφ₀]
   · rintro _ ⟨z, rfl⟩
     rw [ContinuousMap.tubeNormalDisc_apply]
@@ -567,6 +568,32 @@ theorem eq_sum_relativeCharge_tubeNormalDisc_smul
     ← eq_relativeCharge_tubeNormalDisc_smul (a i) (oN i) (hΦ i) (hΦf i) (hf i) (x i) (φ i) (hφ i)]
 
 omit [Fintype ι] in
+/-- **A class on the cores of tubes is determined by its charges on one normal disc of each tube.**
+Let `Φ i` be finitely many tubes with closed, pairwise disjoint, path-connected cores on oriented
+plane bundles `N i`; the images of the tubes may overlap. Choose a positively oriented normal disc
+of each `Φ i` missing the other cores. Two classes supported on the union of the cores with the
+same charges on these discs are equal. -/
+theorem singularCohomology_iUnion_range_ext_relativeCharge_tubeNormalDisc [Finite ι]
+    (hΦ : ∀ i, IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
+    (hf : ∀ i, IsClosed (range (f i))) (hdf : Pairwise (Disjoint on fun i ↦ range (f i)))
+    {c₁ c₂ : (TopPair.ofSubset ((⋃ i, range (f i))ᶜ : Set (TopCat.of Y))).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2}
+    (x : ∀ i, S i) (φ : ∀ i, ℂ ≃L[ℝ] N i (x i))
+    (hφ : ∀ i, Complex.orientation.map (Fin 2) (φ i).toLinearEquiv = oN i (x i))
+    (hd : ∀ i, ∀ j ≠ i, Disjoint (range ((Φ i).tubeNormalDisc (x i) (φ i))) (range (f j)))
+    (hc : ∀ i, relativeCharge c₁ ((Φ i).tubeNormalDisc (x i) (φ i))
+        (isCompact_preimage_tubeNormalDisc_iUnion_range_of_disjoint (hΦ i).injective (hΦf i)
+          (hd i)) =
+      relativeCharge c₂ ((Φ i).tubeNormalDisc (x i) (φ i))
+        (isCompact_preimage_tubeNormalDisc_iUnion_range_of_disjoint (hΦ i).injective (hΦf i)
+          (hd i))) :
+    c₁ = c₂ := by
+  have := Fintype.ofFinite ι
+  rw [eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hdf c₁ x φ hφ hd,
+    eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hdf c₂ x φ hφ hd]
+  simp only [hc]
+
+omit [Fintype ι] in
 include oN in
 /-- **Classes on the cores of tubes are determined by their charges.** Let `Φ i` be finitely many
 tubes with closed, pairwise disjoint, path-connected cores on oriented plane bundles `N i`. Two
@@ -579,13 +606,11 @@ theorem singularCohomology_iUnion_range_ext_relativeCharge [Finite ι]
       (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2}
     (hc : ∀ (σ : C(𝔻, Y)) (hσ : IsCompact (σ ⁻¹' ⋃ i, range (f i))),
       relativeCharge c₁ σ hσ = relativeCharge c₂ σ hσ) : c₁ = c₂ := by
-  have := Fintype.ofFinite ι
   let x (i : ι) : S i := Classical.arbitrary (S i)
   choose φ hφ hd using fun i ↦
     exists_map_orientation_eq_and_disjoint_range_tubeNormalDisc (oN i) (hΦf i) hf hdf (x i)
-  rw [eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hdf c₁ x φ hφ hd,
-    eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hdf c₂ x φ hφ hd]
-  simp only [hc]
+  exact singularCohomology_iUnion_range_ext_relativeCharge_tubeNormalDisc oN hΦ hΦf hf hdf x φ hφ
+    hd fun i ↦ hc _ _
 
 /-- **The absolute class of a relative class on the cores of tubes.** Let `Φ i` be finitely many
 tubes with closed path-connected cores `f i (S i)` on oriented plane bundles `N i`, the image of

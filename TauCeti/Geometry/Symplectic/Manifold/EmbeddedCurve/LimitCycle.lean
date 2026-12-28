@@ -37,8 +37,8 @@ finitely many disjoint embedded `J`-holomorphic curves `C i`.
   (`TauCeti.IsSectionZeroChargeLimit.`
   `exists_mem_embeddedCurveConfigurations_iUnion_support_eq`). These are the configurations over
   which Taubes's count of curves runs.
-* **Torsion.** If a closed two-form tames `J` and `c₁(L)` is a torsion class, then `Z` is empty and
-  `c₁(L) = 0`
+* **Torsion.** If moreover `Z` is closed, the limit charges are positive, a closed two-form tames
+  `J`, and `c₁(L)` is a torsion class, then `Z` is empty and `c₁(L) = 0`
   (`TauCeti.IsSectionZeroChargeLimit.`
   `eq_empty_and_lineFirstChernClass_eq_zero_of_isOfFinAddOrder`).
 
@@ -128,12 +128,12 @@ theorem exists_secondPoincareDualEquiv_lineFirstChernClass_eq_sum_smul [Fintype 
       (Φ := fun i ↦ (C i).toSmoothEmbedding.tube hdim) (oN i) (hΦf i) hf hd (x i)
   refine ⟨fun i ↦ limitSectionZeroCharge l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z
     (((C i).toSmoothEmbedding.tube hdim).tubeNormalDisc (x i) (φ i)), ?_, fun σ hσ ↦ ?_⟩
-  · rw [h.lineFirstChernClass_eq_sum_smul_tubeExtension_of_disjoint oN hΦ hΦf hf hd hZ' x φ hφ hφd,
-      map_sum, map_sum]
+  · rw [h.lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_tubeExtension_of_disjoint oN hΦ
+      hΦf hf hd hZ' x φ hφ hφd, map_sum, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [map_zsmul, map_zsmul, ← (C i).secondPoincareDualEquiv_thomClass hE,
       (C i).thomClass_def hE hn hdim, tubeExtension_apply]
-  · rw [h.limitSectionZeroCharge_eq_sum_mul oN hΦ hΦf hf hd hZ' x φ hφ hφd hσ]
+  · rw [h.limitSectionZeroCharge_eq_sum_mul_relativeCharge oN hΦ hΦf hf hd hZ' x φ hφ hφd hσ]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [(C i).thomClass_def hE hn hdim]
 
 omit [CompactSpace X] [∀ y, Module ℝ (L y)] [∀ y, IsScalarTower ℝ ℂ (L y)] in
@@ -165,7 +165,7 @@ private theorem range_subset_and_pos_or_disjoint_and_eq_zero [Fintype κ]
     have hW : IsOpen (⋂ j ∈ {j | j ≠ i}, (range (C j).toFun)ᶜ) :=
       (toFinite _).isOpen_biInter fun j _ ↦
         (isCompact_range (C j).continuous).isClosed.isOpen_compl
-    obtain ⟨σ, hσ, hσ0, hσU, hσnc, hn, u, hu, hhol⟩ :=
+    obtain ⟨σ, hσ, hσ0, hσU, hσnc, hn, u, hu, -, hhol⟩ :=
       (C i).exists_isPseudoholomorphicOn_and_relativeCharge_thomClass_pos hE
         (by rwa [(C i).coe_toContinuousMap]) (Filter.inter_mem hU (hW.mem_nhds
           (mem_iInter₂.2 fun j hj ↦ (hC (Ne.symm hj)).notMem_of_mem_left hy)))
@@ -174,12 +174,12 @@ private theorem range_subset_and_pos_or_disjoint_and_eq_zero [Fintype κ]
       exact mem_iInter₂.1 (hσU (mem_range_self z)).2 j hj
     have hσc (j : κ) : IsCompact (σ ⁻¹' range (C j).toContinuousMap) := by
       rcases eq_or_ne j i with rfl | hj
-      · exact hσ
+      · exact hσ.isCompact
       · rw [eq_empty_of_forall_notMem (s := σ ⁻¹' range (C j).toContinuousMap) (hσj j hj)]
         exact isCompact_empty
     refine ⟨σ, hσ0, hσU.trans inter_subset_left, fun hyZ ↦ ?_, _, hn, ?_⟩
-    · refine hpos σ (hσ.of_isClosed_subset (hZc.preimage σ.continuous) fun z hz ↦ ?_) u hu hhol
-        hσnc ⟨0, hσ0 ▸ hyZ⟩
+    · refine hpos σ (hσ.isCompact.of_isClosed_subset (hZc.preimage σ.continuous) fun z hz ↦ ?_) u
+        hu hhol hσnc ⟨0, hσ0 ▸ hyZ⟩
       obtain ⟨j, hj⟩ := mem_iUnion.1 (hZ hz)
       rw [← (C j).coe_toContinuousMap] at hj
       obtain rfl : j = i := by_contra fun hji ↦ hσj j hji z hj

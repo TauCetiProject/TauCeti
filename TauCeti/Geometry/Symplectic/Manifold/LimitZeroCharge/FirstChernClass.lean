@@ -409,9 +409,8 @@ private theorem eventually_forall_ne_zero_and_sectionZeroCharge_tubeNormalDisc_e
   have hdf : Pairwise fun i j ↦ Disjoint (range (Φ i)) (range (f j)) := fun _ j hij ↦
     (hd hij).mono_right (range_subset_image_gaugeDiscBundle (hΦf j) (hρ j))
   -- The interior of the union of the closed disc bundles is an open neighbourhood of `Z`.
-  have hZU : Z ⊆ interior (⋃ i, Φ i '' gaugeDiscBundle (ρ i)) := hZ.trans (iUnion_subset fun i ↦
-    (range_subset_interior_image_gaugeDiscBundle (hΦ i) (hΦf i) (hρ i)).trans
-      (interior_mono (subset_iUnion (fun i ↦ Φ i '' gaugeDiscBundle (ρ i)) i)))
+  have hZU : Z ⊆ interior (⋃ i, Φ i '' gaugeDiscBundle (ρ i)) :=
+    hZ.trans (iUnion_range_subset_interior_iUnion_image_gaugeDiscBundle hΦ hΦf hρ)
   -- In the frame `φ i`, the points of the fibre where `ρ i ≤ 1` lie in a disc of radius `r i < 1`.
   have hr (i : κ) :
       ∃ r < 1, {z : ℂ | ρ i (TotalSpace.mk' ℂ (x i) (φ i z)) ≤ 1} ⊆ Metric.ball 0 r :=

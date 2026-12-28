@@ -17,11 +17,11 @@ of `ℂ`, or as a map `σ : 𝔻 → X` of the Riemann surface `𝔻`
 the plane, and it is the one in which positive cohomology assignments
 (`TauCeti.PositiveCohomologyAssignment`) speak of pseudoholomorphic discs; the second is the one to
 which statements about maps of Riemann surfaces apply. This file passes from the first to the
-second: if `u` is `Cⁿ`, or pseudoholomorphic, on the unit ball, so is its restriction to `𝔻`.
+second: if `u` is pseudoholomorphic on the unit ball, so is its restriction to `𝔻`. The same holds
+for maps `Cⁿ` on the unit ball (`ContMDiffOn.contMDiff_unitDisc`).
 
 ## Main results
 
-* `ContMDiffOn.contMDiff_unitDisc`: the restriction to `𝔻` of a map `Cⁿ` on the unit ball is `Cⁿ`.
 * `TauCeti.IsPseudoholomorphicOn.isPseudoholomorphic_unitDisc`: the restriction to `𝔻` of a map
   pseudoholomorphic on the unit ball is pseudoholomorphic.
 -/
@@ -33,15 +33,6 @@ open scoped Complex.UnitDisc ContDiff Manifold TauCeti.ComplexManifold
 
 variable {E H X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace X] [ChartedSpace H X] {u : ℂ → X} {σ : 𝔻 → X}
-
-/-- **A `Cⁿ` disc as a map of `𝔻`.** A map which is `Cⁿ` on the open unit ball of `ℂ` restricts to a
-`Cⁿ` map of the real smooth surface underlying `𝔻`. -/
-theorem ContMDiffOn.contMDiff_unitDisc {n : ℕ∞ω}
-    (h : ContMDiffOn 𝓘(ℝ, ℂ) I n u (ball 0 1)) (hu : ∀ z : 𝔻, u z = σ z) :
-    ContMDiff 𝓘(ℝ, ℂ) I n σ := by
-  obtain rfl : u ∘ ((↑) : 𝔻 → ℂ) = σ := funext hu
-  exact h.comp_contMDiff (contMDiff_isOpenEmbedding Complex.UnitDisc.isOpenEmbedding_coe)
-    fun z ↦ mem_ball_zero_iff.2 z.norm_lt_one
 
 namespace TauCeti
 

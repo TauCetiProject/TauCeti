@@ -13,6 +13,7 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Positivity
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Disc
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.UnitDisc
+import TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge.Tube
 import TauCeti.Topology.VectorBundle.Thom.IntersectionPairing
 
 /-!
@@ -22,7 +23,7 @@ Let `C : Σ → X` be an embedded `J`-holomorphic curve in an almost complex fou
 normal bundle `N_C` carries the complex structure induced by `J`, hence an orientation and a Thom
 class. Through the normal tube of `C` (`TauCeti.SmoothEmbedding.tube`) and excision, the Thom class
 is a class of `H²(X, X ∖ C(Σ); ℤ)`, the **relative Thom class** of `C`
-(`TauCeti.EmbeddedPseudoholomorphicCurve.thomClass`). Its two basic properties are the following.
+(`TauCeti.EmbeddedPseudoholomorphicCurve.thomClass`). Its basic properties are the following.
 
 * **It is dual to the curve.** If `X` is closed and oriented by `J`, the image of the relative Thom
   class in `H²(X; ℤ)` is Poincaré dual to `[C] ∈ H₂(X; ℤ)`, with sign `+` and torsion included
@@ -30,9 +31,14 @@ is a class of `H²(X, X ∖ C(Σ); ℤ)`, the **relative Thom class** of `C`
   the shriek map of the normal tube
   (`TauCeti.EmbeddedPseudoholomorphicCurve.`
   `tubeShriek_intThomClass_normalComplexStructure_intFundamentalClass`).
+* **It has charge `1` on normal discs.** Every neighbourhood of a point of `C` contains a disc
+  through the point meeting `C` only there, on which the relative Thom class has charge `1`
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.exists_relativeCharge_thomClass_eq_one`).
 * **It is positive on pseudoholomorphic discs.** The charge (`TauCeti.relativeCharge`) of the
   relative Thom class on a disc `σ : 𝔻 → X` is the intersection number of `σ` with `C`. If `σ` is
-  `C¹`, `J`-holomorphic, and meets `C` in a finite nonempty set, this charge is positive
+  `C¹`, `J`-holomorphic, and meets `C` in a compact nonempty set, this set is finite
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.finite_preimage_range_of_isCompact`) and the charge is
+  positive
   (`TauCeti.EmbeddedPseudoholomorphicCurve.relativeCharge_thomClass_pos`): it is the sum of the
   local intersection numbers at the points of `σ⁻¹(C)`, each of which is positive. Such discs exist
   through every point of `C`, in every neighbourhood of the point
@@ -73,6 +79,23 @@ local instance instIsManifoldRealCarrierThomClass (C : EmbeddedPseudoholomorphic
 
 variable (C : EmbeddedPseudoholomorphicCurve J) (hE : finrank ℝ E = 4)
 
+/-- **Pseudoholomorphic discs meet an embedded curve finitely often.** Let `σ : 𝔻 → X` be the
+restriction of a map `u : ℂ → X` which is `C¹` and `J`-holomorphic on the open unit disc. If `σ`
+meets the curve `C` in a compact set of parameters, this set is finite: otherwise its points would
+accumulate, `σ` would lie in `C`, and the set would be all of the noncompact `𝔻`. -/
+theorem finite_preimage_range_of_isCompact {σ : C(𝔻, X)}
+    (hσ : IsCompact (σ ⁻¹' range C.toContinuousMap)) {u : ℂ → X} (hu : ∀ z : 𝔻, u z = σ z)
+    (huC : ContMDiffOn 𝓘(ℝ, ℂ) I 1 u (ball 0 1))
+    (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
+      (ball 0 1)) :
+    (σ ⁻¹' range C.toContinuousMap).Finite := by
+  rw [C.coe_toContinuousMap] at hσ ⊢
+  refine (finite_preimage_range_or_range_subset_range (C.contMDiff.of_le (by simp))
+    C.isPseudoholomorphic C.mfderiv_ne_zero (huC.contMDiff_unitDisc hu)
+    (hhol.isPseudoholomorphic_unitDisc hu) hσ).resolve_right fun hσC ↦ ?_
+  rw [preimage_eq_univ_iff.2 hσC] at hσ
+  exact noncompact_univ 𝔻 hσ
+
 section SecondCountable
 
 variable [SecondCountableTopology X]
@@ -110,19 +133,46 @@ theorem thomClass_def (hn : (∞ : ℕ∞ω) ≠ 0) (hdim : finrank ℝ ℂ = fi
             Complex.finrank_real_complex).thomClass Complex.finrank_real_complex) :=
   (rfl)
 
+/-- **The relative Thom class has charge `1` on small normal discs.** Every neighbourhood `U` of a
+point `y` of the curve `C` contains a disc `σ : 𝔻 → X` with `σ 0 = y`, meeting `C` only at `0`, on
+which the relative Thom class of `C` has charge `1`: a positively oriented normal disc of the
+normal tube of `C`. -/
+theorem exists_relativeCharge_thomClass_eq_one {y : X} (hy : y ∈ range C.toContinuousMap)
+    {U : Set X} (hU : U ∈ 𝓝 y) :
+    ∃ (σ : C(𝔻, X)) (hσ : IsCompact (σ ⁻¹' range C.toContinuousMap)), σ 0 = y ∧ range σ ⊆ U ∧
+      σ ⁻¹' range C.toContinuousMap = {0} ∧ relativeCharge (C.thomClass hE) σ hσ = 1 := by
+  have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+  have hdim : finrank ℝ ℂ = finrank ℝ E - finrank ℝ ℂ := by simp [hE]
+  let := C.toSmoothEmbedding.normalSpaceFiberBundle hn hdim
+  let := C.toSmoothEmbedding.normalSpaceVectorBundle hn hdim
+  have hΦ := C.toSmoothEmbedding.isOpenEmbedding_tube hdim
+  have hΦf := C.toSmoothEmbedding_tube_zeroSection hn hdim
+  obtain ⟨a, rfl⟩ := hy
+  obtain ⟨φ, hφ, hφU⟩ := exists_map_orientation_eq_and_range_tubeNormalDisc_subset
+    ((C.toSmoothEmbedding.normalComplexStructure hn J hdim
+      (C.mapsTo_tangentRange_toSmoothEmbedding hn)).orientation Complex.finrank_real_complex)
+    hΦf a isOpen_interior (mem_interior_iff_mem_nhds.2 hU)
+  refine ⟨_, isCompact_preimage_tubeNormalDisc_range hΦ.injective hΦf a φ, ?_,
+    hφU.trans interior_subset, preimage_tubeNormalDisc_range hΦ.injective hΦf a φ, ?_⟩
+  · rw [ContinuousMap.tubeNormalDisc_apply, ← hΦf]
+    simp [zeroSection]
+  · rw [C.thomClass_def hE hn hdim]
+    exact relativeCharge_tubeNormalDisc_thomClass_eq_one _ hΦ hΦf _ a φ hφ
+
 /-- **The relative Thom class is positive on pseudoholomorphic discs.** Let `σ : 𝔻 → X` be the
 restriction of a map `u : ℂ → X` which is `C¹` and `J`-holomorphic on the open unit disc. If `σ`
-meets the curve `C` in a finite, nonempty set of parameters, the charge of the relative Thom class
+meets the curve `C` in a compact, nonempty set of parameters, the charge of the relative Thom class
 of `C` on `σ`, the intersection number of `σ` with `C`, is positive. -/
 theorem relativeCharge_thomClass_pos {σ : C(𝔻, X)}
-    (hfin : (σ ⁻¹' range C.toContinuousMap).Finite)
+    (hσ : IsCompact (σ ⁻¹' range C.toContinuousMap))
     (hne : (σ ⁻¹' range C.toContinuousMap).Nonempty) {u : ℂ → X} (hu : ∀ z : 𝔻, u z = σ z)
     (huC : ContMDiffOn 𝓘(ℝ, ℂ) I 1 u (ball 0 1))
     (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
       (ball 0 1)) :
-    0 < relativeCharge (C.thomClass hE) σ hfin.isCompact := by
+    0 < relativeCharge (C.thomClass hE) σ hσ := by
   have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
   have hdim : finrank ℝ ℂ = finrank ℝ E - finrank ℝ ℂ := by simp [hE]
+  have hfin := C.finite_preimage_range_of_isCompact hσ hu huC hhol
   rw [relativeCharge_eq_sum_localEval (hfin := hfin), C.thomClass_def hE hn hdim]
   refine Finset.sum_pos (fun z hz ↦ ?_) (hfin.toFinset_nonempty.2 hne)
   refine localEval_normalTube_pos hE C hn hdim (C.mapsTo_tangentRange_toSmoothEmbedding hn) σ
@@ -133,13 +183,14 @@ theorem relativeCharge_thomClass_pos {σ : C(𝔻, X)}
 
 /-- **Pseudoholomorphic discs of positive intersection number through the points of a curve.** Let
 `U` be a neighbourhood of a point `y` of the embedded pseudoholomorphic curve `C`. There is a
-nonconstant pseudoholomorphic disc `σ : 𝔻 → X` with `σ 0 = y` and image in `U` which meets `C` in a
-compact set of parameters and on which the relative Thom class of `C` has positive charge. -/
+nonconstant disc `σ : 𝔻 → X` with `σ 0 = y` and image in `U`, the restriction of a map `C¹` and
+pseudoholomorphic on the open unit disc, which meets `C` in a finite set of parameters and on which
+the relative Thom class of `C` has positive charge. -/
 theorem exists_isPseudoholomorphicOn_and_relativeCharge_thomClass_pos {y : X}
     (hy : y ∈ range C.toContinuousMap) {U : Set X} (hU : U ∈ 𝓝 y) :
-    ∃ (σ : C(𝔻, X)) (hσ : IsCompact (σ ⁻¹' range C.toContinuousMap)), σ 0 = y ∧ range σ ⊆ U ∧
-      (∃ z w, σ z ≠ σ w) ∧ 0 < relativeCharge (C.thomClass hE) σ hσ ∧
-      ∃ u : ℂ → X, (∀ z : 𝔻, u z = σ z) ∧
+    ∃ (σ : C(𝔻, X)) (hσ : (σ ⁻¹' range C.toContinuousMap).Finite), σ 0 = y ∧ range σ ⊆ U ∧
+      (∃ z w, σ z ≠ σ w) ∧ 0 < relativeCharge (C.thomClass hE) σ hσ.isCompact ∧
+      ∃ u : ℂ → X, (∀ z : 𝔻, u z = σ z) ∧ ContMDiffOn 𝓘(ℝ, ℂ) I 1 u (ball 0 1) ∧
         IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
           (ball 0 1) := by
   borelize E
@@ -156,18 +207,9 @@ theorem exists_isPseudoholomorphicOn_and_relativeCharge_thomClass_pos {y : X}
     exists_isCompact_preimage_and_isPseudoholomorphicOn hE.ge J hcl (Filter.inter_mem hU hV)
       (ne_top_of_le_ne_top hVC.ne (MeasureTheory.measure_mono
         (image_mono (inter_subset_inter_right _ inter_subset_right))))
-  -- If the preimage of `C` were infinite, it would accumulate, and `σ` would lie in `C`; but then
-  -- the preimage would be all of `𝔻`, which is not compact.
-  have hfin : (σ ⁻¹' range C.toContinuousMap).Finite := by
-    by_contra hinf
-    obtain ⟨z, -, hz⟩ := Set.Infinite.exists_accPt_of_subset_isCompact hinf hσ Subset.rfl
-    rw [C.coe_toContinuousMap] at hz
-    have hσC := range_subset_range_of_accPt (C.contMDiff.of_le (by simp)) C.isPseudoholomorphic
-      C.mfderiv_ne_zero (huC.contMDiff_unitDisc hu) (hhol.isPseudoholomorphic_unitDisc hu) hz
-    rw [preimage_eq_univ_iff.2 (by rwa [C.coe_toContinuousMap])] at hσ
-    exact noncompact_univ 𝔻 hσ
-  exact ⟨σ, hσ, hσ0, hσU.trans inter_subset_left, hσnc,
-    C.relativeCharge_thomClass_pos hE hfin ⟨0, by rwa [mem_preimage, hσ0]⟩ hu huC hhol, u, hu, hhol⟩
+  exact ⟨σ, C.finite_preimage_range_of_isCompact hσ hu huC hhol, hσ0, hσU.trans inter_subset_left,
+    hσnc, C.relativeCharge_thomClass_pos hE hσ ⟨0, by rwa [mem_preimage, hσ0]⟩ hu huC hhol, u, hu,
+    huC, hhol⟩
 
 end SecondCountable
 
