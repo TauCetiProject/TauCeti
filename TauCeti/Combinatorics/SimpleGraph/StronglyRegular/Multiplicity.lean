@@ -99,8 +99,7 @@ include h hμ htop in
 private theorem sum_adjEigenvalues_apply [DecidableEq V] (F : ℝ → ℝ) :
     ∑ i, F (G.adjEigenvalues i) = F k + f * F r + g * F s := by
   have hsum : ∑ i, F (G.adjEigenvalues i) = (G.adjSpectrum.map F).sum := by
-    rw [adjSpectrum_def, Multiset.map_map]
-    rfl
+    rw [Finset.sum_eq_multiset_sum, adjSpectrum_def, Multiset.map_map, Function.comp_def]
   rw [hsum, h.adjSpectrum_eq hμ htop]
   simp [nsmul_eq_mul, add_assoc]
 
