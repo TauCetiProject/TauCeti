@@ -53,8 +53,9 @@ rank two over `R` on each side.
 
 ## References
 
-* B. Elias and G. Williamson, *Soergel calculus*, Representation Theory 20 (2016), §3.1,
-  Assumption 3.7 and Claim 3.9.
+* B. Elias and G. Williamson, *Soergel calculus*, Represent. Theory 20 (2016),
+  arXiv:1309.0865, cited in the numbering of arXiv v1, which the published version does not
+  share: §3.1, Assumption 3.7 and Claim 3.9.
 * M. Demazure, *Invariants symétriques entiers des groupes de Weyl et torsion*, Invent. Math. 21
   (1973).
 -/
@@ -275,8 +276,9 @@ theorem range_demazureOperator (hδ : P.coroot s δ = 1) :
   exact demazureOperator_mem_invariants p
 
 variable (P) in
-/-- **Elias–Williamson, Claim 3.9.** For a root `α_s` that is a nonzerodivisor and `δ ∈ X` with
-`α_s^∨(δ) = 1`, every `f ∈ Sym_k(X)` is uniquely `g δ + h` with `g, h ∈ R^s`. -/
+/-- **Elias–Williamson, Claim 3.9** (arXiv v1 numbering). For a root `α_s` that is a
+nonzerodivisor and `δ ∈ X` with `α_s^∨(δ) = 1`, every `f ∈ Sym_k(X)` is uniquely `g δ + h` with
+`g, h ∈ R^s`. -/
 theorem existsUnique_decomposition (hs : IsLeftRegular (ι k X (P.root s)))
     (hδ : P.coroot s δ = 1) (p : SymmetricAlgebra k X) :
     ∃! gh : P.invariants s × P.invariants s,
