@@ -113,48 +113,34 @@ theorem exists_schurRep_tightFrame_prodGramMatrix_of_isCMField {N : ℕ} {n : Φ
     kroneckerPi (fun τ ↦ (schurRep (μ τ) (e τ) (GeneralLinearGroup.map (ι τ) γ⁻¹) :
       Matrix _ _ ℂ)) with hAinvdef
   set C : Matrix (∀ τ, BoundedSSYT N (μ τ)) (∀ τ, BoundedSSYT N (μ τ)) ℂ :=
-    Ainv.map (starRingEnd ℂ) with hCdef
+    Ainv.map (starRingEnd ℂ)
   -- The unitarity of `γ⁻¹`, needed to act by the inverse.
   have hγinv : (↑γ⁻¹ : Matrix (Fin N) (Fin N) E)ᴴ * (↑γ⁻¹ : Matrix (Fin N) (Fin N) E) = 1 := by
     have hinv : (↑γ : Matrix (Fin N) (Fin N) E)⁻¹ = (↑γ : Matrix (Fin N) (Fin N) E)ᴴ :=
       inv_eq_left_inv hγ
     rw [GeneralLinearGroup.coe_inv, hinv, conjTranspose_conjTranspose, mul_eq_one_comm.mpr hγ]
-  -- `A` and `Ainv` are inverse matrices, since `prodSchurRep` is a monoid homomorphism.
-  have hAinv_eq_inv : (fun τ : Φ ↦ GeneralLinearGroup.map (ι τ) γ⁻¹) =
-      (fun τ : Φ ↦ GeneralLinearGroup.map (ι τ) γ)⁻¹ := by
-    funext τ; rw [Pi.inv_apply]; exact map_inv _ _
-  have hApS : A = ((prodSchurRep μ e (fun τ ↦ GeneralLinearGroup.map (ι τ) γ) :
-      GL (∀ τ, BoundedSSYT N (μ τ)) ℂ) : Matrix _ _ ℂ) :=
-    (coe_prodSchurRep_eq_kroneckerPi μ e _).symm
-  have hAinvPS : Ainv = ((prodSchurRep μ e
-      (fun τ ↦ GeneralLinearGroup.map (ι τ) γ)⁻¹ : GL (∀ τ, BoundedSSYT N (μ τ)) ℂ) :
-        Matrix _ _ ℂ) := by
-    rw [hAinvdef, ← hAinv_eq_inv]
-    exact (coe_prodSchurRep_eq_kroneckerPi μ e _).symm
+  -- `A` and `Ainv` are inverse matrices, since each `schurRep` is a monoid homomorphism.
   have hAAinv : A * Ainv = 1 := by
-    rw [hApS, hAinvPS, map_inv, ← Units.val_mul, mul_inv_cancel, Units.val_one]
+    simp only [hAdef, hAinvdef, ← kroneckerPi_mul, map_inv, Units.mul_inv, kroneckerPi_one]
   have hAinvA : Ainv * A = 1 := mul_eq_one_comm.mp hAAinv
   -- `C = Ainv.map conj` and `A.map conj` cancel.
-  have hCD : C * A.map (starRingEnd ℂ) = 1 := by
-    rw [hCdef, ← Matrix.map_mul, hAinvA, Matrix.map_one _ (map_zero _) (map_one _)]
+  have hCD : C * A.map (starRingEnd ℂ) = 1 :=
+    map_mul_eq_one (starRingEnd ℂ).mapMatrix hAinvA
   -- The integer frame vectors are real.
   have hkreal (T : ∀ τ, ColumnStrictFilling N (μ τ)) :
       star ((Int.cast : ℤ → ℂ) ∘ k T) = (Int.cast : ℤ → ℂ) ∘ k T := by funext w; simp
   -- The conjugate of the inverse-moved frame vector is `C` applied to it.
   have hηC (T : ∀ τ, ColumnStrictFilling N (μ τ)) :
-      star (Ainv *ᵥ ((Int.cast : ℤ → ℂ) ∘ k T)) = C *ᵥ ((Int.cast : ℤ → ℂ) ∘ k T) := by
-    rw [Matrix.star_mulVec, hkreal, hCdef]
-    have hAinvH : Ainvᴴ = (Ainv.map (starRingEnd ℂ))ᵀ := by
-      ext i j; simp [Matrix.conjTranspose_apply, Matrix.transpose_apply]
-    rw [hAinvH, Matrix.vecMul_transpose]
+      star (Ainv *ᵥ ((Int.cast : ℤ → ℂ) ∘ k T)) = C *ᵥ ((Int.cast : ℤ → ℂ) ∘ k T) :=
+    (funext (RingHom.map_mulVec (starRingEnd ℂ) Ainv ((Int.cast : ℤ → ℂ) ∘ k T))).trans
+      (congrArg (C *ᵥ ·) (hkreal T))
   -- The Gram pairing identity, from CM-field invariance of the `schurRep` action.
   have hpair (T : ∀ τ, ColumnStrictFilling N (μ τ))
       (ξ : (∀ τ, BoundedSSYT N (μ τ)) → ℂ) :
       star (C *ᵥ ((Int.cast : ℤ → ℂ) ∘ k T)) ⬝ᵥ (G *ᵥ ξ) =
         star ((Int.cast : ℤ → ℂ) ∘ k T) ⬝ᵥ (G *ᵥ (A.map (starRingEnd ℂ) *ᵥ ξ)) := by
     rw [← hηC]
-    have hv : (starRingEnd ℂ) ∘ ((Int.cast : ℤ → ℂ) ∘ k T) = (Int.cast : ℤ → ℂ) ∘ k T := by
-      funext w; simp
+    have hv : (starRingEnd ℂ) ∘ ((Int.cast : ℤ → ℂ) ∘ k T) = (Int.cast : ℤ → ℂ) ∘ k T := hkreal T
     have hstarξ : (starRingEnd ℂ) ∘ star ξ = ξ := by funext i; simp
     have hmapvec : (starRingEnd ℂ) ∘ (A *ᵥ star ξ) =
         A.map (starRingEnd ℂ) *ᵥ ((starRingEnd ℂ) ∘ star ξ) :=
