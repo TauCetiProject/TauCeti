@@ -1189,9 +1189,8 @@ theorem contMDiffAt_sphereDirection (e : sphere (0 : E) 1) {x : E} (hx : x ≠ 0
       Subtype.ext (coe_sphereDirection_of_ne_zero e (mem_puncturedSpace.mp y.property))
   exact contMDiffAt_subtype_iff.mp hcomp
 
-/-- Read in `E`, the direction map `sphereDirection e` has the derivative of `v ↦ v / ‖v‖`: a
-direction its manifold derivative kills is killed by the derivative of the normalization. At the
-origin the latter vanishes. -/
+/-- A direction killed by the manifold derivative of `sphereDirection e` at `x` is killed by the
+derivative of `v ↦ v / ‖v‖` at `x`. -/
 theorem fderiv_normalize_apply_eq_zero_of_mfderiv_sphereDirection (e : sphere (0 : E) 1)
     {x h : E} (hh : mfderiv 𝓘(ℝ, E) (𝓡 n) (sphereDirection e) x h = 0) :
     fderiv ℝ NormedSpace.normalize x h = 0 := by

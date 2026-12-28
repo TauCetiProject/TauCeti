@@ -35,9 +35,9 @@ basis formed by the vertices, and the statement is the torsor form of Mathlib's
 topologically, with Mathlib's barycentric `Affine.Simplex.interior`. In the same way the frontier
 of the simplex spanned by an affine basis of a real normed space consists of the points with
 nonnegative barycentric coordinates, one of which vanishes
-(`AffineBasis.mem_frontier_convexHull_iff`), and any given point lies in the interior of the
-simplex of some affine basis with a prescribed index type
-(`AffineBasis.exists_mem_interior_convexHull`).
+(`AffineBasis.mem_frontier_convexHull_iff`), and in a finite-dimensional space any given point
+lies in the interior of the simplex of some affine basis, with a prescribed index type of
+cardinality one more than the dimension (`AffineBasis.exists_mem_interior_convexHull`).
 
 ## Main results
 
@@ -194,11 +194,11 @@ theorem mem_frontier_convexHull_iff {ι E : Type*} [Finite ι] [NormedAddCommGro
   exact and_congr_right fun h => exists_congr fun i => (h i).ge_iff_eq'
 
 /-- A finite-dimensional real normed space has an affine basis, indexed by any type with one more
-element than the dimension, whose simplex has a given point `x` in its interior: reindex the basis
-of Mathlib's `exists_mem_interior_convexHull_affineBasis`. -/
+element than the dimension, whose simplex has a given point `x` in its interior. -/
 theorem exists_mem_interior_convexHull {ι E : Type*} [Fintype ι] [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] (h : Fintype.card ι = Module.finrank ℝ E + 1)
     (x : E) : ∃ b : AffineBasis ι ℝ E, x ∈ interior (convexHull ℝ (range b)) := by
+  -- Reindex the `Fin`-indexed basis of Mathlib's `exists_mem_interior_convexHull_affineBasis`.
   obtain ⟨b, hb, -⟩ := exists_mem_interior_convexHull_affineBasis (Filter.univ_mem (f := 𝓝 x))
   refine ⟨b.reindex (Fintype.equivFinOfCardEq h).symm, ?_⟩
   simpa [AffineBasis.coe_reindex, EquivLike.range_comp] using hb

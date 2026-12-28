@@ -37,10 +37,11 @@ namespace NormedSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The derivative of the normalization `x ↦ ‖x‖⁻¹ • x` at the origin is zero: if `normalize` were
-differentiable there, then by continuity `‖normalize y‖ < 1` near `0`, which forces `y = 0`. -/
+/-- The derivative of the normalization `x ↦ ‖x‖⁻¹ • x` at the origin is zero. -/
 @[simp]
 theorem fderiv_normalize_zero : fderiv ℝ (normalize : E → E) 0 = 0 := by
+  -- If `normalize` were differentiable at `0`, then by continuity `‖normalize y‖ < 1` near `0`,
+  -- which forces `y = 0`.
   by_cases hd : DifferentiableAt ℝ (normalize : E → E) 0
   · have h : (normalize : E → E) =ᶠ[𝓝 0] fun _ ↦ 0 := by
       filter_upwards [hd.continuousAt.norm.eventually_lt_const (by simp : _ < (1 : ℝ))] with y hy
@@ -87,11 +88,13 @@ theorem ker_fderiv_normalize {x : E} (hd : DifferentiableAt ℝ (‖·‖) x) :
     exact fderiv_normalize_apply_self x
 
 /-- **The derivative of the normalization is injective along an affine subspace missing the
-origin.** A direction of the subspace killed by the derivative at `x` would be a multiple of `x`,
-but `x` is not a direction, since otherwise the origin would lie on the subspace. -/
+origin.** At a point `x` of an affine subspace not containing the origin, where the norm is
+differentiable, the derivative of the normalization kills no nonzero direction of the subspace. -/
 theorem eq_zero_of_fderiv_normalize_apply_eq_zero {s : AffineSubspace ℝ E} (hs : (0 : E) ∉ s)
     {x h : E} (hx : x ∈ s) (hd : DifferentiableAt ℝ (‖·‖) x) (hh : h ∈ s.direction)
     (hN : fderiv ℝ normalize x h = 0) : h = 0 := by
+  -- A direction killed by the derivative is a multiple of `x`, but `x` is not a direction of the
+  -- subspace, since otherwise the origin would lie on it.
   have hxs : x ∉ s.direction := fun hxd ↦ hs <|
     (AffineSubspace.vsub_left_mem_direction_iff_mem hx 0).mp
       (by simpa using s.direction.neg_mem hxd)

@@ -168,10 +168,11 @@ theorem frontierRadialProjection_eq_self_of_mem_frontier (hK : Convex ℝ K) (hp
   rw [frontierRadialProjection, (gauge_preimage_add_sub_eq_one_iff_mem_frontier hK hp).2 hx,
     inv_one, one_smul, add_sub_cancel]
 
-/-- Two frontier points of a convex neighbourhood `K` of `p` on one open ray from `p` are equal:
-the radial projection from `p` is constant along the ray and fixes both. -/
+/-- Two frontier points of a convex neighbourhood `K` of `p` on one open ray from `p` are
+equal. -/
 theorem _root_.Convex.eq_of_sameRay_of_mem_frontier {y z : E} (hK : Convex ℝ K) (hp : K ∈ 𝓝 p)
     (hy : y ∈ frontier K) (hz : z ∈ frontier K) (h : SameRay ℝ (y - p) (z - p)) : y = z := by
+  -- The radial projection from `p` is constant along the ray and fixes both points.
   have hne {w : E} (hw : w ∈ frontier K) : w - p ≠ 0 := sub_ne_zero.2 <| by
     rintro rfl
     exact hw.2 (mem_interior_iff_mem_nhds.2 hp)
