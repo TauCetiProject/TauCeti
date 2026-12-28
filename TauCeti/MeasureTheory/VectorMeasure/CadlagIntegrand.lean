@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
-public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
 import Mathlib.MeasureTheory.Integral.IntegrableOn
-import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -51,10 +49,12 @@ the statements for general time sets take a function `f'` with
 The statements in the namespace `BoundedVariationOn` are about the finite-horizon Stieltjes measure
 `BoundedVariationOn.vectorMeasureIcc` of a path of bounded variation. As its definition does, they
 assume that the closed intervals of the time set are compact and that the measurable sets are the
-Borel sets. The time set may still have gaps.
+Borel sets. The time set may still have gaps. The integrand has to be bounded on `[a, b]`, which
+holds for a càdlàg path by `isBounded_image_of_isCadlag_of_isCompact`.
 
-The grids become fine in the sense that every `[c, d)` with `a ≤ c < d ≤ b` eventually contains a
-grid point. On the real line, this holds as soon as the mesh tends to `0`.
+A grid is a sequence `τ` of which only the terms `τ 0 ≤ ⋯ ≤ τ n` matter. The grids become fine in
+the sense that every `[c, d)` with `a ≤ c < d ≤ b` eventually contains one of these points. On the
+real line, this holds as soon as the mesh tends to `0`.
 
 By `TauCeti.eventually_exists_mem_of_forall_mem_Ico`, the grids then become fine in `[a, b]` in the
 sense of `TauCeti.Topology.Order.GridCell`, which is stated with right neighbourhoods. The file
@@ -72,8 +72,8 @@ a càdlàg path, uses that form of the condition and the same description of lef
   have gaps.
 * `BoundedVariationOn.integrable_vectorMeasureIcc_of_tendsto_coe_Iio_atTop`,
   `BoundedVariationOn.tendstoUniformlyOn_sum_left_min_sub` and
-  `BoundedVariationOn.tendsto_sum_left_sub`: the case of a càdlàg path and the finite-horizon
-  Stieltjes measure of a path of bounded variation.
+  `BoundedVariationOn.tendsto_sum_left_sub`: the case of the finite-horizon Stieltjes measure of a
+  path of bounded variation.
 * `BoundedVariationOn.tendstoUniformlyOn_setIntegral_of_tendsto_eVariationOn`: continuity of the
   integral of the left values for the convergence in variation of the integrator.
 
@@ -100,21 +100,22 @@ private noncomputable def leftStepSum [AddCommMonoid E] (f : X → E) (τ : ℕ 
   ∑ i ∈ Finset.range n, (Ioc (τ i) (τ (i + 1))).indicator (fun _ ↦ f (τ i)) s
 
 /-- The step function takes at `s` the value of `f` at the left end of the cell containing `s`. -/
-private theorem exists_leftStepSum_eq [AddCommMonoid E] (f : X → E) (hτ : Monotone τ)
-    (hs : s ∈ Ioc (τ 0) (τ n)) :
+private theorem exists_leftStepSum_eq [AddCommMonoid E] (f : X → E)
+    (hτ : MonotoneOn τ (Iic n)) (hs : s ∈ Ioc (τ 0) (τ n)) :
     ∃ i < n, s ∈ Ioc (τ i) (τ (i + 1)) ∧ leftStepSum f τ n s = f (τ i) := by
   obtain ⟨i, hi, hsi⟩ := TauCeti.exists_lt_mem_Ioc_of_mem_Ioc hs
   exact ⟨i, hi, hsi, Finset.sum_indicator_apply_of_mem
-    (hτ.pairwise_disjoint_on_Ioc_succ.set_pairwise _) (Finset.mem_range.2 hi) hsi
-    fun j _ ↦ f (τ j)⟩
+    (fun j hj j' hj' hne ↦ disjoint_right.2 fun _ ↦ hτ.notMem_Ioc_of_mem_Ioc_of_ne
+      (Finset.mem_range.1 hj) (Finset.mem_range.1 hj') hne)
+    (Finset.mem_range.2 hi) hsi fun j _ ↦ f (τ j)⟩
 
 private theorem norm_leftStepSum_le [SeminormedAddCommGroup E] {f : X → E} {C : ℝ}
-    (hC : ∀ x ∈ Icc a b, ‖f x‖ ≤ C) (hτ : Monotone τ) (h₀ : τ 0 = a) (hn : τ n = b)
+    (hC : ∀ x ∈ Icc a b, ‖f x‖ ≤ C) (hτ : MonotoneOn τ (Iic n)) (h₀ : τ 0 = a) (hn : τ n = b)
     (hs : s ∈ Ioc a b) : ‖leftStepSum f τ n s‖ ≤ C := by
   subst h₀ hn
   obtain ⟨i, hi, -, heq⟩ := exists_leftStepSum_eq f hτ hs
   rw [heq]
-  exact hC _ ⟨hτ i.zero_le, hτ hi.le⟩
+  exact hC _ ⟨hτ n.zero_le hi.le i.zero_le, hτ hi.le self_mem_Iic hi.le⟩
 
 private theorem stronglyMeasurable_leftStepSum [TopologicalSpace X] [OrderClosedTopology X]
     [MeasurableSpace X] [OpensMeasurableSpace X] [SeminormedAddCommGroup E] (f : X → E)
@@ -124,19 +125,18 @@ private theorem stronglyMeasurable_leftStepSum [TopologicalSpace X] [OrderClosed
 /-- Along finer and finer grids, the step functions converge to the left value. -/
 private theorem tendsto_leftStepSum [TopologicalSpace X] [OrderTopology X] [AddCommMonoid E]
     [TopologicalSpace E] {f : X → E} {y : E} {l : Filter κ} {n : κ → ℕ} {τ : κ → ℕ → X}
-    (hτ : ∀ k, Monotone (τ k)) (h₀ : ∀ k, τ k 0 = a) (hn : ∀ k, τ k (n k) = b)
-    (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i, τ k i ∈ Ico c d)
+    (hτ : ∀ k, MonotoneOn (τ k) (Iic (n k))) (h₀ : ∀ k, τ k 0 = a)
+    (hn : ∀ k, τ k (n k) = b)
+    (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i ≤ n k, τ k i ∈ Ico c d)
     (hs : s ∈ Ioc a b) (hy : Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 y)) :
     Tendsto (fun k ↦ leftStepSum f (τ k) (n k) s) l (𝓝 y) := by
   choose i hin hi heq using fun k ↦
     exists_leftStepSum_eq f (hτ k) (s := s) (n := n k) (by rwa [h₀, hn])
   simp only [heq]
-  refine (tendsto_map'_iff.2 hy).comp (TauCeti.tendsto_map_coe_Iio_atTop_of_mem_Ioc
-    (left_mem_Icc.2 (hs.1.le.trans hs.2)) (fun k ↦ (hτ k).monotoneOn _)
-    (TauCeti.eventually_exists_mem_of_forall_mem_Ico hn fun c d hac hcd hdb ↦ ?_)
+  exact (tendsto_map'_iff.2 hy).comp (TauCeti.tendsto_map_coe_Iio_atTop_of_mem_Ioc
+    (left_mem_Icc.2 (hs.1.le.trans hs.2)) hτ
+    (TauCeti.eventually_exists_mem_of_forall_mem_Ico hn hfine)
     ⟨Ioc_subset_Icc_self hs, hs.1⟩ (.of_forall fun k ↦ ⟨hin k, hi k⟩))
-  filter_upwards [hfine c d hac hcd hdb] with k ⟨j, hj⟩
-  exact ⟨j, ((hτ k).reflect_lt (hj.2.trans_le (hdb.trans (hn k).ge))).le, hj⟩
 
 /-- Along finer and finer grids, the step functions converge to the left values in `L¹`, for every
 finite measure carried by `(a, b]`. -/
@@ -146,15 +146,16 @@ private theorem tendsto_lintegral_leftStepSum_sub [TopologicalSpace X] [OrderTop
     {f f' : X → E} (hf'm : AEStronglyMeasurable f' m) {C : ℝ} (hC : ∀ x ∈ Icc a b, ‖f x‖ ≤ C)
     (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s)))
     {l : Filter κ} {n : κ → ℕ} {τ : κ → ℕ → X}
-    (hτ : ∀ k, Monotone (τ k)) (h₀ : ∀ k, τ k 0 = a) (hn : ∀ k, τ k (n k) = b)
-    (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i, τ k i ∈ Ico c d) :
+    (hτ : ∀ k, MonotoneOn (τ k) (Iic (n k))) (h₀ : ∀ k, τ k 0 = a)
+    (hn : ∀ k, τ k (n k) = b)
+    (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i ≤ n k, τ k i ∈ Ico c d) :
     Tendsto (fun k ↦ ∫⁻ s, ‖leftStepSum f (τ k) (n k) s - f' s‖ₑ ∂m) l (𝓝 0) := by
   -- Dominated convergence needs a countably generated filter.
   obtain ⟨l', hl, _, hfine'⟩ :=
-    TauCeti.exists_isCountablyGenerated_eventually_inter_Ico_nonempty (S := fun k ↦ range (τ k))
-      (by simpa [Set.Nonempty] using hfine)
-  replace hfine' : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l', ∃ i, τ k i ∈ Ico c d := by
-    simpa [Set.Nonempty] using hfine'
+    TauCeti.exists_isCountablyGenerated_eventually_inter_Ico_nonempty
+      (S := fun k ↦ τ k '' Iic (n k)) (by simpa [Set.Nonempty, and_assoc] using hfine)
+  replace hfine' : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l', ∃ i ≤ n k, τ k i ∈ Ico c d := by
+    simpa [Set.Nonempty, and_assoc] using hfine'
   have hmeas (k : κ) : AEStronglyMeasurable (leftStepSum f (τ k) (n k)) m :=
     (stronglyMeasurable_leftStepSum f (τ k) (n k)).aestronglyMeasurable
   have hL1 := TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le (l := l') (q := 1)
@@ -199,7 +200,7 @@ omit [OrderTopology X] in
 /-- The integral of the step function over `(a, t]` is the sum over the grid clipped at `t`. -/
 private theorem setIntegral_leftStepSum [OrderClosedTopology X] [CompleteSpace G]
     (hμ : μ.variation (Ioc a b) ≠ ∞) (f : X → E)
-    {n : ℕ} {τ : ℕ → X} (hτ : Monotone τ) (h₀ : τ 0 = a) {t : X} (ht : t ≤ b) :
+    {n : ℕ} {τ : ℕ → X} (hτ : MonotoneOn τ (Iic n)) (h₀ : τ 0 = a) {t : X} (ht : t ≤ b) :
     ∫ᵛ s in Ioc a t, leftStepSum f τ n s ∂[B; μ] =
       ∑ i ∈ Finset.range n, B (f (τ i)) (μ (Ioc (min (τ i) t) (min (τ (i + 1)) t))) := by
   have : IsFiniteMeasure (μ.restrict (Ioc a t)).variation := by
@@ -207,11 +208,11 @@ private theorem setIntegral_leftStepSum [OrderClosedTopology X] [CompleteSpace G
     exact isFiniteMeasure_restrict.2 (measure_ne_top_of_subset (Ioc_subset_Ioc_right ht) hμ)
   simp only [leftStepSum]
   rw [integral_finsetSum _ fun i _ ↦ (MeasureTheory.integrable_const _).indicator measurableSet_Ioc]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
   rw [integral_indicator_const _ measurableSet_Ioc,
     restrict_apply _ measurableSet_Ioc measurableSet_Ioc]
   congr 2
-  have := hτ (Nat.zero_le i)
+  have := hτ n.zero_le (Finset.mem_range.1 hi).le i.zero_le
   ext s
   grind
 
@@ -226,8 +227,9 @@ over `(a, t]`, uniformly in `t ≤ b`. -/
 theorem tendstoUniformlyOn_sum_left_min_Ioc
     (hμ : μ.variation (Ioc a b) ≠ ∞) (hf : Bornology.IsBounded (f '' Icc a b))
     (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s)))
-    (hτ : ∀ k, Monotone (τ k)) (h₀ : ∀ k, τ k 0 = a) (hn : ∀ k, τ k (n k) = b)
-    (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i, τ k i ∈ Ico c d) :
+    (hτ : ∀ k, MonotoneOn (τ k) (Iic (n k))) (h₀ : ∀ k, τ k 0 = a)
+    (hn : ∀ k, τ k (n k) = b)
+    (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i ≤ n k, τ k i ∈ Ico c d) :
     TendstoUniformlyOn (fun k t ↦ ∑ i ∈ Finset.range (n k),
       B (f (τ k i)) (μ (Ioc (min (τ k i) t) (min (τ k (i + 1)) t))))
       (fun t ↦ ∫ᵛ s in Ioc a t, f' s ∂[B; μ]) l (Iic b) := by
@@ -257,13 +259,14 @@ theorem tendstoUniformlyOn_sum_left_min_Ioc
 theorem tendsto_sum_left_Ioc
     (hμ : μ.variation (Ioc a b) ≠ ∞) (hf : Bornology.IsBounded (f '' Icc a b))
     (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s)))
-    (hτ : ∀ k, Monotone (τ k)) (h₀ : ∀ k, τ k 0 = a) (hn : ∀ k, τ k (n k) = b)
-    (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i, τ k i ∈ Ico c d) :
+    (hτ : ∀ k, MonotoneOn (τ k) (Iic (n k))) (h₀ : ∀ k, τ k 0 = a)
+    (hn : ∀ k, τ k (n k) = b)
+    (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i ≤ n k, τ k i ∈ Ico c d) :
     Tendsto (fun k ↦ ∑ i ∈ Finset.range (n k), B (f (τ k i)) (μ (Ioc (τ k i) (τ k (i + 1))))) l
       (𝓝 (∫ᵛ s in Ioc a b, f' s ∂[B; μ])) := by
   refine ((tendstoUniformlyOn_sum_left_min_Ioc (B := B) hμ hf hf' hτ h₀ hn hfine).tendsto_at
     (mem_Iic.2 le_rfl)).congr fun k ↦ Finset.sum_congr rfl fun i hi ↦ ?_
-  have hle {j : ℕ} (hj : j ≤ n k) : τ k j ≤ b := hn k ▸ hτ k hj
+  have hle {j : ℕ} (hj : j ≤ n k) : τ k j ≤ b := hn k ▸ hτ k hj self_mem_Iic hj
   have hi := Finset.mem_range.1 hi
   rw [min_eq_left (hle hi.le), min_eq_left (hle hi)]
 
@@ -276,15 +279,17 @@ theorem tendstoUniformlyOn_sum_left_min_sub {g : X → F}
     (hg : ∀ c d, a ≤ c → c ≤ d → d ≤ b → μ (Ioc c d) = g d - g c)
     (hμ : μ.variation (Ioc a b) ≠ ∞) (hf : Bornology.IsBounded (f '' Icc a b))
     (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s)))
-    (hτ : ∀ k, Monotone (τ k)) (h₀ : ∀ k, τ k 0 = a) (hn : ∀ k, τ k (n k) = b)
-    (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i, τ k i ∈ Ico c d) :
+    (hτ : ∀ k, MonotoneOn (τ k) (Iic (n k))) (h₀ : ∀ k, τ k 0 = a)
+    (hn : ∀ k, τ k (n k) = b)
+    (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i ≤ n k, τ k i ∈ Ico c d) :
     TendstoUniformlyOn (fun k t ↦ ∑ i ∈ Finset.range (n k),
       B (f (τ k i)) (g (min (τ k (i + 1)) t) - g (min (τ k i) t)))
       (fun t ↦ ∫ᵛ s in Ioc a t, f' s ∂[B; μ]) l (Icc a b) := by
   refine ((tendstoUniformlyOn_sum_left_min_Ioc (B := B) hμ hf hf' hτ h₀ hn hfine).mono
-    Icc_subset_Iic_self).congr (.of_forall fun k t ht ↦ Finset.sum_congr rfl fun i _ ↦ ?_)
-  rw [hg _ _ (le_min (h₀ k ▸ hτ k i.zero_le) ht.1) (min_le_min_right t (hτ k i.le_succ))
-    ((min_le_right _ _).trans ht.2)]
+    Icc_subset_Iic_self).congr (.of_forall fun k t ht ↦ Finset.sum_congr rfl fun i hi ↦ ?_)
+  have hi := Finset.mem_range.1 hi
+  rw [hg _ _ (le_min (h₀ k ▸ hτ k (n k).zero_le hi.le i.zero_le) ht.1)
+    (min_le_min_right t (hτ k hi.le hi i.le_succ)) ((min_le_right _ _).trans ht.2)]
 
 end MeasureTheory.VectorMeasure
 
@@ -295,34 +300,33 @@ variable [TopologicalSpace X] [OrderTopology X] [SecondCountableTopology X] [Com
   [NormedAddCommGroup E] [NormedAddCommGroup F] [CompleteSpace F]
   {g : X → F} {y y' : X → E} {a b : X}
 
-/-- The left values of a càdlàg path are integrable against the finite-horizon Stieltjes measure of
-a path of bounded variation on `[a, b]`. -/
+/-- The left values of a path which is bounded on `[a, b]`, for instance a càdlàg path, are
+integrable against the finite-horizon Stieltjes measure of a path of bounded variation on
+`[a, b]`. -/
 theorem integrable_vectorMeasureIcc_of_tendsto_coe_Iio_atTop (hg : BoundedVariationOn g (Icc a b))
-    (hab : a ≤ b) (hy : IsCadlag y)
+    (hab : a ≤ b) (hy : Bornology.IsBounded (y '' Icc a b))
     (hy' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ y x) atTop (𝓝 (y' s))) :
     (hg.vectorMeasureIcc hab).Integrable y' := by
   rw [← hg.vectorMeasureIcc_restrict hab]
-  exact VectorMeasure.integrableOn_Ioc_of_tendsto_coe_Iio_atTop (measure_ne_top _ _)
-    (isBounded_image_of_isCadlag_of_isCompact hy isCompact_Icc) hy'
+  exact VectorMeasure.integrableOn_Ioc_of_tendsto_coe_Iio_atTop (measure_ne_top _ _) hy hy'
 
 variable [NormedSpace ℝ E] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
   {l : Filter κ}
 
 /-- **Continuity in the integrator.** If the variation of `g k - h` on `[a, b]` tends to `0`, then
-the integrals of the left values of a càdlàg path against the Stieltjes measures of `g k` converge
-to the integral against the Stieltjes measure of `h`, uniformly over the subsets of `(a, b]`. The
-paths `g k` and `h` need not be right-continuous. -/
+the integrals of the left values of a path which is bounded on `[a, b]`, against the Stieltjes
+measures of `g k`, converge to the integral against the Stieltjes measure of `h`, uniformly over the
+subsets of `(a, b]`. The paths `g k` and `h` need not be right-continuous. -/
 theorem tendstoUniformlyOn_setIntegral_of_tendsto_eVariationOn
     {g : κ → X → F} {h : X → F} (hg : ∀ k, BoundedVariationOn (g k) (Icc a b))
     (hh : BoundedVariationOn h (Icc a b)) (hab : a ≤ b)
     (hlim : Tendsto (fun k ↦ eVariationOn (g k - h) (Icc a b)) l (𝓝 0))
-    (hy : IsCadlag y)
+    (hy : Bornology.IsBounded (y '' Icc a b))
     (hy' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ y x) atTop (𝓝 (y' s)))
     (B : E →L[ℝ] F →L[ℝ] G) :
     TendstoUniformlyOn (fun k S ↦ ∫ᵛ s in S, y' s ∂[B; (hg k).vectorMeasureIcc hab])
       (fun S ↦ ∫ᵛ s in S, y' s ∂[B; hh.vectorMeasureIcc hab]) l (𝒫 (Ioc a b)) := by
-  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1
-    (isBounded_image_of_isCadlag_of_isCompact hy (isCompact_Icc (a := a) (b := b)))
+  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hy
   refine VectorMeasure.tendstoUniformlyOn_setIntegral_of_tendsto_variation_sub measurableSet_Ioc
     (.of_forall fun k ↦
       ((hg k).integrable_vectorMeasureIcc_of_tendsto_coe_Iio_atTop hab hy hy').integrableOn)
@@ -338,40 +342,45 @@ theorem tendstoUniformlyOn_setIntegral_of_tendsto_eVariationOn
 
 variable [CompleteSpace G]
 
-/-- **Riemann–Stieltjes sums of a càdlàg path** `y` against a right-continuous path `g` of bounded
+/-- **Riemann–Stieltjes sums of a path with left values.** Let `y` be bounded on `[a, b]` with left
+values `y'` on `(a, b]`, for instance a càdlàg path, and let `g` be right-continuous and of bounded
 variation on `[a, b]`. Over finer and finer grids, the sums of
-`B (y (τ i)) (g (τ (i + 1)) - g (τ i))` stopped at `t` converge to the integral of the left values
-`y'` of `y` over `(a, t]`, uniformly in `t ∈ [a, b]`. -/
+`B (y (τ i)) (g (τ (i + 1)) - g (τ i))` stopped at `t` converge to the integral of `y'` over
+`(a, t]`, uniformly in `t ∈ [a, b]`. -/
 theorem tendstoUniformlyOn_sum_left_min_sub (hg : BoundedVariationOn g (Icc a b)) (hab : a ≤ b)
-    (hgr : ∀ x ∈ Icc a b, ContinuousWithinAt g (Icc x b) x) (hy : IsCadlag y)
+    (hgr : ∀ x ∈ Icc a b, ContinuousWithinAt g (Icc x b) x)
+    (hy : Bornology.IsBounded (y '' Icc a b))
     (hy' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ y x) atTop (𝓝 (y' s)))
     (B : E →L[ℝ] F →L[ℝ] G) {n : κ → ℕ} {τ : κ → ℕ → X}
-    (hτ : ∀ k, Monotone (τ k)) (h₀ : ∀ k, τ k 0 = a) (hn : ∀ k, τ k (n k) = b)
-    (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i, τ k i ∈ Ico c d) :
+    (hτ : ∀ k, MonotoneOn (τ k) (Iic (n k))) (h₀ : ∀ k, τ k 0 = a)
+    (hn : ∀ k, τ k (n k) = b)
+    (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i ≤ n k, τ k i ∈ Ico c d) :
     TendstoUniformlyOn (fun k t ↦ ∑ i ∈ Finset.range (n k),
       B (y (τ k i)) (g (min (τ k (i + 1)) t) - g (min (τ k i) t)))
       (fun t ↦ ∫ᵛ s in Ioc a t, y' s ∂[B; hg.vectorMeasureIcc hab]) l (Icc a b) := by
   refine VectorMeasure.tendstoUniformlyOn_sum_left_min_sub (fun c d hac hcd hdb ↦ ?_)
-    (measure_ne_top _ _) (isBounded_image_of_isCadlag_of_isCompact hy isCompact_Icc)
-    hy' hτ h₀ hn hfine
+    (measure_ne_top _ _) hy hy' hτ h₀ hn hfine
   have hc : c ∈ Icc a b := ⟨hac, hcd.trans hdb⟩
   have hd : d ∈ Icc a b := ⟨hac.trans hcd, hdb⟩
   exact hg.vectorMeasureIcc_Ioc hab (hgr c hc) (hgr d hd) hc hd hcd
 
-/-- **Riemann–Stieltjes sums of a càdlàg path** against a right-continuous path of bounded
-variation, at the final time: the sums of `B (y (τ i)) (g (τ (i + 1)) - g (τ i))` over finer and
-finer grids of `[a, b]` converge to the integral of the left values `y'` of `y` over `(a, b]`. -/
+/-- **Riemann–Stieltjes sums of a path with left values**, at the final time. Let `y` be bounded on
+`[a, b]`, for instance a càdlàg path, and let `g` be right-continuous and of bounded variation on
+`[a, b]`. The sums of `B (y (τ i)) (g (τ (i + 1)) - g (τ i))` over finer and finer grids of `[a, b]`
+converge to the integral of the left values `y'` of `y` over `(a, b]`. -/
 theorem tendsto_sum_left_sub (hg : BoundedVariationOn g (Icc a b)) (hab : a ≤ b)
-    (hgr : ∀ x ∈ Icc a b, ContinuousWithinAt g (Icc x b) x) (hy : IsCadlag y)
+    (hgr : ∀ x ∈ Icc a b, ContinuousWithinAt g (Icc x b) x)
+    (hy : Bornology.IsBounded (y '' Icc a b))
     (hy' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ y x) atTop (𝓝 (y' s)))
     (B : E →L[ℝ] F →L[ℝ] G) {n : κ → ℕ} {τ : κ → ℕ → X}
-    (hτ : ∀ k, Monotone (τ k)) (h₀ : ∀ k, τ k 0 = a) (hn : ∀ k, τ k (n k) = b)
-    (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i, τ k i ∈ Ico c d) :
+    (hτ : ∀ k, MonotoneOn (τ k) (Iic (n k))) (h₀ : ∀ k, τ k 0 = a)
+    (hn : ∀ k, τ k (n k) = b)
+    (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i ≤ n k, τ k i ∈ Ico c d) :
     Tendsto (fun k ↦ ∑ i ∈ Finset.range (n k), B (y (τ k i)) (g (τ k (i + 1)) - g (τ k i))) l
       (𝓝 (∫ᵛ s in Ioc a b, y' s ∂[B; hg.vectorMeasureIcc hab])) := by
   refine ((hg.tendstoUniformlyOn_sum_left_min_sub hab hgr hy hy' B hτ h₀ hn hfine).tendsto_at
     (right_mem_Icc.2 hab)).congr fun k ↦ Finset.sum_congr rfl fun i hi ↦ ?_
-  have hle {j : ℕ} (hj : j ≤ n k) : τ k j ≤ b := hn k ▸ hτ k hj
+  have hle {j : ℕ} (hj : j ≤ n k) : τ k j ≤ b := hn k ▸ hτ k hj self_mem_Iic hj
   have hi := Finset.mem_range.1 hi
   rw [min_eq_left (hle hi.le), min_eq_left (hle hi)]
 
