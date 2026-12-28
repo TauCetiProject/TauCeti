@@ -24,7 +24,7 @@ public section
 instance SubRootedTree.instFinite {T : RootedTree} [Finite T] : Finite (SubRootedTree T) :=
   inferInstanceAs (Finite T)
 
-namespace RootedTree
+namespace TauCeti
 
 /-- Two finite rooted trees represent the same class when their ancestry orders are
 isomorphic. -/
@@ -34,6 +34,10 @@ def finiteRootedTreeSetoid : Setoid {T : RootedTree.{0} // Finite T} where
 
 @[simp] theorem finiteRootedTreeSetoid_apply {T U : {T : RootedTree.{0} // Finite T}} :
     finiteRootedTreeSetoid T U ↔ Nonempty (T.val ≃o U.val) := (Iff.rfl)
+
+end TauCeti
+
+namespace RootedTree
 
 variable {T : RootedTree}
 

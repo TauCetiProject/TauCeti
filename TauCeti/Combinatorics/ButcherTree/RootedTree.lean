@@ -132,8 +132,6 @@ end OrderedTree
 
 namespace ButcherTree
 
-open RootedTree (finiteRootedTreeSetoid finiteRootedTreeSetoid_apply)
-
 private theorem class_out_mk (τ : OrderedTree) :
     Quotient.mk finiteRootedTreeSetoid (mk τ).out.toFiniteRootedTree =
       Quotient.mk _ τ.toFiniteRootedTree :=
@@ -208,6 +206,6 @@ end ButcherTree
       ButcherTree.mk τ = ButcherTree.mk υ := by
   rw [← ButcherTree.equivFiniteRootedTree.apply_eq_iff_eq,
     ButcherTree.equivFiniteRootedTree_mk, ButcherTree.equivFiniteRootedTree_mk,
-    Quotient.eq, RootedTree.finiteRootedTreeSetoid_apply]
+    Quotient.eq, finiteRootedTreeSetoid_apply]
 
 end TauCeti
