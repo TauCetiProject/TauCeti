@@ -179,7 +179,8 @@ local notation "fundamentalForm" => J.kahlerTwoForm hJo.inner_apply_apply
 
 /-- The fundamental two-form has pointwise squared norm two. -/
 theorem alternatingFormInner_kahlerTwoForm_self (x : M) :
-    alternatingFormInner (TangentSpace I x) 2 ((fundamentalForm).val x) ((fundamentalForm).val x) = 2 := by
+    alternatingFormInner (TangentSpace I x) 2
+      ((fundamentalForm).val x) ((fundamentalForm).val x) = 2 := by
   let _ := o.fact_finrank_tangentSpace x
   rw [alternatingFormInner_apply, J.alternatingFormEquiv_symm_kahlerTwoForm,
     AlmostComplexStructure.inner_kahlerForm_self
@@ -188,7 +189,8 @@ theorem alternatingFormInner_kahlerTwoForm_self (x : M) :
   norm_num
 
 /-- The fibrewise fundamental form belongs to the self-dual subspace. -/
-theorem kahlerTwoForm_mem_selfDualSubspace (x : M) : (fundamentalForm).val x ∈ selfDualSubspace (k := 2) o x := by
+theorem kahlerTwoForm_mem_selfDualSubspace (x : M) :
+    (fundamentalForm).val x ∈ selfDualSubspace (k := 2) o x := by
   let _ := o.fact_finrank_tangentSpace x
   obtain ⟨_, he, h₀, h₂⟩ := hJo.exists_frame x
   rw [mem_selfDualSubspace_iff, formHodgeStarCLM_apply, J.kahlerTwoForm_apply,
@@ -196,7 +198,8 @@ theorem kahlerTwoForm_mem_selfDualSubspace (x : M) : (fundamentalForm).val x ∈
     AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂ _ he]
 
 /-- The fibrewise fundamental form is invariant under the almost complex structure. -/
-theorem kahlerTwoForm_mem_invariantTwoFormsAt (x : M) : (fundamentalForm).val x ∈ J.invariantTwoFormsAt x := by
+theorem kahlerTwoForm_mem_invariantTwoFormsAt (x : M) :
+    (fundamentalForm).val x ∈ J.invariantTwoFormsAt x := by
   apply mem_invariantTwoFormsAt_iff.mpr
   intro u v
   rw [J.kahlerTwoForm_apply_two, J.kahlerTwoForm_apply_two]
@@ -207,7 +210,8 @@ form. -/
 theorem mem_antiInvariantTwoFormsAt_iff_selfDual_and_perp (x : M)
     (α : TangentSpace I x [⋀^Fin 2]→L[ℝ] ℝ) :
     α ∈ J.antiInvariantTwoFormsAt x ↔
-      α ∈ selfDualSubspace (k := 2) o x ∧ alternatingFormInner (TangentSpace I x) 2 ((fundamentalForm).val x) α = 0 := by
+      α ∈ selfDualSubspace (k := 2) o x ∧
+        alternatingFormInner (TangentSpace I x) 2 ((fundamentalForm).val x) α = 0 := by
   let _ := o.fact_finrank_tangentSpace x
   obtain ⟨_, he, h₀, h₂⟩ := hJo.exists_frame x
   let η := (alternatingFormEquiv (TangentSpace I x) 2).symm α
@@ -235,13 +239,15 @@ form. -/
 theorem mem_antiSelfDualSubspace_iff_invariant_and_perp (x : M)
     (α : TangentSpace I x [⋀^Fin 2]→L[ℝ] ℝ) :
     α ∈ antiSelfDualSubspace (k := 2) o x ↔
-      α ∈ J.invariantTwoFormsAt x ∧ alternatingFormInner (TangentSpace I x) 2 ((fundamentalForm).val x) α = 0 := by
+      α ∈ J.invariantTwoFormsAt x ∧
+        alternatingFormInner (TangentSpace I x) 2 ((fundamentalForm).val x) α = 0 := by
   let _ := o.fact_finrank_tangentSpace x
   obtain ⟨_, he, h₀, h₂⟩ := hJo.exists_frame x
   let hkl : 2 + 2 = Module.finrank ℝ (TangentSpace I x) :=
     (o.fact_finrank_tangentSpace x).out.symm
   let η := (alternatingFormEquiv (TangentSpace I x) 2).symm α
-  have hstar : α ∈ antiSelfDualSubspace (k := 2) o x ↔ (o.orientationAt x).hodgeStar hkl η = -η := by
+  have hstar : α ∈ antiSelfDualSubspace (k := 2) o x ↔
+      (o.orientationAt x).hodgeStar hkl η = -η := by
     rw [mem_antiSelfDualSubspace_iff, formHodgeStarCLM_apply]
     let b := alternatingFormEquiv (TangentSpace I x) 2
     have hw : b η = α := b.apply_symm_apply α
@@ -282,11 +288,13 @@ theorem mem_formPrimitive_two_iff_perp (x : M)
   · intro h
     have h₀ := congrArg (fun β : TangentSpace I x [⋀^Fin 0]→L[ℝ] ℝ ↦ β 0) h
     change (J.almostComplexStructureAt x).formDualLefschetz 0 α 0 = 0 at h₀
-    rw [AlmostComplexStructure.formDualLefschetz_zero_apply, ← J.kahlerTwoForm_apply hJo.inner_apply_apply x] at h₀
+    rw [AlmostComplexStructure.formDualLefschetz_zero_apply,
+      ← J.kahlerTwoForm_apply hJo.inner_apply_apply x] at h₀
     exact h₀
   · intro h
     ext u
-    rw [AlmostComplexStructure.formDualLefschetz_zero_apply, ← J.kahlerTwoForm_apply hJo.inner_apply_apply x, h]
+    rw [AlmostComplexStructure.formDualLefschetz_zero_apply,
+      ← J.kahlerTwoForm_apply hJo.inner_apply_apply x, h]
     rfl
 
 include hJo in
@@ -322,7 +330,8 @@ private theorem span_sup_eq_of_mem_iff (x : M)
         rw [map_sub, map_smul, hJo.alternatingFormInner_kahlerTwoForm_self, smul_eq_mul]
         dsimp [c, kahlerCoefficientAt]
         ring
-      exact Submodule.mem_sup.mpr ⟨c • (fundamentalForm).val x, Submodule.mem_span_singleton.mpr ⟨c, rfl⟩,
+      exact Submodule.mem_sup.mpr ⟨c • (fundamentalForm).val x,
+        Submodule.mem_span_singleton.mpr ⟨c, rfl⟩,
         α - c • (fundamentalForm).val x, (hQ _).mpr ⟨P.sub_mem hα hc, horth⟩, by abel⟩
     · exact sup_le (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hω))
         (fun α hα ↦ ((hQ α).mp hα).1)
@@ -464,7 +473,8 @@ theorem eq_kahlerProjection_add_antiInvariant_of_mem_selfDualForms {α : SmoothF
 /-- On invariant smooth forms the self-dual summand is just the fundamental form projection. -/
 theorem eq_kahlerProjection_add_antiSelfDual_of_isOfType_one_one {α : SmoothForm I M ℝ 2}
     (hα : (α.mapCoeff Complex.ofRealCLM).IsOfType J 1 1) :
-    α = SmoothForm.funSMulₗ (hJo.kahlerCoefficient α) fundamentalForm + SmoothForm.antiSelfDualPart o α := by
+    α = SmoothForm.funSMulₗ (hJo.kahlerCoefficient α) fundamentalForm +
+      SmoothForm.antiSelfDualPart o α := by
   let p := SmoothForm.funSMulₗ (hJo.kahlerCoefficient α) fundamentalForm
   have hp : α - p ∈ SmoothForm.antiSelfDualForms (k := 2) o := by
     rw [← SmoothForm.coe_mem_antiSelfDualForms_iff,
@@ -490,7 +500,8 @@ theorem eq_kahlerProjection_add_antiSelfDual_of_isOfType_one_one {α : SmoothFor
     rw [SmoothForm.coe_funSMulₗ]
     exact Submodule.smul_mem _ _ (hJo.kahlerTwoForm_mem_selfDualSubspace x)
   have h := SmoothForm.antiSelfDualPart_eq_self_of_mem_antiSelfDualForms (k := 2) o hp
-  rw [map_sub, SmoothForm.antiSelfDualPart_eq_zero_of_mem_selfDualForms (k := 2) o hsd, sub_zero] at h
+  rw [map_sub,
+    SmoothForm.antiSelfDualPart_eq_zero_of_mem_selfDualForms (k := 2) o hsd, sub_zero] at h
   change α = p + SmoothForm.antiSelfDualPart o α
   rw [h]
   abel
@@ -509,12 +520,15 @@ theorem mem_closed_antiInvariantTwoForms_iff {α : SmoothForm I M ℝ 2} :
     mem_closedForms_iff_mextDerivₗ_eq_zero]
   constructor
   · rintro ⟨hc, hsd, hp⟩
-    exact ⟨(mem_harmonicForms_iff_mextDeriv_eq_zero_of_mem_selfDualForms (k := 1) o hsd).2 hc, hsd, hp⟩
+    exact ⟨(mem_harmonicForms_iff_mextDeriv_eq_zero_of_mem_selfDualForms (k := 1) o hsd).2 hc,
+      hsd, hp⟩
   · rintro ⟨hh, hsd, hp⟩
-    exact ⟨(mem_harmonicForms_iff_mextDeriv_eq_zero_of_mem_selfDualForms (k := 1) o hsd).1 hh, hsd, hp⟩
+    exact ⟨(mem_harmonicForms_iff_mextDeriv_eq_zero_of_mem_selfDualForms (k := 1) o hsd).1 hh,
+      hsd, hp⟩
 
 /-- The natural de Rham class of a closed anti-invariant two-form. -/
-def _root_.TauCeti.SmoothAlmostComplexStructure.antiInvariantClass (J : SmoothAlmostComplexStructure I M) :
+def _root_.TauCeti.SmoothAlmostComplexStructure.antiInvariantClass
+    (J : SmoothAlmostComplexStructure I M) :
     (closedForms I M 2 ⊓ J.antiInvariantTwoForms : Submodule ℝ (SmoothForm I M ℝ 2)) →ₗ[ℝ]
       deRhamCohomology I M 2 :=
   deRhamCohomology.mk I 2 ∘ₗ Submodule.inclusion inf_le_left
@@ -540,7 +554,8 @@ theorem range_antiInvariantClass_le_selfDualClasses :
     LinearMap.range J.antiInvariantClass ≤ deRhamCohomology.selfDualClasses o := by
   rintro _ ⟨α, rfl⟩
   exact deRhamCohomology.mem_selfDualClasses.mpr
-    ⟨⟨α.val, (Submodule.mem_inf.mp α.property).1⟩, (hJo.mem_closed_antiInvariantTwoForms_iff.mp α.property).2.1, rfl⟩
+    ⟨⟨α.val, (Submodule.mem_inf.mp α.property).1⟩,
+      (hJo.mem_closed_antiInvariantTwoForms_iff.mp α.property).2.1, rfl⟩
 
 /-- A closed fundamental form is harmonic. -/
 theorem kahlerTwoForm_mem_harmonicForms (hω : fundamentalForm ∈ closedForms I M 2) :
@@ -574,13 +589,15 @@ theorem intersectionForm_antiInvariantClass_kahlerTwoForm (hω : fundamentalForm
     deRhamCohomology.intersectionForm o (J.antiInvariantClass α)
       (deRhamCohomology.mk I 2 ⟨fundamentalForm, hω⟩) = 0 := by
   have ⟨_, hsd, hp⟩ := hJo.mem_closed_antiInvariantTwoForms_iff.mp α.property
-  change deRhamCohomology.intersectionForm o (deRhamCohomology.mk I 2 ⟨α.val, (Submodule.mem_inf.mp α.property).1⟩)
+  change deRhamCohomology.intersectionForm o
+    (deRhamCohomology.mk I 2 ⟨α.val, (Submodule.mem_inf.mp α.property).1⟩)
     (deRhamCohomology.mk I 2 ⟨fundamentalForm, hω⟩) = 0
   rw [deRhamCohomology.intersectionForm_mk_eq_integralTopForm_inner_selfDualPart (k := 2) o
     ⟨α.val, (Submodule.mem_inf.mp α.property).1⟩ (γ := ⟨fundamentalForm, hω⟩)
     (SmoothForm.mem_selfDualForms.2 hJo.hodgeStar_kahlerTwoForm),
     SmoothForm.selfDualPart_eq_self_of_mem_selfDualForms (k := 2) o hsd]
-  have hzero : (fun x ↦ alternatingFormInner (TangentSpace I x) 2 (α.val.val x) ((fundamentalForm).val x) •
+  have hzero : (fun x ↦
+      alternatingFormInner (TangentSpace I x) 2 (α.val.val x) ((fundamentalForm).val x) •
       riemannianVolumeForm o x) = 0 := by
     funext x
     rw [alternatingFormInner_comm, hp x, zero_smul]
@@ -636,7 +653,8 @@ theorem IsCompatibleOrientation.finrank_closed_antiInvariantTwoForms_add_one_le_
   rw [Submodule.finrank_sup_span_singleton hcn] at hl
   change Module.finrank ℝ (LinearMap.range J.antiInvariantClass) + 1 ≤ _ at hl
   rw [LinearMap.finrank_range_of_inj hJo.antiInvariantClass_injective] at hl
-  rw [deRhamCohomology.sigPos_intersectionForm (k := 1) o even_two, ← deRhamCohomology.finrank_selfDualClasses (k := 1) o]
+  rw [deRhamCohomology.sigPos_intersectionForm (k := 1) o even_two,
+    ← deRhamCohomology.finrank_selfDualClasses (k := 1) o]
   exact hl
 
 end PositiveIndex
