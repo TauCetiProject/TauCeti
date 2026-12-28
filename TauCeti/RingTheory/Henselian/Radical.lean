@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Henselian
+public import Mathlib.RingTheory.KrullDimension.Basic
 import Mathlib.Dynamics.Newton
+import Mathlib.RingTheory.KrullDimension.Zero
+import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
@@ -15,6 +18,9 @@ import TauCeti.RingTheory.Jacobson.Basic
 If `(R, I)` is a henselian pair, then so is `(R, √I)`. This permits the universal property of
 henselization to be applied to maps carrying an ideal into the radical of the target ideal.
 No finite generation or Noetherian hypothesis is needed.
+
+Applied to the zero ideal, this shows that a local ring of Krull dimension zero, for instance an
+Artinian local ring, is henselian (`HenselianLocalRing.of_krullDimLE_zero`).
 
 The proof uses Mathlib's `Polynomial.existsUnique_nilpotent_sub_and_aeval_eq_zero`
 (Antoine Chambert-Loir and Oliver Nash): a simple root modulo `√I` first lifts to a root
@@ -64,3 +70,10 @@ instance henselianRing_radical (I : Ideal R) [HenselianRing R I] : HenselianRing
     exact ⟨a, hfa, by simpa using I.radical.add_mem (le_radical hab) hba⟩
 
 end Ideal
+
+/-- A local ring of Krull dimension zero is henselian: its maximal ideal is the nilradical. -/
+theorem HenselianLocalRing.of_krullDimLE_zero (R : Type*) [CommRing R] [IsLocalRing R]
+    [Ring.KrullDimLE 0 R] : HenselianLocalRing R := by
+  have : HenselianRing R (IsLocalRing.maximalIdeal R) :=
+    Ring.KrullDimLE.nilradical_eq_maximalIdeal R ▸ Ideal.henselianRing_radical ⊥
+  exact TauCeti.HenselianRing.henselianLocalRing R
