@@ -167,9 +167,10 @@ theorem w1p_value_mem_fractionalSobolevSet_of_restrictL_comp_eq_id {Ω : Opens F
   have hvu : W1p.restrictL le_top (T u) = u := congrArg (· u) hT
   have hE := W1p.slobodeckijEnergy_value_restrictL_le (le_top : Ω ≤ ⊤) s (T u)
   have hN : ‖W1p.value u‖ₑ ≤ ‖W1p.value (T u)‖ₑ := by
-    rw [Lp.eNorm_def, Lp.eNorm_def,
-      ← eLpNorm_congr_ae (W1p.value_ae_eq_of_restrictL_comp_eq_id le_top hT u)]
-    exact eLpNorm_mono_measure _ (Measure.restrict_mono le_top le_rfl)
+    have h := W1p.norm_value_restrictL_le (le_top : Ω ≤ ⊤) (T u)
+    rw [hvu] at h
+    rw [← ofReal_norm, ← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal h
   rw [hvu] at hE
   refine ⟨mem_fractionalSobolevSet_iff.2 (ne_top_of_le_ne_top
     (mem_fractionalSobolevSet_iff.1 hmem) hE), ?_⟩
