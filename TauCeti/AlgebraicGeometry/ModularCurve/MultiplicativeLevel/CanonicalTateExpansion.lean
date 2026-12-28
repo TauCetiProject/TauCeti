@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.ArithmeticForm.ScalarExtension
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Range
 
 /-!
@@ -83,8 +84,8 @@ theorem IsWeakArithmeticForm.coeff_canonicalTateMarkedCurveOfRoot_mem_range
     (canonicalTateMarkedCurveOfRoot hη)
   rw [map_canonicalTateMarkedCurveOfRoot,
     canonicalTateMarkedCurveOfRoot_eq_canonicalTateMarkedCurveOfRoot hζ] at h
-  rw [h, HahnSeries.coeff_mapRingHom, IsScalarTower.algebraMap_apply K E L, ha]
-  rfl
+  rw [h, HahnSeries.coeff_mapRingHom, IsScalarTower.algebraMap_apply K E L, ha,
+    IsScalarTower.coe_toAlgHom]
 
 /-! ### The expansion -/
 
@@ -150,8 +151,12 @@ theorem mapRingHom_canonicalTateExpansion {L : Type u} [Field L] [Algebra K L] {
           HahnSeries.mapRingHom (algebraMap K (AlgebraicClosure L)) x := by
     ext n
     simp
-  rw [h L j, ← hf.apply_map_mapRingHom, map_canonicalTateMarkedCurveOfRoot, ← h _ i, h0,
-    ← hf.apply_map_mapRingHom, map_canonicalTateMarkedCurveOfRoot,
+  -- both sides are the value of `f` at the canonical marked curve over that field
+  have hL := hf.apply_map_mapRingHom j (canonicalTateMarkedCurveOfRoot hζ)
+  have hC := hf.apply_map_mapRingHom i
+    (canonicalTateMarkedCurveOfRoot (IsCyclotomicExtension.zeta_spec N K _))
+  rw [map_canonicalTateMarkedCurveOfRoot] at hL hC
+  rw [h L j, ← h _ i, h0, ← hC, ← hL,
     canonicalTateMarkedCurveOfRoot_eq_canonicalTateMarkedCurveOfRoot]
 
 /-- The canonical Tate expansion of an arithmetic modular form has no negative powers of `q`. -/
@@ -209,6 +214,12 @@ private theorem tateCoeff_baseChangeEquiv (t : K' ⊗[K] weakArithmeticForms K N
     ext n
     simp [tateCoeff_apply]
 
+omit [NeZero (N : K)] [NeZero (N : K')] in
+private theorem liftBaseChange_compLeft_injective :
+    Function.Injective (((Algebra.linearMap K K').compLeft ℤ).liftBaseChange K') := by
+  rw [LinearMap.liftBaseChange_compLeft_algebraLinearMap]
+  exact TensorProduct.piScalarRightHom_injective K'
+
 variable (K N k) in
 /-- **Injectivity of the canonical Tate expansion does not depend on the base field.** For fields
 `K ⊆ K'` in which `N` is invertible, the weak forms over `K'` are determined by their canonical Tate
@@ -221,7 +232,7 @@ theorem canonicalTateExpansion_injective_iff :
     rw [canonicalTateExpansion_extendScalars, hfg, canonicalTateExpansion_extendScalars]
   · rw [← tateCoeff_injective_iff] at h ⊢
     have h' := LinearMap.liftBaseChange_comp_injective (A := K') h
-      (LinearMap.liftBaseChange_compLeft_algebraLinearMap_injective K K' ℤ)
+      (liftBaseChange_compLeft_injective K')
     refine (Function.Injective.of_comp_iff' _
       (baseChangeEquiv K' (NeZero.ne (N : K)).isUnit k).bijective).mp ?_
     convert h' using 1
@@ -241,7 +252,7 @@ theorem weakArithmeticForms.mem_range_extendScalars_iff_coeff
   obtain ⟨t, rfl⟩ := (baseChangeEquiv K' (NeZero.ne (N : K)).isUnit k).surjective g
   choose c hc using hg
   obtain ⟨f, rfl⟩ := (LinearMap.liftBaseChange_comp_mem_range_iff (tateCoeff_injective_iff.mpr h)
-    (LinearMap.liftBaseChange_compLeft_algebraLinearMap_injective K K' ℤ)).mp
+    (liftBaseChange_compLeft_injective K')).mp
       ⟨c, by rw [← tateCoeff_baseChangeEquiv]; exact funext hc⟩
   exact ⟨f, by simp⟩
 

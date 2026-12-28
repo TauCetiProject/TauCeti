@@ -216,7 +216,7 @@ private theorem map_baseChange_boundedForms (hN : IsUnit (N : K)) :
   have : NeZero (N : K) := ⟨hN.ne_zero⟩
   have hζ := IsCyclotomicExtension.zeta_spec N K (CyclotomicField N K)
   have := IsCyclotomicExtension.isSeparable {N} K (CyclotomicField N K)
-  rw [boundedForms_eq_iInf hζ, Submodule.baseChange_iInf_of_free, SetLike.mem_coe,
+  rw [boundedForms_eq_iInf hζ, Submodule.baseChange_iInf_of_projective, SetLike.mem_coe,
     Submodule.mem_iInf]
   rintro ⟨γ, n, hn⟩
   rw [← LinearMap.ker_baseChange_of_flat, LinearMap.mem_ker, ← coeffEval_baseChangeEquiv hN]
@@ -232,9 +232,9 @@ private theorem map_baseChange_boundedForms (hN : IsUnit (N : K)) :
   rw [← map_cuspTateMarkedCurve hζ, HahnSeries.mapRingHom_comp, ← MuMarkedWeierstrassCurve.map_map,
     (mem_weakArithmeticForms.mp (baseChangeEquiv K' hN k t).property).apply_map_mapRingHom] at h
   have h0 := HahnSeries.le_orderTop_iff_forall.mp h n (WithTop.coe_lt_coe.mpr hn)
-  rw [HahnSeries.coeff_mapRingHom] at h0
-  rw [coeffEval_apply]
-  exact Ideal.algebraMap_residueField_eq_zero.mp h0
+  rw [HahnSeries.coeff_mapRingHom, RingHom.coe_coe, IsScalarTower.coe_toAlgHom',
+    Ideal.algebraMap_residueField_eq_zero] at h0
+  rwa [coeffEval_apply]
 
 variable (K') in
 /-- Base change for submodules `P` of the weak forms over `K` and `P'` of those over `K'`. -/
@@ -260,7 +260,40 @@ private theorem coe_submoduleBaseChangeEquiv_tmul (hN : IsUnit (N : K))
     (submoduleBaseChangeEquiv K' hN hP hP' h (a ⊗ₜ f)).val = a • extendScalarsRule K' f.val := by
   have h' := congrArg Subtype.val (baseChangeEquiv_tmul K' hN a ⟨f.val, hP f.property⟩)
   rw [SetLike.val_smul, coe_extendScalars] at h'
+  -- `Submodule.submoduleOfEquivOfLe`, for which there are no lemmas, preserves the underlying
+  -- vectors by definition
   exact h'
+
+section ExtendScalars
+
+variable {P : Submodule K (∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A)}
+  {P' : Submodule K' (∀ A : CommAlgCat.{u} K', MuMarkedWeierstrassCurve A N → A)} {e : P → P'}
+
+/-- Extension of scalars is injective on every submodule `P` of the weak forms. -/
+private theorem injective_of_coe_eq_extendScalarsRule (hN : IsUnit (N : K))
+    (hP : P ≤ weakArithmeticForms K N k) (he : ∀ f, (e f).val = extendScalarsRule K' f.val) :
+    Function.Injective e := fun f g h ↦ by
+  have h' := extendScalars_injective K' hN (a₁ := ⟨f.val, hP f.property⟩)
+    (a₂ := ⟨g.val, hP g.property⟩)
+    (Subtype.ext (by rw [coe_extendScalars, coe_extendScalars, ← he, ← he, h]))
+  exact Subtype.ext (Subtype.mk.inj h')
+
+/-- Let `P` and `P'` be submodules of the weak forms over `K` and `K'` such that membership in `P`
+may be checked after extension of scalars. A form in `P'` comes from `P` if and only if it comes
+from a weak form over `K`. -/
+private theorem mem_range_iff_of_coe_eq_extendScalarsRule (hP : P ≤ weakArithmeticForms K N k)
+    (hP' : P' ≤ weakArithmeticForms K' N k) (he : ∀ f, (e f).val = extendScalarsRule K' f.val)
+    (h : ∀ f ∈ weakArithmeticForms K N k, extendScalarsRule K' f ∈ P' → f ∈ P) {g : P'} :
+    g ∈ Set.range e ↔ (⟨g.val, hP' g.property⟩ : weakArithmeticForms K' N k) ∈
+      Set.range (weakArithmeticForms.extendScalars (K := K) K' k) := by
+  refine ⟨?_, ?_⟩
+  · rintro ⟨f, rfl⟩
+    exact ⟨⟨f.val, hP f.property⟩, Subtype.ext (by rw [coe_extendScalars, he])⟩
+  · rintro ⟨f, hf⟩
+    have hfg : extendScalarsRule K' f.val = g.val := by simpa using congrArg Subtype.val hf
+    exact ⟨⟨f.val, h _ f.property (hfg ▸ g.property)⟩, Subtype.ext ((he _).trans hfg)⟩
+
+end ExtendScalars
 
 end BaseChange
 
@@ -351,12 +384,9 @@ theorem extendScalars_extendScalars (K'' : Type u) [Field K''] [Algebra K K''] [
 
 /-- Extension of scalars of arithmetic modular forms is injective. -/
 theorem extendScalars_injective :
-    Function.Injective (extendScalars (K := K) (N := N) K' k) := fun f g h ↦ by
-  have h' := weakArithmeticForms.extendScalars_injective K' (NeZero.ne (N : K)).isUnit
-    (a₁ := ⟨f.val, arithmeticForms_le_weakArithmeticForms f.property⟩)
-    (a₂ := ⟨g.val, arithmeticForms_le_weakArithmeticForms g.property⟩)
-    (Subtype.ext (by simpa using congrArg Subtype.val h))
-  exact Subtype.ext (Subtype.mk.inj h')
+    Function.Injective (extendScalars (K := K) (N := N) K' k) :=
+  injective_of_coe_eq_extendScalarsRule (NeZero.ne (N : K)).isUnit
+    arithmeticForms_le_weakArithmeticForms (coe_extendScalars K')
 
 variable {K'} in
 /-- An arithmetic modular form over `K'` comes from one over `K` if and only if it comes from a weak
@@ -364,16 +394,12 @@ form over `K`. -/
 theorem mem_range_extendScalars_iff_weak {g : arithmeticForms K' N k} :
     g ∈ Set.range (extendScalars (K := K) K' k) ↔
       (⟨g.val, arithmeticForms_le_weakArithmeticForms g.property⟩ : weakArithmeticForms K' N k) ∈
-        Set.range (weakArithmeticForms.extendScalars (K := K) K' k) := by
-  refine ⟨?_, ?_⟩
-  · rintro ⟨f, rfl⟩
-    exact ⟨⟨f.val, arithmeticForms_le_weakArithmeticForms f.property⟩, Subtype.ext (by simp)⟩
-  · rintro ⟨f, hf⟩
-    have hfg : extendScalarsRule K' f.val = g.val := by simpa using congrArg Subtype.val hf
-    have hf' : IsArithmeticForm k f.val :=
-      (mem_weakArithmeticForms.mp f.property).isArithmeticForm_extendScalarsRule_iff.mp
-        (hfg ▸ mem_arithmeticForms.mp g.property)
-    exact ⟨⟨f.val, mem_arithmeticForms.mpr hf'⟩, Subtype.ext (by simpa using hfg)⟩
+        Set.range (weakArithmeticForms.extendScalars (K := K) K' k) :=
+  mem_range_iff_of_coe_eq_extendScalarsRule arithmeticForms_le_weakArithmeticForms
+    arithmeticForms_le_weakArithmeticForms (coe_extendScalars K') fun _ hf hf' ↦
+      mem_arithmeticForms.mpr <|
+        (mem_weakArithmeticForms.mp hf).isArithmeticForm_extendScalarsRule_iff.mp
+          (mem_arithmeticForms.mp hf')
 
 /-- **Arithmetic modular forms commute with extension of the base field**: for fields `K ⊆ K'` in
 which `N` is invertible, `K' ⊗ M(N, K) ≃ M(N, K')` for the spaces of arithmetic modular forms of
@@ -445,12 +471,9 @@ theorem extendScalars_extendScalars (K'' : Type u) [Field K''] [Algebra K K''] [
 
 /-- Extension of scalars of arithmetic cusp forms is injective. -/
 theorem extendScalars_injective :
-    Function.Injective (extendScalars (K := K) (N := N) K' k) := fun f g h ↦ by
-  have h' := weakArithmeticForms.extendScalars_injective K' (NeZero.ne (N : K)).isUnit
-    (a₁ := ⟨f.val, arithmeticCuspForms_le_weakArithmeticForms f.property⟩)
-    (a₂ := ⟨g.val, arithmeticCuspForms_le_weakArithmeticForms g.property⟩)
-    (Subtype.ext (by simpa using congrArg Subtype.val h))
-  exact Subtype.ext (Subtype.mk.inj h')
+    Function.Injective (extendScalars (K := K) (N := N) K' k) :=
+  injective_of_coe_eq_extendScalarsRule (NeZero.ne (N : K)).isUnit
+    arithmeticCuspForms_le_weakArithmeticForms (coe_extendScalars K')
 
 variable {K'} in
 /-- An arithmetic cusp form over `K'` comes from one over `K` if and only if it comes from a weak
@@ -459,16 +482,12 @@ theorem mem_range_extendScalars_iff_weak {g : arithmeticCuspForms K' N k} :
     g ∈ Set.range (extendScalars (K := K) K' k) ↔
       (⟨g.val, arithmeticCuspForms_le_weakArithmeticForms g.property⟩ :
         weakArithmeticForms K' N k) ∈
-          Set.range (weakArithmeticForms.extendScalars (K := K) K' k) := by
-  refine ⟨?_, ?_⟩
-  · rintro ⟨f, rfl⟩
-    exact ⟨⟨f.val, arithmeticCuspForms_le_weakArithmeticForms f.property⟩, Subtype.ext (by simp)⟩
-  · rintro ⟨f, hf⟩
-    have hfg : extendScalarsRule K' f.val = g.val := by simpa using congrArg Subtype.val hf
-    have hf' : IsArithmeticCuspForm k f.val :=
-      (mem_weakArithmeticForms.mp f.property).isArithmeticCuspForm_extendScalarsRule_iff.mp
-        (hfg ▸ mem_arithmeticCuspForms.mp g.property)
-    exact ⟨⟨f.val, mem_arithmeticCuspForms.mpr hf'⟩, Subtype.ext (by simpa using hfg)⟩
+          Set.range (weakArithmeticForms.extendScalars (K := K) K' k) :=
+  mem_range_iff_of_coe_eq_extendScalarsRule arithmeticCuspForms_le_weakArithmeticForms
+    arithmeticCuspForms_le_weakArithmeticForms (coe_extendScalars K') fun _ hf hf' ↦
+      mem_arithmeticCuspForms.mpr <|
+        (mem_weakArithmeticForms.mp hf).isArithmeticCuspForm_extendScalarsRule_iff.mp
+          (mem_arithmeticCuspForms.mp hf')
 
 /-- **Arithmetic cusp forms commute with extension of the base field**: for fields `K ⊆ K'` in
 which `N` is invertible, `K' ⊗ S(N, K) ≃ S(N, K')` for the spaces of arithmetic cusp forms of

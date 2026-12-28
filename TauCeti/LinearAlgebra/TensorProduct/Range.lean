@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
-import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
@@ -46,8 +45,6 @@ of the same rank, hence bijective.
   canonical image belongs to the extended range, for a faithfully flat coefficient algebra.
 * `LinearMap.liftBaseChange_comp_mem_range_iff`: descent of a vector of `A ⊗[R] M` to `M`, by its
   image under an injective map into an `A`-module.
-* `LinearMap.liftBaseChange_compLeft_algebraLinearMap_injective`: if `A` is free over `R`, then
-  `A ⊗[R] (ι → R) → (ι → A)` is injective, for every index type `ι`.
 * `Submodule.baseChange_subtype_injective_of_isComplemented`: the inclusion of a complemented
   submodule stays injective after extension of scalars.
 * `LinearMap.lTensor_injective_of_isComplemented`,
@@ -172,27 +169,6 @@ theorem liftBaseChange_comp_mem_range_iff [Module.FaithfullyFlat R A] (hf : Func
     exact ⟨m, hf' (by rw [ht, baseChange_tmul])⟩
   · rintro ⟨m, rfl⟩
     exact ⟨f m, by simp⟩
-
-/-- If `A` is free over `R`, the natural map `A ⊗[R] (ι → R) → (ι → A)` is injective for every index
-type `ι`. For finite `ι` it is the isomorphism `TensorProduct.piScalarRight`. -/
-theorem liftBaseChange_compLeft_algebraLinearMap_injective (R A : Type*) [CommRing R] [CommRing A]
-    [Algebra R A] [Module.Free R A] (ι : Type*) :
-    Function.Injective (((Algebra.linearMap R A).compLeft ι).liftBaseChange A) := by
-  rw [injective_iff_map_eq_zero]
-  intro t ht
-  let b := Module.Free.chooseBasis R A
-  obtain ⟨c, rfl⟩ := TensorProduct.eq_repr_basis_left b t
-  have hc : c = 0 := by
-    ext j i
-    have hi := congrFun ht i
-    rw [map_finsuppSum, Finsupp.sum, Finset.sum_apply] at hi
-    simp only [liftBaseChange_tmul] at hi
-    have h := linearIndependent_iff'.mp b.linearIndependent c.support (fun j ↦ c j i)
-      (by simpa [Algebra.smul_def, mul_comm] using hi) j
-    by_cases hj : j ∈ c.support
-    · simpa using h hj
-    · simp [Finsupp.notMem_support_iff.mp hj]
-  simp [hc]
 
 end LiftBaseChange
 

@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
@@ -46,8 +45,8 @@ where flatness of the cokernel is its torsion-freeness.
 * `Submodule.baseChange_inf_of_flat`: over a flat coefficient algebra, extension of scalars commutes
   with intersections of submodules.
 * `Submodule.baseChange_iInf_of_flat`: the same for finite intersections.
-* `Submodule.baseChange_iInf_of_free`: over a free coefficient algebra, the same for arbitrary
-  intersections.
+* `Submodule.baseChange_iInf_of_projective`: over a projective coefficient algebra, the same
+  for arbitrary intersections.
 * `Submodule.baseChange_comap_of_flat`: over a flat coefficient algebra, extension of scalars
   commutes with preimages of submodules under linear maps.
 * `LinearMap.injective_baseChange_subtype_ker_of_flat`: for a surjection onto a flat module, the
@@ -231,27 +230,22 @@ theorem baseChange_iInf_of_flat [Module.Flat R A] {ι : Type*} [Finite ι]
   | empty => simp
   | cons a s ha ih => rw [Finset.inf_cons, Finset.inf_cons, baseChange_inf_of_flat, ih]
 
-/-- Over a free coefficient algebra, for example over any algebra over a field, extension of scalars
-commutes with arbitrary intersections of submodules: `A ⊗ ⋂ᵢ Mᵢ = ⋂ᵢ A ⊗ Mᵢ` inside `A ⊗[R] M`. For
-infinite families flatness is not enough: in `ℤ`, extended to `ℚ`, the submodules `n ℤ` with `n ≠ 0`
-have intersection zero, while each of them extends to all of `ℚ`. -/
-theorem baseChange_iInf_of_free [Module.Free R A] {ι : Sort*} (p : ι → Submodule R M) :
-    (⨅ i, p i).baseChange A = ⨅ i, (p i).baseChange A := by
-  refine le_antisymm (le_iInf fun i ↦ baseChange_mono A (iInf_le p i)) fun x hx ↦ ?_
-  let b := Module.Free.chooseBasis R A
-  obtain ⟨c, rfl⟩ := TensorProduct.eq_repr_basis_left b x
-  -- the coordinates of `x` in the basis `b` lie in every `p i`, since their classes vanish
-  have hc (j) : c j ∈ ⨅ i, p i := by
-    refine (mem_iInf p).mpr fun i ↦ ?_
-    have h := (mem_iInf _).mp hx i
-    rw [← (p i).ker_mkQ, ← LinearMap.ker_baseChange_of_flat, LinearMap.mem_ker,
-      map_finsuppSum] at h
-    simp only [LinearMap.baseChange_tmul] at h
-    have h0 := TensorProduct.sum_tmul_basis_left_eq_zero b (c.mapRange (p i).mkQ (map_zero _))
-      (by rwa [Finsupp.sum_mapRange_index (by simp)])
-    rw [← (p i).ker_mkQ]
-    simpa using DFunLike.congr_fun h0 j
-  exact sum_mem fun j _ ↦ tmul_mem_baseChange_of_mem _ (hc j)
+/-- Over a projective coefficient algebra, for example over any algebra over a field, extension of
+scalars commutes with arbitrary intersections of submodules: `A ⊗ ⋂ᵢ Mᵢ = ⋂ᵢ A ⊗ Mᵢ` inside
+`A ⊗[R] M`. For infinite families flatness is not enough: in `ℤ`, extended to `ℚ`, the submodules
+`n ℤ` with `n ≠ 0` have intersection zero, while each of them extends to all of `ℚ`. -/
+theorem baseChange_iInf_of_projective [Module.Projective R A] {ι : Sort*}
+    (p : ι → Submodule R M) : (⨅ i, p i).baseChange A = ⨅ i, (p i).baseChange A := by
+  -- the intersection is the kernel of the map to the product of the quotients
+  have h : LinearMap.ker (LinearMap.pi fun i : PLift ι ↦ (p i.down).mkQ) = ⨅ i, p i := by
+    simp only [LinearMap.ker_pi, ker_mkQ, iInf_plift_down]
+  ext x
+  rw [← h, ← LinearMap.ker_baseChange_of_flat, LinearMap.mem_ker, LinearMap.baseChange_eq_lTensor,
+    ← (TensorProduct.piRightHom_injective (M := fun i : PLift ι ↦ M ⧸ p i.down) R).eq_iff,
+    TensorProduct.piRightHom_lTensor_pi, map_zero, funext_iff, PLift.forall, mem_iInf]
+  refine forall_congr' fun i ↦ ?_
+  rw [← LinearMap.baseChange_eq_lTensor, Pi.zero_apply, ← LinearMap.mem_ker,
+    LinearMap.ker_baseChange_of_flat, ker_mkQ]
 
 /-- Flat base change commutes with the preimage of a submodule under a linear map. -/
 @[simp]
