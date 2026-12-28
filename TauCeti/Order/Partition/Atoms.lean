@@ -11,7 +11,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Order.Atoms.Linked
 public import TauCeti.Order.Partition.Finpartition
 import Mathlib.SetTheory.Cardinal.NatCard
-import TauCeti.Data.Finset.Card
+import TauCeti.Order.Partition.Cover
 import TauCeti.Order.Partition.Refinement
 
 /-!
@@ -59,17 +59,13 @@ lattice if and only if `i ≠ j`. -/
 theorem isAtom_pairPartition_iff {hij : {i, j} ⊆ s} :
     IsAtom (pairPartition s i j hij) ↔ i ≠ j := by
   refine ⟨fun h => pairPartition_eq_bot_iff.not.1 h.1, fun hne =>
-    ⟨pairPartition_eq_bot_iff.not.2 hne, fun R hR => ?_⟩⟩
-  by_contra hbot
-  obtain ⟨k, l, hkl, hne', hle⟩ := exists_pairPartition_le hbot
-  -- The pair `{k, l}` lies in a part of `pairPartition s i j`, so it is `{i, j}`.
-  have hks : k ∈ s := hkl (mem_insert_self k _)
-  have hk := (pairPartition s i j hij).mem_part_self.2 hks
-  have hl := pairPartition_le_iff.1 (hle.trans hR.le)
-  have hpair := eq_pair_of_mem_parts_pairPartition (part_mem _ |>.2 hks) hk hl hne'
-  rw [hpair] at hk hl
-  have heq := (eq_pair_of_card_eq_two_of_mem (card_pair hne) hne' hk hl).symm
-  exact hR.not_ge ((pairPartition_eq_pairPartition_iff hne').2 heq ▸ hle)
+    bot_covBy_iff.1 (covBy_iff.2 ⟨{i}, mem_bot_iff.2 ⟨i, hij (mem_insert_self i _), rfl⟩,
+      {j}, mem_bot_iff.2 ⟨j, hij (mem_insert_of_mem (mem_singleton_self j)), rfl⟩,
+      singleton_injective.ne hne, ?_⟩)⟩
+  -- Merging the parts `{i}` and `{j}` of the partition into singletons gives `pairPartition s i j`.
+  ext B
+  simp only [mem_parts_pairPartition, mem_insert, mem_erase, mem_bot_iff]
+  grind
 
 /-- **Atoms of the partition lattice.** They are the partitions with one part `{i, j}`, `i ≠ j`,
 and singletons elsewhere. -/
