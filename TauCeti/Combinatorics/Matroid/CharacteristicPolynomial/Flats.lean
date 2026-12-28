@@ -20,7 +20,9 @@ preserves rank, each flat contributes `μ(⊥, F) X^(r(M) - r(F))` to the polyno
 (`Matroid.characteristicPolynomial_eq_sum_flats`). So the polynomial of `M` is the characteristic
 polynomial `TauCeti.charPoly` of the lattice of flats, graded by the rank
 (`Matroid.characteristicPolynomial_eq_charPoly_flat`). In particular it depends only on the lattice
-of flats (`Matroid.characteristicPolynomial_eq_of_orderIso`).
+of flats (`Matroid.characteristicPolynomial_eq_of_orderIso`). For a loopless matroid of rank one the
+reduced characteristic polynomial is `1`
+(`Matroid.reducedCharacteristicPolynomial_of_eRank_eq_one`).
 
 For a matroid consisting of a single loop, the two subsets cancel in Whitney's sum, whereas
 the only flat contributes one to the sum over flats.
@@ -56,6 +58,24 @@ theorem characteristicPolynomial_eq_sum_flats [M.Loopless] [DecidableEq M.Flat] 
   refine sum_congr rfl fun A hA ↦ ?_
   -- Replacing F by the closure of A leaves the rank of A unchanged.
   simp [← (mem_filter.mp hA).2]
+
+/-- The reduced characteristic polynomial of a finite loopless matroid of rank one is `1`. -/
+theorem reducedCharacteristicPolynomial_of_eRank_eq_one [M.Loopless] (h : M.eRank = 1) :
+    M.reducedCharacteristicPolynomial = 1 := by
+  classical
+  have hcov : (⊥ : M.Flat) ⋖ ⊤ :=
+    (Flat.covBy_iff_le_and_eRk_eq (M.isRkFinite_set _)).2 ⟨bot_le, by simp [h]⟩
+  have hIcc : Icc (⊥ : M.Flat) ⊤ = {⊥, ⊤} := by
+    rw [← coe_inj, coe_Icc, hcov.Icc_eq, coe_pair]
+  have hE : M.E.Nonempty := by
+    rw [← Set.ne_empty_iff_nonempty]
+    intro hE
+    simp [ground_eq_empty_iff.1 hE] at h
+  refine mul_left_cancel₀ (X_sub_C_ne_zero (1 : ℤ)) ?_
+  rw [C_1, M.X_sub_one_mul_reducedCharacteristicPolynomial hE,
+    characteristicPolynomial_eq_sum_flats, hIcc, sum_pair hcov.ne,
+    IncidenceAlgebra.mu_eq_neg_one_of_covBy ℤ hcov]
+  simp [h, sub_eq_add_neg]
 
 /-- The characteristic polynomial of a finite loopless matroid is the characteristic polynomial of
 its lattice of flats, graded by the rank. -/
