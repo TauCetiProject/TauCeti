@@ -135,14 +135,14 @@ variable (k : Type u) [Field k] {G : Type v} [Group G] [Finite G]
 
 section Classification
 
-variable {X Y : Type w} [MulAction G X] [MulAction G Y] [Finite X] [Finite Y]
-
 omit [Finite G] in
 /-- **Permutation representations in characteristic zero are classified by fixed-point counts.**
-For a group `G` acting on finite types `X` and `Y` and a field `k` of characteristic zero,
-the permutation representations `k[X]` and `k[Y]` are equivalent exactly when `g` fixes as many
-points of `X` as of `Y`, for every `g : G`. -/
-theorem nonempty_equiv_ofMulAction_iff_forall_natCard_fixedBy_eq [CharZero k] :
+For a group `G` acting on finite types `X` and `Y`, possibly in different universes, and a field
+`k` of characteristic zero, the permutation representations `k[X]` and `k[Y]` are equivalent
+exactly when `g` fixes as many points of `X` as of `Y`, for every `g : G`. -/
+theorem nonempty_equiv_ofMulAction_iff_forall_natCard_fixedBy_eq
+    {X : Type w} {Y : Type w'} [MulAction G X] [MulAction G Y]
+    [Finite X] [Finite Y] [CharZero k] :
     Nonempty ((ofMulAction k G X).Equiv (ofMulAction k G Y)) ↔
       ∀ g : G, Nat.card (fixedBy X g) = Nat.card (fixedBy Y g) := by
   refine ⟨fun h g ↦ natCard_fixedBy_eq_of_nonempty_equiv_ofMulAction k h g, fun h ↦ ?_⟩
@@ -150,6 +150,8 @@ theorem nonempty_equiv_ofMulAction_iff_forall_natCard_fixedBy_eq [CharZero k] :
   refine he.mpr (Representation.nonempty_equiv_of_character_eq _ _ (funext fun q ↦ ?_))
   rw [char_ofMulAction, char_ofMulAction]
   exact congrArg Nat.cast (hf.mpr h q)
+
+variable {X Y : Type w} [MulAction G X] [MulAction G Y] [Finite X] [Finite Y]
 
 omit [Finite G] in
 /-- **The classification in `Rep k G`.** The permutation representations of two finite `G`-sets are
