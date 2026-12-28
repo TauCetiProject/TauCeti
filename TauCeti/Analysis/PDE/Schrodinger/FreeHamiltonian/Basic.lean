@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Fourier.PhaseGroup
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.WeakLaplacianLp
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Bottom
+public import TauCeti.Analysis.Normed.Operator.LinearPMap.EssentialSpectrum
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.Relative.Bound
 public import TauCeti.MeasureTheory.Function.Lp.MaximalMultiplication.Basic
 public import Mathlib.Analysis.Distribution.Sobolev
@@ -31,9 +32,9 @@ here as the conjugate of multiplication by `4π² ‖ξ‖² / (2m)`, on its max
 Fourier transform of `L²`. For `m ≠ 0` this file identifies the operator with `-1/(2m)` times the
 Laplacian in the sense of distributions, and its domain with the Sobolev space `H²(E; F)`. It
 proves that the operator is self-adjoint, that it is nonnegative for `m ≥ 0`, that test functions
-and Schwartz functions are cores, and that for `m > 0` its spectrum is `[0, ∞)`. It is also the
-Stone generator of the unitary group `exp(itH₀)`, whose reversal in time is the free Schrödinger
-evolution.
+and Schwartz functions are cores, and that for `m > 0` its spectrum and its essential spectrum
+are `[0, ∞)`. It is also the Stone generator of the unitary group `exp(itH₀)`, whose reversal in
+time is the free Schrödinger evolution.
 
 ## Main definitions
 
@@ -61,6 +62,9 @@ evolution.
 * `TauCeti.spectrum_freeHamiltonian`: for `m > 0`, `E ≠ 0` and `F ≠ 0`, the spectrum is `[0, ∞)`.
   For `E = 0` the operator is zero (`TauCeti.freeHamiltonian_of_subsingleton`), so the hypothesis
   on `E` cannot be dropped.
+* `TauCeti.essentialSpectrum_freeHamiltonian`: under the same hypotheses the essential spectrum is
+  also `[0, ∞)`, since that set has no isolated points; so the discrete spectrum is empty
+  (`TauCeti.discreteSpectrum_freeHamiltonian`).
 
 ## References
 
@@ -454,6 +458,26 @@ theorem spectrum_freeHamiltonian (hm : 0 < m) :
   rw [freeHamiltonian_def, LinearPMap.spectrum_conj,
     Lp.spectrum_maximalMultiplication_of_continuous hc hc.aestronglyMeasurable, range_multiplier hm,
     hcl.closure_eq]
+
+/-- The spectrum `[0, ∞)` of the free Hamiltonian has no isolated points. -/
+private theorem preperfect_spectrum_freeHamiltonian (hm : 0 < m) :
+    Preperfect (freeHamiltonian (E := E) F m).spectrum := by
+  rw [spectrum_freeHamiltonian hm]
+  exact (isPreconnected_Ici.image _ Complex.continuous_ofReal.continuousOn).preperfect_of_nontrivial
+    (Complex.ofReal_injective.injOn.nontrivial_image_iff.2 ⟨0, self_mem_Ici, 1, zero_le_one,
+      zero_ne_one⟩)
+
+/-- **The essential spectrum of the free Hamiltonian is `[0, ∞)`**, since its spectrum `[0, ∞)` has
+no isolated points. -/
+theorem essentialSpectrum_freeHamiltonian (hm : 0 < m) :
+    (freeHamiltonian (E := E) F m).essentialSpectrum = Complex.ofReal '' Ici 0 := by
+  rw [LinearPMap.essentialSpectrum_eq_spectrum_of_preperfect
+    (preperfect_spectrum_freeHamiltonian hm), spectrum_freeHamiltonian hm]
+
+/-- The free Hamiltonian has no discrete spectrum: no point of its spectrum is isolated. -/
+theorem discreteSpectrum_freeHamiltonian (hm : 0 < m) :
+    (freeHamiltonian (E := E) F m).discreteSpectrum = ∅ :=
+  LinearPMap.discreteSpectrum_eq_empty_of_preperfect (preperfect_spectrum_freeHamiltonian hm)
 
 /-- The real spectrum of the free Hamiltonian is `[0, ∞)`. -/
 theorem realSpectrum_freeHamiltonian (hm : 0 < m) :
