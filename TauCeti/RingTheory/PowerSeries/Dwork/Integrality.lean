@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.PowerSeries.Frobenius.Basis
+public import Mathlib.Algebra.Regular.SMul
+public import Mathlib.RingTheory.PowerSeries.Expand
+public import Mathlib.RingTheory.PowerSeries.Substitution
 import Mathlib.Algebra.Polynomial.Identities
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.PowerSeries.Basic
@@ -52,9 +54,10 @@ soon as some `p ^ N b` does, by descent on `N`. Unlike the source, the argument 
   integral.
 * `PowerSeries.mem_range_map_of_subst_map_eq_pow_mul_of_sq_dvd`: if `p ^ 2 ∣ coeff 1 g`, the
   hypothesis on the linear coefficient of `f` is not needed.
-* `PowerSeries.mem_range_map_iff_subst_map_eq_pow_mul`: **Dwork's integrality criterion**.
-* `PowerSeries.mem_range_map_iff_subst_map_X_add_C_pow_sub_C_pow_eq_pow_mul`: the criterion for
-  the substitution `(X + C ζ) ^ p - C ζ ^ p`.
+* `PowerSeries.mem_range_map_iff_coeff_one_mem_range_and_subst_map_eq_pow_mul`: **Dwork's
+  integrality criterion**.
+* `PowerSeries.mem_range_map_iff_coeff_one_mem_range_and_subst_map_X_add_C_pow_sub_C_pow_eq_pow_mul`
+  is the criterion for the substitution `(X + C ζ) ^ p - C ζ ^ p`.
 * `PowerSeries.mem_range_map_iff_expand_map_eq_pow_mul`: the Dieudonné–Dwork lemma, for the
   substitution `X ^ p`.
 
@@ -86,10 +89,9 @@ private theorem constantCoeff_map_eq_one (hg₀ : constantCoeff g = 0) {f : B⟦
     (hf₀ : constantCoeff f = 1) {h : A⟦X⟧}
     (heq : (map σB f).subst (map (algebraMap A B) g) = f ^ p * map (algebraMap A B) h) :
     constantCoeff (map (algebraMap A B) h) = 1 := by
-  have := congrArg constantCoeff heq
-  rwa [constantCoeff_subst_of_constantCoeff_zero' (by rw [constantCoeff_map, hg₀, map_zero]),
-    Algebra.algebraMap_self, RingHom.id_apply, map_mul, map_pow, constantCoeff_map, hf₀, map_one,
-    one_pow, one_mul, eq_comm] at this
+  have hG₀ : constantCoeff (map (algebraMap A B) g) = 0 := by simp [hg₀]
+  simpa [constantCoeff_subst_of_constantCoeff_zero' hG₀, hf₀, eq_comm] using
+    congrArg constantCoeff heq
 
 /-- **Integral series satisfy Dwork's criterion.** If `f ∈ 1 + X B⟦X⟧` has coefficients in `A`,
 then `(σ f)(g) = f ^ p h` for some `h ≡ 1` modulo `p`. Here `g` only needs to be a series that can
@@ -156,6 +158,24 @@ private theorem coeff_add_X_pow_mul_pow_mul {R : Type*} [CommRing R] {x h : R⟦
       rw [mul_pow, hX]; ring, coeff_X_pow_mul', ite_eq_right (by omega)]
   rw [hk, add_mul, add_mul, map_add, map_add, h₂, h₃, add_zero]
 
+/-- The coefficient of `X ^ n` in `(σ (F + X ^ n u))(g)` for `F` over `A` and `u` over `B`:
+perturbing `F` by `X ^ n u` adds `(coeff 1 g) ^ n` times `σ` of the constant coefficient of `u`. -/
+private theorem coeff_subst_map_add_X_pow_mul
+    (hσ : σB.comp (algebraMap A B) = (algebraMap A B).comp σA) (hg₀ : constantCoeff g = 0)
+    (F : A⟦X⟧) (u : B⟦X⟧) (n : ℕ) :
+    coeff n ((map σB (map (algebraMap A B) F + X ^ n * u)).subst (map (algebraMap A B) g)) =
+      algebraMap A B (coeff n ((map σA F).subst g)) +
+        algebraMap A B (coeff 1 g) ^ n * σB (constantCoeff u) := by
+  have hG₀ : constantCoeff (map (algebraMap A B) g) = 0 := by simp [hg₀]
+  have hG := HasSubst.of_constantCoeff_zero' hG₀
+  have hsubst : (map σB (map (algebraMap A B) F + X ^ n * u)).subst (map (algebraMap A B) g) =
+      map (algebraMap A B) ((map σA F).subst g) +
+        (map σB u).subst (map (algebraMap A B) g) * map (algebraMap A B) g ^ n := by
+    rw [← subst_map_map hσ (HasSubst.of_constantCoeff_zero' hg₀)]
+    simp [subst_add hG, subst_mul hG, subst_pow hG, subst_X hG, mul_comm]
+  rw [hsubst, map_add, coeff_mul_pow_of_constantCoeff_eq_zero _ hG₀]
+  simp [constantCoeff_subst_of_constantCoeff_zero' hG₀, mul_comm]
+
 /-- The inductive step of Dwork's criterion: for `n ≥ 1` with `p ^ 2 ∣ (coeff 1 g) ^ n`, the
 `n`-th coefficient of `f` lies in `A` once all earlier ones do. -/
 private theorem coeff_mem_range_of_forall_lt [hp : Fact p.Prime]
@@ -176,24 +196,16 @@ private theorem coeff_mem_range_of_forall_lt [hp : Fact p.Prime]
   obtain ⟨u, hu⟩ : X ^ n ∣ f - map ι F := X_pow_dvd_iff.2 fun m hm ↦ by simp [F, hm, ha]
   set b := coeff n f
   have hu₀ : constantCoeff u = b := by
-    have := congrArg (coeff n) hu
-    simp only [F, map_sub, coeff_map, coeff_mk, lt_irrefl, dite_false, map_zero, sub_zero,
-      coeff_X_pow_mul', le_rfl, ite_true, Nat.sub_self, coeff_zero_eq_constantCoeff_apply] at this
-    exact this.symm
+    simpa [F, coeff_X_pow_mul'] using (congrArg (coeff n) hu).symm
   have hf : f = map ι F + X ^ n * u := by rw [← hu]; ring
   have hF₀ : constantCoeff (map ι F) = 1 := by
     rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_mk, dite_eq_left (by omega), ha,
       coeff_zero_eq_constantCoeff_apply, hf₀]
   have hH₀ : constantCoeff (map ι h) = 1 := constantCoeff_map_eq_one hg₀ hf₀ heq
-  have hG₀ : constantCoeff (map ι g) = 0 := by rw [constantCoeff_map, hg₀, map_zero]
-  have hG := HasSubst.of_constantCoeff_zero' hG₀
   -- The coefficient of `X ^ n` in `(σ f)(g)`.
   have hlhs : coeff n ((map σB f).subst (map ι g)) =
       ι (coeff n ((map σA F).subst g)) + ι (coeff 1 g) ^ n * σB b := by
-    rw [hf, map_add, map_mul, map_pow, map_X, subst_add hG, subst_mul hG, subst_pow hG,
-      subst_X hG, subst_map_map hσ (HasSubst.of_constantCoeff_zero' hg₀), map_add, coeff_map,
-      coeff_pow_mul_of_constantCoeff_eq_zero hG₀, constantCoeff_subst_of_constantCoeff_zero' hG₀,
-      Algebra.algebraMap_self, RingHom.id_apply, constantCoeff_map, hu₀, coeff_map]
+    rw [hf, coeff_subst_map_add_X_pow_mul hσ hg₀, hu₀]
   -- The coefficient of `X ^ n` in `f ^ p h`.
   have hrhs : coeff n (f ^ p * map ι h) = ι (coeff n (F ^ p * h)) + p * b := by
     rw [hf, coeff_add_X_pow_mul_pow_mul hF₀ hH₀ hn, hu₀, ← map_pow, ← map_mul, coeff_map]
@@ -283,7 +295,7 @@ which `p` is a nonzerodivisor, and let `g` have constant coefficient zero and be
 `X ^ p` modulo `p`. A series `f ∈ 1 + X B⟦X⟧` whose coefficients lie in `A` after multiplication
 by a power of `p` has coefficients in `A` if and only if its linear coefficient lies in `A` and
 `(σ f)(g) = f ^ p h` for some `h ≡ 1` modulo `p`. -/
-theorem mem_range_map_iff_subst_map_eq_pow_mul [Fact p.Prime]
+theorem mem_range_map_iff_coeff_one_mem_range_and_subst_map_eq_pow_mul [Fact p.Prime]
     (hσ : σB.comp (algebraMap A B) = (algebraMap A B).comp σA)
     (hσA : ∀ a, (p : A) ∣ σA a - a ^ p) (hg₀ : constantCoeff g = 0)
     (hg : (p : A⟦X⟧) ∣ g - X ^ p) (hpB : IsSMulRegular B (p : B)) {f : B⟦X⟧}
@@ -302,7 +314,8 @@ theorem mem_range_map_iff_subst_map_eq_pow_mul [Fact p.Prime]
 /-- **Dwork's integrality criterion at a root.** The criterion for the substitution
 `g = (X + C ζ) ^ p - C ζ ^ p`. If `f` is the expansion of a function `F` around `ζ` and
 `σ ζ = ζ ^ p`, then `(σ f)(g)` is the expansion of `(σ F)(q ^ p)` around `ζ`. -/
-theorem mem_range_map_iff_subst_map_X_add_C_pow_sub_C_pow_eq_pow_mul [hp : Fact p.Prime]
+theorem mem_range_map_iff_coeff_one_mem_range_and_subst_map_X_add_C_pow_sub_C_pow_eq_pow_mul
+    [hp : Fact p.Prime]
     (hσ : σB.comp (algebraMap A B) = (algebraMap A B).comp σA)
     (hσA : ∀ a, (p : A) ∣ σA a - a ^ p) (hpB : IsSMulRegular B (p : B)) (ζ : A) {f : B⟦X⟧}
     (hf₀ : constantCoeff f = 1)
@@ -312,8 +325,8 @@ theorem mem_range_map_iff_subst_map_X_add_C_pow_sub_C_pow_eq_pow_mul [hp : Fact 
         (map σB f).subst ((X + C (algebraMap A B ζ)) ^ p - C (algebraMap A B ζ) ^ p) =
           f ^ p * map (algebraMap A B) h := by
   obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp.out X (C ζ)
-  have := mem_range_map_iff_subst_map_eq_pow_mul hσ hσA (g := (X + C ζ) ^ p - C ζ ^ p)
-    (by simp) ⟨X * C ζ * r, by rw [hr]; ring⟩ hpB hf₀ hfp
+  have := mem_range_map_iff_coeff_one_mem_range_and_subst_map_eq_pow_mul hσ hσA
+    (g := (X + C ζ) ^ p - C ζ ^ p) (by simp) ⟨X * C ζ * r, by rw [hr]; ring⟩ hpB hf₀ hfp
   simpa using this
 
 /-- **The Dieudonné–Dwork lemma.** Let `σ` lift the Frobenius of `A ⧸ p` and extend to `B`, in
