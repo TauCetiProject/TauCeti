@@ -28,9 +28,10 @@ continuous linear functional `v` is
   such `w n` and positive reals `c n → 0`.
 
 All three sets are empty at a point where `f` is infinite. Both limits of functionals use the
-dual norm. In finite-dimensional normed spaces these definitions agree with those of
-Rockafellar–Wets and Mordukhovich. In infinite dimension Mordukhovich uses weak-star sequential
-limits, which can give strictly larger sets.
+dual norm. In finite-dimensional normed spaces these are the definitions of Rockafellar–Wets.
+For functions lower semicontinuous near `x` they also agree there with Mordukhovich's definitions
+via normals to the epigraph. In infinite dimension Mordukhovich uses weak-star sequential limits,
+which can give strictly larger sets.
 
 ## Main definitions
 
@@ -52,8 +53,8 @@ limits, which can give strictly larger sets.
   limiting and horizon subgradients in terms of the closure of a graph; hence
   `TauCeti.isClosed_limitingSubdiff` and `TauCeti.isClosed_horizonSubdiff`.
 * `TauCeti.smul_mem_horizonSubdiff`, `TauCeti.zero_mem_horizonSubdiff`: the horizon
-  subdifferential is stable under multiplication by nonnegative reals, and contains `0` where there
-  is a limiting subgradient.
+  subdifferential is stable under multiplication by nonnegative reals, and contains `0` at finite
+  points approached by points with regular subgradients and converging function values.
 * `TauCeti.coe_apply_le_liminf_of_mem_regularSubdiff`: a regular subgradient at `x` is bounded above
   in every direction by the lower limit of the one-sided difference quotients at `x`.
 * `IsLocalMin.zero_mem_regularSubdiff`, `TauCeti.zero_mem_regularSubdiff_and_limitingSubdiff`:
@@ -304,14 +305,24 @@ theorem smul_mem_horizonSubdiff {a : ℝ} (ha : 0 ≤ a) (hv : v ∈ horizonSubd
     by simpa using hac.mul hc, hu, hfu, ?_⟩
   simpa only [mul_smul] using hac.smul hwv
 
-/-- Where `f` has a limiting subgradient, `0` is a horizon subgradient. -/
-theorem zero_mem_horizonSubdiff (h : (limitingSubdiff f x).Nonempty) :
+/-- At a finite point approached in the graph by points admitting regular subgradients,
+`0` is a horizon subgradient. The regular subgradients need not be bounded. -/
+theorem zero_mem_horizonSubdiff (hb : f x ≠ ⊥) (ht : f x ≠ ⊤) {u : ℕ → E}
+    (hw : ∀ n, (regularSubdiff f (u n)).Nonempty) (hu : Tendsto u atTop (𝓝 x))
+    (hfu : Tendsto (fun n ↦ f (u n)) atTop (𝓝 (f x))) :
     0 ∈ horizonSubdiff f x := by
-  obtain ⟨v, hv⟩ := h
-  obtain ⟨hb, ht, u, w, hw, hu, hfu, hwv⟩ := mem_limitingSubdiff_iff.1 hv
-  have hc := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
-  exact mem_horizonSubdiff_iff.2 ⟨hb, ht, u, w, fun n ↦ 1 / ((n : ℝ) + 1),
-    fun n ↦ ⟨Nat.one_div_pos_of_nat, hw n⟩, hc, hu, hfu, by simpa using hc.smul hwv⟩
+  choose w hw using hw
+  let c (n : ℕ) := 1 / ((n : ℝ) + 1) / (‖w n‖ + 1)
+  have hc (n : ℕ) : 0 < c n := by unfold c; positivity
+  have h := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  refine mem_horizonSubdiff_iff.2 ⟨hb, ht, u, w, c, fun n ↦ ⟨hc n, hw n⟩,
+    squeeze_zero (fun n ↦ (hc n).le) ?_ h, hu, hfu, squeeze_zero_norm ?_ h⟩
+  · intro n
+    exact div_le_self (by positivity) (le_add_of_nonneg_left (norm_nonneg _))
+  · intro n
+    rw [norm_smul, Real.norm_of_nonneg (hc n).le]
+    exact (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right zero_le_one) (hc n).le).trans_eq
+      (div_mul_cancel₀ _ (by positivity))
 
 /-! ### Directional difference quotients -/
 

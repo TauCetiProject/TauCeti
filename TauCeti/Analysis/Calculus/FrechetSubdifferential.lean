@@ -125,7 +125,7 @@ theorem mem_frechetSuperdifferential_iff :
 /-- A Fréchet supergradient gives a one-sided first-order bound in any continuously linearly
 equivalent coordinates. -/
 theorem eventually_le_add_mul_norm_map_of_mem_frechetSuperdifferential
-    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (e : V ≃L[ℝ] W)
+    {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W] (e : V ≃L[ℝ] W)
     (hp : p ∈ frechetSuperdifferential u x) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ y in 𝓝 x, u y ≤ u x + p (y - x) + ε * ‖e (y - x)‖ := by
   let C := ‖(e.symm : W →L[ℝ] V)‖ + 1
@@ -166,7 +166,7 @@ theorem frechetSubdifferential_neg (u : V → ℝ) (x : V) :
 /-- A Fréchet subgradient gives a lower first-order bound in any continuously linearly
 equivalent coordinates. -/
 theorem eventually_add_mul_norm_map_le_of_mem_frechetSubdifferential
-    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (e : V ≃L[ℝ] W)
+    {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W] (e : V ≃L[ℝ] W)
     (hp : p ∈ frechetSubdifferential u x) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ y in 𝓝 x, u x + p (y - x) - ε * ‖e (y - x)‖ ≤ u y := by
   have hp' : -p ∈ frechetSuperdifferential (fun y ↦ -u y) x := by simpa using hp
@@ -311,7 +311,7 @@ in the convex subdifferential `TauCeti.subdifferential` for the inner product pa
 describes the functionals of the form `⟪p, ·⟫`; on an incomplete space `D⁻u(x)` may contain
 others. -/
 theorem _root_.ConvexOn.innerSL_mem_frechetSubdifferential_iff {E : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] {u : E → ℝ} {x p : E}
+    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {u : E → ℝ} {x p : E}
     (hu : ConvexOn ℝ univ u) :
     innerSL ℝ p ∈ frechetSubdifferential u x ↔
       p ∈ subdifferential (innerₗ E) (fun y ↦ (u y : EReal)) x := by
