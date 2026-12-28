@@ -10,13 +10,13 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Analytic
 
 import Mathlib.RingTheory.Filtration
-import Mathlib.Topology.AlexandrovDiscrete
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Points
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.LtAddSubgroup
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
+import TauCeti.Topology.Order.Sierpinski
 
 /-!
 # The adic spectrum of a discrete valuation ring
@@ -105,31 +105,6 @@ theorem not_trivialSection_top_specializes_ofValuation_intValuation :
   fun h ↦ ofValuation_intValuation_ne_trivialSection_top
     (ofValuation_intValuation_specializes_trivialSection_top.antisymm h).eq
 
-/-- In a two-point space with strict specialization, only the generic singleton is open
-among the singletons. -/
-private theorem isOpen_iff_of_two_points {X : Type*} [TopologicalSpace X] {η s : X}
-    (hpoints : ∀ x : X, x = η ∨ x = s) (hηs : η ⤳ s) (hsη : ¬ s ⤳ η) (U : Set X) :
-    IsOpen U ↔ U = ∅ ∨ U = {η} ∨ U = Set.univ := by
-  have hall : ({η, s} : Set X) = Set.univ := Set.eq_univ_of_forall hpoints
-  constructor
-  · intro hU
-    rcases Set.subset_pair_iff_eq.mp (fun x _ ↦ hpoints x : U ⊆ {η, s}) with h | h | h | h
-    · exact .inl h
-    · exact .inr (.inl h)
-    · subst U
-      exact (hsη (specializes_of_eq (hηs.mem_open hU rfl : η = s).symm)).elim
-    · exact .inr (.inr (h.trans hall))
-  · rintro (rfl | rfl | rfl)
-    · exact isOpen_empty
-    · have : Finite X :=
-        Set.finite_univ_iff.mp (hall ▸ (Set.finite_singleton s).insert η)
-      refine isOpen_iff_forall_specializes.mpr ?_
-      intro x y h hy
-      have hy := Set.mem_singleton_iff.mp hy
-      subst y
-      exact (hpoints x).resolve_right fun e ↦ hsη (e ▸ h)
-    · exact isOpen_univ
-
 /-- On the subspace consisting of the adic valuation and the trivial valuation at the
 maximal ideal, the only nonempty proper open is the singleton of the adic valuation. -/
 theorem isOpen_iff_of_eq_pair {S : Set (Spv R)}
@@ -139,7 +114,7 @@ theorem isOpen_iff_of_eq_pair {S : Set (Spv R)}
       U = {⟨ofValuation (_root_.IsDiscreteValuationRing.maximalIdeal R).intValuation,
         by rw [hS]; simp⟩} ∨ U = Set.univ := by
   let s : S := ⟨trivialSection (⊤ : PrimeSpectrum R), by rw [hS]; simp⟩
-  refine isOpen_iff_of_two_points (s := s) ?_ ?_ ?_ U
+  refine TauCeti.isOpen_iff_of_two_points (s := s) ?_ ?_ ?_ U
   · intro x
     exact (Set.mem_insert_iff.mp ((Set.ext_iff.mp hS x.val).mp x.property)).imp
       Subtype.ext (fun h ↦ Subtype.ext (Set.mem_singleton_iff.mp h))
