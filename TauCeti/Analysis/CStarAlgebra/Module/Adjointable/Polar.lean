@@ -40,9 +40,14 @@ range, `M` is the whole module and the polar factor is the isometry
 * `TauCeti.AdjointableMap.adjoint_polarFactor_apply_polarFactor` and
   `TauCeti.AdjointableMap.polarFactor_apply_adjoint_polarFactor`: the initial and final
   projections `V* V` and `V V*` are the orthogonal projections onto `M` and `N`.
-* `TauCeti.AdjointableMap.polarFactor_apply_eq_zero_iff`,
-  `TauCeti.AdjointableMap.range_polarFactor`: `V` has the kernel of `T`, and its range is the
-  closure of the range of `T`.
+* `TauCeti.AdjointableMap.polarFactor_apply_starProjection`,
+  `TauCeti.AdjointableMap.inner_polarFactor_polarFactor`,
+  `TauCeti.AdjointableMap.norm_polarFactor_apply`: `V` factors through the orthogonal projection
+  onto `M`, and preserves `A`-valued inner products and norms on `M`.
+* `TauCeti.AdjointableMap.kerSubmodule_polarFactor`,
+  `TauCeti.AdjointableMap.rangeSubmodule_polarFactor`: `V` has the kernel of `T`, and its range is
+  the closure of the range of `T` (`polarFactor_apply_eq_zero_iff` and `range_polarFactor` are the
+  elementwise and set-level forms).
 * `TauCeti.AdjointableMap.adjoint_polarFactor_apply_apply`,
   `TauCeti.AdjointableMap.adjoint_polarFactor_comp`: `V* T = |T|`.
 * `TauCeti.AdjointableMap.eq_polarFactor_iff`,
@@ -184,6 +189,19 @@ theorem polarFactor_apply_eq_zero_iff {x : E} : T.polarFactor hM hN x = 0 ↔ T 
     hM.orthogonalProjectionOnto_apply_eq_zero_iff,
     ← kerSubmodule_eq_orthogonal_topologicalClosure_rangeSubmodule_adjoint, mem_kerSubmodule]
 
+/-- The polar factor has the same kernel as `T`. -/
+@[simp]
+theorem kerSubmodule_polarFactor : (T.polarFactor hM hN).kerSubmodule = T.kerSubmodule := by
+  ext x
+  rw [mem_kerSubmodule, mem_kerSubmodule, polarFactor_apply_eq_zero_iff]
+
+/-- The polar factor of `T` factors through the orthogonal projection onto its initial space, the
+closure of the range of `T*`. -/
+@[simp]
+theorem polarFactor_apply_starProjection (x : E) :
+    T.polarFactor hM hN (hM.starProjection x) = T.polarFactor hM hN x := by
+  rw [← hM.coe_orthogonalProjectionOnto_apply, polarFactor_apply_coe, polarFactor_apply]
+
 /-- The initial projection `V* V` of the polar factor `V` of `T` is the orthogonal projection onto
 the closure of the range of `T*`. -/
 @[simp]
@@ -193,6 +211,25 @@ theorem adjoint_polarFactor_apply_polarFactor (x : E) :
   rw [hm, ← hM.coe_orthogonalProjectionOnto_apply]
   refine congrArg Subtype.val ((polarAux T).injective ?_)
   rw [hm', polarFactor_apply, hN.starProjection_apply_of_mem (polarAux_mem T _)]
+
+/-- The `A`-valued inner product of two values of the polar factor of `T` is that of the arguments
+after projecting one of them onto the closure of the range of `T*`. -/
+theorem inner_polarFactor_polarFactor (x y : E) :
+    inner A (T.polarFactor hM hN x) (T.polarFactor hM hN y) = inner A (hM.starProjection x) y := by
+  rw [← adjoint_inner_left, adjoint_polarFactor_apply_polarFactor]
+
+/-- The polar factor of `T` preserves `A`-valued inner products on its initial space, the closure
+of the range of `T*`; one of the two arguments may be arbitrary. -/
+theorem inner_polarFactor_polarFactor_of_mem {x : E}
+    (hx : x ∈ T.adjoint.rangeSubmodule.topologicalClosure) (y : E) :
+    inner A (T.polarFactor hM hN x) (T.polarFactor hM hN y) = inner A x y := by
+  rw [inner_polarFactor_polarFactor, hM.starProjection_apply_of_mem hx]
+
+/-- The polar factor of `T` preserves norms on its initial space, the closure of the range of
+`T*`. -/
+theorem norm_polarFactor_apply {x : E}
+    (hx : x ∈ T.adjoint.rangeSubmodule.topologicalClosure) : ‖T.polarFactor hM hN x‖ = ‖x‖ :=
+  CStarModule.norm_eq_of_inner_self_eq (A := A) (inner_polarFactor_polarFactor_of_mem hM hN hx x)
 
 /-- The final projection `V V*` of the polar factor `V` of `T` is the orthogonal projection onto
 the closure of the range of `T`. -/
@@ -220,6 +257,14 @@ theorem range_polarFactor : Set.range (T.polarFactor hM hN) = closure (Set.range
     fun m ↦ ⟨m, hM.orthogonalProjectionOnto_apply_self m⟩
   rw [show ⇑(T.polarFactor hM hN) = polarAux T ∘ hM.orthogonalProjectionOnto from
     funext (polarFactor_apply hM hN), hs.range_comp, range_polarAux]
+
+/-- The range of the polar factor of `T`, as a C⋆-submodule, is the closure of the range of `T`. -/
+@[simp]
+theorem rangeSubmodule_polarFactor :
+    (T.polarFactor hM hN).rangeSubmodule = T.rangeSubmodule.topologicalClosure :=
+  SetLike.coe_injective <| by
+    rw [coe_rangeSubmodule, range_polarFactor, CStarSubmodule.coe_topologicalClosure,
+      coe_rangeSubmodule]
 
 /-- The initial projection `V* V` of the polar factor `V` of `T` is a star projection. -/
 theorem isStarProjection_adjoint_polarFactor_comp_polarFactor :

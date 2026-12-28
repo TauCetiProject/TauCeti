@@ -30,8 +30,6 @@ stabilization theorem.
 
 ## Main declarations
 
-* `DenseRange.inner_map_map`: a continuous map between Hilbert C⋆-modules that preserves `A`-valued
-  inner products on a dense range preserves them everywhere.
 * `TauCeti.AdjointableMap.polarIsometry`: for `T*` with dense range, the linear isometry
   `V : E → F` with `V (|T| x) = T x` (`polarIsometry_apply_abs`), preserving `A`-valued inner
   products (`inner_polarIsometry_polarIsometry`), with range the closure of the range of `T`
@@ -46,20 +44,6 @@ stabilization theorem.
 -/
 
 public section
-
-/-- A continuous map `U` between Hilbert C⋆-modules preserves `A`-valued inner products as soon as
-it does so on a dense range. -/
-theorem DenseRange.inner_map_map {A X G F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
-    [StarOrderedRing A]
-    [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul A G] [CStarModule A G]
-    [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
-    {e : X → G} (he : DenseRange e) {U : G → F} (hU : Continuous U)
-    (h : ∀ x y, inner A (U (e x)) (U (e y)) = inner A (e x) (e y)) (m m' : G) :
-    inner A (U m) (U m') = inner A m m' :=
-  he.induction_on₂ (p := fun m m' ↦ inner A (U m) (U m') = inner A m m')
-    (isClosed_eq (CStarModule.continuous_inner.comp
-      ((hU.comp continuous_fst).prodMk (hU.comp continuous_snd))) CStarModule.continuous_inner)
-    h m m'
 
 namespace TauCeti
 
