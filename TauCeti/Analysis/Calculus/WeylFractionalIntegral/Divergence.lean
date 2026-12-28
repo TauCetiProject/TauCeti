@@ -7,15 +7,19 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
 # Divergence of the Weyl integral
 
-The Weyl integral `I^α_- f(x) = Γ(α)⁻¹ ∫_0^∞ t^(α - 1) f(x + t) dt`
-(`TauCeti.weylIntegral`) converges absolutely for almost every `x > a` when the weighted tail
-`∫_a^∞ ‖f(y)‖ y^(Re α - 1) dy` is finite (`TauCeti.ae_integrableOn_weylIntegrand`). This file
-proves the converse direction: when that weighted tail is infinite, the defining integral diverges
-at every point. For complex `α` the modulus of the kernel `t^(α - 1)` is `t^(Re α - 1)` for
+Suppose `0 < Re α`, `a ≥ 0` and `y ↦ y^(Re α - 1) • f(y)` is integrable on `(a, ∞)`.
+Then the Weyl integral `I^α_- f(x) = Γ(α)⁻¹ ∫_0^∞ t^(α - 1) f(x + t) dt`
+(`TauCeti.weylIntegral`) converges absolutely for almost every `x > a`
+(`TauCeti.ae_integrableOn_weylIntegrand`).
+
+This file proves that if `a > 0`, `‖f‖` is locally integrable on `[a, ∞)` and
+`∫_a^∞ ‖f(y)‖ y^(Re α - 1) dy = ∞`, then the defining integral fails to converge absolutely
+at every real `x`. For complex `α` the modulus of the kernel `t^(α - 1)` is `t^(Re α - 1)` for
 `t > 0`, so the statement below, for a real exponent, applies with `α` replaced by `Re α`.
 
 ## Main results
@@ -72,13 +76,9 @@ theorem lintegral_weylIntegrand_eq_top {α a : ℝ} (ha : 0 < a) {f : ℝ → �
     have hxy : 2 * |x| < y := (le_max_right _ _).trans_lt hy
     have hy0 : 0 < y := (mul_nonneg zero_le_two (abs_nonneg x)).trans_lt hxy
     have h1 : y ≤ 2 * (y - x) := by linarith [le_abs_self x]
-    have h2 : y - x ≤ 2 * y := by linarith [neg_le_abs x]
-    rcases le_total 0 (α - 1) with hp | hp
-    · rw [abs_of_nonneg hp, Real.rpow_neg zero_le_two, ← Real.inv_rpow zero_le_two,
-        ← Real.mul_rpow (by positivity) hy0.le]
-      exact Real.rpow_le_rpow (by positivity) (by linarith) hp
-    · rw [abs_of_nonpos hp, neg_neg, ← Real.mul_rpow zero_le_two hy0.le]
-      exact Real.rpow_le_rpow_of_nonpos (by linarith) h2 hp
+    have h2 : (y - x) / 2 ≤ y := by linarith [neg_le_abs x]
+    rw [Real.rpow_neg zero_le_two, inv_mul_le_iff₀ (by positivity)]
+    exact rpow_le_two_rpow_abs_mul h2 h1
   -- translate `t ↦ x + t` to an integral over `(x, ∞)`
   have hshift : ∫⁻ t in Ioi 0, ENNReal.ofReal (t ^ (α - 1)) * f (x + t) =
       ∫⁻ y in Ioi x, ENNReal.ofReal ((y - x) ^ (α - 1)) * f y := by
