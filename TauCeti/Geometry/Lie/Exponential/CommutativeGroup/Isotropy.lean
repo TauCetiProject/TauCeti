@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
-public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Quotient
 public import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 
+import TauCeti.Geometry.Lie.Subgroup.PeriodLattice
 import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
@@ -18,8 +18,8 @@ Let a compact commutative Lie group `G` act smoothly on a manifold `M`, and let 
 integral lattice with `exp (2π ξ) = 1` for `ξ ∈ i(N)`. The stabilizer `G_x` of a point `x` is a
 compact commutative Lie group with Lie algebra the isotropy algebra `𝔤_x`
 (`TauCeti.Lie.lieSubalgebraOfSubgroup_stabilizer`), so `𝔤_x` is spanned by the period vectors of
-`G` it contains (`TauCeti.Lie.EmbeddedLieSubgroupData.span_periodLattice_inf`). As `i(N)` has finite
-index in the period lattice, `𝔤_x` is spanned by the lattice vectors `i n` it contains.
+`G` it contains (`TauCeti.Lie.span_periodLatticeOfSubgroup_eq_top`). As `i(N)` has finite index in
+the period lattice, `𝔤_x` is spanned by the lattice vectors `i n` it contains.
 
 ## Main results
 
@@ -60,12 +60,17 @@ theorem isotropy_fundamental_le_span_image [T2Space G] (hi : Toric.IsIntegralLat
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
   have hH : IsClosed (MulAction.stabilizer G x : Set G) :=
     isClosed_stabilizer (continuous_id.smul continuous_const)
-  have : CompactSpace (MulAction.stabilizer G x) := isCompact_iff_compactSpace.mp hH.isCompact
   set e := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
   -- The Lie algebra of the compact stabilizer `G_x`, read in `𝔤` through `e`, is `𝔤_x`, and it is
   -- spanned by the period vectors of `G` it contains.
-  have hspan := (EmbeddedLieSubgroupData.ofIsClosed (I := I) hH).span_periodLattice_inf
+  have hspan : Submodule.span ℝ ((periodLattice I G ⊓
+      (lieSubalgebraOfSubgroup (I := I) (MulAction.stabilizer G x)).toSubmodule.toAddSubgroup :
+        AddSubgroup _) : Set (LeftInvariantDerivation I G)) =
+      (lieSubalgebraOfSubgroup (I := I) (MulAction.stabilizer G x)).toSubmodule := by
+    rw [← map_subtype_periodLatticeOfSubgroup]
+    simp only [AddSubgroup.coe_map, LinearMap.toAddMonoidHom_coe, Submodule.span_image,
+      span_periodLatticeOfSubgroup_eq_top hH.isCompact, Submodule.map_top, Submodule.range_subtype]
   rw [lieSubalgebraOfSubgroup_stabilizer (I' := I') BoundarylessManifold.isInteriorPoint x]
     at hspan
   have hmem {Y : LeftInvariantDerivation I G} :

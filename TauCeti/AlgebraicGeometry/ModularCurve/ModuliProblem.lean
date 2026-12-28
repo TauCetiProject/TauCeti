@@ -316,6 +316,14 @@ theorem hasProperty_iff_of_iso (D : P.RelRepData) (D' : Q.RelRepData) (e : P ≅
     D.HasProperty W ↔ D'.HasProperty W :=
   (D.ofIso e).hasProperty_congr D' W
 
+/-- If the base change of `X = (E/S)` to a scheme `T` over `S` carries a `𝒫`-structure, the image of
+`T` in `S` is contained in the image of the representing scheme `𝒫_{E/S}`. -/
+theorem mem_range_rep_hom {X : EllObj B} {T : Over X.base}
+    (α : P.obj (op (X.baseChangeFunctor.obj T))) (p : T.left) :
+    T.hom p ∈ Set.range (D.rep X).hom := by
+  let u := (D.representableBy X).homEquiv.symm α
+  exact ⟨u.left p, by rw [← Scheme.Hom.comp_apply, Over.w u]⟩
+
 /-- **Surjectivity over `Ell/B`.** A relatively representable moduli problem `𝒫` is surjective
 over `Ell/B`, that is, every representing morphism `𝒫_{E/S} ⟶ S` is surjective, exactly when every
 point `s` of the base of every object `(E/S)` lies in the image of a scheme `T` over `S` such that
@@ -325,8 +333,7 @@ theorem hasProperty_surjective_iff :
       s ∈ Set.range T.hom ∧ Nonempty (P.obj (op (X.baseChangeFunctor.obj T))) := by
   refine ⟨fun h X s ↦ ⟨D.rep X, (h X).surj s, ⟨D.universal X⟩⟩, fun h X ↦ ⟨fun s ↦ ?_⟩⟩
   obtain ⟨T, ⟨p, rfl⟩, ⟨α⟩⟩ := h X s
-  let u := (D.representableBy X).homEquiv.symm α
-  exact ⟨u.left p, by rw [← Scheme.Hom.comp_apply, Over.w u]⟩
+  exact D.mem_range_rep_hom α p
 
 variable (B) in
 /-- The trivial moduli problem `[Γ(1)]`, the terminal presheaf `𝟙_` on `Ell/B`, is relatively
