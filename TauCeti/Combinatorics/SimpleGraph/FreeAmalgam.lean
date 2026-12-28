@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
-import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 
 /-!
 # Free amalgams of graphs
@@ -25,12 +24,12 @@ without `n`-cliques gives a graph without `n`-cliques.
 
 * `SimpleGraph.freeAmalgam F`: the free amalgam, a graph on `U ⊕ Σ i, ↥(S i)ᶜ`.
 * `SimpleGraph.freeAmalgamGlue F i`: the map from the vertices of `G i` to those of the amalgam.
-* `SimpleGraph.freeAmalgamInl F`, `SimpleGraph.freeAmalgamCopy F i`: the embeddings of `E` and
+* `SimpleGraph.freeAmalgamInl F`, `SimpleGraph.freeAmalgamEmbedding F i`: the embeddings of `E` and
   `G i` in the free amalgam.
 
 ## Main results
 
-* `SimpleGraph.freeAmalgamCopy_comp_induce`: the two embeddings agree on the part of `G i` on
+* `SimpleGraph.freeAmalgamEmbedding_comp_induce`: the two embeddings agree on the part of `G i` on
   `S i`.
 * `SimpleGraph.cliqueFree_freeAmalgam_iff`: the free amalgam has no `n`-clique if and only if `E`
   and all `G i` have none.
@@ -147,16 +146,16 @@ def freeAmalgamInl : E ↪g freeAmalgam F :=
 theorem freeAmalgamInl_apply (u : U) : freeAmalgamInl F u = .inl u := (rfl)
 
 /-- The embedding of `G i` in the free amalgam. -/
-noncomputable def freeAmalgamCopy (i : ι) : G i ↪g freeAmalgam F :=
+noncomputable def freeAmalgamEmbedding (i : ι) : G i ↪g freeAmalgam F :=
   ⟨⟨freeAmalgamGlue F i, freeAmalgamGlue_injective F i⟩, freeAmalgam_adj_glue_glue F⟩
 
 @[simp]
-theorem freeAmalgamCopy_apply (i : ι) (w : W i) :
-    freeAmalgamCopy F i w = freeAmalgamGlue F i w := (rfl)
+theorem freeAmalgamEmbedding_apply (i : ι) (w : W i) :
+    freeAmalgamEmbedding F i w = freeAmalgamGlue F i w := (rfl)
 
 /-- In the free amalgam, the part of `G i` on `S i` is identified with its image in `E`. -/
-theorem freeAmalgamCopy_comp_induce (i : ι) :
-    (freeAmalgamCopy F i).comp (Embedding.induce (S i)) = (freeAmalgamInl F).comp (F i) := by
+theorem freeAmalgamEmbedding_comp_induce (i : ι) :
+    (freeAmalgamEmbedding F i).comp (Embedding.induce (S i)) = (freeAmalgamInl F).comp (F i) := by
   ext w : 1
   exact freeAmalgamGlue_of_mem F w.prop
 
@@ -165,7 +164,7 @@ clique of the free amalgam lies in `E` or in one of the graphs `G i`. -/
 theorem cliqueFree_freeAmalgam_iff {n : ℕ} :
     (freeAmalgam F).CliqueFree n ↔ E.CliqueFree n ∧ ∀ i, (G i).CliqueFree n := by
   refine ⟨fun h ↦ ⟨h.comap (freeAmalgamInl F).isContained,
-    fun i ↦ h.comap (freeAmalgamCopy F i).isContained⟩, fun ⟨hE, hG⟩ ↦ ?_⟩
+    fun i ↦ h.comap (freeAmalgamEmbedding F i).isContained⟩, fun ⟨hE, hG⟩ ↦ ?_⟩
   simp only [cliqueFree_iff_isEmpty_copy_top_fin] at hE hG ⊢
   refine ⟨fun c ↦ ?_⟩
   have hc {i j : Fin n} (hij : i ≠ j) : (freeAmalgam F).Adj (c i) (c j) := c.toHom.map_adj hij

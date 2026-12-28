@@ -99,19 +99,19 @@ private theorem exists_partite_step (A : SimpleGraph V) (T : SimpleGraph P) {ε 
       · simpa only [comap_adj, hπ'] using hG h
     · exact hn.comap (Embedding.induce S).isContained
   · obtain ⟨f, hf, hfχ⟩ := hχ fun e ↦ χ ((freeAmalgamInl F).comp e)
-    refine ⟨freeAmalgamCopy F ⟨f, hf⟩, fun w ↦ by rw [freeAmalgamCopy_apply, hπ'],
+    refine ⟨freeAmalgamEmbedding F ⟨f, hf⟩, fun w ↦ by rw [freeAmalgamEmbedding_apply, hπ'],
       fun e₁ e₂ h₁ h₂ ↦ ?_⟩
     -- A copy of `A` in `G` with placement `ε` is a transversal copy in the part of `G` on `S`.
     have key (e : A ↪g G) (he : ∀ v, π (e v) = ε v) : ∃ e' : A ↪g G.induce S,
         (∀ v, δ (e' v) = v) ∧
-          (freeAmalgamCopy F ⟨f, hf⟩).comp e = (freeAmalgamInl F).comp (f.comp e') := by
+          (freeAmalgamEmbedding F ⟨f, hf⟩).comp e = (freeAmalgamInl F).comp (f.comp e') := by
       have hS (v : V) : e v ∈ S := ⟨v, (he v).symm⟩
       let e' : A ↪g G.induce S :=
         ⟨⟨fun v ↦ ⟨e v, hS v⟩, fun v w h ↦ e.injective (congrArg Subtype.val h)⟩, e.map_adj_iff⟩
       have he' (v : V) : e' v = ⟨e v, hS v⟩ := rfl
       refine ⟨e', fun v ↦ hε (by rw [hδ, he', he]), ?_⟩
       ext v : 1
-      simp only [Embedding.coe_comp, Function.comp_apply, freeAmalgamCopy_apply,
+      simp only [Embedding.coe_comp, Function.comp_apply, freeAmalgamEmbedding_apply,
         freeAmalgamInl_apply, freeAmalgamGlue_of_mem F (hS v), he', F]
     obtain ⟨e₁', h₁', h₁⟩ := key e₁ h₁
     obtain ⟨e₂', h₂', h₂⟩ := key e₂ h₂
