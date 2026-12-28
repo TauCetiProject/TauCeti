@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.ODE.Complex.Fuchsian
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.QuadraticDiscriminant
-import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.ODE.Complex.Fuchsian.ThreePoints
 
 /-!
@@ -126,15 +125,17 @@ theorem _root_.Ne.fuchsian_two_points_iff_riemannEquation [DecidableEq K] {α β
   have hne : α - β ≠ 0 := sub_ne_zero.2 hαβ
   constructor
   · rintro ⟨A₁, B₁, C₁, hC, hρ, hσ, h⟩
+    have hsum := fuchs_relation {α, β} A₁ B₁ C₁ ρ ρ' σ σ' hρ hσ
+    rw [Finset.sum_pair hαβ, Finset.card_pair hαβ] at hsum
+    norm_num at hsum
     obtain ⟨hC', -⟩ := fuchsian_two_points_residue_eq hC
       (eq_neg_add_and_eq_mul_of_forall_sub_mul_sub_eq hσ).2
     simp only [Finset.sum_pair hαβ, Finset.mem_insert, Finset.mem_singleton, not_or,
-      forall_eq_or_imp, forall_eq] at hC hρ hσ h ⊢
+      forall_eq_or_imp, forall_eq] at hC hρ h ⊢
     obtain ⟨hα, hβ⟩ := hρ
     obtain ⟨hAα, hBα⟩ := eq_neg_add_and_eq_mul_of_forall_sub_mul_sub_eq hα
     obtain ⟨hAβ, hBβ⟩ := eq_neg_add_and_eq_mul_of_forall_sub_mul_sub_eq hβ
-    obtain ⟨hA, -⟩ := eq_neg_add_and_eq_mul_of_forall_sub_mul_sub_eq hσ
-    refine ⟨by linear_combination hAα + hAβ + hA, fun z hz => ?_⟩
+    refine ⟨by linear_combination hsum, fun z hz => ?_⟩
     obtain ⟨hf, hg⟩ := h z hz
     have e := riemann_two_points_eq hne (sub_ne_zero.2 hz.1) (sub_ne_zero.2 hz.2) (B₁ α) (B₁ β)
       (C₁ α) (σ * σ') hC'
@@ -286,14 +287,13 @@ theorem _root_.DifferentiableOn.exists_eulerEquation_of_fuchsian_one_point {c : 
   obtain ⟨A₁, B₁, C₁, hC, h⟩ := fuchsian_partial_fractions (A := {c}) (by simpa using hf)
     (by simpa using hg) (by simpa using hfm) (by simpa using hgm) (by simpa using hfo)
     (by simpa using hgo) hf₀ hg₀
-  obtain ⟨ρ, ρ', hρ⟩ := exists_forall_sub_mul_sub_eq_of_isSquare_discrim
-    (IsAlgClosed.isSquare (discrim 1 (A₁ c - 1) (B₁ c)))
-  obtain ⟨hA, hB⟩ := eq_neg_add_and_eq_mul_of_forall_sub_mul_sub_eq hρ
+  obtain ⟨ρ, ρ', hsum, hprod⟩ := exists_add_eq_and_mul_eq_of_isSquare_discrim
+    (s := 1 - A₁ c) (p := B₁ c) (IsAlgClosed.isSquare _)
   refine ⟨ρ, ρ', fun z hz => ?_⟩
   obtain ⟨hf, hg⟩ := h z (by simpa using hz)
   simp only [Finset.sum_singleton] at hC hf hg
-  rw [hf, hg, hC, hB, sub_eq_iff_eq_add.1 hA, zero_div, add_zero]
-  exact ⟨by ring, rfl⟩
+  rw [hf, hg, hC, sub_sub, hsum, sub_sub_cancel, hprod, zero_div, add_zero]
+  exact ⟨rfl, rfl⟩
 
 /-- **Riemann's equation from the singular points `α`, `β`, `∞`.** Let `f` and `g` be holomorphic
 off `{α, β}`, meromorphic at `α` and `β` with order at least `-1`, respectively `-2`, and let
@@ -350,22 +350,8 @@ theorem _root_.Ne.exists_riemannEquation_of_fuchsian_three_points {α β γ : �
       f z = (1 - a₁ - a₂) / (z - α) + (1 - b₁ - b₂) / (z - β) + (1 - c₁ - c₂) / (z - γ) ∧
         g z = ((α - β) * (α - γ) * a₁ * a₂ / (z - α) + (β - α) * (β - γ) * b₁ * b₂ / (z - β) +
           (γ - α) * (γ - β) * c₁ * c₂ / (z - γ)) / ((z - α) * (z - β) * (z - γ)) := by
-  have hexp (c : ℂ) (hc : c ∈ ({α, β, γ} : Set ℂ)) :
-      ∃ r s : ℂ, Tendsto (fun z => (z - c) * f z) (𝓝[≠] c) (𝓝 (1 - r - s)) ∧
-        Tendsto (fun z => (z - c) ^ 2 * g z) (𝓝[≠] c) (𝓝 (r * s)) := by
-    have hF := Contour.tendsto_sub_mul_nhds_residue (hfm c hc) (hfo c hc)
-    have hm : MeromorphicAt ((· - c) ^ 2) c :=
-      ((analyticAt_id.sub analyticAt_const).pow 2).meromorphicAt
-    obtain ⟨G, hG⟩ := tendsto_nhds_of_meromorphicOrderAt_nonneg (hm.mul (hgm c hc)) (by
-      rw [meromorphicOrderAt_mul hm (hgm c hc), meromorphicOrderAt_pow_id_sub_const]
-      exact le_trans (by decide : (0 : WithTop ℤ) ≤ (↑(2 : ℕ) + ↑(-2 : ℤ)))
-        (add_le_add_right (hgo c hc) _))
-    obtain ⟨r, s, hsum, hprod⟩ := exists_add_eq_and_mul_eq_of_isSquare_discrim
-      (s := 1 - Contour.residue f c) (p := G) (IsAlgClosed.isSquare _)
-    refine ⟨r, s, ?_, ?_⟩
-    · rwa [sub_sub, hsum, sub_sub_cancel]
-    · rw [hprod]
-      exact hG
+  have hexp (c : ℂ) (hc : c ∈ ({α, β, γ} : Set ℂ)) :=
+    (hfm c hc).exists_fuchsian_exponents (hgm c hc) (hfo c hc) (hgo c hc)
   obtain ⟨a₁, a₂, hfα, hgα⟩ := hexp α (by simp)
   obtain ⟨b₁, b₂, hfβ, hgβ⟩ := hexp β (by simp)
   obtain ⟨c₁, c₂, hfγ, hgγ⟩ := hexp γ (by simp)
