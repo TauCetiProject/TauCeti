@@ -142,11 +142,7 @@ theorem lowerIncompleteGamma_sub_sum_isEquivalent (z : ℂ) (n : ℕ) {δ : ℝ}
       Gamma a * (Gamma (a + k + 1))⁻¹ = ((ascPochhammer ℂ (k + 1)).eval a)⁻¹ := by
     filter_upwards [eventually_add_mem_slitPlane_cobounded_sector 0 hδ] with a ha k
     have ha' := TauCeti.ne_neg_natCast_of_mem_slitPlane (add_zero a ▸ ha)
-    have hΓ := Gamma_ne_zero ha'
-    have h := Gamma_add_natCast_eq_ascPochhammer_eval_mul ha' (k + 1)
-    rw [Nat.cast_succ, ← add_assoc] at h
-    rw [h]
-    field_simp
+    rw [← Gamma_add_nat_div_Gamma_eq a ha', Nat.cast_succ, ← add_assoc, inv_div, div_eq_mul_inv]
   refine (((IsEquivalent.refl (u := fun a => Gamma a * z ^ a * z ^ n)).mul hshift).congr_left
     ?_).congr_right ?_
   · filter_upwards [hterm] with a ha

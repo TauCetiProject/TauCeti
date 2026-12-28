@@ -10,7 +10,6 @@ import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.SpecialValues
 import TauCeti.RingTheory.Binomial
-import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Series expansions of the complex incomplete Gamma functions
@@ -110,12 +109,8 @@ theorem hasSum_lowerIncompleteGamma_ascPochhammer {a : ℂ} (ha : ∀ n : ℕ, a
       (lowerIncompleteGamma a z) := by
   rw [lowerIncompleteGamma_def]
   refine ((hasSum_regularizedGamma a z).mul_left (Gamma a)).congr_fun fun k => ?_
-  have hΓ : Gamma a ≠ 0 := Gamma_ne_zero ha
-  have hp := TauCeti.ascPochhammer_eval_ne_zero ha (k + 1)
-  have h := Gamma_add_natCast_eq_ascPochhammer_eval_mul ha (k + 1)
-  rw [Nat.cast_succ, ← add_assoc] at h
-  rw [h]
-  field_simp
+  rw [← Gamma_add_nat_div_Gamma_eq a ha, Nat.cast_succ, ← add_assoc, div_div_eq_mul_div]
+  ring
 
 /-- **DLMF 8.7.3**: `Γ(a, z) = Γ(a) − ∑ (−1)ᵏ z^{a+k} / (k! (a + k))` for `a ∉ −ℕ` and `z` in the
 slit plane. -/
