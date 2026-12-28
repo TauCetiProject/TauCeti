@@ -104,8 +104,8 @@ theorem collocationMoment_order_le {m : ℕ} (c : Fin m → ℝ) {κ : ℕ}
   have hp : (∏ i, (X - C (c i))).Monic := monic_prod_of_monic _ _ fun i _ => monic_X_sub_C (c i)
   constructor
   · by_contra! h
-    have hpos := integral_eval_pos (mul_ne_zero hp.ne_zero hp.ne_zero) zero_lt_one
-      fun x _ => by rw [eval_mul]; exact mul_self_nonneg _
+    have hpos := integral_eval_mul_self_pos hp.ne_zero zero_lt_one
+    simp only [← eval_mul] at hpos
     rw [horth _ (by rwa [natDegree_finsetProd_X_sub_C_eq_card, card_univ, Fintype.card_fin])]
       at hpos
     exact lt_irrefl _ hpos
