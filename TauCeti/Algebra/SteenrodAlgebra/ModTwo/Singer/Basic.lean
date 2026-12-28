@@ -164,7 +164,8 @@ def map (f : M →ₗ[ModTwoSteenrodAlgebra] N) :
     simp only [coeff_steenrodSq_smul, coeff_mapAddHom, LinearMap.toAddMonoidHom_coe, map_sum,
       map_zsmul, map_smul]
 
-private theorem coe_map (f : M →ₗ[ModTwoSteenrodAlgebra] N) :
+/-- The induced map is `mapAddHom` as a function. -/
+theorem coe_map (f : M →ₗ[ModTwoSteenrodAlgebra] N) :
     ⇑(map f) = mapAddHom f.toAddMonoidHom :=
   funext fun v ↦ by rw [map, linearMapOfSteenrodSq_apply]
 
@@ -191,6 +192,10 @@ theorem map_id : map (LinearMap.id : M →ₗ[ModTwoSteenrodAlgebra] M) = Linear
 /-- The Singer construction is compatible with composition. -/
 theorem map_comp (g : N →ₗ[ModTwoSteenrodAlgebra] P) (f : M →ₗ[ModTwoSteenrodAlgebra] N) :
     map (g ∘ₗ f) = map g ∘ₗ map f :=
+  LinearMap.ext fun v ↦ ext fun r ↦ by simp
+
+/-- The Singer construction is additive on linear maps. -/
+protected theorem map_add (f g : M →ₗ[ModTwoSteenrodAlgebra] N) : map (f + g) = map f + map g :=
   LinearMap.ext fun v ↦ ext fun r ↦ by simp
 
 /-- The Singer construction preserves injective maps. -/

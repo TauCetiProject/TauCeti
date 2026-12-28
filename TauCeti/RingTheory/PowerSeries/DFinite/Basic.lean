@@ -165,13 +165,7 @@ theorem exists_smul_iterate_derivative_mem_span {f : K⟦X⟧} {r : ℕ} {p : Fi
     | smul q y hy' hy =>
       rw [derivative_polynomial_smul, smul_add, smul_smul, smul_comm]
       exact S.add_mem (S.smul_mem _ hy') (S.smul_mem _ hy)
-  induction m with
-  | zero => exact ⟨_, hp, hle 0 (Nat.zero_le r)⟩
-  | succ m ih =>
-    obtain ⟨a, ha0, ha⟩ := ih
-    refine ⟨p (Fin.last r) * a ^ 2, mul_ne_zero hp (pow_ne_zero 2 ha0), ?_⟩
-    rw [Function.iterate_succ_apply']
-    exact smul_derivative_mem hS ha
+  exact exists_smul_iterate_derivative_mem hp hS hp (hle 0 (Nat.zero_le r)) m
 
 /-- **Finite rank characterization of D-finiteness.** A power series `f` is D-finite over `k`
 exactly when there is a finite set `s` of series such that every derivative of `f` has a nonzero

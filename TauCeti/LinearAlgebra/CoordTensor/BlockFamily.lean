@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.CoordTensor.Flattening.Basic
+public import TauCeti.LinearAlgebra.CoordTensor.IntegralRestriction
 import TauCeti.LinearAlgebra.Matrix.Rank.Block
 import TauCeti.LinearAlgebra.Matrix.Rank.ERank
+import TauCeti.Logic.Equiv.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Block families of coordinate tensors
@@ -33,8 +36,12 @@ For the flattening rank across a cut `S`, over a commutative domain, this law re
   and the flattening rank of the sum is the largest flattening rank of a member
   (`TauCeti.CoordTensor.IsBlockFamily.flatRank_sum_eq_sup`).
 
-The terms `c j · ⊗_s e_j` of a diagonal tensor form a block family
-(`TauCeti.CoordTensor.isBlockFamily_diagonal`), and multiplying the members of a block family
+For the entry size `e_v(T) = log₂ max_x v(T_x)` the law is the maximum: with at least one site, the
+entry size of the sum is the largest entry size of a member
+(`TauCeti.CoordTensor.IsBlockFamily.entrySize_sum_eq_sup`).
+
+The terms `c j · ⊗_s e_j` of a diagonal tensor (`TauCeti.CoordTensor.diagonal`) form a block
+family (`TauCeti.CoordTensor.isBlockFamily_diagonal`), and multiplying the members of a block family
 termwise by any family of one format, on either side of the Kronecker product, gives a block family
 (`TauCeti.CoordTensor.IsBlockFamily.mul_left`, `TauCeti.CoordTensor.IsBlockFamily.mul_right`).
 Together these tag arbitrary tensors `T i` by `⊗_s e_i` on an extra leg at every site, which turns
@@ -43,6 +50,7 @@ any finite family into a block family.
 ## Main definitions
 
 * `TauCeti.CoordTensor.IsBlockFamily`: block families of coordinate arrays of one format.
+* `TauCeti.CoordTensor.diagonal`: the diagonal tensor of a format with a given diagonal.
 
 ## Main results
 
@@ -56,6 +64,9 @@ any finite family into a block family.
   at most one member is nonzero.
 * `TauCeti.CoordTensor.isBlockFamily_diagonal`, `TauCeti.CoordTensor.IsBlockFamily.mul_left`,
   `TauCeti.CoordTensor.IsBlockFamily.mul_right`: constructions of block families.
+* `TauCeti.CoordTensor.isIntegralRestriction_sum_tag`: the ordinary sum of a family is an integral
+  restriction of the sum of the tagged family.
+* `TauCeti.CoordTensor.IsBlockFamily.entrySize_sum_eq_sup`: the entry size of the sum.
 * `TauCeti.CoordTensor.IsBlockFamily.flatRank_sum`,
   `TauCeti.CoordTensor.IsBlockFamily.flatRank_sum_eq_sup`: flattening ranks of the sum.
 
@@ -133,15 +144,15 @@ theorem IsBlockFamily.eq_zero_of_dim_le_one (h : IsBlockFamily f) {s : ι} (hs :
   have : Subsingleton (Fin (d s)) := Fin.subsingleton_iff_le_one.2 hs
   exact h.apply_ne hij hx hy s (Subsingleton.elim _ _)
 
-/-- The terms `c j · ⊗_s e_j` of the diagonal tensor with diagonal `c`, which has dimension `q` at
-every site, form a block family. -/
+/-- The terms `c j · ⊗_s e_j` of a diagonal tensor with diagonal `c`, placed in any format `d`,
+form a block family: the term `j` lives at the index tuple `(j, …, j)`. -/
 theorem isBlockFamily_diagonal [Fintype ι] {q : ℕ} (c : Fin q → K) :
-    IsBlockFamily (d := fun _ : ι => q) fun j x => if ∀ s, x s = j then c j else 0 := by
+    IsBlockFamily (d := d) fun (j : Fin q) x => if ∀ s, (x s : ℕ) = j then c j else 0 := by
   refine isBlockFamily_iff.2 fun i j hij x y hx hy s hxy => ?_
   rw [Ne, ite_eq_right_iff, not_forall] at hx hy
   obtain ⟨hx, -⟩ := hx
   obtain ⟨hy, -⟩ := hy
-  exact hij ((hx s).symm.trans (hxy.trans (hy s)))
+  exact hij (Fin.ext ((hx s).symm.trans ((congrArg Fin.val hxy).trans (hy s))))
 
 end Zero
 
@@ -190,7 +201,110 @@ theorem IsBlockFamily.sum_eq_zero_iff [Nonempty ι] (h : IsBlockFamily f) :
   by_contra hx
   exact hx ((h.sum_apply hx).symm.trans (congrFun hs x))
 
+variable (d) in
+/-- The diagonal tensor of format `d` with diagonal `c : Fin q → K`: the sum of the terms
+`c j · ⊗_s e_j`. If there is at least one site, its coordinate at the index tuple `(j, …, j)` is
+`c j`, and it vanishes off these tuples; with no site it is the scalar `∑ j, c j`. The terms with
+`j ≥ d s` at some site `s` vanish. For `d = fun _ => q` this is the diagonal tensor `D(c)` with one
+index of dimension `q` at every site. -/
+def diagonal [Fintype ι] {q : ℕ} (c : Fin q → K) : CoordTensor K ι where
+  dim := d
+  coeff := ∑ j : Fin q, fun x => if ∀ s, (x s : ℕ) = (j : ℕ) then c j else 0
+
+/-- A diagonal tensor is the sum of its terms `c j · ⊗_s e_j`, in the format `d`. -/
+theorem diagonal_def [Fintype ι] {q : ℕ} (c : Fin q → K) :
+    diagonal d c = ⟨d, ∑ j : Fin q, fun x => if ∀ s, (x s : ℕ) = (j : ℕ) then c j else 0⟩ :=
+  (rfl)
+
+/-- The format of a diagonal tensor. -/
+@[simp]
+theorem dim_diagonal [Fintype ι] {q : ℕ} (c : Fin q → K) : (diagonal d c).dim = d :=
+  (rfl)
+
+/-- The coordinates of a diagonal tensor. -/
+@[simp]
+theorem coeff_diagonal [Fintype ι] {q : ℕ} (c : Fin q → K)
+    (x : ∀ s, Fin ((diagonal d c).dim s)) :
+    (diagonal d c).coeff x = ∑ j : Fin q, if ∀ s, (x s : ℕ) = (j : ℕ) then c j else 0 := by
+  simp only [diagonal]
+  exact Finset.sum_apply x Finset.univ _
+
+/-- With at least one site, the coordinate of a diagonal tensor at the index tuple `(j, …, j)` is
+the diagonal entry `c j`. -/
+theorem coeff_diagonal_of_forall_eq [Fintype ι] [Nonempty ι] {q : ℕ} (c : Fin q → K)
+    {x : ∀ s, Fin ((diagonal d c).dim s)} {j : Fin q} (hx : ∀ s, (x s : ℕ) = j) :
+    (diagonal d c).coeff x = c j := by
+  simp [hx, Fin.val_inj]
+
+/-- A diagonal tensor vanishes off the index tuples `(j, …, j)`. -/
+theorem coeff_diagonal_eq_zero [Fintype ι] {q : ℕ} (c : Fin q → K)
+    {x : ∀ s, Fin ((diagonal d c).dim s)} (hx : ∀ j : Fin q, ¬∀ s, (x s : ℕ) = j) :
+    (diagonal d c).coeff x = 0 := by
+  simp only [coeff_diagonal, hx, ↓reduceIte, Finset.sum_const_zero]
+
 end AddCommMonoid
+
+section Tag
+
+/-- **Sums as restrictions of tagged sums.** Tag each array `f i`, `i : κ`, by multiplying it in
+the Kronecker product by the simple tensor `⊗_s e_(t i)` of dimension `m` at every site. Then the
+ordinary sum of the `f i` is an integral restriction, for every absolute value, of the sum of the
+tagged arrays: the matrices contract the extra legs with all-ones covectors, and have entries `0`
+and `1`. For injective `t` the tagged arrays form a block family
+(`TauCeti.CoordTensor.isBlockFamily_diagonal`, `TauCeti.CoordTensor.IsBlockFamily.mul_left`). -/
+theorem isIntegralRestriction_sum_tag [CommSemiring K] [Fintype ι] [DecidableEq ι] [Fintype κ]
+    (v : AbsoluteValue K ℝ) {m : ℕ} (t : κ → Fin m) (f : κ → (∀ s, Fin (d s)) → K) :
+    IsIntegralRestriction v (⟨d, ∑ i, f i⟩ : CoordTensor K ι)
+      ⟨fun s => d s * m, ∑ i, ((⟨d, f i⟩ : CoordTensor K ι) *
+        ⟨fun _ => m, fun z => if ∀ s, z s = t i then 1 else 0⟩).coeff⟩ := by
+  rw [isIntegralRestriction_iff]
+  dsimp only
+  refine ⟨fun s => Matrix.of fun a b => if b.divNat = a then 1 else 0, fun s a b => ?_, ?_⟩
+  · simp only [Matrix.of_apply]
+    split_ifs
+    · rcases subsingleton_or_nontrivial K with hK | hK
+      · simp [Subsingleton.elim (1 : K) 0]
+      · simp
+    · simp
+  -- The restriction is linear, so it suffices to recover each `f i` from its tagged array. In the
+  -- coordinate at `x`, only the index tuple `y` with `y s = (x s, t i)` for all `s` contributes.
+  rw [Matrix.mulVec_sum]
+  refine Finset.sum_congr rfl fun i _ => funext fun x => ?_
+  rw [Matrix.mulVec_apply_eq_sum, Fintype.sum_eq_single fun s => finProdFinEquiv (x s, t i)]
+  · simp [Matrix.kroneckerPi_apply]
+  · intro y hy
+    have h : ¬((∀ s, (y s).divNat = x s) ∧ ∀ s, (y s).modNat = t i) := fun h =>
+      hy (funext fun s => finProdFinEquiv.symm.injective (by simp [h.1 s, h.2 s]))
+    simp only [Matrix.kroneckerPi_apply, Matrix.of_apply, Finset.prod_boole, Finset.mem_univ,
+      forall_const, coeff_mul]
+    split_ifs <;> simp_all
+
+end Tag
+
+section EntrySize
+
+/-- With at least one site, the entry size of the sum of a block family is the largest entry size
+of a member: every nonzero coordinate of the sum is a coordinate of a single member. -/
+theorem IsBlockFamily.entrySize_sum_eq_sup [CommSemiring K] [Finite ι] [Nonempty ι] [Fintype κ]
+    {f : κ → (∀ s, Fin (d s)) → K} (hf : IsBlockFamily f) (v : AbsoluteValue K ℝ) :
+    (⟨d, ∑ i, f i⟩ : CoordTensor K ι).entrySize v =
+      Finset.univ.sup fun i => (⟨d, f i⟩ : CoordTensor K ι).entrySize v := by
+  refine le_antisymm (entrySize_le_iff.2 fun x hx => ?_) (Finset.sup_le fun i _ => ?_)
+  · dsimp only at hx ⊢
+    obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (s := Finset.univ)
+      (f := fun i => f i x) (by rwa [← Finset.sum_apply])
+    rw [hf.sum_apply hi]
+    exact (logb_abv_coeff_le_entrySize (T := ⟨d, f i⟩) hi).trans
+      (Finset.le_sup (f := fun i => (⟨d, f i⟩ : CoordTensor K ι).entrySize v)
+        (Finset.mem_univ i))
+  · refine entrySize_le_iff.2 fun x hx => ?_
+    have hsum : (∑ j, f j) x = f i x := hf.sum_apply hx
+    have := logb_abv_coeff_le_entrySize (v := v) (T := ⟨d, ∑ j, f j⟩) (x := x)
+      (by dsimp only; rwa [hsum])
+    dsimp only at this ⊢
+    rwa [hsum] at this
+
+end EntrySize
 
 section FlatRank
 

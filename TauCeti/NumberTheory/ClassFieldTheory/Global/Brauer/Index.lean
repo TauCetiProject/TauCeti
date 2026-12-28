@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.BrauerGroup.Index
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Period
 import Mathlib.Algebra.Field.Shrink
+import TauCeti.Algebra.BrauerGroup.Division
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Period
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Splitting
 import TauCeti.NumberTheory.NumberField.LocalGlobal.FullLocalDegree
@@ -41,6 +42,9 @@ follows that a class killed by `a ≥ 1` is the class of a central simple algebr
   multiple of the orders of the local invariants.
 * `BrauerGroup.exists_mk_eq_and_deg_eq_of_pow_eq_one`: a class killed by `a ≥ 1` has a
   representative of degree `a`.
+* `TauCeti.ClassFieldTheory.exists_divisionAlgebra_of_br`: a Brauer class of a number field is the
+  class of a central division algebra, unique up to isomorphism, whose dimension is the square of
+  the period.
 
 ## References
 
@@ -186,3 +190,29 @@ theorem addOrderOf_brauerGroupEquivBr_mk_eq_index (A : CSA.{u, u} K) :
   rw [AddEquiv.addOrderOf_eq, addOrderOf_ofMul_eq_orderOf, orderOf_mk_eq_index]
 
 end CSA
+
+namespace TauCeti.ClassFieldTheory
+
+/-- **The division algebra of a Brauer class of a number field.** Each class `x` is the class of a
+central division algebra. Its dimension is the square of the order of `x`, and it is unique up to
+isomorphism. -/
+theorem exists_divisionAlgebra_of_br {K : Type u} [Field K] [NumberField K] (x : Br K) :
+    ∃ (D : Type u) (_ : DivisionRing D) (_ : Algebra K D) (_ : Algebra.IsCentral K D)
+      (_ : FiniteDimensional K D),
+      brauerGroupEquivBr K (.ofMul (BrauerGroup.mk (CSA.of K D))) = x ∧
+      Module.finrank K D = addOrderOf x ^ 2 ∧
+      ∀ (E : Type u) [DivisionRing E] [Algebra K E] [Algebra.IsCentral K E] [FiniteDimensional K E],
+        brauerGroupEquivBr K (.ofMul (BrauerGroup.mk (CSA.of K E))) = x → Nonempty (E ≃ₐ[K] D) := by
+  obtain ⟨D, _, _, _, _, hD⟩ :=
+    BrauerGroup.exists_eq_mk_centralDivisionRing K ((brauerGroupEquivBr K).symm x).toMul
+  have hx : brauerGroupEquivBr K (.ofMul (BrauerGroup.mk (CSA.of K D))) = x := by
+    rw [← hD, ofMul_toMul, AddEquiv.apply_symm_apply]
+  refine ⟨D, inferInstance, inferInstance, inferInstance, inferInstance, hx, ?_, ?_⟩
+  · rw [← hx, CSA.addOrderOf_brauerGroupEquivBr_mk_eq_index]
+    exact ((congrArg (· ^ 2) (Algebra.index_eq_deg_of_divisionRing (K := K) D)).trans
+      (Algebra.deg_sq K D)).symm
+  · intro E _ _ _ _ hE
+    exact BrauerGroup.nonempty_algEquiv_of_mk_eq_mk
+      (Additive.ofMul.injective ((brauerGroupEquivBr K).injective (hE.trans hx.symm)))
+
+end TauCeti.ClassFieldTheory

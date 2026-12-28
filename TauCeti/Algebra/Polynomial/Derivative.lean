@@ -124,6 +124,29 @@ open Set
 
 variable {R : Type*} [CommRing R] [IsDomain R]
 
+/-- If no positive integer up to the degree of an annihilating polynomial vanishes in
+the coefficient domain, the root is simple for some annihilating polynomial of no larger degree. -/
+theorem exists_aeval_eq_zero_and_aeval_derivative_ne_zero {A : Type*} [Semiring A] [Algebra R A]
+    {P : R[X]} {x : A} (hP : P ≠ 0) (hx : aeval x P = 0)
+    (hinj : Function.Injective (algebraMap R A))
+    (hchar : ∀ n : ℕ, n ≠ 0 → n ≤ P.natDegree → (n : R) ≠ 0) :
+    ∃ Q : R[X], Q.natDegree ≤ P.natDegree ∧ aeval x Q = 0 ∧ aeval x (derivative Q) ≠ 0 := by
+  classical
+  have hex : ∃ d, ∃ Q : R[X], Q ≠ 0 ∧ aeval x Q = 0 ∧ Q.natDegree = d :=
+    ⟨_, P, hP, hx, rfl⟩
+  obtain ⟨Q, hQ, hQx, hd⟩ := Nat.find_spec hex
+  have hmin (q : R[X]) (hq : q ≠ 0) (h : aeval x q = 0) : Q.natDegree ≤ q.natDegree :=
+    hd ▸ Nat.find_min' hex ⟨q, hq, h, rfl⟩
+  have hn := (natDegree_pos_of_aeval_root hQ hQx fun _ h ↦ hinj (by rw [h, map_zero])).ne'
+  have hreg : IsSMulRegular R Q.natDegree := by
+    intro a b hab
+    simp only [nsmul_eq_mul] at hab
+    exact mul_left_cancel₀ (hchar _ hn (hmin P hP hx)) hab
+  have hder : derivative Q ≠ 0 := by
+    intro h
+    simpa [h] using degree_derivative_of_isSMulRegular hreg
+  exact ⟨Q, hmin P hP hx, hQx, fun h ↦ (natDegree_derivative_lt hn).not_ge (hmin _ hder h)⟩
+
 /-- The roots of the nonzero derivatives of `p`, of every order, form a finite set. -/
 theorem finite_setOfPred_isRoot_iterate_derivative (p : R[X]) :
     {z | ∃ k, derivative^[k] p ≠ 0 ∧ (derivative^[k] p).IsRoot z}.Finite := by

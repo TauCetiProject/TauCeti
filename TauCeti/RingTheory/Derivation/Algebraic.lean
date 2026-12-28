@@ -8,8 +8,7 @@ module
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Derivation.Basic
 import Mathlib.Algebra.CharP.Algebra
-import Mathlib.Algebra.Polynomial.Degree.Lemmas
-import Mathlib.Algebra.Polynomial.Derivative
+import TauCeti.Algebra.Polynomial.Derivative
 
 /-!
 # Derivations vanish on algebraic elements in characteristic zero
@@ -50,7 +49,6 @@ variable {R S : Type*} [CommRing R] [CommRing S] [IsDomain S] [CharZero S] [Alge
 every element algebraic over `B`. -/
 theorem apply_eq_zero_of_isAlgebraic (D : Derivation R S S) {B : Subalgebra R S}
     (hD : ∀ b ∈ B, D b = 0) {x : S} (hx : IsAlgebraic B x) : D x = 0 := by
-  classical
   -- Since `D` vanishes on `B`, it is a derivation over `B`.
   let D' : Derivation B S S :=
     { toFun := D
@@ -59,24 +57,9 @@ theorem apply_eq_zero_of_isAlgebraic (D : Derivation R S S) {B : Subalgebra R S}
         simp [Subalgebra.smul_def, D.leibniz, hD b b.property]
       map_one_eq_zero' := D.map_one_eq_zero
       leibniz' := D.leibniz }
-  -- Choose an annihilating polynomial of `x` over `B` of least degree.
-  have hex : ∃ n, ∃ p : B[X], p ≠ 0 ∧ aeval x p = 0 ∧ p.natDegree = n :=
-    ⟨_, _, hx.choose_spec.1, hx.choose_spec.2, rfl⟩
-  obtain ⟨p, hp0, hpx, hpn⟩ := Nat.find_spec hex
-  have hinj : Function.Injective (algebraMap B S) := Subtype.val_injective
-  -- It is not constant, so its derivative is nonzero of smaller degree.
-  have hp1 : p.natDegree ≠ 0 := by
-    intro h0
-    rw [eq_C_of_natDegree_eq_zero h0, aeval_C, map_eq_zero_iff _ hinj] at hpx
-    exact hp0 (by rw [eq_C_of_natDegree_eq_zero h0, hpx, map_zero])
-  have hdp : derivative p ≠ 0 := by
-    intro h
-    have : derivative (p.map (algebraMap B S)) = 0 := by
-      rw [derivative_map, h, Polynomial.map_zero]
-    rw [derivative_eq_zero, natDegree_map_eq_of_injective hinj] at this
-    exact hp1 this
-  have hdx : aeval x (derivative p) ≠ 0 := fun h ↦
-    (natDegree_derivative_lt hp1).not_ge (hpn ▸ Nat.find_min' hex ⟨_, hdp, h, rfl⟩)
+  obtain ⟨q, hq, hqx⟩ := hx
+  obtain ⟨p, -, hpx, hdx⟩ := exists_aeval_eq_zero_and_aeval_derivative_ne_zero hq hqx
+    Subtype.val_injective (fun _ hn _ ↦ Nat.cast_ne_zero.mpr hn)
   have h := D'.map_aeval p x
   rw [hpx, map_zero, smul_eq_mul] at h
   exact (mul_eq_zero.1 h.symm).resolve_left hdx
