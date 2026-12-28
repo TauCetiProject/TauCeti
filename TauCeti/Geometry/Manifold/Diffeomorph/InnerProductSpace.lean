@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
-import TauCeti.Analysis.Calculus.ContDiff.Adjoint
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 
 /-!
 # The cotangent map of a diffeomorphism of inner product spaces
@@ -44,13 +44,13 @@ variable {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Compl
 `C^n` diffeomorphism `h` with `m + 1 ≤ n`. -/
 theorem contDiff_adjoint_fderiv_symm (h : E ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, F)⟯ F) (hmn : m + 1 ≤ n) :
     ContDiff ℝ m fun y ↦ adjoint (fderiv ℝ h.symm y) :=
-  (h.symm.contDiff.fderiv_right hmn).adjoint
+  (h.symm.contDiff.fderiv_right hmn).clm_adjoint
 
 /-- The inverse `y ↦ Dh(h⁻¹ y)ᵀ` of the cotangent map, as a function of the image point `y`, is
 `C^m` for a `C^n` diffeomorphism `h` with `m + 1 ≤ n`. -/
 theorem contDiff_adjoint_fderiv_comp_symm (h : E ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, F)⟯ F) (hmn : m + 1 ≤ n) :
     ContDiff ℝ m fun y ↦ adjoint (fderiv ℝ h (h.symm y)) :=
-  (h.contDiff_fderiv_comp_symm hmn).adjoint
+  (h.contDiff_fderiv_comp_symm hmn).clm_adjoint
 
 /-- The adjoint of `Dh(h⁻¹ y)` is a left inverse of the adjoint of `D(h⁻¹)(y)`. -/
 theorem adjoint_fderiv_comp_adjoint_fderiv_symm (h : E ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, F)⟯ F) (hn : n ≠ 0)

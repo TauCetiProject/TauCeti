@@ -55,10 +55,6 @@ noncomputable section
 local instance chosenLeftDual : HasLeftDual D :=
   Classical.choice (IsInvertible.nonempty_hasLeftDual D)
 
-/-- The chosen dual makes the dual-tensor comparison invertible at the target. -/
-local instance : IsIso ((dualTensorIhom A).app D) :=
-  isIso_dualTensorIhom_app_of_hasLeftDual A D
-
 /-- The tensor adjunction of an invertible object has invertible unit. -/
 instance _root_.CategoryTheory.MonoidalCategory.IsInvertible.isIso_ihom_coev_app (X : C) :
     IsIso ((ihom.coev D).app X) := by

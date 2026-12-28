@@ -52,6 +52,12 @@ continuous paths, first entrance into a singleton coincides with first entrance 
 corresponding closed half-line when the initial state lies on the opposite side, and a path
 starting in `[a, b]` remains in `[a, b]` up to its first exit from `(a, b)` (so the stopped path
 stays in `[a, b]` thereafter) and hits `{a, b}` when that exit is finite.
+Likewise, a continuous path in a pseudometric space starting in a closed ball lies on the sphere at
+its first exit from the open ball, when that exit is finite.
+
+A continuous path in a pseudometric space which starts at a distance at least `r` from a point stays
+at such a distance up to and including its first entrance into the closed ball of radius `r` about
+that point.
 
 Without topology or path-continuity hypotheses, post-composition and negation (including negated
 shifted processes over a `SubtractionCommMonoid`) pull target sets back through preimages,
@@ -315,6 +321,16 @@ theorem Continuous.ge_of_le_hittingAfter_Iic {a t : ι} {C : β} (hX : Continuou
     (ht : (t : WithTop ι) ≤ Function.hittingAfter (X · ω) (Set.Iic C) a) : C ≤ X t ω :=
   hX.le_of_le_hittingAfter_Ici (β := βᵒᵈ) hat hstart ht
 
+/-- A continuous path in a pseudometric space which starts at a distance at least `r` from `c` stays
+at such a distance up to and including its first entrance into the closed ball of radius `r` about
+`c`. -/
+theorem Continuous.le_dist_of_le_hittingAfter_closedBall [PseudoMetricSpace E] {Y : ι → Ω → E}
+    {a t : ι} {c : E} {r : ℝ} (hY : Continuous (Y · ω)) (hat : a ≤ t) (hstart : r ≤ dist (Y a ω) c)
+    (ht : (t : WithTop ι) ≤ Function.hittingAfter (Y · ω) (closedBall c r) a) :
+    r ≤ dist (Y t ω) c :=
+  Continuous.ge_of_le_hittingAfter_Iic (X := fun s ω ↦ dist (Y s ω) c)
+    (hY.dist continuous_const) hat hstart ht
+
 /-- A continuous ordered-valued path starting at or below `C` hits `{C}` at the same time as it
 hits `[C, ∞)`. -/
 theorem Continuous.hittingAfter_singleton_eq_Ici {a : ι} {C : β} (hX : Continuous (X · ω))
@@ -381,6 +397,24 @@ theorem Continuous.eval_untopA_hittingAfter_compl_Ioo_eq_or_eq [Nonempty ι] {u 
   exact hmem.1.eq_or_lt.imp Eq.symm fun hlt ↦ hmem.2.eq_or_lt.resolve_right (hts ⟨hlt, ·⟩)
 
 end OrderedPath
+
+/-- A continuous path in a pseudometric space which starts at distance at most `r` from `c` is at
+distance exactly `r` from `c` at any finite first exit time from the ball of radius `r` about
+`c`. -/
+theorem Continuous.dist_eval_untopA_hittingAfter_compl_ball [DenselyOrdered ι]
+    [PseudoMetricSpace E] {X : ι → Ω → E} {ω : Ω} {u : ι} {c : E} {r : ℝ}
+    (hX : Continuous (X · ω)) (hstart : dist (X u ω) c ≤ r)
+    (hfin : Function.hittingAfter (X · ω) (ball c r)ᶜ u ≠ ⊤) :
+    dist (X (Function.hittingAfter (X · ω) (ball c r)ᶜ u).untopA ω) c = r := by
+  have hd : Continuous fun t ↦ dist (X t ω) c := hX.dist continuous_const
+  have hball : (ball c r)ᶜ = (dist · c) ⁻¹' Ici r := by ext; simp
+  have h : Function.hittingAfter (X · ω) (ball c r)ᶜ u =
+      Function.hittingAfter (fun t ↦ dist (X t ω) c) {r} u := by
+    rw [hball, hd.hittingAfter_singleton_eq_Ici (X := fun t ω ↦ dist (X t ω) c) hstart]
+    exact (congrFun (hittingAfter_comp X (dist · c) (Ici r) u) ω).symm
+  rw [h] at hfin ⊢
+  exact isClosed_singleton.hittingAfter_mem_set_of_isRightContinuous_of_ne_top
+    (X := fun t ω ↦ dist (X t ω) c) hd.isRightContinuous hfin
 
 namespace MeasureTheory
 

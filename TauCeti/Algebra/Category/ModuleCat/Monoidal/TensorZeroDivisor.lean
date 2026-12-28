@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Separation
-public import TauCeti.CategoryTheory.Monoidal.TensorZeroDivisor
+public import TauCeti.CategoryTheory.Monoidal.TensorZeroDivisor.Basic
 
 /-!
 # Tensor products of linear maps over a field
