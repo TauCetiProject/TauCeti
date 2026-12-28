@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
 # Reflection positivity of measures on spin configurations
@@ -84,12 +85,10 @@ theorem isReflectionPositive_iff : IsReflectionPositive μ θ s ↔
 
 /-! ### Auxiliary facts -/
 
-private theorem measurable_comp_right (θ : V → V) : Measurable fun φ : V → S ↦ φ ∘ θ :=
-  Measurable.of_eval fun x ↦ measurable_pi_apply (θ x)
-
 private theorem measurable_mul_conj {f g : (V → S) → ℂ} (hf : Measurable f) (hg : Measurable g)
     (θ : V → V) : Measurable fun φ ↦ f φ * conj (g (φ ∘ θ)) :=
-  hf.mul (Complex.continuous_conj.measurable.comp (hg.comp (measurable_comp_right θ)))
+  hf.mul (Complex.continuous_conj.measurable.comp
+    (hg.comp (MeasureTheory.measurable_comp_apply θ)))
 
 private theorem ne_zero_of_mul_conj_ne_zero {a b : ℂ} (h : a * conj b ≠ 0) : a ≠ 0 ∧ b ≠ 0 :=
   ⟨left_ne_zero_of_mul h, fun h0 ↦ right_ne_zero_of_mul h (by rw [h0, map_zero])⟩
@@ -443,7 +442,7 @@ private theorem norm_sum_ofReal_mul_le {x y : ι → ℝ} (hx : ∀ i, ‖x i‖
 private theorem measurable_sum_ofReal_mul (hu : ∀ i, Measurable (u i)) (θ : V → V) :
     Measurable fun φ ↦ ∑ i, (u i φ : ℂ) * u i (φ ∘ θ) :=
   Finset.measurable_fun_sum _ fun i _ ↦
-    (hu i).complex_ofReal.mul ((hu i).comp (measurable_comp_right θ)).complex_ofReal
+    (hu i).complex_ofReal.mul ((hu i).comp (MeasureTheory.measurable_comp_apply θ)).complex_ofReal
 
 private theorem mul_conj_mul_sum_mul (a b T : ℂ) (x y : ι → ℝ) :
     a * conj b * ((∑ i, (x i : ℂ) * y i) * T) = ∑ i, a * x i * conj (b * y i) * T := by
@@ -472,7 +471,8 @@ private theorem IsReflectionPositive.integral_mul_pow_nonneg (h : IsReflectionPo
     have hgint (i : ι) :
         Integrable (fun φ ↦ f φ * (u i φ : ℂ) * conj (f (φ ∘ θ) * (u i (φ ∘ θ) : ℂ))) μ := by
       refine (integrable_mul_of_bound hint (w := fun φ ↦ (u i φ : ℂ) * u i (φ ∘ θ)) (C := K * K)
-        ((hu i).complex_ofReal.mul ((hu i).comp (measurable_comp_right θ)).complex_ofReal)
+        ((hu i).complex_ofReal.mul
+          ((hu i).comp (MeasureTheory.measurable_comp_apply θ)).complex_ofReal)
         fun φ hφ ↦ ?_).congr (ae_of_all _ fun φ ↦ ?_)
       · obtain ⟨h1, h2⟩ := ne_zero_of_mul_conj_ne_zero hφ
         rw [norm_mul, Complex.norm_real, Complex.norm_real]
@@ -496,12 +496,6 @@ private theorem IsReflectionPositive.integral_mul_pow_nonneg (h : IsReflectionPo
     exact Finset.sum_nonneg fun i _ ↦
       ih (f := fun φ ↦ f φ * (u i φ : ℂ)) (hf.mul (hu i).complex_ofReal) (hgs i) (hgK i) (hgint i)
 
-/-- The exponential series, with division by the factorial. -/
-private theorem hasSum_cexp (z : ℂ) :
-    HasSum (fun k : ℕ ↦ z ^ k / (k.factorial : ℂ)) (Complex.exp z) := by
-  rw [Complex.exp_eq_exp_ℂ]
-  exact NormedSpace.expSeries_div_hasSum_exp z
-
 /-- The power series of the exponential weight `exp (∑_i u_i(φ) u_i(φ ∘ θ))` can be integrated term
 by term, for `u_i` bounded on the support of `f`. -/
 private theorem hasSum_integral_mul_pow (hu : ∀ i, Measurable (u i))
@@ -512,12 +506,15 @@ private theorem hasSum_integral_mul_pow (hu : ∀ i, Measurable (u i))
         ((∑ i, (u i φ : ℂ) * u i (φ ∘ θ)) ^ k / (k.factorial : ℂ)) ∂μ)
       (∫ φ, f φ * conj (f (φ ∘ θ)) * Complex.exp (∑ i, (u i φ : ℂ) * u i (φ ∘ θ)) ∂μ) := by
   have hX := measurable_sum_ofReal_mul hu θ
+  have hexp (z : ℂ) : HasSum (fun k : ℕ ↦ z ^ k / (k.factorial : ℂ)) (Complex.exp z) := by
+    rw [Complex.exp_eq_exp_ℂ]
+    exact NormedSpace.expSeries_div_hasSum_exp z
   refine hasSum_integral_of_dominated_convergence
     (fun k φ ↦ ‖f φ * conj (f (φ ∘ θ))‖ * ((∑ _i : ι, K * K) ^ k / (k.factorial : ℝ)))
     (fun k ↦ hint.aestronglyMeasurable.mul ((hX.pow_const k).div_const _).aestronglyMeasurable)
     (fun k ↦ ae_of_all _ fun φ ↦ ?_)
     (ae_of_all _ fun φ ↦ (Real.summable_pow_div_factorial _).mul_left _) ?_
-    (ae_of_all _ fun φ ↦ (hasSum_cexp (∑ i, (u i φ : ℂ) * u i (φ ∘ θ))).mul_left
+    (ae_of_all _ fun φ ↦ (hexp (∑ i, (u i φ : ℂ) * u i (φ ∘ θ))).mul_left
       (f φ * conj (f (φ ∘ θ))))
   · rw [norm_mul, norm_div, norm_pow, Complex.norm_natCast]
     by_cases h0 : f φ * conj (f (φ ∘ θ)) = 0

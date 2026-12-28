@@ -10,6 +10,7 @@ public import TauCeti.Probability.LatticeFieldTheory.ReflectionPositivity.Basic
 
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # The chessboard estimate
@@ -179,15 +180,6 @@ private theorem prod_piecewise_mul_prod_piecewise (hθ : Function.Involutive θ)
   rw [← prod_mul_distrib, prod_congr rfl fun v _ ↦ h v, prod_mul_distrib,
     hθ.bijective.prod_comp fun v ↦ N (g v), sq]
 
-omit [Fintype V] in
-/-- A labelling of a connected graph that agrees at any two neighbours is constant. -/
-private theorem eq_of_forall_adj (hG : G.Preconnected) (hg : ∀ v w, G.Adj v w → g v = g w)
-    (v w : V) : g v = g w := by
-  have hvw := (SimpleGraph.reachable_iff_reflTransGen v w).mp (hG v w)
-  induction hvw with
-  | refl => rfl
-  | tail _ hbc ih => exact ih.trans (hg _ _ hbc)
-
 open Classical in
 /-- The chessboard estimate for an abstract functional `Z` of the labellings that satisfies the
 Cauchy–Schwarz inequality for reflections separating any two neighbours, with the values of `Z` on
@@ -213,7 +205,8 @@ private theorem abs_pow_card_le_prod_of_pos [Finite X] (hG : G.Preconnected) {Z 
         refine (div_le_one₀ (hP g)).mpr ?_
         rw [← card_univ, ← prod_const]
         refine prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun v _ ↦ ?_
-        have hgv : (fun _ ↦ g v) = g := funext fun w ↦ eq_of_forall_adj hG hconst v w
+        have hgv : (fun _ ↦ g v) = g := funext fun w ↦
+          SimpleGraph.Reachable.apply_eq_apply (fun i j ↦ hconst i j) (hG v w)
         simpa only [hgv] using hZN (g v)
       · push Not at hconst
         obtain ⟨v, w, hvw, hne⟩ := hconst
