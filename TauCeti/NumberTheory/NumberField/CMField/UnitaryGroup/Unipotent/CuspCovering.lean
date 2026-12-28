@@ -29,15 +29,14 @@ with finite part in the principal level `K(M)`: `γ * u` lies in that set.
 * `FramedHermitianSpace.exists_forall_mem_adelicUnipotentRadical_exists_mul_mem_levelBox`: the
   statement above, from `FramedHermitianSpace.exists_short_isotropic_matrix` and
   `FramedHermitianSpace.exists_mem_rationalPoints_mul_mem_levelBox`.
-* `FramedHermitianSpace.exists_covered_cusp_of_mul_firstMinimum_lt_one`: for a natural number
-  `M ≠ 0` there is `κ ≥ 1` such that every space with `κ λ(V) < 1` has such a cusp with
-  `δ ^ n = κ λ(V)`, where the columns of `X` and `Y` have lengths at most `r` and `R` with
-  `r R ≤ δ`: the hypothesis on the short basis comes from Minkowski's second theorem
-  (`exists_basis_prod_vectorLength_sq_lt_of_mul_firstMinimum_lt_one`).
 * `FramedHermitianSpace.cuspConst`, `FramedHermitianSpace.exists_covered_cusp_of_firstMinimum_lt`:
   the explicit threshold `λ(V) < (δ / (M · κ(N)²)) ^ n` with `κ(N) = 8 f n · rd_E + 48 n⁶ f² N + 1`
   for a positive integer `N` in the different of `E` and `0 ≤ δ ≤ 1`, giving a covered cusp of size
   `δ` and level `K(M)`.
+* `FramedHermitianSpace.exists_covered_cusp_of_mul_firstMinimum_lt_one`: for a natural number
+  `M ≠ 0` there is `κ ≥ 1` such that every space with `κ λ(V) < 1` has such a cusp with
+  `δ ^ n = κ λ(V)`, where the columns of `X` and `Y` have lengths at most `r` and `R` with
+  `r R ≤ δ`, derived from `exists_covered_cusp_of_firstMinimum_lt`.
 * `FramedHermitianSpace.exists_level_covered_cusp`: below every open subgroup `K` of `G_f` there
   are a compact open level `J` and `κ ≥ 1` with a cusp covered up to `levelBox s δ J` at every
   space where `κ λ < 1`.
@@ -142,85 +141,6 @@ namespace TauCeti.FramedHermitianSpace
 variable {E : Type} {ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι]
   [DecidableEq ι]
 
-variable (E ι) in
-/-- **Covered cusps at the points of large height.** For a natural number `M ≠ 0` there is `κ ≥ 1`
-with the following property. If `κ λ(V) < 1`, there are `0 < δ ≤ 1` with `δ ^ n = κ λ(V)`, a
-nonzero matrix `X` of lattice vectors with `X* J X = 0` and a matrix `Y` of lattice vectors with
-`X* J Y = 0` and `Y e + f X* J = 1` for some `e`, `f`, whose columns have lengths at most `r` and
-`R` with `r R ≤ δ`, such that the adelic unipotent radical of `x⁻¹ X` is covered, up to
-`levelBox s δ K(M)`, by its rational points. -/
-theorem exists_covered_cusp_of_mul_firstMinimum_lt_one {M : ℕ} (hM : M ≠ 0) :
-    ∃ κ : ℝ, 1 ≤ κ ∧ ∀ {s : ι → ℤˣ} (V : FramedHermitianSpace E s), κ * V.firstMinimum < 1 →
-      ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧ δ ^ Fintype.card ι = κ * V.firstMinimum ∧
-        ∃ (X Y : Matrix ι ι E) (r R : ℝ), X ≠ 0 ∧ Xᴴ * V.gram * X = 0 ∧
-          Xᴴ * V.gram * Y = 0 ∧ (∃ e f : Matrix ι ι E, Y * e + f * (Xᴴ * V.gram) = 1) ∧
-          (∀ j, X.col j ∈ V.lattice) ∧ (∀ j, Y.col j ∈ V.lattice) ∧
-          (∀ j, V.vectorLength (X.col j) ≤ r) ∧ (∀ j, V.vectorLength (Y.col j) ≤ R) ∧
-          r * R ≤ δ ∧
-          ∀ u ∈ adelicUnipotentRadical s (V.adelicFrameInvMul X),
-            ∃ γ ∈ V.rationalPoints ⊓ adelicUnipotentRadical s (V.adelicFrameInvMul X),
-              γ * u ∈ adelicUnitaryGroup.levelBox s δ
-                (principalUnitaryLevel E ι (Ideal.span {(M : 𝓞 E)})) := by
-  obtain ⟨κ₀, hκ₀, hbasis⟩ := exists_basis_prod_vectorLength_sq_lt_of_mul_firstMinimum_lt_one E ι
-  -- `N` is the norm of the different of `E`.
-  obtain ⟨N, hN, hNd⟩ : ∃ N : ℕ, N ≠ 0 ∧ (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E) :=
-    ⟨_, by rw [Ne, Ideal.absNorm_eq_zero_iff]; exact differentIdeal_ne_bot, Ideal.absNorm_mem _⟩
-  set c : ℝ := max 1 (6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M)
-  have hc : 1 ≤ c := le_max_left _ _
-  refine ⟨c ^ Fintype.card ι * κ₀,
-    one_le_mul_of_one_le_of_one_le (one_le_pow₀ hc) hκ₀, fun {s} V hV ↦ ?_⟩
-  have hmin := V.firstMinimum_pos
-  have hV₀ : κ₀ * V.firstMinimum < 1 :=
-    (mul_le_mul_of_nonneg_right (le_mul_of_one_le_left (zero_le_one.trans hκ₀)
-      (one_le_pow₀ hc)) hmin.le).trans_lt hV
-  obtain ⟨n, b, δ', hn, hb, -, hδ', -, hδ'_pow, hsmall'⟩ := hbasis V hV₀
-  have hn₀ : Fintype.card ι ≠ 0 := by omega
-  have : Nonempty ι := Fintype.card_pos_iff.1 (Nat.pos_of_ne_zero hn₀)
-  have hcon : (1 : ℝ) ≤ 6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M :=
-    one_le_covering_coeff hN hM
-  -- `δ = c δ'`, where `δ'` is the `n`-th root of `κ₀ λ(V)`.
-  have hδ_pow : (c * δ') ^ Fintype.card ι = c ^ Fintype.card ι * κ₀ * V.firstMinimum := by
-    rw [mul_pow, hδ'_pow, mul_assoc]
-  have hδ₁ : c * δ' ≤ 1 :=
-    (pow_le_one_iff_of_nonneg (by positivity) hn₀).1 (by rw [hδ_pow]; exact hV.le)
-  refine ⟨c * δ', by positivity, hδ₁, hδ_pow, ?_⟩
-  have hsmall : (V.vectorLength (b 0) * ∏ j, V.vectorLength (b j)) ^ 2 <
-      (c * δ' / (6 * Fintype.card ι ^ 3 * finrank ℚ E ^ 2 * N * M)) ^ (n + 3) :=
-    hsmall'.trans_le <| by
-      gcongr
-      rw [le_div_iff₀ (zero_lt_one.trans_le hcon), mul_comm c]
-      exact mul_le_mul_of_nonneg_left (le_max_right _ _) hδ'.le
-  obtain ⟨X, Y, r, R, hX, hXX, hXY, hsplit, hXL, hYL, hXr, hYR, -, hc, hcover⟩ :=
-    V.exists_forall_mem_adelicUnipotentRadical_exists_mul_mem_levelBox b hb hNd
-      (by positivity) hδ₁ hsmall
-  exact ⟨X, Y, r, R, hX, hXX, hXY, hsplit, hXL, hYL, hXr, hYR,
-    le_of_mul_le_of_one_le (by rwa [mul_comm] at hc) (by positivity) hcon, hcover⟩
-
-variable (E ι) in
-/-- **A level with covered cusps.** For an open subgroup `K` of `G_f` there are a compact open
-subgroup `J ≤ K` and `κ ≥ 1` such that every space `V` with `κ λ(V) < 1` has a cusp `X`,
-`0 < δ ≤ 1` with `δ ^ n = κ λ(V)` and the data of `exists_covered_cusp_of_mul_firstMinimum_lt_one`,
-whose adelic unipotent radical is covered by its rational points up to `levelBox s δ J`. -/
-theorem exists_level_covered_cusp (K : OpenSubgroup (finiteAdelicUnitaryGroup E ι)) :
-    ∃ J : Subgroup (finiteAdelicUnitaryGroup E ι), IsOpen (J : Set (finiteAdelicUnitaryGroup E ι)) ∧
-      IsCompact (J : Set (finiteAdelicUnitaryGroup E ι)) ∧ J ≤ K.toSubgroup ∧
-      ∃ κ : ℝ, 1 ≤ κ ∧ ∀ {s : ι → ℤˣ} (V : FramedHermitianSpace E s), κ * V.firstMinimum < 1 →
-        ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧ δ ^ Fintype.card ι = κ * V.firstMinimum ∧
-          ∃ (X Y : Matrix ι ι E) (r R : ℝ), X ≠ 0 ∧ Xᴴ * V.gram * X = 0 ∧
-            Xᴴ * V.gram * Y = 0 ∧ (∃ e f : Matrix ι ι E, Y * e + f * (Xᴴ * V.gram) = 1) ∧
-            (∀ j, X.col j ∈ V.lattice) ∧ (∀ j, Y.col j ∈ V.lattice) ∧
-            (∀ j, V.vectorLength (X.col j) ≤ r) ∧ (∀ j, V.vectorLength (Y.col j) ≤ R) ∧
-            r * R ≤ δ ∧
-            ∀ u ∈ adelicUnipotentRadical s (V.adelicFrameInvMul X),
-              ∃ γ ∈ V.rationalPoints ⊓ adelicUnipotentRadical s (V.adelicFrameInvMul X),
-                γ * u ∈ adelicUnitaryGroup.levelBox s δ J := by
-  obtain ⟨M, hM, hMK⟩ :=
-    (hasBasis_nhds_one_principalUnitaryLevel_natCast (E := E) (ι := ι)).mem_iff.1 K.mem_nhds_one
-  have hJ := isUnitaryLevel_principalUnitaryLevel (E := E) (ι := ι)
-    (N := Ideal.span {(M : 𝓞 E)}) (by simpa using hM)
-  exact ⟨_, hJ.isOpen, hJ.isCompact, fun _ hk ↦ hMK hk,
-    exists_covered_cusp_of_mul_firstMinimum_lt_one E ι hM⟩
-
 /-- The explicit constant `κ(N) = 8 f n · rd_E + 48 n⁶ f² N + 1` entering the cusp threshold
 `(δ / (M · κ(N)²)) ^ n`, where `f` is the number of infinite places of `E`, `n = |ι|`, and `rd_E`
 is the root discriminant of `E`. -/
@@ -244,6 +164,14 @@ theorem one_le_cuspConst (E ι : Type*) [Field E] [NumberField E] [Fintype ι] (
   have h2 : 0 ≤ 48 * (Fintype.card ι : ℝ) ^ 6 * (Fintype.card (InfinitePlace E) : ℝ) ^ 2 * N := by
     positivity
   linarith
+
+/-- A bound `λ(V) < (a / (M * b)) ^ |ι|` forces `M ≠ 0`. -/
+theorem ne_zero_of_firstMinimum_lt_div_mul_pow {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+    {M : ℕ} {a b : ℝ} (h : V.firstMinimum < (a / (M * b)) ^ Fintype.card ι) : M ≠ 0 := by
+  rintro rfl
+  rcases eq_or_ne (Fintype.card ι) 0 with h0 | h0
+  · exact absurd (V.two_le_card_of_firstMinimum_lt_one (by simpa [h0] using h)) (by omega)
+  · exact V.firstMinimum_pos.not_gt (by simpa [h0] using h)
 
 omit [DecidableEq ι] in
 /-- Auxiliary bounds comparing the two summands of `cuspConst` with `f · n · rd_E` and the covering
@@ -294,13 +222,7 @@ theorem exists_covered_cusp_of_firstMinimum_lt {s : ι → ℤˣ} (V : FramedHer
   set κ : ℝ := cuspConst E ι N
   have hκ : 1 ≤ κ := one_le_cuspConst E ι N
   have hmin := V.firstMinimum_pos
-  have hM : M ≠ 0 := by
-    rintro rfl
-    rcases eq_or_ne (Fintype.card ι) 0 with h0 | h0
-    · have : IsEmpty ι := Fintype.card_eq_zero_iff.1 h0
-      exact (by simpa [h0] using hshort : V.firstMinimum < 1).not_ge
-        (V.le_firstMinimum_iff.2 ⟨le_rfl, fun ξ _ hξ ↦ (hξ (funext isEmptyElim)).elim⟩)
-    · exact hmin.not_gt (by simpa [h0] using hshort)
+  have hM : M ≠ 0 := V.ne_zero_of_firstMinimum_lt_div_mul_pow hshort
   have hM1 : (1 : ℝ) ≤ M := Nat.one_le_cast.2 (Nat.pos_of_ne_zero hM)
   have hlt1 : V.firstMinimum < 1 := hshort.trans_le (pow_le_one₀ (by positivity)
     ((div_le_one (by positivity)).2 (hδ₁.trans (one_le_mul_of_one_le_of_one_le hM1
@@ -335,5 +257,75 @@ theorem exists_covered_cusp_of_firstMinimum_lt {s : ι → ℤˣ} (V : FramedHer
     V.exists_forall_mem_adelicUnipotentRadical_exists_mul_mem_levelBox b hb hNd hδ hδ₁ hsmall
   exact ⟨X, Y, r, R, hX, hXX, hXY, hsplit, hXL, hYL, hXr, hYR, hrR,
     le_of_mul_le_of_one_le (by rwa [mul_comm] at hc) hδ hc1, hcover⟩
+
+variable (E ι) in
+/-- **Covered cusps at the points of large height.** For a natural number `M ≠ 0` there is `κ ≥ 1`
+with the following property. If `κ λ(V) < 1`, there are `0 < δ ≤ 1` with `δ ^ n = κ λ(V)`, a
+nonzero matrix `X` of lattice vectors with `X* J X = 0` and a matrix `Y` of lattice vectors with
+`X* J Y = 0` and `Y e + f X* J = 1` for some `e`, `f`, whose columns have lengths at most `r` and
+`R` with `r R ≤ δ`, such that the adelic unipotent radical of `x⁻¹ X` is covered, up to
+`levelBox s δ K(M)`, by its rational points. -/
+theorem exists_covered_cusp_of_mul_firstMinimum_lt_one {M : ℕ} (hM : M ≠ 0) :
+    ∃ κ : ℝ, 1 ≤ κ ∧ ∀ {s : ι → ℤˣ} (V : FramedHermitianSpace E s), κ * V.firstMinimum < 1 →
+      ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧ δ ^ Fintype.card ι = κ * V.firstMinimum ∧
+        ∃ (X Y : Matrix ι ι E) (r R : ℝ), X ≠ 0 ∧ Xᴴ * V.gram * X = 0 ∧
+          Xᴴ * V.gram * Y = 0 ∧ (∃ e f : Matrix ι ι E, Y * e + f * (Xᴴ * V.gram) = 1) ∧
+          (∀ j, X.col j ∈ V.lattice) ∧ (∀ j, Y.col j ∈ V.lattice) ∧
+          (∀ j, V.vectorLength (X.col j) ≤ r) ∧ (∀ j, V.vectorLength (Y.col j) ≤ R) ∧
+          r * R ≤ δ ∧
+          ∀ u ∈ adelicUnipotentRadical s (V.adelicFrameInvMul X),
+            ∃ γ ∈ V.rationalPoints ⊓ adelicUnipotentRadical s (V.adelicFrameInvMul X),
+              γ * u ∈ adelicUnitaryGroup.levelBox s δ
+                (principalUnitaryLevel E ι (Ideal.span {(M : 𝓞 E)})) := by
+  -- `N` is the norm of the different of `E`.
+  obtain ⟨N, hN, hNd⟩ : ∃ N : ℕ, N ≠ 0 ∧ (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E) :=
+    ⟨_, by rw [Ne, Ideal.absNorm_eq_zero_iff]; exact differentIdeal_ne_bot, Ideal.absNorm_mem _⟩
+  set c : ℝ := M * cuspConst E ι N ^ 2
+  have hc : 1 ≤ c :=
+    one_le_mul_of_one_le_of_one_le (Nat.one_le_cast.2 (Nat.pos_of_ne_zero hM))
+      (one_le_pow₀ (one_le_cuspConst E ι N))
+  set κ : ℝ := 2 * c ^ Fintype.card ι
+  have hκ : 1 ≤ κ := by nlinarith [one_le_pow₀ hc (n := Fintype.card ι)]
+  refine ⟨κ, hκ, fun {s} V hV ↦ ?_⟩
+  have hmin := V.firstMinimum_pos
+  have hlt1 : V.firstMinimum < 1 := (le_mul_of_one_le_left hmin.le hκ).trans_lt hV
+  have hn₀ : Fintype.card ι ≠ 0 := by have := V.two_le_card_of_firstMinimum_lt_one hlt1; omega
+  set δ : ℝ := (κ * V.firstMinimum) ^ (Fintype.card ι : ℝ)⁻¹
+  have hδ : 0 < δ := Real.rpow_pos_of_pos (mul_pos (zero_lt_one.trans_le hκ) hmin) _
+  have hδ₁ : δ ≤ 1 := Real.rpow_le_one (by positivity) hV.le (by positivity)
+  have hδ_pow : δ ^ Fintype.card ι = κ * V.firstMinimum := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity),
+      inv_mul_cancel₀ (Nat.cast_ne_zero.2 hn₀), Real.rpow_one]
+  have hshort : V.firstMinimum < (δ / c) ^ Fintype.card ι := by
+    rw [div_pow, hδ_pow, lt_div_iff₀ (pow_pos (zero_lt_one.trans_le hc) _)]
+    nlinarith [pow_pos (zero_lt_one.trans_le hc) (Fintype.card ι)]
+  obtain ⟨X, Y, r, R, hX, hXX, hXY, hsplit, hXL, hYL, hXr, hYR, -, hrR, hcover⟩ :=
+    V.exists_covered_cusp_of_firstMinimum_lt hN hNd hδ.le hδ₁ hshort
+  exact ⟨δ, hδ, hδ₁, hδ_pow, X, Y, r, R, hX, hXX, hXY, hsplit, hXL, hYL, hXr, hYR, hrR, hcover⟩
+
+variable (E ι) in
+/-- **A level with covered cusps.** For an open subgroup `K` of `G_f` there are a compact open
+subgroup `J ≤ K` and `κ ≥ 1` such that every space `V` with `κ λ(V) < 1` has a cusp `X`,
+`0 < δ ≤ 1` with `δ ^ n = κ λ(V)` and the data of `exists_covered_cusp_of_mul_firstMinimum_lt_one`,
+whose adelic unipotent radical is covered by its rational points up to `levelBox s δ J`. -/
+theorem exists_level_covered_cusp (K : OpenSubgroup (finiteAdelicUnitaryGroup E ι)) :
+    ∃ J : Subgroup (finiteAdelicUnitaryGroup E ι), IsOpen (J : Set (finiteAdelicUnitaryGroup E ι)) ∧
+      IsCompact (J : Set (finiteAdelicUnitaryGroup E ι)) ∧ J ≤ K.toSubgroup ∧
+      ∃ κ : ℝ, 1 ≤ κ ∧ ∀ {s : ι → ℤˣ} (V : FramedHermitianSpace E s), κ * V.firstMinimum < 1 →
+        ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧ δ ^ Fintype.card ι = κ * V.firstMinimum ∧
+          ∃ (X Y : Matrix ι ι E) (r R : ℝ), X ≠ 0 ∧ Xᴴ * V.gram * X = 0 ∧
+            Xᴴ * V.gram * Y = 0 ∧ (∃ e f : Matrix ι ι E, Y * e + f * (Xᴴ * V.gram) = 1) ∧
+            (∀ j, X.col j ∈ V.lattice) ∧ (∀ j, Y.col j ∈ V.lattice) ∧
+            (∀ j, V.vectorLength (X.col j) ≤ r) ∧ (∀ j, V.vectorLength (Y.col j) ≤ R) ∧
+            r * R ≤ δ ∧
+            ∀ u ∈ adelicUnipotentRadical s (V.adelicFrameInvMul X),
+              ∃ γ ∈ V.rationalPoints ⊓ adelicUnipotentRadical s (V.adelicFrameInvMul X),
+                γ * u ∈ adelicUnitaryGroup.levelBox s δ J := by
+  obtain ⟨M, hM, hMK⟩ :=
+    (hasBasis_nhds_one_principalUnitaryLevel_natCast (E := E) (ι := ι)).mem_iff.1 K.mem_nhds_one
+  have hJ := isUnitaryLevel_principalUnitaryLevel (E := E) (ι := ι)
+    (N := Ideal.span {(M : 𝓞 E)}) (by simpa using hM)
+  exact ⟨_, hJ.isOpen, hJ.isCompact, fun _ hk ↦ hMK hk,
+    exists_covered_cusp_of_mul_firstMinimum_lt_one E ι hM⟩
 
 end TauCeti.FramedHermitianSpace

@@ -79,11 +79,8 @@ along the unipotent radicals of all nonzero rational isotropic subspaces vanish:
 `v ↦ F (g * v)` over `(Γ_{V · g} ∩ N_X) \ N_X` vanishes against the cutoff Haar measure. -/
 structure IsCuspidal [MeasurableSpace (adelicUnitaryGroup E s)]
     [BorelSpace (adelicUnitaryGroup E s)]
-    (V : FramedHermitianSpace E s) (F : adelicUnitaryGroup E s → ℂ) : Prop where
-  /-- `F` is continuous. -/
-  continuous : Continuous F
-  /-- `F` is left invariant under the rational points `Γ_V`. -/
-  rationalPoint_mul : ∀ γ ∈ V.rationalPoints, ∀ g, F (γ * g) = F g
+    (V : FramedHermitianSpace E s) (F : adelicUnitaryGroup E s → ℂ) : Prop
+    extends V.IsAutomorphicFunction F where
   /-- The constant term along the unipotent radical of every nonzero rational isotropic subspace
   vanishes. -/
   integral_radical_eq_zero (g : adelicUnitaryGroup E s) (X : Matrix ι ι E) (hX : X ≠ 0)
@@ -95,6 +92,37 @@ structure IsCuspidal [MeasurableSpace (adelicUnitaryGroup E s)]
         F (g * (v : adelicUnitaryGroup E s))
         ∂(((MulOpposite.op g • V).rationalPoints.subgroupOf _).cutoffMeasure Measure.haar) = 0
 
+/-- For an automorphic function `F` and a rational isotropic matrix `X`, the cutoff Haar measure on
+`(Γ_{V · g} ∩ N_X) \ N_X` is finite and `v ↦ F (g * v)` is integrable against it. -/
+private theorem isFiniteMeasure_and_integrable_cutoffMeasure
+    [MeasurableSpace (adelicUnitaryGroup E s)] [BorelSpace (adelicUnitaryGroup E s)]
+    {V : FramedHermitianSpace E s} {F : adelicUnitaryGroup E s → ℂ}
+    (hF : V.IsAutomorphicFunction F) (g : adelicUnitaryGroup E s) {X : Matrix ι ι E}
+    (hXX : Xᴴ * V.gram * X = 0) :
+    letI : LocallyCompactSpace
+        (adelicUnipotentRadical s ((MulOpposite.op g • V).adelicFrameInvMul X)) :=
+      isClosed_adelicUnipotentRadical.locallyCompactSpace
+    let μ := (((MulOpposite.op g • V).rationalPoints.subgroupOf
+      (adelicUnipotentRadical s ((MulOpposite.op g • V).adelicFrameInvMul X))).cutoffMeasure
+        Measure.haar)
+    IsFiniteMeasure μ ∧
+      Integrable (fun v : adelicUnipotentRadical s ((MulOpposite.op g • V).adelicFrameInvMul X) ↦
+        F (g * (v : adelicUnitaryGroup E s))) μ := by
+  let W := MulOpposite.op g • V
+  have hXX' : Xᴴ * W.gram * X = 0 := by rwa [V.gram_smul]
+  let N := adelicUnipotentRadical s (W.adelicFrameInvMul X)
+  have : LocallyCompactSpace N := isClosed_adelicUnipotentRadical.locallyCompactSpace
+  let Λ : Subgroup N := W.rationalPoints.subgroupOf N
+  have : DiscreteTopology Λ := Subgroup.discreteTopology_subgroupOf W.rationalPoints N
+  obtain ⟨C, hC, hΛC⟩ :=
+    W.exists_isCompact_rationalPoints_subgroupOf_adelicUnipotentRadical_mul_eq_univ hXX'
+  exact ⟨Λ.isFiniteMeasure_cutoffMeasure_of_isCompact hC hΛC,
+    Λ.integrable_cutoffMeasure_of_isCompact hC hΛC
+      (hF.continuous.comp (continuous_const.mul continuous_subtypeVal)) fun γ hγ v ↦ by
+        rw [Subgroup.coe_mul,
+          rationalPoint_mul_op_smul (fun _ h ↦ hF.rationalPoint_mul h) g _
+            (Subgroup.mem_subgroupOf.1 hγ)]⟩
+
 section Basic
 
 variable [MeasurableSpace (adelicUnitaryGroup E s)] [BorelSpace (adelicUnitaryGroup E s)]
@@ -103,12 +131,11 @@ variable [MeasurableSpace (adelicUnitaryGroup E s)] [BorelSpace (adelicUnitaryGr
 /-- The zero function is cuspidal. -/
 @[simp]
 theorem isCuspidal_zero (V : FramedHermitianSpace E s) : V.IsCuspidal 0 :=
-  ⟨continuous_const, fun _ _ _ ↦ rfl, fun _ _ _ _ ↦ by simp⟩
+  ⟨V.isAutomorphicFunction_const 0, fun _ _ _ _ ↦ by simp⟩
 
 /-- A scalar multiple of a cuspidal function is cuspidal. -/
 theorem IsCuspidal.smul (hF : V.IsCuspidal F) (c : ℂ) : V.IsCuspidal (c • F) :=
-  ⟨hF.continuous.const_smul c,
-    fun γ hγ g ↦ by simp only [Pi.smul_apply, hF.rationalPoint_mul γ hγ g],
+  ⟨hF.toIsAutomorphicFunction.map (continuous_const_smul c),
     fun g X hX hXX ↦ by
       simp only [Pi.smul_apply, smul_eq_mul, integral_const_mul,
         hF.integral_radical_eq_zero g X hX hXX, mul_zero]⟩
@@ -120,27 +147,13 @@ theorem IsCuspidal.neg (hF : V.IsCuspidal F) : V.IsCuspidal (-F) := by
 /-- The sum of two cuspidal functions is cuspidal. -/
 theorem IsCuspidal.add (hF : V.IsCuspidal F) (hF' : V.IsCuspidal F') :
     V.IsCuspidal (F + F') := by
-  refine ⟨hF.continuous.add hF'.continuous,
-    fun γ hγ g ↦ by simp only [Pi.add_apply, hF.rationalPoint_mul γ hγ g,
-      hF'.rationalPoint_mul γ hγ g], fun g X hX hXX ↦ ?_⟩
-  let W := MulOpposite.op g • V
-  have hXX' : Xᴴ * W.gram * X = 0 := by rwa [V.gram_smul]
-  let N := adelicUnipotentRadical s (W.adelicFrameInvMul X)
-  have : LocallyCompactSpace N := isClosed_adelicUnipotentRadical.locallyCompactSpace
-  let Λ : Subgroup N := W.rationalPoints.subgroupOf N
-  have : DiscreteTopology Λ := Subgroup.discreteTopology_subgroupOf W.rationalPoints N
-  obtain ⟨C, hC, hΛC⟩ :=
-    W.exists_isCompact_rationalPoints_subgroupOf_adelicUnipotentRadical_mul_eq_univ hXX'
-  have hint {G : adelicUnitaryGroup E s → ℂ} (hG : V.IsCuspidal G) :
-      Integrable (fun v : N ↦ G (g * (v : adelicUnitaryGroup E s)))
-        (Λ.cutoffMeasure Measure.haar) :=
-    Λ.integrable_cutoffMeasure_of_isCompact hC hΛC
-      (hG.continuous.comp (continuous_const.mul continuous_subtypeVal)) fun γ hγ v ↦ by
-        rw [Subgroup.coe_mul,
-          rationalPoint_mul_op_smul hG.rationalPoint_mul g _ (Subgroup.mem_subgroupOf.1 hγ)]
+  refine ⟨hF.toIsAutomorphicFunction.map₂ hF'.toIsAutomorphicFunction continuous_add,
+    fun g X hX hXX ↦ ?_⟩
   simp only [Pi.add_apply]
-  rw [integral_add (hint hF) (hint hF'), hF.integral_radical_eq_zero g X hX hXX,
-    hF'.integral_radical_eq_zero g X hX hXX, add_zero]
+  rw [integral_add
+    (isFiniteMeasure_and_integrable_cutoffMeasure hF.toIsAutomorphicFunction g hXX).2
+    (isFiniteMeasure_and_integrable_cutoffMeasure hF'.toIsAutomorphicFunction g hXX).2,
+    hF.integral_radical_eq_zero g X hX hXX, hF'.integral_radical_eq_zero g X hX hXX, add_zero]
 
 /-- The difference of two cuspidal functions is cuspidal. -/
 theorem IsCuspidal.sub (hF : V.IsCuspidal F) (hF' : V.IsCuspidal F') :
@@ -166,17 +179,15 @@ theorem isCuspidal_of_mem_formsOfType (V : FramedHermitianSpace E s)
   obtain rfl : ‹MeasurableSpace (adelicUnitaryGroup E s)› = Subtype.instMeasurableSpace :=
     BorelSpace.measurable_eq.trans
       (@BorelSpace.measurable_eq _ _ Subtype.instMeasurableSpace _).symm
-  refine ⟨F.continuous, fun γ hγ g ↦ F.rationalPoint_mul hγ g, fun g X hX hXX ↦ ?_⟩
+  refine ⟨F.isAutomorphicFunction, fun g X hX hXX ↦ ?_⟩
   let W := MulOpposite.op g • V
   have hXX' : Xᴴ * W.gram * X = 0 := by rwa [V.gram_smul]
   let N := adelicUnipotentRadical s (W.adelicFrameInvMul X)
   have : LocallyCompactSpace N := isClosed_adelicUnipotentRadical.locallyCompactSpace
   let Λ : Subgroup N := W.rationalPoints.subgroupOf N
   have : DiscreteTopology Λ := Subgroup.discreteTopology_subgroupOf W.rationalPoints N
-  obtain ⟨C, hC, hΛC⟩ :=
-    W.exists_isCompact_rationalPoints_subgroupOf_adelicUnipotentRadical_mul_eq_univ hXX'
   have : IsFiniteMeasure (Λ.cutoffMeasure Measure.haar) :=
-    Λ.isFiniteMeasure_cutoffMeasure_of_isCompact hC hΛC
+    (isFiniteMeasure_and_integrable_cutoffMeasure F.isAutomorphicFunction g hXX).1
   simpa only [map_one, mul_one] using he.integral_adelicUnipotentRadical_eq_zero
     (ν := Measure.haar) (Γ := Λ)
     (by rw [W.map_fst_adelicFrameInvMul, W.pairing_rationalFrameCoords_fst, hXX',
@@ -214,12 +225,7 @@ theorem IsCuspidal.norm_le_of_firstMinimum_lt
   let W := MulOpposite.op g • V
   obtain ⟨X, -, -, -, hX, hXX, -, -, -, -, -, -, -, -, hcover⟩ :=
     W.exists_covered_cusp_of_firstMinimum_lt hN hNd hδ hδ₁ hshort
-  have hM : M ≠ 0 := by
-    rintro rfl
-    have hcard : Fintype.card ι ≠ 0 :=
-      (Fintype.card_pos_iff.2 ⟨(Function.ne_iff.1 hX).choose⟩).ne'
-    simp only [Nat.cast_zero, zero_mul, div_zero, zero_pow hcard] at hshort
-    exact W.firstMinimum_pos.not_gt hshort
+  have hM : M ≠ 0 := W.ne_zero_of_firstMinimum_lt_div_mul_pow hshort
   let N_X := adelicUnipotentRadical s (W.adelicFrameInvMul X)
   have : LocallyCompactSpace N_X := isClosed_adelicUnipotentRadical.locallyCompactSpace
   let Λ : Subgroup N_X := W.rationalPoints.subgroupOf N_X
@@ -241,7 +247,8 @@ theorem IsCuspidal.norm_le_of_firstMinimum_lt
     (hF.continuous.comp (continuous_const.mul continuous_subtypeVal)).aestronglyMeasurable
     (fun γ hγ v ↦ by
       rw [Subgroup.coe_mul,
-        rationalPoint_mul_op_smul hF.rationalPoint_mul g _ (Subgroup.mem_subgroupOf.1 hγ)])
+        rationalPoint_mul_op_smul (fun _ h ↦ hF.rationalPoint_mul h) g _
+          (Subgroup.mem_subgroupOf.1 hγ)])
     (hF.integral_radical_eq_zero g X hX (by rwa [V.gram_smul] at hXX)) fun v hv ↦ ?_
   have hsplit : g * (v : adelicUnitaryGroup E s) =
       g * adelicUnitaryGroup.ofInfinite E s (adelicUnitaryGroup.infinitePart E s v) *

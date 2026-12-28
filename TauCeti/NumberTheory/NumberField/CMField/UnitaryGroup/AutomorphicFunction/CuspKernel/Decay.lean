@@ -36,9 +36,10 @@ subgroup `K` of `G_f`, and along which `e` is integrable.
 
 The proof runs through a cusp: an adelic matrix `a` whose infinite components have totally
 isotropic columns, not all zero, with its adelic unipotent radical
-`N = adelicUnipotentRadical s a`. The mean along `N` of a bounded continuous function fixed by
-`R(e)` vanishes (`IsIdempotentKernel.integral_adelicUnipotentRadical_eq_zero`), so the function is
-bounded by its oscillation along `N`. If `N` is covered by a discrete
+`N = adelicUnipotentRadical s a`. For a discrete subgroup `Λ` of `N` of finite covolume, the mean
+over `Λ \ N` of a bounded continuous left `Λ`-invariant function fixed by `R(e)` vanishes
+(`IsIdempotentKernel.integral_adelicUnipotentRadical_eq_zero`), so the function is bounded by its
+oscillation along `N`. If `N` is covered by a discrete
 subgroup `Λ` up to the box `levelBox s δ J`, the oscillation of `F` on that box is small: at most
 half of any bound of `F`, which halving improves to `(δ / δ₀) ^ j` times it. The covering of
 `Unipotent/CuspCovering.lean` gives, at every point of large height, such a cusp with `δ ^ n`
