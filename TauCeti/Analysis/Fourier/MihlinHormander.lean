@@ -33,6 +33,9 @@ The **Mihlin–Hörmander multiplier theorem**
 (`MeasureTheory.Lp.fourierMultiplierCLM`) is bounded in the `Lᵖ` norm, `‖T_m f‖_p ≤ C A ‖f‖_p`,
 with `C` independent of `m` and `A`. Only the `N` derivatives that the condition controls are
 assumed to exist, so `N = ⌊n / 2⌋ + 1` derivatives suffice, as in Hörmander's form of the theorem.
+At `p = 1` the operator is of weak type `(1, 1)`, under the same hypothesis on `N` and with a
+constant linear in `A`
+(`TauCeti.exists_mul_volume_lt_enorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le`).
 The operator this defines on all of `Lᵖ`, and for a symbol of temperate growth the multiplier on
 tempered distributions applied to `f ∈ Lᵖ`, are treated in
 `TauCeti/Analysis/Fourier/MihlinHormander/Lp.lean`. The symbols of the Riesz transforms and of
@@ -66,6 +69,10 @@ with `m` for large `n`.
 * `T_{σₙ} f → T_m f` in `L²` (`MeasureTheory.Lp.tendsto_fourierMultiplierCLM_apply`), so almost
   everywhere along a subsequence, and Fatou's lemma passes the bound to `T_m`
   (`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_le_of_tendsto`).
+
+The weak type bound follows the same steps, from the weak type bound under Hörmander's condition
+(`TauCeti.exists_mul_volume_lt_enorm_le_of_hormander`) and the passage of weak type bounds to
+limits of symbols (`MeasureTheory.Lp.mul_volume_lt_enorm_fourierMultiplierCLM_le_of_tendsto`).
 
 The proof first treats symbols with Mihlin constant `1` and then rescales.
 
@@ -356,6 +363,34 @@ private theorem exists_eLpNorm_fourierMultiplierCLM_mihlinTrunc_le {N : ℕ}
     (fun g _ _ _ ↦ hT ▸ (ae_fourierMultiplierCLM_eq_integral_mihlinKernel σ' g).mono
       fun _ hx _ ↦ hx) f
 
+/-- **The weak type `(1, 1)` bound for the truncations**, uniformly in the truncation and in the
+symbol, for symbols satisfying Mihlin's condition of order `N > n / 2` with constant `1`. -/
+private theorem exists_mul_volume_lt_enorm_fourierMultiplierCLM_mihlinTrunc_le {N : ℕ}
+    (hN : finrank ℝ V < 2 * N) :
+    ∃ C : ℝ≥0, ∀ {m : V → ℂ} (hm : ContDiffOn ℝ N m {0}ᶜ),
+      (∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ 1 / ‖ξ‖ ^ k) →
+      ∀ (n : ℕ) (f : Lp F 2 (volume : Measure V)) (t : ℝ≥0∞),
+        t * volume {x | t < ‖Lp.fourierMultiplierCLM F ((mihlinTrunc hm n).toLp ∞ volume) f x‖ₑ} ≤
+          C * eLpNorm f 1 volume := by
+  -- The Calderón–Zygmund theorem is stated for real Hilbert spaces.
+  let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
+  obtain ⟨B, -, hB⟩ := exists_setIntegral_norm_fourierInv_mihlinTrunc_sub_sub_le (V := V) hN
+  obtain ⟨C, hC⟩ := exists_mul_volume_lt_enorm_le_of_hormander (V := V) (E := F) (F := F) (M := 1)
+    (B := ENNReal.ofReal B) ENNReal.one_ne_top ENNReal.ofReal_ne_top
+  refine ⟨C, fun {m} hm hmA n f t ↦ ?_⟩
+  have hm0 : ∀ ξ ≠ 0, ‖m ξ‖ ≤ 1 := fun ξ hξ ↦ by simpa using hmA 0 (Nat.zero_le _) ξ hξ
+  set σ := mihlinTrunc hm n
+  set T := (Lp.fourierMultiplierCLM F (σ.toLp ∞ (volume : Measure V))).restrictScalars ℝ
+  have hTn : ‖T‖ₑ ≤ 1 := by
+    rw [← ofReal_norm, norm_restrictScalars, ← ENNReal.ofReal_one]
+    exact ENNReal.ofReal_le_ofReal
+      ((Lp.norm_fourierMultiplierCLM_le _).trans (norm_toLp_mihlinTrunc_le hm hm0 n))
+  rw [eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable f)]
+  exact hC T (mihlinKernel σ) hTn (stronglyMeasurable_mihlinKernel σ)
+    (setLIntegral_enorm_sub_le_of_norm_sub_le (𝓕⁻ σ).integrable (norm_mihlinKernel_sub_le σ)
+      (hB hm hmA n))
+    (fun g _ _ _ ↦ (ae_fourierMultiplierCLM_eq_integral_mihlinKernel σ g).mono fun _ hx _ ↦ hx) f t
+
 /-- The Mihlin–Hörmander bound for symbols with Mihlin constant `1`: the truncated bounds pass to
 the limit, since the truncated multipliers converge strongly on `L²`. -/
 private theorem exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le_one
@@ -375,6 +410,43 @@ private theorem exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le
       (volume : Measure V), hm', Measure.ae_ne volume 0] with ξ h₁ h₂ h₃
   simp only [h₁, h₂]
   exact tendsto_mihlinTrunc hm h₃
+
+/-- **Rescaling the symbol.** A multiplier whose symbol satisfies Mihlin's condition with
+constant `A` is `A` times a multiplier whose symbol satisfies the condition with constant `1`. -/
+private theorem exists_fourierMultiplierCLM_eq_smul [Nontrivial V] {N : ℕ} {m : V → ℂ}
+    (hm : ContDiffOn ℝ N m {0}ᶜ) {A : ℝ≥0}
+    (hmA : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k)
+    {m' : Lp ℂ ∞ (volume : Measure V)} (hm' : m' =ᵐ[volume] m) :
+    ∃ (m₁ : V → ℂ) (m₁' : Lp ℂ ∞ (volume : Measure V)), ContDiffOn ℝ N m₁ {0}ᶜ ∧
+      (∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m₁ ξ‖ ≤ 1 / ‖ξ‖ ^ k) ∧ m₁' =ᵐ[volume] m₁ ∧
+      ∀ f : Lp F 2 (volume : Measure V),
+        Lp.fourierMultiplierCLM F m' f = (A : ℂ) • Lp.fourierMultiplierCLM F m₁' f := by
+  set c : ℂ := (((A : ℝ)⁻¹ : ℝ) : ℂ)
+  -- For `A = 0` the symbol vanishes away from the origin, hence almost everywhere.
+  have hAc : (A : ℂ) • c • m' = m' := by
+    rcases eq_or_ne A 0 with rfl | hA
+    · refine (Lp.ext ?_ : _ = m')
+      rw [NNReal.coe_zero, Complex.ofReal_zero, zero_smul]
+      filter_upwards [hm', Lp.coeFn_zero ℂ ∞ (volume : Measure V), Measure.ae_ne volume 0]
+        with ξ h₁ h₂ h₃
+      rw [h₁, h₂, Pi.zero_apply, eq_comm, ← norm_le_zero_iff]
+      simpa using hmA 0 (Nat.zero_le _) ξ h₃
+    · rw [smul_smul, ← Complex.ofReal_mul, mul_inv_cancel₀ (NNReal.coe_ne_zero.2 hA),
+        Complex.ofReal_one, one_smul]
+  refine ⟨fun ξ ↦ c • m ξ, c • m', hm.const_smul c, fun k hk ξ hξ ↦ ?_, ?_, fun f ↦ ?_⟩
+  · rw [iteratedFDeriv_const_smul_apply'
+      ((hm.contDiffAt (isOpen_compl_singleton.mem_nhds hξ)).of_le (mod_cast hk)), norm_smul,
+      Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.2 A.coe_nonneg)]
+    calc (A : ℝ)⁻¹ * ‖iteratedFDeriv ℝ k m ξ‖ ≤ (A : ℝ)⁻¹ * (A / ‖ξ‖ ^ k) := by
+          gcongr
+          exact hmA k hk ξ hξ
+      _ = (A : ℝ)⁻¹ * A / ‖ξ‖ ^ k := by rw [mul_div_assoc]
+      _ ≤ 1 / ‖ξ‖ ^ k := by
+          gcongr
+          exact inv_mul_le_one
+  · filter_upwards [Lp.coeFn_smul c m', hm'] with ξ h₁ h₂
+    rw [h₁, Pi.smul_apply, h₂]
+  · rw [← smul_apply, ← Lp.fourierMultiplierCLM_smul, hAc]
 
 /-- **The Mihlin–Hörmander multiplier theorem.** Let `V` be a real inner product space of finite
 dimension `n ≥ 1`, let `N` be an integer with `2N > n`, and let `1 < p < ∞`. There is a constant
@@ -397,45 +469,62 @@ theorem exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le [Nontri
   obtain ⟨C, hC⟩ :=
     exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le_one (F := F) hN hp hp_top
   refine ⟨C, fun {m} hm {A} hmA m' hm' f ↦ ?_⟩
-  rcases eq_or_ne A 0 with rfl | hA
-  · -- With `A = 0` the symbol vanishes away from the origin, hence almost everywhere.
-    have hzero : m' = 0 := by
-      refine Lp.ext ?_
-      filter_upwards [hm', Lp.coeFn_zero ℂ ∞ (volume : Measure V), Measure.ae_ne volume 0]
-        with ξ h₁ h₂ h₃
-      rw [h₁, h₂, Pi.zero_apply, ← norm_le_zero_iff]
-      simpa using hmA 0 (Nat.zero_le _) ξ h₃
-    simp only [hzero, Lp.fourierMultiplierCLM_zero, zero_apply]
-    rw [eLpNorm_congr_ae (Lp.coeFn_zero _ _ _)]
-    simp
-  -- Otherwise rescale the symbol to Mihlin constant `1`: `T_{m'} = A • T_{A⁻¹ m'}`.
-  set c : ℂ := (((A : ℝ)⁻¹ : ℝ) : ℂ)
-  have hA' : (A : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hA
-  have hc : (A : ℂ) * c = 1 := by
-    simp only [c, Complex.ofReal_inv]
-    exact mul_inv_cancel₀ (by exact_mod_cast hA)
-  have hmc : ContDiffOn ℝ N (fun ξ ↦ c • m ξ) {0}ᶜ := hm.const_smul c
-  have hmcA : ∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k (fun ξ ↦ c • m ξ) ξ‖ ≤ 1 / ‖ξ‖ ^ k :=
-    fun k hk ξ hξ ↦ by
-      rw [iteratedFDeriv_const_smul_apply'
-        ((hm.contDiffAt (isOpen_compl_singleton.mem_nhds hξ)).of_le (mod_cast hk)),
-        norm_smul]
-      calc ‖c‖ * ‖iteratedFDeriv ℝ k m ξ‖ ≤ (A : ℝ)⁻¹ * (A / ‖ξ‖ ^ k) := by
-            rw [Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.2 A.coe_nonneg)]
-            gcongr
-            exact hmA k hk ξ hξ
-        _ = 1 / ‖ξ‖ ^ k := by field_simp
-  have hcm' : c • m' =ᵐ[volume] fun ξ ↦ c • m ξ := by
-    filter_upwards [Lp.coeFn_smul c m', hm'] with ξ h₁ h₂
-    rw [h₁, Pi.smul_apply, h₂]
-  have hT : Lp.fourierMultiplierCLM F m' f =
-      (A : ℂ) • Lp.fourierMultiplierCLM F (c • m') f := by
-    rw [← smul_apply, ← Lp.fourierMultiplierCLM_smul, smul_smul, hc, one_smul]
+  obtain ⟨m₁, m₁', hm₁, hmA₁, hm₁', hT⟩ := exists_fourierMultiplierCLM_eq_smul (F := F) hm hmA hm'
   rw [hT, eLpNorm_congr_ae (Lp.coeFn_smul _ _), eLpNorm_const_smul, mul_comm (C : ℝ≥0∞),
     mul_assoc]
   gcongr
   · simp [← ofReal_norm]
-  · exact hC hmc hmcA (c • m') hcm' f
+  · exact hC hm₁ hmA₁ m₁' hm₁' f
+
+/-- **The weak type `(1, 1)` endpoint of the Mihlin–Hörmander theorem.** Let `V` be a real inner
+product space of finite dimension `n ≥ 1` and let `2N > n`. There is a constant `C` such that for
+every `m : V → ℂ` of class `C^N` away from the origin satisfying Mihlin's condition of order `N`
+with constant `A`, the `L²` Fourier multiplier `T_m` satisfies
+
+`t * |{x | t < ‖T_m f x‖}| ≤ C A ‖f‖₁` for every `f ∈ L²(V, F)` and every `t`.
+
+This replaces the `Lᵖ` bound
+(`TauCeti.exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le`) at `p = 1`, where
+the latter fails already for the Riesz transforms. -/
+theorem exists_mul_volume_lt_enorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le
+    [Nontrivial V] {N : ℕ} (hN : finrank ℝ V < 2 * N) :
+    ∃ C : ℝ≥0, ∀ {m : V → ℂ}, ContDiffOn ℝ N m {0}ᶜ → ∀ {A : ℝ≥0},
+      (∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k) →
+      ∀ m' : Lp ℂ ∞ (volume : Measure V), m' =ᵐ[volume] m →
+      ∀ (f : Lp F 2 (volume : Measure V)) (t : ℝ≥0∞),
+        t * volume {x | t < ‖Lp.fourierMultiplierCLM F m' f x‖ₑ} ≤
+          C * A * eLpNorm f 1 volume := by
+  obtain ⟨C, hC⟩ :=
+    exists_mul_volume_lt_enorm_fourierMultiplierCLM_mihlinTrunc_le (V := V) (F := F) hN
+  refine ⟨C, fun {m} hm {A} hmA m' hm' f t ↦ ?_⟩
+  obtain ⟨m₁, m₁', hm₁, hmA₁, hm₁', hT⟩ := exists_fourierMultiplierCLM_eq_smul (F := F) hm hmA hm'
+  have hae := Lp.coeFn_smul (A : ℂ) (Lp.fourierMultiplierCLM F m₁' f)
+  have hAe : ‖(A : ℂ)‖ₑ = A := by simp [← ofReal_norm]
+  have hset : volume {x | t < ‖Lp.fourierMultiplierCLM F m' f x‖ₑ} =
+      volume {x | t < A * ‖Lp.fourierMultiplierCLM F m₁' f x‖ₑ} := by
+    refine measure_congr (hae.mono fun x hx ↦ ?_)
+    simp only [Set.mem_ofPred_eq, hT, hx, Pi.smul_apply, eNorm_smul, hAe]
+  rw [hset]
+  rcases eq_or_ne A 0 with rfl | hA
+  · simp
+  have hA0 : (A : ℝ≥0∞) ≠ 0 := by simpa using hA
+  -- The bound for the rescaled symbol, at the height `t / A`.
+  have hm0 : ∀ ξ ≠ 0, ‖m₁ ξ‖ ≤ 1 := fun ξ hξ ↦ by simpa using hmA₁ 0 (Nat.zero_le _) ξ hξ
+  have key : t / A * volume {x | t / A < ‖Lp.fourierMultiplierCLM F m₁' f x‖ₑ} ≤
+      C * eLpNorm f 1 volume := by
+    refine Lp.mul_volume_lt_enorm_fourierMultiplierCLM_le_of_tendsto (B := 1)
+      (.of_forall (norm_toLp_mihlinTrunc_le hm₁ hm0)) ?_ f fun n ↦ hC hm₁ hmA₁ n f _
+    filter_upwards [ae_all_iff.2 fun n ↦ (mihlinTrunc hm₁ n).coeFn_toLp ENNReal.top_ne_zero
+        (volume : Measure V), hm₁', Measure.ae_ne volume 0] with ξ h₁ h₂ h₃
+    simp only [h₁, h₂]
+    exact tendsto_mihlinTrunc hm₁ h₃
+  simp only [ENNReal.div_lt_iff (.inl hA0) (.inl ENNReal.coe_ne_top), mul_comm _ (A : ℝ≥0∞)]
+    at key
+  calc t * volume {x | t < A * ‖Lp.fourierMultiplierCLM F m₁' f x‖ₑ}
+      = A * (t / A * volume {x | t < A * ‖Lp.fourierMultiplierCLM F m₁' f x‖ₑ}) := by
+        rw [← mul_assoc, ENNReal.mul_div_cancel hA0 ENNReal.coe_ne_top]
+    _ ≤ A * (C * eLpNorm f 1 volume) := by gcongr
+    _ = C * A * eLpNorm f 1 volume := by ring
 
 /-- **The Mihlin–Hörmander multiplier theorem on Schwartz functions.** Let `V` be a real inner
 product space of finite dimension `n ≥ 1`, let `2N > n` and `1 < p < ∞`. There is a constant `C`
