@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Reduced
-public import TauCeti.Order.Grade.Rank.SelectedInterval
+public import TauCeti.Order.Grade.SelectedInterval
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 
 /-!
