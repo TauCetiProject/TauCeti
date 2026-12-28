@@ -462,7 +462,7 @@ private theorem exists_injective_edgeCoordinates :
   obtain ⟨p, hp, cp⟩ := select 2 (.inl rfl)
   obtain ⟨q, hq, cq⟩ := select 3 (.inr rfl)
   refine ⟨p, q, hp, hq, fun a b ↦ ?_⟩
-  simp [edgeCoordinates, cp, cq, edgeDifference, MonoidAlgebra.coeff_single, Finsupp.single_apply]
+  simp [edgeCoordinates, cp, cq, edgeDifference, MonoidAlgebra.coeff_single]
 
 /-- **The intertwiners `V₄ → k[Y]` have rank two**, even in characteristic `2` where the
 oriented map vanishes. -/
@@ -489,8 +489,7 @@ private theorem exists_smul_add_smul_eq_pow_smul
     (f : (standardRepresentation k (Fin 4)).IntertwiningMap (cubeEdgeRepresentation k)) :
     ∃ a b : k, a • cubeEdgeIncidence k + b • cubeEdgeOriented k = (2 : k) ^ 4 • f := by
   have hi : edgeCoordinates k (cubeEdgeIncidence k) = (-1, -1) := by
-    simp [edgeCoordinates, baseEdge, edgeDifference, MonoidAlgebra.coeff_single,
-      Finsupp.single_apply]
+    simp [edgeCoordinates, baseEdge, edgeDifference, MonoidAlgebra.coeff_single]
   have ho : edgeCoordinates k (cubeEdgeOriented k) = (8, -8) := by
     norm_num [edgeCoordinates, edgeDifference, cubeEdgeOrientation_baseEdge, Fin.sum_univ_four,
       MonoidAlgebra.coeff_single, Finsupp.single_apply]
@@ -568,7 +567,9 @@ private theorem smul_mem_range_cubeEdgeStandardEval {x : (cubeEdgeRepresentation
       (standardRepresentation k (Fin 4)) (cubeEdgeRepresentation k)).symm
         (M.subtype ∘ₗ e.symm.toLinearMap)
     let u := (standardRepresentation k (Fin 4)).asModuleEquiv (e ⟨y, hy⟩)
-    have hu : f u = (cubeEdgeRepresentation k).asModuleEquiv y := by simp [f, u]
+    have hu : f u = (cubeEdgeRepresentation k).asModuleEquiv y := by
+      change (cubeEdgeRepresentation k).asModuleEquiv (M.subtype (e.symm (e ⟨y, hy⟩))) = _
+      rw [LinearEquiv.symm_apply_apply, Submodule.subtype_apply]
     obtain ⟨a, b, hab⟩ := exists_smul_add_smul_eq_pow_smul k f
     refine (Subrepresentation.mem_asSubmodule_iff
       (v := (cubeEdgeRepresentation k).asModuleEquiv ((2 : k) ^ 4 • y))).mpr ?_
