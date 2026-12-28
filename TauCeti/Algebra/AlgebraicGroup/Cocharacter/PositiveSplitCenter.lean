@@ -39,29 +39,10 @@ namespace TauCeti.Cocharacter
 variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
   {a : H →ₐc[R] LaurentPolynomial R}
 
-/-- A cocharacter with image in the scheme-theoretic centre. -/
-def IsCentral (a : H →ₐc[R] LaurentPolynomial R) : Prop :=
-  HopfAlgebra.IsCentralPoint (toConv a.toAlgHom)
-
-theorem isCentral_iff : IsCentral a ↔ HopfAlgebra.IsCentralPoint (toConv a.toAlgHom) :=
-  Iff.rfl
-
-variable (R H) in
-/-- The trivial cocharacter is central. In particular the zeroth power of
-every cocharacter is central. -/
-@[simp]
-theorem isCentral_trivialCocharacter : IsCentral (trivialCocharacter R H) := by
-  rw [isCentral_iff, BialgHom.toAlgHom_convOne]
-  exact HopfAlgebra.isCentralPoint_one
-
-/-- Every cocharacter of a commutative group scheme is central. -/
-theorem isCentral_of_isCocomm [Coalgebra.IsCocomm R H] : IsCentral a :=
-  isCentral_iff.mpr (HopfAlgebra.isCentralPoint_of_isCocomm _)
-
 /-- A cocharacter is central exactly when its dynamic Levi is the whole group scheme. -/
-theorem isCentral_iff_leviDefiningHopfIdeal_eq_bot :
-    IsCentral a ↔ leviDefiningHopfIdeal a = ⊥ := by
-  rw [isCentral_iff, a.leviDefiningHopfIdeal_eq_centralizerHopfIdeal,
+theorem isCentralPoint_iff_leviDefiningHopfIdeal_eq_bot :
+    HopfAlgebra.IsCentralPoint (toConv a.toAlgHom) ↔ leviDefiningHopfIdeal a = ⊥ := by
+  rw [a.leviDefiningHopfIdeal_eq_centralizerHopfIdeal,
     BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentralPoint]
   let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
   constructor
@@ -75,39 +56,45 @@ theorem isCentral_iff_leviDefiningHopfIdeal_eq_bot :
     exact ha
 
 @[simp]
-theorem isCentral_oppositeCocharacter_iff :
-    IsCentral a.oppositeCocharacter ↔ IsCentral a := by
-  rw [isCentral_iff_leviDefiningHopfIdeal_eq_bot, leviDefiningHopfIdeal_oppositeCocharacter,
-    isCentral_iff_leviDefiningHopfIdeal_eq_bot]
+theorem isCentralPoint_oppositeCocharacter_iff :
+    HopfAlgebra.IsCentralPoint (toConv a.oppositeCocharacter.toAlgHom) ↔
+      HopfAlgebra.IsCentralPoint (toConv a.toAlgHom) := by
+  rw [isCentralPoint_iff_leviDefiningHopfIdeal_eq_bot, leviDefiningHopfIdeal_oppositeCocharacter,
+    isCentralPoint_iff_leviDefiningHopfIdeal_eq_bot]
 
 /-- Values of a central cocharacter stay central under every change of value algebra. -/
-theorem IsCentral.isCentralPoint_pointsHom (ha : IsCentral a)
+theorem _root_.TauCeti.HopfAlgebra.IsCentralPoint.pointsHom
+    (ha : HopfAlgebra.IsCentralPoint (toConv a.toAlgHom))
     {A : Type*} [CommRing A] [Algebra R A] (u : Aˣ) :
     HopfAlgebra.IsCentralPoint (pointsHom A a u) := by
   rw [pointsHom_apply, BialgHom.mapDomain_toConv]
-  exact (isCentral_iff.mp ha).mapValue _
+  exact ha.mapValue _
 
 /-- A central cocharacter takes central values over every value algebra. -/
-theorem IsCentral.pointsHom_mem_center (ha : IsCentral a) {A : Type*} [CommRing A] [Algebra R A]
+theorem _root_.TauCeti.HopfAlgebra.IsCentralPoint.pointsHom_mem_center
+    (ha : HopfAlgebra.IsCentralPoint (toConv a.toAlgHom)) {A : Type*} [CommRing A] [Algebra R A]
     (u : Aˣ) : pointsHom A a u ∈ Subgroup.center (WithConv (H →ₐ[R] A)) :=
-  HopfAlgebra.center_le_center (HopfAlgebra.mem_center.mpr (ha.isCentralPoint_pointsHom u))
+  HopfAlgebra.center_le_center (HopfAlgebra.mem_center.mpr (ha.pointsHom u))
 
 /-- Powers of a central cocharacter are central, including the zeroth power. -/
-theorem IsCentral.powCocharacter (ha : IsCentral a) (n : ℤ) : IsCentral (a.powCocharacter n) := by
-  rw [isCentral_iff, ← (a.powCocharacter n).genericPoint_self, genericPoint_eq_pointsHom,
+theorem _root_.TauCeti.HopfAlgebra.IsCentralPoint.powCocharacter
+    (ha : HopfAlgebra.IsCentralPoint (toConv a.toAlgHom)) (n : ℤ) :
+    HopfAlgebra.IsCentralPoint (toConv (a.powCocharacter n).toAlgHom) := by
+  rw [← (a.powCocharacter n).genericPoint_self, genericPoint_eq_pointsHom,
     BialgHom.pointsHom_powCocharacter]
-  exact ha.isCentralPoint_pointsHom _
+  exact ha.pointsHom _
 
 @[simp]
-theorem isCentral_powCocharacter_iff {n : ℤ} (hn : n ≠ 0) :
-    IsCentral (a.powCocharacter n) ↔ IsCentral a := by
-  rw [isCentral_iff_leviDefiningHopfIdeal_eq_bot, a.leviDefiningHopfIdeal_powCocharacter hn,
-    isCentral_iff_leviDefiningHopfIdeal_eq_bot]
+theorem isCentralPoint_powCocharacter_iff {n : ℤ} (hn : n ≠ 0) :
+    HopfAlgebra.IsCentralPoint (toConv (a.powCocharacter n).toAlgHom) ↔
+      HopfAlgebra.IsCentralPoint (toConv a.toAlgHom) := by
+  rw [isCentralPoint_iff_leviDefiningHopfIdeal_eq_bot, a.leviDefiningHopfIdeal_powCocharacter hn,
+    isCentralPoint_iff_leviDefiningHopfIdeal_eq_bot]
 
 /-- The value of a central cocharacter at `-1` belongs to every maximal
 compact subgroup, including those with more than one connected component. -/
-theorem IsCentral.pointsHom_neg_one_mem_of_maximal_isCompact
-    (ha : IsCentral a) {A : Type*} [CommRing A] [Algebra R A]
+theorem _root_.TauCeti.HopfAlgebra.IsCentralPoint.pointsHom_neg_one_mem_of_maximal_isCompact
+    (ha : HopfAlgebra.IsCentralPoint (toConv a.toAlgHom)) {A : Type*} [CommRing A] [Algebra R A]
     [TopologicalSpace (WithConv (H →ₐ[R] A))] [ContinuousMul (WithConv (H →ₐ[R] A))]
     {K : Subgroup (WithConv (H →ₐ[R] A))}
     (hK : Maximal (fun U : Subgroup (WithConv (H →ₐ[R] A)) ↦
@@ -132,26 +119,29 @@ variable (R H) [LT R]
 For a real reductive group this is the identity component of the real
 points of its maximal central split torus. -/
 def positiveSplitCenter : Subgroup (WithConv (H →ₐ[R] R)) :=
-  Subgroup.closure {g | ∃ a : H →ₐc[R] LaurentPolynomial R, IsCentral a ∧
-    ∃ u : Rˣ, 0 < (u : R) ∧ pointsHom R a u = g}
+  Subgroup.closure {g | ∃ a : H →ₐc[R] LaurentPolynomial R,
+    HopfAlgebra.IsCentralPoint (toConv a.toAlgHom) ∧ ∃ u : Rˣ, 0 < (u : R) ∧ pointsHom R a u = g}
 
 theorem positiveSplitCenter_def :
     positiveSplitCenter R H =
-      Subgroup.closure {g | ∃ a : H →ₐc[R] LaurentPolynomial R, IsCentral a ∧
-        ∃ u : Rˣ, 0 < (u : R) ∧ pointsHom R a u = g} :=
+      Subgroup.closure {g | ∃ a : H →ₐc[R] LaurentPolynomial R,
+        HopfAlgebra.IsCentralPoint (toConv a.toAlgHom) ∧
+          ∃ u : Rˣ, 0 < (u : R) ∧ pointsHom R a u = g} :=
   (rfl)
 
 variable {R H}
 
-theorem IsCentral.pointsHom_mem_positiveSplitCenter (ha : IsCentral a)
+theorem _root_.TauCeti.HopfAlgebra.IsCentralPoint.pointsHom_mem_positiveSplitCenter
+    (ha : HopfAlgebra.IsCentralPoint (toConv a.toAlgHom))
     {u : Rˣ} (hu : 0 < (u : R)) : pointsHom R a u ∈ positiveSplitCenter R H :=
   Subgroup.subset_closure ⟨a, ha, u, hu, rfl⟩
 
 /-- A subgroup contains the positive split centre if and only if it contains
 the values of all central cocharacters at positive units. -/
 theorem positiveSplitCenter_le_iff {S : Subgroup (WithConv (H →ₐ[R] R))} :
-    positiveSplitCenter R H ≤ S ↔ ∀ a : H →ₐc[R] LaurentPolynomial R, IsCentral a →
-      ∀ u : Rˣ, 0 < (u : R) → pointsHom R a u ∈ S := by
+    positiveSplitCenter R H ≤ S ↔ ∀ a : H →ₐc[R] LaurentPolynomial R,
+      HopfAlgebra.IsCentralPoint (toConv a.toAlgHom) →
+        ∀ u : Rˣ, 0 < (u : R) → pointsHom R a u ∈ S := by
   refine ⟨fun h _ ha _ hu ↦ h (ha.pointsHom_mem_positiveSplitCenter hu), fun h ↦ ?_⟩
   rw [positiveSplitCenter_def, Subgroup.closure_le]
   rintro _ ⟨a, ha, u, hu, rfl⟩
@@ -161,7 +151,7 @@ theorem positiveSplitCenter_le_iff {S : Subgroup (WithConv (H →ₐ[R] R))} :
 theorem positiveSplitCenter_le_center :
     positiveSplitCenter R H ≤ HopfAlgebra.center R H R :=
   positiveSplitCenter_le_iff.mpr fun _ ha u _ ↦
-    HopfAlgebra.mem_center.mpr (ha.isCentralPoint_pointsHom u)
+    HopfAlgebra.mem_center.mpr (ha.pointsHom u)
 
 theorem positiveSplitCenter_le_subgroupCenter :
     positiveSplitCenter R H ≤ Subgroup.center (WithConv (H →ₐ[R] R)) :=
@@ -174,9 +164,9 @@ end Ordered
 
 /-- For a central cocharacter `a` and a negative unit `u`, the ratio of `a(u)` to
 `a(-1)` belongs to the positive split centre. -/
-theorem IsCentral.inv_pointsHom_neg_one_mul_pointsHom_mem_positiveSplitCenter
+theorem _root_.TauCeti.HopfAlgebra.IsCentralPoint.inv_pointsHom_neg_one_mul_mem_positiveSplitCenter
     [LT R] [AddLeftStrictMono R]
-    (ha : IsCentral a) {u : Rˣ} (hu : (u : R) < 0) :
+    (ha : HopfAlgebra.IsCentralPoint (toConv a.toAlgHom)) {u : Rˣ} (hu : (u : R) < 0) :
     (pointsHom R a (-1))⁻¹ * pointsHom R a u ∈ positiveSplitCenter R H := by
   rw [← map_inv, ← map_mul]
   apply ha.pointsHom_mem_positiveSplitCenter

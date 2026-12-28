@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.OneForm
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.AdjointBundle
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Smooth
@@ -44,12 +45,18 @@ is the bracket. So `∇_X (β Y) - ∇_Y (β X) - β [X, Y]` is the class of
 
 ## Main results
 
+* `TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_apply_mfderiv`: the value `[p, b(v)]` of
+  the section of `b` at the projection of a tangent vector `v` at `p`, and
+  `TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_proj_apply_mfderiv`: the same at a point
+  of the total space.
 * `TauCeti.AssociatedBundle.exteriorCovDerivOne_adTensorialFormsEquivAdjointBundleForms`: the two
   exterior covariant derivatives agree.
 * `TauCeti.AssociatedBundle.adTensorialFormsEquivAdjointBundleForms_adBracket_apply`: the bracket of
   tensorial one-forms on the base.
 * `TauCeti.AssociatedBundle.adTensorialFormsEquivAdjointBundleForms_adCurvature_add_apply`: the
   curvature of `A + b` on the base.
+* `TauCeti.AssociatedBundle.smoothExteriorCovDeriv_add_wedgeOneSection_eq`:
+  `d_A η + ½ [η ∧ η] = F_{A + η} - F_A` for smooth sections on the base.
 
 ## References
 
@@ -276,6 +283,33 @@ theorem adTensorialOneFormsEquivSection_apply_apply (b : adTensorialForms G P IB
       (adTensorialFormsEquivAdjointBundleForms G P IB IG 1 b).val x ![v] :=
   (degreeOneEquiv_apply_apply _ x v).trans (congrArg _ (Matrix.vec_single_eq_const v).symm)
 
+/-- The section of a tensorial one-form `b` evaluates the projection `dπ v` of a tangent vector
+`v` of the total space at the point `p` as `[p, b(v)]`. -/
+theorem adTensorialOneFormsEquivSection_apply_mfderiv (b : adTensorialForms G P IB IG 1) {x : B}
+    (p : P x) (v : TangentSpace (IB.prod IG) (ManifoldTotalSpace.homeomorph G P ⟨x, p⟩)) :
+    adTensorialOneFormsEquivSection b x (mfderiv (IB.prod IG) IB (ManifoldTotalSpace.proj G P)
+      (ManifoldTotalSpace.homeomorph G P ⟨x, p⟩) v) =
+        mk G p (AdjointModule.of (I := IG) (G := G) (b.val.val _ ![v])) := by
+  refine (adTensorialOneFormsEquivSection_apply_apply _ _ _).trans ?_
+  rw [coe_adTensorialFormsEquivAdjointBundleForms,
+    ← adjointBundleForm_apply_mfderiv (mem_adTensorialForms.1 b.property) p ![v]]
+  exact congrArg _ (funext fun i ↦ by rw [Subsingleton.elim i 0]; rfl)
+
+/-- The section of a tensorial one-form `b` evaluates the projection `dπ v` of a tangent vector `v`
+of the total space at `y` as `[y, b(v)]`: the form of
+`TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_apply_mfderiv` at a point `y` which is not
+given as a point of a fibre. -/
+theorem adTensorialOneFormsEquivSection_proj_apply_mfderiv (b : adTensorialForms G P IB IG 1)
+    (y : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) y) :
+    adTensorialOneFormsEquivSection b (ManifoldTotalSpace.proj G P y)
+        (mfderiv (IB.prod IG) IB (ManifoldTotalSpace.proj G P) y v) =
+      mk G ((ManifoldTotalSpace.homeomorph G P).symm y).snd
+        (AdjointModule.of (I := IG) (G := G) (b.val.val y ![v])) := by
+  have h := adTensorialOneFormsEquivSection_apply_mfderiv b
+    ((ManifoldTotalSpace.homeomorph G P).symm y).snd
+  rw [Homeomorph.apply_symm_apply] at h
+  exact h v
+
 /-- The one-form on the base underlying the section of a tensorial one-form `b` is the
 `ad(P)`-valued form of `b`. -/
 @[simp]
@@ -283,5 +317,42 @@ theorem degreeOneEquiv_symm_adTensorialOneFormsEquivSection (b : adTensorialForm
     degreeOneEquiv.symm (adTensorialOneFormsEquivSection b) =
       adTensorialFormsEquivAdjointBundleForms G P IB IG 1 b :=
   degreeOneEquiv.symm_apply_apply _
+
+section Curvature
+
+-- The norm on the model fibre `Hom(Hom(E, F), Hom(Hom(E, F), Λ² E* ⊗ F))` of quadratic terms, and
+-- the continuity of addition needed for the module structure on such fibrewise bilinear maps.
+attribute [local instance] SmoothBundleForm.normedAddCommGroupOneFormToTwoForm
+  SmoothBundleForm.normedSpaceOneFormToTwoForm SmoothBundleForm.continuousAddContinuousLinearMap
+
+/-- **The curvature of `A + η` relative to that of `A`**: `d_A η + ½ [η ∧ η] = F_{A + η} - F_A`, as
+smooth `ad(P)`-valued two-forms on the base. -/
+theorem smoothExteriorCovDeriv_add_wedgeOneSection_eq [FiniteDimensional ℝ EB] [IB.Boundaryless]
+    [T2Space B] [IG.Boundaryless]
+    [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB]
+    {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (hA : IsConnectionForm A) (η : adTensorialForms G P IB IG 1) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hA ⊤
+    (covariantDerivative (F := AdjointModule IG G) A).smoothExteriorCovDeriv
+        (adTensorialOneFormsEquivSection η) +
+      ((wedgeOneSection ((2⁻¹ : ℝ) • AdjointBundle.lieSection IG G P IB)).clmApply
+        (adTensorialOneFormsEquivSection η)).clmApply (adTensorialOneFormsEquivSection η) =
+    (adTensorialFormsEquivAdjointBundleForms G P IB IG 2 (adCurvature hβ
+      (hA.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)))).toContMDiffSection -
+        (adTensorialFormsEquivAdjointBundleForms G P IB IG 2
+          (adCurvature hβ hA)).toContMDiffSection := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hA ⊤
+  refine eq_sub_of_add_eq' (ContMDiffSection.ext fun x ↦ ContinuousAlternatingMap.ext fun w ↦ ?_)
+  obtain ⟨u, v, rfl⟩ : ∃ u v, w = ![u, v] :=
+    ⟨w 0, w 1, funext fun i ↦ by fin_cases i <;> rfl⟩
+  simp only [ContMDiffSection.coe_add, Pi.add_apply, add_apply,
+    toContMDiffSection_apply, CovariantDerivative.smoothExteriorCovDeriv_apply,
+    degreeOneEquiv_symm_adTensorialOneFormsEquivSection]
+  refine .trans ?_
+    (adTensorialFormsEquivAdjointBundleForms_adCurvature_add_apply hβ hA η x u v).symm
+  rw [add_assoc]
+  simp [smul_sub, adTensorialOneFormsEquivSection_apply_apply]
+
+end Curvature
 
 end TauCeti.AssociatedBundle

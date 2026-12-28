@@ -11,6 +11,8 @@ public import TauCeti.Topology.CWComplex.Classical.CompactSupport
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.CellDeformation
 public import TauCeti.Topology.Homotopy.AvoidPoint
 public import TauCeti.Topology.Homotopy.Homotopic.Rel
+import Mathlib.Analysis.Normed.Module.Convex
+import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 # Compressing maps of low-dimensional compacta into skeleta

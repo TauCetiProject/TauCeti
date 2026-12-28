@@ -19,6 +19,9 @@ the commutative `R`-algebra `S`: an `R`-algebra map `φ : S →ₐ[R] T` intertw
 to `S` and to `T`. It is also natural in the modules: it commutes with precomposition by linear
 maps of the arguments and with postcomposition by a linear map of the target.
 
+For a bilinear map `p : M →ₗ[R] N →ₗ[R] L` on two different modules, the scalar extension is
+`LinearMap.baseChange₂ S p`, with values in `S ⊗[R] L`.
+
 An `R`-bilinear map `C` with values in an `A`-module `N` also has an `A`-bilinear extension
 `LinearMap.BilinMap.liftBaseChange A C : BilinMap A (A ⊗[R] M) N`, the bilinear analogue of
 `LinearMap.liftBaseChange`. For `R = ℝ` and `A = ℂ` it is the complex-bilinear extension to the
@@ -45,6 +48,14 @@ complexification `ℂ ⊗[ℝ] M` of a real bilinear map with values in a comple
 * `LinearMap.eq_zero_of_forall_liftBaseChange_one_tmul_eq_zero`: over a commutative semiring `F`
   with `Module.Projective F B`, the `B`-bilinear scalar extension of a left-nondegenerate
   `F`-bilinear map is left-nondegenerate on `B ⊗[F] V₁` even when tested only against `1 ⊗ₜ[F] v₂`.
+* `LinearMap.baseChange₂`: the base change of a bilinear map on two different modules. It commutes
+  with swapping the sides (`LinearMap.flip_baseChange₂`), with precomposition
+  (`LinearMap.baseChange₂_compl₁₂`), with postcomposition (`LinearMap.baseChange₂_compr₂`) and with
+  negation (`LinearMap.baseChange₂_neg_apply`), and agrees with Mathlib's when the sides are equal
+  (`LinearMap.BilinMap.baseChange_eq_baseChange₂`).
+* `LinearMap.baseChange₂_baseChange_adjoint`: adjoint linear maps between different modules remain
+  adjoint after base change.
+* `LinearMap.baseChange₂_baseChange₂_apply`: base change is transitive in towers of algebras.
 -/
 
 public section
@@ -226,5 +237,94 @@ theorem eq_zero_of_forall_liftBaseChange_one_tmul_eq_zero [Module.Projective F B
   rw [hcomm x, hx v₂, map_zero]
 
 end ScalarExtension
+
+section BaseChange₂
+
+variable (S : Type*) [CommSemiring S] [Algebra R S]
+variable {N N' L L' : Type*} [AddCommMonoid N] [Module R N] [AddCommMonoid N'] [Module R N']
+  [AddCommMonoid L] [Module R L] [AddCommMonoid L'] [Module R L']
+
+/-- The extension of scalars of a bilinear map `p : M × N → L` along an `R`-algebra `S`: the
+`S`-bilinear map from `S ⊗[R] M` and `S ⊗[R] N` to `S ⊗[R] L` sending `(a ⊗ m, b ⊗ n)` to
+`(a * b) ⊗ p m n`. Mathlib's `LinearMap.BilinMap.baseChange` is the case `M = N`
+(`LinearMap.BilinMap.baseChange_eq_baseChange₂`). -/
+noncomputable def baseChange₂ (p : M →ₗ[R] N →ₗ[R] L) :
+    S ⊗[R] M →ₗ[S] S ⊗[R] N →ₗ[S] S ⊗[R] L :=
+  (baseChangeHom R S N L ∘ₗ p).liftBaseChange S
+
+@[simp]
+theorem baseChange₂_tmul_tmul (p : M →ₗ[R] N →ₗ[R] L) (a b : S) (m : M) (n : N) :
+    p.baseChange₂ S (a ⊗ₜ m) (b ⊗ₜ n) = (a * b) ⊗ₜ p m n := by
+  simp [baseChange₂, TensorProduct.smul_tmul']
+
+/-- When the two sides agree, the extended bilinear map is Mathlib's. -/
+theorem BilinMap.baseChange_eq_baseChange₂ (p : BilinMap R M L) :
+    BilinMap.baseChange S p = p.baseChange₂ S := by
+  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
+  refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
+  simp
+
+/-- Extending scalars commutes with swapping the two sides of a bilinear map. -/
+theorem flip_baseChange₂ (p : M →ₗ[R] N →ₗ[R] L) :
+    (p.baseChange₂ S).flip = p.flip.baseChange₂ S := by
+  refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
+  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
+  simp [mul_comm]
+
+/-- Extending scalars commutes with precomposing a bilinear map with linear maps on both sides. -/
+theorem baseChange₂_compl₁₂ (p : M →ₗ[R] N →ₗ[R] L) (f : M' →ₗ[R] M) (g : N' →ₗ[R] N) :
+    (p.compl₁₂ f g).baseChange₂ S =
+      (p.baseChange₂ S).compl₁₂ (f.baseChange S) (g.baseChange S) := by
+  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
+  refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
+  simp
+
+/-- Extending scalars commutes with postcomposing a bilinear map with a linear map. -/
+theorem baseChange₂_compr₂ (p : M →ₗ[R] N →ₗ[R] L) (h : L →ₗ[R] L') :
+    (p.compr₂ h).baseChange₂ S = (p.baseChange₂ S).compr₂ (h.baseChange S) := by
+  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
+  refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
+  simp
+
+/-- Extending scalars commutes with negation of a bilinear map, evaluated at a first argument. -/
+@[simp]
+theorem baseChange₂_neg_apply {R M N L : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] [AddCommGroup L] [Module R L] (S : Type*) [CommRing S]
+    [Algebra R S] (p : M →ₗ[R] N →ₗ[R] L) (x : S ⊗[R] M) :
+    (-p).baseChange₂ S x = -p.baseChange₂ S x := by
+  -- The first argument is fixed because instance search finds no `Neg` instance on the type
+  -- `S ⊗[R] M →ₗ[S] S ⊗[R] N →ₗ[S] S ⊗[R] L`.
+  induction x using TensorProduct.inductionOn with
+  | tmul a m => exact TensorProduct.AlgebraTensorModule.ext fun b n ↦ by simp [tmul_neg]
+  | add x y hx hy => exact LinearMap.ext fun z ↦ by simp [hx, hy, add_comm]
+
+/-- Linear maps which are adjoint for two bilinear maps stay adjoint after extension of scalars. -/
+theorem baseChange₂_baseChange_adjoint {p : M' →ₗ[R] N' →ₗ[R] L} {q : M →ₗ[R] N →ₗ[R] L}
+    {f : M →ₗ[R] M'} {g : N' →ₗ[R] N} (h : ∀ m n, p (f m) n = q m (g n))
+    (x : S ⊗[R] M) (y : S ⊗[R] N') :
+    p.baseChange₂ S (f.baseChange S x) y = q.baseChange₂ S x (g.baseChange S y) := by
+  have h' : p.compl₁₂ f .id = q.compl₁₂ .id g := by
+    ext m n
+    exact h m n
+  simpa [baseChange₂_compl₁₂] using congr($(congrArg (baseChange₂ S) h') x y)
+
+/-- **Transitivity of extension of scalars**: along a tower `R → S → T`, extending the scalars of
+`p` in two steps is extending them to `T` at once, under the identifications
+`T ⊗[S] (S ⊗[R] M) ≃ T ⊗[R] M`. -/
+theorem baseChange₂_baseChange₂_apply {T : Type*} [CommSemiring T] [Algebra R T] [Algebra S T]
+    [IsScalarTower R S T] (p : M →ₗ[R] N →ₗ[R] L) (x : T ⊗[S] (S ⊗[R] M))
+    (y : T ⊗[S] (S ⊗[R] N)) :
+    AlgebraTensorModule.cancelBaseChange R S T T L ((p.baseChange₂ S).baseChange₂ T x y) =
+      p.baseChange₂ T (AlgebraTensorModule.cancelBaseChange R S T T M x)
+        (AlgebraTensorModule.cancelBaseChange R S T T N y) := by
+  have h : ((p.baseChange₂ S).baseChange₂ T).compr₂
+      (AlgebraTensorModule.cancelBaseChange R S T T L).toLinearMap =
+        (p.baseChange₂ T).compl₁₂ (AlgebraTensorModule.cancelBaseChange R S T T M).toLinearMap
+          (AlgebraTensorModule.cancelBaseChange R S T T N).toLinearMap := by
+    ext
+    simp
+  exact LinearMap.congr_fun₂ h x y
+
+end BaseChange₂
 
 end LinearMap
