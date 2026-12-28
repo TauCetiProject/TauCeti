@@ -328,9 +328,9 @@ lemma stupidFiltration_arrow_f_stupidFiltrationSpectralSequenceFirstPageXIso_inv
 `q = 0`.** -/
 lemma isZero_stupidFiltrationSpectralSequence_page_X (r : ℤ) (hr : 1 ≤ r) (p q : ℤ)
     (hq : q ≠ 0) : IsZero ((K.stupidFiltrationSpectralSequence.page r).X (p, q)) :=
-  K.stupidFiltrationSpectralSequence.isZero_page_X_of_le le_rfl
-    ((ShortComplex.isZero_homology_of_isZero_X₂ _ (isZero_stupidGr_X (by omega))).of_iso
-      (homologicalFiltrationSpectralSequenceFirstPageXIso _ _ p q)) r hr
+  isZero_homologicalFiltrationSpectralSequence_page_X K.stupidFiltration
+    K.monotone_stupidFiltration hr
+    (ShortComplex.isZero_homology_of_isZero_X₂ _ (isZero_stupidGr_X (by omega)))
 
 /-- **The spectral sequence of the brutal filtration degenerates at the second page.** On every
 page `r ≥ 2` the differentials vanish, since they join the row `q = 0` to the rows `±(r - 1)`, on
