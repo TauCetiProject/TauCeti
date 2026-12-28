@@ -105,7 +105,8 @@ theorem exists_map_eq_C_mul_map_aeval {R : Type*} [CommRing R] [Nontrivial R] (P
   let ψ : K →ₐ[R] F := IsLocalization.liftAlgHom (M := Submonoid.powers B) (f := φ) <| by
     rintro ⟨_, m, rfl⟩
     simpa using h₀.isUnit.pow m
-  have hψ (p : R[X]) : ψ (algebraMap R[X] K p) = φ p := IsLocalization.lift_eq _ p
+  have hψ (p : R[X]) : ψ (algebraMap R[X] K p) = φ p := by
+    simp [ψ, IsLocalization.liftAlgHom_apply]
   have hcomp : (φ : R[X] →+* F) = (ψ : K →+* F).comp (algebraMap R[X] K) :=
     RingHom.ext fun p ↦ (hψ p).symm
   have hJ : ψ J = φ A / φ B := by

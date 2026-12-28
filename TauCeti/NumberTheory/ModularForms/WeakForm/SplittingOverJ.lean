@@ -35,7 +35,8 @@ series in `exp (2 π i τ / h)` if every `g` is meromorphic at `i∞` in this va
 * `TauCeti.ModularForm.splits_map_aeval_mk_j`: `P (j, Y)` splits at the points of `ℍ`.
 * `TauCeti.ModularForm.splits_map_aeval_mk_of_dvd`: `P (F, Y)` splits where the ramification of `F`
   is divisible by that of `j`.
-* `TauCeti.ModularForm.splits_map_aeval_laurentQExpansion_j`: `P (j, Y)` splits at the cusp.
+* `TauCeti.ModularForm.splits_map_aeval_laurentQExpansion_j`: `P (j, Y)` splits at the cusp if every
+  `g` is meromorphic there.
 
 ## References
 

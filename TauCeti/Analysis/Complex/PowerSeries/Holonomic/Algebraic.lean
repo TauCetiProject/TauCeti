@@ -70,11 +70,12 @@ private theorem IsHolonomicOn.of_irreducible {P : k[X][X]} (hP : Irreducible P)
   obtain ⟨q, hq, M, hM⟩ := Polynomial.exists_forall_dvd_C_mul_sub_sum hP.ne_zero
     fun i : Option (Fin P.natDegree) ↦
       i.elim Polynomial.X fun i ↦ Polynomial.derivative (Polynomial.X ^ (i : ℕ)) * R
+  have hPf' : P.eval₂ (algebraMap k[X] k⟦X⟧) f = 0 := by rwa [← Polynomial.aeval_def]
   refine .of_isSystemSolution (q := q * r) (b := q) (M := .of fun i ↦ M (some i))
     (y := .of fun i _ ↦ f ^ (i : ℕ)) (c := M none) (mul_ne_zero hq hr) hq ?_ (fun α hα ↦ ?_) ?_
-  · exact Derivation.isSystemSolution_pow_of_dvd (g := fun _ : Unit ↦ f) (fun _ ↦ hPf)
+  · exact Derivation.isSystemSolution_pow_of_dvd (g := fun _ : Unit ↦ f) (fun _ ↦ hPf')
       (fun _ ↦ Derivation.apply_mul_apply_eq_eval₂
-        (fun p ↦ derivative_algebraMap_polynomial p) hab hPf) fun i ↦ hM (some i)
+        (fun p ↦ derivative_algebraMap_polynomial p) hab hPf') fun i ↦ hM (some i)
   · -- the germs at `α` contain `P.natDegree` distinct roots
     have hinj := ofPolynomial_injective (k := k) α
     have hnodup : (P.map (ofPolynomial k α)).roots.Nodup := by
@@ -91,7 +92,10 @@ private theorem IsHolonomicOn.of_irreducible {P : k[X][X]} (hP : Irreducible P)
     refine ⟨_, Derivation.isSystemSolution_pow_of_dvd hroot (fun t ↦
       Derivation.apply_mul_apply_eq_eval₂ (fun p ↦ derivation_ofPolynomial p) hab (hroot t))
         fun i ↦ hM (some i), ?_⟩
-    rw [isUnit_iff_ne_zero, ← det_transpose]
+    have hV : (Matrix.of fun (i : Fin P.natDegree) t ↦
+        (e t : meromorphicGerms ℂ α) ^ (i : ℕ))ᵀ = vandermonde fun t ↦ (e t).val := by
+      ext; simp [vandermonde_apply]
+    rw [isUnit_iff_ne_zero, ← det_transpose, hV]
     exact det_vandermonde_ne_zero_iff.mpr (Subtype.val_injective.comp e.injective)
   · simpa [Algebra.smul_def, sub_eq_zero] using
       Polynomial.aeval_eq_zero_of_dvd_aeval_eq_zero (hM none) hPf

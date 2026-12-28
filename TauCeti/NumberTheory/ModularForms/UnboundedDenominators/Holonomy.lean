@@ -50,12 +50,14 @@ their polynomial has coefficients in `ℂ[j]`.
 
 ## Main results
 
-* `TauCeti.IsWeakForm.isHolonomicOn_of_coe_subst_eq`: weak forms of weight `0` are holonomic on
-  `U_N` in the Kummer coordinate.
-* `TauCeti.ModularForm.IsBoundedDenominatorGenerator.exists_mem_integralHolonomicSeries`: the
-  statement for a generator of `R₂N`.
+* `TauCeti.IsWeakForm.isHolonomicOn_of_coe_subst_eq`: let `g` be a weak form of weight `0` on a
+  finite-index subgroup whose strict level divides `2 N`. If the expansion of `g` in `t` is
+  `F (x_N (t))` for a power series `F` over `ℚ`, then `F` is holonomic on `U_N`.
+* `TauCeti.ModularForm.IsBoundedDenominatorGenerator.exists_mem_integralHolonomicSeries`: a
+  generator of `R₂N`, multiplied by a nonzero integer and a power of `x_N ^ N`, is `F (x_N (t))` for
+  a series `F` in `H (U_N, x_N, ℤ)`.
 * `TauCeti.ModularForm.boundedDenominatorSpan_le_span_integralHolonomicSeries`: `R₂N` is contained
-  in the span of the integral holonomic series.
+  in the span of `H (U_N, x_N, ℤ)`, read in `t` through `u = x_N (t)`, over `ℚ(λ)`.
 
 ## References
 
@@ -181,7 +183,7 @@ private theorem aeval_eq_zero_of_eval_map_kummerEval {Q : ℂ[X][Y]} {F : PowerS
     RingHom.ext fun p ↦ (kummerEval_apply p).symm
   rw [PowerSeries.coe_aeval_polynomial_powerSeries, map_zero, map_zero, aeval_def, ← h, eval_map,
     ← hcomp, ← kummerSubst_coe_map]
-  exact hom_eval₂ Q _ (kummerSubst N : ℂ⸨X⸩ →+* ℂ⸨X⸩) _
+  simpa only [RingHom.coe_coe] using hom_eval₂ Q _ (kummerSubst N : ℂ⸨X⸩ →+* ℂ⸨X⸩) _
 
 /-- If `Q (x_N (t), Y)` splits over the Laurent series in `t`, then `Q (u, Y)` splits over the
 meromorphic germs at `u = 0`. -/
@@ -238,7 +240,10 @@ theorem _root_.TauCeti.IsWeakForm.isHolonomicOn_of_coe_subst_eq {H : Subgroup SL
       simp only [φ, AlgHom.coe_mk, meromorphicGerms.ofPolynomial_eq_mk, coe_aeval_eq_eval]
       rw [div_eq_mul_inv, ← meromorphicGerms.mk_inv, ← meromorphicGerms.mk_mul]
       exact meromorphicGerms.mk_eq_mk_iff.mpr (.of_forall fun u ↦ by simp [div_eq_mul_inv])
-    exact (hφ ▸ hQ φ) ▸ (Splits.C _).mul
+    have hφ' : (φ : ℂ[X] →+* meromorphicGerms ℂ α) = meromorphicGerms.ofPolynomial ℂ α :=
+      RingHom.ext fun p ↦ by simp [φ]
+    rw [← hφ', hQ φ, hφ]
+    exact (Splits.C _).mul
       (splits_map_aeval_mk_of_dvd (fun f hf ↦ (hSH f hf).mdifferentiable) hPS hJ (fun _ ↦ hJ₀)
         fun _ ↦ hJ₁)
 

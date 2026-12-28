@@ -128,9 +128,10 @@ theorem laurentQExpansion_modularLambda_eq_sixteen_mul_pow (N : ℕ+) :
     TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) (fun τ : ℍ ↦ modularLambda τ) =
       16 * (PowerSeries.map (algebraMap ℚ ℂ) (modularLambdaKummerCoordinate N) :
         LaurentSeries ℂ) ^ (N : ℕ) := by
+  have hcomp : (algebraMap ℚ ℂ).comp (Int.castRingHom ℚ) = Int.castRingHom ℂ := RingHom.ext_int _ _
   rw [laurentQExpansion_modularLambda, LaurentSeries.expand_coe, ← PowerSeries.coe_pow, ← map_pow,
     modularLambdaKummerCoordinate_pow, PowerSeries.map_expand, ← RingHom.comp_apply,
-    ← PowerSeries.map_comp, RingHom.ext_int (Int.castRingHom ℂ)]
+    ← PowerSeries.map_comp, hcomp]
 
 /-- The expansion of `λ` at period `2 N` has coefficients in every subring of `ℂ`: they are
 integers. -/

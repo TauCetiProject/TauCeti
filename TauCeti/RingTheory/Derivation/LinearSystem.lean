@@ -67,7 +67,9 @@ The matrix of the system attached to a scalar equation is `Matrix.equationCompan
 * `Derivation.exists_equation_linearForm`: the scalar equation of a linear form.
 * `Derivation.apply_mul_apply_eq_eval₂`: if a polynomial `P` and its derivative generate the
   constant `r`, then `r` times the derivative of a root of `P` is a polynomial in that root.
-* `Derivation.isSystemSolution_pow_of_dvd`: the powers of the roots of `P` solve one linear system.
+* `Derivation.isSystemSolution_pow_of_dvd`: if the derivatives of roots `g` of `P` are, up to one
+  common factor, the values `R (g)` of one polynomial `R`, then the powers of these roots solve one
+  linear system.
 
 ## References
 
@@ -266,9 +268,9 @@ theorem apply_mul_apply_eq_eval₂ {R : Type*} [CommRing R] [Algebra R A] {δ : 
     φ r * D g = (-(b * PolynomialModule.equivPolynomial (δ.mapCoeffs P))).eval₂ φ g := by
   let _ := φ.toAlgebra
   have h₁ := (δ.restrictScalars ℤ).apply_aeval_eq' (D.restrictScalars ℤ) (Algebra.linearMap A B)
-    (fun x ↦ (hD x).symm) g P
+    (fun x ↦ by simp [RingHom.algebraMap_toAlgebra, hD]) g P
   have h₂ := congrArg (aeval g) h
-  replace hg : aeval g P = 0 := hg
+  rw [← RingHom.algebraMap_toAlgebra φ, ← aeval_def] at hg
   have hδ : (δ.restrictScalars ℤ).mapCoeffs P = δ.mapCoeffs P := by ext; simp
   rw [hg, map_zero, ← PolynomialModule.aeval_equivPolynomial, smul_eq_mul, restrictScalars_apply,
     hδ] at h₁
