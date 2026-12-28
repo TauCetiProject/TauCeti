@@ -74,11 +74,13 @@ theorem action_apply (M : CStarMatrix n n ℂ) (x : Column n) (i : n) :
   simp
 
 /-- The matrix `x y⋆` of two column vectors. -/
-def outer (x y : Column n) : CStarMatrix n n ℂ := CStarMatrix.ofMatrix fun i j ↦ x i * star (y j)
+def outer (x y : Column n) : CStarMatrix n n ℂ :=
+  CStarMatrix.ofMatrix (Matrix.vecMulVec x (star ⇑y))
 
 omit [Fintype n] in
 @[simp]
-theorem outer_apply (x y : Column n) (i j : n) : outer x y i j = x i * star (y j) := (rfl)
+theorem outer_apply (x y : Column n) (i j : n) : outer x y i j = x i * star (y j) :=
+  Matrix.vecMulVec_apply ..
 
 section Basis
 
@@ -111,12 +113,15 @@ theorem dense_span_outer [Finite n] :
   have := Fintype.ofFinite n
   refine dense_univ.mono fun M _ ↦ ?_
   have h : M = ∑ i, ∑ j, M i j • outer (basisVec i) (basisVec j) := by
-    refine CStarMatrix.ext fun k l ↦ ?_
-    rw [CStarMatrix.sum_apply, Finset.sum_eq_single k (fun i _ hi ↦ ?_) (by simp),
-      CStarMatrix.sum_apply, Finset.sum_eq_single l (fun j _ hj ↦ ?_) (by simp)]
-    · simp
-    · simp [hj.symm]
-    · simp [CStarMatrix.sum_apply, hi.symm]
+    have ho (i j : n) : outer (basisVec i) (basisVec j) =
+        CStarMatrix.ofMatrix (Matrix.single i j (1 : ℂ)) := by
+      rw [Matrix.single_eq_single_vecMulVec_single]
+      ext k l
+      simp [Matrix.vecMulVec_apply, Pi.single_apply]
+    have hM := congrArg (CStarMatrix.ofMatrixₗ (R := ℂ))
+      (Matrix.matrix_eq_sum_single (CStarMatrix.ofMatrix.symm M))
+    simp only [map_sum] at hM
+    simpa [ho, CStarMatrix.smul_of, Matrix.smul_single] using hM
   rw [h]
   exact sum_mem fun i _ ↦ sum_mem fun j _ ↦
     Submodule.smul_mem _ _ (Submodule.subset_span ⟨(_, _), rfl⟩)

@@ -142,9 +142,12 @@ private def rightCore : letI := P.rightSMul; PosSemidefCStarModule.CoreAlong β.
   { inner := fun x y ↦ op (β (P.rightInner x y))
     inner_add_right := by simp
     inner_self_nonneg := op_nonneg.2 (P.rightInner_self_nonneg _)
-    inner_smul_right := fun {b x y} ↦
-      (congrArg (fun c ↦ op (β c)) (P.rightInner_rightAction b.unop x y)).trans <| by
-        rw [map_mul, op_mul, NonUnitalStarAlgHom.op_apply_apply]
+    inner_smul_right := fun {b x y} ↦ by
+      obtain ⟨b, rfl⟩ := op_surjective b
+      -- the scalar action `rightSMul` is `P.rightAction` by definition
+      have h : op b • y = P.rightAction (op b) y := rfl
+      rw [h, P.rightInner_rightAction, map_mul, op_mul, NonUnitalStarAlgHom.op_apply_apply,
+        unop_op]
     inner_smul_right_complex := by simp
     star_inner := fun x y ↦ by rw [← op_star, ← map_star, P.star_rightInner] }
 
@@ -465,14 +468,11 @@ include hB in
 private theorem extAction_injective : Function.Injective (P.extAction hA) := by
   rw [injective_iff_map_eq_zero]
   intro a ha
-  have h (b : A) : a * b = 0 :=
-    (ContinuousLinearMap.mul ℂ A a).continuous.apply_mem_of_dense_span P.dense_leftInner
-      (p := (⊥ : Submodule ℂ A)) isClosed_singleton (by
-        rintro _ ⟨⟨x, y⟩, rfl⟩
-        have := P.norm_mul_leftInner_le hA hB a x y
-        rw [ha, zero_apply, norm_zero, zero_mul] at this
-        exact norm_le_zero_iff.1 this) b
-  exact mul_star_self_eq_zero.1 (h _)
+  refine eq_zero_of_mul_eq_zero_of_dense_span P.dense_leftInner ?_
+  rintro _ ⟨⟨x, y⟩, rfl⟩
+  have := P.norm_mul_leftInner_le hA hB a x y
+  rw [ha, zero_apply, norm_zero, zero_mul] at this
+  exact norm_le_zero_iff.1 this
 
 /-- **The completion of a pre-imprimitivity bimodule.** If `⟨a x, a x⟩_B ≤ ‖a‖² ⟨x, x⟩_B` and
 `_A⟨x b, x b⟩ ≤ ‖b‖² _A⟨x, x⟩`, then the separated completion of an `A₀`–`B₀` pre-imprimitivity

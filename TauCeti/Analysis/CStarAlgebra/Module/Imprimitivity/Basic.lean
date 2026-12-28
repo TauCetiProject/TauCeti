@@ -44,7 +44,7 @@ The left action is kept as the explicit `⋆`-homomorphism `X.action`; the scala
 * `TauCeti.ImprimitivityBimodule.ofAction`, `ofLeftInner`, `ofCStarModule`: constructions from a
   faithful action, from an action and a left pairing, and from two Hilbert module structures.
 * `TauCeti.ImprimitivityBimodule.leftCStarModule`: the left Hilbert `A`-module structure.
-* `TauCeti.ImprimitivityBimodule.compactOperators`: a full Hilbert `B`-module `E` as a
+* `TauCeti.ImprimitivityBimodule.compactOperatorIdeal`: a full Hilbert `B`-module `E` as a
   `K_B(E)`–`B` imprimitivity bimodule.
 * `TauCeti.ImprimitivityBimodule.refl`, `ofStarAlgEquiv`: the `A`–`A` bimodule `A`, and the
   bimodule of a `⋆`-isomorphism.
@@ -60,6 +60,14 @@ public section
 open MulOpposite CStarModule
 
 namespace TauCeti
+
+/-- In a C⋆-ring, an element `a` with `a * s = 0` for all `s` in a set with dense span is zero. -/
+theorem eq_zero_of_mul_eq_zero_of_dense_span {R A : Type*} [Semiring R] [NonUnitalNormedRing A]
+    [StarRing A] [CStarRing A] [Module R A] [SMulCommClass R A A] {S : Set A}
+    (hS : Dense (Submodule.span R S : Set A)) {a : A} (h : ∀ s ∈ S, a * s = 0) : a = 0 :=
+  mul_star_self_eq_zero.1 <|
+    (show Continuous (LinearMap.mulLeft R a) from continuous_const_mul a).apply_mem_of_dense_span
+      hS (p := ⊥) isClosed_singleton h (star a)
 
 /-- An `A`–`B` **imprimitivity bimodule** structure on a right Hilbert `B`-module `E`: `E` is full,
 and `A` is identified with the module-compact operators `K_B(E)` by a specified
@@ -235,18 +243,7 @@ theorem leftInner_self_nonneg [PartialOrder A] [StarOrderedRing A] (x : E) :
 
 /-- The norm of `E` as a left Hilbert `A`-module is its norm as a right Hilbert `B`-module. -/
 theorem norm_leftInner_self (x : E) : ‖X.leftInner x x‖ = ‖x‖ ^ 2 := by
-  rw [← norm_action X, action_leftInner]
-  refine le_antisymm ((AdjointableMap.norm_rankOne_le x x).trans_eq (sq _).symm) ?_
-  obtain h | h := (norm_nonneg x).eq_or_lt'
-  · rw [h]; simp
-  refine le_of_mul_le_mul_left ?_ (pow_pos h 2)
-  calc ‖x‖ ^ 2 * ‖x‖ ^ 2 = ‖inner Bᵐᵒᵖ x (AdjointableMap.rankOne Bᵐᵒᵖ x x x)‖ := by
-        rw [AdjointableMap.rankOne_apply, CStarModule.inner_smul_right, CStarModule.norm_sq_eq Bᵐᵒᵖ,
-          ← CStarRing.norm_star_mul_self, CStarModule.star_inner]
-    _ ≤ ‖x‖ * (‖AdjointableMap.rankOne Bᵐᵒᵖ x x‖ * ‖x‖) :=
-        (CStarModule.norm_inner_le E).trans <|
-          mul_le_mul_of_nonneg_left (AdjointableMap.le_opNorm _ _) (norm_nonneg _)
-    _ = ‖x‖ ^ 2 * ‖AdjointableMap.rankOne Bᵐᵒᵖ x x‖ := by ring
+  rw [← norm_action X, action_leftInner, AdjointableMap.norm_rankOne_self]
 
 theorem norm_leftInner_le (x y : E) : ‖X.leftInner x y‖ ≤ ‖x‖ * ‖y‖ := by
   rw [← norm_action X, action_leftInner]
@@ -256,22 +253,9 @@ theorem norm_leftInner_le (x y : E) : ‖X.leftInner x y‖ ≤ ‖x‖ * ‖y�
 theorem leftInner_self_eq_zero {x : E} : X.leftInner x x = 0 ↔ x = 0 := by
   rw [← norm_eq_zero, norm_leftInner_self, sq_eq_zero_iff, norm_eq_zero]
 
-/-- The left inner product as a continuous conjugate-bilinear map, conjugate-linear in the first
-argument `y` and linear in the second argument `x`. -/
-noncomputable def leftInnerSL : E →L⋆[ℂ] E →L[ℂ] A :=
-  LinearMap.mkContinuous₂
-    (LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ) (fun y x ↦ X.leftInner x y)
-      (fun _ _ _ ↦ X.leftInner_add_right _ _ _) (fun _ _ _ ↦ X.leftInner_smul_right _ _ _)
-      (fun _ _ _ ↦ X.leftInner_add_left _ _ _) (fun _ _ _ ↦ X.leftInner_smul_left _ _ _)) 1
-    fun y x ↦ by
-      rw [one_mul, mul_comm]
-      exact X.norm_leftInner_le x y
-
-@[simp]
-theorem leftInnerSL_apply (x y : E) : X.leftInnerSL y x = X.leftInner x y := (rfl)
-
-theorem continuous_leftInner : Continuous fun p : E × E ↦ X.leftInner p.1 p.2 :=
-  (X.leftInnerSL.continuous.comp continuous_snd).clm_apply continuous_fst
+theorem continuous_leftInner : Continuous fun p : E × E ↦ X.leftInner p.1 p.2 := by
+  rw [X.isometry_action.isUniformInducing.isInducing.continuous_iff]
+  simpa only [Function.comp_def, action_leftInner] using AdjointableMap.continuous_rankOne
 
 /-- The left inner product is full: the elements `_A⟨x, y⟩` span a dense subspace of `A`. -/
 theorem dense_span_leftInner :
@@ -345,12 +329,9 @@ private theorem injective_of_leftInner : Function.Injective φ := by
   rw [injective_iff_map_eq_zero]
   intro a ha
   have h0 (y : E) : l 0 y = 0 := by simpa using hl 0 0 y
-  have h (b : A) : a * b = 0 :=
-    (ContinuousLinearMap.mul ℂ A a).continuous.apply_mem_of_dense_span hd (p := (⊥ : Submodule ℂ A))
-      isClosed_singleton (by
-        rintro _ ⟨⟨x, y⟩, rfl⟩
-        rw [ContinuousLinearMap.mul_apply', ← hl, ha, zero_apply, h0, Submodule.mem_bot]) b
-  exact mul_star_self_eq_zero.1 (h _)
+  refine eq_zero_of_mul_eq_zero_of_dense_span hd ?_
+  rintro _ ⟨⟨x, y⟩, rfl⟩
+  rw [← hl, ha, zero_apply, h0]
 
 omit [CompleteSpace E] in
 include hc in
@@ -474,7 +455,8 @@ noncomputable def ofCStarModule : ImprimitivityBimodule A B E :=
       exact ⟨(y, x), rfl⟩)
 
 @[simp]
-theorem action_ofCStarModule (a : A) (x : E) : (ofCStarModule hA hB h).action a x = a • x := by
+theorem action_ofCStarModule_apply (a : A) (x : E) :
+    (ofCStarModule hA hB h).action a x = a • x := by
   rw [ofCStarModule, action_ofLeftInner, smulAction_apply]
 
 @[simp]
@@ -485,7 +467,8 @@ theorem leftInner_ofCStarModule (x y : E) :
 end OfCStarModule
 
 /-- The two definitions agree: an imprimitivity bimodule is recovered from its two Hilbert module
-structures. In the other direction see `action_ofCStarModule` and `leftInner_ofCStarModule`. -/
+structures. In the other direction see `action_ofCStarModule_apply` and
+`leftInner_ofCStarModule`. -/
 theorem ofCStarModule_leftCStarModule [PartialOrder A] [StarOrderedRing A]
     (X : ImprimitivityBimodule A B E) :
     letI := X.leftSMul
@@ -493,7 +476,7 @@ theorem ofCStarModule_leftCStarModule [PartialOrder A] [StarOrderedRing A]
     ofCStarModule X.isFull_leftCStarModule X.isFull X.action_leftInner_apply = X := by
   let := X.leftSMul
   let := X.leftCStarModule
-  exact ext fun a x ↦ action_ofCStarModule ..
+  exact ext fun a x ↦ action_ofCStarModule_apply ..
 
 /-! ### Basic examples -/
 
@@ -501,18 +484,18 @@ section Examples
 
 variable (E) in
 /-- A full right Hilbert `B`-module `E` is a `K_B(E)`–`B` imprimitivity bimodule. -/
-noncomputable def compactOperators (hE : CStarModule.IsFull Bᵐᵒᵖ E) :
+noncomputable def compactOperatorIdeal (hE : CStarModule.IsFull Bᵐᵒᵖ E) :
     ImprimitivityBimodule (AdjointableMap.compactOperatorIdeal Bᵐᵒᵖ E) B E :=
   ⟨hE, .refl ℂ _⟩
 
 @[simp]
-theorem action_compactOperators (hE : CStarModule.IsFull Bᵐᵒᵖ E)
-    (T : AdjointableMap.compactOperatorIdeal Bᵐᵒᵖ E) : (compactOperators E hE).action T = T :=
+theorem action_compactOperatorIdeal (hE : CStarModule.IsFull Bᵐᵒᵖ E)
+    (T : AdjointableMap.compactOperatorIdeal Bᵐᵒᵖ E) : (compactOperatorIdeal E hE).action T = T :=
   (rfl)
 
 @[simp]
-theorem leftInner_compactOperators (hE : CStarModule.IsFull Bᵐᵒᵖ E) (x y : E) :
-    (compactOperators E hE).leftInner x y = AdjointableMap.rankOneIdeal Bᵐᵒᵖ x y :=
+theorem leftInner_compactOperatorIdeal (hE : CStarModule.IsFull Bᵐᵒᵖ E) (x y : E) :
+    (compactOperatorIdeal E hE).leftInner x y = AdjointableMap.rankOneIdeal Bᵐᵒᵖ x y :=
   (rfl)
 
 /-- Changing the left algebra of an imprimitivity bimodule along a `⋆`-isomorphism. -/

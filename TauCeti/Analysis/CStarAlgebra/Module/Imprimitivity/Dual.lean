@@ -86,11 +86,17 @@ bimodule. -/
 noncomputable instance instSMulDual : SMul Aᵐᵒᵖ X.Dual :=
   ⟨fun a z ↦ X.toDual (X.action (star (unop a)) (X.toDual.symm z))⟩
 
+/-- The right action on the conjugate: `(conj x) a = conj (a⋆ x)`, for `a : Aᵐᵒᵖ`. -/
+@[simp]
+theorem smul_toDual (a : Aᵐᵒᵖ) (x : E) :
+    a • X.toDual x = X.toDual (X.action (star (unop a)) x) := by
+  -- the definition of the action, at `X.toDual x`
+  have h : a • X.toDual x = X.toDual (X.action (star (unop a)) (X.toDual.symm (X.toDual x))) := rfl
+  rw [h, LinearIsometryEquiv.symm_apply_apply]
+
 theorem op_smul_toDual (a : A) (x : E) :
     op a • X.toDual x = X.toDual (X.action (star a) x) := by
-  -- the definition of the action, at `X.toDual x`
-  have h : op a • X.toDual x = X.toDual (X.action (star a) (X.toDual.symm (X.toDual x))) := rfl
-  rw [h, LinearIsometryEquiv.symm_apply_apply]
+  rw [smul_toDual, unop_op]
 
 variable [PartialOrder A] [StarOrderedRing A]
 
@@ -103,11 +109,8 @@ noncomputable instance instCStarModuleDual : CStarModule Aᵐᵒᵖ X.Dual where
   inner_self := by simp
   inner_smul_right {a z w} := by
     obtain ⟨w, rfl⟩ := X.toDual.surjective w
-    rw [← op_unop a, op_smul_toDual]
     simp
-  inner_smul_right_complex {c z w} := by
-    change op (X.leftInner _ (X.toDual.symm (c • w))) = c • op (X.leftInner _ _)
-    rw [toDual_symm_smul, leftInner_smul_right, star_star, op_smul]
+  inner_smul_right_complex := by simp
   star_inner z w := by simp [← op_star]
   norm_eq_sqrt_norm_inner_self z := by
     rw [norm_op, norm_leftInner_self, Real.sqrt_sq (norm_nonneg _), LinearIsometryEquiv.norm_map]
