@@ -46,10 +46,8 @@ functor has a right Kan extension, given by precomposition with `L`.
   exist and preserve finite limits, with the instances
   `CategoryTheory.Functor.hasLeftKanExtension_of_isLeftAdjoint` and
   `CategoryTheory.Functor.preservesFiniteLimits_lan_of_isLeftAdjoint`.
-* `CategoryTheory.Adjunction.isRightKanExtension` and
-  `CategoryTheory.Adjunction.hasRightKanExtension`: precomposition with the left adjoint is the
-  right Kan extension along a right adjoint, so right Kan extensions along it exist, with the
-  instance `CategoryTheory.Functor.hasRightKanExtension_of_isRightAdjoint`.
+* `CategoryTheory.Adjunction.hasRightKanExtension`: right Kan extensions along a right adjoint
+  exist, with the instance `CategoryTheory.Functor.hasRightKanExtension_of_isRightAdjoint`.
 -/
 
 public section
@@ -144,23 +142,10 @@ namespace Adjunction
 lemma hasLeftKanExtension (adj : L ⊣ R) (F : C ⥤ H) : L.HasLeftKanExtension F :=
   (mkInitialOfLeftAdjoint _ (adj.whiskerLeft H) F).hasInitial
 
-/-- **Right Kan extension along a right adjoint is precomposition with the left adjoint.** For an
-adjunction `L ⊣ R` and a functor `F` out of the source of `R`, the functor `L ⋙ F`, with the
-natural transformation `R ⋙ L ⋙ F ⟶ F` given by the counit, is the right Kan extension of `F`
-along `R`. -/
-lemma isRightKanExtension (adj : L ⊣ R) (F : D ⥤ H) :
-    (L ⋙ F).IsRightKanExtension
-      ((Functor.associator R L F).inv ≫ Functor.whiskerRight adj.counit F ≫
-        F.leftUnitor.hom) :=
-  ⟨⟨(mkTerminalOfRightAdjoint _ (adj.whiskerLeft H) F).ofIso <|
-    CostructuredArrow.isoMk (Iso.refl _) (by ext; simp)⟩⟩
-
 /-- Along a right adjoint `L ⊣ R`, every functor `F : D ⥤ H` has a right Kan extension, namely
-`L ⋙ F`. -/
+`L ⋙ F`: precomposition with `L` is right adjoint to precomposition with `R`. -/
 lemma hasRightKanExtension (adj : L ⊣ R) (F : D ⥤ H) : R.HasRightKanExtension F :=
-  have := adj.isRightKanExtension F
-  .mk (L ⋙ F) ((Functor.associator R L F).inv ≫ Functor.whiskerRight adj.counit F ≫
-    F.leftUnitor.hom)
+  (mkTerminalOfRightAdjoint _ (adj.whiskerLeft H) F).hasTerminal
 
 /-- Left Kan extension along a left adjoint `L ⊣ R` preserves finite limits, since it is
 precomposition with `R`. -/
