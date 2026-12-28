@@ -20,6 +20,7 @@ import TauCeti.Geometry.Symplectic.Floer.Plane.Invariance.EndStructure
 import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Kernel
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.NondegenerateOrbit
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
+import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # The index of a finite-energy PSS plane, for arbitrary structures on its end
@@ -215,8 +216,8 @@ structures on the plane, compatible with `ω`, which beyond the height `T₀` of
 `φ(s, t) = exp (2π (s + i t))` are a family `J_e(t)` of the end coordinate. Let `u` be a `C³` map
 which on the end `‖w‖ > exp (2π T₀)` solves the Floer equation of the positive PSS plane of `H`,
 with finite energy there and values in `K`, and whose loops `t ↦ u(φ(s, t))` converge pointwise, as
-`s → ∞`, to an orbit `y` of `H`. Let `(K_s, K_t)` be a Hamiltonian perturbation, `C²` along `u` and
-equal on that end to that of the PSS plane. Then the realization
+`s → ∞`, to a continuous loop `y`, which is then an orbit of `H`. Let `(K_s, K_t)` be a Hamiltonian
+perturbation, `C²` along `u` and equal on that end to that of the PSS plane. Then the realization
 `D_u : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the linearized Floer operator of `(J, K_s, K_t)` along `u` is
 Fredholm, of index
 
@@ -247,8 +248,7 @@ theorem isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_finite_en
       ENNReal.ofReal ((imInnerSymplecticForm F).floerEnergyDensity
         (fun z x ↦ positive.perturbation H (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ positive.perturbation H (equivRealProdCLM.symm z) x I) u z) ≠ ⊤)
-    {y : ℝ → F}
-    (hy : ∀ t, HasDerivAt y ((imInnerSymplecticForm F).hamiltonianVectorField (H t) (y t)) t)
+    {y : ℝ → F} (hy : Continuous y)
     (huy : ∀ t, Tendsto (fun s ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t)) atTop
       (𝓝 (y t)))
     {Ks Kt : ℝ × ℝ → F → ℝ} (hKs : ∀ z, ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
@@ -262,7 +262,7 @@ theorem isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_finite_en
     (((imInnerSymplecticForm F).floerConformalSobolevOperator univ cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).index : ℝ) =
       Module.finrank ℂ F + (imInnerSymplecticForm F).orbitConleyZehnderIndex
-        (hHs.of_le (by norm_num)) (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) := by
+        (hHs.of_le (by norm_num)) hy := by
   set ω := imInnerSymplecticForm F
   have hHs₃ : ContDiff ℝ 3 (uncurry H) := hHs.of_le (by norm_num)
   have hJe₂ := contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le)
@@ -273,15 +273,15 @@ theorem isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_finite_en
     positive.apply_eq_of_forall_realChart_cylindricalEndLift_eq (f := J) (g := Je)
       (fun ζ hζ ↦ hJeq ζ (by simpa using hζ.le)) hz
   -- The plane converges exponentially to an orbit, which is `y`.
-  obtain ⟨x, hxp, -, κ, hκ, C, hexp⟩ :=
+  obtain ⟨x, hxp, hx, κ, hκ, C, hexp⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_pssPlanePerturbation (ω := ω)
       positive hH hHs₃ hu.contDiffOn hK huK hF hE isOpen_univ hJe₂.contDiffOn hJper
       (subset_univ _) (fun t x _ ↦ (hJec t x).tames) (fun z hz ↦ congrFun (hJr z hz) (u z)) hL hnd
   simp only [endSign_positive, one_mul, ← TauCeti.Complex.realChart_mk] at hexp
   have hxy : x = y := funext fun t ↦ tendsto_nhds_unique
-    (tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _)
-      (hexp.mono fun s hs ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t))
-      (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ))) (huy t)
+    ((tendstoUniformly_of_eventually_norm_sub_le (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ)
+      (hexp.mono fun s hs t ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t))).tendsto_at t)
+    (huy t)
   subst hxy
   have hcexp : ω.ConvergesExpAlong (realChart positive.cylindricalEndLift) H x u :=
     convergesExpAlong_iff.2 ⟨C, κ, hκ,
@@ -299,27 +299,27 @@ theorem isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_finite_en
       hnd hJ (fun z x _ ↦ hJc z x) (fun z ↦ hJc z _) hJeq hu huK hF hE
   -- Close the end with the stationary cylinder over the orbit, and apply the formula there.
   have hT : T₀ < max T₀ 1 + 1 := (le_max_left _ _).trans_lt (lt_add_one _)
-  obtain ⟨w, hw, T', hT', hwr, hind⟩ := exists_comp_realChart_eq_and_index_eq hH hHs hL hy hxp
-    (hnd x hxp hy hxK) (T := max T₀ 1 + 1) (by linarith [le_max_right T₀ 1]) hJ hJc
+  obtain ⟨w, hw, T', hT', hwr, hind⟩ := exists_comp_realChart_eq_and_index_eq hH hHs hL hx hxp
+    (hnd x hxp hx hxK) (T := max T₀ 1 + 1) (by linarith [le_max_right T₀ 1]) hJ hJc
     (fun ζ hζ ↦ hJeq ζ (hT.le.trans hζ)) hu
     (fun ζ hζ ↦ hF _ (exp_lt_norm_realChart_positive (hT.trans_le hζ))) hcexp hM hD
   refine ⟨hpert.1, ?_⟩
   rw [hpert.2, ← hind]
-  exact index_eq_finrank_add_orbitConleyZehnderIndex_of_comp_realChart_eq hH hHs hL hK hnd hy hxp
+  exact index_eq_finrank_add_orbitConleyZehnderIndex_of_comp_realChart_eq hH hHs hL hK hnd hx hxp
     hxK hJ hJc (fun ζ hζ ↦ hJeq ζ ((hT.le.trans hT').trans hζ)) hw hwr
 
 /-- **The index of a Floer plane.** Let `F` be a finite-dimensional complex inner product space with
 the symplectic form `ω = Im ⟪·, ·⟫`. Let `K` be equal to `H(t) dt` beyond the height `T₀` of the
-end, for a `1`-periodic Hamiltonian `H`, and let the perturbation and `J(z, x)` be smooth, with
-`J(z, x)` compatible with `ω`. Suppose that beyond `T₀` the structures `J(z, x)` read in the end
-lift `φ` are `J_e(t, x)`, that the suspended Hamiltonian vector field of `H` is globally Lipschitz,
-and that every `1`-periodic orbit of `H` in the compact set `B` is nondegenerate.
+end, for a `1`-periodic Hamiltonian `H`, and let the perturbation be `C⁴` and `J(z, x)` be `C³`,
+with `J(z, x)` compatible with `ω`. Suppose that beyond `T₀` the structures `J(z, x)` read in the
+end lift `φ` are `J_e(t, x)`, that the suspended Hamiltonian vector field of `H` is globally
+Lipschitz, and that every `1`-periodic orbit of `H` in the compact set `B` is nondegenerate.
 
 Let `v` be a Floer plane in `B` (`TauCeti.SymplecticForm.floerPlanes`) whose loops along the end
-converge pointwise to an orbit `y` of `H`. Then its linearized operator
-`D_v : W^{1,2}(ℂ, F) → L²(ℂ, F)` is Fredholm, of index `dim_ℂ F + CZ(H, y)`. The hypothesis `hHs`
-follows from the smoothness of the perturbation; it is there because the Conley–Zehnder index in the
-statement refers to it. -/
+converge pointwise to a continuous loop `y`, which is then an orbit of `H`. Then its linearized
+operator `D_v : W^{1,2}(ℂ, F) → L²(ℂ, F)` is Fredholm, of index `dim_ℂ F + CZ(H, y)`. The hypothesis
+`hHs` follows from the regularity of the perturbation; it is there because the Conley–Zehnder index
+in the statement refers to it. -/
 theorem isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_mem_floerPlanes
     {ω : SymplecticForm F} (hω : ∀ v w, ω v w = (inner ℂ v w).im)
     {K : ℂ → F → ℂ →L[ℝ] ℝ} {H : ℝ → F → ℝ} {T₀ : ℝ}
@@ -332,13 +332,12 @@ theorem isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_mem_floer
     (hnd : ∀ x : ℝ → F, Periodic x 1 →
       (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) → (∀ t, x t ∈ B) →
       IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x 0))
-    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x 1))
-    (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x I))
-    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+    (hKs : ContDiff ℝ 4 (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x 1))
+    (hKt : ContDiff ℝ 4 (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x I))
+    (hJ : ContDiff ℝ 3
       (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hJc : ∀ z x, ω.Compatible (J z x)) {E a : ℝ} {v : ℝ × ℝ → F}
-    (hv : v ∈ ω.floerPlanes K J H B E a) {y : ℝ → F}
-    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t)
+    (hv : v ∈ ω.floerPlanes K J H B E a) {y : ℝ → F} (hy : Continuous y)
     (hvy : ∀ t, Tendsto (fun s ↦ (v ∘ realChart positive.cylindricalEndLift) (s, t)) atTop
       (𝓝 (y t))) :
     (ω.floerConformalSobolevOperator univ cylindricalWeight
@@ -349,23 +348,20 @@ theorem isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_mem_floer
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
       (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (equivRealProdCLM.symm z) x I) v).index : ℝ) =
-      Module.finrank ℂ F + ω.orbitConleyZehnderIndex hHs
-        (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) := by
+      Module.finrank ℂ F + ω.orbitConleyZehnderIndex hHs hy := by
   obtain rfl : ω = imInnerSymplecticForm F := toBilinForm_injective <| LinearMap.ext₂ fun v w ↦
     (hω v w).trans (imInnerSymplecticForm_apply v w).symm
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hHs₄ : ContDiff ℝ 4 (uncurry H) :=
     contDiff_uncurry_of_forall_eq_smul_endAngularForm (p := positive) (T₀ := T₀)
-      (by simpa using hKH) hH (hKs.of_le (hle (n := 4))) (hKt.of_le (hle (n := 4)))
+      (by simpa using hKH) hH hKs hKt
   -- Beyond the height `max T₀ 2` the perturbation is that of the positive PSS plane of `H`.
   obtain ⟨hKP, hF, hE⟩ :=
     eq_perturbation_and_isComplexLinearMap_and_setLIntegral_ne_top_of_mem_floerPlanes hKH hv
   exact isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_finite_energy hH hHs₄ hL hB
-    hnd (hJ.of_le (hle (n := 3))) hJc
-    (fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans hζ))
-    ((contDiff_of_mem_floerPlanes (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hv).of_le
-      (hle (n := 3))) (fun z _ ↦ apply_mem_of_mem_floerPlanes hv z) hF hE hy hvy
-    (fun _ ↦ (hKs.of_le (hle (n := 2))).contDiffAt) (fun _ ↦ (hKt.of_le (hle (n := 2))).contDiffAt)
+    hnd hJ hJc (fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans hζ))
+    (contDiff_of_mem_floerPlanes (ℓ := 3) (hKs.of_le (by norm_num)) (hKt.of_le (by norm_num)) hJ
+      hv) (fun z _ ↦ apply_mem_of_mem_floerPlanes hv z) hF hE hy hvy
+    (fun _ ↦ (hKs.of_le (by norm_num)).contDiffAt) (fun _ ↦ (hKt.of_le (by norm_num)).contDiffAt)
     (fun z hz ↦ funext fun x ↦ by rw [hKP z hz]) (fun z hz ↦ funext fun x ↦ by rw [hKP z hz])
 
 end TauCeti.SymplecticForm

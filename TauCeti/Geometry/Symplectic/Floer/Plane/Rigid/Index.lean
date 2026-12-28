@@ -19,7 +19,7 @@ import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Finite
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
-import TauCeti.Topology.MetricSpace.Pseudo.Basic
+import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # Rigid Floer planes are finite in number, by index
@@ -158,9 +158,8 @@ theorem finite_floerPlanes_of_orbitConleyZehnderIndex_eq
       hL hnd hKs hKt hJ hv
   have hvy : TendstoUniformly
       (fun s t ↦ (v ∘ realChart positive.cylindricalEndLift) (s, t)) y atTop :=
-    tendstoUniformlyOn_univ.1 <| tendstoUniformlyOn_of_dist_le
-      (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ) (hexp.mono fun s hs t _ ↦
-        (dist_eq_norm _ _).trans_le ((le_add_of_nonneg_right (norm_nonneg _)).trans (hs t)))
+    tendstoUniformly_of_eventually_norm_sub_le (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ)
+      (hexp.mono fun s hs t ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t))
   -- The limit has the prescribed orbit or an orbit of smaller index.
   obtain ⟨hHs₃, hJe, hJeper⟩ := contDiff_and_periodic_endData hKH hH hJeq
     (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
@@ -170,7 +169,8 @@ theorem finite_floerPlanes_of_orbitConleyZehnderIndex_eq
       hJ (fun n ↦ (hw (φ n)).1) hv hconv hdconv (fun n ↦ (hw (φ n)).2) hvy)
   obtain ⟨hfred, hind⟩ :=
     isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_mem_floerPlanes hω hKH hH hHs hB
-      hJeq hL hnd hKs hKt hJ hJc hv hy hvy.tendsto_at
+      hJeq hL hnd (hKs.of_le (hle (n := 4))) (hKt.of_le (hle (n := 4))) (hJ.of_le (hle (n := 3)))
+      hJc hv (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) hvy.tendsto_at
   -- The limit is regular, so its index is nonnegative, and the end cannot have broken.
   have hsurj := hreg b v hv
   obtain rfl : y = x := hbreak.resolve_right fun h ↦ by

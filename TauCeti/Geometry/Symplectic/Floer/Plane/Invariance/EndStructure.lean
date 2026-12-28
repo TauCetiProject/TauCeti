@@ -123,35 +123,43 @@ private theorem norm_floerConformalJetCoeff_sub_le_of_comp_realChart_eq (ω : Sy
   · refine (inv_sqrt_cylindricalWeight_cylindricalEndLift_le_two_mul_norm positive hζ₂).trans_eq ?_
     field_simp
 
-/-- **The end structures along a loop.** Let `J_p` be almost complex structures on the plane,
-jointly continuous in the parameter, the domain point and the target point, which beyond the height
-`T₀` of the end lift are families `J_{e,p}(t)` of the end coordinate `t`. Then `J_{e,p}(t, y(t))` is
-jointly continuous in `(p, t)`, for every continuous `y`: it is a structure of the plane at the
-height `T₀`. -/
+/-- **The end structures along a loop.** Let `J_p` be almost complex structures on the plane which
+beyond the height `T₀` of the end lift `φ` are families `J_{e,p}(t)` of the end coordinate `t`, and
+let `y` be continuous. If `J_p(z, x)` is jointly continuous in `(p, z, x)` at the points
+`(p, φ(T₀, t), y(t))`, then `J_{e,p}(t, y(t))` is jointly continuous in `(p, t)`: it is a structure
+of the plane at the height `T₀`. -/
 private theorem continuous_uncurry_endStructure_comp {P : Type*} [TopologicalSpace P]
     {J : P × (ℝ × ℝ) → V → AlmostComplexStructure V}
     {Je : P → ℝ → V → AlmostComplexStructure V} {T₀ : ℝ}
-    (hJ : Continuous
-      fun q : (P × (ℝ × ℝ)) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
+    {y : ℝ → V}
+    (hJ : ∀ p t, ContinuousAt
+      (fun q : (P × (ℝ × ℝ)) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
+      ((p, realChart positive.cylindricalEndLift (T₀, t)), y t))
     (hJeq : ∀ p, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 →
       J (p, realChart positive.cylindricalEndLift ζ) = Je p ζ.2)
-    {y : ℝ → V} (hy : Continuous y) :
+    (hy : Continuous y) :
     Continuous (uncurry fun p t ↦ (Je p t (y t)).toLinearMap.toContinuousLinearMap) := by
   have h : (uncurry fun p t ↦ (Je p t (y t)).toLinearMap.toContinuousLinearMap) =
       fun q : P × ℝ ↦ (J (q.1, realChart positive.cylindricalEndLift (T₀, q.2))
         (y q.2)).toLinearMap.toContinuousLinearMap := funext fun q ↦ by
     rw [hJeq q.1 (T₀, q.2) le_rfl, uncurry_def]
   rw [h]
-  exact hJ.comp ((continuous_fst.prodMk
-    ((contDiff_realChart positive.contDiff_cylindricalEndLift (n := 0)).continuous.comp
-      (continuous_const.prodMk continuous_snd))).prodMk (hy.comp continuous_snd))
+  have hlift : Continuous fun q : P × ℝ ↦
+      ((q.1, realChart positive.cylindricalEndLift (T₀, q.2)), y q.2) :=
+    (continuous_fst.prodMk
+      ((contDiff_realChart positive.contDiff_cylindricalEndLift (n := 0)).continuous.comp
+        (continuous_const.prodMk continuous_snd))).prodMk (hy.comp continuous_snd)
+  exact continuous_iff_continuousAt.2 fun q ↦
+    ContinuousAt.comp (f := fun q : P × ℝ ↦
+      ((q.1, realChart positive.cylindricalEndLift (T₀, q.2)), y q.2)) (hJ q.1 q.2)
+      hlift.continuousAt
 
 /-- **Continuity of the operators of a PSS plane along a family of end structures.** Let
-`J_p`, for `p` in a normed space `P`, be almost complex structures on the plane, jointly `C¹` in the
-parameter, the domain point and the target point, which beyond the height `T₀` of the end lift `φ`
-are families `J_{e,p}(t)` of the end coordinate `t`. Let `u` be `C¹` with `u ∘ φ = y` beyond `T₀`,
-for an orbit `y` of the period-one `C²` Hamiltonian `H`. If the coefficient fields on conformal jets
-of the members are essentially bounded, then the realizations
+`J_p`, for `p` in a normed space `P`, be almost complex structures on the plane which beyond the
+height `T₀` of the end lift `φ` are families `J_{e,p}(t)` of the end coordinate `t`. Let `u` be `C¹`
+with `u ∘ φ = y` beyond `T₀`, for an orbit `y` of the period-one `C²` Hamiltonian `H`, and let `J_p`
+be jointly `C¹` in the parameter, the domain point and the target point along `u`. If the
+coefficient fields on conformal jets of the members are essentially bounded, then the realizations
 `D_u : W^{1,2}(ℂ, V) → L²(ℂ, V)` of the linearized Floer operators of the positive PSS plane for
 `J_p` depend continuously on `p` in operator norm. When the structures do not move on the end, `u`
 need not be an orbit there
@@ -162,8 +170,8 @@ theorem continuous_floerConformalSobolevOperator_of_pssPlane_endStructure_family
     (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t)
     {J : P × (ℝ × ℝ) → V → AlmostComplexStructure V}
     {Je : P → ℝ → V → AlmostComplexStructure V} {T₀ : ℝ} {u : ℝ × ℝ → V}
-    (hJ : ContDiff ℝ 1
-      fun q : (P × (ℝ × ℝ)) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
+    (hJ : ∀ p z, ContDiffAt ℝ 1
+      (fun q : (P × (ℝ × ℝ)) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap) ((p, z), u z))
     (hJeq : ∀ p, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 →
       J (p, realChart positive.cylindricalEndLift ζ) = Je p ζ.2)
     (hu : ContDiff ℝ 1 u)
@@ -182,7 +190,8 @@ theorem continuous_floerConformalSobolevOperator_of_pssPlane_endStructure_family
       positive.perturbation H (Complex.equivRealProdCLM.symm q.2) x c) :=
     (contDiff_uncurry_perturbation (p := positive) hH hHs c).comp
       (contDiff_fst.snd.prodMk contDiff_snd)
-  have hJe := continuous_uncurry_endStructure_comp hJ.continuous hJeq hyc
+  have hJe := continuous_uncurry_endStructure_comp
+    (fun p t ↦ hur (T₀, t) le_rfl ▸ (hJ p _).continuousAt) hJeq hyc
   -- The linearized vector fields along the orbit are bounded over `t ∈ [0, 1]`.
   obtain ⟨B, hB₀, hB⟩ :=
     ω.exists_forall_norm_fderiv_hamiltonianVectorField_comp_le hHs hyc
@@ -204,7 +213,7 @@ theorem continuous_floerConformalSobolevOperator_of_pssPlane_endStructure_family
       (J := fun p y ↦ (J p y).toLinearMap.toContinuousLinearMap)
       (Ks := fun q x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm q.2) x 1)
       (Kt := fun q x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm q.2) x Complex.I)
-      hJ.contDiffAt (hK 1).contDiffAt (hK Complex.I).contDiffAt (hu.comp contDiff_snd).contDiffAt
+      (hJ lam z) (hK 1).contDiffAt (hK Complex.I).contDiffAt (hu.comp contDiff_snd).contDiffAt
       continuous_cylindricalWeight.continuousAt (isWeight_cylindricalWeight.pos _ (mem_univ z)))
     fun ε hε ↦ ?_
   -- On the end they are uniformly close, since the end structures along the orbit are.
@@ -330,7 +339,8 @@ theorem index_floerConformalSobolevOperator_eq_of_pssPlane_endStructure (ω : Sy
     (hHs.of_le (by norm_num)) hy (J := pathAlmostComplex h₀ hJt hJ't)
     (Je := fun μ t ↦ pathAlmostComplex h₀ hJt hJ't
       (μ, realChart positive.cylindricalEndLift (T₀, t)))
-    (hpath.of_le (by norm_num)) hend (hu.of_le (by norm_num)) hur fun μ ↦ (hmem μ).2
+    (fun _ _ ↦ (hpath.of_le (by norm_num)).contDiffAt) hend (hu.of_le (by norm_num)) hur
+    fun μ ↦ (hmem μ).2
   simpa only [pathAlmostComplex_zero, pathAlmostComplex_one] using
     hcont.index_eq_of_preconnectedSpace (fun μ ↦ (hmem μ).1) 1 0
 

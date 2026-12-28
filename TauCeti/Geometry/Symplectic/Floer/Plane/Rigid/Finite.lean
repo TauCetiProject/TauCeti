@@ -156,7 +156,8 @@ theorem eventually_eq_of_mem_floerPlanes_of_injective
   refine (eventually_eqOn_of_injective_floerConformalSobolevOperator isWeight_cylindricalWeight
     (fun _ hξ ↦ toLp_orthonormalJet_mem_W1p ENNReal.ofNat_ne_top (contDiffOn_univ.1 hξ))
     (hs hv).contDiffOn
-    (memLp_floerConformalJetCoeff_of_mem_floerPlanes hKH hH hB hJet hJeq hL hnd hKs hKt hJ hv)
+    (memLp_floerConformalJetCoeff_of_mem_floerPlanes hKH hH hB hJet hJeq hL hnd
+      (hKs.of_le (hle (n := 4))) (hKt.of_le (hle (n := 4))) (hJ.of_le (hle (n := 3))) hv)
     hinj hclosed (fun k ↦ (hs (hw k)).contDiffOn) hunif (hsob 2 ENNReal.ofNat_ne_top).1 (A := A)
     ?_).mono fun k hk ↦ (eqOn_univ _ _).1 hk
   filter_upwards [Metric.tendstoUniformlyOn_iff.1 hunif δ hδ] with k hk z hz
