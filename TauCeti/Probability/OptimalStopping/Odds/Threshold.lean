@@ -236,24 +236,19 @@ theorem oneSuccessProb_le_oneSuccessProb_oddsThreshold (hp : ∀ j < n, 0 ≤ p 
       nlinarith [le_max_right (∏ j ∈ Ico (i + 1) n, (1 - p j))
         (oneSuccessProb p (max (i + 1) (oddsThreshold p n)) n), (hp i (by omega)).1]
   -- Starting at trial `i` does at most as well as the value, by backward induction.
-  have hle (d : ℕ) (hd : d ≤ n) : oneSuccessProb p (n - d) n ≤ V (n - d) := by
-    induction d with
-    | zero => simp [hV]
-    | succ d ih =>
-      have hi : n - (d + 1) < n := by omega
+  have hle {i : ℕ} (hi : i ≤ n) : oneSuccessProb p i n ≤ V i := by
+    induction hi using Nat.decreasingInduction with
+    | self => simp [hV]
+    | of_succ i hi ih =>
       have h := hbellman hi
-      rw [show n - (d + 1) + 1 = n - d by omega] at h
       simp only [hV] at ih ⊢
-      rw [h, oneSuccessProb_of_lt hi, show n - (d + 1) + 1 = n - d by omega]
-      have := ih (by omega)
-      nlinarith [le_max_left (∏ j ∈ Ico (n - d) n, (1 - p j))
-        (oneSuccessProb p (max (n - d) (oddsThreshold p n)) n),
-        le_max_right (∏ j ∈ Ico (n - d) n, (1 - p j))
-        (oneSuccessProb p (max (n - d) (oddsThreshold p n)) n), (hp _ hi).1, (hp _ hi).2]
+      rw [h, oneSuccessProb_of_lt hi]
+      nlinarith [le_max_left (∏ j ∈ Ico (i + 1) n, (1 - p j))
+        (oneSuccessProb p (max (i + 1) (oddsThreshold p n)) n),
+        le_max_right (∏ j ∈ Ico (i + 1) n, (1 - p j))
+        (oneSuccessProb p (max (i + 1) (oddsThreshold p n)) n), (hp _ hi).1, (hp _ hi).2]
   rcases lt_or_ge k n with hk | hk
-  · have h := (hle (n - k) (by omega)).trans (hanti (by omega))
-    rw [Nat.sub_sub_self hk.le] at h
-    simpa only [hV, Nat.zero_max] using h
+  · simpa only [hV, Nat.zero_max] using (hle hk.le).trans (hanti hk.le)
   · rw [oneSuccessProb_of_le hk]
     exact oneSuccessProb_nonneg (fun j hj ↦ (hp j (mem_Ico.1 hj).2).1)
       fun j hj ↦ (hp j (mem_Ico.1 hj).2).2

@@ -227,22 +227,17 @@ example (p : ℕ → ℝ) : oddsThreshold p 1 = 0 ∧ oneSuccessProb p (oddsThre
   have h : oddsThreshold p 1 = 0 := Nat.lt_one_iff.1 (oddsThreshold_lt one_ne_zero)
   exact ⟨h, by rw [h, oneSuccessProb_self_add_one]⟩
 
-/-- The success probabilities `(1, 1 / 2)` of two trials. -/
-private noncomputable def certainThenHalf (j : ℕ) : ℝ := if j = 0 then 1 else 1 / 2
-
--- With success probabilities `(1, 1 / 2)` the threshold is `1` and the value is `1 / 2`, but
--- the rule from trial `0`, which stops at once on the certain success, wins equally often.
-example : oddsThreshold certainThenHalf 2 = 1 ∧
-    oneSuccessProb certainThenHalf (oddsThreshold certainThenHalf 2) 2 = 1 / 2 ∧
-    oneSuccessProb certainThenHalf 0 2 = 1 / 2 := by
-  have h : oddsThreshold certainThenHalf 2 = 1 := by
-    refine le_antisymm (Nat.lt_succ_iff.1 (oddsThreshold_lt two_ne_zero)) (le_oddsThreshold ?_)
-    norm_num [certainThenHalf, oneSuccessProb_def]
-  refine ⟨h, ?_, ?_⟩
-  · rw [h, oneSuccessProb_of_lt one_lt_two]
-    norm_num [certainThenHalf]
-  · rw [oneSuccessProb_of_lt two_pos, show Ico 1 2 = {1} by decide]
-    norm_num [certainThenHalf]
+-- With success probabilities `1 / (j + 1)`, which are `(1, 1 / 2)` on two trials, the threshold
+-- is `1` and the value is `1 / 2`, but the rule from trial `0`, which stops at once on the
+-- certain success, wins equally often.
+example : oddsThreshold (fun j ↦ ((j : ℝ) + 1)⁻¹) 2 = 1 ∧
+    oneSuccessProb (fun j ↦ ((j : ℝ) + 1)⁻¹) (oddsThreshold (fun j ↦ ((j : ℝ) + 1)⁻¹) 2) 2 =
+      1 / 2 ∧
+    oneSuccessProb (fun j ↦ ((j : ℝ) + 1)⁻¹) 0 2 = 1 / 2 := by
+  obtain ⟨-, h1, -, hv⟩ := secretaryThreshold_two_table
+  rw [← secretaryValue_eq_oneSuccessProb_oddsThreshold,
+    ← thresholdWinProb_add_one_eq_oneSuccessProb]
+  exact ⟨oddsThreshold_inv_add_one_table.2.1, hv, h1⟩
 
 -- With no trials no stopping time stops before trial `0`, so there is no value.
 example {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} {𝓕 : Filtration ℕ m0}
