@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Real.AffineOffFinset
 public import Mathlib.Topology.MetricSpace.Bounded
 import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Order.Compact
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Deep narrow ReLU networks
@@ -31,6 +32,8 @@ a finite set of at most `L` points is computed on a bounded set in `Υ^(3,L)`.
 
 ## Main statements
 
+* `TauCeti.mem_reluClass_iff_of_widths`: membership in `Υ^(W,L)` for any width function with input
+  width `d`, output width `1` and width `W` on every hidden layer.
 * `TauCeti.reluClass_mono_width`, `TauCeti.reluClass_mono_depth`: `Υ^(W,L)` grows with the width,
   and with the depth once `W ≥ 2`.
 * `TauCeti.const_mem_reluClass`, `TauCeti.affine_mem_reluClass`, `TauCeti.mem_reluClass_zero_iff`:
@@ -76,15 +79,22 @@ theorem mem_reluClass_iff {W L d : ℕ} {f : (Fin d → ℝ) → ℝ} :
       ReLUNetComputes (Fin.cons d (Fin.snoc (fun _ : Fin L => W) 1) : Fin (L + 2) → ℕ) f :=
   Iff.rfl
 
-/-- A hidden layer of a network with `L + 1` layers after the input is a layer `k.castSucc.succ`
-for some `k : Fin L`. -/
-private theorem exists_eq_castSucc_succ_of_mem_hiddenLayers {L : ℕ} {i : Fin (L + 2)}
-    (hi : i ∈ hiddenLayers (L + 1)) : ∃ k : Fin L, i = k.castSucc.succ := by
-  obtain ⟨hi₀, hi₁⟩ := mem_hiddenLayers.1 hi
-  obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.2 hi₀
-  obtain ⟨k, rfl⟩ := Fin.exists_castSucc_eq.2 fun hj : j = Fin.last L => hi₁ (by
-    rw [hj, Fin.succ_last])
-  exact ⟨k, rfl⟩
+/-- Membership in `Υ^(W,L)` for widths written in any form: `d'` may be any width function with
+input width `d`, output width `1` and width `W` on every hidden layer, such as
+`fun i => if i = 0 then d else if i = Fin.last (L + 1) then 1 else W`. -/
+theorem mem_reluClass_iff_of_widths {W L d : ℕ} {f : (Fin d → ℝ) → ℝ} {d' : Fin (L + 2) → ℕ}
+    (hin : d' 0 = d) (hout : d' (Fin.last (L + 1)) = 1)
+    (hd : ∀ i ∈ hiddenLayers (L + 1), d' i = W) :
+    f ∈ reluClass W L d ↔ ReLUNetComputes d' f := by
+  have hd' : d' = Fin.cons d (Fin.snoc (fun _ : Fin L => W) 1) := by
+    funext i
+    cases i using Fin.cases with
+    | zero => simpa using hin
+    | succ j =>
+      cases j using Fin.lastCases with
+      | last => simpa using hout
+      | cast k => simpa using hd _ (mem_hiddenLayers_succ_iff.2 ⟨k, rfl⟩)
+  rw [hd', mem_reluClass_iff]
 
 /-- **Monotonicity in the width.** Widening every hidden layer keeps a function in the class: the
 added units get zero weights. -/
@@ -93,7 +103,7 @@ theorem reluClass_mono_width {W W' : ℕ} (hW : W ≤ W') (L d : ℕ) :
   intro f hf
   refine ReLUNetComputes.mono hf rfl ?_ fun i hi => ?_
   · simp
-  · obtain ⟨k, rfl⟩ := exists_eq_castSucc_succ_of_mem_hiddenLayers hi
+  · obtain ⟨k, rfl⟩ := mem_hiddenLayers_succ_iff.1 hi
     simpa using hW
 
 /-- **Monotonicity in the depth.** For `W ≥ 2`, adding hidden layers keeps a function in the class:
@@ -111,7 +121,7 @@ theorem reluClass_mono_depth {W : ℕ} (hW : 2 ≤ W) {L L' : ℕ} (hL : L ≤ L
     · conv_rhs => rw [show Fin.last (L' + 1 + 1) = Fin.natAdd (L' + 1) (1 : Fin 2) from rfl,
         Fin.append_right]
       simp
-    obtain ⟨k, rfl⟩ := exists_eq_castSucc_succ_of_mem_hiddenLayers hi
+    obtain ⟨k, rfl⟩ := mem_hiddenLayers_succ_iff.1 hi
     rcases Fin.eq_castSucc_or_eq_last k with ⟨l, rfl⟩ | rfl
     · conv_lhs => rw [show l.castSucc.castSucc.succ = Fin.castAdd 2 l.succ from rfl,
         Fin.append_left]
@@ -145,11 +155,11 @@ the two networks run in parallel and the output layer combines them. -/
 theorem reluClass_mul_add_mul_add_const {W₁ W₂ L d : ℕ} {f g : (Fin d → ℝ) → ℝ}
     (hf : f ∈ reluClass W₁ L d) (hg : g ∈ reluClass W₂ L d) (a b c : ℝ) :
     (fun y => a * f y + b * g y + c) ∈ reluClass (W₁ + W₂) L d := by
-  refine (ReLUNetComputes.mul_add_mul_add_const hf hg (Nat.succ_ne_zero L) a b c).mono ?_ ?_
-    fun i hi => ?_
+  refine (mem_reluClass_iff_of_widths ?_ ?_ fun i hi => ?_).2
+    (ReLUNetComputes.mul_add_mul_add_const hf hg (Nat.succ_ne_zero L) a b c)
   · simp
   · simp
-  · obtain ⟨k, rfl⟩ := exists_eq_castSucc_succ_of_mem_hiddenLayers hi
+  · obtain ⟨k, rfl⟩ := mem_hiddenLayers_succ_iff.1 hi
     simp
 
 /-- The construction behind `exists_mem_reluClass_three_eqOn_add_sum_mul_max_zero`, on a compact
@@ -173,7 +183,7 @@ private theorem exists_mem_reluClass_three_of_isCompact (L : ℕ) {n : ℕ} {K :
     obtain ⟨f, hf, hfK⟩ := ih hhK ![0, c 0, 1] ![1, 0, 0] (a + m)
       (fun i => t i.succ - α) (fun i => c i.succ)
     refine ⟨f ∘ h, ?_, fun y hy => ?_⟩
-    · rw [mem_reluClass_iff, reluNetComputes_iff_reluNetRealizes, snoc_const_succ]
+    · rw [mem_reluClass_iff, reluNetComputes_iff_reluNetRealizes, Fin.snoc_const_succ]
       exact (reluNetComputes_iff_reluNetRealizes.1 hf).comp_relu_affine (Nat.succ_ne_zero L) A b
     · have hvy : α ≤ v ⬝ᵥ y := hα (mem_image_of_mem _ hy)
       have hwy : m ≤ w ⬝ᵥ y := hm (mem_image_of_mem _ hy)
