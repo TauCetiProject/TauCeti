@@ -369,7 +369,8 @@ private lemma ae_isGoodArray {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
       (hindep.precomp (hinj r)) hν.integral_eq_zero hvar hy (hq r),
     ae_all_iff.2 fun r ↦ ae_forall_tendsto_conjTranspose_mul_inv_companion_sub_smul_one_mul
       (r := r) hx hindep hvar hsub hy (hq r),
-    ae_forall_tendsto_sum_norm_sq_row hx hindep hvar] with ω hedge hbulk hiso hnorm
+    ae_forall_tendsto_sum_norm_sq_row hx (fun _ _ _ h ↦ hindep.indepFun (by simpa using h)) hvar]
+    with ω hedge hbulk hiso hnorm
   have hptop (r : ℕ) : Tendsto (fun n ↦ Fintype.card (Fin (max (p n - r) 1))) atTop atTop := by
     simpa only [Fintype.card_fin] using (hq r).atTop_of_natCast_div hy' tendsto_id
   refine ⟨hp.eventually_max_sub_one_add_eq_of_natCast_div hy', fun r t ht ↦ ?_, fun r t ht ↦ ?_,

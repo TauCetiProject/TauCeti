@@ -19,6 +19,7 @@ import TauCeti.Analysis.SpecificLimits.NatSub
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Independence.Matrix
+import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import TauCeti.Probability.RandomMatrix.QuadraticForm
 import TauCeti.Probability.RandomMatrix.SampleCovariance.Edge
@@ -45,12 +46,11 @@ sesquilinear forms is `m(t) • 1`.
   companion tends to `(1 + √y)²`.
 * `TauCeti.Probability.ae_tendsto_normalizedResolventTrace_companion`: the normalized resolvent
   traces of the companion tend to the companion transform of `MP_y`.
-* `TauCeti.Probability.ae_forall_tendsto_quadraticForm_companion`: the isotropic law in an
-  independent direction, at every real point above the edge.
+* `TauCeti.Probability.ae_forall_tendsto_star_dotProduct_inv_companion_sub_smul_one_mulVec`: the
+  isotropic law in an independent direction, at every real point above the edge.
 * `TauCeti.Probability.ae_forall_tendsto_conjTranspose_mul_inv_companion_sub_smul_one_mul`: the
   isotropic law in the directions of finitely many further rows, at every real point above the edge.
-* `TauCeti.Probability.ae_forall_tendsto_sum_norm_sq_row`: the normalized rows have norm tending
-  to `1`.
+* `TauCeti.Probability.ae_forall_tendsto_sum_norm_sq_row`: norms of normalized rows tend to `1`.
 
 ## References
 
@@ -240,18 +240,17 @@ private lemma ae_tendsto_quadraticForm_sub_mul_normalizedResolventTrace
   exact (half_lt_self hε).trans_le hω
 
 /-- **The rows of the data matrix have norm asymptotic to `√n`.** Let the entries of an array
-indexed by `ℕ × ℕ` be independent complex variables with a common law of unit second absolute
-moment. Then almost surely, for every row, the vector of the conjugates of its first `n` entries
-divided by `√n` has squared norm tending to `1`. -/
-theorem ae_forall_tendsto_sum_norm_sq_row (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P)
-    (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) :
+indexed by `ℕ × ℕ` be complex variables with a common law of unit second absolute moment, pairwise
+independent within each row. Then almost surely, for every row, the vector of the conjugates of its
+first `n` entries divided by `√n` has squared norm tending to `1`. -/
+theorem ae_forall_tendsto_sum_norm_sq_row (hx : ∀ ij, HasLaw (x ij) ν P)
+    (hindep : ∀ i, Pairwise fun j k ↦ x (i, j) ⟂ᵢ[P] x (i, k)) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) :
     ∀ᵐ ω ∂P, ∀ i : ℕ, Tendsto (fun n ↦
       ∑ j : Fin n, ‖(((√n)⁻¹ : ℝ) : ℂ) * star (x (i, j) ω)‖ ^ 2) atTop (𝓝 1) := by
   refine ae_all_iff.2 fun i ↦ ?_
-  filter_upwards [ae_tendsto_sum_norm_inv_sqrt_smul_sq (fun j ↦ hx (i, j))
-    (fun _ _ h ↦ hindep.indepFun (by simpa using h)) (integrable_of_integral_eq_one hvar)] with ω hω
-  rw [hvar] at hω
-  simpa only [norm_mul, norm_smul, norm_star, Complex.norm_real] using hω
+  filter_upwards [ae_tendsto_sum_norm_inv_sqrt_smul_sq (fun j ↦ hx (i, j)) (hindep i)
+    (integrable_of_integral_eq_one hvar)] with ω hω
+  simpa only [hvar, norm_mul, norm_smul, norm_star, Complex.norm_real] using hω
 
 /-- **The isotropic law for the companion in an independent direction.** Let the entries of an array
 indexed by `ℕ × ℕ` be independent complex variables with a common centred law `ν` of unit second
@@ -260,7 +259,7 @@ absolute moment and finite fourth moment. Let `q(n) / n → y > 0`, and let `X�
 `ν₀` such that `(v₀, …, v_{n - 1})` is independent of `Xₙ` for every `n`, and let `uₙ` be this
 vector divided by `√n`. Then almost surely `uₙᴴ (Xₙᴴ Xₙ / n - t)⁻¹ uₙ` tends to `E|v₀|² m(t)` at
 every real `t > (1 + √y)²`, where `m` is the companion transform of `MP_y`. -/
-theorem ae_forall_tendsto_quadraticForm_companion
+theorem ae_forall_tendsto_star_dotProduct_inv_companion_sub_smul_one_mulVec
     (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hmean : ∫ z, z ∂ν = 0)
     (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (h4 : MemLp id 4 ν) (hy : 0 < y)
     (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y))
@@ -386,13 +385,13 @@ theorem ae_forall_tendsto_conjTranspose_mul_inv_companion_sub_smul_one_mul
     have h1 (i : Fin r) : ∫ ω, ‖x (i, 0) ω‖ ^ 2 ∂P = 1 :=
       ((hx (i, 0)).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop)).trans hvar
     rw [← (hasLaw_rowCombination hx hindep a 0).integral_comp (by fun_prop)]
-    exact ((hindep.precomp (hcol 0)).integral_norm_sum_star_mul_sq (fun i ↦ (hsub (i, 0)).memLp 2)
-      (fun i ↦ (hsub (i, 0)).integral_eq_zero) a).trans
-        (Finset.sum_congr rfl fun i _ ↦ (congrArg _ (h1 i)).trans (mul_one _))
+    exact (integral_norm_sum_star_mul_sq_of_pairwise_indepFun (fun i ↦ (hsub (_, 0)).memLp 2)
+      (fun i ↦ (hsub (_, 0)).integral_eq_zero) (fun _ _ ↦ (hindep.precomp (hcol 0)).indepFun)
+        a).trans (Finset.sum_congr rfl fun i _ ↦ (congrArg _ (h1 i)).trans (mul_one _))
   let a (i j : Fin r) (c : ℂ) : Fin r → ℂ := Pi.single i 1 + c • Pi.single j 1
   have hdir := ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦
     (ae_ball_iff (Set.toFinite ({0, 1, Complex.I} : Set ℂ)).countable).2 fun c _ ↦
-      ae_forall_tendsto_quadraticForm_companion (x := fun ij ↦ x (ij.1 + r, ij.2)) (fun ij ↦ hx _)
+      ae_forall_tendsto_star_dotProduct_inv_companion_sub_smul_one_mulVec (fun ij ↦ hx _)
         (hindep.precomp hinj) hν.integral_eq_zero hvar (hν.memLp 4) hy hq
         (hasLaw_rowCombination hx hindep (a i j c)) (iIndepFun_rowCombination hx hindep _)
         (fun k ↦ (hindep.precomp (hcol k)).isSubgaussianVector_sum_star_mul (fun i ↦ hsub (i, k)) _)
