@@ -89,7 +89,7 @@ private theorem card_bipartiteBelow_subset (hn : 0 < n) (hS : {σ | σ ∈ K ∧
     #(hS.toFinset.bipartiteBelow (fun σ τ : Finset ι => σ ⊆ τ) τ) = n + 1 := by
   obtain ⟨hτK, hτc⟩ := hT.mem_toFinset.mp hτ
   rw [← Set.ncard_coe_finset, Finset.coe_bipartiteBelow]
-  simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq]
+  simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
   simpa only [and_assoc, and_left_comm, and_comm, hτc, Nat.choose_succ_self_right] using
     ncard_subfaces hn hτK
 
@@ -127,9 +127,9 @@ theorem IsCombinatorialManifold.two_mul_ncard_eq_mul_ncard_add_ncard_manifoldBou
     intro σ hσ
     obtain ⟨hσK, hσc⟩ := hS.mem_toFinset.mp hσ
     rw [← Set.ncard_coe_finset, Finset.coe_bipartiteAbove]
-    simp only [Set.Finite.mem_toFinset, Set.mem_setOf_eq]
+    simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
     have hcofaces := hK.ncard_cofaces hσK hσc
-    simp only [and_assoc, and_left_comm, and_comm] at hcofaces ⊢
+    simp only [and_left_comm, and_comm] at hcofaces ⊢
     rw [hcofaces]
     split_ifs <;> rfl
   have hbelow : ∀ τ ∈ hT.toFinset,
