@@ -13,7 +13,7 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.ZeroCharge
 import TauCeti.Geometry.Symplectic.JHolomorphic.InvariantTangentPlane
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.Multiplicity
-import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Disc
+import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
