@@ -46,13 +46,14 @@ The coordinates also give:
 * the criterion for straight elements
   (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`), and that two
   straight elements are conjugate if and only if they have the same dominant Newton point
-  (`TauCeti.GeneralLinear.conjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight`);
+  (`TauCeti.GeneralLinear.twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight`);
 * the lengths of `x t_λ` and `w₀ t_λ y` in terms of the finite factor, if `λ` is decreasing and, for
   the second one, no inversion of `y⁻¹` is orthogonal to `λ`
   (`TauCeti.GeneralLinear.iwahoriWeylLength_inr_mul_inl`,
   `TauCeti.GeneralLinear.iwahoriWeylLength_revPerm_mul_inl_mul_inr`);
-* the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`), and when
-  conjugation by a lift maps an integral matrix into the Iwahori subgroup
+* the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`), and a
+  sufficient condition on the entries of an integral matrix for conjugation by a lift to map it into
+  the Iwahori subgroup
   (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori`).
 
 See I. G. Macdonald, *Affine Hecke Algebras and Orthogonal Polynomials* (2003), Chapters 1–2,
@@ -342,7 +343,7 @@ theorem isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff {n m : ℕ}
 
 /-- **Two straight elements of the Iwahori–Weyl group of split `GL_(n+1)` are conjugate exactly when
 they have the same dominant Newton point.** -/
-theorem conjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight {n : ℕ}
+theorem twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight {n : ℕ}
     [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
     {v w : (diagonalRootDatum.{u} (n + 1)).extendedAffineWeylGroup}
     (hv : (MonoidHom.id _).IsStraight (diagonalRootBase n).iwahoriWeylLength v)
@@ -395,7 +396,7 @@ theorem iwahoriWeylLength_inr_mul_inl
           (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (.inl a)) := by
   rw [map_mul, diagonalExtendedAffineWeylGroupMulEquiv_inl,
     diagonalExtendedAffineWeylGroupMulEquiv_inr]
-  exact RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_eq
+  exact RootPairing.Base.iwahoriWeylLength_eq_finiteFactor_add_of_mem_dominantChamber
     σ (toAdd_comp_down_mem_dominantChamber ha) _
 
 /-- **The length of `w₀ t_λ y`** is `ℓ(η_σ(w₀ t_λ y)) + ℓ(t_λ)`, where `w₀` is the longest
@@ -432,7 +433,7 @@ theorem iwahoriWeylLength_revPerm_mul_inl_mul_inr
     rw [← extendedAffineWeylGroupToWeylGroup_diagonalExtendedAffineWeylGroupMulEquiv_inr_revPerm,
       ← hfin, ← hfin, mul_assoc, map_mul, map_mul, diagonalExtendedAffineWeylGroupMulEquiv_inl]
   rw [hf, diagonalExtendedAffineWeylGroupMulEquiv_inl]
-  exact RootPairing.Base.iwahoriWeylLength_longestElement_mul_eq σ
+  exact RootPairing.Base.iwahoriWeylLength_longestElement_mul_eq_finiteFactor_add σ
     (toAdd_comp_down_mem_dominantChamber ha) hy'
 
 end FiniteFactor

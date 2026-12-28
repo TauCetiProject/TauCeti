@@ -53,8 +53,8 @@ unramified extension of a nonarchimedean local field `E` of any characteristic.
 
 * `TauCeti.ADLV.hasNewtonSlopes_mk_iwahoriWeylLift`: the Newton slopes of the lift of any element of
   the Iwahori–Weyl group.
-* `TauCeti.ADLV.dominantNewtonPoint_eq_of_hasNewtonSlopes`: elements whose lifts have the same Newton
-  slopes have the same dominant Newton point.
+* `TauCeti.ADLV.dominantNewtonPoint_eq_of_hasNewtonSlopes`: elements whose lifts have the same
+  Newton slopes have the same dominant Newton point.
 * `TauCeti.ADLV.mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight`: the lifts of straight
   elements are `σ`-conjugate if and only if the elements are conjugate.
 * `TauCeti.ADLV.exists_twistedConjugate_eq_iwahoriWeylLift_of_isStraight`: every element of `I m I`
@@ -194,7 +194,7 @@ theorem mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight {L : Type*} [
     obtain ⟨m, x, hx⟩ := RootPairing.exists_isNormTranslation (σ := .id _)
       (w := diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w) (by simp)
     have hs := hasNewtonSlopes_mk_iwahoriWeylLift hu hx
-    exact (conjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight hw hw').2
+    exact (twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight hw hw').2
       (dominantNewtonPoint_eq_of_hasNewtonSlopes hu hv hvu _ hs (h ▸ hs))
   · simpa using congrArg (TwistedConjClasses.map ((iwahoriWeylLift u).comp
       (diagonalExtendedAffineWeylGroupMulEquiv.{v} (n + 1)).symm.toMonoidHom) (by

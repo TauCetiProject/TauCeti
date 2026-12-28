@@ -45,8 +45,8 @@ that is, their Newton slopes are majorized by `-a`. The reason is that `I w I` l
   nonempty.
 * `TauCeti.ADLV.occurringClasses_congr` and `TauCeti.ADLV.isGenericClass_congr`: the occurring
   classes and the generic class depend only on the double coset `I w I`.
-* `TauCeti.ADLV.IsGenericClass.exists_hasNewtonSlopes`: two generic classes for the same element have
-  a common tuple of Newton slopes, if `σ` preserves a valuation `v` with `v π ≠ 1`.
+* `TauCeti.ADLV.IsGenericClass.exists_hasNewtonSlopes`: two generic classes for the same element
+  have a common tuple of Newton slopes, if `σ` preserves a valuation `v` with `v π ≠ 1`.
 * `TauCeti.ADLV.IsGenericClass.eq`: the generic class is unique, if moreover `σ` fixes `π` and has
   elements of every minimal period.
 * `TauCeti.ADLV.occurringClasses_diagonal_zpow`: the classes which occur in
@@ -124,16 +124,6 @@ theorem occurringClasses_subset_of_mem_doubleCoset (hIJ : I ≤ J)
   rw [← DoubleCoset.doubleCoset_eq_of_mem hw]
   obtain ⟨y, hy, z, hz, rfl⟩ := DoubleCoset.mem_doubleCoset.1 hx
   exact DoubleCoset.mem_doubleCoset.2 ⟨y, hIJ hy, z, hIJ hz, rfl⟩
-
-/-- If every element of `I w I` is `σ`-conjugate to `w` by an element of `I`, then the class of `w`
-is the only one which occurs for `w`. -/
-theorem occurringClasses_eq_singleton
-    (hw : ∀ x ∈ DoubleCoset.doubleCoset w I I, ∃ g ∈ I, σ.twistedConjugate x g = w) :
-    occurringClasses σ I w = {TwistedConjClasses.mk σ w} := by
-  refine Set.eq_singleton_iff_unique_mem.2 ⟨mk_self_mem_occurringClasses σ I w, ?_⟩
-  rintro _ ⟨x, hx, rfl⟩
-  obtain ⟨g, -, hg⟩ := hw x hx
-  rw [← hg, twistedConjugate_apply, TwistedConjClasses.mk_inv_mul_mul]
 
 end Group
 

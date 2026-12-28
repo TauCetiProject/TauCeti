@@ -25,7 +25,7 @@ factor. The Newton point and the defect of a class are those of a straight eleme
 Iwahori–Weyl group whose lift lies in the class. They do not depend on this element, because
 straight elements whose lifts have the same Newton slopes are conjugate
 (`TauCeti.ADLV.dominantNewtonPoint_eq_of_hasNewtonSlopes` and
-`TauCeti.GeneralLinear.conjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight`).
+`TauCeti.GeneralLinear.twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight`).
 
 Equivalently the virtual dimension of `w` and `[b_w]` is `ℓ(w) - ⟨ν, 2ρ⟩`, which is the expected
 dimension of the affine Deligne–Lusztig variety of the generic class.
@@ -128,7 +128,7 @@ theorem isCordial_iff_of_isStraight {Γ₀ : Type*} [LinearOrderedCommGroupWithZ
   -- the lifts of `v'` and `v` have the same slopes, so `v'` and `v` are conjugate
   obtain ⟨s, hs', hs⟩ := h'.exists_hasNewtonSlopes hval hvu h
   obtain ⟨g, hg⟩ := TwistedConjClasses.mk_eq_mk_iff.1 <|
-    (conjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight hv' hv).2
+    (twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight hv' hv).2
       (dominantNewtonPoint_eq_of_hasNewtonSlopes hu hval hvu Δ hs' hs)
   have hdef := (𝒫).defect_mul_mul_inv 1 (ℰ v) g
   rw [map_one, MulAut.one_apply] at hdef

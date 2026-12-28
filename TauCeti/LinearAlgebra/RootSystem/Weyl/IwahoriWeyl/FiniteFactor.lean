@@ -49,10 +49,10 @@ the finite factor is `x`, and whenever `x` is the longest element of `W`.
 * `RootPairing.Base.iwahoriWeylLength_finiteFactor_mul_of_normalFormLeft_eq_longestElement`:
   **the `σ`-conjugation of `w₀ t_λ y` to `σ⁻¹(y) w₀ t_λ` preserves the length**, `w₀` being the
   longest element.
-* `RootPairing.Base.iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_eq` and
-  `RootPairing.Base.iwahoriWeylLength_longestElement_mul_eq`: **`ℓ(f) = ℓ(η_σ(f)) + ℓ(t_λ)`** for
-  `f = x t_λ` and for `f = w₀ t_λ y`, where `λ` is dominant and no inversion of `y⁻¹` is orthogonal
-  to `λ`.
+* `RootPairing.Base.iwahoriWeylLength_eq_finiteFactor_add_of_mem_dominantChamber` and
+  `RootPairing.Base.iwahoriWeylLength_longestElement_mul_eq_finiteFactor_add`:
+  **`ℓ(f) = ℓ(η_σ(f)) + ℓ(t_λ)`** for `f = x t_λ` and for `f = w₀ t_λ y`, where `λ` is dominant and
+  no inversion of `y⁻¹` is orthogonal to `λ`.
 
 ## References
 
@@ -233,7 +233,7 @@ theorem iwahoriWeylLength_finiteFactor_mul_of_normalFormLeft_eq_longestElement
 variable {b}
 
 /-- **The length of `x t_λ`** for dominant `λ` is `ℓ(η_σ(x t_λ)) + ℓ(t_λ)`. -/
-theorem iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_eq {lam : N}
+theorem iwahoriWeylLength_eq_finiteFactor_add_of_mem_dominantChamber {lam : N}
     (hlam : lam ∈ dominantChamber P.flip b.flip) (x : P.weylGroup) :
     b.iwahoriWeylLength (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam)) =
       (inversions P b (b.finiteFactor σ
@@ -245,7 +245,7 @@ theorem iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_e
 
 /-- **The length of `w₀ t_λ y`** is `ℓ(η_σ(w₀ t_λ y)) + ℓ(t_λ)`, where `w₀` is the longest element,
 `λ` is dominant and no inversion of `y⁻¹` is orthogonal to `λ`. -/
-theorem iwahoriWeylLength_longestElement_mul_eq {lam : N} {y : P.weylGroup}
+theorem iwahoriWeylLength_longestElement_mul_eq_finiteFactor_add {lam : N} {y : P.weylGroup}
     (hlam : lam ∈ dominantChamber P.flip b.flip)
     (hy : ∀ i ∈ inversions P b y⁻¹, P.root' i lam ≠ 0) :
     b.iwahoriWeylLength (P.weylGroupToExtendedAffine (longestElement P b) *
