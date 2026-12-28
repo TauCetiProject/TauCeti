@@ -25,6 +25,8 @@ Each wire has conductance equal to the tile's width divided by its height.
 `TauCeti.RectTiling.div_le_smithNetwork_cond` can be strict. For example, two unit squares
 side by side give conductance two between their common top and bottom segments.
 `TauCeti.RectTiling.smithNetwork_adj_topOf_bottomOf` shows that every tile gives an edge.
+In a perfect squared rectangle no two wires are parallel, so every edge has conductance one
+(`TauCeti.RectTiling.smithNetwork_cond_eq_one_of_adj`).
 
 ## References
 
@@ -123,6 +125,35 @@ over `ElectricalNetwork.graph_adj` so that `simp` settles adjacency before expan
 @[simp high] theorem smithNetwork_adj_bottomOf_topOf (i : ι) :
     D.smithNetwork.graph.Adj (D.bottomOf i) (D.topOf i) :=
   (D.smithNetwork_adj_topOf_bottomOf i).symm
+
+/-! ### Perfect squared rectangles -/
+
+/-- At most one square of a perfect squared rectangle goes from one given segment down to
+another. -/
+private theorem downwardCond_eq_one_of_pos (hD : ∀ i, D.a i = D.b i)
+    (hinj : Function.Injective D.a) {p q : D.SmithVertex} (h : 0 < D.downwardCond p q) :
+    D.downwardCond p q = 1 ∧ D.level q < D.level p := by
+  rw [downwardCond_def] at h ⊢
+  obtain ⟨i, hi⟩ := Finset.nonempty_of_sum_ne_zero h.ne'
+  obtain ⟨-, rfl, rfl⟩ := Finset.mem_filter.1 hi
+  refine ⟨?_, by simpa using D.b_pos i⟩
+  rw [Finset.sum_eq_single_of_mem i hi fun j hj hji => (hji ?_).elim, aspectRatio_apply, hD,
+    div_self (D.b_pos i).ne']
+  obtain ⟨-, ht, hb⟩ := Finset.mem_filter.1 hj
+  exact D.eq_of_topOf_eq_of_bottomOf_eq hD hinj ht hb
+
+/-- In a perfect squared rectangle, a tiling by squares of pairwise distinct sides, adjacent
+segments are joined by exactly one square, so the conductance between them is `1`. -/
+theorem smithNetwork_cond_eq_one_of_adj (hD : ∀ i, D.a i = D.b i)
+    (hinj : Function.Injective D.a) {p q : D.SmithVertex} (h : D.smithNetwork.graph.Adj p q) :
+    D.smithNetwork.cond p q = 1 := by
+  have hpos := (D.smithNetwork.graph_adj.1 h).2
+  have hp := D.downwardCond_eq_one_of_pos hD hinj (p := p) (q := q)
+  have hq := D.downwardCond_eq_one_of_pos hD hinj (p := q) (q := p)
+  have := D.downwardCond_nonneg p q
+  have := D.downwardCond_nonneg q p
+  rw [smithNetwork_cond, smithCond_def] at hpos ⊢
+  grind
 
 end RectTiling
 
