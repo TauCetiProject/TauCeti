@@ -239,13 +239,15 @@ theorem baseChange_iInf_of_projective [Module.Projective R A] {ι : Sort*}
   -- the intersection is the kernel of the map to the product of the quotients
   have h : LinearMap.ker (LinearMap.pi fun i : PLift ι ↦ (p i.down).mkQ) = ⨅ i, p i := by
     simp only [LinearMap.ker_pi, ker_mkQ, iInf_plift_down]
+  have hinj := TensorProduct.piRightHom_injective (R := R) (N := A)
+    (M := fun i : PLift ι ↦ M ⧸ p i.down) R
+  have hp (i : ι) (x : A ⊗[R] M) : (p i).mkQ.lTensor A x = 0 ↔ x ∈ (p i).baseChange A := by
+    rw [← LinearMap.baseChange_eq_lTensor, ← LinearMap.mem_ker, LinearMap.ker_baseChange_of_flat,
+      ker_mkQ]
   ext x
   rw [← h, ← LinearMap.ker_baseChange_of_flat, LinearMap.mem_ker, LinearMap.baseChange_eq_lTensor,
-    ← (TensorProduct.piRightHom_injective (M := fun i : PLift ι ↦ M ⧸ p i.down) R).eq_iff,
-    TensorProduct.piRightHom_lTensor_pi, map_zero, funext_iff, PLift.forall, mem_iInf]
-  refine forall_congr' fun i ↦ ?_
-  rw [← LinearMap.baseChange_eq_lTensor, Pi.zero_apply, ← LinearMap.mem_ker,
-    LinearMap.ker_baseChange_of_flat, ker_mkQ]
+    ← map_eq_zero_iff _ hinj]
+  simp [funext_iff, hp, PLift.forall]
 
 /-- Flat base change commutes with the preimage of a submodule under a linear map. -/
 @[simp]

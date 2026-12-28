@@ -175,10 +175,8 @@ private theorem coeffEval_baseChangeEquiv (hN : IsUnit (N : K)) {A : Type u} [Co
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a f =>
     have hf := mem_weakArithmeticForms.mp f.property
-    rw [baseChangeEquiv_tmul, LinearMap.map_smul, LinearMap.baseChange_tmul, coeffEval_apply,
-      coe_extendScalars, hf.extendScalarsRule_of, hf.apply_map_mapRingHom,
-      HahnSeries.coeff_mapRingHom, ← coeffEval_apply]
-    simp [Algebra.TensorProduct.includeRight_apply, TensorProduct.smul_tmul']
+    simp [coeffEval_apply, hf.extendScalarsRule_of, hf.apply_map_mapRingHom,
+      TensorProduct.smul_tmul']
 
 /-- If `L` contains a primitive `N`-th root of unity, the bound on the order of the Tate expansions
 is the vanishing of coefficients at the marked Tate curves of the cusps over `L⸨X⸩`. -/
@@ -258,11 +256,7 @@ private theorem coe_submoduleBaseChangeEquiv_tmul (hN : IsUnit (N : K))
       (baseChangeEquiv K' hN k).toLinearMap = P'.comap (weakArithmeticForms K' N k).subtype)
     (a : K') (f : P) :
     (submoduleBaseChangeEquiv K' hN hP hP' h (a ⊗ₜ f)).val = a • extendScalarsRule K' f.val := by
-  rw [submoduleBaseChangeEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, LinearEquiv.baseChange_tmul, Submodule.comapSubtypeEquivOfLe_apply_coe,
-    LinearEquiv.ofSubmodules_apply, Submodule.toBaseChange.toLinearEquiv_apply,
-    Submodule.coe_toBaseChange_tmul, Submodule.comapSubtypeEquivOfLe_symm_apply,
-    baseChangeEquiv_tmul, SetLike.val_smul, coe_extendScalars]
+  simp [submoduleBaseChangeEquiv]
 
 section ExtendScalars
 
