@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
 import Mathlib.Analysis.Complex.UpperHalfPlane.ProperAction
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # The Möbius action of `GL(2, ℝ)` on `ℍ^± = ℂ ∖ ℝ`
@@ -52,6 +53,8 @@ so `GL(2, ℝ)^+` acts transitively on `ℍ` with stabilizer `ℝ^× SO(2) ∩ G
 * `TauCeti.UpperLowerHalfPlane.exists_det_pos_smul_I_eq` and
   `TauCeti.UpperLowerHalfPlane.gl_smul_I_eq_I_iff_smul_I_eq_I_of_det_pos`: transitivity of
   `GL(2, ℝ)^+` on `ℍ` and its stabilizer of `i`.
+* `TauCeti.UpperLowerHalfPlane.connectedComponents_mk_eq_mk_iff`: the connected components of `ℍ^±`
+  are the two half-planes.
 -/
 
 public section
@@ -311,6 +314,38 @@ theorem continuous_sectionGL : Continuous sectionGL := by
 /-- The raw action of `GL(2, ℝ)` on `ℍ^±` is transitive. -/
 instance instIsPretransitive : MulAction.IsPretransitive (GL (Fin 2) ℝ) UpperLowerHalfPlane :=
   .of_orbit fun z ↦ ⟨sectionGL z, sectionGL_smul_I z⟩
+
+/-- **The connected components of `ℍ^±`** are the upper and the lower half-plane: two points lie in
+the same component exactly when their imaginary parts have the same sign. -/
+theorem connectedComponents_mk_eq_mk_iff {z w : UpperLowerHalfPlane} :
+    (z : ConnectedComponents UpperLowerHalfPlane) = w ↔
+      (0 < (z : ℂ).im ↔ 0 < (w : ℂ).im) := by
+  -- The upper half-plane is clopen, because its complement is the open lower half-plane.
+  have hclopen : IsClopen {z : UpperLowerHalfPlane | 0 < (z : ℂ).im} := by
+    have him : Continuous fun z : UpperLowerHalfPlane ↦ (z : ℂ).im := by fun_prop
+    refine ⟨?_, isOpen_lt continuous_const him⟩
+    convert isClosed_le continuous_const him using 3 with z
+    exact ⟨le_of_lt, fun h ↦ h.lt_of_ne' z.im_ne_zero⟩
+  -- It is connected as the image of `ℍ`.
+  have hpos {z w : UpperLowerHalfPlane} (hz : 0 < (z : ℂ).im) (hw : 0 < (w : ℂ).im) :
+      (z : ConnectedComponents UpperLowerHalfPlane) = w := by
+    have h (z : UpperLowerHalfPlane) (hz : 0 < (z : ℂ).im) : ofUpperHalfPlane ⟨z, hz⟩ = z := ext rfl
+    rw [← h z hz, ← h w hw, ← continuous_ofUpperHalfPlane.connectedComponentsMap_mk,
+      ← continuous_ofUpperHalfPlane.connectedComponentsMap_mk, Subsingleton.elim
+        (ConnectedComponents.mk (⟨z, hz⟩ : ℍ)) (ConnectedComponents.mk ⟨w, hw⟩)]
+  refine ⟨fun h ↦ ⟨fun hz ↦ ?_, fun hw ↦ ?_⟩, fun h ↦ ?_⟩
+  · exact hclopen.connectedComponent_subset hz (ConnectedComponents.coe_eq_coe'.1 h.symm)
+  · exact hclopen.connectedComponent_subset hw (ConnectedComponents.coe_eq_coe'.1 h)
+  · rcases z.im_ne_zero.lt_or_gt with hz | hz
+    · -- A matrix of negative determinant exchanges the two half-planes.
+      have hw := (not_lt.1 (mt h.2 hz.not_gt)).lt_of_ne w.im_ne_zero
+      let g : GL (Fin 2) ℝ := .mkOfDetNeZero !![1, 0; 0, -1] (by simp)
+      have hg : g.det.val < 0 := by simp [g, Matrix.GeneralLinearGroup.mkOfDetNeZero]
+      refine MulAction.injective g ?_
+      simp only [ConnectedComponents.smul_mk]
+      exact hpos ((im_smul_pos_iff g z).2 (mul_pos_of_neg_of_neg hg hz))
+        ((im_smul_pos_iff g w).2 (mul_pos_of_neg_of_neg hg hw))
+    · exact hpos hz (h.1 hz)
 
 /-- `GL(2, ℝ) ⧸ ℝ^× SO(2)` is homeomorphic to `ℍ^±` through `g ↦ g • i`. Here `ℝ^× SO(2)` is
 the stabilizer of `i` (`smul_I_eq_I_iff_exists_rotation`); the inverse is induced by the
