@@ -20,6 +20,10 @@ separates `1` from the points near it
 (`IsTopologicalGroup.t2Space_of_continuousAt_of_eventually_ne`), for instance a map with a left
 inverse near `1` (`IsTopologicalGroup.t2Space_of_continuousAt_of_eventually_eq`).
 
+In a Hausdorff group, any finitely many distinct elements translate a suitable open neighbourhood
+of `1` to pairwise disjoint sets
+(`Function.Injective.exists_isOpen_one_mem_pairwise_disjoint_preimage_mul_right`).
+
 ## References
 
 * Mathlib, `Topology/Algebra/IsUniformGroup/Defs.lean`, the right uniformity.
@@ -68,3 +72,28 @@ instance completelyRegularSpace : CompletelyRegularSpace G :=
 instance t35Space [T0Space G] : T35Space G := ⟨⟩
 
 end IsTopologicalGroup
+
+namespace Function.Injective
+
+/-- **Disjoint translates of a neighbourhood of the identity.** In a Hausdorff group, finitely many
+distinct elements `t i` have an open neighbourhood `U` of `1` whose translates
+`{x | x * t i ∈ U}` are pairwise disjoint. Only separate continuity of the multiplication is
+needed. -/
+@[to_additive /-- **Disjoint translates of a neighbourhood of zero.** In a Hausdorff additive
+group, finitely many distinct elements `t i` have an open neighbourhood `U` of `0` whose
+translates `{x | x + t i ∈ U}` are pairwise disjoint. Only separate continuity of the addition is
+needed. -/]
+theorem exists_isOpen_one_mem_pairwise_disjoint_preimage_mul_right {G ι : Type*} [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] [T2Space G] [Finite ι] {t : ι → G}
+    (ht : Function.Injective t) :
+    ∃ U : Set G, IsOpen U ∧ 1 ∈ U ∧
+      Pairwise (Function.onFun Disjoint fun i ↦ (· * t i) ⁻¹' U) := by
+  obtain ⟨V, hV, hdisj⟩ := (Set.finite_range fun i ↦ (t i)⁻¹).t2_separation
+  refine ⟨⋂ i, (· * (t i)⁻¹) ⁻¹' V (t i)⁻¹,
+    isOpen_iInter_of_finite fun i ↦ (hV _).2.preimage (continuous_mul_const _),
+    Set.mem_iInter.2 fun i ↦ by simpa using (hV (t i)⁻¹).1, fun i j hij ↦ ?_⟩
+  refine (hdisj ⟨i, rfl⟩ ⟨j, rfl⟩ fun h ↦ hij (ht (inv_injective h))).mono ?_ ?_
+  · exact fun x hx ↦ by simpa using Set.mem_iInter.1 hx i
+  · exact fun x hx ↦ by simpa using Set.mem_iInter.1 hx j
+
+end Function.Injective
