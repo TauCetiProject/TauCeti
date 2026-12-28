@@ -262,10 +262,11 @@ theorem newtonSlopeMultiplicity_eq_card_filter_zeroMultiset_norm_eq {σ : ℝ} {
       (Real.rpow_nonneg (zero_le_one.trans hb.le) σ)
       (isRestricted_of_isFiniteFace_newtonPolygon f v hb hv hface)]
 
-/-- **Slope multiplicities of entire series count zeros.** For an entire series `f` and any
+/-- **Slope multiplicities of entire series count zeros.** For a nonzero entire series `f` and any
 algebraically closed complete normed field extension `L`, the multiplicity of every slope `σ` of
 the Newton polygon of `f` is the number of zeros of `f` in `L` with `‖x‖ = b ^ σ`, counted with
-multiplicity. -/
+multiplicity. For `f = 0` both sides are zero, since the zero multiset of the zero series is empty
+by convention. -/
 theorem IsEntire.newtonSlopeMultiplicity_eq_card_filter_zeroMultiset_norm_eq (hf : f.IsEntire)
     (σ : ℝ) :
     f.newtonSlopeMultiplicity v σ = ((f.zeroMultiset (b ^ σ) L).filter (‖·‖ = b ^ σ)).card := by

@@ -89,7 +89,7 @@ boundary zeros.
 * `PowerSeries.IsRestricted.filter_zeroMultiset_eq`: the zero multiset on a smaller disc consists
   of the points of the zero multiset on a larger disc lying in the smaller one.
 * `IsUnit.zeroMultiset_eq_filter_roots_map`: the zero multiset of `e * P` consists of
-  the roots of `P` in `L` in the closed disc.
+  the roots of `P` in `L` in the closed disc (both are empty by convention when `P = 0`).
 * `TauCeti.PowerSeries.IsDistinguished.zeroMultiset_eq_roots_map`: at a radius `r ≥ 0` it is the
   multiset of all roots in `L` of any preparation polynomial of degree at most the distinguished
   degree.
@@ -395,7 +395,7 @@ theorem order_taylor_map_eq_rootMultiplicity (he : IsUnit e) (hP : P ≠ 0)
 /-- **The zero multiset of a factorization.** Let `f = e * P` over an ultrametric normed field,
 with `e` a unit of the ring of series restricted at `r`. In any complete normed field extension `L`,
 the zero multiset of `f` on the closed disc of radius `r` consists of the roots of `P` in `L` of
-norm at most `r`. -/
+norm at most `r`. For `P = 0` both multisets are empty by convention. -/
 theorem _root_.IsUnit.zeroMultiset_eq_filter_roots_map (he : IsUnit e)
     (hf : (e : PowerSeries K) * P = f) :
     f.zeroMultiset r L = (P.map (algebraMap K L)).roots.filter (‖·‖ ≤ r) := by
