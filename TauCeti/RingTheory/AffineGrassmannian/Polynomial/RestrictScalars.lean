@@ -182,6 +182,7 @@ noncomputable def restrictScalarsWindowEquiv :
 variable (n N) in
 /-- The `j`-th coordinate of the image of `t` under `restrictScalarsWindowEquiv` is
 `∑ l, X ^ l * σ (t (j, l))`, with `σ` the map `X ↦ q` of window rings. -/
+@[simp]
 theorem restrictScalarsWindowEquiv_apply (t : Fin (n * e) → SplitWindowRing b N) (j : Fin n) :
     restrictScalarsWindowEquiv n N hq t j = ∑ l : Fin e, AdjoinRoot.root _ ^ (l : ℕ) *
       restrictScalarsWindowRingHom N hq (t (finProdFinEquiv (j, l))) := by
@@ -192,7 +193,7 @@ coordinates `∑ l, X ^ l * p (j, l) (q)`. -/
 theorem restrictScalarsWindowEquiv_mk (p : Fin (n * e) → R[X]) (j : Fin n) :
     restrictScalarsWindowEquiv n N hq (fun m ↦ AdjoinRoot.mk _ (p m)) j =
       AdjoinRoot.mk _ (∑ l : Fin e, X ^ (l : ℕ) * (p (finProdFinEquiv (j, l))).comp q) := by
-  simp [restrictScalarsWindowEquiv_apply]
+  simp
 
 /-- The isomorphism of windows is linear along the map `X ↦ q` of window rings. -/
 theorem restrictScalarsWindowEquiv_smul (c : SplitWindowRing b N)

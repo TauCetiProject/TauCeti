@@ -217,8 +217,8 @@ private theorem compAlgHom_surjective (hq : ∀ i, IsUnit (q.derivative.eval (c 
 
 /-- **An étale map identifies infinitesimal neighbourhoods.** Suppose that the derivative of `q` is
 invertible at the points `c i`, and that the differences of the values `q(c i)` are invertible. Then
-`q` induces an isomorphism from the `M i`-th infinitesimal neighbourhoods of the points `c i` to
-those of the points `q(c i)`. -/
+`q` induces an isomorphism from the closed subscheme `∏ i, (X - c i) ^ M i = 0` of the affine line
+to the closed subscheme `∏ i, (X - q(c i)) ^ M i = 0`. -/
 theorem compAlgHom_bijective (hq : ∀ i, IsUnit (q.derivative.eval (c i)))
     (hqc : Pairwise fun i j ↦ IsUnit (q.eval (c i) - q.eval (c j)))
     (hf : f = ∏ i, (X - C (q.eval (c i))) ^ M i) (hg : g = ∏ i, (X - C (c i)) ^ M i)

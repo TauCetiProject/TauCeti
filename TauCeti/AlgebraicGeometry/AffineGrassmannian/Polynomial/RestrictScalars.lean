@@ -78,8 +78,8 @@ section Iso
 variable (N ν) in
 /-- **The Grassmannian of the window under restriction of scalars.** The isomorphism from the
 Grassmannian of the window `(R[X] ⧸ S_a²)ⁿ` to that of `(R[X] ⧸ S_b²)^(n e)` given by the inverse of
-`restrictScalarsWindowEquiv`. The ranks of the quotients agree by
-`splitRank_restrictScalarsCoweight`. -/
+`restrictScalarsWindowEquiv`, where `S_a = splitPole a N` and `S_b = splitPole b N`. The ranks
+of the quotients agree by `splitRank_restrictScalarsCoweight`. -/
 noncomputable def restrictScalarsGrassmannianIso :
     scheme R (Fin n → SplitWindowRing a N) (splitRank N ν) ≅
       scheme R (Fin (n * e) → SplitWindowRing b N) (splitRank N (restrictScalarsCoweight ν)) :=
@@ -89,6 +89,7 @@ noncomputable def restrictScalarsGrassmannianIso :
 /-- The isomorphism `restrictScalarsGrassmannianIso` sends the point classifying `W` to the point
 classifying the submodule `W'` that corresponds to `W` under the base change of
 `restrictScalarsWindowEquiv`. -/
+@[reassoc]
 theorem toSchemeHom_comp_restrictScalarsGrassmannianIso_hom {A : Type u} [CommRing A] [Algebra R A]
     (W : G(splitRank N ν, A ⊗[R] (Fin n → SplitWindowRing a N); A))
     (W' : G(splitRank N (restrictScalarsCoweight ν),
