@@ -406,8 +406,7 @@ a constant does not change its total degree. -/
 theorem totalDegree_C_mul_add_C (f : MvPolynomial σ R) {a : R} (ha : a ≠ 0) (b : R) :
     (C a * f + C b).totalDegree = f.totalDegree := by
   have h := totalDegree_polynomial_aeval f (Polynomial.C a * Polynomial.X + Polynomial.C b)
-  rwa [Polynomial.natDegree_linear ha, one_mul, map_add, map_mul, Polynomial.aeval_C,
-    Polynomial.aeval_C, Polynomial.aeval_X, algebraMap_eq] at h
+  simpa [Polynomial.natDegree_linear ha] using h
 
 /-- The total degree of a class of associated polynomials, that is, of any representative. -/
 noncomputable def _root_.Associates.totalDegree : Associates (MvPolynomial σ R) → ℕ :=

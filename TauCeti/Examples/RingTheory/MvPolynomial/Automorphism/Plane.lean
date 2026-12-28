@@ -90,11 +90,9 @@ theorem totalDegree_quadraticShear_mul_swapAut_pow [IsDomain R] (n : ℕ) :
     · exact iff_of_false hA (not_not.2 hJ)
     · exact iff_of_true hS swapAut_notMem_triangularSubgroup
   have hprod : l.prod = (quadraticShear R * swapAut R) ^ n := by
-    rw [List.prod_flatten, List.map_replicate, List.prod_replicate, List.prod_pair]
+    simp [l, List.prod_flatten]
   have hdeg : (l.map AlgEquiv.totalDegree).prod = 2 ^ n := by
-    rw [List.map_flatten, List.map_replicate, List.prod_flatten, List.map_replicate,
-      List.prod_replicate, List.map_cons, List.map_singleton, List.prod_pair,
-      totalDegree_quadraticShear, hS', mul_one]
+    simp [l, List.prod_flatten, hS']
   rw [← hprod, AlgEquiv.totalDegree_list_prod_of_isChain hl hc, hdeg]
 
 /-- With two triangular letters, the word sends `x` to `x + (y + x²)²` and `y` to `y + x²`, and has

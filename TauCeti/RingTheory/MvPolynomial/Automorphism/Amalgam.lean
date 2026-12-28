@@ -478,22 +478,30 @@ theorem _root_.AlgEquiv.totalDegree_inv_of_mem_tameSubgroup
     {α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R} (hα : α ∈ tameSubgroup (Fin 2) R) :
     α⁻¹.totalDegree = α.totalDegree := by
   obtain ⟨β, hβ, l, hl, hc, rfl⟩ := exists_eq_mul_list_prod_of_mem_tameSubgroup hα
-  rw [mul_inv_rev, AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_right (inv_mem hβ.1),
-    AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_left hβ.1, List.prod_inv_reverse,
-    AlgEquiv.totalDegree_list_prod_of_isChain hl hc, AlgEquiv.totalDegree_list_prod_of_isChain,
-    List.map_reverse, List.prod_reverse, List.map_map]
-  · refine congrArg List.prod (List.map_congr_left fun γ hγ ↦ ?_)
+  -- The inverses of the letters, in the reverse order, are a reduced word for `l.prod⁻¹`.
+  have hl' : ∀ γ ∈ (l.map (·⁻¹)).reverse,
+      γ ∈ affineSubgroup (Fin 2) R ↔ γ ∉ triangularSubgroup (Fin 2) R := by
+    intro γ hγ
+    obtain ⟨δ, hδ, rfl⟩ := List.mem_map.1 (List.mem_reverse.1 hγ)
+    simpa only [inv_mem_iff] using hl δ hδ
+  have hc' : (l.map (·⁻¹)).reverse.IsChain fun γ δ ↦
+      γ ∈ affineSubgroup (Fin 2) R ↔ δ ∉ affineSubgroup (Fin 2) R := by
+    rw [List.isChain_reverse, List.isChain_map]
+    refine hc.imp fun γ δ h ↦ ?_
+    simp only [inv_mem_iff]
+    tauto
+  have hdeg : ∀ γ ∈ l, γ⁻¹.totalDegree = γ.totalDegree := by
+    intro γ hγ
     by_cases h : γ ∈ affineSubgroup (Fin 2) R
     · exact (AlgEquiv.totalDegree_eq_one_iff.2 (inv_mem h)).trans
         (AlgEquiv.totalDegree_eq_one_iff.2 h).symm
     · exact AlgEquiv.totalDegree_inv_of_mem_triangularSubgroup (not_not.1 ((hl γ hγ).not.1 h))
-  · intro γ hγ
-    obtain ⟨δ, hδ, rfl⟩ := List.mem_map.1 (List.mem_reverse.1 hγ)
-    simpa only [inv_mem_iff] using hl δ hδ
-  · rw [List.isChain_reverse, List.isChain_map]
-    refine hc.imp fun γ δ h ↦ ?_
-    simp only [inv_mem_iff]
-    tauto
+  have hinv : l.prod⁻¹.totalDegree = l.prod.totalDegree := by
+    rw [List.prod_inv_reverse, AlgEquiv.totalDegree_list_prod_of_isChain hl' hc',
+      AlgEquiv.totalDegree_list_prod_of_isChain hl hc]
+    simpa [List.prod_reverse, Function.comp_def] using congrArg List.prod (List.map_congr_left hdeg)
+  rw [mul_inv_rev, AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_right (inv_mem hβ.1), hinv,
+    AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_left hβ.1]
 
 /-- For a tame automorphism of the plane over a domain, one of the degrees of the images of `x` and
 `y` divides the other. -/
