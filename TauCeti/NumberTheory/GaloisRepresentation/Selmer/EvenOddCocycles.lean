@@ -198,8 +198,8 @@ theorem tateTwistChar_smul_eq_self_of_pow_smul_eq_zero {O : Type*} [CommRing O] 
   obtain ⟨d, hd⟩ := Units.dvd_val_inv_sub_one_iff.mpr hpow
   have h := congrArg (algebraMap ℤ_[ℓ] O) (eq_add_of_sub_eq' hd)
   rw [map_add, map_one, map_mul, map_pow, map_natCast] at h
-  rw [tateTwistChar_apply, inv_pow, h, add_smul, one_smul, mul_comm, mul_smul, hx, smul_zero,
-    add_zero]
+  rw [tateTwistChar_apply, inv_pow, h]
+  simp [add_smul, mul_smul, smul_comm ((ℓ : O) ^ ν) (algebraMap ℤ_[ℓ] O d) x, hx]
 
 /-- If the cyclotomic character of `u` is `1` modulo `ℓ ^ ν`, then `u` acts trivially on
 `(O/ℓ^ν)(−e)`. -/

@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.LocalPower
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Embeddings
+import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.NumberTheory.ClassFieldTheory.Global.DetectingPoints
 import TauCeti.NumberTheory.EffectiveBounds.ClassNumber.Cyclotomic
 
@@ -52,8 +53,8 @@ If moreover `g₀ ∈ G_E` generates `G_E` modulo the kernel of `cyc`, in the se
 generates a dense subgroup of `cyc(G_E)`, the elements `q` of the set above can be replaced by
 elements `h_q = c_q⁻¹ q` of the kernel of `cyc`, with `c_q` in the closure of the powers of `g₀`:
 a cocycle vanishing at `g₀` vanishes on that closure
-(`TauCeti.apply_eq_zero_of_mem_closure_zpowers`), so `g₀` and the `h_q` detect the cocycles
-unramified outside `ℓ`.
+(`TauCeti.apply_eq_zero_of_mem_cocycleSelmerModule_of_mem_closure_zpowers`), so `g₀` and the
+`h_q` detect the cocycles unramified outside `ℓ`.
 
 ## Main results
 
@@ -103,41 +104,17 @@ private theorem apply_mul_restrictScalars {F : Type} [Field F] [Algebra E F] [Al
     (hπ : ∀ g, Ideal.Quotient.factor (Ideal.span_singleton_le_span_singleton.mpr
       (pow_dvd_pow (ℓ : O) n.le_succ)) (z g) = 0) (g h : Ω ≃ₐ[F] Ω) :
     z ((g * h).restrictScalars E) = z (g.restrictScalars E) + z (h.restrictScalars E) := by
-  rw [show (g * h).restrictScalars E = g.restrictScalars E * h.restrictScalars E from rfl,
-    apply_mul_of_mem_cocycleSelmerModule hz]
+  have hmul : (g * h).restrictScalars E = g.restrictScalars E * h.restrictScalars E := by
+    simpa only [AlgEquiv.restrictScalarsHom_apply] using map_mul (AlgEquiv.restrictScalarsHom E) g h
+  rw [hmul, apply_mul_of_mem_cocycleSelmerModule hz]
   congr 1
   -- `ℓ` divides `cyc(g) − 1`, and kills `z h`
   refine tateTwistChar_smul_eq_self_of_pow_smul_eq_zero (ν := 1)
-    ((pow_dvd_cyclotomicCharacter_sub_one_iff (R := E) (g := g.restrictScalars E)).mpr
+    ((pow_dvd_cyclotomicCharacter_sub_one_iff (σ := (g.restrictScalars E).toRingEquiv)).mpr
       fun t ht ↦ ?_) (by rw [pow_one]; exact Ideal.Quotient.smul_eq_zero_of_factor_eq_zero (hπ _))
   obtain ⟨y, rfl⟩ := hF t (by simpa using ht)
-  exact (AlgEquiv.restrictScalars_apply E g _).trans (g.commutes y)
-
-omit [NumberField E] [∀ i, HasEnoughRootsOfUnity Ω (ℓ ^ i)] in
-/-- **Coset representatives of `G_F` in `G_E`.** For a finite extension `F` of `E` inside an
-algebraically closed field `Ω`, there are at most `[F : E]` elements `r ∈ G_E` such that every
-`g ∈ G_E` is `r h` for one of them and some `h ∈ G_F`: one for each `E`-embedding of `F` into `Ω`
-that extends to `Ω`. -/
-private theorem exists_finset_eq_mul_restrictScalars [IsAlgClosed Ω] [CharZero E] (F : Type)
-    [Field F] [Algebra E F] [Algebra F Ω] [IsScalarTower E F Ω] [FiniteDimensional E F] :
-    ∃ R : Finset (Ω ≃ₐ[E] Ω), R.card ≤ Module.finrank E F ∧
-      ∀ g : Ω ≃ₐ[E] Ω, ∃ r ∈ R, ∃ h : Ω ≃ₐ[F] Ω, g = r * h.restrictScalars E := by
-  classical
-  have hrep (φ : F →ₐ[E] Ω) : ∃ r : Ω ≃ₐ[E] Ω,
-      (∃ g : Ω ≃ₐ[E] Ω, (g : Ω →ₐ[E] Ω).comp (IsScalarTower.toAlgHom E F Ω) = φ) →
-        (r : Ω →ₐ[E] Ω).comp (IsScalarTower.toAlgHom E F Ω) = φ := by
-    by_cases h : ∃ g : Ω ≃ₐ[E] Ω, (g : Ω →ₐ[E] Ω).comp (IsScalarTower.toAlgHom E F Ω) = φ
-    exacts [⟨h.choose, fun _ ↦ h.choose_spec⟩, ⟨1, fun h' ↦ absurd h' h⟩]
-  choose r hr using hrep
-  refine ⟨Finset.univ.image r, Finset.card_image_le.trans (by rw [Finset.card_univ, AlgHom.card]),
-    fun g ↦ ⟨r ((g : Ω →ₐ[E] Ω).comp (IsScalarTower.toAlgHom E F Ω)),
-      Finset.mem_image_of_mem _ (Finset.mem_univ _), ?_⟩⟩
-  -- `r φ⁻¹ g` fixes `F`, for the restriction `φ` of `g` to `F`
-  set φ := (g : Ω →ₐ[E] Ω).comp (IsScalarTower.toAlgHom E F Ω)
-  have hfix (y : F) : ((r φ)⁻¹ * g) (algebraMap F Ω y) = algebraMap F Ω y := by
-    rw [AlgEquiv.mul_apply, AlgEquiv.aut_inv, AlgEquiv.symm_apply_eq]
-    exact (DFunLike.congr_fun (hr φ ⟨g, rfl⟩) y).symm
-  exact ⟨AlgEquiv.ofCommutes ((r φ)⁻¹ * g).toRingEquiv hfix, by ext x; simp⟩
+  rw [AlgEquiv.coe_toRingEquiv, AlgEquiv.restrictScalars_apply]
+  exact g.commutes y
 
 /-- **A cocycle vanishing at the detecting points of `G_F` vanishes on `G_F`.** Let `F` be a field
 between `E` and `Ω` containing the `ℓ`-th roots of unity, `M` a multiple of `ℓ`, and `p i ∈ G_F`
@@ -208,7 +185,11 @@ theorem exists_finset_isDetectedBy_of_isScalarTower [IsAlgClosed Ω] (F : Type) 
   have : Module.Finite E F := Module.Finite.of_restrictScalars_finite ℚ E F
   obtain ⟨ι, _, p, k, hk, hdvd, hdet⟩ := ClassFieldTheory.exists_detectingPoints.{0, u} (Ω := Ω)
     (heightOneSpectrumPrimesOverFinset F ℓ : Set (HeightOneSpectrum (𝓞 F))) M hS
-  obtain ⟨R, hR, hgR⟩ := exists_finset_eq_mul_restrictScalars (E := E) (Ω := Ω) F
+  -- `Ω` is algebraic over `F`, hence over `E`, so it is normal over `E`
+  have : Algebra.IsAlgebraic E Ω := Algebra.IsAlgebraic.trans E F Ω
+  have : IsAlgClosure E Ω := ⟨inferInstance, inferInstance⟩
+  have : Normal E Ω := IsAlgClosure.normal E Ω
+  obtain ⟨R, hR, hgR⟩ := FieldTheory.exists_finset_eq_mul_restrictScalars (F := E) (L := F) (M := Ω)
   refine ⟨R ∪ Finset.univ.image fun i ↦ (p i).restrictScalars E,
     (Finset.card_union_le _ _).trans (add_le_add hR ?_), fun O _ _ n e ↦ ?_⟩
   · -- `2 ^ #ι ≤ ∏ k i ≤ h_F · i`
@@ -362,16 +343,20 @@ theorem exists_testPoints_cyclotomicCharacter_eq_one [IsAlgClosed Ω] [Normal E 
   have : Algebra.IsSeparable E Ω := Algebra.IsAlgebraic.isSeparable_of_perfectField
   have : IsGalois E Ω := {}
   let f := (cyclotomicCharacter Ω ℓ).comp (MulSemiringAction.toRingAut (Ω ≃ₐ[E] Ω) Ω)
+  -- `MulSemiringAction.toRingAut` sends an `E`-automorphism to its underlying ring automorphism
+  have hf (g : Ω ≃ₐ[E] Ω) : f g = cyclotomicCharacter Ω ℓ g.toRingEquiv := rfl
   have hdec (q : Ω ≃ₐ[E] Ω) :
       ∃ c ∈ closure (Subgroup.zpowers g₀ : Set (Ω ≃ₐ[E] Ω)), f (c⁻¹ * q) = 1 := by
     have hK := isClosed_closure.isCompact.image (cyclotomicCharacter.continuous ℓ E Ω)
       (s := closure (Subgroup.zpowers g₀ : Set (Ω ≃ₐ[E] Ω)))
     obtain ⟨c, hc, hcq⟩ := closure_minimal (s := (Subgroup.zpowers (f g₀) : Set ℤ_[ℓ]ˣ))
       (by rintro _ ⟨k, rfl⟩; exact ⟨g₀ ^ k, subset_closure ⟨k, rfl⟩, map_zpow f g₀ k⟩)
-      hK.isClosed (hg₀ q)
+      hK.isClosed (by simpa only [hf] using hg₀ q)
     exact ⟨c, hc, by rw [map_mul, map_inv, hcq]; exact inv_mul_cancel _⟩
   choose c hc hcq using hdec
-  refine ⟨s.image fun q ↦ (c q)⁻¹ * q, Finset.forall_mem_image.mpr fun q _ ↦ hcq q,
+  have h1 (q : Ω ≃ₐ[E] Ω) : cyclotomicCharacter Ω ℓ ((c q)⁻¹ * q).toRingEquiv = 1 :=
+    (hf _).symm.trans (hcq q)
+  refine ⟨s.image fun q ↦ (c q)⁻¹ * q, Finset.forall_mem_image.mpr fun q _ ↦ h1 q,
     fun y hNy hℓy ↦ Finset.card_image_le.trans (hcard y hNy hℓy), fun O _ _ n e ↦ ?_⟩
   -- a cocycle vanishing at `g₀` vanishes at `c q`, so `z q = z (c q) + χ(c q) • z ((c q)⁻¹ q)`
   have hdet : (cocycleSelmerModule O (O ⧸ Ideal.span {(ℓ : O) ^ n}) (tateTwistChar ℓ E Ω O e)
@@ -379,7 +364,7 @@ theorem exists_testPoints_cyclotomicCharacter_eq_one [IsAlgClosed Ω] [Normal E 
         (insert g₀ ↑(s.image fun q ↦ (c q)⁻¹ * q)) := by
     refine Submodule.isDetectedBy_iff.mpr fun z hz hzs ↦
       Submodule.isDetectedBy_iff.mp (hs O n e).1 z hz fun q hq ↦ ?_
-    have h0 : z (c q) = 0 := apply_eq_zero_of_mem_closure_zpowers hz
+    have h0 : z (c q) = 0 := apply_eq_zero_of_mem_cocycleSelmerModule_of_mem_closure_zpowers hz
       (fun x ↦ by rw [map_one, one_smul]) (hzs g₀ (Set.mem_insert _ _)) (hc q)
     have hmul := apply_mul_of_mem_cocycleSelmerModule hz (c q) ((c q)⁻¹ * q)
     rwa [mul_inv_cancel_left, h0, hzs _ (Set.mem_insert_of_mem _
@@ -391,7 +376,6 @@ theorem exists_testPoints_cyclotomicCharacter_eq_one [IsAlgClosed Ω] [Normal E 
   rintro g (rfl | hg)
   · exact hz₀
   obtain ⟨q, -, rfl⟩ := Finset.mem_image.mp hg
-  have h1 : cyclotomicCharacter Ω ℓ ((c q)⁻¹ * q).toRingEquiv = 1 := hcq q
   rw [hzs _ hg]
   beta_reduce
   rw [tateTwistChar_apply, h1]
