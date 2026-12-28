@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 public import Mathlib.RingTheory.AdicCompletion.Topology
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
+public import Mathlib.RingTheory.Valuation.Extension
 public import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Topology.Algebra.ValuationSubring
@@ -36,7 +37,8 @@ Everything here concerns one completion. The comparison of two completions along
 * `IsDedekindDomain.HeightOneSpectrum.under_maximalIdeal_adicCompletionIntegers`: `v` is the
   prime lying under the maximal ideal of `𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.valuedAdicCompletion_algebraMap`: the valuation of `K_v`
-  restricts to the `v`-adic valuation of `K`.
+  restricts to the `v`-adic valuation of `K`;
+  `IsDedekindDomain.HeightOneSpectrum.hasExtension_valued_adicCompletion` is the instance.
 * `IsDedekindDomain.HeightOneSpectrum.algebraMap_mem_adicCompletionIntegers_iff`: an element of
   `K` maps into `𝒪_v` exactly when it is integral at `v`.
 * `IsDedekindDomain.HeightOneSpectrum.algebraMap_dvd_algebraMap_adicCompletionIntegers_iff`:
@@ -258,6 +260,11 @@ theorem valuedAdicCompletion_algebraMap (x : K) :
     Valued.v (algebraMap K (v.adicCompletion K) x) = v.valuation K x := by
   rw [algebraMap_adicCompletion, Function.comp_apply, valuedAdicCompletion_eq_valuation',
     Algebra.algebraMap_self_apply]
+
+/-- The valuation of the completion `K_v` extends the `v`-adic valuation of `K`. -/
+instance hasExtension_valued_adicCompletion :
+    (v.valuation K).HasExtension (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰) where
+  val_isEquiv_comap := .of_eq (Valuation.ext fun x ↦ (v.valuedAdicCompletion_algebraMap x).symm)
 
 /-- An element of `K` lies in the ring of integers `𝒪_v` of its completion at `v` exactly when it
 is integral at `v`. -/
