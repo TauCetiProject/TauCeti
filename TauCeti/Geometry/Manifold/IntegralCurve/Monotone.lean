@@ -37,6 +37,9 @@ straightening `v` to a constant field, its integral curves are straight lines. I
 `g` is constant along an integral curve near a time, then `dg(v) = 0` at the point of the curve at
 that time.
 
+If `df(v) > 0` along an integral curve away from the zeros of the field, the curve cannot converge
+in both directions of time to the same point `p`, with `f` continuous at `p`, unless it is constant.
+
 On a boundaryless manifold modelled on a Banach space, local integral curves of a `C¹` field pass
 through every point, so a function differentiable at a point, and keeping its value there along
 every integral curve of the field on an open interval through that point, is stationary along the
@@ -61,6 +64,9 @@ field pointing out of a domain `{f ≤ c}` along its boundary are shown never to
 * `IsMIntegralCurve.strictAnti_comp_of_ne_zero`: `f` strictly decreases along `γ` when the field is
   `C¹` at its zeros on `γ`, `df(v) < 0` elsewhere on `γ`, and the field does not vanish at some
   point of `γ`.
+* `IsMIntegralCurve.apply_eq_of_tendsto_atTop_of_tendsto_atBot`: when `df(v) > 0` along `γ` away
+  from the zeros of the field, `γ` converges to the same point forward and backward in time, and `f`
+  is continuous at that point, `γ` is constant.
 * `IsMIntegralCurveOn.strictAntiOn_comp`: `f` strictly decreases along an integral curve on a
   convex set of times when `df(v) < 0` along `γ` at its interior times.
 * `IsMIntegralCurveOn.apply_eq_add_smul_of_mvfderiv_apply_eq`: a map `g` into a normed space
@@ -163,6 +169,29 @@ theorem strictAnti_comp_of_ne_zero [IsManifold I 1 M]
   exact fun s t hst ↦ hγ.lt_of_mvfderiv_apply_lt_zero_of_ne_zero hv
     (fun u hu ↦ TauCeti.mdifferentiableAt_of_mvfderiv_apply_ne_zero (hvf u hu).ne)
     (fun u hu ↦ (hvf u hu).le) (hvf s (hne s)) hst
+
+/-- **A field with a strict Lyapunov function has no homoclinic integral curves.** Let `f` be
+differentiable along the integral curve `γ` of `v`, with `df(v) > 0` at the points of `γ` which are
+not zeros of `v`. If `γ` converges both forward and backward in time to the same point `p`, and `f`
+is continuous at `p`, then `γ` is constant. No regularity of `v` is needed. -/
+theorem apply_eq_of_tendsto_atTop_of_tendsto_atBot [IsManifold I 1 M] {p : M}
+    (hγ : IsMIntegralCurve γ v) (hf : ∀ t, MDifferentiableAt I 𝓘(ℝ) f (γ t))
+    (hvf : ∀ t, v (γ t) ≠ 0 → 0 < mvfderiv I f (γ t) (v (γ t))) (hfp : ContinuousAt f p)
+    (htop : Tendsto γ atTop (𝓝 p)) (hbot : Tendsto γ atBot (𝓝 p)) (t : ℝ) : γ t = p := by
+  have hd (s : ℝ) := TauCeti.Manifold.hasDerivAt_comp_curve (hf s) (hγ s)
+  -- `f` is monotone along `γ` and has the same limit at both ends, so it is constant along `γ`.
+  have hmono : Monotone (f ∘ γ) := monotone_of_hasDerivAt_nonneg hd fun s ↦ by
+    by_cases hs : v (γ s) = 0
+    · simp [hs]
+    · exact (hvf s hs).le
+  have hconst : f ∘ γ = fun _ ↦ f p := funext fun s ↦
+    (hmono.ge_of_tendsto (hfp.tendsto.comp htop) s).antisymm
+      (hmono.le_of_tendsto (hfp.tendsto.comp hbot) s)
+  -- So `df(v) = 0` along `γ`, hence `v = 0` along `γ`, and `γ` is constant.
+  have hv (s : ℝ) : v (γ s) = 0 := by_contra fun hs ↦
+    (hvf s hs).ne' ((hd s).unique (hconst ▸ hasDerivAt_const s (f p)))
+  have := I.t1Space M
+  exact tendsto_const_nhds_iff.1 (htop.congr fun s ↦ hγ.apply_eq_of_forall_eq_zero hv t s)
 
 end IsMIntegralCurve
 

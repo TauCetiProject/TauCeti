@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.ExtensionFiltration
 public import TauCeti.RingTheory.DeRham.Pullback
+import TauCeti.LinearAlgebra.Quotient.Map
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
@@ -58,6 +59,9 @@ construct the Gauss–Manin connection.
 * `TauCeti.DeRham.koszulQuotientD_koszulGradedMap`: the differential of the graded pieces is
   `(-1)ʳ (id ⊗ d_(S/A))`, using that `Ω•_(S/R) → Ω•_(S/A)` commutes with `d`
   (`TauCeti.DeRham.exteriorPower_map_map_d`).
+* `TauCeti.DeRham.koszul_cycle_iff` detects cycles in the associated graded complex via the
+  relative differential on tensor representatives. Only the comparison in the next degree
+  needs to be injective.
 
 ## References
 
@@ -284,5 +288,33 @@ theorem koszulQuotientD_koszulGradedMap {r j : ℕ} (t : Forms R A r ⊗[A] Form
       koszulGradedMap_tmul_map, koszulQuotientD_mk, ← Submodule.Quotient.mk_smul,
       Submodule.Quotient.eq]
     exact d_wedge_pullback_sub_mem R A S α η
+
+/-- A form represents a cycle in the graded piece exactly when its class admits
+a tensor representative and every such representative is relatively closed.
+Only the comparison in the next degree needs to be injective. -/
+theorem koszul_cycle_iff {r j : ℕ} (ω : Forms R S (r + j))
+    (hi : Function.Injective (koszulGradedMap R A S r (j + 1))) :
+    ω ∈ koszulFiltration R A S (r + j) r ∧
+        d R S (r + j) ω ∈ koszulFiltration R A S (r + j + 1) (r + 1) ↔
+      (∃ t, koszulGradedMap R A S r j t = Submodule.Quotient.mk ω) ∧
+      ∀ t, koszulGradedMap R A S r j t = Submodule.Quotient.mk ω →
+        (d A S j).lTensor (Forms R A r) t = 0 := by
+  have hc (t) (ht : koszulGradedMap R A S r j t = Submodule.Quotient.mk ω) :
+      d R S (r + j) ω ∈ koszulFiltration R A S (r + j + 1) (r + 1) ↔
+        (d A S j).lTensor (Forms R A r) t = 0 := by
+    rw [← Submodule.Quotient.mk_eq_zero, ← koszulQuotientD_mk, ← ht,
+      koszulQuotientD_koszulGradedMap]
+    have hu : IsUnit ((-1 : ℤ) ^ r) := isUnit_one.neg.pow r
+    rw [hu.smul_eq_zero, map_eq_zero_iff _ hi]
+  have hr : (∃ t, koszulGradedMap R A S r j t = Submodule.Quotient.mk ω) ↔
+      ω ∈ koszulFiltration R A S (r + j) r := by
+    rw [← LinearMap.mem_range, range_koszulGradedMap, Submodule.restrictScalars_mem]
+    exact Submodule.Quotient.mk_mem_map_mkQ_iff
+      (exteriorPowerFiltration_antitone _ _ r.le_succ) ω
+  constructor
+  · rintro ⟨hω, hd⟩
+    exact ⟨hr.mpr hω, fun t ht ↦ (hc t ht).mp hd⟩
+  · rintro ⟨⟨t, ht⟩, h⟩
+    exact ⟨hr.mp ⟨t, ht⟩, (hc t ht).mpr (h t ht)⟩
 
 end TauCeti.DeRham

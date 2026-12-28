@@ -109,6 +109,16 @@ theorem isFppfLocallyPullback_fst_homEquiv_id (hf : D.HasProperty @Flat)
     ⟨D.rigidification R a, ?_⟩⟩
   exact (map_fst_homEquiv_id R _).trans (congrArg Prod.fst (D.homEquiv_rigidification R a))
 
+/-- Let `Q` be relatively representable, flat, surjective and locally of finite presentation over
+`Ell/B`, and represented by `U`. Then every structure of a relatively representable moduli problem
+`P` is fppf-locally a pull-back of the universal `P`-structure over the scheme `P_U`. -/
+theorem isFppfLocallyPullback_universal {U : EllObj B} (RQ : Q.RepresentableBy U)
+    (hf : D.HasProperty @Flat) (hl : D.HasProperty @LocallyOfFinitePresentation)
+    (hs : D.HasProperty @Surjective) (D' : P.RelRepData) {X : EllObj B} (a : P.obj (op X)) :
+    IsFppfLocallyPullback (D'.universal U) a := by
+  have h := D.isFppfLocallyPullback_fst_homEquiv_id (D'.tensorRepresentableBy RQ) hf hl hs a
+  rwa [tensorRepresentableBy_homEquiv, op_id, Functor.map_id_apply] at h
+
 end RelRepData
 
 section Descent

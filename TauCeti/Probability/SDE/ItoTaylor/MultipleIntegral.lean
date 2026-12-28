@@ -192,9 +192,8 @@ theorem isMultipleItoIntegral_one_succ_iff (hW : IsFilteredPreBrownianReal ℱ (
     (hcont : ∀ᵐ ω ∂P, Continuous (W j · ω)) :
     IsMultipleItoIntegral ℱ P W (fun _ _ ↦ 1) [j.succ] J ↔ J ≡ᵐ[P] W j := by
   have hI : IsMultipleItoIntegral ℱ P W (fun _ _ ↦ 1) [j.succ] (W j) :=
-    .noise [] j (fun _ _ ↦ 1) (fun _ _ ↦ 1) _ (.nil _ .rfl) (fun _ ↦ .rfl) (by
-      simpa only [one_mul] using
-        IsItoIntegral.const (ξ := fun _ ↦ 1) hcont hW.eval_zero_ae_eq_zero stronglyMeasurable_const)
+    .noise [] j (fun _ _ ↦ 1) (fun _ _ ↦ 1) _ (.nil _ .rfl) (fun _ ↦ .rfl)
+      (.one hcont hW.eval_zero_ae_eq_zero)
   rw [isMultipleItoIntegral_iff_indist (fun i hi ↦ ?_) hI]
   · exact ⟨.symm, .symm⟩
   · obtain rfl : i = j := by simpa using hi
