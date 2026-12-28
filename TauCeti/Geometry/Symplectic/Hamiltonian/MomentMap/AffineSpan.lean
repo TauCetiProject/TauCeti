@@ -33,11 +33,12 @@ For a smooth action of a Banach Lie group `G`, an element `ξ` of the Lie algebr
 when every `exp (t ξ)` acts trivially on `M`. For finite-dimensional `G`, this identifies `𝔨` with
 the Lie algebra of `K = ⋂ₓ G_x`, and the affine span of `μ(M)` has dimension `dim G - dim K`
 (`IsMomentMap.finrank_vectorSpan_range_add_finrank_lieSubalgebraOfSubgroup_ker`, in the namespace
-`TauCeti.SmoothTwoForm`). If the action is effective (`FaithfulSMul G M`), then `𝔨 = 0`, so
+`TauCeti.SmoothTwoForm`). If the action kernel is totally disconnected, then `𝔨 = 0`, so
 **the image of the moment map has full affine dimension `dim G`**, even for disconnected `M`.
 For nonempty `M` its affine span is all of `𝔤*`
-(`TauCeti.SmoothTwoForm.IsMomentMap.affineSpan_range_eq_top_of_faithfulSMul`). These affine span
-statements require neither closedness of `σ` nor equivariance of `μ`, and `M` need not be compact.
+(`TauCeti.SmoothTwoForm.IsMomentMap.affineSpan_range_eq_top_of_totallyDisconnectedSpace_ker`).
+These statements require neither closedness of `σ` nor equivariance of `μ`, and `M` need not be
+compact.
 
 For a Hamiltonian torus action on a compact connected Hausdorff symplectic manifold without
 boundary, `μ(M)` is a convex polytope by the convexity theorem of Atiyah and Guillemin–Sternberg.
@@ -55,6 +56,8 @@ action in this setting is full-dimensional.
 * `TauCeti.SmoothTwoForm.IsMomentMap.affineSpan_range`: the affine span of `μ(M)` is `μ(x) + 𝔨⁰`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.finrank_vectorSpan_range_add_finrank_ker`: the affine span of
   `μ(M)` has dimension `dim 𝔤 - dim 𝔨`.
+* `TauCeti.SmoothTwoForm.IsMomentMap.affineSpan_range_eq_top_of_ker_eq_bot`: an injective
+  infinitesimal action gives full affine span even on a disconnected nonempty manifold.
 * `TauCeti.SmoothTwoForm.IsMomentMap.affineSpan_range_eq_top_iff`: the affine span of `μ(M)` is
   all of `𝔤*` exactly when `𝔨 = 0`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.range_subsingleton_iff`: `μ` is constant exactly when the
@@ -68,9 +71,9 @@ action in this setting is full-dimensional.
 * `IsMomentMap.finrank_vectorSpan_range_add_finrank_lieSubalgebraOfSubgroup_ker`, in the namespace
   `TauCeti.SmoothTwoForm`: for a group action, the affine span of `μ(M)` has dimension
   `dim G - dim K`, where `K` is the kernel of the action.
-* `TauCeti.SmoothTwoForm.IsMomentMap.affineSpan_range_eq_top_of_faithfulSMul`,
-  `TauCeti.SmoothTwoForm.IsMomentMap.finrank_vectorSpan_range_of_faithfulSMul`: for an effective
-  group action, the image of the moment map has full affine dimension `dim G`.
+* `TauCeti.SmoothTwoForm.IsMomentMap.affineSpan_range_eq_top_of_totallyDisconnectedSpace_ker`,
+  `TauCeti.SmoothTwoForm.IsMomentMap.finrank_vectorSpan_range_of_totallyDisconnectedSpace_ker`:
+  for actions with totally disconnected kernel, the image has full affine dimension `dim G`.
 
 ## References
 
@@ -185,6 +188,23 @@ theorem finrank_vectorSpan_range_add_finrank_ker [PreconnectedSpace M] (h : σ.I
       Module.finrank ℝ 𝔤 := by
   rw [h.vectorSpan_range hσ, add_comm, Subspace.finrank_add_finrank_dualAnnihilator_eq]
 
+/-- An injective infinitesimal action gives full affine dimension for any nondegenerate form. -/
+theorem finrank_vectorSpan_range_of_ker_eq_bot (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegenerate)
+    (ha : LinearMap.ker a.toLinearMap = ⊥) :
+    Module.finrank ℝ (vectorSpan ℝ (range μ)) = Module.finrank ℝ 𝔤 := by
+  have hzero := eq_bot_iff.2 ((h.dualCoannihilator_vectorSpan_range_le hσ).trans_eq ha)
+  rw [← Subspace.finrank_add_finrank_dualCoannihilator_eq (vectorSpan ℝ (range μ)), hzero,
+    finrank_bot, add_zero]
+
+/-- For an injective infinitesimal action on a nonempty manifold with nondegenerate form,
+the image of a moment map affinely spans the dual Lie algebra. -/
+theorem affineSpan_range_eq_top_of_ker_eq_bot [Nonempty M] (h : σ.IsMomentMap a μ)
+    (hσ : σ.IsNondegenerate) (ha : LinearMap.ker a.toLinearMap = ⊥) :
+    affineSpan ℝ (range μ) = ⊤ := by
+  rw [AffineSubspace.affineSpan_eq_top_iff_vectorSpan_eq_top_of_nonempty ℝ _ _ (range_nonempty μ)]
+  apply Submodule.eq_top_of_finrank_eq
+  rw [h.finrank_vectorSpan_range_of_ker_eq_bot hσ ha, Subspace.dual_finrank_eq]
+
 /-- **Full affine support.** For a nondegenerate form on a nonempty preconnected manifold and a
 finite-dimensional Lie algebra, the image of a moment map affinely spans `𝔤*` exactly when the
 infinitesimal action `Z ↦ Z_M` is injective. -/
@@ -284,26 +304,24 @@ theorem finrank_vectorSpan_range_add_finrank_lieSubalgebraOfSubgroup_ker
 
 end Preconnected
 
-variable [LieGroup I (minSmoothness ℝ 3) G] [FiniteDimensional ℝ E] [FaithfulSMul G M]
+variable [LieGroup I (minSmoothness ℝ 3) G] [FiniteDimensional ℝ E]
+  [TotallyDisconnectedSpace (MulAction.toPermHom G M).ker]
 
-/-- For a smooth effective action and a nondegenerate form, the image of the moment map has
-full affine dimension `dim G`, even on a disconnected manifold. -/
-theorem finrank_vectorSpan_range_of_faithfulSMul
+/-- If the action kernel is totally disconnected and the form nondegenerate, the moment image
+has full affine dimension, even on a disconnected manifold. -/
+theorem finrank_vectorSpan_range_of_totallyDisconnectedSpace_ker
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate) :
-    Module.finrank ℝ (vectorSpan ℝ (range μ)) = Module.finrank ℝ (GroupLieAlgebra I G) := by
-  have hzero := eq_bot_iff.2 ((h.dualCoannihilator_vectorSpan_range_le hσ).trans_eq
-    InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot)
-  rw [← Subspace.finrank_add_finrank_dualCoannihilator_eq (vectorSpan ℝ (range μ)), hzero,
-    finrank_bot, add_zero]
+    Module.finrank ℝ (vectorSpan ℝ (range μ)) = Module.finrank ℝ (GroupLieAlgebra I G) :=
+  h.finrank_vectorSpan_range_of_ker_eq_bot hσ
+    InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot_of_totallyDisconnectedSpace_ker
 
-/-- For a smooth effective action on a nonempty manifold with a nondegenerate form, the image
-of the moment map affinely spans `𝔤*`. -/
-theorem affineSpan_range_eq_top_of_faithfulSMul [Nonempty M]
+/-- For an action with totally disconnected kernel on a nonempty manifold with a nondegenerate
+form, the image of the moment map affinely spans the dual Lie algebra. -/
+theorem affineSpan_range_eq_top_of_totallyDisconnectedSpace_ker [Nonempty M]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate) :
-    affineSpan ℝ (range μ) = ⊤ := by
-  rw [AffineSubspace.affineSpan_eq_top_iff_vectorSpan_eq_top_of_nonempty ℝ _ _ (range_nonempty μ)]
-  apply Submodule.eq_top_of_finrank_eq
-  rw [h.finrank_vectorSpan_range_of_faithfulSMul hσ, Subspace.dual_finrank_eq]
+    affineSpan ℝ (range μ) = ⊤ :=
+  h.affineSpan_range_eq_top_of_ker_eq_bot hσ
+    InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot_of_totallyDisconnectedSpace_ker
 
 end Group
 

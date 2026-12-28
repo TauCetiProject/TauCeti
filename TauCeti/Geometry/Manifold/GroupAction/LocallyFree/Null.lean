@@ -28,7 +28,7 @@ since `g` acts nontrivially (`TauCeti.interior_fixedBy_eq_empty`), so it is a nu
 countable union of null sets, which is null
 (`TauCeti.Lie.isNullSet_biUnion_fixedBy_of_isOfFinOrder`).
 
-For an effective action `𝔨 = 0`, so the action is locally free outside a null set
+When `𝔨 = 0`, the action is locally free outside a null set
 (`TauCeti.Lie.isNullSet_setOf_isotropy_ne_bot`). This strengthens the density of the locally free
 points (`TauCeti.Lie.exists_isOpen_dense_forall_isotropy_eq_bot`). An effective action is even
 free outside a null set (`TauCeti.Lie.isNullSet_setOf_stabilizer_ne_bot`): every nontrivial
@@ -44,7 +44,7 @@ any other point is fixed by an element of order two
   order with empty interior have null union.
 * `TauCeti.Lie.isNullSet_setOf_isotropy_ne_ker`: the points whose isotropy algebra is not the
   kernel of the infinitesimal action form a null set.
-* `TauCeti.Lie.isNullSet_setOf_isotropy_ne_bot`: for an effective action, the points with
+* `TauCeti.Lie.isNullSet_setOf_isotropy_ne_bot`: for `𝔨 = 0`, the points with
   nontrivial isotropy algebra form a null set.
 * `TauCeti.Lie.isNullSet_setOf_stabilizer_ne_bot`: for an effective action, the points with
   nontrivial stabilizer form a null set.
@@ -126,18 +126,15 @@ theorem isNullSet_setOf_isotropy_ne_ker [CompactSpace G] [IsMulCommutative G]
   exact mem_iUnion₂.2 ⟨g, ⟨hg, hgy⟩, hgx⟩
 
 variable [CompleteSpace E] in
-/-- **Effective actions of compact commutative Lie groups are locally free almost everywhere.**
-For an effective smooth action of a compact commutative Lie group, such as a torus, on a connected
-Hausdorff σ-compact manifold without boundary, the points with nontrivial isotropy algebra form a
-null set. -/
-theorem isNullSet_setOf_isotropy_ne_bot [CompactSpace G] [IsMulCommutative G] [FaithfulSMul G M]
-    [PreconnectedSpace M] :
+/-- A smooth action of a compact commutative Lie group on a connected Hausdorff σ-compact
+manifold without boundary is locally free outside a null set if its infinitesimal action is
+injective. This holds in particular when the action kernel is totally disconnected. -/
+theorem isNullSet_setOf_isotropy_ne_bot [CompactSpace G] [IsMulCommutative G]
+    [PreconnectedSpace M]
+    (hker : LinearMap.ker (InfinitesimalAction.fundamental I G I' M).toLinearMap = ⊥) :
     IsNullSet I' {x : M | (InfinitesimalAction.fundamental I G I' M).isotropy x ≠ ⊥} := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
-  refine (isNullSet_setOf_isotropy_ne_ker (I := I) (G := G)).mono fun x hx ↦ ?_
-  rwa [mem_ofPred_eq, InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot, Ne,
-    LieSubalgebra.toSubmodule_eq_bot]
+  simpa only [hker, ne_eq, LieSubalgebra.toSubmodule_eq_bot] using
+    (isNullSet_setOf_isotropy_ne_ker (I := I) (G := G) (I' := I') (M := M))
 
 include I in
 variable (I) in

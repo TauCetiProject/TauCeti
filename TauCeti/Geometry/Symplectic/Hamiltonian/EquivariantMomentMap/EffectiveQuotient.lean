@@ -42,7 +42,7 @@ Let a commutative Lie group `G`, such as a torus, act smoothly on a manifold `M`
   (`TauCeti.SmoothTwoForm.IsMomentMap.finrank_quotientModelSpace_ker_toPermHom`). The descent
   matches this with the effective quotient: the image of `ν` affinely spans `Lie(G ⧸ K)*`, as
   `G ⧸ K` acts effectively
-  (`TauCeti.SmoothTwoForm.IsMomentMap.affineSpan_range_eq_top_of_faithfulSMul`), and
+  (`TauCeti.SmoothTwoForm.IsMomentMap.affineSpan_range_eq_top_of_totallyDisconnectedSpace_ker`), and
   `μ = μ x₀ + dπ^* ν` with `dπ^*` injective. For a Hamiltonian torus action on a compact
   connected Hausdorff symplectic manifold without boundary, `μ(M)` is the moment polytope of
   the convexity theorem of Atiyah and Guillemin–Sternberg. The descent

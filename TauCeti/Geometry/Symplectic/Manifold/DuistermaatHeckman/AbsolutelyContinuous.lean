@@ -182,7 +182,8 @@ theorem duistermaatHeckmanMeasure_absolutelyContinuous [T2Space M] [SigmaCompact
       (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ EG)) ≪ ν := by
   refine SmoothTwoForm.duistermaatHeckmanMeasure_absolutelyContinuous
     (h.contMDiff_toContinuousLinearMap.of_le (by simp))
-    ((Lie.isNullSet_setOf_isotropy_ne_bot (I := IG) (G := G) (M := M)).mono fun x hx ↦ ?_) ν
+    ((Lie.isNullSet_setOf_isotropy_ne_bot (I := IG) (G := G) (M := M)
+      InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot).mono fun x hx ↦ ?_) ν
   -- A critical point of the moment map has nontrivial isotropy algebra.
   exact mt (h.surjective_mfderiv_toContinuousLinearMap_iff
     (hσ.nondegenerate_bilinFormAt x)).2 hx
