@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Jet.OpenRestriction
 public import TauCeti.Geometry.Manifold.VectorBundle.Jet.Symbol
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.LocalInverse
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
-import TauCeti.Topology.FiberBundle.Pullback
 
 /-!
 # Pullback of jets of every order
@@ -72,8 +71,8 @@ open scoped ContDiff Manifold Topology
 namespace TauCeti
 
 open SymmetricJet
-open FirstJetBundle (localRep localRep_extChartAt localRep_pullback mem_baseSet_iff
-  mem_baseSet_self contDiffAt_localRep)
+open FirstJetBundle (localRep localRep_pullback_eventuallyEq mem_baseSet_iff
+  mem_baseSet_pullback_iff mem_baseSet_self contDiffAt_localRep)
 
 namespace JetBundle
 
@@ -114,46 +113,9 @@ theorem pullbackMap_apply (x : N) (A : JetBundle I F V r (f x)) :
       (fun _ ↦ ContinuousLinearMap.id 𝕜 F) (extChartAt J x x) A :=
   (rfl)
 
-/-! ### Coordinate changes with identity fibre maps -/
-
-omit [I.Boundaryless] [J.Boundaryless] in
-/-- If `h₁ ∘ h₂` is the identity near `z`, the transformation of symmetric jets by `h₁` at `h₂ z`
-is undone by the transformation by `h₂` at `z`. -/
-private theorem symmetricJetCoordChange_apply_of_comp_eventuallyEq_id {h₁ : E' → E} {h₂ : E → E'}
-    {z : E} (hh₁ : ContDiffAt 𝕜 r h₁ (h₂ z)) (hh₂ : ContDiffAt 𝕜 r h₂ z)
-    (h : h₁ ∘ h₂ =ᶠ[𝓝 z] id) (A : SymmetricJet 𝕜 E F r) :
-    symmetricJetCoordChange r h₂ (fun _ ↦ ContinuousLinearMap.id 𝕜 F) z
-      (symmetricJetCoordChange r h₁ (fun _ ↦ ContinuousLinearMap.id 𝕜 F) (h₂ z) A) = A := by
-  rw [symmetricJetCoordChange_comp hh₁ contDiffAt_const hh₂ contDiffAt_const (by simp),
-    ContinuousLinearMap.id_comp, symmetricJetCoordChange_congr h .rfl, symmetricJetCoordChange_id,
-    ContinuousLinearMap.id_apply]
-
 /-! ### Jets of sections -/
 
-omit [I.Boundaryless] [J.Boundaryless] [NormedSpace 𝕜 F] [IsManifold I r M] [IsManifold J r N]
-  [ContMDiffVectorBundle r F V I] [ContMDiffVectorBundle r F ((f : N → M) *ᵖ V) J]
-  [∀ x, Module 𝕜 (V x)] [VectorBundle 𝕜 F V] in
-/-- Near the image of `y`, the local representative of a pulled-back section is the local
-representative of the section after `f` written in charts. -/
-private theorem localRep_pullback_eventuallyEq (s : ∀ y, V y) {i y : N}
-    (hy : y ∈ (chartAt H' i).source) (hfy : f y ∈ (chartAt H (f i)).source) :
-    localRep J F (V := (f : N → M) *ᵖ V) (fun y ↦ s (f y)) i =ᶠ[𝓝 (extChartAt J i y)]
-      fun z ↦ localRep I F s (f i) (writtenInExtChartAt J I i f z) := by
-  have hy' : y ∈ (extChartAt J i).source := by rwa [extChartAt_source]
-  filter_upwards [extChartAt_preimage_mem_nhds' hy' ((map_continuous f).continuousAt
-    ((chartAt H (f i)).open_source.mem_nhds hfy))] with z hz
-  rw [localRep_pullback]
-  exact (localRep_extChartAt I F s hz).symm
-
 variable {f}
-
-/-- The first-jet chart domains of `f*V` and `V` at `i` and `f i` correspond. -/
-private theorem mem_baseSet_pullback {i y : N} (hy : y ∈ (chartAt H' i).source)
-    (hfy : f y ∈ FirstJetBundle.baseSet (H := H) F V (f i)) :
-    y ∈ FirstJetBundle.baseSet (H := H') F ((f : N → M) *ᵖ V) i :=
-  (mem_baseSet_iff _ _).2 ⟨by
-    simpa only [trivializationAt, FiberBundle.pullback_trivializationAt',
-      Trivialization.pullback_baseSet, mem_preimage] using ((mem_baseSet_iff F V).1 hfy).1, hy⟩
 
 /-- In the jet charts at `f i` and `i`, the transformation of symmetric jets by `f` written in
 charts sends the `r`-jet of `s` to the `r`-jet of `s ∘ f`. -/
@@ -186,7 +148,8 @@ private theorem symmetricJetCoordChange_trivializationAt_jet {s : ∀ y, V y} {i
   refine toJets_injective ?_
   rw [hjet]
   refine (toJets_symmetricJetCoordChange_iteratedFDeriv hσ hr hφ contDiffAt_const).trans
-    (Eq.trans ?_ (toJets_trivializationAt_jet hsf (mem_baseSet_pullback hy hfy)).symm)
+    (Eq.trans ?_ (toJets_trivializationAt_jet hsf
+      (mem_baseSet_pullback_iff.2 ⟨((mem_baseSet_iff F V).1 hfy).1, hy⟩)).symm)
   funext k
   exact ((localRep_pullback_eventuallyEq f s hy hfy').iteratedFDeriv (𝕜 := 𝕜)
     k.val).eq_of_nhds.symm
@@ -283,8 +246,7 @@ theorem pullbackMap_ofTop [∀ x, IsTopologicalAddGroup (V x)] [∀ x, Continuou
     funext i
     -- In positive order `f` is differentiable at `x`, and `df_x` is its derivative in the charts.
     have hd := hf.mdifferentiableAt (Nat.cast_ne_zero.2 (Fin.pos i).ne')
-    rw [mfderiv, ite_eq_left hd, J.range_eq_univ, fderivWithin_univ]
-    rfl
+    exact congrArg (fun T : E' →L[𝕜] E ↦ T (v i)) hd.fderiv_writtenInExtChartAt
   simp only [trivializationAt, FiberBundle.pullback_trivializationAt']
   exact (congrArg (fun w ↦ (trivializationAt F V (f x)).continuousLinearMapAt 𝕜 (f x) (A w))
     hv).trans (congrArg (fun T : V (f x) →L[𝕜] F ↦ T (A fun i ↦ mfderiv J I f x (v i))) ht).symm
@@ -317,9 +279,8 @@ theorem pullbackMap_comp {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace �
   -- Near the image of `z`, the map `f ∘ g` in charts is the composite of `f` and `g` in charts.
   have hfg : writtenInExtChartAt L I z (f.comp g) =ᶠ[𝓝 (extChartAt L z z)]
       writtenInExtChartAt J I (g z) f ∘ writtenInExtChartAt L J z g := by
-    have h := writtenInExtChartAt_comp (I := L) (I' := J) (I'' := I) (g := f)
-      (g.contMDiff.continuous.continuousAt (x := z)).continuousWithinAt (s := univ)
-    rwa [preimage_univ, univ_inter, L.range_eq_univ, nhdsWithin_univ] at h
+    rw [show (f.comp g : P → M) = f ∘ g from funext (ContMDiffMap.comp_apply f g)]
+    exact g.contMDiff.continuous.continuousAt.writtenInExtChartAt_comp
   refine (pullbackMap_apply (f.comp g) z A).trans ?_
   refine Eq.trans ?_ (pullbackMap_apply (V := (f : N → M) *ᵖ V) g z _).symm
   refine Eq.trans ?_ (congrArg (symmetricJetCoordChange r (writtenInExtChartAt L J z g)
@@ -334,32 +295,6 @@ theorem pullbackMap_comp {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace �
 
 section LocalDiffeomorph
 
-/-- The local inverse of `f` written in the charts at `f x` and `x`. The map
-`writtenInExtChartAt I J (f x) hf.localInverse` uses instead the chart at `hf.localInverse (f x)`,
-which is equal to `x` but not by definition. -/
-private def writtenLocalInverse {x : N} (hf : IsLocalDiffeomorphAt J I r f x) : E → E' :=
-  extChartAt J x ∘ hf.localInverse ∘ (extChartAt I (f x)).symm
-
-omit [I.Boundaryless] [J.Boundaryless] [ContinuousMapClass K N M] [IsManifold I r M]
-  [IsManifold J r N] in
-/-- The local inverse of `f` written in charts sends the image of `f x` to the image of `x`. -/
-private theorem writtenLocalInverse_extChartAt {x : N} (hf : IsLocalDiffeomorphAt J I r f x) :
-    writtenLocalInverse hf (extChartAt I (f x) (f x)) = extChartAt J x x := by
-  simp only [writtenLocalInverse, Function.comp_apply, extChartAt_to_inv,
-    hf.localInverse_left_inv hf.localInverse_mem_target]
-
-omit [I.Boundaryless] [ContinuousMapClass K N M] [IsManifold I r M] [IsManifold J r N] in
-/-- Near the image of `x`, the local inverse of `f` written in charts is a left inverse of `f`
-written in charts. -/
-private theorem writtenLocalInverse_comp_writtenInExtChartAt {x : N}
-    (hf : IsLocalDiffeomorphAt J I r f x) :
-    writtenLocalInverse hf ∘ writtenInExtChartAt J I x f =ᶠ[𝓝 (extChartAt J x x)] id := by
-  have ht : Tendsto (extChartAt J x).symm (𝓝 (extChartAt J x x)) (𝓝 x) := by
-    simpa only [ContinuousAt, extChartAt_to_inv] using continuousAt_extChartAt_symm (I := J) x
-  filter_upwards [ht.eventually hf.extChartAt_comp_localInverse_eventuallyEq,
-    extChartAt_target_mem_nhds (I := J) x] with z hz hz'
-  exact hz.trans ((extChartAt J x).right_inv hz')
-
 variable (I J F r) (f)
 
 /-- **The pullback of `r`-jets along a local diffeomorphism** `f` at `x` is a continuous linear
@@ -371,24 +306,26 @@ def pullbackEquiv {x : N} (hf : IsLocalDiffeomorphAt J I r f x) :
   have hc := hf.contMDiffAt.contDiffAt_writtenInExtChartAt
   have hx := writtenInExtChartAt_apply_extChartAt (I := J) (I' := I) (f := f)
     (mem_extChartAt_source (I := J) x)
-  have hd : ContDiffAt 𝕜 r (writtenLocalInverse hf) (extChartAt I (f x) (f x)) :=
-    hf.contDiffAt_extChartAt_comp_localInverse
+  have hd := hf.contDiffAt_extChartAt_comp_localInverse
   ContinuousLinearEquiv.ofContinuousLinearMap (pullbackMap I J F r f x)
-    (symmetricJetCoordChange r (writtenLocalInverse hf) (fun _ ↦ ContinuousLinearMap.id 𝕜 F)
-      (extChartAt I (f x) (f x)))
+    (symmetricJetCoordChange r (extChartAt J x ∘ hf.localInverse ∘ (extChartAt I (f x)).symm)
+      (fun _ ↦ ContinuousLinearMap.id 𝕜 F) (extChartAt I (f x) (f x)))
     (ContinuousLinearMap.ext fun A ↦ by
-      have h := symmetricJetCoordChange_apply_of_comp_eventuallyEq_id
-        (by rw [hx]; exact hd) hc
-        (writtenLocalInverse_comp_writtenInExtChartAt hf) A
+      have h := symmetricJetCoordChange_apply_of_comp_eventuallyEq_id (n := r)
+        (g₁ := fun _ ↦ ContinuousLinearMap.id 𝕜 F) (g₂ := fun _ ↦ ContinuousLinearMap.id 𝕜 F)
+        (by rw [hx]; exact hd) contDiffAt_const hc contDiffAt_const (by simp)
+        hf.extChartAt_comp_localInverse_comp_writtenInExtChartAt_eventuallyEq (by simp) A
       rw [hx] at h
       exact h)
     (ContinuousLinearMap.ext fun A ↦ by
-      have h := symmetricJetCoordChange_apply_of_comp_eventuallyEq_id
-        (by rw [writtenLocalInverse_extChartAt]; exact hc) hd
-        (hf.extChartAt_comp_comp_localInverse_eventuallyEq :
-          writtenInExtChartAt J I x f ∘ writtenLocalInverse hf =ᶠ[𝓝 (extChartAt I (f x) (f x))] id)
-        A
-      rw [writtenLocalInverse_extChartAt] at h
+      have h := symmetricJetCoordChange_apply_of_comp_eventuallyEq_id (n := r)
+        (h₁ := writtenInExtChartAt J I x f)
+        (g₁ := fun _ ↦ ContinuousLinearMap.id 𝕜 F) (g₂ := fun _ ↦ ContinuousLinearMap.id 𝕜 F)
+        (by rw [hf.extChartAt_comp_localInverse_extChartAt]; exact hc) contDiffAt_const hd
+        contDiffAt_const (by simp)
+        (by simpa only [writtenInExtChartAt, Function.comp_assoc] using
+          hf.extChartAt_comp_comp_localInverse_eventuallyEq) (by simp) A
+      rw [hf.extChartAt_comp_localInverse_extChartAt] at h
       exact h)
 
 variable {I J F r}
@@ -452,7 +389,7 @@ theorem inCoordinates_pullbackMap {x₀ y : N} (hf : ContMDiffAt J I r f y)
   have hyV' : y ∈ (trivializationAt (SymmetricJet 𝕜 E' F r)
       (JetBundle J F ((f : N → M) *ᵖ V) r) x₀).baseSet := by
     rw [baseSet_trivializationAt]
-    exact mem_baseSet_pullback hy hfy
+    exact mem_baseSet_pullback_iff.2 ⟨((mem_baseSet_iff F V).1 hfy).1, hy⟩
   refine ContinuousLinearMap.ext fun A ↦ ?_
   -- The jet over `f y` with coordinates `A`.
   set B : JetBundle I F V r (f y) :=

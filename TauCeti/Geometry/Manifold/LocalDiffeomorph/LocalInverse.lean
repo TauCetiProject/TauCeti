@@ -16,7 +16,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 The chosen local inverse is smooth on its source and is a local diffeomorphism there.
 
 Read in extended charts, the local inverse `IsLocalDiffeomorphAt.localInverse` of a local
-diffeomorphism `κ` at `q` is, near `q`, a left inverse of `κ` read in the charts. On a boundaryless
+diffeomorphism `κ` at `q` sends the chart image of `κ q` to that of `q`, and it is, near `q`, a left
+inverse of `κ` read in the charts. On a boundaryless
 model of the target it is also, near the chart image of `κ q`, a right inverse, and it is `C^n`
 there when `κ` is `C^n`.
 
@@ -25,8 +26,14 @@ there when `κ` is `C^n`.
 * `IsLocalHomeomorph.contMDiffOn_localInverseAt`,
   `IsLocalHomeomorph.isLocalDiffeomorphAt_localInverseAt`: a chosen local inverse of a local
   diffeomorphism is smooth on its source and a local diffeomorphism there.
+* `IsLocalDiffeomorphAt.extChartAt_comp_localInverse_extChartAt`: read in extended charts, a local
+  inverse of a local diffeomorphism sends the chart image of the image of the basepoint to the
+  chart image of the basepoint.
 * `IsLocalDiffeomorphAt.extChartAt_comp_localInverse_eventuallyEq`: read in extended charts, a
-  local inverse of a local diffeomorphism is a left inverse near the basepoint.
+  local inverse of a local diffeomorphism is a left inverse near the basepoint. If the model of the
+  source is boundaryless,
+  `IsLocalDiffeomorphAt.extChartAt_comp_localInverse_comp_writtenInExtChartAt_eventuallyEq` states
+  this near the chart image of the basepoint.
 * `IsLocalDiffeomorphAt.extChartAt_comp_comp_localInverse_eventuallyEq`: on a boundaryless model,
   read in extended charts, a local inverse of a local diffeomorphism is a right inverse near the
   chart image of the image of the basepoint.
@@ -82,6 +89,13 @@ variable {𝕜 E H M E' H' M' : Type*} [NontriviallyNormedField 𝕜] [NormedAdd
 
 namespace IsLocalDiffeomorphAt
 
+/-- A local inverse of `κ` read in the charts sends the chart image of `κ q` to the chart image of
+`q`. -/
+theorem extChartAt_comp_localInverse_extChartAt (hκ : IsLocalDiffeomorphAt I' I n κ q) :
+    (extChartAt I' q ∘ hκ.localInverse ∘ (extChartAt I (κ q)).symm) (extChartAt I (κ q) (κ q)) =
+      extChartAt I' q q := by
+  simp only [comp_apply, extChartAt_to_inv, hκ.localInverse_left_inv hκ.localInverse_mem_target]
+
 /-- The chart at `q` is, near `q`, the composite of `κ` read in the chart at `κ q` with a local
 inverse of `κ` read in the charts. -/
 theorem extChartAt_comp_localInverse_eventuallyEq (hκ : IsLocalDiffeomorphAt I' I n κ q) :
@@ -92,6 +106,19 @@ theorem extChartAt_comp_localInverse_eventuallyEq (hκ : IsLocalDiffeomorphAt I'
     with r hr hr'
   exact congrArg (extChartAt I' q)
     ((congrArg hκ.localInverse ((extChartAt I (κ q)).left_inv hr')).trans hr)
+
+/-- If the model of `M'` is boundaryless, a local inverse of `κ` read in the charts is, near the
+chart image of `q`, a left inverse of `κ` written in the charts. -/
+theorem extChartAt_comp_localInverse_comp_writtenInExtChartAt_eventuallyEq [I'.Boundaryless]
+    (hκ : IsLocalDiffeomorphAt I' I n κ q) :
+    (extChartAt I' q ∘ hκ.localInverse ∘ (extChartAt I (κ q)).symm) ∘ writtenInExtChartAt I' I q κ
+      =ᶠ[𝓝 (extChartAt I' q q)] id := by
+  have ht : Tendsto (extChartAt I' q).symm (𝓝 (extChartAt I' q q)) (𝓝 q) := by
+    simpa only [ContinuousAt, extChartAt_to_inv] using continuousAt_extChartAt_symm (I := I') q
+  filter_upwards [ht.eventually hκ.extChartAt_comp_localInverse_eventuallyEq,
+    extChartAt_target_mem_nhds (I := I') q] with z hz hz'
+  simp only [comp_apply] at hz
+  simp only [writtenInExtChartAt, comp_apply, id_eq, hz, (extChartAt I' q).right_inv hz']
 
 /-- If the model of `M` is boundaryless, a local inverse of `κ` read in the charts is, near the
 chart image of `κ q`, a right inverse of `κ` read in the charts. -/
