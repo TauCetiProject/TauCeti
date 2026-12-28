@@ -33,6 +33,10 @@ complex `grʳ_K Ω•_(S/R)` is `Ωʳ_(A/R) ⊗[A] Ω•_(S/A)` shifted by `r`, 
 `(-1)ʳ (id ⊗ d)`. This is the affine form of the Koszul filtration from which Katz and Oda
 construct the Gauss–Manin connection.
 
+Both summands of the scalar commutator use a common lift. Modulo `K²`, the wedge
+correction can use any lift of the same relative form
+(`TauCeti.DeRham.koszulGradedMap_tmul_eq_wedgeLeft`).
+
 ## Main definitions
 
 * `TauCeti.DeRham.koszulFiltration R A S n r`: the Koszul filtration `Kʳ Ωⁿ_(S/R)`.
@@ -185,6 +189,27 @@ theorem koszulQuotientD_mk {n r : ℕ} (ω : Forms R S n) :
     koszulQuotientD R A S n r (Submodule.Quotient.mk ω) = Submodule.Quotient.mk (d R S n ω) :=
   (rfl)
 
+private theorem oneEquiv_pullback_D (a : A) :
+    exteriorPower.oneEquiv S Ω[S⁄R] (pullback (IsScalarTower.toAlgHom R A S) 1
+      ((exteriorPower.oneEquiv A Ω[A⁄R]).symm (D R A a))) = D R S (algebraMap A S a) := by
+  rw [oneEquiv_pullback, LinearEquiv.apply_symm_apply, mapSemilinear_D]
+  simp only [IsScalarTower.coe_toAlgHom']
+
+/-- Both terms of the scalar commutator use the same lift `ω`. Its correction modulo
+`Kʳ⁺¹` can use any `η` agreeing with `ω` modulo `Kʳ`. -/
+theorem koszulQuotientD_smul_sub_smul_eq_wedgeLeft (a : A) {n r : ℕ} {ω η : Forms R S n}
+    (h : ω - η ∈ koszulFiltration R A S n r) :
+    koszulQuotientD R A S n (r + 1) (Submodule.Quotient.mk (algebraMap A S a • ω)) -
+        algebraMap A S a • koszulQuotientD R A S n (r + 1) (Submodule.Quotient.mk ω) =
+      Submodule.Quotient.mk (TauCeti.ExteriorAlgebra.wedgeLeft (D R S (algebraMap A S a)) n η) := by
+  simp only [koszulQuotientD_mk]
+  simp only [d_smul, Submodule.Quotient.mk_add, Submodule.Quotient.mk_smul, add_sub_cancel_right]
+  rw [Submodule.Quotient.eq, ← map_sub, Nat.add_comm r 1]
+  refine mem_exteriorPowerFiltration_of_coe_eq_mul
+    (pullback_mem_koszulFiltration R A S ((exteriorPower.oneEquiv A Ω[A⁄R]).symm (D R A a))) h ?_
+  rw [TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply, ← exteriorPower.ι_oneEquiv]
+  rw [oneEquiv_pullback_D]
+
 /-- The induced differential squares to zero. -/
 @[simp]
 theorem koszulQuotientD_koszulQuotientD {n r : ℕ} (x : Forms R S n ⧸ koszulFiltration R A S n r) :
@@ -226,6 +251,35 @@ theorem koszulGradedMap_tmul_map {r j : ℕ} (α : Forms R A r) (η : Forms R S 
     Function.comp_apply, LinearEquiv.coe_toLinearMap, cancelBaseChangeLeft_symm_tmul,
     LinearMap.rTensor_tmul, Function.Exact.exteriorPowerGradedMap_tmul_map]
   rw [exteriorPowerWedge_baseChangeEquiv_one_tmul]
+
+/-- The first graded map sends `da ⊗ ξ` to the wedge correction computed with any lift
+`η` of `ξ`. Transport identifies the wedge degree `1 + n` with `n + 1`. -/
+theorem koszulGradedMap_tmul_eq_wedgeLeft (a : A) {n : ℕ} {ξ : Forms A S n}
+    {η : Forms R S n} (h : exteriorPower.map n (map R A S S) η = ξ) :
+    cast (congrArg (fun m ↦ Forms R S m ⧸ koszulFiltration R A S m 2) (Nat.one_add n))
+        (koszulGradedMap R A S 1 n ((exteriorPower.oneEquiv A Ω[A⁄R]).symm (D R A a) ⊗ₜ ξ)) =
+      Submodule.Quotient.mk (TauCeti.ExteriorAlgebra.wedgeLeft (D R S (algebraMap A S a)) n η) := by
+  have shift {m : ℕ} (e : m = n + 1) (x : Forms R S m) (y : Forms R S (n + 1))
+      (he : x.val = y.val) :
+      cast (congrArg (fun i ↦ Forms R S i ⧸ koszulFiltration R A S i 2) e)
+        (Submodule.Quotient.mk x) = Submodule.Quotient.mk y := by
+    subst m
+    simp [Subtype.ext he]
+  rw [← h, koszulGradedMap_tmul_map]
+  apply shift (Nat.one_add n)
+  rw [exteriorPower.coe_wedge, TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply,
+    ← exteriorPower.ι_oneEquiv]
+  rw [oneEquiv_pullback_D]
+
+/-- Modulo `K²`, the commutator is the graded image of `da ⊗ ξ` for the relative form `ξ`. -/
+theorem koszulQuotientD_smul_sub_smul_eq_koszulGradedMap (a : A) {n : ℕ} (ω : Forms R S n) :
+    koszulQuotientD R A S n 2 (Submodule.Quotient.mk (algebraMap A S a • ω)) -
+        algebraMap A S a • koszulQuotientD R A S n 2 (Submodule.Quotient.mk ω) =
+      cast (congrArg (fun m ↦ Forms R S m ⧸ koszulFiltration R A S m 2) (Nat.one_add n))
+        (koszulGradedMap R A S 1 n ((exteriorPower.oneEquiv A Ω[A⁄R]).symm (D R A a) ⊗ₜ
+          exteriorPower.map n (map R A S S) ω)) := by
+  rw [koszulGradedMap_tmul_eq_wedgeLeft R A S a (η := ω) rfl]
+  exact koszulQuotientD_smul_sub_smul_eq_wedgeLeft R A S a (r := 1) (by simp)
 
 /-- The range of the comparison map is the image of `Kʳ Ωʳ⁺ʲ_(S/R)` in `Ωʳ⁺ʲ_(S/R) ⧸ Kʳ⁺¹`. -/
 theorem range_koszulGradedMap (r j : ℕ) :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.WeilDeligne.Determinant
+public import TauCeti.RepresentationTheory.WeilDeligne.Subquotient
 
 /-!
 # Restriction of raw Weil–Deligne parameters
@@ -17,9 +18,9 @@ For a raw Weil–Deligne parameter `(V, r, N)` (`TauCeti.WeilDeligneParameter`) 
 of `q`: for the Weil group `W_L ≤ W_F` of a finite extension of local fields, `f` is the residue
 degree and `q ^ f` the residue cardinality of `L`.
 
-Restriction is functorial, and commutes with rank-one parameters, direct sums, duals, twists,
-tensor products, determinant characters and determinants. The restriction of `Sp(n)` is `Sp(n)`
-for `q ^ f`.
+Restriction is functorial, and commutes with rank-one parameters, direct sums, duals, twists, tensor
+products, determinant characters, determinants, subobjects, quotients and graded pieces. The
+restriction of `Sp(n)` is `Sp(n)` for `q ^ f`.
 
 ## Main definitions
 
@@ -221,6 +222,34 @@ theorem restrict_tensor (D : WeilDeligneParameter E W V deg q)
 theorem restrict_det (D : WeilDeligneParameter E W V deg q) :
     D.det.restrict ι hι f hf = (D.restrict ι hι f hf).det := by
   ext w <;> simp
+
+/-- Restriction commutes with the passage to a stable subspace. -/
+@[simp]
+theorem restrict_subrepresentation (D : WeilDeligneParameter E W V deg q) (p : Submodule E V)
+    (hr : ∀ w, p ≤ p.comap (D.r w)) (hN : p ≤ p.comap D.N) :
+    (D.subrepresentation p hr hN).restrict ι hι f hf =
+      (D.restrict ι hι f hf).subrepresentation p
+        (fun w ↦ by rw [restrict_r_apply]; exact hr _) (by rwa [restrict_N]) := by
+  ext w x <;> simp
+
+/-- Restriction commutes with the quotient by a stable subspace. -/
+@[simp]
+theorem restrict_quotient (D : WeilDeligneParameter E W V deg q) (p : Submodule E V)
+    (hr : ∀ w, p ≤ p.comap (D.r w)) (hN : p ≤ p.comap D.N) :
+    (D.quotient p hr hN).restrict ι hι f hf =
+      (D.restrict ι hι f hf).quotient p
+        (fun w ↦ by rw [restrict_r_apply]; exact hr _) (by rwa [restrict_N]) := by
+  ext w x <;> simp
+
+/-- Restriction commutes with the graded pieces of a stable filtration. -/
+@[simp]
+theorem restrict_gradedPiece (D : WeilDeligneParameter E W V deg q) (Fil : ℤ → Submodule E V)
+    (hr : ∀ w i, Fil i ≤ (Fil i).comap (D.r w)) (hN : ∀ i, Fil i ≤ (Fil i).comap D.N) (i : ℤ) :
+    (D.gradedPiece Fil hr hN i).restrict ι hι f hf =
+      (D.restrict ι hι f hf).gradedPiece Fil
+        (fun w i ↦ by rw [restrict_r_apply]; exact hr _ i) (fun i ↦ by rw [restrict_N]; exact hN i)
+        i :=
+  WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) (by simp)
 
 end WeilDeligneParameter
 

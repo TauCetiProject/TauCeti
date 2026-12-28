@@ -148,19 +148,6 @@ theorem markovChainLaw_gwKernel_le_totalProgeny_eq (hind : iIndepFun X P)
   induction k with
   | zero => simp
   | succ k ih =>
-    -- The process: `{T ≥ k}` is the disjoint union of `{T ≥ k + 1}` and `{T = k}`.
-    have hT : markovChainLaw (dirac j) ν.gwKernel {x | (k : ℕ∞) ≤ totalProgeny x} =
-        markovChainLaw (dirac j) ν.gwKernel {x | ((k + 1 : ℕ) : ℕ∞) ≤ totalProgeny x} +
-          markovChainLaw (dirac j) ν.gwKernel {x | totalProgeny x = k} := by
-      rw [← measure_union _ (measurableSet_totalProgeny_eq _)]
-      · congr 1
-        ext x
-        rw [Set.mem_union, Set.mem_ofPred_eq, Set.mem_ofPred_eq, Set.mem_ofPred_eq,
-          le_iff_lt_or_eq, Nat.cast_succ, ENat.add_one_le_iff (ENat.natCast_ne_top k), eq_comm]
-      · refine Set.disjoint_left.2 fun x h₁ h₂ ↦ ?_
-        simp only [Set.mem_ofPred_eq] at h₁ h₂
-        rw [h₂, Nat.cast_le] at h₁
-        omega
     -- The walk: staying positive before time `k` is staying positive before time `k + 1`, or
     -- first reaching `0` at time `k`.
     have hA : NullMeasurableSet {ω | k < j + ∑ i ∈ range k, X i ω} P :=
@@ -179,7 +166,7 @@ theorem markovChainLaw_gwKernel_le_totalProgeny_eq (hind : iIndepFun X P)
       exact and_congr_right fun hpos ↦
         ⟨fun hle ↦ le_antisymm hle (le_add_sum_range_of_forall_lt hpos), fun heq ↦ heq.le⟩
     rw [hinter, hdiff, ← markovChainLaw_gwKernel_totalProgeny_eq_measure_firstHit hind hX j k,
-      ← ih, hT] at hW
+      ← ih, measure_le_totalProgeny_eq_add] at hW
     exact (ENNReal.add_left_inj (measure_ne_top _ _)).1 hW.symm
 
 /-- **The total progeny is stochastically increasing in the offspring law.** If `ν` is below `ν'`

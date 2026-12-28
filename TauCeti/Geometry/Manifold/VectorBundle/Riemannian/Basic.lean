@@ -109,6 +109,11 @@ theorem toContinuousRiemannianMetric_ofLE (g : ContMDiffRiemannianMetric IB n F 
 theorem ofLE_refl (g : ContMDiffRiemannianMetric IB n F E) (h : n ≤ n) :
     g.ofLE h = g := (rfl)
 
+/-- Lowering the smoothness of a metric in two steps is lowering it in one step. -/
+@[simp]
+theorem ofLE_ofLE {l : ℕ∞ω} (g : ContMDiffRiemannianMetric IB n F E) (hmn : m ≤ n) (hlm : l ≤ m) :
+    (g.ofLE hmn).ofLE hlm = g.ofLE (hlm.trans hmn) := (rfl)
+
 /-- On an empty base manifold, `C^n` Riemannian metrics form a subsingleton. -/
 instance subsingleton_of_isEmpty [IsEmpty B] : Subsingleton (ContMDiffRiemannianMetric IB n F E) :=
   ⟨fun g₁ g₂ ↦ by cases g₁; cases g₂; congr; exact funext isEmptyElim⟩

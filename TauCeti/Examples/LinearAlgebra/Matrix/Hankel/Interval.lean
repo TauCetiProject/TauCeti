@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.LinearAlgebra.Matrix.Hankel.Bernstein
 import TauCeti.LinearAlgebra.Matrix.Hankel.CompactInterval
@@ -74,11 +73,7 @@ example :
     IsCompletelyMonotoneSeq m := by
   intro m
   set leb : Measure ℝ := volume.restrict (Set.Icc 0 1)
-  have hL : Represents leb m := represents_iff.mpr fun k =>
-    ⟨(continuous_pow k).integrableOn_Icc, by
-      rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
-        integral_pow]
-      simp [m]⟩
+  have hL : Represents leb m := represents_volume_restrict_Icc_zero_one
   have hI : ∀ᵐ x ∂leb, x ∈ Set.Icc 0 1 := ae_restrict_mem measurableSet_Icc
   have hunique (ν : Measure ℝ) (hν : Represents ν m) : ν = leb :=
     hL.eq_of_isCompact hν isCompact_Icc hI
@@ -128,13 +123,7 @@ example (n k : ℕ) :
       (k ! * n ! : ℝ) / (n + k + 1)! ∧
     0 < ∑ j ∈ Finset.range (n + 1), (-1 : ℝ) ^ j * (n.choose j : ℝ) *
       (1 / (((k + j : ℕ) : ℝ) + 1)) := by
-  -- Lebesgue measure on `[0, 1]` represents `1 / (k + 1)`, as in the first example
-  have hL : Represents (volume.restrict (Set.Icc 0 1)) fun i => 1 / ((i : ℝ) + 1) :=
-    represents_iff.mpr fun i =>
-      ⟨(continuous_pow i).integrableOn_Icc, by
-        rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
-          integral_pow]
-        simp⟩
+  have hL := represents_volume_restrict_Icc_zero_one
   have hint : ∑ j ∈ Finset.range (n + 1), (-1 : ℝ) ^ j * (n.choose j : ℝ) *
       (1 / (((k + j : ℕ) : ℝ) + 1)) = ∫ x in (0 : ℝ)..1, x ^ k * (1 - x) ^ n := by
     rw [← rieszFunctional_X_pow_mul_one_sub_X_pow (fun i => 1 / ((i : ℝ) + 1)),
