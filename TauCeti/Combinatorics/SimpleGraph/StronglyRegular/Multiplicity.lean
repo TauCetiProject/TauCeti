@@ -270,16 +270,6 @@ section Cospectral
 
 variable {W : Type*} [Fintype W] {H : SimpleGraph W} [DecidableRel H.Adj]
 
-/-- A strongly regular graph with the same parameters as a complete graph is complete. -/
-private theorem eq_top_of_eq_top (hG : G.IsSRGWith n k ℓ μ) (hH : H.IsSRGWith n k ℓ μ)
-    (hGtop : G = ⊤) : H = ⊤ := by
-  refine eq_top_iff_forall_isUniversal.2 fun w ↦ ?_
-  obtain ⟨v⟩ : Nonempty V := Fintype.card_pos_iff.1 <| by
-    rw [hG.card, ← hH.card]
-    exact Fintype.card_pos_iff.2 ⟨w⟩
-  have hv := (G.degree_eq_card_sub_one v).2 (eq_top_iff_forall_isUniversal.1 hGtop v)
-  rw [← degree_eq_card_sub_one, hH.regular w, hH.card, ← hG.card, ← hv, hG.regular v]
-
 /-- Two noncomplete strongly regular graphs with the same parameters and `0 < μ` have the same
 multiplicities of the restricted eigenvalues, since these are determined by the parameters. -/
 private theorem adjEigenMultiplicity_eq (hG : G.IsSRGWith n k ℓ μ) (hH : H.IsSRGWith n k ℓ μ)
@@ -310,11 +300,11 @@ theorem adjSpectrum_eq_adjSpectrum [DecidableEq V] [DecidableEq W] (hG : G.IsSRG
     exact Iso.adjSpectrum_eq (eG.trans eH.symm)
   -- Complete graphs on equally many vertices are isomorphic.
   by_cases hGtop : G = ⊤
-  · have hHtop := eq_top_of_eq_top hG hH hGtop
+  · have hHtop := (hG.eq_top_iff_eq_top hH).1 hGtop
     subst hGtop hHtop
     exact (Iso.completeGraph (Fintype.equivOfCardEq (hG.card.trans hH.card.symm))).adjSpectrum_eq
   -- Otherwise both spectra are given by the parameters.
-  have hHtop : H ≠ ⊤ := fun hHtop ↦ hGtop (eq_top_of_eq_top hH hG hHtop)
+  have hHtop : H ≠ ⊤ := fun hHtop ↦ hGtop ((hG.eq_top_iff_eq_top hH).2 hHtop)
   obtain ⟨hf, hg⟩ := adjEigenMultiplicity_eq hG hH hμ hGtop hHtop
   rw [hG.adjSpectrum_eq hμ hGtop, hH.adjSpectrum_eq hμ hHtop, hf, hg]
 

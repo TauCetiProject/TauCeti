@@ -12,6 +12,7 @@ public import TauCeti.Combinatorics.SimpleGraph.SpectralDetermination
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Lattice
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Multiplicity
 import Mathlib.Combinatorics.SimpleGraph.Copy
+import TauCeti.Combinatorics.SimpleGraph.Clique.Translation
 
 /-!
 # The Shrikhande graph
@@ -33,11 +34,12 @@ determine it up to isomorphism.
 
 ## Main results
 
+* `TauCeti.shrikhandeGraph_eq_addCayley`: it is the additive Cayley graph defining it.
 * `TauCeti.shrikhandeGraph_adj`: two vertices are adjacent when they differ by `±(1, 0)`,
   `±(0, 1)` or `±(1, 1)`.
 * `TauCeti.shrikhandeGraph_isSRGWith`: the Shrikhande graph has parameters `(16, 6, 2, 2)`.
 * `TauCeti.adjSpectrum_shrikhandeGraph`: its adjacency spectrum is `6¹ 2⁶ (-2)⁹`.
-* `TauCeti.shrikhandeGraph_cliqueFree_four`: it has no clique of size four.
+* `TauCeti.cliqueFree_four_shrikhandeGraph`: it has no clique of size four.
 * `TauCeti.adjSpectrum_shrikhandeGraph_eq_adjSpectrum_top_boxProd_top`,
   `TauCeti.isEmpty_shrikhandeGraph_iso_top_boxProd_top`: it is cospectral with the lattice graph
   `K₄ □ K₄`, but not isomorphic to it, nor to any other lattice graph.
@@ -65,12 +67,18 @@ namespace TauCeti
 def shrikhandeGraph : SimpleGraph (ZMod 4 × ZMod 4) :=
   addCayley {(1, 0), (0, 1), (1, 1)}
 
+/-- The Shrikhande graph is the additive Cayley graph of `ZMod 4 × ZMod 4` for the connection set
+`{(1, 0), (0, 1), (1, 1)}`. -/
+theorem shrikhandeGraph_eq_addCayley :
+    shrikhandeGraph = addCayley {(1, 0), (0, 1), (1, 1)} :=
+  (rfl)
+
 /-- Two vertices of the Shrikhande graph are adjacent when they differ by `±(1, 0)`, `±(0, 1)` or
 `±(1, 1)`. -/
 theorem shrikhandeGraph_adj {x y : ZMod 4 × ZMod 4} :
     shrikhandeGraph.Adj x y ↔
       y - x ∈ ({(1, 0), (0, 1), (1, 1), (-1, 0), (0, -1), (-1, -1)} : Set (ZMod 4 × ZMod 4)) := by
-  simp only [shrikhandeGraph, addCayley_adj, Set.mem_insert_iff, Set.mem_singleton_iff]
+  simp only [shrikhandeGraph_eq_addCayley, addCayley_adj, Set.mem_insert_iff, Set.mem_singleton_iff]
   revert x y
   decide
 
@@ -121,24 +129,12 @@ theorem adjSpectrum_shrikhandeGraph :
 
 /-- The Shrikhande graph has no clique of size four: no three neighbours of a vertex are pairwise
 adjacent. -/
-theorem shrikhandeGraph_cliqueFree_four : shrikhandeGraph.CliqueFree 4 := by
+theorem cliqueFree_four_shrikhandeGraph : shrikhandeGraph.CliqueFree 4 := by
   -- By translation invariance it suffices to rule out a triangle among the neighbours of `0`.
-  have key : ∀ b c d : ZMod 4 × ZMod 4, shrikhandeGraph.Adj 0 b → shrikhandeGraph.Adj 0 c →
-      shrikhandeGraph.Adj 0 d → shrikhandeGraph.Adj b c → shrikhandeGraph.Adj b d →
-      ¬shrikhandeGraph.Adj c d := by
+  have hG : ∀ x y, shrikhandeGraph.Adj x y ↔ x - y ∈
+      ({(1, 0), (0, 1), (1, 1), (-1, 0), (0, -1), (-1, -1)} : Finset (ZMod 4 × ZMod 4)) := by
     decide +kernel
-  intro t ht
-  obtain ⟨a, s, has, rfl, hs⟩ := Finset.card_eq_succ.1 ht.card_eq
-  obtain ⟨b, c, d, hbc, hbd, hcd, rfl⟩ := Finset.card_eq_three.1 hs
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at has
-  have hadj {x y : ZMod 4 × ZMod 4} (hx : x ∈ (insert a {b, c, d} : Finset (ZMod 4 × ZMod 4)))
-      (hy : y ∈ (insert a {b, c, d} : Finset (ZMod 4 × ZMod 4))) (hxy : x ≠ y) :
-      shrikhandeGraph.Adj (-a + x) (-a + y) := by
-    rw [shrikhandeGraph_adj_add_iff_right]
-    exact ht.isClique hx hy hxy
-  have h0 : -a + a = 0 := neg_add_cancel a
-  refine key (-a + b) (-a + c) (-a + d) ?_ ?_ ?_ ?_ ?_ ?_ <;> (try rw [← h0]) <;>
-    exact hadj (by simp) (by simp) (by grind)
+  exact cliqueFree_four_of_adj_iff hG (by decide +kernel)
 
 /-- The Shrikhande graph is cospectral with the lattice graph `K₄ □ K₄` on any vertex type
 `α × α` with `|α| = 4`: both are strongly regular with parameters `(16, 6, 2, 2)`. -/
@@ -165,7 +161,7 @@ theorem isEmpty_shrikhandeGraph_iso_top_boxProd_top (α : Type*) :
   have hrow : completeGraph (Fin 4) ⊑ (⊤ : SimpleGraph α) □ (⊤ : SimpleGraph α) :=
     (Iso.completeGraph (Fintype.equivFinOfCardEq hα).symm).isContained.trans
       (boxProdLeft ⊤ ⊤ (Classical.arbitrary α)).isContained
-  exact hrow.not_cliqueFree (shrikhandeGraph_cliqueFree_four.comap e.isContained')
+  exact hrow.not_cliqueFree (cliqueFree_four_shrikhandeGraph.comap e.isContained')
 
 /-- The Shrikhande graph is not determined by its adjacency spectrum. -/
 theorem not_isDeterminedByAdjSpectrum_shrikhandeGraph :
