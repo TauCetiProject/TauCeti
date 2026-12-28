@@ -146,13 +146,10 @@ theorem map_differential_invariants_tangentRepresentation
 
 section Level
 
-variable [T2Space M] [BoundarylessManifold I' M]
-  {F H'' : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  [TopologicalSpace H''] {J : ModelWithCorners ℝ F H''} [J.Boundaryless]
-  {N : Type*} [TopologicalSpace N] [ChartedSpace H'' N] [IsManifold J ∞ N] {ι : N → M}
+variable {F H'' : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [TopologicalSpace H''] {J : ModelWithCorners ℝ F H''}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H'' N] {ι : N → M}
 
-omit [FiniteDimensional ℝ F] [J.Boundaryless] [T2Space M] [IsManifold J ∞ N]
-  [BoundarylessManifold I' M] in
 include h in
 /-- The chain rule for the components `y ↦ (μ (ι y) (b i))ᵢ` of `μ ∘ ι` in a basis `b`: their
 differential is the differential of the components of `μ` composed with `dι`. -/
@@ -166,8 +163,6 @@ private theorem mfderiv_components_comp (hι : ContMDiff J I' ∞ ι) (y : N) :
     (ι y)).mdifferentiableAt (by simp)
   rw [← mfderiv_comp y hc ((hι y).mdifferentiableAt (by simp)), Function.comp_def]
 
-omit [FiniteDimensional ℝ F] [J.Boundaryless] [T2Space M] [IsManifold J ∞ N]
-  [BoundarylessManifold I' M] in
 /-- The differential of the components `y ↦ (μ (ι y) (b i))ᵢ` of `μ ∘ ι` in a basis `b` is
 `dμ ∘ dι` read in that basis. -/
 private theorem mfderiv_components_comp_apply (hι : ContMDiff J I' ∞ ι) (y : N)
@@ -180,8 +175,6 @@ private theorem mfderiv_components_comp_apply (hι : ContMDiff J I' ∞ ι) (y :
   funext i
   exact h.toIsMomentMap.mfderiv_components_apply _ (ι y) _ i
 
-omit [FiniteDimensional ℝ F] [J.Boundaryless] [T2Space M] [IsManifold J ∞ N]
-  [BoundarylessManifold I' M] in
 /-- The image of the differential of the components of `μ ∘ ι` is the image under the
 coordinates of `𝔤*` of `dμ (im dι)`. -/
 private theorem range_mfderiv_components_comp (hι : ContMDiff J I' ∞ ι) (y : N) :
@@ -196,8 +189,6 @@ private theorem range_mfderiv_components_comp (hι : ContMDiff J I' ∞ ι) (y :
   congr 1
   exact LinearMap.ext fun w ↦ h.mfderiv_components_comp_apply hι y w
 
-omit [FiniteDimensional ℝ F] [J.Boundaryless] [T2Space M] [BoundarylessManifold I' M]
-  [IsManifold J ∞ N] in
 include h in
 /-- At a point `y` with `G_{ι y} = K` and `im dι_y = (T M)^K`, the image of the differential of
 the components of `μ ∘ ι` is the image under the coordinates of `𝔤*` of `𝔤_x⁰ ∩ (𝔤*)^K`,
@@ -220,8 +211,6 @@ private theorem range_mfderiv_components_comp_eq (hσ : σ.IsNondegenerate)
     h.map_differential_invariants_tangentRepresentation hd (hσ.nondegenerate_bilinFormAt (ι y))
       (hK ▸ hKc), hK]
 
-omit [FiniteDimensional ℝ F] [J.Boundaryless] [T2Space M] [BoundarylessManifold I' M]
-  [IsManifold J ∞ N] in
 /-- The kernel of the differential of the components of `μ ∘ ι` is the kernel of `dμ ∘ dι`. -/
 private theorem ker_mfderiv_components_comp (hι : ContMDiff J I' ∞ ι) (z : N) :
     LinearMap.ker (mfderiv J 𝓘(ℝ, Fin (finrank ℝ (GroupLieAlgebra I G)) → ℝ)
@@ -232,7 +221,6 @@ private theorem ker_mfderiv_components_comp (hι : ContMDiff J I' ∞ ι) (z : N
   rw [h.mfderiv_components_comp hι z, ContinuousLinearMap.toLinearMap_comp, LinearMap.ker_comp,
     h.toIsMomentMap.ker_mfderiv_components_eq_ker_differential]
 
-omit [FiniteDimensional ℝ F] [J.Boundaryless] [IsManifold J ∞ N] in
 include h in
 /-- Along a map whose values all have stabilizer `K` and whose tangent images are the `K`-fixed
 tangent vectors, the image of the differential of the components of `μ ∘ ι` is one and the same
@@ -253,8 +241,6 @@ private theorem exists_forall_range_mfderiv_components_comp_eq (hσ : σ.IsNonde
     (Eq.trans ?_ (h.range_mfderiv_components_comp_eq hσ hι (hKc y₀) (hK y₀) (hrange y₀)).symm)⟩
   rw [Lie.isotropy_fundamental_eq_of_stabilizer_eq ((hK y).trans (hK y₀).symm)]
 
-omit [FiniteDimensional ℝ F] [J.Boundaryless] [T2Space M] [BoundarylessManifold I' M]
-  [IsManifold J ∞ N] in
 /-- If `j` parametrizes a level of the components of `μ ∘ ι`, its tangent image at `z` being the
 kernel of their differential, then `ι ∘ j` maps the tangent space at `z` onto `im dι ∩ ker dμ`. -/
 private theorem range_mfderiv_comp_eq_range_inf_ker (hι : ContMDiff J I' ∞ ι) {m : ℕ}
@@ -269,6 +255,8 @@ private theorem range_mfderiv_comp_eq_range_inf_ker (hι : ContMDiff J I' ∞ ι
   rw [mfderiv_comp z ((hι (j z)).mdifferentiableAt (by simp)) hj,
     ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp, htan,
     h.ker_mfderiv_components_comp hι, Submodule.map_comap_eq]
+
+variable [FiniteDimensional ℝ F] [J.Boundaryless] [IsManifold J ∞ N]
 
 /-- **Levels of a moment map along an orbit-type piece are embedded submanifolds.** Let `σ` be
 nondegenerate, let `K` be a subgroup of `G`, compact unless `N` is empty, and let `ι : N → M` be a

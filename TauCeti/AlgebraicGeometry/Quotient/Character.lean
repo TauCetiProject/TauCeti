@@ -18,12 +18,11 @@ import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 /-!
 # Characters of the algebra of coinvariants and closed orbits
 
-Let `G = Spec H` be a linearly reductive group of finite type over an algebraically closed field
-`k`, and let it act on affine schemes `Spec A` of finite type. A homomorphism `ψ : A^{co H} → k` of
-algebras is a rational point of the affine quotient. This file describes the rational points
-`q : A → k` of `Spec A` with a closed orbit
-(`TauCeti.ComoduleAlgebra.HasClosedOrbit`) that lie above `ψ`, and extends such points along
-equivariant maps.
+Let `G = Spec H` be a geometrically reductive group of finite type over an algebraically closed
+field `k`, and let it act on affine schemes `Spec A` of finite type. A homomorphism `ψ : A^{co H}
+→ k` of algebras is a rational point of the affine quotient. This file describes the rational
+points `q : A → k` of `Spec A` with a closed orbit (`TauCeti.ComoduleAlgebra.HasClosedOrbit`) that
+lie above `ψ`, and extends such points along equivariant maps.
 
 ## Main results
 
@@ -69,22 +68,24 @@ local notation "𝐗[" R ", " A "]" =>
 
 attribute [local instance] specModObj
 
-section Field
-
-variable {k H A : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
-  [CommRing A] [Algebra k A] [ComoduleAlgebra k H A]
-
-/-- The image in the affine quotient of the rational point of `q` is the point of the restriction of
+/-- The image in the affine quotient of the section of `q` is the point of the restriction of
 `q` to the coinvariants. -/
 -- This is not a `simp` lemma: `simp` first rewrites its left side with `AlgHom.toSection_left`.
-theorem _root_.AlgHom.projection_toSection_left_apply (q : A →ₐ[k] k)
-    (a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left) :
-    AffineQuotient.projection k H A (q.toSection.left a) =
-      Spec.map (CommRingCat.ofHom (q.comp (coinvariants k H A).val : _ →+* k)) a := by
+theorem _root_.AlgHom.projection_toSection_left_apply
+    {R H A : Type u} [CommRing R] [CommRing H] [Bialgebra R H] [CommRing A] [Algebra R A]
+    [ComoduleAlgebra R H A] (q : A →ₐ[R] R)
+    (a : (𝟙_ (Over (Spec (CommRingCat.of R)))).left) :
+    AffineQuotient.projection R H A (q.toSection.left a) =
+      Spec.map (CommRingCat.ofHom (q.comp (coinvariants R H A).val : _ →+* R)) a := by
   rw [AlgHom.comp_toRingHom, CommRingCat.ofHom_comp, Spec.map_comp, Scheme.Hom.comp_apply,
     AlgHom.toSection_left, AffineQuotient.projection_def]
   -- The algebra map from the coinvariants to `A` is the inclusion by definition.
   rfl
+
+section Field
+
+variable {k H A : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
+  [CommRing A] [Algebra k A] [ComoduleAlgebra k H A]
 
 /-- Two rational points have the same image in the affine quotient exactly when they agree on the
 coinvariants. -/
@@ -99,11 +100,13 @@ theorem _root_.AlgHom.projection_toSection_left_apply_eq_iff (q r : A →ₐ[k] 
 
 variable [IsAlgClosed k] [Algebra.FiniteType k H]
 
-/-- **Closed orbits above a character.** Let a linearly reductive group `Spec H` of finite type over
-an algebraically closed field act on `Spec A` of finite type. Each homomorphism from the algebra of
-coinvariants of `A` to `k` extends to a homomorphism `A → k` with closed orbit. -/
+open AffineQuotient in
+/-- **Closed orbits above a character.** Let a geometrically reductive
+group `Spec H` of finite type over an algebraically closed field act on `Spec A` of finite type.
+Each homomorphism from the algebra of coinvariants of `A` to `k` extends to a homomorphism `A → k`
+with closed orbit. -/
 theorem exists_hasClosedOrbit_comp_val_eq [Algebra.FiniteType k A]
-    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) (ψ : coinvariants k H A →ₐ[k] k) :
+    (hH : Bialgebra.IsGeometricallyReductive k H) (ψ : coinvariants k H A →ₐ[k] k) :
     ∃ q : A →ₐ[k] k, HasClosedOrbit H q ∧ q.comp (coinvariants k H A).val = ψ := by
   let a : Spec (CommRingCat.of k) := IsLocalRing.closedPoint k
   let p : AffineQuotient.quotient k H A := Spec.map (CommRingCat.ofHom (ψ : _ →+* k)) a
@@ -112,23 +115,23 @@ theorem exists_hasClosedOrbit_comp_val_eq [Algebra.FiniteType k A]
     exact Over.w ψ.toSection
   have hp : IsClosed {p} := isClosed_singleton_of_section hs
   obtain ⟨_, ⟨hc, hsub, x, rfl⟩, -⟩ :=
-    AffineQuotient.existsUnique_isClosed_orbit_subset_preimage_projection_of_isLinearlyReductive
+    existsUnique_isClosed_orbit_subset_preimage_projection_of_isGeometricallyReductive
       hH hp
   obtain ⟨q, rfl⟩ := AlgHom.toSection_bijective.2 x
   refine ⟨q, hasClosedOrbit_iff.2 hc, (AlgHom.specMap_apply_inj a).1 ?_⟩
   exact (AlgHom.projection_toSection_left_apply (H := H) q a).symm.trans
     (hsub (SchemeAction.left_apply_mem_orbit 𝐆[k, H] _ _))
 
-/-- **Uniqueness of the closed orbit above a character.** Under the action of a linearly reductive
-group of finite type over an algebraically closed field on `Spec A`, two rational points with closed
-orbits that agree on the coinvariants are translates of each other. -/
-theorem HasClosedOrbit.exists_pointAct_eq (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
+/-- **Uniqueness of the closed orbit above a character.** Under the action of a geometrically
+reductive group of finite type over an algebraically closed field on `Spec A`, two rational points
+with closed orbits that agree on the coinvariants are translates of each other. -/
+theorem HasClosedOrbit.exists_pointAct_eq (hH : Bialgebra.IsGeometricallyReductive k H)
     {q r : A →ₐ[k] k} (hq : HasClosedOrbit H q) (hr : HasClosedOrbit H r)
     (h : q.comp (coinvariants k H A).val = r.comp (coinvariants k H A).val) :
     ∃ g : WithConv (H →ₐ[k] k), q.pointAct g = r := by
   let a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left := IsLocalRing.closedPoint k
   have hO :=
-    AffineQuotient.orbit_eq_orbit_of_isLinearlyReductive_of_isClosed_of_projection_eq
+    AffineQuotient.orbit_eq_orbit_of_isGeometricallyReductive_of_isClosed_of_projection_eq
       hH (hasClosedOrbit_iff.1 hq)
       (hasClosedOrbit_iff.1 hr) a
       ((AlgHom.projection_toSection_left_apply_eq_iff q r a).2 h)
@@ -147,14 +150,16 @@ variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k H]
   [Algebra.FiniteType k H] {I : Type v} [Nonempty I] {A : I → Type u} [∀ i, CommRing (A i)]
   [∀ i, Algebra k (A i)] [∀ i, ComoduleAlgebra k H (A i)] [∀ i, Algebra.FiniteType k (A i)]
 
-/-- **An extremal character.** Let a linearly reductive group `Spec H` of finite type over an
-algebraically closed field act on a nonempty family of schemes `Spec (A i)` of finite type, and let
-`ψ i` be a character of the coinvariants of `A i`. There are a member `i` and a rational point `q`
-with closed orbit above `ψ i` with the following property. Let `f : A i → A j` be equivariant and
-compatible with `ψ i` and `ψ j`. Then exactly one rational point with closed orbit above `ψ j`
-restricts to `q` along `f`, and each rational point of `Spec H` that fixes `q` fixes this point. -/
+open AffineQuotient in
+/-- **An extremal character.** Let a geometrically reductive group `Spec H`
+of finite type over an algebraically closed field act on a nonempty family of schemes `Spec (A i)`
+of finite type, and let `ψ i` be a character of the coinvariants of `A i`. There are a member `i`
+and a rational point `q` with closed orbit above `ψ i` with the following property. Let `f : A i →
+A j` be equivariant and compatible with `ψ i` and `ψ j`. Then exactly one rational point with
+closed orbit above `ψ j` restricts to `q` along `f`, and each rational point of `Spec H` that
+fixes `q` fixes this point. -/
 theorem exists_forall_existsUnique_hasClosedOrbit_comp_eq
-    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
+    (hH : Bialgebra.IsGeometricallyReductive k H)
     (ψ : ∀ i, coinvariants k H (A i) →ₐ[k] k) :
     ∃ (i : I) (q : A i →ₐ[k] k), HasClosedOrbit H q ∧ q.comp (coinvariants k H (A i)).val = ψ i ∧
       ∀ (j : I) (f : A i →ₐ[k] A j) (hf : ∀ a, Comodule.coact (R := k) (C := H) (f a) =
@@ -176,7 +181,7 @@ theorem exists_forall_existsUnique_hasClosedOrbit_comp_eq
       ((q j).toSection ≫ (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom f).op) := by
     rw [← AlgHom.toSection_comp]
     refine
-      AffineQuotient.orbit_subset_orbitClosure_of_isLinearlyReductive_of_isClosed_of_projection_eq
+      orbit_subset_orbitClosure_of_isGeometricallyReductive_of_isClosed_of_projection_eq
         hH (hasClosedOrbit_iff.1 (hq i))
         a ((AlgHom.projection_toSection_left_apply_eq_iff _ _ a).2 ?_)
         (SchemeAction.left_apply_mem_orbit 𝐆[k, H] _ a)

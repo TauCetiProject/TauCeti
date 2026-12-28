@@ -28,7 +28,7 @@ crossed cocycle `Γ → G(k)` from `χ`.
 
 ## Main results
 
-Let `k` be an algebraically closed field, and let `G` be linearly reductive of finite type.
+Let `k` be an algebraically closed field, and let `G` be geometrically reductive of finite type.
 
 * `AlgHom.exists_isClosedRepresentative`: each tuple `δ` in `Γ` has a closed
   representative.
@@ -180,11 +180,11 @@ variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlgeb
     𝐏[k, H].map f (φ R q x) = φ T q (𝐏[k, H].map f x)}
   {Γ : Type w} [Group Γ] {η : Γ →* Q} (χ : InvariantWordAlgebra 𝐏[k, H] φ hφ η →ₐ[k] k)
 
-/-- **Existence of closed representatives.** Let `Spec H` be a linearly reductive group of finite
-type over an algebraically closed field `k`. Each character of the invariant word algebra has a
-closed representative at each tuple in `Γ`. -/
+/-- **Existence of closed representatives.** Let `Spec H` be a geometrically reductive group of
+finite type over an algebraically closed field `k`. Each character of the invariant word algebra
+has a closed representative at each tuple in `Γ`. -/
 theorem _root_.AlgHom.exists_isClosedRepresentative
-    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) {n : ℕ}
+    (hH : Bialgebra.IsGeometricallyReductive k H) {n : ℕ}
     (δ : Fin n → Γ) : ∃ x, IsClosedRepresentative φ hφ χ δ x := by
   let := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
   obtain ⟨q, hq, hqχ⟩ := exists_hasClosedOrbit_comp_val_eq hH (tupleCharacter φ hφ χ δ)
@@ -192,7 +192,7 @@ theorem _root_.AlgHom.exists_isClosedRepresentative
   exact ⟨x, isClosedRepresentative_iff_comp_val_eq.2 ⟨hq, hqχ⟩⟩
 
 /-- The characters at `(δ, ε)` and at `δ` agree on the invariant functions of the first entries. -/
-private theorem tupleCharacter_append_comp (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
+private theorem tupleCharacter_append_comp (hH : Bialgebra.IsGeometricallyReductive k H)
     {n m : ℕ} (δ : Fin n → Γ) (ε : Fin m → Γ)
     (f : (⨂[k] _ : Fin n, H) →ₐ[k] ⨂[k] _ : Fin (n + m), H)
     (hf : ∀ y : Fin (n + m) → 𝐏[k, H].obj (.of k k),
@@ -215,11 +215,11 @@ private theorem tupleCharacter_append_comp (hH : Coalgebra.IsLinearlyReductive.{
 
 variable {χ}
 
-/-- **Uniqueness of closed representatives.** Let `Spec H` be a linearly reductive group of finite
-type over an algebraically closed field `k`. Two closed representatives of a character at the same
-tuple are conjugate by a rational point of `Spec H`. -/
+/-- **Uniqueness of closed representatives.** Let `Spec H` be a geometrically reductive group of
+finite type over an algebraically closed field `k`. Two closed representatives of a character at
+the same tuple are conjugate by a rational point of `Spec H`. -/
 theorem IsClosedRepresentative.exists_eq_mul_mul_inv
-    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) {n : ℕ} {δ : Fin n → Γ}
+    (hH : Bialgebra.IsGeometricallyReductive k H) {n : ℕ} {δ : Fin n → Γ}
     {x y : Fin n → 𝐏[k, H].obj (.of k k)} (hx : IsClosedRepresentative φ hφ χ δ x)
     (hy : IsClosedRepresentative φ hφ χ δ y) :
     ∃ g : 𝐏[k, H].obj (.of k k), ∀ i, y i = g * x i * (φ (.of k k) (η (δ i)) g)⁻¹ := by
@@ -230,14 +230,14 @@ theorem IsClosedRepresentative.exists_eq_mul_mul_inv
 
 variable (χ)
 
-/-- **Extremal tuple and unique extension.** Let `Spec H` be a linearly reductive group of finite
-type over an algebraically closed field `k`, with an action of a group `Q`, and let `χ` be a
-character of the invariant word algebra of `η : Γ →* Q`. There are a tuple `δ` in `Γ` and a closed
-representative `x` of `χ` at `δ` such that, for each tuple `ε` in `Γ`, exactly one tuple `y` makes
-`(x, y)` a closed representative at `(δ, ε)`. Each rational point of `Spec H` that fixes `x` under
-the conjugation in the semidirect product also fixes this tuple `y`. -/
+/-- **Extremal tuple and unique extension.** Let `Spec H` be a geometrically reductive group of
+finite type over an algebraically closed field `k`, with an action of a group `Q`, and let `χ` be
+a character of the invariant word algebra of `η : Γ →* Q`. There are a tuple `δ` in `Γ` and a
+closed representative `x` of `χ` at `δ` such that, for each tuple `ε` in `Γ`, exactly one tuple
+`y` makes `(x, y)` a closed representative at `(δ, ε)`. Each rational point of `Spec H` that fixes
+`x` under the conjugation in the semidirect product also fixes this tuple `y`. -/
 theorem _root_.AlgHom.exists_forall_existsUnique_isClosedRepresentative_append
-    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) :
+    (hH : Bialgebra.IsGeometricallyReductive k H) :
     ∃ (n : ℕ) (δ : Fin n → Γ) (x : Fin n → 𝐏[k, H].obj (.of k k)),
       IsClosedRepresentative φ hφ χ δ x ∧ ∀ (m : ℕ) (ε : Fin m → Γ),
         (∃! y, IsClosedRepresentative φ hφ χ (Fin.append δ ε) (Fin.append x y)) ∧
