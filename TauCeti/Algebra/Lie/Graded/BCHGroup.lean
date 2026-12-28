@@ -99,6 +99,50 @@ theorem truncationMap_comp {k l m : ℕ} (hkl : k ≤ l) (hlm : l ≤ m) :
   rw [truncationMap, truncationMap, truncationMap, ← map_comp, ← LieHom.restrictScalars_comp,
     PositiveDegrees.truncationMap_comp]
 
+/-- The finite-order BCH map of the graded degree quotient factors through the source
+truncation at the quotient order. -/
+theorem map_truncation_factor (k l a : ℕ) (hka : k ≤ a) (hla : l ≤ a) :
+    map (((GradedLieHom.truncation d ℒ k).restrictScalars ℚ).truncatedMap l
+        (PositiveDegreeMap.id_modulus l).le) ∘
+        truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hla =
+      map
+        ((d.truncatedRestrictScalarsEquiv (R := ℚ) (d.truncatedGrading ℒ k) l).symm.toLieHom.comp
+          (((d.degreeIdeal (d.truncatedGrading ℒ k) l).mkQ.restrictScalars ℚ).comp
+            (d.truncatedRestrictScalarsEquiv (R := ℚ) ℒ k).toLieHom)) ∘
+        truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hka := by
+  funext g
+  apply log.injective
+  obtain ⟨x, hx⟩ := (d.degreeIdeal (fun n => (ℒ n).restrictScalars ℚ) a).surjective_mkQ
+    (log g)
+  simp only [Function.comp_apply, log_map, log_truncationMap,
+    ← hx, PositiveDegrees.truncationMap_mk, LieIdeal.mkQ_apply, GradedLieHom.truncatedMap_mk,
+    GradedLieHom.restrictScalars_apply, GradedLieHom.truncation_apply, LieHom.comp_apply,
+    PositiveDegrees.truncatedRestrictScalarsEquiv_mk,
+    PositiveDegrees.truncatedRestrictScalarsEquiv_symm_mk, LieHom.restrictScalars_apply,
+    LieEquiv.coe_toLieHom]
+
+/-- At the retained order, the finite-order BCH map of the graded degree quotient
+is injective. -/
+theorem map_truncation_injective (k : ℕ) :
+    Function.Injective (map (((GradedLieHom.truncation d ℒ k).restrictScalars ℚ).truncatedMap
+      k (a := k) (PositiveDegreeMap.id_modulus k).le)) := by
+  have hbot : d.degreeIdeal (d.truncatedGrading ℒ k) k = ⊥ := by
+    apply LieSubmodule.toSubmodule_injective
+    simpa [PositiveDegrees.degreeSubmodule_def] using
+      fun n hn => d.truncatedGrading_eq_bot ℒ (n := n) (k := k) hn
+  have hmk : Function.Injective (d.degreeIdeal (d.truncatedGrading ℒ k) k).mkQ :=
+    (LieHom.ker_eq_bot _).mp (by rw [LieIdeal.mkQ_ker, hbot])
+  have hfactor := map_truncation_factor d ℒ k k k le_rfl le_rfl
+  intro x y he
+  have hf := fun z => congrFun hfactor z
+  simp only [truncationMap_refl, Function.comp_apply, MonoidHom.id_apply] at hf
+  rw [hf, hf] at he
+  apply log.injective
+  exact (d.truncatedRestrictScalarsEquiv (R := ℚ) ℒ k).injective
+    (hmk ((d.truncatedRestrictScalarsEquiv (R := ℚ) (d.truncatedGrading ℒ k) k).symm.injective
+      (by simpa only [log_map, LieHom.comp_apply, LieHom.restrictScalars_apply,
+        LieEquiv.coe_toLieHom] using congrArg log he)))
+
 variable {L' : Type*} [LieRing L'] [LieAlgebra ℚ L']
 
 /-- Over `ℚ`, the Lie truncation itself induces the BCH transition. -/

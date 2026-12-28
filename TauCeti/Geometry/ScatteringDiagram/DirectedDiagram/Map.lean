@@ -123,6 +123,14 @@ theorem active_map_subset (k : ℕ) : (D.map f hf).active k ⊆ D.active k := by
   rw [projection_map_wall] at hne
   exact (D.mem_active k j).mpr fun he => hne (he ▸ map_one _)
 
+/-- Truncating the coefficients leaves the active walls at the retained order unchanged. -/
+@[simp]
+theorem active_truncate (k : ℕ) : (D.truncate k).active k = D.active k := by
+  rw [truncate_def]
+  ext j
+  simp only [mem_active, projection_map_wall]
+  exact map_ne_one_iff _ (BCHGroup.map_truncation_injective d ℒ k)
+
 /-- A path for the original diagram gives a path for the mapped diagram by forgetting the
 walls whose projected label becomes the identity. -/
 def mapLevelPath (k : ℕ) :
@@ -301,45 +309,6 @@ theorem TransportEquiv.truncate {E : DirectedDiagram (d := d) h H κ}
   rw [truncate_def, truncate_def]
   exact hDE.map _ _
 
--- A path product mapped to the truncated coefficients factors through the retained order.
-private theorem truncate_levelBCHMap_factor (k l a : ℕ) (hka : k ≤ a) (hla : l ≤ a) :
-    levelBCHMap (GradedLieHom.truncation d ℒ k) l ∘
-        BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hla =
-      BCHGroup.map
-        ((d.truncatedRestrictScalarsEquiv (R := ℚ) (d.truncatedGrading ℒ k) l).symm.toLieHom.comp
-          (((d.degreeIdeal (d.truncatedGrading ℒ k) l).mkQ.restrictScalars ℚ).comp
-            (d.truncatedRestrictScalarsEquiv (R := ℚ) ℒ k).toLieHom)) ∘
-        BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hka := by
-  funext g
-  apply BCHGroup.log.injective
-  obtain ⟨x, hx⟩ := (d.degreeIdeal (fun n => (ℒ n).restrictScalars ℚ) a).surjective_mkQ
-    (BCHGroup.log g)
-  simp only [Function.comp_apply, levelBCHMap, BCHGroup.log_map, BCHGroup.log_truncationMap,
-    ← hx, PositiveDegrees.truncationMap_mk, LieIdeal.mkQ_apply, GradedLieHom.truncatedMap_mk,
-    GradedLieHom.restrictScalars_apply, GradedLieHom.truncation_apply, LieHom.comp_apply,
-    PositiveDegrees.truncatedRestrictScalarsEquiv_mk,
-    PositiveDegrees.truncatedRestrictScalarsEquiv_symm_mk, LieHom.restrictScalars_apply,
-    LieEquiv.coe_toLieHom]
-
-private theorem truncate_levelBCHMap_injective (k : ℕ) :
-    Function.Injective (levelBCHMap (GradedLieHom.truncation d ℒ k) k) := by
-  have hbot : d.degreeIdeal (d.truncatedGrading ℒ k) k = ⊥ := by
-    apply LieSubmodule.toSubmodule_injective
-    simpa [PositiveDegrees.degreeSubmodule_def] using
-      fun n hn => d.truncatedGrading_eq_bot ℒ (n := n) (k := k) hn
-  have hmk : Function.Injective (d.degreeIdeal (d.truncatedGrading ℒ k) k).mkQ :=
-    (LieHom.ker_eq_bot _).mp (by rw [LieIdeal.mkQ_ker, hbot])
-  have hfactor := truncate_levelBCHMap_factor (d := d) (ℒ := ℒ) k k k le_rfl le_rfl
-  intro x y he
-  have hf := fun z => congrFun hfactor z
-  simp only [BCHGroup.truncationMap_refl, Function.comp_apply, MonoidHom.id_apply] at hf
-  rw [hf, hf] at he
-  apply BCHGroup.log.injective
-  exact (d.truncatedRestrictScalarsEquiv (R := ℚ) ℒ k).injective
-    (hmk ((d.truncatedRestrictScalarsEquiv (R := ℚ) (d.truncatedGrading ℒ k) k).symm.injective
-      (by simpa only [BCHGroup.log_map, LieHom.comp_apply, LieHom.restrictScalars_apply,
-        LieEquiv.coe_toLieHom] using congrArg BCHGroup.log he)))
-
 /-- The truncated diagrams agree at all orders exactly when the original diagrams agree at
 the retained order. -/
 theorem transportEquiv_truncate_iff {E : DirectedDiagram (d := d) h H κ}
@@ -352,8 +321,8 @@ theorem transportEquiv_truncate_iff {E : DirectedDiagram (d := d) h H κ}
   constructor
   · intro he
     refine (D.levelTransportEquiv_iff E k).mpr fun _ _ _ _ p q hx hy => ?_
-    apply truncate_levelBCHMap_injective (d := d) (ℒ := ℒ) k
-    rw [levelBCHMap, D.map_levelPathProduct f hf k p, E.map_levelPathProduct f hf k q]
+    apply BCHGroup.map_truncation_injective d ℒ k
+    rw [D.map_levelPathProduct f hf k p, E.map_levelPathProduct f hf k q]
     exact ((D.map f hf).levelTransportEquiv_iff _ k).mp (he k) _ _ hx hy
   · intro he l
     -- Work with paths admissible at both the retained and the requested order.
@@ -376,7 +345,7 @@ theorem transportEquiv_truncate_iff {E : DirectedDiagram (d := d) h H κ}
     erw [← D.map_levelPathProduct f hf, ← E.map_levelPathProduct f hf,
       ← D.truncationMap_levelPathProduct hla p, ← E.truncationMap_levelPathProduct hla q]
     simp only [PositiveDegrees.bchTower_map_apply]
-    have hfactor := truncate_levelBCHMap_factor (d := d) (ℒ := ℒ) k l a hka hla
+    have hfactor := BCHGroup.map_truncation_factor d ℒ k l a hka hla
     have hleft := congrFun hfactor (D.levelPathProduct a p)
     have hright := congrFun hfactor (E.levelPathProduct a q)
     have heq := (D.levelTransportEquiv_iff E k).mp he
