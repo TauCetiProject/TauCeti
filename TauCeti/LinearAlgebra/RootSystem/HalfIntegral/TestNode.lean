@@ -291,7 +291,7 @@ theorem map_eq_zero_of_forall_isTestNode_halfIntegral (b : P.Base) {t : DynkinTy
     obtain ⟨j, rfl⟩ := (e.trans b.flipSupportEquiv.symm).surjective k
     exact ⟨m j, by simpa using h j⟩
   have hquarter {x : M} (hx : x ∈ P.flip.coweightLattice) : ∃ n : ℤ, 2 * ν (2 • x) = n :=
-    b.exists_two_mul_map_two_nsmul_eq_intCast hw hhalf hx
+    b.exists_two_mul_map_two_nsmul_eq_intCast hhalf hx (hw _ hx)
   let S : AddSubgroup (Fin t.rank → ℤ) :=
     ((Int.castAddHom 𝕜).range.comap (2 • ν)).comap Φ.toAddMonoidHom
   have hS {m : Fin t.rank → ℤ} {x : M} (h : ∀ j, P.coroot' (e j) x = m j) :

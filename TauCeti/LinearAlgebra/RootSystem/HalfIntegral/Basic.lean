@@ -48,8 +48,8 @@ pairing. The roots need not span the weight space.
 * `RootPairing.Base.map_eq_zero_of_forall_halfIntegral`: if moreover `ν` is half-integral on the
   integral weights, it vanishes on them.
 * `RootPairing.Base.exists_two_mul_map_two_nsmul_eq_intCast`: if `ν` is half-integral on the simple
-  roots and some Weyl group element carries it to `-ν`, then it is half-integral on twice every
-  integral weight.
+  roots and `ν (w • x) = -ν x` for an integral weight `x` and some Weyl group element `w`, then `ν`
+  is half-integral on `2 • x`.
 
 ## References
 
@@ -71,12 +71,13 @@ section CommRing
 
 variable [CommRing R] [Module R M] [Module R N] {P : RootPairing ι R M N} (b : P.Base)
 
-/-- **A functional which the Weyl group carries to its negative is half-integral on twice every
-integral weight**, once it is half-integral on the simple roots. -/
-theorem exists_two_mul_map_two_nsmul_eq_intCast [Ring 𝕜] {ν : M →+ 𝕜} {w : P.weylGroup}
-    (hw : ∀ x ∈ P.flip.coweightLattice, ν (w • x) = -ν x)
+/-- **A functional is half-integral on twice an integral weight at which the Weyl group changes its
+sign.** Let `ν` be half-integral on the simple roots and let `x` be an integral weight. If
+`ν (w • x) = -ν x` for some element `w` of the Weyl group, then `ν` is half-integral on `2 • x`. -/
+theorem exists_two_mul_map_two_nsmul_eq_intCast [Ring 𝕜] {ν : M →+ 𝕜}
     (hhalf : ∀ i ∈ b.support, ∃ n : ℤ, 2 * ν (P.root i) = n) {x : M}
-    (hx : x ∈ P.flip.coweightLattice) : ∃ n : ℤ, 2 * ν (2 • x) = n := by
+    (hx : x ∈ P.flip.coweightLattice) {w : P.weylGroup} (hw : ν (w • x) = -ν x) :
+    ∃ n : ℤ, 2 * ν (2 • x) = n := by
   -- The difference `w x - x` lies in the root lattice, and `ν (w x - x) = -2 ν x`.
   have hspan : P.rootSpan ℤ ≤
       ((Int.castAddHom 𝕜).range.comap (2 • ν)).toIntSubmodule := by
@@ -87,7 +88,7 @@ theorem exists_two_mul_map_two_nsmul_eq_intCast [Ring 𝕜] {ν : M →+ 𝕜} {
   obtain ⟨n, hn⟩ := hspan (weylGroup.smul_sub_mem_rootSpan_int
     (fun i ↦ by simpa using P.flip.mem_coweightLattice.1 hx i) w)
   refine ⟨-n, ?_⟩
-  simp only [Int.coe_castAddHom, AddMonoidHom.coe_smul, Pi.smul_apply, map_sub, hw x hx] at hn
+  simp only [Int.coe_castAddHom, AddMonoidHom.coe_smul, Pi.smul_apply, map_sub, hw] at hn
   rw [Int.cast_neg, hn, map_nsmul]
   simp only [two_mul, two_nsmul]
   abel
