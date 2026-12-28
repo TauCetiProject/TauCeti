@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Algebra.Ring.Hom.InjSurj
 public import Mathlib.FieldTheory.Perfect
@@ -19,7 +20,8 @@ import Mathlib.GroupTheory.ArchimedeanDensely
 # Rings of integers: domains and perfection
 
 A ring of integers `O` for a valuation `v` on a domain `R` (in the sense of `Valuation.Integers`)
-embeds into `R`, so it is a domain.
+embeds into `R`, so it is a domain, and its nonzero elements are regular on every
+torsion-free module.
 
 If `O` is a ring of integers for a valuation `v` on a ring `R` (in the sense of
 `Valuation.Integers`) and `R` is perfect, then so is `O`: a `p`-th root of an integral element is
@@ -48,6 +50,8 @@ exactly when its valuation is strictly less than `1`; consequently a pair of ele
 ## Main results
 
 * `Valuation.Integers.isDomain`: the ring of integers of a domain is a domain.
+* `Valuation.Integers.isSMulRegular_of_ne_zero`: over the ring of integers of a domain, a
+  nonzero scalar is regular on a torsion-free module.
 * `Valuation.Integers.equivInteger`: a ring of integers is isomorphic to the integer subring.
 * `Valuation.Integers.perfectRing`: the ring of integers of a perfect ring is perfect.
 * `Valuation.Integers.isNontrivial_of_ne_zero_of_not_isUnit`: if the ring of integers of a
@@ -98,6 +102,13 @@ variable {R Γ₀ O : Type*} [CommRing R] [LinearOrderedCommGroupWithZero Γ₀]
 /-- **The ring of integers of a domain is a domain**, as it embeds into it. -/
 theorem isDomain [IsDomain R] (hv : v.Integers O) : IsDomain O :=
   Function.Injective.isDomain _ hv.hom_inj
+
+/-- Over the ring of integers of a domain, a nonzero scalar is regular on every torsion-free
+module, for instance on every free module. -/
+theorem isSMulRegular_of_ne_zero [IsDomain R] (hv : v.Integers O) {M : Type*} [AddCommMonoid M]
+    [Module O M] [Module.IsTorsionFree O M] {a : O} (ha : a ≠ 0) : IsSMulRegular M a :=
+  have := hv.isDomain
+  IsSMulRegular.of_ne_zero ha
 
 /-- A ring of integers for a valuation is isomorphic to its integer subring. -/
 noncomputable def equivInteger (hv : v.Integers O) : O ≃+* v.integer := by

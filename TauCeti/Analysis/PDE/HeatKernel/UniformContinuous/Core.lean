@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.HeatKernel.UniformContinuous.Generator
 public import TauCeti.Topology.ContinuousMap.Bounded.Smooth
 public import TauCeti.Analysis.Semigroups.Generator.Closed
-import TauCeti.Analysis.Semigroups.Generator.Invariance
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
@@ -51,11 +50,8 @@ theorem exists_generator_heatSemigroupBUC_eq_laplacian
         ⟨f, by rw [StronglyContinuousSemigroup.generator_domain]; exact hf⟩).val : E → F) =
           Δ (f.val : E → F) := by
   obtain ⟨hs, hb⟩ := (mem_smoothBoundedDerivativesSubmodule ℝ E F f).mp hf
-  obtain ⟨C₁, hC₁⟩ := hb 1
   obtain ⟨C₂, hC₂⟩ := hb 2
   obtain ⟨C₃, hC₃⟩ := hb 3
-  have h₁ : ∀ x, ‖fderiv ℝ (f.val : E → F) x‖ ≤ C₁ := by
-    simpa only [norm_iteratedFDeriv_one] using hC₁
   have h₂ : ∀ x, ‖fderiv ℝ (fderiv ℝ (f.val : E → F)) x‖ ≤ C₂ := by
     intro x
     rw [← norm_iteratedFDeriv_one (fderiv ℝ (f.val : E → F)),
@@ -82,8 +78,8 @@ theorem exists_generator_heatSemigroupBUC_eq_laplacian
       (norm_laplacian_le _ x).trans (mul_le_mul_of_nonneg_left (h₂ x) (Nat.cast_nonneg _)))
   let gBUC : uniformContinuousSubmodule ℝ E F :=
     ⟨g, (mem_uniformContinuousSubmodule g).mpr hu⟩
-  refine ⟨mem_domain_heatSemigroupBUC (hs.of_le (by simp)) h₁ h₂ (g := gBUC) rfl, ?_⟩
-  rw [generator_heatSemigroupBUC (hs.of_le (by simp)) h₁ h₂ (g := gBUC) rfl]
+  refine ⟨mem_domain_heatSemigroupBUC (hs.of_le (by simp)) h₂ (g := gBUC) rfl, ?_⟩
+  rw [generator_heatSemigroupBUC (hs.of_le (by simp)) h₂ (g := gBUC) rfl]
   rfl
 
 /-- Every positive-time heat regularization is smooth with bounded derivatives of all orders. -/

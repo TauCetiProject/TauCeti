@@ -30,6 +30,7 @@ reflect isomorphisms.
 * `TauCeti.RelativeHopfModuleCat R H A`: the category of relative Hopf modules.
 * `TauCeti.RelativeHopfModuleCat.ofHom`, `TauCeti.RelativeHopfModuleCat.isoMk`: the morphism of an
   `A`-linear map and the isomorphism of an `A`-linear equivalence that commute with the coactions.
+* `LinearEquiv.toRelativeHopfModuleCatIso`: the variant of `isoMk` for two given objects.
 * `TauCeti.RelativeHopfModuleCat.isoToLinearEquiv`: the `A`-linear equivalence that underlies an
   isomorphism.
 * `TauCeti.RelativeHopfModuleCat.Hom.toComoduleHom`: the morphism of comodules that underlies a
@@ -267,6 +268,30 @@ theorem isoMk_hom_hom (e : M ≃ₗ[A] N) (he) : (isoMk (R := R) (H := H) e he).
 theorem isoMk_inv_hom (e : M ≃ₗ[A] N) (he) :
     (isoMk (R := R) (H := H) e he).inv.hom = e.symm :=
   (rfl)
+
+/-- `isoMk` for two objects: the coactions come from the objects and not from instance search on
+the underlying types. -/
+def _root_.LinearEquiv.toRelativeHopfModuleCatIso {X Y : RelativeHopfModuleCat.{w} R H A}
+    (e : X ≃ₗ[A] Y)
+    (he : ∀ x : X, coact (R := R) (C := H) (e x) =
+      (e.toLinearMap.restrictScalars R).rTensor H (coact x)) : X ≅ Y :=
+  isoMk e he
+
+/-- The map of `toRelativeHopfModuleCatIso e he` is `e`. -/
+@[simp]
+theorem _root_.LinearEquiv.toRelativeHopfModuleCatIso_hom_hom_apply
+    {X Y : RelativeHopfModuleCat.{w} R H A}
+    (e : X ≃ₗ[A] Y) (he)
+    (x : X) : (e.toRelativeHopfModuleCatIso he).hom.hom x = e x :=
+  LinearMap.congr_fun (isoMk_hom_hom ..) x
+
+/-- The map of the inverse of `toRelativeHopfModuleCatIso e he` is the inverse of `e`. -/
+@[simp]
+theorem _root_.LinearEquiv.toRelativeHopfModuleCatIso_inv_hom_apply
+    {X Y : RelativeHopfModuleCat.{w} R H A}
+    (e : X ≃ₗ[A] Y) (he)
+    (y : Y) : (e.toRelativeHopfModuleCatIso he).inv.hom y = e.symm y :=
+  LinearMap.congr_fun (isoMk_inv_hom ..) y
 
 /-! ### The linear structure -/
 
