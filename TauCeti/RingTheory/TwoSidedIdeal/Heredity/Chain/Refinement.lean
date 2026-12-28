@@ -26,7 +26,7 @@ variable {A : Type*} [Ring A]
 
 /-- Two terms of a heredity series forming a cover among idempotent ideals
 are consecutive and hence form a heredity step. The series can start anywhere. -/
-theorem HereditySeries.isHeredityStep_of_covBy (s : HereditySeries A) {I J : Idempotent A}
+theorem HereditySeries.isHeredityStep_of_covBy (s : HereditySeries A) {I J : Idempotents A}
     (h : I ⋖ J) (hi : I.val ∈ s) (hj : J.val ∈ s) : IsHeredityStep I.val J.val := by
   obtain ⟨i, hi⟩ := hi
   obtain ⟨j, hj⟩ := hj
@@ -35,7 +35,7 @@ theorem HereditySeries.isHeredityStep_of_covBy (s : HereditySeries A) {I J : Ide
   obtain ⟨k, rfl⟩ := Fin.eq_castSucc_of_ne_last (Fin.ne_last_of_lt hij)
   have step : IsHeredityStep I.val (s k.succ) := hi ▸ s.step k
   -- Idempotence propagates from I across the first step, even for an arbitrary head.
-  let K : Idempotent A := ⟨s k.succ, asIdeal_mul_self_of_map_mk step.lt.le I.property
+  let K : Idempotents A := ⟨s k.succ, asIdeal_mul_self_of_map_mk step.lt.le I.property
     step.isLeftHeredity_map_mk.idempotent⟩
   have hkj : K ≤ J := (hm.monotone (Fin.castSucc_lt_iff_succ_le.mp hij)).trans_eq hj
   have he : K = J := hkj.eq_of_not_lt (h.2 (c := K) step.lt)
@@ -45,13 +45,13 @@ theorem HereditySeries.isHeredityStep_of_covBy (s : HereditySeries A) {I J : Ide
 chain of them is contained in a full heredity chain precisely when the layer of
 each cover among them is a left heredity ideal in the lower quotient. -/
 theorem forall_exists_hereditySeries_iff_forall_covBy (A : Type*) [Ring A]
-    [WellFoundedLT (Idempotent A)] [WellFoundedGT (Idempotent A)] :
-    (∀ s : LTSeries (Idempotent A), ∃ t : HereditySeries A,
-      t.head = ⊥ ∧ t.last = ⊤ ∧ ∀ I : Idempotent A, I ∈ s → I.val ∈ t) ↔
-    ∀ I J : Idempotent A, I ⋖ J → IsHeredityStep I.val J.val := by
+    [WellFoundedLT (Idempotents A)] [WellFoundedGT (Idempotents A)] :
+    (∀ s : LTSeries (Idempotents A), ∃ t : HereditySeries A,
+      t.head = ⊥ ∧ t.last = ⊤ ∧ ∀ I : Idempotents A, I ∈ s → I.val ∈ t) ↔
+    ∀ I J : Idempotents A, I ⋖ J → IsHeredityStep I.val J.val := by
   constructor
   · intro refineChain I J h
-    let s : LTSeries (Idempotent A) := (RelSeries.singleton _ I).snoc J
+    let s : LTSeries (Idempotents A) := (RelSeries.singleton _ I).snoc J
       (by rw [RelSeries.last_singleton]; exact h.lt)
     obtain ⟨t, _, _, ht⟩ := refineChain s
     exact t.isHeredityStep_of_covBy h
@@ -60,9 +60,9 @@ theorem forall_exists_hereditySeries_iff_forall_covBy (A : Type*) [Ring A]
     obtain ⟨t, i, hi, h₀, h₁⟩ := s.exists_relSeries_covBy_and_head_eq_bot_and_last_eq_bot
     refine ⟨t.map ⟨Subtype.val, fun h ↦ step _ _ h⟩, ?_, ?_, ?_⟩
     · rw [RelSeries.head_map, h₀]
-      exact Idempotent.val_bot
+      exact Idempotents.val_bot
     · rw [RelSeries.last_map, h₁]
-      exact Idempotent.val_top
+      exact Idempotents.val_top
     · rintro I ⟨k, rfl⟩
       exact ⟨i k, congrArg Subtype.val (congrFun hi k)⟩
 
