@@ -11,7 +11,6 @@ import TauCeti.Analysis.Complex.SlitPlane.Cubic
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.CubicTransformation
-import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 
 /-!
 # Cubic transformations of the principal Gauss function
