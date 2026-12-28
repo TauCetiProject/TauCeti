@@ -67,6 +67,7 @@ theorem adjoint_mapCLM (T : ∀ i, E i →L[𝕜] F i) {K L : ℝ} (hK : 0 ≤ K
 
 /-- The adjoint of the inclusion of the `i`-th summand is the evaluation at the `i`-th
 coordinate. -/
+@[simp]
 theorem adjoint_singleContinuousLinearMap [DecidableEq ι] (i : ι) :
     (singleContinuousLinearMap 𝕜 E 2 i)† = evalCLM 𝕜 E 2 i :=
   ((ContinuousLinearMap.eq_adjoint_iff _ _).2 fun x y ↦ by simp [lp.inner_single_right]).symm
