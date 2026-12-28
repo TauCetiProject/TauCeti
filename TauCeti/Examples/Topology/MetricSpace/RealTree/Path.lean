@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Topology.MetricSpace.RealTree.Path
 public import Mathlib.Topology.Instances.AddCircle.Real
-import TauCeti.Algebra.AddCircle
-import TauCeti.Topology.Homotopy.AddCircle
+import TauCeti.Topology.JordanCurve.Path
 import TauCeti.Topology.MetricSpace.RealTree.FourPoint
 import TauCeti.Topology.Path.Basic
 
@@ -46,29 +45,18 @@ by any change of time, so the conclusion of
 `TauCeti.IsRealTree.existsUnique_orderIso_of_injective` fails there. -/
 example : ∃ (x y : UnitAddCircle) (p q : Path x y), Injective p ∧ Injective q ∧
     ¬ ∃ φ : I → I, ∀ t, q t = p (φ t) := by
-  -- The paths are the two half-circles from `0` to its antipode: the first half of the loop around
-  -- the circle, and its second half run backwards. The point `3 / 4` is only on the second one.
-  let γ := (ContinuousMap.id UnitAddCircle).toLoop
-  -- the loop takes different values at two distinct times less than `1` apart
-  have hγ {s t : I} (h : γ s = γ t) (h1 : (s : ℝ) - t < 1) (h2 : (t : ℝ) - s < 1) :
-      (s : ℝ) = t := by
-    rw [ContinuousMap.toLoop_apply, ContinuousMap.toLoop_apply, mul_one, mul_one] at h
-    exact AddCircle.eq_of_coe_eq_of_abs_sub_lt h (abs_sub_lt_iff.2 ⟨h1, h2⟩)
-  refine ⟨_, _, γ.firstHalf rfl, (γ.secondHalf rfl).symm, fun s t h ↦ ?_,
-    Path.injective_symm_iff.2 fun s t h ↦ ?_, fun ⟨φ, hφ⟩ ↦ ?_⟩
-  · rw [Path.firstHalf_apply, Path.firstHalf_apply] at h
-    have := hγ h (by linarith [s.property.2, t.property.1])
-      (by linarith [s.property.1, t.property.2])
-    exact Subtype.ext (by linarith)
-  · rw [Path.secondHalf_apply, Path.secondHalf_apply] at h
-    have := hγ h (by linarith [s.property.2, t.property.1])
-      (by linarith [s.property.1, t.property.2])
-    exact Subtype.ext (by linarith)
-  · have h := hφ half
-    rw [Path.symm_apply, comp_apply, Path.secondHalf_apply, Path.firstHalf_apply] at h
-    obtain ⟨h0, h1⟩ := (φ half).property
-    have := hγ h
-    simp only [coe_symm_eq, coe_half] at this
-    linarith [this (by linarith) (by linarith)]
+  -- Two distinct points cut the circle into two arcs that meet only there. So the point halfway
+  -- along the second arc is not on the first one.
+  have hC : IsJordanCurve (univ : Set UnitAddCircle) :=
+    isJordanCurve_iff.2 ⟨(Homeomorph.Set.univ _).trans (AddCircle.homeomorphCircle one_ne_zero)⟩
+  obtain ⟨x, y, hxy⟩ := exists_pair_ne UnitAddCircle
+  obtain ⟨p, q, hp, hq, -, hpq⟩ :=
+    hC.exists_injective_path_range_union_eq_and_inter_eq_pair (mem_univ x) (mem_univ y) hxy
+  refine ⟨x, y, p, q, hp, hq, fun ⟨φ, hφ⟩ ↦ ?_⟩
+  have hhalf : half ∈ Ioo (0 : I) 1 := by
+    constructor <;> norm_num [← Subtype.coe_lt_coe]
+  have h : q half ∈ range q \ {x, y} :=
+    Path.image_Ioo_eq_range_sdiff_endpoints hq ▸ mem_image_of_mem q hhalf
+  exact h.2 (hpq ▸ ⟨⟨φ half, (hφ half).symm⟩, h.1⟩)
 
 end TauCeti.Examples.RealTree

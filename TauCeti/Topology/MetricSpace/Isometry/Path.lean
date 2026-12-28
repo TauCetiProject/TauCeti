@@ -21,6 +21,7 @@ run at constant speed, is a path from `a` to `b` on `[0, 1]`.
 
 ## Main results
 
+* `Isometry.dist_toPath`: this path has constant speed `d(a, b)`.
 * `Isometry.range_toPath`: this path has the same range as `f`.
 * `Isometry.toPath_eq_refl`: for `a = b` this path is the constant path.
 * `Isometry.injective_toPath_iff`: this path is injective if and only if `a ≠ b`.
@@ -49,6 +50,16 @@ theorem Isometry.toPath_apply (hf : Isometry f)
     (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) (t : unitInterval) :
     hf.toPath hf0 hf1 t = f ⟨t * dist a b, unitInterval.coe_mul_mem_Icc t dist_nonneg⟩ :=
   (rfl)
+
+-- Not a simp lemma: `Isometry.toPath_apply` rewrites the left-hand side first.
+/-- The path along an isometry from `a` to `b` has constant speed `d(a, b)`: its positions at times
+`s` and `t` are at distance `|s - t| * d(a, b)`. -/
+theorem Isometry.dist_toPath (hf : Isometry f)
+    (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
+    (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) (s t : unitInterval) :
+    dist (hf.toPath hf0 hf1 s) (hf.toPath hf0 hf1 t) = |(s : ℝ) - t| * dist a b := by
+  rw [toPath_apply, toPath_apply, hf.dist_eq, Subtype.dist_eq, Real.dist_eq, ← sub_mul, abs_mul,
+    abs_of_nonneg (dist_nonneg (x := a) (y := b))]
 
 /-- The path along an isometry `f` from `a` to `b` is `f` after the interpolation from `0` to
 `d(a, b)`. -/
