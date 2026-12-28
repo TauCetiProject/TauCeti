@@ -110,7 +110,7 @@ theorem isZero_cohomology_one_leftWeightSubcomodule_weightParabolicWeightGroupLi
         ((symmetricWeights_strictMono n).injective.comp (Tuple.sort w).symm.injective))
       (conjCocharacter_symmetricWeights k w)
   rw [parabolicDefiningHopfIdeal_symmetricWeights k hw] at h
-  rw [weightParabolicCoordinateMap_def]
+  rw [weightParabolicCoordinateMap_def, CommHopfAlgCat.hom_mkQuotient]
   exact h _
 
 /-- **The first cohomology of a tensor product of two induced modules of `GLₙ` vanishes**:
@@ -129,7 +129,7 @@ theorem isZero_cohomology_one_tensor_leftWeightSubcomodule_weightParabolicWeight
         ((symmetricWeights_strictMono n).injective.comp (Tuple.sort w).symm.injective))
       (conjCocharacter_symmetricWeights k w)
   rw [parabolicDefiningHopfIdeal_symmetricWeights k hw] at h
-  rw [weightParabolicCoordinateMap_def]
+  rw [weightParabolicCoordinateMap_def, CommHopfAlgCat.hom_mkQuotient]
   exact h _ _
 
 end TauCeti.GeneralLinear
