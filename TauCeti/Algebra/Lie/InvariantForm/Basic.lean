@@ -88,8 +88,8 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
   version for the spans of two sets of weight spaces.
 * `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_posFittingComp`: an invariant form pairs a
   nilpotent subalgebra and its Fitting complement to zero.
-* `LinearMap.BilinForm.lieInvariant.bijective_compl₁₂_incl`: a nondegenerate invariant form is
-  nondegenerate on every Cartan subalgebra.
+* `LinearMap.BilinForm.lieInvariant.bijective_compl₁₂_incl`: over a field, an invariant form
+  which identifies `L` with its dual identifies every Cartan subalgebra with its dual.
 * `TauCeti.LieModule.traceForm_mem_invariantForms`: the trace form of a Lie module, in particular
   the Killing form, is an invariant symmetric form on the Lie algebra.
 * `TauCeti.LieModule.invariantForms_le_maxTrivSubmodule`: invariant symmetric forms lie in the

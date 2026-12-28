@@ -32,12 +32,13 @@ The axioms of a Poisson bracket are closed conditions and pass to the closure.
 * `TauCeti.PoissonBracket.continuous_extend`: the extension is jointly continuous.
 * `TauCeti.PoissonBracket.eq_extend`: uniqueness.
 * `TauCeti.PoissonBracket.map_apply_eq_of_mem_closure_adjoin`: for a continuous
-  homomorphism to a Hausdorff ring, the condition for a Poisson homomorphism extends from a set to
-  the closure of the subalgebra it generates.
-* `TauCeti.PoissonBracket.isPoissonHom_of_dense_adjoin`: to be a Poisson homomorphism can be tested
-  on topological generators.
-* `TauCeti.PoissonBracket.ext_of_dense_adjoin`: brackets which are continuous in each variable and
-  agree on topological generators are equal.
+  homomorphism to a Hausdorff ring, and if both brackets are continuous in the second variable, the
+  condition for a Poisson homomorphism extends from a set to the closure of the subalgebra it
+  generates.
+* `TauCeti.PoissonBracket.isPoissonHom_of_dense_adjoin`: under the same continuity and Hausdorff
+  conditions, to be a Poisson homomorphism can be tested on topological generators of the source.
+* `TauCeti.PoissonBracket.ext_of_dense_adjoin`: brackets on a Hausdorff ring which are continuous in
+  each variable and agree on topological generators are equal.
 
 ## References
 

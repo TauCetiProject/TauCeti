@@ -61,8 +61,9 @@ topology on `S`.
 * `TauCeti.CurrentAlgebra.affinePoisson_hamiltonian_hamiltonian`,
   `TauCeti.CurrentAlgebra.continuous_affinePoisson`, `TauCeti.CurrentAlgebra.eq_affinePoisson`:
   the bracket of linear functions, and its characterization of the affine Poisson bracket.
-* `TauCeti.CurrentAlgebra.affinePoisson_coord_coord`: the brackets of the coordinates, and
-  `TauCeti.CurrentAlgebra.affinePoisson_coord_coord_of_isLieAbelian`: the Heisenberg brackets.
+* `TauCeti.CurrentAlgebra.affinePoisson_coord_coord`: the brackets of the coordinates.
+* `TauCeti.CurrentAlgebra.affinePoisson_coord_coord_of_isLieAbelian`: for an abelian Lie algebra
+  these are the constant Heisenberg brackets.
 * `TauCeti.CurrentAlgebra.evalConnection_hamiltonian`: `H_x(A) = Res κ(A, x) dt`.
 * `TauCeti.CurrentAlgebra.evalConnection_affinePoisson_hamiltonian_hamiltonian`: the bracket at a
   connection.
