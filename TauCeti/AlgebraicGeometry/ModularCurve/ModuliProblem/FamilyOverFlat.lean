@@ -33,10 +33,9 @@ the following properties.
   Hence `𝒬` is represented over `X` by the base change of `F V` (`ofFamilyOverFlatRepresentableBy`),
   and over a flat object `V` by `F V` itself (`ofFamilyOverFlatRepIso`).
 * `𝒬` satisfies fpqc descent (`satisfiesFpqcDescent_ofFamilyOverFlat`).
-
-If the schemes `F V` are affine over the bases, then `𝒬` is relatively representable and affine over
-`Ell/B`. This is proved in `TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Existence`, since it
-uses that every object of `Ell/B` has an fpqc cover by an object with an arrow to a flat object.
+* If `X` has an fpqc cover by an object with an arrow to a flat object `V` such that `F V` is affine
+  over the base, then `𝒬` is represented over `X` by a scheme affine over the base
+  (`exists_representableBy_fibre_ofFamilyOverFlat`). This follows by descent of affine schemes.
 
 Katz and Mazur construct quotients of moduli problems by descent from the objects representing a
 rigidifying moduli problem. Here all flat objects are used at once, so that the definition of `𝒬`
@@ -445,5 +444,23 @@ theorem satisfiesFpqcDescent_ofFamilyOverFlat : (ofFamilyOverFlat F π).Satisfie
       refine hdu _ _ _ _ hV _ fun Z k l hkl ↦ ?_
       rw [← FamilyOverFlatSection.app_comp, hkl, ← ht', ofFamilyOverFlatEquiv_map,
         FamilyOverFlatSection.pullback_app]
+
+/-- **Representability of the moduli problem of a family over an object covered by one with an arrow
+to a flat object.** Let `π` be natural and let `F` be cartesian along flat arrows. Suppose that `X`
+has an fpqc cover `f : X' ⟶ X` and `X'` an arrow to a flat object `V` such that `F V` is affine over
+the base of `V`. Then the moduli problem of the family is represented over `X` by a scheme affine
+over the base of `X`. -/
+theorem exists_representableBy_fibre_ofFamilyOverFlat
+    (hF : ∀ ⦃X Y : EllObj B⦄ (f : X ⟶ Y) [Flat f.base], IsPullback (F.map f) (π X) (π Y) f.base)
+    (hπ : ∀ ⦃X Y : EllObj B⦄ (f : X ⟶ Y), F.map f ≫ π Y = π X ≫ f.base)
+    {X X' V : EllObj B} (f : X' ⟶ X) [Surjective f.base] [Flat f.base] [QuasiCompact f.base]
+    (a : X' ⟶ V) (hV : V.IsFlat) [IsAffineHom (π V)] :
+    ∃ Z : Over X.base, IsAffineHom Z.hom ∧
+      Nonempty (((ofFamilyOverFlat F π).fibre X).RepresentableBy Z) := by
+  have hsq := IsPullback.of_hasPullback (π V) a.base
+  have : IsAffineHom (Over.mk (pullback.snd (π V) a.base)).hom :=
+    MorphismProperty.of_isPullback hsq ‹_›
+  exact satisfiesFpqcDescent_ofFamilyOverFlat.exists_representableBy_fibre f
+    (ofFamilyOverFlatRepresentableBy hF hπ hV (Z := Over.mk (pullback.snd (π V) a.base)) hsq)
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

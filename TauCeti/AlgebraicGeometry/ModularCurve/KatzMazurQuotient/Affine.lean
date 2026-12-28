@@ -89,10 +89,16 @@ noncomputable abbrev affineQuotient : ModuliProblem B :=
   ofFamilyOverFlat (quotientFunctor ρ hD) (D.quotientToBase ρ)
 
 private theorem exists_relRepData_affineQuotient :
-    ∃ D' : (affineQuotient ρ hD).RelRepData, D'.HasProperty @IsAffineHom :=
-  exists_relRepData_ofFamilyOverFlat (isPullback_quotientFunctor_map_of_flat ρ hD)
-    (fun _ _ ↦ quotientFunctor_map_quotientToBase ρ hD) fun V _ ↦
-      isAffineHom_quotientToBase ρ hD V
+    ∃ D' : (affineQuotient ρ hD).RelRepData, D'.HasProperty @IsAffineHom := by
+  have h (X : EllObj B) : ∃ Z : Over X.base, IsAffineHom Z.hom ∧
+      Nonempty (((affineQuotient ρ hD).fibre X).RepresentableBy Z) := by
+    obtain ⟨X', V, f, a, hV, _, _, _⟩ := exists_hom_isFlat X
+    have := isAffineHom_quotientToBase ρ hD V
+    exact exists_representableBy_fibre_ofFamilyOverFlat
+      (isPullback_quotientFunctor_map_of_flat ρ hD)
+      (fun _ _ ↦ quotientFunctor_map_quotientToBase ρ hD) f a hV
+  choose Z hZ e using h
+  exact ⟨⟨Z, fun X ↦ (e X).some⟩, (RelRepData.hasProperty_iff _).mpr hZ⟩
 
 /-- The quotient `𝒫/H` is **relatively representable**. Its representing schemes are obtained by
 descent; over an object flat over `Ell/B` they are the quotients of those of `𝒫`

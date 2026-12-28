@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.FamilyOverFlat
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.FlatObject
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Sigma
 import TauCeti.AlgebraicGeometry.ModularCurve.YFull
 import TauCeti.CategoryTheory.Yoneda
@@ -27,10 +27,7 @@ condition is not vacuous over any base.
 
 The problem is quasi-compact over `Ell/B` because the members of the disjoint union are affine over
 `Ell/B`. Consequently every object of `Ell/B` has an fpqc cover by an object with an arrow to
-an object flat over `Ell/B` (`TauCeti.AlgebraicGeometry.ModuliProblem.exists_hom_isFlat`). By descent
-of affine schemes, the moduli problem of a family of affine schemes which is cartesian along flat
-arrows is therefore relatively representable
-(`TauCeti.AlgebraicGeometry.ModuliProblem.exists_relRepData_ofFamilyOverFlat`).
+an object flat over `Ell/B` (`TauCeti.AlgebraicGeometry.ModuliProblem.exists_hom_isFlat`).
 
 ## References
 
@@ -40,7 +37,7 @@ arrows is therefore relatively representable
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry
 
 universe u
 
@@ -92,26 +89,5 @@ theorem exists_hom_isFlat (X : EllObj B) :
   refine ⟨_, U, X.baseChangeFunctorHom (D.rep X), R.homEquiv.symm (D.universal X), hf.isFlat R, ?_⟩
   rw [EllObj.baseChangeFunctorHom_base]
   exact ⟨D.hasProperty_iff.mp hs X, D.hasProperty_iff.mp hf X, D.hasProperty_iff.mp hq X⟩
-
-/-- **Relative representability of the moduli problem of a family.** Let `π` be natural and
-let `F` be cartesian along flat arrows, with `F V` affine over the base of `V` for every flat object
-`V`. Then the moduli problem of the family is relatively representable, by schemes affine over the
-bases. -/
-theorem exists_relRepData_ofFamilyOverFlat {F : EllObj B ⥤ Scheme.{u}}
-    {π : ∀ X : EllObj B, F.obj X ⟶ X.base}
-    (hF : ∀ ⦃X Y : EllObj B⦄ (f : X ⟶ Y) [Flat f.base], IsPullback (F.map f) (π X) (π Y) f.base)
-    (hπ : ∀ ⦃X Y : EllObj B⦄ (f : X ⟶ Y), F.map f ≫ π Y = π X ≫ f.base)
-    (haff : ∀ V, V.IsFlat → IsAffineHom (π V)) :
-    ∃ D : (ofFamilyOverFlat F π).RelRepData, D.HasProperty @IsAffineHom := by
-  have h (X : EllObj B) : ∃ Z : Over X.base, IsAffineHom Z.hom ∧
-      Nonempty (((ofFamilyOverFlat F π).fibre X).RepresentableBy Z) := by
-    obtain ⟨X', V, f, a, hV, _, _, _⟩ := exists_hom_isFlat X
-    have hsq := IsPullback.of_hasPullback (π V) a.base
-    have : IsAffineHom (Over.mk (pullback.snd (π V) a.base)).hom :=
-      MorphismProperty.of_isPullback hsq (haff V hV)
-    exact satisfiesFpqcDescent_ofFamilyOverFlat.exists_representableBy_fibre f
-      (ofFamilyOverFlatRepresentableBy hF hπ hV (Z := Over.mk (pullback.snd (π V) a.base)) hsq)
-  choose Z hZ e using h
-  exact ⟨⟨Z, fun X ↦ (e X).some⟩, (RelRepData.hasProperty_iff _).mpr hZ⟩
 
 end TauCeti.AlgebraicGeometry.ModuliProblem
