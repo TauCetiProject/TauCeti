@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Polar.Bounded
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
+public import TauCeti.Topology.VectorBundle.Riemannian.MetricChange.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric
 import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.OrthonormalFrame.Basic
@@ -37,7 +38,7 @@ as soon as `G` is (`TauCeti.continuous_totalSpaceMk_modulus`,
 
 For a second continuous Riemannian metric `h` on a real Riemannian bundle, the inverse of
 `Bundle.ContinuousRiemannianMetric.metricChangeIsometry` is the case where `E'` is the copy
-`TauCeti.WithFiberMetric h` of `E`.
+`TauCeti.WithFiberMetric h` of `E` (`TauCeti.metricChangeUnitary_toWithFiberMetric`).
 
 ## Main definitions
 
@@ -54,6 +55,7 @@ For a second continuous Riemannian metric `h` on a real Riemannian bundle, the i
   on one bundle, `H = G† G` satisfies `g(H u, v) = h(u, v)`.
 * `TauCeti.WithFiberMetric.modulus_metricChange_eq_smul_one`: if `h = c² g` on a fibre, with
   `0 ≤ c`, then `H^{1/2} = c`.
+* `TauCeti.metricChangeUnitary_toWithFiberMetric`: agreement with `metricChangeIsometry`.
 
 ## References
 
@@ -246,5 +248,25 @@ theorem modulus_metricChange_eq_smul_one {b : B} {c : ℝ} (hc : 0 ≤ c)
   ring
 
 end WithFiberMetric
+
+/-- For a second continuous metric `h` on a real bundle with fibre inner products, the metric change
+unitary from the copy carrying `h` is the inverse of the metric change isometry of `h`. -/
+theorem metricChangeUnitary_toWithFiberMetric {B : Type*} [TopologicalSpace B] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
+    [∀ b, NormedAddCommGroup (E b)] [∀ b, InnerProductSpace ℝ (E b)]
+    [∀ b, FiniteDimensional ℝ (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
+    (h : ContinuousRiemannianMetric F E) (b : B) :
+    metricChangeUnitary (WithFiberMetric.toWithFiberMetric h) b =
+      (h.metricChangeIsometry b).symm := by
+  refine ((eq_metricChangeUnitary_iff (WithFiberMetric.toWithFiberMetric h) b).2 ?_).symm
+  have hc : ((h.metricChangeIsometry b).symm : WithFiberMetric h b →L[ℝ] E b) ∘L
+      (WithFiberMetric.toWithFiberMetric h b : E b →L[ℝ] WithFiberMetric h b) =
+      CFC.sqrt (InnerProductSpace.continuousLinearMapOfBilin (𝕜 := ℝ) (h.inner b)) :=
+    ContinuousLinearMap.ext fun v ↦ by
+      rw [ContinuousLinearMap.comp_apply, LinearIsometryEquiv.coe_coe'',
+        ContinuousLinearEquiv.coe_coe, h.metricChangeIsometry_symm_apply,
+        ContinuousLinearEquiv.symm_apply_apply]
+  rw [hc]
+  exact ContinuousLinearMap.nonneg_iff_isPositive.1 (CFC.sqrt_nonneg _)
 
 end TauCeti
