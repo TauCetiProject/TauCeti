@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Data.Matrix.Block
 import TauCeti.Analysis.Complex.Circle.Basic
@@ -557,13 +558,11 @@ theorem heisenbergDatum_sq_eq_exp_inner_mul_I (ε : ι → ℤˣ) (t : Euclidean
     heisenbergDatum ε y ((-I / 2) • (signMatrix ε *ᵥ t.ofLp)) ^ 2 =
       exp (⟪WithLp.toLp 2 y, t⟫_ℝ * I) := by
   rw [heisenbergDatum_apply, ← conj_star_dotProduct_signMatrix_mulVec,
-    ← Complex.exp_natCast_mul, PiLp.inner_apply]
+    ← Complex.exp_natCast_mul, EuclideanSpace.real_inner_eq_re_inner,
+    EuclideanSpace.inner_eq_star_dotProduct]
   congr 1
-  simp only [mulVec_smul, mulVec_mulVec, signMatrix_mul_signMatrix, one_mulVec]
-  simp only [dotProduct, map_sum, ← Finset.sum_sub_distrib, Finset.sum_div, Finset.mul_sum,
-    Complex.ofReal_sum, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Complex.inner, re_eq_add_conj]
+  rw [mulVec_smul, mulVec_mulVec, signMatrix_mul_signMatrix, one_mulVec,
+    dotProduct_smul, dotProduct_comm t.ofLp, re_eq_add_conj]
   simp [map_ofNat]
   ring
 

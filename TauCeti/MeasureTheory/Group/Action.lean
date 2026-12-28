@@ -201,6 +201,20 @@ theorem Measure.orbit_subset_support [SMul G X] [ContinuousConstSMul G X]
   have h := (Measure.mem_support_iff_forall x).1 hx _ ((continuous_const_smul g).continuousAt hs)
   exact h.trans_le (measure_preimage_smul_le μ g s)
 
+/-- A nonzero invariant measure on a hereditarily Lindelöf space with a transitive action
+by continuous maps is positive on every nonempty open set. -/
+@[to_additive isOpenPosMeasure_of_isAddPretransitive
+  /-- A nonzero invariant measure on a hereditarily Lindelöf space with a transitive additive
+  action by continuous maps is positive on every nonempty open set. -/]
+theorem Measure.isOpenPosMeasure_of_isPretransitive (μ : Measure X) (G : Type*)
+    [SMul G X] [IsPretransitive G X] [ContinuousConstSMul G X]
+    [SMulInvariantMeasure G X μ] [HereditarilyLindelofSpace X] (hμ : μ ≠ 0) :
+    μ.IsOpenPosMeasure := by
+  obtain ⟨x, hx⟩ := Measure.nonempty_support hμ
+  refine ⟨fun U hU ⟨y, hy⟩ ↦ ?_⟩
+  have hy' : y ∈ μ.support := Measure.orbit_subset_support (G := G) hx (exists_smul_eq G x y)
+  exact ((Measure.mem_support_iff_forall y).mp hy' U (hU.mem_nhds hy)).ne'
+
 variable [Group G] [MulAction G X] {U L : Subgroup G} [ContinuousConstSMul L X]
   [SMulInvariantMeasure L X μ] {x : X}
 

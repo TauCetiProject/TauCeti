@@ -28,8 +28,9 @@ open scoped InnerProductSpace
 /-- In coordinates on a finite-dimensional real inner product space, a unitary character
 of the half-pairing becomes the negative exponential Fourier kernel. -/
 theorem LinearMap.exists_dual_coordinates
-    {X Y E : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    {X Y E : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
+    [AddCommGroup Y] [Module ℝ Y] [TopologicalSpace Y] [IsTopologicalAddGroup Y]
+    [ContinuousSMul ℝ Y] [T2Space Y]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     (B : X →ₗ[ℝ] Y →ₗ[ℝ] ℝ) (ψ : AddChar ℝ ℂ) (d : X ≃L[ℝ] E)
     (hB : Function.Bijective B.flip)
