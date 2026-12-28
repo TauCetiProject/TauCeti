@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Divisible.Basic
 public import Mathlib.GroupTheory.Torsion
 
+import TauCeti.GroupTheory.Divisible.Prime
 import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
@@ -30,6 +31,9 @@ source.
 * `AddMonoidHom.isCompl_ker_torsion`, `AddMonoidHom.bijective_comp_subtype_torsion`: if
   `h : A →+ B` has divisible torsion-free kernel and `B` is a torsion group, then `A` is the direct
   sum of `ker h` and its torsion subgroup, which `h` maps isomorphically onto `B` when `h` is onto.
+* `TauCeti.IsPGroup.isRootableBy_iff_surjective_pow`,
+  `TauCeti.IsAddPGroup.isDivisibleBy_iff_surjective_nsmul`: for nonzero `p`, a `p`-group is rootable
+  (divisible) if and only if raising to the power of `p` (multiplication by `p`) is surjective.
 -/
 
 public section
@@ -117,3 +121,27 @@ theorem bijective_comp_subtype_torsion (h : A →+ B) (hh : Function.Surjective 
   exact ⟨⟨t, ht⟩, by simp [mem_ker.1 hy]⟩
 
 end AddMonoidHom
+
+namespace TauCeti.IsPGroup
+
+/-- A `p`-primary group, for nonzero `p`, is rootable if and only if raising to the power `p`
+is surjective. -/
+@[to_additive TauCeti.IsAddPGroup.isDivisibleBy_iff_surjective_nsmul
+/-- A `p`-primary additive group, for nonzero `p`, is divisible if and only if multiplication
+by `p` is surjective. -/]
+theorem isRootableBy_iff_surjective_pow {G : Type*} [Group G] {p : ℕ}
+    (hG : IsPGroup p G) (hp : p ≠ 0) :
+    IsRootableBy G ℕ ↔ Function.Surjective (fun x : G ↦ x ^ p) := by
+  rw [isRootableBy_iff_pow_surjective]
+  refine ⟨fun h ↦ h hp, fun h _ hn ↦ ?_⟩
+  refine TauCeti.surjective_pow_of_forall_prime_dvd hn fun q hq _ x ↦ ?_
+  by_cases hqp : q ∣ p
+  · obtain ⟨a, rfl⟩ := hqp
+    obtain ⟨y, rfl⟩ := h x
+    exact ⟨y ^ a, by simp only [← pow_mul _ a q, mul_comm a q]⟩
+  · obtain ⟨k, hk⟩ := hG x
+    obtain ⟨a, ha⟩ := TauCeti.exists_pow_pow_eq_of_coprime hk
+      ((hq.coprime_iff_not_dvd.mpr hqp).pow_right k)
+    exact ⟨x ^ a, ha⟩
+
+end TauCeti.IsPGroup

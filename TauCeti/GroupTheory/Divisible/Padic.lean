@@ -146,6 +146,7 @@ theorem _root_.AddEquiv.lift_rank_torsionBy_eq_lift_mk_of_padicQuotient
   AddEquiv.lift_rank_torsionBy_eq_lift_mk
     (e.trans (AddEquiv.prodCongr (AddEquiv.refl _) pruferSumEquivPadicQuotientSum.symm)) p
 
+open TauCeti in
 /-- A p-primary group with surjective multiplication by p is a direct sum of p-adic quotients,
 indexed by a basis of its p-torsion. The inverse identifies the canonical cyclic elements
 with the basis lines. -/
@@ -157,13 +158,7 @@ theorem _root_.IsAddPGroup.exists_addEquiv_padicQuotientPrimarySum {p : ℕ} [Fa
       ∀ (i : ι) (a : ZMod p),
         e.symm (Finsupp.single i (Submodule.Quotient.mk ((a.val : ℚ_[p]) / p))) =
           ((a • b i : A[(p : ℤ)]) : A) := by
-  have hdiv := AddCommGroup.isDivisible_primaryComponent_of_surjective_prime_nsmul
-    (A := A) p (fun q hq hqp ↦ by
-      have h : q = p := ((Nat.dvd_prime (Fact.out : p.Prime)).mp hqp).resolve_left hq.ne_one
-      simpa [h] using hpdiv)
-  rw [isAddPGroup_iff_primaryComponent_eq_top.mp hA] at hdiv
-  have : IsDivisibleBy A ℕ := (isDivisibleBy_iff_smul_surjective A ℕ).mpr
-    fun hn ↦ AddSubgroup.isDivisible_top_iff.mp hdiv _ hn
+  have := (hA.isDivisibleBy_iff_surjective_nsmul (Fact.out : p.Prime).ne_zero).mpr hpdiv
   obtain ⟨e, he⟩ := hA.exists_addEquiv_ratCirclePrimarySum b
   let E := Finsupp.mapRange.addEquiv (ι := ι) (ratCirclePrimaryEquivPadicQuotient p)
   refine ⟨e.trans E, fun i a ↦ ?_⟩
