@@ -6,19 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
+public import Mathlib.CategoryTheory.Localization.FiniteProducts
 public import Mathlib.CategoryTheory.Localization.Predicate
 import Mathlib.CategoryTheory.Localization.Preadditive
 
 /-!
-# Exact sequences of functors on a localized category
+# Localization of preadditive categories
 
 Let `L : C ⥤ D` be a localization functor. Natural transformations between functors on `C` which
 lift to `D` induce natural transformations between the lifts
 (`CategoryTheory.Localization.liftNatTrans`). This file shows that composites which vanish, and
 sequences which are exact, at every object of `C` remain so at every object of `D`.
 
+If `C` is preadditive with finite products and the class of morphisms is stable under finite
+products, then `L` is additive for every preadditive structure on `D`, since it preserves finite
+products.
+
 ## Main results
 
+* `CategoryTheory.Localization.additive_of_isStableUnderFiniteProducts`: a localization functor at a
+  class of morphisms stable under finite products is additive.
 * `CategoryTheory.Localization.liftNatTrans_app_comp_liftNatTrans_app_eq_zero`: if a composite
   `F₁ ⟶ F₂ ⟶ F₃` of transformations between functors on `C` is zero at every object of `C`, the
   composite it induces between functors on `D` is zero at every object of `D`.
@@ -60,5 +67,17 @@ lemma exact_liftNatTrans_app (w : ∀ X, α.app X ≫ β.app X = 0)
     ShortComplex.isoMk ((Lifting.iso L W F₁ F₁').app _) ((Lifting.iso L W F₂ F₂').app _)
       ((Lifting.iso L W F₃ F₃').app _) (by simp [S]) (by simp [S])
   exact ShortComplex.exact_of_iso (e'.symm ≪≫ e) (h _)
+
+include W in
+/-- Let `L : C ⥤ D` be a localization functor at a class of morphisms stable under finite products.
+If `C` is preadditive with finite products, then `L` is additive for every preadditive structure on
+`D`. -/
+theorem additive_of_isStableUnderFiniteProducts [Preadditive C] [Preadditive D]
+    [HasFiniteProducts C] [W.ContainsIdentities] [W.IsStableUnderFiniteProducts] : L.Additive := by
+  have := hasFiniteProducts L W
+  have := preservesFiniteProducts L W
+  have := hasZeroObject_of_hasTerminal_object (C := C)
+  have := hasZeroObject_of_hasTerminal_object (C := D)
+  exact L.additive_of_preserves_binary_products
 
 end CategoryTheory.Localization

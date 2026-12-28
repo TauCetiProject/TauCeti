@@ -42,6 +42,10 @@ a set of parts, or of `Fin n` to be compared with one another.
   product over the partitions of a finset of a function of the sizes of the parts depends only on
   the size of the finset. For finsets with equally many elements, `Finpartition.congr` applied to
   `Finset.equivOfCardEq` is an isomorphism of their partition lattices.
+* `Finset.sum_finpartition_mul_prod_eq_sum_fin`,
+  `Finset.sum_finpartition_card_parts_eq_prod_eq_sum_fin`: the sum over the partitions of `s` of
+  `g #P.parts * ∏ B ∈ P.parts, c #B`, and the sum over the partitions of `s` into `k` parts of
+  `∏ B ∈ P.parts, c #B`, are the same sums for `Fin #s`.
 
 ## References
 
@@ -270,6 +274,28 @@ theorem _root_.Finset.prod_finpartition_eq_of_card_eq {M : Type*} [CommMonoid M]
       ∏ P : Finpartition t, φ (P.parts.val.map card) :=
   Fintype.prod_equiv (Finpartition.congr (equivOfCardEq h)).toEquiv _ _ fun P =>
     congrArg φ (map_card_parts_congr _ P).symm
+
+/-- **Relabelling a weighted sum over partitions.** For every finite set `s`, the sum over the
+partitions `P` of `s` of `g #P.parts * ∏ B ∈ P.parts, c #B` is the same sum over the partitions of
+`Fin #s`. -/
+theorem _root_.Finset.sum_finpartition_mul_prod_eq_sum_fin {R : Type*} [CommSemiring R]
+    (s : Finset α) (g c : ℕ → R) :
+    ∑ P : Finpartition s, g #P.parts * ∏ B ∈ P.parts, c #B =
+      ∑ P : Finpartition (univ : Finset (Fin #s)), g #P.parts * ∏ B ∈ P.parts, c #B := by
+  -- Both sides are sums of one function of the multiset of sizes of the parts.
+  simpa only [Multiset.card_map, card_val, Multiset.map_map, Function.comp_def,
+    ← prod_eq_multiset_prod] using sum_finpartition_eq_of_card_eq (s := s) (card_fin _).symm
+      fun m => g (Multiset.card m) * (m.map c).prod
+
+/-- **Relabelling the partitions into `k` parts.** For every finite set `s`, the sum over the
+partitions `P` of `s` into exactly `k` parts of `∏ B ∈ P.parts, c #B` is the same sum over the
+partitions of `Fin #s`. -/
+theorem _root_.Finset.sum_finpartition_card_parts_eq_prod_eq_sum_fin {R : Type*}
+    [CommSemiring R] (s : Finset α) (c : ℕ → R) (k : ℕ) :
+    ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, c #B =
+      ∑ P : Finpartition (univ : Finset (Fin #s)) with #P.parts = k, ∏ B ∈ P.parts, c #B := by
+  simpa only [ite_mul, one_mul, zero_mul, ← sum_filter] using
+    s.sum_finpartition_mul_prod_eq_sum_fin (fun j => if j = k then 1 else 0) c
 
 end Relabel
 

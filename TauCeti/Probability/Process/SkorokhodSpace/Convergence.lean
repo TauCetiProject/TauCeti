@@ -16,6 +16,7 @@ import TauCeti.Topology.EMetricSpace.Basic
 import TauCeti.Topology.Instances.NNReal.UniformGrid
 import TauCeti.Topology.Instances.NNReal.OrderIso
 import TauCeti.Topology.Order.Cadlag.Jumps
+import TauCeti.Topology.Order.Monotone.GeneralizedInverse
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
@@ -39,6 +40,8 @@ original path, using the same small-oscillation partition and interpolation mach
 
 ## Main declarations
 
+* `TauCeti.Cadlag.exists_finset_edist_le_of_eqOn`: time changes that agree on a suitable finite set
+  of times are interchangeable on a bounded horizon, up to a small error in the path.
 * `TauCeti.Cadlag.tendsto_iff_exists_orderIso`: the characterization of J1 convergence by time
   changes with uniformly small displacement and aligned paths.
 * `TauCeti.Cadlag.tendsto_of_tendsto_orderIso`: pointwise convergence of the time changes suffices
@@ -56,6 +59,8 @@ original path, using the same small-oscillation partition and interpolation mach
 * `TauCeti.Cadlag.tendsto_of_forall_apply_eq`: applying varying maps to the values of a
   J1-convergent family preserves J1 convergence, if the maps converge jointly with their argument.
 * `TauCeti.Cadlag.isClosed_setOf_monotone`: the monotone paths form a J1-closed set.
+* `TauCeti.Cadlag.tendsto_timeChange`: paths changed by time changes tending pointwise to the
+  identity converge to the path.
 * `TauCeti.Cadlag.continuous_timeChange`: a fixed time change acts continuously.
 * `TauCeti.Cadlag.exists_orderIso_apply_eq_of_tendsto_of_continuousAt`: time changes realizing J1
   convergence can be chosen to send a continuity time `s` of the limit to prescribed times that
@@ -86,9 +91,10 @@ namespace TauCeti.Cadlag
 
 variable {E ι : Type*} [PseudoEMetricSpace E] {l : Filter ι} {x : ι → Cadlag E} {y : Cadlag E}
 
-/-- A finite grid controls the error made in replacing one clock by another. Agreement at
-the cuts keeps the two readings in the same half-open cell, even at a jump. -/
-private theorem exists_finset_edist_le_of_eqOn (y : Cadlag E) (T : ℝ≥0) {ε : ℝ≥0∞}
+/-- **Replacing one time change by another.** For every path `y`, horizon `T` and `ε > 0` there is a
+finite set `F` of times such that, whenever the time changes `m` and `r` agree on `F`, the path
+`y ∘ r⁻¹ ∘ m` is within `ε` of `y` on `[0, T]`, where `r⁻¹ ∘ m` is at most `T + 1`. -/
+theorem exists_finset_edist_le_of_eqOn (y : Cadlag E) (T : ℝ≥0) {ε : ℝ≥0∞}
     (hε : 0 < ε) :
     ∃ F : Finset ℝ≥0, ∀ r m : ℝ≥0 ≃o ℝ≥0, EqOn m r F → ∀ t ≤ T,
       r.symm (m t) ≤ T + 1 ∧ edist (y (r.symm (m t))) (y t) ≤ ε := by
@@ -98,6 +104,7 @@ private theorem exists_finset_edist_le_of_eqOn (y : Cadlag E) (T : ℝ≥0) {ε 
   have he' (j) : m (p j) = r (p j) := he (Finset.mem_image_of_mem _ (Finset.mem_univ j))
   obtain ⟨j, hj, hj'⟩ := Fin.exists_castSucc_le_and_lt_succ p
     (hp0.trans_le (zero_le : (0 : ℝ≥0) ≤ t)) ((ht.trans_lt (lt_add_one T)).trans_eq hpT.symm)
+  -- Agreement at the cuts keeps the two readings in the same half-open cell, even at a jump.
   have hs : r.symm (m t) ∈ Ico (p j.castSucc) (p j.succ) := by
     rw [mem_Ico, r.le_symm_apply, r.symm_apply_lt, ← he', ← he']
     exact ⟨m.monotone hj, m.strictMono hj'⟩
@@ -230,6 +237,13 @@ theorem tendsto_of_tendsto_orderIso {r : ι → ℝ≥0 ≃o ℝ≥0}
       (iSup₂_le_iff.1 hxi ((r i).symm (m i t)) hs)
   exact (edist_triangle _ _ _).trans ((add_le_add hxy hy).trans_eq (ENNReal.add_halves δ))
 
+/-- If time changes converge pointwise to the identity, then the changed paths converge to the
+path. -/
+theorem tendsto_timeChange {e : ι → ℝ≥0 ≃o ℝ≥0} (he : ∀ t, Tendsto (fun i ↦ e i t) l (𝓝 t))
+    (y : Cadlag E) : Tendsto (fun i ↦ y.timeChange (e i)) l (𝓝 y) :=
+  tendsto_of_tendsto_orderIso (r := fun i ↦ (e i).symm)
+    (OrderIso.tendsto_symm_apply (e₀ := .refl _) he) fun T ↦ by simpa using tendsto_const_nhds
+
 /-- A fixed time change of the half-line acts continuously on the J1 space. -/
 theorem continuous_timeChange (c : ℝ≥0 ≃o ℝ≥0) :
     Continuous fun x : Cadlag E ↦ x.timeChange c := by
@@ -336,8 +350,7 @@ theorem tendsto_iff_exists_orderIso_tendstoLocallyUniformly :
   constructor
   · intro h
     obtain ⟨r, hr, hx⟩ := exists_orderIso_tendstoLocallyUniformly_of_tendsto h
-    exact ⟨r, fun t ↦ hr.tendsto_apply_iff.1
-      (by simpa only [OrderIso.symm_apply_apply] using tendsto_const_nhds), hx⟩
+    exact ⟨r, OrderIso.tendsto_symm_apply (e₀ := .refl _) hr.tendsto_at, hx⟩
   · rintro ⟨r, hr, hx⟩
     exact tendsto_of_tendsto_orderIso hr fun T ↦ tendstoUniformlyOn_iff_tendsto_iSup_edist.1 <|
       tendstoLocallyUniformly_iff_forall_isCompact.1 hx _ (Icc_bot (a := T) ▸ isCompact_Icc)
