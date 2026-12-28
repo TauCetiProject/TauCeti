@@ -6,8 +6,8 @@ Authors: Bastiaan Braams, Claude
 module
 
 public import TauCeti.MeasureTheory.Group.Convolution.GelfandPair
-public import TauCeti.RepresentationTheory.SU2.Borel
 public import TauCeti.RepresentationTheory.SU2.MatrixElement.Basic
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.RepresentationTheory.SU2.Euler.Basic
 
 /-!
@@ -36,10 +36,12 @@ The functional equation of `D^l_{00}` is the case `m' = m = 0` of
 * `TauCeti.SU2.isGelfandPair_torus`: `(SU(2), T)` is a Gel'fand pair for every left invariant
   measure.
 * `TauCeti.SU2.integral_mul_matrixElement_inv_eq_zero`: for left `T`-invariant `f`,
-  `∫ f(h) D^j_{m'm}(h⁻¹) dh = 0` when `m ≠ 0`.
+  `∫ f(h) D^{d/2}_{m'm}(h⁻¹) dh = 0` when `m ≠ 0`.
 * `TauCeti.SU2.biInvariant_matrixElement_zonal`: `D^l_{00}` is bi-`T`-invariant.
 * `TauCeti.SU2.mconvolution_matrixElement_eq_smul`:
   `f ⋆ₘ[μ] D^l_{0m} = (∫ f · conj D^l_{00}) D^l_{0m}` for integrable left `T`-invariant `f`.
+
+The formalization follows the template of `TauCeti.RepresentationTheory.SU11.GelfandPair`.
 
 ## References
 
@@ -86,28 +88,21 @@ theorem isGelfandPair_torus (μ : Measure SU2) [μ.IsMulLeftInvariant] : μ.IsGe
   Measure.isGelfandPair_iff.2 fun _ _ _ _ hf _ _ hh ↦ mconvolution_comm μ hf hh
 
 /-- If `f` is invariant under left multiplication by the maximal torus, then
-`∫ f(h) D^j_{m'm}(h⁻¹) dh = 0` for every left invariant measure whenever the magnetic quantum
-number `m = j - d / 2` is not `0`. -/
+`∫ f(h) D^{d/2}_{m'm}(h⁻¹) dh = 0` for every left invariant measure whenever `m ≠ 0`.
+Here the magnetic quantum numbers are `m' = i - d / 2` and `m = j - d / 2`. -/
 theorem integral_mul_matrixElement_inv_eq_zero (μ : Measure SU2) [μ.IsMulLeftInvariant]
     {f : SU2 → ℂ} (hfT : ∀ k ∈ torus, ∀ g, f (k * g) = f g) {d : ℕ} (i j : Fin (d + 1))
     (hj : magneticWeight d j ≠ 0) :
     ∫ h, f h * matrixElement d i j h⁻¹ ∂μ = 0 := by
-  -- translating by `(torusExp θ)⁻¹` multiplies the integral by `e^{2imθ}`, `m = magneticWeight d j`
-  have key (θ : ℝ) : (∫ h, f h * matrixElement d i j h⁻¹ ∂μ) *
-      Complex.exp (2 * magneticWeight d j * θ * Complex.I) =
-        ∫ h, f h * matrixElement d i j h⁻¹ ∂μ := by
-    rw [← integral_mul_const]
-    conv_rhs => rw [← integral_mul_left_eq_self _ (torusExp θ)⁻¹]
-    refine integral_congr_ae (ae_of_all _ fun h ↦ ?_)
-    simp only [hfT _ (inv_mem (torusExp_mem_torus θ)), mul_inv_rev, inv_inv, matrixElement_mul,
-      matrixElement_torusExp, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
-      mul_assoc]
-  have h := key (π / (2 * magneticWeight d j))
-  rw [show 2 * (magneticWeight d j : ℂ) * ((π / (2 * magneticWeight d j) : ℝ) : ℂ) = π by
+  let θ := π / (2 * magneticWeight d j)
+  refine integral_eq_zero_of_mul_left_eq_neg (g := (torusExp θ)⁻¹) fun h ↦ ?_
+  have hθ : 2 * (magneticWeight d j : ℂ) * (θ : ℂ) = π := by
+    unfold θ
     push_cast
-    field_simp [show (magneticWeight d j : ℂ) ≠ 0 by exact_mod_cast hj],
-    Complex.exp_pi_mul_I, mul_neg_one] at h
-  exact CharZero.neg_eq_self_iff.1 h
+    field_simp [show (magneticWeight d j : ℂ) ≠ 0 by exact_mod_cast hj]
+  simp only [hfT _ (inv_mem (torusExp_mem_torus θ)), mul_inv_rev, inv_inv, matrixElement_mul,
+    matrixElement_torusExp, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
+    hθ, Complex.exp_pi_mul_I, mul_one, mul_neg]
 
 /-- The zonal matrix element `D^l_{00}` of integral spin `l` is invariant under left and right
 multiplication by the maximal torus. -/
@@ -136,10 +131,8 @@ theorem mconvolution_matrixElement_eq_smul (μ : Measure SU2) [μ.IsMulLeftInvar
         matrixElement (2 * l) ⟨l, by omega⟩ j := by
   set o : Fin (2 * l + 1) := ⟨l, by omega⟩
   have hint (k : Fin (2 * l + 1)) :
-      Integrable (fun h ↦ f h * matrixElement (2 * l) o k h⁻¹) μ := by
-    have hc := (continuous_matrixElement _ o k).comp continuous_inv
-    obtain ⟨C, hC⟩ := hc.bounded_above_of_compact_support (.of_compactSpace _)
-    exact hf.mul_bdd hc.aestronglyMeasurable (ae_of_all _ hC)
+      Integrable (fun h ↦ f h * matrixElement (2 * l) o k h⁻¹) μ :=
+    hf.mul_continuous_of_compactSpace ((continuous_matrixElement _ o k).comp continuous_inv)
   have hw {k : Fin (2 * l + 1)} (hk : k ≠ o) : magneticWeight (2 * l) k ≠ 0 := fun h ↦ hk <| by
     rw [magneticWeight_def, sub_eq_zero] at h
     push_cast at h
