@@ -7,10 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Algebra.MvPolynomial.CommRing
-import Mathlib.Topology.Algebra.MvPolynomial
+import Mathlib.FieldTheory.Finite.Polynomial
+import Mathlib.LinearAlgebra.Isomorphisms
 import TauCeti.Analysis.MomentProblem.RichterTchakaloff
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Adapted
 import TauCeti.RingTheory.MvPolynomial.Finrank
+import TauCeti.Topology.ContinuousMap.MvPolynomial
 
 /-!
 # The truncated moment problem on a compact set
@@ -27,10 +29,10 @@ The first step, a representing measure carried by `K`, holds for countably many 
 
 ## Main results
 
-* `TauCeti.exists_measure_of_truncated_nonneg`: a functional nonnegative on the polynomials of
+* `IsCompact.exists_measure_of_truncated_nonneg`: a functional nonnegative on the polynomials of
   total degree at most `m` that are nonnegative on the compact set `K` is, on these polynomials,
   integration against a measure carried by `K`.
-* `TauCeti.truncated_compact_iff`: the solution of the truncated `K`-moment problem.
+* `IsCompact.truncated_compact_iff`: the solution of the truncated `K`-moment problem.
 
 ## Implementation notes
 
@@ -51,22 +53,11 @@ polynomials of total degree at most `m`.
 
 public section
 
-open MeasureTheory MvPolynomial Module
+open MeasureTheory MvPolynomial Module TauCeti
 
-namespace TauCeti
+namespace IsCompact
 
 variable {ι : Type*}
-
-/-- Evaluation of real polynomials on a set `K`, as continuous functions on `K`. -/
-private noncomputable def evalOn (K : Set (ι → ℝ)) : MvPolynomial ι ℝ →ₗ[ℝ] C(K, ℝ) where
-  toFun p := ⟨fun x ↦ eval (x : ι → ℝ) p, (continuous_eval p).comp continuous_subtypeVal⟩
-  map_add' p q := by ext; simp
-  map_smul' c p := by ext; simp
-
-/-- The value of `evalOn K p` at `x ∈ K` is `p(x)`. -/
-private theorem evalOn_apply (K : Set (ι → ℝ)) (p : MvPolynomial ι ℝ) (x : K) :
-    evalOn K p x = eval (x : ι → ℝ) p :=
-  rfl
 
 /-- **Representing measures for the truncated `K`-moment problem** (Schmüdgen, Theorem 17.3).
 Let `ι` be countable, `K ⊆ ℝ^ι` compact and `L` a linear functional on the real polynomials in
@@ -83,9 +74,9 @@ theorem exists_measure_of_truncated_nonneg [Countable ι] {K : Set (ι → ℝ)}
   have hP (p : P) : (p : MvPolynomial ι ℝ).totalDegree ≤ m :=
     (mem_restrictTotalDegree ι m _).1 p.property
   -- The restrictions to `K` of the polynomials of total degree at most `m`.
-  set res : P →ₗ[ℝ] C(K, ℝ) := (evalOn K).domRestrict P
+  set res : P →ₗ[ℝ] C(K, ℝ) := (toContinuousMapOnAlgHom K).toLinearMap.domRestrict P
   have hres (p : P) : ⇑(res p) = fun x : K ↦ eval (x : ι → ℝ) p :=
-    funext (evalOn_apply K p)
+    funext (toContinuousMapOnAlgHom_apply K p)
   -- `L` vanishes on the polynomials in `P` that vanish on `K`.
   have hker : LinearMap.ker res ≤ LinearMap.ker (L.domRestrict P) := by
     intro p hp
@@ -95,9 +86,10 @@ theorem exists_measure_of_truncated_nonneg [Countable ι] {K : Set (ι → ℝ)}
     simpa using hL (-p) (by simpa [totalDegree_neg] using hP p) fun x hx ↦ by simp [h0 x hx]
   -- The functional induced by `L` on the restrictions.
   set L' : LinearMap.range res →ₗ[ℝ] ℝ :=
-    (LinearMap.ker res).liftQ (L.domRestrict P) hker ∘ₗ res.quotKerEquivRange.symm.toLinearMap
-  have hL' (p : P) : L' ⟨res p, LinearMap.mem_range_self res p⟩ = L p := by
-    simp [L', LinearMap.quotKerEquivRange_symm_apply_image]
+    res.rangeRestrict.liftOfSurjective res.surjective_rangeRestrict
+      ⟨L.domRestrict P, by rwa [LinearMap.ker_rangeRestrict]⟩
+  have hL' (p : P) : L' (res.rangeRestrict p) = L p :=
+    LinearMap.equivOfSurjective_apply _ _
   have hconst (c : ℝ) : ContinuousMap.const K c ∈ LinearMap.range res :=
     ⟨⟨C c, (mem_restrictTotalDegree ι _ _).2 (by simp)⟩, by ext; simp [hres]⟩
   have hE : IsAdapted (LinearMap.range res) :=
@@ -111,16 +103,14 @@ theorem exists_measure_of_truncated_nonneg [Countable ι] {K : Set (ι → ℝ)}
         ⟨Set.univ, isCompact_univ, fun _ hx ↦ (hx (Set.mem_univ _)).elim⟩⟩ }
   -- A representing measure on `K`, pushed forward to `ℝ^ι`.
   obtain ⟨μ, -, hμ⟩ := (nonneg_iff_exists_measure_of_isAdapted hE L').1 fun f hf ↦ by
-    obtain ⟨p, hp⟩ := f.property
-    obtain rfl : f = ⟨res p, LinearMap.mem_range_self res p⟩ := Subtype.ext hp.symm
+    obtain ⟨p, rfl⟩ := res.surjective_rangeRestrict f
     rw [hL']
     exact hL _ (hP p) fun x hx ↦ by simpa [hres] using hf ⟨x, hx⟩
   have he := MeasurableEmbedding.subtypeVal hK.measurableSet
   refine ⟨μ.map (↑), by simp [he.map_apply], fun p hp ↦ ?_⟩
-  obtain ⟨hi, hint⟩ := hμ ⟨res ⟨p, (mem_restrictTotalDegree ι _ _).2 hp⟩,
-    LinearMap.mem_range_self res _⟩
-  rw [hL', hres] at hint
-  rw [hres] at hi
+  obtain ⟨hi, hint⟩ := hμ (res.rangeRestrict ⟨p, (mem_restrictTotalDegree ι _ _).2 hp⟩)
+  rw [hL'] at hint
+  simp only [LinearMap.rangeRestrict, LinearMap.codRestrict_apply, hres] at hi hint
   exact ⟨he.integrable_map_iff.2 hi, (he.integral_map _).trans hint⟩
 
 /-- **The truncated `K`-moment problem** (Schmüdgen, Theorems 17.3 and 17.6). For a compact set
@@ -139,11 +129,11 @@ theorem truncated_compact_iff [Fintype ι] {K : Set (ι → ℝ)} (hK : IsCompac
   swap
   · rintro ⟨s, hsK, -, w, hw, hLw⟩ p hp hpK
     exact (hLw p hp).symm ▸ Finset.sum_nonneg fun x hx ↦ mul_nonneg (hw x hx).le (hpK x (hsK hx))
-  obtain ⟨μ, hμK, hμ⟩ := exists_measure_of_truncated_nonneg hK L m hL
+  obtain ⟨μ, hμK, hμ⟩ := hK.exists_measure_of_truncated_nonneg L m hL
   -- Richter–Tchakaloff for the polynomial functions of total degree at most `m`.
   set P := restrictTotalDegree ι ℝ m
-  set ev : MvPolynomial ι ℝ →ₗ[ℝ] (ι → ℝ) → ℝ := LinearMap.pi fun x ↦ (aeval x).toLinearMap
-  have hev (p : MvPolynomial ι ℝ) : ev p = fun x ↦ eval x p := funext fun x ↦ by simp [ev]
+  set ev := evalₗ ℝ ι
+  have hev (p : MvPolynomial ι ℝ) : ev p = fun x ↦ eval x p := rfl
   obtain ⟨s, hsK, hcard, w, hw, hint⟩ := μ.exists_finset_integral_eq_sum (P.map ev)
     (by
       rintro _ ⟨p, hp, rfl⟩
@@ -154,4 +144,4 @@ theorem truncated_compact_iff [Fintype ι] {K : Set (ι → ℝ)} (hK : IsCompac
       _ = _ := finrank_restrictTotalDegree ι ℝ m
   · simpa [hev, (hμ p hp).2] using hint _ ⟨p, (mem_restrictTotalDegree ι _ _).2 hp, rfl⟩
 
-end TauCeti
+end IsCompact
