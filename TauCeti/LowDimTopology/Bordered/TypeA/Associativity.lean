@@ -412,9 +412,9 @@ private theorem IsLeftBounded.exists_ungradedMatrixAct_pathCoeff_eq_zero [Decida
       ((Nat.mul_le_mul_right K hj).trans hk), LinearMap.zero_apply]
 
 /-- **`P ⊠ Γ` is nilpotent over the tensor algebra** when `P` is left bounded and `Γ` is nilpotent
-over the tensor algebra. Here `P ⊠ Γ` is the matrix over `B` on `Y × X` whose entry from `(y, x)` to `(y', x')` is the sum over
-`len < J` of the entry from `y` to `y'` of `pathCoeff Γ len x x'`. For the coefficient matrix of a
-type `D` structure `N` it is that of `P ⊠ N`
+over the tensor algebra. Here `P ⊠ Γ` is the matrix over `B` on `Y × X` whose entry from `(y, x)` to
+`(y', x')` is the sum over `len < J` of the entry from `y` to `y'` of `pathCoeff Γ len x x'`. For
+the coefficient matrix of a type `D` structure `N` it is that of `P ⊠ N`
 (`TauCeti.TypeDAStructure.boxCoeff_eq_sum_pathCoeff`), and nilpotence is boundedness
 (`TauCeti.TypeDStructure.isBounded_iff_isNilpotent`). -/
 theorem IsLeftBounded.isNilpotent_sum_pathCoeff [DecidableEq Y] {P : TypeDAStructure dA dB ιB Y}

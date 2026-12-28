@@ -224,7 +224,8 @@ variable [CharP R 2] {M : Type*} [AddCommGroup M] [Module R M]
 variable {Q U Mm} in
 /-- One-sided boundedness of `Q ⊠ U` and `M` from that of `Q` and `M` and of `U` and `M`: the
 operations of `M` vanish from some arity on, or `Q` and `U`, and so `Q ⊠ U`, are left bounded. -/
-theorem isLeftBounded_boxTypeDA_or (hMQ : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+theorem isLeftBounded_boxTypeDA_or_exists_act_eq_zero
+    (hMQ : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
     (hMU : U.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hdA : IsUngradedDGAlgebra dA)
     (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) :
     (Q.boxTypeDA U hdA hQ).IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0 :=
@@ -247,7 +248,7 @@ theorem typeABoxAct_typeABoxModule_apply (hdA : IsUngradedDGAlgebra dA)
   rw [U.typeABoxAct_apply_eq_twistedDifferential _
       (hMU.imp_right fun hM => Q.exists_forall_ge_typeABoxModule_act_eq_zero Mm hM hQ),
     (Q.boxTypeDA U hdA hQ).typeABoxAct_apply_eq_twistedDifferential Mm
-      (isLeftBounded_boxTypeDA_or hMQ hMU hdA hQ)]
+      (isLeftBounded_boxTypeDA_or_exists_act_eq_zero hMQ hMU hdA hQ)]
   obtain ⟨L, hL⟩ := hQ
   -- Uncurry the iterated matrix modules into matrix modules over products of the indices.
   rw [UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply,
@@ -288,7 +289,8 @@ theorem typeABoxModule_typeABoxModule_act_apply (hdA : IsUngradedDGAlgebra dA)
     (U.typeABoxModule (Q.typeABoxModule Mm hMQ) (hMU.imp_right fun hM =>
         Q.exists_forall_ge_typeABoxModule_act_eq_zero Mm hM hQ)).act n d φ w' z' =
       ((Q.boxTypeDA U hdA hQ).typeABoxModule Mm
-        (isLeftBounded_boxTypeDA_or hMQ hMU hdA hQ)).act n d (fun p => φ p.2 p.1) (z', w') := by
+        (isLeftBounded_boxTypeDA_or_exists_act_eq_zero hMQ hMU hdA hQ)).act n d
+          (fun p => φ p.2 p.1) (z', w') := by
   rw [typeABoxModule_act, typeABoxModule_act,
     Q.typeABoxAct_typeABoxModule_apply U Mm hdA hMQ hMU hQ]
 
