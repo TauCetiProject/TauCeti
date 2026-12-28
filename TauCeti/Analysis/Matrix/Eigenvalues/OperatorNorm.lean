@@ -89,6 +89,7 @@ theorem IsHermitian.l2_opNorm_eq_norm_eigenvalues {B : Matrix n n 𝕜}
 /-- A matrix over `𝕜` has the same Euclidean operator norm as its image under a real star-algebra
 homomorphism `f : 𝕜 →⋆ₐ[ℝ] 𝕜'`. For the inclusion of `ℝ` in `ℂ` this is
 `Matrix.l2_opNorm_map_ofReal`. -/
+@[simp]
 theorem l2_opNorm_map_starAlgHom {𝕜' : Type*} [RCLike 𝕜'] (A : Matrix m n 𝕜)
     (f : 𝕜 →⋆ₐ[ℝ] 𝕜') : ‖A.map f‖ = ‖A‖ := by
   have hA := isHermitian_conjTranspose_mul_self A

@@ -12,6 +12,7 @@ import TauCeti.Analysis.Matrix.SpectralMeasure.TraceMoments
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!
@@ -118,12 +119,12 @@ theorem weightedSpectralMeasure_vecMulVec_star (hA : A.IsHermitian) (b : n → �
 
 section Integral
 
-variable {E : Type*} [NormedAddCommGroup E]
+variable {E : Type*}
 
 /-- Every function is integrable against the weighted spectral measure, which is concentrated on
 finitely many points. -/
-theorem integrable_weightedSpectralMeasure (hA : A.IsHermitian) (T : Matrix n n 𝕜) (f : ℝ → E) :
-    Integrable f (hA.weightedSpectralMeasure T) := by
+theorem integrable_weightedSpectralMeasure [SeminormedAddCommGroup E] (hA : A.IsHermitian)
+    (T : Matrix n n 𝕜) (f : ℝ → E) : Integrable f (hA.weightedSpectralMeasure T) := by
   rcases isEmpty_or_nonempty n with hn | hn
   · rw [weightedSpectralMeasure_def, Finset.univ_eq_empty, Finset.sum_empty, smul_zero]
     exact integrable_zero_measure
@@ -133,8 +134,8 @@ theorem integrable_weightedSpectralMeasure (hA : A.IsHermitian) (T : Matrix n n 
 
 /-- For positive semidefinite `T`, integrating against the weighted spectral measure sums the values
 at the eigenvalues with the weights `uᵢ* T uᵢ`. -/
-theorem integral_weightedSpectralMeasure [NormedSpace ℝ E] [CompleteSpace E] (hA : A.IsHermitian)
-    (hT : T.PosSemidef) (f : ℝ → E) :
+theorem integral_weightedSpectralMeasure [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    (hA : A.IsHermitian) (hT : T.PosSemidef) (f : ℝ → E) :
     ∫ x, f x ∂hA.weightedSpectralMeasure T = (Fintype.card n : ℝ)⁻¹ • ∑ i, RCLike.re
       (star ⇑(hA.eigenvectorBasis i) ⬝ᵥ T *ᵥ ⇑(hA.eigenvectorBasis i)) • f (hA.eigenvalues i) := by
   rw [weightedSpectralMeasure_def, integral_smul_measure, integral_finsetSum_measure fun _ _ ↦
@@ -185,11 +186,8 @@ theorem resolventTransform_weightedSpectralMeasure (hA : A.IsHermitian) (hT : T.
   have hpair (B : Matrix n n 𝕜) : (U.map f)ᴴ * B.map f * U.map f = (Uᴴ * B * U).map f := by
     simpa only [RingHom.coe_coe] using
       conjTranspose_map_mul_mul (f := (f : 𝕜 →+* ℂ)) (map_star f) B U U
-  have hUU : (U.map f)ᴴ * U.map f = 1 := by
-    rw [← conjTranspose_map f (map_star f), ← Matrix.map_mul, ← star_eq_conjTranspose,
-      Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.property]
-    simp
-  have hUU' : U.map f * (U.map f)ᴴ = 1 := mul_eq_one_comm.1 hUU
+  have hUU : U.map f * (U.map f)ᴴ = 1 := (mem_unitary_iff_conjTranspose.1
+    (map_mem_unitary (f : 𝕜 →+* ℂ) (map_star f) hA.eigenvectorUnitary.property)).2
   -- The eigenvectors of `A` diagonalize the resolvent.
   have hdiag : (U.map f)ᴴ * A.map f * U.map f = diagonal fun i ↦ (hA.eigenvalues i : ℂ) := by
     rw [hpair, ← star_eq_conjTranspose, hA.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary,
@@ -199,11 +197,11 @@ theorem resolventTransform_weightedSpectralMeasure (hA : A.IsHermitian) (hT : T.
     have h : (A.map f - z • 1) * U.map f = U.map f * diagonal d := by
       have hsub : diagonal d = (U.map f)ᴴ * A.map f * U.map f - z • 1 := by
         rw [hdiag, smul_one_eq_diagonal, diagonal_sub]
-      rw [hsub, Matrix.mul_sub, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hUU', Matrix.one_mul,
+      rw [hsub, Matrix.mul_sub, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hUU, Matrix.one_mul,
         Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, Matrix.one_mul]
     rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, h, Matrix.mul_assoc (U.map f),
       diagonal_mul_diagonal]
-    simp [mul_inv_cancel₀ (hd _), hUU']
+    simp [mul_inv_cancel₀ (hd _), hUU]
   have hw (i : n) : ((RCLike.re (star ⇑(hA.eigenvectorBasis i) ⬝ᵥ
       T *ᵥ ⇑(hA.eigenvectorBasis i)) : ℝ) : ℂ) = ((U.map f)ᴴ * T.map f * U.map f) i i := by
     rw [hpair, map_apply, hU, conjTranspose_mul_mul_apply, hA.eigenvectorUnitary_col_eq,

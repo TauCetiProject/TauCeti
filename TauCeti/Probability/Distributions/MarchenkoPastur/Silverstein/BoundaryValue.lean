@@ -208,11 +208,8 @@ theorem IsSilversteinSolution.isSilversteinBoundaryValue (h : IsSilversteinSolut
   refine ⟨h.im_pos.le, .of_forall fun t ↦
     slitPlane_ne_zero (one_add_ofReal_mul_mem_slitPlane h.im_pos.ne' t), ?_, ?_, ?_⟩
   · simp_rw [hker]
-    exact MemLp.of_bound (Measurable.aestronglyMeasurable (by fun_prop)) (‖s‖ * |s.im|⁻¹)
-      (.of_forall fun t ↦ by
-        rw [norm_mul]
-        gcongr
-        exact norm_ofReal_div_one_add_ofReal_mul_le h.im_pos.ne' t)
+    exact ((memLp_norm_iff (integrable_ofReal_div_one_add_ofReal_mul h.im_pos.ne').1).1
+      (memLp_norm_ofReal_div_one_add_ofReal_mul h.im_pos.ne')).const_mul s
   · simp_rw [hker, norm_mul, mul_pow, integral_const_mul]
     rw [← mul_assoc]
     exact (h.mul_sq_norm_mul_integral_lt_one hz).le

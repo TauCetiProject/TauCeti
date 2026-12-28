@@ -131,8 +131,8 @@ open scoped Classical in
 /-- The square root of a matrix is its own conjugate transpose. For a matrix which is not positive
 semidefinite the square root is `0`. -/
 @[simp]
-theorem conjTranspose_sqrt (S : Matrix ι ι 𝕜) : (CFC.sqrt S)ᴴ = CFC.sqrt S :=
-  (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg S)).isHermitian.eq
+theorem conjTranspose_sqrt (S : Matrix ι ι 𝕜) : (CFC.sqrt S)ᴴ = CFC.sqrt S := by
+  rw [← star_eq_conjTranspose, CFC.star_sqrt]
 
 open scoped Classical in
 /-- For a positive-semidefinite matrix, its square root times its conjugate transpose is the
