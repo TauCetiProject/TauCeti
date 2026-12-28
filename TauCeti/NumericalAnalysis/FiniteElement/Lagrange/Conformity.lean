@@ -407,12 +407,7 @@ theorem setIntegral_inner_gradient_mul_eq_zero
       rw [hx, inner_gradient_left, show fderiv ℝ s x e = c from congrFun hc x]
     rw [integral_congr_ae hcongr, integral_const_mul, h0 i, mul_zero]
   have hzero : ∫ x in M.domainOpens, ⟪W1p.gradient r x, e⟫_ℝ * W1p.value w x = 0 := by
-    -- The types of `r` and `w` mention the mesh domain, so abstract the integrand before rewriting
-    -- the measure as the sum over the cells.
-    generalize (fun x ↦ ⟪W1p.gradient r x, e⟫_ℝ * W1p.value w x) = F at hint hcell ⊢
-    have hμ := M.restrict_domainOpens.trans M.restrict_domain
-    rw [hμ] at hint ⊢
-    rw [integral_sum_measure hint, tsum_fintype, Finset.sum_eq_zero fun i _ ↦ hcell i]
+    rw [M.setIntegral_domainOpens_eq_sum hint, Finset.sum_eq_zero fun i _ ↦ hcell i]
   rw [hzero, zero_eq_neg] at hparts
   rw [← hparts]
   refine integral_congr_ae ?_
@@ -431,9 +426,8 @@ theorem setIntegral_inner_gradient_mul_eq_of_setIntegral_eq
     ∫ x in M.domainOpens, ⟪W1p.gradient (v : W1p volume M.domainOpens p) x, e⟫_ℝ * f x =
       ∫ x in M.domainOpens, ⟪W1p.gradient (u : W1p volume M.domainOpens p) x, e⟫_ℝ * f x := by
   have h := M.setIntegral_inner_gradient_mul_eq_zero (w := v - u) (fun i ↦ by
-    have hle := (Measure.restrict_mono_set volume (M.closedInterior_subset_domain i)).trans_eq
-      M.restrict_domainOpens.symm
-    rw [Submodule.coe_sub, integral_congr_ae (ae_mono hle (W1p.value_sub_ae _ _))]
+    rw [Submodule.coe_sub,
+      integral_congr_ae (ae_mono (M.restrict_closedInterior_le i) (W1p.value_sub_ae _ _))]
     simp only [Pi.sub_apply]
     rw [integral_sub (M.integrableOn_value_closedInterior _ i)
       (M.integrableOn_value_closedInterior _ i), huv i, sub_self]) hf e
