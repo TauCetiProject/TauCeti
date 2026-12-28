@@ -45,8 +45,8 @@ field on them.
   `TauCeti.ConformalSobolev.index_jetOperator_W1p_two_eq_H1`: a first-order operator is Fredholm on
   one realization of `W^{1,2}_0(U, V)` if and only if it is on the other, with the same index.
 * `TauCeti.ConformalSobolev.finrank_ker_jetOperator_W1p_two_eq_H1`,
-  `TauCeti.ConformalSobolev.surjective_jetOperator_W1p_two_iff_H1`: its kernels on the two
-  realizations have the same dimension, and it is onto on one if and only if it is on the other.
+  `TauCeti.ConformalSobolev.finrank_coker_jetOperator_W1p_two_eq_H1`: its kernels on the two
+  realizations have the same dimension, and so do its cokernels.
 
 ## References
 
@@ -227,23 +227,22 @@ theorem index_jetOperator_W1p_two_eq_H1 (hρ : IsWeight U ρ) :
 dimension: the isometry `TauCeti.ConformalSobolev.W1p.equivH1` carries one onto the other. -/
 theorem finrank_ker_jetOperator_W1p_two_eq_H1 (hρ : IsWeight U ρ) :
     Module.finrank ℝ ((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL).ker =
-      Module.finrank ℝ ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).ker :=
-  (LinearMap.kerEquivOfComp (W1p.equivH1 V hρ).toLinearEquiv
-    (sqrtWeightL2Equiv V hρ).toLinearEquiv
-    (congrArg ContinuousLinearMap.toLinearMap
-      (sqrtWeightL2Equiv_comp_jetOperator (M := M) hρ))).finrank_eq
+      Module.finrank ℝ ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).ker := by
+  refine (LinearMap.kerEquivOfComp (W1p.equivH1 V hρ).toContinuousLinearEquiv.toLinearEquiv
+    (sqrtWeightL2Equiv V hρ).toContinuousLinearEquiv.toLinearEquiv ?_).finrank_eq
+  simpa only [toLinearMap_comp, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap] using
+    congrArg ContinuousLinearMap.toLinearMap (sqrtWeightL2Equiv_comp_jetOperator (M := M) hρ)
 
-/-- A first-order operator is onto from the closure `TauCeti.ConformalSobolev.W1p` of the
-orthonormal jets if and only if it is onto from the closure `TauCeti.ConformalSobolev.H1` of the
-conformal jets. -/
-theorem surjective_jetOperator_W1p_two_iff_H1 (hρ : IsWeight U ρ) :
-    Function.Surjective ((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL) ↔
-      Function.Surjective ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL) := by
-  have h := congrArg DFunLike.coe (sqrtWeightL2Equiv_comp_jetOperator (M := M) hρ)
-  rw [coe_comp, coe_comp] at h
-  rw [← EquivLike.comp_surjective _ (sqrtWeightL2Equiv V hρ),
-    ← EquivLike.surjective_comp (W1p.equivH1 V hρ)]
-  exact iff_of_eq (congrArg _ h)
+/-- The cokernels of a first-order operator on the two realizations of `W^{1,2}` have the same
+dimension. -/
+theorem finrank_coker_jetOperator_W1p_two_eq_H1 (hρ : IsWeight U ρ) :
+    Module.finrank ℝ (Lp V 2 (areaMeasure U ρ) ⧸
+        ((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL).range) =
+      Module.finrank ℝ (Lp V 2 (volume.restrict U) ⧸
+        ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).range) := by
+  have h := index_jetOperator_W1p_two_eq_H1 (M := M) hρ
+  rw [index_eq_finrank_sub, index_eq_finrank_sub, finrank_ker_jetOperator_W1p_two_eq_H1 hρ] at h
+  omega
 
 end Fredholm
 

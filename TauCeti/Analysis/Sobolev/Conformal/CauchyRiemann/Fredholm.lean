@@ -46,13 +46,12 @@ applies.
   `W^{1,p}` is Fredholm, with kernel and cokernel of the dimensions on `W^{1,2}`.
 * `TauCeti.ConformalSobolev.IsCauchyRiemannField.isFredholm_and_index_eq`: the Fredholm index on
   `W^{1,p}` is the index on `W^{1,2}`.
-* `TauCeti.ConformalSobolev.IsCauchyRiemannField.isFredholm_and_index_eq_of_H1`: the main theorem
-  from the realization by conformal jets.
 * `TauCeti.ConformalSobolev.IsCauchyRiemannField.surjective_iff`: the operator is onto on `W^{1,p}`
   if and only if it is on `W^{1,2}`.
-* `TauCeti.ConformalSobolev.IsCauchyRiemannField.surjective_iff_of_H1` and
-  `TauCeti.ConformalSobolev.IsCauchyRiemannField.finrank_ker_eq_of_H1`: the comparisons of
-  surjectivity and of the dimension of the kernel from the realization by conformal jets.
+* `TauCeti.ConformalSobolev.IsCauchyRiemannField.isFredholm_and_finrank_eq_of_H1`,
+  `TauCeti.ConformalSobolev.IsCauchyRiemannField.isFredholm_and_index_eq_of_H1` and
+  `TauCeti.ConformalSobolev.IsCauchyRiemannField.surjective_iff_of_H1`: the same three theorems from
+  the realization of `W^{1,2}` by conformal jets.
 
 ## References
 
@@ -303,16 +302,36 @@ theorem IsCauchyRiemannField.surjective_iff (hM : IsCauchyRiemannField U ρ J M)
   obtain ⟨h, -, hcoker⟩ := hM.isFredholm_and_finrank_eq hρ hτ hp hpt hF
   have := h.finite_coker
   have := hF.finite_coker
-  rw [surjective_iff_finrank_coker_eq_zero, hcoker, ← surjective_iff_finrank_coker_eq_zero]
+  exact LinearMap.surjective_iff_of_finrank_coker_eq hcoker
 
 end CauchyRiemann
 
-/-- **The Fredholm index does not depend on the exponent**, from the conformal realization of
+/-- **The kernel and the cokernel do not depend on the exponent**, from the conformal realization of
 `W^{1,2}`. Let `M` be a Cauchy–Riemann field over a weight `ρ` of bounded geometry with a height
 function, and `2 ≤ p < ∞`. If the first-order operator of `M` is Fredholm on the closure
 `TauCeti.ConformalSobolev.H1` of the conformal jets `(√ρ ξ, ∂s ξ, ∂t ξ)` in `L²(U)`, then it is
-Fredholm from `W^{1,p}_0(U, V)` to `Lᵖ(U, V)`, for the norms of the metric `ρ (ds² + dt²)`, with the
-same index. -/
+Fredholm from `W^{1,p}_0(U, V)` to `Lᵖ(U, V)`, for the norms of the metric `ρ (ds² + dt²)`, and its
+kernel and its cokernel there have the same dimensions as on `TauCeti.ConformalSobolev.H1`. -/
+theorem IsCauchyRiemannField.isFredholm_and_finrank_eq_of_H1 [InnerProductSpace ℝ V]
+    [FiniteDimensional ℝ V] {J : ℝ × ℝ → V →L[ℝ] V} {M : ℝ × ℝ → V × V × V →L[ℝ] V}
+    (hM : IsCauchyRiemannField U ρ J M) (hρ : HasBoundedGeometry U ρ) (hτ : IsHeight U ρ τ)
+    (hp : 2 ≤ p) (hpt : p ≠ ∞) [Fact (1 ≤ p)]
+    (hF : IsFredholm ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL)) :
+    let D₂ := (jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL
+    let D := (jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL
+    IsFredholm D ∧ Module.finrank ℝ D.ker = Module.finrank ℝ D₂.ker ∧
+      Module.finrank ℝ (Lp V p (areaMeasure U ρ) ⧸ D.range) =
+        Module.finrank ℝ (Lp V 2 (volume.restrict U) ⧸ D₂.range) := by
+  obtain ⟨h, hker, hcoker⟩ := hM.isFredholm_and_finrank_eq hρ hτ hp hpt
+    ((isFredholm_jetOperator_W1p_two_iff_H1 hρ.isWeight).2 hF)
+  exact ⟨h, hker.trans (finrank_ker_jetOperator_W1p_two_eq_H1 hρ.isWeight),
+    hcoker.trans (finrank_coker_jetOperator_W1p_two_eq_H1 hρ.isWeight)⟩
+
+/-- **The Fredholm index does not depend on the exponent**, from the conformal realization of
+`W^{1,2}`: in the situation of
+`TauCeti.ConformalSobolev.IsCauchyRiemannField.isFredholm_and_finrank_eq_of_H1`, the first-order
+operator is Fredholm from `W^{1,p}_0(U, V)` to `Lᵖ(U, V)`, with the same index as on the closure
+`TauCeti.ConformalSobolev.H1` of the conformal jets. -/
 theorem IsCauchyRiemannField.isFredholm_and_index_eq_of_H1 [InnerProductSpace ℝ V]
     [FiniteDimensional ℝ V] {J : ℝ × ℝ → V →L[ℝ] V} {M : ℝ × ℝ → V × V × V →L[ℝ] V}
     (hM : IsCauchyRiemannField U ρ J M) (hρ : HasBoundedGeometry U ρ) (hτ : IsHeight U ρ τ)
@@ -321,29 +340,12 @@ theorem IsCauchyRiemannField.isFredholm_and_index_eq_of_H1 [InnerProductSpace �
     IsFredholm ((jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL) ∧
       ((jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL).index =
         ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).index := by
-  obtain ⟨h₁, h₂⟩ := hM.isFredholm_and_index_eq hρ hτ hp hpt
-    ((isFredholm_jetOperator_W1p_two_iff_H1 hρ.isWeight).2 hF)
-  exact ⟨h₁, h₂.trans (index_jetOperator_W1p_two_eq_H1 hρ.isWeight)⟩
-
-/-- **The dimension of the kernel does not depend on the exponent**, from the conformal realization
-of `W^{1,2}`: in the situation of
-`TauCeti.ConformalSobolev.IsCauchyRiemannField.isFredholm_and_index_eq_of_H1`, the kernels of the
-first-order operator on `W^{1,p}_0(U, V)` and on the closure `TauCeti.ConformalSobolev.H1` of the
-conformal jets have the same dimension. -/
-theorem IsCauchyRiemannField.finrank_ker_eq_of_H1 [InnerProductSpace ℝ V]
-    [FiniteDimensional ℝ V] {J : ℝ × ℝ → V →L[ℝ] V} {M : ℝ × ℝ → V × V × V →L[ℝ] V}
-    (hM : IsCauchyRiemannField U ρ J M) (hρ : HasBoundedGeometry U ρ) (hτ : IsHeight U ρ τ)
-    (hp : 2 ≤ p) (hpt : p ≠ ∞) [Fact (1 ≤ p)]
-    (hF : IsFredholm ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL)) :
-    Module.finrank ℝ ((jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL).ker =
-      Module.finrank ℝ ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).ker :=
-  (hM.isFredholm_and_finrank_eq hρ hτ hp hpt
-    ((isFredholm_jetOperator_W1p_two_iff_H1 hρ.isWeight).2 hF)).2.1.trans
-      (finrank_ker_jetOperator_W1p_two_eq_H1 hρ.isWeight)
+  obtain ⟨h, hker, hcoker⟩ := hM.isFredholm_and_finrank_eq_of_H1 hρ hτ hp hpt hF
+  exact ⟨h, by rw [index_eq_finrank_sub, index_eq_finrank_sub, hker, hcoker]⟩
 
 /-- **Surjectivity does not depend on the exponent**, from the conformal realization of `W^{1,2}`:
 in the situation of
-`TauCeti.ConformalSobolev.IsCauchyRiemannField.isFredholm_and_index_eq_of_H1`, the first-order
+`TauCeti.ConformalSobolev.IsCauchyRiemannField.isFredholm_and_finrank_eq_of_H1`, the first-order
 operator is onto from `W^{1,p}_0(U, V)` to `Lᵖ(U, V)` if and only if it is onto from the closure
 `TauCeti.ConformalSobolev.H1` of the conformal jets to `L²(U)`. -/
 theorem IsCauchyRiemannField.surjective_iff_of_H1 [InnerProductSpace ℝ V]
@@ -352,8 +354,10 @@ theorem IsCauchyRiemannField.surjective_iff_of_H1 [InnerProductSpace ℝ V]
     (hp : 2 ≤ p) (hpt : p ≠ ∞) [Fact (1 ≤ p)]
     (hF : IsFredholm ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL)) :
     Function.Surjective ((jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL) ↔
-      Function.Surjective ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL) :=
-  (hM.surjective_iff hρ hτ hp hpt ((isFredholm_jetOperator_W1p_two_iff_H1 hρ.isWeight).2 hF)).trans
-    (surjective_jetOperator_W1p_two_iff_H1 hρ.isWeight)
+      Function.Surjective ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL) := by
+  obtain ⟨h, -, hcoker⟩ := hM.isFredholm_and_finrank_eq_of_H1 hρ hτ hp hpt hF
+  have := h.finite_coker
+  have := hF.finite_coker
+  exact LinearMap.surjective_iff_of_finrank_coker_eq hcoker
 
 end TauCeti.ConformalSobolev

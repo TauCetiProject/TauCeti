@@ -84,6 +84,7 @@ theorem cylindricalWeight_eq_exp (z : ℝ × ℝ) :
 theorem contDiff_cylindricalHeight {n : WithTop ℕ∞} : ContDiff ℝ n cylindricalHeight := by
   have h : ContDiff ℝ n fun z : ℝ × ℝ ↦ 1 + ‖Complex.equivRealProdCLM.symm z‖ ^ 2 :=
     contDiff_const.add (Complex.equivRealProdCLM.symm.contDiff.norm_sq ℝ)
+  rw [funext cylindricalHeight_apply]
   exact (h.log fun z ↦ by positivity).div_const 2
 
 /-- **The cylindrical height has bounded gradient** in the cylindrical metric: `‖dτ‖ ≤ 2 √ρ`. -/
@@ -97,10 +98,13 @@ theorem norm_fderiv_cylindricalHeight_le (z : ℝ × ℝ) :
   have hρ : √(cylindricalWeight z) = r⁻¹ := by rw [cylindricalWeight_apply, Real.sqrt_inv]
   have h := (((Complex.equivRealProdCLM.symm.hasFDerivAt (x := z)).norm_sq.const_add 1).log
     (by positivity)).mul_const (2 : ℝ)⁻¹
+  have hτ : cylindricalHeight =
+      fun z ↦ Real.log (1 + ‖Complex.equivRealProdCLM.symm z‖ ^ 2) * 2⁻¹ :=
+    funext fun z ↦ by rw [cylindricalHeight_apply, div_eq_mul_inv]
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
   have hd : fderiv ℝ cylindricalHeight z v =
       inner ℝ w (Complex.equivRealProdCLM.symm v) / r ^ 2 := by
-    rw [show fderiv ℝ cylindricalHeight z = _ from h.fderiv, hr2]
+    rw [hτ, h.fderiv, hr2]
     simp only [smul_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
       ContinuousLinearEquiv.coe_coe, smul_eq_mul, nsmul_eq_mul]
     push_cast

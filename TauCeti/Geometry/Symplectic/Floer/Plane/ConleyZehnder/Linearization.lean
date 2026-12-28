@@ -12,12 +12,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane.Basic
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.ConformalJet
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
-import TauCeti.Analysis.Sobolev.Conformal.CauchyRiemann.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.Cap.Plane.FrameIndex
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.ConleyZehnder
 import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.Linearization.Fredholm
-import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Height
-import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.W1p
 import TauCeti.Geometry.Symplectic.Floer.Plane.UnitaryFrame
 
 /-!
@@ -320,14 +317,12 @@ theorem isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq (p :
       hc ⟨x, κ⟩
     D.IsFredholm ∧ (D.index : ℝ) = Module.finrank ℂ F + p.endSign *
       (μ + 2 * PeriodGroup.chern _ _ (p.orbitCapClass ω c hu hux -ᵥ κ)) := by
-  obtain ⟨hF, hind⟩ := p.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq hσ hc cov
-    htor hH hHs hKH hJe hJₑ hJ hK hfl hx hu hux hus hχ hχs hχJ hΘ hχe κ
-  obtain ⟨hF', hind'⟩ := (p.isCauchyRiemannField_floerFrameConformalJetCoeff hσ.isNondegenerate cov
-    htor hH (hHs.of_le (by simp)) hKH hJe hJₑ hJ hK hfl
-    (contractiblePeriodicSolutions_subset x.property) hus hχs hχJ hΘ
-    hχe).isFredholm_and_index_eq_of_H1 hasBoundedGeometry_cylindricalWeight
-      isHeight_cylindricalHeight hq hqt hF
-  exact ⟨hF', (congrArg (Int.cast (R := ℝ)) hind').trans hind⟩
+  obtain ⟨hF, hind⟩ := p.isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_H1
+    hσ.isNondegenerate cov htor hH (hHs.of_le (by simp)) hKH hJe hJₑ hJ hK hfl
+    (contractiblePeriodicSolutions_subset x.property) hus hχs hχJ hΘ hχe hx hq hqt
+  exact ⟨hF, (congrArg (Int.cast (R := ℝ)) hind).trans
+    (p.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq hσ hc cov htor hH hHs hKH hJe
+      hJₑ hJ hK hfl hx hu hux hus hχ hχs hχJ hΘ hχe κ).2⟩
 
 /-- **The index of the linearized Floer operator along a PSS plane, without a choice of frame.** Let
 `(M, σ)` be a closed symplectic manifold of dimension `2n`, let `p` be the PSS plane with end sign
@@ -421,13 +416,12 @@ theorem exists_unitary_frame_isFredholm_and_index_eq (p : PSSPlane)
   have hD := p.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq (ω := ω)
     hσ hc cov htor hH hHs hKH' hJe' hJₑ₁ hJ₁ hK hfl hx hu.continuous hux hus hχσ hχ₁ hχJ hΘ hχe
   have hF := (hD (p.orbitCapClass ω c hu.continuous hux)).1
-  have hCR := p.isCauchyRiemannField_floerFrameConformalJetCoeff hσ.isNondegenerate cov htor hH
-    (hHs.of_le (by simp)) hKH' hJe' hJₑ₁ hJ₁ hK hfl
-    (contractiblePeriodicSolutions_subset x.property) hus hχ₁ hχJ hΘ hχe
   refine ⟨χ, hχv, hχσ, hχJ, hF, fun κ ↦ (hD κ).2, fun q _ hq hqt ↦ ?_⟩
-  obtain ⟨hFq, hind⟩ := hCR.isFredholm_and_index_eq_of_H1 hasBoundedGeometry_cylindricalWeight
-    isHeight_cylindricalHeight hq hqt hF
-  exact ⟨hFq, hind, hCR.surjective_iff_of_H1 hasBoundedGeometry_cylindricalWeight
-    isHeight_cylindricalHeight hq hqt hF⟩
+  obtain ⟨hFq, hind⟩ := p.isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_H1
+    hσ.isNondegenerate cov htor hH (hHs.of_le (by simp)) hKH' hJe' hJₑ₁ hJ₁ hK hfl
+    (contractiblePeriodicSolutions_subset x.property) hus hχ₁ hχJ hΘ hχe hx hq hqt
+  exact ⟨hFq, hind, p.surjective_jetOperator_W1p_floerFrameConformalJetCoeff_iff
+    hσ.isNondegenerate cov htor hH (hHs.of_le (by simp)) hKH' hJe' hJₑ₁ hJ₁ hK hfl
+    (contractiblePeriodicSolutions_subset x.property) hus hχ₁ hχJ hΘ hχe hx hq hqt⟩
 
 end TauCeti.Floer.PSSPlane

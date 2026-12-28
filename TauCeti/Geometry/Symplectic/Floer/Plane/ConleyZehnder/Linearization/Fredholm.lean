@@ -61,6 +61,8 @@ In the namespace `TauCeti.Floer.PSSPlane`:
   its index is `n + ε CZ(P)`.
 * `isCauchyRiemannField_floerFrameConformalJetCoeff`: its coefficient field is a Cauchy–Riemann
   field.
+* `isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_H1`: the operator on
+  `W^{1,q}` is Fredholm of the index on `W^{1,2}`, for `2 ≤ q < ∞`.
 * `isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_finrank_add_endSign_mul`:
   the operator on `W^{1,q}` is Fredholm of index `n + ε CZ(P)`, for `2 ≤ q < ∞`.
 * `surjective_jetOperator_W1p_floerFrameConformalJetCoeff_iff`: it is onto on `W^{1,q}` if and only
@@ -280,6 +282,32 @@ theorem isFredholm_jetOperator_floerFrameConformalJetCoeff :
 variable {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 2 ≤ q) (hqt : q ≠ ∞)
 include hq hqt
 
+/-- **The Fredholm index of a PSS plane does not depend on the exponent.** In the situation of
+`isFredholm_jetOperator_floerFrameConformalJetCoeff`, for every `2 ≤ q < ∞` the linearized operator
+`W^{1,q}(ℂ, F) → L^q(ℂ, F)` along `u` in the frame `χ`, for the norms of the cylindrical metric of
+the plane, is Fredholm, with the index of the operator `W^{1,2}(ℂ, F) → L²(ℂ, F)`. -/
+theorem isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_H1 :
+    let D₂ := (jetOperator 2 (volume.restrict univ)
+        (σ.floerFrameConformalJetCoeff cov cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+          fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
+      (H1 F univ cylindricalWeight).subtypeL
+    let D := (jetOperator q (areaMeasure univ cylindricalWeight)
+        (σ.floerFrameConformalJetCoeff cov cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+          fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
+      (W1p F univ cylindricalWeight q).subtypeL
+    D.IsFredholm ∧ D.index = D₂.index :=
+  (p.isCauchyRiemannField_floerFrameConformalJetCoeff hσ cov htor hH hHs hKH hJe hJₑ hJ hK hfl hx
+    hus hχs hχJ hΘ hχe).isFredholm_and_index_eq_of_H1 hasBoundedGeometry_cylindricalWeight
+      isHeight_cylindricalHeight hq hqt
+      (p.isFredholm_jetOperator_floerFrameConformalJetCoeff hσ cov htor hH hHs hKH hJe hJₑ hJ hK hfl
+        hx hus hχs hχJ hΘ hχe hnd)
+
 /-- **The index of the linearized Floer operator along a PSS plane on `W^{1,q}`, in a frame.** Let
 the data, the solution `u` of the Floer equation, its nondegenerate asymptotic orbit `x`, the frame
 `χ` and the propagator `P` be as in
@@ -300,13 +328,12 @@ theorem isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_finr
       (W1p F univ cylindricalWeight q).subtypeL
     D.IsFredholm ∧ (D.index : ℝ) = Module.finrank ℂ F +
       p.endSign * (imInnerSymplecticForm F).conleyZehnderIndex P hPω := by
-  obtain ⟨hF, hind⟩ :=
-    p.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_finrank_add_endSign_mul
-      hσ cov htor hH hHs hKH hJe hJₑ hJ hK hfl hx hus hχs hχJ hΘ hχe hnd P hPω hP
-  obtain ⟨hF', hind'⟩ := (p.isCauchyRiemannField_floerFrameConformalJetCoeff hσ cov htor hH hHs hKH
-    hJe hJₑ hJ hK hfl hx hus hχs hχJ hΘ hχe).isFredholm_and_index_eq_of_H1
-      hasBoundedGeometry_cylindricalWeight isHeight_cylindricalHeight hq hqt hF
-  exact ⟨hF', by rw [hind', hind]⟩
+  obtain ⟨hF, hind⟩ := p.isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_H1
+    hσ cov htor hH hHs hKH hJe hJₑ hJ hK hfl hx hus hχs hχJ hΘ hχe hnd hq hqt
+  refine ⟨hF, ?_⟩
+  rw [hind]
+  exact (p.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_finrank_add_endSign_mul
+    hσ cov htor hH hHs hKH hJe hJₑ hJ hK hfl hx hus hχs hχJ hΘ hχe hnd P hPω hP).2
 
 /-- **Regularity of a PSS plane does not depend on the exponent.** In the situation of
 `isFredholm_jetOperator_floerFrameConformalJetCoeff`, for every `2 ≤ q < ∞` the linearized operator

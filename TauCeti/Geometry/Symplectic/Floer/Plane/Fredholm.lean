@@ -101,6 +101,39 @@ open TauCeti.Complex (realChart contDiff_realChart)
 
 namespace TauCeti
 
+namespace Floer.PSSPlane
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **`J` is bounded along `u`** when it is continuous along a continuous `u`, and equal on the end
+`‖w‖ > r` to a continuous family `J_q(t)` of period one while `u` takes values in a compact set. -/
+theorem exists_forall_norm_almostComplexStructure_le_of_periodic_end {K : Set V} (hK : IsCompact K)
+    {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : Continuous fun q : ℝ × V ↦ (Jq q.1 q.2).toLinearMap.toContinuousLinearMap)
+    (hJqper : Periodic Jq 1) {J : ℝ × ℝ → V → AlmostComplexStructure V} {r : ℝ}
+    {u : ℝ × ℝ → V}
+    (hJ : ∀ z, ContinuousAt
+      (fun q : (ℝ × ℝ) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hu : Continuous u)
+    (hJr : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+      J z = Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
+    (huK : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ → u z ∈ K) :
+    ∃ B, ∀ z, ‖(J z (u z)).toLinearMap.toContinuousLinearMap‖ ≤ B := by
+  obtain ⟨BK, hBK⟩ := (isCompact_Icc.prod hK).exists_bound_of_continuousOn
+    (hJq.continuousOn (s := Icc (0 : ℝ) 1 ×ˢ K))
+  obtain ⟨B₀, hB₀⟩ := (isCompact_setOf_norm_equivRealProdCLM_symm_le r).exists_bound_of_continuousOn
+    (continuous_comp_prodMk_of_continuousAt hJ hu).continuousOn
+  refine ⟨max B₀ BK, fun z ↦ ?_⟩
+  rcases le_or_gt ‖Complex.equivRealProdCLM.symm z‖ r with hz | hz
+  · exact (hB₀ z hz).trans (le_max_left _ _)
+  · -- On the end, `J_q(t) = J_q(t - ⌊t⌋)` with `t - ⌊t⌋ ∈ [0, 1]`.
+    set t := (positive.endCoord (Complex.equivRealProdCLM.symm z)).im
+    rw [hJr z hz, ← hJqper.apply_fract t]
+    exact (hBK (Int.fract t, u z) ⟨⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩,
+      huK z hz⟩).trans (le_max_right _ _)
+
+end Floer.PSSPlane
+
 namespace SymplecticForm
 
 open Floer Floer.PSSPlane ConformalSobolev
@@ -405,33 +438,6 @@ private theorem sliceDefect_comp_realChart_positive_add_one (ω : SymplecticForm
   have hval : v ((s, t) + (0, 1)) = v (s, t) := congrFun hv (s, t)
   simp only [Prod.mk_add_mk, add_zero] at hd hval
   rw [sliceDefect_def, sliceDefect_def, hd, hval, hH t]
-
-/-- **`J` is bounded along `u`** when it is continuous along a continuous `u`, and equal on the end
-`‖w‖ > r` to a continuous family `J_q(t)` of period one while `u` takes values in a compact set. -/
-theorem exists_forall_norm_almostComplexStructure_le_of_periodic_end {K : Set V} (hK : IsCompact K)
-    {Jq : ℝ → V → AlmostComplexStructure V}
-    (hJq : Continuous fun q : ℝ × V ↦ (Jq q.1 q.2).toLinearMap.toContinuousLinearMap)
-    (hJqper : Periodic Jq 1) {J : ℝ × ℝ → V → AlmostComplexStructure V} {r : ℝ}
-    {u : ℝ × ℝ → V}
-    (hJ : ∀ z, ContinuousAt
-      (fun q : (ℝ × ℝ) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap) (z, u z))
-    (hu : Continuous u)
-    (hJr : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
-      J z = Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
-    (huK : ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ → u z ∈ K) :
-    ∃ B, ∀ z, ‖(J z (u z)).toLinearMap.toContinuousLinearMap‖ ≤ B := by
-  obtain ⟨BK, hBK⟩ := (isCompact_Icc.prod hK).exists_bound_of_continuousOn
-    (hJq.continuousOn (s := Icc (0 : ℝ) 1 ×ˢ K))
-  obtain ⟨B₀, hB₀⟩ := (isCompact_setOf_norm_equivRealProdCLM_symm_le r).exists_bound_of_continuousOn
-    (continuous_comp_prodMk_of_continuousAt hJ hu).continuousOn
-  refine ⟨max B₀ BK, fun z ↦ ?_⟩
-  rcases le_or_gt ‖Complex.equivRealProdCLM.symm z‖ r with hz | hz
-  · exact (hB₀ z hz).trans (le_max_left _ _)
-  · -- On the end, `J_q(t) = J_q(t - ⌊t⌋)` with `t - ⌊t⌋ ∈ [0, 1]`.
-    set t := (positive.endCoord (Complex.equivRealProdCLM.symm z)).im
-    rw [hJr z hz, ← hJqper.apply_fract t]
-    exact (hBK (Int.fract t, u z) ⟨⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩,
-      huK z hz⟩).trans (le_max_right _ _)
 
 /-- If the slice defects of `u` on the end of the positive plane tend uniformly to zero over
 `t ∈ [0, 1]`, they are at most `1` far out on the end, for every `t`, since they have period one

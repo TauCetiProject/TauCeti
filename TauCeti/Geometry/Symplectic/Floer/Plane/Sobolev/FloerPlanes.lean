@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Sobolev.Conformal.CauchyRiemann.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
@@ -70,7 +71,6 @@ In the namespace `TauCeti.SymplecticForm`:
 public section
 
 open Filter Set Function Topology MeasureTheory
-open ContinuousLinearMap (snd)
 open TauCeti.Complex (realChart contDiff_realChart)
 open TauCeti.Floer TauCeti.Floer.PSSPlane
 open scoped ENNReal NNReal Manifold
@@ -130,20 +130,17 @@ private theorem exists_forall_norm_le_and_norm_fderiv_le_of_mem_floerPlanes
   obtain ⟨C₁, hC₁⟩ := exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le (u := f)
     (hJ₁.comp (contDiff_id.prodMk hv₁)) (b := max b (T₀ + 1)) (C := CG * max 1 C) fun ζ hζ hζt ↦ by
       have hvB := apply_mem_of_mem_floerPlanes hv (φ ζ)
-      have hvφ : HasFDerivAt (v ∘ φ) (fderiv ℝ (v ∘ φ) ζ) ζ :=
-        ((hv₁.comp (contDiff_realChart positive.contDiff_cylindricalEndLift)).differentiable
-          one_ne_zero ζ).hasFDerivAt
-      have hG : HasFDerivAt (G ∘ fun ζ : ℝ × ℝ ↦ (ζ.2, (v ∘ φ) ζ))
-          ((fderiv ℝ G (ζ.2, v (φ ζ))).comp ((snd ℝ ℝ ℝ).prod (fderiv ℝ (v ∘ φ) ζ))) ζ :=
-        (hJe.differentiable two_ne_zero _).hasFDerivAt.comp ζ (hasFDerivAt_snd.prodMk hvφ)
-      have hfG : f ∘ φ =ᶠ[𝓝 ζ] G ∘ fun ζ : ℝ × ℝ ↦ (ζ.2, (v ∘ φ) ζ) := by
+      have hvφ : DifferentiableAt ℝ (v ∘ φ) ζ :=
+        (hv₁.comp (contDiff_realChart positive.contDiff_cylindricalEndLift)).differentiable
+          one_ne_zero ζ
+      have hfG : f ∘ φ =ᶠ[𝓝 ζ] fun ζ ↦ G (ζ.2, (v ∘ φ) ζ) := by
         filter_upwards [continuous_fst.continuousAt.eventually
           (lt_mem_nhds (show T₀ < ζ.1 by linarith [(le_max_right _ _).trans hζ]))] with ζ' hζ'
         simp only [f, G, φ, comp_apply, hJeq ζ' hζ'.le]
-      rw [(hG.congr_of_eventuallyEq hfG).fderiv]
+      rw [hfG.fderiv_eq, fderiv_comp_snd_prodMk (hJe.differentiable two_ne_zero _) hvφ]
       refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
       rw [ContinuousLinearMap.opNorm_prod, Prod.norm_def]
-      have hCG₀ := hCG (ζ.2, v (φ ζ)) ⟨hζt, hvB⟩
+      have hCG₀ := hCG (ζ.2, (v ∘ φ) ζ) ⟨hζt, hvB⟩
       gcongr
       · exact (norm_nonneg _).trans hCG₀
       · exact ContinuousLinearMap.norm_snd_le ℝ ℝ ℝ
