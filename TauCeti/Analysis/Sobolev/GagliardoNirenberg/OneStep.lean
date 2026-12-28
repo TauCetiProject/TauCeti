@@ -46,10 +46,10 @@ for every `C²` map `U : E → F` with compact support (`TauCeti.exists_eLpNorm_
 `‖∂ᵥU‖_q ^ 2 ≤ 2 ^ (2 q + 9) ‖U‖_a ‖∂ᵥ²U‖_b`,
 
 has a constant that depends on `q` only (`ContDiff.eLpNorm_fderiv_apply_sq_le_of_one_le`). For
-`a = b = q = ∞` the constant `4` suffices if `‖∂ᵥ²U‖_∞` is replaced by `‖v‖ ^ 2 ‖D²U‖_∞`
-(`ContDiff.eLpNorm_top_fderiv_apply_sq_le`), and `U` only has to be bounded. Both exponents may be
-`1`. This is the step of the Gagliardo–Nirenberg inequality with an `L^∞` endpoint
-(`TauCeti.exists_eLpNorm_iteratedFDeriv_le`).
+`a = b = q = p` with `1 ≤ p ≤ ∞` the constant `4` suffices if `‖∂ᵥ²U‖_p` is replaced by
+`‖v‖ ^ 2 ‖D²U‖_p` (`ContDiff.eLpNorm_fderiv_apply_sq_le_four_mul`), and `U` only has to be in
+`L^p`. Both exponents may be `1`. This is the step of the Gagliardo–Nirenberg inequality with an
+`L^∞` endpoint (`TauCeti.exists_eLpNorm_iteratedFDeriv_le`).
 
 ## The argument
 
@@ -487,34 +487,34 @@ theorem _root_.ContDiff.eLpNorm_fderiv_apply_sq_le_of_one_le {U : E → F} (hU :
       (one_pos.trans_le (ENNReal.HolderTriple.one_le_of_ofReal_div_two ha hb)))
     fun _ hκ ↦ eLpNorm_fderiv_apply_rpow_le hU v ha hb hκ
 
-/-- **The one-step interpolation inequality along a direction for `L^∞` norms.** For a bounded
-`C²` function `U` and a direction `v`,
+/-- **The one-step interpolation inequality along a direction with equal exponents.** For
+`1 ≤ p ≤ ∞`, a `C²` function `U` with `‖U‖_p < ∞` and a direction `v`,
 
-`‖∂ᵥU‖_∞ ^ 2 ≤ 4 ‖U‖_∞ ‖v‖ ^ 2 ‖D²U‖_∞`.
+`‖∂ᵥU‖_p ^ 2 ≤ 4 ‖U‖_p ‖v‖ ^ 2 ‖D²U‖_p`.
 
-`U` need not have compact support, but it has to be bounded: for a nonconstant affine map the
-right-hand side is `∞ * 0 = 0`. This is the case `a = b = q = ∞` that
+`U` need not have compact support, but `‖U‖_p` has to be finite: for a nonconstant affine map and
+`p = ∞` the right-hand side is `∞ * 0 = 0`. For `p = ∞` this is the case `a = b = q = ∞` that
 `ContDiff.eLpNorm_fderiv_apply_sq_le_of_one_le` leaves out. It is the additive inequality
 `ContDiff.eLpNorm_fderiv_apply_le` with the optimal parameter. -/
-theorem _root_.ContDiff.eLpNorm_top_fderiv_apply_sq_le {U : E → F} (hU : ContDiff ℝ 2 U)
-    (hA : eLpNorm U ∞ μ ≠ ∞) (v : E) :
-    eLpNorm (fun x ↦ fderiv ℝ U x v) ∞ μ ^ 2 ≤
-      4 * eLpNorm U ∞ μ * (‖v‖ₑ ^ 2 * eLpNorm (iteratedFDeriv ℝ 2 U) ∞ μ) := by
+theorem _root_.ContDiff.eLpNorm_fderiv_apply_sq_le_four_mul {U : E → F} (hU : ContDiff ℝ 2 U)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (hA : eLpNorm U p μ ≠ ∞) (v : E) :
+    eLpNorm (fun x ↦ fderiv ℝ U x v) p μ ^ 2 ≤
+      4 * eLpNorm U p μ * (‖v‖ₑ ^ 2 * eLpNorm (iteratedFDeriv ℝ 2 U) p μ) := by
   have hU' : ContDiff ℝ 1 (fderiv ℝ U) := hU.fderiv_right (by norm_num)
-  have hD : eLpNorm (fderiv ℝ (fderiv ℝ U)) ∞ μ = eLpNorm (iteratedFDeriv ℝ 2 U) ∞ μ :=
+  have hD : eLpNorm (fderiv ℝ (fderiv ℝ U)) p μ = eLpNorm (iteratedFDeriv ℝ 2 U) p μ :=
     eLpNorm_congr_norm_ae (hU'.continuous_fderiv one_ne_zero).aestronglyMeasurable
       (hU.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
       (.of_forall fun x ↦ norm_fderiv_fderiv U x)
-  rcases eq_or_ne (eLpNorm U ∞ μ) 0 with hA0 | hA0
+  rcases eq_or_ne (eLpNorm U p μ) 0 with hA0 | hA0
   · obtain rfl : U = 0 := (hU.continuous.ae_eq_iff_eq μ continuous_zero).1
-      ((eLpNorm_eq_zero_iff ENNReal.top_ne_zero).1 hA0)
+      ((eLpNorm_eq_zero_iff (one_pos.trans_le hp).ne').1 hA0)
     simp
-  rcases eq_or_ne (‖v‖ₑ ^ 2 * eLpNorm (iteratedFDeriv ℝ 2 U) ∞ μ) ∞ with hB | hB
+  rcases eq_or_ne (‖v‖ₑ ^ 2 * eLpNorm (iteratedFDeriv ℝ 2 U) p μ) ∞ with hB | hB
   · simp [hB, hA0]
   refine (ENNReal.sq_le_four_mul_mul_of_forall_le
-    (A := ‖v‖ₑ ^ 2 * eLpNorm (iteratedFDeriv ℝ 2 U) ∞ μ) hB hA
+    (A := ‖v‖ₑ ^ 2 * eLpNorm (iteratedFDeriv ℝ 2 U) p μ) hB hA
     fun ε hε ↦ ?_).trans_eq (by ring)
-  simpa only [hD, mul_assoc] using hU.eLpNorm_fderiv_apply_le (mu := μ) (p := ∞) le_top v hε
+  simpa only [hD, mul_assoc] using hU.eLpNorm_fderiv_apply_le (mu := μ) hp v hε
 
 /-- The one-step inequality along a direction, for all exponents `1 ≤ a, b ≤ ∞`, with a constant
 that depends only on the exponent `s`. -/
@@ -527,7 +527,7 @@ private theorem exists_eLpNorm_fderiv_apply_sq_le (μ : Measure E) [μ.IsAddHaar
   · have hab : a⁻¹ + b⁻¹ = 0 := by simpa using ENNReal.HolderTriple.inv_add_inv_eq_inv a b ∞
     obtain ⟨rfl, rfl⟩ : a = ∞ ∧ b = ∞ := by simpa using hab
     refine ⟨4, fun U hU hc v ↦ ?_⟩
-    simpa using hU.eLpNorm_top_fderiv_apply_sq_le
+    simpa using hU.eLpNorm_fderiv_apply_sq_le_four_mul le_top
       (hU.continuous.memLp_of_hasCompactSupport hc).eLpNorm_ne_top v
   · obtain ⟨q, hq, rfl⟩ : ∃ q : ℝ, 0 ≤ q ∧ s = ENNReal.ofReal (q / 2) :=
       ⟨s.toReal * 2, by positivity, by simp [ENNReal.ofReal_toReal hs]⟩
