@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: jcguu95@gmail.com
+Authors: The Tau Ceti contributors, jcguu95@gmail.com
 -/
 module
 
@@ -12,13 +12,16 @@ public import Mathlib.Data.Finset.Range
 /-!
 # Solving triangular recurrences
 
-For a sequence over a field, solve the equation with diagonal coefficient `q n` and a lower
-term `R n` depending only on entries below `n`. At a zero diagonal the recurrence prescribes
-an entry, and the equation at that index is a separate condition.
+This file solves the triangular recurrence `q n * x n + R n x = rhs n` for a sequence `x`, where
+`q n` is the diagonal coefficient, `rhs n` the right-hand side, and the lower term `R n x`
+depends only on the entries `x m` with `m < n`. Where `q n ≠ 0` the equation determines `x n`.
+Where `q n = 0` the entry is a prescribed value `v n`, and the equation at `n` is a separate
+condition that the entry cannot affect.
 
-This solver generalizes the former private solver and prefix uniqueness proof in
-`TauCeti.Analysis.ODE.Complex.RegularSingularPoint` and the former nonresonant coefficient
-recursion in `TauCeti.NumberTheory.ModularForms.Derivative.IndicialRecurrence`.
+`triangularSolve` is the resulting candidate sequence over a field, and `eq_of_triangular`
+compares two solutions on a prefix. They are used for the logarithmic Frobenius recurrence in
+`TauCeti.Analysis.ODE.Complex.RegularSingularPoint` and the formal Serre recurrence in
+`TauCeti.NumberTheory.ModularForms.Derivative.IndicialRecurrence`.
 -/
 
 public section
@@ -36,8 +39,10 @@ theorem triangularKernel_congr [AddCommMonoid K] [Mul K]
     ∑ k ∈ Finset.range j, kernel j k * x k = ∑ k ∈ Finset.range j, kernel j k * y k :=
   Finset.sum_congr rfl fun k hk ↦ by rw [h k (Finset.mem_range.1 hk)]
 
-/-- Solutions of the same triangular recurrence agree on a prefix if their right-hand sides
-and their entries at zero diagonals agree there. Only the nonzero-diagonal equations enter. -/
+/-- Let `R j` depend only on entries below `j`. If `x` satisfies `q j * x j + R j x = rhs j` and
+`y` satisfies `q j * y j + R j y = rhs' j` at every `j < n` with `q j ≠ 0`, the right-hand sides
+agree below `n`, and `x j = y j` at every `j < n` with `q j = 0`, then `x` and `y` agree below
+`n`. -/
 theorem eq_of_triangular [Add K] [IsRightCancelAdd K] [Mul K] [Zero K]
     [IsLeftCancelMulZero K] {x y : ℕ → K} {n : ℕ}
     (hR : ∀ j c d, (∀ m < j, c m = d m) → R j c = R j d)
@@ -59,15 +64,19 @@ theorem eq_of_triangular [Add K] [IsRightCancelAdd K] [Mul K] [Zero K]
 
 variable [Field K] [DecidableEq K]
 
-/-- Use the prescribed entry at a zero diagonal and solve for the entry otherwise. The
-argument to the lower term is truncated so that every recursive call is at a smaller index. -/
+/-- The candidate solution of `q n * x n + R n x = rhs n`: the prescribed value `v n` where
+`q n = 0`, and otherwise `(rhs n - R n x) / q n`, where `x` agrees with the candidate below `n`
+and is `0` from `n` on. When `R n` depends only on entries below `n`, it satisfies the equation
+wherever `q n ≠ 0` (`triangularSolve_spec`). -/
 def triangularSolve (q : ℕ → K) (R : ℕ → (ℕ → K) → K) (rhs v : ℕ → K) (n : ℕ) : K :=
   if q n = 0 then v n else
     (rhs n - R n (fun m ↦ if _hm : m < n then triangularSolve q R rhs v m else 0)) / q n
 termination_by n
 decreasing_by exact _hm
 
-/-- The recurrence written using the whole solution sequence. -/
+/-- If `R n` depends only on entries below `n`, then `triangularSolve q R rhs v n` is `v n` when
+`q n = 0` and `(rhs n - R n x) / q n` otherwise, where `x` is the whole sequence
+`triangularSolve q R rhs v`. -/
 theorem triangularSolve_eq (hR : ∀ j c d, (∀ m < j, c m = d m) → R j c = R j d) (n : ℕ) :
     triangularSolve q R rhs v n =
       if q n = 0 then v n else (rhs n - R n (triangularSolve q R rhs v)) / q n := by
@@ -77,21 +86,23 @@ theorem triangularSolve_eq (hR : ∀ j c d, (∀ m < j, c m = d m) → R j c = R
   simpa only [dite_eq_ite] using congrArg
     (fun z ↦ if q n = 0 then v n else (rhs n - z) / q n) h
 
-/-- At a zero diagonal no condition on the lower term is needed to read the prescribed entry. -/
+/-- Where `q n = 0`, the candidate entry is the prescribed value `v n`, for every lower term `R`. -/
 @[simp]
 theorem triangularSolve_of_eq_zero {n : ℕ} (hq : q n = 0) :
     triangularSolve q R rhs v n = v n := by
   rw [triangularSolve]
   simp [hq]
 
-/-- At a nonzero diagonal the equation determines the entry by division. -/
+/-- If `R n` depends only on entries below `n` and `q n ≠ 0`, the candidate entry is
+`(rhs n - R n x) / q n`, where `x` is the whole sequence `triangularSolve q R rhs v`. -/
 theorem triangularSolve_of_ne_zero
     (hR : ∀ j c d, (∀ m < j, c m = d m) → R j c = R j d) {n : ℕ} (hq : q n ≠ 0) :
     triangularSolve q R rhs v n = (rhs n - R n (triangularSolve q R rhs v)) / q n := by
   rw [triangularSolve_eq hR]
   simp [hq]
 
-/-- The constructed sequence satisfies the equation at a nonzero diagonal. -/
+/-- If `R n` depends only on entries below `n` and `q n ≠ 0`, the candidate sequence `x`
+satisfies `q n * x n + R n x = rhs n`. -/
 theorem triangularSolve_spec (hR : ∀ j c d, (∀ m < j, c m = d m) → R j c = R j d)
     {n : ℕ} (hq : q n ≠ 0) :
     q n * triangularSolve q R rhs v n + R n (triangularSolve q R rhs v) = rhs n := by
