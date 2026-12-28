@@ -89,11 +89,12 @@ theorem weightSpace_self_one_eq_top_iff [Monoid X] {π : C →ₐc[R] MonoidAlge
     weightSpace C π.toCoalgHom 1 = ⊤ ↔
       π = (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R C) := by
   classical
-  refine ⟨fun h ↦ BialgHom.ext fun c ↦ ?_,
+  refine ⟨fun h ↦ BialgHom.toCoalgHom_injective (eq_of_forall_weightSpace_self_eq fun x ↦ ?_),
     fun h ↦ by rw [h, weightSpace_unitBialgHom_comp_counitBialgHom, ite_eq_left rfl]⟩
-  have hc : c ∈ weightSpace C π.toCoalgHom 1 := h ▸ Submodule.mem_top
-  rw [← BialgHom.toCoalgHom_apply, map_eq_counit_smul_single_of_mem_weightSpace _ hc]
-  simp [Algebra.algebraMap_eq_smul_one, MonoidAlgebra.one_def]
+  rw [weightSpace_unitBialgHom_comp_counitBialgHom]
+  split_ifs with hx
+  · rw [hx, h]
+  · exact weightSpace_eq_bot_of_eq_top h hx
 
 /-- **Homomorphisms to finite group schemes.** If `X` is cancellative and has no torsion, and `C` is
 a finite module over `R`, then every homomorphism `D(X) → Spec C` is trivial. -/
@@ -125,8 +126,7 @@ theorem _root_.BialgHom.eq_unitBialgHom_comp_counitBialgHom_of_finite [Module.Fi
     simpa [-map_pow, -MonoidAlgebra.smul_single, hπ, hx'] using congr($(hcomm).ofConv v)
   -- Hence every `x ^ n` is a weight. But the weights of the regular representation are finite in
   -- number.
-  refine Set.infinite_range_of_injective (injective_pow_iff_not_isOfFinOrder.2
-    (not_isOfFinOrder_of_isMulTorsionFree hx))
+  refine infinite_powers.2 (not_isOfFinOrder_of_isMulTorsionFree hx)
     ((finite_setOf_weightSpace_ne_bot C π.toCoalgHom).subset ?_)
   rintro _ ⟨n, rfl⟩ hn
   have hmem := map_matrixCoefficient_mem_span_single π.toCoalgHom (Coalgebra.counit (R := R))

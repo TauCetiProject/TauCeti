@@ -84,11 +84,10 @@ theorem nonabelianH1ToKottwitzSet_mem_newtonKernel {H : Type*} [Semiring H] [Hop
     (x : NonabelianH1 Gal(Unramified E/E) (GaloisPoints E H (Unramified E))) :
     nonabelianH1ToKottwitzSet E H x ∈ newtonKernel E H := by
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
-  have hπ₀ : algebraMap E (Breve E) π ≠ 0 := by simpa using hπ.ne_zero
   obtain ⟨r, hr, b, hb, h⟩ := exists_twistedNorm_eq_one_and_mk_eq_nonabelianH1ToKottwitzSet x
   -- The norm of `b` is `1`, so `b` is decent with the trivial cocharacter.
-  have hdec := (isDecentPoint_trivialCocharacter_iff (σ := frobenius E) (π := .mk0 _ hπ₀)).2
-    ⟨Nat.pos_of_ne_zero hr, hb⟩
+  have hdec := (isDecentPoint_trivialCocharacter_iff (σ := frobenius E)
+    (π := .mk0 _ hπ.algebraMap_breve_ne_zero)).2 ⟨Nat.pos_of_ne_zero hr, hb⟩
   rw [← h, mk_mem_newtonKernel_iff]
   exact (hdec.eq_trivialCocharacter_iff_maxUnramifiedCompletion_newtonHom_eq hπ rfl).1 rfl
 
@@ -108,7 +107,7 @@ theorem range_nonabelianH1ToKottwitzSet :
     fun x hx ↦ ?_
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
   obtain ⟨ϖ, hϖ⟩ : ∃ ϖ : (Breve E)ˣ, (ϖ : Breve E) = algebraMap E (Breve E) π :=
-    ⟨.mk0 _ (by simpa using hπ.ne_zero), rfl⟩
+    ⟨.mk0 _ hπ.algebraMap_breve_ne_zero, rfl⟩
   -- The cocharacter of a decent representative is trivial, so its norm is `1`.
   obtain ⟨b, r, rfl, hr, h⟩ := exists_mk_eq_and_isDecentPoint hπ hϖ x
   obtain ⟨l, hl⟩ := h r hr dvd_rfl

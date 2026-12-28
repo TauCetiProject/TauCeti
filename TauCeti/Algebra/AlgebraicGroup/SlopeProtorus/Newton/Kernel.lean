@@ -174,7 +174,8 @@ variable (E H) in
 @[simp]
 theorem one_mem_newtonKernel [Coalgebra.IsCocomm E H] : 1 ∈ newtonKernel E H := by
   rw [← map_one (AlgHom.TwistedConjClasses.mkHom _), AlgHom.TwistedConjClasses.mkHom_apply,
-    mk_mem_newtonKernel_iff, newtonHom_one]
+    mem_newtonKernel_iff_isNewtonRepresentative]
+  exact isNewtonRepresentative_mk_one E H
 
 end Semiring
 
