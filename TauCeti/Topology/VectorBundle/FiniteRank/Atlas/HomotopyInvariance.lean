@@ -35,6 +35,8 @@ map is bijective on the fibres over the image (`TauCeti.FiniteRankAtlas.isIso_pu
 `X` are *homotopic through isomorphisms* (`CategoryTheory.Iso.FiniteRankAtlasHomotopic`) when they
 are the ends of an isomorphism between the pullbacks of `A` and `D` to `X × [0, 1]`. Pullback along
 a continuous map preserves this relation (`CategoryTheory.Iso.FiniteRankAtlasHomotopic.pullback`).
+The straight line between two bundle maps `f g : A ⟶ D` is a bundle map over `X × [0, 1]`
+(`TauCeti.FiniteRankAtlas.lineMapHom`); it gives such a homotopy when it is bijective on fibres.
 
 ## References
 
@@ -79,6 +81,46 @@ theorem fiberMap_pullbackIsoOfBijective_hom (g : A ⟶ D)
   rw [pullbackIsoOfBijective_hom, fiberMap_pullbackMap]
 
 end PullbackIso
+
+section LineMap
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] {X : Type*}
+  [TopologicalSpace X] {A D : FiniteRankAtlas 𝕜 X}
+
+/-- The straight line from a bundle map `f` to a bundle map `g`, as a bundle map over
+`X × [0, 1]`. Its fibre map over `(x, t)` is `(1 - t) f_x + t g_x`. -/
+noncomputable def lineMapHom (f g : A ⟶ D) :
+    A.pullback (ContinuousMap.fst : C(X × unitInterval, X)) ⟶ D.pullback ContinuousMap.fst :=
+  AffineMap.lineMap (pullbackMap .fst f) (pullbackMap .fst g)
+    (⟨fun p ↦ algebraMap ℝ 𝕜 p.2, by fun_prop⟩ : C(X × unitInterval, 𝕜))
+
+/-- The fibre map of the straight line over `(x, t)` is the point at `t` of the straight line
+between the fibre maps over `x`. -/
+theorem fiberMap_lineMapHom (f g : A ⟶ D) (x : X) (t : unitInterval) :
+    (lineMapHom f g).fiberMap (x, t) =
+      AffineMap.lineMap (f.fiberMap x) (g.fiberMap x) (algebraMap ℝ 𝕜 t) := by
+  simp only [lineMapHom, AffineMap.lineMap_apply_module', fiberMap_add, fiberMap_smul,
+    fiberMap_sub, fiberMap_pullbackMap]
+  -- The fibres of the pullbacks over `(x, t)` are literally those of `A` and `D` over `x`.
+  rfl
+
+@[simp] theorem fiberMap_lineMapHom_zero (f g : A ⟶ D) (x : X) :
+    (lineMapHom f g).fiberMap (x, 0) = f.fiberMap x := by
+  have h : AffineMap.lineMap (f.fiberMap x) (g.fiberMap x)
+      (algebraMap ℝ 𝕜 ((0 : unitInterval) : ℝ)) = f.fiberMap x := by simp
+  exact (fiberMap_lineMapHom f g x 0).trans h
+
+@[simp] theorem fiberMap_lineMapHom_one (f g : A ⟶ D) (x : X) :
+    (lineMapHom f g).fiberMap (x, 1) = g.fiberMap x := by
+  have h : AffineMap.lineMap (f.fiberMap x) (g.fiberMap x)
+      (algebraMap ℝ 𝕜 ((1 : unitInterval) : ℝ)) = g.fiberMap x := by simp
+  exact (fiberMap_lineMapHom f g x 1).trans h
+
+/-- The straight line from a bundle map to itself is constant. -/
+@[simp] theorem lineMapHom_self (f : A ⟶ D) : lineMapHom f f = pullbackMap .fst f :=
+  AffineMap.lineMap_same_apply _ _
+
+end LineMap
 
 end TauCeti.FiniteRankAtlas
 

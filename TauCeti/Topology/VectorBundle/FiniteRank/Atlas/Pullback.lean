@@ -25,7 +25,8 @@ the topology of a pullback: a map into it is continuous exactly when its base pr
 image under the canonical lift `pullbackLift` to the total space of `A` are continuous
 (`continuous_totalSpace_pullback_iff`, `continuous_mk_pullback_iff`).
 
-Bundle maps pull back fibrewise (`pullbackMap`), giving the additive functor
+Bundle maps over a product `X × Z` between atlases pulled back from `X` restrict to the slices
+`X × {z}` (`sliceHom`). Bundle maps pull back fibrewise (`pullbackMap`), giving the additive functor
 `pullbackFunctor f : FiniteRankAtlas 𝕜 Y ⥤ FiniteRankAtlas 𝕜 X`. Being additive it preserves the
 zero atlas and Whitney sums, which are the biproducts of the atlas category. Pullback along a
 composite is literally the iterated pullback (`pullback_comp`, `pullbackFunctor_comp`), pullback
@@ -193,7 +194,35 @@ original map at `f x`. -/
 @[simp] theorem pullbackMap_add (g h : A ⟶ D) :
     pullbackMap f (g + h) = pullbackMap f g + pullbackMap f h := (rfl)
 
+@[simp] theorem pullbackMap_smul (c : C(Y, 𝕜)) (g : A ⟶ D) :
+    pullbackMap f (c • g) = c.comp f • pullbackMap f g := (rfl)
+
 end PullbackMap
+
+section Slice
+
+variable {Z : Type*} [TopologicalSpace Z] {A D : FiniteRankAtlas 𝕜 X}
+
+/-- The restriction to `X × {z}` of bundle maps over `X × Z` between atlases pulled back from
+`X`, as an additive map. -/
+def sliceHom (z : Z) :
+    (A.pullback (ContinuousMap.fst : C(X × Z, X)) ⟶ D.pullback .fst) →+ (A ⟶ D) :=
+  AddMonoidHom.mk' (fun g ↦
+    { fiberMap x := g.fiberMap (x, z)
+      continuous_totalSpaceMap := (D.continuous_pullbackLift _).comp <|
+        g.continuous_totalSpaceMap.comp <| (A.continuous_mk_pullback_iff .fst
+          (b := fun p : TotalSpace Unit A.Fiber ↦ (p.proj, z)) (by fun_prop) fun p ↦ p.snd).2
+            continuous_id }) fun g h ↦ hom_ext fun x ↦ fiberMap_add g h (x, z)
+
+@[simp] theorem fiberMap_sliceHom (z : Z)
+    (g : A.pullback (ContinuousMap.fst : C(X × Z, X)) ⟶ D.pullback .fst) (x : X) :
+    (sliceHom z g).fiberMap x = g.fiberMap (x, z) := (rfl)
+
+/-- A bundle map pulled back from `X` restricts to itself on every slice. -/
+@[simp] theorem sliceHom_pullbackMap (z : Z) (g : A ⟶ D) :
+    sliceHom z (pullbackMap .fst g) = g := (rfl)
+
+end Slice
 
 variable (𝕜) in
 /-- Pullback of variable-rank atlases and their bundle maps along a continuous map. -/
