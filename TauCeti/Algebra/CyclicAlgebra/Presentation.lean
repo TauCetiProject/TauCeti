@@ -230,6 +230,13 @@ section AlgEquiv
 
 variable {D' : Type*} [Ring D'] [Algebra R D'] (h' : CyclicAlgebraPresentation σ π n D')
 
+include h in
+/-- For `n = 0` the algebra is zero, so an equation in it may be proved for `n ≠ 0` only. -/
+private theorem eq_of_neZero {d e : D} (H : ∀ _ : NeZero n, d = e) : d = e := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact h.coord.injective (Subsingleton.elim _ _)
+  · exact H ⟨hn⟩
+
 private theorem coord_symm_coord_eq_lift [NeZero n] (d : D) :
     h'.coord.symm (h.coord d) = h.lift h'.coeff h'.gen h'.gen_mul_coeff h'.gen_pow d := by
   rw [coord_symm_apply, lift_apply]
@@ -237,11 +244,8 @@ private theorem coord_symm_coord_eq_lift [NeZero n] (d : D) :
 /-- **Uniqueness**: two algebras with presentations for the same `σ`, `π` and `n` are isomorphic, by
 the map which preserves the coordinates. -/
 noncomputable def algEquiv : D ≃ₐ[R] D' :=
-  .ofLinearEquiv (h.coord.trans h'.coord.symm) fun d e ↦ by
-    rcases eq_or_ne n 0 with rfl | hn
-    · exact h'.coord.injective (Subsingleton.elim _ _)
-    · have : NeZero n := ⟨hn⟩
-      simp only [LinearEquiv.trans_apply, coord_symm_coord_eq_lift, map_mul]
+  .ofLinearEquiv (h.coord.trans h'.coord.symm) fun d e ↦ h'.eq_of_neZero fun _ ↦ by
+    simp only [LinearEquiv.trans_apply, coord_symm_coord_eq_lift, map_mul]
 
 /-- The comparison isomorphism preserves the coordinates. -/
 @[simp]
@@ -249,22 +253,14 @@ theorem coord_algEquiv (d : D) : h'.coord (h.algEquiv h' d) = h.coord d := by
   simp [algEquiv, -coord_symm_apply]
 
 @[simp]
-theorem algEquiv_coeff (b : B) : h.algEquiv h' (h.coeff b) = h'.coeff b := by
-  apply h'.coord.injective
-  rcases eq_or_ne n 0 with rfl | hn
-  · exact Subsingleton.elim _ _
-  · have : NeZero n := ⟨hn⟩
-    simp
+theorem algEquiv_coeff (b : B) : h.algEquiv h' (h.coeff b) = h'.coeff b :=
+  h'.eq_of_neZero fun _ ↦ h'.coord.injective (by simp)
 
 @[simp]
 theorem algEquiv_gen : h.algEquiv h' h.gen = h'.gen := by
-  apply h'.coord.injective
-  rcases eq_or_ne n 0 with rfl | hn
-  · exact Subsingleton.elim _ _
-  · have : NeZero n := ⟨hn⟩
-    ext j
-    rw [coord_algEquiv, ← mul_one h.gen, ← mul_one h'.gen, coord_gen_mul, coord_gen_mul, coord_one,
-      coord_one]
+  refine h'.eq_of_neZero fun _ ↦ h'.coord.injective (funext fun j ↦ ?_)
+  rw [coord_algEquiv, ← mul_one h.gen, ← mul_one h'.gen, coord_gen_mul, coord_gen_mul, coord_one,
+    coord_one]
 
 @[simp]
 theorem algEquiv_self : h.algEquiv h = .refl :=
@@ -298,16 +294,16 @@ theorem forall_mulLeft_mem_invtSubmodule_iff {A κ : Type*} [Semiring A] [Algebr
   -- left multiplication
   have hφ (d : D) : φ d = (LinearMap.mulLeft R d).baseChange A := rfl
   simp only [← hφ] at hu hc ⊢
-  have hcoeff (c : B) : N ∈ Module.End.invtSubmodule (φ (h.coeff c)) := by
-    refine mem_invtSubmodule_of_mem_adjoin (R := R) (s := φ.comp h.coeff '' Set.range b) ?_ ?_
-    · rintro _ ⟨_, ⟨k, rfl⟩, rfl⟩
-      exact hc k
-    · rw [← AlgHom.map_adjoin, hb]
-      exact ⟨c, Algebra.mem_top, rfl⟩
-  refine mem_invtSubmodule_of_mem_adjoin (R := R) (s := φ '' insert h.gen (Set.range h.coeff)) ?_ ?_
-  · rintro _ ⟨_, rfl | ⟨c, rfl⟩, rfl⟩
-    exacts [hu, hcoeff c]
-  · rw [← AlgHom.map_adjoin, h.adjoin_eq_top]
+  have htop : Algebra.adjoin R (insert h.gen (h.coeff '' Set.range b)) = ⊤ := by
+    refine eq_top_iff.2 (h.adjoin_eq_top.ge.trans (Algebra.adjoin_le (Set.insert_subset
+      (Algebra.subset_adjoin (Set.mem_insert _ _)) ?_)))
+    rw [← AlgHom.coe_range, ← Algebra.map_top, ← hb, AlgHom.map_adjoin]
+    exact SetLike.coe_subset_coe.2 (Algebra.adjoin_mono (Set.subset_insert _ _))
+  refine mem_invtSubmodule_of_mem_adjoin (R := R)
+    (s := φ '' insert h.gen (h.coeff '' Set.range b)) ?_ ?_
+  · rintro _ ⟨_, rfl | ⟨_, ⟨k, rfl⟩, rfl⟩, rfl⟩
+    exacts [hu, hc k]
+  · rw [← AlgHom.map_adjoin, htop]
     exact ⟨d, Algebra.mem_top, rfl⟩
 
 include h in
@@ -346,30 +342,28 @@ private theorem shift_pow_smul [NeZero n] (k : ℕ) (b : B) (x : Fin n → B) :
   | zero => simp
   | succ k ih => simp [pow_succ', ih, shift_smul]
 
+private theorem shift_single [NeZero n] (j : Fin n) :
+    shift σ π n (Pi.single j 1) = (if j + 1 = 0 then π else 1) • Pi.single (j + 1) 1 := by
+  ext k
+  rcases eq_or_ne k (j + 1) with rfl | hk
+  · simp [shift_apply]
+  · simp [shift_apply, hk, mt sub_eq_iff_eq_add.1 hk]
+
 private theorem shift_pow_single [NeZero n] (j : Fin n) :
     (shift σ π n ^ (j : ℕ)) (Pi.single 0 1) = Pi.single j 1 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne n)
   induction j using Fin.induction with
   | zero => simp
   | succ j ih =>
-    rw [Fin.val_succ, pow_succ', mul_apply_eq_comp, ← Fin.val_castSucc, ih]
-    ext k
-    have hk : k - 1 = j.castSucc ↔ k = j.succ := by simp [sub_eq_iff_eq_add]
-    rcases eq_or_ne k j.succ with rfl | h
-    · simp [shift_apply, hk.2 rfl, Fin.succ_ne_zero]
-    · simp [shift_apply, h, mt hk.1 h]
+    rw [Fin.val_succ, pow_succ', mul_apply_eq_comp, ← Fin.val_castSucc, ih, shift_single]
+    simp [Fin.succ_ne_zero]
 
 private theorem shift_pow_card [NeZero n] (hσ : σ ^ n = 1) : shift σ π n ^ n = π • 1 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne n)
   have h0 : (shift σ π (m + 1) ^ (m + 1)) (Pi.single 0 1) = π • Pi.single 0 1 := by
     have h := shift_pow_single σ π (m + 1) (Fin.last m)
     rw [Fin.val_last] at h
-    rw [pow_succ', mul_apply_eq_comp, h]
-    ext k
-    have hk : k - 1 = Fin.last m ↔ k = 0 := by simp [sub_eq_iff_eq_add]
-    rcases eq_or_ne k 0 with rfl | h
-    · simp [shift_apply, hk.2 rfl]
-    · simp [shift_apply, h, mt hk.1 h]
+    rw [pow_succ', mul_apply_eq_comp, h, shift_single, Fin.last_add_one, ite_eq_left rfl]
   refine LinearMap.ext fun x ↦ ?_
   have hx : x = ∑ j, x j • (Pi.single j 1 : Fin (m + 1) → B) := pi_eq_sum_univ' x
   rw [hx, map_sum, map_sum]
