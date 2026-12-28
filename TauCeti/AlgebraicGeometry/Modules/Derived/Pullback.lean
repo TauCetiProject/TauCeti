@@ -22,8 +22,9 @@ derived categories, `Lf^* : D(𝒪_Y) ⥤ D(𝒪_X)`, is `AlgebraicGeometry.Sche
 It is the left derived functor of `f^*` on homotopy categories with respect to quasi-isomorphisms,
 with comparison `AlgebraicGeometry.Scheme.Hom.derivedPullbackCounit`, and it is computed by K-flat
 resolutions: on a K-flat complex `P`, `Lf^* P ≅ f^* P`
-(`AlgebraicGeometry.Scheme.Hom.derivedPullbackKFlatIso`). It exists because `f^*` sends
-quasi-isomorphisms between K-flat complexes to quasi-isomorphisms
+(`AlgebraicGeometry.Scheme.Hom.derivedPullbackKFlatIso`), naturally in maps of K-flat complexes
+(`AlgebraicGeometry.Scheme.Hom.derivedPullbackKFlatIso_hom_naturality`). It exists because `f^*`
+sends quasi-isomorphisms between K-flat complexes to quasi-isomorphisms
 (`AlgebraicGeometry.Scheme.Modules.quasiIso_mapHomologicalComplex_pullback_of_isKFlat`) and K-flat
 complexes form a left derivability structure on complexes of `𝒪_Y`-modules, so the general results
 for such functors apply
@@ -143,6 +144,25 @@ lemma derivedPullbackKFlatIso_inv (P : CochainComplex Y.Modules ℤ) [P.IsKFlat]
         f.derivedPullback.map ((quotientCompQhIso _).hom.app P) := by
   simp [derivedPullbackKFlatIso]
 
+/-- The isomorphisms `Lf^* P ≅ f^* P` on K-flat complexes are natural: for a morphism
+`φ : P ⟶ P'` of K-flat complexes, `Lf^*` acts on `Q.map φ` as `f^*` acts termwise on `φ`. -/
+@[reassoc]
+lemma derivedPullbackKFlatIso_hom_naturality {P P' : CochainComplex Y.Modules ℤ} [P.IsKFlat]
+    [P'.IsKFlat] (φ : P ⟶ P') :
+    f.derivedPullback.map (Q.map φ) ≫ (f.derivedPullbackKFlatIso P').hom =
+      (f.derivedPullbackKFlatIso P).hom ≫
+        Q.map (((pullback f).mapHomologicalComplex (.up ℤ)).map φ) := by
+  have h₁ := (quotientCompQhIso Y.Modules).inv.naturality φ
+  have h₂ := f.derivedPullbackCounit.naturality ((HomotopyCategory.quotient _ _).map φ)
+  have h₃ := Qh.congr_map (((pullback f).mapHomotopyCategoryFactors (.up ℤ)).inv.naturality φ)
+  have h₄ := (quotientCompQhIso X.Modules).hom.naturality
+    (((pullback f).mapHomologicalComplex (.up ℤ)).map φ)
+  simp only [Functor.map_comp] at h₃
+  dsimp at h₁ h₂ h₃ h₄
+  simp only [derivedPullbackKFlatIso_hom, Category.assoc]
+  rw [← f.derivedPullback.map_comp_assoc, h₁, f.derivedPullback.map_comp_assoc,
+    reassoc_of% h₂, reassoc_of% h₃, h₄]
+
 /-- **The derived pullback is left adjoint to the total direct image**: `Lf^* ⊣ Rf_*` on the
 unbounded derived categories of module sheaves, for every morphism of schemes `f`. It is induced
 by the adjunction `f^* ⊣ f_*` on homotopy categories. -/
@@ -212,5 +232,29 @@ lemma derivedPullbackIdIso_hom_app_counit (K : DerivedCategory X.Modules) :
   simpa [derivedPullbackIdIso] using
     (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).leftAdjointUniq_hom_app_counit
       (Adjunction.id.ofNatIsoRight (totalDirectImageIdIso X).symm) K
+
+/-- The component of `derivedPullbackIdIso` at `K` is `L(𝟙 X)^*` of the identification
+`K ≅ R(𝟙 X)_* K` of `totalDirectImageIdIso`, followed by the counit of `L(𝟙 X)^* ⊣ R(𝟙 X)_*`. -/
+lemma derivedPullbackIdIso_hom_app (K : DerivedCategory X.Modules) :
+    (derivedPullbackIdIso X).hom.app K =
+      (derivedPullback (𝟙 X)).map ((totalDirectImageIdIso X).inv.app K) ≫
+        (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).counit.app K := by
+  rw [← derivedPullbackIdIso_hom_app_counit, ← Category.assoc,
+    (derivedPullbackIdIso X).hom.naturality]
+  simp
+
+/-- The component of the inverse of `derivedPullbackIdIso` at `K` is the unit of
+`L(𝟙 X)^* ⊣ R(𝟙 X)_*`, followed by the identification `R(𝟙 X)_* L(𝟙 X)^* K ≅ L(𝟙 X)^* K` of
+`totalDirectImageIdIso`. -/
+lemma derivedPullbackIdIso_inv_app (K : DerivedCategory X.Modules) :
+    (derivedPullbackIdIso X).inv.app K =
+      (derivedPullbackTotalDirectImageAdjunction (𝟙 X)).unit.app K ≫
+        (totalDirectImageIdIso X).hom.app ((derivedPullback (𝟙 X)).obj K) := by
+  have h := (totalDirectImageIdIso X).hom.naturality ((derivedPullbackIdIso X).hom.app K)
+  dsimp at h
+  rw [← cancel_mono ((derivedPullbackIdIso X).hom.app K), Iso.inv_hom_id_app, Category.assoc,
+    ← h]
+  exact ((unit_derivedPullbackIdIso_hom_app_assoc K _).trans
+    ((totalDirectImageIdIso X).inv_hom_id_app K)).symm
 
 end AlgebraicGeometry.Scheme.Hom
