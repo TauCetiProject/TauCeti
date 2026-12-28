@@ -10,7 +10,7 @@ public import TauCeti.Probability.StochasticIntegral.ControlProcess.Integrable
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Time
 import TauCeti.MeasureTheory.Function.LpSeminorm.UniformConvergence
 import TauCeti.Probability.Process.SimpleProcess.Approximation
-import TauCeti.Probability.Process.Stieltjes.Doleans
+import TauCeti.Probability.StochasticIntegral.ControlProcess.Measure
 
 /-!
 # Approximation by simple processes for the control seminorms
@@ -55,10 +55,10 @@ paths, and the values of the integrals are in a complete space for the convergen
 
 ## Implementation notes
 
-For the existence, the squared control seminorm at `τ_k` is dominated by the integral against a
-finite measure `ν_k` on `ι × Ω`, namely `k` times the restriction to `(⊥, τ_k)` of the Doléans
-measure of `A`. One sequence of simple processes approximates `V` in all the spaces `L²(ν_k)`. The
-density `k` replaces the left value `A_{τ_k-} ≤ k`, so that its measurability is not needed.
+For the existence, the squared control seminorm at `τ_k` is the integral of the squared norm for the
+control measure `MeasureTheory.Measure.controlMeasure P A τ_k`, which is finite because
+`A_{τ_k-} ≤ k`. One sequence of simple processes approximates `V` in the `L²` spaces of all these
+measures.
 
 ## References
 
@@ -71,8 +71,7 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/Integral/Construction.lean` by Rémy Degenne, declarations `IsApproxSeq`,
 `exists_isApproxSeq`, `ae_tendstoUniformlyOn_of_controlNormSq_le`, `ae_eq_of_tendsto_controlNormSq`
-and the lemmas in the namespace `IsApproxSeq`. The dominating measures `ν_k` replace the control
-measures used there.
+and the lemmas in the namespace `IsApproxSeq`.
 -/
 
 public section
@@ -220,61 +219,36 @@ theorem isStoppingTime_controlTime (hA : B.IsControlProcess X A 𝓕 P)
 
 /-! ### Existence of approximating sequences -/
 
-/-- The squared control seminorm at the localizing time `controlTime A V k` is dominated by the
-integral of the squared norm against a finite measure on `ι × Ω`, for which `V` is square
-integrable. -/
-private theorem exists_isFiniteMeasure_controlNormSq_le [IsFiniteMeasure P]
-    (hA : B.IsControlProcess X A 𝓕 P) (hV : IsControlIntegrable 𝓕 A V) (k : ℕ) :
-    ∃ ν : Measure (ι × Ω), IsFiniteMeasure ν ∧ ∫⁻ q, ‖V q.1 q.2‖ₑ ^ 2 ∂ν < ∞ ∧
-      ∀ U : ι → Ω → E, StronglyMeasurable (uncurry U) →
-        P.controlNormSq A (controlTime A V k) U ≤ ∫⁻ q, ‖U q.1 q.2‖ₑ ^ 2 ∂ν := by
-  have hτ := (hA.isStoppingTime_controlTime hV k).measurable'
-  let D : Set (ι × Ω) := {p | ⊥ < p.1 ∧ (p.1 : WithTop ι) < controlTime A V k p.2}
-  have hD : MeasurableSet D := (measurable_fst measurableSet_Ioi).inter
-    (measurableSet_lt (WithTop.measurable_coe.comp measurable_fst) (hτ.comp measurable_snd))
-  let ν : Measure (ι × Ω) := (k : ℝ≥0∞) • (P.doleansMeasureOfMono A).restrict D
-  -- integrals against `ν` are iterated integrals over `(⊥, τ_k)`
-  have h_lint {f : ι × Ω → ℝ≥0∞} (hf : Measurable f) :
-      ∫⁻ q, f q ∂ν = k * ∫⁻ ω, ∫⁻ s in {s | ⊥ < s ∧ (s : WithTop ι) < controlTime A V k ω},
-        f (s, ω) ∂(stieltjesMeasureOfMono (A · ω)) ∂P := by
-    rw [lintegral_smul_measure, smul_eq_mul, ← lintegral_indicator hD,
-      Measure.lintegral_doleansMeasureOfMono hA.measurable_stieltjesMeasureOfMono
-        (hf.indicator hD).aemeasurable]
-    congr 1
-    exact lintegral_congr fun ω ↦ lintegral_indicator (measurable_prodMk_right (y := ω) hD) _
-  have h_left (ω : Ω) : leftValue A (controlTime A V k) ω ≤ k :=
-    leftValue_le_iff.2 fun _ ht ↦ (ofReal_lt_of_lt_controlTime ht).le
-  have h_sq {U : ι → Ω → E} (hU : StronglyMeasurable (uncurry U)) :
-      Measurable fun q : ι × Ω ↦ ‖U q.1 q.2‖ₑ ^ 2 := hU.eNorm.pow_const 2
-  refine ⟨ν, ⟨?_⟩, ?_, fun U hU ↦ ?_⟩
-  · rw [← lintegral_one, h_lint measurable_const]
-    refine (mul_le_mul_right (lintegral_mono (g := fun _ ↦ (k : ℝ≥0∞)) fun ω ↦ ?_) _).trans_lt
-      (by rw [lintegral_const]; finiteness)
-    rw [setLIntegral_const, one_mul]
-    exact (stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le_leftValue (hA.nonneg ⊥ ω) _).trans
-      (h_left ω)
-  · rw [h_lint (h_sq (hV.isStronglyPredictable.stronglyMeasurable_uncurry.mono
-      𝓕.predictable_le_prod))]
-    refine (mul_le_mul_right (lintegral_mono (setLIntegral_controlTime_le A V k)) _).trans_lt ?_
-    rw [lintegral_const]
-    finiteness
-  · rw [h_lint (h_sq hU), Measure.controlNormSq_def, ← lintegral_const_mul' _ _ (by finiteness)]
-    gcongr with ω
-    exact h_left ω
-
 /-- **Existence of approximating sequences** (Métivier, 24.1). For a finite measure, every process
 integrable with respect to a control process of `X` has an approximating sequence of simple
 processes. -/
 theorem exists_isApproxSeq [IsFiniteMeasure P] (hA : B.IsControlProcess X A 𝓕 P)
     (hV : IsControlIntegrable 𝓕 A V) : ∃ W : ℕ → SimpleProcess E 𝓕, B.IsApproxSeq X A V W P := by
-  choose ν hν hVν hle using hA.exists_isFiniteMeasure_controlNormSq_le hV
-  obtain ⟨W, hW⟩ := hV.isStronglyPredictable.exists_seq_simpleProcess_forall_lintegral_sub_le hVν
+  have hA_meas (t : ι) : Measurable (A t) := (hA.adapted t).mono (𝓕.le t) le_rfl
+  have hτ (k : ℕ) := (hA.isStoppingTime_controlTime hV k).measurable'
+  have h_left (k : ℕ) (ω : Ω) : leftValue A (controlTime A V k) ω ≤ k :=
+    leftValue_le_iff.2 fun _ ht ↦ (ofReal_lt_of_lt_controlTime ht).le
+  have h_eq (k : ℕ) {U : ι → Ω → E} (hU : IsStronglyPredictable 𝓕 U) :
+      ∫⁻ q, ‖U q.1 q.2‖ₑ ^ 2 ∂P.controlMeasure A (controlTime A V k) =
+        P.controlNormSq A (controlTime A V k) U :=
+    Measure.lintegral_controlMeasure_eq_controlNormSq hA_meas hA.monotone hA.isRightContinuous
+      (hτ k) (hU.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).aestronglyMeasurable.eNorm
+  have h_fin (k : ℕ) : IsFiniteMeasure (P.controlMeasure A (controlTime A V k)) :=
+    ⟨(Measure.controlMeasure_univ_le_of_leftValue_le hA_meas hA.monotone hA.isRightContinuous (hτ k)
+      (ae_of_all _ (hA.nonneg ⊥)) (ae_of_all _ (h_left k))).trans_lt (by finiteness)⟩
+  have hV_lt (k : ℕ) :
+      ∫⁻ q, ‖V q.1 q.2‖ₑ ^ 2 ∂P.controlMeasure A (controlTime A V k) < ∞ := by
+    rw [h_eq k hV.isStronglyPredictable, Measure.controlNormSq_def]
+    refine (lintegral_mono fun ω ↦
+      mul_le_mul' (h_left k ω) (setLIntegral_controlTime_le A V k ω)).trans_lt ?_
+    rw [lintegral_const]
+    finiteness
+  obtain ⟨W, hW⟩ := hV.isStronglyPredictable.exists_seq_simpleProcess_forall_lintegral_sub_le hV_lt
     (ε := fun n ↦ 4⁻¹ ^ n) fun n ↦ by simp
   refine ⟨W, hV, hA, fun k ↦ ?_⟩
   obtain ⟨C, hC, hCW⟩ := hW k
-  refine ⟨C, hC, fun n ↦ (hle k _ ?_).trans (hCW n)⟩
-  exact ((W n).isStronglyPredictable.sub hV.isStronglyPredictable).stronglyMeasurable_uncurry.mono
-    𝓕.predictable_le_prod
+  exact ⟨C, hC, fun n ↦
+    (h_eq k ((W n).isStronglyPredictable.sub hV.isStronglyPredictable)).symm.trans_le (hCW n)⟩
 
 end IsControlProcess
 
