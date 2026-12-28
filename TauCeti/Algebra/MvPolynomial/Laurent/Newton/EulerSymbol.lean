@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.MvPolynomial.Laurent.Newton.FaceEval
-public import TauCeti.Algebra.MvPolynomial.Laurent.TwistedDeRham
+public import TauCeti.Algebra.MvPolynomial.Laurent.Newton.TopCohomology
 import TauCeti.Algebra.Module.GradedModule.Internal
 import TauCeti.Algebra.MvPolynomial.Laurent.Newton.FiniteType
 import TauCeti.RingTheory.FiniteType.PointSeparation
@@ -20,7 +20,7 @@ Let `φ` be a Laurent polynomial in the variables `x_1, …, x_n`, with Newton p
 and let `gr` be the associated graded ring of the Newton filtration of the cone algebra
 (`TauCeti.LaurentRing.NewtonGraded`). The Euler derivatives `θ_i φ`, where `θ_i = x_i ∂/∂x_i`,
 have Newton height at most one. Let `F_i` be the symbol of `θ_i φ` in degree one
-(`TauCeti.LaurentRing.newtonEulerSymbol`). This file proves that, over an algebraically closed
+(`TauCeti.LaurentRing.newtonEulerForm`). This file proves that, over an algebraically closed
 field, `φ` is Newton nondegenerate if and only if `gr / (F_1, …, F_n)` is finite dimensional
 (`TauCeti.LaurentRing.isNewtonNondegenerate_iff_finite_quotient`).
 
@@ -62,44 +62,18 @@ variable {R K : Type*}
 
 section EulerSymbol
 
-variable [CommRing R] (φ : LaurentRing R K)
-
-/-- The **leading form of the Euler derivative** `θ_i φ`: its symbol in degree `1` in the
-associated graded ring of the Newton filtration. It is `0` if `θ_i φ` has Newton height less
-than `1`. -/
-noncomputable def newtonEulerSymbol (i : K) : NewtonGraded φ :=
-  newtonSymbol φ 1 ⟨eulerDerivation i φ, eulerDerivation_self_mem_newtonFiltration_one φ i⟩
-
-theorem newtonEulerSymbol_def (i : K) :
-    newtonEulerSymbol φ i = newtonSymbol φ 1
-      ⟨eulerDerivation i φ, eulerDerivation_self_mem_newtonFiltration_one φ i⟩ := (rfl)
-
-/-- The leading form of `θ_i φ` is homogeneous of Newton degree `1`. -/
-theorem newtonEulerSymbol_mem_newtonGradedPiece (i : K) :
-    newtonEulerSymbol φ i ∈ newtonGradedPiece φ 1 :=
-  range_newtonSymbol (φ := φ) 1 ▸ LinearMap.mem_range_self _ _
-
-variable {φ}
+variable [CommRing R] {φ : LaurentRing R K}
 
 namespace NewtonGraded
 
-/-- The coordinate of the leading form of `θ_i φ` on `x^m` is `m_i` times the coefficient of `x^m`
-in `φ` when `h(m) = 1`, and `0` otherwise. -/
-@[simp]
-theorem basis_repr_newtonEulerSymbol (i : K) (m : newtonConeMonoid φ) :
-    (basis φ).repr (newtonEulerSymbol φ i) m =
-      if gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = 1 then
-        ((m : K →₀ ℤ) i : R) * φ.coeff m else 0 := by
-  rw [newtonEulerSymbol_def, basis_repr_newtonSymbol, coeff_eulerDerivation]
-
 /-- At a point `z` of the face `σ = {x ∈ Δ(φ) | l x = 1}`, the leading form of `θ_i φ` takes the
 value at `z` of the Euler derivative `θ_i φ_σ` of the face polynomial. -/
-theorem faceEval_newtonEulerSymbol {A : Type*} [CommRing A] [Algebra R A]
+theorem faceEval_newtonEulerForm {A : Type*} [CommRing A] [Algebra R A]
     (l : Module.Dual ℝ (K → ℝ)) (hl : ∀ t ∈ φ.coeff.support, l (latticePoint t) ≤ 1)
     (z : K → Aˣ) (i : K) :
-    faceEval l hl z (newtonEulerSymbol φ i) =
+    faceEval l hl z (newtonEulerForm φ i) =
       aeval z (eulerDerivation i (facePolynomial φ {x | x ∈ newtonPolytope φ ∧ l x = 1})) := by
-  rw [newtonEulerSymbol_def, faceEval_newtonSymbol_one, eulerDerivation_facePolynomial]
+  rw [newtonEulerForm_def, faceEval_newtonSymbol_one, eulerDerivation_facePolynomial]
 
 end NewtonGraded
 
@@ -118,7 +92,7 @@ theorem isNewtonNondegenerate_iff_forall_faceEval [CommRing R]
     {φ : LaurentRing R K} :
     IsNewtonNondegenerate φ ↔ ∀ (l : Module.Dual ℝ (K → ℝ))
       (hl : ∀ t ∈ φ.coeff.support, l (latticePoint t) ≤ 1) (z : K → Rˣ),
-      (∀ i, faceEval l hl z (newtonEulerSymbol φ i) = 0) →
+      (∀ i, faceEval l hl z (newtonEulerForm φ i) = 0) →
         ∀ m, m ≠ 0 → faceEval l hl z (basis φ m) = 0 := by
   nontriviality R using Subsingleton.elim φ 0, isNewtonNondegenerate_zero
   rw [isNewtonNondegenerate_iff]
@@ -139,7 +113,7 @@ theorem isNewtonNondegenerate_iff_forall_faceEval [CommRing R]
           ((mem_hull_newtonPolytope_and_gauge_le_iff φ).1 ⟨hmC, hg.ge⟩).2,
         by rw [map_smul, hm0, smul_eq_mul, inv_mul_cancel₀ hpos.ne']⟩
       (fun h ↦ by simpa using h.2) z
-    exact hi ((faceEval_newtonEulerSymbol l hl z i).symm.trans (hz i))
+    exact hi ((faceEval_newtonEulerForm l hl z i).symm.trans (hz i))
   · by_contra! hz
     obtain ⟨t, ht, htσ⟩ := exists_mem_support_latticePoint_mem_of_isExposed hσ hne h0
     obtain ⟨l, c, hc, hle, rfl⟩ :=
@@ -157,7 +131,7 @@ theorem isNewtonNondegenerate_iff_forall_faceEval [CommRing R]
     · refine (apply_latticePoint_le_gauge_newtonPolytope hl ⟨t, htC⟩).antisymm ?_
       rw [ht1]
       exact gauge_le_one_of_mem htσ.1
-    · simpa only [faceEval_newtonEulerSymbol, hl'] using hz i
+    · simpa only [faceEval_newtonEulerForm, hl'] using hz i
     · rw [show t = 0 from congrArg Subtype.val h0] at ht1
       simp at ht1
 
@@ -167,7 +141,7 @@ vertex, the point at which every `x^m` with `m ≠ 0` vanishes. -/
 theorem isNewtonNondegenerate_iff_forall_algHom {k : Type*} [Field k]
     {φ : LaurentRing k K} :
     IsNewtonNondegenerate φ ↔ ∀ χ : NewtonGraded φ →ₐ[k] k,
-      (∀ i, χ (newtonEulerSymbol φ i) = 0) → ∀ m, m ≠ 0 → χ (basis φ m) = 0 := by
+      (∀ i, χ (newtonEulerForm φ i) = 0) → ∀ m, m ≠ 0 → χ (basis φ m) = 0 := by
   rw [isNewtonNondegenerate_iff_forall_faceEval]
   refine ⟨fun h χ ↦ ?_, fun h l hl z ↦ h _⟩
   obtain ⟨l, hl, z, rfl⟩ := exists_eq_faceEval χ
@@ -183,15 +157,15 @@ section Finite
 is a finite module, then `φ` is Newton nondegenerate. The coefficients may be any commutative
 ring. -/
 theorem isNewtonNondegenerate_of_finite_quotient [CommRing R] {φ : LaurentRing R K}
-    [Module.Finite R (NewtonGraded φ ⧸ Ideal.span (Set.range (newtonEulerSymbol φ)))] :
+    [Module.Finite R (NewtonGraded φ ⧸ Ideal.span (Set.range (newtonEulerForm φ)))] :
     IsNewtonNondegenerate φ := by
   nontriviality R using Subsingleton.elim φ 0, isNewtonNondegenerate_zero
   classical
   refine isNewtonNondegenerate_iff_forall_faceEval.2 fun l hl z hz m hm ↦ ?_
-  set I := Ideal.span (Set.range (newtonEulerSymbol φ))
+  set I := Ideal.span (Set.range (newtonEulerForm φ))
   have hIhom : I.IsHomogeneous (newtonGradedPiece φ) := Ideal.homogeneous_span _ _ <| by
     rintro _ ⟨i, rfl⟩
-    exact ⟨1, newtonEulerSymbol_mem_newtonGradedPiece φ i⟩
+    exact ⟨1, newtonEulerForm_mem_newtonGradedPiece i⟩
   have hker : I ≤ RingHom.ker (faceEval l hl z) := Ideal.span_le.2 <| by
     rintro _ ⟨i, rfl⟩
     exact hz i
@@ -220,8 +194,8 @@ variable {k : Type*} [Field k] [IsAlgClosed k] {φ : LaurentRing k K}
 Newton nondegenerate over an algebraically closed field, then the quotient of the Newton graded ring
 by the leading forms of the Euler derivatives of `φ` is finite dimensional. -/
 theorem IsNewtonNondegenerate.finite_quotient (h : IsNewtonNondegenerate φ) :
-    Module.Finite k (NewtonGraded φ ⧸ Ideal.span (Set.range (newtonEulerSymbol φ))) := by
-  set I := Ideal.span (Set.range (newtonEulerSymbol φ))
+    Module.Finite k (NewtonGraded φ ⧸ Ideal.span (Set.range (newtonEulerForm φ))) := by
+  set I := Ideal.span (Set.range (newtonEulerForm φ))
   have hint (m : newtonConeMonoid φ) : IsIntegral k (Ideal.Quotient.mkₐ k I (basis φ m)) := by
     obtain rfl | hm := eq_or_ne m 0
     · rw [basis_zero, map_one]
@@ -248,7 +222,7 @@ Newton nondegenerate if and only if the quotient of the Newton graded ring by th
 the Euler derivatives of `φ` is finite dimensional. -/
 theorem isNewtonNondegenerate_iff_finite_quotient :
     IsNewtonNondegenerate φ ↔
-      Module.Finite k (NewtonGraded φ ⧸ Ideal.span (Set.range (newtonEulerSymbol φ))) :=
+      Module.Finite k (NewtonGraded φ ⧸ Ideal.span (Set.range (newtonEulerForm φ))) :=
   ⟨IsNewtonNondegenerate.finite_quotient, fun _ ↦ isNewtonNondegenerate_of_finite_quotient⟩
 
 end Finite
@@ -257,7 +231,7 @@ end Finite
 graded ring by the leading forms of `θ_x φ = 2x(x + y)` and `θ_y φ = 2y(x + y)` is not finite. -/
 theorem not_finite_quotient_X_add_X_sq [CommRing R] [Nontrivial R] :
     ¬ Module.Finite R (NewtonGraded ((X 0 + X 1) ^ 2 : LaurentRing R (Fin 2)) ⧸
-      Ideal.span (Set.range (newtonEulerSymbol ((X 0 + X 1) ^ 2 : LaurentRing R (Fin 2))))) :=
+      Ideal.span (Set.range (newtonEulerForm ((X 0 + X 1) ^ 2 : LaurentRing R (Fin 2))))) :=
   fun _ ↦ not_isNewtonNondegenerate_X_add_X_sq (isNewtonNondegenerate_of_finite_quotient (R := R))
 
 end TauCeti.LaurentRing
