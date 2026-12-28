@@ -18,6 +18,7 @@ public import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.RingTheory.Binomial
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Pochhammer polynomials
@@ -844,6 +845,25 @@ theorem isMonicOfDegree_C_neg_one_pow_mul_ascPochhammer_eval_C_sub_X
     ring
   rw [h]
   simpa using (isMonicOfDegree_X_add_one (1 - x - n)).ascPochhammer_eval one_ne_zero n
+
+/-- The rising factorial of length `n` at `y - X` has degree `n`. -/
+theorem natDegree_ascPochhammer_eval_C_sub_X [CommRing R] [Nontrivial R] (y : R) (n : ℕ) :
+    ((ascPochhammer R[X] n).eval (C y - X)).natDegree = n := by
+  have h := (isMonicOfDegree_C_neg_one_pow_mul_ascPochhammer_eval_C_sub_X y n).natDegree_eq
+  rwa [natDegree_C_mul_of_isUnit (isUnit_neg_one.pow n)] at h
+
+/-- Multiplication by the rising factorial at `y - X` shifts the top possible coefficient
+by `n` and multiplies it by `(-1) ^ n`, even when the degree bound is not sharp. -/
+theorem coeff_mul_ascPochhammer_eval_C_sub_X [CommRing R] {p : R[X]} {m : ℕ}
+    (hp : p.natDegree ≤ m) (y : R) (n : ℕ) :
+    (p * (ascPochhammer R[X] n).eval (C y - X)).coeff (m + n) = p.coeff m * (-1) ^ n := by
+  nontriviality R
+  rw [coeff_mul_add_eq_of_natDegree_le hp (natDegree_ascPochhammer_eval_C_sub_X y n).le]
+  have h := ((isMonicOfDegree_iff _ _).1
+    (isMonicOfDegree_C_neg_one_pow_mul_ascPochhammer_eval_C_sub_X y n)).2
+  rw [coeff_C_mul] at h
+  exact congrArg (p.coeff m * ·) ((isUnit_neg_one.pow n).mul_right_inj.mp
+    (h.trans (neg_one_pow_mul_neg_one_pow n).symm))
 
 /-- The very-well-poised factor: `a (a/2 + 1)ₖ (a/2 + k)ₙ₋ₖ = (a/2)ₙ (a + 2k)`. -/
 theorem mul_ascPochhammer_eval_half_add_one {K : Type*} [Field K] [NeZero (2 : K)] (a : K)

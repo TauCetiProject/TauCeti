@@ -245,14 +245,6 @@ private lemma sum_dougallTerm_succ (n : ℕ) {a b c d f : R}
   rw [sum_range_succ]
   linear_combination htel + dougallCert_add_dougallTerm n a b c d f
 
-/-- Since `(-1) ^ m * (-1) ^ m = 1`, the rising factorial at `y - X` is `(-1) ^ m` times
-`(-1) ^ m` times itself; the inner product is monic by
-`TauCeti.isMonicOfDegree_C_neg_one_pow_mul_ascPochhammer_eval_C_sub_X`. -/
-private lemma eval_C_sub_X_eq_C_mul (y : R) (m : ℕ) :
-    (ascPochhammer R[X] m).eval (C y - X) =
-      C ((-1) ^ m) * (C ((-1) ^ m) * (ascPochhammer R[X] m).eval (C y - X)) := by
-  rw [← mul_assoc, ← C_mul, neg_one_pow_mul_neg_one_pow, C_1, one_mul]
-
 /-- The coefficient of `X ^ (2n)` in the typical product of the polynomial Dougall sum with
 `d = X` and `f = g - X`, for `n = k + l`. -/
 private lemma coeff_dougall_product (x : R) (k l : ℕ) (g y z : R) :
@@ -260,27 +252,28 @@ private lemma coeff_dougall_product (x : R) (k l : ℕ) (g y z : R) :
       ((ascPochhammer R[X] l).eval (C y - X) * (ascPochhammer R[X] l).eval (X + C z)))).coeff
         (2 * (k + l)) = (-1) ^ (k + l) * x := by
   nontriviality R
-  have hp := isMonicOfDegree_C_neg_one_pow_mul_ascPochhammer_eval_C_sub_X g k
-  have hq := isMonicOfDegree_C_neg_one_pow_mul_ascPochhammer_eval_C_sub_X y l
-  have hm := (((isMonicOfDegree_X R).ascPochhammer_eval one_ne_zero k).mul hp).mul
-    (hq.mul ((isMonicOfDegree_X_add_one z).ascPochhammer_eval one_ne_zero l))
-  rw [show 1 * k + k + (l + 1 * l) = 2 * (k + l) by ring] at hm
-  rw [eval_C_sub_X_eq_C_mul g k, eval_C_sub_X_eq_C_mul y l,
-    show ∀ u v w w' : R[X], C x * (u * (C ((-1) ^ k) * v) * (C ((-1) ^ l) * w * w')) =
-    C ((-1) ^ (k + l) * x) * (u * v * (w * w')) by intros; simp only [C_mul, pow_add]; ring,
-    coeff_C_mul, ((isMonicOfDegree_iff _ _).1 hm).2, mul_one]
+  have hm := ((isMonicOfDegree_X R).ascPochhammer_eval one_ne_zero k).mul
+    ((isMonicOfDegree_X_add_one z).ascPochhammer_eval one_ne_zero l)
+  simp only [one_mul] at hm
+  have hd := natDegree_mul_le.trans (Nat.add_le_add hm.natDegree_eq.le
+    (natDegree_ascPochhammer_eval_C_sub_X g k).le)
+  rw [coeff_C_mul, mul_comm ((ascPochhammer R[X] l).eval (C y - X)), mul_mul_mul_comm,
+    ← mul_assoc, show 2 * (k + l) = k + l + k + l by omega,
+    coeff_mul_ascPochhammer_eval_C_sub_X hd,
+    coeff_mul_ascPochhammer_eval_C_sub_X hm.natDegree_eq.le,
+    ((isMonicOfDegree_iff _ _).1 hm).2, one_mul, ← pow_add, mul_comm]
 
 /-- The coefficient of `X ^ (2n)` in the value of the polynomial Dougall sum with `d = X`. -/
 private lemma coeff_dougall_value (x y z : R) (n : ℕ) :
     (C x * ((ascPochhammer R[X] n).eval (C y - X) * (ascPochhammer R[X] n).eval (C z - X))).coeff
       (2 * n) = x := by
   nontriviality R
-  have hpq := (isMonicOfDegree_C_neg_one_pow_mul_ascPochhammer_eval_C_sub_X y n).mul
-    (isMonicOfDegree_C_neg_one_pow_mul_ascPochhammer_eval_C_sub_X z n)
-  rw [← two_mul] at hpq
-  rw [eval_C_sub_X_eq_C_mul y n, eval_C_sub_X_eq_C_mul z n, mul_mul_mul_comm, ← C_mul,
-    neg_one_pow_mul_neg_one_pow, C_1, one_mul, coeff_C_mul, ((isMonicOfDegree_iff _ _).1 hpq).2,
-    mul_one]
+  have hd := natDegree_mul_le.trans (Nat.add_le_add (natDegree_C x).le
+    (natDegree_ascPochhammer_eval_C_sub_X y n).le)
+  rw [← mul_assoc, show 2 * n = 0 + n + n by omega,
+    coeff_mul_ascPochhammer_eval_C_sub_X hd,
+    coeff_mul_ascPochhammer_eval_C_sub_X (natDegree_C x).le,
+    coeff_C_zero, mul_assoc, neg_one_pow_mul_neg_one_pow, mul_one]
 
 /-- The coefficient of `X ^ (2n)` in a summand of the polynomial Dougall sum with `d = X` and
 `f = g - X`, for `n = k + l`. -/
