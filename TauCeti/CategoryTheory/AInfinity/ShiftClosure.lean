@@ -18,7 +18,9 @@ the change of Koszul sign on the prefix. This leaves the same sign on every term
 
 Applying this construction to the category induced along `C × ℤ → C` gives Keller's
 shift closure. Distinct formal shifts remain distinct objects even when they have the same
-underlying object.
+underlying object. On normalized representatives, the differential is multiplied by
+`(-1)^(s - r)` and Keller-ordered composition by `(-1)^((s - r) * q)`, where `q`
+is the shifted degree of the second morphism.
 
 ## References
 
@@ -349,7 +351,7 @@ theorem StrictlyUnital.regrade {𝒞 : AInfinityCategory R C} (h : 𝒞.Strictly
 noncomputable def shiftClosure : AInfinityCategory R (ShiftClosure C) :=
   (𝒞.induced (Prod.fst : C × ℤ → C)).regrade (fun X ↦ X.obj.2)
 
-open ShiftClosure (obj shift)
+open ShiftClosure (obj shift normalizedGrHomEquiv)
 
 /-- On a path of formal shifts the higher operation is the original operation between
 the underlying objects, multiplied by the arity-dependent target sign. -/
@@ -407,6 +409,36 @@ theorem comp_shiftClosure (X Y Z : ShiftClosure C) (g : homModule (R := R) Y Z)
   unfold shiftClosure obj
   exact ((𝒞.induced F).comp_regrade (fun Z ↦ Z.obj.2) X Y Z g f).trans
     (𝒞.comp_induced F X Y Z g f)
+
+/-- Normalizing the differential on maps from `X[r]` to `Y[s]` gives the original
+hom differential on normalized inputs multiplied by `(-1)^(s - r)`. -/
+theorem val_normalizedGrHomEquiv_homDifferential_shiftClosure (X Y : ShiftClosure C) (p : ℤ)
+    (f : grHom R X Y p) :
+    (normalizedGrHomEquiv R X Y (p + 1)
+      ⟨𝒞.shiftClosure.homDifferential X Y f,
+        𝒞.shiftClosure.homDifferential_mem_piece f.property⟩).val =
+      negOnePowCast R (shift Y - shift X) •
+        𝒞.homDifferential (obj X) (obj Y) (normalizedGrHomEquiv R X Y p f) := by
+  simp only [ShiftClosure.val_normalizedGrHomEquiv_apply, homDifferential_shiftClosure,
+    map_smul, smul_smul, ← negOnePowCast_add]
+  congr 1
+  apply negOnePowCast_eq_of_even_sub
+  exact ⟨shift X, by ring⟩
+
+/-- Normalizing `g ∘ f` in Keller's order introduces `(-1)^((s - r) * q)` for
+`f : X[r] ⟶ Y[s]` and `g : Y[s] ⟶ Z[t]` of shifted degree `q`. -/
+theorem val_normalizedGrHomEquiv_comp_shiftClosure (X Y Z : ShiftClosure C) {p q : ℤ}
+    (g : grHom R Y Z q) (f : grHom R X Y p) :
+    (normalizedGrHomEquiv R X Z (q + p)
+      ⟨𝒞.shiftClosure.comp X Y Z g f,
+        𝒞.shiftClosure.comp_mem_piece g.property f.property⟩).val =
+      negOnePowCast R ((shift Y - shift X) * q) • 𝒞.comp (obj X) (obj Y) (obj Z)
+        (normalizedGrHomEquiv R Y Z q g) (normalizedGrHomEquiv R X Y p f) := by
+  simp only [ShiftClosure.val_normalizedGrHomEquiv_apply, comp_shiftClosure,
+    map_smul, LinearMap.smul_apply, smul_smul, ← negOnePowCast_add]
+  congr 1
+  apply negOnePowCast_eq_of_even_sub
+  exact ⟨-((shift Y - shift X) * q), by ring⟩
 
 /-- The identity on a formal shift is the given identity on its underlying object. -/
 theorem StrictUnit.shiftClosure {𝒞 : AInfinityCategory R C}

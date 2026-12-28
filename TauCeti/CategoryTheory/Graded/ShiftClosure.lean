@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Ring.NegOnePow
 public import TauCeti.CategoryTheory.Graded.InducedQuiver
 public import TauCeti.CategoryTheory.Graded.RegradedQuiver
 
@@ -13,7 +14,8 @@ public import TauCeti.CategoryTheory.Graded.RegradedQuiver
 
 An object `X[r]` records a vertex `X` and an integer `r`. Between `X[r]` and `Y[s]` the raw
 hom module is the one from `X` to `Y`, with degree `p` given by the original degree
-`p + (s - r)`. The construction uses only the graded quiver.
+`p + (s - r)`. The normalized identification also multiplies a homogeneous map by
+`(-1)^(r * p)`. Both identifications use only the graded quiver.
 -/
 
 public section
@@ -96,6 +98,29 @@ theorem val_grHomEquiv_symm_apply (X Y : ShiftClosure C) (p : ℤ)
     (f : grHom R (obj X) (obj Y) (p + (shift Y - shift X))) :
     ((grHomEquiv R X Y p).symm f).val = f.val := by
   exact RegradedQuiver.val_grHomEquiv_symm_apply (R := R) _ X Y p f
+
+variable (R) in
+/-- The normalized identification of degree-`p` maps from `X[r]` to `Y[s]` with degree
+`p + (s - r)` maps from `X` to `Y`. It multiplies the raw map by `(-1)^(r * p)`. -/
+def normalizedGrHomEquiv (X Y : ShiftClosure C) (p : ℤ) :
+    grHom R X Y p ≃ₗ[R] grHom R (obj X) (obj Y) (p + (shift Y - shift X)) :=
+  (grHomEquiv R X Y p).trans (DistribMulAction.toLinearEquiv R _ (shift X * p).negOnePow)
+
+/-- The normalized identification multiplies the raw map by the source-shift sign. -/
+@[simp↓]
+theorem val_normalizedGrHomEquiv_apply (X Y : ShiftClosure C) (p : ℤ) (f : grHom R X Y p) :
+    (normalizedGrHomEquiv R X Y p f).val = negOnePowCast R (shift X * p) • f.val := by
+  simp only [normalizedGrHomEquiv, LinearEquiv.trans_apply, DistribMulAction.toLinearEquiv_apply,
+    negOnePow_smul_eq_negOnePowCast_smul (R := R), Submodule.coe_smul, val_grHomEquiv_apply]
+
+/-- The inverse normalized identification uses the same source-shift sign. -/
+@[simp↓]
+theorem val_normalizedGrHomEquiv_symm_apply (X Y : ShiftClosure C) (p : ℤ)
+    (f : grHom R (obj X) (obj Y) (p + (shift Y - shift X))) :
+    ((normalizedGrHomEquiv R X Y p).symm f).val = negOnePowCast R (shift X * p) • f.val := by
+  have h := val_normalizedGrHomEquiv_apply X Y p ((normalizedGrHomEquiv R X Y p).symm f)
+  rw [LinearEquiv.apply_symm_apply] at h
+  rw [h, negOnePowCast_smul_negOnePowCast_smul]
 
 end ShiftClosure
 
