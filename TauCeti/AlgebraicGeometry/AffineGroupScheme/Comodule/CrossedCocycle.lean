@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Coaction
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.Stabilizer
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Extremal
@@ -20,7 +21,6 @@ import TauCeti.CategoryTheory.Yoneda.Cofan
 import TauCeti.GroupTheory.CrossedCocycle.FinitePresentation
 import TauCeti.GroupTheory.CrossedCocycle.Restriction.CoordinateRing
 import TauCeti.GroupTheory.FreeGroup.Basic
-import TauCeti.RingTheory.FiniteType.AlgHom
 
 /-!
 # Closed gauge orbits of crossed cocycles and of tuples
@@ -56,8 +56,10 @@ orbit.
 
 Let `N` be the functor of points of `Spec H`, with `H` of finite type over a Noetherian ring. Then
 for each crossed cocycle `c` of a monoid `Γ` there is a tuple `δ` of elements of `Γ` such that a
-gauge transformation that fixes the values of `c` at `δ` fixes `c`. The condition remains true if
-the tuple becomes longer.
+gauge transformation that fixes the values of `c` at `δ` fixes `c`
+(`TauCeti.CrossedCocycle.exists_fin_forall_smul_eq`). The condition remains true if the tuple
+becomes longer. So if each tuple of elements of a group is a part of a tuple with a closed orbit,
+then there is a tuple with a closed orbit that satisfies this condition.
 
 ## Main definitions
 
@@ -79,8 +81,6 @@ the tuple becomes longer.
   the representing scheme.
 * `TauCeti.crossedCocycleFunctor.HasClosedGaugeOrbit.of_forall_smul_eq`: the criterion with the
   stabilizer.
-* `TauCeti.crossedCocycleFunctor.exists_fin_forall_smul_eq`: finitely many values of a crossed
-  cocycle have the same stabilizer as the crossed cocycle.
 * `TauCeti.crossedCocycleFunctor.exists_hasClosedGaugeOrbit_and_forall_smul_eq`: the existence of a
   tuple with the same stabilizer as the crossed cocycle and with a closed orbit.
 * `TauCeti.crossedCocycleFunctor.HasClosedGaugeOrbit.comapOfEq_lift`: the extensions of such a tuple
@@ -485,53 +485,6 @@ variable {k H : Type u} [CommRing k] [IsNoetherianRing k] [CommRing H] [_root_.H
   {hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q) (n : 𝐏[k, H].obj R),
     𝐏[k, H].map f (φ R q n) = φ T q (𝐏[k, H].map f n)}
 
-include hφ in
-/-- **Finitely many values have the stabilizer of the crossed cocycle.** Let `H` be of finite type
-over a Noetherian ring `k`. There is a tuple `δ` of elements of `Γ` such that each gauge
-transformation that fixes the values of `c` at `δ` fixes `c`. Here `Γ` can be any monoid. -/
-theorem exists_fin_forall_smul_eq {Γ : Type w} [Monoid Γ] {q : Γ →* Q}
-    (c : CrossedCocycle ((φ (.of k k)).comp q)) :
-    ∃ (n : ℕ) (δ : Fin n → Γ), ∀ g : 𝐏[k, H].obj (.of k k),
-      (∀ i, (g • c) (δ i) = c (δ i)) → g • c = c := by
-  classical
-  -- The coordinates of a crossed cocycle `d` with values in the `R`-points.
-  let F {R : CommAlgCat.{u} k} (d : CrossedCocycle ((φ R).comp q)) (x : Γ × H) : R :=
-    WithConv.ofConv (A := H →ₐ[k] R) (d x.1) x.2
-  -- The gauge transform `u • c'` of `c` by the universal point of `Spec H`.
-  let j : CommAlgCat.of k k ⟶ .of k H := CommAlgCat.ofHom (Algebra.ofId k H)
-  let u : 𝐏[k, H].obj (.of k H) := toConv (AlgHom.id k H)
-  let c' : CrossedCocycle ((φ (.of k H)).comp q) :=
-    c.map (𝐏[k, H].map j).hom fun γ n ↦ hφ j (q γ) n
-  -- The values of its coordinates at a point `g` are the coordinates of `g • c`.
-  have key (g : 𝐏[k, H].obj (.of k k)) (x : Γ × H) :
-      WithConv.ofConv (A := H →ₐ[k] k) g (F (u • c') x) = F (g • c) x := by
-    let p : CommAlgCat.of k H ⟶ .of k k := CommAlgCat.ofHom (WithConv.ofConv (A := H →ₐ[k] k) g)
-    have hu : 𝐏[k, H].map p u = g :=
-      (HopfAlgebra.mapPoints_toConv p (AlgHom.id k H)).trans (WithConv.ext (AlgHom.comp_id _))
-    have hc : c'.map (𝐏[k, H].map p).hom (fun γ n ↦ hφ p (q γ) n) = c := by
-      have hjp : j ≫ p = 𝟙 _ := CommAlgCat.hom_ext (Subsingleton.elim _ _)
-      refine CrossedCocycle.ext fun γ ↦ ?_
-      simpa [c'] using congrArg (fun f ↦ (𝐏[k, H].map f).hom (c γ)) hjp
-    have hp : (u • c').map (𝐏[k, H].map p).hom (fun γ n ↦ hφ p (q γ) n) = g • c :=
-      (CrossedCocycle.map_smul _ _ u c').trans (congrArg₂ (· • ·) hu hc)
-    refine .trans ?_ (congrArg (F · x) hp)
-    exact congrArg (fun y ↦ WithConv.ofConv (A := H →ₐ[k] k) y x.2) <|
-      (HopfAlgebra.mapPoints_apply p ((u • c') x.1)).symm.trans
-        (CrossedCocycle.map_apply _ _ (u • c') x.1).symm
-  obtain ⟨s, hs, h⟩ := Set.exists_finset_subset_forall_eqOn (R := k) (Set.range (F (u • c')))
-  obtain ⟨t, rfl⟩ := Finset.subset_range_iff.1 hs
-  refine ⟨t.card, fun i ↦ (t.equivFin.symm i).val.1, fun g hg ↦ CrossedCocycle.ext fun γ ↦ ?_⟩
-  -- The points `g` and `1` agree on the coordinates in `t`, so they agree on all coordinates.
-  have key₁ (x : Γ × H) :
-      WithConv.ofConv (A := H →ₐ[k] k) (1 : 𝐏[k, H].obj (.of k k)) (F (u • c') x) = F c x :=
-    (key 1 x).trans (congrArg (F · x) (one_smul _ c))
-  refine WithConv.ext (AlgHom.ext fun a ↦ ?_)
-  refine (key g (γ, a)).symm.trans <| (h _ _ (fun y hy ↦ ?_) ⟨(γ, a), rfl⟩).trans (key₁ (γ, a))
-  obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hy)
-  have hgx : (g • c) x.1 = c x.1 := by simpa using hg (t.equivFin ⟨x, hx⟩)
-  exact (key g x).trans <|
-    (congrArg (fun y ↦ WithConv.ofConv (A := H →ₐ[k] k) y x.2) hgx).trans (key₁ x).symm
-
 /-- Let each tuple of elements of `Γ` be a part of a tuple `ε` such that `c ∘ ε` has a closed orbit.
 Then there is a tuple `δ` such that `c ∘ δ` has a closed orbit and each gauge transformation that
 fixes the values of `c` at `δ` fixes `c`. -/
@@ -544,7 +497,7 @@ theorem exists_hasClosedGaugeOrbit_and_forall_smul_eq {Γ : Type w} [Group Γ] {
       HasClosedGaugeOrbit _ φ hφ (𝟙 _) (θ := q.comp (FreeGroup.lift δ))
         (c.comap (FreeGroup.lift δ)) ∧
       ∀ g : 𝐏[k, H].obj (.of k k), (∀ i, (g • c) (δ i) = c (δ i)) → g • c = c := by
-  obtain ⟨n, δ, hδ⟩ := exists_fin_forall_smul_eq (hφ := hφ) c
+  obtain ⟨n, δ, hδ⟩ := c.exists_fin_forall_smul_eq (hφ := hφ)
   obtain ⟨m, ε, t, rfl, hε⟩ := hc n δ
   exact ⟨m, ε, hε, fun g hg ↦ hδ g fun i ↦ hg (t i)⟩
 
