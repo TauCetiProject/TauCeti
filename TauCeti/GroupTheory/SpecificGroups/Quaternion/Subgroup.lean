@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Basic
 public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 public import Mathlib.GroupTheory.Subgroup.Centralizer
+import TauCeti.Data.ZMod.Two
 
 /-!
 # Subgroups of the generalized quaternion groups
@@ -181,11 +182,7 @@ exactly when `k` is even. -/
 theorem quaternionGroup_a_intCast_mem_commutator_iff (k : ℤ) :
     (QuaternionGroup.a (k : ZMod (2 * n)) : QuaternionGroup n) ∈ commutator (QuaternionGroup n) ↔
       Even k := by
-  rw [quaternionGroup_a_mem_commutator_iff]
-  refine ⟨fun h ↦ ?_, fun h ↦ h.intCast⟩
-  obtain ⟨r, hr⟩ := h.map (ZMod.castHom (dvd_mul_right 2 n) (ZMod 2))
-  rw [map_intCast, CharTwo.add_self_eq_zero] at hr
-  exact ZMod.intCast_eq_zero_iff_even.mp hr
+  simp
 
 /-- No element `xa i` lies in the commutator subgroup of `QuaternionGroup n`. -/
 @[simp]
@@ -204,14 +201,13 @@ theorem commutator_quaternionGroup_le_quaternionRotations :
 /-- The rotation `a 1` is never in the commutator subgroup of `QuaternionGroup n`. -/
 theorem quaternionGroup_a_one_notMem_commutator :
     (QuaternionGroup.a 1 : QuaternionGroup n) ∉ commutator (QuaternionGroup n) := by
-  simpa only [Int.cast_one, Int.not_even_one, iff_false] using
-    quaternionGroup_a_intCast_mem_commutator_iff (n := n) 1
+  simp
 
 /-- The involution `a n` of `QuaternionGroup n` lies in the commutator subgroup exactly when `n` is
 even. -/
 theorem quaternionGroup_a_self_mem_commutator_iff :
-    (QuaternionGroup.a n : QuaternionGroup n) ∈ commutator (QuaternionGroup n) ↔ Even n :=
-  mod_cast quaternionGroup_a_intCast_mem_commutator_iff (n := n) n
+    (QuaternionGroup.a n : QuaternionGroup n) ∈ commutator (QuaternionGroup n) ↔ Even n := by
+  simp
 
 /-- The commutator subgroup of `QuaternionGroup n` has order `n`, for every `n : ℕ` (both sides
 being zero for `n = 0`). -/
