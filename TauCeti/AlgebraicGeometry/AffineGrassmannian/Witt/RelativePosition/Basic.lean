@@ -360,7 +360,7 @@ when they are equal. -/
 theorem hasWittRelativePositionLE_zero_iff [PerfectRing A p] (hA : (p : A) = 0) :
     HasWittRelativePositionLE 0 Λ Λ' ↔ Λ = Λ' := by
   simp only [← hasWittRelativePosition_zero_iff hA, hasWittRelativePositionLE_iff,
-    hasWittRelativePosition_iff, hasRelativePositionLE_zero_iff]
+    hasWittRelativePosition_iff, hasRelativePositionLE_zero_iff_hasRelativePosition_zero]
 
 section Uniqueness
 

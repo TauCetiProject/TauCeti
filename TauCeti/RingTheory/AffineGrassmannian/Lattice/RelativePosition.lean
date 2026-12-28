@@ -345,7 +345,7 @@ theorem hasRelativePositionLE_iff_of_subsingleton [Subsingleton n] :
 
 /-- Relative position at most zero is relative position zero. -/
 @[simp]
-theorem hasRelativePositionLE_zero_iff :
+theorem hasRelativePositionLE_zero_iff_hasRelativePosition_zero :
     HasRelativePositionLE hξ 0 Λ Λ' ↔ HasRelativePosition hξ 0 Λ Λ' := by
   simp only [hasRelativePositionLE_iff, majorizes_zero_iff, exists_eq_right]
 
