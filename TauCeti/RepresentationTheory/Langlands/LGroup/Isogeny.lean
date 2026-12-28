@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Point
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.FieldTheory.Galois.Lift
 public import TauCeti.GroupTheory.CrossedCocycle.SemidirectLift
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
+public import TauCeti.RepresentationTheory.Langlands.LGroup.RealPart
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Isogeny
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.PointTopology
 
@@ -35,10 +34,6 @@ lifts to `G₂(K) ⋊ W`.
 * *Real parts.* An element of `G₂(k) ⋊ W` and its image in `G₁(k) ⋊ W` have the same real parts
   along compatible tori, so the real parts at Frobenius of all lifts of `σ` are those of `σ`
   (`TauCeti.Langlands.LGroup.hasRealPart_toFiniteForm_map_iff`).
-
-The real part of an element `x` of `G(k) ⋊ W` is defined through a finite form `G ⋊ Q`. It is
-computed by the points `(x ^ n).left` of `G`, for the `n` such that `x ^ n` has trivial component in
-`Q` (`TauCeti.Langlands.LGroup.hasRealPart_toFiniteForm_iff`), so it does not depend on `Q`.
 
 ## References
 
@@ -115,21 +110,7 @@ section RealPart
 
 variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type*} [Group W]
   {σ : W →* Aut H} {Q : Type u} [Group Q] [Finite Q] {ρ : Q →* Aut H} {η : W →* Q}
-  (hρ : ρ.comp η = σ) {X : Type*} [Group X] {π : H →ₐc[k] MonoidAlgebra k X} {ι : k →+* ℂ} {q : ℝ}
-  {x : LGroup σ k}
-
-/-- **The real part of an element of an L-group.** Let `x ^ n` have trivial component in the finite
-quotient `Q` of `W`, with `n ≠ 0`. Then the image of `x` in the finite form `G ⋊ Q` has real part
-`ν` along a torus of `G` exactly when the point `(x ^ n).left` of `G` has real part `n ν`. -/
-theorem hasRealPart_toFiniteForm_iff {n : ℕ} (hn : n ≠ 0) (hx : η x.right ^ n = 1)
-    {ν : Additive X →+ ℝ} :
-    HasRealPart ι q (π.comp (ConstantGroup.action ρ).coordinateInl.hom) (toFiniteForm hρ x) ν ↔
-      HasRealPart ι q π (x ^ n).left (n • ν) := by
-  have hr : η (x ^ n).right = 1 := by
-    rw [← rightHom_eq_right, map_pow, rightHom_eq_right, map_pow, hx]
-  rw [← hasRealPart_pow_iff hn, ← map_pow, toFiniteForm_of_map_right_eq_one hρ hr,
-    hasRealPart_comp_mapDomain_iff ι q π (BialgHom.mapDomain_injective_of_surjective _
-      (ConstantGroup.action ρ).coordinateInl_surjective)]
+  (hρ : ρ.comp η = σ) {ι : k →+* ℂ} {q : ℝ} {x : LGroup σ k}
 
 /-- **Isogenies of L-groups preserve and reflect real parts.** Let `G₂ → G₁` be an equivariant
 homomorphism with finite kernel on `k`-points, for instance an isogeny, that restricts to a
