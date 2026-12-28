@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Isomonodromy
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.OperFamily
-public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.OperFiber
+public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.Fiber
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.SpecialLinear
 
 /-!
@@ -37,8 +37,16 @@ at the point `K` (`TauCeti.CurrentAlgebra.ArtinianLift.toPointLift`), which is a
 equivariant functors between the categories attached to the opers over `K`. That the two types are
 nonempty is stated as the propositions `TauCeti.CurrentAlgebra.ArtinianOperLiftConjecture` and
 `TauCeti.CurrentAlgebra.JetOperLiftConjecture`, which are not proved here. They have consequences
-for the categories themselves: isomorphic families of opers, for instance any two families without a
-pole, would have linearly equivalent critical categories.
+for the categories themselves: isomorphic families of opers would have linearly equivalent critical
+categories. By `TauCeti.ProjectiveGeneralLinear.isIsomorphic_objEquiv_ofPowerSeries` this applies to
+any two families without a pole.
+
+These types consist of the relative lifts alone. A refinement of the correspondence to first and
+second order also asks for infinitesimal data compatible with the lift: comparisons of the transport
+over `K[ε]/(ε²)` with the self-extensions given by outer derivations of `Û`, with their inner and
+central automorphisms and their equivariance for loops, and comparisons of commutators over
+`K[ε, η]/(ε², η²)`. None of these are part of the types here, so the two conjectures assert less
+than the existence of such a refinement.
 
 ## Main results
 
@@ -46,12 +54,11 @@ pole, would have linearly equivalent critical categories.
   the maps of the groupoids `Γ_R`.
 * `TauCeti.CurrentAlgebra.residueCharacter_artinianOperCharacter_artinianOper`: over the residue
   field they are the central characters of the opers over `K`.
-* `TauCeti.CurrentAlgebra.ArtinianOperLiftConjecture.jet`: the first conjecture implies the second.
+* `TauCeti.CurrentAlgebra.ArtinianOperLiftConjecture.jetOperLiftConjecture`: the first conjecture
+  implies the second.
 * `TauCeti.CurrentAlgebra.JetOperLiftConjecture.exists_linear_equivalence`,
   `TauCeti.CurrentAlgebra.ArtinianOperLiftConjecture.exists_linear_equivalence`: under either
   conjecture, isomorphic families of opers have linearly equivalent critical categories.
-* `TauCeti.CurrentAlgebra.isIsomorphic_artinianOper_ofPowerSeries`: families of opers without a pole
-  are isomorphic.
 
 ## References
 
@@ -96,21 +103,13 @@ abbrev artinianOper {K : Type u} [Field K] {R : ArtinLocalAlg K K}
 
 /-- A map `f : R ⟶ S` of coefficients carries the family of opers with coordinate `q` to the family
 with coordinate `f q`. -/
+-- `simp↓`, because `simp` unfolds the functor inside the left-hand side otherwise.
+@[simp↓]
 theorem artinianOperGroupoid_map_obj_artinianOper {K : Type u} [Field K] {R S : ArtinLocalAlg K K}
     (f : R ⟶ S) (q : ((ArtinLocalAlg.forget K K).obj R)⸨X⸩) :
     ((artinianOperGroupoid K).map f).toFunctor.obj (artinianOper q) =
       artinianOper (HahnSeries.mapAlgHom ((ArtinLocalAlg.forget K K).map f).hom q) :=
   operTangentIsomonodromyGroupoidFunctor_map_obj_objEquiv _ q
-
-/-- **Families of opers without a pole are isomorphic**: for power series `q` and `q'` over `R`,
-some loop in `PGL₂(R⸨X⸩)` carries the connection of the family with coordinate `q` to that of the
-family with coordinate `q'`. -/
-theorem isIsomorphic_artinianOper_ofPowerSeries {K : Type u} [Field K] [CharZero K]
-    {R : ArtinLocalAlg K K} (q q' : ((ArtinLocalAlg.forget K K).obj R)⟦X⟧) :
-    IsIsomorphic (artinianOper (q : ((ArtinLocalAlg.forget K K).obj R)⸨X⸩))
-      (artinianOper (q' : ((ArtinLocalAlg.forget K K).obj R)⸨X⸩)) :=
-  letI : Algebra ℚ ((ArtinLocalAlg.forget K K).obj R) := Algebra.compHom _ (algebraMap ℚ K)
-  isIsomorphic_objEquiv_ofPowerSeries q q'
 
 variable {K : Type u} [Field K] [CharZero K] {Φ : LinearMap.BilinForm K
     (Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K 2)))}
@@ -163,7 +162,9 @@ theorem residueCharacter_artinianOperCharacter_artinianOper (q : K⸨X⸩) :
 /-- **Lifts of the critical categories of opers over all Artinian coefficients**: coherent systems
 of `R`-linear functors `C_R(q) ⥤ C_R(q')`, for the local Artinian `K`-algebras `R` with residue
 field `K` and the gauge transformations between the `PGL₂`-opers with coordinates `q` and `q'` over
-`R`, equivariant for the loops of `SL₂` with coefficients in `R` and compatible with base change. -/
+`R`, equivariant for the loops of `SL₂` with coefficients in `R` and compatible with base change.
+This is the relative lift only: no comparison with extensions given by derivations of `Û` over the
+dual numbers, and no second-order comparison, is part of the data. -/
 abbrev ArtinianOperLift : Type _ :=
   ArtinianLift hΦ hΦs a (artinianOperCharacter hΦ hΦs h)
     (fun R g z ↦ baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_tmul_of_mem_center
@@ -171,7 +172,8 @@ abbrev ArtinianOperLift : Type _ :=
 
 /-- **Lifts of the critical categories of opers over jets of order `n`**: the data of
 `TauCeti.CurrentAlgebra.ArtinianOperLift` for the algebras `R` whose maximal ideal has `(n + 1)`-st
-power zero. For `n = 2` these are the lifts over two-jets, where the maximal ideal has cube zero. -/
+power zero. For `n = 2` these are the lifts over two-jets, where the maximal ideal has cube zero. As
+there, this is the relative lift only, without first-order or second-order comparison data. -/
 abbrev JetOperLift (n : ℕ) : Type _ :=
   JetLift hΦ hΦs a (artinianOperCharacter hΦ hΦs h)
     (fun R g z ↦ baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_tmul_of_mem_center
@@ -190,12 +192,15 @@ example (L : ArtinianOperLift hΦ hΦs h) :
 
 /-- **The conjecture over all Artinian coefficients**: the critical categories of `PGL₂`-opers over
 local Artinian algebras depend only on the underlying connections, coherently, equivariantly for
-loops, linearly and compatibly with base change. This is a statement, which is not proved here. -/
+loops, linearly and compatibly with base change. This is a statement, which is not proved here. It
+concerns the relative lift only, and does not assert that a lift exists together with compatible
+infinitesimal comparison data. -/
 def ArtinianOperLiftConjecture : Prop := Nonempty (ArtinianOperLift hΦ hΦs h)
 
 /-- **The conjecture over jets of order `n`**: the restriction of
 `TauCeti.CurrentAlgebra.ArtinianOperLiftConjecture` to the algebras whose maximal ideal has
-`(n + 1)`-st power zero. This is a statement, which is not proved here. -/
+`(n + 1)`-st power zero. This is a statement, which is not proved here. Like that conjecture, it
+concerns the relative lift only, without infinitesimal comparison data. -/
 def JetOperLiftConjecture (n : ℕ) : Prop := Nonempty (JetOperLift hΦ hΦs h n)
 
 variable {hΦ hΦs h}
@@ -210,8 +215,8 @@ theorem jetOperLiftConjecture_iff {n : ℕ} :
 
 /-- The conjecture over all Artinian coefficients implies the conjecture over jets of every order,
 by restriction. -/
-theorem ArtinianOperLiftConjecture.jet (H : ArtinianOperLiftConjecture hΦ hΦs h) (n : ℕ) :
-    JetOperLiftConjecture hΦ hΦs h n :=
+theorem ArtinianOperLiftConjecture.jetOperLiftConjecture
+    (H : ArtinianOperLiftConjecture hΦ hΦs h) (n : ℕ) : JetOperLiftConjecture hΦ hΦs h n :=
   H.map fun L ↦ L.toJetLift n
 
 /-! ### Isomorphic families of opers -/
@@ -231,15 +236,7 @@ theorem JetOperLiftConjecture.exists_linear_equivalence {n : ℕ}
           (sugawaraCenterHom_specialLinearTwo_surjective h) q').FullSubcategory,
       e.functor.Linear ((ArtinLocalAlg.forget K K).obj R) := by
   obtain ⟨L⟩ := H
-  obtain ⟨g⟩ := hq
-  -- The prescribed fibers of the family over `R` are these full subcategories, by definition.
-  have key : ∃ e : (relativeDiscreteCentralCharacterModules.{u}
-        (artinianOperCharacter hΦ hΦs h R (artinianOper q))).FullSubcategory ≌
-      (relativeDiscreteCentralCharacterModules.{u}
-        (artinianOperCharacter hΦ hΦs h R (artinianOper q'))).FullSubcategory,
-      e.functor.Linear ((ArtinLocalAlg.forget K K).obj R) :=
-    ⟨(L.val.lift ⟨R, hR⟩).transportEquivalence g,
-      (L.isLinear.isLinear_lift ⟨R, hR⟩).linear_transport g.hom⟩
+  have key := L.exists_linear_equivalence hR hq
   rwa [artinianOperCharacter_artinianOper, artinianOperCharacter_artinianOper] at key
 
 /-- **Isomorphic families of opers have equivalent critical categories**, if the critical categories
@@ -255,8 +252,8 @@ theorem ArtinianOperLiftConjecture.exists_linear_equivalence
         (relativeOperModules.{u} (hΦ := hΦ) (hΦs := hΦs) h
           (sugawaraCenterHom_specialLinearTwo_surjective h) q').FullSubcategory,
       e.functor.Linear ((ArtinLocalAlg.forget K K).obj R) := by
-  obtain ⟨n, hn⟩ := ArtinLocalAlg.exists_maximalIdealPowEqBot R
-  exact (H.jet n).exists_linear_equivalence
-    (ArtinLocalAlg.maximalIdealPowEqBot_mono n.le_succ _ hn) hq
+  obtain ⟨L⟩ := H
+  have key := L.exists_linear_equivalence hq
+  rwa [artinianOperCharacter_artinianOper, artinianOperCharacter_artinianOper] at key
 
 end TauCeti.CurrentAlgebra

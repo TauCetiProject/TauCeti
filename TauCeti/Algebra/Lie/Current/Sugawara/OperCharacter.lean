@@ -197,6 +197,7 @@ theorem operCentralCharacter_sugawaraMode (q : R⸨X⸩) (n : ℤ) :
 
 /-- **The central characters `χ_q` are natural in the coefficients**: for a homomorphism `f : R → S`
 of `K`-algebras, the character of the image of `q` under `f` is `χ_q` followed by `f`. -/
+@[simp]
 theorem operCentralCharacter_map {S : Type*} [CommRing S] [Algebra K S] (f : R →ₐ[K] S)
     (q : R⸨X⸩) :
     operCentralCharacter h hs (q.map f) = f.comp (operCentralCharacter h hs q) := by
