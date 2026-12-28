@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Real.DiniDeriv
+import TauCeti.MeasureTheory.Function.Slope
 
 /-!
 # Measurability of Dini derivatives
@@ -27,50 +28,6 @@ open Filter MeasureTheory Set
 open scoped Topology
 
 namespace TauCeti.Real
-
--- A fixed second point of the secant witnesses a strict lower bound on an open set of
--- base points and heights. The supremum can thus range over all second points.
-private theorem aemeasurable_iSup_slope_Ioo {μ : Measure ℝ} {f a b : ℝ → ℝ}
-    (hf : AEMeasurable f μ) (ha : Continuous a) (hb : Continuous b)
-    (hside : ∀ x, x ≤ a x ∨ b x ≤ x) :
-    AEMeasurable (fun x ↦ ⨆ y ∈ Ioo (a x) (b x), (slope f x y : EReal)) μ := by
-  have hlsc : LowerSemicontinuous (fun p : ℝ × ℝ ↦
-      ⨆ y ∈ Ioo (a p.1) (b p.1), (((f y - p.2) / (y - p.1) : ℝ) : EReal)) := by
-    rw [lowerSemicontinuous_iff_isOpen_preimage]
-    intro r
-    apply isOpen_iff_mem_nhds.2
-    intro p hp
-    simp only [mem_preimage, mem_Ioi, lt_iSup_iff] at hp
-    obtain ⟨y, hy, hr⟩ := hp
-    let s : Set (ℝ × ℝ) := {q | y ∈ Ioo (a q.1) (b q.1)}
-    have hs : IsOpen s := (isOpen_lt (ha.comp continuous_fst) continuous_const).inter
-      (isOpen_lt continuous_const (hb.comp continuous_fst))
-    have hcont : ContinuousOn (fun q : ℝ × ℝ ↦
-        (((f y - q.2) / (y - q.1) : ℝ) : EReal)) s :=
-      continuous_coe_real_ereal.comp_continuousOn <|
-        (continuous_const.sub continuous_snd).continuousOn.div
-          (continuous_const.sub continuous_fst).continuousOn fun q hq ↦
-            sub_ne_zero.mpr ((hside q.1).elim (fun h ↦ (h.trans_lt hq.1).ne')
-              (fun h ↦ (hq.2.trans_le h).ne))
-    filter_upwards [(hcont.isOpen_inter_preimage hs isOpen_Ioi).mem_nhds ⟨hy, hr⟩]
-      with q hq
-    simp only [mem_preimage, mem_Ioi, lt_iSup_iff]
-    exact ⟨y, hq.1, hq.2⟩
-  simpa only [slope_def_field, Function.comp_def, id_eq] using
-    hlsc.measurable.comp_aemeasurable (measurable_id.aemeasurable.prodMk hf)
-
-private theorem aemeasurable_limsup_slope {μ : Measure ℝ} {f : ℝ → ℝ}
-    (hf : AEMeasurable f μ) {l : ℝ → Filter ℝ} {a b : ℕ → ℝ → ℝ}
-    (h_basis : ∀ x, (l x).HasBasis (fun _ : ℕ ↦ True) (fun n ↦ Ioo (a n x) (b n x)))
-    (ha : ∀ n, Continuous (a n)) (hb : ∀ n, Continuous (b n))
-    (hside : ∀ n x, x ≤ a n x ∨ b n x ≤ x) :
-    AEMeasurable (fun x ↦ limsup (fun y ↦ (slope f x y : EReal)) (l x)) μ := by
-  have h_eq (x : ℝ) : limsup (fun y ↦ (slope f x y : EReal)) (l x) =
-      ⨅ n, ⨆ y ∈ Ioo (a n x) (b n x), (slope f x y : EReal) := by
-    rw [(h_basis x).limsup_eq_iInf_iSup]
-    simp only [iInf_true]
-  simp_rw [h_eq]
-  exact AEMeasurable.iInf fun n ↦ aemeasurable_iSup_slope_Ioo hf (ha n) (hb n) (hside n)
 
 /-- All four one-sided Dini derivatives of an almost everywhere measurable real function
 are almost everywhere measurable for the same measure. For Lebesgue measure this is
