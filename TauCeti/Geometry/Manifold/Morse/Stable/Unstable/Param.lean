@@ -91,9 +91,11 @@ variable (hX : IsAdaptedPseudoGradient f X) (φ : MorseChart E f x)
 
 /-- The **parametrization of the unstable manifold** of the centre of the Morse chart `φ` by the
 space of coordinates of negative weight: the point `Φ_T (φ⁻¹ (e^{-T} c))`, where `Φ` is the flow
-and `T` is a time after which the vectors `e^{-t} c` stay in the chart. When `X` is linear in the
-chart, the result does not depend on the choice of `T`
-(`TauCeti.IsAdaptedPseudoGradient.unstableParam_eq`). -/
+and `T` is a time after which the vectors `e^{-t} c` stay in the chart. It is only meant as a
+parametrization of `W^u(x)` when `X` is linear in the chart (the hypothesis `hφ`, satisfied for
+instance by the chart of orientation data): then the result does not depend on the choice of `T`
+(`TauCeti.IsAdaptedPseudoGradient.unstableParam_eq`) and is a smooth embedding with image `W^u(x)`
+(`TauCeti.IsAdaptedPseudoGradient.range_unstableParam`). For other charts it is just a formula. -/
 noncomputable def unstableParam (c : {i // φ.weight i < 0} → ℝ) : M :=
   let T := Classical.epsilon fun T : ℝ ↦
     ∀ t, T ≤ t → φ.negativeExtend (Real.exp (-t) • c) ∈ φ.toChart.target

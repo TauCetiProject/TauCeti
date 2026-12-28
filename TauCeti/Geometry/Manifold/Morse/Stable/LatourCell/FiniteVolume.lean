@@ -25,8 +25,8 @@ critical point of index `k`. The unstable manifold `W^u(x)` is the image of an e
 
 Under the Morse–Smale condition it does. This file shows that the pullback `u^* φ` of every
 continuous `k`-form `φ` on `M` is integrable over `V`, for every such embedding `u`
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.integrable_mpullback_of_range_eq_unstableSet`); in
-particular `W^u(x)` has finite volume for every Riemannian metric on `M`. The proof uses the
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.integrable_mpullback_of_range_eq_unstableSet`). The
+proof uses the
 compactification of `W^u(x)` by the broken half-trajectories starting at `x`, the Latour cell
 (`TauCeti.IsAdaptedPseudoGradient.morseLatourCell`):
 

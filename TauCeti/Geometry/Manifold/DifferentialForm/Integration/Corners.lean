@@ -12,7 +12,6 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Function.Jacobian
-import TauCeti.MeasureTheory.Integral.Bochner.Alternating
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!

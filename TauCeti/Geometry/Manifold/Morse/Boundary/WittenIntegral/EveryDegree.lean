@@ -133,11 +133,9 @@ private theorem IsMorseSmale.compl_iUnion_unstableSet_mem_nhds (h : hX.IsMorseSm
     (compl_subset_compl.2 (biUnion_mono subset_rfl fun _ _ ↦ subset_closure))
   simp only [mem_compl_iff, mem_iUnion, not_exists]
   intro p' hp' hmem
-  have hne (q : M) (hq : p.val.val ∈ hX.flow.unstableSet q) : q = p.val.val := by
-    by_contra hqp
-    have hp := mem_criticalPoints_iff_mfderiv_eq_zero.1 p.val.property
-    exact (Flow.disjoint_unstableSet hqp).ne_of_mem hq
-      (Flow.self_mem_unstableSet_iff.2 (hX.flow_apply_of_mfderiv_eq_zero hp)) rfl
+  have hne (q : M) (hq : p.val.val ∈ hX.flow.unstableSet q) : q = p.val.val :=
+    (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.val.property) hq).symm
   by_cases hpp : p.val.val ∈ hX.flow.unstableSet p'.val.val
   · exact hp' (Subtype.ext (Subtype.ext (hne _ hpp)))
   · have hq := h.closure_unstableSet_diff_subset hf _ ⟨hmem, hpp⟩

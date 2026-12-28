@@ -145,7 +145,13 @@ private theorem exists_oriented_parametrization [MeasurableSpace E] [BorelSpace 
     rw [hmap]
     refine Eq.trans ?_ (A.toHomeomorph.measurableEmbedding.integral_map _).symm
     simp only [F, hA, comp_apply, ContinuousLinearEquiv.trans_apply,
-      LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.ofBijective_apply]
+      LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.ofBijective_apply,
+      ContinuousLinearMap.coe_coe, ContinuousLinearEquiv.coe_toHomeomorph]
+    -- The two integrands are now printed identically. They still differ in implicit type
+    -- arguments that `simp` cannot rewrite: the tangent spaces are taken at
+    -- `unstableParam (A.toHomeomorph z)` on the right, the fibres of the form are those of
+    -- `Bundle.Trivial M ℝ`, and the module instances are reached by different paths. These
+    -- agree by unfolding the coercions and instances, which `rfl` does.
     rfl
 
 /-- The integral over a manifold of dimension zero of the restriction of a function to the unstable
@@ -180,7 +186,7 @@ private theorem integralTopForm_indicator_unstableSet_of_finrank_eq_zero
     refine hy ?_
     ext v
     rw [RoughForm.ofFunction_apply, RoughForm.indicator_apply_of_notMem _ (by rwa [hW])]
-    rfl
+    exact (zero_apply (F := TangentSpace 𝓘(ℝ, E) y [⋀^Fin 0]→L[ℝ] ℝ) v).symm
 
 /-- **The integral over an open unstable manifold.** Let `M` be oriented by `oM`, of dimension `n`,
 and let `x` be a critical point of index `n`, so that `W^u(x)` is open. If the unstable frame at `x`
@@ -232,7 +238,7 @@ theorem integralTopForm_indicator_unstableSet
   obtain ⟨l, rfl⟩ := oM.exists_lift
   have h := (integralTopForm_eq_oriented_parametrizations l B _ hθ (Q := Q) MeasurableSet.univ
     (hX.isNullSet_compl_iUnion_unstableSet hf)
-    (by simp only [image_univ, hrange, compl_compl]; rfl) (fun p q hpq ↦ by
+    (by simp only [P, image_univ, hrange, compl_compl]) (fun p q hpq ↦ by
       simpa only [image_univ, hrange] using Flow.disjoint_unstableSet
         fun h ↦ hpq (Subtype.ext (Subtype.ext h)))
     (fun p ↦ (hinj p).injOn) e (fun p z _ ↦ hd p z)
@@ -246,7 +252,7 @@ theorem integralTopForm_indicator_unstableSet
   · refine integral_eq_zero_of_ae (.of_forall fun z ↦ ?_)
     beta_reduce
     rw [RoughForm.indicator_apply_of_notMem _ fun hz ↦ ?_]
-    · rfl
+    · simp
     · exact (Flow.disjoint_unstableSet fun h ↦ hp (Subtype.ext (Subtype.ext h))).ne_of_mem
         (hrange p ▸ mem_range_self z) hz rfl
 

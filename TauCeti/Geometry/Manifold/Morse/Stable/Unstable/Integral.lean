@@ -102,7 +102,9 @@ variable (hX : IsAdaptedPseudoGradient f X) {φ : MorseChart E f x}
 Morse chart `φ` at `x` and an orientation `o` of its coordinates of negative weight, the integral
 over `W^u(x)`, oriented by `o`, of a `k`-form `θ` on `M`: the integral of the pullback of `θ` along
 the parametrization `TauCeti.IsAdaptedPseudoGradient.unstableParam` of `W^u(x)`, against any
-positively oriented basis (`TauCeti.IsAdaptedPseudoGradient.unstableIntegral_eq_integral`). -/
+positively oriented basis (`TauCeti.IsAdaptedPseudoGradient.unstableIntegral_eq_integral`). It is
+an integral over `W^u(x)` only when `X` is linear in `φ` (the hypothesis `hφ`, satisfied for
+instance by the chart of orientation data); for other charts it is just a formula. -/
 def unstableIntegral (θ : RoughForm 𝓘(ℝ, E) M ℝ k) : ℝ :=
   letI b := finBasisOfFinrankEq ℝ ({i // φ.weight i < 0} → ℝ)
     (φ.finrank_negativeWeight_fun.trans hk)
