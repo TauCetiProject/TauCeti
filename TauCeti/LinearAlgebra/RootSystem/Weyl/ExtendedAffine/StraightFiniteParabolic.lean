@@ -508,13 +508,15 @@ theorem isStraightFiniteParabolic_setOf_affineSimpleRoot_eq_zero (hδ : δ ∈ b
   · -- The `n`-th twisted norm of `x` maps the alcove to `hⁿ A`.
     have hpow := MonoidHom.map_mul_pow_eq_map_twistedNorm_mul_pow (τ := σ.toMonoidHom)
       (f := P.extendedAffineWeylGroup.subtype) (d := D) (fun _ ↦ by simp [σ, D]) x n
+    have hiter : (x.val * D)^[n] z =
+        (σ.toMonoidHom.twistedNorm n x).val (P.coweightAffineHom (δ ^ n) z) := by
+      rw [← hom_coe_pow _ AffineEquiv.coe_one AffineEquiv.coe_mul]
+      simpa [D] using congrArg (· z) hpow
     have h := H.ncard_separatingAffineRoots_iterate (fun y y' ↦ by
       rw [AffineEquiv.coe_mul, comp_apply, comp_apply,
         ncard_separatingAffineRoots_apply_of_mem_extendedAffineWeylGroup P x.property,
         ncard_separatingAffineRoots_coweightAffineHom]) n
-    rw [Subgroup.subtype_apply, Subgroup.subtype_apply] at hpow
-    rw [← hom_coe_pow _ AffineEquiv.coe_one AffineEquiv.coe_mul, hpow, ← map_pow,
-      AffineEquiv.coe_mul, comp_apply, AffineEquiv.coe_mul, comp_apply] at h
+    rw [hiter, AffineEquiv.coe_mul, comp_apply] at h
     have hδn := hDz (pow_mem hδ n)
     rwa [b.extendedAffineLength_eq_ncard _ hδn, b.extendedAffineLength_eq_ncard _ (hDz hδ),
       separatingAffineRoots_eq_of_mem_fundamentalAlcove hδn hz,

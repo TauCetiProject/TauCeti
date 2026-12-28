@@ -477,13 +477,10 @@ theorem mul_extendedAffineSimple_mul_inv_eq {f : P.extendedAffineWeylGroup} {k l
     (h : ∀ x, b.affineSimpleRoot l ((f : N ≃ᵃ[R] N) x) = b.affineSimpleRoot k x) :
     f * b.extendedAffineSimple k * f⁻¹ = b.extendedAffineSimple l := by
   refine Subtype.ext ?_
-  rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, coe_extendedAffineSimple,
-    coe_extendedAffineSimple, affineSimpleReflection_eq_affineCoreflection,
-    affineSimpleReflection_eq_affineCoreflection]
-  refine P.mul_affineCoreflection_mul_inv_eq (P.mem_extendedAffineWeylGroup_iff.mp f.property).1
-    fun x ↦ ?_
-  rw [sub_neg_eq_add, sub_neg_eq_add, ← affineSimpleRoot_eq_root'_add,
-    ← affineSimpleRoot_eq_root'_add, h]
+  simpa [affineSimpleReflection_eq_affineCoreflection] using
+    P.mul_affineCoreflection_mul_inv_eq (P.mem_extendedAffineWeylGroup_iff.mp f.property).1
+      (c := -b.affineSimpleRoot k 0) (d := -b.affineSimpleRoot l 0) fun x ↦ by
+        simpa only [sub_neg_eq_add, ← affineSimpleRoot_eq_root'_add] using h x
 
 /-- An affine simple reflection has length one. -/
 @[simp]

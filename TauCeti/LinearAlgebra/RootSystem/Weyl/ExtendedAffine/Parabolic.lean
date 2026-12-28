@@ -126,8 +126,7 @@ theorem extendedAffineParabolic_le_stabilizer {p : N}
     (hp : ∀ k ∈ J, b.affineSimpleRoot k p = 0) :
     b.extendedAffineParabolic J ≤ MulAction.stabilizer P.extendedAffineWeylGroup p := by
   refine extendedAffineParabolic_le_iff.mpr fun k hk ↦ ?_
-  rw [MulAction.mem_stabilizer_iff, Subgroup.smul_def, coe_extendedAffineSimple,
-    AffineEquiv.smul_def, affineSimpleReflection_apply, hp k hk, zero_smul, sub_zero]
+  simp [Subgroup.smul_def, affineSimpleReflection_apply, hp k hk]
 
 /-- **The subgroup `W_J` is finite if the walls in `J` have a common point.** -/
 theorem finite_extendedAffineParabolic {p : N} (hp : ∀ k ∈ J, b.affineSimpleRoot k p = 0) :

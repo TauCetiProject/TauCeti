@@ -265,9 +265,9 @@ theorem exists_twistedReduces_affineSimpleRoot_apply_nonneg (hδ : δ ∈ b.base
   have hle := hmin _ ⟨hg.conj k (b.extendedAffineLength_twistedConj_le hδ g hp (.inl hneg)), by
     have hs : s ((g.val * D) p) - p = s.linear ((g.val * D) p - p) := by
       simpa only [hsp, happ, vsub_eq_sub] using s.conj_apply_vsub_self (g.val * D) p
-    rw [hval, happ, hs, AffineEquiv.linear_mul, AffineEquiv.linear_mul, mul_apply_eq_comp,
-      mul_apply_eq_comp, AffineEquiv.inv_def, AffineEquiv.linear_symm, LinearEquiv.symm_apply_apply,
-      hv]⟩
+    have hlin (v : N) : (s * (g.val * D) * s⁻¹).linear (s.linear v) =
+        s.linear ((g.val * D).linear v) := by simp [AffineEquiv.linear_mul, AffineEquiv.inv_def]
+    rw [hval, happ, hs, hlin, hv]⟩
   simp only [hval, happ, s] at hle
   have hdist := P.two_mul_corootForm_affineCoreflection_sub (b.affineSimpleRootIndex k)
     (-b.affineSimpleRoot k 0) ((g.val * D) p) z
