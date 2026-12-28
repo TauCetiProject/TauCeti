@@ -45,9 +45,8 @@ theorem arthurElement_def : ψ.arthurElement = ψ (1, -1) := by rfl
 /-- The distinguished element has order dividing two. -/
 @[simp]
 theorem arthurElement_sq : ψ.arthurElement ^ 2 = 1 := by
-  let f := ψ.comp (MonoidHom.inr L SL(2, R))
-  change f (-1) ^ 2 = 1
-  rw [← map_pow, neg_one_sq, map_one]
+  rw [arthurElement_def, pow_two, ← map_mul, Prod.mk_mul_mk, one_mul, ← pow_two,
+    neg_one_sq, Prod.mk_one_one, map_one]
 
 /-- The Weyl representative reversing the two Arthur weights maps to a square root
 of the distinguished element. -/
@@ -55,9 +54,7 @@ theorem map_modularGroup_S_sq :
     ψ (1, (ModularGroup.S : SL(2, R))) ^ 2 = ψ.arthurElement := by
   have h := congrArg (Matrix.SpecialLinearGroup.map (Int.castRingHom R)) ModularGroup.S_mul_S_eq
   rw [map_mul, Matrix.SpecialLinearGroup.map_neg_one] at h
-  let f := ψ.comp (MonoidHom.inr L SL(2, R))
-  change f (ModularGroup.S : SL(2, R)) ^ 2 = f (-1)
-  rw [pow_two, ← map_mul, h]
+  rw [arthurElement_def, pow_two, ← map_mul, Prod.mk_mul_mk, one_mul, h]
 
 /-- The distinguished element commutes with the entire parameter image. -/
 @[simp]
