@@ -20,7 +20,8 @@ import TauCeti.Probability.Process.Tail.InfinitePi
 
 Under Mathlib's `setBer(u, p)`, each element of `u` belongs to the random set with probability
 `p`, independently of the others. Pulling back along an embedding preserves this law on the
-pulled-back eligible set, and the trace `s ∩ D` of the random set on a set `D` is again a Bernoulli
+pulled-back eligible set, and the pullbacks along embeddings with pairwise disjoint images are
+independent. The trace `s ∩ D` of the random set on a set `D` is again a Bernoulli
 random set, with eligible set `u ∩ D`; traces on disjoint sets are independent. For a finite set
 `F ⊆ u` this file computes the probability that every element of `F` belongs to the random set,
 `p ^ #F`, and the probability that none of them does, `(1 - p) ^ #F`. More generally, for disjoint
@@ -44,6 +45,8 @@ has probability `0` or `1`.
 
 * `ProbabilityTheory.map_preimage_setBernoulli` — preimages under embeddings preserve the
   Bernoulli law on the pulled-back eligible set;
+* `ProbabilityTheory.map_pi_preimage_setBernoulli` — preimages under embeddings with pairwise
+  disjoint images are independent Bernoulli random sets;
 * `ProbabilityTheory.setBernoulli_setOf_subset` — every element of `F` belongs to the random set
   with probability `p ^ #F`;
 * `ProbabilityTheory.setBernoulli_setOf_disjoint` — no element of `F` belongs to the random set
@@ -102,6 +105,44 @@ theorem map_preimage_setBernoulli {κ : Type*} (e : κ ↪ ι) (p : I) :
     MeasurableEquiv.setOfPred.measurable, hcomp,
     ← map_map (g := fun f : κ → Prop => {i | f i}) MeasurableEquiv.setOfPred.measurable
       hcoordMeas, hprod]
+
+/-- **Pulling back along disjoint embeddings.** An embedding `e` of a disjoint union `Σ k, α k`
+into `ι` is a family of embeddings of the types `α k` with pairwise disjoint images. The pullbacks
+of a Bernoulli random set along these embeddings are independent Bernoulli random sets, whose
+eligible sets are the pullbacks of `u`. -/
+theorem map_pi_preimage_setBernoulli {κ : Type*} {α : κ → Type*} (e : (Σ k, α k) ↪ ι) (p : I) :
+    setBer(u, p).map (fun s k ↦ (fun a : α k ↦ e ⟨k, a⟩) ⁻¹' s) =
+      infinitePi fun k ↦ setBer((fun a : α k ↦ e ⟨k, a⟩) ⁻¹' u, p) := by
+  have hset (k : κ) : Measurable fun P : α k → Prop ↦ {a | P a} :=
+    MeasurableEquiv.setOfPred.measurable
+  have hsets : Measurable fun (P : ∀ k, α k → Prop) (k : κ) ↦ {a | P k a} :=
+    .of_eval fun k ↦ (hset k).comp (measurable_pi_apply k)
+  have hpre : Measurable fun s : Set ι ↦ e ⁻¹' s :=
+    measurable_set_iff.2 fun i ↦ measurable_set_mem (e i)
+  have hsplit : Measurable fun (s : Set (Σ k, α k)) (k : κ) ↦ (Sigma.mk k : α k → _) ⁻¹' s :=
+    .of_eval fun k ↦ measurable_set_iff.2 fun a ↦ measurable_set_mem (⟨k, a⟩ : Σ k, α k)
+  have hcurry : (fun (s : Set (Σ k, α k)) (k : κ) ↦ (Sigma.mk k : α k → _) ⁻¹' s) ∘
+        (fun P : (Σ k, α k) → Prop ↦ {i | P i}) =
+      (fun (P : ∀ k, α k → Prop) (k : κ) ↦ {a | P k a}) ∘
+        MeasurableEquiv.piCurry fun _ _ ↦ Prop := by
+    funext P k
+    ext a
+    simp [MeasurableEquiv.coe_piCurry, Sigma.curry]
+  calc setBer(u, p).map (fun s k ↦ (fun a : α k ↦ e ⟨k, a⟩) ⁻¹' s)
+      -- pull back to the disjoint union, and then to each of its parts
+      _ = setBer(e ⁻¹' u, p).map fun s k ↦ (Sigma.mk k : α k → _) ⁻¹' s := by
+        rw [← map_preimage_setBernoulli e p, map_map hsplit hpre]
+        simp only [Function.comp_def, Set.preimage_preimage]
+      -- on indicators, the second step is currying
+      _ = ((infinitePi fun i : Σ k, α k ↦ Ber(i ∈ e ⁻¹' u, False, p)).map
+            (MeasurableEquiv.piCurry fun _ _ ↦ Prop)).map fun P k ↦ {a | P k a} := by
+        rw [setBernoulli_eq_map, map_map (f := fun P : (Σ k, α k) → Prop ↦ {i | P i}) hsplit
+          MeasurableEquiv.setOfPred.measurable, map_map hsets (MeasurableEquiv.measurable _),
+          hcurry]
+      _ = _ := by
+        rw [infinitePi_map_piCurry fun k (a : α k) ↦ Ber((⟨k, a⟩ : Σ k, α k) ∈ e ⁻¹' u, False, p),
+          infinitePi_map_pi _ hset]
+        simp only [setBernoulli_eq_map, Set.mem_preimage]
 
 variable (u) in
 /-- The trace `s ∩ D` on a set `D` of a Bernoulli random set of `setBer(u, p)` is a Bernoulli random
