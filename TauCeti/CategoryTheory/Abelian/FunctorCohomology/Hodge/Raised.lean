@@ -221,4 +221,13 @@ lemma exact_raisedHodgeCohomologyPullback
     ((hS.map_of_exact ((Functor.whiskeringLeft _ _ AddCommGrpCat.{u}).obj
       HodgePair.sqZeroExt)).map_of_exact (Functor.uliftCoeff.{u + 1, u} _)) q
 
+/-- Replacing a subfunctor by an equal one does not change relative classes. -/
+lemma raisedHodgeCohomologyPullback_relativeFreeMap_id_bijective
+    {Y : _root_.CommAlgCat.{u} k ⥤ Type u} {U V : Subfunctor Y} (h : U = V) (q : ℕ) :
+    Function.Bijective (raisedHodgeCohomologyPullback.{t'}
+      (U.relativeFreeMap V (𝟙 Y) (h.le.trans V.preimage_id.ge)) q) := by
+  subst h
+  rw [Subfunctor.relativeFreeMap_id, raisedHodgeCohomologyPullback_id]
+  exact Function.bijective_id
+
 end CategoryTheory.NatTrans

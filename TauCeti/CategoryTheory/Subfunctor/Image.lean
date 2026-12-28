@@ -24,8 +24,9 @@ preimage of a subfunctor under its own inclusion is everything
 is the preimage of `B` (`CategoryTheory.Subfunctor.preimage_ι_inf`), so the preimage of `U` in `A`
 depends only on `U ⊓ A` (`CategoryTheory.Subfunctor.preimage_ι_eq_of_inf_eq`); inclusions
 `A ⟶ B` respect these preimages (`CategoryTheory.Subfunctor.preimage_ι_le_preimage_homOfLe`).
-Restriction along a functor `G` preserves inclusions into a preimage and into a union of two
-preimages (`CategoryTheory.Subfunctor.whiskerLeft_le_preimage_whiskerLeft`,
+Restriction along a functor `G` preserves inclusions (`CategoryTheory.Subfunctor.whiskerLeft_mono`),
+also into a preimage and into a union of two preimages
+(`CategoryTheory.Subfunctor.whiskerLeft_le_preimage_whiskerLeft`,
 `CategoryTheory.Subfunctor.whiskerLeft_le_preimage_sup_preimage`). A subfunctor inside the union
 of the preimages of `U` along `a` and of `W` along `b` lies in the preimage of `U × X ∪ V × W`
 along `(a, b)` (`CategoryTheory.Subfunctor.le_preimage_prodLift_of_le_sup`).
@@ -160,6 +161,12 @@ theorem preimage_ι_eq_of_inf_eq (U U' A : Subfunctor F) (h : U' ⊓ A = U ⊓ A
 theorem preimage_ι_le_preimage_homOfLe (U : Subfunctor F) {A B : Subfunctor F} (h : A ≤ B) :
     U.preimage A.ι ≤ (U.preimage B.ι).preimage (homOfLe h) :=
   fun _ _ hx ↦ hx
+
+/-- Restriction along a functor `G` preserves inclusions of subfunctors. -/
+lemma whiskerLeft_mono {D : Type*} [Category* D] (G : D ⥤ C) {U V : Subfunctor F} (h : U ≤ V) :
+    U.whiskerLeft G ≤ V.whiskerLeft G :=
+  fun X _ hx ↦ (mem_whiskerLeft_obj_iff _ _ _).2
+    (h (G.obj X) ((mem_whiskerLeft_obj_iff _ _ _).1 hx))
 
 /-- Restriction along `G` preserves an inclusion `U' ≤ U.preimage u` into a preimage. -/
 lemma whiskerLeft_le_preimage_whiskerLeft {D : Type*} [Category* D] (G : D ⥤ C)
