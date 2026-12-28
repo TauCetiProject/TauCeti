@@ -115,8 +115,9 @@ theorem sum_map_nonneg {α G : Type*} [AddCommMonoid G] [Preorder G] [AddLeftMon
 /-- Give the elements of a nonempty multiset `M` weights `f`, and put them in order of decreasing
 `g`. Then each `x` between `0` and the total weight is reached inside one element `a`: it is the
 weight of the elements before `a` plus a part `c` of the weight of `a`. -/
-theorem exists_eq_add_cons_and_eq_sum_map_add {α β G : Type*} [LinearOrder β] [AddCommGroup G]
-    [LinearOrder G] [IsOrderedAddMonoid G] (f : α → G) (g : α → β) {M : Multiset α} (hM : M ≠ 0)
+theorem exists_eq_add_cons_and_eq_sum_map_add {α β G : Type*} [LinearOrder β] [AddCommMonoid G]
+    [LinearOrder G] [IsOrderedCancelAddMonoid G] [ExistsAddOfLE G] (f : α → G) (g : α → β)
+    {M : Multiset α} (hM : M ≠ 0)
     {x : G} (hx : 0 ≤ x) (hxM : x ≤ (M.map f).sum) :
     ∃ (A B : Multiset α) (a : α) (c : G), M = A + a ::ₘ B ∧ (∀ b ∈ A, g a ≤ g b) ∧
       (∀ b ∈ B, g b ≤ g a) ∧ 0 ≤ c ∧ c ≤ f a ∧ x = (A.map f).sum + c := by
@@ -131,10 +132,12 @@ theorem exists_eq_add_cons_and_eq_sum_map_add {α β G : Type*} [LinearOrder β]
       have hM' : M' ≠ 0 := by
         rintro rfl
         exact h.not_ge (by simpa using hxM)
+      obtain ⟨y, rfl⟩ := exists_add_of_le h.le
+      have hy : 0 ≤ y := (add_le_add_iff_left (f a)).mp (by simpa only [add_zero] using h.le)
       obtain ⟨A, B, b, c, rfl, hA, hB, hc, hcb, hxc⟩ := ih M' (lt_cons_self _ _) hM'
-        (sub_nonneg.2 h.le) (sub_le_iff_le_add'.2 hxM)
+        hy ((add_le_add_iff_left (f a)).mp hxM)
       refine ⟨a ::ₘ A, B, b, c, (cons_add _ _ _).symm,
         forall_mem_cons.2 ⟨hmax.2 b (by simp), hA⟩, hB, hc, hcb, ?_⟩
-      rw [map_cons, sum_cons, add_assoc, ← hxc, add_sub_cancel]
+      rw [map_cons, sum_cons, add_assoc, ← hxc]
 
 end Multiset
