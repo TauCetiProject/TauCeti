@@ -28,8 +28,8 @@ under tensor products and contains `U` and the unit. It contains the class
 `TauCeti.tensorPowRetractHull U` of the direct summands of finite sums of tensor powers, and it can
 be larger when representations are not completely reducible. The duals of `U` are not used.
 
-The criterion `CategoryTheory.ObjectProperty.IsLinearlySplitThick.of_exact_diagonals` applies to a
-family of comodules which is connected by long exact sequences, such as the products of the
+The criterion `CategoryTheory.ObjectProperty.IsLinearlySplitThick.prop_of_exact_diagonals` applies to
+a family of comodules which is connected by long exact sequences, such as the products of the
 symmetric and exterior powers of a comodule in the Koszul complex.
 
 ## Main definitions
@@ -45,7 +45,7 @@ symmetric and exterior powers of a comodule in the Koszul complex.
 
 * `TauCeti.FGComoduleCat.isLinearlySplitThick_isProjective`: finite projective comodules form a
   thick class.
-* `CategoryTheory.ObjectProperty.IsLinearlySplitThick.of_exact_diagonals`: membership from long
+* `CategoryTheory.ObjectProperty.IsLinearlySplitThick.prop_of_exact_diagonals`: membership from long
   exact sequences of finite projective comodules.
 * `TauCeti.FGComoduleCat.linearlySplitThickClosure_tensor`: thick closures and tensor products. In
   particular the thick tensor hull is closed under tensor products.
@@ -125,8 +125,8 @@ theorem nonempty_linearEquiv (h : IsLinearlySplitExact f g) : Nonempty (Y ≃ₗ
 end IsLinearlySplitExact
 
 /-- In a family of finite projective comodules with exact diagonals, as in
-`IsLinearlySplitThick.of_exact_diagonals`, the kernels of the differentials are finite projective,
-and their inclusions stay injective after the tensor product with `C`. -/
+`IsLinearlySplitThick.prop_of_exact_diagonals`, the kernels of the differentials are finite
+projective, and their inclusions stay injective after the tensor product with `C`. -/
 private theorem exists_kernel_of_exact_diagonals {K : ℕ → ℕ → FGComoduleCat.{u, v, w} R C}
     (hK : ∀ m k, isProjective R C (K m k)) (d : ∀ m k, K m (k + 1) ⟶ K (m + 1) k)
     (surjective : ∀ m, Function.Surjective (d m 0))
@@ -147,10 +147,8 @@ private theorem exists_kernel_of_exact_diagonals {K : ℕ → ℕ → FGComodule
     have := (isProjective_iff _).mp (hK m (k + 2))
     have := (isProjective_iff _).mp hN
     obtain ⟨L, j, hL, hj, hjp⟩ := exists_isProjective_exact_of_surjective p hp
-    refine ⟨L, j, hL, hj, fun x ↦ ?_,
+    exact ⟨L, j, hL, hj, hpi ▸ (exact_comp_iff_of_injective hi).mpr hjp,
       (IsLinearlySplitExact.of_isProjective hN hj hjp hp).injective_rTensor C⟩
-    rw [← hpi, ConcreteCategory.comp_apply, map_eq_zero_iff _ hi]
-    exact hjp x
 
 end Coalgebra
 
@@ -170,13 +168,13 @@ it contains two of them. -/
 class IsLinearlySplitThick (P : ObjectProperty (FGComoduleCat.{u, v, w} R C)) : Prop
     extends P.IsStableUnderRetracts where
   /-- The class is closed under extensions. -/
-  of_extension {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z}
+  prop_of_extension {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z}
     (h : IsLinearlySplitExact f g) (hX : P X) (hZ : P Z) : P Y
   /-- The class is closed under kernels of linearly split surjections. -/
-  of_kernel {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z}
+  prop_of_kernel {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z}
     (h : IsLinearlySplitExact f g) (hY : P Y) (hZ : P Z) : P X
   /-- The class is closed under cokernels of linearly split injections. -/
-  of_cokernel {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z}
+  prop_of_cokernel {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z}
     (h : IsLinearlySplitExact f g) (hX : P X) (hY : P Y) : P Z
 
 namespace IsLinearlySplitThick
@@ -184,16 +182,17 @@ namespace IsLinearlySplitThick
 variable {P : ObjectProperty (FGComoduleCat.{u, v, w} R C)} [P.IsLinearlySplitThick]
 
 /-- A nonempty thick class contains the zero comodules. -/
-theorem of_subsingleton {X Y : FGComoduleCat.{u, v, w} R C} [Subsingleton X] (hY : P Y) : P X :=
+theorem prop_of_subsingleton {X Y : FGComoduleCat.{u, v, w} R C} [Subsingleton X] (hY : P Y) :
+    P X :=
   P.prop_of_retract ⟨0, 0, ConcreteCategory.hom_ext _ _ fun _ ↦ Subsingleton.elim _ _⟩ hY
 
 /-- A thick class is closed under binary direct sums. -/
-theorem biprod {X Y : FGComoduleCat.{u, v, w} R C} (hX : P X) (hY : P Y) : P (X ⊞ Y) := by
+theorem prop_biprod {X Y : FGComoduleCat.{u, v, w} R C} (hX : P X) (hY : P Y) : P (X ⊞ Y) := by
   let r : X ⊞ Y ⟶ X := biprod.fst
   let s : Y ⟶ X ⊞ Y := biprod.inr
   have hr : biprod.inl ≫ r = 𝟙 X := biprod.inl_fst
   have hs : s ≫ biprod.snd = 𝟙 Y := biprod.inr_snd
-  refine of_extension (f := biprod.inl) (g := biprod.snd) ⟨fun z ↦ ⟨fun hz ↦ ?_, ?_⟩,
+  refine prop_of_extension (f := biprod.inl) (g := biprod.snd) ⟨fun z ↦ ⟨fun hz ↦ ?_, ?_⟩,
     ⟨r.hom.toLinearMap, by rw [← toLinearMap_comp, hr, toLinearMap_id]⟩,
     ⟨s.hom.toLinearMap, by rw [← toLinearMap_comp, hs, toLinearMap_id]⟩⟩ hX hY
   · have h := ConcreteCategory.congr_hom (biprod.total (X := X) (Y := Y)) z
@@ -206,7 +205,7 @@ theorem biprod {X Y : FGComoduleCat.{u, v, w} R C} (hX : P X) (hY : P Y) : P (X 
 /-- A nonempty thick class is closed under finite products, that is, under finite direct sums. -/
 instance (priority := 100) isClosedUnderFiniteProducts [P.Nonempty] :
     P.IsClosedUnderFiniteProducts := by
-  have := P.isClosedUnderBinaryProducts_of_prop_biprod fun _ _ ↦ biprod
+  have := P.isClosedUnderBinaryProducts_of_prop_biprod fun _ _ ↦ prop_biprod
   exact .mk'
 
 end IsLinearlySplitThick
@@ -232,9 +231,10 @@ instance isLinearlySplitThick_linearlySplitThickClosure
     (P : ObjectProperty (FGComoduleCat.{u, v, w} R C)) :
     IsLinearlySplitThick (linearlySplitThickClosure P) where
   of_retract r hY Q _ hPQ := Q.prop_of_retract r (hY Q hPQ)
-  of_extension h hX hZ Q _ hPQ := IsLinearlySplitThick.of_extension h (hX Q hPQ) (hZ Q hPQ)
-  of_kernel h hY hZ Q _ hPQ := IsLinearlySplitThick.of_kernel h (hY Q hPQ) (hZ Q hPQ)
-  of_cokernel h hX hY Q _ hPQ := IsLinearlySplitThick.of_cokernel h (hX Q hPQ) (hY Q hPQ)
+  prop_of_extension h hX hZ Q _ hPQ :=
+    IsLinearlySplitThick.prop_of_extension h (hX Q hPQ) (hZ Q hPQ)
+  prop_of_kernel h hY hZ Q _ hPQ := IsLinearlySplitThick.prop_of_kernel h (hY Q hPQ) (hZ Q hPQ)
+  prop_of_cokernel h hX hY Q _ hPQ := IsLinearlySplitThick.prop_of_cokernel h (hX Q hPQ) (hY Q hPQ)
 
 /-- **Universal property of the thick closure.** -/
 theorem linearlySplitThickClosure_le_iff [Q.IsLinearlySplitThick] :
@@ -259,7 +259,7 @@ theorem linearlySplitThickClosure_eq_self [P.IsLinearlySplitThick] :
 `0 → K 0 d → K 1 (d - 1) → ⋯ → K d 0 → 0` of total degree `d` is exact. Suppose that a thick class
 contains `K 0 0`, and contains each `K m k` as soon as it contains `K m 0`. Then it contains all
 `K m 0`. -/
-theorem IsLinearlySplitThick.of_exact_diagonals [P.IsLinearlySplitThick]
+theorem IsLinearlySplitThick.prop_of_exact_diagonals [P.IsLinearlySplitThick]
     {K : ℕ → ℕ → FGComoduleCat.{u, v, w} R C} (hK : ∀ m k, isProjective R C (K m k))
     (d : ∀ m k, K m (k + 1) ⟶ K (m + 1) k) (injective : ∀ k, Function.Injective (d 0 k))
     (surjective : ∀ m, Function.Surjective (d m 0))
@@ -274,16 +274,17 @@ theorem IsLinearlySplitThick.of_exact_diagonals [P.IsLinearlySplitThick]
     refine ⟨hP₀, fun k ↦ ?_⟩
     have : Subsingleton (N k 0) := ⟨fun x y ↦ hi k 0 <| injective k <|
       ((hex k 0).apply_apply_eq_zero x).trans ((hex k 0).apply_apply_eq_zero y).symm⟩
-    exact of_subsingleton hP₀
+    exact prop_of_subsingleton hP₀
   | succ m ih =>
     have hKm := hPK m ih.1
-    refine ⟨of_cokernel (.of_isProjective (hK _ _) (hi 0 m) (hex 0 m) (surjective m))
+    refine ⟨prop_of_cokernel (.of_isProjective (hK _ _) (hi 0 m) (hex 0 m) (surjective m))
       (ih.2 0) (hKm 1), fun k ↦ ?_⟩
     obtain ⟨p, hp, hpi⟩ := exists_surjective_comp_eq_of_exact (hiC k (m + 1)) (hex k (m + 1))
       (exact m k)
-    refine of_cokernel (.of_isProjective (hN _ _) (hi (k + 1) m) (fun x ↦ ?_) hp)
-      (ih.2 (k + 1)) (hKm (k + 2))
-    rw [← hex (k + 1) m x, ← hpi, ConcreteCategory.comp_apply, map_eq_zero_iff _ (hi k (m + 1))]
+    have hip : Function.Exact (i (k + 1) m) p :=
+      (exact_comp_iff_of_injective (hi k (m + 1))).mp (hpi ▸ hex (k + 1) m)
+    exact prop_of_cokernel (.of_isProjective (hN _ _) (hi (k + 1) m) hip hp) (ih.2 (k + 1))
+      (hKm (k + 2))
 
 end ThickClosure
 
@@ -298,9 +299,9 @@ theorem IsLinearlySplitThick.inverseImage
       IsLinearlySplitExact f g → IsLinearlySplitExact (F.map f) (F.map g)) :
     IsLinearlySplitThick (Q.inverseImage F) where
   of_retract r hY := Q.prop_of_retract (r.map F) hY
-  of_extension h hX hZ := of_extension (P := Q) (hF h) hX hZ
-  of_kernel h hY hZ := of_kernel (P := Q) (hF h) hY hZ
-  of_cokernel h hX hY := of_cokernel (P := Q) (hF h) hX hY
+  prop_of_extension h hX hZ := prop_of_extension (P := Q) (hF h) hX hZ
+  prop_of_kernel h hY hZ := prop_of_kernel (P := Q) (hF h) hY hZ
+  prop_of_cokernel h hX hY := prop_of_cokernel (P := Q) (hF h) hX hY
 
 end CategoryTheory.ObjectProperty
 
@@ -318,15 +319,15 @@ variable (R C) in
 /-- The finitely generated comodules whose underlying module is projective form a thick class. -/
 instance isLinearlySplitThick_isProjective : IsLinearlySplitThick (isProjective.{u, v, w} R C) where
   of_retract r hY := (isProjective R C).prop_of_retract r hY
-  of_extension {X Y Z f g} h hX hZ := by
+  prop_of_extension {X Y Z f g} h hX hZ := by
     have := (isProjective_iff X).mp hX
     have := (isProjective_iff Z).mp hZ
     exact (isProjective_iff Y).mpr (.of_equiv h.nonempty_linearEquiv.some.symm)
-  of_kernel {X Y Z f g} h hY _ := by
+  prop_of_kernel {X Y Z f g} h hY _ := by
     have := (isProjective_iff Y).mp hY
     obtain ⟨r, hr⟩ := h.exists_retraction
     exact (isProjective_iff X).mpr (.of_split f.hom.toLinearMap r hr)
-  of_cokernel {X Y Z f g} h _ hY := by
+  prop_of_cokernel {X Y Z f g} h _ hY := by
     have := (isProjective_iff Y).mp hY
     obtain ⟨s, hs⟩ := h.exists_section
     exact (isProjective_iff Z).mpr (.of_split s g.hom.toLinearMap hs)

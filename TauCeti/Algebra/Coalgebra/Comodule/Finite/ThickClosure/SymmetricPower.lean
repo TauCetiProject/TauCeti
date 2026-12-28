@@ -32,7 +32,7 @@ the Koszul complex of `Sym V`.
 
 ## Main results
 
-* `CategoryTheory.ObjectProperty.IsLinearlySplitThick.symmetricPower`: a thick class which is
+* `CategoryTheory.ObjectProperty.IsLinearlySplitThick.prop_symmetricPower`: a thick class which is
   closed under tensor products and contains the exterior powers of a finite projective comodule `V`
   contains its symmetric powers.
 * `TauCeti.FGComoduleCat.tensorThickHull_biproduct_exteriorPower_symmetricPower`: the symmetric
@@ -69,7 +69,7 @@ attribute [local instance] Comodule.exteriorPower Comodule.symmetricPower
 /-- **Symmetric powers from exterior powers.** Let `V` be a finite projective comodule over a
 commutative bialgebra. A linearly split thick class of comodules which is closed under tensor
 products and contains the exterior powers of `V` contains the symmetric powers of `V`. -/
-theorem _root_.CategoryTheory.ObjectProperty.IsLinearlySplitThick.symmetricPower
+theorem _root_.CategoryTheory.ObjectProperty.IsLinearlySplitThick.prop_symmetricPower
     {P : ObjectProperty (FGComoduleCat.{u, v, u} R H)} [P.IsLinearlySplitThick]
     [P.TensorLE P P] (h : ∀ k, P (of (⋀[R]^k V))) (m : ℕ) :
     P (of (SymmetricAlgebra.homogeneousSubmodule R V m)) := by
@@ -81,7 +81,7 @@ theorem _root_.CategoryTheory.ObjectProperty.IsLinearlySplitThick.symmetricPower
     ofHom (Comodule.Hom.symmetricPowerKoszulDifferential R H V m k)
   have hd (m k : ℕ) : ⇑(d m k) = SymmetricAlgebra.symmetricPowerKoszulDifferential R V m k :=
     funext (Comodule.Hom.symmetricPowerKoszulDifferential_apply m k)
-  refine P.prop_of_iso (e m) <| ObjectProperty.IsLinearlySplitThick.of_exact_diagonals
+  refine P.prop_of_iso (e m) <| ObjectProperty.IsLinearlySplitThick.prop_of_exact_diagonals
     (K := fun m k ↦ S m ⊗ E k) (fun m k ↦ ?_) d
     (fun k ↦ hd 0 k ▸ SymmetricAlgebra.symmetricPowerKoszulDifferential_zero_injective k)
     (fun m ↦ hd m 0 ▸ SymmetricAlgebra.symmetricPowerKoszulDifferential_surjective m)
@@ -105,10 +105,10 @@ theorem tensorThickHull_biproduct_exteriorPower_symmetricPower {n : ℕ}
     tensorThickHull (⨁ fun k : Fin (n + 1) ↦ of (R := R) (C := H) (⋀[R]^(k : ℕ) V))
       (of (SymmetricAlgebra.homogeneousSubmodule R V m)) := by
   let E (k : Fin (n + 1)) : FGComoduleCat.{u, v, u} R H := of (⋀[R]^(k : ℕ) V)
-  refine ObjectProperty.IsLinearlySplitThick.symmetricPower (fun k ↦ ?_) m
+  refine ObjectProperty.IsLinearlySplitThick.prop_symmetricPower (fun k ↦ ?_) m
   rcases lt_or_ge n k with hk | hk
   · have : Subsingleton (of (R := R) (C := H) (⋀[R]^k V)) := hn k hk
-    exact ObjectProperty.IsLinearlySplitThick.of_subsingleton (tensorThickHull_self _)
+    exact ObjectProperty.IsLinearlySplitThick.prop_of_subsingleton (tensorThickHull_self _)
   · exact (tensorThickHull (⨁ E)).prop_of_retract ((biproduct.bicone E).retract ⟨k, by lia⟩)
       (tensorThickHull_self (⨁ E))
 

@@ -23,6 +23,7 @@ through `i` as morphisms of comodules. Only the construction of kernels uses sub
 ## Main results
 
 * `TauCeti.FGComoduleCat.exact_toLinearMap_iff`: exactness in terms of the underlying linear maps.
+* `TauCeti.FGComoduleCat.exact_comp_iff_of_injective`: exactness after an injective morphism.
 * `TauCeti.FGComoduleCat.exists_surjective_comp_eq_of_exact`: if `N → Y → Z` is exact and `i ⊗ C` is
   injective, then a morphism whose range is the kernel of `Y ⟶ Z` factors through `i : N ⟶ Y` as a
   surjection onto `N`.
@@ -48,6 +49,14 @@ maps. -/
 theorem exact_toLinearMap_iff {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z} :
     Function.Exact f.hom.toLinearMap g.hom.toLinearMap ↔ Function.Exact f g := by
   rw [funext (hom_toLinearMap_apply f), funext (hom_toLinearMap_apply g)]
+
+/-- Exactness at the middle term does not change if the second morphism is followed by an injective
+morphism. -/
+theorem exact_comp_iff_of_injective {X Y Z W : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y}
+    {g : Y ⟶ Z} {i : Z ⟶ W} (hi : Function.Injective i) :
+    Function.Exact f (g ≫ i) ↔ Function.Exact f g := by
+  rw [← exact_toLinearMap_iff, ← exact_toLinearMap_iff, toLinearMap_comp]
+  exact Function.Injective.comp_exact_iff_exact (i := i.hom.toLinearMap) hi
 
 /-- Let `i : N ⟶ Y` be a morphism with range the kernel of `g`, such that `i ⊗ C` is injective. Then
 `i` is injective too. If `C` is flat or `i` has a linear retraction, then conversely `i ⊗ C` is

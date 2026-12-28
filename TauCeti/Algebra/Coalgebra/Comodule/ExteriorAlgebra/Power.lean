@@ -154,20 +154,13 @@ variable (R H M) in
 /-- Exterior multiplication `M ⊗ ⋀ⁿ M → ⋀ⁿ⁺¹ M`, `m ⊗ x ↦ m ∧ x`, as a comodule morphism. -/
 noncomputable def exteriorPowerWedge (n : ℕ) : Hom R H (M ⊗[R] ⋀[R]^n M) (⋀[R]^(n + 1) M) where
   toLinearMap := TensorProduct.lift (ExteriorAlgebra.wedgeLeftₗ R M n)
-  map_coact := by
+  map_coact :=
     -- In the exterior algebra, exterior multiplication is the multiplication of a comodule algebra.
-    have h :=
-      letI c := (isRightComoduleAlgebra_exteriorAlgebra R H M).toComoduleAlgebra
-      letI := c.toComodule
-      (ComoduleAlgebra.mulHom R H (ExteriorAlgebra R M)).map_coact
-    rw [ComoduleAlgebra.mulHom_toLinearMap,
-      IsRightComoduleAlgebra.toComoduleAlgebra_toComodule] at h
-    let μ : Hom R H (ExteriorAlgebra R M ⊗[R] ExteriorAlgebra R M) (ExteriorAlgebra R M) := ⟨_, h⟩
-    exact map_coact_of_comp_eq
-      (μ.comp (tensorMap (exteriorAlgebraι R H M) (exteriorPowerSubtype R H M n)))
+    map_coact_of_comp_eq ((isRightComoduleAlgebra_exteriorAlgebra R H M).mulHom.comp
+        (tensorMap (exteriorAlgebraι R H M) (exteriorPowerSubtype R H M n)))
       (exteriorPowerSubtype R H M (n + 1))
       (by simpa using DirectSum.subtype_rTensor_injective (fun i : ℕ ↦ ⋀[R]^i M) H (n + 1))
-      (TensorProduct.ext' fun m x ↦ by simp [μ])
+      (TensorProduct.ext' fun m x ↦ by simp)
 
 @[simp]
 theorem exteriorPowerWedge_toLinearMap (n : ℕ) : (exteriorPowerWedge R H M n).toLinearMap =

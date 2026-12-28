@@ -57,22 +57,19 @@ private theorem range_incl (m k : ℕ) : LinearMap.range (incl R V m k) =
     DirectSum.decomposeTensor (homogeneousSubmodule R V) (⋀[R]^k V) m :=
   (DirectSum.decomposeTensor_apply _ _).symm
 
-private theorem proj_eq (m : ℕ) : GradedAlgebra.proj (homogeneousSubmodule R V) m =
-    homogeneousComponent (homogeneousSubmodule R V) m := by
-  ext
-  simp
-
 private theorem rTensor_proj_incl {m k : ℕ} (y : homogeneousSubmodule R V m ⊗[R] ⋀[R]^k V) :
     (GradedAlgebra.proj (homogeneousSubmodule R V) m).rTensor _ (incl R V m k y) =
       incl R V m k y := by
-  rw [proj_eq, ← DirectSum.mem_decomposeTensor_iff_rTensor_homogeneousComponent, ← range_incl]
+  rw [GradedAlgebra.proj_eq_homogeneousComponent,
+    ← DirectSum.mem_decomposeTensor_iff_rTensor_homogeneousComponent, ← range_incl]
   exact LinearMap.mem_range_self _ y
 
 private theorem koszulDifferential_incl_mem (m k : ℕ)
     (y : homogeneousSubmodule R V m ⊗[R] ⋀[R]^(k + 1) V) :
     (SymmetricAlgebra.ι R V).baseChangeKoszulDifferential k (incl R V m (k + 1) y) ∈
       LinearMap.range (incl R V (m + 1) k) := by
-  rw [range_incl, DirectSum.mem_decomposeTensor_iff_rTensor_homogeneousComponent, ← proj_eq,
+  rw [range_incl, DirectSum.mem_decomposeTensor_iff_rTensor_homogeneousComponent,
+    ← GradedAlgebra.proj_eq_homogeneousComponent,
     LinearMap.rTensor_proj_baseChangeKoszulDifferential (𝒜 := homogeneousSubmodule R V) (d := 1) _
       (ι_mem_homogeneousSubmodule R V), rTensor_proj_incl]
 
@@ -133,7 +130,8 @@ theorem exact_symmetricPowerKoszulDifferential (m k : ℕ) :
   obtain ⟨z, hz⟩ := (range_incl (R := R) (V := V) m (k + 2)).ge
     (DirectSum.rTensor_homogeneousComponent_mem_decomposeTensor _ x)
   refine ⟨z, incl_injective _ _ ?_⟩
-  rw [subtype_rTensor_symmetricPowerKoszulDifferential, hz, ← proj_eq,
+  rw [subtype_rTensor_symmetricPowerKoszulDifferential, hz,
+    ← GradedAlgebra.proj_eq_homogeneousComponent,
     ← LinearMap.rTensor_proj_baseChangeKoszulDifferential (d := 1) _
       (ι_mem_homogeneousSubmodule R V), hx, rTensor_proj_incl]
 
