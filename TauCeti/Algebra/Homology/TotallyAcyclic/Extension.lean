@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.Exact.HomologicalComplex
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
+import Mathlib.RingTheory.Finiteness.Prod
 
 /-!
 # Extensions of totally acyclic complexes
