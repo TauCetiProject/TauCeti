@@ -8,10 +8,9 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Simplex
 public import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 import TauCeti.Analysis.Calculus.FDeriv.Smul
-import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Green
-import TauCeti.Geometry.Euclidean.Volume.Measure
+import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 
 /-!
 # Green's identity for a Sobolev field against a polynomial
@@ -29,28 +28,6 @@ open scoped RealInnerProductSpace
 namespace Affine.Simplex
 
 variable {n : ℕ} {p : ENNReal} [Fact (1 ≤ p)]
-
-/-- A function in Lᵖ of the open cell is integrable on the closed simplex for `p ≥ 1`. -/
-theorem integrableOn_closedInterior_of_memLp {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    [NormedAddCommGroup F] {μ : Measure E} [μ.IsAddHaarMeasure]
-    (K : Simplex ℝ E n) {f : E → F} (hf : MemLp f p (μ.restrict (K.cellOpen : Set E))) :
-    IntegrableOn f K.closedInterior μ := by
-  have : IsFiniteMeasure (μ.restrict K.closedInterior) :=
-    isFiniteMeasure_restrict.mpr K.isCompact_closedInterior.measure_lt_top.ne
-  rw [coe_cellOpen, ← K.convex_closedInterior.restrict_eq_restrict_interior μ] at hf
-  exact hf.integrable Fact.out
-
-/-- A Sobolev trace is integrable for surface measure on each closed facet. -/
-theorem integrableOn_facetTrace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
-    (K : Simplex ℝ E (n + 1)) (hE : Module.finrank ℝ E = n + 1) (hp : p ≠ ⊤)
-    (a : Fin (n + 2)) (u : W1p μ K.cellOpen p) :
-    IntegrableOn (K.facetTrace hE hp a u) (K.faceOpposite a).closedInterior μHE[n] := by
-  have : IsFiniteMeasure ((μHE[n] : Measure E).restrict (K.faceOpposite a).closedInterior) :=
-    isFiniteMeasure_restrict.mpr (Measure.euclideanHausdorffMeasure_lt_top_iff.mpr
-      ((K.faceOpposite a).hausdorffMeasure_closedInterior_lt_top le_rfl)).ne
-  exact (Lp.memLp _).integrable Fact.out
 
 variable {ι : Type*} [Fintype ι] (K : Simplex ℝ (EuclideanSpace ℝ ι) (n + 1))
   (hE : Module.finrank ℝ (EuclideanSpace ℝ ι) = n + 1) (hp : p ≠ ⊤)
@@ -86,10 +63,8 @@ theorem setIntegral_sum_gradient_mul_polynomialEvalₗ_eq_sum_sub
         (∑ l, K.facetNormal a l * K.facetTrace hE hp a (u l) x) * ev q x ∂μHE[n]) -
       ∫ x in K.closedInterior, ∑ l, W1p.value (u l) x * ev (pderiv l q) x := by
   classical
-  have hg (l : ι) : IntegrableOn (fun x ↦ W1p.gradient (u l) x l) K.closedInterior := by
-    apply K.integrableOn_closedInterior_of_memLp (p := p)
-    simpa only [EuclideanSpace.inner_single_right, conj_trivial, one_mul] using
-      (Lp.memLp (W1p.gradient (u l))).inner_const (𝕜 := ℝ) (EuclideanSpace.single l (1 : ℝ))
+  have hg (l : ι) : IntegrableOn (fun x ↦ W1p.gradient (u l) x l) K.closedInterior :=
+    K.integrableOn_closedInterior_of_memLp ((Lp.memLp (W1p.gradient (u l))).eval_piLp l)
   simp only [Finset.sum_mul]
   rw [integral_finsetSum _ fun l _ ↦ (hg l).mul_polynomialEvalₗ q,
     integral_finsetSum _ fun l _ ↦

@@ -19,26 +19,26 @@ without requiring a choice of vector-valued Sobolev norm.
 public section
 
 open MeasureTheory TopologicalSpace
+open scoped RealInnerProductSpace
 
 namespace TauCeti.W1p
 
-variable {ι : Type*} [Fintype ι] {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure]
-  {Ω : Opens (EuclideanSpace ℝ ι)} {p : ENNReal} [Fact (1 ≤ p)]
+variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+  {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E} {p : ENNReal} [Fact (1 ≤ p)]
 
-/-- A field with components in `W^{1,p}` has the sum of the diagonal weak derivatives as
-its weak divergence. The components may be specified up to almost everywhere equality. -/
-theorem hasWeakDivergenceOn_sum_gradient {u : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
-    (v : ι → W1p μ Ω p)
-    (hv : ∀ i, value (v i) =ᵐ[μ.restrict Ω] fun x ↦ u x i) :
-    HasWeakDivergenceOn μ Ω u (fun x ↦ ∑ i, gradient (v i) x i) := by
-  classical
+/-- In any orthonormal basis, the weak divergence of a field with components in
+`W^{1,p}` is the sum of their weak derivatives along the corresponding basis vectors.
+The components may be specified up to almost everywhere equality. -/
+theorem hasWeakDivergenceOn_sum_gradient {u : E → E} (v : ι → W1p μ Ω p)
+    (b : OrthonormalBasis ι ℝ E)
+    (hv : ∀ i, value (v i) =ᵐ[μ.restrict Ω] fun x ↦ b.repr (u x) i) :
+    HasWeakDivergenceOn μ Ω u (fun x ↦ ∑ i, ⟪gradient (v i) x, b i⟫) := by
   have h := HasWeakDivergenceOn.sum Finset.univ fun i _ ↦
-    (hasWeakLineDerivOn_inner_gradient (v i)
-      (EuclideanSpace.single i 1)).hasWeakDivergenceOn_smul_const
-  simp only [Finset.sum_fn, EuclideanSpace.inner_single_right, conj_trivial, one_mul] at h
+    (hasWeakLineDerivOn_inner_gradient (v i) (b i)).hasWeakDivergenceOn_smul_const
+  simp only [Finset.sum_fn] at h
   refine h.congr_ae ?_ Filter.EventuallyEq.rfl
   filter_upwards [ae_all_iff.mpr hv] with x hx
-  simpa only [hx, EuclideanSpace.basisFun_repr, EuclideanSpace.basisFun_apply] using
-    (EuclideanSpace.basisFun ι ℝ).sum_repr (u x)
+  simpa only [hx] using b.sum_repr (u x)
 
 end TauCeti.W1p

@@ -8,15 +8,11 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.CommutingProjection
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Interpolation
 public import TauCeti.NumericalAnalysis.FiniteElement.FacetTrace
-import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.MixedPoisson
+import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Commuting
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Sobolev
 import TauCeti.NumericalAnalysis.FiniteElement.Cell.Green
-import TauCeti.Analysis.MvPolynomial.Divergence
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
-import TauCeti.Analysis.BoundedVariation.Simplex
-import TauCeti.Algebra.MvPolynomial.PDeriv
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
 
 /-!
 # Raviart–Thomas comparison fields for Sobolev fluxes
@@ -27,6 +23,11 @@ moments with the trace from inside each cell. This makes sense even when the fie
 continuous representative. Matching traces on neighbouring cells give normal continuity
 of the interpolant. Green's identity identifies its divergence with the broken orthogonal
 projection of the weak divergence whenever the latter is square integrable.
+
+The conformity proof adapts `eqOn_normalComp_raviartThomasInterpolant_iff` from
+`RaviartThomas/Assembly` to traces. The local and mesh divergence arguments follow
+`setIntegral_polyDivergence_raviartThomasInterpolant_mul` and
+`starProjection_eq_polyDivergence_raviartThomasInterpolant` from `RaviartThomas/Commuting`.
 
 ## References
 
@@ -117,24 +118,13 @@ theorem IsW1pRaviartThomasInterpolant.setIntegral_polyDivergence_mul
     {q : MvPolynomial ι ℝ} (hq : q.totalDegree ≤ k) :
     (∫ x in K.closedInterior, ev (polyDivergence v.val) x * ev q x) =
       ∫ x in K.closedInterior, g x * ev q x := by
-  have he := hg.ae_eq (W1p.hasWeakDivergenceOn_sum_gradient u hs)
-  simp only [coe_cellOpen, ← K.convex_closedInterior.restrict_eq_restrict_interior volume] at he
-  have hv : ContDiff ℝ 1 (fun x ↦ WithLp.toLp 2 fun l ↦ ev (v.val l) x) :=
-    contDiff_piLp' 2 fun l ↦ (v.val l).contDiff_polynomialEvalₗ
-  have hφ : ContDiff ℝ 1 (ev q) := q.contDiff_polynomialEvalₗ
-  have hG := K.setIntegral_trace_fderiv_mul_eq_sum_sub hE (fun _ _ ↦ hv.contDiffAt)
-    (fun _ _ ↦ hφ.contDiffAt)
-  simp only [trace_fderiv_toLp_polynomialEvalₗ, ← normalComp_eq_inner, Nat.add_sub_cancel,
-    fderiv_polynomialEvalₗ_apply] at hG
-  rw [hG, integral_congr_ae (he.mono fun x hx ↦ congrArg (· * ev q x) hx),
+  have he := hg.ae_eq (W1p.hasWeakDivergenceOn_sum_gradient u (EuclideanSpace.basisFun ι ℝ)
+    (u := s) (by simpa only [EuclideanSpace.basisFun_repr] using hs))
+  simp only [coe_cellOpen, ← K.convex_closedInterior.restrict_eq_restrict_interior volume,
+    EuclideanSpace.inner_basisFun_real] at he
+  rw [integral_congr_ae (he.mono fun x hx ↦ congrArg (· * ev q x) hx),
     K.setIntegral_sum_gradient_mul_polynomialEvalₗ_eq_sum_sub hE hp u q]
-  congr 1
-  · exact Finset.sum_congr rfl fun a _ ↦ h.facet a q ((mem_restrictTotalDegree _ _ _).mpr hq)
-  · simp_rw [mul_comm (ev (pderiv _ q) _)]
-    rcases Nat.eq_zero_or_pos k with rfl | hk
-    · rw [totalDegree_eq_zero_iff_eq_C.mp (Nat.le_zero.mp hq)]
-      simp
-    · exact h.cell (fun l ↦ pderiv l q) fun l ↦ (totalDegree_pderiv_le l q).trans_lt (by omega)
+  exact K.setIntegral_polyDivergence_mul_of_moments hE h.facet h.cell hq
 
 end Affine.Simplex
 
