@@ -297,18 +297,13 @@ theorem aeval_fiberConeDegreeOne_map_residue_eq_zero_iff {ι : Type*} (x : ι �
   have hmk : MvPolynomial.aeval (fun i ↦ I.fiberConeDegreeOne (x i)) (F.map (residue R)) =
       Quotient.mk _ (MvPolynomial.aeval
         (fun i ↦ reesAlgebra.monomialDegreeOne (x i).property) F) := by
-    suffices ((MvPolynomial.aeval fun i ↦ I.fiberConeDegreeOne (x i)).toRingHom).comp
-        (MvPolynomial.map (residue R)) = (Quotient.mk _).comp (MvPolynomial.aeval fun i ↦
-          reesAlgebra.monomialDegreeOne (x i).property).toRingHom from DFunLike.congr_fun this F
-    refine MvPolynomial.ringHom_ext (fun r ↦ ?_) fun i ↦ ?_
-    · simp
-      rfl
-    · simp [fiberConeDegreeOne_apply]
+    rw [← IsLocalRing.ResidueField.algebraMap_eq, MvPolynomial.aeval_map_algebraMap]
+    have : (MvPolynomial.aeval fun i ↦ I.fiberConeDegreeOne (x i)) =
+        (Quotient.mkₐ R ((maximalIdeal R).map (algebraMap R (reesAlgebra I)))).comp
+          (MvPolynomial.aeval fun i ↦ reesAlgebra.monomialDegreeOne (x i).property) :=
+      MvPolynomial.algHom_ext fun i ↦ by simp [fiberConeDegreeOne_apply]
+    rw [this, AlgHom.comp_apply, Quotient.mkₐ_eq_mk]
   rw [hmk, Quotient.eq_zero_iff_mem, reesAlgebra.mem_map_algebraMap_iff]
-  simp only [hRees, coeff_monomial, Finsupp.single_apply]
-  refine ⟨fun h ↦ by simpa using h ν, fun h n ↦ ?_⟩
-  split_ifs with hn
-  · exact hn ▸ h
-  · exact zero_mem _
+  simp [hRees, coeff_monomial, Finsupp.single_apply, ite_mem]
 
 end Ideal

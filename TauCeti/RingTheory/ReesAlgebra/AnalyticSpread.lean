@@ -53,8 +53,8 @@ Minimality of a reduction is expressed by `Minimal`, for the order on ideals.
 ## Main results
 
 * `Ideal.IsReductionOf.analyticSpread_le_spanFinrank`: `ℓ(I) ≤ μ(J)`.
-* `Ideal.IsReductionOf.analyticSpread_lt_natCard`: a homogeneous relation between generators of a
-  reduction makes `ℓ(I)` smaller than their number.
+* `Ideal.IsReductionOf.analyticSpread_lt_natCard`: a homogeneous relation, with a unit among its
+  coefficients, between generators of a reduction makes `ℓ(I)` smaller than their number.
 * `Ideal.analyticSpread_eq_zero_iff`: `ℓ(I) = 0` if and only if `I` is nilpotent.
 * `Ideal.IsReductionOf.minimal_of_spanFinrank_le_analyticSpread`: a reduction with at most `ℓ(I)`
   generators is minimal.
@@ -245,31 +245,17 @@ theorem analyticSpread_bot : (⊥ : Ideal R).analyticSpread = 0 := by
   simpa using (isReductionOf_refl (⊥ : Ideal R)).analyticSpread_le_spanFinrank
     Submodule.fg_bot Submodule.fg_bot
 
-/-- An algebra over a field `k` which is finite over a polynomial ring in finitely many variables
-and has Krull dimension zero is finite over `k`. -/
-private theorem finite_algebraMap_of_finite_of_ringKrullDim_eq_zero {k A ι : Type*} [Field k]
-    [CommRing A] [Algebra k A] [Finite ι] {φ : MvPolynomial ι k →ₐ[k] A} (hφ : φ.Finite)
-    (hA : ringKrullDim A = 0) : (algebraMap k A).Finite := by
-  have : Algebra.FiniteType k A := by
-    rw [← RingHom.finiteType_algebraMap, ← φ.comp_algebraMap]
-    exact (RingHom.Finite.finiteType hφ).comp (RingHom.finiteType_algebraMap.mpr inferInstance)
-  exact RingHom.finite_algebraMap.mpr ((Module.finite_iff_krullDimLE_zero k A).mpr
-    (Ring.krullDimLE_iff.mpr hA.le))
-
 /-- A finitely generated ideal of a local ring has analytic spread zero if and only if it is
 nilpotent. -/
 theorem analyticSpread_eq_zero_iff (hI : I.FG) : I.analyticSpread = 0 ↔ IsNilpotent I := by
   constructor
   · intro h
-    obtain ⟨n, x, hx⟩ := Submodule.fg_iff_exists_fin_generating_family.mp hI
-    have hxI i : x i ∈ I := by
-      rw [← hx]
-      exact Submodule.subset_span ⟨i, rfl⟩
-    have hred : (span (Set.range x)).IsReductionOf I := by
-      rw [← hx]
-    have hfin := (isReductionOf_span_range_iff_finite_aeval hI fun i ↦ ⟨x i, hxI i⟩).mp hred
-    have halg := finite_algebraMap_of_finite_of_ringKrullDim_eq_zero hfin
-      ((analyticSpread_def I).symm.trans h)
+    have := reesAlgebra.finiteType_of_fg hI
+    have := Algebra.FiniteType.of_restrictScalars_finiteType R (IsLocalRing.ResidueField R)
+      I.FiberCone
+    have halg := RingHom.finite_algebraMap.mpr ((Module.finite_iff_krullDimLE_zero
+      (IsLocalRing.ResidueField R) I.FiberCone).mpr
+        (Ring.krullDimLE_iff.mpr ((analyticSpread_def I).symm.trans h).le))
     -- The fibre cone is finite over the residue field, so the empty family generates a reduction.
     have hbot := (isReductionOf_span_range_iff_finite_aeval hI (Empty.elim : Empty → I)).mpr <|
       RingHom.Finite.of_comp_finite (f := MvPolynomial.C) <| by

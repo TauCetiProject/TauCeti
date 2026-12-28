@@ -6,19 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPowerSeries.Equiv
+public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RingTheory.ReesAlgebra.AnalyticSpread
 
-import Mathlib.RingTheory.LocalRing.MaximalIdeal.Square
-import Mathlib.RingTheory.MvPowerSeries.Substitution
-import Mathlib.RingTheory.Nakayama
 import TauCeti.FieldTheory.Finite.Frobenius
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
-import TauCeti.Algebra.Module.SpanRank
+import TauCeti.RingTheory.LocalRing.FormalCurve
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Reduction
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 import TauCeti.RingTheory.LocalRing.Quotient
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
-import TauCeti.RingTheory.RegularLocalRing.AnalyticSpread
-import TauCeti.RingTheory.RegularLocalRing.PowerSeries
+import TauCeti.RingTheory.RegularLocalRing.MvPowerSeries
 
 /-!
 # The Northcott–Rees theorem fails over finite residue fields
@@ -29,17 +29,19 @@ infinite residue field every minimal reduction of a finitely generated ideal `I`
 can be allowed.
 
 Let `F` be a finite field with `q` elements and `K` a field containing `F`. The form
-`x ^ q * y - x * y ^ q` is, up to a unit, the product of the `q + 1` linear forms over `F`, so the
-ring `K⟦x, y⟧ ⧸ (x ^ q * y - x * y ^ q)`, called `TauCeti.RationalLines F K` here, is the complete
-local ring at the origin of the union of the `F`-rational lines in the plane over `K`. Its maximal
-ideal `𝔪` needs two generators and has analytic spread one. Whether one element generates a
-reduction of `𝔪` depends on `K`:
+`x ^ q * y - x * y ^ q` is, up to a unit, the product of one representative of each of the `q + 1`
+classes of nonzero linear forms over `F` up to scalar multiplication. So the ring
+`K⟦x, y⟧ ⧸ (x ^ q * y - x * y ^ q)`, called `TauCeti.RationalLines F K` here, is the complete local
+ring at the origin of the union of the `F`-rational lines in the plane over `K`. Its maximal ideal
+`𝔪` needs two generators and has analytic spread one. Whether one element generates a reduction of
+`𝔪` depends on `K`:
 
 * If `K` has an element `w` outside `F`, then `x + w * y` generates a reduction of `𝔪`, since the
   line `x + w * y = 0` is not one of the rational lines.
 * If `K = F`, then `𝔪` is the only reduction of `𝔪`. A proper reduction would consist of elements
   whose linear parts all vanish at some nonzero point of the plane over `K`. The line through that
-  point is one of the rational lines, and on it the reduction would vanish to order two.
+  point is one of the rational lines, and on it the reduction would vanish to order two
+  (`TauCeti.isReductionOf_maximalIdeal_iff_of_forall_line`).
 
 For `q = 2` the form is `x * y * (x + y)`, the example of Huneke–Swanson.
 
@@ -51,8 +53,6 @@ For `q = 2` the form is `x * y * (x + y)`, the example of Huneke–Swanson.
 
 ## Main results
 
-* `TauCeti.isReductionOf_maximalIdeal_iff_of_forall_line`: if the spectrum of a local ring contains
-  every line through the origin, then its maximal ideal has no reduction other than itself.
 * `TauCeti.RationalLines.spanFinrank_maximalIdeal` and
   `TauCeti.RationalLines.analyticSpread_maximalIdeal`: `μ(𝔪) = 2` and `ℓ(𝔪) = 1`.
 * `TauCeti.RationalLines.minimal_isReductionOf_maximalIdeal`: if `K = F`, then `𝔪` is a minimal
@@ -74,124 +74,13 @@ namespace TauCeti
 
 noncomputable section
 
-section Lines
-
-variable {K R : Type*} [Field K] [CommRing R] [Algebra K R] {ι : Type*}
-
-/-- The coefficient vectors of the linear combinations of the `x i` that lie in the ideal `N`. -/
-private def linearForms (K : Type*) [Field K] [Algebra K R] [Fintype ι] (x : ι → R) (N : Ideal R) :
-    Submodule K (ι → K) where
-  carrier := {c | ∑ i, algebraMap K R (c i) * x i ∈ N}
-  zero_mem' := by simp
-  add_mem' hc hd := by
-    simp only [Set.mem_ofPred_eq, Pi.add_apply, map_add, add_mul, Finset.sum_add_distrib]
-    exact add_mem hc hd
-  smul_mem' k c hc := by
-    simp only [Set.mem_ofPred_eq, Pi.smul_apply, smul_eq_mul, map_mul, mul_assoc, ← Finset.mul_sum]
-    exact mul_mem_left _ _ hc
-
-private theorem mem_linearForms [Fintype ι] {x : ι → R} {N : Ideal R} {c : ι → K} :
-    c ∈ linearForms K x N ↔ ∑ i, algebraMap K R (c i) * x i ∈ N :=
-  Iff.rfl
-
-variable [IsLocalRing R] {x : ι → R}
-
-/-- Let `R` be a local `K`-algebra with residue field `K`. Every element of the maximal ideal
-agrees with a linear combination of generators `x i` of that ideal, with coefficients in `K`, up to
-the square of the maximal ideal. -/
-private theorem exists_sub_sum_mem_sq [Fintype ι]
-    (hK : Function.Surjective (algebraMap K (IsLocalRing.ResidueField R)))
-    (hx : span (Set.range x) = maximalIdeal R) {r : R} (hr : r ∈ maximalIdeal R) :
-    ∃ c : ι → K, r - ∑ i, algebraMap K R (c i) * x i ∈ maximalIdeal R ^ 2 := by
-  have hxm i : x i ∈ maximalIdeal R := hx ▸ subset_span ⟨i, rfl⟩
-  rw [← hx, mem_span_range_iff_exists_fun] at hr
-  obtain ⟨s, rfl⟩ := hr
-  choose c hc using fun i ↦ hK (residue _ (s i))
-  refine ⟨c, ?_⟩
-  rw [← Finset.sum_sub_distrib, sq]
-  refine sum_mem fun i _ ↦ ?_
-  rw [← sub_mul]
-  refine mul_mem_mul ?_ (hxm i)
-  rw [← residue_eq_zero_iff, map_sub, ← hc, sub_eq_zero]
-  exact IsScalarTower.algebraMap_apply K R (IsLocalRing.ResidueField R) _
-
-/-- A `K`-algebra map to `K⟦t⟧` sending the generators `x i` of the maximal ideal to multiples
-`a i * t`, not all zero, maps the maximal ideal onto the maximal ideal of `K⟦t⟧`. -/
-private theorem map_maximalIdeal_of_line (hx : span (Set.range x) = maximalIdeal R) {a : ι → K}
-    (ha : a ≠ 0) {φ : R →ₐ[K] PowerSeries K}
-    (hφ : ∀ i, φ (x i) = PowerSeries.C (a i) * PowerSeries.X) :
-    (maximalIdeal R).map (φ : R →+* PowerSeries K) = maximalIdeal (PowerSeries K) := by
-  rw [← hx, map_span, PowerSeries.maximalIdeal_eq_span_X]
-  refine le_antisymm (span_le.mpr ?_) ?_
-  · rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
-    rw [RingHom.coe_coe, hφ]
-    exact mul_mem_left _ _ (mem_span_singleton_self _)
-  · obtain ⟨i, hi⟩ := Function.ne_iff.mp ha
-    have hu : IsUnit (PowerSeries.C (a i)) := (IsUnit.mk0 _ hi).map PowerSeries.C
-    rw [span_singleton_le_iff_mem, ← unit_mul_mem_iff_mem _ hu, ← hφ]
-    exact subset_span ⟨_, ⟨i, rfl⟩, rfl⟩
-
-/-- Let `R` be a Noetherian local `K`-algebra with residue field `K`, and let the `x i` generate its
-maximal ideal. Suppose that `Spec R` contains every line through the origin, that is, for every
-nonzero `a : ι → K` there is a `K`-algebra map `R → K⟦t⟧` sending each `x i` to `a i * t`. Then the
-maximal ideal has no reduction other than itself. -/
-theorem isReductionOf_maximalIdeal_iff_of_forall_line [Finite ι] [IsNoetherianRing R]
-    (hK : Function.Surjective (algebraMap K (IsLocalRing.ResidueField R)))
-    (hx : span (Set.range x) = maximalIdeal R)
-    (hline : ∀ a : ι → K, a ≠ 0 →
-      ∃ φ : R →ₐ[K] PowerSeries K, ∀ i, φ (x i) = PowerSeries.C (a i) * PowerSeries.X)
-    {J : Ideal R} : J.IsReductionOf (maximalIdeal R) ↔ J = maximalIdeal R := by
-  classical
-  have := Fintype.ofFinite ι
-  have hsq := ((maximalIdeal_sq_lt_maximalIdeal (PowerSeries K)).mpr PowerSeries.not_isField).not_ge
-  refine ⟨fun h ↦ h.le.antisymm ?_, fun h ↦ h ▸ isReductionOf_refl _⟩
-  -- It suffices that every linear form lies in `J` up to the square of the maximal ideal.
-  have hV : linearForms K x (J ⊔ maximalIdeal R ^ 2) = ⊤ := by
-    by_contra hV
-    -- Otherwise all forms that do so vanish at a nonzero point `a`.
-    obtain ⟨f, hf, hVf⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.mpr hV)
-    let a : ι → K := fun i ↦ f (Pi.single i 1)
-    have hfa (c : ι → K) : f c = ∑ i, c i * a i := by
-      conv_lhs => rw [← Finset.univ_sum_single c, map_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [← smul_eq_mul, ← map_smul, ← Pi.single_smul, smul_eq_mul, mul_one]
-    have ha : a ≠ 0 := fun ha ↦ hf (LinearMap.ext fun c ↦ by simp [hfa, ha])
-    -- On the line through `a`, the ideal `J` vanishes to order two, so it is not a reduction.
-    obtain ⟨φ, hφ⟩ := hline a ha
-    have hmap := map_maximalIdeal_of_line hx ha hφ
-    have hJ := IsRegularLocalRing.isReductionOf_maximalIdeal_iff.mp
-      (hmap ▸ h.map (φ : R →+* PowerSeries K))
-    refine hsq (hJ.ge.trans (map_le_iff_le_comap.mpr fun j hj ↦ ?_))
-    obtain ⟨c, hc⟩ := exists_sub_sum_mem_sq hK hx (h.le hj)
-    have hcV : c ∈ linearForms K x (J ⊔ maximalIdeal R ^ 2) := by
-      have := sub_mem (mem_sup_left hj) (mem_sup_right (S := J) hc)
-      rwa [sub_sub_cancel] at this
-    have hzero : φ (∑ i, algebraMap K R (c i) * x i) = 0 := by
-      have hterm i : φ (algebraMap K R (c i) * x i) =
-          PowerSeries.C (c i * a i) * PowerSeries.X := by
-        rw [map_mul, AlgHom.commutes, hφ, ← mul_assoc, map_mul]
-        rfl
-      rw [map_sum, Finset.sum_congr rfl fun i _ ↦ hterm i, ← Finset.sum_mul, ← map_sum, ← hfa,
-        LinearMap.mem_ker.mp (hVf hcV), map_zero, zero_mul]
-    have := mem_map_of_mem (φ : R →+* PowerSeries K) hc
-    rwa [Ideal.map_pow, hmap, RingHom.coe_coe, map_sub, hzero, sub_zero] at this
-  refine Submodule.le_of_le_smul_of_le_jacobson (maximalIdeal _).fg_of_isNoetherianRing
-    (ringJacobson_eq_maximalIdeal _).ge ?_
-  conv_lhs => rw [← hx]
-  rw [span_le, smul_eq_mul, ← sq]
-  rintro _ ⟨i, rfl⟩
-  have := mem_linearForms.mp (hV ▸ Submodule.mem_top : Pi.single i 1 ∈ _)
-  simpa [Pi.single_apply, apply_ite (algebraMap K R), ite_mul] using this
-
-end Lines
-
 section Form
 
 variable (F K : Type*) [CommRing K]
 
 /-- The binary form `x ^ q * y - x * y ^ q` over `K`, where `q` is the number of elements of `F`.
-For a finite field `F` contained in `K` it is, up to a unit, the product of the `q + 1` linear forms
-over `F`. -/
+For a finite field `F` contained in `K` it is, up to a unit, the product of one representative of
+each of the `q + 1` classes of nonzero linear forms over `F` up to scalar multiplication. -/
 def rationalLinesForm : MvPolynomial (Fin 2) K :=
   .X 0 ^ Nat.card F * .X 1 - .X 0 * .X 1 ^ Nat.card F
 
@@ -199,6 +88,13 @@ def rationalLinesForm : MvPolynomial (Fin 2) K :=
 theorem rationalLinesForm_def : rationalLinesForm F K =
     .X 0 ^ Nat.card F * .X 1 - .X 0 * .X 1 ^ Nat.card F :=
   (rfl)
+
+/-- The power series of the form defining the rational lines. -/
+theorem coe_rationalLinesForm : (rationalLinesForm F K : MvPowerSeries (Fin 2) K) =
+    .X 0 ^ Nat.card F * .X 1 - .X 0 * .X 1 ^ Nat.card F := by
+  rw [rationalLinesForm, sub_eq_add_neg, ← neg_one_mul, ← map_one MvPolynomial.C, ← map_neg]
+  push_cast
+  simp [sub_eq_add_neg]
 
 /-- The form defining the rational lines is homogeneous of degree `q + 1`. -/
 theorem isHomogeneous_rationalLinesForm :
@@ -237,12 +133,6 @@ abbrev RationalLines : Type _ :=
 
 namespace RationalLines
 
-private theorem coe_rationalLinesForm : (rationalLinesForm F K : MvPowerSeries (Fin 2) K) =
-    .X 0 ^ Nat.card F * .X 1 - .X 0 * .X 1 ^ Nat.card F := by
-  rw [rationalLinesForm, sub_eq_add_neg, ← neg_one_mul, ← map_one MvPolynomial.C, ← map_neg]
-  push_cast
-  simp [sub_eq_add_neg]
-
 instance : IsLocalRing (RationalLines F K) := by
   refine isLocalRing_quotient fun h ↦ ?_
   have := span_singleton_eq_top.mp h
@@ -276,108 +166,67 @@ theorem coord_pow_mul_coord :
 /-- Every residue class of the ring of rational lines is represented by a constant from `K`. -/
 theorem surjective_algebraMap_residueField :
     Function.Surjective (algebraMap K (IsLocalRing.ResidueField (RationalLines F K))) := by
-  intro z
-  obtain ⟨r, rfl⟩ := residue_surjective z
-  obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective r
-  refine ⟨MvPowerSeries.constantCoeff f, ?_⟩
-  rw [IsScalarTower.algebraMap_apply K (RationalLines F K), IsLocalRing.ResidueField.algebraMap_eq,
-    ← sub_eq_zero, ← map_sub, residue_eq_zero_iff, ← neg_mem_iff, neg_sub,
-    ← map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective]
-  exact mem_map_of_mem _ (MvPowerSeries.sub_algebraMap_constantCoeff_mem_maximalIdeal f)
+  have h : ⇑(algebraMap K (IsLocalRing.ResidueField (RationalLines F K))) =
+      residueFieldEquivOfSurjective Ideal.Quotient.mk_surjective ∘
+        algebraMap K (IsLocalRing.ResidueField (MvPowerSeries (Fin 2) K)) := by
+    ext c
+    rw [Function.comp_apply, IsScalarTower.algebraMap_apply K (MvPowerSeries (Fin 2) K)
+        (IsLocalRing.ResidueField (MvPowerSeries (Fin 2) K)),
+      IsLocalRing.ResidueField.algebraMap_eq, residueFieldEquivOfSurjective_residue,
+      IsScalarTower.algebraMap_apply K (RationalLines F K), IsLocalRing.ResidueField.algebraMap_eq,
+      Ideal.Quotient.mk_algebraMap]
+  exact h ▸ (residueFieldEquivOfSurjective _).surjective.comp
+    MvPowerSeries.surjective_algebraMap_residueField
 
-section Restriction
+section Invariants
 
-variable [Field F] [Finite F] [Algebra F K]
+variable [Finite F]
 
-omit [Finite F] in
-private theorem hasSubst_line (a : Fin 2 → F) : MvPowerSeries.HasSubst fun i ↦
-    PowerSeries.C (algebraMap F K (a i)) * (PowerSeries.X : PowerSeries K) :=
-  MvPowerSeries.hasSubst_of_constantCoeff_zero fun i ↦
-    show PowerSeries.constantCoeff _ = 0 by simp
-
-/-- Restriction to the line through the origin and a point `a` of the plane with coordinates in
-`F`: the map to `K⟦t⟧` sending the coordinates `x` and `y` to `a 0 * t` and `a 1 * t`. -/
-def toLine (a : Fin 2 → F) : RationalLines F K →ₐ[K] PowerSeries K :=
-  Ideal.Quotient.liftₐ _ (MvPowerSeries.substAlgHom (hasSubst_line F K a)) fun p hp ↦ by
-    obtain ⟨r, rfl⟩ := mem_span_singleton'.mp hp
-    have hF (i : Fin 2) : PowerSeries.C (algebraMap F K (a i)) ^ Nat.card F =
-        PowerSeries.C (algebraMap F K (a i)) := by
-      rw [← map_pow, (FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap _).mpr ⟨a i, rfl⟩]
-    rw [map_mul, coe_rationalLinesForm]
-    simp only [map_sub, map_mul, map_pow, MvPowerSeries.substAlgHom_X, mul_pow, hF]
-    ring
-
-/-- The value of a coordinate on a rational line. -/
+/-- The maximal ideal of the ring of rational lines needs two generators, since the defining form
+lies in the square of the maximal ideal of `K⟦x, y⟧`. -/
 @[simp]
-theorem toLine_coord (a : Fin 2 → F) (i : Fin 2) :
-    toLine F K a (coord F K i) = PowerSeries.C (algebraMap F K (a i)) * PowerSeries.X := by
-  rw [toLine, coord]
-  exact MvPowerSeries.substAlgHom_X (hasSubst_line F K a) i
-
-/-- Restriction to a line maps the maximal ideal onto the maximal ideal of `K⟦t⟧`. -/
-theorem map_toLine_maximalIdeal {a : Fin 2 → F} (ha : a ≠ 0) :
-    (maximalIdeal (RationalLines F K)).map (toLine F K a : _ →+* PowerSeries K) =
-      maximalIdeal (PowerSeries K) := by
-  exact map_maximalIdeal_of_line (span_range_coord F K) (a := algebraMap F K ∘ a)
-    (fun h ↦ ha (funext fun i ↦ by simpa using congr_fun h i)) (toLine_coord F K a)
-
-/-- If every element of `K` lies in `F`, then the maximal ideal of the ring of rational lines has no
-reduction other than itself. -/
-theorem isReductionOf_maximalIdeal_iff (hFK : Function.Surjective (algebraMap F K))
-    {J : Ideal (RationalLines F K)} :
-    J.IsReductionOf (maximalIdeal (RationalLines F K)) ↔
-      J = maximalIdeal (RationalLines F K) := by
-  refine isReductionOf_maximalIdeal_iff_of_forall_line (surjective_algebraMap_residueField F K)
-    (span_range_coord F K) fun a _ ↦ ?_
-  choose b hb using fun i ↦ hFK (a i)
-  exact ⟨toLine F K b, fun i ↦ by rw [toLine_coord, hb]⟩
+theorem spanFinrank_maximalIdeal [Nonempty F] :
+    (maximalIdeal (RationalLines F K)).spanFinrank = 2 := by
+  have hX (i : Fin 2) := MvPowerSeries.X_mem_maximalIdeal (A := K) i
+  have hF : Nat.card F ≠ 0 := Nat.card_pos.ne'
+  have hsq : span {(rationalLinesForm F K : MvPowerSeries (Fin 2) K)} ≤
+      maximalIdeal (MvPowerSeries (Fin 2) K) ^ 2 := by
+    rw [span_singleton_le_iff_mem, coe_rationalLinesForm, sq]
+    exact sub_mem (mul_mem_mul (pow_mem_of_mem _ (hX 0) _ hF.bot_lt) (hX 1))
+      (mul_mem_mul (hX 0) (pow_mem_of_mem _ (hX 1) _ hF.bot_lt))
+  rw [← map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective,
+    TauCeti.IsLocalRing.spanFinrank_map_maximalIdeal_quotient_of_le_sq
+      (maximalIdeal _).fg_of_isNoetherianRing hsq,
+    TauCeti.MvPowerSeries.spanFinrank_maximalIdeal, maximalIdeal_eq_bot,
+    Submodule.spanFinrank_bot, Nat.card_fin]
 
 /-- The maximal ideal of the ring of rational lines is not principal. -/
-theorem maximalIdeal_ne_span_singleton (r : RationalLines F K) :
+theorem maximalIdeal_ne_span_singleton [Nonempty F] (r : RationalLines F K) :
     maximalIdeal (RationalLines F K) ≠ span {r} := by
   intro hr
-  have hsq := ((maximalIdeal_sq_lt_maximalIdeal (PowerSeries K)).mpr PowerSeries.not_isField).not_ge
-  have hx := map_toLine_maximalIdeal F K (a := ![1, 0]) (by simp)
-  have hy := map_toLine_maximalIdeal F K (a := ![0, 1]) (by simp)
-  obtain ⟨d, hd⟩ := mem_span_singleton'.mp (hr ▸ coord_mem_maximalIdeal F K 1)
-  -- On the line `y = 0` the generator `r` does not vanish, so `d` does, in `y = d * r`.
-  have hdx : toLine F K ![1, 0] d = 0 := by
-    have h0 : toLine F K ![1, 0] d * toLine F K ![1, 0] r = 0 := by
-      rw [← map_mul, hd, toLine_coord]
-      simp
-    refine (mul_eq_zero.mp h0).resolve_right fun hr0 ↦ hsq ?_
-    rw [← hx, hr, map_span, Set.image_singleton, RingHom.coe_coe, hr0]
-    simp
-  have hdm : d ∈ maximalIdeal (RationalLines F K) := by
-    rw [mem_maximalIdeal, mem_nonunits_iff]
-    exact fun hu ↦ (hu.map (toLine F K ![1, 0])).ne_zero hdx
-  -- Hence `y` is in the square of the maximal ideal, which is false on the line `x = 0`.
-  have hy2 : coord F K 1 ∈ maximalIdeal (RationalLines F K) ^ 2 := by
-    rw [← hd, sq]
-    exact mul_mem_mul hdm (hr ▸ mem_span_singleton_self r)
-  refine hsq ?_
-  have := mem_map_of_mem (toLine F K ![0, 1] : _ →+* PowerSeries K) hy2
-  rw [Ideal.map_pow, hy, RingHom.coe_coe, toLine_coord] at this
-  conv_lhs => rw [PowerSeries.maximalIdeal_eq_span_X]
-  rw [span_singleton_le_iff_mem]
-  simpa using this
+  have h := Submodule.spanFinrank_span_le_ncard_of_finite (R := RationalLines F K)
+    (Set.finite_singleton r)
+  rw [submodule_span_eq, ← hr, spanFinrank_maximalIdeal, Set.ncard_singleton] at h
+  norm_num at h
 
-/-- The maximal ideal of the ring of rational lines needs two generators. -/
-theorem spanFinrank_maximalIdeal : (maximalIdeal (RationalLines F K)).spanFinrank = 2 := by
-  have hfg : (maximalIdeal (RationalLines F K)).FG := (maximalIdeal _).fg_of_isNoetherianRing
-  refine le_antisymm ?_ ?_
-  · rw [Submodule.FG.spanFinrank_le_iff_exists_fin_generating_family hfg]
-    exact ⟨coord F K, span_range_coord F K⟩
-  by_contra! hlt
-  obtain ⟨g, hg⟩ := (Submodule.FG.spanFinrank_le_iff_exists_fin_generating_family hfg 1).mp
-    (Nat.le_of_lt_succ hlt)
-  refine maximalIdeal_ne_span_singleton F K (g 0) ?_
-  rw [← hg, Set.range_unique]
-  rfl
+/-- The coordinate `x` is not nilpotent: the defining form vanishes on the line `y = 0`, and `x`
+does not. -/
+private theorem coord_zero_pow_ne_zero [Nonempty F] (n : ℕ) : coord F K 0 ^ n ≠ 0 := by
+  classical
+  intro h
+  rw [coord_def, ← map_pow, Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton,
+    coe_rationalLinesForm] at h
+  have hdvd : (MvPowerSeries.X 1 : MvPowerSeries (Fin 2) K) ∣ .X 0 ^ n :=
+    (dvd_sub (dvd_mul_left _ _)
+      (dvd_mul_of_dvd_right (dvd_pow_self _ Nat.card_pos.ne') _)).trans h
+  have := MvPowerSeries.X_dvd_iff.mp hdvd (Finsupp.single 0 n) (by simp)
+  simp [MvPowerSeries.coeff_X_pow] at this
 
 /-- The maximal ideal of the ring of rational lines has analytic spread one: the relation
 `x ^ q * y = x * y ^ q` bounds it by one, and the maximal ideal is not nilpotent. -/
-theorem analyticSpread_maximalIdeal : (maximalIdeal (RationalLines F K)).analyticSpread = 1 := by
+@[simp]
+theorem analyticSpread_maximalIdeal [Nontrivial F] :
+    (maximalIdeal (RationalLines F K)).analyticSpread = 1 := by
   have hfg : (maximalIdeal (RationalLines F K)).FG := (maximalIdeal _).fg_of_isNoetherianRing
   have hred : (span (Set.range (coord F K))).IsReductionOf (maximalIdeal (RationalLines F K)) :=
     span_range_coord F K ▸ isReductionOf_refl _
@@ -393,11 +242,9 @@ theorem analyticSpread_maximalIdeal : (maximalIdeal (RationalLines F K)).analyti
   have hne : (maximalIdeal (RationalLines F K)).analyticSpread ≠ 0 := by
     rw [Ne, analyticSpread_eq_zero_iff hfg]
     rintro ⟨n, hn⟩
-    have := map_toLine_maximalIdeal F K (a := ![1, 0]) (by simp)
-    have hX : (PowerSeries.X : PowerSeries K) ^ n ∈ maximalIdeal (PowerSeries K) ^ n :=
-      pow_mem_pow (by simp [PowerSeries.maximalIdeal_eq_span_X]) n
-    rw [← this, ← Ideal.map_pow, hn, Ideal.zero_eq_bot, Ideal.map_bot, mem_bot] at hX
-    exact pow_ne_zero n PowerSeries.X_ne_zero hX
+    have hx := pow_mem_pow (coord_mem_maximalIdeal F K 0) n
+    rw [hn, Ideal.zero_eq_bot, mem_bot] at hx
+    exact coord_zero_pow_ne_zero F K n hx
   have hnn := analyticSpread_nonneg (maximalIdeal (RationalLines F K))
   generalize (maximalIdeal (RationalLines F K)).analyticSpread = d at *
   induction d with
@@ -409,6 +256,63 @@ theorem analyticSpread_maximalIdeal : (maximalIdeal (RationalLines F K)).analyti
       exact WithBot.coe_lt_coe.mp hlt
     exact le_antisymm (Order.le_of_lt_add_one hlt) (Order.one_le_iff_ne_zero.mpr hne)
 
+end Invariants
+
+section Restriction
+
+variable [Field F] [Finite F] [Algebra F K]
+
+omit [Finite F] in
+private theorem hasSubst_line (a : Fin 2 → F) : MvPowerSeries.HasSubst fun i ↦
+    PowerSeries.C (algebraMap F K (a i)) * (PowerSeries.X : PowerSeries K) :=
+  MvPowerSeries.hasSubst_of_constantCoeff_zero fun i ↦ by
+    rw [← PowerSeries.constantCoeff_eq]
+    simp
+
+/-- Restriction to the line through the origin and a point `a` of the plane with coordinates in
+`F`: the map to `K⟦t⟧` sending the coordinates `x` and `y` to `a 0 * t` and `a 1 * t`. -/
+def toLine (a : Fin 2 → F) : RationalLines F K →ₐ[K] PowerSeries K :=
+  Ideal.Quotient.liftₐ _ (MvPowerSeries.substAlgHom (hasSubst_line F K a)) fun p hp ↦ by
+    obtain ⟨r, rfl⟩ := mem_span_singleton'.mp hp
+    have hF (i : Fin 2) : PowerSeries.C (algebraMap F K (a i)) ^ Nat.card F =
+        PowerSeries.C (algebraMap F K (a i)) := by
+      rw [← map_pow, (FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap _).mpr ⟨a i, rfl⟩]
+    rw [map_mul, coe_rationalLinesForm]
+    simp only [map_sub, map_mul, map_pow, MvPowerSeries.substAlgHom_X, mul_pow, hF]
+    ring
+
+/-- Restriction to a rational line substitutes `a 0 * t` and `a 1 * t` for the variables of a power
+series. -/
+@[simp]
+theorem toLine_mk (a : Fin 2 → F) (f : MvPowerSeries (Fin 2) K) :
+    toLine F K a (Ideal.Quotient.mk _ f) = MvPowerSeries.subst (fun i ↦
+      PowerSeries.C (algebraMap F K (a i)) * (PowerSeries.X : PowerSeries K)) f := by
+  rw [← MvPowerSeries.substAlgHom_apply (hasSubst_line F K a), toLine]
+  exact Ideal.Quotient.liftₐ_apply ..
+
+/-- The value of a coordinate on a rational line. -/
+@[simp]
+theorem toLine_coord (a : Fin 2 → F) (i : Fin 2) :
+    toLine F K a (coord F K i) = PowerSeries.C (algebraMap F K (a i)) * PowerSeries.X := by
+  rw [coord_def, toLine_mk, MvPowerSeries.subst_X (hasSubst_line F K a)]
+
+/-- Restriction to a line maps the maximal ideal onto the maximal ideal of `K⟦t⟧`. -/
+theorem map_toLine_maximalIdeal {a : Fin 2 → F} (ha : a ≠ 0) :
+    (maximalIdeal (RationalLines F K)).map (toLine F K a : _ →+* PowerSeries K) =
+      maximalIdeal (PowerSeries K) :=
+  (toLine F K a).map_maximalIdeal_of_line (span_range_coord F K) (a := algebraMap F K ∘ a)
+    (fun h ↦ ha (funext fun i ↦ by simpa using congr_fun h i)) (toLine_coord F K a)
+
+/-- If every element of `K` lies in `F`, then the maximal ideal of the ring of rational lines has no
+reduction other than itself. -/
+theorem isReductionOf_maximalIdeal_iff (hFK : Function.Surjective (algebraMap F K))
+    {J : Ideal (RationalLines F K)} :
+    J.IsReductionOf (maximalIdeal (RationalLines F K)) ↔
+      J = maximalIdeal (RationalLines F K) := by
+  refine isReductionOf_maximalIdeal_iff_of_forall_line (K := K) (span_range_coord F K) fun a _ ↦ ?_
+  choose b hb using fun i ↦ hFK (a i)
+  exact ⟨toLine F K b, fun i ↦ by rw [toLine_coord, hb]⟩
+
 variable {F K} in
 /-- An element `w` of `K` outside `F` gives a principal reduction of the maximal ideal of the ring
 of rational lines, generated by `x + w * y`: the line `x + w * y = 0` is not one of the rational
@@ -418,6 +322,10 @@ theorem isReductionOf_span_coord_add_mul_coord {w : K} (hw : w ∉ Set.range (al
       (maximalIdeal (RationalLines F K)) := by
   set l := coord F K 0 + algebraMap K _ w * coord F K 1 with hl
   have hx : coord F K 0 = l - algebraMap K _ w * coord F K 1 := by rw [hl, add_sub_cancel_right]
+  have hm : maximalIdeal (RationalLines F K) = span {l} ⊔ span {coord F K 1} := by
+    rw [← span_range_coord, Fin.range_fin_succ, Set.range_unique, ← span_insert, hl,
+      span_pair_add_mul_right]
+    simp [Fin.tail]
   have hu : w - w ^ Nat.card F ≠ 0 :=
     sub_ne_zero.mpr fun h ↦ FiniteField.pow_natCard_ne hw h.symm
   -- Substituting `x = l - w * y` in the relation of the rational lines gives an equation for `y`.
@@ -441,22 +349,7 @@ theorem isReductionOf_span_coord_add_mul_coord {w : K} (hw : w ∉ Set.range (al
     obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.card_pos (α := F)).ne'
     rw [hn, pow_succ' l, mul_assoc, pow_succ]
     exact mul_mem_mul hlJ (mul_mem_mul (pow_mem_pow hlI n) hyI)
-  rw [show maximalIdeal (RationalLines F K) = span {l} ⊔ span {coord F K 1} from ?_]
-  · exact isReductionOf_sup_span_singleton hy
-  · refine le_antisymm ?_ (sup_le ?_ ?_)
-    · rw [← span_range_coord, span_le]
-      rintro _ ⟨i, rfl⟩
-      fin_cases i
-      · change coord F K 0 ∈ _
-        rw [hx]
-        exact sub_mem (mem_sup_left (mem_span_singleton_self _))
-          (mul_mem_left _ _ (mem_sup_right (mem_span_singleton_self _)))
-      · exact mem_sup_right (mem_span_singleton_self _)
-    · rw [span_singleton_le_iff_mem]
-      exact add_mem (coord_mem_maximalIdeal F K 0)
-        (mul_mem_left _ _ (coord_mem_maximalIdeal F K 1))
-    · rw [span_singleton_le_iff_mem]
-      exact coord_mem_maximalIdeal F K 1
+  exact hm ▸ isReductionOf_sup_span_singleton hy
 
 /-- The maximal ideal of the ring of rational lines has a principal reduction if and only if `K` has
 an element outside `F`. -/

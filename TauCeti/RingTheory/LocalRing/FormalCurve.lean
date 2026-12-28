@@ -36,6 +36,8 @@ derivative of a formal curve.
 
 * `AlgHom.curveDerivative`: the derivative of a formal curve, as a functional on `𝔪 ⧸ 𝔪 ^ 2`.
 * `AlgHom.curveDerivative_comp`: the chain rule.
+* `AlgHom.map_maximalIdeal_of_line`: a formal curve sending generators of `𝔪` to multiples of `X`,
+  not all zero, maps `𝔪` onto the maximal ideal of `k⟦X⟧`.
 * `Algebra.FormallySmooth.exists_curveDerivative_eq`: for `A` formally smooth with residue field
   `k`, every functional on `𝔪 ⧸ 𝔪 ^ 2` is the derivative of a formal curve.
 -/
@@ -83,6 +85,23 @@ theorem curveDerivative_toCotangent_eq_zero_of_isNilpotent (φ : A →ₐ[k] k�
     {a : maximalIdeal A} (ha : IsNilpotent (a : A)) :
     φ.curveDerivative ((maximalIdeal A).toCotangent a) = 0 := by
   rw [curveDerivative_toCotangent, (ha.map φ).eq_zero, map_zero]
+
+/-- A formal curve sending generators `x i` of the maximal ideal to multiples `a i * X`, not all
+zero, that is, a line through the closed point, maps the maximal ideal onto the maximal ideal of
+`k⟦X⟧`. -/
+theorem map_maximalIdeal_of_line (φ : A →ₐ[k] k⟦X⟧) {ι : Type*} {x : ι → A}
+    (hx : Ideal.span (Set.range x) = maximalIdeal A) {a : ι → k} (ha : a ≠ 0)
+    (hφ : ∀ i, φ (x i) = C (a i) * X) :
+    (maximalIdeal A).map (φ : A →+* k⟦X⟧) = maximalIdeal k⟦X⟧ := by
+  rw [← hx, Ideal.map_span, maximalIdeal_eq_span_X]
+  refine le_antisymm (Ideal.span_le.mpr ?_) ?_
+  · rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
+    rw [RingHom.coe_coe, hφ]
+    exact Ideal.mul_mem_left _ _ (Ideal.mem_span_singleton_self _)
+  · obtain ⟨i, hi⟩ := Function.ne_iff.mp ha
+    have hu : IsUnit (C (a i)) := (IsUnit.mk0 _ hi).map C
+    rw [Ideal.span_singleton_le_iff_mem, ← Ideal.unit_mul_mem_iff_mem _ hu, ← hφ]
+    exact Ideal.subset_span ⟨_, ⟨i, rfl⟩, rfl⟩
 
 end AlgHom
 
