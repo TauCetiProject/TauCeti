@@ -66,16 +66,16 @@ variable [Field K] [DecidableEq K]
 
 /-- The candidate solution of `q n * x n + R n x = rhs n`: the prescribed value `v n` where
 `q n = 0`, and otherwise `(rhs n - R n x) / q n`, where `x` agrees with the candidate below `n`
-and is `0` from `n` on. When `R n` depends only on entries below `n`, it satisfies the equation
-wherever `q n ≠ 0` (`triangularSolve_spec`). -/
+and is `0` from `n` on. When each `R j` depends only on entries below `j`, it satisfies the
+equation wherever `q n ≠ 0` (`triangularSolve_spec`). -/
 def triangularSolve (q : ℕ → K) (R : ℕ → (ℕ → K) → K) (rhs v : ℕ → K) (n : ℕ) : K :=
   if q n = 0 then v n else
     (rhs n - R n (fun m ↦ if _hm : m < n then triangularSolve q R rhs v m else 0)) / q n
 termination_by n
 decreasing_by exact _hm
 
-/-- If `R n` depends only on entries below `n`, then `triangularSolve q R rhs v n` is `v n` when
-`q n = 0` and `(rhs n - R n x) / q n` otherwise, where `x` is the whole sequence
+/-- If each `R j` depends only on entries below `j`, then `triangularSolve q R rhs v n` is `v n`
+when `q n = 0` and `(rhs n - R n x) / q n` otherwise, where `x` is the whole sequence
 `triangularSolve q R rhs v`. -/
 theorem triangularSolve_eq (hR : ∀ j c d, (∀ m < j, c m = d m) → R j c = R j d) (n : ℕ) :
     triangularSolve q R rhs v n =
@@ -93,7 +93,7 @@ theorem triangularSolve_of_eq_zero {n : ℕ} (hq : q n = 0) :
   rw [triangularSolve]
   simp [hq]
 
-/-- If `R n` depends only on entries below `n` and `q n ≠ 0`, the candidate entry is
+/-- If each `R j` depends only on entries below `j` and `q n ≠ 0`, the candidate entry is
 `(rhs n - R n x) / q n`, where `x` is the whole sequence `triangularSolve q R rhs v`. -/
 theorem triangularSolve_of_ne_zero
     (hR : ∀ j c d, (∀ m < j, c m = d m) → R j c = R j d) {n : ℕ} (hq : q n ≠ 0) :
@@ -101,7 +101,7 @@ theorem triangularSolve_of_ne_zero
   rw [triangularSolve_eq hR]
   simp [hq]
 
-/-- If `R n` depends only on entries below `n` and `q n ≠ 0`, the candidate sequence `x`
+/-- If each `R j` depends only on entries below `j` and `q n ≠ 0`, the candidate sequence `x`
 satisfies `q n * x n + R n x = rhs n`. -/
 theorem triangularSolve_spec (hR : ∀ j c d, (∀ m < j, c m = d m) → R j c = R j d)
     {n : ℕ} (hq : q n ≠ 0) :
