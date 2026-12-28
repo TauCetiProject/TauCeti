@@ -52,23 +52,31 @@ namespace TauCeti.AlgebraicGeometry.Descent
 
 variable {X : Scheme.{u}} {M N : X.Modules}
 
-/-- The family `φ` is a morphism of the canonical descent data of `M` and `N` along `g`, once it
-agrees on the pairwise fibre products. -/
-private noncomputable def descentHom [M.IsQuasicoherent] [N.IsQuasicoherent] {ι : Type v}
+/-- Agreement on a choice of pairwise pullbacks gives a morphism of the canonical descent data
+with components `φ i`. -/
+private lemma exists_descentHom [M.IsQuasicoherent] [N.IsQuasicoherent] {ι : Type v}
     {U : ι → Scheme.{u}} (g : ∀ i, U i ⟶ X)
     (φ : ∀ i, (Scheme.Modules.pullback (g i)).obj M ⟶ (Scheme.Modules.pullback (g i)).obj N)
-    (hφ : ∀ i j, (Scheme.Modules.pullback (pullback.fst (g i) (g j))).map (φ i) ≫
-        (pullbackCompIsoOfCommSq ⟨pullback.condition⟩).hom.app N =
-      (pullbackCompIsoOfCommSq ⟨pullback.condition⟩).hom.app M ≫
-        (Scheme.Modules.pullback (pullback.snd (g i) (g j))).map (φ j)) :
-    (qcohPseudofunctor.toDescentData g).obj (⟨M, inferInstance⟩ : QuasicoherentSheaf X) ⟶
-      (qcohPseudofunctor.toDescentData g).obj (⟨N, inferInstance⟩ : QuasicoherentSheaf X) :=
-  Pseudofunctor.DescentData.homMkOfIsPullback (fun i ↦ ObjectProperty.homMk (φ i))
-    (fun i j ↦ IsPullback.of_hasPullback (g i) (g j)) fun i j ↦ by
-      refine (qcohPseudofunctor_toDescentData_obj_hom_comp_iff g
-        (IsPullback.of_hasPullback (g i) (g j)).toCommSq _ _ _ _).2 ?_
-      rw [qcohPseudofunctor_toDescentData_obj_hom]
-      exact hφ i j
+    {P : ι → ι → Scheme.{u}} {a : ∀ i j, P i j ⟶ U i} {b : ∀ i j, P i j ⟶ U j}
+    (h : ∀ i j, IsPullback (a i j) (b i j) (g i) (g j))
+    (hφ : ∀ i j, (Scheme.Modules.pullback (a i j)).map (φ i) ≫
+        (pullbackCompIsoOfCommSq (h i j).toCommSq).hom.app N =
+      (pullbackCompIsoOfCommSq (h i j).toCommSq).hom.app M ≫
+        (Scheme.Modules.pullback (b i j)).map (φ j)) :
+    ∃ ψ : (qcohPseudofunctor.toDescentData g).obj (⟨M, inferInstance⟩ : QuasicoherentSheaf X) ⟶
+      (qcohPseudofunctor.toDescentData g).obj (⟨N, inferInstance⟩ : QuasicoherentSheaf X),
+      ∀ i, (ψ.hom i).hom = φ i := by
+  refine ⟨Pseudofunctor.DescentData.homMkOfIsPullback
+    (fun i ↦ ObjectProperty.homMk (φ i)) h ?_, ?_⟩
+  · intro i j
+    refine (qcohPseudofunctor_toDescentData_obj_hom_comp_iff g (h i j).toCommSq _ _ _ _).2 ?_
+    rw [qcohPseudofunctor_toDescentData_obj_hom]
+    -- The underlying maps of the two `ObjectProperty.homMk` terms are `φ i` and `φ j`.
+    exact hφ i j
+  · intro i
+    exact (congrArg InducedCategory.Hom.hom
+      (Pseudofunctor.DescentData.homMkOfIsPullback_hom _ _ _ i)).trans
+      (ObjectProperty.homMk_hom _)
 
 /-- **Morphisms of quasi-coherent modules glue along fpqc covering families.** Let
 `gᵢ : Uᵢ ⟶ X` be a family generating an fpqc covering sieve and `M`, `N` quasi-coherent modules on
@@ -84,15 +92,15 @@ theorem existsUnique_pullback_map_eq_of_ofArrows_mem_fpqcTopology [M.IsQuasicohe
       (pullbackCompIsoOfCommSq ⟨pullback.condition⟩).hom.app M ≫
         (Scheme.Modules.pullback (pullback.snd (g i) (g j))).map (φ j)) :
     ∃! ψ : M ⟶ N, ∀ i, (Scheme.Modules.pullback (g i)).map ψ = φ i := by
+  -- Keeping the projections abstract until here avoids reducing the pullback family under
+  -- the composites in the compatibility condition.
+  obtain ⟨ψ, hψ⟩ := exists_descentHom g φ (fun i j ↦ IsPullback.of_hasPullback (g i) (g j)) hφ
   have hF := qcohPseudofunctor.fullyFaithfulToDescentData g hg
-  have key (i : ι) : (Scheme.Modules.pullback (g i)).map (hF.preimage (descentHom g φ hφ)).hom =
-      φ i :=
+  have key (i : ι) : (Scheme.Modules.pullback (g i)).map (hF.preimage ψ).hom = φ i :=
     (qcohPseudofunctor_map_toFunctor_map_hom (g i).op.toLoc _).symm.trans
       ((congrArg InducedCategory.Hom.hom
-        (Pseudofunctor.DescentData.toDescentData_preimage_hom hF _ i)).trans
-        (congrArg InducedCategory.Hom.hom
-          (Pseudofunctor.DescentData.homMkOfIsPullback_hom _ _ _ i)))
-  exact ⟨_, key, fun _ hψ ↦ Hom.ext_of_fpqc _ _ g hg fun i ↦ (hψ i).trans (key i).symm⟩
+        (Pseudofunctor.DescentData.toDescentData_preimage_hom hF ψ i)).trans (hψ i))
+  exact ⟨_, key, fun _ h ↦ Hom.ext_of_fpqc _ _ g hg fun i ↦ (h i).trans (key i).symm⟩
 
 section LocallyDirected
 
