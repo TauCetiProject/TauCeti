@@ -66,7 +66,7 @@ with open components, the components of `X` are the orbits of the identity compo
   preconnected set of orbits is the image of a closed preconnected set.
 * `MulAction.image_quotientMk_connectedComponent`: for a compact group, the orbit projection maps
   connected components onto connected components.
-  `MulAction.image_quotientMk_connectedComponent_of_forall_exists_smul_eq` gives the same for every
+  `MulAction.image_quotientMk_connectedComponent_of_forall_exists_smul_mem` gives the same for every
   group, if the points over a component of the orbit space are translates of one component.
 * `ConnectedComponents.mk_quotientMk_eq_mk_quotientMk_iff` and
   `ConnectedComponents.orbitRelQuotientHomeomorph`: for a compact group, the components of the orbit
@@ -509,7 +509,7 @@ namespace MulAction
 /-- Suppose that every point whose orbit lies in the connected component of the orbit of `x` is
 carried by some group element into the connected component of `x`. Then the orbit projection carries
 the connected component of `x` onto the connected component of its orbit. -/
-theorem image_quotientMk_connectedComponent_of_forall_exists_smul_eq {G X : Type*} [Group G]
+theorem image_quotientMk_connectedComponent_of_forall_exists_smul_mem {G X : Type*} [Group G]
     [TopologicalSpace X] [MulAction G X] {x : X}
     (h : ∀ y : X, Quotient.mk (orbitRel G X) y ∈
       connectedComponent (Quotient.mk (orbitRel G X) x) → ∃ g : G, g • y ∈ connectedComponent x) :
@@ -526,7 +526,7 @@ theorem image_quotientMk_connectedComponent {K X : Type*} [Group K] [Topological
     [CompactSpace K] [TopologicalSpace X] [MulAction K X] [ContinuousSMul K X] (x : X) :
     Quotient.mk (orbitRel K X) '' connectedComponent x =
       connectedComponent (Quotient.mk (orbitRel K X) x) :=
-  image_quotientMk_connectedComponent_of_forall_exists_smul_eq fun y hy ↦ by
+  image_quotientMk_connectedComponent_of_forall_exists_smul_mem fun y hy ↦ by
     simpa only [ConnectedComponents.smul_mk, ConnectedComponents.coe_eq_coe'] using
       ConnectedComponents.mk_quotientMk_eq_mk_quotientMk_iff.1 (ConnectedComponents.coe_eq_coe'.2 hy)
 
@@ -703,7 +703,7 @@ theorem range_orbitRelQuotientMap_toSubMulAction (x : X) :
     range ((mk x).toSubMulAction G).orbitRelQuotientMap =
       connectedComponent (Quotient.mk (orbitRel G X) x) := by
   rw [SubMulAction.range_orbitRelQuotientMap, coe_toSubMulAction_mk]
-  refine image_quotientMk_connectedComponent_of_forall_exists_smul_eq fun y hy ↦ ?_
+  refine image_quotientMk_connectedComponent_of_forall_exists_smul_mem fun y hy ↦ ?_
   simpa only [smul_mk, coe_eq_coe'] using
     mk_quotientMk_eq_mk_quotientMk_iff_of_totallyDisconnectedSpace.1 (coe_eq_coe'.2 hy)
 

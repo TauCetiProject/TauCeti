@@ -194,9 +194,9 @@ theorem componentHomeomorph_mk (hk : k ∈ K) (hd : d = q • c) (hb : b = q •
     componentHomeomorph q hk hd hb (Quotient.mk _ x) =
       Quotient.mk _
         ⟨q • (x : D.Point), ConnectedComponents.smul_mem_toSubMulAction hd x.property⟩ := by
-  rw [componentHomeomorph, Homeomorph.trans_apply, Homeomorph.trans_apply,
-    orbitRelQuotientHomeomorphOfEq_mk, BalancedProduct.componentHomeomorph_mk,
-    orbitRelQuotientHomeomorphOfEq_mk]
+  unfold componentHomeomorph
+  rw [Homeomorph.trans_apply, Homeomorph.trans_apply, orbitRelQuotientHomeomorphOfEq_mk,
+    BalancedProduct.componentHomeomorph_mk, orbitRelQuotientHomeomorphOfEq_mk]
 
 /-- The change of representatives is compatible with the maps to `Sh_K(G, X)`. -/
 @[simp]
