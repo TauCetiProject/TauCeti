@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
+public import Mathlib.AlgebraicGeometry.Morphisms.SurjectiveOnStalks
 public import Mathlib.Algebra.Category.ModuleCat.Stalk
 public import Mathlib.Topology.Sheaves.CommRingCat
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
@@ -62,6 +63,13 @@ lemma ringStalkMap_toRingCatSheafHom {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X) :
   ext r
   rw [CommRingCat.comp_apply, CommRingCat.comp_apply, TauCeti.SheafOfModules.ringStalkMap_germ]
   exact (f.germ_stalkMap_apply U x hx r).symm
+
+/-- If the maps of local rings of `f` are surjective, for instance if `f` is a preimmersion, so are
+the stalk maps of `f` viewed as a morphism of ringed spaces. -/
+theorem ringStalkMap_surjective {X Y : Scheme.{u}} (f : X ⟶ Y) [SurjectiveOnStalks f] (x : X) :
+    Function.Surjective (TauCeti.SheafOfModules.ringStalkMap f.toRingCatSheafHom x) := by
+  rw [ringStalkMap_toRingCatSheafHom]
+  exact f.stalkMap_surjective x
 
 end AlgebraicGeometry.Scheme.Hom
 

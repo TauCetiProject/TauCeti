@@ -14,8 +14,8 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.FormalSupport
 /-!
 # Dévissage for formally supported coherent modules
 
-Let `X` be a noetherian formal scheme, or more generally a quasi-compact one whose structure sheaf
-is a coherent sheaf of rings, and `i : Y ⟶ X` a closed immersion with ideal sheaf `𝒥`. A
+Let `X` be a noetherian formal scheme, or more generally one whose structure sheaf is a coherent
+sheaf of rings, and `i : Y ⟶ X` a closed immersion with ideal sheaf `𝒥` and `Y` quasi-compact. A
 coherent `𝒪_X`-module `F` formally supported on `Y` is killed by a power of `𝒥`, so it has the
 finite filtration `F ⊇ 𝒥 F ⊇ 𝒥² F ⊇ ⋯` by coherent submodules, and the factors, being killed by `𝒥`,
 are direct images of coherent modules on `Y`. By dévissage, direct image along `i` is an isomorphism
@@ -114,9 +114,10 @@ theorem cohSupported_pushforward {𝒥 : X.IdealSheafData} (i : Y ⟶ X) [IsClos
 
 section Devissage
 
-variable [X.sheaf.IsCoherentRing] [CompactSpace X] [Y.IsLocallyNoetherian]
-  [Y'.IsLocallyNoetherian] [EssentiallySmall.{w} Y.Coh] [EssentiallySmall.{w''} Y'.Coh]
-  {𝒥 𝒥' : X.IdealSheafData} [EssentiallySmall.{w'} 𝒥.cohSupported.FullSubcategory]
+variable [X.sheaf.IsCoherentRing] [Y.IsLocallyNoetherian] [CompactSpace Y]
+  [Y'.IsLocallyNoetherian] [CompactSpace Y'] [EssentiallySmall.{w} Y.Coh]
+  [EssentiallySmall.{w''} Y'.Coh] {𝒥 𝒥' : X.IdealSheafData}
+  [EssentiallySmall.{w'} 𝒥.cohSupported.FullSubcategory]
   [EssentiallySmall.{w'} 𝒥'.cohSupported.FullSubcategory]
 
 section
@@ -126,17 +127,22 @@ variable (i : Y ⟶ X) [IsClosedImmersion i]
 
 attribute [local instance] comp_preservesFiniteLimits comp_preservesFiniteColimits
 
-/-- **Dévissage for formally supported coherent modules.** For a closed immersion `i : Y ⟶ X` into a
-quasi-compact formal scheme whose structure sheaf is coherent, for instance a noetherian one, direct
-image induces an isomorphism from `K′₀(Y)` to the Grothendieck group `K₀(Coh_Y(X))` of the coherent
-`𝒪_X`-modules formally supported on `Y`. These are the coherent modules formally supported on `V(𝒥)`
-for every ideal sheaf `𝒥` as in `h`, such as `𝒥 = ker i`. -/
+/-- **Dévissage for formally supported coherent modules.** For a closed immersion `i : Y ⟶ X` of
+a quasi-compact `Y` into a formal scheme whose structure sheaf is coherent, for instance a
+noetherian one, direct image induces an isomorphism from `K′₀(Y)` to the Grothendieck group
+`K₀(Coh_Y(X))` of the coherent `𝒪_X`-modules formally supported on `Y`. These are the coherent
+modules formally supported on `V(𝒥)` for every ideal sheaf `𝒥` as in `h`, such as `𝒥 = ker i`. -/
 noncomputable def cohK0EquivCohSupported :
     CohK0 Y ≃+ AbelianK0 𝒥.cohSupported.FullSubcategory :=
   AbelianK0.devissageEquivFullSubcategory (Coh.ι Y ⋙ Modules.pushforward i) 𝒥.cohSupported
     (fun G ↦ cohSupported_pushforward i h.le G.obj) fun F hF ↦ by
       obtain ⟨hF, hs⟩ := IdealSheafData.cohSupported_iff.mp hF
-      rw [← h, IdealSheafData.formallySupported_iff_exists_pow_le_annihilator] at hs
+      have hi := IsClosedImmersion.isClosedEmbedding i
+      -- the underlying space of `Y` is by definition that of its presheafed space
+      have : CompactSpace Y.toPresheafedSpace := ‹CompactSpace Y›
+      rw [← h, IdealSheafData.formallySupported_iff_exists_pow_le_annihilator_of_isCompact
+        (isCompact_range hi.continuous) fun x hx ↦ IdealSheafData.stalkIdeal_ker_eq_top i
+          (hi.isClosed_range.closure_eq.symm ▸ hx)] at hs
       exact hasFiniteFlag_essImage_pushforward_of_pow_le_annihilator i hs.choose_spec
 
 /-- The dévissage isomorphism sends `[G]` to `[i_* G]`. -/
@@ -203,10 +209,10 @@ theorem map_ιOfLE_cohK0EquivCohSupported (j : Y ⟶ Y') (i : Y' ⟶ X) [IsClose
     AbelianK0.map_of, cohK0Pushforward_of]
   exact AbelianK0.of_congr (ObjectProperty.isoMk _ ((Modules.pushforwardComp j i).app G.obj).symm)
 
-/-- Let `X` be a quasi-compact formal scheme whose structure sheaf is coherent, for instance a
-noetherian one. Closed formal subschemes `Y` and `Y'` of `X` with the same formally
-supported modules have isomorphic groups `K′₀`: both are the Grothendieck group of the coherent
-modules formally supported on them (`cohK0EquivCohSupported_cohK0EquivOfFormallySupportedEq`). -/
+/-- Let `X` be a formal scheme whose structure sheaf is coherent, for instance a noetherian one.
+Quasi-compact closed formal subschemes `Y` and `Y'` of `X` with the same formally supported modules
+have isomorphic groups `K′₀`: both are the Grothendieck group of the coherent modules formally
+supported on them (`cohK0EquivCohSupported_cohK0EquivOfFormallySupportedEq`). -/
 noncomputable def cohK0EquivOfFormallySupportedEq (i : Y ⟶ X) (i' : Y' ⟶ X) [IsClosedImmersion i]
     [IsClosedImmersion i']
     (h : (IdealSheafData.ker i).formallySupported = (IdealSheafData.ker i').formallySupported) :
@@ -225,6 +231,7 @@ theorem cohK0EquivCohSupported_cohK0EquivOfFormallySupportedEq (i : Y ⟶ X) (i'
   AddEquiv.apply_symm_apply _ _
 
 /-- For `Y ⊆ Y' ⊆ X`, the isomorphism `K′₀(Y) ≃+ K′₀(Y')` is direct image. -/
+@[simp]
 theorem cohK0EquivOfFormallySupportedEq_comp_eq_cohK0Pushforward (j : Y ⟶ Y') (i : Y' ⟶ X)
     [IsClosedImmersion j] [IsClosedImmersion i]
     (h : (IdealSheafData.ker (j ≫ i)).formallySupported =
@@ -236,18 +243,23 @@ theorem cohK0EquivOfFormallySupportedEq_comp_eq_cohK0Pushforward (j : Y ⟶ Y') 
   -- the inclusion of a full subcategory in itself is by definition the identity functor
   exact (DFunLike.congr_fun (AbelianK0.map_id _) _).symm
 
-/-- **`K′₀` does not see nilpotent structure.** Let `Y ⊆ Y'` be closed formal subschemes of a
-quasi-compact formal scheme `X` whose structure sheaf is coherent, for instance a noetherian one,
+omit [CompactSpace Y] in
+/-- **`K′₀` does not see nilpotent structure.** Let `Y ⊆ Y'` be quasi-compact closed formal
+subschemes of a formal scheme `X` whose structure sheaf is coherent, for instance a noetherian one,
 with the same formally supported modules. Then direct image `K′₀(Y) → K′₀(Y')` is bijective. -/
 theorem cohK0Pushforward_bijective_of_formallySupported_eq (j : Y ⟶ Y') (i : Y' ⟶ X)
     [IsClosedImmersion j] [IsClosedImmersion i]
     (h : (IdealSheafData.ker (j ≫ i)).formallySupported =
       (IdealSheafData.ker i).formallySupported) :
     Function.Bijective (cohK0Pushforward j : CohK0 Y →+ CohK0 Y') :=
+  -- the underlying space of `Y'` is by definition that of its presheafed space
+  have : CompactSpace Y'.toPresheafedSpace := ‹CompactSpace Y'›
+  have : CompactSpace Y := (IsClosedImmersion.isClosedEmbedding j).compactSpace
   funext (cohK0EquivOfFormallySupportedEq_comp_eq_cohK0Pushforward j i h) ▸
     (cohK0EquivOfFormallySupportedEq (j ≫ i) i h).bijective
 
-/-- For `Y = V(𝒥)` and `Y' = V(𝒥ⁿ)` in a quasi-compact formal scheme `X` whose structure sheaf is
+omit [CompactSpace Y] in
+/-- For `Y = V(𝒥)` and `Y' = V(𝒥ⁿ)` quasi-compact in a formal scheme `X` whose structure sheaf is
 coherent, for instance a noetherian one, direct image `K′₀(V(𝒥)) → K′₀(V(𝒥ⁿ))` is bijective.
 For `n = 0` both closed formal subschemes are empty, as `V(𝒥)` lies in `V(𝒥⁰)`. -/
 theorem cohK0Pushforward_bijective_of_ker_eq_pow (j : Y ⟶ Y') (i : Y' ⟶ X) [IsClosedImmersion j]

@@ -80,14 +80,7 @@ section Stalk
 
 open Scheme.Modules
 
-variable {X Z : Scheme.{u}} (i : Z ⟶ X) (M : X.Modules)
-
-variable [IsClosedImmersion i]
-
-private theorem ringStalkMap_surjective (z : Z) :
-    Function.Surjective (TauCeti.SheafOfModules.ringStalkMap i.toRingCatSheafHom z) := by
-  rw [i.ringStalkMap_toRingCatSheafHom]
-  exact i.stalkMap_surjective z
+variable {X Z : Scheme.{u}} (i : Z ⟶ X) (M : X.Modules) [IsClosedImmersion i]
 
 /-- For a closed immersion `i` and any sheaf of modules `M`, the unit `M ⟶ i_* i^* M` is surjective
 on stalks. -/

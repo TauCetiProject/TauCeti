@@ -112,8 +112,6 @@ theorem subsingleton_stalk_pushforward {y : Y} (hy : y ∉ closure (Set.range f)
 instance _root_.AlgebraicGeometry.Scheme.Hom.full_pushforward_of_isPreimmersion {X Y : Scheme.{u}}
     (f : X ⟶ Y) [IsPreimmersion f] : (pushforward f).Full :=
   (TauCeti.SheafOfModules.fullyFaithfulPushforward f.toRingCatSheafHom f.isEmbedding.isInducing
-    fun x ↦ by
-      rw [f.ringStalkMap_toRingCatSheafHom]
-      exact f.stalkMap_surjective x).full
+    f.ringStalkMap_surjective).full
 
 end AlgebraicGeometry.Scheme.Modules
