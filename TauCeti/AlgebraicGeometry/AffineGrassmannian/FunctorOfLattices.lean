@@ -231,6 +231,25 @@ noncomputable def latticeFunctorAction :
     dsimp% (latticeFunctorAction R n).app A (g, Λ) = GeneralLinear.pointsMulEquiv n g • Λ :=
   (rfl)
 
+/-- Base change commutes with the action of loops on Laurent-series lattices. -/
+theorem latticeMap_loop_smul {A B : CommAlgCat.{u} R} (f : A ⟶ B)
+    (g : (HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n)).obj A)
+    (Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)) :
+    latticeMap n f (GeneralLinear.pointsMulEquiv (A := A⸨X⸩) n g • Λ) =
+      GeneralLinear.pointsMulEquiv (A := B⸨X⸩) n
+        ((HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n)).map f g) •
+        latticeMap n f Λ := by
+  let p : ((HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n) ⋙
+    forget GrpCat.{u}) ⊗ latticeFunctor R n).obj A := ⟨g, Λ⟩
+  -- Both sides of naturality evaluate the action on the two components of the product.
+  have h := (NatTrans.naturality_apply (latticeFunctorAction R n) f p).symm
+  change (latticeFunctor R n).map f ((latticeFunctorAction R n).app A (g, Λ)) =
+    (latticeFunctorAction R n).app B
+      ((HopfAlgebra.loopGroup R (GeneralLinear.coordinateHopfAlgebra R n)).map f g,
+        latticeMap n f Λ) at h
+  rw [latticeFunctorAction_app, latticeFunctorAction_app] at h
+  exact h
+
 end LoopAction
 
 /-- The subfunctor of lattices contained between `X^N A⟦X⟧ⁿ` and `X^(-N) A⟦X⟧ⁿ`.
