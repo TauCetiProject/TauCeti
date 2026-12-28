@@ -65,6 +65,8 @@ the zero section.
   base point is as regular as the map into the flat line.
 * `TauCeti.FlatLine.contDiff_fiberCoord_self`: the fibre coordinate of a `C^n` map lying over the
   projection `ℂ → ℂ / L` is `C^n`.
+* `TauCeti.FlatLine.not_eventuallyConst_proj_comp`: the projection of a nonconstant compact
+  holomorphic curve in a flat line to the torus is constant near no point.
 * `TauCeti.FlatLine.exists_eq_mk_zero_of_mdifferentiable`: compact holomorphic curves in a flat
   line of infinite order lie on the zero section.
 
@@ -354,17 +356,18 @@ variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(
   [CompactSpace X] [T2Space X] [ConnectedSpace X] {u : X → FlatLine ψ}
 
 omit [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X] [T2Space X] [ConnectedSpace X] in
-private theorem mdifferentiable_proj_comp (hu : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ × ℂ) u) :
+/-- The projection to the torus of a holomorphic map into the flat line is holomorphic. -/
+theorem mdifferentiable_proj_comp (hu : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ × ℂ) u) :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun x ↦ proj (u x) := fun x ↦
   ((contMDiff_proj ⊤).mdifferentiable (by simp) _).comp x (hu x)
 
 omit [T2Space X] in
 /-- A nonconstant holomorphic map from a compact connected Riemann surface to the flat line has a
-projection to the torus which is constant near no point: otherwise the projection is constant,
-the fibre coordinate of `u` over a fixed lift of its value is a holomorphic function on the compact
-surface `X`, hence constant, and so is `u`. -/
-private theorem not_eventuallyConst_proj_comp (hu : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ × ℂ) u)
+projection to the torus which is constant near no point. -/
+theorem not_eventuallyConst_proj_comp (hu : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ × ℂ) u)
     (hne : ∃ x x', u x ≠ u x') (x₁ : X) : ¬EventuallyConst (fun x ↦ proj (u x)) (𝓝 x₁) := by
+  -- Otherwise the projection is constant, the fibre coordinate of `u` over a fixed lift of its
+  -- value is a holomorphic function on the compact surface `X`, hence constant, and so is `u`.
   intro hx₁
   have hconst : ∀ x', proj (u x') = proj (u x₁) := RiemannSurface.apply_eq_of_eventuallyConst
     (mdifferentiable_proj_comp hu) hx₁

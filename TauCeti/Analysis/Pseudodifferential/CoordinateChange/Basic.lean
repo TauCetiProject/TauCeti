@@ -11,7 +11,6 @@ public import TauCeti.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Analysis.Calculus.ContDiff.Adjoint
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
@@ -577,7 +576,7 @@ theorem exists_contDiff_forall_kuranishiCoefficient_eq {κ : CoordinateSpace n �
   have hN : ContDiff ℝ ∞ fun w : CoordinateSpace n × CoordinateSpace n ↦
       ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ w.2 w.1)) :=
     contDiff_iff_contDiffAt.2 fun w ↦ (((ContDiff.contDiff_hadamardFactor_uncurry κ hκ).comp
-      (contDiff_snd.prodMk contDiff_fst)).contDiffAt.inverse (hκΦ _ _)).adjoint
+      (contDiff_snd.prodMk contDiff_fst)).contDiffAt.inverse (hκΦ _ _)).clm_adjoint
   have hw := ((hψ.comp contDiff_snd).mul_abs_det
     ((hκ.fderiv_right (m := ∞) (by simp)).comp contDiff_snd) fun w _ ↦
       by simpa using hκΦ w.2 w.2).mul_abs_det hN fun w _ ↦
@@ -835,7 +834,7 @@ private theorem exists_cutoff_eq_adjoint_ringInverse_hadamardFactor_family {P : 
   -- The frequency map `M = (Φ⁻¹)*` on the compact set where `(x, p) ∈ supp φ` and `y ∈ L`.
   obtain ⟨M, hM, -, -, -, hMS⟩ := ContDiffOn.exists_contDiff_eventuallyEq_on_isCompact (n := ⊤)
     (f := fun w ↦ ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor (κ w.2) w.1.2 w.1.1)))
-    (fun w hw ↦ (hΦs.contDiffAt.inverse hw).adjoint.contDiffWithinAt)
+    (fun w hw ↦ (hΦs.contDiffAt.inverse hw).clm_adjoint.contDiffWithinAt)
     ((hφc.prod hL).image he) (Units.isOpen.preimage hΦs.continuous)
     (by rintro _ ⟨s, hs, rfl⟩; exact (hUΦ _ _ _ hs.1 hs.2).1)
   exact ⟨φ, L, M, hφ, hφc, fun p hp x hx ↦ hφ1 ⟨(κ p x, p), ⟨hx, hp⟩, by simp⟩, hψL, hM,

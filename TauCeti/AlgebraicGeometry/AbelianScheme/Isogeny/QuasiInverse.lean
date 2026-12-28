@@ -43,20 +43,22 @@ variable {K : Type u} [Field K] {A B : AbelianScheme (Spec (.of K))}
 two composites with the isogeny are multiplication by its degree. -/
 theorem IsIsogeny.exists_toOverHom_comp_eq_mulBy_deg {f : A ⟶ B} (hf : IsIsogeny f) :
     ∃ g : B ⟶ A,
-      toOverHom (f ≫ g) = A.mulBy (AbelianVariety.deg (toAbelianVarietyFunctor.map f)) ∧
-      toOverHom (g ≫ f) = B.mulBy (AbelianVariety.deg (toAbelianVarietyFunctor.map f)) := by
+      toOverHom (f ≫ g) = A.mulBy (AbelianVariety.deg (toAbelianVarietyHom f)) ∧
+      toOverHom (g ≫ f) = B.mulBy (AbelianVariety.deg (toAbelianVarietyHom f)) := by
   obtain ⟨g', h₁, h₂⟩ :=
-    ((isIsogeny_toAbelianVarietyFunctor_map_iff f).2 hf).exists_comp_eq_mulBy_deg
+    ((isIsogeny_toAbelianVarietyHom_iff f).2 hf).exists_comp_eq_mulBy_deg
   have : (toAbelianVarietyFunctor (K := K)).IsEquivalence := by
     rw [← fieldEquivalence_functor]
     infer_instance
-  obtain ⟨g, rfl⟩ := (toAbelianVarietyFunctor (K := K)).map_surjective g'
+  obtain ⟨g, hg⟩ := (toAbelianVarietyFunctor (K := K)).map_surjective g'
+  obtain rfl : toAbelianVarietyHom g = g' := (toAbelianVarietyFunctor_map g).symm.trans hg
   have key {C : AbelianScheme (Spec (.of K))} {n : ℤ} {u : C ⟶ C}
-      (hu : toAbelianVarietyFunctor.map u = AbelianVariety.mulBy C.toAbelianVariety n) :
+      (hu : toAbelianVarietyHom u = AbelianVariety.mulBy C.toAbelianVariety n) :
       toOverHom u = C.mulBy n :=
     -- Applied as terms: `C.toAbelianVariety.toOver` is `C.toOver` only after unfolding.
-    (toOverHom_toAbelianVarietyFunctor_map u).symm.trans <|
+    (toOverHom_toAbelianVarietyHom u).symm.trans <|
       (congrArg AbelianVariety.Hom.toOverHom hu).trans (toOverHom_mulBy_toAbelianVariety C n)
-  exact ⟨g, key ((Functor.map_comp _ _ _).trans h₁), key ((Functor.map_comp _ _ _).trans h₂)⟩
+  exact ⟨g, key ((toAbelianVarietyHom_comp _ _).trans h₁),
+    key ((toAbelianVarietyHom_comp _ _).trans h₂)⟩
 
 end TauCeti.AlgebraicGeometry.AbelianScheme
