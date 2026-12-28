@@ -22,6 +22,7 @@ The proof generalizes the original pure-set calculation in
 `TauCeti.ModelTheory.BackAndForth.PureSet`, which now follows by taking the unique profile.
 If the unused counts agree without truncation, the same argument works at every ordinal
 (`TauCeti.SameAtomicType.bfEquiv_of_encard_unaryProfile_eq`).
+From level `ω` on, this agreement is also necessary (`TauCeti.bfEquiv_iff_of_omega0_le_of_unary`).
 There is no bound on the number of predicates. Even with infinitely many, a single move tests
 the entire profile of the chosen point.
 -/
@@ -189,5 +190,20 @@ theorem bfEquiv_natCast_iff_of_unary (k : ℕ) (a : Fin n → M) (b : Fin n → 
       obtain ⟨x, hs, hx⟩ := exists_snoc_of_min_encard_profile_eq hab.symm
         (fun p => (hm p).symm) y
       exact ⟨x, hs.symm, fun p => (hx p).symm⟩
+
+/-- From level `ω` on, tuples in a unary language are back-and-forth equivalent exactly when
+they have the same atomic type and each profile has the same number of unused realizations,
+counting all infinite supplies as `⊤`. -/
+theorem bfEquiv_iff_of_omega0_le_of_unary {α : Ordinal.{o}} (hα : Ordinal.omega0 ≤ α)
+    (a : Fin n → M) (b : Fin n → N) :
+    BFEquiv (L := L) α n a b ↔
+      SameAtomicType (L := L) a b ∧ ∀ p : Set (L.Relations 1),
+        ({z | L.unaryProfile z = p} \ range a).encard =
+          ({z | L.unaryProfile z = p} \ range b).encard := by
+  refine ⟨fun h => ?_, fun h => h.1.bfEquiv_of_encard_unaryProfile_eq h.2 α⟩
+  have hk (k : ℕ) := (bfEquiv_natCast_iff_of_unary k a b).mp
+    (h.mono ((Ordinal.natCast_lt_omega0 k).le.trans hα))
+  refine ⟨(hk 0).1, fun p => ENat.eq_of_forall_natCast_le_iff fun k => ?_⟩
+  simp only [← min_eq_left_iff, min_comm (k : ℕ∞), (hk k).2 p]
 
 end TauCeti

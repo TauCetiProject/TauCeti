@@ -86,11 +86,8 @@ theorem bfEquiv_empty_iff_of_omega0_le {α : Ordinal.{o}} (hα : Ordinal.omega0 
     (a : Fin n → M) (b : Fin n → N) :
     BFEquiv (L := Language.empty) α n a b ↔
       (∀ i j, a i = a j ↔ b i = b j) ∧ (range a)ᶜ.encard = (range b)ᶜ.encard := by
-  refine ⟨fun h => ?_, fun h => bfEquiv_empty_of_encard_compl_range_eq h.1 h.2 α⟩
-  have hk (k : ℕ) := (bfEquiv_empty_natCast_iff k a b).mp
-    (h.mono ((Ordinal.natCast_lt_omega0 k).le.trans hα))
-  refine ⟨(hk 0).1, ENat.eq_of_forall_natCast_le_iff fun k => ?_⟩
-  simp only [← min_eq_left_iff, min_comm (k : ℕ∞), (hk k).2]
+  simp only [bfEquiv_iff_of_omega0_le_of_unary hα, sameAtomicType_empty_iff,
+    setOf_unaryProfile_empty_eq, ← compl_eq_univ_sdiff, forall_const]
 
 /-- The empty tuples of two pure sets are back-and-forth equivalent at a finite level `k`
 exactly when the sizes of the sets agree after truncation at `k`. -/
