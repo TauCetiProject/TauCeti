@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Module.TypeCotype.Block
 import TauCeti.Analysis.Normed.Module.TypeCotype.Moment
 import TauCeti.Analysis.Normed.Module.TypeCotype.Realification
 import TauCeti.Analysis.Normed.Module.TypeCotype.SecondMoment
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.Probability.RandomSums.CoefficientLaw
 
@@ -74,11 +75,9 @@ theorem exists_cot_phaseLaw_lt_top_of_cotypeAt_lt_sqrt [NormedSpace ℂ E] {n : 
   have hn : ENNReal.ofReal √n ≠ 0 := h.ne_bot
   have hpow (k : ℕ) :
       cotypeAt E phaseLaw 2 2 (n ^ (k + 1)) ≤ cotypeAt E phaseLaw 2 2 n ^ (k + 1) := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ n, pow_succ (cotypeAt E phaseLaw 2 2 n)]
-      exact (cotypeAt_mul_le isUnitLaw_phaseLaw le_rfl _ _).trans (mul_le_mul' ih le_rfl)
+    simpa using Finset.le_prod_nonempty_of_submultiplicative (cotypeAt E phaseLaw 2 2)
+      (cotypeAt_mul_le isUnitLaw_phaseLaw le_rfl) (Finset.nonempty_range_add_one (n := k))
+      (fun _ ↦ n)
   let r := cotypeAt E phaseLaw 2 2 n / ENNReal.ofReal √n
   have hr : r < 1 := (ENNReal.div_lt_iff (.inl hn) (.inl ENNReal.ofReal_ne_top)).mpr (by simpa)
   have hlim : Tendsto (fun k : ℕ ↦ ENNReal.ofReal (π / 2) * r ^ (k + 1)) atTop (𝓝 0) := by
@@ -97,9 +96,7 @@ theorem exists_cot_phaseLaw_lt_top_of_cotypeAt_lt_sqrt [NormedSpace ℂ E] {n : 
       ENNReal.mul_lt_mul_left (pow_ne_zero _ hn) (by finiteness) hk
     _ = _ := by
       rw [one_mul, ← ENNReal.ofReal_pow (Real.sqrt_nonneg _), Nat.cast_pow,
-        (Real.sqrt_eq_iff_eq_sq (by positivity) (by positivity)).mpr
-          (by rw [pow_right_comm, Real.sq_sqrt (Nat.cast_nonneg n)] :
-            (n : ℝ) ^ (k + 1) = (√n ^ (k + 1)) ^ 2)]
+        Real.sqrt_pow (Nat.cast_nonneg n)]
   obtain ⟨q, hq, hq', hC⟩ := exists_cot_rademacherMeasure_lt_top_of_cotypeAt_lt_sqrt hsign
   exact ⟨q, hq, hq', cot_phaseLaw_le_rademacherMeasure.trans_lt hC⟩
 

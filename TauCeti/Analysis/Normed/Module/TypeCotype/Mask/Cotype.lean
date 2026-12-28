@@ -32,7 +32,7 @@ The conclusions also apply to the full multiplier bound by
 public section
 
 open Filter MeasureTheory MeasureTheory.Measure TauCeti.Probability
-open scoped ENNReal Real Topology
+open scoped ENNReal
 
 namespace TauCeti.TypeCotype
 
@@ -47,14 +47,9 @@ theorem maskConst_lower_eq_top_of_forall_finitelyRepresentable {𝕜 : Type*} [R
     (h : ∀ n : ℕ, FinitelyRepresentable 𝕜
       (EuclideanSpace 𝕜 (Fin n) →L[𝕜] EuclideanSpace 𝕜 (Fin n)) E) :
     maskConst E .lower ν s = ∞ := by
-  have hlim : Tendsto (fun n : ℕ ↦ ENNReal.ofReal ((Real.log n - 1) / π)) atTop (𝓝 ∞) := by
-    refine ENNReal.tendsto_ofReal_atTop.comp (Tendsto.atTop_div_const Real.pi_pos ?_)
-    simp only [sub_eq_add_neg]
-    exact tendsto_atTop_add_const_right _ (-1)
-      (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
-  exact top_unique (le_of_tendsto hlim (.of_forall fun n ↦
-    (ofReal_log_sub_one_div_pi_le_maskConst_continuousLinearMap_lower hν hs n).trans
-      (h n).maskConst_le))
+  refine top_le_iff.1 (le_of_tendsto' tendsto_ofReal_log_sub_one_div_pi_atTop fun n ↦ ?_)
+  exact (ofReal_log_sub_one_div_pi_le_maskConst_continuousLinearMap_lower hν hs n).trans
+    (h n).maskConst_le
 
 /-- A finite triangular constant for real signs at any nonzero moment forces finite
 Rademacher cotype. -/
