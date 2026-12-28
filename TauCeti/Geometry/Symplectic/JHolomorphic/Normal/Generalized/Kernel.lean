@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.Constancy.Comp
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.SmoothKernel
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Operator
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Pullback
 import TauCeti.Geometry.Symplectic.JHolomorphic.GeneralizedTangent.Naturality
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Naturality
@@ -40,8 +40,6 @@ intertwining the almost complex structures preserves the triviality of the kerne
 
 ## Main results
 
-* `TauCeti.smoothKernel_generalizedNormalCauchyRiemannOperator`: `ker D_u^N` is the smooth kernel of
-  the real Cauchy–Riemann operator `D_u^N`, for every complex model fibre.
 * `TauCeti.mem_generalizedNormalKernel_iff_exists_lift`: the kernel through smooth local lifts.
 * `TauCeti.generalizedNormalKernel_eq_bot_of_comp`: if `g` is pseudoholomorphic with derivative
   injective along `u`, and `ker D_(g ∘ u)^N = 0`, then `ker D_u^N = 0`.
@@ -65,7 +63,7 @@ public section
 
 noncomputable section
 
-open Bundle Filter Module Set ContinuousLinearMap
+open Bundle Filter Module ContinuousLinearMap
 open scoped Manifold ContDiff Topology TauCeti.ComplexManifold
 
 namespace TauCeti
@@ -89,38 +87,55 @@ local notation "Q" =>
 /-- The model fibre `ℝ^(dim N - 2)` of the generalized normal bundle. -/
 local notation "R" => Fin (finrank ℝ E - 2) → ℝ
 
-/-- The smooth solutions of `D_u^N ν = 0`, with smoothness read in the real bundle `N_u`, are the
-smooth kernel of the real Cauchy–Riemann operator `D_u^N` for every complex model fibre `G`. -/
-private theorem setOf_contMDiff_and_eq_zero_eq_coe_smoothKernel (G : Type*) [NormedAddCommGroup G]
-    [NormedSpace ℂ G] [FiniteDimensional ℂ G] [Fact (finrank ℝ R = 2 * finrank ℂ G)] :
+/-- On smooth sections of `N_u`, the normal operator `D_u^N` is additive and commutes with
+multiplication by real constants. -/
+private theorem isLinear_generalizedNormalCauchyRiemannOperator
+    {ν ν' : letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+      letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+      letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+      Π x, (generalizedNormalComplexStructure hJu hne).Fiber x}
+    (hν : letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+      letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+      letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, R)) ∞ (fun x ↦ TotalSpace.mk' R (E := Q) x
+        ((generalizedNormalComplexStructure hJu hne).fiberEquiv x (ν x))))
+    (hν' : letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+      letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+      letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, R)) ∞ (fun x ↦ TotalSpace.mk' R (E := Q) x
+        ((generalizedNormalComplexStructure hJu hne).fiberEquiv x (ν' x)))) (c : ℝ) :
     letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
     letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
     letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
-    letI := VectorBundle.restrictScalars ℝ ℂ G (generalizedNormalComplexStructure hJu hne).Fiber
-    {ν : Π x, (generalizedNormalComplexStructure hJu hne).Fiber x |
-      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, R)) ∞ (fun x ↦ TotalSpace.mk' R (E := Q) x
-        ((generalizedNormalComplexStructure hJu hne).fiberEquiv x (ν x))) ∧
-      generalizedNormalCauchyRiemannOperator hJu hne ν = 0} =
-    (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJu hne
-      G).smoothKernel := by
+    generalizedNormalCauchyRiemannOperator hJu hne (ν + ν') =
+        generalizedNormalCauchyRiemannOperator hJu hne ν +
+          generalizedNormalCauchyRiemannOperator hJu hne ν' ∧
+      generalizedNormalCauchyRiemannOperator hJu hne (c • ν) =
+        c • generalizedNormalCauchyRiemannOperator hJu hne ν := by
   let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
   let := (generalizedNormalPrebundle hJu hne).toFiberBundle
   let := (generalizedNormalPrebundle hJu hne).toVectorBundle
-  let := VectorBundle.restrictScalars ℝ ℂ G (generalizedNormalComplexStructure hJu hne).Fiber
-  ext ν
-  rw [SetLike.mem_coe, IsRealCauchyRiemannOperator.mem_smoothKernel_iff, mem_ofPred_eq]
-  refine and_congr_left fun _ ↦ ⟨fun hν ↦ ?_,
-    (generalizedNormalComplexStructure hJu hne).contMDiff_section_fiberEquiv G
-      (contMDiff_generalizedNormalComplexStructure hJu hne)⟩
-  exact ((generalizedNormalComplexStructure hJu hne).contMDiff_section_fiberEquiv_symm G
-    (contMDiff_generalizedNormalComplexStructure hJu hne) hν).congr fun x ↦
-      congrArg (TotalSpace.mk' G x)
-        (((generalizedNormalComplexStructure hJu hne).fiberEquiv x).symm_apply_apply (ν x)).symm
+  let K := generalizedNormalComplexStructure hJu hne
+  -- A complex model fibre `ℂ^k` of `(N_u, J_N)`.
+  obtain ⟨k, hk⟩ : ∃ k, 2 * k + 2 = finrank ℝ E :=
+    ⟨_, two_mul_finrank_generalizedNormalComplexStructure_fiber_add_two hJu hne hne.choose⟩
+  have : Fact (finrank ℝ R = 2 * finrank ℂ (Fin k → ℂ)) := ⟨by
+    rw [finrank_fin_fun, finrank_fin_fun]
+    omega⟩
+  have hD := isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJu hne (Fin k → ℂ)
+  have hd {σ : Π x, K.Fiber x}
+      (hσ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, R)) ∞
+        (fun x ↦ TotalSpace.mk' R (E := Q) x (K.fiberEquiv x (σ x)))) (x : S) :
+      MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, Fin k → ℂ))
+        (fun x ↦ TotalSpace.mk' (Fin k → ℂ) (E := K.Fiber) x (σ x)) x :=
+    ((K.contMDiff_section_fiberEquiv_symm (Fin k → ℂ)
+      (contMDiff_generalizedNormalComplexStructure hJu hne) hσ).congr fun x ↦
+        congrArg (TotalSpace.mk' (Fin k → ℂ) x)
+          ((K.fiberEquiv x).symm_apply_apply (σ x)).symm).mdifferentiable (by simp) x
+  exact ⟨funext fun x ↦ hD.add (hd hν x) (hd hν' x), funext fun x ↦ hD.smul_const c (hd hν x)⟩
 
 /-- **The kernel of the normal Cauchy–Riemann operator** `D_u^N`: the smooth sections `ν` of the
-generalized normal bundle `N_u` with `D_u^N ν = 0`, a real subspace of the space of all sections.
-It is the smooth kernel of the real Cauchy–Riemann operator `D_u^N`, for every complex model fibre
-of `N_u` (`TauCeti.smoothKernel_generalizedNormalCauchyRiemannOperator`). -/
+generalized normal bundle `N_u` with `D_u^N ν = 0`, a real subspace of the space of all sections. -/
 def generalizedNormalKernel :
     letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
     letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
@@ -129,17 +144,24 @@ def generalizedNormalKernel :
   letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
   letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
   letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
-  let k := (exists_fact_finrank_generalizedNormal_eq_two_mul hJu hne).choose
-  haveI : Fact (finrank ℝ R = 2 * finrank ℂ (Fin k → ℂ)) :=
-    (exists_fact_finrank_generalizedNormal_eq_two_mul hJu hne).choose_spec
-  letI := VectorBundle.restrictScalars ℝ ℂ (Fin k → ℂ)
-    (generalizedNormalComplexStructure hJu hne).Fiber
-  (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJu hne
-    (Fin k → ℂ)).smoothKernel.copy
-      {ν | ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, R)) ∞ (fun x ↦ TotalSpace.mk' R (E := Q) x
-          ((generalizedNormalComplexStructure hJu hne).fiberEquiv x (ν x))) ∧
-        generalizedNormalCauchyRiemannOperator hJu hne ν = 0}
-      (setOf_contMDiff_and_eq_zero_eq_coe_smoothKernel hJu hne (Fin k → ℂ))
+  { carrier := {ν | ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, R)) ∞ (fun x ↦ TotalSpace.mk' R (E := Q) x
+        ((generalizedNormalComplexStructure hJu hne).fiberEquiv x (ν x))) ∧
+      generalizedNormalCauchyRiemannOperator hJu hne ν = 0}
+    zero_mem' := by
+      have h0 : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, R)) ∞ (fun x ↦ TotalSpace.mk' R (E := Q) x
+          ((generalizedNormalComplexStructure hJu hne).fiberEquiv x 0)) :=
+        (contMDiff_zeroSection ℝ Q).congr fun x ↦ congrArg (TotalSpace.mk' R x) (map_zero _)
+      exact ⟨h0, by
+        simpa using (isLinear_generalizedNormalCauchyRiemannOperator hJu hne h0 h0 0).2⟩
+    add_mem' := fun ⟨hν, hD⟩ ⟨hν', hD'⟩ ↦ by
+      have := contMDiffVectorBundle_generalizedNormalPrebundle hJu hne
+      exact ⟨(hν.add_section hν').congr fun x ↦ congrArg (TotalSpace.mk' R x) (map_add _ _ _), by
+        rw [(isLinear_generalizedNormalCauchyRiemannOperator hJu hne hν hν' 0).1, hD, hD',
+          add_zero]⟩
+    smul_mem' := fun c _ ⟨hν, hD⟩ ↦ by
+      have := contMDiffVectorBundle_generalizedNormalPrebundle hJu hne
+      exact ⟨hν.const_smul_section.congr fun x ↦ congrArg (TotalSpace.mk' R x) (map_smul _ c _), by
+        rw [(isLinear_generalizedNormalCauchyRiemannOperator hJu hne hν hν c).2, hD, smul_zero]⟩ }
 
 /-- A section of `N_u` lies in the kernel of the normal operator exactly when it is smooth and
 solves `D_u^N ν = 0`. -/
@@ -156,23 +178,6 @@ solves `D_u^N ν = 0`. -/
         ((generalizedNormalComplexStructure hJu hne).fiberEquiv x (ν x))) ∧
       generalizedNormalCauchyRiemannOperator hJu hne ν = 0 :=
   Iff.rfl
-
-/-- The kernel of the normal operator is the smooth kernel of the real Cauchy–Riemann operator
-`D_u^N`, for every choice of the complex model fibre `G` of `N_u`. -/
-theorem smoothKernel_generalizedNormalCauchyRiemannOperator (G : Type*) [NormedAddCommGroup G]
-    [NormedSpace ℂ G] [FiniteDimensional ℂ G] [Fact (finrank ℝ R = 2 * finrank ℂ G)] :
-    letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
-    letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
-    letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
-    letI := VectorBundle.restrictScalars ℝ ℂ G (generalizedNormalComplexStructure hJu hne).Fiber
-    (isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator hJu hne G).smoothKernel =
-      generalizedNormalKernel hJu hne := by
-  let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
-  let := (generalizedNormalPrebundle hJu hne).toFiberBundle
-  let := (generalizedNormalPrebundle hJu hne).toVectorBundle
-  let := VectorBundle.restrictScalars ℝ ℂ G (generalizedNormalComplexStructure hJu hne).Fiber
-  exact SetLike.coe_injective
-    (setOf_contMDiff_and_eq_zero_eq_coe_smoothKernel hJu hne G).symm
 
 /-- **The kernel through lifts.** A section `ν` of `N_u = u*TN ⧸ T_u` lies in the kernel of the
 normal operator exactly when near every point `x` it is the class of a smooth section `ξ` of
