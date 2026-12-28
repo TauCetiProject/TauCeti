@@ -44,6 +44,8 @@ operators of the matrices. The hypothesis on `W` does not bound `‖W‖` indepe
   and radius `b |λ|`.
 * `Matrix.PosSemidef.card_eigenvalues_mem_Icc_eq_of_norm_le`: if `b ≤ 1`, a separated band of
   eigenvalues keeps its multiplicity.
+* `Matrix.PosSemidef.le_or_mem_Icc_or_le_of_norm_le`: the rest of the spectrum stays below or above
+  the band, if `b ≤ 1`.
 * `Matrix.PosSemidef.card_abs_eigenvalues_sub_le_add_rank_of_norm_le`: the number of eigenvalues in
   `[c - δ, c + δ]`, if `b ≤ 1`.
 * `Matrix.PosSemidef.abs_sub_le_or_le_of_norm_le`: the gap above them, if `b ≤ 1`.
@@ -179,6 +181,26 @@ theorem PosSemidef.card_eigenvalues_mem_Icc_eq_of_norm_le (hA : A.PosSemidef)
     (norm_toEuclideanLin_sub_le hR)
     (fun μ hμ ↦ hlow μ (hasEigenvalue_toEuclideanLin_iff.1 hμ))
     (fun μ hμ ↦ hhigh μ (hasEigenvalue_toEuclideanLin_iff.1 hμ)) hop hqr finrank_euclideanSpace k
+
+/-- **The perturbed spectrum outside a separated band.** In the situation of
+`Matrix.PosSemidef.spectrum_subset_of_norm_le` with `b ≤ 1`, if the eigenvalues of `A` below `p` are
+at most `o` and those above `q` are at least `r`, then every element of the spectrum of `H` is at
+most `c + (1 + b) o + δ`, or lies in the band `[c + (1 - b) p - δ, c + (1 + b) q + δ]`, or is at
+least `c + (1 - b) r - δ`. -/
+theorem PosSemidef.le_or_mem_Icc_or_le_of_norm_le (hA : A.PosSemidef) (hW : W.IsHermitian)
+    (hH : H.IsHermitian) (hb : 0 ≤ b) (hb1 : b ≤ 1)
+    (h : ∀ v : EuclideanSpace 𝕜 ι, ‖toEuclideanLin W v‖ ≤ b * ‖toEuclideanLin A v‖)
+    (hR : ‖H - (A + W + c • (1 : Matrix ι ι 𝕜))‖ ≤ δ) {o p q r : ℝ}
+    (hlow : ∀ μ ∈ spectrum ℝ A, μ < p → μ ≤ o) (hhigh : ∀ μ ∈ spectrum ℝ A, q < μ → r ≤ μ)
+    {ν : ℝ} (hν : ν ∈ spectrum ℝ H) :
+    ν ≤ c + (1 + b) * o + δ ∨ ν ∈ Set.Icc (c + (1 - b) * p - δ) (c + (1 + b) * q + δ) ∨
+      c + (1 - b) * r - δ ≤ ν :=
+  (isPositive_toEuclideanLin_iff.2 hA).le_or_mem_Icc_or_le_of_hasEigenvalue
+    (isSymmetric_toEuclideanLin_iff.2 hW) (isSymmetric_toEuclideanLin_iff.2 hH) hb hb1 h
+    (norm_toEuclideanLin_sub_le hR)
+    (fun μ hμ ↦ hlow μ (hasEigenvalue_toEuclideanLin_iff.1 hμ))
+    (fun μ hμ ↦ hhigh μ (hasEigenvalue_toEuclideanLin_iff.1 hμ))
+    (hasEigenvalue_toEuclideanLin_iff.2 hν)
 
 open Finset in
 /-- **The low-lying eigenvalues keep the multiplicity of the kernel.** In the situation of
