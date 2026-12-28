@@ -102,6 +102,9 @@ of `K ⊗ L` follow from the ranks of the degree `n` part of a tensor product of
   tensor product of graded modules that are free in each degree.
 * `CategoryTheory.GradedObject.Monoidal.finrank_tensorObj`: the same for `Module.finrank`, when the
   graded modules are moreover of finite rank in each degree.
+* `HomologicalComplex.moduleCat_homologyCross_tmul` and
+  `HomologicalComplex.moduleCat_iCycles_cyclesCross_tmul`: for complexes of modules, the cross
+  product of the classes of two cycles `z` and `w` is the class of the cycle `z ⊗ w`.
 
 ## References
 
@@ -748,6 +751,25 @@ variable {R : Type u} [CommRing R] {I : Type*} [AddMonoid I] {c : ComplexShape I
   [PreservesColimitsOfShape WalkingParallelPair (tensorRight (L.cycles q))]
   [PreservesColimitsOfShape WalkingParallelPair (tensorRight (L.X (c.prev q)))]
 
+omit [PreservesColimitsOfShape WalkingParallelPair (tensorLeft (K.homology p))]
+  [PreservesColimitsOfShape WalkingParallelPair (tensorRight (L.cycles q))]
+  [PreservesColimitsOfShape WalkingParallelPair (tensorRight (L.X (c.prev q)))] in
+/-- Element-wise form of `HomologicalComplex.cyclesCross_iCycles`: the tensor product of two cycles
+`z` and `w` has underlying chain `z ⊗ w`. -/
+@[simp]
+theorem moduleCat_iCycles_cyclesCross_tmul (z : K.cycles p) (w : L.cycles q) :
+    (tensorObj K L).iCycles n (cyclesCross K L p q n h (z ⊗ₜ w)) =
+      ιTensorObj K L p q n h (K.iCycles p z ⊗ₜ L.iCycles q w) :=
+  ConcreteCategory.congr_hom (cyclesCross_iCycles K L p q n h) (z ⊗ₜ w)
+
+/-- Element-wise form of `HomologicalComplex.homologyπ_tensorHom_homologyCross`: the cross product
+of the classes of cycles `z` and `w` is the class of the cycle `z ⊗ w`. -/
+@[simp]
+theorem moduleCat_homologyCross_tmul (z : K.cycles p) (w : L.cycles q) :
+    homologyCross K L p q n h (K.homologyπ p z ⊗ₜ L.homologyπ q w) =
+      (tensorObj K L).homologyπ n (cyclesCross K L p q n h (z ⊗ₜ w)) :=
+  ConcreteCategory.congr_hom (homologyπ_tensorHom_homologyCross K L p q n h) (z ⊗ₜ w)
+
 /-- Element-wise form of `HomologicalComplex.homologyπ_tensorHom_homologyCross`, followed by a
 chain map `φ` out of the tensor product: `φ` sends the cross product of the classes of cycles `z`
 and `w` to the class of the image under `φ` of the cycle `z ⊗ w`. -/
@@ -756,12 +778,8 @@ theorem moduleCat_homologyMap_homologyCross_tmul (φ : tensorObj K L ⟶ M) (z :
     (homologyMap φ n).hom
         ((homologyCross K L p q n h).hom (K.homologyπ p z ⊗ₜ L.homologyπ q w)) =
       M.homologyπ n ((cyclesMap φ n).hom ((cyclesCross K L p q n h).hom (z ⊗ₜ w))) := by
-  have h' := congrArg (fun f ↦ f.hom (z ⊗ₜ w))
-    (homologyπ_tensorHom_homologyCross_assoc K L p q n h (homologyMap φ n))
-  rw [homologyπ_naturality] at h'
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
-    ModuleCat.MonoidalCategory.tensorHom_tmul] at h'
-  exact h'
+  rw [moduleCat_homologyCross_tmul]
+  exact ConcreteCategory.congr_hom (homologyπ_naturality φ n) _
 
 end ModuleCatCross
 

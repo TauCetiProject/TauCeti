@@ -53,6 +53,16 @@ regular on both sides: if `r₁, …, rₖ` is weakly regular on `X` and on `X �
 (`ModuleCat.isZero_Tor_succ_quotient_ofList_smul_top`). One element at a time this is the long
 exact sequence of `0 → X → X → X ⧸ r X → 0`, in which `r` stays injective on `X ⊗ C`.
 
+For modules `M` and `N` and `r` regular on `R`, elements `m` of `M[r]` and `n` of `N[r]` have a
+**torsion product** `⟨m, r, n⟩` in `Tor₁^R(M, N)` (`ModuleCat.torsionProduct`): it is the image of
+the element of `Tor₁^R(M, R ⧸ (r))` that corresponds to `m`, under the map `R ⧸ (r) → N` with
+`1 ↦ n`. These are Mac Lane's generators of the torsion product of two abelian groups. The torsion
+product is bilinear and natural, satisfies `⟨m, r * s, n⟩ = ⟨m, r, s • n⟩` and
+`⟨m, r * s, n⟩ = ⟨s • m, r, n⟩`, and can be computed in any short projective presentation
+`0 → X₁ → X₂ → N → 0`
+(`ModuleCat.torOneIsoKernel_hom_torsionProduct`). For cyclic modules `M ≅ R ⧸ (d * a)` and
+`N ≅ R ⧸ (d * b)`, with `a` and `b` coprime, it provides a generator of `Tor₁^R(M, N) ≅ R ⧸ (d)`.
+
 ## Main results
 
 * `ModuleCat.torOneQuotientSpanSingletonIso`: `Tor₁^R(X, R ⧸ (f)) ≅ X[f]` for `f` regular.
@@ -65,6 +75,14 @@ exact sequence of `0 → X → X → X ⧸ r X → 0`, in which `r` stays inject
   `ModuleCat.torOneQuotientSpanSingletonSelfIso_hom`.
 * `ModuleCat.mappingConeSMulHomologyEquiv`: the homology of the cone of multiplication by `f` on
   `X` is `Tor₁^R(X, R ⧸ (f)) × X ⊗ R ⧸ (f)`, with `ModuleCat.mappingConeSMulHomologyEquiv_mk`.
+* `ModuleCat.torsionProduct`: Mac Lane's torsion product `⟨m, r, n⟩`, as a bilinear map
+  `M[r] → N[r] → Tor₁^R(M, N)`, with its naturality `ModuleCat.Tor_map_app_torsionProduct` and
+  `ModuleCat.Tor_obj_map_torsionProduct`, and the relations `ModuleCat.torsionProduct_mul_left` and
+  `ModuleCat.torsionProduct_mul_right`.
+* `ModuleCat.torOneIsoKernel_hom_torsionProduct`: the torsion product in a projective presentation.
+* `ModuleCat.span_torsionProduct_eq_top_and_torsionOf_eq`: a torsion product generates `Tor₁^R` of
+  two cyclic modules, with its annihilator.
+* `ModuleCat.exists_Tor_map_span_singleton_eq_torsionProduct`: the same for cyclic submodules.
 * `ModuleCat.isZero_Tor_succ_quotSMulTop` and
   `ModuleCat.isZero_Tor_succ_quotient_ofList_smul_top`: vanishing of `Torₙ₊₁^R(-, C)` passes to the
   quotient by an element, or a sequence, weakly regular on the module and on its tensor product
@@ -72,6 +90,8 @@ exact sequence of `0 → X → X → X ⧸ r X → 0`, in which `r` stays inject
 
 ## References
 
+* S. Mac Lane, *Homology*, Grundlehren der mathematischen Wissenschaften 114, Springer (1963),
+  Chapter V, Section 6 (the generators `⟨m, r, n⟩` of the torsion product, and their relations).
 * C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge Studies in Advanced
   Mathematics 38, Cambridge University Press (1994), Section 3.1 (`Tor` of a cyclic module
   `R ⧸ (f)` for a nonzerodivisor `f`, computed from the resolution by multiplication by `f`).
@@ -243,6 +263,335 @@ theorem mappingConeSMulHomologyEquiv_mk (hf : IsSMulRegular R f) (X : Type u) [A
   -- `LinearEquiv.ofEq _ _ rfl` only changes the type of the membership proof, and
   -- `Iso.toLinearEquiv.symm` applies `Iso.inv`.
   rfl
+
+private theorem quotSMulTopIso_hom_g_one (f : R) :
+    (quotSMulTopIso f).hom ((smulShortComplex (of R R) f).g (1 : R)) =
+      (1 : R ⧸ Ideal.span {f}) :=
+  QuotSMulTop.equivQuotSpanSingleton_mk f 1
+
+/-- The inverse of `torOneQuotientSpanSingletonIso` sends `x` in `X[f]` to `x ⊗ 1` in the kernel of
+`X ⊗ R → X ⊗ R`. -/
+private theorem torOneQuotientSpanSingletonIso_inv_comp_ι (hf : IsSMulRegular R f)
+    (X : ModuleCat.{u} R) :
+    (torOneQuotientSpanSingletonIso hf X).inv ≫
+        ((Tor (ModuleCat.{u} R) 1).obj X).map (quotSMulTopIso f).inv ≫
+          ((shortExact_smulShortComplex hf).torOneIsoKernel X).hom ≫
+            kernel.ι (X ◁ (smulShortComplex (of R R) f).f) =
+      ofHom ((TensorProduct.mk R X R).flip 1 ∘ₗ (torsionBy R X f).subtype) := by
+  -- The kernel of `X ◁ S.f` as the kernel of the linear map `x ⊗ r ↦ x ⊗ f r`.
+  have hX : (kernelIsoKer (X ◁ (smulShortComplex (of R R) f).f)).inv ≫
+      kernel.ι (X ◁ (smulShortComplex (of R R) f).f) =
+      ofHom (LinearMap.ker ((LinearMap.lsmul R R f).lTensor X)).subtype :=
+    kernelIsoKer_inv_kernel_ι _
+  simp only [torOneQuotientSpanSingletonIso, Iso.trans_inv, Functor.mapIso_inv, Iso.symm_inv,
+    Category.assoc, Iso.hom_inv_id_map_assoc, Iso.inv_hom_id_assoc, hX]
+  exact hom_ext <| LinearMap.ext <| TauCeti.coe_kerLTensorLsmulEquiv_symm_apply X f
+
+/-! ### Mac Lane's torsion products -/
+
+section TorsionProduct
+
+variable {r : R}
+
+private theorem toSpanSingleton_apply_eq_zero {N : ModuleCat.{u} R} (n : torsionBy R N r) :
+    LinearMap.toSpanSingleton R N n r = 0 :=
+  (LinearMap.toSpanSingleton_apply ..).trans ((mem_torsionBy_iff r _).mp n.property)
+
+/-- The map `R ⧸ (r) ⟶ N` that sends `1` to an `r`-torsion element `n`. -/
+private def ofTorsionBy (N : ModuleCat.{u} R) (n : torsionBy R N r) :
+    of R (R ⧸ Ideal.span {r}) ⟶ N :=
+  ofHom <| liftQSpanSingleton r (LinearMap.toSpanSingleton R N n) (toSpanSingleton_apply_eq_zero n)
+
+private theorem ofTorsionBy_one {N : ModuleCat.{u} R} (n : torsionBy R N r) :
+    ofTorsionBy N n (1 : R ⧸ Ideal.span {r}) = n :=
+  (liftQSpanSingleton_apply r _ (toSpanSingleton_apply_eq_zero n) 1).trans
+    (LinearMap.toSpanSingleton_apply_one ..)
+
+private theorem ofTorsionBy_hom_ext {N : ModuleCat.{u} R}
+    {φ ψ : of R (R ⧸ Ideal.span {r}) ⟶ N}
+    (h : φ (1 : R ⧸ Ideal.span {r}) = ψ (1 : R ⧸ Ideal.span {r})) : φ = ψ :=
+  hom_ext <| linearMap_qext _ <| LinearMap.ext_ring h
+
+/-- **Mac Lane's torsion product.** For `r` regular on `R`, the pairing
+`M[r] × N[r] → Tor₁^R(M, N)` whose value at `m` and `n` is Mac Lane's generator `⟨m, r, n⟩`: the
+image, under the map `R ⧸ (r) → N` that sends `1` to `n`, of the element of `Tor₁^R(M, R ⧸ (r))`
+that corresponds to `m` under `ModuleCat.torOneQuotientSpanSingletonIso`. It is computed by
+`ModuleCat.torOneIsoKernel_hom_torsionProduct` in any short projective presentation of `N`. -/
+def torsionProduct (hr : IsSMulRegular R r) (M N : ModuleCat.{u} R) :
+    torsionBy R M r →ₗ[R] torsionBy R N r →ₗ[R] ((Tor (ModuleCat.{u} R) 1).obj M).obj N :=
+  LinearMap.mk₂ R
+    (fun m n ↦ ((Tor (ModuleCat.{u} R) 1).obj M).map (ofTorsionBy N n)
+      ((torOneQuotientSpanSingletonIso hr M).inv m))
+    (fun _ _ _ ↦ by simp only [map_add])
+    (fun _ _ _ ↦ by simp only [map_smul])
+    (fun m n n' ↦ by
+      have h : ofTorsionBy N (n + n') = ofTorsionBy N n + ofTorsionBy N n' :=
+        ofTorsionBy_hom_ext <| by
+          refine .trans ?_ (LinearMap.congr_fun (hom_add _ _) _).symm
+          exact (ofTorsionBy_one _).trans
+            (congrArg₂ (· + ·) (ofTorsionBy_one n) (ofTorsionBy_one n')).symm
+      rw [h, Functor.map_add]
+      exact LinearMap.congr_fun (hom_add _ _) _)
+    (fun c m n ↦ by
+      have h : ofTorsionBy N (c • n) = c • ofTorsionBy N n :=
+        ofTorsionBy_hom_ext <| by
+          refine .trans ?_ (LinearMap.congr_fun (hom_smul _ _) _).symm
+          exact (ofTorsionBy_one _).trans (congrArg (c • ·) (ofTorsionBy_one n)).symm
+      rw [h, Functor.map_smul]
+      exact LinearMap.congr_fun (hom_smul _ _) _)
+
+private theorem torsionProduct_apply (hr : IsSMulRegular R r) {M N : ModuleCat.{u} R}
+    (m : torsionBy R M r) (n : torsionBy R N r) :
+    torsionProduct hr M N m n = ((Tor (ModuleCat.{u} R) 1).obj M).map (ofTorsionBy N n)
+      ((torOneQuotientSpanSingletonIso hr M).inv m) :=
+  LinearMap.mk₂_apply ..
+
+/-- The torsion product is natural in its first variable. This is not a `simp` lemma because
+`CategoryTheory.Tor_map` rewrites the left-hand side. -/
+theorem Tor_map_app_torsionProduct (hr : IsSMulRegular R r) {M M' : ModuleCat.{u} R}
+    (g : M ⟶ M') (N : ModuleCat.{u} R) (m : torsionBy R M r) (n : torsionBy R N r) :
+    ((Tor (ModuleCat.{u} R) 1).map g).app N (torsionProduct hr M N m n) =
+      torsionProduct hr M' N (TauCeti.torsionByMap r g.hom m) n := by
+  have h : (torOneQuotientSpanSingletonIso hr M).inv ≫
+      ((Tor (ModuleCat.{u} R) 1).map g).app (of R (R ⧸ Ideal.span {r})) =
+        ofHom (TauCeti.torsionByMap r g.hom) ≫ (torOneQuotientSpanSingletonIso hr M').inv := by
+    rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv,
+      Tor_map_app_comp_torOneQuotientSpanSingletonIso_hom]
+  rw [torsionProduct_apply, torsionProduct_apply, ← comp_apply, NatTrans.naturality, comp_apply,
+    ← comp_apply (torOneQuotientSpanSingletonIso hr M).inv, h, comp_apply]
+  -- only `ofHom (torsionByMap r g.hom) m = torsionByMap r g.hom m` is left
+  rfl
+
+/-- The torsion product is natural in its second variable. -/
+@[simp]
+theorem Tor_obj_map_torsionProduct (hr : IsSMulRegular R r) (M : ModuleCat.{u} R)
+    {N N' : ModuleCat.{u} R} (g : N ⟶ N') (m : torsionBy R M r) (n : torsionBy R N r) :
+    ((Tor (ModuleCat.{u} R) 1).obj M).map g (torsionProduct hr M N m n) =
+      torsionProduct hr M N' m (TauCeti.torsionByMap r g.hom n) := by
+  have h : ofTorsionBy N n ≫ g = ofTorsionBy N' (TauCeti.torsionByMap r g.hom n) :=
+    ofTorsionBy_hom_ext <| by
+      rw [comp_apply, ofTorsionBy_one, ofTorsionBy_one, TauCeti.coe_torsionByMap_apply]
+  rw [torsionProduct_apply, torsionProduct_apply, ← h, Functor.map_comp, comp_apply]
+
+open scoped TensorProduct in
+/-- **The torsion product in a projective presentation.** Let `0 → X₁ → X₂ → N → 0` be a short
+exact sequence with `X₁` and `X₂` projective, which identifies `Tor₁^R(M, N)` with the kernel of
+`M ⊗ X₁ → M ⊗ X₂`. If `x₂` lifts `n` and `x₁` lifts `r • x₂`, then the torsion product of `m` and
+`n` is `m ⊗ x₁`. -/
+theorem torOneIsoKernel_hom_torsionProduct (hr : IsSMulRegular R r)
+    {S : ShortComplex (ModuleCat.{u} R)} (hS : S.ShortExact) [Projective S.X₁] [Projective S.X₂]
+    {M : ModuleCat.{u} R} (m : torsionBy R M r) (n : torsionBy R S.X₃ r) {x₂ : S.X₂}
+    (h₂ : S.g x₂ = n) {x₁ : S.X₁} (h₁ : S.f x₁ = r • x₂) :
+    kernel.ι (M ◁ S.f) ((hS.torOneIsoKernel M).hom (torsionProduct hr M S.X₃ m n)) =
+      (m : M) ⊗ₜ[R] x₁ := by
+  -- The map of presentations with `1 ↦ x₁` and `1 ↦ x₂`; the maps of `smulShortComplex` are by
+  -- definition `a ↦ r * a` and the projection, which is what the two `exact this` use.
+  let φ : smulShortComplex (of R R) r ⟶ S :=
+    { τ₁ := ofHom (LinearMap.toSpanSingleton R S.X₁ x₁)
+      τ₂ := ofHom (LinearMap.toSpanSingleton R S.X₂ x₂)
+      τ₃ := (quotSMulTopIso r).hom ≫ ofTorsionBy S.X₃ n
+      comm₁₂ := hom_ext <| LinearMap.ext_ring <| by
+        have : S.f ((1 : R) • x₁) = (r * 1) • x₂ := by rw [one_smul, mul_one, h₁]
+        exact this
+      comm₂₃ := hom_ext <| LinearMap.ext_ring <| by
+        have : S.g ((1 : R) • x₂) = ofTorsionBy S.X₃ n ((quotSMulTopIso r).hom
+            ((smulShortComplex (of R R) r).g (1 : R))) := by
+          rw [one_smul, h₂, quotSMulTopIso_hom_g_one, ofTorsionBy_one]
+        exact this }
+  have hφ := (shortExact_smulShortComplex hr).Tor_obj_map_comp_torOneIsoKernel_hom hS M φ
+  have hn : ofTorsionBy S.X₃ n = (quotSMulTopIso r).inv ≫ φ.τ₃ := by simp [φ]
+  have h : (torOneQuotientSpanSingletonIso hr M).inv ≫
+      ((Tor (ModuleCat.{u} R) 1).obj M).map (ofTorsionBy S.X₃ n) ≫ (hS.torOneIsoKernel M).hom ≫
+        kernel.ι (M ◁ S.f) =
+      ofHom ((TensorProduct.mk R M R).flip 1 ∘ₗ (torsionBy R M r).subtype) ≫ M ◁ φ.τ₁ := by
+    rw [hn, Functor.map_comp, Category.assoc, reassoc_of% hφ, kernel.lift_ι,
+      reassoc_of% torOneQuotientSpanSingletonIso_inv_comp_ι hr M]
+  rw [torsionProduct_apply]
+  refine (LinearMap.congr_fun (congrArg Hom.hom h) m).trans ?_
+  have : (m : M) ⊗ₜ[R] ((1 : R) • x₁) = (m : M) ⊗ₜ[R] x₁ := by rw [one_smul]
+  exact this
+
+/-- **The torsion product in `Tor₁^R(M, R ⧸ (f))`.** If `r * s = f * t`, the identification
+`Tor₁^R(M, R ⧸ (f)) ≅ M[f]` sends the torsion product of `m` in `M[r]` and the class of `s` to
+`t • m`. For instance, for `f = r` and `s = t = 1`, the torsion product with the class of `1` in
+`R ⧸ (r)` corresponds to `m`. -/
+theorem coe_torOneQuotientSpanSingletonIso_hom_torsionProduct (hr : IsSMulRegular R r)
+    (hf : IsSMulRegular R f) {s t : R} (hst : r * s = f * t) {M : ModuleCat.{u} R}
+    (m : torsionBy R M r) (n : torsionBy R (of R (R ⧸ Ideal.span {f})) r)
+    (hn : (n : R ⧸ Ideal.span {f}) = Ideal.Quotient.mk _ s) :
+    ((torOneQuotientSpanSingletonIso hf M).hom (torsionProduct hr M _ m n) : M) = t • (m : M) := by
+  let S := smulShortComplex (of R R) f
+  have hS : S.ShortExact := shortExact_smulShortComplex hf
+  let m' : torsionBy R M f := ⟨t • m, (mem_torsionBy_iff f _).mpr <| by
+    rw [smul_smul, ← hst, mul_comm, mul_smul, (mem_torsionBy_iff r _).mp m.property, smul_zero]⟩
+  suffices h : torsionProduct hr M _ m n = (torOneQuotientSpanSingletonIso hf M).inv m' by
+    rw [h, Iso.inv_hom_id_apply]
+  -- Compare the two sides in the kernel of `M ⊗ R → M ⊗ R`: they are `m ⊗ t` and `t • m ⊗ 1`.
+  have hg : S.g s = (TauCeti.torsionByMap r (quotSMulTopIso f).inv.hom n : S.X₃) := by
+    rw [TauCeti.coe_torsionByMap_apply, hn]
+    exact (QuotSMulTop.equivQuotSpanSingleton_symm_mk f s).symm
+  -- `S.f` is multiplication by `f` on `R`
+  have h₁ : S.f t = r • s := hst.symm
+  have hmt : (m : M) ⊗ₜ[R] t = (t • (m : M)) ⊗ₜ[R] (1 : R) := by
+    rw [TensorProduct.smul_tmul, smul_eq_mul, mul_one]
+  have h := ((torOneIsoKernel_hom_torsionProduct hr hS m _ hg h₁).trans hmt).trans
+    (LinearMap.congr_fun (congrArg Hom.hom (torOneQuotientSpanSingletonIso_inv_comp_ι hf M))
+      m').symm
+  rw [← Tor_obj_map_torsionProduct] at h
+  exact ConcreteCategory.injective_of_mono_of_preservesPullback
+    (((Tor (ModuleCat.{u} R) 1).obj M).map (quotSMulTopIso f).inv ≫ (hS.torOneIsoKernel M).hom ≫
+      kernel.ι (M ◁ S.f)) h
+
+/-- Two torsion products `⟨m, r, n⟩` and `⟨m', f, n'⟩` agree if `r * s = f * t`, `n = s • n'` and
+`m' = t • m`. -/
+private theorem torsionProduct_eq_torsionProduct (hr : IsSMulRegular R r) (hf : IsSMulRegular R f)
+    {s t : R} (hst : r * s = f * t) {M N : ModuleCat.{u} R} (m : torsionBy R M r)
+    (n : torsionBy R N r) (m' : torsionBy R M f) (n' : torsionBy R N f)
+    (hn : (n : N) = s • (n' : N)) (hm : (m' : M) = t • (m : M)) :
+    torsionProduct hr M N m n = torsionProduct hf M N m' n' := by
+  let n₀ : torsionBy R (of R (R ⧸ Ideal.span {f})) r := ⟨Ideal.Quotient.mk _ s, by
+    rw [mem_torsionBy_iff]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr ⟨t, hst⟩)⟩
+  have hn₀ : TauCeti.torsionByMap r (ofTorsionBy N n').hom n₀ = n :=
+    Subtype.ext <| (TauCeti.coe_torsionByMap_apply _ _ _).trans <|
+      (liftQSpanSingleton_apply _ _ (toSpanSingleton_apply_eq_zero n') s).trans hn.symm
+  rw [torsionProduct_apply hf, ← hn₀, ← Tor_obj_map_torsionProduct]
+  congr 1
+  refine (Iso.hom_inv_id_apply (torOneQuotientSpanSingletonIso hf M) _).symm.trans (congrArg _ ?_)
+  exact Subtype.ext <|
+    (coe_torOneQuotientSpanSingletonIso_hom_torsionProduct hr hf hst m n₀ rfl).trans hm.symm
+
+/-- **Mac Lane's relation `⟨m, r * s, n⟩ = ⟨m, r, s • n⟩`** for `m` in `M[r]` and `n` in
+`N[r * s]`. The elements `m'` and `n'` are `m` in `M[r * s]` and `s • n` in `N[r]`. -/
+theorem torsionProduct_mul_right {s : R} (hr : IsSMulRegular R r) (hrs : IsSMulRegular R (r * s))
+    {M N : ModuleCat.{u} R} (m : torsionBy R M r) (n : torsionBy R N (r * s))
+    (m' : torsionBy R M (r * s)) (hm : (m' : M) = m) (n' : torsionBy R N r)
+    (hn : (n' : N) = s • (n : N)) :
+    torsionProduct hrs M N m' n = torsionProduct hr M N m n' :=
+  (torsionProduct_eq_torsionProduct hr hrs (mul_one _).symm _ _ _ _ hn
+    (hm.trans (one_smul R _).symm)).symm
+
+/-- **Mac Lane's relation `⟨m, r * s, n⟩ = ⟨s • m, r, n⟩`** for `m` in `M[r * s]` and `n` in
+`N[r]`. The elements `m'` and `n'` are `s • m` in `M[r]` and `n` in `N[r * s]`. -/
+theorem torsionProduct_mul_left {s : R} (hr : IsSMulRegular R r) (hrs : IsSMulRegular R (r * s))
+    {M N : ModuleCat.{u} R} (m : torsionBy R M (r * s)) (n : torsionBy R N r)
+    (m' : torsionBy R M r) (hm : (m' : M) = s • (m : M)) (n' : torsionBy R N (r * s))
+    (hn : (n' : N) = n) :
+    torsionProduct hrs M N m n' = torsionProduct hr M N m' n :=
+  torsionProduct_eq_torsionProduct hrs hr (mul_one _) _ _ _ _ (hn.trans (one_smul R _).symm) hm
+
+/-- If `v` generates `N ≅ R ⧸ (d * b)`, then `Tor₁^R(M, N)` is `M[d * b]`, and the torsion product
+of `m` in `M[d]` and `b • v` corresponds to `m`. -/
+private theorem exists_linearEquiv_torsionProduct {d b : R} (hd : IsSMulRegular R d)
+    (hb : IsSMulRegular R b) {M N : ModuleCat.{u} R} {v : N} (hv : span R {v} = ⊤)
+    (hvb : Ideal.torsionOf R N v = Ideal.span {d * b}) (m : torsionBy R M d)
+    (n : torsionBy R N d) (hn : (n : N) = b • v) :
+    ∃ e : ((Tor (ModuleCat.{u} R) 1).obj M).obj N ≃ₗ[R] torsionBy R M (d * b),
+      (e (torsionProduct hd M N m n) : M) = m := by
+  have hv₀ (c : R) : c • v = 0 ↔ d * b ∣ c := by
+    rw [← Ideal.mem_torsionOf_iff, hvb, Ideal.mem_span_singleton]
+  let v' : torsionBy R N (d * b) := ⟨v, (mem_torsionBy_iff _ _).mpr ((hv₀ _).mpr dvd_rfl)⟩
+  have hφ (c : R) : ofTorsionBy N v' (Ideal.Quotient.mk _ c) = c • v :=
+    liftQSpanSingleton_apply _ _ (toSpanSingleton_apply_eq_zero v') c
+  have : IsIso (ofTorsionBy N v') := by
+    rw [ConcreteCategory.isIso_iff_bijective]
+    constructor
+    · refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+      obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective x
+      rw [hφ, hv₀] at hx
+      exact (Ideal.Quotient.eq_zero_iff_mem).mpr (Ideal.mem_span_singleton.mpr hx)
+    · intro y
+      obtain ⟨c, rfl⟩ := (span_singleton_eq_top_iff R v).mp hv y
+      exact ⟨_, hφ c⟩
+  let n' : torsionBy R (of R (R ⧸ Ideal.span {d * b})) d := ⟨Ideal.Quotient.mk _ b, by
+    rw [mem_torsionBy_iff]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _)⟩
+  have hn' : TauCeti.torsionByMap d (ofTorsionBy N v').hom n' = n :=
+    Subtype.ext <| (TauCeti.coe_torsionByMap_apply _ _ _).trans <| (hφ b).trans hn.symm
+  have h := Tor_obj_map_torsionProduct hd M (ofTorsionBy N v') m n'
+  rw [hn'] at h
+  refine ⟨((((Tor (ModuleCat.{u} R) 1).obj M).mapIso (asIso (ofTorsionBy N v'))).symm ≪≫
+    torOneQuotientSpanSingletonIso (hd.mul hb) M).toLinearEquiv, ?_⟩
+  rw [← h]
+  refine Eq.trans (congrArg (fun x ↦ ((torOneQuotientSpanSingletonIso (hd.mul hb) M).hom x : M))
+    (Iso.hom_inv_id_apply (((Tor (ModuleCat.{u} R) 1).obj M).mapIso (asIso (ofTorsionBy N v'))) _))
+    ((coe_torOneQuotientSpanSingletonIso_hom_torsionProduct hd (hd.mul hb) (mul_one _).symm m n'
+      rfl).trans (one_smul R _))
+
+/-- **`Tor₁` of two cyclic modules.** Let `u` generate `M ≅ R ⧸ (d * a)` and `v` generate
+`N ≅ R ⧸ (d * b)`, where `d`, `a` and `b` are regular on `R` and `a` and `b` are coprime. Then the
+torsion product of `a • u` and `b • v` generates `Tor₁^R(M, N)`, and its annihilator is `(d)`. Hence
+`Tor₁^R(M, N) ≅ R ⧸ (d)`. -/
+theorem span_torsionProduct_eq_top_and_torsionOf_eq {d a b : R} (hd : IsSMulRegular R d)
+    (ha : IsSMulRegular R a) (hb : IsSMulRegular R b) (hab : IsCoprime a b) {M N : ModuleCat.{u} R}
+    {u : M} {v : N} (hu : span R {u} = ⊤) (hv : span R {v} = ⊤)
+    (hua : Ideal.torsionOf R M u = Ideal.span {d * a})
+    (hvb : Ideal.torsionOf R N v = Ideal.span {d * b}) (m : torsionBy R M d) (hm : (m : M) = a • u)
+    (n : torsionBy R N d) (hn : (n : N) = b • v) :
+    span R {torsionProduct hd M N m n} = ⊤ ∧
+      Ideal.torsionOf R _ (torsionProduct hd M N m n) = Ideal.span {d} := by
+  obtain ⟨e, he⟩ := exists_linearEquiv_torsionProduct hd hb hv hvb m n hn
+  constructor
+  · refine (span_singleton_eq_top_iff R _).mpr fun x ↦ ?_
+    obtain ⟨c, hc⟩ := (span_singleton_eq_top_iff R u).mp hu (e x : M)
+    have h : (d * b) • c • u = 0 := by
+      rw [hc]
+      exact (mem_torsionBy_iff _ _).mp (e x).property
+    rw [smul_smul, ← Ideal.mem_torsionOf_iff, hua, Ideal.mem_span_singleton] at h
+    obtain ⟨t, ht⟩ := h
+    have hac : a ∣ b * c := ⟨t, hd <| by simpa only [smul_eq_mul, mul_assoc] using ht⟩
+    obtain ⟨t, rfl⟩ := hab.dvd_of_dvd_mul_left hac
+    refine ⟨t, e.injective <| Subtype.ext ?_⟩
+    rw [map_smul, coe_smul, he, hm, ← hc, smul_smul, mul_comm]
+  · ext c
+    rw [Ideal.mem_torsionOf_iff, ← e.map_eq_zero_iff, map_smul, ← coe_eq_zero, coe_smul, he, hm,
+      smul_smul, ← Ideal.mem_torsionOf_iff, hua, Ideal.mem_span_singleton, Ideal.mem_span_singleton]
+    refine ⟨fun ⟨t, ht⟩ ↦ ⟨t, ha ?_⟩, fun h ↦ mul_dvd_mul_right h a⟩
+    simp only [smul_eq_mul]
+    linear_combination ht
+
+/-- **Torsion products come from cyclic submodules.** Let `u` in `M` and `v` in `N` have
+annihilators `(d * a)` and `(d * b)`, where `d`, `a` and `b` are regular on `R` and `a` and `b` are
+coprime. Then the torsion product of `a • u` and `b • v` is the image, under the inclusions of the
+cyclic submodules generated by `u` and `v`, of a generator of `Tor₁^R(R ∙ u, R ∙ v)` with
+annihilator `(d)`. -/
+theorem exists_Tor_map_span_singleton_eq_torsionProduct {d a b : R} (hd : IsSMulRegular R d)
+    (ha : IsSMulRegular R a) (hb : IsSMulRegular R b) (hab : IsCoprime a b) {M N : ModuleCat.{u} R}
+    {u : M} {v : N} (hu : Ideal.torsionOf R M u = Ideal.span {d * a})
+    (hv : Ideal.torsionOf R N v = Ideal.span {d * b}) (m : torsionBy R M d) (hm : (m : M) = a • u)
+    (n : torsionBy R N d) (hn : (n : N) = b • v) :
+    ∃ g : ((Tor (ModuleCat.{u} R) 1).obj (of R (span R {u}))).obj (of R (span R {v})),
+      span R {g} = ⊤ ∧ Ideal.torsionOf R _ g = Ideal.span {d} ∧
+        ((Tor (ModuleCat.{u} R) 1).obj M).map (ofHom (span R {v}).subtype)
+          (((Tor (ModuleCat.{u} R) 1).map (ofHom (span R {u}).subtype)).app _ g) =
+            torsionProduct hd M N m n := by
+  let u' : of R (span R {u}) := ⟨u, mem_span_singleton_self u⟩
+  let v' : of R (span R {v}) := ⟨v, mem_span_singleton_self v⟩
+  have hu' : Ideal.torsionOf R _ u' = Ideal.span {d * a} := hu ▸ by
+    ext c
+    exact (Ideal.mem_torsionOf_iff ..).trans
+      (coe_eq_zero.symm.trans (Ideal.mem_torsionOf_iff ..).symm)
+  have hv' : Ideal.torsionOf R _ v' = Ideal.span {d * b} := hv ▸ by
+    ext c
+    exact (Ideal.mem_torsionOf_iff ..).trans
+      (coe_eq_zero.symm.trans (Ideal.mem_torsionOf_iff ..).symm)
+  have hu₁ : span R {u'} = ⊤ := (span_singleton_eq_top_iff R u').mpr fun ⟨x, hx⟩ ↦
+    (mem_span_singleton.mp hx).imp fun _ h ↦ Subtype.ext h
+  have hv₁ : span R {v'} = ⊤ := (span_singleton_eq_top_iff R v').mpr fun ⟨x, hx⟩ ↦
+    (mem_span_singleton.mp hx).imp fun _ h ↦ Subtype.ext h
+  let m' : torsionBy R (of R (span R {u})) d := ⟨a • u', (mem_torsionBy_iff _ _).mpr <| by
+    rw [smul_smul, ← Ideal.mem_torsionOf_iff, hu', Ideal.mem_span_singleton]⟩
+  let n' : torsionBy R (of R (span R {v})) d := ⟨b • v', (mem_torsionBy_iff _ _).mpr <| by
+    rw [smul_smul, ← Ideal.mem_torsionOf_iff, hv', Ideal.mem_span_singleton]⟩
+  obtain ⟨hg, hgd⟩ := span_torsionProduct_eq_top_and_torsionOf_eq hd ha hb hab hu₁ hv₁ hu' hv' m'
+    rfl n' rfl
+  refine ⟨torsionProduct hd _ _ m' n', hg, hgd, ?_⟩
+  rw [Tor_map_app_torsionProduct, Tor_obj_map_torsionProduct]
+  congr 2
+  · exact Subtype.ext <| (TauCeti.coe_torsionByMap_apply ..).trans hm.symm
+  · exact Subtype.ext <| (TauCeti.coe_torsionByMap_apply ..).trans hn.symm
+
+end TorsionProduct
 
 /-! ### `Tor` of a quotient by a weakly regular sequence in the first variable -/
 

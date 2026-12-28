@@ -58,7 +58,8 @@ killed by `r` (`TopCat.smul_singularHomologyBockstein_smulShortComplex_eq_zero`)
   multiplication by `r` is killed by `r`.
 * `TopCat.singularHomologyBocksteinOfRegular`: the Bockstein homomorphism of a regular element as a
   linear map; it vanishes exactly on the reductions of classes with coefficients in `M`
-  (`TopCat.singularHomologyBocksteinOfRegular_eq_zero_iff`) and is natural in the space
+  (`TopCat.singularHomologyBocksteinOfRegular_eq_zero_iff`), its values are exactly the classes
+  killed by `r` (`TopCat.range_singularHomologyBocksteinOfRegular`), and it is natural in the space
   (`TopCat.singularHomologyFunctor_map_singularHomologyBocksteinOfRegular`).
 * `TopCat.singularHomologyBocksteinPow`: the Bockstein homomorphism `Hₙ₊₁(X; M/ϖ^s M) → Hₙ(X; M)` of
   a power of a regular element.
@@ -260,6 +261,14 @@ theorem smul_singularHomologyBocksteinOfRegular_eq_zero (X : TopCat.{w}) (n m : 
   exact ConcreteCategory.congr_hom
     (smul_singularHomologyBockstein_smulShortComplex_eq_zero hr X n m h) y
 
+/-- The values of the Bockstein homomorphism of a regular element `r` are `r`-torsion classes. -/
+theorem singularHomologyBocksteinOfRegular_mem_torsionBy (X : TopCat.{w}) (n m : ℕ)
+    (h : m + 1 = n) (y : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj
+      (ModuleCat.of k (QuotSMulTop r M))).obj X) :
+    X.singularHomologyBocksteinOfRegular hr n m h y ∈ Submodule.torsionBy k _ r :=
+  (Submodule.mem_torsionBy_iff _ _).mpr
+    (X.smul_singularHomologyBocksteinOfRegular_eq_zero hr n m h y)
+
 /-- A linear map to a module without `r`-torsion vanishes on the values of the Bockstein
 homomorphism of a regular element `r`, since `r` kills them. -/
 theorem map_singularHomologyBocksteinOfRegular_eq_zero {N : Type*} [AddCommGroup N] [Module k N]
@@ -282,6 +291,22 @@ theorem singularHomologyBocksteinOfRegular_eq_zero_iff (X : TopCat.{w}) (n m : �
   -- the last two objects of `M.smulShortComplex r` are `M` and `M/rM` by definition
   exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
     (X.singularHomology_exact_coefficient₃ hr.smulShortComplex_shortExact n m h) y
+
+/-- The values of the Bockstein homomorphism of a regular element `r` are exactly the classes killed
+by `r`. -/
+theorem range_singularHomologyBocksteinOfRegular (X : TopCat.{w}) (n m : ℕ) (h : m + 1 = n) :
+    LinearMap.range (X.singularHomologyBocksteinOfRegular hr n m h) =
+      Submodule.torsionBy k _ r := by
+  refine le_antisymm ?_ fun z hz ↦ ?_
+  · rintro _ ⟨y, rfl⟩
+    exact X.singularHomologyBocksteinOfRegular_mem_torsionBy hr n m h y
+  · rw [singularHomologyBocksteinOfRegular_def hr X n m h]
+    -- the first two objects of `M.smulShortComplex r` are `M` by definition
+    refine ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+      (X.singularHomology_exact_coefficient₁ hr.smulShortComplex_shortExact n m h) z).1 ?_
+    have hs : ((singularHomologyFunctor (ModuleCat.{w} k) m).map (r • 𝟙 M)).app X = r • 𝟙 _ := by
+      rw [Functor.map_smul, NatTrans.app_smul, CategoryTheory.Functor.map_id, NatTrans.id_app]
+    exact (ConcreteCategory.congr_hom hs z).trans ((Submodule.mem_torsionBy_iff _ _).mp hz)
 
 /-- The Bockstein homomorphism of a regular element `r` is zero on reductions. -/
 @[simp]
