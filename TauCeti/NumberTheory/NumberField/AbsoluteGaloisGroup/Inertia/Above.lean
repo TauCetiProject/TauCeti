@@ -9,6 +9,8 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Valuation.RamificationGroup
 public import TauCeti.RingTheory.Valuation.Center
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
 import TauCeti.RingTheory.Valuation.Ramification.Group
 
 /-!
@@ -60,6 +62,9 @@ in that at `c • A`. So conjugation by `c` maps `I_T` into `I_{T'}` and `D_T` i
   above a place of `T` lies in `I_T`.
 * `TauCeti.GaloisRep.inertiaAbove_mono`, `TauCeti.GaloisRep.inertiaAbove_empty`,
   `TauCeti.GaloisRep.inertiaAbove_union`: `I_T` is monotone in `T`, and a union over `T`.
+* `TauCeti.GaloisRep.restrictScalars_mem_inertiaAbove`: for a tower `E ⊆ L ⊆ Ω`, an element of
+  the inertia above a set `U` of places of `L` lies, over `E`, in the inertia above every set
+  containing the places of `E` below `U`.
 * `TauCeti.GaloisRep.mem_decompositionAbove_iff`,
   `TauCeti.GaloisRep.decompositionSubgroup_subset_decompositionAbove`: membership in `D_T`, and
   the decomposition group of a place of `Ω` above a place of `T` lies in `D_T`.
@@ -132,6 +137,20 @@ theorem inertiaAbove_empty : inertiaAbove E Ω ∅ = ∅ := by
 /-- `I_{T ∪ T'} = I_T ∪ I_{T'}`. -/
 theorem inertiaAbove_union : inertiaAbove E Ω (T ∪ T') = inertiaAbove E Ω T ∪ inertiaAbove E Ω T' :=
   Set.biUnion_union T T' _
+
+/-- **Inertia above along a tower.** For a tower of fields `E ⊆ L ⊆ Ω`, an element of the inertia
+above a set `U` of finite places of `L` lies, read over `E`, in the inertia above every set `T` of
+finite places of `E` containing the places below `U`: an inertia group of a place of `Ω` over `L`
+lies in that over `E`. -/
+theorem restrictScalars_mem_inertiaAbove {L : Type*} [Field L] [Algebra E L] [Algebra L Ω]
+    [IsScalarTower E L Ω] {U : Set (HeightOneSpectrum (𝓞 L))}
+    (hU : ∀ w ∈ U, w.under (𝓞 E) ∈ T) {σ : Ω ≃ₐ[L] Ω} (hσ : σ ∈ inertiaAbove L Ω U) :
+    σ.restrictScalars E ∈ inertiaAbove E Ω T := by
+  obtain ⟨w, hw, A, hA, hσA⟩ := mem_inertiaAbove_iff.mp hσ
+  refine mem_inertiaAbove_iff.mpr ⟨_, hU w hw, A, ValuationSubring.LiesOver.under A hA, ?_⟩
+  rw [← ValuationSubring.inertiaGroup_algEquiv_eq_map_inertiaSubgroup,
+    ValuationSubring.mem_inertiaGroup_iff] at hσA ⊢
+  exact hσA.restrictScalars
 
 variable (E Ω) in
 /-- **The decomposition above a set of finite places.** For a set `T` of finite places of `E`, the

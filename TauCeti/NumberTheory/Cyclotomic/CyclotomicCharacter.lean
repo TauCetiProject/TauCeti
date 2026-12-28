@@ -63,7 +63,8 @@ contain a primitive `pⁱ`-th root of unity for every `i`, even if `L` contains 
   with Mathlib's `modularCyclotomicCharacter`
   (`TauCeti.cyclotomicCharacterModPow_eq_modularCyclotomicCharacter`), its action on
   the `p ^ n`-th roots of unity (`TauCeti.cyclotomicCharacterModPow_spec`,
-  `TauCeti.cyclotomicCharacterModPow_eq_one_iff`) and its continuity
+  `TauCeti.cyclotomicCharacterModPow_eq_one_iff`, and in `ℤ_p`
+  `TauCeti.pow_dvd_cyclotomicCharacter_sub_one_iff`) and its continuity
   (`TauCeti.continuous_cyclotomicCharacterModPow`).
 -/
 
@@ -303,6 +304,17 @@ theorem cyclotomicCharacterModPow_eq_one_iff [∀ i, HasEnoughRootsOfUnity A (p 
     refine hζ.pow_inj (ZMod.val_lt _) (ZMod.val_lt _) ?_
     rw [← cyclotomicCharacterModPow_spec g hζ.pow_eq_one, hg ζ hζ.pow_eq_one, Units.val_one,
       ZMod.val_one_eq_one_mod, ← pow_eq_pow_mod 1 hζ.pow_eq_one, pow_one]
+
+/-- **An automorphism has cyclotomic character `1` modulo `p ^ n` exactly when it fixes the
+`p ^ n`-th roots of unity**: `p ^ n` divides `χ(g) - 1` in `ℤ_p` if and only if `g` fixes every
+`t` with `t ^ p ^ n = 1`, for a domain `A` containing all roots of unity of `p`-power order. -/
+theorem pow_dvd_cyclotomicCharacter_sub_one_iff [∀ i, HasEnoughRootsOfUnity A (p ^ i)] {n : ℕ}
+    {g : A ≃ₐ[R] A} :
+    (p : ℤ_[p]) ^ n ∣ (cyclotomicCharacter A p g.toRingEquiv : ℤ_[p]) - 1 ↔
+      ∀ t : A, t ^ p ^ n = 1 → g t = t := by
+  rw [← cyclotomicCharacterModPow_eq_one_iff, ← Units.val_eq_one,
+    coe_cyclotomicCharacterModPow_apply, ← Ideal.mem_span_singleton, ← PadicInt.ker_toZModPow,
+    RingHom.mem_ker, map_sub, map_one, sub_eq_zero]
 
 variable (p) in
 /-- The cyclotomic character modulo `p ^ n` of a Galois group is continuous for the Krull topology.

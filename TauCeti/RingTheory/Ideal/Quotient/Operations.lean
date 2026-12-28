@@ -91,7 +91,9 @@ A linear endomorphism commuting with multiplication by each element of a set `s`
 endomorphism of the quotient by `Ideal.span s` (`Ideal.exists_quotient_linearMap_of_map_mul`).
 Left scalar multiplication on a residue class is multiplication of representatives
 (`Ideal.Quotient.smul_mk`), and an element of the base ring of an algebra whose image lies in `I`
-kills the quotient by `I` (`Ideal.Quotient.smul_eq_zero_of_algebraMap_mem`).
+kills the quotient by `I` (`Ideal.Quotient.smul_eq_zero_of_algebraMap_mem`). The classes in
+`R ⧸ (a ^ (n + 1))` that vanish in `R ⧸ (a ^ n)` are killed by `a`
+(`Ideal.Quotient.smul_eq_zero_of_factor_eq_zero`).
 -/
 
 public section
@@ -418,6 +420,18 @@ theorem Quotient.smul_eq_zero_of_algebraMap_mem {R A : Type*} [CommSemiring R] [
   obtain ⟨y, rfl⟩ := Quotient.mk_surjective x
   rw [← algebraMap_smul A, Quotient.smul_mk, Quotient.eq_zero_iff_mem]
   exact I.mul_mem_right y hr
+
+/-- **The kernel of `R ⧸ (a ^ (n + 1)) → R ⧸ (a ^ n)` is killed by `a`**: a class modulo
+`a ^ (n + 1)` that vanishes modulo `a ^ n` is a multiple of `a ^ n`, so `a` kills it. -/
+theorem Quotient.smul_eq_zero_of_factor_eq_zero {R : Type*} [CommRing R] {a : R} {n : ℕ}
+    {x : R ⧸ span {a ^ (n + 1)}}
+    (hx : Quotient.factor (span_singleton_le_span_singleton.mpr (pow_dvd_pow a n.le_succ)) x = 0) :
+    a • x = 0 := by
+  obtain ⟨y, rfl⟩ := Quotient.mk_surjective x
+  rw [Quotient.factor_mk, Quotient.eq_zero_iff_mem, mem_span_singleton] at hx
+  obtain ⟨b, rfl⟩ := hx
+  rw [Quotient.smul_mk_eq_zero_iff, ← mul_assoc, ← pow_succ']
+  exact mul_mem_right b _ (mem_span_singleton_self _)
 
 /-- For an element `p` of a commutative `R`-algebra `B`, the sequence `B → B → B ⧸ (p)`, whose
 first map is multiplication by `p`, is exact. -/
