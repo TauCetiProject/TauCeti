@@ -17,6 +17,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
 import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.RingTheory.Jacobson.LiftingTheExponent
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -397,41 +398,35 @@ theorem pow_pow_mem_unitsPrincipal {f : ℕ} (hf : 0 < f) {u : ℤ_[p]ˣ}
 theorem pow_pow_notMem_unitsPrincipal {f : ℕ} {u : ℤ_[p]ˣ} (hu₂ : p = 2 → u ∈ unitsPrincipal p 2)
     (hu' : u ∉ unitsPrincipal p (f + 1)) (k : ℕ) :
     u ^ p ^ k ∉ unitsPrincipal p (f + k + 1) := by
-  -- it is enough to treat the exact level of `u`, so replace `f` by it
-  obtain ⟨g, hu, hg'⟩ := exists_mem_unitsPrincipal_and_notMem_succ
-    fun h : u = 1 ↦ hu' (h ▸ one_mem _)
-  have hgf : g ≤ f := not_lt.mp fun h ↦ hu' (unitsPrincipal_antitone p h hu)
-  have hf₂ : p = 2 → 2 ≤ g := fun h ↦ not_lt.mp fun hlt ↦
-    hg' (unitsPrincipal_antitone p (by omega) (hu₂ h))
-  refine fun h ↦ absurd (unitsPrincipal_antitone p (by omega : g + k + 1 ≤ f + k + 1) h) ?_
-  clear h hgf hu' hu₂ f
-  rename' g => f, hg' => hu'
-  rcases Nat.eq_zero_or_pos f with rfl | hf
-  · -- modulo `p`, the `p ^ k`-th power map is the identity
-    refine fun h ↦ hu' (mem_unitsPrincipal_one_iff_toZMod.mpr ?_)
+  refine fun h ↦ hu' ?_
+  -- modulo `p`, the `p ^ k`-th power map is the identity, so `u` is a principal unit
+  have hu : u ∈ unitsPrincipal p 1 := mem_unitsPrincipal_one_iff_toZMod.mpr <| by
     simpa using mem_unitsPrincipal_one_iff_toZMod.mp
-      (unitsPrincipal_antitone p (show 1 ≤ 0 + k + 1 by omega) h)
-  rw [mem_unitsPrincipal_iff] at hu hu' ⊢
-  obtain ⟨x, hx⟩ := hu
-  -- `(1 + p^f x)^(p^k) = 1 + p^(f+k) (x + p y)` needs `p^(f+2) ∣ p^(fp)`, which is where the
-  -- restriction at `p = 2` enters
-  have hfp : f + 2 ≤ f * p := by
-    rcases Nat.lt_or_ge p 3 with h3 | h3
-    · have hp2 : p = 2 := by have := hp.out.two_le; omega
-      have := hf₂ hp2
-      rw [hp2]
-      omega
-    · nlinarith
-  obtain ⟨y, hy⟩ := ZMod.exists_one_add_mul_pow_prime_pow_eq (R := ℤ_[p]) (u := (p : ℤ_[p]) ^ f)
-    (v := p) hp.out (dvd_pow_self _ hf.ne')
-    (by rw [← pow_succ', ← pow_succ, ← pow_mul]; exact pow_dvd_pow _ hfp) x k
-  have hp0 : (p : ℤ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr hp.out.ne_zero
-  rw [hx, pow_succ, mul_dvd_mul_iff_left (pow_ne_zero _ hp0)] at hu'
-  rw [Units.val_pow_eq_pow_val, sub_eq_iff_eq_add'.mp hx, hy, add_sub_cancel_left,
-    show (p : ℤ_[p]) ^ (f + k + 1) = p ^ k * p ^ f * p by ring,
-    mul_dvd_mul_iff_left (mul_ne_zero (pow_ne_zero _ hp0) (pow_ne_zero _ hp0)),
-    dvd_add_left (dvd_mul_right _ _)]
-  exact hu'
+      (unitsPrincipal_antitone p (show 1 ≤ f + k + 1 by omega) h)
+  rw [mem_unitsPrincipal_iff, pow_one] at hu
+  rw [mem_unitsPrincipal_iff] at h ⊢
+  -- the hypothesis of lifting the exponent, which is where the restriction at `p = 2` enters
+  have hdvd : (p : ℤ_[p]) * (u - 1) * p ∣ ((u : ℤ_[p]) - 1) ^ p := by
+    rcases hp.out.eq_two_or_odd' with h2 | hodd
+    · have h4 := mem_unitsPrincipal_iff.mp (hu₂ h2)
+      rw [show ((u : ℤ_[p]) - 1) ^ p = (u - 1) * (u - 1) by rw [← pow_two]; exact congrArg _ h2,
+        mul_right_comm, ← pow_two (p : ℤ_[p])]
+      exact mul_dvd_mul_right h4 _
+    · have h3 : 3 ≤ p := by
+        have := hp.out.two_le
+        obtain ⟨m, hm⟩ := hodd
+        omega
+      refine dvd_trans ?_ (pow_dvd_pow _ h3)
+      rw [pow_succ, pow_two, mul_right_comm]
+      exact mul_dvd_mul_right (mul_dvd_mul hu hu) _
+  have hjac : (p : ℤ_[p]) ∈ Ring.jacobson ℤ_[p] := by
+    rw [IsLocalRing.ringJacobson_eq_maximalIdeal]
+    exact PadicInt.p_nonunit
+  have hassoc := associated_pow_sub_one (n := p ^ k) hp.out hjac hdvd
+    (by rw [Nat.divMaxPow_base_pow hp.out.ne_zero]; simp)
+  rw [show padicValNat p (p ^ k) = k by simp [padicValNat, hp.out.one_lt], ← Units.val_pow_eq_pow_val] at hassoc
+  rwa [hassoc.dvd_iff_dvd_right, show f + k + 1 = k + (f + 1) by omega, pow_add,
+    mul_dvd_mul_iff_left (pow_ne_zero _ (Nat.cast_ne_zero.mpr hp.out.ne_zero))] at h
 
 /-! ### Procyclicity -/
 
