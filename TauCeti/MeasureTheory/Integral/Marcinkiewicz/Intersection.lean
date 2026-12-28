@@ -100,29 +100,6 @@ theorem marcinkiewiczConst_comm (q₀ q₁ q : ℝ≥0∞) :
 variable {α β E : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
   {ν : Measure β}
 
-/-- An endpoint exponent `0` makes the interpolated exponent `0` or the other endpoint. -/
-private theorem eq_zero_or_eq_of_inv_eq {p₁ p : ℝ≥0∞} {θ : ℝ} (hθ : θ ≤ 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * (0 : ℝ≥0∞)⁻¹ + ENNReal.ofReal θ * p₁⁻¹) :
-    p = 0 ∨ p = p₁ := by
-  rcases hθ.lt_or_eq with hθ | rfl
-  · rw [ENNReal.inv_zero, ENNReal.mul_top (by simpa using hθ), top_add, ENNReal.inv_eq_top] at hp
-    exact .inl hp
-  · exact .inr (by simpa using hp)
-
-/-- A function in `L^{p₀} ∩ L^{p₁}` lies in `Lᵖ` at the interpolated exponent `p`. -/
-private theorem memLp_of_inv_eq {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε] {v : α → ε}
-    {p₀ p₁ p : ℝ≥0∞} {θ : ℝ} (hθ : θ ∈ Icc (0 : ℝ) 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hv₀ : MemLp v p₀ μ)
-    (hv₁ : MemLp v p₁ μ) : MemLp v p μ := by
-  rcases eq_or_ne p₀ 0 with rfl | hp₀
-  · rcases eq_zero_or_eq_of_inv_eq hθ.2 hp with rfl | rfl <;> assumption
-  rcases eq_or_ne p₁ 0 with rfl | hp₁
-  · rcases eq_zero_or_eq_of_inv_eq (p := p) (p₁ := p₀) (θ := 1 - θ) (by linarith [hθ.1])
-      (by rw [sub_sub_cancel, hp, add_comm]) with rfl | rfl <;> assumption
-  rcases mem_uIcc.1 (mem_uIcc_of_inv_eq hθ hp) with h | h
-  · exact hv₀.of_le_of_le hv₁ hp₀ h.1 h.2
-  · exact hv₁.of_le_of_le hv₀ hp₁ h.1 h.2
-
 section Sublinear
 
 variable [TopologicalSpace E] [ESeminormedAddMonoid E] {T : (α → E) → β → ℝ≥0∞} {g v : α → E}
@@ -458,7 +435,7 @@ theorem eLpNorm_le_marcinkiewiczConst_mul_of_eLorentzNorm_top_le (hp₀ : p₀ �
       ↑(marcinkiewiczConst q₀ q₁ q * (M₀ + ε) ^ (1 - θ) * (M₁ + ε) ^ θ) * eLpNorm v p μ) (𝓝[>] 0)
       (𝓝 (↑(marcinkiewiczConst q₀ q₁ q * M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm v p μ)) := by
     have hvp : eLpNorm v p μ ≠ ∞ :=
-      (memLp_of_inv_eq (Ioo_subset_Icc_self hθ) hp hv.1 hv.2).eLpNorm_ne_top
+      (hv.1.of_inv_eq hv.2 (Ioo_subset_Icc_self hθ) hp).eLpNorm_ne_top
     refine ENNReal.Tendsto.mul_const (ENNReal.tendsto_coe.2 ?_) (Or.inr hvp)
     have hM (M : ℝ≥0) {t : ℝ} (ht : 0 < t) :
         Tendsto (fun ε : ℝ≥0 => (M + ε) ^ t) (𝓝[>] 0) (𝓝 (M ^ t)) := by
@@ -559,7 +536,7 @@ theorem exists_continuousLinearMap_of_eLorentzNorm_top_le [CompleteSpace F] [Fac
   set C : ℝ≥0 := marcinkiewiczConst q₀ q₁ q * M₀ ^ (1 - θ) * M₁ ^ θ
   let D := memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁
   have hD (f : D) : MemLp f.val p μ :=
-    memLp_of_inv_eq (Ioo_subset_Icc_self hθ) hp (Lp.memLp f.val) (memLpSubmodule.memLp f)
+    (Lp.memLp f.val).of_inv_eq (memLpSubmodule.memLp f) (Ioo_subset_Icc_self hθ) hp
   have hT (f : D) : eLpNorm (T f) q ν ≤ C * eLpNorm f.val p μ :=
     T.eLpNorm_le_marcinkiewiczConst_mul_of_eLorentzNorm_top_le hp₀ hp₁ hpq₀ hpq₁ hpp hqq hθ hp hq
       h₀ h₁ f
@@ -569,14 +546,18 @@ theorem exists_continuousLinearMap_of_eLorentzNorm_top_le [CompleteSpace F] [Fac
   -- The inclusion of the intersection in `Lᵖ`, and `T` as a map into `L^q`.
   let e : D →ₗ[𝕜] Lp E p μ :=
     { toFun f := ⟨f.val.val, Lp.mem_Lp_iff_memLp.2 (hD f)⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
+      map_add' _ _ := Subtype.ext rfl
+      map_smul' _ _ := Subtype.ext rfl }
   let c : D →ₗ[𝕜] Lp F q ν :=
     { toFun f := ⟨T f, Lp.mem_Lp_iff_memLp.2 (hTq f)⟩
       map_add' f g := Subtype.ext (map_add T f g)
       map_smul' a f := Subtype.ext (map_smul T a f) }
+  -- `e f` and `c f` have the same underlying functions as `f` and `T f`: the coercion of
+  -- `⟨u, _⟩ : Lp` is that of `u`, by definition.
+  have hecoe (f : D) : (e f : α → E) = f.val := rfl
+  have hccoe (f : D) : (c f : β → F) = T f := rfl
   have hnorm (f : D) : ‖c f‖ ≤ C * ‖e f‖ := by
-    rw [Lp.norm_def, Lp.norm_def, ← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
+    rw [Lp.norm_def, Lp.norm_def, hecoe, hccoe, ← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
     exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (hD f).eLpNorm_ne_top) (hT f)
   have hdense : DenseRange e := by
     -- A simple function in `Lᵖ` lies in every Lebesgue space.
@@ -584,13 +565,15 @@ theorem exists_continuousLinearMap_of_eLorentzNorm_top_le [CompleteSpace F] [Fac
     rintro _ ⟨g, rfl⟩
     have hg (r : ℝ≥0∞) : MemLp (g : Lp E p μ) r μ := Lp.simpleFunc.memLp_of_ne_top hpt r g
     refine ⟨⟨(hg p₀).toLp _, mem_memLpSubmodule.2 ((hg p₁).ae_eq (hg p₀).coeFn_toLp.symm)⟩, ?_⟩
-    exact Lp.ext (hg p₀).coeFn_toLp
-  have he {f : D} {g : Lp E p μ} (hg : g =ᵐ[μ] f.val) : g = e f := Lp.ext hg
+    exact Lp.ext (by rw [hecoe]; exact (hg p₀).coeFn_toLp)
+  have he {f : D} {g : Lp E p μ} (hg : g =ᵐ[μ] f.val) : g = e f := Lp.ext (by rwa [hecoe])
   refine ⟨c.extendOfNorm e, ?_, fun f g hg => ?_, fun S' hS' => ?_⟩
   · exact_mod_cast LinearMap.opNorm_extendOfNorm_le hdense C.coe_nonneg hnorm
   · rw [he hg, LinearMap.extendOfNorm_eq hdense ⟨C, hnorm⟩]
-    rfl
+    exact .of_eq (hccoe f)
   · exact (LinearMap.extendOfNorm_unique hdense C hnorm S'
-      (LinearMap.ext fun f => Lp.ext (hS' f (e f) .rfl))).symm
+      (LinearMap.ext fun f => Lp.ext <| by
+        rw [LinearMap.comp_apply, hccoe]
+        exact hS' f (e f) (.of_eq (hecoe f)))).symm
 
 end LinearMap
