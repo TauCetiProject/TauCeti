@@ -13,6 +13,7 @@ import Mathlib.Probability.CentralLimitTheorem
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.Probability.Distributions.Rademacher.Int
 import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Probability.Independence.InfinitePi
 
@@ -37,6 +38,8 @@ so both conclusions hold for circular Gaussian sums with the same constants.
 
 ## Main results
 
+* `TauCeti.tendsto_expect_sum_units_inv_sqrt_smul`: the average of a bounded continuous function
+  over the block sums tends to its expectation at the Gaussian sum.
 * `TauCeti.tendsto_ofReal_rademacherMoment_inv_sqrt_smul`: the `p`-th Rademacher moment of the
   block family `(i, l) ↦ n ^ (-1/2) • x i` tends to the `p`-th Gaussian moment of `x`, for every
   `0 < p < ∞`.
@@ -81,8 +84,8 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Filter Finset
-open TauCeti.Probability (rademacherMeasure)
-open scoped ENNReal NNReal Topology
+open TauCeti.Probability (integral_pi_rademacherMeasure rademacherMeasure)
+open scoped BigOperators ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -165,18 +168,50 @@ private theorem gaussianSumCLM_rowSum (x : ι → E) (n : ℕ) (ω : ℕ → ι 
   rw [← Fin.sum_univ_eq_sum_range (fun l ↦ (√(n : ℝ))⁻¹ • ω l i • x i) n]
   exact Finset.sum_congr rfl fun l _ ↦ smul_comm _ _ _
 
+omit [Fintype ι] in
+/-- The coordinates of the sign array used by the first `n` row sums are distinct. -/
+private theorem blockIndex_injective (n : ℕ) :
+    Function.Injective fun j : ι × Fin n ↦ ((j.2 : ℕ), j.1) := by
+  intro a b h
+  simp only [Prod.mk.injEq] at h
+  exact Prod.ext h.2 (Fin.ext h.1)
+
+/-- **Weak convergence of Rademacher block sums.** Replacing each coefficient of a finite family `x`
+by `n` independent signs divided by `√n`, the sign-cube average of a bounded continuous function of
+the block sum tends to the expectation of that function of the Gaussian sum of `x`. -/
+theorem tendsto_expect_sum_units_inv_sqrt_smul [DecidableEq ι] (x : ι → E)
+    (F : BoundedContinuousFunction E ℝ) :
+    Tendsto (fun n : ℕ ↦ 𝔼 ε : ι × Fin n → ℤˣ, F (∑ j, ε j • ((√(n : ℝ))⁻¹ • x j.1))) atTop
+      (𝓝 (∫ y, F (gaussianSumCLM x y) ∂stdGaussian (EuclideanSpace ℝ ι))) := by
+  have hlim := (tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ
+    tendstoInDistribution_rowSum.forall_aemeasurable aemeasurable_id).1
+    (tendstoInDistribution_rowSum (ι := ι))
+    (F.compContinuous ⟨gaussianSumCLM x, (gaussianSumCLM x).continuous⟩)
+  refine hlim.congr fun n ↦ ?_
+  have hmap : (signArray ι).map (fun ω (j : ι × Fin n) ↦ ω j.2 j.1) =
+      Measure.pi fun _ ↦ rademacherMeasure := by
+    rw [(iIndepFun_iff_map_fun_eq_pi_map fun j ↦ (hasLaw_signArray _ _).aemeasurable).1
+      (iIndepFun_signArray.precomp (blockIndex_injective n))]
+    exact congrArg _ (funext fun j ↦ (hasLaw_signArray _ _).map_eq)
+  simp only [BoundedContinuousFunction.compContinuous_apply, ContinuousMap.coe_mk,
+    gaussianSumCLM_rowSum]
+  have hcont : Continuous fun ω : ι × Fin n → ℝ ↦ F (∑ j, ω j • ((√(n : ℝ))⁻¹ • x j.1)) := by
+    fun_prop
+  have hφ : Measurable fun (ω : ℕ → ι → ℝ) (j : ι × Fin n) ↦ ω j.2 j.1 :=
+    .of_eval fun j ↦ by fun_prop
+  refine (integral_map hφ.aemeasurable hcont.aestronglyMeasurable).symm.trans ?_
+  rw [hmap, integral_pi_rademacherMeasure, Fintype.expect_eq_sum_div_card]
+  simp [div_eq_inv_mul, Units.smul_def, Int.cast_smul_eq_zsmul]
+
 /-- The moments of the Gaussian sum of `x` at the normalized row sums are the Rademacher moments
 of the block family. -/
 private theorem eLpNorm_rowSum [DecidableEq ι] (x : ι → E) (n : ℕ) {q : ℝ} (hq : 0 < q) :
     eLpNorm (fun ω ↦ gaussianSumCLM x (rowSum n ω)) (.ofReal q) (signArray ι) =
       ENNReal.ofReal (rademacherMoment q fun j : ι × Fin n ↦ (√(n : ℝ))⁻¹ • x j.1) := by
   simp_rw [gaussianSumCLM_rowSum]
-  have hinj : Function.Injective fun j : ι × Fin n ↦ ((j.2 : ℕ), j.1) := by
-    intro a b h
-    simp only [Prod.mk.injEq] at h
-    exact Prod.ext h.2 (Fin.ext h.1)
-  exact (iIndepFun_signArray.precomp hinj).eLpNorm_sum_smul_eq_ofReal_rademacherMoment
-    (fun j ↦ hasLaw_signArray _ _) hq _
+  exact (iIndepFun_signArray.precomp
+    (blockIndex_injective n)).eLpNorm_sum_smul_eq_ofReal_rademacherMoment
+      (fun j ↦ hasLaw_signArray _ _) hq _
 
 /-- The Rademacher moments of the block families are bounded uniformly in the block length. -/
 private theorem rademacherMoment_block_le [DecidableEq ι] (x : ι → E) (n : ℕ) {q : ℝ}
