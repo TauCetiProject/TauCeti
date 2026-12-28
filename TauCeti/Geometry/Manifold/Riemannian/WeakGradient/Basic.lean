@@ -308,18 +308,20 @@ theorem inner_testGradient (u v : LieTestFunction I M) :
 def testDivergence
     (X : ContMDiffSection.compactlySupported I E ∞ (fun x : M ↦ TangentSpace I x)) :
     LieTestFunction I M :=
-  ⟨fun x ↦ (divergence I (fun y ↦ X.val y) x : ℂ),
-    Complex.ofRealCLM.contDiff.comp_contMDiff X.val.contMDiff_divergence,
-    ((ContMDiffSection.hasCompactSupport_of_mem_compactlySupported X.property).divergence
-      I).comp_left (g := ((↑) : ℝ → ℂ)) Complex.ofReal_zero⟩
+  have h : HasCompactSupport (smoothDivergence I M X.val) := by
+    rw [funext (smoothDivergence_apply X.val)]
+    exact (ContMDiffSection.hasCompactSupport_of_mem_compactlySupported X.property).divergence I
+  LieTestFunction.ofContMDiffMap (ContMDiffMap.ofReal (smoothDivergence I M X.val))
+    (ContMDiffMap.hasCompactSupport_ofReal.2 h)
 
 omit [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- `testDivergence X` is the divergence of `X`. -/
 @[simp]
 theorem testDivergence_apply
     (X : ContMDiffSection.compactlySupported I E ∞ (fun x : M ↦ TangentSpace I x)) (x : M) :
-    testDivergence X x = (divergence I (fun y ↦ X.val y) x : ℂ) :=
-  (rfl)
+    testDivergence X x = (divergence I (fun y ↦ X.val y) x : ℂ) := by
+  rw [testDivergence, LieTestFunction.coe_ofContMDiffMap, ContMDiffMap.ofReal_apply,
+    smoothDivergence_apply]
 
 variable (I M) in
 /-- The pairs `(u, G)` for which `G` is a weak gradient of `u`: `∫ (div X) u dV = - ∫ ⟨X, G⟩ dV` for
@@ -442,10 +444,12 @@ theorem mem_graph_weakGradient_of_contMDiff [I.Boundaryless] {u : M → ℂ}
     filter_upwards [hW] with x hx
     rw [hx, inner_mgradient_right]
   have hdiv : Continuous (divergence I fun y ↦ X.val y) := X.val.contMDiff_divergence.continuous
+  have hsupp : HasCompactSupport fun x ↦ (divergence I (fun y ↦ X.val y) x : ℂ) :=
+    funext (testDivergence_apply X) ▸ (testDivergence X).hasCompactSupport
   have hint : Integrable (fun x ↦ (divergence I (fun y ↦ X.val y) x : ℂ) * u x)
       (riemannianVolume I M) :=
     ((Complex.continuous_ofReal.comp hdiv).mul hu.continuous).integrable_of_hasCompactSupport
-      ((testDivergence X).hasCompactSupport.mul_right)
+      hsupp.mul_right
   have hcongr : ∫ x, (divergence I (fun y ↦ X.val y) x : ℂ) * f x ∂riemannianVolume I M =
       ∫ x, (divergence I (fun y ↦ X.val y) x : ℂ) * u x ∂riemannianVolume I M := by
     refine integral_congr_ae ?_
