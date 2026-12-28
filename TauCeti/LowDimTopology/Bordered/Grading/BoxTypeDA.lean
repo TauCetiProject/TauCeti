@@ -176,15 +176,15 @@ balanced, `π (h • s) u = π s (h⁻¹ • u)`, equivariant for the right acti
 `π s (l_B • u) = l_A⁻¹ • π s u`. Then the `A∞` module `M ⊠ P` over `A` is graded, with
 differentials of degree `l_A`, by the row vectors of each degree along `π`. -/
 theorem IsGraded.typeABoxModule [CharP R 2] (hP : P.IsGraded Ag Bg gr lB)
-    (hMm : Mm.IsGraded Bg Mg lB) (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hMm : Mm.IsGraded Bg Mg lB) (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
     (hπB : ∀ (h : GB) s u, π (h • s) u = π s (h⁻¹ • u))
     (hπA : ∀ (g : GA) s u, π s (op g • u) = g⁻¹ • π s u)
     (hπl : ∀ s u, π s (lB • u) = lA⁻¹ • π s u) :
-    (P.typeABoxModule Mm hM).IsGraded Ag (boxGradedPartAlong Mg π gr) lA := by
-  obtain ⟨L, hL⟩ := id hM
+    (P.typeABoxModule Mm h).IsGraded Ag (boxGradedPartAlong Mg π gr) lA := by
   rw [UngradedAInfinityRightModule.isGraded_iff]
   intro n g a v ψ ha hψ
-  rw [typeABoxModule_act, P.typeABoxAct_apply Mm hL]
+  obtain ⟨K, hK⟩ := P.exists_forall_ge_typeABoxAct_apply Mm h n
+  rw [typeABoxModule_act, hK K le_rfl]
   refine Submodule.sum_mem _ fun k _ ↦ Submodule.sum_mem _ fun x _ ↦ ?_
   split_ifs with hx
   swap
@@ -234,10 +234,11 @@ differentials of degree `l_A`, by the row vectors of each degree in the balanced
 `g • ⟦s, u⟧ = ⟦s, u · g⁻¹⟧`. -/
 theorem IsGraded.typeABoxModule_balancedProduct [CharP R 2] [SMulCommClass GB GAᵐᵒᵖ U]
     (hP : P.IsGraded Ag Bg gr lB) (hMm : Mm.IsGraded Bg Mg lB)
-    (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hl : ∀ u : U, op (lA : GA) • u = lB • u) :
-    (P.typeABoxModule Mm hM).IsGraded Ag (boxGradedPart (G := GB) Mg gr) lA := by
+    (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hl : ∀ u : U, op (lA : GA) • u = lB • u) :
+    (P.typeABoxModule Mm h).IsGraded Ag (boxGradedPart (G := GB) Mg gr) lA := by
   rw [← boxGradedPartAlong_mk]
-  exact hP.typeABoxModule hMm hM BalancedProduct.mk_smul_left BalancedProduct.mk_op_smul
+  exact hP.typeABoxModule hMm h BalancedProduct.mk_smul_left BalancedProduct.mk_op_smul
     fun s u ↦ by rw [← hl, BalancedProduct.mk_op_smul]
 
 end Along
@@ -342,11 +343,12 @@ those whose entries all have degree `s`. The map `π s u = u⁻¹ • s` from `S
 theorem isGraded_typeABoxModule_identity (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0)
     (hιι : ∀ s, ι s * ι s = ι s) (hsum : ∑ s, ι s = 1)
     (hA : ∀ {g h : G} {a b : A}, a ∈ Ag g → b ∈ Ag h → a * b ∈ Ag (g * h))
-    (hι1 : ∀ s, ι s ∈ Ag 1) {l : Subgroup.center G} (hMm : Mm.IsGraded Ag Mg l)
-    (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
-    ((identity ι hd hι hιι hsum).typeABoxModule Mm hM).IsGraded Ag
+    (hι1 : ∀ s, ι s ∈ Ag 1) {l : Subgroup.center G} (hMm : Mm.IsGraded Ag Mg l) :
+    ((identity ι hd hι hιι hsum).typeABoxModule Mm
+        (Or.inl (isLeftBounded_identity hd hι hιι hsum))).IsGraded Ag
       (fun s ↦ Submodule.pi Set.univ fun _ ↦ Mg s) l := by
-  have h := (isGraded_identity hd hι hιι hsum hA hι1 (l : G)).typeABoxModule hMm hM
+  have h := (isGraded_identity hd hι hιι hsum hA hι1 (l : G)).typeABoxModule hMm
+    (Or.inl (isLeftBounded_identity hd hι hιι hsum))
     (π := fun s (u : G) ↦ u⁻¹ • s) (lA := (l : G))
     (fun h s u ↦ by rw [smul_eq_mul, mul_inv_rev, inv_inv, mul_smul])
     (fun g s u ↦ by rw [op_smul_eq_mul, mul_inv_rev, mul_smul])

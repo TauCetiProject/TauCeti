@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Algebra.Spectrum.Quasispectrum
 public import Mathlib.Tactic.NoncommRing
-public import Mathlib.Algebra.Group.Commutator
 
 /-!
 # The quasi-multiplication of a unital ring
@@ -27,9 +26,6 @@ identity `a * b - 1 = (a - 1) + (b - 1) + (a - 1) * (b - 1)`.
   `x ↦ 1 + x`, for a ring `B`.
 
 ## Main results
-
-* `Units.commutator_sub_one_eq_mul_sub_mul`: the commutator minus one factors through the
-  difference of products of the two increments.
 
 * `TauCeti.mul_sub_one_eq_add_add_mul`: `a * b - 1 = (a - 1) + (b - 1) + (a - 1) * (b - 1)`.
 -/
@@ -77,19 +73,3 @@ theorem mul_sub_one_eq_add_add_mul {B : Type*} [Ring B] (a b : B) :
   noncomm_ring
 
 end TauCeti
-
-open scoped commutatorElement
-
-/-- Subtracting one from a commutator of units gives the difference of the two ordered products
-of their increments, multiplied on the right by the two inverses. -/
-theorem Units.commutator_sub_one_eq_mul_sub_mul {R : Type*} [Ring R] (g h : Rˣ) :
-    (↑⁅g, h⁆ : R) - 1 =
-      (((g : R) - 1) * ((h : R) - 1) - ((h : R) - 1) * ((g : R) - 1)) *
-        (↑g⁻¹ : R) * (↑h⁻¹ : R) := by
-  have hc : ((g : R) - 1) * ((h : R) - 1) - ((h : R) - 1) * ((g : R) - 1) =
-      (g : R) * (h : R) - (h : R) * (g : R) := by
-    simp only [sub_one_mul, mul_sub_one]
-    abel
-  rw [hc]
-  simp only [commutatorElement_def, Units.val_mul, sub_mul]
-  rw [mul_assoc (h : R) (g : R), Units.mul_inv, mul_one, Units.mul_inv]

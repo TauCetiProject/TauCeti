@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.RaisesDegree.WeightShift.Basic
 import Mathlib.Algebra.Order.Group.OrderIso
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.Algebra.Quasiregular
+import TauCeti.Algebra.Ring.Commutator
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!

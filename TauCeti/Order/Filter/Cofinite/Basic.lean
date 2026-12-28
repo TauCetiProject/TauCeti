@@ -10,6 +10,9 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Basic.Finite.Sigma
+import Mathlib.Basic.Finite.Sum
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Order.Interval.Set.Infinite
 
 /-!
@@ -34,6 +37,11 @@ the whole group (`Filter.Tendsto.extend_cofinite`).
 On a sigma type with finitely many components, convergence along the cofinite filter can be checked
 on each component (`Filter.tendsto_cofinite_sigma_iff`); for instance, the row norms of an operator
 into a finite sum of coefficient models tend to zero when they do on each summand.
+
+Reindexing a family of multi-indices `ι → ℕ` along the addition `(β, β') ↦ β + β'` of two
+multi-indices, written in the coordinates `ι ⊕ ι`, preserves and reflects convergence along the
+cofinite filter (`Filter.tendsto_comp_inl_add_comp_inr_cofinite_iff`), since this map is surjective
+with finite fibres.
 
 Let `A` be a finite subset of a dense linear order without a largest element, and let `F x` be
 subsets of it. For generic `t`, eventually along a filter `F x` has as many points above `t` as `A`,
@@ -149,5 +157,26 @@ theorem tendsto_cofinite_sigma_iff {ι β : Type*} [Finite ι] {α : ι → Type
   rw [mem_map, mem_cofinite]
   exact (Set.finite_univ.sigma fun i _ ↦ mem_cofinite.mp (hf i hs)).subset
     fun _ hx ↦ ⟨Set.mem_univ _, hx⟩
+
+/-- Reindexing a family of multi-indices `ι → ℕ` along the addition `(β, β') ↦ β + β'`, written in
+the coordinates `ι ⊕ ι`, preserves and reflects convergence along the cofinite filter: this map is
+surjective with finite fibres. -/
+theorem tendsto_comp_inl_add_comp_inr_cofinite_iff {ι Y : Type*} [Finite ι] {u : (ι → ℕ) → Y}
+    {l : Filter Y} :
+    Tendsto (fun γ : ι ⊕ ι → ℕ ↦ u (γ ∘ Sum.inl + γ ∘ Sum.inr)) cofinite l ↔
+      Tendsto u cofinite l := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp <| Tendsto.cofinite_of_finite_preimage_singleton fun α ↦ ?_⟩
+  · -- `u` is the reindexed family restricted along the injection `α ↦ (α, 0)`.
+    have hinj : Function.Injective fun α : ι → ℕ ↦ (Sum.elim α 0 : ι ⊕ ι → ℕ) := fun α α' hα ↦
+      funext fun i ↦ congrFun hα (Sum.inl i)
+    have hu : (fun γ : ι ⊕ ι → ℕ ↦ u (γ ∘ Sum.inl + γ ∘ Sum.inr)) ∘ (fun α ↦ Sum.elim α 0) = u :=
+      funext fun α ↦ by simp
+    exact hu ▸ h.comp hinj.tendsto_cofinite
+  · -- A multi-index `γ` with `γ ∘ inl + γ ∘ inr = α` is bounded by `α` in both halves.
+    refine (Set.Finite.pi (t := fun k ↦ Set.Iic (Sum.elim α α k)) fun _ ↦ Set.finite_Iic _).subset
+      fun γ hγ k _ ↦ ?_
+    have hγ' := congrFun (Set.mem_singleton_iff.1 hγ)
+    rcases k with i | i <;> simp only [Sum.elim_inl, Sum.elim_inr, Set.mem_Iic, ← hγ' i,
+      Pi.add_apply, Function.comp_apply] <;> omega
 
 end Filter

@@ -12,6 +12,8 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Splitting
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.SpecialLinearGroup
 public import TauCeti.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
+import TauCeti.MeasureTheory.Group.HomogeneousSpace
+import TauCeti.Topology.Algebra.ProperAction.Orbit
 
 /-!
 # Haar measure on `SL(2, ℝ)`
@@ -23,12 +25,9 @@ uniquely `toSL2R z * k` with `z = g • i` and `k ∈ K`. This file builds a lef
 `SL(2, ℝ)` from this splitting: the push-forward of the product of the invariant measure
 `dx dy / y²` on `ℍ` and the normalized Haar measure of `K`.
 
-Left translation by `g` acts on the coordinates `(z, k)` as the skew product
-`(z, k) ↦ (g • z, κ(g, z) * k)`, where `κ(g, z) = toSL2R (g • z)⁻¹ * g * toSL2R z` lies in `K`.
-The first coordinate preserves `dx dy / y²`, which is `SL(2, ℝ)`-invariant, and for each `z` the
-second is a left translation of `K`, which preserves its Haar measure. So the product measure is
-preserved and its push-forward is left invariant. The splitting is a homeomorphism, so the
-push-forward is finite on compact sets and positive on open sets: it is a Haar measure.
+This is the case of `SL(2, ℝ)` acting on `ℍ` of the general construction for homogeneous spaces with
+compact stabilizers in `TauCeti/MeasureTheory/Group/HomogeneousSpace.lean`, which shows that the
+push-forward is a Haar measure (`MeasureTheory.Measure.isHaarMeasure_map_prod_stabilizer`).
 
 The normalization makes the orbit map `g ↦ g • i` measure preserving onto `ℍ`: the preimage of a
 set `E ⊆ ℍ` has the hyperbolic area of `E` (`Matrix.SpecialLinearGroup.volume_preimage_smul_I`).
@@ -93,49 +92,27 @@ theorem volume_preimage_smul_I (E : Set ℍ) :
       and_true]
   rw [volume_sl2r_apply, this, prod_prod, measure_univ, mul_one]
 
+/-- The Haar measure of `SL(2, ℝ)` in the form of the general construction. -/
+private theorem volume_sl2r_eq_map_mul :
+    (volume : Measure SL(2, ℝ)) =
+      (volume.prod stabilizerIHaar).map fun p ↦ toSL2R p.1 * p.2 := by
+  rw [volume_sl2r_eq, funext toSL2RMulHomeomorph_apply]
+
 /-- The orbit map `g ↦ g • i` is measure preserving from the Haar measure of `SL(2, ℝ)` to the
 hyperbolic area of `ℍ`. -/
 theorem measurePreserving_smul_I :
     MeasurePreserving (fun g : SL(2, ℝ) ↦ g • I) volume volume := by
   have hm : Measurable fun g : SL(2, ℝ) ↦ g • I := (continuous_id.smul continuous_const).measurable
-  exact ⟨hm, Measure.ext fun E hE ↦ by rw [Measure.map_apply hm hE, volume_preimage_smul_I]⟩
+  refine ⟨hm, ?_⟩
+  rw [volume_sl2r_eq_map_mul]
+  exact map_smul_const_map_prod_stabilizer hm continuous_toSL2R.measurable toSL2R_smul_I volume
+    stabilizerIHaar
 
-/-- The `K`-coordinate of `g * toSL2R z`: the element `toSL2R (g • z)⁻¹ * g * toSL2R z` of the
-stabilizer of `i`. -/
-private def kappa (g : SL(2, ℝ)) (z : ℍ) : MulAction.stabilizer SL(2, ℝ) I :=
-  ⟨(toSL2R (g • z))⁻¹ * (g * toSL2R z), by
-    simpa [mul_smul] using toSL2R_inv_mul_mem_stabilizer (g * toSL2R z)⟩
-
-/-- The `K`-coordinate `κ(g, z)` is continuous in `z`. -/
-private theorem continuous_kappa (g : SL(2, ℝ)) : Continuous (kappa g) :=
-  Continuous.subtype_mk ((continuous_toSL2R.comp (continuous_const.smul continuous_id)).inv.mul
-    (continuous_const.mul continuous_toSL2R)) _
-
-/-- The Haar measure of `SL(2, ℝ)` is left invariant: in the coordinates `ℍ × K` left translation
-is a skew product of measure preserving maps. -/
-instance instIsMulLeftInvariantSL2R : (volume : Measure SL(2, ℝ)).IsMulLeftInvariant := by
-  refine ⟨fun g ↦ ?_⟩
-  -- left translation by `g` is the skew product `(z, k) ↦ (g • z, κ(g, z) * k)` in coordinates
-  have hskew : MeasurePreserving (fun p : ℍ × MulAction.stabilizer SL(2, ℝ) I ↦
-      (g • p.1, kappa g p.1 * p.2)) (volume.prod stabilizerIHaar) (volume.prod stabilizerIHaar) :=
-    (measurePreserving_smul g volume).skew_product (g := fun z k ↦ kappa g z * k)
-      (((continuous_kappa g).comp continuous_fst).mul continuous_snd).measurable
-      (Filter.Eventually.of_forall fun z ↦ map_mul_left_eq_self _ _)
-  have hcomm : (g * ·) ∘ toSL2RMulHomeomorph = toSL2RMulHomeomorph ∘
-      fun p : ℍ × MulAction.stabilizer SL(2, ℝ) I ↦ (g • p.1, kappa g p.1 * p.2) := by
-    ext1 p
-    simp [kappa, mul_assoc]
-  rw [volume_sl2r_eq, Measure.map_map (measurable_const_mul g) toSL2RMulHomeomorph.measurable,
-    hcomm, ← Measure.map_map toSL2RMulHomeomorph.measurable hskew.measurable, hskew.map_eq]
-
-/-- The measure on `SL(2, ℝ)` is a left Haar measure: it is the push-forward along a homeomorphism
-of a product measure finite on compact sets and positive on open sets. -/
-instance instIsHaarMeasureSL2R : (volume : Measure SL(2, ℝ)).IsHaarMeasure where
-  toIsFiniteMeasureOnCompacts := by
-    rw [volume_sl2r_eq]
-    exact IsFiniteMeasureOnCompacts.map _ _
-  toIsOpenPosMeasure := by
-    rw [volume_sl2r_eq]
-    exact toSL2RMulHomeomorph.continuous.isOpenPosMeasure_map toSL2RMulHomeomorph.surjective
+/-- The measure on `SL(2, ℝ)` is a left Haar measure, by the general construction of a Haar measure
+from an invariant measure on a homogeneous space with compact stabilizers. -/
+instance instIsHaarMeasureSL2R : (volume : Measure SL(2, ℝ)).IsHaarMeasure := by
+  rw [volume_sl2r_eq_map_mul]
+  exact isHaarMeasure_map_prod_stabilizer (ProperSMul.isProperMap_smul_const I)
+    continuous_toSL2R.measurable toSL2R_smul_I volume stabilizerIHaar
 
 end Matrix.SpecialLinearGroup

@@ -52,6 +52,8 @@ and the `(m a)`-th roots of unity if it fixes the `m`-th ones and `a` is a unit 
 (`ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_mul_eq_one`).
 At a place above a prime `q` the decomposition group fixes the roots of unity of order dividing
 `q - 1` (`ValuationSubring.smul_eq_of_mem_decompositionGroup_of_pow_eq_one`).
+The conjugates of a valuation with trivial decomposition group are pairwise inequivalent
+(`Valuation.eq_of_decompositionGroup_eq_bot_of_isEquiv_comap`).
 Closedness of these groups for a topological `Γ` is in
 `TauCeti/RingTheory/Valuation/Ramification/DecompositionGroup/Topology.lean`.
 
@@ -466,3 +468,20 @@ theorem comap_inertiaGroup_le {φ : Γ →* Γ'} (hf : ∀ (σ : Γ) (x : Ω), f
 end Comap
 
 end ValuationSubring
+
+namespace Valuation
+
+/-- If the valuation ring of `w` has trivial decomposition group in `Γ`, then the conjugates
+`w ∘ σ` for `σ ∈ Γ` are pairwise inequivalent. -/
+theorem eq_of_decompositionGroup_eq_bot_of_isEquiv_comap {Ω Γ Γ₀ : Type*} [Field Ω] [Group Γ]
+    [MulSemiringAction Γ Ω] [LinearOrderedCommGroupWithZero Γ₀] {w : Valuation Ω Γ₀}
+    (h : w.valuationSubring.decompositionGroup Γ = ⊥) {σ τ : Γ}
+    (he : (w.comap (MulSemiringAction.toRingHom Γ Ω σ)).IsEquiv
+      (w.comap (MulSemiringAction.toRingHom Γ Ω τ))) : σ = τ := by
+  have hmem : τ * σ⁻¹ ∈ w.valuationSubring.decompositionGroup Γ :=
+    (ValuationSubring.mem_decompositionGroup_iff_forall ..).2 fun y ↦ by
+      simpa [mul_smul] using (he.le_one_iff_le_one (x := σ⁻¹ • y)).symm
+  rw [h, Subgroup.mem_bot, mul_inv_eq_one] at hmem
+  exact hmem.symm
+
+end Valuation

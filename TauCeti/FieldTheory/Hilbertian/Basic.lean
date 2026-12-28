@@ -50,6 +50,14 @@ is not Hilbertian.
   Hilbert set of `Y ^ n - g(T)` for a polynomial `g` is where `Y ^ n - g(t)` is irreducible.
 * `TauCeti.RationalSpecialization.mem_hilbertSet_singleton_X_pow_sub_C_X_iff_of_prime`: for a
   prime `q`, the Hilbert set of `Y ^ q - T` is the set of non-`q`-th powers.
+* `TauCeti.RationalSpecialization.exists_hilbertSet_singleton_eq_setOf_notMem_and_eval_ne_zero`:
+  the parameters outside a finite set at which a nonzero polynomial does not vanish form the
+  Hilbert set of one irreducible separable polynomial.
+* `TauCeti.RationalSpecialization.mem_hilbertSet_image_map_iff`: substituting `σ T` for the
+  parameter moves Hilbert sets along the values of `σ T`.
+* `TauCeti.RationalSpecialization.exists_hilbertSet_diff_subset_preimage_hilbertSet`: in
+  characteristic zero, Hilbert sets of a finite extension `L` contain, up to finitely many
+  parameters, the Hilbert set of a family over the base field.
 * `TauCeti.IsHilbertian.exists_notMem_eval_ne_zero_mem_hilbertSet`: over a Hilbertian field,
   every admissible family has a common parameter outside a prescribed finite set at which a
   prescribed nonzero polynomial does not vanish.
@@ -165,6 +173,25 @@ theorem hilbertSet_singleton_X_sub_C_inv_algebraMap {h : K[X]} (hh : h ≠ 0) :
   rw [hilbertSet_singleton_X_sub_C, Set.mem_ofPred_eq, Set.mem_ofPred_eq,
     ← mem_regularSubring_iff, inv_algebraMap_mem_regularSubring_iff hh]
 
+/-- **Finite sets and guards as Hilbert sets.** For a nonzero polynomial `g ∈ K[T]` and a finite set
+`A ⊆ K`, the parameters outside `A` at which `g` does not vanish form the Hilbert set of one
+irreducible separable polynomial, namely `Y - 1/h` for `h = g · ∏_{a ∈ A} (T - a)`. -/
+theorem exists_hilbertSet_singleton_eq_setOf_notMem_and_eval_ne_zero {g : K[X]} (hg : g ≠ 0)
+    {A : Set K} (hA : A.Finite) :
+    ∃ q : (RatFunc K)[X], Irreducible q ∧ q.Separable ∧
+      hilbertSet {q} = {t | t ∉ A ∧ g.eval t ≠ 0} := by
+  classical
+  set h : K[X] := g * ∏ a ∈ hA.toFinset, (X - C a) with h_def
+  have hh : h ≠ 0 :=
+    mul_ne_zero hg (Finset.prod_ne_zero_iff.mpr fun a _ ↦ X_sub_C_ne_zero a)
+  refine ⟨X - C (algebraMap K[X] (RatFunc K) h)⁻¹, irreducible_X_sub_C _, separable_X_sub_C, ?_⟩
+  rw [hilbertSet_singleton_X_sub_C_inv_algebraMap hh]
+  ext t
+  simp only [Set.mem_ofPred_eq, h_def, eval_mul, eval_prod, eval_sub, eval_X, eval_C, ne_eq,
+    mul_eq_zero, Finset.prod_eq_zero_iff, Set.Finite.mem_toFinset, sub_eq_zero, exists_eq_right',
+    not_or]
+  exact and_comm
+
 /-- The Hilbert set of `Y ^ n - g(T)`, for a polynomial `g ∈ K[T]`, is the set of parameters `t`
 for which `Y ^ n - g(t)` is irreducible. -/
 theorem mem_hilbertSet_singleton_X_pow_sub_C_algebraMap_iff {n : ℕ} {g : K[X]} {t : K} :
@@ -189,6 +216,22 @@ powers in `K`. -/
 theorem mem_hilbertSet_singleton_X_pow_sub_C_X_iff_of_prime {q : ℕ} (hq : q.Prime) {t : K} :
     t ∈ hilbertSet {X ^ q - C (RatFunc.X : RatFunc K)} ↔ ∀ b : K, b ^ q ≠ t := by
   rw [mem_hilbertSet_singleton_X_pow_sub_C_X_iff, irreducible_X_pow_sub_C_iff_of_prime hq]
+
+/-- **Hilbert sets under substitution of the parameter.** Let `σ` be a `K`-algebra endomorphism
+of `K(T)` such that `σ T` is regular at `u` with value `t`. Then `u` lies in the Hilbert set of the
+polynomials `p(σ T, Y)` for `p ∈ s` exactly when `t` lies in the Hilbert set of `s`. -/
+theorem mem_hilbertSet_image_map_iff {σ : RatFunc K →ₐ[K] RatFunc K} {u : K}
+    (hX : σ RatFunc.X ∈ regularSubring u) {s : Set (RatFunc K)[X]} :
+    u ∈ hilbertSet ((fun p ↦ p.map (σ : RatFunc K →+* RatFunc K)) '' s) ↔
+      RatFunc.eval (RingHom.id K) u (σ RatFunc.X) ∈ hilbertSet s := by
+  simp only [mem_hilbertSet, Set.forall_mem_image]
+  refine forall₂_congr fun p _ ↦ ?_
+  have hreg : (∀ n, ((p.map (σ : RatFunc K →+* RatFunc K)).coeff n).denom.eval u ≠ 0) ↔
+      ∀ n, (p.coeff n).denom.eval (RatFunc.eval (RingHom.id K) u (σ RatFunc.X)) ≠ 0 := by
+    simp only [coeff_map, ← mem_regularSubring_iff, RingHom.coe_coe]
+    exact forall_congr' fun n ↦ algHom_mem_regularSubring_iff hX
+  rw [hreg, specialize_map_algHom hX,
+    natDegree_map_eq_of_injective (σ : RatFunc K →+* RatFunc K).injective]
 
 end RationalSpecialization
 
@@ -256,6 +299,62 @@ private theorem exists_irreducible_natDegree_eq_finrank_mul_dvd_map_comp [CharZe
   obtain ⟨q, hq⟩ := AdjoinRoot.mk_eq_zero.mp hz
   exact ⟨_, b, q, minpoly.irreducible haint, hdeg, hq⟩
 
+/-- **Hilbert sets descend along finite extensions.** For a finite extension `L/K` in
+characteristic zero and a finite family `s` of irreducible polynomials in `L(T)[Y]`, there are a
+finite family `S` of irreducible separable polynomials in `K(T)[Y]` and a finite set `A ⊆ K` such
+that every parameter of `K` in the Hilbert set of `S` and outside `A` lies, as a parameter of
+`L`, in the Hilbert set of `s`. See Serre, *Topics in Galois Theory*, §3.2.1. -/
+theorem RationalSpecialization.exists_hilbertSet_diff_subset_preimage_hilbertSet [CharZero K]
+    {s : Finset (RatFunc L)[X]} (hs : ∀ p ∈ s, Irreducible p) :
+    ∃ (S : Finset (RatFunc K)[X]) (A : Set K), (∀ r ∈ S, Irreducible r ∧ r.Separable) ∧
+      A.Finite ∧ hilbertSet (S : Set (RatFunc K)[X]) \ A ⊆
+        algebraMap K L ⁻¹' hilbertSet (s : Set (RatFunc L)[X]) := by
+  classical
+  have hex (p : s) :=
+    exists_irreducible_natDegree_eq_finrank_mul_dvd_map_comp (K := K) (hs p p.property)
+  choose g b q hg hdeg he using hex
+  let f := algebraMap K L
+  let G (p : s) := (g p).map (algebraMap (RatFunc K) (RatFunc L))
+  let B (r : (RatFunc L)[X]) : Set L :=
+    {u | (∃ n, (r.coeff n).denom.eval u = 0) ∨ (specialize u r).natDegree ≠ r.natDegree}
+  have hB (r : (RatFunc L)[X]) : (f ⁻¹' B r).Finite :=
+    (finite_setOf_exists_eval_denom_coeff_eq_zero_or_natDegree_ne r).preimage f.injective.injOn
+  let family (p : s) : Finset (RatFunc L)[X] := {↑p, G p, b p, q p}
+  let A : Set K := ⋃ p : s, ⋃ r ∈ family p, f ⁻¹' B r
+  have hA : A.Finite := Set.finite_iUnion fun p ↦
+    (family p).finite_toSet.biUnion fun r _ ↦ hB r
+  let S := s.attach.image g
+  have hS (r : (RatFunc K)[X]) (hr : r ∈ S) : Irreducible r ∧ r.Separable := by
+    obtain ⟨p, _, rfl⟩ := Finset.mem_image.mp hr
+    exact ⟨hg p, (hg p).separable⟩
+  refine ⟨S, A, hS, hA, fun t ⟨htS, htA⟩ ↦ mem_hilbertSet.mpr fun p hp ↦ ?_⟩
+  let i : s := ⟨p, hp⟩
+  have hi : g i ∈ S := Finset.mem_image.mpr ⟨i, Finset.mem_attach s i, rfl⟩
+  obtain ⟨_, htd, hti⟩ := mem_hilbertSet.mp htS _ hi
+  have htB (r : (RatFunc L)[X]) (hr : r ∈ family i) :
+      (∀ n, (r.coeff n).denom.eval (f t) ≠ 0) ∧ (specialize (f t) r).natDegree = r.natDegree := by
+    have h : f t ∉ B r := fun ht ↦ htA (Set.mem_iUnion.mpr
+      ⟨i, Set.mem_iUnion₂_of_mem hr (Set.mem_preimage.mpr ht)⟩)
+    simpa only [B, Set.mem_ofPred_eq, not_or, not_exists, not_not] using h
+  have htp := htB p (by simp [family, i])
+  have htG := htB (G i) (by simp [family])
+  have htb := htB (b i) (by simp [family])
+  have htq := htB (q i) (by simp [family])
+  have hpdeg : 0 < (specialize (f t) p).natDegree := htp.2.symm ▸ (hs p hp).natDegree_pos
+  have htd' : (specialize t (g i)).natDegree = Module.finrank K L * p.natDegree :=
+    htd.trans (hdeg i)
+  refine ⟨htp.1, htp.2, ?_⟩
+  refine irreducible_of_dvd_map_comp_of_finrank_mul_natDegree_sub_one_lt
+    (b := specialize (f t) (b i)) hpdeg hti ?_ ?_
+  · rw [htd', ← htp.2]
+    exact Nat.mul_lt_mul_of_pos_left (Nat.sub_lt hpdeg Nat.one_pos) Module.finrank_pos
+  · have hcomp : (G i).comp (b i) = p * q i := he i
+    have hdiv : specialize (f t) p ∣
+        (specialize (f t) (G i)).comp (specialize (f t) (b i)) := by
+      refine ⟨specialize (f t) (q i), ?_⟩
+      rw [← specialize_comp htG.1 htb.1, hcomp, specialize_mul htp.1 htq.1]
+    simpa only [G, f, specialize_map_ratFunc] using hdiv
+
 end FiniteExtension
 
 namespace IsHilbertian
@@ -269,20 +368,11 @@ theorem exists_notMem_eval_ne_zero_mem_hilbertSet (hK : IsHilbertian K)
     (hg : g ≠ 0) {A : Set K} (hA : A.Finite) :
     ∃ t ∉ A, g.eval t ≠ 0 ∧ t ∈ hilbertSet (s : Set (RatFunc K)[X]) := by
   classical
-  -- The guard `h = g · ∏_{a ∈ A} (T - a)` vanishes on `A` and at the roots of `g`; adjoin the
-  -- linear polynomial `Y - 1/h`, whose Hilbert set is the complement of the zeros of `h`.
-  set h : K[X] := g * ∏ a ∈ hA.toFinset, (X - C a) with h_def
-  have hh : h ≠ 0 :=
-    mul_ne_zero hg (Finset.prod_ne_zero_iff.mpr fun a _ ↦ X_sub_C_ne_zero a)
-  set q : (RatFunc K)[X] := X - C (algebraMap K[X] (RatFunc K) h)⁻¹
-  obtain ⟨t, ht⟩ := hK (insert q s) (by
-    simpa [q, irreducible_X_sub_C, separable_X_sub_C] using hs)
-  rw [Finset.coe_insert, hilbertSet_insert, hilbertSet_singleton_X_sub_C_inv_algebraMap hh] at ht
-  obtain ⟨hht, hts⟩ := ht
-  rw [Set.mem_ofPred_eq, h_def, eval_mul, eval_prod] at hht
-  refine ⟨t, fun htA ↦ ?_, left_ne_zero_of_mul hht, hts⟩
-  exact Finset.prod_ne_zero_iff.mp (right_ne_zero_of_mul hht) t (hA.mem_toFinset.mpr htA)
-    (by simp)
+  obtain ⟨q, hq, hqs, hqA⟩ :=
+    exists_hilbertSet_singleton_eq_setOf_notMem_and_eval_ne_zero hg hA
+  obtain ⟨t, ht⟩ := hK (insert q s) (by simpa [hq, hqs] using hs)
+  rw [Finset.coe_insert, hilbertSet_insert, hqA] at ht
+  exact ⟨t, ht.1.1, ht.1.2, ht.2⟩
 
 /-- Over a Hilbertian field the Hilbert set of every finite family of irreducible separable
 polynomials in `K(T)[Y]` is infinite. -/
@@ -313,53 +403,11 @@ theorem infinite_setOf_forall_pow_ne (hK : IsHilbertian K) {n : ℕ} (hn : n ≠
 See Serre, *Topics in Galois Theory*, §3.2.1. -/
 theorem of_finite_extension (hK : IsHilbertian K) [CharZero K]
     (L : Type*) [Field L] [Algebra K L] [FiniteDimensional K L] : IsHilbertian L := by
-  classical
   intro s hs
-  have hex (p : s) :=
-    exists_irreducible_natDegree_eq_finrank_mul_dvd_map_comp (K := K) (hs p p.property).1
-  choose g b q hg hdeg he using hex
-  let f := algebraMap K L
-  let G (p : s) := (g p).map (algebraMap (RatFunc K) (RatFunc L))
-  let B (r : (RatFunc L)[X]) : Set L :=
-    {u | (∃ n, (r.coeff n).denom.eval u = 0) ∨ (specialize u r).natDegree ≠ r.natDegree}
-  have hB (r : (RatFunc L)[X]) : (f ⁻¹' B r).Finite :=
-    (finite_setOf_exists_eval_denom_coeff_eq_zero_or_natDegree_ne r).preimage f.injective.injOn
-  let family (p : s) : Finset (RatFunc L)[X] := {↑p, G p, b p, q p}
-  let A : Set K := ⋃ p : s, ⋃ r ∈ family p, f ⁻¹' B r
-  have hA : A.Finite := Set.finite_iUnion fun p ↦
-    (family p).finite_toSet.biUnion fun r _ ↦ hB r
-  let S := s.attach.image g
-  have hS (r : (RatFunc K)[X]) (hr : r ∈ S) : Irreducible r ∧ r.Separable := by
-    obtain ⟨p, _, rfl⟩ := Finset.mem_image.mp hr
-    exact ⟨hg p, (hg p).separable⟩
-  obtain ⟨t, htA, _, htS⟩ := hK.exists_notMem_eval_ne_zero_mem_hilbertSet hS one_ne_zero hA
-  refine ⟨f t, mem_hilbertSet.mpr fun p hp ↦ ?_⟩
-  let i : s := ⟨p, hp⟩
-  have hi : g i ∈ S := Finset.mem_image.mpr ⟨i, Finset.mem_attach s i, rfl⟩
-  obtain ⟨_, htd, hti⟩ := mem_hilbertSet.mp htS _ hi
-  have htB (r : (RatFunc L)[X]) (hr : r ∈ family i) :
-      (∀ n, (r.coeff n).denom.eval (f t) ≠ 0) ∧ (specialize (f t) r).natDegree = r.natDegree := by
-    have h : f t ∉ B r := fun ht ↦ htA (Set.mem_iUnion.mpr
-      ⟨i, Set.mem_iUnion₂_of_mem hr (Set.mem_preimage.mpr ht)⟩)
-    simpa only [B, Set.mem_ofPred_eq, not_or, not_exists, not_not] using h
-  have htp := htB p (by simp [family, i])
-  have htG := htB (G i) (by simp [family])
-  have htb := htB (b i) (by simp [family])
-  have htq := htB (q i) (by simp [family])
-  have hpdeg : 0 < (specialize (f t) p).natDegree := htp.2.symm ▸ (hs p hp).1.natDegree_pos
-  have htd' : (specialize t (g i)).natDegree = Module.finrank K L * p.natDegree :=
-    htd.trans (hdeg i)
-  refine ⟨htp.1, htp.2, ?_⟩
-  refine irreducible_of_dvd_map_comp_of_finrank_mul_natDegree_sub_one_lt
-    (b := specialize (f t) (b i)) hpdeg hti ?_ ?_
-  · rw [htd', ← htp.2]
-    exact Nat.mul_lt_mul_of_pos_left (Nat.sub_lt hpdeg Nat.one_pos) Module.finrank_pos
-  · have hcomp : (G i).comp (b i) = p * q i := he i
-    have hdiv : specialize (f t) p ∣
-        (specialize (f t) (G i)).comp (specialize (f t) (b i)) := by
-      refine ⟨specialize (f t) (q i), ?_⟩
-      rw [← specialize_comp htG.1 htb.1, hcomp, specialize_mul htp.1 htq.1]
-    simpa only [G, f, specialize_map_ratFunc] using hdiv
+  obtain ⟨S, A, hS, hA, hsub⟩ :=
+    exists_hilbertSet_diff_subset_preimage_hilbertSet (K := K) fun p hp ↦ (hs p hp).1
+  obtain ⟨t, htA, -, ht⟩ := hK.exists_notMem_eval_ne_zero_mem_hilbertSet hS one_ne_zero hA
+  exact ⟨algebraMap K L t, hsub ⟨ht, htA⟩⟩
 
 end IsHilbertian
 

@@ -32,6 +32,8 @@ smooth morphisms of algebraic spaces are the morphisms with `Spaces.EtaleLocal @
   surjective on points exactly when it is surjective.
 * `TauCeti.AlgebraicGeometry.Spaces.SurjectiveOnPoints.iff_surjective_of_comp_eq`: surjectivity
   of a morphism to a scheme is read on an étale atlas of its source.
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.surjectiveOnPoints`: étale atlases are surjective on
+  points.
 
 ## References
 
@@ -118,5 +120,11 @@ theorem iff_surjective_of_comp_eq {U T : Scheme.{u}} {a : yoneda.obj U ⟶ F}
   exact ⟨comp_mem _ _ _ ha, of_precomp (W' := ⊤) _ _ _ trivial⟩
 
 end SurjectiveOnPoints
+
+/-- An étale atlas is surjective on points. -/
+theorem EtaleAtlas.surjectiveOnPoints {F : SchemePresheaf.{u}} {U : Scheme.{u}}
+    {a : yoneda.obj U ⟶ F} (ha : EtaleAtlas a) : SurjectiveOnPoints a :=
+  SurjectiveOnPoints.iff_surjective_map.2
+    ((pointSet.map_surjective_iff ha.relativelyRepresentable).2 ha.surjective)
 
 end TauCeti.AlgebraicGeometry.Spaces
