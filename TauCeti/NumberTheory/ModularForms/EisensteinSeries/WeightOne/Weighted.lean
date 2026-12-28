@@ -120,8 +120,9 @@ quasi-periods have no nonconstant terms. Summing over `a`, `E₁^W` minus its va
 
 ## References
 
-* [F. Diamond and J. Shurman, *A first course in modular forms*][diamondshurman2005], §4.8, where
-  the weight-one Eisenstein series of level `N` are constructed by Hecke's trick instead.
+* [F. Diamond and J. Shurman, *A first course in modular forms*][diamondshurman2005], §4.8, whose
+  `g₁^v`, built from the Weierstrass `ζ` function and its quasi-periods, is the single-residue
+  series `weightedE1 (Pi.single v 1)`.
 * M. Abramowitz and I. A. Stegun, *Handbook of mathematical functions*, Chapter 18, for `ζ` and
   its quasi-periods.
 * The locally uniform convergence, and the bounds and limits at `i∞` by summing along rows,

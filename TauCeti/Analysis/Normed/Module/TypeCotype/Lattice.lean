@@ -21,10 +21,13 @@ power sum `(∑ |xᵢ|^r)^(1/r)`. The latter is expressed by `TauCeti.LatticePow
 The estimate is a bridge from random-sum cotype to lattice concavity. It permits estimates of
 random lattice sums using their pointwise power sums.
 
+For `r ≥ 2q`, the multiplier is at most `3C`. This uniform estimate lets one use the lattice
+moment of a sign sum at `2q` to bound its Bochner moment, as in the Khintchine–Maurey inequality.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
-  Springer, 2017, Corollary 7.2.13, pp. 86–88.
+  Springer, 2017, Corollary 7.2.13 and Theorem 7.2.15, pp. 86–88.
 -/
 
 public section
@@ -88,5 +91,17 @@ theorem LatticePower.norm_toLp_le_of_cot_le {r : ℝ} {x : ι → E} {u : E}
     eLpNorm_count_eLpNorm_eval_piLp F] at hb
   have hJnorm' : ‖J‖ₑ = ‖u‖ₑ := by simp only [← ofReal_norm, hJnorm]
   exact hb.trans ((mul_le_mul' le_rfl hF).trans_eq (by rw [mul_one, hJnorm']; ring))
+
+/-- At every exponent at least twice the cotype exponent, the lattice concavity constant
+is at most three times the cotype constant. -/
+theorem LatticePower.norm_toLp_le_three_mul_of_cot_le {r : ℝ} {x : ι → E} {u : E}
+    (h : LatticePower (.ofReal r) x u) {ν : Measure ℝ} [IsProbabilityMeasure ν]
+    {q : ℝ} {C : ℝ≥0} (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1) (hq : 1 ≤ q) (hr : 2 * q ≤ r)
+    (hC : TypeCotype.cot E ν (.ofReal q) (.ofReal q) ≤ C) :
+    ‖WithLp.toLp (.ofReal r) x‖ ≤ 3 * C * ‖u‖ := by
+  refine (h.norm_toLp_le_of_cot_le hν hq (by linarith) hC).trans ?_
+  rw [mul_right_comm _ (C : ℝ)]
+  gcongr
+  exact rpow_mul_lorentzEmbeddingConstant_le_three hq hr
 
 end TauCeti

@@ -12,6 +12,7 @@ import Mathlib.RingTheory.MvPolynomial.Tower
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.ZMod
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonIdentities
@@ -543,10 +544,9 @@ theorem lambdaAdamsPoly_eq_sum (n : ℕ) :
   -- Newton's identity `n eₙ = (-1)^(n + 1) ∑_{i < n} (-1)ⁱ eᵢ p_(n - i)`, with the term `i = 0`
   -- split off
   have hnewton := s.mul_esymm_eq_sum n
-  rw [Finset.sum_filter, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_range_succ,
-    Finset.sum_ite_of_true fun i hi => Finset.mem_range.mp hi, Finset.range_eq_Ico,
+  rw [TauCeti.sum_antidiagonal_filter_fst_lt_eq_sum_range, Finset.range_eq_Ico,
     Finset.sum_eq_sum_Ico_succ_bot (Nat.pos_of_ne_zero hn)] at hnewton
-  simp only [lt_irrefl, ↓reduceIte, add_zero, pow_zero, Multiset.esymm_zero, one_mul,
+  simp only [pow_zero, Multiset.esymm_zero, one_mul,
     Nat.sub_zero, zero_add] at hnewton
   have hsq : ((-1 : S) ^ (n + 1)) ^ 2 = 1 := by
     rw [← pow_mul, pow_mul', neg_one_sq, one_pow]

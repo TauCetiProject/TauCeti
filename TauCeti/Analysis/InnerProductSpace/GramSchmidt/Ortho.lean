@@ -116,6 +116,32 @@ theorem inner_gramSchmidt_eq_inner_of_inner_eq_zero {f : ι → E} {i : ι} {u :
   rw [Finset.sum_eq_zero (fun j hj ↦ by rw [h j hj, mul_zero]), add_zero] at he
   exact he.symm
 
+open InnerProductSpace in
+/-- Two linearly independent vectors admit an orthonormal normalization by a shear of the
+second vector and nonzero scalings of both vectors. -/
+theorem _root_.LinearIndependent.exists_orthonormal_normalization
+    {u v : E} (h : LinearIndependent 𝕜 ![u, v]) :
+    ∃ a b c : 𝕜, a ≠ 0 ∧ b ≠ 0 ∧ Orthonormal 𝕜 ![a • u, b • (v + c • u)] := by
+  let f : Fin 2 → E := ![u, v]
+  have h0 : gramSchmidt 𝕜 f 0 = u := gramSchmidt_bot 𝕜 f
+  have hi : Finset.Iio (1 : Fin 2) = {0} := by decide
+  let c : 𝕜 := -(inner 𝕜 u v / (‖u‖ : 𝕜) ^ 2)
+  have h1 : gramSchmidt 𝕜 f 1 = v + c • u := by
+    rw [gramSchmidt_def, hi, Finset.sum_singleton, h0, Submodule.starProjection_singleton]
+    simp [f, c, sub_eq_add_neg, neg_smul]
+  refine ⟨((‖u‖⁻¹ : ℝ) : 𝕜), ((‖gramSchmidt 𝕜 f 1‖⁻¹ : ℝ) : 𝕜), c,
+    RCLike.ofReal_ne_zero.mpr (inv_ne_zero (norm_ne_zero_iff.mpr (h.ne_zero 0))),
+    RCLike.ofReal_ne_zero.mpr (inv_ne_zero (norm_ne_zero_iff.mpr (gramSchmidt_ne_zero 1 h))), ?_⟩
+  convert gramSchmidtNormed_orthonormal h using 1
+  funext i
+  fin_cases i
+  · -- Evaluate the first entry of the pair at the unchanged Gram–Schmidt direction.
+    change ((‖u‖⁻¹ : ℝ) : 𝕜) • u = gramSchmidtNormed 𝕜 f 0
+    rw [gramSchmidtNormed, h0, RCLike.ofReal_inv]
+  · -- Evaluate the second entry of the pair at the sheared Gram–Schmidt direction.
+    change ((‖gramSchmidt 𝕜 f 1‖⁻¹ : ℝ) : 𝕜) • (v + c • u) = gramSchmidtNormed 𝕜 f 1
+    rw [gramSchmidtNormed, ← h1, RCLike.ofReal_inv]
+
 end TauCeti
 
 namespace LinearIsometry

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Gibbs.Dobrushin
+public import TauCeti.Probability.Gibbs.Dobrushin.Basic
 public import TauCeti.Probability.Gibbs.Potential.SingleSite
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.MeasureTheory.Measure.Tilted

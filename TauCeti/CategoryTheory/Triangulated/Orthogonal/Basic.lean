@@ -33,7 +33,9 @@ Consequently, if only the zero objects are right orthogonal to `P`, then `P` is 
 
 Dually, `X₁` is left orthogonal to `P` if and only if every morphism from `X₂` to an object of `P`
 factors uniquely through `X₂ ⟶ X₃`, that is, `X₂ ⟶ X₃` is `P`-local
-(`CategoryTheory.ObjectProperty.leftOrthogonal_obj₁_iff_isLocal`).
+(`CategoryTheory.ObjectProperty.leftOrthogonal_obj₁_iff_isLocal`); rotating, `X₃` is left orthogonal
+to `P` if and only if `X₁ ⟶ X₂` is `P`-local
+(`CategoryTheory.ObjectProperty.leftOrthogonal_obj₃_iff_isLocal`).
 
 To deduce orthogonality from unique factorization, `P` only needs to be stable under one shift: by
 `-1` in the first case (`CategoryTheory.ObjectProperty.rightOrthogonal_obj₃_of_isColocal`), and by
@@ -186,6 +188,16 @@ theorem leftOrthogonal_obj₁_iff_isLocal [P.IsStableUnderShift ℤ] {T : Triang
   -- `T.mor₂` has its cocone in `P.leftOrthogonal`.
   ⟨fun h ↦ P.trW_leftOrthogonal_le_isLocal _ (trW.mk' _ hT h),
     P.leftOrthogonal_obj₁_of_isLocal hT⟩
+
+/-- For a shift-stable class `P`, the third object of a distinguished triangle is left orthogonal to
+`P` if and only if the first morphism is `P`-local: every morphism from the first object to an
+object of `P` factors uniquely through the second. -/
+theorem leftOrthogonal_obj₃_iff_isLocal [P.IsStableUnderShift ℤ] {T : Triangle C}
+    (hT : T ∈ distTriang C) : P.leftOrthogonal T.obj₃ ↔ P.isLocal T.mor₁ :=
+  -- In the inverse rotation of `T`, the first object is `T.obj₃⟦-1⟧` and the second morphism is
+  -- `T.mor₁`, by definition.
+  (P.leftOrthogonal.prop_shift_iff_of_isStableUnderShift T.obj₃ (-1 : ℤ)).symm.trans
+    (P.leftOrthogonal_obj₁_iff_isLocal (inv_rot_of_distTriang T hT))
 
 /-! ### Functoriality and uniqueness of the triangles -/
 

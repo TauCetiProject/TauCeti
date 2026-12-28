@@ -35,6 +35,9 @@ and `Γ` is the Galois group of a finite extension through which the Galois acti
 
 ## Main results
 
+* `TauCeti.ConstantGroup.flat_coordinateHopfAlgebra`: this algebra is flat if `H` is.
+* `TauCeti.ConstantGroup.coaction_comp` and `TauCeti.ConstantGroup.action_comp_hom`: change of the
+  acting group.
 * `TauCeti.ConstantGroup.action_act_unop_hom`: the coaction formula for arbitrary points.
 * `TauCeti.ConstantGroup.action_act_eval`: an element of `Γ` acts by composition with the
   inverse automorphism.
@@ -49,7 +52,7 @@ and `Γ` is the Galois group of a finite extension through which the Galois acti
 public section
 
 open CategoryTheory Opposite WithConv
-open scoped CategoryTheory.MonObj TensorProduct
+open scoped CategoryTheory.MonObj MonoidalCategory TensorProduct
 
 namespace TauCeti.ConstantGroup
 
@@ -76,6 +79,18 @@ def coaction (ρ : Γ →* Aut H) : H →ₐ[R] coordinateRing R Γ ⊗[R] H :=
 theorem coordinateRingTensorAlgEquiv_coaction (ρ : Γ →* Aut H) (h : H) (γ : Γ) :
     coordinateRingTensorAlgEquiv R Γ H (coaction ρ h) γ = (ρ γ⁻¹).asIso.hom.hom h := by
   simp [coaction]
+
+/-- **Change of the acting group.** The coaction of the composite of `ρ` with `j : Δ → Γ` is the
+coaction of `ρ`, followed by the map `O(Γ_R) → O(Δ_R)` given by `j`. -/
+theorem coaction_comp {Δ : Type u} [Finite Δ] [Group Δ] (ρ : Γ →* Aut H) (j : Δ →* Γ) :
+    coaction (ρ.comp j) = (Algebra.TensorProduct.map (coordinateMap R Δ Γ j) (AlgHom.id R H)).comp
+      (coaction ρ) := by
+  ext x
+  apply (coordinateRingTensorAlgEquiv R Δ H).injective
+  ext δ
+  rw [AlgHom.comp_apply, coordinateRingTensorAlgEquiv_map_coordinateMap,
+    coordinateRingTensorAlgEquiv_coaction, coordinateRingTensorAlgEquiv_coaction,
+    MonoidHom.comp_apply, map_inv]
 
 /-- The action of a point of the constant group on a point of an affine group. -/
 private def pointAct (ρ : Γ →* Aut H) (g : coordinateRing R Γ →ₐ[R] A) (n : H →ₐ[R] A) :
@@ -169,6 +184,18 @@ theorem action_hom (ρ : Γ →* Aut H) :
     (action ρ).hom = (CommAlgCat.ofHom (coaction ρ)).op := by
   simp [action]
 
+/-- The action morphism of the composite of `ρ` with `j : Δ → Γ` is the action morphism of `ρ`,
+composed with the homomorphism `Δ_R → Γ_R` given by `j`. This is the compatibility condition of
+`GrpObj.Action.coordinateMap` for `j` and the identity of `Spec H`. -/
+theorem action_comp_hom {Δ : Type u} [Finite Δ] [Group Δ] (ρ : Γ →* Aut H) (j : Δ →* Γ) :
+    (action (ρ.comp j)).hom ≫ CommHopfAlgCat.Hom.grpObjMap (𝟙 H) =
+      (CommHopfAlgCat.Hom.grpObjMap (_root_.CommHopfAlgCat.ofHom (coordinateBialgHom R Δ Γ j)) ⊗ₘ
+        CommHopfAlgCat.Hom.grpObjMap (𝟙 H)) ≫ (action ρ).hom := by
+  rw [action_hom, action_hom, coaction_comp ρ j]
+  apply Quiver.Hom.unop_inj
+  ext x
+  simp
+
 /-- On arbitrary points, the product of the two algebra maps evaluates the coaction. -/
 theorem action_act_unop_hom (ρ : Γ →* Aut H) {X : (CommAlgCat.{u} R)ᵒᵖ}
     (g : X ⟶ CommHopfAlgCat.grpObj (.of R (coordinateRing R Γ)))
@@ -197,6 +224,19 @@ functions from the group to `H`. -/
 def semidirectProductAlgEquiv (ρ : Γ →* Aut H) :
     (action ρ).coordinateHopfAlgebra ≃ₐ[R] (Γ → H) :=
   (action ρ).coordinateAlgEquiv.trans (tensorCoordinateRingAlgEquiv R R H Γ)
+
+/-- `semidirectProductAlgEquiv` reads an element of `H ⊗ O(Γ_R)` as a function from `Γ` to `H`. -/
+theorem semidirectProductAlgEquiv_apply (ρ : Γ →* Aut H) (x : (action ρ).coordinateHopfAlgebra)
+    (γ : Γ) : semidirectProductAlgEquiv ρ x γ =
+      tensorCoordinateRingAlgEquiv R R H Γ ((action ρ).coordinateAlgEquiv x) γ := by
+  rw [semidirectProductAlgEquiv, AlgEquiv.trans_apply]
+
+-- Instance search does not find `coordinateHopfAlgebra_flat` for `action ρ`, because it reduces the
+-- carrier of the object `CommHopfAlgCat.of R (coordinateRing R Γ)` to `coordinateRing R Γ`.
+/-- If `H` is flat, then so is the coordinate algebra of the semidirect product `Spec H ⋊ Γ_R`. -/
+instance flat_coordinateHopfAlgebra (ρ : Γ →* Aut H) [Module.Flat R H] :
+    Module.Flat R (action ρ).coordinateHopfAlgebra :=
+  (action ρ).coordinateHopfAlgebra_flat
 
 /-- On a pure tensor, the function of `semidirectProductAlgEquiv` is a product of values. -/
 @[simp]

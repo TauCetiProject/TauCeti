@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 public import Mathlib.CategoryTheory.Subfunctor.Basic
 public import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
+import TauCeti.Algebra.Module.ZMod.Exponent
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Equalizer
 import TauCeti.AlgebraicGeometry.EqualizerCarrier
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
@@ -528,8 +529,7 @@ of `S`. -/
 theorem isClosedImmersion_naiveExactOrderPreimageι (hN : ∀ s : S, (N : S.residueField s) ≠ 0) :
     IsClosedImmersion (naiveExactOrderPreimageι N P) := by
   have := isClosedImmersion_naiveLocusι_left (E.torsionPointHom N) hN fun a ↦ by
-    have ha : a ^ N = 1 := Multiplicative.toAdd.injective (by simp)
-    rw [← map_pow, ha, map_one]
+    rw [← map_pow, a.pow_eq_one_of_module_zmod, map_one]
   rw [naiveLocusι_left] at this
   exact MorphismProperty.of_isPullback (isPullback_naiveExactOrderPreimage N P).flip inferInstance
 

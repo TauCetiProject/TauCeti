@@ -39,8 +39,10 @@ variable {T : Type*} [MeasurableSpace T]
 
 variable (μ : Measure T)
 
-/-- The product measure `μ^q` on `Fin q → T`, on which the kernels of order `q` live. -/
-noncomputable def kernelMeasure (q : ℕ) : Measure (Fin q → T) :=
+/-- The product measure `μ^q` on `Fin q → T`, on which the kernels of order `q` live. Its body
+is exposed, so that `L²(μ^q)` is definitionally `L²` of `Measure.pi fun _ ↦ μ` and the `L²` API
+of product measures applies to it. -/
+@[expose] noncomputable def kernelMeasure (q : ℕ) : Measure (Fin q → T) :=
   Measure.pi fun _ ↦ μ
 
 theorem kernelMeasure_def (q : ℕ) : kernelMeasure μ q = Measure.pi fun _ ↦ μ := (rfl)

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
 
 /-!
@@ -16,7 +17,8 @@ with a fixed object is an additive functor. This is a converse to Mathlib's inst
 
 ## Main results
 
-* `TauCeti.monoidalPreadditive_of_additive`.
+* `TauCeti.monoidalPreadditive_of_additive`;
+* `TauCeti.monoidalPreadditive_of_braided`: in a braided category, additivity on one side is enough.
 -/
 
 public section
@@ -34,5 +36,14 @@ theorem monoidalPreadditive_of_additive (C : Type*) [Category* C] [Preadditive C
   zero_whiskerRight := (tensorRight _).map_zero _ _
   whiskerLeft_add _ _ := (tensorLeft _).map_add
   add_whiskerRight _ _ := (tensorRight _).map_add
+
+/-- A preadditive braided category in which tensoring on the left with a fixed object is an additive
+functor is monoidal preadditive. -/
+theorem monoidalPreadditive_of_braided (C : Type*) [Category* C] [Preadditive C]
+    [MonoidalCategory C] [BraidedCategory C] [∀ X : C, (tensorLeft X).Additive] :
+    MonoidalPreadditive C :=
+  have (X : C) : (tensorRight X).Additive :=
+    Functor.additive_of_iso (BraidedCategory.tensorLeftIsoTensorRight X)
+  monoidalPreadditive_of_additive C
 
 end TauCeti

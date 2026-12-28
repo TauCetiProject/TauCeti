@@ -28,6 +28,8 @@ sphere sequence underlying symmetric spectra.
 * `Pointed.smashPow.mk f`: the class of a family `f : ι → X`.
 * `Pointed.smashPow.elim`: the function out of the smash power with given values at the basepoint
   and at the families avoiding it.
+* `Pointed.smashPow.piNePointEquiv X ι`: the elements away from the basepoint are the families of
+  elements away from the basepoint.
 * `Pointed.smashPow.lift`: the pointed map induced by a function of families sending the fat
   wedge to the basepoint; `Pointed.smashPow.hom_ext` gives uniqueness.
 * `Pointed.smashPow.map`: the smash power of a pointed map, and `Pointed.smashPowFunctor ι`, the
@@ -146,6 +148,31 @@ families. -/
 @[ext]
 lemma hom_ext {g h : X.smashPow ι ⟶ W} (H : ∀ f, g.toFun (mk f) = h.toFun (mk f)) : g = h :=
   Hom.ext (funext (ind (g.map_point.trans h.map_point.symm) H))
+
+variable (X ι) in
+/-- The elements of the smash power away from the basepoint are the families avoiding it. -/
+noncomputable def piNePointEquiv :
+    (ι → {x : X // x ≠ X.point}) ≃ {a : X.smashPow ι // a ≠ (X.smashPow ι).point} :=
+  .ofBijective (fun f ↦ ⟨mk fun i ↦ f i, by simpa using fun i ↦ (f i).property⟩) <| by
+    constructor
+    · intro f g h
+      rcases mk_eq_mk_iff.1 (congrArg Subtype.val h) with h | ⟨⟨i, hi⟩, -⟩
+      · exact funext fun i ↦ Subtype.ext (congrFun h i)
+      · exact absurd hi (f i).property
+    · rintro ⟨a, ha⟩
+      induction a using ind with
+      | point => exact absurd rfl ha
+      | mk f => exact ⟨fun i ↦ ⟨f i, fun hi ↦ ha (mk_eq_point i hi)⟩, rfl⟩
+
+variable (X ι) in
+@[simp]
+lemma coe_piNePointEquiv_apply (f : ι → {x : X // x ≠ X.point}) :
+    (piNePointEquiv X ι f : X.smashPow ι) = mk fun i ↦ (f i : X) := (rfl)
+
+@[simp]
+lemma piNePointEquiv_symm_mk (f : ι → X) (hf : mk f ≠ (X.smashPow ι).point) :
+    (piNePointEquiv X ι).symm ⟨mk f, hf⟩ = fun i ↦ ⟨f i, fun hi ↦ hf (mk_eq_point i hi)⟩ :=
+  (Equiv.symm_apply_eq _).2 (Subtype.ext (by simp))
 
 /-- The smash power of a pointed map, applied in every coordinate. -/
 noncomputable def map (ι : Type v) (g : X ⟶ Y) : X.smashPow ι ⟶ Y.smashPow ι :=

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Pullback
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Basic
 public import TauCeti.AlgebraicTopology.Singular.Fibration.CompactApproximation
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
+import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 
 /-!
 # Brown's fibration theorem as a direct limit over approximations

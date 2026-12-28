@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.Data.Matrix.DotProduct
 
 /-!
@@ -103,12 +104,9 @@ theorem additiveSchwarz_posDef {I : ∀ j, Matrix (Fin n) (Fin (m j)) ℝ}
   rw [star_trivial]
   refine (hpsd.dotProduct_mulVec_nonneg x).lt_of_ne' fun h0 ↦ hx ?_
   rw [star_trivial, dotProduct_additiveSchwarz_mulVec] at h0
-  have hloc (j : κ) : (I j)ᵀ *ᵥ x = 0 := by
-    by_contra hj
-    have hpos := (hB j).inv.dotProduct_mulVec_pos hj
-    rw [star_trivial] at hpos
-    refine hpos.ne' ((Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ ?_).mp h0 j (Finset.mem_univ _))
-    simpa only [star_trivial] using (hB i).inv.posSemidef.dotProduct_mulVec_nonneg _
+  have hloc (j : κ) : (I j)ᵀ *ᵥ x = 0 :=
+    (PosDef.sum_dotProduct_mulVec_eq_zero_iff fun j _ ↦ (hB j).inv).1
+      (by simpa only [star_trivial] using h0) j (Finset.mem_univ j)
   obtain ⟨w, hw⟩ := hI x
   have hxx : x ⬝ᵥ x = 0 := by
     rw [show x ⬝ᵥ x = (∑ j, I j *ᵥ w j) ⬝ᵥ x by rw [← hw]]

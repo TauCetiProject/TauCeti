@@ -22,7 +22,12 @@ closed embedding over `B` to the parts over `S` gives a closed embedding
 For a continuous map `p : E → B` and a subset `S` of `B`, the restriction `p⁻¹(S) → S` is
 `ContinuousMap.restrictPreimage`. It is the restriction of `p` along the two inclusions
 (`ContinuousMap.comp_subtypeVal_eq_subtypeVal_comp_restrictPreimage`), and its fibre over a point of
-`S` is the fibre of `p` (`ContinuousMap.preimageSingletonHomeomorphFiber`).
+`S` is the fibre of `p` (`ContinuousMap.preimageSingletonHomeomorphFiber`). For subsets `A ⊆ A'` the
+restrictions over `A` and `A'` commute with the inclusions
+(`ContinuousMap.restrictPreimage_comp_inclusion`).
+
+A map `f` which restricts to maps `p⁻¹(b) → p₁⁻¹(r b)` of fibres forms a commutative square with
+`r`, that is, `p₁ ∘ f = r ∘ p` (`ContinuousMap.comp_eq_comp_of_fiber`).
 -/
 
 public section
@@ -87,6 +92,23 @@ variable {E B : Type*} [TopologicalSpace E] [TopologicalSpace B] {S : Set B} {b 
 theorem comp_subtypeVal_eq_subtypeVal_comp_restrictPreimage (p : C(E, B)) (S : Set B) :
     p.comp (.subtypeVal (p ⁻¹' S)) = (subtypeVal S).comp (p.restrictPreimage S) :=
   rfl
+
+/-- For `A ⊆ A'`, the square of the restrictions `p⁻¹(A) → A` and `p⁻¹(A') → A'` of `p : E → B`,
+with the inclusions as horizontal maps, commutes. -/
+theorem restrictPreimage_comp_inclusion (p : C(E, B)) {A A' : Set B} (h : A ⊆ A') :
+    (p.restrictPreimage A').comp (.inclusion (Set.preimage_mono h)) =
+      (inclusion h).comp (p.restrictPreimage A) :=
+  rfl
+
+/-- **Squares from maps of fibres.** If `f : E → E₁` restricts to maps `φ b : p⁻¹(b) → p₁⁻¹(r b)` of
+fibres, for every `b`, then `p₁ ∘ f = r ∘ p`. -/
+theorem comp_eq_comp_of_fiber {E₁ B₁ : Type*} [TopologicalSpace E₁] [TopologicalSpace B₁]
+    {p : C(E, B)} {p₁ : C(E₁, B₁)} {f : C(E, E₁)} {r : C(B, B₁)}
+    {φ : ∀ b, C(p ⁻¹' {b}, p₁ ⁻¹' {r b})} (hφ : ∀ b x, (φ b x : E₁) = f x) :
+    p₁.comp f = r.comp p := by
+  ext e
+  have h : p₁ (φ (p e) ⟨e, rfl⟩) = r (p e) := (φ (p e) ⟨e, rfl⟩).property
+  rwa [hφ] at h
 
 /-- The fibre `p⁻¹(b)` is the fibre over `b` of the restriction `p⁻¹(S) → S`. -/
 def preimageSingletonHomeomorphFiber (p : C(E, B)) (hb : b ∈ S) :

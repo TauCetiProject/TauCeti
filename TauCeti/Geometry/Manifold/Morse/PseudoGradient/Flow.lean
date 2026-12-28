@@ -41,6 +41,8 @@ critical points `x`, and also of their unstable sets `W^u(x)`.
   `df(X)`.
 * `TauCeti.IsAdaptedPseudoGradient.apply_flow_eq_sub`: where `df(X) = -1`, the flow lowers `f` at
   unit speed.
+* `TauCeti.IsAdaptedPseudoGradient.joinedIn_flow`: a point is joined to its forward orbit within
+  its sublevel.
 * `TauCeti.IsAdaptedPseudoGradient.apply_le_apply_flow_neg`: moving a point back along the flow
   does not lower `f`.
 * `TauCeti.IsAdaptedPseudoGradient.apply_le_of_mem_stableSet` and
@@ -83,6 +85,9 @@ critical points `x`, and also of their unstable sets `W^u(x)`.
   whose only critical point is `x` converges to `x`.
 * `TauCeti.IsAdaptedPseudoGradient.eq_of_mem_unstableSet_inter_stableSet`: an orbit converging to
   the same point in both directions of time is that point.
+* `TauCeti.IsAdaptedPseudoGradient.apply_lt_of_mem_unstableSet_inter_stableSet`: for
+  pseudo-gradients `X₀` and `X₁` of `f` and `g`, a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(q)` at which
+  `f` and `g` agree forces `g q < f p`, unless it is `p = q`.
 * `TauCeti.IsAdaptedPseudoGradient.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet` and
   `TauCeti.IsAdaptedPseudoGradient.exists_mem_unstableSet_inter_stableSet_of_mem_stableSet`: a point
   of `W^u(p)` other than `p` lies on a trajectory from `p`, and a point of `W^s(r)` other than `r`
@@ -138,6 +143,10 @@ variable (hX : IsAdaptedPseudoGradient f X)
 /-- The flow at time `t` is the maximal integral curve of the pseudo-gradient at time `t`. -/
 theorem flow_apply (t : ℝ) (y : M) : hX.flow t y = maximalIntegralCurve X y t := by
   rw [flow, globalFlow_apply]
+
+/-- The flow of an adapted pseudo-gradient is the maximal flow of the field. -/
+theorem flowOf_eq_flow (t : ℝ) (y : M) : flowOf X t y = hX.flow t y := by
+  rw [flowOf_apply, hX.flow_apply]
 
 /-- The flow of a pseudo-gradient adapted to a Morse function is its flow as a pseudo-gradient
 adapted in the Morse–Bott sense. -/
@@ -207,6 +216,16 @@ theorem hasDerivAt_comp_flow (y : M) (t : ℝ) :
 /-- `f` is antitone along every orbit of the flow. -/
 theorem antitone_flow (y : M) : Antitone fun t ↦ f (hX.flow t y) :=
   hX.isBottAdaptedPseudoGradient_flow ▸ hX.isBottAdaptedPseudoGradient.antitone_flow y
+
+/-- A point is joined to the points of its forward orbit within its sublevel. -/
+theorem joinedIn_flow (x : M) {t : ℝ} (ht : 0 ≤ t) :
+    JoinedIn {y | f y ≤ f x} x (hX.flow t x) := by
+  refine JoinedIn.ofLine (f := fun s ↦ hX.flow (s * t) x) ?_ ?_ ?_ ?_
+  · exact (hX.flow.continuous (continuous_id.mul continuous_const) continuous_const).continuousOn
+  · simp
+  · simp
+  · rintro _ ⟨s, hs, rfl⟩
+    simpa using hX.antitone_flow x (mul_nonneg hs.1 ht)
 
 /-- **Unit-speed descent along the flow.** Let `df(X) = -1` at the points whose value lies in an
 open interval `s`. If `f x` and `f x - t` lie in `s`, for `t` of either sign, then the flow for the
@@ -535,6 +554,24 @@ theorem unstableSet_inter_stableSet_self {x : M} (hx : mfderiv 𝓘(ℝ, E) 𝓘
   eq_singleton_iff_unique_mem.2
     ⟨hX.mem_unstableSet_inter_stableSet_self hx,
       fun _ hy ↦ hX.eq_of_mem_unstableSet_inter_stableSet hy⟩
+
+/-- **An intersection of an unstable and a stable manifold descends, for two functions.** Let `X₀`
+and `X₁` be pseudo-gradients adapted to `f` and `g`, and `y` a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(q)`
+at which `f` and `g` agree. Unless `y = p = q`, the value drops from `p` to `q`, that is
+`g q < f p`: `f` decreases along the flow of `X₀` and `g` along that of `X₁`, strictly away from
+the rest points. -/
+theorem apply_lt_of_mem_unstableSet_inter_stableSet {g : M → ℝ}
+    {X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x} (hX₀ : IsAdaptedPseudoGradient f X₀)
+    (hX₁ : IsAdaptedPseudoGradient g X₁) {p q y : M}
+    (hy : y ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q) (hfg : f y = g y)
+    (hne : y ≠ p ∨ y ≠ q) : g q < f p := by
+  rcases hne with h | h
+  · have hlt := hX₀.isBottAdaptedPseudoGradient.apply_lt_of_mem_unstableSet_of_ne
+      (hX₀.isBottAdaptedPseudoGradient_flow ▸ hy.1) h
+    exact (hX₁.apply_le_of_mem_stableSet hy.2).trans_lt (hfg ▸ hlt)
+  · have hlt := hX₁.isBottAdaptedPseudoGradient.lt_apply_of_mem_stableSet_of_ne
+      (hX₁.isBottAdaptedPseudoGradient_flow ▸ hy.2) h
+    exact (hfg ▸ hlt).trans_le (hX₀.apply_le_of_mem_unstableSet hy.1)
 
 /-- **A critical point lies only on its own unstable manifold.** If `x` is a critical point of `f`
 and `x ∈ W^u(p)`, then `x = p`: the flow fixes `x`, so `x ∈ W^u(x)`, and unstable sets of distinct

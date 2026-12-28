@@ -20,7 +20,9 @@ same norm, and if `x` and `y - x` both have norm at most `C`, so does `y`. Conse
 subset attains every nonzero norm (`IsUltrametricDist.exists_norm_eq_of_denseRange'`, additively
 `IsUltrametricDist.exists_norm_eq_of_denseRange`): passing to a completion adds no new nonzero
 norms. Likewise `max ‖x‖ r = max ‖y‖ r` whenever `‖x - y‖ ≤ r`
-(`IsUltrametricDist.max_norm_eq_of_norm_sub_le`). In a commutative ultrametric group, a common
+(`IsUltrametricDist.max_norm_eq_of_norm_sub_le`), and `‖x‖ = ‖y‖` whenever `‖x - y‖ ≤ C * ‖y‖`
+with `C < 1` (`IsUltrametricDist.norm_eq_of_norm_sub_le_mul`).
+In a commutative ultrametric group, a common
 weighted bound `‖f i‖ * w ≤ B` (`w, B ≥ 0`) passes to a finite product or sum without dividing by
 `w` (`IsUltrametricDist.norm_prod_mul_le_of_forall_le`, additively
 `IsUltrametricDist.norm_sum_mul_le_of_forall_le`). A convergent series with constant term `0`
@@ -106,6 +108,20 @@ theorem max_norm_eq_of_norm_div_le {x y : S} {r : ℝ} (h : ‖x / y‖ ≤ r) :
     max_le (norm_le_of_norm_div_le (le_max_left _ _) (h.trans (le_max_right _ _)))
       (le_max_right _ _)
   exact le_antisymm (key h) (key (norm_div_rev x y ▸ h))
+
+/-- In an ultrametric group, if `‖x / y‖ ≤ C * ‖y‖` with `C < 1`, then `x` and `y` have the same
+norm. -/
+@[to_additive norm_eq_of_norm_sub_le_mul
+/-- In an ultrametric additive group, if `‖x - y‖ ≤ C * ‖y‖` with `C < 1`, then `x` and `y` have the
+same norm. -/]
+theorem norm_eq_of_norm_div_le_mul {x y : S} {C : ℝ} (hC : C < 1) (h : ‖x / y‖ ≤ C * ‖y‖) :
+    ‖x‖ = ‖y‖ := by
+  rcases (norm_nonneg' y).eq_or_lt with hy | hy
+  · have key := max_norm_eq_of_norm_div_le h
+    rw [← hy, mul_zero, max_self, max_eq_left (norm_nonneg' x)] at key
+    rw [key, hy]
+  · rw [norm_div_rev] at h
+    exact (norm_eq_of_norm_div_lt_left (h.trans_lt (mul_lt_of_lt_one_left hy hC))).symm
 
 /-- **A dense subset attains every nonzero norm** of an ultrametric group: if `f` has dense range
 and `‖y‖ ≠ 0`, then `‖f a‖ = ‖y‖` for some `a`. -/

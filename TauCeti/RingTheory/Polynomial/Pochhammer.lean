@@ -21,6 +21,7 @@ import Mathlib.RingTheory.Binomial
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Sequence
 import TauCeti.Algebra.Ring.Commutator
+import TauCeti.Data.Nat.Factorial.NatCast
 
 /-!
 # Pochhammer polynomials
@@ -86,7 +87,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
   second kind `S(m, j)`.
 * `TauCeti.ascPochhammer_add_eval`: `(x)ₖ₊ₘ = (x)ₖ (x + k)ₘ`, with its form
   `TauCeti.ascPochhammer_eval_eq_mul_of_le`: `(x)ₙ = (x)ₖ (x + k)ₙ₋ₖ` for `k ≤ n`,
-  `TauCeti.ascPochhammer_eval_ne_zero_of_le`: `(x)ₙ ≠ 0` implies `(x)ₖ ≠ 0` for `k ≤ n`, and
+  `TauCeti.ascPochhammer_eval_ne_zero_of_le`: `(x)ₙ ≠ 0` implies `(x)ₖ ≠ 0` for `k ≤ n`,
+  `TauCeti.ascPochhammer_eval_add_ne_zero_of_add_le`: it implies `(x + i)ₖ ≠ 0` for `i + k ≤ n`, and
   `TauCeti.ascPochhammer_succ_eval_left`: `(x)ₙ₊₁ = x (x + 1)ₙ`.
 * `TauCeti.ascPochhammer_eq_prod_range`: `ascPochhammer R n` is the product of the linear factors
   `X + j` for `j < n`.
@@ -139,6 +141,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.ascPochhammer_eval_neg_mul_ascPochhammer_eval`,
   `TauCeti.ascPochhammer_eval_neg_mul_ascPochhammer_eval_add_two`: the products
   `(−a)ₖ (a)ₖ = (−1)ᵏ ∏_{l<k} (a² − l²)` and `(−a)ₖ (a + 2)ₖ = (−1)ᵏ ∏_{l<k} ((a + 1)² − (l + 1)²)`.
+* `TauCeti.ascPochhammer_two_mul_eval_sub_natCast_add_one`: `(a − k + 1)₂ₖ = (−1)ᵏ (−a)ₖ (a + 1)ₖ`
+  over any ring, the polynomial form of `Γ(a + k + 1) / Γ(a − k + 1)`.
 * `TauCeti.two_pow_mul_ascPochhammer_eval_div_two`: `2ᵏ (b/2)ₖ = ∏_{l<k} (2l + b)`.
 * `TauCeti.prod_range_sub_two_mul`: `∏_{r<k} (x − 2r) = (−2)ᵏ (−x/2)ₖ`.
 * `TauCeti.prod_range_sq_sub_sq_eq_ascPochhammer_eval_mul`:
@@ -654,6 +658,15 @@ theorem ascPochhammer_eval_ne_zero_of_le [Semiring R] {x : R} {k n : ℕ} (hkn :
   rw [ascPochhammer_add_eval] at h
   exact left_ne_zero_of_mul h
 
+/-- If `(x)ₙ ≠ 0`, then no block of consecutive factors vanishes: `(x + i)ₖ ≠ 0` whenever
+`i + k ≤ n`. -/
+theorem ascPochhammer_eval_add_ne_zero_of_add_le [Semiring R] {x : R} {i k n : ℕ}
+    (hik : i + k ≤ n) (h : (ascPochhammer R n).eval x ≠ 0) :
+    (ascPochhammer R k).eval (x + i) ≠ 0 := by
+  have := ascPochhammer_eval_ne_zero_of_le hik h
+  rw [ascPochhammer_add_eval] at this
+  exact right_ne_zero_of_mul this
+
 /-- `(x)ₙ₊₁ = x (x + 1)ₙ`: the rising factorial with its first factor split off, the
 counterpart of Mathlib's `ascPochhammer_succ_eval`, which splits off the last one. -/
 theorem ascPochhammer_succ_eval_left [Semiring R] (n : ℕ) (x : R) :
@@ -715,6 +728,48 @@ theorem ascPochhammer_eval_two_mul {K : Type*} [Semifield K] (x : K) (k : ℕ) :
     Nat.cast_ofNat, mul_div_cancel_left₀ x h2, add_div, mul_div_cancel_left₀ x h2,
     mul_comm k 2, eq_div_iff (pow_ne_zero _ h2)] at h
   rw [← h, pow_mul, show (2 : K) ^ 2 = 4 by norm_num]
+  ring
+
+/-- In characteristic two, `(x)ₘ 4ᵐ m!` and `k!` both vanish for `m ≥ 1` and `k ≥ 2`. -/
+private theorem ascPochhammer_eval_mul_four_pow_mul_factorial_of_two_eq_zero {K : Type*}
+    [Semifield K] (h2 : (2 : K) = 0) (x : K) {m k : ℕ} (hm : m ≠ 0) (hk : 2 ≤ k) :
+    (ascPochhammer K m).eval x * (4 ^ m * m.factorial) = k.factorial := by
+  have h4 : (4 : K) = 0 := by rw [show (4 : K) = 2 * 2 by norm_num, h2, mul_zero]
+  rw [h4, zero_pow hm, zero_mul, mul_zero,
+    Nat.cast_factorial_eq_zero_of_le two_pos (by exact_mod_cast h2) hk]
+
+/-- `(1/2)ₘ 4ᵐ m! = (2m)!`, the duplication formula `(1)₂ₘ = 4ᵐ (1/2)ₘ (1)ₘ`. In characteristic
+two both sides vanish for `m ≥ 1`. -/
+theorem ascPochhammer_eval_one_half_mul_four_pow_mul_factorial {K : Type*} [Semifield K]
+    (m : ℕ) :
+    (ascPochhammer K m).eval (1 / 2) * (4 ^ m * m.factorial) = (2 * m).factorial := by
+  by_cases h2 : (2 : K) = 0
+  · rcases eq_or_ne m 0 with rfl | hm
+    · simp
+    exact ascPochhammer_eval_mul_four_pow_mul_factorial_of_two_eq_zero h2 _ hm (by omega)
+  have : NeZero (2 : K) := ⟨h2⟩
+  have h := ascPochhammer_eval_two_mul (1 / 2 : K) m
+  rw [mul_one_div_cancel h2, add_halves, ascPochhammer_eval_one, ascPochhammer_eval_one] at h
+  rw [h]
+  ring
+
+/-- `(3/2)ₘ 4ᵐ m! = (2m + 1)!`, the duplication formula `(2)₂ₘ = 4ᵐ (1)ₘ (3/2)ₘ`. In
+characteristic two both sides vanish for `m ≥ 1`. -/
+theorem ascPochhammer_eval_three_halves_mul_four_pow_mul_factorial {K : Type*} [Semifield K]
+    (m : ℕ) :
+    (ascPochhammer K m).eval (3 / 2) * (4 ^ m * m.factorial) = (2 * m + 1).factorial := by
+  by_cases h2 : (2 : K) = 0
+  · rcases eq_or_ne m 0 with rfl | hm
+    · simp
+    exact ascPochhammer_eval_mul_four_pow_mul_factorial_of_two_eq_zero h2 _ hm (by omega)
+  have h := ascPochhammer_eval_two_mul (1 : K) m
+  have h1 := ascPochhammer_succ_eval_left (2 * m) (1 : K)
+  rw [ascPochhammer_eval_one, one_mul, one_add_one_eq_two] at h1
+  have h3 : (1 : K) + 1 / 2 = 3 / 2 := by
+    rw [eq_div_iff h2, add_mul, one_div_mul_cancel h2]
+    norm_num
+  rw [mul_one, h3, ascPochhammer_eval_one, ← h1] at h
+  rw [h]
   ring
 
 /-- The falling factorial at `-r` is the signed rising factorial at `r`:
@@ -873,6 +928,17 @@ theorem ascPochhammer_eval_neg_mul_ascPochhammer_eval_add_two [CommRing R] (a : 
   | succ k ih =>
     rw [ascPochhammer_succ_eval, ascPochhammer_succ_eval, Finset.prod_range_succ, pow_succ]
     linear_combination ((-a + k) * (a + 2 + k)) * ih
+
+/-- The rising factorial of length `2k` from `a − k + 1` is the product of the falling factorial
+of length `k` from `a` and the rising factorial of length `k` from `a + 1`:
+`(a − k + 1)₂ₖ = (−1)ᵏ (−a)ₖ (a + 1)ₖ`. Over `ℂ` it is the polynomial form of
+`Γ(a + k + 1) / Γ(a − k + 1)`. -/
+theorem ascPochhammer_two_mul_eval_sub_natCast_add_one [Ring R] (a : R) (k : ℕ) :
+    (ascPochhammer R (2 * k)).eval (a - k + 1) =
+      (-1) ^ k * (ascPochhammer R k).eval (-a) * (ascPochhammer R k).eval (a + 1) := by
+  rw [two_mul, ascPochhammer_add_eval, ascPochhammer_eval_neg_eq_descPochhammer,
+    descPochhammer_eval_eq_ascPochhammer, show a - k + 1 + k = a + 1 by abel, ← mul_assoc,
+    ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
 
 /-- `2ᵏ (b/2)ₖ = ∏_{l<k} (2l + b)`. -/
 theorem two_pow_mul_ascPochhammer_eval_div_two {K : Type*} [Field K] [NeZero (2 : K)] (b : K)

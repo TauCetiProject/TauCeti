@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.MongeAmpere.Basic
 public import TauCeti.Analysis.Convex.Alexandrov
 import TauCeti.Analysis.Convex.Extrema
 import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Analysis.InnerProductSpace.Positive.Determinant
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Calculus.Gradient
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
@@ -259,7 +260,7 @@ theorem tendsto_mongeAmpereMeasure_closedBall_div (hf : Convex ℝ {p : E × ℝ
       (𝓝 (ENNReal.ofReal A.det)) := by
   have hne := eventually_nonempty_subdifferential hf hbot (mem_interior_iff_mem_nhds.1 hx)
   have hpos := isPositive_of_isLittleO_subdifferentialNhds hne hA
-  have hdet0 : 0 ≤ A.det := ((ContinuousLinearMap.isPositive_toLinearMap_iff A).2 hpos).det_nonneg
+  have hdet0 : 0 ≤ A.det := hpos.det_nonneg
   have hB0 : μ (closedBall (0 : E) 1) ≠ 0 := (measure_closedBall_pos μ 0 one_pos).ne'
   have hBtop : μ (closedBall (0 : E) 1) ≠ ∞ := measure_closedBall_lt_top.ne
   have hMA : ∀ r, mongeAmpereMeasure μ f (closedBall x r) =

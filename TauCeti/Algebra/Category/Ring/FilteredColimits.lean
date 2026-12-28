@@ -18,6 +18,8 @@ stage. Matrix equalities holding in the colimit hold simultaneously at a later s
 For commutative rings, a finite matrix of relations likewise lifts to one stage. For commutative
 semirings, and hence for commutative rings, compatible nonzerodivisors of the stages have a
 nonzerodivisor as their image in the colimit.
+A filtered colimit of rings is also a colimit of the underlying semirings
+(`CategoryTheory.Limits.IsColimit.mapCoconeSemiRing`), so the semiring statements apply to rings.
 
 The lifting argument uses Mathlib's
 `Types.FilteredColimit.jointly_surjective_of_isColimit_of_hasCardinalLT` at `ℵ₀`.
@@ -33,6 +35,13 @@ universe v u
 
 open CategoryTheory Limits
 open scoped nonZeroDivisors
+
+/-- Mapping the entries of a matrix along a transition map of a diagram of semirings and then along
+a leg of a cocone is mapping them along the earlier leg. -/
+theorem Matrix.map_map_cocone_ι {J : Type*} [Category* J] {F : J ⥤ SemiRingCat.{u}} {c : Cocone F}
+    {i j : J} (f : i ⟶ j) {m n : Type*} (M : Matrix m n (F.obj i)) :
+    (M.map (F.map f).hom).map (c.ι.app j).hom = M.map (c.ι.app i).hom := by
+  rw [Matrix.map_map, ← RingHom.coe_comp, ← SemiRingCat.hom_comp, c.w f]
 
 namespace CategoryTheory.Limits.IsColimit
 
@@ -73,6 +82,13 @@ theorem exists_matrix_map_family_eq (hc : IsColimit c)
   refine ⟨j, g, fun a ↦ Matrix.ext fun r s ↦ ?_⟩
   simpa [Matrix.map_apply, ← ht' (a, r, s), Functor.map_comp, SemiRingCat.comp_apply] using
     congrArg (F.map (t (a, r, s))) (hf (a, r, s))
+
+/-- A filtered colimit of rings is a colimit of the underlying semirings. -/
+noncomputable def mapCoconeSemiRing {F : J ⥤ RingCat.{max v u}} {c : Cocone F}
+    (hc : IsColimit c) : IsColimit ((forget₂ RingCat SemiRingCat).mapCocone c) :=
+  have : PreservesFilteredColimitsOfSize.{v, v} (forget₂ RingCat.{max v u} SemiRingCat) :=
+    preservesFilteredColimitsOfSize_shrink _
+  isColimitOfPreserves _ hc
 
 end CategoryTheory.Limits.IsColimit
 

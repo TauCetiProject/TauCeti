@@ -108,9 +108,9 @@ theorem spectralRadius_le_spectralRadius_of_norm_mul_le {𝕜 : Type*} [NormedFi
 
 /-- **Comparison of spectral radii.** If a real square matrix `B` dominates a square matrix `A`
 over a normed field `𝕜` entrywise, `‖A i j‖ ≤ B i j`, then the spectral radius of `A` over `𝕜` (the
-largest norm of an eigenvalue of `A` lying in `𝕜`) is at most that of `B`, viewed as a complex
-matrix. For a real matrix `A`, its full spectral radius is bounded by taking `𝕜 = ℂ` and
-`A.map (↑)`. -/
+largest norm of an eigenvalue of `A` lying in `𝕜`, or `0` if there is none) is at most that of `B`,
+viewed as a complex matrix. For a real matrix `A`, its full spectral radius is bounded by taking
+`𝕜 = ℂ` and `A.map (↑)`. -/
 theorem spectralRadius_le_spectralRadius_of_norm_le {𝕜 : Type*} [NormedField 𝕜]
     {A : Matrix n n 𝕜} {B : Matrix n n ℝ} (h : ∀ i j, ‖A i j‖ ≤ B i j) :
     spectralRadius 𝕜 A ≤ spectralRadius ℂ (B.map (↑) : Matrix n n ℂ) :=

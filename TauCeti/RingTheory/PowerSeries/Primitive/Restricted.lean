@@ -8,8 +8,8 @@ module
 public import Mathlib.RingTheory.PowerSeries.Restricted
 public import TauCeti.RingTheory.PowerSeries.Primitive
 import Mathlib.Analysis.SpecificLimits.Normed
-import TauCeti.RingTheory.Localization.Rat
 import TauCeti.Order.Filter.Cofinite.Basic
+import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.PDeriv.Range
 
 /-!
 # The formal primitive and restricted power series
@@ -78,18 +78,8 @@ See Besser, *Heidelberg lectures on Coleman integration*, §1.3.2. -/
 theorem exists_isRestricted_not_exists_isRestricted_derivative_eq {K : Type*}
     [NormedCommRing K] [Nontrivial K] {p : ℕ} (hp : 1 < p) (hpnorm : ‖(p : K)‖ < 1) :
     ∃ f : K⟦X⟧, f.IsRestricted 1 ∧ ¬ ∃ g : K⟦X⟧, g.IsRestricted 1 ∧ d⁄dX g = f := by
-  by_contra! hsurj
-  have hunit (n : ℕ) : IsUnit ((n : K) + 1) := by
-    obtain ⟨g, -, hg⟩ := hsurj (monomial n 1) (isRestricted_monomial 1 n 1)
-    have hcoeff : coeff n (d⁄dX g) = 1 := by rw [hg, coeff_monomial]; simp
-    rw [coeff_derivative] at hcoeff
-    exact isUnit_iff_exists_inv'.2 ⟨coeff (n + 1) g, hcoeff⟩
-  obtain ⟨inst⟩ := nonempty_algebra_of_isUnit_natCast_succ hunit
-  let : Algebra ℚ K := inst
-  obtain ⟨f, -, -, hf, hprimitive⟩ := exists_isRestricted_not_isRestricted_primitive hp hpnorm
-  obtain ⟨g, hg, rfl⟩ := hsurj f hf
-  apply hprimitive
-  rw [primitive_derivative]
-  exact hg.sub (isRestricted_C 1 (constantCoeff g))
+  exact MvPowerSeries.exists_isRestricted_not_exists_isRestricted_pderiv_eq
+    (c := fun _ : Unit ↦ 1) (i := ()) (zero_lt_one.trans hp)
+    (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hpnorm) rfl
 
 end TauCeti

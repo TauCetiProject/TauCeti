@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
+public import TauCeti.RingTheory.WittVector.FractionRing
 public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.PTypical
 public import TauCeti.RingTheory.WittVector.ResidueField
 
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.WittVector.FiniteField
 import TauCeti.RingTheory.WittVector.TotallyRamified
 
@@ -24,9 +26,10 @@ Witt vectors. The Frobenius of `W_π(k)` becomes the arithmetic Frobenius of `Br
 
 More generally let `ρ : S → k` be any strict lift of `k` along `π`. Then `S` is the ring of integers
 of `Breve E` (`TauCeti.IsStrictLift.breveIntegerEquiv`), and inverting `π` in `S` gives `Breve E`
-(`TauCeti.IsStrictLift.breveEquiv`). Both isomorphisms turn a lift of `a ↦ a ^ q` into the
-arithmetic Frobenius. A strict lift of another algebraic closure of `𝔽_q` becomes one of `k` by
-`TauCeti.IsStrictLift.algEquiv_comp`.
+(`TauCeti.IsStrictLift.breveEquiv`). So `Breve E` is also `E ⊗ S`, the tensor product over the ring
+of integers of `E` (`TauCeti.IsStrictLift.tensorEquiv`). The isomorphisms turn a lift of
+`a ↦ a ^ q` into the arithmetic Frobenius. A strict lift of another algebraic closure of `𝔽_q`
+becomes one of `k` by `TauCeti.IsStrictLift.algEquiv_comp`.
 
 If `E` has characteristic zero, this applies to `S = 𝒪_E ⊗ W(k)`, the tensor product over `W(𝔽_q)`
 (`TauCeti.MaxUnramifiedCompletion.isStrictLift_tensorReduction`). It gives the classical description
@@ -41,15 +44,20 @@ structures, characterized by their constant coefficients.
 * `TauCeti.IsStrictLift.breveIntegerEquiv`: the isomorphism `S ≃ₐ[𝒪[E]] 𝒪[Breve E]` for a strict
   lift `S` of the residue field of `Breve E`.
 * `TauCeti.IsStrictLift.breveEquiv`: the isomorphism `S[1/π] ≃ₐ[𝒪[E]] Breve E`.
+* `TauCeti.IsStrictLift.tensorEquiv`: the isomorphism `E ⊗ S ≃ₐ[E] Breve E`.
 
 ## Main results
 
 * `TauCeti.MaxUnramifiedCompletion.isStrictLift_integer`: `𝒪[Breve E]` is a strict lift.
-* `TauCeti.IsStrictLift.breveEquiv_frobenius`: the comparison with `Breve E` respects Frobenius.
+* `TauCeti.IsStrictLift.breveEquiv_frobenius` and `TauCeti.IsStrictLift.tensorEquiv_frobenius`:
+  the comparisons with `Breve E` respect Frobenius.
 * `TauCeti.MaxUnramifiedCompletion.isStrictLift_tensorReduction`: `𝒪_E ⊗ W(k)` is a strict lift.
 * `TauCeti.MaxUnramifiedCompletion.breveIntegerEquiv_one_tmul_teichmuller` and
   `TauCeti.MaxUnramifiedCompletion.breveEquiv_tensorFrobenius`: in mixed characteristic
   the comparison sends `1 ⊗ [a]` to `[a]`, and `id ⊗ φ ^ f` to the arithmetic Frobenius.
+* `TauCeti.MaxUnramifiedCompletion.breveEquiv_iterate_frobenius`: if `p` is a uniformizer of `E`,
+  for instance if `E = ℚ_p`, then `Breve E` is the fraction field of `W(k)`, and its arithmetic
+  Frobenius is `φ ^ f`.
 
 ## References
 
@@ -62,6 +70,7 @@ structures, characterized by their constant coefficients.
 public section
 
 open IsLocalRing TensorProduct ValuativeRel
+open scoped Isocrystal
 
 namespace TauCeti
 
@@ -182,6 +191,21 @@ theorem breveEquiv_symm_coe (hρ : IsStrictLift π ρ) (y : 𝒪[Breve E]) :
     (hρ.breveEquiv F).symm (y : Breve E) = algebraMap S F (hρ.breveIntegerEquiv.symm y) := by
   rw [AlgEquiv.symm_apply_eq, breveEquiv_algebraMap, AlgEquiv.apply_symm_apply]
 
+/-- `breveEquiv` takes the image of an element of `𝒪[E]`, for instance the uniformizer `π`, to its
+image in `Breve E`. -/
+@[simp]
+theorem breveEquiv_algebraMap_integer (hρ : IsStrictLift π ρ) (a : 𝒪[E]) :
+    hρ.breveEquiv F (algebraMap 𝒪[E] F a) = algebraMap E (Breve E) a :=
+  ((hρ.breveEquiv F).commutes a).trans (IsScalarTower.algebraMap_apply 𝒪[E] E (Breve E) a)
+
+/-- If `S[1/π]` is an `E`-algebra, compatibly with its structure of an `𝒪[E]`-algebra, then
+`breveEquiv` is a map of `E`-algebras. -/
+@[simp]
+theorem breveEquiv_algebraMap_base [Algebra E F] [IsScalarTower 𝒪[E] E F] (hρ : IsStrictLift π ρ)
+    (c : E) : hρ.breveEquiv F (algebraMap E F c) = algebraMap E (Breve E) c :=
+  -- `AlgEquiv.extendScalarsOfIsLocalization` does not change the underlying map, by definition.
+  ((hρ.breveEquiv F).extendScalarsOfIsLocalization E (nonZeroDivisors 𝒪[E])).commutes c
+
 /-- `breveEquiv` is the only `𝒪[E]`-algebra map which extends `breveIntegerEquiv`. -/
 theorem eq_breveEquiv (hρ : IsStrictLift π ρ) {g : F →ₐ[𝒪[E]] Breve E}
     (hg : ∀ s, g (algebraMap S F s) = (hρ.breveIntegerEquiv s : Breve E)) :
@@ -205,11 +229,83 @@ theorem breveEquiv_frobenius (hρ : IsStrictLift π ρ) {σ : S →ₐ[𝒪[E]] 
 
 end Localization
 
+section Tensor
+
+attribute [local instance] Algebra.TensorProduct.rightAlgebra
+
+omit [Fact (π ∈ nonZeroDivisors 𝒪[E])] in
+variable (π) in
+private theorem isLocalizationAway_uniformizer : IsLocalization.Away π E :=
+  ((IsDiscreteValuationRing.irreducible_iff_uniformizer π).2
+    Fact.out).isLocalizationAway_fractionRing
+
+/-- **Extending scalars to `E` in a strict lift of the residue field of `Breve E` gives `Breve E`.**
+The `E`-algebra isomorphism `E ⊗ S ≃ Breve E` extends `breveIntegerEquiv` (`tensorEquiv_tmul`). -/
+noncomputable def tensorEquiv (hρ : IsStrictLift π ρ) : E ⊗[𝒪[E]] S ≃ₐ[E] Breve E :=
+  haveI := isLocalizationAway_uniformizer π
+  (hρ.breveEquiv _).extendScalarsOfIsLocalization E (nonZeroDivisors 𝒪[E])
+
+-- Mathlib's `AlgEquiv.extendScalarsOfIsLocalization_apply`, stated for `tensorEquiv`. It cannot be
+-- used in `rw` directly: `breveEquiv` and `extendScalarsOfIsLocalization` find the action of `𝒪[E]`
+-- on `Breve E` in two ways, which agree only by unfolding.
+private theorem tensorEquiv_apply [IsLocalization.Away π E] (hρ : IsStrictLift π ρ)
+    (x : E ⊗[𝒪[E]] S) : hρ.tensorEquiv x = hρ.breveEquiv _ x :=
+  AlgEquiv.extendScalarsOfIsLocalization_apply ..
+
+/-- The isomorphism `E ⊗ S ≃ Breve E` sends `c ⊗ s` to `c` times the image of `s` in the ring of
+integers of `Breve E`. -/
+@[simp]
+theorem tensorEquiv_tmul (hρ : IsStrictLift π ρ) (c : E) (s : S) :
+    hρ.tensorEquiv (c ⊗ₜ s) = c • (hρ.breveIntegerEquiv s : Breve E) := by
+  have := isLocalizationAway_uniformizer π
+  rw [tmul_eq_smul_one_tmul, map_smul, tensorEquiv_apply,
+    ← Algebra.TensorProduct.right_algebraMap_apply, breveEquiv_algebraMap]
+
+@[simp]
+theorem tensorEquiv_symm_coe (hρ : IsStrictLift π ρ) (y : 𝒪[Breve E]) :
+    hρ.tensorEquiv.symm (y : Breve E) = 1 ⊗ₜ hρ.breveIntegerEquiv.symm y := by
+  rw [AlgEquiv.symm_apply_eq, tensorEquiv_tmul, AlgEquiv.apply_symm_apply, one_smul]
+
+/-- Let `σ` lift `a ↦ a ^ q` to a strict lift `S`. Then the isomorphism `E ⊗ S ≃ Breve E` carries
+`id ⊗ σ` to the arithmetic Frobenius. -/
+theorem tensorEquiv_frobenius (hρ : IsStrictLift π ρ) {σ : S →ₐ[𝒪[E]] S}
+    (hσ : ∀ s, ρ (σ s) = ρ s ^ Nat.card 𝓀[E]) (x : E ⊗[𝒪[E]] S) :
+    hρ.tensorEquiv (Algebra.TensorProduct.map (AlgHom.id E E) σ x) =
+      frobenius E (hρ.tensorEquiv x) := by
+  have := isLocalizationAway_uniformizer π
+  rw [tensorEquiv_apply, tensorEquiv_apply]
+  exact hρ.breveEquiv_frobenius hσ
+    (τ := (Algebra.TensorProduct.map (AlgHom.id E E) σ).toRingHom)
+    (fun s ↦ by simp [RingHom.algebraMap_toAlgebra]) x
+
+end Tensor
+
 end IsStrictLift
 
 /-! ### Mixed characteristic -/
 
 namespace MaxUnramifiedCompletion
+
+/-- **`Breve E` for an absolutely unramified field `E`.** Suppose that `p` is a uniformizer of `E`,
+and that the residue field of `E` has `p ^ f` elements. Let `k` be the residue field of `Breve E`,
+and let `W(k)` be an `𝒪[E]`-algebra, compatibly with the reductions to `k`. Then the isomorphism
+`W(k)[1/p] ≃ Breve E` carries the power `φ ^ f` of the Witt vector Frobenius to the arithmetic
+Frobenius. -/
+theorem breveEquiv_iterate_frobenius {p : ℕ} [Fact p.Prime] [CharP 𝓀[E] p]
+    [Fact (𝓂[E] = Ideal.span {(p : 𝒪[E])})] [Fact ((p : 𝒪[E]) ∈ nonZeroDivisors 𝒪[E])]
+    [Algebra 𝒪[E] (WittVector p 𝓀[Breve E])] {ρ : WittVector p 𝓀[Breve E] →ₐ[𝒪[E]] 𝓀[Breve E]}
+    (hρ : ∀ x, ρ x = x.coeff 0) {f : ℕ} (hf : Nat.card 𝓀[E] = p ^ f) (x : K(p, 𝓀[Breve E])) :
+    (WittVector.isStrictLift_constantCoeff hρ).breveEquiv K(p, 𝓀[Breve E])
+        (φ(p, 𝓀[Breve E])^[f] x) =
+      frobenius E ((WittVector.isStrictLift_constantCoeff hρ).breveEquiv K(p, 𝓀[Breve E]) x) := by
+  rw [← RingHom.coe_pow]
+  refine (WittVector.isStrictLift_constantCoeff hρ).breveEquiv_frobenius
+    (σ := (WittVector.frobeniusPowAlgEquiv 𝓀[Breve E] Fact.out hf).toAlgHom) (fun s ↦ ?_)
+    (fun s ↦ ?_) x
+  · rw [hρ, hρ, AlgEquiv.coe_toAlgHom, WittVector.coeff_frobeniusPowAlgEquiv]
+  · rw [RingHom.coe_pow, AlgEquiv.coe_toAlgHom, WittVector.frobeniusPowAlgEquiv_apply]
+    -- `φ(p, k)` is the ring homomorphism underlying `FractionRing.frobenius p k`.
+    exact _root_.WittVector.FractionRing.iterate_frobenius_algebraMap f s
 
 /-- If `𝒪[E] ⊗ W(k)`, over some ring `O₀`, is a strict lift of the residue field `k` of `Breve E`,
 then the isomorphism `𝒪[E] ⊗ W(k) ≃ 𝒪[Breve E]` carries `1 ⊗ [a]` to the Teichmüller representative

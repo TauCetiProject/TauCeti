@@ -11,7 +11,7 @@ import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.Analysis.BoundedVariation.Ball
 import TauCeti.Analysis.BoundedVariation.Submodularity
 import TauCeti.Analysis.BoundedVariation.Weighted.Frontier
-import TauCeti.MeasureTheory.Measure.BallRadius
+import TauCeti.MeasureTheory.Measure.Ball.Radius
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
