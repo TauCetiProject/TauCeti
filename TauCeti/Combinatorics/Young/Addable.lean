@@ -45,6 +45,8 @@ The content `YoungDiagram.cellContent` of a cell is defined in
 * `YoungDiagram.addCell_le_iff`: `addCell μ c` is the least diagram containing `μ` and `c`.
 * `YoungDiagram.IsAddable.rowLen_addCell` and `YoungDiagram.IsAddable.colLen_addCell`: adding an
   addable cell lengthens its row and its column by one and leaves the others unchanged.
+* `YoungDiagram.isAddable_and_eq_addCell_iff`: a diagram arises by adding a cell in row `r`
+  exactly when that row is longer by one and the others are unchanged.
 * `YoungDiagram.isAddable_iff_rowLen`: the cell `(i, j)` is addable exactly when `j` is the
   length of row `i` and, unless `i = 0`, row `i` is shorter than row `i - 1`.
 * `YoungDiagram.addables_eq_insert_image_corners`,
@@ -221,6 +223,12 @@ theorem addCell_le_iff {ν : YoungDiagram} : addCell μ c ≤ ν ↔ μ ≤ ν �
   · exact hμ hd
   · exact ν.isLowerSet hd hc
 
+/-- Adding a cell commutes with taking the union with another diagram. -/
+theorem addCell_sup (μ ν : YoungDiagram) (c : ℕ × ℕ) : addCell μ c ⊔ ν = addCell (μ ⊔ ν) c := by
+  ext d
+  simp only [mem_cells, mem_sup, mem_addCell]
+  exact or_right_comm
+
 namespace IsAddable
 
 /-- Adding an addable cell adds exactly that cell. -/
@@ -288,6 +296,22 @@ theorem erase_addCell (h : IsAddable μ c) : erase (addCell μ c) c = μ := by
   exact ⟨fun ⟨hd, hne⟩ ↦ hd.resolve_right hne, fun hd ↦ ⟨.inl hd, fun he ↦ h.notMem (he ▸ hd)⟩⟩
 
 end IsAddable
+
+/-- **Adding a cell by row lengths.** The diagram `ν` arises from `μ` by adding an addable cell in
+row `r` exactly when row `r` of `ν` is longer by one than that of `μ` and the other rows are equally
+long. -/
+theorem isAddable_and_eq_addCell_iff {ν : YoungDiagram} {r : ℕ} :
+    IsAddable μ (r, μ.rowLen r) ∧ ν = addCell μ (r, μ.rowLen r) ↔
+      ∀ i, ν.rowLen i = μ.rowLen i + if i = r then 1 else 0 := by
+  refine ⟨fun ⟨hr, hν⟩ i ↦ ?_, fun h ↦ ?_⟩
+  · rw [hν, hr.rowLen_addCell]
+    grind
+  · have hr : IsAddable μ (r, μ.rowLen r) := isAddable_iff_rowLen.mpr ⟨rfl, fun i hi ↦ by
+      have := ν.rowLen_anti i r (by omega)
+      grind⟩
+    refine ⟨hr, rowLen_injective <| funext fun i ↦ ?_⟩
+    rw [h, hr.rowLen_addCell]
+    grind
 
 /-- A cell is addable to `μ` exactly when it lies outside `μ` and adding it to the cells of `μ`
 gives a lower set, that is, the cells of a Young diagram. -/
