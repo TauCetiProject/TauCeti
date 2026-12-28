@@ -9,6 +9,8 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 
 /-!
 # The orthogonal projection onto the range of a map, for a bilinear form
@@ -85,14 +87,9 @@ theorem rangeCoord_eq_zero {w : W} (hw : ∀ v, b w (A v) = 0) : b.rangeCoord A 
 /-- For a symmetric form, a vector lies in the orthogonal complement of the range of `A` when it
 is orthogonal to every `A v`. -/
 theorem mem_orthogonal_range_iff (hb : ∀ w w', b w w' = b w' w) {w : W} :
-    w ∈ b.toBilinForm.orthogonal A.range ↔ ∀ v, b w (A v) = 0 := by
-  rw [LinearMap.BilinForm.mem_orthogonal_iff]
-  exact ⟨fun hw v ↦ (hb _ _).trans (hw _ ⟨v, rfl⟩), fun hw _ ⟨v, hv⟩ ↦ by
-    rw [← hv]; exact (hb _ _).trans (hw v)⟩
-
-private theorem mem_ker_precomp_comp_iff {w : W} :
-    w ∈ (precomp 𝕜 A ∘L b).ker ↔ ∀ v, b w (A v) = 0 :=
-  LinearMap.mem_ker.trans ContinuousLinearMap.ext_iff
+    w ∈ b.toBilinForm.orthogonal A.range ↔ ∀ v, b w (A v) = 0 :=
+  (Submodule.mem_orthogonalBilin_range (B := b.toBilinForm) (f := A.toLinearMap)).trans
+    (forall_congr' fun v ↦ by rw [toBilinForm_apply, coe_coe, hb])
 
 section Strong
 
@@ -125,12 +122,12 @@ orthogonal to the range of `A` is the range coordinate. -/
 theorem eq_rangeCoord {K : W →L[𝕜] V} (hKA : K ∘L A = .id 𝕜 V)
     (hK : ∀ w, (∀ v, b w (A v) = 0) → K w = 0) : K = b.rangeCoord A :=
   eq_leftInverseAlong (P := precomp 𝕜 A ∘L b) h hKA fun w hw ↦
-    hK w (mem_ker_precomp_comp_iff.1 hw)
+    hK w ((mem_ker_precomp_iff (T := A) (f := b w)).1 hw)
 
 /-- The range coordinate of `w` vanishes exactly when `w` is orthogonal to the range. -/
 theorem rangeCoord_eq_zero_iff {w : W} : b.rangeCoord A w = 0 ↔ ∀ v, b w (A v) = 0 :=
   (SetLike.ext_iff.1 (ker_leftInverseAlong (P := precomp 𝕜 A ∘L b) h) w).trans
-    mem_ker_precomp_comp_iff
+    (mem_ker_precomp_iff (T := A) (f := b w))
 
 /-- A strong pullback forces `A` to be injective. -/
 theorem injective_of_isInvertible_pullback : Function.Injective A :=
@@ -171,7 +168,8 @@ range. -/
 theorem apply_orthogonalComplementProjection_left_eq_zero
     (h : ((precomp 𝕜 A).comp (b.comp A)).IsInvertible) (w : W) (v : V) :
     b (b.orthogonalComplementProjection A w) (A v) = 0 :=
-  mem_ker_precomp_comp_iff.1 (sub_apply_leftInverseAlong_mem_ker (P := precomp 𝕜 A ∘L b) h w) v
+  (mem_ker_precomp_iff (T := A) (f := b (b.orthogonalComplementProjection A w))).1
+    (sub_apply_leftInverseAlong_mem_ker (P := precomp 𝕜 A ∘L b) h w) v
 
 /-- If the pullback of `b` along `A` is strong, the projection vanishes on the range. -/
 theorem orthogonalComplementProjection_apply_self
@@ -208,7 +206,8 @@ theorem isCompl_range_orthogonal (hb : ∀ w w', b w w' = b w' w)
     (h : ((precomp 𝕜 A).comp (b.comp A)).IsInvertible) :
     IsCompl A.range (b.toBilinForm.orthogonal A.range) := by
   have hker : b.toBilinForm.orthogonal A.range = (precomp 𝕜 A ∘L b).ker :=
-    SetLike.ext fun _ ↦ (mem_orthogonal_range_iff hb).trans mem_ker_precomp_comp_iff.symm
+    SetLike.ext fun w ↦
+      (mem_orthogonal_range_iff hb).trans (mem_ker_precomp_iff (T := A) (f := b w)).symm
   exact hker ▸ (isTopCompl_range_ker_of_isInvertible_comp (P := precomp 𝕜 A ∘L b) h).isCompl
 
 end ContinuousLinearMap
