@@ -80,6 +80,17 @@ noncomputable def magneticWeight (i : ℕ) : ℝ := i - d / 2
 
 theorem magneticWeight_def (i : ℕ) : magneticWeight d i = i - d / 2 := (rfl)
 
+/-- For integral spin, the magnetic weight is the offset from the central index. -/
+theorem magneticWeight_two_mul (l i : ℕ) : magneticWeight (2 * l) i = (i : ℝ) - l := by
+  rw [magneticWeight_def]
+  push_cast
+  ring
+
+/-- The central magnetic weight of an integral spin representation is zero. -/
+@[simp] theorem magneticWeight_two_mul_self (l : ℕ) : magneticWeight (2 * l) l = 0 := by
+  rw [magneticWeight_two_mul, sub_self]
+
+
 /-- The magnetic quantum number of the reversed index: `d - j` has the opposite one of `j`. -/
 theorem magneticWeight_reflect {d j : ℕ} (hj : j ≤ d) :
     magneticWeight d (d - j) = -magneticWeight d j := by

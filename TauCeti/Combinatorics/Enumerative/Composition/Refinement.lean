@@ -1,0 +1,67 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.Enumerative.Composition
+import Mathlib.Algebra.Module.BigOperators
+
+/-!
+# Sums over composition refinements
+
+A double sum over successive refinements can be interchanged
+(`Composition.sum_sum_boundaries_superset_comm`).
+
+Möbius inversion recovers a function from its sums over refinements
+(`Composition.eq_sum_neg_one_pow_length_sub_length_smul_of_eq_sum`).
+Summing with sign `(-1)^ℓ(α)` is an involution
+(`Composition.eq_sum_neg_one_pow_length_smul_of_eq_sum`).
+-/
+
+public section
+
+namespace Composition
+
+variable {n : ℕ}
+
+/-- A double sum over refinements `β` of `α` and refinements `γ` of `β` can be interchanged:
+sum over refinements `γ` of `α` and compositions `β` between `α` and `γ`. -/
+theorem sum_sum_boundaries_superset_comm {M : Type*} [AddCommMonoid M] (α : Composition n)
+    (f : Composition n → Composition n → M) :
+    ∑ β : Composition n with α.boundaries ⊆ β.boundaries,
+        ∑ γ : Composition n with β.boundaries ⊆ γ.boundaries, f β γ =
+      ∑ γ : Composition n with α.boundaries ⊆ γ.boundaries,
+        ∑ β with α.boundaries ⊆ β.boundaries ∧ β.boundaries ⊆ γ.boundaries, f β γ := by
+  refine Finset.sum_comm' fun β γ => ?_
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  exact ⟨fun h => ⟨h, h.1.trans h.2⟩, And.left⟩
+
+/-- Möbius inversion over composition refinements, with signs given by differences of lengths. -/
+theorem eq_sum_neg_one_pow_length_sub_length_smul_of_eq_sum {M : Type*} [AddCommGroup M]
+    {f g : Composition n → M} (β : Composition n)
+    (h : ∀ β, f β = ∑ α : Composition n with β.boundaries ⊆ α.boundaries, g α) :
+    g β = ∑ α : Composition n with β.boundaries ⊆ α.boundaries,
+      (-1 : ℤ) ^ (α.length - β.length) • f α := by
+  simp_rw [h, Finset.smul_sum]
+  rw [sum_sum_boundaries_superset_comm]
+  simp_rw [← Finset.sum_smul, sum_neg_one_pow_length_sub_length, ite_smul, one_smul, zero_smul]
+  simp
+
+/-- Summing over refinements with sign `(-1)^ℓ(α)` is its own inverse. -/
+theorem eq_sum_neg_one_pow_length_smul_of_eq_sum {M : Type*} [AddCommGroup M]
+    {f g : Composition n → M} (β : Composition n)
+    (h : ∀ β, f β = ∑ α : Composition n with β.boundaries ⊆ α.boundaries,
+      (-1 : ℤ) ^ α.length • g α) :
+    g β = ∑ α : Composition n with β.boundaries ⊆ α.boundaries,
+      (-1 : ℤ) ^ α.length • f α := by
+  have hinv := β.eq_sum_neg_one_pow_length_sub_length_smul_of_eq_sum h
+  have hsigned := congrArg ((-1 : ℤ) ^ β.length • ·) hinv
+  rw [smul_smul, ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul, Finset.smul_sum] at hsigned
+  rw [hsigned]
+  refine Finset.sum_congr rfl fun α hα ↦ ?_
+  have hle := length_le_length_of_boundaries_subset (Finset.mem_filter.1 hα).2
+  rw [smul_smul, ← pow_add, Nat.add_sub_of_le hle]
+
+end Composition

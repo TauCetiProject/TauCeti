@@ -36,6 +36,8 @@ of regular cardinals below `κ`, and the set of inaccessible cardinals below `κ
 ## Main results
 
 * `Ultrafilter.isNormal_iff_forall_regressive`: normality in terms of regressive functions.
+* `Ultrafilter.IsNormal.eventually_isCofinal_preimage`: a given cofinal set is, for almost
+  every point `a`, cofinal below `a`.
 * `Ultrafilter.IsNormal.mem_of_isClub`: normal ultrafilters contain the closed unbounded sets.
 * `Ultrafilter.IsNormal.cardinalInterFilter`: normal ultrafilters on `κ` are `κ`-complete.
 * `Ultrafilter.exists_isNormal_map`: a measure on `κ` has a normal image.
@@ -101,6 +103,24 @@ theorem IsNormal.noMaxOrder (hU : U.IsNormal) : NoMaxOrder α :=
 theorem IsNormal.eventually_forall_lt (hU : U.IsNormal) (h : α → α) :
     ∀ᶠ a in U, ∀ b < a, h b < a :=
   hU.diag_mem (fun b ↦ Ioi (h b)) fun b ↦ hU.Ioi_mem (h b)
+
+/-- Let `s` be a cofinal set. For almost every point `a`, with respect to a normal ultrafilter, the
+points of `s` below `a` are cofinal among all the points below `a`. On a linear order this applies
+to every set `s` of the ultrafilter, as `s` is stationary by
+`Ultrafilter.IsNormal.isStationary_of_mem`. -/
+theorem IsNormal.eventually_isCofinal_preimage (hU : U.IsNormal) {s : Set α} (hs : IsCofinal s) :
+    ∀ᶠ a : α in U, IsCofinal ((↑) ⁻¹' s : Set (Iio a)) := by
+  choose h hhs hh using hs
+  filter_upwards [hU.eventually_forall_lt h] with a ha x
+  exact ⟨⟨h x, ha x x.property⟩, hhs x, hh x⟩
+
+/-- For almost every point `a`, a given cofinal set has at least as many points below `a` as the
+cofinality of the set of all points below `a`. -/
+theorem IsNormal.eventually_cof_Iio_le_mk (hU : U.IsNormal) {s : Set α} (hs : IsCofinal s) :
+    ∀ᶠ a in U, Order.cof (Iio a) ≤ #(s ∩ Iio a : Set α) := by
+  filter_upwards [hU.eventually_isCofinal_preimage hs] with a ha
+  refine (Order.cof_le ha).trans_eq ?_
+  rw [← mk_image_eq Subtype.val_injective, Subtype.image_preimage_coe, inter_comm]
 
 /-- An ultrafilter is normal exactly when it contains every final segment and every function
 that is regressive on one of its sets is constant on one of its sets. -/
@@ -181,17 +201,17 @@ theorem not_isNormal_map_succ [SuccOrder α] (hU : ∀ a, U ≠ pure a) :
 /-- A normal ultrafilter contains every closed unbounded set. -/
 theorem IsNormal.mem_of_isClub (hU : U.IsNormal) {C : Set α} (hC : IsClub C) : C ∈ U := by
   have := hU.noMaxOrder
-  have hex (b : α) : ∃ c ∈ C, b < c := by
-    obtain ⟨b', hb'⟩ := exists_gt b
-    obtain ⟨c, hc, hbc⟩ := hC.isCofinal b'
-    exact ⟨c, hc, hb'.trans_le hbc⟩
-  choose h hhC hh using hex
   obtain ⟨z, -⟩ := U.nonempty_of_mem univ_mem
-  -- A point above `z` that is closed under `h` is the supremum of the elements of `C` below it.
-  filter_upwards [hU.Ioi_mem z, hU.eventually_forall_lt h] with a hza ha
-  refine hC.isLUB_mem (t := C ∩ Iio a) inter_subset_left ⟨h z, hhC z, ha z hza⟩
+  choose g hg using fun b : α ↦ exists_gt b
+  -- A point above `z` that is closed under `g`, with `C` cofinal below it, is the supremum of the
+  -- elements of `C` below it.
+  filter_upwards [hU.Ioi_mem z, hU.eventually_forall_lt g,
+    hU.eventually_isCofinal_preimage hC.isCofinal] with a hza ha hCa
+  obtain ⟨c, hc, -⟩ := hCa ⟨z, hza⟩
+  refine hC.isLUB_mem (t := C ∩ Iio a) inter_subset_left ⟨c, hc, c.property⟩
     ⟨fun x hx ↦ hx.2.le, fun x hx ↦ le_of_not_gt fun hxa ↦ ?_⟩
-  exact (hh x).not_ge (hx ⟨hhC x, ha x hxa⟩)
+  obtain ⟨y, hy, hxy⟩ := hCa ⟨g x, ha x hxa⟩
+  exact (hg x).not_ge ((Subtype.coe_le_coe.2 hxy).trans (hx ⟨hy, y.property⟩))
 
 /-- Every set of a normal ultrafilter is stationary. -/
 theorem IsNormal.isStationary_of_mem (hU : U.IsNormal) {s : Set α} (hs : s ∈ U) :

@@ -19,8 +19,8 @@ import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.Probability.Process.DyadicGrid.Continuous
 import TauCeti.Probability.Process.HittingTime
-import TauCeti.Probability.Process.HittingTime.Grid
 
 /-!
 # The reflection principle and running extrema of Brownian motion
@@ -37,14 +37,19 @@ equivalence, and level-hitting distributions on native `ProbabilityTheory.IsBrow
   value `y` by time `t` with probability `P(|y| ≤ |Z|)`, where `Z` is centred Gaussian of variance
   `t`.
 * `ProbabilityTheory.IsBrownianReal.measure_exists_le_ge_le_ofReal_exp`: the Gaussian bound
-  `exp (-a² / (2 t))` on the probability that the running maximum up to `t` reaches `a > 0`.
+  `exp (-a² / (2 t))` on the probability that the running maximum up to `t` reaches `a > 0`, and
+  `measure_exists_le_abs_ge_le_ofReal_exp`: twice this bound for the running maximum of `|B|`.
 * `ProbabilityTheory.IsBrownianReal.hittingAfter_Ioi_zero_ae_eq_zero` and
   `hittingAfter_Iio_zero_ae_eq_zero`: immediate positive and negative crossings after `0`.
 * `ProbabilityTheory.IsBrownianReal.hasLaw_iSup_Iic_map_abs` and `hasLaw_iSup_Iic`: the running
   maximum `⨆ s : Set.Iic t, B s ω` has law `(gaussianReal 0 t).map (|·|)` for all `t : ℝ≥0`, and
   `foldedNormalMeasure 0 √t` when `t ≠ 0`.
+* `ProbabilityTheory.IsBrownianReal.memLp_iSup_Iic`: the running maximum has finite moments of
+  every finite order.
 * `ProbabilityTheory.IsBrownianReal.hasLaw_iInf_Iic_map_neg_abs`: the running minimum
   `⨅ s : Set.Iic t, B s ω` has law `(gaussianReal 0 t).map (-|·|)` for all `t : ℝ≥0`.
+* `ProbabilityTheory.IsBrownianReal.memLp_iInf_Iic`: the running minimum has finite moments of
+  every finite order.
 * `ProbabilityTheory.IsBrownianReal.nullSingletonClass_map_iSup_Iic` and
   `nullSingletonClass_map_iInf_Iic`: for `t ≠ 0` these two laws give every point mass zero.
 
@@ -333,6 +338,23 @@ theorem measure_exists_le_ge_le_ofReal_exp (hB : IsBrownianReal B P) (t : ℝ≥
   refine ENNReal.ofReal_le_ofReal ?_
   linarith [TauCeti.Probability.one_sub_cdf_gaussianReal_le_exp_div_two hr]
 
+/-- **Two-sided Gaussian maximal tail bound.** The absolute value of a standard real Brownian motion
+reaches a level `a ≥ 0` by time `t` with probability at most `2 exp (-a² / (2 t))`. -/
+theorem measure_exists_le_abs_ge_le_ofReal_exp (hB : IsBrownianReal B P) (t : ℝ≥0) {a : ℝ}
+    (ha : 0 ≤ a) :
+    P {ω | ∃ s ≤ t, a ≤ |B s ω|} ≤ ENNReal.ofReal (2 * exp (-a ^ 2 / (2 * t))) := by
+  rcases ha.eq_or_lt with rfl | ha
+  · have := (hB.hasLaw_eval 0).isProbabilityMeasure
+    exact prob_le_one.trans (by simp)
+  have hsub : {ω | ∃ s ≤ t, a ≤ |B s ω|} ⊆
+      {ω | ∃ s ≤ t, a ≤ B s ω} ∪ {ω | ∃ s ≤ t, a ≤ (-B) s ω} := by
+    rintro ω ⟨s, hs, h⟩
+    exact (le_abs.1 h).imp (⟨s, hs, ·⟩) (⟨s, hs, ·⟩)
+  refine (measure_mono hsub).trans ((measure_union_le _ _).trans ?_)
+  rw [two_mul, ENNReal.ofReal_add (by positivity) (by positivity)]
+  exact add_le_add (hB.measure_exists_le_ge_le_ofReal_exp t ha)
+    (hB.neg.measure_exists_le_ge_le_ofReal_exp t ha)
+
 /-- Real-valued form of the Brownian reflection principle for `a > 0`. -/
 theorem measureReal_exists_le_ge (hB : IsBrownianReal B P) (t : ℝ≥0) {a : ℝ} (ha : 0 < a) :
     P.real {ω | ∃ s ≤ t, a ≤ B s ω} = 2 * P.real {ω | a ≤ B t ω} := by
@@ -473,6 +495,14 @@ theorem hasLaw_iSup_Iic (hB : IsBrownianReal B P) {t : ℝ≥0} (ht : t ≠ 0) :
     HasLaw (fun ω ↦ ⨆ s : Iic t, B s ω) (foldedNormalMeasure 0 √(t : ℝ)) P :=
   gaussianReal_map_abs_eq_foldedNormalMeasure 0 ht ▸ hB.hasLaw_iSup_Iic_map_abs t
 
+/-- The running maximum `⨆ s : Set.Iic t, B s ω` of a real Brownian motion has finite moments of
+every finite order. -/
+theorem memLp_iSup_Iic (hB : IsBrownianReal B P) (t : ℝ≥0) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (fun ω ↦ ⨆ s : Iic t, B s ω) p P := by
+  refine (hB.hasLaw_iSup_Iic_map_abs t).memLp ?_
+  rw [memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)]
+  exact (memLp_id_gaussianReal' p hp).abs
+
 /-- For every time `t ≥ 0` (including `t = 0`), the running minimum `⨅ s : Set.Iic t, B s ω` of a
 real Brownian motion has the same law as `-|B t|`, namely `(gaussianReal 0 t).map (-|·|)`. -/
 theorem hasLaw_iInf_Iic_map_neg_abs (hB : IsBrownianReal B P) (t : ℝ≥0) :
@@ -482,6 +512,14 @@ theorem hasLaw_iInf_Iic_map_neg_abs (hB : IsBrownianReal B P) (t : ℝ≥0) :
   rw [Measure.map_map measurable_neg (by fun_prop)] at h
   refine h.congr (.of_forall fun ω ↦ ?_)
   simp [← Real.iInf_neg]
+
+/-- The running minimum `⨅ s : Set.Iic t, B s ω` of a real Brownian motion has finite moments of
+every finite order. -/
+theorem memLp_iInf_Iic (hB : IsBrownianReal B P) (t : ℝ≥0) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (fun ω ↦ ⨅ s : Iic t, B s ω) p P := by
+  refine (hB.hasLaw_iInf_Iic_map_neg_abs t).memLp ?_
+  rw [memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)]
+  exact (memLp_id_gaussianReal' p hp).abs.neg
 
 /-- At positive time `t ≠ 0`, the law of the running maximum `⨆ s : Set.Iic t, B s ω` gives every
 point mass zero. -/

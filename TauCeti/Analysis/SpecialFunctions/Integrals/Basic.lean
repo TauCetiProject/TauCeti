@@ -107,11 +107,16 @@ Interval integrals of elementary functions in closed form or as series, continui
 * `TauCeti.setIntegral_Ioc_eq_intervalIntegral_arc`: for `α ∈ [0, π]`, a function on
   `(0, 2π]` equal to `g θ` where `cos θ < cos α` and to `0` where `cos θ > cos α`
   integrates to `∫_α^{2π−α} g θ dθ`, the level set `cos θ = cos α` being null.
+* `TauCeti.setIntegral_Ioc_eq_intervalIntegral_neg_arc`: for the complementary arc, a
+  `2π`-periodic function equal to `g θ` where `cos α < cos θ` and to `0` where `cos θ < cos α`
+  integrates over `(0, 2π]` to `∫_{−α}^{α} g θ dθ`.
 * `TauCeti.setIntegral_cexp_intCast_mul_add_intCast_mul_mul_I`:
   `∫∫_{(0,2π]²} exp ((d₁ θ + d₂ φ) i)` is `4π²` for `d = 0` in `ℤ²` and `0` otherwise, the
   orthogonality of the characters of the torus.
 * `TauCeti.norm_integral_cexp_le`, `TauCeti.norm_integral_cexp_le_of_ne_zero`: the integral
   `∫ t in a..b, exp (t u i)` has modulus at most `|b - a|`, and at most `2 / |u|` for `u ≠ 0`.
+* `TauCeti.norm_average_integral_cexp_le_one`: the averages `T⁻¹ ∫ t in 0..T, exp (t u i)` have
+  modulus at most `1`.
 * `TauCeti.tendsto_average_integral_cexp`: the averages `T⁻¹ ∫ t in 0..T, exp (t u i)` tend to
   `1` at `u = 0` and to `0` elsewhere as `T → ∞`.
 * `TauCeti.integral_cos_pow_mul_cexp`: `∫ θ in -π..π, cosᵏ θ exp (n θ i)` in closed form, via the
@@ -818,6 +823,31 @@ theorem setIntegral_Ioc_eq_intervalIntegral_arc {E : Type*} [NormedAddCommGroup 
   · rw [indicator_of_mem h, ite_eq_left ((Real.cos_lt_cos_iff_mem_Ioo hα hmem).2 h)]
   · rw [indicator_of_notMem h, ite_eq_right (mt (Real.cos_lt_cos_iff_mem_Ioo hα hmem).1 h)]
 
+open Set in
+open scoped Real in
+/-- A `2π`-periodic integrand that equals `g θ` where `cos α < cos θ` and `0` where
+`cos θ < cos α` integrates over a period to `∫_{−α}^{α} g θ dθ`, for `α ∈ [0, π]`. The arc
+complementary to that of `TauCeti.setIntegral_Ioc_eq_intervalIntegral_arc`. -/
+theorem setIntegral_Ioc_eq_intervalIntegral_neg_arc {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {α : ℝ} (hα : α ∈ Icc 0 π) {f g : ℝ → E}
+    (hper : Function.Periodic f (2 * π))
+    (hf : ∀ θ, Real.cos θ ≠ Real.cos α → f θ = if Real.cos α < Real.cos θ then g θ else 0) :
+    ∫ θ in Ioc 0 (2 * π), f θ = ∫ θ in -α..α, g θ := by
+  have harc := setIntegral_Ioc_eq_intervalIntegral_arc (α := π - α)
+    (f := fun θ => f (θ - π)) (g := fun θ => g (θ - π))
+    ⟨by linarith [hα.2], by linarith [hα.1]⟩ fun θ hθ => by
+      rw [Real.cos_pi_sub] at hθ ⊢
+      have h := hf (θ - π)
+      rw [Real.cos_sub_pi] at h
+      simpa only [lt_neg] using h fun h' => hθ (neg_eq_iff_eq_neg.1 h')
+  have hshift := hper.intervalIntegral_add_eq 0 (-π)
+  rw [← intervalIntegral.integral_of_le (by positivity),
+    intervalIntegral.integral_comp_sub_right, intervalIntegral.integral_comp_sub_right] at harc
+  rw [← intervalIntegral.integral_of_le (by positivity)]
+  convert harc using 1
+  · convert hshift using 2 <;> ring
+  · congr 1 <;> ring
+
 open MeasureTheory Set in
 /-- The integral of the Fourier character `(θ, φ) ↦ exp ((d₁ θ + d₂ φ) i)` over the torus
 `(0, 2π]²`, for `d ∈ ℤ²`: it is `4π²` when `d = 0`, and vanishes otherwise. It is the product of
@@ -851,6 +881,12 @@ theorem norm_integral_cexp_le (u a b : ℝ) :
     (f := fun t ↦ Complex.exp (↑(t * u) * Complex.I))
     fun t _ ↦ (Complex.norm_exp_ofReal_mul_I _).le
   rwa [one_mul] at h
+
+/-- The averages `T⁻¹ ∫ t in 0..T, exp (t u i)` have modulus at most `1`. -/
+theorem norm_average_integral_cexp_le_one (u T : ℝ) :
+    ‖(T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T, Complex.exp (↑(t * u) * Complex.I)‖ ≤ 1 := by
+  rw [norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs]
+  exact inv_mul_le_one_of_le₀ (by simpa using norm_integral_cexp_le u 0 T) (abs_nonneg T)
 
 /-- For `u ≠ 0` the interval integral `∫ t in a..b, exp (t u i)` has modulus at most `2 / |u|`,
 uniformly in `a` and `b`. -/

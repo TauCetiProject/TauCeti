@@ -44,6 +44,8 @@ products with the series `∑ cⁿ Xⁿ` and `∑ n Xⁿ` are the rescaling `f(c
   `PowerSeries.X_hadamard`: constant series keep only the constant coefficient, and a monomial
   picks out one coefficient (with the right-hand forms `PowerSeries.hadamard_one`,
   `PowerSeries.hadamard_C`, `PowerSeries.hadamard_monomial`, `PowerSeries.hadamard_X`).
+* `PowerSeries.coe_hadamard`, `PowerSeries.hadamard_coe`: the Hadamard product of a polynomial and
+  any series is a polynomial.
 * `PowerSeries.mk_pow_hadamard`, `PowerSeries.mk_natCast_hadamard`: rescaling and the Euler
   operator as Hadamard products.
 * `PowerSeries.mk_choose_mul_pow_hadamard`, `PowerSeries.factorial_smul_hadamard_mk_choose`: the
@@ -73,7 +75,7 @@ public section
 
 noncomputable section
 
-open scoped PowerSeries
+open scoped Polynomial PowerSeries
 
 namespace PowerSeries
 
@@ -155,6 +157,20 @@ as on the left. -/
 theorem hadamard_monomial (n : ℕ) (a : R) (f : R⟦X⟧) :
     hadamard f (monomial n a) = monomial n (coeff n f * a) := by
   ext k; by_cases h : k = n <;> simp [coeff_monomial, h]
+
+/-- The Hadamard product of a polynomial and an arbitrary power series is a polynomial. -/
+theorem coe_hadamard (P : R[X]) (f : R⟦X⟧) :
+    hadamard (P : R⟦X⟧) f =
+      ((∑ i ∈ P.support, Polynomial.monomial i (P.coeff i * coeff i f) : R[X]) : R⟦X⟧) := by
+  ext n
+  simp +contextual [Finsupp.single_apply]
+
+/-- The Hadamard product of an arbitrary power series and a polynomial is a polynomial. -/
+theorem hadamard_coe (f : R⟦X⟧) (P : R[X]) :
+    hadamard f (P : R⟦X⟧) =
+      ((∑ i ∈ P.support, Polynomial.monomial i (coeff i f * P.coeff i) : R[X]) : R⟦X⟧) := by
+  ext n
+  simp +contextual [Finsupp.single_apply]
 
 /-- The Hadamard product with a constant series `C a` keeps only the constant coefficient. -/
 @[simp]

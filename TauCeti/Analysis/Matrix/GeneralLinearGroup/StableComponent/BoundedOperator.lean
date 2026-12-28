@@ -26,9 +26,10 @@ finite dimension it is trivial too, so `K₁(B(H)) = 0` for every complex Hilber
 
 * `TauCeti.AlgebraicK1.subsingleton_continuousLinearMap`: the algebraic `K₁` of bounded operators
   on a zero or infinite-dimensional Hilbert space is trivial.
-* `TauCeti.StableComponentGroup.subsingleton_continuousLinearMap`,
-  `TauCeti.UnitizationKOne.subsingleton_continuousLinearMap`: `K₁(B(H)) = 0` for every complex
-  Hilbert space `H`, for the stable component group and for `K₁` through the unitization.
+* `TauCeti.StableComponentGroup.subsingleton_continuousLinearMap`: `K₁(B(H)) = 0` for every complex
+  Hilbert space `H`, for the stable component group. By the instance in
+  `TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Unital`, `K₁` defined through the
+  unitization vanishes too.
 
 ## References
 
@@ -60,11 +61,5 @@ instance StableComponentGroup.subsingleton_continuousLinearMap :
     exact subsingleton_of_finiteDimensional
   · have := AlgebraicK1.subsingleton_continuousLinearMap (𝕜 := ℂ) (.inr hH)
     exact AlgebraicK1.toStableComponentGroup_surjective.subsingleton
-
-/-- **`K₁(B(H)) = 0`** for a complex Hilbert space `H`, with `K₁` defined through the
-unitization. -/
-instance UnitizationKOne.subsingleton_continuousLinearMap :
-    Subsingleton (UnitizationKOne ℂ (H →L[ℂ] H)) :=
-  (unitalEquiv ℂ (H →L[ℂ] H)).toEquiv.subsingleton
 
 end TauCeti
