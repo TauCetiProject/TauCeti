@@ -13,6 +13,7 @@ import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Sigma
 import TauCeti.CategoryTheory.Functor.KanExtension.Adjunction
 import TauCeti.Topology.Homotopy.Extension.Basepoint
 import TauCeti.Topology.Homotopy.Extension.CWComplex
+import TauCeti.Topology.PathComponent
 
 /-!
 # Pointed CW approximation
@@ -94,7 +95,7 @@ theorem exists_isPointedCW_isWeakHomotopyEquivalence (V : BasedTopologicalSpace.
   -- The approximating map sends `b` to a point joined to the basepoint of `V` by a path `γ`.
   obtain ⟨γ⟩ : Joined (sigmaCWApproximationMap X b) V.basepoint := by
     rw [sigmaCWApproximationMap_mk, cwApproximationMap_cwApproximationBasepoint]
-    exact Quotient.exact c.out_eq
+    exact ZerothHomotopy.mk_eq_mk_iff.1 (Quotient.out_eq c)
   -- Move the image of `b` along `γ`.
   obtain ⟨q, hq, H, -⟩ := (hasHomotopyExtensionProperty_singleton_of_cwComplex b
     ).exists_mapOfEq_eq_fundamentalGroupMulEquivOfPath_map isClosed_singleton _ γ
@@ -132,6 +133,7 @@ private def cwApproximationHomEquiv (K : PointedCWHomotopyCat.{u}) (V : PointedH
 private theorem cwApproximationHomEquiv_symm_apply (K : PointedCWHomotopyCat.{u})
     (V : PointedHomotopyCat.{u}) (χ : K ⟶ cwApproximationObj V) :
     (cwApproximationHomEquiv K V).symm χ = χ.hom ≫ cwApproximationObjMap V :=
+  -- The inverse of `cwApproximationHomEquiv` is this composition by construction.
   rfl
 
 private theorem cwApproximationHomEquiv_naturality (K' K : PointedCWHomotopyCat.{u})
@@ -175,7 +177,8 @@ the morphism is a weak homotopy equivalence. -/
 theorem isIso_cwApproximation_map_iff {V V' : PointedHomotopyCat.{u}} (φ : V ⟶ V') :
     IsIso (cwApproximation.map φ) ↔ weakEquivalences φ := by
   have h : (cwApproximation.map φ).hom ≫ cwApproximationAdjunction.counit.app V' =
-      cwApproximationAdjunction.counit.app V ≫ φ := cwApproximationAdjunction.counit.naturality φ
+      cwApproximationAdjunction.counit.app V ≫ φ := by
+    simpa using cwApproximationAdjunction.counit.naturality φ
   rw [PointedCWHomotopyCat.isIso_iff_weakEquivalences,
     ← weakEquivalences.postcomp_iff _ _
       (weakEquivalences_cwApproximationAdjunction_counit_app V'),
@@ -196,6 +199,7 @@ instance : cwApproximation.IsLocalization weakEquivalences.{u} :=
 category. -/
 theorem isIso_cwApproximationAdjunction_counit_app {V : PointedHomotopyCat.{u}}
     (hV : isPointedCW V) : IsIso (cwApproximationAdjunction.counit.app V) :=
+  -- `V` is the image of `⟨V, hV⟩` under the inclusion by definition (`ObjectProperty.ι_obj`).
   inferInstanceAs (IsIso (cwApproximationAdjunction.counit.app (isPointedCW.ι.obj ⟨V, hV⟩)))
 
 /-- The pointed CW approximation of a based space is path-connected exactly when the space is. -/
@@ -227,9 +231,10 @@ theorem derivedModelCounit_app (V : PointedHomotopyCat.{u}) :
 /-- **The derived model depends only on the weak homotopy type**: it sends weak homotopy
 equivalences to isomorphisms. -/
 theorem isIso_derivedModel_map {V V' : PointedHomotopyCat.{u}} {φ : V ⟶ V'}
-    (hφ : weakEquivalences φ) : IsIso ((derivedModel F).map φ) :=
+    (hφ : weakEquivalences φ) : IsIso ((derivedModel F).map φ) := by
   have := (isIso_cwApproximation_map_iff φ).2 hφ
-  inferInstanceAs (IsIso ((isPointedCW.ι ⋙ F).map (cwApproximation.map φ)))
+  rw [Functor.comp_map]
+  infer_instance
 
 /-- On a pointed CW complex the derived model of `F` agrees with `F`. -/
 theorem isIso_derivedModelCounit_app {V : PointedHomotopyCat.{u}} (hV : isPointedCW V) :
@@ -267,6 +272,7 @@ theorem existsUnique_iso_comp_eq {K K' : PointedCWHomotopyCat.{u}} {V : PointedH
   obtain ⟨φ, hφ : φ ≫ q' = q⟩ := (bijective_comp_of_weakEquivalences K.property hq').2 q
   have : IsIso (ObjectProperty.homMk φ : K ⟶ K') :=
     (isIso_iff_weakEquivalences _).2 (weakEquivalences.of_postcomp φ q' hq' (hφ ▸ hq))
+  -- The underlying morphism of `asIso (ObjectProperty.homMk φ)` is `φ` by definition.
   refine ⟨asIso (ObjectProperty.homMk φ), hφ, fun e he ↦ Iso.ext (ObjectProperty.hom_ext _ ?_)⟩
   exact (bijective_comp_of_weakEquivalences K.property hq').1 (he.trans hφ.symm)
 

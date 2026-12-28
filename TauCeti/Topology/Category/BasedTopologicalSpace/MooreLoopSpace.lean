@@ -50,11 +50,12 @@ def mooreLoopSpace : BasedTopologicalSpace.{u} ⥤ BasedTopologicalSpace.{u} whe
   map f := ⟨(MooreLoopSpace.map f.toContinuousMap f.map_basepoint).toContinuousMap,
     map_one (MooreLoopSpace.map f.toContinuousMap f.map_basepoint)⟩
   map_id X := Hom.ext <| by
-    simp only [id_eq_hom_id, Hom.toContinuousMap_id]
-    exact congrArg ContinuousMonoidHom.toContinuousMap MooreLoopSpace.map_id
+    simp only [id_eq_hom_id, Hom.toContinuousMap_id, MooreLoopSpace.map_id]
+    exact ContinuousMap.ext fun _ ↦ by simp
   map_comp f g := Hom.ext <| by
     simp only [comp_eq_hom_comp, Hom.toContinuousMap_comp]
-    exact congrArg ContinuousMonoidHom.toContinuousMap (MooreLoopSpace.map_comp _ _ _ _)
+    rw [MooreLoopSpace.map_comp (hf := f.map_basepoint) (hg := g.map_basepoint)]
+    exact ContinuousMap.ext fun _ ↦ by simp
 
 variable {X Y : BasedTopologicalSpace.{u}}
 

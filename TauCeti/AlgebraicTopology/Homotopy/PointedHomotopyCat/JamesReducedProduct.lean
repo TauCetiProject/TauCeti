@@ -58,14 +58,19 @@ variable {X Y : BasedTopologicalSpace.{u}}
 
 /-- **The James reduced product functor preserves pointed homotopy.** -/
 theorem homotopicRel_jamesReducedProduct_map {f g : X ⟶ Y} (h : homotopicRel f g) :
-    homotopicRel (jamesReducedProduct.map f) (jamesReducedProduct.map g) :=
-  homotopicRel_iff.2 (JamesReducedProduct.homotopicRel_map _ (homotopicRel_iff.1 h))
+    homotopicRel (jamesReducedProduct.map f) (jamesReducedProduct.map g) := by
+  rw [homotopicRel_iff] at h ⊢
+  rw [jamesReducedProduct_map_toContinuousMap, jamesReducedProduct_map_toContinuousMap,
+    jamesReducedProduct_obj_basepoint]
+  exact JamesReducedProduct.homotopicRel_map _ h
 
 /-- The James reduced product of a pointed CW complex is a pointed CW complex. -/
 lemma isPointedCW_jamesReducedProduct (hX : isPointedCW X) :
     isPointedCW (jamesReducedProduct.obj X) := by
   obtain ⟨_, _, h⟩ := (isPointedCW_iff X).1 hX
   have hw₀ := CWComplex.mem_skeletonLT_one_iff.1 h
+  -- The carrier of `jamesReducedProduct.obj X` is `JamesReducedProduct X.carrier X.basepoint`, and
+  -- its basepoint is the empty word, by definition.
   exact (isPointedCW_iff _).2
     ⟨inferInstanceAs (T2Space (JamesReducedProduct X.carrier X.basepoint)),
       JamesReducedProduct.cwComplex hw₀, JamesReducedProduct.one_mem_skeletonLT_one hw₀⟩

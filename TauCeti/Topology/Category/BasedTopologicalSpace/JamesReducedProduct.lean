@@ -49,11 +49,12 @@ def jamesReducedProduct : BasedTopologicalSpace.{u} ⥤ BasedTopologicalSpace.{u
   map f := ⟨(JamesReducedProduct.map f.toContinuousMap f.map_basepoint).toContinuousMap,
     map_one (JamesReducedProduct.map f.toContinuousMap f.map_basepoint)⟩
   map_id X := Hom.ext <| by
-    simp only [id_eq_hom_id, Hom.toContinuousMap_id]
-    exact congrArg ContinuousMonoidHom.toContinuousMap JamesReducedProduct.map_id
+    simp only [id_eq_hom_id, Hom.toContinuousMap_id, JamesReducedProduct.map_id]
+    exact ContinuousMap.ext fun _ ↦ by simp
   map_comp f g := Hom.ext <| by
     simp only [comp_eq_hom_comp, Hom.toContinuousMap_comp]
-    exact congrArg ContinuousMonoidHom.toContinuousMap (JamesReducedProduct.map_comp _ _ _ _)
+    rw [JamesReducedProduct.map_comp (hf := f.map_basepoint) (hg := g.map_basepoint)]
+    exact ContinuousMap.ext fun _ ↦ by simp
 
 variable {X Y : BasedTopologicalSpace.{u}}
 
@@ -74,6 +75,7 @@ theorem jamesReducedProduct_map_apply_mk (f : X ⟶ Y) {n : ℕ} (v : Fin n → 
     DFunLike.coe (F := Hom (jamesReducedProduct.obj X) (jamesReducedProduct.obj Y))
         (jamesReducedProduct.map f) (JamesReducedProduct.mk v) =
       JamesReducedProduct.mk (DFunLike.coe (F := Hom X Y) f ∘ v) :=
+  -- The value of `jamesReducedProduct.map f` is that of `JamesReducedProduct.map`, by definition.
   JamesReducedProduct.map_mk _ _ v
 
 /-- The map `J f` induced by a based map `f` sends the one-letter word on `x` to that on `f x`. -/
@@ -82,6 +84,7 @@ theorem jamesReducedProduct_map_apply_letter (f : X ⟶ Y) (x : X.carrier) :
     DFunLike.coe (F := Hom (jamesReducedProduct.obj X) (jamesReducedProduct.obj Y))
         (jamesReducedProduct.map f) (JamesReducedProduct.letter x) =
       JamesReducedProduct.letter (DFunLike.coe (F := Hom X Y) f x) :=
+  -- The value of `jamesReducedProduct.map f` is that of `JamesReducedProduct.map`, by definition.
   JamesReducedProduct.map_letter _ _ x
 
 end TauCeti.BasedTopologicalSpace

@@ -35,8 +35,12 @@ def weakEquivalences : MorphismProperty BasedTopologicalSpace.{u} :=
 
 @[simp]
 lemma weakEquivalences_iff {X Y : BasedTopologicalSpace.{u}} {f : X ⟶ Y} :
-    weakEquivalences f ↔ f.toContinuousMap.IsWeakHomotopyEquivalence :=
-  TopCat.mem_weakEquivalences_iff _
+    weakEquivalences f ↔ f.toContinuousMap.IsWeakHomotopyEquivalence := by
+  -- The functor `TopPair.proj₁` takes the component `right` of a map of pairs, by definition.
+  have h : TopPair.proj₁.map (toTopPair.map f) = TopCat.ofHom f.toContinuousMap :=
+    toTopPair_map_right f
+  rw [weakEquivalences, MorphismProperty.inverseImage_iff, TopCat.mem_weakEquivalences_iff,
+    Functor.comp_map, h, TopCat.hom_ofHom]
 
 instance : weakEquivalences.{u}.HasTwoOutOfThreeProperty :=
   inferInstanceAs (TopCat.weakEquivalences.inverseImage _).HasTwoOutOfThreeProperty

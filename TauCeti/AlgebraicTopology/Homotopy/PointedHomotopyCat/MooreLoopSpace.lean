@@ -48,8 +48,11 @@ variable {X Y : BasedTopologicalSpace.{u}}
 
 /-- **The Moore loop space functor preserves pointed homotopy.** -/
 theorem homotopicRel_mooreLoopSpace_map {f g : X ⟶ Y} (h : homotopicRel f g) :
-    homotopicRel (mooreLoopSpace.map f) (mooreLoopSpace.map g) :=
-  homotopicRel_iff.2 (MooreLoopSpace.homotopicRel_map (homotopicRel_iff.1 h) _ _)
+    homotopicRel (mooreLoopSpace.map f) (mooreLoopSpace.map g) := by
+  rw [homotopicRel_iff] at h ⊢
+  rw [mooreLoopSpace_map_toContinuousMap, mooreLoopSpace_map_toContinuousMap,
+    mooreLoopSpace_obj_basepoint]
+  exact MooreLoopSpace.homotopicRel_map h _ _
 
 end BasedTopologicalSpace
 

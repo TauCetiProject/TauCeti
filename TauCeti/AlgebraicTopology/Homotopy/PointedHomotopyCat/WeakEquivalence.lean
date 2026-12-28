@@ -26,7 +26,7 @@ classes (`TauCeti.PointedHomotopyCat.bijective_comp_of_weakEquivalences`). This 
 of Hatcher's Proposition 4.22. No connectedness is assumed. It does not follow formally from the
 statement about free homotopy classes: the trace at the basepoint of a free homotopy lifting a
 pointed one is a loop that need not be null-homotopic, so the homotopy has to be lifted relative to
-the basepoint (`ContinuousMap.IsWeakHomotopyEquivalence.homotopicRel_of_comp_homotopicRel`).
+the basepoint (`ContinuousMap.homotopicRel_of_comp_homotopicRel_subcomplex`).
 
 Consequently a based map of pointed CW complexes is a weak homotopy equivalence exactly when
 it is an isomorphism of `TauCeti.PointedCWHomotopyCat`, that is a pointed homotopy equivalence
@@ -80,8 +80,9 @@ theorem isPointedCW.exists_comp_homotopicRel (hK : isPointedCW K) {f : X ⟶ Y}
       (f.toContinuousMap.comp g'.toContinuousMap).HomotopicRel g.toContinuousMap
         {K.basepoint} := by
   obtain ⟨_, _, h⟩ := (isPointedCW_iff K).1 hK
-  obtain ⟨g', hg', H⟩ := hf.exists_extension_comp_homotopicRel_subcomplex (singletonSubcomplex h)
-    g.toContinuousMap (.const _ X.basepoint) fun a ↦ by
+  obtain ⟨g', hg', H⟩ := ContinuousMap.exists_extension_comp_homotopicRel_subcomplex
+    (singletonSubcomplex h) (fun n _ ↦ hf.isNConnected n) g.toContinuousMap
+    (.const _ X.basepoint) fun a ↦ by
       rw [show (a : K.carrier) = K.basepoint by simpa using a.property]
       exact f.map_basepoint.trans g.map_basepoint.symm
   exact ⟨⟨g', hg' ⟨_, by simp⟩⟩, by simpa using H⟩
@@ -95,9 +96,9 @@ theorem isPointedCW.homotopicRel_of_comp (hK : isPointedCW K) {f : X ⟶ Y}
       (f.toContinuousMap.comp g₁.toContinuousMap) {K.basepoint}) :
     g₀.toContinuousMap.HomotopicRel g₁.toContinuousMap {K.basepoint} := by
   obtain ⟨_, _, hb⟩ := (isPointedCW_iff K).1 hK
-  have H := hf.homotopicRel_of_comp_homotopicRel_subcomplex (singletonSubcomplex hb)
-    (g₀ := g₀.toContinuousMap) (g₁ := g₁.toContinuousMap) (by simp)
-    (by simpa using h)
+  have H := ContinuousMap.homotopicRel_of_comp_homotopicRel_subcomplex (singletonSubcomplex hb)
+    (fun n _ ↦ hf.isNConnected (n + 1)) (g₀ := g₀.toContinuousMap) (g₁ := g₁.toContinuousMap)
+    (by simp) (by simpa using h)
   simpa using H
 
 end BasedTopologicalSpace
@@ -156,6 +157,7 @@ theorem bijective_comp_of_weakEquivalences {K X Y : PointedHomotopyCat.{u}} (hK 
     {φ : X ⟶ Y} (hφ : weakEquivalences φ) :
     Function.Bijective fun ψ : K ⟶ X ↦ ψ ≫ φ := by
   obtain ⟨f, rfl, hf⟩ := weakEquivalences_iff.1 hφ
+  -- `K` is `quotient.obj K.as` by definition, so `quotient.map_comp` applies to maps out of `K`.
   refine ⟨fun ψ₀ ψ₁ h ↦ ?_, fun ψ ↦ ?_⟩
   · obtain ⟨g₀, rfl⟩ := quotient.map_surjective ψ₀
     obtain ⟨g₁, rfl⟩ := quotient.map_surjective ψ₁
