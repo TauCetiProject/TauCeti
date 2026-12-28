@@ -45,6 +45,8 @@ variance and mean at least `1`, the mean of `min |T| n` is at most `C n P(|T| �
 * `MeasureTheory.Measure.exists_le_sqrt_mul_bgwLaw_real_setOf_le_vertexCount` and
   `MeasureTheory.Measure.exists_sqrt_mul_bgwLaw_real_setOf_le_vertexCount_le`: the lower and upper
   bounds for `P(|T| ≥ n)`.
+* `MeasureTheory.Measure.exists_sqrt_mul_bgwLaw_real_setOf_mul_le_vertexCount_le`: for critical `ν`
+  of finite variance other than `δ₁`, `√A P(|T| ≥ A n) ≤ C P(|T| ≥ n)` for `n ≥ 1`.
 * `MeasureTheory.Measure.exists_sum_range_bgwLaw_setOf_le_vertexCount_le`: for mean at least `1` and
   finite variance, the mean of `min |T| n` is at most `C n P(|T| ≥ n)`.
 * `MeasureTheory.Measure.exists_natCast_mul_bgwForestLaw_sum_vertexCount_le`: exactly `n` vertices
@@ -418,6 +420,34 @@ theorem exists_sqrt_mul_bgwLaw_real_setOf_le_vertexCount_le (hmean : ν.offsprin
       ≤ 2 * √((n + 1 : ℕ) : ℝ) * (C * (√((n + 1 : ℕ) : ℝ))⁻¹) :=
         mul_le_mul hroot h measureReal_nonneg (by positivity)
     _ = 2 * C := by field_simp
+
+omit [IsProbabilityMeasure ν] in
+/-- For a critical offspring law of finite variance other than `δ₁`, there is a constant `C` such
+that `√A P(|T| ≥ A n) ≤ C P(|T| ≥ n)` for all `A` and all `n ≥ 1`. So, for `A ≥ 1`, a tree
+conditioned to have at least `n` vertices has at least `A n` vertices with probability at most
+`C / √A`. -/
+theorem exists_sqrt_mul_bgwLaw_real_setOf_mul_le_vertexCount_le (hcrit : ν.offspringMean = 1)
+    (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) (h1 : ν {1} ≠ 1) :
+    ∃ C : ℝ, ∀ A n : ℕ, n ≠ 0 →
+      √(A : ℝ) * (bgwLaw ν).real {T | ((A * n : ℕ) : ℕ∞) ≤ T.vertexCount} ≤
+        C * (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount} := by
+  by_cases hP : IsProbabilityMeasure ν
+  swap
+  · exact ⟨0, fun A n _ ↦ by simp [bgwLaw_of_not_isProbabilityMeasure hP]⟩
+  obtain ⟨c, hc0, hc⟩ := exists_le_sqrt_mul_bgwLaw_real_setOf_le_vertexCount hcrit.ge hν
+  obtain ⟨C, hC⟩ := exists_sqrt_mul_bgwLaw_real_setOf_le_vertexCount_le hcrit.le h1
+  have hC0 : 0 ≤ C := by simpa using hC 0
+  refine ⟨C / c, fun A n hn ↦ ?_⟩
+  have hn' : 0 < √(n : ℝ) := by positivity
+  refine le_of_mul_le_mul_right ?_ hn'
+  calc _ = √((A * n : ℕ) : ℝ) * (bgwLaw ν).real {T | ((A * n : ℕ) : ℕ∞) ≤ T.vertexCount} := by
+        rw [Nat.cast_mul (α := ℝ), Real.sqrt_mul A.cast_nonneg]
+        ring
+    _ ≤ C / c * c := by simpa [hc0.ne'] using hC (A * n)
+    _ ≤ C / c * (√(n : ℝ) * (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount}) := by
+        gcongr
+        exact hc n hn
+    _ = _ := by ring
 
 omit [IsProbabilityMeasure ν] in
 /-- **The truncated mean size against the tail of the size.** For an offspring law of mean at least

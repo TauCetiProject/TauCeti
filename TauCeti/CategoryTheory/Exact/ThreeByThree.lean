@@ -60,6 +60,10 @@ column `D.map ShortComplex.πᵢ` is the short complex `ShortComplex.mk D.f.τ�
   and outer rows force the middle row to be a conflation.
 * `TauCeti.ExactStructure.conflation_map_π₂_of_conflation_map_π₁_of_conflation_map_π₃`:
   conflation rows and outer columns force the middle column to be a conflation.
+* `TauCeti.ExactStructure.isDeflation_τ₂_of_isDeflation_τ₁_of_isDeflation_τ₃` and
+  `TauCeti.ExactStructure.isInflation_τ₂_of_isInflation_τ₁_of_isInflation_τ₃`: a morphism of
+  conflations whose outer components are deflations (inflations) has a deflation (an inflation) as
+  its middle component.
 
 ## References
 
@@ -306,6 +310,39 @@ theorem conflation_map_π₂_of_conflation_map_π₁_of_conflation_map_π₃
         D.f.comm₂₃.symm D.g.comm₂₃.symm)
       (by ext <;> simp)
   exact conflation_X₂_of_conflation_X₁_of_conflation_X₃ (D := T) hX₁ hX₂ hX₃ h₁ h₃
+
+/-- A morphism of conflations whose outer components are deflations has a deflation as its middle
+component. -/
+theorem isDeflation_τ₂_of_isDeflation_τ₁_of_isDeflation_τ₃ {S T : ShortComplex C} (φ : S ⟶ T)
+    (hS : E.Conflation S) (hT : E.Conflation T) (h₁ : E.IsDeflation φ.τ₁)
+    (h₃ : E.IsDeflation φ.τ₃) : E.IsDeflation φ.τ₂ := by
+  -- Factor `φ` through the base change of `T` along `φ.τ₃`. The middle component of the first
+  -- factor is a pushout of `φ.τ₁`, and that of the second is a pullback of `φ.τ₃`.
+  have : HasPullback φ.τ₃ T.g := E.hasPullbacks_deflations.hasPullback _ h₃
+  have sq := (IsPullback.of_hasPullback φ.τ₃ T.g).flip
+  have hP := E.conflation_baseChange hT sq
+  rw [baseChange_def] at hP
+  let ψ : S ⟶ .mk (baseChangeι T sq) (pullback.fst φ.τ₃ T.g) (by simp) :=
+    { τ₁ := φ.τ₁
+      τ₂ := sq.lift φ.τ₂ S.g φ.comm₂₃
+      τ₃ := 𝟙 _
+      comm₁₂ := sq.hom_ext (by simp [φ.comm₁₂]) (by simp)
+      comm₂₃ := by simp }
+  have : IsIso ψ.τ₃ := inferInstanceAs (IsIso (𝟙 _))
+  have hψ := E.isDeflation_of_isPushout (E.isPushout_of_conflation_of_isIso₃ ψ hS hP)
+    (E.isInflation_f hS) h₁
+  rw [← sq.lift_fst φ.τ₂ S.g φ.comm₂₃]
+  exact E.isDeflation_comp _ _ hψ
+    (E.isStableUnderBaseChange_deflations.of_isPullback sq.flip h₃)
+
+/-- A morphism of conflations whose outer components are inflations has an inflation as its middle
+component. -/
+theorem isInflation_τ₂_of_isInflation_τ₁_of_isInflation_τ₃ {S T : ShortComplex C} (φ : S ⟶ T)
+    (hS : E.Conflation S) (hT : E.Conflation T) (h₁ : E.IsInflation φ.τ₁)
+    (h₃ : E.IsInflation φ.τ₃) : E.IsInflation φ.τ₂ :=
+  (E.op_isDeflation_iff _).1 (isDeflation_τ₂_of_isDeflation_τ₁_of_isDeflation_τ₃
+    (ShortComplex.opMap φ) ((E.op_conflation_op_iff T).2 hT) ((E.op_conflation_op_iff S).2 hS)
+    ((E.op_isDeflation_iff _).2 h₃) ((E.op_isDeflation_iff _).2 h₁))
 
 end ExactStructure
 

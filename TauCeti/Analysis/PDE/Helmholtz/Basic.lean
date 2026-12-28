@@ -13,7 +13,8 @@ import TauCeti.Analysis.Normed.Group.BallSphere
 # Classical solutions of the Helmholtz equation
 
 `IsHelmholtzOn k u U` expresses the equation `Δu + k²u = 0` using the ambient Laplacian.
-On open sets the solutions are closed under complex linear combinations.
+On open sets the solutions are closed under complex linear combinations. Since the wave number `k`
+is real, they are also closed under complex conjugation (`TauCeti.IsHelmholtzOn.conj`).
 -/
 
 public section
@@ -26,7 +27,8 @@ namespace TauCeti
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 variable {k : ℝ} {u v : V → ℂ} {U : Set V}
 
-/-- A classical solution of the Helmholtz equation `Δu + k²u = 0` on `U`. -/
+/-- A classical solution of the Helmholtz equation `Δu + k²u = 0` on `U`. It is meant for open `U`,
+where the ambient Laplacian is that of the restriction of `u`. -/
 structure IsHelmholtzOn (k : ℝ) (u : V → ℂ) (U : Set V) : Prop where
   /-- Twice continuous differentiability on the domain. -/
   contDiffOn : ContDiffOn ℝ 2 u U
@@ -76,6 +78,13 @@ theorem IsHelmholtzOn.const_smul (hu : IsHelmholtzOn k u U) (c : ℂ) :
   have he : c • u = e ∘ u := by funext x; simp [e]
   rw [he, InnerProductSpace.laplacian_CLE_comp_left, Function.comp_apply, hu.laplacian x hx]
   simp [e, mul_left_comm]
+
+/-- The complex conjugate of a solution solves the same equation, since the wave number is real. -/
+theorem IsHelmholtzOn.conj (hu : IsHelmholtzOn k u U) :
+    IsHelmholtzOn k (Complex.conjCLE ∘ u) U := by
+  refine ⟨Complex.conjCLE.contDiff.comp_contDiffOn hu.contDiffOn, fun x hx ↦ ?_⟩
+  rw [InnerProductSpace.laplacian_CLE_comp_left]
+  simp [hu.laplacian x hx]
 
 variable {R₀ r : ℝ}
 

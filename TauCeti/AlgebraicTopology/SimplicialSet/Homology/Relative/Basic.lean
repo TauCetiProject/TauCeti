@@ -170,6 +170,11 @@ instance (R : C) (P : SSetPair.{w}) (n : ℕ) : IsSplitMono ((SSet.chainComplexM
   TauCeti.isSplitMono_sigmaMap' (fun _ ↦ R) (P.hom.app (op ⦋n⦌))
     ((mono_iff_injective _).1 inferInstance)
 
+/-- The chain map of a monomorphism of simplicial sets splits in every degree. -/
+theorem _root_.SSet.isSplitMono_chainComplexMap_f (R : C) {X Y : SSet.{w}} (f : X ⟶ Y)
+    [Mono f] (i : ℕ) : IsSplitMono ((SSet.chainComplexMap f R).f i) :=
+  inferInstanceAs (IsSplitMono ((SSet.chainComplexMap (SSetPair.of f).hom R).f i))
+
 /-- The degree-`n` part `0 ⟶ Cₙ(X; R) ⟶ Cₙ(Y; R) ⟶ Cₙ(Y, X; R) ⟶ 0` of the sequence of chain
 complexes of a pair `X ⟶ Y` of simplicial sets is split, for coefficients in any preadditive
 category with coproducts: its first map is a split monomorphism, and the relative chains are the
