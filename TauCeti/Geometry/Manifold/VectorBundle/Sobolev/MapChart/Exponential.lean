@@ -34,6 +34,8 @@ neighbourhood of `u(M)`
 
 ## Main results
 
+* `TauCeti.SobolevSection.expChart_eq_mapChart`: it is the chart `TauCeti.SobolevSection.mapChart`
+  defined by the fibrewise exponential map.
 * `TauCeti.SobolevSection.expChart_apply`, `TauCeti.SobolevSection.expChart_source`,
   `TauCeti.SobolevSection.expChart_target`: its values, source and target, with simpler forms
   `TauCeti.SobolevSection.expChart_source_of_forall_mem` and
@@ -104,6 +106,16 @@ def expChart : PartialEquiv (SobolevSection A volume p 1) (M → N) :=
   mapChart (Manifold.riemannianExpGraphTube hu hU hr) h (by simp) fun _ _ ↦ by
     rw [Manifold.riemannianExpGraphTube_apply]
 
+/-- The exponential chart is the chart of the space of Sobolev maps defined by the fibrewise
+exponential map near the zero section of `u^* TN`. -/
+theorem expChart_eq_mapChart :
+    haveI : ContMDiffVectorBundle 1 E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) 𝓘(ℝ, E) :=
+      Bundle.Pullback.contMDiffVectorBundle (hu.of_le (by simp))
+    haveI : IsManifold J 1 N := .of_le (n := ∞) (by simp)
+    expChart hu h hU hr = mapChart (Manifold.riemannianExpGraphTube hu hU hr) h (by simp)
+      (fun _ _ ↦ by rw [Manifold.riemannianExpGraphTube_apply]) :=
+  (rfl)
+
 /-- The value of the exponential chart at `ξ` is the map `x ↦ exp_{u x} (ξ x)`. -/
 @[simp]
 theorem expChart_apply (ξ : SobolevSection A volume p 1) (x : M) :
@@ -166,27 +178,27 @@ theorem expChart_zero : expChart hu h hU hr 0 = u := by
   exact (congrArg (Manifold.riemannianExp J N (u x)) (congrFun (toSection_zero h) x)).trans
     (Manifold.riemannianExp_zero _)
 
-/-- If `u(M) ⊆ U` and `0 < r`, then the zero section lies in the source of the exponential chart. -/
-theorem zero_mem_expChart_source (huU : ∀ x, u x ∈ U) (hr₀ : 0 < r) :
+/-- If `u(M) ⊆ U`, then the zero section lies in the source of the exponential chart. -/
+theorem zero_mem_expChart_source (huU : ∀ x, u x ∈ U) :
     0 ∈ (expChart (A := A) hu h hU hr).source := by
   rw [expChart_source_of_forall_mem hu h hU hr huU]
   intro x
   exact ((congrArg (fun v : TangentSpace J (u x) ↦ ‖v‖) (congrFun (toSection_zero h) x)).trans
-    norm_zero).trans_lt hr₀
+    norm_zero).trans_lt (Metric.pos_of_mem_ball (hr (u x) (huU x)).zero_mem)
 
-/-- If `u(M) ⊆ U` and `0 < r`, then the centre `u` lies in the target of the exponential chart. -/
-theorem mem_expChart_target_self (huU : ∀ x, u x ∈ U) (hr₀ : 0 < r) :
+/-- If `u(M) ⊆ U`, then the centre `u` lies in the target of the exponential chart. -/
+theorem mem_expChart_target_self (huU : ∀ x, u x ∈ U) :
     ⇑u ∈ (expChart (A := A) hu h hU hr).target := by
   simpa only [expChart_zero] using
-    (expChart hu h hU hr).map_source (zero_mem_expChart_source hu h hU hr huU hr₀)
+    (expChart hu h hU hr).map_source (zero_mem_expChart_source hu h hU hr huU)
 
-/-- If `u(M) ⊆ U` and `0 < r`, then the inverse of the exponential chart sends the centre `u` to the
-zero section. -/
+/-- If `u(M) ⊆ U`, then the inverse of the exponential chart sends the centre `u` to the zero
+section. -/
 @[simp]
-theorem expChart_symm_self (huU : ∀ x, u x ∈ U) (hr₀ : 0 < r) :
+theorem expChart_symm_self (huU : ∀ x, u x ∈ U) :
     (expChart (A := A) hu h hU hr).symm u = 0 := by
   simpa only [expChart_zero] using
-    (expChart hu h hU hr).left_inv (zero_mem_expChart_source hu h hU hr huU hr₀)
+    (expChart hu h hU hr).left_inv (zero_mem_expChart_source hu h hU hr huU)
 
 /-- The source of the exponential chart is open in the Banach space `W^{1,p}(u^* TN)`. -/
 theorem isOpen_expChart_source : IsOpen (expChart hu h hU hr).source := by

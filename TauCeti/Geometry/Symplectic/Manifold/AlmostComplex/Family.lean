@@ -276,6 +276,12 @@ def const (J : ContMDiffAlmostComplexStructure I n M) :
 theorem const_toEndomorphism_apply (J : ContMDiffAlmostComplexStructure I n M) (q : P × M) :
     (const (IP := IP) (P := P) J).toEndomorphism q = J.toEndomorphism q.2 := (rfl)
 
+/-- The target tangent endomorphism of a domain-independent family is that of its target
+structure. -/
+@[simp]
+theorem tangentEndomorphism_const (J : ContMDiffAlmostComplexStructure I n M) (q : P × M) :
+    (const (IP := IP) (P := P) J).tangentEndomorphism q = J.toEndomorphism q.2 := (rfl)
+
 /-- Freezing a domain-independent family recovers its target structure. -/
 @[simp]
 theorem freeze_const (J : ContMDiffAlmostComplexStructure I n M) (p : P) :
