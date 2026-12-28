@@ -216,12 +216,10 @@ private theorem apply_detNormOne_eq_semilocalCharacter_of_mem_supportedOn
         (GeneralLinearGroup.det (GeneralLinearGroup.map
           (FiniteAdeleRing.restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))))
           (g : GL ι (FiniteAdeleRing (𝓞 E) E)))))) := by
-    refine Subtype.ext ?_
-    rw [finiteAdelicUnitaryGroup.coe_detNormOne,
-      finiteAdelicUnitaryGroup.det_eq_div_star_of_mem_supportedOn
-        (FiniteAdeleRing.indicatorOne_mul_star_eq_zero_iff.2 hS) hg,
-      FiniteAdeleRing.cutGL_indicatorOne_eq_extendByOneGL S.finite_toSet,
-      FiniteAdeleRing.det_extendByOneGL, coe_ideleDivConj_ofFiniteIdele]
+    rw [← FiniteAdeleRing.det_cutGL_indicatorOne S.finite_toSet,
+      ← adelicUnitaryGroup.det_ofFinite_eq_ideleDivConj_of_mem_supportedOn (s := 1)
+        (FiniteAdeleRing.indicatorOne_mul_star_eq_zero_iff.2 hS) hg]
+    exact Subtype.ext (adelicUnitaryGroup.coe_det_ofFinite g).symm
   rw [hdet, ← semilocalCharacter_apply_units, GeneralLinearGroup.val_det_apply,
     GeneralLinearGroup.val_map_apply]
 
@@ -258,21 +256,18 @@ theorem apply_detNormOne_eq_semilocalCharacter_of_mem_integralOn (h : Φ.HasWeig
       Units.val_one, det_one, MulChar.map_one]
   -- The cut along `T` is supported on `S ∪ conj S` and has the components of `g` at `S`.
   set g₀ := finiteAdelicUnitaryGroup.cut E ι T hT g
-  have hg₀ : (g₀ : GL ι (FiniteAdeleRing (𝓞 E) E)).val.map
-      (FiniteAdeleRing.restrictAt E (S : Set (HeightOneSpectrum (𝓞 E)))) =
-        (g : GL ι (FiniteAdeleRing (𝓞 E) E)).val.map
-          (FiniteAdeleRing.restrictAt E (S : Set (HeightOneSpectrum (𝓞 E)))) := by
-    refine Matrix.ext fun i j ↦ funext fun v ↦ ?_
-    have := congrArg (fun y : GL ι (v.val.adicCompletion E) ↦ y.val i j)
-      (finiteAdelicUnitaryGroup.proj_cut_of_mem hT g (Or.inl v.property))
-    simp only [finiteAdelicUnitaryGroup.proj_eq_map, GeneralLinearGroup.map_apply] at this
-    rw [map_apply, map_apply, IsDedekindDomain.FiniteAdeleRing.restrictAt_apply,
-      IsDedekindDomain.FiniteAdeleRing.restrictAt_apply]
-    simpa using this
+  have hg₀ : GeneralLinearGroup.map
+      (FiniteAdeleRing.restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))))
+        (g₀ : GL ι (FiniteAdeleRing (𝓞 E) E)) =
+      GeneralLinearGroup.map (FiniteAdeleRing.restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))))
+        (g : GL ι (FiniteAdeleRing (𝓞 E) E)) := by
+    conv_rhs => rw [← finiteAdelicUnitaryGroup.cut_mul_cut_compl hT g, Subgroup.coe_mul, map_mul,
+      hkS, mul_one]
   conv_lhs => rw [← finiteAdelicUnitaryGroup.cut_mul_cut_compl hT g]
   rw [map_mul, map_mul, Circle.coe_mul, hνk, mul_one,
     apply_detNormOne_eq_semilocalCharacter_of_mem_supportedOn hS
-      (finiteAdelicUnitaryGroup.cut_mem_supportedOn hT g), hg₀]
+      (finiteAdelicUnitaryGroup.cut_mem_supportedOn hT g), ← GeneralLinearGroup.val_map_apply, hg₀,
+    GeneralLinearGroup.val_map_apply]
 
 end TauCeti.CMType.HasWeightTamePart
 

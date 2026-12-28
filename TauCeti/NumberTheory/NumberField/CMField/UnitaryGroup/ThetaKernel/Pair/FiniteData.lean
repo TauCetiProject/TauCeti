@@ -246,18 +246,9 @@ theorem exists_linearMap_eq_thetaLarge {θ : W.spaceOfData (pairSigns t s) →L[
           L * (Matrix.of (Function.curry x)).transpose = 1) →
         Λ f = W.thetaLarge h₄ h₇ ν hSf hS hθ μ v f := by
   have : Nonempty S := hne.to_subtype
-  obtain ⟨Λ, hΛ⟩ := (W.pairThetaKernel
-    (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))
-    (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2)) h₄ h₇ hθ
-    ).exists_linearMap_eq_thetaIntegral (V.rationalPoints.cutoffMeasure μ)
-  -- the local datum `f ↦ v ⊗ (f ∘ π)·vac` is linear in `f`
-  let D : LocallyConstant.compactlySupported ℂ (r × n → ∀ w : S, w.val.adicCompletion E) ℂ →ₗ[ℂ]
-      W.spaceOfData (pairSigns t s) :=
-    { toFun f := W.localDatum (pairSigns t s) hS (readsAt_restrictAt hSf) f v
-      map_add' f f' := W.localDatum_add_left _ hS _ f f' v
-      map_smul' c f := W.localDatum_smul_left _ hS _ f c v }
-  exact ⟨Λ ∘ₗ D, fun f hf ↦
-    (hΛ _ (W.isTargetBounded_localDatum _ _ h₄ h₇ hθ hS _ hf hv)).trans (thetaLarge_def ..).symm⟩
+  obtain ⟨Λ, hΛ⟩ := W.exists_linearMap_eq_thetaIntegral_localDatum _ _ h₄ h₇ hθ
+    (V.rationalPoints.cutoffMeasure μ) hS (readsAt_restrictAt hSf) hv
+  exact ⟨Λ, fun f hf ↦ (hΛ f hf).trans (thetaLarge_def ..).symm⟩
 
 /-- The **small theta integral** `I_small(y, f')` on `U(X)(𝔸)`: the theta integral over `[U(U)]`,
 for the measure `Γ_U.cutoffMeasure μ` and the form `θ`, of the datum with real part `y`, the
@@ -341,8 +332,8 @@ private theorem exists_mul_transpose_eq_one_of_transpose {F : Type*} [Ring F] [T
   ext i j
   simp [Homeomorph.piCongrLeft_symm_apply]
 
-/-- **The small theta integral is automorphic** on functions supported on the `n × b` matrices `y`
-over `E_S` with `L y = 1` for some `L`, for `S` nonempty, a Fock vector `y` of finite moments and a
+/-- **The small theta integral is automorphic** on functions supported on the `n × b` matrices `z`
+over `E_S` with `L z = 1` for some `L`, for `S` nonempty, a Fock vector `y` of finite moments and a
 finite measure `Γ_U.cutoffMeasure μ`. -/
 theorem isAutomorphicFunction_thetaSmall {θ : W.spaceOfData (pairSigns u s) →L[ℂ] ℂ}
     (hθ : IsLatticeInvariant (X.hom U).rationalVectors θ)
@@ -375,26 +366,14 @@ theorem exists_linearMap_eq_thetaSmall {θ : W.spaceOfData (pairSigns u s) →L[
           L * Matrix.of (Function.curry z) = 1) →
         Λ f' = W.thetaSmall h₄ h₇ ν hSf hS hθ μ y f' := by
   have : Nonempty S := hne.to_subtype
-  obtain ⟨Λ, hΛ⟩ := (W.pairThetaKernel
-    (ν * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))
-    (normOneAutomorphicRestriction W.υ ^ Fintype.card b) h₄ h₇ hθ
-    ).exists_linearMap_eq_thetaIntegral (U.rationalPoints.cutoffMeasure μ)
-  -- the local datum of the transpose of `f'` is linear in `f'`
-  let D : LocallyConstant.compactlySupported ℂ (n × b → ∀ w : S, w.val.adicCompletion E) ℂ →ₗ[ℂ]
-      W.spaceOfData (pairSigns u s) :=
-    { toFun f' := W.localDatum (pairSigns u s) (indicatorOne_preimage_conjPlace_mul_star_eq_zero hS)
-        (readsAt_restrictAt hSf).comp_star
-        (LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
-          (Homeomorph.piCongrLeft (Y := fun _ ↦ ∀ w : S, w.val.adicCompletion E)
-            (Equiv.prodComm n b)) f') y
-      map_add' f f' := by
-        simp only [map_add]
-        exact W.localDatum_add_left _ _ _ _ _ y
-      map_smul' c f := by
-        simp only [map_smul, RingHom.id_apply]
-        exact W.localDatum_smul_left _ _ _ _ c y }
-  exact ⟨Λ ∘ₗ D, fun f' hf' ↦ (hΛ _ (W.isTargetBounded_localDatum _ _ h₄ h₇ hθ _ _
-    (exists_mul_transpose_eq_one_of_transpose hf') hy)).trans (thetaSmall_def ..).symm⟩
+  obtain ⟨Λ, hΛ⟩ := W.exists_linearMap_eq_thetaIntegral_localDatum _ _ h₄ h₇ hθ
+    (U.rationalPoints.cutoffMeasure μ) (indicatorOne_preimage_conjPlace_mul_star_eq_zero hS)
+    (readsAt_restrictAt hSf).comp_star hy
+  exact ⟨Λ ∘ₗ (LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
+      (Homeomorph.piCongrLeft (Y := fun _ ↦ ∀ w : S, w.val.adicCompletion E)
+        (Equiv.prodComm n b))).toLinearMap,
+    fun f' hf' ↦ (hΛ _ (exists_mul_transpose_eq_one_of_transpose hf')).trans
+      (thetaSmall_def ..).symm⟩
 
 /-- The small theta integral is homogeneous in the Fock vector. -/
 theorem thetaSmall_smul_left {θ : W.spaceOfData (pairSigns u s) →L[ℂ] ℂ}
