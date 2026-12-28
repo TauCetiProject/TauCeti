@@ -93,7 +93,6 @@ theorem isCompactPAdicAnalytic_of_isUltrametricDist [CharZero 𝕜] [Fact p.Prim
     ((eventually_exists_isPowerful_isProP I G hlt).and
       (eventually_mem_nhdsWithin.and (eventually_nhdsWithin_of_eventually_nhds
         (eventually_image_pow_extChartAt_symm_closedBall I G hp)))).exists
-  have : CompactSpace U.toSubgroup := isCompact_iff_compactSpace.mp U.isClosed.isCompact
   have hfg : IsTopologicallyFinitelyGenerated U.toSubgroup := by
     rw [hpro.isTopologicallyFinitelyGenerated_iff_isOpen_proPFrattini]
     apply Subgroup.isOpen_of_mem_nhds _ (g := 1)
