@@ -65,13 +65,13 @@ noncomputable def minSupport (G : Subgroup (Perm α)) : Option ℕ :=
   if ∃ σ ∈ G, σ ≠ 1 then some (sInf {m | ∃ σ ∈ G, σ ≠ 1 ∧ #σ.supportFinset = m}) else none
 
 /-- The minimum support of `G` is `none` exactly when `G` is the trivial group. -/
+@[simp]
 theorem minSupport_eq_none_iff : G.minSupport = none ↔ G = ⊥ := by
   rw [minSupport, eq_bot_iff_forall]
   split_ifs with h <;> simpa using h
 
-@[simp]
-theorem minSupport_bot : (⊥ : Subgroup (Perm α)).minSupport = none :=
-  minSupport_eq_none_iff.2 rfl
+theorem minSupport_bot : (⊥ : Subgroup (Perm α)).minSupport = none := by
+  simp
 
 /-- The minimum support of `G` is `some m` exactly when `m` is attained as the number of points
 moved by a nonidentity element of `G` and bounds below the number of points moved by every
