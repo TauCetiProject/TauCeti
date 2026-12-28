@@ -20,6 +20,7 @@ import Mathlib.Tactic.ComputeDegree
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 public import TauCeti.RingTheory.AdjoinRoot.Trace
 import TauCeti.SetTheory.Cardinal.Finite
+import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!
 # Trace forms of small real algebras
@@ -158,7 +159,7 @@ private theorem maximalSpectrum_X_sq_eq (𝔪 : MaximalSpectrum (AdjoinRoot (X ^
   rw [maximalIdealXSq_asIdeal] at hx
   obtain ⟨f, rfl⟩ := mk_surjective x
   have hroot : root (X ^ 2 : ℝ[X]) ∈ 𝔪.asIdeal :=
-    𝔪.isMaximal.isPrime.mem_of_pow_mem 2 (by rw [← mk_X, ← map_pow, mk_self]; exact zero_mem _)
+    𝔪.isMaximal.isPrime.mem_of_pow_mem 2 (by rw [AdjoinRoot.root_X_pow_pow]; exact zero_mem _)
   obtain ⟨q, rfl⟩ : X ∣ f := by
     rw [X_dvd_iff]
     simpa [evalZero] using hx

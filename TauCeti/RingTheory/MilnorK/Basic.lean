@@ -72,6 +72,10 @@ Permutation-sign rules and general repeated-entry torsion live in
   classes are equal.
 * `TauCeti.MilnorK.map_injective_of_comp_eq_id`: a ring homomorphism with a left inverse is
   injective on Milnor K-rings.
+* `TauCeti.MilnorK.map_map_algebraMap`: homomorphisms of `R`-algebras fix the classes that come from
+  `R`. `TauCeti.MilnorK.map_algEquiv_one`, `TauCeti.MilnorK.map_algEquiv_mul` and
+  `TauCeti.MilnorK.map_algEquiv_map_inv` say that the automorphisms of an `R`-algebra act on its
+  Milnor K-ring.
 * `TauCeti.MilnorK.lift_mem_of_mem_degree`: `lift` sends `degree R n` into the `n`-th piece of a
   graded target when the additive map lands in its degree-one piece.
 * `TauCeti.MilnorK.degree_eq_span`, `TauCeti.MilnorK.mem_degree_iff`,
@@ -242,6 +246,12 @@ theorem ofUnit_pow (a : Rˣ) (n : ℕ) : ofUnit (a ^ n) = n • ofUnit a :=
 theorem ofUnit_zpow (a : Rˣ) (n : ℤ) : ofUnit (a ^ n) = n • ofUnit a :=
   map_zsmul (ofUnitHom (R := R)) n (Additive.ofMul a)
 
+/-- The class of a finite product of units is the sum of their classes. -/
+@[simp]
+theorem ofUnit_prod {ι : Type*} (s : Finset ι) (f : ι → Rˣ) :
+    ofUnit (∏ i ∈ s, f i) = ∑ i ∈ s, ofUnit (f i) :=
+  map_sum (ofUnitHom (R := R)) (fun i ↦ Additive.ofMul (f i)) s
+
 /-- `{-1}` is its own negative, `-{-1} = {-1}`, since `(-1)⁻¹ = -1`. -/
 @[simp]
 theorem neg_ofUnit_neg_one : -ofUnit (-1 : Rˣ) = ofUnit (-1) := by
@@ -310,6 +320,11 @@ theorem symbol_def (l : List Rˣ) : symbol l = (l.map ofUnit).prod :=
 @[simp]
 theorem symbol_append (l₁ l₂ : List Rˣ) : symbol (l₁ ++ l₂) = symbol l₁ * symbol l₂ := by
   simp [symbol]
+
+/-- Appending an entry `y` to a tuple multiplies its symbol by `{y}` on the right. -/
+theorem symbol_ofFn_snoc {n : ℕ} (a : Fin n → Rˣ) (y : Rˣ) :
+    symbol (List.ofFn (Fin.snoc a y : Fin (n + 1) → Rˣ)) = symbol (List.ofFn a) * ofUnit y := by
+  simp [-List.ofFn_succ, List.ofFn_succ']
 
 /-- The symbol `{a, …, a}` with `n` entries is the `n`-th power of `{a}`. -/
 @[simp]
@@ -436,6 +451,31 @@ theorem map_injective_of_comp_eq_id {f : R →+* S} {g : S →+* R} (h : g.comp 
     Function.Injective (map f) :=
   Function.LeftInverse.injective (g := map g) fun x ↦ by
     rw [map_map, h, map_id, RingHom.id_apply]
+
+variable [Algebra R S] [Algebra R T]
+
+/-- A homomorphism `f : S → T` of `R`-algebras is compatible with the maps from `K_*ᴹ(R)`. -/
+theorem map_map_algebraMap {G : Type*} [FunLike G S T] [AlgHomClass G R S T] (f : G)
+    (x : MilnorK R) : map (f : S →+* T) (map (algebraMap R S) x) = map (algebraMap R T) x := by
+  rw [map_map, show (f : S →+* T).comp (algebraMap R S) = algebraMap R T from
+    RingHom.ext (AlgHomClass.commutes f)]
+
+/-- The identity automorphism of an `R`-algebra acts trivially on its Milnor K-ring. -/
+@[simp]
+theorem map_algEquiv_one (x : MilnorK S) : map ((1 : S ≃ₐ[R] S) : S →+* S) x = x := by
+  rw [show ((1 : S ≃ₐ[R] S) : S →+* S) = RingHom.id S from RingHom.ext fun _ ↦ AlgEquiv.one_apply _,
+    map_id, RingHom.id_apply]
+
+/-- A product of automorphisms of an `R`-algebra acts on its Milnor K-ring as the composite. -/
+theorem map_algEquiv_mul (σ τ : S ≃ₐ[R] S) (x : MilnorK S) :
+    map ((σ * τ : S ≃ₐ[R] S) : S →+* S) x = map (σ : S →+* S) (map (τ : S →+* S) x) := by
+  rw [map_map, show ((σ * τ : S ≃ₐ[R] S) : S →+* S) = (σ : S →+* S).comp τ from
+    RingHom.ext fun _ ↦ AlgEquiv.mul_apply _ _ _]
+
+/-- On the Milnor K-ring of an `R`-algebra, an automorphism undoes its inverse. -/
+theorem map_algEquiv_map_inv (σ : S ≃ₐ[R] S) (x : MilnorK S) :
+    map (σ : S →+* S) (map ((σ⁻¹ : S ≃ₐ[R] S) : S →+* S) x) = x := by
+  rw [← map_algEquiv_mul, mul_inv_cancel, map_algEquiv_one]
 
 end Map
 

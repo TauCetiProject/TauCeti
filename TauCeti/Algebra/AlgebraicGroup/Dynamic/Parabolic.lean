@@ -633,13 +633,10 @@ The converse requires testing after extensions of the value algebra. -/
 theorem commute_pointsHom_of_mem_levi (l : H →ₐc[R] LaurentPolynomial R)
     {g : WithConv (H →ₐ[R] A)} (hg : g ∈ levi A l) (t : Aˣ) :
     Commute g (pointsHom A l t) := by
-  let ψ : LaurentPolynomial A →ₐ[R] A := (laurentEval (R := A) t).restrictScalars R
-  have h := congrArg (AlgHom.mapValue (H := H) ψ) (mem_levi_iff.mp hg)
-  have heval : AlgHom.mapValue ψ (Cocharacter.constPoint A g) = g := by
-    ext a
-    simp [constPoint_apply, ψ]
-  rw [l.mapValue_laurentEval_conjugate t g, heval] at h
-  exact ((mul_inv_eq_iff_eq_mul).mp h).symm
+  have h := mem_levi_iff.mp hg
+  rw [conjugate_apply, mul_inv_eq_iff_eq_mul] at h
+  simpa only [commute_iff_eq, AlgHom.mapValue_id, MonoidHom.id_apply] using
+    mapValue_mul_pointsHom_of_constPoint_mul_genericPoint h.symm (AlgHom.id R A) t
 
 /-- **The normalizer of the dynamic Levi in the dynamic parabolic, on points.** A point `p` of
 `P(λ)` conjugates the generic point `λ(T)` into `Z(λ)` exactly when `p` lies in `Z(λ)`. -/
