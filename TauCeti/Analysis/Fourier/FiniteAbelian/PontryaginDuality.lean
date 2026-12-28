@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
-public import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 
 /-!
 # The standard pairing on `ℤ/n`, and the characters of a finite ring
@@ -42,7 +42,6 @@ any fixed nontrivial one.
   group preserves values.
 * `TauCeti.zmodPairing_apply`: `zmodPairing n a b = ZMod.toCircle (a b)`.
 * `TauCeti.zmodPairing_comm`: the pairing is symmetric.
-* `ZMod.isPrimitive_toCircle`: the standard circle-valued character is primitive.
 * `TauCeti.zmodPairing_eq_one_iff`: `e(a b / n) = 1` exactly when `a b = 0`; taking `b = 1`,
   the pairing is nondegenerate.
 * `AddChar.IsPrimitive.existsUnique_mulShift_eq`: every character is the shift of a given
@@ -84,12 +83,6 @@ theorem zmodPairing_eq_one_iff (a b : Multiplicative (ZMod n)) :
     zmodPairing n a b = 1 ↔ a.toAdd * b.toAdd = 0 := by
   rw [zmodPairing_apply]
   exact ZMod.injective_toCircle.eq_iff' (map_zero_eq_one _)
-
-/-- The standard `Circle`-valued additive character of `ZMod n` is primitive. -/
-theorem _root_.ZMod.isPrimitive_toCircle (n : ℕ) [NeZero n] :
-    (ZMod.toCircle (N := n)).IsPrimitive := by
-  apply AddChar.IsPrimitive.of_compMulHom (f := Circle.coeHom)
-  simpa only [ZMod.stdAddChar] using ZMod.isPrimitive_stdAddChar n
 
 variable {n} in
 /-- The dual of the inclusion of a cyclic group of order `m` into one of order `n`

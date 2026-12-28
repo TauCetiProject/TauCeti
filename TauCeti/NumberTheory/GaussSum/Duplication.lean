@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 public import TauCeti.NumberTheory.GaussSum.Canonical
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.NumberTheory.JacobiSum.QuadraticChar
+import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.MulChar.Orthogonality
 
