@@ -64,6 +64,8 @@ uniqueness of the glued form gives `A'' = A'`.
   `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_pushforwardForm`,
   `TauCeti.PrincipalBundle.IsConnectionForm.eq_pushforwardForm`: the pushforward is a connection
   form, it satisfies `f^* A' = dφ ∘ A`, and it is the only connection form which does.
+* `TauCeti.PrincipalBundle.IsConnectionForm.pushforwardForm_add_mpullback_proj`: for commutative
+  structure groups, the pushforward of `A + π^* a` is that of `A` plus `π^* (dφ ∘ a)`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.pushforwardForm_id`,
   `TauCeti.PrincipalBundle.IsConnectionForm.pushforwardForm_comp`: pushing forward along the
   identity returns the connection form, and pushing forward along a composite is pushing forward
@@ -83,7 +85,7 @@ noncomputable section
 
 open Bundle Manifold MulOpposite Set Filter
 open scoped ContDiff Manifold Topology
-open TauCeti.ManifoldTotalSpace (fiberwiseMap fiberwiseMap_homeomorph homeomorph)
+open TauCeti.ManifoldTotalSpace (fiberwiseMap fiberwiseMap_homeomorph homeomorph proj)
 
 namespace TauCeti.PrincipalBundle
 
@@ -343,6 +345,23 @@ theorem pushforwardForm_eq_pushforwardForm_iff
   · rw [← hA.mpullback_pushforwardForm (hf := hf) hφ hfφ, h,
       hA'.mpullback_pushforwardForm hφ hfφ]
   · rw [hA.mpullback_pushforwardForm hφ hfφ, h]
+
+/-- **Pushforward commutes with translations** for commutative structure groups: the pushforward of
+`A + π^* a`, for a `𝔤`-valued one-form `a` on the base, is the pushforward of `A` plus
+`π^* (dφ ∘ a)`. -/
+theorem pushforwardForm_add_mpullback_proj [IsMulCommutative G] [IsMulCommutative H]
+    (a : SmoothForm IB B EG 1) :
+    PrincipalBundle.pushforwardForm IG IH f hf φ
+        (A + SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a) =
+      PrincipalBundle.pushforwardForm IG IH f hf φ A +
+        SmoothForm.mpullback (proj H Q) (ManifoldTotalSpace.contMDiff_proj ∞ H Q IB IH)
+          (SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) a) := by
+  refine ((hA.add_mpullback_proj a).eq_pushforwardForm hφ hfφ
+    ((hA.pushforwardForm (hf := hf) hφ hfφ).add_mpullback_proj _) ?_).symm
+  -- `f` covers the identity, so `f^* π^* b = π^* b`.
+  rw [map_add, hA.mpullback_pushforwardForm hφ hfφ, mpullback_fiberwiseMap_mpullback_proj,
+    map_add (SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH)),
+    SmoothForm.mpullback_mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH)]
 
 omit hφ hfφ in
 /-- **Pushing forward along the identity** returns the connection form. -/

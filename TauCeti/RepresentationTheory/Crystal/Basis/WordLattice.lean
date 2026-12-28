@@ -1,0 +1,139 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Module.Submodule.RestrictScalars
+public import Mathlib.LinearAlgebra.Span.Basic
+
+/-!
+# The lattice spanned by the words in a family of operators
+
+Let `V` be a module over `K` with a family of `K`-linear operators `Fₖ`, and let `O → K` be a ring
+map. For a vector `v ∈ V`, the `O`-submodule `wordLattice O F v` is spanned by the vectors
+`F_(k₁) ⋯ F_(kₗ) v`; it is contained in every `O`-submodule that contains `v` and is stable under
+every `Fₖ`, and when `O → K → V` is a scalar tower it is itself such a submodule. Kashiwara's
+lattices `L(λ) ⊆ V(λ)` and `L(∞) ⊆ f` are of this form, for his lowering operators, the ring `O` of
+rational functions regular at `q = 0` and the vectors `u_λ` and `1`.
+
+If `v` lies in one of a family of subspaces `P_μ` and each `Fₖ` maps every `P_μ` into some `P_μ'`,
+then the lattice is the sum of its intersections with the `P_μ`, one of the conditions in
+`TauCeti.IsCrystalBasis`.
+
+## Main definitions
+
+* `TauCeti.wordLattice`: the `O`-span of the vectors `F_(k₁) ⋯ F_(kₗ) v`.
+
+## Main results
+
+* `TauCeti.mem_wordLattice_self`, `TauCeti.apply_mem_wordLattice`: the lattice contains `v`, and
+  it is stable under the operators when `O → K → V` is a scalar tower.
+* `TauCeti.wordLattice_le`: it is contained in every `O`-submodule with these two properties.
+* `TauCeti.wordLattice_le_iSup_inf`: it is the sum of its intersections with the `P_μ`.
+* `TauCeti.map_wordLattice`: a linear map intertwining two families of operators carries one lattice
+  to the other.
+
+## References
+
+* M. Kashiwara, *Global crystal bases of quantum groups*, Duke Math. J. 69 (1993), (3.3.1).
+* M. Kashiwara, *On crystal bases*, in: Representations of groups (Banff, 1994), CMS Conf. Proc. 16,
+  1995, §§4.4, 8.1.
+-/
+
+public section
+
+open Module
+
+namespace TauCeti
+
+variable {κ K O V : Type*} [Semiring O] [Semiring K] [AddCommMonoid V] [Module K V] [Module O V]
+
+variable (O) in
+/-- The `O`-submodule spanned by the vectors `F_(k₁) ⋯ F_(kₗ) v` for all words `k₁ ⋯ kₗ`. It is
+contained in every `O`-submodule containing `v` and stable under every `Fₖ`
+(`TauCeti.wordLattice_le`), and it is itself such a submodule when `IsScalarTower O K V` holds
+(`TauCeti.mem_wordLattice_self`, `TauCeti.apply_mem_wordLattice`). -/
+def wordLattice (F : κ → End K V) (v : V) : Submodule O V :=
+  Submodule.span O (Set.range fun w : List κ => (w.map F).prod v)
+
+variable {F : κ → End K V} {v : V}
+
+theorem wordLattice_def (F : κ → End K V) (v : V) :
+    wordLattice O F v = Submodule.span O (Set.range fun w : List κ => (w.map F).prod v) := (rfl)
+
+theorem list_prod_apply_mem_wordLattice (w : List κ) : (w.map F).prod v ∈ wordLattice O F v :=
+  Submodule.subset_span ⟨w, rfl⟩
+
+@[simp]
+theorem mem_wordLattice_self : v ∈ wordLattice O F v := by
+  simpa using list_prod_apply_mem_wordLattice (O := O) (F := F) (v := v) []
+
+/-- `wordLattice O F v` is contained in an `O`-submodule if and only if every `F_(k₁) ⋯ F_(kₗ) v`
+lies in it. -/
+theorem wordLattice_le_iff {N : Submodule O V} :
+    wordLattice O F v ≤ N ↔ ∀ w : List κ, (w.map F).prod v ∈ N := by
+  simp only [wordLattice_def, Submodule.span_le, Set.range_subset_iff, SetLike.mem_coe]
+
+/-- `wordLattice O F v` is contained in every `O`-submodule which contains `v` and is stable under
+every `Fₖ`. -/
+theorem wordLattice_le {N : Submodule O V} (hv : v ∈ N) (hN : ∀ k, ∀ x ∈ N, F k x ∈ N) :
+    wordLattice O F v ≤ N := by
+  refine wordLattice_le_iff.2 fun w => ?_
+  induction w with
+  | nil => simpa using hv
+  | cons k w ih => simpa using hN k _ ih
+
+/-- If `v ∈ P μ` and every `Fₖ` maps each `P μ` into some `P μ'`, then every vector
+`F_(k₁) ⋯ F_(kₗ) v` lies in some `P μ'`. -/
+theorem exists_list_prod_apply_mem {X : Type*} {P : X → Submodule K V} {μ : X} (hv : v ∈ P μ)
+    (hF : ∀ k μ, ∃ μ', ∀ x ∈ P μ, F k x ∈ P μ') (w : List κ) :
+    ∃ μ', (w.map F).prod v ∈ P μ' := by
+  induction w with
+  | nil => exact ⟨μ, by simpa using hv⟩
+  | cons k w ih =>
+    obtain ⟨μ₁, h₁⟩ := ih
+    obtain ⟨μ₂, h₂⟩ := hF k μ₁
+    exact ⟨μ₂, by simpa using h₂ _ h₁⟩
+
+section Tower
+
+variable [SMul O K] [IsScalarTower O K V]
+
+/-- If `v ∈ P μ` and every `Fₖ` maps each `P μ` into some `P μ'`, then `wordLattice O F v` is the
+sum of its intersections with the `P μ`. -/
+theorem wordLattice_le_iSup_inf {X : Type*} {P : X → Submodule K V} {μ : X} (hv : v ∈ P μ)
+    (hF : ∀ k μ, ∃ μ', ∀ x ∈ P μ, F k x ∈ P μ') :
+    wordLattice O F v ≤ ⨆ μ, wordLattice O F v ⊓ (P μ).restrictScalars O := by
+  refine wordLattice_le_iff.2 fun w => ?_
+  obtain ⟨μ', hμ'⟩ := exists_list_prod_apply_mem hv hF w
+  exact Submodule.mem_iSup_of_mem μ' ⟨list_prod_apply_mem_wordLattice w, hμ'⟩
+
+/-- The lattice is stable under every `Fₖ`. -/
+theorem apply_mem_wordLattice (k : κ) {x : V} (hx : x ∈ wordLattice O F v) :
+    F k x ∈ wordLattice O F v := by
+  induction hx using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨w, rfl⟩ := hx
+    simpa using list_prod_apply_mem_wordLattice (O := O) (F := F) (v := v) (k :: w)
+  | zero => simp
+  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
+  | smul a x _ hx => rw [LinearMap.map_smul_of_tower]; exact Submodule.smul_mem _ a hx
+
+/-- A `K`-linear map `g` with `g ∘ Fₖ = F'ₖ ∘ g` for every `k` carries `wordLattice O F v` onto
+`wordLattice O F' (g v)`. -/
+theorem map_wordLattice {V' : Type*} [AddCommMonoid V'] [Module K V'] [Module O V']
+    [IsScalarTower O K V'] {F' : κ → End K V'} (g : V →ₗ[K] V')
+    (hg : ∀ k x, g (F k x) = F' k (g x)) :
+    (wordLattice O F v).map (g.restrictScalars O) = wordLattice O F' (g v) := by
+  have hw (w : List κ) : g ((w.map F).prod v) = (w.map F').prod (g v) := by
+    induction w with
+    | nil => simp
+    | cons k w ih => simp [hg, ih]
+  rw [wordLattice_def, wordLattice_def, Submodule.map_span, ← Set.range_comp]
+  exact congrArg _ (Set.ext fun x => by simp [hw])
+
+end Tower
+
+end TauCeti
