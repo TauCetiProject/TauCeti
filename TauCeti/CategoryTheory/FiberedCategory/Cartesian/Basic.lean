@@ -27,6 +27,9 @@ objects (`isCocartesian_eqToHom_comp_iff`).
 A morphism `φ` is strongly cocartesian over `p.map φ` exactly when the morphisms out of its target
 are the pairs of a morphism out of its source and a compatible morphism of the base
 (`isStronglyCocartesian_map_iff`).
+
+If `ψ` is strongly cartesian over its image, a factorization of `p.map φ` through `p.map ψ` lifts to
+a factorization of `φ` through `ψ` (`IsStronglyCartesian.exists_map_eq_comp_eq`).
 -/
 
 public section
@@ -55,6 +58,15 @@ lemma isStronglyCocartesian_map_iff {a b : 𝒳} {φ : a ⟶ b} :
   simp only [← isHomLift_iff_map_eq]
   exact ⟨fun h _ _ _ _ ↦ h.universal_property' _ _,
     fun h ↦ { universal_property' g φ' hφ' := h g φ' hφ' }⟩
+
+variable (p) in
+/-- If `ψ` is strongly cartesian over its image, a factorization of `p.map φ` through `p.map ψ`
+lifts to a factorization of `φ` through `ψ`. -/
+lemma IsStronglyCartesian.exists_map_eq_comp_eq {x y z : 𝒳} (φ : x ⟶ z) (ψ : y ⟶ z)
+    [p.IsStronglyCartesian (p.map ψ) ψ] (g : p.obj x ⟶ p.obj y) (h : g ≫ p.map ψ = p.map φ) :
+    ∃ χ : x ⟶ y, p.map χ = g ∧ χ ≫ ψ = φ :=
+  ⟨IsStronglyCartesian.map p (p.map ψ) ψ h.symm φ,
+    (IsHomLift.eq_of_isHomLift p g _).symm, IsStronglyCartesian.fac p (p.map ψ) ψ h.symm φ⟩
 
 /-- When `F` and `f` are faithful and `F` is full, a commuting square reflects cartesian
 morphisms. -/

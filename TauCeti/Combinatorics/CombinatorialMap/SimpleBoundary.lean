@@ -14,11 +14,14 @@ import TauCeti.GroupTheory.Perm.ComputedCycleType
 # Triangulations of a polygon with simple boundary
 
 A face of a combinatorial map has a *simple boundary* when its darts start at pairwise distinct
-vertices, so that the boundary walk of the face visits no vertex twice. A *triangulation of the
-`m`-gon with simple boundary* is a map with a distinguished face, the *hole*, which has degree `m`
-and a simple boundary, all of whose other faces have degree `3`. It is rooted at a dart `r` of the
-hole. Loops and multiple edges are allowed. The vertices that are not on the hole are the *inner*
-vertices.
+vertices, so that the boundary walk of the face visits no vertex twice. A *simple face of degree
+`p`* is a face of positive finite degree `p` with a simple boundary. An infinite face, whose degree
+is `0` by convention, is never simple in this sense, even when its darts start at distinct vertices.
+
+A *triangulation of the `m`-gon with simple boundary* is a map with a distinguished face, the
+*hole*, which has degree `m` and a simple boundary, all of whose other faces have degree `3`. It is
+rooted at a dart `r` of the hole. Loops and multiple edges are allowed. The vertices that are not on
+the hole are the *inner* vertices.
 
 By Euler's formula, the number `m` and the number `p` of inner vertices of a planar triangulation of
 the `m`-gon with simple boundary determine its numbers of cells: it has `m + p` vertices,
@@ -33,6 +36,8 @@ faces are false without this assumption.
 
 * `TauCeti.CombinatorialMap.boundaryVertices`: the set of vertices on the boundary of a face.
 * `TauCeti.CombinatorialMap.HasSimpleBoundary`: the darts of a face start at distinct vertices.
+* `TauCeti.CombinatorialMap.IsSimpleFace`: the face of a dart is finite, of a given degree, with a
+  simple boundary.
 * `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation`: the triangulations of the `m`-gon with
   simple boundary, rooted at a dart of the hole.
 
@@ -43,6 +48,11 @@ faces are false without this assumption.
   vertices.
 * `TauCeti.CombinatorialMap.hasSimpleBoundary_faceOf_iff_ncard`: a finite face has a simple boundary
   if and only if it has as many vertices as its degree.
+* `TauCeti.CombinatorialMap.isSimpleFace_iff_injOn_iterate`: the face of `d` is simple of degree
+  `p ≥ 1` if and only if it has degree `p` and `d, φ d, …, φ^(p - 1) d` start at distinct vertices.
+* `TauCeti.CombinatorialMap.isSimpleBoundaryTriangulation_iff_isSimpleFace`: on finitely many darts,
+  a map is a triangulation of the `m`-gon with simple boundary if and only if the root face is
+  simple of degree `m` and all the other faces have degree `3`.
 * `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation.vertexCount_eq`,
   `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation.edgeCount_add_three`,
   `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation.faceCount_add_one`: the numbers of cells.
@@ -157,11 +167,8 @@ variable {M} in
 theorem hasSimpleBoundary_faceOf_iff_ncard {d : D} (hd : d ∈ periodicPts M.facePerm) :
     M.HasSimpleBoundary (M.faceOf d) ↔
       (M.boundaryVertices (M.faceOf d)).ncard = M.faceDegree d := by
-  have hfin : (M.faceOf ⁻¹' {M.faceOf d}).Finite := by
-    rw [preimage_faceOf_singleton]
-    exact Equiv.Perm.finite_setOf_sameCycle_of_mem_periodicPts hd
   rw [hasSimpleBoundary_iff_injOn, boundaryVertices_def, ← ncard_preimage_faceOf,
-    ncard_image_iff hfin]
+    ncard_image_iff (M.finite_preimage_faceOf hd)]
 
 variable {M} in
 /-- The number of vertices on a simple boundary is the degree of the face. If the face is infinite,
@@ -191,6 +198,75 @@ theorem hasSimpleBoundary_transport_faceOf_iff {D' : Type*} (e : D ≃ D') {d : 
   refine e.symm.forall_congr fun x ↦ e.symm.forall_congr fun y ↦ ?_
   rw [EmbeddingLike.apply_eq_iff_eq]
 
+/-! ### Simple faces of a given degree -/
+
+/-- The face of the dart `d` is a *simple face of degree `p`*: `p` is positive, the face has degree
+`p`, and its darts start at pairwise distinct vertices. An infinite face, which has degree `0`, is
+not a simple face of any degree. -/
+@[mk_iff]
+structure IsSimpleFace (d : D) (p : ℕ) : Prop where
+  /-- The degree is positive, so the face is finite. -/
+  pos : 0 < p
+  /-- The face of `d` has degree `p`. -/
+  faceDegree_eq : M.faceDegree d = p
+  /-- The boundary of the face of `d` is simple. -/
+  hasSimpleBoundary : M.HasSimpleBoundary (M.faceOf d)
+
+variable {M} in
+/-- No face is simple of degree `0`. -/
+@[simp]
+theorem not_isSimpleFace_zero {d : D} : ¬ M.IsSimpleFace d 0 := fun h ↦ h.pos.false
+
+variable {M} in
+/-- A dart of a simple face is a periodic point of the face permutation. -/
+theorem IsSimpleFace.mem_periodicPts {d : D} {p : ℕ} (h : M.IsSimpleFace d p) :
+    d ∈ periodicPts M.facePerm :=
+  M.faceDegree_pos_iff.1 (h.faceDegree_eq.symm ▸ h.pos)
+
+variable {M} in
+/-- A simple face of degree `p` has `p` vertices on its boundary. -/
+theorem IsSimpleFace.ncard_boundaryVertices {d : D} {p : ℕ} (h : M.IsSimpleFace d p) :
+    (M.boundaryVertices (M.faceOf d)).ncard = p :=
+  h.hasSimpleBoundary.ncard_boundaryVertices.trans h.faceDegree_eq
+
+variable {M} in
+/-- Being a simple face of degree `p` depends only on the face, not on the dart chosen in it. -/
+theorem isSimpleFace_congr {d d' : D} {p : ℕ} (h : M.faceOf d = M.faceOf d') :
+    M.IsSimpleFace d p ↔ M.IsSimpleFace d' p := by
+  simp only [isSimpleFace_iff, h, M.faceDegree_eq_of_faceOf_eq h]
+
+variable {M} in
+/-- **Simple faces along the boundary walk.** The face of `d` is simple of degree `p` iff `p` is
+positive, the face has degree `p`, and the darts `d, φ d, …, φ^(p - 1) d` start at pairwise distinct
+vertices. -/
+theorem isSimpleFace_iff_injOn_iterate {d : D} {p : ℕ} :
+    M.IsSimpleFace d p ↔ 0 < p ∧ M.faceDegree d = p ∧
+      InjOn (fun i ↦ M.vertexOf (M.facePerm^[i] d)) (Iio p) := by
+  rw [isSimpleFace_iff]
+  refine and_congr_right fun hp ↦ and_congr_right fun hd ↦ ?_
+  subst hd
+  exact hasSimpleBoundary_faceOf_iff_injOn_iterate (M.faceDegree_pos_iff.1 hp)
+
+variable {M} in
+/-- A face of degree `1` is simple. -/
+@[simp]
+theorem isSimpleFace_one_iff {d : D} : M.IsSimpleFace d 1 ↔ M.faceDegree d = 1 := by
+  simp [isSimpleFace_iff_injOn_iterate]
+
+/-- The face of `d` in the mirror image is simple of degree `p` iff the face of the opposite dart
+`α d` in the map is. -/
+@[simp]
+theorem isSimpleFace_mirror_iff {d : D} {p : ℕ} :
+    M.mirror.IsSimpleFace d p ↔ M.IsSimpleFace (M.α d) p := by
+  simp only [isSimpleFace_iff, faceDegree_mirror, hasSimpleBoundary_mirror_faceOf_iff]
+
+/-- The face of `d` in the transported map is simple of degree `p` iff the face of the preimage of
+`d` is. -/
+@[simp]
+theorem isSimpleFace_transport_iff {D' : Type*} (e : D ≃ D') {d : D'} {p : ℕ} :
+    (M.transport e).IsSimpleFace d p ↔ M.IsSimpleFace (e.symm d) p := by
+  simp only [isSimpleFace_iff, faceDegree_transport, hasSimpleBoundary_transport_faceOf_iff]
+
 /-! ### Triangulations of a polygon -/
 
 /-- The *triangulations of the `m`-gon with simple boundary*, rooted at a dart `r` of the hole: the
@@ -219,6 +295,26 @@ theorem isSimpleBoundaryTriangulation_iff_sameCycle [Fintype D] [DecidableEq D] 
         d = d' := by
   simp only [isSimpleBoundaryTriangulation_iff, hasSimpleBoundary_iff, faceDegree_def, ne_eq,
     faceOf_eq_faceOf_iff, vertexOf_eq_vertexOf_iff, Equiv.Perm.cycleLenOf_eq_minimalPeriod]
+
+/-- For `m ≥ 1`, a map is a triangulation of the `m`-gon with simple boundary, rooted at `r`, iff
+the face of `r` is simple of degree `m` and every other face has degree `3`. For `m = 0` the hole of
+such a triangulation is an infinite face, which is not a simple face. -/
+theorem isSimpleBoundaryTriangulation_iff_isSimpleFace_of_pos (hm : 0 < m) :
+    M.IsSimpleBoundaryTriangulation r m ↔
+      M.IsSimpleFace r m ∧ ∀ d, M.faceOf d ≠ M.faceOf r → M.faceDegree d = 3 := by
+  rw [isSimpleBoundaryTriangulation_iff, isSimpleFace_iff]
+  tauto
+
+/-- **Triangulations of a polygon and simple faces.** A map on finitely many darts is a
+triangulation of the `m`-gon with simple boundary, rooted at `r`, iff the face of `r` is simple of
+degree `m` and every other face has degree `3`. -/
+theorem isSimpleBoundaryTriangulation_iff_isSimpleFace [Finite D] :
+    M.IsSimpleBoundaryTriangulation r m ↔
+      M.IsSimpleFace r m ∧ ∀ d, M.faceOf d ≠ M.faceOf r → M.faceDegree d = 3 := by
+  rcases m.eq_zero_or_pos with rfl | hm
+  · have hr := (M.faceDegree_pos_iff.2 (M.facePerm.injective.mem_periodicPts r)).ne'
+    exact iff_of_false (fun h ↦ hr h.faceDegree_root) fun h ↦ hr h.1.faceDegree_eq
+  · exact isSimpleBoundaryTriangulation_iff_isSimpleFace_of_pos hm
 
 /-- A triangulation of the `m`-gon with simple boundary can be rooted at any dart of the hole. -/
 theorem isSimpleBoundaryTriangulation_congr {r' : D} (h : M.faceOf r = M.faceOf r') :
