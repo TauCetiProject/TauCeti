@@ -9,10 +9,8 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusi
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.LatticeBasis
 public import TauCeti.NumberTheory.SecondMoment.ResidueGL
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
-import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 
 /-!
 # The lattice-basis finite adelic unitary group and principal level of filling data
@@ -30,7 +28,7 @@ change of basis gives an isomorphism `toLatticeBasis` from the standard-basis fi
 unitary group to the lattice-basis unitary group `latticeUnitaryGroup`.
 
 In the lattice basis, the lattice stabiliser `K = latticeStabilizer` is the open subgroup of
-elements lying in `GL_r(Ô)`; because the lattice Gram matrix is unimodular over `Ô`, membership
+elements lying in `GL_r(Ô)`; because the lattice Gram matrix is invertible, membership
 in `K` is equivalent to entrywise integrality (`mem_latticeStabilizer_iff`). Reduction modulo the
 chosen places defines a homomorphism `reduction : K →* ResidueGL` whose kernel is the open
 principal level `K(M) = principalLevel`. For any subgroup `A` of the lattice-basis unitary group,
@@ -57,6 +55,8 @@ into the lattice-basis unitary group.
   integrality.
 * `TauCeti.SecondMoment.Filling.isOpen_latticeStabilizer`, `isOpen_principalLevel`: `K` and
   `K(M)` are open subgroups of `GFin`.
+* `TauCeti.SecondMoment.Filling.reduction_apply_apply`: the entries of the reduction of `k ∈ K`
+  are the residues of the entries of `k`.
 * `TauCeti.SecondMoment.Filling.reduction_apply_eq_one_iff`, `reduction_eq_one_iff`,
   `mem_principalLevel_iff_entries`: valuation criteria for trivial reduction and membership in
   `K(M)`.
@@ -143,55 +143,18 @@ theorem mem_latticeStabilizer_iff_mem_range_integralGL {k₀ : κ} {g : S.lattic
   Subgroup.mem_subgroupOf
 
 /-- **Entrywise integrality characterizes `K`.** Because the lattice-basis Gram matrix is
-unimodular over `Ô`, an element of `S.latticeUnitaryGroup k₀` lies in `S.latticeStabilizer k₀`
+invertible, an element of `S.latticeUnitaryGroup k₀` lies in `S.latticeStabilizer k₀`
 exactly when all of its matrix entries are integral. -/
 theorem mem_latticeStabilizer_iff {k₀ : κ} {g : S.latticeUnitaryGroup k₀} :
     g ∈ S.latticeStabilizer k₀ ↔
       ∀ i j, ((g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E])
         i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
   rw [mem_latticeStabilizer_iff_mem_range_integralGL, FiniteAdeleRing.mem_range_integralGL_iff]
-  refine ⟨And.left, fun hg ↦ ⟨hg, fun i j ↦ ?_⟩⟩
-  set Ô := FiniteAdeleRing.integralAdeles (𝓞 E) E
-  set f : Ô →+* 𝔸ᶠ[E] := Ô.val.toRingHom
-  set J₀ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) Ô :=
-    splitGram ϱ (latticeMiddleGram κ k₀ (S.N : Ô))
-  set uJ₀ := (isUnit_splitGram ϱ (isUnit_latticeMiddleGram κ k₀ (S.N : Ô))).unit
-  have hmap : J₀.map f = splitGram ϱ (latticeMiddleGram κ k₀ (S.N : 𝔸ᶠ[E])) := by
-    rw [map_splitGram, map_latticeMiddleGram]
-    simp [f]
-  have huJ₀ : (uJ₀ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) Ô) = J₀ := IsUnit.unit_spec _
-  have hmul : ((↑uJ₀⁻¹ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) Ô).map f) * (J₀.map f) = 1 := by
-    rw [← Matrix.map_mul, ← huJ₀, Units.inv_mul, Matrix.map_one _ (map_zero _) (map_one _)]
-  have hinv : (↑(g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E])⁻¹ :
-      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) =
-      ((↑uJ₀⁻¹ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) Ô).map f) *
-        star ((g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) *
-        (J₀.map f) := by
-    refine Units.inv_eq_of_mul_eq_one_left ?_
-    have hprop := mem_unitaryGroupOf_iff.1 g.property
-    rw [← hmap] at hprop
-    calc (((↑uJ₀⁻¹ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) Ô).map f) *
-          star ((g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
-            Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) * (J₀.map f)) *
-        ((g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E])
-      _ = ((↑uJ₀⁻¹ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) Ô).map f) *
-          (star ((g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
-            Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) * (J₀.map f) *
-          ((g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
-            Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E])) := by
-          simp only [Matrix.mul_assoc]
-      _ = 1 := by rw [hprop, hmul]
-  rw [hinv]
-  have hmem (A B : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E])
-      (hA : ∀ a b, A a b ∈ Ô) (hB : ∀ a b, B a b ∈ Ô) (a b : BesselIndex ϱ κ) :
-      (A * B) a b ∈ Ô := by
-    rw [Matrix.mul_apply]
-    exact sum_mem fun c _ ↦ mul_mem (hA a c) (hB c b)
-  refine hmem _ _ (hmem _ _ (fun a b ↦ ?_) (fun a b ↦ ?_)) (fun a b ↦ ?_) i j
-  · exact ((↑uJ₀⁻¹ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) Ô) a b).property
-  · rw [star_apply, star_mem_integralAdeles_iff]
-    exact hg b a
-  · exact (J₀ a b).property
+  refine ⟨And.left, fun hg ↦ ⟨hg, ?_⟩⟩
+  exact Subring.mem_matrix.1 <| inv_mem_matrix_of_mem_unitaryGroupOf
+    (𝒪 := (FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubring)
+    (isUnit_splitGram ϱ (isUnit_latticeMiddleGram κ k₀ (S.N : 𝔸ᶠ[E])))
+    (fun _ ↦ star_mem_integralAdeles_iff.2) g.property (Subring.mem_matrix.2 hg)
 
 /-- The lattice stabiliser `K` is an open subgroup of `S.latticeUnitaryGroup k₀`. -/
 theorem isOpen_latticeStabilizer (k₀ : κ) :
@@ -204,22 +167,15 @@ theorem isOpen_latticeStabilizer (k₀ : κ) :
 /-- The underlying integral matrix in `GL_r(Ô)` of an element of `K`. -/
 private def latticeStabilizerToIntegralGL (k₀ : κ) :
     S.latticeStabilizer k₀ →* GL (BesselIndex ϱ κ) (FiniteAdeleRing.integralAdeles (𝓞 E) E) :=
-  (MulEquiv.ofBijective (FiniteAdeleRing.integralGL E (BesselIndex ϱ κ)).rangeRestrict
-    ⟨fun _ _ h ↦ FiniteAdeleRing.integralGL_injective E (BesselIndex ϱ κ) (congrArg Subtype.val h),
-      MonoidHom.rangeRestrict_surjective _⟩).symm.toMonoidHom.comp
+  (MonoidHom.ofInjective
+      (FiniteAdeleRing.integralGL_injective E (BesselIndex ϱ κ))).symm.toMonoidHom.comp
     ((S.latticeUnitaryGroup k₀).subtype.subgroupComap
       (FiniteAdeleRing.integralGL E (BesselIndex ϱ κ)).range)
 
 private theorem integralGL_latticeStabilizerToIntegralGL (k₀ : κ) (k : S.latticeStabilizer k₀) :
     FiniteAdeleRing.integralGL E (BesselIndex ϱ κ) (S.latticeStabilizerToIntegralGL k₀ k) =
       ((k : S.latticeUnitaryGroup k₀) : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :=
-  congrArg Subtype.val <|
-    (MulEquiv.ofBijective (FiniteAdeleRing.integralGL E (BesselIndex ϱ κ)).rangeRestrict
-      ⟨fun _ _ h ↦
-          FiniteAdeleRing.integralGL_injective E (BesselIndex ϱ κ) (congrArg Subtype.val h),
-        MonoidHom.rangeRestrict_surjective _⟩).apply_symm_apply
-      ⟨((k : S.latticeUnitaryGroup k₀) : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]),
-        S.mem_latticeStabilizer_iff_mem_range_integralGL.1 k.property⟩
+  MonoidHom.apply_ofInjective_symm (FiniteAdeleRing.integralGL_injective E (BesselIndex ϱ κ)) _
 
 /-- Reduction `K →* S.ResidueGL` of elements of the lattice stabiliser modulo each chosen place
 above `p₀` and `p₁`. -/
@@ -245,6 +201,22 @@ theorem reduction_apply_of_integralGL {k₀ : κ} {k : S.latticeStabilizer k₀}
   rw [reduction, MonoidHom.pi_apply, MonoidHom.comp_apply, hEq,
     FiniteAdeleRing.integralGLResiduePi_apply, GeneralLinearGroup.map_comp, MonoidHom.comp_apply]
 
+/-- The entries of the reduction of `k ∈ K` at a chosen place `w` are the residues modulo `w` of the
+entries of `k`, which are integral by `mem_latticeStabilizer_iff`. -/
+@[simp]
+theorem reduction_apply_apply {k₀ : κ} (k : S.latticeStabilizer k₀) (i : Fin 2)
+    (w : S.chosen i) (a b : BesselIndex ϱ κ) :
+    S.reduction k₀ k i w a b =
+      IsLocalRing.residue (w.val.adicCompletionIntegers E)
+        (FiniteAdeleRing.integralProj E w.val
+          ⟨((k : S.latticeUnitaryGroup k₀) : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) a b,
+            S.mem_latticeStabilizer_iff.1 k.property a b⟩) := by
+  have hu := S.integralGL_latticeStabilizerToIntegralGL k₀ k
+  rw [S.reduction_apply_of_integralGL hu, GeneralLinearGroup.map_apply, RingHom.comp_apply]
+  congr 2
+  exact Subtype.ext <| (FiniteAdeleRing.integralGL_apply _ a b).symm.trans <|
+    congrArg (fun g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E] ↦ g a b) hu
+
 /-- An element `k ∈ K` reduces to `1` at a chosen place `w` exactly when every entry of `k - 1`
 has valuation `< 1` at `w`. -/
 theorem reduction_apply_eq_one_iff {k₀ : κ} {k : S.latticeStabilizer k₀}
@@ -254,40 +226,10 @@ theorem reduction_apply_eq_one_iff {k₀ : κ} {k : S.latticeStabilizer k₀}
         (((((k : S.latticeUnitaryGroup k₀) : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
             Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) a b -
           (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) a b) w.val) < 1 := by
-  set u := S.latticeStabilizerToIntegralGL k₀ k
-  have hu : FiniteAdeleRing.integralGL E (BesselIndex ϱ κ) u =
-      ((k : S.latticeUnitaryGroup k₀) : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :=
-    S.integralGL_latticeStabilizerToIntegralGL k₀ k
-  rw [S.reduction_apply_of_integralGL hu i w, GeneralLinearGroup.ext_iff]
-  refine forall₂_congr fun a b ↦ ?_
-  rw [GeneralLinearGroup.map_apply, RingHom.comp_apply, Units.val_one, ← sub_eq_zero]
-  have h1 : (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ)
-      (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))) a b =
-      IsLocalRing.residue (w.val.adicCompletionIntegers E)
-        ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ)
-          (w.val.adicCompletionIntegers E)) a b) := by
-    by_cases hab : a = b <;> simp [Matrix.one_apply, hab]
-  rw [h1, ← map_sub, IsLocalRing.residue_eq_zero_iff,
-    ← pow_one (IsLocalRing.maximalIdeal (w.val.adicCompletionIntegers E)),
-    w.val.mem_maximalIdeal_pow_iff]
-  have hent : (((u : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ)
-        (FiniteAdeleRing.integralAdeles (𝓞 E) E)) a b : 𝔸ᶠ[E]) w.val) =
-      ((((k : S.latticeUnitaryGroup k₀) : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) a b) w.val := by
-    rw [← hu, FiniteAdeleRing.integralGL_apply]
-  have hsub : ((FiniteAdeleRing.integralProj E w.val
-      ((u : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ)
-        (FiniteAdeleRing.integralAdeles (𝓞 E) E)) a b) -
-      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ)
-        (w.val.adicCompletionIntegers E)) a b : w.val.adicCompletionIntegers E) :
-      w.val.adicCompletion E) =
-      (((((k : S.latticeUnitaryGroup k₀) : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) a b -
-        (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) a b) w.val) := by
-    rw [AddSubgroupClass.coe_sub, FiniteAdeleRing.coe_integralProj_apply, hent,
-      FiniteAdeleRing.sub_apply]
-    by_cases hab : a = b <;> simp [Matrix.one_apply, hab]
-  rw [hsub, Nat.cast_one, ← TauCeti.lt_one_iff_le_exp_neg_one]
+  have hu := S.integralGL_latticeStabilizerToIntegralGL k₀ k
+  rw [S.reduction_apply_of_integralGL hu,
+    FiniteAdeleRing.map_residue_comp_integralProj_eq_one_iff, hu]
+  rfl
 
 /-- An element `k ∈ K` lies in the kernel of reduction exactly when every entry of `k - 1` has
 valuation `< 1` at every chosen place. -/
@@ -358,37 +300,27 @@ theorem mem_principalLevel_iff_entries {k₀ : κ} {g : S.latticeUnitaryGroup k�
 /-- The principal congruence subgroup `K(M)` is an open subgroup of `S.latticeUnitaryGroup k₀`. -/
 theorem isOpen_principalLevel (k₀ : κ) :
     IsOpen (S.principalLevel k₀ : Set (S.latticeUnitaryGroup k₀)) := by
-  have hset : (S.principalLevel k₀ : Set (S.latticeUnitaryGroup k₀)) =
-      (S.latticeStabilizer k₀ : Set (S.latticeUnitaryGroup k₀)) ∩
-        ⋂ i : Fin 2, ⋂ w : S.chosen i, ⋂ a : BesselIndex ϱ κ, ⋂ b : BesselIndex ϱ κ,
-          {g : S.latticeUnitaryGroup k₀ |
-            Valued.v ((((g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
-                Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) a b -
-              (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) a b) w.val) < 1} := by
+  -- `K(M)` is the trace on `GFin` of the `u ∈ GL_r(Ô)` reducing to `1` at the chosen places.
+  let w : (Σ i, S.chosen i) → HeightOneSpectrum (𝓞 E) := fun w ↦ w.2.val
+  have hlevel : S.principalLevel k₀ =
+      ((FiniteAdeleRing.integralGLResiduePi E (BesselIndex ϱ κ) w).ker.map
+        (FiniteAdeleRing.integralGL E _)).subgroupOf (S.latticeUnitaryGroup k₀) := by
+    have hred {k : S.latticeStabilizer k₀} {u} (hu : FiniteAdeleRing.integralGL E _ u = k.val.val) :
+        S.reduction k₀ k = 1 ↔ FiniteAdeleRing.integralGLResiduePi E (BesselIndex ϱ κ) w u = 1 := by
+      simp only [funext_iff, Sigma.forall, S.reduction_apply_of_integralGL hu,
+        FiniteAdeleRing.integralGLResiduePi_apply, GeneralLinearGroup.map_comp,
+        MonoidHom.comp_apply, Pi.one_apply, w]
     ext g
-    simp only [SetLike.mem_coe, Set.mem_inter_iff, Set.mem_iInter, Set.mem_ofPred_eq,
-      Subtype.forall, S.mem_principalLevel_iff_entries, S.mem_latticeStabilizer_iff]
-  rw [hset]
-  refine (S.isOpen_latticeStabilizer k₀).inter <|
-    isOpen_iInter_of_finite fun i ↦ isOpen_iInter_of_finite fun w ↦
-      isOpen_iInter_of_finite fun a ↦ isOpen_iInter_of_finite fun b ↦ ?_
-  have hball : IsOpen {x : w.val.adicCompletion E |
-      Valued.v x < (1 : WithZero (Multiplicative ℤ))} := by
-    simpa [Valuation.restrict_lt_iff_lt_embedding] using
-      Valued.isOpen_ball (w.val.adicCompletion E) 1
-  have hcont : Continuous fun g : S.latticeUnitaryGroup k₀ ↦
-      ((((g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
-          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) a b -
-        (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) a b) w.val) := by
-    have hent : Continuous fun g : S.latticeUnitaryGroup k₀ ↦
-        (((g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
-          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) a b) :=
-      (Units.continuous_val.comp continuous_subtypeVal).matrix_elem a b
-    simpa only [Function.comp_def, Pi.sub_apply, FiniteAdeleRing.proj_apply] using
-      (FiniteAdeleRing.proj E w.val).continuous.comp
-        (hent.sub (continuous_const (y :=
-          (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) a b)))
-  exact hball.preimage hcont
+    rw [mem_principalLevel_iff, Subgroup.mem_subgroupOf, Subgroup.mem_map]
+    constructor
+    · rintro ⟨hk, h⟩
+      have hu := S.integralGL_latticeStabilizerToIntegralGL k₀ ⟨g, hk⟩
+      exact ⟨_, (hred hu).1 h, hu⟩
+    · rintro ⟨u, hu, hug⟩
+      exact ⟨S.mem_latticeStabilizer_iff_mem_range_integralGL.2 ⟨u, hug⟩, (hred hug).2 hu⟩
+  rw [hlevel]
+  exact (FiniteAdeleRing.isOpen_map_ker_integralGLResiduePi E (BesselIndex ϱ κ) w
+    (Set.finite_range w)).preimage continuous_subtypeVal
 
 /-- For a subgroup `A` of `GFin`, its reduced image `Ā` in `ResidueGL`: the image of `A ∩ K`
 under `reduction`. -/
@@ -415,28 +347,19 @@ theorem reducedImage_mono (k₀ : κ) : Monotone (S.reducedImage k₀) :=
 /-- The reduced image of the trivial subgroup is trivial. -/
 @[simp]
 theorem reducedImage_bot (k₀ : κ) : S.reducedImage k₀ ⊥ = ⊥ := by
-  ext s
-  simp only [mem_reducedImage_iff, Subgroup.mem_bot]
-  constructor
-  · rintro ⟨k, hk, rfl⟩
-    have hk1 : k = 1 := Subtype.ext hk
-    simp [hk1]
-  · rintro rfl
-    exact ⟨1, rfl, map_one _⟩
+  rw [reducedImage_def, Subgroup.bot_subgroupOf, Subgroup.map_bot]
 
 /-- The reduced image of the whole group `GFin` is the range of `reduction`. -/
 @[simp]
 theorem reducedImage_top (k₀ : κ) : S.reducedImage k₀ ⊤ = (S.reduction k₀).range := by
-  ext s
-  simp [mem_reducedImage_iff]
+  rw [reducedImage_def, Subgroup.top_subgroupOf, ← MonoidHom.range_eq_map]
 
 /-- The reduced image of the principal level `K(M)` is trivial. -/
 @[simp]
 theorem reducedImage_principalLevel (k₀ : κ) :
     S.reducedImage k₀ (S.principalLevel k₀) = ⊥ := by
-  ext s
-  simp only [mem_reducedImage_iff, coe_mem_principalLevel_iff, Subgroup.mem_bot]
-  exact ⟨fun ⟨_, h1, h2⟩ ↦ h2.symm.trans h1, fun h ↦ ⟨1, map_one _, (map_one _).trans h.symm⟩⟩
+  rw [reducedImage_def, principalLevel_def, Subgroup.subgroupOf,
+    Subgroup.comap_map_eq_self_of_injective (Subgroup.subtype_injective _), Subgroup.map_ker_self]
 
 /-! ### Embeddings of `U(X₀)(𝔸_f)` and `G(E)` into `GFin` -/
 
@@ -445,11 +368,7 @@ theorem reducedImage_principalLevel (k₀ : κ) :
 def inclHFin (k₀ : κ) :
     finiteAdelicUnitaryGroup E κ →* S.latticeUnitaryGroup k₀ :=
   (S.toLatticeBasis k₀).toMonoidHom.comp <|
-    (splitInclusion ϱ (S.N : 𝔸ᶠ[E])).comp
-      { toFun h := ⟨((h : GL κ 𝔸ᶠ[E]) : Matrix κ κ 𝔸ᶠ[E]),
-          mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 h.property⟩
-        map_one' := Subtype.ext rfl
-        map_mul' _ _ := Subtype.ext rfl }
+    (splitInclusion ϱ (S.N : 𝔸ᶠ[E])).comp unitarySubgroupUnitsEquiv.toMonoidHom
 
 /-- The matrix of `inclHFin k₀ h` in `GL_r(𝔸_f)` is the conjugate by `besselLatticeBasis` of
 `splitInclusion ϱ N h`. -/
@@ -457,29 +376,24 @@ def inclHFin (k₀ : κ) :
 theorem coe_inclHFin (k₀ : κ) (h : finiteAdelicUnitaryGroup E κ) :
     (S.inclHFin k₀ h : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) =
       (besselLatticeBasis κ k₀ ϱ S.π)⁻¹ *
-        (splitInclusion ϱ (S.N : 𝔸ᶠ[E])
-          ⟨((h : GL κ 𝔸ᶠ[E]) : Matrix κ κ 𝔸ᶠ[E]),
-            mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 h.property⟩ :
+        (splitInclusion ϱ (S.N : 𝔸ᶠ[E]) (unitarySubgroupUnitsEquiv h) :
           GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) *
         besselLatticeBasis κ k₀ ϱ S.π :=
   unitaryGroupOf.coe_frameEquiv _ _
 
 /-- The inclusion `inclHFin` of `U(X₀)(𝔸_f)` into `GFin` is injective. -/
-theorem inclHFin_injective (k₀ : κ) : Function.Injective (S.inclHFin k₀) := by
-  intro h₁ h₂ h
-  have h' := (splitInclusion_injective (S.N : 𝔸ᶠ[E])) ((S.toLatticeBasis k₀).injective h)
-  exact Subtype.ext (Units.ext (congrArg Subtype.val h'))
+theorem inclHFin_injective (k₀ : κ) : Function.Injective (S.inclHFin k₀) :=
+  (S.toLatticeBasis k₀).injective.comp <|
+    (splitInclusion_injective (S.N : 𝔸ᶠ[E])).comp unitarySubgroupUnitsEquiv.injective
 
 /-- The embedding `G(E) →* GFin` of the rational unitary group into the lattice-basis finite
 adelic unitary group: map entries via `algebraMap E 𝔸ᶠ[E]`, then change to the lattice basis. -/
 def ratToFin (k₀ : κ) :
     unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E))) →* S.latticeUnitaryGroup k₀ :=
   (S.toLatticeBasis k₀).toMonoidHom.comp <|
-    ((GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E])).comp
-      (unitaryGroupOf _).subtype).codRestrict _ fun γ ↦ by
-        have h := map_mem_unitaryGroupOf (f := algebraMap E 𝔸ᶠ[E])
-          (fun x ↦ algebraMap_star_comm x) γ.property
-        rwa [map_splitGram, map_middleGram, map_natCast] at h
+    (MulEquiv.subgroupCongr (congrArg unitaryGroupOf <| by
+      rw [map_splitGram, map_middleGram, map_natCast])).toMonoidHom.comp
+      (unitaryGroupOf.map (f := algebraMap E 𝔸ᶠ[E]) fun x ↦ algebraMap_star_comm x)
 
 /-- The matrix of `ratToFin k₀ γ` in `GL_r(𝔸_f)` is the conjugate by `besselLatticeBasis` of the
 finite adelic image of `γ`. -/
@@ -489,8 +403,10 @@ theorem coe_ratToFin (k₀ : κ)
     (S.ratToFin k₀ γ : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) =
       (besselLatticeBasis κ k₀ ϱ S.π)⁻¹ *
         GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (γ : GL (BesselIndex ϱ κ) E) *
-        besselLatticeBasis κ k₀ ϱ S.π :=
-  unitaryGroupOf.coe_frameEquiv _ _
+        besselLatticeBasis κ k₀ ϱ S.π := by
+  rw [ratToFin, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, coe_toLatticeBasis,
+    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.subgroupCongr_apply,
+    unitaryGroupOf.coe_map]
 
 /-- The embedding `ratToFin` of `G(E)` into `GFin` is injective. -/
 theorem ratToFin_injective (k₀ : κ) : Function.Injective (S.ratToFin k₀) := by
