@@ -86,15 +86,14 @@ private theorem ae_forall_tendsto_eNorm_sub_mul_zero (hM : IsSquareIntegrable M 
       one_le_two
     simp only [ENNReal.rpow_one, ENNReal.rpow_two, div_one] at h
     exact fun h' ↦ hW (top_le_iff.1 (by simpa [h'] using h))
-  obtain ⟨g, hgm, hle, hg⟩ := outerLIntegral_lt_top_iff.1
-    ((hM.martingale.outerLIntegral_tsum_mul_eNorm_sub_sq_le ℝ hν (fun t ↦ measure_ne_top ν _)
-      (.of_forall fun ω ↦ (hM.isCadlag ω).isRightContinuous.isRightContinuousOn) hM' hf).trans_lt
-        hf_fin.lt_top)
-  filter_upwards [ae_lt_top hgm hg.ne] with ω h' s hs
+  filter_upwards [ae_lt_top_of_outerLIntegral_ne_top (ne_top_of_le_ne_top hf_fin
+    (hM.martingale.outerLIntegral_tsum_mul_eNorm_sub_sq_le ℝ hν (fun t ↦ measure_ne_top ν _)
+      (.of_forall fun ω ↦ (hM.isCadlag ω).isRightContinuous.isRightContinuousOn) hM' hf))]
+    with ω h' s hs
   have hs' : ∑' n, (‖W n s ω - V s ω‖ₑ * ‖M s ω - M' s ω‖ₑ) ^ 2 ≠ ∞ := by
     simp_rw [mul_pow, ENNReal.tsum_mul_right]
-    exact (((le_tsum (fun s : Ioi (⊥ : ι) ↦ (∑' n, ‖(uncurry ⇑(W n) - uncurry V) (s, ω)‖ₑ ^ 2) *
-      ‖M s ω - M' s ω‖ₑ ^ 2) ⟨s, hs⟩).trans (hle ω)).trans_lt h').ne
+    exact ((le_tsum (fun s : Ioi (⊥ : ι) ↦ (∑' n, ‖(uncurry ⇑(W n) - uncurry V) (s, ω)‖ₑ ^ 2) *
+      ‖M s ω - M' s ω‖ₑ ^ 2) ⟨s, hs⟩).trans_lt h').ne
   have := ((ENNReal.continuous_rpow_const (y := ((2 : ℕ) : ℝ)⁻¹)).tendsto 0).comp
     (ENNReal.tendsto_atTop_zero_of_tsum_ne_top hs')
   simpa only [Function.comp_def, ENNReal.pow_rpow_inv_natCast two_ne_zero,

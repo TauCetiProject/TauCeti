@@ -63,7 +63,8 @@ semimartingales extend.
   jump `ξ` at a time `s > ⊥` is `1_{s ≤ t} B (V s) ξ`;
   `TauCeti.SimpleProcess.integral_singleJump` is the version for `MeasureTheory.singleJump`.
 * `TauCeti.SimpleProcess.integral_apply_congr`: `(V ●[B] X) t ω` depends only on the path of `X`
-  at `ω` up to time `t`.
+  at `ω` up to time `t`, and `TauCeti.SimpleProcess.integral_apply_congr_ae` is its almost sure
+  version.
 * `TauCeti.SimpleProcess.integral_apply_eq_of_sub_bot`: it depends only on the increments of that
   path from `⊥`.
 * `TauCeti.SimpleProcess.integral_apply_sub_integral_apply_eq_sum`: the increments of the elementary
@@ -667,6 +668,18 @@ theorem integral_apply_congr (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} 
     (h : ∀ s ≤ t, X s ω = Y s ω) : (V ●[B] X) t ω = (V ●[B] Y) t ω := by
   simp only [integral_apply, h _ (min_le_right _ t)]
 
+/-- If `X s = Y s` almost surely for every `s ≤ t`, then the elementary integrals of a simple
+process against `X` and `Y` are almost surely equal at time `t`. The null sets may depend on `s`:
+the elementary integral only involves finitely many times. -/
+theorem integral_apply_congr_ae (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} {t : ι} {P : Measure Ω}
+    (h : ∀ s ≤ t, X s =ᵐ[P] Y s) : (V ●[B] X) t =ᵐ[P] (V ●[B] Y) t := by
+  have hp : ∀ᵐ ω ∂P, ∀ p ∈ V.value.support,
+      X (min p.2 t) ω = Y (min p.2 t) ω ∧ X (min p.1 t) ω = Y (min p.1 t) ω :=
+    (Finset.eventually_all _).2 fun p _ ↦ (h _ (min_le_right _ _)).and (h _ (min_le_right _ _))
+  filter_upwards [hp] with ω hω
+  simp only [integral_apply]
+  exact Finset.sum_congr rfl fun p hpV ↦ by rw [(hω p hpV).1, (hω p hpV).2]
+
 /-- `(V ●[B] X) t ω` depends only on the increments from `⊥` of the path of `X` at `ω` on
 `[⊥, t]`. -/
 theorem integral_apply_eq_of_sub_bot (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} {t : ι} {ω : Ω}
@@ -853,15 +866,10 @@ theorem tendsto_coe_Iio_atTop_integral [TopologicalSpace ι] [OrderTopology ι]
   · exact (tendsto_comp_coe_Iio_atTop hs).2
       (V.tendsto_nhdsLT_integral ((tendsto_comp_coe_Iio_atTop hs).1 hX))
   obtain ⟨u, hu⟩ := Order.not_isSuccPrelimit_iff.1 hs
-  -- the times before `s` are eventually equal to its predecessor `u`
-  have hev : ∀ᶠ x : Set.Iio s in atTop, u = x := by
-    filter_upwards [eventually_ge_atTop (⟨u, hu.lt⟩ : Set.Iio s)] with x hx
-    exact le_antisymm (Subtype.coe_le_coe.2 hx) (hu.le_of_lt x.property)
   have : Nonempty (Set.Iio s) := ⟨⟨u, hu.lt⟩⟩
-  obtain rfl : l = X u ω :=
-    tendsto_nhds_unique hX (tendsto_const_nhds.congr' (hev.mono fun x hx ↦ congrArg (X · ω) hx))
+  obtain rfl : l = X u ω := tendsto_nhds_unique hX (hu.tendsto_coe_Iio_atTop (X · ω))
   rw [← V.integral_apply_sub_integral_apply_of_covBy X hu, sub_sub_cancel]
-  exact tendsto_const_nhds.congr' (hev.mono fun x hx ↦ congrArg ((V ●[B] X) · ω) hx)
+  exact hu.tendsto_coe_Iio_atTop ((V ●[B] X) · ω)
 
 /-- If the path of `X` at `ω` has a left limit at `t`, so does the path of `V ●[B] X`. -/
 theorem exists_tendsto_nhdsLT_integral [TopologicalSpace ι] [ClosedIicTopology ι]

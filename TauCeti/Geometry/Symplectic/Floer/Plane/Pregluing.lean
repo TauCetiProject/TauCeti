@@ -212,6 +212,17 @@ theorem preglueEnd_realChart_of_add_one_le (hx : Periodic x 1)
     preglueEnd x u v R (realChart positive.cylindricalEndLift (s, t)) = v (s - 2 * R, t) :=
   preglueEndChart_chart_of_add_one_le isEndChart_realChart_positive hx hv hR hs t
 
+/-- **The cylinder in the pre-glued plane.** If the loop `x` and the map `v` have period one in `t`
+and `R ≥ 0`, then the pre-glued plane, read in the end lift and translated by `2R`, is `v` at every
+point `(s, t)` with `s + R ≥ 1`. -/
+theorem preglueEnd_realChart_add_of_one_le (hx : Periodic x 1)
+    (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 0 ≤ R) {ζ : ℝ × ℝ} (hζ : 1 ≤ ζ.1 + R) :
+    preglueEnd x u v R (realChart positive.cylindricalEndLift (ζ + (2 * R, 0))) = v ζ := by
+  have h := preglueEnd_realChart_of_add_one_le (u := u) hx hv hR
+    (by linarith : R + 1 ≤ ζ.1 + 2 * R) ζ.2
+  rw [add_sub_cancel_right] at h
+  rwa [show ζ + (2 * R, 0) = (ζ.1 + 2 * R, ζ.2) from Prod.ext rfl (add_zero _)]
+
 /-- **Pre-gluing through a common stationary piece, beyond the height `T₀`.** Suppose `T₀ > 0`,
 that `u ∘ φ` is the loop `x` beyond the height `T₀` of the end lift `φ` of the positive plane, and
 that `v` has period one in `t` and is `x` for `s ≤ 0`. For `R ≥ T₀ + 1`, the pre-glued plane read
@@ -279,10 +290,7 @@ theorem eventually_preglueEnd_realChart_add_eq (hx : Periodic x 1)
   obtain ⟨m, hm⟩ := (hK.image continuous_fst).bddBelow
   filter_upwards [eventually_ge_atTop (1 - m), eventually_ge_atTop 0] with R hR hR₀ y hy
   have hs : m ≤ y.1 := hm (mem_image_of_mem _ hy)
-  obtain ⟨s, t⟩ := y
-  rw [Prod.mk_add_mk, add_zero,
-    preglueEnd_realChart_of_add_one_le hx hv hR₀ (by dsimp only at hs; linarith),
-    add_sub_cancel_right]
+  exact preglueEnd_realChart_add_of_one_le hx hv hR₀ (by linarith)
 
 end Floer.PSSPlane
 

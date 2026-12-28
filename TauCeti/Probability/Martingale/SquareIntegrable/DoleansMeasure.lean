@@ -94,11 +94,11 @@ theorem MeasureTheory.Martingale.doleansMeasureOfMono_Ioc_prod_univ_ne_top
   · simp [Ioc_eq_empty hvu.not_gt]
 
 omit [CompleteSpace F] in
-/-- Let `M` be a normed-space-valued martingale, and let `A` have nondecreasing right-continuous
-paths and be such that `‖M‖² - A` is a martingale. The integral of a nonnegative function over a
-measurable rectangle `s × S` for the Doléans measure of `A` is an iterated integral. This is
-`MeasureTheory.Measure.setLIntegral_doleansMeasureOfMono`, with the measurability of `A` deduced
-from the martingales. -/
+/-- Let `M` be a martingale with values in a real inner product space, not necessarily complete, and
+let `A` have nondecreasing right-continuous paths and be such that `‖M‖² - A` is a martingale. The
+integral of a nonnegative function over a measurable rectangle `s × S` for the Doléans measure of
+`A` is an iterated integral. This is `MeasureTheory.Measure.setLIntegral_doleansMeasureOfMono`, with
+the measurability of `A` deduced from the martingales. -/
 theorem MeasureTheory.Martingale.setLIntegral_doleansMeasureOfMono
     (hM : Martingale M 𝓕 P) (hMA : Martingale (fun t ω ↦ ‖M t ω‖ ^ 2 - A t ω) 𝓕 P)
     (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω)) {s : Set ι}

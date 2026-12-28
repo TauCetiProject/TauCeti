@@ -21,6 +21,8 @@ the defining predicates.
 
 * `tprod_subtype_eq_of_mulIndicator_eq`, `tsum_subtype_eq_of_indicator_eq`: products (sums)
   over two subtypes agree when the factors (summands), extended by one (zero), agree.
+* `tprod_const_of_finite`, `tsum_const_of_finite`: over a finite type `ι`, the product (sum) of
+  copies of `p` is `p ^ Nat.card ι` (`Nat.card ι • p`).
 * `hasProd_map_ite_mem`, `hasSum_map_ite_mem`: a family supported in a finite set `s` and given
   there by a homomorphism `φ` applied to `f m` has product (sum) `φ (∏ m ∈ s, f m)`
   (`φ (∑ m ∈ s, f m)`).
@@ -79,6 +81,15 @@ theorem tprod_subtype_eq_of_mulIndicator_eq {α β : Type*} [CommMonoid α] [Top
     (h : ∀ b, {b | p b}.mulIndicator g b = {b | q b}.mulIndicator g' b) :
     ∏' b : {b // p b}, g b = ∏' b : {b // q b}, g' b :=
   (tprod_subtype {b | p b} g).trans <| (tprod_congr h).trans (tprod_subtype {b | q b} g').symm
+
+/-- Over a finite type `ι`, the product of copies of `p` is `p ^ Nat.card ι`. In a Hausdorff
+topological group, `tprod_const` gives this over every type. -/
+@[to_additive /-- Over a finite type `ι`, the sum of copies of `p` is `Nat.card ι • p`. In a
+Hausdorff topological additive group, `tsum_const` gives this over every type. -/]
+theorem tprod_const_of_finite {ι M : Type*} [CommMonoid M] [TopologicalSpace M] [Finite ι]
+    (p : M) : ∏' _ : ι, p = p ^ Nat.card ι := by
+  have := Fintype.ofFinite ι
+  rw [tprod_fintype, Finset.prod_const, Finset.card_univ, Fintype.card_eq_nat_card]
 
 /-- A family supported in a finite set `s` and given there by `φ (f m)` has product
 `φ (∏ m ∈ s, f m)` for any monoid homomorphism `φ`. -/

@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Process.Predictable
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.LIntegral
 public import TauCeti.Probability.Process.Stieltjes.Doleans
-import TauCeti.MeasureTheory.Measure.Regular.SetAlgebra
+import TauCeti.MeasureTheory.Integral.OuterIntegral.SetSemiring
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.JumpSum
 import TauCeti.Probability.Martingale.SquareIntegrable.DoleansMeasure
@@ -42,10 +42,9 @@ so the bounds are first proved for its outer integral `TauCeti.outerLIntegral`
 (`MeasureTheory.Martingale.outerLIntegral_tsum_mul_eNorm_sub_sq_le`). For `V = 1_R` with `R`
 a predictable rectangle, the inequality is Bessel's inequality for a martingale started at the
 left end of `R` and multiplied by an indicator function. The predictable rectangles form a semiring
-of sets. A predictable set of finite `ν`-mass is covered by countably many rectangles whose
-`ν`-masses have a sum close to its own, and the outer integral is countably subadditive. This gives
-the inequality for predictable sets, then for nonnegative predictable functions by monotone
-convergence.
+of sets, and the outer integral is countably subadditive, so the inequality extends to the
+nonnegative predictable functions
+(`MeasureTheory.IsSetSemiring.outerLIntegral_tsum_mul_le_lintegral`).
 
 The left value of a path at `s` is its limit along `atTop` on `Iio s`: the left limit when `s` is
 not isolated on the left, and the value at the predecessor of `s` when there is one. A càdlàg
@@ -61,71 +60,6 @@ public section
 
 open Filter Function MeasureTheory ProbabilityTheory Set TauCeti
 open scoped ENNReal Topology
-
-namespace TauCeti
-
-/-! ### From a semiring of sets to the measurable functions -/
-
-variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {T : Set ι} {a : ι → Ω → ℝ≥0∞}
-
-/-- The outer integral of `ω ↦ ∑ s ∈ T, f (s, ω) * a s ω` is countably subadditive in the weight
-`f`, also when `T` is uncountable. -/
-private theorem outerLIntegral_tsum_tsum_mul_le {κ : Type*} [Countable κ]
-    (f : κ → ι × Ω → ℝ≥0∞) :
-    outerLIntegral P (fun ω ↦ ∑' s : T, (∑' k, f k (s, ω)) * a s ω) ≤
-      ∑' k, outerLIntegral P (fun ω ↦ ∑' s : T, f k (s, ω) * a s ω) := by
-  simp_rw [← ENNReal.tsum_mul_right]
-  exact (outerLIntegral_mono fun ω ↦ tsum_comm.le).trans (outerLIntegral_tsum_le P _)
-
-variable {C : Set (Set (ι × Ω))} [mα : MeasurableSpace (ι × Ω)] {ν : Measure (ι × Ω)}
-
-/-- Domination by `ν` passes from a generating semiring of sets to the measurable sets. -/
-private theorem outerLIntegral_tsum_indicator_le (hC : IsSetSemiring C)
-    (hgen : mα = MeasurableSpace.generateFrom C) (hν : ν.FiniteSpanningSetsIn C)
-    (h : ∀ R ∈ C, outerLIntegral P (fun ω ↦ ∑' s : T, R.indicator 1 (s, ω) * a s ω) ≤ ν R)
-    (S : Set (ι × Ω)) :
-    outerLIntegral P (fun ω ↦ ∑' s : T, S.indicator 1 (s, ω) * a s ω) ≤ ν S := by
-  refine ENNReal.le_of_forall_pos_le_add fun ε hε hνS ↦ ?_
-  obtain ⟨R, hR, hSR, hlt⟩ := hC.exists_subset_iUnion_tsum_measure_lt hgen hν hνS.ne
-    (ENNReal.coe_ne_zero.2 hε.ne')
-  refine ((outerLIntegral_mono fun ω ↦ tsum_le_tsum fun s ↦ mul_le_mul_left ?_ _).trans
-    (outerLIntegral_tsum_tsum_mul_le fun n ↦ (R n).indicator 1)).trans
-      ((tsum_le_tsum fun n ↦ h _ (hR n)).trans hlt.le)
-  refine indicator_apply_le' (fun hq ↦ ?_) fun _ ↦ zero_le
-  obtain ⟨n, hn⟩ := mem_iUnion.1 (hSR hq)
-  simpa [hn] using le_tsum (fun n ↦ (R n).indicator (1 : ι × Ω → ℝ≥0∞) (s, ω)) n
-
-/-- Domination by `ν` on a generating semiring of sets implies domination for the integrals of the
-nonnegative measurable functions. -/
-private theorem outerLIntegral_tsum_mul_le_lintegral (hC : IsSetSemiring C)
-    (hgen : mα = MeasurableSpace.generateFrom C) (hν : ν.FiniteSpanningSetsIn C)
-    (h : ∀ R ∈ C, outerLIntegral P (fun ω ↦ ∑' s : T, R.indicator 1 (s, ω) * a s ω) ≤ ν R)
-    {f : ι × Ω → ℝ≥0∞} (hf : Measurable f) :
-    outerLIntegral P (fun ω ↦ ∑' s : T, f (s, ω) * a s ω) ≤ ∫⁻ q, f q ∂ν := by
-  refine hf.ennreal_induction (fun c S hS ↦ ?_) (fun f₁ f₂ _ hf₁ _ h₁ h₂ ↦ ?_)
-    fun F _ hFmono h ↦ ?_
-  · have hcS (q : ι × Ω) : S.indicator (fun _ ↦ c) q = c * S.indicator 1 q := by
-      by_cases hq : q ∈ S <;> simp [hq]
-    rw [lintegral_indicator_const hS]
-    simp_rw [hcS, mul_assoc, ENNReal.tsum_mul_left]
-    rw [outerLIntegral_const_mul]
-    gcongr
-    exact outerLIntegral_tsum_indicator_le hC hgen hν h S
-  · simp_rw [Pi.add_apply, add_mul, tsum_add]
-    rw [lintegral_add_left hf₁]
-    exact (outerLIntegral_add_le P _ _).trans (add_le_add h₁ h₂)
-  · have hsup (ω : Ω) : ∑' s : T, (⨆ n, F n (s, ω)) * a s ω =
-        ⨆ n, ∑' s : T, F n (s, ω) * a s ω := by
-      have hmono (s : T) : Monotone fun n ↦ F n (s, ω) * a s ω :=
-        fun m n hmn ↦ mul_le_mul_left (hFmono hmn _) _
-      simp_rw [ENNReal.iSup_mul, tsum_eq_iSup_sum, ENNReal.finsetSum_iSup_of_monotone hmono]
-      exact iSup_comm
-    simp_rw [hsup]
-    rw [outerLIntegral_iSup P (f := fun n ω ↦ ∑' s : T, F n (s, ω) * a s ω) fun m n hmn ω ↦
-      tsum_le_tsum fun s ↦ mul_le_mul_left (hFmono hmn _) _]
-    exact iSup_le fun n ↦ (h n).trans (lintegral_mono fun q ↦ le_iSup (F · q) n)
-
-end TauCeti
 
 namespace MeasureTheory.Martingale
 
@@ -164,10 +98,11 @@ private theorem outerLIntegral_tsum_indicator_Ioc_prod_le [OrderBot ι] (hM : Ma
     · rw [indicator_of_mem hω]
       refine (h s hs).congr' ?_
       filter_upwards [eventually_ge_atTop (⟨u, hs.1⟩ : Iio s)] with x hx
-      simp [N, hω, max_eq_right (show u ≤ x from hx)]
+      simp [N, hω, max_eq_right (Subtype.coe_le_coe.2 hx)]
     · simpa [N, hω] using tendsto_const_nhds
+  obtain ⟨g, hgm, hle, hg⟩ := hN.exists_aemeasurable_tsum_eNorm_sub_sq_le 𝕜 hNcont hN'
   refine (outerLIntegral_mono fun ω ↦ le_of_eq ?_).trans
-    ((hN.outerLIntegral_tsum_eNorm_sub_sq_le 𝕜 hNcont hN').trans_eq ?_)
+    (((outerLIntegral_le_lintegral_of_ae hgm hle).trans hg).trans_eq ?_)
   · rw [tsum_subtype (Ioi ⊥) fun s ↦ (Ioc u v ×ˢ A).indicator (1 : ι × Ω → ℝ≥0∞) (s, ω) *
         ‖M s ω - M' s ω‖ₑ ^ 2,
       tsum_subtype (Ioc u v) fun s ↦ ‖N s ω - A.indicator (M' s) ω‖ₑ ^ 2]
@@ -233,9 +168,9 @@ theorem outerLIntegral_tsum_mul_eNorm_sub_sq_le (hM : Martingale M 𝓕 P)
     exact (hM.outerLIntegral_tsum_indicator_Ioc_prod_le 𝕜 huv
       (hcont.mono fun ω h ↦ h.mono (hsub u v)) (hM'.mono fun ω h s hs ↦ h s (hsub u v hs))
       hA).trans (hν u v huv A hA)
-  refine (outerLIntegral_tsum_mul_le_lintegral (P := P) (T := Ioi ⊥)
-    (a := fun s ω ↦ ‖M s ω - M' s ω‖ₑ ^ 2) (mα := 𝓕.predictable)
-    𝓕.isSetSemiring_elementarySets 𝓕.predictable_eq_generateFrom_elementarySets hspan hrect
+  refine (𝓕.isSetSemiring_elementarySets.outerLIntegral_tsum_mul_le_lintegral (P := P)
+    (T := Ioi ⊥) (a := fun s ω ↦ ‖M s ω - M' s ω‖ₑ ^ 2) (mα := 𝓕.predictable)
+    𝓕.predictable_eq_generateFrom_elementarySets hspan hrect
     hf).trans ?_
   rw [lintegral_trim _ hf]
   exact setLIntegral_le_lintegral _ _
@@ -275,10 +210,9 @@ theorem ae_tsum_Ioi_eNorm_sq_mul_eNorm_sub_sq_lt_top (hM : Martingale M 𝓕 P)
     (hV : IsStronglyPredictable 𝓕 V)
     (hV_fin : ∫⁻ q, ‖V q.1 q.2‖ₑ ^ 2 ∂ν ≠ ∞) :
     ∀ᵐ ω ∂P, ∑' s : Ioi (⊥ : ι), ‖V s ω‖ₑ ^ 2 * ‖M s ω - M' s ω‖ₑ ^ 2 < ∞ := by
-  obtain ⟨g, hgm, hle, hg⟩ := outerLIntegral_lt_top_iff.1
-    ((hM.outerLIntegral_tsum_mul_eNorm_sub_sq_le 𝕜 hν hν_fin hcont hM'
-      (hV.stronglyMeasurable_uncurry.eNorm.pow_const 2)).trans_lt hV_fin.lt_top)
-  exact (ae_lt_top hgm hg.ne).mono fun ω h ↦ (hle ω).trans_lt h
+  exact ae_lt_top_of_outerLIntegral_ne_top (ne_top_of_le_ne_top hV_fin
+    (hM.outerLIntegral_tsum_mul_eNorm_sub_sq_le 𝕜 hν hν_fin hcont hM'
+      (hV.stronglyMeasurable_uncurry.eNorm.pow_const 2)))
 
 include 𝕜 in
 /-- The bound for the outer integral of the sum over `(⊥, t]`. -/
@@ -338,11 +272,9 @@ theorem ae_forall_tsum_eNorm_sq_mul_eNorm_sub_sq_lt_top (hM : Martingale M 𝓕 
     ∀ᵐ ω ∂P, ∀ t : ι, ∑' s : Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 * ‖M s ω - M' s ω‖ₑ ^ 2 < ∞ := by
   obtain ⟨u, -, hu⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
   have h (n : ℕ) : ∀ᵐ ω ∂P,
-      ∑' s : Ioc ⊥ (u n), ‖V s ω‖ₑ ^ 2 * ‖M s ω - M' s ω‖ₑ ^ 2 < ∞ := by
-    obtain ⟨g, hgm, hle, hg⟩ := outerLIntegral_lt_top_iff.1
-      ((hM.outerLIntegral_tsum_Ioc_le 𝕜 hν hν_fin hcont hM' hV (u n)).trans_lt
-        (hV_fin (u n)).lt_top)
-    exact (ae_lt_top hgm hg.ne).mono fun ω h ↦ (hle ω).trans_lt h
+      ∑' s : Ioc ⊥ (u n), ‖V s ω‖ₑ ^ 2 * ‖M s ω - M' s ω‖ₑ ^ 2 < ∞ :=
+    ae_lt_top_of_outerLIntegral_ne_top (ne_top_of_le_ne_top (hV_fin (u n))
+      (hM.outerLIntegral_tsum_Ioc_le 𝕜 hν hν_fin hcont hM' hV (u n)))
   filter_upwards [ae_all_iff.2 h] with ω hω t
   obtain ⟨n, hn⟩ := (hu.eventually_ge_atTop t).exists
   exact (tsum_mono_subtype (fun s ↦ ‖V s ω‖ₑ ^ 2 * ‖M s ω - M' s ω‖ₑ ^ 2)

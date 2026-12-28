@@ -45,7 +45,7 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
 public section
 
 open AlgebraicGeometry CategoryTheory Matrix WithConv
-open TauCeti.QuadraticForm (splitForm baseChangeForm_splitForm)
+open TauCeti.QuadraticForm (splitForm)
 
 namespace TauCeti.AntidiagonalSpecialOrthogonal
 
@@ -82,9 +82,8 @@ variable (R : Type u) [CommRing R] [Algebra R A]
 theorem splitFormRootHom_mem_detKernelPointsSubgroup (a : Multiplicative A) :
     splitFormRootHom α A a ∈
       QuadraticOrthogonal.detKernelPointsSubgroup R l (splitForm R l) A := by
-  refine (QuadraticOrthogonal.mem_detKernelPointsSubgroup_iff _).mpr
-    ⟨(QuadraticOrthogonal.mem_pointsSubgroup_iff _).mpr fun x ↦ ?_, ?_⟩
-  · rw [baseChangeForm_splitForm, coe_splitFormRootHom, splitForm_splitFormRootMatrix_mulVec]
+  refine (QuadraticOrthogonal.mem_detKernelPointsSubgroup_splitForm_iff _).mpr ⟨fun x ↦ ?_, ?_⟩
+  · rw [coe_splitFormRootHom, splitForm_splitFormRootMatrix_mulVec]
   · rw [coe_splitFormRootHom, det_splitFormRootMatrix]
 
 /-- **The root subgroup on points**, `a ↦ x_α(a)`, as a homomorphism into the points of

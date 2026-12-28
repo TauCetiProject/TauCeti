@@ -168,16 +168,17 @@ theorem memLp_sum_smulRight {H : Type*} [NormedAddCommGroup H] [NormedSpace 𝕜
 
 omit [Fact (1 ≤ p)] in
 /-- **Expanding a field of linear maps applied to a field in a finite basis.** Let `b` be a finite
-basis of `M` over `R`, and let `S` be an `R`-algebra. If `N ∈ Lᵖ` represents `x ↦ V x (u x)`, each
-`f i ∈ L^∞` represents the coordinate `x ↦ b.coord i (u x)`, read in `S`, and each `g i ∈ Lᵖ`
-represents `x ↦ V x (b i)`, then `N` is the sum of the Hölder products `f i • g i`. -/
+basis of `M` over `R`, let `S` be an `R`-algebra, and let `1/q + 1/r = 1/p`. If `N ∈ Lᵖ` represents
+`x ↦ V x (u x)`, each `f i ∈ L^q` represents the coordinate `x ↦ b.coord i (u x)`, read in `S`, and
+each `g i ∈ L^r` represents `x ↦ V x (b i)`, then `N` is the sum of the Hölder products
+`f i • g i`. -/
 theorem eq_sum_smul_of_ae_eq_apply {R S M H : Type*} [CommSemiring R] [NormedRing S]
     [Algebra R S] [AddCommMonoid M] [Module R M] [TopologicalSpace M] [NormedAddCommGroup H]
     [Module R H] [Module S H] [IsBoundedSMul S H] [IsScalarTower R S H]
-    (b : Module.Basis ι R M) {u : α → M} {V : α → M →L[R] H}
+    (b : Module.Basis ι R M) {q r : ℝ≥0∞} [q.HolderTriple r p] {u : α → M} {V : α → M →L[R] H}
     {N : Lp H p μ} (hN : N =ᵐ[μ] fun x ↦ V x (u x))
-    {f : ι → Lp S ∞ μ} (hf : ∀ i, f i =ᵐ[μ] fun x ↦ algebraMap R S (b.coord i (u x)))
-    {g : ι → Lp H p μ} (hg : ∀ i, g i =ᵐ[μ] fun x ↦ V x (b i)) :
+    {f : ι → Lp S q μ} (hf : ∀ i, f i =ᵐ[μ] fun x ↦ algebraMap R S (b.coord i (u x)))
+    {g : ι → Lp H r μ} (hg : ∀ i, g i =ᵐ[μ] fun x ↦ V x (b i)) :
     N = ∑ i, (f i • g i : Lp H p μ) := by
   refine Lp.ext ?_
   filter_upwards [hN, Lp.coeFn_finsetSum Finset.univ fun i ↦ (f i • g i : Lp H p μ),

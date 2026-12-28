@@ -352,12 +352,7 @@ theorem _root_.Finset.factorial_card_mul_coeff_egf_pow {α : Type*} [DecidableEq
     (c : ℕ → R) (hc : c 0 = 0) (k : ℕ) :
     ((#s)! : R) * coeff #s (egf c ^ k) =
       k ! * ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, c #B := by
-  -- Relabel the partitions of `s` as partitions of `Fin #s`; the block sizes are preserved.
-  have h := sum_finpartition_eq_of_card_eq (s := s) (t := (univ : Finset (Fin #s))) (by simp)
-    fun m => if Multiset.card m = k then (m.map c).prod else 0
-  simp only [Multiset.card_map, card_val, Multiset.map_map, Function.comp_def,
-    ← prod_eq_multiset_prod, ← sum_filter] at h
-  rw [h, factorial_mul_coeff_egf_pow c hc]
+  rw [sum_finpartition_card_parts_eq_prod_eq_sum_fin, factorial_mul_coeff_egf_pow c hc]
 
 /-- **Reading off a count from the exponential formula with `k` blocks.** If `c 0 = 0` and the
 sequence `a` satisfies `k! egf a = (egf c)^k`, then for every finite set `s` the sum, over the
@@ -396,10 +391,8 @@ theorem blockProductSum_zero [CommSemiring R] (c : ℕ → R) : blockProductSum 
 theorem _root_.Finset.sum_finpartition_prod_eq_blockProductSum [CommSemiring R] {α : Type*}
     [DecidableEq α] (s : Finset α) (c : ℕ → R) :
     ∑ P : Finpartition s, ∏ B ∈ P.parts, c #B = blockProductSum c #s := by
-  have h := sum_finpartition_eq_of_card_eq (s := s) (t := (univ : Finset (Fin #s))) (by simp)
-    fun m => (m.map c).prod
-  simp only [Multiset.map_map, Function.comp_def, ← prod_eq_multiset_prod] at h
-  rw [h, blockProductSum]
+  simpa only [one_mul, blockProductSum_def] using
+    s.sum_finpartition_mul_prod_eq_sum_fin (fun _ => (1 : R)) c
 
 /-- A ring homomorphism maps the block-product sum of a weight sequence to that of the image
 sequence. -/

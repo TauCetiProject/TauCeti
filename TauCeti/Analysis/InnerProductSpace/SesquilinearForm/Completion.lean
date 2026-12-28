@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Completion
+public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 import Mathlib.Analysis.Normed.Operator.Extend
 
@@ -33,6 +34,8 @@ operators extends to a representation on `ℋ_B`.
   of `X` with `B (T x) (T y) = B x y`, a linear isometry of `ℋ_B`.
 * `ContinuousLinearMap.hilbertCompletionHom`: the extension to `ℋ_B` of a representation `π` of a
   monoid on `X` by operators preserving `B`.
+* `ContinuousLinearMap.toHilbertCompletionIntertwiningMap`: the embedding `j` as a continuous
+  intertwiner from such a representation `π` to its extension to `ℋ_B`.
 
 ## Main results
 
@@ -218,6 +221,25 @@ theorem hilbertCompletionHom_toHilbertCompletion (π : G →* X →L[𝕜] X)
     B.hilbertCompletionHom hB hpos π hπ g (B.toHilbertCompletion hB hpos x) =
       B.toHilbertCompletion hB hpos (π g x) := by
   simp [hilbertCompletionHom]
+
+variable (B hB hpos) in
+/-- The embedding `j : X → ℋ_B` as a continuous intertwiner from a representation `π` of a monoid
+`G` on `X` by operators preserving `B` to its extension `ContinuousLinearMap.hilbertCompletionHom`
+to `ℋ_B` (`ContinuousLinearMap.hilbertCompletionHom_toHilbertCompletion`). -/
+def toHilbertCompletionIntertwiningMap (π : G →* X →L[𝕜] X)
+    (hπ : ∀ g x y, B (π g x) (π g y) = B x y) :
+    ContIntertwiningMap (ContRepresentation.ofMonoidHom π)
+      (ContRepresentation.ofMonoidHom (B.hilbertCompletionHom hB hpos π hπ)) where
+  toContinuousLinearMap := B.toHilbertCompletion hB hpos
+  -- the operators of `ContRepresentation.ofMonoidHom f` are those of `f` by definition
+  isIntertwining' g := ext fun x ↦ (hilbertCompletionHom_toHilbertCompletion π hπ g x).symm
+
+/-- The intertwiner `toHilbertCompletionIntertwiningMap` is `j` on vectors. -/
+@[simp]
+theorem toHilbertCompletionIntertwiningMap_apply (π : G →* X →L[𝕜] X)
+    (hπ : ∀ g x y, B (π g x) (π g y) = B x y) (x : X) :
+    B.toHilbertCompletionIntertwiningMap hB hpos π hπ x = B.toHilbertCompletion hB hpos x :=
+  (rfl)
 
 /-- Each operator `π_ℋ g` of the extension of `π` to `ℋ_B` is an isometry: `‖π_ℋ g f‖ = ‖f‖`. -/
 @[simp]

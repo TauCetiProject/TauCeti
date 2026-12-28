@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.Predictable.Time
+public import TauCeti.Topology.Order.Announces
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Pointwise announcing sequences
@@ -24,6 +27,12 @@ sequence is predictable in the sense of `MeasureTheory.IsPredictableTime`: its c
 `{(t, ω) | τ ω ≤ t}`, which contains `(0, ω)` whenever `τ ω = 0`, is a predictable set.
 These operations are elementary input to predictable-section constructions.
 
+On `ℝ≥0`, these sequences are exactly the sequences of stopping times which announce the time at
+every `ω` in the order-theoretic sense of `TauCeti.Announces`
+(`TauCeti.isAnnouncingSequence_iff_announces`). The predictability of announced times is proved for
+that notion on a general time set
+(`MeasureTheory.IsStoppingTime.isPredictableTime_of_announces`).
+
 ## References
 
 * S. Theodorakopoulos, *New proofs to measurable, predictable and optional section theorems*,
@@ -36,6 +45,22 @@ noncomputable section
 
 open MeasureTheory Set Filter
 open scoped NNReal Topology
+
+/-- If stopping times `σ n` announce a stopping time `τ` at every `ω`, then `τ` is predictable. On
+`ℕ` the hypothesis that `τ` is a stopping time does not follow from the existence of the
+sequence. -/
+theorem MeasureTheory.IsStoppingTime.isPredictableTime_of_announces {ι Ω : Type*} [LinearOrder ι]
+    [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    {m : MeasurableSpace Ω} {𝓕 : Filtration ι m} {τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ)
+    {σ : ℕ → Ω → WithTop ι} (hσ : ∀ n, IsStoppingTime 𝓕 (σ n))
+    (h : ∀ ω, TauCeti.Announces (σ · ω) (τ ω)) : IsPredictableTime 𝓕 τ := by
+  have heq : {p : ι × Ω | τ p.2 ≤ p.1} =
+      univ ×ˢ {ω | τ ω ≤ (⊥ : ι)} ∪ ⋂ n, {p : ι × Ω | σ n p.2 < p.1} := by
+    ext p
+    simp [(h p.2).le_iff]
+  rw [isPredictableTime_iff, heq]
+  exact (measurableSet_predictable_univ_prod (hτ ⊥)).union
+    (.iInter fun n ↦ (hσ n).measurableSet_predictable_lt)
 
 namespace TauCeti
 
@@ -54,6 +79,15 @@ structure IsAnnouncingSequence (ℱ : Filtration ℝ≥0 m)
   tendsto : ∀ ω, Tendsto (fun n ↦ σ n ω) atTop (𝓝 (τ ω))
   /-- Strict announcement is required on the positive-time event only. -/
   lt : ∀ n ω, 0 < τ ω → σ n ω < τ ω
+
+/-- On `ℝ≥0`, a pointwise announcing sequence is a sequence of stopping times which announces the
+time at every `ω`. -/
+theorem isAnnouncingSequence_iff_announces :
+    IsAnnouncingSequence ℱ σ τ ↔
+      (∀ n, IsStoppingTime ℱ (σ n)) ∧ ∀ ω, Announces (σ · ω) (τ ω) := by
+  simp only [announces_iff_tendsto]
+  exact ⟨fun h ↦ ⟨h.isStoppingTime, fun ω ↦ ⟨h.monotone ω, h.tendsto ω, fun hω n ↦ h.lt n ω hω⟩⟩,
+    fun ⟨h, h'⟩ ↦ ⟨h, fun ω ↦ (h' ω).1, fun ω ↦ (h' ω).2.1, fun n ω hω ↦ (h' ω).2.2 hω n⟩⟩
 
 /-- A time has an announcing sequence if it admits an everywhere finite one.
 Such a time is automatically a stopping time, even for a raw filtration. -/
@@ -97,68 +131,30 @@ theorem isStoppingTime_limit (h : IsAnnouncingSequence ℱ σ τ) : IsStoppingTi
 /-- The pointwise minimum of two announcing sequences announces the minimum time. -/
 theorem min (hσ : IsAnnouncingSequence ℱ σ τ) (hρ : IsAnnouncingSequence ℱ ρ η) :
     IsAnnouncingSequence ℱ (fun n ω ↦ min (σ n ω) (ρ n ω))
-      (fun ω ↦ min (τ ω) (η ω)) where
-  isStoppingTime n := (hσ.isStoppingTime n).min (hρ.isStoppingTime n)
-  monotone ω := (hσ.monotone ω).min (hρ.monotone ω)
-  tendsto ω := (hσ.tendsto ω).min (hρ.tendsto ω)
-  lt n ω h := lt_min
-    ((min_le_left _ _).trans_lt (hσ.lt n ω (h.trans_le (min_le_left _ _))))
-    ((min_le_right _ _).trans_lt (hρ.lt n ω (h.trans_le (min_le_right _ _))))
+      (fun ω ↦ min (τ ω) (η ω)) :=
+  isAnnouncingSequence_iff_announces.2
+    ⟨fun n ↦ (hσ.isStoppingTime n).min (hρ.isStoppingTime n), fun ω ↦
+      ((isAnnouncingSequence_iff_announces.1 hσ).2 ω).inf
+        ((isAnnouncingSequence_iff_announces.1 hρ).2 ω)⟩
 
 /-- The pointwise maximum of two announcing sequences announces the maximum time. -/
 theorem max (hσ : IsAnnouncingSequence ℱ σ τ) (hρ : IsAnnouncingSequence ℱ ρ η) :
     IsAnnouncingSequence ℱ (fun n ω ↦ max (σ n ω) (ρ n ω))
-      (fun ω ↦ max (τ ω) (η ω)) where
-  isStoppingTime n := (hσ.isStoppingTime n).max (hρ.isStoppingTime n)
-  monotone ω := (hσ.monotone ω).max (hρ.monotone ω)
-  tendsto ω := (hσ.tendsto ω).max (hρ.tendsto ω)
-  lt n ω h := by
-    apply max_lt
-    · by_cases hτ : 0 < τ ω
-      · exact (hσ.lt n ω hτ).trans_le (le_max_left _ _)
-      · exact (hσ.le n ω).trans_lt ((not_lt.mp hτ).trans_lt h)
-    · by_cases hη : 0 < η ω
-      · exact (hρ.lt n ω hη).trans_le (le_max_right _ _)
-      · exact (hρ.le n ω).trans_lt ((not_lt.mp hη).trans_lt h)
+      (fun ω ↦ max (τ ω) (η ω)) :=
+  isAnnouncingSequence_iff_announces.2
+    ⟨fun n ↦ (hσ.isStoppingTime n).max (hρ.isStoppingTime n), fun ω ↦
+      ((isAnnouncingSequence_iff_announces.1 hσ).2 ω).sup
+        ((isAnnouncingSequence_iff_announces.1 hρ).2 ω)⟩
 
 /-- The finite diagonal maxima announce the supremum of an `ℕ`-indexed family of times,
 even when some or all of the announced times are infinite. -/
 theorem iSup {θ : ℕ → Ω → WithTop ℝ≥0} {a : ℕ → ℕ → Ω → WithTop ℝ≥0}
     (ha : ∀ i, IsAnnouncingSequence ℱ (a i) (θ i)) :
     IsAnnouncingSequence ℱ
-      (fun n ω ↦ (Finset.range (n + 1)).sup (fun i ↦ a i n ω)) (fun ω ↦ ⨆ i, θ i ω) := by
-  have hm (ω : Ω) : Monotone (fun n ↦ (Finset.range (n + 1)).sup (fun i ↦ a i n ω)) := by
-    intro n k hnk
-    exact Finset.sup_le fun i hi ↦ ((ha i).monotone ω hnk).trans
-      (Finset.le_sup (f := fun i ↦ a i k ω)
-        (Finset.mem_range.mpr ((Finset.mem_range.mp hi).trans_le
-          (Nat.add_le_add_right hnk 1))))
-  refine ⟨?_, hm, ?_, ?_⟩
-  · intro n t
-    simpa only [Finset.sup_le_iff, ofPred_forall] using
-      MeasurableSet.iInter (fun i ↦ MeasurableSet.iInter
-        (fun (_ : i ∈ Finset.range (n + 1)) ↦ (ha i).isStoppingTime n t))
-  · intro ω
-    -- Every row is eventually included, and its entries increase along the diagonal.
-    have he : (⨆ n, (Finset.range (n + 1)).sup (fun i ↦ a i n ω)) = ⨆ i, θ i ω := by
-      apply le_antisymm
-      · exact iSup_le fun n ↦ Finset.sup_le fun i _ ↦
-          le_iSup_of_le i ((ha i).le n ω)
-      · refine iSup_le fun i ↦ ?_
-        rw [← (ha i).iSup_eq ω]
-        refine iSup_le fun k ↦ le_iSup_of_le (Nat.max i k) ?_
-        exact ((ha i).monotone ω (le_max_right i k)).trans
-          (Finset.le_sup (f := fun j ↦ a j (Nat.max i k) ω)
-            (Finset.mem_range.mpr (Nat.lt_succ_of_le (le_max_left i k))))
-    rw [← he]
-    exact tendsto_atTop_iSup (hm ω)
-  · intro n ω hpos
-    apply (Finset.sup_lt_iff hpos).mpr
-    intro i _
-    by_cases hi : 0 < θ i ω
-    · exact ((ha i).lt n ω hi).trans_le (le_iSup (fun i ↦ θ i ω) i)
-    · exact ((ha i).le n ω).trans_lt
-        (lt_of_le_of_lt (not_lt.mp hi) hpos)
+      (fun n ω ↦ (Finset.range (n + 1)).sup (fun i ↦ a i n ω)) (fun ω ↦ ⨆ i, θ i ω) :=
+  isAnnouncingSequence_iff_announces.2
+    ⟨fun n ↦ Finset.isStoppingTime_sup _ fun i _ ↦ (ha i).isStoppingTime n, fun _ ↦
+      announces_of_isLUB (fun i ↦ (isAnnouncingSequence_iff_announces.1 (ha i)).2 _) isLUB_iSup⟩
 
 /-- The deterministic times approaching `t` from below announce the finite constant time `t`. -/
 theorem _root_.NNReal.isAnnouncingSequence_const (t : ℝ≥0) :
@@ -183,12 +179,9 @@ theorem zero : IsAnnouncingSequence ℱ (fun _ _ ↦ 0) (fun _ ↦ 0) := by
   simpa using NNReal.isAnnouncingSequence_const (ℱ := ℱ) 0
 
 /-- The deterministic integer times announce infinity. -/
-theorem top : IsAnnouncingSequence ℱ (fun n _ ↦ (n : ℝ≥0)) (fun _ ↦ ⊤) := by
-  refine ⟨fun n ↦ isStoppingTime_const ℱ n, ?_, ?_, by simp⟩
-  · intro _ n k hnk
-    exact WithTop.coe_le_coe.mpr (Nat.cast_le.mpr hnk)
-  · intro _
-    exact WithTop.tendsto_coe_atTop.comp tendsto_natCast_atTop_atTop
+theorem top : IsAnnouncingSequence ℱ (fun n _ ↦ (n : ℝ≥0)) (fun _ ↦ ⊤) :=
+  isAnnouncingSequence_iff_announces.2 ⟨fun n ↦ isStoppingTime_const ℱ n, fun _ ↦
+    announces_top_of_tendsto_atTop Nat.mono_cast tendsto_natCast_atTop_atTop⟩
 
 /-- Pasting announcing sequences along an event known at time zero announces the pasted time. -/
 theorem piecewise (hσ : IsAnnouncingSequence ℱ σ τ) (hρ : IsAnnouncingSequence ℱ ρ η)
@@ -211,31 +204,9 @@ theorem piecewise (hσ : IsAnnouncingSequence ℱ σ τ) (hρ : IsAnnouncingSequ
     · simpa [hω] using hρ.lt n ω
 
 /-- A time announced by stopping times is predictable. No completeness assumption is used. -/
-theorem isPredictableTime (hσ : IsAnnouncingSequence ℱ σ τ) : IsPredictableTime ℱ τ := by
-  rw [isPredictableTime_iff]
-  -- Strictly after time zero, `τ ω ≤ t` means that every approximant is strictly below `t`.
-  have he : {p : ℝ≥0 × Ω | τ p.2 ≤ p.1} =
-      ({0} ×ˢ {ω | τ ω = 0}) ∪ ⋂ n, {p : ℝ≥0 × Ω | σ n p.2 < p.1} := by
-    ext ⟨t, ω⟩
-    simp only [mem_ofPred_eq, mem_union, mem_prod, mem_singleton_iff, mem_iInter]
-    constructor
-    · intro h
-      by_cases ht : τ ω = 0
-      · by_cases ht0 : t = 0
-        · exact Or.inl ⟨ht0, ht⟩
-        · have hpos : (0 : WithTop ℝ≥0) < (t : WithTop ℝ≥0) := by
-            exact_mod_cast (pos_iff_ne_zero.mpr ht0 : 0 < t)
-          exact Or.inr fun n ↦ (hσ.le n ω).trans_lt (ht ▸ hpos)
-      · exact Or.inr fun n ↦ (hσ.lt n ω (pos_iff_ne_zero.mpr ht)).trans_le h
-    · rintro (⟨rfl, h0⟩ | h)
-      · simp [h0]
-      · rw [← hσ.iSup_eq ω]
-        exact iSup_le fun n ↦ (h n).le
-  rw [he]
-  have hzero : MeasurableSet[ℱ 0] {ω | τ ω = 0} := by
-    simpa only [WithTop.coe_zero, nonpos_iff_eq_zero] using hσ.isStoppingTime_limit 0
-  exact (measurableSet_predictable_singleton_bot_prod hzero).union
-    (MeasurableSet.iInter fun n ↦ (hσ.isStoppingTime n).measurableSet_predictable_lt)
+theorem isPredictableTime (hσ : IsAnnouncingSequence ℱ σ τ) : IsPredictableTime ℱ τ :=
+  hσ.isStoppingTime_limit.isPredictableTime_of_announces hσ.isStoppingTime
+    (isAnnouncingSequence_iff_announces.1 hσ).2
 
 end IsAnnouncingSequence
 
