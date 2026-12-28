@@ -35,7 +35,12 @@ for simple roots: for a positive root `β` and any `w`,
 ℓ(w t_β) < ℓ(w)  ↔  ρ(w) β < 0.
 ```
 
-So the right inversions of `w` correspond to the positive roots that `w` makes negative. These
+So the right inversions of `w` correspond to the positive roots that `w` makes negative.
+
+Conjugation by `w` permutes the reflections (`CoxeterSystem.conjReflection`), and on positive roots
+it is `β ↦ ρ(w) β` whenever `ρ(w) β` stays positive. In particular a simple reflection `sᵢ`
+permutes the reflections other than `sᵢ` through their positive roots other than `αᵢ`, and the
+simple root `αᵢ` is not a positive combination of two other positive roots. These
 are the facts on which reflection orders and the directed Bruhat graph, whose edges
 `x → x t` are labelled by reflections, are built. Nothing here assumes that `W` is finite.
 
@@ -45,6 +50,7 @@ are the facts on which reflection orders and the directed Bruhat graph, whose ed
 * `CoxeterSystem.posGeometricRoots`: the positive roots.
 * `CoxeterSystem.posGeometricRootsEquiv`: the bijection from the positive roots onto the
   reflections.
+* `CoxeterSystem.conjReflection`: conjugation of the reflections by an element of `W`.
 
 ## Main results
 
@@ -61,6 +67,10 @@ are the facts on which reflection orders and the directed Bruhat graph, whose ed
   right and on the left.
 * `CoxeterSystem.length_eq_ncard_posGeometricRoots_neg`: `ℓ(w)` is the number of positive roots
   that `w` makes negative.
+* `CoxeterSystem.conjReflection_posGeometricRootsEquiv`: conjugating `t_β` by `w` gives
+  `t_{ρ(w) β}` when `ρ(w) β` is positive.
+* `CoxeterSystem.eq_single_of_single_eq_smul_add_smul`: a simple root is not a positive
+  combination of two other positive roots.
 
 ## References
 
@@ -212,13 +222,8 @@ theorem reflectionOfRoot_eq_reflectionOfRoot_iff {β β' : I →₀ ℝ} (hβ : 
       have : (2 : ℝ) • β = (2 * c) • β' := by linear_combination (norm := module) hself
       rw [mul_smul] at this
       exact smul_right_injective _ two_ne_zero this
-    -- both roots have norm one, so `c ^ 2 = 1`
-    have hnorm : c * c = 1 := by
-      have h₁ := cs.geometricForm_self_of_mem_geometricRoots hβ
-      rw [hc] at h₁
-      simpa only [map_smul, LinearMap.smul_apply, smul_eq_mul,
-        cs.geometricForm_self_of_mem_geometricRoots hβ', mul_one] using h₁
-    rcases mul_self_eq_one_iff.mp hnorm with hc₁ | hc₁
+    -- both roots have norm one, so `c = ±1`
+    rcases cs.eq_one_or_eq_neg_one_of_smul_mem_geometricRoots hβ' (hc ▸ hβ) with hc₁ | hc₁
     · exact Or.inl (by rw [hc, hc₁, one_smul])
     · exact Or.inr (by rw [hc, hc₁, neg_one_smul])
   · rintro (rfl | rfl)
@@ -401,5 +406,81 @@ theorem length_eq_ncard_posGeometricRoots_neg (w : W) :
   rw [← (cs.bijOn_reflectionOfRoot.injOn.mono (Set.sep_subset _ _)).ncard_image,
     image_reflectionOfRoot_eq_setOf_isRightInversion, hinv, Set.ncard_coe_finset,
     List.toFinset_card_of_nodup hω.nodup_rightInvSeq, length_rightInvSeq, length_reducedWord]
+
+/-! ### Conjugating reflections and simple roots -/
+
+/-- **Conjugation of the reflections** of a Coxeter system by an element `w` of `W`,
+`t ↦ w t w⁻¹`. -/
+def conjReflection (w : W) (t : {t : W | cs.IsReflection t}) : {t : W | cs.IsReflection t} :=
+  ⟨w * t * w⁻¹, IsReflection.conj t.property w⟩
+
+@[simp]
+theorem coe_conjReflection (w : W) (t : {t : W | cs.IsReflection t}) :
+    (cs.conjReflection w t : W) = w * t * w⁻¹ :=
+  (rfl)
+
+/-- Conjugation by a simple reflection is an involution of the reflections. -/
+@[simp]
+theorem conjReflection_simple_conjReflection_simple (i : I) (t : {t : W | cs.IsReflection t}) :
+    cs.conjReflection (cs.simple i) (cs.conjReflection (cs.simple i) t) = t := by
+  ext
+  simp [mul_assoc]
+
+/-- Conjugation by `w` fixes `w` and no other element. -/
+theorem coe_conjReflection_eq_self_iff (w : W) (t : {t : W | cs.IsReflection t}) :
+    (cs.conjReflection w t : W) = w ↔ (t : W) = w := by
+  rw [coe_conjReflection, mul_inv_eq_iff_eq_mul, mul_right_inj]
+
+/-- **The reflection of a root is equivariant**, on the positive roots: conjugating `t_β` by `w`
+gives the reflection of `ρ(w) β` whenever that root is again positive. -/
+theorem conjReflection_posGeometricRootsEquiv (w : W) {β : I →₀ ℝ}
+    (hβ : β ∈ cs.posGeometricRoots)
+    (hwβ : cs.geometricRepresentation w β ∈ cs.posGeometricRoots) :
+    cs.conjReflection w (cs.posGeometricRootsEquiv ⟨β, hβ⟩) =
+      cs.posGeometricRootsEquiv ⟨cs.geometricRepresentation w β, hwβ⟩ := by
+  ext
+  simp
+
+/-- The reflection of a positive root is the simple reflection `sᵢ` exactly when the root is the
+simple root `αᵢ`. -/
+@[simp]
+theorem reflectionOfRoot_eq_simple_iff {β : I →₀ ℝ} (hβ : β ∈ cs.posGeometricRoots) (i : I) :
+    cs.reflectionOfRoot β = cs.simple i ↔ β = Finsupp.single i 1 := by
+  rw [← cs.reflectionOfRoot_single i]
+  exact cs.bijOn_reflectionOfRoot.injOn.eq_iff hβ (cs.single_mem_posGeometricRoots i)
+
+/-- The reflection of the simple root `αᵢ` is the simple reflection `sᵢ`. -/
+@[simp]
+theorem posGeometricRootsEquiv_single (i : I) :
+    cs.posGeometricRootsEquiv ⟨Finsupp.single i 1, cs.single_mem_posGeometricRoots i⟩ =
+      ⟨cs.simple i, cs.isReflection_simple i⟩ :=
+  Subtype.ext (by simp)
+
+/-- A simple reflection keeps every positive root other than its own simple root positive. -/
+theorem geometricRepresentation_simple_mem_posGeometricRoots {β : I →₀ ℝ}
+    (hβ : β ∈ cs.posGeometricRoots) {i : I} (hne : β ≠ Finsupp.single i 1) :
+    cs.geometricRepresentation (cs.simple i) β ∈ cs.posGeometricRoots := by
+  obtain ⟨hβr, hβp⟩ := cs.mem_posGeometricRoots.1 hβ
+  have h := (cs.bijOn_geometricReflection_geometricRoots i).mapsTo ⟨hβr, hβp, hne⟩
+  rw [geometricRepresentation_simple]
+  exact cs.mem_posGeometricRoots.2 ⟨h.1, h.2.1⟩
+
+/-- **A simple root is not a positive combination of another positive root and a nonnegative
+vector**: if `αᵢ = a α + b β` with `a > 0`, `b ≥ 0`, `α` a positive root and `β ≥ 0`, then
+`α = αᵢ`. -/
+theorem eq_single_of_single_eq_smul_add_smul {α β : I →₀ ℝ} (hα : α ∈ cs.posGeometricRoots)
+    (hβ : 0 ≤ β) {a b : ℝ} (ha : 0 < a) (hb : 0 ≤ b) {i : I}
+    (h : Finsupp.single i 1 = a • α + b • β) : α = Finsupp.single i 1 := by
+  obtain ⟨hαr, hαp⟩ := cs.mem_posGeometricRoots.1 hα
+  have hsupp (j : I) (hj : j ≠ i) : α j = 0 := by
+    have hj' := congrArg (· j) h
+    simp only [Finsupp.single_eq_of_ne hj, add_apply, smul_apply,
+      smul_eq_mul] at hj'
+    have hαj : 0 ≤ α j := hαp.le j
+    have hβj : 0 ≤ β j := hβ j
+    nlinarith [mul_nonneg ha.le hαj, mul_nonneg hb hβj]
+  refine (cs.eq_single_or_eq_neg_single_of_mem_geometricRoots hαr hsupp).resolve_right ?_
+  rintro rfl
+  exact (Finsupp.single_nonneg.mpr zero_le_one).not_gt (neg_pos.1 hαp)
 
 end CoxeterSystem

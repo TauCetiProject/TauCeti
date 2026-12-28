@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Finsupp.Lex
 public import Mathlib.Data.Finsupp.Order
 public import Mathlib.Data.Finsupp.SMul
 
@@ -33,6 +34,9 @@ support characterization `Finsupp.single_one_add_single_one_le_iff` of division 
 quadratic monomial `single u 1 + single v 1` (`u ≠ v`); and subadditive/scaling `Finsupp.sum`
 estimates (`Finsupp.sum_add_index_le`, `Finsupp.sum_finset_sum_index_le`,
 `Finsupp.sum_smul_index_le`).
+
+Scaling by a positive scalar is strictly monotone for the lexicographic order
+(`Finsupp.Lex.posSMulStrictMono`), so the lexicographic order of a real vector space is convex.
 -/
 
 public section
@@ -242,5 +246,21 @@ theorem exists_residual_marginals (f : α →₀ R) (g : β →₀ R) (hf : 0 �
   simpa [sum_add_index] using hmass
 
 end Residual
+
+section Lex
+
+variable {R N : Type*} [Zero R] [Preorder R] [Zero N] [PartialOrder N]
+  [SMulZeroClass R N]
+
+/-- **Positive scaling is strictly monotone for the lexicographic order**, as it is coordinatewise:
+the first coordinate where two functions differ is unchanged by a positive scalar. -/
+instance Lex.posSMulStrictMono [PosSMulStrictMono R N] : PosSMulStrictMono R (Lex (ι →₀ N)) where
+  smul_lt_smul_of_pos_left a ha x y h := by
+    obtain ⟨i, hj, hi⟩ := Finsupp.Lex.lt_iff.1 h
+    refine Finsupp.Lex.lt_iff.2 ⟨i, fun j hji ↦ ?_, ?_⟩
+    · simp only [ofLex_smul, smul_apply, hj j hji]
+    · simpa only [ofLex_smul, smul_apply] using smul_lt_smul_of_pos_left hi ha
+
+end Lex
 
 end Finsupp

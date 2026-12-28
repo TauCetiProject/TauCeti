@@ -33,8 +33,9 @@ and looks only at one two-generator standard parabolic subgroup at each step.
 
 The file also records the elementary properties of the set of roots, the orbit of the simple roots:
 it is stable under `W` and under negation, its vectors are nonzero of norm one for the canonical
-form (which need not be positive definite), each of them is positive or negative, and a simple
-reflection permutes the positive roots other than its own simple root.
+form (which need not be positive definite), so the only roots proportional to a root `β` are `±β`,
+each of them is positive or negative, and a simple reflection permutes the positive roots other
+than its own simple root.
 
 ## Main definitions
 
@@ -168,6 +169,15 @@ theorem geometricForm_self_of_mem_geometricRoots {v : I →₀ ℝ} (hv : v ∈ 
     M.geometricForm v v = 1 := by
   obtain ⟨w, i, rfl⟩ := hv
   rw [cs.geometricForm_geometricRepresentation, M.geometricForm_single_self]
+
+/-- **The only roots proportional to a root `β` are `β` and `-β`**, since roots have norm one for
+the canonical form. -/
+theorem eq_one_or_eq_neg_one_of_smul_mem_geometricRoots {v : I →₀ ℝ}
+    (hv : v ∈ cs.geometricRoots) {c : ℝ} (hc : c • v ∈ cs.geometricRoots) : c = 1 ∨ c = -1 := by
+  have h₁ := cs.geometricForm_self_of_mem_geometricRoots hc
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul,
+    cs.geometricForm_self_of_mem_geometricRoots hv, mul_one] at h₁
+  exact mul_self_eq_one_iff.mp h₁
 
 /-- **Every root is positive or negative.** -/
 theorem pos_or_neg_of_mem_geometricRoots {v : I →₀ ℝ} (hv : v ∈ cs.geometricRoots) :
