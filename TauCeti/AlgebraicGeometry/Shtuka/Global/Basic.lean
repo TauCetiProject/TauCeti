@@ -171,6 +171,37 @@ theorem frobeniusIso_hom_app_last {E F : GlobalShtuka ha c n x} (φ : E ⟶ F) :
   -- of `bundleFunctor`, the inclusion of the bundles of rank `n` and the pullback.
   φ.hom.comm.symm
 
+section FrobeniusIsoOfEq
+
+variable {i₀ i₁ : Fin (m + 1)} (h₀ : i₀ = 0) (h₁ : i₁ = Fin.last m)
+
+/-- The Frobenius isomorphism `(Frob_S × id_X)^* E₀ ≅ E_m` of a global shtuka, with `E₀` and `E_m`
+written as `E_{i₀}` and `E_{i₁}` for indices `i₀ = 0` and `i₁ = m`. -/
+def frobeniusIsoOfEq (E : GlobalShtuka ha c n x) :
+    (FiniteLocallyFreeSheaf.frobeniusTwist f S ha).obj (E.chain.bundle i₀).obj ≅
+      (E.chain.bundle i₁).obj :=
+  (FiniteLocallyFreeSheaf.frobeniusTwist f S ha).mapIso
+      (eqToIso (congrArg (fun i ↦ (E.chain.bundle i).obj) h₀)) ≪≫
+    E.frobeniusIso ≪≫ eqToIso (congrArg (fun i ↦ (E.chain.bundle i).obj) h₁.symm)
+
+/-- For the indices `0` and `m` themselves, `frobeniusIsoOfEq` is the Frobenius isomorphism. -/
+@[simp]
+theorem frobeniusIsoOfEq_rfl (E : GlobalShtuka ha c n x) :
+    E.frobeniusIsoOfEq rfl rfl = E.frobeniusIso := by
+  simp [frobeniusIsoOfEq]
+
+/-- Morphisms of global shtukas commute with the transported Frobenius isomorphisms. This is
+`frobeniusIso_hom_app_last` for indices equal to `0` and `m`. -/
+@[reassoc]
+theorem frobeniusIsoOfEq_hom_naturality {E F : GlobalShtuka ha c n x} (φ : E ⟶ F) :
+    (FiniteLocallyFreeSheaf.frobeniusTwist f S ha).map (φ.hom.hom.app i₀) ≫
+        (F.frobeniusIsoOfEq h₀ h₁).hom =
+      (E.frobeniusIsoOfEq h₀ h₁).hom ≫ φ.hom.hom.app i₁ := by
+  subst h₀ h₁
+  simp [frobeniusIso_hom_app_last]
+
+end FrobeniusIsoOfEq
+
 /-- A morphism of chains that commutes with the Frobenius isomorphisms is a morphism of shtukas. -/
 def homMk {E F : GlobalShtuka ha c n x} (φ : E.chain ⟶ F.chain)
     (h : E.frobeniusIso.hom ≫ φ.app (Fin.last m) =
