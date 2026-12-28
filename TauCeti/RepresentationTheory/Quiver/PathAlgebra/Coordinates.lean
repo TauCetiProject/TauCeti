@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Basic
-import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.Basis.CoordinateSubspace
+import TauCeti.LinearAlgebra.Basis.QuotientSpan
+import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # Restricting path coordinates
@@ -43,12 +45,11 @@ theorem pathCoords_apply (x : pathAlgebra k Q) :
   rw [pathCoords, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Finsupp.lsubtypeDomain_apply]
 
-/-- Extending the coefficients by zero gives a preimage under restriction. -/
+/-- The coefficients at the paths in `s` can be prescribed: the restriction of path coordinates to
+`s` is surjective. -/
 theorem pathCoords_surjective : Function.Surjective (pathCoords k s) := by
-  classical
-  intro y
-  refine ⟨(pathAlgebraBasis k Q).repr.symm y.extendDomain, ?_⟩
-  rw [pathCoords_apply, LinearEquiv.apply_symm_apply, Finsupp.subtypeDomain_extendDomain]
+  rw [pathCoords]
+  exact (pathAlgebraBasis k Q).lsubtypeDomain_comp_repr_surjective s
 
 /-- An element is in the kernel exactly when its support avoids the selected paths. -/
 theorem mem_ker_pathCoords_iff {x : pathAlgebra k Q} :
@@ -62,18 +63,24 @@ end Coordinates
 variable {k : Type w} [Ring k] [Finite Q] {I : Ideal (pathAlgebra k Q)}
   {s : Set (Quiver.TotalPath Q)} (h : LinearMap.ker (pathCoords k s) = I.restrictScalars k)
 
+include h in
+private theorem span_image_compl_eq :
+    Submodule.span k (pathAlgebraBasis k Q '' sᶜ) = I.restrictScalars k := by
+  rw [← h, pathCoords, (pathAlgebraBasis k Q).ker_lsubtypeDomain_comp_repr]
+
 /-- The selected paths give a basis of the quotient by the kernel of coordinate restriction. -/
 noncomputable def pathQuotientBasis : Module.Basis s k (pathAlgebra k Q ⧸ I) :=
-  Module.Basis.ofRepr <|
-    (I.mkQ.restrictScalars k).equivOfSurjectiveOfKerEq (pathCoords k s)
-      I.mkQ_surjective (pathCoords_surjective k s)
-      (by rw [LinearMap.ker_restrictScalars, Submodule.ker_mkQ, h])
+  (((pathAlgebraBasis k Q).quotientSpanImage sᶜ).reindex (Set.equivOfEq (compl_compl s))).map
+    (Submodule.quotEquivOfEqRestrictScalars _ _ (span_image_compl_eq h))
 
 /-- The coordinates of a quotient representative are its restricted path coordinates. -/
 @[simp]
 theorem pathQuotientBasis_repr_mk (x : pathAlgebra k Q) :
-    (pathQuotientBasis h).repr (Submodule.Quotient.mk x) = pathCoords k s x :=
-  LinearMap.equivOfSurjectiveOfKerEq_apply (I.mkQ.restrictScalars k) _ _ _ _ x
+    (pathQuotientBasis h).repr (Submodule.Quotient.mk x) = pathCoords k s x := by
+  ext p
+  rw [pathQuotientBasis, Module.Basis.map_repr, LinearEquiv.trans_apply,
+    Submodule.quotEquivOfEqRestrictScalars_symm_mk, Module.Basis.repr_reindex_apply]
+  simp
 
 /-- The same coordinates are obtained using the ring quotient map for a two-sided ideal. -/
 @[simp]

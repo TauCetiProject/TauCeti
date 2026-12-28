@@ -7,11 +7,15 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Combinatorics.Tree.Plane.Interpolated.Path
+public import TauCeti.Probability.BrownianMotion.Bridge.Standard
 public import TauCeti.Probability.GaltonWatson.ConditionedTree
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
+import TauCeti.Probability.BrownianMotion.Bridge.Minimum
+import TauCeti.Probability.GaltonWatson.LukasiewiczBridge
 
 /-!
 # Scaling limits of Łukasiewicz paths of size-conditioned trees
@@ -23,8 +27,14 @@ to the limit in this identity. If the interpolated Łukasiewicz path of the cond
 numbers, divided by scales tending to infinity, converges in distribution to a random path `X`, and
 if the Vervaat transform is continuous at almost every path of `X`, then the interpolated
 Łukasiewicz path of the conditioned tree, divided by the same scales, converges in distribution to
-the Vervaat transform of `X`. When `X` is a Brownian bridge, the continuity hypothesis is
-`TauCeti.IsBrownianBridge.ae_continuousAt_vervaat`.
+the Vervaat transform of `X`.
+
+For an offspring law of mean `1`, finite variance `σ² > 0` and span `1`, and the scales `σ √n`, the
+path `X` is a Brownian bridge
+(`MeasureTheory.Measure.tendsto_integral_interpolate_lukasiewiczPath_cond`), at which the Vervaat
+transform is almost surely continuous (`TauCeti.IsBrownianBridge.ae_continuousAt_vervaat`). So the
+interpolated Łukasiewicz path of the conditioned tree, divided by `σ √n`, converges in distribution
+to the Vervaat transform of a Brownian bridge.
 
 The proof follows Vervaat's: for a scale `c ≥ 0`, the rotated path is at uniform distance `c⁻¹` from
 the continuous Vervaat transform of the path, so the continuous mapping theorem and Slutsky's
@@ -36,13 +46,17 @@ theorem apply.
   passage to the limit for arbitrary random words `w` with `w.sum + 1 = w.length`.
 * `MeasureTheory.Measure.tendsto_integral_interpolate_lukasiewiczPath_sizeConditionedLaw`: the
   passage to the limit for size-conditioned trees.
+* `tendsto_integral_interpolate_lukasiewiczPath_sizeConditionedLaw_of_isBrownianBridge`, in
+  the namespace `MeasureTheory.Measure`: the limit for an offspring law of mean `1`, finite positive
+  variance and span `1`.
 
 ## References
 
 * W. Vervaat, *A relation between Brownian bridge and Brownian excursion*, Ann. Probab. 7 (1979),
   143-149, Section 2, p. 144.
 * J.-F. Marckert, A. Mokkadem, *The depth first processes of Galton–Watson trees converge to the
-  same Brownian excursion*, Ann. Probab. 31 (2003), 1655-1678, Proposition 1, p. 1659.
+  same Brownian excursion*, Ann. Probab. 31 (2003), 1655-1678, Proposition 1, p. 1659, for offspring
+  laws with an exponential moment.
 -/
 
 public section
@@ -139,12 +153,9 @@ theorem tendsto_integral_interpolate_lukasiewiczPath_sizeConditionedLaw {ι Ω :
     rwa [integral_map measurable_from_top.aemeasurable (.of_discrete),
       integral_map (Measurable.of_discrete).aemeasurable (.of_discrete)] at hmap
   simp only [hword]
-  have hprob : ∀ᶠ i in l, IsProbabilityMeasure (κ i) := by
-    have h1 : Tendsto (fun i ↦ (κ i).real Set.univ) l (𝓝 1) := by
-      simpa using h (BoundedContinuousFunction.const _ 1)
-    filter_upwards [h1.eventually_ne one_ne_zero] with i hi
-    refine (eq_zero_or_isProbabilityMeasure (κ i)).resolve_left fun h0 ↦ hi ?_
-    rw [h0, measureReal_zero_apply]
+  have hprob : ∀ᶠ i in l, IsProbabilityMeasure (κ i) :=
+    eventually_isProbabilityMeasure_of_tendsto_measureReal_univ <| by
+      simpa using h (.const _ 1)
   let S : Set ι := {i | IsProbabilityMeasure (κ i)}
   have hS : Set.range ((↑) : S → ι) ∈ l := by rwa [Subtype.range_coe]
   have (j : S) : IsProbabilityMeasure (κ j) := j.property
@@ -162,6 +173,29 @@ theorem tendsto_integral_interpolate_lukasiewiczPath_sizeConditionedLaw {ι Ω :
     simpa only [List.length_ofFn, Function.comp_def] using this
   · filter_upwards [ae_cond_mem .of_discrete] with x hx
     simpa [List.sum_ofFn] using hx
+
+/-- **The Łukasiewicz path of large critical trees converges to the Vervaat transform of the
+Brownian bridge.** Let `ν` be a probability measure on `ℕ` of mean `1`, finite variance `σ² > 0` and
+span `1`. Take the Łukasiewicz path of the Bienaymé–Galton–Watson tree of offspring law `ν`
+conditioned to have `n` vertices, divide it by `σ √n` and interpolate it on `[0, 1]` at speed `n`.
+As `n → ∞`, the mean of every bounded continuous function of this path converges to its mean for the
+Vervaat transform of a Brownian bridge. A variance `Var[·; ν]` that is infinite is `0` by
+convention, so `hvar` contains the finiteness. The conditioned law is the zero measure when the tree
+has `n` vertices with probability `0`. By the statement for `F = 1`, this happens for finitely many
+`n` only. -/
+theorem tendsto_integral_interpolate_lukasiewiczPath_sizeConditionedLaw_of_isBrownianBridge
+    {ν : Measure ℕ} [IsProbabilityMeasure ν] (hmean : ν.offspringMean = 1)
+    (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) (hspan : ν.offspringSpan = 1) {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {b : Ω → C(I, ℝ)} (hb : IsBrownianBridge b P)
+    (F : C(I, ℝ) →ᵇ ℝ) :
+    Tendsto (fun n : ℕ ↦ ∫ t, F (interpolate n fun k ↦
+        (t.degrees.lukasiewiczPath k : ℝ) / (√(Var[fun k : ℕ ↦ (k : ℝ); ν]) * √(n : ℝ)))
+          ∂ν.sizeConditionedLaw n) atTop (𝓝 (∫ ω, F (vervaat (b ω)) ∂P)) :=
+  have := hb.isProbabilityMeasure
+  tendsto_integral_interpolate_lukasiewiczPath_sizeConditionedLaw ν
+    ((Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop
+      (Real.sqrt_pos.2 hvar)) hb.aemeasurable hb.ae_continuousAt_vervaat
+    (tendsto_integral_interpolate_lukasiewiczPath_cond hmean hvar hspan hb) F
 
 end Measure
 

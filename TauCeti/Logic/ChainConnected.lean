@@ -21,6 +21,10 @@ outside the set does not count.
 
 * `Relation.isChainConnectedOn_iff_exists`: for a symmetric relation, a set is chain-connected
   exactly when one of its members is joined to every member.
+* `Relation.isChainConnectedOn_setOf_reflTransGen`: for a symmetric relation, the members of `S`
+  joined to a given member by chains inside `S` form a chain-connected set.
+* `Relation.reflTransGen_subtype_iff`: chains inside `S` are chains of the relation on the subtype
+  `S`.
 * `Relation.isChainConnectedOn_pair_iff`: for a reflexive symmetric relation, a two-element set is
   chain-connected exactly when its members are related.
 -/
@@ -69,6 +73,27 @@ theorem isChainConnectedOn_iff_exists [Std.Symm r] {S : Set α} :
   have : Std.Symm (fun x y ↦ x ∈ S ∧ y ∈ S ∧ r x y) :=
     ⟨fun _ _ h ↦ ⟨h.2.1, h.1, Std.Symm.symm _ _ h.2.2⟩⟩
   exact ⟨⟨a, ha⟩, fun b hb c hc ↦ (symm (h b hb)).trans (h c hc)⟩
+
+/-- For a symmetric relation, the members joined to a member `a` of `S` by chains inside `S` form a
+chain-connected set. -/
+theorem isChainConnectedOn_setOf_reflTransGen [Std.Symm r] (S : Set α) (a : α) :
+    IsChainConnectedOn r {b | ReflTransGen (fun x y ↦ x ∈ S ∧ y ∈ S ∧ r x y) a b} := by
+  refine isChainConnectedOn_iff_exists.2 ⟨a, .refl, fun b hb ↦ ?_⟩
+  -- Every member of a chain starting at `a` is joined to `a`.
+  induction hb with
+  | refl => exact .refl
+  | tail hc hcd ih => exact ih.tail ⟨hc, hc.tail hcd, hcd.2.2⟩
+
+/-- Chains of a relation inside a set `S` are chains of the relation on the subtype `S`. -/
+theorem reflTransGen_subtype_iff {S : Set α} {a b : S} :
+    ReflTransGen (fun x y : S ↦ r x y) a b ↔
+      ReflTransGen (fun x y ↦ x ∈ S ∧ y ∈ S ∧ r x y) (a : α) b := by
+  refine ⟨ReflTransGen.lift Subtype.val (fun x y h ↦ ⟨x.prop, y.prop, h⟩) a b, fun h ↦ ?_⟩
+  obtain ⟨b, hb⟩ := b
+  dsimp only at h
+  induction h with
+  | refl => exact .refl
+  | tail _ hcd ih => exact (ih hcd.1).tail hcd.2.2
 
 @[simp]
 theorem not_isChainConnectedOn_empty : ¬IsChainConnectedOn r ∅ :=

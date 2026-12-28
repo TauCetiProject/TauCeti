@@ -61,6 +61,8 @@ linear parameter with a basis gives a parameter with values in `G`, is treated i
 
 ## Main results
 
+* `TauCeti.GroupWeilDeligneParameter.finite_image_algebraicComp_r_ker`: composition preserves
+  finiteness of the inertia image.
 * `TauCeti.GroupWeilDeligneParameter.algebraicComp_prod`, `.algebraicComp_tensor`,
   `.algebraicComp_dual`: composites with direct sums, tensor products and duals of representations.
 * `TauCeti.GroupWeilDeligneParameter.algebraicCompConjIso`: conjugate parameters have isomorphic
@@ -139,6 +141,17 @@ theorem algebraicComp_r (w : W) : (D.algebraicComp M).r w = basePointsRepresenta
 @[simp]
 theorem algebraicComp_N : (D.algebraicComp M).N = differential (R := E) (H := H) (M := M) D.N :=
   (rfl)
+
+/-- The representation `ρ ∘ φ` depends only on `φ`. -/
+theorem algebraicComp_r_congr {D D' : GroupWeilDeligneParameter E W H deg q} (hφ : D'.φ = D.φ) :
+    (D'.algebraicComp M).r = (D.algebraicComp M).r :=
+  MonoidHom.ext fun w ↦ by rw [algebraicComp_r, algebraicComp_r, hφ]
+
+/-- The composite of a parameter with finite inertia image has finite inertia image. -/
+theorem finite_image_algebraicComp_r_ker {D : GroupWeilDeligneParameter E W H deg q}
+    (hI : (D.φ '' (deg.ker : Set W)).Finite) :
+    ((D.algebraicComp M).r '' (deg.ker : Set W)).Finite := by
+  simpa only [Set.image_image, ← algebraicComp_r] using hI.image (basePointsRepresentation M)
 
 variable {M} {M' M'' : Type*} [AddCommGroup M'] [Module E M'] [Comodule E H M']
   [FiniteDimensional E M'] [AddCommGroup M''] [Module E M''] [Comodule E H M'']
@@ -306,6 +319,24 @@ theorem conj_mul (g h : WithConv (H →ₐ[E] E)) : D.conj (g * h) = (D.conj h).
   GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp [mul_assoc]) <| by
     simp only [conj_N, map_mul, ← Derivation.adRepresentation_apply, mul_apply_eq_comp]
 
+variable {D} in
+/-- Finiteness of the inertia image is invariant under conjugation. -/
+theorem finite_image_conj_φ_ker (hI : (D.φ '' (deg.ker : Set W)).Finite)
+    (g : WithConv (H →ₐ[E] E)) : ((D.conj g).φ '' (deg.ker : Set W)).Finite := by
+  simpa only [Set.image_image, ← conj_φ] using hI.image fun x ↦ g * x * g⁻¹
+
+variable {D} in
+/-- Let `S` be a subgroup of the points such that every conjugate of `D` by a point of `S` which has
+the same homomorphism as `D'` is conjugate to `D'` by a point of `S`. Then `D` and `D'` are
+conjugate by a point of `S` exactly when their homomorphisms are. -/
+theorem exists_conj_eq_iff_of_forall_conj {D' : GroupWeilDeligneParameter E W H deg q}
+    {S : Subgroup (WithConv (H →ₐ[E] E))}
+    (h : ∀ g ∈ S, D'.φ = (D.conj g).φ → ∃ g' ∈ S, (D.conj g).conj g' = D') :
+    (∃ g ∈ S, D.conj g = D') ↔ ∃ g ∈ S, ∀ w, D'.φ w = g * D.φ w * g⁻¹ := by
+  refine ⟨fun ⟨g, hg, hD⟩ ↦ ⟨g, hg, fun w ↦ by rw [← hD, conj_φ]⟩, fun ⟨g, hg, hφ⟩ ↦ ?_⟩
+  obtain ⟨g', hg', hD⟩ := h g hg (MonoidHom.ext fun w ↦ by rw [hφ, conj_φ])
+  exact ⟨g' * g, mul_mem hg' hg, by rw [conj_mul, hD]⟩
+
 /-- **Conjugate parameters have isomorphic composites**: for an algebraic representation `ρ` on `M`,
 the automorphism `ρ(g)` is an isomorphism from the composite of `D` to that of its conjugate
 by `g`. -/
@@ -318,10 +349,8 @@ def algebraicCompConjIso (g : WithConv (H →ₐ[E] E)) (M : Type*) [AddCommGrou
         rw [algebraicComp_r, algebraicComp_r, conj_φ, ← Module.End.mul_eq_comp,
           ← Module.End.mul_eq_comp, ← map_mul, ← map_mul, inv_mul_cancel_right]
       comp_N := by
-        rw [algebraicComp_N, algebraicComp_N, conj_N,
-          ← basePointsRepresentation_mul_differential_mul, ← Module.End.mul_eq_comp,
-          ← Module.End.mul_eq_comp, mul_assoc _ _ (_ : Module.End E M), ← map_mul, inv_mul_cancel,
-          map_one, mul_one] }
+        rw [algebraicComp_N, algebraicComp_N, conj_N, ← Module.End.mul_eq_comp,
+          ← Module.End.mul_eq_comp, basePointsRepresentation_mul_differential] }
     ((Module.End.isUnit_iff _).1 ((Group.isUnit g).map (basePointsRepresentation M)))
 
 @[simp]

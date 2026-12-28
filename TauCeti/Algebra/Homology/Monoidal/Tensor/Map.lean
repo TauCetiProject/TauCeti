@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Monoidal.Summand
+public import TauCeti.Algebra.Homology.Monoidal.Tensor.Symmetry
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Differential
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
@@ -22,7 +22,8 @@ need not be invertible: restriction of scalars from a localization `S⁻¹R` to 
 The comparison uses the tensorator on each homogeneous summand.
 It preserves the Koszul signs in Mathlib's tensor differential.
 If `F` is monoidal, so that the unit comparison is invertible too, then the comparison of the
-unit complexes makes it compatible with the unitors.
+unit complexes makes it compatible with the unitors. If `F` is lax braided, then the comparison is
+compatible with the Koszul braidings (`Functor.mapCochainTensorIso_hom_tensorBraiding`).
 
 The construction uses the tensorator `Functor.LaxMonoidal.μ`, the coproduct comparison
 `Limits.PreservesCoproduct.iso`, and the summand differential formula
@@ -328,6 +329,29 @@ lemma mapCochainTensorIso_right_unitality (K : CochainComplex C ℤ) :
     Functor.map_id, Iso.inv_hom_id]
 
 end Unit
+
+section Braided
+
+variable [BraidedCategory C] [BraidedCategory D] [F.LaxBraided]
+  [∀ X Y, IsIso (LaxMonoidal.μ F X Y)]
+  [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F]
+
+/-- The cochain tensor comparison of a lax braided functor intertwines the signed interchanges
+`HomologicalComplex.tensorBraiding`, which are the Koszul braidings of cochain complexes. -/
+@[reassoc]
+lemma mapCochainTensorIso_hom_tensorBraiding (K L : CochainComplex C ℤ) :
+    (F.mapCochainTensorIso K L).hom ≫
+        (F.mapHomologicalComplex (.up ℤ)).map (tensorBraiding K L).hom =
+      (tensorBraiding ((F.mapHomologicalComplex (.up ℤ)).obj K)
+          ((F.mapHomologicalComplex (.up ℤ)).obj L)).hom ≫ (F.mapCochainTensorIso L K).hom := by
+  ext n
+  refine mapBifunctor.hom_ext fun p q h ↦ ?_
+  simp only [comp_f, mapCochainTensorIso_hom_f, mapHomologicalComplex_map_f]
+  rw [ι_mapCochainTensorXIso_hom_assoc, ← F.map_comp, ιTensorObj_tensorBraiding_hom_f,
+    ιTensorObj_tensorBraiding_hom_f_assoc, F.map_units_smul, F.map_comp]
+  simp [LaxBraided.braided_assoc]
+
+end Braided
 
 end
 

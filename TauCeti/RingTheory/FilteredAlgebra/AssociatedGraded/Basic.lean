@@ -33,6 +33,8 @@ the noetherian property in `TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.
   and the numeral casts.
 * `TauCeti.AlgFiltration.AssociatedGraded F`: the direct sum `⨁ n, Fⁿ / Fⁿ⁺¹`, with its ring
   structure `TauCeti.AlgFiltration.instRingAssociatedGraded`.
+* `TauCeti.AlgFiltration.quotientToAssociatedGraded F`: the inclusion of the degree-zero part
+  `A / F¹` as a ring homomorphism.
 
 ## Main results
 
@@ -296,5 +298,31 @@ theorem of_mk_eq_of_mk {i j : ℕ} (h : i = j) (x : A) (hi : x ∈ F.ideal i) (h
 theorem one_eq_of_gradedZeroMk : (1 : F.AssociatedGraded) =
     DirectSum.of F.GradedPiece 0 (F.gradedZeroMk 1) :=
   (rfl)
+
+variable (F) in
+/-- The inclusion of the degree-zero part `A / F¹` into the associated graded ring, as a ring
+homomorphism. -/
+def quotientToAssociatedGraded : A ⧸ F.ideal 1 →+* F.AssociatedGraded :=
+  Ideal.Quotient.lift (F.ideal 1)
+    { (DirectSum.of F.GradedPiece 0).comp F.gradedZeroMk with
+      map_one' := (one_eq_of_gradedZeroMk).symm
+      map_mul' := fun x y => by simp }
+    fun x hx => (of_mk_eq_zero_iff _).2 (by simpa using hx)
+
+/-- The inclusion of the degree-zero part sends the class of `x` modulo `F¹` to its homogeneous
+class of degree zero. -/
+@[simp]
+theorem quotientToAssociatedGraded_mk (x : A) :
+    F.quotientToAssociatedGraded (Ideal.Quotient.mk _ x) =
+      DirectSum.of F.GradedPiece 0 ((⟨x, by simp⟩ : F.ideal 0) : F.GradedPiece 0) :=
+  (rfl)
+
+/-- The degree-zero part `A / F¹` embeds into the associated graded ring. -/
+theorem quotientToAssociatedGraded_injective :
+    Function.Injective F.quotientToAssociatedGraded := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx => ?_
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [quotientToAssociatedGraded_mk, of_mk_eq_zero_iff] at hx
+  exact Ideal.Quotient.eq_zero_iff_mem.2 hx
 
 end TauCeti.AlgFiltration

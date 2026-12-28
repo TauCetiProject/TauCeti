@@ -20,7 +20,10 @@ compatible family of compact-open reference subgroups of the local orthogonal an
 (`TauCeti.QuadraticMap.OrthogonalCompactOpens`). This file forms the three finite adelic point
 groups `O(V)(𝔸_f)`, `SO(V)(𝔸_f)` and `Spin(V)(𝔸_f)`: the restricted products over the primes of
 the local groups of `Q ⊗ ℚ_p` relative to `U`, the special orthogonal reference subgroups being the
-ones derived from the orthogonal family.
+ones derived from the orthogonal family. These are the finite adelic groups of the quadratic space
+when the reference subgroups are the stabilisers of a fixed lattice at almost every prime, as for
+the integral tuples (`TauCeti.QuadraticMap.OrthogonalCompactOpens.integral`). For a general tuple
+the restricted products depend on `U` and can be smaller. The notation below is relative to `U`.
 
 Every reference subgroup is open, so each of the three restricted products is a Hausdorff
 topological group for its restricted-product topology, and the orthogonal and Spin ones are
@@ -86,18 +89,22 @@ variable {Q : QuadraticForm ℚ V} (U : OrthogonalCompactOpens Q)
 
 /-! ### The three finite adelic groups -/
 
-/-- The finite adelic orthogonal group `O(V)(𝔸_f)`: the restricted product of the local
-orthogonal groups `O(V_p)` relative to the reference subgroups `U.orthogonal p`. -/
+/-- The finite adelic orthogonal group of the tuple `U`: the restricted product of the local
+orthogonal groups `O(V_p)` relative to the reference subgroups `U.orthogonal p`. It is `O(V)(𝔸_f)`
+when these are the stabilisers of a fixed lattice at almost every prime, and can be smaller for a
+general tuple. -/
 abbrev finiteAdelicOrthogonal : Type _ :=
   RestrictedProductGroup U.orthogonal
 
-/-- The finite adelic special orthogonal group `SO(V)(𝔸_f)`: the restricted product of the local
-special orthogonal groups relative to the derived reference subgroups `U.specialOrthogonal p`. -/
+/-- The finite adelic special orthogonal group of the tuple `U`: the restricted product of the local
+special orthogonal groups relative to the derived reference subgroups `U.specialOrthogonal p`. It
+is `SO(V)(𝔸_f)` under the condition stated for `finiteAdelicOrthogonal`. -/
 abbrev finiteAdelicSpecialOrthogonal : Type _ :=
   RestrictedProductGroup U.specialOrthogonal
 
-/-- The finite adelic Spin group `Spin(V)(𝔸_f)`: the restricted product of the local Spin groups
-relative to the reference subgroups `U.spin p`. -/
+/-- The finite adelic Spin group of the tuple `U`: the restricted product of the local Spin groups
+relative to the reference subgroups `U.spin p`. It is `Spin(V)(𝔸_f)` when these are the integral
+Spin subgroups of a fixed lattice at almost every prime, and can be smaller for a general tuple. -/
 abbrev finiteAdelicSpin : Type _ :=
   RestrictedProductGroup U.spin
 

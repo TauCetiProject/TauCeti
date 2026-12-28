@@ -99,7 +99,7 @@ end IsAccessibleWFS
 presentable category is accessible. -/
 theorem isAccessibleWFS_of_isSmall [IsLocallyPresentable.{w} C] (I : MorphismProperty C)
     [I.IsSmall.{w}] : IsAccessibleWFS.{w} I.rlp.llp I.rlp :=
-  IsAccessibleWFS.of inferInstance (isWeakFactorizationSystem_llp_rlp I)
+  IsAccessibleWFS.of inferInstance inferInstance
     (llpRlpFactorizationData I) (isAccessible_llpRlpFactorizationData_Z I)
 
 /-- The source-projection middle functor of the identity-left factorization is accessible. -/

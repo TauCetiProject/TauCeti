@@ -1167,6 +1167,17 @@ theorem trivialFiberCoord_homeomorph (b : B) (f : F) :
     trivialFiberCoord B F (homeomorph F (Bundle.Trivial B F) ⟨b, f⟩) = f := by
   rw [trivialFiberCoord, Homeomorph.symm_apply_apply]
 
+/-- In a trivial bundle the fibre coordinate in every preferred trivialization is the fibre
+coordinate `(b, f) ↦ f`. -/
+@[simp]
+theorem fiberCoord_trivial (b : B) :
+    fiberCoord F (Bundle.Trivial B F) b = trivialFiberCoord B F := by
+  funext x
+  obtain ⟨⟨y, f⟩, rfl⟩ := (homeomorph F (Bundle.Trivial B F)).surjective x
+  rw [fiberCoord_homeomorph, trivialFiberCoord_homeomorph,
+    Bundle.Trivial.eq_trivialization B F (trivializationAt F (Bundle.Trivial B F) b),
+    Bundle.Trivial.trivialization_apply]
+
 /-- Along the unit section, the fibre coordinate is constantly `1`. -/
 @[simp]
 theorem trivialFiberCoord_unitSection [One F] (b : B) :

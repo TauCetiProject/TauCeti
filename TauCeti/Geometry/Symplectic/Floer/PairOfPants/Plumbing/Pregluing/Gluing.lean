@@ -48,7 +48,9 @@ inputs, uniform in `R`, are the following; the first three are proved, together 
   `D_{w_R} : W^{1,p}_0 → Lᵖ(ρ_R ds dt)` (`TauCeti.SymplecticForm.floerConformalW1pOperator`),
   which are a hypothesis here, as in the conditional gluing theorems at the ends of the pair of
   pants (`TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglueEnd`) and of
-  the associativity family.
+  the associativity family. For regular `u` and `u'` they are constructed in
+  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Linearization`, which states
+  the resulting gluing theorem.
 
 **Classical glued solutions.** For data of class `C^ℓ`, `1 ≤ ℓ ≤ ∞`, with Hamiltonians of class
 `C^(ℓ+1)`, the weak solutions are classical: for every large `R` a map of class `C^ℓ` on the plumbed

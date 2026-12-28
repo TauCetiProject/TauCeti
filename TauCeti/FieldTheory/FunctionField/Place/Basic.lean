@@ -302,7 +302,7 @@ theorem ord_add_eq_min_of_ord_ne {f g : F} (hf : f ≠ 0) (hg : g ≠ 0)
   Valuation.ord_add_eq_min_of_ord_ne P.valuation
     (P.valuation.ne_zero_iff.mpr hf) (P.valuation.ne_zero_iff.mpr hg) h
 
-/-- A finite sum one of whose summands has strictly least order at `P` does not vanish. -/
+/-- A finite sum with a nonzero summand of strictly least order at `P` does not vanish. -/
 theorem sum_ne_zero_of_forall_ord_lt {ι : Type*} {s : Finset ι} {f : ι → F} {j : ι} (hj : j ∈ s)
     (hfj : f j ≠ 0) (hlt : ∀ i ∈ s, i ≠ j → P.ord (f j) < P.ord (f i)) :
     ∑ i ∈ s, f i ≠ 0 :=
@@ -532,8 +532,8 @@ theorem mem_maximalIdeal_iff_valuation_lt_one {f : P.integers} :
     f ∈ IsLocalRing.maximalIdeal P.integers ↔ P.valuation (f : F) < 1 :=
   Valuation.mem_maximalIdeal_iff (v := P.valuation)
 
-/-- The elements of positive order are exactly those of valuation less than one: the maximal
-ideal of `𝒪_P`, read at the level of `F`. -/
+/-- The nonzero elements of positive order are exactly the nonzero elements of valuation less than
+one: the nonzero elements of the maximal ideal of `𝒪_P`, read at the level of `F`. -/
 theorem valuation_lt_one_iff_ord_pos {f : F} (hf : f ≠ 0) :
     P.valuation f < 1 ↔ 0 < P.ord f := by
   rw [P.valuation_eq_exp_neg_ord hf, ← WithZero.exp_zero, WithZero.exp_lt_exp]
@@ -707,7 +707,7 @@ noncomputable def eval : P.integers →ₐ[k] P.ResidueField :=
 theorem eval_apply (f : P.integers) : P.eval f = IsLocalRing.residue P.integers f := by
   rw [eval, IsScalarTower.toAlgHom_apply, IsLocalRing.ResidueField.algebraMap_eq]
 
-/-- Evaluation at a place vanishes exactly on elements of positive valuation. -/
+/-- Evaluation at a place vanishes exactly on the elements of valuation less than one. -/
 theorem residue_eq_zero_iff_valuation_lt_one {f : P.integers} :
     IsLocalRing.residue P.integers f = 0 ↔ P.valuation (f : F) < 1 := by
   rw [IsLocalRing.residue_eq_zero_iff, P.mem_maximalIdeal_iff_valuation_lt_one]

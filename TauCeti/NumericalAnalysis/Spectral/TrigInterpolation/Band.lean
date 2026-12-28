@@ -93,6 +93,11 @@ theorem trigInterp_def (N : ℕ) (u : ℝ → ℂ) :
     trigInterp N u = bandTrigPoly N (trigInterpCoeff N u) :=
   (rfl)
 
+/-- Without nodes, the coefficients vanish. -/
+@[simp]
+theorem trigInterpCoeff_zero_left (u : ℝ → ℂ) (k : ℤ) : trigInterpCoeff 0 u k = 0 := by
+  simp [trigInterpCoeff_def]
+
 /-- The trigonometric interpolant is continuous. -/
 @[fun_prop]
 theorem continuous_trigInterp (N : ℕ) (u : ℝ → ℂ) : Continuous (trigInterp N u) :=
@@ -136,11 +141,39 @@ theorem trigInterpCoeff_eq_sampleDFT (N : ℕ) [NeZero N] (u : ℝ → ℂ) (k :
     trigInterpCoeff N u k = sampleDFT (2 * N) u k := by
   simp_rw [trigInterpCoeff_eq_dft, sampleDFT_def, pi_mul_div_eq]
 
+/-- The discrete coefficients are periodic in the frequency with period `2N`. -/
+@[simp]
+theorem trigInterpCoeff_add_mul_two_mul (N : ℕ) (u : ℝ → ℂ) (k l : ℤ) :
+    trigInterpCoeff N u (k + l * (2 * N)) = trigInterpCoeff N u k := by
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · simp
+  have : NeZero N := ⟨hN.ne'⟩
+  simpa only [trigInterpCoeff_eq_sampleDFT, Nat.cast_mul, Nat.cast_ofNat] using
+    sampleDFT_add_mul_natCast (2 * N) u k l
+
 /-- The interpolant depends on `u` only through its values at the nodes. -/
 theorem trigInterp_congr {N : ℕ} {u v : ℝ → ℂ}
     (h : ∀ j < 2 * N, u (π * j / N) = v (π * j / N)) :
     trigInterp N u = trigInterp N v := by
   rw [trigInterp_def, trigInterp_def, funext (trigInterpCoeff_congr h)]
+
+/-- Without nodes, the interpolant vanishes. -/
+@[simp]
+theorem trigInterp_zero_left (u : ℝ → ℂ) : trigInterp 0 u = 0 := by
+  ext x
+  simp [trigInterp_def]
+
+/-- With the two nodes `0` and `π`, the interpolant is
+`(u 0 + u π) / 2 + (u 0 - u π) / 2 * e^{-ix}`. -/
+theorem trigInterp_one_left (u : ℝ → ℂ) (x : ℝ) :
+    trigInterp 1 u x = (u 0 + u π) / 2 + (u 0 - u π) / 2 * cexp (-(x * I)) := by
+  have hband : band 1 = {-1, 0} := by
+    ext k
+    simp only [mem_band, mem_insert, mem_singleton]
+    omega
+  simp [trigInterp_def, bandTrigPoly_def, hband, trigInterpCoeff_def, sum_range_succ,
+    exp_pi_mul_I]
+  ring
 
 /-! ### Interpolation and uniqueness -/
 

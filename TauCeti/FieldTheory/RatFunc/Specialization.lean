@@ -50,6 +50,9 @@ irreducibility of the specializations: `Y² − T` is regular of degree two at e
 * `RatFunc.eq_zero_of_infinite_eval_eq_zero` and `RatFunc.eq_of_infinite_eval_eq`: vanishing and
   equality of rational functions follow from the corresponding identities of total evaluations
   on any infinite set, which may contain poles.
+* `RatFunc.finite_setOf_eval_eq` and `RatFunc.infinite_image_eval`: a rational function other than
+  the constant `c` takes the value `c` finitely often, hence a nonconstant one takes infinitely
+  many values on an infinite set.
 * `TauCeti.RationalSpecialization.mem_regularSubring_iff`: `f ∈ Rₜ` exactly when the reduced
   denominator of `f` does not vanish at `t`.
 * `TauCeti.RationalSpecialization.coe_algebraMap_regularSubring`: `Rₜ` is a `K`-algebra through the
@@ -267,6 +270,12 @@ instance (t : K) : IsLocalRing (regularSubring t) :=
 instance (t : K) : IsFractionRing (regularSubring t) (RatFunc K) :=
   inferInstanceAs
     (IsFractionRing (Place.adicOfIrreducible (irreducible_X_sub_C t)).integers (RatFunc K))
+
+/-- `Rₜ` is a discrete valuation ring, being the valuation ring of the place `T = t`. In particular
+it is a Dedekind domain. -/
+instance (t : K) : IsDiscreteValuationRing (regularSubring t) :=
+  inferInstanceAs
+    (IsDiscreteValuationRing (Place.adicOfIrreducible (irreducible_X_sub_C t)).integers)
 
 /-- Constants are regular everywhere, so the functions regular at `t` form a `K`-algebra. -/
 noncomputable instance (t : K) : Algebra K (regularSubring t) :=
@@ -631,5 +640,19 @@ theorem eq_of_infinite_eval_eq (f g : RatFunc K) {S : Set K}
   have hf : f ∈ regularSubring t := not_not.mp fun h ↦ ht' (Or.inl h)
   have hg : g ∈ regularSubring t := not_not.mp fun h ↦ ht' (Or.inr h)
   rw [eval_sub_of_mem_regularSubring hf hg, heval t ht, sub_self]
+
+/-- A rational function other than the constant `c` takes the value `c` at finitely many points.
+Values are total evaluations, so a pole counts as a point with value `0`. -/
+theorem finite_setOf_eval_eq (f : RatFunc K) {c : K} (hf : f ≠ algebraMap K (RatFunc K) c) :
+    {t : K | _root_.RatFunc.eval (RingHom.id K) t f = c}.Finite :=
+  Set.not_infinite.mp fun h ↦ hf <| eq_of_infinite_eval_eq f _ h fun t ht ↦ by
+    rw [Set.mem_ofPred_eq.mp ht, RatFunc.algebraMap_eq_C, RatFunc.eval_C, RingHom.id_apply]
+
+/-- A nonconstant rational function takes infinitely many values on every infinite set. -/
+theorem infinite_image_eval (f : RatFunc K) (hf : f ∉ Set.range (algebraMap K (RatFunc K)))
+    {S : Set K} (hS : S.Infinite) :
+    ((fun t ↦ _root_.RatFunc.eval (RingHom.id K) t f) '' S).Infinite := fun h ↦
+  hS <| Set.Finite.of_finite_fibers _ h fun c _ ↦
+    (f.finite_setOf_eval_eq fun h ↦ hf ⟨c, h.symm⟩).subset Set.inter_subset_right
 
 end RatFunc
