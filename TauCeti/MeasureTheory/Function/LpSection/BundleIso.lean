@@ -81,7 +81,8 @@ variable (p : ℝ≥0∞) [Fact (1 ≤ p)]
 /-- **The unitary of an isometric bundle isomorphism.** Let `Φ` be a homeomorphism of total spaces
 which covers a measure-preserving homeomorphism `φ` from `μ` to `ν` and restricts to linear
 isometric equivalences `A x : E x ≃ₗᵢ[𝕜] E' (φ x)` of the fibres. Then
-`s ↦ (y ↦ A (φ⁻¹ y) (s (φ⁻¹ y)))` is a linear isometric equivalence from `Lᵖ(E, μ)` to `Lᵖ(E', ν)`, a unitary operator for `p = 2`. -/
+`s ↦ (y ↦ A (φ⁻¹ y) (s (φ⁻¹ y)))` is a linear isometric equivalence from `Lᵖ(E, μ)` to
+`Lᵖ(E', ν)`, a unitary operator for `p = 2`. -/
 def bundleIsoEquiv (hφ : MeasurePreserving φ μ ν) (A : ∀ x, E x ≃ₗᵢ[𝕜] E' (φ x))
     (Φ : TotalSpace F E ≃ₜ TotalSpace F' E') (hΦ : ∀ x v, Φ ⟨x, v⟩ = ⟨φ x, A x v⟩) :
     LpSection 𝕜 F E p μ ≃ₗᵢ[𝕜] LpSection 𝕜 F' E' p ν :=

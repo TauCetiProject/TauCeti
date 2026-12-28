@@ -119,6 +119,13 @@ namespace LpSection
 
 /-! ### Multiplication by a function which exchanges two seminorms -/
 
+private theorem memLp_norm_smul {g : B → 𝕜} (hμν : μ ≪ ν)
+    (h : ∀ s : ∀ x, E x, AEStronglyMeasurableSection 𝕜 F μ s →
+      eLpNorm (fun x ↦ ‖g x • s x‖) 2 μ = eLpNorm (fun x ↦ ‖s x‖) 2 ν)
+    (f : LpSection 𝕜 F E 2 ν) : MemLp (fun x ↦ ‖g x • f x‖) 2 μ := by
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, h f (f.aestronglyMeasurableSection.mono_ac hμν)]
+  exact f.memLp_norm.eLpNorm_lt_top
+
 /-- Multiplication by `g` from `L²(E, ν)` to `L²(E, μ)`, as a linear map, when it takes the `L²(ν)`
 seminorm to the `L²(μ)` seminorm. -/
 private def smulₗ (g : B → 𝕜) (hg : AEStronglyMeasurable g μ) (hμν : μ ≪ ν)
@@ -126,8 +133,7 @@ private def smulₗ (g : B → 𝕜) (hg : AEStronglyMeasurable g μ) (hμν : �
       eLpNorm (fun x ↦ ‖g x • s x‖) 2 μ = eLpNorm (fun x ↦ ‖s x‖) 2 ν) :
     LpSection 𝕜 F E 2 ν →ₗ[𝕜] LpSection 𝕜 F E 2 μ where
   toFun f := mk (fun x ↦ g x • f x) (.smul hg (f.aestronglyMeasurableSection.mono_ac hμν))
-    ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <|
-      (h f (f.aestronglyMeasurableSection.mono_ac hμν)).trans_lt f.memLp_norm.eLpNorm_lt_top)
+    (memLp_norm_smul hμν h f)
   map_add' f f' := by
     rw [mk_add, mk_eq_mk_iff]
     filter_upwards [(coeFn_add f f').filter_mono hμν.ae_le] with x hx
@@ -137,6 +143,14 @@ private def smulₗ (g : B → 𝕜) (hg : AEStronglyMeasurable g μ) (hμν : �
     filter_upwards [(coeFn_smul f c).filter_mono hμν.ae_le] with x hx
     rw [hx, smul_comm]
 
+private theorem smulₗ_apply {g : B → 𝕜} (hg : AEStronglyMeasurable g μ) (hμν : μ ≪ ν)
+    (h : ∀ s : ∀ x, E x, AEStronglyMeasurableSection 𝕜 F μ s →
+      eLpNorm (fun x ↦ ‖g x • s x‖) 2 μ = eLpNorm (fun x ↦ ‖s x‖) 2 ν)
+    (f : LpSection 𝕜 F E 2 ν) :
+    smulₗ g hg hμν h f = mk (fun x ↦ g x • f x)
+      (.smul hg (f.aestronglyMeasurableSection.mono_ac hμν)) (memLp_norm_smul hμν h f) :=
+  rfl
+
 /-- Multiplication by `g` from `L²(E, ν)` to `L²(E, μ)`, as a linear isometry, when it takes the
 `L²(ν)` seminorm to the `L²(μ)` seminorm. -/
 private def smulₗᵢ (g : B → 𝕜) (hg : AEStronglyMeasurable g μ) (hμν : μ ≪ ν)
@@ -144,15 +158,14 @@ private def smulₗᵢ (g : B → 𝕜) (hg : AEStronglyMeasurable g μ) (hμν 
       eLpNorm (fun x ↦ ‖g x • s x‖) 2 μ = eLpNorm (fun x ↦ ‖s x‖) 2 ν) :
     LpSection 𝕜 F E 2 ν →ₗᵢ[𝕜] LpSection 𝕜 F E 2 μ where
   toLinearMap := smulₗ g hg hμν h
-  -- `smulₗ g _ _ _ f` is the class `mk (g • f)` by construction, so `norm_mk` applies to it.
-  norm_map' f := (norm_mk _ _).trans <| by
-    rw [norm_def, h f (f.aestronglyMeasurableSection.mono_ac hμν)]
+  norm_map' f := by
+    rw [smulₗ_apply, norm_mk, norm_def, h f (f.aestronglyMeasurableSection.mono_ac hμν)]
 
 private theorem coeFn_smulₗᵢ {g : B → 𝕜} (hg : AEStronglyMeasurable g μ) (hμν : μ ≪ ν)
     (h : ∀ s : ∀ x, E x, AEStronglyMeasurableSection 𝕜 F μ s →
       eLpNorm (fun x ↦ ‖g x • s x‖) 2 μ = eLpNorm (fun x ↦ ‖s x‖) 2 ν)
     (f : LpSection 𝕜 F E 2 ν) : ∀ᵐ x ∂μ, smulₗᵢ g hg hμν h f x = g x • f x :=
-  coeFn_mk _ _
+  coeFn_mk (.smul hg (f.aestronglyMeasurableSection.mono_ac hμν)) (memLp_norm_smul hμν h f)
 
 /-- Multiplication by `g` followed by multiplication by `g'` is the identity if `g' g = 1`. -/
 private theorem smulₗᵢ_smulₗᵢ {g g' : B → 𝕜} (hg : AEStronglyMeasurable g μ) (hμν : μ ≪ ν)

@@ -329,7 +329,7 @@ theorem restrictScalars_modulus_eq_sqrt (T : E →L[𝕜] F) :
   let := InnerProductSpace.rclikeToReal 𝕜 E
   refine (CFC.sqrt_unique ?_ ?_).symm
   · ext x
-    simp only [mul_apply_eq_comp, coe_restrictScalars', comp_apply, modulus_modulus_apply]
+    simp only [_root_.mul_apply_eq_comp, coe_restrictScalars', comp_apply, modulus_modulus_apply]
   · exact nonneg_iff_isPositive.2 (isPositive_restrictScalars_iff.2 T.isPositive_modulus)
 
 /-- **Continuity of the modulus in the Gram operator.** For a family of operators `T x` from a fixed
