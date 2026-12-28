@@ -826,8 +826,8 @@ theorem isBigO_tsum_sub_primeSummatory_neg_log_one_sub_sub_inv_absNorm :
   refine IsBigO.of_bound (∑' v : HeightOneSpectrum (𝓞 K),
       (Ideal.absNorm v.asIdeal : ℝ) ^ (-(3 / 2 : ℝ))) ?_
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx0
-  have htail := hasSum_ite_le_zero_tsum_sub_summatory
-    (fun v : HeightOneSpectrum (𝓞 K) ↦ Ideal.absNorm v.asIdeal) hr x
+  have htail := (hasSum_iff_ite_le_zero_sub_summatory
+    (fun v : HeightOneSpectrum (𝓞 K) ↦ Ideal.absNorm v.asIdeal) x).mp hr.hasSum
   have hnonneg : 0 ≤ (∑' v, r v) - primeSummatory K r x := htail.nonneg fun v ↦ by
     split_ifs
     · exact le_rfl
