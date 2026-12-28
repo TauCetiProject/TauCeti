@@ -50,7 +50,7 @@ criteria the domains are real inner product spaces and the codomains seminormed 
   `n(ε) ≤ m + ε^{-r} ∑_{j ≥ m} a_j(S)^r`.
 * `ContinuousLinearMap.singularValue_le_rpow_of_forall_informationComplexity_le`,
   `ContinuousLinearMap.tsum_singularValue_rpow_le_of_forall_informationComplexity_le`: on an
-  inner product space, assume `n(ε) ≤ D ε^{-P}` for all `ε ∈ (0, 1)`. If `D > 0`, then
+  inner product space, assume `n(ε) ≤ D ε^{-P}` for all `ε ∈ (0, 1)`. If `D ≥ 0`, then
   `a_j(S) ≤ (D / j)^{1/P}` for `j > D`. If `P > 0`, then
   `∑_{j + 1 ≥ N} a_j(S)^{2P} ≤ 2 D` for `N > D + 1`.
 * `TauCeti.tailConstant_le_iff`, `TauCeti.tsum_le_tailConstant_rpow_mul`: the tail constant
@@ -113,22 +113,27 @@ theorem informationComplexity_closedBall_le_add_tsum_div (S : E →L[ℝ] G) (r 
 
 /-- **Approximation numbers from a power bound on the complexity.** For a bounded linear map `S`
 from a real inner product space to a seminormed space, on the unit ball with any class of
-continuous linear functionals, if `n(ε) ≤ D ε^{-P}` for every `ε ∈ (0, 1)`, with `D > 0`, then
+continuous linear functionals, if `n(ε) ≤ D ε^{-P}` for every `ε ∈ (0, 1)`, with `D ≥ 0`, then
 `a_j(S) ≤ (D / j)^{1/P}` for every natural `j > D`. -/
 theorem singularValue_le_rpow_of_forall_informationComplexity_le {H : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℝ H] (S : H →L[ℝ] G)
-    {Λ : Set (StrongDual ℝ H)} {D P : ℝ} (hD : 0 < D)
+    {Λ : Set (StrongDual ℝ H)} {D P : ℝ} (hD : 0 ≤ D)
     (h : ∀ ε ∈ Ioo (0 : ℝ) 1, (TauCeti.informationComplexity S (closedBall 0 1) Λ
       (ENNReal.ofReal ε) : ℝ≥0∞) ≤ ENNReal.ofReal (D * ε ^ (-P))) {j : ℕ} (hj : D < j) :
     (S.singularValue j : ℝ) ≤ (D / j) ^ (1 / P) := by
-  have hj0 : (0 : ℝ) < j := hD.trans hj
-  have hDj : 0 < D / j := div_pos hD hj0
   -- `n(ε) ≤ j` whenever `D ε^{-P} ≤ j`
   have hb (ε : ℝ) (hε : ε ∈ Ioo (0 : ℝ) 1) (hεj : D * ε ^ (-P) ≤ j) :
       TauCeti.informationComplexity S (closedBall 0 1) Λ (ENNReal.ofReal ε) ≤ j := by
     refine ENat.toENNReal_le.1 ((h ε hε).trans ?_)
     rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
     exact ENNReal.ofReal_le_ofReal hεj
+  rcases hD.eq_or_lt with hD | hD
+  · subst D
+    rw [S.singularValue_eq_zero_of_forall_informationComplexity_le fun ε hε ↦
+      hb ε hε (by simp), NNReal.coe_zero]
+    exact Real.rpow_nonneg (by simp) _
+  have hj0 : (0 : ℝ) < j := hD.trans hj
+  have hDj : 0 < D / j := div_pos hD hj0
   rcases lt_or_ge 0 P with hP | hP
   · have hε : (D / j) ^ (1 / P) ∈ Ioo (0 : ℝ) 1 := ⟨Real.rpow_pos_of_pos hDj _,
       Real.rpow_lt_one hDj.le ((div_lt_one hj0).2 hj) (by positivity)⟩
@@ -175,7 +180,8 @@ theorem tsum_singularValue_rpow_le_of_forall_informationComplexity_le {H : Type*
       refine ENNReal.ofReal_le_ofReal ?_
       calc (S.singularValue j : ℝ) ^ (2 * P) ≤ ((D / j) ^ (1 / P)) ^ (2 * P) :=
             Real.rpow_le_rpow (NNReal.coe_nonneg _)
-              (S.singularValue_le_rpow_of_forall_informationComplexity_le hD h hj) (by positivity)
+              (S.singularValue_le_rpow_of_forall_informationComplexity_le hD.le h hj)
+              (by positivity)
         _ = D ^ 2 * ((j : ℝ) ^ 2)⁻¹ := by
             rw [← Real.rpow_mul (by positivity), show 1 / P * (2 * P) = 2 by field_simp,
               Real.rpow_two, div_pow, div_eq_mul_inv]
@@ -270,14 +276,10 @@ theorem linearComplexity_le_of_tailConstant (S : ∀ d, E' d →L[ℝ] G' d) {C�
     have hdpos : (0 : ℝ) < d := by exact_mod_cast hd
     rw [← ENNReal.ofReal_natCast (d : ℕ), ENNReal.ofReal_rpow_of_pos hdpos,
       ← ENNReal.ofReal_mul' (Real.rpow_nonneg hdpos.le _)]
-    have hNf : N - 1 ≤ ⌊C₁ * (d : ℝ) ^ q₁⌋₊ := by
-      have := Nat.ceil_le_floor_add_one (C₁ * (d : ℝ) ^ q₁)
-      omega
-    refine (Nat.cast_le.2 hNf).trans ?_
-    rcases le_total 0 (C₁ * (d : ℝ) ^ q₁) with hx | hx
-    · rw [← ENNReal.ofReal_natCast]
-      exact ENNReal.ofReal_le_ofReal (Nat.floor_le hx)
-    · simp [Nat.floor_of_nonpos hx]
+    by_cases hN : N = 0
+    · simp [hN]
+    rw [← ENNReal.ofReal_natCast]
+    exact ENNReal.ofReal_le_ofReal ((Nat.ceil_eq_iff hN).1 rfl).1.le
   have hdiv : ∀ x : ℝ≥0∞, x / ENNReal.ofReal ε ^ (2 * τ) = x * ENNReal.ofReal (ε ^ (-2 * τ)) := by
     intro x
     rw [div_eq_mul_inv, ENNReal.ofReal_rpow_of_pos hε.1, ← ENNReal.ofReal_inv_of_pos
@@ -322,6 +324,28 @@ private theorem exists_linearComplexity_bound_of_tailConstant_ne_top
     ENNReal.ofReal_toReal (ENNReal.add_ne_top.2 ⟨ENNReal.ofReal_ne_top,
       ENNReal.rpow_ne_top_of_nonneg hτ.le hT⟩), ← ENNReal.ofReal_rpow_of_pos hdpos,
     ENNReal.ofReal_natCast, neg_mul]
+
+/-- A finite tail constant with positive power implies polynomial tractability for
+operators between seminormed spaces (Novak–Wozniakowski, Theorem 5.1). -/
+theorem isPolynomiallyTractable_of_tailConstant_ne_top (S : ∀ d, E' d →L[ℝ] G' d)
+    {C₁ q₁ q₂ τ : ℝ} (hτ : 0 < τ) (hT : tailConstant E' G' S C₁ q₁ q₂ τ ≠ ⊤) :
+    IsPolynomiallyTractable (linearComplexity E' G' S) := by
+  obtain ⟨K, hK, h⟩ := exists_linearComplexity_bound_of_tailConstant_ne_top S hτ hT
+  refine isPolynomiallyTractable_iff.2 ⟨K, 2 * τ, max (max q₁ (q₂ * τ)) 0, hK,
+    by positivity, le_max_right _ _, fun d hd ε hε ↦ (h d hd ε hε).trans ?_⟩
+  have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  have hε0 := hε.1
+  gcongr ENNReal.ofReal (K * ?_ * _)
+  exact Real.rpow_le_rpow_of_exponent_le hd1 (le_max_left _ _)
+
+/-- A finite tail constant with zero dimension exponents and positive power implies strong
+polynomial tractability between seminormed spaces (Novak–Wozniakowski, Theorem 5.1). -/
+theorem isStronglyPolynomiallyTractable_of_tailConstant_ne_top (S : ∀ d, E' d →L[ℝ] G' d)
+    {C₁ τ : ℝ} (hτ : 0 < τ) (hT : tailConstant E' G' S C₁ 0 0 τ ≠ ⊤) :
+    IsStronglyPolynomiallyTractable (linearComplexity E' G' S) := by
+  obtain ⟨K, hK, h⟩ := exists_linearComplexity_bound_of_tailConstant_ne_top S hτ hT
+  exact isStronglyPolynomiallyTractable_iff.2 ⟨K, 2 * τ, hK, by positivity,
+    by simpa only [zero_mul, max_self, Real.rpow_zero, mul_one] using h⟩
 
 end Families
 
@@ -377,15 +401,14 @@ theorem isPolynomiallyTractable_iff_tailConstant (S : ∀ d, E' d →L[ℝ] G' d
     IsPolynomiallyTractable (linearComplexity E' G' S) ↔
       ∃ C₁ q₁ q₂ τ : ℝ, 0 < C₁ ∧ 0 ≤ q₁ ∧ 0 ≤ q₂ ∧ 0 < τ ∧
         tailConstant E' G' S C₁ q₁ q₂ τ ≠ ⊤ := by
-  rw [isPolynomiallyTractable_iff]
   constructor
-  · rintro ⟨C, p, q, -, -, hq, h⟩
+  · rw [isPolynomiallyTractable_iff]
+    rintro ⟨C, p, q, -, -, hq, h⟩
     obtain ⟨C₁, τ, hC₁, hτ, hT⟩ := exists_tailConstant_ne_top_of_forall_le S h
     rw [max_eq_left hq] at hT
     exact ⟨C₁, q, q / τ, τ, hC₁, hq, div_nonneg hq hτ.le, hτ, hT⟩
-  · rintro ⟨C₁, q₁, q₂, τ, -, hq₁, -, hτ, hT⟩
-    obtain ⟨K, hK, h⟩ := exists_linearComplexity_bound_of_tailConstant_ne_top S hτ hT
-    exact ⟨K, 2 * τ, max q₁ (q₂ * τ), hK, by positivity, le_max_of_le_left hq₁, h⟩
+  · rintro ⟨C₁, q₁, q₂, τ, -, -, -, hτ, hT⟩
+    exact isPolynomiallyTractable_of_tailConstant_ne_top S hτ hT
 
 /-- **Strong polynomial tractability criterion** (Novak–Wozniakowski, Theorem 5.1). A family of
 operators on real inner product spaces is strongly polynomially tractable, for the absolute error
@@ -394,17 +417,15 @@ on the unit balls with all continuous linear functionals, iff its tail constant 
 theorem isStronglyPolynomiallyTractable_iff_tailConstant (S : ∀ d, E' d →L[ℝ] G' d) :
     IsStronglyPolynomiallyTractable (linearComplexity E' G' S) ↔
       ∃ C₁ τ : ℝ, 0 < C₁ ∧ 0 < τ ∧ tailConstant E' G' S C₁ 0 0 τ ≠ ⊤ := by
-  rw [isStronglyPolynomiallyTractable_iff]
   constructor
-  · rintro ⟨C, p, -, -, h⟩
+  · rw [isStronglyPolynomiallyTractable_iff]
+    rintro ⟨C, p, -, -, h⟩
     obtain ⟨C₁, τ, hC₁, hτ, hT⟩ := exists_tailConstant_ne_top_of_forall_le S (q := 0)
       (by simpa only [Real.rpow_zero, mul_one] using h)
     rw [max_self, zero_div] at hT
     exact ⟨C₁, τ, hC₁, hτ, hT⟩
   · rintro ⟨C₁, τ, -, hτ, hT⟩
-    obtain ⟨K, hK, h⟩ := exists_linearComplexity_bound_of_tailConstant_ne_top S hτ hT
-    exact ⟨K, 2 * τ, hK, by positivity, by simpa only [zero_mul, max_self, Real.rpow_zero,
-      mul_one] using h⟩
+    exact isStronglyPolynomiallyTractable_of_tailConstant_ne_top S hτ hT
 
 end InnerProduct
 
