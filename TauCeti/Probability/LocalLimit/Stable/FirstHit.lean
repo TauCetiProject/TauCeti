@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
-public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Analysis.Asymptotics.RegularVariation.TruncatedMoment
 public import TauCeti.Analysis.Bochner.CharFun.Inversion
-public import TauCeti.MeasureTheory.Measure.Dirac
+public import TauCeti.Probability.InfinitelyDivisible.Stable
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
 import TauCeti.Probability.Distributions.Gaussian.Smooth
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
+import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Uncentered
 import TauCeti.Probability.LocalLimit.FirstHit
 import TauCeti.Probability.LocalLimit.Stable.Lattice
 import TauCeti.Probability.LocalLimit.Stable.SlowVariation
@@ -64,6 +63,8 @@ In the namespace `ProbabilityTheory`:
 * `iIndepFun.tendsto_mul_measureReal_firstHit_of_tendstoInDistribution`: for a fixed starting point
   `k`, if `b n / a n → y`, then `n · a n · P(τₖ = n) → d k g(-y)` along the `n` with
   `d ∣ k + n c`.
+* `iIndepFun.exists_tendsto_mul_measureReal_firstHit_of_integrable`: for integrable steps and no
+  centering, the index is greater than `1` and the limit of `n · a n · P(τₖ = n)` is explicit.
 * `iIndepFun.localLimit_firstHit_of_truncSecondMoment`: the local limit theorem for `τₖ`, uniformly
   in the starting point `k`, with an error proportional to `k`, for a slowly varying truncated
   second moment.
@@ -153,6 +154,40 @@ theorem tendsto_mul_measureReal_firstHit_of_tendstoInDistribution (hindep : iInd
     ((hindep.comp _ fun _ ↦ hcast).tendsto_norming_atTop (fun i ↦ (hident i).comp hcast) ha hν
       hconv) hb Measure.continuous_charFunDensity.continuousAt
     (hindep.localLimit_stable_lattice hident hspan ha hν hconv) k
+
+/-- **First passage from a fixed starting point for integrable steps, without centering.** Let `Y i`
+be independent identically distributed integrable integer random variables with `Y 0 ≥ -1` almost
+surely, whose law has maximal span `d` on `c + dℤ`, and let `a n > 0` for large `n`. Suppose that
+`(Y 0 + ⋯ + Y (n - 1)) / a n`, without centering, converges in distribution to a law `ν` that is not
+a point mass. Then `ν` is stable with an index `1 < α ≤ 2`, there is `t > 0` with
+`log ∫ e^{-l x} dν(x) = t l ^ α` for `l ≥ 0`, and for every `k`, along the `n` with `d ∣ k + n c`,
+`n · a n · P(τₖ = n) → d k t ^ (-1/α) / (α Γ(1 - 1/α))`, where `τₖ` is the first time at which the
+walk `k + Y 0 + ⋯` is at `0`. The hypotheses imply that the steps have mean `0`. For normally
+distributed `ν` of variance `v`, `α = 2`, `t = v / 2` and the limit is `d k / √(2πv)`. -/
+theorem exists_tendsto_mul_measureReal_firstHit_of_integrable (hindep : iIndepFun Y P)
+    (hident : ∀ i, IdentDistrib (Y i) (Y 0) P P) (hint : Integrable (fun ω ↦ (Y 0 ω : ℝ)) P)
+    (hstep : ∀ᵐ ω ∂P, -1 ≤ Y 0 ω) (hspan : (P.map (Y 0)).HasMaximalSpan c d)
+    (ha : ∀ᶠ n in atTop, 0 < a n) (hν : ¬ IsDegenerate ν)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ range n, (Y i ω : ℝ)) / a n)
+      atTop id (fun _ ↦ P) ν) :
+    ∃ α ∈ Set.Ioc (1 : ℝ) 2, IsStableLawWithIndex α ν ∧ ∃ t : ℝ, 0 < t ∧
+      (∀ l, 0 ≤ l → cgf id ν (-l) = t * l ^ α) ∧
+      ∀ k : ℕ, Tendsto (fun n : ℕ ↦ n * a n *
+          P.real {ω | (∀ s < n, 0 < (k : ℤ) + ∑ i ∈ range s, Y i ω) ∧
+            (k : ℤ) + ∑ i ∈ range n, Y i ω = 0})
+        (atTop ⊓ 𝓟 {n | (d : ℤ) ∣ k + n * c})
+        (𝓝 (d * k * (t ^ (-1 / α) / (α * Real.Gamma (1 - 1 / α))))) := by
+  have hcast : Measurable (Int.cast : ℤ → ℝ) := measurable_of_countable _
+  have hleft := measureReal_lt_neg_eventuallyEq_zero (μ := P) (Y := fun ω ↦ (Y 0 ω : ℝ)) (c := -1)
+    (hstep.mono fun ω hω ↦ by exact_mod_cast hω)
+  obtain ⟨α, hα, hstable, t, ht, hcgf, hdens⟩ := (hindep.comp _ fun _ ↦
+    hcast).exists_cgf_eq_and_charFunDensity_eq_stableDensity_of_integrable
+      (fun i ↦ (hident i).comp hcast) hint ha hν hconv
+      (hleft.trans_isLittleO (Asymptotics.isLittleO_zero _ _))
+  refine ⟨α, hα, hstable, t, ht, hcgf, fun k ↦ ?_⟩
+  have h := hindep.tendsto_mul_measureReal_firstHit_of_tendstoInDistribution hident hstep hspan ha
+    hν (b := 0) (by simpa using hconv) (y := 0) (by simp) k
+  rwa [neg_zero, hdens, stableDensity_zero_right hα] at h
 
 end TendstoInDistribution
 

@@ -51,6 +51,7 @@ an order-zero bound on the tests supported in each compact subset of `Ω`.
 * `Distribution.mass_add_le`, `Distribution.mass_smul`: the triangle inequality and homogeneity.
 * `Distribution.lowerSemicontinuous_mass`: mass is lower semicontinuous for pointwise
   (weak) convergence; `Distribution.mass_le_liminf` is the corresponding `liminf` bound.
+* `Distribution.tendsto_apply_of_tendsto_mass_sub`: convergence in mass implies weak convergence.
 * `Distribution.mass_comp_monoCLM`: the mass of the restriction to an open `Ω' ⊆ Ω` is the local
   mass on `Ω'`; `Distribution.localMass_comp_monoCLM` gives the local version.
 * `Distribution.HasLocallyFiniteMass.comp_monoCLM`: open restriction preserves local finiteness.
@@ -376,6 +377,20 @@ theorem localMass_comp_le_of_enorm_apply_le {G : Type*} [NormedAddCommGroup G] [
 theorem enorm_apply_le_mass_mul (T : 𝓕) (φ : 𝓓^{n}(Ω, F)) :
     ‖T φ‖ₑ ≤ mass T * ‖φ.toBoundedContinuousFunction‖ₑ := by
   simpa using enorm_apply_le_localMass_mul T (subset_univ (tsupport φ))
+
+/-- Convergence in mass implies weak convergence. -/
+theorem tendsto_apply_of_tendsto_mass_sub {ι : Type*} {l : Filter ι}
+    {S : ι → 𝓓^{n}(Ω, F) →L[ℝ] V} {S' : 𝓓^{n}(Ω, F) →L[ℝ] V}
+    (h : Tendsto (fun i ↦ mass (S' - S i)) l (𝓝 0)) (φ : 𝓓^{n}(Ω, F)) :
+    Tendsto (fun i ↦ S i φ) l (𝓝 (S' φ)) := by
+  rw [tendsto_iff_eNorm_sub_tendsto_zero]
+  have hlim := ENNReal.Tendsto.mul_const h
+    (Or.inr (eNorm_ne_top (x := φ.toBoundedContinuousFunction)))
+  rw [zero_mul] at hlim
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
+    fun i ↦ ?_
+  rw [eNorm_sub_rev, ← _root_.sub_apply]
+  exact enorm_apply_le_mass_mul (S' - S i) φ
 
 /-- **Mass of a precomposition with a sup-bounded map.** If `P` sends every test of sup norm at most
 one to a test of sup norm at most `c`, then `M(T ∘ P) ≤ c M(T)`. The map `P` need not be linear

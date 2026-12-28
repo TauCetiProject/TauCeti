@@ -229,10 +229,26 @@ theorem preglueEnd_apply_eq_of_apply_eq {u' : ℝ × ℝ → V}
   rw [preglueEnd_def, preglueEnd_def]
   split_ifs
   · -- The pre-glued map reads `u` only at the point itself, through the end chart.
-    refine preglue_apply_eq_of_apply_eq ?_
+    refine preglue_congr_left ?_
     simp only [Function.comp_apply, Prod.mk_add_mk, sub_add_cancel, add_zero,
       positiveEndChart_endSign_mul_endCoord hz, h]
   · exact h
+
+/-- The pre-glued pair of pants only depends on the value of the cylinder `v` at the point
+`(s - 2R, t)`, for the positive end coordinates `(s, t)` of the end `q`. -/
+theorem preglueEnd_apply_eq_of_apply_eq_right {v' : ℝ × ℝ → V}
+    (h : v (positiveEndCoord q z - (2 * R, 0)) = v' (positiveEndCoord q z - (2 * R, 0))) :
+    preglueEnd q x u v R z = preglueEnd q x u v' R z := by
+  have hpt : ((q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re - R,
+      q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).im) : ℝ × ℝ) - (R, 0) =
+        positiveEndCoord q z - (2 * R, 0) := by
+    ext <;> simp only [Prod.fst_sub, Prod.snd_sub, fst_positiveEndCoord, snd_positiveEndCoord]
+    ring
+  rw [preglueEnd_def, preglueEnd_def]
+  split_ifs
+  · -- The pre-glued map reads `v` only at the translated point.
+    rw [← sub_left_inj (a := x _), preglue_sub, preglue_sub, hpt, h]
+  · rfl
 
 /-- Near a point other than the center of the end `q`, the pre-glued pair of pants only depends on
 the germ of `u`. -/

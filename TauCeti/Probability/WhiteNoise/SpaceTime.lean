@@ -150,7 +150,7 @@ theorem naturalFiltration_le (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) :
 theorem indep_blockSigma_Ioi (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (r : ℝ≥0) :
     Indep (Probability.blockSigma W (timeSlab ν (Ioi (t₀ + r)))) (ℱ r) P := by
   have := hW.isProbabilityMeasure
-  refine (hW.isLinearRandomField.indep_blockSigma (ℱ.le r) _ fun φ hφ ↦ ?_).symm
+  refine (hW.isLinearRandomField.indep_blockSigma _ fun φ hφ ↦ ?_).symm
   -- Bounded time intervals suffice, because independence of `ℱ r` is a closed condition on `φ`.
   refine closure_minimal (iUnion_subset fun n φ hφ ↦ ?_) (hW.isClosed_setOf_indep (ℱ.le r))
     (timeSlab_Ioi_subset_closure _ hφ)

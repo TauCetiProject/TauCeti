@@ -50,8 +50,11 @@ parities agree and a Klein bottle otherwise (`TauCeti.NilPreFoam.surface_comp_an
 
 * `TauCeti.NilPreFoam.Glued`: two pieces are glued along a circle.
 * `TauCeti.NilPreFoam.glueGraph`: the gluing graph of a component of the glued surface.
-* `TauCeti.NilPreFoam.IsGluedOrientation`, `TauCeti.NilPreFoam.IsGluedOrientable`: orientations
-  of a component of the glued surface, recorded by parities of the glued boundary circles.
+* `TauCeti.NilPreFoam.IsGluedOrientation`: compatible parities of the boundary circles on the
+  pieces of a component of the glued surface, which come from an orientation of the component when
+  all its pieces are orientable.
+* `TauCeti.NilPreFoam.IsGluedOrientable`: orientability of a component of the glued surface, that
+  is, all its pieces are orientable and such parities exist.
 * `TauCeti.NilPreFoam.gluedTwist`: the relative attachment parity of two boundary circles of the
   glued surface.
 * `TauCeti.NilPreFoam.comp`: the composite of two nilvalent prefoams.
@@ -157,10 +160,13 @@ by the number of handles of its piece. -/
 
 /-! ### Orientations of the glued surface -/
 
-/-- An **orientation** of the component `K` of the glued surface, recorded by a parity `s x` for
-each boundary circle `x` of `F` and of `G`: on each piece in `K` the parities give the relative
-attachment parities of its boundary circles, and the two copies of a gluing circle in `K` have
-different parities, so that the orientations of the two sides agree across it. -/
+/-- **Compatible boundary parities** of the component `K` of the glued surface: a parity `s x` for
+each boundary circle `x` of `F` and of `G`, such that on each piece in `K` the parities give the
+relative attachment parities of its boundary circles, and the two copies of a gluing circle in `K`
+have different parities. When every piece in `K` is orientable, such parities come from an
+orientation of `K`: the orientations of the two sides agree across every gluing circle. The
+condition does not ask that the pieces are orientable, so it can also hold on a nonorientable
+component; `TauCeti.NilPreFoam.IsGluedOrientable` adds that requirement. -/
 def IsGluedOrientation (K : Quot (F.Glued G)) (s : (A ⊕ B) ⊕ (B ⊕ C) → Bool) : Prop :=
   (∀ x y, (F.sum G).component x = (F.sum G).component y →
       Quot.mk (F.Glued G) ((F.sum G).component x) = K → (F.sum G).twist x y = (s x ^^ s y)) ∧
@@ -168,7 +174,7 @@ def IsGluedOrientation (K : Quot (F.Glued G)) (s : (A ⊕ B) ⊕ (B ⊕ C) → B
       s (.inl (.inr b)) = !s (.inr (.inl b))
 
 /-- The component `K` of the glued surface is **orientable**: every piece in it is orientable,
-and it has an orientation. -/
+and it has compatible boundary parities (`TauCeti.NilPreFoam.IsGluedOrientation`). -/
 def IsGluedOrientable (K : Quot (F.Glued G)) : Prop :=
   (∀ p, Quot.mk (F.Glued G) p = K → ((F.sum G).surface p).IsOrientable) ∧
     ∃ s, F.IsGluedOrientation G K s
@@ -191,9 +197,10 @@ theorem isGluedOrientable_iff (K : Quot (F.Glued G)) :
 
 variable {F G}
 
-/-- Two orientations of a component of the glued surface give the same relative parities of
-its boundary circles: they differ by a parity which is constant on each piece and agrees on the
-two sides of every gluing circle, hence is constant on the component. -/
+/-- Two systems of compatible boundary parities of a component of the glued surface, for example
+those of two orientations, give the same relative parities of its boundary circles: they differ by a
+parity which is constant on each piece and agrees on the two sides of every gluing circle, hence is
+constant on the component. -/
 theorem IsGluedOrientation.xor_eq {K : Quot (F.Glued G)} {s s' : (A ⊕ B) ⊕ (B ⊕ C) → Bool}
     (hs : F.IsGluedOrientation G K s) (hs' : F.IsGluedOrientation G K s')
     {x y : (A ⊕ B) ⊕ (B ⊕ C)} (hx : Quot.mk (F.Glued G) ((F.sum G).component x) = K)

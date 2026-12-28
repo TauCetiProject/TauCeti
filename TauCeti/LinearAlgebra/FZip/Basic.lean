@@ -28,11 +28,11 @@ not use them.) A morphism of `σ`-zips is a linear map `f : M₁ → M₂` prese
 `M₁' → M₂'` preserves `C`, such that the induced graded maps commute with the `φ i`.
 
 A `σ`-zip is **ordinary** if `IsCompl (Submodule.span R (fr '' D (i - 1))) (C i)` for every
-`i : ℤ`. When `σ` is a ring automorphism and `fr` is a `σ`-semilinear equivalence (for instance
+`i : ℤ`. When `σ` is surjective and `fr` is bijective (for instance
 over a perfect field of characteristic `p`), transporting submodules along `fr` preserves and
 reflects `IsCompl`: if `C i = (F i).map fr` for a filtration `F : ℤ → Submodule R M` of `M`, then
 ordinarity holds if and only if `IsCompl (D (i - 1)) (F i)` for every `i : ℤ`
-(`TauCeti.FZip.isOrdinary_iff_isCompl_of_semilinearEquiv`, Wedhorn, Definition 1.12).
+(`TauCeti.FZip.isOrdinary_iff_isCompl_of_bijective`, Wedhorn, Definition 1.12).
 
 ## Main definitions
 
@@ -44,8 +44,8 @@ ordinarity holds if and only if `IsCompl (D (i - 1)) (F i)` for every `i : ℤ`
 
 ## Main results
 
-* `TauCeti.FZip.isOrdinary_iff_isCompl_of_semilinearEquiv`: over a semilinear equivalence `e`
-  (such as Frobenius pullback over a perfect field), if `C i = (F i).map e` for a filtration
+* `TauCeti.FZip.isOrdinary_iff_isCompl_of_bijective`: for bijective `fr` and surjective `σ`
+  (such as Frobenius pullback over a perfect field), if `C i = (F i).map fr` for a filtration
   `F : ℤ → Submodule R M`, then ordinarity is equivalent to `∀ i, IsCompl (D (i - 1)) (F i)`.
 
 ## References
@@ -204,25 +204,26 @@ end FZip
 
 end FZipDef
 
-section SemilinearEquiv
+section Bijective
 
-variable {R : Type*} [CommRing R] {σ σ' : R →+* R} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
+variable {R : Type*} [CommRing R] {σ : R →+* R} [RingHomSurjective σ]
   {M M' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
 
-/-- **Opposite-flag transversality over a semilinear equivalence** (Wedhorn, Definition 1.12).
-For a `σ`-zip `Z` along a semilinear equivalence `e : M ≃ₛₗ[σ] M'` whose descending filtration `C`
-is the transport `F i ↦ (F i).map e` of a filtration `F` on `M` (as happens for Frobenius pullback
+/-- **Opposite-flag transversality for a bijective map** (Wedhorn, Definition 1.12).
+For a `σ`-zip `Z` along a bijective map `fr` over a surjective `σ` whose descending filtration `C`
+is the transport `F i ↦ (F i).map fr` of a filtration `F` on `M` (as happens for Frobenius pullback
 over a perfect field), `Z` is ordinary if and only if `D (i - 1)` and `F i` are complementary in
 `M` for every `i : ℤ`. -/
-theorem FZip.isOrdinary_iff_isCompl_of_semilinearEquiv
-    {e : M ≃ₛₗ[σ] M'} (Z : FZip e.toLinearMap) (F : ℤ → Submodule R M)
-    (hC : ∀ i, Z.C i = (F i).map e.toLinearMap) :
+theorem FZip.isOrdinary_iff_isCompl_of_bijective
+    {fr : M →ₛₗ[σ] M'} (Z : FZip fr) (hfr : Function.Bijective fr)
+    (F : ℤ → Submodule R M)
+    (hC : ∀ i, Z.C i = (F i).map fr) :
     Z.IsOrdinary ↔ ∀ i : ℤ, IsCompl (Z.D (i - 1)) (F i) := by
   rw [FZip.isOrdinary_iff]
   refine forall_congr' fun i ↦ ?_
   rw [← Submodule.map_coe, Submodule.span_eq, hC i]
-  exact (Submodule.orderIsoMapComap e).isCompl_iff.symm
+  exact (Submodule.orderIsoMapComapOfBijective fr hfr).isCompl_iff.symm
 
-end SemilinearEquiv
+end Bijective
 
 end TauCeti

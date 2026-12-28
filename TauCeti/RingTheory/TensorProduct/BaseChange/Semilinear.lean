@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.LinearAlgebra.TensorProduct.Along
 import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -45,6 +44,8 @@ API it follows; `LinearMap.isSemilinearBaseChange_iff_isBaseChange` identifies t
   `TauCeti.TensorAlong σ M` exhibits a base change, with `@[simp]` identifications of its `equiv`,
   `lift`, and `map` with `LinearEquiv.refl`, `TensorAlong.lift`, and `TensorAlong.map`.
 * `LinearMap.IsSemilinearBaseChange.hom_ext`, `map_id`, `map_comp`: uniqueness and functoriality.
+* `LinearMap.isSemilinearBaseChange_of_bijective`: a bijective semilinear map over a surjective
+  ring homomorphism exhibits a base change.
 * `LinearEquiv.isSemilinearBaseChange`: a semilinear equivalence along a ring isomorphism is a
   base change.
 
@@ -89,6 +90,17 @@ theorem isSemilinearBaseChange_iff_isBaseChange [Algebra R S] [Module R N] [IsSc
     ← (TauCeti.TensorAlong.algebraMapEquiv R S M).bijective.of_comp_iff,
     ← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, heq,
     IsBaseChange.iff_liftBaseChange_bijective]
+
+/-- A bijective semilinear map along a surjective ring homomorphism exhibits a base change. -/
+theorem isSemilinearBaseChange_of_bijective [RingHomSurjective σ] (f : M →ₛₗ[σ] N)
+    (hf : Function.Bijective f) : f.IsSemilinearBaseChange := by
+  let _ : Algebra R S := σ.toAlgebra
+  let _ : Module R N := Module.compHom N σ
+  have _ : IsScalarTower R S N := IsScalarTower.of_compHom R S N
+  let fR : M →ₗ[R] N := f.toLinearMapOfCompHom fun _ _ ↦ rfl
+  rw [isSemilinearBaseChange_iff_isBaseChange (S := S) (f := f) (fR := fR) fun _ ↦ by simp [fR]]
+  apply IsBaseChange.of_surjective_algebraMap (RingHomSurjective.is_surjective (σ := σ))
+  simpa only [fR, coe_toLinearMapOfCompHom] using hf
 
 namespace IsSemilinearBaseChange
 
@@ -237,11 +249,5 @@ source. -/
 theorem LinearEquiv.isSemilinearBaseChange {R S : Type*} [CommSemiring R] [CommSemiring S]
     {σ : R →+* S} {σ' : S →+* R} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
     {M N : Type*} [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N]
-    (e : M ≃ₛₗ[σ] N) : e.toLinearMap.IsSemilinearBaseChange := by
-  rw [LinearMap.isSemilinearBaseChange_iff]
-  refine (Function.Bijective.of_comp_iff _
-    (TauCeti.TensorAlong.includeRight_bijective (f := σ) (M := M)
-      (RingHomInvPair.toRingEquiv σ σ').bijective)).1 ?_
-  rw [show ⇑(TauCeti.TensorAlong.lift e.toLinearMap) ∘ ⇑(TauCeti.TensorAlong.includeRight σ M) =
-      ⇑e from funext fun m ↦ TauCeti.TensorAlong.lift_includeRight e.toLinearMap m]
-  exact e.bijective
+    (e : M ≃ₛₗ[σ] N) : e.toLinearMap.IsSemilinearBaseChange :=
+  e.toLinearMap.isSemilinearBaseChange_of_bijective e.bijective

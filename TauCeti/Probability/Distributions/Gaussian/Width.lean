@@ -164,10 +164,8 @@ omit [BorelSpace E] in
 of `E`. -/
 theorem Set.gaussianWidth_sphere :
     (Metric.sphere (0 : E) 1).gaussianWidth = ∫ g, ‖g‖ ∂stdGaussian E := by
-  have hS : ((⊤ : Submodule ℝ E) : Set E) ∩ Metric.sphere 0 1 = Metric.sphere 0 1 := by simp
-  rw [← hS, Set.gaussianWidth_def]
-  exact integral_congr_ae (ae_of_all _ fun g ↦ (Submodule.iSup_inner_inter_sphere ⊤ g).trans
-    (Submodule.norm_orthogonalProjectionOnto_apply ⊤ Submodule.mem_top))
+  rw [Set.gaussianWidth_def]
+  exact integral_congr_ae (ae_of_all _ TauCeti.iSup_sphere_inner_eq_norm)
 
 /-- **The width of a finite set.** A finite set in the closed ball of radius `R` has Gaussian
 width at most `R √(2 log #K)`. -/

@@ -18,10 +18,11 @@ import TauCeti.Data.Fin.PartialProd
 A residual `c - ∑ aᵢ bᵢ` is the inner operation of forward and back substitution and of the
 Doolittle formulas for the entries of the LU and Cholesky factors. In floating-point arithmetic
 it is computed by rounding the `k` products `aᵢ bᵢ` and adding the `k + 1` terms
-`c, -∘(a₀ b₀), …, -∘(a_(k-1) b_(k-1))` on an arbitrary summation tree, so that `c` may enter
-the sum at any point. Whatever the tree, the computed `y` is the exact residual of slightly
-perturbed products, up to a factor on `y` itself: `y (1 + θ₀) = c - ∑ aᵢ bᵢ (1 + θᵢ)` with every
-`|θ| ≤ γ_k`. Dividing by a pivot `d` costs one more rounding.
+`c, -∘(a₀ b₀), …, -∘(a_(k-1) b_(k-1))` on an arbitrary summation tree, so that `c` may enter the sum
+at any point. Whatever the tree, if `k u < 1` for the unit roundoff `u`, the computed `y` is the
+exact residual of slightly perturbed products, up to a factor on `y` itself:
+`y (1 + θ₀) = c - ∑ aᵢ bᵢ (1 + θᵢ)` with every `|θ| ≤ γ_k`. Dividing by a nonzero pivot `d` costs
+one more rounding.
 
 Moving the rounding factors of `c` onto `y` cancels those that `c` shares with a product on their
 paths to the root (`FreeAddMagma.exists_roundedEval_mul_eq_sum_map_leaves_mul`). This leaves at

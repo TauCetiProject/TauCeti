@@ -32,13 +32,16 @@ Every finite ring has such a presentation, the quotient map onto its radical quo
 Jacobson radical of a finite ring is nilpotent, and the quotient is a finite product of matrix
 rings over finite fields (`TauCeti.exists_ringEquiv_quotient_jacobson_pi_matrix_field`).
 
-The intended application, not proved here, is the endomorphism ring of a coherent sheaf
-`M = ⊕ᵢ Mᵢ^{nᵢ}` on a curve over a finite field, with pairwise non-isomorphic indecomposable `Mᵢ`.
-Once a surjection `End(M) →+* ∏ᵢ Mat_{nᵢ}(Kᵢ)` with nilpotent kernel is established, `Kᵢ` being
-the residue field of the local ring `End(Mᵢ)`, `RingHom.natCard_isNilpotent_div_natCard_units`
-yields the identity `#End_nil(M) / #Aut(M) = ∏ᵢ qᵢ ^ (nᵢ (nᵢ - 1)) / #GL_{nᵢ}(𝔽_{qᵢ})` that
-Schiffmann uses to write the mass of nilpotent pairs as an exponential of absolutely
-indecomposable counts.
+For a finite biproduct `M = ⊕ᵢ Mᵢ^{nᵢ}` in a preadditive category, with pairwise non-isomorphic
+`Mᵢ` whose endomorphism rings are local with residue rings `Kᵢ`, the surjection
+`End(M) →+* ∏ᵢ Mat_{nᵢ}(Kᵢ)` is
+`CategoryTheory.Limits.Bicone.IsBilimit.endRingHomPiMatrixQuotientJacobson`. When `End(M)` is
+finite, the identity `#End_nil(M) / #Aut(M) = ∏ᵢ qᵢ ^ (nᵢ (nᵢ - 1)) / #GL_{nᵢ}(𝔽_{qᵢ})` is
+`CategoryTheory.Limits.Bicone.IsBilimit.natCard_isNilpotent_div_natCard_units_end`. Schiffmann uses
+it for coherent sheaves on a curve over a finite field, to write the mass of nilpotent pairs as an
+exponential of absolutely indecomposable counts. That application uses that `End(M)` is finite
+(`AlgebraicGeometry.Scheme.Modules.finite_hom_of_isProper`) and that `M` is a finite direct sum of
+indecomposables with local endomorphism rings.
 
 ## Main results
 

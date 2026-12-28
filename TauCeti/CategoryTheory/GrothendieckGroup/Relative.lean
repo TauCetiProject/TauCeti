@@ -73,10 +73,10 @@ in `TauCeti/CategoryTheory/GrothendieckGroup/Relative/Conflation.lean`.
 * `TauCeti.RelativeK0.toSplitK0`: the difference map `K₀(T) → K₀(C)`.
 * `TauCeti.RelativeK0.tripleMap` and `TauCeti.RelativeK0.map`: the functor of triples and the
   homomorphism `K₀(T) → K₀(T')` induced by functors `F : C ⥤ C'`, `G : D ⥤ D'` and a natural
-  isomorphism `T ⋙ G ≅ F ⋙ T'`. The isomorphisms `TauCeti.RelativeK0.tripleMapId`,
-  `TauCeti.RelativeK0.tripleMapComp` and `TauCeti.RelativeK0.tripleMapCongr` give the functoriality
-  of `tripleMap` in the square, and `TauCeti.RelativeK0.tripleMapTripleBiprodIso` its compatibility
-  with direct sums of triples.
+  isomorphism `T ⋙ G ≅ F ⋙ T'`. The functor `tripleMap` is a case of
+  `CategoryTheory.Limits.CategoricalPullback.map`, whose isomorphisms `mapIdIso`, `mapCompIso` and
+  `mapIsoOfIso` give its functoriality in the square, and
+  `TauCeti.RelativeK0.tripleMapTripleBiprodIso` is its compatibility with direct sums of triples.
 * `TauCeti.RelativeK0.toSplitK0EquivOfIsZero`: when every object of `D` is zero, the difference
   map is an isomorphism `K₀(T) ≃+ K₀(C)`, with inverse `[P] ↦ [(P, 0, 0)]`.
 
@@ -977,140 +977,30 @@ namespace RelativeK0
 
 /-- The functor between categories of triples induced by functors `F : C ⥤ C'` and `G : D ⥤ D'`
 and a natural isomorphism `e : T ⋙ G ≅ F ⋙ T'`: it sends `(P, α, Q)` to
-`(F P, e_Q ∘ G α ∘ e_P⁻¹, F Q)`. -/
--- The body is exposed: the type of the isomorphism of the image of a triple depends on its two
--- ends, so stating its formula needs the ends of the image definitionally.
-@[expose, simps]
-def tripleMap : T ⊡ T ⥤ T' ⊡ T' where
-  obj x := ⟨F.obj x.fst, F.obj x.snd, (e.app x.fst).symm ≪≫ G.mapIso x.iso ≪≫ e.app x.snd⟩
-  map f :=
-    { fst := F.map f.fst
-      snd := F.map f.snd
-      w := by
-        have h₁ := e.inv.naturality f.fst
-        have h₂ := e.hom.naturality f.snd
-        dsimp at h₁ h₂ ⊢
-        rw [reassoc_of% h₁, ← G.map_comp_assoc, f.w, G.map_comp_assoc, h₂]
-        simp only [Category.assoc] }
+`(F P, e_Q ∘ G α ∘ e_P⁻¹, F Q)`. It is the functor `CategoryTheory.Limits.CategoricalPullback.map`
+of the transformation of cospans whose two outer functors are `F` and whose two squares are `e`. -/
+abbrev tripleMap : T ⊡ T ⥤ T' ⊡ T' :=
+  CategoricalPullback.map ⟨F, G, F, ⟨e⟩, ⟨e⟩⟩
+
+/-- The isomorphism of the image of `(P, α, Q)` is, as a morphism, `e_Q ∘ G α ∘ e_P⁻¹`. This is
+`CategoryTheory.Limits.CategoricalPullback.map_obj_iso_hom` with the squares written as `e`. -/
+lemma tripleMap_obj_iso_hom (x : T ⊡ T) :
+    ((tripleMap F G e).obj x).iso.hom =
+      e.inv.app x.fst ≫ G.map x.iso.hom ≫ e.hom.app x.snd :=
+  CategoricalPullback.map_obj_iso_hom _ x
 
 /-- The functor of triples induced by a commuting square carries a composite triple
 `(P, β ∘ α, S)` to the composite of the images of `(P, α, Q)` and `(Q, β, S)`. -/
 lemma tripleMap_obj_trans {P Q S : C} (α : T.obj P ≅ T.obj Q) (β : T.obj Q ≅ T.obj S) :
     (tripleMap F G e).obj ⟨P, S, α ≪≫ β⟩ = ⟨F.obj P, F.obj S,
-      ((tripleMap F G e).obj ⟨P, Q, α⟩).iso ≪≫ ((tripleMap F G e).obj ⟨Q, S, β⟩).iso⟩ := by
-  refine congrArg (CategoricalPullback.mk (F := T') (G := T') (F.obj P) (F.obj S)) ?_
-  ext
-  dsimp only [tripleMap]
-  simp
-
-instance [HasZeroMorphisms C] [HasZeroMorphisms D] [T.PreservesZeroMorphisms]
-    [HasZeroMorphisms C'] [HasZeroMorphisms D'] [T'.PreservesZeroMorphisms]
-    [F.PreservesZeroMorphisms] : (tripleMap F G e).PreservesZeroMorphisms where
-  -- The components of `(tripleMap F G e).map 0` are `F.map 0`, by `tripleMap_map_fst` and
-  -- `tripleMap_map_snd`.
-  map_zero _ _ := CategoricalPullback.hom_ext (F.map_zero _ _) (F.map_zero _ _)
-
-variable (T) in
-/-- The identity square, with the unitors `T ⋙ 𝟭 D ≅ T ≅ 𝟭 C ⋙ T`, induces the identity functor
-on triples. -/
-def tripleMapId : tripleMap (𝟭 C) (𝟭 D) (T.rightUnitor ≪≫ T.leftUnitor.symm) ≅ 𝟭 (T ⊡ T) :=
-  -- The projections of `tripleMap F G e` are `π₁ T T ⋙ F` and `π₂ T T ⋙ F` by definition.
-  mkNatIso (π₁ T T).rightUnitor (π₂ T T).rightUnitor (by
-    ext
-    dsimp [tripleMap]
-    dsimp only [π₁, π₂, Functor.whiskerRight, Functor.rightUnitor]
-    simp)
-
-@[simp]
-lemma tripleMapId_hom_app_fst (x : T ⊡ T) :
-    ((tripleMapId T).hom.app x).fst = 𝟙 x.fst := (rfl)
-
-@[simp]
-lemma tripleMapId_hom_app_snd (x : T ⊡ T) :
-    ((tripleMapId T).hom.app x).snd = 𝟙 x.snd := (rfl)
-
-@[simp]
-lemma tripleMapId_inv_app_fst (x : T ⊡ T) :
-    ((tripleMapId T).inv.app x).fst = 𝟙 x.fst := (rfl)
-
-@[simp]
-lemma tripleMapId_inv_app_snd (x : T ⊡ T) :
-    ((tripleMapId T).inv.app x).snd = 𝟙 x.snd := (rfl)
-
-section Comp
-
-variable {C'' : Type u₅} [Category.{v₅} C''] {D'' : Type u₆} [Category.{v₆} D'']
-  {T'' : C'' ⥤ D''} (F' : C' ⥤ C'') (G' : D' ⥤ D'') (e' : T' ⋙ G' ≅ F' ⋙ T'')
-
-/-- The functor of triples induced by the vertically pasted square of `(F, G, e)` and
-`(F', G', e')`, whose isomorphism is that of Mathlib's `CategoryTheory.CatCommSq.vComp`, is the
-composite of the two functors of triples. -/
-def tripleMapComp :
-    tripleMap (F ⋙ F') (G ⋙ G') ((Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight e G' ≪≫ Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft F e' ≪≫
-        (Functor.associator _ _ _).symm) ≅ tripleMap F G e ⋙ tripleMap F' G' e' :=
-  -- The projections of `tripleMap F G e` are `π₁ T T ⋙ F` and `π₂ T T ⋙ F` by definition.
-  mkNatIso ((π₁ T T).associator F F').symm ((π₂ T T).associator F F').symm (by
-    ext
-    dsimp [tripleMap]
-    dsimp only [π₁, π₂, Functor.whiskerRight, Functor.associator]
-    simp)
-
-@[simp]
-lemma tripleMapComp_hom_app_fst (x : T ⊡ T) :
-    ((tripleMapComp F G e F' G' e').hom.app x).fst = 𝟙 (F'.obj (F.obj x.fst)) := (rfl)
-
-@[simp]
-lemma tripleMapComp_hom_app_snd (x : T ⊡ T) :
-    ((tripleMapComp F G e F' G' e').hom.app x).snd = 𝟙 (F'.obj (F.obj x.snd)) := (rfl)
-
-@[simp]
-lemma tripleMapComp_inv_app_fst (x : T ⊡ T) :
-    ((tripleMapComp F G e F' G' e').inv.app x).fst = 𝟙 (F'.obj (F.obj x.fst)) := (rfl)
-
-@[simp]
-lemma tripleMapComp_inv_app_snd (x : T ⊡ T) :
-    ((tripleMapComp F G e F' G' e').inv.app x).snd = 𝟙 (F'.obj (F.obj x.snd)) := (rfl)
-
-end Comp
-
-section Congr
-
-variable {F G e} {F' : C ⥤ C'} {G' : D ⥤ D'} {e' : T ⋙ G' ≅ F' ⋙ T'} (φ : F ≅ F')
-  (ψ : G ≅ G') (h : ∀ X, e.hom.app X ≫ T'.map (φ.hom.app X) = ψ.hom.app (T.obj X) ≫ e'.hom.app X)
-
-/-- Isomorphic squares induce isomorphic functors on triples: natural isomorphisms `φ : F ≅ F'`
-and `ψ : G ≅ G'` which carry `e : T ⋙ G ≅ F ⋙ T'` to `e' : T ⋙ G' ≅ F' ⋙ T'` give an isomorphism
-whose component at `(P, α, Q)` is `(φ_P, φ_Q)`. -/
-def tripleMapCongr : tripleMap F G e ≅ tripleMap F' G' e' :=
-  -- The projections of `tripleMap F G e` are `π₁ T T ⋙ F` and `π₂ T T ⋙ F` by definition.
-  mkNatIso (Functor.isoWhiskerLeft (π₁ T T) φ) (Functor.isoWhiskerLeft (π₂ T T) φ) (by
-    ext x
-    have hP : T'.map (φ.hom.app x.fst) ≫ e'.inv.app x.fst =
-        e.inv.app x.fst ≫ ψ.hom.app (T.obj x.fst) := by
-      rw [← cancel_epi (e.hom.app x.fst), reassoc_of% h x.fst]
-      simp
-    dsimp [tripleMap]
-    dsimp only [π₁, π₂, Functor.whiskerRight, Functor.whiskerLeft]
-    simp [reassoc_of% hP, h x.snd])
-
-@[simp]
-lemma tripleMapCongr_hom_app_fst (x : T ⊡ T) :
-    ((tripleMapCongr φ ψ h).hom.app x).fst = φ.hom.app x.fst := (rfl)
-
-@[simp]
-lemma tripleMapCongr_hom_app_snd (x : T ⊡ T) :
-    ((tripleMapCongr φ ψ h).hom.app x).snd = φ.hom.app x.snd := (rfl)
-
-@[simp]
-lemma tripleMapCongr_inv_app_fst (x : T ⊡ T) :
-    ((tripleMapCongr φ ψ h).inv.app x).fst = φ.inv.app x.fst := (rfl)
-
-@[simp]
-lemma tripleMapCongr_inv_app_snd (x : T ⊡ T) :
-    ((tripleMapCongr φ ψ h).inv.app x).snd = φ.inv.app x.snd := (rfl)
-
-end Congr
+      ((tripleMap F G e).obj ⟨P, Q, α⟩).iso ≪≫ ((tripleMap F G e).obj ⟨Q, S, β⟩).iso⟩ :=
+  have h : e.inv.app P ≫ G.map (α ≪≫ β).hom ≫ e.hom.app S =
+      (e.inv.app P ≫ G.map α.hom ≫ e.hom.app Q) ≫
+        e.inv.app Q ≫ G.map β.hom ≫ e.hom.app S := by simp
+  congrArg (CategoricalPullback.mk (F := T') (G := T') (F.obj P) (F.obj S)) <| Iso.ext <|
+    (tripleMap_obj_iso_hom F G e ⟨P, S, α ≪≫ β⟩).trans <| h.trans
+      congr($(tripleMap_obj_iso_hom F G e ⟨P, Q, α⟩) ≫
+        $(tripleMap_obj_iso_hom F G e ⟨Q, S, β⟩)).symm
 
 end RelativeK0
 
@@ -1138,9 +1028,19 @@ noncomputable def tripleMapTripleBiprodIso (x y : T ⊡ T) :
   letI := preservesBinaryBiproducts_of_preservesBiproducts F
   letI := preservesBinaryBiproducts_of_preservesBiproducts T'
   mkIso (F.mapBiprod _ _) (F.mapBiprod _ _) (by
+    dsimp only [tripleBiprod]
+    rw [map_obj_iso, map_obj_iso, map_obj_iso]
+    -- The ends of the image triples are by definition the images of the ends under `F`.
+    change T'.map (F.mapBiprod x.fst y.fst).hom ≫
+        (Functor.mapBiprodIso (F := T') (G := T') (X := F.obj x.fst) (Y := F.obj y.fst)
+          (X' := F.obj x.snd) (Y' := F.obj y.snd)
+          ((e.app x.fst).symm ≪≫ G.mapIso x.iso ≪≫ e.app x.snd)
+          ((e.app y.fst).symm ≪≫ G.mapIso y.iso ≪≫ e.app y.snd)).hom =
+      ((e.app (x.fst ⊞ y.fst)).symm ≪≫ G.mapIso (Functor.mapBiprodIso x.iso y.iso) ≪≫
+          e.app (x.snd ⊞ y.snd)).hom ≫ T'.map (F.mapBiprod x.snd y.snd).hom
     -- Compare both sides after the images under `T'` of the two projections, moving `e` past the
     -- projections by naturality.
-    simp only [tripleBiprod, tripleMap, Functor.mapBiprodIso_def]
+    simp only [Functor.mapBiprodIso_def]
     refine Functor.map_biprod_hom_ext ?_ ?_ <;>
       simp only [Category.assoc, Iso.trans_hom, Iso.symm_hom, biprod.mapIso_hom,
         Functor.mapIso_hom, Iso.app_hom, Iso.app_inv, Functor.mapBiprod_inv_map_fst,
@@ -1199,9 +1099,7 @@ lemma map_of (x : T ⊡ T) : map F G e (of x) = of ((tripleMap F G e).obj x) :=
 `(F P, e_Q ∘ G α ∘ e_P⁻¹, F Q)`. -/
 lemma map_of_mk {P Q : C} (α : T.obj P ≅ T.obj Q) :
     map F G e (of ⟨P, Q, α⟩) = of ⟨F.obj P, F.obj Q, (e.app P).symm ≪≫ G.mapIso α ≪≫ e.app Q⟩ :=
-  -- The image triple `(tripleMap F G e).obj (P, α, Q)` is this triple by the definition of
-  -- `tripleMap`.
-  map_of F G e _
+  (map_of F G e _).trans (congrArg of (CategoricalPullback.map_obj _ _))
 
 /-- The difference maps are natural: the map induced by a commuting square, followed by the
 difference map of `T'`, is the difference map of `T` followed by the map induced by `F`. -/
@@ -1219,7 +1117,9 @@ lemma toSplitK0_map (z : RelativeK0 T) :
 @[simp]
 theorem map_id : map (𝟭 C) (𝟭 D) (T.rightUnitor ≪≫ T.leftUnitor.symm) =
     AddMonoidHom.id (RelativeK0 T) :=
-  hom_ext fun x ↦ (map_of _ _ _ x).trans (of_congr ((tripleMapId T).app x))
+  -- The transformation of cospans of the identity square is by definition
+  -- `CatCospanTransform.id T T`.
+  hom_ext fun x ↦ (map_of _ _ _ x).trans (of_congr ((mapIdIso T T).app x))
 
 /-- **Isomorphic squares induce the same map.** If natural isomorphisms `φ : F ≅ F'` and
 `ψ : G ≅ G'` carry `e : T ⋙ G ≅ F ⋙ T'` to `e' : T ⋙ G' ≅ F' ⋙ T'`, that is,
@@ -1229,9 +1129,11 @@ theorem map_congr {F' : C ⥤ C'} {G' : D ⥤ D'} (e' : T ⋙ G' ≅ F' ⋙ T')
     (ψ : G ≅ G')
     (h : ∀ X, e.hom.app X ≫ T'.map (φ.hom.app X) = ψ.hom.app (T.obj X) ≫ e'.hom.app X) :
     map F G e = map F' G' e' :=
+  have h' : e.hom ≫ Functor.whiskerRight φ.hom T' = Functor.whiskerLeft T ψ.hom ≫ e'.hom :=
+    NatTrans.ext (funext h)
   hom_ext fun x ↦ by
     rw [map_of, map_of]
-    exact of_congr ((tripleMapCongr φ ψ h).app x)
+    exact of_congr ((mapIsoOfIso (CatCospanTransform.mkIso φ φ ψ h' h')).app x)
 
 end RelativeK0
 
@@ -1266,7 +1168,9 @@ theorem map_comp :
       (map F' G' e').comp (map F G e) :=
   hom_ext fun x ↦ by
     rw [AddMonoidHom.comp_apply, map_of, map_of, map_of]
-    exact of_congr ((tripleMapComp F G e F' G' e').app x)
+    -- The transformation of cospans of the pasted square is the composite of the two
+    -- transformations by definition.
+    exact of_congr ((mapCompIso ⟨F, G, F, ⟨e⟩, ⟨e⟩⟩ ⟨F', G', F', ⟨e'⟩, ⟨e'⟩⟩).app x)
 
 end RelativeK0
 
