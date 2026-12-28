@@ -125,8 +125,8 @@ theorem tendsto_inv_smul_of_cesaro {E : Type*} [NormedAddCommGroup E] [NormedSpa
     add_sub_cancel_left]
 
 /-- **Sublinearity survives a shift by one.** If `n⁻¹ • u n → 0`, then `n⁻¹ • u (n - 1) → 0`. -/
-theorem tendsto_inv_smul_sub_one {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {u : ℕ → E} (hu : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • u n) atTop (𝓝 0)) :
+theorem tendsto_inv_smul_sub_one {E : Type*} [AddCommMonoid E] [Module ℝ E] [TopologicalSpace E]
+    [ContinuousSMul ℝ E] {u : ℕ → E} (hu : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • u n) atTop (𝓝 0)) :
     Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • u (n - 1)) atTop (𝓝 0) := by
   -- `(n + 1)⁻¹ • u n = (n / (n + 1)) • n⁻¹ • u n` for `n ≠ 0`, and `n / (n + 1) → 1`.
   refine (tendsto_add_atTop_iff_nat 1).1 ?_

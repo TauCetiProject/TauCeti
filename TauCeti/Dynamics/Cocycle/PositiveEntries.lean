@@ -163,6 +163,31 @@ private theorem integrable_sumAbsLogRepr [Fintype ι] {Ω : Type*} [MeasurableSp
     Integrable (fun x ↦ sumAbsLogRepr b (A x)) μ :=
   integrable_finsetSum _ fun k _ ↦ integrable_finsetSum _ fun l _ ↦ (hlog k l).abs
 
+/-- A map `A` whose matrix entries in `b` are almost everywhere positive, with almost everywhere
+strongly measurable logarithms, is almost everywhere strongly measurable: each entry is almost
+everywhere the exponential of its logarithm, and `A` is the sum of its entries times the matrix
+units. -/
+private theorem aestronglyMeasurable_of_repr_pos [Finite ι] {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {A : Ω → E →L[ℝ] E} (hpos : ∀ᵐ x ∂μ, ∀ k l, 0 < b.repr (A x (b l)) k)
+    (hlog : ∀ k l, AEStronglyMeasurable (fun x ↦ Real.log (b.repr (A x (b l)) k)) μ) :
+    AEStronglyMeasurable A μ := by
+  classical
+  have := Fintype.ofFinite ι
+  have : FiniteDimensional ℝ E := Module.Finite.of_basis b
+  have hentry (k l : ι) : AEStronglyMeasurable (fun x ↦ b.repr (A x (b l)) k) μ :=
+    (Real.continuous_exp.comp_aestronglyMeasurable (hlog k l)).congr <| by
+      filter_upwards [hpos] with x hx
+      exact Real.exp_log (hx k l)
+  have hsum : A = fun x ↦ ∑ k, ∑ l, b.repr (A x (b l)) k •
+      (LinearMap.toContinuousLinearMap (b.coord l)).smulRight (b k) := by
+    funext x
+    refine ContinuousLinearMap.coe_injective (b.ext fun j ↦ ?_)
+    simp [Finsupp.single_apply, b.sum_repr]
+  rw [hsum]
+  exact Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦ Finset.aestronglyMeasurable_fun_sum _
+    fun l _ ↦ (hentry k l).smul_const
+      ((LinearMap.toContinuousLinearMap (b.coord l)).smulRight (b k))
+
 /-- **Lower bound for the entries of a cocycle.** If the factors `A(T^m x)`, `m < n`, have positive
 entries and `n ≥ 1`, then `log (A_n(x))_{ij} ≥ -∑_{m < n} ∑_{k,l} |log A(T^m x)_{kl}|`. -/
 private theorem neg_birkhoffSum_le_log_repr_cocycle [Fintype ι] {A : Ω → E →L[ℝ] E} {T : Ω → Ω}
@@ -496,14 +521,13 @@ end NormedSpace
 
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {A : Ω → E →L[ℝ] E}
 
-/-- **Norm growth of a cocycle with positive entries.** Let `T` preserve a finite measure and let
-the generator `A` be almost everywhere strongly measurable. Suppose that, in a basis `b`, the matrix
-of `A(x)` has positive entries for almost every `x`, and that the logarithm of each entry is
-integrable. Then `(1 / n) log ‖A_n‖` converges almost everywhere and in `L¹` to the top Lyapunov
-exponent `λ_0`, which is integrable and almost everywhere `T`-invariant. No invertibility is
-assumed: the proof applies Kingman's theorem to `log ‖A_n‖` directly. -/
-theorem tendsto_log_norm_cocycle_of_repr_pos (hT : MeasurePreserving T μ μ)
-    (hA : AEStronglyMeasurable A μ) (b : Basis ι ℝ E)
+/-- **Norm growth of a cocycle with positive entries.** Let `T` preserve a finite measure. Suppose
+that, in a basis `b`, the matrix of the generator `A(x)` has positive entries for almost every `x`,
+and that the logarithm of each entry is integrable. Then `(1 / n) log ‖A_n‖` converges almost
+everywhere and in `L¹` to the top Lyapunov exponent `λ_0`, which is integrable and almost everywhere
+`T`-invariant. No invertibility is assumed: the proof applies Kingman's theorem to `log ‖A_n‖`
+directly. -/
+theorem tendsto_log_norm_cocycle_of_repr_pos (hT : MeasurePreserving T μ μ) (b : Basis ι ℝ E)
     (hpos : ∀ᵐ x ∂μ, ∀ k l, 0 < b.repr (A x (b l)) k)
     (hlog : ∀ k l, Integrable (fun x ↦ Real.log (b.repr (A x (b l)) k)) μ) :
     (∀ᵐ x ∂μ, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log ‖cocycle A T n x‖) atTop
@@ -513,6 +537,7 @@ theorem tendsto_log_norm_cocycle_of_repr_pos (hT : MeasurePreserving T μ μ)
     Tendsto (fun n : ℕ ↦ ∫ x, |(n : ℝ)⁻¹ * Real.log ‖cocycle A T n x‖ -
       lyapunovExponent A T 0 x| ∂μ) atTop (𝓝 0) := by
   have := Module.Finite.finite_basis b
+  have hA := aestronglyMeasurable_of_repr_pos b hpos fun k l ↦ (hlog k l).aestronglyMeasurable
   have hf := isSubadditiveProcess_log_norm_cocycle_of_repr_pos hT hA b hpos hlog
   obtain ⟨g, hg, hgT, hlim, hL1, -⟩ :=
     hf.exists_tendsto_integral_abs_sub_and_integral_eq_subadditiveRate hT
@@ -531,23 +556,23 @@ theorem tendsto_log_norm_cocycle_of_repr_pos (hT : MeasurePreserving T μ μ)
   · filter_upwards [hg_eq] with x hgx
     rw [hgx]
 
-/-- **Entries of a cocycle with positive entries.** Let `T` preserve a finite measure and let the
-generator `A` be almost everywhere strongly measurable. Suppose that, in a basis `b`, the matrix of
-`A(x)` has positive entries for almost every `x`, and that the logarithm of each entry is
-integrable (which makes `log⁺ ‖A‖` integrable). Then for every pair of indices `(i, j)`, the entry
-`(A_n(x))_{ij}` grows at the rate of the top Lyapunov exponent:
+/-- **Entries of a cocycle with positive entries.** Let `T` preserve a finite measure. Suppose that,
+in a basis `b`, the matrix of the generator `A(x)` has positive entries for almost every `x`, and
+that the logarithm of each entry is integrable (which makes `log⁺ ‖A‖` integrable). Then for every
+pair of indices `(i, j)`, the entry `(A_n(x))_{ij}` grows at the rate of the top Lyapunov exponent:
 `(1 / n) log (A_n(x))_{ij} → λ_0(x)` almost everywhere and in `L¹`. No invertibility is assumed. -/
-theorem tendsto_log_repr_cocycle (hT : MeasurePreserving T μ μ) (hA : AEStronglyMeasurable A μ)
-    (b : Basis ι ℝ E) (hpos : ∀ᵐ x ∂μ, ∀ k l, 0 < b.repr (A x (b l)) k)
+theorem tendsto_log_repr_cocycle (hT : MeasurePreserving T μ μ) (b : Basis ι ℝ E)
+    (hpos : ∀ᵐ x ∂μ, ∀ k l, 0 < b.repr (A x (b l)) k)
     (hlog : ∀ k l, Integrable (fun x ↦ Real.log (b.repr (A x (b l)) k)) μ) :
     (∀ᵐ x ∂μ, ∀ i j, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log (b.repr (cocycle A T n x (b j)) i))
       atTop (𝓝 (lyapunovExponent A T 0 x))) ∧
     ∀ i j, Tendsto (fun n : ℕ ↦ ∫ x, |(n : ℝ)⁻¹ * Real.log (b.repr (cocycle A T n x (b j)) i) -
       lyapunovExponent A T 0 x| ∂μ) atTop (𝓝 0) := by
   have := Module.Finite.finite_basis b
+  have hA := aestronglyMeasurable_of_repr_pos b hpos fun k l ↦ (hlog k l).aestronglyMeasurable
   have hA₁ := hA.integrable_posLog_norm_of_integrable_log_repr b hlog
   obtain ⟨h, hh, hpt⟩ := exists_ae_abs_inv_mul_log_repr_sub_le hT hA₁ b hpos hlog
-  obtain ⟨hnorm, hexp, -, hL1⟩ := hT.tendsto_log_norm_cocycle_of_repr_pos hA b hpos hlog
+  obtain ⟨hnorm, hexp, -, hL1⟩ := hT.tendsto_log_norm_cocycle_of_repr_pos b hpos hlog
   constructor
   · -- Almost everywhere: the norm term converges to `λ_0`, and the difference is
     -- `O((h(T^{n-1} x) + h(x)) / n)`, which tends to `0` by Birkhoff's theorem.

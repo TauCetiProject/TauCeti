@@ -98,6 +98,7 @@ theorem tendsto_integral_log_norm_cocycle_iid (hinv : ∀ᵐ g ∂ν, IsUnit g)
   obtain ⟨hT, hA, hA₀, hA₁, hA₂⟩ := ergodic_and_hypotheses_iid ν hinv hν₁ hν₂
   exact (hT.toMeasurePreserving.tendsto_integral_log_norm_cocycle hA hA₀ hA₁ hA₂).2
 
+omit [OpensMeasurableSpace (E →L[ℝ] E)] in
 /-- **Entries of i.i.d. products of positive matrices.** Let the operators `g_0, g_1, …` be
 independent with law `ν`, and suppose that `ν` is carried by operators whose matrices in a basis `b`
 have positive entries, the logarithm of each entry being integrable. Then for every pair of indices
@@ -115,15 +116,13 @@ theorem tendsto_log_repr_cocycle_iid {ι : Type*} (b : Basis ι ℝ E)
         ∫ ω, lyapunovExponent (fun ω : ℕ → E →L[ℝ] E ↦ ω 0) (shift _) 0 ω
           ∂(infinitePi fun _ : ℕ ↦ ν)| ∂(infinitePi fun _ : ℕ ↦ ν)) atTop (𝓝 0) := by
   have hT := ergodic_shift_infinitePi_const ν
-  have hA : AEStronglyMeasurable (fun ω : ℕ → E →L[ℝ] E ↦ ω 0) (infinitePi fun _ : ℕ ↦ ν) :=
-    (measurable_pi_apply 0).aestronglyMeasurable
   have h₀ := measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) 0
   have hpos' := h₀.quasiMeasurePreserving.ae hpos
   have hlog' k l := h₀.integrable_comp_of_integrable (hlog k l)
-  obtain ⟨hae, hL1⟩ := hT.toMeasurePreserving.tendsto_log_repr_cocycle hA b hpos' hlog'
+  obtain ⟨hae, hL1⟩ := hT.toMeasurePreserving.tendsto_log_repr_cocycle b hpos' hlog'
   -- The top exponent is invariant, hence almost surely equal to its integral by ergodicity.
   obtain ⟨-, hint, hinvar, -⟩ :=
-    hT.toMeasurePreserving.tendsto_log_norm_cocycle_of_repr_pos hA b hpos' hlog'
+    hT.toMeasurePreserving.tendsto_log_norm_cocycle_of_repr_pos b hpos' hlog'
   obtain ⟨c, hc⟩ := hT.ae_eq_const_of_ae_eq_comp_ae hint.aestronglyMeasurable hinvar
   have hc' : ∀ᵐ ω ∂(infinitePi fun _ : ℕ ↦ ν),
       lyapunovExponent (fun ω : ℕ → E →L[ℝ] E ↦ ω 0) (shift _) 0 ω = c := hc
