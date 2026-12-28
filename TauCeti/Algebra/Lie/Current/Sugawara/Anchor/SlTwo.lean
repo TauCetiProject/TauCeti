@@ -65,7 +65,7 @@ namespace TauCeti.CurrentAlgebra
 
 universe u w
 
-variable {K : Type u} [Field K] [CharZero K] [Invertible (2 : K)]
+variable {K : Type u} [Field K] [CharZero K]
   {Φ : LinearMap.BilinForm K (sl (Fin 2) K)} (hΦ : Φ.lieInvariant (sl (Fin 2) K)) (hΦs : Φ.IsSymm)
   {a : K} (h : (2 * a) • Φ = killingForm K (sl (Fin 2) K))
 
@@ -77,7 +77,6 @@ local notation "hρ" =>
 
 /-! ### Comparison with the Feigin--Frenkel isomorphism -/
 
-omit [Invertible (2 : K)] in
 /-- **For `sl₂` the homomorphism from the functions on opers to the critical center is the inverse
 of the Feigin--Frenkel isomorphism.** -/
 theorem sugawaraOperHom_slTwo_apply (f : LaurentCoordinateAlgebra Unit K) :
@@ -97,7 +96,6 @@ theorem sugawaraOperHom_slTwo_apply (f : LaurentCoordinateAlgebra Unit K) :
 
 variable (q : K⸨X⸩)
 
-omit [Invertible (2 : K)] in
 /-- The oper of the central character attached to `q` has the coordinate `q`. -/
 @[simp]
 theorem sugawaraOperCoordinate_slTwoCentralCharacter [TopologicalSpace K] [DiscreteTopology K] :

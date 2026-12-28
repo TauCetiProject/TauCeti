@@ -113,8 +113,10 @@ theorem restrictCenter_smul_eq_zero_of_extClass_eq_zero {δ : derivationLieAlgeb
     algebraMap R A (χ (derivationLieAlgebra.restrictCenter R A δ z)) • m = 0 := by
   obtain ⟨s, hs⟩ := (extClass_eq_zero_iff hδ M).1 h
   let : Module R M.obj := .compHom M.obj (algebraMap R A)
-  exact restrictCenter_smul_eq_zero_of_section δ χ ((centralCharacterModules_iff χ M.obj).1 hM) hs
-    z m
+  have : IsScalarTower R A M.obj := .of_algebraMap_smul fun _ _ ↦ rfl
+  rw [algebraMap_smul]
+  exact restrictCenter_smul_eq_zero_of_section δ χ
+    (by simpa using (centralCharacterModules_iff χ M.obj).1 hM) hs z m
 
 omit [TopologicalSpace A] [IsTopologicalAddGroup A] [SeparatelyContinuousMul A]
   [ContinuousConstSMul R A] in
