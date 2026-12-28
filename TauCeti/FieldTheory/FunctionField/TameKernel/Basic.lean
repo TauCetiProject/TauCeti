@@ -32,6 +32,8 @@ image of `K₂(k)`.
 ## Main results
 
 * `TauCeti.Place.tameHom_toK2`: the tame symbol of the class of a candidate is its tame value.
+* `TauCeti.Place.tameHom_eq_zero_iff_tameSymbolHom`: `tameHom P` and the tame symbol of the
+  valuation of `P` have the same kernel.
 * `TauCeti.Place.tameHom_eq_zero_iff`: `tameHom P` and the residue map of Milnor K-theory at `P`
   have the same kernel on `K₂ᴹ(K)`.
 * `TauCeti.SymbolCandidate.toK2_mem_tameKernel_iff`: the class of `α` lies in the tame kernel
@@ -74,6 +76,15 @@ theorem tameHom_toK2 (α : SymbolCandidate K) :
   | single fg n =>
     obtain ⟨f, g⟩ := fg
     simp [tameHom, tameValue_def]
+
+/-- The tame symbol at `P` vanishes on a class exactly when the tame symbol of the valuation of `P`
+does. -/
+theorem tameHom_eq_zero_iff_tameSymbolHom (x : MilnorK.degree K 2) :
+    P.tameHom x = 0 ↔ P.valuation.tameSymbolHom (MilnorK.degreeTwoEquiv K x) = 0 := by
+  have hinj := Units.map_injective
+    (f := MonoidHom.ofClass P.residueFieldEquivValuationSubring.symm)
+      P.residueFieldEquivValuationSubring.symm.injective
+  simpa [tameHom] using (map_eq_one_iff _ hinj).trans toMul_eq_one
 
 /-- The tame symbol at `P` and the residue map `∂_P : K₂ᴹ(K) → K₁ᴹ(k(P))` of Milnor K-theory have
 the same kernel. The residue map is formed with an element `t` of order one at `P`, on which it

@@ -10,9 +10,9 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
 public import TauCeti.RingTheory.Huber.TateGauge.Spectral.Uniformization
 
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Completion.Basic
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.MorphismSpectral
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.DenseRange
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.SpectralTop
-import TauCeti.RingTheory.Huber.OpenIdeal
 
 /-!
 # The adic spectrum is unchanged by uniformization
@@ -109,14 +109,9 @@ theorem spaComap_uniformizationHom_preimage_mem_spaRationalFamily_iff (S : Pair 
     S.uniformizationHom.spaComap ⁻¹' U ∈ spaRationalFamily S.uniformization.plus ↔
       U ∈ spaRationalFamily S.plus := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨W, hW, hWU⟩ :=
-      S.uniformizationHom.exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange
-        (by rw [Hom.toRingHom_uniformizationHom]; exact denseRange_toUniformization) h
-    rwa [← S.isHomeomorph_spaComap_uniformizationHom.surjective.preimage_injective hWU]
-  · rw [Hom.spaComap_def]
-    refine spaComap_preimage_mem_spaRationalFamily _ _ _ _ _ (fun T hT ↦ ?_) h
-    -- an open ideal of a Tate ring is the unit ideal, so its image generates the unit ideal
-    rw [IsTateRing.eq_top_of_isOpen hT, Ideal.map_top]
-    exact isOpen_univ
+  · exact S.uniformizationHom.mem_spaRationalFamily_of_preimage_of_denseRange
+      (by rw [Hom.toRingHom_uniformizationHom]; exact denseRange_toUniformization)
+      S.isHomeomorph_spaComap_uniformizationHom.surjective h
+  · exact S.uniformizationHom.spaComap_preimage_mem_spaRationalFamily_of_isTateRing h
 
 end TauCeti.Huber.Pair

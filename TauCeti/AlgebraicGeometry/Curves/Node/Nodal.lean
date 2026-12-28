@@ -30,7 +30,7 @@ Smooth relative curves satisfy the same criterion: their singular subscheme is e
 
 ## References
 
-* [Stacks Project, Lemma 53.20.1, Tag 0C58](https://stacks.math.columbia.edu/tag/0C58).
+* [Stacks Project, Lemma 53.20.1, Tag 0C59](https://stacks.math.columbia.edu/tag/0C59).
 -/
 
 public section

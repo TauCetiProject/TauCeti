@@ -25,7 +25,8 @@ Sweedler's normalized two-sided invariant integral `TauCeti.sweedlerIntegral`.
 * `TauCeti.sweedlerIntegral`: the normalized two-sided invariant integral on a bialgebra over a
   field spanned by its simple coefficient submodules, with
   `TauCeti.isLeftInvariantIntegral_sweedlerIntegral` and
-  `TauCeti.isRightInvariantIntegral_sweedlerIntegral`.
+  `TauCeti.isRightInvariantIntegral_sweedlerIntegral`, also stated as
+  `TauCeti.isLeftCointegral_sweedlerIntegral` and `TauCeti.isRightCointegral_sweedlerIntegral`.
 * `existsUnique_isLeftInvariantIntegral_and_isRightInvariantIntegral_and_map_one_of_sSup_eq_top`
   (in `TauCeti`) and `existsUnique_isLeftInvariantIntegral_and_isRightInvariantIntegral_and_map_one`
   (in `TauCeti.Coalgebra.IsLinearlyReductive`): existence and uniqueness of a normalized two-sided
@@ -140,6 +141,20 @@ theorem isRightInvariantIntegral_sweedlerIntegral
         Coalgebra.comul) (G := Algebra.linearMap k A ∘ₗ sweedlerIntegral hspan)
       (by simp [Bialgebra.comul_one, Algebra.TensorProduct.one_def])
       (fun b hzero i j ↦ by simp [comul_coefficientMatrix_eq_sum b i j, hzero]) a
+
+/-- `sweedlerIntegral` is a left cointegral. -/
+theorem isLeftCointegral_sweedlerIntegral
+    (hspan : sSup (simpleCoefficientSubmodules k A) = ⊤) :
+    IsLeftCointegral (sweedlerIntegral hspan) :=
+  LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp
+    (isLeftInvariantIntegral_sweedlerIntegral hspan)
+
+/-- `sweedlerIntegral` is a right cointegral. -/
+theorem isRightCointegral_sweedlerIntegral
+    (hspan : sSup (simpleCoefficientSubmodules k A) = ⊤) :
+    IsRightCointegral (sweedlerIntegral hspan) :=
+  LinearMap.isRightInvariantIntegral_iff_isRightCointegral.mp
+    (isRightInvariantIntegral_sweedlerIntegral hspan)
 
 /-- Every bialgebra over a field whose simple coefficient submodules span the bialgebra admits a
 unique normalized two-sided invariant integral, given by `sweedlerIntegral`. -/

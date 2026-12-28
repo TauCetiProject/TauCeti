@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Cont.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Basic
 public import Mathlib.Topology.Algebra.Valued.WithVal
-import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
+import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 
 /-!
 # The valued residue field of a point and its completion
@@ -71,14 +71,10 @@ theorem exists_notMem_supp_algebraMap_mul_eq (v : Spv A)
     (k : WithVal (residueFieldValuation v)) :
     ∃ s ∉ v.supp, ∃ a : A, algebraMap A (WithVal (residueFieldValuation v)) s * k =
       algebraMap A (WithVal (residueFieldValuation v)) a := by
-  obtain ⟨s, hs, a, e⟩ :=
-    Ideal.ResidueField.exists_smul_eq_tmul_one (S := A) v.supp (1 ⊗ₜ[A] k.ofVal)
-  have h := congrArg (TensorProduct.lid A v.supp.ResidueField) e
-  rw [map_smul, TensorProduct.lid_tmul, TensorProduct.lid_tmul, one_smul, Algebra.smul_def,
-    Algebra.smul_def, mul_one] at h
+  obtain ⟨a, s, hs, h⟩ := Ideal.ResidueField.exists_mul_algebraMap_eq v.supp k.ofVal
   refine ⟨s, hs, a, ?_⟩
   apply (WithVal.equiv (residueFieldValuation v)).injective
-  rw [map_mul]
+  rw [map_mul, mul_comm]
   simpa only [WithVal.equiv_apply, WithVal.algebraMap_right_apply] using h
 
 /-- Every element of the residue field `κ(v)`, with the topology of its valuation, is a fraction
