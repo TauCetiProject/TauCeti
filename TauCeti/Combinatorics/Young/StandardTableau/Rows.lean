@@ -15,7 +15,7 @@ import TauCeti.Combinatorics.Young.StandardTableau.Order
 row, with the rows ordered from top to bottom. These rows satisfy `List.IsTableauRows`, have the
 prescribed shape, and contain every label exactly once. Conversely, these three properties
 characterize the lists arising from standard tableaux, giving `StandardYoungTableau.rowsEquiv`.
-They are the rows `YoungDiagram.fillingRows` of the labeling of the cells.
+The rows of a tableau `T` are the rows `YoungDiagram.fillingRows T` of its labeling of the cells.
 
 This connects bijective cell labelings with the list representation used by Schensted insertion.
 In particular, an insertion tableau containing each label once can be read as a standard tableau
@@ -72,15 +72,16 @@ theorem getElem?_getD_getElem?_toRows (T : StandardYoungTableau μ) (c : ↥μ.c
   YoungDiagram.getElem?_getD_getElem?_fillingRows T c
 
 /-- A standard tableau's row representation is a semistandard tableau. -/
-theorem isTableauRows_toRows (T : StandardYoungTableau μ) : T.toRows.IsTableauRows :=
-  YoungDiagram.isTableauRows_fillingRows_iff.mpr
-    ⟨T.strictMono_toTableau.monotone, fun _ _ h _ => T.strictMono_toTableau h⟩
+theorem isTableauRows_toRows (T : StandardYoungTableau μ) : T.toRows.IsTableauRows := by
+  have hT : StrictMono T := fun c d h => by
+    simpa only [toTableau_apply] using T.strictMono_toTableau h
+  exact YoungDiagram.isTableauRows_fillingRows_iff.mpr ⟨hT.monotone, fun _ _ h _ => hT h⟩
 
 /-- The rows contain each label exactly once. -/
 theorem flatten_toRows_perm (T : StandardYoungTableau μ) :
     T.toRows.flatten.Perm (finRange μ.card) := by
-  rw [← Multiset.coe_eq_coe, toRows, YoungDiagram.coe_flatten_fillingRows]
-  exact Multiset.map_univ_val_equiv T.toTableau
+  rw [← Multiset.coe_eq_coe, toRows, YoungDiagram.coe_flatten_fillingRows, ← Finset.val_univ_fin]
+  exact (Multiset.bijective_iff_map_univ_eq_univ T).mp T.bijective
 
 /-- The first row of the row representation containing a label is the row of that label. -/
 @[simp]
@@ -118,14 +119,13 @@ theorem exists_toRows_eq_iff {rows : List (List (Fin μ.card))} :
   · rintro ⟨htab, hshape, hcontent⟩
     obtain ⟨f, rfl⟩ : ∃ f : ↥μ.cells → Fin μ.card, YoungDiagram.fillingRows f = rows :=
       ⟨_, YoungDiagram.fillingRows_fillingRowsEquiv_symm ⟨rows, hshape⟩⟩
-    have hsurj : Function.Surjective f := fun x => by
-      have hx := hcontent.symm.subset (mem_finRange x)
-      rw [← Multiset.mem_coe, YoungDiagram.coe_flatten_fillingRows] at hx
-      exact (Multiset.mem_map.mp hx).imp fun _ => And.right
-    have hbij := (Fintype.bijective_iff_surjective_and_card f).mpr ⟨hsurj, by simp⟩
+    rw [← Multiset.coe_eq_coe, YoungDiagram.coe_flatten_fillingRows, ← Finset.val_univ_fin]
+      at hcontent
+    have hbij := (Multiset.bijective_iff_map_univ_eq_univ f).mpr hcontent
     -- A bijective P-partition of the cells is the inverse of a linear extension.
-    have hmono : StrictMono (Equiv.ofBijective f hbij) :=
-      (YoungDiagram.isTableauRows_fillingRows_iff.mp htab).monotone.strictMono_of_injective
+    have hmono : StrictMono (Equiv.ofBijective f hbij).symm.symm := by
+      rw [Equiv.symm_symm, Equiv.coe_ofBijective]
+      exact (YoungDiagram.isTableauRows_fillingRows_iff.mp htab).monotone.strictMono_of_injective
         hbij.injective
     refine ⟨linearExtensionEquiv.symm ⟨(Equiv.ofBijective f hbij).symm, hmono⟩, ?_⟩
     refine congrArg YoungDiagram.fillingRows (funext fun c => ?_)

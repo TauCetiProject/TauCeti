@@ -92,10 +92,10 @@ theorem bottomUpLabel_lt_of_lt {c d : ↥μ.cells} (hrow : c.val.1 < d.val.1) :
   bottomUpLabel_lt_bottomUpLabel_iff.mpr (.inl hrow)
 
 /-- A filling of the cells that increases weakly along the rows and strictly down the columns is a
-P-partition, for a labelling that increases along each row. -/
-theorem isPPartition_of_rows_cols {L σ : Type*} [Preorder L] [Preorder σ] {γ : ↥μ.cells → L}
+P-partition, for a labelling that never decreases from left to right along a row. -/
+theorem isPPartition_of_rows_cols {L σ : Type*} [LT L] [Preorder σ] {γ : ↥μ.cells → L}
     {f : ↥μ.cells → σ}
-    (hγ : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → γ c < γ d)
+    (hγ : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → ¬ γ d < γ c)
     (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → f c ≤ f d)
     (hcol : ∀ c d : ↥μ.cells, c.val.2 = d.val.2 → c.val.1 < d.val.1 → f c < f d) :
     IsPPartition γ f := by
@@ -105,8 +105,8 @@ theorem isPPartition_of_rows_cols {L σ : Type*} [Preorder L] [Preorder σ] {γ 
   have h : IsPPartition (γ ∘ e) (f ∘ e) :=
     TauCeti.isPPartition_of_rows_cols (fun c d => hγ (e c) (e d)) (fun c d => hrow (e c) (e d))
       fun c d => hcol (e c) (e d)
-  exact ⟨fun c d hcd => h.monotone (a := ⟨c.val, by simp⟩) (b := ⟨d.val, by simp⟩) hcd,
-    fun c d hcd => h.lt (s := ⟨c.val, by simp⟩) (t := ⟨d.val, by simp⟩) hcd⟩
+  -- Composing with the inverse `g` of `e` gives back `γ` and `f`, since `e (g c)` is `c` by eta.
+  exact h.comp (g := fun c : ↥μ.cells => ⟨c.val, by simp⟩) fun _ _ hcd => hcd
 
 end YoungDiagram
 
@@ -123,7 +123,7 @@ that increases along each row. -/
 private theorem isPPartition (T : BoundedSSYT n μ)
     (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → γ c < γ d) :
     IsPPartition (σ := Fin n) γ fun c => ⟨T.val c.val.1 c.val.2, T.entry_lt c.property⟩ :=
-  YoungDiagram.isPPartition_of_rows_cols hrow
+  YoungDiagram.isPPartition_of_rows_cols (fun c d h h' => (hrow c d h h').not_gt)
     (fun _ d h h' => T.val.entry_le_of_le h.le h'.le d.property) fun c d h h' => by
       simpa only [h, Fin.mk_lt_mk] using T.val.col_strict h' d.property
 

@@ -50,31 +50,6 @@ namespace TauCeti
 
 variable {m n : ℕ}
 
-/-- Two semistandard tableaux whose rows have the same lengths have the same shape. -/
-private theorem shape_eq_of_length_getD_toRows_eq {μ ν : YoungDiagram} (P : BoundedSSYT n μ)
-    (Q : BoundedSSYT m ν)
-    (h : ∀ i, (P.toRows.getD i []).length = (Q.toRows.getD i []).length) : μ = ν :=
-  YoungDiagram.rowLen_injective <| funext fun i => by simpa using h i
-
-/-- The rows of two semistandard tableaux of a common shape. -/
-private def pairRows (x : Σ μ : YoungDiagram, BoundedSSYT n μ × BoundedSSYT m μ) :
-    {p : List (List (Fin n)) × List (List (Fin m)) // p.1.IsTableauRows ∧ p.2.IsTableauRows ∧
-      ∀ i, (p.1.getD i []).length = (p.2.getD i []).length} :=
-  ⟨(x.2.1.toRows, x.2.2.toRows), x.2.1.isTableauRows_toRows, x.2.2.isTableauRows_toRows, by simp⟩
-
-private theorem pairRows_bijective : Function.Bijective (pairRows (m := m) (n := n)) := by
-  constructor
-  · rintro ⟨μ, P, Q⟩ ⟨ν, P', Q'⟩ h
-    obtain ⟨hP, hQ⟩ : P.toRows = P'.toRows ∧ Q.toRows = Q'.toRows :=
-      Prod.ext_iff.mp (congrArg Subtype.val h)
-    obtain rfl := shape_eq_of_length_getD_toRows_eq P P' fun i => by rw [hP]
-    rw [BoundedSSYT.toRows_inj.mp hP, BoundedSSYT.toRows_inj.mp hQ]
-  · rintro ⟨⟨_, _⟩, hP, hQ, hPQ⟩
-    obtain ⟨μ, P, rfl⟩ := BoundedSSYT.exists_toRows_eq_iff.mpr hP
-    obtain ⟨ν, Q, rfl⟩ := BoundedSSYT.exists_toRows_eq_iff.mpr hQ
-    obtain rfl := shape_eq_of_length_getD_toRows_eq P Q hPQ
-    exact ⟨⟨μ, P, Q⟩, rfl⟩
-
 /-- **The Robinson--Schensted--Knuth correspondence for matrices**: the `m × n` matrices of natural
 numbers correspond to the pairs of semistandard tableaux of a common shape, the first in the
 alphabet `{0, …, n - 1}` of the column indices and the second in the alphabet `{0, …, m - 1}` of the
@@ -83,13 +58,7 @@ array of the matrix. -/
 noncomputable def rskMatrixEquiv (m n : ℕ) :
     Matrix (Fin m) (Fin n) ℕ ≃ Σ μ : YoungDiagram, BoundedSSYT n μ × BoundedSSYT m μ :=
   (twoLineArrayEquivMatrix.symm.trans robinsonSchenstedKnuthEquiv).trans
-    (Equiv.ofBijective pairRows pairRows_bijective).symm
-
-private theorem pairRows_rskMatrixEquiv (A : Matrix (Fin m) (Fin n) ℕ) :
-    (pairRows (rskMatrixEquiv m n A)).val =
-      robinsonSchenstedKnuth (twoLineArrayEquivMatrix.symm A).val :=
-  (congrArg Subtype.val ((Equiv.ofBijective pairRows pairRows_bijective).apply_symm_apply _)).trans
-    (robinsonSchenstedKnuthEquiv_apply_coe _)
+    (BoundedSSYT.pairRowsEquiv n m).symm
 
 /-- The two-line array of the matrix of a pair of semistandard tableaux of a common shape has these
 tableaux as its insertion tableau and its recording tableau. -/
@@ -98,7 +67,7 @@ theorem robinsonSchenstedKnuth_rskMatrixEquiv_symm_apply
     (x : Σ μ : YoungDiagram, BoundedSSYT n μ × BoundedSSYT m μ) :
     robinsonSchenstedKnuth (twoLineArrayEquivMatrix.symm ((rskMatrixEquiv m n).symm x)).val =
       (x.2.1.toRows, x.2.2.toRows) := by
-  rw [← pairRows_rskMatrixEquiv, Equiv.apply_symm_apply, pairRows]
+  simp [rskMatrixEquiv, ← robinsonSchenstedKnuthEquiv_apply_coe]
 
 end TauCeti
 
@@ -112,24 +81,25 @@ variable {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℕ)
 array. -/
 @[simp]
 theorem toRows_snd_fst_rskMatrixEquiv : (rskMatrixEquiv m n A).2.1.toRows =
-    (robinsonSchenstedKnuth (twoLineArrayEquivMatrix.symm A).val).1 :=
-  congrArg Prod.fst (pairRows_rskMatrixEquiv A)
+    (robinsonSchenstedKnuth (twoLineArrayEquivMatrix.symm A).val).1 := by
+  simp [rskMatrixEquiv]
 
 /-- The rows of the second tableau of a matrix are those of the recording tableau of its two-line
 array. -/
 @[simp]
 theorem toRows_snd_snd_rskMatrixEquiv : (rskMatrixEquiv m n A).2.2.toRows =
-    (robinsonSchenstedKnuth (twoLineArrayEquivMatrix.symm A).val).2 :=
-  congrArg Prod.snd (pairRows_rskMatrixEquiv A)
+    (robinsonSchenstedKnuth (twoLineArrayEquivMatrix.symm A).val).2 := by
+  simp [rskMatrixEquiv]
 
 /-- **The symmetry of the correspondence**: transposing a matrix exchanges its two tableaux. -/
 @[simp]
 theorem rskMatrixEquiv_transpose : rskMatrixEquiv n m Aᵀ =
     ⟨(rskMatrixEquiv m n A).1, (rskMatrixEquiv m n A).2.2, (rskMatrixEquiv m n A).2.1⟩ := by
-  refine pairRows_bijective.injective (Subtype.ext ?_)
-  rw [pairRows_rskMatrixEquiv, robinsonSchenstedKnuth_eq_swap_of_perm
+  refine (BoundedSSYT.pairRowsEquiv m n).injective (Subtype.ext ?_)
+  rw [BoundedSSYT.pairRowsEquiv_apply_coe, toRows_snd_fst_rskMatrixEquiv,
+    toRows_snd_snd_rskMatrixEquiv, robinsonSchenstedKnuth_eq_swap_of_perm
     (twoLineArrayEquivMatrix.symm A).property (twoLineArrayEquivMatrix.symm Aᵀ).property]
-  · simp [pairRows, Prod.ext_iff]
+  · simp
   · exact (perm_map_swap_iff_twoLineArrayEquivMatrix_eq_transpose _ _).mpr (by simp)
 
 /-- The letter `j` occurs in the first tableau of a matrix as often as the sum of column `j`. -/
@@ -145,7 +115,8 @@ theorem content_snd_fst_rskMatrixEquiv (j : Fin n) :
 theorem content_snd_snd_rskMatrixEquiv (i : Fin m) :
     (rskMatrixEquiv m n A).2.2.val.content i = ∑ j, A i j := by
   have h := content_snd_fst_rskMatrixEquiv Aᵀ i
-  rwa [rskMatrixEquiv_transpose] at h
+  rw [rskMatrixEquiv_transpose] at h
+  simpa only [transpose_apply] using h
 
 /-- The number of cells of the common shape of the two tableaux of a matrix is the sum of its
 entries. -/

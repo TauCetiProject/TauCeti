@@ -61,12 +61,12 @@ variable {inner outer : YoungDiagram}
 variable {L σ : Type*}
 
 /-- A function on the skew cells that weakly increases along each row and strictly increases down
-each column is a P-partition, for every labelling `γ` of the cells that increases along each
-row. -/
-theorem isPPartition_of_rows_cols [Preorder L] [Preorder σ]
+each column is a P-partition, for every labelling `γ` of the cells that never decreases from left to
+right along a row. -/
+theorem isPPartition_of_rows_cols [LT L] [Preorder σ]
     {γ : ↥(outer.cells \ inner.cells) → L}
     (hrow : ∀ a b : ↥(outer.cells \ inner.cells), a.val.1 = b.val.1 → a.val.2 < b.val.2 →
-      γ a < γ b)
+      ¬ γ b < γ a)
     {g : ↥(outer.cells \ inner.cells) → σ}
     (hr : ∀ c d : ↥(outer.cells \ inner.cells), c.val.1 = d.val.1 → c.val.2 < d.val.2 →
       g c ≤ g d)
@@ -77,14 +77,15 @@ theorem isPPartition_of_rows_cols [Preorder L] [Preorder σ]
   lt a b hab hγ := by
     refine (YoungDiagram.apply_le_apply_and_lt_of_le hr hc hab.le).2
       (hab.le.1.lt_of_ne fun h => ?_)
-    exact (hγ.trans (hrow a b h ((Prod.lt_iff.mp hab).resolve_left fun h' => h'.1.ne h).2)).false
+    exact hrow a b h ((Prod.lt_iff.mp hab).resolve_left fun h' => h'.1.ne h).2 hγ
 
 /-- **The entries of a semistandard skew tableau form a P-partition** of the skew cells, ordered
-componentwise, for every labelling `γ` of the cells that increases along each row. -/
-theorem SkewSemistandardYoungTableau.isPPartition [Preorder L]
+componentwise, for every labelling `γ` of the cells that never decreases from left to right along a
+row. -/
+theorem SkewSemistandardYoungTableau.isPPartition [LT L]
     {γ : ↥(outer.cells \ inner.cells) → L}
     (hrow : ∀ a b : ↥(outer.cells \ inner.cells), a.val.1 = b.val.1 → a.val.2 < b.val.2 →
-      γ a < γ b)
+      ¬ γ b < γ a)
     (T : SkewSemistandardYoungTableau inner outer) :
     IsPPartition γ fun c : ↥(outer.cells \ inner.cells) => T c.val.1 c.val.2 :=
   isPPartition_of_rows_cols hrow
@@ -108,7 +109,8 @@ theorem isSemistandardFilling_iff_isPPartition {n : ℕ} [Preorder L]
     {f : ↥(outer.cells \ inner.cells) → Fin n} :
     IsSemistandardFilling _ f ↔ IsPPartition γ f := by
   rw [isSemistandardFilling_iff]
-  exact ⟨fun hf => isPPartition_of_rows_cols hrow (fun c d => (hf c d).1) fun c d => (hf c d).2,
+  exact ⟨fun hf => isPPartition_of_rows_cols (fun a b h hj => (hrow a b h hj).not_gt)
+      (fun c d => (hf c d).1) fun c d => (hf c d).2,
     fun hf c d => ⟨fun h hj => hf.monotone (Prod.mk_le_mk.mpr ⟨h.le, hj.le⟩),
       fun h hi => hf.lt (Subtype.coe_lt_coe.mp (Prod.lt_iff.mpr (Or.inl ⟨hi, h.le⟩)))
         (hcol c d h hi)⟩⟩

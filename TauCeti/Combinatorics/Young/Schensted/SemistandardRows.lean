@@ -24,6 +24,8 @@ the tableaux of shape `μ` correspond to those with the row lengths of `μ`
 * `TauCeti.BoundedSSYT.toRows`: the rows of a semistandard tableau.
 * `TauCeti.BoundedSSYT.rowsEquiv`: semistandard tableaux of shape `μ` correspond to the lists of
   tableau rows with the row lengths of `μ`.
+* `TauCeti.BoundedSSYT.pairRowsEquiv`: pairs of semistandard tableaux of a common shape correspond
+  to the pairs of lists of tableau rows with the same row lengths.
 
 ## Main results
 
@@ -146,10 +148,63 @@ in the content of the tableau. -/
 @[simp]
 theorem count_flatten_toRows (T : BoundedSSYT n μ) (a : Fin n) :
     T.toRows.flatten.count a = T.val.content a := by
-  rw [← Multiset.coe_count, toRows, coe_flatten_fillingRows, Multiset.count_map,
-    SemistandardYoungTableau.content_apply, ← Finset.filter_val, Finset.card_val,
-    Finset.univ_eq_attach]
-  simp only [Fin.ext_iff, eq_comm (a := (a : ℕ)), Finset.card_map, Finset.card_attach,
-    Finset.filter_attach (fun c : ℕ × ℕ => T.val c.1 c.2 = a)]
+  have hmap : (T.toRows.flatten : Multiset (Fin n)).map Fin.val =
+      μ.cells.val.map fun c => T.val c.1 c.2 := by
+    rw [toRows, coe_flatten_fillingRows, Multiset.map_map]
+    exact Multiset.attach_map_val' μ.cells.val fun c => T.val c.1 c.2
+  rw [← Multiset.coe_count, ← Multiset.count_map_eq_count' _ _ Fin.val_injective, hmap,
+    SemistandardYoungTableau.content_apply, Multiset.count_map]
+  simp [Finset.card, eq_comm]
+
+/-- Two semistandard tableaux whose rows have the same lengths have the same shape. -/
+theorem shape_eq_of_length_getD_toRows_eq {m : ℕ} {ν : YoungDiagram} (P : BoundedSSYT n μ)
+    (Q : BoundedSSYT m ν)
+    (h : ∀ i, (P.toRows.getD i []).length = (Q.toRows.getD i []).length) : μ = ν :=
+  rowLen_injective <| funext fun i => by simpa using h i
+
+/-- **Pairs of semistandard tableaux of a common shape**, the first in the alphabet
+`{0, …, n - 1}` and the second in the alphabet `{0, …, m - 1}`, are the pairs of lists of tableau
+rows with the same row lengths. A pair of tableaux goes to its two lists of rows. -/
+noncomputable def pairRowsEquiv (n m : ℕ) :
+    (Σ μ : YoungDiagram, BoundedSSYT n μ × BoundedSSYT m μ) ≃
+      {p : List (List (Fin n)) × List (List (Fin m)) // p.1.IsTableauRows ∧ p.2.IsTableauRows ∧
+        ∀ i, (p.1.getD i []).length = (p.2.getD i []).length} :=
+  Equiv.ofBijective
+    (fun x => ⟨(x.2.1.toRows, x.2.2.toRows), x.2.1.isTableauRows_toRows,
+      x.2.2.isTableauRows_toRows, by simp⟩) <| by
+    constructor
+    · rintro ⟨μ, P, Q⟩ ⟨ν, P', Q'⟩ h
+      obtain ⟨hP, hQ⟩ : P.toRows = P'.toRows ∧ Q.toRows = Q'.toRows :=
+        Prod.ext_iff.mp (congrArg Subtype.val h)
+      obtain rfl := shape_eq_of_length_getD_toRows_eq P P' fun i => by rw [hP]
+      rw [toRows_inj.mp hP, toRows_inj.mp hQ]
+    · rintro ⟨⟨_, _⟩, hP, hQ, hPQ⟩
+      obtain ⟨μ, P, rfl⟩ := exists_toRows_eq_iff.mpr hP
+      obtain ⟨ν, Q, rfl⟩ := exists_toRows_eq_iff.mpr hQ
+      obtain rfl := shape_eq_of_length_getD_toRows_eq P Q hPQ
+      exact ⟨⟨μ, P, Q⟩, rfl⟩
+
+/-- `TauCeti.BoundedSSYT.pairRowsEquiv` sends a pair of tableaux to their rows. -/
+@[simp]
+theorem pairRowsEquiv_apply_coe {m : ℕ}
+    (x : Σ μ : YoungDiagram, BoundedSSYT n μ × BoundedSSYT m μ) :
+    (pairRowsEquiv n m x : List (List (Fin n)) × List (List (Fin m))) =
+      (x.2.1.toRows, x.2.2.toRows) := (rfl)
+
+/-- The first tableau of the pair with given rows has the first list as its rows. -/
+@[simp]
+theorem toRows_snd_fst_pairRowsEquiv_symm {m : ℕ}
+    (p : {p : List (List (Fin n)) × List (List (Fin m)) // p.1.IsTableauRows ∧
+      p.2.IsTableauRows ∧ ∀ i, (p.1.getD i []).length = (p.2.getD i []).length}) :
+    ((pairRowsEquiv n m).symm p).2.1.toRows = p.val.1 :=
+  congrArg (fun q => q.val.1) ((pairRowsEquiv n m).apply_symm_apply p)
+
+/-- The second tableau of the pair with given rows has the second list as its rows. -/
+@[simp]
+theorem toRows_snd_snd_pairRowsEquiv_symm {m : ℕ}
+    (p : {p : List (List (Fin n)) × List (List (Fin m)) // p.1.IsTableauRows ∧
+      p.2.IsTableauRows ∧ ∀ i, (p.1.getD i []).length = (p.2.getD i []).length}) :
+    ((pairRowsEquiv n m).symm p).2.2.toRows = p.val.2 :=
+  congrArg (fun q => q.val.2) ((pairRowsEquiv n m).apply_symm_apply p)
 
 end TauCeti.BoundedSSYT
