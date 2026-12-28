@@ -15,6 +15,7 @@ import Mathlib.Algebra.Order.Group.CompleteLattice
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval.OpenPos
 import TauCeti.Order.Monotone.Unimodal
+import TauCeti.Topology.ContinuousMap.Compact
 import TauCeti.Topology.MetricSpace.Bounded
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Diameter
 import TauCeti.Topology.MetricSpace.Length.Dyadic
@@ -72,6 +73,12 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
   an interval on which `g` goes up and then down.
 * `TauCeti.codingDist_smul`, `TauCeti.iSup_codingDist_smul`: `d_{a g} = a d_g` for `a ≥ 0`, and the
   same for the largest values.
+* `TauCeti.codingMin_add_const`, `TauCeti.codingDist_add_const`,
+  `TauCeti.abs_codingMin_sub_codingMin_le`: `m_{g + c} = m_g + c` and `d_{g + c} = d_g` for a
+  constant `c`, and `|m_g(s, t) - m_h(s, t)| ≤ ‖g - h‖`.
+* `TauCeti.abs_codingDist_sub_codingDist_le`: `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`.
+* `Continuous.codingMin`, `Continuous.codingDist`: `m_g(s, t)` and `d_g(s, t)` are jointly
+  continuous in `g`, `s` and `t`.
 * `TauCeti.codingMin_interpolate`: the minima of a piecewise linear function between grid points.
 * `TauCeti.codingDist_interpolate_of_mem_Icc`: `d_g` on a grid interval of a piecewise linear
   function.
@@ -349,19 +356,26 @@ theorem codingMin_le_codingMin_add_norm_sub (g h : C(I, ℝ)) (s t : I) :
   rw [sub_apply] at hgh
   linarith [codingMin_le g hr]
 
+/-- `|m_g(s, t) - m_h(s, t)| ≤ ‖g - h‖`. -/
+theorem abs_codingMin_sub_codingMin_le (g h : C(I, ℝ)) (s t : I) :
+    |codingMin g s t - codingMin h s t| ≤ ‖g - h‖ := by
+  have h₁ := codingMin_le_codingMin_add_norm_sub g h s t
+  have h₂ := codingMin_le_codingMin_add_norm_sub h g s t
+  rw [norm_sub_rev] at h₂
+  rw [abs_sub_le_iff]
+  constructor <;> linarith
+
+/-- `m_g(s, t)` is `1`-Lipschitz in `g` for the uniform norm. -/
+theorem lipschitzWith_codingMin (s t : I) : LipschitzWith 1 fun g : C(I, ℝ) ↦ codingMin g s t :=
+  LipschitzWith.of_dist_le_mul fun g h ↦ by
+    rw [Real.dist_eq, dist_eq_norm, NNReal.coe_one, one_mul]
+    exact abs_codingMin_sub_codingMin_le g h s t
+
 /-- `d_g(s, t)` is `4`-Lipschitz in `g` for the uniform norm. -/
 theorem abs_codingDist_sub_codingDist_le (g h : C(I, ℝ)) (s t : I) :
     |codingDist g s t - codingDist h s t| ≤ 4 * ‖g - h‖ := by
-  have hs := (g - h).apply_le_norm s
-  have hs' := (h - g).apply_le_norm s
-  have ht := (g - h).apply_le_norm t
-  have ht' := (h - g).apply_le_norm t
-  have h₁ := codingMin_le_codingMin_add_norm_sub g h s t
-  have h₂ := codingMin_le_codingMin_add_norm_sub h g s t
-  rw [sub_apply] at hs hs' ht ht'
-  rw [norm_sub_rev] at hs' ht' h₂
-  rw [abs_le, codingDist_def, codingDist_def]
-  constructor <;> linarith
+  rw [codingDist_def, codingDist_def]
+  exact g.abs_add_sub_two_mul_sub_le h s t (abs_codingMin_sub_codingMin_le g h s t)
 
 /-- `d_g(s, t)` is `|g s - g t|` exactly when `g` is at least the smaller of `g s` and `g t` between
 `s` and `t`; for instance when `g` is monotone or antitone there. -/
@@ -408,6 +422,22 @@ theorem codingDist_smul {a : ℝ} (ha : 0 ≤ a) (g : C(I, ℝ)) (s t : I) :
 theorem iSup_codingDist_smul {a : ℝ} (ha : 0 ≤ a) (g : C(I, ℝ)) :
     ⨆ p : I × I, codingDist (a • g) p.1 p.2 = a * ⨆ p : I × I, codingDist g p.1 p.2 := by
   simp only [codingDist_smul ha, Real.mul_iSup_of_nonneg ha]
+
+/-- `m_{g + c} = m_g + c` for a constant `c`. -/
+@[simp]
+theorem codingMin_add_const (g : C(I, ℝ)) (c : ℝ) (s t : I) :
+    codingMin (g + ContinuousMap.const I c) s t = codingMin g s t + c := by
+  obtain ⟨r, hr, hgr⟩ := exists_mem_uIcc_eq_codingMin g s t
+  refine le_antisymm ?_ ((le_codingMin_iff _).2 fun r' hr' ↦ ?_)
+  · simpa [hgr] using codingMin_le (g + ContinuousMap.const I c) hr
+  · simpa using codingMin_le g hr'
+
+/-- `d_{g + c} = d_g` for a constant `c`. -/
+@[simp]
+theorem codingDist_add_const (g : C(I, ℝ)) (c : ℝ) (s t : I) :
+    codingDist (g + ContinuousMap.const I c) s t = codingDist g s t := by
+  simp only [codingDist_def, codingMin_add_const, add_apply, ContinuousMap.const_apply]
+  ring
 
 /-- The function `0` puts all times at distance `0`. -/
 @[simp]
@@ -695,6 +725,32 @@ instance isOpenPosMeasure_mass (g : C(I, ℝ)) :
   exact (continuous_proj g).isOpenPosMeasure_map (surjective_proj g)
 
 end CodedTree
+
+/-- `m_g(s, t)` is jointly continuous in the coding function `g` and the two times `s` and `t`. -/
+@[fun_prop]
+theorem _root_.Continuous.codingMin {X : Type*} [TopologicalSpace X] {f : X → C(I, ℝ)}
+    {s t : X → I} (hf : Continuous f) (hs : Continuous s) (ht : Continuous t) :
+    Continuous fun x ↦ TauCeti.codingMin (f x) (s x) (t x) := by
+  have : Continuous fun p : C(I, ℝ) × I × I ↦ TauCeti.codingMin p.1 p.2.1 p.2.2 := by
+    refine continuous_prod_of_continuous_lipschitzWith _ 1 (fun g ↦ ?_)
+      fun p ↦ lipschitzWith_codingMin p.1 p.2
+    -- for fixed `g`, `m_g(s, t) = (g s + g t - d_g(s, t)) / 2` and `d_g` is a distance on `T_g`
+    have h : (fun p : I × I ↦ TauCeti.codingMin g p.1 p.2) = fun p ↦
+        (g p.1 + g p.2 - dist (CodedTree.proj g p.1) (CodedTree.proj g p.2)) / 2 := by
+      ext p
+      rw [CodedTree.dist_proj, codingDist_def]
+      ring
+    rw [h]
+    fun_prop
+  exact this.comp (hf.prodMk (hs.prodMk ht))
+
+/-- `d_g(s, t)` is jointly continuous in the coding function `g` and the two times `s` and `t`. -/
+@[fun_prop]
+theorem _root_.Continuous.codingDist {X : Type*} [TopologicalSpace X] {f : X → C(I, ℝ)}
+    {s t : X → I} (hf : Continuous f) (hs : Continuous s) (ht : Continuous t) :
+    Continuous fun x ↦ TauCeti.codingDist (f x) (s x) (t x) := by
+  simp only [codingDist_def]
+  fun_prop
 
 /-- **The Gromov-Hausdorff bound** for coded trees (Le Gall, Lemma 2.4, p. 276):
 `d_GH(T_g, T_h) ≤ 2 ‖g - h‖`. -/
