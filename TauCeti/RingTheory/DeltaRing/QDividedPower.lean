@@ -70,6 +70,8 @@ is needed.
   and Example 16.9(2).
 * F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Appendix A, Lemma A.5,
   for the behaviour of `δ` and `γ` on the powers of `q - 1`.
+* S. Meyer and F. Wagner, *q-Hodge complexes and refined TC⁻*, arXiv:2410.23115v4, §3.2,
+  proof of Lemma 3.16, for the elements `φ x - [p]_q b δ x`.
 -/
 
 public section

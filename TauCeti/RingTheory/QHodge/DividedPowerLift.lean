@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DeltaRing.QDividedPower
 public import TauCeti.RingTheory.QHodge.NaiveFiltration
+import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.RingTheory.Polynomial.QInteger
 import TauCeti.RingTheory.PowerSeries.QInteger
 
@@ -15,7 +16,7 @@ import TauCeti.RingTheory.PowerSeries.QInteger
 
 Let `Q` be a `δ`-ring for a prime `p` with an element `q`, and let `π : Q → D` and `c : Q → K⟦X⟧` be
 comparison data for `h = q - 1` in the sense of `TauCeti.QHodge.IsRationalComparison`, with `p`
-invertible in `K`. Let `F` be a filtration of `D`, and let `x ∈ Q` and `α ≥ 2` be such that
+invertible in `K`. Let `F` be a filtration of `D`, and let `x ∈ Q` and `α ≠ 1` be such that
 `π x ^ α ∈ F¹` and `[p]_q` divides `φ (x ^ α)`. This is the situation of the `q`-divided power
 envelope `Q` and the divided power envelope `D` of the ideal `(x ^ α)`.
 
@@ -26,7 +27,7 @@ put
 `Γ = φ x - [p]_q b δ x = x ^ p + (q - 1) ^ (p - 1) a δ x`.
 
 The first expression shows that `[p]_q` divides `Γ ^ α`, and the second one that `Γ ^ α` lies in
-the `p`-th step, because `α ≥ 2`. As `[p]_q` becomes invertible in `K⟦X⟧`, the quotient
+the `p`-th step, because `α ≠ 1`. As `[p]_q` becomes invertible in `K⟦X⟧`, the quotient
 `Γ ^ α / [p]_q` is in the `p`-th step too. It reduces to `(π x ^ α) ^ p / p`, since `[p]_q` reduces
 to `p`. For `p = 2` one can take `a = -1` and `b = 1`, and the lift is
 `(x ^ 2 - (q - 1) δ x) ^ α / (1 + q)`.
@@ -45,14 +46,51 @@ which shows that the naive filtration is a `q`-deformation of the divided power 
 
 ## References
 
-* F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Example 4.24.
+* F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Example 4.24,
+  where a lift is given by a different formula.
+* S. Meyer and F. Wagner, *q-Hodge complexes and refined TC⁻*, arXiv:2410.23115v4, §3.2,
+  Paragraph 3.15 and Lemma 3.16. The element `Γ` is the element `Γ₁` of the proof of that lemma,
+  which constructs lifts of all the iterated divided powers.
 -/
 
 public section
 
 open PowerSeries
 
-namespace TauCeti.QHodge
+namespace TauCeti
+
+/-- If `x ^ α ∈ F¹` and `u ∈ Fᵖ⁻¹`, then `(x ^ p + u) ^ α ∈ Fᵖ`, unless `p` or `α` is `1`. For
+`α = 1` this fails in general, as `u` lies in `Fᵖ⁻¹` only. -/
+theorem AlgFiltration.pow_add_pow_mem {A : Type*} [CommSemiring A] (F : AlgFiltration A)
+    {p α : ℕ} (hp : p ≠ 1) (hα : α ≠ 1) {x u : A} (hx : x ^ α ∈ F.ideal 1)
+    (hu : u ∈ F.ideal (p - 1)) : (x ^ p + u) ^ α ∈ F.ideal p := by
+  have hxpow (k : ℕ) : (x ^ α) ^ k ∈ F.ideal k := by
+    simpa using SetLike.pow_mem_graded k hx
+  obtain rfl | hp₀ := eq_or_ne p 0
+  · simp
+  obtain rfl | hα₀ := eq_or_ne α 0
+  · simpa using hxpow p
+  rw [add_pow]
+  refine sum_mem fun i hi ↦ Ideal.mul_mem_right _ _ ?_
+  have hi : i ≤ α := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+  have hxi : (x ^ p) ^ i ∈ F.ideal (p * i / α) := by
+    have h : (x ^ p) ^ i = (x ^ α) ^ (p * i / α) * x ^ (p * i % α) := by
+      rw [← pow_mul, ← pow_mul, ← pow_add, Nat.div_add_mod]
+    exact h ▸ Ideal.mul_mem_right _ _ (hxpow _)
+  refine F.antitone ?_ (F.mul_mem hxi (SetLike.pow_mem_graded (α - i) hu))
+  rw [smul_eq_mul]
+  -- It remains to see that `p ≤ ⌊p i / α⌋ + j (p - 1)`, where `j = α - i`.
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hi
+  rw [Nat.add_sub_cancel_left]
+  obtain rfl | rfl | hj : j = 0 ∨ j = 1 ∨ 2 ≤ j := by lia
+  · simp [Nat.mul_div_cancel p (by lia : 0 < i)]
+  · have h2 := Nat.mul_le_mul_right i (by lia : 2 ≤ p)
+    have : 1 ≤ p * i / (i + 1) := (Nat.one_le_div_iff i.succ_pos).2 (by lia)
+    lia
+  · have := Nat.mul_le_mul_right (p - 1) hj
+    lia
+
+namespace QHodge
 
 open DeltaRing QCrys
 
@@ -83,10 +121,11 @@ theorem mem_naiveFiltration_ideal_of_qInteger_mul_eq (hp : IsUnit (p : K)) {α :
     (hab : (p : Q) = (q - 1) ^ (p - 1) * a + qInteger q p * b)
     (hy : qInteger q p * y = (frobenius p Q x - qInteger q p * (b * delta p x)) ^ α) :
     y ∈ (naiveFiltration F c).ideal p := by
-  have hmem := (naiveFiltration F c).pow_add_pow_mul_pow_mem (Fact.out : p.Prime).ne_one hα
-    H.self_mem_naiveFiltration_ideal_one
+  have hq : (q - 1) ^ (p - 1) ∈ (naiveFiltration F c).ideal (p - 1) := by
+    simpa using SetLike.pow_mem_graded (p - 1) (H.self_mem_naiveFiltration_ideal_one (F := F))
+  have hmem := (naiveFiltration F c).pow_add_pow_mem (Fact.out : p.Prime).ne_one hα
     (H.mem_naiveFiltration_ideal_one_of_map_mem (F := F) (x := x ^ α) (by simpa using hx))
-    (a * delta p x)
+    (Ideal.mul_mem_right (a * delta p x) _ hq)
   rw [← frobenius_sub_qInteger_mul_eq hab, ← hy, naiveFiltration_ideal, Ideal.mem_comap, map_mul,
     Ideal.unit_mul_mem_iff_mem _ (H.isUnit_apply_qInteger hp)] at hmem
   rwa [naiveFiltration_ideal, Ideal.mem_comap]
@@ -115,4 +154,6 @@ theorem exists_mem_naiveFiltration_ideal_natCast_mul_apply_eq (hp : IsUnit (p : 
 
 end IsRationalComparison
 
-end TauCeti.QHodge
+end QHodge
+
+end TauCeti

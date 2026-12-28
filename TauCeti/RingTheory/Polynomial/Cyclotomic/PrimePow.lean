@@ -92,6 +92,8 @@ radicals is why completion at `(p, [p]_q)` agrees with completion at `(p, q - 1)
   `q`-de Rham prism `(ℤ_p⟦q - 1⟧, ([p]_q))`.
 * F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Appendix A: the
   decomposition of `[p]_q` in the denominator estimates for `q`-divided powers.
+* S. Meyer and F. Wagner, *q-Hodge complexes and refined TC⁻*, arXiv:2410.23115v4, §3.2,
+  proof of Lemma 3.16, for `p` as a combination of a power of `q - 1` and `Φ_{p ^ n}(q)`.
 -/
 
 public section
