@@ -350,11 +350,15 @@ gradient `ψ ∇u + u ∇ψ` of `ψ u` satisfies
 Unlike `TauCeti.W1p.norm_contDiffSMul_le`, the bounds on `ψ` and on `∇ψ` enter separately. This is
 the form that estimates on a ball of radius `r` need, where a cutoff has `|ψ| ≤ 1` but `‖∇ψ‖` of
 order `1 / r`. -/
-theorem W1p.eLpNorm_smul_gradient_add_smul_le (hpsi : ContDiff ℝ ∞ psi) {P N : ℝ} (hP0 : 0 ≤ P)
-    (hN0 : 0 ≤ N) (hP : ∀ x ∈ Omega, |psi x| ≤ P) (hN : ∀ x ∈ Omega, ‖∇ psi x‖ ≤ N)
-    (u : W1p mu Omega p) :
+theorem W1p.eLpNorm_smul_gradient_add_smul_le (hpsi : ContDiff ℝ ∞ psi) {P N : ℝ}
+    (hP : ∀ x ∈ Omega, |psi x| ≤ P) (hN : ∀ x ∈ Omega, ‖∇ psi x‖ ≤ N) (u : W1p mu Omega p) :
     eLpNorm (fun x => psi x • W1p.gradient u x + W1p.value u x • ∇ psi x) p (mu.restrict Omega) ≤
       ENNReal.ofReal (P * ‖W1p.gradient u‖ + N * ‖W1p.value u‖) := by
+  -- If `Ω` is empty, the left side is zero; otherwise the bounds give `0 ≤ P` and `0 ≤ N`.
+  rcases (Omega : Set E).eq_empty_or_nonempty with hΩ | ⟨x, hx⟩
+  · simp [hΩ]
+  have hP0 : 0 ≤ P := (abs_nonneg _).trans (hP x hx)
+  have hN0 : 0 ≤ N := (norm_nonneg _).trans (hN x hx)
   have hmem := ae_restrict_mem (μ := mu) Omega.isOpen.measurableSet
   have h1 : eLpNorm (fun x => psi x • W1p.gradient u x) p (mu.restrict Omega) ≤
       ENNReal.ofReal P * eLpNorm (W1p.gradient u) p (mu.restrict Omega) :=
