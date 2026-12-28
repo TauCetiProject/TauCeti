@@ -262,8 +262,7 @@ private theorem continuous_testLinearMap_chartTestCLM
       (TestFunction.ofSupportedIn (Ω := ⟨c.target, c.open_target⟩) hL φ)).val (by
         rw [Bundle.Trivialization.tsupport_chartTestSection]
         exact image_mono φ.tsupport_subset)
-    rwa [← ContMDiffSection.tsupport_def, ← BundleTest.toSection_eq_val (𝕜 := ℂ),
-      hP'.toSection_testLinearMap, BundleTest.toSection_eq_val, t.val_symm_chartTestCLM]
+    rwa [← ContMDiffSection.tsupport_def, hP'.val_symm_testLinearMap, t.val_symm_chartTestCLM]
   -- Decompose the outputs along the chart cutoffs meeting `K'`.
   have heq := funext fun φ ↦ (A.sum_chartTestCLM_localize (fun y ↦ trivializationAt W F y) hAF
     hK' (hsupp φ)).symm
@@ -275,8 +274,7 @@ private theorem continuous_testLinearMap_chartTestCLM
       (A.chartSupport y) (A.chartSupport_subset_target y) (A.mapsTo_chartSupport y))).congr
     fun φ ↦ ?_
   rw [A.localize_apply, Function.comp_apply, TestFunction.coe_ofSupportedInCLM,
-    ← BundleTest.toSection_eq_val (𝕜 := ℂ),
-    hP'.toSection_testLinearMap, BundleTest.toSection_eq_val, t.val_symm_chartTestCLM]
+    hP'.val_symm_testLinearMap, t.val_symm_chartTestCLM]
 
 variable [SigmaCompactSpace M]
 
@@ -476,9 +474,10 @@ theorem sectionPseudodifferentialCLM_comp {U : Type*} [NormedAddCommGroup U] [No
     (hRP : R ∘ₗ P ∈ sectionClassicalPseudodifferentialOperators (m' + m) :=
       comp_mem_sectionClassicalPseudodifferentialOperators (P := P) (R := R) hR hP) :
     sectionPseudodifferentialCLM (R ∘ₗ P) hRP =
-      (sectionPseudodifferentialCLM R hR).comp (sectionPseudodifferentialCLM P hP) := by
-  ext
-  simp [sectionPseudodifferentialCLM_eq_testLinearMap]
+      (sectionPseudodifferentialCLM R hR).comp (sectionPseudodifferentialCLM P hP) :=
+  ContinuousLinearMap.ext fun s ↦ LinearMap.congr_fun
+    ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hR).1.testLinearMap_comp
+      (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1) s
 
 /-- **Pseudodifferential operators have compactly supported outputs.** For every compact `L ⊆ M`
 there is a compact `L' ⊆ M` containing the supports of the `P t` for all bundle tests `t` of `E`

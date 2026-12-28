@@ -94,12 +94,6 @@ theorem smul_comp_cutoff_apply (hg : HasCompactSupport g)
   simp only [LinearMap.smul_apply, LinearMap.comp_apply,
     ContMDiffSection.smul_apply_of_normedAlgebra]
 
-/-- The compression of the restriction of `P` to bundle tests is the compression of `P`. -/
-theorem smul_comp_toSection_comp_cutoff (hg : HasCompactSupport g) :
-    f • ((P ∘ₗ BundleTest.toSection ℂ 𝓘(ℝ, CoordinateSpace n) V E) ∘ₗ
-      BundleTest.cutoff V E g hg) = f • (P ∘ₗ (g • LinearMap.id)) :=
-  LinearMap.ext fun s ↦ by simp
-
 /-- Compressing a compression by smaller cutoffs: if `χ = 1` on the support of `f` and `χ' = 1` on
 the support of `g`, then `f (χ A χ') g = f A g`. -/
 theorem smul_comp_smul_comp_cutoff {χ χ' : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
@@ -136,6 +130,13 @@ theorem isTestSectionProperlySupported_iff :
         (∀ᶠ y in 𝓝ˢ K', s y = 0) → ∀ x ∈ K, A s x = 0 := by
   simp only [IsTestSectionProperlySupported, isSectionProperlySupportedAlong_iff,
     ContMDiffSection.tsupport_def, BundleTest.toSection_apply]
+
+/-- Proper support on bundle tests is proper support along the map to smooth sections, so the
+lemmas about `TauCeti.IsSectionProperlySupportedAlong` apply to it. -/
+theorem isTestSectionProperlySupported_iff_along :
+    IsTestSectionProperlySupported A ↔
+      IsSectionProperlySupportedAlong (BundleTest.toSection ℂ _ V E) A :=
+  Iff.rfl
 
 theorem isTestSectionProperlySupported_zero :
     IsTestSectionProperlySupported (0 : BundleTest 𝓘(ℝ, CoordinateSpace n) V E →ₗ[ℂ]
@@ -257,7 +258,7 @@ theorem comp_toSection_mem_testSectionClassicalPseudodifferentialOperators
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
     P ∘ₗ BundleTest.toSection ℂ _ V E ∈ testSectionClassicalPseudodifferentialOperators m :=
   fun f g _ hg ↦ by
-    rw [smul_comp_toSection_comp_cutoff]
+    rw [LinearMap.comp_assoc, BundleTest.toSection_comp_cutoff]
     exact smul_mem_sectionClassicalPseudodifferentialOperators
       (comp_smul_mem_sectionClassicalPseudodifferentialOperators hP g) f
 
@@ -276,7 +277,7 @@ theorem IsSectionProperlySupported.comp_toSection_mem_iff (hP : IsSectionProperl
   obtain ⟨θ, hθ, hPθ⟩ := hP.exists_hasCompactSupport_smul_comp_comp_smul_eq hχ
   refine ⟨χ, fun x hx ↦ hχ1.self_of_nhdsSet x hx, ?_⟩
   convert h χ θ hχ hθ using 1
-  rw [smul_comp_toSection_comp_cutoff, hPθ]
+  rw [LinearMap.comp_assoc, BundleTest.toSection_comp_cutoff, hPθ]
 
 /-- A properly supported operator between bundles has order `-∞` exactly when its restriction to
 compactly supported sections is locally smoothing. -/

@@ -262,6 +262,12 @@ theorem isSectionProperlySupported_iff :
           (∀ᶠ y in 𝓝ˢ K', s y = 0) → ∀ x ∈ K, P s x = 0 :=
   Iff.rfl
 
+/-- Proper support is proper support along the identity, so the lemmas about
+`TauCeti.IsSectionProperlySupportedAlong` apply to properly supported operators. -/
+theorem isSectionProperlySupported_iff_along :
+    IsSectionProperlySupported P ↔ IsSectionProperlySupportedAlong LinearMap.id P :=
+  Iff.rfl
+
 theorem isSectionProperlySupported_zero :
     IsSectionProperlySupported (0 : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :=

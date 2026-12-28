@@ -28,6 +28,10 @@ continuous for the test topologies, which is
 * `TauCeti.IsSectionProperlySupported.toSection_testLinearMap`: it is the action of the operator on
   the underlying sections, with the composed form
   `TauCeti.IsSectionProperlySupported.toSection_comp_testLinearMap`.
+* `TauCeti.testLinearMap_id`, `TauCeti.IsSectionProperlySupported.testLinearMap_add`,
+  `TauCeti.IsSectionProperlySupported.testLinearMap_smul`,
+  `TauCeti.IsSectionProperlySupported.testLinearMap_comp`: the action on bundle tests respects the
+  identity, sums, scalar multiples and composites.
 -/
 
 public section
@@ -70,6 +74,14 @@ theorem IsSectionProperlySupported.toSection_testLinearMap (hP : IsSectionProper
     BundleTest.toSection ℂ _ W F (hP.testLinearMap s) = P (BundleTest.toSection ℂ _ V E s) :=
   LinearMap.codRestrictOfInjective_comp_apply ..
 
+/-- `TauCeti.IsSectionProperlySupported.toSection_testLinearMap` for the compactly supported
+sections underlying bundle tests, the form in which chart localizations take their inputs. -/
+theorem IsSectionProperlySupported.val_symm_testLinearMap (hP : IsSectionProperlySupported P)
+    (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) :
+    ((BundleTest.ofCompactlySupported _ W F).symm (hP.testLinearMap s)).val =
+      P ((BundleTest.ofCompactlySupported _ V E).symm s).val := by
+  simpa only [BundleTest.toSection_eq_val] using hP.toSection_testLinearMap s
+
 @[simp]
 theorem IsSectionProperlySupported.testLinearMap_apply (hP : IsSectionProperlySupported P)
     (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) (x : M) :
@@ -82,5 +94,34 @@ theorem IsSectionProperlySupported.toSection_comp_testLinearMap
     (hP : IsSectionProperlySupported P) :
     BundleTest.toSection ℂ _ W F ∘ₗ hP.testLinearMap = P ∘ₗ BundleTest.toSection ℂ _ V E :=
   LinearMap.ext hP.toSection_testLinearMap
+
+/-- The identity acts on bundle tests as the identity. -/
+@[simp]
+theorem testLinearMap_id :
+    (isSectionProperlySupported_id (n := n) (M := M) (V := V) (E := E)).testLinearMap =
+      LinearMap.id :=
+  LinearMap.ext fun s ↦ BundleTest.toSection_injective (𝕜 := ℂ) (by simp)
+
+/-- The action on bundle tests of a sum is the sum of the actions. -/
+theorem IsSectionProperlySupported.testLinearMap_add {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : IsSectionProperlySupported P) (hQ : IsSectionProperlySupported Q) :
+    (hP.add hQ).testLinearMap = hP.testLinearMap + hQ.testLinearMap :=
+  LinearMap.ext fun s ↦ BundleTest.toSection_injective (𝕜 := ℂ) (by simp)
+
+/-- The action on bundle tests of a scalar multiple is the scalar multiple of the action. -/
+theorem IsSectionProperlySupported.testLinearMap_smul (hP : IsSectionProperlySupported P) (c : ℂ) :
+    (hP.smul c).testLinearMap = c • hP.testLinearMap :=
+  LinearMap.ext fun s ↦ BundleTest.toSection_injective (𝕜 := ℂ) (by simp)
+
+/-- The action on bundle tests of a composite is the composite of the actions. -/
+theorem IsSectionProperlySupported.testLinearMap_comp {U : Type*} [NormedAddCommGroup U]
+    [NormedSpace ℂ U] {G : M → Type*} [TopologicalSpace (TotalSpace U G)]
+    [∀ x, AddCommGroup (G x)] [∀ x, Module ℝ (G x)] [∀ x, Module ℂ (G x)]
+    [∀ x, TopologicalSpace (G x)] [FiberBundle U G] [VectorBundle ℝ U G] [VectorBundle ℂ U G]
+    {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯}
+    (hR : IsSectionProperlySupported R) (hP : IsSectionProperlySupported P) :
+    (hR.comp hP).testLinearMap = hR.testLinearMap ∘ₗ hP.testLinearMap :=
+  LinearMap.ext fun s ↦ BundleTest.toSection_injective (𝕜 := ℂ) (by simp)
 
 end TauCeti

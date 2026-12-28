@@ -21,8 +21,9 @@ Let `V → M` be a smooth vector bundle over a real manifold, linear over a norm
 An operator `A` defined only on tests is studied through the operators `s ↦ f A (g s)`, which are
 defined on all smooth sections. Composing with `TauCeti.BundleTest.cutoff` produces them, and
 composing with `TauCeti.BundleTest.toSection` restricts an operator on sections to tests. Either
-composite of the two maps is multiplication by `g`, so cutting off by a function equal to `1` on the
-support of a test does not change it (`TauCeti.BundleTest.cutoff_toSection_eq_self`).
+composite of the two maps is multiplication by `g` (`TauCeti.BundleTest.toSection_comp_cutoff` on
+sections), so cutting off by a function equal to `1` on the support of a test does not change it
+(`TauCeti.BundleTest.cutoff_toSection_eq_self`).
 
 ## References
 
@@ -78,11 +79,6 @@ variable (F V) in
 `𝕜`-linear map into the bundle tests. -/
 def cutoff (g : C^∞⟮I, M; 𝓘(ℝ, 𝕜), 𝕜⟯) (hg : HasCompactSupport g) :
     Cₛ^∞⟮I; F, V⟯ →ₗ[𝕜] BundleTest I F V :=
-  have : ContMDiffRing 𝓘(ℝ, 𝕜) ∞ 𝕜 :=
-    { toContMDiffAdd := instContMDiffAddSelf
-      contMDiff_mul := by
-        rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod]
-        exact contDiff_mul.contMDiff }
   LinearMap.codRestrictOfInjective (g • (LinearMap.id : Cₛ^∞⟮I; F, V⟯ →ₗ[𝕜] Cₛ^∞⟮I; F, V⟯))
     (toSection 𝕜 I F V) toSection_injective fun s ↦ mem_range_toSection.2 <|
       ContMDiffSection.isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra hg s
@@ -93,6 +89,11 @@ variable {g : C^∞⟮I, M; 𝓘(ℝ, 𝕜), 𝕜⟯} (hg : HasCompactSupport g)
 theorem toSection_cutoff (s : Cₛ^∞⟮I; F, V⟯) :
     toSection 𝕜 I F V (cutoff F V g hg s) = g • s :=
   LinearMap.codRestrictOfInjective_comp_apply ..
+
+/-- Cutting off by `g` and forgetting the support is multiplication by `g`. -/
+theorem toSection_comp_cutoff :
+    toSection 𝕜 I F V ∘ₗ cutoff F V g hg = g • LinearMap.id :=
+  LinearMap.ext (toSection_cutoff hg)
 
 @[simp]
 theorem cutoff_apply (s : Cₛ^∞⟮I; F, V⟯) (x : M) : cutoff F V g hg s x = g x • s x := by
