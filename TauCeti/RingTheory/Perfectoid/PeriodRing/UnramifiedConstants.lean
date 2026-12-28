@@ -55,8 +55,8 @@ namespace ACris
 
 variable {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p] (ι : WittVector p k →+* R)
 
-/-- The lift `W(k) →+* A_cris(R)` of a ring homomorphism `ι : W(k) →+* R` through `θ_cris`. It is the
-Witt vector map of the homomorphism `k →+* R♭` adjoint to `ι`. -/
+/-- The lift `W(k) →+* A_cris(R)` of a ring homomorphism `ι : W(k) →+* R` through `θ_cris`. It is
+the Witt vector map of the homomorphism `k →+* R♭` adjoint to `ι`. -/
 def unramifiedConstants : WittVector p k →+* ACris p R :=
   (algebraMap (WittVector p (PreTilt R p)) (ACris p R)).comp
     (WittVector.map ((PreTilt.wittVectorHomEquiv p k R).symm ι))

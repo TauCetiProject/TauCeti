@@ -22,7 +22,8 @@ Let `R` be a `p`-adically complete ring in which `p` is not a unit, `A_inf = W(R
 divided-power envelope `A_inf[x ^ n / n! | x ∈ ker θ]`. This file constructs its functoriality in
 `R`, its Frobenius, the extension `θ_cris` of `θ`, and the action of a monoid acting on `R`. The
 maps out of `A_cris` are determined by their values on `A_inf`, because their targets have no
-`p`-torsion (`periodPDEnvelopeOfIdeal.Completion.ringHom_ext`). The maps between the rings `A_cris` respect the divided powers.
+`p`-torsion (`periodPDEnvelopeOfIdeal.Completion.ringHom_ext`). The maps between the
+rings `A_cris` respect the divided powers.
 
 No generator of `ker θ` occurs. If `ker θ = (ξ)`, the isomorphism
 `periodPDEnvelopeOfIdeal.Completion.presentation` with the completed divided-power envelope of `ξ`

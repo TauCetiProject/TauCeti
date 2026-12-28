@@ -119,8 +119,8 @@ theorem frobenius_algebraMap (x : ACris p R) :
 theorem frobenius_algebraMap_wittVector (w : WittVector p (PreTilt R p)) :
     frobenius p R (algebraMap (WittVector p (PreTilt R p)) (BCrisPlus p R) w) =
       algebraMap (WittVector p (PreTilt R p)) (BCrisPlus p R) (WittVector.frobenius w) := by
-  rw [IsScalarTower.algebraMap_apply _ (ACris p R), frobenius_algebraMap, ACris.frobenius_algebraMap,
-    ← IsScalarTower.algebraMap_apply]
+  rw [IsScalarTower.algebraMap_apply _ (ACris p R), frobenius_algebraMap,
+    ACris.frobenius_algebraMap, ← IsScalarTower.algebraMap_apply]
 
 /-- The iterates of the Frobenius of `B⁺_cris` extend those of the Witt vector Frobenius. -/
 @[simp]
@@ -183,8 +183,8 @@ section Action
 variable {G H : Type*} [Monoid G] [MulSemiringAction G R] [Monoid H] [MulSemiringAction H S]
 
 /-- An element `g` of a monoid acting on `R` acts on `B⁺_cris(R)` by the map induced by `r ↦ g • r`.
-This is a separate instance because otherwise the search for `SMul G (BCrisPlus p R)` first tries the
-algebra structures of the completion. -/
+This is a separate instance because otherwise the search for `SMul G (BCrisPlus p R)` first tries
+the algebra structures of the completion. -/
 instance instSMul : SMul G (BCrisPlus p R) where
   smul g := map p (MulSemiringAction.toRingHom G R g)
 

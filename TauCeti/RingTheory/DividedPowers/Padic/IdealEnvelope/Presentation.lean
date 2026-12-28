@@ -70,7 +70,8 @@ theorem localizationAwayPresentation_symm_algebraMap (h : I = span {ξ}) (x : Ph
       algebraMap Dhat (Localization.Away (p : Dhat)) ((presentation p h).symm x) := by
   rw [AlgEquiv.symm_apply_eq, localizationAwayPresentation_algebraMap, AlgEquiv.apply_symm_apply]
 
-/-- The localized presentation is the map induced by the presentation on the localizations at `p`. -/
+/-- The localized presentation is the map induced by the presentation on the localizations at
+`p`. -/
 theorem localizationAwayPresentation_apply (h : I = span {ξ}) (x : Localization.Away (p : Dhat)) :
     localizationAwayPresentation p h x =
       Localization.awayNatCastMap p (presentation p h : Dhat →+* Phat) x := by
@@ -86,8 +87,9 @@ theorem localizationAwayPresentation_map (f : A →+* B) (hf : I ≤ J.comap f)
     (hI : I = span {ξ}) (hJ : J = span {η}) (x : Localization.Away (p : Dhat)) :
     localizationAwayPresentation p hJ (Localization.awayNatCastMap p (map p f hf) x) =
       Localization.awayNatCastMap p
-        (f.mapPeriodPDEnvelope (p := p) (ξ := ξ) (η := η) (mem_span_singleton.mp
-          (hJ ▸ (hf (I.span_singleton_le_iff_mem.mp hI.ge) : f ξ ∈ J)))).mapPeriodPDEnvelopeCompletion
+        (RingHom.mapPeriodPDEnvelopeCompletion
+          (f.mapPeriodPDEnvelope (p := p) (ξ := ξ) (η := η) (mem_span_singleton.mp
+            (hJ ▸ (hf (I.span_singleton_le_iff_mem.mp hI.ge) : f ξ ∈ J)))))
         (localizationAwayPresentation p hI x) := by
   simp only [localizationAwayPresentation_apply]
   exact Localization.awayNatCastMap_apply_eq_of_comp_eq p

@@ -133,8 +133,8 @@ theorem map_logTeichmuller (x : Additive (tateSubgroup O p)) :
     (Canonical.ACris.map p f : D →+* _) (Canonical.ACris.continuous_map p f) rfl _).trans ?_
   congr 1
   apply Subtype.ext
-  simp only [RingHom.coe_coe, Canonical.ACris.map_algebraMap, toMul_ofMul, _root_.PreTilt.coe_toTateSubgroup,
-    mu_eq, map_sub, map_one, map_teichmuller]
+  simp only [RingHom.coe_coe, Canonical.ACris.map_algebraMap, toMul_ofMul,
+    _root_.PreTilt.coe_toTateSubgroup, mu_eq, map_sub, map_one, map_teichmuller]
 
 /-- The integral Tate logarithm is natural for maps of untilts, including Galois actions. -/
 @[simp]
