@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Inflation
-public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+public import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # Classes with a central restriction to a normal subgroup
@@ -268,7 +268,7 @@ def centralRestrictionCongr (e : W' ≃ₜ* W) (he : ∀ (w : W') (a : A), e w �
   toFun c := ⟨map e.toContinuousMonoidHom (.id A) he c,
     map_mem_centralRestriction _ _ _ (fun w hw ↦ (hN w).2 hw) (fun _ hz ↦ hz) c.property⟩
   invFun c := ⟨map e.symm.toContinuousMonoidHom (.id A)
-    (e.symm_apply_smul_eq he) c,
+    (e.toEquiv.symm_apply_smul_eq he) c,
     map_mem_centralRestriction _ _ _ (fun w hw ↦ (hN _).1 (by simpa using hw)) (fun _ hz ↦ hz)
       c.property⟩
   left_inv c := Subtype.ext <|
@@ -289,7 +289,7 @@ theorem coe_centralRestrictionCongr_symm_apply (e : W' ≃ₜ* W)
     (he : ∀ (w : W') (a : A), e w • a = w • a) (hN : ∀ w, e w ∈ N ↔ w ∈ N') (Z : Subgroup A)
     (c : (centralRestriction N' Z : Set (NonabelianH1 W' A))) :
     ((centralRestrictionCongr e he hN Z).symm c : NonabelianH1 W A) =
-      map e.symm.toContinuousMonoidHom (.id A) (e.symm_apply_smul_eq he) c :=
+      map e.symm.toContinuousMonoidHom (.id A) (e.toEquiv.symm_apply_smul_eq he) c :=
   (rfl)
 
 variable (e : W' ≃ₜ* W) (he : ∀ (w : W') (a : A), e w • a = w • a)
@@ -309,7 +309,7 @@ theorem centralRestrictionCongr_symm_one (Z : Subgroup A) :
       ⟨1, one_mem_centralRestriction⟩ := by
   apply Subtype.ext
   rw [coe_centralRestrictionCongr_symm_apply]
-  exact map_one e.symm.toContinuousMonoidHom (.id A) (e.symm_apply_smul_eq he)
+  exact map_one e.symm.toContinuousMonoidHom (.id A) (e.toEquiv.symm_apply_smul_eq he)
 
 /-- If `N` acts trivially and `Z` is central, the bijection transports restriction along the
 isomorphism of subgroups. Compatibility with `e` gives the trivial action of `N'`. -/
