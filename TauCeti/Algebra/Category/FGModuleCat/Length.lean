@@ -9,9 +9,8 @@ public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.RingTheory.Length
 public import TauCeti.CategoryTheory.Subobject.Length
 import Mathlib.Algebra.Category.ModuleCat.Subobject
-import TauCeti.Algebra.Category.FGModuleCat.Basic
+import TauCeti.Algebra.Category.FGModuleCat.Subobject
 import TauCeti.Algebra.Category.ModuleCat.Length
-import TauCeti.CategoryTheory.Subobject.FullSubcategory
 
 /-!
 # The length of a finitely generated module as an object of `FGModuleCat`
@@ -25,13 +24,11 @@ The length `CategoryTheory.length X` of a finitely generated module `X` as an ob
 
 ## Implementation notes
 
-A monomorphism of `FGModuleCat A` is injective (`FGModuleCat.preservesMonomorphisms_ι`), so the
-subobjects of `X` in `FGModuleCat A` embed into the submodules of `X.obj`
-(`CategoryTheory.ObjectProperty.subobjectOrderEmbedding`), giving
-`length X ≤ Module.length A X.obj`, and every finitely generated submodule is in the image.
-If `X.obj` is Noetherian, all its submodules are finitely generated, so the two lengths agree.
-Otherwise the finitely generated submodules contain a strictly increasing sequence
-(`isNoetherian_iff_fg_wellFounded`), so both lengths are infinite.
+The subobjects of `X` in `FGModuleCat A` are the finitely generated submodules of `X.obj`
+(`FGModuleCat.subobjectModule`), so `length X ≤ Module.length A X.obj`. If `X.obj` is Noetherian,
+all its submodules are finitely generated, so the two lengths agree. Otherwise the finitely
+generated submodules contain a strictly increasing sequence (`isNoetherian_iff_fg_wellFounded`), so
+both lengths are infinite.
 
 ## References
 
@@ -50,25 +47,15 @@ variable {A : Type v} [Ring A]
 /-- **The length of a finitely generated module as an object of `FGModuleCat A`** is its length as
 a module, over any ring `A`. -/
 theorem FGModuleCat.length_eq (X : FGModuleCat.{w} A) : length X = Module.length A X.obj := by
-  let e := (ModuleCat.isFG.{w} A).subobjectOrderEmbedding X
-  -- The finitely generated submodules of `X.obj`, as subobjects of `X`.
-  let φ (N : {N : Submodule A X.obj // N.FG}) : Subobject X :=
-    Subobject.mk (ObjectProperty.homMk (ModuleCat.ofHom N.val.subtype) :
-      (⟨ModuleCat.of A N.val, Module.Finite.iff_fg.2 N.property⟩ : FGModuleCat.{w} A) ⟶ X)
-  have hφ : StrictMono φ := fun N N' h ↦ by
-    rw [← e.lt_iff_lt, ObjectProperty.subobjectOrderEmbedding_mk,
-      ObjectProperty.subobjectOrderEmbedding_mk]
-    exact (ModuleCat.subobjectModule X.obj).symm.strictMono h
-  rw [← ModuleCat.length_eq, ← WithBot.coe_inj]
-  refine le_antisymm (by
-    rw [coe_length, coe_length]; exact Order.krullDim_le_of_strictMono _ e.strictMono) ?_
-  rw [coe_length, coe_length,
-    ← Order.krullDim_eq_of_orderIso (ModuleCat.subobjectModule X.obj).symm]
+  have h₁ := (coe_length X).trans (Order.krullDim_eq_of_orderIso X.subobjectModule)
+  have h₂ := (coe_length X.obj).trans
+    (Order.krullDim_eq_of_orderIso (ModuleCat.subobjectModule X.obj))
+  rw [← ModuleCat.length_eq, ← WithBot.coe_inj, h₁, h₂]
+  refine le_antisymm (Order.krullDim_le_of_strictMono _ (OrderEmbedding.subtype _).strictMono) ?_
   by_cases hX : IsNoetherian A X.obj
-  · exact Order.krullDim_le_of_strictMono (fun N ↦ φ ⟨N, IsNoetherian.noetherian N⟩)
-      fun _ _ h ↦ hφ h
+  · exact Order.krullDim_le_of_strictMono (fun N ↦ ⟨N, IsNoetherian.noetherian N⟩) fun _ _ h ↦ h
   · rw [isNoetherian_iff_fg_wellFounded, WellFoundedGT,
       RelEmbedding.wellFounded_iff_isEmpty, not_isEmpty_iff] at hX
     obtain ⟨f⟩ := hX
-    exact le_top.trans (Order.krullDim_nat ▸ Order.krullDim_le_of_strictMono _
-      (hφ.comp fun _ _ h ↦ f.map_rel_iff.2 h))
+    exact le_top.trans (Order.krullDim_nat ▸ Order.krullDim_le_of_strictMono f
+      fun _ _ h ↦ f.map_rel_iff.2 h)
