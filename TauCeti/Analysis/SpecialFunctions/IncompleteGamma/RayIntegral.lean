@@ -10,7 +10,6 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.KummerLaplace
-import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LegendreFraction
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
