@@ -89,15 +89,12 @@ theorem isNilpotent_mk_X (n : ℕ) : IsNilpotent (Ideal.Quotient.mk (powIdeal k)
 
 /-- The kernel of evaluation at zero consists of nilpotent elements. -/
 theorem ker_evalZero_le_nilradical : RingHom.ker (evalZero k) ≤ nilradical (A k) := by
-  intro a ha
-  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective a
-  have hp : p ∈ idealOfVars ℕ k := by
-    simpa [evalZero_mk, eval_zero, ← ker_constantCoeff] using ha
-  have hle : idealOfVars ℕ k ≤ (nilradical (A k)).comap (Ideal.Quotient.mk _) := by
-    rw [Ideal.span_le]
-    rintro _ ⟨n, rfl⟩
-    exact isNilpotent_mk_X k n
-  exact hle hp
+  have hk : RingHom.ker (evalZero k) = (idealOfVars ℕ k).map (Ideal.Quotient.mk (powIdeal k)) :=
+    MvPolynomial.ker_eq_map_idealOfVars (mk := Ideal.Quotient.mk (powIdeal k))
+      (aug := evalZero k) Ideal.Quotient.mk_surjective (fun p ↦ by rw [evalZero_mk, eval_zero])
+  rw [hk, Ideal.map_le_iff_le_comap, Ideal.span_le]
+  rintro _ ⟨n, rfl⟩
+  exact isNilpotent_mk_X k n
 
 /-- Every finitely generated subideal of the kernel of evaluation at zero is nilpotent. -/
 theorem isNilpotent_of_fg_of_le_ker_evalZero {J : Ideal (A k)} (hJ : J.FG)
