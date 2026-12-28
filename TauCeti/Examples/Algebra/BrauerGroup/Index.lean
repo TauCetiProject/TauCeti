@@ -9,6 +9,7 @@ public import TauCeti.Algebra.BrauerGroup.Quaternion
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Period
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Algebra.CentralSimple.ReducedTrace
 
 /-!
 # Checks: period and index of the Hamilton quaternion class
@@ -41,7 +42,7 @@ theorem index_mk_quaternion_real : BrauerGroup.index (mk (CSA.of ℝ ℍ[ℝ])) 
   refine Nat.dvd_antisymm ?_ ?_
   · have h : baseChange ℝ ℂ (mk (CSA.of ℝ ℍ[ℝ])) = 1 := by
       rw [TauCeti.BrauerGroup.baseChange_eq_one_of_isAlgClosed, one_apply]
-    simpa [Complex.finrank_real_complex] using BrauerGroup.index_dvd_finrank_of_baseChange_eq_one h
+    exact Complex.finrank_real_complex ▸ BrauerGroup.index_dvd_finrank_of_baseChange_eq_one h
   · exact Quaternion.orderOf_mk_eq_two ▸ BrauerGroup.orderOf_dvd_index _
 
 /-- **Check.** The Hamilton quaternion class over `ℝ` has period equal to its index. -/
@@ -55,8 +56,7 @@ theorem index_mk_matrix_quaternion_real :
 
 /-- **Check.** The algebra `M₂(ℍ[ℝ])` has degree `4`, twice the index of its class. -/
 theorem deg_matrix_quaternion_real : Algebra.deg ℝ (Matrix (Fin 2) (Fin 2) ℍ[ℝ]) = 4 := by
-  rw [Algebra.deg_matrix, Algebra.deg_eq_of_finrank_eq_sq (n := 2)
-    (by rw [_root_.Quaternion.finrank_eq_four]; norm_num)]
+  rw [Algebra.deg_matrix, Algebra.deg_quaternionAlgebra]
 
 /-- **Check.** Over `ℂ` the Hamilton quaternion class has index `1`. -/
 theorem index_baseChange_complex_mk_quaternion_real :
