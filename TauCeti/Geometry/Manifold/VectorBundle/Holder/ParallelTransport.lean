@@ -356,8 +356,16 @@ theorem exists_holderOnWith_coord_of_hasParallelIncrementLE {α : ℝ≥0} (hα 
   obtain ⟨B, hB0, hB⟩ := A.exists_norm_coord_le_of_hasParallelIncrementLE cov hα hδ hu i
   lift B to ℝ≥0 using hB0
   -- Enlarge `κ` to a nonnegative constant.
-  exact ⟨_, HolderOnWith.of_norm_le_of_norm_sub_le hα hδ' hB
-    (h α hα u κ.toNNReal κ.toNNReal.coe_nonneg (hu.mono (Real.le_coe_toNNReal κ) le_rfl) i)⟩
+  have h' := h α hα u κ.toNNReal κ.toNNReal.coe_nonneg (hu.mono (Real.le_coe_toNNReal κ) le_rfl) i
+  refine ⟨_, HolderOnWith.of_dist_le_add_mul_of_dist_le (K := C * κ.toNNReal) (L := C * B)
+    (D := 2 * B) hα hδ' (fun y hy z hz hyz ↦ ?_) fun y hy z hz ↦ ?_⟩
+  · rw [dist_eq_norm]
+    refine (h' y hy z hz hyz).trans ?_
+    push_cast
+    rw [mul_add, ← mul_assoc, mul_comm (dist y z), ← mul_assoc]
+    gcongr
+    exact hB y hy
+  · exact (dist_le_norm_add_norm _ _).trans (by push_cast; linarith [hB y hy, hB z hz])
 
 /-- **Parallel increments are bounded by the norm of `C^{0,α}(V)`.** For `α ≤ 1` there are `C` and
 a scale `δ > 0` such that every `w ∈ C^{0,α}(V)` has `α`-Hölder parallel increments with constant
@@ -405,13 +413,20 @@ theorem exists_forall_norm_le_of_norm_toSection_le_of_hasParallelIncrementLE {α
   have hB (y) (hy : y ∈ A.image i) : ‖A.coord i (HolderSection.toSection w) y‖ ≤ c * S := by
     obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hy
     exact ((hc _ i x hx).1).trans (by gcongr; exact hS x)
-  have hH : HolderOnWith (C * (κ + c * S) + 2 * (c * S) * R) α
-      (A.coord i (HolderSection.toSection w)) (A.image i) :=
-    HolderOnWith.of_norm_le_of_norm_sub_le hα hδ' (by exact_mod_cast hB)
-      (h α hα _ κ κ.coe_nonneg hκ i)
+  have hH : HolderOnWith (C * κ + C * (c * S) + 2 * (c * S) * R) α
+      (A.coord i (HolderSection.toSection w)) (A.image i) := by
+    refine HolderOnWith.of_dist_le_add_mul_of_dist_le hα hδ' (fun y hy z hz hyz ↦ ?_)
+      fun y hy z hz ↦ ?_
+    · rw [dist_eq_norm]
+      refine (h α hα _ κ κ.coe_nonneg hκ i y hy z hz hyz).trans ?_
+      push_cast
+      rw [mul_add, ← mul_assoc, mul_comm (dist y z), ← mul_assoc]
+      gcongr
+      exact hB y hy
+    · exact (dist_le_norm_add_norm _ _).trans (by push_cast; linarith [hB y hy, hB z hz])
   rw [← CkHolderSpaceOn.zeroEquivHolderSpace.norm_map]
   refine (HolderSpace.norm_le_of_norm_le_of_holderWith (M := c * S) (by positivity) (fun y ↦ ?_)
-    (K := C * (κ + c * S) + 2 * (c * S) * R) fun y z ↦ ?_).trans ?_
+    (K := C * κ + C * (c * S) + 2 * (c * S) * R) fun y z ↦ ?_).trans ?_
   · rw [CkHolderSpaceOn.zeroEquivHolderSpace_apply, ← HolderSection.coord_toSection]
     exact hB y y.property
   · rw [CkHolderSpaceOn.zeroEquivHolderSpace_apply, CkHolderSpaceOn.zeroEquivHolderSpace_apply,
