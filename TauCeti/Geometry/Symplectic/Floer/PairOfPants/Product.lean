@@ -10,11 +10,12 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
-import TauCeti.Algebra.Ring.Basic
+import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.FloerPairsOfPants
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Regularity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Index
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Sobolev.Reflection
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
@@ -414,67 +415,6 @@ private theorem sum_orbitConleyZehnderIndex_eq (hHs : ∀ q, ContDiff ℝ 2 (unc
   simp only [Puncture.sum_univ, h, endSign_zero, endSign_one, endSign_inf]
   ring
 
-/-- If the orbits in `B` of `H_q` are nondegenerate, so are the orbits in `B` of the positive end
-Hamiltonian `H'_q`. -/
-private theorem isNondegenerateFixedPt_positiveEnd {q : Puncture} {L : ℝ≥0}
-    (hHs : ContDiff ℝ 2 (uncurry (H q))) (hH : Periodic (H q) 1)
-    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension (H q)))
-    (hnd : ∀ y : ℝ → F, Periodic y 1 →
-      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H q t) (y t)) t) → (∀ t, y t ∈ B) →
-      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow (H q) hL 0 1) (y 0))
-    {y : ℝ → F} (hyp : Periodic y 1)
-    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (y t)) t)
-    (hyB : ∀ t, y t ∈ B) :
-    IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H q)
-      (lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian hL) 0 1) (y 0) :=
-  isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian hHs hH hL _ hyp
-    hy <| by
-      simpa using hnd _ (periodic_comp_endSign_mul (q := q) hyp) (hasDerivAt_comp_endSign_mul hy)
-        fun t ↦ hyB _
-
-/-- If the nonstationary connecting trajectories in `B` of `(H_q, J_q)` are regular, so are those of
-the end data read in the positive end chart: on the output end, they are the reflections of the
-former. -/
-private theorem surjective_floerSobolevOperator_positiveEnd {q : Puncture}
-    {Jq : ℝ → F → AlmostComplexStructure F} (hH : Periodic (H q) 1) (hJq : Periodic Jq 1)
-    (hreg : ∀ y₀ y₁ v, ω.IsConnectingTrajectory (H q) Jq B y₀ y₁ v →
-      (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
-        (fun w y ↦ (Jq w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun w ↦ H q w.2) v)) (y₀ y₁ : ℝ → F) (v : ℝ × ℝ → F)
-    (hv : ω.IsConnectingTrajectory (positiveEndHamiltonian H q) (fun t ↦ Jq (q.endSign * t)) B
-      y₀ y₁ v) (hns : ∃ s t, v (s, t) ≠ v (0, t)) :
-    Surjective (ω.floerSobolevOperator 2
-      (fun w y ↦ (Jq (q.endSign * w.2) y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (fun w ↦ positiveEndHamiltonian H q w.2) v) := by
-  rcases q.endSign_eq_one_or_eq_neg_one with h | h
-  · simp only [positiveEndHamiltonian_of_endSign_eq_one H h, h, one_mul] at hv ⊢
-    exact hreg _ _ _ hv hns
-  · simp only [positiveEndHamiltonian_of_endSign_eq_neg_one H h, h, neg_one_mul] at hv ⊢
-    exact hv.surjective_floerSobolevOperator_of_neg_comp_neg hns hH hJq hreg
-
-/-- The end structures of `J` have period one, are of class `C²` and compatible with `ω`. -/
-private theorem endStructure
-    (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r (r.endSign * ζ.2))
-    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
-      (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-      (thricePuncturedSphereReal ×ˢ univ))
-    (hJc : ∀ z ∈ thricePuncturedSphereReal, ∀ x, ω.Compatible (J z x)) (r : Puncture) :
-    Periodic (Je r) 1 ∧
-    ContDiff ℝ 2 (fun p : ℝ × F ↦ (Je r p.1 p.2).toLinearMap.toContinuousLinearMap) ∧
-    ∀ t x, ω.Compatible (Je r t x) := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have h₁ := periodic_comp_endSign_mul (q := r)
-    (periodic_of_forall_positiveEndChart_eq (Je := fun t ↦ Je r (r.endSign * t)) r (hJeq r))
-  have h₂ := (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq
-    (Je := fun t ↦ Je r (r.endSign * t)) (hJ.of_le (hle (n := 2))) (hJeq r)).comp
-      ((contDiff_const.mul contDiff_fst).prodMk contDiff_snd :
-        ContDiff ℝ 2 fun p : ℝ × F ↦ (r.endSign * p.1, p.2))
-  have h₃ (t : ℝ) (x : F) := forall_apply_of_forall_positiveEndChart_eq (B := univ)
-    (Je := fun t ↦ Je r (r.endSign * t)) ω.Compatible (fun z hz x _ ↦ hJc z hz x) (hJeq r)
-    (r.endSign * t) x (mem_univ x)
-  simp only [endSign_mul_endSign_mul, Function.comp_def] at h₁ h₂ h₃
-  exact ⟨h₁, h₂, h₃⟩
-
 variable
   (hω : ∀ v w, ω v w = (inner ℂ v w).im)
   (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
@@ -523,7 +463,9 @@ theorem isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds
     isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_mem_floerPairsOfPants hω hKH hH hHs
       hB (Je := fun r t ↦ Je r (r.endSign * t)) hJeq
       (fun r ↦ lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian (hL r))
-      (fun r _ ↦ isNondegenerateFixedPt_positiveEnd (hHs r) (hH r) (hL r) (hnd r)) hKs hKt hJ hJc hE
+      (fun r _ ↦
+        isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian_of_forall_mem
+          (hHs r) (hH r) (hL r) _ (hnd r)) hKs hKt hJ hJc hE
       (fun r ↦ hasDerivAt_comp_endSign_mul_positiveEndHamiltonian
         (periodicOrbitsIn.hasDerivAt (x r))) hux
   refine ⟨hf, ?_⟩
@@ -586,11 +528,13 @@ theorem finite_image_domRestrict_floerPairsOfPantsWithEnds
   refine (finite_image_domRestrict_floerPairsOfPants_of_sum_orbitConleyZehnderIndex_eq hω hKH hH
     hHs hB (Je := fun r t ↦ Je r (r.endSign * t)) hJeq
     (fun r ↦ lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian (hL r))
-    (fun r _ ↦ isNondegenerateFixedPt_positiveEnd (hHs r) (hH r) (hL r) (hnd r)) hKs hKt hJ hJc
+    (fun r _ ↦
+      isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian_of_forall_mem
+        (hHs r) (hH r) (hL r) _ (hnd r)) hKs hKt hJ hJc
     (E := ω.hamiltonianAction (H zero) (x zero) + ω.hamiltonianAction (H one) (x one) -
       ω.hamiltonianAction (H inf) (x inf) + C) (hreg _)
-    (fun r ↦ surjective_floerSobolevOperator_positiveEnd (hH r) (endStructure hJeq hJ hJc r).1
-      (hregC r)) hx ?_).subset
+    (fun r _ _ _ hv hns ↦ hv.surjective_floerSobolevOperator_of_positiveEndHamiltonian hns (hH r)
+      (periodic_of_forall_positiveEndChart_eq_endSign_mul r (hJeq r)) (hregC r)) hx ?_).subset
         (image_mono fun u hu ↦ ⟨?_, (mem_floerPairsOfPantsWithEnds.1 hu).2⟩)
   · rw [sum_orbitConleyZehnderIndex_eq hHs hH hL hnd, sub_eq_iff_eq_add']
     exact_mod_cast hdeg
@@ -615,11 +559,15 @@ private theorem floerDegree_add_one_le_of_card_ne_zero {r : Puncture}
     (h : Nat.card (ω.ConnectingModuliSpace (H r) (Je r) B x y) ≠ 0) :
     floerDegree (hHs r) x + 1 ≤ floerDegree (hHs r) y := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  obtain ⟨hJper, hJe, hJec⟩ := endStructure hJeq hJ hJc r
   have := (Nat.card_ne_zero.1 h).1
-  exact floerDegree_add_one_le hω (hH r) hJper hB hJec (hL r) (hnd r) (hregC r)
+  exact floerDegree_add_one_le hω (hH r)
+    (periodic_of_forall_positiveEndChart_eq_endSign_mul r (hJeq r)) hB
+    (fun t x ↦ forall_apply_of_forall_positiveEndChart_eq_endSign_mul (B := univ) ω.Compatible
+      (fun z hz x _ ↦ hJc z hz x) (hJeq r) t x (mem_univ x)) (hL r) (hnd r) (hregC r)
     (contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH r) (hH r) (hKs.of_le (hle (n := 3)))
-      (hKt.of_le (hle (n := 3)))) hJe hxy
+      (hKt.of_le (hle (n := 3))))
+    (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq_endSign_mul
+      (hJ.of_le (hle (n := 2))) (hJeq r)) hxy
 
 /-- The degrees of the ends of a pair of pants. -/
 private theorem floerDegree_add_finrank_le_of_pairOfPantsCount_ne_zero
@@ -662,6 +610,9 @@ theorem floerMatrix_mul_pairOfPantsMatrix_add_apply
       hregC hxy
   have hN {x y z} := floerDegree_add_finrank_le_of_pairOfPantsCount_ne_zero (hHs := hHs)
     (x := x) (y := y) (z := z) hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc hreg
+  have hc {m : ℕ} (hm : (m : ZMod 2) ≠ 0) : m ≠ 0 := by
+    rintro rfl
+    exact hm Nat.cast_zero
   rw [Matrix.add_apply, Matrix.mul_apply, mul_kronecker_one_add_one_kronecker_apply,
     brokenPairOfPantsCount]
   simp only [Nat.cast_add, Nat.cast_sum, Finset.sum_filter]
@@ -669,26 +620,26 @@ theorem floerMatrix_mul_pairOfPantsMatrix_add_apply
     (Finset.sum_congr rfl fun x' _ ↦ ?_) (Finset.sum_congr rfl fun y' _ ↦ ?_))
   · rcases eq_or_ne z z' with rfl | hz
     · simp
-    rw [ite_eq_left hz, floerMatrix_apply, pairOfPantsMatrix_apply, hn]
-    exact ite_mul_ite_eq_natCast_mul fun h₁ h₂ ↦ by
-      have := hM hz h₁
-      have h₃ := hN h₂
+    rw [ite_eq_left hz, Nat.cast_mul, floerMatrix_apply, pairOfPantsMatrix_apply, hn]
+    exact ite_mul_ite_eq_mul fun h₀ ↦ by
+      have := hM hz (hc (left_ne_zero_of_mul h₀))
+      have h₃ := hN (hc (right_ne_zero_of_mul h₀))
       dsimp only at h₃ ⊢
       omega
   · rcases eq_or_ne x' x with rfl | hx
     · simp
-    rw [ite_eq_left hx, floerMatrix_apply, pairOfPantsMatrix_apply, hn]
-    exact ite_mul_ite_eq_natCast_mul fun h₁ h₂ ↦ by
-      have := hM hx h₂
-      have h₃ := hN h₁
+    rw [ite_eq_left hx, Nat.cast_mul, floerMatrix_apply, pairOfPantsMatrix_apply, hn]
+    exact ite_mul_ite_eq_mul fun h₀ ↦ by
+      have := hM hx (hc (right_ne_zero_of_mul h₀))
+      have h₃ := hN (hc (left_ne_zero_of_mul h₀))
       dsimp only at h₃ ⊢
       omega
   · rcases eq_or_ne y' y with rfl | hy
     · simp
-    rw [ite_eq_left hy, floerMatrix_apply, pairOfPantsMatrix_apply, hn]
-    exact ite_mul_ite_eq_natCast_mul fun h₁ h₂ ↦ by
-      have := hM hy h₂
-      have h₃ := hN h₁
+    rw [ite_eq_left hy, Nat.cast_mul, floerMatrix_apply, pairOfPantsMatrix_apply, hn]
+    exact ite_mul_ite_eq_mul fun h₀ ↦ by
+      have := hM hy (hc (right_ne_zero_of_mul h₀))
+      have h₃ := hN (hc (left_ne_zero_of_mul h₀))
       dsimp only at h₃ ⊢
       omega
 

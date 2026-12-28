@@ -45,7 +45,11 @@ apply to all three ends.
   structures `J_e(t, x)` read off almost complex structures `J(z, x)` are as smooth as `J`, and
   tamed by `ω`, or compatible with it, on `ℝ × B` if `J` is on `S × B`
   (`TauCeti.Floer.contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq`,
-  `TauCeti.Floer.forall_apply_of_forall_positiveEndChart_eq`).
+  `TauCeti.Floer.forall_apply_of_forall_positiveEndChart_eq`). The same holds for data read with
+  the time `±t` of the end, `J(φ'_q(s, t)) = J_q(±t)`, which are the data in the end chart `φ_q`
+  (`TauCeti.Floer.periodic_of_forall_positiveEndChart_eq_endSign_mul`,
+  `TauCeti.Floer.contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq_endSign_mul`,
+  `TauCeti.Floer.forall_apply_of_forall_positiveEndChart_eq_endSign_mul`).
 * `TauCeti.Floer.positiveEndChart_eq_realChart`: the positive end chart is the real chart of
   `w ↦ φ_q(ε_q w)`, where `ε_q` is the sign of the end.
 * `TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_ne_endCenter`,
@@ -845,6 +849,46 @@ theorem periodic_comp_endSign_mul {α : Type*} {q : Puncture} {x : ℝ → α} (
   rcases q.endSign_eq_one_or_eq_neg_one with hσ | hσ
   · simpa only [hσ] using h
   · simpa only [hσ, neg_neg] using h.neg
+
+/-- A loop `J_t` of structures whose values `J_{±t}`, with the sign of the end `q`, are far out on
+the end those of `J` in the positive end chart, has period one. This is
+`TauCeti.Floer.periodic_of_forall_positiveEndChart_eq` for data read in the end chart `φ_q`. -/
+theorem periodic_of_forall_positiveEndChart_eq_endSign_mul {α : Type*} {J : ℝ × ℝ → α} {Je : ℝ → α}
+    (q : Puncture) {R : ℝ}
+    (hJ : ∀ ζ : ℝ × ℝ, R ≤ ζ.1 → J (positiveEndChart q ζ) = Je (q.endSign * ζ.2)) :
+    Periodic Je 1 := by
+  simpa only [endSign_mul_endSign_mul] using periodic_comp_endSign_mul (q := q)
+    (periodic_of_forall_positiveEndChart_eq (Je := fun t ↦ Je (q.endSign * t)) q hJ)
+
+/-- If the almost complex structures `J(z, x)` are `Cⁿ` jointly in `(z, x)` on `S × V`, and beyond
+`T₀` their readings in the positive end chart `φ'_q` are `J_e(±t, x)`, with the sign of the end,
+then `J_e` is `Cⁿ` jointly in `(t, x)`. This is
+`TauCeti.Floer.contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq` for data read in the
+end chart `φ_q`. -/
+theorem contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq_endSign_mul
+    [FiniteDimensional ℝ V] {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : ℝ → V → AlmostComplexStructure V} {q : Puncture} {T₀ : ℝ} {n : WithTop ℕ∞}
+    (hJ : ContDiffOn ℝ n (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = Je (q.endSign * ζ.2)) :
+    ContDiff ℝ n (fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap) := by
+  have h := (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq
+    (Je := fun t ↦ Je (q.endSign * t)) hJ hJeq).comp
+      ((contDiff_const.mul contDiff_fst).prodMk contDiff_snd :
+        ContDiff ℝ n fun p : ℝ × V ↦ (q.endSign * p.1, p.2))
+  simpa only [endSign_mul_endSign_mul, Function.comp_def] using h
+
+/-- If the structures `J(z, x)` have a property `P` for `z ∈ S` and `x ∈ B`, and beyond `T₀` their
+readings in the positive end chart `φ'_q` are `J_e(±t, x)`, with the sign of the end, then
+`J_e(t, x)` has the property `P` for every `t` and every `x ∈ B`. This is
+`TauCeti.Floer.forall_apply_of_forall_positiveEndChart_eq` for data read in the end chart `φ_q`. -/
+theorem forall_apply_of_forall_positiveEndChart_eq_endSign_mul {X Y : Type*} {J : ℝ × ℝ → X → Y}
+    {Je : ℝ → X → Y} {B : Set X} {q : Puncture} {T₀ : ℝ} (P : Y → Prop)
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, ∀ x ∈ B, P (J z x))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = Je (q.endSign * ζ.2)) (t : ℝ) :
+    ∀ x ∈ B, P (Je t x) := by
+  simpa only [endSign_mul_endSign_mul] using forall_apply_of_forall_positiveEndChart_eq
+    (Je := fun t ↦ Je (q.endSign * t)) P hJ hJeq (q.endSign * t)
 
 /-- The pullback of a perturbation along the positive end chart is the pullback along the end
 chart at the reflected point, multiplied by the sign of the end. -/

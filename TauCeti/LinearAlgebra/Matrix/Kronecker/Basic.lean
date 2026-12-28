@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.Algebra.GroupWithZero.Pi
 
 /-!
 # Kronecker products: distributivity, entrywise maps, and block identities
@@ -40,8 +41,6 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
   pairings for `A` on its blocks.
 * `Matrix.one_kronecker_mulVec_apply`: entrywise evaluation of `(1 ⊗ₖ A) *ᵥ w`.
 * `Matrix.kronecker_mulVec_mul`: `A ⊗ₖ B` acts on a product vector componentwise.
-* `Pi.single_mul_single_prod`: the coordinate tensor of two standard basis vectors is a standard
-  basis vector.
 * `Matrix.forall_mulVec_mul_eq_iff_mul_eq_mul_kronecker`: the bilinear product with matrix `N`
   satisfies the Leibniz rule for `A`, `A₀` and `A₁` if and only if
   `A * N = N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)`.
@@ -164,16 +163,6 @@ theorem kronecker_mulVec_mul {R m n m' n' : Type*} [CommSemiring R] [Fintype n] 
   ext ⟨i, j⟩
   simp only [mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, Finset.sum_mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_mul_mul_comm _ _ _ _
-
-/-- The coordinate tensor `p ↦ x p.1 * y p.2` of two vectors supported at `i` and `j` is supported
-at `(i, j)`. -/
-theorem _root_.Pi.single_mul_single_prod {R m n : Type*} [MulZeroClass R] [DecidableEq m]
-    [DecidableEq n] (i : m) (j : n) (a b : R) :
-    (fun p : m × n ↦ (Pi.single i a : m → R) p.1 * (Pi.single j b : n → R) p.2) =
-      Pi.single (i, j) (a * b) := by
-  ext ⟨i', j'⟩
-  simp only [Pi.single_apply, Prod.mk.injEq]
-  split_ifs <;> simp_all
 
 /-- **The Leibniz rule for a bilinear product, in terms of its matrix.** The product
 `(a, b) ↦ N *ᵥ (a ⊗ b)` with matrix `N` satisfies the Leibniz rule

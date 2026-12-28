@@ -81,7 +81,8 @@ the time `±t` (`TauCeti.SymplecticForm.orbitConleyZehnderIndex_positiveEndHamil
 reflection identity `TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_neg` on the output end.
 An orbit of `H'_q` is nondegenerate when the corresponding orbit of `H_q` is
 (`isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian`, in the same
-namespace).
+namespace), so all orbits of `H'_q` in a set `B` are nondegenerate when those of `H_q` are
+(`isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian_of_forall_mem`).
 Read back in the end chart `φ_q`, this gives, for each end `q`:
 
 * a one-periodic orbit `y_q` of `X_{H_q}` and `s_n → ∞` such that the loops
@@ -242,6 +243,26 @@ theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltoni
     rw [positiveEndHamiltonian_of_endSign_eq_neg_one H h]
     exact fun hL' hy ↦
       ω.isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL' hHs hH hyp hy hnd
+
+/-- **Nondegeneracy of the orbits in a set, in the positive end chart.** If the one-periodic orbits
+in `B` of the one-periodic Hamiltonian `H_q` are nondegenerate, so are those of the positive end
+Hamiltonian `H'_q`. -/
+theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian_of_forall_mem
+    {q : Puncture} {B : Set V} (hHs : ContDiff ℝ 2 (uncurry (H q))) (hH : Periodic (H q) 1)
+    {L L' : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension (H q)))
+    (hL' : LipschitzWith L' (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H q)))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H q t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow (H q) hL 0 1) (y 0))
+    {y : ℝ → V} (hyp : Periodic y 1)
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (y t)) t)
+    (hyB : ∀ t, y t ∈ B) :
+    IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H q)
+      hL' 0 1) (y 0) :=
+  isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian hHs hH hL hL' hyp
+    hy <| by
+      simpa using hnd _ (periodic_comp_endSign_mul (q := q) hyp) (hasDerivAt_comp_endSign_mul hy)
+        fun t ↦ hyB _
 
 /-! ### The ends of a Floer pair of pants as Floer half-cylinders -/
 
