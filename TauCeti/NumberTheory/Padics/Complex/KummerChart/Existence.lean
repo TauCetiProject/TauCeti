@@ -55,7 +55,12 @@ local homomorphism. This is the unit series `A` of a chart with `z = [u]` and `E
 * The statement of `KummerChart.exists_of_isOpen_range` follows `New.Lift.KummerChart.IsChartFor`
   and `New.Lift.exists_kummerChart` in `grh-lean` (https://github.com/lsernau/grh-lean at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-  `src/Lib/PadicHodge/Kisin/KummerChartExistence.lean`.
+  `grh/src/Lib/PadicHodge/Kisin/KummerChartExistence.lean`. The plan of the proof also follows
+  `New.Lift.exists_kummerChart`, and `exists_fontaineTheta_eq_algebraMap` is adapted from the steps
+  `h_approx` and `h_lift` of its proof. Here the constants come from lifting the Teichmüller
+  representatives in `𝒪[K]` to the tilt, instead of from a map `Λ → 𝒪[K]` that is surjective on
+  residue fields; the series lifting `v` is a unit because `Λ⟦X⟧ → 𝓞_ℂ_[p]` is local; and the
+  unramified case is treated separately, instead of by normalizing `v = 1`.
 -/
 
 public section
