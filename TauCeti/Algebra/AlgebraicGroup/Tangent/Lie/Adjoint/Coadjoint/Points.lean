@@ -273,8 +273,8 @@ theorem _root_.AlgHom.comp_endOfPoint_mem_coadjointNilpotentConePoints_iff (g : 
 /-- **Dominant homomorphisms and the coadjoint nilpotent cone.** Let `φ : H → K` be injective. A
 linear form on the cone of `Spec H`, composed with the differential of the homomorphism
 `Spec K → Spec H` attached to `φ`, lies on the cone of `Spec K`. This applies to every isomorphism.
-The hypothesis cannot be dropped: the cone of a torus is the origin, but a linear form on the cone of
-`GL₂` can have a nonzero restriction to the diagonal matrices. -/
+The hypothesis cannot be dropped: the cone of a torus is the origin, but a linear form on the cone
+of `GL₂` can have a nonzero restriction to the diagonal matrices. -/
 theorem _root_.BialgHom.comp_baseChange_dualCotangentMap_mem_coadjointNilpotentConePoints
     {K : Type*} [CommRing K] [HopfAlgebra R K] [Module.Finite R (Bialgebra.CotangentSpace R K)]
     [Module.Projective R (Bialgebra.CotangentSpace R K)] (φ : H →ₐc[R] K)
