@@ -141,12 +141,12 @@ private theorem contMDiff_mulInvariantVectorField_sub_adjoint :
           (HSub.hSub (α := GroupLieAlgebra IG G) (β := GroupLieAlgebra IG G) q.1
             (Lie.adjointContinuousLinearMap (I := IG) q.2.2⁻¹
               (A.val q.2.1.proj ![q.2.1.snd]))) q.2.2⟩ : TangentBundle IG G)) := by
-  have hv := contMDiff_fst.comp (contMDiff_snd (I := 𝓘(ℝ, EG)) (M := EG) (n := ∞)
-    (J := (IB.prod IG).tangent.prod IG)
-    (N := TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) × G))
-  have hg := contMDiff_snd.comp (contMDiff_snd (I := 𝓘(ℝ, EG)) (M := EG) (n := ∞)
-    (J := (IB.prod IG).tangent.prod IG)
-    (N := TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) × G))
+  have hsnd : ContMDiff (𝓘(ℝ, EG).prod ((IB.prod IG).tangent.prod IG))
+      ((IB.prod IG).tangent.prod IG) ∞
+      (Prod.snd : EG × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) × G → _) :=
+    contMDiff_snd
+  have hv := contMDiff_fst.comp hsnd
+  have hg := contMDiff_snd.comp hsnd
   have hAd : ContMDiff (𝓘(ℝ, EG).prod ((IB.prod IG).tangent.prod IG)) 𝓘(ℝ, EG →L[ℝ] EG) ∞
       fun q : EG × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) × G ↦
         show EG →L[ℝ] EG from Lie.adjointContinuousLinearMap (I := IG) q.2.2⁻¹ :=

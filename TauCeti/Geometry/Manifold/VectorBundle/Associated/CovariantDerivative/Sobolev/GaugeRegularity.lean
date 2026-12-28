@@ -118,6 +118,18 @@ def sobolevGaugeFunction (hr : finrank ℝ E < 2 * r) (ξ : A.sobolevSpace r)
     (sectionFunction (A.continuousSection hr ξ) ((ManifoldTotalSpace.homeomorph G P).symm y)))
 
 omit [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, E) IG] in
+/-- The gauge function `exp ξ` at an arbitrary point `y` of the total space of `P`: the exponential
+of the vector representing `ξ` in the frame `y`. -/
+theorem sobolevGaugeFunction_apply (hr : finrank ℝ E < 2 * r) (ξ : A.sobolevSpace r)
+    (y : ManifoldTotalSpace G P) :
+    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
+    sobolevGaugeFunction A hr ξ y =
+      mulInvariantExp (I := IG) (G := G) ((AdjointModule.of (I := IG) (G := G)).symm
+        (sectionFunction (A.continuousSection hr ξ)
+          ((ManifoldTotalSpace.homeomorph G P).symm y))) := by
+  rw [sobolevGaugeFunction]
+
+omit [ContMDiffFiberBundle ∞ G P 𝓘(ℝ, E) IG] in
 /-- The gauge function `exp ξ` at the point `p` of the fibre over `x`. -/
 theorem sobolevGaugeFunction_homeomorph (hr : finrank ℝ E < 2 * r)
     (ξ : A.sobolevSpace r) {x : M} (p : P x) :
@@ -125,7 +137,7 @@ theorem sobolevGaugeFunction_homeomorph (hr : finrank ℝ E < 2 * r)
     sobolevGaugeFunction A hr ξ (ManifoldTotalSpace.homeomorph G P ⟨x, p⟩) =
       mulInvariantExp (I := IG) (G := G) ((AdjointModule.of (I := IG) (G := G)).symm
         (sectionFunction (A.continuousSection hr ξ) ⟨x, p⟩)) := by
-  rw [sobolevGaugeFunction, Homeomorph.symm_apply_apply]
+  rw [sobolevGaugeFunction_apply, Homeomorph.symm_apply_apply]
 
 /-- For a smooth section `ξ`, given by its equivariant function on the total space of `P`, the gauge
 function is the pointwise exponential of this function. -/
@@ -159,7 +171,7 @@ theorem continuous_uncurry_sobolevGaugeFunction (hr : finrank ℝ E < 2 * r) :
     (ManifoldTotalSpace.homeomorph G P).symm.continuous.comp continuous_snd
   exact (contMDiff_mulInvariantExp (I := IG) (G := G)).continuous.comp <|
     (AdjointModule.of (I := IG) (G := G)).symm.continuous.comp <|
-      continuous_of_mk_eq hp ((A.continuous_uncurry_continuousSection hr).comp
+      continuous_of_mk_eq hp ((A.continuous_totalSpace_continuousSection hr).comp
         (continuous_fst.prodMk ((FiberBundle.continuous_proj G P).comp hp)))
         fun q ↦ mk_sectionFunction _ _
 
@@ -232,7 +244,7 @@ private theorem exists_continuous_eval_oneForm (hs : finrank ℝ E < 2 * s) :
           (mfderiv (𝓘(ℝ, E).prod IG) I₀ (ManifoldTotalSpace.proj G P) q.2.proj
             q.2.snd))
   refine ⟨X, continuous_of_mk_eq ((ManifoldTotalSpace.homeomorph G P).symm.continuous.comp hv)
-    (Continuous.clm_bundle_apply (𝕜 := ℝ) ((B.continuous_uncurry_continuousSection hs).comp
+    (Continuous.clm_bundle_apply (𝕜 := ℝ) ((B.continuous_totalSpace_continuousSection hs).comp
       (continuous_fst.prodMk (hπ.continuous.comp hv)))
         ((hπ.continuous_tangentMap (by simp)).comp continuous_snd)) hX, fun η v ↦ ?_⟩
   refine (mk_bijective (G := G) (F := AdjointModule IG G) _).1 ((hX _).trans ?_)

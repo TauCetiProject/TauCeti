@@ -64,8 +64,8 @@ section (`TauCeti.HolderSection.toSection`), which is continuous, and differenti
 * `TauCeti.HolderSection.mdifferentiableAt_toSection`: for `k ≥ 1` the underlying section is
   differentiable.
 * `TauCeti.HolderSection.norm_coord_toSection_le`: the readings are bounded by the norm.
-* `TauCeti.HolderSection.continuous_uncurry_toSection`: `(w, x) ↦ toSection w x` is jointly
-  continuous.
+* `TauCeti.HolderSection.continuous_totalSpace_toSection`: `(w, x) ↦ toSection w x` is jointly
+  continuous into the total space.
 * `TauCeti.HolderSection.continuous_coord_toSection`: the readings at a point depend continuously
   on the element.
 * `TauCeti.HolderSection.continuous_of_continuous_coord_chart`: a linear map from a Banach space
@@ -291,7 +291,7 @@ theorem norm_coord_toSection_le (w : HolderSection A k α) (i : Fin A.n) (y : A.
 /-- **Joint continuity.** The value `toSection w x` depends jointly continuously on the element `w`
 of `C^{k,α}(V)` and the point `x`: in a chart, the readings of `w` and `w₀` differ by at most
 `‖w - w₀‖`. -/
-theorem continuous_uncurry_toSection :
+theorem continuous_totalSpace_toSection :
     Continuous fun p : HolderSection A k α × M ↦ TotalSpace.mk' F p.2 (toSection p.1 p.2) := by
   refine continuous_iff_continuousAt.2 fun ⟨w₀, x₀⟩ ↦ ?_
   obtain ⟨i, hi⟩ := A.exists_mem_dom x₀
