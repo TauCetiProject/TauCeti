@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.Coalgebra.Comodule.Transport
+import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate.Points
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 /-!
 # Comodule structures and coordinate representation maps
@@ -148,14 +150,10 @@ theorem basePointsRepresentation_comoduleOfCoordinateBialgHom (b : Basis (Fin n)
       Matrix.toLin b b (GeneralLinear.pointToGeneralLinear n (BialgHom.mapDomain f g) :
         Matrix (Fin n) (Fin n) R) := by
   let := b.comoduleOfCoordinateBialgHom f
-  apply (LinearMap.toMatrix b b).injective
-  ext i j
-  rw [LinearMap.toMatrix_toLin, LinearMap.toMatrix_apply, ← Basis.coord_apply,
-    ← Comodule.apply_matrixCoefficient, ← Comodule.coefficientMatrix_apply,
-    coefficientMatrix_comoduleOfCoordinateBialgHom, Matrix.map_apply,
-    GeneralLinear.pointToGeneralLinear_apply, BialgHom.mapDomain_apply,
-    GeneralLinear.genericMatrix_apply, WithConv.ofConv_toConv, AlgHom.comp_apply]
-  -- `f` and its underlying algebra map have the same underlying function
-  rfl
+  -- `f` is the coordinate map of its comodule, which sends `g` to the matrix of its action
+  have hg := Comodule.mapDomain_coordinateBialgHom (H := H) b g
+  rw [coordinateBialgHom_comoduleOfCoordinateBialgHom] at hg
+  rw [hg, GeneralLinear.pointToGeneralLinear_generalLinearToPoint,
+    LinearMap.coe_unitsMap_toMatrixAlgEquiv, MonoidHom.coe_toHomUnits, Matrix.toLin_toMatrix]
 
 end Module.Basis

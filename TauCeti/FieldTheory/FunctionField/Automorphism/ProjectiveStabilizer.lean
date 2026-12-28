@@ -13,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Reduction
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Coordinate
 public import TauCeti.FieldTheory.FunctionField.Consequences.BasePointFree
 public import TauCeti.RingTheory.TensorProduct.Reduced
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 /-!
 # Automorphisms as projective transformations preserving the image of a curve
@@ -61,12 +62,16 @@ itself is a twist: `c` is a unit `u` with `D = σ • D - div u`, and the map is
 the stabilizer are the matrices of the twists of `L(D)`. A morphism of Hopf algebras
 `O(GLₙ) → H` and the basis `b` make `L(D)` a comodule over `H`, on which a rational point `φ` of
 `Spec H` acts by the matrix of `φ ∘ f` (`Module.Basis.comoduleOfCoordinateBialgHom`). If `f` kills
-the stabilizer ideal, every rational point of `Spec H` acts by a twist; if every rational point
-of the stabilizer factors through `f`, every twist arises this way. Both hold for the reduction
-`G_red` of the stabilizer over a perfect field, whose rational points therefore act on `L(D)`
-exactly by the twists. For the tricanonical divisor in genus at least two this reduced
-stabilizer is the group of Rosenlicht's argument: a reduced closed subgroup of `GLₙ` whose
-rational points induce the automorphisms of `F` on the tricanonical model.
+the stabilizer ideal, every rational point of `Spec H` acts by a twist. Conversely, a twist
+preserves the relations of `L(D)`, so its matrix lies in the stabilizer in every degree, and if
+every rational point of the stabilizer factors through `f`, every twist arises this way. Both
+hold for the reduction `G_red` of the stabilizer over a perfect field, whose rational points
+therefore act on `L(D)` exactly by the twists. For the tricanonical divisor in genus at least two
+this reduced stabilizer is a linear lift of the projective stabilizer used in Rosenlicht's
+argument: a reduced closed subgroup of `GLₙ` whose rational points induce the automorphisms of `F`
+on the tricanonical model. It is not that projective group itself: it contains the scalar
+matrices, the twists with `σ = 1` and `u` a nonzero constant, which act trivially on the model,
+and the projective group only sees its rational points modulo this scalar kernel.
 
 ## Main results
 
@@ -81,13 +86,11 @@ rational points induce the automorphisms of `F` on the tricanonical model.
   `exists_forall_mem_quotientPointsSubgroup_relationStabilizerHopfIdeal_tricanonical_iff`:
   the same groups as the rational points of a closed subgroup of `GLₙ`, cut out by the equations of
   the projective model in one large degree.
-* `TauCeti.Divisor.IsBasePointFree.exists_eq_riemannRochSpaceTwistEquiv`: a map `f ↦ c σ(f)` of
-  a base-point-free linear system onto itself is a twist.
 * `exists_forall_mem_quotientPointsSubgroup_relationStabilizerHopfIdeal_iff_twist`: the rational
   points of the stabilizer are the matrices of the twists.
 * `exists_forall_basePointsRepresentation_comoduleOfCoordinateBialgHom_eq_twist`,
-  `exists_forall_exists_basePointsRepresentation_comoduleOfCoordinateBialgHom_eq_twist`: a group
-  mapping to the stabilizer acts on `L(D)` by twists, and every twist arises when every point of
+  `exists_basePointsRepresentation_comoduleOfCoordinateBialgHom_eq_twist`: a group mapping to the
+  stabilizer acts on `L(D)` by twists, and, in every degree, every twist arises when every point of
   the stabilizer lifts.
 * `exists_forall_range_basePointsRepresentation_reduction_eq`: over a perfect field the rational
   points of the reduced stabilizer act on `L(D)` exactly by the twists.
@@ -122,34 +125,6 @@ theorem comap_symmetricAlgebraMap_relationIdeal_riemannRochSpace_eq_iff (hF : Is
       (Divisor.riemannRochSpace_ne_bot_of_genus_le_degree hF (D := D) (by omega))
   exact Submodule.comap_symmetricAlgebraMap_relationIdeal_eq_iff ht ht0
     (Divisor.adjoin_div_riemannRochSpace_eq_top hF hex hdeg ht0) g
-
-/-- **A map `f ↦ c σ(f)` of a base-point-free linear system onto itself is a twist.** Let `D` be
-base-point-free and let `g` be a surjective linear endomorphism of `L(D)` with `g f = c σ(f)` for
-an automorphism `σ` of `F` and some `c ∈ F`. Then `c` is a unit `u` with `D = σ • D - div u`, and
-`g` is the twist `f ↦ u σ(f)` of `L(D)`. -/
-theorem Divisor.IsBasePointFree.exists_eq_riemannRochSpaceTwistEquiv (hF : IsFunctionField k F)
-    {D : Divisor k F} (hD : D.IsBasePointFree) {σ : F ≃ₐ[k] F} {c : F}
-    {g : riemannRochSpace D →ₗ[k] riemannRochSpace D} (hg : Function.Surjective g)
-    (h : ∀ f, (g f : F) = c * σ f) :
-    ∃ (u : Fˣ) (hu : D = σ • D - Divisor.principal hF u),
-      g = (Divisor.riemannRochSpaceTwistEquiv σ hF u hu).toLinearMap := by
-  have hc : c ≠ 0 := by
-    rintro rfl
-    obtain ⟨f, hf, hf0⟩ := (Submodule.ne_bot_iff _).mp
-      ((Divisor.one_le_dim_iff_riemannRochSpace_ne_bot hF D).mp (hD.dim_pos hF))
-    obtain ⟨f', hf'⟩ := hg ⟨f, hf⟩
-    have h0 := h f'
-    rw [hf', zero_mul] at h0
-    exact hf0 h0
-  have hu : D = σ • D - Divisor.principal hF (Units.mk0 c hc) := by
-    refine Divisor.eq_of_le_of_degree_eq hF (hD.le_of_riemannRochSpace_le hF fun f hf ↦ ?_) ?_
-    · obtain ⟨f', hf'⟩ := hg ⟨f, hf⟩
-      have hf'' : f = c * σ f' := by rw [← h, hf']
-      rw [hf'']
-      exact mul_mem_riemannRochSpace_sub_principal hF (Units.mk0 c hc)
-        ((mem_riemannRochSpace_smul_iff σ D).mpr f'.property)
-    · rw [map_sub, Divisor.degree_principal, sub_zero, Divisor.degree_smul]
-  exact ⟨Units.mk0 c hc, hu, LinearMap.ext fun f ↦ Subtype.ext (by simp [h])⟩
 
 variable (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
   {ω : Module.Dual k ↥(repartitionSpace k F)} (hmem : ω ∈ weilDifferentialSpace k F) (hω : ω ≠ 0)
@@ -337,39 +312,38 @@ theorem exists_forall_basePointsRepresentation_comoduleOfCoordinateBialgHom_eq_t
   refine (hN d hd _).mp ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun x hx ↦ ?_)
   simp [BialgHom.mapDomain_apply, hf x hx]
 
-/-- **Every twist of a large linear system comes from a group through its stabilizer.** Let `D` be
-a divisor of degree at least `2g + 1` of a function field with exact constants and let `b` be a
-basis of `L(D)`. In every sufficiently large degree `d`, let `f : O(GLₙ) → H` be a morphism of
-Hopf algebras through which every rational point of the stabilizer of the degree-`d` equations of
-the model defined by `b` factors. Then every twist `f ↦ u σ(f)` with `D = σ • D - div u` is the
-action of a rational point of `Spec H` on `L(D)`, through the comodule structure defined by `f`
-and `b`. -/
-theorem exists_forall_exists_basePointsRepresentation_comoduleOfCoordinateBialgHom_eq_twist
-    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
-    {D : Divisor k F} (hdeg : 2 * (genus k F : ℤ) + 1 ≤ Divisor.degree D) {n : ℕ}
-    (b : Module.Basis (Fin n) k (riemannRochSpace D)) :
-    ∃ N : ℕ, ∀ d ≥ N, ∀ {H : Type*} [CommRing H] [HopfAlgebra k H]
-      (f : coordinateHopfAlgebra k n →ₐc[k] H),
-      (∀ g ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k n)
-          (b.relationStabilizerHopfIdeal d) (CommAlgCat.of k k),
-        ∃ φ : WithConv (H →ₐ[k] k), BialgHom.mapDomain f φ = g) →
-      ∀ (σ : F ≃ₐ[k] F) (u : Fˣ) (hu : D = σ • D - Divisor.principal hF u),
-        ∃ φ : WithConv (H →ₐ[k] k),
-          letI := b.comoduleOfCoordinateBialgHom f
-          Comodule.basePointsRepresentation (H := H) (riemannRochSpace D) φ =
-            (Divisor.riemannRochSpaceTwistEquiv σ hF u hu).toLinearMap := by
-  obtain ⟨N, hN⟩ :=
-    exists_forall_mem_quotientPointsSubgroup_relationStabilizerHopfIdeal_iff_twist hF hex hdeg b
-  refine ⟨N, fun d hd H _ _ f hf σ u hu ↦ ?_⟩
-  -- the matrix of the twist in the basis `b`, as a rational point of `GLₙ`
+/-- **Every twist of a linear system comes from a group through its stabilizer.** Let `b` be a
+basis of `L(D)` and `d` a degree. A twist `f ↦ u σ(f)` of `L(D)`, with `D = σ • D - div u`,
+preserves the relations of `L(D)`, so its matrix is a rational point of the closed subgroup of
+`GLₙ` stabilizing the degree-`d` equations of the model defined by `b`. Hence, if
+`f : O(GLₙ) → H` is a morphism of Hopf algebras through which every rational point of that
+subgroup factors, the twist is the action of a rational point of `Spec H` on `L(D)`, through the
+comodule structure defined by `f` and `b`. -/
+theorem exists_basePointsRepresentation_comoduleOfCoordinateBialgHom_eq_twist
+    (hF : IsFunctionField k F) {D : Divisor k F} {n : ℕ}
+    (b : Module.Basis (Fin n) k (riemannRochSpace D)) (d : ℕ) {H : Type*} [CommRing H]
+    [HopfAlgebra k H] (f : coordinateHopfAlgebra k n →ₐc[k] H)
+    (hf : ∀ g ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k n)
+        (b.relationStabilizerHopfIdeal d) (CommAlgCat.of k k),
+      ∃ φ : WithConv (H →ₐ[k] k), BialgHom.mapDomain f φ = g)
+    (σ : F ≃ₐ[k] F) (u : Fˣ) (hu : D = σ • D - Divisor.principal hF u) :
+    ∃ φ : WithConv (H →ₐ[k] k),
+      letI := b.comoduleOfCoordinateBialgHom f
+      Comodule.basePointsRepresentation (H := H) (riemannRochSpace D) φ =
+        (Divisor.riemannRochSpaceTwistEquiv σ hF u hu).toLinearMap := by
   set e := Divisor.riemannRochSpaceTwistEquiv σ hF u hu
-  let A : Matrix.GeneralLinearGroup (Fin n) k :=
-    Matrix.GeneralLinearGroup.mk'' (LinearMap.toMatrix b b e)
-      (by rw [LinearMap.det_toMatrix]; exact LinearEquiv.isUnit_det' e)
-  have hA : Matrix.toLin b b (A : Matrix (Fin n) (Fin n) k) = e.toLinearMap :=
-    Matrix.toLin_toMatrix b b _
-  obtain ⟨φ, hφ⟩ := hf _ ((hN d hd (generalLinearToPoint n A)).mpr
-    ⟨σ, u, hu, by rw [pointToGeneralLinear_generalLinearToPoint, hA]⟩)
+  have hA : Matrix.toLin b b (e.toMatrixGL b b : Matrix (Fin n) (Fin n) k) = e.toLinearMap := by
+    simp
+  -- the twist preserves the relations, so its matrix is a rational point of the stabilizer
+  have hrel := (riemannRochSpace D).comap_symmetricAlgebraMap_relationIdeal_eq_of_forall_eq_mul
+    e.toLinearMap σ.toAlgHom u.ne_zero (Divisor.coe_riemannRochSpaceTwistEquiv_apply σ hF u hu)
+  rw [← hA] at hrel
+  obtain ⟨φ, hφ⟩ := hf (generalLinearToPoint n (e.toMatrixGL b b)) <| by
+    rw [Module.Basis.relationStabilizerHopfIdeal_def,
+      Set.mem_quotientPointsSubgroup_vanishingFormsStabilizerHopfIdeal_iff_map_vanishingForms_eq,
+      pointToGeneralLinear_generalLinearToPoint]
+    exact Matrix.GeneralLinearGroup.map_vanishingForms_eq_of_image_polynomialProjHomeomorph_eq _ _
+      ((b.image_polynomialProjHomeomorph_zeroLocus_eq_iff_comap_relationIdeal_eq _).mpr hrel) d
   refine ⟨φ, ?_⟩
   rw [Module.Basis.basePointsRepresentation_comoduleOfCoordinateBialgHom, hφ,
     pointToGeneralLinear_generalLinearToPoint, hA]
@@ -380,7 +354,8 @@ constants and let `b` be a basis of `L(D)`. In every sufficiently large degree `
 closed subgroup of `GLₙ` stabilizing the degree-`d` equations of the model defined by `b`, and
 `G_red` its reduction, acting on `L(D)` through `b`. The rational points of `G_red` act on `L(D)`
 exactly by the twists `f ↦ u σ(f)` with `D = σ • D - div u`. For a tricanonical divisor in genus
-at least two this is Rosenlicht's group of the tricanonical model. -/
+at least two this is a linear lift of the projective stabilizer of Rosenlicht's argument: the
+scalar matrices, the twists with `σ = 1` and `u` constant, act trivially on the model. -/
 theorem exists_forall_range_basePointsRepresentation_reduction_eq [PerfectField k]
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
     {D : Divisor k F} (hdeg : 2 * (genus k F : ℤ) + 1 ≤ Divisor.degree D) {n : ℕ}
@@ -396,26 +371,23 @@ theorem exists_forall_range_basePointsRepresentation_reduction_eq [PerfectField 
           ψ = (Divisor.riemannRochSpaceTwistEquiv σ hF u hu).toLinearMap} := by
   obtain ⟨N₁, h₁⟩ :=
     exists_forall_basePointsRepresentation_comoduleOfCoordinateBialgHom_eq_twist hF hex hdeg b
-  obtain ⟨N₂, h₂⟩ :=
-    exists_forall_exists_basePointsRepresentation_comoduleOfCoordinateBialgHom_eq_twist
-      hF hex hdeg b
-  refine ⟨max N₁ N₂, fun d hd ↦ ?_⟩
+  refine ⟨N₁, fun d hd ↦ ?_⟩
   intro G
   ext ψ
   constructor
   · rintro ⟨φ, rfl⟩
-    refine h₁ d (le_of_max_le_left hd) _ (fun x hx ↦ ?_) φ
+    refine h₁ d hd _ (fun x hx ↦ ?_) φ
     rw [CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
       (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr hx, map_zero]
   · rintro ⟨σ, u, hu, rfl⟩
-    refine h₂ d (le_of_max_le_right hd) _ (fun g hg ↦ ?_) σ u hu
+    refine exists_basePointsRepresentation_comoduleOfCoordinateBialgHom_eq_twist hF b d _
+      (fun g hg ↦ ?_) σ u hu
     obtain ⟨g, rfl⟩ := hg
+    -- a point of `G` lifts to `G_red`, and the two quotient maps compose to the one of `G_red`
     refine ⟨(CommHopfAlgCat.reductionPointsMulEquiv G k).symm g, ?_⟩
     conv_rhs => rw [← CommHopfAlgCat.quotientPointsHom_reductionPointsMulEquiv_symm_apply G k g]
-    rw [CommHopfAlgCat.quotientPointsHom_apply, CommHopfAlgCat.quotientPointsHom_apply,
-      BialgHom.mapDomain_apply]
-    -- both sides precompose `g` with the composite of the two quotient maps
-    rfl
+    rw [CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+      CommHopfAlgCat.coe_quotientPointsHom, CommHopfAlgCat.coe_quotientPointsHom]
 
 end Stabilizer
 
