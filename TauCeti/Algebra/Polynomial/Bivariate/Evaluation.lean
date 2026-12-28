@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Polynomial.Bivariate.Basic
 public import TauCeti.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Localization.Integral
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Naturality of bivariate polynomial evaluation
@@ -88,7 +89,7 @@ theorem exists_map_eq_C_mul_map_aeval {R : Type*} [CommRing R] [Nontrivial R] (P
   by_cases hB : IsNilpotent B
   · -- every `φ` sends `B` to `0`
     refine ⟨1, P.map (C.comp (evalRingHom 0)), one_ne_zero, fun {F} _ _ φ ↦ ?_⟩
-    rw [(hB.map φ).eq_zero, div_zero, map_one, C_1, one_mul, Polynomial.map_map]
+    simp only [(hB.map φ).eq_zero, div_zero, map_one, one_mul, Polynomial.map_map]
     congr 1
     refine Polynomial.ringHom_ext (fun r ↦ ?_) ?_
     · simpa [algebraMap_eq] using φ.commutes r
@@ -110,10 +111,14 @@ theorem exists_map_eq_C_mul_map_aeval {R : Type*} [CommRing R] [Nontrivial R] (P
   have hcomp : (φ : R[X] →+* F) = (ψ : K →+* F).comp (algebraMap R[X] K) :=
     RingHom.ext fun p ↦ (hψ p).symm
   have hJ : ψ J = φ A / φ B := by
-    rw [eq_div_iff h₀, ← hψ B, ← map_mul, mul_assoc, mul_comm (IsLocalization.Away.invSelf B),
-      IsLocalization.Away.mul_invSelf, mul_one, hψ]
-  rw [Polynomial.map_mul, map_C, hcomp, ← Polynomial.map_map, hQ, Algebra.smul_def,
-    Polynomial.algebraMap_apply, Polynomial.map_mul, map_C, map_map_aeval_algHom, hJ]
+    have h := congrArg ψ (IsLocalization.Away.mul_invSelf (S := K) B)
+    simp only [map_mul, hψ, map_one] at h
+    simp only [J, map_mul, hψ, eq_div_iff h₀]
+    linear_combination φ A * h
+  have hQφ := congrArg (Polynomial.map (ψ : K →+* F)) hQ
+  rw [Polynomial.map_map, ← hcomp] at hQφ
+  simp only [Polynomial.map_mul, map_C, hQφ, Algebra.smul_def, Polynomial.algebraMap_apply,
+    map_map_aeval_algHom, hJ]
   simp [hψ, mul_assoc]
 
 /-- Specializing the first variable at a function `f` and then evaluating the coefficients at a

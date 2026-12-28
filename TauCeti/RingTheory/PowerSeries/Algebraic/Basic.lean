@@ -115,12 +115,10 @@ theorem exists_coeff_coeff_eq_and_aeval_map_eq_zero {S A : Type*} [CommRing S] [
   simp only [map_sum, map_zero] at h
   rw [map_zero, ← h, Polynomial.aeval_eq_sum_range' hQdeg, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Algebra.smul_def, Algebra.smul_def, ← map_pow, ← map_pow,
-    algebraMap_polynomial_powerSeries, algebraMap_polynomial_powerSeries, coeff_mul, coeff_mul,
-    map_sum]
+  simp only [Algebra.smul_def, ← map_pow, algebraMap_polynomial_powerSeries, coeff_mul, map_sum,
+    Polynomial.coeff_coe, coeff_map, hQ]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
-  rw [Polynomial.coeff_coe, Polynomial.coeff_coe, hQ, coeff_map, coeff_map, mul_comm,
-    mul_comm _ (algebraMap R S _), ← Algebra.smul_def, ← Algebra.smul_def, map_smul]
+  simp only [mul_comm _ (algebraMap R _ _), ← Algebra.smul_def, map_smul]
 
 /-- **Algebraicity does not depend on the coefficient ring.** Let `R` be a domain and `S` a
 nontrivial commutative `R`-algebra which is torsion-free as an `R`-module, for instance a field

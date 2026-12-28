@@ -114,9 +114,10 @@ in which `r` does not vanish are coprime. -/
 theorem isCoprime_map_of_mul_add_mul_eq_C {A F : Type*} [CommSemiring A] [Field F] {φ : A →+* F}
     {p q a b : A[X]} {r : A} (hr : φ r ≠ 0) (h : a * p + b * q = C r) :
     IsCoprime (p.map φ) (q.map φ) := by
-  refine ⟨C (φ r)⁻¹ * a.map φ, C (φ r)⁻¹ * b.map φ, ?_⟩
-  rw [mul_assoc, mul_assoc, ← mul_add, ← Polynomial.map_mul, ← Polynomial.map_mul,
-    ← Polynomial.map_add, h, map_C, ← C_mul, inv_mul_cancel₀ hr, C_1]
+  have h' := congrArg (Polynomial.map φ) h
+  simp only [Polynomial.map_add, Polynomial.map_mul, map_C] at h'
+  have hC : C (φ r)⁻¹ * C (φ r) = 1 := by simp [← C_mul, hr]
+  exact ⟨C (φ r)⁻¹ * a.map φ, C (φ r)⁻¹ * b.map φ, by linear_combination C (φ r)⁻¹ * h' + hC⟩
 
 open scoped nonZeroDivisors in
 /-- Two polynomials over a domain `A` are coprime over the fraction field `F` of `A` exactly when a

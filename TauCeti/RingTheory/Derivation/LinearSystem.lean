@@ -272,8 +272,8 @@ theorem apply_mul_apply_eq_eval₂ {R : Type*} [CommRing R] [Algebra R A] {δ : 
   have h₂ := congrArg (aeval g) h
   rw [← RingHom.algebraMap_toAlgebra φ, ← aeval_def] at hg
   have hδ : (δ.restrictScalars ℤ).mapCoeffs P = δ.mapCoeffs P := by ext; simp
-  rw [hg, map_zero, ← PolynomialModule.aeval_equivPolynomial, smul_eq_mul, restrictScalars_apply,
-    hδ] at h₁
+  simp only [hg, map_zero, ← PolynomialModule.aeval_equivPolynomial, smul_eq_mul,
+    restrictScalars_apply, hδ] at h₁
   simp only [map_add, map_mul, hg, mul_zero, zero_add, aeval_C] at h₂
   rw [← RingHom.algebraMap_toAlgebra φ, ← aeval_def, ← h₂, map_neg, map_mul]
   linear_combination -aeval g b * h₁

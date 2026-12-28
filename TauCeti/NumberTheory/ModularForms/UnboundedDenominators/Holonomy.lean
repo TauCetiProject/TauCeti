@@ -111,7 +111,8 @@ private theorem dvd_analyticOrderAt_jNum_div_jDen {α : ℂ} (h₀ : α ≠ 0) (
     fun_prop (disch := assumption)
   have hJ : (fun u ↦ (jNum N).eval u / (jDen N).eval u) = c ^ 3 * v := by
     ext u
-    simp [jNum, jDen, c, v, l]
+    simp only [jNum, jDen, c, v, l, Pi.mul_apply, Pi.pow_apply, eval_mul, eval_pow, eval_sub,
+      eval_add, eval_C, eval_X, eval_one]
     ring
   have hJ' : (fun u ↦ (jNum N).eval u / (jDen N).eval u - 1728) =ᶠ[𝓝 α] s ^ 2 := by
     filter_upwards [hl.continuousAt.eventually_ne hl₀,
@@ -181,8 +182,8 @@ private theorem aeval_eq_zero_of_eval_map_kummerEval {Q : ℂ[X][Y]} {F : PowerS
   refine HahnSeries.ofPowerSeries_injective (Γ := ℤ) ((kummerSubst N).injective ?_)
   have hcomp : (kummerSubst N : ℂ⸨X⸩ →+* ℂ⸨X⸩).comp (algebraMap ℂ[X] ℂ⸨X⸩) = kummerEval N :=
     RingHom.ext fun p ↦ (kummerEval_apply p).symm
-  rw [PowerSeries.coe_aeval_polynomial_powerSeries, map_zero, map_zero, aeval_def, ← h, eval_map,
-    ← hcomp, ← kummerSubst_coe_map]
+  simp only [PowerSeries.coe_aeval_polynomial_powerSeries, map_zero]
+  rw [aeval_def, ← h, eval_map, ← hcomp, ← kummerSubst_coe_map]
   simpa only [RingHom.coe_coe] using hom_eval₂ Q _ (kummerSubst N : ℂ⸨X⸩ →+* ℂ⸨X⸩) _
 
 /-- If `Q (x_N (t), Y)` splits over the Laurent series in `t`, then `Q (u, Y)` splits over the
@@ -265,9 +266,8 @@ theorem IsBoundedDenominatorGenerator.exists_mem_integralHolonomicSeries {f : �
       16 ^ m * (PowerSeries.map (algebraMap ℚ ℂ) (modularLambdaKummerCoordinate N) : ℂ⸨X⸩) ^
         ((N : ℕ) * m) * TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℝ)) f := by
     have := hf.laurentQExpansion_aeval_modularLambda_mul (X ^ m)
-    rw [map_pow, map_pow, aeval_X, aeval_X, laurentQExpansion_modularLambda_eq_sixteen_mul_pow,
-      mul_pow, ← pow_mul] at this
-    exact this
+    simpa only [map_pow, aeval_X, laurentQExpansion_modularLambda_eq_sixteen_mul_pow, mul_pow,
+      ← pow_mul] using this
   obtain ⟨H, hHfin, hH, hHN, hgH, hbd⟩ := isBoundedDenominatorGenerator_iff.mp hg
   obtain ⟨d, hd, hint⟩ := HahnSeries.hasBoundedDenominators_iff.mp hbd
   choose a ha using hint
