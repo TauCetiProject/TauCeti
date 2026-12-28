@@ -22,8 +22,13 @@ truncating a series at a growing threshold. When the visit probabilities are not
 almost surely infinitely many visits occur. Almost everywhere measurable observations suffice
 even on a probability space that is not complete.
 
+For an arbitrary infinite index type the second Borel–Cantelli lemma takes a simple form when the
+probabilities are bounded below: infinitely many of the events occur.
+
 ## Main results
 
+* `ProbabilityTheory.iIndepSet.ae_frequently_cofinite_mem`: almost surely infinitely many of
+  infinitely many independent events with probabilities bounded away from `0` occur;
 * `ProbabilityTheory.iIndepFun.ae_frequently_mem_of_not_summable`: the second Borel–Cantelli
   lemma for independent, almost everywhere measurable observations;
 * `ProbabilityTheory.iIndepFun.ae_frequently_sum_sub_mem_of_not_summable`: the second
@@ -42,6 +47,25 @@ open MeasureTheory Filter
 open scoped ENNReal
 
 namespace ProbabilityTheory
+
+/-- **The second Borel–Cantelli lemma for probabilities bounded below.** Among infinitely many
+independent events, indexed by any type, whose probabilities are at least some `c ≠ 0`, almost
+surely infinitely many occur. -/
+theorem iIndepSet.ae_frequently_cofinite_mem {Ω ι : Type*} [MeasurableSpace Ω] [Infinite ι]
+    {μ : Measure Ω} {A : ι → Set Ω} (hA : ∀ i, MeasurableSet (A i)) (hind : iIndepSet A μ)
+    {c : ℝ≥0∞} (hc : c ≠ 0) (hle : ∀ i, c ≤ μ (A i)) :
+    ∀ᵐ ω ∂μ, ∃ᶠ i in cofinite, ω ∈ A i := by
+  have := hind.isProbabilityMeasure
+  let f : ℕ ↪ ι := Infinite.natEmbedding ι
+  have hsum : ∑' n, μ (A (f n)) = ∞ :=
+    top_unique ((ENNReal.tsum_const_eq_top_of_ne_zero hc).symm.le.trans
+      (tsum_le_tsum fun n ↦ hle (f n)))
+  have hlim : ∀ᵐ ω ∂μ, ω ∈ limsup (fun n ↦ A (f n)) atTop :=
+    (prob_compl_eq_zero_iff (.measurableSet_limsup fun n ↦ hA (f n))).2
+      (measure_limsup_eq_one (fun n ↦ hA (f n)) (hind.precomp f.injective) hsum)
+  filter_upwards [hlim] with ω hω
+  rw [mem_limsup_iff_frequently_mem, ← Nat.cofinite_eq_atTop] at hω
+  exact f.injective.tendsto_cofinite.frequently hω
 
 /-- **The second Borel–Cantelli lemma for independent observations.** If the probabilities of
 the events `X i ∈ s i` are not summable, then almost surely infinitely many of them occur. -/
