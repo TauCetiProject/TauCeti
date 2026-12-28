@@ -40,6 +40,8 @@ infinite exactly when the process survives, so `P(T = ⊤) = 1 - q` for the exti
 
 ## Main results
 
+* `TauCeti.Probability.measure_le_totalProgeny_eq_add`: `P(T ≥ k) = P(T ≥ k + 1) + P(T = k)` under
+  any law of the generation sizes.
 * `MeasureTheory.Measure.natCast_mul_markovChainLaw_gwKernel_totalProgeny_eq`: Dwass's formula
   `k P_j(T = k) = j ν^{*k}{k - j}` for the chain started from `j ≤ k` individuals.
 * `MeasureTheory.Measure.markovChainLaw_gwKernel_totalProgeny_eq_tsum`: the first-step
@@ -153,6 +155,21 @@ theorem measurable_totalProgeny : Measurable totalProgeny := by
 /-- The paths with a given total progeny form a measurable set. -/
 theorem measurableSet_totalProgeny_eq (c : ℕ∞) : MeasurableSet {x : ℕ → ℕ | totalProgeny x = c} :=
   measurable_totalProgeny (measurableSet_singleton c)
+
+/-- Under any law of the generation sizes, `P(T ≥ k) = P(T ≥ k + 1) + P(T = k)` for the total
+progeny `T`. -/
+theorem measure_le_totalProgeny_eq_add (μ : Measure (ℕ → ℕ)) (k : ℕ) :
+    μ {x | (k : ℕ∞) ≤ totalProgeny x} =
+      μ {x | ((k + 1 : ℕ) : ℕ∞) ≤ totalProgeny x} + μ {x | totalProgeny x = k} := by
+  rw [← measure_union _ (measurableSet_totalProgeny_eq _)]
+  · congr 1
+    ext x
+    rw [Set.mem_union, Set.mem_ofPred_eq, Set.mem_ofPred_eq, Set.mem_ofPred_eq,
+      le_iff_lt_or_eq, Nat.cast_succ, ENat.add_one_le_iff (ENat.natCast_ne_top k), eq_comm]
+  · refine Set.disjoint_left.2 fun x h₁ h₂ ↦ ?_
+    simp only [Set.mem_ofPred_eq] at h₁ h₂
+    rw [h₂, Nat.cast_le] at h₁
+    omega
 
 end TauCeti.Probability
 
@@ -274,17 +291,11 @@ theorem measureReal_markovChainLaw_gwKernel_le_totalProgeny_eq_one_sub_sum {j : 
   induction k with
   | zero => simp
   | succ k ih =>
-    -- `{T ≥ k}` is the disjoint union of `{T = k}` and `{T ≥ k + 1}`.
-    have hstep := measureReal_sdiff (μ := markovChainLaw (dirac j) ν.gwKernel)
-      (s₁ := {x | (k : ℕ∞) ≤ totalProgeny x}) (fun x hx => (Set.mem_ofPred.1 hx).ge)
-      (measurableSet_totalProgeny_eq k)
-    have hdiff : {x | (k : ℕ∞) ≤ totalProgeny x} \ {x | totalProgeny x = k} =
-        {x | ((k + 1 : ℕ) : ℕ∞) ≤ totalProgeny x} := by
-      ext x
-      rw [Set.mem_sdiff, Set.mem_ofPred_eq, Set.mem_ofPred_eq, Set.mem_ofPred_eq, Nat.cast_succ,
-        ENat.add_one_le_iff (ENat.natCast_ne_top k), lt_iff_le_and_ne, ne_comm]
-    rw [hdiff, ih] at hstep
-    rw [hstep]
+    have hstep := congrArg ENNReal.toReal
+      (measure_le_totalProgeny_eq_add (markovChainLaw (dirac j) ν.gwKernel) k)
+    rw [ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _), ← measureReal_def,
+      ← measureReal_def, ← measureReal_def, ih] at hstep
+    rw [← sub_eq_of_eq_add hstep]
     rcases lt_or_ge k j with hkj | hjk
     · rw [measureReal_def, markovChainLaw_gwKernel_totalProgeny_eq_zero_of_lt hkj,
         Finset.Ico_eq_empty (by omega), Finset.Ico_eq_empty (by omega)]
@@ -320,7 +331,7 @@ theorem IsGaltonWatson.measureReal_le_totalProgeny_eq_one_sub_sum (h : IsGaltonW
       1 - ∑ i ∈ Finset.Ico 1 k, (ν.convolutionPower i).real {i - 1} / i := by
   have hmeas : MeasurableSet {x : ℕ → ℕ | (k : ℕ∞) ≤ totalProgeny x} :=
     measurable_totalProgeny (t := Set.Ici _) .of_discrete
-  rw [measureReal_def, (isGaltonWatson_iff.1 h).measure_eq hmeas, ← measureReal_def,
+  rw [(isGaltonWatson_iff.1 h).measureReal_eq hmeas,
     measureReal_markovChainLaw_gwKernel_le_totalProgeny_eq_one_sub_sum one_pos]
   simp [div_eq_inv_mul]
 

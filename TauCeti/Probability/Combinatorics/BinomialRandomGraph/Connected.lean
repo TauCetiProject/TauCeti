@@ -83,33 +83,37 @@ theorem binomialRandom_real_componentSize_eq (v : V) (k : ℕ) :
   rcases k.eq_zero_or_pos with rfl | hk
   · simp [componentSize_pos.ne']
   -- The mean number of vertices in components of size `k`, summed over the vertices.
-  have hleft : ∫ G, ∑ w, (if G.componentSize w = k then (1 : ℝ) else 0) ∂G(V, p) =
-      Fintype.card V * G(V, p).real {G | G.componentSize v = k} := by
-    have h (w : V) : G(V, p).real {G | G.componentSize w = k} =
-        G(V, p).real {G | G.componentSize v = k} :=
-      congrArg ENNReal.toReal ((identDistrib_componentSize_binomialRandom p w v).measure_mem_eq
-        (s := {k}) .of_discrete)
-    have hsum := integral_finsetSum_indicator_one G(V, p) univ
-      (A := fun w ↦ {G : SimpleGraph V | G.componentSize w = k}) fun _ _ ↦ .of_discrete
-    simpa [Set.indicator_apply, h] using hsum
+  have hleft : ∫ G, (#{w | G.componentSize w = k} : ℝ) ∂G(V, p) =
+      Fintype.card V * G(V, p).real {G | G.componentSize v = k} :=
+    integral_card_componentSize_mem p v {k}
   -- The same mean, summed over the vertex sets of the components.
-  have hright : ∫ G, ∑ w, (if G.componentSize w = k then (1 : ℝ) else 0) ∂G(V, p) =
+  have hright : ∫ G, (#{w | G.componentSize w = k} : ℝ) ∂G(V, p) =
       (Fintype.card V).choose k * (k * ((1 - p : ℝ) ^ (k * (Fintype.card V - k)) *
         G(Fin k, p).real {G | G.Connected})) := by
-    simp_rw [sum_componentSize_eq_sum_mul_indicator (fun m ↦ if m = k then (1 : ℝ) else 0)]
-    have h := integral_const_add_sum_mul_indicator G(V, p) 0 univ
-      (fun A : Finset V ↦ (#A * if #A = k then 1 else 0 : ℝ))
-      (S := fun A ↦ {G | ∃ C : G.ConnectedComponent, C.supp = (A : Set V)})
-      fun _ _ ↦ .of_discrete
-    simp only [zero_add, zero_mul] at h
-    rw [h, ← card_univ, ← card_powersetCard, ← nsmul_eq_mul, ← sum_const,
-      ← powerset_univ, powersetCard_eq_filter, sum_filter]
-    refine sum_congr rfl fun A _ ↦ ?_
-    split_ifs with hA
-    · subst hA
+    -- The probability that a given set of `k` vertices is a component.
+    have hprob {A : Finset V} (hA : #A = k) :
+        G(V, p).real {G | ∃ C : G.ConnectedComponent, C.supp = (A : Set V)} =
+          (1 - p : ℝ) ^ (k * (Fintype.card V - k)) * G(Fin k, p).real {G | G.Connected} := by
+      subst hA
       rw [binomialRandom_real_setOf_exists_supp_eq, binomialRandom_real_setOf_connected_eq_fin,
-        Fintype.card_coe, Nat.card_eq_fintype_card, mul_one, card_univ]
-    · simp
+        Fintype.card_coe, Nat.card_eq_fintype_card]
+    calc ∫ G, (#{w | G.componentSize w = k} : ℝ) ∂G(V, p)
+        = ∑ A : Finset V, (#A * if #A = k then 1 else 0 : ℝ) *
+            G(V, p).real {G | ∃ C : G.ConnectedComponent, C.supp = (A : Set V)} := by
+          simp_rw [natCast_card_filter,
+            sum_componentSize_eq_sum_mul_indicator (fun m ↦ if m = k then (1 : ℝ) else 0)]
+          simpa using integral_const_add_sum_mul_indicator G(V, p) 0 univ
+            (fun A : Finset V ↦ (#A * if #A = k then 1 else 0 : ℝ))
+            (S := fun A ↦ {G | ∃ C : G.ConnectedComponent, C.supp = (A : Set V)})
+            fun _ _ ↦ .of_discrete
+      _ = ∑ _A ∈ (univ : Finset V).powersetCard k, (k * ((1 - p : ℝ) ^ (k * (Fintype.card V - k)) *
+            G(Fin k, p).real {G | G.Connected})) := by
+          rw [← powerset_univ, powersetCard_eq_filter, sum_filter]
+          refine sum_congr rfl fun A _ ↦ ?_
+          split_ifs with hA
+          · rw [hprob hA, hA, mul_one]
+          · simp
+      _ = _ := by simp [card_powersetCard]
   obtain ⟨n, hn⟩ : ∃ n, Fintype.card V = n + 1 :=
     Nat.exists_eq_succ_of_ne_zero (Fintype.card_pos_iff.2 ⟨v⟩).ne'
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := Nat.exists_eq_succ_of_ne_zero hk.ne'
