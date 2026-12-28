@@ -104,7 +104,7 @@ namespace IsCentralSplitTorus
 
 variable {I J : HopfIdeal k H}
 
-/-- **Two central split tori lie in a common central split torus**, namely their product. -/
+/-- **Two central split tori lie in a common central split torus.** -/
 theorem exists_le_le (hI : I.IsCentralSplitTorus) (hJ : J.IsCentralSplitTorus) :
     ∃ L : HopfIdeal k H, L.IsCentralSplitTorus ∧ L ≤ I ∧ L ≤ J := by
   -- Multiplication `S × T → Z → G` through the centre `Z`, in coordinates.

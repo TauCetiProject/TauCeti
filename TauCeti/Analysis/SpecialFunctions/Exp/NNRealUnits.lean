@@ -36,7 +36,7 @@ noncomputable def expUnits : Multiplicative ℝ ≃ₜ* ℝ≥0ˣ :=
     Nonneg.val_unitsHomeomorphPos_symm_apply_val ℝ (Real.expOrderIso r.toAdd)
   { e with
     map_mul' r s := by
-      change e (r * s) = e r * e s
+      simp only [Equiv.toFun_as_coe, Homeomorph.coe_toEquiv]
       refine Units.ext (NNReal.coe_injective ?_)
       rw [Units.val_mul, NNReal.coe_mul, he, he, he, toAdd_mul, Real.exp_add] }
 

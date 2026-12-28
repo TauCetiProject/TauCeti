@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Group.Action.End
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.Topology.Algebra.OpenSubgroup
-import Mathlib.GroupTheory.QuotientGroup.Basic
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Compact groups acting on finitely generated groups with open stabilizers
@@ -40,8 +40,7 @@ theorem finite_range_toMulAut_of_isOpen_stabilizer {Γ M : Type*} [Group Γ] [To
         (Subgroup.mem_iInf.1 (Subgroup.mem_iInf.1 hσ m) hm)
     refine MonoidHom.mem_ker.2 (MulEquiv.toMonoidHom_injective ?_)
     exact MonoidHom.eq_of_eqOn_dense hS fun m hm ↦ hσ' m hm
-  have := (MulDistribMulAction.toMulAut Γ M).ker.quotient_finite_of_isOpen
-    (Subgroup.isOpen_mono hle hopen)
-  exact .of_equiv _ (QuotientGroup.quotientKerEquivRange (MulDistribMulAction.toMulAut Γ M)).toEquiv
+  exact ((MulDistribMulAction.toMulAut Γ M).finite_range_of_isOpen_ker
+    (Subgroup.isOpen_mono hle hopen)).to_subtype
 
 end TauCeti

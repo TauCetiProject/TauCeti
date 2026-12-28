@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Center
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Points
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Differential
 
 /-!
 # The scalar subgroup of the general linear group
@@ -63,22 +62,8 @@ variable {n} in
 map `R[GLₙ] → R[T;T⁻¹]` of `t ↦ t • 1` is surjective. -/
 theorem weightCocharacter_const_one_surjective (hn : 0 < n) :
     Function.Surjective (weightCocharacter (R := R) (N := n) fun _ ↦ 1) := by
-  let f := weightCocharacter (R := R) (N := n) fun _ ↦ 1
-  let x : coordinateHopfAlgebra R n :=
-    coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n (MvPolynomial.X (⟨0, hn⟩, ⟨0, hn⟩)))
-  have hx : f x = LaurentPolynomial.T 1 := by simp [f, x]
-  have hx' : f (HopfAlgebra.antipode R x) = LaurentPolynomial.T (-1) := by
-    rw [BialgHomClass.map_antipode, hx, LaurentPolynomial.antipode_T]
-  have hT (m : ℤ) : LaurentPolynomial.T m ∈ f.toAlgHom.range := by
-    obtain ⟨m, rfl | rfl⟩ := m.eq_nat_or_neg
-    · exact ⟨x ^ m, by simp [hx, LaurentPolynomial.T_pow]⟩
-    · exact ⟨HopfAlgebra.antipode R x ^ m, by simp [hx', LaurentPolynomial.T_pow]⟩
-  refine AlgHom.range_eq_top f.toAlgHom |>.1 (top_unique fun p _ ↦ ?_)
-  induction p using LaurentPolynomial.induction_on' with
-  | add p q hp hq => exact add_mem (hp trivial) (hq trivial)
-  | C_mul_T m a =>
-    rw [← LaurentPolynomial.smul_eq_C_mul]
-    exact Subalgebra.smul_mem _ (hT m) a
+  refine weightCocharacter_surjective _ ((Ideal.eq_top_iff_one _).2 ?_)
+  exact Submodule.subset_span ⟨⟨0, hn⟩, rfl⟩
 
 section Field
 

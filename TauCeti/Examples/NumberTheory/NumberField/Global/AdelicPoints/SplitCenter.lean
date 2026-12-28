@@ -54,8 +54,9 @@ theorem ideleNorm_twoInvTwoIdele {w w' : InfinitePlace K} (hw : w.IsReal) (hw' :
     rw [completionNormalizedAbsValue_ofReal, hw.mult_eq_one, pow_one, abs_two]
   have h2 : completionNormalizedAbsValue w' (Completion.ofReal w' 2⁻¹) = 2⁻¹ := by
     rw [completionNormalizedAbsValue_ofReal, hw'.mult_eq_one, pow_one, abs_inv, abs_two]
-  refine (congrArg₂ (· * ·) h1 ((congrArg _ ?_).trans h2)).trans (mul_inv_cancel₀ two_ne_zero)
-  simp
+  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    Units.val_inv_eq_inv_val, Units.val_mk0]
+  rw [h1, h2, mul_inv_cancel₀ two_ne_zero, Units.val_one, NNReal.coe_one]
 
 /-- The idele `(2, 2⁻¹)` is not a positive real idele. -/
 theorem twoInvTwoIdele_notMem_range {w w' : InfinitePlace K} (h : w ≠ w') :
@@ -71,7 +72,7 @@ theorem twoInvTwoIdele_notMem_range {w w' : InfinitePlace K} (h : w ≠ w') :
     ideleInfiniteCoord_ofCompletion_of_ne _ h _, mul_one] at h1
   rw [twoInvTwoIdele, map_mul, ideleInfiniteCoord_ofCompletion_self,
     ideleInfiniteCoord_ofCompletion_of_ne _ h.symm _, one_mul] at h2
-  have h1' : ((t : ℝ≥0) : ℝ) = 2 := (Completion.ofReal w).injective h1
+  have h1' : ((t : ℝ≥0) : ℝ) = 2 := (Completion.ofReal w).injective (h1.trans (by simp))
   have h2' : ((t : ℝ≥0) : ℝ) = 2⁻¹ := (Completion.ofReal w').injective (h2.trans (by simp))
   norm_num [h1'] at h2'
 

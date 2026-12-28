@@ -28,7 +28,8 @@ noncomputable def expOrderMonoidIsoWithZero : WithZero (Multiplicative ℝ) ≃*
   let e : Multiplicative ℝ ≃*o ℝ≥0ˣ :=
     { toMulEquiv := NNReal.expUnits.toMulEquiv
       map_le_map_iff' {x y} := by
-        change NNReal.expUnits x ≤ NNReal.expUnits y ↔ x ≤ y
+        simp only [ContinuousMulEquiv.toMulEquiv_eq_coe, MulEquiv.toEquiv_eq_coe,
+          Equiv.toFun_as_coe, EquivLike.coe_coe, MulEquiv.coe_toMulEquiv]
         rw [← Units.val_le_val, ← NNReal.coe_le_coe, NNReal.coe_expUnits, NNReal.coe_expUnits,
           Real.exp_le_exp, Multiplicative.toAdd_le] }
   e.withZero.trans OrderMonoidIso.withZeroUnits
