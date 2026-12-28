@@ -9,16 +9,17 @@ public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Basic.Real.Sign
-import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Measure.Prod
+import TauCeti.Algebra.Order.Field.GeomSum
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Overlap
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Basic.Real.Sign
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Sign
 import TauCeti.MeasureTheory.Integral.Asymptotics
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -939,8 +940,7 @@ theorem integrableOn_exp_neg_mul_smul_of_isBigO_id {E : Type*} [NormedAddCommGro
     (integrableOn_exp_neg_smul_of_isBigO_exp hf ho' (half_lt_self hx)).mono_set Ioi_subset_Ici_self
 
 /-- If `f` is locally integrable on `[0, ∞)` and `∫_t^{t+δ} ‖f‖ ≤ M` for every `t ≥ a`, for some
-`δ > 0`, then its Laplace integral converges absolutely at every real `x > 0`: the integral of
-`e^{-xt} ‖f(t)‖` over the `k`-th interval of length `δ` beyond `max a 0` is at most `M e^{-kxδ}`. -/
+`δ > 0`, then its Laplace integral converges absolutely at every real `x > 0`. -/
 theorem integrableOn_exp_neg_mul_smul_of_forall_integral_norm_le {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {a δ M x : ℝ}
     (hf : LocallyIntegrableOn f (Ici 0)) (hδ : 0 < δ) (hM : ∀ t ≥ a, ∫ r in t..t + δ, ‖f r‖ ≤ M)
@@ -972,26 +972,20 @@ theorem integrableOn_exp_neg_mul_smul_of_forall_integral_norm_le {E : Type*}
             (le_max_left a 0) (by positivity))) (intervalIntegral.integral_nonneg (by linarith)
               fun _ _ ↦ norm_nonneg _) (Real.exp_pos _).le
   rw [← Ioc_union_Ioi_eq_Ioi hb]
-  refine IntegrableOn.union ((hg.integrableOn_compact_subset Icc_subset_Ici_self
-    isCompact_Icc).mono_set Ioc_subset_Icc_self) ?_
-  refine integrableOn_Ioi_of_intervalIntegral_norm_bounded (M * (1 - q)⁻¹) b
+  refine IntegrableOn.union (hg.integrableOn_Ioc_of_Ici b) ?_
+  refine integrableOn_Ioi_of_intervalIntegral_norm_bounded (M / (1 - q)) b
     (b := fun n : ℕ ↦ b + n * δ) (fun n ↦ ?_)
     (tendsto_atTop_add_const_left _ _ (tendsto_natCast_atTop_atTop.atTop_mul_const hδ))
     (.of_forall fun n ↦ ?_)
-  · exact (hg.integrableOn_compact_subset (fun t (ht : t ∈ Icc b (b + n * δ)) ↦ hb.trans ht.1)
-      isCompact_Icc).mono_set Ioc_subset_Icc_self
+  · exact (hg.mono_set (Ici_subset_Ici.2 hb)).integrableOn_Ioc_of_Ici _
   · have hsum := intervalIntegral.sum_integral_adjacent_intervals (μ := volume)
       (f := fun t ↦ ‖Real.exp (-(x * t)) • f t‖) (a := fun k : ℕ ↦ b + k * δ) (n := n)
       fun k _ ↦ (hg.intervalIntegrable fun t ht ↦
         (le_min (by positivity) (by positivity)).trans ht.1).norm
     simp only [Nat.cast_zero, zero_mul, add_zero] at hsum
     rw [← hsum]
-    calc _ ≤ ∑ k ∈ Finset.range n, M * q ^ k := Finset.sum_le_sum fun k _ ↦ hblock k
-      _ = M * ∑ k ∈ Finset.range n, q ^ k := (Finset.mul_sum _ _ _).symm
-      _ ≤ M * (1 - q)⁻¹ := by
-          gcongr
-          have h := geom_sum_Ico_le_of_lt_one (m := 0) (n := n) (Real.exp_pos _).le hq1
-          rwa [← Finset.range_eq_Ico, pow_zero, one_div] at h
+    exact (Finset.sum_le_sum fun k _ ↦ hblock k).trans
+      (sum_range_mul_pow_le_div_one_sub hM0 (Real.exp_pos _).le hq1 n)
 
 section Cutoff
 

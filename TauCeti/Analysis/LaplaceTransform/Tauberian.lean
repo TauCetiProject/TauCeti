@@ -13,6 +13,7 @@ import TauCeti.Analysis.Asymptotics.BoundedOscillation
 import TauCeti.Analysis.LaplaceTransform.ExponentialDensity
 import TauCeti.Analysis.LaplaceTransform.Real
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecificLimits.Cesaro.Integral
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -391,17 +392,17 @@ theorem tendsto_intervalIntegral_of_tendsto_integral_exp_neg_mul_smul
 
 /-- If the Abel means of `f` tend to `A`, then the Laplace integrals of the difference
 `t ↦ f(t + δ) - f(t)` tend to `δ A - ∫₀^δ f` as `x → 0+`. -/
-private theorem tendsto_integral_exp_neg_mul_smul_comp_add_right_sub
-    (hf : LocallyIntegrableOn f (Ici 0)) {δ : ℝ} (hδ : 0 ≤ δ)
+private theorem tendsto_integral_exp_neg_mul_smul_comp_add_right_sub {δ : ℝ} (hδ : 0 ≤ δ)
     (hi : ∀ x > 0, IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ioi 0))
-    (hig : ∀ x > 0, IntegrableOn (fun t ↦ Real.exp (-(x * t)) • (f (t + δ) - f t)) (Ioi 0))
     (hA : Tendsto (fun x : ℝ ↦ x • ∫ t in Ioi 0, Real.exp (-(x * t)) • f t) (𝓝[>] 0) (𝓝 A)) :
     Tendsto (fun x : ℝ ↦ ∫ t in Ioi 0, Real.exp (-(x * t)) • (f (t + δ) - f t)) (𝓝[>] 0)
       (𝓝 (δ • A - ∫ t in (0 : ℝ)..δ, f t)) := by
+  have hf : LocallyIntegrableOn f (Ici 0) :=
+    locallyIntegrableOn_of_integrableOn_exp_neg_mul_smul (hi 1 one_pos)
   -- `(e^{xδ} - 1) / x → δ` and `e^{xδ} → 1`
-  have hslope : Tendsto (fun x : ℝ ↦ x⁻¹ * (Real.exp (x * δ) - 1)) (𝓝[>] 0) (𝓝 δ) := by
-    simpa using ((Real.hasDerivAt_exp (0 * δ)).comp 0
-      ((hasDerivAt_id (0 : ℝ)).mul_const δ)).tendsto_slope_zero_right
+  have hslope : Tendsto (fun x : ℝ ↦ x⁻¹ * (Real.exp (x * δ) - 1)) (𝓝[>] 0) (𝓝 δ) :=
+    ((Real.tendsto_exp_mul_sub_one_div δ).mono_left (nhdsGT_le_nhdsNE 0)).congr fun x ↦ by
+      rw [div_eq_inv_mul, mul_comm δ]
   have hexp : Tendsto (fun x : ℝ ↦ Real.exp (x * δ)) (𝓝[>] 0) (𝓝 1) := by
     simpa using ((by fun_prop : Continuous fun x : ℝ ↦ Real.exp (x * δ)).tendsto 0).mono_left
       nhdsWithin_le_nhds
@@ -411,35 +412,18 @@ private theorem tendsto_integral_exp_neg_mul_smul_comp_add_right_sub
   rw [one_smul] at hlim
   refine hlim.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with x (hx : 0 < x)
-  have hshift : IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f (t + δ)) (Ioi 0) :=
-    ((hig x hx).add (hi x hx)).congr_fun (fun t _ ↦ by simp [smul_sub]) measurableSet_Ioi
+  have hshift : IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f (t + δ)) (Ioi 0) := by
+    have h := (integrableOn_Ioi_comp_add_right_iff (f := fun t ↦ Real.exp (-(x * t)) • f t)
+      (a := 0) (c := δ)).2 ((hi x hx).mono_set (Ioi_subset_Ioi (by simpa using hδ)))
+    refine IntegrableOn.congr_fun (Integrable.smul (Real.exp (x * δ)) h) (fun t _ ↦ ?_)
+      measurableSet_Ioi
+    simp only [Pi.smul_apply, smul_smul, ← Real.exp_add]
+    ring_nf
   have hsc : x⁻¹ * (Real.exp (x * δ) - 1) * x = Real.exp (x * δ) - 1 := by field_simp
   simp_rw [smul_sub]
   rw [integral_sub hshift (hi x hx), integral_exp_neg_mul_smul_comp_add_right hδ (hi x hx),
     smul_smul, hsc, sub_smul, one_smul, smul_sub]
   abel
-
-/-- If `T ‖f(u) - f(T)‖ ≤ M` for `u ∈ [T, T + δ]`, then `f(T)` differs from the mean of `f` over
-`[T, T + δ]` by at most `M / T`. -/
-private theorem norm_sub_smul_intervalIntegral_le [CompleteSpace E]
-    (hf : LocallyIntegrableOn f (Ici 0)) {δ T : ℝ} (hδ : 0 < δ) (hT : 0 < T)
-    (hM : ∀ u ∈ Icc T (T + δ), T * ‖f u - f T‖ ≤ M) :
-    ‖f T - δ⁻¹ • ∫ t in T..T + δ, f t‖ ≤ M / T := by
-  have hfi : IntervalIntegrable f volume T (T + δ) :=
-    hf.intervalIntegrable fun t ht ↦ hT.le.trans ((le_min le_rfl (by linarith)).trans ht.1)
-  have heq : f T - δ⁻¹ • ∫ t in T..T + δ, f t = δ⁻¹ • ∫ t in T..T + δ, (f T - f t) := by
-    rw [intervalIntegral.integral_sub intervalIntegrable_const hfi, intervalIntegral.integral_const,
-      add_sub_cancel_left, smul_sub, smul_smul, inv_mul_cancel₀ hδ.ne', one_smul]
-  rw [heq, norm_smul, Real.norm_of_nonneg (inv_pos.2 hδ).le]
-  calc δ⁻¹ * ‖∫ t in T..T + δ, (f T - f t)‖ ≤ δ⁻¹ * (M / T * |T + δ - T|) := by
-        gcongr
-        refine intervalIntegral.norm_integral_le_of_norm_le_const fun u hu ↦ ?_
-        rw [uIoc_of_le (by linarith)] at hu
-        rw [norm_sub_rev, le_div_iff₀ hT, mul_comm]
-        exact hM u ⟨hu.1.le, hu.2⟩
-    _ = M / T := by
-        rw [add_sub_cancel_left, abs_of_pos hδ]
-        field_simp
 
 /-- **A Tauberian theorem for the function itself.** Let `f` be locally integrable on `[0, ∞)`,
 with values in a real Banach space, and let `t ‖f(u) - f(t)‖ ≤ M` whenever
@@ -461,17 +445,12 @@ theorem tendsto_of_tendsto_smul_integral_exp_neg_mul_smul [CompleteSpace E]
     (hf.comp_add_right_of_mapsTo fun t (ht : t ∈ Ici 0) ↦ show t + δ ∈ Ici 0 from
       mem_Ici.2 (by linarith [mem_Ici.1 ht])).sub hf
   have hgM : ∀ t ≥ τ, t * ‖g t‖ ≤ M := fun t ht ↦ hM t ht (t + δ) ⟨by linarith, le_rfl⟩
-  have hgb : ∀ᵐ t ∂volume.restrict (Ici (max τ 1)), ‖g t‖ ≤ M :=
-    ae_restrict_of_forall_mem measurableSet_Ici fun t ht ↦
-      (le_mul_of_one_le_left (norm_nonneg _) ((le_max_right _ _).trans ht)).trans
-        (hgM t ((le_max_left _ _).trans ht))
   have hi (x : ℝ) (hx : 0 < x) := integrableOn_exp_neg_mul_smul_of_isBigO_id hf
     (isBigO_id_of_forall_mul_norm_sub_le hδ hM) hx
   -- By the Hardy–Littlewood theorem for `g`, the means `δ⁻¹ ∫_T^{T+δ} f` tend to `A`.
   have hHL := tendsto_intervalIntegral_of_tendsto_integral_exp_neg_mul_smul hg
     (ae_restrict_of_forall_mem measurableSet_Ici hgM)
-    (tendsto_integral_exp_neg_mul_smul_comp_add_right_sub hf hδ.le hi
-      (fun x hx ↦ integrableOn_exp_neg_mul_smul_of_ae_norm_le hg hgb hx) hA)
+    (tendsto_integral_exp_neg_mul_smul_comp_add_right_sub hδ.le hi hA)
   have hmean : Tendsto (fun T ↦ δ⁻¹ • ∫ t in T..T + δ, f t) atTop (𝓝 A) := by
     have h := (hHL.add_const (∫ t in (0 : ℝ)..δ, f t)).const_smul δ⁻¹
     rw [sub_add_cancel, smul_smul, inv_mul_cancel₀ hδ.ne', one_smul] at h
@@ -489,8 +468,12 @@ theorem tendsto_of_tendsto_smul_integral_exp_neg_mul_smul [CompleteSpace E]
     refine squeeze_zero_norm' ?_
       (tendsto_const_nhds.div_atTop tendsto_id : Tendsto (fun T : ℝ ↦ M / T) atTop (𝓝 0))
     filter_upwards [eventually_ge_atTop (max τ 1)] with T hT
-    exact norm_sub_smul_intervalIntegral_le hf hδ
-      (one_pos.trans_le ((le_max_right _ _).trans hT)) (hM T ((le_max_left _ _).trans hT))
+    have hT0 : 0 < T := one_pos.trans_le ((le_max_right _ _).trans hT)
+    simpa only [add_sub_cancel_left] using
+      TauCeti.intervalIntegral.norm_sub_inv_smul_integral_le (lt_add_of_pos_right T hδ)
+        (hfi hT0.le (by linarith)) fun u hu ↦ (le_div_iff₀ hT0).2 <| by
+          rw [mul_comm]
+          exact hM T ((le_max_left _ _).trans hT) u ⟨hu.1.le, hu.2⟩
   simpa using hdiff.add hmean
 
 /-! ### A Tauberian theorem for the primitive -/
@@ -547,11 +530,8 @@ theorem integrableOn_exp_neg_mul_smul_of_forall_integral_mul_norm_le
 for some `δ > 0`. If `∫₀^∞ e^{-xt} f(t) dt → A` as `x → 0+`, then the improper integral `∫₀^∞ f`
 converges to `A`.
 
-For `f` locally integrable on `[0, ∞)`, with values in a real Banach space, the primitive
-`Φ(t) = ∫₀^t f` satisfies the oscillation bound of
-`TauCeti.tendsto_of_tendsto_smul_integral_exp_neg_mul_smul`, and the Laplace integral of `f` at
-`x > 0` is `x` times that of `Φ`. Otherwise all the integrals vanish, eventually in `T`, and
-`A = 0`. -/
+Neither local integrability of `f` nor completeness of `E` is assumed: if either fails,
+`∫₀^T f` is `0` for large `T` and `A = 0`. -/
 theorem
     tendsto_intervalIntegral_of_tendsto_integral_exp_neg_mul_smul_of_forall_integral_mul_norm_le
     {δ : ℝ} (hδ : 0 < δ) (hM : ∀ t ≥ τ, ∫ r in t..t + δ, r * ‖f r‖ ≤ M)

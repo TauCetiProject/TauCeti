@@ -37,7 +37,7 @@ variable {E : Type*} [SeminormedAddGroup E] {g : ℝ → E} {a δ K : ℝ}
 
 /-- A function whose oscillation on every interval `[t, t + δ]` with `t ≥ a` is at most `K` moves
 by at most `n K` on `[a, a + n δ]`. -/
-private theorem norm_sub_le_natCast_mul_of_forall_norm_sub_le (hδ : 0 ≤ δ) (hK0 : 0 ≤ K)
+private theorem norm_sub_le_natCast_mul_of_forall_norm_sub_le
     (hK : ∀ t ≥ a, ∀ u ∈ Icc t (t + δ), ‖g u - g t‖ ≤ K) (n : ℕ) :
     ∀ t ∈ Icc a (a + n * δ), ‖g t - g a‖ ≤ n * K := by
   induction n with
@@ -48,6 +48,8 @@ private theorem norm_sub_le_natCast_mul_of_forall_norm_sub_le (hδ : 0 ≤ δ) (
   | succ n ih =>
     intro t ⟨hat, htn⟩
     push_cast at htn ⊢
+    have hδ : 0 ≤ δ := by nlinarith [n.cast_nonneg (α := ℝ)]
+    have hK0 : 0 ≤ K := by simpa using hK a le_rfl a ⟨le_rfl, by linarith⟩
     by_cases h : t ≤ a + δ
     · exact (hK a le_rfl t ⟨hat, h⟩).trans (by nlinarith [n.cast_nonneg (α := ℝ)])
     · have h1 : t - δ ∈ Icc a (a + n * δ) := ⟨by linarith, by linarith⟩
@@ -88,7 +90,7 @@ theorem isBigO_id_of_forall_norm_sub_le (hδ : 0 < δ)
     _ ≤ ‖g b‖ * t + (t * δ⁻¹ + t) * K := by
       gcongr
       · exact le_mul_of_one_le_right (norm_nonneg _) ht1
-      · exact (norm_sub_le_natCast_mul_of_forall_norm_sub_le hδ.le hK0 hKb n t hn).trans
+      · exact (norm_sub_le_natCast_mul_of_forall_norm_sub_le hKb n t hn).trans
           (mul_le_mul_of_nonneg_right hn' hK0)
     _ = (‖g b‖ + (δ⁻¹ + 1) * K) * t := by ring
 
