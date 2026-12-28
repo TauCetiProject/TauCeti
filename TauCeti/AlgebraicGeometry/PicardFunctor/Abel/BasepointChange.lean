@@ -5,7 +5,9 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Fppf.Basic
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Represented
+public import TauCeti.CategoryTheory.Monoidal.Grp.Difference
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
 
 /-!
 # Changing the Abel–Jacobi base point in the fppf sheaf
@@ -21,6 +23,8 @@ effective divisor of degree `d`, the translation is multiplied by `d`.
   in the degree-zero fppf sheaf;
 * `TauCeti.AlgebraicGeometry.abelJacobiMapOfDegreeToPicZeroFppf_app_change_basePoint`: the
   degree-`d` comparison in that sheaf.
+* `TauCeti.AlgebraicGeometry.abelJacobi_eq_pointedTranslate`: the comparison for the
+  Abel–Jacobi morphism into a group object representing that sheaf.
 
 ## References
 
@@ -30,7 +34,8 @@ effective divisor of degree `d`, the translation is multiplied by `d`.
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits MonoidalCategory
+open scoped CategoryTheory.MonObj
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -102,6 +107,21 @@ theorem abelJacobiMapToPicZeroFppf_app_change_basePoint {T : (Over S)ᵒᵖ}
   have h := abelJacobiMapOfDegreeToPicZeroFppf_app_change_basePoint f hx₀ hx₁ 1
     ((graphDivisorDegreeOne f).app T x)
   simpa only [one_nsmul, abelJacobiMapOfDegreeToPicZeroFppf_one_app_graphDivisorDegreeOne] using h
+
+/-- **Changing the base point of the represented Abel–Jacobi morphism.** Let `J` be a group object
+representing the degree-zero Picard fppf sheaf, with its group law corresponding to addition of
+classes. Then the Abel–Jacobi morphism normalized at `x₁` is the pointed translate at `x₁` of the
+one normalized at `x₀`: `x ↦ aj₀(x) − aj₀(x₁)`. -/
+theorem abelJacobi_eq_pointedTranslate {J : Over S} [GrpObj J]
+    (hPic : ((relativePicardDegreeZeroFppfSheaf f).obj ⋙ forget AddCommGrpCat).RepresentableBy J)
+    (hmul : ∀ {T : Over S} (a b : T ⟶ J),
+      hPic.homEquiv (a * b) = hPic.homEquiv a + hPic.homEquiv b) :
+    abelJacobi f hx₁ hPic =
+      GrpObj.pointedTranslate (basePoint hx₁ (𝟙_ (Over S))) (abelJacobi f hx₀ hPic) := by
+  apply hPic.homEquiv.injective
+  rw [GrpObj.pointedTranslate_eq_div, hPic.homEquiv_div_of_map_mul hmul, comp_basePoint_assoc,
+    homEquiv_abelJacobi, homEquiv_abelJacobi, homEquiv_comp_abelJacobi]
+  exact abelJacobiMapToPicZeroFppf_app_change_basePoint f hx₀ hx₁ (𝟙 _)
 
 end Proper
 
