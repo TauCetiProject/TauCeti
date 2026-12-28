@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.NumberTheory.DiophantineApproximation.Dirichlet
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Major and minor arcs
@@ -40,10 +41,10 @@ inside the interval without wrapping around. The parameters are a natural number
 * `TauCeti.exists_abs_sub_div_le_of_mem_minorArcs`: when `1 ≤ Q` and `2 Q² ≤ N`, every `α` on
   the minor arcs has a reduced approximation `|α - a/q| ≤ q⁻²` with `Q < q ≤ N/Q`. This is the
   input to the minor-arc bound for exponential sums over primes.
-* `TauCeti.setIntegral_arcInterval`: a `1`-periodic function has the same integral over
+* `Function.Periodic.setIntegral_arcInterval`: a `1`-periodic function has the same integral over
   `[Q/N, 1 + Q/N]` as over `[0, 1]`.
-* `TauCeti.setIntegral_majorArcs`: when `2 Q³ < N`, the integral over the major arcs is the sum of
-  the integrals over the intervals `[a/q - Q/N, a/q + Q/N]`.
+* `TauCeti.setIntegral_majorArcs`: when `2 Q³ < N`, the integral over the major arcs of a function
+  integrable on them is the sum of its integrals over the intervals `[a/q - Q/N, a/q + Q/N]`.
 
 ## References
 
@@ -118,6 +119,7 @@ theorem mem_minorArcs : α ∈ minorArcs N Q ↔ α ∈ arcInterval N Q ∧ α �
   Iff.rfl
 
 /-- There are no major arcs when `Q < 1`. -/
+@[simp]
 theorem majorArcIndex_eq_empty_of_lt_one (hQ : Q < 1) : majorArcIndex Q = ∅ := by
   refine Finset.eq_empty_of_forall_notMem fun p hp ↦ ?_
   obtain ⟨hq1, hqQ, -⟩ := mem_majorArcIndex.1 hp
@@ -125,8 +127,9 @@ theorem majorArcIndex_eq_empty_of_lt_one (hQ : Q < 1) : majorArcIndex Q = ∅ :=
   linarith
 
 /-- The union of the major arcs is empty when `Q < 1`. -/
+@[simp]
 theorem majorArcs_eq_empty_of_lt_one (hQ : Q < 1) : majorArcs N Q = ∅ := by
-  simp [majorArcs, majorArcIndex_eq_empty_of_lt_one hQ]
+  simp [majorArcs, hQ]
 
 /-- A sum over the major arcs is a sum over the moduli `1 ≤ q ≤ Q` of sums over the numerators
 `1 ≤ a ≤ q` coprime to `q`. -/
@@ -138,7 +141,9 @@ theorem sum_majorArcIndex {M : Type*} [AddCommMonoid M] (Q : ℝ) (f : ℕ → �
   omega
 
 /-- There are at most `Q²` major arcs. -/
-theorem card_majorArcIndex_le (hQ : 0 ≤ Q) : ((majorArcIndex Q).card : ℝ) ≤ Q ^ 2 := by
+theorem card_majorArcIndex_le (Q : ℝ) : ((majorArcIndex Q).card : ℝ) ≤ Q ^ 2 := by
+  rcases lt_or_ge Q 0 with hQ | hQ
+  · simpa [hQ.trans one_pos] using sq_nonneg Q
   have h : (majorArcIndex Q).card ≤ ⌊Q⌋₊ * ⌊Q⌋₊ :=
     (Finset.card_filter_le _ _).trans_eq (by simp)
   calc ((majorArcIndex Q).card : ℝ) ≤ (⌊Q⌋₊ : ℝ) * ⌊Q⌋₊ := by exact_mod_cast h
@@ -294,13 +299,14 @@ theorem exists_abs_sub_div_le_of_mem_minorArcs (hQ : 1 ≤ Q) (hN : 2 * Q ^ 2 �
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E}
 
 /-- A `1`-periodic function has the same integral over `[Q/N, 1 + Q/N]` as over `[0, 1]`. -/
-theorem setIntegral_arcInterval (hf : Function.Periodic f 1) :
+theorem _root_.Function.Periodic.setIntegral_arcInterval (hf : Function.Periodic f 1) :
     ∫ α in arcInterval N Q, f α = ∫ α in (0 : ℝ)..1, f α := by
-  rw [arcInterval_eq_Icc, MeasureTheory.integral_Icc_eq_integral_Ioc, add_comm 1,
-    ← intervalIntegral.integral_of_le (by linarith), hf.intervalIntegral_add_eq _ 0, zero_add]
+  rw [arcInterval_eq_Icc, intervalIntegral.integral_Icc_eq_intervalIntegral (by linarith),
+    add_comm 1, hf.intervalIntegral_add_eq _ 0, zero_add]
 
-/-- When `2 Q³ < N`, the integral over the major arcs is the sum over the fractions `a/q` of
-`majorArcIndex Q` of the integrals over `[a/q - Q/N, a/q + Q/N]`. -/
+/-- When `2 Q³ < N` and `f` is integrable on the major arcs, the integral of `f` over the major arcs
+is the sum over the fractions `a/q` of `majorArcIndex Q` of its integrals over
+`[a/q - Q/N, a/q + Q/N]`. -/
 theorem setIntegral_majorArcs (hN : 2 * Q ^ 3 < N)
     (hf : MeasureTheory.IntegrableOn f (majorArcs N Q)) :
     ∫ α in majorArcs N Q, f α =
@@ -313,8 +319,7 @@ theorem setIntegral_majorArcs (hN : 2 * Q ^ 3 < N)
   have hQ : 1 ≤ Q := (by exact_mod_cast hq1 : (1 : ℝ) ≤ p.1).trans hqQ
   have hQ2 : 2 * Q ^ 2 ≤ N := by nlinarith [pow_le_pow_right₀ hQ (by decide : 2 ≤ 3)]
   have hc : 0 ≤ Q / N := by positivity
-  rw [majorArc_eq_Icc hQ2 hp, MeasureTheory.integral_Icc_eq_integral_Ioc,
-    ← intervalIntegral.integral_of_le (by linarith)]
+  rw [majorArc_eq_Icc hQ2 hp, intervalIntegral.integral_Icc_eq_intervalIntegral (by linarith)]
 
 end TauCeti
 

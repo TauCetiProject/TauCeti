@@ -112,7 +112,7 @@ theorem setIntegral_norm_primeExpSum_pow_three_minorArcs_le {N : ℕ} {B : ℝ}
       exact mul_le_mul_of_nonneg_left (setIntegral_mono_set (hi 2)
         (ae_of_all _ fun _ ↦ sq_nonneg _) minorArcs_subset_arcInterval.eventuallySubset) hM
     _ = M * ∫ α in (0 : ℝ)..1, ‖primeExpSum N α‖ ^ 2 := by
-      rw [setIntegral_arcInterval hp]
+      rw [hp.setIntegral_arcInterval]
     _ ≤ M * (log 4 * N * log N) :=
       mul_le_mul_of_nonneg_left (integral_norm_sq_primeExpSum_le N) hM
     _ ≤ _ := by

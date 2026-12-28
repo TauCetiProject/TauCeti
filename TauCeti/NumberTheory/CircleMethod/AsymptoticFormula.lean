@@ -9,9 +9,9 @@ public import TauCeti.NumberTheory.CircleMethod.Arcs
 public import TauCeti.NumberTheory.CircleMethod.MajorArc
 public import TauCeti.NumberTheory.CircleMethod.SingularSeries
 public import TauCeti.NumberTheory.CircleMethod.ThreePrimeCount
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.NumberTheory.Chebyshev.Basic
 import TauCeti.NumberTheory.CircleMethod.CubicMoment
 import TauCeti.NumberTheory.CircleMethod.SingularIntegral
@@ -136,7 +136,7 @@ private theorem sum_majorArcIndex_moebius_div_totient_pow_three (N : ℕ) (Q : �
 within `24 Q³ N E + N² Q^(-2) ∑_q |μ(q) c_q(0) / φ(q)³|` of the truncated singular series times
 `N² / 2`. -/
 private theorem norm_setIntegral_majorArcs_sub_le_of_forall {N : ℕ} {Q E : ℝ} (hQ : 1 ≤ Q)
-    (hN : 2 * Q ^ 3 < N) (hE : 0 ≤ E)
+    (hN : 2 * Q ^ 3 < N)
     (h : ∀ p ∈ majorArcIndex Q, ∀ β : ℝ, |β| ≤ Q / N →
       ‖primeExpSum N (p.2 / p.1 + β) -
         μ p.1 / p.1.totient * ∑ n ∈ Icc 1 N, expTwoPiI (n * β)‖ ≤ E) :
@@ -144,6 +144,8 @@ private theorem norm_setIntegral_majorArcs_sub_le_of_forall {N : ℕ} {Q E : ℝ
       ((∑ q ∈ Icc 1 ⌊Q⌋₊, singularSeriesTerm N q : ℝ) : ℂ) * (N ^ 2 / 2)‖ ≤
       24 * Q ^ 3 * N * E + (∑' q, |singularSeriesTerm 0 q|) * (N ^ 2 / Q ^ 2) := by
   have hN0 : (0 : ℝ) < N := by linarith [pow_pos (zero_lt_one.trans_le hQ) 3]
+  have hE : 0 ≤ E :=
+    (norm_nonneg _).trans (h (1, 1) (by simpa using hQ) 0 (by rw [abs_zero]; positivity))
   have hQ2 : 2 * Q ^ 2 ≤ N := by linarith [pow_le_pow_right₀ hQ (by decide : 2 ≤ 3)]
   set J := ∫ β in -(Q / N)..Q / N,
     (∑ n ∈ Icc 1 N, expTwoPiI (n * β)) ^ 3 * expTwoPiI (-(N * β))
@@ -162,7 +164,7 @@ private theorem norm_setIntegral_majorArcs_sub_le_of_forall {N : ℕ} {Q E : ℝ
           rw [sum_const, nsmul_eq_mul]
       _ ≤ Q ^ 2 * (24 * (Q / N) * N ^ 2 * E) := by
           gcongr
-          exact card_majorArcIndex_le (by linarith)
+          exact card_majorArcIndex_le Q
       _ = 24 * Q ^ 3 * N * E := by
           field_simp
   have hPle : ‖(P : ℂ)‖ ≤ ∑' q, |singularSeriesTerm 0 q| := by
@@ -204,8 +206,8 @@ theorem SiegelWalfiszBound.exists_norm_setIntegral_majorArcs_sub_le
   have hL1 : 1 ≤ log N := (one_lt_log_of_three_le (by exact_mod_cast hN3)).le
   have hL : 0 < log N := by linarith
   have hN0 : (0 : ℝ) < N := by positivity
-  have hE : 0 ≤ K * (2 * Q) * N / log N ^ (A + 4 * B) := by positivity
-  refine (norm_setIntegral_majorArcs_sub_le_of_forall hQ hN hE fun p hp β hβ ↦ ?_).trans ?_
+  refine (norm_setIntegral_majorArcs_sub_le_of_forall
+    (E := K * (2 * Q) * N / log N ^ (A + 4 * B)) hQ hN fun p hp β hβ ↦ ?_).trans ?_
   · obtain ⟨hq1, hqQ, -, -, hgcd⟩ := mem_majorArcIndex.1 hp
     refine (hmajor N N p.1 p.2 β le_rfl hq1
       (hqQ.trans (rpow_le_rpow_of_exponent_le hL1 (le_max_left B 1))) hgcd).trans ?_
@@ -236,7 +238,7 @@ theorem threePrimeWeight_eq_setIntegral_majorArcs_add_minorArcs (N : ℕ) (Q : �
         push_cast
         ring
       simp only [primeExpSum_periodic N α, h, expTwoPiI_add_intCast]
-  rw [threePrimeWeight_eq_integral, ← setIntegral_arcInterval (N := N) (Q := Q) hper,
+  rw [threePrimeWeight_eq_integral, ← hper.setIntegral_arcInterval (N := N) (Q := Q),
     ← majorArcs_union_minorArcs, setIntegral_union disjoint_majorArcs_minorArcs
       measurableSet_minorArcs
       (integrableOn_primeExpSum_pow_three_mul majorArcs_subset_arcInterval)
@@ -245,15 +247,9 @@ theorem threePrimeWeight_eq_setIntegral_majorArcs_add_minorArcs (N : ℕ) (Q : �
 /-- For every real `B`, `2 (log N)^(3B) < N` for all large `N`. -/
 private theorem eventually_two_mul_log_rpow_pow_three_lt (B : ℝ) :
     ∀ᶠ N : ℕ in Filter.atTop, 2 * (log N ^ B) ^ 3 < N := by
-  have h := ((isLittleO_log_rpow_rpow_atTop (B * 3) one_pos).comp_tendsto
-    tendsto_natCast_atTop_atTop).bound (by norm_num : (0 : ℝ) < 1 / 3)
-  filter_upwards [h, Filter.eventually_gt_atTop 0] with N hN hN0
-  have hN0' : (0 : ℝ) < N := by exact_mod_cast hN0
-  simp only [Function.comp_apply, rpow_one] at hN
-  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg hN0'.le,
-    rpow_mul (log_natCast_nonneg N)] at hN
-  norm_cast at hN ⊢
-  linarith
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually
+    (eventually_mul_log_rpow_lt_rpow 2 (B * (3 : ℕ)) one_pos)] with N hN
+  rwa [rpow_one, rpow_mul_natCast (log_natCast_nonneg N)] at hN
 
 /-- The asymptotic formula with a nonnegative exponent `D`, for the `N` with `2 Q³ < N`, where
 `Q = (log N)^(2 D + 10)`. The error is the sum of the errors of the major arcs, of the minor arcs

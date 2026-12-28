@@ -116,24 +116,15 @@ theorem ramanujanSum_eq_sum_Icc (q : ℕ) (n : ℤ) :
     · rfl
     have hq' : (q : ℝ) ≠ 0 := by exact_mod_cast hq
     simp [f, mul_div_cancel_left₀ _ hq']
-  have hshift : ∑ b ∈ range q, f b = ∑ b ∈ Icc 1 q, f b := by
-    rw [sum_Icc_one_eq_sum_range]
+  have hshift : ∑ b ∈ range q, f b = ∑ b ∈ range q, f (b + 1) := by
     refine add_right_cancel (b := f q) ?_
     rw [← sum_range_succ, sum_range_succ', hf]
   rw [ramanujanSum_def, sum_filter]
   simp_rw [← expTwoPiI_def]
-  rw [hshift, sum_filter]
-  refine sum_nbij' (fun b ↦ (b : ℤ)) Int.toNat ?_ ?_ ?_ ?_ ?_
-  · simp only [mem_Icc]
-    omega
-  · simp only [mem_Icc]
-    omega
-  · simp
-  · simp only [mem_Icc]
-    omega
-  · intro b _
-    simp only [f, Int.gcd_natCast_natCast, Nat.coprime_comm (m := q), Nat.coprime_iff_gcd_eq_one,
-      Int.cast_natCast]
+  rw [hshift, sum_filter, ← zero_add (1 : ℤ), Icc_add_one_left_eq_Ioc, sum_Ioc_zero_eq_sum_range]
+  refine sum_congr rfl fun b _ ↦ ?_
+  simp only [f, ← Nat.cast_add_one, Int.gcd_natCast_natCast, Nat.coprime_comm (m := q),
+    Nat.coprime_iff_gcd_eq_one, Int.cast_natCast]
 
 /-- The terms `0 ≤ b < q` with `gcd(q, b) = d` contribute the Ramanujan sum `c_{q/d}(n)`. -/
 private theorem ramanujanSum_div_eq_sum_filter_gcd {q d : ℕ} (hd : d ∣ q) (hq : q ≠ 0) (n : ℤ) :
