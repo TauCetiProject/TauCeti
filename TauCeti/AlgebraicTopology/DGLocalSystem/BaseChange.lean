@@ -7,8 +7,10 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Fibration
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.HomotopyInvariance
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.WeakHomotopyEquivalence
 public import TauCeti.Topology.Category.TopCat.Pullback
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Equiv
+import TauCeti.Topology.Homotopy.SerreFibration.MooreReplacement
 
 /-!
 # The DG local system of a map of fibrations
@@ -36,6 +38,11 @@ along `g` of the DG local system of `p'`: pulling back fibrations and pulling ba
 systems agree up to quasi-isomorphism, so the coefficients of a pulled-back fibration in DG Morse
 homology are computed from those of the original fibration.
 
+For arbitrary maps `p` and `p'` the morphism is a quasi-isomorphism as soon as `h` and `g` are weak
+homotopy equivalences, since the map of Moore-path fibres is then a weak homotopy equivalence. This
+covers the base change of a Serre fibration along a weak homotopy equivalence, such as a CW
+approximation of the base.
+
 ## Main definitions
 
 * `TauCeti.fibrationLocalSystemSquareMap R h g hsq hg`: the morphism
@@ -58,6 +65,8 @@ homology are computed from those of the original fibration.
   the second.
 * `TauCeti.isQuasiIso_fibrationLocalSystemSquareMap`: for Hurewicz fibrations, it is a
   quasi-isomorphism when `h` is a homotopy equivalence on the fibres.
+* `TauCeti.isQuasiIso_fibrationLocalSystemSquareMap_of_isWeakHomotopyEquivalence`: for arbitrary
+  maps, it is a quasi-isomorphism when `h` and `g` are weak homotopy equivalences.
 * `TauCeti.isQuasiIso_fibrationLocalSystemPullbackSndMap`: the DG local system of the base
   change of a Hurewicz fibration is quasi-isomorphic to the pullback of its DG local system.
 
@@ -276,6 +285,32 @@ theorem isQuasiIso_fibrationLocalSystemPullbackSndMap (hp' : IsHurewiczFibration
   exact isQuasiIso_fibrationLocalSystemSquareMap (hp'.pullback g) hp' _ g _ rfl
     (TopCat.homeoOfIso ((TopCat.ofHom p').fiberPullbackFstIso (TopCat.ofHom g) b)).toHomotopyEquiv
     fun x ↦ TopCat.Hom.fiberPullbackFstIso_hom_apply_coe (TopCat.ofHom p') (TopCat.ofHom g) b x
+
+/-- **A square of weak homotopy equivalences induces a quasi-isomorphism of DG local systems**
+`C_*(F'_p) → g^* C_*(F'_{p'})`, for `h : E → E'` and `g : B → B'` weak homotopy equivalences with
+`p' ∘ h = g ∘ p`. No fibration hypothesis on `p` or `p'` is needed: the map of Moore-path fibres is
+a weak homotopy equivalence (`TauCeti.MooreReplacement.Fiber.isWeakHomotopyEquivalence_squareMap`).
+-/
+theorem isQuasiIso_fibrationLocalSystemSquareMap_of_isWeakHomotopyEquivalence {h : C(E, E')}
+    {g : C(B, B')} (hh : h.IsWeakHomotopyEquivalence) (hgw : g.IsWeakHomotopyEquivalence)
+    (hsq : p'.comp h = g.comp p) (hg : g b = b') :
+    DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap R h g hsq hg) := by
+  refine (DGRightModuleHom.isQuasiIso_iff_forall_exists _).2 fun x y hx hxy ↦ ?_
+  set ε := DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg)
+    (fibrationLocalSystem R p' b')
+  have hd (z) : ε (((DGLocalSystem.pullback R g hg).obj
+      (fibrationLocalSystem R p' b')).differential z) =
+        cubicalChainModuleDifferential _ (MooreLoopSpace B' b') R (ε z) :=
+    DGRightModuleCat.restrictScalarsEquiv_differential _ _ z
+  have hε (z) : ε (fibrationLocalSystemSquareMap R h g hsq hg z) = _ :=
+    restrictScalarsEquiv_fibrationLocalSystemSquareMap_apply R h g hsq hg z
+  obtain ⟨u, v, hu, huv⟩ :=
+    (MooreReplacement.Fiber.isWeakHomotopyEquivalence_squareMap hh hgw hsq
+      hg).exists_cubicalChainModuleDifferential_eq_and_linearMap_add_eq hx
+      ((hε x).symm.trans ((congrArg ε hxy).trans (hd y)))
+  refine ⟨u, ε.symm v, hu, ε.injective ?_⟩
+  exact (map_add ε _ _).trans ((congrArg₂ (· + ·) (hε u)
+    ((hd _).trans (by rw [LinearEquiv.apply_symm_apply]))).trans huv)
 
 end QuasiIso
 
