@@ -101,6 +101,10 @@ theorem mem_floerPlaneSpace {u : C(ℝ × ℝ, V)} :
     u ∈ ω.floerPlaneSpace K J B x ↔ ω.IsFloerPlane K J B x u :=
   Iff.rfl
 
+/-- An element of the moduli space of Floer planes is a Floer plane. -/
+theorem isFloerPlane_val (u : ω.floerPlaneSpace K J B x) : ω.IsFloerPlane K J B x u.val :=
+  mem_floerPlaneSpace.1 u.property
+
 namespace IsFloerPlane
 
 variable {u : ℝ × ℝ → V}
@@ -135,9 +139,7 @@ theorem contDiff_of_contDiff {ℓ : ℕ∞}
     (hJ : ContDiff ℝ ℓ
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hu : ω.IsFloerPlane K J B x u) : ContDiff ℝ ℓ u :=
-  contDiffOn_univ.1 (ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv isOpen_univ isOpen_univ
-    hJ.contDiffOn hKs.contDiffOn hKt.contDiffOn (fun _ _ ↦ mem_univ _) hu.contDiff.contDiffOn
-    fun z _ ↦ hu.isComplexLinearMap z)
+  contDiff_of_floer_plane hKs hKt hJ hu.contDiff hu.isComplexLinearMap
 
 end IsFloerPlane
 
@@ -287,11 +289,11 @@ theorem exists_forall_mem_floerPlanes
     hE u hu.contDiff hu.mem hu.isComplexLinearMap,
     (hu.hasDerivAt_and_tendsto_hamiltonianAction hKH hH hB hJt hJeq hL hnd hKs hKt hJ).2⟩⟩
 
-/-- **Pointwise limits of Floer planes are limits in `C¹`.** If Floer planes `w_k` in the compact
-set `B`, asymptotic to loops `x_k`, converge pointwise to a map `f` along a countably generated
-filter, then their derivatives converge to that of `f`, locally uniformly. Nothing is said here
-about the asymptotics of `f`: it need not be asymptotic to the limit of the `x_k`, as energy can be
-lost at the end. -/
+/-- **Pointwise convergence of Floer planes to a `C¹` map gives convergence of the derivatives.** If
+Floer planes `w_k` in the compact set `B`, asymptotic to loops `x_k`, converge pointwise to a `C¹`
+map `f` along a countably generated filter, then their derivatives converge to that of `f`, locally
+uniformly. Nothing is said here about the asymptotics of `f`: it need not be asymptotic to the limit
+of the `x_k`, as energy can be lost at the end. -/
 theorem tendstoLocallyUniformly_fderiv
     (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
       K w x = H (positive.endCoord w).im x • positive.endAngularForm w)

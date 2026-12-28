@@ -22,8 +22,10 @@ import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 Let `K` be a Hamiltonian perturbation on the plane `ℂ` which is `H(t) dt` far out on the cylindrical
 end, for a one-periodic Hamiltonian `H` on a symplectic vector space `(V, ω)`, and let `B ⊆ V` be
-compact. This file shows that the solutions `u : ℂ → V` of the Floer equation `(du - X_K)^{0,1} = 0`
-with values in `B` have uniformly bounded energy
+compact. Let `J(z, x)` be almost complex structures on `V` which are tamed by `ω` for `x ∈ B`, and
+which far out on the end are `J_e(t, x)`. The components of `K` are assumed to be `C³` and `J` to be
+`C²`. This file shows that the solutions `u : ℂ → V` of the Floer equation `(du - X_K)^{0,1} = 0`
+for `J(z, u)` with values in `B` have uniformly bounded energy
 (`TauCeti.SymplecticForm.exists_forall_lintegral_floerEnergyDensity_le_of_isCompact`). Nothing is
 assumed about `u` at the end, neither finiteness of the energy nor an asymptotic orbit. So in the
 definition of a moduli space of planes in `B` a bound on the energy is not a condition.
@@ -78,18 +80,6 @@ section Disc
 
 variable {p : PSSPlane} {K : ℂ → V → ℂ →L[ℝ] ℝ} {T₀ : ℝ} {u : ℝ × ℝ → V}
 
-omit [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
-/-- Outside the disc `‖w‖ < exp (2πR)`, `R ≥ max T₀ 2`, a perturbation that is `H(t) dt` beyond the
-height `T₀` of the end is the perturbation of the PSS plane given by `H`. -/
-private theorem eq_perturbation_of_exp_le_norm
-    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
-      K w x = H (p.endCoord w).im x • p.endAngularForm w) {R : ℝ} (hR : max T₀ 2 ≤ R) {w : ℂ}
-    (hw : Real.exp (2 * Real.pi * R) ≤ ‖w‖) : K w = p.perturbation H w := by
-  refine p.eq_perturbation_of_forall_eq_smul_endAngularForm hKH (hR.trans ?_)
-  rw [endSign_mul_re_endCoord, le_div_iff₀ Real.two_pi_pos,
-    Real.le_log_iff_exp_le ((Real.exp_pos _).trans_le hw), mul_comm R]
-  exact hw
-
 omit [FiniteDimensional ℝ V] in
 /-- Along a map `u`, the components of a perturbation that is `H(t) dt` beyond the height `T₀` of
 the end and those of the perturbation of the PSS plane given by `H` have derivatives with the same
@@ -113,7 +103,7 @@ private theorem setIntegral_fderiv_apply_sub_fderiv_perturbation_apply_eq_zero
     (contDiff_uncurry_perturbation (p := p) hH hHs v).comp (contDiff_id.prodMk hu)
   have hsupp : ∀ z ∉ D, K (Complex.equivRealProdCLM.symm z) (u z) v -
       p.perturbation H (Complex.equivRealProdCLM.symm z) (u z) v = 0 := fun z hz ↦ by
-    rw [eq_perturbation_of_exp_le_norm hKH hR (le_of_lt (by simpa [D] using hz)), sub_self]
+    rw [p.eq_perturbation_of_exp_le_norm hKH hR (le_of_lt (by simpa [D] using hz)), sub_self]
   have hzero := integral_fderiv_apply_eq_zero_of_hasCompactSupport (μ := volume)
     (u := fun z ↦ K (Complex.equivRealProdCLM.symm z) (u z) v -
       p.perturbation H (Complex.equivRealProdCLM.symm z) (u z) v) (h1.sub h2)
@@ -248,7 +238,7 @@ theorem exists_forall_abs_setIntegral_hamiltonianCurvature_closedBall_le (ω : S
         p.perturbation H (Complex.equivRealProdCLM.symm z') := by
       filter_upwards [(isOpen_lt continuous_const
         Complex.equivRealProdCLM.symm.continuous.norm).mem_nhds hz'] with z' hz'
-      exact eq_perturbation_of_exp_le_norm hKH le_rfl (le_of_lt hz')
+      exact p.eq_perturbation_of_exp_le_norm hKH le_rfl (le_of_lt hz')
     rw [ω.hamiltonianCurvature_congr_of_eventuallyEq
       (Ks' := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
       (Kt' := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)

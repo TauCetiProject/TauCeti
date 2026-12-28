@@ -28,16 +28,16 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 Let `K` be a Hamiltonian perturbation and `J` a family of almost complex structures on the plane
 `ℂ`, which far out on the cylindrical end are given by a one-periodic Hamiltonian `H` on a
-symplectic vector space `(V, ω)`. Let `B` be a compact set in which the one-periodic orbits of `H`
-are nondegenerate, and let `w` be a Floer plane asymptotic to an orbit `x`, with values in a
-compact set of which `B` is a neighbourhood. Call `w` *regular* if for some `2 < p < ∞` its
-linearized operator `D_w : W^{1,p}(ℂ, V) → Lᵖ(ℂ, V)`, for the cylindrical metric, is onto. This file
-shows that near a regular plane `w` with `dim ker D_w = d` the space of Floer planes in `B`
-asymptotic to `x` is homeomorphic to an open subset of `ℝ^d`
-(`TauCeti.SymplecticForm.exists_openPartialHomeomorph_floerPlaneSpace`). If all planes are regular,
-with kernels of the same dimension `d`, and take values in a compact set of which `B` is a
-neighbourhood, this Hausdorff second countable space is a topological manifold of dimension `d`
-(`TauCeti.SymplecticForm.nonempty_chartedSpace_floerPlaneSpace`).
+symplectic vector space `(V, ω)`. Let `B` be a compact set on which `ω` tames `J` and in which the
+one-periodic orbits of `H` are nondegenerate. Fix `2 < p < ∞`. Let `w` be a Floer plane asymptotic
+to an orbit `x`, with values in a compact set of which `B` is a neighbourhood. Call `w` *regular*
+for `p` if its linearized operator `D_w : W^{1,p}(ℂ, V) → Lᵖ(ℂ, V)`, for the cylindrical metric, is
+onto. This file shows that near a regular plane `w` with `dim ker D_w = d` the space of Floer planes
+in `B` asymptotic to `x` is homeomorphic to an open subset of `ℝ^d`
+(`TauCeti.SymplecticForm.exists_openPartialHomeomorph_floerPlaneSpace`). If all planes are regular
+for the same `p`, with kernels of the same dimension `d`, and each takes values in a compact set of
+which `B` is a neighbourhood, this Hausdorff second countable space is a topological manifold of
+dimension `d` (`TauCeti.SymplecticForm.nonempty_chartedSpace_floerPlaneSpace`).
 
 For `d = 1` such spaces enter the proof that the Piunikhin–Salamon–Schwarz map is a chain map and
 that the unit is a cycle, by counting their ends. This file does not describe the ends.
@@ -387,18 +387,17 @@ theorem eventually_nhds_floerPlaneSpace_exists_eq_add_continuousValue (hp : 2 < 
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) := by
     simpa only [hJeq (T₀, t) le_rfl] using hJt (realChart positive.cylindricalEndLift (T₀, t)) x hx
-  have hmem (u : ω.floerPlaneSpace K J B x) : ω.IsFloerPlane K J B x u.val :=
-    mem_floerPlaneSpace.1 u.property
   obtain ⟨E, hE⟩ := IsFloerPlane.exists_forall_mem_floerPlanes hKH hH hB hJt hJeq hL hnd hKs hKt hJ
   have hconv : TendstoLocallyUniformly (fun u : ω.floerPlaneSpace K J B x ↦ ⇑u.val) w.val (𝓝 w) :=
     ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 (continuous_subtypeVal.tendsto w)
-  have hdconv := IsFloerPlane.tendstoLocallyUniformly_fderiv hKH hH hB hJt hJeq hKs hKt hJ hmem
-    (hmem w).contDiff fun z ↦ hconv.tendsto_at z
+  have hdconv := IsFloerPlane.tendstoLocallyUniformly_fderiv hKH hH hB hJt hJeq hKs hKt hJ
+    isFloerPlane_val (isFloerPlane_val w).contDiff fun z ↦ hconv.tendsto_at z
   have hsob := eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlanes hKH hH hB
-    hJet hJeq hL hnd hKs hKt hJ (hE x _ (hmem w)) (fun u ↦ hE x _ (hmem u)) hconv hdconv p hpt
+    hJet hJeq hL hnd hKs hKt hJ (hE x _ (isFloerPlane_val w))
+    (fun u ↦ hE x _ (isFloerPlane_val u)) hconv hdconv p hpt
   have hsm (u : ω.floerPlaneSpace K J B x) : ContDiff ℝ 2 u.val :=
-    ((hmem u).contDiff_of_contDiff (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ).of_le
-      (hle (n := 2))
+    ((isFloerPlane_val u).contDiff_of_contDiff (hKs.of_le (by simp)) (hKt.of_le (by simp))
+      hJ).of_le (hle (n := 2))
   filter_upwards [hsob.1, hsob.2.eventually_le_const (ENNReal.ofReal_pos.2 hr)] with u hu hur
   refine ⟨⟨hu.toLp _, toLp_orthonormalJet_mem_W1p hpt ((hsm u).sub (hsm w)) hu⟩, ?_, fun z ↦ ?_⟩
   · rw [← Submodule.norm_coe, Lp.norm_toLp]
@@ -449,7 +448,7 @@ theorem exists_openPartialHomeomorph_floerPlaneSpace (hp : 2 < p) (hpt : p ≠ �
       d) :
     ∃ φ : OpenPartialHomeomorph (ω.floerPlaneSpace K J B x) (EuclideanSpace ℝ (Fin d)),
       w ∈ φ.source := by
-  have hwB : ω.IsFloerPlane K J B x w.val := mem_floerPlaneSpace.1 w.property
+  have hwB := isFloerPlane_val w
   have hcv : Continuous fun ξ : ConformalSobolev.W1p V univ cylindricalWeight p ↦
       (continuousValue p hasBoundedGeometry_cylindricalWeight ξ).toContinuousMap :=
     ContinuousMap.continuous_of_continuous_uncurry _
@@ -486,7 +485,7 @@ theorem exists_openPartialHomeomorph_floerPlaneSpace (hp : 2 < p) (hpt : p ≠ �
       exact ext fun ξ ↦ ⟨fun h ↦ ⟨h.2, h.1.2⟩, fun h ↦ ⟨⟨h.1.trans_lt hρr, h.2⟩, h.1⟩⟩
     · filter_upwards [hOo.mem_nhds ξ.property] with u hu
       obtain ⟨ζ, hζ, hu'⟩ := hO u hu
-      exact ⟨⟨ζ, hζ.trans_lt hρr, funext hu' ▸ mem_floerPlaneSpace.1 u.property⟩, hζ,
+      exact ⟨⟨ζ, hζ.trans_lt hρr, funext hu' ▸ isFloerPlane_val u⟩, hζ,
         Subtype.ext (ContinuousMap.ext fun z ↦ (hu' z).symm)⟩
   have hX0 : (0 : ConformalSobolev.W1p V univ cylindricalWeight p) ∈ X := by
     simpa [X] using ⟨hr, hwB⟩
@@ -533,7 +532,7 @@ theorem nonempty_chartedSpace_floerPlaneSpace (hp : 2 < p) (hpt : p ≠ ∞)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) w).ker = d) :
     Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin d)) (ω.floerPlaneSpace K J B x)) := by
   refine nonempty_chartedSpace_of_forall_exists_mem_source fun w ↦ ?_
-  have hw := mem_floerPlaneSpace.1 w.property
+  have hw := isFloerPlane_val w
   obtain ⟨B₀, hB₀, hB₀B, hwB₀⟩ := hconf _ hw
   obtain ⟨hs, hfin, hd⟩ := hreg _ hw
   exact exists_openPartialHomeomorph_floerPlaneSpace hp hpt hKH hH hB hJt hJeq hL hnd hKs hKt hJ hB₀

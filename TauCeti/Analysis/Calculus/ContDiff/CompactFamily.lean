@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Topology.Compactness.Normed
 
 /-!
 # Uniform bounds for families with compact support over a compact parameter set
@@ -21,9 +22,8 @@ be strictly differentiable on a space of maps controlled in the supremum norm. F
 periodic in a real parameter, see
 `Function.Periodic.exists_forall_norm_le_and_lipschitzWith_fderiv_of_isCompact`.
 
-## Main results
+## Main result
 
-* `Continuous.exists_forall_norm_le_of_isCompact`: the bound for a jointly continuous family.
 * `ContDiff.exists_forall_norm_le_and_lipschitzWith_fderiv_of_isCompact`: the uniform bounds.
 -/
 
@@ -31,19 +31,6 @@ public section
 
 open Function Set Topology
 open scoped NNReal
-
-/-- A continuous family that vanishes off a compact set, over a compact parameter set, is uniformly
-bounded. -/
-theorem Continuous.exists_forall_norm_le_of_isCompact {P E F : Type*} [TopologicalSpace P]
-    [TopologicalSpace E] [SeminormedAddCommGroup F] {g : P → E → F} (hg : Continuous (uncurry g))
-    {A : Set P} (hA : IsCompact A) {S : Set E} (hS : IsCompact S)
-    (h0 : ∀ z ∈ A, ∀ y ∉ S, g z y = 0) : ∃ C : ℝ≥0, ∀ z ∈ A, ∀ y, ‖g z y‖ ≤ C := by
-  obtain ⟨C, hC⟩ := (hA.prod hS).exists_bound_of_continuousOn hg.continuousOn
-  refine ⟨C.toNNReal, fun z hz y ↦ ?_⟩
-  by_cases hy : y ∈ S
-  · exact (hC (z, y) ⟨hz, hy⟩).trans (Real.le_coe_toNNReal C)
-  · rw [h0 z hz y hy, norm_zero]
-    exact NNReal.coe_nonneg _
 
 /-- **Families with compact support over a compact parameter set are uniformly bounded in `C²`.**
 Let `f z y` be jointly of class `C²`, and let `A` and `S` be compact sets such that `f z` vanishes
@@ -65,11 +52,12 @@ theorem ContDiff.exists_forall_norm_le_and_lipschitzWith_fderiv_of_isCompact {P 
   have h1 (z : P) (hz : z ∈ A) (y : E) (hy : y ∉ S) : fderiv ℝ (f z) y = 0 :=
     fderiv_of_notMem_tsupport ℝ fun h ↦
       hy (closure_minimal (support_subset_iff'.2 (h0 z hz)) hS.isClosed h)
-  obtain ⟨C₀, hC₀⟩ := hf.continuous.exists_forall_norm_le_of_isCompact hA hS h0
-  obtain ⟨C₁, hC₁⟩ := hf₁.continuous.exists_forall_norm_le_of_isCompact hA hS h1
-  obtain ⟨C₂, hC₂⟩ := hf₂.continuous.exists_forall_norm_le_of_isCompact hA hS fun z hz y hy ↦
-    fderiv_of_notMem_tsupport ℝ fun h ↦
-      hy (closure_minimal (support_subset_iff'.2 (h1 z hz)) hS.isClosed h)
+  obtain ⟨C₀, hC₀⟩ := hf.continuous.continuousOn.exists_forall_norm_le_of_isCompact hA hS h0
+  obtain ⟨C₁, hC₁⟩ := hf₁.continuous.continuousOn.exists_forall_norm_le_of_isCompact hA hS h1
+  obtain ⟨C₂, hC₂⟩ := ContinuousOn.exists_forall_norm_le_of_isCompact
+    (g := fun z ↦ fderiv ℝ (fderiv ℝ (f z))) hf₂.continuous.continuousOn hA hS fun z hz y hy ↦
+      fderiv_of_notMem_tsupport ℝ fun h ↦
+        hy (closure_minimal (support_subset_iff'.2 (h1 z hz)) hS.isClosed h)
   refine ⟨C₀ ⊔ (C₁ ⊔ C₂), fun z hz ↦ ⟨fun y ↦ (hC₀ z hz y).trans (mod_cast le_sup_left),
     fun y ↦ (hC₁ z hz y).trans (mod_cast le_sup_left.trans le_sup_right), ?_⟩⟩
   exact (lipschitzWith_of_nnNorm_fderiv_le (𝕜 := ℝ) (C := C₂)

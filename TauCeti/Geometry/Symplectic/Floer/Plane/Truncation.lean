@@ -65,8 +65,7 @@ private theorem abs_inv_sqrt_cylindricalWeight_mul_endAngularForm_le {z : ℝ ×
       1 := by
   set w := Complex.equivRealProdCLM.symm z
   have h1 : (√(cylindricalWeight z))⁻¹ ≤ 2 * ‖w‖ := by
-    rw [← Real.sqrt_inv, inv_cylindricalWeight]
-    exact Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith⟩
+    linarith [inv_sqrt_cylindricalWeight_le z]
   have h2 : |positive.endAngularForm w v| ≤ (2 * Real.pi * ‖w‖)⁻¹ := by
     rw [endAngularForm_apply]
     refine (Complex.abs_im_le_norm _).trans ?_

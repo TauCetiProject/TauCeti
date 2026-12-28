@@ -292,10 +292,7 @@ private theorem eq_perturbation_and_eq_of_exp_lt_norm
     K (Complex.equivRealProdCLM.symm z) =
         positive.perturbation H (Complex.equivRealProdCLM.symm z) ∧
       J z = Je (positive.endCoord (Complex.equivRealProdCLM.symm z)).im := by
-  have hs := lt_fst_endLiftCoord_of_exp_lt_norm hz
-  rw [endLiftCoord_apply] at hs
-  exact ⟨positive.eq_perturbation_of_forall_eq_smul_endAngularForm (T₀ := T₀) (by simpa using hKH)
-      (by simpa using hs.le),
+  exact ⟨positive.eq_perturbation_of_exp_le_norm (T₀ := T₀) (by simpa using hKH) le_rfl hz.le,
     positive.apply_eq_of_forall_realChart_cylindricalEndLift_eq
       (fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans (by simpa using hζ.le))) hz⟩
 
