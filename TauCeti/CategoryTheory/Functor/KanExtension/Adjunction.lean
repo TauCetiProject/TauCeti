@@ -46,8 +46,10 @@ functor has a right Kan extension, given by precomposition with `L`.
   exist and preserve finite limits, with the instances
   `CategoryTheory.Functor.hasLeftKanExtension_of_isLeftAdjoint` and
   `CategoryTheory.Functor.preservesFiniteLimits_lan_of_isLeftAdjoint`.
-* `CategoryTheory.Adjunction.isRightKanExtension`: precomposition with the left adjoint is the right
-  Kan extension along a right adjoint.
+* `CategoryTheory.Adjunction.isRightKanExtension` and
+  `CategoryTheory.Adjunction.hasRightKanExtension`: precomposition with the left adjoint is the
+  right Kan extension along a right adjoint, so right Kan extensions along it exist, with the
+  instance `CategoryTheory.Functor.hasRightKanExtension_of_isRightAdjoint`.
 -/
 
 public section
@@ -153,6 +155,13 @@ lemma isRightKanExtension (adj : L ⊣ R) (F : D ⥤ H) :
   ⟨⟨(mkTerminalOfRightAdjoint _ (adj.whiskerLeft H) F).ofIso <|
     CostructuredArrow.isoMk (Iso.refl _) (by ext; simp)⟩⟩
 
+/-- Along a right adjoint `L ⊣ R`, every functor `F : D ⥤ H` has a right Kan extension, namely
+`L ⋙ F`. -/
+lemma hasRightKanExtension (adj : L ⊣ R) (F : D ⥤ H) : R.HasRightKanExtension F :=
+  have := adj.isRightKanExtension F
+  .mk (L ⋙ F) ((Functor.associator R L F).inv ≫ Functor.whiskerRight adj.counit F ≫
+    F.leftUnitor.hom)
+
 /-- Left Kan extension along a left adjoint `L ⊣ R` preserves finite limits, since it is
 precomposition with `R`. -/
 theorem preservesFiniteLimits_lan (adj : L ⊣ R) [HasFiniteLimits H]
@@ -168,6 +177,11 @@ namespace Functor
 instance hasLeftKanExtension_of_isLeftAdjoint [L.IsLeftAdjoint] (F : C ⥤ H) :
     L.HasLeftKanExtension F :=
   (Adjunction.ofIsLeftAdjoint L).hasLeftKanExtension F
+
+/-- Every functor has a right Kan extension along a right adjoint. -/
+instance hasRightKanExtension_of_isRightAdjoint [R.IsRightAdjoint] (F : D ⥤ H) :
+    R.HasRightKanExtension F :=
+  (Adjunction.ofIsRightAdjoint R).hasRightKanExtension F
 
 /-- Left Kan extension along a left adjoint preserves finite limits. -/
 instance preservesFiniteLimits_lan_of_isLeftAdjoint [L.IsLeftAdjoint] [HasFiniteLimits H]

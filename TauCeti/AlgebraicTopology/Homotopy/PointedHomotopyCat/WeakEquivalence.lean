@@ -24,9 +24,10 @@ Pointed CW complexes see a weak homotopy equivalence `f : X → Y` as an isomorp
 CW complex `K`, composition with `f` is a bijection `[K, X]_* → [K, Y]_*` of pointed homotopy
 classes (`TauCeti.PointedHomotopyCat.bijective_comp_of_weakEquivalences`). This is the pointed form
 of Hatcher's Proposition 4.22. No connectedness is assumed. It does not follow formally from the
-statement about free homotopy classes: the trace at the basepoint of a free homotopy lifting a
-pointed one is a loop that need not be null-homotopic, so the homotopy has to be lifted relative to
-the basepoint (`ContinuousMap.homotopicRel_of_comp_homotopicRel_subcomplex`).
+statement about free homotopy classes: that statement turns a pointed homotopy `f ∘ g₀ ≃ f ∘ g₁`
+into some free homotopy `g₀ ≃ g₁`, which need not lift the given one, and whose trace at the
+basepoint can be a loop that is not null-homotopic. So the given homotopy has to be lifted relative
+to the basepoint (`ContinuousMap.homotopicRel_of_comp_homotopicRel_subcomplex`).
 
 Consequently a based map of pointed CW complexes is a weak homotopy equivalence exactly when
 it is an isomorphism of `TauCeti.PointedCWHomotopyCat`, that is a pointed homotopy equivalence
