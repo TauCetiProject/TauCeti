@@ -53,12 +53,6 @@ namespace TauCeti
 
 section Limits
 
-/-- The factor `n / (n - 1)` relating the sample variance to the mean squared deviation tends
-to `1`. -/
-theorem tendsto_natCast_div_sub_one_atTop :
-    Tendsto (fun n : ℕ ↦ (n : ℝ) / ((n : ℝ) - 1)) atTop (𝓝 1) := by
-  simpa only [← sub_eq_add_neg] using tendsto_natCast_div_add_atTop (-1 : ℝ)
-
 /-- **Sample variances along a sequence.** If the sample means of `z` and of `z ^ 2` over the
 first `n` terms converge to `a` and `b`, the sample variances of the first `n` terms converge
 to `b - a ^ 2`. -/
@@ -66,8 +60,10 @@ theorem tendsto_sampleVariance_of_tendsto {z : ℕ → ℝ} {a b : ℝ}
     (h1 : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ z j)) atTop (𝓝 a))
     (h2 : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ z j ^ 2)) atTop (𝓝 b)) :
     Tendsto (fun n : ℕ ↦ sampleVariance (fun j : Fin n ↦ z j)) atTop (𝓝 (b - a ^ 2)) := by
+  have hfactor : Tendsto (fun n : ℕ ↦ (n : ℝ) / ((n : ℝ) - 1)) atTop (𝓝 1) := by
+    simpa only [← sub_eq_add_neg] using tendsto_natCast_div_add_atTop (-1 : ℝ)
   simpa only [sampleVariance_eq_mul_finiteMean_sub, Fintype.card_fin, one_mul] using
-    tendsto_natCast_div_sub_one_atTop.mul (h2.sub (h1.pow 2))
+    hfactor.mul (h2.sub (h1.pow 2))
 
 end Limits
 

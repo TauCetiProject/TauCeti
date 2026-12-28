@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import TauCeti.Probability.Moments.Sample.Variance
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Algebra.BigOperators.Finset.SquaredDeviation
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.Topology.Order.PartialSups
 
@@ -121,12 +122,35 @@ theorem jackknifeVariance_def (g : E → ℝ) (x : Fin n → E) :
       ∑ i, (g (deleteOneMean x i) - (n : ℝ)⁻¹ * ∑ j, g (deleteOneMean x j)) ^ 2 :=
   (rfl)
 
+/-- The jackknife variance vanishes for samples of size at most one. -/
+theorem jackknifeVariance_of_le_one (hn : n ≤ 1) (g : E → ℝ) (x : Fin n → E) :
+    jackknifeVariance g x = 0 := by
+  interval_cases n <;> simp [jackknifeVariance_def]
+
+/-- The jackknife variance of an empty sample is zero. -/
+@[simp]
+theorem jackknifeVariance_fin_zero (g : E → ℝ) (x : Fin 0 → E) : jackknifeVariance g x = 0 :=
+  jackknifeVariance_of_le_one (by decide) g x
+
+/-- The jackknife variance of a singleton sample is zero. -/
+@[simp]
+theorem jackknifeVariance_fin_one (g : E → ℝ) (x : Fin 1 → E) : jackknifeVariance g x = 0 :=
+  jackknifeVariance_of_le_one le_rfl g x
+
+/-- The jackknife variance is nonnegative for every statistic and sample size. -/
+theorem jackknifeVariance_nonneg (g : E → ℝ) (x : Fin n → E) : 0 ≤ jackknifeVariance g x := by
+  rcases le_or_gt n 1 with hn | hn
+  · rw [jackknifeVariance_of_le_one hn]
+  rw [jackknifeVariance_def]
+  exact mul_nonneg (div_nonneg (sub_nonneg.mpr (by exact_mod_cast hn.le)) (Nat.cast_nonneg _))
+    (sum_nonneg fun _ _ ↦ sq_nonneg _)
+
 /-- The jackknife variance of a constant statistic is `0`. -/
 @[simp]
 theorem jackknifeVariance_const (c : ℝ) (x : Fin n → E) :
     jackknifeVariance (fun _ ↦ c) x = 0 := by
   rcases eq_or_ne n 0 with rfl | hn
-  · simp [jackknifeVariance_def]
+  · simp
   simp [jackknifeVariance_def, show (n : ℝ) ≠ 0 by exact_mod_cast hn]
 
 /-- For a sample `y` and a linear functional `L`, `(n - 1) ∑ᵢ L(Mᵢ - M)²` is the
@@ -141,9 +165,7 @@ private theorem mul_sum_sq_eq_sampleVariance (L : E →ₗ[ℝ] ℝ) (y : Fin n 
     simp only [finiteMean_eq_inv_smul_sum, map_smul, map_sum]
   simp only [deleteOneMean_sub_finiteMean hn, map_smul, map_sub, smul_eq_mul, hL,
     sampleVariance_def, Fintype.card_fin, mul_pow, ← mul_sum]
-  have hsq (i : Fin n) : (finiteMean ℝ (fun i ↦ L (y i)) - L (y i)) ^ 2 =
-      (L (y i) - finiteMean ℝ (fun i ↦ L (y i))) ^ 2 := by ring
-  simp only [hsq]
+  simp only [sub_sq_comm (finiteMean ℝ fun i ↦ L (y i))]
   field_simp
 
 /-- For a linear functional `L`, the jackknife variance is the sample variance of the
@@ -151,7 +173,7 @@ values `L (x i)` divided by the sample size. -/
 theorem jackknifeVariance_linearMap (L : E →ₗ[ℝ] ℝ) (x : Fin n → E) :
     jackknifeVariance L x = sampleVariance (fun i ↦ L (x i)) / n := by
   rcases eq_or_ne n 1 with rfl | hn
-  · simp [jackknifeVariance_def]
+  · simp
   have hmean : (n : ℝ)⁻¹ * ∑ j, L (deleteOneMean x j) = L (finiteMean ℝ x) := by
     rw [← finiteMean_deleteOneMean hn x, finiteMean_eq_inv_smul_sum, Fintype.card_fin,
       map_smul, map_sum, smul_eq_mul]
@@ -188,7 +210,7 @@ private theorem abs_natCast_mul_jackknifeVariance_sub_le {n : ℕ} (g : E → �
         ((n : ℝ) - 1) * ∑ i, (jackknifeRemainder g L y i -
           (n : ℝ)⁻¹ * ∑ j, jackknifeRemainder g L y j) ^ 2 := by
   rcases Nat.lt_or_ge n 2 with h | hn
-  · interval_cases n <;> simp [jackknifeVariance_def]
+  · interval_cases n <;> simp
   have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
   have hc : (0 : ℝ) ≤ n - 1 := sub_nonneg.2 (by exact_mod_cast (by omega : 1 ≤ n))
   set c : ℝ := n - 1
@@ -319,9 +341,7 @@ private theorem exists_eventually_sum_sq_norm_le {x : ℕ → E}
     rw [deleteOneMean_sub_finiteMean h2, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hn1.le),
       mul_pow]
     gcongr
-    have h := pow_le_pow_left₀ (norm_nonneg _)
-      (norm_sub_le (finiteMean ℝ (fun j : Fin n ↦ x j)) (x i)) 2
-    nlinarith [sq_nonneg (‖finiteMean ℝ (fun j : Fin n ↦ x j)‖ - ‖x i‖)]
+    simpa [mul_add] using norm_sub_sq_le_two_mul (finiteMean ℝ (fun j : Fin n ↦ x j)) (x i) 0
   calc ((n : ℝ) - 1) * ∑ i : Fin n,
         ‖deleteOneMean (fun j : Fin n ↦ x j) i - finiteMean ℝ (fun j : Fin n ↦ x j)‖ ^ 2
       ≤ ((n : ℝ) - 1) * ∑ i : Fin n, ((n : ℝ) - 1)⁻¹ ^ 2 *
