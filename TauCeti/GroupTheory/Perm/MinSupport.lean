@@ -70,6 +70,7 @@ theorem minSupport_eq_none_iff : G.minSupport = none ↔ G = ⊥ := by
   rw [minSupport, eq_bot_iff_forall]
   split_ifs with h <;> simpa using h
 
+@[simp]
 theorem minSupport_bot : (⊥ : Subgroup (Perm α)).minSupport = none := by
   simp
 
