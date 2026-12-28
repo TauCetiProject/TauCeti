@@ -157,11 +157,11 @@ theorem isNoetherianRing_of_residueField (R Ω : Type u) [CommRing R] [IsNoether
       rw [RingHom.comp_apply, RingHom.comp_apply, map_algebraMap]
       exact (ψ.commutes _).trans (IsScalarTower.algebraMap_apply R A _ r).symm
     · ext x
-      have hx : residue _ (ψ (φ x)) = e.symm (toTarget R Ω x) :=
-        (residue_lift A Ω _ (φ x)).trans (congrArg e.symm (toTarget_map _ _ _ x))
-      have := congrArg e hx
-      rw [e.apply_symm_apply, residueFieldAlgEquivOfSurjective_residue] at this
-      simpa using this
+      have hx : residue _ (ψ (φ x)) = residue _ x := by
+        rw [residue_lift, toTarget_map, RingHom.id_apply,
+          AlgHom.extendScalarsOfIsLocalization_apply, AlgEquiv.toAlgHom_apply]
+        exact residueFieldAlgEquivOfSurjective_symm_apply _ x
+      simpa [e] using congrArg e hx
   exact isNoetherianRing_of_surjective _ _ (ψ : algebra A Ω →+* algebra R Ω) fun x ↦
     ⟨φ x, DFunLike.congr_fun h x⟩
 

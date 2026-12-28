@@ -102,8 +102,9 @@ theorem isSeparable_residueField_of_indEtale (Q : Ideal S) [Q.IsPrime]
     let := Localization.AtPrime.algebraOfLiesOver q Q
     have := ResidueField.isScalarTower (Q.under R) q Q
     let φ := IsScalarTower.toAlgHom (Q.under R).ResidueField q.ResidueField Q.ResidueField
-    have h : φ (algebraMap D q.ResidueField y) = algebraMap S Q.ResidueField (g y) :=
-      ResidueField.map_algebraMap _ _ _ _ _
+    have h : φ (algebraMap D q.ResidueField y) = algebraMap S Q.ResidueField (g y) := by
+      rw [IsScalarTower.toAlgHom_apply, ← IsScalarTower.algebraMap_apply D,
+        IsScalarTower.algebraMap_apply D S, RingHom.algebraMap_toAlgebra, RingHom.coe_coe]
     rw [← h]
     exact IsSeparable.map φ φ.injective (Algebra.IsSeparable.isSeparable _ _)
   refine ⟨fun z ↦ ?_⟩
