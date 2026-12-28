@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicTopology.CyclicObject.OrbitCell
 public import TauCeti.AlgebraicTopology.SimplicialObject.ReducedHomology
 public import TauCeti.Combinatorics.Words.Primitive
 import TauCeti.Data.List.Chain
-import TauCeti.Data.List.Rotate
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
@@ -111,7 +110,7 @@ lemma exists_wordPartCyclic_extraDegeneracy_eq_or_σ_eq (hω : ω.Chain (· ≠ 
   have hw : w ≠ ((wordPartCyclic ω).toSimplicial _⦋n + 1⦌).point := by
     rintro rfl
     exact hz ((wordPartCyclic ω).t (n + 1)).asHom.map_point
-  obtain ⟨x, hx, hxω, hwx⟩ := exists_isTuple_of_ne_point hw
+  obtain ⟨x, hx, hxω, hwx⟩ := exists_isTuple_tupleWord_eq_of_ne_point hw
   by_cases hl : x (Fin.last (n + 1)) = 1
   · obtain ⟨y, rfl⟩ := hwx.exists_σ_eq (i := Fin.last n) hl
     exact .inl ⟨y, CyclicObject.extraDegeneracy_toFun _ y⟩
@@ -153,7 +152,7 @@ lemma exists_iterate_t_wordPartCyclic_eq (hω : ω.Chain (· ≠ ·)) (hn : ω.l
   obtain ⟨v, hv, hyv⟩ := exists_isTuple_X_of_ne_point hω hn hy
   obtain ⟨v', hv', hzv⟩ := exists_isTuple_X_of_ne_point hω hn hz
   obtain ⟨j, hj⟩ := Cycle.coe_eq_coe.1 (hv'.trans hv.symm)
-  exact ⟨j, (hyv.iterate_t_eq_iff hzv j).2 hj⟩
+  exact ⟨j, (iterate_t_eq_iff_rotate_eq hyv hzv j).2 hj⟩
 
 variable (w : List ι) (hn : w.length = n + 1)
 
@@ -193,7 +192,7 @@ lemma iterate_t_wordSimplex_eq_iff (j : ℕ) :
   have hw : w ≠ [] := List.ne_nil_of_length_eq_add_one hn
   have h := List.rotate_eq_rotate_iff_modEq_length_primitiveRoot hw (i := j) (j := 0)
   have hw' := isTuple_wordSimplex w hn
-  rw [hw'.iterate_t_eq_iff hw', (List.ofFn_congr hn w.get).symm.trans w.ofFn_get,
+  rw [iterate_t_eq_iff_rotate_eq hw' hw', (List.ofFn_congr hn w.get).symm.trans w.ofFn_get,
     ← Nat.modEq_zero_iff_dvd, ← h, List.rotate_zero]
 
 /-- The orbit of `wordSimplex w` under the cyclic operator has as many elements as the word `w` has
@@ -268,7 +267,7 @@ theorem quasiIso_wordPartHom : MixedComplex.quasiIso _ (wordPartHom w hn k hω h
     (exists_wordPartCyclic_extraDegeneracy_eq_or_σ_eq hω hn)
     (eq_point_of_wordPartCyclic_extraDegeneracy_eq_σ hω hn)
     (fun m hm z ↦ by
-      simp only [wordPartCyclic_σ]
+      simp only [ConnesCyclicObject.toCyclicObject_obj_toSimplicial_σ]
       exact exists_wordPart_map_σ_eq (n := m) (by rw [Cycle.length_coe]; omega) z)
     ((minimalPeriod_t_wordSimplex w hn).trans hs) hi
 

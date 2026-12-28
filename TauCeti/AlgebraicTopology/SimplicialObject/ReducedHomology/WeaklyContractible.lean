@@ -33,20 +33,6 @@ namespace CategoryTheory.SimplicialObject
 
 variable (k : Type u) [Ring k] (n : ℕ)
 
-variable {k} in
-/-- The linear map out of the free module given by a map `φ` of types sends the image of the
-generator of `x` under `ModuleCat.reducedFreeToFree` to the difference of the values of `φ` at `x`
-and at the basepoint. -/
-private lemma reducedFreeToFree_comp_counit_mk {X : Pointed.{u}} {M : ModuleCat.{u} k}
-    (φ : (forget Pointed).obj X ⟶ (forget (ModuleCat k)).obj M) (x : X) :
-    ((reducedFreeToFree k).app X ≫ (free k).map φ ≫ (adj k).counit.app M).hom (reducedFreeMk x) =
-      (φ x - φ X.point : M) := by
-  have h : (free k).map φ ≫ (adj k).counit.app M = freeDesc φ := by
-    refine ((adj k).homEquiv_counit (g := φ)).symm.trans ?_
-    simp
-  rw [h, ModuleCat.hom_comp, LinearMap.comp_apply, reducedFreeToFree_app_mk]
-  exact (map_sub _ _ _).trans (congrArg₂ _ (freeDesc_apply φ x) (freeDesc_apply φ X.point))
-
 /-- The reduced homology of a weakly contractible simplicial pointed set `X` is zero. -/
 theorem isZero_reducedHomology_of_isWeaklyContractible (X : SimplicialObject Pointed.{u})
     [SSet.IsWeaklyContractible (X ⋙ forget Pointed)] : IsZero ((reducedHomology k n).obj X) := by
@@ -62,14 +48,19 @@ theorem isZero_reducedHomology_of_isWeaklyContractible (X : SimplicialObject Poi
   obtain ⟨z, ⟨H⟩⟩ := SSet.IsWeaklyContractible.exists_homotopy_const f
   let H' := ((H.toSimplicialObjectHomotopy.whiskerRight (free k)).postcomp
     (Functor.whiskerLeft M (adj k).counit)).precomp (Functor.whiskerLeft X (reducedFreeToFree k))
+  have hcounit {m : SimplexCategoryᵒᵖ}
+      (φ : (forget Pointed).obj (X.obj m) ⟶ (forget (ModuleCat k)).obj (M.obj m)) (x : X.obj m) :
+      ((reducedFreeToFree k).app (X.obj m) ≫ (free k).map φ ≫ (adj k).counit.app (M.obj m)).hom
+        (reducedFreeMk x) = (φ x - φ (X.obj m).point : M.obj m) := by
+    rw [free_map_comp_adj_counit_app, reducedFreeToFree_app_comp_freeDesc_mk]
   have h := ((H'.congrLeft (f' := 0) ?_).congrRight (g' := 𝟙 M) ?_).map_homology_eq n
   · rw [Functor.map_zero, Functor.map_zero, Functor.map_id, Functor.map_id] at h
     exact (IsZero.iff_id_eq_zero _).2 h.symm
   · refine NatTrans.ext (funext fun m ↦ ?_)
-    refine reducedFree_hom_ext fun x ↦ (reducedFreeToFree_comp_counit_mk _ x).trans ?_
+    refine reducedFree_hom_ext fun x ↦ (hcounit _ x).trans ?_
     exact sub_self _
   · refine NatTrans.ext (funext fun m ↦ ?_)
-    refine reducedFree_hom_ext fun x ↦ (reducedFreeToFree_comp_counit_mk _ x).trans ?_
+    refine reducedFree_hom_ext fun x ↦ (hcounit _ x).trans ?_
     exact (congrArg _ (reducedFreeMk_point (R := k))).trans (sub_zero _)
 
 end CategoryTheory.SimplicialObject

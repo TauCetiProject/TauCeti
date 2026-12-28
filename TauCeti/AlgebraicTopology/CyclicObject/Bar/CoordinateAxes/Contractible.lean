@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.CyclicObject.Bar.CoordinateAxes.Simplice
 public import TauCeti.AlgebraicTopology.SimplicialObject.ReducedHomology.WeaklyContractible
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Realization
 import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Rank
-import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
+import TauCeti.AlgebraicTopology.SimplicialObject.Pointed
 import TauCeti.Data.List.Chain
 import TauCeti.Data.List.DropRight
 import TauCeti.Data.List.OfFn
@@ -25,11 +25,11 @@ and its reduced homology is zero. This is the underlying statement of Lemma 9(2)
 gives an equivariant contraction for the action of the circle on the realization; the action is not
 considered here.
 
-Neither condition can be dropped. If `ω` has no cyclic repetitions, then `B(ω)` has reduced homology
-in the degrees `m - 1` and `m`, for `m` the length of `ω`
-(`TauCeti/AlgebraicTopology/CyclicObject/Bar/CoordinateAxes/Homology.lean`). For `ω = i ⋯ i`, the
-part `B(ω)` belongs to the cyclic bar construction of the free monoid on one generator, and it is
-not contractible either.
+Neither condition can be dropped. If `ω` is nonempty and has no cyclic repetitions, then the reduced
+homology of `B(ω)` with coefficients in `ℤ` is `ℤ` or `ℤ / 2` in degree `m - 1`, for `m` the length
+of `ω` (`TauCeti/AlgebraicTopology/CyclicObject/Bar/CoordinateAxes/Homology.lean`).
+For `ω = i ⋯ i`, the part `B(ω)` belongs to the cyclic bar construction of the free monoid on one
+generator, and it is not contractible either.
 
 ## The proof
 
@@ -45,9 +45,10 @@ nonzero. The pairing changes the list at its first bad entry.
 
 The structure `RepetitionCell` contains a pair of such lists, `RepetitionCell.full` and its face
 `RepetitionCell.merged`. If another face of `c.full` is the list `d.merged` of a pair `d`, then it
-is the last one, which multiplies the last entry with the first. In this case the number of entries
-at the end of the list which have a nonzero product with the first entry decreases
-(`RepetitionCell.rank_lt`), as `ω` has at least two different letters. If `c.full` has no bad entry,
+is the last one, which multiplies the last entry with the first. In this case the rank decreases
+(`RepetitionCell.rank_lt`), as `ω` has at least two different letters. Here the rank is zero for the
+pairs which insert a first entry `1`, and otherwise the number of entries at the end of the larger
+list which have a nonzero product with its first entry. If `c.full` has no bad entry,
 then the last face is not of this form, as `ω` has a cyclic repetition. So the pairing is regular.
 
 ## Main results
@@ -688,10 +689,11 @@ lemma face_ofFn {n : ℕ} (x : Fin (n + 2) → CoordinateAxesMonoid ι) (i : Fin
     rw [hochschildFace_castSucc, List.ofFn_contractNth]
     exact face_contractNth (by simp [j.is_le])
   | last =>
-    rw [hochschildFace_last, List.ofFn_cons, List.ofFn_succ, List.ofFn_succ', List.concat_eq_append,
-      Fin.succ_last]
-    convert Face.last (x 0) (List.ofFn fun k : Fin n ↦ x k.castSucc.succ) (x (Fin.last (n + 1)))
-    simp
+    have hx : List.ofFn x =
+        x 0 :: ((List.ofFn fun k : Fin n ↦ x k.castSucc.succ) ++ [x (Fin.last (n + 1))]) := by
+      rw [List.ofFn_succ, List.ofFn_succ', List.concat_eq_append, Fin.succ_last]
+    rw [hochschildFace_last, List.ofFn_cons, hx]
+    simpa using Face.last (x 0) (List.ofFn fun k : Fin n ↦ x k.castSucc.succ) (x (Fin.last (n + 1)))
 
 /-- The face of index `c.pre.length` of the larger list is the smaller one. -/
 lemma RepetitionCell.eq_merged_of_face {ω : Cycle ι} {c : RepetitionCell ω}
@@ -709,7 +711,7 @@ lemma RepetitionCell.eq_merged_of_face {ω : Cycle ι} {c : RepetitionCell ω}
 
 /-! ### Simplices and lists -/
 
-open CategoryTheory Opposite Simplicial SSet
+open CategoryTheory Opposite Simplicial SSet reducedCyclicBar
 
 variable {ω : Cycle ι}
 
@@ -721,7 +723,8 @@ variable {m n : ℕ}
 
 /-- The simplex `z` of `B(ω)` is given by the tuple with list of entries `L`. -/
 def IsEntries (z : (wordSSet ω) _⦋n⦌) (L : List (CoordinateAxesMonoid ι)) : Prop :=
-  ∃ x : Fin (n + 1) → CoordinateAxesMonoid ι, IsTuple z x ∧ List.ofFn x = L
+  ∃ x : Fin (n + 1) → CoordinateAxesMonoid ι,
+    IsTuple (htr := FreeAddMonoid.coe_toList_add_comm) z x ∧ List.ofFn x = L
 
 namespace IsEntries
 
@@ -755,6 +758,7 @@ lemma mk_eq_mk_iff {z' : (wordSSet ω) _⦋m⦌} (hz : IsEntries z L) (hz' : IsE
 lemma exists_face {z : (wordSSet ω) _⦋n + 1⦌} (hz : IsEntries z L) (i : Fin (n + 2)) :
     ∃ L', Face i L L' ∧ IsEntries ((wordSSet ω).δ i z) L' := by
   obtain ⟨x, hz, rfl⟩ := hz
+  rw [SimplicialObject.comp_forget_δ_apply]
   exact ⟨_, face_ofFn x i, _, hz.δ i, rfl⟩
 
 /-- A simplex other than the basepoint is nondegenerate exactly when its entries after the first one
@@ -762,16 +766,8 @@ are different from `1`. -/
 lemma mem_nonDegenerate_iff (hz : IsEntries z L) (hL : ∀ u ∈ L, u ≠ 0) :
     z ∈ (wordSSet ω).nonDegenerate n ↔ ∀ u ∈ L.tail, u ≠ 1 := by
   obtain ⟨x, hz, rfl⟩ := hz
-  cases n with
-  | zero => simp [nonDegenerate_zero]
-  | succ n =>
-    rw [mem_nonDegenerate_iff_notMem_degenerate, degenerate_eq_iUnion_range_σ, Set.mem_iUnion,
-      not_exists, List.ofFn_succ, List.tail_cons, List.forall_mem_ofFn_iff]
-    refine forall_congr' fun i ↦ not_congr ⟨?_, hz.exists_σ_eq⟩
-    rintro ⟨y, rfl⟩
-    obtain ⟨x', hy⟩ := exists_isTuple y
-    rw [(hz.eq_iff (hy.σ i) fun i ↦ hL _ (List.mem_ofFn.2 ⟨i, rfl⟩)).1 rfl,
-      Fin.insertNth_apply_same]
+  rw [hz.mem_nonDegenerate_iff fun i ↦ hL _ (List.mem_ofFn.2 ⟨i, rfl⟩), List.ofFn_succ,
+    List.tail_cons, List.forall_mem_ofFn_iff]
 
 end IsEntries
 
@@ -780,17 +776,12 @@ variable (ω) in
 noncomputable abbrev pointSubcomplex : (wordSSet ω).Subcomplex :=
   Subcomplex.ofSimplex ((wordPartCyclic ω).toSimplicial _⦋0⦌).point
 
-/-- A simplex lies in the basepoint subcomplex exactly when it is the basepoint of its degree. -/
-lemma mem_pointSubcomplex_iff {z : (wordSSet ω) _⦋n⦌} :
-    z ∈ (pointSubcomplex ω).obj _ ↔ z = ((wordPartCyclic ω).toSimplicial _⦋n⦌).point :=
-  (Subcomplex.mem_ofSimplex₀_obj_iff _ z).trans
-    (Eq.congr_right ((wordPartCyclic ω).toSimplicial.map _).map_point)
-
 /-- A simplex other than the basepoint is given by a list of nonzero elements with cyclic word `ω`.
 -/
 lemma exists_isEntries_of_notMem {z : (wordSSet ω) _⦋n⦌} (hz : z ∉ (pointSubcomplex ω).obj _) :
     ∃ L, (∀ u ∈ L, u ≠ 0) ∧ (entriesWord L : Cycle ι) = ω ∧ IsEntries z L := by
-  obtain ⟨x, hx, hω, hzx⟩ := exists_isTuple_of_ne_point (mem_pointSubcomplex_iff.not.1 hz)
+  obtain ⟨x, hx, hω, hzx⟩ := exists_isTuple_tupleWord_eq_of_ne_point
+    (SimplicialObject.mem_ofSimplex_point_obj_iff.not.1 hz)
   refine ⟨_, List.forall_mem_ofFn_iff.2 hx, ?_, x, hzx, rfl⟩
   rw [← hω, tupleWord_def, entriesWord, List.flatMap_def, List.map_ofFn, Function.comp_def]
 
@@ -798,9 +789,8 @@ lemma exists_isEntries_of_notMem {z : (wordSSet ω) _⦋n⦌} (hz : z ∉ (point
 lemma IsEntries.notMem {z : (wordSSet ω) _⦋n⦌} {L : List (CoordinateAxesMonoid ι)}
     (hz : IsEntries z L) (hL : ∀ u ∈ L, u ≠ 0) : z ∉ (pointSubcomplex ω).obj _ := by
   obtain ⟨x, hz, rfl⟩ := hz
-  rw [mem_pointSubcomplex_iff]
   intro h
-  obtain ⟨i, hi⟩ := hz.eq_point_iff.1 h
+  obtain ⟨i, hi⟩ := hz.eq_point_iff.1 (SimplicialObject.mem_ofSimplex_point_obj_iff.1 h)
   exact hL _ (List.mem_ofFn.2 ⟨i, rfl⟩) hi
 
 /-! ### The pairing -/

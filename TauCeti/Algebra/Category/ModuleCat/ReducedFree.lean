@@ -245,6 +245,22 @@ lemma reducedFreeToFree_app_mk (x : X) :
       freeMk x - freeMk X.point :=
   reducedFreeDesc_mk _ x
 
+/-- The linear map out of the free module with given values `φ` on the generators, as a composite
+with the counit of the free-forgetful adjunction. -/
+lemma free_map_comp_adj_counit_app {X : Type u} (φ : X ⟶ (forget (ModuleCat R)).obj M) :
+    (free R).map φ ≫ (adj R).counit.app M = freeDesc φ := by
+  refine ((adj R).homEquiv_counit (g := φ)).symm.trans ?_
+  simp
+
+/-- The linear extension of a map `φ` of types to the free module sends the image of the generator
+of `x` under `ModuleCat.reducedFreeToFree` to the difference of the values of `φ` at `x` and at the
+basepoint. -/
+lemma reducedFreeToFree_app_comp_freeDesc_mk
+    (φ : (forget Pointed).obj X ⟶ (forget (ModuleCat R)).obj M) (x : X) :
+    ((reducedFreeToFree R).app X ≫ freeDesc φ).hom (reducedFreeMk x) = (φ x - φ X.point : M) := by
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, reducedFreeToFree_app_mk]
+  exact (map_sub _ _ _).trans (congrArg₂ _ (freeDesc_apply φ x) (freeDesc_apply φ X.point))
+
 end Ring
 
 end ModuleCat
