@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Basic
+public import Mathlib.RingTheory.MvPowerSeries.Basic
 import Mathlib.Algebra.MvPolynomial.Nilpotent
-import Mathlib.Algebra.Module.Torsion.Free
 import TauCeti.Algebra.Group.UniqueProds.TorsionFree
-import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.Algebra.Module.Primitive.Quotient
 import TauCeti.RingTheory.MvPolynomial.ToricIdeal.Basic
 
 /-!
@@ -28,6 +27,10 @@ the map from the polynomial ring to this group ring, a toric ideal.
 * `MvPolynomial.irreducible_one_sub_monomial_iff`: the same for irreducibility.
 * `MvPolynomial.associated_one_sub_monomial_iff`: different exponents give nonassociated
   polynomials.
+* `MvPolynomial.constantCoeff_prod_one_sub_monomial`: a product of polynomials `1 - r x^γ` with
+  `γ ≠ 0` has constant coefficient `1`.
+* `MvPolynomial.mem_of_mem_support_prod_one_sub_monomial`: the exponents of a product of
+  polynomials `1 - r x^γ` lie in every submonoid containing the `γ`.
 
 ## References
 
@@ -48,6 +51,43 @@ theorem constantCoeff_one_sub_monomial {γ : σ →₀ ℕ} (hγ : γ ≠ 0) (r 
     constantCoeff (1 - monomial γ r) = 1 := by
   classical
   simp [constantCoeff_monomial, hγ]
+
+/-- A product of polynomials `1 - r x^γ` with `γ ≠ 0` has constant coefficient `1`. -/
+theorem constantCoeff_prod_one_sub_monomial {α : Type*} {s : Finset α} {γ : α → σ →₀ ℕ}
+    (hγ : ∀ a ∈ s, γ a ≠ 0) (r : α → R) :
+    constantCoeff (∏ a ∈ s, (1 - monomial (γ a) (r a))) = 1 := by
+  rw [map_prod]
+  exact Finset.prod_eq_one fun a ha => constantCoeff_one_sub_monomial (hγ a ha) (r a)
+
+/-- The exponents of a product of polynomials `1 - r x^γ` lie in every submonoid containing
+the `γ`. -/
+theorem mem_of_mem_support_prod_one_sub_monomial {α : Type*} {S : AddSubmonoid (σ →₀ ℕ)}
+    {s : Finset α} {γ : α → σ →₀ ℕ} (hγ : ∀ a ∈ s, γ a ∈ S) {r : α → R} {d : σ →₀ ℕ}
+    (hd : d ∈ (∏ a ∈ s, (1 - monomial (γ a) (r a))).support) : d ∈ S := by
+  classical
+  induction s using Finset.induction_on generalizing d with
+  | empty =>
+    rw [Finset.prod_empty, mem_support_iff, coeff_one] at hd
+    obtain rfl : d = 0 := by_contra fun h => hd (by simp [h])
+    exact S.zero_mem
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha] at hd
+    obtain ⟨b, hb, c, hc, rfl⟩ := Finset.mem_add.1 (support_mul _ _ hd)
+    refine S.add_mem ?_ (ih (fun a' ha' => hγ a' (Finset.mem_insert_of_mem ha')) hc)
+    rw [mem_support_iff] at hb
+    by_cases hb0 : b = 0
+    · exact hb0 ▸ S.zero_mem
+    · by_cases hba : b = γ a
+      · exact hba ▸ hγ a (Finset.mem_insert_self a s)
+      · exact absurd (by simp [coeff_one, coeff_monomial, hb0, hba]) hb
+
+/-- The polynomial `1 - r x^γ` as a power series. -/
+@[simp]
+theorem coe_one_sub_monomial (γ : σ →₀ ℕ) (r : R) :
+    ((1 - monomial γ r : MvPolynomial σ R) : MvPowerSeries σ R) =
+      1 - MvPowerSeries.monomial γ r := by
+  simp only [← coeToMvPowerSeries.ringHom_apply, map_sub, map_one]
+  simp
 
 variable [IsDomain R]
 
@@ -100,30 +140,6 @@ private theorem eq_one_of_irreducible_one_sub_monomial {γ : σ →₀ ℕ}
       rw [coeff_monomial, ite_eq_right (hi i h)], one_nsmul, coeff_monomial, ite_eq_left rfl] at h1
     exact not_isNilpotent_one h1
 
-/-- If `γ` is not a proper multiple, then the lattice modulo `γ` is torsion-free. -/
-private theorem isTorsionFree_quotient_span_mapRange {γ : σ →₀ ℕ}
-    (hγ : ∀ (m : ℕ) (γ' : σ →₀ ℕ), γ = m • γ' → m = 1) :
-    Module.IsTorsionFree ℤ
-      ((σ →₀ ℤ) ⧸ Submodule.span ℤ {γ.mapRange (Nat.cast : ℕ → ℤ) Nat.cast_zero}) := by
-  refine Submodule.isTorsionFree_quotient_iff.2 fun n g hn hg => ?_
-  obtain ⟨k, hk⟩ := Submodule.mem_span_singleton.1 hg
-  have hn0 : n ≠ 0 := hn.ne_zero
-  -- Divide the relation `k • γ = n • g` by the greatest common divisor of `k` and `n`.
-  obtain ⟨d, k', n', hd, hcop, rfl, rfl⟩ := Int.exists_gcd_one' (Int.gcd_pos_of_ne_zero_right k hn0)
-  have hk' (i : σ) : k' * γ i = n' * g i := by
-    have h := DFunLike.congr_fun hk i
-    simp only [smul_apply, Finsupp.mapRange_apply, smul_eq_mul] at h
-    exact mul_right_cancel₀ (Int.natCast_ne_zero.2 hd.ne') (by linear_combination h)
-  -- Then `n'` divides `γ`, so it is a unit.
-  have hdvd (i : σ) : n'.natAbs ∣ γ i := Int.natAbs_dvd_natAbs.2
-    ((Int.isCoprime_iff_gcd_eq_one.2 hcop).symm.dvd_of_dvd_mul_left ⟨g i, hk' i⟩)
-  have h1 : n'.natAbs = 1 := hγ _ (γ.mapRange (· / n'.natAbs) (Nat.zero_div _)) <|
-    Finsupp.ext fun i => by simp [Nat.mul_div_cancel' (hdvd i)]
-  refine Submodule.mem_span_singleton.2 ⟨n' * k', Finsupp.ext fun i => ?_⟩
-  have hsq : n' * n' = 1 := by rw [← Int.natAbs_mul_self' n', h1]; simp
-  simp only [smul_apply, Finsupp.mapRange_apply, smul_eq_mul]
-  linear_combination n' * hk' i + g i * hsq
-
 omit [IsDomain R] in
 /-- Exponents that differ by a multiple of `γ` have congruent monomials modulo `1 - x^γ`. -/
 private theorem monomial_sub_monomial_mem_span {γ u v : σ →₀ ℕ} {n : ℕ} (h : u = v + n • γ) :
@@ -142,7 +158,8 @@ private theorem prime_one_sub_monomial {γ : σ →₀ ℕ}
   have hp0 : 1 - monomial γ (1 : R) ≠ 0 := fun h => by
     simpa [h] using constantCoeff_one_sub_monomial hγ0 (1 : R)
   set L := Submodule.span ℤ {γ.mapRange (Nat.cast : ℕ → ℤ) Nat.cast_zero}
-  have := isTorsionFree_quotient_span_mapRange hγ
+  have : Module.IsTorsionFree ℤ ((σ →₀ ℤ) ⧸ L) :=
+    (isPrimitive_mapRange_natCast_iff.2 hγ).isTorsionFree_quotient_span_singleton
   -- The polynomial generates the toric ideal of the classes of the unit vectors modulo `γ`.
   let a : σ → (σ →₀ ℤ) ⧸ L := fun i => L.mkQ (Finsupp.single i 1)
   have ha (u : σ →₀ ℕ) :
@@ -173,7 +190,7 @@ private theorem prime_one_sub_monomial {γ : σ →₀ ℕ}
           have := hk' i
           simp only [add_apply, smul_apply, smul_eq_mul]
           lia))
-    · rw [show (1 : MvPolynomial σ R) = monomial 0 1 from rfl]
+    · rw [one_def]
       refine monomial_sub_monomial_mem_toricIdeal ?_
       rw [ha, ha, Finsupp.mapRange_zero, map_zero]
       exact ((Submodule.Quotient.mk_eq_zero L).2 (Submodule.mem_span_singleton_self _)).symm

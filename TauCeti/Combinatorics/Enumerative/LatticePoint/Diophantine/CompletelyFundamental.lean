@@ -50,6 +50,8 @@ they generate `E_Φ` up to saturation.
   of `Φ` with nonnegative entries.
 * `Matrix.exists_eq_nsmul_of_isCompletelyFundamental`: a solution supported in the support of a
   completely fundamental solution `β` is a multiple of `β`.
+* `Matrix.eq_of_isCompletelyFundamental_of_support_subset`: distinct completely fundamental
+  solutions have incomparable supports.
 * `Matrix.finite_setOf_isCompletelyFundamental_solutionMonoid`: there are finitely many of them.
 * `Matrix.exists_isCompletelyFundamental_support_subset`: every nonzero solution has support
   containing that of a completely fundamental one.
@@ -293,6 +295,15 @@ theorem exists_eq_nsmul_of_isCompletelyFundamental {β a : ι → ℕ}
     (ha : a ∈ Φ.solutionMonoid) (hsupp : support a ⊆ support β) : ∃ i : ℕ, a = i • β :=
   exists_eq_nsmul_of_natCast_mem_circuits
     (isCompletelyFundamental_solutionMonoid_iff_natCast_mem_circuits.1 hβ) ha hsupp
+
+/-- Distinct completely fundamental solutions have incomparable supports. In particular, a
+completely fundamental solution is determined by its support. -/
+theorem eq_of_isCompletelyFundamental_of_support_subset {β γ : ι → ℕ}
+    (hβ : IsCompletelyFundamental (Φ.solutionMonoid : Set (ι → ℕ)) β)
+    (hγ : IsCompletelyFundamental (Φ.solutionMonoid : Set (ι → ℕ)) γ)
+    (hsupp : support γ ⊆ support β) : γ = β := by
+  obtain ⟨n, hn⟩ := exists_eq_nsmul_of_isCompletelyFundamental hβ hγ.mem hsupp
+  rwa [hγ.eq_one_of_eq_nsmul hβ.mem hn, one_nsmul] at hn
 
 /-- A solution monoid has only finitely many completely fundamental elements. -/
 theorem finite_setOf_isCompletelyFundamental_solutionMonoid (Φ : Matrix κ ι ℤ) :

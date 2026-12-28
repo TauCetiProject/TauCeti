@@ -84,6 +84,11 @@ theorem mem_positiveSolutions {Φ : Matrix κ ι ℤ} {α : ι → ℕ} :
     α ∈ Φ.positiveSolutions ↔ α ∈ Φ.solutionMonoid ∧ ∀ i, 0 < α i :=
   Iff.rfl
 
+/-- The positive solutions are the solutions `α` with `1 ≤ α` in the pointwise order. -/
+theorem mem_positiveSolutions_iff_one_le {Φ : Matrix κ ι ℤ} {α : ι → ℕ} :
+    α ∈ Φ.positiveSolutions ↔ α ∈ Φ.solutionMonoid ∧ 1 ≤ α :=
+  mem_positiveSolutions
+
 theorem positiveSolutions_subset_solutionMonoid (Φ : Matrix κ ι ℤ) :
     Φ.positiveSolutions ⊆ Φ.solutionMonoid :=
   fun _ h => h.1
