@@ -291,7 +291,8 @@ theorem mk_mem_skeletonLT_sigmaUniv [∀ i, T2Space (X i)] {n : ℕ∞} {i : ι}
       x ∈ skeletonLT (univ : Set (X i)) n := by
   have h := mk_mem_skeletonLT_sigma (fun i ↦ (univ : Set (X i))) (n := n) (i := i) (x := x)
   simp only [CWComplex.mem_skeletonLT_iff] at h ⊢
-  -- The structure on the whole space has the cells and characteristic maps of `sigma` by definition.
+  -- The structure on the whole space has the cells and characteristic maps of `sigma`, by
+  -- definition.
   exact h
 
 end

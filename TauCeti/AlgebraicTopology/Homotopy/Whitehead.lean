@@ -292,8 +292,11 @@ theorem exists_extension_comp_homotopicRel_subcomplex (hf : f.IsWeakHomotopyEqui
   obtain ⟨g', hg', H⟩ := hf.exists_extension_comp_homotopicRel (D := (E : Set W))
     (g.comp e.toContinuousMap) ⟨fun a ↦ h ⟨a.val, a.property⟩, by fun_prop⟩
     fun a ↦ hh ⟨a.val, a.property⟩
-  exact ⟨g'.comp e.symm.toContinuousMap, fun a ↦ hg' ⟨⟨a, mem_univ _⟩, a.property⟩,
-    (HomotopicRel.precomp H e.symm.toContinuousMap).mono fun _ hx ↦ hx⟩
+  refine ⟨g'.comp e.symm.toContinuousMap, fun a ↦ hg' ⟨⟨a, mem_univ _⟩, a.property⟩,
+    (homotopicRel_comp_homeomorph_iff e).1 ?_⟩
+  rw [comp_assoc, comp_assoc, Homeomorph.symm_comp_toContinuousMap, comp_id]
+  -- The preimage `e ⁻¹' E` is `{x | (x : W) ∈ E}` by definition.
+  exact H
 
 /-- **Lifts relative to a subcomplex are unique up to homotopy.** Let `f : X → Y` be a weak homotopy
 equivalence and `E` a subcomplex of a relative CW complex `W`. Two maps `g₀, g₁ : W → X` which agree
@@ -303,10 +306,9 @@ theorem homotopicRel_of_comp_homotopicRel_subcomplex (hf : f.IsWeakHomotopyEquiv
     g₀.HomotopicRel g₁ E := by
   let e := Homeomorph.Set.univ W
   let _ := E.relCWComplex
-  have H := hf.homotopicRel_of_comp_homotopicRel (D := (E : Set W))
-    (g₀ := g₀.comp e.toContinuousMap) (g₁ := g₁.comp e.toContinuousMap) (fun x hx ↦ hg hx)
-    (HomotopicRel.precomp h e.toContinuousMap)
-  exact (HomotopicRel.precomp H e.symm.toContinuousMap).mono fun _ hx ↦ hx
+  -- The preimage `e ⁻¹' E` is `{x | (x : W) ∈ E}` by definition.
+  exact (homotopicRel_comp_homeomorph_iff e).1 <| hf.homotopicRel_of_comp_homotopicRel
+    (D := (E : Set W)) (fun x hx ↦ hg hx) ((homotopicRel_comp_homeomorph_iff e).2 h)
 
 end Subcomplex
 
