@@ -97,7 +97,7 @@ variable [AddCommMonoid M] [Module R M] [Comodule R C M]
 It is an `R`-submodule `carrier` such that the coaction of every element of `carrier` lies in
 the range of `carrier ⊗ C → M ⊗ C`.
 
-If this map is not injective, for instance when `C` is not flat over `R`, the submodule need not
+This map can fail to be injective when `C` is not flat over `R`; in that case the submodule need not
 carry a comodule structure compatible with that of `M`. -/
 structure Subcomodule where
   /-- The underlying submodule of a subcomodule. -/
