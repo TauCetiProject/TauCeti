@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Action.UnitEvaluation
 public import TauCeti.CategoryTheory.Monoidal.Action.Product.Restrictions
-public import TauCeti.CategoryTheory.Monoidal.Center.RegularBimodule
 
 /-!
 # Unit evaluation for the centre of a bimodule category
@@ -16,6 +15,9 @@ The centre of a bimodule category has central structures in the ENO orientation:
 the comparison at `c` goes from `c ⊙ₗ m` to `m ⊙ᵣ c`. Both actions are native
 Mathlib actions. Their mixed comparison goes from `(c ⊙ₗ m) ⊙ᵣ d` to
 `c ⊙ₗ (m ⊙ᵣ d)` and satisfies the two mixed pentagons and unit triangles.
+
+`BimoduleCenter.unitEvaluationEquivalence` identifies these central objects with
+bimodule functors from the regular bimodule, using evaluation at the tensor unit.
 
 ## References
 
@@ -81,8 +83,108 @@ open MonoidalLeftAction
 
 variable (C M) [MonoidalLeftAction (C × Cᴹᵒᵖ) M]
 
-/-- An ordinary product action supplies a bimodule action through the native restrictions.
-The comparison and every coherence law are the landed product-action data. -/
+omit [MonoidalLeftAction C M] [MonoidalRightAction C M] in
+/-- The landed product coherence yields the native bimodule pentagonLeft diagram. -/
+private theorem productBimodule_pentagonLeft (c c' d : C) (m : M) :
+    letI := productFirstLeftAction C Cᴹᵒᵖ M
+    letI := productSecondRightAction C C M
+    (productActionCommute M (c ⊗ c') (MonoidalOpposite.mop d)).hom.app m ≫
+      (αₗ c c' (m ⊙ᵣ d)).hom =
+    (αₗ c c' m).hom ⊵ᵣ d ≫
+      (productActionCommute M c (MonoidalOpposite.mop d)).hom.app (c' ⊙ₗ m) ≫
+      c ⊴ₗ (productActionCommute M c' (MonoidalOpposite.mop d)).hom.app m := by
+  let := productFirstLeftAction C Cᴹᵒᵖ M
+  let := productSecondRightAction C C M
+  rw [productFirstLeft_actionAssocIso_hom, productFirstLeft_actionAssocIso_hom]
+  change (productActionCommute M (c ⊗ c') (MonoidalOpposite.mop d)).hom.app m ≫
+      (productRestrictedCActionTensor C Cᴹᵒᵖ M c c').hom.app
+        ((actionLeft M (𝟙_ C, MonoidalOpposite.mop d)).obj m) =
+    (actionLeft M (𝟙_ C, MonoidalOpposite.mop d)).map
+        ((productRestrictedCActionTensor C Cᴹᵒᵖ M c c').hom.app m) ≫
+      (productActionCommute M c (MonoidalOpposite.mop d)).hom.app
+        ((actionLeft M (c', 𝟙_ Cᴹᵒᵖ)).obj m) ≫
+      (actionLeft M (c, 𝟙_ Cᴹᵒᵖ)).map
+        ((productActionCommute M c' (MonoidalOpposite.mop d)).hom.app m)
+  have h := congrArg (fun e ↦ e.hom.app m)
+    (productRestricted_mixedPentagonC C C M c c' d)
+  simpa only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom,
+    Functor.whiskerLeft_app, Functor.whiskerRight_app, Functor.associator_hom_app,
+    Functor.associator_inv_app, Category.id_comp, Category.comp_id] using h
+
+omit [MonoidalLeftAction C M] [MonoidalRightAction C M] in
+/-- The landed product coherence yields the native bimodule pentagonRight diagram. -/
+private theorem productBimodule_pentagonRight (c d d' : C) (m : M) :
+    letI := productFirstLeftAction C Cᴹᵒᵖ M
+    letI := productSecondRightAction C C M
+    (productActionCommute M c (MonoidalOpposite.mop (d ⊗ d'))).hom.app m ≫
+      c ⊴ₗ (αᵣ m d d').hom =
+    (αᵣ (c ⊙ₗ m) d d').hom ≫
+      (productActionCommute M c (MonoidalOpposite.mop d)).hom.app m ⊵ᵣ d' ≫
+      (productActionCommute M c (MonoidalOpposite.mop d')).hom.app (m ⊙ᵣ d) := by
+  let := productFirstLeftAction C Cᴹᵒᵖ M
+  let := productSecondRightAction C C M
+  rw [productSecondRight_actionAssocIso_hom, productSecondRight_actionAssocIso_hom]
+  change (productActionCommute M c (MonoidalOpposite.mop (d ⊗ d'))).hom.app m ≫
+      (actionLeft M (c, 𝟙_ Cᴹᵒᵖ)).map
+        ((productRestrictedDActionTensor C C M d d').hom.app m) =
+    (productRestrictedDActionTensor C C M d d').hom.app
+        ((actionLeft M (c, 𝟙_ Cᴹᵒᵖ)).obj m) ≫
+      (actionLeft M (𝟙_ C, MonoidalOpposite.mop d')).map
+        ((productActionCommute M c (MonoidalOpposite.mop d)).hom.app m) ≫
+      (productActionCommute M c (MonoidalOpposite.mop d')).hom.app
+        ((actionLeft M (𝟙_ C, MonoidalOpposite.mop d)).obj m)
+  have h := congrArg (fun e ↦ e.hom.app m)
+    (productRestricted_mixedPentagonD C C M c d d')
+  simpa only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom,
+    Functor.whiskerLeft_app, Functor.whiskerRight_app, Functor.associator_hom_app,
+    Functor.associator_inv_app, Category.id_comp, Category.comp_id] using h
+
+omit [MonoidalLeftAction C M] [MonoidalRightAction C M] in
+/-- The landed product coherence yields the native bimodule unitRight diagram. -/
+private theorem productBimodule_unitRight (c : C) (m : M) :
+    letI := productFirstLeftAction C Cᴹᵒᵖ M
+    letI := productSecondRightAction C C M
+    (productActionCommute M c (𝟙_ Cᴹᵒᵖ)).hom.app m ≫
+      c ⊴ₗ (ρᵣ[C] m).hom = (ρᵣ[C] (c ⊙ₗ m)).hom := by
+  let := productFirstLeftAction C Cᴹᵒᵖ M
+  let := productSecondRightAction C C M
+  rw [productSecondRight_actionUnitIso_hom, productSecondRight_actionUnitIso_hom]
+  change (productActionCommute M c (𝟙_ Cᴹᵒᵖ)).hom.app m ≫
+      (actionLeft M (c, 𝟙_ Cᴹᵒᵖ)).map ((productRestrictedDUnit C C M).hom.app m) =
+    (productRestrictedDUnit C C M).hom.app ((actionLeft M (c, 𝟙_ Cᴹᵒᵖ)).obj m)
+  have h := congrArg (fun e ↦ e.hom.app m) (productRestricted_unitRight C C M c)
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom,
+    Functor.isoWhiskerRight_hom, Functor.whiskerLeft_app, Functor.whiskerRight_app,
+    Functor.leftUnitor_hom_app, Functor.rightUnitor_hom_app] at h
+  erw [Category.comp_id, Category.comp_id] at h
+  exact h
+
+omit [MonoidalLeftAction C M] [MonoidalRightAction C M] in
+/-- The landed product coherence yields the native bimodule unitLeft diagram. -/
+private theorem productBimodule_unitLeft (m : M) (d : C) :
+    letI := productFirstLeftAction C Cᴹᵒᵖ M
+    letI := productSecondRightAction C C M
+    (productActionCommute M (𝟙_ C) (MonoidalOpposite.mop d)).hom.app m ≫
+      (λₗ[C] (m ⊙ᵣ d)).hom = (λₗ[C] m).hom ⊵ᵣ d := by
+  let := productFirstLeftAction C Cᴹᵒᵖ M
+  let := productSecondRightAction C C M
+  rw [productFirstLeft_actionUnitIso_hom, productFirstLeft_actionUnitIso_hom]
+  change (productActionCommute M (𝟙_ C) (MonoidalOpposite.mop d)).hom.app m ≫
+      (productRestrictedCUnit C Cᴹᵒᵖ M).hom.app
+        ((actionLeft M (𝟙_ C, MonoidalOpposite.mop d)).obj m) =
+    (actionLeft M (𝟙_ C, MonoidalOpposite.mop d)).map
+      ((productRestrictedCUnit C Cᴹᵒᵖ M).hom.app m)
+  have h := congrArg (fun e ↦ e.hom.app m) (productRestricted_unitLeft C C M d)
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom,
+    Functor.isoWhiskerRight_hom, Functor.whiskerLeft_app, Functor.whiskerRight_app,
+    Functor.leftUnitor_hom_app, Functor.rightUnitor_hom_app] at h
+  erw [Category.comp_id, Category.comp_id] at h
+  exact h
+
+omit [MonoidalLeftAction C M] [MonoidalRightAction C M] in
+/-- An ordinary product action supplies the exact landed native restrictions and coherence. -/
 @[instance_reducible]
 def productBimoduleAction :
     letI := productFirstLeftAction C Cᴹᵒᵖ M
@@ -93,72 +195,14 @@ def productBimoduleAction :
   refine
     { χ := fun c m d ↦ (productActionCommute M c (MonoidalOpposite.mop d)).app m
       naturality := ?_
-      pentagonLeft := ?_
-      pentagonRight := ?_
-      unitRight := ?_
-      unitLeft := ?_ }
-  · intro c c' d d' m m' f h g
-    rw [productSecondRight_actionHom_eq, productFirstLeft_actionHom_eq,
-      productFirstLeft_actionHom_eq, productSecondRight_actionHom_eq]
-    exact productActionCommute_naturality M f g.mop h
-  · intro c c' d m
-    rw [productFirstLeft_actionAssocIso_hom, productFirstLeft_actionAssocIso_hom]
-    change (productActionCommute M (c ⊗ c') (MonoidalOpposite.mop d)).hom.app m ≫
-        (productRestrictedCActionTensor C Cᴹᵒᵖ M c c').hom.app
-          ((actionLeft M (𝟙_ C, MonoidalOpposite.mop d)).obj m) =
-      (actionLeft M (𝟙_ C, MonoidalOpposite.mop d)).map
-          ((productRestrictedCActionTensor C Cᴹᵒᵖ M c c').hom.app m) ≫
-        (productActionCommute M c (MonoidalOpposite.mop d)).hom.app
-          ((actionLeft M (c', 𝟙_ Cᴹᵒᵖ)).obj m) ≫
-        (actionLeft M (c, 𝟙_ Cᴹᵒᵖ)).map
-          ((productActionCommute M c' (MonoidalOpposite.mop d)).hom.app m)
-    have h := congrArg (fun e ↦ e.hom.app m)
-      (productRestricted_mixedPentagonC C C M c c' d)
-    simpa only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
-      Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom,
-      Functor.whiskerLeft_app, Functor.whiskerRight_app, Functor.associator_hom_app,
-      Functor.associator_inv_app, Category.id_comp, Category.comp_id] using h
-  · intro c d d' m
-    rw [productSecondRight_actionAssocIso_hom, productSecondRight_actionAssocIso_hom]
-    change (productActionCommute M c (MonoidalOpposite.mop (d ⊗ d'))).hom.app m ≫
-        (actionLeft M (c, 𝟙_ Cᴹᵒᵖ)).map
-          ((productRestrictedDActionTensor C C M d d').hom.app m) =
-      (productRestrictedDActionTensor C C M d d').hom.app
-          ((actionLeft M (c, 𝟙_ Cᴹᵒᵖ)).obj m) ≫
-        (actionLeft M (𝟙_ C, MonoidalOpposite.mop d')).map
-          ((productActionCommute M c (MonoidalOpposite.mop d)).hom.app m) ≫
-        (productActionCommute M c (MonoidalOpposite.mop d')).hom.app
-          ((actionLeft M (𝟙_ C, MonoidalOpposite.mop d)).obj m)
-    have h := congrArg (fun e ↦ e.hom.app m)
-      (productRestricted_mixedPentagonD C C M c d d')
-    simpa only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
-      Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom,
-      Functor.whiskerLeft_app, Functor.whiskerRight_app, Functor.associator_hom_app,
-      Functor.associator_inv_app, Category.id_comp, Category.comp_id] using h
-  · intro c m
-    rw [productSecondRight_actionUnitIso_hom, productSecondRight_actionUnitIso_hom]
-    change (productActionCommute M c (𝟙_ Cᴹᵒᵖ)).hom.app m ≫
-        (actionLeft M (c, 𝟙_ Cᴹᵒᵖ)).map ((productRestrictedDUnit C C M).hom.app m) =
-      (productRestrictedDUnit C C M).hom.app ((actionLeft M (c, 𝟙_ Cᴹᵒᵖ)).obj m)
-    have h := congrArg (fun e ↦ e.hom.app m) (productRestricted_unitRight C C M c)
-    simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom,
-      Functor.isoWhiskerRight_hom, Functor.whiskerLeft_app, Functor.whiskerRight_app,
-      Functor.leftUnitor_hom_app, Functor.rightUnitor_hom_app] at h
-    erw [Category.comp_id, Category.comp_id] at h
-    exact h
-  · intro m d
-    rw [productFirstLeft_actionUnitIso_hom, productFirstLeft_actionUnitIso_hom]
-    change (productActionCommute M (𝟙_ C) (MonoidalOpposite.mop d)).hom.app m ≫
-        (productRestrictedCUnit C Cᴹᵒᵖ M).hom.app
-          ((actionLeft M (𝟙_ C, MonoidalOpposite.mop d)).obj m) =
-      (actionLeft M (𝟙_ C, MonoidalOpposite.mop d)).map
-        ((productRestrictedCUnit C Cᴹᵒᵖ M).hom.app m)
-    have h := congrArg (fun e ↦ e.hom.app m) (productRestricted_unitLeft C C M d)
-    simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom,
-      Functor.isoWhiskerRight_hom, Functor.whiskerLeft_app, Functor.whiskerRight_app,
-      Functor.leftUnitor_hom_app, Functor.rightUnitor_hom_app] at h
-    erw [Category.comp_id, Category.comp_id] at h
-    exact h
+      pentagonLeft := productBimodule_pentagonLeft C M
+      pentagonRight := fun c d d' m ↦ productBimodule_pentagonRight C M c d d' m
+      unitRight := productBimodule_unitRight C M
+      unitLeft := productBimodule_unitLeft C M }
+  intro c c' d d' m m' f h g
+  rw [productSecondRight_actionHom_eq, productFirstLeft_actionHom_eq,
+    productFirstLeft_actionHom_eq, productSecondRight_actionHom_eq]
+  exact productActionCommute_naturality M f g.mop h
 
 end Product
 
@@ -298,6 +342,19 @@ theorem hom_ext {X Y : BimoduleCenter C M} {f g : X ⟶ Y} (h : f.hom = g.hom) :
 
 @[simp] theorem comp_hom {X Y Z : BimoduleCenter C M} (f : X ⟶ Y) (g : Y ⟶ Z) :
     (f ≫ g).hom = f.hom ≫ g.hom := rfl
+
+/-- An underlying isomorphism respecting the central comparisons is a central isomorphism. -/
+def isoMk {X Y : BimoduleCenter C M} (e : X.obj ≅ Y.obj)
+    (h : ∀ c : C, c ⊴ₗ e.hom ≫ (Y.halfBraiding.β c).hom =
+      (X.halfBraiding.β c).hom ≫ e.hom ⊵ᵣ c) : X ≅ Y where
+  hom := ⟨e.hom, h⟩
+  inv := ⟨e.inv, fun c ↦ by
+    rw [← cancel_epi (c ⊴ₗ e.hom)]
+    simp only [MonoidalLeftAction.actionHomRight_hom_inv_assoc]
+    rw [reassoc_of% (h c)]
+    simp only [MonoidalRightAction.hom_inv_actionHomLeft, Category.comp_id]⟩
+  hom_inv_id := by ext; exact e.hom_inv_id
+  inv_hom_id := by ext; exact e.inv_hom_id
 
 variable (Z : BimoduleCenter C M)
 
@@ -585,6 +642,32 @@ theorem hom_ext {F G : BimoduleFunctor C M} {f g : F ⟶ G} (h : f.hom = g.hom) 
 @[simp] theorem comp_hom {F G H : BimoduleFunctor C M} (f : F ⟶ G) (g : G ⟶ H) :
     (f ≫ g).hom = f.hom ≫ g.hom := rfl
 
+/-- An equivariant natural isomorphism lifts to an isomorphism of bimodule functors. -/
+def isoMk {F G : BimoduleFunctor C M} (e : F.toFunctor ≅ G.toFunctor)
+    [he : NatTrans.IsLeftLinear e.hom C]
+    (h : ∀ m d : C, μᵣ F.toFunctor m d ≫ e.hom.app (m ⊗ d) =
+      e.hom.app m ⊵ᵣ d ≫ μᵣ G.toFunctor m d) : F ≅ G where
+  hom := { hom := e.hom, rightLinear := h }
+  inv :=
+    { hom := e.inv
+      rightLinear m d := by
+        rw [← cancel_epi (e.hom.app m ⊵ᵣ d), ← reassoc_of% (h m d),
+          Iso.hom_inv_id_app]
+        simp only [← MonoidalRightAction.comp_actionHomLeft_assoc,
+          Iso.hom_inv_id_app, MonoidalRightAction.id_actionHomLeft, Category.id_comp]
+        dsimp only [selfRightAction_actionObj]
+        rw [Category.comp_id] }
+  hom_inv_id := by ext1; exact e.hom_inv_id
+  inv_hom_id := by ext1; exact e.inv_hom_id
+
+/-- The forward map of a lifted bimodule isomorphism is the original transformation. -/
+@[simp]
+theorem isoMk_hom_hom {F G : BimoduleFunctor C M} (e : F.toFunctor ≅ G.toFunctor)
+    [NatTrans.IsLeftLinear e.hom C]
+    (h : ∀ m d : C, μᵣ F.toFunctor m d ≫ e.hom.app (m ⊗ d) =
+      e.hom.app m ⊵ᵣ d ≫ μᵣ G.toFunctor m d) :
+    (isoMk e h).hom.hom = e.hom := (rfl)
+
 section UnitEvaluation
 
 variable (F : BimoduleFunctor C M)
@@ -723,6 +806,11 @@ def unitEvaluation : BimoduleFunctor C M ⥤ BimoduleCenter C M where
   map_id F := by ext; rfl
   map_comp τ σ := by ext; rfl
 
+/-- Unit evaluation sends a transformation to its component at the unit. -/
+@[simp]
+theorem unitEvaluation_map_hom {F G : BimoduleFunctor C M} (τ : F ⟶ G) :
+    ((unitEvaluation C M).map τ).hom = τ.hom.app (𝟙_ C) := (rfl)
+
 /-- Unit evaluation retains the value of the original functor. -/
 theorem unitEvaluation_obj_obj (F : BimoduleFunctor C M) :
     ((unitEvaluation C M).obj F).obj = F.toFunctor.obj (𝟙_ C) := rfl
@@ -760,6 +848,21 @@ noncomputable def toBimoduleFunctor : BimoduleCenter C M ⥤ BimoduleFunctor C M
   map_id Z := by ext c; simp
   map_comp f g := by ext c; simp
 
+/-- The inverse functor has the prescribed right lineator. -/
+theorem toBimoduleFunctor_obj_μᵣ (Z : BimoduleCenter C M) (m d : C) :
+    μᵣ ((toBimoduleFunctor C M).obj Z).toFunctor m d =
+      (Z.actionRightComparison m d).inv := Z.actionRightLinear_μᵣ m d
+
+/-- The inverse functor has the prescribed right oplax component. -/
+theorem toBimoduleFunctor_obj_δᵣ (Z : BimoduleCenter C M) (m d : C) :
+    δᵣ ((toBimoduleFunctor C M).obj Z).toFunctor m d =
+      (Z.actionRightComparison m d).hom := Z.actionRightLinear_δᵣ m d
+
+/-- A central morphism acts at every component of the inverse functor. -/
+@[simp]
+theorem toBimoduleFunctor_map_hom_app {X Y : BimoduleCenter C M} (f : X ⟶ Y) (c : C) :
+    ((toBimoduleFunctor C M).map f).hom.app c = c ⊴ₗ f.hom := (rfl)
+
 end BimoduleCenter
 
 namespace BimoduleFunctor
@@ -778,6 +881,77 @@ theorem evaluationRightComparison_comp_μₗUnitIso (m d : C) :
     MonoidalLeftAction.actionHomRight_comp, Category.assoc, Iso.inv_hom_id_assoc,
     MonoidalLeftAction.actionHomRight_inv_hom_assoc]
 
+variable (C M) in
+/-- The counit is the existing left-linear unit comparison, with its right compatibility. -/
+noncomputable def unitEvaluationCounitIso :
+    unitEvaluation C M ⋙ BimoduleCenter.toBimoduleFunctor C M ≅ 𝟭 (BimoduleFunctor C M) :=
+  NatIso.ofComponents
+    (fun F ↦ isoMk
+      (F := (BimoduleCenter.toBimoduleFunctor C M).obj ((unitEvaluation C M).obj F))
+      (G := F) (μₗUnitNatIso F.toFunctor)
+      (he := isLeftLinear_μₗUnitNatIso_hom F.toFunctor) fun m d ↦ by
+        rw [BimoduleCenter.toBimoduleFunctor_obj_μᵣ,
+          μₗUnitNatIso_hom_app, μₗUnitNatIso_hom_app]
+        exact F.evaluationRightComparison_comp_μₗUnitIso m d)
+    fun {F G} τ ↦ by
+      ext m
+      dsimp only [Functor.comp_map, Functor.id_map]
+      rw [comp_hom, comp_hom, NatTrans.comp_app, NatTrans.comp_app]
+      dsimp only [isoMk]
+      erw [BimoduleCenter.toBimoduleFunctor_map_hom_app,
+        unitEvaluation_map_hom, μₗUnitNatIso_hom_app, μₗUnitNatIso_hom_app]
+      exact actionHomRight_app_comp_μₗUnitIso_hom τ.hom m
+
 end BimoduleFunctor
+
+namespace BimoduleCenter
+
+/-- The native unitor is equivariant for the recovered central comparison. -/
+theorem unitEvaluationUnit_comm (Z : BimoduleCenter C M) (c : C) :
+    c ⊴ₗ (λₗ Z.obj).inv ≫
+        (((BimoduleFunctor.unitEvaluation C M).obj ((toBimoduleFunctor C M).obj Z)).halfBraiding.β c).hom =
+      (Z.halfBraiding.β c).hom ≫ (λₗ Z.obj).inv ⊵ᵣ c := by
+  have hu : (μₗUnitIso ((toBimoduleFunctor C M).obj Z).toFunctor c).hom =
+      c ⊴ₗ (λₗ Z.obj).hom := μₗUnitIso_actionRight_hom Z.obj c
+  rw [BimoduleFunctor.unitEvaluation_obj_β, BimoduleFunctor.evaluationComparison,
+    Iso.trans_hom, Iso.symm_hom, hu,
+    BimoduleFunctor.μᵣUnitIso_inv, toBimoduleFunctor_obj_δᵣ]
+  change c ⊴ₗ (λₗ Z.obj).inv ≫
+      (c ⊴ₗ (λₗ Z.obj).hom ≫ (λ_ c).inv ⊵ₗ Z.obj ≫
+        (Z.actionRightComparison (𝟙_ C) c).hom) =
+    (Z.halfBraiding.β c).hom ≫ (λₗ Z.obj).inv ⊵ᵣ c
+  rw [← cancel_mono ((λₗ Z.obj).hom ⊵ᵣ c), actionRightComparison_hom]
+  simp only [Category.assoc, MonoidalLeftAction.actionHomRight_inv_hom_assoc,
+    MonoidalRightAction.inv_hom_actionHomLeft, Category.comp_id]
+  rw [← BimoduleAction.unitLeft]
+  simp only [Iso.inv_hom_id_assoc]
+  rw [← MonoidalLeftAction.actionUnitIso_hom_naturality,
+    ← MonoidalLeftAction.leftUnitor_actionHom_assoc]
+  simp only [MonoidalLeftAction.inv_hom_actionHomLeft_assoc]
+
+variable (C M) in
+/-- The unit is the inverse native unitor, with its central equivariance and naturality. -/
+noncomputable def unitEvaluationUnitIso :
+    𝟭 (BimoduleCenter C M) ≅ toBimoduleFunctor C M ⋙ BimoduleFunctor.unitEvaluation C M :=
+  NatIso.ofComponents
+    (fun Z ↦ isoMk
+      (Y := (BimoduleFunctor.unitEvaluation C M).obj ((toBimoduleFunctor C M).obj Z))
+      (λₗ Z.obj).symm (unitEvaluationUnit_comm Z))
+    fun {X Y} f ↦ by
+      ext
+      dsimp only [Functor.id_map, Functor.comp_map]
+      rw [comp_hom, comp_hom]
+      dsimp only [isoMk]
+      erw [BimoduleFunctor.unitEvaluation_map_hom, toBimoduleFunctor_map_hom_app]
+      exact (MonoidalLeftAction.actionUnitIso_inv_naturality f.hom).symm
+
+variable (C M) in
+/-- Central objects of a native bimodule category are its bimodule functors out of the regular
+bimodule. The inverse functor is evaluation at the tensor unit. No rigidity is required. -/
+noncomputable def unitEvaluationEquivalence : BimoduleCenter C M ≌ BimoduleFunctor C M :=
+  .mk (toBimoduleFunctor C M) (BimoduleFunctor.unitEvaluation C M)
+    (unitEvaluationUnitIso C M) (BimoduleFunctor.unitEvaluationCounitIso C M)
+
+end BimoduleCenter
 
 end TauCeti
