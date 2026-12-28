@@ -75,6 +75,16 @@ def IsDirectSumOf : Prop :=
     let _ := Comodule.directSum (R := k) (C := C) W
     Nonempty (M ≅ of k C (⨁ i, W i))
 
+/-- A direct-sum presentation of `M` specifies an index type with decidable equality,
+a weight for each index and an isomorphism to the corresponding sum of members of `X`. -/
+theorem isDirectSumOf_iff :
+    IsDirectSumOf M X ↔
+      ∃ (ι : Type w) (_ : DecidableEq ι) (weight : ι → Λ),
+        let W := fun i ↦ ↥(X (weight i))
+        let _ := Comodule.directSum (R := k) (C := C) W
+        Nonempty (M ≅ of k C (⨁ i, W i)) :=
+  Iff.rfl
+
 /-- A direct sum indexed by weights in `Λ` is a sum of members of `X`. -/
 theorem isDirectSumOf_directSum {ι : Type w} [dec : DecidableEq ι] (weight : ι → Λ) :
     let W := fun i ↦ ↥(X (weight i))
@@ -108,7 +118,7 @@ variable {X M} {N : ComoduleCat.{u, v, w} k C}
 /-- An isomorphism preserves the property of being a sum of members of `X`. -/
 theorem IsDirectSumOf.of_iso (h : IsDirectSumOf M X) (e : M ≅ N) :
     IsDirectSumOf N X := by
-  obtain ⟨ι, dec, weight, ⟨i⟩⟩ := h
+  obtain ⟨ι, dec, weight, ⟨i⟩⟩ := (isDirectSumOf_iff M X).mp h
   exact ⟨ι, dec, weight, ⟨e.symm.trans i⟩⟩
 
 end DirectSum
@@ -136,6 +146,12 @@ structure FiltrationBy where
 /-- The comodule `M` has a filtration by `X` whose first stage covers `M`. -/
 def HasOneStepFiltrationBy : Prop :=
   ∃ F : FiltrationBy M X, F.stage 1 = ⊤
+
+/-- A witness for the one-step condition is a filtration by `X` whose first stage is all
+of `M`. Recovering this witness does not require the comodule category to be balanced. -/
+theorem hasOneStepFiltrationBy_def :
+    HasOneStepFiltrationBy M X ↔ ∃ F : FiltrationBy M X, F.stage 1 = ⊤ :=
+  Iff.rfl
 
 variable {X M} {N : ComoduleCat.{u, v, w} k C}
 
@@ -219,7 +235,7 @@ theorem IsDirectSumOf.hasOneStepFiltrationBy (h : IsDirectSumOf M X) :
 /-- A sum of members of `X` admits a filtration by `X`. -/
 theorem IsDirectSumOf.nonempty_filtrationBy (h : IsDirectSumOf M X) :
     Nonempty (FiltrationBy M X) := by
-  obtain ⟨G, _⟩ := h.hasOneStepFiltrationBy
+  obtain ⟨G, _⟩ := (hasOneStepFiltrationBy_def M X).mp h.hasOneStepFiltrationBy
   exact ⟨G⟩
 
 section Flat
