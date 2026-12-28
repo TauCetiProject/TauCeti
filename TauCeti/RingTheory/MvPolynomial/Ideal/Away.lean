@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Ideal.Philippon
-import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
+import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
 # Philippon's upper bound away from a coordinate hyperplane
@@ -26,8 +27,8 @@ polynomial `g` of `L` along the ray `t • D̂` has degree at most `r` and
 `r! g_r ≤ c^(n - r) n! f_n`,
 
 where `f` is the Hilbert–Samuel polynomial of `0` along `t • D̂`
-(`TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_le_of_mul_X_mem`,
-`TauCeti.MvPolynomial.factorial_mul_coeff_multiWeightHilbertPolynomial_le_of_mul_X_mem`).
+(`TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_le_of_forall_X_mul_mem_imp_mem`,
+`factorial_mul_coeff_multiWeightHilbertPolynomial_le_of_forall_X_mul_mem_imp_mem`).
 An ideal is saturated with respect to `Y` exactly when `Y` lies in none of its associated primes;
 the ideal of a finite union of cosets of an algebraic subgroup of `𝔾ₐ^d × 𝔾ₘ`, for instance, is
 saturated with respect to the torus coordinate.
@@ -43,11 +44,12 @@ to `K[X]`,
 
 (`TauCeti.MvPolynomial.multiWeightHilbertFunction_optionWeight`), and the Hilbert–Samuel
 polynomials agree. For `J' = (F) + (Y T - 1)`, the contraction `L₀` is the saturation of `(F)`, so
-it lies in every saturated `L ⊇ (F)` (`TauCeti.MvPolynomial.comap_rename_map_sup_span_le`).
+it lies in every saturated `L ⊇ (F)` (`Ideal.comap_rename_some_map_rename_some_sup_span_le`).
 Philippon's bound for the complete intersection `(Y T - 1)` of `K[X, T]`
-(`TauCeti.MvPolynomial.multiWeightHilbertPolynomial_ofList_sup_span_le`) applies to `J'`, whose
-primes correspond to the primes `q ⊇ (F)` of `K[X]` with `Y ∉ q`. The Hilbert–Samuel polynomial of
-`(Y T - 1)` is that of `0 ⊆ K[X]` along `t • D̂`.
+(`TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_ofList_sup_span_le_of_natDegree_le`,
+`factorial_mul_coeff_multiWeightHilbertPolynomial_ofList_sup_span_le_of_natDegree_le`) applies to
+`J'`, whose primes correspond to the primes `q ⊇ (F)` of `K[X]` with `Y ∉ q`. The Hilbert–Samuel
+polynomial of `(Y T - 1)` is that of `0 ⊆ K[X]` along `t • D̂`.
 
 In the zero estimate (W00 §8.4; Philippon, §5, Lemma 5.1) on `G = 𝔾ₐ^d × 𝔾ₘ`, written on
 `K[z, Y]`, the components of the ideal of translates contained in `Y = 0` lie outside the group;
@@ -58,12 +60,14 @@ this bound lets the dimension count of the zero estimate ignore them.
 * `TauCeti.MvPolynomial.multiWeightHilbertFunction_optionWeight`,
   `TauCeti.MvPolynomial.multiWeightHilbertPolynomial_optionWeight`: the Hilbert function of an ideal
   of `K[X, T]` containing `Y T - 1` is that of its contraction along the doubled multidegree.
-* `TauCeti.MvPolynomial.comap_rename_map_sup_span_le`: the contraction of `(J) + (Y T - 1)` lies
-  in every ideal containing `J` and saturated with respect to `Y`.
 * `TauCeti.MvPolynomial.ringKrullDim_quotient_le_of_forall_isPrime`: the dimension of
   `R[X, T] ⧸ J` for `J ∋ Y T - 1` is bounded by the primes of `R[X]` not containing `Y`.
-* `TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_le_of_mul_X_mem`,
-  `TauCeti.MvPolynomial.factorial_mul_coeff_multiWeightHilbertPolynomial_le_of_mul_X_mem`:
+* `TauCeti.MvPolynomial.optionWeight_le_one`,
+  `TauCeti.MvPolynomial.exists_forall_ne_optionWeight_eq_zero`,
+  `TauCeti.MvPolynomial.exists_optionWeight_ne_zero`: the weights `optionWeight w y` inherit the
+  conditions of the multi-weight Hilbert function API from `w`.
+* `TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_le_of_forall_X_mul_mem_imp_mem`,
+  `factorial_mul_coeff_multiWeightHilbertPolynomial_le_of_forall_X_mul_mem_imp_mem`:
   Philippon's upper bound for saturated ideals, counting only components meeting `Y ≠ 0`.
 
 ## References
@@ -95,7 +99,7 @@ def optionWeight (w : κ → σ → ℕ) (y : σ) (k : κ) (o : Option σ) : ℕ
 
 /-- The weight of an exponent on `Option σ` is the weight of its restriction to `σ` plus the
 weight of `y` times the exponent of `none`. -/
-theorem weight_optionWeight (y : σ) (k : κ) (u : Option σ →₀ ℕ) :
+@[simp] theorem weight_optionWeight (y : σ) (k : κ) (u : Option σ →₀ ℕ) :
     Finsupp.weight (optionWeight w y k) u = w k y * u none + Finsupp.weight (w k) u.some := by
   rw [Finsupp.weight_apply, Finsupp.weight_apply, Finsupp.sum_option_index_smul]
   simp [mul_comm]
@@ -103,14 +107,6 @@ theorem weight_optionWeight (y : σ) (k : κ) (u : Option σ →₀ ℕ) :
 section TorusEquation
 
 variable {y : σ}
-
-/-- A monomial of `K[X, T]` is the product of the monomial of `K[X]` of its restriction to `σ` and
-of a power of `T`. -/
-private theorem monomial_option_eq (u : Option σ →₀ ℕ) :
-    monomial u (1 : R) = rename some (monomial u.some (1 : R)) * X none ^ u none := by
-  rw [monomial_eq, Finsupp.prod_option_index _ _ (fun _ ↦ pow_zero _) fun _ _ _ ↦ pow_add _ _ _,
-    monomial_eq, map_mul, rename_C, C_1, one_mul, one_mul, mul_comm]
-  simp [Finsupp.prod, map_prod]
 
 /-- `Y^b · p T^j ≡ p Y^(b - j)` modulo `Y T - 1` for `j ≤ b`. -/
 private theorem X_pow_mul_sub_rename_mem {j b : ℕ} (hjb : j ≤ b) (p : MvPolynomial σ R) :
@@ -228,18 +224,13 @@ private theorem exists_X_pow_mul_sub_rename_mem {D : κ → ℕ} {g : MvPolynomi
     simp only [LinearMap.mulLeft_apply] at hfq
     rw [← hfq, AlgHom.toLinearMap_apply, add_sub_cancel_left]
     exact hq
-  intro g hg
-  rw [g.as_sum]
-  refine Submodule.sum_mem _ fun u hu ↦ ?_
-  rw [← mul_one (g.coeff u), ← smul_eq_mul, ← smul_monomial]
-  refine S.smul_mem _ ?_
-  have hu := mem_multiWeightFiltration_iff.mp hg u hu
+  refine multiWeightFiltration_le_iff_forall_monomial_mem.mpr fun u hu ↦ ?_
   have hk₀ := hu k₀
   rw [weight_optionWeight, weight_self hw₁ hy, one_mul, weight_eq_apply hw₁ hy,
     Finsupp.some_apply] at hk₀
   have hjb : u none ≤ D k₀ := by omega
   have hmem := X_pow_mul_sub_rename_mem (y := y) hjb (monomial u.some (1 : R))
-  rw [← monomial_option_eq] at hmem
+  rw [← monomial_eq_rename_some_mul_X_none_pow] at hmem
   refine Submodule.mem_comap.mpr (Submodule.mem_sup.mpr
     ⟨_, ⟨monomial u.some 1 * X y ^ (D k₀ - u none), ?_, rfl⟩, _, hmem, ?_⟩)
   · rw [X_pow_eq_monomial, monomial_mul_monomial, one_mul, SetLike.mem_coe,
@@ -276,12 +267,7 @@ private theorem exists_X_pow_mul_sub_rename_mem_of_mem {D : κ → ℕ} {f : MvP
     rw [AlgHom.toLinearMap_apply] at hgq
     rw [← hgq, LinearMap.mulLeft_apply, sub_add_cancel_left]
     exact neg_mem hq
-  intro f hf
-  rw [f.as_sum]
-  refine Submodule.sum_mem _ fun m hm ↦ ?_
-  rw [← mul_one (f.coeff m), ← smul_eq_mul, ← smul_monomial]
-  refine S.smul_mem _ ?_
-  have hm := mem_multiWeightFiltration_iff.mp hf m hm
+  refine multiWeightFiltration_le_iff_forall_monomial_mem.mpr fun m hm ↦ ?_
   have hk₀ := hm k₀
   rw [weight_eq_apply hw₁ hy, add_single_apply_self] at hk₀
   obtain ⟨a, ha⟩ : ∃ a, a = min (m y) (D k₀) := ⟨_, rfl⟩
@@ -294,7 +280,8 @@ private theorem exists_X_pow_mul_sub_rename_mem_of_mem {D : κ → ℕ} {f : MvP
   refine Submodule.mem_comap.mpr ?_
   rw [AlgHom.toLinearMap_apply, ← sub_sub_cancel (X (some y) ^ D k₀ * _) (rename some _)]
   refine Submodule.sub_mem _ (Submodule.mem_sup_left ⟨_, ?_, rfl⟩) (Submodule.mem_sup_right hmem)
-  have hu := monomial_option_eq (R := R) ((m - Finsupp.single y a).optionElim (D k₀ - a))
+  have hu := monomial_eq_rename_some_mul_X_none_pow
+    ((m - Finsupp.single y a).optionElim (D k₀ - a)) (1 : R)
   rw [Finsupp.some_optionElim, Finsupp.optionElim_apply_none] at hu
   rw [← hu, SetLike.mem_coe, monomial_mem_multiWeightFiltration_iff]
   refine Or.inl fun k ↦ ?_
@@ -310,11 +297,13 @@ private theorem exists_X_pow_mul_sub_rename_mem_of_mem {D : κ → ℕ} {f : MvP
     omega
 
 omit [DecidableEq κ] hw hy in
-private theorem optionWeight_le_one (k : κ) (o : Option σ) : optionWeight w y k o ≤ 1 := by
+/-- The weights `optionWeight w y` are at most `1` when the weights `w` are. -/
+theorem optionWeight_le_one (k : κ) (o : Option σ) : optionWeight w y k o ≤ 1 := by
   cases o <;> simp [hw₁]
 
 omit [DecidableEq κ] hw₁ hy in
-private theorem exists_forall_ne_optionWeight_eq_zero (o : Option σ) :
+/-- The weights `optionWeight w y` are block weights when the weights `w` are. -/
+theorem exists_forall_ne_optionWeight_eq_zero (o : Option σ) :
     ∃ k, ∀ k', k' ≠ k → optionWeight w y k' o = 0 := by
   cases o <;> simp [hw]
 
@@ -374,64 +363,16 @@ theorem multiWeightHilbertPolynomial_optionWeight {J : Ideal (MvPolynomial (Opti
 
 end Window
 
-section Saturation
+section Positivity
 
 variable {y : σ}
 
-/-- An ideal saturated with respect to `Y` is saturated with respect to its powers. -/
-private theorem mem_of_X_pow_mul_mem_of_saturated {L : Ideal (MvPolynomial σ R)}
-    (hL : ∀ f, X y * f ∈ L → f ∈ L) (n : ℕ) {f : MvPolynomial σ R} (hf : X y ^ n * f ∈ L) :
-    f ∈ L := by
-  induction n with
-  | zero => simpa using hf
-  | succ n ih => exact ih (hL _ (by rwa [pow_succ', mul_assoc] at hf))
+/-- Every variable has a positive weight for `optionWeight w y` when it does for `w`. -/
+theorem exists_optionWeight_ne_zero (hpos : ∀ i, ∃ k, w k i ≠ 0) (o : Option σ) :
+    ∃ k, optionWeight w y k o ≠ 0 := by
+  cases o <;> simp [hpos]
 
-/-- **The contraction of `(J) + (Y T - 1)` lies in the saturation of `J`.** Over a commutative ring
-`R`, every element of `R[X]` lying in `J R[X, T] + (Y T - 1)` lies in every ideal `L ⊇ J`
-saturated with respect to `Y`. -/
-theorem comap_rename_map_sup_span_le {J L : Ideal (MvPolynomial σ R)} (hJL : J ≤ L)
-    (hL : ∀ f, X y * f ∈ L → f ∈ L) :
-    (J.map (rename (R := R) (Option.some : σ → Option σ) :
-        MvPolynomial σ R →+* MvPolynomial (Option σ) R) ⊔
-      Ideal.span {(X (some y) * X none - 1 : MvPolynomial (Option σ) R)}).comap
-        (rename (R := R) (Option.some : σ → Option σ) :
-        MvPolynomial σ R →+* MvPolynomial (Option σ) R) ≤ L := by
-  let S := Localization.Away (X y : MvPolynomial σ R)
-  -- the evaluation `R[X, T] → R[X][1/Y]` at `T = 1/Y`
-  let Φ : MvPolynomial (Option σ) R →+* S :=
-    eval₂Hom ((algebraMap (MvPolynomial σ R) S).comp C)
-      fun o ↦ o.elim (IsLocalization.Away.invSelf (X y : MvPolynomial σ R))
-        fun i ↦ algebraMap (MvPolynomial σ R) S (X i)
-  have hΦ : Φ.comp (rename some).toRingHom = algebraMap (MvPolynomial σ R) S :=
-    MvPolynomial.ringHom_ext (fun _ ↦ by simp [Φ]) fun _ ↦ by simp [Φ]
-  have hle : J.map (rename (R := R) (Option.some : σ → Option σ) :
-        MvPolynomial σ R →+* MvPolynomial (Option σ) R) ⊔
-      Ideal.span {(X (some y) * X none - 1 : MvPolynomial (Option σ) R)} ≤
-      (J.map (algebraMap _ S)).comap Φ := by
-    refine sup_le (Ideal.map_le_iff_le_comap.mpr fun j hj ↦ ?_) ?_
-    · rw [Ideal.mem_comap, Ideal.mem_comap, ← RingHom.comp_apply, ← AlgHom.toRingHom_eq_coe, hΦ]
-      exact Ideal.mem_map_of_mem _ hj
-    · rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap]
-      have : Φ (X (some y) * X none - 1) = 0 := by
-        simp [Φ, IsLocalization.Away.mul_invSelf]
-      rw [this]
-      exact zero_mem _
-  intro f hf
-  have hf' : algebraMap _ S f ∈ J.map (algebraMap _ S) := by
-    have h := hle hf
-    rw [Ideal.mem_comap] at h
-    rwa [← RingHom.congr_fun hΦ f]
-  rw [IsLocalization.mem_map_algebraMap_iff (Submonoid.powers (X y))] at hf'
-  obtain ⟨⟨⟨j, hj⟩, ⟨_, a, rfl⟩⟩, h⟩ := hf'
-  rw [← map_mul, IsLocalization.eq_iff_exists (Submonoid.powers (X y))] at h
-  obtain ⟨⟨_, c, rfl⟩, h⟩ := h
-  refine mem_of_X_pow_mul_mem_of_saturated hL (c + a) ?_
-  rw [pow_add, mul_assoc, mul_comm (X y ^ a) f]
-  simp only at h
-  rw [h]
-  exact L.mul_mem_left _ (hJL hj)
-
-end Saturation
+end Positivity
 
 section Dimension
 
@@ -541,18 +482,19 @@ private theorem ofList_sup_span_eq (hw₁ : ∀ k i, w k i ≤ 1)
   have hgJ : g ∈ J' := mem_of_X_pow_mul_mem hQ (b := (c • D) k₀) (by
     have := J'.add_mem (Ideal.mem_sup_right hgf) hfJ
     rwa [sub_add_cancel] at this)
-  have := Ideal.sub_mem _
-    (Ideal.mem_sup_right (S := Ideal.span {(X (some y) * X none - 1 : MvPolynomial (Option σ) K)})
-      (Ideal.mul_mem_left _ (X (some y) ^ (c • D) k₀) (Ideal.subset_span
-        (s := ((multiWeightFiltration K (optionWeight w y) (c • D) ⊓ J'.restrictScalars K :
-          Submodule K (MvPolynomial (Option σ) K)) : Set (MvPolynomial (Option σ) K)))
-        ⟨hg, hgJ⟩)))
+  let F' : Submodule K (MvPolynomial (Option σ) K) :=
+    multiWeightFiltration K (optionWeight w y) (c • D) ⊓ J'.restrictScalars K
+  have hYg : X (some y) ^ (c • D) k₀ * g ∈ Ideal.span (F' : Set (MvPolynomial (Option σ) K)) :=
+    Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨hg, hgJ⟩)
+  have h := Ideal.sub_mem (Ideal.span {(X (some y) * X none - 1 : MvPolynomial (Option σ) K)} ⊔
+    Ideal.span (F' : Set (MvPolynomial (Option σ) K))) (Ideal.mem_sup_right hYg)
     (Ideal.mem_sup_left hgf)
-  rwa [sub_sub_cancel] at this
+  rw [sub_sub_cancel] at h
+  exact h
 
 /-- The common core of Philippon's bound away from `Y = 0`. -/
-private theorem multiWeightHilbertPolynomial_le_of_mul_X_mem (hw₁ : ∀ k i, w k i ≤ 1)
-    (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (hpos : ∀ i, ∃ k, w k i ≠ 0)
+private theorem multiWeightHilbertPolynomial_le_of_forall_X_mul_mem_imp_mem
+    (hw₁ : ∀ k i, w k i ≤ 1) (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (hpos : ∀ i, ∃ k, w k i ≠ 0)
     (hy : ∀ i, w k₀ i ≠ 0 ↔ i = y) {D : κ → ℕ} {c : ℕ} (F : Submodule K (MvPolynomial σ K))
     (hF : F ≤ multiWeightFiltration K w (c • (D + Pi.single k₀ (D k₀))))
     {L : Ideal (MvPolynomial σ K)} (hFL : Ideal.span (F : Set (MvPolynomial σ K)) ≤ L)
@@ -587,9 +529,9 @@ private theorem multiWeightHilbertPolynomial_le_of_mul_X_mem (hw₁ : ∀ k i, w
   -- The ideal `(Y T - 1)` contracts to `0`, so it has the Hilbert–Samuel polynomial of `0`.
   have hbot : (Ideal.ofList [Q]).comap ι = ⊥ := by
     refine le_bot_iff.mp ?_
-    have h := comap_rename_map_sup_span_le (y := y) (le_refl (⊥ : Ideal (MvPolynomial σ K)))
-      fun f hf ↦ by simpa [X_ne_zero] using hf
-    rwa [Ideal.map_bot, bot_sup_eq, ← Ideal.ofList_singleton] at h
+    have h := Ideal.comap_rename_some_map_rename_some_sup_span_le (f := X y)
+      (le_refl (⊥ : Ideal (MvPolynomial σ K))) fun f hf ↦ by simpa [X_ne_zero] using hf
+    rwa [Ideal.map_bot, bot_sup_eq, rename_X, ← Ideal.ofList_singleton] at h
   have hP₀ : multiWeightHilbertPolynomial (optionWeight w y) (Ideal.ofList [Q]) D =
       multiWeightHilbertPolynomial w (⊥ : Ideal (MvPolynomial σ K))
         (D + Pi.single k₀ (D k₀)) := by
@@ -597,15 +539,20 @@ private theorem multiWeightHilbertPolynomial_le_of_mul_X_mem (hw₁ : ∀ k i, w
       (by rw [Ideal.ofList_singleton]; exact Ideal.mem_span_singleton_self _), hbot]
   have hcard : Nat.card (Option σ) - [Q].length = Nat.card σ := by
     simp [Finite.card_option]
-  have hpos' (o : Option σ) : ∃ k, optionWeight w y k o ≠ 0 := by
-    cases o <;> simp [hpos]
-  obtain ⟨h₁, h₂⟩ := multiWeightHilbertPolynomial_ofList_sup_span_le (optionWeight_le_one hw₁)
-    (exists_forall_ne_optionWeight_eq_zero hw) hpos' hQs
-    (by rw [hP₀, hcard]; exact natDegree_multiWeightHilbertPolynomial_le hpos ⊥ _) F' inf_le_left
-    hr'
+  have hf : (multiWeightHilbertPolynomial (optionWeight w y) (Ideal.ofList [Q]) D).natDegree ≤
+      Nat.card (Option σ) - [Q].length := by
+    rw [hP₀, hcard]
+    exact natDegree_multiWeightHilbertPolynomial_le hpos ⊥ _
+  have h₁ := natDegree_multiWeightHilbertPolynomial_ofList_sup_span_le_of_natDegree_le
+    (optionWeight_le_one hw₁) (exists_forall_ne_optionWeight_eq_zero hw)
+    (exists_optionWeight_ne_zero hpos) hQs hf F' inf_le_left hr'
+  have h₂ := factorial_mul_coeff_multiWeightHilbertPolynomial_ofList_sup_span_le_of_natDegree_le
+    (optionWeight_le_one hw₁) (exists_forall_ne_optionWeight_eq_zero hw)
+    (exists_optionWeight_ne_zero hpos) hQs hf F' inf_le_left hr'
   rw [hJ', multiWeightHilbertPolynomial_optionWeight hw₁ hw hy hQ] at h₁ h₂
   rw [hcard, hP₀] at h₂
-  have hle : J'.comap ι ≤ L := comap_rename_map_sup_span_le hFL hL
+  have hle : J'.comap ι ≤ L := by
+    simpa [J', Q, ι] using Ideal.comap_rename_some_map_rename_some_sup_span_le (f := X y) hFL hL
   exact ⟨natDegree_multiWeightHilbertPolynomial_le_of_le hw₁ hw hpos hle h₁,
     (mul_le_mul_of_nonneg_left (coeff_multiWeightHilbertPolynomial_le_of_le hw₁ hw hpos hle h₁)
       (by positivity)).trans h₂⟩
@@ -616,8 +563,8 @@ has a positive weight and `Y = X_y` is the only variable of the block `k₀`, le
 polynomials of multidegree at most `c • D̂`, where `D̂ = D + D_{k₀} e_{k₀}`. If every prime
 `q ⊇ (F)` with `Y ∉ q` has `dim K[X] ⧸ q ≤ r`, then for every ideal `L ⊇ (F)` saturated with
 respect to `Y`, the Hilbert–Samuel polynomial of `L` along `t • D̂` has degree at most `r`. -/
-theorem natDegree_multiWeightHilbertPolynomial_le_of_mul_X_mem (hw₁ : ∀ k i, w k i ≤ 1)
-    (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (hpos : ∀ i, ∃ k, w k i ≠ 0)
+theorem natDegree_multiWeightHilbertPolynomial_le_of_forall_X_mul_mem_imp_mem
+    (hw₁ : ∀ k i, w k i ≤ 1) (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (hpos : ∀ i, ∃ k, w k i ≠ 0)
     (hy : ∀ i, w k₀ i ≠ 0 ↔ i = y) {D : κ → ℕ} {c : ℕ} (F : Submodule K (MvPolynomial σ K))
     (hF : F ≤ multiWeightFiltration K w (c • (D + Pi.single k₀ (D k₀))))
     {L : Ideal (MvPolynomial σ K)} (hFL : Ideal.span (F : Set (MvPolynomial σ K)) ≤ L)
@@ -625,7 +572,7 @@ theorem natDegree_multiWeightHilbertPolynomial_le_of_mul_X_mem (hw₁ : ∀ k i,
     (hr : ∀ q : Ideal (MvPolynomial σ K), q.IsPrime → Ideal.span (F : Set (MvPolynomial σ K)) ≤ q →
       X y ∉ q → ringKrullDim (MvPolynomial σ K ⧸ q) ≤ r) :
     (multiWeightHilbertPolynomial w L (D + Pi.single k₀ (D k₀))).natDegree ≤ r :=
-  (multiWeightHilbertPolynomial_le_of_mul_X_mem hw₁ hw hpos hy F hF hFL hL hr).1
+  (multiWeightHilbertPolynomial_le_of_forall_X_mul_mem_imp_mem hw₁ hw hpos hy F hF hFL hL hr).1
 
 /-- **Philippon's upper bound away from `Y = 0`** (W00, Theorem 8.4, counting only the components
 that meet `Y ≠ 0`). Over an infinite field, with `σ` finite and block weights in which every
@@ -634,8 +581,8 @@ space of polynomials of multidegree at most `c • D̂`, where `D̂ = D + D_{k�
 and `g` be the Hilbert–Samuel polynomials along the ray `t • D̂` of `0` and of an ideal `L ⊇ (F)`
 saturated with respect to `Y`. If every prime `q ⊇ (F)` with `Y ∉ q` has `dim K[X] ⧸ q ≤ r`,
 then `r! g_r ≤ c^(n - r) n! f_n`, where `n = #σ`. -/
-theorem factorial_mul_coeff_multiWeightHilbertPolynomial_le_of_mul_X_mem (hw₁ : ∀ k i, w k i ≤ 1)
-    (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (hpos : ∀ i, ∃ k, w k i ≠ 0)
+theorem factorial_mul_coeff_multiWeightHilbertPolynomial_le_of_forall_X_mul_mem_imp_mem
+    (hw₁ : ∀ k i, w k i ≤ 1) (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (hpos : ∀ i, ∃ k, w k i ≠ 0)
     (hy : ∀ i, w k₀ i ≠ 0 ↔ i = y) {D : κ → ℕ} {c : ℕ} (F : Submodule K (MvPolynomial σ K))
     (hF : F ≤ multiWeightFiltration K w (c • (D + Pi.single k₀ (D k₀))))
     {L : Ideal (MvPolynomial σ K)} (hFL : Ideal.span (F : Set (MvPolynomial σ K)) ≤ L)
@@ -646,7 +593,7 @@ theorem factorial_mul_coeff_multiWeightHilbertPolynomial_le_of_mul_X_mem (hw₁ 
       c ^ (Nat.card σ - r) * (Nat.card σ).factorial *
         (multiWeightHilbertPolynomial w (⊥ : Ideal (MvPolynomial σ K))
           (D + Pi.single k₀ (D k₀))).coeff (Nat.card σ) :=
-  (multiWeightHilbertPolynomial_le_of_mul_X_mem hw₁ hw hpos hy F hF hFL hL hr).2
+  (multiWeightHilbertPolynomial_le_of_forall_X_mul_mem_imp_mem hw₁ hw hpos hy F hF hFL hL hr).2
 
 end Philippon
 

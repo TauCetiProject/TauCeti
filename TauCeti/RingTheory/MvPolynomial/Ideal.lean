@@ -106,6 +106,8 @@ its graph equations `Y i - f i`. These formulas need no monomial order.
 * `Ideal.mem_comap_rename_some_map_rename_some_sup_span_iff` and
   `Ideal.comap_rename_some_map_rename_some_sup_span`: the saturation of an ideal by a polynomial is
   the contraction of an ideal in one more variable, and the contraction from the localization.
+* `Ideal.comap_rename_some_map_rename_some_sup_span_le`: this contraction lies in every ideal
+  containing `I` and saturated with respect to `f`.
 * `Ideal.mem_radical_iff_map_rename_some_sup_span_eq_top` and
   `Ideal.mem_radical_span_iff_one_mem_span`: membership in the radical of an ideal is the equality
   of an ideal in one more variable with the unit ideal.
@@ -791,6 +793,20 @@ theorem mem_comap_rename_some_map_rename_some_sup_span_iff {I : Ideal (MvPolynom
       (optionEquivLeft R σ).bijective (I := _ ⊔ _),
     hmap, comap_comapₐ, hcomp]
   exact mem_comap_C_map_C_sup_span_C_mul_X_sub_one_iff
+
+/-- **The contraction of `I + (f X_none - 1)` lies in every saturated ideal over `I`.** If `L`
+contains `I` and is saturated with respect to `f` (`f g ∈ L` implies `g ∈ L`), then `L` contains
+the contraction along `rename some` of `I + (f X_none - 1)`. -/
+theorem comap_rename_some_map_rename_some_sup_span_le {I L : Ideal (MvPolynomial σ R)}
+    {f : MvPolynomial σ R} (hIL : I ≤ L) (hL : ∀ g, f * g ∈ L → g ∈ L) :
+    (I.map (rename (R := R) (σ := σ) some) ⊔ span {rename some f * X none - 1}).comap
+      (rename (R := R) (σ := σ) some) ≤ L := by
+  intro g hg
+  obtain ⟨n, hn⟩ := mem_comap_rename_some_map_rename_some_sup_span_iff.mp hg
+  replace hn := hIL hn
+  induction n with
+  | zero => simpa using hn
+  | succ n ih => exact ih (hL _ (by rwa [pow_succ', mul_assoc] at hn))
 
 /-- The contraction along `rename some` of `I + (f X_none - 1)` is the contraction of `I` from
 the localization `S` of `MvPolynomial σ R` away from `f`. -/

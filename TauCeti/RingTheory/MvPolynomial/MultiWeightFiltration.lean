@@ -106,6 +106,16 @@ theorem monomial_mem_multiWeightFiltration_iff {D : κ → ℕ} {u : σ →₀ �
   rw [multiWeightFiltration_eq_restrictSupport]
   exact monomial_mem_restrictSupport R
 
+/-- The polynomials of multidegree at most `D` lie in a submodule `S` exactly when the monomials
+of multidegree at most `D` do. -/
+theorem multiWeightFiltration_le_iff_forall_monomial_mem {D : κ → ℕ}
+    {S : Submodule R (MvPolynomial σ R)} :
+    multiWeightFiltration R w D ≤ S ↔
+      ∀ u : σ →₀ ℕ, (∀ k, Finsupp.weight (w k) u ≤ D k) → monomial u 1 ∈ S := by
+  rw [multiWeightFiltration_eq_restrictSupport, restrictSupport_eq_span, Submodule.span_le,
+    Set.image_subset_iff]
+  rfl
+
 theorem C_mem_multiWeightFiltration (r : R) (D : κ → ℕ) :
     C r ∈ multiWeightFiltration R w D := by
   rw [C_apply, monomial_mem_multiWeightFiltration_iff]
