@@ -96,7 +96,7 @@ Each generator `z` of `Q` lies on the left in the summand of its idempotent `ιA
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_isRightIdemCompatible`: the generators with
   matching idempotents are closed under the operations of `P ⊠ Q`.
 * `TauCeti.TypeDAStructure.exists_forall_ge_boxTensorTypeDA_coeff_eq_zero`: the operations of
-  `P ⊠_I Q` vanish from some arity on.
+  `P ⊠_I Q` vanish from some arity on when those of `P` and `Q` do.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_identity`: the coefficients of `[I] ⊠ Q`.
 * `TauCeti.TypeDAStructure.boxTensorTypeDA_identity_idem`,
   `TauCeti.TypeDAStructure.boxTensorTypeDA_identity_coeff`: `[I] ⊠_I Q` is `Q`.

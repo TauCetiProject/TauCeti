@@ -209,8 +209,7 @@ theorem boxTypeDA_coeff_eq_sum (f : TypeDAHom P P')
         else 0 := by
   obtain ⟨L, hL⟩ := exists_forall_ge_boxTypeDA_coeff_eq_sum Q hdB hP hP' f hf n
   rw [hL (K + L) (Nat.le_add_left _ _)]
-  refine (sum_subset (range_subset_range.2 (Nat.le_add_right K L)) fun k _ hk => ?_).symm
-  simp [hK k (by simpa using hk)]
+  exact Finset.eventually_constant_sum (fun k hk => by simp [hK k hk]) (Nat.le_add_right _ _)
 
 /-- The coefficients of `f ⊠ Q` are the corner of `cone f ⊠ Q`. -/
 private theorem boxTypeDA_coeff_apply (f : TypeDAHom P P')
@@ -499,8 +498,7 @@ theorem boxTypeDA_coeff_eq_sum {K : ℕ} (hK : ∀ k, K ≤ k → H.coeff k = 0)
         else 0 := by
   obtain ⟨L, hL⟩ := H.exists_forall_ge_boxTypeDA_coeff_eq_sum Q hdB hP hP' hι hdι hf hg hH n
   rw [hL (K + L) (Nat.le_add_left _ _)]
-  refine (sum_subset (range_subset_range.2 (Nat.le_add_right K L)) fun k _ hk => ?_).symm
-  simp [hK k (by simpa using hk)]
+  exact Finset.eventually_constant_sum (fun k hk => by simp [hK k hk]) (Nat.le_add_right _ _)
 
 end Homotopy
 

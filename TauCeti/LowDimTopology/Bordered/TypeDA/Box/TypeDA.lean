@@ -333,9 +333,7 @@ theorem boxTypeDACoeff_eq_sum (hdB : IsUngradedDGAlgebra dB) {K : ℕ}
   obtain ⟨K₀, hK₀⟩ := P.exists_forall_ge_boxTypeDACoeff_eq_sum Q hdB (.inr ⟨K, hK⟩) n
   rw [hK₀ (K + K₀) (Nat.le_add_left _ _)]
   -- The operations of length at least `K` vanish.
-  refine (Finset.sum_subset (Finset.range_subset_range.2 (Nat.le_add_right K K₀))
-    fun k _ hk => ?_).symm
-  simp [hK k (by simpa using hk)]
+  exact Finset.eventually_constant_sum (fun k hk => by simp [hK k hk]) (Nat.le_add_right _ _)
 
 /-- A coefficient matrix of `P ⊠ Q` only depends on the length and the entries of its tuple of
 inputs. -/

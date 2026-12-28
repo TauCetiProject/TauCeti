@@ -16,9 +16,10 @@ be done in either order, and the bordered invariants reflect this as the associa
 `(P ⊠ Q) ⊠ U = P ⊠ (Q ⊠ U)` of the box tensor product of type `DA` bimodules `P = ^B P_A`,
 `Q = ^A Q_C` and `U = ^C U_D` (`TauCeti.TypeDAStructure.boxTypeDA`). This file proves it, together
 with the associativity `(M ⊠ Q) ⊠ U = M ⊠ (Q ⊠ U)` for an `A∞` module `M` over `A` from which it
-follows, over a ring of characteristic two. As for the existing box tensor products, the operations
-of `M`, `P` and `Q` vanish from some arity on, which makes every box tensor product involved a
-finite sum; nothing is asked of `U`.
+follows, over a ring of characteristic two. The box tensor products themselves are also defined
+when the second factor is left bounded (`TauCeti.TypeDAStructure.IsLeftBounded`); the
+associativities here are proved when the operations of `M`, `P` and `Q` vanish from some arity on,
+which makes every box tensor product involved a finite sum; nothing is asked of `U`.
 
 **Associativity with `A∞` modules.** The operation `m_{n+1}(φ, d₁, …, dₙ)` of `(M ⊠ Q) ⊠ U` is the
 component at `n` of the differential of the matrix module of `M ⊠ Q` over `W × {0, …, n}`, twisted
