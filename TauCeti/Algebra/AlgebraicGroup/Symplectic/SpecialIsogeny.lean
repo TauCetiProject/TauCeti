@@ -8,10 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Scheme
 public import TauCeti.Algebra.CharP.Frobenius.Bialgebra
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.SpecialIsogeny
-public import TauCeti.Algebra.AlgebraicGroup.Isogeny.GeometricallyReduced
+public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Dominant
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Smooth
 import TauCeti.RingTheory.RingHom.Power
+import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # The exceptional endomorphism of the symplectic group scheme
@@ -168,6 +169,7 @@ theorem isIsogeny_specialIsogenyCoordinateMap :
     specialIsogenyCoordinateMap.hom.toAlgHom.toRingHom
       (g := specialIsogenyCoordinateMap.hom.toAlgHom.toRingHom)
       specialIsogenyCoordinateMap_apply_apply
+  have : IsReduced S := isReduced_of_smooth 𝔽₂ S
   exact (CommHopfAlgCat.isIsogeny_iff_finite_and_dominant specialIsogenyCoordinateMap).mpr
     ⟨finite_specialIsogenyCoordinateMap, hinv.surjective.denseRange⟩
 

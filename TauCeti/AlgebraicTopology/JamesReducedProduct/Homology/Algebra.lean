@@ -25,7 +25,7 @@ from the tensor algebra that multiplies letters
 the map `H_*(X, x₀; k) ⟶ H_*(J X; k)` given by the letters `X → J X`
 (`TauCeti.JamesReducedProduct.tensorAlgebraToHomology_eq_tensorAlgebraLift_hom`). There is no
 hypothesis on `X` or `k` for this. If the basepoint is closed and has a neighbourhood that deforms
-into it, and `H_*(X, x₀; k)` is projective over `k`, the map is an isomorphism, so **`H_*(J X; k)`
+into it, and `H_*(X, x₀; k)` is flat over `k`, the map is an isomorphism, so **`H_*(J X; k)`
 is the tensor algebra of `H_*(X, x₀; k)` as a graded algebra**
 (`TauCeti.JamesReducedProduct.tensorAlgebraHomologyMonIso`).
 
@@ -174,13 +174,13 @@ theorem tensorAlgebraι_tensorAlgebraToHomology :
   rw [tensorAlgebraToHomology_eq_tensorAlgebraLift_hom, tensorAlgebraι_tensorAlgebraLift_hom]
 
 /-- **The homology algebra of the James reduced product is a tensor algebra.** If the basepoint of
-`X` is closed and has a neighbourhood that deforms into it, and `H_*(X, x₀; k)` is projective, then
-the map from the tensor algebra of `H_*(X, x₀; k)` to `H_*(J X; k)` with its Pontryagin product is
-an isomorphism of graded algebras. -/
+`X` is closed and has a neighbourhood that deforms into it, and `H_*(X, x₀; k)` is flat, then the
+map from the tensor algebra of `H_*(X, x₀; k)` to `H_*(J X; k)` with its Pontryagin product is an
+isomorphism of graded algebras. -/
 def tensorAlgebraHomologyMonIso (h : IsClosed ({x₀} : Set X))
     (hx₀ : Nonempty (NeighborhoodDeformation ({x₀} : Set X)))
-    [∀ q, Projective ((TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomology
-      (ModuleCat.of k k) q)] :
+    [∀ q, Module.Flat k ((TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomology
+      (ModuleCat.of k k) q : ModuleCat.{u} k)] :
     Mon.mk (tensorAlgebraObj (gradedReducedSingularHomology (ModuleCat.of k k) X x₀)) ≅
       Mon.mk ((gradedSingularHomology (ModuleCat.of k k)).obj
         (TopCat.of (JamesReducedProduct X x₀))) :=
@@ -192,8 +192,8 @@ def tensorAlgebraHomologyMonIso (h : IsClosed ({x₀} : Set X))
 @[simp]
 theorem tensorAlgebraHomologyMonIso_hom_hom (h : IsClosed ({x₀} : Set X))
     (hx₀ : Nonempty (NeighborhoodDeformation ({x₀} : Set X)))
-    [∀ q, Projective ((TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomology
-      (ModuleCat.of k k) q)] :
+    [∀ q, Module.Flat k ((TopPair.ofSubset (X := TopCat.of X) {x₀}).singularHomology
+      (ModuleCat.of k k) q : ModuleCat.{u} k)] :
     (tensorAlgebraHomologyMonIso k h hx₀).hom.hom = tensorAlgebraToHomology X x₀ k :=
   tensorAlgebraHomologyIso_hom k h hx₀
 
