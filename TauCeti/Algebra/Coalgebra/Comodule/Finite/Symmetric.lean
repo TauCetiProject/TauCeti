@@ -19,7 +19,7 @@ standard symmetric monoidal structure. The braiding is the ordinary tensor-produ
 
 The swap respects the diagonal coaction because commutativity identifies the coefficient
 products `m₁n₁` and `n₁m₁`. Its compatibility with the coaction is isolated in
-`Comodule.tensorCombine_comm`. The remaining naturality, hexagon, and symmetry laws are
+`Comodule.tensorCoact_comm`. The remaining naturality, hexagon, and symmetry laws are
 inherited from `SemimoduleCat` along the faithful monoidal forgetful functor.
 
 ## Main declarations
