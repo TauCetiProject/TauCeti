@@ -60,8 +60,10 @@ and their isomorphism classes are determined in
   representation of `U₀(ℓ)` in characteristic `ℓ` has an eigenvector.
 * `Representation.IsIrreducible.exists_nonempty_equiv_normalizerCharacter_or_normalizerRep`: over
   an algebraically closed field of characteristic `ℓ`, every irreducible smooth representation of
-  `N(U₀(ℓ))` is an extension of some `χ_{m,m}` or some `normalizerRep ℓ k m₁ m₂ a` with
-  `m₁ ≢ m₂` modulo `ℓ - 1`.
+  `N(U₀(ℓ))` is isomorphic to the extension `normalizerCharacter ℓ k m a` of some `χ_{m,m}`, or to
+  some `normalizerRep ℓ k m₁ m₂ a` with `m₁ ≢ m₂` modulo `ℓ - 1`.
+* `TauCeti.GL2Iwahori.continuous_inclusion_comp_mulEquiv`: `U₀(ℓ) → N(U₀(ℓ))` is continuous, so
+  smooth representations of `N(U₀(ℓ))` restrict to smooth representations of `U₀(ℓ)`.
 * `TauCeti.GL2Iwahori.isSmooth_ofLinearCharacter_normalizerCharacter`,
   `TauCeti.GL2Iwahori.isSmooth_ofGL_normalizerRep`: these representations are smooth.
 
@@ -190,8 +192,10 @@ private theorem apply_inclusion_apply_atkinLehner {m₁ m₂ : ℤ} {v : V}
   have hconj : (⟨atkinLehner ℓ * u' * (atkinLehner ℓ)⁻¹,
       atkinLehner_mul_mul_inv_mem u'.property⟩ : GL2Iwahori ℓ) = u :=
     Subtype.ext (by simp only [u']; group)
-  rw [← mul_apply_eq_comp, ← map_mul, hu, map_mul, mul_apply_eq_comp, hv, map_smul, ← hconj,
-    iwahoriCharacter_mulEquiv_symm_atkinLehner_conj]
+  have hρu : ρ (Subgroup.inclusion Subgroup.le_normalizer u) (ρ w v) =
+      ρ w (ρ (Subgroup.inclusion Subgroup.le_normalizer u') v) := by
+    simpa only [map_mul, mul_apply_eq_comp] using congr(ρ $hu v)
+  rw [hρu, hv, map_smul, ← hconj, iwahoriCharacter_mulEquiv_symm_atkinLehner_conj]
 
 variable (ρ) in
 /-- The span of the vectors `w_ℓ²ⁿ v` and `w_ℓ²ⁿ w_ℓ v` for `n ∈ ℤ`. For an Iwahori eigenvector `v`
@@ -229,26 +233,39 @@ private theorem apply_inclusion_mem_atkinLehnerSpan {m₁ m₂ : ℤ} {v : V}
     (u : GL2Iwahori ℓ) {x : V} (hx : x ∈ atkinLehnerSpan ρ v) :
     ρ (Subgroup.inclusion Subgroup.le_normalizer u) x ∈ atkinLehnerSpan ρ v := by
   refine apply_mem_atkinLehnerSpan_of_forall _ (fun n ↦ ?_) hx
-  rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul,
-    Subgroup.mem_center_iff.mp (Subgroup.zpow_mem _ (atkinLehner_sq_mem_center ℓ) n), map_mul,
-    mul_apply_eq_comp, mul_apply_eq_comp, hv, apply_inclusion_apply_atkinLehner hv, map_smul,
-    map_smul]
+  -- `w_ℓ²ⁿ` is central, so it commutes with `u`.
+  have hcomm (y : V) : ρ (Subgroup.inclusion Subgroup.le_normalizer u)
+      (ρ ((⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩ ^ 2) ^ n) y) =
+        ρ ((⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩ ^ 2) ^ n)
+          (ρ (Subgroup.inclusion Subgroup.le_normalizer u) y) := by
+    simpa only [map_mul, mul_apply_eq_comp] using congr(ρ $(Subgroup.mem_center_iff.mp
+      (Subgroup.zpow_mem _ (atkinLehner_sq_mem_center ℓ) n) _) y)
+  rw [hcomm, hcomm, hv, apply_inclusion_apply_atkinLehner hv, map_smul, map_smul]
   exact ⟨Submodule.smul_mem _ _ (apply_mem_atkinLehnerSpan n (.inl rfl)),
     Submodule.smul_mem _ _ (apply_mem_atkinLehnerSpan n (.inr rfl))⟩
+
+omit [CharP k ℓ] in
+/-- `ρ g (w_ℓ²ⁿ (ρ h v))` lies in `atkinLehnerSpan ρ v` when `g w_ℓ²ⁿ h = w_ℓ²ᵐ h'` in `N(U₀(ℓ))`
+for `h' = 1` or `h' = w_ℓ`. -/
+private theorem apply_apply_mem_atkinLehnerSpan {v : V} (g h h' : GL2IwahoriNormalizer ℓ)
+    (n m : ℤ) (hh' : h' = 1 ∨ h' = ⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩)
+    (hg : g * (⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩ ^ 2) ^ n * h =
+      (⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩ ^ 2) ^ m * h') :
+    ρ g (ρ ((⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩ ^ 2) ^ n) (ρ h v)) ∈
+      atkinLehnerSpan ρ v := by
+  have : ρ g (ρ ((⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩ ^ 2) ^ n) (ρ h v)) =
+      ρ ((⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩ ^ 2) ^ m) (ρ h' v) := by
+    simpa only [map_mul, mul_apply_eq_comp] using congr(ρ $hg v)
+  rw [this]
+  exact apply_mem_atkinLehnerSpan m (by rcases hh' with rfl | rfl <;> simp)
 
 omit [CharP k ℓ] in
 /-- `w_ℓ` permutes the spanning vectors of `atkinLehnerSpan ρ v`. -/
 private theorem apply_atkinLehner_mem_atkinLehnerSpan {v x : V} (hx : x ∈ atkinLehnerSpan ρ v) :
     ρ ⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩ x ∈ atkinLehnerSpan ρ v := by
   refine apply_mem_atkinLehnerSpan_of_forall _ (fun n ↦ ⟨?_, ?_⟩) hx
-  · convert apply_mem_atkinLehnerSpan (ρ := ρ) n (.inr rfl) using 1
-    rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul]
-    congr 2
-    group
-  · convert apply_mem_atkinLehnerSpan (ρ := ρ) (n + 1) (.inl rfl) using 1
-    rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul]
-    congr 2
-    group
+  · simpa using apply_apply_mem_atkinLehnerSpan (ρ := ρ) (v := v) _ 1 _ n n (.inr rfl) (by group)
+  · exact apply_apply_mem_atkinLehnerSpan _ _ 1 n (n + 1) (.inl rfl) (by group)
 
 omit [CharP k ℓ] in
 /-- `w_ℓ⁻¹` permutes the spanning vectors of `atkinLehnerSpan ρ v`. -/
@@ -256,14 +273,9 @@ private theorem apply_atkinLehner_inv_mem_atkinLehnerSpan {v x : V}
     (hx : x ∈ atkinLehnerSpan ρ v) :
     ρ ⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩⁻¹ x ∈ atkinLehnerSpan ρ v := by
   refine apply_mem_atkinLehnerSpan_of_forall _ (fun n ↦ ⟨?_, ?_⟩) hx
-  · convert apply_mem_atkinLehnerSpan (ρ := ρ) (n - 1) (.inr rfl) using 1
-    rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul]
-    congr 2
-    group
-  · convert apply_mem_atkinLehnerSpan (ρ := ρ) n (.inl rfl) using 1
-    rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul]
-    congr 2
-    group
+  · simpa using
+      apply_apply_mem_atkinLehnerSpan (ρ := ρ) (v := v) _ 1 _ n (n - 1) (.inr rfl) (by group)
+  · exact apply_apply_mem_atkinLehnerSpan _ _ 1 n n (.inl rfl) (by group)
 
 /-- For an Iwahori eigenvector `v` in an irreducible representation of `N(U₀(ℓ))`, the vectors
 `w_ℓ²ⁿ v` and `w_ℓ²ⁿ w_ℓ v` span everything: their span is a nonzero subrepresentation. -/
@@ -377,10 +389,10 @@ private theorem nonempty_equiv_ofGL_normalizerRep_of_apply_eq_smul (hρ : ρ.IsI
   exact (Representation.IsIrreducible.nonempty_equiv_of_ne_zero f hf0).map (·.symm)
 
 /-- For `m₁ ≡ m₂` modulo `ℓ - 1`, an eigenvector `v` of `U₀(ℓ)` with eigencharacter `χ_{m₁,m₂}`,
-in a representation on which `w_ℓ²` acts by `a ≠ 0`, yields an eigenvector of `w_ℓ` with the same
+in a representation on which `w_ℓ²` acts by `a`, yields an eigenvector of `w_ℓ` with the same
 eigencharacter: `v` itself or `w_ℓ v + b v`, for a square root `b` of `a`. -/
 private theorem exists_apply_atkinLehner_eq_smul [IsAlgClosed k] {m₁ m₂ : ℤ}
-    (h : m₁ ≡ m₂ [ZMOD (ℓ - 1 : ℕ)]) {a : k} (ha0 : a ≠ 0)
+    (h : m₁ ≡ m₂ [ZMOD (ℓ - 1 : ℕ)]) {a : k}
     (ha : ∀ x, ρ (⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩ ^ 2) x = a • x) {v : V}
     (hv0 : v ≠ 0)
     (hv : ∀ u : GL2Iwahori ℓ, ρ (Subgroup.inclusion Subgroup.le_normalizer u) v =
@@ -389,6 +401,9 @@ private theorem exists_apply_atkinLehner_eq_smul [IsAlgClosed k] {m₁ m₂ : �
       ∀ u : GL2Iwahori ℓ, ρ (Subgroup.inclusion Subgroup.le_normalizer u) x =
         (iwahoriCharacter ℓ k m₁ m₂ ((mulEquiv ℓ).symm u) : k) • x := by
   set w : GL2IwahoriNormalizer ℓ := ⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩
+  -- `a ≠ 0`, as `w_ℓ²` is invertible and `v ≠ 0`.
+  have ha0 : a ≠ 0 := fun h0 ↦ hv0 <| by
+    rw [← ρ.inv_self_apply (w ^ 2) v, ha, h0, zero_smul, map_zero]
   obtain ⟨b, hb⟩ := IsAlgClosed.exists_pow_nat_eq a two_pos
   have hb0 : b ≠ 0 := by rintro rfl; exact ha0 (by simp [← hb])
   have hww : ρ w (ρ w v) = a • v := by rw [← ha, sq, map_mul, mul_apply_eq_comp]
@@ -404,8 +419,9 @@ private theorem exists_apply_atkinLehner_eq_smul [IsAlgClosed k] {m₁ m₂ : �
     · rw [map_add, map_smul, hww, ← hb, smul_add, smul_smul, sq, add_comm]
     · rw [map_add, map_smul, hv, hwv, smul_add, smul_comm b]
 
-/-- The inclusion of the Iwahori subgroup of `GL₂(ℤ_ℓ)` into `N(U₀(ℓ))` is continuous. -/
-private theorem continuous_inclusion_comp_mulEquiv :
+/-- The inclusion of the Iwahori subgroup of `GL₂(ℤ_ℓ)` into `N(U₀(ℓ))` is continuous. Hence a
+smooth representation of `N(U₀(ℓ))` restricts to a smooth representation of `U₀(ℓ)`. -/
+theorem continuous_inclusion_comp_mulEquiv :
     Continuous ((Subgroup.inclusion Subgroup.le_normalizer).comp (mulEquiv ℓ).toMonoidHom :
       iwahori (Fin 2) ℤ_[ℓ] →* GL2IwahoriNormalizer ℓ) :=
   continuous_induced_rng.mpr <|
@@ -497,7 +513,7 @@ theorem exists_nonempty_equiv_normalizerCharacter_or_normalizerRep
     have hχ₁ : iwahoriCharacter ℓ k m₁ m₂ = iwahoriCharacter ℓ k m₁ m₁ :=
       iwahoriCharacter_eq_of_modEq rfl h.symm
     obtain ⟨x, hx0, β, hβ0, hwx, hux⟩ :=
-      exists_apply_atkinLehner_eq_smul h ha0 (by simpa using ha) hv0 hv
+      exists_apply_atkinLehner_eq_smul h (by simpa using ha) hv0 hv
     refine ⟨m₁, Units.mk0 β hβ0, nonempty_equiv_ofLinearCharacter_of_apply_eq_smul hρ _ hx0
       (fun u ↦ ?_) ?_⟩
     · rw [hux, normalizerCharacter_inclusion, hχ₁]

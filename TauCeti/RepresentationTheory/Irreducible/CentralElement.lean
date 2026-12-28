@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RepresentationTheory.Irreducible
 import Mathlib.Algebra.Polynomial.Module.AEval
+import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.RingTheory.Finiteness.Nakayama
 import TauCeti.RepresentationTheory.Irreducible
 
@@ -29,7 +30,8 @@ of the Iwahori subgroup of `GL₂(ℚ_ℓ)`, the central element `w_ℓ² = -ℓ
 `w_ℓ v` for an Iwahori eigenvector `v` satisfy the hypothesis.
 
 The proof: if `ρ z - c` is nonzero for every `c`, it is bijective for every `c` by Schur's lemma,
-so every nonzero polynomial in `ρ z` is injective, as `k` is algebraically closed. Let `M` be the
+so `ρ z` has empty spectrum and every nonzero polynomial in `ρ z` is injective, by the spectral
+mapping theorem over the algebraically closed field `k`. Let `M` be the
 `k[X]`-module spanned by the finite set, with `X` acting by `ρ z`. Every vector of `V` is moved into
 `M` by a power of `ρ z`, and `ρ z - 1` is surjective, so `M = (X - 1) M`. Nakayama's lemma then
 gives a polynomial `r` with `r(1) = 1` killing `M`, which contradicts the injectivity of `r(ρ z)`.
@@ -49,30 +51,6 @@ namespace Representation
 
 variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
 
-/-- Over an algebraically closed field, if every `T - c` is injective, then so is `p(T)` for every
-nonzero polynomial `p`, as `p` is a product of linear factors. -/
-private theorem injective_aeval_of_forall_injective_sub [IsAlgClosed k] {T : Module.End k V}
-    (hT : ∀ c : k, Function.Injective (T - algebraMap k (Module.End k V) c)) {p : k[X]}
-    (hp : p ≠ 0) : Function.Injective (aeval T p) := by
-  induction h : p.natDegree generalizing p with
-  | zero =>
-    have hp0 : p.coeff 0 ≠ 0 := by
-      rwa [Ne, ← C_eq_zero, ← eq_C_of_natDegree_eq_zero h]
-    rw [eq_C_of_natDegree_eq_zero h, aeval_C]
-    intro x y hxy
-    simpa [Module.algebraMap_end_apply, smul_right_inj hp0] using hxy
-  | succ n ih =>
-    obtain ⟨a, ha⟩ := IsAlgClosed.exists_root p (by
-      rw [degree_eq_natDegree hp, h]; exact_mod_cast n.succ_ne_zero)
-    have hmonic : (X - C a).Monic := monic_X_sub_C a
-    have hq : p /ₘ (X - C a) ≠ 0 := by
-      rw [Ne, divByMonic_eq_zero_iff hmonic, degree_X_sub_C, degree_eq_natDegree hp, h]
-      exact_mod_cast (Nat.succ_pos n).not_gt ∘ fun h ↦ by omega
-    have hdeg : (p /ₘ (X - C a)).natDegree = n := by
-      rw [natDegree_divByMonic _ hmonic, natDegree_X_sub_C, h, Nat.add_sub_cancel]
-    rw [← mul_divByMonic_eq_iff_isRoot.mpr ha, map_mul, FunLike.coe_mul_eq_comp]
-    simpa [map_sub, aeval_X, aeval_C] using (hT a).comp (ih hq hdeg)
-
 /-- If the vectors `ρ (z ^ n) x`, for `n ∈ ℤ` and `x ∈ s`, span `V`, then every vector of `V` is
 moved by a power of `ρ z` into the `k[X]`-span of `s`, with `X` acting by `ρ z`. -/
 private theorem exists_pow_apply_mem_span (ρ : Representation k G V) (z : G) {s : Set V}
@@ -89,8 +67,9 @@ private theorem exists_pow_apply_mem_span (ρ : Representation k G V) (z : G) {s
     obtain ⟨n, x, hx, rfl⟩ := by simpa only [Set.mem_iUnion, Set.mem_image] using hy
     obtain ⟨m, hm⟩ : ∃ m : ℕ, (n.natAbs : ℤ) + n = m := ⟨_, (Int.toNat_of_nonneg (by omega)).symm⟩
     refine ⟨n.natAbs, ?_⟩
-    rw [← map_pow, ← mul_apply_eq_comp, ← map_mul, ← zpow_natCast, ← zpow_add, hm, zpow_natCast,
-      map_pow]
+    have hpow : (ρ z ^ n.natAbs) (ρ (z ^ n) x) = (ρ z ^ m) x := by
+      simp only [← map_pow, ← mul_apply_eq_comp, ← map_mul, ← zpow_natCast, ← zpow_add, hm]
+    rw [hpow]
     exact hX _ (Submodule.subset_span ⟨x, hx, rfl⟩)
   | zero => exact ⟨0, by simp⟩
   | add y₁ y₂ _ _ h₁ h₂ =>
@@ -132,9 +111,9 @@ private theorem eq_zero_of_mem_of_surjective_sub_one {T : Module.End k V} {s : S
         (X - 1 : k[X]) • ((∑ i ∈ Finset.range N, (X : k[X]) ^ i) • of ((T - 1) y)) := by
       rw [smul_smul, mul_geom_sum]
     have hcomm : of ((T ^ N) ((T - 1) y)) = (X - 1 : k[X]) • of ((T ^ N) y) := by
-      rw [sub_smul, one_smul, Module.AEval'.X_smul_of, ← map_sub, LinearMap.sub_apply,
-        one_apply_eq_self, map_sub, ← mul_apply_eq_comp, ← mul_apply_eq_comp, ← pow_succ,
-        pow_succ']
+      rw [sub_smul, one_smul, Module.AEval'.X_smul_of, ← map_sub]
+      exact congr_arg of <| LinearMap.congr_fun
+        (((Commute.refl T).sub_right (Commute.one_right T)).pow_left N).eq y
     have key : of ((T - 1) y) =
         (X - 1 : k[X]) • of ((T ^ N) y) - ((X : k[X]) ^ N - 1) • of ((T - 1) y) := by
       rw [← hcomm, sub_smul, one_smul, Module.AEval'.X_pow_smul_of, Module.End.smul_def,
@@ -174,8 +153,20 @@ theorem IsIrreducible.exists_forall_apply_eq_smul_of_mem_center_of_span_zpow [Is
     · obtain ⟨v, hv⟩ := hne c
       refine absurd ?_ hv
       simpa [hf, sub_eq_zero, Module.algebraMap_end_apply] using DFunLike.congr_fun h v
-  have h0 {x : V} (hx : x ∈ s) : x = 0 := eq_zero_of_mem_of_surjective_sub_one hs
-    (fun _ hp ↦ injective_aeval_of_forall_injective_sub (fun c ↦ (hbij c).1) hp)
+  -- So `ρ z` has empty spectrum, and every nonzero polynomial in `ρ z` is bijective by the
+  -- spectral mapping theorem.
+  have hσ : spectrum k (ρ z) = ∅ := Set.eq_empty_iff_forall_notMem.mpr fun c ↦
+    spectrum.notMem_iff.mpr <| by
+      simpa using ((Module.End.isUnit_iff _).mpr (hbij c)).neg
+  have hinj (p : k[X]) (hp : p ≠ 0) : Function.Injective (aeval (ρ z) p) := by
+    refine ((Module.End.isUnit_iff _).mp ?_).injective
+    rcases le_or_gt p.degree 0 with hdeg | hdeg
+    · rw [eq_C_of_degree_le_zero hdeg, aeval_C]
+      refine (IsUnit.mk0 _ fun h ↦ hp ?_).map _
+      rw [eq_C_of_degree_le_zero hdeg, h, map_zero]
+    · refine (spectrum.zero_notMem_iff k).mp ?_
+      simp [spectrum.map_polynomial_aeval_of_degree_pos (ρ z) p hdeg, hσ]
+  have h0 {x : V} (hx : x ∈ s) : x = 0 := eq_zero_of_mem_of_surjective_sub_one hs hinj
     (by simpa using (hbij 1).2) (exists_pow_apply_mem_span ρ z hspan) hx
   -- But some vector of `s` is nonzero, since `s` spans the nonzero space `V` over `k[z, z⁻¹]`.
   have : Submodule.span k (⋃ n : ℤ, ρ (z ^ n) '' s) = ⊥ := by

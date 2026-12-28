@@ -292,14 +292,10 @@ theorem nonempty_equiv_ofGL_normalizerRep_iff {m₁ m₂ m₁' m₂' : ℤ} {a a
       (map_ne_zero_iff e (EquivLike.injective e)).mpr (Pi.single_ne_zero_iff.mpr one_ne_zero)
     refine ⟨Units.ext ?_, ?_⟩
     · -- `-ℓ = w_ℓ²` acts by `a` and by `a'`.
-      have hs (c : k) (y : Fin 2 → k) : Matrix.scalar (Fin 2) c *ᵥ y = c • y := by
-        ext i
-        simp [Matrix.scalar_apply, mulVec_diagonal]
       have := he (⟨atkinLehner ℓ, atkinLehner_mem_normalizer ℓ⟩ ^ 2) (Pi.single 0 1)
-      rw [Representation.ofGL_apply, Representation.ofGL_apply, normalizerRep_atkinLehner_sq,
-        normalizerRep_atkinLehner_sq, GeneralLinearGroup.coe_scalar,
-        GeneralLinearGroup.coe_scalar, Matrix.toLin'_apply', Matrix.toLin'_apply',
-        Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, hs, hs, map_smul] at this
+      simp only [Representation.ofGL_apply, normalizerRep_atkinLehner_sq,
+        GeneralLinearGroup.coe_scalar, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+        Matrix.scalar_apply, Matrix.diagonal_const_mulVec, map_smul] at this
       exact smul_left_injective k hx this
     · -- `U₀(ℓ)` acts on `e (Pi.single 0 1)` by `χ_{m₁,m₂}`.
       have hψ := eq_or_eq_of_ofGL_normalizerRep_apply_eq_smul (m₁ := m₁') (m₂ := m₂') (a := a')
