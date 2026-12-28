@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Probability.RandomSums.Norm.Double
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -35,8 +36,14 @@ With function coefficients, `MeasureTheory.eLpNorm_lawNorm_two_smul` identifies 
 `L²` norm of this random `L²` norm with the `ℓ²` norm of the individual spatial `L²` norms,
 times the scalar law’s `L²` norm (the square root of its second moment).
 
-The coefficient field is `ℝ` or `ℂ`, the law is any centered probability measure with finite
-second moment, and no completeness of the target is required.
+The same sums can be taken on the product of the spatial space and the coefficient space. There,
+`MeasureTheory.eLpNorm_sum_smul_prod_eq_eLpNorm_lawNorm` expresses the `Lᵖ` norm of a random sum of
+functions as the spatial `Lᵖ` norm of its random norm, for every exponent and every normed space,
+and `MeasureTheory.eLpNorm_two_sum_smul_smul_prod` is the resulting orthogonality identity on the
+product.
+
+Unless stated otherwise, the coefficient field is `ℝ` or `ℂ`, the law is any centered probability
+measure with finite second moment, and no completeness of the target is required.
 
 ## References
 
@@ -50,6 +57,23 @@ open MeasureTheory
 open scoped ENNReal ComplexConjugate InnerProductSpace
 
 namespace MeasureTheory
+
+/-- **Random sums of functions on the product space.** The `Lᵖ` norm of `(ω, z) ↦ ∑ i, z i • f i ω`
+over the product of the spatial and the coefficient space is the spatial `Lᵖ` norm of the random
+norm of the tuple of values. The exponent, the spatial measure and the σ-finite coefficient law
+are arbitrary. -/
+theorem eLpNorm_sum_smul_prod_eq_eLpNorm_lawNorm {𝕜 E Ω ι : Type*} [NormedField 𝕜]
+    [MeasurableSpace 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace Ω]
+    [Fintype ι] {μ : Measure Ω} {ν : Measure 𝕜} [SigmaFinite ν] {p : ℝ≥0∞}
+    (hν : AEStronglyMeasurable id ν) {f : ι → Ω → E} (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
+    eLpNorm (fun z : Ω × (ι → 𝕜) ↦ ∑ i, z.2 i • f i z.1) p
+        (μ.prod (Measure.pi fun _ : ι ↦ ν)) =
+      eLpNorm (fun ω ↦ ν.lawNorm p (fun i ↦ f i ω)) p μ := by
+  have hz (i : ι) : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ z i) (Measure.pi fun _ : ι ↦ ν) :=
+    hν.comp_quasiMeasurePreserving (Measure.quasiMeasurePreserving_eval (fun _ : ι ↦ ν) i)
+  rw [TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm
+    (TauCeti.aestronglyMeasurable_finsetSum_snd_smul_fst _ (fun i _ ↦ hz i) fun i _ ↦ hf i)]
+  simp only [Measure.lawNorm_def]
 
 variable {𝕜 : Type*} [RCLike 𝕜]
   {ι : Type*} [Fintype ι] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
@@ -177,5 +201,23 @@ theorem eLpNorm_lawNorm_two_smul {Ω H : Type*} [MeasurableSpace Ω]
   congr 2
   funext i
   exact (hf i).eLpNorm_smul_const (x i) 2
+
+/-- **Orthogonality on the product space.** For independent coefficients of a centered law with
+finite second moment, the `L²` norm of `(ω, z) ↦ ∑ i, z i • f i ω • x i` over the product of the
+spatial and the coefficient space is the scalar law’s `L²` norm times the `ℓ²` norm of the
+individual norms `‖f i‖₂ ‖x i‖`. The law may be taken with respect to any Borel σ-algebra on `𝕜`. -/
+theorem eLpNorm_two_sum_smul_smul_prod {Ω H : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace ι] [MeasurableSingletonClass ι] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {μ : Measure Ω}
+    {ν : Measure 𝕜} [IsProbabilityMeasure ν] (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0)
+    {f : ι → Ω → 𝕜} (hf : ∀ i, AEStronglyMeasurable (f i) μ) (x : ι → H) :
+    eLpNorm (fun z : Ω × (ι → 𝕜) ↦ ∑ i, z.2 i • f i z.1 • x i) 2
+        (μ.prod (Measure.pi fun _ : ι ↦ ν)) =
+      eLpNorm id 2 ν * eLpNorm (fun i ↦ eLpNorm (f i) 2 μ * ‖x i‖ₑ) 2 Measure.count := by
+  -- `eLpNorm_lawNorm_two_smul` is stated for the Borel σ-algebra `RCLike.measurableSpace`.
+  obtain rfl : ‹MeasurableSpace 𝕜› = RCLike.measurableSpace :=
+    BorelSpace.measurable_eq.trans (@BorelSpace.measurable_eq 𝕜 _ RCLike.measurableSpace _).symm
+  rw [eLpNorm_sum_smul_prod_eq_eLpNorm_lawNorm hν.aestronglyMeasurable fun i ↦
+    (hf i).smul_const (x i), eLpNorm_lawNorm_two_smul hν h0 hf]
 
 end MeasureTheory

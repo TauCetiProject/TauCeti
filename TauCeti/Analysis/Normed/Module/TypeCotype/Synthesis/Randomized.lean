@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Synthesis.Gaussian
-import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.Probability.RandomSums.Norm.Orthogonal
@@ -27,7 +26,8 @@ a threshold in the comparison between Gaussian and unit sums.
 
 This extends the real Gaussian cotype argument of
 `TauCeti.Analysis.Normed.Module.GaussianSum.RandomizedSynthesis`, using
-`MeasureTheory.eLpNorm_lawNorm_two_smul` for the scalar identity.
+`MeasureTheory.eLpNorm_sum_smul_prod_eq_eLpNorm_lawNorm` to pass to the product space and
+`MeasureTheory.eLpNorm_two_sum_smul_smul_prod` for the scalar identity.
 
 ## References
 
@@ -42,39 +42,10 @@ open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure.IsStandardGaussianLaw
 
-variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜]
+variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
   {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] {μ : Measure Ω}
   {g ν : Measure 𝕜} [IsProbabilityMeasure ν] {f : ι → Ω → 𝕜}
-
-private theorem memLp_randomized_column (hν : MemLp id 2 ν) (hf : ∀ i, MemLp (f i) 2 μ)
-    (i : ι) : MemLp (fun z : Ω × (ι → 𝕜) ↦ f i z.1 * z.2 i) 2
-      (μ.prod (Measure.pi fun _ : ι ↦ ν)) :=
-  (hf i).mul_prod (hν.comp_measurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i))
-
-private theorem eLpNorm_randomized_sum_smul (hν : MemLp id 2 ν) (hf : ∀ i, MemLp (f i) 2 μ)
-    (x : ι → E) :
-    eLpNorm (fun z : Ω × (ι → 𝕜) ↦ ∑ i, (f i z.1 * z.2 i) • x i) 2
-        (μ.prod (Measure.pi fun _ : ι ↦ ν)) =
-      eLpNorm (fun ω ↦ ν.lawNorm 2 (fun i ↦ f i ω • x i)) 2 μ := by
-  rw [TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm
-    (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (memLp_randomized_column hν hf i).aestronglyMeasurable.smul_const (x i))]
-  simp only [lawNorm_def, smul_smul, mul_comm]
-
-variable [BorelSpace 𝕜]
-
-private theorem eLpNorm_randomized_sum_mul [MeasurableSpace ι] [MeasurableSingletonClass ι]
-    (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (hf : ∀ i, MemLp (f i) 2 μ)
-    (a : EuclideanSpace 𝕜 ι) :
-    eLpNorm (fun z : Ω × (ι → 𝕜) ↦ ∑ i, f i z.1 * z.2 i * a i) 2
-        (μ.prod (Measure.pi fun _ : ι ↦ ν)) =
-      eLpNorm id 2 ν * eLpNorm (fun i ↦ eLpNorm (f i) 2 μ * ‖a i‖ₑ) 2 Measure.count := by
-  -- The orthogonality identity uses the canonical Borel structure on the scalar field.
-  obtain rfl : ‹MeasurableSpace 𝕜› = RCLike.measurableSpace :=
-    BorelSpace.measurable_eq.trans (@BorelSpace.measurable_eq 𝕜 _ RCLike.measurableSpace _).symm
-  simpa only [smul_eq_mul] using (eLpNorm_randomized_sum_smul hν hf a.ofLp).trans
-    (eLpNorm_lawNorm_two_smul hν h0 (fun i ↦ (hf i).aestronglyMeasurable) a.ofLp)
 
 /-- **Randomized synthesis, upper bound.** For columns of length at most `A`, Gaussian
 cotype two controls the spatial `L²` norm of the random norm. The scalar factor
@@ -87,11 +58,15 @@ theorem eLpNorm_lawNorm_smul_le_cot_mul_lawNorm (hg : IsStandardGaussianLaw g)
   let : MeasurableSpace ι := ⊤
   have hf (i : ι) : MemLp (f i) 2 μ :=
     (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 ((hA i).trans_lt ENNReal.coe_lt_top)
-  rw [← eLpNorm_randomized_sum_smul hν hf, mul_assoc (cot E g 2 2),
+  rw [← eLpNorm_sum_smul_prod_eq_eLpNorm_lawNorm hν.aestronglyMeasurable fun i ↦
+    (hf i).aestronglyMeasurable.smul_const (x i), mul_assoc (cot E g 2 2),
     ← ENNReal.coe_toNNReal hν.eLpNorm_ne_top, ← ENNReal.coe_mul]
+  simp only [smul_smul]
   refine hg.eLpNorm_sum_smul_le_cot_mul_lawNorm x fun a ↦ ?_
-  rw [eLpNorm_randomized_sum_mul hν h0 hf, ENNReal.coe_mul,
-    ENNReal.coe_toNNReal hν.eLpNorm_ne_top, mul_comm (A : ℝ≥0∞), mul_assoc]
+  have h := eLpNorm_two_sum_smul_smul_prod hν h0 (fun i ↦ (hf i).aestronglyMeasurable) a.ofLp
+  simp only [smul_eq_mul, ← mul_assoc] at h
+  rw [h, ENNReal.coe_mul, ENNReal.coe_toNNReal hν.eLpNorm_ne_top,
+    mul_comm (A : ℝ≥0∞), mul_assoc]
   refine mul_le_mul_right ?_ _
   simpa only [eLpNorm_count_eq_enorm_toLp, WithLp.toLp_ofLp, ofReal_norm] using
     eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' 2 (μ := Measure.count)
@@ -108,11 +83,19 @@ theorem mul_lawNorm_le_tau_mul_eLpNorm_lawNorm_smul (hg : IsStandardGaussianLaw 
     B * eLpNorm id 2 ν * lawNorm g 2 x ≤
       tau E g 2 2 * eLpNorm (fun ω ↦ ν.lawNorm 2 (fun i ↦ f i ω • x i)) 2 μ := by
   let : MeasurableSpace ι := ⊤
-  rw [← eLpNorm_randomized_sum_smul hν hf, ← ENNReal.coe_toNNReal hν.eLpNorm_ne_top,
+  have hF (i : ι) : MemLp (fun z : Ω × (ι → 𝕜) ↦ z.2 i * f i z.1) 2
+      (μ.prod (Measure.pi fun _ : ι ↦ ν)) := by
+    simpa only [mul_comm, id_eq, Function.comp_def, Function.eval] using
+      (hf i).mul_prod (hν.comp_measurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i))
+  rw [← eLpNorm_sum_smul_prod_eq_eLpNorm_lawNorm hν.aestronglyMeasurable fun i ↦
+    (hf i).aestronglyMeasurable.smul_const (x i), ← ENNReal.coe_toNNReal hν.eLpNorm_ne_top,
     ← ENNReal.coe_mul]
-  refine hg.mul_lawNorm_le_tau_mul_eLpNorm_sum_smul (memLp_randomized_column hν hf) x fun a ↦ ?_
-  rw [eLpNorm_randomized_sum_mul hν h0 hf, ENNReal.coe_mul,
-    ENNReal.coe_toNNReal hν.eLpNorm_ne_top, mul_comm (B : ℝ≥0∞), mul_assoc]
+  simp only [smul_smul]
+  refine hg.mul_lawNorm_le_tau_mul_eLpNorm_sum_smul hF x fun a ↦ ?_
+  have h := eLpNorm_two_sum_smul_smul_prod hν h0 (fun i ↦ (hf i).aestronglyMeasurable) a.ofLp
+  simp only [smul_eq_mul, ← mul_assoc] at h
+  rw [h, ENNReal.coe_mul, ENNReal.coe_toNNReal hν.eLpNorm_ne_top,
+    mul_comm (B : ℝ≥0∞), mul_assoc]
   refine mul_le_mul_right ?_ _
   calc
     _ = eLpNorm (fun i ↦ (B : ℝ≥0∞) * ‖a i‖ₑ) 2 Measure.count := by
