@@ -362,11 +362,10 @@ theorem integral_sub_cpow_mul_sub_cpow {a b : ℂ} {u x : ℝ}
     (ha : 0 < a.re) (hb : 0 < b.re) (hux : u < x) :
     (∫ t in u..x, ((t - u : ℝ) : ℂ) ^ (a - 1) * ((x - t : ℝ) : ℂ) ^ (b - 1)) =
       Gamma a * Gamma b / Gamma (a + b) * ((x - u : ℝ) : ℂ) ^ (a + b - 1) := by
-  have hΓ : Gamma (a + b) ≠ 0 := Gamma_ne_zero_of_re_pos (by rw [add_re]; positivity)
   have hshift := intervalIntegral.integral_comp_sub_right
     (fun t : ℝ ↦ (t : ℂ) ^ (a - 1) * (((x - u : ℝ) : ℂ) - t) ^ (b - 1)) (a := u) (b := x) u
   rw [sub_self, betaIntegral_scaled a b (sub_pos.2 hux)] at hshift
-  rw [Gamma_mul_Gamma_eq_betaIntegral ha hb, mul_div_cancel_left₀ _ hΓ, mul_comm, ← hshift]
+  rw [← betaIntegral_eq_Gamma_mul_div a b ha hb, mul_comm, ← hshift]
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
   simp only [ofReal_sub, sub_sub_sub_cancel_right]
 
