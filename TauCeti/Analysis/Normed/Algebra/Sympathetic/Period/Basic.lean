@@ -64,6 +64,8 @@ As `B_1 ≅ 𝕍¹`, the last sequence exhibits `B_m` as an iterated extension o
 
 * `TauCeti.SympatheticAlgebra.bDeRhamPlusResidue_bDeRhamPlusMap_powerBoundedMap`: the surjection
   `θ : B_dR⁺(Λ°) → Λ` (`TauCeti.bDeRhamPlusResidue`) is natural in `Λ`.
+* `TauCeti.SympatheticAlgebra.isRegular_bDeRhamPlusMap_powerBoundedAlgebraMap`: the image in
+  `B_dR⁺(Λ)` of a generator of the kernel of `θ` on `B_dR⁺(C)` is a nonzerodivisor.
 * `TauCeti.SympatheticVectorSpace.mono_bDeRhamPlusToBDeRham`: `B_dR⁺ ⟶ B_dR` is a monomorphism.
 * `TauCeti.SympatheticVectorSpace.hom_ext_bDeRhamPlusToQuotientPow`: `B_dR⁺` is separated, that is,
   a map into `B_dR⁺` is determined by its composites with the maps `B_dR⁺ ⟶ B_m`.
@@ -393,6 +395,16 @@ theorem bDeRhamPlusResidue_bDeRhamPlusMap_powerBoundedAlgebraMap (Λ : Sympathet
   bDeRhamPlusResidue_bDeRhamPlusMap p
     (RingHom.ext fun y ↦ by simp [Algebra.algebraMap_ofSubsemiring_apply]) b
 
+/-- If `t` generates the kernel of `θ` on `B_dR⁺(C)`, then its image in `B_dR⁺(Λ)` is a
+nonzerodivisor, for every sympathetic algebra `Λ`. -/
+theorem isRegular_bDeRhamPlusMap_powerBoundedAlgebraMap
+    (Λ : SympatheticAlgebra.{u, v} p C) {t : BDeRhamPlus (powerBoundedSubring C) p}
+    (ht : RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p) = span {t}) :
+    IsRegular (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) t) := by
+  obtain ⟨_, _, _⟩ := Λ.isPerfectoidTateRing_base
+  exact IsIntegralPerfectoid.isRegular_of_ker_fontaineThetaBDeRhamPlus_eq_span
+    (IsIntegralPerfectoid.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap p _ ht)
+
 end SympatheticAlgebra
 
 namespace SympatheticVectorSpace
@@ -635,8 +647,7 @@ include ht in
 private theorem isRegular_map_pow (Λ : SympatheticAlgebra.{u, v} p C) (m : ℕ) :
     IsRegular (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) (t ^ m)) := by
   rw [map_pow]
-  exact (IsIntegralPerfectoid.isRegular_of_ker_fontaineThetaBDeRhamPlus_eq_span
-    (IsIntegralPerfectoid.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap p _ ht)).pow m
+  exact (Λ.isRegular_bDeRhamPlusMap_powerBoundedAlgebraMap ht).pow m
 
 /-- **`0 ⟶ B_dR⁺ ⟶ B_dR⁺ ⟶ B_n ⟶ 0` is a short exact sequence of Vector Spaces**, the first map
 being multiplication by `t ^ n` for a generator `t` of the kernel of `θ` on `B_dR⁺(C)`. -/

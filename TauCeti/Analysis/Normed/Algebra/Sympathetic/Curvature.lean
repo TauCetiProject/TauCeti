@@ -352,14 +352,9 @@ theorem hasNegativeCurvature_le_hasNonpositiveCurvature :
 /-- `B_m` has nonpositive curvature. -/
 theorem hasNonpositiveCurvature_bDeRhamPlusQuotientPow (m : ℕ) :
     hasNonpositiveCurvature p C (bDeRhamPlusQuotientPow.{u, v} p C m) :=
-  prop_of_perfectoid fun Λ _ _ _ _ ↦
-    have := Λ.small_bDeRhamPlus
-    let e := Shrink.linearEquiv.{v} (BDeRhamPlus (powerBoundedSubring C) p)
-      (BDeRhamPlus (powerBoundedSubring C) p ⧸
-        RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p) ^ m)
-    have := Module.Finite.equiv e.symm
-    ObjectProperty.prop_of_iso _ (periodModuleQuotientPowIso (M := .of _ _) m e)
-      (hasNonpositiveCurvature_periodModule _)
+  have ⟨M, hM, ⟨e⟩⟩ := exists_isFiniteLength_periodModule_iso_bDeRhamPlusQuotientPow p C m
+  have := (isFiniteLength_iff_isNoetherian_isArtinian.mp hM).1
+  ObjectProperty.prop_of_iso _ e (hasNonpositiveCurvature_periodModule M)
 
 /-- `𝕍^d` has nonpositive curvature. -/
 theorem hasNonpositiveCurvature_affine (d : ℕ) :

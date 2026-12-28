@@ -19,6 +19,7 @@ public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.Huber.ValuedField
 public import TauCeti.RingTheory.WittVector.PadicInt
 
+import Mathlib.Analysis.Normed.Field.Ultra
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Multiplicity
@@ -792,15 +793,17 @@ section PowerBoundedSubring
 
 open Huber
 
-variable (p : ℕ) [Fact p.Prime] (K : Type*) [NormedField K] [IsUltrametricDist K]
-  [CompleteSpace K] [CharZero K] [IsTateRing K] [IsPerfectoidTateRing p K]
-  [Fact ¬IsUnit (p : powerBoundedSubring K)]
+variable (p : ℕ) [Fact p.Prime] (K : Type*) [NormedField K] [CompleteSpace K] [CharZero K]
+  [IsTateRing K] [IsPerfectoidTateRing p K] [Fact ¬IsUnit (p : powerBoundedSubring K)]
 
 private theorem bDeRhamPlus_powerBoundedSubring_data :
     ∃ (_ : IsDomain (BDeRhamPlus (powerBoundedSubring K) p))
       (_ : IsDiscreteValuationRing (BDeRhamPlus (powerBoundedSubring K) p)),
       IsLocalRing.maximalIdeal (BDeRhamPlus (powerBoundedSubring K) p) =
         RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring K) p) := by
+  -- The integers lie in the subring `K°`, which is the closed unit ball, so `K` is ultrametric.
+  have : IsUltrametricDist K := .isUltrametricDist_of_forall_norm_natCast_le_one fun n ↦
+    isPowerBounded_iff_norm_le_one.mp (mem_powerBoundedSubring.mp (natCast_mem _ n))
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := K)
   let : NontriviallyNormedField K :=
     .ofNormNeOne ⟨ϖ, hϖ.isUnit.ne_zero, (isPseudoUniformizer_iff_norm_lt_one.mp hϖ).2.ne⟩
