@@ -18,8 +18,8 @@ and they are the orbits of the identity component `G(ℝ)⁺`. In particular the
 
 The groups `G(ℝ)` and `G(ℚ)` permute the components of `X`. The stabilizer of a component is
 open in `G(ℝ)` (`ConnectedComponents.isOpen_stabilizer`), and its preimage in `G(ℚ)` is the
-stabilizer there. Since `π₀(X)` is finite, both stabilizers have finite index, which instance search
-finds.
+stabilizer there. Since `π₀(X)` is finite, both stabilizers have finite index
+(`MulAction.finiteIndex_stabilizer` in `TauCeti.GroupTheory.GroupAction.Orbit.Card`).
 
 ## Main results
 

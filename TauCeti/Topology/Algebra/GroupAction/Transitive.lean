@@ -70,8 +70,8 @@ public section
 
 open MulAction
 
-/-- If the orbit map `g ↦ g • x` is an open quotient map onto `X`, every orbit of an open subgroup of
-`G` is open. -/
+/-- If the orbit map `g ↦ g • x` is an open quotient map onto `X`, every orbit of an open subgroup
+of `G` is open. -/
 theorem IsOpenQuotientMap.isOpen_orbit {G X : Type*} [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] [TopologicalSpace X] [MulAction G X] {x : X}
     (hx : IsOpenQuotientMap fun g : G ↦ g • x) {H : Subgroup G} (hH : IsOpen (H : Set G)) (y : X) :

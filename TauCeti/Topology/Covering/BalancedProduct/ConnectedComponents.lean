@@ -121,7 +121,8 @@ theorem range_componentMap (c : ConnectedComponents E) (a : A) :
 
 variable [DiscreteTopology (ConnectedComponents E)] [TopologicalSpace A] [DiscreteTopology A]
 
-/-- For discrete labels, the quotient `Γ\c` is an open subspace of `E ×_G A`. -/
+/-- If the connected components of `E` are open and the labels are discrete, the quotient `Γ\c` is
+an open subspace of `E ×_G A`. -/
 theorem isOpenEmbedding_componentMap (c : ConnectedComponents E) (a : A) :
     IsOpenEmbedding (componentMap (G := G) c a) :=
   (isOpenEmbedding_orbitRelQuotientStabilizerMap a).comp
@@ -129,8 +130,8 @@ theorem isOpenEmbedding_componentMap (c : ConnectedComponents E) (a : A) :
 
 /-! ### The connected components -/
 
-/-- For discrete labels, two points of `E ×_G A` have the same class in `π₀(E) ×_G A` exactly when
-they lie in the same connected component. -/
+/-- If the connected components of `E` are open and the labels are discrete, two points of `E ×_G A`
+have the same class in `π₀(E) ×_G A` exactly when they lie in the same connected component. -/
 theorem componentClass_eq_componentClass_iff {z w : BalancedProduct G E A} :
     componentClass z = componentClass w ↔
       (z : ConnectedComponents (BalancedProduct G E A)) = w := by
@@ -148,8 +149,9 @@ theorem componentClass_eq_componentClass_iff {z w : BalancedProduct G E A} :
     ConnectedComponents.coe_eq_coe', connectedComponent_prod, connectedComponent_eq_singleton a',
     mem_prod, mem_singleton_iff, Prod.smul_fst, Prod.smul_snd]
 
-/-- **The connected components of a balanced product.** For discrete labels, the connected component
-of `[e, a]` is the image of the quotient `Γ\c` of the connected component `c` of `e`. -/
+/-- **The connected components of a balanced product.** If the connected components of `E` are open
+and the labels are discrete, the connected component of `[e, a]` is the image of the quotient `Γ\c`
+of the connected component `c` of `e`. -/
 theorem range_componentMap_coe (e : E) (a : A) :
     range (componentMap (G := G) (e : ConnectedComponents E) a) =
       connectedComponent (mk G e a) := by
@@ -157,7 +159,8 @@ theorem range_componentMap_coe (e : E) (a : A) :
   rw [range_componentMap, mem_preimage, mem_singleton_iff, ← componentClass_mk,
     componentClass_eq_componentClass_iff, ConnectedComponents.coe_eq_coe']
 
-/-- **The set of connected components of a balanced product** with discrete labels is the balanced
+/-- **The set of connected components of a balanced product.** If the connected components of `E`
+are open and the labels are discrete, the connected components of `E ×_G A` form the balanced
 product `π₀(E) ×_G A`. -/
 def connectedComponentsEquiv :
     ConnectedComponents (BalancedProduct G E A) ≃ BalancedProduct G (ConnectedComponents E) A :=
@@ -184,10 +187,11 @@ theorem connectedComponentsEquiv_symm_mk (e : E) (a : A) :
 
 variable {ι : Type*}
 
-/-- **The decomposition of a balanced product into connected components.** For discrete labels and
-representatives `(c i, a i)` of the classes in `π₀(E) ×_G A`, the maps `[e] ↦ [e, a i]` form a
-homeomorphism from the disjoint union of the quotients `Γ_i\(c i)`, where `Γ_i` is the stabilizer of
-`c i` in the stabilizer of `a i`, onto `E ×_G A`. -/
+/-- **The decomposition of a balanced product into connected components.** Suppose that the
+connected components of `E` are open and the labels are discrete, and let `(c i, a i)` represent the
+classes in `π₀(E) ×_G A`. The maps `[e] ↦ [e, a i]` form a homeomorphism from the disjoint union of the
+quotients `Γ_i\(c i)`, where `Γ_i` is the stabilizer of `c i` in the stabilizer of `a i`, onto
+`E ×_G A`. -/
 def sigmaComponentHomeomorph (c : ι → ConnectedComponents E) (a : ι → A)
     (h : Function.Bijective fun i ↦ mk G (c i) (a i)) :
     (Σ i, orbitRel.Quotient (stabilizer (stabilizer G (a i)) (c i))

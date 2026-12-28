@@ -50,6 +50,18 @@ theorem connectedComponents_mk_eq_mk_iff {x y : gl2.Point} :
     ← pointHomeomorph.connectedComponentsCongr_mk, ← pointHomeomorph.connectedComponentsCongr_mk,
     pointHomeomorph.connectedComponentsCongr.injective.eq_iff]
 
+/-- The bijection of the components of the domain of `gl2` with those of `ℍ^±` is
+`GL₂(ℝ)`-equivariant. -/
+theorem connectedComponentsCongr_pointHomeomorph_smul
+    (g : WithConv (CommHopfAlgCat.baseChange (K := ℝ) gl2.G.obj.obj →ₐ[ℝ] ℝ))
+    (c : ConnectedComponents gl2.Point) :
+    pointHomeomorph.connectedComponentsCongr (g • c) =
+      realPointsMulEquiv g • pointHomeomorph.connectedComponentsCongr c := by
+  obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
+  rw [ConnectedComponents.smul_mk, pointHomeomorph.connectedComponentsCongr_mk,
+    pointHomeomorph.connectedComponentsCongr_mk, coe_pointHomeomorph, pointEquiv_smul,
+    ConnectedComponents.smul_mk]
+
 /-- The stabilizer in `GL₂(ℝ)` of a connected component of the domain of `gl2` consists of the
 matrices of positive determinant. -/
 theorem mem_stabilizer_realPoints_connectedComponents_iff
@@ -57,11 +69,8 @@ theorem mem_stabilizer_realPoints_connectedComponents_iff
     {c : ConnectedComponents gl2.Point} :
     g ∈ stabilizer (WithConv (CommHopfAlgCat.baseChange (K := ℝ) gl2.G.obj.obj →ₐ[ℝ] ℝ)) c ↔
       0 < (realPointsMulEquiv g).det.val := by
-  obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
-  rw [mem_stabilizer_iff, ConnectedComponents.smul_mk,
-    ← pointHomeomorph.connectedComponentsCongr.injective.eq_iff,
-    pointHomeomorph.connectedComponentsCongr_mk, pointHomeomorph.connectedComponentsCongr_mk,
-    coe_pointHomeomorph, pointEquiv_smul, ← ConnectedComponents.smul_mk, ← mem_stabilizer_iff,
+  rw [mem_stabilizer_iff, ← pointHomeomorph.connectedComponentsCongr.injective.eq_iff,
+    connectedComponentsCongr_pointHomeomorph_smul, ← mem_stabilizer_iff,
     UpperLowerHalfPlane.mem_stabilizer_connectedComponents_iff]
 
 /-- The stabilizer in `GL₂(ℚ)` of a connected component of the domain of `gl2` consists of the
@@ -76,7 +85,7 @@ theorem mem_stabilizer_connectedComponents_iff {q : gl2.RationalPoints}
 /-- The group `GL₂(ℚ)` permutes the connected components of the domain of `gl2` transitively. -/
 instance : IsPretransitive gl2.RationalPoints (ConnectedComponents gl2.Point) := by
   refine ⟨fun c d ↦ ?_⟩
-  -- Since `GL₂(ℝ)` is transitive, a rational matrix with the right sign of the determinant suffices.
+  -- Since `GL₂(ℝ)` is transitive, a rational matrix whose determinant has the right sign suffices.
   obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
   obtain ⟨y, rfl⟩ := ConnectedComponents.surjective_coe d
   obtain ⟨g, rfl⟩ := (isOpenQuotientMap_smul x).surjective y
@@ -92,7 +101,7 @@ instance : IsPretransitive gl2.RationalPoints (ConnectedComponents gl2.Point) :=
   rcases (realPointsMulEquiv g).det.ne_zero.lt_or_gt with hg | hg
   · refine ⟨rationalPointsMulEquiv.symm (.mkOfDetNeZero !![1, 0; 0, -1] (by simp)), ?_⟩
     rw [MulEquiv.apply_symm_apply]
-    simpa [Matrix.GeneralLinearGroup.mkOfDetNeZero] using hg
+    simpa using hg
   · exact ⟨1, by simpa using hg⟩
 
 end

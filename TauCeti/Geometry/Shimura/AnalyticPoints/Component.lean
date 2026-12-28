@@ -55,7 +55,7 @@ The statements are about topological spaces. No complex structure is involved. T
   connected components, for representatives `(c i, a i)` of the classes.
 * `TauCeti.Shimura.AnalyticPoints.componentDecomposition`: the decomposition along one component of
   `X`, when `G(ℚ)` permutes the components transitively.
-* `TauCeti.Shimura.AnalyticPoints.connectedComponentsEquivDoubleCosets`: the bijection
+* `TauCeti.Shimura.AnalyticPoints.connectedComponentsEquivComponentDoubleCosets`: the bijection
   `π₀(Sh_K(G, X)) ≃ G(ℚ)₊\G(𝔸_f)/K` in that case.
 
 ## Main results
@@ -338,7 +338,7 @@ theorem componentDoubleCosetsEquiv_symm_mk (c : ConnectedComponents D.Point)
 
 /-- For open `K`, if `G(ℚ)` permutes the connected components of `X` transitively, the connected
 components of `Sh_K(G, X)` correspond to the double cosets `G(ℚ)₊\G(𝔸_f)/K`. -/
-def connectedComponentsEquivDoubleCosets (hK : IsOpen (K : Set D.FiniteAdelicPoints))
+def connectedComponentsEquivComponentDoubleCosets (hK : IsOpen (K : Set D.FiniteAdelicPoints))
     (c : ConnectedComponents D.Point) :
     ConnectedComponents (AnalyticPoints D K) ≃ ComponentDoubleCosets K c :=
   (connectedComponentsEquiv hK).trans (componentDoubleCosetsEquiv c).symm
@@ -346,20 +346,20 @@ def connectedComponentsEquivDoubleCosets (hK : IsOpen (K : Set D.FiniteAdelicPoi
 /-- For `x` in the component `c`, the component of `[x, a]_K` corresponds to the double coset of
 `a`. -/
 @[simp]
-theorem connectedComponentsEquivDoubleCosets_mk (hK : IsOpen (K : Set D.FiniteAdelicPoints))
-    (x : D.Point) (a : D.FiniteAdelicPoints) :
-    connectedComponentsEquivDoubleCosets hK (x : ConnectedComponents D.Point) (mk K x a) =
+theorem connectedComponentsEquivComponentDoubleCosets_mk
+    (hK : IsOpen (K : Set D.FiniteAdelicPoints)) (x : D.Point) (a : D.FiniteAdelicPoints) :
+    connectedComponentsEquivComponentDoubleCosets hK (x : ConnectedComponents D.Point) (mk K x a) =
       DoubleCoset.mk _ K a := by
-  rw [connectedComponentsEquivDoubleCosets, Equiv.trans_apply, Equiv.symm_apply_eq,
+  rw [connectedComponentsEquivComponentDoubleCosets, Equiv.trans_apply, Equiv.symm_apply_eq,
     connectedComponentsEquiv_coe, componentClass_mk, componentDoubleCosetsEquiv_mk]
 
 /-- For `x` in the component `c`, the double coset of `a` corresponds to the component of
 `[x, a]_K`. -/
-theorem connectedComponentsEquivDoubleCosets_symm_mk (hK : IsOpen (K : Set D.FiniteAdelicPoints))
-    (x : D.Point) (a : D.FiniteAdelicPoints) :
-    (connectedComponentsEquivDoubleCosets hK (x : ConnectedComponents D.Point)).symm
+theorem connectedComponentsEquivComponentDoubleCosets_symm_mk
+    (hK : IsOpen (K : Set D.FiniteAdelicPoints)) (x : D.Point) (a : D.FiniteAdelicPoints) :
+    (connectedComponentsEquivComponentDoubleCosets hK (x : ConnectedComponents D.Point)).symm
       (DoubleCoset.mk _ K a) = mk K x a := by
-  rw [Equiv.symm_apply_eq, connectedComponentsEquivDoubleCosets_mk]
+  rw [Equiv.symm_apply_eq, connectedComponentsEquivComponentDoubleCosets_mk]
 
 /-- **The decomposition of the analytic points along one component of `X`.** Let `K` be open, let
 `G(ℚ)` permute the connected components of `X` transitively, and let `c` be one of them. If `rep d`
