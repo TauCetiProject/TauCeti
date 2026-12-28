@@ -106,19 +106,13 @@ theorem IsLocalDiffeomorphAt.contMDiffAt_iff_of_related {z : N}
   set σ := hp.localInverse
   have hσz : σ (p z) = z := hp.localInverse_left_inv hp.localInverse_mem_target
   have hσ : Tendsto σ (𝓝 (p z)) (𝓝 z) := by
-    have := hp.contMDiffAt_localInverse.continuousAt
-    rwa [ContinuousAt, hσz] at this
+    simpa [σ, hσz] using hp.continuousAt_localInverse.tendsto
   -- The local inverse `σ` relates `V'` to `V` near `p z`, since `dσ ∘ dp = id` near `z`.
   have h := hp.localInverse_isLocalDiffeomorphAt.contMDiffAt_of_related (V' := V) hmn hV' <| by
-    filter_upwards [σ.open_source.mem_nhds hp.localInverse_mem_source, hσ.eventually hVV',
-      hσ.eventually hp.eventually] with y hy hVy hpy
-    have hpσ : p (σ y) = y := hp.localInverse_right_inv hy
-    have hid : σ ∘ p =ᶠ[𝓝 (σ y)] id := eventuallyEq_of_mem
-      (σ.open_target.mem_nhds (σ.map_source hy)) fun _ hw ↦ hp.localInverse_left_inv hw
-    have hd := mfderiv_comp_apply (σ y) (I'' := J) (g := σ) (f := p)
-      (by rw [hpσ]; exact σ.mdifferentiableAt hm hy) (hpy.mdifferentiableAt hm) (V (σ y))
-    rw [hid.mfderiv_eq, mfderiv_id, hVy, hpσ] at hd
-    exact hd.symm
+    filter_upwards [σ.open_source.mem_nhds hp.localInverse_mem_source, hσ.eventually hVV']
+      with y hy hVy
+    have hd := hp.mfderiv_localInverse_apply_mfderiv_apply hm (σ.map_source hy) (V (σ y))
+    rwa [hVy, hp.localInverse_right_inv hy] at hd
   rwa [hσz] at h
 
 /-- **Related vector fields along a surjective local diffeomorphism are smooth.** If `p` is a

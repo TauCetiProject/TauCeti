@@ -114,15 +114,6 @@ end General
 variable [∀ b, InnerProductSpace ℝ (V b)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [IsContinuousRiemannianBundle F V]
 
-variable (F V) in
-/-- In a continuous Riemannian bundle the trivialization at `b` is bounded near `b`, in the form
-used by `IsOpen.exists_pos_forall_norm_le_subset_bundle_of_eventually_le`. -/
-private theorem exists_eventually_norm_continuousLinearMapAt_le (b : B) :
-    ∃ C, ∀ᶠ y in 𝓝 b, ∀ w : V y,
-      ‖(trivializationAt F V b).continuousLinearMapAt ℝ y w‖ ≤ C * ‖w‖ :=
-  (eventually_norm_trivializationAt_lt F V b).imp fun _ h ↦
-    h.2.mono fun _ hy ↦ ContinuousLinearMap.le_of_opNorm_le _ hy.le
-
 namespace IsOpen
 
 /-- If an open set contains the closed fibre disc of radius `r` at `b`, it contains the closed
@@ -150,7 +141,7 @@ theorem exists_pos_forall_norm_le_subset_bundle {U : Set (TotalSpace F V)} (hU :
     {b : B} (hzero : zeroSection F V b ∈ U) :
     ∃ r > 0, ∀ᶠ y in 𝓝 b, ∀ v : V y, ‖v‖ ≤ r → (⟨y, v⟩ : TotalSpace F V) ∈ U :=
   hU.exists_pos_forall_norm_le_subset_bundle_of_eventually_le
-    (exists_eventually_norm_continuousLinearMapAt_le F V b) hzero
+    (TauCeti.exists_eventually_norm_continuousLinearMapAt_le F V b) hzero
 
 end IsOpen
 
@@ -162,6 +153,6 @@ theorem exists_pos_forall_norm_le_subset_bundle {K : Set B} (hK : IsCompact K)
     {U : Set (TotalSpace F V)} (hU : IsOpen U) (hzero : ∀ b ∈ K, zeroSection F V b ∈ U) :
     ∃ r > 0, ∀ b ∈ K, ∀ v : V b, ‖v‖ ≤ r → (⟨b, v⟩ : TotalSpace F V) ∈ U :=
   hK.exists_pos_forall_norm_le_subset_bundle_of_eventually_le
-    (fun b _ ↦ exists_eventually_norm_continuousLinearMapAt_le F V b) hU hzero
+    (fun b _ ↦ TauCeti.exists_eventually_norm_continuousLinearMapAt_le F V b) hU hzero
 
 end IsCompact
