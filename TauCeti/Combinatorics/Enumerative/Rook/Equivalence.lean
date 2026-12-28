@@ -64,15 +64,18 @@ theorem finite_setOf_rookNumber_cells_eq (μ : YoungDiagram) :
   have : Finite {ν : YoungDiagram | ν.card = μ.card} := .of_equiv _ equivPartition.symm
   (Set.toFinite {ν : YoungDiagram | ν.card = μ.card}).subset fun _ h ↦ by simpa using h 1
 
-/-- If `μ` lies inside the staircase with rows `m - 1, …, 1, 0`, then every Young diagram with the
-rook numbers of `μ` has at most `m` rows. -/
-theorem colLen_zero_le_of_rookNumber_cells_eq (hm : ∀ j < μ.colLen 0, μ.rowLen j + j < m)
+/-- If `μ` lies inside the staircase with rows `m, …, 2, 1`, then every Young diagram with the rook
+numbers of `μ` has at most `m` rows. -/
+theorem colLen_zero_le_of_rookNumber_cells_eq (hm : ∀ j < μ.colLen 0, μ.rowLen j + j ≤ m)
     (h : ∀ k, ν.cells.rookNumber k = μ.cells.rookNumber k) : ν.colLen 0 ≤ m := by
-  have hμ : μ.colLen 0 ≤ m := not_lt.1 fun hlt ↦ by have := hm m hlt; omega
+  have hμ : μ.colLen 0 ≤ m := not_lt.1 fun hlt ↦ by
+    have := hm m hlt
+    have := rowLen_pos_iff.2 hlt
+    omega
   by_contra! hν
   -- Let `d` be the value of `ν.rowLen j + j` at the last nonempty row `j = i`. Then
   -- `d ≥ ν.colLen 0`, so `ν` takes the value `d` also at the empty row `d`, while `μ` takes the
-  -- value `d ≥ m` only at the empty row `d`.
+  -- value `d > m` only at the empty row `d`.
   set i := ν.colLen 0 - 1
   set d := ν.rowLen i + i with hd
   have hpos : 0 < ν.rowLen i := rowLen_pos_iff.2 (by omega)
@@ -91,9 +94,9 @@ theorem colLen_zero_le_of_rookNumber_cells_eq (hm : ∀ j < μ.colLen 0, μ.rowL
         rw [rowLen_eq_zero_iff.2 (show ν.colLen 0 ≤ d by omega), zero_add]⟩, by omega⟩
   omega
 
-/-- If equality of the rook numbers forces `ν` to have at most `m` rows, then `ν` has the rook
-numbers of `μ` if and only if it has at most `m` rows and the same multiset of values
-`rowLen j + j`, for `j < m`. -/
+/-- If `μ` has at most `m` rows and equality of the rook numbers forces `ν` to have at most `m`
+rows, then `ν` has the rook numbers of `μ` if and only if it has at most `m` rows and the same
+multiset of values `rowLen j + j`, for `j < m`. -/
 private theorem rookNumber_cells_eq_iff_colLen_zero_le_and (hμ : μ.colLen 0 ≤ m)
     (hν : (∀ k, ν.cells.rookNumber k = μ.cells.rookNumber k) → ν.colLen 0 ≤ m) :
     (∀ k, ν.cells.rookNumber k = μ.cells.rookNumber k) ↔ ν.colLen 0 ≤ m ∧
@@ -107,9 +110,10 @@ theorem ncard_setOf_rookNumber_cells_eq_prod_range (hm : ∀ j < μ.colLen 0, μ
     {ν : YoungDiagram | ∀ k, ν.cells.rookNumber k = μ.cells.rookNumber k}.ncard =
       ∏ i ∈ range m, Nat.multichoose #{j ∈ range m | μ.rowLen j + j + 1 + i = m}
         #{j ∈ range m | μ.rowLen j + j + 1 + (i + 1) = m} := by
-  have hμ : μ.colLen 0 ≤ m := colLen_zero_le_of_rookNumber_cells_eq hm fun _ ↦ rfl
+  have hm' j (hj : j < μ.colLen 0) : μ.rowLen j + j ≤ m := (hm j hj).le
+  have hμ : μ.colLen 0 ≤ m := colLen_zero_le_of_rookNumber_cells_eq hm' fun _ ↦ rfl
   simp only [rookNumber_cells_eq_iff_colLen_zero_le_and hμ
-    (colLen_zero_le_of_rookNumber_cells_eq hm)]
+    (colLen_zero_le_of_rookNumber_cells_eq hm')]
   rw [ncard_setOf_map_rowLen_add_eq (by simp)]
   · simp only [Multiset.countP_map, ← filter_val, card_val]
   · intro x hx
