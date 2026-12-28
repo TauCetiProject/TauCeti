@@ -11,9 +11,19 @@ import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 /-!
 # Changing both lifts on a Čech intersection
 
-Contraction by the two vertical changes supplies the diagonal homotopy.
-The horizontal part of the homotopy identity accounts for the change in
-the first-edge correction, with the sign given by form parity.
+On a double intersection the Katz–Oda action takes the Lie derivative along the first
+lift and adds the contraction of the second vertex form by the difference of the lifts,
+with sign `(-1)^b` in form degree `b`. This is the ordinary-form case of Katz (1972),
+(3.4.1.5). For two choices of lifts, the diagonal contractions by their vertical changes
+give a homotopy `H`: the difference of the corrected actions is `D H + H D`.
+
+## References
+
+* N. M. Katz and T. Oda, *On the differentiation of de Rham cohomology classes with respect
+  to parameters*, J. Math. Kyoto Univ. **8** (1968), §3, Theorem 2 (Čech construction,
+  as cited in GaussManinAndKatzPCurvature §3.3).
+* N. M. Katz, *Algebraic solutions of differential equations (p-curvature and the Hodge
+  filtration)*, Invent. Math. **18** (1972), p. 45, (3.4.1.5) (signed first-edge term).
 -/
 
 public section
@@ -49,11 +59,9 @@ theorem deRhamLieDeriv_change_of_lifts {k R S : Type*} [CommRing k] [CommRing R]
     rw [_root_.sub_apply, _root_.sub_apply, ← hε, ← hε', ← hα, ← hβ, sub_sub_sub_comm]
   have hi : I ε (σ y) - I ε' (σ y) = I α (σ y) - I β (σ y) := by
     have hl := congrArg (KaehlerDifferential.linearMapEquivDerivation R S).symm he
-    rw [map_sub, map_sub] at hl
-    have heq : ε.liftKaehlerDifferential - ε'.liftKaehlerDifferential =
-        α.liftKaehlerDifferential - β.liftKaehlerDifferential := hl
+    simp only [map_sub, KaehlerDifferential.linearMapEquivDerivation_symm_apply] at hl
     dsimp only [I]
-    rw [← LinearMap.sub_apply, ← LinearMap.sub_apply, ← map_sub, ← map_sub, heq]
+    rw [← LinearMap.sub_apply, ← LinearMap.sub_apply, ← map_sub, ← map_sub, hl]
   refine Prod.ext (deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add_of_sub_eq
     hP hα x) (Prod.ext (deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add_of_sub_eq
     hQ hβ y) ?_)

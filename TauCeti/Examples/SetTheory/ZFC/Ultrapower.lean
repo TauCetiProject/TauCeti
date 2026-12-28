@@ -1,0 +1,73 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.SetTheory.ZFC.Ultrapower.Basic
+import Mathlib.Order.Filter.Cofinite
+import Mathlib.SetTheory.ZFC.Ordinal
+import TauCeti.Order.Filter.Germ
+import TauCeti.Order.Filter.Ultrafilter
+
+/-!
+# Examples: the ultrapower of the universe of sets
+
+* Along a principal ultrafilter `pure a`, two functions have the same class in the ultrapower
+  exactly when they agree at `a`, and membership in the ultrapower is well-founded.
+* Along a nonprincipal ultrafilter on `ℕ`, the class of `n ↦ n` is a member of the image of `ω`
+  under the diagonal embedding and differs from the image of every natural number: it is a
+  nonstandard natural number. Membership in this ultrapower is not well-founded.
+-/
+
+public section
+
+open Filter FirstOrder FirstOrder.Language
+
+universe u
+
+namespace TauCeti.Examples.Ultrapower
+
+/-- Along a principal ultrafilter, two functions have the same class in the ultrapower exactly when
+they agree at its point. -/
+example {I : Type} (a : I) (f g : I → ZFSet.{u}) :
+    (f : ((pure a : Ultrafilter I) : Filter I).Product fun _ ↦ ZFSet.{u}) =
+      (g : ((pure a : Ultrafilter I) : Filter I).Product fun _ ↦ ZFSet.{u}) ↔ f a = g a := by
+  rw [Product.coe_eq_coe, Ultrafilter.coe_pure, eventually_pure]
+
+/-- Along a principal ultrafilter, membership in the ultrapower is well-founded, since a principal
+ultrafilter is countably complete. -/
+example {I : Type} (a : I) :
+    WellFounded ((pure a : Ultrafilter I).ultrapowerMem :
+      ((pure a : Ultrafilter I) : Filter I).Product (fun _ ↦ ZFSet.{u}) → _ → Prop) := by
+  rw [Ultrafilter.wellFounded_ultrapowerMem_iff, Ultrafilter.coe_pure, ← principal_singleton]
+  infer_instance
+
+variable (U : Ultrafilter ℕ)
+
+/-- The class of the identity of `ℕ`, as a function to von Neumann naturals, is a member of the
+image of `ω` under the diagonal embedding. -/
+example : U.ultrapowerMem
+    ((fun n : ℕ ↦ (n : Ordinal.{u}).toZFSet) : (U : Filter ℕ).Product fun _ ↦ ZFSet.{u})
+    (Ultraproduct.diagonal Language.set U ZFSet.{u} Ordinal.omega0.toZFSet) := by
+  simp [Ordinal.toZFSet_mem_toZFSet_iff, Ordinal.natCast_lt_omega0]
+
+/-- Along a nonprincipal ultrafilter on `ℕ`, the class of the identity of `ℕ` is not the image
+under the diagonal embedding of any natural number. -/
+example (hU : (U : Filter ℕ) ≤ cofinite) (m : ℕ) :
+    ((fun n : ℕ ↦ (n : Ordinal.{u}).toZFSet) : (U : Filter ℕ).Product fun _ ↦ ZFSet.{u}) ≠
+      Ultraproduct.diagonal Language.set U ZFSet.{u} (m : Ordinal.{u}).toZFSet := by
+  rw [Ultraproduct.diagonal_apply, Ne, Product.coe_eq_coe]
+  intro h
+  have hm : ∀ᶠ n in (U : Filter ℕ), n ≠ m := hU ((Set.finite_singleton m).compl_mem_cofinite)
+  obtain ⟨n, hn, hnm⟩ := (h.and hm).exists
+  exact hnm (by exact_mod_cast Ordinal.toZFSet_injective hn)
+
+/-- Along a nonprincipal ultrafilter on `ℕ`, membership in the ultrapower is not well-founded. -/
+example (hU : (U : Filter ℕ) ≤ cofinite) :
+    ¬WellFounded (U.ultrapowerMem : (U : Filter ℕ).Product (fun _ ↦ ZFSet.{u}) → _ → Prop) := by
+  rw [Ultrafilter.wellFounded_ultrapowerMem_iff]
+  exact Filter.not_countableInterFilter_of_le_cofinite _ hU
+
+end TauCeti.Examples.Ultrapower

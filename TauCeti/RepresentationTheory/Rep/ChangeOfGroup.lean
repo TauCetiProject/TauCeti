@@ -60,7 +60,8 @@ and restriction along a monoid isomorphism is an equivalence of representation c
   intertwining maps along homomorphisms of monoids compose, and invert along an isomorphism when
   their linear part is an equivalence.
 * `Representation.IsIntertwiningMap.comp_norm`: an intertwining map along an isomorphism of
-  finite groups intertwines the two norms.
+  finite groups intertwines the two norms. So the norm does not change along such an isomorphism
+  (`Representation.norm_comp_mulEquiv`).
 * `Representation.IsIntertwiningMap.tensor`: the tensor product of two intertwining maps along
   one homomorphism of monoids is intertwining along it.
 * `Rep.isIntertwiningMap_tensor_res`: restriction and tensor products are compatible along a
@@ -162,6 +163,12 @@ theorem IsIntertwiningMap.comp_norm {ρ : Representation R G V} {σ : Representa
   simpa [Representation.norm] using
     Fintype.sum_equiv e.toEquiv (fun g ↦ φ (ρ g x)) (fun h ↦ σ h (φ x))
       fun g ↦ hφ.isIntertwining g x
+
+/-- **The norm does not change along an isomorphism of finite groups.** -/
+@[simp]
+theorem norm_comp_mulEquiv (ρ : Representation R H V) (e : G ≃* H) :
+    norm (ρ.comp (e : G →* H)) = ρ.norm := by
+  simpa using IsIntertwiningMap.comp_norm (σ := ρ) (e := e) (φ := LinearMap.id) ⟨fun _ _ ↦ rfl⟩
 
 end Norm
 

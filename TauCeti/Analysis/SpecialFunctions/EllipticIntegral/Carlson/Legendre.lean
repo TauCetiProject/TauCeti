@@ -21,14 +21,14 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 /-!
 # Legendre's integrals in Carlson's symmetric form
 
-Every Legendre integral is a combination of Carlson's symmetric integrals (DLMF 19.25.5, 19.25.7,
+Every Legendre integral is a combination of Carlson's symmetric integrals (DLMF 19.25.5, 19.25.9,
 19.25.14). For `|φ| ≤ π / 2`, write `s = sin φ`, `c = cos² φ` and `Δ = 1 - k² sin² φ`. Then
 
 * `F(φ, k) = s R_F(c, Δ, 1)`;
 * `E(φ, k) = s R_F(c, Δ, 1) - (k² / 3) s³ R_D(c, Δ, 1)`;
 * `Π(φ, k, α²) = s R_F(c, Δ, 1) + (α² / 3) s³ R_J(c, Δ, 1, 1 - α² s²)`;
 
-and at `φ = π / 2` (DLMF 19.25.1, 19.25.2, and 19.25.7 at `φ = π / 2`)
+and at `φ = π / 2` (DLMF 19.25.1, 19.25.2, and 19.25.9 at `φ = π / 2`)
 
 * `K(k) = R_F(0, 1 - k², 1)`;
 * `E(k) = R_F(0, 1 - k², 1) - (k² / 3) R_D(0, 1 - k², 1) = 2 R_G(0, 1 - k², 1)`;
@@ -240,7 +240,8 @@ theorem ofReal_legendreF_eq_carlsonRF {φ k : ℝ} (hφ : |φ| ≤ π / 2) (hk :
   rw [carlsonRF_eq_of_pos hφ0 hφ hk']
   exact_mod_cast (mul_div_cancel₀ _ hs).symm
 
-/-- **Legendre's integral of the second kind in Carlson's form** (DLMF 19.25.7): for
+/-- **Legendre's integral of the second kind in Carlson's form** (DLMF 19.25.9, rescaled by
+homogeneity from `(csc² φ - 1, csc² φ - k², csc² φ)` to `(cos² φ, 1 - k² sin² φ, 1)`): for
 `|φ| ≤ π / 2` and `k² sin² φ < 1`, with `c = cos² φ` and `Δ = 1 - k² sin² φ`,
 `E(φ, k) = sin φ · R_F(c, Δ, 1) - (k² / 3) sin³ φ · R_D(c, Δ, 1)`. -/
 theorem ofReal_legendreE_eq_carlsonRF_sub_carlsonRD {φ k : ℝ} (hφ : |φ| ≤ π / 2)
@@ -295,7 +296,7 @@ theorem ofReal_legendreK_eq_carlsonRF {k : ℝ} (hk : k ^ 2 < 1) :
   simpa [legendreK_def] using ofReal_legendreF_eq_carlsonRF (φ := π / 2)
     (by rw [abs_of_pos (by positivity)]) (by simpa using hk)
 
-/-- **The complete integral of the second kind in Carlson's form** (DLMF 19.25.7 at
+/-- **The complete integral of the second kind in Carlson's form** (DLMF 19.25.9 at
 `φ = π / 2`): for `k² < 1`, `E(k) = R_F(0, 1 - k², 1) - (k² / 3) R_D(0, 1 - k², 1)`. -/
 theorem ofReal_legendreEc_eq_carlsonRF_sub_carlsonRD {k : ℝ} (hk : k ^ 2 < 1) :
     (legendreEc k : ℂ) =
