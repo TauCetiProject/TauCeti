@@ -28,8 +28,8 @@ one zero in the open disc of radius `r`, at different points. Only the counts ar
 
 Without a splitting hypothesis on the disc polynomials, both series are prepared over `L`, and the
 counts agree in every algebraically closed complete extension `L`, for instance `ℂ_p` over `ℚ_p`.
-The strict inequality is necessary: `1` and `1 - X / a` with `‖a‖ = r` differ by a series of Gauss
-norm `1 = ‖1‖_r`, and the second has a zero on the sphere while the first has none.
+The strict inequality is necessary: `1` and `1 - X / a` with `0 < ‖a‖ = r` differ by a series of
+Gauss norm `1 = ‖1‖_r`, and the second has a zero on the sphere while the first has none.
 
 ## Main results
 
@@ -73,6 +73,17 @@ private theorem zeroMultiset_eq_zero_of_nonpos_of_gaussNorm_sub_lt (hr : r ≤ 0
       zeroMultiset_zero_right_of_constantCoeff_ne_zero fun h0 ↦ ?_⟩
     · exact h.not_ge (by simp [h0])
     · simp [h0] at h
+
+omit [IsUltrametricDist K] [CompleteSpace L] in
+/-- The zeros on the sphere are those of the closed disc which are not in the open disc. -/
+private theorem card_filter_zeroMultiset_norm_eq_eq_sub (f : PowerSeries K) :
+    ((f.zeroMultiset r L).filter (‖·‖ = r)).card =
+      (f.zeroMultiset r L).card - ((f.zeroMultiset r L).filter (‖·‖ < r)).card := by
+  have h := congrArg Multiset.card (Multiset.filter_add_not (‖·‖ < r) (f.zeroMultiset r L))
+  rw [Multiset.card_add, Multiset.filter_congr (p := fun x ↦ ¬‖x‖ < r) (q := (‖·‖ = r))
+    fun x hx ↦ ⟨fun h ↦ le_antisymm (norm_le_of_mem_zeroMultiset hx) (not_lt.1 h),
+      fun h ↦ h.not_lt⟩] at h
+  omega
 
 section Splits
 
@@ -137,19 +148,9 @@ theorem card_filter_zeroMultiset_norm_eq_eq_of_gaussNorm_sub_lt_of_splits
     (hsQ : (Q.map (algebraMap K L)).Splits) :
     ((f.zeroMultiset r L).filter (‖·‖ = r)).card =
       ((g.zeroMultiset r L).filter (‖·‖ = r)).card := by
-  rcases le_or_gt r 0 with hr | hr
-  · obtain ⟨hf0, hg0⟩ := zeroMultiset_eq_zero_of_nonpos_of_gaussNorm_sub_lt (L := L) hr h
-    rw [hf0, hg0]
-  have hfr : f.IsRestricted r := hf ▸ e.property.mul (isRestricted_polynomial P)
-  have hf0 := ne_zero_of_gaussNorm_sub_lt h
-  have hfn : f.HasGaussNorm norm r := hasGaussNorm_of_isRestricted hfr
-  have hgn := hasGaussNorm_of_isRestricted (hg ▸ e'.property.mul (isRestricted_polynomial Q))
-  obtain ⟨d, hd⟩ := exists_isDistinguished hr hfr hf0
-  obtain ⟨l, hl⟩ := exists_isLowestDominant hr hfr hf0
-  have hd' := (isDistinguished_iff_of_gaussNorm_sub_lt hr.le hfn hgn h).mp hd
-  have hl' := (isLowestDominant_iff_of_gaussNorm_sub_lt hr.le hfn hgn h).mp hl
-  rw [card_filter_zeroMultiset_norm_eq_eq_of_splits hd hl hr.le he hf hsP,
-    card_filter_zeroMultiset_norm_eq_eq_of_splits hd' hl' hr.le he' hg hsQ]
+  rw [card_filter_zeroMultiset_norm_eq_eq_sub f, card_filter_zeroMultiset_norm_eq_eq_sub g,
+    card_zeroMultiset_eq_of_gaussNorm_sub_lt_of_splits h he hf hsP he' hg hsQ,
+    card_filter_zeroMultiset_norm_lt_eq_of_gaussNorm_sub_lt_of_splits h he hf hsP he' hg hsQ]
 
 end Splits
 
@@ -201,17 +202,9 @@ theorem card_filter_zeroMultiset_norm_eq_eq_of_gaussNorm_sub_lt
     (h : (f - g).gaussNorm norm r < f.gaussNorm norm r) :
     ((f.zeroMultiset r L).filter (‖·‖ = r)).card =
       ((g.zeroMultiset r L).filter (‖·‖ = r)).card := by
-  rcases le_or_gt r 0 with hr | hr
-  · obtain ⟨hf0, hg0⟩ := zeroMultiset_eq_zero_of_nonpos_of_gaussNorm_sub_lt (L := L) hr h
-    rw [hf0, hg0]
-  have hf0 := ne_zero_of_gaussNorm_sub_lt h
-  have hfn : f.HasGaussNorm norm r := hasGaussNorm_of_isRestricted hfr
-  have hgn : g.HasGaussNorm norm r := hasGaussNorm_of_isRestricted hgr
-  obtain ⟨d, hd⟩ := exists_isDistinguished hr hfr hf0
-  obtain ⟨l, hl⟩ := exists_isLowestDominant hr hfr hf0
-  rw [card_filter_zeroMultiset_norm_eq_eq hd hl hr.le hfr,
-    card_filter_zeroMultiset_norm_eq_eq ((isDistinguished_iff_of_gaussNorm_sub_lt hr.le hfn hgn
-      h).mp hd) ((isLowestDominant_iff_of_gaussNorm_sub_lt hr.le hfn hgn h).mp hl) hr.le hgr]
+  rw [card_filter_zeroMultiset_norm_eq_eq_sub f, card_filter_zeroMultiset_norm_eq_eq_sub g,
+    card_zeroMultiset_eq_of_gaussNorm_sub_lt hfr hgr h,
+    card_filter_zeroMultiset_norm_lt_eq_of_gaussNorm_sub_lt hfr hgr h]
 
 end IsAlgClosed
 

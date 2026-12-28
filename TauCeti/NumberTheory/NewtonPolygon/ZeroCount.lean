@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NewtonPolygon.ActiveFace
 public import TauCeti.NumberTheory.NewtonPolygon.Entire
 public import TauCeti.NumberTheory.NewtonPolygon.Multiplicity
-public import TauCeti.NumberTheory.NewtonPolygon.Roots
 public import TauCeti.NumberTheory.NewtonPolygon.Weierstrass
 public import TauCeti.RingTheory.PowerSeries.Entire.Product
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Strassmann
@@ -20,15 +19,15 @@ import TauCeti.RingTheory.Valuation.NormNormalization
 
 Let `K` be an ultrametric normed field whose norm comes from a real additive valuation `v`
 with base `b > 1`, so `‖x‖ = b ^ (-v x)` for `x ≠ 0`. Let `f` be a series restricted at `b ^ σ`,
-prepared there as `f = u * P` with `u` a unit of the ring of series restricted at `b ^ σ` and `P`
-a polynomial. If `K` is complete, the multiplicity of a zero `a` of `f` in the closed disc
-`‖a‖ ≤ b ^ σ`, the order of the good zero `PowerSeries.IsGoodZero f a h`, is the root multiplicity
-of `a` in `P` (`PowerSeries.isGoodZero_iff_rootMultiplicity_eq_of_isUnit_mul`). If `P` has degree
-at most the degree in which `f` is distinguished, every root of `P` lies in that closed disc
-(`TauCeti.PowerSeries.IsDistinguished.norm_le_of_mem_roots_of_isUnit_mul`), so
-over a complete algebraically closed `K` the zeros of `f` there number the degree in which `f` is
-distinguished (`TauCeti.PowerSeries.IsDistinguished.exists_card_eq_isGoodZero`), both proved with
-Strassmann's theorem. Reading the roots of `P` off its Newton polygon turns this into
+prepared there as `f = u * P` with `u` a unit of the ring of series restricted at `b ^ σ` and `P` a
+polynomial. If `K` is complete and `f ≠ 0`, the multiplicity of a zero `a` of `f` in the closed
+disc `‖a‖ ≤ b ^ σ`, the order of the good zero `PowerSeries.IsGoodZero f a h`, is the root
+multiplicity of `a` in `P` (`PowerSeries.isGoodZero_iff_rootMultiplicity_eq_of_isUnit_mul`). If `P`
+has degree at most the degree in which `f` is distinguished, every root of `P` lies in that closed
+disc (`TauCeti.PowerSeries.IsDistinguished.norm_le_of_mem_roots_of_isUnit_mul`), so over a complete
+algebraically closed `K` the zeros of `f` there number the degree in which `f` is distinguished
+(`TauCeti.PowerSeries.IsDistinguished.exists_card_eq_isGoodZero`), both proved with Strassmann's
+theorem. Reading the roots of `P` off its Newton polygon turns this into
 exact counts with multiplicity on spheres and open discs:
 
 * when the Newton polygon of `f` has a finite face of slope `σ` and `P` splits, the multiplicity
@@ -110,66 +109,33 @@ variable {K : Type*} [NormedField K] [IsUltrametricDist K]
 
 include hb hv
 
-/-- **Slope multiplicity and roots on a sphere.** Suppose the Newton polygon of a series `f` has a
-finite face of slope `σ` ending at `j`, and `f = u * P` with `u` a unit of the ring of series
-restricted at `b ^ σ` and `P` a polynomial of degree at most `j` which splits. Then the
-multiplicity of the slope `σ` is the number of roots of `P` of norm `b ^ σ`, counted with
-multiplicity. -/
-theorem newtonSlopeMultiplicity_eq_card_filter_roots_of_isUnit_mul {l : ℕ}
-    (hface : IsFiniteFace (f.newtonPolygon v) σ l j) (hu : IsUnit u) (hPdeg : P.natDegree ≤ j)
-    (hmul : (u : K⟦X⟧) * (P : K⟦X⟧) = f) (hP : P.Splits) :
-    f.newtonSlopeMultiplicity v σ = (P.roots.filter fun α ↦ ‖α‖ = b ^ σ).card := by
-  classical
-  have hfd := isDistinguished_of_isFiniteFace v hb hv hface
-  -- The finite unit edges of slope `σ` of `f` lie below `j`, where they are those of `P`.
-  have hedges : {i | i ∈ finiteEdges (P.newtonPolygon v) ∧ unitSlope (P.newtonPolygon v) i = σ} =
-      {i | i ∈ finiteEdges (f.newtonPolygon v) ∧ unitSlope (f.newtonPolygon v) i = σ} := by
-    ext i
-    simp only [Set.mem_ofPred_eq, mem_finiteEdges_newtonPolygon_iff_of_isUnit_mul v hb hv hfd hu
-      hPdeg hmul]
-    refine ⟨fun ⟨⟨hi, hij⟩, hσ⟩ ↦ ?_, fun ⟨hi, hσ⟩ ↦ ?_⟩
-    · rw [unitSlope_newtonPolygon_eq_of_isUnit_mul v hb hv hfd hu hPdeg hmul hi hij] at hσ
-      exact ⟨hi, hσ⟩
-    · have hij : i < j := ((hface.setOf_unitSlope_eq (f.isConvexSeq_newtonPolygon v)).subset
-        ⟨hi, hσ⟩).2
-      rw [unitSlope_newtonPolygon_eq_of_isUnit_mul v hb hv hfd hu hPdeg hmul hi hij]
-      exact ⟨⟨hi, hij⟩, hσ⟩
-  rw [newtonSlopeMultiplicity_def, ← hedges, ← Polynomial.card_filter_newtonSlopes P v (· = σ),
-    Polynomial.card_filter_newtonSlopes_eq (fun _ ↦ v.top_iff.mp) hP]
-  -- a point has norm `b ^ σ` exactly when it is nonzero of valuation `-σ`
-  refine congrArg _ (Multiset.filter_congr fun α _ ↦ ⟨fun ⟨hα, hσ⟩ ↦ ?_, fun h ↦ ?_⟩)
-  · rw [hv α hα]
-    exact congrArg _ hσ
-  · have hα : α ≠ 0 := by
-      rintro rfl
-      exact (Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ).ne (by simpa using h)
-    exact ⟨hα, (Real.rpow_right_inj (zero_lt_one.trans hb) hb.ne').mp ((hv α hα).symm.trans h)⟩
-
-/-- **Roots in the open disc.** Under the hypotheses of
-`PowerSeries.newtonSlopeMultiplicity_eq_card_filter_roots_of_isUnit_mul`, with the finite face of
-slope `σ` running from `l` to `j`, the polynomial `P` has exactly `l` roots of norm less than
-`b ^ σ`, counted with multiplicity. -/
+/-- **Roots in the open disc.** Suppose the Newton polygon of a series `f` has a finite face of
+slope `σ` running from `l` to `j`, and `f = u * P` with `u` a unit of the ring of series
+restricted at `b ^ σ` and `P` a polynomial which splits. Then `P` has exactly `l` roots of norm
+less than `b ^ σ`, counted with multiplicity. -/
 theorem card_filter_roots_norm_lt_of_isUnit_mul {l : ℕ}
-    (hface : IsFiniteFace (f.newtonPolygon v) σ l j) (hu : IsUnit u) (hPdeg : P.natDegree ≤ j)
+    (hface : IsFiniteFace (f.newtonPolygon v) σ l j) (hu : IsUnit u)
     (hmul : (u : K⟦X⟧) * (P : K⟦X⟧) = f) (hP : P.Splits) :
     (P.roots.filter fun α ↦ ‖α‖ < b ^ σ).card = l := by
-  have hfd := isDistinguished_of_isFiniteFace v hb hv hface
-  have hsphere := newtonSlopeMultiplicity_eq_card_filter_roots_of_isUnit_mul v hb hv hface hu
-    hPdeg hmul hP
-  rw [newtonSlopeMultiplicity_eq_of_isFiniteFace hface] at hsphere
-  -- the roots not in the open disc are those on the sphere, since all lie in the closed disc
-  have hnot : (P.roots.filter fun α ↦ ¬‖α‖ < b ^ σ) = P.roots.filter fun α ↦ ‖α‖ = b ^ σ :=
-    Multiset.filter_congr fun α hα ↦ ⟨fun h ↦ le_antisymm
-      (hfd.norm_le_of_mem_roots_of_isUnit_mul (Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ).le hu
-        hPdeg hmul hα) (not_lt.1 h),
-      fun h ↦ h.not_lt⟩
-  have hcard : Multiset.card P.roots = j := by
-    rw [Polynomial.splits_iff_card_roots.1 hP, TauCeti.PowerSeries.natDegree_eq_of_isUnit_mul
-      (Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ) hfd hu hPdeg hmul]
-  have h := congrArg Multiset.card (Multiset.filter_add_not (fun α ↦ ‖α‖ < b ^ σ) P.roots)
-  rw [Multiset.card_add, hnot, ← hsphere, hcard] at h
-  have := hface.left_le_right
-  omega
+  have hl := (isLowestDominant_and_isDistinguished_of_isFiniteFace_newtonPolygon
+    f v hb hv hface).1
+  simpa using hl.card_filter_roots_map_norm_lt_eq (L := K)
+    (Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ).le hu hmul (by simpa using hP)
+
+/-- **Slope multiplicity and roots on a sphere.** Suppose the Newton polygon of a series `f` has a
+finite face of slope `σ`, and `f = u * P` with `u` a unit of the ring of series restricted at
+`b ^ σ` and `P` a polynomial which splits. Then the multiplicity of the slope `σ` is the number of
+roots of `P` of norm `b ^ σ`, counted with multiplicity. -/
+theorem newtonSlopeMultiplicity_eq_card_filter_roots_of_isUnit_mul {l : ℕ}
+    (hface : IsFiniteFace (f.newtonPolygon v) σ l j) (hu : IsUnit u)
+    (hmul : (u : K⟦X⟧) * (P : K⟦X⟧) = f) (hP : P.Splits) :
+    f.newtonSlopeMultiplicity v σ = (P.roots.filter fun α ↦ ‖α‖ = b ^ σ).card := by
+  obtain ⟨hl, hd⟩ := isLowestDominant_and_isDistinguished_of_isFiniteFace_newtonPolygon
+    f v hb hv hface
+  rw [newtonSlopeMultiplicity_eq_of_isFiniteFace hface]
+  symm
+  simpa using TauCeti.PowerSeries.card_filter_roots_map_norm_eq_eq (L := K) hd hl
+    (Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ).le hu hmul (by simpa using hP)
 
 end PowerSeries
 
@@ -193,11 +159,11 @@ theorem exists_card_eq_newtonSlopeMultiplicity_isGoodZero {l : ℕ}
   have : IsUltrametricDist K := v.isUltrametricDist hb.le hv
   have hc : 0 < b ^ σ := Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ
   have hfd := isDistinguished_of_isFiniteFace v hb hv hface
-  obtain ⟨u, P, hu, hP, hmul⟩ := hfd.exists_isUnit_isMonicOfDegree_mul_eq
+  obtain ⟨u, P, hu, -, hmul⟩ := hfd.exists_isUnit_isMonicOfDegree_mul_eq
     hfd.coeff_ne_zero.isUnit hc (isRestricted_of_isFiniteFace_newtonPolygon f v hb hv hface)
   refine ⟨P.roots.filter fun α ↦ ‖α‖ = b ^ σ,
     (newtonSlopeMultiplicity_eq_card_filter_roots_of_isUnit_mul v hb hv hface hu
-      hP.natDegree_eq.le hmul (IsAlgClosed.splits P)).symm,
+      hmul (IsAlgClosed.splits P)).symm,
     fun a ha ↦ (Multiset.mem_filter.1 ha).2, fun a ha ↦ ?_⟩
   rw [Multiset.count_filter_of_pos (p := fun α ↦ ‖α‖ = b ^ σ) ha]
   exact isGoodZero_count_roots_of_isUnit_mul hu hmul hfd.ne_zero ha.le
@@ -213,10 +179,10 @@ theorem exists_card_eq_isGoodZero_of_isFiniteFace {l : ℕ}
   have : IsUltrametricDist K := v.isUltrametricDist hb.le hv
   have hc : 0 < b ^ σ := Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ
   have hfd := isDistinguished_of_isFiniteFace v hb hv hface
-  obtain ⟨u, P, hu, hP, hmul⟩ := hfd.exists_isUnit_isMonicOfDegree_mul_eq
+  obtain ⟨u, P, hu, -, hmul⟩ := hfd.exists_isUnit_isMonicOfDegree_mul_eq
     hfd.coeff_ne_zero.isUnit hc (isRestricted_of_isFiniteFace_newtonPolygon f v hb hv hface)
   refine ⟨P.roots.filter fun α ↦ ‖α‖ < b ^ σ,
-    card_filter_roots_norm_lt_of_isUnit_mul v hb hv hface hu hP.natDegree_eq.le hmul
+    card_filter_roots_norm_lt_of_isUnit_mul v hb hv hface hu hmul
       (IsAlgClosed.splits P),
     fun a ha ↦ (Multiset.mem_filter.1 ha).2, fun a ha ↦ ?_⟩
   rw [Multiset.count_filter_of_pos (p := fun α ↦ ‖α‖ < b ^ σ) ha]
@@ -315,7 +281,6 @@ private theorem newtonSlopeMultiplicity_tprod_of_ne_zero {ι : Type*} {α : ι �
   have hFent : (F : K⟦X⟧).IsEntire := _root_.PowerSeries.IsEntire.mem_subring.mp F.property
   have hdisc := isDiscPreparation_tprod_polynomialHom_one_sub_C_inv_mul_X hα hα0 hr.le hs
   obtain ⟨l, j, hface⟩ := hFent.exists_isFiniteFace_newtonPolygon v hb hv hF0 σ
-  have hfd := _root_.PowerSeries.isDistinguished_of_isFiniteFace v hb hv hface
   have hPeq := Polynomial.prod_one_sub_C_inv_mul_X_eq_C_mul_prod_X_sub_C s fun i _ ↦ hα0 i
   have hc0 : ∏ i ∈ s, (-α i)⁻¹ ≠ 0 :=
     Finset.prod_ne_zero_iff.mpr fun i _ ↦ inv_ne_zero (neg_ne_zero.mpr (hα0 i))
@@ -324,9 +289,7 @@ private theorem newtonSlopeMultiplicity_tprod_of_ne_zero {ι : Type*} {α : ι �
     exact (Polynomial.Splits.C _).mul
       (Polynomial.Splits.prod fun i _ ↦ Polynomial.Splits.X_sub_C (α i))
   rw [_root_.PowerSeries.newtonSlopeMultiplicity_eq_card_filter_roots_of_isUnit_mul v hb hv
-      hface (hdisc.isUnit hr)
-      (by rw [hdisc.natDegree_eq, hfd.unique hdisc.isDistinguished])
-      (by rw [mul_comm]; exact hdisc.eq_mul.symm) hPsplits,
+      hface (hdisc.isUnit hr) (by rw [mul_comm]; exact hdisc.eq_mul.symm) hPsplits,
     hPeq, Polynomial.roots_C_mul_prod_X_sub_C s α hc0, Multiset.filter_map, Multiset.card_map]
   have hset : {i : ι | ‖α i‖ = b ^ σ} = ↑(s.filter fun i ↦ ‖α i‖ = b ^ σ) := by
     ext i

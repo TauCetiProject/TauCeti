@@ -329,7 +329,6 @@ the series `1 + X + ∑_{n ≥ 2} p ^ ⌈√n⌉ Xⁿ` has no zeros of norm less
 theorem card_filter_zeroMultiset_norm_lt_boundaryZeroSeries :
     (((boundaryZeroSeries p).zeroMultiset 1 L).filter (‖·‖ < 1)).card = 0 :=
   Nat.le_zero.mp <| isLowestDominant_boundaryZeroSeries.card_filter_zeroMultiset_norm_lt_le
-    isRestricted_one_boundaryZeroSeries
 
 /-- **One zero on the unit sphere.** In every complete normed field extension `L` of `ℚ_[p]`,
 such as `ℂ_[p]`, the series `1 + X + ∑_{n ≥ 2} p ^ ⌈√n⌉ Xⁿ` has exactly one zero of norm `1`,

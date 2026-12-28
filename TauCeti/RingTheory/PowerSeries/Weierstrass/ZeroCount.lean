@@ -15,7 +15,10 @@ public import TauCeti.RingTheory.PowerSeries.RootBound
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.DiscPreparation
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Preparation
 import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.RingTheory.PowerSeries.Active
 import TauCeti.RingTheory.PowerSeries.Order
+import TauCeti.RingTheory.PowerSeries.Radius
+import TauCeti.RingTheory.PowerSeries.Weierstrass.Map
 import TauCeti.RingTheory.PowerSeries.Weierstrass.Strassmann
 
 /-!
@@ -33,20 +36,20 @@ restricted.
 
 At a radius `r > 0`, Weierstrass preparation over `L` writes `f = e * P` with `e` a unit of the
 ring of series restricted at `r` and `P` a polynomial. Taylor translation by a point `x` of the
-closed disc is multiplicative, and
-the translate of `e` has the nonzero constant term `e(x)`, so the multiplicity of `f` at `x` is the
-root multiplicity of `x` as a root of `P`. Hence the zeros of `f` in the closed disc of `L`,
-counted with multiplicity, form a finite multiset, the zero multiset of `f` on that disc: it
-consists of the roots of `P` in `L` of norm at most `r`. The distinguished degree of `f` at `r`,
-when it exists, is the last index `d` whose weighted coefficient norm `‖aₙ‖ rⁿ` attains the Gauss
-norm, and its lowest dominant degree is the first such index `l`. There are at most `d` zeros in
-the closed disc if `d` exists, and at most `l` in the open disc `‖x‖ < r` if `l` exists; both
-exist when `r > 0`. These bounds, the multiplicities and the membership criterion hold at every
-radius `r`. If `r ≥ 0` and `P` splits over `L`, in particular
-if `L` is algebraically closed, the bounds are equalities, and there are exactly `d - l` zeros on
-the sphere `‖x‖ = r`. If moreover `r ≥ 0` and `P` has degree at most `d`, all its roots lie in the
-closed disc. All counts include the zero `x = 0`. For `ℂ_p` these are the exact zero counts of
-`p`-adic analytic functions on closed and open discs.
+closed disc is multiplicative, and the translate of `e` has the nonzero constant term `e(x)`, so
+the multiplicity of `f` at `x` is the root multiplicity of `x` as a root of `P`. Hence the zeros of
+`f` in the closed disc of `L`, counted with multiplicity, form a finite multiset, the zero multiset
+of `f` on that disc: it consists of the roots of `P` in `L` of norm at most `r`. The distinguished
+degree of `f` at `r`, when it exists, is the last index `d` whose weighted coefficient norm `‖aₙ‖
+rⁿ` attains the Gauss norm, and its lowest dominant degree is the first such index `l`, when that
+norm is positive. There are at most `d` zeros in the closed disc if `d` exists, and at most `l` in
+the open disc `‖x‖ < r` if `l` exists; both exist when `r > 0`. These bounds, the multiplicities
+and the membership criterion hold at every radius `r`. If `r ≥ 0` and `P` splits over `L`, in
+particular if `L` is algebraically closed, the bounds are equalities, and there are exactly `d - l`
+zeros on the sphere `‖x‖ = r`. If moreover `r ≥ 0` and `P` has degree at most `d`, all its roots
+lie in the closed disc. The zero `x = 0` is counted with its multiplicity whenever it lies in the
+region counted. For `ℂ_p` these are the exact zero counts of `p`-adic analytic functions on closed
+and open discs.
 
 These counts refine Strassmann's bound
 `TauCeti.PowerSeries.IsDistinguished.encard_setOf_evalAt_eq_zero_le` for the number of distinct
@@ -94,7 +97,8 @@ boundary zeros.
   degree.
 * `TauCeti.PowerSeries.IsDistinguished.card_zeroMultiset_le`,
   `TauCeti.PowerSeries.IsLowestDominant.card_filter_zeroMultiset_norm_lt_le`: the zero multiset
-  has at most `d` elements, of which at most `l` lie in the open disc.
+  has at most `d` elements, and at most `l` of its elements lie in the open disc. The second bound
+  does not ask `f` to be restricted at `r`.
 * `TauCeti.PowerSeries.IsDistinguished.card_zeroMultiset_eq_of_splits`,
   `TauCeti.PowerSeries.IsLowestDominant.card_filter_zeroMultiset_norm_lt_eq_of_splits` and
   `TauCeti.PowerSeries.card_filter_zeroMultiset_norm_eq_eq_of_splits`: at a radius `r ≥ 0`, if a
@@ -125,6 +129,9 @@ boundary zeros.
 
 public section
 
+open scoped Topology
+open Filter
+
 namespace TauCeti.PowerSeries
 
 section ZeroMultiset
@@ -137,7 +144,8 @@ the multiset of points of that disc in which each `x` occurs as often as the mul
 at `x`, the order of the Taylor translate of `f` at `x`. It is unique when it exists
 (`PowerSeries.zeroMultiset_eq_of_order_taylor_eq`), and it exists when `f` is a nonzero series
 over an ultrametric field restricted at `r` and `L` is complete
-(`PowerSeries.IsRestricted.order_taylor_eq_count_zeroMultiset`); otherwise it is `0`. -/
+(`PowerSeries.IsRestricted.order_taylor_eq_count_zeroMultiset`). When no multiset with this
+property exists, it is `0`. -/
 noncomputable def _root_.PowerSeries.zeroMultiset (f : PowerSeries K) (r : ℝ) (L : Type*)
     [NormedField L] [NormedAlgebra K L] : Multiset L :=
   if h : ∃ Z : Multiset L, (∀ z ∈ Z, ‖z‖ ≤ r) ∧ ∀ x : L, ‖x‖ ≤ r →
@@ -197,6 +205,7 @@ theorem _root_.PowerSeries.zeroMultiset_zero (r : ℝ) :
   · rfl
 
 /-- At a negative radius the closed disc is empty, and so is the zero multiset. -/
+@[simp]
 theorem _root_.PowerSeries.zeroMultiset_eq_zero_of_neg (hr : r < 0) : f.zeroMultiset r L = 0 :=
   Multiset.eq_zero_of_forall_notMem fun x hx ↦
     ((norm_nonneg x).trans (_root_.PowerSeries.norm_le_of_mem_zeroMultiset hx)).not_gt hr
@@ -457,21 +466,6 @@ theorem card_filter_zeroMultiset_norm_eq_eq_of_splits (hd : IsDistinguished r d 
     Multiset.filter_congr (q := (‖·‖ = r)) fun x _ ↦ and_iff_left_of_imp le_of_eq]
   exact card_filter_roots_map_norm_eq_eq hd hl hr he hf hs
 
-omit [IsUltrametricDist K] in
-/-- Weierstrass preparation over a complete extension `L` of a series with coefficients in `K`. The
-field `K` need not be complete. -/
-private theorem IsDistinguished.exists_isUnit_isMonicOfDegree_mul_eq_map [IsUltrametricDist L]
-    (hd : IsDistinguished r d f) (hr : 0 < r) (hfr : f.IsRestricted r) :
-    ∃ (e : PowerSeries.IsRestricted.subring (R := L) r) (P : Polynomial L), IsUnit e ∧
-      P.IsMonicOfDegree d ∧ (e : PowerSeries L) * P =
-        _root_.PowerSeries.map (algebraMap K L) f := by
-  have hd' := hd.map (algebraMap K L) (norm_algebraMap' L)
-  -- `PowerSeries.map φ f` is definitionally `fun t ↦ φ (coeff t f)`, the series that
-  -- `MvPowerSeries.isRestricted_map` shows to be restricted.
-  exact hd'.exists_isUnit_isMonicOfDegree_mul_eq (isUnit_iff_ne_zero.mpr hd'.coeff_ne_zero) hr
-    (_root_.MvPowerSeries.isRestricted_map (C := 1) _ (algebraMap K L)
-      (fun a ↦ by rw [norm_algebraMap', one_mul]) hfr)
-
 /-- **Multiplicities in the zero multiset.** Let `f` be a nonzero power series over an
 ultrametric normed field `K`, restricted at `r`. In any complete normed field extension `L`,
 the multiplicity of `f` at every point `x` of the closed disc `‖x‖ ≤ r` of `L` is the multiplicity
@@ -591,21 +585,49 @@ theorem map_eq_prod_zeroMultiset (h : IsDiscPreparation r d f P U) (hr : 0 ≤ r
 end IsDiscPreparation
 
 /-- **At most `l` zeros in the open disc.** Let `f` be a power series over an ultrametric
-normed field, restricted at `r` with lowest dominant degree `l` there. In any complete normed
-field extension, the zeros of `f` in the open disc of radius `r`, counted with multiplicity, number
-at most `l`. -/
-theorem IsLowestDominant.card_filter_zeroMultiset_norm_lt_le (hl : IsLowestDominant r l f)
-    (hfr : f.IsRestricted r) : ((f.zeroMultiset r L).filter (‖·‖ < r)).card ≤ l := by
-  rcases le_or_gt r 0 with hr | hr
-  · rw [Multiset.filter_eq_nil.mpr fun x _ hx ↦ (hx.trans_le hr).not_ge (norm_nonneg x)]
-    simp
-  have : IsUltrametricDist L := .of_normedAlgebra K
-  obtain ⟨d, hd⟩ := exists_isDistinguished hr hfr hl.ne_zero
-  obtain ⟨e, P, he, hP, hf⟩ := hd.exists_isUnit_isMonicOfDegree_mul_eq_map (L := L) hr hfr
-  rw [← _root_.PowerSeries.zeroMultiset_map (K' := L),
-    (hd.map (algebraMap K L) (norm_algebraMap' L)).zeroMultiset_eq_roots_map hr.le he
-      hP.natDegree_eq.le hf]
-  exact (hl.map (algebraMap K L) (norm_algebraMap' L)).card_filter_roots_map_norm_lt_le hf
+normed field with lowest dominant degree `l` at `r`. In any complete normed field extension, the
+points of norm less than `r` in the zero multiset of `f` on the closed disc of radius `r` number at
+most `l`. The series need not be restricted at `r` itself. -/
+theorem IsLowestDominant.card_filter_zeroMultiset_norm_lt_le (hl : IsLowestDominant r l f) :
+    ((f.zeroMultiset r L).filter (‖·‖ < r)).card ≤ l := by
+  classical
+  set Z := (f.zeroMultiset r L).filter (‖·‖ < r) with hZ
+  rcases Z.empty_or_exists_mem with h0 | ⟨x, hx⟩
+  · simp [h0]
+  have hr : 0 < r := (norm_nonneg x).trans_lt (Multiset.mem_filter.mp hx).2
+  have hZne : f.zeroMultiset r L ≠ 0 := fun h ↦ by simp [hZ, h] at hx
+  have hspec : ∀ y : L, ‖y‖ ≤ r →
+      (_root_.PowerSeries.taylor y (_root_.PowerSeries.map (algebraMap K L) f)).order =
+        (f.zeroMultiset r L).count y := by
+    unfold _root_.PowerSeries.zeroMultiset at hZne ⊢
+    split_ifs at hZne ⊢ with h
+    · exact fun y hy ↦ by convert h.choose_spec.2 y hy
+    · exact absurd rfl hZne
+  -- At a radius `s < r` close to `r`, the distinguished degree of `f` is `l`.
+  have hev : ∀ᶠ s in 𝓝[<] r, (IsDistinguished s l f ∧ IsLowestDominant s l f) ∧
+      (∀ y ∈ Z.toFinset, ‖y‖ < s) ∧ 0 < s ∧ s < r := by
+    refine (hl.eventually_isDistinguished_and_isLowestDominant hr).and <|
+      ((Z.toFinset.eventually_all.mpr fun y hy ↦ ?_).and <|
+        (eventually_nhdsWithin_of_eventually_nhds (eventually_gt_nhds hr)).and
+          self_mem_nhdsWithin)
+    exact eventually_nhdsWithin_of_eventually_nhds
+      (eventually_gt_nhds (Multiset.mem_filter.mp (Multiset.mem_toFinset.mp hy)).2)
+  obtain ⟨s, ⟨hd, -⟩, hZs, hs, hsr⟩ := hev.exists
+  have hfs : f.IsRestricted s := by
+    refine _root_.PowerSeries.isRestricted_of_lt_radius (lt_of_lt_of_le ?_
+      (_root_.PowerSeries.le_radius_of_bound (f.gaussNorm norm r) (r := r.toNNReal) fun n ↦ ?_))
+    · rw [Real.eNorm_of_nonneg hs.le]
+      exact (ENNReal.ofReal_lt_ofReal_iff hr).mpr hsr
+    · rw [Real.coe_toNNReal r hr.le]
+      exact _root_.PowerSeries.le_gaussNorm norm r f hl.hasGaussNorm n
+  have hmul : f.zeroMultiset s L = (f.zeroMultiset r L).filter (‖·‖ ≤ s) := by
+    refine _root_.PowerSeries.zeroMultiset_eq_of_order_taylor_eq
+      (fun z hz ↦ (Multiset.mem_filter.mp hz).2) fun y hy ↦ ?_
+    rw [Multiset.count_filter_of_pos (p := (‖·‖ ≤ s)) hy, hspec y (hy.trans hsr.le)]
+  refine le_trans (Multiset.card_le_card ?_) (hd.card_zeroMultiset_le (L := L) hfs)
+  rw [hmul]
+  exact Multiset.le_filter.mpr ⟨Multiset.filter_le _ _,
+    fun y hy ↦ (hZs y (Multiset.mem_toFinset.mpr hy)).le⟩
 
 variable [IsAlgClosed L]
 
@@ -632,7 +654,7 @@ theorem IsLowestDominant.card_filter_zeroMultiset_norm_lt_eq (hl : IsLowestDomin
     (hr : 0 ≤ r) (hfr : f.IsRestricted r) : ((f.zeroMultiset r L).filter (‖·‖ < r)).card = l := by
   rcases hr.eq_or_lt with rfl | hr
   · obtain rfl := hl.eq_zero_of_radius_eq_zero
-    exact Nat.le_zero.mp (hl.card_filter_zeroMultiset_norm_lt_le hfr)
+    exact Nat.le_zero.mp (hl.card_filter_zeroMultiset_norm_lt_le)
   have : IsUltrametricDist L := .of_normedAlgebra K
   obtain ⟨d, hd⟩ := exists_isDistinguished hr hfr hl.ne_zero
   obtain ⟨e, P, he, _, hf⟩ := hd.exists_isUnit_isMonicOfDegree_mul_eq_map (L := L) hr hfr

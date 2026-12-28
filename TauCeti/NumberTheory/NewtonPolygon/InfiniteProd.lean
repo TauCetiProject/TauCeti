@@ -63,18 +63,19 @@ variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
 include hb hv
 
 /-- **Finite Newton faces of an entire Weierstrass product.** Let `a : ι → K` be a family of nonzero
-elements with `‖a i‖ → ∞` cofinitely, and let `W` be the product of `1 - (a i)⁻¹ X` in
-`PowerSeries.IsEntire.subring K`. For every real slope `σ`, the Newton polygon of `W` has a finite
+elements such that the product of `1 - (a i)⁻¹ X` converges unconditionally to `W` in
+`PowerSeries.IsEntire.subring K`, which forces `‖a i‖ → ∞` cofinitely. For every real slope `σ`, the Newton polygon of `W` has a finite
 face of slope `σ` from `{i | ‖a i‖ < b ^ σ}.ncard` to `{i | ‖a i‖ ≤ b ^ σ}.ncard`. No
 algebraic-closure hypothesis on `K` is needed. -/
 theorem isFiniteFace_newtonPolygon_of_hasProd {ι : Type*} {a : ι → K} {W : IsEntire.subring K}
-    (ha0 : ∀ i, a i ≠ 0) (ha : Tendsto (fun i ↦ ‖a i‖) cofinite atTop)
+    (ha0 : ∀ i, a i ≠ 0)
     (hW : HasProd (fun i ↦ IsEntire.polynomialHom
       (1 - Polynomial.C (a i)⁻¹ * Polynomial.X)) W)
     (σ : ℝ) :
     IsFiniteFace ((W : K⟦X⟧).newtonPolygon v) σ
       {i : ι | ‖a i‖ < b ^ σ}.ncard {i : ι | ‖a i‖ ≤ b ^ σ}.ncard := by
   classical
+  have ha := (multipliable_polynomialHom_one_sub_C_inv_mul_X_iff ha0).mp hW.multipliable
   rw [← hW.tprod_eq]
   let r : ℝ := b ^ σ
   have hr : 0 < r := Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ
@@ -103,7 +104,7 @@ theorem isFiniteFace_newtonPolygon_of_hasProd {ι : Type*} {a : ι → K} {W : I
     rw [hroots, Multiset.card_map, ← Finset.card_def, hprep.natDegree_eq])
   have hl_eq : l = {i : ι | ‖a i‖ < r}.ncard := by
     have hlt := card_filter_roots_norm_lt_of_isUnit_mul v hb hv hface
-      (hprep.isUnit hr) (hprep.natDegree_eq.trans hu_eq.symm).le
+      (hprep.isUnit hr)
       ((mul_comm _ _).trans hprep.eq_mul.symm) hsplits
     rw [← hlt, hroots]
     have hset : {i : ι | ‖a i‖ < r} = ↑(s.filter fun i ↦ ‖a i‖ < r) := by
@@ -125,12 +126,12 @@ each real slope `σ` in the Newton polygon of `W = ∏ (1 - (a i)⁻¹ X)` is th
 with `v (a i) = -σ`. -/
 theorem newtonSlopeMultiplicity_eq_ncard_addValuation_of_hasProd {ι : Type*} {a : ι → K}
     {W : IsEntire.subring K} (ha0 : ∀ i, a i ≠ 0)
-    (ha : Tendsto (fun i ↦ ‖a i‖) cofinite atTop)
     (hW : HasProd (fun i ↦ IsEntire.polynomialHom
       (1 - Polynomial.C (a i)⁻¹ * Polynomial.X)) W)
     (σ : ℝ) :
     (W : K⟦X⟧).newtonSlopeMultiplicity v σ =
       {i : ι | v (a i) = ((-σ : ℝ) : WithTop ℝ)}.ncard := by
+  have ha := (multipliable_polynomialHom_one_sub_C_inv_mul_X_iff ha0).mp hW.multipliable
   rw [← hW.tprod_eq, newtonSlopeMultiplicity_tprod_polynomialHom_one_sub_C_inv_mul_X v hb hv ha σ]
   congr 1
   ext i

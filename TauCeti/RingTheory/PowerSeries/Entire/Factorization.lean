@@ -105,18 +105,15 @@ theorem finite_setOf_norm_le_of_encard_le_order_taylor {ι L : Type*} [NormedFie
   classical
   have hcount : ∀ i, ‖α i‖ ≤ r → {j : ι | α j = α i}.encard ≤ (f.zeroMultiset r L).count (α i) :=
     fun i hi ↦ (hα i).trans_eq ((hf.isRestricted r).order_taylor_eq_count_zeroMultiset hf0 hi)
-  refine ((f.zeroMultiset r L).toFinset.finite_toSet.biUnion (t := fun x ↦ {j : ι | α j = x})
-      fun x hx ↦ ?_).subset fun i hi ↦ ?_
-  · rcases Set.eq_empty_or_nonempty {j : ι | α j = x} with he | ⟨i, rfl⟩
-    · simp [he]
-    · have hir : ‖α i‖ ≤ r :=
-        _root_.PowerSeries.norm_le_of_mem_zeroMultiset (Multiset.mem_toFinset.mp hx)
-      exact Set.encard_lt_top_iff.mp ((hcount i hir).trans_lt (ENat.natCast_lt_top _))
-  · have h1 : (1 : ℕ∞) ≤ {j : ι | α j = α i}.encard :=
+  refine Set.Finite.of_finite_fibers α ((f.zeroMultiset r L).finite_toSet.subset ?_) ?_
+  · rintro - ⟨i, hi, rfl⟩
+    have h1 : (1 : ℕ∞) ≤ {j : ι | α j = α i}.encard :=
       Set.one_le_encard_iff_nonempty.mpr ⟨i, rfl⟩
     have hc : 0 < (f.zeroMultiset r L).count (α i) := by
       exact_mod_cast h1.trans (hcount i hi)
-    exact Set.mem_biUnion (Multiset.mem_toFinset.mpr (Multiset.count_pos.mp hc)) rfl
+    exact Multiset.count_pos.mp hc
+  · rintro - ⟨i, hi, rfl⟩
+    exact (Set.finite_of_encard_le_coe (hcount i hi)).subset fun j hj ↦ hj.2
 
 omit [CompleteSpace K] in
 /-- **Zero-norm growth, with multiplicity.** Let `f` be a nonzero entire series over an ultrametric

@@ -21,18 +21,19 @@ bound for quotients of preparation polynomials at nested radii.
 The polynomial root estimate is
 `Polynomial.Monic.exists_apply_pow_le_apply_coeff_of_eval_eq_zero`.
 
-Over an ultrametric normed field the two dominant degrees of a nonzero polynomial `P` at a
-radius `c` count its roots, with multiplicity: the distinguished degree (the last index
-attaining the Gauss norm) bounds the number of roots in the closed disc `‖x‖ ≤ c`, and the
-lowest dominant degree (the first such index) bounds the number in the open disc `‖x‖ < c`.
-These two upper bounds hold at every radius `c`. If `c ≥ 0` and `P` splits, both bounds are
-equalities, so their difference counts the roots on the sphere `‖x‖ = c`. At a radius `c > 0`,
-the linear factor `X - b` has distinguished
-degree `1` or `0` according as `‖b‖ ≤ c` or not, and lowest dominant degree `1` or
-`0` according as `‖b‖ < c` or not; both degrees add under products, and the factor of `P` without
-roots contributes nonnegative degrees. No valuation, Newton polygon or completeness is involved; the
-counts in terms of the endpoints of a finite Newton face for a real additive valuation are
-`Polynomial.card_filter_roots_lt_addValuation` and `Polynomial.card_filter_roots_le_addValuation`.
+Over an ultrametric normed field the two dominant degrees of a polynomial `P` at a radius `c`,
+when they exist, count its roots, with multiplicity: the distinguished degree (the last index
+attaining the Gauss norm) bounds the number of roots in the closed disc `‖x‖ ≤ c`, and the lowest
+dominant degree (the first index attaining a positive Gauss norm) bounds the number in the open
+disc `‖x‖ < c`. Both exist for a nonzero polynomial at a radius `c > 0`, but neither does for
+`P = X` at `c = 0`. If `c ≥ 0`, `P` splits and the degree exists, the bound is an equality, so when
+both degrees exist their difference counts the roots on the sphere `‖x‖ = c`. At a radius `c > 0`,
+the linear factor `X - b` has distinguished degree `1` or `0` according as `‖b‖ ≤ c` or not, and
+lowest dominant degree `1` or `0` according as `‖b‖ < c` or not; both degrees add under products,
+and the factor of `P` without roots contributes nonnegative degrees. No valuation, Newton polygon
+or completeness is involved; the counts in terms of the endpoints of a finite Newton face for a
+real additive valuation are `Polynomial.card_filter_roots_lt_addValuation` and
+`Polynomial.card_filter_roots_le_addValuation`.
 
 ## Main results
 

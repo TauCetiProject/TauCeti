@@ -26,7 +26,9 @@ bounded homomorphism need not preserve multiplicative units in general.
 
 The comparison of given prepared factorizations uses only uniqueness and needs no completeness.
 Completeness of the target suffices to show that a mapped factorization has the preparation
-normalizations. These results apply in particular to isometric extensions of complete
+normalizations. A series distinguished at a positive radius also has a prepared factorization over
+any complete ultrametric normed field extension of its coefficient field
+(`TauCeti.PowerSeries.IsDistinguished.exists_isUnit_isMonicOfDegree_mul_eq_map`). These results apply in particular to isometric extensions of complete
 ultrametric fields: `IsMulDistinguished.map` supplies the image distinguishedness.
 
 ## References
@@ -130,5 +132,29 @@ theorem IsMulDistinguished.isNormMulUnit_restrictedMap_and_gaussNorm_map_eq_of_m
   exact ⟨hu, hn⟩
 
 end Preparation
+
+section Extension
+
+variable {K : Type*} [NormedField K] {L : Type*} [NormedField L] [NormedAlgebra K L]
+  [IsUltrametricDist L] [CompleteSpace L] {r : ℝ} {d : ℕ} {f : PowerSeries K}
+
+/-- **Weierstrass preparation over a complete extension.** Let `f` be a power series over a normed
+field `K`, restricted at `r > 0` and distinguished of degree `d` there, and let `L` be a complete
+ultrametric normed field extension of `K`. Then `f`, read over `L`, is the product of a unit of the
+ring of series over `L` restricted at `r` and a monic polynomial of degree `d`. The field `K` need
+not be complete. -/
+theorem IsDistinguished.exists_isUnit_isMonicOfDegree_mul_eq_map
+    (hd : IsDistinguished r d f) (hr : 0 < r) (hfr : f.IsRestricted r) :
+    ∃ (e : PowerSeries.IsRestricted.subring (R := L) r) (P : Polynomial L), IsUnit e ∧
+      P.IsMonicOfDegree d ∧ (e : PowerSeries L) * P =
+        _root_.PowerSeries.map (algebraMap K L) f := by
+  have hd' := hd.map (algebraMap K L) (norm_algebraMap' L)
+  -- `PowerSeries.map φ f` is definitionally `fun t ↦ φ (coeff t f)`, the series that
+  -- `MvPowerSeries.isRestricted_map` shows to be restricted.
+  exact hd'.exists_isUnit_isMonicOfDegree_mul_eq (isUnit_iff_ne_zero.mpr hd'.coeff_ne_zero) hr
+    (_root_.MvPowerSeries.isRestricted_map (C := 1) _ (algebraMap K L)
+      (fun a ↦ by rw [norm_algebraMap', one_mul]) hfr)
+
+end Extension
 
 end TauCeti.PowerSeries
