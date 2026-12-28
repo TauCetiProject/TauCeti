@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.Topology.KrullDimension
 import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 import Mathlib.RingTheory.KrullDimension.Field
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.RingTheory.KrullDimension.Integral
 
 /-!
@@ -44,6 +45,10 @@ morphism on the source is universally closed
 (`AlgebraicGeometry.IsProper.of_comp_surjective`). For `f : X ⟶ Y` proper and `Z` separated over
 `S`, the morphism `pullback.lift f g hg : X ⟶ Y ×_S Z`, such as the graph of `g : X ⟶ Z`, is proper
 (`AlgebraicGeometry.IsProper.pullback_lift`).
+
+In a commutative square `p ≫ g = f ≫ i` with `p` surjective and `g` locally of finite type,
+if `p` and `i` are proper, then `g` is proper if and only if `f` is proper
+(`AlgebraicGeometry.IsProper.iff_of_commSq`).
 
 For a universally closed morphism `f : X ⟶ Y` and an affine open `U ⊆ Y`, the ring map
 `Γ(Y, U) ⟶ Γ(X, f⁻¹U)` is integral
@@ -82,6 +87,21 @@ theorem IsProper.of_comp_surjective {W X S : Scheme.{u}}
     IsProper p := by
   have := UniversallyClosed.of_comp_surjective a p
   exact ⟨⟩
+
+/-- If `p` is surjective, `p` and `i` are proper and `g` is locally of finite type, then
+`g` is proper if and only if `f` is proper in a commutative square. -/
+theorem IsProper.iff_of_commSq {X Y X' Y' : Scheme.{u}}
+    {p : X ⟶ X'} {i : Y ⟶ Y'} {f : X ⟶ Y} {g : X' ⟶ Y'}
+    [Surjective p] [IsProper p] [IsProper i] [LocallyOfFiniteType g]
+    (h : p ≫ g = f ≫ i) : IsProper g ↔ IsProper f := by
+  constructor
+  · intro
+    have : IsProper (f ≫ i) := by rw [← h]; infer_instance
+    exact IsProper.of_comp f i
+  · intro
+    have : IsProper (p ≫ g) := by rw [h]; infer_instance
+    have := IsSeparated.of_comp_surjective p g
+    exact IsProper.of_comp_surjective p g
 
 /-- For `f : X ⟶ Y` proper and `q : Z ⟶ S` separated, the morphism
 `pullback.lift f g hg : X ⟶ Y ×_S Z` is proper. -/
