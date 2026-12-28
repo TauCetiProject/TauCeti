@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Stirling
-public import TauCeti.Order.Grade.RankGenFun
+public import TauCeti.Order.Grade.Rank.GenFun
 public import TauCeti.Order.Partition.Grade
 
 import TauCeti.Combinatorics.Enumerative.Stirling.Setoid

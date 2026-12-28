@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.BoxLattice.Basic
-public import TauCeti.Order.Grade.RankGenFun
+public import TauCeti.Order.Grade.Rank.GenFun
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 
 import Mathlib.Algebra.BigOperators.Fin

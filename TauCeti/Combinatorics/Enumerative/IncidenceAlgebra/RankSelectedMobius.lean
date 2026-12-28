@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Reduced
-public import TauCeti.Order.Grade.RankSelectedInterval
-import TauCeti.Algebra.BigOperators.Group.Finset.Subtype
+public import TauCeti.Order.Grade.Rank.SelectedInterval
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 
 /-!
@@ -107,6 +106,43 @@ theorem rankSelectedMu_apply [LocallyFiniteOrder (rankSelectedIcc s t S)]
   classical
   exact (dite_eq_left hst).trans (mu_subtype_congr _ _ _ _ fun _ _ _ ↦ Iff.rfl)
 
+/-- Let `Q = {x // q x}` be a subset of `P` which contains `s` and `t` and whose elements strictly
+between `s` and `t` are those with rank above `s` in `S`. Then `μ_S(s, t)` is the value at `(s, t)`
+of the Möbius function of `Q`. -/
+theorem rankSelectedMu_eq_mu_subtype {q : P → Prop} [LocallyFiniteOrder (Subtype q)]
+    [DecidableEq (Subtype q)] (hs : q s) (ht : q t)
+    (h : ∀ x, s < x → x < t → (q x ↔ grade ℕ x - grade ℕ s ∈ S)) :
+    rankSelectedMu K S s t = mu K (⟨s, hs⟩ : Subtype q) ⟨t, ht⟩ := by
+  classical
+  by_cases hst : s ≤ t
+  · rw [rankSelectedMu_apply hst]
+    refine mu_subtype_congr _ _ _ _ fun x hsx hxt ↦ ?_
+    rw [mem_rankSelectedIcc_of_lt_of_lt hsx hxt, h x hsx hxt]
+  · rw [apply_eq_zero_of_not_le hst, apply_eq_zero_of_not_le (mt Subtype.coe_le_coe.2 hst)]
+
+/-- The function `μ_S` only depends on the nonzero elements of `S`. -/
+theorem rankSelectedMu_congr {S T : Set ℕ} (h : ∀ n ≠ 0, n ∈ S ↔ n ∈ T) :
+    (rankSelectedMu K S : IncidenceAlgebra K P) = rankSelectedMu K T := by
+  classical
+  ext s t hst
+  rw [rankSelectedMu_apply (S := T) hst]
+  refine rankSelectedMu_eq_mu_subtype _ _ fun x hsx hxt ↦ ?_
+  rw [mem_rankSelectedIcc_of_lt_of_lt hsx hxt, h _ (Nat.sub_pos_of_lt (grade_strictMono hsx)).ne']
+
+/-- Adding `0` to `S` does not change `μ_S`. -/
+@[simp]
+theorem rankSelectedMu_insert_zero (S : Set ℕ) :
+    (rankSelectedMu K (insert 0 S) : IncidenceAlgebra K P) = rankSelectedMu K S :=
+  rankSelectedMu_congr fun n hn ↦ by simp [hn]
+
+/-- The Möbius function of the Veronese subposet `P^(k)`, the elements of `P` of grade divisible by
+`k`, is the restriction of `μ_S` for `S` the set of multiples of `k`. -/
+theorem VeroneseSubposet.mu_eq_rankSelectedMu {k : ℕ} [LocallyFiniteOrder (VeroneseSubposet P k)]
+    [DecidableEq (VeroneseSubposet P k)] (s t : VeroneseSubposet P k) :
+    mu K s t = rankSelectedMu K {n | k ∣ n} (s : P) t :=
+  (rankSelectedMu_eq_mu_subtype (q := fun x : P ↦ k ∣ grade ℕ x) s.property t.property
+    fun _ hsx _ ↦ (Nat.dvd_sub_iff_left (grade_strictMono hsx).le s.property).symm).symm
+
 /-- If all ranks are selected, then `μ_S` is the Möbius function of `P`. -/
 @[simp]
 theorem rankSelectedMu_univ [DecidableEq P] :
@@ -117,11 +153,37 @@ theorem rankSelectedMu_univ [DecidableEq P] :
     rankSelectedIcc_univ s t ▸ Set.ordConnected_Icc
   rw [rankSelectedMu_apply hst, mu_subtype]
 
-/-- The value of `μ_S` on an interval with one element is `1`. -/
+/-- The diagonal values of `μ_S` are `1`. -/
 @[simp]
 theorem rankSelectedMu_self (S : Set ℕ) (s : P) : rankSelectedMu K S s s = 1 := by
   classical
   rw [rankSelectedMu_apply le_rfl, mu_self]
+
+/-- The recursion for `μ_S`: for `s ≠ t`, the value `μ_S(s, t)` is minus the sum of `μ_S(s, u)` over
+the elements `u` of the rank-selected interval `[s, t]_S` with `u < t`. -/
+theorem rankSelectedMu_eq_neg_sum_Ico_of_ne [DecidableEq P] (S : Set ℕ) [DecidablePred (· ∈ S)]
+    (hst : s ≠ t) :
+    rankSelectedMu K S s t =
+      -∑ u ∈ Ico s t with u = s ∨ grade ℕ u - grade ℕ s ∈ S, rankSelectedMu K S s u := by
+  classical
+  by_cases hle : s ≤ t
+  swap
+  · simp [apply_eq_zero_of_not_le hle, Ico_eq_empty (mt le_of_lt hle)]
+  rw [rankSelectedMu_apply hle, mu_eq_neg_sum_Ico_of_ne (mt (congrArg Subtype.val) hst), neg_inj,
+    subtype_Ico_eq]
+  -- Both sides are sums over the elements `u < t` of `[s, t]_S`.
+  rw [← filter_congr fun u hu ↦ mem_rankSelectedIcc_of_le_of_lt (S := S) (mem_Ico.1 hu).1
+    (mem_Ico.1 hu).2, ← sum_subtype_eq_sum_filter]
+  exact sum_congr rfl fun u hu ↦ (rankSelectedMu_eq_mu_subtype _ _ fun x hsx hxu ↦
+    mem_rankSelectedIcc_of_lt_of_lt hsx (hxu.trans (mem_Ico.1 (mem_subtype.1 hu)).2)).symm
+
+/-- If no rank is selected, then `μ_S(s, t) = -1` for `s < t`: the only elements of `[s, t]_S` are
+`s` and `t`. -/
+@[simp]
+theorem rankSelectedMu_empty_of_lt (hst : s < t) : rankSelectedMu K ∅ s t = -1 := by
+  classical
+  rw [rankSelectedMu_eq_neg_sum_Ico_of_ne ∅ hst.ne]
+  simp [sum_filter, hst]
 
 variable {L F : Type*} [AddCommGroup L] [One L] [FunLike F K L] [AddMonoidHomClass F K L]
 
@@ -138,40 +200,8 @@ end Preorder
 
 section PartialOrder
 
-variable {P : Type*} [PartialOrder P] [GradeOrder ℕ P] [LocallyFiniteOrder P] {s t : P} {S : Set ℕ}
+variable {P : Type*} [PartialOrder P] [GradeOrder ℕ P] [LocallyFiniteOrder P]
   {K : Type*} [AddCommGroup K] [One K]
-
-/-- Let `Q = {x // q x}` be a subset of `P` which contains `s` and `t` and whose elements strictly
-between `s` and `t` are those with rank above `s` in `S`. Then `μ_S(s, t)` is the value at `(s, t)`
-of the Möbius function of `Q`. -/
-theorem rankSelectedMu_eq_mu_subtype {q : P → Prop} [LocallyFiniteOrder (Subtype q)]
-    [DecidableEq (Subtype q)] (hs : q s) (ht : q t)
-    (h : ∀ x, s < x → x < t → (q x ↔ grade ℕ x - grade ℕ s ∈ S)) :
-    rankSelectedMu K S s t = mu K (⟨s, hs⟩ : Subtype q) ⟨t, ht⟩ := by
-  classical
-  by_cases hst : s ≤ t
-  · rw [rankSelectedMu_apply hst]
-    refine mu_subtype_congr _ _ _ _ fun x hsx hxt ↦ ?_
-    obtain rfl | hsx' := hsx.eq_or_lt
-    · simp [hs, hst]
-    obtain rfl | hxt' := hxt.eq_or_lt
-    · simp [ht, hst]
-    simp [hsx, hxt, hsx'.ne', hxt'.ne, h x hsx' hxt']
-  · rw [apply_eq_zero_of_not_le hst, apply_eq_zero_of_not_le (mt Subtype.coe_le_coe.2 hst)]
-
-/-- The function `μ_S` only depends on the nonzero elements of `S`. -/
-theorem rankSelectedMu_congr {S T : Set ℕ} (h : ∀ n ≠ 0, n ∈ S ↔ n ∈ T) :
-    (rankSelectedMu K S : IncidenceAlgebra K P) = rankSelectedMu K T := by
-  classical
-  ext s t hst
-  rw [rankSelectedMu_apply hst, rankSelectedMu_apply hst]
-  exact mu_subtype_congr _ _ _ _ fun x _ _ ↦ by rw [rankSelectedIcc_congr h]
-
-/-- Adding `0` to `S` does not change `μ_S`. -/
-@[simp]
-theorem rankSelectedMu_insert_zero (S : Set ℕ) :
-    (rankSelectedMu K (insert 0 S) : IncidenceAlgebra K P) = rankSelectedMu K S :=
-  rankSelectedMu_congr fun n hn ↦ by simp [hn]
 
 /-- The values `μ_S(s, u)` for `u` in the rank-selected interval `[s, t]_S` sum to `1` if `s = t`,
 and to `0` otherwise. -/
@@ -183,41 +213,13 @@ theorem sum_Icc_filter_rankSelectedMu [DecidableEq P] (S : Set ℕ) (s t : P)
   by_cases hst : s ≤ t
   swap
   · simp [Icc_eq_empty hst, mt le_of_eq hst]
-  rw [← sum_Icc_subtype (p := (· ∈ rankSelectedIcc s t S)) ⟨s, left_mem_rankSelectedIcc.2 hst⟩
-    ⟨t, right_mem_rankSelectedIcc.2 hst⟩]
-  have hsum := sum_Icc_mu_right (𝕜 := K) (⟨s, left_mem_rankSelectedIcc.2 hst⟩ :
-    rankSelectedIcc s t S) ⟨t, right_mem_rankSelectedIcc.2 hst⟩
-  rw [if_congr Subtype.mk_eq_mk rfl rfl] at hsum
-  rw [← hsum]
-  refine sum_congr rfl fun u _ ↦ rankSelectedMu_eq_mu_subtype _ u.property fun x hsx hxu ↦ ?_
-  have hxt : x < t := hxu.trans_le (mem_rankSelectedIcc.1 u.property).1.2
-  simp [hsx.le, hxt.le, hsx.ne', hxt.ne]
-
-/-- The recursion for `μ_S`: for `s ≠ t`, the value `μ_S(s, t)` is minus the sum of `μ_S(s, u)` over
-the elements `u ≠ t` of the rank-selected interval `[s, t]_S`. -/
-theorem rankSelectedMu_eq_neg_sum_Ico_of_ne [DecidableEq P] (S : Set ℕ) [DecidablePred (· ∈ S)]
-    (hst : s ≠ t) :
-    rankSelectedMu K S s t =
-      -∑ u ∈ Ico s t with u = s ∨ grade ℕ u - grade ℕ s ∈ S, rankSelectedMu K S s u := by
-  classical
-  by_cases hle : s ≤ t
-  swap
-  · simp [apply_eq_zero_of_not_le hle, Ico_eq_empty (mt le_of_lt hle)]
-  have hsum := sum_Icc_filter_rankSelectedMu (K := K) S s t
-  rw [ite_eq_right hst, Icc_eq_cons_Ico hle, filter_cons,
-    ite_eq_left (right_mem_rankSelectedIcc.2 hle), sum_cons] at hsum
-  rw [eq_neg_of_add_eq_zero_left hsum]
-  refine congrArg _ (sum_congr (filter_congr fun u hu ↦ ?_) fun _ _ ↦ rfl)
-  obtain ⟨hsu, hut⟩ := mem_Ico.1 hu
-  simp [hsu, hut.le, hut.ne]
-
-/-- If no rank is selected, then `μ_S(s, t) = -1` for `s < t`: the only elements of `[s, t]_S` are
-`s` and `t`. -/
-@[simp]
-theorem rankSelectedMu_empty_of_lt (hst : s < t) : rankSelectedMu K ∅ s t = -1 := by
-  classical
-  rw [rankSelectedMu_eq_neg_sum_Ico_of_ne ∅ hst.ne]
-  simp [sum_filter, hst]
+  obtain rfl | hne := eq_or_ne s t
+  · simp [sum_filter]
+  rw [ite_eq_right hne, Icc_eq_cons_Ico hst, filter_cons,
+    ite_eq_left (right_mem_rankSelectedIcc.2 hst), sum_cons,
+    rankSelectedMu_eq_neg_sum_Ico_of_ne S hne, neg_add_eq_zero]
+  exact sum_congr (filter_congr fun u hu ↦ (mem_rankSelectedIcc_of_le_of_lt (mem_Ico.1 hu).1
+    (mem_Ico.1 hu).2).symm) fun _ _ ↦ rfl
 
 /-- Let `S` be the set of multiples of `k`. The values `μ_S(s, u)`, for the elements `u` of `[s, t]`
 such that `k` divides the lengths of both `[s, u]` and `[u, t]`, sum to `1` if `s = t`, and to `0`
@@ -239,14 +241,6 @@ theorem sum_Icc_filter_dvd_rankSelectedMu [DecidableEq P] (k : ℕ) (s t : P) :
   · rw [filter_false_of_mem fun u hu h ↦ hk (hadd hu ▸ dvd_add h.1 h.2), sum_empty, ite_eq_right]
     rintro rfl
     simp at hk
-
-/-- The Möbius function of the Veronese subposet `P^(k)`, the elements of `P` of grade divisible by
-`k`, is the restriction of `μ_S` for `S` the set of multiples of `k`. -/
-theorem VeroneseSubposet.mu_eq_rankSelectedMu {k : ℕ} [LocallyFiniteOrder (VeroneseSubposet P k)]
-    [DecidableEq (VeroneseSubposet P k)] (s t : VeroneseSubposet P k) :
-    mu K s t = rankSelectedMu K {n | k ∣ n} (s : P) t :=
-  (rankSelectedMu_eq_mu_subtype (q := fun x : P ↦ k ∣ grade ℕ x) s.property t.property
-    fun _ hsx _ ↦ (Nat.dvd_sub_iff_left (grade_mono hsx.le) s.property).symm).symm
 
 end PartialOrder
 

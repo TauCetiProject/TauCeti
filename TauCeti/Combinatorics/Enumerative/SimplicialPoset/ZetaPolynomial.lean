@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.StanleyZeta
 public import TauCeti.Combinatorics.Enumerative.SimplicialPoset
-public import TauCeti.Order.Grade.RankGenFun
+public import TauCeti.Order.Grade.Rank.GenFun
 
 /-!
 # The zeta polynomial of a simplicial poset

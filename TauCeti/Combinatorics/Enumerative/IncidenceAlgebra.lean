@@ -19,7 +19,8 @@ maps preserving `1` carry it from one coefficient group to another (`IncidenceAl
 Hence the Möbius function of an order-connected subset, such as an interval, is the restriction of
 that of the ambient order (`IncidenceAlgebra.mu_subtype`), and `μ(a, b)` only depends on the
 isomorphism type of the interval `[a, b]` (`OrderIso.mu_eq_mu_of_Icc`). The value `μ(a, b)` in a
-subset only depends on the elements of the subset between `a` and `b` (`TauCeti.mu_subtype_congr`).
+subset only depends on the elements of the subset strictly between `a` and `b`
+(`TauCeti.mu_subtype_congr`).
 
 Mathlib's `IncidenceAlgebra.moebius_inversion_bot` recovers `f` from its lower sums
 `g x = ∑_{y ≤ x} f y` as `f x = ∑_{y ≤ x} μ(y, x) g y`. This file proves the converse direction:
@@ -44,12 +45,13 @@ strong induction on `x`, applying Weisner's theorem to the join `a` of the atoms
 ## Main results
 
 * `OrderEmbedding.mu_map` — an order embedding `f` with order-connected range satisfies
-  `μ(f a, f b) = μ(a, b)`.
+  `μ(f a, f b) = μ(a, b)`. For given `a` and `b` it suffices that the range contains all elements
+  strictly between `f a` and `f b` (`OrderEmbedding.mu_map_of_forall_mem_range`).
 * `OrderIso.mu_map_subtype` — an order isomorphism onto an order-connected subset preserves `μ`.
 * `IncidenceAlgebra.mu_subtype` — on an order-connected subset `s`, `μ_s(a, b) = μ(a, b)`.
 * `OrderIso.mu_eq_mu_of_Icc` — if `[a, b] ≃o [c, d]`, then `μ(a, b) = μ(c, d)`.
-* `TauCeti.mu_subtype_congr` — two subsets with the same elements between `a` and `b` have the same
-  Möbius value at `(a, b)`.
+* `TauCeti.mu_subtype_congr` — two subsets with the same elements strictly between `a` and `b` have
+  the same Möbius value at `(a, b)`.
 * `IncidenceAlgebra.map_mu` — an additive map `f : 𝕜 → 𝕝` with `f 1 = 1` satisfies
   `f (μ_𝕜(a, b)) = μ_𝕝(a, b)`.
 * `IncidenceAlgebra.mu_eq_of_sum_Icc_eq` — if `∑_{y ∈ [a, x]} g y` is `1` for `x = a` and `0` for
@@ -108,6 +110,20 @@ instance [AddZeroClass R] : IsAddApply (IncidenceAlgebra R α) := {}
 
 end Sum
 
+section Mu
+
+variable {𝕜 α : Type*} [AddCommGroup 𝕜] [One 𝕜] [Preorder α] [LocallyFiniteOrder α]
+  [DecidableEq α]
+
+/-- If `μ(a, b)` is nonzero, then `a = b` or `a < b`. In a partial order this is
+`IncidenceAlgebra.le_of_ne_zero`; in a preorder it excludes that `a` and `b` are different elements
+with `a ≤ b` and `b ≤ a`. -/
+theorem eq_or_lt_of_mu_ne_zero {a b : α} (h : mu 𝕜 a b ≠ 0) : a = b ∨ a < b := by
+  by_contra! hab
+  exact h (by rw [mu_eq_neg_sum_Ico_of_ne hab.1, Ico_eq_empty hab.2, sum_empty, neg_zero])
+
+end Mu
+
 end IncidenceAlgebra
 
 namespace OrderEmbedding
@@ -116,20 +132,36 @@ variable {𝕜 α β : Type*} [AddCommGroup 𝕜] [One 𝕜]
   [Preorder α] [LocallyFiniteOrder α] [DecidableEq α]
   [Preorder β] [LocallyFiniteOrder β] [DecidableEq β]
 
-/-- The Möbius function is invariant under order embeddings with order-connected range: such an
-embedding identifies each interval `[a, b]` with the interval `[f a, f b]`. -/
-theorem mu_map (f : α ↪o β) (hf : (Set.range f).OrdConnected) (a b : α) :
-    mu 𝕜 (f a) (f b) = mu 𝕜 a b := by
+/-- If the range of an order embedding `f` contains all elements strictly between `f a` and `f b`,
+then `μ(f a, f b) = μ(a, b)`. -/
+theorem mu_map_of_forall_mem_range (f : α ↪o β) {a b : α}
+    (hf : ∀ y, f a < y → y < f b → y ∈ Set.range f) : mu 𝕜 (f a) (f b) = mu 𝕜 a b := by
   induction hn : #(Icc a b) using Nat.strong_induction_on generalizing b with
   | _ n ih =>
     by_cases hab : a = b
     · subst b
       simp
-    rw [mu_eq_neg_sum_Ico_of_ne (f.injective.ne hab), mu_eq_neg_sum_Ico_of_ne hab, neg_inj,
-      ← f.map_Ico hf, sum_map]
-    refine sum_congr rfl fun x hx => ?_
-    obtain ⟨hax, hxb⟩ := mem_Ico.1 hx
-    exact ih _ (hn ▸ card_Icc_lt_card_Icc_right (hax.trans hxb.le) le_rfl hxb) x rfl
+    rw [mu_eq_neg_sum_Ico_of_ne (f.injective.ne hab), mu_eq_neg_sum_Ico_of_ne hab, neg_inj]
+    have hsub : (Ico a b).map f.toEmbedding ⊆ Ico (f a) (f b) := fun y hy ↦ by
+      obtain ⟨x, hx, rfl⟩ := mem_map.1 hy
+      simpa using hx
+    rw [← sum_subset hsub fun y hy hy' ↦ ?_, sum_map]
+    · refine sum_congr rfl fun x hx => ?_
+      obtain ⟨hax, hxb⟩ := mem_Ico.1 hx
+      exact ih _ (hn ▸ card_Icc_lt_card_Icc_right (hax.trans hxb.le) le_rfl hxb)
+        (fun y hay hyx ↦ hf y hay (hyx.trans (f.lt_iff_lt.2 hxb))) rfl
+    -- If the term of `y` is nonzero, then `y` is `f a` or lies strictly between `f a` and `f b`.
+    · by_contra hne
+      have hyb := (mem_Ico.1 hy).2
+      obtain ⟨x, rfl⟩ : y ∈ Set.range f :=
+        (eq_or_lt_of_mu_ne_zero hne).elim (fun h ↦ ⟨a, h⟩) fun h ↦ hf y h hyb
+      exact hy' (mem_map_of_mem _ (by simpa using hy))
+
+/-- The Möbius function is invariant under order embeddings with order-connected range: such an
+embedding identifies each interval `[a, b]` with the interval `[f a, f b]`. -/
+theorem mu_map (f : α ↪o β) (hf : (Set.range f).OrdConnected) (a b : α) :
+    mu 𝕜 (f a) (f b) = mu 𝕜 a b :=
+  f.mu_map_of_forall_mem_range fun _ hay hyb ↦ hf.out ⟨a, rfl⟩ ⟨b, rfl⟩ ⟨hay.le, hyb.le⟩
 
 /-- The Möbius function is invariant under order isomorphisms. -/
 @[simp]
@@ -192,24 +224,23 @@ end OrderIso
 namespace TauCeti
 
 /-- The value `μ(a, b)` in a subset with the induced order only depends on the elements of the
-subset between `a` and `b`. -/
+subset strictly between `a` and `b`. -/
 theorem mu_subtype_congr {𝕜 α : Type*} [AddCommGroup 𝕜] [One 𝕜] [Preorder α] {p q : α → Prop}
     {_ : LocallyFiniteOrder (Subtype p)} {_ : DecidableEq (Subtype p)}
     {_ : LocallyFiniteOrder (Subtype q)} {_ : DecidableEq (Subtype q)} {a b : α}
-    (hpa : p a) (hpb : p b) (hqa : q a) (hqb : q b) (h : ∀ x, a ≤ x → x ≤ b → (p x ↔ q x)) :
+    (hpa : p a) (hpb : p b) (hqa : q a) (hqb : q b) (h : ∀ x, a < x → x < b → (p x ↔ q x)) :
     mu 𝕜 (⟨a, hpa⟩ : Subtype p) ⟨b, hpb⟩ = mu 𝕜 (⟨a, hqa⟩ : Subtype q) ⟨b, hqb⟩ := by
   classical
-  by_cases hab : a ≤ b
-  · -- The identity is an isomorphism between the intervals `[a, b]` of the two subsets.
-    let e : Set.Icc (⟨a, hpa⟩ : Subtype p) ⟨b, hpb⟩ ≃o Set.Icc (⟨a, hqa⟩ : Subtype q) ⟨b, hqb⟩ :=
-      { toFun x := ⟨⟨x, (h _ x.property.1 x.property.2).1 x.val.property⟩, x.property⟩
-        invFun x := ⟨⟨x, (h _ x.property.1 x.property.2).2 x.val.property⟩, x.property⟩
-        left_inv _ := rfl
-        right_inv _ := rfl
-        map_rel_iff' := Iff.rfl }
-    exact (mu_subtype _ _).symm.trans (e.mu_map_subtype ⟨_, le_rfl, hab⟩ ⟨_, hab, le_rfl⟩).symm
-  · rw [apply_eq_zero_of_not_le (mt Subtype.coe_le_coe.2 hab),
-      apply_eq_zero_of_not_le (mt Subtype.coe_le_coe.2 hab)]
+  -- Both values are that of the Möbius function of the intersection of the two subsets.
+  let f : {x : Subtype p // q x} ↪o Subtype q :=
+    { toFun x := ⟨x, x.property⟩
+      inj' _ _ hxy := Subtype.ext (Subtype.ext (Subtype.mk_eq_mk.1 hxy))
+      map_rel_iff' := Iff.rfl }
+  exact ((OrderEmbedding.subtype fun x : Subtype p ↦ q x).mu_map_of_forall_mem_range
+    (a := ⟨⟨a, hpa⟩, hqa⟩) (b := ⟨⟨b, hpb⟩, hqb⟩)
+    fun x hax hxb ↦ ⟨⟨x, (h x hax hxb).1 x.property⟩, rfl⟩).trans
+      (f.mu_map_of_forall_mem_range
+        fun x hax hxb ↦ ⟨⟨⟨x, (h x hax hxb).2 x.property⟩, x.property⟩, rfl⟩).symm
 
 end TauCeti
 

@@ -67,6 +67,18 @@ theorem left_mem_rankSelectedIcc : s ∈ rankSelectedIcc s t S ↔ s ≤ t := by
 theorem right_mem_rankSelectedIcc : t ∈ rankSelectedIcc s t S ↔ s ≤ t := by
   simp
 
+/-- For `s ≤ u < t`, the element `u` belongs to `[s, t]_S` exactly when it is `s` or its rank above
+`s` belongs to `S`. -/
+theorem mem_rankSelectedIcc_of_le_of_lt (hsu : s ≤ u) (hut : u < t) :
+    u ∈ rankSelectedIcc s t S ↔ u = s ∨ grade ℕ u - grade ℕ s ∈ S := by
+  simp [hsu, hut.le, hut.ne]
+
+/-- For `s < u < t`, the element `u` belongs to `[s, t]_S` exactly when its rank above `s` belongs
+to `S`. -/
+theorem mem_rankSelectedIcc_of_lt_of_lt (hsu : s < u) (hut : u < t) :
+    u ∈ rankSelectedIcc s t S ↔ grade ℕ u - grade ℕ s ∈ S := by
+  rw [mem_rankSelectedIcc_of_le_of_lt hsu.le hut, or_iff_right hsu.ne']
+
 /-- If all ranks are selected, then `[s, t]_S` is the interval `[s, t]`. -/
 @[simp]
 theorem rankSelectedIcc_univ (s t : P) : rankSelectedIcc s t Set.univ = Set.Icc s t := by
