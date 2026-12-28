@@ -131,11 +131,9 @@ final projections are orthogonal. -/
 theorem isStarOrtho_iff [NonUnitalSemiring R] [StarRing R] {v w : R}
     (hv : IsStarPartialIsometry v) (hw : IsStarPartialIsometry w) :
     v ⋆⟂ w ↔ star v * v * (star w * w) = 0 ∧ v * star v * (w * star w) = 0 := by
-  have h : star w * v = 0 ↔ star v * w = 0 := by
-    rw [← star_eq_zero, star_mul, star_star]
-  have h' := hv.star.star_mul_eq_zero_iff hw.star
-  rw [star_star, star_star] at h'
-  rw [_root_.isStarOrtho_iff, h', h, hv.star_mul_eq_zero_iff hw]
+  have h := hv.star.star_mul_eq_zero_iff hw.star
+  simp only [star_star] at h
+  rw [_root_.isStarOrtho_iff', h, hv.star_mul_eq_zero_iff hw]
 
 /-- In a ring with a proper star, if `star u * u = p` for a star projection `p`, then `u` is a
 partial isometry. -/

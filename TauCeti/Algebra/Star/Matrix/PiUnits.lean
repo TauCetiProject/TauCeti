@@ -65,9 +65,9 @@ structure IsPiStarMatrixUnits [Mul B] [Zero B] [Star B] (E : ∀ i, n i → n i 
 /-- The images of the matrix units of `∀ i, Matrix (n i) (n i) R` under a `⋆`-homomorphism form a
 system of `⋆`-matrix units. -/
 theorem isPiStarMatrixUnits_map_single [DecidableEq ι] [∀ i, Fintype (n i)]
-    [∀ i, DecidableEq (n i)] [NonAssocSemiring R] [StarRing R] [NonUnitalNonAssocSemiring B]
-    [Star B] {F : Type*} [FunLike F (∀ i, Matrix (n i) (n i) R) B]
-    [NonUnitalRingHomClass F (∀ i, Matrix (n i) (n i) R) B]
+    [∀ i, DecidableEq (n i)] [NonAssocSemiring R] [StarRing R] [Mul B] [Zero B] [Star B]
+    {F : Type*} [FunLike F (∀ i, Matrix (n i) (n i) R) B]
+    [MulHomClass F (∀ i, Matrix (n i) (n i) R) B] [ZeroHomClass F (∀ i, Matrix (n i) (n i) R) B]
     [StarHomClass F (∀ i, Matrix (n i) (n i) R) B] (φ : F) :
     IsPiStarMatrixUnits fun i a b ↦ φ (Pi.single i (single a b 1)) where
   isStarMatrixUnits i :=

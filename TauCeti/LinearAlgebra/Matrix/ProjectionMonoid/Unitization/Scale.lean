@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Cancellation
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.UnitalComparison
+import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
 # Projections of a nonunital algebra in its `K₀`-group, and the scale
@@ -72,16 +73,10 @@ variable {A}
 
 /-- If the unitization of `A` has projection cancellation, then `K₀ᵖ(A) → K₀(A)` is injective. -/
 theorem ofProjectionKZero_injective (h : HasProjectionCancellation (Unitization R A)) :
-    Function.Injective (ofProjectionKZero R A) := by
-  rw [injective_iff_map_eq_zero]
-  intro x hx
-  obtain ⟨k, l, p, hp, q, hq, rfl⟩ := ProjectionKZero.exists_eq_sub x
-  have hx' := congrArg Subtype.val hx
-  rw [coe_ofProjectionKZero, map_sub, ProjectionKZero.map_of, ProjectionKZero.map_of,
-    ZeroMemClass.coe_zero, sub_eq_zero,
-    (hasProjectionCancellation_iff_grothendieckAddGroupOf_injective.1 h).eq_iff,
-    (ProjectionMonoid.map_inr_injective R A).eq_iff] at hx'
-  rw [hx', sub_self]
+    Function.Injective (ofProjectionKZero R A) :=
+  .of_comp (f := Subtype.val) <| by
+    simpa only [Function.comp_def, coe_ofProjectionKZero] using
+      ProjectionKZero.map_injective h (ProjectionMonoid.map_inr_injective R A)
 
 variable (A) in
 /-- The **scale** `Σ(A)` of the `K₀`-group of a nonunital star algebra `A`: the classes of the
@@ -133,16 +128,15 @@ theorem exists_ofProjectionKZero_eq {B : Type*} [NonUnitalSemiring B] [StarRing 
       Set.MapsTo β (ProjectionKZero.scale A) (ProjectionKZero.scale B) ∧
         ∀ x, ofProjectionKZero R B (β x) = α (ofProjectionKZero R A x) := by
   have hinj := ofProjectionKZero_injective R h
-  have hle : ⊤ ≤ (ofProjectionKZero R B).range.comap (α.comp (ofProjectionKZero R A)) := by
-    rw [← hA, AddSubgroup.closure_le]
-    intro x hx
-    obtain ⟨y, -, hy⟩ := mem_scale_iff.1 (hα (ofProjectionKZero_mem_scale hx))
-    exact ⟨y, hy⟩
+  have hle : (α.comp (ofProjectionKZero R A)).range ≤ (ofProjectionKZero R B).range :=
+    (AddMonoidHom.range_le_iff_of_closure_eq_top hA _ _).2 fun x hx ↦ by
+      obtain ⟨y, -, hy⟩ := mem_scale_iff.1 (hα (ofProjectionKZero_mem_scale hx))
+      exact ⟨y, hy⟩
   let β := (AddMonoidHom.ofInjective hinj).symm.toAddMonoidHom.comp
-    ((α.comp (ofProjectionKZero R A)).codRestrict _ fun x ↦ hle (AddSubgroup.mem_top x))
+    ((α.comp (ofProjectionKZero R A)).codRestrict _ fun x ↦ hle ⟨x, rfl⟩)
   have hβ (x : ProjectionKZero A) :
       ofProjectionKZero R B (β x) = α (ofProjectionKZero R A x) :=
-    congrArg Subtype.val ((AddMonoidHom.ofInjective hinj).apply_symm_apply _)
+    AddMonoidHom.apply_ofInjective_symm hinj _
   refine ⟨β, fun x hx ↦ ?_, hβ⟩
   obtain ⟨y, hy, hyx⟩ := mem_scale_iff.1 (hα (ofProjectionKZero_mem_scale hx))
   rwa [← hinj (hyx.trans (hβ x).symm)]

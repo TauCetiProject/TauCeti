@@ -189,10 +189,12 @@ end ProjectionKZero
 
 namespace UnitizationKZero
 
-variable {B : Type*} [NonUnitalRing B] [StarRing B] [Module ℂ B] [IsScalarTower ℂ B B]
-  [SMulCommClass ℂ B B] [StarModule ℂ B]
-
 variable [Finite ι]
+
+section Existence
+
+variable {B : Type*} [NonUnitalSemiring B] [StarRing B] [Module ℂ B] [IsScalarTower ℂ B B]
+  [SMulCommClass ℂ B B] [StarModule ℂ B]
 
 /-- **Existence, for possibly nonunital targets.** Let the unitization of `B` have projection
 cancellation. A homomorphism `K₀(∀ i, CStarMatrix (n i) (n i) ℂ) → K₀(B)` is induced by a
@@ -211,6 +213,13 @@ theorem exists_map_eq_iff_mapsTo_scale (h : HasProjectionCancellation (Unitizati
   refine ⟨φ, DFunLike.ext _ _ fun x ↦ ?_⟩
   rw [← ofProjectionKZero_unitalEquiv x, map_ofProjectionKZero, hβ]
 
+end Existence
+
+section Uniqueness
+
+variable {B : Type*} [NonUnitalRing B] [StarRing B] [Module ℂ B] [IsScalarTower ℂ B B]
+  [SMulCommClass ℂ B B] [StarModule ℂ B]
+
 /-- **Uniqueness, for possibly nonunital targets.** Let the unitization `B⁺` of `B` have projection
 cancellation. Two `⋆`-homomorphisms `(∀ i, CStarMatrix (n i) (n i) ℂ) → B` induce the same map on
 `K₀` exactly when they are conjugate by a unitary of `B⁺`. -/
@@ -220,6 +229,8 @@ theorem map_eq_map_iff_exists_mem_unitary (h : HasProjectionCancellation (Unitiz
   classical
   rw [map_eq_map_iff, ProjectionKZero.map_eq_map_iff_exists_mem_unitary h]
   simp only [NonUnitalStarAlgHom.comp_apply, Unitization.inrNonUnitalStarAlgHom_apply]
+
+end Uniqueness
 
 end UnitizationKZero
 

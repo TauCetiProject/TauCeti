@@ -36,6 +36,8 @@ exactly when they have the same rank, and rank is additive on block sums.
   cancellation is injectivity of the class map `V(R) → K₀(R)`.
 * `TauCeti.ProjectionKZero.of_mk_eq_of_mk_iff_of_hasProjectionCancellation`: under projection
   cancellation, `[p] = [q]` in `K₀(R)` exactly when `p ∼ q`.
+* `TauCeti.ProjectionKZero.map_injective`: into a star ring with projection cancellation, a
+  homomorphism that is injective on `V(R)` is injective on `K₀(R)`.
 * `TauCeti.HasProjectionCancellation.of_injective_of_mul_mem_range`: projection cancellation passes
   to ideals.
 * `TauCeti.hasProjectionCancellation_iff_one`: over a unital star ring, cancelling identity
@@ -167,6 +169,17 @@ theorem ProjectionKZero.of_mk_eq_of_mk_iff_of_hasProjectionCancellation
   rw [(hasProjectionCancellation_iff_grothendieckAddGroupOf_injective.1 h).eq_iff,
     ProjectionMonoid.mk_eq_mk_iff]
 
+/-- If `S` has projection cancellation, then a star homomorphism `R → S` that is injective on
+classes of matrix projections induces an injective homomorphism `K₀(R) → K₀(S)`. -/
+theorem ProjectionKZero.map_injective {S : Type*} [NonUnitalSemiring S] [StarRing S]
+    (h : HasProjectionCancellation S) {f : R →⋆ₙ+* S}
+    (hf : Function.Injective (ProjectionMonoid.map f)) : Function.Injective (map f) := by
+  have hmap : map f = GrothendieckAddGroup.map (ProjectionMonoid.map f) :=
+    GrothendieckAddGroup.addHom_ext fun x ↦ by rw [map_of, GrothendieckAddGroup.map_of]
+  rw [hmap]
+  exact GrothendieckAddGroup.map_injective
+    (hasProjectionCancellation_iff_grothendieckAddGroupOf_injective.1 h) hf
+
 /-- **Cancelling identity matrices suffices.** A unital star ring has projection cancellation
 exactly when `p ⊕ 1ⱼ ∼ q ⊕ 1ⱼ` implies `p ∼ q` for all matrix projections `p`, `q` and all
 sizes `j` of the identity matrix `1ⱼ`. -/
@@ -197,9 +210,10 @@ theorem mem_scale_of_add_mem_scale (h : HasProjectionCancellation R) {x y : Proj
     of_mk_eq_of_mk_iff_of_hasProjectionCancellation h] at hrpq
   -- A partial isometry `v` from `r` to `p ⊕ q` restricts to one from a subprojection of `r` to `p`.
   obtain ⟨v, -, hv, hvv⟩ := hrpq.exists_mul_conjTranspose_mul_self_eq
-  have hvp : v.toRows₁ * v.toRows₁ᴴ = p := by
-    ext i j
-    simpa [Matrix.mul_apply] using congr_fun₂ hv (Sum.inl i) (Sum.inl j)
+  have hvp : v.toRows₁ * v.toRows₁ᴴ = p :=
+    (submatrix_mul v vᴴ Sum.inl id Sum.inl Function.bijective_id).symm.trans
+      (congrArg (·.submatrix Sum.inl Sum.inl) hv)
+  -- Mathlib's `fromBlocks_mul_fromRows` needs a unit in `R`.
   have hpv : p * v.toRows₁ = v.toRows₁ := by
     ext i j
     simpa [hv, Matrix.mul_apply] using congr_fun₂ hvv (Sum.inl i) j

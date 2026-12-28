@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.StarAlgHom
-public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
-import Mathlib.Algebra.Star.Orthogonal
+public import TauCeti.Algebra.Star.PartialIsometry
 import TauCeti.Algebra.GroupWithZero.Pi
-import TauCeti.Algebra.Star.PartialIsometry
 import TauCeti.Algebra.Star.Pi
 import TauCeti.Algebra.Star.StarAlgHom
 import TauCeti.Data.Matrix.Basis
@@ -19,17 +17,24 @@ import TauCeti.Data.Matrix.Basis
 /-!
 # Unitary conjugacy of `⋆`-homomorphisms out of matrix algebras
 
-Let `φ ψ : Mₙ(R) → B` be `⋆`-homomorphisms into a unital `⋆`-ring `B`. They are conjugate by a
-unitary of `B` as soon as the images of one diagonal matrix unit, and the complements of the images
-of the identity, are Murray–von Neumann equivalent projections. The conjugating unitary is built
-from the images of the matrix units, by
-`NonUnitalStarAlgHom.exists_mem_unitary_mul_map_mul_star_eq_of_intertwining`. The same holds for
+Let `φ ψ : Mₙ(R) → B` be `⋆`-homomorphisms into a `⋆`-ring `B`, possibly without unit. If the images
+of one diagonal matrix unit `Eᵢᵢ` are Murray–von Neumann equivalent projections, then `φ` and `ψ`
+are intertwined by a partial isometry from `φ 1` to `ψ 1`. If `v` is a partial isometry implementing
+the equivalence of `φ(Eᵢᵢ)` and `ψ(Eᵢᵢ)`, then `V = ∑ₖ ψ(Eₖᵢ) v φ(Eᵢₖ)` is such an intertwiner.
+
+If `B` is unital and the complements `1 - φ 1` and `1 - ψ 1` are equivalent too, by a partial
+isometry `w`, then `V + w` is a unitary of `B` conjugating `φ` to `ψ`
+(`NonUnitalStarAlgHom.exists_mem_unitary_mul_map_mul_star_eq_of_intertwining`). The same holds for
 `⋆`-homomorphisms out of a finite direct sum of matrix algebras, with one diagonal matrix unit for
 each summand. Over `ℂ` this reduces the unitary classification of `⋆`-homomorphisms
 `Mₙ(ℂ) → Mₘ(ℂ)` to their multiplicity (`TauCeti/Analysis/Matrix/HomMultiplicity.lean`).
 
 ## Main statements
 
+* `NonUnitalStarAlgHom.exists_isStarPartialIsometry_mul_map_eq`: a partial isometry from `φ 1` to
+  `ψ 1` intertwining two `⋆`-homomorphisms `φ ψ : Mₙ(R) → B`.
+* `NonUnitalStarAlgHom.exists_isStarPartialIsometry_mul_map_pi_eq`: the same for two
+  `⋆`-homomorphisms `(∀ i, Matrix (n i) (n i) R) → B`.
 * `NonUnitalStarAlgHom.exists_mem_unitary_mul_map_mul_star_eq`: unitary conjugacy of two
   `⋆`-homomorphisms `Mₙ(R) → B` from elements implementing the equivalences of the relevant
   projections.
@@ -49,8 +54,8 @@ open scoped Function StarRing
 
 namespace Matrix
 
-variable {n R B : Type*} [Fintype n] [DecidableEq n] [CommSemiring R] [StarRing R] [Ring B]
-  [StarRing B] [Algebra R B]
+variable {n R B : Type*} [Fintype n] [DecidableEq n] [Semiring R] [StarRing R]
+  [NonUnitalSemiring B] [StarRing B] [Module R B]
 
 /-- Products of images of matrix units, associated to the right. -/
 private theorem map_single_mul_map_single_mul (φ : Matrix n n R →⋆ₙₐ[R] B) (i j k l : n)
@@ -68,7 +73,7 @@ private theorem sum_mul_map_single (k l : n) :
     map_single_mul_map_single]
 
 /-- The element `V = ∑ₖ ψ(Eₖᵢ) v φ(Eᵢₖ)` intertwines `φ` and `ψ`. -/
-private theorem sum_mul_map (x : Matrix n n R) :
+private theorem sum_mul_map [IsScalarTower R B B] [SMulCommClass R B B] (x : Matrix n n R) :
     (∑ j, ψ (single j i 1) * v * φ (single i j 1)) * φ x =
       ψ x * ∑ j, ψ (single j i 1) * v * φ (single i j 1) := by
   induction x using Matrix.induction_on' with
@@ -107,15 +112,27 @@ private theorem star_sum_mul_sum (hv : IsStarPartialIsometry v)
   rw [pairwise_isStarOrtho.star_sum_mul_sum_of_isStarOrtho,
     Finset.sum_congr rfl fun j _ ↦ star_mul_mul_mul_self hv hvφ hvψ j, ← map_sum, sum_single_one]
 
-variable (φ ψ i) in
-/-- If `v` implements an equivalence of the projections `φ(Eᵢᵢ)` and `ψ(Eᵢᵢ)`, then some partial
-isometry `V` has initial projection `φ 1` and final projection `ψ 1` and intertwines `φ` and `ψ`.
-When `v` is a partial isometry, `V = ∑ₖ ψ(Eₖᵢ) v φ(Eᵢₖ)`. -/
-private theorem exists_intertwining (hvφ : star v * v = φ (single i i 1))
+end Matrix
+
+namespace NonUnitalStarAlgHom
+
+section Intertwining
+
+open Matrix
+
+variable {R B : Type*} [Semiring R] [StarRing R] [NonUnitalSemiring B] [StarRing B] [Module R B]
+  [IsScalarTower R B B] [SMulCommClass R B B]
+
+/-- **Intertwining `⋆`-homomorphisms out of a matrix algebra.** Let `φ ψ : Mₙ(R) → B` be
+`⋆`-homomorphisms into a `⋆`-ring `B`, possibly without unit. If some `v` implements an equivalence
+of the projections `φ(Eᵢᵢ)` and `ψ(Eᵢᵢ)`, then there is a partial isometry with initial projection
+`φ 1` and final projection `ψ 1` that intertwines `φ` and `ψ`. -/
+theorem exists_isStarPartialIsometry_mul_map_eq {n : Type*} [Fintype n] [DecidableEq n]
+    (φ ψ : Matrix n n R →⋆ₙₐ[R] B) (i : n) {v : B} (hvφ : star v * v = φ (single i i 1))
     (hvψ : v * star v = ψ (single i i 1)) :
     ∃ V : B, IsStarPartialIsometry V ∧ star V * V = φ 1 ∧ V * star V = ψ 1 ∧
       ∀ x, V * φ x = ψ x * V := by
-  have h (φ : Matrix n n R →⋆ₙₐ[R] B) : IsIdempotentElem (φ (single i i 1)) := by
+  have h (φ : Matrix n n R →⋆ₙₐ[R] B) : IsIdempotentElem (φ (Matrix.single i i 1)) := by
     rw [IsIdempotentElem, ← map_mul, single_mul_single_same, one_mul]
   -- Replace `v` by a partial isometry.
   have hv := IsStarPartialIsometry.mul_star_self_mul_self (hvψ ▸ h ψ)
@@ -125,47 +142,27 @@ private theorem exists_intertwining (hvφ : star v * v = φ (single i i 1))
   have hV := star_sum_mul_sum hv hφ hψ
   -- `star V` is the element built from `ψ`, `φ` and the partial isometry `star u`.
   have hV' := star_sum_mul_sum hv.star (by rwa [star_star]) (by rwa [star_star])
-  have hs : ∑ j, φ (single j i 1) * star u * ψ (single i j 1) =
-      star (∑ j, ψ (single j i 1) * u * φ (single i j 1)) := by
+  have hs : ∑ j, φ (Matrix.single j i 1) * star u * ψ (Matrix.single i j 1) =
+      star (∑ j, ψ (Matrix.single j i 1) * u * φ (Matrix.single i j 1)) := by
     simp [star_sum, star_map_single, mul_assoc]
   rw [hs, star_star] at hV'
   refine ⟨_, ?_, hV, hV', sum_mul_map φ ψ i⟩
   rw [isStarPartialIsometry_iff, hV', Finset.mul_sum]
   simp only [← mul_assoc, ← map_mul, one_mul]
 
-end Matrix
-
-namespace NonUnitalStarAlgHom
-
-variable {R B : Type*} [CommSemiring R] [Ring B] [StarRing B] [Algebra R B]
-
-variable [StarRing R]
-
-/-- **Unitary conjugacy of `⋆`-homomorphisms out of a matrix algebra.** Let `φ ψ : Mₙ(R) → B` be
-`⋆`-homomorphisms into a unital `⋆`-ring `B`. If some `v` implements an equivalence of the
-projections `φ(Eᵢᵢ)` and `ψ(Eᵢᵢ)`, and some `w` an equivalence of `1 - φ 1` and `1 - ψ 1`, then `ψ`
-is the conjugate of `φ` by a unitary of `B`. When `v` and `w` are partial isometries, that unitary
-is `u = ∑ₖ ψ(Eₖᵢ) v φ(Eᵢₖ) + w`. -/
-theorem exists_mem_unitary_mul_map_mul_star_eq {n : Type*} [Fintype n] [DecidableEq n]
-    (φ ψ : Matrix n n R →⋆ₙₐ[R] B) (i : n) {v w : B}
-    (hvφ : star v * v = φ (.single i i 1)) (hvψ : v * star v = ψ (.single i i 1))
-    (hwφ : star w * w = 1 - φ 1) (hwψ : w * star w = 1 - ψ 1) :
-    ∃ u ∈ unitary B, ∀ x, u * φ x * star u = ψ x := by
-  obtain ⟨V, -, h₁, h₂, h₄⟩ := Matrix.exists_intertwining φ ψ i hvφ hvψ
-  exact φ.exists_mem_unitary_mul_map_mul_star_eq_of_intertwining ψ h₁ h₂ h₄ hwφ hwψ
-
-/-- **Unitary conjugacy of `⋆`-homomorphisms out of a direct sum of matrix algebras.** Let `φ ψ : ⨁ᵢ
-M_{nᵢ}(R) → B` be `⋆`-homomorphisms into a unital `⋆`-ring `B`. If for one diagonal matrix unit `e`
-in each nonzero summand the projections `φ e` and `ψ e` are equivalent, and `1 - φ 1` and `1 - ψ 1`
-are equivalent, then `ψ` is the conjugate of `φ` by a unitary of `B`. Here `p` and `q` are
-equivalent if `p = star v * v` and `q = v * star v` for some `v`. -/
-theorem exists_mem_unitary_mul_map_pi_mul_star_eq {ι : Type*} [Finite ι] [DecidableEq ι]
+/-- **Intertwining `⋆`-homomorphisms out of a direct sum of matrix algebras.** Let
+`φ ψ : ⨁ᵢ M_{nᵢ}(R) → B` be `⋆`-homomorphisms into a `⋆`-ring `B`, possibly without unit. If for one
+diagonal matrix unit `e` in each nonzero summand the projections `φ e` and `ψ e` are equivalent,
+then there is a partial isometry with initial projection `φ 1` and final projection `ψ 1` that
+intertwines `φ` and `ψ`. Here `p` and `q` are equivalent if `p = star v * v` and `q = v * star v`
+for some `v`. -/
+theorem exists_isStarPartialIsometry_mul_map_pi_eq {ι : Type*} [Finite ι] [DecidableEq ι]
     {n : ι → Type*} [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)]
-    (φ ψ : (∀ i, Matrix (n i) (n i) R) →⋆ₙₐ[R] B) {w : B}
+    (φ ψ : (∀ i, Matrix (n i) (n i) R) →⋆ₙₐ[R] B)
     (hv : ∀ i, Nonempty (n i) → ∃ (a : n i) (v : B),
-      star v * v = φ (Pi.single i (.single a a 1)) ∧ v * star v = ψ (Pi.single i (.single a a 1)))
-    (hwφ : star w * w = 1 - φ 1) (hwψ : w * star w = 1 - ψ 1) :
-    ∃ u ∈ unitary B, ∀ x, u * φ x * star u = ψ x := by
+      star v * v = φ (Pi.single i (single a a 1)) ∧ v * star v = ψ (Pi.single i (single a a 1))) :
+    ∃ V : B, IsStarPartialIsometry V ∧ star V * V = φ 1 ∧ V * star V = ψ 1 ∧
+      ∀ x, V * φ x = ψ x * V := by
   cases nonempty_fintype ι
   -- Partial isometries `V i` intertwining the restrictions of `φ` and `ψ` to the summands.
   have hV (i : ι) : ∃ V : B, IsStarPartialIsometry V ∧ star V * V = φ (Pi.single i 1) ∧
@@ -174,8 +171,9 @@ theorem exists_mem_unitary_mul_map_pi_mul_star_eq {ι : Type*} [Finite ι] [Deci
     · have h0 (x : Matrix (n i) (n i) R) : x = 0 := Subsingleton.elim _ _
       exact ⟨0, .zero _, by simp [h0]⟩
     · obtain ⟨a, v, hvφ, hvψ⟩ := hv i hn
-      simpa using Matrix.exists_intertwining (φ.comp (single R (fun i ↦ Matrix (n i) (n i) R) i))
-        (ψ.comp (single R (fun i ↦ Matrix (n i) (n i) R) i)) a (by simpa using hvφ)
+      simpa using exists_isStarPartialIsometry_mul_map_eq
+        (φ.comp (.single R (fun i ↦ Matrix (n i) (n i) R) i))
+        (ψ.comp (.single R (fun i ↦ Matrix (n i) (n i) R) i)) a (by simpa using hvφ)
         (by simpa using hvψ)
   choose V hVi h₁ h₂ h₄ using hV
   have hVφ (i : ι) : V i * φ (Pi.single i 1) = V i := by rw [← h₁, (hVi i).mul_star_mul_self_assoc]
@@ -196,9 +194,44 @@ theorem exists_mem_unitary_mul_map_pi_mul_star_eq {ι : Type*} [Finite ι] [Deci
   have hsum (φ : (∀ i, Matrix (n i) (n i) R) →⋆ₙₐ[R] B) : ∑ i, φ (Pi.single i 1) = φ 1 := by
     rw [← map_sum]
     exact congrArg φ (Finset.univ_sum_single 1)
-  exact φ.exists_mem_unitary_mul_map_mul_star_eq_of_intertwining ψ (V := ∑ i, V i)
-    (by rw [hort.star_sum_mul_sum_of_isStarOrtho, Finset.sum_congr rfl fun i _ ↦ h₁ i, hsum])
-    (by rw [hort.sum_mul_star_sum_of_isStarOrtho, Finset.sum_congr rfl fun i _ ↦ h₂ i, hsum])
-    (fun x ↦ by simp only [Finset.sum_mul, Finset.mul_sum, hx]) hwφ hwψ
+  have h₂V : (∑ i, V i) * star (∑ i, V i) = ψ 1 := by
+    rw [hort.sum_mul_star_sum_of_isStarOrtho, Finset.sum_congr rfl fun i _ ↦ h₂ i, hsum]
+  refine ⟨∑ i, V i, isStarPartialIsometry_iff.2 ?_, ?_, h₂V, fun x ↦ ?_⟩
+  · rw [h₂V, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [← hψV i, ← mul_assoc, ← map_mul, one_mul]
+  · rw [hort.star_sum_mul_sum_of_isStarOrtho, Finset.sum_congr rfl fun i _ ↦ h₁ i, hsum]
+  · simp only [Finset.sum_mul, Finset.mul_sum, hx]
+
+end Intertwining
+
+variable {R B : Type*} [Semiring R] [StarRing R] [Ring B] [StarRing B] [Module R B]
+  [IsScalarTower R B B] [SMulCommClass R B B]
+
+/-- **Unitary conjugacy of `⋆`-homomorphisms out of a matrix algebra.** Let `φ ψ : Mₙ(R) → B` be
+`⋆`-homomorphisms into a unital `⋆`-ring `B`. If some `v` implements an equivalence of the
+projections `φ(Eᵢᵢ)` and `ψ(Eᵢᵢ)`, and some `w` an equivalence of `1 - φ 1` and `1 - ψ 1`, then `ψ`
+is the conjugate of `φ` by a unitary of `B`. -/
+theorem exists_mem_unitary_mul_map_mul_star_eq {n : Type*} [Fintype n] [DecidableEq n]
+    (φ ψ : Matrix n n R →⋆ₙₐ[R] B) (i : n) {v w : B}
+    (hvφ : star v * v = φ (.single i i 1)) (hvψ : v * star v = ψ (.single i i 1))
+    (hwφ : star w * w = 1 - φ 1) (hwψ : w * star w = 1 - ψ 1) :
+    ∃ u ∈ unitary B, ∀ x, u * φ x * star u = ψ x := by
+  obtain ⟨V, -, h₁, h₂, h₄⟩ := exists_isStarPartialIsometry_mul_map_eq φ ψ i hvφ hvψ
+  exact φ.exists_mem_unitary_mul_map_mul_star_eq_of_intertwining ψ h₁ h₂ h₄ hwφ hwψ
+
+/-- **Unitary conjugacy of `⋆`-homomorphisms out of a direct sum of matrix algebras.** Let `φ ψ : ⨁ᵢ
+M_{nᵢ}(R) → B` be `⋆`-homomorphisms into a unital `⋆`-ring `B`. If for one diagonal matrix unit `e`
+in each nonzero summand the projections `φ e` and `ψ e` are equivalent, and `1 - φ 1` and `1 - ψ 1`
+are equivalent, then `ψ` is the conjugate of `φ` by a unitary of `B`. Here `p` and `q` are
+equivalent if `p = star v * v` and `q = v * star v` for some `v`. -/
+theorem exists_mem_unitary_mul_map_pi_mul_star_eq {ι : Type*} [Finite ι] [DecidableEq ι]
+    {n : ι → Type*} [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)]
+    (φ ψ : (∀ i, Matrix (n i) (n i) R) →⋆ₙₐ[R] B) {w : B}
+    (hv : ∀ i, Nonempty (n i) → ∃ (a : n i) (v : B),
+      star v * v = φ (Pi.single i (.single a a 1)) ∧ v * star v = ψ (Pi.single i (.single a a 1)))
+    (hwφ : star w * w = 1 - φ 1) (hwψ : w * star w = 1 - ψ 1) :
+    ∃ u ∈ unitary B, ∀ x, u * φ x * star u = ψ x := by
+  obtain ⟨V, -, h₁, h₂, h₃⟩ := exists_isStarPartialIsometry_mul_map_pi_eq φ ψ hv
+  exact φ.exists_mem_unitary_mul_map_mul_star_eq_of_intertwining ψ h₁ h₂ h₃ hwφ hwψ
 
 end NonUnitalStarAlgHom

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.Order.DirectedInverseSystem
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.Algebra.Star.PartialIsometry
 
 /-!
@@ -207,10 +208,10 @@ namespace NonUnitalStarAlgHom
 /-- **Unitary conjugacy from an intertwining element.** Let `φ ψ : A → B` be `⋆`-homomorphisms of
 unital `⋆`-rings, not necessarily preserving the unit. If `V` intertwines `φ` and `ψ` and implements
 an equivalence of the projections `φ 1` and `ψ 1`, and some `w` implements an equivalence of
-`1 - φ 1` and `1 - ψ 1`, then `ψ` is the conjugate of `φ` by a unitary of `B`. When `V` and `w` are
-partial isometries, that unitary is `V + w`. -/
-theorem exists_mem_unitary_mul_map_mul_star_eq_of_intertwining {R A B : Type*} [CommSemiring R]
-    [Ring B] [StarRing B] [Algebra R B] [Semiring A] [Star A] [Module R A] (φ ψ : A →⋆ₙₐ[R] B)
+`1 - φ 1` and `1 - ψ 1`, then `ψ` is the conjugate of `φ` by a unitary of `B`. -/
+theorem exists_mem_unitary_mul_map_mul_star_eq_of_intertwining {R A B : Type*} [Monoid R]
+    [Ring B] [StarRing B] [DistribMulAction R B] [Semiring A] [Star A] [DistribMulAction R A]
+    (φ ψ : A →⋆ₙₐ[R] B)
     {V w : B} (hVV : star V * V = φ 1) (hVV' : V * star V = ψ 1) (hVx : ∀ x, V * φ x = ψ x * V)
     (hwφ : star w * w = 1 - φ 1) (hwψ : w * star w = 1 - ψ 1) :
     ∃ u ∈ unitary B, ∀ x, u * φ x * star u = ψ x := by
@@ -225,20 +226,21 @@ theorem exists_mem_unitary_mul_map_mul_star_eq_of_intertwining {R A B : Type*} [
     IsIdempotentElem (star w * w)).star_mul_star_self_mul_self.trans hwφ
   replace hwψ := (hwψ ▸ hψ.one_sub :
     IsIdempotentElem (w * star w)).mul_star_self_mul_self_star.trans hwψ
-  replace hVx (x : A) : V * star V * V * φ x = ψ x * (V * star V * V) := by
-    rw [hVV', mul_assoc, hVx, ← mul_assoc, ← mul_assoc, ← map_mul, ← map_mul, one_mul, mul_one]
+  replace hVx (x : A) : V * star V * V * φ x = ψ x * (V * star V * V) :=
+    calc V * star V * V * φ x = ψ 1 * ψ x * V := by rw [hVV', mul_assoc, hVx, mul_assoc]
+      _ = ψ x * (V * star V * V) := by simp only [hVV', ← mul_assoc, ← map_mul, one_mul, mul_one]
   generalize V * star V * V = V at hVi hVφ hVψ hVx
   generalize w * star w * w = w at hwi hwφ hwψ
   -- `V` and `w` are star-orthogonal, so `V + w` is unitary, and `w` vanishes on the range of `φ`.
   have hort := (hVi.isStarOrtho_iff hwi).2
     ⟨by rw [hVφ, hwφ, hφ.mul_one_sub_self], by rw [hVψ, hwψ, hψ.mul_one_sub_self]⟩
   have hwx (x : A) : w * φ x = 0 := by
-    rw [← hwi.mul_star_mul_self_assoc, hwφ, mul_assoc, sub_mul, one_mul, ← map_mul, one_mul,
-      sub_self, mul_zero]
+    rw [← hwi.mul_star_mul_self_assoc, hwφ, mul_assoc, TauCeti.one_sub_map_one_mul_apply, mul_zero]
   refine ⟨V + w, Unitary.mem_iff.2 ⟨?_, ?_⟩, fun x ↦ ?_⟩
   · rw [hort.star_add_mul_add, hVφ, hwφ, add_sub_cancel]
   · rw [hort.add_mul_star_add, hVψ, hwψ, add_sub_cancel]
-  · rw [add_mul, hwx, add_zero, hVx, mul_assoc, star_add, mul_add, hVψ, hort.mul_star_eq_zero,
-      add_zero, ← map_mul, mul_one]
+  · calc (V + w) * φ x * star (V + w) = ψ x * (V * star V) := by
+          simp [add_mul, mul_add, hwx, hVx, mul_assoc, hort.mul_star_eq_zero]
+      _ = ψ x := by rw [hVψ, ← map_mul, mul_one]
 
 end NonUnitalStarAlgHom

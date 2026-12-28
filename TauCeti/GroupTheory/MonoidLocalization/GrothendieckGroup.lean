@@ -28,6 +28,7 @@ by their values on `M`.
   some `a b : M`.
 * `Algebra.GrothendieckGroup.map_of`, `Algebra.GrothendieckGroup.map_id`,
   `Algebra.GrothendieckGroup.map_comp`: `f^gp` extends `f`, functorially.
+* `Algebra.GrothendieckGroup.map_injective`: `f^gp` is injective when `f` and `N →* N^gp` are.
 * `Algebra.GrothendieckGroup.submonoid_hom_ext`: monoid homomorphisms to a cancellative monoid
   out of a submonoid of `M^gp` containing `M` agree once they agree on `M`.
 -/
@@ -101,6 +102,15 @@ theorem map_comp (g : N →* P) (f : M →* N) : map (g.comp f) = (map g).comp (
 theorem map_map (g : N →* P) (f : M →* N) (x : GrothendieckGroup M) :
     map g (map f x) = map (g.comp f) x :=
   (Localization.monoidOf ⊤).map_map _ _ _ x
+
+/-- If `N` embeds in its Grothendieck group, then an injective homomorphism `f : M →* N` induces an
+injective homomorphism of Grothendieck groups. -/
+@[to_additive
+/-- If `N` embeds in its Grothendieck group, then an injective homomorphism `f : M →+ N` induces an
+injective homomorphism of Grothendieck groups. -/]
+theorem map_injective {f : M →* N} (hN : Function.Injective (of : N →* GrothendieckGroup N))
+    (hf : Function.Injective f) : Function.Injective (map f) :=
+  (Localization.monoidOf ⊤).map_injective_of_surjOn_or_injective _ (.inr hN) hf
 
 end Map
 
