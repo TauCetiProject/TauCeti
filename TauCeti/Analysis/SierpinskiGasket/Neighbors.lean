@@ -370,8 +370,9 @@ theorem neighbors_succ_wordMap_midpoint {m : ℕ} (w : Fin m → Fin 3) (i : Fin
       Finset.card_insert_of_notMem (by simpa using ha),
       Finset.card_insert_of_notMem (by simpa using hb), Finset.card_pair hc]
 
-/-- A sum over the neighbours at level `m + 1` of the midpoint of a side of a cell of level `m`: the
-four points of `neighbors_succ_wordMap_midpoint` are different. -/
+/-- A sum over the neighbours at level `m + 1` of the midpoint of a side of a cell of level `m` is
+the sum of the values at the two ends of that side and at the midpoints of the two other sides of
+the cell. -/
 theorem sum_neighbors_succ_wordMap_midpoint {M : Type*} [AddCommMonoid M] {m : ℕ}
     (w : Fin m → Fin 3) (i : Fin 3) (f : Plane → M) :
     ∑ y ∈ neighbors (m + 1) (sierpinskiIFS.wordMap (List.ofFn w)

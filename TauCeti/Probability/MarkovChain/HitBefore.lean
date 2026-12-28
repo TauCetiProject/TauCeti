@@ -18,7 +18,8 @@ the coordinate process on path space, counting time zero. The probability
 `h x = ℙ_x(τ_A < τ_B)` that the chain started at `x` enters `A` strictly before it enters `B` is
 the basic hitting probability of potential theory: on a finite state space it solves the discrete
 Dirichlet problem with boundary values `1` on `A \ B` and `0` on `B`. This file proves the two
-facts behind that description.
+facts behind that description, and their analogues for the joint law of the time and the place of
+entrance into one set.
 
 * **Boundary values.** `h x = 1` when `x ∈ A` and `x ∉ B`, and `h x = 0` when `x ∈ B`. An event
   `τ_A < τ_B` fails when both times are infinite.
@@ -26,6 +27,13 @@ facts behind that description.
   `h x = ∫ h dκ x`. Both entrance times of a path from `x ∉ A ∪ B` are one more than those of the
   path shifted by one step, including the value `⊤`, so the event is the shifted event, and the
   Markov property at time `1` averages `h` over the first step.
+
+For the time and the place of entrance, let `X` be the coordinate process and let
+`u m x = ℙ_x(τ_A = m, X_m ∈ B)` be the probability that the chain started at `x` enters `A` at time
+`m` and at a point of `B`. The same first step gives `u (m + 1) x = ∫ u m dκ x` for `x ∉ A`. With
+the boundary values, `u 0` the indicator of `A ∩ B` and `u (m + 1) x = 0` for `x ∈ A`, this
+recursion in `m` determines the joint law of the entrance time, where it is finite, and the
+entrance point.
 
 The pathwise identities behind the first step are stated for the coordinate process: entrance
 after time `m + 1` is entrance after time `m` by the shifted path, delayed by one step
@@ -189,8 +197,8 @@ theorem markovChainLaw_dirac_hittingAfter_eq_zero_and_mem (x : α) (A B : Set α
   rw [measure_congr h, Set.indicator_apply]
   split_ifs <;> simp
 
-/-- Started in `A`, the chain does not enter `A` at a positive time, since it enters `A` at time
-zero. -/
+/-- Started in `A`, the chain first enters `A` at time `m + 1` and at a point of `B` with
+probability zero, since it is in `A` at time zero. -/
 theorem markovChainLaw_dirac_hittingAfter_eq_add_one_and_mem_of_mem (hxA : x ∈ A) (B : Set α)
     (m : ℕ) :
     markovChainLaw (Measure.dirac x) κ

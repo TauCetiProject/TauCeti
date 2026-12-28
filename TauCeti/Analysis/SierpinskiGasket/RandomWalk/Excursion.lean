@@ -46,8 +46,8 @@ time `2` on.
   of `x`.
 * `markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two` and
   `markovChainLaw_stoppedValue_hittingAfter_vertices_sdiff_singleton_mem`: the laws of the length
-  and of the end point. An excursion has at least two steps
-  (`ae_two_le_hittingAfter_vertices_sdiff_singleton`) and is almost surely finite
+  and of the end point. Almost surely an excursion has at least two steps
+  (`ae_two_le_hittingAfter_vertices_sdiff_singleton`) and is finite
   (`ae_hittingAfter_vertices_sdiff_singleton_ne_top`).
 
 ## References
@@ -261,8 +261,8 @@ theorem markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two_and_mem
     ENNReal.toReal_ofReal (by positivity)]
   exact (measureReal_hittingAfter_eq_and_mem hx B).2.2 k
 
-/-- An excursion has at least two steps, since no two vertices of level `n` are neighbours at
-level `n + 1`. -/
+/-- Almost surely an excursion has at least two steps, since no two vertices of level `n` are
+neighbours at level `n + 1`. -/
 theorem ae_two_le_hittingAfter_vertices_sdiff_singleton (hx : (x : Plane) ∈ vertices n) :
     ∀ᵐ ω : ℕ → ↥(vertices (n + 1)) ∂markovChainLaw (Measure.dirac x) (levelNetwork (n + 1)).walk,
       2 ≤ Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {x}) 0 := by
