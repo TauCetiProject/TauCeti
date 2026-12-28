@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Permutation
 import Mathlib.MeasureTheory.Integral.Pi
+import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Constructions.Pi.Sum
 
 /-!
@@ -141,9 +142,10 @@ private theorem two_pow_mul_det_mul_pfaffian (φ : Fin (2 * N) → E → 𝕜) {
   simp only [submatrix_apply, of_apply, id]
   ring
 
+omit [SigmaFinite μ] in
 /-- For an antisymmetric kernel `S`, the matrix of the integrals `∫ φ i x * S x y * φ k y ∂(μ × μ)`
 is skew-symmetric. -/
-theorem transpose_of_integral_mul_mul {ι : Type*} (φ : ι → E → 𝕜) {S : E → E → 𝕜}
+theorem transpose_of_integral_mul_mul [SFinite μ] {ι : Type*} (φ : ι → E → 𝕜) {S : E → E → 𝕜}
     (hS : ∀ x y, S y x = -S x y) :
     (of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 * φ k p.2 ∂μ.prod μ)ᵀ =
       -of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 * φ k p.2 ∂μ.prod μ := by
@@ -154,9 +156,20 @@ theorem transpose_of_integral_mul_mul {ι : Type*} (φ : ι → E → 𝕜) {S :
   simp only [Prod.fst_swap, Prod.snd_swap, hS p.1 p.2]
   ring
 
+/-- The products over the pairs of points in the expansion `two_pow_mul_det_mul_pfaffian` are
+integrable. The two functions of a pair have different indices. -/
+private theorem integrable_prod_pair {S : E → E → 𝕜}
+    (h : ∀ i k, i ≠ k → Integrable (fun p : E × E ↦ φ i p.1 * S p.1 p.2 * φ k p.2) (μ.prod μ))
+    (τ : Equiv.Perm (Fin (2 * N))) :
+    Integrable (fun p : Fin N → E × E ↦ ∏ j, φ (τ (finSumFinInterleaveEquiv N (.inl j))) (p j).1 *
+      S (p j).1 (p j).2 * φ (τ (finSumFinInterleaveEquiv N (.inr j))) (p j).2)
+      (Measure.pi fun _ ↦ μ.prod μ) :=
+  Integrable.fintype_prod fun _ ↦
+    h _ _ (((finSumFinInterleaveEquiv N).trans τ).injective.ne Sum.inl_ne_inr)
+
 /-- The terms of the expansion `two_pow_mul_det_mul_pfaffian` are integrable. -/
 private theorem integrable_sign_mul_prod {S : E → E → 𝕜}
-    (h : ∀ i k, Integrable (fun p : E × E ↦ φ i p.1 * S p.1 p.2 * φ k p.2) (μ.prod μ))
+    (h : ∀ i k, i ≠ k → Integrable (fun p : E × E ↦ φ i p.1 * S p.1 p.2 * φ k p.2) (μ.prod μ))
     (σ τ : Equiv.Perm (Fin (2 * N))) :
     Integrable (fun x : Fin (2 * N) → E ↦ ((τ.sign : ℤ) : 𝕜) * ∏ j,
       (φ (τ (finSumFinInterleaveEquiv N (.inl j))) (x (σ (finSumFinInterleaveEquiv N (.inl j)))) *
@@ -165,14 +178,12 @@ private theorem integrable_sign_mul_prod {S : E → E → 𝕜}
         φ (τ (finSumFinInterleaveEquiv N (.inr j)))
           (x (σ (finSumFinInterleaveEquiv N (.inr j)))))) (Measure.pi fun _ ↦ μ) :=
   ((measurePreserving_pi_pair ((finSumFinInterleaveEquiv N).trans σ)
-    fun _ ↦ μ).integrable_comp_of_integrable (Integrable.fintype_prod fun j ↦
-      h (τ (finSumFinInterleaveEquiv N (.inl j)))
-        (τ (finSumFinInterleaveEquiv N (.inr j))))).const_mul _
+    fun _ ↦ μ).integrable_comp_of_integrable (integrable_prod_pair h τ)).const_mul _
 
-/-- If `S` is antisymmetric and the products `φ i x * S x y * φ k y` are integrable, then
+/-- If `S` is antisymmetric and the products `φ i x * S x y * φ k y`, `i ≠ k`, are integrable, then
 `det [φ i (x j)] * pf [S (x i) (x j)]` is integrable in `x : Fin (2 * N) → E`. -/
 theorem integrable_det_mul_pfaffian {S : E → E → 𝕜} (hS : ∀ x y, S y x = -S x y)
-    (h : ∀ i k, Integrable (fun p : E × E ↦ φ i p.1 * S p.1 p.2 * φ k p.2) (μ.prod μ)) :
+    (h : ∀ i k, i ≠ k → Integrable (fun p : E × E ↦ φ i p.1 * S p.1 p.2 * φ k p.2) (μ.prod μ)) :
     Integrable (fun x : Fin (2 * N) → E ↦ (of fun i j ↦ φ i (x j)).det *
       (of fun i j ↦ S (x i) (x j)).pfaffian) (Measure.pi fun _ ↦ μ) := by
   have hc : (2 ^ N * N.factorial : 𝕜) ≠ 0 := by positivity
@@ -182,11 +193,11 @@ theorem integrable_det_mul_pfaffian {S : E → E → 𝕜} (hS : ∀ x y, S y x 
     integrable_sign_mul_prod h σ τ
 
 /-- **De Bruijn's formula for a determinant times a Pfaffian.** Let `S` be antisymmetric and let
-the products `φ i x * S x y * φ k y` be integrable. Then the integral over `x : Fin (2 * N) → E` of
-`det [φ i (x j)] * pf [S (x i) (x j)]` is `(2 * N)!` times the Pfaffian of the matrix of the
-integrals `∫ φ i x * S x y * φ k y ∂(μ × μ)`. -/
+the products `φ i x * S x y * φ k y`, `i ≠ k`, be integrable. Then the integral over
+`x : Fin (2 * N) → E` of `det [φ i (x j)] * pf [S (x i) (x j)]` is `(2 * N)!` times the Pfaffian of
+the matrix of the integrals `∫ φ i x * S x y * φ k y ∂(μ × μ)`. -/
 theorem integral_det_mul_pfaffian {S : E → E → 𝕜} (hS : ∀ x y, S y x = -S x y)
-    (h : ∀ i k, Integrable (fun p : E × E ↦ φ i p.1 * S p.1 p.2 * φ k p.2) (μ.prod μ)) :
+    (h : ∀ i k, i ≠ k → Integrable (fun p : E × E ↦ φ i p.1 * S p.1 p.2 * φ k p.2) (μ.prod μ)) :
     ∫ x : Fin (2 * N) → E, (of fun i j ↦ φ i (x j)).det * (of fun i j ↦ S (x i) (x j)).pfaffian
         ∂Measure.pi (fun _ ↦ μ) =
       (2 * N).factorial *
@@ -202,12 +213,8 @@ theorem integral_det_mul_pfaffian {S : E → E → 𝕜} (hS : ∀ x y, S y x = 
           (x (σ (finSumFinInterleaveEquiv N (.inr j))))) ∂Measure.pi (fun _ ↦ μ) =
       ∏ j, A (τ (finSumFinInterleaveEquiv N (.inl j)))
         (τ (finSumFinInterleaveEquiv N (.inr j))) := by
-    have hF := Integrable.fintype_prod (μ := fun _ : Fin N ↦ μ.prod μ) fun j ↦
-      h (τ (finSumFinInterleaveEquiv N (.inl j))) (τ (finSumFinInterleaveEquiv N (.inr j)))
     have hmp := measurePreserving_pi_pair ((finSumFinInterleaveEquiv N).trans σ) fun _ ↦ μ
-    have hF' := hF.aestronglyMeasurable
-    rw [← hmp.map_eq] at hF'
-    refine ((integral_map hmp.aemeasurable hF').symm.trans (by rw [hmp.map_eq])).trans ?_
+    refine (hmp.hasLaw.integral_comp (integrable_prod_pair h τ).aestronglyMeasurable).trans ?_
     exact integral_fintype_prod_eq_prod fun j (p : E × E) ↦
       φ (τ (finSumFinInterleaveEquiv N (.inl j))) p.1 * S p.1 p.2 *
         φ (τ (finSumFinInterleaveEquiv N (.inr j))) p.2

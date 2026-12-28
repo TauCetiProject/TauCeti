@@ -142,8 +142,8 @@ theorem integral_skewHermiteFunction_mul_meanPrimitive (hc : 0 < c) (i j : Fin m
       rw [dilatedHermiteFunction_two_mul_neg, one_mul]]
     ring
 
-/-- For even `n` the mean primitive of `φₙ` is orthogonal to `φ₀, …, φₙ₋₁`. For `φ₀` this is the
-parity of the Hermite functions, and the ladder relation and `ε φ' = φ` propagate it. -/
+/-- For even `n` the mean primitive of `φₙ` is orthogonal to `φ₀, …, φₙ₋₁`. For `φ₀` this is a
+case of the skew-orthogonality, and the ladder relation and `ε φ' = φ` propagate it. -/
 theorem integral_dilatedHermiteFunction_mul_meanPrimitive_eq_zero (hc : 0 < c) {i : ℕ}
     (hi : i < 2 * m) :
     ∫ x, dilatedHermiteFunction c i x * meanPrimitive (dilatedHermiteFunction c (2 * m)) x = 0 := by
@@ -155,10 +155,8 @@ theorem integral_dilatedHermiteFunction_mul_meanPrimitive_eq_zero (hc : 0 < c) {
   induction i using Nat.strong_induction_on with
   | _ i ih =>
     rcases i with _ | i
-    · refine MeasureTheory.integral_eq_zero_of_odd (.of_forall fun x ↦ ?_)
-      rw [← mul_zero 2, dilatedHermiteFunction_two_mul_neg, meanPrimitive_apply_neg (c := 1)
-        fun y ↦ by rw [dilatedHermiteFunction_two_mul_neg, one_mul]]
-      ring
+    · simpa [Matrix.J] using integral_skewHermiteFunction_mul_meanPrimitive (m := m + 1) hc
+        (.inr 0) (.inr (Fin.last m))
     · have h := integral_mul_meanPrimitive (integrable_deriv_dilatedHermiteFunction c i)
         (integrable_dilatedHermiteFunction c (2 * m))
       rw [meanPrimitive_deriv_dilatedHermiteFunction,
@@ -270,7 +268,7 @@ theorem exists_kernelPfaffian_skewHermiteKernel_eq (c : ℝ) (m : ℕ) :
   have ha' := ha x
   simp only [of_apply, cons_val_zero] at ha'
   rw [skewHermiteKernel_def, ha', hdet, pfaffian_of_sign_sub_div_two,
-    Nat.mul_div_cancel_left _ two_pos]
+    Fintype.card_fin, Nat.mul_div_cancel_left _ two_pos]
   ring
 
 /-! ### The entries of the kernel -/

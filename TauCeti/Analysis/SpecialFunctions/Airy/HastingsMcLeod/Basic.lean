@@ -12,6 +12,7 @@ public import TauCeti.Analysis.SpecialFunctions.Airy.Transform
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
@@ -788,8 +789,7 @@ private theorem edgeValue_eq_and_edgeMean_eq (s : ℝ) :
   -- `(x + y) exp(∫ q)` and `(x - y) exp(-∫ q)` are constant for the system `x' = q y`, `y' = q x`.
   have hconst {f : ℝ → ℝ} {c : ℝ} (hd : ∀ s, HasDerivAt f 0 s) (hl : Tendsto f atTop (𝓝 c)) :
       f s = c :=
-    have h := is_const_of_deriv_eq_zero (fun s ↦ (hd s).differentiableAt) fun s ↦ (hd s).deriv
-    tendsto_nhds_unique (tendsto_const_nhds.congr fun t ↦ h s t) hl
+    tendsto_nhds_unique (tendsto_const_nhds.congr fun t ↦ is_const_of_hasDerivAt_zero hd s t) hl
   have hl1 := (tendsto_edgeValue.add tendsto_edgeMean).mul
     ((Real.continuous_exp.tendsto 0).comp hq0)
   have hl2 := (tendsto_edgeValue.sub tendsto_edgeMean).mul

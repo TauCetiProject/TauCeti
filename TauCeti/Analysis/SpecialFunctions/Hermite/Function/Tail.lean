@@ -12,11 +12,12 @@ import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Ladder
 /-!
 # Hermite functions on a half-line
 
-The Hermite functions `φₖ` dilated by `c > 0` decay superexponentially and satisfy the ladder
+The Hermite functions `φₖ` dilated by `c` decay superexponentially and satisfy the ladder
 relation `φₖ' = rₖ φₖ₋₁ - rₖ₊₁ φₖ₊₁` with `rₖ = c √(k / 2)`. Their translates `t ↦ φₖ(· + t)` in
-`L²(0, ∞)`, their tail integrals and their cumulative integrals satisfy the same relation, so sums
-over `k < n` of products of these curves are integrals of the last two products
-(`ContinuousLinearMap.sum_apply_eq_smul_integral_Ioi_of_ladder`).
+`L²(0, ∞)`, their tail integrals and their cumulative integrals satisfy the same relation. Hence the
+sum over `k < n` of the products of the curves of two such families is an integral of products of
+the last two curves, provided that one of the families decays superexponentially and the other is
+bounded at `∞` (`ContinuousLinearMap.sum_apply_eq_smul_integral_Ioi_of_ladder`).
 
 ## Main results
 
@@ -64,22 +65,25 @@ theorem superexponentialDecay_hermiteFunction (n : ℕ) :
       rw [h]
       exact ((ih n (by omega)).id_smul.sub ((ih (n - 1) (by omega)).const_smul _)).const_smul _
 
-variable {c : ℝ}
+variable (c : ℝ)
 
 /-- The dilated Hermite functions decay superexponentially. -/
-theorem superexponentialDecay_dilatedHermiteFunction (hc : 0 < c) (k : ℕ) :
+theorem superexponentialDecay_dilatedHermiteFunction (k : ℕ) :
     SuperexponentialDecay (dilatedHermiteFunction c k) := by
   rw [funext (dilatedHermiteFunction_def c k)]
-  exact ((superexponentialDecay_hermiteFunction k).comp_const_mul hc).const_smul √c
+  rcases le_or_gt c 0 with hc | hc
+  · simpa [Real.sqrt_eq_zero_of_nonpos hc] using
+      (superexponentialDecay_hermiteFunction k).const_smul (0 : ℝ)
+  · exact ((superexponentialDecay_hermiteFunction k).comp_const_mul hc).const_smul √c
 
 /-! ### Curves with the ladder relation of the Hermite functions -/
 
 /-- The ladder relation of the translates `t ↦ φₖ(· + t)` in `L²(0, ∞)`. -/
-theorem hasDerivAt_tailTranslate_dilatedHermiteFunction (hc : 0 < c) (k : ℕ) (t : ℝ) :
+theorem hasDerivAt_tailTranslate_dilatedHermiteFunction (k : ℕ) (t : ℝ) :
     HasDerivAt (tailTranslate (dilatedHermiteFunction c k))
       ((c * √((k : ℝ) / 2)) • tailTranslate (dilatedHermiteFunction c (k - 1)) t -
         (c * √(((k + 1 : ℕ) : ℝ) / 2)) • tailTranslate (dilatedHermiteFunction c (k + 1)) t) t := by
-  have h := superexponentialDecay_dilatedHermiteFunction hc
+  have h := superexponentialDecay_dilatedHermiteFunction c
   have h' (a : ℝ) (j : ℕ) : SuperexponentialDecay fun x ↦ a * dilatedHermiteFunction c j x :=
     (h j).const_smul a
   have hm (a : ℝ) (j : ℕ) := ((h' a j).comp_add_const t).memLp 0 two_ne_zero
@@ -89,53 +93,34 @@ theorem hasDerivAt_tailTranslate_dilatedHermiteFunction (hc : 0 < c) (k : ℕ) (
   · rw [(hm _ _).tailTranslate_sub (hm _ _), tailTranslate_const_mul, tailTranslate_const_mul]
 
 /-- The ladder relation of the tail integrals `t ↦ ∫ₜ^∞ φₖ`. -/
-theorem hasDerivAt_integral_Ioi_dilatedHermiteFunction (hc : 0 < c) (k : ℕ) (t : ℝ) :
+theorem hasDerivAt_integral_Ioi_dilatedHermiteFunction (k : ℕ) (t : ℝ) :
     HasDerivAt (fun t ↦ ∫ x in Ioi t, dilatedHermiteFunction c k x)
       ((c * √((k : ℝ) / 2)) • (∫ x in Ioi t, dilatedHermiteFunction c (k - 1) x) -
         (c * √(((k + 1 : ℕ) : ℝ) / 2)) • ∫ x in Ioi t, dilatedHermiteFunction c (k + 1) x) t := by
   have hi (j : ℕ) := (integrable_dilatedHermiteFunction c j)
-  refine ((superexponentialDecay_dilatedHermiteFunction hc k).hasDerivAt_integral_Ioi
+  refine ((superexponentialDecay_dilatedHermiteFunction c k).hasDerivAt_integral_Ioi
     t).congr_deriv ?_
   have h := integral_Ioi_of_hasDerivAt_of_tendsto' (a := t)
     (fun x _ ↦ hasDerivAt_dilatedHermiteFunction c k x)
     (((hi _).const_mul _).sub ((hi _).const_mul _)).integrableOn
-    (superexponentialDecay_dilatedHermiteFunction hc k).tendsto_zero
+    (superexponentialDecay_dilatedHermiteFunction c k).tendsto_zero
   rw [integral_sub ((hi _).const_mul _).integrableOn ((hi _).const_mul _).integrableOn,
     integral_const_mul, integral_const_mul, zero_sub] at h
   simpa using h.symm
 
-/-- The integrals `∫ φₖ` over the line satisfy the ladder relation of a constant curve. -/
-theorem mul_integral_dilatedHermiteFunction_pred (c : ℝ) (k : ℕ) :
-    c * √((k : ℝ) / 2) * ∫ x, dilatedHermiteFunction c (k - 1) x =
-      c * √(((k + 1 : ℕ) : ℝ) / 2) * ∫ x, dilatedHermiteFunction c (k + 1) x := by
-  have hi := integrable_dilatedHermiteFunction c
-  have h := integral_eq_zero_of_hasDerivAt_of_integrable (hasDerivAt_dilatedHermiteFunction c k)
-    (((hi _).const_mul _).sub ((hi _).const_mul _)) (hi k)
-  rw [integral_sub ((hi _).const_mul _) ((hi _).const_mul _), integral_const_mul,
-    integral_const_mul, sub_eq_zero] at h
-  exact_mod_cast h
-
 /-- The cumulative integral of a Hermite function, in terms of its tail integral. -/
-theorem integral_Iic_dilatedHermiteFunction (c t : ℝ) (k : ℕ) :
+theorem integral_Iic_dilatedHermiteFunction (t : ℝ) (k : ℕ) :
     ∫ x in Iic t, dilatedHermiteFunction c k x =
       (∫ x, dilatedHermiteFunction c k x) - ∫ x in Ioi t, dilatedHermiteFunction c k x :=
-  have hi := integrable_dilatedHermiteFunction c k
-  eq_sub_of_add_eq (intervalIntegral.integral_Iic_add_Ioi hi.integrableOn hi.integrableOn)
-
-/-- The cumulative integrals `t ↦ ∫_{-∞}^t φₖ` are bounded at `∞`. -/
-theorem isBigO_one_integral_Iic_dilatedHermiteFunction (hc : 0 < c) (k : ℕ) :
-    (fun t ↦ ∫ x in Iic t, dilatedHermiteFunction c k x) =O[atTop] fun _ ↦ (1 : ℝ) := by
-  simp only [integral_Iic_dilatedHermiteFunction]
-  exact ((superexponentialDecay_dilatedHermiteFunction hc k).integral_Ioi.tendsto_zero.const_sub
-    _).isBigO_one ℝ
+  compl_Ioi (a := t) ▸ setIntegral_compl measurableSet_Ioi (integrable_dilatedHermiteFunction c k)
 
 /-- The ladder relation of the cumulative integrals `t ↦ ∫_{-∞}^t φₖ`. -/
-theorem hasDerivAt_integral_Iic_dilatedHermiteFunction (hc : 0 < c) (k : ℕ) (t : ℝ) :
+theorem hasDerivAt_integral_Iic_dilatedHermiteFunction (k : ℕ) (t : ℝ) :
     HasDerivAt (fun t ↦ ∫ x in Iic t, dilatedHermiteFunction c k x)
       ((c * √((k : ℝ) / 2)) • (∫ x in Iic t, dilatedHermiteFunction c (k - 1) x) -
         (c * √(((k + 1 : ℕ) : ℝ) / 2)) • ∫ x in Iic t, dilatedHermiteFunction c (k + 1) x) t := by
   simp only [integral_Iic_dilatedHermiteFunction]
-  refine ((hasDerivAt_integral_Ioi_dilatedHermiteFunction hc k t).const_sub _).congr_deriv ?_
+  refine ((hasDerivAt_integral_Ioi_dilatedHermiteFunction c k t).const_sub _).congr_deriv ?_
   simp only [smul_eq_mul]
   linear_combination -mul_integral_dilatedHermiteFunction_pred c k
 

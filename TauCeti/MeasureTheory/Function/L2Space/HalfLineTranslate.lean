@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.Asymptotics.SuperexponentialDecay
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.MeanValue
@@ -87,8 +85,8 @@ theorem tailTranslate_comp_add_const (f : ℝ → ℝ) (b t : ℝ) :
 theorem tailTranslate_const_mul (f : ℝ → ℝ) (c t : ℝ) :
     tailTranslate (fun x ↦ c * f x) t = c • tailTranslate f t := by
   by_cases hf : MemLp (fun x ↦ f (x + t)) 2 (volume.restrict (Ioi 0))
-  · rw [tailTranslate_of_memLp hf, tailTranslate_of_memLp (hf.const_mul c), ← MemLp.toLp_const_smul]
-    rfl
+  · rw [tailTranslate_of_memLp hf, tailTranslate_of_memLp (hf.const_mul c)]
+    exact hf.toLp_const_smul c
   rcases eq_or_ne c 0 with rfl | hc
   · rw [tailTranslate_of_memLp (by simp), zero_smul]
     exact (MemLp.toLp_congr _ MemLp.zero (.of_forall fun x ↦ zero_mul _)).trans (MemLp.toLp_zero _)
@@ -101,7 +99,7 @@ theorem _root_.MeasureTheory.MemLp.tailTranslate_sub
     (hg : MemLp (fun x ↦ g (x + t)) 2 (volume.restrict (Ioi 0))) :
     tailTranslate (fun x ↦ f x - g x) t = tailTranslate f t - tailTranslate g t := by
   rw [tailTranslate_of_memLp (hf.sub hg), tailTranslate_of_memLp hf, tailTranslate_of_memLp hg]
-  rfl
+  exact hf.toLp_sub hg
 
 /-- The inner product of two square-integrable translates by the same `t` is the integral of `f g`
 over `(t, ∞)`. -/

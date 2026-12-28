@@ -23,6 +23,7 @@ function `ψₖ` (`TauCeti.hermiteFunction`) under the dilation by `c`, normaliz
 
 * `TauCeti.hasDerivAt_dilatedHermiteFunction` (and its `deriv` form
   `TauCeti.deriv_dilatedHermiteFunction`): the derivative ladder relation.
+* `TauCeti.mul_integral_dilatedHermiteFunction_pred`: the ladder relation of the integrals `∫ φₖ`.
 * `TauCeti.memLp_two_dilatedHermiteFunction`: the dilated Hermite functions are square
   integrable.
 * `TauCeti.integral_dilatedHermiteFunction_mul_dilatedHermiteFunction`: for `0 < c` the dilated
@@ -106,6 +107,17 @@ theorem integrable_deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) :
   rw [funext (deriv_dilatedHermiteFunction c k)]
   exact ((integrable_dilatedHermiteFunction c _).const_mul _).sub
     ((integrable_dilatedHermiteFunction c _).const_mul _)
+
+/-- The integrals `∫ φₖ` over the line satisfy the ladder relation of a constant curve. -/
+theorem mul_integral_dilatedHermiteFunction_pred (c : ℝ) (k : ℕ) :
+    c * √((k : ℝ) / 2) * ∫ x, dilatedHermiteFunction c (k - 1) x =
+      c * √(((k + 1 : ℕ) : ℝ) / 2) * ∫ x, dilatedHermiteFunction c (k + 1) x := by
+  have hi := integrable_dilatedHermiteFunction c
+  have h := integral_eq_zero_of_hasDerivAt_of_integrable (hasDerivAt_dilatedHermiteFunction c k)
+    (((hi _).const_mul _).sub ((hi _).const_mul _)) (hi k)
+  rw [integral_sub ((hi _).const_mul _) ((hi _).const_mul _), integral_const_mul,
+    integral_const_mul, sub_eq_zero] at h
+  exact_mod_cast h
 
 /-- The derivatives of the dilated Hermite functions are continuous. -/
 theorem continuous_deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) :

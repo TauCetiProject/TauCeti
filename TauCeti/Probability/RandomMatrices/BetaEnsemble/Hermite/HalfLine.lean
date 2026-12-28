@@ -22,7 +22,7 @@ ensemble at `β = 1` with `2m` particles by the determinant of a perturbation of
 `1 - G`, where `G` is the Gram matrix of the first `2m` Hermite functions on a half-line. The
 determinant of `1 - G` alone is the corresponding probability at `β = 2`.
 
-Let `φ₀, φ₁, …` be the Hermite functions dilated by `c > 0`. By de Bruijn's formula
+Let `φ₀, φ₁, …` be the Hermite functions dilated by `c = √m`. By de Bruijn's formula
 (`MeasureTheory.integral_det_mul_pfaffian`), the probability that all particles lie in `B` is
 `κ pf M(B)`, where `κ` does not depend on `B` and `M(B)` is the skew-symmetric matrix
 `[∫∫_{B × B} φᵢ(x) ½ sign(x - y) φⱼ(y) dx dy]`, `i, j < 2m`. Let `D` be the matrix of the derivative
@@ -30,7 +30,8 @@ on `φ₀, …, φ₂ₘ₋₁`; its column `k` expands the projection of `φ'�
 `k = 2m - 1`. Integration of `φ'ₖ` gives `M(ℝ) D = 1`, so `κ² = det D` and the square of the
 probability is `det (M(B) D)`. For `B = (-∞, τ]` the same integration gives `M(B) D = 1 - G + L Rᵀ`,
 where `G = [∫_τ^∞ φᵢ φₖ]` and `L Rᵀ` collects the boundary terms at `τ` and the correction in the
-last column.
+last column. By a change of variables, `M(B) D` for `B = (-∞, t]` and the dilation `√m` equals
+`M(B) D` for `B = (-∞, τ]` and any other dilation `c > 0`, if `√m t = c τ`.
 
 ## Main definitions
 
@@ -70,8 +71,8 @@ private def ladderMatrix (c : ℝ) (m : ℕ) : Matrix (Fin (2 * m)) (Fin (2 * m)
   of fun j k ↦ (if (j : ℕ) + 1 = k then c * √((k : ℕ) / 2) else 0) -
     if (j : ℕ) = k + 1 then c * √(((k : ℕ) + 1) / 2) else 0
 
-/-- The coefficient `c √m` of `φ₂ₘ` in the projection of `φ'ₖ` for `k = 2m - 1`, and `0` for the
-other `k`. -/
+/-- The coefficient of the correction by `φ₂ₘ` that cancels the component of `φ'ₖ` outside the span
+of the first `2m` functions: `c √m` for `k = 2m - 1`, and `0` for the other `k`. -/
 private def lastCoeff (c : ℝ) (k : Fin (2 * m)) : ℝ :=
   if (k : ℕ) + 1 = 2 * m then c * √m else 0
 
@@ -172,10 +173,10 @@ private theorem integral_mul_setIntegral_Iic (hc : 0 < c) (i : Fin (2 * m)) :
   rw [h]
   ring
 
-/-- The entries of the product of the skew Gram matrix with the matrix of the derivative, for a set
-`B` that contains `(-∞, x]` for each of its points `x`. -/
-private theorem skewGram_mul_ladderMatrix_apply (c : ℝ) {B : Set ℝ} (hB : MeasurableSet B)
-    (hB' : ∀ x ∈ B, Iic x ⊆ B) (i k : Fin (2 * m)) : (skewGram c m B * ladderMatrix c m) i k =
+/-- The entries of the product of the skew Gram matrix with the matrix of the derivative, for a
+lower set `B`. -/
+private theorem skewGram_mul_ladderMatrix_apply (c : ℝ) {B : Set ℝ} (hB : IsLowerSet B)
+    (i k : Fin (2 * m)) : (skewGram c m B * ladderMatrix c m) i k =
       (∫ x in B, dilatedHermiteFunction c i x * dilatedHermiteFunction c k x) +
         lastCoeff c k * (∫ x in B, dilatedHermiteFunction c i x *
           ∫ y in Iic x, dilatedHermiteFunction c (2 * m) y) -
@@ -186,9 +187,10 @@ private theorem skewGram_mul_ladderMatrix_apply (c : ℝ) {B : Set ℝ} (hB : Me
     (memLp_two_dilatedHermiteFunction c k)).restrict (s := B)
   have h2 := (((hi i).mul_setIntegral_Iic (hi (2 * m))).const_mul (lastCoeff c k)).restrict (s := B)
   rw [skewGram_mul_ladderMatrix, ← integral_const_mul, ← integral_mul_const]
-  refine Eq.trans (setIntegral_congr_fun hB fun x hx ↦ ?_) ((integral_sub (h1.add h2)
-    ((hi i).restrict.mul_const _)).trans (congrArg (· - _) (integral_add h1 h2)))
-  simp only [inter_eq_left.2 (hB' x hx), setIntegral_Iic_sum_mul_ladderMatrix, Pi.add_apply,
+  refine Eq.trans (setIntegral_congr_fun hB.ordConnected.measurableSet fun x hx ↦ ?_)
+    ((integral_sub (h1.add h2) ((hi i).restrict.mul_const _)).trans
+      (congrArg (· - _) (integral_add h1 h2)))
+  simp only [inter_eq_left.2 (hB.Iic_subset hx), setIntegral_Iic_sum_mul_ladderMatrix, Pi.add_apply,
     Pi.mul_apply]
   ring
 
@@ -204,7 +206,7 @@ private theorem skewGram_univ_mul_ladderMatrix (hc : 0 < c) :
       integral_const_mul, integral_eq_zero_of_hasDerivAt_of_integrable
         (fun y ↦ (hasDerivAt_dilatedHermiteFunction c k y).differentiableAt.hasDerivAt)
         (integrable_deriv_dilatedHermiteFunction c k) (hi k), zero_add]
-  rw [skewGram_mul_ladderMatrix_apply c .univ fun _ _ ↦ subset_univ _, Measure.restrict_univ, hd,
+  rw [skewGram_mul_ladderMatrix_apply c isLowerSet_univ, Measure.restrict_univ, hd,
     integral_mul_setIntegral_Iic hc, integral_dilatedHermiteFunction_mul_dilatedHermiteFunction hc,
     Matrix.one_apply]
   simp only [← Fin.ext_iff]
@@ -281,10 +283,7 @@ private theorem one_sub_gram_add_eq (hc : 0 < c) (τ : ℝ) :
     1 - gram ℝ (fun i : Fin (2 * m) ↦ tailTranslate (dilatedHermiteFunction c i) τ) +
       halfLineLeft c τ m * (halfLineRight c τ m)ᵀ = skewGram c m (Iic τ) * ladderMatrix c m := by
   have hi := integrable_dilatedHermiteFunction c
-  have hs := superexponentialDecay_dilatedHermiteFunction hc
-  have hIic {f : ℝ → ℝ} (hf : Integrable f) :
-      ∫ x in Iic τ, f x = (∫ x, f x) - ∫ x in Ioi τ, f x :=
-    eq_sub_of_add_eq (intervalIntegral.integral_Iic_add_Ioi hf.integrableOn hf.integrableOn)
+  have hs := superexponentialDecay_dilatedHermiteFunction c
   have hinner (i : ℕ) {g : ℝ → ℝ} (hg : SuperexponentialDecay g) :
       ⟪tailTranslate (dilatedHermiteFunction c i) τ, tailTranslate g τ⟫ =
         ∫ x in Ioi τ, dilatedHermiteFunction c i x * g x :=
@@ -292,9 +291,10 @@ private theorem one_sub_gram_add_eq (hc : 0 < c) (τ : ℝ) :
       ((hg.comp_add_const τ).memLp 0 two_ne_zero)
   ext i k
   -- The integrals over `(-∞, τ]` in terms of those over `(τ, ∞)`.
-  have h1 := hIic ((memLp_two_dilatedHermiteFunction c i).integrable_mul
-    (memLp_two_dilatedHermiteFunction c k))
-  have h2 := hIic ((hi i).mul_setIntegral_Iic (hi (2 * m)))
+  have h1 := setIntegral_compl (measurableSet_Ioi (a := τ))
+    ((memLp_two_dilatedHermiteFunction c i).integrable_mul (memLp_two_dilatedHermiteFunction c k))
+  have h2 := setIntegral_compl (measurableSet_Ioi (a := τ))
+    ((hi i).mul_setIntegral_Iic (hi (2 * m)))
   have h3 : ∫ x in Ioi τ, dilatedHermiteFunction c i x *
       ∫ y in Iic x, dilatedHermiteFunction c (2 * m) y =
         (∫ x in Ioi τ, dilatedHermiteFunction c i x) * (∫ x, dilatedHermiteFunction c (2 * m) x) -
@@ -303,11 +303,10 @@ private theorem one_sub_gram_add_eq (hc : 0 < c) (τ : ℝ) :
     simp only [integral_Iic_dilatedHermiteFunction, mul_sub]
     rw [integral_sub ((hi _).mul_const _).restrict
       (((hs i).mul (hs (2 * m)).integral_Ioi).integrableOn_Ioi τ), integral_mul_const]
-  simp only [Pi.mul_apply, integral_dilatedHermiteFunction_mul_dilatedHermiteFunction hc,
-    ← Fin.ext_iff] at h1
-  rw [integral_mul_setIntegral_Iic hc, h3] at h2
-  have h4 := skewGram_mul_ladderMatrix_apply c (B := Iic τ) measurableSet_Iic
-    (fun x hx ↦ Iic_subset_Iic.2 hx) i k
+  simp only [compl_Ioi, Pi.mul_apply, ← Fin.ext_iff,
+    integral_dilatedHermiteFunction_mul_dilatedHermiteFunction hc] at h1
+  rw [compl_Ioi, integral_mul_setIntegral_Iic hc, h3] at h2
+  have h4 := skewGram_mul_ladderMatrix_apply c (IsLowerSet.Iic τ) i k
   rw [setIntegral_Iic_sum_mul_ladderMatrix, h1, h2] at h4
   -- The entries of the matrices.
   simp only [h4, Matrix.add_apply, Matrix.sub_apply, Matrix.one_apply, gram_apply, Matrix.mul_apply,
@@ -335,7 +334,7 @@ private theorem exists_measureReal_forall_mem_eq (m : ℕ) :
     have h := ha x
     rw [← goeKernel_def, kernelPfaffian_goeKernel] at h
     rw [(eq_inv_mul_iff_mul_eq₀ hf).2 h, pfaffian_of_sign_sub_div_two,
-      Nat.mul_div_cancel_left _ two_pos]
+      Fintype.card_fin, Nat.mul_div_cancel_left _ two_pos]
     generalize (-1 / 2 : ℝ) ^ m = q at hq
     field_simp
   have hset : {x : Fin (2 * m) → ℝ | ∀ i, x i ∈ B} = univ.pi fun _ ↦ B := by
@@ -349,7 +348,7 @@ private theorem exists_measureReal_forall_mem_eq (m : ℕ) :
     Measure.restrict_pi_pi]
   simp only [hpdf]
   rw [integral_const_mul, integral_det_mul_pfaffian (fun x y ↦ sign_sub_div_two_swap x y)
-    fun i j ↦ integrable_skewGram _ B i j, skewGram, mul_comm _ (a / _), mul_assoc,
+    fun i j _ ↦ integrable_skewGram _ B i j, skewGram, mul_comm _ (a / _), mul_assoc,
     inv_mul_cancel_left₀ hf]
 
 /-- The square of the Pfaffian of the skew Gram matrix is its determinant. -/

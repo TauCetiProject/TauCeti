@@ -22,8 +22,8 @@ translates and their primitives satisfy such a relation.
 
 * `ContinuousLinearMap.hasDerivAt_sum_apply_of_ladder`: the derivative of the ladder sum.
 * `ContinuousLinearMap.sum_apply_eq_smul_integral_Ioi_of_ladder`: if the ladder sum tends to `0` at
-  `∞` and its derivative is integrable on `(s, ∞)`, then its value at `s` is
-  `rₙ ∫ₛ^∞ (B(aₙ₋₁, bₙ) + B(aₙ, bₙ₋₁))`.
+  `∞` and `B(aₙ₋₁, bₙ) + B(aₙ, bₙ₋₁)` is integrable on `(s, ∞)`, then the value of the sum at `s` is
+  `rₙ` times the integral of this function over `(s, ∞)`.
 -/
 
 public section

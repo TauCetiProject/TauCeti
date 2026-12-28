@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.CDF
 public import TauCeti.Probability.Determinantal.TracyWidom
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Eigenvalues
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Airy.HastingsMcLeod.Uniqueness
 import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Edge
@@ -324,8 +325,8 @@ theorem tracyWidomOne_le_one (s : ℝ) : tracyWidomOne s ≤ 1 :=
 /-- `∫ₛ^∞ q(x)² dx + q(s) ≥ 0`, as this is twice the logarithmic derivative of `F₁`. -/
 theorem airyResolventDiag_add_hastingsMcLeod_nonneg (s : ℝ) :
     0 ≤ airyResolventDiag s + hastingsMcLeod s := by
-  have h := monotone_tracyWidomOne.deriv_nonneg (x := s)
-  rw [(hasDerivAt_tracyWidomOne s).deriv, ← airyResolventDiag_eq_integral] at h
+  have h := (hasDerivAt_tracyWidomOne s).nonneg_of_monotone monotone_tracyWidomOne
+  rw [← airyResolventDiag_eq_integral] at h
   linarith [(mul_nonneg_iff_of_pos_left (tracyWidomOne_pos s)).1 h]
 
 /-- An exponential bound for the lower tail of `F₁`: for `s ≤ 0` and `r = ∫₀^∞ q(x)² dx`,
@@ -343,11 +344,8 @@ theorem tracyWidomOne_le_mul_exp {s : ℝ} (hs : s ≤ 0) :
     ((((hasDerivAt_airyResolventDiag x).inv (hr x).ne').sub (hasDerivAt_id x)).add
       ((hasDerivAt_log_tracyWidomOne x).const_mul _)).congr_deriv (by ring)
   have hmono : MonotoneOn g (Iic 0) := by
-    refine monotoneOn_of_deriv_nonneg (convex_Iic 0)
-      (fun x _ ↦ (hg x).continuousAt.continuousWithinAt)
-      (fun x _ ↦ (hg x).differentiableAt.differentiableWithinAt) fun x hx ↦ ?_
+    refine monotoneOn_of_hasDerivAt_nonneg (convex_Iic 0) (fun x _ ↦ hg x) fun x hx ↦ ?_
     rw [interior_Iic] at hx
-    rw [(hg x).deriv]
     -- The derivative is at least `((r + q) / r)² ≥ 0`, since `0 ≤ r + q` and `r(0) ≤ r(x)`.
     have h1 : 2 * (r x + hastingsMcLeod x) / r x ≤ 2 * (r x + hastingsMcLeod x) / r 0 :=
       div_le_div_of_nonneg_left (mul_nonneg zero_le_two

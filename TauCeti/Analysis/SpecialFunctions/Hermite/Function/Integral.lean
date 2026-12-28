@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Real.Pi.Wallis
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Dilation
-import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Tail
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!

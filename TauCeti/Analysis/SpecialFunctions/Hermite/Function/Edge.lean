@@ -7,15 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Tail
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Stirling
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.SpecialFunctions.Airy.RealIntegral
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Fourier.Integral
@@ -803,7 +797,7 @@ theorem superexponentialDecay_edgeHermiteFunction (k n : ℕ) :
   have hr := edgeR_pos hn
   rw [funext (edgeHermiteFunction_eq_mul_dilatedHermiteFunction hr
     (rpow_one_div_six_pow_six n.cast_nonneg) k)]
-  exact ((superexponentialDecay_dilatedHermiteFunction (by positivity) k).comp_add_const
+  exact ((superexponentialDecay_dilatedHermiteFunction _ k).comp_add_const
     _).const_smul ((n : ℝ) ^ ((1 : ℝ) / 6))
 
 /-- The edge variable at size `M` of the point with the edge variable `σ` at size `N`: the solution

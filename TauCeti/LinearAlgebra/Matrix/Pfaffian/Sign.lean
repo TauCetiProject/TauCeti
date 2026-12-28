@@ -27,9 +27,9 @@ product of a determinant and a Pfaffian.
 * `Matrix.pfaffian_eq_one_of_forall_lt`: a matrix of even size with ones above the diagonal has
   Pfaffian `1`.
 * `Matrix.pfaffian_of_sign_sub`: the Pfaffian of `[sign (x j - x i)]`.
-* `Matrix.pfaffian_of_sign_sub_div_two`: the Pfaffian of `[sign (x i - x j) / 2]`.
 * `Matrix.det_vandermonde_mul_pfaffian_of_sign_sub`: its product with the Vandermonde determinant is
   the absolute value of that determinant.
+* `Matrix.pfaffian_of_sign_sub_div_two`: the Pfaffian of `[sign (x i - x j) / 2]`.
 
 ## References
 
@@ -110,15 +110,16 @@ theorem det_vandermonde_mul_pfaffian_of_sign_sub (hn : Even n) (x : Fin n → R)
 
 /-- The Pfaffian of the matrix `[sign (x i - x j) / 2]` of `n` points is `(-1 / 2) ^ (n / 2)` times
 the Pfaffian of `[sign (x j - x i)]`. -/
-theorem pfaffian_of_sign_sub_div_two {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-    (x : Fin n → K) : (of fun i j ↦ (SignType.sign (x i - x j) : K) / 2).pfaffian =
-      (-1 / 2) ^ (n / 2) * (of fun i j ↦ (SignType.sign (x j - x i) : K)).pfaffian := by
+theorem pfaffian_of_sign_sub_div_two {ι K : Type*} [Fintype ι] [LinearOrder ι] [Field K]
+    [LinearOrder K] [IsStrictOrderedRing K] (x : ι → K) :
+    (of fun i j ↦ (SignType.sign (x i - x j) : K) / 2).pfaffian = (-1 / 2) ^ (Fintype.card ι / 2) *
+      (of fun i j ↦ (SignType.sign (x j - x i) : K)).pfaffian := by
   have h : (of fun i j ↦ (SignType.sign (x i - x j) : K) / 2) =
       (-1 / 2 : K) • of fun i j ↦ (SignType.sign (x j - x i) : K) := by
     ext i j
     rw [Matrix.smul_apply, of_apply, of_apply, ← neg_sub, Left.sign_neg, SignType.coe_neg,
       smul_eq_mul]
     ring
-  rw [h, pfaffian_smul, Fintype.card_fin]
+  rw [h, pfaffian_smul]
 
 end Matrix

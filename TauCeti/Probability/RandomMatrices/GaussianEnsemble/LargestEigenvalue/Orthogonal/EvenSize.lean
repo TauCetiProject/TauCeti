@@ -366,8 +366,8 @@ section FiniteSize
 
 variable {c b κ s t : ℝ} {m : ℕ}
 
-/-- The formula for the distribution function in terms of `edgeDet`, for sums over the Hermite
-functions `φ₀, …, φ₂ₘ₋₁`. -/
+/-- The formula for the square of the distribution function in terms of `edgeDet`, for sums over the
+Hermite functions `φ₀, …, φ₂ₘ₋₁`. -/
 private theorem sq_measureReal_eq_mul_edgeDet (hm : m ≠ 0) (hc : 0 < c)
     (hκ : κ ^ 2 = 2 * (c * √m)) {τ : ℝ} (ht : √m * t = c * τ) :
     let φ := dilatedHermiteFunction c
@@ -408,7 +408,7 @@ private theorem sq_measureReal_eq_mul_edgeDetOf (hm : m ≠ 0) (hc : 0 < c)
     (hermiteBetaEnsemble 1 (2 * m)).real {x | ∀ i, x i ≤ t} ^ 2 =
       (1 - gram ℝ fun i : Fin (2 * m) ↦ tailTranslate (dilatedHermiteFunction c i) (s + b)).det *
         edgeDetOf f g ((∫ x, f x) / 2) s := by
-  have hs := superexponentialDecay_dilatedHermiteFunction hc
+  have hs := superexponentialDecay_dilatedHermiteFunction c
   have hκ' : κ ^ 2 = 2 * (c * √(((2 * m : ℕ) : ℝ) / 2)) := by
     rw [hκ, Nat.cast_mul, Nat.cast_ofNat, mul_div_cancel_left₀ _ two_ne_zero]
   have hd : ∫ x, f x = κ * ∫ x, dilatedHermiteFunction c (2 * m) x := by
@@ -425,11 +425,12 @@ private theorem sq_measureReal_eq_mul_edgeDetOf (hm : m ≠ 0) (hc : 0 < c)
       ((c * √((k : ℝ) / 2)) • dilatedHermiteFunction c (k - 1) t -
         (c * √(((k + 1 : ℕ) : ℝ) / 2)) • dilatedHermiteFunction c (k + 1) t) t := by
     simpa using hasDerivAt_dilatedHermiteFunction c k t
-  have hT := hasDerivAt_tailTranslate_dilatedHermiteFunction hc
-  have hL := hasDerivAt_integral_Ioi_dilatedHermiteFunction hc
-  have hA := hasDerivAt_integral_Iic_dilatedHermiteFunction hc
+  have hT := hasDerivAt_tailTranslate_dilatedHermiteFunction c
+  have hL := hasDerivAt_integral_Ioi_dilatedHermiteFunction c
+  have hA := hasDerivAt_integral_Iic_dilatedHermiteFunction c
   have hsT := fun k ↦ (hs k).tailTranslate
-  have hOA := isBigO_one_integral_Iic_dilatedHermiteFunction hc
+  have hOA := fun k ↦ ((aecover_Iic tendsto_id).integral_tendsto_of_countably_generated
+    (integrable_dilatedHermiteFunction c k)).isBigO_one ℝ
   have hAg (t : ℝ) : -∫ x in Ioi t, g x =
       κ • ∫ x in Iic (t + b), dilatedHermiteFunction c (2 * m - 1) x := by
     rw [hgL, integral_Iic_dilatedHermiteFunction, smul_eq_mul,
@@ -513,7 +514,7 @@ private theorem det_one_sub_gram_eq (hρ : 0 < ρ) (h6 : ρ ^ 6 = (2 * m : ℕ))
         {H | ∀ i, ρ ^ 4 * (selfAdjoint.orderedEigenvalues H i - 2) ≤ s} := by
   set c := (√2 * ρ)⁻¹ with hc
   have hc0 : 0 < c := by positivity
-  have hs := superexponentialDecay_dilatedHermiteFunction hc0
+  have hs := superexponentialDecay_dilatedHermiteFunction c
   have hm : √(((2 * m : ℕ) : ℝ) / 2) = ρ ^ 3 / √2 := by rw [← h6, sqrt_pow_six_div_two hρ.le]
   have harg (y : ℝ) : ρ ^ 3 / √2 * (2 + (ρ ^ 4)⁻¹ * y) = c * (y + 2 * ρ ^ 4) := by
     rw [hc]
