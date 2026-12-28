@@ -9,6 +9,7 @@ public import TauCeti.Probability.Process.Poisson.Filtered
 public import TauCeti.Probability.Process.Poisson.UnitJump
 public import TauCeti.Probability.Process.SimpleCountingPath
 import TauCeti.Examples.Probability.Process.Poisson.Microscopic
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.LevyProcesses.Poisson.Regularization
 import TauCeti.Probability.Process.Poisson.Existence
@@ -82,8 +83,7 @@ theorem identDistrib_add_sub_of_ae_eq_two_mul
     IdentDistrib (fun ω ↦ Y (s + t) ω - Y s ω) (Y t) P P := by
   have h : IdentDistrib (fun ω ↦ 2 * K (s + t) ω - 2 * K s ω) (fun ω ↦ 2 * K t ω) P P := by
     simpa only [← Nat.mul_sub] using (hK s t).const_mul 2
-  exact (IdentDistrib.of_ae_eq h.aemeasurable_fst ((hY (s + t)).sub (hY s))).symm.trans
-    (h.trans (.of_ae_eq h.aemeasurable_snd (hY t)))
+  exact h.congr ((hY (s + t)).sub (hY s)) (hY t)
 
 /-- If `K` has Poisson marginals of rate `r ≠ 0` and `Y` agrees with the doubled process `2 K`
 almost surely at each fixed time, then the increments of `Y` are Poisson for no rate. -/
