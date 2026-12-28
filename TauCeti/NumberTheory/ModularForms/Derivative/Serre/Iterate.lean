@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
+import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 
 /-!
 # Iterated Serre derivatives with changing weights
@@ -53,7 +54,7 @@ This compares determinants of Serre iterates with determinants of ordinary deriv
 * `TauCeti.serreIter_eq_sum`: `∂_k^[j] f = ∑_{t ≤ j} c_{j,t} D^[t] f` for holomorphic `f`, with
   `c_{j,j} = 1` (`TauCeti.serreIterCoeff_self`) and `c_{j,t} = 0` for `t > j`
   (`TauCeti.serreIterCoeff_eq_zero_of_lt`).
-* `TauCeti.serreIter_eq_sum_range`: for holomorphic `f`, the pointwise normalized-derivative
+* `TauCeti.serreIter_eq_sum_range`: for `f` analytic at the point, the normalized-derivative
   expansion of `serreIter k j f` over any common range `m > j`, using zero coefficients above
   `j`.
 
@@ -66,7 +67,36 @@ This compares determinants of Serre iterates with determinants of ordinary deriv
 public noncomputable section
 
 open UpperHalfPlane
-open scoped MatrixGroups Manifold ModularForm
+open scoped MatrixGroups Manifold ModularForm Topology Derivative
+
+namespace TauCeti.SerreDerivative
+
+open _root_.Complex Filter Real Derivative
+
+/-- At a positive lift, the normalized derivative preserves an analytic germ. -/
+theorem analyticAt_normalizedDerivOfComplex_comp_ofComplex {F : ℍ → ℂ} {z : ℂ}
+    (hz : 0 < z.im) (hF : AnalyticAt ℂ (F ∘ ofComplex) z) :
+    AnalyticAt ℂ (normalizedDerivOfComplex F ∘ ofComplex) z := by
+  have hD : AnalyticAt ℂ (fun w ↦ (2 * Real.pi * Complex.I)⁻¹ *
+      deriv (F ∘ ofComplex) w) z := analyticAt_const.mul hF.deriv
+  apply hD.congr
+  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hz] with w hw
+  simp only [Function.comp_apply, normalizedDerivOfComplex, ofComplex_apply_of_im_pos hw]
+
+/-- At a positive lift, a Serre derivative of any complex weight preserves an analytic germ. -/
+theorem analyticAt_serreDerivative_comp_ofComplex (k : ℂ) {F : ℍ → ℂ} {z : ℂ}
+    (hz : 0 < z.im) (hF : AnalyticAt ℂ (F ∘ ofComplex) z) :
+    AnalyticAt ℂ (serreDerivative k F ∘ ofComplex) z := by
+  have hD := analyticAt_normalizedDerivOfComplex_comp_ofComplex hz hF
+  have hE := TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex E2_mdifferentiable hz
+  have hA : AnalyticAt ℂ (fun w ↦ (normalizedDerivOfComplex F ∘ ofComplex) w -
+      (k * 12⁻¹) * (EisensteinSeries.E2 ∘ ofComplex) w * (F ∘ ofComplex) w) z :=
+    hD.sub ((analyticAt_const.mul hE).mul hF)
+  convert hA using 1
+  ext w
+  simp only [Function.comp_apply, serreDerivative_apply]
+
+end TauCeti.SerreDerivative
 
 namespace TauCeti
 
@@ -335,48 +365,94 @@ theorem sum_range_serreIterCoeff_succ_mul (k : ℂ) (j : ℕ) (g : ℕ → ℍ �
     zero_mul, add_zero]
   abel
 
+private theorem serreIterCoeff_expansion_serreDerivative (k : ℂ) (j : ℕ) {f : ℍ → ℂ}
+    (τ : ℍ) (hf : AnalyticAt ℂ (f ∘ ofComplex) (τ : ℂ)) :
+    Derivative.serreDerivative (k + 2 * j)
+        (∑ t ∈ Finset.range (j + 1), serreIterCoeff k j t * D^[t] f) τ =
+      (∑ t ∈ Finset.range (j + 2), serreIterCoeff k (j + 1) t * D^[t] f) τ := by
+  have hD (t : ℕ) : DifferentiableAt ℂ ((D^[t] f) ∘ ofComplex) (τ : ℂ) := by
+    have hA := Function.Iterate.rec
+      (fun g : ℍ → ℂ ↦ AnalyticAt ℂ (g ∘ ofComplex) (τ : ℂ)) hf
+      (fun _ hg ↦ SerreDerivative.analyticAt_normalizedDerivOfComplex_comp_ofComplex τ.im_pos hg) t
+    exact hA.differentiableAt
+  have hC (t : ℕ) : DifferentiableAt ℂ (serreIterCoeff k j t ∘ ofComplex) (τ : ℂ) :=
+    UpperHalfPlane.mdifferentiableAt_iff.mp (mdifferentiable_serreIterCoeff k j t τ)
+  have hterm (t : ℕ) : Derivative.serreDerivative (k + 2 * j)
+      (serreIterCoeff k j t * D^[t] f) τ =
+      Derivative.serreDerivative (k + 2 * j) (serreIterCoeff k j t) τ * D^[t] f τ +
+        serreIterCoeff k j t τ * D^[t + 1] f τ := by
+    simp only [Derivative.serreDerivative_apply, Derivative.normalizedDerivOfComplex,
+      Function.iterate_succ_apply', Pi.mul_apply]
+    rw [show (serreIterCoeff k j t * D^[t] f) ∘ ofComplex =
+      (serreIterCoeff k j t ∘ ofComplex) * ((D^[t] f) ∘ ofComplex) from rfl,
+      deriv_mul (hC t) (hD t)]
+    simp only [Function.comp_apply, ofComplex_apply]
+    ring
+  have hsum : Derivative.serreDerivative (k + 2 * j)
+      (∑ t ∈ Finset.range (j + 1), serreIterCoeff k j t * D^[t] f) τ =
+      ∑ t ∈ Finset.range (j + 1),
+        Derivative.serreDerivative (k + 2 * j) (serreIterCoeff k j t * D^[t] f) τ := by
+    rw [Derivative.serreDerivative_apply, Derivative.normalizedDerivOfComplex,
+      show (∑ t ∈ Finset.range (j + 1), serreIterCoeff k j t * D^[t] f) ∘ ofComplex =
+        fun z ↦ ∑ t ∈ Finset.range (j + 1),
+          (serreIterCoeff k j t * D^[t] f) (ofComplex z) by funext z; simp,
+      deriv_fun_sum (fun t _ ↦ show DifferentiableAt ℂ
+        (fun z : ℂ ↦ (serreIterCoeff k j t * D^[t] f) (ofComplex z)) (τ : ℂ) from
+          (hC t).mul (hD t))]
+    simp only [Derivative.serreDerivative_apply, Derivative.normalizedDerivOfComplex,
+      Finset.sum_apply, Finset.mul_sum, Finset.sum_sub_distrib]
+    rfl
+  rw [hsum, sum_range_serreIterCoeff_succ_mul]
+  simp only [Finset.sum_apply, Pi.add_apply, Pi.mul_apply, hterm, Finset.sum_add_distrib]
+
+private theorem serreIter_eq_sum_germ (k : ℂ) {f : ℍ → ℂ} {z : ℂ}
+    (hz : 0 < z.im) (hf : AnalyticAt ℂ (f ∘ ofComplex) z) (j : ℕ) :
+    (serreIter k j f) ∘ ofComplex =ᶠ[𝓝 z]
+      (∑ t ∈ Finset.range (j + 1), serreIterCoeff k j t * D^[t] f) ∘ ofComplex := by
+  induction j with
+  | zero => exact Filter.Eventually.of_forall fun w ↦ by simp
+  | succ j ih =>
+    filter_upwards [hf.eventually_analyticAt, ih, ih.deriv,
+      isOpen_upperHalfPlaneSet.mem_nhds hz] with w hfw he hd hw
+    let τ := ofComplex w
+    have hstep : Derivative.serreDerivative (k + 2 * j) (serreIter k j f) τ =
+        Derivative.serreDerivative (k + 2 * j)
+          (∑ t ∈ Finset.range (j + 1), serreIterCoeff k j t * D^[t] f) τ := by
+      -- Both the function value and its derivative are determined by the induction germ.
+      have he' := he
+      simp only [Function.comp_apply, ofComplex_apply_of_im_pos hw] at he'
+      simp only [Derivative.serreDerivative_apply, Derivative.normalizedDerivOfComplex,
+        τ, ofComplex_apply_of_im_pos hw]
+      rw [hd, he']
+    -- Unfold only function composition and the local abbreviation for the lift.
+    change serreIter k (j + 1) f τ =
+      (∑ t ∈ Finset.range (j + 2), serreIterCoeff k (j + 1) t * D^[t] f) τ
+    rw [serreIter_succ, hstep, serreIterCoeff_expansion_serreDerivative k j τ
+      (by simpa only [τ, ofComplex_apply_of_im_pos hw] using hfw)]
+
+/-- For a function analytic at the point, the normalized-derivative expansion of a Serre iterate,
+padded to any common range `m > j`. Coefficients above the iterate order vanish, so enlarging
+the summation range does not change the value. -/
+theorem serreIter_eq_sum_range (k : ℂ) {f : ℍ → ℂ} (τ : ℍ)
+    (hf : AnalyticAt ℂ (f ∘ ofComplex) (τ : ℂ)) {j m : ℕ} (hj : j < m) :
+    serreIter k j f τ = ∑ t ∈ Finset.range m, serreIterCoeff k j t τ * D^[t] f τ := by
+  have h := (serreIter_eq_sum_germ k τ.im_pos hf j).eq_of_nhds
+  simp only [Function.comp_apply, ofComplex_apply, Finset.sum_apply, Pi.mul_apply] at h
+  rw [h]
+  apply Finset.sum_subset (Finset.range_mono hj)
+  intro t _ ht
+  have hjt : j < t := by simpa [Finset.mem_range, Nat.lt_succ_iff] using ht
+  rw [serreIterCoeff_eq_zero_of_lt k hjt, Pi.zero_apply, zero_mul]
+
 /-- **Triangular form of the iterated Serre derivative.** For holomorphic `f`,
 `∂_k^[j] f = D^[j] f + ∑_{t < j} c_{j,t} D^[t] f`, where the holomorphic coefficients
 `c_{j,t} = serreIterCoeff k j t` do not depend on `f` and the leading one is `c_{j,j} = 1`
 (`TauCeti.serreIterCoeff_self`). -/
 theorem serreIter_eq_sum (hf : MDiff f) (k : ℂ) (j : ℕ) :
     serreIter k j f = ∑ t ∈ Finset.range (j + 1), serreIterCoeff k j t * D^[t] f := by
-  have hD : ∀ t, MDiff (D^[t] f) := fun t ↦
-    Function.Iterate.rec (fun g : ℍ → ℂ ↦ MDiff g) hf
-      (fun _ ↦ Derivative.normalizedDerivOfComplex_mdifferentiable) t
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    -- The Leibniz rule at weights `k + 2j` and `0` differentiates each term of the sum.
-    have hterm : ∀ t, Derivative.serreDerivative (k + 2 * j)
-        (serreIterCoeff k j t * D^[t] f) =
-          Derivative.serreDerivative (k + 2 * j) (serreIterCoeff k j t) * D^[t] f +
-            serreIterCoeff k j t * D^[t + 1] f := by
-      intro t
-      have h := Derivative.serreDerivative_mul (k + 2 * j) 0
-        (mdifferentiable_serreIterCoeff k j t) (hD t)
-      rw [add_zero] at h
-      rw [h, Function.iterate_succ_apply']
-      congr 2
-      ext τ
-      simp
-    rw [serreIter_succ, ih,
-      serreDerivative_sum fun t _ ↦ (mdifferentiable_serreIterCoeff k j t).mul (hD t),
-      sum_range_serreIterCoeff_succ_mul k j fun t ↦ D^[t] f]
-    simp only [hterm, Finset.sum_add_distrib]
-
-/-- For holomorphic `f`, the normalized-derivative expansion of a Serre iterate at a point,
-padded to any common range `m > j`. Coefficients above the iterate order vanish, so enlarging
-the summation range does not change the value. -/
-theorem serreIter_eq_sum_range (k : ℂ) {f : ℍ → ℂ} (hf : MDiff f)
-    (τ : ℍ) {j m : ℕ} (hj : j < m) :
-    serreIter k j f τ = ∑ t ∈ Finset.range m, serreIterCoeff k j t τ * D^[t] f τ := by
-  rw [serreIter_eq_sum hf, Finset.sum_apply]
-  simp only [Pi.mul_apply]
-  apply Finset.sum_subset (Finset.range_mono hj)
-  intro t _ ht
-  have hjt : j < t := by simpa [Finset.mem_range, Nat.lt_succ_iff] using ht
-  rw [serreIterCoeff_eq_zero_of_lt k hjt, Pi.zero_apply, zero_mul]
+  funext τ
+  simpa only [Finset.sum_apply, Pi.mul_apply] using serreIter_eq_sum_range k τ
+    (UpperHalfPlane.analyticAt_comp_ofComplex hf τ.im_pos) (Nat.lt_succ_self j)
 
 end NormalizedDeriv
 

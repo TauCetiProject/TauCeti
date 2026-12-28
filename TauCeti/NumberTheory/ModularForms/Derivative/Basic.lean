@@ -19,9 +19,9 @@ public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 # The normalized derivative in a cusp coordinate
 
 At any positive width, the Euler derivative of the canonical cusp function is the width
-times the normalized complex derivative. The file also shows that the normalized and Serre
-derivatives preserve analytic germs at positive lifts. Local holomorphy also propagates to
-every changing-weight Serre iterate. The file gives the chain-rule derivative
+times the normalized complex derivative. Using the analytic-germ API in
+`Derivative.Serre.Iterate`, local holomorphy propagates to every changing-weight Serre iterate.
+The file gives the chain-rule derivative
 of the canonical cusp function, and the additivity of the normalized derivative over finite sums
 of holomorphic functions.
 
@@ -33,7 +33,7 @@ derivative file.
 public section
 noncomputable section
 open UpperHalfPlane ModularForm Derivative
-open Complex Filter Real
+open _root_.Complex Filter Real
 open scoped Manifold Topology
 
 namespace TauCeti
@@ -118,29 +118,6 @@ theorem isBigO_exp_serreDerivative {F : UpperHalfPlane → ℂ} (k : ℂ) (hF : 
 end TauCeti
 
 namespace TauCeti.SerreDerivative
-
-/-- At a positive lift, the normalized derivative preserves an analytic germ. -/
-theorem analyticAt_normalizedDerivOfComplex_comp_ofComplex {F : ℍ → ℂ} {z : ℂ}
-    (hz : 0 < z.im) (hF : AnalyticAt ℂ (F ∘ ofComplex) z) :
-    AnalyticAt ℂ (normalizedDerivOfComplex F ∘ ofComplex) z := by
-  have hD : AnalyticAt ℂ (fun w ↦ (2 * Real.pi * Complex.I)⁻¹ *
-      deriv (F ∘ ofComplex) w) z := analyticAt_const.mul hF.deriv
-  apply hD.congr
-  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds hz] with w hw
-  simp only [Function.comp_apply, normalizedDerivOfComplex, ofComplex_apply_of_im_pos hw]
-
-/-- At a positive lift, a Serre derivative of any complex weight preserves an analytic germ. -/
-theorem analyticAt_serreDerivative_comp_ofComplex (k : ℂ) {F : ℍ → ℂ} {z : ℂ}
-    (hz : 0 < z.im) (hF : AnalyticAt ℂ (F ∘ ofComplex) z) :
-    AnalyticAt ℂ (serreDerivative k F ∘ ofComplex) z := by
-  have hD := analyticAt_normalizedDerivOfComplex_comp_ofComplex hz hF
-  have hE := TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex E2_mdifferentiable hz
-  have hA : AnalyticAt ℂ (fun w ↦ (normalizedDerivOfComplex F ∘ ofComplex) w -
-      (k * 12⁻¹) * (EisensteinSeries.E2 ∘ ofComplex) w * (F ∘ ofComplex) w) z :=
-    hD.sub ((analyticAt_const.mul hE).mul hF)
-  convert hA using 1
-  ext w
-  simp only [Function.comp_apply, serreDerivative_apply]
 
 /-- Local holomorphy of `f ∘ ofComplex` propagates to every Serre iterate
 `serreIter k j f`, each on a possibly smaller neighbourhood. -/
