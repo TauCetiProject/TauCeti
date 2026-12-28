@@ -133,6 +133,9 @@ noncomputable def of (hr : 0 < r) : D r →ₐ[Wᵇ] R :=
 theorem of_def (hr : 0 < r) : of hpow hπ hc hr =
     DirectLimit.Algebra.of _ (extendedRobbaTransition hpow hπ hc) (toDual ⟨r, hr⟩) := (rfl)
 
+-- The proofs below apply results on direct limits to `of` directly. This unfolds only `of` and the
+-- transition maps: the ring with index `toDual ⟨r, hr⟩` is `B_(0,r]`, and the canonical maps into a
+-- direct limit of rings and of algebras are the same function.
 /-- The inclusions are compatible with restriction. -/
 @[simp]
 theorem of_puncturedDiscRestrict {r' : ℝ} (hr' : 0 < r') (h : r' ≤ r) (x : D r) :
@@ -147,16 +150,16 @@ theorem of_injective (hr : 0 < r) : Function.Injective (of hpow hπ hc hr) :=
     (fun _ j h ↦ puncturedDiscRestrict_injective (ofDual j).property
       (Subtype.coe_le_coe.2 (ofDual_le_ofDual.2 h))) _
 
-/-- **Every element of `ℛ` is a function on some punctured disc.** -/
-theorem exists_of (x : R) : ∃ (r : ℝ) (hr : 0 < r) (y : D r), of hpow hπ hc hr y = x := by
-  obtain ⟨i, y, rfl⟩ := DirectLimit.exists_eq_mk _ x
-  exact ⟨_, (ofDual i).property, y, rfl⟩
-
 /-- Finitely many elements of `ℛ` are functions on a common punctured disc. -/
 theorem exists_lift {κ : Type*} [Finite κ] (x : κ → R) :
     ∃ (r : ℝ) (hr : 0 < r) (y : κ → D r), ∀ k, of hpow hπ hc hr (y k) = x k := by
   obtain ⟨i, y, hy⟩ := TauCeti.DirectLimit.Algebra.exists_lift x
   exact ⟨_, (ofDual i).property, y, hy⟩
+
+/-- **Every element of `ℛ` is a function on some punctured disc.** -/
+theorem exists_of (x : R) : ∃ (r : ℝ) (hr : 0 < r) (y : D r), of hpow hπ hc hr y = x := by
+  obtain ⟨r, hr, y, hy⟩ := exists_lift fun _ : Unit ↦ x
+  exact ⟨r, hr, y (), hy ()⟩
 
 /-- To prove a property of the elements of `ℛ`, it suffices to prove it for functions on punctured
 discs. -/

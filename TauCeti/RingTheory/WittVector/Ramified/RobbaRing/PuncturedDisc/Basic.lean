@@ -190,13 +190,16 @@ theorem intervalRingRestrict_puncturedDiscToInterval (hs : 0 < s) (hst : s ≤ t
     intervalRingRestrict hpow hπ hc hs _ h₁ h₁₂ h₂ (puncturedDiscToInterval hs hst htr x) =
       puncturedDiscToInterval (hs.trans_le h₁) h₁₂ (h₂.trans htr) x := by
   rw [puncturedDiscToInterval_apply, puncturedDiscToInterval_apply,
-    ← x.property ⟨s, hs, hst.trans htr⟩ ⟨s', hs.trans_le h₁, h₁₂.trans (h₂.trans htr)⟩ h₁,
+    ← mem_puncturedDiscSubalgebra_iff.1 x.property ⟨s, hs, hst.trans htr⟩
+      ⟨s', hs.trans_le h₁, h₁₂.trans (h₂.trans htr)⟩ h₁,
     intervalRingRestrict_intervalRingRestrict, intervalRingRestrict_intervalRingRestrict]
 
 @[fun_prop]
 theorem continuous_puncturedDiscToInterval (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) :
-    Continuous (puncturedDiscToInterval (hpow := hpow) (hπ := hπ) (hc := hc) hs hst htr) :=
-  (continuous_intervalRingRestrict ..).comp ((continuous_apply _).comp continuous_subtypeVal)
+    Continuous (puncturedDiscToInterval (hpow := hpow) (hπ := hπ) (hc := hc) hs hst htr) := by
+  rw [funext (puncturedDiscToInterval_apply hs hst htr)]
+  exact (continuous_intervalRingRestrict ..).comp
+    ((continuous_apply _).comp continuous_subtypeVal)
 
 /-- Functions on the punctured disc are equal if their restrictions to the annuli with exponents in
 `[s, r]` are. -/
@@ -229,7 +232,15 @@ noncomputable def puncturedDiscLift {C : Type*} [Semiring C]
       intervalRingRestrict hpow hπ hc hs _ hst htr le_rfl (g s hs (hst.trans htr) x) =
         g t (hs.trans_le hst) htr x) : C →+* D r :=
   (RingHom.pi fun s : Ioc (0 : ℝ) r ↦ g s.val s.property.1 s.property.2).codRestrict
-    (puncturedDiscSubalgebra hpow hπ hc r) fun x s t h ↦ hg s t s.property.1 h t.property.2 x
+    (puncturedDiscSubalgebra hpow hπ hc r) fun x ↦ mem_puncturedDiscSubalgebra_iff.2 fun s t h ↦
+      hg s t s.property.1 h t.property.2 x
+
+private theorem val_puncturedDiscLift {C : Type*} [Semiring C]
+    {g : ∀ (s : ℝ) (hs : 0 < s) (hsr : s ≤ r), C →+* IntervalRing hpow hπ hc hs (hs.trans_le hsr)}
+    (hg : ∀ (s t : ℝ) (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) (x : C),
+      intervalRingRestrict hpow hπ hc hs _ hst htr le_rfl (g s hs (hst.trans htr) x) =
+        g t (hs.trans_le hst) htr x) (x : C) (s : Ioc (0 : ℝ) r) :
+    (puncturedDiscLift g hg x).val s = g s.val s.property.1 s.property.2 x := rfl
 
 @[simp]
 theorem puncturedDiscToInterval_puncturedDiscLift {C : Type*} [Semiring C]
@@ -238,8 +249,8 @@ theorem puncturedDiscToInterval_puncturedDiscLift {C : Type*} [Semiring C]
       intervalRingRestrict hpow hπ hc hs _ hst htr le_rfl (g s hs (hst.trans htr) x) =
         g t (hs.trans_le hst) htr x) (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) (x : C) :
     puncturedDiscToInterval hs hst htr (puncturedDiscLift g hg x) =
-      intervalRingRestrict hpow hπ hc hs _ le_rfl hst htr (g s hs (hst.trans htr) x) :=
-  puncturedDiscToInterval_apply ..
+      intervalRingRestrict hpow hπ hc hs _ le_rfl hst htr (g s hs (hst.trans htr) x) := by
+  rw [puncturedDiscToInterval_apply, val_puncturedDiscLift]
 
 /-- The uniform structure is by definition induced by the evaluations. This lemma is stated so that
 later proofs do not unfold the definition. -/
@@ -292,7 +303,8 @@ theorem existsUnique_puncturedDiscToInterval_eq
     · exact (this hk hj (le_of_not_ge h)).symm
     rw [← hy j k h, intervalRingRestrict_intervalRingRestrict]
   let x : D r := ⟨fun s ↦ intervalRingRestrict hpow hπ hc _ _
-    (hi s s.property.1 s.property.2) s.property.2 le_rfl (y _), fun s t h ↦ by
+    (hi s s.property.1 s.property.2) s.property.2 le_rfl (y _),
+    mem_puncturedDiscSubalgebra_iff.2 fun s t h ↦ by
       rw [intervalRingRestrict_intervalRingRestrict]
       exact key _ _ t.property.2⟩
   have hx (j : ι) : puncturedDiscToInterval (hu0 j) (hur j) le_rfl x = y j := by

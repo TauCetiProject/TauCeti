@@ -135,7 +135,8 @@ theorem eq_zero_of_intervalRingRestrict_eq_zero {t : ℝ} (h₁ : r ≤ t) (h₂
     have hzero : EqOn (fun b ↦ ‖intervalRingRestrict hpow hπ hc hr hs (γ b).property.1 le_rfl
         (γ b).property.2 x‖) (fun _ ↦ 0) {0}ᶜ := fun b hb ↦ by
       refine le_antisymm ((norm_intervalRingRestrict_le_rpow_mul_rpow _ _ u.property.1 u.property.2
-        h₁ h₂ (sub_nonneg.2 b.property.2) b.property.1 (sub_add_cancel _ _) rfl x).trans_eq ?_)
+        h₁ h₂ (sub_nonneg.2 b.property.2) b.property.1 (sub_add_cancel _ _)
+          (Icc.coe_convexComb u ⟨t, h₁, h₂⟩ b).symm x).trans_eq ?_)
           (norm_nonneg _)
       rw [hx, norm_zero, Real.zero_rpow (by simpa using hb), mul_zero]
     exact (congrArg (fun u : Icc r s ↦
