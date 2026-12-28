@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.Algebra.Ring.Subgroup
-public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.Quotient.Defs
+public import Mathlib.LinearAlgebra.TensorProduct.Submodule
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Maps
 
@@ -45,6 +45,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
 * `Ideal.exists_pow_le_pow` and `Ideal.exists_pow_le_trans`: power cofinality of left ideals
   passes to arbitrary powers and is transitive.
 * `Ideal.toAddSubgroup_mul_eq_closure_mul`: additive generators of a product of ideals.
+* `Ideal.range_linearMap_mul'`: for a left ideal `I` of an `R`-algebra, the image of the
+  multiplication map `I ⊗[R] I → I` consists of the elements of `I * I`.
 * `Ideal.smul_top_eq_map_mkQ`: the action of a two-sided ideal `J` on `R ⧸ I` is the image of
   `J`.
 * `Ideal.smul_top_eq_top_of_surjective`: an ideal that expands the whole of a module expands the
@@ -1094,3 +1096,36 @@ theorem AddMonoidHom.map_eq_zero_of_mem_ideal_smul_span_range {R A P Q : Type*}
   obtain ⟨s, hc, rfl⟩ := (Submodule.mem_ideal_smul_span_iff_exists_sum I u x).mp hx
   rw [Finsupp.sum, map_sum]
   exact Finset.sum_eq_zero fun a _ ↦ hφ _ (hc a) a
+
+namespace Ideal
+
+section Mul'
+
+/-- Let `R` act on a semiring `A` with `(r • a) * b = r • (a * b)`. Then the action of `R` on a left
+ideal `I` of `A` satisfies `(r • x) * y = r • (x * y)`, for the multiplication of `I` as a
+non-unital semiring. Needed for `LinearMap.mul' R I`. -/
+instance isScalarTower_self {R A : Type*} [Semiring A] [SMul R A] [IsScalarTower R A A]
+    (I : Ideal A) : IsScalarTower R I I :=
+  ⟨fun r x y ↦ Subtype.ext (smul_assoc r (x : A) (y : A))⟩
+
+variable (R : Type*) {A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] (I : Ideal A)
+
+/-- The image of the multiplication map `I ⊗[R] I → I` of a left ideal `I` of an `R`-algebra
+consists of the elements of `I` which lie in the product ideal `I * I`. -/
+theorem range_linearMap_mul' :
+    LinearMap.range (LinearMap.mul' R I) =
+      ((I * I).restrictScalars R).comap (I.subtype.restrictScalars R) := by
+  have := SMulMemClass.ofIsScalarTower (Ideal A) R A A
+  -- `I` and `I.restrictScalars R` have by definition the same elements; `Submodule.mulMap` is
+  -- stated for the second.
+  have h : I.subtype.restrictScalars R ∘ₗ LinearMap.mul' R I =
+      Submodule.mulMap (I.restrictScalars R) (I.restrictScalars R) := by
+    rw [Submodule.mulMap_eq_mul'_comp_mapIncl]
+    exact NonUnitalAlgHom.comp_mul' (NonUnitalSubalgebraClass.subtype (R := R) I)
+  rw [Ideal.restrictScalars_mul, ← Submodule.mulMap_range, ← h]
+  exact LinearMap.range_codRestrict (I.restrictScalars R)
+    (I.subtype.restrictScalars R ∘ₗ LinearMap.mul' R I) fun x ↦ (LinearMap.mul' R I x).property
+
+end Mul'
+
+end Ideal
