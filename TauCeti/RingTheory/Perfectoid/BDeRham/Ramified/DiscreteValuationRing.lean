@@ -8,8 +8,10 @@ module
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Ramified.Basic
 
 import TauCeti.RingTheory.AdicCompletion.DiscreteValuationRing
+import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
-import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
+import TauCeti.RingTheory.LocalRing.Basic
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfectoid.Integral.Localization
 
 /-!
@@ -112,22 +114,17 @@ of `B_dR⁺` is a unit exactly when its image under Fontaine's map is not zero. 
 theorem isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero_of_surjective_of_fg
     (h : Function.Surjective θ) (hfg : (untiltIdeal π R p f Q).FG) (x : B⁺) :
     IsUnit x ↔ fontaineThetaBDeRhamPlus π R p f Q C x ≠ 0 := by
-  have := isMaximal_bDeRhamPlusIdeal_of_surjective_of_fg π R p f Q C h hfg
-  have := isAdicComplete_bDeRhamPlus_of_fg hfg
-  have := isLocalRing_of_isAdicComplete_maximal (bDeRhamPlusIdeal π R p f Q)
-  rw [← IsLocalRing.notMem_maximalIdeal,
-    maximalIdeal_bDeRhamPlus_of_surjective_of_fg π R p f Q C h hfg,
-    mem_bDeRhamPlusIdeal_iff_of_fg π R p f Q C hfg]
+  have := isMaximal_untiltIdeal_of_surjective π R p f Q C h
+  have := AdicCompletion.isLocalRing_of_isMaximal _ hfg
+  exact IsLocalRing.isUnit_iff_map_ne_zero (fontaineThetaBDeRhamPlus π R p f Q C : B⁺ →+* C)
+    (IsLocalRing.ker_eq_maximalIdeal _ (surjective_fontaineThetaBDeRhamPlus π R p f Q C h)).ge x
 
 /-- **The residue field of `B_dR⁺`** is `R[1/π]`, through Fontaine's map, if `R[1/π]` is a field and
 `θ_Q` is surjective. For `R` integral perfectoid, `θ_Q` is surjective by
 `surjective_fontaineTheta_of_isIntegralPerfectoid`. -/
 noncomputable def residueFieldBDeRhamPlusEquiv [IsLocalRing B⁺] (h : Function.Surjective θ) :
     ResidueField B⁺ ≃ₐ[O] C :=
-  TauCeti.Ideal.quotientAlgEquivOfKerEq (f := fontaineThetaBDeRhamPlus π R p f Q C)
-    (surjective_fontaineThetaBDeRhamPlus π R p f Q C h)
-    (IsLocalRing.eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective _
-      (surjective_fontaineThetaBDeRhamPlus π R p f Q C h)))
+  residueFieldAlgEquivOfSurjective (surjective_fontaineThetaBDeRhamPlus π R p f Q C h)
 
 /-- `residueFieldBDeRhamPlusEquiv` sends the residue class of `x` to its image under Fontaine's
 map. -/
@@ -136,7 +133,7 @@ theorem residueFieldBDeRhamPlusEquiv_residue [IsLocalRing B⁺] (h : Function.Su
     (x : B⁺) :
     residueFieldBDeRhamPlusEquiv π R p f Q C h (residue B⁺ x) =
       fontaineThetaBDeRhamPlus π R p f Q C x :=
-  TauCeti.Ideal.quotientAlgEquivOfKerEq_mk ..
+  residueFieldAlgEquivOfSurjective_residue _ x
 
 /-- The inverse of `residueFieldBDeRhamPlusEquiv` sends the image of `x` under Fontaine's map to the
 residue class of `x`. -/
@@ -145,7 +142,7 @@ theorem residueFieldBDeRhamPlusEquiv_symm_apply [IsLocalRing B⁺] (h : Function
     (x : B⁺) :
     (residueFieldBDeRhamPlusEquiv π R p f Q C h).symm (fontaineThetaBDeRhamPlus π R p f Q C x) =
       residue B⁺ x :=
-  TauCeti.Ideal.quotientAlgEquivOfKerEq_symm_apply ..
+  residueFieldAlgEquivOfSurjective_symm_apply _ x
 
 variable [IsIntegralPerfectoid p R]
 

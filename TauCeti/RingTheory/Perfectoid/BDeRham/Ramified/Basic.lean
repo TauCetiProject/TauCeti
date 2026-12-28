@@ -13,7 +13,6 @@ import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.Algebra.Regular.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Ideal.RegularPrincipal
-import TauCeti.RingTheory.Regular.AssociatedGraded
 
 /-!
 # The completed local period ring of an untilt
