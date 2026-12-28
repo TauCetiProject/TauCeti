@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Data.Finsupp.Order
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -55,7 +56,15 @@ convolution powers, and spectral radius in `[0, 1]`.
 For an element `x` of the monoid algebra `MonoidAlgebra ℝ M`, whose product is convolution of
 finitely supported functions, the convolution powers of the coefficient function are the
 coefficient functions of the powers of `x` (`MonoidAlgebra.convPow_coeff`), so walks with finitely
-supported steps can be computed with ring powers.
+supported steps can be computed with ring powers. For nonnegative `x` and a monoid homomorphism `φ`,
+the image walk with step `MonoidAlgebra.mapDomain φ x` is back at `1` whenever the original walk
+is, so its return probabilities are at least those of `x`
+(`MonoidAlgebra.returnProb_coeff_le_returnProb_coeff_mapDomain`) and, since return probabilities
+that are eventually greater or equal give a greater or equal spectral radius
+(`TauCeti.walkSpectralRadius_le_walkSpectralRadius_of_returnProb_le`), so is its spectral radius
+(`MonoidAlgebra.walkSpectralRadius_coeff_le_walkSpectralRadius_coeff_mapDomain`). The image of a
+symmetric step measure under a group homomorphism is again one
+(`TauCeti.IsSymmetricStep.mapDomain`).
 
 ## References
 
@@ -272,6 +281,18 @@ theorem walkSpectralRadius_le {μ : M → ℝ} {m : ℝ} (h0 : ∀ g, 0 ≤ μ g
   walkSpectralRadius_le_of_returnProb_le_mul_pow (K := 1) h0 (hμ.nonneg h0)
     (.of_forall fun n ↦ (one_mul (m ^ n)).symm ▸ returnProb_le_pow h0 hμ n)
 
+/-- **Comparison of spectral radii.** For nonnegative `μ` on `M` and nonnegative summable `ν` on
+`N`, if the return probabilities of `μ` are eventually at most those of `ν`, then
+`ρ(μ) ≤ ρ(ν)`. -/
+theorem walkSpectralRadius_le_walkSpectralRadius_of_returnProb_le {N : Type*} [Monoid N]
+    {μ : M → ℝ} {ν : N → ℝ} (hμ0 : ∀ g, 0 ≤ μ g) (hν0 : ∀ g, 0 ≤ ν g) (hν : Summable ν)
+    (h : ∀ᶠ n in atTop, returnProb μ n ≤ returnProb ν n) :
+    walkSpectralRadius μ ≤ walkSpectralRadius ν :=
+  limsup_le_limsup (h.mono fun n hn ↦ Real.rpow_le_rpow (returnProb_nonneg hμ0 n) hn
+      (inv_nonneg.2 n.cast_nonneg))
+    (isCoboundedUnder_le_of_le atTop fun n ↦ Real.rpow_nonneg (returnProb_nonneg hμ0 n) _)
+    (isBoundedUnder_returnProb_rpow hν0 hν)
+
 /-- For nonnegative summable `μ` and `n ≠ 0`, the `limsup` of the roots `p_{n k}^(1/(n k))` at
 the multiples of `n` is at most `ρ(μ)`, since the multiples of `n` are a subsequence. -/
 theorem limsup_returnProb_mul_rpow_le_walkSpectralRadius {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g)
@@ -453,4 +474,61 @@ theorem returnProb_coeff (x : MonoidAlgebra ℝ M) (n : ℕ) :
     returnProb ⇑x.coeff n = (x ^ n).coeff 1 := by
   rw [returnProb_def, convPow_coeff]
 
+variable {N : Type*} [Monoid N]
+
+/-- **Return probabilities of an image walk.** Pushing a nonnegative finitely supported step
+forward along a monoid homomorphism `φ` does not decrease its return probabilities: the image
+walk is back at `1` whenever the original walk is. -/
+theorem returnProb_coeff_le_returnProb_coeff_mapDomain {x : MonoidAlgebra ℝ M}
+    (hx : ∀ g, 0 ≤ x.coeff g) (φ : M →* N) (n : ℕ) :
+    returnProb ⇑x.coeff n ≤ returnProb ⇑(mapDomain φ x).coeff n := by
+  rw [returnProb_coeff, returnProb_coeff, ← mapDomainRingHom_apply, ← map_pow,
+    mapDomainRingHom_apply, coeff_mapDomain, ← φ.map_one]
+  exact Finsupp.apply_le_mapDomain_apply
+    (fun g ↦ by rw [← convPow_coeff]; exact convPow_nonneg hx n g) φ 1
+
+/-- **Spectral radius of an image walk.** Pushing a nonnegative finitely supported step forward
+along a monoid homomorphism `φ` does not decrease its spectral radius. -/
+theorem walkSpectralRadius_coeff_le_walkSpectralRadius_coeff_mapDomain {x : MonoidAlgebra ℝ M}
+    (hx : ∀ g, 0 ≤ x.coeff g) (φ : M →* N) :
+    walkSpectralRadius ⇑x.coeff ≤ walkSpectralRadius ⇑(mapDomain φ x).coeff :=
+  walkSpectralRadius_le_walkSpectralRadius_of_returnProb_le hx
+    (fun g ↦ by rw [coeff_mapDomain]; exact Finsupp.mapDomain_nonneg (fun g ↦ hx g) g)
+    (summable_of_hasFiniteSupport (mapDomain φ x).coeff.hasFiniteSupport)
+    (.of_forall (returnProb_coeff_le_returnProb_coeff_mapDomain hx φ))
+
 end MonoidAlgebra
+
+namespace TauCeti.IsSymmetricStep
+
+open MonoidAlgebra
+
+variable {G H : Type*} [Group G] [Group H]
+
+/-- The image of a finitely supported symmetric step measure under a group homomorphism is a
+symmetric step measure. -/
+theorem mapDomain {x : MonoidAlgebra ℝ G} (hx : IsSymmetricStep ⇑x.coeff) (φ : G →* H) :
+    IsSymmetricStep ⇑(MonoidAlgebra.mapDomain φ x).coeff where
+  nonneg g := by rw [coeff_mapDomain]; exact Finsupp.mapDomain_nonneg (fun g ↦ hx.nonneg g) g
+  hasSum := by
+    -- the total mass of a finitely supported function is its `Finsupp.sum`, which `φ` preserves
+    have hG : HasSum ⇑x.coeff (x.coeff.sum fun _ c ↦ c) :=
+      hasSum_sum_of_ne_finset_zero fun _ hg ↦ Finsupp.notMem_support_iff.1 hg
+    have hH : HasSum ⇑(Finsupp.mapDomain φ x.coeff) ((Finsupp.mapDomain φ x.coeff).sum
+        fun _ c ↦ c) :=
+      hasSum_sum_of_ne_finset_zero fun _ hg ↦ Finsupp.notMem_support_iff.1 hg
+    rw [coeff_mapDomain]
+    simpa [Finsupp.sum_mapDomain_index, hG.unique hx.hasSum] using hH
+  apply_inv h := by
+    -- the coefficients of `x` are invariant under the inversion `g ↦ g⁻¹`, which `φ` intertwines
+    have hinv : Finsupp.mapDomain (·⁻¹) x.coeff = x.coeff := by
+      ext g
+      simpa [hx.apply_inv] using Finsupp.mapDomain_apply_of_injective inv_injective x.coeff g⁻¹
+    rw [coeff_mapDomain, ← Finsupp.mapDomain_apply_of_injective inv_injective,
+      ← Finsupp.mapDomain_comp, inv_inv]
+    conv_rhs => rw [← hinv, ← Finsupp.mapDomain_comp]
+    congr 2
+    funext g
+    simp
+
+end TauCeti.IsSymmetricStep

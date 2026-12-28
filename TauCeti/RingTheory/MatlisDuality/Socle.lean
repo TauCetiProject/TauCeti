@@ -1,0 +1,71 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
+public import Mathlib.RingTheory.Artinian.Module
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
+import TauCeti.Algebra.Module.Injective.Envelope.Existence
+import TauCeti.Algebra.Module.Torsion.Essential
+import TauCeti.RingTheory.Artinian.FiniteLength
+import TauCeti.RingTheory.Artinian.LocalRing
+import TauCeti.RingTheory.MatlisDuality.Finite
+
+/-!
+# Artinian modules over a Noetherian local ring and their socles
+
+Let `R` be a Noetherian local ring with maximal ideal `𝔪`. An `R`-module `M` is Artinian exactly
+when every element of `M` is killed by a power of `𝔪` and the socle `M[𝔪]` is finitely generated,
+that is, finite-dimensional over the residue field
+(`TauCeti.isArtinian_iff_primaryComponent_eq_top_and_finite_socle`). That the socle of an Artinian
+module is finitely generated holds without the Noetherian hypothesis
+(`TauCeti.finite_torsionBySet_of_isArtinian`).
+
+For the nontrivial direction, let `E` be the injective hull of the residue field, an Artinian
+module. The socle embeds into a finite power `Eⁿ`, and this embedding extends to a map `M → Eⁿ`,
+which is injective because `M[𝔪]` is essential in the `𝔪`-power-torsion module `M`.
+
+## References
+
+* The Stacks Project, Section 47.7, Matlis duality, Tag 08Z1.
+* W. Bruns, J. Herzog, *Cohen–Macaulay rings*, Section 3.2.
+-/
+
+public section
+
+open IsLocalRing Submodule
+
+namespace TauCeti
+
+universe u v
+
+variable (R : Type u) [CommRing R] [IsLocalRing R] (M : Type v) [AddCommGroup M] [Module R M]
+
+/-- **Artinian modules are the power-torsion modules with finite socle.** A module over a
+Noetherian local ring with maximal ideal `𝔪` is Artinian if and only if each of its elements is
+killed by a power of `𝔪` and its socle, the submodule killed by `𝔪`, is finitely generated. -/
+theorem isArtinian_iff_primaryComponent_eq_top_and_finite_socle [IsNoetherianRing R] :
+    IsArtinian R M ↔ (maximalIdeal R).primaryComponent M = ⊤ ∧
+      Module.Finite R (torsionBySet R M (maximalIdeal R)) := by
+  let := Ideal.Quotient.field (maximalIdeal R)
+  refine ⟨fun _ ↦ ⟨primaryComponent_maximalIdeal_eq_top_of_isArtinian R M,
+    finite_torsionBySet_of_isArtinian M (maximalIdeal R)⟩, fun ⟨h, _⟩ ↦ ?_⟩
+  have := (isFiniteLength_iff_isNoetherian_isArtinian.1 (isFiniteLength_of_isTorsionBySet
+    (torsionBySet_isTorsionBySet (R := R) (M := M) (maximalIdeal R : Set R)))).2
+  obtain ⟨E, _, _, ι, hι⟩ := exists_isInjectiveEnvelope R (ResidueField R)
+  have := hι.moduleInjective
+  have := hι.isArtinian
+  obtain ⟨n, g, hg⟩ := IsArtinian.exists_injective_linearMap_pi (R := R) (E := E)
+    (M := torsionBySet R M (maximalIdeal R))
+    fun _ hm ↦ exists_apply_ne_zero_of_injective hι.injective hm
+  have hess : IsEssential
+      (LinearMap.range (torsionBySet R M (maximalIdeal R : Set R)).subtype) := by
+    rw [range_subtype]
+    exact isEssential_torsionBySet_of_primaryComponent_eq_top h
+  obtain ⟨f, -, hf⟩ := hess.exists_injective (injective_subtype _) hg
+  exact isArtinian_of_injective f hf
+
+end TauCeti

@@ -21,6 +21,13 @@ until `t`, the weight in the atomic exploration measure.
 The reversal starts at the jump at `t`. We assume only that this jump is nonnegative,
 so that the endpoint value `x t` cannot lower the preceding infimum.
 
+At the reversal time itself, a path starting at `0` without a negative jump at `t` has reversed
+running supremum `x t - inf_{[0,t]} x` (`TauCeti.Cadlag.runningSup_reverseAt_self`). Stopping a
+path at `t` stops its running supremum there (`TauCeti.Cadlag.runningSup_stop`), so the reversed
+path and the stopped path, which have the same law for a Lévy process, both carry the pair of the
+running supremum and the value at `t`: this is how the supremum of a Lévy process at a fixed time
+is compared with its infimum.
+
 ## References
 
 * T. Duquesne and J.-F. Le Gall, *Random trees, Lévy processes and spatial branching
@@ -93,5 +100,28 @@ theorem runningSup_reverseAt_sub_leftLim_runningSup
       max (x.pathInf s t - leftLim x s) 0 := by
   rw [runningSup_eq_max_leftLim, ← max_sub_sub_right, sub_self,
     reverseAt_sub_leftLim_runningSup ht hs hst, max_comm]
+
+/-- **The reversed supremum at the reversal time.** Reversed at `t`, a path starting at `0`
+without a negative jump at `t` has running supremum `x t - inf_{[0,t]} x` at `t`. -/
+theorem runningSup_reverseAt_self (ht : leftLim x t ≤ x t) (h0 : x 0 = 0) :
+    (reverseAt t x).runningSup t = x t - x.pathInf 0 t := by
+  rcases eq_zero_or_pos t with rfl | htpos
+  · simp [h0]
+  have h := leftLim_runningSup_reverseAt ht htpos
+  rw [tsub_zero] at h
+  rw [runningSup_eq_max_leftLim, h, reverseAt_apply_of_ge _ le_rfl, max_eq_left]
+  linarith [x.pathInf_le le_rfl (zero_le : 0 ≤ t)]
+
+/-- Stopping a path at `t` stops its running supremum at `t`. -/
+@[simp]
+theorem runningSup_stop : (stop t x).runningSup = stop t x.runningSup := by
+  ext s
+  rw [stop_apply]
+  refine le_antisymm ((runningSup_le_iff _).2 fun u hu ↦ ?_)
+    ((runningSup_le_iff _).2 fun u hu ↦ ?_)
+  · rw [stop_apply]
+    exact x.le_runningSup (min_le_min_right t hu)
+  · have h := (stop t x).le_runningSup (hu.trans (min_le_left s t))
+    rwa [stop_apply, min_eq_left (hu.trans (min_le_right s t))] at h
 
 end TauCeti.Cadlag
