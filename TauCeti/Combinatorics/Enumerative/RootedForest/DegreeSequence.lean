@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import TauCeti.Combinatorics.Enumerative.RootedForest.Polynomial
 import TauCeti.Algebra.MvPolynomial.Coeff
@@ -28,13 +27,12 @@ evaluates:
   whose multiset of numbers of children, their type, is `m` satisfies
   `N * ∏_{i ∈ m} i! * ∏_i (multiplicity of i in m)! = (n - 1).choose (k - 1) * (n - k)! * n!`.
 
-In each case the hypothesis on the sum is necessary for the count to be nonzero, since the numbers
-of children and the number of roots of any parent function sum to `n`.
+For any parent function, the numbers of children and the number of roots sum to `n`. Thus the
+first two counts vanish unless the stated sum condition holds. In the third count, the type
+determines the number of roots via `m.sum + k = n`.
 
 ## Main results
 
-* `TauCeti.coeff_sum_prod_X_pow_numChildren`: the coefficients of the generating polynomial of a
-  set of parent functions count its members with given numbers of children.
 * `TauCeti.card_rootSet_numChildren_eq_mul`: rooted forests with given root set and numbers of
   children.
 * `TauCeti.card_numChildren_eq`: rooted forests with given number of roots and numbers of children,
@@ -60,16 +58,6 @@ namespace TauCeti
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-/-- **Coefficient extraction.** In the generating polynomial `∑ p ∈ s, ∏ v, X v ^ numChildren p v`
-of a finite set `s` of parent functions, the coefficient of the monomial `∏ v, X v ^ δ v` is the
-number of members of `s` with `δ v` children at every vertex `v`. -/
-theorem coeff_sum_prod_X_pow_numChildren {S : Type*} [CommSemiring S] (s : Finset (V → Option V))
-    (δ : V →₀ ℕ) :
-    (∑ p ∈ s, ∏ v, (X v : MvPolynomial V S) ^ numChildren p v).coeff δ =
-      #{p ∈ s | numChildren p = ⇑δ} := by
-  simp only [coeff_sum, coeff_prod_X_pow, Finsupp.ext_iff, Finsupp.indicator_apply, mem_univ,
-    dite_true, sum_boole, funext_iff, eq_comm]
-
 /-- **Rooted forests with given roots and numbers of children.** If `R ≠ V` and
 `∑ v, δ v + #R = n`, the number `N` of rooted forests on `n` vertices with root set `R` and `δ v`
 children at every vertex `v` satisfies `N * ∏ v, (δ v)! = (∑ v ∈ R, δ v) * (n - #R - 1)!`. -/
@@ -78,11 +66,10 @@ theorem card_rootSet_numChildren_eq_mul {R : Finset V} (hR : R ≠ univ) (δ : V
     #{p : V → Option V | IsRootedForest p ∧ rootSet p = R ∧ numChildren p = δ} *
         ∏ v, (δ v).factorial =
       (∑ v ∈ R, δ v) * (Fintype.card V - #R - 1).factorial := by
-  obtain ⟨w, hw⟩ : ∃ w, w ∉ R := by simpa [eq_univ_iff_forall] using hR
-  have hlt : #R < Fintype.card V := card_lt_univ_of_notMem hw
+  have hlt := (Finset.card_lt_iff_ne_univ R).mpr hR
   have h := congrArg (fun q : MvPolynomial V ℕ ↦ q.coeff (Finsupp.equivFunOnFinite.symm δ))
     (sum_prod_pow_numChildren_of_rootSet_eq (X : V → MvPolynomial V ℕ) hR)
-  rw [coeff_sum_prod_X_pow_numChildren, filter_filter, sum_mul, coeff_sum] at h
+  rw [coeff_sum_prod_X_pow_eq_card_filter _ numChildren, filter_filter, sum_mul, coeff_sum] at h
   simp only [Finsupp.coe_equivFunOnFinite_symm, and_assoc, Nat.cast_id] at h
   rw [h, sum_mul, sum_mul]
   refine sum_congr rfl fun v _ ↦ ?_
@@ -107,8 +94,8 @@ theorem card_numChildren_eq {k : ℕ} (hk : 1 ≤ k) (δ : V → ℕ)
       (Fintype.card V - 1).choose (k - 1) * Nat.multinomial univ δ := by
   have h := congrArg (fun q : MvPolynomial V ℕ ↦ q.coeff (Finsupp.equivFunOnFinite.symm δ))
     (sum_prod_pow_numChildren_of_card_rootSet_eq (X : V → MvPolynomial V ℕ) hk (by omega))
-  rw [coeff_sum_prod_X_pow_numChildren, filter_filter, ← map_natCast C, coeff_C_mul,
-    coeff_sum_X_pow_eq_ite] at h
+  rw [coeff_sum_prod_X_pow_eq_card_filter _ numChildren, filter_filter, ← map_natCast C,
+    coeff_C_mul, coeff_sum_X_pow_eq_ite] at h
   simpa [and_assoc, show ∑ v, δ v = Fintype.card V - k by omega] using h
 
 /-- **Types of rooted forests.** If `k ≥ 1` and `m` is a multiset of `n` natural numbers with sum
@@ -123,14 +110,12 @@ theorem card_numChildren_multiset_eq_mul {k : ℕ} (hk : 1 ≤ k) (m : Multiset 
         (Fintype.card V).factorial := by
   -- The rooted forests of type `m`, and the functions `δ` with multiset of values `m`.
   let F : Finset (V → Option V) := {p | IsRootedForest p ∧ univ.val.map (numChildren p) = m}
-  let D : Finset (V → ℕ) := {δ ∈ Fintype.piFinset fun _ ↦ m.toFinset | univ.val.map δ = m}
-  have hmemD {δ : V → ℕ} : δ ∈ D ↔ univ.val.map δ = m := by
-    refine ⟨fun h ↦ (mem_filter.1 h).2, fun h ↦ mem_filter.2 ⟨Fintype.mem_piFinset.2 fun v ↦ ?_, h⟩⟩
-    rw [Multiset.mem_toFinset, ← h]
-    exact Multiset.mem_map_of_mem _ (mem_univ v)
+  have hfin : {δ : V → ℕ | univ.val.map δ = m}.Finite := Multiset.finite_subtype_map_univ_eq m
+  let D := hfin.toFinset
+  have hmemD {δ : V → ℕ} : δ ∈ D ↔ univ.val.map δ = m := hfin.mem_toFinset
   have hD : #D * ∏ i ∈ m.toFinset, (m.count i).factorial = (Fintype.card V).factorial := by
-    rw [← Nat.card_subtype_map_univ_eq_mul_prod_factorial hcard, ← Nat.card_eq_finsetCard,
-      Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ hmemD)]
+    rw [← Nat.card_eq_card_finite_toFinset hfin]
+    exact Nat.card_subtype_map_univ_eq_mul_prod_factorial hcard
   -- Each function `δ` of type `m` is the sequence of numbers of children of
   -- `(n - 1).choose (k - 1) * (n - k)! / ∏_{i ∈ m} i!` rooted forests.
   have hfiber : ∀ δ ∈ D, #(F.filter fun p ↦ numChildren p = δ) * (m.map Nat.factorial).prod =
