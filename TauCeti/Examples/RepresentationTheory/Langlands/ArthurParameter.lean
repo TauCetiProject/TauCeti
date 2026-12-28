@@ -18,8 +18,8 @@ import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Character
 
 Let `W` act trivially on `GLₙ`, where `n = d + 1`. The *principal* Arthur parameter `ψ` of `GLₙ` is
 trivial on `W × SL₂(ℂ)`, and its restriction to the Arthur `SL₂` is the representation on the binary
-forms of degree `d`, the irreducible representation of dimension `n`. It is the parameter of the
-trivial representation of `GLₙ`.
+forms of degree `d`, the irreducible representation of dimension `n`. If `W` is the Weil group of a
+local field `F`, it is the parameter of the trivial representation of `GLₙ(F)`.
 
 * The associated Langlands parameter `φ_ψ` is trivial on `SL₂(ℂ)`, and its value at `w` is the
   diagonal matrix with entries `‖w‖ ^ ((n - 1) / 2 - j)` for `0 ≤ j < n`.

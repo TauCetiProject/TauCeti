@@ -13,11 +13,20 @@ import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 # Conjugacy classes of Arthur parameters
 
 Let `G(k) ⋊ W` be an L-group. This file studies Arthur parameters `ψ` up to conjugation by `G(k)`.
-For the Weil group `W` of a local field and `k = ℂ` the set of conjugacy classes is usually called
-`Ψ⁺(G)`. An Arthur parameter is *bounded* if the `G(k)`-coordinates of its values on `W` are
-relatively compact. This is a property of the conjugacy class, and the set of bounded classes is
-usually called `Ψ(G)`. The larger set is needed because the localizations of a global parameter are
-not known to be bounded.
+An Arthur parameter is *bounded* if the `G(k)`-coordinates of its values on `W` are relatively
+compact. This is a property of the conjugacy class.
+
+Let `k = ℂ` and let `W` be the Weil group of a local field `F`. The sets of all classes and of
+bounded classes of Arthur parameters over `F` are usually called `Ψ⁺(G)` and `Ψ(G)`.
+
+* If `F` is nonarchimedean and `I` is its inertia group, these are the set `ArthurParameterClass σ I`
+  and its subset of bounded classes.
+* If `F` is archimedean, the Langlands group of `F` is `W`, without a factor `SL₂(ℂ)`. In this case
+  `Ψ⁺(G)` and `Ψ(G)` consist of those classes, respectively bounded classes, in
+  `ArthurParameterClass σ ⊥` whose members are trivial on the first factor `SL₂(ℂ)`.
+
+The set `Ψ⁺(G)` is needed because the localizations of a global parameter are not known to be
+bounded.
 
 The map `ψ ↦ φ_ψ` descends to conjugacy classes. Tempered Langlands parameters are the same as
 bounded Arthur parameters trivial on the Arthur `SL₂`, up to conjugation, and `φ_ψ = φ` if `ψ`
@@ -113,14 +122,18 @@ variable [SeparatelyContinuousMul (LGroup σ k)]
 
 variable (σ I) in
 /-- The **conjugacy classes of Arthur parameters** under `G(k)`, the kernel of the projection of the
-L-group to `W`. For a local field and `k = ℂ` this is the set usually called `Ψ⁺(G)`. -/
+L-group to `W`. For `k = ℂ` and the Weil group and inertia group of a nonarchimedean local field this
+is the set usually called `Ψ⁺(G)`. For an archimedean local field, `Ψ⁺(G)` is the subset for `I = ⊥`
+of the classes which are trivial on the first factor `SL₂(ℂ)`. -/
 abbrev ArthurParameterClass : Type _ :=
   MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker (ArthurParameter σ I)
 
 namespace ArthurParameterClass
 
-/-- A conjugacy class of Arthur parameters is **bounded** if its members are. For a local field and
-`k = ℂ` the set of bounded classes is usually called `Ψ(G)`. -/
+/-- A conjugacy class of Arthur parameters is **bounded** if its members are. For `k = ℂ` and the
+Weil group and inertia group of a nonarchimedean local field the set of bounded classes is usually
+called `Ψ(G)`. For an archimedean local field, `Ψ(G)` is the subset for `I = ⊥` of the bounded
+classes which are trivial on the first factor `SL₂(ℂ)`. -/
 def IsBounded [IsTopologicalRing k] : ArthurParameterClass σ I → Prop :=
   MulAction.orbitRelQuotientLift ArthurParameter.IsBounded fun x ψ ↦
     propext (ψ.isBounded_smul_iff x)

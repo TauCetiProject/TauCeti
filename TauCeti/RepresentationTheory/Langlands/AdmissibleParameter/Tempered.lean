@@ -14,9 +14,10 @@ public import TauCeti.RepresentationTheory.Langlands.Tempered.Basic
 
 Let `φ : W × SL₂(k) →* G(k) ⋊ W` be an admissible parameter. The `G(k)`-coordinate of its
 restriction to `W` is a crossed cocycle, and `φ` is *tempered* if this cocycle is, that is, if the
-elements `(φ (w, 1)).left` are relatively compact in `G(k)`. No condition is imposed on `SL₂(k)`,
-whose image is not relatively compact unless it is trivial. Temperedness is invariant under
-conjugation by `G(k)`, so it is a property of conjugacy classes.
+elements `(φ (w, 1)).left` are relatively compact in `G(k)`. No condition is imposed on the image of
+`SL₂(k)`. For `k = ℂ` with its usual topology this image is not relatively compact unless it is
+trivial. Temperedness is invariant under conjugation by `G(k)`, so it is a property of conjugacy
+classes.
 
 ## Main definitions
 
