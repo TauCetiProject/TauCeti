@@ -13,7 +13,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
-import TauCeti.Geometry.Symplectic.Floer.Plane.Fredholm
+import TauCeti.Geometry.Symplectic.Floer.Plane.Invariance.EndStructure
 import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Quadratic
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Isolation.Quadratic
@@ -338,9 +338,6 @@ theorem finite_floerPlanes_perturbation_positive (hH : Periodic H 1)
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hKs := contDiff_uncurry_perturbation (p := positive) hH hHs 1
   have hKt := contDiff_uncurry_perturbation (p := positive) hH hHs Complex.I
-  have hJep := periodic_endStructure_of_eq hJeq
-  have hJec (t : ℝ) (x : V) (hx : x ∈ B) : ω.Compatible (Je t x) := by
-    simpa only [hJeq (T₀, t) le_rfl] using hJc (realChart positive.cylindricalEndLift (T₀, t)) x hx
   -- The perturbation is `H(t) dt` beyond the height `2`.
   refine finite_floerPlanes_of_surjective_of_index_eq_zero (T₀ := max T₀ 2)
     (fun w x _ hw ↦ positive.perturbation_eq_smul_endAngularForm
@@ -348,19 +345,15 @@ theorem finite_floerPlanes_perturbation_positive (hH : Periodic H 1)
     (fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans hζ)) hL hnd hKs hKt hJ
     (fun z x hx ↦ (hJc z x hx).tames) (fun u hu ↦ ?_) hsurj hindex hgap
   -- The linearized operators are Fredholm, since the planes have finite energy.
-  exact (ω.isFredholm_floerConformalSobolevOperator_of_finite_energy_positive hH
-    (hHs.of_le (hle (n := 4))) hL hB
-    (contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le) (hJ.of_le (hle (n := 2)))) hJep
-    hJec (r := Real.exp (2 * Real.pi * T₀))
-    (fun _ ↦ (hJ.of_le (hle (n := 3))).contDiffAt)
-    (fun _ ↦ positive.apply_eq_of_forall_realChart_cylindricalEndLift_eq
-      (fun ζ hζ ↦ hJeq ζ (by simpa using hζ.le)))
+  exact (ω.isFredholm_floerConformalSobolevOperator_and_memLp_of_finite_energy_endStructure hH
+    (hHs.of_le (hle (n := 4))) hL hB hnd (hJ.of_le (hle (n := 3))) hJc
+    (fun z ↦ hJc z _ (apply_mem_of_mem_floerPlanes hu z)) hJeq
     ((contDiff_of_mem_floerPlanes (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hu).of_le
-      (hle (n := 3))) (fun z _ ↦ hJc z _ (apply_mem_of_mem_floerPlanes hu z))
+      (hle (n := 3)))
     (fun z _ ↦ apply_mem_of_mem_floerPlanes hu z)
     (fun z _ ↦ isComplexLinearMap_of_mem_floerPlanes hu z)
     (ne_top_of_le_ne_top ENNReal.ofReal_ne_top ((setLIntegral_le_lintegral _ _).trans
-      (lintegral_floerEnergyDensity_le_of_mem_floerPlanes hu))) hnd).finite_ker
+      (lintegral_floerEnergyDensity_le_of_mem_floerPlanes hu)))).1.finite_ker
 
 /-- **Finiteness of the rigid negative PSS planes.** Let `H` be a smooth `1`-periodic Hamiltonian
 with globally Lipschitz suspended vector field whose `1`-periodic orbits in a compact set `B` are

@@ -144,7 +144,7 @@ theorem finite_floerPlanes_of_orbitConleyZehnderIndex_eq
       TendstoUniformly (fun s t ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t)) x
         atTop}.Finite := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hJec := compatible_endStructure_of_eq hJc hJeq
+  have hJec (t : ℝ) (x : F) := compatible_endStructure_of_eq (hJc · x) hJeq t
   have hJet (t : ℝ) (x : F) (_ : x ∈ B) : ω.Tames (Je t x) := (hJec t x).tames
   -- A sequence of them has a subsequence converging to one of them, which is isolated.
   rw [← image_id {u ∈ ω.floerPlanes K J H B E (ω.hamiltonianAction H x) | _}]

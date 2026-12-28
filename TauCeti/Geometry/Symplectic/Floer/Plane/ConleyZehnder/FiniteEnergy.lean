@@ -185,7 +185,7 @@ private theorem exists_comp_realChart_eq_and_index_eq
   have hJe : ContDiff ℝ 3 fun p : ℝ × F ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap :=
     contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le) hJ
   have hJper := periodic_endStructure_of_eq hJeq
-  have hJec := compatible_endStructure_of_eq hJc hJeq
+  have hJec (t : ℝ) (x : F) := compatible_endStructure_of_eq (hJc · x) hJeq t
   have hvc : ContDiff ℝ 1 fun ζ : ℝ × ℝ ↦ y ζ.2 := (hyc.of_le (by norm_num)).comp contDiff_snd
   -- The linearized operator along the stationary cylinder over `y` is invertible.
   obtain ⟨hvF, ⟨Bv, hvB⟩, hDv⟩ :=
@@ -268,7 +268,7 @@ theorem isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_finite_en
   have hJe₂ := contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le)
     (hJ.of_le (by norm_num : (2 : WithTop ℕ∞) ≤ 3))
   have hJper := periodic_endStructure_of_eq hJeq
-  have hJec := compatible_endStructure_of_eq hJc hJeq
+  have hJec (t : ℝ) (x : F) := compatible_endStructure_of_eq (hJc · x) hJeq t
   have hJr (z : ℝ × ℝ) (hz : Real.exp (2 * π * T₀) < ‖equivRealProdCLM.symm z‖) :=
     positive.apply_eq_of_forall_realChart_cylindricalEndLift_eq (f := J) (g := Je)
       (fun ζ hζ ↦ hJeq ζ (by simpa using hζ.le)) hz
@@ -296,7 +296,7 @@ theorem isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_finite_en
     (fun z _ ↦ hJc z _) huK hF hE hnd hKs hKt hKsr hKtr
   obtain ⟨hD, hM⟩ :=
     ω.isFredholm_floerConformalSobolevOperator_and_memLp_of_finite_energy_endStructure hH hHs hL hK
-      hnd hJ hJc hJeq hu huK hF hE
+      hnd hJ (fun z x _ ↦ hJc z x) (fun z ↦ hJc z _) hJeq hu huK hF hE
   -- Close the end with the stationary cylinder over the orbit, and apply the formula there.
   have hT : T₀ < max T₀ 1 + 1 := (le_max_left _ _).trans_lt (lt_add_one _)
   obtain ⟨w, hw, T', hT', hwr, hind⟩ := exists_comp_realChart_eq_and_index_eq hH hHs hL hy hxp
