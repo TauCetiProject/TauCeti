@@ -141,15 +141,12 @@ theorem preorderingClosure_le_option_elim (g : ι → A) (a : A) :
 
 end Semiring
 
-section CommSemiring
-
-variable [CommSemiring A]
-
 /-- Clearing denominators in `T(φ ∘ f)`: if every element of `B` is a fraction `φ x / φ s` with
 `s ∈ S`, then every `y ∈ T(φ ∘ f)` satisfies `y * φ s ^ 2 = φ p` for some `s ∈ S` and some
 `p ∈ T(f)`. -/
-theorem exists_mul_sq_eq_of_mem_preorderingClosure_comp [CommSemiring B]
-    (φ : A →+* B) {S : Submonoid A} (hS : ∀ y : B, ∃ s ∈ S, ∃ x, y * φ s = φ x) (f : ι → A)
+theorem _root_.RingHom.exists_mul_sq_eq_of_mem_preorderingClosure_comp [Semiring A]
+    [CommSemiring B] (φ : A →+* B) {S : Submonoid A}
+    (hS : ∀ y : B, ∃ s ∈ S, ∃ x, y * φ s = φ x) (f : ι → A)
     {y : B} (hy : y ∈ preorderingClosure (φ ∘ f)) :
     ∃ s ∈ S, ∃ p ∈ preorderingClosure f, y * φ s ^ 2 = φ p := by
   rw [preorderingClosure_def] at hy
@@ -175,6 +172,10 @@ theorem exists_mul_sq_eq_of_mem_preorderingClosure_comp [CommSemiring B]
     refine ⟨s * t, S.mul_mem hs ht, p * q, mul_mem hp hq, ?_⟩
     simp only [map_mul, ← hy, ← hz]
     ring
+
+section CommSemiring
+
+variable [CommSemiring A]
 
 /-- `T(g)` contains the subsemiring of sums of squares. -/
 theorem sumSq_le_preorderingClosure (g : ι → A) :

@@ -18,7 +18,7 @@ underlying positive cones. This file proves that these operations preserve the
 preordering and ordering properties, under surjectivity and kernel containment for
 images. It also describes the induced orders along field embeddings and identifies the
 support of the pullback of the nonnegative cone with the kernel
-(`Subsemiring.mem_support_comap_nonneg`).
+(`RingHom.mem_support_comap_nonneg`).
 
 ## References
 
@@ -82,19 +82,20 @@ theorem IsOrdering.map {P : Subsemiring A} (hP : P.IsOrdering) {f : A →+* B}
 /-- The support of the pullback of the nonnegative elements of an ordered ring is the kernel. -/
 -- Apply this before `AddSubmonoid.mem_support` expands membership into a conjunction.
 @[simp↓]
-theorem mem_support_comap_nonneg {R F : Type*} [Ring R] [Ring F] [PartialOrder F]
+theorem _root_.RingHom.mem_support_comap_nonneg {R F : Type*} [Ring R] [Ring F] [PartialOrder F]
     [IsOrderedRing F] (φ : R →+* F) {a : R} : a ∈ ((nonneg F).comap φ).support ↔ φ a = 0 := by
   simp only [mem_support, mem_comap, mem_nonneg, map_neg, neg_nonneg]
   exact le_antisymm_iff.symm.trans eq_comm
 
 /-- A spanning cone is detected by a homomorphism nonnegative on it whose kernel is
 contained in the cone. -/
-theorem mem_iff_nonneg_of_ker {R K : Type*} [Ring R] [Ring K] [PartialOrder K]
-    [IsOrderedAddMonoid K] (P : Subsemiring R) (hP : P.IsSpanning) (π : R →+* K)
+theorem _root_.AddSubmonoid.mem_iff_nonneg_of_ker {R K : Type*} [AddCommGroup R]
+    [AddCommGroup K] [PartialOrder K] [IsOrderedAddMonoid K] (P : AddSubmonoid R)
+    (hP : P.IsSpanning) (π : R →+ K)
     (hnn : ∀ a ∈ P, 0 ≤ π a) (hπ : ∀ a, π a = 0 → a ∈ P) (a : R) :
     a ∈ P ↔ 0 ≤ π a := by
   refine ⟨hnn a, fun ha ↦ ?_⟩
-  rcases isSpanning_def.mp hP a with h | h
+  rcases hP.mem_or_neg_mem a with h | h
   · exact h
   have he : π a = 0 := le_antisymm (by simpa using hnn _ h) ha
   exact hπ a he

@@ -87,7 +87,7 @@ theorem exists_linearOrder_fractionRing_quotient {T : Subsemiring A}
   have hle : preorderingClosure f ≤ T := preorderingClosure_le_iff.2 ⟨hT, fun t ↦ t.prop⟩
   have hneg : -1 ∉ preorderingClosure (π ∘ f) := by
     intro h
-    obtain ⟨u, hu, t, ht, e⟩ := exists_mul_sq_eq_of_mem_preorderingClosure_comp π hfrac f h
+    obtain ⟨u, hu, t, ht, e⟩ := π.exists_mul_sq_eq_of_mem_preorderingClosure_comp hfrac f h
     apply h𝔭 t (hle ht) u hu
     exact (hπ _).1 (by simp [map_add, map_pow, ← e])
   obtain ⟨o, ho, hnn⟩ := ((isPreordering_preorderingClosure_iff _).2 hneg).exists_linearOrder
@@ -142,7 +142,8 @@ theorem exists_isOrdering_comap_eq (hP : P.IsOrdering) (K : Type*) [Field K]
   let := o
   refine ⟨nonneg K, isOrdering_nonneg K, ?_⟩
   ext a
-  exact (P.mem_iff_nonneg_of_ker hP.isSpanning π hnn hπ a).symm
+  exact (P.toAddSubmonoid.mem_iff_nonneg_of_ker hP.isSpanning
+    π.toAddMonoidHom hnn hπ a).symm
 
 end IsOrdering
 
@@ -156,9 +157,11 @@ theorem isOrdering_iff_exists_ringHom {A : Type u} [CommRing A] (P : Subsemiring
   · have := hP.isPrime_supportIdeal
     obtain ⟨F, _, _, _, hF, φ, hnn, hker⟩ := TauCeti.exists_ringHom_isRealClosed_ker_eq
       (fun _ hx ↦ hP.isPreordering.mem_of_isSquare hx) _ hP.sq_add_notMem_supportIdeal
-    refine ⟨F, _, _, ‹_›, hF, φ, P.mem_iff_nonneg_of_ker hP.isSpanning φ hnn fun a ha ↦ ?_⟩
-    rw [← RingHom.mem_ker, hker, mem_supportIdeal] at ha
-    exact (mem_support.mp ha).1
+    refine ⟨F, _, _, ‹_›, hF, φ,
+      P.toAddSubmonoid.mem_iff_nonneg_of_ker hP.isSpanning φ.toAddMonoidHom hnn fun a ha ↦ ?_⟩
+    have hk : a ∈ RingHom.ker φ := RingHom.mem_ker.mpr ha
+    rw [hker, mem_supportIdeal] at hk
+    exact (mem_support.mp hk).1
   · have hP : P = (TauCeti.OrderingSpace.ofLinearOrder F).cone.comap φ := by
       ext a
       simp [hφ]

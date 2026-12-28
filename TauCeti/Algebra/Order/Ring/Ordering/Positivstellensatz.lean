@@ -106,7 +106,7 @@ private theorem exists_isOrdering_of_forall_add_sq_add_ne_zero (f : ι → A) (g
   -- `-1 ∈ T(φ ∘ f)` would give an identity, after clearing denominators.
   have hT : -1 ∉ preorderingClosure (φ ∘ f) := by
     intro hneg
-    obtain ⟨s, hs, p, hp, e⟩ := exists_mul_sq_eq_of_mem_preorderingClosure_comp φ hfrac f hneg
+    obtain ⟨s, hs, p, hp, e⟩ := φ.exists_mul_sq_eq_of_mem_preorderingClosure_comp hfrac f hneg
     obtain ⟨t, ht, hI⟩ := hker (p + s ^ 2) (by rw [map_add, map_pow, ← e]; ring)
     exact H ⟨t ^ 2 * p, mul_mem (sq_mem_preorderingClosure f t) hp, t * s, S.mul_mem ht hs,
       -(t * (t * (p + s ^ 2))), I.neg_mem (I.mul_mem_left t hI), by ring⟩
