@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Enumerative.Macdonald.AttackCharacteristic
 import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.BigOperators.Finset.Involution
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
+import TauCeti.Logic.Equiv.BitFlip
 
 /-!
 # Super alphabets for attack characteristic functions
@@ -41,7 +42,11 @@ noncomputable section
 
 open Finset Function
 
-variable {ι κ α R : Type*} [LinearOrder α]
+variable {ι κ α R : Type*} {E : Finset (ι × ι)} {w : ι → α}
+
+section
+
+variable [LT α] [DecidableLT α] [DecidableEq α]
 
 /-- Inversions in a signed word in the interleaved order. The absolute labels are `w`,
 and `s i = true` marks a negative letter. -/
@@ -61,24 +66,25 @@ theorem superAttackInv_false (E : Finset (ι × ι)) (w : ι → α) :
     superAttackInv E w (fun _ ↦ false) = attackInv E w := by
   simp [superAttackInv, attackInv_def]
 
-/-- With all signs negative, the inversions are weak descents. -/
-theorem superAttackInv_true (E : Finset (ι × ι)) (w : ι → α) :
-    superAttackInv E w (fun _ ↦ true) = #{e ∈ E | w e.2 ≤ w e.1} := by
-  simp [superAttackInv, le_iff_lt_or_eq, eq_comm]
-
-variable {E : Finset (ι × ι)} {w : ι → α}
-
 /-- For a nonattacking absolute word, the signs do not affect the inversion count. -/
 theorem superAttackInv_eq_attackInv (hw : ∀ e ∈ E, w e.1 ≠ w e.2) (s : ι → Bool) :
     superAttackInv E w s = attackInv E w := by
   rw [superAttackInv_def, attackInv_def]
   exact congrArg card (filter_congr fun e he ↦ by simp [hw e he])
 
+end
+
+/-- With all signs negative, the inversions are weak descents. -/
+theorem superAttackInv_true [PartialOrder α] [DecidableLT α] [DecidableEq α] [DecidableLE α]
+    (E : Finset (ι × ι)) (w : ι → α) :
+    superAttackInv E w (fun _ ↦ true) = #{e ∈ E | w e.2 ≤ w e.1} := by
+  simp [superAttackInv, le_iff_lt_or_eq, eq_comm]
+
 /-! ### The choice of a repeated label -/
 
 section Flip
 
-variable [LinearOrder κ] (p : ι → κ)
+variable [LinearOrder α] [LinearOrder κ] (p : ι → κ)
 
 private theorem exists_last_attack (h : ∃ e ∈ E, w e.1 = w e.2) :
     ∃ e ∈ E, w e.1 = w e.2 ∧
@@ -113,7 +119,7 @@ label repeats on an attack. The choice depends only on the absolute word. -/
 def attackSignFlip (E : Finset (ι × ι)) (w : ι → α) (s : ι → Bool) : ι → Bool :=
   if h : ∃ e ∈ E, w e.1 = w e.2 then
     let u := (exists_last_attack p h).choose.1
-    update s u (!s u)
+    bitFlip u s
   else s
 
 /-- The selected pair `(u,v)` is the same for every signing of `w`. -/
@@ -125,20 +131,30 @@ theorem exists_attackSignFlip_eq_update (h : ∃ e ∈ E, w e.1 = w e.2) :
       ∀ s, attackSignFlip p E w s = update s u (!s u) := by
   obtain ⟨he, heq, hmin, hmax, hlast⟩ := (exists_last_attack p h).choose_spec
   exact ⟨(exists_last_attack p h).choose.1, (exists_last_attack p h).choose.2, he, heq, hmin,
-    hmax, hlast, fun s ↦ by simp only [attackSignFlip, dite_eq_left h]⟩
+    hmax, hlast, fun s ↦ by simp only [attackSignFlip, dite_eq_left h, bitFlip_apply]⟩
 
 /-- Precisely the words with no repeated absolute label on an attack are fixed. -/
 @[simp]
 theorem attackSignFlip_eq_self_iff (E : Finset (ι × ι)) (w : ι → α) (s : ι → Bool) :
     attackSignFlip p E w s = s ↔ ∀ e ∈ E, w e.1 ≠ w e.2 := by
   rw [attackSignFlip]
-  split <;> simp <;> grind
+  split <;> simp [bitFlip_apply] <;> grind
 
 theorem attackSignFlip_involutive (E : Finset (ι × ι)) (w : ι → α) :
     Involutive (attackSignFlip p E w) := by
   intro s
   simp only [attackSignFlip]
-  split <;> simp
+  split <;> simp only [bitFlip_bitFlip]
+
+@[simp]
+theorem attackSignFlip_attackSignFlip (E : Finset (ι × ι)) (w : ι → α) (s : ι → Bool) :
+    attackSignFlip p E w (attackSignFlip p E w s) = s :=
+  attackSignFlip_involutive p E w s
+
+@[simp]
+theorem attackSignFlip_empty (w : ι → α) (s : ι → Bool) :
+    attackSignFlip p ∅ w s = s :=
+  (attackSignFlip_eq_self_iff p ∅ w s).mpr (by simp)
 
 variable {p}
 
@@ -184,19 +200,14 @@ theorem card_filter_add_superAttackInv_attackSignFlip (hE : IsAttackSet p E) (hp
   · rw [(attackSignFlip_eq_self_iff p E w s).mpr h]
   push Not at h
   obtain ⟨u, v, huv, heq, huniq, hflip⟩ := exists_unique_outgoing_flip hE hp h
-  have hcount (b : Bool) : #{i | update s u b i = false} =
-      #{i ∈ univ.erase u | s i = false} + if b then 0 else 1 := by
-    simp only [card_filter]
-    rw [← sum_erase_add _ _ (mem_univ u)]
-    congr 1
-    · exact sum_congr rfl fun i hi ↦ by rw [update_of_ne (ne_of_mem_erase hi)]
-    · cases b <;> simp
-  have htotal (b : Bool) :
-      #{i | update s u b i = false} + superAttackInv E w (update s u b) =
-        #{i ∈ univ.erase u | s i = false} + superAttackInv (E.erase (u, v)) w s + 1 := by
-    rw [hcount, superAttackInv_update huv heq huniq]
-    split <;> omega
-  rw [hflip, htotal, ← htotal (s u), update_eq_self]
+  have horig := superAttackInv_update huv heq huniq s (s u)
+  rw [update_eq_self] at horig
+  rw [hflip, superAttackInv_update huv heq huniq, ← bitFlip_apply, horig]
+  cases hs : s u
+  · rw [← card_false_bitFlip_add_one_of_false u hs]
+    simp [add_assoc, add_comm 1]
+  · rw [card_false_bitFlip_of_true u hs]
+    simp [add_assoc, add_comm 1]
 
 /-- Off the fixed points, the sign flip negates the signed monomial. -/
 theorem prod_attackSignFlip [CommMonoid R] [HasDistribNeg R] (x : α → R) (s : ι → Bool)
@@ -213,10 +224,11 @@ theorem prod_attackSignFlip [CommMonoid R] [HasDistribNeg R] (x : α → R) (s :
   apply prod_congr rfl
   intro i _
   rw [hflip]
-  by_cases hi : i = u
-  · subst i
+  refine (Function.apply_update (fun j (b : Bool) ↦ if b then -x (w j) else x (w j))
+    s u (!s u) i).trans ?_
+  have hneg : (if !s u then -x (w u) else x (w u)) = -f u := by
     cases hs : s u <;> simp [f, hs]
-  · simp [hi, f]
+  rw [hneg]
 
 end Flip
 
@@ -224,7 +236,8 @@ end Flip
 
 variable [Fintype ι] [CommRing R]
 
-private theorem signed_weight_eq (E : Finset (ι × ι)) (w : ι → α) (s : ι → Bool)
+private theorem signed_weight_eq [LT α] [DecidableLT α] [DecidableEq α]
+    (E : Finset (ι × ι)) (w : ι → α) (s : ι → Bool)
     (q : R) (x : α → R) :
     q ^ superAttackInv E w s * (∏ i, if s i then -x (w i) else q * x (w i)) =
       q ^ (#{i | s i = false} + superAttackInv E w s) *
@@ -238,7 +251,7 @@ variable [DecidableEq ι] [LinearOrder κ] {p : ι → κ}
 /-- **Signed cancellation for an absolute word.** With letter weights `q * x` and `-x`,
 all signings cancel if two attacking positions have equal absolute label. Otherwise each
 position contributes a factor `q - 1` independently of the others. -/
-theorem sum_superAttackInv_signs (hE : IsAttackSet p E) (hp : Injective p)
+theorem sum_superAttackInv_signs [LinearOrder α] (hE : IsAttackSet p E) (hp : Injective p)
     (w : ι → α) (q : R) (x : α → R) :
     (∑ s : ι → Bool, q ^ superAttackInv E w s *
       ∏ i, if s i then -x (w i) else q * x (w i)) =
@@ -263,6 +276,10 @@ theorem sum_superAttackInv_signs (hE : IsAttackSet p E) (hp : Injective p)
 
 variable [Fintype α]
 
+section
+
+variable [LT α] [DecidableLT α] [DecidableEq α]
+
 /-- The finite signed-word characteristic function of `E`, with positive letter weights
 `x a` and negative letter weights `-y a` for each absolute label `a`. -/
 def superAttackCharacteristic (E : Finset (ι × ι)) (q : R) (x y : α → R) : R :=
@@ -275,10 +292,12 @@ theorem superAttackCharacteristic_def (E : Finset (ι × ι)) (q : R) (x y : α 
         ∏ i, if s i then -y (w i) else x (w i) :=
   (rfl)
 
+end
+
 /-- The finite signed-word identity of Carlsson–Mellit, Proposition 3.5. Only nonattacking
 words survive, and their inversions are the ordinary strict inversions. -/
-theorem superAttackCharacteristic_mul_left (hE : IsAttackSet p E) (hp : Injective p)
-    (q : R) (x : α → R) :
+theorem superAttackCharacteristic_mul_left [LinearOrder α] (hE : IsAttackSet p E)
+    (hp : Injective p) (q : R) (x : α → R) :
     superAttackCharacteristic E q (fun a ↦ q * x a) x =
       (q - 1) ^ Fintype.card ι * ∑ w : ι → α with ∀ e ∈ E, w e.1 ≠ w e.2,
         q ^ attackInv E w * ∏ i, x (w i) := by
@@ -286,6 +305,10 @@ theorem superAttackCharacteristic_mul_left (hE : IsAttackSet p E) (hp : Injectiv
     mul_sum, mul_ite, mul_zero]
 
 /-! ### Positive and negative alphabets -/
+
+section
+
+variable [LT α] [DecidableLT α] [DecidableEq α]
 
 omit [Fintype α] in
 private theorem sum_signs_eq_of_vanishing (b : Bool) (q : R) (x y : α → R)
@@ -306,8 +329,11 @@ theorem superAttackCharacteristic_zero_right (E : Finset (ι × ι)) (q : R) (x 
   simp only [superAttackCharacteristic_def, sum_signs_eq_of_vanishing false q x 0 (by simp),
     superAttackInv_false, Bool.false_eq_true, ↓reduceIte]
 
+end
+
 /-- With only negative letters the weights use weak descents and a global sign. -/
-theorem superAttackCharacteristic_zero_left (E : Finset (ι × ι)) (q : R) (x : α → R) :
+theorem superAttackCharacteristic_zero_left [PartialOrder α] [DecidableLT α] [DecidableEq α]
+    [DecidableLE α] (E : Finset (ι × ι)) (q : R) (x : α → R) :
     superAttackCharacteristic E q 0 x =
       (-1 : R) ^ Fintype.card ι * ∑ w : ι → α, q ^ #{e ∈ E | w e.2 ≤ w e.1} *
         ∏ i, x (w i) := by
