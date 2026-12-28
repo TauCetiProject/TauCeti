@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Asymptotics.Gevrey.Basic
 public import TauCeti.Analysis.Asymptotics.Gevrey.Sector
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Order.Floor.Div
 
 /-!
@@ -138,18 +139,16 @@ theorem ramify_sub {M : Type*} [SubNegZeroMonoid M] (r : ℕ) (a b : ℕ → M) 
 after `⌈m / r⌉` terms in `x`. -/
 theorem sum_range_ramify {M : Type*} [AddCommMonoid M] {r : ℕ} (hr : 0 < r) (a : ℕ → M)
     (m : ℕ) : ∑ i ∈ range m, ramify r a i = ∑ n ∈ range (m ⌈/⌉ r), a n := by
-  have hmem (n : ℕ) : n < m ⌈/⌉ r ↔ r * n < m := (gc_mul_ceilDiv hr).lt_iff_lt
-  have himage : {i ∈ range m | r ∣ i} = (range (m ⌈/⌉ r)).image (r * ·) := by
-    ext i
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image]
-    constructor
-    · rintro ⟨hi, n, rfl⟩
-      exact ⟨n, (hmem n).2 hi, rfl⟩
-    · rintro ⟨n, hn, rfl⟩
-      exact ⟨(hmem n).1 hn, dvd_mul_right r n⟩
-  simp only [ramify_def]
-  rw [← sum_filter, himage, sum_image fun _ _ _ _ h ↦ Nat.eq_of_mul_eq_mul_left hr h]
-  simp only [Nat.mul_div_cancel_left _ hr]
+  -- The terms added between `m` and `r ⌈m / r⌉` vanish.
+  have hext : ∑ i ∈ range m, ramify r a i = ∑ i ∈ range (r * (m ⌈/⌉ r)), ramify r a i := by
+    refine sum_subset (range_subset_range.2 (le_smul_ceilDiv hr)) fun i hi hi' ↦ ?_
+    refine ramify_of_not_dvd a ?_
+    rintro ⟨n, rfl⟩
+    exact hi' (mem_range.2 ((gc_mul_ceilDiv hr).lt_iff_lt.1
+      (lt_of_mul_lt_mul_left' (mem_range.1 hi))))
+  rw [hext]
+  simp only [ramify_def, sum_range_mul_ite_dvd (fun i ↦ a (i / r)) hr,
+    Nat.mul_div_cancel_left _ hr]
 
 /-- Ramification commutes with Cauchy products: it is the substitution `x = t ^ r`. -/
 theorem ramify_sum_range_mul {R : Type*} [NonUnitalNonAssocSemiring R] (r : ℕ) (a b : ℕ → R) :

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Pow.Geometric
 import Mathlib.Data.Nat.Choose.Bounds
-import Mathlib.Data.Nat.Choose.Multinomial
+import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.Data.Nat.Factorial.Basic
 
 /-!
@@ -86,12 +86,12 @@ theorem factorial_rpow_le_of_le {m n : ℕ} (h : m ≤ n) (t : ℝ) :
 `2 ^ (r r n)`. -/
 private theorem exists_factorial_mul_eq (r n : ℕ) :
     ∃ c : ℝ, 1 ≤ c ∧ c ≤ 2 ^ (r * r * n) ∧ ((r * n)! : ℝ) = c * (n ! : ℝ) ^ r := by
-  have hc : n ! ^ r * Nat.multinomial (Finset.range r) (fun _ ↦ n) = (r * n)! := by
-    simpa using Nat.multinomial_spec (Finset.range r) fun _ ↦ n
-  refine ⟨Nat.multinomial (Finset.range r) fun _ ↦ n, ?_, ?_, ?_⟩
+  have hc : n ! ^ r * Nat.multinomial Finset.univ (fun _ : Fin r ↦ n) = (r * n)! := by
+    simpa using Nat.factorial_pow_mul_multinomial_const (κ := Fin r) n
+  refine ⟨Nat.multinomial Finset.univ fun _ : Fin r ↦ n, ?_, ?_, ?_⟩
   · exact_mod_cast Nat.multinomial_pos _ _
   · have h :
-        n ! ^ r * Nat.multinomial (Finset.range r) (fun _ ↦ n) ≤ n ! ^ r * 2 ^ (r * r * n) := by
+        n ! ^ r * Nat.multinomial Finset.univ (fun _ : Fin r ↦ n) ≤ n ! ^ r * 2 ^ (r * r * n) := by
       rw [hc]
       exact (Nat.factorial_mul_le_two_pow_mul_factorial_pow r n).trans_eq (mul_comm _ _)
     exact_mod_cast Nat.le_of_mul_le_mul_left h (pow_pos n.factorial_pos r)
