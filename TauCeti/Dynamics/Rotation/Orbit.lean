@@ -43,7 +43,7 @@ point are dense exactly when all of its integer multiples are.
 * `Irrational.exists_int_sub_nat_mul_mem_Ioo`: for irrational `α`, some positive multiple `q α`
   lies within any `ε > 0` below an integer.
 * `Irrational.exists_fract_natCast_mul_add_mem_Ioo`: for irrational `α`, the points `{i α + ρ}`,
-  `i : ℕ`, visit every nonempty open arc.
+  `i : ℕ`, visit every open interval `(a, b)` with `0 ≤ a < b ≤ 1`.
 
 ## References
 
@@ -107,7 +107,8 @@ end Real
 end AddCircle
 
 /-- For irrational `α`, the forward orbit `i ↦ {i α + ρ}` of the rotation by `α` visits every
-nonempty open arc `(a, b)` of the circle, for every starting point `ρ`. -/
+open interval `(a, b)` with `0 ≤ a < b ≤ 1`, for every starting point `ρ`. These intervals are the
+nonempty open arcs of the circle that do not contain the point `0`. -/
 theorem Irrational.exists_fract_natCast_mul_add_mem_Ioo {α a b : ℝ} (hα : Irrational α) (ρ : ℝ)
     (ha : 0 ≤ a) (hab : a < b) (hb : b ≤ 1) : ∃ i : ℕ, Int.fract (i * α + ρ) ∈ Ioo a b := by
   have : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
