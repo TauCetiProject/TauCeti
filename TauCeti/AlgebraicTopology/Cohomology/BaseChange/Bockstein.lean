@@ -25,7 +25,8 @@ If `f` is injective instead, as `ℤ → ℚ`, the long exact sequence of `0 →
 
 * `TopCat.singularCohomologyRingCoefficientMap_eq_zero_iff`: the kernel of `f_*` for
   surjective `f`.
-* `TopCat.singularCohomologyRingCoefficientMap_injective`: injectivity of `f_*` for injective `f`.
+* `TopCat.singularCohomologyRingCoefficientMap_injective_of_isZero`: injectivity of
+  `f_* : Hⁿ⁺¹(X; R) → Hⁿ⁺¹(X; k)` for injective `f`, when `Hⁿ(X; k/R) = 0`.
 
 ## References
 
@@ -102,8 +103,8 @@ theorem singularCohomologyRingCoefficientMap_eq_zero_iff (hf : Function.Surjecti
 `f : R →+* k` be injective, as `ℤ → ℚ`. If `Hⁿ(X; k/R) = 0`, then the change of coefficients
 `Hⁿ⁺¹(X; R) → Hⁿ⁺¹(X; k)` is injective: its kernel is the image of the connecting homomorphism of
 `0 → R → k → k/R → 0`. -/
-theorem singularCohomologyRingCoefficientMap_injective (hf : Function.Injective f) {n m : ℕ}
-    (hnm : n + 1 = m)
+theorem singularCohomologyRingCoefficientMap_injective_of_isZero (hf : Function.Injective f)
+    {n m : ℕ} (hnm : n + 1 = m)
     (h : IsZero (X.singularCohomology (𝟙_ (ModuleCat.{w} R)) R
       (cokernel (ModuleCat.unitToRestrictScalars f)) n)) :
     Function.Injective (X.singularCohomologyRingCoefficientMap f m) := by

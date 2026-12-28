@@ -17,7 +17,7 @@ import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.HopfLine
 import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.Prod
 import TauCeti.AlgebraicTopology.Cohomology.Cup.Even
 import TauCeti.AlgebraicTopology.Cohomology.Fibration.FiniteBase
-import TauCeti.AlgebraicTopology.Cohomology.GradedCommutativity
+import TauCeti.AlgebraicTopology.Cohomology.TorusBorel.Homotopy
 import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 import TauCeti.Analysis.Fourier.Pontryagin.Torus
@@ -26,7 +26,6 @@ import TauCeti.Topology.Algebra.GroupAction.CharacterAverage
 import TauCeti.Topology.CWComplex.Classical.ComplexProjective
 import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Principal
 import TauCeti.Topology.FiberBundle.Associated.FiberInclusion
-import TauCeti.Topology.FiberBundle.Associated.Homotopy
 import TauCeti.Topology.FiberBundle.Associated.TrivialAction
 import TauCeti.Topology.Homotopy.SerreFibration.FiberBundle
 import TauCeti.Topology.VectorBundle.Associated.Circle.Cover
@@ -181,17 +180,28 @@ private theorem exists_hom_bijective_and_comp_projHom_eq_snd {V : Type} [Topolog
       β ≫ projHom Circle (MapFiber (ComplexProjectiveSpace.mk n)) V =
         snd (TopCat.of A) (TopCat.of (ComplexProjectiveSpace n)) := by
   let P := MapFiber (ComplexProjectiveSpace.mk n)
-  let e : (A × ComplexProjectiveSpace n) ≃ₕ TotalSpace V (AssociatedBundle Circle P V) :=
-    ((Homeomorph.prodComm _ _).trans (prodHomeomorphOfTrivial P hA).symm).toHomotopyEquiv.trans
-      (totalSpaceHomotopyEquivOfDeformationRetraction P i r hi hr hri H hH)
-  refine ⟨TopCat.ofHom e.toFun, TopCat.bijective_singularCohomologyAlgHom _ fun m ↦
-    e.isIso_singularCohomologyMap (ModuleCat.of k k) k _ m,
-    TopCat.hom_ext (ContinuousMap.ext fun y ↦ ?_)⟩
-  refine (congrArg TotalSpace.proj ((HomotopyEquiv.trans_apply _ _ y).trans
-    (totalSpaceHomotopyEquivOfDeformationRetraction_apply i r hi hr hri H hH _))).trans ?_
-  rw [totalSpaceMap_proj]
-  exact (fst_prodHomeomorphOfTrivial (P := P) hA _).symm.trans
-    (congrArg Prod.fst (Homeomorph.apply_symm_apply (prodHomeomorphOfTrivial P hA) (y.2, y.1)))
+  -- Swap the factors, then apply the Borel map `(x, v) ↦ [p, i v]` of the retraction, for a frame
+  -- `p` over `x`.
+  let s : TopCat.of A ⊗ TopCat.of (ComplexProjectiveSpace n) ⟶
+      TopCat.of (ComplexProjectiveSpace n × A) :=
+    TopCat.ofHom (Homeomorph.prodComm A (ComplexProjectiveSpace n)).toContinuousMap
+  let γ : TopCat.of (ComplexProjectiveSpace n × A) ⟶ Borel[n, V] :=
+    TopCat.ofHom ⟨totalSpaceMap i ∘ (prodHomeomorphOfTrivial P hA).symm,
+      (continuous_totalSpaceMap i hi).comp (Homeomorph.continuous _)⟩
+  refine ⟨s ≫ γ, TopCat.bijective_singularCohomologyAlgHom _ fun m ↦ ?_, TopCat.ext fun y ↦ ?_⟩
+  · rw [TopCat.singularCohomologyMap_comp]
+    exact IsIso.comp_isIso'
+      (isIso_singularCohomologyMap_totalSpaceMap_comp_prodHomeomorphOfTrivial_symm P k k _ hA i r
+        hi hr hri H hH m)
+      (ContinuousMap.HomotopyEquiv.isIso_singularCohomologyMap
+        (Homeomorph.prodComm A (ComplexProjectiveSpace n)).toHomotopyEquiv (ModuleCat.of k k) k _ m)
+  · -- Both maps lie over `CPⁿ`. In `TopCat`, `snd` is by definition the second projection.
+    have hsnd : snd (TopCat.of A) (TopCat.of (ComplexProjectiveSpace n)) y = y.2 := rfl
+    rw [hsnd, CategoryTheory.comp_apply, CategoryTheory.comp_apply]
+    simp only [s, γ, ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk, Function.comp_apply,
+      totalSpaceMap_proj, proj_prodHomeomorphOfTrivial_symm]
+    -- What remains is that `s` swaps the factors.
+    exact Prod.fst_swap
 
 open PrincipalBundle in
 /-- **The cokernel half of localization for circle actions.** There are maps

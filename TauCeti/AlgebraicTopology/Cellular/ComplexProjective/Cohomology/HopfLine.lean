@@ -165,7 +165,7 @@ theorem span_singularCohomologyRingCoefficientMap_hopfLineFirstChernClass_eq_top
   · let e := singularCohomologyEquivSelf k (𝟙_ (ModuleCat.{0} k)) (n := n) (i := 1) hn
     refine (e.span_singleton_eq_top_iff_isUnit).2 (isUnit_iff_ne_zero.2 ?_)
     refine (map_ne_zero_iff _ e.injective).2 ?_
-    refine (map_ne_zero_iff _ (TopCat.singularCohomologyRingCoefficientMap_injective _ _
+    refine (map_ne_zero_iff _ (TopCat.singularCohomologyRingCoefficientMap_injective_of_isZero _ _
       (RingHom.injective_int _) (n := 1) rfl (isZero_singularCohomology_of_odd _ _ odd_one))).2 ?_
     refine (map_ne_zero_iff _ (LinearEquiv.injective _)).2 fun h ↦ ?_
     exact one_ne_zero (zsmul_hopfLineFirstChernClass_injective hn (a₁ := 1) (a₂ := 0) (by simp [h]))

@@ -42,8 +42,7 @@ theorem finite_and_sum_finrank_le_of_injective {k : Type*} [DivisionRing k] {ι 
   have hφ : Function.Injective φ := fun v w h ↦ hinj <| by
     simpa [φ, LinearMap.sum_apply] using congrArg Subtype.val h
   have := Module.Finite.of_injective φ hφ
-  have hfin (i : ι) : Module.Finite k (V i) :=
-    Module.Finite.of_injective (LinearMap.single k V i) (Pi.single_injective i)
+  have hfin (i : ι) : Module.Finite k (V i) := Module.Finite.of_pi V i
   refine ⟨hfin, ?_⟩
   rw [← Module.finrank_pi_fintype]
   exact (LinearMap.finrank_le_finrank_of_injective hφ).trans f.finrank_range_le

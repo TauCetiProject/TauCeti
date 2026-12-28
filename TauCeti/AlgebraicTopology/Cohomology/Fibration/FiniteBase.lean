@@ -80,12 +80,8 @@ private theorem finite_and_finrank_preimageSkeletonPair (n m : ℕ) [_root_.Fini
     refine ⟨Module.Finite.equiv e.symm, ?_⟩
     rw [e.finrank_eq, finsum_eq_sum_of_fintype]
     exact Module.finrank_pi_fintype k
-  · have h := isZero_singularCohomology_preimageSkeleton hp R k M C (n : ℤ) m (by lia)
-    rw [TopPair.ofInclusion_congr _
-      (preimage_mono (f := p) (skeletonLT_subset_skeletonLT_succ C n))
-      (preimageSkeleton_eq_preimage_skeletonLT p n _ rfl)
-      (preimageSkeleton_eq_preimage_skeletonLT p (n + 1) _ (by lia))] at h
-    have := ModuleCat.subsingleton_of_isZero h
+  · have := ModuleCat.subsingleton_of_isZero
+      (isZero_singularCohomology_preimageSkeletonPair_of_lt C R k M hp n (not_le.1 hnm))
     exact ⟨inferInstance, finrank_zero_of_subsingleton⟩
 
 end Stage
@@ -105,11 +101,8 @@ private theorem finite_and_finrank_stage {m : ℕ}
   induction N with
   | zero =>
     rw [Nat.cast_zero, skeletonLT_zero_eq_base]
-    have : IsEmpty (_root_.TopCat.of (p ⁻¹' (∅ : Set B) : Set E)) := by
-      simp only [preimage_empty]
-      infer_instance
-    have := ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_isEmpty
-      (ModuleCat.of R R) k M (_root_.TopCat.of (p ⁻¹' (∅ : Set B) : Set E)) m)
+    have := ModuleCat.subsingleton_of_isZero
+      (isZero_singularCohomology_preimage_empty (ModuleCat.of R R) k M p m)
     exact ⟨inferInstance, finrank_zero_of_subsingleton.trans_le (Nat.zero_le _)⟩
   | succ n ih =>
     -- The exact sequence `Hᵐ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹)) ⟶ Hᵐ(p⁻¹(Xⁿ)) ⟶ Hᵐ(p⁻¹(Xⁿ⁻¹))`.
@@ -124,7 +117,10 @@ private theorem finite_and_finrank_stage {m : ℕ}
     have hS := (preimageSkeletonPair p (univ : Set B) n).singularCohomology_exact_space
       (ModuleCat.of R R) k M m
     rw [ShortComplex.ShortExact.moduleCat_exact_iff_function_exact] at hS
-    refine ⟨.of_exact_of_isNoetherian hS, hS.finrank_le_finrank_add_finrank.trans ?_⟩
+    -- The middle term is Noetherian, as both ends are.
+    refine ⟨@Module.IsNoetherian.finite k _ _ _ _
+      (isNoetherian_of_range_eq_ker _ _ hS.linearMap_ker_eq.symm),
+      hS.finrank_le_finrank_add_finrank.trans ?_⟩
     rw [Finset.sum_range_succ, add_comm]
     exact add_le_add hprev' hpair'.le
 

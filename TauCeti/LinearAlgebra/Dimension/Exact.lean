@@ -8,20 +8,18 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
-public import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.RingTheory.Finiteness.Finsupp
-import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.LinearAlgebra.Exact
 
 /-!
-# The middle term of an exact pair with finite ends
+# The rank of the middle term of an exact pair
 
-For an exact pair `A → B → C` of modules, the middle term `B` is finitely generated when `A` is
-finitely generated and `C` is Noetherian (`Module.Finite.of_exact_of_isNoetherian`). Unlike
-`Module.Finite.of_exact`, the second map need not be surjective. Over a ring with
-`StrongRankCondition` and `HasRankNullity`, for instance a division ring, the rank of `B` is then at
-most the sum of the ranks of `A` and `C` (`Function.Exact.finrank_le_finrank_add_finrank`).
+For an exact pair `A → B → C` of modules over a ring with `StrongRankCondition` and
+`HasRankNullity`, for instance a division ring, with `A` and `C` finitely generated, the rank of
+`B` is at most the sum of the ranks of `A` and `C`
+(`Function.Exact.finrank_le_finrank_add_finrank`).
+The second map need not be surjective. When `A` and `C` are Noetherian, `B` is Noetherian too
+(`isNoetherian_of_range_eq_ker`), hence finitely generated.
 -/
 
 public section
@@ -32,14 +30,6 @@ universe v
 
 variable {R A C : Type*} {B : Type v} [Ring R] [AddCommGroup A] [Module R A] [AddCommGroup B]
   [Module R B] [AddCommGroup C] [Module R C] {f : A →ₗ[R] B} {g : B →ₗ[R] C}
-
-/-- If `A → B → C` is exact, with `A` finitely generated and `C` Noetherian, then `B` is finitely
-generated. -/
-theorem Module.Finite.of_exact_of_isNoetherian (h : Function.Exact f g) [Module.Finite R A]
-    [IsNoetherian R C] : Module.Finite R B := by
-  have : Module.Finite R (LinearMap.ker g) := h.linearMap_ker_eq ▸ inferInstance
-  have : Module.Finite R (B ⧸ LinearMap.ker g) := Module.Finite.equiv g.quotKerEquivRange.symm
-  exact Module.Finite.of_submodule_quotient (LinearMap.ker g)
 
 /-- In an exact pair `A → B → C` of modules over a ring with `StrongRankCondition` and
 `HasRankNullity`, with `A` and `C` finitely generated, the rank of `B` is at most the sum of the
