@@ -15,6 +15,7 @@ import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.Order.ProjIcc
 import TauCeti.Topology.Separation.InvFunOn
 
@@ -597,9 +598,7 @@ theorem Continuous.exists_strictMono_eq_zero_of_mul_neg [ConditionallyCompleteLi
     · exact (h i).ne (by rw [hz, zero_mul])
     · exact (h i).ne (by rw [hz, mul_zero])
   choose z hz hz0 using hzero
-  exact ⟨z, fun i j hij ↦
-    (hz i).2.trans_le ((hx (Fin.succ_le_castSucc_iff.2 hij)).trans (hz j).1.le),
-    hz, hz0⟩
+  exact ⟨z, fun i j hij ↦ hx.lt_of_lt_succ_of_castSucc_lt hij (hz i).2 (hz j).1, hz, hz0⟩
 
 /-- A continuous function from a preconnected additive group to an Archimedean linearly ordered
 additive group satisfying `f (x + T) = f x + a` with `a ≠ 0` is surjective. -/
