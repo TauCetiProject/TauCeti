@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Algebra.Order.Ring.MaxOneMul
 
 /-!
 # Interior test bounds for a distributional Cauchy–Riemann equation
@@ -254,8 +255,6 @@ theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_e
   obtain ⟨A, hA⟩ := _root_.MeasureTheory.exists_eLpNorm_le_mul_eLpNorm_of_le
     (μ := volume.restrict (W : Set ℂ)) (E := F) hpr
   let B := max 1 A
-  have hB1 : (1 : ℝ≥0∞) ≤ B := by exact_mod_cast (le_max_left (1 : ℝ≥0) A)
-  have hBA : (A : ℝ≥0∞) ≤ B := by exact_mod_cast (le_max_right (1 : ℝ≥0) A)
   obtain ⟨V, hKV, hVc, hVW, C, hC⟩ :=
     exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_eq
       (F := F) (q := q) hp hp_top hK hKW
@@ -266,9 +265,9 @@ theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_e
       B * (eLpNorm f p (volume.restrict U) + eLpNorm u r (volume.restrict U)) := by
     calc _ ≤ eLpNorm f p (volume.restrict U) + A * eLpNorm u r (volume.restrict U) :=
         add_le_add (eLpNorm_mono_measure _ (Measure.restrict_mono hWU le_rfl)) hemb
-      _ ≤ B * eLpNorm f p (volume.restrict U) + B * eLpNorm u r (volume.restrict U) :=
-        add_le_add (le_mul_of_one_le_left' hB1) (mul_le_mul' hBA le_rfl)
-      _ = _ := (mul_add ..).symm
+      _ ≤ max 1 (A : ℝ≥0∞) * (eLpNorm f p (volume.restrict U) + eLpNorm u r (volume.restrict U)) :=
+        add_mul_le_max_one_mul_add zero_le zero_le
+      _ = _ := by rw [← ENNReal.coe_one, ← ENNReal.coe_max]
   calc ‖∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z v • u z‖ₑ ≤
       C * ‖v‖ₑ * (eLpNorm f p (volume.restrict W) + eLpNorm u p (volume.restrict W)) *
         eLpNorm (φ : ℂ → ℝ) q volume :=

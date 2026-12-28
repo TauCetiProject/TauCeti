@@ -381,8 +381,8 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le {p : ℝ≥0�
     (ContDiffBump.rOut_shrinking_eq_two_mul_rIn hr₀ k).le
   have hellk (k : ℕ) := uniformlyEllipticOn_mollifiedCoeff ha hell (φ k)
   have hakm (k : ℕ) := aestronglyMeasurable_mollifiedCoeff ha hell (φ k)
-  obtain ⟨Gk, hGks, hGkp, hGk2, hGlim⟩ := exists_contDiff_eLpNorm_le_tendsto_eLpNorm_sub one_le_two
-    hp.le ENNReal.ofNat_ne_top measure_ball_lt_top.ne hG
+  obtain ⟨Gk, hGks, hGkp, hGk2, hGlim⟩ := exists_contDiff_eLpNorm_le_tendsto_eLpNorm_sub
+    (p := p) one_le_two ENNReal.ofNat_ne_top (hG.mono_exponent hp.le)
   obtain ⟨uk, hukφ, hconv⟩ := exists_forall_energyFormH1_eq_and_tendsto ha hell hellk hakm
     (ae_tendsto_mollifiedCoeff ha hell (ContDiffBump.tendsto_rOut_shrinking hr₀) hφ2) hball hu
     (hG.mono_exponent hp.le) hGk2 hGlim

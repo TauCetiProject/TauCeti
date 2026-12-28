@@ -84,9 +84,9 @@ the set where convergence is measured.
 * `TauCeti.tendsto_eLpNorm_LpToLpRestrictCLM_normedBumpLp_sub`: for functions of time with values
   in `Lᵖ`, mollification by shrinking bumps preserves convergence in `L^q(Lᵖ(s))` on sets `s`,
   given convergence on a thickening of `s`.
-* `TauCeti.exists_contDiff_eLpNorm_le_tendsto_eLpNorm_sub`: a function in `Lᵖ` on a set of finite
-  measure is, for `1 ≤ q ≤ p` with `q < ∞`, the `Lᵠ` limit on that set of smooth functions whose
-  `Lᵖ` norms are at most its own.
+* `TauCeti.exists_contDiff_eLpNorm_le_tendsto_eLpNorm_sub`: for `1 ≤ p` and `1 ≤ q < ∞`, a
+  function in `Lᵠ` on a set is the `Lᵠ` limit on that set of smooth functions whose `Lᵖ` norms are
+  at most its `Lᵖ` norm on the set.
 * `TauCeti.tendsto_lintegral_enorm_normed_convolution_sub`: for an integrable function these
   convolutions converge in `L¹`, written with lower Lebesgue integrals.
 * `TauCeti.tendsto_integral_norm_normed_convolution_sub`: the same convergence written with
@@ -523,27 +523,21 @@ theorem tendsto_eLpNorm_LpToLpRestrictCLM_normedBumpLp_sub [CompleteSpace F] {T 
   simp only [Pi.add_apply, Pi.sub_apply, map_sub]
   abel
 
-omit [Fact (1 ≤ p)] in
-/-- **Mollified data on a set of finite measure.** For `f ∈ Lᵖ(s)` on a set `s` of finite measure,
-not necessarily measurable, and `1 ≤ q ≤ p` with `q < ∞`, there are smooth functions `fₖ ∈ Lᵠ`
-with `‖fₖ‖_{Lᵖ} ≤ ‖f‖_{Lᵖ(s)}` and `fₖ → f` in `Lᵠ(s)`. -/
+/-- **Mollification approximates in `Lᵠ` on a set.** For `1 ≤ p`, `1 ≤ q < ∞` and `f ∈ Lᵠ(s)` on
+a set `s`, not necessarily measurable and possibly of infinite measure, there are smooth functions
+`fₖ ∈ Lᵠ` with `‖fₖ‖_{Lᵖ} ≤ ‖f‖_{Lᵖ(s)}` and `fₖ → f` in `Lᵠ(s)`. -/
 theorem exists_contDiff_eLpNorm_le_tendsto_eLpNorm_sub [CompleteSpace F] {q : ℝ≥0∞}
-    (hq1 : 1 ≤ q) (hqp : q ≤ p) (hq : q ≠ ∞) {s : Set E} (hs : mu s ≠ ∞) {f : E → F}
-    (hf : MemLp f p (mu.restrict s)) :
+    (hq1 : 1 ≤ q) (hq : q ≠ ∞) {s : Set E} {f : E → F} (hf : MemLp f q (mu.restrict s)) :
     ∃ fk : ℕ → E → F, (∀ k, ContDiff ℝ (⊤ : ℕ∞) (fk k)) ∧
       (∀ k, eLpNorm (fk k) p mu ≤ eLpNorm f p (mu.restrict s)) ∧ (∀ k, MemLp (fk k) q mu) ∧
       Tendsto (fun k ↦ eLpNorm (fk k - f) q (mu.restrict s)) atTop (nhds 0) := by
   -- Replace `s` by a measurable set with the same restricted measure.
   have ht := measurableSet_toMeasurable mu s
-  have : Fact (1 ≤ p) := ⟨hq1.trans hqp⟩
   have : Fact (1 ≤ q) := ⟨hq1⟩
-  have : IsFiniteMeasure (mu.restrict (toMeasurable mu s)) :=
-    isFiniteMeasure_restrict.2 (by rwa [measure_toMeasurable])
-  rw [← Measure.restrict_toMeasurable hs] at hf ⊢
+  rw [← Measure.restrict_toMeasurable_of_sfinite s] at hf ⊢
   set t := toMeasurable mu s
   set g := t.indicator f
-  have hgq : MemLp g q mu :=
-    (memLp_indicator_iff_restrict ht.nullMeasurableSet).2 (hf.mono_exponent hqp)
+  have hgq : MemLp g q mu := (memLp_indicator_iff_restrict ht.nullMeasurableSet).2 hf
   set φ : ℕ → ContDiffBump (0 : E) := fun k ↦ ContDiffBump.shrinking one_pos k
   have hsmooth (k : ℕ) : ContDiff ℝ (⊤ : ℕ∞) ((φ k).normed mu ⋆[lsmul ℝ ℝ, mu] g) :=
     (φ k).contDiff_normed_convolution (hgq.locallyIntegrable hq1)
