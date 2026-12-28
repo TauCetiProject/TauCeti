@@ -37,6 +37,8 @@ on `N`.
 
 * `extendScalars_map_subtype_comp_linearization_hom` gives the naturality square
   for the inclusion of any stable submodule.
+* `extendScalars_map_mkQ_comp_extendScalarsHomEquivSemilinearMap_symm` gives the corresponding
+  square for the quotient projection, without assuming invertibility on the quotient.
 * `TauCeti.FrobeniusModuleCat.isIso_linearization_quotient`: the quotient by a stable submodule
   has invertible linearization if it is finite flat with `σ`-invariant rank.
 * `TauCeti.FrobeniusModuleCat.stableQuotient` and `stableQuotientπ`: the quotient and
@@ -79,7 +81,8 @@ theorem extendScalars_map_subtype_comp_linearization_hom :
   exact (ModuleCat.extendScalars_map_comp_extendScalarsHomEquivSemilinearMap_symm_eq_iff σ
     (ModuleCat.ofHom N.subtype) (ModuleCat.ofHom N.subtype) _ _).2 fun _ ↦ rfl
 
-private theorem extendScalars_map_mkQ_comp_extendScalarsHomEquivSemilinearMap_symm :
+/-- Linearization of the induced Frobenius commutes with the quotient projection. -/
+theorem extendScalars_map_mkQ_comp_extendScalarsHomEquivSemilinearMap_symm :
     (ModuleCat.extendScalars σ).map (ModuleCat.ofHom N.mkQ) ≫
         (ModuleCat.extendScalarsHomEquivSemilinearMap σ (.of S (M.carrier ⧸ N))
           (.of S (M.carrier ⧸ N))).symm (N.mapQ N M.frobenius hN) =
