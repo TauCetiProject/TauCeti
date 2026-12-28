@@ -78,7 +78,7 @@ weight-space theory. The transport and finrank identities hold over any commutat
 * `LieSubalgebra.exists_nonzero_rootVectors`: a nonzero vector in each root space, with a
   nilpotency degree of its adjoint action.
 * `LieSubalgebra.isCompl_toSubmodule_posFittingComp`: the Fitting decomposition for a Cartan
-  subalgebra.
+  subalgebra of a Lie algebra which is Noetherian and Artinian as a module.
 * `LieModuleHom.exists_mem_weight_of_injective`: if the weights of `N` lie in a set of linear
   forms, then so do the weights of any module embedding in `N`.
 
@@ -536,16 +536,17 @@ namespace LieSubalgebra
 
 open LieAlgebra LieAlgebra.IsKilling LieModule
 
+/-- **The Fitting decomposition for a Cartan subalgebra**: a Cartan subalgebra `H` and its Fitting
+complement are complementary submodules of `L`. -/
+theorem isCompl_toSubmodule_posFittingComp {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    [IsNoetherian R L] [IsArtinian R L] (H : LieSubalgebra R L) [H.IsCartanSubalgebra] :
+    IsCompl H.toSubmodule (posFittingComp R H L).toSubmodule := by
+  rw [← coe_toLieSubmodule, ← rootSpace_zero_eq R L H, LieSubmodule.isCompl_toSubmodule]
+  exact isCompl_genWeightSpace_zero_posFittingComp R H L
+
 variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
 
 variable (H : LieSubalgebra K L)
-
-/-- **The Fitting decomposition for a Cartan subalgebra**: a Cartan subalgebra `H` and its Fitting
-complement are complementary subspaces of `L`. -/
-theorem isCompl_toSubmodule_posFittingComp [FiniteDimensional K L] [H.IsCartanSubalgebra] :
-    IsCompl H.toSubmodule (posFittingComp K H L).toSubmodule := by
-  rw [← coe_toLieSubmodule, ← rootSpace_zero_eq K L H, LieSubmodule.isCompl_toSubmodule]
-  exact isCompl_genWeightSpace_zero_posFittingComp K H L
 
 variable [CharZero K] [FiniteDimensional K L] [LieAlgebra.IsKilling K L]
   [H.IsCartanSubalgebra] [IsTriangularizable K H L]
