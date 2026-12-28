@@ -16,6 +16,7 @@ import TauCeti.Data.ZMod.PrincipalUnits
 import TauCeti.Data.ZMod.Units
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Sah
+import TauCeti.RingTheory.ZMod.UnitsTwoPow
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 
 /-!
@@ -116,22 +117,6 @@ theorem IsCocycle₁.sub_one_dvd_apply {f : H → ZMod (p ^ r)} (hf : IsCocycle�
 
 /-! ### The case `p = 2` -/
 
-/-- For `r ≥ 2`, a subgroup of `(ZMod (2 ^ r))ˣ` not containing `-1` is cyclic, since it embeds in
-the cyclic quotient `(ZMod (2 ^ r))ˣ / ⟨-1⟩`. -/
-private theorem isCyclic_of_neg_one_notMem {H : Subgroup (ZMod (2 ^ r))ˣ} (hH : -1 ∉ H) :
-    IsCyclic H := by
-  refine isCyclic_of_injective ((QuotientGroup.mk' (Subgroup.zpowers (-1))).comp H.subtype) ?_
-  rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]
-  intro x hx
-  rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff,
-    Subgroup.coe_subtype, Subgroup.mem_zpowers_iff] at hx
-  obtain ⟨k, hk⟩ := hx
-  rcases Int.even_or_odd k with hk2 | hk2
-  · rw [hk2.neg_one_zpow] at hk
-    exact (Subgroup.mem_bot).2 (Subtype.ext hk.symm)
-  · rw [hk2.neg_one_zpow] at hk
-    exact absurd (hk ▸ x.property) hH
-
 /-- For `r ≥ 2`, every `1`-cocycle on a subgroup `H` of `(ZMod (2 ^ r))ˣ` with `-1 ∉ H` is a
 coboundary. -/
 private theorem isCoboundary₁_of_two_pow {H : Subgroup (ZMod (2 ^ r))ˣ} (hr : 2 ≤ r)
@@ -139,7 +124,7 @@ private theorem isCoboundary₁_of_two_pow {H : Subgroup (ZMod (2 ^ r))ˣ} (hr :
   have : NeZero r := ⟨by omega⟩
   have hunit := fun x : ZMod (2 ^ r) ↦
     (TauCeti.IsLocalRing.isUnit_iff_not_dvd (ZMod.maximalIdeal_prime_pow_eq_span 2 r) (z := x))
-  have := isCyclic_of_neg_one_notMem hH
+  have := TauCeti.ZMod.isCyclic_of_neg_one_notMem_units_two_pow hH
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := H)
   refine isCoboundary₁_of_forall_mem_zpowers hf hg ?_
   set u : ZMod (2 ^ r) := ((g : (ZMod (2 ^ r))ˣ) : ZMod (2 ^ r)) with hu
@@ -195,13 +180,9 @@ section NegOneMem
 
 variable {H : Subgroup (ZMod (2 ^ r))ˣ}
 
-/-- `4` divides `2 ^ r` for `r ≥ 2`. -/
-private theorem four_dvd_two_pow (hr : 2 ≤ r) : 4 ∣ 2 ^ r :=
-  Nat.pow_dvd_pow 2 hr
-
 /-- The units congruent to one modulo `4`. -/
 private abbrev unitsOneModFour (hr : 2 ≤ r) : Subgroup (ZMod (2 ^ r))ˣ :=
-  (ZMod.unitsMap (four_dvd_two_pow hr)).ker
+  (ZMod.unitsMap (Nat.pow_dvd_pow 2 hr)).ker
 
 /-- Every unit `u` modulo `2 ^ r` has `u` or `-u` congruent to one modulo `4`. -/
 private theorem mem_or_neg_mem_unitsOneModFour (hr : 2 ≤ r) (u : (ZMod (2 ^ r))ˣ) :
@@ -218,7 +199,7 @@ private theorem neg_one_notMem_unitsOneModFour (hr : 2 ≤ r) :
 /-- A unit congruent to one modulo `4` is `1` plus a multiple of `4`. -/
 private theorem four_dvd_sub_one_of_mem (hr : 2 ≤ r) {u : (ZMod (2 ^ r))ˣ}
     (hu : u ∈ unitsOneModFour hr) : (4 : ZMod (2 ^ r)) ∣ (u : ZMod (2 ^ r)) - 1 := by
-  obtain ⟨m, hm⟩ := four_dvd_two_pow hr
+  obtain ⟨m, hm⟩ := Nat.pow_dvd_pow 2 hr
   rw [MonoidHom.mem_ker, Units.ext_iff, ZMod.unitsMap_val, Units.val_one] at hu
   have := (ZMod.castHom_eq_zero_iff_natCast_dvd (m := m) 4 (by rw [hm, mul_comm])
     ((u : ZMod (2 ^ r)) - 1)).1 (by rw [map_sub, ZMod.castHom_apply, hu, map_one, sub_self])
