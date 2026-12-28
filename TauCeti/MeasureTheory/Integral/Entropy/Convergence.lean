@@ -9,21 +9,22 @@ public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
+import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
 
 /-!
 # Passing entropy bounds to limits
 
-For nonnegative functions on a finite measure space, an upper bound on entropy passes to
-an almost everywhere limit when the integrals converge. The same holds for convergence in
-measure, by taking an almost everywhere convergent subsequence. Integrability of the limit's
-`x log x` transform is a conclusion, so these results apply when approximation is used to
-establish a logarithmic Sobolev inequality beyond bounded functions.
+For a family of nonnegative functions on a finite measure space whose entropy integrands
+`g log g` are eventually integrable, an upper bound on entropy passes to an almost everywhere
+limit when the integrals converge. The same holds for convergence in measure, by taking an almost
+everywhere convergent subsequence. Integrability of the entropy integrand is assumed only for the
+approximating functions. For the limit it is a conclusion, so these results apply when
+approximation is used to establish a logarithmic Sobolev inequality beyond bounded functions.
 
 The bounds may vary along the approximating family and converge to the asserted bound, and
 they need only hold frequently, for example along a subsequence. The `L²` form concerns the
-squared norms of functions with values in any normed group.
+squared norms of functions with values in any normed additive commutative group.
 
 The argument uses Fatou's lemma for the nonnegative functions `g log g + 1`; convergence of
 the integrals controls the normalization term in entropy.
@@ -38,8 +39,9 @@ namespace MeasureTheory.Measure
 
 variable {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsFiniteMeasure μ]
 
-/-- Entropy bounds pass to an almost everywhere limit if the integrals converge.
-In particular the limit has an integrable `x log x` transform. No common integrable
+/-- Entropy bounds pass to an almost everywhere limit of nonnegative functions if the integrals
+converge and the `x log x` transforms of the approximating functions are eventually integrable.
+The `x log x` transform of the limit is then integrable as well. No common integrable
 dominating function is required. The approximating bounds may converge to the final bound, and
 need only hold frequently. -/
 theorem integrable_mul_log_and_entropy_le_of_tendsto_ae
@@ -78,9 +80,8 @@ theorem integrable_mul_log_and_entropy_le_of_tendsto_ae
     exact ⟨TauCeti.integrable_of_tendsto_of_integral_le hG hG₀ hGlim hb,
       TauCeti.integral_le_of_tendsto_of_integral_le hG hG₀ hGlim hb⟩
   have hg := (hfatou 1 zero_lt_one).1
-  have hlog : Integrable (fun x ↦ f x * Real.log (f x)) μ := by
-    refine (hg.sub (integrable_const (1 : ℝ))).congr (.of_forall fun x ↦ ?_)
-    exact add_sub_cancel_right _ _
+  have hlog : Integrable (fun x ↦ f x * Real.log (f x)) μ :=
+    (integrable_add_const_iff (c := (1 : ℝ))).mp hg
   refine ⟨hlog, ?_⟩
   have hle := le_of_forall_pos_le_add (fun ε hε ↦ (hfatou ε hε).2)
   dsimp [g] at hle
@@ -89,8 +90,9 @@ theorem integrable_mul_log_and_entropy_le_of_tendsto_ae
   rw [entropy_def]
   linarith
 
-/-- Entropy bounds which hold frequently pass to a limit in measure when the integrals converge.
-Integrability of the limit's entropy integrand follows from the bounds, rather than being
+/-- Entropy bounds which hold frequently pass to a limit in measure of nonnegative functions when
+the integrals converge and the entropy integrands of the approximating functions are eventually
+integrable. Integrability of the limit's entropy integrand is a conclusion, rather than being
 assumed. -/
 theorem integrable_mul_log_and_entropy_le_of_tendstoInMeasure
     {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
@@ -107,10 +109,11 @@ theorem integrable_mul_log_and_entropy_le_of_tendstoInMeasure
     (hv.eventually hF) (hv.eventually hF₀) hae (hmass.comp hv)
     (.of_forall fun n ↦ hbu (ns n)) (hB.comp hv)
 
-/-- Entropy bounds on squared norms which hold frequently pass to an `L²` limit, and the entropy
-integrand of the limit's squared norm is integrable. The functions may take values in any normed
-group. This permits extending logarithmic Sobolev inequalities from approximants without assuming
-entropy integrability of the limit. -/
+/-- Entropy bounds on squared norms which hold frequently pass to an `L²` limit if the entropy
+integrands of the approximating functions' squared norms are eventually integrable, and the
+entropy integrand of the limit's squared norm is then integrable. The functions may take values
+in any normed additive commutative group. This permits extending logarithmic Sobolev inequalities
+from approximants without assuming entropy integrability of the limit. -/
 theorem integrable_norm_sq_mul_log_norm_sq_and_entropy_le_of_tendsto_eLpNorm
     {E ι : Type*} [NormedAddCommGroup E] {l : Filter ι} [l.IsCountablyGenerated]
     {F : ι → Ω → E} {f : Ω → E} {B : ι → ℝ} {C : ℝ}
@@ -121,14 +124,13 @@ theorem integrable_norm_sq_mul_log_norm_sq_and_entropy_le_of_tendsto_eLpNorm
     (hB : Tendsto B l (𝓝 C)) :
     Integrable (fun x ↦ ‖f x‖ ^ 2 * Real.log (‖f x‖ ^ 2)) μ ∧
       μ.entropy (fun x ↦ ‖f x‖ ^ 2) ≤ C := by
-  obtain ⟨u, hu, h⟩ := exists_seq_forall_of_frequently (hbound.and_eventually hF)
-  have hf := memLp_of_tendsto_eLpNorm_sub two_ne_zero (.of_forall fun n ↦ (h n).2) (hlim.comp hu)
-  obtain ⟨ns, hns, hae⟩ :=
-    (tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero (hlim.comp hu)).exists_seq_tendsto_ae'
-  have hv := hu.comp hns
-  exact μ.integrable_mul_log_and_entropy_le_of_tendsto_ae (hv.eventually hlog)
-    (.of_forall fun _ ↦ .of_forall fun _ ↦ sq_nonneg _) (hae.mono fun _ hx ↦ hx.norm.pow 2)
-    (tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub hf (fun n ↦ (h (ns n)).2) (hlim.comp hv))
-    (.of_forall fun n ↦ (h (ns n)).1) (hB.comp hv)
+  have := hbound.neBot
+  have hf := memLp_of_tendsto_eLpNorm_sub two_ne_zero hF hlim
+  have hs := tendsto_eLpNorm_norm_sq_sub hf hlim
+  exact μ.integrable_mul_log_and_entropy_le_of_tendstoInMeasure hlog
+    (.of_forall fun _ ↦ .of_forall fun _ ↦ sq_nonneg _)
+    (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero hs)
+    (tendsto_integral_of_L1' _ (hF.mono fun _ hn ↦ hn.integrable_norm_pow' (p := 2)) hs)
+    hbound hB
 
 end MeasureTheory.Measure
