@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Tower.PowerKernel
+public import TauCeti.Algebra.Module.LinearMap.End
 public import TauCeti.Algebra.Module.Submodule.Pointwise.IdealSpanSingletonPow
 public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Module.Torsion.Snake
@@ -159,6 +160,7 @@ theorem tateTowerMap_id :
   exact coe_tateTowerMap_app_apply ϖ _ n.unop x
 
 /-- Tate towers are functorial: a composite induces the composite morphism. -/
+@[simp]
 theorem tateTowerMap_comp (f : M →ₗ[R] N) (g : N →ₗ[R] P) :
     tateTowerMap ϖ (g ∘ₗ f) = tateTowerMap ϖ f ≫ tateTowerMap ϖ g := by
   ext n x
@@ -253,6 +255,12 @@ theorem coe_limπ_lift (x : Q) (n : ℕ) :
     ((tateTower ϖ M).limπ n (lift f hf hc x) : M) = f n x := by
   rw [lift, ← LinearMap.comp_apply, limπ_comp_limLift, LinearMap.codRestrict_apply]
 
+/-- The linear map induced by a compatible family is the only one with the maps of the family as
+components. -/
+theorem lift_unique {φ : Q →ₗ[R] adicTateModule ϖ M}
+    (hφ : ∀ n x, ((tateTower ϖ M).limπ n (φ x) : M) = f n x) : φ = lift f hf hc :=
+  LinearMap.ext fun x ↦ ext fun n ↦ (hφ n x).trans (coe_limπ_lift f hf hc x n).symm
+
 end Lift
 
 section Map
@@ -276,6 +284,7 @@ theorem map_id : map ϖ (LinearMap.id : M →ₗ[R] M) = LinearMap.id := by
   rw [map, tateTowerMap_id, limMap_id]
 
 /-- The Tate module is functorial: a composite induces the composite map. -/
+@[simp]
 theorem map_comp (f : M →ₗ[R] N) (g : N →ₗ[R] P) :
     map ϖ (g ∘ₗ f) = map ϖ g ∘ₗ map ϖ f := by
   rw [map, tateTowerMap_comp, limMap_comp, map, map]
