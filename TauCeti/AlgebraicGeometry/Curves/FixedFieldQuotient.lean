@@ -43,7 +43,7 @@ invariants, is `TauCeti.InvariantQuotient.quotient`; the two are not compared he
 * `TauCeti.AlgebraicGeometry.RegularProperCurveCat.existsUnique_fixedFieldQuotientMap_comp_eq`: its
   universal property.
 * `TauCeti.AlgebraicGeometry.RegularProperCurveCat.genus_fixedFieldQuotient`: the genus of `X / H`
-  is the genus of `L ^ H`.
+  is the genus of `L ^ H`, if `k` is the exact constant field of `L ^ H`.
 
 ## References
 

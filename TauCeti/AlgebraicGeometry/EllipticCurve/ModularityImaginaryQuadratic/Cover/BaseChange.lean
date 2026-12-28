@@ -32,10 +32,11 @@ genus over `K` as over `F`.
 
 * `WeierstrassCurve.Affine.algebraMap_pow_eq_coverFunction`: the image of `y` is an `m`-th root of
   the cover function over `K`.
-* `WeierstrassCurve.Affine.constantExtension_coverReflection`: the reflection is compatible with
-  extension of the base field.
-* `WeierstrassCurve.Affine.genus_fixedField_zpowers_coverReflection_baseChange`: so is the genus of
-  its field of invariants.
+* `WeierstrassCurve.Affine.constantExtension_coverReflection`: if `m` is invertible in `F`, the
+  reflection is compatible with algebraic extensions of the base field.
+* `WeierstrassCurve.Affine.genus_fixedField_zpowers_coverReflection_baseChange`: if `m` is
+  invertible in `F`, the genus of the field of invariants of the reflection is unchanged by separable
+  extensions of the base field.
 
 ## References
 
