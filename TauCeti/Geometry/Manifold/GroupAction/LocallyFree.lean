@@ -11,8 +11,6 @@ public import TauCeti.Geometry.Lie.Subgroup.Torus
 public import TauCeti.Geometry.Manifold.GroupAction.GermKernel
 import Mathlib.Dynamics.FixedPoints.Topology
 import TauCeti.Geometry.Lie.Subgroup.Torus.Torsion
-import TauCeti.Topology.Algebra.ConstMulAction
-import TauCeti.Topology.Algebra.GroupAction.Effective
 
 /-!
 # Effective actions of compact commutative Lie groups are generically locally free
@@ -78,7 +76,7 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  [CompleteSpace E]
+  [FiniteDimensional ℝ E]
 
 section Action
 
@@ -95,13 +93,23 @@ theorem exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot [CompactSpace G] {x :
     (hx : (InfinitesimalAction.fundamental I G I' M).isotropy x ≠ ⊥) :
     ∃ g : G, g ^ 2 = 1 ∧ g ≠ 1 ∧ g • x = x := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have := FiniteDimensional.of_locallyCompact_manifold G I
-  have : T1Space M := I'.t1Space M
-  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  obtain ⟨g, hg, hg2, hg1⟩ := exists_sq_eq_one_ne_one_mem_of_not_discreteTopology I
-    (isClosed_stabilizer (continuous_id.smul continuous_const)).isCompact
-    (mt discreteTopology_stabilizer_iff_isotropy_eq_bot.1 hx)
-  exact ⟨g, hg2, hg1, hg⟩
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  obtain ⟨ξ, hξ, hξ0⟩ : ∃ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x, ξ ≠ 0 := by
+    by_contra! h
+    exact hx ((LieSubalgebra.eq_bot_iff _).2 h)
+  have hle : closedOneParameterSubgroup ξ ≤ stabilizer G x :=
+    (mem_isotropy_fundamental_iff_closedOneParameterSubgroup_le (I' := I')).1 hξ
+  -- `T_ξ` is a nontrivial torus, since `exp (t ξ) ≠ 1` for some `t`.
+  obtain ⟨t, ht⟩ : ∃ t : ℝ, mulInvariantExp (I := I) (t • ξ) ≠ 1 := by
+    by_contra! h
+    exact hξ0 (forall_mulInvariantExp_smul_eq_one_iff.1 h)
+  have hne : closedOneParameterSubgroup ξ ≠ ⊥ := fun h ↦ ht (Subgroup.mem_bot.1
+    (h ▸ mulInvariantExp_smul_mem_closedOneParameterSubgroup ξ t))
+  obtain ⟨g, hg, hg2, hg1⟩ := (isTorus_closedOneParameterSubgroup ξ).exists_sq_eq_one_ne_one I hne
+  exact ⟨g, hg2, hg1, hle hg⟩
+
+variable [T2Space M]
 
 /-- **A point with isotropy beyond the kernel is fixed by a nontrivially acting element of finite
 order.** For a smooth action of a compact Lie group, if `ξ_M(x) = 0` for some `ξ` whose vector
@@ -113,7 +121,7 @@ theorem exists_isOfFinOrder_smul_eq_exists_smul_ne_of_mem_isotropy [CompactSpace
     (hξ0 : InfinitesimalAction.fundamental I G I' M ξ ≠ 0) :
     ∃ g : G, IsOfFinOrder g ∧ g • x = x ∧ ∃ y : M, g • y ≠ y := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have := FiniteDimensional.of_locallyCompact_manifold G I
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
   have hle : closedOneParameterSubgroup ξ ≤ stabilizer G x :=
@@ -121,18 +129,18 @@ theorem exists_isOfFinOrder_smul_eq_exists_smul_ne_of_mem_isotropy [CompactSpace
   by_contra! h
   -- The elements acting trivially form a closed set containing the points of finite order of the
   -- torus `T_ξ`, hence all of `T_ξ`.
-  have : T1Space M := I'.t1Space M
-  have hclosed := isClosed_ker_toPermHom G M (fun _ ↦ continuous_id.smul continuous_const)
-  have hsub : closedOneParameterSubgroup ξ ≤ (toPermHom G M).ker :=
+  have hclosed : IsClosed {g : G | ∀ y : M, g • y = y} := by
+    simp only [ofPred_forall]
+    exact isClosed_iInter fun y ↦ isClosed_eq (continuous_id.smul continuous_const) continuous_const
+  have hsub : (closedOneParameterSubgroup ξ : Set G) ⊆ {g : G | ∀ y : M, g • y = y} :=
     ((isTorus_closedOneParameterSubgroup ξ).subset_closure_setOf_isOfFinOrder I).trans
-      (closure_minimal (fun g hg ↦ MulAction.mem_ker_toPermHom_iff.2 (h g hg.2 (hle hg.1))) hclosed)
+      (closure_minimal (fun g hg ↦ h g hg.2 (hle hg.1)) hclosed)
   refine hξ0 ?_
   exact (InfinitesimalAction.mem_ker_toLinearMap_iff _).1
     (InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff.2 fun t ↦
-      MulAction.mem_ker_toPermHom_iff.1
-        (hsub (mulInvariantExp_smul_mem_closedOneParameterSubgroup ξ t)))
+      hsub (mulInvariantExp_smul_mem_closedOneParameterSubgroup ξ t))
 
-variable [I'.Boundaryless] [T2Space M]
+variable [I'.Boundaryless]
 
 /-- **Effective actions of compact commutative Lie groups are generically locally free.** For an
 effective smooth action of a compact commutative Lie group, such as a torus, on a connected
@@ -143,8 +151,6 @@ theorem exists_isOpen_dense_forall_isotropy_eq_bot [CompactSpace G] [IsMulCommut
     [FaithfulSMul G M] [PreconnectedSpace M] :
     ∃ U : Set M, IsOpen U ∧ Dense U ∧
       ∀ x ∈ U, (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have := FiniteDimensional.of_locallyCompact_manifold G I
   let S := {g : G | g ^ 2 = 1 ∧ g ≠ 1}
   have : Finite S :=
     ((finite_setOf_pow_eq_one I two_ne_zero).subset fun g (hg : g ∈ S) ↦ hg.1).to_subtype

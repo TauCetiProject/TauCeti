@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.GroupAction.LocallyFree
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.Null
+import TauCeti.Geometry.Manifold.GroupAction.Slice.FiniteIsotropy
+import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
 # Generic isotropy algebras of compact commutative Lie group actions
@@ -28,7 +30,7 @@ since `g` acts nontrivially (`TauCeti.interior_fixedBy_eq_empty`), so it is a nu
 countable union of null sets, which is null
 (`TauCeti.Lie.isNullSet_biUnion_fixedBy_of_isOfFinOrder`).
 
-When `𝔨 = 0`, the action is locally free outside a null set
+For an effective action `𝔨 = 0`, so the action is locally free outside a null set
 (`TauCeti.Lie.isNullSet_setOf_isotropy_ne_bot`). This strengthens the density of the locally free
 points (`TauCeti.Lie.exists_isOpen_dense_forall_isotropy_eq_bot`). An effective action is even
 free outside a null set (`TauCeti.Lie.isNullSet_setOf_stabilizer_ne_bot`): every nontrivial
@@ -44,8 +46,10 @@ any other point is fixed by an element of order two
   order with empty interior have null union.
 * `TauCeti.Lie.isNullSet_setOf_isotropy_ne_ker`: the points whose isotropy algebra is not the
   kernel of the infinitesimal action form a null set.
-* `TauCeti.Lie.isNullSet_setOf_isotropy_ne_bot`: for `𝔨 = 0`, the points with
+* `TauCeti.Lie.isNullSet_setOf_isotropy_ne_bot`: for an effective action, the points with
   nontrivial isotropy algebra form a null set.
+* `TauCeti.Lie.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot`: for a smooth action of a
+  compact Lie group, a nontrivial stabilizer contains an element of finite order other than `1`.
 * `TauCeti.Lie.isNullSet_setOf_stabilizer_ne_bot`: for an effective action, the points with
   nontrivial stabilizer form a null set.
 
@@ -65,16 +69,14 @@ namespace TauCeti.Lie
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
-  [ContMDiffSMul I I' ∞ G M]
-
-variable [FiniteDimensional ℝ E'] [MeasurableSpace E'] [BorelSpace E'] [I'.Boundaryless]
-  [T2Space M] [SigmaCompactSpace M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  [MeasurableSpace E'] [BorelSpace E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
+  [SigmaCompactSpace M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
 
 include I in
 variable (I) in
@@ -87,7 +89,6 @@ theorem isNullSet_biUnion_fixedBy_of_isOfFinOrder [CompactSpace G] [IsMulCommuta
     {S : Set G} (hS : ∀ g ∈ S, IsOfFinOrder g) (h : ∀ g ∈ S, interior (fixedBy M g) = ∅) :
     IsNullSet I' (⋃ g ∈ S, fixedBy M g) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have := FiniteDimensional.of_locallyCompact_manifold G I
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
   refine IsNullSet.biUnion (s := fun g : G ↦ fixedBy M g)
@@ -106,7 +107,6 @@ private theorem isNullSet_iUnion_fixedBy_isOfFinOrder [CompactSpace G] [IsMulCom
     interior_fixedBy_eq_empty hg.1 hg.2
       ((ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') (n := ∞) g).of_le ENat.LEInfty.out)
 
-variable [CompleteSpace E] in
 /-- **The generic isotropy algebra is the kernel of the infinitesimal action.** For a smooth
 action of a compact commutative Lie group, such as a torus, on a connected Hausdorff σ-compact
 manifold without boundary, the points whose isotropy algebra `𝔤_x = {ξ | ξ_M(x) = 0}` differs
@@ -125,16 +125,41 @@ theorem isNullSet_setOf_isotropy_ne_ker [CompactSpace G] [IsMulCommutative G]
     (mt (InfinitesimalAction.mem_ker_toLinearMap_iff _).2 hξk)
   exact mem_iUnion₂.2 ⟨g, ⟨hg, hgy⟩, hgx⟩
 
-variable [CompleteSpace E] in
-/-- A smooth action of a compact commutative Lie group on a connected Hausdorff σ-compact
-manifold without boundary is locally free outside a null set if its infinitesimal action is
-injective. This holds in particular when the action kernel is totally disconnected. -/
-theorem isNullSet_setOf_isotropy_ne_bot [CompactSpace G] [IsMulCommutative G]
-    [PreconnectedSpace M]
-    (hker : LinearMap.ker (InfinitesimalAction.fundamental I G I' M).toLinearMap = ⊥) :
+/-- **Effective actions of compact commutative Lie groups are locally free almost everywhere.**
+For an effective smooth action of a compact commutative Lie group, such as a torus, on a connected
+Hausdorff σ-compact manifold without boundary, the points with nontrivial isotropy algebra form a
+null set. -/
+theorem isNullSet_setOf_isotropy_ne_bot [CompactSpace G] [IsMulCommutative G] [FaithfulSMul G M]
+    [PreconnectedSpace M] :
     IsNullSet I' {x : M | (InfinitesimalAction.fundamental I G I' M).isotropy x ≠ ⊥} := by
-  simpa only [hker, ne_eq, LieSubalgebra.toSubmodule_eq_bot] using
-    (isNullSet_setOf_isotropy_ne_ker (I := I) (G := G) (I' := I') (M := M))
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
+  refine (isNullSet_setOf_isotropy_ne_ker (I := I) (G := G)).mono fun x hx ↦ ?_
+  rwa [mem_ofPred_eq, InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot, Ne,
+    LieSubalgebra.toSubmodule_eq_bot]
+
+omit [I'.Boundaryless] [MeasurableSpace E'] [BorelSpace E'] [SigmaCompactSpace M] in
+include I I' in
+variable (I) in
+/-- **Nontrivial stabilizers contain nontrivial elements of finite order.** For a smooth action of
+a compact Lie group on a Hausdorff manifold, a point with nontrivial stabilizer is
+fixed by an element `g ≠ 1` of finite order. If the isotropy algebra of the point is trivial, its
+stabilizer is finite; otherwise an element of order two fixes the point. -/
+theorem exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot [CompactSpace G]
+    {x : M} (hx : stabilizer G x ≠ ⊥) :
+    ∃ g : G, IsOfFinOrder g ∧ g ≠ 1 ∧ g • x = x := by
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
+  have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  by_cases hiso : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥
+  · have := properSMul_of_compactSpace G M
+    have : Finite (stabilizer G x) :=
+      (ProperSMul.finite_stabilizer_of_isotropy_eq_bot I hiso).to_subtype
+    obtain ⟨g, hg⟩ := Subgroup.ne_bot_iff_exists_ne_one.1 hx
+    exact ⟨g, (stabilizer G x).subtype.isOfFinOrder (isOfFinOrder_of_finite g),
+      fun h ↦ hg (Subtype.ext h), g.property⟩
+  · obtain ⟨g, hg2, hg1, hgx⟩ := exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot hiso
+    exact ⟨g, isOfFinOrder_iff_pow_eq_one.2 ⟨2, two_pos, hg2⟩, hg1, hgx⟩
 
 include I in
 variable (I) in
@@ -148,8 +173,8 @@ theorem isNullSet_setOf_stabilizer_ne_bot [CompactSpace G] [IsMulCommutative G] 
   refine (isNullSet_iUnion_fixedBy_isOfFinOrder I (G := G) (M := M)).mono fun x hx ↦ ?_
   -- A nontrivial stabilizer contains an element of finite order other than `1`, which moves some
   -- point since the action is effective.
-  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  obtain ⟨g, hg, hg1, hgx⟩ := exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot I hx
+  obtain ⟨g, hg, hg1, hgx⟩ :=
+    exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot I (I' := I') hx
   refine mem_iUnion₂.2 ⟨g, ⟨hg, ?_⟩, hgx⟩
   simpa [Set.eq_univ_iff_forall] using mt fixedBy_eq_univ_iff_eq_one.1 hg1
 

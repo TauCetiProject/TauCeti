@@ -59,9 +59,6 @@ with discrete stabilizer, at which the form is nondegenerate, a regular point of
   when the closed one-parameter subgroup `T_ξ`, the closure of `{exp (t ξ) | t ∈ ℝ}`, fixes `x`.
 * `TauCeti.Lie.isEmbeddedLieSubgroup_stabilizer`: the stabilizer of a point of a `T₁` space under a
   continuous action of a finite-dimensional real Lie group is an embedded Lie subgroup.
-* `TauCeti.Lie.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot`: for a continuous
-  action of a compact Lie group on a `T₁` space, each point with nontrivial stabilizer is fixed by
-  a nonidentity element of finite order.
 * `TauCeti.Lie.isotropy_fundamental_eq_of_stabilizer_eq`: the isotropy algebra depends only on the
   stabilizer.
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_stabilizer`: **the Lie algebra of `G_x` is the isotropy
@@ -125,19 +122,6 @@ closed-subgroup theorem. -/
 theorem isEmbeddedLieSubgroup_stabilizer (x : M) :
     IsEmbeddedLieSubgroup (I := I) (MulAction.stabilizer G x) :=
   isEmbeddedLieSubgroup_of_isClosed (isClosed_stabilizer (continuous_id.smul continuous_const))
-
-include I in
-variable (I) in
-/-- For a continuous action of a compact Lie group on a `T₁` space, any point with nontrivial
-stabilizer is fixed by a nonidentity element of finite order. -/
-theorem exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot [CompactSpace G]
-    {x : M} (hx : MulAction.stabilizer G x ≠ ⊥) :
-    ∃ g : G, IsOfFinOrder g ∧ g ≠ 1 ∧ g • x = x := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have := FiniteDimensional.of_locallyCompact_manifold G I
-  obtain ⟨g, hg, hfin, hne⟩ := exists_isOfFinOrder_ne_one_mem_of_isCompact I
-    (isClosed_stabilizer (continuous_id.smul continuous_const)).isCompact hx
-  exact ⟨g, hfin, hne, hg⟩
 
 end Continuous
 
