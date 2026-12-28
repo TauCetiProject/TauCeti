@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.PSeries
@@ -25,6 +26,8 @@ together with its exact domain of summability and truncated power-series remaind
 
 * `Real.neg_log_one_sub_sub_pos` and `Real.neg_log_one_sub_sub_le`: for nonzero `x < 1` the
   remainder is strictly positive, and for `0 ≤ x < 1` it is at most `x² / (2 (1 - x))`.
+* `TauCeti.Real.isEquivalent_neg_log_one_sub_sub`: the remainder is asymptotic to `x² / 2` as
+  `x → 0`.
 * `Real.neg_log_one_sub_rpow_sub_le_div`: for `2 ≤ y` and `0 < s`, it is at most
   `y ^ (-2s) / (2 (1 - 2 ^ (-s)))`.
 * `Real.neg_log_one_sub_rpow_sub_le` and `Real.neg_log_one_sub_inv_sub_inv_le`: for `2 ≤ y` and
@@ -376,3 +379,20 @@ theorem abs_log_norm_one_add_le {R : Type*} [SeminormedRing R] [NormOneClass R] 
   exact ⟨by linarith [Real.log_le_log h1 hlo], by linarith⟩
 
 end TauCeti
+
+namespace TauCeti.Real
+
+open Asymptotics Filter Topology in
+/-- The quadratic remainder `-log (1 - x) - x` is asymptotic to `x ^ 2 / 2` as `x → 0`. -/
+theorem isEquivalent_neg_log_one_sub_sub :
+    (fun x : ℝ ↦ -Real.log (1 - x) - x) ~[𝓝 0] fun x ↦ x ^ 2 / 2 := by
+  have hbig : (fun x : ℝ ↦ -Real.log (1 - x) - x - x ^ 2 / 2) =O[𝓝 0] fun x ↦ x ^ 3 := by
+    refine .of_bound 2 ?_
+    filter_upwards [Metric.closedBall_mem_nhds (0 : ℝ) one_half_pos] with x hx
+    have hx : |x| ≤ 1 / 2 := by simpa using hx
+    simpa [Finset.sum_Icc_succ_top, sub_sub] using Real.abs_neg_log_one_sub_sub_sum_Icc_le hx 2
+  refine hbig.trans_isLittleO ?_
+  simpa [div_eq_inv_mul] using
+    (isLittleO_pow_pow (𝕜 := ℝ) (show 2 < 3 by norm_num)).const_mul_right (c := (2 : ℝ)⁻¹) (by simp)
+
+end TauCeti.Real
