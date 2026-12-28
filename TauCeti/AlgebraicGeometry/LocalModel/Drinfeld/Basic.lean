@@ -76,7 +76,7 @@ noncomputable abbrev drinfeldDatum [Module.Finite O O'] [Module.Projective O O']
   rank := n
   src _ := 0
   tgt _ := 0
-  trans _ := LinearMap.mulLeft O h.unif
+  trans _ := LinearMap.mulLeft O h.gen
   act _ k := LinearMap.mulLeft O (h.coeff (b k))
   left := Empty.elim
   right := Empty.elim
@@ -87,45 +87,11 @@ variable [Module.Finite O O'] [Module.Projective O O'] (h : CyclicAlgebraPresent
   {b : κ → O'}
   {A : Type u} [CommRing A] [Algebra O A]
 
-omit [Module.Projective O O'] [Module.Finite O O'] [Fintype κ] in
-/-- If the family `b` generates `O'`, a submodule of `A ⊗[O] D` is stable under left multiplication
-by `D` as soon as it is stable under `Π` and the elements `b k`. -/
-theorem forall_mulLeft_mem_invtSubmodule_iff (hb : Submodule.span O (Set.range b) = ⊤)
-    (N : Submodule A (A ⊗[O] D)) :
-    (∀ d, N ∈ Module.End.invtSubmodule ((LinearMap.mulLeft O d).baseChange A)) ↔
-      N ∈ Module.End.invtSubmodule ((LinearMap.mulLeft O h.unif).baseChange A) ∧
-        ∀ k, N ∈ Module.End.invtSubmodule ((LinearMap.mulLeft O (h.coeff (b k))).baseChange A) := by
-  refine ⟨fun H ↦ ⟨H _, fun _ ↦ H _⟩, fun ⟨hu, hc⟩ d ↦ ?_⟩
-  -- the elements of `D` which stabilize `N` form a subalgebra
-  let S : Subalgebra O D :=
-    { carrier := {d | N ∈ Module.End.invtSubmodule ((LinearMap.mulLeft O d).baseChange A)}
-      mul_mem' {d e} hd he x hx := by
-        rw [Submodule.mem_comap, LinearMap.mulLeft_mul, LinearMap.baseChange_comp]
-        exact hd (he hx)
-      add_mem' {d e} hd he x hx := by
-        have : LinearMap.mulLeft O (d + e) = LinearMap.mulLeft O d + LinearMap.mulLeft O e :=
-          LinearMap.ext fun _ ↦ add_mul _ _ _
-        rw [Submodule.mem_comap, this, LinearMap.baseChange_add]
-        exact add_mem (hd hx) (he hx)
-      algebraMap_mem' r x hx := by
-        have : LinearMap.mulLeft O (algebraMap O D r) = r • LinearMap.id :=
-          LinearMap.ext fun _ ↦ (Algebra.smul_def _ _).symm
-        rw [Submodule.mem_comap, this, LinearMap.baseChange_smul, LinearMap.baseChange_id]
-        exact N.smul_of_tower_mem r hx }
-  have hS : S = ⊤ := by
-    rw [eq_top_iff, ← h.adjoin_eq_top]
-    refine Algebra.adjoin_le (Set.insert_subset hu ?_)
-    rintro _ ⟨c, rfl⟩
-    have hle : Submodule.span O (Set.range b) ≤ S.toSubmodule.comap h.coeff.toLinearMap :=
-      Submodule.span_le.2 (Set.range_subset_iff.2 hc)
-    exact hle (hb ▸ Submodule.mem_top)
-  exact (hS ▸ Algebra.mem_top : d ∈ S)
-
-/-- **The points of the Drinfeld local model.** Let the family `b` generate `O'`. A point `N` of the
-Grassmannian of `A ⊗[O] D` satisfies the conditions of the Drinfeld datum exactly when it is stable
-under left multiplication by `D` and the elements `b k` have the same determinant polynomial on the
-quotient by `N` as on `O'`. -/
-theorem isPoint_drinfeldDatum_iff (hb : Submodule.span O (Set.range b) = ⊤)
+/-- **The points of the Drinfeld local model.** Let the family `b` generate the `O`-algebra `O'`.
+A point `N` of the Grassmannian of `A ⊗[O] D` satisfies the conditions of the Drinfeld datum exactly
+when it is stable under left multiplication by `D` and the elements `b k` have the same determinant
+polynomial on the quotient by `N` as on `O'`. -/
+theorem isPoint_drinfeldDatum_iff (hb : Algebra.adjoin O (Set.range b) = ⊤)
     (N : Fin 1 → G(n, A ⊗[O] D; A)) :
     (drinfeldDatum h b).IsPoint N ↔
       ∃ hN : ∀ d, (N 0).toSubmodule ∈
@@ -135,7 +101,7 @@ theorem isPoint_drinfeldDatum_iff (hb : Submodule.span O (Set.range b) = ⊤)
             (LinearMap.projectiveDetPoly fun k ↦ LinearMap.mulLeft O (b k)) := by
   constructor
   · intro H
-    exact ⟨(forall_mulLeft_mem_invtSubmodule_iff h hb _).2
+    exact ⟨(h.forall_mulLeft_mem_invtSubmodule_iff hb _).2
       ⟨(Module.End.mem_invtSubmodule_iff_map_le _).2 (H.map_trans_le ()), H.mem_invtSubmodule 0⟩,
       H.quotientDetPoly_eq 0⟩
   · rintro ⟨hN, hdet⟩

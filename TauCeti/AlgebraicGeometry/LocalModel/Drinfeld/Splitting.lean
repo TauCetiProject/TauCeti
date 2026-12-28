@@ -94,12 +94,12 @@ private theorem splitCoords_mulLeft_coeff (k : κ) (x : O' ⊗[O] D) :
   ext i a l
   simp [splitCoords_apply, h.splitCoords_mulLeft_coeff hg hn, splitAct]
 
-private theorem splitCoords_mulLeft_unif (x : O' ⊗[O] D) (i : Fin n) (a : Fin 1) :
-    splitCoords hg hn h ((LinearMap.mulLeft O h.unif).baseChange O' x) i a =
+private theorem splitCoords_mulLeft_gen (x : O' ⊗[O] D) (i : Fin n) (a : Fin 1) :
+    splitCoords hg hn h ((LinearMap.mulLeft O h.gen).baseChange O' x) i a =
       standardChainTransition O' (algebraMap O O' π) id i
         (splitCoords hg hn h x (finRotate n i) a) := by
   ext k
-  rw [splitCoords_apply, h.splitCoords_mulLeft_unif hg hn, standardChainTransition_apply,
+  rw [splitCoords_apply, h.splitCoords_mulLeft_gen hg hn, standardChainTransition_apply,
     splitCoords_apply, finRotate_apply]
   split_ifs with hk <;> simp [hk]
 
@@ -150,19 +150,19 @@ variable {b} (hb : Submodule.span O (Set.range b) = ⊤)
 omit [NeZero n] in
 private theorem rank_eq : n = ∑ _ : Fin n, Fintype.card (Fin 1) * 1 := by simp
 
-private theorem isotypicCoords_mulLeft_unif (x : A ⊗[O'] (O' ⊗[O] D)) (i : Fin n) (a : Fin 1) :
+private theorem isotypicCoords_mulLeft_gen (x : A ⊗[O'] (O' ⊗[O] D)) (i : Fin n) (a : Fin 1) :
     isotypicCoords (splitCoords hg hn h) A
-        (((LinearMap.mulLeft O h.unif).baseChange O').baseChange A x) i a =
+        (((LinearMap.mulLeft O h.gen).baseChange O').baseChange A x) i a =
       (standardChainTransition O' (algebraMap O O' π) id i).baseChange A
         (isotypicCoords (splitCoords hg hn h) A x (finRotate n i) a) := by
   induction x with
   | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
-  | tmul c x => simp [splitCoords_mulLeft_unif]
+  | tmul c x => simp [splitCoords_mulLeft_gen]
 
 /-- Stability under `Π` is the compatibility with the transitions of the chain. -/
-private theorem map_unif_isotypicPoint_le_iff (P : Fin n → G(1, A ⊗[O'] (Fin n → O'); A)) :
+private theorem map_gen_isotypicPoint_le_iff (P : Fin n → G(1, A ⊗[O'] (Fin n → O'); A)) :
     (isotypicPoint (splitCoords hg hn h) rank_eq P).toSubmodule.map
-        (((LinearMap.mulLeft O h.unif).baseChange O').baseChange A) ≤
+        (((LinearMap.mulLeft O h.gen).baseChange O').baseChange A) ≤
       (isotypicPoint (splitCoords hg hn h) rank_eq P).toSubmodule ↔
     ∀ i, (P (finRotate n i)).toSubmodule.map
       ((standardChainTransition O' (algebraMap O O' π) id i).baseChange A) ≤
@@ -179,12 +179,12 @@ private theorem map_unif_isotypicPoint_le_iff (P : Fin n → G(1, A ⊗[O'] (Fin
       · simpa only [z, Pi.single_eq_same] using hy
       · simp only [z, Pi.single_eq_of_ne hj, Pi.zero_apply, zero_mem]
     have h' := (mem_isotypicPoint_iff rank_eq).1 (H hz) i 0
-    rw [isotypicCoords_mulLeft_unif, LinearEquiv.apply_symm_apply] at h'
+    rw [isotypicCoords_mulLeft_gen, LinearEquiv.apply_symm_apply] at h'
     simpa [z] using h'
   · rw [mem_isotypicPoint_iff] at hx
     rw [Submodule.mem_comap, mem_isotypicPoint_iff]
     intro i a
-    rw [isotypicCoords_mulLeft_unif]
+    rw [isotypicCoords_mulLeft_gen]
     exact H i (hx _ a)
 
 variable [Module.Finite O O'] [Module.Projective O O']
@@ -204,13 +204,13 @@ private theorem isPoint_iff (N : Fin 1 → G(n, A ⊗[O'] (O' ⊗[O] D); A)) :
   constructor
   · intro H
     obtain ⟨P, hP⟩ := key.2 ⟨H.mem_invtSubmodule 0, H.quotientDetPoly_eq 0⟩
-    refine ⟨P, (map_unif_isotypicPoint_le_iff hg hn h P).1 ?_, hP⟩
+    refine ⟨P, (map_gen_isotypicPoint_le_iff hg hn h P).1 ?_, hP⟩
     rw [hP]
     exact H.map_trans_le ()
   · rintro ⟨P, hP, hN⟩
     obtain ⟨hstab, hdet⟩ := key.1 ⟨P, hN⟩
     refine ⟨fun _ ↦ ?_, fun i ↦ ?_, fun a ↦ a.elim, fun i ↦ ?_⟩
-    · have := (map_unif_isotypicPoint_le_iff hg hn h P).2 hP
+    · have := (map_gen_isotypicPoint_le_iff hg hn h P).2 hP
       rwa [hN] at this
     · rw [Subsingleton.elim i 0]
       exact hstab

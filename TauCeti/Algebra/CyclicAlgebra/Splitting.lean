@@ -29,7 +29,7 @@ over `B` which are upper triangular modulo `π`.
 ## Main results
 
 * `TauCeti.CyclicAlgebraPresentation.splitCoords_mulLeft_coeff`,
-  `TauCeti.CyclicAlgebraPresentation.splitCoords_mulLeft_unif`: the action of the coefficients
+  `TauCeti.CyclicAlgebraPresentation.splitCoords_mulLeft_gen`: the action of the coefficients
   and of `Π` in these coordinates.
 
 ## References
@@ -85,8 +85,8 @@ theorem splitCoords_mulLeft_coeff (c : B) (x : B ⊗[R] D) (i : Fin n) :
 
 /-- **`Π` acts by the transitions of the complete periodic chain**: it maps the summand `i + 1` to
 the summand `i`, multiplying the `i`th coordinate by `π`. -/
-theorem splitCoords_mulLeft_unif (x : B ⊗[R] D) (i k : Fin n) :
-    h.splitCoords hg hn ((LinearMap.mulLeft R h.unif).baseChange B x) i k =
+theorem splitCoords_mulLeft_gen (x : B ⊗[R] D) (i k : Fin n) :
+    h.splitCoords hg hn ((LinearMap.mulLeft R h.gen).baseChange B x) i k =
       (if k = i then algebraMap R B π else 1) * h.splitCoords hg hn x (i + 1) k := by
   induction x with
   | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy, mul_add]
@@ -94,7 +94,7 @@ theorem splitCoords_mulLeft_unif (x : B ⊗[R] D) (i k : Fin n) :
     have hpow : g ^ ((i + 1 : Fin n) : ℕ) = g ^ (i : ℕ) * g := by
       rw [← pow_succ, ← pow_mod_orderOf g (i + 1), hn, Fin.val_add, Fin.val_one', Nat.add_mod_mod]
     by_cases hk : k = i <;>
-      simp [coord_unif_mul, hpow, mul_smul, sub_sub, sub_eq_zero, hk, mul_left_comm]
+      simp [coord_gen_mul, hpow, mul_smul, sub_sub, sub_eq_zero, hk, mul_left_comm]
 
 end CyclicAlgebraPresentation
 
