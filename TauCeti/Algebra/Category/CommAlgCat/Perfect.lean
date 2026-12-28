@@ -116,6 +116,11 @@ theorem isPerfectFpAlgebra.natCast_eq_zero {A : CommAlgCat.{w} R} (hA : isPerfec
     (p : A) = 0 :=
   (isPerfectFpAlgebra_iff.1 hA).2
 
+/-- A nonzero perfect algebra in which `p = 0` has characteristic `p`. -/
+theorem isPerfectFpAlgebra.charP_of_nontrivial [Fact p.Prime] {A : CommAlgCat.{w} R} [Nontrivial A]
+    (hA : isPerfectFpAlgebra p A) : CharP A p :=
+  (CharP.charP_iff_prime_eq_zero Fact.out).2 hA.natCast_eq_zero
+
 /-- Being perfect of characteristic `p` depends only on the underlying ring. -/
 @[simp]
 theorem isPerfectFpAlgebra_restrictScalarsObj_iff {S : Type v} [CommRing S] (f : R →+* S)
@@ -137,7 +142,7 @@ theorem isPerfectFpAlgebra.localizationAway (hA : isPerfectFpAlgebra p A) (a : A
   rcases subsingleton_or_nontrivial A with _ | _
   · have := (algebraMap A (Localization.Away a)).codomain_trivial
     exact .of_subsingleton _ p
-  · have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hA.natCast_eq_zero
+  · have : CharP A p := hA.charP_of_nontrivial
     exact IsLocalization.perfectRing p (Submonoid.powers a) (Localization.Away a)
 
 /-- The quotient of a perfect `R`-algebra of characteristic `p` by a radical ideal is perfect. -/

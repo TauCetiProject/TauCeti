@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.LocallyRepresentable.Basic
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Points
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Site
 import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.LocallyRepresentable.Subfunctor
@@ -39,6 +40,8 @@ perfections of the base changes to `R` of the affine charts of the scheme.
 
 * `TauCeti.FunctorOfPoints.Perfect.IsOpenChart.sieve_mem_perfectZariskiTopology`: charts which
   contain every point over a perfect field cover `F` Zariski-locally.
+* `TauCeti.FunctorOfPoints.Perfect.IsOpenChart.isFieldwiseEmbedding`: open charts are fieldwise
+  embeddings.
 * `TauCeti.FunctorOfPoints.Perfect.isLocallyCorepresentable_of_isCorepresentable`: corepresentable
   functors are locally corepresentable.
 * `TauCeti.FunctorOfPoints.IsLocallyRepresentable.isLocallyCorepresentable_perfect`: schemes
@@ -76,6 +79,21 @@ structure IsOpenChart {E : PerfectFpAlgCat.{u} p R} (x : F.obj E) : Prop where
   exists_ideal {A : PerfectFpAlgCat.{u} p R} (y : F.obj A) : ∃ I : Ideal A.obj,
     ∀ {B : PerfectFpAlgCat.{u} p R} (φ : A ⟶ B),
       (∃ ψ : E ⟶ B, F.map ψ x = F.map φ y) ↔ I.map (φ.hom.hom : A.obj →+* B.obj) = ⊤
+
+/-- An open chart `Hom(E, -) → F` is a fieldwise embedding: whether a point of `F` over a perfect
+field lies in the chart can be tested over any perfect extension field. -/
+theorem IsOpenChart.isFieldwiseEmbedding {E : PerfectFpAlgCat.{u} p R} {x : F.obj E}
+    (hx : IsOpenChart x) : IsFieldwiseEmbedding (coyonedaEquiv.symm x) where
+  injective _ _ _ h := hx.injective h
+  mem_range_of_map_mem_range := by
+    rintro K L hK hL φ y ⟨ψ, hψ⟩
+    let := hK.toField
+    let := hL.toField
+    obtain ⟨I, hI⟩ := hx.exists_ideal y
+    have h := (hI φ).1 ⟨ψ, hψ⟩
+    have hI' : I = ⊤ := I.eq_bot_or_top.resolve_left fun h' ↦ by simp [h'] at h
+    obtain ⟨χ, hχ⟩ := (hI (𝟙 K)).2 (by rw [hI', Ideal.map_top])
+    exact ⟨χ, hχ.trans (F.map_id_apply _ _)⟩
 
 /-- The universal point of a corepresentable subfunctor `V` of `F` is an open chart of `F` when `V`
 is open. -/
