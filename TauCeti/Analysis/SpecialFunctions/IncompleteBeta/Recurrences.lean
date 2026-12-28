@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteBeta.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
-# Recurrence relations of the regularized incomplete beta function
+# Recurrence relations of the incomplete beta functions
 
 The regularized incomplete beta function `I_x(a, b)` satisfies a family of
 three-term relations between neighbouring parameter pairs, collected in DLMF §8.17(iv). Writing
@@ -45,8 +45,14 @@ above, through the functional equation of the Gamma function. The relations 8.17
 `TauCeti.regularizedIncompleteBeta_symm`, at positive parameters, and 8.17.16 and 8.17.17
 eliminate the antidiagonal term of 8.17.14 and 8.17.15 with 8.17.13.
 
+The unnormalized function `B_x(a, b)` of `TauCeti.incompleteBeta` satisfies the antidiagonal step
+`a B_x(a, b) = x ^ a x' ^ (b - 1) + (b - 1) B_x(a + 1, b - 1)` for `0 < a` and `x < 1`. It is
+8.17.18 without the normalization, and holds for every real `b`.
+
 ## Main results
 
+* `TauCeti.mul_incompleteBeta_eq_add_mul_add_one_left_sub_one_right` — the antidiagonal step of
+  `B_x(a, b)`;
 * `TauCeti.regularizedIncompleteBeta_eq_mul_sub_one_left_add_mul_sub_one_right` — 8.17.12;
 * `TauCeti.add_mul_regularizedIncompleteBeta_eq_mul_add_one_left_add_mul_add_one_right` —
   8.17.13;
@@ -66,9 +72,39 @@ public section
 
 namespace TauCeti
 
-open ProbabilityTheory
+open MeasureTheory ProbabilityTheory
 
 variable {a b x : ℝ}
+
+/-- **The antidiagonal step of the incomplete beta function**, an integration by parts:
+`a B_x(a, b) = x ^ a (1 - x) ^ (b - 1) + (b - 1) B_x(a + 1, b - 1)` for `0 < a` and `x < 1`. As the
+interval of integration does not reach the singularity at `1`, the parameter `b` may be any real
+number. -/
+theorem mul_incompleteBeta_eq_add_mul_add_one_left_sub_one_right (ha : 0 < a) (b : ℝ)
+    (hx : x < 1) :
+    a * incompleteBeta a b x =
+      x ^ a * (1 - x) ^ (b - 1) + (b - 1) * incompleteBeta (a + 1) (b - 1) x := by
+  have hlt {t : ℝ} (ht : t ∈ Set.uIcc 0 x) : t < 1 := ht.2.trans_lt (max_lt one_pos hx)
+  have hint {p : ℝ} (hp : 0 < p) (q : ℝ) :
+      IntervalIntegrable (fun t : ℝ => t ^ (p - 1) * (1 - t) ^ (q - 1)) volume 0 x :=
+    (intervalIntegral.intervalIntegrable_rpow' (by linarith)).mul_continuousOn
+      (ContinuousOn.rpow_const (by fun_prop) fun t ht => .inl (sub_pos.2 (hlt ht)).ne')
+  have h₁ := (hint ha b).const_mul a
+  have h₂ := (hint (by linarith : 0 < a + 1) (b - 1)).const_mul (b - 1)
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDeriv_right
+    (f := fun t : ℝ => t ^ a * (1 - t) ^ (b - 1))
+    ((Real.continuous_rpow_const ha.le).continuousOn.mul
+      (ContinuousOn.rpow_const (by fun_prop) fun t ht => .inl (sub_pos.2 (hlt ht)).ne'))
+    (fun t ht => (hasDerivAt_rpow_mul_one_sub_rpow a (b - 1) (.inl ?_)
+      (.inl (hlt (Set.Ioo_subset_Icc_self ht)).ne)).hasDerivWithinAt)
+    (by simpa only [add_sub_cancel_right] using h₁.sub h₂)
+  · rw [intervalIntegral.integral_sub h₁ (by simpa only [add_sub_cancel_right] using h₂),
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+      Real.zero_rpow ha.ne', zero_mul, sub_zero] at hftc
+    rw [incompleteBeta_def, incompleteBeta_def, add_sub_cancel_right]
+    linear_combination hftc
+  · rintro rfl
+    rcases le_total 0 x with h | h <;> simp [h] at ht
 
 /-- Off `[0, 1)` the regularized incomplete beta function does not depend on the parameters in
 the range `0 ≤ a`, `0 < b`: it is `0` to the left of `0` and `1` from `1` on. -/
