@@ -195,33 +195,18 @@ theorem integrable_rpow_mul_exp_neg_mul_smul_prod (hα : -1 < α)
     (hint : IntegrableOn (fun x ↦ x ^ (-(α + 1)) • g x) (Ioi 0)) :
     Integrable (Function.uncurry fun x s : ℝ ↦ (s ^ α * exp (-(x * s))) • g x)
       ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0))) := by
-  have hsint (x : ℝ) (hx : 0 < x) :
-      IntegrableOn (fun s ↦ s ^ α * exp (-(x * s))) (Ioi 0) := by
-    refine Integrable.of_integral_ne_zero ?_
-    rw [integral_rpow_mul_exp_neg_mul_Ioi_eq hα hx]
-    have := Gamma_pos_of_pos (by linarith : 0 < α + 1)
-    positivity
-  -- `g` is recovered from the integrand by multiplying back the nonvanishing power.
-  have hg : AEStronglyMeasurable g (volume.restrict (Ioi 0)) := by
-    refine ((Measurable.aestronglyMeasurable (by fun_prop : Measurable fun x : ℝ ↦
-      x ^ (α + 1))).smul hint.aestronglyMeasurable).congr ?_
+  refine integrable_uncurry_smul_of_integrable_integral_smul
+    (K := fun x s : ℝ ↦ s ^ α * exp (-(x * s))) (by fun_prop) ?_ ?_ ?_
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x) _
+    simpa only [IntegrableOn, add_sub_cancel_right] using
+      integrableOn_rpow_mul_exp_neg_mul_Ioi (a := α + 1) (by linarith) hx
+  · filter_upwards with x _
+    have h (s : ℝ) (hs : 0 < s) : 0 ≤ s ^ α * exp (-(x * s)) := by positivity
+    rw [abs_of_nonneg (setIntegral_nonneg measurableSet_Ioi h)]
+    exact setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ (abs_of_nonneg (h s hs)).symm
+  · refine (hint.smul (Gamma (α + 1))).congr ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
-    rw [Pi.smul_apply', smul_smul, ← rpow_add hx, add_neg_cancel, rpow_zero, one_smul]
-  have hmeas : AEStronglyMeasurable (Function.uncurry fun x s : ℝ ↦
-      (s ^ α * exp (-(x * s))) • g x)
-      ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0))) :=
-    (Measurable.aestronglyMeasurable (by fun_prop)).smul hg.comp_fst
-  rw [integrable_prod_iff hmeas]
-  constructor
-  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
-    exact (hsint x hx).smul_const (g x)
-  · refine (hint.norm.const_mul (Gamma (α + 1))).congr ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
-    simp only [Function.uncurry_apply_pair, norm_smul, Real.norm_eq_abs]
-    rw [integral_mul_const, ← setIntegral_congr_fun measurableSet_Ioi
-      (fun s (hs : 0 < s) ↦ (abs_of_nonneg (by positivity : 0 ≤ s ^ α * exp (-(x * s)))).symm),
-      integral_rpow_mul_exp_neg_mul_Ioi_eq hα hx, abs_of_nonneg (by positivity)]
-    ring
+    rw [Pi.smul_apply, integral_rpow_mul_exp_neg_mul_Ioi_eq hα hx, smul_smul, mul_comm]
 
 /-- The power-weighted Laplace transform `s ↦ s ^ α • ∫ x in Ioi 0, exp (-(x * s)) • g x` is
 integrable on the positive half-line whenever `x ↦ x ^ (-(α + 1)) • g x` is. -/
