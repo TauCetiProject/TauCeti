@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Euclidean.SpherePoint
 public import TauCeti.RepresentationTheory.SU2.SO3
 public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Jacobi
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.WeightedSumSquares
@@ -31,7 +32,6 @@ DLMF's `Y_l^m(θ, ϕ)`: there `(-1)^n sin^n θ P_l^{(n)}(cos θ)` is the Ferrers
 
 ## Main definitions
 
-* `TauCeti.spherePoint θ ϕ`: the point `(sin θ cos ϕ, sin θ sin ϕ, cos θ)` of `S²`.
 * `TauCeti.SU2.orbitPoint g`: the image `R(g) e₃` of the north pole.
 * `TauCeti.sphericalHarmonic l i`: DLMF's `Y_l^m`, `m = i - l`, as a polynomial on `ℝ³`.
 
@@ -61,33 +61,6 @@ open Complex Matrix Polynomial
 open scoped Nat Real ComplexConjugate
 
 namespace TauCeti
-
-/-! ### Points of the sphere -/
-
-/-- The point `(sin θ cos ϕ, sin θ sin ϕ, cos θ)` of the unit sphere of `ℝ³`, with polar angle `θ`
-and azimuth `ϕ`. -/
-noncomputable def spherePoint (θ ϕ : ℝ) : EuclideanSpace ℝ (Fin 3) :=
-  WithLp.toLp 2 ![Real.sin θ * Real.cos ϕ, Real.sin θ * Real.sin ϕ, Real.cos θ]
-
-/-- The first coordinate of `spherePoint θ ϕ` is `sin θ cos ϕ`. -/
-@[simp]
-theorem spherePoint_apply_zero (θ ϕ : ℝ) : spherePoint θ ϕ 0 = Real.sin θ * Real.cos ϕ := (rfl)
-
-/-- The second coordinate of `spherePoint θ ϕ` is `sin θ sin ϕ`. -/
-@[simp]
-theorem spherePoint_apply_one (θ ϕ : ℝ) : spherePoint θ ϕ 1 = Real.sin θ * Real.sin ϕ := (rfl)
-
-/-- The third coordinate of `spherePoint θ ϕ` is `cos θ`. -/
-@[simp]
-theorem spherePoint_apply_two (θ ϕ : ℝ) : spherePoint θ ϕ 2 = Real.cos θ := (rfl)
-
-/-- `spherePoint θ ϕ` lies on the unit sphere. -/
-@[simp]
-theorem norm_spherePoint (θ ϕ : ℝ) : ‖spherePoint θ ϕ‖ = 1 := by
-  rw [EuclideanSpace.norm_eq, Real.sqrt_eq_one, Fin.sum_univ_three]
-  simp only [spherePoint_apply_zero, spherePoint_apply_one, spherePoint_apply_two,
-    Real.norm_eq_abs, sq_abs]
-  linear_combination Real.sin θ ^ 2 * Real.sin_sq_add_cos_sq ϕ + Real.sin_sq_add_cos_sq θ
 
 /-! ### Spherical harmonics -/
 
@@ -122,8 +95,8 @@ theorem sphericalHarmonic_of_lt {l i : ℕ} (h : i < l) (x : EuclideanSpace ℝ 
   ite_eq_right (Nat.not_le.mpr h)
 
 /-- `sphericalHarmonic l i` vanishes for `i > 2l`, where `|m| = i - l` exceeds `l`. -/
-theorem sphericalHarmonic_of_two_mul_lt {l i : ℕ} (h : 2 * l < i) (x : EuclideanSpace ℝ (Fin 3)) :
-    sphericalHarmonic l i x = 0 := by
+theorem sphericalHarmonic_eq_zero_of_two_mul_lt {l i : ℕ} (h : 2 * l < i)
+    (x : EuclideanSpace ℝ (Fin 3)) : sphericalHarmonic l i x = 0 := by
   rw [sphericalHarmonic_of_le (by omega),
     iterate_derivative_eq_zero ((natDegree_jacobi_le _ _ _).trans_lt (by omega)), eval_zero,
     ofReal_zero, mul_zero]
@@ -238,8 +211,7 @@ theorem orbitPoint_mul_of_mem_torus (g : SU2) {k : SU2} (hk : k ∈ torus) :
 /-- **The orbit of the north pole in Euler angles**: `R(euler α β γ) e₃` has polar angle `β` and
 azimuth `π - α`. -/
 theorem orbitPoint_euler (α β γ : ℝ) : orbitPoint (euler α β γ) = spherePoint β (π - α) := by
-  rw [orbitPoint, toSO3_euler_mulVec_single_two, spherePoint, Real.cos_pi_sub, Real.sin_pi_sub]
-  congr 1
+  rw [orbitPoint, toSO3_euler_mulVec_single_two]
   ext i
   fin_cases i <;> simp
 
