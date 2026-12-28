@@ -209,8 +209,9 @@ theorem hasMellin_sub_sum_mellinContAtZero [CompleteSpace E]
   have hval (k : ℕ) (hk : k ∈ Finset.range n) :
       ∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) • ((t : ℂ) ^ α k • a k) = -((z + α k)⁻¹ • a k) := by
     rw [setIntegral_congr_fun measurableSet_Ioi (hpow k), integral_smul_const,
-      integral_Ioi_cpow_of_lt (hre k (Finset.mem_range.mp hk)) one_pos, ← neg_smul,
-      sub_add_eq_add_sub, sub_add_cancel, ofReal_one, one_cpow, neg_div, one_div]
+      integral_Ioi_cpow_of_lt (hre k (Finset.mem_range.mp hk)) one_pos, ← neg_smul]
+    congr 1
+    simp [show z - 1 + α k + 1 = z + α k by ring, neg_div]
   have h1' : IntegrableOn (fun t : ℝ ↦
       (t : ℂ) ^ (z - 1) • (f t - ∑ k ∈ Finset.range n, (t : ℂ) ^ α k • a k)) (Ioi 1) := by
     simp_rw [smul_sub, Finset.smul_sum]

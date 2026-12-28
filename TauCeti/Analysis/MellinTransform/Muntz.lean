@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.NumberTheory.Harmonic.ZetaAsymp
+import TauCeti.Analysis.Asymptotics.Sum.Dilates
 import TauCeti.Analysis.BoundedVariation.IntervalIntegral
 import TauCeti.Analysis.BoundedVariation.RiemannSum
 import TauCeti.Analysis.MellinTransform.Analytic
@@ -62,26 +63,7 @@ public section
 open Asymptotics Complex Filter MeasureTheory Set TauCeti
 open scoped Topology
 
-variable {E : Type*} [NormedAddCommGroup E] {f : ℝ → E}
-
-/-- If `f(x) = O(x^{-b})` as `x → ∞` with `b > 1`, then so is `∑_{n ≥ 1} f(n x)`. -/
-private theorem isBigO_tsum_comp_nat_add_one_mul {b : ℝ} (hb : 1 < b)
-    (hf : f =O[atTop] fun x : ℝ ↦ x ^ (-b)) :
-    (fun x : ℝ ↦ ∑' n : ℕ, f ((n + 1) * x)) =O[atTop] fun x : ℝ ↦ x ^ (-b) := by
-  obtain ⟨C, hC⟩ := hf.bound
-  obtain ⟨T, hT⟩ := eventually_atTop.mp hC
-  have hsum : Summable fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-b) := by
-    simpa using Real.summable_nat_add_rpow_iff (a := 1).mpr (neg_lt_neg hb)
-  refine .of_bound (C * ∑' n : ℕ, ((n : ℝ) + 1) ^ (-b)) ?_
-  filter_upwards [eventually_ge_atTop T, eventually_gt_atTop 0] with x hx hx₀
-  rw [Real.norm_of_nonneg (by positivity), mul_right_comm]
-  refine tsum_of_norm_bounded (hsum.hasSum.mul_left (C * x ^ (-b))) fun n ↦ ?_
-  have hle : x ≤ (n + 1) * x := le_mul_of_one_le_left hx₀.le (by simp)
-  have := hT _ (hx.trans hle)
-  rwa [Real.norm_of_nonneg (by positivity), Real.mul_rpow (by positivity) hx₀.le,
-    mul_comm (_ ^ _), ← mul_assoc] at this
-
-variable [NormedSpace ℂ E] {s : ℂ}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℝ → E} {s : ℂ}
 
 /-- For `Re s > 1`, the Mellin transform of `∑_{n ≥ 1} f(n x)` is `ζ(s)` times that of `f`. -/
 theorem HasMellin.tsum_comp_nat_add_one_mul [CompleteSpace E] {m : E} (h : HasMellin f s m)
@@ -195,7 +177,11 @@ theorem hasMellin_tsum_comp_nat_add_one_mul_sub [CompleteSpace E]
   obtain ⟨σ, hσ₁, hσb⟩ := exists_between hb
   have hS : LocallyIntegrableOn S (Ioi 0) :=
     MellinConvergent.locallyIntegrableOn (hSF σ (by simpa) (by simpa)).1
-  have hSb : S =O[atTop] fun x : ℝ ↦ x ^ (-b) := isBigO_tsum_comp_nat_add_one_mul hb hfb
+  have hSb : S =O[atTop] fun x : ℝ ↦ x ^ (-b) := by
+    have hsum : Summable fun n : ℕ ↦ ‖(1 : ℂ)‖ * ((n : ℝ) + 1) ^ (-b) := by
+      simpa using Real.summable_nat_add_rpow_iff (a := 1).mpr (neg_lt_neg hb)
+    simpa only [S, one_smul, mul_comm] using
+      hfb.tsum_smul_comp_mul_right one_pos (fun n : ℕ ↦ by simp) hsum
   have hrem (x : ℝ) : S x - ∑ k ∈ Finset.range 1, (x : ℂ) ^ ((k : ℂ) - 1) • mellin f 1 =
       S x - (x : ℂ)⁻¹ • mellin f 1 := by
     simp [cpow_neg_one]
@@ -255,7 +241,8 @@ theorem hasMellin_one_div_exp_sub_one_sub_inv (hs₀ : 0 < s.re) (hs₁ : s.re <
       (fun x : ℝ ↦ 1 / ((Real.exp x : ℂ) - 1) - 1 / (x : ℂ)) (Ioi 0) := fun x (hx : 0 < x) ↦ by
     have hgeom := (hasSum_exp_neg_natCast_add_one_mul (z := x) (by simpa using hx)).tsum_eq
     have hone := (hasMellin_exp_neg (z := 1) (by simp)).2
-    simp_all
+    simp only [ofReal_exp, ofReal_neg, ofReal_mul, ofReal_add, ofReal_natCast, ofReal_one] at hone ⊢
+    rw [hgeom, hone, Gamma_one, smul_eq_mul, mul_one, one_div (x : ℂ)]
   have h := hbv.hasMellin_tsum_comp_nat_add_one_mul_sub one_lt_two hO hs₀ hs₁
   rw [(hasMellin_exp_neg hs₀).2, smul_eq_mul, mul_comm] at h
   exact (hasMellin_congr hsum).mp h
