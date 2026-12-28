@@ -9,6 +9,7 @@ public import TauCeti.Analysis.MvPolynomial.Divergence
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 public import TauCeti.NumericalAnalysis.Galerkin.DirichletProblem
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
@@ -348,12 +349,9 @@ theorem exists_norm_gradient_sub_sq_le_div_mul_sum (hk : 0 < k) (σ : ℝ) :
     ((u : W1p volume M.domainOpens 2) - (uh : W1p volume M.domainOpens 2))
   set e := ‖W1p.gradient ((u : W1p volume M.domainOpens 2) - (uh : W1p volume M.domainOpens 2))‖
   have hlam := hA.pos
-  obtain he | he := (sq_nonneg e).eq_or_lt'
-  · rw [he]
-    positivity
-  rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-  refine le_of_mul_le_mul_right ?_ he
-  calc e ^ 2 * lam ^ 2 * e ^ 2 = (lam * e ^ 2) ^ 2 := by ring
-    _ ≤ _ := (pow_le_pow_left₀ (by positivity) hell 2).trans h
+  rw [div_mul_eq_mul_div]
+  refine le_div_of_mul_sq_le_mul (by positivity) (by positivity) (sq_nonneg e) ?_
+  rw [← mul_pow]
+  exact (pow_le_pow_left₀ (by positivity) hell 2).trans h
 
 end TauCeti.SimplicialMesh
