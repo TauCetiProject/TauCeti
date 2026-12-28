@@ -412,6 +412,14 @@ theorem superbasicFrobenius_one_apply [NeZero h] (σ : K →+* K) (ϖ : K) (x : 
   cases k using Fin.cases <;>
     simp [Fin.succ_sub_one_eq_castSucc, Fin.succ_ne_zero, Nat.div_eq_of_lt]
 
+/-- Ring homomorphisms compatible with `σ` carry the superbasic Frobenius over `K` to that over
+`L`. -/
+theorem comp_superbasicFrobenius [NeZero h] {L : Type*} [CommRing L] {f : K →+* L} {σ : K →+* K}
+    {τ : L →+* L} (hf : f.comp σ = τ.comp f) (m : ℕ) (ϖ : K) (x : Fin h → K) :
+    f ∘ superbasicFrobenius m σ ϖ x = superbasicFrobenius m τ (f ϖ) (f ∘ x) := by
+  ext k
+  simpa using congrArg (_ * ·) (RingHom.congr_fun hf _)
+
 /-- `b σ` sends `c e_j` to `ϖ ^ ((j + m) / h) σ(c) e_{j + m}`, for `j + m` taken modulo `h`. -/
 theorem superbasicFrobenius_single [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : K) (j : Fin h) (c : K) :
     superbasicFrobenius m σ ϖ (Pi.single j c) =
@@ -734,7 +742,13 @@ theorem isSemiModule_leadingIndices_span [NeZero h] {m : ℕ} {σ : K →+* K} {
     (fun hbot => hu (funext fun i => Submodule.span_eq_bot.mp hbot _ ⟨i, rfl⟩))
     (bddBelow_leadingIndices_span u) hΦ
 
+end
+
 /-! ### The determinant and the residue basis -/
+
+section
+
+variable [CommRing K] {v : AddValuation K (WithTop ℤ)}
 
 /-- If the vectors `u i` have leading indices `a i` and the Leibniz term of the permutation `τ`
 has valuation `k`, then `∑ a ≤ h k + (0 + 1 + ⋯ + (h - 1))`. -/
@@ -788,9 +802,8 @@ private theorem sum_le_of_map_det_eq {u : Fin h → Fin h → K} {a : Fin h → 
   exact lt_irrefl _ this
 
 /-- If the vectors `u i` have leading indices `a i` that are pairwise distinct modulo `h`, then
-`h v(det u) + (0 + 1 + ⋯ + (h - 1)) = ∑ a`: the Leibniz term matching each `u i` with the
-coordinate of its leading index has strictly smaller valuation than the others. -/
-private theorem exists_map_det_eq_of_injective {u : Fin h → Fin h → K} {a : Fin h → ℤ}
+`det u` has a finite valuation `n`, with `h n + (0 + 1 + ⋯ + (h - 1)) = ∑ a`. -/
+theorem exists_map_det_eq_of_injective {u : Fin h → Fin h → K} {a : Fin h → ℤ}
     (ha : ∀ i, leadingIndex v (u i) = a i) (hinj : Function.Injective fun i => a i % (h : ℤ)) :
     ∃ n : ℤ, v (Matrix.of u).det = n ∧ h * n + ∑ j : Fin h, (j : ℤ) = ∑ i, a i := by
   rcases Nat.eq_zero_or_pos h with rfl | hh
@@ -838,6 +851,12 @@ private theorem exists_map_det_eq_of_injective {u : Fin h → Fin h → K} {a : 
     rw [e.apply_symm_apply]
     exact Fin.ext (by have := hρ (τ i₀); rw [he]; omega)
   linarith
+
+end
+
+section
+
+variable [Field K] {v : AddValuation K (WithTop ℤ)}
 
 /-- The rows of a matrix with nonzero determinant have finite leading indices. -/
 private theorem exists_leadingIndex_eq_coe_of_det_ne_zero {w : Fin h → Fin h → K}
