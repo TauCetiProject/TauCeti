@@ -72,6 +72,8 @@ transformations, are proved.
   differentiable everywhere.
 * `TauCeti.ordinaryHypergeometricCoefficient_eq_div`: the coefficient as `(a)ₙ (b)ₙ / ((c)ₙ n!)`.
 * `TauCeti.ordinaryHypergeometricCoefficient_add_one`: the coefficient recurrence.
+* `TauCeti.map_ordinaryHypergeometricCoefficient`: hypergeometric coefficients commute with field
+  homomorphisms; `TauCeti.ofReal_ordinaryHypergeometricCoefficient` is its real-to-complex case.
 * `TauCeti.ordinaryHypergeometric_contiguous_15_5_12`: Gauss's contiguous relation DLMF 15.5.12
   `(b - a) • ₂F₁(a, b; c; z) + a • ₂F₁(a + 1, b; c; z) - b • ₂F₁(a, b + 1; c; z) = 0` on the open
   unit ball of a complete normed division algebra over the real or complex parameter field.
@@ -703,17 +705,20 @@ end TauCeti
 
 namespace TauCeti
 
+/-- Hypergeometric coefficients commute with field homomorphisms. -/
+theorem map_ordinaryHypergeometricCoefficient {K L : Type*} [Field K] [Field L]
+    (f : K →+* L) (a b c : K) (n : ℕ) :
+    f (ordinaryHypergeometricCoefficient a b c n) =
+      ordinaryHypergeometricCoefficient (f a) (f b) (f c) n := by
+  have hpoch (k : ℕ) (r : K) :
+      f ((ascPochhammer K k).eval r) = (ascPochhammer L k).eval (f r) := by
+    rw [← Polynomial.eval₂_at_apply, ← Polynomial.eval_map, ascPochhammer_map]
+  simp only [ordinaryHypergeometricCoefficient, map_mul, map_inv₀, map_natCast, hpoch]
+
 /-- Casting a real Gauss coefficient into `ℂ` gives the coefficient at the cast parameters. -/
 theorem ofReal_ordinaryHypergeometricCoefficient (a b c : ℝ) (n : ℕ) :
     ((ordinaryHypergeometricCoefficient a b c n : ℝ) : ℂ) =
       ordinaryHypergeometricCoefficient (a : ℂ) (b : ℂ) (c : ℂ) n := by
-  induction n with
-  | zero => simp [ordinaryHypergeometricCoefficient]
-  | succ n ih =>
-    simp only [ordinaryHypergeometricCoefficient_add_one]
-    simp only [Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_add,
-      Complex.ofReal_natCast, Complex.ofReal_one]
-    rw [← ih]
-    simp only [ordinaryHypergeometricCoefficient, Complex.ofReal_mul, Complex.ofReal_inv]
+  simpa using map_ordinaryHypergeometricCoefficient Complex.ofRealHom a b c n
 
 end TauCeti

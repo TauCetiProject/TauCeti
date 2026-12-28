@@ -50,18 +50,9 @@ theorem qExpansion_ellipticSecondKindTheta_mul_qExpansion_jacobiThetaThree_zero_
   have h3 := analyticAt_cuspFunction_jacobiThetaThree_zero
   have h4 := analyticAt_cuspFunction_jacobiThetaFour_zero
   have hP := analyticAt_cuspFunction_secondKindE2Combination
-  have h3pow : AnalyticAt ℂ
-      (UpperHalfPlane.cuspFunction 2 ((fun z : ℍ ↦ jacobiThetaThree 0 z) ^ 2)) 0 := by
-    rw [UpperHalfPlane.cuspFunction_pow h3.continuousAt]
-    exact h3.pow 2
-  have h4pow : AnalyticAt ℂ
-      (UpperHalfPlane.cuspFunction 2 ((fun z : ℍ ↦ jacobiThetaFour 0 z) ^ 4)) 0 := by
-    rw [UpperHalfPlane.cuspFunction_pow h4.continuousAt]
-    exact h4.pow 4
-  have hP3 : AnalyticAt ℂ (UpperHalfPlane.cuspFunction 2 ((1 / 3 : ℂ) • secondKindE2Combination))
-      0 := by
-    rw [UpperHalfPlane.cuspFunction_smul hP.continuousAt]
-    exact hP.const_smul
+  have h3pow := UpperHalfPlane.analyticAt_cuspFunction_pow h3 2
+  have h4pow := UpperHalfPlane.analyticAt_cuspFunction_pow h4 4
+  have hP3 := UpperHalfPlane.analyticAt_cuspFunction_smul (1 / 3 : ℂ) hP
   -- the identity of functions on the upper half-plane
   have heq : (fun z : ℍ ↦ ellipticSecondKindTheta z) *
       (fun z : ℍ ↦ jacobiThetaThree 0 z) ^ 2 =

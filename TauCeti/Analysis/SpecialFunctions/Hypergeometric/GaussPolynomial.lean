@@ -125,13 +125,9 @@ theorem map_ordinaryHypergeometricPolynomial {L : Type*} [Field L] (f : K →+* 
     (b c : K) :
     (ordinaryHypergeometricPolynomial N b c).map f =
       ordinaryHypergeometricPolynomial N (f b) (f c) := by
-  -- the rising factorials commute with `f`
-  have hpoch (k : ℕ) (r : K) :
-      f ((ascPochhammer K k).eval r) = (ascPochhammer L k).eval (f r) := by
-    rw [← eval₂_at_apply, ← eval_map, ascPochhammer_map]
   ext k
-  simp only [coeff_map, coeff_ordinaryHypergeometricPolynomial, ordinaryHypergeometricCoefficient,
-    map_mul, map_inv₀, map_natCast, hpoch, map_neg]
+  simp only [coeff_map, coeff_ordinaryHypergeometricPolynomial,
+    map_ordinaryHypergeometricCoefficient, map_neg, map_natCast]
 
 /-- Evaluated at `z`, the terminating hypergeometric polynomial is the terminating hypergeometric
 function: `₂F₁(-N, b; c; X)` at `X = z` is `₂F₁(-N, b; c; z)`. -/

@@ -342,22 +342,6 @@ private theorem deriv_deriv_jacobiThetaFour_add_pi_div_two (z τ : ℂ) :
   exact congrFun (congrArg deriv
     (funext fun w ↦ deriv_jacobiThetaFour_add_pi_div_two w τ)) z
 
-/-- A common second-order consequence of a quadratic addition identity at a zero of its odd
-factor. -/
-private theorem iteratedDeriv_two_div_sub_of_sq_identity {f g h : ℂ → ℂ} {c : ℂ}
-    (hf : ContDiffAt ℂ 2 f 0) (hg : ContDiffAt ℂ 2 g 0) (hh : ContDiffAt ℂ 2 h 0)
-    (hf' : deriv f 0 = 0) (hg' : deriv g 0 = 0) (hh0 : h 0 = 0)
-    (hf0 : f 0 ≠ 0) (hg0 : g 0 ≠ 0)
-    (hEq : (fun z ↦ f 0 ^ 2 * g z ^ 2) =
-      fun z ↦ g 0 ^ 2 * f z ^ 2 - c * h z ^ 2) :
-    iteratedDeriv 2 f 0 / f 0 - iteratedDeriv 2 g 0 / g 0 =
-      c * deriv h 0 ^ 2 / (f 0 ^ 2 * g 0 ^ 2) := by
-  have hderiv := congrArg (fun F : ℂ → ℂ ↦ iteratedDeriv 2 F 0) hEq
-  rw [iteratedDeriv_two_const_mul_sq_of_deriv_eq_zero _ hg hg',
-    iteratedDeriv_two_const_mul_sq_sub_const_mul_sq _ _ hf hh hf' hh0] at hderiv
-  field_simp [hf0, hg0]
-  linear_combination -hderiv / 2
-
 /-- **The second derivatives of `θ₄` and `θ₃` at `0`**:
 `θ₄′′(0|τ)/θ₄(0|τ) - θ₃′′(0|τ)/θ₃(0|τ) = θ₂(0|τ)⁴`. For `τ.im ≤ 0` the theta functions vanish
 identically and both sides are `0`. -/

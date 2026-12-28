@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Legendre
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.CircleOfConvergence
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Elementary
+import TauCeti.Analysis.SpecificLimits.CentralBinomial
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
@@ -163,27 +164,8 @@ private theorem ordinaryHypergeometricCoefficient_half_half_one_nonneg (n : ℕ)
 /-- The real Gauss coefficients at `(1/2, 1/2; 1)` are not summable. -/
 theorem not_summable_ordinaryHypergeometricCoefficient_half_half_one :
     ¬ Summable (fun n : ℕ ↦ ordinaryHypergeometricCoefficient (1 / 2 : ℝ) (1 / 2) 1 n) := by
-  intro hs
-  have hc : Summable (fun n : ℕ ↦
-      ‖ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 1 n‖) := by
-    convert hs using 1
-    funext n
-    have heq := ofReal_ordinaryHypergeometricCoefficient (1 / 2) (1 / 2) 1 n
-    simp only [Complex.ofReal_div, Complex.ofReal_ofNat, Complex.ofReal_one] at heq
-    rw [← heq]
-    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg]
-    exact ordinaryHypergeometricCoefficient_half_half_one_nonneg n
-  apply Complex.not_summable_norm_gaussTerm_of_re_nonpos
-    (a := 1 / 2) (b := 1 / 2) (c := 1) (z := 1)
-    (fun n h ↦ (elliptic_parameters_nonpole n).2.1
-      (by simpa only [neg_neg] using (congrArg Neg.neg h).symm))
-    (fun n h ↦ (elliptic_parameters_nonpole n).2.1
-      (by simpa only [neg_neg] using (congrArg Neg.neg h).symm))
-    (fun n h ↦ (elliptic_parameters_nonpole n).2.2
-      (by simpa only [neg_neg] using (congrArg Neg.neg h).symm)) (by norm_num) (by norm_num)
-  simpa only [ofReal_ordinaryHypergeometricCoefficient, Complex.ofReal_div,
-    Complex.ofReal_ofNat, Complex.ofReal_one, one_pow, mul_one,
-    ordinaryHypergeometricCoefficient_eq_div] using hc
+  simpa only [one_div, ordinaryHypergeometricCoefficient_one_eq_multichoose_mul,
+    Ring.multichoose_inv_two, pow_two] using not_summable_centralBinom_div_four_pow_sq
 /-- The actual complex K series has no HasSum at the parameter endpoint m = 1. -/
 theorem not_hasSum_ordinaryHypergeometricCoefficient_half_half_one (v : ℂ) :
     ¬ HasSum (fun n : ℕ ↦ ordinaryHypergeometricCoefficient (1 / 2 : ℂ) (1 / 2) 1 n) v := by

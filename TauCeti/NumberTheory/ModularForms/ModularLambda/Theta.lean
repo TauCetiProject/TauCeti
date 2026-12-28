@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.Product
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.DerivativesAtZero
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.HeatEquation
+import Mathlib.NumberTheory.ModularForms.Derivative
 
 /-!
 # The modular `λ` function as a quotient of theta constants
@@ -55,6 +56,8 @@ Read backwards, with Jacobi's product `θ₄(0|τ) = ∏_{n ≥ 1} (1 - q^{2n-1}
   and `λ (1 - λ)`.
 * `TauCeti.ModularForm.nomeDeriv_modularLambda`: `q dλ/dq = λ θ₄(0|τ)⁴`, using
   the `TauCeti.nomeDeriv` operator from `JacobiTheta/HeatEquation`.
+* `TauCeti.ModularForm.nomeDeriv_comp_ofComplex`: the bridge
+  `nomeDeriv (F ∘ ofComplex) = 2 D F` to Mathlib's normalized derivative.
 
 ## References
 
@@ -67,9 +70,18 @@ Read backwards, with Jacobi's product `θ₄(0|τ) = ∏_{n ≥ 1} (1 - q^{2n-1}
 public section
 
 open Complex
-open scoped Real
+open scoped Real UpperHalfPlane
 
 namespace TauCeti.ModularForm
+
+open Derivative in
+/-- The nome derivative is twice Mathlib's normalized derivative on the upper half-plane. -/
+theorem nomeDeriv_comp_ofComplex (F : ℍ → ℂ) (z : ℍ) :
+    nomeDeriv (F ∘ (_root_.UpperHalfPlane.ofComplex : ℂ → ℍ)) z =
+      2 * normalizedDerivOfComplex F z := by
+  rw [nomeDeriv_def, normalizedDerivOfComplex]
+  have hp : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  field_simp
 
 /-- **`λ` is the square of the modulus**: on the upper half-plane the eta quotient
 `λ(τ) = 16 (η(τ/2) η(2τ)² / η(τ)³)⁸` equals `k(τ)²`, where `k = θ₂²(0|τ)/θ₃²(0|τ)` is the modulus

@@ -7,11 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.EllipticIntegral.SecondKind.Theta
 public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Normalized
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Analytic
 import TauCeti.Analysis.Analytic.TaylorSeries
-public import TauCeti.Analysis.Calculus.EulerDeriv.Second
-import TauCeti.Analysis.Calculus.Deriv.Second
-import TauCeti.Analysis.SpecialFunctions.JacobiTheta.DerivativesAtZero
+public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.HeatEquation
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.AGM
@@ -168,8 +165,6 @@ private theorem lambdaCusp_euler {τ : ℂ} (hτ : 0 < τ.im) :
       lambdaCusp (Function.Periodic.qParam 2 τ) *
           (1 - 16 * lambdaCusp (Function.Periodic.qParam 2 τ)) *
         thetaSquareCusp (Function.Periodic.qParam 2 τ) ^ 2 := by
-  have hd : deriv (fun z ↦ modularLambda z / 16) τ = deriv modularLambda τ / 16 :=
-    ((differentiableAt_modularLambda hτ).hasDerivAt.div_const 16).deriv
   have h4 : (1 - modularLambda τ) * jacobiThetaThree 0 τ ^ 4 = jacobiThetaFour 0 τ ^ 4 := by
     rw [one_sub_modularLambda_eq_jacobiThetaFour_div_jacobiThetaThree_pow_four hτ]
     field_simp [jacobiThetaThree_zero_ne_zero hτ]
@@ -178,8 +173,7 @@ private theorem lambdaCusp_euler {τ : ℂ} (hτ : 0 < τ.im) :
     UpperHalfPlane.eulerDeriv_cuspFunction_qParam_two _
       (g := fun z ↦ modularLambda z / 16) periodic_comp_ofComplex_modularLambda_div_sixteen
       ((UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hτ).fun_comp
-        fun z ↦ modularLambda z / 16), nomeDeriv_def, hd,
-    mul_div_assoc', ← nomeDeriv_def, nomeDeriv_modularLambda hτ]
+        fun z ↦ modularLambda z / 16), nomeDeriv_div_const, nomeDeriv_modularLambda hτ]
   linear_combination -(modularLambda τ / 16) * h4
 /-! ### The identities near the cusp -/
 

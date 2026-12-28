@@ -40,8 +40,8 @@ value `0` near `τ`, so both sides vanish. This lower-half-plane identity concer
 functions. On the real axis `σ ↦ θ(0, σ)` is not even
 continuous (it is `0` at `σ = 0` and at least `1` at `σ = it`, `t > 0`).
 
-The nome operator `nomeDeriv = (π i)⁻¹ d/dτ` has sum, product and period rules,
-and its theta heat equation.
+The nome operator `nomeDeriv = (π i)⁻¹ d/dτ` has the basic linear, product,
+local-congruence and period rules, and its theta heat equation.
 
 ## Main results
 
@@ -53,8 +53,10 @@ and its theta heat equation.
 * `TauCeti.deriv_deriv_jacobiTheta_eq_iteratedDeriv_four_jacobiThetaThree`: the `z = 0`
   specialization for the theta constant, also under `τ.im ≠ 0`.
 
-* `TauCeti.nomeDeriv`, `nomeDeriv_add`, `nomeDeriv_mul`, `Function.Periodic.nomeDeriv`:
-  the nome operator and its calculus rules.
+* `TauCeti.nomeDeriv`, `nomeDeriv_const`, `nomeDeriv_const_mul`, `nomeDeriv_neg`,
+  `nomeDeriv_add`, `nomeDeriv_sub`, `nomeDeriv_mul`, `nomeDeriv_div_const`,
+  `Filter.EventuallyEq.nomeDeriv_eq`, `Function.Periodic.nomeDeriv`: the nome operator and its
+  calculus rules.
 * `TauCeti.nomeDeriv_jacobiThetaThree_zero`: the theta-constant nome heat equation.
 
 ## References
@@ -246,7 +248,13 @@ theorem _root_.HasDerivAt.nomeDeriv_eq {f : ℂ → ℂ} {f' τ : ℂ} (h : HasD
     nomeDeriv f τ = (π * I)⁻¹ * f' := by
   rw [nomeDeriv_def, h.deriv]
 
+/-- The nome derivative of a constant is zero. -/
+@[simp]
+theorem nomeDeriv_const (c τ : ℂ) : nomeDeriv (fun _ ↦ c) τ = 0 := by
+  simp only [nomeDeriv_def, deriv_const, mul_zero]
+
 /-- The Euler operator commutes with multiplication by constants. -/
+@[simp]
 theorem nomeDeriv_const_mul (c : ℂ) (f : ℂ → ℂ) (τ : ℂ) :
     nomeDeriv (fun σ ↦ c * f σ) τ = c * nomeDeriv f τ := by
   rw [nomeDeriv_def, nomeDeriv_def, deriv_const_mul_field']
@@ -264,6 +272,29 @@ theorem nomeDeriv_mul {f g : ℂ → ℂ} {τ : ℂ}
     nomeDeriv (f * g) τ = nomeDeriv f τ * g τ + f τ * nomeDeriv g τ := by
   simp only [nomeDeriv_def, deriv_mul hf hg]
   ring
+
+/-- The nome derivative commutes with negation. -/
+theorem nomeDeriv_neg (f : ℂ → ℂ) (τ : ℂ) :
+    nomeDeriv (-f) τ = -nomeDeriv f τ := by
+  rw [nomeDeriv_def, nomeDeriv_def, deriv.neg]
+  ring
+
+/-- The nome derivative distributes over subtraction of differentiable functions. -/
+theorem nomeDeriv_sub {f g : ℂ → ℂ} {τ : ℂ}
+    (hf : DifferentiableAt ℂ f τ) (hg : DifferentiableAt ℂ g τ) :
+    nomeDeriv (f - g) τ = nomeDeriv f τ - nomeDeriv g τ := by
+  simp only [nomeDeriv_def, deriv_sub hf hg, mul_sub]
+
+/-- The nome derivative commutes with division by a constant. -/
+theorem nomeDeriv_div_const (f : ℂ → ℂ) (c τ : ℂ) :
+    nomeDeriv (fun σ ↦ f σ / c) τ = nomeDeriv f τ / c := by
+  rw [nomeDeriv_def, nomeDeriv_def, deriv_div_const]
+  ring
+
+/-- Functions equal near a point have the same nome derivative there. -/
+theorem _root_.Filter.EventuallyEq.nomeDeriv_eq {f g : ℂ → ℂ} {τ : ℂ}
+    (h : f =ᶠ[nhds τ] g) : nomeDeriv f τ = nomeDeriv g τ := by
+  rw [nomeDeriv_def, nomeDeriv_def, h.deriv_eq]
 
 /-- The Euler operator preserves periods. -/
 theorem _root_.Function.Periodic.nomeDeriv {f : ℂ → ℂ} {c : ℂ} (hf : Function.Periodic f c) :

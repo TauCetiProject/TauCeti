@@ -50,6 +50,8 @@ set with unique derivatives), Leibniz's rule
 * `TauCeti.iteratedDeriv_two_const_mul_sq_of_deriv_eq_zero`,
   `TauCeti.iteratedDeriv_two_const_mul_sq_sub_const_mul_sq`: the second derivative of
   `b g ² - c h ²` at a point where `g′` and `h` vanish, `2 b g g'' - 2 c h' ²`.
+* `TauCeti.iteratedDeriv_two_div_sub_of_sq_identity`: the quotient identity obtained from
+  equating two such quadratic expressions.
 * `TauCeti.iteratedDeriv_three_fun_mul`, `TauCeti.iteratedDeriv_four_fun_mul`: the third- and
   fourth-order cases.
 * `TauCeti.iteratedDeriv_succ_id_smul`: Leibniz's rule for `z ↦ z • h z`,
@@ -242,6 +244,22 @@ theorem iteratedDeriv_two_const_mul_sq_sub_const_mul_sq {A : Type*} [NormedCommR
   rw [iteratedDeriv_fun_sub hb hc, iteratedDeriv_two_const_mul_sq_of_deriv_eq_zero b hg hg',
     iteratedDeriv_const_mul _ (hh.pow 2), iteratedDeriv_two_fun_sq hh, hhx]
   ring
+
+/-- A common second-order consequence of a quadratic identity at a zero of its odd factor. -/
+theorem iteratedDeriv_two_div_sub_of_sq_identity [CharZero 𝕜]
+    {f g h : 𝕜 → 𝕜} {c x : 𝕜}
+    (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffAt 𝕜 2 g x) (hh : ContDiffAt 𝕜 2 h x)
+    (hf' : deriv f x = 0) (hg' : deriv g x = 0) (hhx : h x = 0)
+    (hfx : f x ≠ 0) (hgx : g x ≠ 0)
+    (hEq : (fun z ↦ f x ^ 2 * g z ^ 2) =
+      fun z ↦ g x ^ 2 * f z ^ 2 - c * h z ^ 2) :
+    iteratedDeriv 2 f x / f x - iteratedDeriv 2 g x / g x =
+      c * deriv h x ^ 2 / (f x ^ 2 * g x ^ 2) := by
+  have hderiv := congrArg (fun F : 𝕜 → 𝕜 ↦ iteratedDeriv 2 F x) hEq
+  rw [iteratedDeriv_two_const_mul_sq_of_deriv_eq_zero _ hg hg',
+    iteratedDeriv_two_const_mul_sq_sub_const_mul_sq _ _ hf hh hf' hhx] at hderiv
+  field_simp [hfx, hgx]
+  linear_combination -hderiv / 2
 
 /-- **The third-order product rule**: for `f`, `g` that are `C³` at `x`,
 `(f g)''' = f''' g + 3 f'' g' + 3 f' g'' + f g'''` at `x`. -/

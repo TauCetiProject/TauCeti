@@ -51,6 +51,8 @@ the integral being taken along the straight segment from `0` to `x`.
 * `TauCeti.hasSum_centralBinom_sq_ellipticFirstKindK0`: `K₀(x) = ∑ₙ C(2n, n)² xⁿ`.
 * `TauCeti.hasDerivAt_ellipticFirstKindK0Primitive`,
   `TauCeti.ellipticFirstKindK0Integral_eq_primitive`: the primitive of `K₀`.
+* `TauCeti.ellipticFirstKindK0Integral_eq_mul_one_sub_mul_deriv_div`:
+  `∫₀ˣ K₀ = x (1 - 16 x) K₀′(x) / 4` on the open series disc.
 * `TauCeti.ellipticSecondKindE0_eq_one_sub_mul_add_deriv`:
   `E₀(x) = (1 - 16 x) (K₀(x) + 2 x K₀′(x))`.
 * `TauCeti.ellipticSecondKindE0_eq_one_sub_mul_add_integral`:
@@ -242,6 +244,17 @@ theorem ellipticFirstKindK0Integral_eq_primitive {x : ℂ} (hx : ‖16 * x‖ < 
   simp only [Complex.ofReal_one, one_mul, Complex.ofReal_zero, zero_mul,
     ellipticFirstKindK0Primitive_def]
   ring
+
+/-- On `‖16 x‖ < 1`, the segment integral is
+`x (1 - 16 x) K₀′(x) / 4`. -/
+theorem ellipticFirstKindK0Integral_eq_mul_one_sub_mul_deriv_div {x : ℂ}
+    (hx : ‖16 * x‖ < 1) :
+    ellipticFirstKindK0Integral x =
+      x * (1 - 16 * x) * deriv ellipticFirstKindK0 x / 4 := by
+  rw [ellipticFirstKindK0Integral_eq_primitive hx, ellipticFirstKindK0Primitive_def,
+    (hasDerivAt_ellipticFirstKindK0 hx).deriv]
+  ring
+
 /-- On `‖16 x‖ < 1`, the derivative of the segment integral is `K₀`. -/
 theorem hasDerivAt_ellipticFirstKindK0Integral {x : ℂ} (hx : ‖16 * x‖ < 1) :
     HasDerivAt ellipticFirstKindK0Integral (ellipticFirstKindK0 x) x := by
@@ -405,8 +418,7 @@ theorem ellipticSecondKindE0_eq_one_sub_mul_add_integral {x : ℂ}
       (1 - 16 * x) * ellipticFirstKindK0 x + 8 * ellipticFirstKindK0Integral x := by
   rcases hx with hx | rfl
   · rw [ellipticSecondKindE0_eq_one_sub_mul_add_deriv hx,
-      ellipticFirstKindK0Integral_eq_primitive hx, (hasDerivAt_ellipticFirstKindK0 hx).deriv,
-      ellipticFirstKindK0Primitive_def]
+      ellipticFirstKindK0Integral_eq_mul_one_sub_mul_deriv_div hx]
     ring
   · rw [ellipticSecondKindE0_one_div_sixteen, ellipticFirstKindK0Integral_one_div_sixteen]
     norm_num

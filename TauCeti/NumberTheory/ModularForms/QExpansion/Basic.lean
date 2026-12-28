@@ -96,7 +96,10 @@ expanded through: one multiplies by `q` and divides the expansion of the product
 * `TauCeti.UpperHalfPlane.cuspFunction_coe_comp_qParam_eventuallyEq`: the local germ of a
   periodic function recovered from its cusp function.
 * `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_mul`: cusp analyticity of a product.
-* The first and iterated Euler operators on cusp functions are placed in
+* `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_pow`,
+  `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_smul`: cusp analyticity of powers and scalar
+  multiples.
+* The first Euler operator on cusp functions is placed in
   `TauCeti.NumberTheory.ModularForms.QExpansion.Derivative` beside the normalized derivative.
 
 ## References
@@ -291,6 +294,14 @@ theorem UpperHalfPlane.analyticAt_cuspFunction_mul
   rw [UpperHalfPlane.cuspFunction_mul hf.continuousAt hg.continuousAt]
   exact hf.mul hg
 
+/-- A scalar multiple of a function with cusp function analytic at `0` has cusp function
+analytic at `0`. -/
+theorem UpperHalfPlane.analyticAt_cuspFunction_smul (c : ℂ)
+    (hf : AnalyticAt ℂ (cuspFunction h f) 0) :
+    AnalyticAt ℂ (cuspFunction h (c • f)) 0 := by
+  rw [UpperHalfPlane.cuspFunction_smul hf.continuousAt]
+  exact hf.const_smul
+
 /-- The `q`-expansion only depends on the cusp function off `q = 0`. -/
 theorem UpperHalfPlane.qExpansion_congr (hfg : cuspFunction h f =ᶠ[𝓝[≠] 0] cuspFunction h g) :
     qExpansion h f = qExpansion h g := by
@@ -407,6 +418,13 @@ theorem UpperHalfPlane.cuspFunction_pow (hf : ContinuousAt (cuspFunction h f) 0)
     rw [pow_succ, pow_succ, ← cuspFunction_pow hf n,
       _root_.UpperHalfPlane.cuspFunction_mul
         (by rw [cuspFunction_pow hf n]; exact hf.pow n) hf]
+
+/-- A power of a function with cusp function analytic at `0` has cusp function analytic at `0`. -/
+theorem UpperHalfPlane.analyticAt_cuspFunction_pow
+    (hf : AnalyticAt ℂ (cuspFunction h f) 0) (n : ℕ) :
+    AnalyticAt ℂ (cuspFunction h (f ^ n)) 0 := by
+  rw [UpperHalfPlane.cuspFunction_pow hf.continuousAt]
+  exact hf.pow n
 
 /-- The `q`-expansion of a power is the power of the `q`-expansion, when the cusp function is
 analytic at `0`. -/
