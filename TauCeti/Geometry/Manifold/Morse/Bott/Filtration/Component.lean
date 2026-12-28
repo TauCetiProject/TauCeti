@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Bott.Filtration
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
 public import Mathlib.Algebra.Category.ModuleCat.Ulift
-import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 
 /-!
 # Single-value bands and component complexes of the Bott filtration
@@ -310,17 +310,8 @@ noncomputable def homologyComplexOnIsoBiproduct (n : ℤ) :
         (B.componentComplex v hv hboundary hpushforward C.val).homology n :=
   biproduct.uniqueUpToIso _
     (b := (homologyFunctor _ _ n).mapBicone (B.complexOnBicone v hv hboundary hpushforward s hs))
-    -- The homology functor is additive, so it keeps the relation `∑ π ≫ ι = 𝟙`; Mathlib's
-    -- preservation instance `Functor.preservesFiniteBiproductsOfAdditive` only covers index types
-    -- in `Type`, whereas the components form a type in any universe.
-    (isBilimitOfTotal _ <| by
-      have h : ∑ C, (homologyFunctor (ModuleCat R) _ n).map
-          ((B.complexOnBicone v hv hboundary hpushforward s hs).π C ≫
-            (B.complexOnBicone v hv hboundary hpushforward s hs).ι C) = 𝟙 _ := by
-        rw [← Functor.map_sum, IsBilimit.total (B.isBilimitComplexOnBicone v hv hboundary
-          hpushforward s hs), CategoryTheory.Functor.map_id]
-      simp only [CategoryTheory.Functor.map_comp] at h
-      exact h)
+    (isBilimitOfPreserves (homologyFunctor _ _ n)
+      (B.isBilimitComplexOnBicone v hv hboundary hpushforward s hs))
 
 end Component
 
