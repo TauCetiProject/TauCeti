@@ -907,6 +907,7 @@ end Finsupp
 namespace Finsupp
 
 /-- The degree is homogeneous: `degree (c • f) = c • degree f`. -/
+@[simp]
 theorem degree_smul {σ S R : Type*} [AddCommMonoid R] [DistribSMul S R] (c : S) (f : σ →₀ R) :
     (c • f).degree = c • f.degree := by
   rw [degree_apply, degree_apply, Finset.smul_sum,
