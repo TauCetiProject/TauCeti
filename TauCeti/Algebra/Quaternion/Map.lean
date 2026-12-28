@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Quaternion
 public import TauCeti.Algebra.Quaternion.NormForm
+import TauCeti.Logic.Function.Basic
 
 /-!
 # Coefficientwise maps of quaternion algebras
@@ -91,26 +92,24 @@ theorem map_smulₛₗ (r : R) (q : ℍ[R,a,b,c]) :
     map a b c f ha hb hc (r • q) = f r • map a b c f ha hb hc q := by
   rw [← QuaternionAlgebra.coe_mul_eq_smul, map_mul, map_coe, QuaternionAlgebra.coe_mul_eq_smul]
 
+/-- In tuple coordinates, coefficient change acts by applying `f` at each index. -/
+theorem map_eq_comp_piMap :
+    ⇑(map a b c f ha hb hc) =
+      (QuaternionAlgebra.equivTuple a' b' c').symm ∘ Pi.map (fun _ : Fin 4 ↦ ⇑f) ∘
+        QuaternionAlgebra.equivTuple a b c := (rfl)
+
 /-- Coefficient change reflects and preserves injectivity. -/
 @[simp]
 theorem map_injective_iff : Function.Injective (map a b c f ha hb hc) ↔ Function.Injective f := by
-  constructor
-  · intro h x y hxy
-    exact QuaternionAlgebra.coe_injective (c₁ := a) (c₂ := b) (c₃ := c)
-      (h (by rw [map_coe, map_coe, hxy]))
-  · intro h x y hxy
-    simpa only [QuaternionAlgebra.ext_iff, re_map, imI_map, imJ_map, imK_map, h.eq_iff] using hxy
+  rw [map_eq_comp_piMap, Equiv.comp_injective, Equiv.injective_comp, Pi.map_injective,
+    forall_const]
 
 /-- Coefficient change reflects and preserves surjectivity. -/
 @[simp]
 theorem map_surjective_iff : Function.Surjective (map a b c f ha hb hc) ↔
     Function.Surjective f := by
-  constructor
-  · intro h y
-    obtain ⟨q, hq⟩ := h ↑y
-    exact ⟨q.re, by simpa using congrArg QuaternionAlgebra.re hq⟩
-  · intro h q
-    exact (mem_range_map a b c f ha hb hc).mpr ⟨h _, h _, h _, h _⟩
+  rw [map_eq_comp_piMap, Equiv.comp_surjective, Equiv.surjective_comp, Pi.map_surjective,
+    forall_const]
 
 /-- Coefficient change is bijective exactly when the coefficient map is. -/
 @[simp]
