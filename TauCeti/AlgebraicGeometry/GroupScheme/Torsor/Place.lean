@@ -131,7 +131,7 @@ theorem exists_comp_hom_eq_completion_functionField {G : Grp (Over X)} [Smooth G
         AlgebraicGeometry.Scheme.fromSpecFunctionField X := by
   have := P.finiteDimensional_residueField (Scheme.IsCurveOver.isFunctionField (X := X))
   have : Finite P.ResidueField := Module.finite_of_finite k
-  obtain ⟨l, hl⟩ := AlgebraicGeometry.CodimensionOnePoint.exists_lift_fromSpecFunctionField
+  obtain ⟨l, hl⟩ := AlgebraicGeometry.exists_lift_fromSpecFunctionField
     (Scheme.IsCurveOver.valuativeCriterion_existence k X) P
   obtain ⟨s, hs⟩ := exists_comp_hom_eq_completion P l hJ h
   exact ⟨s, hs.trans (congrArg _ hl)⟩
