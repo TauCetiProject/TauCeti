@@ -7,26 +7,20 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Bounded
-import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Jacobi.Function
+import TauCeti.Analysis.SpecialFunctions.Jacobi.Quadratic
 
 /-!
 # The boundedness range of the zonal functions `𝔓^τ_{00}(cosh t)`
 
 The zonal matrix element `t ↦ 𝔓^τ_{00}(cosh t)` of `SU(1,1)`, the Legendre function
 `P_τ(cosh t)`, is bounded on `[0, ∞)` exactly when `-1 ≤ Re τ ≤ 0`
-(`TauCeti.SU11.isBounded_boostMatrixElement_zero_zero_iff`). This strip contains the principal
+(`Complex.isBounded_boostMatrixElement_zero_zero_iff`). This strip contains the principal
 series `Re τ = -1/2`, the complementary series `-1 < τ < 0` and the trivial representation
 `τ = 0`; the strip is symmetric under the reflection `τ ↦ -τ - 1`.
 
-## The argument
-
-The zonal matrix element is the Jacobi function of parameters `(0, 0)`:
-`φ_λ^{(0,0)}(t) = 𝔓^{-1/2+iλ/2}_{00}(cosh 2t)`
-(`Complex.jacobiFunction_zero_zero_eq_boostMatrixElement`). With `λ = -i(2τ + 1)`, the Jacobi
-function `φ_λ^{(0,0)}` is bounded on `ℝ` exactly when `|Im λ| = |2 Re τ + 1| ≤ 1`
-(`Complex.bddAbove_jacobiFunction_iff`), that is `-1 ≤ Re τ ≤ 0`. Since
-`𝔓^τ_{00}(cosh t)` is even in `t` (`TauCeti.SU11.boostMatrixElement_neg`), its values on
-`[0, ∞)` are its values on `ℝ`.
+For use with `Complex.bddAbove_jacobiFunction_iff`, take Jacobi parameters `(0, -1/2)` and
+`λ = -i(τ + 1/2)` (`Complex.jacobiFunction_zero_neg_one_half_eq_boostMatrixElement`).
+The same criterion applies on `ℝ` by evenness in `t` (`TauCeti.SU11.boostMatrixElement_neg`).
 
 ## References
 
@@ -36,9 +30,9 @@ function `φ_λ^{(0,0)}` is bounded on `ℝ` exactly when `|Im λ| = |2 Re τ + 
 
 public section
 
-open Bornology Complex Set
+open Bornology Set TauCeti.SU11
 
-namespace TauCeti.SU11
+namespace Complex
 
 /-- **Boundedness range of the zonal functions.** The function `t ↦ 𝔓^τ_{00}(cosh t)` is bounded
 on `[0, ∞)` if and only if `-1 ≤ Re τ ≤ 0`. -/
@@ -53,20 +47,16 @@ theorem isBounded_boostMatrixElement_zero_zero_iff (τ : ℂ) :
     · exact ⟨t, ht, rfl⟩
     · refine ⟨-t, neg_nonneg.2 ht, ?_⟩
       simpa using boostMatrixElement_neg τ 0 0 t
-  -- The zonal function is the Jacobi function `φ_λ^{(0,0)}` at `λ = -i(2τ + 1)`, rescaled.
-  set lam : ℂ := -I * (2 * τ + 1) with hlam
-  have hτ : -1 / 2 + I * lam / 2 = τ := by
+  set lam : ℂ := -I * (τ + 1 / 2) with hlam
+  have hτ : -1 / 2 + I * lam = τ := by
     rw [hlam]
-    linear_combination (-(2 * τ + 1) / 2) * I_mul_I
-  have hrange : (range fun t => ‖jacobiFunction 0 0 lam t‖) =
-      range fun t => ‖boostMatrixElement τ 0 0 t‖ := by
-    simp only [jacobiFunction_zero_zero_eq_boostMatrixElement, hτ]
-    exact Function.Surjective.range_comp (fun s => ⟨s / 2, mul_div_cancel₀ s two_ne_zero⟩)
-      fun t => ‖boostMatrixElement τ 0 0 t‖
-  have him : lam.im = -(2 * τ.re + 1) := by simp [hlam]
-  have hiff := bddAbove_jacobiFunction_iff (α := 0) (β := 0) (by norm_num) (by norm_num) lam
-  simp only [ofReal_zero, add_zero, zero_add, hrange, him, abs_neg, abs_le] at hiff
+    linear_combination -(τ + 1 / 2) * I_mul_I
+  have him : lam.im = -(τ.re + 1 / 2) := by simp [hlam]
+  have hiff := bddAbove_jacobiFunction_iff (α := 0) (β := -1 / 2)
+    (by norm_num) (by norm_num) lam
+  simp only [ofReal_zero, ofReal_div, ofReal_neg, ofReal_one, ofReal_ofNat,
+    jacobiFunction_zero_neg_one_half_eq_boostMatrixElement, hτ, him, abs_neg, abs_le] at hiff
   rw [himage, ← bddAbove_image_norm_iff, ← range_comp, Function.comp_def, hiff]
   constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
 
-end TauCeti.SU11
+end Complex
