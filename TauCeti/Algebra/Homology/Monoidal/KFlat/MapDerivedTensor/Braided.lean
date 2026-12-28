@@ -78,12 +78,28 @@ def mapKFlat : KFlat C ⥤ KFlat D :=
 /-- The underlying complex of `(F.mapKFlat hF).obj K` is `F` applied to `K` in each degree. -/
 @[simp]
 lemma mapKFlat_obj_obj (K : KFlat C) :
-    ((F.mapKFlat hF).obj K).obj = (F.mapHomologicalComplex (.up ℤ)).obj K.obj := (rfl)
+    ((F.mapKFlat hF).obj K).obj = (F.mapHomologicalComplex (.up ℤ)).obj K.obj := rfl
 
 /-- The underlying morphism of `(F.mapKFlat hF).map f` is `F` applied to `f` in each degree. -/
 @[simp]
 lemma mapKFlat_map_hom {K L : KFlat C} (f : K ⟶ L) :
-    ((F.mapKFlat hF).map f).hom = (F.mapHomologicalComplex (.up ℤ)).map f.hom := (rfl)
+    ((F.mapKFlat hF).map f).hom = (F.mapHomologicalComplex (.up ℤ)).map f.hom := rfl
+
+/-- The underlying complexes of `F.mapKFlat hF` are obtained by applying `F` in each degree,
+naturally. -/
+def mapKFlatCompιIso :
+    F.mapKFlat hF ⋙ KFlat.ι D ≅ KFlat.ι C ⋙ F.mapHomologicalComplex (.up ℤ) :=
+  ObjectProperty.liftCompιIso ..
+
+/-- The components of `mapKFlatCompιIso` are identities. -/
+@[simp]
+lemma mapKFlatCompιIso_hom_app (K : KFlat C) :
+    (F.mapKFlatCompιIso hF).hom.app K = 𝟙 ((F.mapHomologicalComplex (.up ℤ)).obj K.obj) := (rfl)
+
+/-- The components of the inverse of `mapKFlatCompιIso` are identities. -/
+@[simp]
+lemma mapKFlatCompιIso_inv_app (K : KFlat C) :
+    (F.mapKFlatCompιIso hF).inv.app K = 𝟙 ((F.mapHomologicalComplex (.up ℤ)).obj K.obj) := (rfl)
 
 variable [∀ X Y Z : GradedObject ℤ C, GradedObject.HasGoodTensorTensor₂₃ X Y Z]
   [∀ X Y Z : GradedObject ℤ D, GradedObject.HasGoodTensorTensor₂₃ X Y Z]
@@ -110,6 +126,11 @@ lemma mapKFlat_ε_hom [F.Monoidal] :
 lemma mapKFlat_μ_hom [F.Monoidal] (K L : KFlat C) :
     (LaxMonoidal.μ (F.mapKFlat hF) K L).hom = (F.mapCochainTensorIso K.obj L.obj).hom :=
   ObjectProperty.lift_ι_comp_μ_hom ..
+
+/-- The identification of the underlying complexes of `F.mapKFlat hF` is monoidal. -/
+instance isMonoidal_mapKFlatCompιIso_hom [F.Monoidal] :
+    NatTrans.IsMonoidal (F.mapKFlatCompιIso hF).hom :=
+  ObjectProperty.isMonoidal_liftCompιIso_hom ..
 
 end MapKFlat
 
@@ -169,31 +190,17 @@ theorem leftDerivedBraided_ε :
     letI := LF.leftDerivedBraided α hα hF
     LaxMonoidal.ε LF = (LF.leftDerivedUnitIso α (hα _)).hom := by
   let := LF.leftDerivedBraided α hα hF
-  have h := (LF.isMonoidal_leftDerivedKFlatIso_hom α hα hF).unit
+  -- The units of both derived categories are the images of the unit complexes, by definition.
+  have h : (LaxMonoidal.ε LF ≫ LF.map (𝟙 (𝟙_ (DerivedCategory C)))) ≫
+      α.app (𝟙_ (CochainComplex C ℤ)) =
+        𝟙 (𝟙_ (DerivedCategory D)) ≫ DerivedCategory.Q.map F.mapCochainUnitIso.hom := by
+    have h := (LF.isMonoidal_leftDerivedKFlatIso_hom α hα hF).unit
+    rw [LaxMonoidal.comp_ε, LaxMonoidal.comp_ε, KFlat.toDerivedCategory_map, mapKFlat_ε_hom,
+      KFlat.toDerivedCategory_ε, KFlat.toDerivedCategory_ε] at h
+    exact h
   have := hα (𝟙_ (CochainComplex C ℤ))
   rw [← cancel_mono (α.app (𝟙_ (CochainComplex C ℤ))), leftDerivedUnitIso_hom_comp_app]
-  rw [LaxMonoidal.comp_ε, LaxMonoidal.comp_ε, KFlat.toDerivedCategory_map,
-    mapKFlat_ε_hom] at h
-  rw [KFlat.toDerivedCategory_ε, KFlat.toDerivedCategory_ε] at h
-  exact congr($((Category.comp_id _).symm.trans
-    congr(LaxMonoidal.ε LF ≫ $((LF.map_id _).symm))) ≫ _).trans (h.trans (Category.id_comp _))
-
-/-- On K-flat complexes `K` and `L`, the tensorator of `leftDerivedBraided` lies over the comparison
-`F K ⊗ F L ≅ F (K ⊗ L)` of complexes. -/
-@[reassoc]
-theorem leftDerivedBraided_μ_comp (K L : KFlat C) :
-    letI := LF.leftDerivedBraided α hα hF
-    LaxMonoidal.μ LF ((KFlat.toDerivedCategory C).obj K) ((KFlat.toDerivedCategory C).obj L) ≫
-        LF.map (LaxMonoidal.μ (KFlat.toDerivedCategory C) K L) ≫ α.app (K.obj ⊗ L.obj) =
-      (α.app K.obj ⊗ₘ α.app L.obj) ≫
-        LaxMonoidal.μ (KFlat.toDerivedCategory D) ((F.mapKFlat hF).obj K)
-          ((F.mapKFlat hF).obj L) ≫
-        DerivedCategory.Q.map (F.mapCochainTensorIso K.obj L.obj).hom := by
-  let := LF.leftDerivedBraided α hα hF
-  have h := (LF.isMonoidal_leftDerivedKFlatIso_hom α hα hF).tensor K L
-  rw [LaxMonoidal.comp_μ, LaxMonoidal.comp_μ, KFlat.toDerivedCategory_map,
-    mapKFlat_μ_hom, Category.assoc] at h
-  exact h
+  rwa [CategoryTheory.Functor.map_id, Category.comp_id, Category.id_comp] at h
 
 end Braided
 
@@ -203,6 +210,41 @@ variable [BraidedCategory C] [BraidedCategory D] [F.Braided]
   [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F]
   [(KFlat.localizerMorphism C).IsLeftDerivabilityStructure]
   [(KFlat.localizerMorphism D).IsLeftDerivabilityStructure]
+
+/-- For all complexes `K` and `L`, the tensorator of `leftDerivedBraided` lies over the comparison
+`F K ⊗ F L ≅ F (K ⊗ L)` of complexes. -/
+@[reassoc]
+theorem leftDerivedBraided_μ_comp (K L : CochainComplex C ℤ) :
+    letI := LF.leftDerivedBraided α hα hF
+    LaxMonoidal.μ LF (DerivedCategory.Q.obj K) (DerivedCategory.Q.obj L) ≫
+        LF.map (LaxMonoidal.μ DerivedCategory.Q K L) ≫ α.app (K ⊗ L) =
+      (α.app K ⊗ₘ α.app L) ≫
+        LaxMonoidal.μ DerivedCategory.Q ((F.mapHomologicalComplex (.up ℤ)).obj K)
+          ((F.mapHomologicalComplex (.up ℤ)).obj L) ≫
+        DerivedCategory.Q.map (F.mapCochainTensorIso K L).hom := by
+  let := LF.leftDerivedBraided α hα hF
+  -- Both sides are natural in `K` and `L`, so K-flat resolutions reduce to K-flat complexes.
+  obtain ⟨P, p, _, _⟩ := exists_quasiIso_isKFlat_of_hasLeftResolutions K
+  obtain ⟨R, r, _, _⟩ := exists_quasiIso_isKFlat_of_hasLeftResolutions L
+  have h := (LF.isMonoidal_leftDerivedKFlatIso_hom α hα hF).tensor
+    ⟨P, (CochainComplex.kFlat_iff P).2 inferInstance⟩
+    ⟨R, (CochainComplex.kFlat_iff R).2 inferInstance⟩
+  rw [LaxMonoidal.comp_μ, LaxMonoidal.comp_μ, KFlat.toDerivedCategory_map, mapKFlat_μ_hom,
+    Category.assoc, ← DerivedCategory.μ_Q_kFlat, ← DerivedCategory.μ_Q_kFlat] at h
+  -- `KFlat.toDerivedCategory` is `Q` on the underlying complexes, by definition.
+  replace h : LaxMonoidal.μ LF (DerivedCategory.Q.obj P) (DerivedCategory.Q.obj R) ≫
+        LF.map (LaxMonoidal.μ DerivedCategory.Q P R) ≫ α.app (P ⊗ R) =
+      (α.app P ⊗ₘ α.app R) ≫
+        LaxMonoidal.μ DerivedCategory.Q ((F.mapHomologicalComplex (.up ℤ)).obj P)
+          ((F.mapHomologicalComplex (.up ℤ)).obj R) ≫
+        DerivedCategory.Q.map (F.mapCochainTensorIso P R).hom := h
+  have hα' {X Y : CochainComplex C ℤ} (f : X ⟶ Y) : LF.map (DerivedCategory.Q.map f) ≫ α.app Y =
+      α.app X ≫ DerivedCategory.Q.map ((F.mapHomologicalComplex (.up ℤ)).map f) := α.naturality f
+  rw [← cancel_epi (LF.map (DerivedCategory.Q.map p) ⊗ₘ LF.map (DerivedCategory.Q.map r)),
+    LaxMonoidal.μ_natural_assoc, ← LF.map_comp_assoc, LaxMonoidal.μ_natural, LF.map_comp_assoc,
+    hα', reassoc_of% h, tensorHom_comp_tensorHom_assoc, hα', hα', ← tensorHom_comp_tensorHom_assoc,
+    LaxMonoidal.μ_natural_assoc, ← Functor.map_comp, ← Functor.map_comp,
+    mapCochainTensorIso_hom_naturality]
 
 /-- **The tensorator of the left derived functor is the comparison of derived tensor products.**
 Under the identification `TauCeti.derivedTensorIsoCurriedTensor` of the derived tensor product with
@@ -225,51 +267,27 @@ theorem leftDerivedBraided_μ (X Y : DerivedCategory C) :
   suffices h : τ₁ = τ₂ from NatTrans.congr_app (NatTrans.congr_app h X) Y
   refine DerivedCategory.natTrans₂_ext_of_isKFlat fun P R _ _ ↦ ?_
   have := hα (P ⊗ R)
-  let P' : KFlat C := ⟨P, (CochainComplex.kFlat_iff P).2 inferInstance⟩
-  let R' : KFlat C := ⟨R, (CochainComplex.kFlat_iff R).2 inferInstance⟩
-  have hC := TauCeti.derivedTensorIsoCurriedTensor_hom_app_app P' R'
-  have hD := TauCeti.derivedTensorIsoCurriedTensor_hom_app_app
-    ((F.mapKFlat hF).obj P') ((F.mapKFlat hF).obj R')
-  have hμ := LF.leftDerivedBraided_μ_comp α hα hF P' R'
   have hf := LF.leftDerivedTensorComparison_fac_app_app α F.mapCochainTensorCurriedIso.hom hα P R
-  have hm : Mono (LF.map (LaxMonoidal.μ (KFlat.toDerivedCategory C) P' R') ≫ α.app (P ⊗ R)) :=
-    @mono_comp _ _ _ _ _ _ inferInstance _ (@IsIso.mono_of_iso _ _ _ _ _ (hα (P ⊗ R)))
-  refine hm.right_cancellation _ _ ?_
+  rw [mapCochainTensorCurriedIso_hom_app_app] at hf
+  rw [← cancel_mono (LF.map (LaxMonoidal.μ DerivedCategory.Q P R) ≫ α.app (P ⊗ R))]
   -- Both sides are the composite `LF P ⊗ᴸ LF R ⟶ F P ⊗ᴸ F R ⟶ F P ⊗ F R ⟶ F (P ⊗ R)`.
   trans ((TauCeti.derivedTensor D).map (α.app P)).app (LF.obj (DerivedCategory.Q.obj R)) ≫
     ((TauCeti.derivedTensor D).obj _).map (α.app R) ≫
     ((TauCeti.derivedTensorCounit D).app _).app _ ≫
     DerivedCategory.Q.map (F.mapCochainTensorIso P R).hom
-  · refine (Category.assoc _ _ _).trans (congr(_ ≫ $hμ).trans ?_)
-    refine (TauCeti.derivedTensorIsoCurriedTensor_hom_app_app_comp_tensorHom_assoc
-      (α.app P) (α.app R) _).trans ?_
-    refine congr(_ ≫ _ ≫ $hD ≫ _).trans ?_
-    refine congr(_ ≫ _ ≫ $(Category.assoc _ _ _)).trans ?_
-    exact congr(_ ≫ _ ≫ _ ≫ $(Functor.Monoidal.δ_μ_assoc (F := KFlat.toDerivedCategory D)
-      ((F.mapKFlat hF).obj P') ((F.mapKFlat hF).obj R') _))
-  · rw [mapCochainTensorCurriedIso_hom_app_app] at hf
-    refine Eq.trans hf.symm ?_
-    symm
-    refine (Category.assoc _ _ _).trans ?_
-    refine congr(_ ≫ $(?_))
-    refine (LF.map_comp_assoc _ _ _).symm.trans ?_
-    refine congr(LF.map $(?_) ≫ _)
-    refine congr($hC ≫ _).trans ((Category.assoc _ _ _).trans ?_)
-    exact congr(_ ≫ $(Functor.Monoidal.δ_μ (F := KFlat.toDerivedCategory C) P' R')).trans
-      (Category.comp_id _)
+  · dsimp [τ₁, W]
+    -- The components of `curriedTensorPreIsoPost` are the tensorators, by definition.
+    have hp : ((Functor.curriedTensorPreIsoPost LF).hom.app (DerivedCategory.Q.obj P)).app
+        (DerivedCategory.Q.obj R) = LaxMonoidal.μ LF _ _ := rfl
+    rw [Category.assoc, hp, LF.leftDerivedBraided_μ_comp α hα hF P R,
+      TauCeti.derivedTensorIsoCurriedTensor_hom_app_app_comp_tensorHom_assoc]
+    dsimp only [Functor.comp_obj]
+    rw [TauCeti.derivedTensorIsoCurriedTensor_hom_app_app_comp_μ_Q_assoc]
+  · dsimp [τ₂] at hf ⊢
+    rw [Category.assoc, ← LF.map_comp_assoc,
+      TauCeti.derivedTensorIsoCurriedTensor_hom_app_app_comp_μ_Q, hf]
 
 end Comparison
-
-omit [∀ X Y Z : GradedObject ℤ C, GradedObject.HasGoodTensorTensor₂₃ X Y Z] in
-variable (C) in
-/-- Every object of the derived category is the image of a K-flat complex, if K-flat complexes have
-the same localization as all complexes. -/
-private lemma retractClosure_essImage_toDerivedCategory
-    [(KFlat.localizerMorphism C).IsLocalizedEquivalence] :
-    (KFlat.toDerivedCategory C).essImage.retractClosure = ⊤ := by
-  have := Localization.essSurj (KFlat.toDerivedCategory C) (KFlat.quasiIso C)
-  exact top_le_iff.1 fun Y _ ↦
-    ObjectProperty.le_retractClosure _ _ (EssSurj.mem_essImage _ Y)
 
 variable [BraidedCategory C] [(KFlat.localizerMorphism C).IsLocalizedEquivalence]
 
@@ -294,25 +312,23 @@ theorem isMonoidal_leftDerivedBraided_toId (e : I ⟶ 𝟭 C) [NatTrans.IsMonoid
   let := LI.leftDerivedBraided α hα hI
   have : NatTrans.IsMonoidal (LI.leftDerivedKFlatIso α hα hI).hom :=
     LI.isMonoidal_leftDerivedKFlatIso_hom α hα hI
-  let c : I.mapKFlat hI ⟶ 𝟭 (KFlat C) :=
-    { app K := ObjectProperty.homMk ((NatTrans.mapHomologicalComplex e (.up ℤ)).app K.obj ≫
-        (mapHomologicalComplexIdIso C (.up ℤ)).hom.app K.obj)
-      naturality _ _ f := ObjectProperty.hom_ext _ ((NatTrans.mapHomologicalComplex e (.up ℤ) ≫
-        (mapHomologicalComplexIdIso C (.up ℤ)).hom).naturality f.hom) }
-  have : NatTrans.IsMonoidal c :=
-    let e' := NatTrans.mapHomologicalComplex e (.up ℤ) ≫ (mapHomologicalComplexIdIso C (.up ℤ)).hom
-    { unit := ObjectProperty.hom_ext _ <| by
-        have h := NatTrans.IsMonoidal.unit (τ := e')
-        rw [mapHomologicalComplex_ε] at h
-        rw [ObjectProperty.FullSubcategory.comp_hom, mapKFlat_ε_hom]
-        exact h
-      tensor K L := ObjectProperty.hom_ext _ <| by
-        have h := NatTrans.IsMonoidal.tensor (τ := e') K.obj L.obj
-        rw [mapHomologicalComplex_μ] at h
-        rw [ObjectProperty.FullSubcategory.comp_hom, mapKFlat_μ_hom]
-        exact h }
-  exact NatTrans.isMonoidal_of_app_eq (retractClosure_essImage_toDerivedCategory C)
-    (LI.leftDerivedKFlatIso α hα hI).hom c τ fun K ↦ hτ K.obj
+  -- On K-flat complexes, `τ` is induced by the monoidal transformation of complexes given by `e`.
+  obtain ⟨c, _, hc⟩ := NatTrans.exists_isMonoidal_map_app_eq (I.mapKFlatCompιIso hI).hom
+    ((rightUnitor (KFlat.ι C)).hom ≫ (leftUnitor _).inv)
+    (NatTrans.mapHomologicalComplex e (.up ℤ) ≫ (mapHomologicalComplexIdIso C (.up ℤ)).hom)
+  have := Localization.essSurj (KFlat.toDerivedCategory C) (KFlat.quasiIso C)
+  refine NatTrans.isMonoidal_of_app_comp_eq_of_retractClosure_eq_top
+    (KFlat.toDerivedCategory C).retractClosure_essImage_eq_top (LI.leftDerivedKFlatIso α hα hI).hom
+    (rightUnitor _ ≪≫ (leftUnitor _).symm) c τ fun K ↦ ?_
+  have hK : (c.app K).hom = (NatTrans.mapHomologicalComplex e (.up ℤ)).app K.obj ≫
+      (mapHomologicalComplexIdIso C (.up ℤ)).hom.app K.obj := by
+    simpa using hc K
+  -- The values of `KFlat.toDerivedCategory` are those of `Q`, by definition.
+  have hτK : τ.app ((KFlat.toDerivedCategory C).obj K) =
+      (LI.leftDerivedKFlatIso α hα hI).hom.app K ≫ (KFlat.toDerivedCategory C).map (c.app K) := by
+    rw [leftDerivedKFlatIso_hom_app, KFlat.toDerivedCategory_map, hK]
+    exact hτ K.obj
+  simpa using hτK
 
 end Id
 
@@ -359,29 +375,31 @@ theorem isMonoidal_leftDerivedBraided_comp (e : F ⋙ G ≅ H) [NatTrans.IsMonoi
     LG.isMonoidal_leftDerivedKFlatIso_hom β hβ hG
   have : NatTrans.IsMonoidal (LH.leftDerivedKFlatIso γ hγ hH).hom :=
     LH.isMonoidal_leftDerivedKFlatIso_hom γ hγ hH
-  let e' := mapHomologicalComplexCompIso e (.up ℤ)
-  let c : H.mapKFlat hH ⟶ F.mapKFlat hF ⋙ G.mapKFlat hG :=
-    { app K := ObjectProperty.homMk (e'.inv.app K.obj)
-      naturality _ _ f := ObjectProperty.hom_ext _ (e'.inv.naturality f.hom) }
-  have : NatTrans.IsMonoidal c :=
-    { unit := ObjectProperty.hom_ext _ <| by
-        have h := NatTrans.IsMonoidal.unit (τ := e'.inv)
-        rw [mapHomologicalComplex_ε, LaxMonoidal.comp_ε, mapHomologicalComplex_ε,
-          mapHomologicalComplex_ε] at h
-        rw [LaxMonoidal.comp_ε, ObjectProperty.FullSubcategory.comp_hom, mapKFlat_ε_hom,
-          ObjectProperty.FullSubcategory.comp_hom, mapKFlat_ε_hom, mapKFlat_map_hom, mapKFlat_ε_hom]
-        exact h
-      tensor K L := ObjectProperty.hom_ext _ <| by
-        have h := NatTrans.IsMonoidal.tensor (τ := e'.inv) K.obj L.obj
-        rw [mapHomologicalComplex_μ, LaxMonoidal.comp_μ, mapHomologicalComplex_μ,
-          mapHomologicalComplex_μ] at h
-        rw [LaxMonoidal.comp_μ, ObjectProperty.FullSubcategory.comp_hom, mapKFlat_μ_hom,
-          ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-          mapKFlat_μ_hom, mapKFlat_map_hom, mapKFlat_μ_hom]
-        exact h }
-  exact NatTrans.isMonoidal_of_app_comp_eq (retractClosure_essImage_toDerivedCategory C)
-    (LF.leftDerivedKFlatIso α hα hF) (LG.leftDerivedKFlatIso β hβ hG)
-    (LH.leftDerivedKFlatIso γ hγ hH).hom c τ fun K ↦ hτ K.obj
+  -- On K-flat complexes, `τ` is induced by the monoidal transformation of complexes given by `e`.
+  have := CatCommSq.isMonoidal_vComp_iso_hom (F.mapKFlatCompιIso hF).symm
+    (G.mapKFlatCompιIso hG).symm
+  obtain ⟨c, _, hc⟩ := NatTrans.exists_isMonoidal_map_app_eq (H.mapKFlatCompιIso hH).hom
+    (CatCommSq.vComp' ⟨(F.mapKFlatCompιIso hF).symm⟩ ⟨(G.mapKFlatCompιIso hG).symm⟩).iso.hom
+    (mapHomologicalComplexCompIso e (.up ℤ)).inv
+  have := CatCommSq.isMonoidal_vComp_iso_hom (LF.leftDerivedKFlatIso α hα hF)
+    (LG.leftDerivedKFlatIso β hβ hG)
+  have := Localization.essSurj (KFlat.toDerivedCategory C) (KFlat.quasiIso C)
+  refine NatTrans.isMonoidal_of_app_comp_eq_of_retractClosure_eq_top
+    (KFlat.toDerivedCategory C).retractClosure_essImage_eq_top (LH.leftDerivedKFlatIso γ hγ hH).hom
+    (CatCommSq.vComp' ⟨LF.leftDerivedKFlatIso α hα hF⟩ ⟨LG.leftDerivedKFlatIso β hβ hG⟩).iso c τ
+    fun K ↦ ?_
+  have hK : (c.app K).hom = (mapHomologicalComplexCompIso e (.up ℤ)).inv.app K.obj := by
+    simpa using hc K
+  -- The values of `KFlat.toDerivedCategory` are those of `Q`, by definition.
+  have hτK : τ.app ((KFlat.toDerivedCategory C).obj K) ≫
+      LG.map ((LF.leftDerivedKFlatIso α hα hF).hom.app K) ≫
+        (LG.leftDerivedKFlatIso β hβ hG).hom.app ((F.mapKFlat hF).obj K) =
+      (LH.leftDerivedKFlatIso γ hγ hH).hom.app K ≫
+        (KFlat.toDerivedCategory E).map (c.app K) := by
+    rw [leftDerivedKFlatIso_hom_app, leftDerivedKFlatIso_hom_app, leftDerivedKFlatIso_hom_app,
+      KFlat.toDerivedCategory_map, hK]
+    exact hτ K.obj
+  simpa using hτK
 
 end Comp
 

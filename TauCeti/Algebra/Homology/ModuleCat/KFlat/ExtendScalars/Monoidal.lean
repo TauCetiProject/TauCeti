@@ -63,24 +63,29 @@ instance derivedExtendScalarsBraided : (derivedExtendScalars.{u, w₁, w₂} f).
 theorem derivedExtendScalars_ε :
     LaxMonoidal.ε (derivedExtendScalars.{u, w₁, w₂} f) = (f.derivedExtendScalarsUnitIso 0).inv := by
   refine (leftDerivedBraided_ε ..).trans ?_
-  have h := (derivedExtendScalars f).leftDerivedUnitIso_hom_comp_app
-    (derivedExtendScalarsCounit.{u, w₁, w₂} f) inferInstance
+  -- The unit complex is the single complex of the unit, by definition.
+  have h : ((derivedExtendScalars f).leftDerivedUnitIso
+      (derivedExtendScalarsCounit.{u, w₁, w₂} f) inferInstance).hom ≫
+        (derivedExtendScalarsCounit f).app ((single _ (.up ℤ) 0).obj (.of R R)) =
+      DerivedCategory.Q.map (ModuleCat.extendScalars f).mapCochainUnitIso.hom :=
+    leftDerivedUnitIso_hom_comp_app ..
+  have e : (ModuleCat.extendScalars f).mapCochainUnitIso.hom ≫
+      (singleMapHomologicalComplex (ModuleCat.extendScalars f) (.up ℤ) 0).hom.app (𝟙_ _) =
+        (single _ (.up ℤ) 0).map (LaxMonoidal.ε (ModuleCat.extendScalars f)) := by
+    simp [mapCochainUnitIso_hom]
+  have h' : DerivedCategory.Q.map (ModuleCat.extendScalars f).mapCochainUnitIso.hom ≫
+      DerivedCategory.Q.map ((singleMapHomologicalComplex (ModuleCat.extendScalars f)
+        (.up ℤ) 0).hom.app (.of R R)) =
+      (DerivedCategory.singleFunctor _ 0).map (LaxMonoidal.ε (ModuleCat.extendScalars f)) := by
+    rw [← Functor.map_comp]
+    exact congr(DerivedCategory.Q.map $e)
   rw [← Iso.comp_hom_eq_id, f.derivedExtendScalarsUnitIso_hom,
     f.derivedExtendScalarsSingleHom_app, DerivedCategory.singleFunctorIsoCompQ_hom_app,
     DerivedCategory.singleFunctorIsoCompQ_inv_app]
-  have h' : DerivedCategory.Q.map (ModuleCat.extendScalars f).mapCochainUnitIso.hom ≫
-      DerivedCategory.Q.map ((singleMapHomologicalComplex (ModuleCat.extendScalars f)
-        (.up ℤ) 0).hom.app (𝟙_ (ModuleCat.{u} R))) =
-      DerivedCategory.Q.map ((single _ (.up ℤ) 0).map
-        (LaxMonoidal.ε (ModuleCat.extendScalars f))) := by
-    rw [← Functor.map_comp, mapCochainUnitIso_hom, Category.assoc, Iso.inv_hom_id_app]
-    exact congr(DerivedCategory.Q.map $(Category.comp_id _))
-  rw [CategoryTheory.Functor.map_id, Category.id_comp]
-  refine congr(_ ≫ $(congr((_ ≫ $(Category.comp_id _)) ≫ _).trans (Category.assoc _ _ _))).trans ?_
-  refine (Category.assoc _ _ _).symm.trans (congr($h ≫ _).trans ?_)
-  refine (Category.assoc _ _ _).symm.trans (congr($h' ≫ _).trans ?_)
-  refine ((DerivedCategory.singleFunctor _ 0).map_comp _ _).symm.trans ?_
-  rw [Functor.Monoidal.εIso_inv, Functor.Monoidal.ε_η, CategoryTheory.Functor.map_id]
+  dsimp
+  simp only [CategoryTheory.Functor.map_id, Category.assoc, Category.id_comp, Category.comp_id]
+  rw [reassoc_of% h, reassoc_of% h', ← Functor.map_comp]
+  simp
 
 /-- Under the identification `TauCeti.derivedTensorIsoCurriedTensor` of the derived tensor product
 with the tensor product of the derived category, the tensorator of derived extension of scalars is

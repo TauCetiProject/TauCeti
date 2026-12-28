@@ -492,10 +492,9 @@ instance isMonoidal_mapHomologicalComplexCompIso_hom {E : Type*} [Category* E] [
     simp only [LaxMonoidal.comp_μ, mapHomologicalComplex_μ, comp_f, mapCochainTensorIso_hom_f,
       mapHomologicalComplex_map_f, mapHomologicalComplexCompIso_hom_app_f, Category.assoc,
       ι_tensorHom_f_assoc, ι_mapCochainTensorXIso_hom]
-    refine (G.ι_mapCochainTensorXIso_hom_assoc _ _ p q n _ _).trans ?_
-    rw [← G.map_comp_assoc]
-    refine congr(_ ≫ G.map $(F.ι_mapCochainTensorXIso_hom K L p q n _) ≫ _).trans ?_
-    rw [G.map_comp_assoc, ← reassoc_of% h]
+    dsimp only [Functor.comp_obj, mapHomologicalComplex_obj_X]
+    rw [G.ι_mapCochainTensorXIso_hom_assoc, ← G.map_comp_assoc, F.ι_mapCochainTensorXIso_hom,
+      G.map_comp_assoc, ← reassoc_of% h]
     exact congr(_ ≫ _ ≫ $(e.hom.naturality _))
 
 end Monoidal
