@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharZero.Defs
 public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 public import TauCeti.RingTheory.PowerSeries.Expand
 public import TauCeti.RingTheory.QCalculus.Series
+import TauCeti.Logic.Equiv.Basic
 import TauCeti.RingTheory.Polynomial.Monic.EulerProduct
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.QCalculus.EulerProduct
@@ -151,23 +152,24 @@ theorem hasProd_inv_one_sub_X (K : Type*) [Field K] [CharZero K] [TopologicalSpa
       _ = 1 := by rw [qPochhammerSeries_mul_qPochhammerInvSeries hu, map_one]
   have hprod := hasProd_expand_rescale_qPochhammerInvSeries_monicIrreducible_ne_X F hu
   rw [mul_inv_cancel₀ hq, rescale_one, RingHom.id_apply, hval] at hprod
-  -- Group the factors by degree.
+  -- Group the factors by degree; `e r` matches the fibre over `r` with the polynomials it counts.
   let d (f : {f : MonicIrreducible F // f.val ≠ Polynomial.X}) : ℕ+ :=
     ⟨f.val.val.natDegree, f.val.property.2.natDegree_pos⟩
+  let e (r : ℕ+) : d ⁻¹' {r} ≃
+      (Polynomial.monicIrreduciblesOfDegree F r \ {Polynomial.X} : Set (Polynomial F)) :=
+    ((Equiv.subtypeSubtypeComm (q := fun f : MonicIrreducible F ↦ f.val.natDegree = r)
+      (p' := fun f ↦ f.val.val ≠ Polynomial.X) (fun _ _ ↦ Iff.rfl)
+      (fun _ _ ↦ PNat.coe_inj.symm)).trans
+      ((Polynomial.monicIrreducibleDegreeEquiv F r).subtypeEquiv fun f ↦ by
+        rw [Polynomial.monicIrreducibleDegreeEquiv_apply])).trans
+      (Equiv.subtypeSubtypeEquivSubtypeInter _ (· ≠ Polynomial.X))
   have hcard (r : ℕ+) : Nat.card (d ⁻¹' {r}) =
-      (Polynomial.monicIrreduciblesOfDegree F r \ {Polynomial.X}).ncard := by
-    rw [Nat.card_coe_set_eq, ← Set.ncard_image_of_injective _
-      (Subtype.val_injective.comp Subtype.val_injective)]
-    congr 1
-    ext f
-    have hd (f) : d f = r ↔ f.val.val.natDegree = r := PNat.coe_inj.symm
-    simp only [Set.mem_image, Set.mem_preimage, Set.mem_singleton_iff, hd, Function.comp_apply,
-      Subtype.exists, exists_and_left, exists_prop, Set.mem_sdiff,
-      Polynomial.mem_monicIrreduciblesOfDegree_iff]
-    grind
+      (Polynomial.monicIrreduciblesOfDegree F r \ {Polynomial.X}).ncard :=
+    Nat.card_congr (e r)
   have hfin (r : ℕ+) : (d ⁻¹' {r}).Finite :=
-    ((finite_monicIrreducible_natDegree_le F r).preimage Subtype.val_injective.injOn).subset
-      fun f hf ↦ (congrArg PNat.val (Set.mem_singleton_iff.mp hf)).le
+    have := (Polynomial.finite_monicIrreduciblesOfDegree F r).sdiff (t := {Polynomial.X})
+    have := this.to_subtype
+    Finite.of_equiv _ (e r).symm
   have hgroup := hprod.pow_natCard_fiber (g := d) hfin (F := fun r : ℕ+ ↦
     expand r r.ne_zero (rescale (u ^ (r : ℕ)) (qPochhammerInvSeries (u ^ (r : ℕ)))))
   simp only [hcard] at hgroup
