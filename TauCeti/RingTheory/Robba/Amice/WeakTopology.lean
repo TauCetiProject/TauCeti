@@ -370,7 +370,14 @@ instance [IsUltrametricDist R] : NonarchimedeanAddGroup (WeakAmiceRing R) where
       (AddSubgroup.pi (Set.Iio N) fun _ ↦
         (IsUltrametricDist.ball_openAddSubgroup R hε).toAddSubgroup).comap
           ((amiceCoeff R).subtype ∘ₗ (toAmiceLinearEquiv R).toLinearMap).toAddMonoidHom
-    exact ⟨⟨V, V.isOpen_of_mem_nhds (hb.mem_of_mem (i := (N, ε)) hε)⟩, hU⟩
+    have hV : (V : Set (WeakAmiceRing R)) =
+        {f | ∀ n < N, (f.toAmice : ℤ → R) n ∈ Metric.ball 0 ε} := by
+      ext f
+      simp [V, AddSubgroup.coe_pi, IsUltrametricDist.ball_openAddSubgroup]
+    refine ⟨⟨V, V.isOpen_of_mem_nhds (g := 0) ?_⟩, ?_⟩
+    · rw [hV]
+      exact hb.mem_of_mem (i := (N, ε)) hε
+    · exact hV.trans_subset hU
 
 /-- Scalar multiplication is jointly continuous for the weak topology. No bound on the norm of the
 coefficient ring is needed, because the coefficients of each series are bounded. -/
@@ -484,11 +491,12 @@ variable {R : Type*} [NormedRing R] [IsUltrametricDist R] [CompleteSpace R]
 
 /-- The estimate behind continuity of multiplication: a product is small in degrees `< N` if one
 factor is small in degrees `< M` and the other in degrees `< N - M`. -/
-private theorem norm_coe_mul_apply_le {C δ : ℝ} (hδ : 0 ≤ δ) (hC : ∀ x : R, ‖x‖ ≤ C) {M N : ℤ}
+private theorem norm_coe_mul_apply_le {C δ : ℝ} (hC : ∀ x : R, ‖x‖ ≤ C) {M N : ℤ}
     {f g : AmiceRing R} (hf : ∀ n < M, ‖(f : ℤ → R) n‖ ≤ δ)
     (hg : ∀ n < N - M, ‖(g : ℤ → R) n‖ ≤ δ) {n : ℤ} (hn : n < N) :
     ‖((f * g : AmiceRing R) : ℤ → R) n‖ ≤ C * δ := by
   have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC 0)
+  have hδ : 0 ≤ δ := (norm_nonneg _).trans (hf (M - 1) (by omega))
   rw [← (hasSum_coeff_mul f g n).tsum_eq]
   refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (mul_nonneg hC₀ hδ) fun y ↦
     (norm_mul_le _ _).trans ?_
@@ -499,34 +507,46 @@ private theorem norm_coe_mul_apply_le {C δ : ℝ} (hδ : 0 ≤ δ) (hC : ∀ x 
 
 variable [BoundedSpace R]
 
-/-- **The weak topology is a ring topology** when the norm of the coefficients is bounded. -/
-instance : IsTopologicalRing (WeakAmiceRing R) := by
+/-- A product of two families tends weakly to zero if, for all `N` and `δ > 0`, there is an `M` such
+that eventually the first family is smaller than `δ` in degrees `< M` and the second one in degrees
+`< N - M`. -/
+private theorem tendsto_mul_zero {ι : Type*} {l : Filter ι} {u v : ι → WeakAmiceRing R}
+    (h : ∀ N : ℤ, ∀ δ > 0, ∃ M : ℤ, (∀ᶠ j in l, ∀ n < M, ‖((u j).toAmice : ℤ → R) n‖ < δ) ∧
+      ∀ᶠ j in l, ∀ n < N - M, ‖((v j).toAmice : ℤ → R) n‖ < δ) :
+    Tendsto (fun j ↦ u j * v j) l (𝓝 0) := by
   obtain ⟨C, hC₀, hC⟩ := exists_pos_forall_norm_le R
-  have hlt {ε : ℝ} (hε : 0 < ε) : C * (ε / (2 * C)) < ε := by
+  refine tendsto_zero_iff.2 fun N ε hε ↦ ?_
+  have hδ : 0 < ε / (2 * C) := by positivity
+  have hlt : C * (ε / (2 * C)) < ε := by
     rw [show C * (ε / (2 * C)) = ε / 2 by field_simp]
     exact half_lt_self hε
+  obtain ⟨M, hu, hv⟩ := h N _ hδ
+  filter_upwards [hu, hv] with j hu hv n hn
+  rw [toAmice_mul]
+  exact (norm_coe_mul_apply_le hC (fun k hk ↦ (hu k hk).le) (fun k hk ↦ (hv k hk).le) hn).trans_lt
+    hlt
+
+/-- **The weak topology is a ring topology** when the norm of the coefficients is bounded. -/
+instance : IsTopologicalRing (WeakAmiceRing R) := by
   -- The coefficients of a fixed series are small below some degree.
   have hsmall (f : WeakAmiceRing R) {δ : ℝ} (hδ : 0 < δ) :
-      ∃ M : ℤ, ∀ n < M, ‖(f.toAmice : ℤ → R) n‖ ≤ δ := by
+      ∃ M : ℤ, ∀ n < M, ‖(f.toAmice : ℤ → R) n‖ < δ := by
     obtain ⟨M, hM⟩ := eventually_atBot.1 <| (mem_amiceCoeff.1 f.toAmice.property).2.eventually
       (Metric.ball_mem_nhds 0 hδ)
-    exact ⟨M, fun n hn ↦ (mem_ball_zero_iff.1 (hM n hn.le)).le⟩
-  refine .of_addGroup_of_nhds_zero ?_ (fun f ↦ ?_) fun f ↦ ?_ <;>
-    refine tendsto_zero_iff.2 fun N ε hε ↦ ?_ <;>
-    have hδ : 0 < ε / (2 * C) := by positivity
-  rotate_left
-  · obtain ⟨M, hM⟩ := hsmall f hδ
-    filter_upwards [tendsto_zero_iff.1 tendsto_id (N - M) _ hδ] with g hg n hn
-    exact (norm_coe_mul_apply_le (f := f.toAmice) (g := g.toAmice) hδ.le hC hM
-      (fun k hk ↦ (hg k hk).le) hn).trans_lt (hlt hε)
-  · obtain ⟨M, hM⟩ := hsmall f hδ
-    filter_upwards [tendsto_zero_iff.1 tendsto_id (N - M) _ hδ] with g hg n hn
-    exact (norm_coe_mul_apply_le (f := g.toAmice) (g := f.toAmice) hδ.le hC
-      (fun k hk ↦ (hg k hk).le) (by simpa using hM) hn).trans_lt (hlt hε)
-  filter_upwards [(tendsto_zero_iff.1 tendsto_id 0 _ hδ).prod_mk
-    (tendsto_zero_iff.1 tendsto_id N _ hδ)] with q hq n hn
-  exact (norm_coe_mul_apply_le (f := q.1.toAmice) (g := q.2.toAmice) hδ.le hC
-    (fun k hk ↦ (hq.1 k hk).le) (fun k hk ↦ (hq.2 k (by simpa using hk)).le) hn).trans_lt (hlt hε)
+    exact ⟨M, fun n hn ↦ mem_ball_zero_iff.1 (hM n hn.le)⟩
+  have hmul : Tendsto (fun q : WeakAmiceRing R × WeakAmiceRing R ↦ q.1 * q.2)
+      (𝓝 0 ×ˢ 𝓝 0) (𝓝 0) :=
+    tendsto_mul_zero fun N δ hδ ↦
+      ⟨0, tendsto_zero_iff.1 tendsto_fst 0 δ hδ, tendsto_zero_iff.1 tendsto_snd (N - 0) δ hδ⟩
+  have hmul_left (f : WeakAmiceRing R) : Tendsto (fun g ↦ f * g) (𝓝 0) (𝓝 0) :=
+    tendsto_mul_zero fun N δ hδ ↦
+      let ⟨M, hM⟩ := hsmall f hδ
+      ⟨M, .of_forall fun _ ↦ hM, tendsto_zero_iff.1 tendsto_id (N - M) δ hδ⟩
+  have hmul_right (f : WeakAmiceRing R) : Tendsto (fun g ↦ g * f) (𝓝 0) (𝓝 0) :=
+    tendsto_mul_zero fun N δ hδ ↦
+      let ⟨M, hM⟩ := hsmall f hδ
+      ⟨N - M, tendsto_zero_iff.1 tendsto_id (N - M) δ hδ, .of_forall fun _ ↦ by simpa using hM⟩
+  exact .of_addGroup_of_nhds_zero hmul hmul_left hmul_right
 
 instance : NonarchimedeanRing (WeakAmiceRing R) where
   is_nonarchimedean := NonarchimedeanAddGroup.is_nonarchimedean
@@ -537,9 +557,9 @@ end Mul
 their norm is bounded. -/
 instance [CompleteSpace R] [BoundedSpace R] : CompleteSpace (WeakAmiceRing R) := by
   refine isUniformInducing_coeffHom.completeSpace (IsClosed.isComplete ?_)
-  refine isClosed_iff_clusterPt.2 fun a ha ↦ ?_
+  refine isClosed_of_closure_subset fun a ha ↦ ?_
   -- `a` is a limit, uniform on the negative half-line, of families tending to zero at `-∞`.
-  have : (𝓝[Set.range coeffHom] a).NeBot := ha
+  have := mem_closure_iff_nhdsWithin_neBot.1 ha
   have hlim : TendstoUniformlyOnFilter (fun (b : ℤ →ᵤ[Set.range Set.Iio] R) n ↦
       UniformOnFun.toFun _ b n) (UniformOnFun.toFun _ a) (𝓝[Set.range coeffHom] a) atBot :=
     ((UniformOnFun.tendsto_iff_tendstoUniformlyOn.1 (tendsto_id.mono_left nhdsWithin_le_nhds)
