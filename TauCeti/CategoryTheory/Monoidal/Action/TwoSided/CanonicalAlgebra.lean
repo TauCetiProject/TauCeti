@@ -188,7 +188,7 @@ theorem homEquiv_symm_eval {M : DeligneProduct k C Cᴹᵒᵖ} (g : M ⊙ₗ �
 /-- Morphisms to the canonical algebra are determined by their evaluations. -/
 theorem hom_ext {M : DeligneProduct k C Cᴹᵒᵖ} {f g : M ⟶ canonicalAlgebra k C}
     (h : f ⊵ₗ 𝟙_ C ≫ eval k C = g ⊵ₗ 𝟙_ C ≫ eval k C) : f = g :=
-  (homEquiv k C M).injective (by simpa only [homEquiv_apply] using h)
+  MonoidalLeftAction.internalHom_hom_ext _ h
 
 /-- The bijection `homEquiv` is natural. -/
 theorem homEquiv_comp {M N : DeligneProduct k C Cᴹᵒᵖ} (g : M ⟶ N) (f : N ⟶ canonicalAlgebra k C) :

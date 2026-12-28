@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Action.End
 public import TauCeti.CategoryTheory.Monoidal.Action.TwoSided.Deligne
 import TauCeti.CategoryTheory.Monoidal.Action.Pentagon
 
@@ -13,10 +14,11 @@ import TauCeti.CategoryTheory.Monoidal.Action.Pentagon
 
 Let `C` be a `k`-linear monoidal category with finite biproducts. The Deligne product
 `C ⊠ Cᴹᵒᵖ` acts on `C` from the left by tensoring on both sides, `(X ⊠ Y) ⊙ Z ≅ X ⊗ (Z ⊗ Y)`.
-This file assembles the action from the functor `TauCeti.DeligneProduct.twoSidedTensorFunctor` and
-its comparisons with the tensor product and the tensor unit. What is left to prove is the pentagon
-identity. Both sides of it are natural and additive in the three objects of `C ⊠ Cᴹᵒᵖ`, so it
-suffices to check it on pairs `X ⊠ Y`, where it is the pentagon identity of the action
+This file makes the functor `TauCeti.DeligneProduct.twoSidedTensorFunctor` to endofunctors of `C`
+monoidal, by its comparisons with the tensor product and the tensor unit; the action is the one
+defined by this monoidal functor. What is left to prove is the pentagon identity. Both sides of it
+are natural and additive in the three objects of `C ⊠ Cᴹᵒᵖ`, so it suffices to check it on pairs
+`X ⊠ Y`, where it is the pentagon identity of the action
 `TauCeti.DeligneProduct.twoSidedLinearTensorAction` of the linear tensor product.
 
 The action is `k`-linear in both variables. It makes `C` a module category over `C ⊠ Cᴹᵒᵖ`, in which
@@ -24,6 +26,8 @@ the internal endomorphisms of the unit are the canonical algebra of `C`.
 
 ## Main declarations
 
+* `TauCeti.DeligneProduct.twoSidedTensorFunctorMopMonoidal`: the monoidal structure of
+  `twoSidedTensorFunctor`, with values in the monoidal opposite of the endofunctors of `C`;
 * `TauCeti.DeligneProduct.twoSidedTensorAction`: the action of `C ⊠ Cᴹᵒᵖ` on `C`;
 * `TauCeti.DeligneProduct.actionObjPairIso`: the isomorphism `(X ⊠ Y) ⊙ Z ≅ X ⊗ (Z ⊗ Y)`, natural in
   the three objects, with `TauCeti.DeligneProduct.actionAssocIso_hom_actionObjPairIso_hom` and
@@ -86,18 +90,6 @@ private theorem assocHom_naturality_right (M N : DeligneProduct k C Cᴹᵒᵖ)
         ((twoSidedTensorFunctor k C).obj M).map (((twoSidedTensorFunctor k C).obj N).map h) :=
   (((twoSidedTensorAssocNatIso k C).hom.app M).app N).naturality h
 
-private theorem assocHom_naturality {M M' N N' : DeligneProduct k C Cᴹᵒᵖ} {Z Z' : C}
-    (f : M ⟶ M') (g : N ⟶ N') (h : Z ⟶ Z') :
-    (((twoSidedTensorFunctor k C).map (f ⊗ₘ g)).app Z ≫
-        ((twoSidedTensorFunctor k C).obj (M' ⊗ N')).map h) ≫ assocHom M' N' Z' =
-      assocHom M N Z ≫ ((twoSidedTensorFunctor k C).map f).app _ ≫
-        ((twoSidedTensorFunctor k C).obj M').map
-          (((twoSidedTensorFunctor k C).map g).app Z ≫
-            ((twoSidedTensorFunctor k C).obj N').map h) := by
-  simp only [tensorHom_def, Functor.map_comp, NatTrans.comp_app, Category.assoc,
-    assocHom_naturality_right, reassoc_of% assocHom_naturality_middle,
-    reassoc_of% assocHom_naturality_left]
-
 section
 
 attribute [local instance] twoSidedLinearTensorAction
@@ -158,32 +150,58 @@ private theorem pentagon_assocHom (M N K : DeligneProduct k C Cᴹᵒᵖ) (Z : C
 
 end Naturality
 
+section Monoidal
+
+attribute [local instance] endofunctorMonoidalCategory
+
+attribute [local ext] MonoidalOpposite.hom_ext
+
+/-- The functor `twoSidedTensorFunctor` is monoidal for the composition of endofunctors, in the
+order in which `M ⊗ N` corresponds to `N` followed by `M`. The comparisons are
+`twoSidedTensorAssocNatIso` and `twoSidedTensorUnitIso`. -/
+noncomputable instance twoSidedTensorFunctorMopMonoidal :
+    (twoSidedTensorFunctor k C ⋙ mopFunctor (C ⥤ C)).Monoidal :=
+  -- The tensor product of endofunctors is their composition, so on components the axioms are by
+  -- definition the statements about `assocHom` and `twoSidedTensorUnitIso` used below, up to the
+  -- identity components of the associator and the unitors of `C ⥤ C`.
+  Functor.CoreMonoidal.toMonoidal <| Functor.CoreMonoidal.mk'
+    (εIso := (twoSidedTensorUnitIso k C).symm.mop)
+    (μIso := fun M N ↦ (((twoSidedTensorAssocNatIso k C).app M).app N).symm.mop)
+    (μIso_inv_natural_left := fun f N ↦ by
+      ext Z
+      exact (assocHom_naturality_left f N Z).symm)
+    (μIso_inv_natural_right := fun M g ↦ by
+      ext Z
+      exact (assocHom_naturality_middle M g Z).symm)
+    (oplax_associativity := fun M N K ↦ by
+      ext Z
+      exact (congrArg _ (Category.comp_id _)).trans
+        ((Functor.actionPentagon_iff ..).1 (pentagon_assocHom M N K Z)).symm)
+    (oplax_left_unitality := fun M ↦ by
+      ext Z
+      exact ((congrArg _ (twoSidedTensorFunctor_map_leftUnitor k C M Z).symm).trans
+        (((twoSidedTensorFunctor k C).mapIso (λ_ M)).app Z).inv_hom_id).symm)
+    (oplax_right_unitality := fun M ↦ by
+      ext Z
+      exact ((congrArg _ (twoSidedTensorFunctor_map_rightUnitor k C M Z).symm).trans
+        (((twoSidedTensorFunctor k C).mapIso (ρ_ M)).app Z).inv_hom_id).symm)
+
 /-- **The two-sided action**: the Deligne product `C ⊠ Cᴹᵒᵖ` acts on `C` from the left by
-`(X ⊠ Y) ⊙ Z ≅ X ⊗ (Z ⊗ Y)`. -/
+`(X ⊠ Y) ⊙ Z ≅ X ⊗ (Z ⊗ Y)`. It is the action defined by the monoidal functor
+`twoSidedTensorFunctor` to endofunctors. -/
 noncomputable instance twoSidedTensorAction : MonoidalLeftAction (DeligneProduct k C Cᴹᵒᵖ) C where
+  __ := MonoidalLeftAction.actionOfMonoidalFunctorToEndofunctorMop
+    (twoSidedTensorFunctor k C ⋙ mopFunctor (C ⥤ C))
+  -- The data agree by definition with those of the action above. They are repeated so that the
+  -- `simp` lemmas for `actionOfMonoidalFunctorToEndofunctorMop` do not rewrite `M ⊙ₗ Z` and
+  -- `f ⊵ₗ Z` for the two-sided action.
   actionObj M Z := ((twoSidedTensorFunctor k C).obj M).obj Z
   actionHomLeft f Z := ((twoSidedTensorFunctor k C).map f).app Z
   actionHomRight M _ _ h := ((twoSidedTensorFunctor k C).obj M).map h
   actionAssocIso M N Z := (((twoSidedTensorAssocNatIso k C).app M).app N).app Z
   actionUnitIso Z := (twoSidedTensorUnitIso k C).app Z
-  -- With the data above, the axioms are by definition statements about `twoSidedTensorFunctor` and
-  -- its comparisons, which the lemmas used below prove.
-  id_actionHomLeft M Z := congr(($((twoSidedTensorFunctor k C).map_id M)).app Z)
-  actionHom_comp f₁ f₂ g₁ g₂ := by
-    simp only [Functor.map_comp, NatTrans.comp_app, Category.assoc, NatTrans.naturality_assoc]
-  actionAssocIso_hom_naturality {M M' N N' Z Z'} f g h := by
-    exact assocHom_naturality f g h
-  actionUnitIso_hom_naturality h := ((twoSidedTensorUnitIso k C).hom.naturality h).symm
-  whiskerLeft_actionHomLeft M N N' f Z := by
-    exact (Iso.eq_comp_inv ((((twoSidedTensorAssocNatIso k C).app M).app N').app Z)).2
-      (assocHom_naturality_middle M f Z) |>.trans (Category.assoc _ _ _)
-  whiskerRight_actionHomLeft {M M'} N f Z := by
-    exact (Iso.eq_comp_inv ((((twoSidedTensorAssocNatIso k C).app M').app N).app Z)).2
-      (assocHom_naturality_left f N Z) |>.trans (Category.assoc _ _ _)
-  associator_actionHom M N K Z := by
-    exact (Functor.actionPentagon_iff ..).1 (pentagon_assocHom M N K Z)
-  leftUnitor_actionHom M Z := twoSidedTensorFunctor_map_leftUnitor k C M Z
-  rightUnitor_actionHom M Z := twoSidedTensorFunctor_map_rightUnitor k C M Z
+
+end Monoidal
 
 section API
 

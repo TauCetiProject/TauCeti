@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
+import Mathlib.CategoryTheory.Adjunction.PartialAdjoint
 
 /-!
 # Right adjoints of functors out of a category with a finite split simple family
@@ -85,12 +86,10 @@ split simple family `S` has a right adjoint if the modules `F.obj (S i) ⟶ Y` a
 rank. -/
 theorem isLeftAdjoint [∀ i Y, Module.Free R (F.obj (S i) ⟶ Y)]
     [∀ i Y, Module.Finite R (F.obj (S i) ⟶ Y)] : F.IsLeftAdjoint := by
-  choose G ε hε using fun Y ↦ hS.exists_bijective_map_comp F Y
-  let e (X : C) (Y : D) : (X ⟶ G Y) ≃ (F.obj X ⟶ Y) :=
-    Equiv.ofBijective (fun g ↦ F.map g ≫ ε Y) (hS.bijective_map_comp F (ε Y) (hε Y) X)
-  exact (Adjunction.adjunctionOfEquivRight (G_obj := G) (fun X Y ↦ (e X Y).symm)
-    (fun X' X Y f g ↦ by
-      rw [Equiv.symm_apply_eq, Equiv.ofBijective_apply, F.map_comp, Category.assoc]
-      exact congrArg _ (Equiv.apply_symm_apply (e X Y) g).symm)).isLeftAdjoint
+  refine Functor.isLeftAdjoint_of_rightAdjointObjIsDefined_eq_top (funext fun Y ↦ eq_true ?_)
+  obtain ⟨X, ε, hε⟩ := hS.exists_bijective_map_comp F Y
+  exact Functor.RepresentableBy.isRepresentable (Y := X)
+    { homEquiv := Equiv.ofBijective _ (hS.bijective_map_comp F ε hε _)
+      homEquiv_comp := fun f g ↦ by simp }
 
 end TauCeti.IsSplitSimpleFamily
