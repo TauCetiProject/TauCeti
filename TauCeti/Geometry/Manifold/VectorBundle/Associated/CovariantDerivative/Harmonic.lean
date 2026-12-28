@@ -41,6 +41,11 @@ harmonic representative: `ℋ¹_Θ ≃ H¹_Θ`.
   maps `ℋ¹_Θ` to the space of harmonic one-forms of `Φ_u^* Θ`.
 * `TauCeti.AssociatedBundle.gaugePullback_mem_adHarmonicOneForms_iff_of_mem_gaugeStabilizer`: the
   stabilizer of `Θ` preserves `ℋ¹_Θ`.
+* `TauCeti.AssociatedBundle.finiteDimensional_adHarmonicOneForms`: over a compact base, `ℋ¹_Θ` is
+  finite-dimensional.
+* `TauCeti.AssociatedBundle.mk_adHarmonicOneFormsEquiv_symm`,
+  `TauCeti.AssociatedBundle.gaugeEquiv_adHarmonicOneFormsEquiv`: the inverse of `ℋ¹_Θ ≃ H¹_Θ`
+  picks harmonic representatives, and the isomorphism commutes with gauge transformations.
 
 ## References
 
@@ -169,6 +174,17 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
+omit [IG.Boundaryless] in
+/-- Over a compact Riemannian manifold, with an `Ad`-invariant inner product on the Lie algebra, the
+harmonic one-forms of a connection form are finite-dimensional. -/
+theorem finiteDimensional_adHarmonicOneForms :
+    FiniteDimensional ℝ (adHarmonicOneForms hΘ (leviCivitaConnection I₀ M)) := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  have := (isMetricCompatible_covariantDerivative (F := AdjointModule IG G)
+    hΘ).finiteDimensional_harmonicOneForms
+  exact .of_injective (adTensorialOneFormsEquivSection.toLinearMap.restrict fun _ h ↦ h)
+    fun a b h ↦ Subtype.ext (adTensorialOneFormsEquivSection.injective (congrArg Subtype.val h))
+
 /-- The class in `H¹_Θ` of a harmonic one-form. -/
 private def adHarmonicOneFormsToCohomology :
     adHarmonicOneForms hΘ (leviCivitaConnection I₀ M) →ₗ[ℝ] adCohomologyOne hβ hΘ :=
@@ -227,6 +243,30 @@ theorem adHarmonicOneFormsEquiv_apply (hF : ∀ p v z, β ((gaugeCurvature β Θ
     adHarmonicOneFormsEquiv hβ hΘ hF η = adCohomologyOne.mk hβ hΘ
       ⟨η, LinearMap.mem_ker.2 ((mem_adHarmonicOneForms_iff hΘ _ hβ).1 η.property).2⟩ :=
   (rfl)
+
+/-- The inverse of the Hodge isomorphism picks a harmonic representative: the class of
+`(adHarmonicOneFormsEquiv hβ hΘ hF).symm c` is `c`. -/
+@[simp]
+theorem mk_adHarmonicOneFormsEquiv_symm (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0)
+    (c : adCohomologyOne hβ hΘ) :
+    adCohomologyOne.mk hβ hΘ
+      ⟨((adHarmonicOneFormsEquiv hβ hΘ hF).symm c : adTensorialForms G P I₀ IG 1),
+      LinearMap.mem_ker.2 ((mem_adHarmonicOneForms_iff hΘ _ hβ).1
+        ((adHarmonicOneFormsEquiv hβ hΘ hF).symm c).property).2⟩ = c :=
+  (adHarmonicOneFormsEquiv hβ hΘ hF).apply_symm_apply c
+
+/-- **Gauge naturality of the Hodge isomorphism**: the isomorphism `H¹_Θ ≃ H¹_{Φ_u^* Θ}` induced by
+a gauge transformation `u` corresponds, under the Hodge isomorphisms, to the pullback `Φ_u^*` of
+harmonic one-forms. -/
+theorem gaugeEquiv_adHarmonicOneFormsEquiv
+    (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0) (u : gaugeGroup G P I₀ IG)
+    (hF' : ∀ p v z, β ((gaugeCurvature β (SmoothForm.mpullback (gaugeMap u)
+      (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) Θ)).val p v) z = 0)
+    (η : adHarmonicOneForms hΘ (leviCivitaConnection I₀ M)) :
+    adCohomologyOne.gaugeEquiv hβ hΘ u (adHarmonicOneFormsEquiv hβ hΘ hF η) =
+      adHarmonicOneFormsEquiv hβ (hΘ.mpullback_gaugeMap u.property) hF'
+        ⟨gaugePullback u η, (gaugePullback_mem_adHarmonicOneForms_iff hΘ _ u).2 η.property⟩ := by
+  rw [adHarmonicOneFormsEquiv_apply, adHarmonicOneFormsEquiv_apply, adCohomologyOne.gaugeEquiv_mk]
 
 end Hodge
 

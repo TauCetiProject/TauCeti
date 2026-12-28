@@ -73,6 +73,7 @@ variable {B G F : Type*}
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [DistribMulAction G F] [SMulCommClass G ℝ F] [ContinuousSMul G F]
+  [ContMDiffSMul IG 𝓘(ℝ, F) 1 G F]
 
 /-- **Gauge covariance of the induced covariant derivative.** Let `A` be a connection form, `u` a
 gauge transformation and `σ` a section of `P ×_G F` differentiable at `x`. The covariant derivative
@@ -80,7 +81,7 @@ induced by the transformed connection `u · A = (Φ_{u⁻¹})^* A` of the transf
 `y ↦ ρ(u) (σ y)` is the transform of the covariant derivative of `σ`:
 
 `∇^{u · A}_v (ρ(u) σ) = ρ(u) (∇^A_v σ)`. -/
-theorem covariantDerivative_mpullback_gaugeMap_inv_gaugeAction [ContMDiffSMul IG 𝓘(ℝ, F) 1 G F]
+theorem covariantDerivative_mpullback_gaugeMap_inv_gaugeAction
     {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
     (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG)
     {σ : ∀ y, AssociatedBundle G P F y} {x : B}
@@ -117,20 +118,18 @@ theorem covariantDerivative_mpullback_gaugeMap_inv_gaugeAction [ContMDiffSMul IG
 parallel, for the connection induced by `A` on its source and that induced by `Φ_u^* A` on its
 target. -/
 theorem hom_gaugeAction_inv_eq_zero {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
-    [ContMDiffSMul IG 𝓘(ℝ, F) ∞ G F] [FiniteDimensional ℝ EB]
-    [T2Space B] [ContMDiffVectorBundle ∞ F (AssociatedBundle G P F) IB]
+    [FiniteDimensional ℝ EB] [T2Space B] [ContMDiffVectorBundle 1 F (AssociatedBundle G P F) IB]
     (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG) (x : B) :
     (covariantDerivative (F := F) A).hom (covariantDerivative (F := F)
         (SmoothForm.mpullback (gaugeMap u)
           (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) A))
       (fun y ↦ (gaugeAction ℝ F y u⁻¹ : AssociatedBundle G P F y →L[ℝ] AssociatedBundle G P F y))
       x = 0 := by
-  have : ContMDiffVectorBundle 1 F (AssociatedBundle G P F) IB := .of_le (n := ∞) (by simp)
   obtain ⟨u, rfl⟩ := inv_surjective u
   simp only [inv_inv]
   ext v w
   rw [CovariantDerivative.hom_apply_eq_extend _ _
-    ((contMDiff_gaugeAction u).mdifferentiableAt (by norm_num))]
+    ((contMDiff_gaugeAction (n := 1) u).mdifferentiableAt one_ne_zero)]
   simpa [sub_eq_zero] using covariantDerivative_mpullback_gaugeMap_inv_gaugeAction hA u
     (FiberBundle.mdifferentiableAt_extend IB F w) v
 

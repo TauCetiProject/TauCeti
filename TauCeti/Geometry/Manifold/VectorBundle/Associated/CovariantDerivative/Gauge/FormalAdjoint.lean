@@ -107,7 +107,8 @@ theorem smoothFormalAdjoint_gaugePullback_apply (hA : IsConnectionForm A)
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G)
     (hA.mpullback_gaugeMap u.property) ⊤
   have h := CovariantDerivative.formalAdjoint_comp_of_hom_eq_zero _ _ covT
-    ((contMDiff_gaugeAction u⁻¹).mdifferentiableAt (by simp)) (hom_gaugeAction_inv_eq_zero hA u x)
+    ((contMDiff_gaugeAction (n := ⊤) u⁻¹).mdifferentiableAt (by simp))
+    (hom_gaugeAction_inv_eq_zero hA u x)
     (adTensorialOneFormsEquivSection η).mdifferentiableAt
   rw [CovariantDerivative.smoothFormalAdjoint_apply, CovariantDerivative.smoothFormalAdjoint_apply]
   refine Eq.trans (congrArg (fun α ↦ CovariantDerivative.formalAdjoint _ covT α x) ?_) h
@@ -134,7 +135,7 @@ theorem smoothExteriorCodifferential_gaugePullback_apply (hA : IsConnectionForm 
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G)
     (hA.mpullback_gaugeMap u.property) ⊤
   refine CovariantDerivative.smoothExteriorCodifferential_apply_of_hom_eq_zero _ _ covT
-    (fun y v ↦ ?_) ((contMDiff_gaugeAction u⁻¹).mdifferentiableAt (by simp))
+    (fun y v ↦ ?_) ((contMDiff_gaugeAction (n := ⊤) u⁻¹).mdifferentiableAt (by simp))
     (hom_gaugeAction_inv_eq_zero hA u x)
   rw [toContMDiffSection_apply, toContMDiffSection_apply,
     coe_adTensorialFormsEquivAdjointBundleForms, coe_adTensorialFormsEquivAdjointBundleForms,
