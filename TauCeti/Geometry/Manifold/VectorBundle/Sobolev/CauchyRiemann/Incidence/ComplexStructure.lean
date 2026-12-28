@@ -16,8 +16,9 @@ A continuous complex structure `C` on a real vector bundle `W` makes it a comple
 equal, but not definitionally, `C.Fiber` and `C'.Fiber` are different types. This file moves a
 smooth real Cauchy–Riemann operator from `C'.Fiber` to `C.Fiber`, with the same values on the
 underlying sections of `W` and with incidence operators of the same nullity
-(`TauCeti.IsRealCauchyRiemannOperator.exists_of_complexStructure_eq`). This applies to the normal
-bundle of a curve that is pseudoholomorphic for two almost complex structures agreeing along it.
+(`IsRealCauchyRiemannOperator.exists_finrank_ker_sobolevLIncidence_eq_of_complexStructure_eq`).
+This applies to the normal bundle of a curve that is pseudoholomorphic for two almost complex
+structures agreeing along it.
 -/
 
 public section
@@ -43,7 +44,7 @@ structures on a real vector bundle over a Riemann surface. Every smooth real Cau
 real bundle, and their incidence operators at any points have the same nullity, whatever the finite
 bundle atlases and the exponents above `1` used to realize them, if Sobolev sections have continuous
 representatives. -/
-theorem exists_of_complexStructure_eq
+theorem exists_finrank_ker_sobolevLIncidence_eq_of_complexStructure_eq
     {C C' : TauCeti.Bundle.ContinuousComplexStructure P W} (h : C' = C) :
     letI := VectorBundle.restrictScalars ℝ ℂ G C.Fiber
     letI := VectorBundle.restrictScalars ℝ ℂ G C'.Fiber

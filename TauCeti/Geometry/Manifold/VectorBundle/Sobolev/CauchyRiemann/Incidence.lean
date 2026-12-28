@@ -178,8 +178,8 @@ theory of operators extended by finitely many constraints
   constrained problem through the evaluation of smooth kernel elements.
 * `TauCeti.IsRealCauchyRiemannOperator.finrank_ker_sobolevLIncidence_eq`: the nullity of the
   incidence operator depends neither on the exponent nor on the bundle atlas.
-* `TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_bijective_of_index_eq`: at index zero, an
-  incidence operator of maximal rank is bijective.
+* `IsRealCauchyRiemannOperator.sobolevLIncidence_bijective_of_injective_or_surjective_of_index_eq`:
+  at index zero, an incidence operator of maximal rank is bijective.
 * `TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_bijective_of_le_index`: on a line bundle
   of degree `d` with `2 (d + 1) ≤ ind D_p`, the incidence operator at `d + 1` distinct points is
   bijective.
@@ -448,11 +448,13 @@ theorem index_sobolevLIncidence (hp : 1 < p) (hp_top : p ≠ ⊤)
 /-- **Maximal rank and index zero give bijectivity.** If the index of `D_p` is the real dimension
 `2 n · #ι` of the space of values at the points, where `n` is the complex rank of `V`, an incidence
 operator that is injective or onto is bijective. -/
-theorem sobolevLIncidence_bijective_of_index_eq (hp : 1 < p) (hp_top : p ≠ ⊤)
+theorem sobolevLIncidence_bijective_of_injective_or_surjective_of_index_eq
+    (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} [Finite ι]
-    {x : ι → M} (hind : (hD.sobolevL A hDs volume p).index = 2 * finrank ℂ F * Nat.card ι)
+    {x : ι → M}
     (h : Injective (sobolevLIncidence A hD hDs hc x) ∨
-      Surjective (sobolevLIncidence A hD hDs hc x)) :
+      Surjective (sobolevLIncidence A hD hDs hc x))
+    (hind : (hD.sobolevL A hDs volume p).index = 2 * finrank ℂ F * Nat.card ι) :
     Bijective (sobolevLIncidence A hD hDs hc x) := by
   have hF := isFredholm_sobolevLIncidence A hD hDs hp hp_top hc x
   have h0 : (sobolevLIncidence A hD hDs hc x).index = 0 := by

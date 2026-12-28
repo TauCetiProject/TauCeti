@@ -135,11 +135,12 @@ private theorem exists_operator_eq_add {J' : SmoothAlmostComplexStructure I' X}
   let := VectorBundle.restrictScalars ℝ ℂ G (f.normalComplexStructure hn J' hdim hJ').Fiber
   have := f.contMDiffVectorBundle_normalComplexStructure hn J G (m := ∞) (by simp) hdim hJ
   have := f.contMDiffVectorBundle_normalComplexStructure hn J' G (m := ∞) (by simp) hdim hJ'
-  obtain ⟨D, hD, hDs, hDD, hker⟩ := exists_of_complexStructure_eq (G := G)
-    (normalComplexStructure_congr hdim hval hJ' hJ)
-    (isRealCauchyRiemannOperator_normalCauchyRiemannOperator (f := f) (hn := hn) P G
-      (by simp) hdim hf')
-    (f.contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator J' hn hdim hJ' hf')
+  obtain ⟨D, hD, hDs, hDD, hker⟩ :=
+    exists_finrank_ker_sobolevLIncidence_eq_of_complexStructure_eq (G := G)
+      (normalComplexStructure_congr hdim hval hJ' hJ)
+      (isRealCauchyRiemannOperator_normalCauchyRiemannOperator (f := f) (hn := hn) P G
+        (by simp) hdim hf')
+      (f.contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator J' hn hdim hJ' hf')
   refine ⟨D, hD, hDs, fun s x ↦ ContinuousLinearMap.ext fun v ↦ ?_, hker⟩
   apply ((JN).fiberEquiv x).injective
   have h := (hDD (fun y ↦ (JN).fiberEquiv y (s y)) x v).trans (hα _ x v)
@@ -462,8 +463,8 @@ theorem exists_compatible_mem_nhds_normalIncidenceSign_ne_zero
   rw [hc₁, hcard] at hind
   rw [f.normalIncidenceSign_eq J' hn hdim hJ' hf' x A h1 h4 hc, Ne,
     IsRealCauchyRiemannOperator.incidenceSign_eq_zero_iff, not_not]
-  exact sobolevLIncidence_bijective_of_index_eq A _ _ h1 h4 hc
-    (hind.trans (by rw [finrank_self, Nat.cast_one, mul_one])) (hreg A h1 h4 hc)
+  exact sobolevLIncidence_bijective_of_injective_or_surjective_of_index_eq A _ _ h1 h4 hc
+    (hreg A h1 h4 hc) (hind.trans (by rw [finrank_self, Nat.cast_one, mul_one]))
 
 end LineBundle
 
