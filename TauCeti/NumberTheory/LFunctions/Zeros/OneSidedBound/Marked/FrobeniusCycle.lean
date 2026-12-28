@@ -5,23 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Marked.Basic
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Marked.CycleScales
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Marked.ScalingExponent
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LetterEmbedding
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.DivisorConstant
-public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.LargeDegree
 
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ExceptionalPrimes.ResidueField
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Marked.CycleScales
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.ConjugateFixed
 import TauCeti.NumberTheory.Padics.Basic
+import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
 # The Frobenius cycle of a marked prime
 
 Fix admissible data `D`, its cyclotomic host field `E = P.hostField (22 * D.e)` at level
 `s = 22 * D.e`, an exceptional prime `p`, and an embedding `ι : ℂ →+* F` into an ultrametric
-normed field over `ℚ_[p]` with valuation ring `𝒪 = ι.integralScalarSubring`. For any prime `l` of
+normed field over `ℚ_[p]` with induced integral scalars `𝒪 = ι.integralScalarSubring`, the
+subring `{z : ℂ | ‖ι z‖ ≤ 1}` of complex numbers carried into the valuation ring of `F`. For any
+prime `l` of
 `𝓞 E` and any orbit `t` of length `N = orderOf (u(-p)) / o₀(p)` under multiplication by
 `u(-p ^ o₀(p))` inside the labels inducing `l` or `l.conjPlace`, exceptionality automatically
 forces `l` to be split (`l.conjPlace ≠ l`), and the localized letter embeddings
@@ -30,9 +31,9 @@ forces `l` to be split (`l.conjPlace ≠ l`), and the localized letter embedding
 parities given by whether `t i` induces `l`
 (`AdmissibleData.IsExceptional.exists_frobeniusCycle`).
 
-The general large-degree criterion `AdmissibleData.isLargeDegree_of_frobeniusCycle`
-(`Marked/CycleScales.lean`) specializes to the cycle of an exceptional prime `p ≤ D.x₁`
-(`AdmissibleData.IsExceptional.isLargeDegree_of_frobeniusCycle`). When a cycle with `T.p = p`
+The general large-degree criterion `AdmissibleData.isLargeDegree_of_frobeniusCycle` and its
+exceptional-prime specialization `AdmissibleData.IsExceptional.isLargeDegree_of_frobeniusCycle`
+both live in `Marked/CycleScales.lean`. When a cycle with `T.p = p`
 additionally satisfies the counting identity
 `D.heckeScalingExponent p ι l = x * D.b * #{i | T.isEven i = true}` (as supplied by an a-place
 orbit), three times its divisor constant is bounded by
@@ -43,8 +44,6 @@ orbit), three times its divisor constant is bounded by
 
 * `TauCeti.OneSidedBound.AdmissibleData.IsExceptional.exists_frobeniusCycle`: construction of the
   `FrobeniusCycle` over `Localization.AtPrime l.asIdeal` and `ι.integralScalarSubring`.
-* `TauCeti.OneSidedBound.AdmissibleData.IsExceptional.isLargeDegree_of_frobeniusCycle`: the
-  large-degree condition for the Frobenius cycle of an exceptional prime `p ≤ D.x₁`.
 * `TauCeti.OneSidedBound.AdmissibleData.three_mul_divisorConstant_le_of_heckeScalingExponent`: the
   divisor-constant bound in terms of `D.heckeScalingExponent`.
 
@@ -53,8 +52,7 @@ orbit), three times its divisor constant is bounded by
 Adapted from `New/UpperBound/Divisibility/MarkOperator.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic, PBC)
 at commit `72fead102f663d5c7a407964a13dc0cf9d977207`, declarations
-`New.Data.IsMarked.exists_frobeniusCycle`, `New.Data.isLargeDegree_of_le_card`, and
-`New.Data.three_mul_divisorConstant_le`.
+`New.Data.IsMarked.exists_frobeniusCycle` and `New.Data.three_mul_divisorConstant_le`.
 -/
 
 public noncomputable section
@@ -92,18 +90,14 @@ theorem IsExceptional.exists_frobeniusCycle {D : AdmissibleData P vacuumBound x}
   have hw_sq : ((Real.sqrt p : ℝ) : ℂ) ^ 2 = (p : ℂ) := by
     norm_cast
     exact Real.sq_sqrt (Nat.cast_nonneg p)
-  have hw_mem : ((Real.sqrt p : ℝ) : ℂ) ∈ ι.integralScalarSubring := by
-    rw [RingHom.mem_integralScalarSubring]
-    have hsq : ‖ι ((Real.sqrt p : ℝ) : ℂ)‖ ^ 2 ≤ 1 := by
-      rw [← norm_pow, ← map_pow, hw_sq, map_natCast]
-      exact TauCeti.norm_natCast_p_lt_one.le
-    nlinarith [norm_nonneg (ι ((Real.sqrt p : ℝ) : ℂ))]
+  have hw_mem : ((Real.sqrt p : ℝ) : ℂ) ∈ ι.integralScalarSubring :=
+    ι.mem_integralScalarSubring_of_isIntegral (fun _ _ _ ↦ norm_pow _ _)
+      (IsIntegral.of_pow (by decide : 0 < 2) (by rw [hw_sq]; exact isIntegral_natCast p))
   have : l.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) := by
     rw [← P.padicPrime_comp_embeddingToward (22 * D.e) ι (ht_ind 0)]
     infer_instance
-  have hpl : (p : 𝓞 (P.hostField (22 * D.e))) ∈ l.asIdeal := by
-    rw [← P.padicPrime_comp_embeddingToward (22 * D.e) ι (ht_ind 0)]
-    exact (ι.comp (P.embeddingToward (22 * D.e) p ι l (t 0))).natCast_p_mem_padicPrime p
+  have hpl : (p : 𝓞 (P.hostField (22 * D.e))) ∈ l.asIdeal :=
+    (l.asIdeal.natCast_mem_iff_dvd_of_liesOver (p := p)).mpr (dvd_refl p)
   have hl : l.conjPlace ≠ l := P.conjPlace_ne_of_even_orderOf_placeOfInt hpl
     (even_iff_two_dvd.mpr ((dvd_pow_self 2 D.e_pos.ne').trans
       (h.two_pow_dvd_orderOf_placeOfInt Fact.out)))
@@ -126,36 +120,6 @@ theorem IsExceptional.exists_frobeniusCycle {D : AdmissibleData P vacuumBound x}
       h.legendreSym_eq_neg_one h.odd_o₀]
     rcases ht_ind i with hi | hi <;> simp [hi, hl]
   · rw [h.natCard_residueField l.asIdeal, h_order, pow_mul]
-
-/-- **Large-degree condition at an exceptional prime.** If `p ≤ D.x₁` is exceptional and `T` is a
-Frobenius cycle with `T.p = p`, `T.e = o₀(p)`, and `orderOf (u(-p)) = o₀(p) * N`, then `T`
-satisfies `IsLargeDegree` for the source rank `3 ^ D.e' + 1 - 2 ^ D.e`, degree `x * D.b`, block
-size `D.ceilLogLifts p`, and proportion `1 / ((2 ^ D.e) ^ 2 * f)`, where
-`f = Fintype.card (InfinitePlace (P.hostField (22 * D.e)))` is the number of infinite places of the
-cyclotomic host of `D`. -/
-theorem IsExceptional.isLargeDegree_of_frobeniusCycle {D : AdmissibleData P vacuumBound x}
-    {W R : Type*} [CommRing W] [IsLocalRing W] [CommRing R] {p N : ℕ} (h : D.IsExceptional p)
-    (hp₁ : p ≤ D.x₁) (T : FrobeniusCycle W R N) (hTp : T.p = p) (hTe : T.e = P.o₀ p)
-    (h_order : orderOf (P.placeOfInt (22 * D.e) (-(p : ℤ))) = P.o₀ p * N) :
-    T.IsLargeDegree (3 ^ D.e' + 1 - 2 ^ D.e) (x * D.b) (D.ceilLogLifts p)
-      (1 / ((2 ^ D.e : ℝ) ^ 2 * Fintype.card (InfinitePlace (P.hostField (22 * D.e))))) := by
-  have hp : p.Prime := hTp ▸ T.prime
-  have hp3 : 3 ≤ T.p := hTp.symm ▸ (by decide : 3 ≤ 11).trans
-    (P.eleven_le_of_legendreSym_ne_one hp.ne_zero h.legendreSym_ne_one)
-  have hlen : 2 ^ D.e ≤ T.e * N := by
-    rw [hTe, ← h_order]
-    exact Nat.le_of_dvd (orderOf_pos _) (h.two_pow_dvd_orderOf_placeOfInt hp)
-  have hN_le : N ≤ Fintype.card (InfinitePlace (P.hostField (22 * D.e))) := by
-    have hle : N ≤ orderOf (P.placeOfInt (22 * D.e) (-(p : ℤ))) := by
-      rw [h_order]
-      exact Nat.le_mul_of_pos_left N h.odd_o₀.pos
-    have hcard : Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ =
-        Fintype.card (InfinitePlace (P.hostField (22 * D.e))) :=
-      (Fintype.card_congr (P.hostPlaceEquiv (22 * D.e))).symm
-    exact hle.trans (orderOf_le_card_univ.trans_eq hcard)
-  rw [← hTp]
-  exact D.isLargeDegree_of_frobeniusCycle T hp3 (hTp.symm ▸ hp₁)
-    (by rw [hTp, hTe]; exact h.o₀_le_ceilLogLifts) hlen hN_le
 
 /-- **Divisor-constant bound from the a-place count.** For any Frobenius cycle `T` with `T.p = p`
 whose even letters count the a-places inducing `l`, three times the divisor constant at the source

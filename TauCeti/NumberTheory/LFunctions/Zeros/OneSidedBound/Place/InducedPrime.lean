@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.FrobeniusOrbit
-import TauCeti.NumberTheory.NumberField.Cyclotomic.InertCongruence
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.SignedFrobenius
 import TauCeti.RingTheory.Frobenius
 
 /-!
@@ -90,29 +90,6 @@ theorem asIdeal_hostPadicPrime_mul (P : Parameters) (s : ℕ) (ι : ℂ →+* F)
   rw [Ideal.mem_inv_pointwise_smul_iff, mem_hostPadicPrime_iff]
   simp only [mem_hostPadicPrime_iff, P.hostEmbedding_apply, map_mul, AlgEquiv.mul_apply,
     RingOfIntegers.coe_eq_algebraMap, NumberField.algebraMap_smul_eq_apply]
-
-/-- At a prime `p` inert in the quadratic base and an odd exponent `e`, the signed Frobenius
-automorphism attached to `u(-p ^ e)` composed with complex conjugation acts as the `p ^ e`-th
-power modulo `p` on `𝓞 (P.hostField s)`. -/
-theorem natCast_dvd_pow_sub_smul_placeOfInt_neg_pow_mul_complexConj (P : Parameters) (s : ℕ)
-    {p : ℕ}
-    [Fact p.Prime] (hp : legendreSym P.d p = -1) {e : ℕ} (he : Odd e)
-    (z : 𝓞 (P.hostField s)) :
-    let g := (autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm
-      (P.placeOfInt s (-((p : ℤ) ^ e)))
-    (p : 𝓞 (P.hostField s)) ∣ z ^ p ^ e -
-      ((g.restrictScalars ℚ * (complexConj (P.hostField s)).restrictScalars ℚ) • z) := by
-  intro g
-  have hunit : IsUnit ((-((p : ℤ) ^ e) : ℤ) : ZMod P.q₀) := by
-    push_cast
-    exact ((P.isUnit_natCast_of_legendreSym_ne_one Fact.out (by rw [hp]; decide)).pow e).neg
-  have hroot : g (P.hostRoot s) = (P.hostRoot s ^ (p ^ e))⁻¹ := by
-    have h := P.autEquivPow_symm_placeOfInt_apply s (P.irreducible_cyclotomic_baseField s)
-      (a := -((p : ℤ) ^ e)) (P.isPrimitiveRoot_hostRoot s).pow_eq_one
-    rw [ite_eq_left hunit, zpow_neg, ← Nat.cast_pow, zpow_natCast] at h
-    exact h
-  exact (P.isPrimitiveRoot_hostRoot s).natCast_dvd_pow_sub_smul_complexConj_of_inert
-    (P.inertiaDeg_span_natCast_baseField_of_legendreSym_eq_neg_one hp) he g hroot z
 
 /-- At a prime inert in the base, signed multiplication of the label by `−p^j`, with `j` odd,
 induces the complex conjugate prime. Inertness is expressed by the Legendre symbol `−1`;

@@ -9,15 +9,16 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.InducedP
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Localization
 
 import Mathlib.Algebra.CharP.Quotient
-import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.SignedFrobenius
 import TauCeti.NumberTheory.NumberField.CMField.PadicEmbedding
 import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Directed and localized letter embeddings
 
-Fix a prime `p`, an embedding `ι : ℂ →+* F` into an ultrametric normed field over `ℚ_[p]` with
-valuation ring `𝒪 = ι.integralScalarSubring`, a level `s` of the cyclotomic host tower
+Fix a prime `p`, an embedding `ι : ℂ →+* F` into an ultrametric normed field over `ℚ_[p]` and
+the induced integral scalars `𝒪 = ι.integralScalarSubring`, the subring `{z : ℂ | ‖ι z‖ ≤ 1}` of
+complex numbers carried into the valuation ring of `F`, a level `s` of the cyclotomic host tower
 `E = P.hostField s`, and a finite prime `l` of `𝓞 E`. For every cyclotomic place label `σ` that
 induces `l` or its complex conjugate `l.conjPlace`, the *directed embedding*
 `Parameters.embeddingToward` is `P.hostEmbedding s σ` if `σ` induces `l` and its complex
