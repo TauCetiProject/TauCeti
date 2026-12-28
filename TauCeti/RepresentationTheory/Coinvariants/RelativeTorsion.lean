@@ -25,7 +25,8 @@ subgroup `Z` is the torsion of `Y' ⧸ I Y`, where `Y = X_*(S)` and `Y' = X_*(S 
 
 ## Main definitions
 
-* `Representation.torsionAugmentationMap`: the map that a morphism of pairs induces on the torsion.
+* `Representation.torsionQuotientAugmentationSpanMap`: the map that a morphism of pairs induces
+  on the torsion.
 * `Representation.kerNormQuotientEquivTorsion`: the kernel of the norm modulo `I W` is the torsion
   of `V ⧸ I W` under the hypotheses of `torsion_quotient_augmentationSpan_eq`.
 
@@ -129,42 +130,48 @@ variable {V' V'' : Type*} [AddCommGroup V'] [Module k V'] [AddCommGroup V''] [Mo
   {W'' : Submodule k V''}
 
 /-- The map on the torsion of `V ⧸ augmentationSpan ρ W` that a morphism of pairs induces. -/
-def torsionAugmentationMap (f : IntertwiningMap ρ σ) (hf : W ≤ W'.comap f.toLinearMap) :
+def torsionQuotientAugmentationSpanMap (f : IntertwiningMap ρ σ) (hf : W ≤ W'.comap f.toLinearMap) :
     Submodule.torsion k (V ⧸ ρ.augmentationSpan W) →ₗ[k]
       Submodule.torsion k (V' ⧸ σ.augmentationSpan W') :=
   let q := Submodule.mapQ _ _ f.toLinearMap (f.augmentationSpan_le_comap hf)
   q.restrict q.le_comap_torsion
 
-/-- `torsionAugmentationMap` is given by `f` on representatives. -/
+/-- `torsionQuotientAugmentationSpanMap` is given by `f` on representatives. -/
 @[simp]
-theorem coe_torsionAugmentationMap (f : IntertwiningMap ρ σ) (hf : W ≤ W'.comap f.toLinearMap)
+theorem coe_torsionQuotientAugmentationSpanMap (f : IntertwiningMap ρ σ)
+    (hf : W ≤ W'.comap f.toLinearMap)
     (y : Submodule.torsion k (V ⧸ ρ.augmentationSpan W)) :
-    (torsionAugmentationMap ρ W f hf y : V' ⧸ σ.augmentationSpan W') =
+    (torsionQuotientAugmentationSpanMap ρ W f hf y : V' ⧸ σ.augmentationSpan W') =
       Submodule.mapQ _ _ f.toLinearMap (f.augmentationSpan_le_comap hf) y :=
   (rfl)
 
 /-- The identity induces the identity. -/
 @[simp]
-theorem torsionAugmentationMap_id :
-    torsionAugmentationMap ρ W (IntertwiningMap.id ρ) (W' := W) le_rfl = LinearMap.id := by
+theorem torsionQuotientAugmentationSpanMap_id :
+    torsionQuotientAugmentationSpanMap ρ W (IntertwiningMap.id ρ) (W' := W) le_rfl =
+      LinearMap.id := by
   apply LinearMap.ext
   intro y
   apply Subtype.ext
-  refine (coe_torsionAugmentationMap ρ W (IntertwiningMap.id ρ) (W' := W) le_rfl y).trans ?_
+  refine (coe_torsionQuotientAugmentationSpanMap ρ W (IntertwiningMap.id ρ)
+    (W' := W) le_rfl y).trans ?_
   have h := (IntertwiningMap.id ρ).augmentationSpan_le_comap (W := W) (W' := W) le_rfl
   rw [IntertwiningMap.toLinearMap_id] at h
   exact LinearMap.congr_fun (Submodule.mapQ_id (ρ.augmentationSpan W) h) y.val
 
 /-- The composite of induced maps is the map induced by the composite. -/
 @[simp]
-theorem torsionAugmentationMap_comp (f : IntertwiningMap ρ σ) (hf : W ≤ W'.comap f.toLinearMap)
+theorem torsionQuotientAugmentationSpanMap_comp (f : IntertwiningMap ρ σ)
+    (hf : W ≤ W'.comap f.toLinearMap)
     (g : IntertwiningMap σ τ) (hg : W' ≤ W''.comap g.toLinearMap) :
-    (torsionAugmentationMap σ W' g hg).comp (torsionAugmentationMap ρ W f hf) =
-      torsionAugmentationMap ρ W (g.comp f) (hf.trans (Submodule.comap_mono hg)) := by
+    (torsionQuotientAugmentationSpanMap σ W' g hg).comp
+      (torsionQuotientAugmentationSpanMap ρ W f hf) =
+      torsionQuotientAugmentationSpanMap ρ W (g.comp f) (hf.trans (Submodule.comap_mono hg)) := by
   apply LinearMap.ext
   intro y
   apply Subtype.ext
-  simp only [LinearMap.comp_apply, coe_torsionAugmentationMap, IntertwiningMap.comp_toLinearMap]
+  simp only [LinearMap.comp_apply, coe_torsionQuotientAugmentationSpanMap,
+    IntertwiningMap.comp_toLinearMap]
   exact LinearMap.congr_fun
     (Submodule.mapQ_comp (ρ.augmentationSpan W) (σ.augmentationSpan W')
       (τ.augmentationSpan W'') f.toLinearMap g.toLinearMap
