@@ -357,9 +357,10 @@ private theorem exists_momentum_eq_of_sq_card_mul_integral_norm_sq_eq [CompleteS
   refine ⟨t, by positivity, fun i ↦ ?_⟩
   have hi := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ by positivity).1 hsum i
     (Finset.mem_univ i)
-  have h0 : toLpCLM ℂ H 2 volume ((t : ℂ) • position (b i) y f + momentum (b i) z f) =
-      toLpCLM ℂ H 2 volume 0 := by
-    rw [map_zero, map_add, map_smul]
+  have h0 : ((t : ℂ) • position (b i) y f + momentum (b i) z f).toLp 2 =
+      (0 : 𝓢(V, H)).toLp 2 := by
+    rw [← toLpCLM_apply (𝕜 := ℂ), ← toLpCLM_apply (𝕜 := ℂ), map_zero, map_add, map_smul]
+    simp only [toLpCLM_apply]
     exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hi)
   rw [← sub_eq_zero, neg_smul, sub_neg_eq_add, add_comm]
   exact injective_toLp two_ne_zero volume h0
