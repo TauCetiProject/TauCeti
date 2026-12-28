@@ -377,9 +377,8 @@ private theorem exists_extended_of_approximation
   have hgval' : MapsTo f (I.interior M) (Ioo 0 1) := fun x hx ↦ by
     rw [hf_int ⟨x, hx⟩]
     exact mem_Ioo_of_approximation hV hf hcover hgs hgval ⟨x, hx⟩
-  have heq : f =ᶠ[𝓝ˢ (I.boundary M)] f₀ := by
-    filter_upwards [hU.mem_nhdsSet.2 hbU] with x hx
-    exact hfU hx
+  have heq : f =ᶠ[𝓝ˢ (I.boundary M)] f₀ :=
+    (hU.mem_nhdsSet.2 hbU).mono fun x hx ↦ hfU hx
   refine ⟨⟨f, hfs⟩, hf.of_eventuallyEq_nhdsSet_boundary_of_mapsTo_interior_Ioo
     hV hfs heq hgval', hfm, ?_⟩
   have hfd : (fun y ↦ f y - f₀ y) = δ := by
