@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
+public import Mathlib.CategoryTheory.ObjectProperty.CompleteLattice
 
 /-!
 # Essential images of object properties
@@ -23,6 +24,7 @@ finds which values of a fully faithful functor it contains.
   isomorphisms, `F.obj X` lies in `P.map F` exactly when `X` lies in `P`.
 * `CategoryTheory.ObjectProperty.map_id`, `CategoryTheory.ObjectProperty.map_comp`: the essential
   images under an identity functor and under a composite.
+* `CategoryTheory.ObjectProperty.map_sup`: the essential image of a union of classes.
 * `CategoryTheory.ObjectProperty.map_congr`: functors with isomorphic values on the objects of `P`
   have the same essential image of `P`.
 -/
@@ -54,6 +56,14 @@ theorem map_comp (F : C ⥤ D) (G : D ⥤ E) : P.map (F ⋙ G) = (P.map F).map G
   simp only [prop_map_iff, Functor.comp_obj]
   exact ⟨fun ⟨X, hX, e⟩ ↦ ⟨F.obj X, ⟨X, hX, ⟨Iso.refl _⟩⟩, e⟩,
     fun ⟨_, ⟨X, hX, ⟨e⟩⟩, ⟨e'⟩⟩ ↦ ⟨X, hX, ⟨G.mapIso e ≪≫ e'⟩⟩⟩
+
+/-- The essential image of the union of two classes of objects is the union of the essential
+images. -/
+@[simp]
+protected theorem map_sup (Q : ObjectProperty C) (F : C ⥤ D) :
+    (P ⊔ Q).map F = P.map F ⊔ Q.map F := by
+  ext Y
+  simp only [prop_map_iff, Pi.sup_apply, sup_Prop_eq, or_and_right, exists_or]
 
 /-- Functors with isomorphic values on the objects of `P`, such as isomorphic functors, have the
 same essential image of `P`. -/
