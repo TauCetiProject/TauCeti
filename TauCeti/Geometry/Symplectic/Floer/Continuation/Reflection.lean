@@ -16,7 +16,8 @@ on the cylinder that are cylindrical near the ends, with end data `(J₋, H₋)`
 point reflection `z ↦ -z` of the cylinder takes them to the data `J(-z)`, `-K_s(-z)`, `-K_t(-z)`,
 which are cylindrical near the ends too, with the end data `(J₊_{-t}, -H₊_{-t})` at `-∞` and
 `(J₋_{-t}, -H₋_{-t})` at `+∞` (`TauCeti.Floer.IsCylindricalNearEnds.comp_neg`). It takes the
-solutions of the Floer equation to the solutions for the reflected data, with the same energy
+solutions of the Floer equation to the solutions for the reflected data and, for `K_s` and `K_t` of
+period one in `t`, preserves the energy
 (`TauCeti.SymplecticForm.comp_neg_mem_floerCylinderSet`). So a statement about the positive ends of
 these cylinders gives one about their negative ends.
 

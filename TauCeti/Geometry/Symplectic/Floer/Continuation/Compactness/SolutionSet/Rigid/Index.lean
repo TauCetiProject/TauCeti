@@ -21,15 +21,21 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 Let `F` be a finite-dimensional complex inner product space with the symplectic form
 `ω = Im ⟪·, ·⟫`, with smooth Floer data that are of period one in `t` and cylindrical near the ends,
-with end data `(J₋, H₋)` and `(J₊, H₊)`, and with `J` compatible with `ω`. This file proves that,
-for regular data, the Floer cylinders in a compact set `B` of energy at most `E` from an orbit `x₋`
-of `H₋` to an orbit `x₊` of `H₊` with the same Conley–Zehnder index are finite in number
+with end data `(J₋, H₋)` and `(J₊, H₊)`, and with `J` compatible with `ω`. Let `B` be a compact set.
+The standing assumptions are that the suspended Hamiltonian vector fields of `H₋` and `H₊`
+(`TauCeti.SymplecticForm.timeDependentHamiltonianSuspension`) are globally Lipschitz, and that the
+one-periodic orbits of `H₋` and `H₊` in `B` are nondegenerate.
+
+This file proves that, for regular data, the Floer cylinders in `B` of energy at most `E` from an
+orbit `x₋` of `H₋` to an orbit `x₊` of `H₊` with the same Conley–Zehnder index are finite in number
 (`finite_setOf_mem_floerCylinderSet_and_tendsto_of_orbitConleyZehnderIndex_eq`, in the namespace
 `TauCeti.SymplecticForm`). These are the cylinders counted by the continuation map of Floer
-homology.
+homology. Regular means that the linearized operators of all Floer cylinders in `B` of energy at
+most `E`, and of the nonstationary connecting trajectories in `B` for `(H₋, J₋)` and `(H₊, J₊)`, are
+surjective.
 
-* **Index.** The linearized operator `D_u` of a cylinder `u` from `y₋` to `y₊` is Fredholm of index
-  `CZ(y₊) - CZ(y₋)`
+* **Index.** The linearized operator `D_u` of a cylinder `u` in `B` from `y₋` to `y₊` is Fredholm of
+  index `CZ(y₊) - CZ(y₋)`
   (`isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinderSet`, in the namespace
   `TauCeti.SymplecticForm`).
 * **Breaking.** A sequence of cylinders from `x₋` to `x₊` has a subsequence that converges to a

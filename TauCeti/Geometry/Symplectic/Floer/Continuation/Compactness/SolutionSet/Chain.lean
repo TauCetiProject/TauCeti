@@ -20,11 +20,14 @@ import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Reflection
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space with smooth Floer data that are of
 period one in `t` and cylindrical near the ends, with end data `(J₋, H₋)` and `(J₊, H₊)`, and with
-`J` tamed by `ω` on a compact set `B`. Let `w_n` be Floer cylinders with values in `B` and bounded
-energy, all from the orbit `x₋` of `H₋` to the orbit `x₊` of `H₊`, that converge in `C¹` on compact
-sets to a cylinder `v` from `y₋` to `y₊`. The ends of `v` need not be those of the `w_n`. This file
-proves that they are joined to them by finite chains of connecting trajectories in `B`, along each
-of which the action increases strictly:
+`J` tamed by `ω` on a compact set `B`. Suppose that the suspended Hamiltonian vector fields of `H₋`
+and `H₊` (`TauCeti.SymplecticForm.timeDependentHamiltonianSuspension`) are globally Lipschitz, and
+that the one-periodic orbits of `H₋` and `H₊` in `B` are nondegenerate; the statement at each end
+needs this only for the Hamiltonian of that end. Let `w_n` be Floer cylinders with values in `B` and
+bounded energy, all from the orbit `x₋` of `H₋` to the orbit `x₊` of `H₊`, that converge in `C¹` on
+compact sets to a cylinder `v` from `y₋` to `y₊`. The ends of `v` need not be those of the `w_n`.
+This file proves that they are joined to them by finite chains of connecting trajectories in `B`,
+along each of which the action increases strictly:
 
 * from `y₊` to `x₊`, for the data `(J₊, H₊)`
   (`reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atTop`, in the namespace

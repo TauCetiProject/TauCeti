@@ -30,23 +30,33 @@ the Floer cylinders from `x₋` to `x₊` with values in `B`
 index, and zero otherwise. A row vector `f` of coefficients of the orbits of `H₋` is mapped to the
 row vector `f ᵥ* M`. This is the continuation map on the generators of the mod-two Floer complexes.
 
-* **Finiteness.** On a complex inner product space with `ω = Im ⟪·, ·⟫`, with `B` compact and for
-  regular data `(J, 0, H_{(s, t)})`, the cylinders counted by an entry are finite in number
-  (`TauCeti.SymplecticForm.finite_connectingCylinderSet_of_orbitConleyZehnderIndex_eq`).
-* **Degree.** A nonzero entry joins orbits of the same Conley–Zehnder index
-  (`TauCeti.SymplecticForm.orbitConleyZehnderIndex_eq_of_continuationMatrix_ne_zero`).
-* **Action.** If `-∂_s H_{(s, t)} ≤ b(s, t)` on `B`, the continuation map sends the vectors
-  supported on the orbits of action at least `a` to vectors supported on the orbits of action at
-  least `a - ∫ b`
+For every choice of data, a nonzero entry joins orbits of the same Conley–Zehnder index
+(`TauCeti.SymplecticForm.orbitConleyZehnderIndex_eq_of_continuationMatrix_ne_zero`). The other
+results are about data `(J, 0, H_{(s, t)})` that are smooth, of period one in `t`, and equal to
+`(J₋, H₋)` and `(J₊, H₊)` near the ends, and about a compact set `B`.
+
+* **Action.** Let `J` be tamed by `ω` on `B`. If `-∂_s H_{(s, t)} ≤ b(s, t)` on `B`, where `b` is
+  integrable on `ℝ × [0, 1]`, the continuation map sends the vectors supported on the orbits of
+  action at least `a` to vectors supported on the orbits of action at least `a - ∫ b`
   (`sub_integral_le_hamiltonianAction_of_vecMul_continuationMatrix_ne_zero`, in the namespace
   `TauCeti.SymplecticForm`). For the linear homotopy from `H₋` to `H₊` the shift is `∫₀¹ h` if
-  `H₋_t - H₊_t ≤ h(t)` on `B`
+  `H₋_t - H₊_t ≤ h(t)` on `B` for `t ∈ [0, 1]`, where `h` is integrable on `[0, 1]`
   (`hamiltonianAction_le_add_integral_of_continuationMatrix_continuationHomotopy_ne_zero`, in the
   namespace `TauCeti.SymplecticForm`).
-* **Constant homotopy.** For data `(J_t, 0, H_t)` that do not depend on `s` and are regular, the
-  matrix is the identity (`TauCeti.SymplecticForm.continuationMatrix_comp_snd_eq_one`): a
-  nonstationary Floer trajectory raises the index, so only the stationary cylinders over the orbits
-  are counted.
+
+The last two results assume moreover that `V` is a complex inner product space with
+`ω = Im ⟪·, ·⟫`, that `J` is compatible with `ω`, that the suspended Hamiltonian vector fields of
+`H₋` and `H₊` (`TauCeti.SymplecticForm.timeDependentHamiltonianSuspension`) are globally Lipschitz,
+that the one-periodic orbits of `H₋` and `H₊` in `B` are nondegenerate, and that the data are
+regular: the linearized operators of the Floer cylinders in `B`, and of the nonstationary connecting
+trajectories in `B` for the data of the two ends, are surjective.
+
+* **Finiteness.** The cylinders counted by an entry are finite in number
+  (`TauCeti.SymplecticForm.finite_connectingCylinderSet_of_orbitConleyZehnderIndex_eq`).
+* **Constant homotopy.** For data `(J_t, 0, H_t)` that do not depend on `s`, the matrix is the
+  identity (`TauCeti.SymplecticForm.continuationMatrix_comp_snd_eq_one`): a nonstationary Floer
+  trajectory raises the index, so only the stationary cylinders over the orbits are counted. Here
+  regularity is needed only for the nonstationary connecting trajectories.
 
 The action `TauCeti.SymplecticForm.hamiltonianAction` is the negative of the action functional for
 which Floer trajectories are negative gradient lines. In terms of the latter, the vectors supported
@@ -207,9 +217,10 @@ end Homotopy
 
 /-- **The action shift of the continuation map of the linear homotopy.** Let `H₋` and `H₊` be smooth
 Hamiltonians of period one in time with `H₋_t - H₊_t ≤ h(t)` on the compact set `B` for
-`t ∈ [0, 1]`, and let `J₋` and `J₊` be smooth families of almost complex structures tamed by `ω`. If
-the entry at `(x, y)` of the continuation matrix of the homotopies from `(J₋, H₋)` to `(J₊, H₊)` is
-not zero, for solutions with values in `B`, then `A(x) ≤ A(y) + ∫₀¹ h`. -/
+`t ∈ [0, 1]`, where `h` is integrable on `[0, 1]`, and let `J₋` and `J₊` be smooth families of
+almost complex structures tamed by `ω`. If the entry at `(x, y)` of the continuation matrix of the
+homotopies from `(J₋, H₋)` to `(J₊, H₊)` is not zero, for solutions with values in `B`, then
+`A(x) ≤ A(y) + ∫₀¹ h`. -/
 theorem hamiltonianAction_le_add_integral_of_continuationMatrix_continuationHomotopy_ne_zero
     {J₀ : AlmostComplexStructure V} (h₀ : ω.Compatible J₀)
     {hJmt : ∀ t x, ω.Tames (Jm t x)} {hJpt : ∀ t x, ω.Tames (Jp t x)}

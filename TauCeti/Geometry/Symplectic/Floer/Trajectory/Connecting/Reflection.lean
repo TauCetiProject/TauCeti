@@ -12,10 +12,10 @@ import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
 /-!
 # The reflection of connecting trajectories
 
-Let `(V, ω)` be a finite-dimensional symplectic vector space. The point reflection
-`(s, t) ↦ (-s, -t)` of the cylinder turns a Floer trajectory `u` of `(H_t, J_t)` from `x₀` to `x₁`
-into the Floer trajectory `z ↦ u (-z)` of the reversed data `(-H_{-t}, J_{-t})`, which runs from the
-reversed loop `t ↦ x₁(-t)` to `t ↦ x₀(-t)`
+Let `(V, ω)` be a finite-dimensional symplectic vector space, and let `H` be a Hamiltonian of period
+one in time. The point reflection `(s, t) ↦ (-s, -t)` of the cylinder turns a Floer trajectory `u`
+of `(H_t, J_t)` from `x₀` to `x₁` into the Floer trajectory `z ↦ u (-z)` of the reversed data
+`(-H_{-t}, J_{-t})`, which runs from the reversed loop `t ↦ x₁(-t)` to `t ↦ x₀(-t)`
 (`TauCeti.SymplecticForm.IsConnectingTrajectory.comp_neg`). Reversing time negates the action, so
 connections along which the action increases are reflected to such connections, in the opposite
 direction (`TauCeti.SymplecticForm.IsActionIncreasingConnection.comp_neg`), and so are finite chains
@@ -64,7 +64,7 @@ theorem IsConnectingTrajectory.comp_neg (h : ω.IsConnectingTrajectory H J K x�
     (h.tendstoUniformly_atBot U hU)).mono fun _ hs t ↦ hs (-t)
 
 /-- **The reflection of an action-increasing connection.** For a one-periodic Hamiltonian `H`, an
-action-increasing connection from `y₀` to `y₁` gives one from `t ↦ y₁(-t)` to `t ↦ y₀(-t)` for the
+action-increasing connection from `x₀` to `x₁` gives one from `t ↦ x₁(-t)` to `t ↦ x₀(-t)` for the
 reversed data `(-H_{-t}, J_{-t})`. -/
 theorem IsActionIncreasingConnection.comp_neg (h : ω.IsActionIncreasingConnection H J K x₀ x₁)
     (hH : Periodic H 1) :
