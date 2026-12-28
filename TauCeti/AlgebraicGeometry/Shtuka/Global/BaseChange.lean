@@ -137,6 +137,25 @@ def pullbackCompIsoOfEq (hΘ : Ψ ≫ Φ = Θ) (h' : ∀ j, legsCompl c'' x'' j 
       (ModificationChain.pullbackCompIsoOfEq hΘ h h').inv.app E.chain :=
   natIsoMk_inv_app_hom_hom _ _ E
 
+-- The next two lemmas are not tagged `simp`, since `simp` proves them from the two lemmas above.
+/-- On the `j`-th bundle `pullbackCompIsoOfEq` is the comparison of the pullbacks of vector
+bundles. -/
+theorem pullbackCompIsoOfEq_hom_app_hom_hom_app (hΘ : Ψ ≫ Φ = Θ)
+    (h' : ∀ j, legsCompl c'' x'' j ≤ Ψ ⁻¹ᵁ legsCompl c' x' j) (E : GlobalShtuka ha c n x)
+    (j : Fin (m + 1)) :
+    ((pullbackCompIsoOfEq (hΦ := hΦ) (hΨ := hΨ) h hΘ h').hom.app E).hom.hom.app j =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hΘ).hom.app (E.chain.bundle j).obj := by
+  rw [pullbackCompIsoOfEq_hom_app_hom_hom, ModificationChain.pullbackCompIsoOfEq_hom_app_app]
+
+/-- On the `j`-th bundle the inverse of `pullbackCompIsoOfEq` is the inverse of the comparison of
+the pullbacks of vector bundles. -/
+theorem pullbackCompIsoOfEq_inv_app_hom_hom_app (hΘ : Ψ ≫ Φ = Θ)
+    (h' : ∀ j, legsCompl c'' x'' j ≤ Ψ ⁻¹ᵁ legsCompl c' x' j) (E : GlobalShtuka ha c n x)
+    (j : Fin (m + 1)) :
+    ((pullbackCompIsoOfEq (hΦ := hΦ) (hΨ := hΨ) h hΘ h').inv.app E).hom.hom.app j =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hΘ).inv.app (E.chain.bundle j).obj := by
+  rw [pullbackCompIsoOfEq_inv_app_hom_hom, ModificationChain.pullbackCompIsoOfEq_inv_app_app]
+
 end Pullback
 
 variable {x' : I' → (S' ⟶ Over.mk f)} {x'' : I'' → (S'' ⟶ Over.mk f)}

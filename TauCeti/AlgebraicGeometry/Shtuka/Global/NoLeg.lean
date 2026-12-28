@@ -103,11 +103,13 @@ def isoTrivialMk {E : GlobalShtuka ha c n x}
 
 @[simp] theorem isoTrivialMk_hom_hom_hom_app {E : GlobalShtuka ha c n x} (e) (h) (hF)
     (j : Fin (m + 1)) : (isoTrivialMk (E := E) e h hF).hom.hom.hom.app j = (e j).hom :=
-  congrArg (ModificationChain.Hom.app · j) (isoMk_hom_hom_hom _ _)
+  (congrArg (ModificationChain.Hom.app · j) (isoMk_hom_hom_hom _ _)).trans
+    (ModificationChain.isoMk_hom_app _ _ j)
 
 @[simp] theorem isoTrivialMk_inv_hom_hom_app {E : GlobalShtuka ha c n x} (e) (h) (hF)
     (j : Fin (m + 1)) : (isoTrivialMk (E := E) e h hF).inv.hom.hom.app j = (e j).inv :=
-  congrArg (ModificationChain.Hom.app · j) (isoMk_inv_hom_hom _ _)
+  (congrArg (ModificationChain.Hom.app · j) (isoMk_inv_hom_hom _ _)).trans
+    (ModificationChain.isoMk_inv_app _ _ j)
 
 /-- The pullback of the trivial shtuka is the trivial shtuka. On bundles this is the identification
 of the pullback of `𝒪^n` with `𝒪^n`. -/
@@ -119,6 +121,7 @@ def pullbackTrivialIso (Φ : Limits.pullback S'.hom f' ⟶ Limits.pullback S.hom
   isoMk (ModificationChain.trivialIsoPullback Φ h).symm (by
     rw [pullback_obj_frobeniusIso, trivial_frobeniusIso, trivial_frobeniusIso, Iso.symm_hom,
       ModificationChain.trivialIsoPullback_inv_app, ModificationChain.trivialIsoPullback_inv_app]
+    -- The bundles of the trivial chain are `𝒪^n` by definition.
     exact (Category.assoc _ _ _).trans
       (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_hom_app_free_comp_map_pullbackFreeIso_hom
         ⟨hΦ⟩ _))
@@ -145,6 +148,7 @@ end
 variable (ha c n x) in
 /-- The constant shtuka of the bundle `𝒪_X^n` on `X` is the trivial shtuka. -/
 def ofBundleFreeIso : (ofBundle ha c n x).obj (FixedRank.free X n) ≅ trivial ha c n x :=
+  -- The modifications of a constant shtuka are identities, by definition.
   isoTrivialMk (fun _ ↦ pullbackFreeIso (pullback.snd S.hom f) _)
     (fun _ ↦ Category.id_comp _) (by
       rw [ofBundle_obj_frobeniusIso]
@@ -167,6 +171,7 @@ their constant shtukas. -/
 instance faithful_ofBundle [Nonempty S.left] : (ofBundle ha c n x).Faithful where
   map_injective {V W} u v huv := by
     have : Surjective S.hom := ⟨Function.surjective_to_subsingleton _⟩
+    -- The components of `(ofBundle ha c n x).map u` are the pullback of `u`, by definition.
     exact ObjectProperty.hom_ext _
       ((FiniteLocallyFreeSheaf.pullback _).map_injective congr(($huv).hom.hom.app 0))
 

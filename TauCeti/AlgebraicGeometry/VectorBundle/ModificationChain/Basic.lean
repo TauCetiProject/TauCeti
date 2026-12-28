@@ -229,6 +229,7 @@ theorem app_eq_app_of_const (hU : ∀ j, (pullback (ι (U j))).Faithful) {E F : 
     (f : (const n U).obj E ⟶ (const n U).obj F) (i j : Fin (k + 1)) :
     (f.app i : E.obj ⟶ F.obj) = f.app j := by
   let φ : E ⟶ F := ObjectProperty.homMk (f.app i)
+  -- All components of `(const n U).map φ` are the morphism underlying `φ`, by definition.
   have h : f = (const n U).map φ := hom_ext_of_app hU i rfl
   rw [h]
   rfl
@@ -236,6 +237,7 @@ theorem app_eq_app_of_const (hU : ∀ j, (pullback (ι (U j))).Faithful) {E F : 
 /-- If restriction to each of the opens `U_j` is faithful, every morphism of constant chains comes
 from a morphism of bundles. -/
 theorem full_const (hU : ∀ j, (pullback (ι (U j))).Faithful) : (const n U).Full where
+  -- All components of the image of a morphism `φ` of bundles are `φ`, by definition.
   map_surjective f :=
     ⟨ObjectProperty.homMk (f.app 0), hom_ext_of_app hU 0 rfl⟩
 
