@@ -55,7 +55,7 @@ theorem siegelInducingCharacter_siegelLeviSection (v : F →*₀ ℝ≥0) (χ : 
   rw [LinearMap.siegelLeviProjection_apply, Prod.ext_iff] at hp
   dsimp only at hp
   apply Units.ext
-  simp [hp.1, hp.2]
+  simp [hp.1, hp.2, Complex.cpow_neg]
 
 variable [Module.Free F E] [Module.Free E V] [Module.Finite E V]
   (hdeg : finrank F E = 2) (hfix : ∀ x : F, star (algebraMap F E x) = algebraMap F E x)
@@ -117,10 +117,7 @@ theorem siegelInducingCharacter_siegelLeviWeyl_inv (v : F →*₀ ℝ≥0) (χ :
       (MonoidHom.id ℝ≥0ˣ).cpowCharacter continuous_id (-(s * finrank E V))
         (Units.map (v : F →* ℝ≥0) p.2) := by
   rw [map_inv, siegelInducingCharacter_siegelLeviWeyl H hH hdeg hfix, map_inv]
-  simp only [mul_inv, inv_inv]
-  congr 1
-  apply Units.ext
-  simp [Complex.cpow_neg]
+  simp only [mul_inv, inv_inv, MonoidHom.cpowCharacter_neg, inv_apply]
 
 include hdeg in
 /-- **Unitary restriction.** On the Levi of multiplier one only the inverse conjugate
