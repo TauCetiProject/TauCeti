@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
-import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Fourier.ReflectedCosineSeries
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Raabe
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
@@ -245,33 +245,30 @@ private theorem integral_log_Gamma_mul_cos {n : ℕ} (hn : n ≠ 0) {b : ℝ} (h
 
 /-! ### Expansions of `ψ(b + 1/2)` and `ln Γ(b + 1/2)` -/
 
-private theorem summable_const_div_succ_sq (c : ℝ) :
-    Summable fun k : ℕ ↦ c / ((k : ℝ) + 1) ^ 2 := by
-  have h := (summable_nat_add_iff 1).2 (Real.summable_nat_pow_inv.2 one_lt_two)
-  simpa [div_eq_mul_inv] using h.mul_left c
-
 /-- The real form of the expansion of `ψ(b + 1/2)`. -/
 private theorem hasSum_ciPhase_digamma {b : ℝ} (hb : 0 < b) :
     HasSum (fun k : ℕ ↦ (-1) ^ (k + 1) *
         ciPhase (2 * π * (k + 1) * b) (2 * π * (k + 1) * b))
       ((Real.digamma (b + 1 / 2) - Real.log b) / 2) := by
-  have hcoeff (k : ℕ) : ∫ v in b..b + 1, Real.digamma v *
-      Real.cos (2 * π * (k + 1) * (v - b) / (b + 1 - b)) =
+  have hcoeff (k : ℕ) : ∫ v in b..b + 1,
+      Real.cos (2 * π * (k + 1) * (v - b) / (b + 1 - b)) * Real.digamma v =
         ciPhase (2 * π * (k + 1) * b) (2 * π * (k + 1) * b) := by
     have h := integral_digamma_mul_cos k.succ_ne_zero (2 * π * (k + 1) * b) hb
     push_cast at h
     rw [← h]
     refine intervalIntegral.integral_congr fun v _ ↦ ?_
-    simp only [add_sub_cancel_left, div_one, mul_sub]
+    simp only [add_sub_cancel_left, div_one, mul_sub, mul_comm (Real.cos _)]
   have hs : Summable fun k : ℕ ↦ ciPhase (2 * π * (k + 1) * b) (2 * π * (k + 1) * b) := by
-    refine (summable_const_div_succ_sq (2 / (2 * π * b) ^ 2)).of_norm_bounded fun k ↦ ?_
+    refine (((Real.summable_one_div_nat_add_pow_iff 1).2 one_lt_two).mul_left
+      (2 / (2 * π * b) ^ 2)).of_norm_bounded fun k ↦ ?_
     refine (abs_ciPhase_self_le (by positivity)).trans_eq ?_
     field_simp
   have hcont : ContinuousOn Real.digamma (Icc b (b + 1)) :=
     contDiffOn_digamma_Ioi.continuousOn.mono fun v hv ↦ hb.trans_le hv.1
-  have h := hasSum_neg_one_pow_mul_integral_mul_cos (lt_add_one b) hcont (by simpa only [hcoeff])
-  simp only [hcoeff] at h
-  rwa [Real.integral_digamma_add_one hb, add_sub_cancel_left, one_mul,
+  have h := hasSum_neg_one_pow_smul_integral_cos_smul (lt_add_one b) hcont
+    (by simpa only [smul_eq_mul, hcoeff] using hs.norm)
+  simp only [smul_eq_mul, hcoeff] at h
+  rwa [Real.integral_digamma_add_one hb, add_sub_cancel_left, one_mul, one_div_mul_eq_div,
     show (b + (b + 1)) / 2 = b + 1 / 2 by ring] at h
 
 /-- The real form of the expansion of `ln Γ(b + 1/2)`. -/
@@ -279,15 +276,16 @@ private theorem hasSum_ciPhase_log_Gamma {b : ℝ} (hb : 0 < b) :
     HasSum (fun k : ℕ ↦ (-1) ^ (k + 1) *
         (-ciPhase (2 * π * (k + 1) * b + π / 2) (2 * π * (k + 1) * b) / (k + 1)))
       (π * (Real.log (Real.Gamma (b + 1 / 2)) - (b * Real.log b - b + Real.log (2 * π) / 2))) := by
-  have hcoeff (k : ℕ) : ∫ v in b..b + 1, Real.log (Real.Gamma v) *
-      Real.cos (2 * π * (k + 1) * (v - b) / (b + 1 - b)) =
+  have hcoeff (k : ℕ) : ∫ v in b..b + 1,
+      Real.cos (2 * π * (k + 1) * (v - b) / (b + 1 - b)) * Real.log (Real.Gamma v) =
         -ciPhase (2 * π * (k + 1) * b + π / 2) (2 * π * (k + 1) * b) / (2 * π * (k + 1)) := by
     have h := integral_log_Gamma_mul_cos k.succ_ne_zero hb
     push_cast at h
-    simp only [← h, add_sub_cancel_left, div_one]
+    simp only [← h, add_sub_cancel_left, div_one, mul_comm (Real.cos _)]
   have hs : Summable fun k : ℕ ↦
       -ciPhase (2 * π * (k + 1) * b + π / 2) (2 * π * (k + 1) * b) / (2 * π * (k + 1)) := by
-    refine (summable_const_div_succ_sq (2 / ((2 * π) ^ 2 * b))).of_norm_bounded fun k ↦ ?_
+    refine (((Real.summable_one_div_nat_add_pow_iff 1).2 one_lt_two).mul_left
+      (2 / ((2 * π) ^ 2 * b))).of_norm_bounded fun k ↦ ?_
     have hk : (0 : ℝ) < 2 * π * (k + 1) := by positivity
     rw [norm_div, norm_neg, Real.norm_of_nonneg hk.le, div_le_iff₀ hk]
     refine (abs_ciPhase_le _ (by positivity)).trans_eq ?_
@@ -295,9 +293,9 @@ private theorem hasSum_ciPhase_log_Gamma {b : ℝ} (hb : 0 < b) :
   have hcont : ContinuousOn (fun v ↦ Real.log (Real.Gamma v)) (Icc b (b + 1)) := fun v hv ↦
     (Real.differentiableAt_log_Gamma (Real.ne_neg_natCast_of_pos
       (hb.trans_le hv.1))).continuousAt.continuousWithinAt
-  have h := (hasSum_neg_one_pow_mul_integral_mul_cos (lt_add_one b) hcont
-    (by simpa only [hcoeff])).mul_left (2 * π)
-  simp only [hcoeff, Real.integral_log_Gamma_add_one] at h
+  have h := (hasSum_neg_one_pow_smul_integral_cos_smul (lt_add_one b) hcont
+    (by simpa only [smul_eq_mul, hcoeff] using hs.norm)).mul_left (2 * π)
+  simp only [smul_eq_mul, hcoeff, Real.integral_log_Gamma_add_one] at h
   convert h using 1
   · ext k
     field_simp

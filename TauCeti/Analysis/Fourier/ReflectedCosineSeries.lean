@@ -6,25 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
+import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 
 /-!
 # The cosine series of a reflected function on an interval
 
-For a real function `f` continuous on `[a, b]`, the function `f(x) + f(a + b − x)` takes the same
-value at `a` and at `b`, so its `(b − a)`-periodic extension is continuous. That extension is even
-about `a`, and its Fourier series is a cosine series: the constant term is
-`(2/(b − a)) ∫_a^b f(t) dt`, and the coefficient of `cos(2πk(x − a)/(b − a))` for `k ≥ 1` is
-`(4/(b − a)) ∫_a^b f(t) cos(2πk(t − a)/(b − a)) dt`. If these coefficients are summable, the series
-converges to `f(x) + f(a + b − x)` on `[a, b]`. The theorems below state this for the unnormalized
-integrals, that is, multiplied by `(b − a)/4` and with the constant term on the other side. At the
-midpoint this gives the value of `f` itself.
+For a function `f` continuous on `[a, b]` with values in a real Banach space, the function
+`f(x) + f(a + b − x)` takes the same value at `a` and at `b`, so its `(b − a)`-periodic extension is
+continuous. That extension is even about `a`, and its Fourier series is a cosine series: the
+constant term is `(2/(b − a)) ∫_a^b f(t) dt`, and the coefficient of `cos(2πk(x − a)/(b − a))` for
+`k ≥ 1` is `(4/(b − a)) ∫_a^b cos(2πk(t − a)/(b − a)) f(t) dt`. If these coefficients are absolutely
+summable, the series converges to `f(x) + f(a + b − x)` on `[a, b]`. The theorems below state this
+for the unnormalized integrals, that is, multiplied by `(b − a)/4` and with the constant term on the
+other side. At the midpoint this gives the value of `f` itself.
+
+For real `f` the proof pairs the terms `n` and `−n` of the Fourier series of `f(x) + f(a + b − x)`;
+the general case follows by applying continuous linear functionals.
 
 ## Main results
 
-* `TauCeti.hasSum_cos_mul_integral_mul_cos`: the cosine series of `f(x) + f(a + b − x)`.
-* `TauCeti.hasSum_neg_one_pow_mul_integral_mul_cos`: its value at the midpoint of `[a, b]`.
+* `TauCeti.hasSum_cos_smul_integral_cos_smul`: the cosine series of `f(x) + f(a + b − x)`.
+* `TauCeti.hasSum_neg_one_pow_smul_integral_cos_smul`: its value at the midpoint of `[a, b]`.
 -/
 
 public section
@@ -122,11 +126,8 @@ private theorem norm_fourierCoeffOn_add_reflect (hab : a < b) (hf : ContinuousOn
     Real.norm_eq_abs]
   ring
 
-/-- **The cosine series of a reflected function.** If `f` is continuous on `[a, b]` and its
-integrals against `cos(2πk(t − a)/(b − a))`, `k ≥ 1`, are summable, then for `x ∈ [a, b]`
-`∑_{k ≥ 1} cos(2πk(x − a)/(b − a)) ∫_a^b f(t) cos(2πk(t − a)/(b − a)) dt` converges to
-`(b − a)(f(x) + f(a + b − x))/4 − (1/2) ∫_a^b f(t) dt`. -/
-theorem hasSum_cos_mul_integral_mul_cos (hab : a < b) (hf : ContinuousOn f (Icc a b))
+/-- The cosine series of `f(x) + f(a + b − x)` for real `f`. -/
+private theorem hasSum_cos_mul_integral_mul_cos (hab : a < b) (hf : ContinuousOn f (Icc a b))
     (hs : Summable fun k : ℕ ↦
       ∫ t in a..b, f t * Real.cos (2 * π * (k + 1) * (t - a) / (b - a))) {x : ℝ}
     (hx : x ∈ Icc a b) :
@@ -176,22 +177,61 @@ theorem hasSum_cos_mul_integral_mul_cos (hab : a < b) (hf : ContinuousOn f (Icc 
     field_simp
     ring
 
-/-- The cosine series of `f(x) + f(a + b − x)` at the midpoint of `[a, b]`: the alternating series
-of the integrals of `f` against `cos(2πk(t − a)/(b − a))`, `k ≥ 1`, converges to half the
-difference between `(b − a) f((a + b)/2)` and `∫_a^b f`. -/
-theorem hasSum_neg_one_pow_mul_integral_mul_cos (hab : a < b) (hf : ContinuousOn f (Icc a b))
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {g : ℝ → E}
+
+/-- **The cosine series of a reflected function.** If `g` is continuous on `[a, b]` with values in a
+real Banach space and its integrals against `cos(2πk(t − a)/(b − a))`, `k ≥ 1`, are absolutely
+summable, then for `x ∈ [a, b]`
+`∑_{k ≥ 1} cos(2πk(x − a)/(b − a)) ∫_a^b cos(2πk(t − a)/(b − a)) g(t) dt` converges to
+`(b − a)(g(x) + g(a + b − x))/4 − (1/2) ∫_a^b g(t) dt`. -/
+theorem hasSum_cos_smul_integral_cos_smul (hab : a < b) (hg : ContinuousOn g (Icc a b))
     (hs : Summable fun k : ℕ ↦
-      ∫ t in a..b, f t * Real.cos (2 * π * (k + 1) * (t - a) / (b - a))) :
-    HasSum (fun k : ℕ ↦ (-1) ^ (k + 1) *
-        ∫ t in a..b, f t * Real.cos (2 * π * (k + 1) * (t - a) / (b - a)))
-      (((b - a) * f ((a + b) / 2) - ∫ t in a..b, f t) / 2) := by
+      ‖∫ t in a..b, Real.cos (2 * π * (k + 1) * (t - a) / (b - a)) • g t‖) {x : ℝ}
+    (hx : x ∈ Icc a b) :
+    HasSum (fun k : ℕ ↦ Real.cos (2 * π * (k + 1) * (x - a) / (b - a)) •
+        ∫ t in a..b, Real.cos (2 * π * (k + 1) * (t - a) / (b - a)) • g t)
+      (((b - a) / 4) • (g x + g (a + b - x)) - (1 / 2 : ℝ) • ∫ t in a..b, g t) := by
+  have hgi : ContinuousOn g (uIcc a b) := by rwa [uIcc_of_le hab.le]
+  have hsum := (hs.of_norm_bounded
+    (f := fun k : ℕ ↦ Real.cos (2 * π * (k + 1) * (x - a) / (b - a)) •
+      ∫ t in a..b, Real.cos (2 * π * (k + 1) * (t - a) / (b - a)) • g t)
+    fun k ↦ (norm_smul_le _ _).trans
+      (mul_le_of_le_one_left (norm_nonneg _) (Real.abs_cos_le_one _))).hasSum
+  convert hsum using 1
+  -- Continuous linear functionals reduce the value of the sum to the real case.
+  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun φ ↦ ?_
+  have hφ (k : ℕ) : φ (∫ t in a..b, Real.cos (2 * π * (k + 1) * (t - a) / (b - a)) • g t) =
+      ∫ t in a..b, φ (g t) * Real.cos (2 * π * (k + 1) * (t - a) / (b - a)) := by
+    have hcos : Continuous fun t ↦ Real.cos (2 * π * (k + 1) * (t - a) / (b - a)) := by fun_prop
+    refine (φ.intervalIntegral_comp_comm (hcos.continuousOn.smul hgi).intervalIntegrable).symm.trans
+      (intervalIntegral.integral_congr fun t _ ↦ ?_)
+    simp only [Pi.smul_apply', map_smul, smul_eq_mul, mul_comm]
+  have hreal := hasSum_cos_mul_integral_mul_cos hab (φ.continuous.comp_continuousOn hg)
+    (by simpa only [Function.comp_def, hφ] using hs.of_norm.map φ φ.continuous) hx
+  refine HasSum.unique ?_ (hsum.map φ φ.continuous)
+  convert hreal using 1
+  · ext k
+    simp only [Function.comp_apply, map_smul, smul_eq_mul, hφ]
+  · simp only [Function.comp_apply, map_sub, map_smul, map_add, smul_eq_mul,
+      φ.intervalIntegral_comp_comm hgi.intervalIntegrable]
+    ring
+
+/-- The cosine series of `g(x) + g(a + b − x)` at the midpoint of `[a, b]`: the alternating series
+of the integrals of `g` against `cos(2πk(t − a)/(b − a))`, `k ≥ 1`, converges to half the
+difference between `(b − a) g((a + b)/2)` and `∫_a^b g`. -/
+theorem hasSum_neg_one_pow_smul_integral_cos_smul (hab : a < b) (hg : ContinuousOn g (Icc a b))
+    (hs : Summable fun k : ℕ ↦
+      ‖∫ t in a..b, Real.cos (2 * π * (k + 1) * (t - a) / (b - a)) • g t‖) :
+    HasSum (fun k : ℕ ↦ (-1 : ℝ) ^ (k + 1) •
+        ∫ t in a..b, Real.cos (2 * π * (k + 1) * (t - a) / (b - a)) • g t)
+      ((1 / 2 : ℝ) • ((b - a) • g ((a + b) / 2) - ∫ t in a..b, g t)) := by
   have hba := (sub_pos.2 hab).ne'
-  convert hasSum_cos_mul_integral_mul_cos hab hf hs (x := (a + b) / 2)
+  convert hasSum_cos_smul_integral_cos_smul hab hg hs (x := (a + b) / 2)
     ⟨by linarith, by linarith⟩ using 1
   · ext k
     rw [show 2 * π * (k + 1) * ((a + b) / 2 - a) / (b - a) = (k + 1 : ℕ) * π by
       push_cast; field_simp; ring, Real.cos_nat_mul_pi]
   · rw [show a + b - (a + b) / 2 = (a + b) / 2 by ring]
-    ring
+    module
 
 end TauCeti

@@ -215,8 +215,9 @@ private theorem hasDerivAt_sineIntegral_two_mul {x : ℝ} (hx : x ≠ 0) :
 
 private theorem tendsto_sineIntegral_two_mul :
     Tendsto (fun x ↦ Real.sineIntegral (2 * x)) atTop (𝓝 (π / 2)) := by
-  have h := (tendsto_sit_atTop.comp (tendsto_id.const_mul_atTop two_pos)).add_const (π / 2)
-  simpa [sit, Function.comp_def] using h
+  have h := Real.tendsto_sineIntegral_mul_atTop 2
+  rw [Real.sign_of_pos two_pos, mul_one] at h
+  simpa only [mul_comm] using h
 
 /-- `∫₀ᵀ cos t Ci(t) dt = sin T Ci(T) − Si(2T)/2`. -/
 private theorem integral_cos_mul_ci {T : ℝ} (hT : 0 ≤ T) :
