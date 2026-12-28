@@ -305,10 +305,9 @@ private theorem sq_eq_one_of_rank_matrix_sub_one_eq_one {σ : Perm (Fin 6)}
     (h : (matrix σ - 1).rank = 1) : σ ^ 2 = 1 := by
   by_contra hσ
   obtain ⟨i, j, k, l, hikjl⟩ := exists_minor_two_ne_zero_of_sq_ne_one σ hσ
-  have hle := rank_submatrix_le_of_finite_width (matrix σ - 1) ![i, j] ![k, l]
-  rw [rank_of_det_ne_zero (by rw [det_fin_two]; simpa [pairMinor_eq] using hikjl),
-    Fintype.card_fin, h] at hle
-  omega
+  have hdet := rank_le_iff_forall_det_submatrix_eq_zero'.mp h.le ![i, j] ![k, l]
+  rw [det_fin_two] at hdet
+  exact hikjl (by simpa [pairMinor_eq] using hdet)
 
 /-- A permutation `σ` of six letters with `rank (ι(σ) - 1) = 2` and `ι(σ) J` of zero diagonal is
 an involution. -/
@@ -436,8 +435,8 @@ theorem eq_one_or_isConj_of_sq_eq_one {A : symplecticGroup (Fin 2) (ZMod 2)} (hA
     MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply,
     cycleType_swap_zero_one, cycleType_swap_zero_one_mul_swap_two_three,
     cycleType_swap_zero_one_mul_swap_two_four_mul_swap_three_five]
-  rcases rank_and_diag_mul_J_of_sq_eq_one hA with ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ <;>
-  simp only [h, true_or, or_true]
+  exact cycleType_eq_of_sq_eq_one_of_card_le_six (Fintype.card_fin 6).le
+    (by rw [← map_pow, hA, map_one])
 
 /-- An element `A` of `Sp₄(𝔽₂)` is conjugate to the image of the transposition `(12)` (whose
 matrix in the basis `e₁, …, e₄` of `TauCeti.EvenSubset.matrix` is `I₄ + E₁₄`) exactly when
@@ -503,11 +502,13 @@ theorem diag_mul_J_ne_zero_iff_of_sq_eq_one {A : symplecticGroup (Fin 2) (ZMod 2
       ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank = 1 ∨
         ((A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank = 2 ∧
           IsConj A (permMulEquivSymplecticGroup (swap 0 1 * swap 2 3)) := by
-  rw [isConj_iff_cycleType_symm_eq, MulEquiv.symm_apply_apply,
-    cycleType_swap_zero_one_mul_swap_two_three]
-  rcases rank_and_diag_mul_J_of_sq_eq_one hA with
-    ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ | ⟨h₁, h₂, h₃⟩ <;>
-  · simp only [Ne, h₁, h₂, h₃]
-    decide
+  obtain ⟨σ, rfl⟩ := permMulEquivSymplecticGroup.surjective A
+  have hσ : σ ^ 2 = 1 := permMulEquivSymplecticGroup.injective (by rw [map_pow, map_one, hA])
+  rw [Ne, diag_coe_permMulEquivSymplecticGroup_mul_J_eq_zero_iff, ← Ne,
+    rank_coe_permMulEquivSymplecticGroup_sub_one, isConj_iff_cycleType_symm_eq,
+    MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply,
+    cycleType_swap_zero_one_mul_swap_two_three, ← exists_mul_eq_iff_cycleType_eq_two_two]
+  exact diag_mul_form_ne_zero_iff (transpose_matrix_mul_form_mul_matrix σ)
+    (by rw [← matrix_mul, ← sq, hσ, matrix_one])
 
 end TauCeti.EvenSubset
