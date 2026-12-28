@@ -35,12 +35,12 @@ tilt; this never matters on the support of the marginal law of `S`.
   integrable weight, the kernel is Mathlib's normalized tilt `(κ s).tilted ⟪η, ·⟫`.
 * `ProbabilityTheory.Kernel.conditionalExponentialKernel_withDensity_exp`: tilting the base kernel
   by `⟪η₀, ·⟫` shifts the natural parameter by `η₀`.
-* `MeasureTheory.Measure.exists_kernel_conditional_exponential_family`: for a joint statistic
-  `(T, S)` with `T` valued in a standard Borel (for instance finite-dimensional) inner product
-  space, there is one s-finite kernel `κ` such that, for every natural parameter `p = (η, ζ)`,
-  the joint law of `(S, T)` under `P_p` is the law of `S` composed with
-  `conditionalExponentialKernel κ η`. Its normalizer is positive almost everywhere under that
-  law of `S`.
+* `MeasureTheory.Measure.exists_kernel_conditional_exponential_family`: for an a.e.-measurable
+  joint statistic `(T, S)` with `T` valued in a standard Borel (for instance finite-dimensional)
+  inner product space, there is one s-finite kernel `κ` such that, for every natural parameter
+  `p = (η, ζ)`, the joint law of `(S, T)` under `P_p` is the law of `S` composed with
+  `conditionalExponentialKernel κ η`. Its normalizer is positive almost everywhere under that law of
+  `S`.
 
 ## References
 
@@ -66,7 +66,9 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Measura
 
 /-- The **conditional exponential kernel**: each fibre `κ s` is tilted by `t ↦ ⟪η, t⟫` and divided
 by its normalizer `∫ exp ⟪η, t⟫ ∂κ s`. On fibres where the normalizer is `0` (in particular where
-`exp ⟪η, ·⟫` is not integrable) the fibre is tilted without normalization. -/
+`exp ⟪η, ·⟫` is not integrable) the fibre is tilted without normalization. The definition is
+meaningful when the density is measurable, for example for `OpensMeasurableSpace E`; otherwise the
+total mass of a fibre need not be `1`. -/
 noncomputable def conditionalExponentialKernel (κ : Kernel F E) [IsSFiniteKernel κ] (η : E) :
     Kernel F E :=
   κ.expTilt fun t ↦ inner ℝ η t
@@ -170,13 +172,13 @@ variable {X E F : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [InnerProduc
   [MeasurableSpace E] [OpensMeasurableSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   [MeasurableSpace F] [OpensMeasurableSpace F]
 
-/-- **Conditional exponential families.** For a joint statistic `(T, S)` with values in real
-inner product spaces, `T` taking values in a standard Borel space (for instance a
+/-- **Conditional exponential families.** For an a.e.-measurable joint statistic `(T, S)` with
+values in real inner product spaces, `T` taking values in a standard Borel space (for instance a
 finite-dimensional one), there is a single s-finite kernel `κ` such that, for every natural
 parameter `p = (η, ζ)`, the joint law of `(S, T)` under the exponential family `P_p` is the law of
 `S` composed with `conditionalExponentialKernel κ η`: given `S`, the statistic `T` follows an
-exponential family with natural parameter `η` alone. The same witness has a positive
-normalizing integral at almost every value of `S`, at each natural parameter. -/
+exponential family with natural parameter `η` alone. The same witness has a positive normalizing
+integral at almost every value of `S`, at each natural parameter. -/
 theorem exists_kernel_conditional_exponential_family [StandardBorelSpace E] (ν : Measure X)
     (T : X → E) (S : X → F) (hT : AEMeasurable T ν) (hS : AEMeasurable S ν) :
     ∃ (κ : Kernel F E) (_ : IsSFiniteKernel κ),

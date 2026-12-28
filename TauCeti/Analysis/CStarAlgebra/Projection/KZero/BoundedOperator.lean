@@ -54,10 +54,9 @@ theorem exists_starAlgHom_continuousLinearMap_eq_add
   let φ := e.symm.conjStarAlgEquiv.toStarAlgHom.comp (lp.ampliationStarAlgHom ℕ 𝕜 H)
   have hs (x : H) : s x = e.symm (lp.single 2 0 x) := by simp [s]
   have hs' : star s = lp.evalCLM 𝕜 (fun _ : ℕ ↦ H) 2 0 ∘L (e : H →L[𝕜] ℓ²(ℕ, H)) := by
-    rw [ContinuousLinearMap.star_eq_adjoint, eq_comm, ContinuousLinearMap.eq_adjoint_iff]
-    intro x y
-    rw [hs, ← e.inner_map_eq_flip]
-    exact (lp.inner_single_right _ _ _).symm
+    rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_comp,
+      lp.adjoint_singleContinuousLinearMap (E := fun _ ↦ H), LinearIsometryEquiv.adjoint_eq_symm,
+      e.symm_symm]
   have ht' : star t = e.symm.conjStarAlgEquiv (lp.leftShift 𝕜 H 2) := by
     rw [← lp.star_rightShift, map_star]
   refine ⟨φ, s, t, ?_, ?_, ?_, ?_⟩
