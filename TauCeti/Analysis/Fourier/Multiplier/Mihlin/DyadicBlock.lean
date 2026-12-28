@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.Mihlin.Glue
 public import Mathlib.Data.Int.Log
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
+import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.LatticeDilation
 
 /-!
 # Operator-valued dyadic block symbols
@@ -30,8 +31,8 @@ transfer dyadic block-coefficient multipliers to Fourier series on the circle.
 
 public noncomputable section
 
-open Set MeasureTheory
-open scoped NNReal
+open Set MeasureTheory Filter
+open scoped NNReal Topology
 
 namespace TauCeti
 
@@ -138,6 +139,36 @@ theorem dyadicBlockIndex_intCast (k : ℤ) :
     rw [dyadicBlockIndex, ite_eq_right (by simpa only [habs] using not_lt.mpr h1),
       ite_eq_right hk'.not_gt, habs, Int.log_natCast, Int.sign_eq_one_of_pos hk, one_mul]
 
+private theorem eventually_dyadicBlockIndex_mul_intCast_of_pos {t : ℝ} {a : ℤ}
+    (ht : 1 < t) (ha : 0 < a) (hta : (t - 1) * |(a : ℝ)| < 1) :
+    ∀ᶠ x in 𝓝 (t * a), dyadicBlockIndex x = dyadicBlockIndex a := by
+  let n := Nat.log 2 a.natAbs
+  have he : dyadicBlockIndex a = (n : ℤ) + 1 := by
+    rw [dyadicBlockIndex_intCast, Int.sign_eq_one_of_pos ha, one_mul]
+  have hb := dyadicBlockIndex_eq_natCast_add_one_iff.mp he
+  have hlo := hb.1.trans_lt (lt_mul_of_one_lt_left (Int.cast_pos.mpr ha) ht)
+  have hhi : t * a < (2 : ℝ) ^ (n + 1) := by
+    rw [← zpow_natCast, mul_intCast_lt_two_zpow_iff ht.le hta, zpow_natCast]
+    exact hb.2
+  filter_upwards [Ioo_mem_nhds hlo hhi] with x hx
+  exact (dyadicBlockIndex_eq_natCast_add_one_iff.mpr (Ioo_subset_Ico_self hx)).trans he.symm
+
+/-- A small outward dilation gives a neighbourhood carrying the original signed block
+index, even at a positive or negative power of two. The zero mode keeps index zero. -/
+theorem eventually_dyadicBlockIndex_mul_intCast {t : ℝ} {a : ℤ}
+    (ht : 1 < t) (hta : (t - 1) * |(a : ℝ)| < 1) :
+    ∀ᶠ x in 𝓝 (t * a), dyadicBlockIndex x = dyadicBlockIndex a := by
+  rcases lt_trichotomy a 0 with ha | rfl | ha
+  · have h := eventually_dyadicBlockIndex_mul_intCast_of_pos ht (neg_pos.mpr ha)
+      (by simpa using hta)
+    simp only [Int.cast_neg, mul_neg, dyadicBlockIndex_neg] at h
+    filter_upwards [continuousAt_neg.tendsto.eventually h] with x hx
+    simpa only [dyadicBlockIndex_neg, neg_inj] using hx
+  · simp only [Int.cast_zero, mul_zero, dyadicBlockIndex_of_abs_lt_one (by simp : |(0 : ℝ)| < 1)]
+    filter_upwards [Ioo_mem_nhds neg_one_lt_zero zero_lt_one] with x hx
+    exact dyadicBlockIndex_of_abs_lt_one (abs_lt.mpr hx)
+  · exact eventually_dyadicBlockIndex_mul_intCast_of_pos ht ha hta
+
 /-- On an open Whitney interval the block index is constant. Scales below one are combined
 into the low block, while the two outer shapes give the two signs at every larger scale. -/
 theorem dyadicBlockIndex_of_mem_interior_dyadicCube {k : ℤ} {s : Fin 1 → Fin 4}
@@ -204,6 +235,19 @@ theorem dyadicBlockSymbol_zero (T : ℤ → X →L[ℂ] Y) : dyadicBlockSymbol T
 theorem dyadicBlockSymbol_latticePoint (T : ℤ → X →L[ℂ] Y) (k : Fin 1 → ℤ) :
     dyadicBlockSymbol T (latticePoint k) = T ((k 0).sign * (Nat.log 2 (k 0).natAbs + 1)) := by
   simp [dyadicBlockSymbol_apply]
+
+/-- Near the displaced sample the entire operator symbol agrees with its prescribed
+lattice value. The neighbourhood works for all vectors. -/
+theorem dyadicBlockSymbol_eventuallyEq_smul_latticePoint (T : ℤ → X →L[ℂ] Y)
+    {t : ℝ} {k : Fin 1 → ℤ} (ht : 1 < t) (hk : (t - 1) * |(k 0 : ℝ)| < 1) :
+    dyadicBlockSymbol T =ᶠ[𝓝 (t • latticePoint k)]
+      fun _ ↦ dyadicBlockSymbol T (latticePoint k) := by
+  have hc : ContinuousAt (fun ξ : EuclideanSpace ℝ (Fin 1) ↦ ξ 0) (t • latticePoint k) :=
+    by fun_prop
+  have he := hc.tendsto
+  simp only [PiLp.smul_apply, smul_eq_mul, latticePoint_apply] at he
+  filter_upwards [he.eventually (eventually_dyadicBlockIndex_mul_intCast ht hk)] with ξ hξ
+  simp only [dyadicBlockSymbol_apply, latticePoint_apply, hξ]
 
 /-- Rademacher-bounded block coefficients give an isotropic Mihlin bound with the same
 constant. This includes the coefficient of the low block and requires no completeness of

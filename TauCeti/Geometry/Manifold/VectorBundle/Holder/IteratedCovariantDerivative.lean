@@ -213,8 +213,7 @@ theorem memHolderSection_add_iff_iteratedCovariantDerivative (hα : α ≤ 1) {s
           (iteratedCovariantDerivative covT cov j s) := by
   have := A.t2Space
   have := FiniteDimensional.proper_real E
-  refine ⟨fun hs ↦ ⟨((memHolderSection_exponent_zero_iff_contMDiff (n := ∞) (mod_cast le_top)).1
-      (hs.mono_exponent zero_le)).of_le (mod_cast j.le_add_left k),
+  refine ⟨fun hs ↦ ⟨hs.contMDiff.of_le (mod_cast j.le_add_left k),
     memHolderSection_iteratedCovariantDerivative covT cov hα hs⟩, fun h ↦ ?_⟩
   obtain ⟨hj, hs⟩ := h
   induction j generalizing k with

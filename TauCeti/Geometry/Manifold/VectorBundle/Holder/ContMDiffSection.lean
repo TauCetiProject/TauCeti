@@ -33,6 +33,9 @@ derivatives in its charts.
 
 * `TauCeti.FiniteBundleAtlas.memHolderSection_of_contMDiff`: for `k + 1 ≤ n` and `α ≤ 1`, a
   `Cⁿ` section has `C^{k,α}` readings.
+* `TauCeti.FiniteBundleAtlas.MemHolderSection.contMDiff`: conversely, a section with `C^{k,α}`
+  readings is `C^k`. So a section is smooth exactly when it has `C^{k,α}` readings for every `k`
+  (`TauCeti.FiniteBundleAtlas.contMDiff_infty_iff_forall_memHolderSection`).
 * `TauCeti.FiniteBundleAtlas.memHolderSection_exponent_zero_iff_contMDiff`: over a manifold
   modelled on a proper space, the sections of class `C^{k,0}` are the `Cᵏ` sections.
 * `TauCeti.HolderSection.ofContMDiffSection`: the linear map from `Cⁿ` sections of `V` to
@@ -49,7 +52,7 @@ public section
 noncomputable section
 
 open Bundle Set
-open scoped Manifold NNReal
+open scoped ContDiff Manifold NNReal
 
 universe u
 
@@ -78,8 +81,31 @@ theorem FiniteBundleAtlas.memHolderSection_of_contMDiff (hkn : k + 1 ≤ n) (hα
       (A.image_subset_chart_image_closure_dom i) hα
   exact_mod_cast A.contDiffOn_coord (hs.of_le hkn') i
 
-variable {A}
+variable {A} in
+omit [IsManifold 𝓘(ℝ, E) n M] [ContMDiffVectorBundle n F V 𝓘(ℝ, E)] in
+/-- **`C^{k,α}` sections are `C^k`.** A section of a `C^k` vector bundle over a `C^k` manifold whose
+readings in the charts of a finite bundle atlas are `C^{k,α}` is a `C^k` section. -/
+theorem FiniteBundleAtlas.MemHolderSection.contMDiff [IsManifold 𝓘(ℝ, E) k M]
+    [ContMDiffVectorBundle k F V 𝓘(ℝ, E)] {s : ∀ x, V x} (hs : A.MemHolderSection k α s) :
+    ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) k fun x ↦ TotalSpace.mk' F x (s x) := by
+  choose g hg using A.memHolderSection_iff.1 hs
+  exact FiniteBundleAtlas.contMDiff_of_forall_contDiffOn_coord (A := A) fun i ↦
+    (g i).contDiffOn fun y ↦ (hg i y).symm
 
+omit [IsManifold 𝓘(ℝ, E) n M] [ContMDiffVectorBundle n F V 𝓘(ℝ, E)] in
+/-- **Smoothness on the Hölder scale.** For `α ≤ 1`, a section of a smooth vector bundle is smooth
+exactly when its readings in the charts of a finite bundle atlas are `C^{k,α}` for every `k`. -/
+theorem FiniteBundleAtlas.contMDiff_infty_iff_forall_memHolderSection [IsManifold 𝓘(ℝ, E) ∞ M]
+    [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] (hα : α ≤ 1) {s : ∀ x, V x} :
+    ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) ∞ (fun x ↦ TotalSpace.mk' F x (s x)) ↔
+      ∀ k, A.MemHolderSection k α s := by
+  refine ⟨fun hs k ↦ A.memHolderSection_of_contMDiff (by simp) hα hs, fun hs ↦
+    contMDiff_infty.2 fun k ↦ ?_⟩
+  have := IsManifold.of_le (I := 𝓘(ℝ, E)) (M := M) (m := k) (n := ∞) (by simp)
+  have := ContMDiffVectorBundle.of_le (F := F) (E := V) (IB := 𝓘(ℝ, E)) (m := k) (n := ∞) (by simp)
+  exact (hs k).contMDiff
+
+variable {A} in
 /-- **The exponent zero.** For `k + 1 ≤ n`, a section of a `Cⁿ` vector bundle over a manifold
 modelled on a proper space is of class `C^{k,0}` exactly when it is `Cᵏ`. -/
 theorem FiniteBundleAtlas.memHolderSection_exponent_zero_iff_contMDiff [ProperSpace E]
@@ -88,12 +114,8 @@ theorem FiniteBundleAtlas.memHolderSection_exponent_zero_iff_contMDiff [ProperSp
       ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) k fun x ↦ TotalSpace.mk' F x (s x) := by
   have := IsManifold.of_le (I := 𝓘(ℝ, E)) (M := M) (le_self_add.trans hkn)
   have := ContMDiffVectorBundle.of_le (F := F) (E := V) (IB := 𝓘(ℝ, E)) (le_self_add.trans hkn)
-  exact ⟨fun hs ↦ FiniteBundleAtlas.contMDiff_of_forall_contDiffOn_coord (A := A) fun i ↦
-    let ⟨f, hf⟩ := FiniteBundleAtlas.memHolderSection_iff.1 hs i
-    f.contDiffOn fun y ↦ (hf y).symm, fun hs ↦
+  exact ⟨fun hs ↦ hs.contMDiff, fun hs ↦
     A.memHolderSection_of_forall_contDiffOn (A := A) hkn (A.contDiffOn_coord_image hs)⟩
-
-variable (A)
 
 namespace HolderSection
 
