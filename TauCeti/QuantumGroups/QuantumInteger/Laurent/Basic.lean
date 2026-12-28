@@ -38,7 +38,8 @@ classical specialization at `v = 1` at the same time.
 
 * `TauCeti.laurentQuantumInteger r`: the quantum integer `[r]_v` in `ℤ[v, v⁻¹]`.
 * `TauCeti.laurentParameter K`: the image of `v` in a `ℤ[v, v⁻¹]`-algebra field `K`, generic
-  when `ℤ[v, v⁻¹] → K` is injective (`TauCeti.isGenericQuantumParameter_laurentParameter`).
+  when `ℤ[v, v⁻¹] → K` is injective (`TauCeti.isGenericQuantumParameter_laurentParameter`), and
+  then even transcendental over `ℤ` (`TauCeti.transcendental_laurentParameter`).
 
 ## Main results
 
@@ -290,6 +291,17 @@ theorem isGenericQuantumParameter_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K
     ← map_one (algebraMap ℤ[T;T⁻¹] K), ← LaurentPolynomial.T_zero (R := ℤ)] at h
   exact T_sub_T_ne_zero (R := ℤ) (by omega)
     (sub_eq_zero.mpr (FaithfulSMul.algebraMap_injective _ _ h))
+
+/-- When `ℤ[v, v⁻¹] → K` is injective, `v` is transcendental over `ℤ`. -/
+theorem transcendental_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K] :
+    Transcendental ℤ (laurentParameter K) := by
+  have h : (algebraMap ℤ[T;T⁻¹] K).comp Polynomial.toLaurent =
+      (Polynomial.aeval (laurentParameter K)).toRingHom :=
+    Polynomial.ringHom_ext (fun _ => by simp) (by simp)
+  rintro ⟨p, hp0, hp⟩
+  refine hp0 (Polynomial.toLaurent_injective (FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K ?_))
+  rw [map_zero, map_zero, ← hp]
+  exact DFunLike.congr_fun h p
 
 /-- The image `v = laurentParameter K` of the variable, as a unit of `K`. -/
 noncomputable def laurentParameterUnit : Kˣ :=

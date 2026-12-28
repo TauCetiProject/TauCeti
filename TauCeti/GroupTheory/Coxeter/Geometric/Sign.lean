@@ -33,10 +33,8 @@ and looks only at one two-generator standard parabolic subgroup at each step.
 
 The file also records the elementary properties of the set of roots, the orbit of the simple roots:
 it is stable under `W` and under negation, its vectors are nonzero of norm one for the canonical
-form (which need not be positive definite), so the only roots proportional to a root `β` are `±β`,
-each of them is positive or negative, the only positive root supported at `i` is the simple root
-`αᵢ`, and a simple reflection `sᵢ` sends no nonnegative vector to `αᵢ` and permutes the positive
-roots other than `αᵢ`.
+form (which need not be positive definite), each of them is positive or negative, and a simple
+reflection permutes the positive roots other than its own simple root.
 
 ## Main definitions
 
@@ -57,23 +55,6 @@ roots other than `αᵢ`.
 -/
 
 public section
-
-namespace CoxeterMatrix
-
-variable {I : Type*} (M : CoxeterMatrix I)
-
-/-- A simple reflection `sᵢ` sends no nonnegative vector to `αᵢ`, since `sᵢ αᵢ = -αᵢ`. -/
-theorem geometricReflection_ne_single {v : I →₀ ℝ} (hv : 0 ≤ v) {i : I} :
-    M.geometricReflection i v ≠ Finsupp.single i 1 := by
-  intro h
-  have hinv : M.geometricReflection i (M.geometricReflection i v) = v :=
-    LinearMap.congr_fun (M.geometricReflection_mul_self i) v
-  rw [h, M.geometricReflection_apply_single_self] at hinv
-  have hvi := hv i
-  rw [← hinv] at hvi
-  norm_num at hvi
-
-end CoxeterMatrix
 
 namespace CoxeterSystem
 
@@ -188,14 +169,13 @@ theorem geometricForm_self_of_mem_geometricRoots {v : I →₀ ℝ} (hv : v ∈ 
   obtain ⟨w, i, rfl⟩ := hv
   rw [cs.geometricForm_geometricRepresentation, M.geometricForm_single_self]
 
-/-- **The only roots proportional to a root `β` are `β` and `-β`**, since roots have norm one for
-the canonical form. -/
-theorem eq_one_or_eq_neg_one_of_smul_mem_geometricRoots {v : I →₀ ℝ}
-    (hv : v ∈ cs.geometricRoots) {c : ℝ} (hc : c • v ∈ cs.geometricRoots) : c = 1 ∨ c = -1 := by
-  have h₁ := cs.geometricForm_self_of_mem_geometricRoots hc
-  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul,
-    cs.geometricForm_self_of_mem_geometricRoots hv, mul_one] at h₁
-  exact mul_self_eq_one_iff.mp h₁
+/-- A scalar multiple of a root is a root only for scalars one and minus one. -/
+theorem eq_one_or_eq_neg_one_of_smul_mem_geometricRoots {v : I →₀ ℝ} {c : ℝ}
+    (hv : v ∈ cs.geometricRoots) (hc : c • v ∈ cs.geometricRoots) : c = 1 ∨ c = -1 := by
+  apply mul_self_eq_one_iff.mp
+  simpa only [map_smul, LinearMap.smul_apply, smul_eq_mul, mul_one,
+    cs.geometricForm_self_of_mem_geometricRoots hv] using
+    cs.geometricForm_self_of_mem_geometricRoots hc
 
 /-- **Every root is positive or negative.** -/
 theorem pos_or_neg_of_mem_geometricRoots {v : I →₀ ℝ} (hv : v ∈ cs.geometricRoots) :
@@ -226,12 +206,16 @@ theorem eq_single_or_eq_neg_single_of_mem_geometricRoots {v : I →₀ ℝ} {i :
   · exact Or.inl rfl
   · exact Or.inr (Finsupp.single_neg i 1)
 
-/-- **A positive root supported at `i` is the simple root `αᵢ`.** -/
-theorem eq_single_of_mem_geometricRoots_of_pos {v : I →₀ ℝ} {i : I}
-    (hv : v ∈ cs.geometricRoots) (hpos : 0 < v) (hsupp : ∀ j, j ≠ i → v j = 0) :
-    v = Finsupp.single i 1 :=
-  (cs.eq_single_or_eq_neg_single_of_mem_geometricRoots hv hsupp).resolve_right fun h ↦
-    (Finsupp.single_nonneg.mpr zero_le_one).not_gt (neg_pos.1 (h ▸ hpos))
+/-- A positive root other than the simple root at `i` has a positive coefficient away from `i`. -/
+theorem exists_ne_pos_of_mem_geometricRoots {v : I →₀ ℝ} {i : I}
+    (hv : v ∈ cs.geometricRoots) (hpos : 0 < v) (hne : v ≠ Finsupp.single i 1) :
+    ∃ j ≠ i, 0 < v j := by
+  by_contra! h
+  have hsupp (j : I) (hj : j ≠ i) : v j = 0 := le_antisymm (h j hj) (hpos.le j)
+  rcases cs.eq_single_or_eq_neg_single_of_mem_geometricRoots hv hsupp with heq | heq
+  · exact hne heq
+  · rw [heq, neg_pos] at hpos
+    exact (Finsupp.single_nonneg.mpr zero_le_one).not_gt hpos
 
 /-- A simple reflection keeps every positive root other than its own simple root positive. -/
 theorem geometricReflection_pos_of_mem_geometricRoots {v : I →₀ ℝ} {i : I}
@@ -240,12 +224,9 @@ theorem geometricReflection_pos_of_mem_geometricRoots {v : I →₀ ℝ} {i : I}
   have hroot : M.geometricReflection i v ∈ cs.geometricRoots :=
     (cs.geometricReflection_apply_mem_geometricRoots_iff i).mpr hv
   refine (cs.pos_or_neg_of_mem_geometricRoots hroot).resolve_right fun hneg ↦ ?_
-  -- otherwise every coefficient of `v` away from `i` would be both nonnegative and nonpositive
-  have hsupp (j : I) (hj : j ≠ i) : v j = 0 := by
-    have h₁ := hneg.le j
-    rw [M.geometricReflection_apply_apply_of_ne hj] at h₁
-    exact le_antisymm h₁ (hpos.le j)
-  exact hne (cs.eq_single_of_mem_geometricRoots_of_pos hv hpos hsupp)
+  obtain ⟨j, hji, hj⟩ := cs.exists_ne_pos_of_mem_geometricRoots hv hpos hne
+  exact hj.not_ge (by
+    simpa only [M.geometricReflection_apply_apply_of_ne hji, zero_apply] using hneg.le j)
 
 /-- **A simple reflection permutes the positive roots other than its own simple root.** -/
 theorem bijOn_geometricReflection_geometricRoots (i : I) :
@@ -258,9 +239,12 @@ theorem bijOn_geometricReflection_geometricRoots (i : I) :
       {v | v ∈ cs.geometricRoots ∧ 0 < v ∧ v ≠ Finsupp.single i 1}
       {v | v ∈ cs.geometricRoots ∧ 0 < v ∧ v ≠ Finsupp.single i 1} := by
     rintro v ⟨hv, hpos, hne⟩
-    exact ⟨(cs.geometricReflection_apply_mem_geometricRoots_iff i).mpr hv,
-      cs.geometricReflection_pos_of_mem_geometricRoots hv hpos hne,
-      M.geometricReflection_ne_single hpos.le⟩
+    refine ⟨(cs.geometricReflection_apply_mem_geometricRoots_iff i).mpr hv,
+      cs.geometricReflection_pos_of_mem_geometricRoots hv hpos hne, fun h ↦ ?_⟩
+    have hv' : v = -Finsupp.single i 1 := by
+      rw [← hinv v, h, M.geometricReflection_apply_single_self]
+    rw [hv', neg_pos] at hpos
+    exact (Finsupp.single_nonneg.mpr zero_le_one).not_gt hpos
   exact Set.InvOn.bijOn ⟨fun v _ ↦ hinv v, fun v _ ↦ hinv v⟩ hmaps hmaps
 
 end CoxeterSystem
