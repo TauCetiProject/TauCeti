@@ -39,9 +39,9 @@ beyond differentiability, and `S` may be singular.
 ## Main results
 
 * `TauCeti.lintegral_encard_zeros_eq`: the Edelman–Kostlan formula.
-* `TauCeti.lintegral_encard_zeros_eq_setLIntegral_speed`: its geometric form, in which the mean
-  number of zeros is `1/π` times the integral of the speed of the curve `v / |v|` on the unit sphere
-  of `q`.
+* `Matrix.PosSemidef.lintegral_encard_zeros_eq_setLIntegral_speed`: its geometric form, in which
+  the mean number of zeros is `1/π` times the integral of the speed of the curve `v / |v|` on the
+  unit sphere of `q`.
 
 ## References
 
@@ -263,7 +263,7 @@ theorem lintegral_encard_zeros_eq (hS : S.PosSemidef)
 `TauCeti.lintegral_encard_zeros_eq`, the expected number of zeros in `B` of `t ↦ ∑ i, a i * φ i t`
 is `1/π` times the integral over `B` of the speed of the curve `v / |v|` on the unit sphere of the
 form `q(x, y) = x ⬝ᵥ S *ᵥ y`, where `v(t) = (φ i t)ᵢ` and `|x| = √(q(x, x))`. -/
-theorem lintegral_encard_zeros_eq_setLIntegral_speed (hS : S.PosSemidef)
+theorem _root_.Matrix.PosSemidef.lintegral_encard_zeros_eq_setLIntegral_speed (hS : S.PosSemidef)
     (ha : HasLaw a (multivariateGaussian 0 S) P) {φ : ι → ℝ → ℝ} {U B : Set ℝ} (hU : IsOpen U)
     (hφ : ∀ i, DifferentiableOn ℝ (φ i) U) (hB : MeasurableSet B) (hBU : B ⊆ U)
     (hq : ∀ t ∈ B, 0 < (φ · t) ⬝ᵥ S *ᵥ (φ · t)) :

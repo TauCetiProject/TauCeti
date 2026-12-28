@@ -14,6 +14,8 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
+import TauCeti.LinearAlgebra.QuadraticForm.Real
 
 /-!
 # The Gram determinant and zero intensity for random linear combinations
@@ -208,13 +210,6 @@ theorem IsHermitian.zeroIntensity_mul (hS : S.IsHermitian) {φ : ι → ℝ → 
     smul_eq_mul]
   field_simp
 
-private theorem IsHermitian.hasDerivAt_dotProduct_mulVec_self (hS : S.IsHermitian)
-    {φ : ι → ℝ → ℝ} {t : ℝ} (hφ : ∀ i, DifferentiableAt ℝ (φ i) t) :
-    HasDerivAt (fun s ↦ (φ · s) ⬝ᵥ S *ᵥ (φ · s))
-      (2 * ((φ · t) ⬝ᵥ S *ᵥ (fun i ↦ deriv (φ i) t))) t := by
-  simpa using hS.isSymm.hasDerivAt_dotProduct_mulVec_self_of_entries (M := fun _ ↦ S) (M' := 0)
-    (fun _ _ ↦ hasDerivAt_const t _) (hasDerivAt_pi.2 fun i ↦ (hφ i).hasDerivAt)
-
 /-- If the variance is `1` near `t`, the value and derivative vectors at `t` are orthogonal in the
 form `q`, so the zero intensity is `π⁻¹` times the length of the derivative vector. -/
 private theorem IsHermitian.zeroIntensity_eq_of_eventuallyEq_one (hS : S.IsHermitian)
@@ -223,7 +218,8 @@ private theorem IsHermitian.zeroIntensity_eq_of_eventuallyEq_one (hS : S.IsHermi
     S.zeroIntensity ψ t =
       √((fun i ↦ deriv (ψ i) t) ⬝ᵥ S *ᵥ (fun i ↦ deriv (ψ i) t)) / Real.pi := by
   have horth : (ψ · t) ⬝ᵥ S *ᵥ (fun i ↦ deriv (ψ i) t) = 0 := by
-    simpa using (hS.hasDerivAt_dotProduct_mulVec_self hψ).unique
+    simpa using (hS.isSymm.hasDerivAt_dotProduct_mulVec_self
+      (hasDerivAt_pi.2 fun i ↦ (hψ i).hasDerivAt)).unique
       ((hasDerivAt_const t (1 : ℝ)).congr_of_eventuallyEq h1)
   rw [zeroIntensity_def, zeroGram_def, horth, h1.eq_of_nhds]
   simp
@@ -243,17 +239,17 @@ theorem IsHermitian.zeroIntensity_eq_sqrt_deriv_normalized_div_pi (hS : S.IsHerm
     S.zeroIntensity φ t =
       √((fun i ↦ deriv (fun s ↦ (√((φ · s) ⬝ᵥ S *ᵥ (φ · s)))⁻¹ * φ i s) t) ⬝ᵥ
         S *ᵥ (fun i ↦ deriv (fun s ↦ (√((φ · s) ⬝ᵥ S *ᵥ (φ · s)))⁻¹ * φ i s) t)) / Real.pi := by
-  have hd := (hS.hasDerivAt_dotProduct_mulVec_self hφ).differentiableAt
+  have hd := (hS.isSymm.hasDerivAt_dotProduct_mulVec_self
+    (hasDerivAt_pi.2 fun i ↦ (hφ i).hasDerivAt)).differentiableAt
   have hc : DifferentiableAt ℝ (fun s ↦ (√((φ · s) ⬝ᵥ S *ᵥ (φ · s)))⁻¹) t :=
     (hd.sqrt hq.ne').inv (Real.sqrt_pos.2 hq).ne'
   rw [← hS.zeroIntensity_mul hc (inv_pos.2 (Real.sqrt_pos.2 hq)).ne' hφ]
   refine hS.zeroIntensity_eq_of_eventuallyEq_one (fun i ↦ hc.mul (hφ i)) ?_
   filter_upwards [hd.continuousAt.eventually (lt_mem_nhds hq)] with s hs
-  have hval (c : ℝ) : (fun i ↦ c * φ i s) = c • (φ · s) := by
-    ext i
-    simp
-  rw [hval, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul, smul_eq_mul, ← mul_assoc,
-    ← mul_inv, Real.mul_self_sqrt hs.le, inv_mul_cancel₀ hs.ne']
+  classical
+  rw [← toQuadraticForm'_apply] at hs
+  simpa only [toQuadraticForm'_apply, Pi.smul_def, smul_eq_mul] using
+    QuadraticMap.map_inv_sqrt_smul_eq_one hs
 
 /-- The zero intensity is at most `π⁻¹ (q(w,w) / q(v,v))^{1/2}`, where `v` and `w` are the value
 and derivative vectors: dropping the projection term `q(v,w)²` of the Gram expression can only
