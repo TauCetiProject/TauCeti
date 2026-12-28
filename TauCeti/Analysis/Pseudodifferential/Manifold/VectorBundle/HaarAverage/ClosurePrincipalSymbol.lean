@@ -28,12 +28,12 @@ also for their extensions to the Sobolev spaces `H^s(M; E)` and `H^{s - m}(M; F)
 the closure, in the operator norm, of the classical pseudodifferential operators of order `m` as
 operators `H^s(M; E) → H^{s - m}(M; F)`. The principal symbol extends to `𝒫^m_s`, with values in the
 continuous positively homogeneous symbols of degree `m`
-(`TauCeti.sectionClassicalClosurePrincipalSymbol`). This file describes how it behaves under the
-action of `G` and under averaging.
+(`TauCeti.sectionClassicalClosurePrincipalSymbol`); write `σ_m(T)` for the symbol of `T`. This file
+describes how it behaves under the action of `G` and under averaging.
 
 The conjugates `g · T = τ g ∘ T ∘ σ g⁻¹` of an operator `T` in `𝒫^m_s` lie in `𝒫^m_s`, and
 
-`Ψ_g(x) ∘ σ(T)(g⁻¹x, ξ ∘ dg) = σ(g · T)(x, ξ) ∘ Φ_g(x)`.
+`Ψ_g(x) ∘ σ_m(T)(g⁻¹x, ξ ∘ dg) = σ_m(g · T)(x, ξ) ∘ Φ_g(x)`.
 
 Since the kernel of the symbol consists of the compact operators, the symbol of `T` is invariant
 under `g` exactly when `g · T - T` is compact.
@@ -46,8 +46,11 @@ operator with a given invariant symbol shows that the symbols of the operators i
 commute with `G` are exactly the invariant continuous homogeneous symbols: the symbol sequence of
 `𝒫^m_s` remains exact on the right after passing to invariants.
 
-For strongly continuous representations the Bochner integral is
-`ContRepresentation.averageOperator`, by `ContRepresentation.averageOperator_eq_integral_linHom`.
+For the normalized Haar measure of a compact group, strongly continuous representations, and an
+operator `T` whose conjugates `g · T` depend continuously on `g` in the operator norm, the Bochner
+integral is `ContRepresentation.averageOperator`, by
+`ContRepresentation.averageOperator_eq_integral_linHom`. Every `T` in `𝒫^m_s` has such conjugates
+when `G` is a compact Lie group acting smoothly on `M`, `E` and `F`, and `M` has positive dimension.
 
 ## Main results
 
@@ -188,7 +191,7 @@ theorem integral_linHom_mem_sectionClassicalPseudodifferentialOperatorClosure [M
 
 /-- **The principal symbol of a conjugate.** Let `T` lie in the closure of the operators of order
 `m`. The symbols of `T` and of its conjugate `g · T = τ g ∘ T ∘ σ g⁻¹` are related, for every
-covector `ξ` at `x`, by `Ψ_g(x) ∘ σ(T)(g⁻¹x, ξ ∘ dg) = σ(g · T)(x, ξ) ∘ Φ_g(x)`. -/
+covector `ξ` at `x`, by `Ψ_g(x) ∘ σ_m(T)(g⁻¹x, ξ ∘ dg) = σ_m(g · T)(x, ξ) ∘ Φ_g(x)`. -/
 theorem apply_sectionClassicalClosurePrincipalSymbol_eq_linHom (g : G)
     (T : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
         m s hq)
@@ -251,7 +254,7 @@ theorem isCompactOperator_linHom_sub_iff (g : G)
 
 /-- **The principal symbol of an equivariant limit is invariant.** If an operator `T` in the closure
 of the operators of order `m` commutes with `g`, then its symbol is invariant under `g`:
-`Ψ_g(x) ∘ σ(T)(g⁻¹x, ξ ∘ dg) = σ(T)(x, ξ) ∘ Φ_g(x)`. -/
+`Ψ_g(x) ∘ σ_m(T)(g⁻¹x, ξ ∘ dg) = σ_m(T)(x, ξ) ∘ Φ_g(x)`. -/
 theorem apply_sectionClassicalClosurePrincipalSymbol_eq_of_comp_eq {g : G}
     {T : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
         m s hq}
@@ -274,7 +277,7 @@ theorem apply_sectionClassicalClosurePrincipalSymbol_eq_of_comp_eq {g : G}
 `A = ∫ τ g ∘ T ∘ σ g⁻¹ dμ(g)`, which also lies in the closure
 (`TauCeti.integral_linHom_mem_sectionClassicalPseudodifferentialOperatorClosure`). Then the symbol
 of `A` is the average of that of `T`:
-`σ(A)(x, ξ) v = ∫ Ψ_g(x) (σ(T)(g⁻¹x, ξ ∘ dg) (Φ_g(x)⁻¹ v)) dμ(g)`. -/
+`σ_m(A)(x, ξ) v = ∫ Ψ_g(x) (σ_m(T)(g⁻¹x, ξ ∘ dg) (Φ_g(x)⁻¹ v)) dμ(g)`. -/
 theorem sectionClassicalClosurePrincipalSymbol_apply_eq_integral_of_integrable [MeasurableSpace G]
     {μ : Measure G}
     {T A : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
@@ -359,7 +362,7 @@ smoothly on a compact manifold `M` of positive dimension, and by smooth isometri
 `F`. Let `T` lie in the closure of the operators of order `m`, and let
 `A = ∫ τ g ∘ T ∘ σ g⁻¹ dμ(g)` be its average against a finite measure `μ`, such as the normalized
 Haar measure. Then the symbol of `A` is the average of that of `T`:
-`σ(A)(x, ξ) v = ∫ Ψ_g(x) (σ(T)(g⁻¹x, ξ ∘ dg) (Φ_g(x)⁻¹ v)) dμ(g)`. -/
+`σ_m(A)(x, ξ) v = ∫ Ψ_g(x) (σ_m(T)(g⁻¹x, ξ ∘ dg) (Φ_g(x)⁻¹ v)) dμ(g)`. -/
 theorem sectionClassicalClosurePrincipalSymbol_apply_eq_integral {μ : Measure G} [IsFiniteMeasure μ]
     {T A : sectionClassicalPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
         m s hq}
