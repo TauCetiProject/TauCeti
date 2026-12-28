@@ -7,11 +7,11 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Fourier.CosineSine
-import Mathlib.Analysis.Calculus.DSlope
-import Mathlib.Analysis.Fourier.FourierTransformDeriv
-import Mathlib.Analysis.Fourier.Inversion
-import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+import TauCeti.Analysis.Calculus.Deriv.Integrable
+import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Inversion
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Harmonic
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Function.Sign
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -37,8 +37,9 @@ Dini inversion theorem `MeasureTheory.Integrable.tendsto_intervalIntegral_fourie
 the odd extension, which is smooth near every `ξ > 0`.
 
 For `0 < re b` it also computes the transforms of the Gaussian `e^{-πbx²}` and of `x e^{-πbx²}`
-from Mathlib's Gaussian Fourier transform `fourier_gaussian_pi` and its derivative in the
-frequency. At `b = 1` they are self-dual: `fourierCos (e^{-πx²}) ξ = e^{-πξ²}` and
+from Mathlib's Gaussian Fourier transform `fourier_gaussian_pi` and Tau Ceti’s
+`TauCeti.fourier_mul_cexp_neg_mul_norm_sq_real`. At `b = 1` they are self-dual:
+`fourierCos (e^{-πx²}) ξ = e^{-πξ²}` and
 `fourierSin (x e^{-πx²}) ξ = ξ e^{-πξ²}`.
 
 ## Main results
@@ -119,30 +120,20 @@ theorem tendsto_fourierSin_div_sq_add_sq (ha : 0 < a.re) {ξ : ℝ} (hξ : 0 < �
   have h𝓕 : 𝓕 H = fun t : ℝ ↦ -I * (t / (π * (a ^ 2 + t ^ 2))) := funext fun t ↦ by
     rw [← fourierSin_exp_neg ha, fourierSin_eq_fourier hf, ← mul_assoc, neg_mul, I_mul_I,
       neg_neg, one_mul]
-  -- Near `ξ`, `H (ξ - u)` is the smooth function `e u = e^{-2πa(ξ - u)}`, so the Dini condition
-  -- holds: the difference quotient is the continuous slope of `e` at `0`.
-  set e : ℝ → ℂ := fun u ↦ exp (-(2 * π * a * ((ξ - u : ℝ) : ℂ)))
-  have hq : IntervalIntegrable (fun u : ℝ ↦ (u : ℂ)⁻¹ • (H (ξ - u) - H ξ)) volume
-      (-(ξ / 2)) (ξ / 2) := by
-    have he : Continuous (dslope e 0) := continuousOn_univ.1 <|
-      (continuousOn_dslope univ_mem).2 ⟨by fun_prop, by fun_prop⟩
-    refine (he.intervalIntegrable _ _).congr_ae ?_
-    filter_upwards [ae_restrict_mem measurableSet_uIoc,
-      ae_restrict_of_ae (compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ)))] with u hu hu0
-    have hu' : 0 < ξ - u := by
-      rw [uIoc_of_le (by linarith)] at hu
-      linarith [hu.2]
-    rw [dslope_of_ne _ hu0, slope_def_module, sub_zero, real_smul, ofReal_inv]
-    simp only [H, e, abs_of_pos hu', abs_of_pos hξ, Real.sign_of_pos hu', Real.sign_of_pos hξ,
-      sub_zero, ofReal_one, one_mul, smul_eq_mul]
-  have hD := (hH.tendsto_intervalIntegral_fourierInv_fourier (by positivity) hq).const_mul (π : ℂ)
+  have hd : DifferentiableAt ℝ H ξ := by
+    refine (show DifferentiableAt ℝ (fun x : ℝ ↦ exp (-(2 * π * a * x))) ξ by
+      fun_prop).congr_of_eventuallyEq ?_
+    filter_upwards [Ioi_mem_nhds hξ] with x hx
+    simp [H, Real.sign_of_pos hx, abs_of_pos hx]
+  obtain ⟨δ, hδ, hq⟩ := hd.exists_intervalIntegrable_inv_smul_sub hH.aestronglyMeasurable
+  simp only [real_smul, ofReal_inv] at hq
+  have hD := (hH.tendsto_intervalIntegral_fourierInv_fourier hδ.ne' hq).const_mul (π : ℂ)
   rw [show H ξ = exp (-(2 * π * a * ξ)) by
     simp only [H, abs_of_pos hξ, Real.sign_of_pos hξ, ofReal_one, one_mul]] at hD
   refine hD.congr fun R ↦ ?_
   -- The symmetric integral is the integral over `(0, R)` of the sum of the values at `±t`.
   have hc : Continuous fun t : ℝ ↦ 𝐞 (t * ξ) • 𝓕 H t :=
-    (Real.continuous_fourierChar.comp (by fun_prop)).smul
-      (VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar continuous_inner hH)
+    (Real.continuous_fourierChar.comp (by fun_prop)).smul hH.continuous_fourier
   have hsym := intervalIntegral.integral_sub_integral_eq_integral_comp_neg_add
     (hc.intervalIntegrable (-R) R) (hc.intervalIntegrable (-0) 0)
   rw [neg_zero, intervalIntegral.integral_same, sub_zero] at hsym
@@ -186,31 +177,21 @@ theorem fourierSin_mul_gaussian_pi (hb : 0 < b.re) (ξ : ℝ) :
       ξ / (b * b ^ (1 / 2 : ℂ)) * cexp (-π / b * ξ ^ 2) := by
   have hb0 : b ≠ 0 := fun h ↦ by simp [h] at hb
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  have hs : b ^ (1 / 2 : ℂ) ≠ 0 := (cpow_ne_zero_iff_of_exponent_ne_zero (by norm_num)).2 hb0
   have hxG : Integrable fun x : ℝ ↦ (x : ℂ) * cexp (-π * b * x ^ 2) := by
     simpa only [neg_mul] using
       integrable_mul_cexp_neg_mul_sq (b := π * b) (by simpa using mul_pos Real.pi_pos hb)
   have hodd : Function.Odd fun x : ℝ ↦ (x : ℂ) * cexp (-π * b * x ^ 2) := fun x ↦ by
     simp only [ofReal_neg, neg_sq, neg_mul]
-  -- The derivative of the transform `b^{-1/2} e^{-πt²/b}` of the Gaussian is the transform of
-  -- `-2πix` times the Gaussian.
-  have h1 := Real.hasDerivAt_fourier (integrable_gaussian_pi hb)
-    (by simpa only [real_smul] using hxG) ξ
-  have h2 : HasDerivAt (𝓕 fun x : ℝ ↦ cexp (-π * b * x ^ 2))
-      (1 / b ^ (1 / 2 : ℂ) * (cexp (-π / b * ξ ^ 2) * (-π / b * (2 * ξ)))) ξ := by
-    rw [fourier_gaussian_pi hb]
-    have h := ((hasDerivAt_id ξ).ofReal_comp.fun_pow 2).const_mul (-π / b)
-    simpa using (h.cexp).const_mul (1 / b ^ (1 / 2 : ℂ))
-  have hlin : 𝓕 (fun x : ℝ ↦ (-2 * π * I * x) • cexp (-π * b * x ^ 2)) ξ =
-      -2 * π * I * 𝓕 (fun x : ℝ ↦ (x : ℂ) * cexp (-π * b * x ^ 2)) ξ := by
-    rw [Real.fourier_eq, Real.fourier_eq, ← integral_const_mul]
-    refine integral_congr_ae (.of_forall fun v ↦ ?_)
-    simp only [Circle.smul_def, smul_eq_mul]
-    ring
-  have hX := hlin ▸ h1.unique h2
-  rw [hodd.fourierSin_eq_fourier hxG]
-  generalize 𝓕 (fun x : ℝ ↦ (x : ℂ) * cexp (-π * b * x ^ 2)) ξ = X at hX ⊢
-  linear_combination (norm := (field_simp; ring))
-    (-(1 / (2 * π : ℂ))) * hX
+  have h := fourier_mul_cexp_neg_mul_norm_sq_real (b := π * b)
+    (by simpa using mul_pos Real.pi_pos hb) ξ
+  simp only [Real.norm_eq_abs, ← ofReal_pow, sq_abs, ← neg_mul] at h
+  simp only [ofReal_pow] at h
+  rw [hodd.fourierSin_eq_fourier hxG, h,
+    show (π : ℂ) / (π * b) = b⁻¹ by field_simp,
+    inv_cpow _ _ (slitPlane_arg_ne_pi (.inl hb)),
+    show (3 / 2 : ℂ) = 1 + 1 / 2 by norm_num, cpow_add _ _ hb0, cpow_one,
+    show -(π : ℂ) ^ 2 * ξ ^ 2 / (π * b) = -π / b * ξ ^ 2 by field_simp]
+  rw [← mul_assoc, ← mul_assoc, ← mul_assoc, mul_comm I, mul_assoc _ I, mul_neg, I_mul_I]
+  ring
 
 end TauCeti
