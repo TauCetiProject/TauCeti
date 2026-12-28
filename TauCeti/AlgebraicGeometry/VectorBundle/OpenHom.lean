@@ -44,8 +44,7 @@ variable {V : X.Opens}
 /-- The comparison identifying restriction in two stages with direct restriction. -/
 abbrev restrictOpenIso (h : V ≤ U) :
     pullback (ι V) ≅ pullback (ι U) ⋙ pullback (X.homOfLE h) :=
-  (eqToIso (congrArg (fun k ↦ pullback k) (X.homOfLE_ι h))).symm ≪≫
-    (pullbackComp (X.homOfLE h) (ι U)).symm
+  (pullbackCompIsoOfEq (X.homOfLE_ι h)).symm
 
 /-- Restrict a morphism of finite locally free sheaves from an open `U` to a smaller open `V`. -/
 def restrictOpenHom (h : V ≤ U) (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
@@ -184,6 +183,15 @@ instance (hle : V ≤ g ⁻¹ᵁ U)
     (hle : V ≤ g ⁻¹ᵁ U) (f : E ⟶ F) :
     pullbackOpenHom g hle ((pullback (ι U)).map f) = (pullback (ι V)).map ((pullback g).map f) := by
   exact NatIso.naturality_2 (pullbackOpenIso g hle) f
+
+/-- If the restriction of `f : E ⟶ F` to `U` is an isomorphism, then the inverse of the pullback of
+its inverse is the restriction to `V` of the pullback of `f`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Hom.inv_pullbackOpenHom_inv_map (hle : V ≤ g ⁻¹ᵁ U)
+    (f : E ⟶ F) [IsIso ((pullback (ι U)).map f)] :
+    inv (pullbackOpenHom g hle (inv ((pullback (ι U)).map f))) =
+      (pullback (ι V)).map ((pullback g).map f) := by
+  simp
+
 -- Push the transports from the finite locally free pullback through a second comparison.
 private lemma conjugate_toModuleHom_pullbackOpenHom {Z : Scheme.{u}} (k : Z ⟶ (V : Scheme.{u}))
     {G : X'.Modules ⥤ Z.Modules} (c : Scheme.Modules.pullback (ι V) ⋙
@@ -333,6 +341,18 @@ lemma pullbackOpenHom_id_base (f : (pullback (ι U)).obj E ⟶ (pullback (ι U))
   simp only [toModuleHom_comp, toModuleHom_map, pullbackId_app_hom_hom, pullbackId_inv_app_hom,
     Functor.map_comp, Category.assoc]
 
+/-- Pulling an open morphism back along the identity to a smaller open is restricting it, up to the
+unit comparison. -/
+@[reassoc]
+lemma pullbackOpenHom_id_comp_pullbackId_hom_app {V : X.Opens} (h : V ≤ U)
+    (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
+    pullbackOpenHom (𝟙 X) (V := V) (by simpa using h) f ≫
+        (pullback (ι V)).map ((pullbackId X).hom.app F) =
+      (pullback (ι V)).map ((pullbackId X).hom.app E) ≫ restrictOpenHom h f := by
+  have hf := congrArg (restrictOpenHom h) (pullbackOpenHom_id_base f)
+  simp only [restrictOpenHom_pullbackOpenHom, restrictOpenHom_comp, restrictOpenHom_map] at hf
+  rw [hf, Category.assoc, Category.assoc, ← Functor.map_comp, Iso.inv_hom_id_app]
+  simp
 
 /-- Iterated pullback on opens commutes with the comparison for a square of schemes. -/
 lemma _root_.CategoryTheory.CommSq.pullbackOpenHom_pullbackOpenHom {Y Z W : Scheme.{u}}

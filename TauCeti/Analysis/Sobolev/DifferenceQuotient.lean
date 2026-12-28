@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
+import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.DifferenceQuotient
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Group.Integral
@@ -43,6 +44,10 @@ represented by an element of `L²(Ω)`.
 * `TauCeti.integral_inv_mul_sub_mul_tendsto_neg_integral_lineDeriv_mul`: the difference
   quotients of a locally integrable function converge to its distributional derivative when
   paired with a test function.
+* `MeasureTheory.LocallyIntegrableOn.eventually_integrable_inv_mul_sub_mul`: for small steps these
+  pairings are integrable.
+* `TauCeti.HasWeakLineDerivOn.integral_inv_mul_sub_mul_tendsto_integral_lineDerivOp_lineDerivOp_mul`
+  — the difference quotients of a weak derivative converge to the second distributional derivative.
 * `TauCeti.exists_norm_le_hasWeakLineDerivOn_of_frequently_eLpNorm_inv_mul_sub_le`: the
   difference-quotient criterion.
 
@@ -105,6 +110,44 @@ theorem integral_inv_mul_sub_mul_tendsto_neg_integral_lineDeriv_mul {u : E → �
   · simp only [ht x hx, hwS hx]
     ring
   · simp [image_eq_zero_of_notMem_tsupport hx]
+
+omit [FiniteDimensional ℝ E] in
+/-- For small steps `t` the difference quotient of a function `u` locally integrable on `Ω`, times a
+test function on `Ω`, is integrable. For large `t` this can fail, because `u` need not be integrable
+near the translate of the support. -/
+theorem _root_.MeasureTheory.LocallyIntegrableOn.eventually_integrable_inv_mul_sub_mul {u : E → ℝ}
+    (hu : LocallyIntegrableOn u Ω μ) (φ : 𝓓(Ω, ℝ)) (v : E) :
+    ∀ᶠ t in 𝓝 (0 : ℝ), Integrable (fun x => t⁻¹ * (u (x + t • v) - u x) * φ x) μ := by
+  obtain ⟨w, hw, hwadd⟩ := hu.exists_integrable_eqOn_add_of_isCompact Ω.isOpen
+    φ.hasCompactSupport φ.tsupport_subset
+  have htend : Tendsto (fun t : ℝ => t • v) (𝓝 0) (𝓝 0) := by
+    simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).smul_const v
+  obtain ⟨M, hM⟩ := φ.continuous.bounded_above_of_compact_support φ.hasCompactSupport
+  filter_upwards [htend.eventually hwadd] with t ht
+  refine ((((hw.comp_add_right (t • v)).sub hw).const_mul t⁻¹).mul_bdd
+    φ.continuous.aestronglyMeasurable (Eventually.of_forall hM)).congr
+    (Eventually.of_forall fun x => ?_)
+  by_cases hx : x ∈ tsupport (φ : E → ℝ)
+  · have hwx : w x = u x := by simpa using hwadd.self_of_nhds x hx
+    simp only [Pi.sub_apply, ht x hx, hwx]
+  · simp [image_eq_zero_of_notMem_tsupport hx]
+
+open LineDeriv in
+/-- **Difference quotients of a weak derivative.** If `g` is the weak derivative of `u` in the
+direction `w` on `Ω` and `φ` is a test function on `Ω`, then as `t → 0` with `t ≠ 0`,
+
+`∫ t⁻¹ * (g (x + t • v) - g x) * φ x → ∫ ∂_w ∂_v φ * u`.
+
+The limit is the second distributional derivative of `u` in the directions `v` and `w`. -/
+theorem HasWeakLineDerivOn.integral_inv_mul_sub_mul_tendsto_integral_lineDerivOp_lineDerivOp_mul
+    {u g : E → ℝ} {w : E} (hg : HasWeakLineDerivOn μ Ω u g w) (φ : 𝓓(Ω, ℝ)) (v : E) :
+    Tendsto (fun t : ℝ => ∫ x, t⁻¹ * (g (x + t • v) - g x) * φ x ∂μ) (𝓝[≠] 0)
+      (𝓝 (∫ x, ∂_{w} (∂_{v} φ) x * u x ∂μ)) := by
+  have hparts := hg.integral_lineDeriv_smul_eq_neg_integral_smul (∂_{v} φ)
+  simp only [smul_eq_mul, ← TestFunction.lineDerivOp_apply] at hparts
+  rw [hparts]
+  simpa only [TestFunction.lineDerivOp_apply] using
+    integral_inv_mul_sub_mul_tendsto_neg_integral_lineDeriv_mul hg.locallyIntegrableOn_deriv φ v
 
 /-- **The difference-quotient criterion for weak differentiability.** Let `u` be locally integrable
 on `Ω` and `C ≥ 0`. Suppose that on every compact `K ⊆ Ω` the difference quotients of `u` in the

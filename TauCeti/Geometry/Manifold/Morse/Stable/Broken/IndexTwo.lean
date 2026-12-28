@@ -131,14 +131,6 @@ theorem exists_mem_criticalPoints_of_mem_morseBrokenTrajectoryRecords_of_notMem
 
 variable {c : ι → ℝ} {p r : criticalPoints 𝓘(ℝ, E) f} {j₁ j₂ : c ⁻¹' Ioo (f r) (f p)}
 
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- Critical points whose Morse indices differ by two are distinct. -/
-private theorem ne_of_manifoldMorseIndex_eq_add_two
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f r + 2) :
-    (p : M) ≠ r := fun hpr ↦ by
-  have := congrArg (manifoldMorseIndex 𝓘(ℝ, E) f) hpr
-  omega
-
 /-- In index difference two, the trajectory space is the closure of the records of unbroken
 trajectories. -/
 private theorem morseBrokenTrajectorySpace_eq_closure_of_add_two [Countable ι]
@@ -207,14 +199,12 @@ private theorem morseTrajectoryPairs_subset_range_readings
   intro y hy
   obtain ⟨hy₁, hf₁, hf₂, t, ht⟩ := hX.mem_morseTrajectoryPairs.1 hy
   -- The record of the trajectory through `y.1`.
-  obtain ⟨Φ, hΦ⟩ := hX.exists_homeomorph_morseTrajectoryRecords hpr
+  obtain ⟨Φ, hΦ⟩ := hX.exists_homeomorph_morseTrajectoryRecords
     (c := (c ⁻¹' Ioo (f r) (f p)).domRestrict c) (fun i ↦ i.property) j₁
   set w := Φ.symm ⟨y.1, hy₁, hf₁⟩
   have hw₁ : (w : c ⁻¹' Ioo (f r) (f p) → M) j₁ = y.1 := by
     rw [← hΦ, Homeomorph.apply_symm_apply]
-  have hwB := hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hpr _ w.property
+  have hwB := hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hpr _ w.property
   refine ⟨⟨w, mem_morseBrokenTrajectorySpace.2 ⟨hpr, hwB⟩⟩, Prod.ext hw₁ ?_⟩
   -- Its point on the level `c j₂` lies on the orbit of `y.1`, as `y.2` does.
   obtain ⟨t', ht'⟩ := hX.exists_flow_eq_of_apply_mem_unstableSet_inter_stableSet hwB

@@ -48,9 +48,8 @@ The same hexagon gives the **invariance** of the Herbrand quotient: a short exac
 finite outer term has the same quotient at the two remaining terms, and therefore a morphism with
 finite kernel and cokernel, factored through its image, leaves the quotient unchanged. Invariance
 is what lets an arithmetic computation of a Herbrand quotient replace a module by a commensurable
-one, such as a unit group by a lattice on which the group acts freely.
-This invariance construction follows E. Artin and J. Tate, *Class Field Theory*, Chapter IX,
-section 4.
+one, such as a unit group by a lattice on which the group acts freely. For the invariance see J. S.
+Milne, *Class Field Theory*, Chapter II, Corollary 3.9.
 
 The proofs are adapted to Mathlib's current Tate complex from the corresponding calculations in
 `ClassFieldTheory/Cohomology/FiniteCyclic/HerbrandQuotient/{Defs,Finite,Trivial}.lean` in
@@ -102,7 +101,7 @@ integral calculation reads off the low-degree evaluations
 ## References
 
 * J.-P. Serre, *Local Fields*, Chapter VIII, section 4.
-* E. Artin and J. Tate, *Class Field Theory*, Chapter IX, section 4.
+* J. S. Milne, *Class Field Theory* (v4.03, 2020), Chapter II, Corollary 3.9.
 -/
 
 public noncomputable section
@@ -506,7 +505,8 @@ theorem herbrandQuotient_eq_of_shortExact_of_finite_X₃ {S : ShortComplex (Rep 
     push_cast
     linear_combination (r₁ * r₂ : ℚ) * hts
 
-/-- A surjection with finite kernel does not change the Herbrand quotient. -/
+/-- A surjection with finite kernel between representations of a finite cyclic group does not change
+the Herbrand quotient. -/
 theorem herbrandQuotient_eq_of_epi_of_finite_kernel {M N : Rep R G} (f : M ⟶ N) [Epi f]
     [Finite ↑(kernel f)] : herbrandQuotient M = herbrandQuotient N := by
   have : Finite ↑(ShortComplex.kernelSequence f).X₁ := by
@@ -516,7 +516,8 @@ theorem herbrandQuotient_eq_of_epi_of_finite_kernel {M N : Rep R G} (f : M ⟶ N
     (ShortComplex.ShortExact.mk' (ShortComplex.kernelSequence_exact f) inferInstance
       (inferInstanceAs (Epi f)))
 
-/-- An injection with finite cokernel does not change the Herbrand quotient. -/
+/-- An injection with finite cokernel between representations of a finite cyclic group does not
+change the Herbrand quotient. -/
 theorem herbrandQuotient_eq_of_mono_of_finite_cokernel {M N : Rep R G} (f : M ⟶ N) [Mono f]
     [Finite ↑(cokernel f)] : herbrandQuotient M = herbrandQuotient N := by
   have : Finite ↑(ShortComplex.cokernelSequence f).X₃ := by

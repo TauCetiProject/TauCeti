@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.ProductMeasure
+import Mathlib.Probability.HasLawExists
 import Mathlib.Probability.Independence.ZeroOne
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.InfinitePi
@@ -47,6 +49,10 @@ and the joint law of finitely many of them is the product `Measure.pi (fun _ ↦
 * `TauCeti.IsIndependentIdenticallyDistributed.measure_eq_zero_or_one_of_ae_eq`: if two distinct
   members coincide almost surely, the law takes only the values `0` and `1`.
 
+* `MeasureTheory.Measure.exists_iIndepFun_Lp`: a law with finite `Lᵖ` norm admits independent
+  copies in `Lᵖ` on a probability space in a prescribed universe when the index type and values
+  fit in that universe.
+
 ## References
 
 * A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998, §2.2,
@@ -58,6 +64,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Finset
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -181,3 +188,20 @@ theorem _root_.MeasureTheory.Measure.isIndependentIdenticallyDistributed_eval_in
     fun i ↦ Measure.infinitePi_map_eval _ i⟩
 
 end TauCeti
+
+universe w u
+
+/-- A probability law with finite `Lᵖ` norm can be realized by independent `Lᵖ` classes.
+If the index type fits in universe `w`, the sample space needs only the larger of `w` and
+the universe of the values. -/
+theorem MeasureTheory.Measure.exists_iIndepFun_Lp {E : Type u} [NormedAddCommGroup E]
+    [MeasurableSpace E] {p : ℝ≥0∞} (ν : Measure E) [IsProbabilityMeasure ν]
+    (ι : Type*) [Small.{w} ι] (hν : MemLp id p ν) :
+    ∃ (Ω : Type (max u w)) (_ : MeasurableSpace Ω) (P : Measure Ω) (a : ι → Lp E p P),
+      iIndepFun (fun i ↦ ⇑(a i)) P ∧ ∀ i, HasLaw (a i) ν P := by
+  obtain ⟨Ω, _, P, X, -, hX, hi, -⟩ := exists_iid (Shrink.{w} ι) ν
+  let e := equivShrink.{w} ι
+  have hm (i : ι) : MemLp (X (e i)) p P := (hX _).memLp hν
+  exact ⟨Ω, _, P, fun i ↦ (hm i).toLp,
+    (hi.precomp e.injective).congr fun i ↦ (hm i).coeFn_toLp.symm,
+    fun i ↦ (hX _).congr (hm i).coeFn_toLp⟩

@@ -44,6 +44,8 @@ quasi-compact quasi-separated open `f⁻¹ V`, some section of `L` over `f⁻¹ 
 
 * `LineBundleClass.IsRelativelyGloballyGenerated.pullback`: relative
   global generation is preserved by pullback along any morphism.
+* `LineBundleClass.IsRelativelyGloballyGenerated.isGloballyGenerated_pullback_fiberι`: a relatively
+  globally generated class is globally generated on every fibre.
 * `LineBundleClass.isRelativelyGloballyGenerated_pullback`: pullbacks
   of classes on the base are relatively globally generated.
 * `LineBundleClass.isRelativelyGloballyGenerated_iff_isGloballyGenerated`:
@@ -141,6 +143,19 @@ theorem IsRelativelyGloballyGenerated.pullback {f : X ⟶ S} {a : LineBundleClas
     rw [pullback_comp, morphismRestrict_ι, ← pullback_comp] at h'
     -- `(g ≫ f) ⁻¹ᵁ V` is `g ⁻¹ᵁ f ⁻¹ᵁ V` by definition (`Scheme.Hom.comp_preimage`)
     exact h'
+
+/-- **A relatively globally generated class is globally generated on every fibre.** No hypothesis
+on the morphism is needed: the fibre at `s` lies over an affine open neighbourhood of `s`. -/
+theorem IsRelativelyGloballyGenerated.isGloballyGenerated_pullback_fiberι {f : X ⟶ S}
+    {a : LineBundleClass X} (h : a.IsRelativelyGloballyGenerated f) (s : S) :
+    (LineBundleClass.pullback (f.fiberι s) a).IsGloballyGenerated := by
+  obtain ⟨U, hU, hsU, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top s)
+  have hr : Set.range (f.fiberι s) ⊆ Set.range (f ⁻¹ᵁ U).ι := by
+    rw [f.range_fiberι, Scheme.Opens.range_ι]
+    rintro x rfl
+    exact hsU
+  rw [← IsOpenImmersion.lift_fac (f ⁻¹ᵁ U).ι (f.fiberι s) hr, ← pullback_comp]
+  exact (h.isGloballyGenerated_pullback U hU).pullback _
 
 /-- **Pullbacks from the base are relatively globally generated**: for every class `b` on `S`,
 `f^* b` is relatively globally generated for `f`, since `b` is globally generated on every affine

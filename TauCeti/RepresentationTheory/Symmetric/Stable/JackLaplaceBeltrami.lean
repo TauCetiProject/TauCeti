@@ -34,7 +34,7 @@ setting a variable to zero, but on symmetric functions of degree `n` they become
 The first two sums are adjoint to each other for the scalar product
 `⟨p_λ, p_μ⟩_α = δ_(λμ) z_λ α^ℓ(λ)`, for which `α p_r^⊥` is the adjoint of multiplication by `p_r`,
 and the third is self-adjoint. So over a `ℚ`-algebra, where this scalar product is defined, `□(α)`
-is self-adjoint, and its eigenvectors for two eigenvalues whose difference is a unit are orthogonal
+is self-adjoint, and its eigenvectors for two eigenvalues whose difference is regular are orthogonal
 (`LinearMap.IsAdjointPair.apply_eq_zero_of_mem_genEigenspace`). Over a field this applies to any two
 different eigenvalues. Over a field and for generic `α`, the Jack functions `P_λ^(α)` are the
 eigenvectors of `□(α)` that are triangular in the monomial symmetric functions, and

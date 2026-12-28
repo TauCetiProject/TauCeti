@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Cohomology.ChevalleyEilenberg
+public import TauCeti.Algebra.Lie.Cohomology.Map
 public import TauCeti.LinearAlgebra.Alternating.PairedWedge
 import TauCeti.LinearAlgebra.Alternating.Basic
 
@@ -27,7 +28,9 @@ two cocycles is a cocycle (`TauCeti.LieModule.Cohomology.d_pairedWedge_eq_zero`)
 product of a coboundary with a cocycle, in either order, is a coboundary
 (`TauCeti.LieModule.Cohomology.d_pairedWedge_of_d_right_eq_zero`,
 `TauCeti.LieModule.Cohomology.d_pairedWedge_of_d_left_eq_zero`), so that the cup product of
-cochains descends to cohomology.
+cochains descends to cohomology. Pulling back along a Lie algebra morphism and pushing forward along
+coefficient maps compatible with the pairings is multiplicative
+(`TauCeti.LieModule.Cohomology.cochainMap_pairedWedge`).
 
 The proof is by induction on the two degrees, comparing interior products: an alternating map in at
 least one argument is determined by its interior products (`AlternatingMap.curryLeft_injective`),
@@ -147,5 +150,23 @@ theorem d_pairedWedge_of_d_left_eq_zero (μ : M₁ →ₗ[R] M₂ →ₗ[R] M₃
     {φ : L [⋀^Fin k]→ₗ[R] M₁} (hφ : d R L M₁ k φ = 0) (β : L [⋀^Fin l]→ₗ[R] M₂) :
     d R L M₃ (k + l) (pairedWedge μ φ β) = (-1 : ℤ) ^ k • pairedWedge μ φ (d R L M₂ l β) := by
   simp [d_pairedWedge μ hμ, hφ]
+
+omit [LieRingModule L M₁] [LieModule R L M₁] [LieRingModule L M₂] [LieModule R L M₂]
+  [LieRingModule L M₃] [LieModule R L M₃] in
+/-- **Naturality of the cup product of cochains**: pulling back along a Lie algebra morphism `φ`
+and pushing forward along coefficient maps `e₁`, `e₂`, `e₃` that carry the pairing `μ` to the
+pairing `ν` sends the cup product along `μ` to the cup product along `ν`. -/
+theorem cochainMap_pairedWedge {L' N₁ N₂ N₃ : Type*} [LieRing L'] [LieAlgebra R L']
+    [AddCommGroup N₁] [Module R N₁] [AddCommGroup N₂] [Module R N₂] [AddCommGroup N₃]
+    [Module R N₃] (μ : M₁ →ₗ[R] M₂ →ₗ[R] M₃) (ν : N₁ →ₗ[R] N₂ →ₗ[R] N₃) (e₁ : M₁ →ₗ[R] N₁)
+    (e₂ : M₂ →ₗ[R] N₂) (e₃ : M₃ →ₗ[R] N₃) (φ : L' →ₗ⁅R⁆ L)
+    (he : ∀ m n, ν (e₁ m) (e₂ n) = e₃ (μ m n)) {k l : ℕ} (α : L [⋀^Fin k]→ₗ[R] M₁)
+    (β : L [⋀^Fin l]→ₗ[R] M₂) :
+    cochainMap e₃ φ (k + l) (pairedWedge μ α β) =
+      pairedWedge ν (cochainMap e₁ φ k α) (cochainMap e₂ φ l β) := by
+  have hμν : μ.compr₂ e₃ = ν.compl₁₂ e₁ e₂ := LinearMap.ext₂ fun m n ↦ (he m n).symm
+  rw [cochainMap_eq_compAlternatingMap, cochainMap_eq_compAlternatingMap,
+    cochainMap_eq_compAlternatingMap, pairedWedge_compLinearMap,
+    LinearMap.compAlternatingMap_pairedWedge, hμν, pairedWedge_compAlternatingMap]
 
 end TauCeti.LieModule.Cohomology

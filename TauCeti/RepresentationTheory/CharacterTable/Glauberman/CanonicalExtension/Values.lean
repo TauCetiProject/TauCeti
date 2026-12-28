@@ -26,10 +26,11 @@ is still trivial on `S`.
 When `|Γ|` and `|S|` are coprime, this gives the values of `ψ` (Glauberman 1968, Theorem 2 (b),
 p. 1470). An automorphism of a cyclotomic field fixing the values of `χ` acts on characters
 through a power map `j` fixing `χ`, so by uniqueness of the canonical extension it fixes `ψ`. Hence
-`ℚ(ψ) = ℚ(χ)` (`TauCeti.IsCanonicalExtension.adjoin_range_eq`), the fields being read through
-`IsPrimitiveRoot.adjoin_range_eq_map_fixedField_cyclotomicPowerStabilizer`. On `S` every power map
-fixes `ψ`: by the Chinese remainder theorem a power `j` coprime to `|S|` agrees on `S` with a
-power `j'` that is `1` modulo `|Γ|`, and `j'` fixes `χ`. The same holds on a product `s g` with
+`ℚ(ψ) = ℚ(χ)` (`TauCeti.IsCanonicalExtension.adjoin_range_eq`), the fields being compared through
+`TauCeti.adjoin_range_le_adjoin_range_of_forall_apply_pow_eq`. On `S` every power map
+fixes `ψ`: by the Chinese remainder theorem (`SemidirectProduct.exists_pow_eq_pow_and_pow_eq`) a
+power `j` coprime to `|S|` agrees on `S` with a power `j'` that is `1` modulo `|Γ|`, and `j'`
+fixes `χ`. The same holds on a product `s g` with
 `g ∈ Γ` fixed by `s`, whose powers are computed coordinatewise: `ψ(s ^ j g) = ψ(s g)` for `j`
 coprime to `|S|` (`TauCeti.IsCanonicalExtension.apply_inr_pow_mul_inl`). So `ψ ∘ inr` is a virtual
 character of `S` fixed by every power map, and `ψ(s)` is an integer
@@ -92,21 +93,6 @@ theorem IsCanonicalExtension.apply_pow_eq_self (hcop : (Nat.card Γ).Coprime (Na
   rw [show (fun g => χ (g ^ j)) = χ from funext hχj] at h
   exact congrFun ((existsUnique_canonicalExtension hcop hχ hψ.apply_aut).unique h hψ) x
 
-omit [Finite Γ] [Finite S] in
-/-- A power `j'` that is `1` modulo `|Γ|` and `j` modulo `|S|`, for `j` coprime to `|S|`:
-it fixes every function on `Γ`, agrees with `j` on `S`, and is coprime to `|Γ ⋊ S|`. -/
-private theorem exists_pow_eq_self_and_pow_eq (hcop : (Nat.card Γ).Coprime (Nat.card S)) {j : ℕ}
-    (hj : j.Coprime (Nat.card S)) :
-    ∃ j' : ℕ, j'.Coprime (Nat.card (Γ ⋊[φ] S)) ∧ (∀ g : Γ, g ^ j' = g) ∧
-      ∀ s : S, s ^ j' = s ^ j := by
-  obtain ⟨j', h₁, h₂⟩ := Nat.chineseRemainder hcop 1 j
-  rw [SemidirectProduct.card]
-  refine ⟨j', Nat.Coprime.mul_right ?_ ?_, fun g => ?_, fun s => ?_⟩
-  · rw [Nat.Coprime, h₁.gcd_eq, Nat.gcd_one_left]
-  · rwa [Nat.Coprime, h₂.gcd_eq]
-  · rw [← pow_mod_natCard, h₁, pow_mod_natCard, pow_one]
-  · rw [← pow_mod_natCard, h₂, pow_mod_natCard]
-
 /-- **Power maps of `S` on a commuting coset representative.** For `|Γ|` and `|S|` coprime, `j`
 coprime to `|S|` and `g ∈ Γ` fixed by `s`, the canonical extension `ψ` of an `S`-invariant
 irreducible character satisfies `ψ (inr (s ^ j) * inl g) = ψ (inr s * inl g)`. -/
@@ -114,9 +100,10 @@ theorem IsCanonicalExtension.apply_inr_pow_mul_inl (hcop : (Nat.card Γ).Coprime
     {χ : Γ → k} (hχ : χ ∈ irreducibleCharacters k Γ) {ψ : Γ ⋊[φ] S → k}
     (hψ : IsCanonicalExtension φ χ ψ) {j : ℕ} (hj : j.Coprime (Nat.card S)) {s : S} {g : Γ}
     (hg : φ s g = g) : ψ (inr (s ^ j) * inl g) = ψ (inr s * inl g) := by
-  obtain ⟨j', hj', hΓ, hS⟩ := exists_pow_eq_self_and_pow_eq (φ := φ) hcop hj
-  rw [← hψ.apply_pow_eq_self hcop hχ hj' (fun g => by rw [hΓ]) (inr s * inl g),
-    inr_mul_inl_pow hg, hS, hΓ]
+  obtain ⟨j', hj', hΓ, hS⟩ :=
+    exists_pow_eq_pow_and_pow_eq (φ := φ) hcop (Nat.coprime_one_left _) hj
+  rw [← hψ.apply_pow_eq_self hcop hχ hj' (fun g => by rw [hΓ, pow_one]) (inr s * inl g),
+    inr_mul_inl_pow hg, hS, hΓ, pow_one]
 
 /-- **The field of values of the canonical extension** (Glauberman 1968, Theorem 2 (b), p. 1470).
 For `|Γ|` and `|S|` coprime, the canonical extension `ψ` of an `S`-invariant irreducible character
@@ -126,24 +113,15 @@ theorem IsCanonicalExtension.adjoin_range_eq (hcop : (Nat.card Γ).Coprime (Nat.
     (hψ : IsCanonicalExtension φ χ ψ) :
     adjoin ℚ (Set.range ψ) = adjoin ℚ (Set.range χ) := by
   have : NeZero (Nat.card (Γ ⋊[φ] S)) := ⟨Nat.card_pos.ne'⟩
-  obtain ⟨K, ζ, _, hζ⟩ := HasEnoughRootsOfUnity.exists_intermediateField_isCyclotomicExtension ℚ
-    (M := k) (Nat.card (Γ ⋊[φ] S))
-  have := IsCyclotomicExtension.isGalois {Nat.card (Γ ⋊[φ] S)} ℚ K
   have hΓ : Monoid.exponent Γ ∣ Nat.card (Γ ⋊[φ] S) :=
     (Group.exponent_dvd_nat_card (G := Γ)).trans
       (SemidirectProduct.card (φ := φ) ▸ dvd_mul_right _ _)
-  refine le_antisymm ?_ (adjoin.mono _ _ _ ?_)
-  · rw [hζ.adjoin_range_eq_map_fixedField_cyclotomicPowerStabilizer
-        (Group.exponent_dvd_nat_card (G := Γ ⋊[φ] S))
-        (irreducibleCharacters_subset_virtualCharacters (isCanonicalExtension_iff.1 hψ).1),
-      hζ.adjoin_range_eq_map_fixedField_cyclotomicPowerStabilizer hΓ
-        (irreducibleCharacters_subset_virtualCharacters hχ)]
-    exact map_mono _ (IntermediateField.fixedField_le fun σ hσ =>
-      (IsPrimitiveRoot.mem_cyclotomicPowerStabilizer_iff _ _ _ _).2 <|
-        hψ.apply_pow_eq_self hcop hχ (ZMod.val_coe_unit_coprime _)
-          ((IsPrimitiveRoot.mem_cyclotomicPowerStabilizer_iff _ _ _ _).1 hσ))
-  · rintro _ ⟨g, rfl⟩
-    exact ⟨inl g, congrFun (isCanonicalExtension_iff.1 hψ).2.1 g⟩
+  refine le_antisymm (adjoin_range_le_adjoin_range_of_forall_apply_pow_eq hΓ
+    Group.exponent_dvd_nat_card (irreducibleCharacters_subset_virtualCharacters hχ)
+    (irreducibleCharacters_subset_virtualCharacters (isCanonicalExtension_iff.1 hψ).1)
+    fun j hj hχj ↦ hψ.apply_pow_eq_self hcop hχ hj hχj) (adjoin.mono _ _ _ ?_)
+  rintro _ ⟨g, rfl⟩
+  exact ⟨inl g, congrFun (isCanonicalExtension_iff.1 hψ).2.1 g⟩
 
 /-- **The canonical extension is integer-valued on `S`** (Glauberman 1968, Theorem 2 (b),
 p. 1470). For `|Γ|` and `|S|` coprime, the canonical extension `ψ` of an `S`-invariant

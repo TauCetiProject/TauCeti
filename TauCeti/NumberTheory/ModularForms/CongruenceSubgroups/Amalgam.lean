@@ -51,6 +51,8 @@ fundamental domain, and Serre's theorem applies.
 
 ## Main results
 
+* `TauCeti.gammaAwayEdgeHom_injective`: the two embeddings of `Γ(N) ∩ Γ₀(p)` in `Γ(N)` are
+  injective.
 * `TauCeti.range_gammaAwayVertexHom`: the images of the two embeddings of `Γ(N)` are the
   stabilizers of the two endpoints of the fundamental edge.
 * `TauCeti.range_ofGamma_comp_inclusion_eq_stabilizer_gammaAwayEdge`: the image of `Γ(N) ∩ Γ₀(p)`
@@ -167,6 +169,27 @@ theorem gammaAwayVertexHom_comp_gammaAwayEdgeHom (hpN : p.Coprime N) (b : Bool) 
       Int.mul_ediv_cancel' (mem_Gamma0_iff_dvd.1 g.property.2)]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [mul_comm, ← hc]
+
+/-- The composites `Γ(N) ∩ Γ₀(p) → Γ(N) → Γ_N(ℤ[1/p])` through the two copies of `Γ(N)` are
+equal. -/
+theorem gammaAwayVertexHom_comp_gammaAwayEdgeHom_false_eq_true (hpN : p.Coprime N) :
+    (gammaAwayVertexHom N p R false).comp (gammaAwayEdgeHom hpN false) =
+      (gammaAwayVertexHom N p R true).comp (gammaAwayEdgeHom hpN true) :=
+  (gammaAwayVertexHom_comp_gammaAwayEdgeHom p hpN false).trans
+    (gammaAwayVertexHom_comp_gammaAwayEdgeHom p hpN true).symm
+
+variable {p} in
+/-- Both embeddings of `Γ(N) ∩ Γ₀(p)` in `Γ(N)` are injective, for `p ≠ 0`. -/
+theorem gammaAwayEdgeHom_injective [NeZero p] (hpN : p.Coprime N) (b : Bool) :
+    Function.Injective (gammaAwayEdgeHom hpN b) := by
+  -- Followed by the embedding in `Γ_N(ℤ[1/p])`, both become the inclusion of `Γ(N) ∩ Γ₀(p)`.
+  let R := Localization.Away (p : ℤ)
+  have : CharZero R := charZero_localizationAway (Int.natCast_ne_zero.2 (NeZero.ne p)) R
+  have h : Function.Injective
+      ((gammaAwayVertexHom N p R b).comp (gammaAwayEdgeHom hpN b)) := by
+    rw [gammaAwayVertexHom_comp_gammaAwayEdgeHom]
+    exact GammaOver.ofGamma_injective.comp (Subgroup.inclusion_injective _)
+  exact Function.Injective.of_comp h
 
 end Homs
 
@@ -373,7 +396,7 @@ private theorem exists_ofGamma_smul_eq (hpN : p.Coprime N)
     refine eq_top_iff.2 fun A _ => ?_
     obtain ⟨γ, hγ, hA⟩ := exists_mem_Gamma_map_intCast_zmod_eq hpN
       (SpecialLinearGroup.map (PadicInt.residueField (p := p) : _ →+* ZMod p) A)
-    refine ⟨_, ⟨γ, hγ, rfl⟩, SpecialLinearGroup.ext _ _ fun i j =>
+    refine ⟨_, ⟨γ, hγ, rfl⟩, Matrix.SpecialLinearGroup.ext _ _ fun i j =>
       (PadicInt.residueField (p := p)).injective ?_⟩
     simpa using congrArg (fun g : SL(2, ZMod p) => g i j) hA
   obtain ⟨_, ⟨γ, hγ, rfl⟩, h⟩ := exists_mem_smul_eq_of_adj_stdLattice hS hy hz

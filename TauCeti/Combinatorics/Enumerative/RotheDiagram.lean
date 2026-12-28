@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.LehmerCode
+public import TauCeti.Combinatorics.Young.Cells
 
 /-!
 # The Rothe diagram of a permutation
@@ -36,6 +37,10 @@ counts `(2, 0, 0)` and column counts `(1, 1, 0)`.
   Lehmer code, and the column counts are the inversion table.
 * `Equiv.Perm.rotheDiagram_inv`: the diagram of `σ⁻¹` is the transpose of the diagram of `σ`.
 * `Equiv.Perm.rotheDiagram_injective`: a permutation is determined by its diagram.
+* `Equiv.Perm.rotheDiagram_eq_ofRowLens_of_antitone_lehmerCode`: if the Lehmer code is weakly
+  decreasing, then the diagram is left-justified, with the code as its row lengths.
+* `Equiv.Perm.lehmerCode_eq_of_rotheDiagram_eq_ofRowLens`: if the diagram is left-justified with
+  row lengths `l`, then `l` is the Lehmer code.
 * `Equiv.Perm.rotheDiagram_revPerm`: the diagram of the reversal of `Fin n` is a staircase.
 
 ## References
@@ -45,7 +50,9 @@ counts `(2, 0, 0)` and column counts `(1, 1, 0)`.
   Lean library <https://github.com/AxiomMath/EnumerativeCombinatorics> (Colin Defant, Apache-2.0,
   commit 21382f1a5df31de0b713e59fd2bd0f8318cd6bfa), in particular `mem_rotheDiagram`,
   `card_rotheDiagram_row_eq_permCode`, `card_rotheDiagram_column_eq_inversionTable`,
-  `rotheDiagram_transpose`, `card_rotheDiagram` and `rotheDiagram_injective`.
+  `rotheDiagram_transpose`, `card_rotheDiagram` and `rotheDiagram_injective`. The left-justified
+  diagrams follow `card_row_eq_of_rotheDiagram_eq` in the file
+  `EnumerativeCombinatorics/Permutation/PatternAvoidance.lean` of the same library.
 -/
 
 public section
@@ -121,6 +128,30 @@ theorem rotheDiagram_one : (1 : Perm ι).rotheDiagram = ∅ := by
 @[simp]
 theorem rotheDiagram_eq_empty_iff {σ : Perm ι} : σ.rotheDiagram = ∅ ↔ σ = 1 := by
   rw [← rotheDiagram_one, rotheDiagram_inj]
+
+/-- If the Rothe diagram of `σ` is left-justified with row lengths `l`, that is, if it is the set of
+cells `(i, c)` with `c < l i`, then `l` is the Lehmer code of `σ`. -/
+theorem lehmerCode_eq_of_rotheDiagram_eq_ofRowLens {n : ℕ} {σ : Perm (Fin n)} {l : Fin n → ℕ}
+    (h : σ.rotheDiagram = CellDiagram.ofRowLens l n) : lehmerCode σ = l := by
+  ext i
+  -- The cell `(i, σ i)` is not in the diagram, so `l i` is at most `σ i`.
+  have hi : l i ≤ σ i := by simpa using (Finset.ext_iff.1 h (i, σ i)).not
+  rw [← card_rotheDiagram_row, h, ← CellDiagram.rowLen_eq_card_filter,
+    CellDiagram.rowLen_ofRowLens_of_le (hi.trans (σ i).is_lt.le)]
+
+/-- The Rothe diagram of a permutation with weakly decreasing Lehmer code is left-justified, with
+the code as its row lengths. -/
+theorem rotheDiagram_eq_ofRowLens_of_antitone_lehmerCode {n : ℕ} {σ : Perm (Fin n)}
+    (h : Antitone (lehmerCode σ)) :
+    σ.rotheDiagram = CellDiagram.ofRowLens (lehmerCode σ) n := by
+  -- The right-hand side is contained in the diagram, and it has as many cells.
+  refine (eq_of_subset_of_card_le (fun p hp ↦ ?_) ?_).symm
+  · rw [CellDiagram.mem_ofRowLens_iff] at hp
+    refine mem_rotheDiagram.2
+      ⟨Fin.lt_def.2 (hp.trans_le (lehmerCode_le_apply σ p.1)), lt_of_not_ge fun hi ↦ ?_⟩
+    simpa using (hp.trans_le (h hi)).trans_le (lehmerCode_le_apply σ (σ⁻¹ p.2))
+  · rw [card_rotheDiagram, card_univ_inversions_eq_sum_lehmerCode, CellDiagram.card_ofRowLens_of_le
+      fun i ↦ (lehmerCode_le_apply σ i).trans (σ i).is_lt.le]
 
 /-- The Rothe diagram of the reversal of `Fin n` is the staircase of the cells `(i, c)` with
 `i + c < n - 1`. -/

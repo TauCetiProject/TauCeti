@@ -69,7 +69,11 @@ over `ℤ_ℓ`. -/
 def padicTateTwist :
     ContinuousRep (Field.absoluteGaloisGroup F) ℤ_[ℓ] (PadicTateTwist ℓ (AlgebraicClosure F)) where
   toRepresentation := PadicTateTwist.galoisRepresentation (F := F)
-  continuous_action := PadicTateTwist.continuous_galoisRepresentation
+  continuous_action :=
+    -- `Field.absoluteGaloisGroup F` is `Gal(AlgebraicClosure F/F)` by definition
+    (continuous_smul : Continuous fun q : Gal(AlgebraicClosure F/F) ×
+      PadicTateTwist ℓ (AlgebraicClosure F) ↦ q.1 • q.2).congr fun q ↦
+        (PadicTateTwist.galoisRepresentation_apply q.1 q.2).symm
 
 /-- The underlying representation of `padicTateTwist ℓ F` is the componentwise action
 `PadicTateTwist.galoisRepresentation`. -/
@@ -83,7 +87,8 @@ theorem padicTateTwist_apply (σ : Field.absoluteGaloisGroup F)
     (x : PadicTateTwist ℓ (AlgebraicClosure F)) :
     padicTateTwist ℓ F σ x = (localCyclotomicCharacter ℓ F σ : ℤ_[ℓ]) • x := by
   rw [← coe_toRepresentation, toRepresentation_padicTateTwist, localCyclotomicCharacter_apply]
-  exact PadicTateTwist.galoisRepresentation_apply_eq_smul σ x
+  exact (PadicTateTwist.galoisRepresentation_apply σ x).trans
+    (PadicTateTwist.smul_eq_cyclotomicCharacter_smul σ x)
 
 variable {ℓ F}
 

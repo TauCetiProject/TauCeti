@@ -40,6 +40,9 @@ pseudofunctors.
   `TauCeti.TwoComputad.Interpretation.strictLift`: the induced pseudofunctor, and the induced
   strict pseudofunctor when the target is strict.
 * `TauCeti.TwoComputad.interpretationEquiv`: the universal property.
+* `TauCeti.TwoComputad.addCells`: the `2`-computad with additional generating `2`-morphisms, with
+  the strict pseudofunctor `TauCeti.TwoComputad.Free.inclusion` between free strict `2`-categories,
+  and the restriction and extension of interpretations.
 
 ## Main results
 
@@ -55,7 +58,7 @@ pseudofunctors.
 
 public section
 
-universe w w₂ v v₂ u u₂
+universe w w' w₂ v v₂ u u₂
 
 namespace TauCeti
 
@@ -587,6 +590,145 @@ theorem interpretationEquiv_symm_apply [Bicategory.Strict C] (F : StrictPseudofu
     (interpretationEquiv S C).symm F = .ofStrictPseudofunctor F := (rfl)
 
 end Equiv
+
+/-! ### Adding generating 2-morphisms -/
+
+section AddCells
+
+variable {S} (T : ∀ ⦃a b : S.Obj⦄, Path a b → Path a b → Type w')
+
+variable (S) in
+/-- The `2`-computad with the objects and generating `1`-morphisms of `S`, whose generating
+`2`-morphisms are those of `S` and the members of `T`. -/
+abbrev addCells : TwoComputad.{max w w', v, u} where
+  Obj := S.Obj
+  quiver := S.quiver
+  Cell p q := S.Cell p q ⊕ T p q
+
+/-- A formal expression in the generators of `S`, as one in the generators of `S.addCells T`. This
+is an implementation detail of `Free.inclusion`. -/
+def inclusionExpr : ∀ {a b : S.Obj} {p q : Path a b}, S.Expr p q → (S.addCells T).Expr p q
+  | _, _, _, _, .eqToHom h => .eqToHom h
+  | _, _, _, _, .of α => .of (.inl α)
+  | _, _, _, _, .vcomp η θ => .vcomp (inclusionExpr η) (inclusionExpr θ)
+  | _, _, _, _, .whiskerLeft p η => .whiskerLeft (S := S.addCells T) p (inclusionExpr η)
+  | _, _, _, _, .whiskerRight η r => .whiskerRight (inclusionExpr η) r
+
+private theorem rel_inclusionExpr {a b : S.Obj} {p q : Path a b} {η θ : S.Expr p q}
+    (h : Rel η θ) : Rel (inclusionExpr T η) (inclusionExpr T θ) := by
+  induction h <;> simp only [inclusionExpr] <;> constructor <;> assumption
+
+/-- The strict pseudofunctor between free strict `2`-categories induced by adding generating
+`2`-morphisms. It is the identity on objects and `1`-morphisms. -/
+-- The object and arrow maps must compute in the types of `2`-morphisms during simplification.
+@[expose, implicit_reducible]
+def Free.inclusion : StrictPseudofunctor S.Free (S.addCells T).Free :=
+  StrictPseudofunctor.mk'' {
+    obj x := ⟨x.as⟩
+    map {x y} p := ofPath (S := S.addCells T) (a := x.as) (b := y.as) p
+    map₂ := Quot.map (inclusionExpr T) fun _ _ h ↦ by exact rel_inclusionExpr T h
+    map₂_id _ := by exact rfl
+    map₂_comp := by rintro _ _ _ _ _ ⟨_⟩ ⟨_⟩; exact rfl
+    map_id _ := rfl
+    map_comp _ _ := rfl
+    -- Whiskering of classes is whiskering of representatives, and the comparisons are identities.
+    map₂_whisker_left := by
+      rintro a _ c _ _ _ ⟨_⟩
+      exact ((Category.id_comp (obj := (⟨a.as⟩ : (S.addCells T).Free) ⟶ ⟨c.as⟩) _).trans
+        (Category.comp_id _)).symm
+    map₂_whisker_right := by
+      rintro a _ c _ _ ⟨_⟩ _
+      exact ((Category.id_comp (obj := (⟨a.as⟩ : (S.addCells T).Free) ⟶ ⟨c.as⟩) _).trans
+        (Category.comp_id _)).symm }
+
+@[simp]
+theorem Free.inclusion_obj (a : S.Obj) : (inclusion T).obj ⟨a⟩ = ⟨a⟩ := rfl
+
+@[simp]
+theorem Free.inclusion_map_ofPath {a b : S.Obj} (p : Path a b) :
+    (inclusion T).map (ofPath p) = ofPath (S := S.addCells T) p := rfl
+
+@[simp]
+theorem Free.inclusion_map₂_cell {a b : S.Obj} {p q : Path a b} (α : S.Cell p q) :
+    (inclusion T).map₂ (cell α) = cell (S := S.addCells T) (.inl α) := (rfl)
+
+namespace Interpretation
+
+variable {T} {C : Type u₂} [Bicategory.{w₂, v₂} C]
+
+/-- The restriction of an interpretation of `S.addCells T` to `S`. -/
+@[expose, implicit_reducible]
+def restrict (I : (S.addCells T).Interpretation C) : S.Interpretation C where
+  toPrefunctor := I.toPrefunctor
+  cell α := I.cell (.inl α)
+
+/-- The extension of an interpretation of `S` to `S.addCells T` by a value for each member of
+`T`. -/
+@[expose, implicit_reducible]
+def extend (I : S.Interpretation C) (t : ∀ ⦃a b : S.Obj⦄ ⦃p q : Path a b⦄, T p q →
+    ((I.toPrefunctor.mapPath p).eval ⟶ (I.toPrefunctor.mapPath q).eval)) :
+    (S.addCells T).Interpretation C where
+  toPrefunctor := I.toPrefunctor
+  cell α := α.elim (fun α ↦ I.cell α) (fun τ ↦ t τ)
+
+@[simp]
+theorem restrict_toPrefunctor (I : (S.addCells T).Interpretation C) :
+    I.restrict.toPrefunctor = I.toPrefunctor := rfl
+
+@[simp]
+theorem restrict_cell (I : (S.addCells T).Interpretation C) {a b : S.Obj} {p q : Path a b}
+    (α : S.Cell p q) : I.restrict.cell α = I.cell (.inl α) := rfl
+
+section Extend
+
+variable (I : S.Interpretation C) (t : ∀ ⦃a b : S.Obj⦄ ⦃p q : Path a b⦄, T p q →
+  ((I.toPrefunctor.mapPath p).eval ⟶ (I.toPrefunctor.mapPath q).eval))
+
+@[simp]
+theorem extend_toPrefunctor : (I.extend t).toPrefunctor = I.toPrefunctor := rfl
+
+@[simp]
+theorem extend_cell_inl {a b : S.Obj} {p q : Path a b} (α : S.Cell p q) :
+    (I.extend t).cell (.inl α) = I.cell α := rfl
+
+@[simp]
+theorem extend_cell_inr {a b : S.Obj} {p q : Path a b} (τ : T p q) :
+    (I.extend t).cell (.inr τ) = t τ := rfl
+
+@[simp]
+theorem restrict_extend : (I.extend t).restrict = I := rfl
+
+end Extend
+
+/-- An interpretation of `S.addCells T` is the extension of its restriction by its values on the
+members of `T`. -/
+@[simp]
+theorem extend_restrict (I : (S.addCells T).Interpretation C) :
+    I.restrict.extend (fun _ _ _ _ τ ↦ I.cell (.inr τ)) = I :=
+  Interpretation.ext rfl HEq.rfl <| heq_of_eq <| by
+    funext _ _ _ _ α
+    cases α <;> rfl
+
+private theorem expr_inclusionExpr (I : (S.addCells T).Interpretation C) {a b : S.Obj}
+    {p q : Path a b} (η : S.Expr p q) : I.expr (inclusionExpr T η) = I.restrict.expr η := by
+  induction η with
+  | eqToHom | of => rfl
+  | vcomp _ _ hη hθ => exact congrArg₂ (· ≫ ·) hη hθ
+  | whiskerLeft p _ hη => exact congrArg (fun x ↦ eqToHom _ ≫ I.path p ◁ x ≫ eqToHom _) hη
+  | whiskerRight _ r hη => exact congrArg (fun x ↦ eqToHom _ ≫ x ▷ I.path r ≫ eqToHom _) hη
+
+/-- The pseudofunctors induced by an interpretation of `S.addCells T` and by its restriction to `S`
+agree on the `2`-morphisms of the free strict `2`-category on `S`. -/
+@[simp]
+theorem lift_map₂_inclusion_map₂ (I : (S.addCells T).Interpretation C) {x y : S.Free}
+    {p q : x ⟶ y} (η : p ⟶ q) :
+    I.lift.map₂ ((Free.inclusion T).map₂ η) = I.restrict.lift.map₂ η := by
+  obtain ⟨η⟩ := η
+  exact expr_inclusionExpr I η
+
+end Interpretation
+
+end AddCells
 
 end TwoComputad
 

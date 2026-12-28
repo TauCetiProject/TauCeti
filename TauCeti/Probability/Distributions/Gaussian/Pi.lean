@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.PiWithDensity
 public import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.Distributions.Tilted
 
 /-!
 # Products of Gaussian measures on `ℝ^ι`
@@ -40,6 +41,12 @@ rather than with the multi-index Hermite basis or the Bayesian updates that cons
   vanishes, so
   `volume^ι`-null sets are exactly `γ^ι`-null sets in the direction one needs to move an
   almost-everywhere statement from `γ^ι` to `volume^ι`.
+* `TauCeti.Probability.withDensity_exp_sum_mul_sub_pi_gaussianReal`: an exponential weight shifts
+  the means of a product of Gaussian laws.
+* `TauCeti.Probability.pi_gaussianReal_map_add_const`: a translate of a product of Gaussian laws is
+  the product of the translated laws.
+* `TauCeti.Probability.map_add_right_pi_gaussianReal_eq_withDensity`: the density of a translate of
+  a product of Gaussian laws with respect to that product.
 * `ProbabilityTheory.isGaussian_pi`: a finite product of Gaussian measures is Gaussian. In
   particular `γ^ι` is Gaussian, so the Gaussian moment and integrability API applies to it.
 -/
@@ -159,5 +166,56 @@ theorem pi_volume_absolutelyContinuous_pi_gaussianReal :
   rw [pi_gaussianReal_eq_withDensity]
   exact absolutelyContinuous_withDensity_ofReal (measurable_prod_gaussianPDFReal ι).aemeasurable
     (.of_forall (prod_gaussianPDFReal_pos ι))
+
+/-- **Exponential weights shift the means of a product of Gaussian laws.** The product of the laws
+`N(m i, v i)`, weighted by `exp (∑ i, (t i * x i - (m i * t i + v i * t i ^ 2 / 2)))`, is the
+product of the laws `N(m i + v i * t i, v i)`. Variances `v i = 0` are allowed. -/
+theorem withDensity_exp_sum_mul_sub_pi_gaussianReal {ι : Type*} [Fintype ι] (m : ι → ℝ)
+    (v : ι → ℝ≥0) (t : ι → ℝ) :
+    (Measure.pi fun i ↦ gaussianReal (m i) (v i)).withDensity
+        (fun x ↦ ENNReal.ofReal (exp (∑ i, (t i * x i - (m i * t i + v i * t i ^ 2 / 2))))) =
+      Measure.pi fun i ↦ gaussianReal (m i + v i * t i) (v i) := by
+  have (i : ι) : SigmaFinite ((gaussianReal (m i) (v i)).withDensity fun x ↦
+      ENNReal.ofReal (exp (t i * x - (m i * t i + v i * t i ^ 2 / 2)))) := by
+    rw [withDensity_exp_mul_sub_gaussianReal]
+    infer_instance
+  simp_rw [← withDensity_exp_mul_sub_gaussianReal]
+  rw [pi_withDensity _ fun i ↦ by fun_prop]
+  simp_rw [exp_sum, ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (exp_pos _).le]
+
+/-- Translating a product of the Gaussian laws `N(m i, v i)` by the vector `a` gives the product of
+the laws `N(m i + a i, v i)`. -/
+theorem pi_gaussianReal_map_add_const {ι : Type*} [Fintype ι] (m : ι → ℝ) (v : ι → ℝ≥0)
+    (a : ι → ℝ) :
+    (Measure.pi fun i ↦ gaussianReal (m i) (v i)).map (· + a) =
+      Measure.pi fun i ↦ gaussianReal (m i + a i) (v i) := by
+  simp_rw [← gaussianReal_map_add_const]
+  have hadd : (· + a) = fun (x : ι → ℝ) i ↦ x i + a i := rfl
+  rw [hadd, Measure.pi_map_pi (f := fun i x ↦ x + a i) fun i ↦ by fun_prop]
+
+/-- **Density of a translated product of Gaussian laws.** The image of the product of the laws
+`N(m i, v i)` under the translation by `a` has the density
+`exp (∑ i, (a i / v i * (x i - m i) - a i ^ 2 / (2 * v i)))` with respect to that product, provided
+that `a i = 0` whenever `v i = 0`. This holds in particular if all variances are positive. For
+the standard Gaussian law of a Euclidean space, see
+`map_add_right_stdGaussian_eq_withDensity`. -/
+theorem map_add_right_pi_gaussianReal_eq_withDensity {ι : Type*} [Fintype ι] (m : ι → ℝ)
+    (v : ι → ℝ≥0) {a : ι → ℝ} (ha : ∀ i, v i = 0 → a i = 0) :
+    (Measure.pi fun i ↦ gaussianReal (m i) (v i)).map (· + a) =
+      (Measure.pi fun i ↦ gaussianReal (m i) (v i)).withDensity fun x ↦
+        ENNReal.ofReal (exp (∑ i, (a i / v i * (x i - m i) - a i ^ 2 / (2 * v i)))) := by
+  have hva (i : ι) : (v i : ℝ) * (a i / v i) = a i := by
+    rcases eq_or_ne (v i) 0 with hv | hv
+    · simp [hv, ha i hv]
+    · field_simp
+  have hterm (x : ι → ℝ) (i : ι) : a i / v i * (x i - m i) - a i ^ 2 / (2 * v i) =
+      a i / v i * x i - (m i * (a i / v i) + v i * (a i / v i) ^ 2 / 2) := by
+    rcases eq_or_ne (v i) 0 with hv | hv
+    · simp [hv]
+    · have : (v i : ℝ) ≠ 0 := by exact_mod_cast hv
+      field_simp
+      ring
+  simp_rw [hterm, withDensity_exp_sum_mul_sub_pi_gaussianReal m v fun i ↦ a i / v i, hva,
+    pi_gaussianReal_map_add_const]
 
 end TauCeti.Probability
