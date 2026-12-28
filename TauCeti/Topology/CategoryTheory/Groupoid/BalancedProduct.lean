@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Bases
 public import Mathlib.Topology.Separation.Hausdorff
 public import TauCeti.CategoryTheory.Groupoid.Bibundle.BalancedProduct
 import Mathlib.Topology.Homeomorph.Lemmas
+import Mathlib.Topology.SeparatedMap
+import TauCeti.Topology.CategoryTheory.Groupoid.Bibundle.Principal
 import TauCeti.Topology.Constructions.Basic
+import TauCeti.Topology.Maps.OpenQuotient
 
 /-!
 # The topology of the balanced product of groupoid actions
@@ -51,14 +53,6 @@ namespace TauCeti
 
 namespace GroupoidAction
 
-/-- The inclusion of the slice of a continuous map `σ` into the fibre product is continuous. -/
-theorem continuous_sliceInclusion {C X Y S : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    [TopologicalSpace S] (p : X → C) (q : Y → C) {σ : S → X} (hσ : Continuous σ) :
-    Continuous (sliceInclusion p q σ) :=
-  IsEmbedding.subtypeVal.continuous_iff.2 <|
-    (by fun_prop : Continuous fun w : {w : S × Y // p (σ w.1) = q w.2} ↦
-      (σ w.val.1, w.val.2)).congr fun w ↦ (coe_sliceInclusion p q σ w).symm
-
 namespace IsPrincipal
 
 variable {C X B Y : Type*} [Category C] [TopologicalSpace (Quiver.Total C)]
@@ -69,18 +63,6 @@ variable {C X B Y : Type*} [Category C] [TopologicalSpace (Quiver.Total C)]
   (hact : Continuous fun w : {w : Quiver.Total C × Y // w.1.left = q w.2} ↦
     act w.val.1 w.val.2 w.property)
 
-omit [TopologicalSpace B] in
-include hdiv hact in
-/-- For continuous families of points `x w` and `x' w` with the same image under `a`, the arrow
-carrying `x w` to `x' w` acts continuously on a continuous family of points `y w`. -/
-theorem continuous_act_div {W : Type*} [TopologicalSpace W] {x x' : W → X} {y : W → Y}
-    (hx : Continuous x) (hx' : Continuous x') (hy : Continuous y) (h : ∀ w, a (x w) = a (x' w))
-    (hxy : ∀ w, p (x w) = q (y w)) :
-    Continuous fun w ↦ act (hP.div (h w)) (y w) ((hP.div_left (h w)).trans (hxy w)) :=
-  hact.comp (f := fun w ↦ ⟨(hP.div (h w), y w), (hP.div_left (h w)).trans (hxy w)⟩)
-    (((hdiv.comp (f := fun w ↦ ⟨(x w, x' w), h w⟩) ((hx.prodMk hx').subtype_mk _)).prodMk
-      hy).subtype_mk _)
-
 variable [IsGroupoid C]
 
 include hP ha hdiv hact
@@ -88,17 +70,15 @@ include hP ha hdiv hact
 /-- **The projection to the balanced product is an open quotient map** when `a` is open. -/
 theorem isOpenQuotientMap_balancedProductMk (haO : IsOpenMap a) :
     IsOpenQuotientMap (BalancedProduct.mk p q) := by
-  refine ⟨Quotient.mk_surjective, continuous_quotient_mk', fun O hO ↦ ?_⟩
   -- The point `((x, y), x')` with `a x = a x'` is sent to the point `(x', g · y)` of the orbit of
   -- `(x, y)`, where `g` is the arrow carrying `x` to `x'`.
   let Φ (w : {w : {z : X × Y // p z.1 = q z.2} × X // a w.1.val.1 = a w.2}) :
-      {z : X × Y // p z.1 = q z.2} :=
-    ⟨(w.val.2, act (hP.div w.property) w.val.1.val.2
-      ((hP.div_left w.property).trans w.val.1.property)),
-      (hP.div_right w.property).symm.trans (p_act _ _ _).symm⟩
-  have hΦ : Continuous Φ :=
+      {z : X × Y // p z.1 = q z.2} := hP.sliceCoord id w.val.1 w.val.2 w.property
+  have hΦ (w) : (Φ w).val = (w.val.2, act (hP.div w.property) w.val.1.val.2
+      ((hP.div_left w.property).trans w.val.1.property)) := hP.coe_sliceCoord id _ _ _
+  have hΦc : Continuous Φ := IsEmbedding.subtypeVal.continuous_iff.2 <|
     (Continuous.prodMk (by fun_prop) (hP.continuous_act_div hdiv hact (by fun_prop) (by fun_prop)
-      (by fun_prop) (fun w ↦ w.property) fun w ↦ w.val.1.property)).subtype_mk _
+      (by fun_prop) (fun w ↦ w.property) fun w ↦ w.val.1.property)).congr fun w ↦ (hΦ w).symm
   -- The projection `((x, y), x') ↦ (x, y)` is open, as a pullback of the open map `a`.
   have hfst : IsOpenMap
       fun w : {w : {z : X × Y // p z.1 = q z.2} × X // a w.1.val.1 = a w.2} ↦ w.val.1 := by
@@ -108,25 +88,26 @@ theorem isOpenQuotientMap_balancedProductMk (haO : IsOpenMap a) :
     rintro ⟨z, x⟩ ⟨z', h⟩
     obtain ⟨rfl, h⟩ := Prod.ext_iff.1 h
     exact ⟨⟨(z', x), h⟩, rfl⟩
-  rw [← isQuotientMap_quotient_mk'.isOpen_preimage]
-  convert hfst _ (hO.preimage hΦ) using 1
-  ext z
-  constructor
-  · rintro ⟨z', hz', h⟩
-    obtain ⟨h₁, h₂⟩ := (BalancedProduct.mk_eq_mk_iff_of_isPrincipal hP).1 h.symm
-    have hΦz : Φ ⟨(z, z'.val.1), h₁⟩ = z' := Subtype.ext (Prod.ext rfl h₂)
-    exact ⟨⟨(z, z'.val.1), h₁⟩, (congrArg (· ∈ O) hΦz).mpr hz', rfl⟩
-  · rintro ⟨w, hw, rfl⟩
-    exact ⟨Φ w, hw,
-      ((BalancedProduct.mk_eq_mk_iff_of_isPrincipal hP).2 ⟨w.property, rfl⟩).symm⟩
+  -- The graph of the orbit relation is the image of `w ↦ (w.1, Φ w)`.
+  let Ψ (w : {w : {z : X × Y // p z.1 = q z.2} × X // a w.1.val.1 = a w.2}) :
+      {z : {z : X × Y // p z.1 = q z.2} × {z : X × Y // p z.1 = q z.2} //
+        orbitSetoid (fiberProductAnchor p q) z.1 z.2} :=
+    ⟨(w.val.1, Φ w), Quotient.exact (hP.mk_sliceInclusion_sliceCoord id _ _ w.property).symm⟩
+  refine (Setoid.isOpenQuotientMap_quotientMk_iff _).2 <|
+    .of_comp (f := Ψ) ((Continuous.prodMk (by fun_prop) hΦc).subtype_mk _) ?_ hfst
+  rintro ⟨⟨z, z'⟩, h⟩
+  obtain ⟨h₁, h₂⟩ := (BalancedProduct.mk_eq_mk_iff_of_isPrincipal hP).1 (Quotient.sound h)
+  exact ⟨⟨(z, z'.val.1), h₁⟩, Subtype.ext <| Prod.ext rfl <| Subtype.ext <|
+    (hΦ _).trans (Prod.ext rfl h₂)⟩
 
 /-- **The slice maps are open embeddings.** If `σ : S → X` is continuous and `a ∘ σ` is an open
 embedding, then `(s, y) ↦ [σ s, y]` identifies the slice of `σ` with an open subset of the balanced
 product. -/
 theorem isOpenEmbedding_sliceMap {S : Type*} [TopologicalSpace S] {σ : S → X} (hσ : Continuous σ)
     (haσ : IsOpenEmbedding (a ∘ σ)) : IsOpenEmbedding (sliceMap p q σ) := by
-  refine .of_continuous_injective_isOpenMap
-    ((continuous_quotient_mk'.comp (continuous_sliceInclusion p q hσ)).congr fun w ↦
+  have hc : Continuous (sliceInclusion p q σ) :=
+    hσ.mapPullback (f₁ := fun s ↦ p (σ s)) (g₁ := q) (mapY := id) continuous_id
+  refine .of_continuous_injective_isOpenMap ((continuous_quotient_mk'.comp hc).congr fun w ↦
       (sliceMap_apply p q σ w).symm) (hP.sliceMap_injective haσ.injective) fun O hO ↦ ?_
   -- The preimage in the fibre product of the image of `O` is the set of points `(x, y)` with `a x`
   -- in the range of `a ∘ σ` and with coordinates in `O`.

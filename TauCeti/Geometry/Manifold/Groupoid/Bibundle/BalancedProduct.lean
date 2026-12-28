@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Groupoid.Bibundle.BalancedProduct
-public import TauCeti.Geometry.Manifold.FiberProduct.Pullback
+public import TauCeti.Geometry.Manifold.FiberProduct.Submersion
 public import TauCeti.Geometry.Manifold.Groupoid.Bibundle
 public import TauCeti.Geometry.Manifold.Submersion.LocalSection
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
@@ -22,7 +22,8 @@ submersion `a : X → B` (`TauCeti.IsPrincipalLieGroupoidAction J K IB p a`) and
 submersion. This file gives the balanced product `X ×_C Y / Γ`
 (`TauCeti.GroupoidAction.BalancedProduct p q`), the orbit space of the diagonal action
 `g · (x, y) = (g · x, g · y)`, its smooth structure. This is the manifold underlying the composite
-of two right principal bibundles.
+of two right principal bibundles. The manifolds `X`, `Y`, `B`, `M` and `Γ` are modelled on
+finite-dimensional real vector spaces, by models without boundary.
 
 **Slices.** Since `q` is a submersion, `X ×_C Y` is a manifold, and so is the *slice*
 `U ×_{p ∘ σ, C, q} Y = {(u, y) | p (σ u) = q y}` of a smooth local section `σ : U → X` of `a`
@@ -87,43 +88,34 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-variable {EX HX EB HB C X B Y : Type*}
+/-- **The slices of local sections cover the balanced product.** Let `a` be a `C^n` submersion from
+a manifold `X` with boundaryless model. Then every point of the balanced product is in the image of
+the slice of some `C^n` local section of `a`. -/
+theorem _root_.Manifold.IsSubmersion.exists_sliceMap_eq {𝕜 E H F G C X B Y : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+    {K : ModelWithCorners 𝕜 E H} [K.Boundaryless]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace G] {IB : ModelWithCorners 𝕜 F G}
+    [TopologicalSpace X] [ChartedSpace H X] [TopologicalSpace B] [ChartedSpace G B]
+    {p : X → C} {q : Y → C} {a : X → B} [Category C] [IsGroupoid C] [GroupoidAction C p]
+    [GroupoidAction C q] {n : ℕ∞ω} (ha : Manifold.IsSubmersion K IB n a)
+    (b : GroupoidAction.BalancedProduct p q) :
+    ∃ (σ : LocalSection K IB n a) (w : {w : σ.domain × Y // p (σ w.1) = q w.2}),
+      GroupoidAction.sliceMap p q σ w = b := by
+  obtain ⟨z, rfl⟩ := Quotient.mk_surjective b
+  obtain ⟨σ, w, rfl⟩ := (ha.isSubmersionAt z.val.1).exists_mapPullback_localSection_eq z
+  exact ⟨σ, w, GroupoidAction.sliceMap_apply p q σ w⟩
+
+namespace IsPrincipalLieGroupoidAction
+
+open GroupoidAction
+
+variable {EX HX EB HB C X B Y E' H' : Type*}
   [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX]
   {K : ModelWithCorners ℝ EX HX} [K.Boundaryless]
   [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
   {IB : ModelWithCorners ℝ EB HB}
   [TopologicalSpace X] [ChartedSpace HX X] [TopologicalSpace B] [ChartedSpace HB B]
   {p : X → C} {q : Y → C} {a : X → B}
-
-/-! ### The slices of local sections -/
-
-namespace GroupoidAction
-
-/-- Every point of the fibre product lies in the slice of some local section of a submersion `a`. -/
-theorem exists_sliceInclusion_eq {n : ℕ∞ω} (ha : Manifold.IsSubmersion K IB n a)
-    (z : {z : X × Y // p z.1 = q z.2}) :
-    ∃ (σ : LocalSection K IB n a) (w : {w : σ.domain × Y // p (σ w.1) = q w.2}),
-      sliceInclusion p q σ w = z := by
-  obtain ⟨σ, u, hu⟩ := ha.exists_localSection_apply_eq z.val.1
-  exact ⟨σ, ⟨(u, z.val.2), (congrArg p hu).trans z.property⟩,
-    Subtype.ext ((coe_sliceInclusion p q σ _).trans (Prod.ext hu rfl))⟩
-
-/-- The slices of the local sections of a submersion `a` cover the balanced product. -/
-theorem exists_sliceMap_eq [Category C] [IsGroupoid C] [GroupoidAction C p] [GroupoidAction C q]
-    {n : ℕ∞ω} (ha : Manifold.IsSubmersion K IB n a) (b : BalancedProduct p q) :
-    ∃ (σ : LocalSection K IB n a) (w : {w : σ.domain × Y // p (σ w.1) = q w.2}),
-      sliceMap p q σ w = b := by
-  obtain ⟨z, rfl⟩ := Quotient.mk_surjective b
-  obtain ⟨σ, w, rfl⟩ := exists_sliceInclusion_eq ha z
-  exact ⟨σ, w, sliceMap_apply p q σ w⟩
-
-end GroupoidAction
-
-namespace IsPrincipalLieGroupoidAction
-
-open GroupoidAction
-
-variable {E' H' : Type*}
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'}
   [FiniteDimensional ℝ EX] [FiniteDimensional ℝ EB] [IB.Boundaryless]
@@ -269,6 +261,29 @@ theorem contMDiff_sliceCoord_comp {n : ℕ∞ω} (hn : n ≤ ∞) (σ : LocalSec
   exact ⟨hs,
     (hP.contMDiff_div_comp hn h₁ ((σ.contMDiff.of_le hn).comp hs) h).groupoidAct I J hn h₂ _⟩
 
+/-- A smooth family `g` of points of the fibre product factors through the slice of a local section
+`σ`, up to the diagonal action, on the open set where the image under `a` lies in the domain of `σ`:
+the class of `g w` is parametrised by a smooth family `T w` of points of the slice. -/
+private theorem exists_contMDiff_sliceMap_eq (σ : LocalSection K IB ∞ a)
+    {EW HW W : Type*} [NormedAddCommGroup EW] [NormedSpace ℝ EW] [TopologicalSpace HW]
+    {IW : ModelWithCorners ℝ EW HW} [TopologicalSpace W] [ChartedSpace HW W]
+    {g : W → {z : X × Y // p z.1 = q z.2}}
+    (hg : letI := hP.fiberProductChartedSpace hq
+      ContMDiff IW 𝓘(ℝ, Fin (finrank ℝ EX + finrank ℝ EY - finrank ℝ E) → ℝ) ∞ g) :
+    letI := hP.sliceChartedSpace hq σ
+    ∃ (O : Opens W) (T : O → {w : σ.domain × Y // p (σ w.1) = q w.2}),
+      (∀ w, a (g w).val.1 ∈ σ.domain → w ∈ O) ∧
+      ContMDiff IW 𝓘(ℝ, Fin (finrank ℝ EB + finrank ℝ EY - finrank ℝ E) → ℝ) ∞ T ∧
+      ∀ w, sliceMap p q σ (T w) = BalancedProduct.mk p q (g w) := by
+  let := hP.fiberProductChartedSpace hq
+  let O : Opens W := ⟨{w | a (g w).val.1 ∈ σ.domain}, σ.domain.isOpen.preimage
+    (hP.isSubmersion.contMDiff.continuous.comp
+      (continuous_fst.comp (continuous_subtypeVal.comp hg.continuous)))⟩
+  exact ⟨O, _, fun _ hw ↦ hw,
+    hP.contMDiff_sliceCoord_comp hq le_rfl σ (hg.comp contMDiff_subtypeVal)
+      (s := fun w : O ↦ ⟨_, w.property⟩) fun w ↦ (σ.map_apply ⟨_, w.property⟩).symm,
+    fun w ↦ (sliceMap_apply p q σ _).trans (hP.isPrincipal.mk_sliceInclusion_sliceCoord σ _ _ _)⟩
+
 /-- **The slices are glued along smooth maps.** Near a point in the overlap of the slices of `σ` and
 `τ`, the transition `(u, y) ↦ (u, g · y)`, for the arrow `g` carrying `σ u` to `τ u`, is smooth. -/
 private theorem exists_contMDiffAt_slice_transition (σ τ : LocalSection K IB ∞ a)
@@ -280,26 +295,16 @@ private theorem exists_contMDiffAt_slice_transition (σ τ : LocalSection K IB �
       ContMDiffAt 𝓘(ℝ, Fin (finrank ℝ EB + finrank ℝ EY - finrank ℝ E) → ℝ)
         𝓘(ℝ, Fin (finrank ℝ EB + finrank ℝ EY - finrank ℝ E) → ℝ) ∞ T w ∧
       sliceMap p q τ ∘ T =ᶠ[𝓝 w] sliceMap p q σ := by
-  let := hP.fiberProductChartedSpace hq
   let := hP.sliceChartedSpace hq σ
   let := hP.sliceChartedSpace hq τ
-  have hσ := hP.contMDiff_sliceInclusion hq σ
-  let O : Opens {w : σ.domain × Y // p (σ w.1) = q w.2} :=
-    ⟨{w | a (sliceInclusion p q σ w).val.1 ∈ τ.domain}, τ.domain.isOpen.preimage
-      (hP.isSubmersion.contMDiff.continuous.comp
-        (continuous_fst.comp (continuous_subtypeVal.comp hσ.continuous)))⟩
+  obtain ⟨O, T, hO, hT, hTg⟩ :=
+    hP.exists_contMDiff_sliceMap_eq hq τ (hP.contMDiff_sliceInclusion hq σ)
   obtain ⟨hv, -⟩ :=
     (hP.isPrincipal.sliceMap_eq_mk_iff τ).1 (hwv.symm.trans (sliceMap_apply p q σ w))
-  have hw : a (sliceInclusion p q σ w).val.1 ∈ τ.domain := by
-    rw [hv, τ.map_apply]
-    exact v.val.1.property
+  have hw : w ∈ O := hO w (by rw [hv, τ.map_apply]; exact v.val.1.property)
   exact exists_contMDiffAt_transition_of_comp_eventuallyEq
-    (isLocalDiffeomorph_subtype_val (U := O) ⟨w, hw⟩)
-    (hP.contMDiff_sliceCoord_comp hq le_rfl τ (hσ.comp contMDiff_subtypeVal)
-      (s := fun w : O ↦ ⟨_, w.property⟩) (fun w ↦ (τ.map_apply ⟨_, w.property⟩).symm) ⟨w, hw⟩)
-    (.of_forall fun w ↦ ((sliceMap_apply p q σ w.val).trans
-      (hP.isPrincipal.mk_sliceInclusion_sliceCoord τ _ _ _).symm).trans
-        (sliceMap_apply p q τ _).symm)
+    (isLocalDiffeomorph_subtype_val (U := O) ⟨w, hw⟩) (hT ⟨w, hw⟩)
+    (.of_forall fun w ↦ (sliceMap_apply p q σ w.val).trans (hTg w).symm)
 
 /-! ### The balanced product as a manifold -/
 
@@ -312,7 +317,7 @@ def balancedProductChartedSpace :
     ChartedSpace (Fin (finrank ℝ EB + finrank ℝ EY - finrank ℝ E) → ℝ) (BalancedProduct p q) :=
   letI := fun σ : LocalSection K IB ∞ a ↦ hP.sliceChartedSpace hq σ
   chartedSpaceOfIsOpenEmbedding (hP.isOpenEmbedding_sliceMap (I := I) (L := L))
-    (exists_sliceMap_eq hP.isSubmersion)
+    hP.isSubmersion.exists_sliceMap_eq
 
 /-- **The balanced product is a smooth manifold**, of dimension `dim B + dim Y - dim M`. -/
 theorem isManifold_balancedProduct :
@@ -344,19 +349,12 @@ theorem contMDiff_balancedProductMk :
   let := hP.fiberProductChartedSpace hq
   let := hP.balancedProductChartedSpace hq
   intro z
-  obtain ⟨σ, w, rfl⟩ := exists_sliceInclusion_eq hP.isSubmersion z
+  obtain ⟨σ, u, hu⟩ := hP.isSubmersion.exists_localSection_apply_eq z.val.1
   let := hP.sliceChartedSpace hq σ
-  let V : Opens {z : X × Y // p z.1 = q z.2} := ⟨{z | a z.val.1 ∈ σ.domain},
-    σ.domain.isOpen.preimage (hP.isSubmersion.contMDiff.continuous.comp
-      (continuous_fst.comp continuous_subtypeVal))⟩
-  have hw : a (sliceInclusion p q σ w).val.1 ∈ σ.domain := by
-    simpa only [coe_sliceInclusion, σ.map_apply] using w.val.1.property
-  refine (contMDiffAt_subtype_iff (U := V) (x := ⟨_, hw⟩)).1 ?_
-  exact ((hP.isLocalDiffeomorph_sliceMap hq σ).contMDiff.comp
-    (hP.contMDiff_sliceCoord_comp hq le_rfl σ contMDiff_subtypeVal
-      (s := fun z : V ↦ ⟨_, z.property⟩) fun z ↦ (σ.map_apply ⟨_, z.property⟩).symm)).congr
-        (fun z ↦ (hP.isPrincipal.mk_sliceInclusion_sliceCoord σ _ _ _).symm.trans
-          (sliceMap_apply p q σ _).symm) _
+  obtain ⟨O, T, hO, hT, hTg⟩ := hP.exists_contMDiff_sliceMap_eq hq σ contMDiff_id
+  have hz : z ∈ O := hO z (by rw [id_eq, ← hu, σ.map_apply]; exact u.property)
+  exact (contMDiffAt_subtype_iff (U := O) (x := ⟨z, hz⟩)).1 <|
+    ((hP.isLocalDiffeomorph_sliceMap hq σ).contMDiff.comp hT).congr (fun w ↦ (hTg w).symm) _
 
 /-- **The projection from the fibre product to the balanced product is a submersion.** -/
 theorem isSubmersion_balancedProductMk :
@@ -370,7 +368,8 @@ theorem isSubmersion_balancedProductMk :
   have := hP.isManifold_balancedProduct hq
   have hmk := hP.contMDiff_balancedProductMk hq
   refine (hmk.isSubmersionOfComplement_of_surjective_mfderiv (by simp) fun z ↦ ?_).isSubmersion
-  obtain ⟨σ, w, rfl⟩ := exists_sliceInclusion_eq hP.isSubmersion z
+  obtain ⟨σ, w, rfl⟩ :=
+    (hP.isSubmersion.isSubmersionAt z.val.1).exists_mapPullback_localSection_eq z
   let := hP.sliceChartedSpace hq σ
   -- The slice map is the inclusion of the slice followed by the projection.
   have h := ((hP.isLocalDiffeomorph_sliceMap hq σ w).isInvertible_mfderiv (by simp)).bijective.2
@@ -418,16 +417,16 @@ end UniversalProperty
 theorem isSubmersion_balancedProductBase :
     letI := hP.balancedProductChartedSpace hq
     Manifold.IsSubmersion 𝓘(ℝ, Fin (finrank ℝ EB + finrank ℝ EY - finrank ℝ E) → ℝ) IB ∞
-      (BalancedProduct.base q hP.isPrincipal) := by
+      (BalancedProduct.base q hP.isPrincipal.apply_act) := by
   let := hP.fiberProductChartedSpace hq
   have := hq.isManifold_pullback (by simp) hP.contMDiff_anchor
   let := hP.balancedProductChartedSpace hq
   have := hP.isManifold_balancedProduct hq
   -- Its composite with the projection is `(x, y) ↦ a x`, a composite of submersions.
   have h : Manifold.IsSubmersion 𝓘(ℝ, Fin (finrank ℝ EX + finrank ℝ EY - finrank ℝ E) → ℝ) IB ∞
-      (BalancedProduct.base q hP.isPrincipal ∘ BalancedProduct.mk p q) := by
-    rw [show BalancedProduct.base q hP.isPrincipal ∘ BalancedProduct.mk p q =
-      a ∘ fun z ↦ z.val.1 from funext (BalancedProduct.base_mk hP.isPrincipal)]
+      (BalancedProduct.base q hP.isPrincipal.apply_act ∘ BalancedProduct.mk p q) := by
+    rw [show BalancedProduct.base q hP.isPrincipal.apply_act ∘ BalancedProduct.mk p q =
+      a ∘ fun z ↦ z.val.1 from funext (BalancedProduct.base_mk hP.isPrincipal.apply_act)]
     exact hP.isSubmersion.comp (hq.isSubmersion_fst_pullback (by simp) hP.contMDiff_anchor)
       (by simp)
   exact h.of_comp (hP.contMDiff_balancedProductMk hq) Quotient.mk_surjective

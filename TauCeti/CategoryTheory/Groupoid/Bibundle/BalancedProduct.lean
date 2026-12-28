@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Prod
 public import TauCeti.CategoryTheory.Groupoid.Action.FiberProduct
 public import TauCeti.CategoryTheory.Groupoid.Bibundle
 
@@ -22,17 +23,18 @@ If the action on `X` is principal over `a : X → B`, then the diagonal action i
 projection to the balanced product (`TauCeti.GroupoidAction.IsPrincipal.fiberProduct`), and the
 arrow carrying `(x, y)` to `(x', y')` is the arrow carrying `x` to `x'`
 (`TauCeti.GroupoidAction.IsPrincipal.div_fiberProduct`). The map `[x, y] ↦ a x` is well defined
-(`TauCeti.GroupoidAction.BalancedProduct.base`), and `[x, y] = [x', y']` exactly when `a x = a x'`
-and the arrow carrying `x` to `x'` carries `y` to `y'`
+(`TauCeti.GroupoidAction.BalancedProduct.base`, for any invariant map `a`), and `[x, y] = [x', y']`
+exactly when `a x = a x'` and the arrow carrying `x` to `x'` carries `y` to `y'`
 (`TauCeti.GroupoidAction.BalancedProduct.mk_eq_mk_iff_of_isPrincipal`).
 
 **Slices.** A map `σ : S → X` gives a map `(s, y) ↦ [σ s, y]` from the *slice*
 `{(s, y) | p (σ s) = q y}` to the balanced product (`TauCeti.GroupoidAction.sliceMap`). If the
 action on `X` is principal over `a` and `a ∘ σ` is injective, for instance if `σ` is a section of
 `a` over a subset of `B`, then this map is injective
-(`TauCeti.GroupoidAction.IsPrincipal.sliceMap_injective`). Its values are the classes `[x, y]` with
-`a x = a (σ s)` for some `s`, and `[x, y]` is the image of `(s, g · y)`, where `g` is the arrow
-carrying `x` to `σ s` (`TauCeti.GroupoidAction.IsPrincipal.sliceCoord`).
+(`TauCeti.GroupoidAction.IsPrincipal.sliceMap_injective`). For every `σ`, its values are the classes
+`[x, y]` with `a x = a (σ s)` for some `s` (`TauCeti.GroupoidAction.IsPrincipal.range_sliceMap`),
+and `[x, y]` is the image of `(s, g · y)`, where `g` is the arrow carrying `x` to `σ s`
+(`TauCeti.GroupoidAction.IsPrincipal.sliceCoord`).
 
 ## Main definitions
 
@@ -47,6 +49,8 @@ carrying `x` to `σ s` (`TauCeti.GroupoidAction.IsPrincipal.sliceCoord`).
 * `TauCeti.GroupoidAction.IsPrincipal.fiberProduct`: the diagonal action is principal over the
   balanced product when the first action is principal.
 * `TauCeti.GroupoidAction.IsPrincipal.sliceMap_eq_mk_iff`: the slice map in coordinates.
+* `TauCeti.GroupoidAction.IsPrincipal.range_sliceMap`: the image of a slice is the preimage of the
+  range of `a ∘ σ` under the projection to `B`.
 
 ## References
 
@@ -119,20 +123,24 @@ theorem lift_mk {Z : Sort*} (F : {z : X × Y // p z.1 = q z.2} → Z)
 
 section Base
 
-variable {B : Type*} {a : X → B} (hP : IsPrincipal p a)
+variable {B : Type*} {a : X → B}
 
 variable (q) in
-/-- The map `[x, y] ↦ a x` from the balanced product to the base of a principal action on its first
-factor. -/
-def base : BalancedProduct p q → B :=
+/-- The map `[x, y] ↦ a x` on the balanced product induced by a map `a : X → B` that is invariant
+under the action on `X`, for instance the projection of a principal action to its base. -/
+def base (ha : ∀ (g : Quiver.Total C) (x : X) (h : g.left = p x), a (act g x h) = a x) :
+    BalancedProduct p q → B :=
   lift (fun z ↦ a z.val.1) fun g z h ↦ by
     rw [coe_act_fiberProduct]
-    exact hP.apply_act g z.val.1 _
+    exact ha g z.val.1 _
 
 /-- The map to the base sends `[x, y]` to `a x`. -/
 @[simp]
-theorem base_mk (z : {z : X × Y // p z.1 = q z.2}) : base q hP (mk p q z) = a z.val.1 :=
+theorem base_mk (ha : ∀ (g : Quiver.Total C) (x : X) (h : g.left = p x), a (act g x h) = a x)
+    (z : {z : X × Y // p z.1 = q z.2}) : base q ha (mk p q z) = a z.val.1 :=
   (rfl)
+
+variable (hP : IsPrincipal p a)
 
 /-- When the action on the first factor is principal over `a`, two pairs `(x, y)` and `(x', y')`
 have the same class exactly when `a x = a x'` and the arrow carrying `x` to `x'` carries `y` to
@@ -172,8 +180,9 @@ is the arrow carrying `x` to `x'`. -/
 theorem div_fiberProduct {z z' : {z : X × Y // p z.1 = q z.2}}
     (h : BalancedProduct.mk p q z = BalancedProduct.mk p q z') :
     (hP.fiberProduct q).div h =
-      hP.div (by simpa only [BalancedProduct.base_mk] using congrArg (BalancedProduct.base q hP) h :
-        a z.val.1 = a z'.val.1) := by
+      hP.div (show a z.val.1 = a z'.val.1 by
+        simpa only [BalancedProduct.base_mk] using
+          congrArg (BalancedProduct.base q hP.apply_act) h) := by
   refine (hP.eq_div_iff _).2
     ⟨((hP.fiberProduct q).div_left h).trans (fiberProductAnchor_eq_fst z), ?_⟩
   exact (congrArg Prod.fst (coe_act_fiberProduct _ _ _)).symm.trans
@@ -188,13 +197,13 @@ section Slice
 variable {S : Type*} (p : X → C) (q : Y → C) (σ : S → X)
 
 omit [Category C] [IsGroupoid C] in
-/-- The inclusion `(s, y) ↦ (σ s, y)` of the slice `{(s, y) | p (σ s) = q y}` of a map `σ : S → X`
-into the fibre product `X ×_C Y`. -/
-def sliceInclusion (w : {w : S × Y // p (σ w.1) = q w.2}) : {z : X × Y // p z.1 = q z.2} :=
-  ⟨(σ w.val.1, w.val.2), w.property⟩
+/-- The map `(s, y) ↦ (σ s, y)` induced by a map `σ : S → X` from the slice
+`{(s, y) | p (σ s) = q y}` to the fibre product `X ×_C Y`. It is injective when `σ` is. -/
+abbrev sliceInclusion (w : {w : S × Y // p (σ w.1) = q w.2}) : {z : X × Y // p z.1 = q z.2} :=
+  Function.mapPullback (f₁ := fun s ↦ p (σ s)) (g₁ := q) σ id id rfl rfl w
 
 omit [Category C] [IsGroupoid C] in
-/-- The inclusion of a slice sends `(s, y)` to `(σ s, y)`. -/
+/-- The map induced by `σ` from its slice to the fibre product sends `(s, y)` to `(σ s, y)`. -/
 @[simp]
 theorem coe_sliceInclusion (w : {w : S × Y // p (σ w.1) = q w.2}) :
     (sliceInclusion p q σ w).val = (σ w.val.1, w.val.2) :=
@@ -240,9 +249,9 @@ theorem coe_sliceCoord (z : {z : X × Y // p z.1 = q z.2}) (s : S) (h : a z.val.
 omit [IsGroupoid C] in
 /-- The coordinates in a slice of a point of the slice are the point itself. -/
 @[simp]
-theorem sliceCoord_sliceInclusion (w : {w : S × Y // p (σ w.1) = q w.2})
-    (h : a (sliceInclusion p q σ w).val.1 = a (σ w.val.1)) :
-    hP.sliceCoord σ (sliceInclusion p q σ w) w.val.1 h = w :=
+theorem sliceCoord_sliceInclusion (w : {w : S × Y // p (σ w.1) = q w.2}) :
+    hP.sliceCoord σ (sliceInclusion p q σ w) w.val.1
+      (congrArg (fun z ↦ a z.1) (coe_sliceInclusion p q σ w)) = w :=
   Subtype.ext <| Prod.ext rfl <|
     (act_congr (p := q) ((hP.div_self (σ w.val.1)).trans (by rw [w.property])) rfl _ rfl).trans
       (act_unit (p := q) w.val.2)
@@ -266,6 +275,17 @@ theorem mk_sliceInclusion_sliceCoord (z : {z : X × Y // p z.1 = q z.2}) (s : S)
       BalancedProduct.mk p q z :=
   (hP.sliceMap_eq_mk_iff σ).2 ⟨h, rfl⟩
 
+/-- **The image of a slice**: the slice map of `σ` has as values the classes `[x, y]` with `a x` in
+the range of `a ∘ σ`. -/
+theorem range_sliceMap :
+    Set.range (sliceMap p q σ) =
+      BalancedProduct.base q hP.apply_act ⁻¹' Set.range (a ∘ σ) := by
+  ext b
+  obtain ⟨z, rfl⟩ := Quotient.mk_surjective b
+  simp only [Set.mem_range, Set.mem_preimage, hP.sliceMap_eq_mk_iff, BalancedProduct.base_mk,
+    Function.comp_apply]
+  exact ⟨fun ⟨w, h, _⟩ ↦ ⟨w.val.1, h.symm⟩, fun ⟨s, h⟩ ↦ ⟨hP.sliceCoord σ z s h.symm, h.symm, rfl⟩⟩
+
 variable {σ} in
 include hP in
 /-- The slice map of `σ` is injective when `a ∘ σ` is, for instance for a section `σ` of `a` over a
@@ -275,7 +295,7 @@ theorem sliceMap_injective (hσ : Function.Injective (a ∘ σ)) :
   rintro ⟨⟨s, y⟩, hw⟩ ⟨⟨s', y'⟩, hw'⟩ h
   obtain ⟨h₁, h₂⟩ := (hP.sliceMap_eq_mk_iff σ).1 (h.trans (sliceMap_apply p q σ _))
   obtain rfl : s' = s := hσ h₁
-  exact h₂.symm.trans (hP.sliceCoord_sliceInclusion σ _ _)
+  exact h₂.symm.trans (hP.sliceCoord_sliceInclusion σ _)
 
 end IsPrincipal
 

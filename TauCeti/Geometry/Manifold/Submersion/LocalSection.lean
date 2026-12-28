@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Prod
 public import TauCeti.Geometry.Manifold.Submersion.Basic
 
 /-!
@@ -15,7 +16,10 @@ A `C^n` **local section** of a map `f : M → N` of manifolds (`TauCeti.LocalSec
 domain, an open submanifold of `N`, allows the family of all local sections of `f` to index an
 atlas. If the model of `M` has no boundary, then a map which is a submersion at `x` has a local
 section through `x` (`Manifold.IsSubmersionAt.exists_localSection_apply_eq`), and a submersion has
-one through every point of `M` (`Manifold.IsSubmersion.exists_localSection_apply_eq`).
+one through every point of `M` (`Manifold.IsSubmersion.exists_localSection_apply_eq`). For maps
+`p : M → C` and `q : Y → C` of sets, a point `(x, y)` of the fibre product `M ×_C Y` then lies in
+the image of `{(u, y) | p (σ u) = q y}` for a local section `σ`
+(`Manifold.IsSubmersionAt.exists_mapPullback_localSection_eq`).
 
 ## Main definitions
 
@@ -26,6 +30,8 @@ one through every point of `M` (`Manifold.IsSubmersion.exists_localSection_apply
 * `Manifold.IsSubmersionAt.exists_localSection_apply_eq`,
   `Manifold.IsSubmersion.exists_localSection_apply_eq`: a submersion whose source has a boundaryless
   model has a local section through every point.
+* `Manifold.IsSubmersionAt.exists_mapPullback_localSection_eq`: the pullbacks along local sections
+  cover a fibre product.
 
 ## References
 
@@ -91,6 +97,19 @@ theorem Manifold.IsSubmersionAt.exists_localSection_apply_eq {I : ModelWithCorne
   obtain ⟨U, hU, hxU, s, hsx, hs, hfs⟩ := hf.exists_contMDiffOn_section
   exact ⟨⟨⟨U, hU⟩, fun u ↦ s u, hs.comp_contMDiff contMDiff_subtypeVal fun u ↦ u.property,
     fun u ↦ hfs u u.property⟩, ⟨f x, hxU⟩, hsx⟩
+
+/-- **Pullbacks along local sections cover a fibre product.** Let `f` be a map from a manifold `M`
+with boundaryless model, and let `z = (x, y)` be a point of a fibre product `M ×_C Y`. If `f` is a
+`C^n` submersion at `x`, then `z` is the image of a point of `{(u, y) | p (σ u) = q y}` under
+`(u, y) ↦ (σ u, y)` for some `C^n` local section `σ` of `f`. -/
+theorem Manifold.IsSubmersionAt.exists_mapPullback_localSection_eq {I : ModelWithCorners 𝕜 E H}
+    [I.Boundaryless] {J : ModelWithCorners 𝕜 F G} {n : ℕ∞ω} {f : M → N} {C Y : Type*}
+    {p : M → C} {q : Y → C} (z : {z : M × Y // p z.1 = q z.2})
+    (hf : Manifold.IsSubmersionAt I J n f z.val.1) :
+    ∃ (σ : TauCeti.LocalSection I J n f) (w : {w : σ.domain × Y // p (σ w.1) = q w.2}),
+      Function.mapPullback (f₁ := fun u ↦ p (σ u)) (g₁ := q) σ id id rfl rfl w = z := by
+  obtain ⟨σ, u, hu⟩ := hf.exists_localSection_apply_eq
+  exact ⟨σ, ⟨(u, z.val.2), (congrArg p hu).trans z.property⟩, Subtype.ext (Prod.ext hu rfl)⟩
 
 /-- A `C^n` submersion from a manifold with boundaryless model has a `C^n` local section through
 every point of its source. -/
