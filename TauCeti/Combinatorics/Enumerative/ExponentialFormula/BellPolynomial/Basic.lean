@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Enumerative.Bell
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
 import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Combinatorics.Enumerative.Bell.Finpartition
+import TauCeti.Combinatorics.Enumerative.Partition.Basic
 import TauCeti.Order.Partition.Equiv
 import TauCeti.Order.Partition.Insert
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
@@ -35,6 +38,10 @@ every commutative ring this gives the formal Faa di Bruno formula for the compos
 
 * `MvPolynomial.sum_finpartition_prod_X_eq_partialBell`: the sum over the partitions of any
   finite set `s` into `k` blocks is `B_{#s,k}`.
+* `MvPolynomial.partialBell_eq_sum_partition`, `MvPolynomial.completeBell_eq_sum_partition`: the
+  multinomial formula: `B_{n,k}` is the sum over the partitions `p` of the number `n` into `k`
+  parts of `Multiset.bell p.parts` times `∏_{i ∈ p} xᵢ`, and `Yₙ` is the same sum over all
+  partitions of `n`.
 * `MvPolynomial.partialBell_zero_zero`, `MvPolynomial.partialBell_succ_zero`,
   `MvPolynomial.partialBell_zero_succ`, `MvPolynomial.partialBell_eq_zero_of_lt`,
   `MvPolynomial.partialBell_one_right`, `MvPolynomial.partialBell_self`: the boundary values,
@@ -57,9 +64,9 @@ every commutative ring this gives the formal Faa di Bruno formula for the compos
 ## References
 
 * L. Comtet, *Advanced Combinatorics*, revised and enlarged edition, Reidel, 1974, §3.3, [3a'],
-  p. 133, Theorem 3.3A and [3c], p. 134, p. 135, and Theorem 3.4A, [4c], p. 137.
-* Ch. A. Charalambides, *Enumerative Combinatorics*, Chapman & Hall/CRC, 2002, Theorem 11.2,
-  (11.10)–(11.11), pp. 414–415, and Theorem 11.4, (11.18), p. 420.
+  p. 133, Theorem 3.3A and [3c]–[3e], p. 134, p. 135, and Theorem 3.4A, [4c], p. 137.
+* Ch. A. Charalambides, *Enumerative Combinatorics*, Chapman & Hall/CRC, 2002, Definition 11.2,
+  (11.2), p. 412, Theorem 11.2, (11.10)–(11.11), pp. 414–415, and Theorem 11.4, (11.18), p. 420.
 * J. Pitman, *Combinatorial Stochastic Processes*, Lecture Notes in Mathematics 1875, Springer,
   2006, (1.7), p. 16, and (1.10)–(1.11), p. 17.
 
@@ -105,6 +112,13 @@ theorem eval_partialBell (c : ℕ → R) (n k : ℕ) :
       ∑ P : Finpartition (univ : Finset (Fin n)) with #P.parts = k, ∏ B ∈ P.parts, c #B := by
   simp only [partialBell_def, map_sum, map_prod, eval_X]
 
+/-- The value of `B_{n,k}` at `c` does not depend on `c 0`: the variable `x₀` does not occur. -/
+theorem eval_partialBell_congr {c d : ℕ → R} (h : ∀ m ≠ 0, c m = d m) (n k : ℕ) :
+    eval c (partialBell R n k) = eval d (partialBell R n k) := by
+  rw [eval_partialBell, eval_partialBell]
+  exact sum_congr rfl fun P _ ↦ prod_congr rfl fun B hB ↦
+    h _ (P.nonempty_of_mem_parts hB).card_pos.ne'
+
 /-- **Relabelling**: for every finite set `s`, the sum over the partitions of `s` into `k` blocks
 of `∏ x_{#B}` is `B_{#s,k}`. -/
 theorem sum_finpartition_prod_X_eq_partialBell {α : Type*} [DecidableEq α] (s : Finset α)
@@ -112,6 +126,27 @@ theorem sum_finpartition_prod_X_eq_partialBell {α : Type*} [DecidableEq α] (s 
     ∑ P ∈ (univ : Finset (Finpartition s)).filter (fun P ↦ P.parts.card = k),
         ∏ B ∈ P.parts, (X B.card : MvPolynomial ℕ R) = partialBell R s.card k := by
   rw [sum_finpartition_card_parts_eq_prod_eq_sum_fin, partialBell_def]
+
+/-- **The multinomial formula** (Comtet, Theorem 3.3A, [3d]–[3e], p. 134; Charalambides,
+Definition 11.2, (11.2), p. 412): `B_{n,k}` is the sum over the partitions `p` of the number `n`
+into `k` parts of `Multiset.bell p.parts` times `∏_{i ∈ p} xᵢ`. -/
+theorem partialBell_eq_sum_partition (n k : ℕ) :
+    partialBell R n k = ∑ p : n.Partition with p.parts.card = k,
+      C (p.parts.bell : R) * (p.parts.map X).prod := by
+  have h := sum_finpartition_map_card_parts_eq_sum_partition (univ : Finset (Fin n))
+    fun m ↦ if m.card = k then (m.map (X : ℕ → MvPolynomial ℕ R)).prod else 0
+  rw [card_univ, Fintype.card_fin] at h
+  simp only [Multiset.card_map, card_val, Multiset.map_map, Function.comp_def,
+    prod_map_val, smul_ite, smul_zero, nsmul_eq_mul, ← map_natCast C] at h
+  rw [partialBell_def, sum_filter, sum_filter, h]
+
+/-- **The multinomial formula for complete Bell polynomials**: `Yₙ` is the sum over all partitions
+`p` of the number `n` of `Multiset.bell p.parts` times `∏_{i ∈ p} xᵢ`. -/
+theorem completeBell_eq_sum_partition (n : ℕ) :
+    completeBell R n = ∑ p : n.Partition, C (p.parts.bell : R) * (p.parts.map X).prod := by
+  simp_rw [completeBell_def, partialBell_eq_sum_partition]
+  exact sum_fiberwise_of_maps_to
+    (fun p _ ↦ mem_range.2 (Nat.lt_succ_of_le p.card_parts_le)) _
 
 /-- `B_{n+1,0} = 0`: a nonempty set has no partition into zero blocks. -/
 @[simp]

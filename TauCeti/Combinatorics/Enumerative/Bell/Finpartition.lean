@@ -39,6 +39,9 @@ reached through `import all`).
 * `Multiset.bell_pos`: `Multiset.bell m` is positive.
 * `Finpartition.card_filter_map_card_parts_eq_bell`: a finite set `s` has `Multiset.bell m`
   partitions with block sizes `m`, if `0 ∉ m` and `m.sum = #s`.
+* `Finset.sum_finpartition_map_card_parts_eq_sum_partition`: a sum over the partitions of `s` of a
+  function of the block sizes is the sum over the partitions `p` of the number `#s`, with weights
+  `Multiset.bell p.parts`.
 
 ## References
 
@@ -122,3 +125,24 @@ theorem card_filter_map_card_parts_eq_bell (s : Finset α) {m : Multiset ℕ} (h
           rw [Multiset.bell_cons_mul_count m ha, ← hs, add_comm]
 
 end Finpartition
+
+/-- **Grouping set partitions by their block sizes.** The sum over the partitions of a finite set
+`s` of a function `f` of the multiset of block sizes is the sum of
+`Multiset.bell p.parts • f p.parts` over the partitions `p` of the number `#s`. -/
+theorem Finset.sum_finpartition_map_card_parts_eq_sum_partition {α M : Type*} [DecidableEq α]
+    [AddCommMonoid M] (s : Finset α) (f : Multiset ℕ → M) :
+    ∑ P : Finpartition s, f (P.parts.val.map card) =
+      ∑ p : (#s).Partition, p.parts.bell • f p.parts := by
+  -- The block sizes of a partition of `s`, as a partition of the number `#s`.
+  let sizes (P : Finpartition s) : (#s).Partition :=
+    { parts := P.parts.val.map card
+      parts_pos := fun hi ↦ by
+        obtain ⟨B, hB, rfl⟩ := Multiset.mem_map.1 hi
+        exact (P.nonempty_of_mem_parts hB).card_pos
+      parts_sum := P.sum_card_parts }
+  rw [← sum_fiberwise univ sizes]
+  refine sum_congr rfl fun p _ ↦ ?_
+  have hp : 0 ∉ p.parts := fun h ↦ (p.parts_pos h).ne rfl
+  rw [← Finpartition.card_filter_map_card_parts_eq_bell s hp p.parts_sum]
+  simp_rw [sizes, Nat.Partition.ext_iff]
+  exact sum_eq_card_nsmul fun P hP ↦ by rw [(mem_filter.1 hP).2]

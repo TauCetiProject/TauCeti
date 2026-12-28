@@ -6,7 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.Data.Matrix.Basic
-public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
+public import TauCeti.Combinatorics.Enumerative.ExponentialFormula.BellPolynomial.Basic
 public import TauCeti.Combinatorics.Enumerative.Lah
 public import TauCeti.Combinatorics.Enumerative.Stirling.Basic
 public import Mathlib.Combinatorics.Enumerative.Stirling
@@ -16,6 +16,7 @@ import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.Lah
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.StirlingFirst
+import TauCeti.Data.Nat.Factorial.Field
 
 /-!
 # Exponential Riordan arrays
@@ -59,6 +60,8 @@ The standard examples are Pascal's triangle `[eᵗ, t]`, the Stirling array of t
 * `TauCeti.expRiordanArray_one_logOf_mk_one`, `TauCeti.expRiordanArray_one_log`:
   `[1, log (1/(1 - t))]` has entries `[n k]` and `[1, log (1 + t)]` has entries `s(n, k)`.
 * `TauCeti.expRiordanArray_one_X_mul_mk_one`: `[1, t/(1 - t)]` has entries `L(n, k)`.
+* `TauCeti.expRiordanArray_one_eq_eval_partialBell`: for `g(0) = 0`, `[1, g]` is the Bell matrix of
+  `g`, whose entries are the partial Bell polynomials `B_{n,k}` at `xₘ = m! [tᵐ] g`.
 
 ## References
 
@@ -163,11 +166,22 @@ theorem expRiordanArray_X (g : A⟦X⟧) (n k : ℕ) :
 /-- **The Lah array** (Shapiro et al., p. 170, in the signed form `[1, t/(t - 1)]`):
 `[1, t/(1 - t)]`, with `t/(1 - t)` written `X * mk 1`, has entries `L(n, k)`. -/
 @[simp] theorem expRiordanArray_one_X_mul_mk_one (n k : ℕ) :
-    expRiordanArray 1 (X * mk 1) n k = (Nat.lah n k : A) := by
+    expRiordanArray 1 (X * PowerSeries.mk 1) n k = (Nat.lah n k : A) := by
   refine expRiordanArray_eq_of_factorial_smul_egf_eq (c := fun n ↦ (Nat.lah n k : A)) ?_ n
   rw [one_mul, egf_lah]
 
 end Semiring
+
+/-- **The Bell matrix**: if `g(0) = 0`, then `[1, g]` has entries `B_{n,k}(g₁, g₂, …)`, the partial
+Bell polynomials at the exponential coefficients `gₘ = m! [tᵐ] g`. -/
+theorem expRiordanArray_one_eq_eval_partialBell {A : Type*} [CommSemiring A] [Algebra ℚ A]
+    {g : A⟦X⟧} (hg : constantCoeff g = 0) (n k : ℕ) :
+    expRiordanArray 1 g n k =
+      MvPolynomial.eval (fun m ↦ (m ! : A) * coeff m g) (MvPolynomial.partialBell A n k) := by
+  have hk : IsUnit (k ! : A) :=
+    .of_mul_eq_one _ (Nat.natCast_factorial_mul_algebraMap_one_div (K := ℚ) k)
+  refine hk.mul_left_cancel ?_
+  rw [factorial_mul_expRiordanArray, riordanArray_apply, one_mul, factorial_mul_coeff_pow hg]
 
 section CommRing
 
