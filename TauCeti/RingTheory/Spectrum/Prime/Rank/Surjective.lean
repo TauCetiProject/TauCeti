@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.Flat.LocallyFree
+import Mathlib.RingTheory.Localization.Finiteness
 
 /-!
 # Stalk ranks under surjections
@@ -23,6 +24,10 @@ such as the graded pieces of an `I`-filtration, these are conditions on the base
 `R ⧸ I`, which are the modules themselves, and
 `Module.bijective_of_surjective_of_rankAtStalk_quotient_tensorProduct_eq` gives the same
 conclusion.
+
+A module with `n` generators has rank at most `n` at every prime. In the other direction, a finite
+flat module of rank at most `n` at a prime `p` is generated at `p` by `n` of its elements
+(`Module.exists_smul_mem_span_range_of_rankAtStalk_le`).
 -/
 
 public section
@@ -72,3 +77,37 @@ theorem Module.bijective_of_surjective_of_rankAtStalk_quotient_tensorProduct_eq 
     hbij.1 (by rw [LinearMap.baseChange_tmul, hx, TensorProduct.tmul_zero, map_zero])
   rwa [← TensorProduct.quotTensorEquivQuotSMul_symm_mk, LinearEquiv.map_eq_zero_iff,
     Submodule.Quotient.mk_eq_zero, hI, Submodule.mem_bot] at h₁
+
+/-- A finite flat module `M` of rank at most `n` at a prime `p` is generated at `p` by `n` elements
+of `M`: every element of `M` has a multiple by some `s ∉ p` in their span. -/
+theorem Module.exists_smul_mem_span_range_of_rankAtStalk_le {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M] {p : PrimeSpectrum R}
+    {n : ℕ} (h : Module.rankAtStalk M p ≤ n) :
+    ∃ v : Fin n → M, ∀ x : M, ∃ s ∉ p.asIdeal, s • x ∈ Submodule.span R (Set.range v) := by
+  let S := p.asIdeal.primeCompl
+  let l := LocalizedModule.mkLinearMap S M
+  have : Module.Free (Localization S) (LocalizedModule S M) := Module.free_of_flat_of_isLocalRing
+  -- Clear the denominators of a basis at `p`, and pad it with zeros to length `n`.
+  let b := Module.finBasis (Localization S) (LocalizedModule S M)
+  choose f hf using fun i ↦ IsLocalizedModule.mk'_surjective S l (b i)
+  let v (i : Fin n) : M :=
+    if hi : i < Module.finrank (Localization S) (LocalizedModule S M) then (f ⟨i, hi⟩).1 else 0
+  have hv : Submodule.span (Localization S) (Set.range (l ∘ v)) = ⊤ := by
+    rw [eq_top_iff, ← b.span_eq, Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    have hvi : l (v (Fin.castLE h i)) = algebraMap R (Localization S) (f i).2 • b i := by
+      rw [show v (Fin.castLE h i) = (f i).1 from dite_eq_left i.isLt, algebraMap_smul, ← hf]
+      exact (IsLocalizedModule.mk'_cancel' l (f i).1 (f i).2).symm
+    rw [SetLike.mem_coe, ← Submodule.smul_mem_iff_of_isUnit _
+      (IsLocalization.map_units (Localization S) (f i).2), ← hvi]
+    exact Submodule.subset_span ⟨_, rfl⟩
+  refine ⟨v, fun x ↦ ?_⟩
+  obtain ⟨s, hs⟩ := multiple_mem_span_of_mem_localization_span S (Localization S) _ (l x)
+    (hv ▸ Submodule.mem_top)
+  rw [Set.range_comp, ← Submodule.map_span] at hs
+  obtain ⟨y, hy, hyx⟩ := hs
+  obtain ⟨c, hc⟩ := IsLocalizedModule.exists_of_eq (S := S) (f := l) (x₁ := y) (x₂ := s • x)
+    (hyx.trans (l.map_smul (s : R) x).symm)
+  refine ⟨c * s, (c * s).property, ?_⟩
+  have hc : (c : R) • y = (c * s : R) • x := hc.trans (mul_smul (c : R) (s : R) x).symm
+  exact hc ▸ Submodule.smul_mem _ _ hy

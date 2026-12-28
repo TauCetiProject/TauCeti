@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RingHom.LocallyStandardSmooth
 public import Mathlib.RingTheory.Smooth.Local
+public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.RingTheory.FittingIdeal.BaseChange
 public import Mathlib.RingTheory.Smooth.Locus
+import Mathlib.RingTheory.Etale.Kaehler
 import Mathlib.RingTheory.Kaehler.Polynomial
+import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
@@ -23,6 +27,10 @@ For a local quotient of a formally smooth algebra with `r` independent different
 If its dimension is at most `r - c`, the conormal map is injective and the quotient is
 formally smooth. This criterion identifies the smooth part of complete intersection curves
 using the first Fitting ideal of their differentials.
+
+In the other direction, the differentials of an algebra that is locally standard smooth of relative
+dimension `n`, such as the ring of an affine open in a scheme smooth of relative dimension `n`, have
+rank `n` at every prime (`Algebra.rankAtStalk_kaehlerDifferential_of_locally`).
 
 ## References
 
@@ -135,3 +143,38 @@ theorem isSmoothAt_of_not_fittingIdeal_le (P : Presentation R S ι σ) {n : ℕ}
   simpa only [Nat.card_eq_fintype_card] using (Nat.add_le_add_right hlocal _).trans hcard
 
 end Algebra.Presentation
+
+section Rank
+
+universe u
+
+/-- If `S` is locally standard smooth of relative dimension `n` over `R`, then `Ω[S⁄R]` has rank
+`n` at every prime. -/
+theorem Algebra.rankAtStalk_kaehlerDifferential_of_locally {R S : Type u} [CommRing R]
+    [CommRing S] [Algebra R S] {n : ℕ}
+    (h : RingHom.Locally (RingHom.IsStandardSmoothOfRelativeDimension n) (algebraMap R S))
+    (p : PrimeSpectrum S) : Module.rankAtStalk (R := S) Ω[S⁄R] p = n := by
+  have : Algebra.Smooth R S := RingHom.smooth_algebraMap.1 <|
+    RingHom.smooth_iff_locally_isStandardSmooth.2 <|
+      RingHom.locally_of_locally (fun h ↦ h.isStandardSmooth) h
+  obtain ⟨s, hs, H⟩ := h
+  obtain ⟨t, ht, htp⟩ : ∃ t ∈ s, t ∉ p.asIdeal := by
+    by_contra! h
+    exact p.isPrime.ne_top (top_unique (hs ▸ Ideal.span_le.2 h))
+  let Sₜ := Localization.Away t
+  have : Algebra.IsStandardSmoothOfRelativeDimension n R Sₜ := by
+    rw [← RingHom.isStandardSmoothOfRelativeDimension_algebraMap,
+      IsScalarTower.algebraMap_eq R S Sₜ]
+    exact H t ht
+  have : Algebra.IsStandardSmooth R Sₜ :=
+    Algebra.IsStandardSmoothOfRelativeDimension.isStandardSmooth n
+  obtain ⟨q, rfl⟩ : p ∈ Set.range (PrimeSpectrum.comap (algebraMap S Sₜ)) := by
+    rw [PrimeSpectrum.localization_away_comap_range Sₜ t]
+    exact htp
+  have : Nontrivial Sₜ := PrimeSpectrum.nontrivial q
+  rw [← Module.rankAtStalk_isBaseChange (IsLocalizedModule.isBaseChange (.powers t) Sₜ
+      (KaehlerDifferential.map R R S Sₜ)) q, Module.rankAtStalk_eq_finrank_of_free]
+  simp [Module.finrank,
+    Algebra.IsStandardSmoothOfRelativeDimension.rank_kaehlerDifferential (R := R) (S := Sₜ) n]
+
+end Rank

@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
+public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.RingTheory.Pure.Basic
+import Mathlib.RingTheory.Flat.Localization
 
 /-!
 # Pure ring homomorphisms
@@ -50,6 +53,8 @@ injectivity survive base change; it is the condition in the direct summand theor
 * `Module.Flat.of_isPure_algebraMap_of_flat`, `RingHom.Flat.of_comp_of_isPure`: if `R → T` is
   flat and factors through `R → S` with `S → T` pure, then `R → S` is flat. This is the ring
   form of `LinearMap.IsPure.flat_of_flat`.
+* `Module.Flat.of_isLocalization_atPrime_of_flat`: if a local ring `T` is flat over `R` and over an
+  `R`-algebra `S`, and lies over the prime `q` of `S`, then `S_q` is flat over `R`.
 * `RingHom.FaithfullyFlat.of_comp_of_isPure`: if `g ∘ f` is faithfully flat and `g` is pure, then
   `f` is faithfully flat.
 
@@ -300,6 +305,28 @@ variable (R S T : Type*) [CommRing R] [CommRing S] [CommRing T] [Algebra R S] [A
 is flat over `R`. -/
 theorem of_isPure_algebraMap_of_flat (h : (algebraMap S T).IsPure) [Flat R T] : Flat R S :=
   ((RingHom.isPure_algebraMap_iff.mp h).restrictScalars (R := R)).flat_of_flat
+
+/-- **Flatness of a local ring descends along a flat map out of it.** Let `T` be a local ring over
+an `R`-algebra `S`, flat over both `R` and `S`, whose maximal ideal lies over the prime `q` of `S`.
+Then `S_q` is flat over `R`, because the local homomorphism `S_q → T` is faithfully flat. -/
+theorem of_isLocalization_atPrime_of_flat [IsLocalRing T] [Flat R T] [Flat S T] (q : Ideal S)
+    [q.IsPrime] [(IsLocalRing.maximalIdeal T).LiesOver q] (K : Type*) [CommRing K] [Algebra S K]
+    [Algebra R K] [IsScalarTower R S K] [IsLocalization.AtPrime K q] : Flat R K := by
+  have : IsLocalRing K := IsLocalization.AtPrime.isLocalRing K q
+  have hu (s : q.primeCompl) : IsUnit (algebraMap S T s) := by
+    by_contra h
+    exact s.property ((Ideal.mem_of_liesOver (IsLocalRing.maximalIdeal T) q _).2 h)
+  let : Algebra K T := (IsLocalization.lift hu).toAlgebra
+  have : IsScalarTower S K T := .of_algebraMap_eq' (IsLocalization.lift_comp hu).symm
+  have : IsScalarTower R K T := .to₁₃₄ R S K T
+  have : Flat K T := (Module.flat_iff_of_isLocalization K q.primeCompl T).2 ‹_›
+  have : IsLocalHom (algebraMap K T) := by
+    refine ((IsLocalRing.local_hom_tfae _).out 1 3).2 ?_
+    rw [← IsLocalization.AtPrime.map_eq_maximalIdeal q K, Ideal.map_map,
+      ← IsScalarTower.algebraMap_eq, Ideal.map_le_iff_le_comap]
+    exact (Ideal.over_def (IsLocalRing.maximalIdeal T) q).le
+  have : Module.FaithfullyFlat K T := .of_flat_of_isLocalHom
+  exact of_isPure_algebraMap_of_flat R K T (RingHom.faithfullyFlat_algebraMap_iff.2 ‹_›).isPure
 
 end Module.Flat
 
