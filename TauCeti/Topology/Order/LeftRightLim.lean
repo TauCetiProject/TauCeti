@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Order
 public import Mathlib.Topology.Order.LeftRightLim
 import Mathlib.Topology.Order.MonotoneContinuity
+import TauCeti.Topology.Order.LeftRight
 import TauCeti.Topology.Order.LimWithin
 
 /-!
@@ -331,11 +332,9 @@ the value before the step otherwise, in particular at the jump time `t = a`. -/
     [OrderTopology ι] [TopologicalSpace E] [T2Space E] (a t : ι) [(𝓝[<] t).NeBot] (x y : E) :
     leftLim (fun s ↦ if a ≤ s then x else y) t = if a < t then x else y := by
   refine leftLim_eq_of_tendsto (tendsto_const_nhds.congr' ?_)
-  split_ifs with h
-  · filter_upwards [Ioo_mem_nhdsLT h] with s hs
-    exact (ite_eq_left hs.1.le).symm
-  · filter_upwards [self_mem_nhdsWithin] with s hs
-    exact (ite_eq_right (not_le.2 (lt_of_lt_of_le hs (not_lt.1 h)))).symm
+  filter_upwards [eventually_nhdsLT_mem_Iic_iff t a] with s hs
+  simp only [Set.mem_Iic, Set.mem_Iio] at hs
+  simp only [hs]
 
 /-- The only jump of a single step from `y` to `x` at time `a` is that of size `x - y` at `a`. -/
 theorem ite_le_sub_leftLim {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]

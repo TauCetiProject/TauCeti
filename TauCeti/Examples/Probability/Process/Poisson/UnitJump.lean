@@ -63,9 +63,8 @@ example [IsProbabilityMeasure P] (r : ℝ≥0) :
     (∀ s t : ℝ≥0, s ≤ t → HasLaw (fun ω ↦ (0 : ℝ≥0 → Ω → ℕ) t ω - (0 : ℝ≥0 → Ω → ℕ) s ω)
       (poissonMeasure (r * (t - s))) P) ↔ r = 0 := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · have h1 := (h 0 1 zero_le).measureReal_eq (p := fun n ↦ n = 0) .of_discrete
-    simpa [ofPred_eq_eq_singleton, poissonMeasure_real_singleton_zero, eq_comm (a := (1 : ℝ))]
-      using h1
+  · have h1 := (h 0 1 zero_le).measure_eq (p := fun n ↦ n = 0) .of_discrete
+    exact poissonMeasure_singleton_zero_eq_one_iff.1 (by simpa using h1.symm)
   · rintro rfl s t -
     simpa using hasLaw_dirac_of_ae_eq (P := P) (ae_of_all _ fun _ ↦ rfl)
 
@@ -113,9 +112,10 @@ example {f : ℝ≥0 → ℕ} (hf : IsSimpleCountingPath f) {t : ℝ≥0} (ht : 
   rw [hlim, ← hf.leftLim_add_one_eq_of_not_continuousAt ht]
   ring
 
-/-- **The bound on the jumps cannot be dropped.** For a Poisson process with simple counting paths,
-the doubled process has independent and stationary increments, and all its paths are nondecreasing
-and right-continuous, with jumps of size at most `2`. But its increments are Poisson for no rate. -/
+/-- **The bound on the jumps cannot be dropped.** For a Poisson process of rate `1` with simple
+counting paths, the doubled process has independent and stationary increments, and all its paths are
+nondecreasing and right-continuous, with jumps of size at most `2`. But its increments are Poisson
+for no rate. -/
 example : ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (Y : ℝ≥0 → Ω → ℕ),
     HasIndepIncrements Y P ∧
       (∀ s t, IdentDistrib (fun ω ↦ Y (s + t) ω - Y s ω) (Y t) P P) ∧
@@ -124,7 +124,7 @@ example : ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (Y : ℝ≥0
       ¬ ∃ r : ℝ≥0, ∀ s t, s ≤ t →
         HasLaw (fun ω ↦ Y t ω - Y s ω) (poissonMeasure (r * (t - s))) P := by
   obtain ⟨Ω, _, P, K, _, hK, hpath⟩ := exists_isFilteredPoissonProcess 1
-  refine ⟨Ω, _, P, fun t ω ↦ 2 * K t ω, hK.hasIndepIncrements.of_natCast.const_mul 2,
+  refine ⟨Ω, _, P, fun t ω ↦ 2 * K t ω, hK.hasIndepIncrements_nat.const_mul 2,
     identDistrib_add_sub_of_ae_eq_two_mul (identDistrib_sub_of_hasLaw_poissonMeasure
       (fun s t _ ↦ hK.hasLaw_sub_nat s t) hK.hasLaw_eval_nat) fun _ ↦ .rfl,
     fun ω ↦ (hpath ω).monotone.const_mul' 2, fun ω ↦
@@ -135,10 +135,10 @@ example : ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (Y : ℝ≥0
   obtain ⟨s, hst, hs⟩ := (hpath ω).le_add_one ht
   exact ⟨s, hst, by lia⟩
 
-/-- **Right-continuity cannot be dropped.** For a Poisson process with simple counting paths, the
-left-continuous version of the doubled process has independent and stationary increments, and all
-its paths are nondecreasing, without jumps from the left. But its increments are Poisson for no
-rate. -/
+/-- **Right-continuity cannot be dropped.** For a Poisson process of rate `1` with simple counting
+paths, the left-continuous version of the doubled process has independent and stationary increments,
+and all its paths are nondecreasing, without jumps from the left. But its increments are Poisson for
+no rate. -/
 example : ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (Y : ℝ≥0 → Ω → ℕ),
     HasIndepIncrements Y P ∧
       (∀ s t, IdentDistrib (fun ω ↦ Y (s + t) ω - Y s ω) (Y t) P P) ∧
@@ -154,7 +154,7 @@ example : ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (Y : ℝ≥0
     have hc : ContinuousAt (K · ω) t :=
       Nat.isClosedEmbedding_coe_real.isInducing.continuousAt_iff.2 hω
     rw [hc.continuousWithinAt.leftLim_eq]
-  refine ⟨Ω, _, P, _, (hK.hasIndepIncrements.of_natCast.const_mul 2).congr hae,
+  refine ⟨Ω, _, P, _, (hK.hasIndepIncrements_nat.const_mul 2).congr hae,
     identDistrib_add_sub_of_ae_eq_two_mul (identDistrib_sub_of_hasLaw_poissonMeasure
       (fun s t _ ↦ hK.hasLaw_sub_nat s t) hK.hasLaw_eval_nat) hae,
     fun ω ↦ (hpath ω).monotone.leftLim.const_mul' 2, fun ω t ht ↦ ?_,
