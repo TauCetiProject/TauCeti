@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.Probability.LevyProcesses.SpectrallyPositive.Triplet
 public import TauCeti.Probability.BrownianMotion.LevyTriplet
 public import TauCeti.Probability.InfinitelyDivisible.Affine
-public import TauCeti.Probability.LevyProcesses.Poisson.Basic
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.LogLaplace
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Triplet
 
@@ -98,17 +98,10 @@ example {ℱ : Filtration ℝ≥0 mΩ} {r : ℝ≥0} {N : ℝ≥0 → Ω → ℝ
         c * s + r * (Real.exp (-s) - 1)) ∧
       logLaplace (P.map fun ω ↦ N 1 ω - c * (1 : ℝ≥0)) 0 = 0 ∧
       (0 < logLaplaceRightInv (P.map fun ω ↦ N 1 ω - c * (1 : ℝ≥0)) 0 ↔ c < r) := by
-  have hL : IsLevyProcess (fun t ω ↦ N t ω - c * t) P := by
-    simpa [neg_add_eq_sub] using
-      (⟨hN.isLevyProcessInLaw, hcad⟩ : IsLevyProcess N P).affine (-c) 1
   let T := (LevyTriplet.poisson r).mapAffine one_ne_zero (-c)
-  have hT : HasLevyTriplet (P.map fun ω ↦ N 1 ω - c * (1 : ℝ≥0)) T := by
-    have h := (hN.hasLevyTriplet_map_eval 1).map_mul_add one_ne_zero (-c)
-    rw [Measure.map_map (by fun_prop) (hN.measurable 1)] at h
-    simpa [T, Function.comp_def, ← sub_eq_add_neg] using h
-  have hX := (isSpectrallyPositive_iff hL hT).2 ⟨by simp [T], fun h ↦ by
-    have hdrift : c ≤ 0 := by simpa [T, setIntegral_dirac, NNReal.smul_def] using h.2.2
-    exact hdrift.not_gt hc⟩
+  have hT : HasLevyTriplet (P.map fun ω ↦ N 1 ω - c * (1 : ℝ≥0)) T :=
+    hasLevyTriplet_map_poisson_sub_mul hN c
+  have hX := isSpectrallyPositive_poisson_sub_mul hN hcad hc
   have hψT (s : ℝ) : tripletLogLaplace T s = c * s + r * (Real.exp (-s) - 1) := by
     simp [T, tripletLogLaplace_def, levyLaplaceIntegrand_def, NNReal.smul_def]
     ring
