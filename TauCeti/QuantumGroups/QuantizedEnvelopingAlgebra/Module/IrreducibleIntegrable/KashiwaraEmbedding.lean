@@ -44,6 +44,7 @@ preserve the left ideal which defines `V(λ)`, so they induce maps of `V(λ)` fi
 
 The weights of `κ(P) u_λ` are given by `kashiwaraEmbedding_smul_mem_weightSpace`.
 For generic `q`, the image of each graded piece under `π_λ` is the corresponding weight space.
+This is an instance of `map_kashiwaraEmbeddingSMul_halfGradedPiece`.
 The projection is injective for nonzero `q` in degrees `ν` with `νᵢ ≤ ⟨λ, hᵢ⟩`.
 
 ## References
@@ -182,15 +183,6 @@ theorem kashiwaraEmbeddingSMul_highestVector_surjective (hq : q ≠ 0) :
 local notation "Hₖ" => Half (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
 local notation "𝒢ₖ" => halfGradedPiece (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
 local notation "u" => highestVector D q lam
-
-/-- For generic `q`, the image of the degree-`ν` piece under `π_λ` is the weight space of
-weight `λ - ν`. -/
-theorem map_kashiwaraEmbeddingSMul_highestVector_halfGradedPiece
-    (hq : IsGenericQuantumParameter q) (ν : ι →₀ ℕ) :
-    (𝒢ₖ ν).map (kashiwaraEmbeddingSMul D hq.ne_zero u) =
-      weightSpace D q (IrreducibleIntegrable D q lam) (lam - D.degreeWeight ν) :=
-  map_kashiwaraEmbeddingSMul_halfGradedPiece D hq highestVector_mem_weightSpace
-    e_smul_highestVector span_highestVector ν
 
 /-- In the stable range `νᵢ ≤ ⟨λ, hᵢ⟩`, the projection is injective on the degree-`ν` piece. -/
 theorem injOn_kashiwaraEmbeddingSMul_highestVector_halfGradedPiece (hq : q ≠ 0)

@@ -91,9 +91,7 @@ theorem decompose_eq_zero_of_mem_integrableKernel {x : H} (hx : x ∈ integrable
 theorem disjoint_halfGradedPiece_integrableKernel {ν : ι →₀ ℕ}
     (hν : ∀ i, ν i ≤ (D.coweight lam i).toNat) :
     Disjoint (𝒜 ν) ((integrableKernel D q lam).restrictScalars K) := by
-  rw [disjoint_iff]
-  refine (Submodule.eq_bot_iff _).mpr fun x hx => ?_
-  obtain ⟨hx, hker⟩ := Submodule.mem_inf.mp hx
+  refine Submodule.disjoint_def.mpr fun x hx hker => ?_
   rw [← DirectSum.decompose_of_mem_same 𝒜 hx]
   exact decompose_eq_zero_of_mem_integrableKernel hker hν
 
