@@ -24,16 +24,17 @@ a section `φ` of the bundle `x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦
 sections `s l` of `V₁` by `x ↦ φ x (fun l ↦ s l x)`. This file makes these products into continuous
 multilinear maps of Sobolev sections, depending linearly and continuously on the coefficient `φ`.
 
-For a compact smooth manifold without boundary of dimension `n`, `1 ≤ p ≤ ∞` and `k > n / p`, this
-gives a continuous linear map
+For a compact smooth manifold without boundary of dimension `n`, `1 ≤ p ≤ ∞` and `k > n / p`, and
+with `V₂` a smooth vector bundle (no smoothness of `V₁` is needed), this gives a continuous linear
+map
 
 `W^{k,p}(Mult(V₁, …, V₁; V₂)) → L(W^{k,p}(V₁), …, W^{k,p}(V₁); W^{k,p}(V₂))`
 
 (`TauCeti.SobolevSection.multilinearApplyOfFinrankLtL`), which is the multilinear form of the
 algebra property of `W^{k,p}`. In particular there is a constant `C` with
 `‖φ(s₁, …, sₘ)‖ ≤ C ‖φ‖ ‖s₁‖ ⋯ ‖sₘ‖` in the `W^{k,p}` norms (`ContinuousLinearMap.le_opNorm` and
-`ContinuousMultilinearMap.le_opNorm`). For smooth bundles and a `Cᵏ` coefficient the product is
-available between any finite bundle atlases of `V₁` and `V₂`
+`ContinuousMultilinearMap.le_opNorm`). When both `V₁` and `V₂` are smooth, for a `Cᵏ` coefficient
+the product is available between any finite bundle atlases of `V₁` and `V₂`
 (`TauCeti.SobolevSection.multilinearOfFinrankLtL`); this is the form in which the nonlinear terms
 of semilinear equations act on `W^{k,p}` sections. Both endpoints `p = 1` and `p = ∞` are included.
 
@@ -216,6 +217,11 @@ private def multilinearₗ :
     convert! (represents_multilinearAux_update H hξ i hη).smul c using 5 with x
     exact (φ x).map_update_smul _ i _ _
 
+/-- `multilinearₗ H` is the product `multilinearAux H`. -/
+private theorem multilinearₗ_apply (ξ : ι → SobolevSection A μ p k) :
+    multilinearₗ H ξ = multilinearAux H ξ :=
+  rfl
+
 variable [IsManifold 𝓘(ℝ, E) 1 M]
 
 /-- The product is continuous in each factor, by the closed graph theorem. -/
@@ -229,9 +235,10 @@ private theorem continuous_multilinearₗ_update [DecidableEq ι] (ξ : ι → S
     ((A.continuousMultilinearMap ℝ ι h).coord j φ y).toContinuousLinearMap
       (fun l ↦ A.sectionChartData.chartValueL μ p k j (ξ l) y) i
   have hΦ (η : SobolevSection A μ p k) :
-      (A.ofBaseSet h).sectionChartData.chartValueL μ r m j (multilinearAux H (update ξ i η))
+      (A.ofBaseSet h).sectionChartData.chartValueL μ r m j ((multilinearₗ H).toLinearMap ξ i η)
         =ᵐ[μ.restrict ((A.ofBaseSet h).image j)]
           fun y ↦ Φ y (A.sectionChartData.chartValueL μ p k j η y) := by
+    rw [MultilinearMap.toLinearMap_apply, multilinearₗ_apply]
     filter_upwards [ae_restrict_of_ae_restrict_of_subset (image_ofBaseSet_subset A h j)
       (chartValueL_multilinearAux_ae H (update ξ i η) j)] with y hy
     rw [hy]
@@ -255,20 +262,27 @@ def multilinearOfRepresents : ContinuousMultilinearMap ℝ (fun _ : ι ↦ Sobol
       exact (multilinearₗ H).continuous_of_forall_continuous_update
         (continuous_multilinearₗ_update H) }
 
+/-- `multilinearOfRepresents H` is the product `multilinearAux H`. -/
+private theorem multilinearOfRepresents_apply (ξ : ι → SobolevSection A μ p k) :
+    multilinearOfRepresents H ξ = multilinearAux H ξ :=
+  rfl
+
 /-- If `s l` represents `ξ l`, then `x ↦ φ x (fun l ↦ s l x)` represents
 `multilinearOfRepresents H ξ`. -/
 theorem represents_multilinearOfRepresents {ξ : ι → SobolevSection A μ p k} {s : ι → ∀ x, V₁ x}
     (hs : ∀ l, (ξ l).Represents (s l)) :
-    (multilinearOfRepresents H ξ).Represents fun x ↦ φ x fun l ↦ s l x :=
-  represents_multilinearAux H hs
+    (multilinearOfRepresents H ξ).Represents fun x ↦ φ x fun l ↦ s l x := by
+  rw [multilinearOfRepresents_apply]
+  exact represents_multilinearAux H hs
 
 /-- The chart data of `multilinearOfRepresents H ξ` are the reading of `φ` applied to the chart
 data of the `ξ l`. -/
 theorem chartValueL_multilinearOfRepresents_ae (ξ : ι → SobolevSection A μ p k) (j : Fin A.n) :
     (A.ofBaseSet h).sectionChartData.chartValueL μ r m j (multilinearOfRepresents H ξ)
       =ᵐ[μ.restrict (A.image j)] fun z ↦ (A.continuousMultilinearMap ℝ ι h).coord j φ z
-        fun l ↦ A.sectionChartData.chartValueL μ p k j (ξ l) z :=
-  chartValueL_multilinearAux_ae H ξ j
+        fun l ↦ A.sectionChartData.chartValueL μ p k j (ξ l) z := by
+  rw [multilinearOfRepresents_apply]
+  exact chartValueL_multilinearAux_ae H ξ j
 
 end Fixed
 
@@ -331,6 +345,13 @@ private def multilinearApplyₗ : SobolevSection (A.continuousMultilinearMap ℝ
     exact eq_of_ae_eq_coord (represents_multilinearApplyAux H (hα.smul c) hξ)
       ((represents_multilinearApplyAux H hα hξ).smul c)
 
+/-- `multilinearApplyₗ H α` is the product `multilinearApplyAux H α`. -/
+private theorem multilinearApplyₗ_apply
+    (α : SobolevSection (A.continuousMultilinearMap ℝ ι h) μ q k')
+    (ξ : ι → SobolevSection A μ p k) :
+    multilinearApplyₗ H α ξ = multilinearApplyAux H α ξ :=
+  rfl
+
 /-- The product is continuous in the coefficient, by the closed graph theorem. -/
 private theorem continuous_multilinearApplyₗ_apply (ξ : ι → SobolevSection A μ p k) :
     Continuous fun α ↦ multilinearApplyₗ H α ξ := by
@@ -347,10 +368,11 @@ private theorem continuous_multilinearApplyₗ_apply (ξ : ι → SobolevSection
     ContinuousMultilinearMap.apply ℝ (fun _ : ι ↦ F₁) F₂
       fun l ↦ A.sectionChartData.chartValueL μ p k j (ξ l) y
   have hΦ (α : SobolevSection (A.continuousMultilinearMap ℝ ι h) μ q k') :
-      (A.ofBaseSet h).sectionChartData.chartValueL μ r m j (multilinearApplyAux H α ξ)
+      (A.ofBaseSet h).sectionChartData.chartValueL μ r m j (g α)
         =ᵐ[μ.restrict ((A.ofBaseSet h).image j)] fun y ↦
-          Φ y ((A.continuousMultilinearMap ℝ ι h).sectionChartData.chartValueL μ q k' j α y) :=
-    ae_restrict_of_ae_restrict_of_subset hsub (chartValueL_multilinearApplyAux_ae H α ξ j)
+          Φ y ((A.continuousMultilinearMap ℝ ι h).sectionChartData.chartValueL μ q k' j α y) := by
+    rw [LinearMap.coe_mk, AddHom.coe_mk, multilinearApplyₗ_apply]
+    exact ae_restrict_of_ae_restrict_of_subset hsub (chartValueL_multilinearApplyAux_ae H α ξ j)
   exact (SectionChartData.chartValueL_ae_eq_of_tendsto (C := (A.ofBaseSet h).sectionChartData)
     (C' := (A.continuousMultilinearMap ℝ ι h).sectionChartData) (i' := j)
     (hsub.trans (image_subset_image_continuousMultilinearMap A h ι j)) Φ hu hz
@@ -371,14 +393,22 @@ def multilinearApplyOfRepresents :
       (fun α ↦ (multilinearApplyAux H α).cont)
       (continuous_multilinearApplyₗ_apply H)).choose_spec.2
 
+/-- `multilinearApplyOfRepresents H α` is the product `multilinearApplyAux H α`. -/
+private theorem multilinearApplyOfRepresents_apply
+    (α : SobolevSection (A.continuousMultilinearMap ℝ ι h) μ q k')
+    (ξ : ι → SobolevSection A μ p k) :
+    multilinearApplyOfRepresents H α ξ = multilinearApplyAux H α ξ :=
+  rfl
+
 /-- If `φ` represents `α` and `s l` represents `ξ l`, then `x ↦ φ x (fun l ↦ s l x)` represents
 `multilinearApplyOfRepresents H α ξ`. -/
 theorem represents_multilinearApplyOfRepresents
     {α : SobolevSection (A.continuousMultilinearMap ℝ ι h) μ q k'} {ξ : ι → SobolevSection A μ p k}
     {φ : ∀ x, ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)} {s : ι → ∀ x, V₁ x}
     (hφ : α.Represents φ) (hs : ∀ l, (ξ l).Represents (s l)) :
-    (multilinearApplyOfRepresents H α ξ).Represents fun x ↦ φ x fun l ↦ s l x :=
-  represents_multilinearApplyAux H hφ hs
+    (multilinearApplyOfRepresents H α ξ).Represents fun x ↦ φ x fun l ↦ s l x := by
+  rw [multilinearApplyOfRepresents_apply]
+  exact represents_multilinearApplyAux H hφ hs
 
 /-- The chart data of `multilinearApplyOfRepresents H α ξ` are the pointwise application of the
 chart data of `α` to those of the `ξ l`. -/
@@ -388,8 +418,9 @@ theorem chartValueL_multilinearApplyOfRepresents_ae
     (A.ofBaseSet h).sectionChartData.chartValueL μ r m j (multilinearApplyOfRepresents H α ξ)
       =ᵐ[μ.restrict (A.image j)] fun z ↦
         (A.continuousMultilinearMap ℝ ι h).sectionChartData.chartValueL μ q k' j α z
-          fun l ↦ A.sectionChartData.chartValueL μ p k j (ξ l) z :=
-  chartValueL_multilinearApplyAux_ae H α ξ j
+          fun l ↦ A.sectionChartData.chartValueL μ p k j (ξ l) z := by
+  rw [multilinearApplyOfRepresents_apply]
+  exact chartValueL_multilinearApplyAux_ae H α ξ j
 
 end Coefficients
 
@@ -459,11 +490,12 @@ private theorem exists_represents_multilinear_apply (hk : (finrank ℝ E : ℝ�
 variable (A h ι) in
 /-- **Multilinear maps on `W^{k,p}` for `k p > n`.** On a compact manifold of dimension `n` without
 boundary, given by a finite bundle atlas of a Hausdorff manifold, for `1 ≤ p ≤ ∞` and `k > n / p`,
-applying `W^{k,p}` sections of the bundle
-`x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)` to `W^{k,p}` sections of `V₁` pointwise
-is a continuous linear map of the coefficient into the Banach space of continuous multilinear maps
-from `W^{k,p}(V₁)` to `W^{k,p}(V₂)`. The condition `k > n / p` is stated as `n < k p` in `ℝ≥0∞`; at
-`p = ∞` it says `k ≠ 0`, and `TauCeti.SobolevSection.multilinearApplyTopL` covers `k = 0`. -/
+with `V₂` a smooth vector bundle (no smoothness of `V₁` is needed), applying `W^{k,p}` sections of
+the bundle `x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)` to `W^{k,p}` sections of `V₁`
+pointwise is a continuous linear map of the coefficient into the Banach space of continuous
+multilinear maps from `W^{k,p}(V₁)` to `W^{k,p}(V₂)`. The condition `k > n / p` is stated as
+`n < k p` in `ℝ≥0∞`; at `p = ∞` it says `k ≠ 0`, and `TauCeti.SobolevSection.multilinearApplyTopL`
+covers `k = 0`. -/
 def multilinearApplyOfFinrankLtL (hk : (finrank ℝ E : ℝ≥0∞) < k * p) :
     SobolevSection (A.continuousMultilinearMap ℝ ι h) volume p k →L[ℝ]
       ContinuousMultilinearMap ℝ (fun _ : ι ↦ SobolevSection A volume p k)

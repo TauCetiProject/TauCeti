@@ -102,6 +102,20 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   (A : FiniteBundleAtlas E M F₁ V₁)
   (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F₂ V₂ (A.center i)).baseSet)
 
+/-- On an open set `U` inside the chart image `B.image i`, the restriction of the `j`-th coordinate
+of the chart data of a Sobolev section represented by `φ` has the values of the `j`-th coordinate
+of the reading of `φ`. -/
+private theorem value_restrictL_ae_eq_repr_coord {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+    [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+    [FiberBundle F V] [VectorBundle ℝ F V] {B : FiniteBundleAtlas E M F V} {q : ℝ≥0∞}
+    [Fact (1 ≤ q)] {σ : SobolevSection B μ q k} {φ : ∀ x, V x} (hφ : σ.Represents φ)
+    {i : Fin B.n} {U : Opens E} (hU : U ≤ B.image i) (j : Fin (finrank ℝ F)) :
+    (Wkp.value k (Wkp.restrictL hU k ((σ : B.sectionChartData.SobolevData μ q k) i j)) : E → ℝ)
+      =ᵐ[μ.restrict U] fun y ↦ (finBasis ℝ F).repr (B.coord i φ y) j :=
+  (Wkp.value_restrictL_ae _ k _).trans (ae_restrict_of_ae_restrict_of_subset
+    (SetLike.coe_subset_coe.2 hU) (SectionChartData.value_ae_eq_repr_coord (hφ i) j))
+
 /-- In chart `j`, the coordinates of the reading of `x ↦ φ x (s x)` are, on the chart image, the
 values of elements of `W^{k,p}`, when `φ` represents a `W^{k,∞}` section of the hom bundle and `s`
 a `W^{k,p}` section of `V₁`. -/
@@ -124,13 +138,11 @@ private theorem exists_value_ae_eq_repr_coord_hom_apply_top
   have ha (l : Fin (finrank ℝ (F₁ →L[ℝ] F₂))) : (Wkp.value k (a l) : E → ℝ)
       =ᵐ[μ.restrict ((A.ofBaseSet h).image j)]
         fun y ↦ (finBasis ℝ (F₁ →L[ℝ] F₂)).repr ((A.hom (𝕜 := ℝ) h).coord j φ y) l :=
-    (Wkp.value_restrictL_ae _ k _).trans
-      (ae_restrict_of_ae_restrict_of_subset hsub' (value_ae_eq_repr_coord (hφ j) l))
+    value_restrictL_ae_eq_repr_coord hφ _ l
   have hb (l : Fin (finrank ℝ F₁)) : (Wkp.value k (b l) : E → ℝ)
       =ᵐ[μ.restrict ((A.ofBaseSet h).image j)]
         fun y ↦ (finBasis ℝ F₁).repr (A.coord j s y) l :=
-    (Wkp.value_restrictL_ae _ k _).trans
-      (ae_restrict_of_ae_restrict_of_subset hsub (value_ae_eq_repr_coord (hs j) l))
+    value_restrictL_ae_eq_repr_coord hs _ l
   -- Each product of a coordinate of `φ` with a coordinate of `s` lies in `W^{k,p}`.
   refine exists_value_ae_eq_repr_coord_hom_apply_of_forall_mul A h hsub (fun al ↦ ?_) m
   obtain ⟨w, hw⟩ := Wkp.exists_value_ae_eq_mul_top k (b al.2) (a al.1)
@@ -176,13 +188,11 @@ theorem exists_represents_multilinear_apply_top
       (Wkp.value k (a o) : E → ℝ) =ᵐ[μ.restrict ((A.ofBaseSet h).image j)] fun y ↦
         (finBasis ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)).repr
           ((A.continuousMultilinearMap ℝ ι h).coord j φ y) o :=
-    (Wkp.value_restrictL_ae _ k _).trans (ae_restrict_of_ae_restrict_of_subset hsub'
-      (SectionChartData.value_ae_eq_repr_coord (hφ j) o))
+    value_restrictL_ae_eq_repr_coord hφ _ o
   have hb (l : ι) (o : Fin (finrank ℝ F₁)) : (Wkp.value k (b l o) : E → ℝ)
       =ᵐ[μ.restrict ((A.ofBaseSet h).image j)]
         fun y ↦ (finBasis ℝ F₁).repr (A.coord j (s l) y) o :=
-    (Wkp.value_restrictL_ae _ k _).trans (ae_restrict_of_ae_restrict_of_subset hsub
-      (SectionChartData.value_ae_eq_repr_coord (hs l j) o))
+    value_restrictL_ae_eq_repr_coord (hs l) _ o
   -- Each product of a coordinate of `φ` with one coordinate of each `s l` lies in `W^{k,p}`.
   obtain ⟨K, -, hK⟩ :=
     exists_forall_value_ae_eq_repr_coord_multilinear_apply_and_norm_le A h μ (ι := ι) p k
