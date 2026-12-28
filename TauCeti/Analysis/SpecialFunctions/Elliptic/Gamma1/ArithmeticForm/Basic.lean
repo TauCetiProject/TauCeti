@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Restrict
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.WeakArithmeticForm
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.TateFamily
 public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
@@ -29,6 +30,13 @@ invariant under the weight-`k` action of `Γ₁(N)`, and meromorphic at every cu
 be improved to holomorphy, since a weak arithmetic form satisfies no condition at the cusps. So
 taking avatars is a linear map from the weak arithmetic forms to the weak forms
 (`TauCeti.analyticAvatarHom`).
+
+Every marked curve over `ℂ` is isomorphic to some `(E_z, α_z)`, and the isomorphisms between these
+are those given by `Γ₁(N)` (`UpperHalfPlane.exists_smul_muMarkedWeierstrassCurve_eq`,
+`UpperHalfPlane.exists_mem_Gamma1_of_smul_muMarkedWeierstrassCurve_eq`). For a divisor `d` of `N`
+the marking `α_z` of level `N` restricts to that of level `d`
+(`UpperHalfPlane.restrict_muMarkedWeierstrassCurve`), so a form of level `d` and the form of level
+`N` which it gives have the same avatar (`TauCeti.analyticAvatar_restrict`).
 
 ## The proof
 
@@ -116,6 +124,47 @@ theorem smul_muMarkedWeierstrassCurve_of_mem_Gamma1 {γ : SL(2, ℤ)} (hγ : γ 
   rw [muMarkedWeierstrassCurve_def, muMarkedWeierstrassCurve_def, ← map_smul]
   exact congrArg _ (Subtype.ext (smul_pointedWeierstrassCurve_of_mem_Gamma1 hγ z))
 
+variable {N} in
+/-- **Every marked curve over `ℂ` is isomorphic to some `(E_z, α_z)`.** -/
+theorem exists_smul_muMarkedWeierstrassCurve_eq (X : MuMarkedWeierstrassCurve ℂ N) :
+    ∃ (z : ℍ) (C : VariableChange ℂ), C • z.muMarkedWeierstrassCurve N = X := by
+  obtain ⟨Y, rfl⟩ := (ofPoint_bijective
+    (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection).surjective X
+  obtain ⟨z, C, hC⟩ := exists_smul_pointedWeierstrassCurve_eq Y.property
+  refine ⟨z, C, ?_⟩
+  rw [muMarkedWeierstrassCurve_def, ← map_smul]
+  exact congrArg _ (Subtype.ext hC)
+
+variable {N} in
+/-- **Isomorphisms between the curves `(E_z, α_z)` come from `Γ₁(N)`**: a change of variables
+carrying `(E_z, α_z)` to `(E_{z'}, α_{z'})` is the rescaling by `(c z + d)⁻¹` for some `γ ∈ Γ₁(N)`
+with bottom row `(c, d)` and `γ z = z'`. This is the converse of
+`UpperHalfPlane.smul_muMarkedWeierstrassCurve_of_mem_Gamma1`. -/
+theorem exists_mem_Gamma1_of_smul_muMarkedWeierstrassCurve_eq {z z' : ℍ} {C : VariableChange ℂ}
+    (hC : C • z.muMarkedWeierstrassCurve N = z'.muMarkedWeierstrassCurve N) :
+    ∃ γ ∈ Gamma1 N, γ • z = z' ∧ C = ⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩ := by
+  refine exists_mem_Gamma1_of_smul_pointedWeierstrassCurve_eq ?_
+  rw [muMarkedWeierstrassCurve_def, muMarkedWeierstrassCurve_def, ← map_smul] at hC
+  exact congrArg Subtype.val ((ofPoint_bijective _).injective hC)
+
+variable {N} in
+/-- **The restriction of the marking `α_z`** from level `N` to a divisor `d` of `N` is the marking
+`α_z` of level `d`. -/
+@[simp]
+theorem restrict_muMarkedWeierstrassCurve {d : ℕ} [NeZero d] (h : d ∣ N) (z : ℍ) :
+    (z.muMarkedWeierstrassCurve N).restrict h = z.muMarkedWeierstrassCurve d := by
+  obtain ⟨M, rfl⟩ := h
+  have : NeZero M := ⟨right_ne_zero_of_mul (NeZero.ne (d * M))⟩
+  rw [muMarkedWeierstrassCurve_def, muMarkedWeierstrassCurve_def]
+  refine (restrict_ofPoint _ (Complex.isPrimitiveRoot_exp d (NeZero.ne d)).isPrimitiveSection
+    (GroupScheme.muPointsMulEquiv_symm_comp_muInclusion_eq_pow _ _ _ (Units.ext ?_)) _).trans
+      (congrArg _ (z.nsmulExactOrder_pointedWeierstrassCurve d M))
+  -- `exp (2 π i / d)` is the `M`-th power of `exp (2 π i / (d M))`
+  simp only [IsPrimitiveRoot.val_toRootsOfUnity_coe, Units.val_pow_eq_pow_val, Nat.cast_mul,
+    ← Complex.exp_natCast_mul]
+  congr 1
+  field_simp [NeZero.ne M]
+
 end UpperHalfPlane
 
 namespace TauCeti
@@ -171,9 +220,19 @@ theorem analyticAvatar_mul :
   simp only [analyticAvatar_apply, Pi.mul_apply, neg_add, zpow_add₀ two_pi_I_ne_zero]
   ring
 
+/-- A rule of level `d` and the rule of level `N` which it gives by restriction of markings, for
+`d ∣ N`, have the same avatar. -/
+@[simp]
+theorem analyticAvatar_restrict {d : ℕ} [NeZero d] (h : d ∣ N)
+    (f : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A d → A) :
+    analyticAvatar k (fun A (X : MuMarkedWeierstrassCurve A N) ↦ f A (X.restrict h)) =
+      analyticAvatar k f :=
+  funext fun z ↦ by simp only [analyticAvatar_apply, restrict_muMarkedWeierstrassCurve]
+
 /-- If rescaling by `(c z + d)⁻¹` carries `X` to `(E_{γ z}, α_{γ z})`, the translate of the avatar
 by `γ` is computed by the value at `X`. -/
-private theorem slash_apply_of_smul_eq (hf : IsWeakArithmeticForm k f) (γ : SL(2, ℤ)) (z : ℍ)
+theorem IsWeakArithmeticForm.slash_analyticAvatar_apply_of_smul_eq
+    (hf : IsWeakArithmeticForm k f) (γ : SL(2, ℤ)) (z : ℍ)
     {X : MuMarkedWeierstrassCurve ℂ N}
     (hX : (⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩ : VariableChange ℂ) • X =
       (γ • z).muMarkedWeierstrassCurve N) :
@@ -191,7 +250,7 @@ theorem IsWeakArithmeticForm.slash_analyticAvatar_apply (hf : IsWeakArithmeticFo
     (analyticAvatar k f ∣[k] γ) z = (2 * Real.pi * I) ^ (-k) *
       f (.of ℂ ℂ) (ofPoint (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
         ⟨_, mk_weierstrassPoint_denom_div_mem_exactOrder γ z⟩) := by
-  refine slash_apply_of_smul_eq hf γ z ?_
+  refine hf.slash_analyticAvatar_apply_of_smul_eq γ z ?_
   rw [muMarkedWeierstrassCurve_def, ← map_smul]
   exact congrArg _ (Subtype.ext (smul_mk_weierstrassPoint_denom_div N γ z))
 
@@ -199,7 +258,8 @@ theorem IsWeakArithmeticForm.slash_analyticAvatar_apply (hf : IsWeakArithmeticFo
 theorem IsWeakArithmeticForm.slash_analyticAvatar_eq_self_of_mem_Gamma1
     (hf : IsWeakArithmeticForm k f) {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 N) :
     analyticAvatar k f ∣[k] γ = analyticAvatar k f :=
-  funext fun z ↦ slash_apply_of_smul_eq hf γ z (smul_muMarkedWeierstrassCurve_of_mem_Gamma1 hγ z)
+  funext fun z ↦ hf.slash_analyticAvatar_apply_of_smul_eq γ z
+    (smul_muMarkedWeierstrassCurve_of_mem_Gamma1 hγ z)
 
 /-! ### The expansions of the avatar at the cusps -/
 
