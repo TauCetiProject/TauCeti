@@ -388,6 +388,77 @@ theorem lift_mapLeftDualIso (X : S.FreePivotal) :
   unfold lift
   exact PresentedRigid.lift_mapLeftDualIso ..
 
+/-- The bidual comparison is transport along two applications of right-dual preservation. -/
+@[simp]
+theorem lift_mapDoubleRightDualIso_hom (X : S.FreePivotal) :
+    ((lift fo fc).mapDoubleRightDualIso X).hom =
+      eqToHom ((lift_obj_rightDual fo fc Xᘁ).trans
+        (congrArg (fun Y : D ↦ Yᘁ) (lift_obj_rightDual fo fc X))) := by
+  unfold lift
+  have h := CategoryTheory.Quotient.lift_mapDoubleRightDualIso_obj
+    (r := HomRel.MonoidalClosure (Relations (S := S))) (rigidLift fo fc)
+    (fun _ _ _ _ h ↦ HomRel.MonoidalClosure.map_eq
+      (fun _ _ _ _ hr ↦ rigidLift_map_relations fo fc hr) h) X.as
+  exact (congrArg Iso.hom h).trans
+    (FreeRigid.lift_mapDoubleRightDualIso_hom (S := S.withPivotalCoupons)
+      fo (interpretCoupon fo fc) X.as)
+
+/-- The lift takes right-dual evaluation to right-dual evaluation in the target. -/
+@[simp]
+theorem lift_map_evaluation_rightDual (X : S.FreePivotal) :
+    (lift fo fc).map (ε_ X Xᘁ) =
+      eqToHom ((lift_obj_tensor fo fc Xᘁ X).trans
+        (congrArg (· ⊗ (lift fo fc).obj X) (lift_obj_rightDual fo fc X))) ≫
+        ε_ ((lift fo fc).obj X) ((lift fo fc).obj X)ᘁ ≫
+          eqToHom (lift_obj_tensorUnit fo fc).symm := by
+  unfold lift
+  refine (PresentedRigid.lift_map_evaluation_rightDual (R := Relations (S := S)) fo
+    (interpretCoupon fo fc) (fun _ _ _ _ h ↦ rigidLift_map_relations fo fc h) X).trans ?_
+  change _ = 𝟙 _ ≫ _ ≫ 𝟙 _
+  rw [Category.id_comp, Category.comp_id]
+
+/-- The lift takes right-dual coevaluation to right-dual coevaluation in the target. -/
+@[simp]
+theorem lift_map_coevaluation_rightDual (X : S.FreePivotal) :
+    (lift fo fc).map (η_ X Xᘁ) =
+      eqToHom (lift_obj_tensorUnit fo fc) ≫
+        η_ ((lift fo fc).obj X) ((lift fo fc).obj X)ᘁ ≫
+          eqToHom (((lift_obj_tensor fo fc X Xᘁ).trans
+            (congrArg ((lift fo fc).obj X ⊗ ·) (lift_obj_rightDual fo fc X))).symm) := by
+  unfold lift
+  refine (PresentedRigid.lift_map_coevaluation_rightDual (R := Relations (S := S)) fo
+    (interpretCoupon fo fc) (fun _ _ _ _ h ↦ rigidLift_map_relations fo fc h) X).trans ?_
+  change _ = 𝟙 _ ≫ _ ≫ 𝟙 _
+  rw [Category.id_comp, Category.comp_id]
+
+/-- The lift takes left-dual evaluation to left-dual evaluation in the target. -/
+@[simp]
+theorem lift_map_evaluation_leftDual (X : S.FreePivotal) :
+    (lift fo fc).map (ε_ (ᘁX) X) =
+      eqToHom ((lift_obj_tensor fo fc X (ᘁX)).trans
+        (congrArg ((lift fo fc).obj X ⊗ ·) (lift_obj_leftDual fo fc X))) ≫
+        ε_ (ᘁ((lift fo fc).obj X)) ((lift fo fc).obj X) ≫
+          eqToHom (lift_obj_tensorUnit fo fc).symm := by
+  unfold lift
+  refine (PresentedRigid.lift_map_evaluation_leftDual (R := Relations (S := S)) fo
+    (interpretCoupon fo fc) (fun _ _ _ _ h ↦ rigidLift_map_relations fo fc h) X).trans ?_
+  change _ = 𝟙 _ ≫ _ ≫ 𝟙 _
+  rw [Category.id_comp, Category.comp_id]
+
+/-- The lift takes left-dual coevaluation to left-dual coevaluation in the target. -/
+@[simp]
+theorem lift_map_coevaluation_leftDual (X : S.FreePivotal) :
+    (lift fo fc).map (η_ (ᘁX) X) =
+      eqToHom (lift_obj_tensorUnit fo fc) ≫
+        η_ (ᘁ((lift fo fc).obj X)) ((lift fo fc).obj X) ≫
+          eqToHom (((lift_obj_tensor fo fc (ᘁX) X).trans
+            (congrArg (· ⊗ (lift fo fc).obj X) (lift_obj_leftDual fo fc X))).symm) := by
+  unfold lift
+  refine (PresentedRigid.lift_map_coevaluation_leftDual (R := Relations (S := S)) fo
+    (interpretCoupon fo fc) (fun _ _ _ _ h ↦ rigidLift_map_relations fo fc h) X).trans ?_
+  change _ = 𝟙 _ ≫ _ ≫ 𝟙 _
+  rw [Category.id_comp, Category.comp_id]
+
 /-- On the class of a morphism of the enlarged free rigid category, the extension is the free rigid
 interpretation with coupon images `interpretCoupon fo fc`, up to the transports of `lift_obj`. -/
 @[simp]
@@ -418,13 +489,7 @@ along the bidual comparison. -/
 instance : (lift fo fc).IsPivotal := by
   apply Functor.isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom.mpr
   rintro ⟨X⟩
-  have h := CategoryTheory.Quotient.lift_mapDoubleRightDualIso_obj
-    (r := HomRel.MonoidalClosure (Relations (S := S))) (rigidLift fo fc)
-    (fun _ _ _ _ h ↦ HomRel.MonoidalClosure.map_eq
-      (fun _ _ _ _ hr ↦ rigidLift_map_relations fo fc hr) h) X
-  have hc := (congrArg Iso.hom h).trans
-    (FreeRigid.lift_mapDoubleRightDualIso_hom (S := S.withPivotalCoupons)
-      fo (interpretCoupon fo fc) X)
+  have hc := lift_mapDoubleRightDualIso_hom fo fc (quotientFunctor.obj X)
   -- The object is the class of X, so its pivotal component is the class of homCoupon X.
   change (lift fo fc).map (pivotalIsoApp (quotientFunctor.obj X)).hom ≫ _ = _
   rw [← quotientFunctor_map_homCoupon]
@@ -432,6 +497,34 @@ instance : (lift fo fc).IsPivotal := by
     (fun _ _ _ _ h ↦ rigidLift_map_relations fo fc h) (homCoupon X)
   exact (congrArg₂ (· ≫ ·) (hm.trans (freeRigid_lift_map_homCoupon fo fc X)) hc).trans
     (Category.comp_id _)
+
+/-- The lift maps the forward pivotal component to the target component followed by transport. -/
+@[simp]
+theorem lift_map_pivotalIsoApp_hom (X : S.FreePivotal) :
+    (lift fo fc).map (pivotalIsoApp X).hom =
+      (pivotalIsoApp ((lift fo fc).obj X)).hom ≫
+        eqToHom (((lift_obj_rightDual fo fc Xᘁ).trans
+          (congrArg (fun Y : D ↦ Yᘁ) (lift_obj_rightDual fo fc X))).symm) := by
+  rw [Functor.IsPivotal.map_pivotalIsoApp_hom]
+  rw [← Functor.mapDoubleRightDualIso_inv]
+  congr 1
+  exact (Iso.inv_eq_inv ((lift fo fc).mapDoubleRightDualIso X)
+    (eqToIso ((lift_obj_rightDual fo fc Xᘁ).trans
+      (congrArg (fun Y : D ↦ Yᘁ) (lift_obj_rightDual fo fc X))))).mpr
+    (lift_mapDoubleRightDualIso_hom fo fc X)
+
+/-- The lift maps the inverse pivotal component to transport followed by the target component. -/
+@[simp]
+theorem lift_map_pivotalIsoApp_inv (X : S.FreePivotal) :
+    (lift fo fc).map (pivotalIsoApp X).inv =
+      eqToHom ((lift_obj_rightDual fo fc Xᘁ).trans
+        (congrArg (fun Y : D ↦ Yᘁ) (lift_obj_rightDual fo fc X))) ≫
+        (pivotalIsoApp ((lift fo fc).obj X)).inv := by
+  exact (Iso.inv_eq_inv ((lift fo fc).mapIso (pivotalIsoApp X))
+    (pivotalIsoApp ((lift fo fc).obj X) ≪≫
+      eqToIso (((lift_obj_rightDual fo fc Xᘁ).trans
+        (congrArg (fun Y : D ↦ Yᘁ) (lift_obj_rightDual fo fc X))).symm))).mpr
+    (lift_map_pivotalIsoApp_hom fo fc X)
 
 end Lift
 
@@ -508,6 +601,18 @@ theorem monoidalNatIso_hom_app (X : S.withPivotalCoupons.FreeRigid) :
 theorem monoidalNatIso_hom_app_of (a : S.Obj) :
     (monoidalNatIso F G e he).hom.app (of a) = (e a).hom :=
   PresentedRigid.monoidalNatIso_hom_app_of ..
+
+/-- The inverse component at a formal object is the inverse of the word comparison. -/
+@[simp]
+theorem monoidalNatIso_inv_app (X : S.withPivotalCoupons.FreeRigid) :
+    (monoidalNatIso F G e he).inv.app (quotientFunctor.obj X) =
+      (FreeRigid.wordIso (quotientFunctor ⋙ F) (quotientFunctor ⋙ G) e X.as).inv :=
+  PresentedRigid.monoidalNatIso_inv_app ..
+
+/-- At a generating object, the inverse component is the inverse of the given isomorphism. -/
+theorem monoidalNatIso_inv_app_of (a : S.Obj) :
+    (monoidalNatIso F G e he).inv.app (of a) = (e a).inv :=
+  PresentedRigid.monoidalNatIso_inv_app_of ..
 
 end Uniqueness
 
