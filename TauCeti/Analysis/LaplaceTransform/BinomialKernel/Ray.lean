@@ -269,8 +269,9 @@ theorem _root_.Complex.eqOn_rayLaplace_cpow_mul_one_add_cpow (a c : ℂ) {θ θ'
 /-- **The Laplace integral of a binomial kernel along a ray as a rescaled integral.** For `|θ| < π`,
 `|Im ζ| < π` and `|Im ζ + θ| < π / 2`, with `z = exp ζ`,
 `∫₀^{∞ e^{iθ}} e^{-z t} t^{a - 1} (1 + t)^c dt = z^{-a} ∫₀^∞ e^{-t} t^{a - 1} (1 + t / z)^c dt`.
-The right-hand side is the integral of `TauCeti.Analysis.LaplaceTransform.BinomialKernel.Basic`; the
-integrals along the rays continue it from `|Im ζ| < π` to `|Im ζ| < 3π / 2`. -/
+The right-hand side is `z^{-a} F(1 / z)`, where `F` is the integral of
+`TauCeti.Analysis.LaplaceTransform.BinomialKernel.Basic`; the integrals along the rays continue
+`z^{-a} F(1 / z)` from `|Im ζ| < π` to `|Im ζ| < 3π / 2`. -/
 theorem _root_.Complex.rayLaplace_cpow_mul_one_add_cpow_eq_integral (a c : ℂ) {θ : ℝ}
     (hθ : |θ| < π) {ζ : ℂ} (hζ : |ζ.im| < π) (hζθ : |ζ.im + θ| < π / 2) :
     rayLaplace (fun t ↦ t ^ (a - 1) * (1 + t) ^ c) θ ζ = cexp (-(a * ζ)) *

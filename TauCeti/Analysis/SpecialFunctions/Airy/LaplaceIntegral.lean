@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
 import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Ray
 import TauCeti.Analysis.SpecialFunctions.Airy.CubicIntegral
 import TauCeti.Analysis.SpecialFunctions.MacdonaldIntegral
+import TauCeti.Analysis.Complex.HorizontalStrip
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.Complex.Sector.Bounds
@@ -250,15 +251,6 @@ private theorem im_log_add_three_halves_mul (w : ℂ) :
   rw [add_im, ofReal_im, zero_add, mul_im]
   norm_num
 
-/-- The strip `|(3/2) Im w + θ| < π/2` is convex. -/
-private theorem convex_setOf_abs_three_halves_mul_im_add_lt (θ : ℝ) :
-    Convex ℝ {w : ℂ | |3 / 2 * w.im + θ| < π / 2} := by
-  convert (convex_halfSpace_im_gt (2 / 3 * (-(π / 2) - θ))).inter
-    (convex_halfSpace_im_lt (2 / 3 * (π / 2 - θ))) using 1
-  ext w
-  simp only [mem_ofPred_eq, mem_inter_iff, abs_lt]
-  constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
-
 /-- The right-hand side of the rotated Laplace integral of `airyAi` at `e^w`, with
 `ζ = (2/3) e^{3w/2}` and `s = log (4/3) + (3/2) w`. -/
 private noncomputable def airyAiRayLaplace (θ : ℝ) (w : ℂ) : ℂ :=
@@ -292,8 +284,9 @@ private theorem airyAi_exp_eq_airyAiRayLaplace_of_abs_im_lt {θ : ℝ} (hθ : |�
     airyAi (cexp w) = airyAiRayLaplace θ w := by
   have hw' := abs_lt.1 hw
   have hlog : log (cexp w) = w := log_exp (by linarith [pi_pos]) (by linarith [pi_pos])
-  have hcpow (c : ℂ) : cexp w ^ c = cexp (c * w) := by
-    rw [cpow_def_of_ne_zero (Complex.exp_ne_zero w), hlog, mul_comm]
+  have hcpow (c : ℂ) : cexp w ^ c = cexp (c * w) :=
+    exp_cpow (by linarith [pi_pos]) (by linarith [pi_pos]) c
+  have hquarter : 1 / 4 * w = w / 4 := by ring
   have hexp : cexp (-(Real.log (4 / 3) + 3 / 2 * w)) =
       (2 * ((2 / 3 : ℂ) * cexp (3 / 2 * w)))⁻¹ := by
     rw [Complex.exp_neg, Complex.exp_add, ← ofReal_exp, Real.exp_log (by norm_num)]
@@ -304,9 +297,10 @@ private theorem airyAi_exp_eq_airyAiRayLaplace_of_abs_im_lt {θ : ℝ} (hθ : |�
     exact abs_lt.2 ⟨by linarith, by linarith⟩
   rw [airyAi_eq_integral_one_add_mul (Complex.exp_ne_zero w) (by rwa [← log_im, hlog]),
     airyAiRayLaplace, Complex.rayLaplace_cpow_mul_one_add_cpow_eq_integral _ _ hθ him
-      (by rwa [im_log_add_three_halves_mul]), hexp, hcpow, hcpow,
-    ← mul_assoc (cexp (5 / 6 * _)), ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, one_mul,
-    show 1 / 4 * w = w / 4 by ring]
+      (by rwa [im_log_add_three_halves_mul])]
+  -- the powers of `e^w` and `e^s` match, and the factors `e^{±5s/6}` cancel
+  simp only [hexp, hcpow, hquarter, Complex.exp_neg (5 / 6 * _),
+    mul_inv_cancel_left₀ (Complex.exp_ne_zero _)]
 
 /-- **The Laplace integral for `Ai` along a rotated ray.** At `z = e^w`, with
 `ζ = (2/3) e^{3w/2}` and `s = log (4/3) + (3/2) w`, so that `e^s = 2ζ`, and for a direction
@@ -338,7 +332,7 @@ theorem airyAi_exp_eq_rayLaplace {θ : ℝ} (hθ : |θ| < π) {w : ℂ}
   refine AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq
     ((differentiable_airyAi.comp differentiable_exp).differentiableOn.analyticOnNhd hSo)
     ((differentiableOn_airyAiRayLaplace θ).analyticOnNhd hSo)
-    (convex_setOf_abs_three_halves_mul_im_add_lt θ).isPreconnected hw₀S ?_ hw
+    convex_setOf_abs_mul_im_add_lt.isPreconnected hw₀S ?_ hw
   filter_upwards [hnear, hSo.mem_nhds hw₀S] with w hw₁ hw₂
   exact airyAi_exp_eq_airyAiRayLaplace_of_abs_im_lt hθ hw₁ hw₂
 

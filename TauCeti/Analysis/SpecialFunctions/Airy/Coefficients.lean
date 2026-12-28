@@ -20,7 +20,8 @@ argument, and the Gamma-function multiplier `χ` of their error bounds (DLMF 9.7
   `u₁ = 5/72` and the recurrence
   `u_{k+1} = (6k + 1)(6k + 3)(6k + 5) / ((2k + 1) · 216 · (k + 1)) · u_k` (`Nat.airyU_succ`);
 * `TauCeti.airyV`: `v_k = −(6k + 1)/(6k − 1) · u_k`, with `v₀ = 1`, `v₁ = −7/72`, `v_k < 0`
-  for `k ≥ 1` and `v_{k+1} = u_{k+1} − (k + 1/6) u_k` (`Nat.airyV_succ`);
+  for `k ≥ 1` and `v_{k+1} = u_{k+1} − (k + 1/6) u_k` (`Nat.airyV_succ`), which turns the partial
+  sums with coefficients `u_k` into those with `v_k` (`Nat.sum_airyU_mul_add_eq`);
 * `Real.airyChi`: `χ(x) = π^{1/2} Γ(x/2 + 1) / Γ(x/2 + ½)`, with `χ(0) = 1`,
   `χ(1) = π/2`, `χ(2) = 2`, strictly increasing on `(-1, ∞)`
   (`Real.strictMonoOn_airyChi`), positive on `(-1, ∞)` (`Real.airyChi_pos`) and
@@ -141,6 +142,20 @@ theorem _root_.Nat.airyV_succ (k : ℕ) :
   push_cast
   field_simp
   ring
+
+/-- The telescoping identity between the partial sums with the coefficients `u_k` and `v_k`:
+`∑_{k < n} (-1)^k u_k (x^k + (k + 1/6) x^{k+1})` is
+`∑_{k < n} (-1)^k v_k x^k - (-1)^n (u_n - v_n) x^n`. -/
+theorem _root_.Nat.sum_airyU_mul_add_eq (n : ℕ) (x : ℂ) :
+    ∑ k ∈ range n, (-1) ^ k * (airyU k : ℂ) * (x ^ k + (k + 1 / 6) * x ^ (k + 1)) =
+      ∑ k ∈ range n, (-1) ^ k * (airyV k : ℂ) * x ^ k -
+        (-1) ^ n * ((airyU n : ℂ) - airyV n) * x ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ, sum_range_succ, ih, Nat.airyV_succ]
+    push_cast
+    ring
 
 /-- For `k ≥ 1`, `v_k` is negative: its sign is opposite to that of `u_k`. -/
 theorem airyV_neg {k : ℕ} (hk : 1 ≤ k) : airyV k < 0 := by

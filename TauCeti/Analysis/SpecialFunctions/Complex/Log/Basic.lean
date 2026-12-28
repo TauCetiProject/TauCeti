@@ -53,7 +53,7 @@ carries horizontal strips to sectors as `Re ζ → +∞`, so a limit in `z` pull
 * `Complex.tendsto_log_nhdsWithin_inter_compl`: continuity within a set gives convergence of
   `log` from punctured neighbourhoods to punctured neighbourhoods.
 * `Complex.tendsto_log_cobounded`: `Re (log z) → +∞` as `z → ∞`.
-* `Complex.tendsto_ofReal_add_ofReal_mul_log_cobounded_sector`: for `r > 0`, as `z → ∞` in the
+* `Real.tendsto_ofReal_add_ofReal_mul_log_cobounded_sector`: for `r > 0`, as `z → ∞` in the
   sector `|r arg z + θ| ≤ β`, `c + r log z` stays in the strip `|Im ζ + θ| ≤ β` and its real part
   tends to `+∞`.
 * `Complex.tendsto_log_cobounded_sector`: as `z → ∞` in the sector `|arg z + θ| ≤ β`, `log z` stays
@@ -200,8 +200,8 @@ theorem tendsto_log_cobounded : Tendsto log (cobounded ℂ) (comap re atTop) := 
 
 /-- For real `c` and `r > 0`, the map `z ↦ c + r log z`, a logarithm of `e^c z^r`, carries the
 sector `|r arg z + θ| ≤ β` at infinity to the strip `|Im ζ + θ| ≤ β` as `Re ζ → ∞`. -/
-theorem tendsto_ofReal_add_ofReal_mul_log_cobounded_sector (c : ℝ) {r : ℝ} (hr : 0 < r)
-    (θ β : ℝ) :
+theorem _root_.Real.tendsto_ofReal_add_ofReal_mul_log_cobounded_sector (c : ℝ) {r : ℝ}
+    (hr : 0 < r) (θ β : ℝ) :
     Tendsto (fun z => (c + r * log z : ℂ)) (cobounded ℂ ⊓ 𝓟 {z | |r * arg z + θ| ≤ β})
       (comap re atTop ⊓ 𝓟 {ζ | |ζ.im + θ| ≤ β}) := by
   refine Tendsto.inf (tendsto_comap_iff.2 ?_) (tendsto_principal_principal.2 fun z hz => ?_)
@@ -215,7 +215,7 @@ theorem tendsto_ofReal_add_ofReal_mul_log_cobounded_sector (c : ℝ) {r : ℝ} (
 theorem tendsto_log_cobounded_sector (θ β : ℝ) :
     Tendsto log (cobounded ℂ ⊓ 𝓟 {z | |arg z + θ| ≤ β})
       (comap re atTop ⊓ 𝓟 {ζ | |ζ.im + θ| ≤ β}) := by
-  simpa using tendsto_ofReal_add_ofReal_mul_log_cobounded_sector 0 one_pos θ β
+  simpa using Real.tendsto_ofReal_add_ofReal_mul_log_cobounded_sector 0 one_pos θ β
 
 /-- The map `ζ ↦ exp (ζ + iθ)` carries the strip `|Im ζ + θ| ≤ β` as `Re ζ → ∞` to the sector
 `|arg z| ≤ β` at infinity. For `β ≥ π` the sector is the whole plane. -/
