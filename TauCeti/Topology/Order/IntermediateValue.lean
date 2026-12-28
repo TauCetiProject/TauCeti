@@ -110,7 +110,9 @@ continuous there, then `Γ` maps `[[θ a, θ b]]` into `γ '' [[a, b]]`,
 A continuous antiperiodic function, `f (x + c) = -f x`, vanishes somewhere on `[[a, a + c]]` for
 every `a`, `Function.Antiperiodic.exists_mem_uIcc_eq_zero`. A continuous function on the subtype
 `[a, b]` whose values at `p ≤ q` have a nonpositive product vanishes somewhere in `[p, q]`,
-`Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos`.
+`Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos`. If its values change sign strictly between
+consecutive points of a monotone family `x₀ ≤ ⋯ ≤ x_k`, it has `k` zeros `z₀ < ⋯ < z_{k-1}` with
+`xᵢ < zᵢ < xᵢ₊₁`, `Continuous.exists_strictMono_eq_zero_of_mul_neg`.
 
 A continuous map from a preconnected additive group to an Archimedean linearly ordered additive
 group that shifts by a nonzero constant over a fixed step is surjective,
@@ -578,6 +580,26 @@ theorem Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos [ConditionallyCompleteLi
   have htab : t ∈ Icc a b := ⟨p.property.1.trans ht.1, ht.2.trans q.property.2⟩
   rw [Function.comp_apply, projIcc_of_mem hab htab] at ht0
   exact ⟨⟨t, htab⟩, ht, ht0⟩
+
+/-- If a continuous function on the subtype `[a, b]` changes sign strictly between consecutive
+points of a monotone family `x₀ ≤ x₁ ≤ ⋯ ≤ x_k`, then it has `k` zeros `z₀ < z₁ < ⋯ < z_{k-1}`,
+with `zᵢ` strictly between `xᵢ` and `xᵢ₊₁`. -/
+theorem Continuous.exists_strictMono_eq_zero_of_mul_neg [ConditionallyCompleteLinearOrder X]
+    [OrderTopology X] [DenselyOrdered X] [Ring α] [IsStrictOrderedRing α] {a b : X}
+    {g : Icc a b → α} (hg : Continuous g) {k : ℕ} {x : Fin (k + 1) → Icc a b} (hx : Monotone x)
+    (h : ∀ i : Fin k, g (x i.castSucc) * g (x i.succ) < 0) :
+    ∃ z : Fin k → Icc a b, StrictMono z ∧ (∀ i, z i ∈ Ioo (x i.castSucc) (x i.succ)) ∧
+      ∀ i, g (z i) = 0 := by
+  have hzero (i : Fin k) : ∃ z ∈ Ioo (x i.castSucc) (x i.succ), g z = 0 := by
+    obtain ⟨z, ⟨hz₁, hz₂⟩, hz⟩ :=
+      hg.exists_mem_Icc_eq_zero_of_mul_nonpos (hx (Fin.castSucc_le_succ i)) (h i).le
+    refine ⟨z, ⟨hz₁.lt_of_ne ?_, hz₂.lt_of_ne ?_⟩, hz⟩ <;> rintro rfl
+    · exact (h i).ne (by rw [hz, zero_mul])
+    · exact (h i).ne (by rw [hz, mul_zero])
+  choose z hz hz0 using hzero
+  exact ⟨z, fun i j hij ↦
+    (hz i).2.trans_le ((hx (Fin.succ_le_castSucc_iff.2 hij)).trans (hz j).1.le),
+    hz, hz0⟩
 
 /-- A continuous function from a preconnected additive group to an Archimedean linearly ordered
 additive group satisfying `f (x + T) = f x + a` with `a ≠ 0` is surjective. -/

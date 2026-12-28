@@ -160,19 +160,8 @@ theorem inf'_abs_le_infDist_of_isHaarSpace {n : ℕ} (V : Submodule ℝ C(Icc a 
     rw [h2, mul_comm]
     exact mul_sub_pos_of_abs_lt h1
   -- Hence `w - v` changes sign, and vanishes, strictly between consecutive points `xᵢ`.
-  have hzero (i : Fin (n + 1)) :
-      ∃ z, x i.castSucc < z ∧ z < x i.succ ∧ (w - v) z = 0 := by
-    have hneg : (w - v) (x i.castSucc) * (w - v) (x i.succ) < 0 := by
-      have := mul_pos (hpos i.castSucc) (hpos i.succ)
-      nlinarith [hsign i]
-    obtain ⟨z, ⟨hz₁, hz₂⟩, hz⟩ := (w - v).continuous.exists_mem_Icc_eq_zero_of_mul_nonpos
-      (hx.monotone (Fin.castSucc_le_succ i)) hneg.le
-    refine ⟨z, hz₁.lt_of_ne ?_, hz₂.lt_of_ne ?_, hz⟩ <;> rintro rfl
-    · exact (hpos i.castSucc).ne' (by rw [hz, zero_mul])
-    · exact (hpos i.succ).ne' (by rw [hz, zero_mul])
-  choose z hz₁ hz₂ hz using hzero
-  have hzmono : StrictMono z := fun i j hij ↦
-    (hz₂ i).trans_le ((hx.monotone (Fin.succ_le_castSucc_iff.2 hij)).trans (hz₁ j).le)
+  obtain ⟨z, hzmono, -, hz⟩ := (w - v).continuous.exists_strictMono_eq_zero_of_mul_neg
+    hx.monotone fun i ↦ by nlinarith [hsign i, mul_pos (hpos i.castSucc) (hpos i.succ)]
   have hwv := hV.eq_zero_of_card_le (s := univ.image z)
     (by rw [card_image_of_injective _ hzmono.injective, card_univ, Fintype.card_fin])
     (V.sub_mem hw hv) (by simpa using hz)
