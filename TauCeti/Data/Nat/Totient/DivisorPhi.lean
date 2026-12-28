@@ -7,7 +7,11 @@ module
 
 public import Mathlib.Algebra.Order.Field.Rat
 public import Mathlib.Data.Nat.Totient
+import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
+import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
@@ -33,6 +37,8 @@ through an element of order `d` splits into orbits of size `d`.
 * `Nat.sum_Ioc_gcd_eq_sum_divisors`, `Nat.sum_Ioc_gcd_eq_mul_divisorPhi`: Pillai's identity
   `∑_{a=1}^{n} gcd(a, n) = ∑_{d ∣ n} φ(d) (n / d) = n Φ(n)`.
 * `Nat.divisorPhi_le_card_divisors`: `Φ(n)` is at most the number of divisors of `n`.
+* `Nat.sum_Ico_gcd_div_le_card_divisors_sub_one`: `∑_{1 ≤ a < n} gcd(a, n) / n ≤ τ(n) - 1` for
+  `n ≥ 1`, with `τ(n)` the number of divisors of `n`.
 
 ## References
 
@@ -107,5 +113,23 @@ theorem divisorPhi_le_card_divisors (n : ℕ) : divisorPhi n ≤ n.divisors.card
   rw [divisorPhi_def, Finset.card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
   exact Finset.sum_le_sum fun d _ ↦
     div_le_one_of_le₀ (by exact_mod_cast totient_le d) (Nat.cast_nonneg d)
+
+/-- For `n ≥ 1`, `∑_{1 ≤ a < n} gcd(a, n) / n ≤ τ(n) - 1`, where `τ(n)` is the number of divisors
+of `n`: by Pillai's identity the sum over `1 ≤ a ≤ n` is `Φ(n) ≤ τ(n)`, and the term `a = n`
+is `1`. -/
+theorem sum_Ico_gcd_div_le_card_divisors_sub_one {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {n : ℕ} (hn : 1 ≤ n) :
+    ∑ a ∈ Finset.Ico 1 n, (gcd a n : K) / n ≤ n.divisors.card - 1 := by
+  have hn0 : (n : ℚ) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
+  have hsum : ∑ a ∈ Finset.Ico 1 n, (gcd a n : ℚ) / n + 1 = divisorPhi n := by
+    have h := sum_Ioc_gcd_eq_mul_divisorPhi n
+    rw [← Finset.Icc_add_one_left_eq_Ioc, zero_add, ← Finset.sum_Ico_add_eq_sum_Icc hn,
+      gcd_self] at h
+    rw [← Finset.sum_div, div_add_one hn0, h, mul_div_cancel_left₀ _ hn0]
+  have hle : ∑ a ∈ Finset.Ico 1 n, (gcd a n : ℚ) / n ≤ n.divisors.card - 1 := by
+    linarith [divisorPhi_le_card_divisors n]
+  have h := (Rat.cast_le (K := K)).2 hle
+  push_cast at h
+  exact h
 
 end Nat

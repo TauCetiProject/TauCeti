@@ -9,10 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.NumberTheory.Burgess.MultiplicativeEnergy
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Data.Int.LinearDiophantine.IntervalCount
-import TauCeti.Data.Nat.Totient.DivisorPhi
-import TauCeti.NumberTheory.ArithmeticFunction.DivisorBounds
+import TauCeti.Data.Nat.SumDivMax
 
 /-!
 # Treviño's bounds for the multiplicative energy with all multipliers up to `A`
@@ -35,20 +33,17 @@ The energy counts the quadruples with `a₂ n₁ ≡ a₁ n₂ (mod p)`. The pai
 (`Int.card_filter_mul_eq_mul_le_mul`); when `2 A N ≤ p` only one value occurs
 (`TauCeti.burgessEnergy_le`). Two sums over the ordered pairs of distinct `a₁, a₂ ∈ [1, A]` remain:
 
-* `∑ (a₁ + a₂) / max(a₁, a₂) = 3 A (A - 1) / 2`, which gives the main term `2 A² N² / p`;
-* `∑ gcd(a₁, a₂) / max(a₁, a₂) ≤ 2 A log A`: by Pillai's identity
-  `∑_{a ≤ b} gcd(a, b) = b Φ(b)` with `Φ(b) = ∑_{d ∣ b} φ(d) / d ≤ τ(b)`, the sum is at most
-  `2 ∑_{b ≤ A} (τ(b) - 1)`, and `∑_{b ≤ A} τ(b) ≤ A (1 + log A)`.
+* `∑ (a₁ + a₂) / max(a₁, a₂) = 3 A (A - 1) / 2` (`Nat.sum_sum_Icc_filter_ne_add_div_max_eq`), which
+  gives the main term `2 A² N² / p`;
+* `∑ gcd(a₁, a₂) / max(a₁, a₂) ≤ 2 A log A` (`Nat.sum_sum_Icc_filter_ne_gcd_div_max_le`): by
+  Pillai's identity `∑_{a ≤ b} gcd(a, b) = b Φ(b)` with `Φ(b) = ∑_{d ∣ b} φ(d) / d ≤ τ(b)`, the
+  sum is at most `2 ∑_{b ≤ A} (τ(b) - 1)`, and `∑_{b ≤ A} τ(b) ≤ A (1 + log A)`.
 
 The remaining terms `A N + A²` are at most `2 log 1.85 · A N`, because `7 A ≤ N` and
 `2 log 1.85 > 8 / 7`.
 
 ## Main results
 
-* `Nat.sum_sum_Icc_filter_ne_add_div_max_eq`: `∑ (a₁ + a₂) / max(a₁, a₂) = 3 n (n - 1) / 2` over
-  the ordered pairs of distinct `a₁, a₂ ∈ [1, n]`.
-* `Nat.sum_sum_Icc_filter_ne_gcd_div_max_le`: `∑ gcd(a₁, a₂) / max(a₁, a₂) ≤ 2 n log n` over the
-  same pairs.
 * `TauCeti.burgessEnergy_Icc_le_mul_div_add_log`: Treviño's bound
   `V₂ ≤ 2 A N (A N / p + log (1.85 A))` for `7 A ≤ N ≤ p`;
   `TauCeti.burgessEnergy_Icc_le_mul_div_add_log_of_prime` is the case of a prime modulus.
@@ -65,114 +60,6 @@ The remaining terms `A N + A²` are at most `2 log 1.85 · A N`, because `7 A �
 public section
 
 open Finset
-
-namespace Nat
-
-/-- For `b ≥ 1`, `∑_{1 ≤ a < b} (a + b) / b = 3 (b - 1) / 2`. -/
-private theorem sum_Ico_add_div_eq {K : Type*} [Field K] [CharZero K] {b : ℕ} (hb : 1 ≤ b) :
-    ∑ a ∈ Ico 1 b, (a + b : K) / b = 3 * (b - 1) / 2 := by
-  have hb0 : (b : K) ≠ 0 := by exact_mod_cast (by omega : b ≠ 0)
-  -- Gauss's sum `∑_{1 ≤ a < b} a = b (b - 1) / 2`.
-  have hsum : ∑ a ∈ Ico 1 b, (a : K) = b * (b - 1) / 2 := by
-    have h := Finset.sum_range_id_mul_two b
-    rw [range_eq_Ico, sum_eq_sum_Ico_succ_bot (by omega)] at h
-    simp only [zero_add] at h
-    have h' := congrArg (Nat.cast : ℕ → K) h
-    push_cast [Nat.cast_sub hb] at h'
-    linear_combination h' / 2
-  rw [← sum_div, sum_add_distrib, hsum, sum_const, Nat.card_Ico, nsmul_eq_mul, Nat.cast_sub hb,
-    Nat.cast_one]
-  field_simp
-  ring
-
-/-- Over the ordered pairs of distinct `a₁, a₂ ∈ [1, n]`,
-`∑ (a₁ + a₂) / max(a₁, a₂) = 3 n (n - 1) / 2`: the pair `a < b` and its transpose contribute
-`2 (a + b) / b`, and `∑_{1 ≤ a < b} (a + b) / b = 3 (b - 1) / 2`. -/
-theorem sum_sum_Icc_filter_ne_add_div_max_eq {K : Type*} [Field K] [CharZero K] (n : ℕ) :
-    ∑ a₁ ∈ Icc 1 n, ∑ a₂ ∈ Icc 1 n with a₂ ≠ a₁, (a₁ + a₂ : K) / max a₁ a₂ =
-      3 * n * (n - 1) / 2 := by
-  have hsum : ∑ b ∈ Icc 1 n, ((b : K) - 1) = n * (n - 1) / 2 := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [sum_Icc_succ_top (by omega), ih]
-      push_cast
-      ring
-  rw [TauCeti.sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt _ _
-    fun i _ j _ ↦ by rw [add_comm, max_comm]]
-  have hin (b : ℕ) (hb : b ∈ Icc 1 n) :
-      ∑ a ∈ Icc 1 n with a < b, (a + b : K) / max a b = 3 * (b - 1) / 2 := by
-    obtain ⟨hb1, hbn⟩ := mem_Icc.mp hb
-    have hfilt : {a ∈ Icc 1 n | a < b} = Ico 1 b := by
-      ext a
-      simp only [mem_filter, mem_Icc, mem_Ico]
-      omega
-    rw [hfilt, ← sum_Ico_add_div_eq hb1]
-    refine sum_congr rfl fun a ha ↦ ?_
-    rw [max_eq_right (by exact_mod_cast (mem_Ico.mp ha).2.le)]
-  rw [sum_congr rfl hin, nsmul_eq_mul, ← sum_div, ← mul_sum, hsum]
-  push_cast
-  ring
-
-/-- For `b ≥ 1`, `∑_{1 ≤ a < b} gcd(a, b) / b ≤ τ(b) - 1`: by Pillai's identity the sum over
-`1 ≤ a ≤ b` is `Φ(b) ≤ τ(b)`, and the term `a = b` is `1`. -/
-private theorem sum_Ico_gcd_div_le {b : ℕ} (hb : 1 ≤ b) :
-    ∑ a ∈ Ico 1 b, (gcd a b : ℝ) / b ≤ #b.divisors - 1 := by
-  obtain ⟨c, rfl⟩ : ∃ c, b = c + 1 := ⟨b - 1, by omega⟩
-  have hb0 : (0 : ℝ) < (c + 1 : ℕ) := by exact_mod_cast Nat.succ_pos c
-  have hIco : Ico 1 (c + 1) = Ioc 0 c := by
-    ext a
-    simp only [mem_Ico, mem_Ioc]
-    omega
-  have hpillai : ∑ a ∈ Ioc 0 (c + 1), (gcd a (c + 1) : ℝ) = (c + 1 : ℕ) * divisorPhi (c + 1) := by
-    have h := congrArg (Rat.cast : ℚ → ℝ) (sum_Ioc_gcd_eq_mul_divisorPhi (c + 1))
-    push_cast at h ⊢
-    exact h
-  rw [sum_Ioc_succ_top (by omega), gcd_self] at hpillai
-  have hΦ : (divisorPhi (c + 1) : ℝ) ≤ #(c + 1).divisors := by
-    exact_mod_cast divisorPhi_le_card_divisors (c + 1)
-  rw [← sum_div, hIco, div_le_iff₀ hb0]
-  nlinarith
-
-/-- Over the ordered pairs of distinct `a₁, a₂ ∈ [1, n]`,
-`∑ gcd(a₁, a₂) / max(a₁, a₂) ≤ 2 n log n`: the pair `a < b` and its transpose contribute
-`2 gcd(a, b) / b`, `∑_{1 ≤ a < b} gcd(a, b) / b ≤ τ(b) - 1`, and
-`∑_{b ≤ n} τ(b) ≤ n (1 + log n)`. -/
-theorem sum_sum_Icc_filter_ne_gcd_div_max_le (n : ℕ) :
-    ∑ a₁ ∈ Icc 1 n, ∑ a₂ ∈ Icc 1 n with a₂ ≠ a₁, (gcd a₁ a₂ : ℝ) / max a₁ a₂ ≤
-      2 * n * Real.log n := by
-  rcases n.eq_zero_or_pos with rfl | hn
-  · simp
-  rw [TauCeti.sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt _ _
-    fun i _ j _ ↦ by rw [gcd_comm, max_comm]]
-  have hin (b : ℕ) (hb : b ∈ Icc 1 n) :
-      ∑ a ∈ Icc 1 n with a < b, (gcd a b : ℝ) / max a b ≤ #b.divisors - 1 := by
-    obtain ⟨hb1, hbn⟩ := mem_Icc.mp hb
-    have hfilt : {a ∈ Icc 1 n | a < b} = Ico 1 b := by
-      ext a
-      simp only [mem_filter, mem_Icc, mem_Ico]
-      omega
-    rw [hfilt]
-    refine le_of_eq_of_le (sum_congr rfl fun a ha ↦ ?_) (sum_Ico_gcd_div_le hb1)
-    rw [max_eq_right (by exact_mod_cast (mem_Ico.mp ha).2.le)]
-  -- `∑_{b ≤ n} τ(b) ≤ n (1 + log n)`.
-  have hτ : ∑ b ∈ Icc 1 n, (#b.divisors : ℝ) ≤ n * (1 + Real.log n) := by
-    have h := ArithmeticFunction.sum_Ioc_sigma_zero_le_mul_one_add_log
-      (Z := (n : ℝ)) (by exact_mod_cast hn)
-    rw [Nat.floor_natCast] at h
-    have hIcc : Icc 1 n = Ioc 0 n := by
-      ext a
-      simp only [mem_Icc, mem_Ioc]
-      omega
-    simpa only [hIcc, ArithmeticFunction.sigma_zero_apply] using h
-  calc 2 • ∑ b ∈ Icc 1 n, ∑ a ∈ Icc 1 n with a < b, (gcd a b : ℝ) / max a b
-      ≤ 2 • ∑ b ∈ Icc 1 n, ((#b.divisors : ℝ) - 1) := nsmul_le_nsmul_right (sum_le_sum hin) 2
-    _ = 2 * (∑ b ∈ Icc 1 n, (#b.divisors : ℝ) - n) := by
-        rw [nsmul_eq_mul, sum_sub_distrib, sum_const, Nat.card_Icc, add_tsub_cancel_right,
-          nsmul_eq_mul, mul_one, Nat.cast_ofNat]
-    _ ≤ 2 * n * Real.log n := by linarith
-
-end Nat
 
 namespace TauCeti
 
@@ -325,8 +212,7 @@ theorem burgessEnergy_Icc_le_mul_div_add_log [NeZero p] {A N : ℕ}
         (#{n ∈ Ioc M (M + N) ×ˢ Ioc M (M + N) | (a₂ : ZMod p) * n.1 = a₁ * n.2} : ℝ) := by
     rw [burgessEnergy_Ioc_eq_card_mul_add_sum_sum (Icc 1 A) hu M hN, Nat.card_Icc,
       add_tsub_cancel_right]
-    push_cast
-    rfl
+    norm_cast
   -- Sum the bound for one pair over the pairs `a₁ ≠ a₂`.
   have hsum : ∑ a₁ ∈ Icc 1 A, ∑ a₂ ∈ Icc 1 A with a₂ ≠ a₁,
       (#{n ∈ Ioc M (M + N) ×ˢ Ioc M (M + N) | (a₂ : ZMod p) * n.1 = a₁ * n.2} : ℝ) ≤

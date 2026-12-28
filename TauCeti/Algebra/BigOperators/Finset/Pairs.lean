@@ -508,31 +508,6 @@ theorem sum_offDiag_eq_sum_lt_add_swap {ι M : Type*} [LinearOrder ι] [AddCommM
   exact sum_nbij' Prod.swap Prod.swap (by simp +contextual) (by simp +contextual) (by simp)
     (by simp) (by simp)
 
-/-- The sum of `g (max a₁ a₂)` over the ordered pairs of distinct elements of a finite set `s` in a
-linear order is twice the sum over `a ∈ s` of `g a`, taken once for each element of `s` below
-`a`. -/
-theorem sum_sum_filter_ne_max_eq {ι M : Type*} [LinearOrder ι] [AddCommMonoid M]
-    (s : Finset ι) (g : ι → M) :
-    ∑ a₁ ∈ s, ∑ a₂ ∈ s with a₂ ≠ a₁, g (max a₁ a₂) = 2 • ∑ a ∈ s, #{b ∈ s | b < a} • g a := by
-  have hoff : s.offDiag = {p ∈ s ×ˢ s | p.2 ≠ p.1} := by
-    ext ⟨a, b⟩
-    simp only [mem_offDiag, mem_filter, mem_product]
-    exact ⟨fun ⟨ha, hb, h⟩ ↦ ⟨⟨ha, hb⟩, h.symm⟩, fun ⟨⟨ha, hb⟩, h⟩ ↦ ⟨ha, hb, h.symm⟩⟩
-  calc ∑ a₁ ∈ s, ∑ a₂ ∈ s with a₂ ≠ a₁, g (max a₁ a₂)
-      = ∑ p ∈ s.offDiag, g (max p.1 p.2) := by
-        rw [hoff, sum_filter, sum_product]
-        simp_rw [sum_filter]
-    _ = ∑ p ∈ s ×ˢ s with p.1 < p.2, 2 • g p.2 := by
-        rw [sum_offDiag_eq_sum_lt_add_swap]
-        refine sum_congr rfl fun p hp ↦ ?_
-        have h := (mem_filter.1 hp).2
-        simp only [Prod.fst_swap, Prod.snd_swap, max_eq_right h.le, max_eq_left h.le, two_nsmul]
-    _ = 2 • ∑ a ∈ s, #{b ∈ s | b < a} • g a := by
-        rw [sum_nsmul, sum_filter, sum_product_right]
-        refine congr_arg _ (sum_congr rfl fun a _ ↦ ?_)
-        dsimp only
-        rw [← sum_filter, sum_const]
-
 /-- A function symmetric on a finite set `s` in a linear order sums over the ordered pairs of
 distinct elements of `s` to twice its sum over the increasing pairs. -/
 theorem sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt {ι M : Type*} [LinearOrder ι]
@@ -555,6 +530,18 @@ theorem sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt {ι M : Type*} [LinearO
     _ = 2 • ∑ b ∈ s, ∑ a ∈ s with a < b, f a b := by
         rw [sum_nsmul, sum_filter, sum_product_right]
         simp_rw [sum_filter]
+
+/-- The sum of `g (max a₁ a₂)` over the ordered pairs of distinct elements of a finite set `s` in a
+linear order is twice the sum over `a ∈ s` of `g a`, taken once for each element of `s` below
+`a`. -/
+theorem sum_sum_filter_ne_max_eq {ι M : Type*} [LinearOrder ι] [AddCommMonoid M]
+    (s : Finset ι) (g : ι → M) :
+    ∑ a₁ ∈ s, ∑ a₂ ∈ s with a₂ ≠ a₁, g (max a₁ a₂) = 2 • ∑ a ∈ s, #{b ∈ s | b < a} • g a := by
+  rw [sum_sum_filter_ne_eq_two_nsmul_sum_sum_filter_lt s (fun a b ↦ g (max a b))
+    fun i _ j _ ↦ by rw [max_comm]]
+  refine congr_arg _ (sum_congr rfl fun a _ ↦ ?_)
+  rw [← sum_const]
+  exact sum_congr rfl fun b hb ↦ by rw [max_eq_right (mem_filter.1 hb).2.le]
 
 /-- **A sum over the ordered pairs of a finite set, split into the diagonal and the increasing
 pairs.** A function sums over `s ×ˢ s` to its sum over the diagonal, plus the sum over the
