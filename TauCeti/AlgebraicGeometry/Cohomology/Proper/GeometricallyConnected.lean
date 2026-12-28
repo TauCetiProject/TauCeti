@@ -15,13 +15,13 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Semicontinuity
+import TauCeti.AlgebraicGeometry.Cohomology.Fiber.StructureSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.Geometrically.Descent
-import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Generic
@@ -41,8 +41,9 @@ Noetherian scheme, for instance a proper smooth morphism. The set of points `s` 
 (`AlgebraicGeometry.Scheme.Hom.isOpen_setOf_geometricallyConnected_fiberToSpecResidueField`).
 
 A geometrically reduced proper scheme `X_s` over `κ(s)` is geometrically connected exactly when it
-is nonempty and `dim H⁰(X_s, 𝒪) ≤ 1`, that is, when its global functions are the constants. The
-second condition is open by the semicontinuity theorem, and the first because `f` is open. The
+is nonempty and `dim H⁰(X_s, 𝒪) ≤ 1`, that is, when its global functions are the constants; the
+dimension is then one (`AlgebraicGeometry.Scheme.Hom.fiberCohomologyFinrank_zero_trivial_eq_one`).
+The second condition is open by the semicontinuity theorem, and the first because `f` is open. The
 characterization holds for all proper morphisms with geometrically reduced fibres
 (`AlgebraicGeometry.Scheme.Hom.geometricallyConnected_fiberToSpecResidueField_iff`).
 
@@ -92,14 +93,10 @@ theorem geometricallyConnected_fiberToSpecResidueField_iff [IsProper f]
   have : IsProper (F ↘ Spec (.of K)) := inferInstanceAs (IsProper (f.fiberToSpecResidueField s))
   have : GeometricallyReduced (F ↘ Spec (.of K)) :=
     inferInstanceAs (GeometricallyReduced (f.fiberToSpecResidueField s))
-  have hrank : Modules.fiberCohomologyFinrank (InvertibleSheaf.trivial X).obj f 0 s =
-      Module.finrank K (Cohomology (InvertibleSheaf.trivial F).obj 0) := by
-    rw [Modules.fiberCohomologyFinrank_def]
-    exact Modules.finrank_cohomology_congr K (InvertibleSheaf.pullbackTrivialObjIso (f.fiberι s)) 0
   have hne : s ∈ Set.range f ↔ Nonempty F := by
     rw [← Set.range_nonempty_iff_nonempty (f := f.fiberι s), f.range_fiberι,
       Set.preimage_singleton_nonempty]
-  rw [hrank, hne]
+  rw [hne]
   have hmap : Modules.baseRingToGlobalSections K F =
       (F ↘ Spec (.of K)).appTop.hom.comp (Scheme.ΓSpecIso (.of K)).inv.hom :=
     RingHom.ext fun c ↦ Modules.baseRingToGlobalSections_apply K F c
@@ -108,12 +105,9 @@ theorem geometricallyConnected_fiberToSpecResidueField_iff [IsProper f]
     have : GeometricallyConnected (F ↘ Spec (.of K)) := h
     have : ConnectedSpace F := GeometricallyConnected.connectedSpace_of_subsingleton
       (F ↘ Spec (.of K))
-    refine ⟨?_, inferInstance⟩
-    rw [finrank_cohomology_zero_trivial_eq_one_of_surjective K
-      (F.baseRingToGlobalSections_bijective_of_geometricallyReduced_of_geometricallyConnected
-        K).surjective]
-    exact one_lt_two
+    exact ⟨(f.fiberCohomologyFinrank_zero_trivial_eq_one s).trans_lt one_lt_two, inferInstance⟩
   · rintro ⟨h, _⟩
+    rw [f.fiberCohomologyFinrank_trivial] at h
     have h1 := (finrank_cohomology_zero_trivial_eq_one_iff_bijective K).mp
       (le_antisymm (Nat.lt_succ_iff.mp h) (Modules.finrank_cohomology_zero_trivial_pos K (X := F)))
     rw [hmap, RingHom.coe_comp, Function.Bijective.of_comp_iff _
