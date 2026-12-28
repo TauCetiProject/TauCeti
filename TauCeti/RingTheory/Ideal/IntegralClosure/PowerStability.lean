@@ -38,8 +38,8 @@ of the Rees algebra `R[It]` of polynomials.
   the power series Rees algebra of `I`.
 * `Ideal.exists_integralClosure_pow_add_eq_of_fg_span`: if these monomials span a finitely generated
   module, then `(I ^ (n + k))‾ = I ^ n * (I ^ k)‾` for some `k` and all `n`.
-* `Ideal.exists_integralClosure_pow_add_eq_of_isN1`: over a Noetherian domain this holds as soon as
-  the power series Rees algebra of `I` is N-1.
+* `Ideal.exists_integralClosure_pow_add_eq_of_isN1_reesPowerSeries`: over a Noetherian domain this
+  holds as soon as the power series Rees algebra of `I` is N-1.
 
 ## References
 
@@ -108,8 +108,8 @@ theorem exists_integralClosure_pow_add_eq_of_fg_span
 /-- Let `I` be an ideal of a Noetherian domain. If the power series Rees algebra of `I` is N-1,
 then the integral closures of the powers of `I` are eventually the powers of `I` times a fixed
 one. -/
-theorem exists_integralClosure_pow_add_eq_of_isN1 [IsDomain R] [IsNoetherianRing R]
-    [TauCeti.Ring.IsN1 I.reesPowerSeries] :
+theorem exists_integralClosure_pow_add_eq_of_isN1_reesPowerSeries [IsDomain R]
+    [IsNoetherianRing R] [TauCeti.Ring.IsN1 I.reesPowerSeries] :
     ∃ k : ℕ, ∀ n : ℕ,
       (I ^ (n + k)).integralClosure = I ^ n * (I ^ k).integralClosure := by
   refine exists_integralClosure_pow_add_eq_of_fg_span
@@ -120,9 +120,7 @@ theorem exists_integralClosure_pow_add_eq_of_isN1 [IsDomain R] [IsNoetherianRing
   by_cases hI : I ^ n = ⊥
   · -- The integral closure of the zero ideal is zero.
     have hc0 : c = 0 := by
-      have := integralClosure_le_radical _ hc
-      rwa [hI, ← Ideal.zero_eq_bot, ← nilradical, nilradical_eq_zero, Ideal.zero_eq_bot,
-        mem_bot] at this
+      simpa [hI, radical_bot_of_isReduced] using integralClosure_le_radical _ hc
     exact ⟨1, one_ne_zero, 0, by simp [hc0]⟩
   -- A nonzero `b ∈ I ^ n`, as a constant, carries `c X ^ n` to `b c X ^ n`.
   obtain ⟨b, hb, hb0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hI
