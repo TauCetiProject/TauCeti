@@ -27,8 +27,9 @@ fibre and every pair of atlas charts, the coordinates of `A y` applied to the ch
 ## Main results
 
 * `TauCeti.isContinuousBundleMap_id`: the identity bundle map is continuous in charts.
-* `TauCeti.isContinuousBundleMap_id_of_continuous`: a bundle map over the identity of the base is
-  continuous in charts when it is continuous on total spaces.
+* `TauCeti.isContinuousBundleMap_of_continuous`: a bundle map covering a continuous map is
+  continuous in charts when it is the restriction to fibres of a continuous map of total spaces;
+  `TauCeti.isContinuousBundleMap_id_of_continuous` is the case of the identity of the base.
 * `TauCeti.IsContinuousBundleMap.comp`: the composite of bundle maps continuous in charts, the
   second covering a continuous map, is continuous in charts when the middle bundle has finite rank.
 * `TauCeti.IsContinuousBundleMap.continuous_section`: a bundle map continuous in charts, covering a
@@ -91,6 +92,23 @@ theorem isContinuousBundleMap_id :
     e'.continuousLinearMapAt_apply_of_mem (R := 𝕜) hx.2, ContinuousLinearEquiv.coe_coe,
     e.coordChangeL_apply e' hx]
 
+/-- A bundle map `A y : E (ψ y) →L[𝕜] E' y` covering a continuous map `ψ` is continuous in charts as
+soon as its fibre maps are the restrictions of a continuous map `Φ` of total spaces. -/
+theorem isContinuousBundleMap_of_continuous (hψ : Continuous ψ) {A : ∀ y, E (ψ y) →L[𝕜] E' y}
+    {Φ : TotalSpace F E → TotalSpace F' E'} (hΦ : Continuous Φ)
+    (h : ∀ y v, Φ ⟨ψ y, v⟩ = ⟨y, A y v⟩) : IsContinuousBundleMap 𝕜 F F' ψ A := by
+  refine isContinuousBundleMap_iff.2 fun e _ e' _ v ↦ ?_
+  -- The image under `Φ` of the chart section through `v` is a continuous section.
+  have hs : ContinuousOn (fun y ↦ TotalSpace.mk' F' y (A y (e.symm (ψ y) v)))
+      (ψ ⁻¹' e.baseSet ∩ e'.baseSet) :=
+    (hΦ.comp_continuousOn (e.continuousOn_symm.comp
+      (hψ.prodMk (continuous_const (y := v))).continuousOn
+      fun y (hy : y ∈ ψ ⁻¹' e.baseSet ∩ e'.baseSet) ↦ ⟨hy.1, mem_univ _⟩)).congr
+      fun y _ ↦ (h y (e.symm (ψ y) v)).symm
+  refine ((e'.continuousOn_section_iff inter_subset_right).1 hs).congr fun y hy ↦ ?_
+  have hy₁ : ψ y ∈ e.baseSet := hy.1
+  simp [e'.continuousLinearMapAt_apply_of_mem 𝕜 hy.2, e.symmL_apply hy₁]
+
 /-- A family of continuous linear maps `A x : E x →L[𝕜] E₂ x` between vector bundles over the same
 base, a bundle map over the identity, is continuous in charts as soon as it is continuous on total
 spaces. -/
@@ -99,16 +117,8 @@ theorem isContinuousBundleMap_id_of_continuous {E₂ : M → Type*}
     [∀ x, NormedSpace 𝕜 (E₂ x)] [FiberBundle F' E₂] [VectorBundle 𝕜 F' E₂]
     {A : ∀ x, E x →L[𝕜] E₂ x}
     (hA : Continuous fun z : TotalSpace F E ↦ TotalSpace.mk' F' z.proj (A z.proj z.snd)) :
-    IsContinuousBundleMap 𝕜 F F' id A := by
-  refine isContinuousBundleMap_iff.2 fun e _ e' _ v ↦ ?_
-  -- The image under `A` of the chart section through `v` is a continuous section.
-  have h : ContinuousOn (fun y ↦ TotalSpace.mk' F' y (A y (e.symm y v)))
-      (e.baseSet ∩ e'.baseSet) :=
-    hA.comp_continuousOn (e.continuousOn_symm.comp
-      (continuous_id.prodMk continuous_const).continuousOn
-      fun y (hy : y ∈ e.baseSet ∩ e'.baseSet) ↦ ⟨hy.1, mem_univ _⟩)
-  refine ((e'.continuousOn_section_iff inter_subset_right).1 h).congr fun y hy ↦ ?_
-  simp [e'.continuousLinearMapAt_apply_of_mem 𝕜 hy.2, e.symmL_apply hy.1]
+    IsContinuousBundleMap 𝕜 F F' id A :=
+  isContinuousBundleMap_of_continuous continuous_id hA fun _ _ ↦ rfl
 
 /-- The composite `z ↦ A₂ z ∘ A (ψ₂ z)` of a bundle map `A` covering `ψ` and a bundle map `A₂`
 covering a continuous map `ψ₂`, both continuous in charts, is continuous in charts when the middle
