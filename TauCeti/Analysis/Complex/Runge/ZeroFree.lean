@@ -119,8 +119,8 @@ private theorem IsRungeCompactPair.isUnitMulExpNear_sub (hRunge : IsRungeCompact
   obtain ⟨hΩ, hK, hKΩ, hfill⟩ := isRungeCompactPair_iff.mp hRunge
   by_cases hbH : b ∈ filledHull K
   · obtain ⟨a, ha, haΩ⟩ := not_subset.mp
-      ((isFilledIn_iff_forall_mem_filledHull_sdiff_not_connectedComponentIn_subset hK.isClosed hΩ
-        hKΩ).mp hfill b ⟨hbH, hb⟩)
+      ((isFilledIn_iff_forall_mem_filledHull_sdiff_not_connectedComponentIn_subset
+        (hΩ.sdiff hK.isClosed) hKΩ).mp hfill b ⟨hbH, hb⟩)
     have hba : b ∈ connectedComponentIn Kᶜ a := by
       rw [← connectedComponentIn_eq ha]
       exact mem_connectedComponentIn hb

@@ -23,8 +23,8 @@ harmonic, on all of `Ω`.
 In a proper, locally connected metric space,
 `TauCeti.isFilledIn_iff_forall_mem_filledHull_sdiff_not_connectedComponentIn_subset` recasts the
 condition through the bounded components of `Kᶜ`, which make up the filled hull
-`TauCeti.filledHull K \ K`: for closed `K ⊆ Ω`, the set `K` is filled in `Ω` exactly when every
-bounded connected component of `Kᶜ` meets `Ωᶜ`. This is the form in which the condition enters
+`TauCeti.filledHull K \ K`: for `K ⊆ Ω` with `Ω \ K` open, the set `K` is filled in `Ω` exactly
+when every bounded connected component of `Kᶜ` meets `Ωᶜ`. This is the form in which the condition enters
 unique-continuation arguments on the complement of `K`: each component of `Kᶜ` is unbounded or
 reaches a point outside `Ω`.
 For `Ω` the whole space, being filled in it means being equal to the filled hull
@@ -40,8 +40,8 @@ Filled compact exhaustions of open sets in proper real normed spaces are constru
   component of `Kᶜ` meets `Ωᶜ` (without closedness, openness, or local connectedness).
 * `TauCeti.isFilledIn_iff_forall_mem_filledHull_sdiff_not_connectedComponentIn_subset`: the same
   condition through the bounded components of `Kᶜ`.
-* `TauCeti.isFilledIn_univ_iff`: a closed set is filled in the whole space exactly when it equals
-  its filled hull.
+* `TauCeti.isFilledIn_univ_iff`: a set is filled in the whole space exactly when it equals its
+  filled hull.
 * `TauCeti.fillIn`: the closure operator on `Set X` sending `K` to `K` together with all
   connected components of `Ω \ K` having compact closure contained in `Ω`. Its closed sets are the
   sets filled in `Ω` (`TauCeti.isClosed_fillIn_iff`), so extensivity, monotonicity, idempotence
@@ -388,7 +388,7 @@ theorem _root_.IsCompact.fillIn_of_forall_isCompact_connectedComponent_inter_non
     (hΩK : IsOpen (Ω \ K))
     (hX : ∀ x : X, connectedComponent x ⊆ Ω → IsCompact (connectedComponent x) →
       (connectedComponent x ∩ K).Nonempty) : IsCompact (TauCeti.fillIn Ω K) := by
-  refine hK.isCompact_of_isClosed_forall_isCompact_connectedComponent_inter_nonempty
+  refine hK.of_isClosed_of_forall_isCompact_closure_connectedComponentIn_compl
     (hK.isClosed.fillIn hΩK) (fun x hx ↦ ?_) (fun x hx hxcpt ↦ ?_)
   · exact mem_fillIn_univ_iff.mp (hΩK.fillIn_subset_fillIn (subset_univ Ω) hx)
   · rcases mem_fillIn_iff.mp hx with hxK | ⟨hxΩK, -, hsub⟩
@@ -488,11 +488,11 @@ theorem IsFilledIn.compl_inter_connectedComponentIn_nonempty (hfill : IsFilledIn
 
 variable [LocallyConnectedSpace X]
 
-/-- **Filledness through the filled hull.** For a closed set `K` inside an open set `Ω` of a proper,
-locally connected metric space, `K` is filled in `Ω` exactly when no bounded connected component
-of `Kᶜ` lies in `Ω`, i.e. every bounded component of `Kᶜ` meets `Ωᶜ`. -/
+/-- **Filledness through the filled hull.** For `K ⊆ Ω` with `Ω \ K` open in a proper, locally
+connected metric space, `K` is filled in `Ω` exactly when no bounded connected component of `Kᶜ`
+lies in `Ω`, i.e. every bounded component of `Kᶜ` meets `Ωᶜ`. -/
 theorem isFilledIn_iff_forall_mem_filledHull_sdiff_not_connectedComponentIn_subset
-    (hK : IsClosed K) (hΩ : IsOpen Ω) (hKΩ : K ⊆ Ω) :
+    (hΩK : IsOpen (Ω \ K)) (hKΩ : K ⊆ Ω) :
     IsFilledIn K Ω ↔ ∀ x ∈ filledHull K \ K, ¬ connectedComponentIn Kᶜ x ⊆ Ω := by
   constructor
   · intro h x hx
@@ -501,18 +501,9 @@ theorem isFilledIn_iff_forall_mem_filledHull_sdiff_not_connectedComponentIn_subs
   · -- A relatively compact component of `Ω \ K` equals the component of `x` in `Kᶜ`.
     rintro h x hx ⟨hcpt, hsub⟩
     have hD : connectedComponentIn (Ω \ K) x = connectedComponentIn Kᶜ x :=
-      connectedComponentIn_sdiff_eq_of_closure_subset (hΩ.sdiff hK) hx hsub
+      connectedComponentIn_sdiff_eq_of_closure_subset hΩK hx hsub
     exact h x ⟨mem_filledHull_iff.mpr (hD ▸ hcpt.isBounded.subset subset_closure), hx.2⟩
       (hD ▸ subset_closure.trans hsub)
-
-/-- A closed set is filled in the whole space exactly when it equals its filled hull, i.e. its
-complement has no bounded connected component. -/
-theorem isFilledIn_univ_iff (hK : IsClosed K) : IsFilledIn K univ ↔ filledHull K = K := by
-  rw [isFilledIn_iff_forall_mem_filledHull_sdiff_not_connectedComponentIn_subset hK isOpen_univ
-    (subset_univ K)]
-  exact ⟨fun h => Subset.antisymm
-      (fun x hx => by_contra fun hxK => h x ⟨hx, hxK⟩ (subset_univ _)) subset_filledHull,
-    fun h x hx _ => hx.2 (h ▸ hx.1)⟩
 
 omit [LocallyConnectedSpace X] in
 /-- Filling `K` in the whole space `Set.univ` of a proper pseudometric space equals
@@ -520,6 +511,12 @@ omit [LocallyConnectedSpace X] in
 @[simp]
 theorem fillIn_univ (K : Set X) : fillIn univ K = filledHull K :=
   fillIn_univ_eq_filledHull (fun _ => isBounded_iff_isCompact_closure) K
+
+omit [LocallyConnectedSpace X] in
+/-- A set is filled in the whole space exactly when it equals its filled hull, i.e. its
+complement has no bounded connected component. -/
+theorem isFilledIn_univ_iff : IsFilledIn K univ ↔ filledHull K = K := by
+  rw [← fillIn_eq_self_iff_isFilledIn, fillIn_univ]
 
 omit [ProperSpace X] in
 /-- When `Ω \ K` is open in a locally connected pseudometric space, `TauCeti.fillIn Ω K` lies

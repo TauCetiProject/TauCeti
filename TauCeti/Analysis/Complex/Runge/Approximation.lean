@@ -252,7 +252,7 @@ theorem _root_.IsCompact.isConnected_compl_iff_forall_differentiableOn_exists_po
       ∀ f : ℂ → ℂ, DifferentiableOn ℂ f U →
         ∀ ε > 0, ∃ p : Polynomial ℂ, ∀ z ∈ K, ‖f z - p.eval z‖ < ε := by
   rw [← filledHull_eq_self_iff_isConnected_compl Complex.one_lt_rank_real_complex hK.isBounded,
-    ← isFilledIn_univ_iff hK.isClosed]
+    ← isFilledIn_univ_iff]
   refine ⟨fun hfill U hU hKU f hf ε hε =>
     hfill.exists_polynomial_norm_sub_lt hK hU hKU hf hε, fun h => ?_⟩
   exact ((isRungeCompactPair_iff_approximation isOpen_univ hK (subset_univ K)).mpr

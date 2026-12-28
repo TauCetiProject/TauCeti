@@ -87,7 +87,7 @@ Carathéodory boundary correspondence in `TauCeti/Analysis/Complex/Conformal/Car
   filled hull lies in it.
 * `TauCeti.subset_filledHull_of_frontier_subset` — a bounded set whose frontier `K` swallows
   lies in the filled hull, with no connectivity asked of it.
-* `IsCompact.isCompact_of_isClosed_forall_isCompact_connectedComponent_inter_nonempty` — in a
+* `IsCompact.of_isClosed_of_forall_isCompact_closure_connectedComponentIn_compl` — in a
   locally compact Hausdorff, locally connected space, a closed set `S` is compact if every point
   of `S` has compact closure of its component in `Kᶜ` for a compact set `K` and every compact
   connected component of a point of `S` meets `K`.
@@ -291,7 +291,7 @@ variable {X : Type*} [TopologicalSpace X] [T2Space X] [WeaklyLocallyCompactSpace
 Hausdorff, locally connected space, let `K` be compact and `S` a closed set every point of which
 has compact closure of its component in `Kᶜ`. If every compact connected component of a point of
 `S` meets `K`, then `S` is compact. -/
-theorem IsCompact.isCompact_of_isClosed_forall_isCompact_connectedComponent_inter_nonempty
+theorem IsCompact.of_isClosed_of_forall_isCompact_closure_connectedComponentIn_compl
     [LocallyConnectedSpace X] {K S : Set X} (hK : IsCompact K) (hSclosed : IsClosed S)
     (hSB : ∀ x ∈ S, IsCompact (closure (connectedComponentIn Kᶜ x)))
     (hcomp : ∀ x ∈ S, IsCompact (connectedComponent x) →
@@ -339,7 +339,7 @@ theorem IsCompact.isCompact_setOf_isCompact_closure_connectedComponentIn_compl
       ext x
       simp [B, Bornology.relativelyCompact.isBounded_iff]
     exact hBK ▸ hK.isClosed.isClosed_filledHull
-  exact hK.isCompact_of_isClosed_forall_isCompact_connectedComponent_inter_nonempty hB
+  exact hK.of_isClosed_of_forall_isCompact_closure_connectedComponentIn_compl hB
     (fun _ hx => hx) (fun x _ hx => absurd hx (hX x))
 
 namespace TauCeti

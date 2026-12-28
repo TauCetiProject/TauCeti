@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.FilledIn.Basic
-import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Filled compact exhaustions
