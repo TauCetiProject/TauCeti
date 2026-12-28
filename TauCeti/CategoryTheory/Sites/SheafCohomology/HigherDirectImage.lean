@@ -112,22 +112,6 @@ variable (J : GrothendieckTopology C) (K : GrothendieckTopology D) [u.IsContinuo
   [HasSheafify J AddCommGrpCat.{v}] [HasSheafify K AddCommGrpCat.{v}]
   [HasExt.{v} (Sheaf K AddCommGrpCat.{v})]
 
-private noncomputable def pushforwardPresheafHomologyIso (i : ℕ) :
-    (u.sheafPushforwardContinuous AddCommGrpCat.{v} J K).mapHomologicalComplex (.up ℕ) ⋙
-      (sheafToPresheaf J AddCommGrpCat.{v}).mapHomologicalComplex (.up ℕ) ⋙
-      HomologicalComplex.homologyFunctor _ _ i ≅
-    (sheafToPresheaf K AddCommGrpCat.{v}).mapHomologicalComplex (.up ℕ) ⋙
-      HomologicalComplex.homologyFunctor _ _ i ⋙
-      (whiskeringLeft Cᵒᵖ Dᵒᵖ AddCommGrpCat.{v}).obj u.op :=
-  let W := (whiskeringLeft Cᵒᵖ Dᵒᵖ AddCommGrpCat.{v}).obj u.op
-  Functor.isoWhiskerRight
-    (Functor.mapHomologicalComplexCompIso (Iso.refl _) _ ≪≫
-      NatIso.mapHomologicalComplex
-        (u.sheafPushforwardContinuousCompSheafToPresheafIso AddCommGrpCat.{v} J K) _ ≪≫
-      (Functor.mapHomologicalComplexCompIso (Iso.refl _) _).symm)
-    (HomologicalComplex.homologyFunctor _ _ i) ≪≫
-    Functor.isoWhiskerLeft _ (W.mapHomologicalComplexCompHomologyFunctorIso _ i)
-
 section Resolution
 
 variable {F : Sheaf K AddCommGrpCat.{v}} {L : CochainComplex (Sheaf K AddCommGrpCat.{v}) ℕ}
@@ -147,7 +131,7 @@ noncomputable def sheafPushforwardContinuousHomologyIsoSheafify :
   let W := (whiskeringLeft Cᵒᵖ Dᵒᵖ AddCommGrpCat.{v}).obj u.op
   (J.homologyFunctorIsoSheafify AddCommGrpCat.{v} _ i).app _ ≪≫
     (presheafToSheaf J AddCommGrpCat.{v}).mapIso
-      ((pushforwardPresheafHomologyIso u J K i).app L ≪≫
+      ((pushforwardPresheafHomologyIso u AddCommGrpCat.{v} J K (.up ℕ) i).app L ≪≫
         W.mapIso (Sheaf.H'.homologyIsoCohomologyPresheaf ι hι hι' hL hLV i))
 
 end Resolution
@@ -191,9 +175,9 @@ theorem sheafHigherDirectImageObjIsoSheafify_hom_naturality
   simp only [Functor.comp_map, ← Functor.map_comp]
   apply congrArg ((J.homologyFunctorIsoSheafify AddCommGrpCat.{v} _ i).hom.app _ ≫ ·)
   congr 1
-  erw [(pushforwardPresheafHomologyIso u J K i).hom.naturality_assoc ψ]
+  erw [(pushforwardPresheafHomologyIso u AddCommGrpCat.{v} J K (.up ℕ) i).hom.naturality_assoc ψ]
   simp only [Functor.comp_map, Category.assoc]
-  apply congrArg ((pushforwardPresheafHomologyIso u J K i).hom.app _ ≫ ·)
+  apply congrArg ((pushforwardPresheafHomologyIso u AddCommGrpCat.{v} J K (.up ℕ) i).hom.app _ ≫ ·)
   erw [← W.map_comp, ← W.map_comp,
     Sheaf.H'.homologyMap_comp_homologyIsoCohomologyPresheaf_hom
       (I.ι.f 0) I.ι_f_zero_comp_complex_d I.exact₀ I.cocomplex_exactAt_succ

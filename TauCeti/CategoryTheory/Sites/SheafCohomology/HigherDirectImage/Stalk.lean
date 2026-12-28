@@ -47,4 +47,14 @@ def sheafHigherDirectImageFiberIso (n : ℕ) :
     Functor.isoWhiskerLeft P (Φ.presheafToSheafCompSheafFiberIso AddCommGrpCat.{v}) ≪≫
     Functor.associator _ _ _
 
+/-- The inverse comparison takes the canonical germ in the sheafification and
+then applies the inverse of the sheafified higher direct image comparison. -/
+@[reassoc]
+theorem sheafHigherDirectImageFiberIso_inv_app (n : ℕ) (F : Sheaf K AddCommGrpCat.{v}) :
+    (Φ.sheafHigherDirectImageFiberIso u n).inv.app F =
+      (Φ.presheafToSheafCompSheafFiberIso AddCommGrpCat.{v}).inv.app
+        (u.op ⋙ F.cohomologyPresheaf n) ≫
+      Φ.sheafFiber.map (u.sheafHigherDirectImageObjIsoSheafify J K F n).inv := by
+  simp [sheafHigherDirectImageFiberIso]
+
 end CategoryTheory.GrothendieckTopology.Point

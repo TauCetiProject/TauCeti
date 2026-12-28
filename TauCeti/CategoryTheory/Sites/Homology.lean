@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.Functor
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+public import TauCeti.CategoryTheory.Sites.Continuous
 
 import Mathlib.Algebra.Homology.HomologySequenceLemmas
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
@@ -87,6 +88,33 @@ noncomputable def homologyFunctorIsoSheafify :
     Functor.isoWhiskerLeft _ ((presheafToSheaf J A).mapHomologicalComplexCompHomologyFunctorIso c i)
 
 end CategoryTheory.GrothendieckTopology
+
+namespace CategoryTheory.Functor
+
+variable {C : Type*} [Category* C] {D : Type*} [Category* D] (u : C ⥤ D)
+  (A : Type*) [Category* A] [Abelian A] (J : GrothendieckTopology C)
+  (K : GrothendieckTopology D) [u.IsContinuous J K] [HasSheafify J A] [HasSheafify K A]
+  {ι : Type*} (c : ComplexShape ι)
+
+/-- The presheaf homology of the pushed-forward complex is naturally isomorphic to
+the precomposition of its presheaf homology with the opposite continuous functor. -/
+noncomputable def pushforwardPresheafHomologyIso (i : ι) :
+    (u.sheafPushforwardContinuous A J K).mapHomologicalComplex c ⋙
+      (sheafToPresheaf J A).mapHomologicalComplex c ⋙
+      HomologicalComplex.homologyFunctor _ c i ≅
+    (sheafToPresheaf K A).mapHomologicalComplex c ⋙
+      HomologicalComplex.homologyFunctor _ c i ⋙
+      (whiskeringLeft Cᵒᵖ Dᵒᵖ A).obj u.op :=
+  let W := (whiskeringLeft Cᵒᵖ Dᵒᵖ A).obj u.op
+  Functor.isoWhiskerRight
+    (Functor.mapHomologicalComplexCompIso (Iso.refl _) _ ≪≫
+      NatIso.mapHomologicalComplex
+        (u.sheafPushforwardContinuousCompSheafToPresheafIso A J K) _ ≪≫
+      (Functor.mapHomologicalComplexCompIso (Iso.refl _) _).symm)
+    (HomologicalComplex.homologyFunctor _ c i) ≪≫
+    Functor.isoWhiskerLeft _ (W.mapHomologicalComplexCompHomologyFunctorIso c i)
+
+end CategoryTheory.Functor
 
 namespace HomologicalComplex
 
