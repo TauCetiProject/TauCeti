@@ -51,6 +51,8 @@ allowed, so the result applies both to embeddings and to possibly singular proje
   `ProbabilityTheory.HasLaw.add_smul_multivariateGaussian`, and
   `ProbabilityTheory.HasLaw.comp_multivariateGaussian`: the corresponding affine, scalar-affine,
   and coordinate-reindexing laws for random vectors.
+* `ProbabilityTheory.iIndepFun.hasLaw_inner_multivariateGaussian`: linear functionals of independent
+  multivariate Gaussian vectors are jointly Gaussian with diagonal covariance.
 * `ProbabilityTheory.HasGaussianLaw.add_const`,
   `ProbabilityTheory.HasGaussianLaw.map_continuousAffineMap` and
   `ProbabilityTheory.HasGaussianLaw.map_affineMap`: translates and continuous (or
@@ -76,7 +78,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
-open scoped MatrixOrder RealInnerProductSpace NNReal
+open scoped Matrix MatrixOrder RealInnerProductSpace NNReal
 
 namespace TauCeti.Probability
 
@@ -366,6 +368,26 @@ theorem HasLaw.comp_multivariateGaussian (hX : HasLaw X (multivariateGaussian m 
     HasLaw (fun ω ↦ WithLp.toLp 2 fun k ↦ X ω (f k))
       (multivariateGaussian (WithLp.toLp 2 fun k ↦ m (f k)) (S.submatrix f f)) P :=
   (HasLaw.mk (by fun_prop) (map_comp_multivariateGaussian m hS f)).comp hX
+
+/-- For independent multivariate Gaussian vectors `A i`, possibly of different dimensions, and fixed
+vectors `v i`, the random vector `(⟪v i, A i⟫)ᵢ` is Gaussian with mean `(⟪v i, m i⟫)ᵢ` and diagonal
+covariance with entries `v i ⬝ᵥ S i *ᵥ v i`. -/
+theorem iIndepFun.hasLaw_inner_multivariateGaussian {ι : κ → Type*} [∀ i, Fintype (ι i)]
+    [∀ i, DecidableEq (ι i)] {A : ∀ i, Ω → EuclideanSpace ℝ (ι i)}
+    {m : ∀ i, EuclideanSpace ℝ (ι i)} {S : ∀ i, Matrix (ι i) (ι i) ℝ} (hind : iIndepFun A P)
+    (hA : ∀ i, HasLaw (A i) (multivariateGaussian (m i) (S i)) P) (hS : ∀ i, (S i).PosSemidef)
+    (v : ∀ i, EuclideanSpace ℝ (ι i)) :
+    HasLaw (fun ω ↦ (WithLp.toLp 2 fun i ↦ ⟪v i, A i ω⟫ : EuclideanSpace ℝ κ))
+      (multivariateGaussian (WithLp.toLp 2 fun i ↦ ⟪v i, m i⟫)
+        (Matrix.diagonal fun i ↦ v i ⬝ᵥ S i *ᵥ v i)) P := by
+  have hq (i : κ) : 0 ≤ v i ⬝ᵥ S i *ᵥ v i := by
+    simpa using (hS i).dotProduct_mulVec_nonneg (v i)
+  have hdiag : (Matrix.diagonal fun i ↦ v i ⬝ᵥ S i *ᵥ v i) =
+      Matrix.diagonal fun i ↦ ((v i ⬝ᵥ S i *ᵥ v i).toNNReal : ℝ) := by
+    simp only [Real.coe_toNNReal _ (hq _)]
+  rw [hdiag, hasLaw_multivariateGaussian_diagonal_iff]
+  exact ⟨hind.comp (fun i x ↦ ⟪v i, x⟫) fun _ ↦ by fun_prop,
+    fun i ↦ (hA i).inner_multivariateGaussian (hS i) (v i)⟩
 
 section HasGaussianLaw
 

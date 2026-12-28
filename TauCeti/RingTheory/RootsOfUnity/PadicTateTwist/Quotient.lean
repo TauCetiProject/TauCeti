@@ -33,6 +33,8 @@ field extension `K / F` this is Galois-equivariance
   `proj n` is `p^n ℤ_p(1)`.
 * `TauCeti.PadicTateTwist.tateModuleTransition_surjective`,
   `TauCeti.PadicTateTwist.proj_surjective`: the transition maps and `proj n` are surjective.
+* `TauCeti.PadicTateTwist.mem_zmultiples_proj`: the components of a generator of `ℤ_p(1)` generate
+  the groups `μ_{p^n}`.
 * `TauCeti.PadicTateTwist.natCard_quotient_range_nsmulAddMonoidHom`: `ℤ_p(1) / p^n` has `p^n`
   elements.
 * `TauCeti.PadicTateTwist.quotientEquivRootsOfUnity_galoisRepresentation`: the quotient isomorphism
@@ -109,6 +111,16 @@ theorem natCard_quotient_range_nsmulAddMonoidHom [NeZero p]
         (nsmulAddMonoidHom (p ^ n) : PadicTateTwist p K →+ PadicTateTwist p K).range) = p ^ n :=
   (Nat.card_congr (TateModule.quotientEquivLevel tateModuleTransition_surjective n).toEquiv).trans
     (natCard_tateModuleLevel n)
+
+/-- If `x` generates `ℤ_p(1)` over `ℤ_p`, then its component in `μ_{p^n}` generates `μ_{p^n}`, when
+`K` has enough `p`-power roots of unity. -/
+theorem mem_zmultiples_proj [Fact p.Prime] [∀ n, HasEnoughRootsOfUnity K (p ^ n)]
+    {x : PadicTateTwist p K} (hx : Submodule.span ℤ_[p] {x} = ⊤) (n : ℕ)
+    (ζ : Additive (rootsOfUnity (p ^ n) K)) : ζ ∈ AddSubgroup.zmultiples (proj n x) := by
+  obtain ⟨y, rfl⟩ := proj_surjective n ζ
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (hx ▸ Submodule.mem_top (x := y))
+  rw [proj_smul]
+  exact AddSubgroup.nsmul_mem _ (AddSubgroup.mem_zmultiples _) _
 
 section Galois
 

@@ -478,7 +478,7 @@ theorem exists_ae_ae_value_le_mul_value_of_isUniformlyEllipticAE (ratio : ℝ) :
   rw [smul_zero, smul_zero] at hu'
   exact hH h' ha' hu' hu0 subset_rfl
 
-/-- **Meyers' higher integrability estimate.** In every dimension `n ≥ 1` there is a constant `A`,
+/-- **Meyers' higher integrability estimate.** Let `n` be the dimension. There is a constant `A`,
 depending only on the dimension and the normalization of the additive Haar measure `mu`, with the
 following property. Fix a bound `ratio` for the ellipticity ratio and
 `0 < ε ≤ meyersGain n (A (1 + ratio²))`. There is a constant `C`, depending only on the
@@ -490,9 +490,8 @@ solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ`, that is
 
 `⨍_{B(x₀, R/2)} ‖∇u‖^(2+ε) ≤ C ((⨍_{B(x₀, R)} ‖∇u‖²)^((2+ε)/2) + ⨍_{B(x₀, R)} (‖F‖/λ)^(2+ε))`.
 
-The averages are extended-valued. -/
-theorem exists_setLAverage_enorm_gradient_rpow_le_divergence_of_isUniformlyEllipticAE
-    [Nonempty ι] :
+The averages are extended-valued. For `n = 0` the gain is `0`, so no `ε` is admissible. -/
+theorem exists_setLAverage_enorm_gradient_rpow_le_divergence_of_isUniformlyEllipticAE :
     ∃ A : ℝ≥0, ∀ ratio ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + ratio ^ 2)) → ∃ C : ℝ≥0,
       ∀ {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -520,14 +519,15 @@ theorem exists_setLAverage_enorm_gradient_rpow_le_divergence_of_isUniformlyEllip
       ENNReal.ofReal_inv_of_pos h.pos, div_eq_mul_inv, mul_comm]
   simpa only [hF'] using key
 
-/-- **Meyers' theorem: higher integrability of the gradient.** In every dimension `n ≥ 1` there is
+/-- **Meyers' theorem: higher integrability of the gradient.** Let `n` be the dimension. There is
 a constant `A`, depending only on the dimension and the normalization of `mu`, with the following
 property. Fix a bound `ratio` for the ellipticity ratio. Let `a` be measurable and uniformly
 elliptic on `Ω` in the inverse-coercive sense with constants `λ, Λ`, `Λ ≤ ratio · λ`, not
 necessarily symmetric, let `F ∈ L²(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` satisfy `a(u, v) = -∫_Ω ⟪F, ∇v⟫`
 for every `v ∈ H¹₀(Ω)`. If `B(x₀, R) ⊆ Ω`, `0 < ε ≤ meyersGain n (A (1 + ratio²))` and `F` lies
-in `L^{2+ε}(B(x₀, R))`, then `∇u` lies in `L^{2+ε}(B(x₀, R/2))`. -/
-theorem exists_memLp_gradient_ball_divergence_of_isUniformlyEllipticAE [Nonempty ι] :
+in `L^{2+ε}(B(x₀, R))`, then `∇u` lies in `L^{2+ε}(B(x₀, R/2))`. For `n = 0` the gain is `0`, so
+no `ε` is admissible. -/
+theorem exists_memLp_gradient_ball_divergence_of_isUniformlyEllipticAE :
     ∃ A : ℝ≥0, ∀ ratio ε : ℝ, 0 < ε →
       ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + ratio ^ 2)) →
       ∀ {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}

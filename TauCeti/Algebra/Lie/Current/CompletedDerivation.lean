@@ -124,6 +124,14 @@ theorem eq_vectorFieldCompletedEnvelopingDerivation (h : R⸨X⸩) {f : Û → �
   apply derivationLieAlgebra.eq_extend _ _ _ _ _ hf
   simpa only [coe_toCompletedEnveloping_toNonUnitalAlgHom] using he
 
+/-- The completed vector field `h d/dt` acts on the image of a current by `h d/dt` on the
+current. -/
+theorem vectorFieldCompletedEnvelopingDerivation_envelopingι (h : R⸨X⸩) (u : currentAlgebra R L) :
+    (vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a h : Module.End R Û)
+        (i (envelopingι c a u)) = i (envelopingι c a (vectorFieldDerivation R L h u)) := by
+  rw [coe_toCompletedEnveloping, vectorFieldCompletedEnvelopingDerivation_toLimQuotients,
+    vectorFieldEnvelopingDerivation_envelopingι, coe_toCompletedEnveloping]
+
 /-- Monomial vector fields `tᵐ d/dt` on completed current generators send `x_k` to
 `k x_{m + k - 1}`. -/
 theorem vectorFieldCompletedEnvelopingDerivation_single_envelopingι_single_tmul
@@ -132,9 +140,8 @@ theorem vectorFieldCompletedEnvelopingDerivation_single_envelopingι_single_tmul
         Module.End R Û)
         (i (envelopingι c a (HahnSeries.single k r ⊗ₜ[R] x))) =
       k • i (envelopingι c a (HahnSeries.single (m + k - 1) r ⊗ₜ[R] x)) := by
-  simp only [coe_toCompletedEnveloping, vectorFieldCompletedEnvelopingDerivation_toLimQuotients,
-    vectorFieldEnvelopingDerivation_envelopingι, vectorFieldDerivation_single_single_tmul,
-    map_zsmul]
+  rw [vectorFieldCompletedEnvelopingDerivation_envelopingι,
+    vectorFieldDerivation_single_single_tmul, map_zsmul, map_zsmul]
 
 /-- The Witt vector field `t^{m+1} d/dt` on completed current generators sends `x_k` to
 `k x_{m+k}`. -/
@@ -222,9 +229,8 @@ theorem vectorFieldCompletedEnvelopingDerivation_neg (h : R⸨X⸩) :
     exact (continuous_vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a h).neg
   refine derivationLieAlgebra_ext_single Φ hΦ hΦs a
     (continuous_vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a (-h)) hneg fun m x ↦ ?_
-  simp only [NegMemClass.coe_neg, LinearMap.neg_apply, coe_toCompletedEnveloping,
-    vectorFieldCompletedEnvelopingDerivation_toLimQuotients,
-    vectorFieldEnvelopingDerivation_envelopingι, vectorFieldDerivation_neg,
+  simp only [NegMemClass.coe_neg, LinearMap.neg_apply,
+    vectorFieldCompletedEnvelopingDerivation_envelopingι, vectorFieldDerivation_neg,
     LieDerivation.neg_apply, map_neg]
 
 end TauCeti.CurrentAlgebra

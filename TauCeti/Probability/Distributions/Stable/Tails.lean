@@ -24,8 +24,9 @@ and
 
 `Gamma α * sin (π * α / 2) / π * (1 - β)`.
 
-The constant `Gamma α * sin (π * α / 2) / π` is `TauCeti.Probability.stableTailConstant α`, and is
-`1 / π` for `α = 1`.
+The constant `Gamma α * sin (π * α / 2) / π` is `TauCeti.Probability.stableTailConstant α`. It is
+`1 / π` for `α = 1` and `1 / √(2 π)` for `α = 1 / 2`
+(`TauCeti.Probability.stableTailConstant_one`, `TauCeti.Probability.stableTailConstant_one_half`).
 
 These constants determine the range of the skewness: if `x ^ α P(A x)` and `x ^ α P(B x)` tend to
 `stableTailConstant α * s ^ α * (1 + β)` and `stableTailConstant α * s ^ α * (1 - β)`, with `s > 0`,
@@ -56,6 +57,14 @@ def stableTailConstant (α : ℝ) : ℝ :=
 /-- The stable tail constant in terms of the Gamma and sine functions. -/
 theorem stableTailConstant_def (α : ℝ) :
     stableTailConstant α = Gamma α * sin (π * α / 2) / π := (rfl)
+
+/-- The stable tail constant at shape one half, the shape of the Lévy laws, is `1 / √(2 π)`. -/
+@[simp]
+theorem stableTailConstant_one_half : stableTailConstant 2⁻¹ = (√(2 * π))⁻¹ := by
+  rw [stableTailConstant, ← one_div, Gamma_one_half_eq,
+    show π * (1 / 2) / 2 = π / 4 by ring, sin_pi_div_four, sqrt_mul zero_le_two]
+  field_simp
+  rw [sq_sqrt zero_le_two, sq_sqrt pi_pos.le, mul_comm]
 
 /-- At the Gaussian shape the stable tail constant vanishes. -/
 @[simp]

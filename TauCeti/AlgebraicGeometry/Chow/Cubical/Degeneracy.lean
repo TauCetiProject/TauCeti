@@ -364,13 +364,9 @@ theorem cubicalFace_succAbove_cubicalCyclesDegen (l : Fin (n + 2)) (i : Fin (n +
     cubicalFace k j (l.succAbove i) ε (cubicalCyclesDegen j l α) =
       cubicalCyclesDegen j (i.predAbove l) (cubicalFace k j i ε α) := by
   apply Subtype.ext
-  refine AlgebraicCycle.map_height_injective_of_isClosedImmersion
-    (cubeFace X (l.succAbove i) (if ε then 1 else 0)) ?_
-  rw [map_cubicalFace, coe_cubicalCyclesDegen, coe_cubicalCyclesDegen,
-    AlgebraicCycle.map_height_pullback_of_isClosedImmersion
-      (isPullback_cubeFace_succAbove_cubeForget l i _),
-    map_cubicalFace, pullback_principalIntersection k (cubeForget X l) 1,
-    cubeForget_appTop_cubeFaceEquation]
+  rw [coe_cubicalCyclesDegen (i.predAbove l)]
+  exact coe_cubicalFace_eq_pullback k 1 (cubeFace_cubeForget_succAbove l i _)
+    (cubeForget_appTop_cubeFaceEquation l i _) (coe_cubicalCyclesDegen l α)
 
 end OverField
 

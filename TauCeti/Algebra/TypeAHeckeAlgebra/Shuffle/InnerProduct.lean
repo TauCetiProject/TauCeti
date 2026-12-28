@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.Basic
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Star.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
+import TauCeti.Algebra.TypeAHeckeAlgebra.Star.InnerProduct
 
 /-!
 # The orthonormal-mask Hilbert carrier of a Hecke shuffle module
@@ -133,23 +134,8 @@ is adjoint to that of `x` in the ordinary mask inner product. -/
 theorem inner_shuffleHilbertRep_star [Fact (IsSelfAdjoint (q : 𝕜))]
     (hρ : ∀ i, (ρ (T q i)).IsSymmetric) (x : TypeAHeckeAlgebra 𝕜 q (k + l))
     (f g : PiLp 2 fun _ : ShuffleMask k l => U) :
-    ⟪shuffleHilbertRep k ρ x f, g⟫_𝕜 = ⟪f, shuffleHilbertRep k ρ (star x) g⟫_𝕜 := by
-  have hx : x ∈ Algebra.adjoin 𝕜 (Set.range (T (n := k + l) q)) := by
-    rw [adjoin_range_T]
-    trivial
-  -- Multiplication applies the induction hypotheses to transformed vectors.
-  induction hx using Algebra.adjoin_induction generalizing f g with
-  | mem x hx =>
-    obtain ⟨i, rfl⟩ := hx
-    simpa only [star_T] using
-      isSymmetric_shuffleHilbertRep_T k ρ (IsSelfAdjoint.star_eq (Fact.out)) hρ i f g
-  | algebraMap r =>
-    rw [Algebra.algebraMap_eq_smul_one, star_smul, star_one]
-    simp only [map_smul, map_one, LinearMap.smul_apply, one_apply_eq_self,
-      inner_smul_left, inner_smul_right, starRingEnd_apply]
-  | add x y _ _ hx hy => simp [inner_add_left, inner_add_right, hx, hy]
-  | mul x y _ _ hx hy =>
-    simpa only [map_mul, mul_apply_eq_comp, star_mul] using (hx _ g).trans (hy f _)
+    ⟪shuffleHilbertRep k ρ x f, g⟫_𝕜 = ⟪f, shuffleHilbertRep k ρ (star x) g⟫_𝕜 :=
+  inner_rep_star (isSymmetric_shuffleHilbertRep_T k ρ (IsSelfAdjoint.star_eq Fact.out) hρ) x f g
 
 end TauCeti.TypeAHeckeAlgebra
 
