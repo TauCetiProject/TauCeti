@@ -46,7 +46,7 @@ along the inclusion and pro-étale sheafification exist.
 * `AlgebraicGeometry.Scheme.proetalePushforward`, `AlgebraicGeometry.Scheme.proetalePullback`,
   `AlgebraicGeometry.Scheme.proetaleAdjunction`: the direct and inverse images of `ν`.
 * `AlgebraicGeometry.Scheme.preservesFiniteLimits_proetalePullback`: left exactness of `ν^*`
-  for Grothendieck abelian coefficients.
+  for coefficients with exact filtered colimits, such as Grothendieck abelian ones.
 
 ## References
 
@@ -177,17 +177,31 @@ end Images
 
 section Exactness
 
-variable (A : Type u') [Category.{u + 1} A] [Abelian A]
-  [IsGrothendieckAbelian.{u + 1} A]
+variable (A : Type u') [Category.{v'} A] [HasFiniteLimits A] [HasColimitsOfSize.{u, u + 1} A]
+  [AB5OfSize.{u, u + 1} A] [HasSheafify (ProEt.topology X) A]
+
+/-- The inverse image from the étale site to the pro-étale site preserves finite limits for
+coefficients with finite limits, colimits of size `(u, u + 1)` and exact filtered colimits of that
+size, provided pro-étale sheafification is left exact. It is computed by a pointwise filtered
+colimit followed by sheafification. -/
+instance preservesFiniteLimits_proetalePullback : PreservesFiniteLimits (proetalePullback X A) :=
+  (toProEt X).preservesFiniteLimits_sheafPullback_of_representablyFlat _ _
+
+end Exactness
+
+section GrothendieckAbelian
+
+variable (A : Type u') [Category.{u + 1} A] [Abelian A] [IsGrothendieckAbelian.{u + 1} A]
+
 local instance : HasColimitsOfSize.{u, u + 1} A :=
   hasColimitsOfSizeShrink.{u, u + 1, u + 1, u + 1} A
 local instance : AB5OfSize.{u, u + 1} A := AB5OfSize_shrink.{u, u + 1, u + 1, u + 1} A
-variable [HasSheafify (ProEt.topology X) A]
-/-- The inverse image from the étale site to the pro-étale site preserves finite limits
-with Grothendieck abelian coefficients. It is computed by a pointwise filtered colimit
-followed by sheafification. -/
-instance preservesFiniteLimits_proetalePullback : PreservesFiniteLimits (proetalePullback X A) :=
-  (toProEt X).preservesFiniteLimits_sheafPullback_of_representablyFlat _ _
-end Exactness
+
+/- In particular `ν^*` is left exact for Grothendieck abelian coefficients with morphisms in
+`Type (u + 1)`, whose colimits of size `(u, u + 1)` exist and are exact. -/
+example [HasSheafify (ProEt.topology X) A] : PreservesFiniteLimits (proetalePullback X A) :=
+  inferInstance
+
+end GrothendieckAbelian
 
 end AlgebraicGeometry.Scheme

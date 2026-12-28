@@ -13,6 +13,8 @@ public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.CategoryTheory.Sites.ComparableTopologies
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 
+import TauCeti.CategoryTheory.EssentialImage
+
 /-!
 # The comparison morphisms from fppf sheaves to étale sheaves
 
@@ -342,10 +344,8 @@ theorem unit_aXPullbackBaseChangeIso_hom :
 `a_Y⁻¹ (f⁻¹ F)` on `Y`-schemes. -/
 theorem essImage_aXPullback_overMapPullback {G : Sheaf (fppfTopology.over X) A}
     (hG : (aXPullback X A).essImage G) :
-    (aXPullback Y A).essImage ((fppfTopology.overMapPullback A f).obj G) := by
-  obtain ⟨F, ⟨e⟩⟩ := hG
-  exact ⟨(f.smallEtalePullback A).obj F, ⟨(aXPullbackBaseChangeIso A f).app F ≪≫
-    (fppfTopology.overMapPullback A f).mapIso e⟩⟩
+    (aXPullback Y A).essImage ((fppfTopology.overMapPullback A f).obj G) :=
+  Functor.essImage.ofCompIso (aXPullbackBaseChangeIso A f) hG
 
 end Pullback
 

@@ -53,10 +53,12 @@ include adj
 
 /-- **The essential image of a left exact fully faithful left adjoint with right exact right
 adjoint is closed under extensions**, when the target category is preadditive and balanced. -/
-theorem isClosedUnderExtensions_essImage [HasZeroMorphisms C] [Preadditive D] [Balanced D]
+theorem isClosedUnderExtensions_essImage [Preadditive D] [Balanced D]
     [PreservesFiniteLimits L] [PreservesFiniteColimits R] :
     L.essImage.IsClosedUnderExtensions where
   prop_X₂_of_shortExact {S} hS h₁ h₃ := by
+    -- `C` inherits zero morphisms from `D` through the fully faithful `L`.
+    let := (Functor.FullyFaithful.ofFullyFaithful L).hasZeroMorphisms
     -- The counit compares `S` with its image under `R ⋙ L`, which is short exact, and is an
     -- isomorphism at the outer terms, so at the middle term by the five lemma.
     have := adj.isRightAdjoint

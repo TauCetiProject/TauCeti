@@ -15,6 +15,7 @@ public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.CategoryTheory.Sites.Point.Corepresentable
 
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
+import TauCeti.CategoryTheory.EssentialImage
 
 /-!
 # The comparison morphism from the big étale site of a scheme to its small étale site
@@ -163,9 +164,8 @@ section Exactness
 /-- **The inverse image of `π_X` is left exact**, for coefficients with finite limits, colimits of
 size `(u, u + 1)` and exact filtered colimits of that size, provided big étale sheafification is
 left exact. In particular this applies to `AddCommGrpCat.{u + 1}`. -/
-instance preservesFiniteLimits_piXPullback [(piXPushforward X A).IsRightAdjoint]
-    [HasFiniteLimits A] [HasColimitsOfSize.{u, u + 1} A] [AB5OfSize.{u, u + 1} A]
-    [HasSheafify (etaleTopology.over X) A] :
+instance preservesFiniteLimits_piXPullback [HasFiniteLimits A] [HasColimitsOfSize.{u, u + 1} A]
+    [AB5OfSize.{u, u + 1} A] [HasSheafify (etaleTopology.over X) A] :
     PreservesFiniteLimits (piXPullback X A) :=
   (Etale.forget X).preservesFiniteLimits_sheafPullback_of_representablyFlat _ _
 
@@ -186,7 +186,6 @@ section WeakSerre
 variable [Abelian A] [HasSheafify (etaleTopology.over X) A]
   [HasColimitsOfSize.{u, u + 1} A] [AB5OfSize.{u, u + 1} A]
   [∀ F : X.Etaleᵒᵖ ⥤ A, (Etale.forget X).op.HasPointwiseRightKanExtension F]
-  [(piXPushforward X A).IsRightAdjoint]
 
 /- The inverse image `π_X⁻¹` is fully faithful (`fullyFaithfulPiXPullback`) and exact, so its
 essential image `A'_X` is closed under kernels and cokernels, by
@@ -302,10 +301,8 @@ theorem unit_piXPullbackBaseChangeIso_hom :
 `π_T⁻¹ (f⁻¹ F)` on `T`-schemes. -/
 theorem essImage_piXPullback_overMapPullback {G : Sheaf (etaleTopology.over X) A}
     (hG : (piXPullback X A).essImage G) :
-    (piXPullback T A).essImage ((etaleTopology.overMapPullback A f).obj G) := by
-  obtain ⟨F, ⟨e⟩⟩ := hG
-  exact ⟨(f.smallEtalePullback A).obj F, ⟨(piXPullbackBaseChangeIso A f).app F ≪≫
-    (etaleTopology.overMapPullback A f).mapIso e⟩⟩
+    (piXPullback T A).essImage ((etaleTopology.overMapPullback A f).obj G) :=
+  Functor.essImage.ofCompIso (piXPullbackBaseChangeIso A f) hG
 
 /-! ### Sections of the inverse image of `π` -/
 
