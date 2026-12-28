@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.SpanningTree
+public import TauCeti.Combinatorics.Graph.Orientation.Cochains
 public import TauCeti.Combinatorics.Tiling.Rectangle.SmithNetwork
 import TauCeti.Combinatorics.Tiling.Rectangle.Connected
 import TauCeti.Combinatorics.Tiling.Rectangle.Kirchhoff
@@ -27,9 +28,9 @@ multigraph, and it is read off the coordinates of the tiles.
   (`TauCeti.RectTiling.sum_prod_edgeCond_smithNetwork_eq_intCast_det`).
 * `TauCeti.RectTiling.sum_rootedForests_smithNetwork`: the spanning forests rooted at the top and
   the bottom edge have total weight `(H / W) C`.
-* `TauCeti.RectTiling.smithNetwork_cond_eq_one_of_adj`: in a perfect squared rectangle no two
-  wires are parallel, so all edges have conductance `1` and `C` is the number of spanning trees
-  (`TauCeti.RectTiling.sum_prod_edgeCond_smithNetwork_eq_numSpanningTrees`).
+* `TauCeti.RectTiling.sum_prod_edgeCond_smithNetwork_eq_numSpanningTrees`: in a perfect squared
+  rectangle no two wires are parallel, so all edges have conductance `1`
+  (`TauCeti.RectTiling.smithNetwork_cond_eq_one_of_adj`) and `C` is the number of spanning trees.
 
 ## References
 
@@ -53,19 +54,29 @@ variable {ι : Type*} (D : RectTiling ι)
 /-! ### The incidence matrix -/
 
 /-- The incidence matrix of the tiles of a tiling and its segments: the row of a tile is `1` at the
-segment above the tile, `-1` at the segment below it, and `0` elsewhere. -/
+segment above the tile, `-1` at the segment below it, and `0` elsewhere. It is the signed incidence
+matrix of the maps sending a tile to its top and its bottom segment. -/
 def tileIncMatrix (R : Type*) [AddGroupWithOne R] : Matrix ι D.SmithVertex R :=
-  of fun i => Pi.single (D.topOf i) 1 - Pi.single (D.bottomOf i) 1
+  Graph.signedIncMatrix R D.topOf D.bottomOf
 
 section TileIncMatrix
 
 variable {R : Type*} [AddGroupWithOne R]
 
+variable (R) in
+/-- The incidence matrix is the signed incidence matrix of the top and the bottom segments. -/
+theorem tileIncMatrix_def : D.tileIncMatrix R = Graph.signedIncMatrix R D.topOf D.bottomOf := (rfl)
+
 /-- The entry of the incidence matrix at a tile and a segment. -/
 @[simp] theorem tileIncMatrix_apply (i : ι) (p : D.SmithVertex) :
     D.tileIncMatrix R i p =
       (if D.topOf i = p then 1 else 0) - if D.bottomOf i = p then 1 else 0 := by
-  simp [tileIncMatrix, Pi.single_apply, eq_comm]
+  rw [tileIncMatrix_def, Graph.signedIncMatrix_apply]
+
+/-- Changing the coefficient ring preserves the incidence matrix. -/
+@[simp] theorem tileIncMatrix_map {R S : Type*} [NonAssocRing R] [NonAssocRing S] (φ : R →+* S) :
+    (D.tileIncMatrix R).map φ = D.tileIncMatrix S := by
+  rw [tileIncMatrix_def, tileIncMatrix_def, Graph.signedIncMatrix_map]
 
 /-- Columns of the incidence matrix in terms of a numbering `e` of the segments. For a tiling given
 by explicit coordinates, this writes them as an explicit matrix. -/
@@ -120,11 +131,16 @@ theorem sum_prod_edgeCond_smithNetwork_eq_det [DecidableEq ι] (e : D.SmithVerte
   let e' : μ ≃ {p // p ≠ e.symm k} := ((Equiv.ofInjective g hg).trans
     (Equiv.subtypeEquivRight hmem)).trans
       (e.symm.subtypeEquiv fun _ => e.symm.injective.ne_iff.symm)
-  rw [← D.smithNetwork.det_groundedLaplacian (e.symm k), ← det_submatrix_equiv_self e',
-    ElectricalNetwork.groundedLaplacian_def, laplacian_smithNetwork, submatrix_submatrix,
-    submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_mul _ _ _ id _ Function.bijective_id,
-    submatrix_id_id, transpose_submatrix]
-  congr 1
+  have he' : Subtype.val ∘ e' = e.symm ∘ g := by
+    ext j
+    simp [e']
+  -- Number the rows and the columns of the grounded Laplacian by `μ`.
+  have hgrounded : (D.smithNetwork.groundedLaplacian (e.symm k)).submatrix e' e' =
+      D.smithNetwork.laplacian.submatrix (e.symm ∘ g) (e.symm ∘ g) := by
+    rw [ElectricalNetwork.groundedLaplacian_def, submatrix_submatrix, he']
+  rw [← D.smithNetwork.det_groundedLaplacian (e.symm k), ← det_submatrix_equiv_self e', hgrounded,
+    laplacian_smithNetwork, submatrix_mul _ _ _ id _ Function.bijective_id,
+    submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id, transpose_submatrix]
 
 /-- **Spanning trees of a squared rectangle.** For a tiling by squares, the total weight of the
 spanning trees of the Smith network is the integer `det (Aᵀ A)`, where `A` is the incidence
@@ -138,13 +154,9 @@ theorem sum_prod_edgeCond_smithNetwork_eq_intCast_det (hD : ∀ i, D.a i = D.b i
   classical
   have h1 : D.aspectRatio = fun _ => 1 := funext fun i => by
     rw [aspectRatio_apply, hD, div_self (D.b_pos i).ne']
-  have hB : D.tileIncMatrix ℝ = (D.tileIncMatrix ℤ).map (Int.castRingHom ℝ) := by
-    ext i p
-    simp [tileIncMatrix_apply]
   rw [D.sum_prod_edgeCond_smithNetwork_eq_det e hg hk, h1, diagonal_one, Matrix.mul_one,
-    Int.cast_det, hB]
-  congr 1
-  exact (Matrix.map_mul (f := Int.castRingHom ℝ)).symm
+    ← D.tileIncMatrix_map (Int.castRingHom ℝ), submatrix_map, ← transpose_map, ← Matrix.map_mul,
+    ← Int.coe_castRingHom, RingHom.map_det, RingHom.mapMatrix_apply]
 
 end Determinant
 
@@ -167,50 +179,15 @@ end SpanningTrees
 
 /-! ### Perfect squared rectangles -/
 
-/-- At most one square of a perfect squared rectangle goes from one given segment down to another,
-its side being the difference of the levels. -/
-private theorem downwardCond_eq_one_of_pos (hD : ∀ i, D.a i = D.b i)
-    (hinj : Function.Injective D.a) {p q : D.SmithVertex} (h : 0 < D.downwardCond p q) :
-    D.downwardCond p q = 1 ∧ D.level q < D.level p := by
-  rw [downwardCond_def] at h ⊢
-  obtain ⟨i, hi⟩ := nonempty_of_sum_ne_zero h.ne'
-  obtain ⟨-, rfl, rfl⟩ := mem_filter.1 hi
-  refine ⟨?_, by simpa using D.b_pos i⟩
-  rw [sum_eq_single_of_mem i hi fun j hj hji => (hji (hinj ?_)).elim, aspectRatio_apply, hD,
-    div_self (D.b_pos i).ne']
-  have ht := congrArg D.level (mem_filter.1 hj).2.1
-  have hb := congrArg D.level (mem_filter.1 hj).2.2
-  rw [level_topOf, level_topOf] at ht
-  rw [level_bottomOf, level_bottomOf] at hb
-  rw [hD, hD]
-  linarith
-
-/-- In a perfect squared rectangle, a tiling by squares of pairwise distinct sides, adjacent
-segments are joined by exactly one square, so the conductance between them is `1`. -/
-theorem smithNetwork_cond_eq_one_of_adj (hD : ∀ i, D.a i = D.b i)
-    (hinj : Function.Injective D.a) {p q : D.SmithVertex} (h : D.smithNetwork.graph.Adj p q) :
-    D.smithNetwork.cond p q = 1 := by
-  have hpos := (D.smithNetwork.graph_adj.1 h).2
-  have hp := D.downwardCond_eq_one_of_pos hD hinj (p := p) (q := q)
-  have hq := D.downwardCond_eq_one_of_pos hD hinj (p := q) (q := p)
-  have := D.downwardCond_nonneg p q
-  have := D.downwardCond_nonneg q p
-  rw [smithNetwork_cond, smithCond_def] at hpos ⊢
-  grind
-
 /-- In a perfect squared rectangle, the total weight of the spanning trees of the Smith network is
 their number. -/
 theorem sum_prod_edgeCond_smithNetwork_eq_numSpanningTrees
     [DecidableRel D.smithNetwork.graph.Adj] (hD : ∀ i, D.a i = D.b i)
     (hinj : Function.Injective D.a) :
     ∑ T ∈ D.smithNetwork.graph.spanningTrees, ∏ e ∈ T, D.smithNetwork.edgeCond e =
-      D.smithNetwork.graph.numSpanningTrees := by
-  rw [numSpanningTrees_def, ← nsmul_one, ← sum_const]
-  refine sum_congr rfl fun T hT => prod_eq_one fun e he => ?_
-  have h := mem_edgeFinset.1 ((mem_spanningTrees.1 hT).1 he)
-  induction e with | _ p q
-  rw [ElectricalNetwork.edgeCond_mk]
-  exact D.smithNetwork_cond_eq_one_of_adj hD hinj h
+      D.smithNetwork.graph.numSpanningTrees :=
+  D.smithNetwork.sum_prod_edgeCond_eq_numSpanningTrees_of_cond_eq_one fun _ _ =>
+    D.smithNetwork_cond_eq_one_of_adj hD hinj
 
 end RectTiling
 

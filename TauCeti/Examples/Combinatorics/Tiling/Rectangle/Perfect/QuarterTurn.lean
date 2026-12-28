@@ -117,11 +117,8 @@ private theorem sidesMeet_mainSide (σ : Bool × Fin 9) :
 
 /-- The six segments of the tiling, numbered upwards. -/
 def segmentEquiv : tiling.SmithVertex ≃ Fin 6 :=
-  tiling.smithVertexEquiv sideIndex mainSide
-    (fun σ τ h => injective_levels <| by
-      rw [← sideHeight_eq, ← sideHeight_eq, (tiling.sidesMeet_iff.1 h).1])
-    (fun σ => tiling.segment_eq_of_sidesMeet (sidesMeet_mainSide σ))
-    (by unfold LeftInverse; decide)
+  tiling.smithVertexEquivOfSideHeight sideIndex mainSide ![0, 14, 18, 24, 25, 33] sideHeight_eq
+    injective_levels sidesMeet_mainSide (by unfold LeftInverse; decide)
 
 /-- The numbers of the segments carrying the top sides of the nine squares. -/
 @[simp] theorem segmentEquiv_topOf (i : Fin 9) :
@@ -135,9 +132,8 @@ def segmentEquiv : tiling.SmithVertex ≃ Fin 6 :=
 
 /-- The levels of the six segments. -/
 theorem level_eq (p : tiling.SmithVertex) :
-    tiling.level p = ![0, 14, 18, 24, 25, 33] (segmentEquiv p) := by
-  obtain ⟨σ, rfl⟩ := tiling.segment_surjective p
-  simp [segmentEquiv, sideHeight_eq]
+    tiling.level p = ![0, 14, 18, 24, 25, 33] (segmentEquiv p) :=
+  tiling.level_eq_apply_smithVertexEquiv sideHeight_eq _ _ _ p
 
 /-! ### Spanning trees and forests -/
 

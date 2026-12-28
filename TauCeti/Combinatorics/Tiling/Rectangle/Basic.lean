@@ -18,11 +18,12 @@ For horizontal sides we include both endpoints, so even a single common endpoint
 two sides into the same segment. The segments `TauCeti.RectTiling.SmithVertex` are the
 classes of sides linked by chains of such meetings.
 
-By `TauCeti.RectTiling.existsUnique_apply_segment_eq`, any function on sides that agrees
-on meeting sides descends uniquely to segments. For a tiling given by explicit coordinates,
-`TauCeti.RectTiling.smithVertexEquiv` numbers the segments in this way. Meeting sides have
-equal heights, so each segment has a well-defined level. A tile's top and bottom segments are
-distinct because their levels differ by the tile's positive height.
+By `TauCeti.RectTiling.existsUnique_apply_segment_eq`, any function on sides that agrees on meeting
+sides descends uniquely to segments. For a finite tiling given by explicit coordinates,
+`TauCeti.RectTiling.smithVertexEquiv` numbers the segments in this way, and
+`TauCeti.RectTiling.smithVertexEquivOfSideHeight` does so by their heights if these differ. Meeting
+sides have equal heights, so each segment has a well-defined level. A tile's top and bottom segments
+are distinct because their levels differ by the tile's positive height.
 
 Every tile lies inside the rectangle (`TauCeti.RectTiling.tile_subset`), so every level lies
 in `[0, H]`. Every point of the rectangle lies in exactly one tile
@@ -143,7 +144,7 @@ def bottomOf (i : ι) : D.SmithVertex := D.segment (false, i)
 
 /-- The segments numbered by `κ`: the number `f σ` of a side `σ` agrees on sides that meet, and
 every number `k` has a side `g k` that lies on the same segment as all sides with number `k`. For a
-tiling given by explicit coordinates, this identifies the segments by checks on finitely many
+finite tiling given by explicit coordinates, this identifies the segments by checks on finitely many
 sides. -/
 def smithVertexEquiv {κ : Type*} (f : Bool × ι → κ) (g : κ → Bool × ι)
     (hf : ∀ σ τ, D.SidesMeet σ τ → f σ = f τ) (hg : ∀ σ, D.segment (g (f σ)) = D.segment σ)
@@ -193,6 +194,46 @@ def level : D.SmithVertex → ℝ := Quot.lift D.sideHeight fun _ _ h => h.1
 /-- The level of the segment below a tile. -/
 @[simp] theorem level_bottomOf (i : ι) : D.level (D.bottomOf i) = D.y i := by
   rw [← segment_false, level_segment, sideHeight_false]
+
+/-- Tiles between the same two segments have the same height, the difference of the levels. -/
+theorem b_eq_of_topOf_eq_of_bottomOf_eq {i j : ι} (ht : D.topOf i = D.topOf j)
+    (hb : D.bottomOf i = D.bottomOf j) : D.b i = D.b j := by
+  have ht' := congrArg D.level ht
+  have hb' := congrArg D.level hb
+  rw [level_topOf, level_topOf] at ht'
+  rw [level_bottomOf, level_bottomOf] at hb'
+  rwa [hb', add_right_inj] at ht'
+
+/-- **No parallel tiles.** In a perfect squared rectangle, a tiling by squares of pairwise distinct
+sides, a tile is determined by the segments above and below it. -/
+theorem eq_of_topOf_eq_of_bottomOf_eq (hD : ∀ i, D.a i = D.b i) (hinj : Function.Injective D.a)
+    {i j : ι} (ht : D.topOf i = D.topOf j) (hb : D.bottomOf i = D.bottomOf j) : i = j :=
+  hinj <| by rw [hD, hD, D.b_eq_of_topOf_eq_of_bottomOf_eq ht hb]
+
+/-! ### Numbering the segments by their heights -/
+
+section SideHeight
+
+variable {κ : Type*} {f : Bool × ι → κ} {g : κ → Bool × ι} {h : κ → ℝ}
+
+/-- If the sides with number `k` have height `h k`, then so does the segment with number `k`. -/
+theorem level_eq_apply_smithVertexEquiv (hh : ∀ σ, D.sideHeight σ = h (f σ))
+    (hf : ∀ σ τ, D.SidesMeet σ τ → f σ = f τ) (hg : ∀ σ, D.segment (g (f σ)) = D.segment σ)
+    (hfg : Function.LeftInverse f g) (p : D.SmithVertex) :
+    D.level p = h (D.smithVertexEquiv f g hf hg hfg p) := by
+  obtain ⟨σ, rfl⟩ := D.segment_surjective p
+  rw [level_segment, smithVertexEquiv_segment, hh]
+
+/-- The segments numbered by `κ` when they lie at pairwise distinct heights `h k`: the sides with
+number `k` have height `h k`, and all of them meet the side `g k`. -/
+abbrev smithVertexEquivOfSideHeight (f : Bool × ι → κ) (g : κ → Bool × ι) (h : κ → ℝ)
+    (hh : ∀ σ, D.sideHeight σ = h (f σ)) (hinj : Function.Injective h)
+    (hg : ∀ σ, D.SidesMeet (g (f σ)) σ) (hfg : Function.LeftInverse f g) : D.SmithVertex ≃ κ :=
+  D.smithVertexEquiv f g
+    (fun σ τ hστ => hinj <| by rw [← hh, ← hh, (D.sidesMeet_iff.1 hστ).1])
+    (fun σ => D.segment_eq_of_sidesMeet (hg σ)) hfg
+
+end SideHeight
 
 /-! ### Tiles lie in the rectangle -/
 

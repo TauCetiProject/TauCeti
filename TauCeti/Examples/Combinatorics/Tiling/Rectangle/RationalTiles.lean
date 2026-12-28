@@ -110,11 +110,8 @@ private theorem sidesMeet_mainSide (σ : Bool × Fin 4) :
 
 /-- The three segments of the tiling, numbered upwards. -/
 def segmentEquiv : tiling.SmithVertex ≃ Fin 3 :=
-  tiling.smithVertexEquiv sideIndex mainSide
-    (fun σ τ h => injective_levels <| by
-      rw [← sideHeight_eq, ← sideHeight_eq, (tiling.sidesMeet_iff.1 h).1])
-    (fun σ => tiling.segment_eq_of_sidesMeet (sidesMeet_mainSide σ))
-    (by unfold LeftInverse; decide)
+  tiling.smithVertexEquivOfSideHeight sideIndex mainSide ![0, 1, 2] sideHeight_eq
+    injective_levels sidesMeet_mainSide (by unfold LeftInverse; decide)
 
 /-- The numbers of the segments carrying the top sides of the four tiles. -/
 @[simp] theorem segmentEquiv_topOf (i : Fin 4) :
@@ -127,9 +124,8 @@ def segmentEquiv : tiling.SmithVertex ≃ Fin 3 :=
   simp [segmentEquiv, sideIndex]
 
 /-- The levels of the three segments. -/
-theorem level_eq (p : tiling.SmithVertex) : tiling.level p = ![0, 1, 2] (segmentEquiv p) := by
-  obtain ⟨σ, rfl⟩ := tiling.segment_surjective p
-  simp [segmentEquiv, sideHeight_eq]
+theorem level_eq (p : tiling.SmithVertex) : tiling.level p = ![0, 1, 2] (segmentEquiv p) :=
+  tiling.level_eq_apply_smithVertexEquiv sideHeight_eq _ _ _ p
 
 /-! ### The Smith network -/
 
