@@ -55,14 +55,18 @@ geometric input of Couveignes' count of number fields by systems of bounded inte
 ## Implementation notes
 
 The proof deforms the system to `Eᵢ + s xᵢ^dᵢ`, where `dᵢ` is the total degree of `Eᵢ` and `s` is
-the variable of the power series ring `k⟦s⟧`. Over the fraction field of `k⟦s⟧` the leading forms
-`Gᵢ + s xᵢ^dᵢ` have a finite-dimensional quotient: multiplication by `s` preserves the span of the
-classes of the forms of a large degree `m`, because each monomial of degree `m` is divisible by
-some `xᵢ^dᵢ`, so that span is zero, as `s` is not integral over `k`. Bézout's theorem therefore
-bounds the zeros of the deformed system by `∏ᵢ dᵢ`. By the multivariate Hensel lemma in the
-Henselian local ring `k⟦s⟧` (`TauCeti.HenselianLocalRing.existsUnique_aeval_eq_zero`), each
-nonsingular zero of the original system lifts to a zero of the deformed one with that residue, and
-distinct zeros have distinct lifts.
+the variable of the power series ring `k⟦s⟧`. Up to the sign of `s`, this is the perturbation
+behind Canny's generalised characteristic polynomial, which removes the solutions at infinity and
+the excess components and recovers the original system at `s = 0`. Canny argues through the
+resultant of the deformed system; the finiteness argument and the Hensel lift below are different.
+Over the fraction field of `k⟦s⟧` the leading forms `Gᵢ + s xᵢ^dᵢ` have a finite-dimensional
+quotient: multiplication by `s` preserves the span of the classes of the forms of a large degree
+`m`, because each monomial of degree `m` is divisible by some `xᵢ^dᵢ`, so that span is zero, as `s`
+is not integral over `k`. Bézout's theorem therefore bounds the zeros of the deformed system by
+`∏ᵢ dᵢ`. By the multivariate Hensel lemma in the Henselian local ring `k⟦s⟧`
+(`TauCeti.HenselianLocalRing.existsUnique_aeval_eq_zero`), each nonsingular zero of the original
+system lifts to a zero of the deformed one with that residue, and distinct zeros have distinct
+lifts.
 
 ## References
 
@@ -70,6 +74,8 @@ distinct zeros have distinct lifts.
   for the bound on the number of nonsingular zeros in the count of number fields.
 * D. Cox, J. Little, D. O'Shea, *Using Algebraic Geometry*, 2nd ed., Springer GTM 185, 2005,
   Chapter 3, Theorem (5.5), p. 115, for Bézout's theorem without solutions at infinity.
+* J. Canny, *Generalised characteristic polynomials*, J. Symbolic Comput. 9 (1990), 241–250, for
+  the deformation `Eᵢ + s xᵢ^dᵢ`.
 -/
 
 public section
