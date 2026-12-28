@@ -60,6 +60,11 @@ theorem ext {f g : P.Similitude Q} (h : f.fst = g.fst)
   cases g
   congr
 
+private theorem scalarAut_hom (Y : C) (c : Aut (𝟙_ C)) :
+    (Aut.unitsEndEquivAut Y (Units.map (scalarRightHom Y)
+      ((Aut.unitsEndEquivAut _).symm c))).asIso.hom = (scalarRightHom Y c.toEnd).asHom := by
+  simp [Aut.unitsEndEquivAut, Aut.toEnd]
+
 /-- Complete a first isomorphism to a similitude with a prescribed multiplier. -/
 def ofIso (P : ExactPairing X' X) (Q : ExactPairing Y' Y) (e : X ≅ Y) (c : Aut (𝟙_ C)) :
     P.Similitude Q where
@@ -71,14 +76,11 @@ def ofIso (P : ExactPairing X' X) (Q : ExactPairing Y' Y) (e : X ≅ Y) (c : Aut
   pairing := by
     let : HasLeftDual X := ⟨X'⟩
     let : HasLeftDual Y := ⟨Y'⟩
-    have he := @Iso.hom_tensorHom_leftAdjointMate_inv_comp_evaluation C _ _ X Y ⟨X'⟩ ⟨Y'⟩ e
-    rw [Iso.trans_hom, Iso.symm_hom, Iso.leftAdjointMate_inv]
-    -- Unpack the units equivalence to expose the scalar action to whiskering lemmas.
-    change (e.hom ⊗ₘ (_ ≫ (scalarRightHom Y' c.toEnd).asHom)) ≫ _ = _
-    rw [tensorHom_def_assoc, whiskerLeft_comp, Category.assoc, End.whiskerLeft_scalarRightHom,
-      End.scalarRightHom_naturality, scalarRightHom_tensorUnit, ← Category.assoc,
-      ← Category.assoc, ← tensorHom_def]
-    exact congrArg (· ≫ c.asIso.hom) he
+    rw [Iso.trans_hom, Iso.symm_hom, Iso.leftAdjointMate_inv, scalarAut_hom,
+      ← tensorHom_comp_whiskerLeft, Category.assoc]
+    rw [End.whiskerLeft_scalarRightHom c.toEnd Y Y',
+      End.scalarRightHom_naturality c.toEnd (ε_ Y' Y), scalarRightHom_tensorUnit]
+    exact Iso.hom_tensorHom_leftAdjointMate_inv_comp_evaluation_assoc e c.asIso.hom
 
 @[simp]
 theorem ofIso_fst (e : X ≅ Y) (c : Aut (𝟙_ C)) : (ofIso P Q e c).fst = e := (rfl)
@@ -94,8 +96,9 @@ theorem snd_hom (f : P.Similitude Q) :
   have h : f = ofIso P Q f.fst f.multiplier := ext rfl rfl
   refine (congrArg (fun g ↦ g.snd.hom) h).trans ?_
   rw [ofIso, Iso.trans_hom, Iso.symm_hom, Iso.leftAdjointMate_inv,
-    leftAdjointMate_eq_leftMate]
-  rfl
+    scalarAut_hom]
+  exact congrArg (· ≫ (scalarRightHom Y' f.multiplier.toEnd).asHom)
+    (leftAdjointMate_eq_leftMate f.fst.inv)
 
 /-- Composition of similitudes, in diagrammatic order. -/
 def trans (f : P.Similitude Q) (g : Q.Similitude R) : P.Similitude R where
@@ -211,11 +214,6 @@ theorem trivialization_apply (b : Aut X × Aut (𝟙_ C)) :
 theorem trivialization_symm_apply (g : P.Similitude Q) :
     f.trivialization.symm g =
       (Aut.of (g.fst ≪≫ f.fst.symm), f.multiplier⁻¹ * g.multiplier) := (rfl)
-
-/-- The trivialization intertwines right multiplication with change of frames. -/
-theorem trivialization_mul (b c : Aut X × Aut (𝟙_ C)) :
-    f.trivialization (b * c) = op c • f.trivialization b := by
-  rw [trivialization_apply, op_mul, mul_smul, trivialization_apply]
 
 /-- The change of frames action is free, including when the first factor is zero. -/
 instance : IsCancelSMul (Aut X × Aut (𝟙_ C))ᵐᵒᵖ (P.Similitude Q) where

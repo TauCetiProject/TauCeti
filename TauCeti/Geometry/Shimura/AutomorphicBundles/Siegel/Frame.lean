@@ -39,7 +39,7 @@ namespace TauCeti.AutomorphicBundles
 
 variable {X Y : Scheme.{u}} {L H : X.Modules}
 
-open FiniteLocallyFreeSheaf (free freeBicone generalLinearGroupMulEquivAutFree freeMatrixHom)
+open FiniteLocallyFreeSheaf (free generalLinearGroupMulEquivAutFree freeMatrixHom)
 
 -- The site-level pairing has ambient category SheafOfModules, which is not reducibly
 -- X.Modules. Keep the pairing in X.Modules for typeclass search on the action.
@@ -63,15 +63,13 @@ open ExactPairing (Similitude)
 
 variable {I : Type u} {P : ExactPairing H L}
 
-section Action
-
-variable [Fintype I] [DecidableEq I]
-
 /-- In polarized frames the pairing matrix is the multiplier times the identity. -/
 @[simp]
-theorem pairing_basis (s : SiegelLeviFrame I P) (i j : I) :
-    (((freeBicone X I).ι i ≫ s.fst.hom) ⊗ₘ ((freeBicone X I).ι j ≫ s.snd.hom)) ≫ ε_ H L =
+theorem pairing_basis [Finite I] [DecidableEq I] (s : SiegelLeviFrame I P) (i j : I) :
+    let ι : I → (𝟙_ X.Modules ⟶ (free X I).obj) := _root_.SheafOfModules.ιFree
+    ((ι i ≫ s.fst.hom) ⊗ₘ (ι j ≫ s.snd.hom)) ≫ ε_ H L =
       if i = j then (ρ_ (𝟙_ X.Modules)).hom ≫ s.multiplier.asIso.hom else 0 := by
+  intro ι
   rw [← tensorHom_comp_tensorHom, Category.assoc, s.pairing, ← Category.assoc]
   split
   · subst j
@@ -81,6 +79,10 @@ theorem pairing_basis (s : SiegelLeviFrame I P) (i j : I) :
     exact (congrArg (· ≫ s.multiplier.asIso.hom)
       (SheafOfModules.ιFree_tensorHom_ιFree_evaluation_of_ne (R := X.sheaf) h)).trans
         Limits.zero_comp
+
+section Action
+
+variable [Fintype I] [DecidableEq I]
 
 /-- Matrix and unit coordinates on the group of changes of polarized frames. -/
 def leviEquiv (X : Scheme.{u}) (I : Type u) [Fintype I] [DecidableEq I] :
@@ -98,8 +100,24 @@ theorem leviEquiv_fst_hom (a : GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ) :
     (FiniteLocallyFreeSheaf.generalLinearGroupMulEquivAutFree_apply_asIso_hom a.1)
 
 @[simp]
+theorem leviEquiv_fst_inv (a : GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ) :
+    (leviEquiv X I a).1.asIso.inv = (freeMatrixHom (a.1⁻¹).val).hom := by
+  exact congrArg (fun f ↦ f.hom)
+    (FiniteLocallyFreeSheaf.generalLinearGroupMulEquivAutFree_apply_asIso_inv a.1)
+
+@[simp]
 theorem leviEquiv_snd (a : GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ) :
     (leviEquiv X I a).2 = unitsGlobalSectionsMulEquivAut _ a.2 := (rfl)
+
+@[simp]
+theorem leviEquiv_symm_fst (b : Aut (free X I).obj × Aut (𝟙_ X.Modules)) :
+    ((leviEquiv X I).symm b).1 = generalLinearGroupMulEquivAutFree.symm
+      (((isFiniteLocallyFree X).fullyFaithfulι.autMulEquivOfFullyFaithful (free X I)).symm b.1) :=
+  (rfl)
+
+@[simp]
+theorem leviEquiv_symm_snd (b : Aut (free X I).obj × Aut (𝟙_ X.Modules)) :
+    ((leviEquiv X I).symm b).2 = (unitsGlobalSectionsMulEquivAut _).symm b.2 := (rfl)
 
 /-- The right action of the Siegel Levi, written as a left action of its opposite. -/
 instance : MulAction (GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ)ᵐᵒᵖ (SiegelLeviFrame I P) :=
@@ -126,10 +144,7 @@ theorem op_smul_snd_hom : (op a • s).snd.hom =
       (freeMatrixHom (a.1⁻¹).val).hom ≫
         (scalarRightHom (free X I).obj (unitsGlobalSectionsMulEquivAut _ a.2).toEnd).asHom ≫
           s.snd.hom := by
-  have hi : (leviEquiv X I a).1.asIso.inv = (freeMatrixHom (a.1⁻¹).val).hom :=
-    congrArg (fun f ↦ f.hom)
-      (FiniteLocallyFreeSheaf.generalLinearGroupMulEquivAutFree_apply_asIso_inv a.1)
-  rw [op_smul_eq, Similitude.smul_snd_hom, unop_op, hi, leviEquiv_snd]
+  rw [op_smul_eq, Similitude.smul_snd_hom, unop_op, leviEquiv_fst_inv, leviEquiv_snd]
 
 /-- A polarized frame trivializes the frame space equivariantly. A Lie frame alone suffices,
 by completing it with multiplier one via `ExactPairing.Similitude.ofIso`. -/
@@ -145,20 +160,15 @@ theorem leviTrivialization_apply : s.leviTrivialization a = op a • s :=
 theorem leviTrivialization_symm_apply (t : SiegelLeviFrame I P) :
     s.leviTrivialization.symm t = (leviEquiv X I).symm (s.trivialization.symm t) := (rfl)
 
-/-- The trivialization carries right multiplication to the Levi action. -/
-theorem leviTrivialization_mul (b : GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ) :
-    s.leviTrivialization (a * b) = op b • s.leviTrivialization a := by
-  rw [leviTrivialization_apply, op_mul, mul_smul, leviTrivialization_apply]
-
 /-- No nonidentity Levi element fixes a polarized frame. -/
 instance : IsCancelSMul (GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ)ᵐᵒᵖ (SiegelLeviFrame I P) where
-  right_cancel' _ _ t h := unop_injective (t.leviTrivialization.injective (by
-    simpa only [leviTrivialization_apply, op_unop] using h))
+  right_cancel' _ _ t h :=
+    (MulEquiv.op (leviEquiv X I)).injective (IsCancelSMul.right_cancel _ _ t h)
 
 /-- The right action is transitive whenever frames exist. -/
-instance : MulAction.IsPretransitive (GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ)ᵐᵒᵖ (SiegelLeviFrame I P) where
-  exists_smul_eq t r := ⟨op (t.leviTrivialization.symm r), by
-    simpa only [leviTrivialization_apply] using t.leviTrivialization.apply_symm_apply r⟩
+instance : MulAction.IsPretransitive (GL I Γ(X, ⊤) × Γ(X, ⊤)ˣ)ᵐᵒᵖ (SiegelLeviFrame I P) :=
+  MulAction.isPretransitive_compHom (f := MonoidHom.op (leviEquiv X I).toMonoidHom)
+    (MulEquiv.op (leviEquiv X I)).surjective
 
 end Action
 
@@ -244,8 +254,8 @@ theorem baseChange_op_smul :
     apply Iso.ext
     simp only [Iso.conjAut_apply, Iso.trans_hom, Functor.mapAut_apply_asIso,
       Functor.mapIso_hom, unitsGlobalSectionsMulEquivAut_apply_hom, pullback_map_globalSectionsSmul,
-      globalSectionsSmul_naturality, Iso.symm_hom, Iso.symm_inv, Iso.hom_inv_id_assoc]
-    rfl
+      globalSectionsSmul_naturality, Iso.symm_hom, Iso.symm_inv, Iso.hom_inv_id_assoc,
+      Units.coe_map, RingHom.coe_toMonoidHom]
 
 end Equivariance
 
