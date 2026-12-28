@@ -114,8 +114,9 @@ theorem coe_twistedCentralizerPointsMulEquiv_mapDomain_isoOfIsCentralPoint_hom {
         AlgHom.mapValue Algebra.TensorProduct.includeLeft x := by
   rw [BialgHom.mapDomain_apply, ← coe_pointsMulEquivOfIsCentralPoint hσ hb x]
   exact congrArg Subtype.val
-    (twistedCentralizerPointsMulEquiv_comp_twistedCentralizerIsoOfPoints_hom hσ b (.of K H) (fun A ↦ pointsMulEquivOfIsCentralPoint hσ hb A)
-    (fun φ ↦ mapValue_pointsMulEquivOfIsCentralPoint hσ hb φ.hom) (.of K A) x)
+    (twistedCentralizerPointsMulEquiv_comp_twistedCentralizerIsoOfPoints_hom hσ b (.of K H)
+      (fun A ↦ pointsMulEquivOfIsCentralPoint hσ hb A)
+      (fun φ ↦ mapValue_pointsMulEquivOfIsCentralPoint hσ hb φ.hom) (.of K A) x)
 
 /-- The inverse of `twistedCentralizerIsoOfIsCentralPoint` sends a point of `J_b` to the point of
 `G(A)` that has the same image in `G(A ⊗[K] L)`. -/

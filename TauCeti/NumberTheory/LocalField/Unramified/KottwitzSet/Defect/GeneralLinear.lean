@@ -198,7 +198,8 @@ theorem defect_mk_generalLinear_eq_zero_iff
     Nat.cast_eq_one]
 
 /-- If the isocrystal of `b ∈ GL_n(Breve E)` is simple, that is, if all Newton slopes of `b` have
-the denominator `n`, then the defect is `n - 1`. For instance, it is `1` for the slopes `(1/2, 1/2)`. -/
+the denominator `n`, then the defect is `n - 1`. For instance, it is `1` for the
+slopes `(1/2, 1/2)`. -/
 theorem defect_mk_generalLinear_of_den_eq (hn : n ≠ 0)
     (hs : ((GeneralLinear.pointToGeneralLinear n b :
       Matrix (Fin n) (Fin n) (Breve E)).mulVecSemilinear
