@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Smoothness
+import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Maximal
 
 /-!
@@ -112,12 +113,8 @@ theorem IsGeodesicCurveOnFrom.curveVelocityLiftWithin_eqOn_inter {u : Set ℝ} {
   rcases eq_or_ne t 0 with rfl | ht0
   · rw [curveVelocityLiftWithin_apply, curveVelocityLiftWithin_apply, hγ.initial_eq,
       hδ.initial_eq]
-  -- The overlap is an interval containing `0 ≠ t`, so it has nonempty interior.
-  have huniq : UniqueDiffOn ℝ (s ∩ u) := by
-    refine uniqueDiffOn_convex hpre.ordConnected.convex
-      ((nonempty_Ioo.2 (inf_lt_sup.2 ht0.symm)).mono ?_)
-    rw [← interior_Icc]
-    exact interior_mono (hpre.ordConnected.uIcc_subset h0 ht)
+  -- The overlap is an interval containing `0 ≠ t`, so it has unique derivatives.
+  have huniq : UniqueDiffOn ℝ (s ∩ u) := hpre.uniqueDiffOn h0 ht ht0.symm
   have hγm := hγ.mono huniq inter_subset_left h0
   have hδm := hδ.mono huniq inter_subset_right h0
   have key := hγm.isGeodesicCurveOn.curveVelocityLiftWithin_eqOn hδm.isGeodesicCurveOn hpre h0

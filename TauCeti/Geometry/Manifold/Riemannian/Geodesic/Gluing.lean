@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Smoothness
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Gluing
 
 /-!
 # Gluing geodesics
@@ -18,11 +17,10 @@ this says that a geodesic may be continued past `c` by any geodesic leaving `γ 
 velocity at which the first one arrives; no `C²` matching at `c` is required, because the
 geodesic equation determines the second derivative from the position and the velocity.
 
-The velocity lifts of the two pieces are integral curves of the geodesic spray, which glue
-along closed sets of times, and the base curve of an integral curve of the spray is a geodesic.
-Nothing here assumes the manifold boundaryless or Hausdorff, so the gluing applies to geodesics
-of a manifold with boundary which touch the boundary, and to one-sided velocities at the
-endpoints of closed intervals.
+This is `CovariantDerivative.IsGeodesicOn.union_of_isClosed`, which holds for every connection,
+applied to the Levi-Civita connection. Nothing here assumes the manifold boundaryless or
+Hausdorff, so the gluing applies to geodesics of a manifold with boundary which touch the
+boundary, and to one-sided velocities at the endpoints of closed intervals.
 
 ## Main results
 
@@ -50,9 +48,9 @@ namespace TauCeti.Manifold
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 3 M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   {γ : ℝ → M} {s t : Set ℝ}
 
 /-- **Gluing geodesics along closed sets of times.** A curve which is a geodesic on each of two
@@ -61,28 +59,9 @@ parameter of `s ∩ t`, is a geodesic on `s ∪ t`. -/
 theorem IsGeodesicCurveOn.union_of_isClosed (hs : IsGeodesicCurveOn I γ s)
     (ht : IsGeodesicCurveOn I γ t) (hsc : IsClosed s) (htc : IsClosed t)
     (heq : ∀ r ∈ s ∩ t, curveVelocityWithin I γ s r = curveVelocityWithin I γ t r) :
-    IsGeodesicCurveOn I γ (s ∪ t) := by
-  classical
-  -- The velocity lifts of the two pieces agree on `s ∩ t`, so together they form one curve in
-  -- the tangent bundle, an integral curve of the spray on `s` and on `t`.
-  let z : ℝ → TangentBundle I M := fun r ↦
-    if r ∈ s then curveVelocityLiftWithin I γ s r else curveVelocityLiftWithin I γ t r
-  have hzs : IsMIntegralCurveOn z (leviCivitaConnection I M).geodesicSpray s :=
-    ((isMIntegralCurveOn_curveVelocityLiftWithin_iff hs.uniqueDiffOn hs.contMDiffOn).2 hs).congr
-      fun r hr ↦ by simp [z, hr]
-  have hzt : IsMIntegralCurveOn z (leviCivitaConnection I M).geodesicSpray t :=
-    ((isMIntegralCurveOn_curveVelocityLiftWithin_iff ht.uniqueDiffOn ht.contMDiffOn).2 ht).congr
-      fun r hr ↦ by
-        by_cases hrs : r ∈ s
-        · simp only [z, hrs, ite_true, curveVelocityLiftWithin_apply, heq r ⟨hrs, hr⟩]
-        · simp [z, hrs]
-  have hu : UniqueDiffOn ℝ (s ∪ t) := fun r hr ↦ hr.elim
-    (fun hr ↦ (hs.uniqueDiffOn r hr).mono subset_union_left)
-    (fun hr ↦ (ht.uniqueDiffOn r hr).mono subset_union_right)
-  have hproj : (fun r ↦ (z r).proj) = γ := funext fun r ↦ by
-    by_cases hrs : r ∈ s <;> simp [z, hrs, curveVelocityLiftWithin_proj]
-  simpa only [hproj] using
-    isGeodesicCurveOn_proj_of_isMIntegralCurveOn hu (hzs.union_of_isClosed hzt hsc htc)
+    IsGeodesicCurveOn I γ (s ∪ t) :=
+  isGeodesicCurveOn_iff_isGeodesicOn.2 ((isGeodesicCurveOn_iff_isGeodesicOn.1 hs).union_of_isClosed
+    (isGeodesicCurveOn_iff_isGeodesicOn.1 ht) hsc htc heq)
 
 /-- **Continuing a geodesic.** A curve which is a geodesic on `[a, c]` and on `[c, b]`, with the
 same velocity at `c` within both intervals, is a geodesic on `[a, b]`. -/
