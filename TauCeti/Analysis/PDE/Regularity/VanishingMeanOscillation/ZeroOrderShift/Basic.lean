@@ -17,7 +17,7 @@ import TauCeti.Analysis.PDE.FundamentalSolution.Divergence.Basic
 import TauCeti.Analysis.PDE.Regularity.SmallMeanOscillation.Normalized
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
-import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
+import TauCeti.MeasureTheory.Function.LpSeminorm.Ball.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
