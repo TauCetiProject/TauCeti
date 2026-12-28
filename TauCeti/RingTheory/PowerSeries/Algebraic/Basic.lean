@@ -148,8 +148,6 @@ theorem exists_irreducible_aeval_eq_zero_map_dvd {k L : Type*} [Field k] [CommRi
     ∃ Q : k[X][X], Irreducible Q ∧ Polynomial.aeval f Q = 0 ∧
       Q.map (Polynomial.mapRingHom (algebraMap k L)) ∣ P := by
   classical
-  have : FaithfulSMul k[X] k⟦X⟧ := (faithfulSMul_iff_algebraMap_injective _ _).mpr
-    ((injective_iff_map_eq_zero _).mpr (by simp [algebraMap_polynomial_powerSeries]))
   -- the coordinates `p i` of `P` in a basis of `L` over `k` are equations for `f`
   let b := Module.Basis.ofVectorSpace k L
   choose p hp hpf using fun i ↦ exists_coeff_coeff_eq_and_aeval_map_eq_zero (b.coord i) hPf

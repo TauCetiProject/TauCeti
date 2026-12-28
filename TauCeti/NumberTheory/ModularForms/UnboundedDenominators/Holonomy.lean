@@ -86,10 +86,6 @@ private noncomputable def jNum (N : ℕ) : ℂ[X] :=
 private noncomputable def jDen (N : ℕ) : ℂ[X] :=
   (C 16 * X ^ N) ^ 2 * (1 - C 16 * X ^ N) ^ 2
 
-private theorem eval_jDen_ne_zero {N : ℕ} {α : ℂ} (h₀ : α ≠ 0) (h₁ : 16 * α ^ N ≠ 1) :
-    (jDen N).eval α ≠ 0 := by
-  simp [jDen, h₀, sub_eq_zero, h₁.symm]
-
 variable {N : ℕ+}
 
 /-- **The ramification of `j` in the Kummer coordinate.** Away from the branch points of the Kummer
