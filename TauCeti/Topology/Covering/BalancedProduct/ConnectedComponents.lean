@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Algebra.ConstMulAction
 public import TauCeti.Topology.Algebra.GroupAction.ConnectedComponents
 public import TauCeti.Topology.Covering.BalancedProduct.OrbitDecomposition
+import TauCeti.Data.Setoid.Basic
 import TauCeti.Topology.Homeomorph.Quotient
 import TauCeti.Topology.Homeomorph.Sigma
 import TauCeti.Topology.Maps.OpenQuotient
@@ -243,18 +244,19 @@ are open and the labels are discrete, the connected components of `E ×_G A` for
 product `π₀(E) ×_G A`. -/
 def connectedComponentsEquiv :
     ConnectedComponents (BalancedProduct G E A) ≃ BalancedProduct G (ConnectedComponents E) A :=
-  .ofBijective
-    (Quotient.lift componentClass fun _ _ h ↦
-      componentClass_eq_componentClass_iff.2 (Quotient.sound h))
-    ⟨by rintro ⟨z⟩ ⟨w⟩ h; exact componentClass_eq_componentClass_iff.1 h,
-      Quotient.lift_surjective _ _ componentClass_surjective⟩
+  Setoid.surjectiveKerEqEquiv (connectedComponentSetoid _)
+    ⟨componentClass, componentClass_surjective, Setoid.ext fun z w ↦ by
+      rw [Setoid.ker_def, componentClass_eq_componentClass_iff, ConnectedComponents.coe_eq_coe]
+      -- By definition `connectedComponentSetoid` relates points with the same component.
+      exact Iff.rfl⟩
 
 /-- The component of `z` corresponds to the class of `z`. -/
 @[simp]
 theorem connectedComponentsEquiv_coe (z : BalancedProduct G E A) :
     connectedComponentsEquiv (z : ConnectedComponents (BalancedProduct G E A)) =
       componentClass z :=
-  (rfl)
+  -- The component of `z` is by definition its class for `connectedComponentSetoid`.
+  Setoid.surjectiveKerEqEquiv_apply_mk _ _ z
 
 /-- The class `[c, a]` of the component `c` of `e` corresponds to the component of `[e, a]`. -/
 @[simp]

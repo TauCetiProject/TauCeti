@@ -204,15 +204,6 @@ theorem rational_smul_mk (U : Subgroup (FiniteAdelicPoints R K H)) (γ : WithCon
       ((finiteDiagonal R K H γ * x : FiniteAdelicPoints R K H) : FiniteAdelicPoints R K H ⧸ U) :=
   (rfl)
 
-/-- For `k ∈ U`, the coset of `γ x k` is the translate by the rational point `γ` of the coset
-`x U`. -/
-theorem mk_rational_smul_mul_of_mem {U : Subgroup (FiniteAdelicPoints R K H)}
-    (γ : WithConv (H →ₐ[K] K)) (x : FiniteAdelicPoints R K H) {k : FiniteAdelicPoints R K H}
-    (hk : k ∈ U) :
-    ((γ • x * k : FiniteAdelicPoints R K H) : FiniteAdelicPoints R K H ⧸ U) =
-      γ • (x : FiniteAdelicPoints R K H ⧸ U) := by
-  rw [QuotientGroup.mk_mul_of_mem _ hk, rational_smul_mk, rational_smul_def]
-
 instance : ContinuousConstSMul (WithConv (H →ₐ[K] K)) (FiniteAdelicPoints R K H) :=
   ⟨fun γ ↦ continuous_const_mul (finiteDiagonal R K H γ)⟩
 

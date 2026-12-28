@@ -183,8 +183,8 @@ def componentHomeomorph (q : D.RationalPoints) (hk : k ∈ K) (hd : d = q • c)
       orbitRel.Quotient (stabilizer (AdelicPoints.levelArithmetic b K) d)
         (d.toSubMulAction (AdelicPoints.levelArithmetic b K)) :=
   (orbitRelQuotientHomeomorphOfEq (AdelicPoints.stabilizer_mk a K).symm c).trans <|
-    (BalancedProduct.componentHomeomorph q hd
-      (hb ▸ AdelicPoints.mk_rational_smul_mul_of_mem q a hk)).trans <|
+    (BalancedProduct.componentHomeomorph q hd (by
+      rw [hb, MulAction.Quotient.smul_mk, QuotientGroup.mk_mul_of_mem _ hk])).trans <|
       orbitRelQuotientHomeomorphOfEq (AdelicPoints.stabilizer_mk b K) d
 
 /-- The change of representatives sends the orbit of `x` to that of `q x`. -/
