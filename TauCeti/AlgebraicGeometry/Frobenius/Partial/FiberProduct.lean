@@ -56,6 +56,7 @@ def fiberProductFrobenius :
     exact (partialFrobenius_naturality _ ha _ h' (Over.fiberProduct_obj_map_comp_fst _ g)).symm
 
 /-- The component of `fiberProductFrobenius` at `T` is a partial Frobenius. -/
+@[simp]
 theorem fiberProductFrobenius_app (T : Over S.left) :
     (fiberProductFrobenius f S ha).app T =
       partialFrobenius (isPullback_fiberProduct_fst f S.hom T) ha := (rfl)
@@ -63,6 +64,7 @@ theorem fiberProductFrobenius_app (T : Over S.left) :
 variable {S} in
 /-- Under the identification of `T ×_S (S ×_k X)` with `T ×_k X`, the component of
 `fiberProductFrobenius` at `t : T ⟶ S` is `Frob_T × id_X`. -/
+@[reassoc]
 theorem partialFrobenius_comp_pullbackFstBaseChangeIso_inv {T : Over (Spec (.of k))} (t : T ⟶ S) :
     partialFrobenius (IsPullback.of_hasPullback T.hom f).flip ha ≫
         (pullbackFstBaseChangeIso f t).inv =

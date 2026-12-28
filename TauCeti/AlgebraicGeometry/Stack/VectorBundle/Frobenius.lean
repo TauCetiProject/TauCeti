@@ -129,13 +129,17 @@ theorem frobeniusBaseChangeObjEquivIso_hom_app_iso_hom
         (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq
           ⟨partialFrobenius_comp_pullbackFstBaseChangeIso_inv f ha t⟩).inv.app
             ((objEquiv n _ _).functor.obj E).of.obj :=
-  -- The comparison is a composite of whiskerings, whose first factor is an `eqToHom` and whose
-  -- second factor is the comparison of pullbacks by definition.
+  -- The comparison is a composite of whiskerings. By definition its second factor is the comparison
+  -- of pullbacks, and its first factor is the image of an `eqToHom` in the core under the composite
+  -- functor. The latter is an `eqToHom` by `Core.eqToHom_iso` and `eqToHom_map`.
   congrArg (· ≫ _) <|
     (congrArg (fun q ↦ (FixedRank.pullback (pullbackFstBaseChangeIso f t).inv ⋙
         FixedRank.toFiniteLocallyFree _ n).map (CoreHom.iso q).hom)
-      (Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_hom_app n _ E)).trans
-        (by rw [Core.eqToHom_iso, eqToIso.hom, eqToHom_map]; rfl)
+      (Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_hom_app n _ E)).trans <|
+    (congrArg (fun i ↦ (FixedRank.pullback (pullbackFstBaseChangeIso f t).inv ⋙
+        FixedRank.toFiniteLocallyFree _ n).map (Iso.hom i)) (Core.eqToHom_iso
+          (objEquiv_functor_obj_frobenius_app_obj f ha n _ E))).trans
+      (eqToHom_map _ (congrArg Core.of (objEquiv_functor_obj_frobenius_app_obj f ha n _ E)))
 
 /-- The inverse of the comparison `frobeniusBaseChangeObjEquivIso`, as in
 `frobeniusBaseChangeObjEquivIso_hom_app_iso_hom`. -/
@@ -148,12 +152,15 @@ theorem frobeniusBaseChangeObjEquivIso_inv_app_iso_hom
             ((objEquiv n _ _).functor.obj E).of.obj ≫
         eqToHom (congrArg (fun M ↦ ((FixedRank.pullback (pullbackFstBaseChangeIso f t).inv).obj
           (Core.of M)).obj) (objEquiv_functor_obj_frobenius_app_obj f ha n _ E)).symm :=
-  -- As for `frobeniusBaseChangeObjEquivIso_hom_app_iso_hom`.
+  -- As for `frobeniusBaseChangeObjEquivIso_hom_app_iso_hom`, with the two factors exchanged.
   congrArg (_ ≫ ·) <|
     (congrArg (fun q ↦ (FixedRank.pullback (pullbackFstBaseChangeIso f t).inv ⋙
         FixedRank.toFiniteLocallyFree _ n).map (CoreHom.iso q).hom)
-      (Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_inv_app n _ E)).trans
-        (by rw [Core.eqToHom_iso, eqToIso.hom, eqToHom_map]; rfl)
+      (Descent.vectorBundlePseudofunctorCoreEquivPullbackIso_inv_app n _ E)).trans <|
+    (congrArg (fun i ↦ (FixedRank.pullback (pullbackFstBaseChangeIso f t).inv ⋙
+        FixedRank.toFiniteLocallyFree _ n).map (Iso.hom i)) (Core.eqToHom_iso
+          (objEquiv_functor_obj_frobenius_app_obj f ha n _ E).symm)).trans
+      (eqToHom_map _ (congrArg Core.of (objEquiv_functor_obj_frobenius_app_obj f ha n _ E).symm))
 
 end vectorBundleStack
 

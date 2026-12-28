@@ -36,6 +36,9 @@ variable [MonoidalCategory C] [MonoidalCategory D] [L.Monoidal] [R.Monoidal]
 
 /-- Tensor products and coherence maps are computed on the underlying objects of `C`. -/
 instance : MonoidalCategoryStruct (IsoInserter L R) :=
+  -- `tensor` and `unit` are not given by `IsoInserter.mk`, which is not reducible: `simp` and `rw`
+  -- have to see their underlying objects by reducible unfolding, for instance in the tensor
+  -- products of difference connections.
   let tensor (E F : IsoInserter L R) : IsoInserter L R :=
     ⟨{ obj := E.obj.obj ⊗ F.obj.obj
        hom := (diagonal E ⊗ diagonal F).iso.hom },

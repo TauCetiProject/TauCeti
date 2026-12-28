@@ -253,8 +253,7 @@ def natIsoMk {G G' : C ⥤ GlobalShtuka ha c n x}
       (FiniteLocallyFreeSheaf.pullback
         (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map ((e.hom.app A).app 0) ≫
         (G'.obj A).frobeniusIso.hom) : G ≅ G' :=
-  NatIso.ofComponents (fun A ↦ isoMk (e.app A) (h A))
-    fun g ↦ (forget ha c n x).map_injective (e.hom.naturality g)
+  Inserter.IsoInserter.natIsoMk e fun A ↦ (h A).symm
 
 @[simp] theorem natIsoMk_hom_app_hom_hom {G G' : C ⥤ GlobalShtuka ha c n x}
     (e : G ⋙ forget ha c n x ≅ G' ⋙ forget ha c n x) (h) (A : C) :

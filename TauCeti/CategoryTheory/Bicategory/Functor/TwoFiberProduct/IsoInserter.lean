@@ -275,8 +275,7 @@ instance : (toIsoInserter.{u', v'} α β X).Full where
     have h := g.hom.comm
     rw [toIsoInserter_obj_obj_hom, toIsoInserter_obj_obj_hom] at h
     obtain ⟨f, hf⟩ := (exists_map_forget_eq_iff g.hom.hom).mpr h
-    exact ⟨f, ObjectProperty.hom_ext _ (Inserter.hom_ext
-      ((toIsoInserter_map_hom_hom α β X f).trans hf))⟩
+    exact ⟨f, Inserter.IsoInserter.hom_ext ((toIsoInserter_map_hom_hom α β X f).trans hf)⟩
 
 variable {α β X} in
 /-- The preimage of a morphism `g` under the fully faithful functor `toIsoInserter` has the same

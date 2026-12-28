@@ -63,6 +63,11 @@ def mk (X : C) (e : L.obj X ≅ R.obj X) : IsoInserter L R :=
 @[simp]
 theorem mk_diagonal_iso (E : IsoInserter L R) : mk E.obj.obj (diagonal E).iso = E := (rfl)
 
+/-- Two morphisms of the iso-inserter are equal if their underlying morphisms are. -/
+@[ext]
+theorem hom_ext {f g : E ⟶ E'} (h : f.hom.hom = g.hom.hom) : f = g :=
+  ObjectProperty.hom_ext _ (Inserter.hom_ext h)
+
 -- The body is exposed because the lemmas that `simps` generates hold by unfolding it.
 /-- An isomorphism of underlying objects compatible with the structure arrows is an isomorphism in
 the iso-inserter. -/

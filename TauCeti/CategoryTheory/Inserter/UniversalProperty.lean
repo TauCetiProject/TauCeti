@@ -20,7 +20,8 @@ the inserter.
 
 Likewise a functor `X ⥤ IsoInserter F G` is the same as a functor `H : X ⥤ K` together with a
 natural isomorphism `η : H ⋙ F ≅ H ⋙ G`. The functor corresponding to `(H, η)` is
-`Inserter.IsoInserter.lift H η`.
+`Inserter.IsoInserter.lift H η`, and natural isomorphisms between functors into the iso-inserter are
+given by `Inserter.IsoInserter.natIsoMk`.
 -/
 
 public section
@@ -191,6 +192,15 @@ isomorphism. -/
 theorem lift_comp_forget_isoWhiskerLeft_structureIso (J : X ⥤ IsoInserter F G) :
     lift (J ⋙ forget F G) (Functor.isoWhiskerLeft J (structureIso F G)) = J :=
   rfl
+
+-- The body is exposed because the lemmas that `simps` generates hold by unfolding it.
+/-- A natural isomorphism between the underlying functors of two functors into the iso-inserter is a
+natural isomorphism of the functors if it is compatible with the structure arrows. -/
+@[expose, simps! hom_app_hom_hom inv_app_hom_hom]
+def natIsoMk {J J' : X ⥤ IsoInserter F G} (e : J ⋙ forget F G ≅ J' ⋙ forget F G)
+    (h : ∀ x, F.map (e.hom.app x) ≫ (J'.obj x).obj.hom =
+      (J.obj x).obj.hom ≫ G.map (e.hom.app x)) : J ≅ J' :=
+  NatIso.ofComponents (fun x ↦ isoMk (e.app x) (h x)) fun f ↦ hom_ext (e.hom.naturality f)
 
 end IsoInserter
 

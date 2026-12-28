@@ -52,24 +52,15 @@ def map : IsoInserter L R ⥤ IsoInserter L' R' :=
         Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft (forget L R) β ≪≫
           (Functor.associator _ _ _).symm
 
+/-- On underlying objects and morphisms `map H G α β` is `H`. -/
+@[simp]
+theorem map_comp_forget : map H G α β ⋙ forget L' R' = forget L R ⋙ H := (rfl)
+
 end map
 
 section mapEquivalence
 
 variable (e : C ≌ C') (G : D ⥤ D') (α : L ⋙ G ≅ e.functor ⋙ L') (β : R ⋙ G ≅ e.functor ⋙ R')
-
--- The body is exposed because the lemmas that `simps` generates hold by unfolding it.
-/-- The structure isomorphisms of the inverse functor of `mapEquivalence`, after applying the fully
-faithful functor `G`. -/
-@[expose, simps! hom_app inv_app]
-def mapInverseIso :
-    (forget L' R' ⋙ e.inverse ⋙ L) ⋙ G ≅ (forget L' R' ⋙ e.inverse ⋙ R) ⋙ G :=
-  -- The associators and unitors between the whiskerings are identities by definition.
-  Functor.isoWhiskerLeft (forget L' R' ⋙ e.inverse) α ≪≫
-    Functor.isoWhiskerLeft (forget L' R') (Functor.isoWhiskerRight e.counitIso L') ≪≫
-      structureIso L' R' ≪≫
-        Functor.isoWhiskerLeft (forget L' R') (Functor.isoWhiskerRight e.counitIso.symm R') ≪≫
-          Functor.isoWhiskerLeft (forget L' R' ⋙ e.inverse) β.symm
 
 variable [G.Faithful]
 
@@ -79,10 +70,16 @@ variable [G.Full]
 
 -- The body is exposed because the lemmas that `simps` generates hold by unfolding it.
 /-- The inverse functor of `mapEquivalence`: it applies `e.inverse` to the underlying objects, and
-its structure arrows are the preimages under `G` of the components of `mapInverseIso`. -/
+its structure arrows are the preimages under `G` of the arrows in `map_mapInverse_obj_obj_hom`. -/
 @[expose, simps! obj_obj_obj map_hom_hom]
 def mapInverse : IsoInserter L' R' ⥤ IsoInserter L R :=
-  lift (forget L' R' ⋙ e.inverse) (Functor.fullyFaithfulCancelRight G (mapInverseIso e G α β))
+  lift (forget L' R' ⋙ e.inverse) <| Functor.fullyFaithfulCancelRight G <|
+    -- The associators and unitors between the whiskerings are identities by definition.
+    Functor.isoWhiskerLeft (forget L' R' ⋙ e.inverse) α ≪≫
+      Functor.isoWhiskerLeft (forget L' R') (Functor.isoWhiskerRight e.counitIso L') ≪≫
+        structureIso L' R' ≪≫
+          Functor.isoWhiskerLeft (forget L' R') (Functor.isoWhiskerRight e.counitIso.symm R') ≪≫
+            Functor.isoWhiskerLeft (forget L' R' ⋙ e.inverse) β.symm
 
 /-- The structure arrow of the image of `E` under `mapInverse`, after applying the faithful functor
 `G`. -/
@@ -90,7 +87,10 @@ theorem map_mapInverse_obj_obj_hom (E : IsoInserter L' R') :
     G.map ((mapInverse e G α β).obj E).obj.hom =
       α.hom.app (e.inverse.obj E.obj.obj) ≫ L'.map (e.counitIso.hom.app E.obj.obj) ≫ E.obj.hom ≫
         R'.map (e.counitIso.inv.app E.obj.obj) ≫ β.inv.app (e.inverse.obj E.obj.obj) :=
-  (G.map_preimage _).trans (mapInverseIso_hom_app e G α β E)
+  -- By definition of `lift` and `Functor.fullyFaithfulCancelRight` the structure arrow is the
+  -- preimage of a component of the composite of whiskerings in `mapInverse`, and this component is
+  -- the composite on the right-hand side.
+  G.map_preimage _
 
 end Full
 
@@ -145,18 +145,21 @@ def mapEquivalence [G.Full] : IsoInserter L R ≌ IsoInserter L' R' where
   -- The structure arrows are rewritten with the lemmas about them. After that `exact` only
   -- evaluates the composite and identity functors of the unit and the counit at `E`. The proofs are
   -- tactic blocks because the exposed body cannot mention the private lemmas.
+  -- The naturality squares and the triangle are those of `e`: by definition the two functors act on
+  -- underlying morphisms as `e.functor` and `e.inverse` (`map_map_hom_hom`,
+  -- `mapInverse_map_hom_hom`).
   unitIso := NatIso.ofComponents (fun E ↦ isoMk (e.unitIso.app E.obj.obj) (by
       have h := map_mapInverse_obj_obj_hom e G α β ((map e.functor G α β).obj E)
       rw [map_obj_obj_hom] at h
       exact unitIso_hom_app_comp e G α β E.obj.hom _ h))
-    fun f ↦ (forget L R).map_injective (e.unitIso.hom.naturality f.hom.hom)
+    fun f ↦ hom_ext (e.unitIso.hom.naturality f.hom.hom)
   counitIso := NatIso.ofComponents (fun E ↦ isoMk (e.counitIso.app E.obj.obj)
       (by
         have h := counitIso_hom_app_comp e G α β E.obj.hom _ (map_mapInverse_obj_obj_hom e G α β E)
         exact h.trans (congrArg (· ≫ _)
           (map_obj_obj_hom e.functor G α β ((mapInverse e G α β).obj E)).symm)))
-    fun f ↦ (forget L' R').map_injective (e.counitIso.hom.naturality f.hom.hom)
-  functor_unitIso_comp E := (forget L' R').map_injective (e.functor_unitIso_comp E.obj.obj)
+    fun f ↦ hom_ext (e.counitIso.hom.naturality f.hom.hom)
+  functor_unitIso_comp E := hom_ext (e.functor_unitIso_comp E.obj.obj)
 
 end mapEquivalence
 
@@ -183,15 +186,13 @@ def coreEquivalence : Core (IsoInserter L R) ≌ IsoInserter L.core R.core where
   unitIso := NatIso.ofComponents
     (fun E ↦ Core.isoMk (isoMk (Iso.refl E.of.obj.obj)
       (Functor.comp_eq_map_comp_of_eq_id L E.of.obj.hom rfl (R.map_id _)).symm))
-    fun f ↦ Core.hom_ext (ObjectProperty.hom_ext _ (Inserter.hom_ext
-      ((Category.comp_id f.iso.hom.hom.hom).trans (Category.id_comp f.iso.hom.hom.hom).symm)))
+    fun f ↦ Core.hom_ext (hom_ext
+      ((Category.comp_id f.iso.hom.hom.hom).trans (Category.id_comp f.iso.hom.hom.hom).symm))
   counitIso := NatIso.ofComponents
     (fun E ↦ isoMk (Iso.refl E.obj.obj)
       (Core.hom_ext (Functor.comp_eq_map_comp_of_eq_id L E.obj.hom.iso.hom rfl (R.map_id _)).symm))
-    fun f ↦ ObjectProperty.hom_ext _ (Inserter.hom_ext
-      ((Category.comp_id f.hom.hom).trans (Category.id_comp f.hom.hom).symm))
-  functor_unitIso_comp E := ObjectProperty.hom_ext _ (Inserter.hom_ext
-    (Core.hom_ext (Category.id_comp (𝟙 E.of.obj.obj))))
+    fun f ↦ hom_ext ((Category.comp_id f.hom.hom).trans (Category.id_comp f.hom.hom).symm)
+  functor_unitIso_comp E := hom_ext (Core.hom_ext (Category.id_comp (𝟙 E.of.obj.obj)))
 
 /-- The functor of `coreEquivalence` sends an object `X` with an isomorphism `L X ≅ R X` to the same
 pair in the groupoids of isomorphisms. -/
