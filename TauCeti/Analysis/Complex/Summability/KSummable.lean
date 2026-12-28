@@ -301,6 +301,7 @@ theorem IsKSummableOn.deriv [CompleteSpace E] (ha : IsKSummableOn k α β a) :
   hf.exp_neg_smul_deriv.isKSummableOn
 
 /-- The zero series is `k`-summable in every direction. -/
+@[simp]
 theorem isKSummable_zero : IsKSummable k θ (0 : ℕ → E) :=
   isKSummableOn_zero (le_of_eq (by ring))
 

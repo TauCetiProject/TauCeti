@@ -253,6 +253,7 @@ theorem isGevreyAsymp_of_le {s α β ρ : ℝ} {a : ℕ → E} {f : ℂ → E} (
   exact absurd ((hα.trans_le (him.1.trans him.2)).trans hβ) h.not_gt
 
 /-- The zero function is Gevrey asymptotic of every order to the zero series. -/
+@[simp]
 theorem isGevreyAsymp_zero {s α β ρ : ℝ} : IsGevreyAsymp s (0 : ℕ → E) (0 : ℂ → E) α β ρ :=
   ⟨differentiableOn_const 0, fun _ _ _ _ _ _ _ ↦ ⟨0, 0, fun N ζ _ _ ↦ by simp⟩⟩
 

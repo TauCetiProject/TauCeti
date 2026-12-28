@@ -11,7 +11,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.LocallyUniformLimit
-import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.Asymptotics.Expansion.Poincare
+import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
 # Algebra of Gevrey asymptotic functions
@@ -99,41 +100,33 @@ is `∑ aₙ xⁿ` has a positive radius of convergence, then for some `ρ > 0` 
 `0` to `a` on every sector `logSector α β ρ`. -/
 theorem IsGevrey.isGevreyAsymp_tsum [CompleteSpace E] {a : ℕ → E} (ha : IsGevrey 0 a) :
     ∃ ρ > 0, ∀ α β : ℝ, IsGevreyAsymp 0 a (fun ζ ↦ ∑' n : ℕ, cexp (n * ζ) • a n) α β ρ := by
-  obtain ⟨C, A, hC, hA, hCA⟩ := ha.exists_nonneg_one_le
-  have : 0 < A := zero_lt_one.trans_le hA
-  have hterm (ζ : ℂ) (n : ℕ) : ‖cexp (n * ζ) • a n‖ ≤ C * (A * Real.exp ζ.re) ^ n := by
-    have hn := hCA n
-    rw [Real.rpow_zero, mul_one] at hn
-    calc ‖cexp (n * ζ) • a n‖ = Real.exp ζ.re ^ n * ‖a n‖ := by
-          simp [norm_smul, Complex.norm_exp, Real.exp_natCast_mul]
-      _ ≤ Real.exp ζ.re ^ n * (C * A ^ n) := by gcongr
-      _ = _ := by ring
-  -- On `|x| < ρ = (2 A)⁻¹` the ratio `A |x|` is below `1 / 2`.
-  have hratio {ζ : ℂ} (hζ : ζ.re < Real.log (2 * A)⁻¹) : A * Real.exp ζ.re < 1 / 2 := by
-    have h := Real.exp_lt_exp.2 hζ
-    rw [Real.exp_log (by positivity)] at h
-    calc A * Real.exp ζ.re < A * (2 * A)⁻¹ := by gcongr
-      _ = 1 / 2 := by field_simp
+  obtain ⟨C, A, -, hA, hCA⟩ := ha.exists_nonneg_one_le
+  have hA₀ : 0 < A := zero_lt_one.trans_le hA
+  have hc (n : ℕ) : ‖a n‖ ≤ C * A ^ n := by simpa using hCA n
+  -- On `|x| < ρ = (2 A)⁻¹` the terms are bounded by `C (1 / 2)ⁿ`.
+  have hx {ζ : ℂ} (hζ : ζ.re < Real.log (2 * A)⁻¹) : Real.exp ζ.re < (2 * A)⁻¹ :=
+    (Real.lt_log_iff_exp_lt (by positivity)).1 hζ
+  have hterm {ζ : ℂ} (hζ : ζ.re < Real.log (2 * A)⁻¹) (n : ℕ) :
+      ‖cexp (n * ζ) • a n‖ ≤ C * (1 / 2) ^ n := by
+    rw [Complex.exp_natCast_mul]
+    exact norm_pow_smul_le_of_geometric_bound hc ((Complex.norm_exp ζ).trans_le (hx hζ).le) n
   refine ⟨(2 * A)⁻¹, by positivity, fun α β ↦ isGevreyAsymp_iff.2 ⟨?_, fun _ _ ρ' _ _ hρ' hρ ↦ ?_⟩⟩
-  · refine differentiableOn_tsum_of_summable_norm (u := fun n ↦ C * (1 / 2 : ℝ) ^ n)
-      (summable_geometric_two.mul_left C) (fun n ↦ by fun_prop) isOpen_logSector
-      fun n ζ hζ ↦ (hterm ζ n).trans ?_
-    gcongr
-    exact (hratio (mem_logSector.1 hζ).1).le
+  · exact differentiableOn_tsum_of_summable_norm (summable_geometric_two.mul_left C)
+      (fun n ↦ by fun_prop) isOpen_logSector fun n ζ hζ ↦ hterm (mem_logSector.1 hζ).1 n
   · refine ⟨2 * C, A, fun N ζ hre _ ↦ ?_⟩
-    set q := A * Real.exp ζ.re
-    have hq : q < 1 / 2 := hratio (hre.trans_lt (Real.log_lt_log hρ' hρ))
-    have hq0 : 0 ≤ q := by positivity
-    have hsum : Summable fun n : ℕ ↦ cexp (n * ζ) • a n :=
-      .of_norm_bounded ((summable_geometric_of_lt_one hq0 (by linarith)).mul_left C) (hterm ζ)
-    have h2 : (1 - q)⁻¹ ≤ 2 := by
-      rw [inv_le_comm₀ (by linarith) two_pos]
-      linarith
-    rw [norm_sub_rev]
-    calc _ ≤ C * q ^ N / (1 - q) :=
-          norm_sub_le_of_geometric_bound_of_hasSum (by linarith) (hterm ζ) hsum.hasSum N
-      _ ≤ C * q ^ N * 2 := by rw [div_eq_mul_inv]; gcongr
-      _ = _ := by rw [Real.rpow_zero, Real.exp_natCast_mul, mul_pow]; ring
+    have hζ : ζ.re < Real.log (2 * A)⁻¹ := hre.trans_lt (Real.log_lt_log hρ' hρ)
+    -- In the coordinate `z = 1 / x = exp (-ζ)`, `|z| ≥ 2 A`.
+    have hinv (n : ℕ) : (cexp (-ζ) ^ n)⁻¹ = cexp (n * ζ) := by
+      rw [← Complex.exp_natCast_mul, ← Complex.exp_neg, mul_neg, neg_neg]
+    have hz : 2 * ‖(A : ℂ)‖ ≤ ‖cexp (-ζ)‖ := by
+      rw [Complex.norm_real, Real.norm_of_nonneg hA₀.le, Complex.norm_exp, neg_re,
+        Real.exp_neg, le_inv_comm₀ (by positivity) (Real.exp_pos _)]
+      exact (hx hζ).le
+    have h := Asymptotics.norm_sub_sum_le_of_hasSum (z₀ := (A : ℂ)) (by simpa using hA₀.ne') hz
+      (by simpa [Real.norm_of_nonneg hA₀.le] using hc)
+      (Summable.of_norm_bounded (summable_geometric_two.mul_left C) (hinv · ▸ hterm hζ _)).hasSum N
+    simp only [hinv, Complex.norm_real, Real.norm_of_nonneg hA₀.le, Complex.norm_exp] at h
+    simpa [Real.rpow_zero, mul_assoc] using h
 
 end NormedSpace
 
