@@ -45,8 +45,12 @@ times the zero section.
 
 * `TauCeti.FiniteBundleAtlas.isNormalMultisection_singleton_iff`: the normal multisections of degree
   one are the `C¹` solutions of `D v = 0`.
+* `TauCeti.FiniteBundleAtlas.IsNormalMultisection.exists_multisectionBranches`: the local
+  branches of a normal multisection, given by `C¹` pseudoholomorphic discs in the total space.
 * `TauCeti.FiniteBundleAtlas.IsNormalMultisection.exists_normalization`: the closed normalization of
   the root multigraph.
+* `TauCeti.FiniteBundleAtlas.IsNormalMultisection.sum_mult_mul_degree_eq`: over a connected base,
+  the normalization has total degree `m`.
 * `TauCeti.FiniteBundleAtlas.IsNormalMultisection.eq_replicate_zero_of_evalFundamentalClass_neg`:
   confinement to the zero section in negative degree.
 
@@ -128,13 +132,17 @@ theorem isNormalMultisection_singleton_iff {ν μ : Fin A.n → ℂ → ℂ} {s 
   · refine fun h i ↦ ⟨h1 i ▸ h.contDiffOn_esymm i 1 (by simp), fun z hz ↦ ?_⟩
     have := h.conjWirtingerDeriv_esymm_add_add_eq_zero i z hz 1 (by simp)
     rw [h1 i, congrFun (h1 i) z] at this
-    simpa [Multiset.esymm_one, mul_comm] using this
+    simp only [multisectionCoord_singleton, Multiset.map_singleton, Multiset.sum_singleton,
+      Nat.cast_one, one_mul, Nat.sub_self, Multiset.esymm_zero, mul_one] at this
+    linear_combination this
   · refine fun h ↦ ⟨fun _ ↦ Multiset.card_singleton _, fun i j hj ↦ ?_, fun i z hz j hj ↦ ?_⟩
     · obtain rfl : j = 1 := by simpa using hj
       exact h1 i ▸ (h i).1
     · obtain rfl : j = 1 := by simpa using hj
       rw [h1 i, congrFun (h1 i) z]
-      simpa [Multiset.esymm_one, mul_comm] using (h i).2 z hz
+      simp only [multisectionCoord_singleton, Multiset.map_singleton, Multiset.sum_singleton,
+        Nat.cast_one, one_mul, Nat.sub_self, Multiset.esymm_zero, mul_one]
+      linear_combination (h i).2 z hz
 
 /-- Over the image of a chart, the points of a multisection are the images of its coordinates under
 the chart of the total space. -/
@@ -243,7 +251,7 @@ private def multisectionBranchesOfDiscs {x : M} {i : Fin A.n} (hx : x ∈ A.dom 
 is normalized by finitely many `C¹` discs in the total space, pseudoholomorphic for the normal model
 structure: this is the normalization of the root multigraph at a collision, read in a bundle
 chart. -/
-private theorem IsNormalMultisection.exists_multisectionBranches
+theorem IsNormalMultisection.exists_multisectionBranches
     (h : letI := chartedSpaceTotalSpaceProd ℂ ℂ V
       IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ)
     (hR : A.IsNormalMultisection ν μ m R) (x : M) :
@@ -295,7 +303,7 @@ private theorem IsNormalMultisection.exists_multisectionBranches
 multisection has a normalization by finitely many closed connected Riemann surfaces, mapped to the
 total space by `C¹` maps which are pseudoholomorphic for the normal model structure and lie over
 nonconstant holomorphic maps to the base. When `M` is connected, the total degree of these is `m`,
-by `TauCeti.RiemannSurface.MultisectionNormalization.card_eq_sum_mult_mul_degree`. -/
+by `TauCeti.FiniteBundleAtlas.IsNormalMultisection.sum_mult_mul_degree_eq`. -/
 theorem IsNormalMultisection.exists_normalization [CompactSpace M] [T2Space M]
     (h : letI := chartedSpaceTotalSpaceProd ℂ ℂ V
       IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ)
@@ -330,6 +338,17 @@ theorem IsNormalMultisection.exists_normalization [CompactSpace M] [T2Space M]
   · obtain ⟨x, a, ψ, hψ, hψs, hev⟩ := hloc c s
     exact ((hB x a _ hψs).2.comp (isPseudoholomorphicAt_ofComplexManifold_iff.2
       (hψ.mdifferentiableAt (by simp)))).congr_of_eventuallyEq hev
+
+omit [IsManifold 𝓘(ℂ, ℂ) ∞ M] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [VectorBundle ℝ ℂ V] [ContMDiffVectorBundle ∞ ℂ V 𝓘(ℝ, ℂ)] in
+/-- **The total degree of a normalization of a normal multisection.** Over a connected base, the
+projections of the components of a normalization of a normal multisection of degree `m` have total
+degree `m`, counted with multiplicity. -/
+theorem IsNormalMultisection.sum_mult_mul_degree_eq [IsManifold 𝓘(ℂ) 1 M] [T2Space M]
+    [ConnectedSpace M] (hR : A.IsNormalMultisection ν μ m R)
+    (𝒩 : MultisectionNormalization fun x ↦ (R x).map (TotalSpace.mk' ℂ x)) :
+    ∑ c, 𝒩.mult c * degree (𝒩.proj c) = m := by
+  rw [← 𝒩.card_eq_sum_mult_mul_degree (Classical.arbitrary M), Multiset.card_map, hR.card_eq]
 
 end Normalization
 

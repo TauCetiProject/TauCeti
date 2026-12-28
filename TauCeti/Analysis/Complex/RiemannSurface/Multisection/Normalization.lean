@@ -569,6 +569,15 @@ private def fillingMult (hR : ∀ y, ∀ e ∈ R y, π e = y) (s : PunctureFilli
   extend (fun e : puncturedMultigraph R π T ↦ (R (π e)).count (e : E))
     (fun i ↦ (B i.1).mult i.2) s
 
+omit [T2Space M] [T2Space E] [IsManifold 𝓘(ℂ) ω M] in
+/-- At a point of the punctured multigraph, the multiplicity along the filled surface is the
+multiplicity in the multisection. The statement holds for every decidable equality on `E`, while
+`fillingMult` uses the classical one; this lemma is the only place where the two are reconciled. -/
+private theorem fillingMult_incl [DecidableEq E] (hR : ∀ y, ∀ e ∈ R y, π e = y)
+    (e : puncturedMultigraph R π T) : h.fillingMult hR (incl _ e) = (R (π e)).count (e : E) := by
+  rw [fillingMult, extend_incl]
+  congr
+
 omit [IsManifold 𝓘(ℂ) ω M] in
 private theorem isLocallyConstant_fillingMult (hπ : Continuous π)
     (hR : ∀ y, ∀ e ∈ R y, π e = y) : IsLocallyConstant (h.fillingMult hR) := by
@@ -585,8 +594,8 @@ private theorem isLocallyConstant_fillingMult (hπ : Continuous π)
     rw [← nhdsWithin_puncturedMultigraph hπ, eventually_map] at key
     rw [nhds_incl hc, eventually_map]
     filter_upwards [key] with e' he'
-    simp only [fillingMult, extend_incl]
-    convert he'.trans key.self_of_nhds.symm
+    rw [h.fillingMult_incl hR, h.fillingMult_incl hR]
+    exact he'.trans key.self_of_nhds.symm
   | center i =>
     filter_upwards [(isOpenEmbedding_disc hc (h.isOpenEmbedding_endDisc hπ hR
       i)).isOpen_range.mem_nhds ⟨0, disc_zero i⟩]
@@ -595,8 +604,8 @@ private theorem isLocallyConstant_fillingMult (hπ : Continuous π)
     · rw [hw, disc_zero]
     have hw' := disc_inclusion (φ := h.endDisc hR) i ⟨w, w.property, fun h0 ↦ hw (Subtype.ext h0)⟩
     refine (congrArg (h.fillingMult hR) hw').trans ?_
-    simp only [fillingMult, extend_incl, extend_center]
-    rw [h.proj_endDisc hR]
+    rw [h.fillingMult_incl hR, h.proj_endDisc hR]
+    simp only [fillingMult, extend_center]
     exact count_disc (h.scale_mul_mem_domain i (mem_ball_zero_iff.1 w.property))
       (h.scale_mul_ne_zero i fun h0 ↦ hw (Subtype.ext h0))
 
@@ -609,8 +618,8 @@ private theorem fillingMult_pos (hR : ∀ y, ∀ e ∈ R y, π e = y)
   classical
   induction s using PunctureFilling.induction with
   | incl e =>
-    simp only [fillingMult, extend_incl]
-    convert Multiset.count_pos.2 (mem_of_mem_multigraph hR e.property.1)
+    rw [h.fillingMult_incl hR]
+    exact Multiset.count_pos.2 (mem_of_mem_multigraph hR e.property.1)
   | center i =>
     simp only [fillingMult, extend_center]
     exact (B i.1).mult_pos i.2
