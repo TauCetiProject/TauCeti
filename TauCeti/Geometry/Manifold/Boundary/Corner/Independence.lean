@@ -18,8 +18,9 @@ depends on the collars `c` of `M` and `d` of `N`. Let `M` and `N` be smooth (`C^
 manifolds with compact boundaries, `1 ≤ k ≤ ∞`, and `c, c'` and `d, d'` two `C^k` collars of `M`
 and of `N`. This file shows that the two rounded products are `C^k` diffeomorphic. The
 diffeomorphism is the identity outside the collar `c' × d` of the corner, namely outside the
-product of the parts of depth less than `3 / 8` of `c'` and `d`. It reads as the identity in the corner charts near the corner, and it
-preserves the two pieces `∂M × N` and `M × ∂N` of the boundary.
+product of the parts of depth less than `3 / 8` of `c'` and `d`. It reads as the identity in the
+corner charts near the corner, and it preserves the two pieces `∂M × N` and `M × ∂N` of the
+boundary.
 
 ## Construction
 
