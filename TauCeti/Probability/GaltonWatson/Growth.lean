@@ -61,15 +61,17 @@ theorem IsGaltonWatson.ae_limsup_rpow_inv_le {ν : Measure ℕ} [IsProbabilityMe
   exact ae_limsup_rpow_inv_le_limsup_lintegral fun n ↦
     (measurable_of_countable _).comp_aemeasurable (h.hasLaw n).aemeasurable
 
-variable (ν : Measure ℕ) [IsProbabilityMeasure ν]
+variable (ν : Measure ℕ)
 
 /-- **Upper bound for the growth of the BGW tree** (Lyons–Peres, Exercise 5.4, upper half). Almost
 surely `limsup |T_n| ^ (1 / n) ≤ m`, where `|T_n|` is the size of generation `n` and `m ∈ [0, ∞]` is
 the offspring mean. -/
 theorem ae_limsup_generationSize_le :
     ∀ᵐ T ∂bgwLaw ν, limsup (fun n : ℕ ↦ (T.generationSize n : ℝ≥0∞) ^ (n : ℝ)⁻¹) atTop ≤
-      ν.offspringMean :=
-  (isGaltonWatson_generationSize ν).ae_limsup_rpow_inv_le
+      ν.offspringMean := by
+  by_cases hν : IsProbabilityMeasure ν
+  · exact (isGaltonWatson_generationSize ν).ae_limsup_rpow_inv_le
+  · simp [bgwLaw_of_not_isProbabilityMeasure hν]
 
 /-- The lower growth rate of the BGW tree is almost surely at most the offspring mean. -/
 theorem ae_lowerGrowth_le_offspringMean : ∀ᵐ T ∂bgwLaw ν, T.lowerGrowth ≤ ν.offspringMean := by
