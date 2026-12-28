@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Picard.BaseChange
-public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.LinearAlgebra.Complex.Module
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Picard.GaloisDescent
 
 /-!
@@ -82,13 +82,13 @@ end Extension
 
 /-- **The complexification of the real line bundle `𝒪(T₀ - O)` is fixed by complex conjugation.** -/
 theorem pullback_conj_pullback_pointZero :
-    LineBundleClass.pullback ((curve ℝ).projModelAlgHom Complex.conjAe.toAlgHom)
+    LineBundleClass.pullback ((curve ℝ).projModelHomOfAlgHom Complex.conjAe.toAlgHom)
       (LineBundleClass.pullback ((curve ℝ).projModelBaseChange (algebraMap ℝ ℂ))
         ((curve ℝ).pointAddEquivPicZero (pointZero ℝ) :
           Additive (LineBundleClass (curve ℝ).projModel)).toMul) =
       LineBundleClass.pullback ((curve ℝ).projModelBaseChange (algebraMap ℝ ℂ))
         ((curve ℝ).pointAddEquivPicZero (pointZero ℝ) :
           Additive (LineBundleClass (curve ℝ).projModel)).toMul :=
-  pullback_projModelAlgHom_pullback_projModelBaseChange _ _ _
+  pullback_projModelHomOfAlgHom_pullback_projModelBaseChange _ _ _
 
 end TauCeti.CurveX3SubX

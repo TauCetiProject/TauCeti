@@ -30,12 +30,12 @@ points move by `e`. There are two cases of interest.
   injective, and a class on `E_L` comes from `E` exactly when its point does.
 * For a curve `W` over a ring `F` and `σ : K →ₐ[F] L`, pullback along the morphism
   `E_L ⟶ E_K` over `Spec σ` sends `(d, P)` to `(d, σ P)`
-  (`WeierstrassCurve.projModelPicardAddEquiv_pullback_projModelAlgHom`). For `K = L` this is the
-  Galois action on `Pic(E_K)`.
+  (`WeierstrassCurve.projModelPicardAddEquiv_pullback_projModelHomOfAlgHom`). For `K = L` this is
+  the Galois action on `Pic(E_K)`.
 
 On `Pic⁰` this says that `P ↦ [𝒪(P - O)]` commutes with base change and with the Galois action
 (`WeierstrassCurve.pullback_pointAddEquivPicZero_projModelBaseChange`,
-`WeierstrassCurve.pullback_pointAddEquivPicZero_projModelAlgHom`).
+`WeierstrassCurve.pullback_pointAddEquivPicZero_projModelHomOfAlgHom`).
 
 ## References
 
@@ -180,23 +180,25 @@ open scoped Classical in
 coordinates `(d, P)` to the one with coordinates `(d, σ P)`. For `K = L` this is the Galois action
 on `Pic(E_K)`. -/
 @[simp]
-theorem projModelPicardAddEquiv_pullback_projModelAlgHom (c : LineBundleClass (W⁄K).projModel) :
-    (W⁄L).projModelPicardAddEquiv (.ofMul (LineBundleClass.pullback (W.projModelAlgHom σ) c)) =
+theorem projModelPicardAddEquiv_pullback_projModelHomOfAlgHom
+    (c : LineBundleClass (W⁄K).projModel) :
+    (W⁄L).projModelPicardAddEquiv
+        (.ofMul (LineBundleClass.pullback (W.projModelHomOfAlgHom σ) c)) =
       (((W⁄K).projModelPicardAddEquiv (.ofMul c)).1,
         Affine.Point.map σ ((W⁄K).projModelPicardAddEquiv (.ofMul c)).2) :=
-  projModelPicardAddEquiv_pullback_of_isPullback (isPullback_projModelHom _ _ _) (map_zero _)
-    (projModelPointsEquiv_symm_map_projModelAlgHom W σ) c
+  projModelPicardAddEquiv_pullback_of_isPullback (W.isPullback_projModelHomOfAlgHom σ) (map_zero _)
+    (projModelPointsEquiv_symm_map_projModelHomOfAlgHom W σ) c
 
 /-- **The class of `𝒪(P - O)` is equivariant**: pullback along the morphism `E_L ⟶ E_K` over
 `Spec σ` sends it to the class of `𝒪(σ P - O)`. -/
-theorem pullback_pointAddEquivPicZero_projModelAlgHom [DecidableEq K] [DecidableEq L]
+theorem pullback_pointAddEquivPicZero_projModelHomOfAlgHom [DecidableEq K] [DecidableEq L]
     (P : (W⁄K).toAffine.Point) :
-    (LineBundleClass.pullbackHom (W.projModelAlgHom σ)).toAdditive
+    (LineBundleClass.pullbackHom (W.projModelHomOfAlgHom σ)).toAdditive
         ((W⁄K).pointAddEquivPicZero P : Additive (LineBundleClass (W⁄K).projModel)) =
       ((W⁄L).pointAddEquivPicZero (Affine.Point.map σ P) :
         Additive (LineBundleClass (W⁄L).projModel)) :=
-  pullback_pointAddEquivPicZero_of_isPullback (isPullback_projModelHom _ _ _) (map_zero _)
-    (projModelPointsEquiv_symm_map_projModelAlgHom W σ) P
+  pullback_pointAddEquivPicZero_of_isPullback (W.isPullback_projModelHomOfAlgHom σ) (map_zero _)
+    (projModelPointsEquiv_symm_map_projModelHomOfAlgHom W σ) P
 
 end AlgHom
 

@@ -21,7 +21,7 @@ including inseparable extensions and field endomorphisms.
 
 For a curve `W` over a base ring `F` and an `F`-algebra homomorphism `σ : K → L`, the same holds for
 the morphism from the model of `W⁄L` to that of `W⁄K` over `Spec σ` and the action of `σ` on
-coordinates (`projModelPointsEquiv_symm_map_projModelAlgHom`). For `K = L` this is the Galois
+coordinates (`projModelPointsEquiv_symm_map_projModelHomOfAlgHom`). For `K = L` this is the Galois
 action.
 
 The corresponding comparison for the scheme-theoretic group of points and its torsion
@@ -113,10 +113,10 @@ curve over a ring `F` and `σ : K →ₐ[F] L` a homomorphism of fields over `F`
 followed by the morphism of projective models `projModel (W⁄L) ⟶ projModel (W⁄K)` over `Spec σ`, is
 the section of `P` extended along `Spec σ`. For `K = L` this describes the Galois action. -/
 @[reassoc]
-theorem projModelPointsEquiv_symm_map_projModelAlgHom {F : Type*} [CommRing F] [Algebra F K]
+theorem projModelPointsEquiv_symm_map_projModelHomOfAlgHom {F : Type*} [CommRing F] [Algebra F K]
     [Algebra F L] (W : WeierstrassCurve F) [(W⁄K).IsElliptic] [(W⁄L).IsElliptic] (σ : K →ₐ[F] L)
     (P : (W⁄K).toAffine.Point) :
-    ((W⁄L).projModelPointsEquiv.symm (Affine.Point.map σ P)).val ≫ W.projModelAlgHom σ =
+    ((W⁄L).projModelPointsEquiv.symm (Affine.Point.map σ P)).val ≫ W.projModelHomOfAlgHom σ =
       Spec.map (CommRingCat.ofHom (σ : K →+* L)) ≫ ((W⁄K).projModelPointsEquiv.symm P).val := by
   -- Generalise the curve `W⁄L = (W⁄K).map σ`, so that the identification can be eliminated.
   have key (V : WeierstrassCurve L) [V.IsElliptic] (h : (W⁄K).map (σ : K →+* L) = V) :
@@ -127,7 +127,7 @@ theorem projModelPointsEquiv_symm_map_projModelAlgHom {F : Type*} [CommRing F] [
           ((W⁄K).projModelPointsEquiv.symm P).val := by
     subst h
     rw [projModelHom_one, cast_eq, projModelPointsEquiv_symm_mapAlong_projModelBaseChange]
-  rw [Affine.Point.map_eq_cast_mapAlong]
+  rw [Affine.Point.map_eq_cast_mapAlong, projModelHomOfAlgHom_def]
   exact key _ (W.map_baseChange σ)
 
 /-- For compatible points on the geometric elliptic curves attached to two equations,

@@ -26,9 +26,9 @@ are the `k`-points `Pic_{Y/k}(k)` of the relative Picard sheaf. For any other mo
 its morphisms over `Y` lying over the automorphisms of `K`, the same criterion is
 `TauCeti.AlgebraicGeometry.mem_range_pullback_iff_of_isPullback_of_section`.
 
-The rational point cannot be dropped. Let `Y` be a smooth proper curve of genus zero over `k` and
-`K` a separable closure. Then every Galois-invariant class on `Y_K` comes from `Y` only if `Y` has a
-`k`-rational point
+The rational point cannot be dropped. Let `Y` be a smooth proper geometrically connected curve of
+genus zero over `k` and `K` a separable closure. Then every Galois-invariant class on `Y_K` comes
+from `Y` only if `Y` has a `k`-rational point
 (`TauCeti.AlgebraicGeometry.forall_mem_lineBundleClassGaloisInvariants_iff_of_genus_eq_zero`). For
 the pointless real conic, the class of degree one on `Y_ℂ ≅ ℙ¹` is invariant and does not descend.
 
@@ -123,9 +123,7 @@ theorem mem_range_pullback_iff_of_isPullback_of_section {Y' : Scheme.{u}} {g : Y
   have hact (σ : K ≃ₐ[k] K) :
       φ σ ≫ e.hom = e.hom ≫ ((Over.pullback p).map (Scheme.specComapOverHom (𝟙 _) σ)).left := by
     refine pullback.hom_ext ?_ ?_
-    · simp [he₁, reassoc_of% he₁, hφ', TauCeti.AffineInvariantQuotient.specComap_def]
-      -- The ring homomorphism by which `σ` acts on `K` is `σ` itself, by definition.
-      rfl
+    · simp [he₁, reassoc_of% he₁, hφ', TauCeti.AffineInvariantQuotient.specComap_algEquiv]
     · simp [he₂, hφ]
   obtain ⟨b, rfl⟩ := (LineBundleClass.pullbackEquiv e).surjective c
   have hinj : Function.Injective (LineBundleClass.pullback e.hom) := fun a b h ↦
