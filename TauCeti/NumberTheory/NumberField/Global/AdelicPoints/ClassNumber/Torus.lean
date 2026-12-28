@@ -43,8 +43,9 @@ The torus need not be split. Let `L / F` be a finite Galois extension splitting 
 * It follows from the finiteness of `G` that `T(L)^G W^G` has finite index in `T(𝔸_{L,f})^G`
   (`Subgroup.finiteIndex_comap_sup_comap_of_range_eq_fixedPoints`). By Galois descent for the finite
   adeles, `T(𝔸_{L,f})^G = T(𝔸_{F,f})` and `T(L)^G = T(F)`.
-* The map `T(𝔸_{F,f}) → T(𝔸_{L,f})` is a closed embedding, so the preimage of `W` is compact, and an
-  open subgroup `U` has finite index in it.
+* The map `T(𝔸_{F,f}) → T(𝔸_{L,f})` is a closed embedding, so the preimage `V` of `W` is compact.
+  For an open subgroup `U`, which need not be contained in `V`, it follows that `U ⊓ V` has finite
+  index in `V`. Since `T(F) V` has finite index, so does `T(F) U`.
 
 ## Main results
 
@@ -229,7 +230,8 @@ private theorem finiteIndex_range_finiteDiagonal_sup_of_split [Coalgebra.IsCocom
       (isCompact_integralPoints e)
   have hDV : (D ⊔ V).index ≠ 0 :=
     (finiteIndex_range_finiteDiagonal_sup_comap_integralPoints e).index_ne_zero
-  -- `U` has finite index in the compact group `V`, so `D ⊔ U` has finite index in `D ⊔ V`.
+  -- `U ⊓ V` has finite index in the compact group `V`, so `D ⊔ U` has finite relative index in
+  -- `D ⊔ V`.
   have hUV : (D ⊔ U).relIndex V ≠ 0 :=
     mt (Subgroup.relIndex_eq_zero_of_le_left le_sup_right)
       (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hU hV)
