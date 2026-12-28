@@ -78,11 +78,16 @@ theorem exists_mem_nhds_one_isNilpotent_closure :
   let b := Matrix.stdBasis 𝕜 (p ⊕ q) (p ⊕ q)
   let ρ : ProjectiveIndefiniteUnitaryGroup p q 𝕜 →*
       Matrix ((p ⊕ q) × (p ⊕ q)) ((p ⊕ q) × (p ⊕ q)) 𝕜 :=
-    (LinearMap.toMatrixAlgEquiv b).toMonoidHom.comp
-      ((AlgEquiv.toLinearMapHom 𝕜 _).comp innerAut)
+    { toFun γ := LinearMap.toMatrixAlgEquiv b (innerAut γ).toLinearMap
+      map_one' := by simp
+      map_mul' γ δ := by
+        rw [map_mul, ← map_mul (LinearMap.toMatrixAlgEquiv b)]
+        refine congrArg _ (LinearMap.ext fun X ↦ ?_)
+        simp only [AlgEquiv.toLinearMap_apply, AlgEquiv.mul_apply, mul_apply_eq_comp] }
+  -- The defining equation of the structure `ρ` above.
   have hρ_apply (γ : ProjectiveIndefiniteUnitaryGroup p q 𝕜) :
       ρ γ = LinearMap.toMatrixAlgEquiv b (innerAut γ).toLinearMap :=
-    (rfl)
+    rfl
   have hρc : Continuous ρ := by
     refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
     simp only [hρ_apply, LinearMap.toMatrixAlgEquiv_apply, AlgEquiv.toLinearMap_apply,

@@ -145,8 +145,8 @@ theorem isNilpotent_closure_of_isolated_one {δ : ℝ} (hδ : 0 < δ)
     linarith
 
 /-- **Zassenhaus neighbourhoods.** Let `ρ` be a homomorphism from a topological group `G` to a
-seminormed ring which induces the topology of `G`, such as a faithful finite-dimensional
-representation of a closed linear group. Then `1` has a neighbourhood `U` such that for every
+seminormed ring which induces the topology of `G`, such as the inclusion of a closed subgroup of
+`GL_N` into the matrix ring. Then `1` has a neighbourhood `U` such that for every
 discrete subgroup `Δ` of `G`, the elements of `Δ` lying in `U` generate a nilpotent group. -/
 theorem exists_mem_nhds_one_isNilpotent_closure [TopologicalSpace G] (hρ : IsInducing ρ) :
     ∃ U ∈ 𝓝 (1 : G), ∀ Δ : Subgroup G, DiscreteTopology Δ →
@@ -190,7 +190,9 @@ theorem isNilpotent_closure_inter_image_conj {U : Set G}
   -- The conjugate `h⁻¹ Δ h` is discrete, and conjugation by `h` maps its part in `U` onto the
   -- part of `Δ` in `h U h⁻¹`.
   set Δ' := Δ.comap c.toMonoidHom
-  have hc : Continuous c := (continuous_mul_const h⁻¹).comp (continuous_const_mul h)
+  have hc : Continuous c := by
+    rw [show ⇑c = fun g ↦ h * g * h⁻¹ from funext (MulAut.conj_apply h)]
+    exact (continuous_mul_const h⁻¹).comp (continuous_const_mul h)
   have hΔ' : DiscreteTopology Δ' :=
     DiscreteTopology.preimage_of_continuous_injective (Δ : Set G) hc c.injective
   have := hZ Δ' hΔ'

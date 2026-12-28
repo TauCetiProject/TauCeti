@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.IsometricSMul
 import Mathlib.Algebra.Group.Pointwise.Set.Basic
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Set.Card
+import TauCeti.Algebra.Group.Pointwise.Set.Pow
 import TauCeti.GroupTheory.Index.GeneratingPow
 import TauCeti.Topology.Algebra.Group.SmallElements
 
@@ -39,6 +40,8 @@ conjugating by `h`.
 
 ## Main results
 
+* `TauCeti.dist_smul_le_of_mem_pow`: for an isometric action, a product of `k` elements each
+  moving `x` at most `ε` moves `x` at most `k ε`.
 * `TauCeti.margulis_lemma_of_isCompact`: the Margulis lemma for an isometric action with compact
   sets of bounded displacement, for a group with a Zassenhaus neighbourhood.
 
@@ -57,30 +60,25 @@ open MulAction Pointwise Set Topology
 
 namespace TauCeti
 
-variable {G X : Type*} [Group G] [PseudoMetricSpace X] [MulAction G X] [IsIsometricSMul G X]
+section Monoid
 
-/-- The products of `k` elements of `Δ` moving `x` less than `ε` move `x` at most `k ε`. -/
-private theorem dist_smul_le_of_mem_pow {Δ : Subgroup G} {x : X} {ε : ℝ} (k : ℕ)
-    {p : Subgroup.closure {γ | γ ∈ Δ ∧ dist (γ • x) x < ε}}
-    (hp : p ∈ ((Subgroup.closure {γ | γ ∈ Δ ∧ dist (γ • x) x < ε}).subtype ⁻¹'
-      {γ | γ ∈ Δ ∧ dist (γ • x) x < ε}) ^ k) :
-    dist ((p : G) • x) x ≤ k * ε := by
-  induction k generalizing p with
-  | zero =>
-    rw [pow_zero, Set.mem_one] at hp
-    simp [hp]
-  | succ k ih =>
-    rw [pow_succ] at hp
-    obtain ⟨a, ha, b, hb, rfl⟩ := hp
-    have hb' : dist ((b : G) • x) x < ε := hb.2
-    calc dist (((a * b : Subgroup.closure _) : G) • x) x
-        ≤ dist ((a : G) • (b : G) • x) ((a : G) • x) + dist ((a : G) • x) x := by
-          rw [Subgroup.coe_mul, mul_smul]
-          exact dist_triangle _ _ _
-      _ ≤ ε + k * ε := by
-          rw [dist_smul]
-          exact add_le_add hb'.le (ih ha)
-      _ = (k + 1 : ℕ) * ε := by push_cast; ring
+variable {M X : Type*} [Monoid M] [PseudoMetricSpace X] [MulAction M X] [IsIsometricSMul M X]
+
+/-- For an isometric action, a product of `k` elements each moving `x` a distance at most `ε`
+moves `x` a distance at most `k ε`. -/
+theorem dist_smul_le_of_mem_pow {x : X} {ε : ℝ} {k : ℕ} {g : M}
+    (hg : g ∈ {γ : M | dist (γ • x) x ≤ ε} ^ k) : dist (g • x) x ≤ k * ε := by
+  rw [← nsmul_eq_mul]
+  refine Set.le_nsmul_of_mem_pow (d := fun g : M ↦ dist (g • x) x) (by simp)
+    (fun a b ↦ ?_) (fun _ h ↦ h) k hg
+  calc dist ((a * b) • x) x ≤ dist (a • b • x) (a • x) + dist (a • x) x := by
+        rw [mul_smul]
+        exact dist_triangle _ _ _
+    _ = dist (a • x) x + dist (b • x) x := by rw [dist_smul, add_comm]
+
+end Monoid
+
+variable {G X : Type*} [Group G] [PseudoMetricSpace X] [MulAction G X] [IsIsometricSMul G X]
 
 /-- **The counting step of the Margulis lemma at a point.** Let `W⁻¹ W ⊆ U`, where the elements of
 `Δ` in `U` generate a nilpotent group, and let the elements moving `x` a distance at most `1` lie in
@@ -103,8 +101,12 @@ private theorem exists_isNilpotent_index_le_of_subset_iUnion {Δ : Subgroup G} {
   have h1 : (1 : Λ) ∈ F := ⟨Δ.one_mem, by simpa using hε₀⟩
   -- Each product of `n` generators lies in a translate `g • W` with `g ∈ t`.
   have hmem (p : Λ) (hp : p ∈ F ^ n) : ∃ g ∈ t, (p : G) ∈ g • W := by
-    have hle := (dist_smul_le_of_mem_pow n hp).trans hε
-    simpa using hcov hle
+    have hp' : (p : G) ∈ {γ : G | dist (γ • x) x ≤ ε} ^ n := by
+      refine pow_subset_pow_left (fun γ (hγ : γ ∈ S) ↦ hγ.2.le) ?_
+      refine pow_subset_pow_left (image_preimage_subset Λ.subtype S) ?_
+      rw [← image_pow]
+      exact mem_image_of_mem Λ.subtype hp
+    simpa using hcov ((dist_smul_le_of_mem_pow hp').trans hε)
   -- Choose one product in each translate that contains one.
   let f : t → Λ ⧸ Λ₀.subgroupOf Λ := fun g ↦
     if h : ∃ p ∈ F ^ n, (p : G) ∈ (g : G) • W then QuotientGroup.mk h.choose else QuotientGroup.mk 1
