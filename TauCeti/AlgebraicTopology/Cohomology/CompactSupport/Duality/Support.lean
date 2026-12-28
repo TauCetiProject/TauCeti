@@ -228,8 +228,7 @@ theorem intCohomologyPoincareDualEquiv_mem_range_iff {p q : ℕ} (h : p + q = n)
   rw [← TopCat.uliftIntegralCohomologyEquiv_naturality, map_eq_zero_iff _
     (LinearEquiv.injective _), ← ConcreteCategory.comp_apply,
     ← TopCat.uliftIntCohomologyIso_inv_naturality, ConcreteCategory.comp_apply]
-  exact map_eq_zero_iff _
-    ((TopCat.of (Kᶜ : Set M)).uliftIntCohomologyIso p).symm.toLinearEquiv.injective
+  rw [← Iso.symm_hom, ← Iso.toLinearEquiv_apply, map_eq_zero_iff _ (LinearEquiv.injective _)]
 
 /-- **The Poincaré dual of a class carried by an open set vanishes away from it.** On a closed
 oriented manifold `M`, if `[M] ⌢ α` lies in the image of `H_q(V; L)` for an open `V ⊆ M`, then

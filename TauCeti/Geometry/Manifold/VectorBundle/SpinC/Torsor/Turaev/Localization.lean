@@ -31,8 +31,9 @@ where `V` and `W` differ up to homotopy.
   (`TauCeti.VectorFieldClass.mk_eq_mk_of_nonvanishingHomotopicOn_compl`), as it is for a ball `N`;
   Turaev's homology relation is defined by such changes inside balls.
 
-For a homological orientation of `M`, the Poincaré duals of the first Chern classes of the `Spinᶜ`
-structures of `V` and `W` differ by twice the dual of `[W] - [V]`, up to a universal sign
+The first Chern classes of the `Spinᶜ` structures of `V` and `W` differ by twice `[W] - [V]`, up to
+a universal sign (`TauCeti.VectorFieldClass.firstChernClass_toSpinCIsoClass_eq_add_vsub`). For a
+homological orientation of `M`, the same holds for the Poincaré duals
 (`TauCeti.VectorFieldClass.poincareDual_firstChernClass_toSpinCIsoClass`).
 
 ## Main results
@@ -43,8 +44,9 @@ structures of `V` and `W` differ by twice the dual of `[W] - [V]`, up to a unive
   neighbourhood of a closed set outside which they are homotopic.
 * `TauCeti.VectorFieldClass.mk_eq_mk_of_nonvanishingHomotopicOn_compl`: sections homotopic outside a
   set with a homologically trivial neighbourhood are in the same class.
-* `TauCeti.VectorFieldClass.poincareDual_firstChernClass_toSpinCIsoClass`: the effect on the first
-  Chern class.
+* `TauCeti.VectorFieldClass.firstChernClass_toSpinCIsoClass_eq_add_vsub` and
+  `TauCeti.VectorFieldClass.poincareDual_firstChernClass_toSpinCIsoClass`: the effect on the first
+  Chern class, and on its Poincaré dual.
 
 ## References
 
@@ -63,18 +65,28 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.VectorFieldClass
 
-variable {EM : Type} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*}
-  [TopologicalSpace HM] {M : Type} [TopologicalSpace M] [ChartedSpace HM M]
+/-- The forgetful functor from `ℤ`-modules to abelian groups does not change the values of a map. -/
+private theorem forget₂_map_apply {A B : ModuleCat.{0} ℤ} (g : A ⟶ B) (a : A) :
+    (forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).map g a = g a := by
+  rw [ModuleCat.forget₂_map, AddCommGrpCat.ofHom_apply, AddMonoidHom.coe_ofClass]
+
+variable {HM : Type*} [TopologicalSpace HM] {M : Type} [TopologicalSpace M] [ChartedSpace HM M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {E : M → Type}
   [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
   [ContinuousFiberNorm F E] (s : VectorBundleOrientation F E (Fin 3))
-  (o : Orientation ℝ (EuclideanSpace ℝ (Fin 3)) (Fin 3))
-  (IM : ModelWithCorners ℝ EM HM) [FiniteDimensional ℝ EM] [IsManifold IM ∞ M] [T2Space M]
-  [IM.Boundaryless] [CompactSpace M] (hEM : finrank ℝ EM = 3)
-  (hF : finrank ℝ F = 3) {V W : ∀ x, E x}
+  (o : Orientation ℝ (EuclideanSpace ℝ (Fin 3)) (Fin 3)) [T2Space M] [CompactSpace M]
+  {V W : ∀ x, E x}
   {hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)} {hV₀ : ∀ x, V x ≠ 0}
   {hW : Continuous fun x ↦ (⟨x, W x⟩ : TotalSpace F E)} {hW₀ : ∀ x, W x ≠ 0}
+
+/-! ### In cohomology -/
+
+section Cohomology
+
+variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
+  (IM : ModelWithCorners ℝ EM HM) [FiniteDimensional ℝ EM] [IsManifold IM ∞ M]
+  [IM.Boundaryless] (hEM : finrank ℝ EM = 3) (hF : finrank ℝ F = 3)
 
 /-- **The difference class vanishes where the sections are homotopic.** Let `V` and `W` be nowhere
 vanishing sections of `E`, homotopic through sections without zeros over `A ⊆ M`. Then the
@@ -100,9 +112,37 @@ theorem singularCohomologyMap_vsub_eq_zero {EN : Type*} [NormedAddCommGroup EN] 
     ((vsub_eq_iff IM s o hEM hF _ _ _).1 rfl)).2
       (pullback_toSpinCIsoClass_mk_eq s o hF f hf h)
 
--- Homological orientations and Poincaré duality use an atlas of `M` with values in the model vector
--- space `EM` itself; it may be the given atlas when `HM = EM`.
-variable [ChartedSpace EM M] (oM : HomologicalOrientation M EM 3)
+/-- **First Chern classes and the difference class.** For two classes `v` and `w` of nowhere
+vanishing sections, `c₁(𝔰(w)) = c₁(𝔰(v)) + 2 ε (w - v)` in `H²(M; ℤ)`, for the universal sign
+`ε = TauCeti.circleBundleTransitionSign` relating the transition classes of circle bundles, through
+which `H²(M; ℤ)` acts, to first Chern classes. -/
+theorem firstChernClass_toSpinCIsoClass_eq_add_vsub (v w : VectorFieldClass F E) :
+    haveI : Nonempty (VectorFieldClass F E) := ⟨v⟩
+    haveI := IM.secondCountableTopology
+    haveI := ChartedSpace.secondCountable_of_sigmaCompact HM M
+    letI := addTorsor IM (V := E) s o hEM hF
+    (toSpinCIsoClass s o hF w).firstChernClass = (toSpinCIsoClass s o hF v).firstChernClass +
+      (2 * (circleBundleTransitionSign : ℤ)) •
+        ((TopCat.of M).uliftIntCohomologyIso 2).inv (w -ᵥ v) := by
+  have : Nonempty (VectorFieldClass F E) := ⟨v⟩
+  have := IM.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact HM M
+  let := addTorsor IM (V := E) s o hEM hF
+  rw [← (vsub_eq_iff IM s o hEM hF (w -ᵥ v) v w).1 rfl,
+    SpinCStructure.IsoClass.firstChernClass_vadd]
+
+end Cohomology
+
+/-! ### In homology -/
+
+section Homology
+
+-- Homological orientations and Poincaré duality use a model vector space `EM` in `Type` and an
+-- atlas of `M` with values in `EM` itself; it may be the given atlas when `HM = EM`.
+variable {EM : Type} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
+  (IM : ModelWithCorners ℝ EM HM) [FiniteDimensional ℝ EM] [IsManifold IM ∞ M]
+  [IM.Boundaryless] (hEM : finrank ℝ EM = 3) (hF : finrank ℝ F = 3)
+  [ChartedSpace EM M] (oM : HomologicalOrientation M EM 3)
 
 /-- **The difference of two vector fields is dual to a class near where they differ.** Let `V` and
 `W` be nowhere vanishing sections of `E`, homotopic through sections without zeros outside a closed
@@ -122,8 +162,9 @@ theorem poincareDual_vsub_mem_range {K : Set M} (hK : IsClosed K)
   have := ChartedSpace.secondCountable_of_sigmaCompact HM M
   let U : Opens M := ⟨Kᶜ, hK.isOpen_compl⟩
   refine (oM.intCohomologyPoincareDualEquiv_mem_range_iff hEM _ N _).2 ⟨K, hK.isCompact, hKN, ?_⟩
-  exact singularCohomologyMap_vsub_eq_zero s o IM hEM hF (N := U) (IN := IM)
-    ⟨Subtype.val, contMDiff_subtypeVal⟩ (fun y ↦ y.property) h
+  -- By definition, the carrier of `U` is `Kᶜ` and the smooth inclusion of `U` is `Subtype.val`.
+  exact (forget₂_map_apply _ _).symm.trans <| singularCohomologyMap_vsub_eq_zero s o IM hEM hF
+    (N := U) (IN := IM) ⟨Subtype.val, contMDiff_subtypeVal⟩ (fun y ↦ y.property) h
 
 include s IM oM hEM hF in
 /-- **Vector fields homotopic outside a homologically trivial set are in the same class.** Let `V`
@@ -142,14 +183,14 @@ theorem mk_eq_mk_of_nonvanishingHomotopicOn_compl {K : Set M} (hK : IsClosed K)
   let := addTorsor IM (V := E) s o hEM hF
   obtain ⟨z, hz⟩ := poincareDual_vsub_mem_range s o IM hEM hF (hV₀ := hV₀) (hW₀ := hW₀)
     (hV := hV) (hW := hW) oM hK h N hKN
-  rw [hN] at hz
+  rw [hN, ModuleCat.hom_zero, LinearMap.zero_apply] at hz
   exact (eq_of_vsub_eq_zero ((oM.intCohomologyPoincareDualEquiv hEM (p := 2) (q := 1)
     rfl).injective (hz.symm.trans (map_zero _).symm))).symm
 
-/-- **First Chern classes and the difference class.** For two classes `v` and `w` of nowhere
-vanishing sections, `PD(c₁(𝔰(w))) = PD(c₁(𝔰(v))) + 2 ε PD(w - v)` in `H₁(M; ℤ)`, for the universal
-sign `ε = TauCeti.circleBundleTransitionSign` relating the transition classes of circle bundles,
-through which `H²(M; ℤ)` acts, to first Chern classes. -/
+/-- **Poincaré duals of first Chern classes and the difference class.** For two classes `v` and `w`
+of nowhere vanishing sections, `PD(c₁(𝔰(w))) = PD(c₁(𝔰(v))) + 2 ε PD(w - v)` in `H₁(M; ℤ)`, for the
+universal sign `ε = TauCeti.circleBundleTransitionSign` relating the transition classes of circle
+bundles, through which `H²(M; ℤ)` acts, to first Chern classes. -/
 theorem poincareDual_firstChernClass_toSpinCIsoClass (v w : VectorFieldClass F E) :
     haveI : Nonempty (VectorFieldClass F E) := ⟨v⟩
     haveI := IM.secondCountableTopology
@@ -165,8 +206,9 @@ theorem poincareDual_firstChernClass_toSpinCIsoClass (v w : VectorFieldClass F E
   have := IM.secondCountableTopology
   have := ChartedSpace.secondCountable_of_sigmaCompact HM M
   let := addTorsor IM (V := E) s o hEM hF
-  rw [← (vsub_eq_iff IM s o hEM hF (w -ᵥ v) v w).1 rfl,
-    SpinCStructure.IsoClass.firstChernClass_vadd, map_add, map_add, map_zsmul, map_zsmul,
-    HomologicalOrientation.intCohomologyPoincareDualEquiv_apply]
+  rw [firstChernClass_toSpinCIsoClass_eq_add_vsub s o IM hEM hF v w, map_add, map_add,
+    map_zsmul, map_zsmul, HomologicalOrientation.intCohomologyPoincareDualEquiv_apply]
+
+end Homology
 
 end TauCeti.VectorFieldClass

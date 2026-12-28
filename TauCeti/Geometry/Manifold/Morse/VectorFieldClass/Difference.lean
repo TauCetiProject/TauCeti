@@ -16,7 +16,7 @@ Let `f` be a Morse function on a closed oriented Riemannian three-manifold `M`. 
 different ways, give two classes of nowhere vanishing vector fields
 (`TauCeti.CancellingBalls.vectorFieldClass`). Both are represented by fields which agree with the
 gradient of `f` outside the balls. So the two representatives agree, and are homotopic, outside the
-balls of `B` and `B'` (`TauCeti.CancellingBalls.nonvanishingHomotopicOn_compl`), and the Poincaré
+balls of `B` and `B'` (`TauCeti.nonvanishingHomotopicOn_compl_of_eq_mgradient`), and the Poincaré
 dual in `H₁(M; ℤ)` of the difference of the two classes is carried by every open neighbourhood of
 the closure of the union of these balls
 (`TauCeti.CancellingBalls.poincareDual_vectorFieldClass_vsub_mem_range`).
@@ -83,8 +83,11 @@ theorem poincareDual_vectorFieldClass_vsub_mem_range [ChartedSpace E M]
   obtain ⟨V, hV, hV₀, h⟩ := B.exists_continuous_ne_zero le_rfl hf
   obtain ⟨W, hW, hW₀, h'⟩ := B'.exists_continuous_ne_zero le_rfl hf
   rw [B.vectorFieldClass_eq_mk hf hV hV₀ h, B'.vectorFieldClass_eq_mk hf hW hW₀ h']
+  have hcrit : criticalPoints I f ⊆ B.support ∪ B'.support :=
+    (B.support_def ▸ B.criticalPoints_subset).trans subset_union_left
   exact VectorFieldClass.poincareDual_vsub_mem_range s o I hE hE oM isClosed_closure
-    ((B.nonvanishingHomotopicOn_compl B' hV.continuousOn h h').mono
-      (compl_subset_compl.2 subset_closure)) N hN
+    ((nonvanishingHomotopicOn_compl_of_eq_mgradient hcrit hV.continuousOn
+      (fun x hx ↦ h x fun hB ↦ hx (.inl hB)) fun x hx ↦ h' x fun hB ↦ hx (.inr hB)).mono
+        (compl_subset_compl.2 subset_closure)) N hN
 
 end TauCeti.CancellingBalls
