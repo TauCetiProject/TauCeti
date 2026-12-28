@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Topology.Homotopy.Extension.Basic
-import Mathlib.Tactic.TypeStar
 import TauCeti.Topology.Homotopy.OfApplyZero
 
 /-!
@@ -33,7 +32,9 @@ public section
 
 namespace TauCeti
 
-variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {A : Set X}
+universe u v
+
+variable {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y] {A : Set X}
 
 /-- A quotient map `q` that identifies distinct points only within a subspace `A` has a homotopy
 left inverse if `A` has the homotopy extension property and its inclusion into `X` is
