@@ -152,6 +152,12 @@ theorem isonormalSigma_restrict (W : T → Ω → ℝ) (S : Set T) :
     isonormalSigma (fun s : S ↦ W s) = Probability.blockSigma W S := by
   rw [isonormalSigma_eq_comap, Probability.blockSigma_eq_comap_restrict]
 
+/-- Restricting `W` to a set of indices makes the generated σ-algebra smaller. -/
+theorem isonormalSigma_restrict_le (W : T → Ω → ℝ) (S : Set T) :
+    isonormalSigma (fun s : S ↦ W s) ≤ isonormalSigma W := by
+  rw [isonormalSigma_restrict, isonormalSigma_def]
+  exact Probability.blockSigma_mono (Set.subset_univ S)
+
 end Sigma
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
