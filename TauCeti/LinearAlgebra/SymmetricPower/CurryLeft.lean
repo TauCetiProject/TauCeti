@@ -22,7 +22,6 @@ powers. These duals play the role of the divided powers of the dual module.
 
 ## Main results
 
-* `SymmetricPower.map_consMul`: multiplication by one more factor is natural in the module.
 * `SymmetricPower.curryLeft_comm`: splitting off two factors does not depend on their order.
 * `SymmetricPower.curryLeft_comp_map`: naturality in the module.
 -/
@@ -35,17 +34,6 @@ namespace SymmetricPower
 
 variable {R M N P : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
   [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
-
-/-- Multiplication of a symmetric tensor by one more factor is natural in the module. -/
-@[simp]
-theorem map_consMul (g : M →ₗ[R] N) (k : ℕ) (m : M) (x : Sym[R]^k M) :
-    map g (consMul R M k m x) = consMul R N k (g m) (map g x) := by
-  suffices h : map g ∘ₗ consMul R M k m = consMul R N k (g m) ∘ₗ map g from LinearMap.congr_fun h x
-  refine SymmetricPower.ext fun v ↦ ?_
-  simp only [LinearMap.comp_apply, consMul_tprod, map_tprod]
-  congr 1
-  funext i
-  cases i using Fin.cases <;> simp
 
 /-- Splitting one factor off a linear map on a symmetric power: `curryLeft k f m` is the linear map
 `s ↦ f (m s)` on `Symᵏ M`. -/

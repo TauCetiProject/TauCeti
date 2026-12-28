@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.GeneralizedContraction
 public import TauCeti.LinearAlgebra.SymmetricPower.CurryLeft
 public import TauCeti.RingTheory.FittingIdeal.Basic
-import Mathlib.LinearAlgebra.Alternating.Uncurry.Fin
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.TensorProduct
 import TauCeti.RingTheory.FittingIdeal.ExteriorPower
@@ -40,10 +39,11 @@ through `⋀ⁿ⁺¹φ`, so there one needs `⋀ⁿ⁺¹G = 0`.
 ## Main results
 
 * `LinearMap.eagonNorthcottTermDifferential_comp_self` and
-  `LinearMap.eagonNorthcottFirstDifferential_comp_termDifferential`: consecutive differentials
-  compose to zero.
-* `LinearMap.eagonNorthcottTermDifferential_comp_termMap` and
-  `LinearMap.eagonNorthcottFirstDifferential_comp_termMap`: naturality in `F` and `G`.
+  `LinearMap.eagonNorthcottFirstDifferential_comp_eagonNorthcottTermDifferential`: consecutive
+  differentials compose to zero.
+* `LinearMap.eagonNorthcottTermDifferential_comp_eagonNorthcottTerm_map` and
+  `LinearMap.eagonNorthcottFirstDifferential_comp_eagonNorthcottTerm_map`: naturality in `F` and
+  `G`.
 * `LinearMap.range_eagonNorthcottFirstDifferential`: for projective `G`, the image of the last
   differential is the ideal of `n × n` minors of `φ`.
 
@@ -72,13 +72,14 @@ abbrev EagonNorthcottTerm (A F G : Type*) [CommRing A] [AddCommGroup F] [Module 
     [AddCommGroup G] [Module A G] (n i : ℕ) : Type _ :=
   (⋀[A]^(n + i) F ⊗[A] Dual A (Sym[A]^i G)) ⊗[A] Dual A (⋀[A]^n G)
 
-/-- The additive group underlying a term, obtained from its module structure. Instance search does
-not find the group structure of this iterated tensor product, because the additive monoid of an
-exterior power, a submodule, does not unify with that of its additive group at instance
+/-- The additive group underlying a term, which is Mathlib's group structure on a tensor product.
+Instance search does not find it for this iterated tensor product, because the additive monoid of
+an exterior power, a submodule, does not unify with that of its additive group at instance
 transparency. -/
 instance EagonNorthcottTerm.instAddCommGroup (n i : ℕ) :
     AddCommGroup (EagonNorthcottTerm A F G n i) :=
-  Module.addCommMonoidToAddCommGroup A
+  TensorProduct.addCommGroup (R := A) (M := ⋀[A]^(n + i) F ⊗[A] Dual A (Sym[A]^i G))
+    (N := Dual A (⋀[A]^n G))
 
 /-- The map of terms `⋀ⁿ⁺ⁱf ⊗ (Symⁱg)^∨ ⊗ (⋀ⁿg)^∨` induced by linear maps `f : F → F'` and
 `g : G' → G`. -/
@@ -113,43 +114,6 @@ theorem EagonNorthcottTerm.map_comp {F'' G'' : Type*} [AddCommGroup F''] [Module
 end TauCeti
 
 namespace LinearMap
-
-/-- Two linear maps out of `⋀ᵏF ⊗ N` are equal if they agree on the tensors
-`(v₁ ∧ ⋯ ∧ vₖ) ⊗ n`. -/
-private theorem ext_ιMulti_tmul {N P : Type*} [AddCommMonoid N] [Module A N] [AddCommMonoid P]
-    [Module A P] {k : ℕ} {f g : ⋀[A]^k F ⊗[A] N →ₗ[A] P}
-    (h : ∀ v n, f (exteriorPower.ιMulti A k v ⊗ₜ n) = g (exteriorPower.ιMulti A k v ⊗ₜ n)) :
-    f = g := by
-  refine LinearMap.ext fun z ↦ ?_
-  rw [← (TensorProduct.comm A N (⋀[A]^k F)).apply_symm_apply z]
-  induction (TensorProduct.comm A N (⋀[A]^k F)).symm z
-    using TensorProduct.inductionOn_tmul_ιMulti with
-  | tmul n v => simpa using h v n
-  | add a b ha hb => simp only [map_add, ha, hb]
-
-/-- Removing two entries of `v` in all possible ways, with signs, and evaluating a symmetric
-bilinear map at them gives zero, since the two orders of removal cancel. -/
-private theorem sum_sum_removeNth_eq_zero {N P : Type*} [AddCommMonoid N] [Module A N]
-    [AddCommGroup P] [Module A P] {k : ℕ} {β : F →ₗ[A] F →ₗ[A] N} (hβ : ∀ u w, β u w = β w u)
-    (T : N →ₗ[A] ⋀[A]^k F →ₗ[A] P) (v : Fin (k + 2) → F) :
-    ∑ j : Fin (k + 2), (-1 : A) ^ (j : ℕ) • ∑ j' : Fin (k + 1), (-1 : A) ^ (j' : ℕ) •
-      T (β (v j) (j.removeNth v j'))
-        (exteriorPower.ιMulti A k (j'.removeNth (j.removeNth v))) = 0 := by
-  have h := congr($(AlternatingMap.alternatizeUncurryFin_alternatizeUncurryFinLM_comp_of_symmetric
-    (f := β.compr₂ (exteriorPower.alternatingMapLinearEquiv.symm.toLinearMap ∘ₗ T))
-      fun u w ↦ by simp [hβ u w]) v)
-  simpa [AlternatingMap.alternatizeUncurryFin_apply, ← Int.cast_smul_eq_zsmul A] using h
-
-/-- The case of `sum_sum_removeNth_eq_zero` in which the removed entries are recorded in a second
-tensor factor. -/
-private theorem sum_sum_removeNth_tmul_eq_zero {N : Type*} [AddCommMonoid N] [Module A N]
-    {k : ℕ} {β : F →ₗ[A] F →ₗ[A] N} (hβ : ∀ u w, β u w = β w u) (v : Fin (k + 2) → F) :
-    ∑ j : Fin (k + 2), (-1 : A) ^ (j : ℕ) • ∑ j' : Fin (k + 1), (-1 : A) ^ (j' : ℕ) •
-      (exteriorPower.ιMulti A k (j'.removeNth (j.removeNth v)) ⊗ₜ[A]
-        β (v j) (j.removeNth v j')) = 0 := by
-  have h := sum_sum_removeNth_eq_zero (P := ⋀[A]^k F ⊗[A] N) hβ
-    (TensorProduct.mk A (⋀[A]^k F) N).flip v
-  simpa only [LinearMap.flip_apply, TensorProduct.mk_apply] using h
 
 section Strand
 
@@ -188,11 +152,11 @@ two elements of `G` that they produce act on linear forms in either order. -/
 theorem exteriorSymmetricDualDifferential_comp_self :
     φ.exteriorSymmetricDualDifferential k i ∘ₗ
       φ.exteriorSymmetricDualDifferential (k + 1) (i + 1) = 0 := by
-  apply ext_ιMulti_tmul
-  intro v l
-  simp only [LinearMap.comp_apply, exteriorSymmetricDualDifferential_ιMulti_tmul, map_sum, map_smul,
-    LinearMap.zero_apply]
-  have h := sum_sum_removeNth_tmul_eq_zero
+  refine TensorProduct.ext (LinearMap.ext_on_range (exteriorPower.ιMulti_span A (k + 1 + 1) F)
+    fun v ↦ LinearMap.ext fun l ↦ ?_)
+  simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.comp_apply,
+    exteriorSymmetricDualDifferential_ιMulti_tmul, map_sum, map_smul, LinearMap.zero_apply]
+  have h := exteriorPower.sum_neg_one_pow_smul_sum_removeNth_tmul_eq_zero_of_symmetric
     (β := (SymmetricPower.curryLeft i ∘ₗ SymmetricPower.curryLeft (i + 1) l ∘ₗ φ).compl₂ φ)
     (fun u w ↦ SymmetricPower.curryLeft_comm i l (φ u) (φ w)) v
   simpa only [LinearMap.compl₂_apply, LinearMap.comp_apply] using h
@@ -206,8 +170,8 @@ theorem exteriorSymmetricDualDifferential_comp_map {φ : F →ₗ[A] G} {φ' : F
       TensorProduct.map (exteriorPower.map k f) (SymmetricPower.map g).dualMap ∘ₗ
         φ.exteriorSymmetricDualDifferential k i := by
   subst h
-  apply ext_ιMulti_tmul
-  intro v l
+  refine TensorProduct.ext (LinearMap.ext_on_range (exteriorPower.ιMulti_span A (k + 1) F)
+    fun v ↦ LinearMap.ext fun l ↦ ?_)
   simp [LinearMap.dualMap_apply', SymmetricPower.curryLeft_comp_map, Fin.removeNth_comp,
     Function.comp_def]
 
@@ -259,27 +223,32 @@ theorem eagonNorthcottFirstDifferential_tmul (x : ⋀[A]^n F) (l : Dual A (Sym[A
 
 /-- For every `φ`, the composite of the last two maps factors through `⋀ⁿ⁺¹φ`: it contracts
 `⋀ⁿ⁺¹φ(x)` with the linear form on `G` given by `l` and evaluates `μ` at the result. -/
-private theorem eagonNorthcottFirstDifferential_termDifferential_tmul (x : ⋀[A]^(n + 1) F)
-    (l : Dual A (Sym[A]^1G)) (μ : Dual A (⋀[A]^n G)) :
+private theorem eagonNorthcottFirstDifferential_eagonNorthcottTermDifferential_tmul
+    (x : ⋀[A]^(n + 1) F) (l : Dual A (Sym[A]^1G)) (μ : Dual A (⋀[A]^n G)) :
     φ.eagonNorthcottFirstDifferential n
         (φ.eagonNorthcottTermDifferential n 0 ((x ⊗ₜ l) ⊗ₜ μ)) =
       μ (TauCeti.koszulDifferential
         ((SymmetricPower.curryLeft 0 l).flip (⨂ₛ[A] j : Fin 0, (j.elim0 : G))) n
           (exteriorPower.map (n + 1) φ x)) := by
-  revert x
-  refine LinearMap.congr_fun (f := φ.eagonNorthcottFirstDifferential n ∘ₗ
-      φ.eagonNorthcottTermDifferential n 0 ∘ₗ (TensorProduct.mk A _ _).flip μ ∘ₗ
-        (TensorProduct.mk A _ _).flip l) (g := μ ∘ₗ TauCeti.koszulDifferential _ n ∘ₗ
-          exteriorPower.map (n + 1) φ) (exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦ ?_))
-  simp [TauCeti.koszulDifferential_ιMulti, TensorProduct.sum_tmul, TensorProduct.smul_tmul',
-    Function.comp_def, mul_assoc, mul_left_comm]
+  -- Both sides are linear in `x`, so it suffices to compare them on wedges of vectors.
+  have h : φ.eagonNorthcottFirstDifferential n ∘ₗ φ.eagonNorthcottTermDifferential n 0 ∘ₗ
+      (TensorProduct.mk A _ _).flip μ ∘ₗ (TensorProduct.mk A _ _).flip l =
+        μ ∘ₗ TauCeti.koszulDifferential
+          ((SymmetricPower.curryLeft 0 l).flip (⨂ₛ[A] j : Fin 0, (j.elim0 : G))) n ∘ₗ
+            exteriorPower.map (n + 1) φ := by
+    refine exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦ ?_)
+    simp [TauCeti.koszulDifferential_ιMulti, TensorProduct.sum_tmul, TensorProduct.smul_tmul',
+      Function.comp_def, mul_assoc, mul_left_comm]
+  simpa only [LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mk_apply] using
+    LinearMap.congr_fun h x
 
 /-- The last two maps of the Eagon–Northcott complex compose to zero if `⋀ⁿ⁺¹G = 0`. -/
 @[simp]
-theorem eagonNorthcottFirstDifferential_comp_termDifferential [Subsingleton (⋀[A]^(n + 1) G)] :
+theorem eagonNorthcottFirstDifferential_comp_eagonNorthcottTermDifferential
+    [Subsingleton (⋀[A]^(n + 1) G)] :
     φ.eagonNorthcottFirstDifferential n ∘ₗ φ.eagonNorthcottTermDifferential n 0 = 0 := by
   refine TensorProduct.ext_threefold fun x l μ ↦ ?_
-  rw [LinearMap.comp_apply, eagonNorthcottFirstDifferential_termDifferential_tmul,
+  rw [LinearMap.comp_apply, eagonNorthcottFirstDifferential_eagonNorthcottTermDifferential_tmul,
     Subsingleton.elim (exteriorPower.map (n + 1) φ x) 0]
   simp
 
@@ -287,7 +256,7 @@ variable {φ} {φ' : F' →ₗ[A] G'} {f : F →ₗ[A] F'} {g : G' →ₗ[A] G}
 
 /-- The differentials between terms of positive index are natural with respect to pairs
 `f : F → F'` and `g : G' → G` with `g ∘ φ' ∘ f = φ`. -/
-theorem eagonNorthcottTermDifferential_comp_termMap (h : g ∘ₗ φ' ∘ₗ f = φ) (i : ℕ) :
+theorem eagonNorthcottTermDifferential_comp_eagonNorthcottTerm_map (h : g ∘ₗ φ' ∘ₗ f = φ) (i : ℕ) :
     φ'.eagonNorthcottTermDifferential n i ∘ₗ TauCeti.EagonNorthcottTerm.map f g n (i + 1) =
       TauCeti.EagonNorthcottTerm.map f g n i ∘ₗ φ.eagonNorthcottTermDifferential n i :=
   TensorProduct.ext' fun z μ ↦ congrArg (· ⊗ₜ[A] (μ ∘ₗ exteriorPower.map n g))
@@ -295,23 +264,27 @@ theorem eagonNorthcottTermDifferential_comp_termMap (h : g ∘ₗ φ' ∘ₗ f =
 
 /-- The last map is natural with respect to pairs `f : F → F'` and `g : G' → G` with
 `g ∘ φ' ∘ f = φ`. -/
-theorem eagonNorthcottFirstDifferential_comp_termMap (h : g ∘ₗ φ' ∘ₗ f = φ) :
+theorem eagonNorthcottFirstDifferential_comp_eagonNorthcottTerm_map (h : g ∘ₗ φ' ∘ₗ f = φ) :
     φ'.eagonNorthcottFirstDifferential n ∘ₗ TauCeti.EagonNorthcottTerm.map f g n 0 =
       φ.eagonNorthcottFirstDifferential n := by
   subst h
   refine TensorProduct.ext_threefold fun x l μ ↦ ?_
-  refine (φ'.eagonNorthcottFirstDifferential_tmul n (exteriorPower.map n f x)
-    (l ∘ₗ SymmetricPower.map g) (μ ∘ₗ exteriorPower.map n g)).trans ?_
-  simp only [LinearMap.comp_apply, SymmetricPower.map_tprod, exteriorPower.map_comp,
-    eagonNorthcottFirstDifferential_tmul]
-  exact congrArg (fun w : Fin 0 → G ↦ l (⨂ₛ[A] j, w j) * μ _) (Subsingleton.elim _ _)
+  -- `Sym⁰g` preserves the empty product.
+  have h₀ : SymmetricPower.map g (⨂ₛ[A] j : Fin 0, (j.elim0 : G')) =
+      ⨂ₛ[A] j : Fin 0, (j.elim0 : G) := by
+    rw [SymmetricPower.map_tprod]
+    exact congrArg (SymmetricPower.tprod A) (Subsingleton.elim _ _)
+  rw [LinearMap.comp_apply, TauCeti.EagonNorthcottTerm.map_tmul, TensorProduct.map_tmul,
+    eagonNorthcottFirstDifferential_tmul, eagonNorthcottFirstDifferential_tmul,
+    LinearMap.dualMap_apply, h₀]
+  simp only [LinearMap.comp_apply, exteriorPower.map_comp, Nat.add_zero]
 
 /-- For a pair `f : F → F'` and `g : G' → G` with `g ∘ φ' ∘ f = φ`, the image of the last map of `φ`
 lies in that of `φ'`. -/
 theorem range_eagonNorthcottFirstDifferential_le (h : g ∘ₗ φ' ∘ₗ f = φ) :
     LinearMap.range (φ.eagonNorthcottFirstDifferential n) ≤
       LinearMap.range (φ'.eagonNorthcottFirstDifferential n) := by
-  rw [← eagonNorthcottFirstDifferential_comp_termMap n h]
+  rw [← eagonNorthcottFirstDifferential_comp_eagonNorthcottTerm_map n h]
   exact LinearMap.range_comp_le_range _ _
 
 variable (φ)
