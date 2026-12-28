@@ -11,7 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
-import TauCeti.MeasureTheory.Function.Lp.Truncation
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
 
 /-!

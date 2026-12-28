@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Complexificati
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.ToLp
 public import TauCeti.MeasureTheory.Function.Lp.RCLike
 import TauCeti.Data.ENNReal.InterpolatedExponent
-import TauCeti.MeasureTheory.Function.Lp.Truncation
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
 # Complex interpolation of real Lebesgue spaces
@@ -152,8 +152,7 @@ include hθ hp in
 private theorem dense_setOf_ae_eq_interFst :
     Dense {f : Lp ℝ p μ | ∃ x : (lebesgue ℝ ℝ μ p₀ p₁).inter,
       ⇑f =ᵐ[μ] (lebesgue ℝ ℝ μ p₀ p₁).interFst x} := by
-  refine (Lp.dense_setOf_memLp_and_memLp (p₀ := p₀) (p₁ := p₁)
-    (or_iff_not_imp_left.2 fun h ↦ (eq_top_iff_of_inv_eq hθ hp).1 (not_not.1 h))).mono ?_
+  refine (Lp.dense_setOf_memLp_and_memLp (ne_top_or_eq_top_of_inv_eq hθ hp)).mono ?_
   rintro f ⟨h₀, h₁⟩
   refine ⟨⟨(h₀.toLp f, h₁.toLp f),
     mem_lebesgue_inter_iff.2 (h₀.coeFn_toLp.trans h₁.coeFn_toLp.symm)⟩, ?_⟩

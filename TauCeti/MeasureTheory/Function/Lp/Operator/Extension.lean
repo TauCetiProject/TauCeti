@@ -28,8 +28,9 @@ all of `Lᵖ` (`MeasureTheory.Lp.dense_setOf_memLp_and_memLp`). Whenever the int
 bound `‖T f‖_q ≤ C ‖f‖_p` gives a unique bounded operator `Lᵖ → L^q` that agrees with `T` on the
 intersection (`LinearMap.memLpSubmoduleExtension`,
 `LinearMap.coeFn_memLpSubmoduleExtension_of_ae_eq`, `LinearMap.eq_memLpSubmoduleExtension`), and its
-norm is at most `C` (`LinearMap.opNorm_memLpSubmoduleExtension_le`); otherwise the construction
-gives `0` (`LinearMap.memLpSubmoduleExtension_eq_zero`). For `p < ∞` or `p₀ = p₁ = ∞` it is
+norm is at most `C` (`LinearMap.norm_memLpSubmoduleExtension_apply_le`,
+`LinearMap.opNorm_memLpSubmoduleExtension_le`); otherwise the construction gives `0`
+(`LinearMap.memLpSubmoduleExtension_eq_zero`). For `p < ∞` or `p₀ = p₁ = ∞` it is
 consistent with every bounded extension of `T` to another Lebesgue space
 (`LinearMap.coeFn_memLpSubmoduleExtension_ae_eq`).
 
@@ -349,10 +350,12 @@ variable [Fact (1 ≤ p)] [CompleteSpace F]
 /-- **Extension of an operator on `L^{p₀} ∩ L^{p₁}`.** Let `T` be a linear map from
 `L^{p₀} ∩ L^{p₁}`, a subspace of `Lᵖ`, to almost everywhere classes, with
 `‖T f‖_q ≤ C ‖f‖_p`, where `p, q ≥ 1`. This is a bounded operator `Lᵖ → L^q` of norm at most `C`
-(`LinearMap.opNorm_memLpSubmoduleExtension_le`). If `L^{p₀} ∩ L^{p₁}` is dense in `Lᵖ`, as it is
-when `p < ∞` or `p₀ = p₁ = ∞` (`MeasureTheory.Lp.dense_setOf_memLp_and_memLp`), it agrees with `T`
-on `L^{p₀} ∩ L^{p₁}` (`LinearMap.coeFn_memLpSubmoduleExtension_of_ae_eq`) and is the only bounded
-operator that does (`LinearMap.eq_memLpSubmoduleExtension`). Otherwise it is zero
+(`LinearMap.norm_memLpSubmoduleExtension_apply_le`, and
+`LinearMap.opNorm_memLpSubmoduleExtension_le` for the operator norm). If `L^{p₀} ∩ L^{p₁}` is dense
+in `Lᵖ`, as it is when `p < ∞` or `p₀ = p₁ = ∞`
+(`MeasureTheory.Lp.dense_setOf_memLp_and_memLp`), it agrees with `T` on `L^{p₀} ∩ L^{p₁}`
+(`LinearMap.coeFn_memLpSubmoduleExtension_of_ae_eq`) and is the only bounded operator that does
+(`LinearMap.eq_memLpSubmoduleExtension`). Otherwise it is zero
 (`LinearMap.memLpSubmoduleExtension_eq_zero`). -/
 def memLpSubmoduleExtension : Lp E p μ →L[𝕜] Lp F q ν :=
   (memLpSubmoduleToLp T C hincl hT).extendOfBound (memLpSubmoduleInclusion hincl) C
@@ -387,6 +390,16 @@ theorem memLpSubmoduleExtension_eq_zero
   extendOfBound_eq_zero_of_not_denseRange _ _ _ _
     (mt (denseRange_memLpSubmoduleInclusion_iff hincl).1 hd)
 
+/-- The extension from `L^{p₀} ∩ L^{p₁}` to `Lᵖ` is bounded by the constant `C` in the bound
+`‖T f‖_q ≤ C ‖f‖_p`, whether or not the intersection is dense in `Lᵖ`. -/
+theorem norm_memLpSubmoduleExtension_apply_le (f : Lp E p μ) :
+    ‖T.memLpSubmoduleExtension C hincl hT f‖ ≤ C * ‖f‖ := by
+  by_cases hd : Dense {f : Lp E p μ | MemLp f p₀ μ ∧ MemLp f p₁ μ}
+  · exact norm_extendOfBound_apply_le _ _ _ _
+      ((denseRange_memLpSubmoduleInclusion_iff hincl).2 hd) f
+  · rw [T.memLpSubmoduleExtension_eq_zero C hincl hT hd, zero_apply, norm_zero]
+    positivity
+
 end Intersection
 
 /-- The operator norm of the extension from `L^{p₀} ∩ L^{p₁}` to `Lᵖ` is at most the constant `C`
@@ -398,11 +411,9 @@ theorem opNorm_memLpSubmoduleExtension_le {α β 𝕜 E F : Type*} [MeasurableSp
     (T : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁ →ₗ[𝕜] (β →ₘ[ν] F)) (C : ℝ≥0)
     (hincl : ∀ f : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁, MemLp f.val p μ)
     (hT : ∀ f, eLpNorm (T f) q ν ≤ C * eLpNorm f.val p μ) :
-    ‖T.memLpSubmoduleExtension C hincl hT‖ ≤ C := by
-  by_cases h : DenseRange (memLpSubmoduleInclusion hincl)
-  · exact ContinuousLinearMap.opNorm_le_bound _ C.val_nonneg (norm_extendOfBound_apply_le _ _ _ _ h)
-  · rw [memLpSubmoduleExtension, extendOfBound_eq_zero_of_not_denseRange _ _ _ _ h, norm_zero]
-    exact C.val_nonneg
+    ‖T.memLpSubmoduleExtension C hincl hT‖ ≤ C :=
+  ContinuousLinearMap.opNorm_le_bound _ C.val_nonneg
+    (T.norm_memLpSubmoduleExtension_apply_le C hincl hT)
 
 /-! ### Extending an operator on `L^q` with a strong-type bound -/
 
@@ -452,7 +463,7 @@ theorem strongTypeExtension_eq_memLpSubmoduleExtension (T : Lp E q μ →ₗ[�
         fun f ↦ by rw [domRestrictMemLp_apply]; exact hT f.val (memLpSubmodule.memLp f) :=
   (rfl)
 
-/-- The extension agrees almost everywhere with the original map on every function in
+/-- For `p < ∞`, the extension agrees almost everywhere with the original map on every function in
 `Lᵖ ∩ L^q`. -/
 theorem strongTypeExtension_apply_of_memLp (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
     (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) (hp : p ≠ ∞)
@@ -462,7 +473,8 @@ theorem strongTypeExtension_apply_of_memLp (T : Lp E q μ →ₗ[𝕜] Lp F q' �
     (Lp.dense_setOf_memLp_and_memLp (.inl hp))
     (g := ⟨f, mem_memLpSubmodule.2 hf⟩) hf.coeFn_toLp
 
-/-- Agreement almost everywhere on every `Lᵖ ∩ L^q` function characterizes the extension. -/
+/-- For `p < ∞`, agreement almost everywhere on every `Lᵖ ∩ L^q` function characterizes the
+extension. -/
 theorem strongTypeExtension_unique_of_ae (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
     (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) (hp : p ≠ ∞)
     (S : Lp E p μ →L[𝕜] Lp F p' ν)
@@ -711,9 +723,9 @@ variable {α β 𝕜 E F : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSp
   [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] {p₀ p₁ p q r s : ℝ≥0∞}
   [Fact (1 ≤ p)] [Fact (1 ≤ q)] [Fact (1 ≤ r)] [Fact (1 ≤ s)] [CompleteSpace F]
 
-/-- **Consistency of extensions from `L^{p₀} ∩ L^{p₁}`.** Let `S : Lʳ → Lˢ` be a bounded operator
-that agrees with `T` on `L^{p₀} ∩ L^{p₁} ∩ Lʳ`. Then `S` agrees with the extension of `T` to `Lᵖ` on
-`Lᵖ ∩ Lʳ`. The exponent `r` may be infinite. -/
+/-- **Consistency of extensions from `L^{p₀} ∩ L^{p₁}`.** Let `p < ∞` or `p₀ = p₁ = ∞`, and let
+`S : Lʳ → Lˢ` be a bounded operator that agrees with `T` on `L^{p₀} ∩ L^{p₁} ∩ Lʳ`. Then `S` agrees
+with the extension of `T` to `Lᵖ` on `Lᵖ ∩ Lʳ`. The exponent `r` may be infinite. -/
 theorem coeFn_memLpSubmoduleExtension_ae_eq
     (T : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁ →ₗ[𝕜] (β →ₘ[ν] F)) (C : ℝ≥0)
     (hincl : ∀ f : memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁, MemLp f.val p μ)

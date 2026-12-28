@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
-import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
 # Approximation by functions lying in every Lebesgue space
@@ -28,8 +27,6 @@ at once, which is what is needed to compare operators defined on different Lebes
   the lower bound tends to `0` and the sets exhaust the space.
 * `MeasureTheory.MemLp.exists_memLp_tendsto_eLpNorm_sub`: there are functions lying in every `Lˢ`
   that converge to `f` in every `Lʳ` containing `f`.
-* `MeasureTheory.Lp.dense_setOf_memLp_and_memLp`: the functions of `Lᵖ` that lie in
-  `L^{p₀} ∩ L^{p₁}` are dense in `Lᵖ` for `1 ≤ p < ∞`, and are all of `Lᵖ` for `p₀ = p₁ = p = ∞`.
 -/
 
 public section
@@ -109,18 +106,5 @@ theorem MemLp.exists_memLp_tendsto_eLpNorm_sub {f : α → E} {p : ℝ≥0∞} (
       (.of_forall fun n ↦ .of_forall fun x ↦ ?_) (.of_forall fun x ↦
         tendsto_indicator_nnNorm_ge_inter f (tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖f x‖))
     by_cases hx : x ∈ S n <;> simp [hx]
-
-/-- The `Lᵖ` functions lying in `L^{p₀} ∩ L^{p₁}` are dense in `Lᵖ` when `p < ∞`, and they are all
-of `Lᵖ` when `p₀ = p₁ = p = ∞`. -/
-theorem Lp.dense_setOf_memLp_and_memLp {E : Type*} [NormedAddCommGroup E] {p p₀ p₁ : ℝ≥0∞}
-    [Fact (1 ≤ p)] (hp : p ≠ ∞ ∨ p₀ = ∞ ∧ p₁ = ∞) :
-    Dense {f : Lp E p μ | MemLp f p₀ μ ∧ MemLp f p₁ μ} := by
-  rcases eq_or_ne p ∞ with rfl | hp_top
-  · obtain ⟨rfl, rfl⟩ := hp.resolve_left (· rfl)
-    exact dense_univ.mono fun f _ ↦ ⟨Lp.memLp f, Lp.memLp f⟩
-  · -- A simple function in `Lᵖ` lies in every Lebesgue space.
-    refine (Lp.simpleFunc.denseRange hp_top).mono ?_
-    rintro _ ⟨g, rfl⟩
-    exact ⟨Lp.simpleFunc.memLp_of_ne_top hp_top p₀ g, Lp.simpleFunc.memLp_of_ne_top hp_top p₁ g⟩
 
 end MeasureTheory

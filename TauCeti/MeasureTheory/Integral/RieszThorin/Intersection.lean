@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
-import TauCeti.MeasureTheory.Function.Lp.Truncation
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import TauCeti.MeasureTheory.Integral.RieszThorin
 
 /-!
@@ -149,11 +149,6 @@ theorem eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm
           ENNReal.coe_rpow_of_nonneg _ hθ₀, ENNReal.coe_rpow_of_nonneg _ hθ.1.le]
 
 /-! ### The extension to `Lᵖ` -/
-
-include hθ hp in
-/-- If `p = ∞`, then both endpoint exponents are infinite. -/
-private theorem ne_top_or_eq_top_of_inv_eq : p ≠ ∞ ∨ p₀ = ∞ ∧ p₁ = ∞ :=
-  or_iff_not_imp_left.2 fun h ↦ (eq_top_iff_of_inv_eq hθ hp).1 (not_not.1 h)
 
 variable [Fact (1 ≤ p)] [Fact (1 ≤ q)] [CompleteSpace Y]
 
