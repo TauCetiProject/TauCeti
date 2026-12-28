@@ -9,10 +9,8 @@ public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Separation.Hausdorff
 
 /-!
-# Ratios and poles in topological groups with zero
+# Poles in topological groups with zero
 
-* `TauCeti.tendsto_add_two_div_of_tendsto_add_one_div`: if `g(n + 1) / g(n) → r` for an
-  eventually nonzero sequence `g`, then `g(n + 2) / g(n) → r * r`.
 * `TauCeti.not_continuousAt_of_tendsto_zero_of_tendsto_mul`: the pole criterion: a function `f`
   for which a factor `g` tending to `0` makes `g * f` tend to a nonzero limit along a nontrivial
   filter `l ≤ 𝓝 a` is not continuous at `a`. This needs only a Hausdorff multiplication with
@@ -27,16 +25,6 @@ public section
 namespace TauCeti
 
 open Filter Topology
-
-/-- If the ratios `g(n + 1) / g(n)` of an eventually nonzero sequence in a topological group with
-zero tend to `r`, the ratios `g(n + 2) / g(n)` tend to `r * r`. -/
-theorem tendsto_add_two_div_of_tendsto_add_one_div {G₀ : Type*} [GroupWithZero G₀]
-    [TopologicalSpace G₀] [ContinuousMul G₀] {g : ℕ → G₀} {r : G₀} (hne : ∀ᶠ n in atTop, g n ≠ 0)
-    (h : Tendsto (fun n => g (n + 1) / g n) atTop (nhds r)) :
-    Tendsto (fun n => g (n + 2) / g n) atTop (nhds (r * r)) := by
-  refine ((h.comp (tendsto_add_atTop_nat 1)).mul h).congr' ?_
-  filter_upwards [(tendsto_add_atTop_nat 1).eventually hne] with n hn
-  exact div_mul_div_cancel₀ hn
 
 /-- Pole criterion: if `g` tends to `0` along a nontrivial filter `l` finer than the neighbourhoods
 of `a`, while `g * f` tends to a nonzero limit along `l`, then `f` is not continuous at `a`,
