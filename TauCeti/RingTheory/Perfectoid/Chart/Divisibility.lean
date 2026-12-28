@@ -39,8 +39,7 @@ The facts on `A_inf` used here, `TauCeti.Perfectoid.Chart.z_dvd_of_dvd_natCast_m
   then `z ∣ a` in `A_inf`.
 * `TauCeti.Perfectoid.Chart.eq_zero_of_forall_z_pow_dvd`: an element of `B⁺_max` divisible by
   every power of `z` is zero.
-* `TauCeti.Perfectoid.Chart.isHausdorff_span_of_z_dvd`: `B⁺_max` is `x`-adically Hausdorff when
-  `z ∣ x`.
+* `TauCeti.Perfectoid.Chart.isHausdorff_span_algebraMap_z`: `B⁺_max` is `z`-adically Hausdorff.
 * `TauCeti.Perfectoid.Chart.algebraMap_z_mem_nonZeroDivisors`: `z` is a nonzerodivisor of `B⁺_max`.
 * `TauCeti.Perfectoid.Chart.natCast_pow_dvd_algebraMap_z_pow`: `p ^ n ∣ z ^ N` in `A_max` when
   `e n ≤ N`.
@@ -97,12 +96,14 @@ theorem eq_zero_of_forall_z_pow_dvd (hE : Associated c.E (xi p ε)) {y : BMaxPlu
     map_pow, ← pow_mul]
   exact h _
 
-/-- If `ξ` is regular modulo `p`, `E` is a unit multiple of `ξ` and `z` divides `x` in `B⁺_max`,
-then `B⁺_max` is `x`-adically Hausdorff. -/
-theorem isHausdorff_span_of_z_dvd (hE : Associated c.E (xi p ε)) {x : BMaxPlus p ε}
-    (hx : algebraMap _ (BMaxPlus p ε) c.z ∣ x) : IsHausdorff (Ideal.span {x}) (BMaxPlus p ε) :=
-  ⟨fun y hy ↦ c.eq_zero_of_forall_z_pow_dvd hξ hE fun n ↦ (pow_dvd_pow_of_dvd hx n).trans
-    (by simpa using (TauCeti.sModEq_span_singleton_pow_iff _ _ _ n).mp (hy n))⟩
+/-- If `ξ` is regular modulo `p` and `E` is a unit multiple of `ξ`, then `B⁺_max` is `z`-adically
+Hausdorff. By `IsHausdorff.of_le` it is then `x`-adically Hausdorff for every multiple `x` of
+`z`. -/
+theorem isHausdorff_span_algebraMap_z (hE : Associated c.E (xi p ε)) :
+    IsHausdorff (Ideal.span {algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z})
+      (BMaxPlus p ε) :=
+  ⟨fun y hy ↦ c.eq_zero_of_forall_z_pow_dvd hξ hE fun n ↦
+    by simpa using (TauCeti.sModEq_span_singleton_pow_iff _ _ _ n).mp (hy n)⟩
 
 /-- If `ξ` is regular modulo `p` and `E` is a unit multiple of `ξ`, then the image of `z` in
 `B⁺_max` is a nonzerodivisor, as `θ (z)` is a unit of `A[1/p]`. -/

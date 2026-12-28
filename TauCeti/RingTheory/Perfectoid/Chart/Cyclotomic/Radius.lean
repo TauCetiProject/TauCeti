@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Perfectoid.Chart.Cyclotomic.BMaxPlus
 
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Jacobson.FrobeniusFactorization
 import TauCeti.RingTheory.Perfectoid.AMax.Reduction
 import TauCeti.RingTheory.Perfectoid.Chart.Cyclotomic.Divisibility
@@ -21,6 +22,7 @@ import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 import TauCeti.RingTheory.Perfectoid.FontaineTheta
 import TauCeti.RingTheory.PowerSeries.Adic.Hom
 import TauCeti.RingTheory.PowerSeries.Evaluation
+import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 import TauCeti.RingTheory.PowerSeries.Matrix.CongruenceSpan
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Units
@@ -357,8 +359,9 @@ private theorem exists_eval_eq_natCast_sq_mul_iterate_frobenius {σ₀ : W →+*
   have hξ := PreTilt.isSMulRegular_xi_of_untilt_ne_one ε (hε.ne_one (Fact.out : p.Prime).one_lt)
   have hE := c.associated_E_xi ε hε
   -- `B⁺_max` is `ev X`-adically Hausdorff, as `z` divides `ev X`
+  have := c.isHausdorff_span_algebraMap_z hξ hE
   have : IsHausdorff (Ideal.span {ev X}) (BMaxPlus p ε) :=
-    c.isHausdorff_span_of_z_dvd hξ hE hz
+    IsHausdorff.of_le (Ideal.span_singleton_le_span_singleton.mpr hz)
   -- the rows `R'` over `S_B` with `q Y_i - z ^ (n + 1) R'` coming from `A_inf`
   let Row : Type _ := {x : ℕ × (d → BMaxPlus p ε) // (∀ k, x.snd k ∈ c.SB ε) ∧
     ∃ q : ℕ, ∃ A : d → W, ∀ k, ι (A k) = q * Y i k - ι c.z ^ (x.fst + 1) * x.snd k}
@@ -518,9 +521,10 @@ private theorem pow_nsmul_mem_span_natCongruentSet_of_eval {l : ℕ}
       ev X := by
     rw [hz', hX, map_pow, map_natCast, AlgHom.comp_apply, IsScalarTower.coe_toAlgHom']
   -- `B⁺_max` is `z ^ (p ^ l)`-adically Hausdorff, so the projection to `S_B` fixes values of `ev`
+  have := c.isHausdorff_span_algebraMap_z hξ hE
   have : IsHausdorff (Ideal.span {algebraMap c.S (BMaxPlus p ε) z'}) (BMaxPlus p ε) :=
-    c.isHausdorff_span_of_z_dvd hξ hE
-      (hz' ▸ dvd_pow_self _ (pow_ne_zero _ (Fact.out : p.Prime).ne_zero))
+    IsHausdorff.of_le (Ideal.span_singleton_le_span_singleton.mpr
+      (hz' ▸ dvd_pow_self _ (pow_ne_zero _ (Fact.out : p.Prime).ne_zero)))
   set π := c.extendedCoord hξ hE hϖ (c.oneIndex hϖ)
   have hπ (G : c.S⟦X⟧) : π (ev G) = ev G :=
     ev.map_eval_eq_of_isUnit_of_isHausdorff hXS (by
@@ -663,9 +667,7 @@ theorem exists_isRadiusFactorization (τ₀ : 𝒪[C] →+* 𝒪[C])
     have h1 : (1 + (X : c.S⟦X⟧) • Matrix.of F).map PowerSeries.constantCoeff = 1 := by
       ext i j
       by_cases hij : i = j <;> simp [hij, Matrix.one_apply]
-    rw [Matrix.isUnit_iff_isUnit_det, PowerSeries.isUnit_iff_constantCoeff, RingHom.map_det,
-      RingHom.mapMatrix_apply, h1, Matrix.det_one]
-    exact isUnit_one
+    exact PowerSeries.isUnit_matrix_iff_isUnit_map_constantCoeff.mpr (h1 ▸ isUnit_one)
   exact c.exists_isRadiusFactorization_of_map_mul_eq hε b hX (fun σ' hσ' ↦ hBfix σ' hσ' l) hU
     (c.map_iterate_frobenius_mul_eq hX hBZ hF)
 
