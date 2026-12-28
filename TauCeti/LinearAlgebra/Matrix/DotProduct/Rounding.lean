@@ -73,12 +73,18 @@ private theorem pairing_add_smul (w d : ι → K) (t : K) (a : ι → ℤ) :
     pairing (w + t • d) a = pairing w a + t * pairing d a := by
   simp [pairing_apply, add_dotProduct, smul_dotProduct]
 
+/-- The range of `Algebra.linearMap ℤ K` is the set of integers in `K`. -/
+private theorem mem_range_algebraLinearMap_iff {x : K} :
+    x ∈ LinearMap.range (Algebra.linearMap ℤ K) ↔ x ∈ Set.range ((↑) : ℤ → K) := by
+  rw [← SetLike.mem_coe, LinearMap.coe_range, Algebra.coe_linearMap, algebraMap_int_eq,
+    Int.coe_castRingHom]
+
 /-- If `w` pairs integrally with every vector of `T`, it pairs integrally with their span. -/
 private theorem pairing_mem_range_of_mem_span {w : ι → K} {T : Set (ι → ℤ)}
     (hT : ∀ t ∈ T, pairing w t ∈ Set.range ((↑) : ℤ → K)) {v : ι → ℤ}
-    (hv : v ∈ Submodule.span ℤ T) : pairing w v ∈ Set.range ((↑) : ℤ → K) :=
-  Submodule.span_le (p := (LinearMap.range (Algebra.linearMap ℤ K)).comap (pairing w)) |>.mpr
-    hT hv
+    (hv : v ∈ Submodule.span ℤ T) : pairing w v ∈ LinearMap.range (Algebra.linearMap ℤ K) :=
+  Submodule.mem_comap.mp <| Submodule.span_le.mpr
+    (fun t ht ↦ Submodule.mem_comap.mpr (mem_range_algebraLinearMap_iff.mpr (hT t ht))) hv
 
 variable [LinearOrder K] [IsStrictOrderedRing K] [FloorRing K]
 
@@ -133,7 +139,8 @@ private theorem exists_lt_card_filter_not_mem_range {A : Finset (ι → ℤ)}
   set p := Submodule.span ℤ (T : Set (ι → ℤ))
   have := hA T (filter_subset _ _)
   have ha₀p : a₀ ∉ p := fun h ↦
-    hw (pairing_mem_range_of_mem_span (fun t ht ↦ (mem_filter.mp ht).2) h)
+    hw (mem_range_algebraLinearMap_iff.mp
+      (pairing_mem_range_of_mem_span (fun t ht ↦ (mem_filter.mp ht).2) h))
   -- An integer functional `f` vanishes on `T` but not at `a₀`.
   obtain ⟨f, hfa₀, hfp⟩ := Submodule.exists_dual_map_eq_bot_of_notMem ha₀p inferInstance
   have hfT {a : ι → ℤ} (ha : a ∈ A) (hint : pairing w a ∈ Set.range ((↑) : ℤ → K)) :
@@ -209,7 +216,8 @@ theorem exists_forall_abs_intCast_dotProduct_sub_lt_one {A : Finset (ι → ℤ)
     (FaithfulSMul.algebraMap_injective ℤ K) (g := pairing w')
     fun v hv ↦ pairing_mem_range_of_mem_span hint hv
   refine ⟨(dotProductEquiv ℤ ι).symm F, fun a ha ↦ ?_⟩
-  have hFa : (F a : K) = pairing w' a := hF a (Submodule.subset_span ha)
+  have hFa : (F a : K) = pairing w' a := by
+    rw [← hF a (Submodule.subset_span ha), Algebra.linearMap_apply, eq_intCast]
   rw [← dotProductEquiv_apply_apply, LinearEquiv.apply_symm_apply, hFa, ← pairing_apply,
     abs_sub_lt_iff]
   obtain ⟨h₁, h₂⟩ := hb a ha

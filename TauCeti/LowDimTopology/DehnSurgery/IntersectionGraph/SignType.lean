@@ -384,14 +384,13 @@ theorem RepresentsType.two_le_abs_dotProduct {a : ι → ℤ} {τ : ι → ℤˣ
   obtain ⟨h2, η, hη⟩ := h
   -- With `η` the global sign, each term `η yᵢ aᵢ = (τᵢ yᵢ) (η τᵢ aᵢ)` is at least `|aᵢ|`.
   have hterm (i : ι) : |a i| ≤ (η : ℤ) * (y i * a i) := by
-    have hτ : (τ i : ℤ) * τ i = 1 := by rw [← Units.val_mul, Int.units_mul_self, Units.val_one]
     calc |a i| = ((η * τ i : ℤˣ) : ℤ) * a i := by
           rw [← Int.abs_units_mul (η * τ i), abs_of_nonneg (hη i)]
       _ ≤ ((τ i : ℤ) * y i) * (((η * τ i : ℤˣ) : ℤ) * a i) :=
           le_mul_of_one_le_left (hη i) (by linarith [hy i])
       _ = (η : ℤ) * (y i * a i) := by
           rw [Units.val_mul]
-          linear_combination ((η : ℤ) * y i * a i) * hτ
+          linear_combination ((η : ℤ) * y i * a i) * Int.units_coe_mul_self (τ i)
   calc 2 ≤ ∑ i, |a i| := h2
     _ ≤ ∑ i, (η : ℤ) * (y i * a i) := sum_le_sum fun i _ ↦ hterm i
     _ = (η : ℤ) * (y ⬝ᵥ a) := by rw [dotProduct, mul_sum]
