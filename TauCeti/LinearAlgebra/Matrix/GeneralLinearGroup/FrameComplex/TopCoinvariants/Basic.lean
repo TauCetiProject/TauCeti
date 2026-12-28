@@ -457,10 +457,10 @@ theorem topFrameCoinvariants_addHom_ext {f g : topFrameCoinvariants ℤ R n →+
   exact AddMonoidHom.ext fun x ↦ DFunLike.congr_fun hL x
 
 /-- **The presentation of the coinvariants of the top homology**, for a nontrivial
-commutative ring `R` for which tuples in general position have common extensions (`TauCeti.HasGeneralPositionVector`): a
-function `f` of `n` units which satisfies the exchange relation
-`TauCeti.topFrameClass_mul_sub_topFrameClass` extends to a linear map sending `⟨a₁, …, aₙ⟩` to
-`f a`. -/
+commutative ring `R` for which tuples in general position have common extensions
+(`TauCeti.HasGeneralPositionVector`): a function `f` of `n` units which satisfies the exchange
+relation `TauCeti.topFrameClass_mul_sub_topFrameClass` extends to a linear map sending
+`⟨a₁, …, aₙ⟩` to `f a`. -/
 def topFrameCoinvariantsLift [Nontrivial R] (f : (Fin n → Rˣ) → M)
     (hf : ∀ (a l : Fin n → Rˣ) (u : Fin n → Fin n → Rˣ),
       (∀ i k, k ≠ i → (u i k : R) = l k - l i) →

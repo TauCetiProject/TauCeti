@@ -148,7 +148,8 @@ def frameSpectralSequenceFirstPageXIso [Finite (MaximalSpectrum R)] {p n : ℕ} 
     groupHomologyFrameSystemIso k R h q
 
 /-- **The frame spectral sequence has no columns beyond the rank.** Over a nontrivial commutative
-ring there are no frames of `Rᵐ` with more than `card m` columns, so `E¹_(p,q) = 0` for `p > card m`. -/
+ring there are no frames of `Rᵐ` with more than `card m` columns, so `E¹_(p,q) = 0` for
+`p > card m`. -/
 theorem isZero_frameSpectralSequenceFirstPageX_of_lt [Nontrivial R] {m : Type u} [Fintype m]
     [DecidableEq m] {p : ℕ} (h : Fintype.card m < p) (q : ℕ) :
     IsZero ((((frameSystem R m).chainComplex k).groupHyperhomologySpectralSequence.page 2).X
