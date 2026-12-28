@@ -60,10 +60,11 @@ theorem map_f_mem_singularChainsIn_of_forall {U : Set X} (f : C(Y, X)) (hf : ∀
     {n : ℕ} (c : ((singularChains ℤ).obj (TopCat.of Y)).X n) :
     ((singularChains ℤ).map (TopCat.ofHom f)).f n c ∈ singularChainsIn U n := by
   let g : C(Y, U) := ⟨fun y ↦ ⟨f y, hf y⟩, by fun_prop⟩
-  have h : TopCat.ofHom f = TopCat.ofHom g ≫ TopCat.ofHom (ContinuousMap.subtypeVal U) := rfl
+  have h : TopCat.ofHom f = TopCat.ofHom g ≫ TopCat.ofHom (ContinuousMap.subtypeVal U) := by
+    rw [← TopCat.ofHom_comp]
+    exact congrArg TopCat.ofHom (ContinuousMap.ext fun _ ↦ rfl)
   refine ⟨((singularChains ℤ).map (TopCat.ofHom g)).f n c, ?_⟩
-  rw [h, Functor.map_comp, HomologicalComplex.comp_f]
-  rfl
+  rw [h, Functor.map_comp, HomologicalComplex.comp_f, ModuleCat.comp_apply]
 
 /-- A continuous map sending `V` into `U` pushes chains supported in `V` forward to chains
 supported in `U`. -/
@@ -73,8 +74,7 @@ theorem map_f_mem_singularChainsIn {V : Set Y} {U : Set X} (f : C(Y, X)) (hf : M
   obtain ⟨a, rfl⟩ := hc
   have h := map_f_mem_singularChainsIn_of_forall (f.comp (ContinuousMap.subtypeVal V))
     (fun v ↦ hf v.property) a
-  rw [TopCat.ofHom_comp, Functor.map_comp, HomologicalComplex.comp_f] at h
-  exact h
+  rwa [TopCat.ofHom_comp, Functor.map_comp, HomologicalComplex.comp_f, ModuleCat.comp_apply] at h
 
 /-- Chains supported in a subset are supported in every larger subset. -/
 theorem singularChainsIn_mono {U V : Set X} (h : U ⊆ V) (n : ℕ) :
@@ -95,12 +95,13 @@ theorem pathChain_mem_singularChainsIn {U : Set X} (γ : C(unitInterval, X))
     (hγ : ∀ t, γ t ∈ U) : pathChain ℤ (X := TopCat.of X) γ ∈ singularChainsIn U 1 := by
   have h := map_f_mem_singularChainsIn_of_forall γ hγ
     (pathChain ℤ (X := TopCat.of unitInterval) (ContinuousMap.id _))
-  rwa [singularChains_map_f_pathChain] at h
+  rwa [singularChains_map_f_pathChain, ConcreteCategory.hom_ofHom, ContinuousMap.comp_id] at h
 
 /-- The inclusion of a subspace is injective on singular chains. -/
 theorem singularChains_map_subtypeVal_f_injective (S : Set X) (n : ℕ) :
     Function.Injective (((singularChains ℤ).map
       (TopCat.ofHom (ContinuousMap.subtypeVal S))).f n) :=
+  -- The map of the pair `(X, S)` is by definition the inclusion of `S`.
   ((TopPair.ofSubset (X := TopCat.of X) S).shortExact_singularChainComplexShortComplex
     (ModuleCat.of ℤ ℤ)).moduleCat_injective_f_f n
 

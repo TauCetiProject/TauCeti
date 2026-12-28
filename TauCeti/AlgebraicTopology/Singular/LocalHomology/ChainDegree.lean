@@ -82,16 +82,30 @@ theorem toLocalChains_def (S : Set X) : toLocalChains S =
       (TopPair.ofSubset (Sᶜ : Set (TopCat.of X))).singularChainComplexπ _ :=
   (rfl)
 
+/-- On elements, the quotient map to the relative chains changes the coefficients and then projects
+to the chains of the pair `(X, X ∖ S)`. This holds by `rfl`: it unfolds the composite in
+`toLocalChains_def` and the underlying space of the pair, which is `X`. -/
+private theorem toLocalChains_f_apply (S : Set X) {n : ℕ}
+    (c : ((singularChains ℤ).obj (TopCat.of X)).X n) :
+    (toLocalChains S).f n c =
+      ((TopPair.ofSubset (Sᶜ : Set (TopCat.of X))).singularChainComplexπ
+        (ModuleCat.of ℤ (ULift.{0} ℤ))).f n
+        ((((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{0} ℤ)).map
+          uliftIntIso.inv).app (TopCat.of X)).f n c) :=
+  rfl
+
 /-- Every relative chain of `(X, X ∖ S)` comes from a chain of `X`. -/
 theorem toLocalChains_surjective (S : Set X) (n : ℕ) :
     Function.Surjective ((toLocalChains S).f n) := by
   have h₁ := ((TopPair.ofSubset
     (Sᶜ : Set (TopCat.of X))).shortExact_singularChainComplexShortComplex
       (ModuleCat.of ℤ (ULift.{0} ℤ))).moduleCat_surjective_g_f n
-  let e := ((HomologicalComplex.eval _ _ n).mapIso
-    (((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{0} ℤ)).mapIso uliftIntIso).app
-      (TopCat.of X)))
-  exact h₁.comp e.toLinearEquiv.symm.surjective
+  intro y
+  obtain ⟨z, rfl⟩ := h₁ y
+  obtain ⟨c, rfl⟩ := (ConcreteCategory.bijective_of_isIso
+    ((((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{0} ℤ)).map
+      uliftIntIso.inv).app (TopCat.of X)).f n)).surjective z
+  exact ⟨c, toLocalChains_f_apply S c⟩
 
 /-- A chain of `X` is zero in the relative chains of `(X, X ∖ S)` exactly when it is supported in
 `X ∖ S`. -/
@@ -100,10 +114,7 @@ theorem toLocalChains_apply_eq_zero_iff (S : Set X) {n : ℕ}
     (toLocalChains S).f n c = 0 ↔ c ∈ singularChainsIn Sᶜ n := by
   let P := TopPair.ofSubset (Sᶜ : Set (TopCat.of X))
   let ψ := (AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{0} ℤ)).map uliftIntIso.inv
-  let e (Z : TopCat.{0}) := ((HomologicalComplex.eval _ _ n).mapIso
-    (((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{0} ℤ)).mapIso uliftIntIso).app
-      Z)).toLinearEquiv
-  -- The coefficient change is natural in the space and bijective.
+  -- The coefficient change is natural in the space.
   have hnat (a : ((singularChains ℤ).obj P.snd).X n) :
       (ψ.app P.fst).f n (((singularChains ℤ).map P.map).f n a) =
         (((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{0} ℤ)).obj
@@ -111,10 +122,12 @@ theorem toLocalChains_apply_eq_zero_iff (S : Set X) {n : ℕ}
     congr(($(ψ.naturality P.map).f n).hom a)
   have hex := (P.shortExact_singularChainComplexShortComplex
     (ModuleCat.of ℤ (ULift.{0} ℤ))).moduleCat_exact_f_f n ((ψ.app P.fst).f n c)
+  rw [toLocalChains_f_apply]
   refine hex.trans (Iff.trans ⟨?_, ?_⟩ mem_singularChainsIn_iff.symm)
   · rintro ⟨a, ha⟩
-    obtain ⟨a, rfl⟩ := (e P.snd).symm.surjective a
-    exact ⟨a, (e P.fst).symm.injective ((hnat a).trans ha)⟩
+    obtain ⟨a, rfl⟩ := (ConcreteCategory.bijective_of_isIso ((ψ.app P.snd).f n)).surjective a
+    exact ⟨a, (ConcreteCategory.bijective_of_isIso ((ψ.app P.fst).f n)).injective
+      ((hnat a).trans ha)⟩
   · rintro ⟨a, rfl⟩
     exact ⟨(ψ.app P.snd).f n a, (hnat a).symm⟩
 
@@ -131,6 +144,7 @@ theorem map_comp_toLocalChains {S : Set X} {T : Set Y} (f : C(Y, X)) (h : f ⁻�
   have h₂ := TopPair.singularChainComplexπ_ofSubsetMap_naturality (X := TopCat.of Y)
     (Y := TopCat.of X) (B := Tᶜ) (B' := Sᶜ) (TopCat.ofHom f)
     ((mapsTo_preimage _ _).mono_left (compl_subset_compl.2 h)) (ModuleCat.of ℤ (ULift.{0} ℤ))
+  -- Both sides unfold to composites through `toLocalChains_def`; paste the squares `h₁` and `h₂`.
   exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h₁).trans
     ((Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) h₂).trans (Category.assoc _ _ _).symm)))
 
@@ -372,6 +386,8 @@ theorem chainDegree_map [T2Space Y] {E' : Type} [NormedAddCommGroup E'] [NormedS
   refine (localHomologyMap_chainLocalClass j hpre b).symm.trans ?_
   rw [← o'.chainDegree_smul_eq_chainLocalClass hd' b, map_zsmul, ← ho,
     IsOpenEmbedding.coe_localOrientationEquiv, localHomologyIsoOfIsOpenEmbedding_hom]
+  -- The two sides differ only in that the isomorphism bundles `j` again as `⟨⇑j, hj.continuous⟩`,
+  -- which is `j` by structure eta.
   rfl
 
 end HomologicalOrientation

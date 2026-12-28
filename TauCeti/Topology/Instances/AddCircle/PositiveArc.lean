@@ -235,9 +235,10 @@ theorem positiveArc_cyclicSucc_eq_iff {θ θ' : s} {t t' : I} (ht₀ : 0 < t) (h
           positiveArcLength (φ' : AddCircle p) (s.cyclicSucc φ') :=
       (sub_lt_self _ (mul_pos (Subtype.coe_lt_coe.2 hu) hL)).trans
         (mul_lt_of_lt_one_left hL' hu')
+    rw [positiveArc_apply, positiveArc_apply] at h
     refine (positiveArcLength_cyclicSucc_le φ' φ).not_gt ?_
     rwa [positiveArcLength_eq_of_coe_eq (sub_pos.2 hlt) (hd.le.trans (positiveArcLength_le _ _))
-      (by simpa only [positiveArc_apply, coe_sub, sub_eq_sub_iff_add_eq_add, add_comm] using h)]
+      (by rw [coe_sub, sub_eq_sub_iff_add_eq_add, add_comm, h, add_comm])]
   have hlen := (key ht₀ ht₁' h).antisymm (key ht₀' ht₁ h.symm)
   obtain rfl : θ' = θ := Subtype.ext (by simpa [positiveArc_apply, hlen] using h)
   exact ⟨rfl, Subtype.ext (mul_right_cancel₀ (positiveArcLength_pos _ _).ne' hlen)⟩

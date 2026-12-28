@@ -129,6 +129,14 @@ private theorem pathChain_puncturedUnitCircleLoop_sub_mem_boundaries₁ :
 private def planeArc (a : ℝ) : C(I, ℂ) :=
   (ContinuousMap.subtypeVal ({0}ᶜ : Set ℂ)).comp (halfTurn.comp (unitPath a))
 
+private theorem subtypeVal_comp_upperArc :
+    (ContinuousMap.subtypeVal ({0}ᶜ : Set ℂ)).comp upperArc = planeArc 0 := by
+  rw [upperArc, planeArc]
+
+private theorem subtypeVal_comp_lowerArc :
+    (ContinuousMap.subtypeVal ({0}ᶜ : Set ℂ)).comp lowerArc = planeArc 1 := by
+  rw [lowerArc, planeArc]
+
 private theorem planeArc_apply (a : ℝ) (t : I) :
     planeArc a t = exp ((Real.pi * (a + t) : ℝ) * Complex.I) := by
   simp [planeArc, halfTurn, unitPath]
@@ -212,7 +220,8 @@ private theorem isUnit_chainDegree_of_d_eq (o : HomologicalOrientation ℂ ℂ 2
       ((singularChains ℤ).map (TopCat.ofHom ι)).f 2 w) = 0 := by
     have hw' := congrArg (((singularChains ℤ).map (TopCat.ofHom ι)).f 1) hw
     rw [map_sub, ha, map_zsmul, map_add, singularChains_map_f_pathChain,
-      singularChains_map_f_pathChain] at hw'
+      singularChains_map_f_pathChain, ConcreteCategory.hom_ofHom, subtypeVal_comp_upperArc,
+      subtypeVal_comp_lowerArc] at hw'
     rw [map_sub, map_sub, map_zsmul, hD, HomologicalComplex.Hom.comm_apply]
     exact sub_eq_zero.2 hw'.symm
   obtain ⟨v, hv⟩ := singularChains_exists_d_eq_of_d_eq_zero (k := ℤ) (TopCat.of ℂ) 1 _ hcyc
@@ -314,8 +323,8 @@ private theorem sub_zsmul_map_mem_singularRelativeCycles (j : C(ℂ, X)) {A : Se
         (((singularChains ℤ).obj (TopCat.of ℂ)).d 2 1 T -
           pathChain ℤ (X := TopCat.of ℂ) (Path.segment (-1 : ℂ) 1).toContinuousMap) := by
     rw [map_sub, map_zsmul, HomologicalComplex.Hom.comm_apply, map_sub,
-      singularChains_map_f_pathChain, zsmul_sub]
-    exact (sub_sub_sub_cancel_right _ _ _).symm
+      singularChains_map_f_pathChain, ConcreteCategory.hom_ofHom, zsmul_sub,
+      sub_sub_sub_cancel_right]
   rw [mem_singularRelativeCycles_iff, hd]
   exact sub_mem (singularChainsIn_mono subset_union_left 1 hb)
     (zsmul_mem (map_f_mem_singularChainsIn j ((mapsTo_image _ _).mono_right subset_union_right)
