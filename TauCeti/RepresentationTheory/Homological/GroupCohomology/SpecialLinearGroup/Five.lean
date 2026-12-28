@@ -48,7 +48,8 @@ since the index is `24`.
 * `TauCeti.SLTwoZModFive.map_subtype_bijective_of_natCard_eq_five`: restriction
   to a subgroup of order five is bijective on `H¹`.
 * `TauCeti.SLTwoZModFive.H1AdZeroLinearEquiv`: the lower-left entry identifies `H¹` with `k`.
-* `TauCeti.SLTwoZModFive.finrank_H1_adZero`: over a field the dimension is one.
+* `TauCeti.SLTwoZModFive.finrank_H1_adZero`: the rank is one over any nontrivial
+  coefficient ring, so the dimension is one over a field.
 
 ## References
 
@@ -267,8 +268,9 @@ private theorem ker_H1π_eq_ker_transvectionEntry :
   have h2 : IsUnit (2 : k) := by
     simpa only [map_ofNat] using
       (show IsUnit (2 : ZMod 5) by decide).map (algebraMap (ZMod 5) k)
-  have hinj : Function.Injective ((resNatTrans k (Subgroup.zpowers U).subtype 1).app A) :=
-    (map_subtype_bijective_of_natCard_eq_five k _
+  have hinj : Function.Injective ((resNatTrans k (Subgroup.zpowers U).subtype 1).app A) := by
+    rw [resNatTrans_app]
+    exact (map_subtype_bijective_of_natCard_eq_five k _
       (SpecialLinearGroup.natCard_zpowers_transvection _ one_ne_zero)).injective
   ext c
   rw [LinearMap.mem_ker, LinearMap.mem_ker, ← map_eq_zero_iff _ hinj,
@@ -299,10 +301,11 @@ theorem H1AdZeroLinearEquiv_H1π (c : cocycles₁ (Rep.of (adZeroRepresentation
   rw [H1AdZeroLinearEquiv, ← transvectionEntry_apply]
   apply LinearMap.equivOfSurjectiveOfKerEq_apply
 
-/-- The exceptional trace-zero adjoint first cohomology of `SL₂(𝔽₅)` has dimension one. -/
-theorem finrank_H1_adZero (K : Type) [Field K] [Algebra (ZMod 5) K] :
-    Module.finrank K (H1 (Rep.of (adZeroRepresentation
-      (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) K)))) = 1 :=
-  (H1AdZeroLinearEquiv K).finrank_eq.trans (Module.finrank_self K)
+/-- The trace-zero adjoint first cohomology of `SL₂(𝔽₅)` has rank one over any nontrivial
+commutative `𝔽₅`-algebra. In particular, it has dimension one over a field. -/
+theorem finrank_H1_adZero [Nontrivial k] :
+    Module.finrank k (H1 (Rep.of (adZeroRepresentation
+      (SpecialLinearGroup.mapGL (n := Fin 2) (R := ZMod 5) k)))) = 1 :=
+  (H1AdZeroLinearEquiv k).finrank_eq.trans (Module.finrank_self k)
 
 end TauCeti.SLTwoZModFive
