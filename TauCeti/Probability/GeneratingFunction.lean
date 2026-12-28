@@ -92,7 +92,7 @@ consequently a law on `ℕ` is determined by its generating function near `0`.
 * `TauCeti.Probability.iterate_pgf_zero_mem_Icc`, `TauCeti.Probability.monotone_iterate_pgf_zero`
   and `TauCeti.Probability.iterate_pgf_zero_le` — for a probability measure on `ℕ`, the iterates
   `f^[n] 0` of its generating function `f` lie in `[0, 1]`, increase and lie below every
-  nonnegative fixed point of `f`.
+  `s ≥ 0` with `f s ≤ s`.
 * `TauCeti.Probability.isLeast_of_tendsto_iterate_pgf_zero` and
   `TauCeti.Probability.isLeast_iSup_iterate_pgf_zero` — the limit of these iterates is the least
   fixed point of `f` in `[0, 1]`.
@@ -847,15 +847,15 @@ theorem monotone_iterate_pgf_zero : Monotone fun n => (pgf id ν)^[n] 0 := by
     exact monotoneOn_pgf ν (iterate_pgf_zero_mem_Icc ν n) (iterate_pgf_zero_mem_Icc ν (n + 1)) ih
 
 /-- The iterates `f^[n] 0` of the generating function `f` of a probability measure on `ℕ` lie
-below every nonnegative fixed point of `f`. -/
-theorem iterate_pgf_zero_le {s : ℝ} (hs : 0 ≤ s) (hfs : pgf id ν s = s) (n : ℕ) :
+below every `s ≥ 0` with `f s ≤ s`, in particular below every nonnegative fixed point of `f`. -/
+theorem iterate_pgf_zero_le {s : ℝ} (hs : 0 ≤ s) (hfs : pgf id ν s ≤ s) (n : ℕ) :
     (pgf id ν)^[n] 0 ≤ s := by
   induction n with
   | zero => exact hs
   | succ n ih =>
     rcases le_or_gt s 1 with hs1 | hs1
-    · rw [Function.iterate_succ_apply', ← hfs]
-      exact monotoneOn_pgf ν (iterate_pgf_zero_mem_Icc ν n) ⟨hs, hs1⟩ ih
+    · rw [Function.iterate_succ_apply']
+      exact (monotoneOn_pgf ν (iterate_pgf_zero_mem_Icc ν n) ⟨hs, hs1⟩ ih).trans hfs
     · exact (iterate_pgf_zero_mem_Icc ν (n + 1)).2.trans hs1.le
 
 /-- If the iterates `f^[n] 0` of the generating function `f` of a probability measure on `ℕ`
@@ -873,7 +873,7 @@ theorem isLeast_of_tendsto_iterate_pgf_zero {q : ℝ}
   have hshift : Tendsto (fun n => pgf id ν ((pgf id ν)^[n] 0)) atTop (𝓝 q) := by
     simpa only [Function.iterate_succ_apply'] using (tendsto_add_atTop_iff_nat 1).2 hq
   refine ⟨⟨hmem.1, hmem.2, tendsto_nhds_unique hlim hshift⟩, fun s hs => ?_⟩
-  exact le_of_tendsto' hq (iterate_pgf_zero_le ν hs.1 hs.2.2)
+  exact le_of_tendsto' hq (iterate_pgf_zero_le ν hs.1 hs.2.2.le)
 
 /-- The iterates `f^[n] 0` of the generating function `f` of a probability measure on `ℕ`
 converge to their supremum. -/

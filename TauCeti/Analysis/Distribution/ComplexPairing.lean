@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.Distribution
 public import Mathlib.Analysis.Distribution.Support
 public import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.Complex.OperatorNorm
+import TauCeti.Analysis.Complex.IntermediateScalars
 import TauCeti.Analysis.Distribution.Order
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
@@ -51,6 +52,9 @@ continuous linear maps of the values act functorially.
 * `Distribution.mapCLM_conj_mapCLM_conj`: conjugating a complex distribution twice gives it
   back, and `Distribution.complexPairing_mapCLM_conjCLE`: the extension of the conjugate of `T` is
   the conjugate of the extension of `T` at the conjugate test function.
+* `Distribution.apply_mem_range_algebraMap_of_mapCLM_conj`: a complex distribution that is fixed by
+  complex conjugation whenever conjugation fixes a field `𝕜` between `ℝ` and `ℂ` has values in
+  `𝕜`.
 * `Distribution.mapCLM_ofRealCLM_comp_reCLM`: the real part of a complex distribution is the
   average of the distribution and its complex conjugate.
 * `Distribution.mapCLM_id`, `Distribution.mapCLM_mapCLM`: continuous linear maps of the values
@@ -233,6 +237,20 @@ theorem mapCLM_conj_mapCLM_conj (T : 𝓓'^{n}(Ω, ℂ)) :
     mapCLM conjCLE.toContinuousLinearMap (mapCLM conjCLE.toContinuousLinearMap T) = T := by
   ext φ
   simp [mapCLM_apply]
+
+/-- **Values in a field between `ℝ` and `ℂ`.** Let `𝕜` be a field between `ℝ` and `ℂ`, or more
+generally a commutative semiring with algebra structures `ℝ → 𝕜 → ℂ`. If complex conjugation fixes
+a complex distribution `S` whenever it fixes `𝕜`, then the values of `S` lie in `𝕜`. For `𝕜 = ℝ`
+this says that a distribution fixed by conjugation is real, and for `𝕜 = ℂ` there is nothing to
+prove (`Complex.mem_range_algebraMap_iff_conj`). -/
+theorem apply_mem_range_algebraMap_of_mapCLM_conj {𝕜 : Type*} [CommSemiring 𝕜] [Algebra ℝ 𝕜]
+    [Algebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] {S : 𝓓'^{n}(Ω, ℂ)}
+    (h : (∀ a : 𝕜, conj (algebraMap 𝕜 ℂ a) = algebraMap 𝕜 ℂ a) →
+      mapCLM conjCLE.toContinuousLinearMap S = S) (φ : 𝓓^{n}(Ω, ℝ)) :
+    S φ ∈ range (algebraMap 𝕜 ℂ) :=
+  mem_range_algebraMap_iff_conj.2 fun h𝕜 ↦ by
+    simpa only [mapCLM_apply, ContinuousLinearEquiv.coe_coe, conjCLE_apply] using
+      congr($(h h𝕜) φ)
 
 /-- The real part of a complex distribution is the average of the distribution and its complex
 conjugate. -/
