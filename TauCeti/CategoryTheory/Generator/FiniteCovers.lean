@@ -12,12 +12,17 @@ public import Mathlib.RingTheory.Finiteness.Basic
 /-!
 # Finite covers from a separator
 
-In an `R`-linear category with finite coproducts, a finite spanning family in `P ⟶ X`
-gives an epimorphism from a finite coproduct of copies of a separator `P` onto `X`.
-When `X` is projective, the same epimorphism is the projection of a retract.
+In an `R`-linear category, a family `s : ι → (P ⟶ X)` spanning the `R`-module `P ⟶ X` gives an
+epimorphism `Sigma.desc s` from the coproduct of copies of a separator `P` indexed by `ι`
+(`CategoryTheory.IsSeparator.epi_sigmaDesc_of_span_eq_top`); only that coproduct is assumed. When
+`X` is projective, the same epimorphism is the projection of a retract
+(`CategoryTheory.IsSeparator.retractSigmaOfSpanEqTop`). If `P ⟶ X` is a finitely generated
+module, a finite spanning family exists, so with finite coproducts `X` admits an epimorphism
+from, and when projective is a retract of, a finite coproduct of copies of `P`.
 
-This is the finite-coproduct counterpart of `CategoryTheory.IsSeparator.retractSigma`, whose
-coproduct is indexed by every morphism `P ⟶ X`.
+These are the spanning-family counterparts of `CategoryTheory.IsSeparator.retractSigma` and of
+Mathlib's `CategoryTheory.isSeparator_iff_epi`, whose coproducts are indexed by every morphism
+`P ⟶ X`.
 -/
 
 public section
@@ -28,90 +33,94 @@ open CategoryTheory Limits
 
 namespace CategoryTheory.IsSeparator
 
-variable {R C : Type*} [Semiring R] [Category* C] [Preadditive C] [Linear R C]
-  [HasFiniteCoproducts C] {P X : C}
+section ZeroMorphisms
 
-omit [HasFiniteCoproducts C] in
-private lemma postcomp_eq_of_span_eq_top {n : ℕ} (s : Fin n → (P ⟶ X))
-    (hs : Submodule.span R (Set.range s) = ⊤) {Y : C} (f g : X ⟶ Y)
-    (h : ∀ i, s i ≫ f = s i ≫ g) (t : P ⟶ X) : t ≫ f = t ≫ g := by
-  let L := Linear.rightComp R P f - Linear.rightComp R P g
-  have hker : Submodule.span R (Set.range s) ≤ LinearMap.ker L := by
-    apply Submodule.span_le.mpr
-    rintro _ ⟨i, rfl⟩
-    exact LinearMap.mem_ker.mpr (sub_eq_zero.mpr (h i))
-  have ht : t ∈ LinearMap.ker L := hker (hs ▸ Submodule.mem_top)
-  exact sub_eq_zero.mp (LinearMap.mem_ker.mp ht)
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] {P X : C}
 
-/-- A finite spanning family of morphisms from a separator is jointly epimorphic. -/
-lemma epi_sigmaDesc_of_span_eq_top (hP : IsSeparator P) {n : ℕ} (s : Fin n → (P ⟶ X))
-    (hs : Submodule.span R (Set.range s) = ⊤) : Epi (Sigma.desc s) := by
-  constructor
-  intro Y f g hfg
-  apply hP.def
-  intro t
-  apply postcomp_eq_of_span_eq_top s hs f g
-  intro i
-  simpa using Sigma.ι (fun _ : Fin n ↦ P) i ≫= hfg
-
-/-- The empty family gives an epimorphism when `P ⟶ X` is subsingleton. -/
-lemma epi_sigmaDesc_empty (hP : IsSeparator P) [Subsingleton (P ⟶ X)] :
+/-- The empty family gives an epimorphism when `P` is a separator and `P ⟶ X` is subsingleton:
+every morphism `P ⟶ X` is then zero. -/
+lemma epi_sigmaDesc_empty (hP : IsSeparator P) [Subsingleton (P ⟶ X)]
+    [HasCoproduct fun _ : Fin 0 ↦ P] :
     Epi (Sigma.desc (fun i : Fin 0 ↦ (Fin.elim0 i : P ⟶ X))) := by
   constructor
   intro Y f g _
   apply hP.def
   intro t
-  have ht : t = 0 := Subsingleton.elim _ _
-  subst t
+  obtain rfl : t = 0 := Subsingleton.elim _ _
   simp
 
-/-- If `P ⟶ X` is finitely generated and `P` is a separator, a finite coproduct of copies of
-`P` admits an epimorphism onto `X`. The displayed family is the family of components. -/
-theorem exists_fin_copower_epi (hP : IsSeparator P) [Module.Finite R (P ⟶ X)] :
+end ZeroMorphisms
+
+section Linear
+
+variable {R C : Type*} [Semiring R] [Category* C] [Preadditive C] [Linear R C] {P X : C}
+
+/-- A family of morphisms from a separator `P` that spans the `R`-module `P ⟶ X` is jointly
+epimorphic: the induced morphism from the coproduct of copies of `P` is an epimorphism. -/
+lemma epi_sigmaDesc_of_span_eq_top (hP : IsSeparator P) {ι : Type*} (s : ι → (P ⟶ X))
+    [HasCoproduct fun _ : ι ↦ P] (hs : Submodule.span R (Set.range s) = ⊤) :
+    Epi (Sigma.desc s) := by
+  constructor
+  intro Y f g hfg
+  refine hP.def _ _ fun t ↦ LinearMap.congr_fun (LinearMap.ext_on_range
+    (f := Linear.rightComp R P f) (g := Linear.rightComp R P g) hs fun i ↦ ?_) t
+  simpa using Sigma.ι (fun _ : ι ↦ P) i ≫= hfg
+
+/-- If `P` is a separator and `P ⟶ X` is a finitely generated `R`-module, a finite coproduct of
+copies of `P` admits an epimorphism onto `X`. The displayed family is the family of components. -/
+theorem exists_fin_copower_epi [HasFiniteCoproducts C] (hP : IsSeparator P)
+    [Module.Finite R (P ⟶ X)] :
     ∃ (n : ℕ) (s : Fin n → (P ⟶ X)), Epi (Sigma.desc s) := by
   obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := R) (M := P ⟶ X)
   exact ⟨n, s, hP.epi_sigmaDesc_of_span_eq_top s hs⟩
 
-/-- Under finite generation of all the represented Hom modules, being a separator is equivalent
-to the existence of finite-copower epimorphisms onto every object. -/
-theorem isSeparator_iff_exists_fin_copower_epi (P : C)
-    [∀ X : C, Module.Finite R (P ⟶ X)] :
-    IsSeparator P ↔ ∀ X : C, ∃ (n : ℕ) (s : Fin n → (P ⟶ X)), Epi (Sigma.desc s) := by
-  constructor
-  · intro hP X
-    exact hP.exists_fin_copower_epi (R := R)
-  · intro h
-    apply (isSeparator_def P).2
-    intro X Y f g hfg
-    obtain ⟨n, s, hs⟩ := h X
-    exact (cancel_epi (Sigma.desc s)).1 (colimit.hom_ext fun ⟨i⟩ => by
-      simpa using hfg (s i))
+/-- For a projective target, the epimorphism associated to a spanning family splits, so `X` is a
+retract of the coproduct of copies of the separator `P` indexed by the family. The projection is
+`Sigma.desc s` (`retractSigmaOfSpanEqTop_r`). -/
+def retractSigmaOfSpanEqTop (hP : IsSeparator P) {ι : Type*} (s : ι → (P ⟶ X))
+    [HasCoproduct fun _ : ι ↦ P] (hs : Submodule.span R (Set.range s) = ⊤) [Projective X] :
+    Retract X (∐ fun _ : ι ↦ P) :=
+  have := hP.epi_sigmaDesc_of_span_eq_top s hs
+  ⟨Projective.factorThru (𝟙 X) (Sigma.desc s), Sigma.desc s, Projective.factorThru_comp _ _⟩
 
-/-- For a projective target, the finite epimorphism associated to a specified spanning family
-splits. Its retraction is definitionally the same `Sigma.desc s` as in
-`epi_sigmaDesc_of_span_eq_top`. -/
-def retractFinCopower (hP : IsSeparator P) {n : ℕ} (s : Fin n → (P ⟶ X))
-    (hs : Submodule.span R (Set.range s) = ⊤) [Projective X] :
-    Retract X (∐ fun _ : Fin n ↦ P) := by
-  letI := hP.epi_sigmaDesc_of_span_eq_top s hs
-  exact ⟨Projective.factorThru (𝟙 X) (Sigma.desc s), Sigma.desc s,
-    Projective.factorThru_comp _ _⟩
-
-/-- The projection of `retractFinCopower` is the finite-cover epimorphism. -/
+/-- The projection of `retractSigmaOfSpanEqTop` is the epimorphism `Sigma.desc s`. -/
 @[simp]
-lemma retractFinCopower_r (hP : IsSeparator P) {n : ℕ} (s : Fin n → (P ⟶ X))
-    (hs : Submodule.span R (Set.range s) = ⊤) [Projective X] :
-    (hP.retractFinCopower s hs).r = Sigma.desc s :=
-  by simp [retractFinCopower]
+lemma retractSigmaOfSpanEqTop_r (hP : IsSeparator P) {ι : Type*} (s : ι → (P ⟶ X))
+    [HasCoproduct fun _ : ι ↦ P] (hs : Submodule.span R (Set.range s) = ⊤) [Projective X] :
+    (hP.retractSigmaOfSpanEqTop s hs).r = Sigma.desc s :=
+  (rfl)
 
-/-- A projective target with finite `P`-Hom is a retract of a finite coproduct of copies of the
-separator `P`. The witness retains the spanning family used by the projection. -/
-theorem exists_fin_copower_retract (hP : IsSeparator P) [Projective X]
+/-- A projective target with finitely generated `R`-module `P ⟶ X` is a retract of a finite
+coproduct of copies of the separator `P`. The witness retains the spanning family used by the
+projection. -/
+theorem exists_fin_copower_retract [HasFiniteCoproducts C] (hP : IsSeparator P) [Projective X]
     [Module.Finite R (P ⟶ X)] :
     ∃ (n : ℕ) (s : Fin n → (P ⟶ X)),
       Submodule.span R (Set.range s) = ⊤ ∧
         ∃ r : Retract X (∐ fun _ : Fin n ↦ P), r.r = Sigma.desc s := by
   obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := R) (M := P ⟶ X)
-  exact ⟨n, s, hs, hP.retractFinCopower s hs, hP.retractFinCopower_r s hs⟩
+  exact ⟨n, s, hs, hP.retractSigmaOfSpanEqTop s hs, hP.retractSigmaOfSpanEqTop_r s hs⟩
+
+end Linear
 
 end CategoryTheory.IsSeparator
+
+namespace TauCeti
+
+open CategoryTheory.IsSeparator
+
+variable {R C : Type*} [Semiring R] [Category* C] [Preadditive C] [Linear R C]
+  [HasFiniteCoproducts C]
+
+/-- If every `R`-module `P ⟶ X` is finitely generated, `P` is a separator if and only if every
+object `X` receives an epimorphism from a finite coproduct of copies of `P`. This is the
+finite-coproduct counterpart of Mathlib's `CategoryTheory.isSeparator_iff_epi`, which uses the
+coproduct indexed by all of `P ⟶ X`. -/
+theorem isSeparator_iff_exists_fin_copower_epi (P : C) [∀ X : C, Module.Finite R (P ⟶ X)] :
+    IsSeparator P ↔ ∀ X : C, ∃ (n : ℕ) (s : Fin n → (P ⟶ X)), Epi (Sigma.desc s) := by
+  refine ⟨fun hP X ↦ hP.exists_fin_copower_epi (R := R), fun h ↦ ?_⟩
+  refine ObjectProperty.IsSeparating.mk_of_exists_epi.{0} fun X ↦ ?_
+  obtain ⟨n, s, hs⟩ := h X
+  exact ⟨Fin n, fun _ ↦ P, fun _ ↦ by simp, _, colimit.isColimit _, Sigma.desc s, hs⟩
+
+end TauCeti
