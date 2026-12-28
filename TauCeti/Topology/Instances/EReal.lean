@@ -47,8 +47,11 @@ semicontinuity lemmas for `EReal`-valued families:
   upper limits in `EReal` are finite is eventually bounded in absolute value.
 * `EReal.Tendsto.add`: limits of sums of `EReal`-valued families add, whenever the sum of the
   limits is defined.
+* `EReal.Tendsto.const_mul_top` and `EReal.Tendsto.add_const_top`: positive scaling and real
+  translation preserve convergence to `⊤`.
 * `LowerSemicontinuous.ereal_add`: sums of lower semicontinuous extended-real functions are lower
   semicontinuous.
+* `LowerSemicontinuous.ereal_const_mul`: positive scaling preserves lower semicontinuity.
 * `LowerSemicontinuous.ereal_toENNReal`: truncating a lower semicontinuous extended-real function
   to `ℝ≥0∞` keeps it lower semicontinuous.
 * `LowerSemicontinuous.toENNReal_coe_add`: truncating to `ℝ≥0∞` the sum of a lower
@@ -112,6 +115,19 @@ protected theorem Tendsto.add {α : Type*} {l : Filter α} {u v : α → EReal} 
     (hu : Tendsto u l (𝓝 a)) (hv : Tendsto v l (𝓝 b)) (h : a ≠ ⊤ ∨ b ≠ ⊥) (h' : a ≠ ⊥ ∨ b ≠ ⊤) :
     Tendsto (fun x ↦ u x + v x) l (𝓝 (a + b)) :=
   (continuousAt_add (p := (a, b)) h h').tendsto.comp (hu.prodMk_nhds hv)
+
+/-- Multiplying a family tending to `⊤` by a positive real constant still tends to `⊤`. -/
+protected theorem Tendsto.const_mul_top {α : Type*} {l : Filter α} {f : α → EReal}
+    {c : ℝ} (hc : 0 < c) (hf : Tendsto f l (𝓝 ⊤)) :
+    Tendsto (fun x ↦ (c : EReal) * f x) l (𝓝 ⊤) := by
+  simpa [EReal.coe_mul_top_of_pos hc] using EReal.Tendsto.const_mul (a := (c : EReal)) hf
+    (Or.inl (EReal.coe_ne_bot _)) (Or.inl (EReal.coe_ne_top _))
+
+/-- Adding a real constant to a family tending to `⊤` still tends to `⊤`. -/
+protected theorem Tendsto.add_const_top {α : Type*} {l : Filter α} {f : α → EReal}
+    (hf : Tendsto f l (𝓝 ⊤)) (c : ℝ) : Tendsto (fun x ↦ f x + c) l (𝓝 ⊤) := by
+  simpa using EReal.Tendsto.add hf tendsto_const_nhds (Or.inr (EReal.coe_ne_bot _))
+    (Or.inl top_ne_bot)
 
 /-- Weighted sums with nonnegative real weights and a real subtrahend preserve limits when
 both endpoint limits are different from `⊤`. Endpoint limits equal to `⊥` are allowed. -/
@@ -297,6 +313,16 @@ theorem LowerSemicontinuous.ereal_add {X : Type*} [TopologicalSpace X] {f g : X 
     simp [h] at hy
   exact LowerSemicontinuousAt.add' (hf x) (hg x)
     (EReal.continuousAt_add (.inr hgbot) (.inl hfbot)) y hy
+
+/-- Multiplication by a positive real constant preserves lower semicontinuity. -/
+theorem LowerSemicontinuous.ereal_const_mul {c : ℝ} (hc : 0 < c) {X : Type*}
+    [TopologicalSpace X] {f : X → EReal} (hf : LowerSemicontinuous f) :
+    LowerSemicontinuous fun x ↦ (c : EReal) * f x := by
+  have hm : Continuous fun z : EReal ↦ (c : EReal) * z := continuous_iff_continuousAt.mpr fun x ↦
+    (EReal.continuousAt_mul (p := ((c : EReal), x)) (by simp [hc.ne']) (by simp [hc.ne'])
+      (by simp) (by simp)).comp (continuous_const.prodMk continuous_id).continuousAt
+  exact hm.comp_lowerSemicontinuous hf fun _ _ h ↦
+    mul_le_mul_of_nonneg_left h (EReal.coe_nonneg.mpr hc.le)
 
 /-- Truncating a lower semicontinuous extended-real function to `ℝ≥0∞` gives a lower
 semicontinuous function. -/
