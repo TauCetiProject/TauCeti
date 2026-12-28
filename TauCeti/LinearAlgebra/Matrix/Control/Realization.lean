@@ -309,8 +309,8 @@ theorem isRealization_transpose_observabilityForm [Fintype m] [DecidableEq m]
       (observabilityFormInput (fun k => (M k)ᵀ) d)ᵀ := by
   simpa only [transpose_transpose] using (isRealization_observabilityForm h.transpose).transpose
 
-/-- The controllability form is controllable: the column `a` of `(Aᵀ) ^ k * Cᵀ` is the unit
-vector at `(k, a)`, for `k < d`. -/
+/-- The controllability form `((observabilityFormState m α)ᵀ, (observabilityFormOutput m d)ᵀ)` is
+controllable. -/
 @[simp]
 theorem isControllable_transpose_observabilityForm [Fintype m] [DecidableEq m]
     (α : Fin d → R) :
@@ -322,8 +322,8 @@ theorem isControllable_transpose_observabilityForm [Fintype m] [DecidableEq m]
     ← mulVec_single_one]
   exact pow_mul_mulVec_mem_reachableSubspace _ _
 
-/-- The observability form is observable: for `k < d`, the free output `C * A ^ k` selects block `k`
-of the state. The proof transposes the controllability form. -/
+/-- The observability form `(observabilityFormState p α, observabilityFormOutput p d)` is
+observable. -/
 @[simp]
 theorem isObservable_observabilityForm [Fintype p] [DecidableEq p] (α : Fin d → R) :
     IsObservable (observabilityFormState p α) (observabilityFormOutput p d) := by
