@@ -35,15 +35,18 @@ operators of the matrices. The hypothesis on `W` does not bound `‖W‖` indepe
 * `Matrix.IsHermitian.posSemidef_smul_mul_self_sub_mul_self_iff`: the relative bound is the matrix
   inequality `W² ≤ b² A²`.
 * `Matrix.PosSemidef.abs_eigenvalues₀_sub_le_of_norm_le`: the sorted eigenvalues satisfy
-  `|λₖ(H) - c - λₖ(A)| ≤ b λₖ(A) + δ`.
+  `|λₖ(H) - c - λₖ(A)| ≤ b λₖ(A) + δ` if `b ≤ 1`.
 * `Matrix.PosSemidef.spectrum_subset_of_norm_le` and
-  `Matrix.PosSemidef.spectrum_add_subset_of_norm_le`: the inclusions of spectra, with and without
-  shift and error.
-* `Matrix.PosSemidef.card_eigenvalues_mem_Icc_eq_of_norm_le`: a separated band of eigenvalues
-  keeps its multiplicity.
-* `Matrix.PosSemidef.card_eigenvalues_add_rank_of_norm_le`: the number of eigenvalues in
-  `[c - δ, c + δ]`.
-* `Matrix.PosSemidef.abs_sub_le_or_le_of_norm_le`: the gap above them.
+  `Matrix.PosSemidef.spectrum_add_subset_of_norm_le`: the inclusions of real spectra, with and
+  without shift and error.
+* `Matrix.IsHermitian.spectrum_add_subset_iUnion_closedBall_of_norm_le`: for `A` Hermitian and `W`
+  arbitrary, the spectrum of `A + W` over `𝕜` lies in the union of the closed balls with centre `λ`
+  and radius `b |λ|`.
+* `Matrix.PosSemidef.card_eigenvalues_mem_Icc_eq_of_norm_le`: if `b ≤ 1`, a separated band of
+  eigenvalues keeps its multiplicity.
+* `Matrix.PosSemidef.card_abs_eigenvalues_sub_le_add_rank_of_norm_le`: the number of eigenvalues in
+  `[c - δ, c + δ]`, if `b ≤ 1`.
+* `Matrix.PosSemidef.abs_sub_le_or_le_of_norm_le`: the gap above them, if `b ≤ 1`.
 
 ## References
 
@@ -54,7 +57,6 @@ operators of the matrices. The hypothesis on `W` does not bound `‖W‖` indepe
 
 public section
 
-open Module.End (HasEigenvalue)
 open scoped ComplexOrder Matrix.Norms.L2Operator
 
 namespace Matrix
@@ -79,16 +81,9 @@ private theorem norm_toEuclideanLin_sub_le (hR : ‖H - (A + W + c • (1 : Matr
       δ * ‖v‖ := by
   have h := (toEuclideanCLM (𝕜 := 𝕜) (H - (A + W + c • (1 : Matrix ι ι 𝕜)))).le_of_opNorm_le
     ((l2_opNorm_toEuclideanCLM _).trans_le hR) v
-  rw [map_sub, map_add, map_add, RCLike.real_smul_eq_coe_smul (K := 𝕜), map_smul, map_one] at h
-  exact h
-
-/-- A real number is an eigenvalue of the Euclidean operator of a matrix exactly when it belongs to
-the real spectrum of the matrix. -/
-private theorem hasEigenvalue_toEuclideanLin_iff {μ : ℝ} :
-    HasEigenvalue (toEuclideanLin A) (μ : 𝕜) ↔ μ ∈ spectrum ℝ A := by
-  rw [Module.End.hasEigenvalue_iff_mem_spectrum, spectrum_toLpLin,
-    ← RCLike.algebraMap_eq_ofReal]
-  exact spectrum.algebraMap_mem_iff 𝕜
+  rw [toEuclideanCLM_apply] at h
+  simpa only [RCLike.real_smul_eq_coe_smul (K := 𝕜), map_sub, map_add, map_smul, toLpLin_one,
+    LinearMap.sub_apply, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.id_apply] using h
 
 /-- **Sorted eigenvalues under a relatively bounded perturbation.** Let `A` be positive
 semidefinite, `W` Hermitian with `‖W v‖ ≤ b ‖A v‖` for every `v`, where `0 ≤ b ≤ 1`, and `H`
@@ -121,30 +116,48 @@ theorem PosSemidef.spectrum_subset_of_norm_le (hA : A.PosSemidef) (hW : W.IsHerm
     (norm_toEuclideanLin_sub_le hR) (hasEigenvalue_toEuclideanLin_iff.2 hν)
   exact Set.mem_biUnion (hasEigenvalue_toEuclideanLin_iff.1 hμ) hνμ
 
+/-- **Spectral inclusion for a relatively bounded perturbation, over the scalar field.** Let `A` be
+Hermitian and `W` a matrix with `‖W v‖ ≤ b ‖A v‖` for every `v`, where `0 ≤ b`. Then the spectrum of
+`A + W` over `𝕜` lies in the union of the closed balls with centre `λ` and radius `b |λ|` over the
+spectrum of `A`. The matrix `W` need not be Hermitian, so for `𝕜 = ℂ` this includes the non-real
+eigenvalues of `A + W`. -/
+theorem IsHermitian.spectrum_add_subset_iUnion_closedBall_of_norm_le (hA : A.IsHermitian)
+    (hb : 0 ≤ b)
+    (h : ∀ v : EuclideanSpace 𝕜 ι, ‖toEuclideanLin W v‖ ≤ b * ‖toEuclideanLin A v‖) :
+    spectrum 𝕜 (A + W) ⊆ ⋃ μ ∈ spectrum ℝ A, Metric.closedBall (μ : 𝕜) (b * |μ|) := by
+  intro z hz
+  rw [← spectrum_toLpLin 2, ← Module.End.hasEigenvalue_iff_mem_spectrum, map_add] at hz
+  obtain ⟨μ, hμ, hle⟩ := (isSymmetric_toEuclideanLin_iff.2 hA)
+    |>.exists_hasEigenvalue_norm_sub_le_of_hasEigenvalue_add hb h hz
+  exact Set.mem_biUnion (hasEigenvalue_toEuclideanLin_iff.1 hμ) (mem_closedBall_iff_norm'.2 hle)
+
 /-- **Spectral inclusion for a relatively bounded perturbation.** Let `A` be positive semidefinite
 and `W` a matrix with `‖W v‖ ≤ b ‖A v‖` for every `v`, where `0 ≤ b`. Then the real spectrum of
 `A + W` lies in the union of the intervals `[(1 - b) λ, (1 + b) λ]` over the spectrum of `A`. The
-matrix `W` need not be Hermitian. -/
+matrix `W` need not be Hermitian; if it is, then all eigenvalues of `A + W` are real, and otherwise
+`Matrix.IsHermitian.spectrum_add_subset_iUnion_closedBall_of_norm_le` also covers the non-real
+ones. -/
 theorem PosSemidef.spectrum_add_subset_of_norm_le (hA : A.PosSemidef) (hb : 0 ≤ b)
     (h : ∀ v : EuclideanSpace 𝕜 ι, ‖toEuclideanLin W v‖ ≤ b * ‖toEuclideanLin A v‖) :
     spectrum ℝ (A + W) ⊆ ⋃ μ ∈ spectrum ℝ A, Set.Icc ((1 - b) * μ) ((1 + b) * μ) := by
   intro ν hν
-  have hA' := isPositive_toEuclideanLin_iff.2 hA
-  have hν' := hasEigenvalue_toEuclideanLin_iff.2 hν
-  rw [map_add] at hν'
-  obtain ⟨μ, hμ, hle⟩ :=
-    hA'.isSymmetric.exists_hasEigenvalue_norm_sub_le_of_hasEigenvalue_add hb h hν'
-  rw [← RCLike.ofReal_sub, RCLike.norm_ofReal,
-    abs_of_nonneg (eigenvalue_nonneg_of_nonneg hμ hA'.re_inner_nonneg_right),
+  have hν' : (ν : 𝕜) ∈ spectrum 𝕜 (A + W) := by
+    rwa [← RCLike.algebraMap_eq_ofReal, spectrum.algebraMap_mem_iff]
+  obtain ⟨μ, hμ, hle⟩ := Set.mem_iUnion₂.1
+    (hA.isHermitian.spectrum_add_subset_iUnion_closedBall_of_norm_le hb h hν')
+  have hμ0 : 0 ≤ μ := by
+    rw [hA.isHermitian.spectrum_real_eq_range_eigenvalues] at hμ
+    obtain ⟨i, rfl⟩ := hμ
+    exact hA.eigenvalues_nonneg i
+  rw [mem_closedBall_iff_norm, ← RCLike.ofReal_sub, RCLike.norm_ofReal, abs_of_nonneg hμ0,
     abs_le] at hle
-  exact Set.mem_biUnion (hasEigenvalue_toEuclideanLin_iff.1 hμ)
-    ⟨by linarith [hle.2], by linarith [hle.1]⟩
+  exact Set.mem_biUnion hμ ⟨by linarith [hle.1], by linarith [hle.2]⟩
 
 open Finset in
 /-- **Separated bands keep their multiplicity.** In the situation of
-`Matrix.PosSemidef.spectrum_subset_of_norm_le`, suppose that the eigenvalues of `A` below `p`
-are at most `o`, those above `q` are at least `r`, and that the gaps are larger than the errors:
-`(1 + b) o + δ < (1 - b) p - δ` and `(1 + b) q + δ < (1 - b) r - δ`. Then the band
+`Matrix.PosSemidef.spectrum_subset_of_norm_le` with `b ≤ 1`, suppose that the eigenvalues of `A`
+below `p` are at most `o`, those above `q` are at least `r`, and that the gaps are larger than the
+errors: `(1 + b) o + δ < (1 - b) p - δ` and `(1 + b) q + δ < (1 - b) r - δ`. Then the band
 `[c + (1 - b) p - δ, c + (1 + b) q + δ]` contains as many eigenvalues of `H` as `[p, q]` contains
 eigenvalues of `A`, counted with multiplicity. -/
 theorem PosSemidef.card_eigenvalues_mem_Icc_eq_of_norm_le (hA : A.PosSemidef)
@@ -169,10 +182,10 @@ theorem PosSemidef.card_eigenvalues_mem_Icc_eq_of_norm_le (hA : A.PosSemidef)
 
 open Finset in
 /-- **The low-lying eigenvalues keep the multiplicity of the kernel.** In the situation of
-`Matrix.PosSemidef.spectrum_subset_of_norm_le`, if the nonzero eigenvalues of `A` are at
-least `γ` and `2 δ < (1 - b) γ`, then the number of eigenvalues of `H` within `δ` of `c`, counted
+`Matrix.PosSemidef.spectrum_subset_of_norm_le` with `b ≤ 1`, if the nonzero eigenvalues of `A` are
+at least `γ` and `2 δ < (1 - b) γ`, then the number of eigenvalues of `H` within `δ` of `c`, counted
 with multiplicity, is the dimension `card ι - rank A` of the kernel of `A`. -/
-theorem PosSemidef.card_eigenvalues_add_rank_of_norm_le (hA : A.PosSemidef)
+theorem PosSemidef.card_abs_eigenvalues_sub_le_add_rank_of_norm_le (hA : A.PosSemidef)
     (hW : W.IsHermitian) (hH : H.IsHermitian) (hb : 0 ≤ b) (hb1 : b ≤ 1)
     (h : ∀ v : EuclideanSpace 𝕜 ι, ‖toEuclideanLin W v‖ ≤ b * ‖toEuclideanLin A v‖)
     (hR : ‖H - (A + W + c • (1 : Matrix ι ι 𝕜))‖ ≤ δ) {γ : ℝ}
@@ -188,8 +201,8 @@ theorem PosSemidef.card_eigenvalues_add_rank_of_norm_le (hA : A.PosSemidef)
     hδ finrank_euclideanSpace k
 
 /-- **The gap above the low-lying eigenvalues.** In the situation of
-`Matrix.PosSemidef.spectrum_subset_of_norm_le`, if the nonzero eigenvalues of `A` are at
-least `γ`, then every element of the spectrum of `H` is within `δ` of `c` or is at least
+`Matrix.PosSemidef.spectrum_subset_of_norm_le` with `b ≤ 1`, if the nonzero eigenvalues of `A` are
+at least `γ`, then every element of the spectrum of `H` is within `δ` of `c` or is at least
 `c + (1 - b) γ - δ`. -/
 theorem PosSemidef.abs_sub_le_or_le_of_norm_le (hA : A.PosSemidef) (hW : W.IsHermitian)
     (hH : H.IsHermitian) (hb : 0 ≤ b) (hb1 : b ≤ 1)

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
+import Mathlib.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 
 /-!
@@ -27,9 +28,9 @@ The hypothesis is the operator inequality `W² ≤ b² T²`
 operator monotonicity of the square root. In finite dimension there is a direct argument: if
 `(A - W) x = μ x` with `A` positive and `μ < 0`, then
 `‖W x‖² = ‖A x‖² - 2 μ re ⟪A x, x⟫ + μ² ‖x‖² > ‖A x‖²`. Hence the quadratic form of `T + W` lies
-between those of `(1 - b) T` and `(1 + b) T`, and by the min-max principle the decreasingly sorted
-eigenvalues satisfy `|λₖ(T + W) - λₖ(T)| ≤ b λₖ(T)`. The comparison is index by index, so it
-controls multiplicities as well as the set of eigenvalues.
+between those of `(1 - b) T` and `(1 + b) T`, and by the min-max principle, if `b ≤ 1`, the
+decreasingly sorted eigenvalues satisfy `|λₖ(T + W) - λₖ(T)| ≤ b λₖ(T)`. The comparison is index by
+index, so it controls multiplicities as well as the set of eigenvalues.
 
 The main results allow in addition a scalar shift `c` and an error `δ`: they concern a symmetric
 operator `H` with `‖H x - (T x + W x + c x)‖ ≤ δ ‖x‖` for every `x`.
@@ -46,16 +47,16 @@ operator `H` with `‖H x - (T x + W x + c x)‖ ≤ δ ‖x‖` for every `x`.
 * `LinearMap.IsSymmetric.exists_hasEigenvalue_norm_sub_le_of_hasEigenvalue_add` and
   `LinearMap.IsSymmetric.exists_hasEigenvalue_abs_sub_le`: the resulting inclusions for the
   eigenvalues of `T + W` and of `H`.
-* `LinearMap.IsPositive.abs_eigenvalues_sub_le_of_norm_apply_le`: the sorted eigenvalues satisfy
-  `|λₖ(H) - c - λₖ(T)| ≤ b λₖ(T) + δ`.
+* `LinearMap.IsPositive.abs_eigenvalues_sub_le_of_norm_apply_le`: if `b ≤ 1`, the sorted eigenvalues
+  satisfy `|λₖ(H) - c - λₖ(T)| ≤ b λₖ(T) + δ`.
 * `LinearMap.IsPositive.exists_hasEigenvalue_mem_Icc`: every eigenvalue of `H` lies in
   `[c + (1 - b) λ - δ, c + (1 + b) λ + δ]` for some eigenvalue `λ` of `T`.
-* `LinearMap.IsPositive.finrank_pointSpectralSubspace_Icc_eq`: a band of eigenvalues of `T`
-  separated from the others by more than the errors contains as many eigenvalues as the
+* `LinearMap.IsPositive.finrank_pointSpectralSubspace_Icc_eq`: if `b ≤ 1`, a band of eigenvalues of
+  `T` separated from the others by more than the errors contains as many eigenvalues as the
   corresponding band of `H`, counted with multiplicity.
 * `LinearMap.IsPositive.finrank_pointSpectralSubspace_Icc_eq_finrank_ker` and
-  `LinearMap.IsPositive.abs_sub_le_or_le_of_hasEigenvalue`: if the nonzero eigenvalues of `T` are
-  at least `γ` and `2 δ < (1 - b) γ`, then exactly `dim ker T` eigenvalues of `H` lie in
+  `LinearMap.IsPositive.abs_sub_le_or_le_of_hasEigenvalue`: if `b ≤ 1`, the nonzero eigenvalues
+  of `T` are at least `γ` and `2 δ < (1 - b) γ`, then exactly `dim ker T` eigenvalues of `H` lie in
   `[c - δ, c + δ]`, and the others are at least `c + (1 - b) γ - δ`.
 
 ## References
@@ -123,9 +124,9 @@ theorem IsSymmetric.comp_self_le_smul_comp_self_iff (hT : T.IsSymmetric) (hW : W
   rw [le_def, IsPositive,
     and_iff_right (((hsq hT).smul (RCLike.conj_ofReal _)).sub (hsq hW))]
   refine forall_congr' fun x ↦ ?_
-  rw [LinearMap.sub_apply, LinearMap.smul_apply, comp_apply, comp_apply, inner_sub_left, map_sub,
-    inner_smul_real_left, RCLike.smul_re, hform hT, hform hW, sub_nonneg, ← mul_pow,
-    pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero]
+  simp only [LinearMap.sub_apply, LinearMap.smul_apply, comp_apply, inner_sub_left, map_sub,
+    inner_smul_real_left, RCLike.smul_re, hform hT, hform hW, sub_nonneg, ← mul_pow]
+  exact pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero
 
 variable [FiniteDimensional 𝕜 E]
 
@@ -143,9 +144,10 @@ theorem IsPositive.le_of_norm_apply_le (hA : A.IsPositive) (hW : W.IsSymmetric)
   set μ := hAW.eigenvalues rfl i
   have he : A e - W e = (μ : 𝕜) • e := hAW.apply_eigenvectorBasis rfl i
   have hWe : ‖W e‖ ^ 2 = ‖A e‖ ^ 2 - 2 * (μ * RCLike.re ⟪A e, e⟫_𝕜) + μ ^ 2 := by
-    rw [← sub_eq_of_eq_add' (sub_eq_iff_eq_add.1 he), @norm_sub_sq 𝕜, inner_smul_real_right,
-      RCLike.smul_re, norm_smul, RCLike.norm_ofReal, (hAW.eigenvectorBasis rfl).norm_eq_one,
-      mul_one, sq_abs]
+    have hWe' : W e = A e - (μ : 𝕜) • e := by rw [← he, sub_sub_cancel]
+    have hnorm : ‖(μ : 𝕜) • e‖ ^ 2 = μ ^ 2 := by
+      rw [norm_smul, (hAW.eigenvectorBasis rfl).norm_eq_one, mul_one, RCLike.norm_ofReal, sq_abs]
+    rw [hWe', @norm_sub_sq 𝕜, hnorm, inner_smul_real_right, RCLike.smul_re]
   have hle := pow_le_pow_left₀ (norm_nonneg _) (h e) 2
   nlinarith [mul_nonneg_of_nonpos_of_nonpos hμ.le (neg_nonpos.2 (hA.re_inner_nonneg_left e)),
     pow_pos (neg_pos.2 hμ) 2]
@@ -299,11 +301,12 @@ theorem IsPositive.exists_hasEigenvalue_mem_Icc (hT : T.IsPositive) (hW : W.IsSy
 
 /-! ### Separated bands -/
 
-/-- **Separated bands, index by index.** Suppose that the eigenvalues of `T` below `p` are at most
-`o`, those above `q` are at least `r`, and that the gaps are larger than the errors:
-`(1 + b) o + δ < (1 - b) p - δ` and `(1 + b) q + δ < (1 - b) r - δ`. Then the `k`-th sorted
-eigenvalue of `H` lies in the band `[c + (1 - b) p - δ, c + (1 + b) q + δ]` exactly when that of
-`T` lies in `[p, q]`. -/
+/-- **Separated bands, index by index.** Let `T`, `W` and `H` be as in
+`LinearMap.IsPositive.abs_eigenvalues_sub_le_of_norm_apply_le`, with `0 ≤ b ≤ 1`. Suppose that the
+eigenvalues of `T` below `p` are at most `o`, those above `q` are at least `r`, and that the gaps
+are larger than the errors: `(1 + b) o + δ < (1 - b) p - δ` and `(1 + b) q + δ < (1 - b) r - δ`.
+Then the `k`-th sorted eigenvalue of `H` lies in the band `[c + (1 - b) p - δ, c + (1 + b) q + δ]`
+exactly when that of `T` lies in `[p, q]`. -/
 theorem IsPositive.eigenvalues_mem_Icc_iff (hT : T.IsPositive) (hW : W.IsSymmetric)
     (hH : H.IsSymmetric) (hb : 0 ≤ b) (hb1 : b ≤ 1) (h : ∀ x, ‖W x‖ ≤ b * ‖T x‖)
     (hR : ∀ x, ‖H x - (T x + W x + (c : 𝕜) • x)‖ ≤ δ * ‖x‖) {o p q r : ℝ}
@@ -324,9 +327,9 @@ theorem IsPositive.eigenvalues_mem_Icc_iff (hT : T.IsPositive) (hW : W.IsSymmetr
   · nlinarith [mul_le_mul_of_nonneg_left hμ.1 hb', hle.1]
   · nlinarith [mul_le_mul_of_nonneg_left hμ.2 hb'', hle.2]
 
-/-- **Separated bands keep their multiplicity.** Under the separation hypotheses of
-`LinearMap.IsPositive.eigenvalues_mem_Icc_iff`, the eigenvalues of `H` in the band
-`[c + (1 - b) p - δ, c + (1 + b) q + δ]` are as many as those of `T` in `[p, q]`, counted with
+/-- **Separated bands keep their multiplicity.** Under the hypotheses of
+`LinearMap.IsPositive.eigenvalues_mem_Icc_iff`, in particular `b ≤ 1`, the eigenvalues of `H` in the
+band `[c + (1 - b) p - δ, c + (1 + b) q + δ]` are as many as those of `T` in `[p, q]`, counted with
 multiplicity. -/
 theorem IsPositive.finrank_pointSpectralSubspace_Icc_eq (hT : T.IsPositive) (hW : W.IsSymmetric)
     (hH : H.IsSymmetric) (hb : 0 ≤ b) (hb1 : b ≤ 1) (h : ∀ x, ‖W x‖ ≤ b * ‖T x‖)
@@ -340,10 +343,11 @@ theorem IsPositive.finrank_pointSpectralSubspace_Icc_eq (hT : T.IsPositive) (hW 
   rw [hH.finrank_pointSpectralSubspace rfl, hT.isSymmetric.finrank_pointSpectralSubspace rfl]
   simp only [hT.eigenvalues_mem_Icc_iff hW hH hb hb1 h hR hlow hhigh hop hqr]
 
-/-- **The perturbed spectrum outside a separated band.** If the eigenvalues of `T` below `p` are at
-most `o` and those above `q` are at least `r`, then an eigenvalue of `H` is at most
-`c + (1 + b) o + δ`, or lies in the band `[c + (1 - b) p - δ, c + (1 + b) q + δ]`, or is at least
-`c + (1 - b) r - δ`. -/
+/-- **The perturbed spectrum outside a separated band.** Let `T`, `W` and `H` be as in
+`LinearMap.IsPositive.abs_eigenvalues_sub_le_of_norm_apply_le`, with `0 ≤ b ≤ 1`. If the eigenvalues
+of `T` below `p` are at most `o` and those above `q` are at least `r`, then an eigenvalue of `H` is
+at most `c + (1 + b) o + δ`, or lies in the band `[c + (1 - b) p - δ, c + (1 + b) q + δ]`, or is at
+least `c + (1 - b) r - δ`. -/
 theorem IsPositive.le_or_mem_Icc_or_le_of_hasEigenvalue (hT : T.IsPositive) (hW : W.IsSymmetric)
     (hH : H.IsSymmetric) (hb : 0 ≤ b) (hb1 : b ≤ 1) (h : ∀ x, ‖W x‖ ≤ b * ‖T x‖)
     (hR : ∀ x, ‖H x - (T x + W x + (c : 𝕜) • x)‖ ≤ δ * ‖x‖) {o p q r : ℝ}
@@ -364,9 +368,10 @@ theorem IsPositive.le_or_mem_Icc_or_le_of_hasEigenvalue (hT : T.IsPositive) (hW 
 
 /-! ### The band at the bottom of the spectrum -/
 
-/-- **The low-lying eigenvalues, index by index.** If the nonzero eigenvalues of `T` are at least
-`γ` and `2 δ < (1 - b) γ`, then the `k`-th sorted eigenvalue of `H` is within `δ` of `c` exactly
-when that of `T` is zero. -/
+/-- **The low-lying eigenvalues, index by index.** Let `T`, `W` and `H` be as in
+`LinearMap.IsPositive.abs_eigenvalues_sub_le_of_norm_apply_le`, with `0 ≤ b ≤ 1`. If the nonzero
+eigenvalues of `T` are at least `γ` and `2 δ < (1 - b) γ`, then the `k`-th sorted eigenvalue of `H`
+is within `δ` of `c` exactly when that of `T` is zero. -/
 theorem IsPositive.abs_eigenvalues_sub_le_iff (hT : T.IsPositive) (hW : W.IsSymmetric)
     (hH : H.IsSymmetric) (hb : 0 ≤ b) (hb1 : b ≤ 1) (h : ∀ x, ‖W x‖ ≤ b * ‖T x‖)
     (hR : ∀ x, ‖H x - (T x + W x + (c : 𝕜) • x)‖ ≤ δ * ‖x‖) {γ : ℝ}
@@ -380,9 +385,10 @@ theorem IsPositive.abs_eigenvalues_sub_le_iff (hT : T.IsPositive) (hW : W.IsSymm
   · rw [hμ] at hle
     exact ⟨by linarith [hle.1], by linarith [hle.2]⟩
 
-/-- **The low-lying eigenvalues keep the multiplicity of the kernel.** If the nonzero eigenvalues
-of `T` are at least `γ` and `2 δ < (1 - b) γ`, then exactly `dim ker T` eigenvalues of `H`, counted
-with multiplicity, lie in `[c - δ, c + δ]`. -/
+/-- **The low-lying eigenvalues keep the multiplicity of the kernel.** Let `T`, `W` and `H` be as in
+`LinearMap.IsPositive.abs_eigenvalues_sub_le_of_norm_apply_le`, with `0 ≤ b ≤ 1`. If the nonzero
+eigenvalues of `T` are at least `γ` and `2 δ < (1 - b) γ`, then exactly `dim ker T` eigenvalues of
+`H`, counted with multiplicity, lie in `[c - δ, c + δ]`. -/
 theorem IsPositive.finrank_pointSpectralSubspace_Icc_eq_finrank_ker (hT : T.IsPositive)
     (hW : W.IsSymmetric) (hH : H.IsSymmetric) (hb : 0 ≤ b) (hb1 : b ≤ 1)
     (h : ∀ x, ‖W x‖ ≤ b * ‖T x‖)
@@ -393,11 +399,13 @@ theorem IsPositive.finrank_pointSpectralSubspace_Icc_eq_finrank_ker (hT : T.IsPo
   rw [hH.finrank_pointSpectralSubspace rfl, ← Module.End.eigenspace_zero, ← RCLike.ofReal_zero,
     ← Module.End.pointSpectralSubspace_singleton, hT.isSymmetric.finrank_pointSpectralSubspace rfl]
   have hIcc (ν : ℝ) : ν ∈ Set.Icc (c - δ) (c + δ) ↔ |ν - c| ≤ δ := by
-    rw [abs_le, neg_le_sub_iff_le_add, sub_le_iff_le_add', Set.mem_Icc, sub_le_iff_le_add]
+    rw [abs_sub_comm, Set.mem_Icc_iff_abs_le]
   simp only [hIcc, Set.mem_singleton_iff, hT.abs_eigenvalues_sub_le_iff hW hH hb hb1 h hR hγ hδ]
 
-/-- **The gap above the low-lying eigenvalues.** If the nonzero eigenvalues of `T` are at least
-`γ`, then every eigenvalue of `H` is within `δ` of `c` or is at least `c + (1 - b) γ - δ`. -/
+/-- **The gap above the low-lying eigenvalues.** Let `T`, `W` and `H` be as in
+`LinearMap.IsPositive.abs_eigenvalues_sub_le_of_norm_apply_le`, with `0 ≤ b ≤ 1`. If the nonzero
+eigenvalues of `T` are at least `γ`, then every eigenvalue of `H` is within `δ` of `c` or is at
+least `c + (1 - b) γ - δ`. -/
 theorem IsPositive.abs_sub_le_or_le_of_hasEigenvalue (hT : T.IsPositive) (hW : W.IsSymmetric)
     (hH : H.IsSymmetric) (hb : 0 ≤ b) (hb1 : b ≤ 1) (h : ∀ x, ‖W x‖ ≤ b * ‖T x‖)
     (hR : ∀ x, ‖H x - (T x + W x + (c : 𝕜) • x)‖ ≤ δ * ‖x‖) {γ : ℝ}
