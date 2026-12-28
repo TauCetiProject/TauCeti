@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Basic
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 import TauCeti.MeasureTheory.Measure.Dirac
@@ -178,27 +179,20 @@ theorem ae_integrable_gasKernel_sub_toReal (hs : s < (finrank ℝ E : ℝ))
   exact fun n ↦
     (integrable_gasKernel_sub_restrict hs hμ (isCompact_compactCovering E n)).prod_right_ae
 
-private theorem exists_moment_of_isCompact_support (s : ℝ) (hμ : IsCompact μ.support) :
-    ∃ β : ℝ, 0 < β ∧ -s ≤ β ∧ Integrable (fun a ↦ ‖a‖ ^ β) μ := by
-  have hβ : 0 < max (-s) 1 := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
-  refine ⟨_, hβ, le_max_left _ _, ?_⟩
-  have hc : Continuous (fun a : E ↦ ‖a‖ ^ max (-s) 1) := by fun_prop
-  have h := hc.continuousOn.integrableOn_compact (μ := μ) hμ
-  rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem
-    (Filter.eventually_mem_set.mpr μ.support_mem_ae)] at h
-
 /-- For `s < dim E`, the potential of a compactly supported finite measure is locally
 integrable for additive Haar measure. -/
 theorem locallyIntegrable_gasKernelPotential_of_isCompact (hs : s < (finrank ℝ E : ℝ))
     (hμ : IsCompact μ.support) : LocallyIntegrable (gasKernelPotential s μ) ρ :=
-  locallyIntegrable_gasKernelPotential hs (.inr (exists_moment_of_isCompact_support s hμ))
+  locallyIntegrable_gasKernelPotential hs (.inr ⟨max (-s) 1, by positivity, le_max_left _ _,
+    integrable_of_continuousOn_of_measure_compl_eq_zero hμ μ.measure_compl_support (by fun_prop)⟩)
 
 /-- For `s < dim E`, the potential of a compactly supported finite measure converges absolutely
 almost everywhere for additive Haar measure. -/
 theorem ae_integrable_gasKernel_sub_toReal_of_isCompact (hs : s < (finrank ℝ E : ℝ))
     (hμ : IsCompact μ.support) :
     ∀ᵐ x ∂ρ, Integrable (fun a ↦ (gasKernel s (x - a)).toReal) μ :=
-  ae_integrable_gasKernel_sub_toReal hs (.inr (exists_moment_of_isCompact_support s hμ))
+  ae_integrable_gasKernel_sub_toReal hs (.inr ⟨max (-s) 1, by positivity, le_max_left _ _,
+    integrable_of_continuousOn_of_measure_compl_eq_zero hμ μ.measure_compl_support (by fun_prop)⟩)
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F}
 
