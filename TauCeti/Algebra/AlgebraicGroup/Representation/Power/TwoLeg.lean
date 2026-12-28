@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Excursion
-public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Action
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Braided
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 public import TauCeti.LinearAlgebra.Trace.Projective
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Trace
 
@@ -240,6 +241,7 @@ theorem excursionOperator_twoLeg_tensorUnit {a : 𝟙_ (PowerRep R H I) ⟶ 𝟙
 
 /-- **For an exact pairing `(V, W)`, creation followed by annihilation is the rank of `V`**, the
 trace of the identity of `V`. -/
+@[simp]
 theorem excursionOperator_twoLeg_exactPairing_self [ExactPairing V W] (γ : I → Γ) :
     L.excursionOperator h hp
         (ExcursionDatum.twoLeg n (η_ V W) ((β_ V W).hom ≫ ε_ V W) γ γ) =

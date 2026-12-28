@@ -40,6 +40,7 @@ variable {R : Type u} [CommRing R] {H : Type v} [CommSemiring H] [Bialgebra R H]
 /-- The categorical trace of an endomorphism in the category of finite projective comodules is its
 trace as an endomorphism of a finite projective module, as a scalar endomorphism of the unit
 object. -/
+@[simp]
 theorem isProjective_braidedTrace_eq_projectiveTrace_smul
     (Y : (isProjective.{u, v, u} R H).FullSubcategory) [ExactPairing M Y] (f : M ⟶ M) :
     braidedTrace Y f = LinearMap.projectiveTrace R M.obj f.hom.hom.toLinearMap • 𝟙 (𝟙_ _) := by
@@ -53,6 +54,7 @@ theorem isProjective_braidedTrace_eq_projectiveTrace_smul
 
 /-- The dimension in the category of finite projective comodules is the trace of the identity of the
 module, as a scalar endomorphism of the unit object. -/
+@[simp]
 theorem isProjective_braidedDim_eq_projectiveTrace_smul
     (Y : (isProjective.{u, v, u} R H).FullSubcategory) [ExactPairing M Y] :
     braidedDim M Y = LinearMap.projectiveTrace R M.obj LinearMap.id • 𝟙 (𝟙_ _) := by
