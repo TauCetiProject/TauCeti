@@ -39,6 +39,10 @@ proved here for every `r`.
 
 * `List.IsChain.isRowAboveBy_getD`, `List.IsChain.sortedGE_map_length_of_isRowAboveBy`: consecutive
   rows and row lengths of a list of rows in which every row sits on top of the next one.
+* `List.isRowAboveBy_iff_getElem?`: whether one row can sit on top of another, in terms of the
+  entries.
+* `List.isChain_isRowAboveBy_iff_getD`: every row sits on top of the next one exactly when this
+  holds at every index, rows beyond the last one being read as empty.
 * `TauCeti.rowInsertBy_map`: insertion commutes with a relabelling of the entries.
 * `TauCeti.flatten_rowInsertBy_perm`: insertion conserves the letters.
 * `TauCeti.length_getD_rowInsertBy`, `TauCeti.length_getD_succ_rowInsertIndexBy_lt`: insertion adds
@@ -70,6 +74,20 @@ structure IsRowAboveBy (r : α → α → Prop) (upper lower : List α) : Prop w
   length_le : lower.length ≤ upper.length
   /-- Each entry of the upper row is `r`-related to the entry below it. -/
   getElem_rel : ∀ (j : ℕ) (hu : j < upper.length) (hl : j < lower.length), r upper[j] lower[j]
+
+/-- One row can sit on top of another exactly when, above every entry of the lower row, the upper
+row has an entry that is `r`-related to it. -/
+theorem isRowAboveBy_iff_getElem? {upper lower : List α} :
+    upper.IsRowAboveBy r lower ↔
+      ∀ (j : ℕ) (b : α), lower[j]? = some b → ∃ a, upper[j]? = some a ∧ r a b := by
+  simp only [getElem?_eq_some_iff]
+  refine ⟨fun h j b ⟨hl, hb⟩ => ⟨_, ⟨hl.trans_le h.length_le, rfl⟩, hb ▸ h.getElem_rel j _ hl⟩,
+    fun h => ⟨?_, fun j hu hl => ?_⟩⟩
+  · by_contra! hlt
+    obtain ⟨-, ⟨hu, -⟩, -⟩ := h upper.length _ ⟨hlt, rfl⟩
+    exact absurd hu (lt_irrefl _)
+  · obtain ⟨_, ⟨_, rfl⟩, hab⟩ := h j _ ⟨hl, rfl⟩
+    exact hab
 
 /-- Any row can sit on top of the empty row. -/
 @[simp]
@@ -152,6 +170,14 @@ theorem IsChain.isRowAboveBy_getD {rows : List (List α)} (h : rows.IsChain (IsR
     exact isChain_iff_getElem.mp h i hi
   · rw [getD_eq_default _ _ hi]
     exact isRowAboveBy_nil _
+
+/-- Every row sits on top of the next one exactly when this holds at every index, rows beyond the
+last one being read as empty. -/
+theorem isChain_isRowAboveBy_iff_getD {rows : List (List α)} :
+    rows.IsChain (IsRowAboveBy r) ↔
+      ∀ i, (rows.getD i []).IsRowAboveBy r (rows.getD (i + 1) []) :=
+  ⟨IsChain.isRowAboveBy_getD, fun h => isChain_iff_getElem.mpr fun i hi => by
+    simpa only [getD_eq_getElem _ _ hi, getD_eq_getElem _ _ (Nat.lt_of_succ_lt hi)] using h i⟩
 
 end List
 
