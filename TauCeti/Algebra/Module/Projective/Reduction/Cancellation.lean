@@ -17,8 +17,8 @@ import TauCeti.RingTheory.KrullSchmidt.DirectSum
 # Cancelling a power of a projective module over a semilocal ring
 
 Over a semilocal ring, a finitely generated projective module is determined by each of its finite
-nonempty powers. Projective modules are determined by their radical quotients, and these have
-finite length, so that the Krull-Schmidt theorem applies to them.
+nonempty powers. Finitely generated projective modules are determined by their radical
+quotients. These quotients have finite length, so the Krull-Schmidt theorem applies to them.
 
 ## Main results
 

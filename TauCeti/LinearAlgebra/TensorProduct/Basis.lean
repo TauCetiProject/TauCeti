@@ -167,7 +167,8 @@ end TensorProduct
 namespace Module.Basis
 
 /-- Let `F : N → W` be an `A`-linear map whose `L`-linear extension `L ⊗[K] N → W` is bijective.
-A basis `b` of `L/K` gives an `A`-linear equivalence `(ι → N) ≃ W`. -/
+Suppose the `A`- and `L`-actions on `W` commute. A finite basis `b` of `L/K` indexed by `ι` gives
+an `A`-linear equivalence `(ι → N) ≃ W`. -/
 theorem exists_linearEquiv_sum_smul {K L A N W ι : Type*}
     [CommSemiring K] [CommSemiring L] [Algebra K L]
     [Semiring A] [AddCommMonoid N] [Module K N] [Module A N]
