@@ -42,6 +42,8 @@ oper. If the derivation `D` represents `θ ξ`, then the first-order motion of `
 * `TauCeti.CurrentAlgebra.sugawaraOuterDerivationHom_completedD_coord`: the value at `dq_j`.
 * `TauCeti.CurrentAlgebra.characterDeformation_comp_sugawaraOperHom_of_mkQ_eq`: the first-order
   motion of a central character along `θ ξ`.
+* `TauCeti.CurrentAlgebra.exists_forall_characterDeformation_comp_sugawaraOperHom_eq`: every vector
+  `P_(q_χ)(v)` is the motion of `χ` along some `θ ξ`.
 * `TauCeti.CurrentAlgebra.exists_pointGauge_operTangent_eq_of_mkQ_eq`: this motion is a gauge
   transformation of the oper.
 * `TauCeti.CurrentAlgebra.operLieDeriv_eq_zero_of_centralCharacterModules_derivationExtension`: a
@@ -161,6 +163,46 @@ theorem characterDeformation_comp_sugawaraOperHom_of_mkQ_eq
   characterDeformation_comp_sugawaraOperHom_eq_evalFirstOrder hΦ hΦs h χ hχ fun g ↦ by
     rw [LieRinehartAlgebra.Hom.snd_characterDeformation_of_mkQ_eq hD,
       apply_sugawaraOperHom_lie_ofCompletedDifferential hΦ hΦs h χ hχ]
+
+/-- **Every vector `P_(q_χ)(v)` is a motion of the central character `χ`.** Let `dim L` be nonzero in
+`K`. For every Laurent series `v` there is a continuous differential `ξ` on the space of opers such
+that the first-order motion of `χ` along every derivation which represents `θ ξ`, restricted to the
+functions on opers, is evaluation at `q_χ + ε P_(q_χ)(v)`. -/
+theorem exists_forall_characterDeformation_comp_sugawaraOperHom_eq
+    (hL : (Module.finrank K L : K) ≠ 0) (v : K⸨X⸩) :
+    ∃ ξ : CompletedDifferential Unit K, ∀ D : continuousDerivationLieAlgebra K Û,
+      (LieIdeal.mkQ _ D : ContinuousOuterDerivation K Û) =
+          sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.ofCompletedDifferential ρ hρ ξ) →
+        (derivationLieAlgebra.characterDeformation (D : derivationLieAlgebra K Û) χ).comp
+            (sugawaraOperHom hΦ hΦs h) =
+          evalFirstOrder (fun _ ↦ sugawaraOperCoordinate h χ hχ)
+            (fun _ ↦ operLieDeriv v (sugawaraOperCoordinate h χ hχ))
+            (exists_isPoleBound _) (exists_isPoleBound _) := by
+  obtain ⟨w, hw⟩ : ∃ w : K⸨X⸩,
+      operLieDeriv (-(6 / (a * Module.finrank K L)) • w) (sugawaraOperCoordinate h χ hχ) =
+        operLieDeriv v (sugawaraOperCoordinate h χ hχ) := by
+    by_cases h3 : (3 : K) = 0
+    · -- in characteristic three `q_χ` and the third derivative of `v` vanish, so `P_(q_χ)(v) = 0`
+      have h6 : ((Nat.factorial 3 : ℕ) : K) = 0 := by
+        rw [show Nat.factorial 3 = 2 * 3 by decide, Nat.cast_mul, Nat.cast_ofNat (n := 3), h3,
+          mul_zero]
+      refine ⟨0, ?_⟩
+      rw [smul_zero, operLieDeriv_zero, sugawaraOperCoordinate_eq_zero_of_three_eq_zero h hχ h3,
+        operLieDeriv_def, LaurentSeries.derivative_iterate, ← Nat.cast_smul_eq_nsmul K, h6]
+      simp [LaurentSeries.lieDerivForm_apply]
+    · have : Nontrivial L := Module.nontrivial_of_finrank_pos (R := K)
+        (Nat.pos_of_ne_zero fun h0 ↦ hL (by rw [h0, Nat.cast_zero]))
+      have h2 := two_mul_ne_zero_of_smul_eq_killingForm h
+      have h6 : (6 : K) ≠ 0 := by
+        rw [show (6 : K) = 2 * 3 by norm_num]
+        exact mul_ne_zero (left_ne_zero_of_mul h2) h3
+      exact ⟨_, by rw [smul_inv_smul₀ (neg_ne_zero.2 (div_ne_zero h6
+        (mul_ne_zero (right_ne_zero_of_mul h2) hL)))]⟩
+  obtain ⟨ξ, hξ⟩ := CompletedDifferential.valueAt_surjective
+    (exists_isPoleBound fun _ : Unit ↦ sugawaraOperCoordinate h χ hχ) fun _ ↦ w
+  refine ⟨ξ, fun D hD ↦ ?_⟩
+  rw [characterDeformation_comp_sugawaraOperHom_of_mkQ_eq hΦ hΦs h χ hχ hD]
+  simp only [hξ, hw]
 
 /-- **The first-order motion of a central character along `θ ξ` is isomonodromic.** Let `D` be a
 continuous derivation of `Û` representing `θ ξ`. The first-order motion of the character `χ` along

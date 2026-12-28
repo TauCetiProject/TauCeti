@@ -164,12 +164,16 @@ theorem exists_characterDeformation_slTwoCentralCharacter_eq (v : K⸨X⸩) :
               (slTwoCentralCharacter h q) z =
             evalFirstOrder (fun _ ↦ q) (fun _ ↦ operLieDeriv v q) (exists_isPoleBound _)
               (exists_isPoleBound _) (slTwoFeiginFrenkelEquiv h z) := by
-  obtain ⟨ξ, hξ⟩ := CompletedDifferential.valueAt_surjective (exists_isPoleBound fun _ : Unit ↦ q)
-    fun _ ↦ (-(2 / a))⁻¹ • v
-  have ha : a ≠ 0 := right_ne_zero_of_mul (two_mul_ne_zero_of_smul_eq_killingForm h)
+  -- the discrete topology on `K` is only used in the proof, for the oper of a continuous character
+  let _ : TopologicalSpace K := ⊥
+  have : DiscreteTopology K := ⟨rfl⟩
+  obtain ⟨ξ, hξ⟩ := exists_forall_characterDeformation_comp_sugawaraOperHom_eq hΦ hΦs h
+    (slTwoCentralCharacter h q) (continuous_slTwoCentralCharacter h q)
+      (Nat.cast_ne_zero.2 Module.finrank_pos.ne') v
   refine ⟨ξ, fun D hD z ↦ ?_⟩
-  rw [characterDeformation_slTwoCentralCharacter_of_mkQ_eq hΦ hΦs h q hD z]
-  simp only [hξ, smul_inv_smul₀ (neg_ne_zero.2 (div_ne_zero two_ne_zero ha))]
+  have hz := AlgHom.congr_fun (hξ D hD) (slTwoFeiginFrenkelEquiv h z)
+  rw [AlgHom.comp_apply, sugawaraOperHom_slTwo_apply, ContinuousAlgEquiv.symm_apply_apply] at hz
+  simpa only [sugawaraOperCoordinate_slTwoCentralCharacter] using hz
 
 /-! ### The self-extensions -/
 
