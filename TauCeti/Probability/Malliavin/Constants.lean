@@ -15,9 +15,12 @@ import TauCeti.Probability.Malliavin.Decomposition
 For an isonormal process `W`, the constants are the only elements of `𝔻^{1,2}` with derivative
 `0`: if `DF = 0` then `F` is orthogonal to every chaos of positive order, so its chaos expansion
 reduces to the term of order `0`, the constant `E F`. Conversely, for complete `H`, a constant lies
-in the chaos of order `0`, where the derivative vanishes. A functional with values `0` and `1` has
-derivative `0` by the chain rule, applied with a function `φ` that fixes `0` and `1` and has
-derivative `0` there. Hence the indicator of an event `A` lies in `𝔻^{1,2}` exactly when
+in the chaos of order `0`, where the derivative vanishes.
+
+For complete `H`, a functional in `𝔻^{1,2}` taking values `0` and `1` almost surely has derivative
+`0` by the chain rule applied to `φ` that fixes `0` and `1` and has derivative `0` there.
+Outside `𝔻^{1,2}`, `malliavinDeriv` is zero by convention.
+Hence the indicator of a null-measurable event `A` lies in `𝔻^{1,2}` exactly when
 `P A = 0` or `P A = 1`.
 
 ## Main results
@@ -124,36 +127,28 @@ theorem indicator_mem_sobolev12_iff [CompleteSpace H] (hW : IsIsonormal W P) {A 
     (hA : NullMeasurableSet A P) :
     toL2 P (A.indicator fun _ ↦ (1 : ℝ)) ∈ sobolev12 W P ↔ P A = 0 ∨ P A = 1 := by
   have := hW.isProbabilityMeasure
-  -- Replace `A` by a measurable set that agrees with it almost everywhere.
-  have hB := hA.toMeasurable_ae_eq
-  rw [← measure_congr hB, ← toL2_congr_ae (indicator_ae_eq_of_ae_eq_set hB)]
-  set B := toMeasurable P A
-  have hBm : MeasurableSet B := measurableSet_toMeasurable P A
-  have hL := (memLp_indicator_const 2 hBm.nullMeasurableSet (1 : ℝ)
-    (.inr (measure_ne_top P B))).coeFn_toL2
+  have hL := (memLp_indicator_const 2 hA (1 : ℝ) (.inr (measure_ne_top P A))).coeFn_toL2
   constructor
   · intro hmem
     have h := hW.eq_toL2_integral_of_malliavinDeriv_eq_zero hmem
       (hW.malliavinDeriv_eq_zero_of_ae_eq_zero_or_one (by
         filter_upwards [hL] with ω hω
-        by_cases h : ω ∈ B <;> simp [hω, h]))
-    rw [integral_congr_ae hL, integral_indicator_const _ hBm, smul_eq_mul, mul_one] at h
-    -- The indicator of `B` is almost surely the constant `P.real B`, a value it takes.
-    have hae : B.indicator (fun _ ↦ (1 : ℝ)) =ᵐ[P] fun _ ↦ P.real B :=
+        rw [hω]
+        exact Set.indicator_eq_zero_or_self _ _ _))
+    rw [integral_congr_ae hL, integral_indicator₀ hA, setIntegral_one_eq_measureReal] at h
+    -- The indicator of `A` is almost surely the constant `P.real A`, a value it takes.
+    have hae : A.indicator (fun _ ↦ (1 : ℝ)) =ᵐ[P] fun _ ↦ P.real A :=
       hL.symm.trans (by rw [h]; exact (memLp_const _).coeFn_toL2)
     obtain ⟨ω, hω⟩ := hae.exists
-    by_cases hωB : ω ∈ B
-    · rw [Set.indicator_of_mem hωB, eq_comm, measureReal_def, ENNReal.toReal_eq_one_iff] at hω
-      exact .inr hω
-    · rw [Set.indicator_of_notMem hωB] at hω
-      exact .inl ((measureReal_eq_zero_iff (measure_ne_top P B)).1 hω.symm)
+    have h01 := Set.indicator_eq_zero_or_self A (fun _ ↦ (1 : ℝ)) ω
+    rw [hω] at h01
+    exact h01.imp (measureReal_eq_zero_iff (measure_ne_top P A)).1 (ENNReal.toReal_eq_one_iff _).1
   · rintro (h | h)
-    · rw [toL2_congr_ae (indicator_ae_eq_of_ae_eq_set (ae_eq_empty.2 h)), Set.indicator_empty,
-        ← Pi.zero_def, toL2_zero]
+    · rw [toL2_congr_ae (indicator_meas_zero h), toL2_zero]
       exact zero_mem _
-    · have hBu : B =ᵐ[P] (Set.univ : Set Ω) :=
-        (ae_eq_univ_iff_measure_eq hBm.nullMeasurableSet).2 (h.trans measure_univ.symm)
-      rw [toL2_congr_ae (indicator_ae_eq_of_ae_eq_set hBu), Set.indicator_univ]
+    · have hAu : A =ᵐ[P] (Set.univ : Set Ω) :=
+        (ae_eq_univ_iff_measure_eq hA).2 (h.trans measure_univ.symm)
+      rw [toL2_congr_ae (indicator_ae_eq_of_ae_eq_set hAu), Set.indicator_univ]
       refine hW.wienerChaos_le_sobolev12 0 ?_
       rw [wienerChaos_zero, toL2_const]
       exact LinearMap.mem_range_self _ _
