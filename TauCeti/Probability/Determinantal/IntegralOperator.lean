@@ -13,6 +13,7 @@ import TauCeti.Algebra.Algebra.Spectrum.Quasispectrum
 import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology
 import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Function.Lp.Star
 
@@ -88,10 +89,9 @@ theorem coeFn_eigenvector (k : ℕ) : ⇑(F.eigenvector k) =ᵐ[μ.restrict W] F
 /-- **Orthonormality**: the eigenvectors of nonzero eigenvalue are orthonormal in `L²(μ|W)`. -/
 theorem inner_eigenvector {i j : ℕ} (hi : F.eigenvalue i ≠ 0) (hj : F.eigenvalue j ≠ 0) :
     ⟪F.eigenvector i, F.eigenvector j⟫_𝕜 = if i = j then 1 else 0 := by
-  rw [← F.orthonormal i j hi hj, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [F.coeFn_eigenvector i, F.coeFn_eigenvector j] with x hxi hxj
-  rw [hxi, hxj, RCLike.inner_apply, mul_comm]
+  rw [← F.orthonormal i j hi hj, F.eigenvector_def i,
+    L2.toLp_inner_of_ae_eq _ (F.coeFn_eigenvector j)]
+  simp only [RCLike.inner_apply, mul_comm]
 
 /-- The eigenvectors of nonzero eigenvalue form an orthonormal family in `L²(μ|W)`. -/
 theorem orthonormal_eigenvector :
@@ -208,8 +208,8 @@ theorem nuclearENorm_eq_tsum (hW : MeasurableSet W) (hT : IsKernelOperatorL2 T f
   have hnn (k : ℕ) (f : Lp 𝕜 2 (μ.restrict W)) :
       0 ≤ F.eigenvalue k * ‖⟪f, F.eigenvector k⟫_𝕜‖ ^ 2 :=
     mul_nonneg (F.eigenvalue_nonneg k) (sq_nonneg _)
-  rw [← (F.isPositive hW hT).positiveTrace_eq_nuclearENorm,
-    (F.isPositive hW hT).positiveTrace_eq_tsum b]
+  rw [(F.isPositive hW hT).nuclearENorm_eq_tsum_inner b]
+  simp only [inner_re_symm (T _)]
   -- Expand each diagonal entry, exchange the sums, and use Parseval for each eigenvector.
   calc ∑' i, ENNReal.ofReal (RCLike.re ⟪b i, T (b i)⟫_𝕜)
       = ∑' i, ∑' k, ENNReal.ofReal (F.eigenvalue k * ‖⟪b i, F.eigenvector k⟫_𝕜‖ ^ 2) := by
