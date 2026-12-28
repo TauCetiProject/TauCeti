@@ -33,7 +33,7 @@ example (hb : IsBrownianBridge b P) :
   rw [isNormalizedExcursion_iff.1 hb.isNormalizedExcursion_vervaat 0 (fun _ ↦ half)
     (Subsingleton.strictMono (α := Fin 1) _) (by simp) (by norm_num)]
   congr 1 with x
-  have hx : (fun _ ↦ x 0) = x := funext fun i ↦ congrArg x (Subsingleton.elim (α := Fin 1) _ _)
+  have hx : (fun _ ↦ x 0) = x := (eq_const_of_subsingleton (α := Fin 1) x 0).symm
   rw [← excursionDensity_half, coe_half, hx]
 
 /-- At every time `s`, the Vervaat transform of a Brownian bridge has the mean

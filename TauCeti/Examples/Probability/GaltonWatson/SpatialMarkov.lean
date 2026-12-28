@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.GaltonWatson.SpatialMarkov
 import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Graft
 import TauCeti.Examples.Probability.GaltonWatson.ConditionedOffspring
+import TauCeti.Examples.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Topology.UnitInterval.Half
 
 /-!
@@ -45,6 +46,8 @@ open scoped ENNReal Topology
 namespace TauCeti.Examples.SpatialMarkov
 
 open PlaneTree ConditionedOffspring
+open GaltonWatsonLocalLimit
+  (offspringMean_geometricMeasure_half offspringSpan_geometricMeasure_half)
 
 /-- The plane tree with three vertices whose root has two children. -/
 abbrev cherry : PlaneTree Unit := node () [leaf (), leaf ()]

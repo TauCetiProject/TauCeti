@@ -339,19 +339,22 @@ theorem TendstoInDistribution.sub_div_of_tendsto_sub_div {𝕜 : Type*} [NormedD
     exact (tendsto_iff_dist_tendsto_zero.1 hc).tendstoInProbability_const
 
 /-- **Change of scale.** If `X i` converges in distribution to `Z` and the deterministic scalars
-`c i` converge to `a`, then `c i • X i` converges in distribution to `a • Z`, along any filter. -/
-theorem TendstoInDistribution.smul_of_tendsto {𝕜 E : Type*} [SeminormedRing 𝕜]
-    [SeminormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [MeasurableSpace E] [BorelSpace E]
-    {X : ∀ i, Ω i → E} {Z : Ω' → E} {c : ι → 𝕜} {a : 𝕜} (h : TendstoInDistribution X l Z μ μ')
-    (hc : Tendsto c l (𝓝 a)) :
+`c i` converge to `a`, then `c i • X i` converges in distribution to `a • Z`, along any filter. The
+scalar action only has to be bounded, as that of `ℝ≥0` on itself. -/
+theorem TendstoInDistribution.smul_of_tendsto {𝕜 E : Type*} [PseudoMetricSpace 𝕜] [Zero 𝕜]
+    [PseudoMetricSpace E] [Zero E] [SMul 𝕜 E] [IsBoundedSMul 𝕜 E] [MeasurableSpace E]
+    [OpensMeasurableSpace E] [MeasurableConstSMul 𝕜 E] {X : ∀ i, Ω i → E} {Z : Ω' → E}
+    {c : ι → 𝕜} {a : 𝕜} (h : TendstoInDistribution X l Z μ μ') (hc : Tendsto c l (𝓝 a)) :
     TendstoInDistribution (fun i ω ↦ c i • X i ω) l (fun ω ↦ a • Z ω) μ μ' := by
-  refine (h.continuous_comp (continuous_const_smul a)).of_tendstoInProbability_dist (fun i ↦
-    (continuous_const_smul (c i)).measurable.comp_aemeasurable (h.forall_aemeasurable i)) ?_
-  -- The distance of `c i • X i` to `a • X i` is at most `‖X i‖ * dist (c i) a`.
-  refine ((h.continuous_comp continuous_norm).isBoundedInProbabilityAlong
-    |>.smul_tendstoInProbability_zero
-      (tendsto_iff_dist_tendsto_zero.1 hc).tendstoInProbability_const).of_dist_le
-        (.of_forall fun i ↦ .of_forall fun ω ↦ ?_)
+  refine (h.continuous_comp_of_measurable (continuous_const_smul a)
+    (measurable_const_smul a)).of_tendstoInProbability_dist
+      (fun i ↦ (h.forall_aemeasurable i).const_smul (c i)) ?_
+  -- The distance of `c i • X i` to `a • X i` is at most `dist (X i) 0 * dist (c i) a`.
+  have hX := (h.continuous_comp (continuous_id.dist (continuous_const (y := (0 : E)))))
+    |>.isBoundedInProbabilityAlong
+  refine (hX.smul_tendstoInProbability_zero
+    (tendsto_iff_dist_tendsto_zero.1 hc).tendstoInProbability_const).of_dist_le
+      (.of_forall fun i ↦ .of_forall fun ω ↦ ?_)
   simpa [mul_comm] using dist_pair_smul (c i) a (X i ω)
 
 end MeasureTheory
