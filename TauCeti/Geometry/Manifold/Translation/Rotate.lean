@@ -106,21 +106,14 @@ theorem conePoints_rotate : (T.rotate η).conePoints = T.conePoints := (rfl)
 theorem multiplicity_rotate (p : (T.rotate η).conePoints) :
     (T.rotate η).multiplicity p = T.multiplicity ⟨p, T.conePoints_rotate η ▸ p.property⟩ := (rfl)
 
-/-- Two translation surfaces with the same cone points and multiplicities are equal if they have the
-same translation atlas. -/
-private theorem mk_eq_mk {S : Set X} {hS hS' : S.Finite} {atl atl' : ChartedSpace ℂ ↥Sᶜ}
-    {hG hG'} {m : S → ℕ} {hm hm' hc hc'} (h : atl = atl') :
-    (⟨S, hS, atl, hG, m, hm, hc⟩ : TranslationSurface X) = ⟨S, hS', atl', hG', m, hm', hc'⟩ := by
-  subst h
-  rfl
-
 /-- Rotating a translation surface by `1` does not change it. -/
 @[simp]
 theorem rotate_one : T.rotate 1 = T := by
   have h : (rotation 1).toContinuousLinearEquiv.toHomeomorph = Homeomorph.refl ℂ :=
     Homeomorph.ext fun z ↦ (rotation_apply 1 z).trans (by simp)
-  refine mk_eq_mk ?_
-  rw [h, Homeomorph.chartedSpaceComp_refl]
+  refine TranslationSurface.ext rfl (heq_of_eq ?_) fun _ _ _ ↦ rfl
+  exact (congrArg (·.chartedSpaceComp ↥T.conePointsᶜ) h).trans
+    (Homeomorph.chartedSpaceComp_refl ↥T.conePointsᶜ)
 
 /-- Rotating a translation surface by `η` and then by `ζ` is rotating it by `ζ * η`. -/
 @[simp]
@@ -129,8 +122,9 @@ theorem rotate_rotate (ζ : Circle) : (T.rotate η).rotate ζ = T.rotate (ζ * �
       (rotation ζ).toContinuousLinearEquiv.toHomeomorph =
         (rotation (ζ * η)).toContinuousLinearEquiv.toHomeomorph :=
     Homeomorph.ext fun z ↦ DFunLike.congr_fun (rotation_trans η ζ) z
-  refine mk_eq_mk ((Homeomorph.chartedSpaceComp_chartedSpaceComp _ _ ↥T.conePointsᶜ).trans ?_)
-  rw [h]
+  refine TranslationSurface.ext rfl (heq_of_eq ?_) fun _ _ _ ↦ rfl
+  exact (Homeomorph.chartedSpaceComp_chartedSpaceComp _ _ ↥T.conePointsᶜ).trans
+    (congrArg (·.chartedSpaceComp ↥T.conePointsᶜ) h)
 
 /-! ### The translation charts of the rotated surface -/
 
