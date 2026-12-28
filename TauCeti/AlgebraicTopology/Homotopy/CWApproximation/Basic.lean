@@ -286,7 +286,9 @@ lemma cwApproximationBasepoint_mem_skeletonLT_one :
     letI := (cwApproximationCWComplex X x).toCWComplex
     cwApproximationBasepoint X x ∈
       Topology.RelCWComplex.skeletonLT (Set.univ : Set (cwApproximation X x)) 1 :=
-  ((cwApproximationCWComplex X x).range_incl_app_eq_toCWComplex_skeletonLT 1).subset ⟨_, rfl⟩
+  -- The map `incl.app 1` of the CW structure is `colimit.ι _ 1` by definition.
+  ((cwApproximationCWComplex X x).range_incl_app_eq_toCWComplex_skeletonLT 1).subset
+    ⟨(cwApproximationStage X x 0).2.1, colimit_ι_cwApproximationBasepoint X x 0⟩
 
 /-- The map `TauCeti.cwApproximationMap X x` sends the base point of the CW approximation to
 `x`. -/

@@ -73,7 +73,8 @@ the skeletal induction inside the compression lemma.
 * `ContinuousMap.IsWeakHomotopyEquivalence.exists_extension_comp_homotopicRel` and
   `ContinuousMap.IsWeakHomotopyEquivalence.homotopicRel_of_comp_homotopicRel`: relative lifting
   through a weak homotopy equivalence, for a relative CW complex, and uniqueness of the lifts up to
-  relative homotopy. The variants with suffix `_subcomplex` are for a subcomplex of a CW complex.
+  relative homotopy. The variants with suffix `_subcomplex` are for a subcomplex of a relative CW
+  complex.
 * `ContinuousMap.IsWeakHomotopyEquivalence.exists_comp_homotopic`: maps out of spaces of CW
   type lift through a weak homotopy equivalence up to homotopy.
 * `ContinuousMap.IsWeakHomotopyEquivalence.homotopic_of_comp_homotopic` and
@@ -276,13 +277,13 @@ theorem homotopicRel_of_comp_homotopicRel {D : Set X'} [RelCWComplex C D]
 
 section Subcomplex
 
-variable {W : Type*} [TopologicalSpace W] [T2Space W] [CWComplex (univ : Set W)]
+variable {W : Type*} [TopologicalSpace W] [T2Space W] {D : Set W} [RelCWComplex (univ : Set W) D]
   (E : Subcomplex (univ : Set W))
 
 /-- **Lifting through a weak homotopy equivalence relative to a subcomplex.** Let `f : X → Y` be a
-weak homotopy equivalence and `E` a subcomplex of a CW complex `W`. If `h : E → X` is a lift of the
-restriction of `g : W → Y` to `E`, then `h` extends to a map `g' : W → X` with `f ∘ g'` homotopic
-to `g` relative to `E`. -/
+weak homotopy equivalence and `E` a subcomplex of a relative CW complex `W`. If `h : E → X` is a
+lift of the restriction of `g : W → Y` to `E`, then `h` extends to a map `g' : W → X` with `f ∘ g'`
+homotopic to `g` relative to `E`. -/
 theorem exists_extension_comp_homotopicRel_subcomplex (hf : f.IsWeakHomotopyEquivalence)
     (g : C(W, Y)) (h : C((E : Set W), X)) (hh : ∀ a, f (h a) = g a) :
     ∃ g' : C(W, X), (∀ a : (E : Set W), g' a = h a) ∧ (f.comp g').HomotopicRel g E := by
@@ -295,8 +296,8 @@ theorem exists_extension_comp_homotopicRel_subcomplex (hf : f.IsWeakHomotopyEqui
     (HomotopicRel.precomp H e.symm.toContinuousMap).mono fun _ hx ↦ hx⟩
 
 /-- **Lifts relative to a subcomplex are unique up to homotopy.** Let `f : X → Y` be a weak homotopy
-equivalence and `E` a subcomplex of a CW complex `W`. Two maps `g₀, g₁ : W → X` which agree on `E`
-are homotopic relative to `E` as soon as `f ∘ g₀` and `f ∘ g₁` are. -/
+equivalence and `E` a subcomplex of a relative CW complex `W`. Two maps `g₀, g₁ : W → X` which agree
+on `E` are homotopic relative to `E` as soon as `f ∘ g₀` and `f ∘ g₁` are. -/
 theorem homotopicRel_of_comp_homotopicRel_subcomplex (hf : f.IsWeakHomotopyEquivalence)
     {g₀ g₁ : C(W, X)} (hg : EqOn g₀ g₁ E) (h : (f.comp g₀).HomotopicRel (f.comp g₁) E) :
     g₀.HomotopicRel g₁ E := by

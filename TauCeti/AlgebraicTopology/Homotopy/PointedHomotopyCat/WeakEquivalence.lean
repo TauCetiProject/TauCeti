@@ -136,20 +136,14 @@ instance : weakEquivalences.{u}.IsMultiplicative where
 /-- An isomorphism of the pointed homotopy category is a weak homotopy equivalence. -/
 theorem weakEquivalences_of_isIso {X Y : PointedHomotopyCat.{u}} (φ : X ⟶ Y) [IsIso φ] :
     weakEquivalences φ := by
-  obtain ⟨f, hf⟩ := quotient.map_surjective φ
-  obtain ⟨g, hg⟩ := quotient.map_surjective (show Y ⟶ X from inv φ)
-  have e₁ : φ ≫ inv φ = 𝟙 X := IsIso.hom_inv_id φ
-  have e₂ : inv φ ≫ φ = 𝟙 Y := IsIso.inv_hom_id φ
-  have h₁ : quotient.map (f ≫ g) = quotient.map (𝟙 X.as) :=
-    (quotient.map_comp f g).trans <| (congr($hf ≫ $hg).trans e₁).trans
-      (quotient.map_id X.as).symm
-  have h₂ : quotient.map (g ≫ f) = quotient.map (𝟙 Y.as) :=
-    (quotient.map_comp g f).trans <| (congr($hg ≫ $hf).trans e₂).trans
-      (quotient.map_id Y.as).symm
-  refine ⟨f, hf, ContinuousMap.HomotopyEquiv.isWeakHomotopyEquivalence
+  obtain ⟨f, rfl⟩ := quotient.map_surjective φ
+  -- `X` is `quotient.obj X.as` by definition, and likewise for `Y`.
+  have : IsIso (quotient.map f) := ‹_›
+  obtain ⟨g, hg⟩ := quotient.map_surjective (inv (quotient.map f))
+  exact ⟨f, rfl, ContinuousMap.HomotopyEquiv.isWeakHomotopyEquivalence
     ⟨f.toContinuousMap, g.toContinuousMap,
-      by simpa using ((quotient_map_eq_iff _ _).1 h₁).homotopic,
-      by simpa using ((quotient_map_eq_iff _ _).1 h₂).homotopic⟩⟩
+      (homotopicRel_id_of_quotient_map_comp_eq_id f g (by rw [hg, IsIso.hom_inv_id])).homotopic,
+      (homotopicRel_id_of_quotient_map_comp_eq_id g f (by rw [hg, IsIso.inv_hom_id])).homotopic⟩⟩
 
 /-- **Pointed CW complexes see weak homotopy equivalences as isomorphisms** (the pointed form of
 Hatcher, Proposition 4.22): for a pointed CW complex `K`, composition with a weak homotopy

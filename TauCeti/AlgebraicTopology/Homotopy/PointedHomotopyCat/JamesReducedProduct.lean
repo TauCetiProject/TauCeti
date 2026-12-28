@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.CWComplex
-public import TauCeti.AlgebraicTopology.JamesReducedProduct.Basic
+public import TauCeti.Topology.Category.BasedTopologicalSpace.JamesReducedProduct
 import TauCeti.AlgebraicTopology.JamesReducedProduct.CWComplex
 import TauCeti.AlgebraicTopology.JamesReducedProduct.Homotopy
 import TauCeti.Topology.CWComplex.Classical.Zero
@@ -14,11 +14,10 @@ import TauCeti.Topology.CWComplex.Classical.Zero
 /-!
 # The James reduced product on the pointed homotopy category
 
-The James reduced product `J X` of a based space, based at the empty word, is a functor
-`TauCeti.BasedTopologicalSpace.jamesReducedProduct` from based spaces to based spaces, sending a
-based map `f` to the map applying `f` to every letter. It carries pointed-homotopic maps to
-pointed-homotopic maps, so it descends to an endofunctor
-`TauCeti.PointedHomotopyCat.jamesReducedProduct` of the pointed homotopy category.
+The James reduced product functor `TauCeti.BasedTopologicalSpace.jamesReducedProduct` on based
+spaces carries pointed-homotopic maps to pointed-homotopic maps, so it descends to an endofunctor
+`TauCeti.PointedHomotopyCat.jamesReducedProduct` of the pointed homotopy category, sending the class
+of a based map `f` to the class of `J f`.
 
 The James reduced product of a pointed CW complex is a pointed CW complex, whose cells are products
 of cells of the original complex and in which the empty word is a `0`-cell. So the functor restricts
@@ -27,8 +26,8 @@ category of pointed CW complexes.
 
 ## Main declarations
 
-* `TauCeti.BasedTopologicalSpace.jamesReducedProduct`: the James reduced product functor on based
-  spaces.
+* `TauCeti.BasedTopologicalSpace.homotopicRel_jamesReducedProduct_map`: the maps of James reduced
+  products induced by pointed-homotopic based maps are pointed homotopic.
 * `TauCeti.PointedHomotopyCat.jamesReducedProduct`: the James reduced product functor on the pointed
   homotopy category.
 * `TauCeti.BasedTopologicalSpace.isPointedCW_jamesReducedProduct`: the James reduced product of a
@@ -55,32 +54,7 @@ namespace TauCeti
 
 namespace BasedTopologicalSpace
 
-/-- The **James reduced product functor** on based spaces: a based space `(X, x₀)` goes to `J X`,
-based at the empty word, and a based map `f` goes to the map applying `f` to every letter. -/
-@[expose, implicit_reducible]
-def jamesReducedProduct : BasedTopologicalSpace.{u} ⥤ BasedTopologicalSpace.{u} where
-  obj X := ⟨JamesReducedProduct X.carrier X.basepoint, 1⟩
-  map f := ⟨(JamesReducedProduct.map f.toContinuousMap f.map_basepoint).toContinuousMap,
-    map_one (JamesReducedProduct.map f.toContinuousMap f.map_basepoint)⟩
-  map_id X := Hom.ext <| by
-    simp only [id_eq_hom_id, Hom.toContinuousMap_id]
-    exact congrArg ContinuousMonoidHom.toContinuousMap JamesReducedProduct.map_id
-  map_comp f g := Hom.ext <| by
-    simp only [comp_eq_hom_comp, Hom.toContinuousMap_comp]
-    exact congrArg ContinuousMonoidHom.toContinuousMap (JamesReducedProduct.map_comp _ _ _ _)
-
 variable {X Y : BasedTopologicalSpace.{u}}
-
-@[simp]
-theorem jamesReducedProduct_obj_basepoint (X : BasedTopologicalSpace.{u}) :
-    (jamesReducedProduct.obj X).basepoint = (1 : JamesReducedProduct X.carrier X.basepoint) :=
-  (rfl)
-
-@[simp]
-theorem jamesReducedProduct_map_toContinuousMap (f : X ⟶ Y) :
-    (jamesReducedProduct.map f).toContinuousMap =
-      (JamesReducedProduct.map f.toContinuousMap f.map_basepoint).toContinuousMap :=
-  (rfl)
 
 /-- **The James reduced product functor preserves pointed homotopy.** -/
 theorem homotopicRel_jamesReducedProduct_map {f g : X ⟶ Y} (h : homotopicRel f g) :
@@ -91,7 +65,7 @@ theorem homotopicRel_jamesReducedProduct_map {f g : X ⟶ Y} (h : homotopicRel f
 lemma isPointedCW_jamesReducedProduct (hX : isPointedCW X) :
     isPointedCW (jamesReducedProduct.obj X) := by
   obtain ⟨_, _, h⟩ := (isPointedCW_iff X).1 hX
-  have hw₀ := mem_skeletonLT_one_iff.1 h
+  have hw₀ := CWComplex.mem_skeletonLT_one_iff.1 h
   exact (isPointedCW_iff _).2
     ⟨inferInstanceAs (T2Space (JamesReducedProduct X.carrier X.basepoint)),
       JamesReducedProduct.cwComplex hw₀, JamesReducedProduct.one_mem_skeletonLT_one hw₀⟩

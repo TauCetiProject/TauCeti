@@ -128,13 +128,20 @@ private def cwApproximationHomEquiv (K : PointedCWHomotopyCat.{u}) (V : PointedH
     (Equiv.ofBijective _ (bijective_comp_of_weakEquivalences K.property
       (weakEquivalences_cwApproximationObjMap V)))).symm
 
+/-- The class of maps to `V` corresponding to `χ : K → QV` is the composite of `χ` with `QV → V`. -/
+private theorem cwApproximationHomEquiv_symm_apply (K : PointedCWHomotopyCat.{u})
+    (V : PointedHomotopyCat.{u}) (χ : K ⟶ cwApproximationObj V) :
+    (cwApproximationHomEquiv K V).symm χ = χ.hom ≫ cwApproximationObjMap V :=
+  rfl
+
 private theorem cwApproximationHomEquiv_naturality (K' K : PointedCWHomotopyCat.{u})
     (V : PointedHomotopyCat.{u}) (φ : K' ⟶ K) (ψ : isPointedCW.ι.obj K ⟶ V) :
     cwApproximationHomEquiv K' V (isPointedCW.ι.map φ ≫ ψ) =
       φ ≫ cwApproximationHomEquiv K V ψ := by
   obtain ⟨χ, rfl⟩ := (cwApproximationHomEquiv K V).symm.surjective ψ
-  rw [Equiv.apply_symm_apply, ← Equiv.eq_symm_apply]
-  exact (Category.assoc _ _ _).symm
+  rw [Equiv.apply_symm_apply, ← Equiv.eq_symm_apply, cwApproximationHomEquiv_symm_apply,
+    cwApproximationHomEquiv_symm_apply, ObjectProperty.FullSubcategory.comp_hom, Category.assoc,
+    ObjectProperty.ι_map]
 
 /-- **Pointed CW approximation**, as a functor from the pointed homotopy category to the pointed
 homotopy category of pointed CW complexes. It is right adjoint to the inclusion
@@ -156,8 +163,8 @@ instance : Coreflective isPointedCW.{u}.ι where
 theorem weakEquivalences_cwApproximationAdjunction_counit_app (V : PointedHomotopyCat.{u}) :
     weakEquivalences (cwApproximationAdjunction.counit.app V) := by
   have h : cwApproximationAdjunction.counit.app V = cwApproximationObjMap V := by
-    simp only [cwApproximationAdjunction, Adjunction.adjunctionOfEquivRight_counit_app]
-    exact Category.id_comp (cwApproximationObjMap V)
+    rw [cwApproximationAdjunction, Adjunction.adjunctionOfEquivRight_counit_app,
+      cwApproximationHomEquiv_symm_apply, ObjectProperty.FullSubcategory.id_hom, Category.id_comp]
   rw [h]
   exact weakEquivalences_cwApproximationObjMap V
 
@@ -167,13 +174,13 @@ the morphism is a weak homotopy equivalence. -/
 @[simp]
 theorem isIso_cwApproximation_map_iff {V V' : PointedHomotopyCat.{u}} (φ : V ⟶ V') :
     IsIso (cwApproximation.map φ) ↔ weakEquivalences φ := by
-  have h := cwApproximationAdjunction.counit.naturality φ
+  have h : (cwApproximation.map φ).hom ≫ cwApproximationAdjunction.counit.app V' =
+      cwApproximationAdjunction.counit.app V ≫ φ := cwApproximationAdjunction.counit.naturality φ
   rw [PointedCWHomotopyCat.isIso_iff_weakEquivalences,
     ← weakEquivalences.postcomp_iff _ _
       (weakEquivalences_cwApproximationAdjunction_counit_app V'),
     ← weakEquivalences.precomp_iff _ φ
-      (weakEquivalences_cwApproximationAdjunction_counit_app V)]
-  exact iff_of_eq (congrArg (fun ψ ↦ weakEquivalences ψ) h)
+      (weakEquivalences_cwApproximationAdjunction_counit_app V), h]
 
 /-- The morphisms inverted by pointed CW approximation are the weak homotopy equivalences. -/
 theorem inverseImage_isomorphisms_cwApproximation :

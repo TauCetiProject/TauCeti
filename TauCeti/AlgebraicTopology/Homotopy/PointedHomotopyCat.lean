@@ -164,6 +164,14 @@ theorem quotient_map_comp_eq_id {X Y : BasedTopologicalSpace.{u}} (f : X ⟶ Y) 
     BasedTopologicalSpace.id_eq_hom_id, BasedTopologicalSpace.Hom.toContinuousMap_id]
   exact h
 
+/-- If the classes of two based maps compose to the identity in `PointedHomotopyCat`, then their
+composite is homotopic to the identity relative to the base point. This is the converse of
+`TauCeti.PointedHomotopyCat.quotient_map_comp_eq_id`. -/
+theorem homotopicRel_id_of_quotient_map_comp_eq_id {X Y : BasedTopologicalSpace.{u}} (f : X ⟶ Y)
+    (g : Y ⟶ X) (h : quotient.map f ≫ quotient.map g = 𝟙 (quotient.obj X)) :
+    (g.toContinuousMap.comp f.toContinuousMap).HomotopicRel (.id X.carrier) {X.basepoint} := by
+  simpa using (quotient_map_eq_iff (f ≫ g) (𝟙 X)).1 (by rwa [quotient.map_comp, quotient.map_id])
+
 /-- **The fundamental group on the pointed homotopy category**, induced by the fundamental group of
 based spaces: pointed-homotopic maps induce the same homomorphism. -/
 @[expose] def fundamentalGroupFunctor : PointedHomotopyCat.{u} ⥤ GrpCat.{u} :=
