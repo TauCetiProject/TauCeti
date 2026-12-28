@@ -34,7 +34,7 @@ The polyhedron of a family of faces closed under passing to nonempty subsets is 
 the realization (`AbstractSimplicialComplex.realizationSubcomplex`).
 
 Ordering the vertices arbitrarily, the realization of every abstract simplicial complex has CW type
-(`TauCeti.cwType_realization`).
+(`AbstractSimplicialComplex.cwType_realization`).
 
 ## References
 
@@ -385,7 +385,8 @@ theorem cellAttachingMap_realization_injective
 
 open scoped Classical in
 /-- The realization of an abstract simplicial complex has CW type. -/
-instance cwType_realization {ι : Type*} (K : AbstractSimplicialComplex ι) :
+instance _root_.AbstractSimplicialComplex.cwType_realization {ι : Type*}
+    (K : AbstractSimplicialComplex ι) :
     CWType (AbstractSimplicialComplex.Realization K) :=
   letI := (linearOrderOfSTO (WellOrderingRel (α := ι)) : LinearOrder ι)
   letI := AbstractSimplicialComplex.realizationCWComplex K

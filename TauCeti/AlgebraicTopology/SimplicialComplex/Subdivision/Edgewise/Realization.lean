@@ -89,7 +89,7 @@ barycentric coordinates and sends the vertex `u` to `edgewisePoint u`. -/
 def edgewiseSubdivisionFaceMap {ρ : Finset (K.EdgewiseVertex k)} {σ : Finset ι}
     (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ) : StandardSimplex ρ → StandardSimplex σ :=
   StandardSimplex.linearExtension (fun u => edgewisePoint u.val) fun u hu =>
-    ⟨⟨_, by simpa only [coe_image] using edgewisePoint_mem_convexHull u.ne_zero (hρσ u hu)⟩, rfl⟩
+    edgewisePoint_mem_convexHull u.ne_zero (hρσ u hu)
 
 /-- The edgewise face map is the linear combination of the points `edgewisePoint u`. -/
 @[simp]

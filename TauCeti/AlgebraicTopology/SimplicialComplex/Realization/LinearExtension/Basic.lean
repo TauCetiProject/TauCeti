@@ -176,12 +176,12 @@ theorem continuous_linearExtension [TopologicalSpace E] [ContinuousAdd E] [Conti
 /-- The map from the closed simplex on `σ` to the closed simplex on `τ` which is linear in
 barycentric coordinates and takes the value `p a` at the vertex `a ∈ σ`. -/
 def StandardSimplex.linearExtension {κ : Type*} {σ : Finset ι} {τ : Finset κ} (p : ι → κ →₀ ℝ)
-    (hp : ∀ a ∈ σ, p a ∈ range (Subtype.val : StandardSimplex τ → κ →₀ ℝ)) :
+    (hp : ∀ a ∈ σ, p a ∈ convexHull ℝ ((fun v ↦ Finsupp.single v (1 : ℝ)) '' (τ : Set κ))) :
     C(StandardSimplex σ, StandardSimplex τ) where
   toFun x := ⟨Finsupp.linearCombination ℝ p x.val, by
-    rw [Finsupp.linearCombination_apply]
+    simp only [Finsupp.linearCombination_apply, Finset.coe_image]
     exact (convex_convexHull ℝ _).sum_mem (fun a _ ↦ x.nonneg a) x.sum_eq_one
-      fun a ha ↦ let ⟨y, hy⟩ := hp a (x.support_subset ha); hy ▸ y.property⟩
+      fun a ha ↦ hp a (x.support_subset ha)⟩
   continuous_toFun := by
     refine continuous_induced_rng.2 (continuous_pi fun v ↦ ?_)
     have (x : StandardSimplex σ) : Finsupp.linearCombination ℝ p x.val v =
@@ -197,7 +197,8 @@ def StandardSimplex.linearExtension {κ : Type*} {σ : Finset ι} {τ : Finset �
 values `p a`. -/
 @[simp]
 theorem StandardSimplex.coe_linearExtension_apply {κ : Type*} {σ : Finset ι} {τ : Finset κ}
-    (p : ι → κ →₀ ℝ) (hp : ∀ a ∈ σ, p a ∈ range (Subtype.val : StandardSimplex τ → κ →₀ ℝ))
+    (p : ι → κ →₀ ℝ)
+    (hp : ∀ a ∈ σ, p a ∈ convexHull ℝ ((fun v ↦ Finsupp.single v (1 : ℝ)) '' (τ : Set κ)))
     (x : StandardSimplex σ) :
     (StandardSimplex.linearExtension p hp x : κ →₀ ℝ) = Finsupp.linearCombination ℝ p x.val :=
   (rfl)

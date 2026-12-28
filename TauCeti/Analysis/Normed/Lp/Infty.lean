@@ -17,7 +17,8 @@ Mathlib's `lp (fun _ : ι ↦ ℝ) ∞`. Adding `c • 1` to such a function rai
 the constant `c` (`lp.infty_coeFn_add_smul_one`). The absolute value of each value is at most the
 sup norm (`lp.infty_abs_apply_le_norm`), so the values are bounded above
 (`lp.infty_bddAbove_range`), and every nonnegative real below the sup norm is exceeded by the
-absolute value of some value (`lp.infty_exists_lt_abs_apply`). A separable subset of
+absolute value of some value (`lp.exists_lt_norm_apply`, for bounded families in normed groups). A
+separable subset of
 `TauCeti.BoundedFn T` is normed by countably many coordinates
 (`TauCeti.BoundedFn.exists_countable_norm_sub_le_of_isSeparable`): on it the
 supremum norm of a difference is the supremum of `|z t - w t|` over a fixed countable set of
@@ -81,6 +82,13 @@ instance isUltrametricDist_infty {E : ι → Type*} [∀ i, NormedAddCommGroup (
         max_le_max (norm_apply_le_norm ENNReal.top_ne_zero x i)
           (norm_apply_le_norm ENNReal.top_ne_zero y i)
 
+/-- A bounded family in normed groups has members of norm greater than any `c ≥ 0` below its sup
+norm. -/
+theorem exists_lt_norm_apply {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)] {v : lp E ∞} {c : ℝ}
+    (hc : 0 ≤ c) (h : c < ‖v‖) : ∃ i, c < ‖v i‖ := by
+  by_contra! h'
+  exact h.not_ge (norm_le_of_forall_le hc h')
+
 variable {B : ι → Type*} [∀ i, NormedRing (B i)] [∀ i, NormOneClass (B i)]
 
 /-- The sup norm on the bounded families in normed rings with power-multiplicative norms is
@@ -138,13 +146,6 @@ sup norm of their difference. -/
 theorem infty_abs_apply_sub_le_norm (v w : lp (fun _ : ι ↦ ℝ) ∞) (i : ι) :
     |v i - w i| ≤ ‖v - w‖ := by
   simpa using infty_abs_apply_le_norm (v - w) i
-
-/-- A bounded real function takes values of absolute value greater than any `c ≥ 0` below its sup
-norm. -/
-theorem infty_exists_lt_abs_apply {v : lp (fun _ : ι ↦ ℝ) ∞} {c : ℝ} (hc : 0 ≤ c) (h : c < ‖v‖) :
-    ∃ i, c < |v i| := by
-  by_contra! h'
-  exact h.not_ge (lp.norm_le_of_forall_le hc h')
 
 /-- The values of a bounded real function along a map `f` are bounded above. -/
 theorem infty_bddAbove_range_comp {κ : Type*} (v : lp (fun _ : ι ↦ ℝ) ∞) (f : κ → ι) :

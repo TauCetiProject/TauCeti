@@ -141,26 +141,26 @@ theorem point_mem {x : Model N Y} {B : LabelledSimplex N Y}
     (h : ∀ A ∈ x.val.support, A ≤ B) : point x ∈ hull B.verts :=
   (convex_convexHull ℝ _).linearExtension_mem fun A hA ↦ hull_mono (h A hA).1 A.bary_mem
 
-theorem exists_isGreatest_support (x : Model N Y) :
-    ∃ A, IsGreatest (x.val.support : Set (LabelledSimplex N Y)) A :=
-  AbstractSimplicialComplex.exists_isGreatest_of_mem_orderComplex (support_mem _ x)
-
 /-- The value at `point x` of the largest labelled simplex in the support of `x`. -/
 def evalFun (x : Model N Y) : Y :=
-  (exists_isGreatest_support x).choose.map
-    ⟨point x, point_mem fun _ hA ↦ (exists_isGreatest_support x).choose_spec.2 hA⟩
+  have h := AbstractSimplicialComplex.exists_isGreatest_of_mem_orderComplex (support_mem _ x)
+  h.choose.map ⟨point x, point_mem fun _ hA ↦ h.choose_spec.2 hA⟩
 
 theorem evalFun_eq {x : Model N Y} {B : LabelledSimplex N Y}
     (h : ∀ A ∈ x.val.support, A ≤ B) : evalFun x = B.map ⟨point x, point_mem h⟩ :=
-  ((h _ (exists_isGreatest_support x).choose_spec.1).2 _).symm
+  ((h _ (AbstractSimplicialComplex.exists_isGreatest_of_mem_orderComplex
+    (support_mem _ x)).choose_spec.1).2 _).symm
 
 theorem continuous_evalFun : Continuous (evalFun (N := N) (Y := Y)) := by
   refine continuous_iff_faceInclusion.2 fun σ ↦ ?_
   obtain ⟨B, hB⟩ :=
     AbstractSimplicialComplex.exists_isGreatest_of_mem_orderComplex σ.property
   have hσ (A) (hA : A ∈ σ.val) : A ≤ B := hB.2 hA
-  refine (B.map.comp (StandardSimplex.linearExtension (σ := σ.val) bary
-    fun A hA ↦ ⟨⟨_, hull_mono (hσ A hA).1 A.bary_mem⟩, rfl⟩)).continuous.congr fun x ↦ ?_
+  have hb (A) (hA : A ∈ σ.val) :
+      A.bary ∈ convexHull ℝ ((fun v ↦ Finsupp.single v (1 : ℝ)) '' (B.verts : Set N)) := by
+    rw [← Finset.coe_image]
+    exact hull_mono (hσ A hA).1 A.bary_mem
+  refine (B.map.comp (StandardSimplex.linearExtension bary hb)).continuous.congr fun x ↦ ?_
   have hx : ∀ A ∈ (faceInclusion _ σ x).val.support, A ≤ B := fun A hA ↦
     hσ A (x.support_subset (by simpa using hA))
   rw [Function.comp_apply, evalFun_eq hx]
@@ -292,8 +292,9 @@ theorem joinVertex_of_mem (hj : ∀ v w, j v ∉ (f w).verts)
 theorem joinVertex_mem (hj : ∀ v w, j v ∉ (f w).verts)
     (s : Face L.toPreAbstractSimplicialComplex) (b : N)
     (hb : b ∈ (f.topVertex s).verts ∪ s.val.image j) :
-    joinVertex f j b ∈ range (Subtype.val : StandardSimplex (f.topVertex s).verts → N →₀ ℝ) := by
-  rw [Subtype.range_val]
+    joinVertex f j b ∈ convexHull ℝ
+      ((fun v ↦ Finsupp.single v (1 : ℝ)) '' ((f.topVertex s).verts : Set N)) := by
+  rw [← Finset.coe_image]
   rcases Finset.mem_union.1 hb with hb | hb
   · rw [joinVertex_of_mem hj hb]
     exact subset_convexHull ℝ _ (Finset.mem_coe.2 (Finset.mem_image_of_mem _ hb))
@@ -477,7 +478,8 @@ theorem lift_vertex {κ : Type v} {L : AbstractSimplicialComplex κ} (j : κ ↪
 /-- Every point is joined by a path to a vertex given by a point of `Y`, for almost every label. -/
 theorem joined_basePoint (x : Model N Y) :
     ∃ (S : Finset N) (y : Y), ∀ v ∉ S, Joined x (basePoint v y) := by
-  obtain ⟨A, hA⟩ := exists_isGreatest_support x
+  obtain ⟨A, hA⟩ :=
+    AbstractSimplicialComplex.exists_isGreatest_of_mem_orderComplex (support_mem _ x)
   have h₁ : Joined x (vertex _ A) := joined_of_support_union_mem <| by
     rw [support_vertex, Finset.union_eq_left.2 (Finset.singleton_subset_iff.2 hA.1)]
     exact support_mem _ x

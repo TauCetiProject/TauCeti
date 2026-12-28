@@ -139,8 +139,8 @@ theorem _root_.AbstractSimplicialComplex.exists_isOpen_homotopic_id
   have hm (x : coordNhd K) : m x = ‖x.val‖ := by simp only [m, ContinuousMap.coe_mk]
   have hlt (x : coordNhd K) : ∃ i, m x / 2 < coord K i x := by
     have := norm_pos_iff.2 x.property.1
-    simp only [hm, coord_apply]
-    exact lp.infty_exists_lt_abs_apply (half_pos this).le (half_lt_self this)
+    simp only [hm, coord_apply, ← Real.norm_eq_abs]
+    exact lp.exists_lt_norm_apply (half_pos this).le (half_lt_self this)
   have hlf : LocallyFinite fun i ↦ Function.support (halfThresholdTrunc (coord K) m i) := by
     intro x
     obtain ⟨-, s, -, ε, hε, h⟩ := x.property

@@ -91,8 +91,8 @@ noncomputable def barycentricSubdivisionFaceMap (K : AbstractSimplicialComplex �
     {ρ : Finset (Face K)} (σ : Face K) (hρσ : ∀ τ ∈ ρ, τ ≤ σ) :
     StandardSimplex ρ → StandardSimplex σ.val :=
   StandardSimplex.linearExtension (faceBarycenter K) fun τ hτ =>
-    ⟨⟨_, convexHull_mono (Finset.coe_subset.2 (Finset.image_subset_image (hρσ τ hτ)))
-      (faceBarycenter_mem K τ)⟩, rfl⟩
+    convexHull_mono (Set.image_mono (Finset.coe_subset.2 (hρσ τ hτ)))
+      (by simpa only [Finset.coe_image] using faceBarycenter_mem K τ)
 
 /-- The barycentric-subdivision face map is given by the barycentric-subdivision linear map. -/
 @[simp]

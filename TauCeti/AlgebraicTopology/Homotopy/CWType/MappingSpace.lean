@@ -52,13 +52,14 @@ private theorem exists_realization_homotopic_id (X : Type u) (Y : Type v) [Topol
       (r : C(Realization K, C(X, Y))), (r.comp i).Homotopic (.id C(X, Y)) := by
   obtain ⟨E, _, _, U, hU, i, r, h⟩ := TauCeti.CWType.exists_isOpen_homotopic_id Y
   -- `C(X, Y)` is dominated by `C(X, U)`, an open subspace of the normed space `C(X, E)`.
-  let I : C(C(X, Y), C(X, U)) := ⟨i.comp, i.continuous_postcomp⟩
-  let R : C(C(X, U), C(X, Y)) := ⟨r.comp, r.continuous_postcomp⟩
-  have hRI : (R.comp I).Homotopic (.id C(X, Y)) := by
-    convert h.compLeftContinuousMap X using 1 <;> ext <;> simp [R, I]
+  have hRI : ((r.compLeftContinuousMap X).comp (i.compLeftContinuousMap X)).Homotopic
+      (.id C(X, Y)) := by
+    simpa only [compLeftContinuousMap_comp, compLeftContinuousMap_id] using
+      h.compLeftContinuousMap X
   obtain ⟨κ, K, u, v, huv⟩ := (isOpenEmbedding_postcomp (X := X) ⟨_, continuous_subtypeVal⟩
     hU.isOpenEmbedding_subtypeVal).exists_realization_homotopic_id
-  exact ⟨κ, K, u.comp I, R.comp v, hRI.comp_comp_comp_homotopic_id huv⟩
+  exact ⟨κ, K, u.comp (i.compLeftContinuousMap X), (r.compLeftContinuousMap X).comp v,
+    hRI.comp_comp_comp_homotopic_id huv⟩
 
 /-- **Milnor's theorem on mapping spaces.** If `X` is compact and `Y` has the homotopy type of a CW
 complex, then so does the space of continuous maps `X → Y` with the compact-open topology. -/
