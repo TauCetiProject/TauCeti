@@ -58,6 +58,8 @@ linear parameter with a basis gives a parameter with values in `G`, is treated i
   morphism of representations.
 * `TauCeti.GroupWeilDeligneParameter.conj`: the conjugate of a parameter by a point of the group.
 * `TauCeti.GroupWeilDeligneParameter.map`: the image of a parameter under a morphism of groups.
+* `TauCeti.GroupWeilDeligneParameter.codRestrict`: a parameter whose values and monodromy come from
+  a closed subgroup, as a parameter with values in that subgroup.
 * `TauCeti.GroupWeilDeligneParameter.centralTwist`: the product of the homomorphism with a
   homomorphism to the centre of the group.
 
@@ -287,6 +289,66 @@ theorem map_algebraicComp_eq_algebraicComp_corestrict (M : Type*) [AddCommGroup 
   · rw [algebraicComp_N, algebraicComp_N, map_N, differential_corestrict]
 
 end Map
+
+/-! ### Parameters with values in a closed subgroup -/
+
+section CodRestrict
+
+variable {K : Type*} [CommRing K] [HopfAlgebra E K] {f : H →ₐc[E] K}
+
+/-- Along a closed immersion of affine groups, given by a surjective map of coordinate algebras, a
+parameter is determined by its image. -/
+theorem map_injective (hf : Function.Surjective f) :
+    Function.Injective (map f : GroupWeilDeligneParameter E W K deg q → _) := fun D D' h ↦
+  GroupWeilDeligneParameter.ext
+    (MonoidHom.ext fun w ↦ BialgHom.mapDomain_injective_of_surjective f hf <| by
+      rw [← map_φ, ← map_φ, h])
+    (derivationComp_injective_of_surjective f hf <| by rw [← map_N, ← map_N, h])
+
+/-- The **restriction of the codomain** of a parameter to a closed subgroup, whose inclusion is
+given by a surjective map `f` of coordinate algebras: if every `φ(w)` is a point of the subgroup and
+`N` is tangent to it, then `(φ, N)` is a parameter with values in the subgroup. -/
+noncomputable def codRestrict (D : GroupWeilDeligneParameter E W H deg q)
+    (hf : Function.Surjective f) (hφ : ∀ w, D.φ w ∈ (BialgHom.mapDomain (A := E) f).range)
+    (hN : D.N ∈ Set.range (derivationComp (B := E) f)) :
+    GroupWeilDeligneParameter E W K deg q :=
+  have hinj := BialgHom.mapDomain_injective_of_surjective (A := E) f hf
+  let φ : W →* WithConv (K →ₐ[E] E) :=
+    (MonoidHom.ofInjective hinj).symm.toMonoidHom.comp (D.φ.codRestrict _ hφ)
+  have hφ' (w : W) : BialgHom.mapDomain f (φ w) = D.φ w :=
+    congrArg Subtype.val ((MonoidHom.ofInjective hinj).apply_symm_apply ⟨D.φ w, hφ w⟩)
+  { φ := φ
+    isOpen_ker := Subgroup.isOpen_mono (fun w hw ↦ MonoidHom.mem_ker.2 <| hinj <| by
+      rw [hφ', MonoidHom.mem_ker.1 hw, map_one]) D.isOpen_ker
+    N := hN.choose
+    exists_iterate_N := f.exists_iterate_leftInvariantDerivation_eq_zero_of_surjective hf _ <| by
+      rw [hN.choose_spec]
+      exact D.exists_iterate_N
+    adDerivation_N w := derivationComp_injective_of_surjective f hf <| by
+      rw [derivationComp_adDerivation, Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply,
+        hφ', hN.choose_spec, D.adDerivation_N, map_smul, hN.choose_spec] }
+
+/-- The image in the ambient group of the restriction of a parameter to a closed subgroup is the
+parameter itself. -/
+@[simp]
+theorem map_codRestrict (D : GroupWeilDeligneParameter E W H deg q) (hf : Function.Surjective f)
+    (hφ : ∀ w, D.φ w ∈ (BialgHom.mapDomain (A := E) f).range)
+    (hN : D.N ∈ Set.range (derivationComp (B := E) f)) : (D.codRestrict hf hφ hN).map f = D :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦
+    congrArg Subtype.val ((MonoidHom.ofInjective
+      (BialgHom.mapDomain_injective_of_surjective (A := E) f hf)).apply_symm_apply ⟨D.φ w, hφ w⟩))
+    hN.choose_spec
+
+/-- A parameter with values in a closed subgroup is the restriction of its image. -/
+@[simp]
+theorem codRestrict_map (D : GroupWeilDeligneParameter E W K deg q) (hf : Function.Surjective f)
+    (hφ : ∀ w, (D.map f).φ w ∈ (BialgHom.mapDomain (A := E) f).range :=
+      fun w ↦ ⟨D.φ w, (map_φ f D w).symm⟩)
+    (hN : (D.map f).N ∈ Set.range (derivationComp (B := E) f) := ⟨D.N, (map_N f D).symm⟩) :
+    (D.map f).codRestrict hf hφ hN = D :=
+  map_injective hf (map_codRestrict _ hf hφ hN)
+
+end CodRestrict
 
 /-! ### Conjugation -/
 

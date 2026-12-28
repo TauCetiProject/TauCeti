@@ -17,6 +17,8 @@ import TauCeti.LinearAlgebra.End.Invariant
 import TauCeti.LinearAlgebra.End.MonodromyFiltration.Primitive
 import TauCeti.LinearAlgebra.End.MonodromyFiltration.Sl2
 import TauCeti.LinearAlgebra.Prod
+import TauCeti.NumberTheory.WeilNumber.Power
+import TauCeti.NumberTheory.WeilNumber.Twist
 
 /-!
 # Endomorphisms pure on the graded pieces of a filtration
@@ -57,6 +59,8 @@ the weight parts of `φ` to be such a grading.
   weight on the graded pieces of every filtration.
 * `TauCeti.isGradedPure_iff_isPure_of_eq_bot_of_eq_top`: for a filtration concentrated in
   degree `c`, purity of weight `w` on the graded pieces is purity of weight `w + c`.
+* `TauCeti.isGradedPure_smul_iff`, `TauCeti.isGradedPure_pow_iff`: twisting by a Weil number adds
+  weights, and a power `φ ^ r` is pure relative to `q ^ r` of the weight of `φ` relative to `q`.
 * `TauCeti.IsGradedPure.unique`: on a nonzero space, for a filtration running from `0` to
   everything, the weight is unique.
 * `TauCeti.IsGradedPure.isMixed`: for such a filtration, an endomorphism that is pure on the graded
@@ -155,6 +159,33 @@ theorem isGradedPure_iff_isPure_of_eq_bot_of_eq_top {c : ℤ} (hbot : ∀ a < c,
         · exact (hbot a ha).trans_le bot_le
         · exact le_top.trans_eq (htop _ (by omega)).symm
       exact isPure_of_subsingleton
+
+/-- **Twisting adds weights.** If `b` is a Weil `q`-number of weight `m`, then `b • φ` is pure of
+weight `m + w` on the graded pieces of `F` exactly when `φ` is pure of weight `w` on them. -/
+theorem isGradedPure_smul_iff {b : K} {m : ℤ} (hb : IsWeilNumber q m b) :
+    IsGradedPure q (m + w) F (b • φ) ↔ IsGradedPure q w F φ := by
+  have hF : (∀ a, F a ≤ (F a).comap (b • φ)) ↔ ∀ a, F a ≤ (F a).comap φ :=
+    forall_congr' fun a ↦ by rw [Submodule.comap_smul _ _ _ hb.ne_zero]
+  have hmap (h : ∀ a, F a ≤ (F a).comap φ) (h' : ∀ a, F a ≤ (F a).comap (b • φ)) (a : ℤ) :
+      GradedPiece.map (b • φ) h' a = b • GradedPiece.map φ h a :=
+    Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by simp [← Submodule.Quotient.mk_smul]
+  refine ⟨fun h ↦ ⟨hF.1 h.le_comap, fun a ↦ ?_⟩, fun h ↦ ⟨hF.2 h.le_comap, fun a ↦ ?_⟩⟩
+  · rw [← isPure_smul_iff hb, ← add_assoc, ← hmap _ h.le_comap]
+    exact h.isPure a
+  · rw [hmap h.le_comap, add_assoc, isPure_smul_iff hb]
+    exact h.isPure a
+
+/-- If `φ` preserves every step of `F`, then for `r ≠ 0` and `q ≥ 0` the power `φ ^ r` is pure of
+weight `w` relative to `q ^ r` on the graded pieces of `F` exactly when `φ` is pure of weight `w`
+relative to `q` on them. -/
+theorem isGradedPure_pow_iff (hφ : ∀ a, F a ≤ (F a).comap φ) {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) :
+    IsGradedPure (q ^ r) w F (φ ^ r) ↔ IsGradedPure q w F φ := by
+  have hφr (a : ℤ) : F a ≤ (F a).comap (φ ^ r) := (F a).le_comap_pow_of_le_comap (hφ a) r
+  refine ⟨fun h ↦ ⟨hφ, fun a ↦ ?_⟩, fun h ↦ ⟨hφr, fun a ↦ ?_⟩⟩
+  · rw [← isPure_pow_iff hr hq, ← GradedPiece.map_pow hφ r hφr]
+    exact h.isPure a
+  · rw [GradedPiece.map_pow hφ r hφr, isPure_pow_iff hr hq]
+    exact h.isPure a
 
 /-- **The weight of a graded-pure endomorphism is unique** on a nonzero space, for a filtration
 that vanishes at some step `a` and is everything at a later step `b`: some graded piece is
