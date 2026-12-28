@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Words.FactorComplexity
 public import TauCeti.Combinatorics.Words.Mechanical.Basic
 public import TauCeti.Dynamics.Rotation.ThreeGap.Basic
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Dynamics.Rotation.Orbit
 
 /-!
@@ -50,16 +51,6 @@ namespace TauCeti
 
 variable {α s t : ℝ}
 
-/-- For `t ∈ [0, 1)`, the integer part of `x + t` is `⌈x⌉` or `⌈x⌉ - 1`, according to whether `t`
-has passed the point `{-x}` or not. -/
-private theorem floor_add_eq_ite (x : ℝ) (ht : t ∈ Set.Ico (0 : ℝ) 1) :
-    ⌊x + t⌋ = ⌈x⌉ - if Int.fract (-x) ≤ t then 0 else 1 := by
-  have h₀ := Int.fract_nonneg (-x)
-  have h₁ := Int.fract_lt_one (-x)
-  have h : Int.fract (-x) = ⌈x⌉ - x := by rw [Int.fract, Int.floor_neg]; push_cast; ring
-  rw [Int.floor_eq_iff]
-  split_ifs <;> push_cast <;> constructor <;> linarith [ht.1, ht.2]
-
 /-- **The step lemma.** Two intercepts `s, t ∈ [0, 1)` give the same first `n` letters of the lower
 mechanical word of slope `α` exactly when none of the points `{-k α}`, `0 ≤ k ≤ n`, separates
 them. -/
@@ -69,7 +60,7 @@ theorem map_range_lowerMechanical_eq_iff {n : ℕ} (hs : s ∈ Set.Ico (0 : ℝ)
       ∀ c ∈ orbitFract (-α) (n + 1), c ≤ s ↔ c ≤ t := by
   have key (k : ℕ) : ⌊(k : ℝ) * α + s⌋ = ⌊(k : ℝ) * α + t⌋ ↔
       (Int.fract (k * -α) ≤ s ↔ Int.fract (k * -α) ≤ t) := by
-    rw [floor_add_eq_ite _ hs, floor_add_eq_ite _ ht, mul_neg]
+    rw [Int.floor_add_eq_ceil_sub_ite _ hs, Int.floor_add_eq_ceil_sub_ite _ ht, mul_neg]
     split_ifs with h₁ h₂ h₂ <;> simp [h₁, h₂, eq_sub_iff_add_eq]
   have hsum (r : ℝ) (hr : r ∈ Set.Ico (0 : ℝ) 1) (k : ℕ) :
       ∑ j ∈ Finset.range k, lowerMechanical α r j = ⌊(k : ℝ) * α + r⌋ := by
