@@ -59,8 +59,9 @@ In the namespace `TauCeti.StripSobolev.IsCornerFrame`:
 * `exists_equiv_movingCauchyRiemann`: the splitting of the operator.
 * `surjective_movingCauchyRiemann`: the operator is onto.
 * `finrank_ker_movingCauchyRiemann`: the dimension of its kernel.
-* `exists_ker_movingCauchyRiemann_eq_span`: if one member of the frame decays at both ends and the
-  others have rates in `(0, π)` at both ends, it spans the kernel.
+* `exists_ker_movingCauchyRiemann_eq_span`: if one member of the frame has a rate in `(0, π)` at
+  `-∞` and a rate in `(-π, 0)` at `∞`, and the others have rates in `(0, π)` at both ends, it spans
+  the kernel.
 
 ## References
 
@@ -474,8 +475,9 @@ theorem exists_movingCauchyRiemann_eq_zero {j : ι} (hα : 0 < α j) (hβ : β j
     rw [Pi.single_eq_same, h₂, Complex.real_smul, ← Complex.ofReal_mul, ← exp_add]
     simp
 
-/-- **A one-dimensional kernel.** If the `j`-th member of a corner frame decays at both ends and the
-others have rates in `(0, π)` at both ends, the kernel is the line spanned by the `j`-th member. -/
+/-- **A one-dimensional kernel.** If the `j`-th member of a corner frame has rates `α_j ∈ (0, π)` at
+`-∞` and `β_j ∈ (-π, 0)` at `∞`, and the others have rates in `(0, π)` at both ends, the kernel is
+the line spanned by the `j`-th member. -/
 theorem exists_ker_movingCauchyRiemann_eq_span {j : ι} (hα : ∀ i, α i ∈ Ioo 0 π)
     (hβ : β j ∈ Ioo (-π) 0) (hβ' : ∀ i ≠ j, β i ∈ Ioo 0 π) :
     ∃ x, (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule E)

@@ -80,9 +80,10 @@ variable {u : ℂ → ℂ} {ε θ₁ θ₂ c C : ℝ} (hε : 0 < ε) (hθ₁ : �
     ‖deriv u z‖ ≤ C * rexp (min (θ₁ * z.re) (-(θ₂ * z.re))))
 
 include hε hu hc hlow hup in
-/-- **The frame of a holomorphic bigon.** The derivative of a holomorphic function `u` on the strip
-`-ε < Im z < 1 + ε`, with `|u'|` comparable there to `exp (min (θ₁ Re z) (-θ₂ Re z))`, is a
-holomorphic corner frame of `ℂ` with one member, whose rates are `θ₁` at `-∞` and `-θ₂` at `∞`. -/
+/-- **The frame of a holomorphic bigon.** Let `ε > 0` and `-θ₂ ≤ θ₁`, as for positive angles. The
+derivative of a holomorphic function `u` on the strip `-ε < Im z < 1 + ε`, with `|u'|` comparable
+there to `exp (min (θ₁ Re z) (-θ₂ Re z))`, is a holomorphic corner frame of `ℂ` with one member,
+whose rates are `θ₁` at `-∞` and `-θ₂` at `∞`. -/
 theorem isHolomorphicCornerFrame_deriv (hθ : -θ₂ ≤ θ₁) :
     IsHolomorphicCornerFrame (fun _ : Unit ↦ deriv u) (fun _ ↦ θ₁) (fun _ ↦ -θ₂) ε := by
   have hexp (s : ℝ) : cornerExponent θ₁ (-θ₂) s = min (θ₁ * s) (-(θ₂ * s)) := by

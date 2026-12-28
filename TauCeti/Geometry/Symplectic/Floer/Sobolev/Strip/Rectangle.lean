@@ -915,11 +915,11 @@ private theorem deriv_eq_of_boundary {a b : ℝ → ℂ} {c : ℂ} {s : ℝ}
   exact Sym.hasDerivAt_coeffEquiv_pair ha.hasDerivAt hb.hasDerivAt
 
 /-- **The frame of a holomorphic rectangle.** Let `v` be a holomorphic rectangle in `Sym² ℂ`, whose
-boundary runs along the torus of the curves `a₀`, `b₀` on the line `Im z = 0` and along the torus of
-the curves `a₁`, `b₁` on the line `Im z = 1`. There is a holomorphic corner frame with two members
-which spans the tangent spaces of the two tori at the boundary. Its first member is the derivative
-of `v` in elementary symmetric coordinates, which decays at both ends, and the second has rates in
-`(0, π)` at both ends. -/
+boundary runs along the torus of the differentiable curves `a₀`, `b₀` on the line `Im z = 0` and
+along the torus of the differentiable curves `a₁`, `b₁` on the line `Im z = 1`. There is a
+holomorphic corner frame with two members which spans the tangent spaces of the two tori at the
+boundary. Its first member is the derivative of `v` in elementary symmetric coordinates, with rates
+in `(0, π)` at `-∞` and in `(-π, 0)` at `∞`, and the second has rates in `(0, π)` at both ends. -/
 theorem exists_isHolomorphicCornerFrame {a₀ b₀ a₁ b₁ : ℝ → ℂ} (ha₀ : Differentiable ℝ a₀)
     (hb₀ : Differentiable ℝ b₀) (ha₁ : Differentiable ℝ a₁) (hb₁ : Differentiable ℝ b₁)
     (hv₀ : ∀ s : ℝ, v s = a₀ s ::ₛ b₀ s ::ₛ .nil)
@@ -957,10 +957,11 @@ variable {a₀ b₀ a₁ b₁ : ℝ → ℂ} (ha₀ : Differentiable ℝ a₀) (
 include ha₀ hb₀ ha₁ hb₁ hv₀ hv₁
 
 /-- **Holomorphic rectangles are regular.** Let `v` be a holomorphic rectangle in `Sym² ℂ`, whose
-boundary runs along the torus of the curves `a₀`, `b₀` on the line `Im z = 0` and along the torus of
-the curves `a₁`, `b₁` on the line `Im z = 1`. Then the linearization `∂s + i ∂t` of the
-Cauchy–Riemann equation at `v`, on `W^{1,2}` sections of `0 ≤ Im z ≤ 1` in elementary symmetric
-coordinates with boundary values tangent to the two tori, is onto `L²`. -/
+boundary runs along the torus of the differentiable curves `a₀`, `b₀` on the line `Im z = 0` and
+along the torus of the differentiable curves `a₁`, `b₁` on the line `Im z = 1`. Then the
+linearization `∂s + i ∂t` of the Cauchy–Riemann equation at `v`, on `W^{1,2}` sections of
+`0 ≤ Im z ≤ 1` in elementary symmetric coordinates with boundary values tangent to the two tori, is
+onto `L²`. -/
 theorem surjective_movingCauchyRiemann :
     Surjective (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule (Fin 2 → ℂ))
       (fun s ↦ pairTangentSpace a₀ b₀ s) fun s ↦ pairTangentSpace a₁ b₁ s) := by

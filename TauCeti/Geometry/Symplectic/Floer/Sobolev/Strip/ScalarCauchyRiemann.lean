@@ -125,8 +125,8 @@ variable {lam : ℝ → ℝ} {α β : ℝ} (hlam : Continuous lam) (hbot : Tends
   (htop : Tendsto lam atTop (𝓝 β))
 include hlam hbot htop
 
-/-- For `λ` with limits `α` at `-∞` and `β ≤ α` at `∞`, neither of them a multiple of `π`, the
-operator `∂s + i ∂t - λ(s)` is onto. -/
+/-- For `λ` continuous with limits `α` at `-∞` and `β ≤ α` at `∞`, neither of them a multiple of
+`π`, the operator `∂s + i ∂t - λ(s)` is onto. -/
 theorem surjective_scalarCauchyRiemann (hα : sin α ≠ 0) (hβ : sin β ≠ 0) (hle : β ≤ α) :
     Surjective (scalarCauchyRiemann lam) :=
   surjective_jetOperator_firstOrderJetCoeff_neg_smul_comp_subtypeL
@@ -134,7 +134,7 @@ theorem surjective_scalarCauchyRiemann (hα : sin α ≠ 0) (hβ : sin β ≠ 0)
     isLagrangian_span_one hlam hbot htop (disjoint_span_one_map_rotation hα)
     (disjoint_span_one_map_rotation hβ) hle
 
-/-- For `λ` with limits `α ∈ (0, π)` at `-∞` and `β ∈ (-π, 0)` at `∞`, the kernel of
+/-- For `λ` continuous with limits `α ∈ (0, π)` at `-∞` and `β ∈ (-π, 0)` at `∞`, the kernel of
 `∂s + i ∂t - λ(s)` has dimension one. -/
 theorem finrank_ker_scalarCauchyRiemann (hα : α ∈ Ioo 0 π) (hβ : β ∈ Ioo (-π) 0) :
     finrank ℝ (scalarCauchyRiemann lam).ker = 1 := by
@@ -146,8 +146,9 @@ theorem finrank_ker_scalarCauchyRiemann (hα : α ∈ Ioo 0 π) (hβ : β ∈ Io
     (hβ.2.trans hα.1).le
   exact_mod_cast h.trans (finsum_finrank_span_one_inf_map_rotation hβ hα)
 
-/-- For `λ` with limits `α` at `-∞` and `β` at `∞`, in either order, such that no multiple of `π`
-lies between them, the operator `∂s + i ∂t - λ(s)` is an isomorphism. -/
+/-- For `λ` continuous with limits `α` at `-∞` and `β` at `∞`, in either order, such that no
+multiple of `π` lies in the closed interval between them, the operator `∂s + i ∂t - λ(s)` is an
+isomorphism. -/
 theorem bijective_scalarCauchyRiemann (h : ∀ c ∈ uIcc α β, sin c ≠ 0) :
     Bijective (scalarCauchyRiemann lam) :=
   bijective_jetOperator_firstOrderJetCoeff_neg_smul_comp_subtypeL

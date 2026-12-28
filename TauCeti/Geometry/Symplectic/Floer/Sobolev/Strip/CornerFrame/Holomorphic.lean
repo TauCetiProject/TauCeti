@@ -47,8 +47,9 @@ In the namespace `TauCeti.StripSobolev.IsHolomorphicCornerFrame`:
 * `exists_isCornerFrame`: the extension to the plane.
 * `surjective_movingCauchyRiemann`: the operator `∂s + i ∂t` is onto.
 * `finrank_ker_movingCauchyRiemann`: the dimension of its kernel.
-* `exists_ker_movingCauchyRiemann_eq_span`: if one member of the frame decays at both ends and the
-  others have rates in `(0, π)` at both ends, it spans the kernel.
+* `exists_ker_movingCauchyRiemann_eq_span`: if one member of the frame has a rate in `(0, π)` at
+  `-∞` and a rate in `(-π, 0)` at `∞`, and the others have rates in `(0, π)` at both ends, it spans
+  the kernel.
 
 ## References
 
@@ -87,10 +88,11 @@ structure IsHolomorphicCornerFrame (a : ι → ℂ → E) (α β : ι → ℝ) (
 
 /-! ### A determinant criterion -/
 
-/-- **A determinant criterion.** Holomorphic functions `a j` on the strip `-ε < Im z < 1 + ε` with
-values in `ι → ℂ`, one for each `j : ι`, form a holomorphic corner frame with rates `α` and `β` when
-each `a j` is at most a multiple of its weight `exp (cornerExponent (α j) (β j) (Re z))`, and the
-product of the weights is at most a multiple of the determinant of the `a j`. -/
+/-- **A determinant criterion.** Let `ε > 0`. Holomorphic functions `a j` on the strip
+`-ε < Im z < 1 + ε` with values in `ι → ℂ`, one for each `j : ι`, form a holomorphic corner frame
+with rates `α` and `β` when each `a j` is at most a multiple of its weight
+`exp (cornerExponent (α j) (β j) (Re z))`, and the product of the weights is at most a multiple of
+the norm of the determinant of the `a j`. -/
 theorem isHolomorphicCornerFrame_of_det [DecidableEq ι] {a : ι → ℂ → ι → ℂ} {α β : ι → ℝ}
     {ε C C' : ℝ} (hε : 0 < ε) (ha : ∀ j, DifferentiableOn ℂ (a j) (Complex.im ⁻¹' Ioo (-ε) (1 + ε)))
     (hC : ∀ z ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε), ∀ j,
@@ -307,9 +309,9 @@ theorem finrank_ker_movingCauchyRiemann (hα : ∀ j, α j ∈ Ioo 0 π)
   have key := hb.finrank_ker_movingCauchyRiemann hα hβ
   rwa [h₀, h₁] at key
 
-/-- **A one-dimensional kernel.** If the `j`-th member of a holomorphic corner frame decays at both
-ends and the others have rates in `(0, π)` at both ends, the kernel is the line spanned by the
-`j`-th member. -/
+/-- **A one-dimensional kernel.** If the `j`-th member of a holomorphic corner frame has rates
+`α_j ∈ (0, π)` at `-∞` and `β_j ∈ (-π, 0)` at `∞`, and the others have rates in `(0, π)` at both
+ends, the kernel is the line spanned by the `j`-th member. -/
 theorem exists_ker_movingCauchyRiemann_eq_span {j : ι} (hα : ∀ i, α i ∈ Ioo 0 π)
     (hβ : β j ∈ Ioo (-π) 0) (hβ' : ∀ i ≠ j, β i ∈ Ioo 0 π) :
     ∃ x, (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule E)
