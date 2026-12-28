@@ -184,8 +184,8 @@ lemma ιTwistedHomology₀_skeletonPair_subspaceSystem_comp_twistedHomologyπ
 /-- **The cellular differential of a `1`-cell with local coefficients.** For a `1`-cell `j` with
 characteristic map `f : (D¹, S⁰) ⟶ (X¹, X⁰)`, the cellular differential sends the image under `f`
 of a coefficient `a` over the centre of the disk to the class in `H₀(X⁰, X⁻¹; L)` of `a`
-transported along the image of a path in the disk to the endpoint `f(-e₀)`, minus the class of `a`
-transported to `f(e₀)`. The disk is simply connected, so any paths from its centre may be used;
+transported along the image of a path in the disk to the endpoint `f(e₀)`, minus the class of `a`
+transported to `f(-e₀)`. The disk is simply connected, so any paths from its centre may be used;
 the transport ends with the canonical identification `TopPair.subspaceSystemPullbackIso` of the
 fibres over the endpoints, and the endpoints `f(∓e₀)` are the values of the attaching map of `j`
 (`TauCeti.characteristicCellPairMap_snd`). -/

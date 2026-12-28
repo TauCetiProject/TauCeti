@@ -850,7 +850,8 @@ homeomorphism `TauCeti.diskBoundaryHomeomorph` with the unit sphere of
 `TauCeti.reducedSingularHomologySphereIso` determined by the standard basis of that space, in its
 order.  The generator involves no choices: by `TauCeti.reducedSingularHomologySphereIso_succ` it
 is obtained from the class `[e₀] - [-e₀]` of the zero-sphere by suspending successively at the
-last standard basis vector. -/
+last standard basis vector, where the suspension step out of degree `n + 1` is taken with the sign
+`(-1) ^ n`. -/
 def reducedSingularHomologyTopCatSphereIso (n : ℕ) :
     (reducedSingularHomologyFunctor R n).obj (TopCat.sphere.{w} n) ≅ R :=
   (diskBoundaryHomeomorph (n + 1)).toHomotopyEquiv.reducedSingularHomologyIso R n ≪≫

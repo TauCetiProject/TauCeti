@@ -22,9 +22,10 @@ and `singularHomologyCubeBoundaryPairIso`. The same formula works in characteris
 for matrix coefficients and in a larger common universe. No coefficient-transport comparison
 between different universes is asserted.
 
-The last examples fix the sign of the generators in the lowest dimensions: the positively oriented
-simplices around the origin of `ℝ¹` and `ℝ²` have coordinate `+1` for the standard orientation, and
-an increasing path through `0` is the positive local orientation of `ℝ`. These are the signs of
+The last examples fix the sign of the generators in the lowest dimensions: the increasing
+segment `[-1, 1]` and the positively ordered triangulation of the square `[-1, 1]²` have coordinate
+`+1` for the standard orientation, and an increasing path through `0` is the positive local
+orientation of `ℝ`. These are the signs of
 Milnor and Stasheff, *Characteristic Classes*, Section 9.
 -/
 
@@ -87,26 +88,16 @@ theorem identitySquare_selectedCoordinate (k : Type u) [Ring k] :
           (cubeBoundaryPairCycle k 1))) = (1 : k) := by
   simpa using singularHomologyCubeBoundaryPairIso_hom_cubeBoundaryPairCycle k 1
 
-/-- The affine map `y ↦ 2 y - 1` carries the positively ordered triangulation of the cube to the
-generator selected by the standard orientation of `ℝᵐ⁺¹`, with no sign in any dimension. -/
-theorem coordinateCube_eq_stdGenerator (k : Type u) [Ring k] (m : ℕ) :
-    TopPair.singularHomologyMap (cubeBoundaryPairToComplZero.{u} (m + 1)) (ModuleCat.of k k) (m + 1)
-        (coordinateCubeClass k m) = stdULiftGenerator k m := by
-  rw [← singularHomologyCubeBoundaryPairIso_inv_apply_one k m]
-  exact ConcreteCategory.congr_hom
-    (singularHomologyCubeBoundaryPairIso_inv_comp_singularHomologyMap_cubeBoundaryPairToComplZero
-      (ModuleCat.of k k) m) (1 : k)
-
 /-- Dimension one: the increasing segment around the origin of `ℝ¹` has coordinate `+1`. -/
 example : TopPair.singularHomologyMap (cubeBoundaryPairToComplZero.{0} 1) (ModuleCat.of ℤ ℤ) 1
     (coordinateCubeClass ℤ 0) = stdULiftGenerator ℤ 0 :=
-  coordinateCube_eq_stdGenerator ℤ 0
+  singularHomologyMap_cubeBoundaryPairToComplZero_coordinateCubeClass ℤ 0
 
-/-- Dimension two: the positively oriented triangles around the origin of `ℝ²` have coordinate
+/-- Dimension two: the positively ordered triangulation of the square `[-1, 1]²` has coordinate
 `+1`. -/
 example : TopPair.singularHomologyMap (cubeBoundaryPairToComplZero.{0} 2) (ModuleCat.of ℤ ℤ) 2
     (coordinateCubeClass ℤ 1) = stdULiftGenerator ℤ 1 :=
-  coordinateCube_eq_stdGenerator ℤ 1
+  singularHomologyMap_cubeBoundaryPairToComplZero_coordinateCubeClass ℤ 1
 
 /-- The increasing path `t ↦ 2 t - 1` through `0`. -/
 def increasingPath : C(I, ℝ) := ⟨fun t ↦ 2 * (t : ℝ) - 1, by fun_prop⟩

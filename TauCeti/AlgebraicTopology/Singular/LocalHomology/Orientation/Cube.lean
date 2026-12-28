@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
 public import Mathlib.Topology.Homotopy.Affine
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Generator
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth.Excisive
+public import TauCeti.AlgebraicTopology.Singular.Cubical.Triangulation.CoordinateClass
 public import TauCeti.LinearAlgebra.Orientation.Prod
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 import TauCeti.Data.Fin.Basic
@@ -45,7 +46,9 @@ such generators.
   (`TauCeti.singularHomologyMap_cubeBoundaryPairToComplZero_cubeBoundaryPairCycle`): it is a
   fundamental chain of the cube relative to its boundary, for the standard orientation. So it
   generates the local homology at `0` over every ring
-  (`TauCeti.span_singularHomologyMap_cubeBoundaryPairToComplZero_eq_top`).
+  (`TauCeti.span_singularHomologyMap_cubeBoundaryPairToComplZero_eq_top`). The positively ordered
+  triangulation of `Iⁿ⁺¹` represents `g` as well
+  (`TauCeti.singularHomologyMap_cubeBoundaryPairToComplZero_coordinateCubeClass`).
 * **Products.** Over a commutative ring `k`, the Künneth cross product of the generators of
   `ℝᵃ⁺¹` and `ℝᵇ⁺¹`, carried to `ℝᵃ⁺¹⁺ᵇ⁺¹` by the concatenation of coordinates
   (`TauCeti.euclideanULiftAppendEquiv`), is the generator of `ℝᵃ⁺¹⁺ᵇ⁺¹`
@@ -350,6 +353,19 @@ theorem singularHomologyMap_cubeBoundaryPairToComplZero_cubeBoundaryPairCycle (k
   rw [singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle, stdULiftGenerator,
     ← singularHomologyCubeBoundaryPairIso_inv_comp_singularHomologyMap_cubeBoundaryPairToComplZero,
     ConcreteCategory.comp_apply]
+
+/-- **The positively ordered triangulation of the cube represents the standard local generator**, in
+every positive dimension and over every ring `k`: the affine map `y ↦ 2y - 1` carries the class
+`TauCeti.coordinateCubeClass` of `(Iᵐ⁺¹, ∂Iᵐ⁺¹)` to the generator of
+`Hₘ₊₁(ℝᵐ⁺¹, ℝᵐ⁺¹ ∖ {0}; k)` selected by the standard orientation, with no sign. -/
+theorem singularHomologyMap_cubeBoundaryPairToComplZero_coordinateCubeClass (k : Type w) [Ring k]
+    (m : ℕ) :
+    TopPair.singularHomologyMap (cubeBoundaryPairToComplZero.{w} (m + 1)) (ModuleCat.of k k) (m + 1)
+        (coordinateCubeClass k m) = stdULiftGenerator k m := by
+  rw [← singularHomologyCubeBoundaryPairIso_inv_apply_one k m]
+  exact ConcreteCategory.congr_hom
+    (singularHomologyCubeBoundaryPairIso_inv_comp_singularHomologyMap_cubeBoundaryPairToComplZero
+      (ModuleCat.of k k) m) (1 : k)
 
 /-- **The affine cube generates the local homology of `ℝⁿ⁺¹` at `0`.** The affine cube
 `y ↦ 2y - 1` of `ℝⁿ⁺¹`, the image of the identity cube of `Iⁿ⁺¹`, generates

@@ -62,7 +62,7 @@ degenerate has least period above `T / 2`, so only its own coefficient, which do
 twist, enters a class of period at most `T`.
 
 For a homological orientation of `Y_φ` and the product orientation of `X_φ`, the Poincaré dual of
-a class `pr₂^* ψ` pulled back from `Y_φ` is `-χ (PD_Y(ψ))`, so the same holds for Taubes's count in
+a class `pr₂^* ψ` pulled back from `Y_φ` is `χ (PD_Y(ψ))`, so the same holds for Taubes's count in
 the class `PD_X(pr₂^* ψ)` of a pulled-back label whose dual `PD_Y(ψ)` has time period at most `T`
 (`TauCeti.SmoothMappingTorus.`
 `intCast_configurationCount_secondPoincareDualEquiv_eq_coeff_orbitZeta_of_le`).

@@ -95,7 +95,7 @@ the deck transformation of `-g` (`TauCeti.Floer.SphericalCapClass.capCoverFiberE
 * `TauCeti.Floer.SphericalPeriodGroup.ofContractibleLoopsHomotopyGroup_surjective`: the period
   homomorphism is onto for a path-connected `X`.
 * `SphericalPeriodGroup.ofContractibleLoopsHomotopyGroup_contractibleLoopHomotopyGroupHom`: the
-  period class of a sphere, read as a loop of based loops, is its class in the period group.
+  period class of a sphere, read as a loop of based loops, is minus its class in the period group.
 * `TauCeti.Floer.isCoveringMap_capCoverProj`, `TauCeti.Floer.isRegular_capCoverProj`: the cap
   cover is a covering space, regular over a path-connected `X`.
 * `TauCeti.Floer.mem_range_mapOfEq_capCoverProj_iff`: a loop of contractible loops lifts to a loop
@@ -106,7 +106,7 @@ the deck transformation of `-g` (`TauCeti.Floer.SphericalCapClass.capCoverFiberE
   the loop relating them.
 * `TauCeti.Floer.RawCap.toCapCover_vadd`, `TauCeti.Floer.SphericalCapClass.toCapCover_vadd`,
   `TauCeti.Floer.SphericalCapClass.capCoverFiberEquiv_vadd`: recapping by `g` moves the point of
-  the cap cover by `g`.
+  the cap cover by `-g`.
 
 ## References
 

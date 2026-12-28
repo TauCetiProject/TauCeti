@@ -67,7 +67,6 @@ namespace GenLoop
 
 variable (k : Type u) [Ring k] {X : Type u} [TopologicalSpace X] {x : X}
 
-
 /-- **The cubical class of a loop is the class of the loop.** Over every ring `k`, the
 cubical–simplicial comparison carries the class of the `1`-cube `p` to the class of the singular
 `1`-simplex that the loop `p` traces: both are the Hurewicz class of `p`. -/

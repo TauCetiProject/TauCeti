@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cub
 public import TauCeti.AlgebraicTopology.Disk.CubeBoundary
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.MayerVietoris
 import Mathlib.Tactic.NormNum
+import TauCeti.Algebra.Category.ModuleCat.Basic
 
 /-!
 # Calibrating the identity cube against the selected relative generator
@@ -771,15 +772,11 @@ private lemma cubeCoordinateValue_eq : cubeCoordinateValue k n =
   rw [cubeCoordinateValue]
   exact (ConcreteCategory.congr_hom (cube_coordinate k n).symm _).trans (ModuleCat.comp_apply _ _ _)
 
-/-- A unit sign acts on a linear map as the corresponding sign of `k`. -/
-private lemma negOnePow_units_smul_hom_apply {M N : ModuleCat.{u} k} (f : M ⟶ N) (x : M) :
-    ((-1 : ℤˣ) ^ n • f) x = (-1 : k) ^ n • f x := by
-  rcases n.even_or_odd with h | h <;> simp [h.neg_one_pow]
-
 private theorem cubeCoordinateValue_succ :
     cubeCoordinateValue k (n + 1) = cubeCoordinateValue k n := by
   rw [cubeCoordinateValue_eq, cubeCoordinateValue_eq, reducedSingularHomologySphereIso_succ,
-    Preadditive.smul_iso_hom, Iso.trans_hom, negOnePow_units_smul_hom_apply, ModuleCat.comp_apply]
+    Preadditive.smul_iso_hom, Iso.trans_hom, ModuleCat.negOnePow_units_smul_hom_apply,
+    ModuleCat.comp_apply]
   let β := (reducedSingularHomologySphereIso (Coeff k) (stdBasis (n + 2)).orthogonalLast).hom
   have hrec := congrArg β (reduced_cube_recurrence k n)
   have h := ConcreteCategory.congr_hom (equator_basis_naturality k n) (reducedCubeClass k n)
