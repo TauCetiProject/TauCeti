@@ -16,6 +16,7 @@ public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Data.Finset.Sort
 import TauCeti.Data.Fin.Tuple.Sort
+import TauCeti.LinearAlgebra.Alternating.Basic
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -1051,22 +1052,6 @@ theorem eq_zero_of_alternatingDerivation_eq_smul (hJ : ∀ v, J (J v) = -v)
   exact Finset.sum_eq_zero fun pq hpq ↦ J.typeProjection_eq_zero_of_alternatingDerivation_eq_smul
     hJ h (hc _ _ (Finset.mem_antidiagonal.1 hpq))
 
-omit [IsScalarTower ℝ ℂ F] [IsTopologicalAddGroup F] [ContinuousConstSMul ℂ F] in
-/-- A scalar rule for applying `J` to the first argument of a form holds for every argument: a
-transposition moves argument `i` to the first place and changes the sign on both sides. -/
-private theorem apply_update_eq_smul_of_apply_update_zero_eq_smul {ω : V [⋀^Fin (k + 1)]→L[ℝ] F}
-    {c : ℂ} (h : ∀ v : Fin (k + 1) → V, ω (Function.update v 0 (J (v 0))) = c • ω v)
-    (v : Fin (k + 1) → V) (i : Fin (k + 1)) :
-    ω (Function.update v i (J (v i))) = c • ω v := by
-  have hswap (w : Fin (k + 1) → V) (hi : i ≠ 0) : ω (w ∘ Equiv.swap 0 i) = -ω w :=
-    ω.toAlternatingMap.map_swap w hi.symm
-  rcases eq_or_ne i 0 with rfl | hi
-  · exact h v
-  · have := h (v ∘ Equiv.swap 0 i)
-    rw [hswap v hi, Function.comp_apply, Equiv.swap_apply_left, smul_neg] at this
-    rw [← neg_inj, ← this, ← hswap _ hi, Function.update_comp_equiv]
-    simp
-
 /-- For `J² = -1`, a form of type `(0,k)` is conjugate-linear in each argument for `J`:
 applying `J` to one argument multiplies the value by `-I`. -/
 theorem IsOfType.apply_update_eq_neg_I_smul (hJ : ∀ v, J (J v) = -v)
@@ -1097,7 +1082,7 @@ theorem IsOfType.apply_update_eq_neg_I_smul (hJ : ∀ v, J (J v) = -v)
     rw [h₄, smul_smul, ← Fin.update_cons_zero (u 0) (Fin.tail u) (J (u 0)), Fin.cons_self_tail]
     simp
   -- The other arguments are moved to the first place by a transposition.
-  exact apply_update_eq_smul_of_apply_update_zero_eq_smul hfirst v i
+  exact ω.toAlternatingMap.map_update_eq_smul_of_map_update_zero_eq_smul hfirst v i
 
 /-- Replacing `J` by `-J` exchanges the types `(p,q)` and `(q,p)`. -/
 theorem IsOfType.of_forall_apply_eq_neg {J' : V →L[ℝ] V} {ω : V [⋀^Fin k]→L[ℝ] F} {p q : ℕ}
@@ -1140,7 +1125,8 @@ theorem isOfType_of_apply_update_eq_I_smul {ω : V [⋀^Fin k]→L[ℝ] F}
 theorem isOfType_of_apply_update_zero_eq_I_smul {ω : V [⋀^Fin (k + 1)]→L[ℝ] F}
     (h : ∀ v : Fin (k + 1) → V, ω (Function.update v 0 (J (v 0))) = I • ω v) :
     ω.IsOfType J (k + 1) 0 :=
-  isOfType_of_apply_update_eq_I_smul (apply_update_eq_smul_of_apply_update_zero_eq_smul h)
+  isOfType_of_apply_update_eq_I_smul
+    (ω.toAlternatingMap.map_update_eq_smul_of_map_update_zero_eq_smul h)
 
 /-- Inserting a vector into a form of pure type `(k + 1, 0)` leaves a form of type `(k, 0)`. -/
 theorem IsOfType.curryLeftTopological (hJ : ∀ v, J (J v) = -v)

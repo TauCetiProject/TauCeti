@@ -173,13 +173,11 @@ theorem inner_typeProjectionSection_left_eq_right (p q : ℕ)
     letI := (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
       k).complexificationInnerProductSpace x
     ⟪J.typeProjectionSection k p q σ x, τ x⟫_ℂ = ⟪σ x, J.typeProjectionSection k p q τ x⟫_ℂ := by
-  refine (inner_complexification_alternatingFormRiemannianMetric x _ _).trans (.trans ?_
-    (inner_complexification_alternatingFormRiemannianMetric x _ _).symm)
-  exact (congrArg (fun α ↦ complexAlternatingFormInner (TangentSpace I x) k α _)
-    (J.complexificationEquiv_typeProjectionSection_apply p q σ x)).trans
-    ((complexAlternatingFormInner_typeProjection_left_eq_right (hJ x) (J.apply_apply x) p q _
-      _).trans (congrArg (complexAlternatingFormInner (TangentSpace I x) k _)
-        (J.complexificationEquiv_typeProjectionSection_apply p q τ x)).symm)
+  rw [inner_complexification_alternatingFormRiemannianMetric x,
+    inner_complexification_alternatingFormRiemannianMetric x,
+    J.complexificationEquiv_typeProjectionSection_apply,
+    J.complexificationEquiv_typeProjectionSection_apply]
+  exact complexAlternatingFormInner_typeProjection_left_eq_right (hJ x) (J.apply_apply x) p q _ _
 
 include hJ in
 /-- **`∂bar*` is the Hermitian formal adjoint of `∂bar`.** On a compact oriented Riemannian manifold
@@ -211,6 +209,11 @@ theorem integral_inner_delBarSection [CompactSpace M] [T2Space M] [BoundarylessM
     j).complexificationNormedAddCommGroup x
   let _ := fun j x ↦ (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
     j).complexificationInnerProductSpace x
+  -- `ContMDiffSection.integral_inner_sum_comp_comp` asks for `VectorBundle ℝ` for the real
+  -- structure that the fibres get from their complex inner product space structure
+  -- (`NormedSpace.complexToReal`), which `VectorBundle.restrictScalars` provides. On
+  -- `ℂ ⊗[ℝ] Λʲ T*ₓM` this real structure agrees definitionally, but not reducibly, with the
+  -- tensor-product `Module ℝ`, so it is installed in its place.
   let _ : ∀ j (x : M), Module ℝ (ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin j]→L[ℝ] ℝ)) :=
     fun j x ↦ (NormedSpace.complexToReal
       (E := ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin j]→L[ℝ] ℝ))).toModule

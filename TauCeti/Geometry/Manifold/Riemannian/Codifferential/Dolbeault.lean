@@ -45,8 +45,8 @@ complex manifold, where `d = ∂ + ∂bar`, the codifferential splits as `d* = �
 
 * `TauCeti.SmoothAlmostComplexStructure.delCodifferential J o hkl`: `∂* = ± ⋆ ∂bar ⋆`.
 * `TauCeti.SmoothAlmostComplexStructure.delBarCodifferential J o hkl`: `∂bar* = ± ⋆ ∂ ⋆`.
-* `TauCeti.SmoothAlmostComplexStructure.harmonicTypeForms J o hkl`: the forms of type `(p, q + 1)`
-  killed by `∂bar*` and `∂bar`.
+* `TauCeti.SmoothAlmostComplexStructure.delBarHarmonicTypeForms J o hkl`: the `∂bar`-harmonic
+  forms of type `(p, q + 1)`, killed by `∂bar*` and `∂bar`.
 
 ## Main results
 
@@ -428,30 +428,37 @@ section Bidegree
 
 variable {p q : ℕ}
 
-/-- The **harmonic forms of type `(p, q + 1)`** for `∂bar`: the complex-valued smooth forms of type
-`(p, q + 1)` killed by `∂bar*` and `∂bar`. The body is exposed: the Hodge theory of the Dolbeault
-complex reads it as an intersection of two kernels. -/
-@[expose]
-def harmonicTypeForms (o : Manifold.Orientation I M (Fin m)) (hkl : p + q + 1 + l = m) :
+/-- The **`∂bar`-harmonic forms of type `(p, q + 1)`**: the complex-valued smooth forms of type
+`(p, q + 1)` killed by `∂bar*` and `∂bar`. -/
+def delBarHarmonicTypeForms (o : Manifold.Orientation I M (Fin m)) (hkl : p + q + 1 + l = m) :
     Submodule ℂ (J.typeForms (F := ℂ) p (q + 1)) :=
   LinearMap.ker (J.delBarCodifferential o hkl ∘ₗ (J.typeForms (F := ℂ) p (q + 1)).subtype) ⊓
     LinearMap.ker (J.delBarType p (q + 1))
 
+/-- The `∂bar`-harmonic forms of type `(p, q + 1)` are the intersection of the kernels of `∂bar*`
+and of `∂bar` on the forms of type `(p, q + 1)`. -/
+theorem delBarHarmonicTypeForms_def (o : Manifold.Orientation I M (Fin m))
+    (hkl : p + q + 1 + l = m) :
+    J.delBarHarmonicTypeForms o hkl =
+      LinearMap.ker (J.delBarCodifferential o hkl ∘ₗ (J.typeForms (F := ℂ) p (q + 1)).subtype) ⊓
+        LinearMap.ker (J.delBarType p (q + 1)) :=
+  (rfl)
+
 /-- A form of type `(p, q + 1)` is harmonic exactly when `∂bar*` and `∂bar` kill it. -/
 @[simp]
-theorem mem_harmonicTypeForms (o : Manifold.Orientation I M (Fin m)) (hkl : p + q + 1 + l = m)
+theorem mem_delBarHarmonicTypeForms (o : Manifold.Orientation I M (Fin m)) (hkl : p + q + 1 + l = m)
     (β : J.typeForms (F := ℂ) p (q + 1)) :
-    β ∈ J.harmonicTypeForms o hkl ↔
+    β ∈ J.delBarHarmonicTypeForms o hkl ↔
       J.delBarCodifferential o hkl β = 0 ∧ J.delBar (β : SmoothForm I M ℂ (p + (q + 1))) = 0 := by
-  rw [harmonicTypeForms, Submodule.mem_inf, LinearMap.mem_ker, LinearMap.mem_ker,
+  rw [delBarHarmonicTypeForms_def, Submodule.mem_inf, LinearMap.mem_ker, LinearMap.mem_ker,
     ← Submodule.coe_eq_zero (x := J.delBarType p (q + 1) β), coe_delBarType, LinearMap.comp_apply,
     Submodule.subtype_apply]
 
 /-- Harmonic forms of type `(p, q + 1)` are `∂bar`-closed. -/
-theorem harmonicTypeForms_le_ker (o : Manifold.Orientation I M (Fin m))
+theorem delBarHarmonicTypeForms_le_ker (o : Manifold.Orientation I M (Fin m))
     (hkl : p + q + 1 + l = m) :
-    J.harmonicTypeForms o hkl ≤ LinearMap.ker (J.delBarType p (q + 1)) :=
-  inf_le_right
+    J.delBarHarmonicTypeForms o hkl ≤ LinearMap.ker (J.delBarType p (q + 1)) :=
+  (J.delBarHarmonicTypeForms_def o hkl).trans_le inf_le_right
 
 end Bidegree
 

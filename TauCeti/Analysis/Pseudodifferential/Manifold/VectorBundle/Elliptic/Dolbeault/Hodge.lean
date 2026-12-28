@@ -42,7 +42,7 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
 * `kerDelBarSectionQuotientRangeEquiv`: for integrable `J`, the isomorphism of the cohomology
   `ker ∂bar ⧸ range ∂bar` at `ℂ ⊗ Λᵏ⁺¹ T*M` with the harmonic sections.
 * `kerDelBarTypeQuotientRangeEquiv`: for integrable `J`, the isomorphism of the cohomology of `∂bar`
-  in bidegree `(p, q + 1)` with `harmonicTypeForms`, the forms of type `(p, q + 1)` killed by
+  in bidegree `(p, q + 1)` with `delBarHarmonicTypeForms`, the forms of type `(p, q + 1)` killed by
   `∂bar*` and `∂bar`.
 
 ## Main results
@@ -52,11 +52,12 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
 * `isSectionClassicalElliptic_delBarSection_comp_add_comp`: `∂bar ∂bar* + ∂bar* ∂bar` is elliptic.
 * `range_delBarSection_sup_ker_inf_ker_sup_range_eq_top`,
   `isCompl_ker_delBarSection_zero_range_delBarCodifferentialSection`: the Hodge decomposition.
-* `ker_delBarSection_eq_range_sup_ker_inf_ker`, `ker_delBarType_eq_range_sup_harmonicTypeForms`:
-  `∂bar`-closed forms are exact up to harmonic ones, in each degree and in each bidegree.
+* `ker_delBarSection_eq_range_sup_ker_inf_ker`,
+  `ker_delBarType_eq_range_sup_delBarHarmonicTypeForms`: `∂bar`-closed forms are exact up to
+  harmonic ones, in each degree and in each bidegree.
 * `finiteDimensional_ker_delBarCodifferentialSection_inf_ker`,
-  `finiteDimensional_harmonicTypeForms`: finiteness of the harmonic spaces in every positive degree,
-  the top one included, with no integrability of `J`.
+  `finiteDimensional_delBarHarmonicTypeForms`: finiteness of the harmonic spaces in every positive
+  degree, the top one included, with no integrability of `J`.
 
 ## References
 
@@ -394,12 +395,17 @@ include hJ hN in
 oriented Riemannian manifold of real dimension `2d`, with an integrable almost complex structure `J`
 skew-adjoint for the metric at every point, every smooth form of type `(p, q + 1)` killed by `∂bar`
 is the sum of `∂bar` of a form of type `(p,q)` and a harmonic form of type `(p, q + 1)`. -/
-theorem ker_delBarType_eq_range_sup_harmonicTypeForms (hkl : p + q + 1 + l = 2 * d) :
+theorem ker_delBarType_eq_range_sup_delBarHarmonicTypeForms (hkl : p + q + 1 + l = 2 * d) :
     LinearMap.ker (J.delBarType (F := ℂ) p (q + 1)) =
-      LinearMap.range (J.delBarType (F := ℂ) p q) ⊔ J.harmonicTypeForms o hkl := by
+      LinearMap.range (J.delBarType (F := ℂ) p q) ⊔ J.delBarHarmonicTypeForms o hkl := by
+  -- Forms of type `(p, q + 1)` have degree `p + (q + 1)`, while `∂bar` of forms of degree `p + q`
+  -- and the type lemmas `typeProjection_delBar`, `typeProjection_delBarCodifferential` live in
+  -- degree `p + q + 1`. The two degrees agree definitionally (by unfolding `Nat.add`), not
+  -- syntactically, so `rw` cannot move between them: the `Eq.trans` steps below close goals across
+  -- this identification and the coercion out of the forms of type `(p, q + 1)`.
   set e := complexifiedFormSectionEquiv I₀ M (p + q)
   set e' := complexifiedFormSectionEquiv I₀ M (p + q + 1)
-  refine le_antisymm (fun β hβ ↦ ?_) (sup_le ?_ (J.harmonicTypeForms_le_ker o hkl))
+  refine le_antisymm (fun β hβ ↦ ?_) (sup_le ?_ (J.delBarHarmonicTypeForms_le_ker o hkl))
   · have hβ' : J.delBar (k := p + q + 1) (β : SmoothForm I₀ M ℂ (p + (q + 1))) = 0 := by
       simpa using congrArg Subtype.val (LinearMap.mem_ker.1 hβ)
     -- Decompose `β = ∂bar ρ + h` without regard to types, and project to the type `(p, q + 1)`.
@@ -420,7 +426,7 @@ theorem ker_delBarType_eq_range_sup_harmonicTypeForms (hkl : p + q + 1 + l = 2 *
       ⟨J.delBarType p q ⟨J.typeProjection p q (e ρ), (J.mem_typeForms p q _).2
           (J.isOfType_typeProjection rfl _)⟩, ⟨_, rfl⟩,
         ⟨J.typeProjection p (q + 1) (e' h), (J.mem_typeForms p (q + 1) _).2
-          (J.isOfType_typeProjection rfl _)⟩, (J.mem_harmonicTypeForms o hkl _).2 ⟨?_, ?_⟩,
+          (J.isOfType_typeProjection rfl _)⟩, (J.mem_delBarHarmonicTypeForms o hkl _).2 ⟨?_, ?_⟩,
         Subtype.ext ?_⟩
     · exact (J.typeProjection_delBarCodifferential o hkl hJ p q (e' h)).symm.trans
         (by rw [hh₁, map_zero])
@@ -456,19 +462,23 @@ def kerDelBarTypeQuotientRangeEquiv (hkl : p + q + 1 + l = 2 * d) :
     (LinearMap.ker (J.delBarType (F := ℂ) p (q + 1)) ⧸
         (LinearMap.range (J.delBarType (F := ℂ) p q)).comap
           (LinearMap.ker (J.delBarType (F := ℂ) p (q + 1))).subtype) ≃ₗ[ℂ]
-      J.harmonicTypeForms o hkl :=
-  LinearMap.kerQuotientRangeEquivOfDisjoint
+      J.delBarHarmonicTypeForms o hkl :=
+  (LinearMap.kerQuotientRangeEquivOfDisjoint
     (J.disjoint_range_delBarType_ker_delBarCodifferential_comp_subtype o hJ hkl)
-    (J.ker_delBarType_eq_range_sup_harmonicTypeForms o hJ hN hkl)
+    (by rw [← J.delBarHarmonicTypeForms_def o hkl]
+        exact J.ker_delBarType_eq_range_sup_delBarHarmonicTypeForms o hJ hN hkl)).trans
+    (LinearEquiv.ofEq _ _ (J.delBarHarmonicTypeForms_def o hkl).symm)
 
 /-- The isomorphism `TauCeti.SmoothAlmostComplexStructure.kerDelBarTypeQuotientRangeEquiv` sends the
 class of a harmonic form to itself. -/
 @[simp]
 theorem kerDelBarTypeQuotientRangeEquiv_symm_apply (hkl : p + q + 1 + l = 2 * d)
-    (h : J.harmonicTypeForms o hkl) :
+    (h : J.delBarHarmonicTypeForms o hkl) :
     (J.kerDelBarTypeQuotientRangeEquiv o hJ hN hkl).symm h =
-      Submodule.Quotient.mk ⟨h, J.harmonicTypeForms_le_ker o hkl h.property⟩ :=
-  LinearMap.kerQuotientRangeEquivOfDisjoint_symm_apply _ _ h
+      Submodule.Quotient.mk ⟨h, J.delBarHarmonicTypeForms_le_ker o hkl h.property⟩ := by
+  rw [kerDelBarTypeQuotientRangeEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.ofEq_symm,
+    LinearMap.kerQuotientRangeEquivOfDisjoint_symm_apply]
+  rfl
 
 /-- **The harmonic representative of a Dolbeault class.** The isomorphism
 `TauCeti.SmoothAlmostComplexStructure.kerDelBarTypeQuotientRangeEquiv` sends the class of a
@@ -479,25 +489,26 @@ theorem sub_kerDelBarTypeQuotientRangeEquiv_mk_mem_range (hkl : p + q + 1 + l = 
     (f : J.typeForms (F := ℂ) p (q + 1)) -
         (J.kerDelBarTypeQuotientRangeEquiv o hJ hN hkl (Submodule.Quotient.mk f) :
           J.typeForms (F := ℂ) p (q + 1)) ∈
-      LinearMap.range (J.delBarType (F := ℂ) p q) :=
-  LinearMap.sub_kerQuotientRangeEquivOfDisjoint_mk_mem_range _ _ f
+      LinearMap.range (J.delBarType (F := ℂ) p q) := by
+  rw [kerDelBarTypeQuotientRangeEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
+  exact LinearMap.sub_kerQuotientRangeEquivOfDisjoint_mk_mem_range _ _ f
 
 omit [T2Space M] [CompactSpace M] in
 /-- The harmonic forms of type `(p, q + 1)` are finite-dimensional when the harmonic sections of
 `ℂ ⊗ Λ^{p+q+1} T*M` are, as they inject into them. -/
-private theorem finiteDimensional_harmonicTypeForms_of_finiteDimensional
+private theorem finiteDimensional_delBarHarmonicTypeForms_of_finiteDimensional
     (hkl : p + q + 1 + l = 2 * d)
     [FiniteDimensional ℂ ↥(LinearMap.ker (J.delBarCodifferentialSection o hkl) ⊓
       LinearMap.ker (J.delBarSection (p + q + 1)))] :
-    FiniteDimensional ℂ (J.harmonicTypeForms o hkl) := by
+    FiniteDimensional ℂ (J.delBarHarmonicTypeForms o hkl) := by
   -- The harmonic forms of type `(p, q + 1)` are harmonic sections.
-  let f : J.harmonicTypeForms o hkl →ₗ[ℂ]
+  let f : J.delBarHarmonicTypeForms o hkl →ₗ[ℂ]
       ↥(LinearMap.ker (J.delBarCodifferentialSection o hkl) ⊓
         LinearMap.ker (J.delBarSection (p + q + 1))) :=
     ((complexifiedFormSectionEquiv I₀ M (p + q + 1)).symm.toLinearMap ∘ₗ
-      (J.typeForms (F := ℂ) p (q + 1)).subtype ∘ₗ (J.harmonicTypeForms o hkl).subtype).codRestrict
-      _ fun β ↦ by
-        obtain ⟨h₁, h₂⟩ := (J.mem_harmonicTypeForms o hkl _).1 β.property
+      (J.typeForms (F := ℂ) p (q + 1)).subtype ∘ₗ
+        (J.delBarHarmonicTypeForms o hkl).subtype).codRestrict _ fun β ↦ by
+        obtain ⟨h₁, h₂⟩ := (J.mem_delBarHarmonicTypeForms o hkl _).1 β.property
         exact Submodule.mem_inf.2
           ⟨(complexifiedFormSectionEquiv I₀ M (p + q)).injective (by simpa using h₁),
             (complexifiedFormSectionEquiv I₀ M (p + q + 1 + 1)).injective (by simpa using h₂)⟩
@@ -510,10 +521,10 @@ manifold, in every bidegree with `0 < p + q + 1 ≤ 2d`, for every smooth almost
 `J` skew-adjoint for the metric at every point. No integrability of `J` is needed. For integrable
 `J`, by `TauCeti.SmoothAlmostComplexStructure.kerDelBarTypeQuotientRangeEquiv`, so is the cohomology
 of `∂bar` in bidegree `(p, q + 1)`. -/
-theorem finiteDimensional_harmonicTypeForms (hkl : p + q + 1 + l = 2 * d) :
-    FiniteDimensional ℂ (J.harmonicTypeForms o hkl) :=
+theorem finiteDimensional_delBarHarmonicTypeForms (hkl : p + q + 1 + l = 2 * d) :
+    FiniteDimensional ℂ (J.delBarHarmonicTypeForms o hkl) :=
   have := J.finiteDimensional_ker_delBarCodifferentialSection_inf_ker o hJ hkl
-  J.finiteDimensional_harmonicTypeForms_of_finiteDimensional o hkl
+  J.finiteDimensional_delBarHarmonicTypeForms_of_finiteDimensional o hkl
 
 end Bidegree
 

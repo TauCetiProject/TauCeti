@@ -121,6 +121,39 @@ theorem isSectionClassicalElliptic_comp_add_comp_of_exact_of_forall_integral_inn
     ((LinearMap.isFormalAdjoint_iff_forall_integral_inner_eq hE hF).2 hPP')
     ((LinearMap.isFormalAdjoint_iff_forall_integral_inner_eq hF hG).2 hQQ') hexact
 
+/-- The set-up of the Hodge theory of an exact symbol sequence, for Hermitian metrics: a formal
+adjoint `P'` of `P` is classical, and the calculus supplies a classical formal adjoint `Q'` of `Q`
+for which the Laplacian `P P' + Q' Q` is elliptic. -/
+private theorem mem_and_exists_isSectionClassicalElliptic_of_exact
+    [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ X G)
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); X, G⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hexact : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
+      Function.Exact (sectionClassicalPrincipalSymbol m P x ξ)
+        (sectionClassicalPrincipalSymbol m Q x ξ)) :
+    P' ∈ sectionClassicalPseudodifferentialOperators m ∧
+      ∃ Q' ∈ sectionClassicalPseudodifferentialOperators m,
+        (∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) ∧
+          IsSectionClassicalElliptic (2 * m) (P ∘ₗ P' + Q' ∘ₗ Q) := by
+  have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
+  obtain ⟨Q', hQ', hQQ'⟩ :=
+    exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_inner_eq hμ hF hG hQ
+  exact ⟨mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE hF hP
+    hPP', Q', hQ', hQQ',
+    isSectionClassicalElliptic_comp_add_comp_of_exact_of_forall_integral_inner_eq hμ hE hF hG hP hQ
+      hPP' hQQ' hexact⟩
+
 /-- **Closed smooth sections of an elliptic complex are exact up to harmonic ones.** On a compact
 manifold let `Γ(E) --P--> Γ(F) --Q--> Γ(G)` be classical pseudodifferential operators of order
 `m > 0` between bundles with smooth Hermitian metrics, with `Q ∘ P = 0`, whose principal symbols
@@ -150,16 +183,12 @@ theorem ker_eq_range_sup_ker_inf_ker_of_exact
         (sectionClassicalPrincipalSymbol m Q x ξ)) :
     LinearMap.ker Q = LinearMap.range P ⊔ (LinearMap.ker P' ⊓ LinearMap.ker Q) := by
   have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
-  -- The formal adjoint `P'` of `P` is classical, and the calculus supplies one of `Q`.
-  have hP' := mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE hF
-    hP hPP'
-  obtain ⟨Q', hQ', hQQ'⟩ :=
-    exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_inner_eq hμ hF hG hQ
+  obtain ⟨hP', Q', hQ', hQQ', hΔ⟩ :=
+    mem_and_exists_isSectionClassicalElliptic_of_exact hμ hE hF hG hP hQ hPP' hexact
   have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hE
   have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hF
   have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hG
-  exact (isSectionClassicalElliptic_comp_add_comp_of_exact_of_forall_integral_inner_eq hμ hE hF hG
-    hP hQ hPP' hQQ' hexact).ker_eq_range_sup_ker_inf_ker hμ hF hP hP' hQ hQ' hPP' hQQ' hQP hm
+  exact hΔ.ker_eq_range_sup_ker_inf_ker hμ hF hP hP' hQ hQ' hPP' hQQ' hQP hm
 
 /-- **The harmonic sections of an elliptic complex are finite-dimensional, for Hermitian
 metrics.** On a compact manifold let `Γ(E) --P--> Γ(F) --Q--> Γ(G)` be classical pseudodifferential
@@ -188,16 +217,12 @@ theorem finiteDimensional_ker_inf_ker_of_exact_of_forall_integral_inner_eq
         (sectionClassicalPrincipalSymbol m Q x ξ)) :
     FiniteDimensional ℂ ↥(LinearMap.ker P' ⊓ LinearMap.ker Q) := by
   have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
-  -- The formal adjoint `P'` of `P` is classical, and the calculus supplies one of `Q`.
-  have hP' := mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE hF
-    hP hPP'
-  obtain ⟨Q', hQ', hQQ'⟩ :=
-    exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_inner_eq hμ hF hG hQ
+  obtain ⟨hP', Q', hQ', hQQ', hΔ⟩ :=
+    mem_and_exists_isSectionClassicalElliptic_of_exact hμ hE hF hG hP hQ hPP' hexact
   have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hE
   have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hF
   have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hG
-  exact (isSectionClassicalElliptic_comp_add_comp_of_exact_of_forall_integral_inner_eq hμ hE hF hG
-    hP hQ hPP' hQQ' hexact).finiteDimensional_ker_inf_ker hμ hF hP hP' hQ hQ' hPP' hQQ' hm
+  exact hΔ.finiteDimensional_ker_inf_ker hμ hF hP hP' hQ hQ' hPP' hQQ' hm
 
 /-- `TauCeti.finiteDimensional_ker_quotient_range_of_exact` for bundles with given smooth Hermitian
 metrics. -/
@@ -231,16 +256,14 @@ private theorem finiteDimensional_ker_quotient_range_of_hermitian
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
       (n := ∞)
   have hμ := hasSmoothPositiveDensity_riemannianVolume (E := CoordinateSpace n) (M := M)
-  obtain ⟨P', hP', hPP'⟩ :=
+  obtain ⟨P', -, hPP'⟩ :=
     exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_inner_eq hμ hE hF hP
-  obtain ⟨Q', hQ', hQQ'⟩ :=
-    exists_mem_sectionClassicalPseudodifferentialOperators_forall_integral_inner_eq hμ hF hG hQ
+  -- The Laplacian is elliptic, since the symbol sequence is exact.
+  obtain ⟨hP', Q', hQ', hQQ', hΔ⟩ :=
+    mem_and_exists_isSectionClassicalElliptic_of_exact hμ hE hF hG hP hQ hPP' hexact
   have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hE
   have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hF
   have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hG
-  -- The Laplacian is elliptic, since the symbol sequence is exact.
-  have hΔ := isSectionClassicalElliptic_comp_add_comp_of_exact_of_forall_integral_inner_eq hμ hE hF
-    hG hP hQ hPP' hQQ' hexact
   exact hΔ.finiteDimensional_ker_quotient_range hμ hF hP hP' hQ hQ' hPP' hQQ' hQP hm
 
 end Hermitian

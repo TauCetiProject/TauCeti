@@ -30,7 +30,10 @@ integrability of `J` is needed. If the Nijenhuis tensor of `J` vanishes, then `�
 (`TauCeti.SmoothAlmostComplexStructure.delBarSection_comp_delBarSection`).
 
 The projections onto the components of type `(p,q)` are read on sections as well
-(`TauCeti.SmoothAlmostComplexStructure.typeProjectionSection`). They are differential operators of
+(`TauCeti.SmoothAlmostComplexStructure.typeProjectionSection`). They are complementary idempotents
+summing to the identity
+(`TauCeti.SmoothAlmostComplexStructure.typeProjectionSection_typeProjectionSection`,
+`TauCeti.SmoothAlmostComplexStructure.sum_typeProjectionSection`), differential operators of
 order zero, and `∂bar = ∑ π^{p,q+1} d π^{p,q}` on sections
 (`TauCeti.SmoothAlmostComplexStructure.delBarSection_eq_sum_typeProjectionSection`).
 
@@ -151,6 +154,32 @@ theorem complexifiedFormSectionEquiv_typeProjectionSection (p q : ℕ)
     complexifiedFormSectionEquiv I M k (J.typeProjectionSection k p q σ) =
       J.typeProjection p q (complexifiedFormSectionEquiv I M k σ) := by
   simp [typeProjectionSection]
+
+/-- The type-`(p,q)` projection of sections of `ℂ ⊗ Λᵏ T*M` vanishes unless `p + q = k`. -/
+@[simp]
+theorem typeProjectionSection_eq_zero {p q : ℕ} (hpq : p + q ≠ k) :
+    J.typeProjectionSection k p q = 0 := by
+  ext1 σ
+  apply (complexifiedFormSectionEquiv I M k).injective
+  simp [J.typeProjection_eq_zero hpq]
+
+/-- The type projections of sections are complementary idempotents. -/
+@[simp]
+theorem typeProjectionSection_typeProjectionSection (p q p' q' : ℕ)
+    (σ : Cₛ^∞⟮I; Complexification (E [⋀^Fin k]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)⟯) :
+    J.typeProjectionSection k p' q' (J.typeProjectionSection k p q σ) =
+      if (p', q') = (p, q) then J.typeProjectionSection k p q σ else 0 := by
+  apply (complexifiedFormSectionEquiv I M k).injective
+  split_ifs with h <;> simp [h]
+
+/-- Every smooth section of `ℂ ⊗ Λᵏ T*M` is the sum of its components of each type. -/
+theorem sum_typeProjectionSection
+    (σ : Cₛ^∞⟮I; Complexification (E [⋀^Fin k]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)⟯) :
+    ∑ pq ∈ Finset.antidiagonal k, J.typeProjectionSection k pq.1 pq.2 σ = σ := by
+  apply (complexifiedFormSectionEquiv I M k).injective
+  simp [map_sum, sum_typeProjection]
 
 /-- **The type projections are fibrewise**: the value at `x` of the type-`(p,q)` component of `σ`,
 read as a complex-valued form, is the type-`(p,q)` component of `σ x`. -/
