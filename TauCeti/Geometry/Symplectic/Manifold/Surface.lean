@@ -159,7 +159,19 @@ theorem Tames.exists_nonneg_eval₂_map_eq_mul {J : SmoothAlmostComplexStructure
   have hx := tames_iff.1 h x
   have hy := h.eval₂_nonneg y
   simp only [SmoothBundleForm.eval₂_apply] at hx hy ⊢
-  exact (σ.val x).exists_nonneg_apply_map_eq_mul hE (σ.val y) hx hy T hT
+  have : Nontrivial (TangentSpace I x) := Module.nontrivial_of_finrank_eq_succ (M := E) hE
+  obtain ⟨u, hu⟩ := exists_ne (0 : TangentSpace I x)
+  have hpos : 0 < σ.val x ![u, J x u] := hx u hu
+  refine ⟨σ.val y ![T u, J y (T u)] / σ.val x ![u, J x u], div_nonneg (hy _) hpos.le,
+    fun v v' ↦ ?_⟩
+  have hpull := (σ.val x).apply_eq_div_smul (by simpa using hE)
+    ((σ.val y).compContinuousLinearMap T) hpos.ne' ![v, v']
+  have hcomp (v₁ v₂ : TangentSpace I x) : ⇑T ∘ ![v₁, v₂] = ![T v₁, T v₂] := by
+    ext i
+    fin_cases i <;> simp
+  simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply, hcomp, hT,
+    smul_eq_mul] at hpull
+  rw [hpull, div_mul_eq_mul_div, mul_comm (σ.val x _), ← div_mul_eq_mul_div]
 
 open scoped TauCeti.ComplexManifold in
 /-- **Maps of nonnegative Jacobian and taming forms.** Let `σ` be a two-form taming the complex

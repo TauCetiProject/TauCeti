@@ -377,18 +377,24 @@ theorem SmoothTwoForm.Tames.eval₂_mfderiv_pos {σ : SmoothTwoForm KS S}
     0 < Ω.eval₂ (u z) (mfderiv KS I u z ξ) (mfderiv KS I u z ξ') := by
   have hσ' := tames_iff.1 hσ z
   have hΩ' := tames_iff.1 hΩ (u z)
-  have hΩ₀ := hΩ.eval₂_nonneg (u z)
-  simp only [SmoothBundleForm.eval₂_apply] at hσ' hΩ' hΩ₀ hξ ⊢
-  -- `u^* Ω` is a nonnegative multiple of `σ` at `z`, and it is not zero.
-  obtain ⟨c, hc, hcσ⟩ := (σ.val z).exists_nonneg_apply_map_eq_mul hS (Ω.val (u z)) hσ' hΩ₀
-    (mfderiv KS I u z) hu.mfderiv_apply_commute
-  refine (mul_pos (hc.lt_of_ne' fun h0 ↦ ?_) hξ).trans_eq (hcσ ξ ξ').symm
+  simp only [SmoothBundleForm.eval₂_apply] at hσ' hΩ' hξ ⊢
   have hξ0 : ξ ≠ 0 := by
     rintro rfl
     exact hξ.ne' ((σ.val z).map_coord_zero 0 rfl)
-  have h := hΩ' (mfderiv KS I u z ξ) ((map_ne_zero_iff _ hinj).2 hξ0)
-  exact h.ne' <| (congrArg (fun ζ ↦ Ω.val (u z) ![mfderiv KS I u z ξ, ζ])
-    (hu.mfderiv_apply_commute ξ).symm).trans ((hcσ ξ _).trans (by rw [h0, zero_mul]))
+  -- `u^* Ω` is a positive multiple of `σ` at `z`.
+  have hpos : 0 < σ.val z ![ξ, j z ξ] := hσ' ξ hξ0
+  have hΩpos : 0 < Ω.val (u z) ![mfderiv KS I u z ξ, J (u z) (mfderiv KS I u z ξ)] :=
+    hΩ' _ ((map_ne_zero_iff _ hinj).2 hξ0)
+  have hpull := (σ.val z).apply_eq_div_smul (by simpa using hS)
+    ((Ω.val (u z)).compContinuousLinearMap (mfderiv KS I u z)) hpos.ne' ![ξ, ξ']
+  have hcomp (v₁ v₂ : TangentSpace KS z) :
+      ⇑(mfderiv KS I u z) ∘ ![v₁, v₂] = ![mfderiv KS I u z v₁, mfderiv KS I u z v₂] := by
+    ext i
+    fin_cases i <;> simp
+  simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply, hcomp,
+    hu.mfderiv_apply_commute, smul_eq_mul] at hpull
+  rw [hpull]
+  exact mul_pos (div_pos hξ hpos) hΩpos
 
 end Tames
 
