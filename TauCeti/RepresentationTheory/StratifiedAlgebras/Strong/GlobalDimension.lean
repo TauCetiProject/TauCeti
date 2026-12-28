@@ -38,8 +38,8 @@ namespace IsLeftStronglyQuasihereditary
 theorem projectiveDimension_simple_le (h : IsLeftStronglyQuasihereditary D) (i : I) :
     projectiveDimension (D.L i) ≤ (Order.height i : WithBot ℕ∞) + 1 := by
   obtain ⟨hs, he⟩ := (isLeftStronglyQuasihereditary_def D).mp h
-  simpa only [Nat.cast_one] using he.projectiveDimension_simple_le i
-    (fun j _ ↦ ((isLeftStronglyPrestandardlyStratified_def D).mp hs).2 j)
+  exact he.projectiveDimension_simple_le (d := 1) i fun j _ ↦
+    (projectiveDimension_le_iff _ 1).2 (((isLeftStronglyPrestandardlyStratified_def D).mp hs).2 j)
 
 /-- Ringel's layer bound for a strictly increasing layer function, numbered
 from one. The function can give incomparable labels the same layer. -/
@@ -69,8 +69,8 @@ theorem globalDimension_le_of_layer (h : IsLeftStronglyQuasihereditary D)
 theorem globalDimension_le_krullDim_add_one (h : IsLeftStronglyQuasihereditary D) :
     globalDimension.{v} R ≤ Order.krullDim I + 1 := by
   obtain ⟨hs, he⟩ := (isLeftStronglyQuasihereditary_def D).mp h
-  simpa only [Nat.cast_one] using he.globalDimension_le_krullDim_add
-    ((isLeftStronglyPrestandardlyStratified_def D).mp hs).2
+  exact he.globalDimension_le_krullDim_add (d := 1) fun i ↦
+    (projectiveDimension_le_iff _ 1).2 (((isLeftStronglyPrestandardlyStratified_def D).mp hs).2 i)
 
 /-- In particular, global dimension is at most the number of simple classes. -/
 theorem globalDimension_le_natCard (h : IsLeftStronglyQuasihereditary D) :

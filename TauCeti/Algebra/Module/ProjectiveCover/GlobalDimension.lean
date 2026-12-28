@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Module.ProjectiveCover.Detection
 public import TauCeti.Algebra.Module.ProjectiveCover.Ext
 public import TauCeti.RingTheory.GlobalDimension
 import TauCeti.CategoryTheory.Preadditive.LeftPerfect
-import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 /-!
 # Global dimension from labelled simple modules
@@ -40,15 +39,6 @@ variable {R : Type u} [Ring R] {I : Type w} (D : LabelledCovers.{u, v} R I)
 section
 
 variable [EnoughInjectives (ModuleCat.{v} R)]
-
-/-- A common projective dimension bound for the simples in a support bounds
-the projective dimension of any module supported there. -/
-theorem projectiveDimension_le_of_supportedOn {M : ModuleCat.{v} R} {s : Set I}
-    (hM : D.supportedOn s M) {c : WithBot ℕ∞} (h : ∀ i ∈ s, projectiveDimension (D.L i) ≤ c) :
-    projectiveDimension M ≤ c := by
-  refine projectiveDimension_le_of_forall_lt fun n hn ↦ ?_
-  apply D.hasProjectiveDimensionLT_of_supportedOn hM
-  exact fun i hi ↦ projectiveDimension_lt_iff.mp ((h i hi).trans_lt hn)
 
 /-- Over a semiprimary ring, the global dimension is the supremum of the projective
 dimensions of the labelled simples. This includes infinite global dimension and the
