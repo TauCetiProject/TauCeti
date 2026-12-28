@@ -34,15 +34,6 @@ section Graphs
 variable [LinearOrder ι] [OrderTopology ι] [SecondCountableTopology ι]
   [MeasurableSpace ι] [BorelSpace ι] {F : Filtration ι m} {A : Set (ι × Ω)}
 
-/-- A progressive subset of the graph of a stopping time is itself a stopping-time graph. -/
-theorem MeasureTheory.IsStoppingTime.exists_stochGraph_eq_of_subset
-    {τ : Ω → WithTop ι} (hτ : IsStoppingTime F τ) (hA : MeasurableSet[F.progressive] A)
-    (hsub : A ⊆ stochGraph τ) : ∃ σ, IsStoppingTime F σ ∧ stochGraph σ = A := by
-  classical
-  have h := hτ.measurableSet_snd_stochGraph_inter_of_progressive hA
-  refine ⟨_, hτ.piecewise_top h, ?_⟩
-  rw [stochGraph_piecewise_top_snd_image_inter, inter_eq_self_of_subset_right hsub]
-
 /-- A progressive set covered by countably many stopping-time graphs is the disjoint union
 of stopping-time graphs. The new graphs are subsets of the original ones in order. -/
 theorem MeasurableSet.exists_isStoppingTime_iUnion_stochGraph_eq
