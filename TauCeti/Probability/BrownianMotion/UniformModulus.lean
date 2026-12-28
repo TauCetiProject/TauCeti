@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.BrownianMotion.Basic
 import TauCeti.MeasureTheory.Constructions.Pi.MissedSet
+import TauCeti.MeasureTheory.OuterMeasure.AE
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.BrownianMotion.NormalizedIncrements
 import TauCeti.Probability.BrownianMotion.Reflection
@@ -407,17 +408,19 @@ are at most `c √(2 h log (1 / h))`. -/
 theorem ae_eventually_forall_abs_sub_le_mul_sqrt_mul_log (hB : IsBrownianReal B P) :
     ∀ᵐ ω ∂P, ∀ c > 1, ∀ T : ℝ≥0, ∀ᶠ h : ℝ≥0 in 𝓝[>] 0, ∀ s ≤ T, ∀ t ≤ T, dist s t ≤ h →
       |B s ω - B t ω| ≤ c * √(2 * h * log (1 / h)) := by
-  have hall : ∀ᵐ ω ∂P, ∀ k K : ℕ, ∀ᶠ h : ℝ≥0 in 𝓝[>] 0, ∀ s ≤ (K : ℝ≥0), ∀ t, s ≤ t → t ≤ s + h →
-      |B t ω - B s ω| ≤ (1 + 1 / ((k : ℝ) + 1)) * √(2 * h * log (1 / h)) :=
-    ae_all_iff.2 fun k ↦ ae_all_iff.2 fun K ↦
-      hB.ae_eventually_abs_sub_le_of_lt (lt_add_of_pos_right 1 (by positivity)) K
+  have hall : ∀ᵐ ω ∂P, ∀ c > (1 : ℝ), ∀ K : ℕ, ∀ᶠ h : ℝ≥0 in 𝓝[>] 0, ∀ s ≤ (K : ℝ≥0), ∀ t,
+      s ≤ t → t ≤ s + h → |B t ω - B s ω| ≤ c * √(2 * h * log (1 / h)) :=
+    TauCeti.ae_forall_gt_of_frequently_nhdsGT
+      (fun ω _ _ hle hω K ↦ (hω K).mono fun _ hh s hs t hst hth ↦
+        (hh s hs t hst hth).trans (by gcongr))
+      (eventually_mem_nhdsWithin.mono fun _ hc ↦
+        ae_all_iff.2 fun K : ℕ ↦ hB.ae_eventually_abs_sub_le_of_lt hc K).frequently
   filter_upwards [hall] with ω hω c hc T
-  obtain ⟨k, hk⟩ := exists_nat_one_div_lt (sub_pos.2 hc)
   obtain ⟨K, hK⟩ := exists_nat_ge T
-  filter_upwards [hω k K] with h hh
+  filter_upwards [hω c hc K] with h hh
   have key {s t : ℝ≥0} (ht : t ≤ T) (hst : s ≤ t) (hd : dist s t ≤ h) :
       |B t ω - B s ω| ≤ c * √(2 * h * log (1 / h)) := by
-    refine (hh s ((hst.trans ht).trans hK) t hst ?_).trans (by gcongr; linarith)
+    refine hh s ((hst.trans ht).trans hK) t hst ?_
     rw [dist_comm, NNReal.dist_eq] at hd
     rw [← NNReal.coe_le_coe, NNReal.coe_add]
     linarith [le_abs_self ((t : ℝ) - s)]
