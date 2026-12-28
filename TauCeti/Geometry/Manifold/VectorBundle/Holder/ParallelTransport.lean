@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Parallel.Estimate
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
+import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.FiberNorm
 import TauCeti.Analysis.Holder.OpenSet.Zero
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Geometry.Manifold.Riemannian.ShortCurve
@@ -178,37 +179,6 @@ private theorem norm_coord_sub_le_of_norm_sub_le (A : FiniteBundleAtlas E M F V)
         have h1 : 0 ≤ (C₁ : ℝ) * ((C₂ + 1) * P) := by positivity
         have h2 : 0 ≤ (C₃ : ℝ) * ((C₂ + 1) * (d * v)) := by positivity
         nlinarith
-
-omit [NormedSpace ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)] in
-/-- **The fibre norms and the readings of a section bound each other.** -/
-theorem exists_forall_norm_coord_le_and_norm_le [ContinuousFiberNorm F V]
-    (A : FiniteBundleAtlas E M F V) :
-    ∃ C : ℝ≥0, (∀ (u : ∀ x, V x) (B : ℝ), (∀ x, ‖u x‖ ≤ B) →
-        ∀ i, ∀ y ∈ A.image i, ‖A.coord i u y‖ ≤ C * B) ∧
-      ∀ (u : ∀ x, V x) (B : ℝ), (∀ i, ∀ y ∈ A.image i, ‖A.coord i u y‖ ≤ B) →
-        ∀ x, ‖u x‖ ≤ C * B := by
-  choose C₁ C₂ h using fun i ↦ (A.triv i).exists_norm_symm_le_and_norm_le_of_isCompact ℝ
-    (A.isCompact_closure_dom i) (A.closure_dom_subset_baseSet i)
-  obtain ⟨C₁', hC₁⟩ := Finite.exists_le C₁
-  obtain ⟨C₂', hC₂⟩ := Finite.exists_le C₂
-  -- The value of a section is read back from its reading by the inverse trivialization.
-  have hu (u : ∀ x, V x) {i : Fin A.n} {x : M} (hx : x ∈ A.dom i) :
-      (A.triv i).symm x (A.coord i u (A.chart i x)) = u x := by
-    have hb := A.dom_subset_baseSet i hx
-    rw [A.coord_chart_eq_continuousLinearMapAt u hx, ← (A.triv i).symmL_apply (R := ℝ) hb,
-      (A.triv i).symmL_continuousLinearMapAt hb]
-  refine ⟨max C₁' C₂', fun u B hB i y hy ↦ ?_, fun u B hB x ↦ ?_⟩
-  · obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hy
-    have h2 := (h i x (subset_closure hx) (A.coord i u (A.chart i x))).2
-    rw [hu u hx] at h2
-    refine h2.trans (mul_le_mul ?_ (hB x) (norm_nonneg _) (by positivity))
-    exact_mod_cast (hC₂ i).trans (le_max_right _ _)
-  · obtain ⟨i, hx⟩ := A.exists_mem_dom x
-    have h1 := (h i x (subset_closure hx) (A.coord i u (A.chart i x))).1
-    rw [hu u hx] at h1
-    refine h1.trans (mul_le_mul ?_ (hB i _ (A.mem_image.2 ⟨x, hx, rfl⟩)) (norm_nonneg _)
-      (by positivity))
-    exact_mod_cast (hC₁ i).trans (le_max_left _ _)
 
 variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
@@ -471,8 +441,8 @@ theorem _root_.TauCeti.HolderSection.exists_norm_le_mul_add_of_hasParallelIncrem
     exact hb y y.property
   · convert hh using 1
     funext y
-    rw [CkHolderSpaceOn.zeroEquivHolderSpace_apply, ← HolderSection.coord_toSection]
-    rfl
+    rw [CkHolderSpaceOn.zeroEquivHolderSpace_apply, ← HolderSection.coord_toSection,
+      Set.domRestrict_apply]
   · push_cast
     have : 0 ≤ (C₀ : ℝ) * κ + C * B + C * C₀ * κ := by positivity
     linarith

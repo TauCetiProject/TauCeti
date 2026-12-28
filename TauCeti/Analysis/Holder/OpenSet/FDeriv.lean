@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.OpenSet.Basic
+import TauCeti.Analysis.Holder.OpenSet.Zero
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -38,7 +39,11 @@ controls the `C^{k+1,α}` norm once its lower order part is controlled.
 * `TauCeti.CkHolderSpaceOn.norm_eq_norm_toBoundedContinuousFunction_add_norm_fderivL`: the norm of
   `f` is the supremum norm of `f` plus the norm of its derivative.
 * `TauCeti.CkHolderSpaceOn.exists_apply_eq_of_forall_fderiv_eq`: a bounded differentiable function
-  whose derivative is `C^{k,α}` on `Ω` is `C^{k+1,α}` on `Ω`.
+  whose derivative is `C^{k,α}` on `Ω` is `C^{k+1,α}` on `Ω`, with the case `k = 0` for `α > 0` and
+  bounded `Ω` in the form
+  `TauCeti.CkHolderSpaceOn.exists_apply_eq_of_differentiableOn_of_holderOnWith`: a bounded
+  function that is differentiable on `Ω` with an `α`-Hölder derivative on `Ω` defines an element of
+  `C^{1,α}(Ω)`.
 -/
 
 public section
@@ -230,6 +235,19 @@ theorem exists_apply_eq_of_forall_fderiv_eq {g : E → F} (hg : DifferentiableOn
   · rw [funext (hsucc k k.lt_succ_self)]
     exact ((continuousMultilinearCurryRightEquiv' ℝ k E F).symm.isometry.holderWith_comp_iff.mpr
       g'.memHolder_iteratedFDeriv.holderWith).memHolder
+
+/-- **A criterion for `C^{1,α}(Ω)`.** Let `α > 0`. On a bounded open set `Ω`, a function that is
+differentiable and bounded on `Ω`, with derivative equal on `Ω` to a map `g'` which is `α`-Hölder
+on `Ω`, defines an element of `C^{1,α}(Ω)`. This is the case `k = 0` of
+`TauCeti.CkHolderSpaceOn.exists_apply_eq_of_forall_fderiv_eq`. -/
+theorem exists_apply_eq_of_differentiableOn_of_holderOnWith (hα : 0 < α) {g : E → F}
+    {g' : E → E →L[ℝ] F} {K : ℝ≥0} (hΩ : Bornology.IsBounded (Ω : Set E))
+    (hg : DifferentiableOn ℝ g Ω) (hgb : ∃ C, ∀ x ∈ Ω, ‖g x‖ ≤ C) (hg' : HolderOnWith K α g' Ω)
+    (hfd : ∀ x ∈ Ω, fderiv ℝ g x = g' x) : ∃ f : CkHolderSpaceOn 1 α Ω F, ∀ x : Ω, f x = g x :=
+  let ⟨C, hC⟩ := hgb
+  exists_apply_eq_of_forall_fderiv_eq (k := 0) hg ⟨C, fun x ↦ hC x x.property⟩
+    (g' := zeroEquivHolderSpace.symm (HolderSpace.ofHolderOnWith hα hΩ hg')) fun x ↦ by
+      rw [zeroEquivHolderSpace_symm_apply, HolderSpace.ofHolderOnWith_apply, hfd x x.property]
 
 end CkHolderSpaceOn
 

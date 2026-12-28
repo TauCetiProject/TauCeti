@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Inclusion
 import TauCeti.Analysis.Holder.OpenSet.Zero
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
-import TauCeti.Geometry.Manifold.VectorBundle.Holder.ContMDiffSection
+import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
 
 /-!
 # Covariant derivatives on Hölder sections and the connection norm
@@ -67,8 +67,8 @@ the `C^{k+1,α}` norm of `uᵢ` is its supremum norm plus the `C^{k,α}` norm of
   `‖u‖_{C^{k,α}} + ‖∇u‖_{C^{k,α}}`.
 * `IsCovariantDerivativeOn.exists_norm_inclusionSuccL_add_norm_holderL_le`: the connection norm
   is bounded by the finite-chart norm, so the two norms are equivalent.
-* `IsCovariantDerivativeOn.memHolderSection_tangentHom_iff`: a `C¹` section is of class `C^{k+1,α}`
-  exactly when its covariant derivative is of class `C^{k,α}`.
+* `IsCovariantDerivativeOn.memHolderSection_tangentHom_iff`: a differentiable section is of class
+  `C^{k+1,α}` exactly when its covariant derivative is of class `C^{k,α}`.
 * `IsCovariantDerivativeOn.exists_norm_le_mul_add_norm_holderL`: in the bound of the finite-chart
   norm by the connection norm, the lower-order term may be replaced by the supremum of the readings.
 
@@ -236,31 +236,53 @@ theorem memHolderSection_tangentHom {s : ∀ x, V x} (hsec : A.MemHolderSection 
 
 /-! ### Regularity from the covariant derivative -/
 
-include hcov in
-/-- A covariant derivative of class `C^{k+2}` is of class `C^{k+1}`. -/
-private theorem contMDiffCovariantDerivativeOn_of_succ
-    (hs : ContMDiffCovariantDerivativeOn F ((k + 1 : ℕ) + 1) cov univ) :
-    ContMDiffCovariantDerivativeOn F (k + 1) cov univ :=
-  have : ENat.LEInfty (((k + 1 : ℕ) : ℕ∞ω) + 1) := ⟨mod_cast le_top⟩
-  have : ContMDiffVectorBundle (((k + 1 : ℕ) : ℕ∞ω) + 1 + 1) F V 𝓘(ℝ, E) :=
-    .of_le (n := ∞) (mod_cast le_top)
-  have h : CovariantDerivative.ContMDiffCovariantDerivative
-      (⟨cov, hcov⟩ : CovariantDerivative 𝓘(ℝ, E) F V) (((k + 1 : ℕ) : ℕ∞ω) + 1) := ⟨hs⟩
-  (h.of_le (by push_cast; exact le_self_add)).contMDiff
+include hcov hs hα in
+/-- A differentiable section with `C^{k,α}` covariant derivative is of class `C^{0,α}`: on a ball
+inside a chart image, its reading is bounded, and so is its derivative `d sᵢ = (∇s)ᵢ - Zᵢ sᵢ`. -/
+private theorem memHolderSection_zero_of_tangentHom {s : ∀ x, V x}
+    (hd : MDifferentiable 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) fun x ↦ TotalSpace.mk' F x (s x))
+    (h : A.tangentHom.MemHolderSection k α (cov s)) : A.MemHolderSection 0 α s := by
+  have := FiniteDimensional.proper_real E
+  refine memHolderSection_of_forall_exists_opens (A := A) A hα (n := ∞) (mod_cast le_top) fun x ↦ ?_
+  obtain ⟨i, hi⟩ := A.exists_mem_dom x
+  obtain ⟨r, hr, hri⟩ := Metric.isOpen_iff.1 (A.image i).isOpen _ (A.mem_image.2 ⟨x, hi, rfl⟩)
+  have hK : Metric.closedBall (A.chart i x) (r / 2) ⊆ A.image i :=
+    (Metric.closedBall_subset_ball (half_lt_self hr)).trans hri
+  have hdiff := A.differentiableOn_coord_image hd i
+  obtain ⟨N, hN⟩ := (isCompact_closedBall (A.chart i x) (r / 2)).exists_bound_of_continuousOn
+    (hdiff.continuousOn.mono hK)
+  have hN₀ : 0 ≤ N := (norm_nonneg _).trans (hN _ (Metric.mem_closedBall_self (by positivity)))
+  obtain ⟨g, hg⟩ := memHolderSection_iff.1 h i
+  set Z := chartZeroOrderHolder hcov hs A hα i
+  let U : TopologicalSpace.Opens E := ⟨Metric.ball (A.chart i x) (r / 2), Metric.isOpen_ball⟩
+  have hUK : (U : Set E) ⊆ Metric.closedBall (A.chart i x) (r / 2) := Metric.ball_subset_closedBall
+  -- `d sᵢ = (∇s)ᵢ - Zᵢ sᵢ`
+  have hderiv (y : U) : ‖fderiv ℝ (A.coord i s) y‖ ≤ ‖g‖ + ‖Z‖ * N := by
+    have hy : (y : E) ∈ A.image i := hK (hUK y.property)
+    have h' := (hcov.mono (subset_univ _)).coord_tangentHom_eq_fderiv_add_chartZeroOrder hy (hd _)
+    rw [← sub_eq_iff_eq_add] at h'
+    rw [← h', ← hg ⟨y, (A.image_tangentHom i).symm.le hy⟩,
+      ← chartZeroOrderHolder_apply hcov hs A hα i ⟨y, hy⟩]
+    refine (norm_sub_le _ _).trans (add_le_add (CkHolderSpaceOn.norm_apply_le _ _) ?_)
+    refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
+    gcongr
+    · exact CkHolderSpaceOn.norm_apply_le _ _
+    · exact hN _ (hUK y.property)
+  obtain ⟨f, hf, -⟩ := CkHolderSpaceOn.exists_apply_eq_and_norm_le_of_norm_fderiv_le (Ω := U)
+    (convex_ball _ _) hα (hdiff.mono (hUK.trans hK)) hN₀ (by positivity)
+    (fun y ↦ hN _ (hUK y.property)) hderiv
+  exact ⟨i, hi, U, Metric.mem_ball_self (half_pos hr), f, hf⟩
 
 include hcov hs hconv hα in
-/-- A `C¹` section of class `C^{k,α}` with `C^{k,α}` covariant derivative is of class `C^{k+1,α}`:
-in chart `i`, `d sᵢ = (∇s)ᵢ - Zᵢ sᵢ`. -/
+/-- A differentiable section of class `C^{k,α}` with `C^{k,α}` covariant derivative is of class
+`C^{k+1,α}`: in chart `i`, `d sᵢ = (∇s)ᵢ - Zᵢ sᵢ`. -/
 private theorem memHolderSection_succ_of_tangentHom {s : ∀ x, V x}
-    (hd : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) 1 fun x ↦ TotalSpace.mk' F x (s x))
+    (hd : MDifferentiable 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) fun x ↦ TotalSpace.mk' F x (s x))
     (hsec : A.MemHolderSection k α s) (h : A.tangentHom.MemHolderSection k α (cov s)) :
     A.MemHolderSection (k + 1) α s := memHolderSection_iff.2 fun i ↦ by
   obtain ⟨f, hf⟩ := memHolderSection_iff.1 hsec i
   obtain ⟨g, hg⟩ := memHolderSection_iff.1 h i
-  have hdiff : DifferentiableOn ℝ (A.coord i s) (A.image i) :=
-    ContDiffOn.differentiableOn (A.contDiffOn_coord_image (k := 1) (mod_cast hd) i)
-      (by norm_num)
-  refine CkHolderSpaceOn.exists_apply_eq_of_forall_fderiv_eq hdiff
+  refine CkHolderSpaceOn.exists_apply_eq_of_forall_fderiv_eq (A.differentiableOn_coord_image hd i)
     ⟨‖f‖, fun y ↦ by rw [← hf]; exact f.norm_apply_le y⟩
     (g' := CkHolderSpaceOn.restrictL (A.image_tangentHom i).ge g -
       (ContinuousLinearMap.id ℝ (F →L[ℝ] E →L[ℝ] F)).compCkHolderOn₂ (hconv i) hα
@@ -269,29 +291,32 @@ private theorem memHolderSection_succ_of_tangentHom {s : ∀ x, V x}
     ContinuousLinearMap.compCkHolderOn₂_apply, ContinuousLinearMap.id_apply,
     chartZeroOrderHolder_apply, hf, hg,
     (hcov.mono (subset_univ _)).coord_tangentHom_eq_fderiv_add_chartZeroOrder y.property
-      (hd.mdifferentiable one_ne_zero _), add_sub_cancel_right]
+      (hd _), add_sub_cancel_right]
 
 include hcov hs hconv hα in
 /-- **The covariant derivative detects Hölder regularity.** For an atlas with convex chart images,
-`α ≤ 1` and a `C^{k+1}` covariant derivative `∇`, a `C¹` section `s` is of class `C^{k+1,α}` if and
-only if `∇s` is of class `C^{k,α}`. -/
+`α ≤ 1` and a `C^{k+1}` covariant derivative `∇`, a differentiable section `s` is of class
+`C^{k+1,α}` if and only if `∇s` is of class `C^{k,α}`. -/
 theorem memHolderSection_tangentHom_iff {s : ∀ x, V x}
-    (hd : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) 1 fun x ↦ TotalSpace.mk' F x (s x)) :
+    (hd : MDifferentiable 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) fun x ↦ TotalSpace.mk' F x (s x)) :
     A.tangentHom.MemHolderSection k α (cov s) ↔ A.MemHolderSection (k + 1) α s := by
   refine ⟨fun h ↦ ?_, hcov.memHolderSection_tangentHom hs A hconv hα⟩
   induction k with
   | zero =>
-    have := IsManifold.of_le (I := 𝓘(ℝ, E)) (M := M) (show (1 : WithTop ℕ∞) ≤ ∞ by simp)
-    have := ContMDiffVectorBundle.of_le (F := F) (E := V) (IB := 𝓘(ℝ, E))
-      (show (1 : WithTop ℕ∞) ≤ ∞ by simp)
     exact hcov.memHolderSection_succ_of_tangentHom hs A hconv hα hd
-      (A.memHolderSection_of_contMDiff (n := 1) (by simp) hα hd) h
+      (hcov.memHolderSection_zero_of_tangentHom hs A hα hd h) h
   | succ k ih =>
     have hconv' : ∀ i, Convex ℝ (A.tangentHom.image i : Set E) :=
       fun i : Fin A.n ↦ by simpa only [image_tangentHom] using hconv i
+    -- The connection is also of class `C^{k+1}`.
+    have : ENat.LEInfty (((k + 1 : ℕ) : ℕ∞ω) + 1) := ⟨mod_cast le_top⟩
+    have : ContMDiffVectorBundle (((k + 1 : ℕ) : ℕ∞ω) + 1 + 1) F V 𝓘(ℝ, E) :=
+      .of_le (n := ∞) (mod_cast le_top)
+    have hs' : ContMDiffCovariantDerivativeOn F (k + 1) cov univ :=
+      hcov.contMDiffCovariantDerivativeOn_of_le hs (by push_cast; exact le_self_add)
     obtain ⟨v, hv⟩ := memHolderSection_iff_exists_toSection_eq.1 h
     refine hcov.memHolderSection_succ_of_tangentHom hs A hconv hα hd
-      (ih (hcov.contMDiffCovariantDerivativeOn_of_succ hs)
+      (ih hs'
         (memHolderSection_iff_exists_toSection_eq.2
           ⟨HolderSection.inclusionSuccL A.tangentHom hconv' hα v, ?_⟩)) h
     rw [HolderSection.toSection_inclusionSuccL, hv]
@@ -461,7 +486,12 @@ theorem exists_norm_le_mul_add_norm_holderL :
   | succ k ih =>
     have hconv' : ∀ i, Convex ℝ (A.tangentHom.image i : Set E) :=
       fun i : Fin A.n ↦ by simpa only [image_tangentHom] using hconv i
-    have hs' := hcov.contMDiffCovariantDerivativeOn_of_succ hs
+    -- The connection is also of class `C^{k+1}`.
+    have : ENat.LEInfty (((k + 1 : ℕ) : ℕ∞ω) + 1) := ⟨mod_cast le_top⟩
+    have : ContMDiffVectorBundle (((k + 1 : ℕ) : ℕ∞ω) + 1 + 1) F V 𝓘(ℝ, E) :=
+      .of_le (n := ∞) (mod_cast le_top)
+    have hs' : ContMDiffCovariantDerivativeOn F (k + 1) cov univ :=
+      hcov.contMDiffCovariantDerivativeOn_of_le hs (by push_cast; exact le_self_add)
     obtain ⟨C, hC⟩ := ih hs'
     set J := HolderSection.inclusionSuccL (k := k) A.tangentHom hconv' hα
     refine hcov.exists_norm_le_of_norm_inclusionSuccL_le hs A hconv hα (C := C * (1 + ‖J‖₊))
