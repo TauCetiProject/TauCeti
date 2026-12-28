@@ -272,9 +272,9 @@ end StoredTriple
 
 /-! ### Belyi-map records -/
 
-/-- A row of the LMFDB table of Belyi maps in degree `n`, with its stored fields parsed into Lean
-data. The row describes one Galois orbit of Belyi maps. Its stored degree is the field `deg`,
-which validity identifies with `n`.
+/-- Selected columns of a row of the LMFDB table of Belyi maps in degree `n`, parsed into Lean data.
+The row describes one Galois orbit of Belyi maps. Its stored degree is the field `deg`, which
+validity identifies with `n`.
 
 The stored triples are kept in the database's convention, as `StoredTriple`s, and are listed
 position by position against the stored complex embeddings of the base field: the `i`-th triple

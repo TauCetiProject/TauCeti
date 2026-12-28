@@ -12,11 +12,11 @@ public import TauCeti.Combinatorics.PermutationTriple.LMFDB.PassportRecord.Basic
 # Certification levels of the stored fields of LMFDB Belyi records
 
 A row of the LMFDB tables of Belyi passports or Belyi maps stores many fields, and they are not all
-certified in the same way. This file classifies every stored field of a passport row
-(`TauCeti.PermutationTriple.LMFDB.PassportRecord`) and of a map row
-(`TauCeti.PermutationTriple.LMFDB.BelyiRecord`) into exactly one
-`TauCeti.PermutationTriple.LMFDB.CertificationLevel`, so that no consumer reads more into a record
-than it asserts:
+certified in the same way. This file classifies every field of
+`TauCeti.PermutationTriple.LMFDB.PassportRecord` and of
+`TauCeti.PermutationTriple.LMFDB.BelyiRecord`, which reproduce selected columns of a passport row
+and of a map row, into exactly one `TauCeti.PermutationTriple.LMFDB.CertificationLevel`, so that no
+consumer reads more into a record than it asserts:
 
 * an *intrinsic theorem* is a value determined by the passport alone;
 * a *finite certificate* is checked against finite data supplied with the row;

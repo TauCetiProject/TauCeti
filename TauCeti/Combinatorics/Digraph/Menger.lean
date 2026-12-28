@@ -84,8 +84,8 @@ theorem exists_paths_vertexSeparator_card_eq [Finite V] (hst : s ≠ t) (hadj : 
 after deleting any fewer than `k` other vertices exactly when there are `k` pairwise internally
 vertex-disjoint directed paths between them.
 
-The family `P` may repeat a path. If there is an arrow from `s` to `t`, the path of length one can
-be repeated `k` times, and both sides hold for every `k`. -/
+The family `P` may repeat a path. If `s = t`, or if there is an arrow from `s` to `t`, both sides
+hold for every `k`: repeat the trivial path or the path of length one, respectively. -/
 theorem forall_reachableAvoiding_iff_exists_paths [Finite V] (k : ℕ) :
     (∀ X : Finset V, s ∉ X → t ∉ X → #X < k →
       ReachableAvoiding D.AdjHom (X : Set V) s t) ↔
