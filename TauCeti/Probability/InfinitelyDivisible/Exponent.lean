@@ -464,6 +464,12 @@ theorem HasLevyTriplet.charFun_eq {μ : Measure ℝ} {T : LevyTriplet} (h : HasL
     (t : ℝ) : charFun μ t = cexp (T.exponent t) :=
   h t
 
+/-- The modulus of the characteristic function is the exponential of the real part of the
+Lévy–Khintchine exponent. -/
+theorem HasLevyTriplet.norm_charFun {μ : Measure ℝ} {T : LevyTriplet} (h : HasLevyTriplet μ T)
+    (t : ℝ) : ‖charFun μ t‖ = Real.exp (T.exponent t).re := by
+  rw [h.charFun_eq, Complex.norm_exp]
+
 /-- A measure with a Lévy–Khintchine triplet is a probability measure, since its total mass is
 `charFun μ 0 = exp (ψ(0)) = 1`. -/
 theorem HasLevyTriplet.isProbabilityMeasure {μ : Measure ℝ} {T : LevyTriplet}

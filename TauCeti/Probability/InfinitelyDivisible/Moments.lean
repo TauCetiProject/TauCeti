@@ -99,7 +99,8 @@ theorem norm_exponent_sub_le (hν : Integrable (fun x ↦ x ^ 2) T.levyMeasure) 
   have hGi : Integrable G T.levyMeasure :=
     integrable_cexp_ofReal_mul_I_sub_one_sub hν t
   have hSi : Integrable (fun x ↦ ((S.indicator id x : ℝ) : ℂ)) T.levyMeasure :=
-    (hν.integrableOn.id_compl_Icc_of_sq.integrable_indicator measurableSet_Icc.compl).ofReal
+    ((hν.integrableOn.id_compl_Icc_of_sq one_pos).integrable_indicator
+      measurableSet_Icc.compl).ofReal
   have hsplit (x : ℝ) :
       levyIntegrand t x = G x + (t * I) * ((S.indicator id x : ℝ) : ℂ) := by
     rw [levyIntegrand_def, Real.truncate_def, indicator_compl, Pi.sub_apply, id]
@@ -143,7 +144,7 @@ private theorem HasLevyTriplet.lintegral_lt_top_of_memLp (h : HasLevyTriplet μ 
     filter_upwards [hlim.eventually (ge_mem_nhds one_pos)] with t ht
     have hgap := min_one_div_two_le_one_sub_exp_neg (neg_nonneg.2 (T.re_exponent_nonpos t))
     rw [min_eq_right ht, neg_neg] at hgap
-    rw [probReal_univ, h.charFun_eq, Complex.norm_exp,
+    rw [probReal_univ, h.norm_charFun,
       Real.norm_of_nonneg (neg_nonneg.2 (T.re_exponent_nonpos t)),
       Real.norm_of_nonneg (sub_nonneg.2 (Real.exp_le_one_iff.2 (T.re_exponent_nonpos t)))]
     linarith
@@ -175,7 +176,7 @@ private theorem HasLevyTriplet.memLp_of_lintegral_lt_top (h : HasLevyTriplet μ 
   have h1 := Real.one_sub_le_exp_neg (-(T.exponent t).re)
   have h4 := Real.exp_le_one_iff.2 (T.re_exponent_nonpos t)
   have hJle := hν.integral_one_sub_cos_mul_le t
-  rw [probReal_univ, h.charFun_eq, Complex.norm_exp, Real.norm_of_nonneg (by linarith),
+  rw [probReal_univ, h.norm_charFun, Real.norm_of_nonneg (by linarith),
     Real.norm_of_nonneg (sq_nonneg t)]
   rw [neg_neg] at h1
   have := T.re_exponent t
@@ -245,7 +246,7 @@ theorem HasLevyTriplet.variance_id (h : HasLevyTriplet μ T) (hμ : MemLp id 2 �
     simpa only [← probReal_univ (μ := μc), measureReal_univ_sub_re_charFun] using
       hμc.tendsto_two_mul_integral_one_sub_cos_mul_div_sq
   -- `B t = -2 Re (z t) / t²` tends to `σ² + ∫ x² dν`.
-  have hB : Tendsto (fun t ↦ 2 * -(z t).re / t ^ 2) (𝓝[≠] 0)
+  have hB : Tendsto (fun t ↦ -(z t).re / (t ^ 2 / 2)) (𝓝[≠] 0)
       (𝓝 (T.gaussVar + ∫ x, x ^ 2 ∂T.levyMeasure)) := by
     refine ((hν.tendsto_two_mul_integral_one_sub_cos_mul_div_sq).const_add (T.gaussVar : ℝ)).congr'
       (eventually_nhdsWithin_of_forall fun t (ht : t ≠ 0) ↦ ?_)
@@ -254,6 +255,11 @@ theorem HasLevyTriplet.variance_id (h : HasLevyTriplet μ T) (hμ : MemLp id 2 �
     field_simp
   rw [hvar]
   refine tendsto_nhds_unique hA ?_
-  simpa only [hchar] using Complex.tendsto_two_mul_one_sub_re_exp_div_sq hz hB
+  have hg : Tendsto (fun t : ℝ ↦ t ^ 2 / 2) (𝓝[≠] 0) (𝓝 0) := by
+    simpa using (((continuous_pow 2).tendsto (0 : ℝ)).div_const 2).mono_left nhdsWithin_le_nhds
+  have hzg : z =O[𝓝[≠] 0] fun t ↦ t ^ 2 / 2 := by
+    simpa only [div_eq_inv_mul] using hz.const_mul_right (by positivity : (2 : ℝ)⁻¹ ≠ 0)
+  simpa only [hchar, div_div_eq_mul_div, mul_comm _ (2 : ℝ)] using
+    Complex.tendsto_one_sub_re_exp_div hg hzg hB
 
 end TauCeti

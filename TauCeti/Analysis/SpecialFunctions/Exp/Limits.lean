@@ -36,8 +36,8 @@ limit after division by `t²`.
 * `Real.tendsto_const_mul_exp_mul_atBot`: `c e^{κ s} → 0` as `s → -∞`, for `κ > 0`.
 * `Real.exists_mul_exp_neg_div_add_exp_neg_sqrt_le`: `C (e^{-c v / u} + e^{-c √v}) ≤ ε` once
   `L u ≤ v`, uniformly in `u ≥ δ > 0`.
-* `Complex.tendsto_two_mul_one_sub_re_exp_div_sq`: if `z t = O(t²)` and `-2 Re (z t) / t² → L`,
-  then `2 (1 - Re (exp (z t))) / t² → L` as `t → 0`, `t ≠ 0`.
+* `Complex.tendsto_one_sub_re_exp_div`: if `g → 0`, `z = O(g)` and `-Re z / g → L`, then
+  `(1 - Re (exp z)) / g → L`.
 -/
 
 public section
@@ -133,20 +133,19 @@ end Real
 
 namespace Complex
 
-/-- If `z t = O(t²)` and `-2 Re (z t) / t² → L` as `t → 0` with `t ≠ 0`, then also
-`2 (1 - Re (exp (z t))) / t² → L`, since the first-order remainder is `o(t²)`. -/
-theorem tendsto_two_mul_one_sub_re_exp_div_sq {z : ℝ → ℂ} {L : ℝ}
-    (hz : z =O[𝓝[≠] 0] fun t ↦ t ^ 2)
-    (hL : Tendsto (fun t ↦ 2 * -(z t).re / t ^ 2) (𝓝[≠] 0) (𝓝 L)) :
-    Tendsto (fun t ↦ 2 * (1 - (cexp (z t)).re) / t ^ 2) (𝓝[≠] 0) (𝓝 L) := by
-  have hz0 := hz.trans_tendsto (by
-    simpa using ((continuous_pow 2).tendsto (0 : ℝ)).mono_left nhdsWithin_le_nhds)
-  have hrem : (fun t ↦ cexp (z t) - 1 - z t) =o[𝓝[≠] 0] z := by
+/-- When `g → 0` and `z = O(g)`, the first-order remainder of the exponential is `o(g)`,
+so `(1 - Re (exp z)) / g` has the same limit as `-Re z / g`. -/
+theorem tendsto_one_sub_re_exp_div {α : Type*} {l : Filter α} {z : α → ℂ} {g : α → ℝ} {L : ℝ}
+    (hg : Tendsto g l (𝓝 0)) (hz : z =O[l] g)
+    (hL : Tendsto (fun t ↦ -(z t).re / g t) l (𝓝 L)) :
+    Tendsto (fun t ↦ (1 - (cexp (z t)).re) / g t) l (𝓝 L) := by
+  have hz0 := hz.trans_tendsto hg
+  have hrem : (fun t ↦ cexp (z t) - 1 - z t) =o[l] z := by
     simpa [Function.comp_def] using (hasDerivAt_exp 0).isLittleO.comp_tendsto hz0
   have hre := (reCLM.isBigO_comp _ _).trans_isLittleO (hrem.trans_isBigO hz)
-  have herr := (hre.const_mul_left (-2 : ℝ)).tendsto_div_nhds_zero
-  rw [← add_zero L]
-  refine (hL.add herr).congr' (Eventually.of_forall fun t ↦ ?_)
+  have herr := hre.tendsto_div_nhds_zero
+  rw [← sub_zero L]
+  refine (hL.sub herr).congr' (Eventually.of_forall fun t ↦ ?_)
   simp only [reCLM_apply, sub_re, one_re]
   ring
 
