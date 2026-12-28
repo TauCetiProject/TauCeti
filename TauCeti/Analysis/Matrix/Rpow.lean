@@ -22,6 +22,8 @@ exponent `s`, so `s ↦ X ^ s` is a path through the positive definite matrices 
 
 ## Main results
 
+* `Matrix.posSemidef_rpow`, `Matrix.PosSemidef.rpow_mul_mul_rpow`: the matrices `X ^ s` and, for
+  positive semidefinite `X`, the products `Y ^ s * X * Y ^ s` are positive semidefinite.
 * `Matrix.PosSemidef.det_rpow`: the determinant of a real power `X ^ s` of a positive
   semidefinite matrix is `(det X) ^ s`.
 * `Matrix.PosDef.cfc_rpow`: a real power of a positive definite matrix is positive definite.
@@ -47,6 +49,16 @@ theorem toEuclideanLin_rpow_apply_of_apply_eq_smul {X : Matrix n n 𝕜} (hX : 0
     toEuclideanLin (X ^ t) v = ((μ ^ t : ℝ) : 𝕜) • v := by
   rw [CFC.rpow_eq_cfc_real hX]
   exact (nonneg_iff_posSemidef.mp hX).isHermitian.toEuclideanLin_cfc_apply_of_apply_eq_smul _ hv
+
+/-- Every real power `X ^ s` of a matrix is positive semidefinite. When `X` itself is not, this
+holds because `X ^ s = 0` by convention. -/
+theorem posSemidef_rpow (X : Matrix n n 𝕜) (s : ℝ) : (X ^ s).PosSemidef :=
+  nonneg_iff_posSemidef.1 CFC.rpow_nonneg
+
+/-- The product `Y ^ s * X * Y ^ s` is positive semidefinite when `X` is, for every real `s`. -/
+theorem PosSemidef.rpow_mul_mul_rpow {X : Matrix n n 𝕜} (hX : X.PosSemidef) (Y : Matrix n n 𝕜)
+    (s : ℝ) : (Y ^ s * X * Y ^ s).PosSemidef := by
+  simpa only [(posSemidef_rpow Y s).isHermitian.eq] using hX.conjTranspose_mul_mul_same (Y ^ s)
 
 /-- The determinant of a real power `X ^ s` of a positive semidefinite matrix is the real power
 `(det X) ^ s` of its determinant, which is a nonnegative real number. -/
