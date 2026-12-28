@@ -48,7 +48,8 @@ The map `x ↦ (x, f x)` into a product, the derivative of a graph map, has oper
 component does not change its norm (`ContinuousLinearMap.opNorm_prod_zero`), and projecting a map
 into a product to its first component does not increase it
 (`ContinuousLinearMap.opNorm_fst_comp_le`). Likewise, restricting a map out of a product to the
-first factor does not increase its norm (`ContinuousLinearMap.opNorm_comp_inl_le`). A map into a
+first factor or to the second factor does not increase its norm
+(`ContinuousLinearMap.opNorm_comp_inl_le`, `ContinuousLinearMap.opNorm_comp_inr_le`). A map into a
 triple product `F × G × H` has operator norm at most `C` once each of its three components is
 bounded by `C` times the norm of the argument
 (`ContinuousLinearMap.opNorm_le_bound_of_components`).
@@ -70,6 +71,11 @@ variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜]
 at most that of the map. -/
 theorem opNorm_comp_inl_le (f : E × F →L[𝕜] G) : ‖f.comp (inl 𝕜 E F)‖ ≤ ‖f‖ :=
   (opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) (norm_inl_le_one 𝕜 E F))
+
+/-- The restriction `y ↦ f (0, y)` of a map out of a product to the second factor has operator norm
+at most that of the map. -/
+theorem opNorm_comp_inr_le (f : E × F →L[𝕜] G) : ‖f.comp (inr 𝕜 E F)‖ ≤ ‖f‖ :=
+  (opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) (norm_inr_le_one 𝕜 E F))
 
 /-- The operator norm of `(x, y) ↦ f x + g y` is at most `‖f‖ + ‖g‖`. -/
 theorem opNorm_coprod_le (f : E →L[𝕜] G) (g : F →L[𝕜] G) : ‖f.coprod g‖ ≤ ‖f‖ + ‖g‖ := by
@@ -93,8 +99,7 @@ theorem opNorm_le_opNorm_coprod_left (f : E →L[𝕜] G) (g : F →L[𝕜] G) :
 /-- The operator norm of `g` is at most that of `(x, y) ↦ f x + g y`, its restriction to the
 second factor. -/
 theorem opNorm_le_opNorm_coprod_right (f : E →L[𝕜] G) (g : F →L[𝕜] G) : ‖g‖ ≤ ‖f.coprod g‖ := by
-  simpa using ((f.coprod g).opNorm_comp_le (inr 𝕜 E F)).trans
-    (mul_le_of_le_one_right (norm_nonneg _) (norm_inr_le_one 𝕜 E F))
+  simpa using (f.coprod g).opNorm_comp_inr_le
 
 /-- A continuous linear map out of `𝕜 × 𝕜` at `(a, b)` is `a` times its value at `(1, 0)` plus `b`
 times its value at `(0, 1)`. -/

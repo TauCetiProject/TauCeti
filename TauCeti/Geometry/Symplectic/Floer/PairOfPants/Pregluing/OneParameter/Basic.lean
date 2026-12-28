@@ -89,30 +89,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {H : Puncture → ℝ → V → ℝ} {q : Puncture} {J : ℝ × ℝ → V → AlmostComplexStructure V}
   {Je : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ} {Ks Kt : ℝ × ℝ → V → ℝ}
 
-/-- For structures `C¹` and Hamiltonian terms `C²` on `S × V`, the zeroth-order term of the Floer
-operator in the cylindrical metric, its target derivative and that of the structures are
-continuous on `S × V`. -/
-private theorem continuousOn_floerConformalZerothOrder_and_fderiv {ω : SymplecticForm V}
-    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
-    (hJ1 : ContDiffOn ℝ 1 (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (thricePuncturedSphereReal ×ˢ univ))
-    (hKs : ContDiffOn ℝ 2 (uncurry Ks) (thricePuncturedSphereReal ×ˢ univ))
-    (hKt : ContDiffOn ℝ 2 (uncurry Kt) (thricePuncturedSphereReal ×ˢ univ))
-    (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
-    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y) :
-    ContinuousOn (uncurry (ω.floerConformalZerothOrder cylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt))
-          (thricePuncturedSphereReal ×ˢ univ) ∧
-      ContinuousOn (uncurry J') (thricePuncturedSphereReal ×ˢ univ) ∧
-        ContinuousOn (uncurry G') (thricePuncturedSphereReal ×ˢ univ) :=
-  ⟨ω.continuousOn_floerConformalZerothOrder isWeight_cylindricalWeight.continuousOn
-      isWeight_cylindricalWeight.pos (ω.contDiffOn_uncurry_floerZerothOrder (n := 1)
-        isOpen_thricePuncturedSphereReal hJ1 hKs hKt).continuousOn,
-    ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder isOpen_thricePuncturedSphereReal
-      isWeight_cylindricalWeight.continuousOn isWeight_cylindricalWeight.pos hJ1 hKs hKt
-      (fun z _ ↦ hJ z) (fun z _ ↦ hG z)⟩
-
 /-- **The one-parameter family of Floer pairs of pants glued from a broken pair of pants.** Let
 `2 < p < ∞`, let the data `J`, `K = Ks ds + Kt dt` on `S`, bounded in the metric with two
 derivatives as in `exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add`, be of class
@@ -221,8 +197,7 @@ theorem exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglue
           ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
             (fun z ↦ preglueEnd q x u v R z +
               continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R) z) z = 0 := by
-  have hu1 : ContDiffOn ℝ 1 u thricePuncturedSphereReal := hu.of_le one_le_two
-  have hv1 : ContDiff ℝ 1 v := hv.of_le (by norm_num)
+  obtain ⟨hu1, hv1⟩ := And.intro (hu.of_le one_le_two) (hv.of_le (by norm_num) : ContDiff ℝ 1 v)
   have hJ1 := hJℓ.of_le (by exact_mod_cast hℓ : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ)
   have h2 : ((2 : ℕ∞) : WithTop ℕ∞) ≤ ↑(ℓ + 1) := WithTop.coe_le_coe.2 (add_le_add_left hℓ 1)
   obtain ⟨hKs2, hKt2⟩ := And.intro (hKsℓ.of_le h2) (hKtℓ.of_le h2)
@@ -253,20 +228,20 @@ theorem exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglue
     ω (hH q) hHs hJe.continuous hJeq hK hx hxp hu1 huF hv1 hvp hvF hκ hux hdux hvx hdvx p
   have hx2 : ContDiff ℝ 2 x := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1)
     (contDiff_uncurry_positiveEndHamiltonian hHs) hx
-  have hw {R : ℝ} := contDiffOn_preglueEnd (q := q) (n := 1) (R := R) (hx2.of_le one_le_two) hxp hu1
-    hv1 hvp
-  obtain ⟨hGc, hJ'c, hG'c⟩ := continuousOn_floerConformalZerothOrder_and_fderiv hJ1 hKs2 hKt2 hJ hG
+  have hw {R : ℝ} := contDiffOn_preglueEnd (q := q) (R := R) (hx2.of_le one_le_two) hxp hu1 hv1 hvp
+  obtain ⟨hGc, hJ'c, hG'c⟩ := ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder
+    isOpen_thricePuncturedSphereReal isWeight_cylindricalWeight.continuousOn
+    isWeight_cylindricalWeight.pos hJ1 hKs2 hKt2 (fun z _ ↦ hJ z) (fun z _ ↦ hG z)
   obtain ⟨C', r, ξ, hr, hξ⟩ := ω.exists_eventually_exists_apply_eq_zero_ae_floerConformal_add
     hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hκ
     ((eventually_ge_atTop 1).mono fun R hR ↦ (hw hR).continuousOn) hB' hp hpt hCF
     hJℓ.continuousOn (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG)
     (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hA
-  refine ⟨C', r, ξ, hr, ?_, ?_⟩
-  · exact ω.exists_continuousOn_of_eventually_ae_floerConformal_preglueEnd_add hx2 hxp hu
-      (hv.of_le (by norm_num)) hvp hp hpt hj hJℓ.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG
-      hG'K hG'L hKs hKt hB' (hA.mono fun R ⟨S, _, hS⟩ ↦ ⟨S, hS⟩) (squeeze_zero_norm'
-        (hξ.mono fun R hR ↦ hR.2.1) (tendsto_const_mul_exp_neg_mul_atTop C' hκ))
-      (hξ.mono fun R hR ↦ hR.1) (hξ.mono fun R ⟨h0, _, hr, h⟩ ↦ (h _ h0 hr).2 rfl)
+  refine ⟨C', r, ξ, hr, ω.exists_continuousOn_of_eventually_ae_floerConformal_preglueEnd_add hx2
+    hxp hu (hv.of_le (by norm_num)) hvp hp hpt hj hJℓ.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L
+    hG hG'K hG'L hKs hKt hB' (hA.mono fun R ⟨S, _, hS⟩ ↦ ⟨S, hS⟩) (squeeze_zero_norm'
+      (hξ.mono fun R hR ↦ hR.2.1) (tendsto_const_mul_exp_neg_mul_atTop C' hκ))
+    (hξ.mono fun R hR ↦ hR.1) (hξ.mono fun R ⟨h0, _, hr, h⟩ ↦ (h _ h0 hr).2 rfl), ?_⟩
   filter_upwards [hξ, eventually_ge_atTop 1] with R ⟨hξ0, hξn, hξr, huniq⟩ hR
   exact ⟨hξ0, hξn, hξr, huniq,
     contDiffOn_and_floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal _ hp hpt hℓ hJℓ

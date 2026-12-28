@@ -188,12 +188,13 @@ theorem continuousOn_floerConformalZerothOrder (ω : SymplecticForm V) {U : Set 
   exact ((continuousOn_inv_sqrt_fst hρc hρ).smul hG).congr fun q _ ↦
     ω.floerConformalZerothOrder_def ρ J Ks Kt q.1 q.2
 
-/-- **The derivatives of the data in the target point are continuous on an open set.** For a
-weight `ρ` continuous and positive on an open set `U`, structures `J` of class `C¹` and Hamiltonians
-`K_s`, `K_t` of class `C²` on `U × V`, the derivatives `J'` of `J` and `G'` of the zeroth-order term
-`ρ^(-1/2) G` in the orthonormal frame, in the target point, are continuous jointly in the domain
-and the target point on `U × V`: `J'` is the derivative of the `y`-slices of the `C¹` map `J`, and
-`G'` is `ρ^(-1/2)` times that of the `C¹` unweighted term `G`. -/
+/-- **The zeroth-order term and the derivatives of the data in the target point are continuous on
+an open set.** For a weight `ρ` continuous and positive on an open set `U`, structures `J` of class
+`C¹` and Hamiltonians `K_s`, `K_t` of class `C²` on `U × V`, the zeroth-order term `ρ^(-1/2) G` in
+the orthonormal frame and the derivatives `J'` of `J` and `G'` of that term, in the target point,
+are continuous jointly in the domain and the target point on `U × V`: the term is `ρ^(-1/2)` times
+the `C¹` unweighted term `G`, `J'` is the derivative of the `y`-slices of the `C¹` map `J`, and
+`G'` is `ρ^(-1/2)` times that of `G`. -/
 theorem continuousOn_fderiv_structure_and_floerConformalZerothOrder (ω : SymplecticForm V)
     {U : Set (ℝ × ℝ)} (hU : IsOpen U) {ρ : ℝ × ℝ → ℝ} (hρc : ContinuousOn ρ U)
     (hρ : ∀ z ∈ U, 0 < ρ z) {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
@@ -202,9 +203,11 @@ theorem continuousOn_fderiv_structure_and_floerConformalZerothOrder (ω : Symple
     (hKt : ContDiffOn ℝ 2 (uncurry Kt) (U ×ˢ Set.univ)) {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
     {G' : ℝ × ℝ → V → V →L[ℝ] V} (hJ : ∀ z ∈ U, ∀ y, HasFDerivAt (J z) (J' z y) y)
     (hG : ∀ z ∈ U, ∀ y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y) :
-    ContinuousOn (uncurry J') (U ×ˢ Set.univ) ∧ ContinuousOn (uncurry G') (U ×ˢ Set.univ) := by
+    ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ Set.univ) ∧
+      ContinuousOn (uncurry J') (U ×ˢ Set.univ) ∧ ContinuousOn (uncurry G') (U ×ˢ Set.univ) := by
   have hW : IsOpen (U ×ˢ (Set.univ : Set V)) := hU.prod isOpen_univ
   have hG1 := ω.contDiffOn_uncurry_floerZerothOrder hU hJ1 hKs hKt
+  refine ⟨ω.continuousOn_floerConformalZerothOrder hρc hρ hG1.continuousOn, ?_⟩
   -- `ContDiffOn.fderiv_right` asks for smoothness of order `n + 1`; restate `C¹` with `n = 0`.
   have hJ1' : ContDiffOn ℝ (0 + 1) (uncurry J) (U ×ˢ Set.univ) := by rwa [zero_add]
   have hG1' : ContDiffOn ℝ (0 + 1) (uncurry (ω.floerZerothOrder J Ks Kt)) (U ×ˢ Set.univ) := by
@@ -235,7 +238,7 @@ theorem continuous_fderiv_structure_and_floerConformalZerothOrder (ω : Symplect
     hρc.continuousOn (fun z _ ↦ hρ z) hJ1.contDiffOn hKs.contDiffOn hKt.contDiffOn
     (fun z _ ↦ hJ z) (fun z _ ↦ hG z)
   rw [Set.univ_prod_univ] at h
-  exact ⟨continuousOn_univ.1 h.1, continuousOn_univ.1 h.2⟩
+  exact ⟨continuousOn_univ.1 h.2.1, continuousOn_univ.1 h.2.2⟩
 
 /-- Adding a variation `δK` to `K_s` changes the zeroth-order term `ρ^(-1/2) G` of the Floer
 operator in the orthonormal frame by `-ρ^(-1/2) X_{δK}`. -/
