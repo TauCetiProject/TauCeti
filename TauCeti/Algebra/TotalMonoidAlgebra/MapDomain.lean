@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TotalMonoidAlgebra.Basic
+import TauCeti.Order.Filter.TendstoCofinite
 
 /-!
 # Changing the exponents of formal series
@@ -38,7 +39,8 @@ variable (f : M → N) (hf : ∀ n, (f ⁻¹' {n}).Finite)
 /-- Push a series forward by adding the coefficients in each fibre. -/
 @[to_additive /-- Push a series forward by adding the coefficients in each fibre. -/]
 noncomputable def mapDomain (x : S⟦M⟧) : S⟦N⟧ :=
-  ofCoeff fun n ↦ ∑ m ∈ (hf n).toFinset, x.coeff m
+  letI := (Filter.tendstoCofinite_iff_finite_preimage_singleton f).mpr hf
+  ofCoeff (Filter.TendstoCofinite.mapDomain f x.coeff)
 
 @[to_additive (attr := simp)]
 theorem coeff_mapDomain (x : S⟦M⟧) (n : N) :
@@ -52,8 +54,8 @@ theorem mapDomain_zero : mapDomain f hf (0 : S⟦M⟧) = 0 := by
 @[to_additive]
 theorem mapDomain_add (x y : S⟦M⟧) :
     mapDomain f hf (x + y) = mapDomain f hf x + mapDomain f hf y := by
-  ext
-  simp [sum_add_distrib]
+  let := (Filter.tendstoCofinite_iff_finite_preimage_singleton f).mpr hf
+  exact congrArg ofCoeff (Filter.TendstoCofinite.mapDomain_add f x.coeff y.coeff)
 
 @[to_additive (attr := simp)]
 theorem mapDomain_single [DecidableEq M] [DecidableEq N] (m : M) (s : S) :
@@ -65,8 +67,8 @@ theorem mapDomain_single [DecidableEq M] [DecidableEq N] (m : M) (s : S) :
 @[to_additive /-- Outside the image all coefficients vanish. -/]
 theorem coeff_mapDomain_of_notMem_range (x : S⟦M⟧) {n : N} (hn : n ∉ Set.range f) :
     (mapDomain f hf x).coeff n = 0 := by
-  rw [coeff_mapDomain]
-  exact sum_eq_zero fun m hm ↦ (hn ⟨m, (hf n).mem_toFinset.mp hm⟩).elim
+  let := (Filter.tendstoCofinite_iff_finite_preimage_singleton f).mpr hf
+  exact Filter.TendstoCofinite.mapDomain_eq_zero f x.coeff hn
 
 /-- An injective exponent map preserves every coefficient at its image. -/
 @[to_additive /-- An injective exponent map preserves every coefficient at its image. -/]
@@ -83,45 +85,29 @@ theorem mapDomain_injective (hi : Injective f) :
   ext m
   rw [← coeff_mapDomain_of_injective f hf hi, h, coeff_mapDomain_of_injective f hf hi]
 
-/-- A series lifts along a surjection by placing each coefficient on a chosen representative. -/
-@[to_additive /-- A series lifts along a surjection by placing each coefficient on a chosen
-representative. -/]
-theorem mapDomain_surjective (hs : Surjective f) :
-    Surjective (mapDomain f hf : S⟦M⟧ → S⟦N⟧) := by
-  classical
-  obtain ⟨g, hg⟩ := hs.hasRightInverse
-  intro y
-  refine ⟨ofCoeff fun m ↦ if g (f m) = m then y.coeff (f m) else 0, ?_⟩
-  ext n
-  rw [coeff_mapDomain, sum_eq_single_of_mem (g n) (by simp [hg n])]
-  · simp [hg n]
-  · intro m hm hne
-    have h : f m = n := (hf n).mem_toFinset.mp hm
-    simp [h, Ne.symm hne]
-
 @[to_additive (attr := simp)]
 theorem mapDomain_id (x : S⟦M⟧) :
     mapDomain id (fun m ↦ Set.finite_singleton m) x = x := by
-  ext m
-  exact coeff_mapDomain_of_injective id _ injective_id x m
+  exact congrArg ofCoeff (Filter.TendstoCofinite.mapDomain_id x.coeff)
 
 /-- Successive fibre sums agree with summation over the composite fibre. -/
 @[to_additive /-- Successive fibre sums agree with summation over the composite fibre. -/]
 theorem mapDomain_mapDomain (g : N → P) (hg : ∀ p, (g ⁻¹' {p}).Finite) (x : S⟦M⟧) :
     mapDomain g hg (mapDomain f hf x) =
       mapDomain (g ∘ f) (fun p ↦ (hg p).preimage' fun n _ ↦ hf n) x := by
-  ext p
-  simp only [coeff_mapDomain, sum_sigma']
-  refine sum_bij' (fun a _ ↦ a.2) (fun m _ ↦ ⟨f m, m⟩) ?_ ?_ ?_ (by intros; rfl)
-    (by intros; rfl)
-  · rintro ⟨n, m⟩ h
-    simp only [mem_sigma, Set.Finite.mem_toFinset, Set.mem_preimage,
-      Set.mem_singleton_iff] at h ⊢
-    exact (congrArg g h.2).trans h.1
-  · simp
-  · rintro ⟨n, m⟩ h
-    have hm : f m = n := (hf n).mem_toFinset.mp (mem_sigma.mp h).2
-    simp [hm]
+  let := (Filter.tendstoCofinite_iff_finite_preimage_singleton f).mpr hf
+  let := (Filter.tendstoCofinite_iff_finite_preimage_singleton g).mpr hg
+  exact congrArg ofCoeff (Filter.TendstoCofinite.mapDomain_comp g f x.coeff).symm
+
+/-- A series lifts along a surjection by placing each coefficient on a chosen representative. -/
+@[to_additive /-- A series lifts along a surjection by placing each coefficient on a chosen
+representative. -/]
+theorem mapDomain_surjective (hs : Surjective f) :
+    Surjective (mapDomain f hf : S⟦M⟧ → S⟦N⟧) := by
+  obtain ⟨g, hg⟩ := hs.hasRightInverse
+  intro y
+  refine ⟨mapDomain g (fun m ↦ (Set.finite_singleton m).preimage hg.injective.injOn) y, ?_⟩
+  simp only [mapDomain_mapDomain, hg.comp_eq_id, mapDomain_id]
 
 /-- Coefficient change commutes with finite fibre sums. -/
 @[to_additive /-- Coefficient change commutes with finite fibre sums. -/]
@@ -131,6 +117,12 @@ theorem map_mapDomain [Semiring T] (ρ : S →+ T) (x : S⟦M⟧) :
   simp [map_sum]
 
 end Function
+
+@[to_additive (attr := simp) (dont_translate := S) mapDomain_one]
+theorem mapDomain_one [One M] [One N] [DecidableEq M] [DecidableEq N]
+    {F : Type*} [FunLike F M N] [OneHomClass F M N] (f : F) (hf : ∀ n, (f ⁻¹' {n}).Finite) :
+    mapDomain f hf (1 : S⟦M⟧) = 1 := by
+  simp [one_def]
 
 section Multiplication
 
@@ -187,7 +179,7 @@ noncomputable def mapDomainAlgHom : S⟦M⟧ →ₐ[R] S⟦N⟧ where
   toFun := mapDomain f hf
   map_zero' := mapDomain_zero f hf
   map_add' := mapDomain_add f hf
-  map_one' := by simp [one_def]
+  map_one' := mapDomain_one f hf
   map_mul' := mapDomain_mul f hf
   commutes' r := by simp
 
@@ -239,7 +231,7 @@ theorem domCongr_apply (x : S⟦M⟧) :
     domCongr R e x = mapDomain e
       (fun n ↦ (Set.finite_singleton n).preimage e.injective.injOn) x := (rfl)
 
-@[to_additive (dont_translate := R S)]
+@[to_additive (attr := simp) (dont_translate := R S)]
 theorem domCongr_symm : (domCongr R e : S⟦M⟧ ≃ₐ[R] S⟦N⟧).symm = domCongr R e.symm :=
   (rfl)
 
@@ -253,7 +245,7 @@ theorem coeff_domCongr (x : S⟦M⟧) (n : N) :
     coeff_mapDomain_of_injective e (fun n ↦ (Set.finite_singleton n).preimage e.injective.injOn)
       e.injective x (e.symm n)
 
-@[to_additive (attr := simp) (dont_translate := R S)]
+@[to_additive (dont_translate := R S)]
 theorem coeff_domCongr_symm (x : S⟦N⟧) (m : M) :
     ((domCongr R e).symm x).coeff m = x.coeff (e m) := by
   rw [domCongr_symm, coeff_domCongr, MulEquiv.symm_symm]
@@ -262,6 +254,34 @@ theorem coeff_domCongr_symm (x : S⟦N⟧) (m : M) :
 theorem domCongr_single (m : M) (s : S) :
     domCongr R e (single m s) = single (e m) s := by
   rw [domCongr_apply, mapDomain_single]
+
+/-- Reindexing by the identity fixes every series. -/
+@[to_additive (attr := simp) (dont_translate := R S)
+/-- Reindexing by the identity fixes every series. -/]
+theorem domCongr_refl :
+    domCongr R (S := S) (MulEquiv.refl M) = .refl := by
+  ext x m
+  simp
+
+/-- Successive reindexings agree with reindexing along the composite. -/
+@[to_additive (dont_translate := R S)
+/-- Successive reindexings agree with reindexing along the composite. -/]
+theorem domCongr_trans (e' : N ≃* P) :
+    (domCongr R (S := S) e).trans (domCongr R e') = domCongr R (e.trans e') := by
+  ext x p
+  simp
+
+-- After domCongr_symm simplifies the inverse, the generic AlgEquiv cancellation rules
+-- no longer match.
+@[to_additive (attr := simp) (dont_translate := R S)]
+theorem domCongr_symm_apply_domCongr (x : S⟦M⟧) :
+    domCongr R e.symm (domCongr R e x) = x := by
+  rw [← domCongr_symm, AlgEquiv.symm_apply_apply]
+
+@[to_additive (attr := simp) (dont_translate := R S)]
+theorem domCongr_apply_domCongr_symm (x : S⟦N⟧) :
+    domCongr R e (domCongr R e.symm x) = x := by
+  rw [← domCongr_symm, AlgEquiv.apply_symm_apply]
 
 end Algebra
 
