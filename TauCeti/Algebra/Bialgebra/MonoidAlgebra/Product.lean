@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import Mathlib.RingTheory.Bialgebra.Equiv
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import Mathlib.RingTheory.TensorProduct.MonoidAlgebra
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
+import TauCeti.Algebra.MonoidAlgebra.TensorProduct
 
 /-!
 # The monoid algebra of a product is the tensor product of monoid algebras
@@ -25,6 +27,12 @@ This is generic monoid-algebra API used by the diagonalizable-group product calc
 
 * `TauCeti.MonoidAlgebra.prodTensorBialgEquiv`: the bialgebra isomorphism
   `R[G × H] ≃ₐc[R] R[G] ⊗[R] R[H]`.
+
+## Main results
+
+* `MonoidAlgebra.mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm`: under this isomorphism, the
+  morphism induced by `φ.coprod ψ : G × H → P` is the product of the morphisms induced by `φ` and
+  `ψ`.
 
 ## References
 
@@ -71,21 +79,23 @@ theorem prodTensorBialgEquiv_symm_single_tmul_single (g : G) (h : H) (r s : R) :
     (prodTensorBialgEquiv R).symm (single g r ⊗ₜ[R] single h s) = single (g, h) (r * s) :=
   tensorEquiv_single_tmul_single g r h s
 
-/-- Under `R[G × H] ≃ R[G] ⊗ R[H]`, the morphism `R[G × H] → R[P]` induced by `φ : G → P` and
-`ψ : H → P` is the product of the morphisms induced by `φ` and `ψ`. -/
-theorem mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm {P : Type*} [CommMonoid P] (φ : G →* P)
-    (ψ : H →* P) (u : MonoidAlgebra R G) (v : MonoidAlgebra R H) :
-    mapDomainBialgHom R (φ.coprod ψ) ((prodTensorBialgEquiv R).symm (u ⊗ₜ v)) =
-      mapDomainBialgHom R φ u * mapDomainBialgHom R ψ v := by
-  induction u using induction_linear with
-  | zero => simp
-  | add u u' hu hu' => simp only [TensorProduct.add_tmul, map_add, hu, hu', add_mul]
-  | single x r =>
-    induction v using induction_linear with
-    | zero => simp
-    | add u u' hu hu' => simp only [TensorProduct.tmul_add, map_add, hu, hu', mul_add]
-    | single y s => simp
-
 end MonoidAlgebra
 
 end TauCeti
+
+/-- Under `R[G × H] ≃ R[G] ⊗ R[H]`, the morphism `R[G × H] → R[P]` induced by `φ : G → P` and
+`ψ : H → P` is the product of the morphisms induced by `φ` and `ψ`. -/
+theorem MonoidAlgebra.mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm (R : Type*)
+    [CommSemiring R] {G H P : Type*} [Monoid G] [Monoid H] [CommMonoid P] (φ : G →* P)
+    (ψ : H →* P) (u : MonoidAlgebra R G) (v : MonoidAlgebra R H) :
+    mapDomainBialgHom R (φ.coprod ψ)
+        ((TauCeti.MonoidAlgebra.prodTensorBialgEquiv R).symm (u ⊗ₜ v)) =
+      mapDomainBialgHom R φ u * mapDomainBialgHom R ψ v := by
+  -- By definition, `prodTensorBialgEquiv` is the inverse of `tensorEquiv`.
+  have h : (TauCeti.MonoidAlgebra.prodTensorBialgEquiv R).symm (u ⊗ₜ[R] v) =
+      tensorEquiv R (u ⊗ₜ v) := rfl
+  rw [h, tensorEquiv_tmul, map_mul, ← TauCeti.MonoidAlgebra.mapDomainBialgHom_toRingHom,
+    ← TauCeti.MonoidAlgebra.mapDomainBialgHom_toRingHom, RingHom.coe_coe, RingHom.coe_coe,
+    BialgHom.coe_toAlgHom, BialgHom.coe_toAlgHom, ← BialgHom.comp_apply, ← BialgHom.comp_apply,
+    ← mapDomainBialgHom_comp, ← mapDomainBialgHom_comp, MonoidHom.coprod_comp_inl,
+    MonoidHom.coprod_comp_inr]

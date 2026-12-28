@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.Defect.Basi
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.LocalField
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Semilinear
 import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Diagonalizable
+import TauCeti.Algebra.Group.FreeAbelianCharacter
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 
@@ -25,7 +26,7 @@ A simple isocrystal of slope `s / r` in lowest terms has dimension `r`. This fil
 split rank of the `σ`-centralizer `J_b` is the number `m` of blocks, so that the defect of the class
 of `b` is `n - m`.
 
-One inequality holds for every affine group `G` of finite type and every faithful representation `V`
+One inequality holds for every affine group `G` and every faithful representation `V`
 of `G`: the weight spaces of a split torus in `J_b` are stable under the Frobenius of the isocrystal
 of `V`, so the rank of the torus is at most the number of blocks. For the other inequality, `b` is
 `σ`-conjugate to a block diagonal matrix, which commutes with the block scalar matrices.
@@ -69,26 +70,27 @@ universe u
 variable {E H : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {π : 𝒪[E]} (hπ : Irreducible π)
 
+attribute [local instance] Comodule.baseChange in
 include hπ in
-/-- **Upper bound for the split rank of `J_b`.** Let `V` be a faithful finite-dimensional
-representation of an affine group `G` of finite type over `E`, and let `b ∈ G(Breve E)`. Then the
-split rank of `J_b` is at most the number of blocks in the isocrystal `Breve E ⊗[E] V` attached to
-`b`. -/
-theorem splitRank_sigmaCentralizer_le_card [CommRing H] [HopfAlgebra E H] [Algebra.FiniteType E H]
+/-- **Upper bound for the split rank of `J_b`.** Let `V` be a faithful representation of an affine
+group `G` over `E`, and let `b ∈ G(Breve E)`. Then the split rank of `J_b` is at most the number of
+blocks in the isocrystal `Breve E ⊗[E] V` attached to `b`. -/
+theorem splitRank_sigmaCentralizer_le_card [CommRing H] [HopfAlgebra E H]
     {b : WithConv (H →ₐ[E] Breve E)} {V : Type u} [AddCommGroup V] [Module E V] [Comodule E H V]
-    [Module.Finite E V] (hV : Comodule.IsFaithful (k := E) (H := H) (V := V)) {S : Multiset ℚ}
+    (hV : Comodule.IsFaithful (k := E) (H := H) (V := V)) {S : Multiset ℚ}
     (hS : LinearMap.HasBlockSlopes (L := Breve E) (V := Breve E ⊗[E] V)
       (Comodule.semilinearEndOfPoint V (frobenius E : Breve E →ₐ[E] Breve E) b)
       (algebraMap E (Breve E) π) S) :
     splitRank E (sigmaCentralizer b) ≤ S.card := by
-  classical
-  obtain ⟨φ, hφ⟩ := (le_splitRank_iff (k := E) (H := sigmaCentralizer b)).1 le_rfl
-  obtain ⟨W, hW, hstable, hrank⟩ :=
-    CommHopfAlgCat.exists_isInternal_finrank_additive_le_ncard _ hV hφ
+  rw [splitRank_def]
+  refine csSup_le' fun r ⟨φ, hφ⟩ ↦ ?_
+  let _ : DecidableEq (Multiplicative (Fin r →₀ ℤ)) := Classical.decEq _
+  have hrank :=
+    CommHopfAlgCat.finrank_additive_le_ncard_weightSpace_monoidAlgebraBaseChange _ hV hφ
   rw [finrank_additive_multiplicative_finsupp, Fintype.card_fin] at hrank
-  exact hrank.trans (ncard_ne_bot_le_card_of_hasBlockSlopes (V := Breve E ⊗[E] V) hπ
-    (Comodule.semilinearEndOfPoint_injective (V := V) (σ := (frobenius E : Breve E →ₐ[E] Breve E))
-      (frobenius E).injective b) hS hW hstable)
+  exact hrank.trans (ncard_ne_bot_le_card_of_hasBlockSlopes (V := Breve E ⊗[E] V) hπ hS
+    (DiagonalizableGroup.isInternal_weightSpace (Breve E ⊗[E] V) _) fun _ _ ↦
+      CommHopfAlgCat.semilinearEndOfPoint_mem_weightSpace_monoidAlgebraBaseChange _ φ)
 
 section GeneralLinear
 
@@ -104,8 +106,8 @@ private theorem card_le_splitRank_sigmaCentralizer {ϖ : Breve E}
   classical
   let σ : Breve E →+* Breve E := (frobenius E : Breve E →+* Breve E)
   let σ' : Breve E →+* Breve E := ((frobenius E).symm : Breve E →+* Breve E)
-  have : RingHomInvPair σ σ' := ⟨by ext; simp [σ, σ'], by ext; simp [σ, σ']⟩
-  have : RingHomInvPair σ' σ := ⟨by ext; simp [σ, σ'], by ext; simp [σ, σ']⟩
+  have : RingHomInvPair σ σ' := .of_ringEquiv (frobenius E).toRingEquiv
+  have : RingHomInvPair σ' σ := .of_ringEquiv_symm (frobenius E).toRingEquiv
   let Φ := Matrix.GeneralLinearGroup.mulVecSemilinearEquiv σ
     (GeneralLinear.pointToGeneralLinear n b)
   have hΦ : Φ.toLinearMap.HasBlockSlopes ϖ S := by
@@ -121,7 +123,7 @@ private theorem card_le_splitRank_sigmaCentralizer {ϖ : Breve E}
       GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointsMulEquiv_apply, hb']
     have h := LinearEquiv.mk_toMatrixGLₛₗ_eq_mk Φ (Pi.basisFun (Breve E) (Fin n)) e
     rwa [Matrix.GeneralLinearGroup.toMatrixGLₛₗ_mulVecSemilinearEquiv] at h
-  obtain ⟨f, hf⟩ := GeneralLinear.exists_surjective_twistedCentralizer_of_blockDiagonal
+  have hf := GeneralLinear.surjective_twistedCentralizerHomOfCommute_of_blockDiagonal
     (σ := (frobenius E : Breve E →ₐ[E] Breve E)) (fun _ ↦ frobenius_eq_self_iff.1) (b := b') hp
     fun i j hij ↦ by
       rw [hb', LinearEquiv.coe_toMatrixGLₛₗ, Basis.toMatrix_apply]

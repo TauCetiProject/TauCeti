@@ -23,9 +23,10 @@ extension and `σ` the Frobenius. Let `G` be an affine group over `E`, and for `
 
 `def_G(b) = rank_E G - rank_E J_b`,
 
-where `rank_E` is the split rank, that is, the largest dimension of a split torus over `E` that is a
-closed subgroup (`TauCeti.splitRank`). Since `σ`-conjugate elements have isomorphic
-`σ`-centralizers, the defect is a function on Kottwitz's set `B(G)`.
+where `rank_E` is the split rank (`TauCeti.splitRank`). For a group of finite type this is the
+largest dimension of a split torus over `E` that is a closed subgroup. For a group in which these
+dimensions are unbounded, `rank_E` is `0` by convention. Since `σ`-conjugate elements have
+isomorphic `σ`-centralizers, the defect is a function on Kottwitz's set `B(G)`.
 
 The defect is usually considered for connected reductive `G`. The definition and the results of this
 file need only that `G` is an affine group, for some results of finite type.
@@ -71,10 +72,11 @@ theorem splitRank_sigmaCentralizer_eq_of_mk_eq_mk {b c : WithConv (H →ₐ[E] B
     (h : (.mk _ b : KottwitzSet E H) = .mk _ c) :
     splitRank E (sigmaCentralizer b) = splitRank E (sigmaCentralizer c) := by
   obtain ⟨g, hg⟩ := MonoidHom.TwistedConjClasses.mk_eq_mk_iff.1 h
-  exact splitRank_congr (_root_.CommHopfAlgCat.ofIso
+  exact (_root_.CommHopfAlgCat.ofIso
     ((CommHopfAlgCat.twistedCentralizerPointsIso
       (fun _ ↦ frobenius_eq_self_iff.1) c).isoOfTwistedConj
-        (CommHopfAlgCat.twistedCentralizerPointsIso (fun _ ↦ frobenius_eq_self_iff.1) b) g hg))
+        (CommHopfAlgCat.twistedCentralizerPointsIso
+          (fun _ ↦ frobenius_eq_self_iff.1) b) g hg)).splitRank_congr
 
 namespace KottwitzSet
 
@@ -96,9 +98,9 @@ theorem defect_mk (b : WithConv (H →ₐ[E] Breve E)) :
 theorem defect_mk_of_isCentralPoint {b : WithConv (H →ₐ[E] Breve E)}
     (hb : HopfAlgebra.IsCentralPoint b) : defect (.mk _ b : KottwitzSet E H) = 0 := by
   rw [defect_mk, sub_eq_zero, Nat.cast_inj]
-  exact (splitRank_congr (_root_.CommHopfAlgCat.ofIso
+  exact (_root_.CommHopfAlgCat.ofIso
     (CommHopfAlgCat.twistedCentralizerIsoOfIsCentralPoint
-      (fun _ ↦ frobenius_eq_self_iff.1) hb))).symm
+      (fun _ ↦ frobenius_eq_self_iff.1) hb)).splitRank_congr.symm
 
 variable (E H) in
 /-- The defect of the class of `1` is `0`. -/
@@ -107,6 +109,7 @@ theorem defect_mk_one : defect (.mk _ 1 : KottwitzSet E H) = 0 :=
   defect_mk_of_isCentralPoint HopfAlgebra.isCentralPoint_one
 
 /-- If `G` is commutative, for instance a torus, then every class in `B(G)` has defect `0`. -/
+@[simp]
 theorem defect_eq_zero_of_isCocomm [Coalgebra.IsCocomm E H] (c : KottwitzSet E H) :
     defect c = 0 := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
@@ -122,9 +125,9 @@ theorem defect_tensorProduct (c : KottwitzSet E (H ⊗[E] H')) :
       defect (AlgHom.TwistedConjClasses.tensorProductEquiv _ H H' c).2 := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
   have h : splitRank E (sigmaCentralizer b) = _ + _ :=
-    (splitRank_congr (_root_.CommHopfAlgCat.ofIso
+    (_root_.CommHopfAlgCat.ofIso
       (CommHopfAlgCat.twistedCentralizerTensorProductIso
-        (fun _ ↦ frobenius_eq_self_iff.1) b))).trans splitRank_tensorProduct
+        (fun _ ↦ frobenius_eq_self_iff.1) b)).splitRank_congr.trans splitRank_tensorProduct
   rw [AlgHom.TwistedConjClasses.tensorProductEquiv_apply, AlgHom.TwistedConjClasses.mapDomain_mk,
     AlgHom.TwistedConjClasses.mapDomain_mk, defect_mk, defect_mk, defect_mk, h,
     splitRank_tensorProduct, sigmaCentralizer_def, sigmaCentralizer_def]
@@ -133,6 +136,7 @@ theorem defect_tensorProduct (c : KottwitzSet E (H ⊗[E] H')) :
 
 /-- The defect of the class in `B(G × G')` with components `c` and `c'` is the sum of the defects of
 `c` and `c'`. -/
+@[simp]
 theorem defect_tensorProductEquiv_symm (c : KottwitzSet E H) (c' : KottwitzSet E H') :
     defect ((AlgHom.TwistedConjClasses.tensorProductEquiv _ H H').symm (c, c')) =
       defect c + defect c' := by

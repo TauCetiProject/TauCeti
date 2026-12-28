@@ -61,6 +61,8 @@ multiset of their slopes is unique.
 
 * `LinearMap.HasBlockSlopes.of_semilinearEquiv`: block slopes are transported by isomorphisms of the
   base fields.
+* `LinearMap.HasBlockSlopes.finiteDimensional`, `LinearMap.HasBlockSlopes.injective`: a direct sum
+  of blocks acts on a finite-dimensional space, and it is injective if `π ≠ 0`.
 * `LinearMap.hasBlockSlopes_map_div_iff`: the blocks may be given by any finite family of coprime
   pairs `(s i, r i)` with `r i > 0`.
 * `LinearMap.HasBlockSlopes.piMap`, `LinearMap.HasBlockSlopes.of_isInternal`: the block slopes of a
@@ -76,8 +78,7 @@ multiset of their slopes is unique.
   valuation `v` with `v π ≠ 1`. Then the multiplicity of `q` among the Newton slopes is `q.den`
   times its multiplicity among the block slopes (so the number of blocks is given by
   `LinearMap.HasBlockSlopes.sum_inv_den_eq_card`), the multiset of block slopes is determined by
-  `Φ`,
-  and direct sums of blocks are isomorphic exactly when they have the same block slopes.
+  `Φ`, and direct sums of blocks are isomorphic exactly when they have the same block slopes.
 * `TauCeti.exists_hasBlockSlopes`: every finite multiset of rational numbers is the multiset of
   block slopes of some `σ`-semilinear map.
 * `LinearMap.HasNewtonSlopes.exists_hasBlockSlopes`: if `σ` fixes `π ≠ 0` and has elements of every
@@ -164,6 +165,23 @@ theorem HasBlockSlopes.finrank_eq (h : Φ.HasBlockSlopes π S) :
   rw [finrank_eq_card_basis e, Fintype.card_sigma, ← Multiset.map_univ S,
     ← Finset.sum_eq_multiset_sum]
   simp only [Fintype.card_fin]
+
+/-- A map with block slopes acts on a finite-dimensional space. -/
+theorem HasBlockSlopes.finiteDimensional (h : Φ.HasBlockSlopes π S) : FiniteDimensional L V :=
+  .of_basis (hasBlockSlopes_iff.1 h).choose
+
+/-- A map with block slopes with respect to `π ≠ 0` is injective. -/
+theorem HasBlockSlopes.injective (h : Φ.HasBlockSlopes π S) (hπ : π ≠ 0) : Injective Φ := by
+  obtain ⟨e, he⟩ := hasBlockSlopes_iff.1 h
+  refine (injective_iff_map_eq_zero Φ).2 fun x hx ↦ e.ext_elem fun i ↦ ?_
+  have hi := repr_apply_of_forall_apply_eq_smul (b := e)
+    (b' := e.reindex (Equiv.sigmaCongrRight fun q : S ↦ finRotate (q : ℚ).den).symm)
+    (fun i ↦ by rw [e.reindex_apply]; exact he i.1 i.2) x i
+  rw [hx, map_zero, zero_apply, eq_comm, mul_eq_zero, map_eq_zero] at hi
+  rw [map_zero, zero_apply]
+  refine hi.resolve_right ?_
+  split_ifs
+  exacts [zpow_ne_zero _ hπ, one_ne_zero]
 
 /-- **Blocks indexed by a finite type.** For a finite family of coprime pairs `(s i, r i)` with
 `r i > 0`, the map `Φ` has block slopes `s i / r i` exactly when the space has a basis of cycles of
@@ -329,6 +347,7 @@ theorem HasBlockSlopes.sum_inv_den_eq_card {Γ₀ : Type*} [LinearOrderedCommGro
       mul_inv_cancel_right₀ (Nat.cast_ne_zero.2 q.den_ne_zero)]
   · obtain ⟨j, hj⟩ := card_pos.1 (hcard q ▸ Nat.mul_pos q.den_pos (Multiset.count_pos.2 hq))
     exact mem_image.2 ⟨j, mem_univ j, (mem_filter.1 hj).2⟩
+
 /-- **Uniqueness of the block slopes.** If `σ` fixes `π ≠ 0` and preserves a valuation `v` with
 `v π ≠ 1`, the multiset of block slopes is determined by `Φ`. -/
 theorem HasBlockSlopes.unique {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]

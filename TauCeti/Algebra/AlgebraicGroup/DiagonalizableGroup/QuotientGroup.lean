@@ -42,7 +42,7 @@ geometrically reduced groups.
   coinvariants of a Hopf ideal in a diagonalizable coordinate algebra are of finite type.
 * `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.coinvariants`: the quotient of a
   diagonalizable group by a closed subgroup is diagonalizable.
-* `TauCeti.DiagonalizableGroup.exists_surjective_mapDomainBialgHom_comp_eq`: a morphism from a
+* `BialgHom.exists_surjective_mapDomainBialgHom_comp_eq`: a morphism from a
   diagonalizable group `D(X)` to an affine group factors as a quotient map `D(X) → D(M)` followed
   by a closed immersion.
 
@@ -108,8 +108,8 @@ namespace DiagonalizableGroup
 field is a surjective morphism onto `k[M]` followed by the inclusion, for a subgroup `M` of `X`.
 Contravariantly, a morphism from the diagonalizable group `D(X)` to `Spec H` factors as the quotient
 map `D(X) → D(M)` followed by a closed immersion. -/
-theorem exists_surjective_mapDomainBialgHom_comp_eq {k H X : Type*} [Field k] [Ring H]
-    [HopfAlgebra k H] [Group X] (f : H →ₐc[k] MonoidAlgebra k X) :
+theorem _root_.BialgHom.exists_surjective_mapDomainBialgHom_comp_eq {k H X : Type*} [Field k]
+    [Ring H] [HopfAlgebra k H] [Group X] (f : H →ₐc[k] MonoidAlgebra k X) :
     ∃ (M : Subgroup X) (g : H →ₐc[k] MonoidAlgebra k M), Function.Surjective g ∧
       (MonoidAlgebra.mapDomainBialgHom k M.subtype).comp g = f := by
   classical

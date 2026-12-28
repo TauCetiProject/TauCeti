@@ -16,6 +16,10 @@ The coordinate Hopf algebra of `D(G × H)` is the tensor product of the coordina
 algebras of `D(G)` and `D(H)`. This bundles the group-algebra product equivalence
 `TauCeti.MonoidAlgebra.prodTensorBialgEquiv` in the finite-type category. Over a field, it
 follows that a product of diagonalizable groups is diagonalizable.
+
+For a closed diagonalizable subgroup `D(X)` of a product `G × G'`, the characters of the images of
+`D(X)` in the two factors generate `X`
+(`TauCeti.DiagonalizableGroup.surjective_mapDomainBialgHom_coprod`).
 -/
 
 public section
@@ -86,6 +90,36 @@ theorem coordinateMap_inr_comp_productCoordinateRingIso_hom (R : Type u) [CommRi
       FGCommGrpCat.hom_hom_ofHom, MonoidHom.inr_apply, productCoordinateRingIso_hom_single,
       FiniteTypeCommHopfAlgCat.includeRight_apply, _root_.MonoidAlgebra.one_def]
   · exact Subsingleton.elim _ _
+
+/-- **Closed diagonalizable subgroups of a product.** Let `D(X)` be a closed diagonalizable subgroup
+of `G × G'`, and suppose that its projections to `G` and `G'` factor through `D(X) → D(M)` and
+`D(X) → D(N)`, for subgroups `M` and `N` of `X`. Then `D(X) → D(M × N)` is a closed immersion, that
+is, `M` and `N` generate `X`. -/
+theorem surjective_mapDomainBialgHom_coprod {R A B X : Type*} [CommSemiring R] [Semiring A]
+    [Bialgebra R A] [Semiring B] [Bialgebra R B] [CommGroup X]
+    {f : A ⊗[R] B →ₐc[R] _root_.MonoidAlgebra R X} (hf : Function.Surjective f) {M N : Subgroup X}
+    {g : A →ₐc[R] _root_.MonoidAlgebra R M} {g' : B →ₐc[R] _root_.MonoidAlgebra R N}
+    (hg : (_root_.MonoidAlgebra.mapDomainBialgHom R M.subtype).comp g =
+      f.comp Bialgebra.TensorProduct.includeLeft)
+    (hg' : (_root_.MonoidAlgebra.mapDomainBialgHom R N.subtype).comp g' =
+      f.comp Bialgebra.TensorProduct.includeRight) :
+    Function.Surjective
+      (_root_.MonoidAlgebra.mapDomainBialgHom R (M.subtype.coprod N.subtype)) := fun p ↦ by
+  obtain ⟨t, rfl⟩ := hf p
+  refine ⟨(MonoidAlgebra.prodTensorBialgEquiv R).symm
+    (_root_.Bialgebra.TensorProduct.map g g' t), ?_⟩
+  induction t with
+  | add a b ha hb => simp only [map_add, ha, hb]
+  | tmul a b =>
+    have ha := DFunLike.congr_fun hg a
+    have hb := DFunLike.congr_fun hg' b
+    have hab : f (a ⊗ₜ[R] b) = f (Bialgebra.TensorProduct.includeLeft (R := R) (H₂ := B) a) *
+        f (Bialgebra.TensorProduct.includeRight (R := R) (H₁ := A) b) := by
+      rw [← map_mul f]
+      simp
+    rw [BialgHom.comp_apply, BialgHom.comp_apply] at ha hb
+    rw [hab, ← ha, ← hb, _root_.Bialgebra.TensorProduct.map_tmul,
+      _root_.MonoidAlgebra.mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm]
 
 /-- Products of finite-type diagonalizable groups over a field are diagonalizable: the tensor
 product of two finite-type commutative Hopf algebras spanned by their group-like elements is

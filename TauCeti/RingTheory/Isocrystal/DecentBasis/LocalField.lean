@@ -130,17 +130,18 @@ theorem existsUnique_hasBlockSlopes {π : 𝒪[E]} (hπ : Irreducible π)
     rw [← hϖπ]
     exact LinearMap.existsUnique_hasBlockSlopes hσ hf hφ hϖ hφϖ hΦ
 
-/-- **Bound for the number of summands.** Let `Φ` be an injective semilinear endomorphism, for the
-arithmetic Frobenius, of a finite-dimensional `Breve E`-vector space. If the space is a direct sum
-of `Φ`-stable subspaces, then the number of nonzero summands is at most the number of blocks of
-`Φ`. -/
+/-- **Bound for the number of summands.** Let `Φ` be a semilinear endomorphism, for the arithmetic
+Frobenius, of a `Breve E`-vector space, and suppose that `Φ` is a direct sum of blocks. If the space
+is a direct sum of `Φ`-stable subspaces, then the number of nonzero summands is at most the number
+of blocks. -/
 theorem ncard_ne_bot_le_card_of_hasBlockSlopes {π : 𝒪[E]} (hπ : Irreducible π) {V : Type*}
-    [AddCommGroup V] [Module (Breve E) V] [FiniteDimensional (Breve E) V]
-    {Φ : V →ₛₗ[(frobenius E : Breve E →+* Breve E)] V} (hΦ : Function.Injective Φ)
+    [AddCommGroup V] [Module (Breve E) V] {Φ : V →ₛₗ[(frobenius E : Breve E →+* Breve E)] V}
     {S : Multiset ℚ} (hS : Φ.HasBlockSlopes (algebraMap E (Breve E) π) S) {J : Type*}
     [DecidableEq J] {W : J → Submodule (Breve E) V} (hW : DirectSum.IsInternal W)
     (hstable : ∀ j, ∀ v ∈ W j, Φ v ∈ W j) : {j | W j ≠ ⊥}.ncard ≤ S.card := by
   classical
+  have := hS.finiteDimensional
+  have hΦ := hS.injective hπ.algebraMap_breve_ne_zero
   have := hW.submodule_iSupIndep.fintypeNeBotOfFiniteDimensional
   have hinj (j) : Function.Injective (Φ.restrict (hstable j)) := fun x y hxy ↦
     Subtype.ext (hΦ (congrArg Subtype.val hxy))

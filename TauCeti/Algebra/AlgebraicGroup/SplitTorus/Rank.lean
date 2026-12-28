@@ -9,12 +9,15 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Product
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.QuotientGroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Product
+import TauCeti.Algebra.Group.FreeAbelianCharacter
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # The split rank of an affine group
@@ -39,8 +42,8 @@ and `G` need not be reductive or connected.
   rank.
 * `TauCeti.Comodule.IsFaithful.splitRank_le`: the split rank is at most the dimension of a faithful
   representation.
-* `TauCeti.splitRank_le_of_surjective`, `TauCeti.splitRank_congr`: monotonicity for closed subgroups
-  and invariance under isomorphisms.
+* `TauCeti.splitRank_le_of_surjective`, `BialgEquiv.splitRank_congr`: monotonicity for closed
+  subgroups and invariance under isomorphisms.
 * `TauCeti.splitRank_tensorProduct`: the split rank of a product is the sum of the split ranks.
 * `TauCeti.splitRank_generalLinear`: the split rank of `GL_n` is `n`.
 
@@ -78,7 +81,7 @@ theorem splitRank_def : splitRank R H =
       Function.Surjective f} := (rfl)
 
 /-- Isomorphic affine groups have the same split rank. -/
-theorem splitRank_congr (e : H ≃ₐc[R] K) : splitRank R H = splitRank R K := by
+theorem _root_.BialgEquiv.splitRank_congr (e : H ≃ₐc[R] K) : splitRank R H = splitRank R K := by
   rw [splitRank_def, splitRank_def]
   exact congrArg sSup (Set.ext fun r ↦
     ⟨fun ⟨f, hf⟩ ↦ ⟨f.comp e.symm.toBialgHom, hf.comp e.symm.surjective⟩,
@@ -86,16 +89,29 @@ theorem splitRank_congr (e : H ≃ₐc[R] K) : splitRank R H = splitRank R K := 
 
 end Semiring
 
-/-- The character group `ℤ^σ` of the split torus `𝔾ₘ^σ`, written multiplicatively, has rank the
-cardinality of `σ`. -/
-theorem finrank_additive_multiplicative_finsupp (σ : Type*) [Fintype σ] :
-    finrank ℤ (Additive (Multiplicative (σ →₀ ℤ))) = Fintype.card σ :=
-  (AddEquiv.additiveMultiplicative (σ →₀ ℤ)).toIntLinearEquiv.finrank_eq.trans
-    (finrank_finsupp_self ℤ)
-
 section Field
 
-variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
+
+section Faithful
+
+variable {V : Type u} [AddCommGroup V] [Module k V] [Comodule k H V]
+
+private theorem finrank_mem_upperBounds (hV : Comodule.IsFaithful (k := k) (H := H) (V := V)) :
+    finrank k V ∈ upperBounds {r | ∃ f : H →ₐc[k] MonoidAlgebra k (Multiplicative (Fin r →₀ ℤ)),
+      Function.Surjective f} := fun r ⟨f, hf⟩ ↦ by
+  simpa only [finrank_additive_multiplicative_finsupp, Fintype.card_fin] using
+    hV.finrank_additive_le_finrank hf
+
+/-- The split rank is at most the dimension of a faithful representation. -/
+theorem Comodule.IsFaithful.splitRank_le (hV : Comodule.IsFaithful (k := k) (H := H) (V := V)) :
+    splitRank k H ≤ finrank k V := by
+  rw [splitRank_def]
+  exact csSup_le' (finrank_mem_upperBounds hV)
+
+end Faithful
+
+variable [Algebra.FiniteType k H]
 
 variable (k H) in
 private theorem bddAbove_setOf_exists_surjective :
@@ -103,22 +119,12 @@ private theorem bddAbove_setOf_exists_surjective :
       Function.Surjective f} := by
   obtain ⟨V, hV⟩ := Comodule.exists_isFaithful (k := k) (H := H)
   let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
-  exact ⟨finrank k V, fun r ⟨g, hg⟩ ↦ by
-    simpa only [finrank_additive_multiplicative_finsupp, Fintype.card_fin] using
-      hV.finrank_additive_le_finrank hg⟩
-
-/-- The character group of a closed diagonalizable subgroup of an affine group of finite type over a
-field is finitely generated. -/
-theorem finite_additive_of_surjective {X : Type*} [CommGroup X] {f : H →ₐc[k] MonoidAlgebra k X}
-    (hf : Function.Surjective f) : Module.Finite ℤ (Additive X) := by
-  obtain ⟨V, hV⟩ := Comodule.exists_isFaithful (k := k) (H := H)
-  let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
-  exact hV.finite_additive hf
+  exact ⟨_, finrank_mem_upperBounds hV⟩
 
 /-- **The rank of a closed diagonalizable subgroup is at most the split rank.** -/
 theorem finrank_le_splitRank {X : Type*} [CommGroup X] {f : H →ₐc[k] MonoidAlgebra k X}
     (hf : Function.Surjective f) : finrank ℤ (Additive X) ≤ splitRank k H := by
-  have := finite_additive_of_surjective hf
+  have := finite_additive_of_surjective (f := (f : H →ₐ[k] MonoidAlgebra k X)) hf
   refine le_csSup (bddAbove_setOf_exists_surjective k H) ?_
   rw [← finrank_quotient_eq_of_le_torsion (le_refl (Submodule.torsion ℤ (Additive X)))]
   let Q := Additive X ⧸ Submodule.torsion ℤ (Additive X)
@@ -139,31 +145,22 @@ theorem le_splitRank_iff {r : ℕ} : r ≤ splitRank k H ↔
       Function.Surjective f :=
     ⟨(Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H), fun p ↦
       ⟨algebraMap k H (p.coeff 1), by
-        refine MonoidAlgebra.ext (Finsupp.ext fun x ↦ ?_)
-        obtain rfl : x = 1 := Subsingleton.elim _ _
-        simp⟩⟩
+        simpa using (MonoidAlgebra.eq_single_of_subsingleton p 1).symm⟩⟩
   obtain ⟨f, hf⟩ := Nat.sSup_mem ⟨0, h0⟩ (bddAbove_setOf_exists_surjective k H)
   let q := Finsupp.comapDomain.addMonoidHom (M := ℤ) (Fin.castLE_injective h)
   exact ⟨(MonoidAlgebra.mapDomainBialgHom k q.toMultiplicative).comp f,
       (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective k
         (Finsupp.comapDomain_surjective (Fin.castLE_injective h))).comp hf⟩
 
-/-- The split rank is at most the dimension of a faithful representation. -/
-theorem Comodule.IsFaithful.splitRank_le {V : Type u} [AddCommGroup V] [Module k V]
-    [Comodule k H V] [Module.Finite k V] (hV : Comodule.IsFaithful (k := k) (H := H) (V := V)) :
-    splitRank k H ≤ finrank k V := by
-  obtain ⟨f, hf⟩ := le_splitRank_iff.1 (le_refl (splitRank k H))
-  simpa only [finrank_additive_multiplicative_finsupp, Fintype.card_fin] using
-      hV.finrank_additive_le_finrank hf
-
 /-- The split rank of a closed subgroup is at most the split rank of the group. -/
 theorem splitRank_le_of_surjective {K : Type u} [CommRing K] [HopfAlgebra k K]
-    [Algebra.FiniteType k K] {f : H →ₐc[k] K} (hf : Function.Surjective f) :
-    splitRank k K ≤ splitRank k H := by
+    {f : H →ₐc[k] K} (hf : Function.Surjective f) : splitRank k K ≤ splitRank k H := by
+  have : Algebra.FiniteType k K := .of_surjective (f : H →ₐ[k] K) hf
   obtain ⟨g, hg⟩ := le_splitRank_iff.1 (le_refl (splitRank k K))
   exact le_splitRank_iff.2 ⟨g.comp f, hg.comp hf⟩
 
 /-- **The split rank of `GL_n` is `n`.** -/
+@[simp]
 theorem splitRank_generalLinear (n : ℕ) :
     splitRank k (GeneralLinear.coordinateHopfAlgebra k n) = n := by
   refine le_antisymm ?_ ?_
@@ -172,48 +169,20 @@ theorem splitRank_generalLinear (n : ℕ) :
   · have := finrank_le_splitRank (GeneralLinear.diagonalTorusCoordinateMap_surjective k n)
     rwa [finrank_additive_multiplicative_finsupp, Fintype.card_ulift, Fintype.card_fin] at this
 
-omit [Algebra.FiniteType k H] in
-/-- If the restrictions of a closed immersion `D(X) → G × G'` to the two components factor through
-`D(X) → D(M)` and `D(X) → D(N)`, then `M` and `N` generate `X`. -/
-private theorem surjective_mapDomainBialgHom_coprod {K X : Type*} [CommRing K] [HopfAlgebra k K]
-    [CommGroup X] {f : H ⊗[k] K →ₐc[k] MonoidAlgebra k X} (hf : Function.Surjective f)
-    {M N : Subgroup X} {g : H →ₐc[k] MonoidAlgebra k M} {g' : K →ₐc[k] MonoidAlgebra k N}
-    (hg : (MonoidAlgebra.mapDomainBialgHom k M.subtype).comp g =
-      f.comp Bialgebra.TensorProduct.includeLeft)
-    (hg' : (MonoidAlgebra.mapDomainBialgHom k N.subtype).comp g' =
-      f.comp Bialgebra.TensorProduct.includeRight) :
-    Function.Surjective (MonoidAlgebra.mapDomainBialgHom k (M.subtype.coprod N.subtype)) :=
-  fun p ↦ by
-    obtain ⟨t, rfl⟩ := hf p
-    refine ⟨(MonoidAlgebra.prodTensorBialgEquiv k).symm
-      (_root_.Bialgebra.TensorProduct.map g g' t), ?_⟩
-    induction t with
-    | add a b ha hb => simp only [map_add, ha, hb]
-    | tmul a b =>
-      have ha := DFunLike.congr_fun hg a
-      have hb := DFunLike.congr_fun hg' b
-      have hab : f (a ⊗ₜ[k] b) = f (Bialgebra.TensorProduct.includeLeft (R := k) (H₂ := K) a) *
-          f (Bialgebra.TensorProduct.includeRight (R := k) (H₁ := H) b) := by
-        rw [← map_mul f]
-        simp
-      rw [BialgHom.comp_apply, BialgHom.comp_apply] at ha hb
-      rw [hab, ← ha, ← hb]
-      exact MonoidAlgebra.mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm k M.subtype N.subtype
-        (g a) (g' b)
-
 /-- **The split rank of a product of affine groups** is the sum of the split ranks. -/
+@[simp]
 theorem splitRank_tensorProduct {K : Type u} [CommRing K] [HopfAlgebra k K]
     [Algebra.FiniteType k K] : splitRank k (H ⊗[k] K) = splitRank k H + splitRank k K := by
   have : Algebra.FiniteType k (H ⊗[k] K) := .trans (S := H) inferInstance inferInstance
   refine le_antisymm ?_ ?_
   · obtain ⟨f, hf⟩ := le_splitRank_iff.1 (le_refl (splitRank k (H ⊗[k] K)))
-    obtain ⟨M, g, hg, hgf⟩ := DiagonalizableGroup.exists_surjective_mapDomainBialgHom_comp_eq
-      (f.comp Bialgebra.TensorProduct.includeLeft)
-    obtain ⟨N, g', hg', hgf'⟩ := DiagonalizableGroup.exists_surjective_mapDomainBialgHom_comp_eq
-      (f.comp Bialgebra.TensorProduct.includeRight)
-    have hsurj := surjective_mapDomainBialgHom_coprod hf hgf hgf'
-    have hfin := finite_additive_of_surjective hg
-    have hfin' := finite_additive_of_surjective hg'
+    obtain ⟨M, g, hg, hgf⟩ := (f.comp
+      Bialgebra.TensorProduct.includeLeft).exists_surjective_mapDomainBialgHom_comp_eq
+    obtain ⟨N, g', hg', hgf'⟩ := (f.comp
+      Bialgebra.TensorProduct.includeRight).exists_surjective_mapDomainBialgHom_comp_eq
+    have hsurj := DiagonalizableGroup.surjective_mapDomainBialgHom_coprod hf hgf hgf'
+    have hfin := finite_additive_of_surjective (f := (g : H →ₐ[k] MonoidAlgebra k M)) hg
+    have hfin' := finite_additive_of_surjective (f := (g' : K →ₐ[k] MonoidAlgebra k N)) hg'
     refine le_trans ?_ (add_le_add (finrank_le_splitRank hg) (finrank_le_splitRank hg'))
     have (P : Subgroup (Multiplicative (Fin (splitRank k (H ⊗[k] K)) →₀ ℤ))) :
         IsTorsionFree ℤ (Additive P) :=

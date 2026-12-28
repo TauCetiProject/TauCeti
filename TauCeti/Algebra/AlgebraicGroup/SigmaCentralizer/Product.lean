@@ -47,12 +47,13 @@ theorem AlgHom.map_pointsMulEquiv_twistedCentralizerBaseChange {R H H' L A : Typ
     [CommSemiring L] [Algebra R L] [CommSemiring A] [Algebra R A] (σ : L →ₐ[R] L)
     (b : WithConv (H ⊗[R] H' →ₐ[R] L)) :
     (AlgHom.twistedCentralizerBaseChange σ A b).map
-      (pointsMulEquiv (R := R) (H₁ := H) (H₂ := H')).toMonoidHom =
+      (pointsMulEquiv (R := R) (H₁ := H) (H₂ := H') (A := A ⊗[R] L) : _ →* _) =
       (AlgHom.twistedCentralizerBaseChange σ A (BialgHom.mapDomain includeLeft b)).prod
         (AlgHom.twistedCentralizerBaseChange σ A (BialgHom.mapDomain includeRight b)) := by
   ext p
   obtain ⟨g, rfl⟩ := pointsMulEquiv.surjective p
-  rw [Subgroup.mem_map_equiv, MulEquiv.symm_apply_apply, Subgroup.mem_prod]
+  rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv, MulEquiv.symm_apply_apply,
+    Subgroup.mem_prod]
   simp only [AlgHom.mem_twistedCentralizerBaseChange_iff]
   rw [← (pointsMulEquiv (R := R) (H₁ := H) (H₂ := H') (A := A ⊗[R] L)).injective.eq_iff, map_mul,
     map_mul, pointsMulEquiv_mapValue, pointsMulEquiv_mapValue, Prod.ext_iff]
@@ -65,16 +66,31 @@ variable {K H H' L : Type u} [Field K] [CommRing H] [HopfAlgebra K H] [CommRing 
   {σ : L →ₐ[K] L} (hσ : ∀ x, σ x = x → x ∈ Set.range (algebraMap K L))
   (b : WithConv (H ⊗[K] H' →ₐ[K] L))
 
+/-- If an isomorphism `e : G ≃* N × M` carries a subgroup `S` to `T × U`, then `S` is isomorphic to
+`T × U`. -/
+private def subgroupProdMulEquiv {G N M : Type*} [Group G] [Group N] [Group M] (e : G ≃* N × M)
+    {S : Subgroup G} {T : Subgroup N} {U : Subgroup M} (h : S.map (e : G →* N × M) = T.prod U) :
+    S ≃* T × U :=
+  (e.subgroupMap S).trans ((MulEquiv.subgroupCongr h).trans (T.prodEquiv U))
+
+private theorem coe_subgroupProdMulEquiv_symm {G N M : Type*} [Group G] [Group N] [Group M]
+    (e : G ≃* N × M) {S : Subgroup G} {T : Subgroup N} {U : Subgroup M}
+    (h : S.map (e : G →* N × M) = T.prod U) (y : T × U) :
+    ((subgroupProdMulEquiv e h).symm y : G) = e.symm (↑y.1, ↑y.2) := by
+  -- Mathlib has no lemma for the components of `Subgroup.prodEquiv`, which are the projections.
+  have hprod : ((T.prodEquiv U).symm y : N × M) = (↑y.1, ↑y.2) := rfl
+  rw [subgroupProdMulEquiv, MulEquiv.eq_symm_apply, ← MulEquiv.coe_subgroupMap_apply,
+    MulEquiv.symm_trans_apply, MulEquiv.apply_symm_apply, MulEquiv.symm_trans_apply,
+    MulEquiv.subgroupCongr_symm_apply, hprod]
+
 private noncomputable def tensorProductPointsMulEquiv (A : Type u) [CommRing A] [Algebra K A] :
     WithConv (twistedCentralizer hσ (BialgHom.mapDomain includeLeft b) ⊗[K]
         twistedCentralizer hσ (BialgHom.mapDomain includeRight b) →ₐ[K] A) ≃*
       AlgHom.twistedCentralizerBaseChange σ A b :=
   (pointsMulEquiv (A := A)).trans (((twistedCentralizerPointsMulEquiv hσ _ A).prodCongr
     (twistedCentralizerPointsMulEquiv hσ _ A)).trans
-      ((pointsMulEquiv.subgroupMap (AlgHom.twistedCentralizerBaseChange σ A b)).trans
-        ((MulEquiv.subgroupCongr
-          (AlgHom.map_pointsMulEquiv_twistedCentralizerBaseChange σ b)).trans
-            (Subgroup.prodEquiv _ _))).symm)
+      (subgroupProdMulEquiv pointsMulEquiv
+        (AlgHom.map_pointsMulEquiv_twistedCentralizerBaseChange σ b)).symm)
 
 variable {A : Type u} [CommRing A] [Algebra K A]
   (x : WithConv (twistedCentralizer hσ (BialgHom.mapDomain includeLeft b) ⊗[K]
@@ -88,8 +104,11 @@ private theorem coe_tensorProductPointsMulEquiv :
             WithConv (H →ₐ[K] A ⊗[K] L)),
           (twistedCentralizerPointsMulEquiv hσ _ A (BialgHom.mapDomain includeRight x) :
             WithConv (H' →ₐ[K] A ⊗[K] L))) := by
-  rw [tensorProductPointsMulEquiv, MulEquiv.trans_apply, pointsMulEquiv_apply]
-  rfl
+  -- Mathlib has no lemma for the components of `MulEquiv.prodCongr`, which are the two maps.
+  have hcongr {G G' N N' : Type _} [Group G] [Group G'] [Group N] [Group N'] (e : G ≃* G')
+      (f : N ≃* N') (p : G × N) : e.prodCongr f p = (e p.1, f p.2) := rfl
+  rw [tensorProductPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply, hcongr,
+    coe_subgroupProdMulEquiv_symm, pointsMulEquiv_apply]
 
 private theorem mapDomain_tensorProductPointsMulEquiv :
     BialgHom.mapDomain includeLeft

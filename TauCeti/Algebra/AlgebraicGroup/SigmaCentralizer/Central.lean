@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Representable
-import TauCeti.RingTheory.Flat.Equalizer
+import TauCeti.RingTheory.IsTensorProduct.EqLocus
 
 /-!
 # The `σ`-centralizer of a central point
@@ -53,21 +53,14 @@ theorem range_mapValue_includeLeft {b : WithConv (H →ₐ[K] L)}
     (A : Type*) [CommRing A] [Algebra K A] :
     (AlgHom.mapValue (H := H) (Algebra.TensorProduct.includeLeft : A →ₐ[K] A ⊗[K] L)).range =
       AlgHom.twistedCentralizerBaseChange σ A b := by
-  have hfix : {x | σ x = x} = Set.range (Algebra.ofId K L) :=
-    Set.ext fun x ↦ ⟨hσ x, by rintro ⟨r, rfl⟩; exact σ.commutes r⟩
-  have hfix' : {x : A ⊗[K] L | Algebra.TensorProduct.map (.id K A) σ x = x} =
-      Set.range (Algebra.TensorProduct.includeLeft : A →ₐ[K] A ⊗[K] L) := by
-    have h : (Algebra.TensorProduct.map (.id K A) (Algebra.ofId K L)).comp
-        (Algebra.TensorProduct.rid K K A).symm = Algebra.TensorProduct.includeLeft := by
-      ext a
-      simp
-    rw [Algebra.TensorProduct.setOf_map_id_apply_eq_self_eq_range A hfix, ← h, AlgHom.coe_comp]
-    exact ((Algebra.TensorProduct.rid K K A).symm.surjective.range_comp _).symm
+  have hfix : {x : A ⊗[K] L | Algebra.TensorProduct.map (.id K A) σ x = x} =
+      Set.range (Algebra.TensorProduct.includeLeft : A →ₐ[K] A ⊗[K] L) :=
+    Set.ext fun x ↦ σ.lTensor_apply_eq_self_iff hσ x
   ext g
   rw [AlgHom.mem_twistedCentralizerBaseChange_iff, ← hb.commute_mapValue _ g, mul_right_inj,
     eq_comm]
   exact AlgHom.mem_mrange_mapValue_iff_mapValue_eq
-    (Algebra.TensorProduct.includeLeft_injective (S := K) (A := A) (algebraMap K L).injective) hfix'
+    (Algebra.TensorProduct.includeLeft_injective (S := K) (A := A) (algebraMap K L).injective) hfix
 
 end HopfAlgebra.IsCentralPoint
 
@@ -88,7 +81,9 @@ private noncomputable def pointsMulEquivOfIsCentralPoint (A : Type u) [CommRing 
 private theorem coe_pointsMulEquivOfIsCentralPoint {A : Type u} [CommRing A] [Algebra K A]
     (x : WithConv (H →ₐ[K] A)) :
     (pointsMulEquivOfIsCentralPoint hσ hb A x : WithConv (H →ₐ[K] A ⊗[K] L)) =
-      AlgHom.mapValue Algebra.TensorProduct.includeLeft x := rfl
+      AlgHom.mapValue Algebra.TensorProduct.includeLeft x := by
+  rw [pointsMulEquivOfIsCentralPoint, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    MonoidHom.ofInjective_apply]
 
 private theorem mapValue_pointsMulEquivOfIsCentralPoint {A B : Type u} [CommRing A] [Algebra K A]
     [CommRing B] [Algebra K B] (φ : A →ₐ[K] B) (x : WithConv (H →ₐ[K] A)) :
