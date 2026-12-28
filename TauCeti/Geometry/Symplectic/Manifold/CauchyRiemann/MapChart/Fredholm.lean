@@ -136,25 +136,10 @@ theorem contDiffOn_zeroOneCauchyRiemannExpChart :
   exact ContDiff.comp_contDiffOn (g := zeroOnePartSobolevL B volume p 0)
     (ContinuousLinearMap.contDiff (F := zeroOneSobolevSections B volume p 0) _) h'
 
-/-- The chain rule for a continuous linear map after a differentiable map. -/
-private theorem fderiv_clm_comp_apply {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    (L : Y →L[ℝ] Z) {f : X → Y} {x : X} (hf : DifferentiableAt ℝ f x) :
-    fderiv ℝ (fun y ↦ L (f y)) x = L.comp (fderiv ℝ f x) :=
-  (L.hasFDerivAt.comp x hf.hasFDerivAt).fderiv
-
 omit [Fact (1 ≤ p)] in
 include hp in
 private theorem one_lt_of_finrank_lt : 1 < p :=
   lt_of_lt_of_le (by simp [Complex.finrank_real_complex]) hp.le
-
-/-- `ContinuousLinearMap.isFredholm_comp_equiv` between normed spaces. Stated separately, since the
-instances of the general lemma are expensive to find for spaces of Sobolev sections. -/
-private theorem isFredholm_comp_equiv_of_isFredholm {X Y Z : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] [NormedAddCommGroup Z]
-    [NormedSpace ℝ Z] (e : X ≃L[ℝ] Y) {T : Y →L[ℝ] Z} (hT : T.IsFredholm) :
-    (T.comp (e : X →L[ℝ] Y)).IsFredholm :=
-  ContinuousLinearMap.isFredholm_comp_equiv.2 hT
 
 variable {u J} (hJ : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J u)
 
@@ -171,7 +156,7 @@ private theorem fderiv_zeroOneCauchyRiemannExpChart_zero_aux (huU : ∀ x, u x �
       (.of_finrank_lt hp) hU hr).mem_nhds (zero_mem_expChart_source
         (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff (.of_finrank_lt hp) hU hr
           huU))).differentiableAt (by simp)
-  exact fderiv_clm_comp_apply (Z := zeroOneSobolevSections B volume p 0)
+  exact ContinuousLinearMap.fderiv_comp_left (G := zeroOneSobolevSections B volume p 0)
     ((zeroOnePartSobolevL B volume p 0).comp (pullbackFiberOneFormEquivL u J A B p :
         SobolevSection A.tangentHom volume p 0 →L[ℝ] _)) hd
 
@@ -242,7 +227,9 @@ for `2 < p < ∞`. -/
 theorem isFredholm_fderiv_zeroOneCauchyRiemannExpChart_zero (huU : ∀ x, u x ∈ U) (hp_top : p ≠ ⊤) :
     (fderiv ℝ (zeroOneCauchyRiemannExpChart u J A B cov hp hU hr) 0).IsFredholm := by
   rw [fderiv_zeroOneCauchyRiemannExpChart_zero cov hp hU hr hJ huU hp_top]
-  exact isFredholm_comp_equiv_of_isFredholm (Z := zeroOneSobolevSections B volume p 0) _
+  exact (ContinuousLinearMap.isFredholm_comp_equiv (𝕜 := ℝ) (E := SobolevSection A volume p 1)
+    (F := SobolevSection B volume p 1) (G := zeroOneSobolevSections B volume p 0)
+    (f := pullbackFiberEquivL u J A B p)).2
     (IsRealCauchyRiemannOperator.isFredholm_sobolevL B _ _ (one_lt_of_finrank_lt hp) hp_top)
 
 /-- For a pseudoholomorphic curve `u` on a closed Riemann surface and `2 < p < ∞`, the derivative at

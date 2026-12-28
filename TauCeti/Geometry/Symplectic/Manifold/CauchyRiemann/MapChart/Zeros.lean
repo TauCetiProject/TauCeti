@@ -150,16 +150,6 @@ private theorem add_conj_apply_eq_zero {X Y Z : Type*} [AddCommGroup X] [Module 
     J₀ (P (β v)) + P (J (L (P (β v)))) = 0 := by
   rw [hLP, ← hα, ← hβ (j v), hj, map_neg, map_neg, map_neg, neg_add_cancel]
 
-/-- The form `β = ½ (D + J D j)` satisfies `J β j = β`. -/
-private theorem apply_half_smul_add_comp_apply {X Z : Type*} [TopologicalSpace X] [AddCommGroup X]
-    [Module ℝ X] [TopologicalSpace Z] [AddCommGroup Z] [Module ℝ Z] [IsTopologicalAddGroup Z]
-    [ContinuousConstSMul ℝ Z] {j : X →L[ℝ] X} {J : Z →L[ℝ] Z} {D : X →L[ℝ] Z}
-    (hj : ∀ v, j (j v) = -v) (hJ : ∀ z, J (J z) = -z) (v : X) :
-    J (((2⁻¹ : ℝ) • (D + J.comp (D.comp j))) (j v)) = ((2⁻¹ : ℝ) • (D + J.comp (D.comp j))) v := by
-  simp only [_root_.smul_apply, _root_.add_apply, ContinuousLinearMap.comp_apply, map_smul, map_add,
-    hj, hJ, map_neg, neg_neg]
-  rw [add_comm]
-
 namespace SobolevSection
 
 variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [T2Space S]
@@ -189,15 +179,13 @@ private theorem apply_apply_eq_of_zeroOnePart_eq_zero {x : S}
       ((((Ju).fiberEquiv x).symm : V x →L[ℝ] (Ju).Fiber x).comp α) = 0)
     (v : TangentSpace 𝓘(ℝ, ℂ) x) :
     α ((SmoothAlmostComplexStructure.ofComplexManifold ℂ S) x v) = Ju x (α v) := by
-  have h := congrArg ((Ju).fiberEquiv x) (DFunLike.congr_fun hα v)
-  rw [SmoothAlmostComplexStructure.zeroOnePart_apply, map_smul, map_add, (Ju).fiberEquiv_I_smul,
-    _root_.zero_apply, map_zero, smul_eq_zero_iff_right (by norm_num)] at h
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.apply_symm_apply] at h
-  -- Apply `J (u x)` to `α v + J (α (i v)) = 0`.
-  have h' := congrArg (Ju x) h
-  rw [map_add, (Ju).apply_apply, map_zero] at h'
-  exact (sub_eq_zero.1 ((sub_eq_add_neg _ _).trans h')).symm
+  have h := ((isComplexLinear_iff_complexAntilinearPart_eq_zero
+    Complex.toLinearMap_I_comp_toLinearMap_I _).2
+      ((SmoothAlmostComplexStructure.toLinearMap_zeroOnePart _).symm.trans
+        (congrArg ContinuousLinearMap.toLinearMap hα))).apply v
+  -- Transport `α (i v) = i • α v` from the complex fibre of `u^*(TN, J)` to that of `u^* TN`.
+  have h' := (congrArg ((Ju).fiberEquiv x) h).trans ((Ju).fiberEquiv_I_smul _ _)
+  simpa using h'
 
 variable
   {A : FiniteBundleAtlas ℂ S E' ((ContinuousMap.mk u u.contMDiff.continuous : S → N) *ᵖ
@@ -261,12 +249,19 @@ private theorem comp_eq_zero_of_zeroOnePart_eq_zero {x : S} {v : V x}
   · exact (SmoothAlmostComplexStructure.ofComplexManifold ℂ S).apply_apply x
   · exact cov.fiberwiseDeriv_fiberwiseChartVertical (by simp)
       (fun _ _ ↦ by rw [Manifold.riemannianExpGraphTube_apply]) hw
-  · intro c
+  · intro (c : TangentSpace 𝓘(ℝ, ℂ) x)
     refine (congrArg (fun y' ↦ (J.toEndomorphism y' (((2⁻¹ : ℝ) • (D + (J.toEndomorphism y).comp
       (D.comp ((SmoothAlmostComplexStructure.ofComplexManifold ℂ S).toEndomorphism x))))
         ((SmoothAlmostComplexStructure.ofComplexManifold ℂ S) x c)) : E')) hy).trans ?_
-    exact apply_half_smul_add_comp_apply (Z := TangentSpace I' y) (D := D)
-      ((SmoothAlmostComplexStructure.ofComplexManifold ℂ S).apply_apply x) (J.apply_apply y) c
+    -- `½ (D + J D i)` is the complex antilinear part of `D`.
+    have hβ := (isComplexAntilinear_complexAntilinearPart
+      ((SmoothAlmostComplexStructure.ofComplexManifold ℂ S).almostComplexStructureAt x).square_neg
+      (J.almostComplexStructureAt y).square_neg D.toLinearMap).apply c
+    simp only [complexAntilinearPart_apply,
+      SmoothAlmostComplexStructure.almostComplexStructureAt_toLinearMap,
+      ContinuousLinearMap.coe_coe] at hβ
+    exact (congrArg (J y) hβ).trans (((J.toEndomorphism y).map_neg _).trans
+      ((congrArg Neg.neg (J.apply_apply y _)).trans (neg_neg _)))
 
 /-- **Projecting to `(0,1)`-forms creates no zeros near `u`.** Let `u` be a smooth map from a closed
 Riemann surface, with `u(S) ⊆ U`, and let `p > 2`. For every `ξ` in a neighbourhood of `0` in
