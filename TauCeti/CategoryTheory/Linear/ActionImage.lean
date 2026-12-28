@@ -79,27 +79,21 @@ theorem rangeMapOfEpi_comm (u : a.range) :
   rw [rangeMapOfEpi_apply]
   exact h x
 
-/-- Agreement on the operators attached to generators determines the descended map,
+/-- Agreement on generators of the source operator image determines the descended map,
 independently of the epimorphism used to construct it. -/
-theorem rangeMapOfEpi_unique {s : Set A} (hs : Algebra.adjoin R s = ⊤)
+theorem rangeMapOfEpi_unique {s : Set A} (hs : Algebra.adjoin R (a.rangeRestrict '' s) = ⊤)
     (f : a.range →ₐ[R] b.range) (hf : ∀ x ∈ s, f (a.rangeRestrict x) = b.rangeRestrict (σ x)) :
     f = a.rangeMapOfEpi b σ p h := by
-  apply descend_unique
-  exact ext_of_adjoin_eq_top hs fun x hx ↦ hf x hx
+  apply ext_of_adjoin_eq_top hs
+  rintro _ ⟨x, hx, rfl⟩
+  rw [hf x hx, rangeMapOfEpi_apply]
 
 /-- The descended operator vanishes precisely when the original operator has zero
 composite with the projection. -/
 theorem rangeMapOfEpi_eq_zero_iff (u : a.range) :
     a.rangeMapOfEpi b σ p h u = 0 ↔ u.val.asHom ≫ p = 0 := by
-  rw [rangeMapOfEpi_comm a b σ p h]
-  constructor
-  · intro hu
-    simp [hu]
-  · intro hu
-    apply Subtype.ext
-    apply CategoryTheory.End.ext
-    apply (cancel_epi p).mp
-    simpa using hu
+  rw [rangeMapOfEpi_comm a b σ p h, Limits.comp_eq_zero_iff_of_epi p,
+    ← Subalgebra.coe_eq_zero, CategoryTheory.End.ext_iff, CategoryTheory.End.zero_asHom]
 
 /-- The square with the two surjections onto the action images commutes. -/
 @[simp]
