@@ -17,16 +17,15 @@ components, and `X` is a homogeneous space of `G(ℝ)`. So `X` has finitely many
 and they are the orbits of the identity component `G(ℝ)⁺`. In particular they are open and closed.
 
 The groups `G(ℝ)` and `G(ℚ)` permute the components of `X`. The stabilizer of a component is
-open in `G(ℝ)`, and its preimage in `G(ℚ)` is the stabilizer there. Since `π₀(X)` is finite, both
-stabilizers have finite index, which instance search finds.
+open in `G(ℝ)` (`ConnectedComponents.isOpen_stabilizer`), and its preimage in `G(ℚ)` is the
+stabilizer there. Since `π₀(X)` is finite, both stabilizers have finite index, which instance search
+finds.
 
 ## Main results
 
 * `TauCeti.Shimura.PureDatum.instFiniteConnectedComponentsPoint`: `X` has finitely many connected
   components.
 * `TauCeti.Shimura.PureDatum.connectedComponent_eq_orbit`: the component of `x` is `G(ℝ)⁺ x`.
-* `TauCeti.Shimura.PureDatum.isOpen_stabilizer_connectedComponents`: the stabilizer of a component
-  is open in `G(ℝ)`.
 * `TauCeti.Shimura.PureDatum.stabilizer_rationalPoints_connectedComponents`: the stabilizer of a
   component in `G(ℚ)` is the preimage of its stabilizer in `G(ℝ)`.
 
@@ -60,12 +59,6 @@ theorem connectedComponent_eq_orbit (x : D.Point) :
     connectedComponent x = orbit (Subgroup.connectedComponentOfOne
       (WithConv (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj →ₐ[ℝ] ℝ))) x :=
   (isOpenQuotientMap_smul x).connectedComponent_eq_orbit
-
-/-- The stabilizer in `G(ℝ)` of a connected component of the conjugacy class is open. -/
-theorem isOpen_stabilizer_connectedComponents (c : ConnectedComponents D.Point) :
-    IsOpen (stabilizer (WithConv (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj →ₐ[ℝ] ℝ)) c :
-      Set (WithConv (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj →ₐ[ℝ] ℝ))) :=
-  c.isOpen_stabilizer
 
 /-- A rational point acts on the connected components of the conjugacy class through its image in
 the real points. -/

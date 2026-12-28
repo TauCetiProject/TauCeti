@@ -39,6 +39,7 @@ The three axioms are checked on `h`.
 
 * `TauCeti.Shimura.PureDatum.gl2`: the pure Shimura datum `(GL₂, ℍ^±)`.
 * `TauCeti.Shimura.PureDatum.gl2.realPointsMulEquiv`: the real points of its group are `GL₂(ℝ)`.
+* `TauCeti.Shimura.PureDatum.gl2.rationalPointsMulEquiv`: its rational points are `GL₂(ℚ)`.
 * `TauCeti.Shimura.PureDatum.gl2.point`: the standard homomorphism, as a point of the datum.
 * `TauCeti.Shimura.PureDatum.gl2.pointEquiv`: the points of the datum are `ℍ^±`.
 
@@ -414,6 +415,16 @@ def realPointsMulEquiv :
     (A := GeneralLinear.coordinateHopfAlgebra ℚ 2) (R := ℝ)).symm.trans
       (GeneralLinear.pointsMulEquiv 2)
 
+/-- The matrix of a real point of the group of `gl2` is the matrix of the point of `GL₂` that it
+restricts to. -/
+theorem realPointsMulEquiv_def
+    (g : HopfAlgebra.points (R := ℝ) (H := CommHopfAlgCat.baseChange (K := ℝ) gl2.G.obj.obj)
+      (CommAlgCat.of ℝ ℝ)) :
+    realPointsMulEquiv g = GeneralLinear.pointsMulEquiv 2
+      ((AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ)
+        (A := GeneralLinear.coordinateHopfAlgebra ℚ 2) (R := ℝ)).symm g) :=
+  (rfl)
+
 /-- The matrix of a real point of the group of `gl2` consists of its values at the matrix entries
 of the generic rational matrix. -/
 theorem realPointsMulEquiv_apply
@@ -424,6 +435,29 @@ theorem realPointsMulEquiv_apply
   refine (congrArg (fun M : GL (Fin 2) ℝ ↦ M i j) (GeneralLinear.pointsMulEquiv_apply 2 _)).trans
     ((pointToGeneralLinear_apply ..).trans ?_)
   exact AlgHom.baseChangePointsMulEquiv_symm_apply ..
+
+/-- The rational points of the group of `gl2` are the invertible rational matrices. -/
+def rationalPointsMulEquiv : gl2.RationalPoints ≃* GL (Fin 2) ℚ :=
+  GeneralLinear.pointsMulEquiv 2
+
+/-- The matrix of a rational point of the group of `gl2` consists of its values at the entries of
+the generic rational matrix. -/
+theorem rationalPointsMulEquiv_apply (q : gl2.RationalPoints) (i j : Fin 2) :
+    rationalPointsMulEquiv q i j = q.ofConv (GeneralLinear.genericMatrix ℚ 2 i j) := by
+  -- The group of `gl2` is by definition `GL₂`, so `q` is a point of `GL₂`.
+  have h : rationalPointsMulEquiv q = pointToGeneralLinear (R := ℚ) (A := ℚ) 2 q :=
+    GeneralLinear.pointsMulEquiv_apply 2 _
+  rw [h, genericMatrix_apply]
+  exact pointToGeneralLinear_apply (R := ℚ) (A := ℚ) 2 q i j
+
+/-- The real matrix of a rational point of the group of `gl2` is its rational matrix. -/
+theorem realPointsMulEquiv_pointsBaseChange (q : gl2.RationalPoints) :
+    realPointsMulEquiv (AlgHom.pointsBaseChange (A := gl2.G.obj.obj) ℝ q) =
+      (rationalPointsMulEquiv q).map (algebraMap ℚ ℝ) := by
+  refine Units.ext (Matrix.ext fun i j ↦ (realPointsMulEquiv_apply _ i j).trans ?_)
+  refine (AlgHom.pointsBaseChange_apply_tmul ..).trans ?_
+  rw [one_mul]
+  exact congrArg (algebraMap ℚ ℝ) (rationalPointsMulEquiv_apply q i j).symm
 
 /-- Read in `O(GL₂, ℝ)`, a real point of the group of `gl2` has the same matrix. -/
 private theorem pointsMulEquiv_mapDomain_inv

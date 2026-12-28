@@ -339,12 +339,11 @@ theorem connectedComponents_mk_eq_mk_iff {z w : UpperLowerHalfPlane} :
   · rcases z.im_ne_zero.lt_or_gt with hz | hz
     · -- A matrix of negative determinant exchanges the two half-planes.
       have hw := (not_lt.1 (mt h.2 hz.not_gt)).lt_of_ne w.im_ne_zero
-      let g : GL (Fin 2) ℝ := .mkOfDetNeZero !![1, 0; 0, -1] (by simp)
-      have hg : g.det.val < 0 := by simp [g, Matrix.GeneralLinearGroup.mkOfDetNeZero]
-      refine MulAction.injective g ?_
+      have hJ : J.det.val < 0 := by simp
+      refine MulAction.injective J ?_
       simp only [ConnectedComponents.smul_mk]
-      exact hpos ((im_smul_pos_iff g z).2 (mul_pos_of_neg_of_neg hg hz))
-        ((im_smul_pos_iff g w).2 (mul_pos_of_neg_of_neg hg hw))
+      exact hpos ((im_smul_pos_iff J z).2 (mul_pos_of_neg_of_neg hJ hz))
+        ((im_smul_pos_iff J w).2 (mul_pos_of_neg_of_neg hJ hw))
     · exact hpos hz (h.1 hz)
 
 /-- `GL(2, ℝ) ⧸ ℝ^× SO(2)` is homeomorphic to `ℍ^±` through `g ↦ g • i`. Here `ℝ^× SO(2)` is

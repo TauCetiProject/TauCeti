@@ -1,0 +1,223 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.Algebra.ConstMulAction
+public import TauCeti.Topology.Algebra.GroupAction.ConnectedComponents
+public import TauCeti.Topology.Covering.BalancedProduct.OrbitDecomposition
+import TauCeti.Topology.Homeomorph.Sigma
+
+/-!
+# The connected components of a balanced product
+
+Let a group `G` act by homeomorphisms on a space `E` whose connected components are open, and let
+`A` be a discrete `G`-set. This file decomposes the balanced product `E ×_G A` into its connected
+components.
+
+For a component `c` of `E` and a label `a`, let `Γ` be the stabilizer of `c` in the stabilizer `G_a`
+of `a`. The map `[e] ↦ [e, a]` identifies `Γ\c` with a connected component of `E ×_G A`, and every
+component is of this form. So the set of components is the balanced product `π₀(E) ×_G A`, and
+`E ×_G A` is the disjoint union of the `Γ_i\(c i)` for representatives `(c i, a i)` of its elements.
+
+This refines the decomposition of `E ×_G A` into the pieces `G_a\E`
+(`TauCeti.BalancedProduct.stabilizerHomeomorph`), which are disconnected in general.
+
+## Main definitions
+
+* `TauCeti.BalancedProduct.componentClass`: the projection `E ×_G A → π₀(E) ×_G A`.
+* `TauCeti.BalancedProduct.componentMap c a`: the map `Γ\c → E ×_G A`, `[e] ↦ [e, a]`.
+* `TauCeti.BalancedProduct.connectedComponentsEquiv`: the bijection `π₀(E ×_G A) ≃ π₀(E) ×_G A`.
+* `TauCeti.BalancedProduct.sigmaComponentHomeomorph`: the decomposition of `E ×_G A` into connected
+  components, for representatives `(c i, a i)`.
+
+## Main results
+
+* `TauCeti.BalancedProduct.range_componentMap`: the image of `Γ\c` is a fibre of `componentClass`.
+* `TauCeti.BalancedProduct.isOpenEmbedding_componentMap` and
+  `TauCeti.BalancedProduct.range_componentMap_coe`: `Γ\c` is an open subspace of `E ×_G A`, and it
+  is a connected component.
+* `TauCeti.BalancedProduct.componentClass_eq_componentClass_iff`: two points lie in the same
+  component exactly when they have the same class in `π₀(E) ×_G A`.
+-/
+
+public section
+
+open MulAction Set Topology
+
+namespace TauCeti.BalancedProduct
+
+noncomputable section
+
+variable {G E A : Type*} [Group G] [MulAction G E] [MulAction G A] [TopologicalSpace E]
+  [ContinuousConstSMul G E]
+
+/-! ### The class of a component -/
+
+/-- The projection `E ×_G A → π₀(E) ×_G A` sending `[e, a]` to the class of the connected component
+of `e` and the label `a`. -/
+def componentClass : BalancedProduct G E A → BalancedProduct G (ConnectedComponents E) A :=
+  Quotient.map (Prod.map ConnectedComponents.mk id) fun _ _ ⟨g, hg⟩ ↦
+    ⟨g, by rw [← hg]; exact Prod.ext (ConnectedComponents.smul_mk g _) rfl⟩
+
+/-- The class of `[e, a]` is that of the component of `e` and the label `a`. -/
+@[simp]
+theorem componentClass_mk (e : E) (a : A) :
+    componentClass (mk G e a) = mk G (e : ConnectedComponents E) a :=
+  (rfl)
+
+/-- Every class `[c, a]` is attained. -/
+theorem componentClass_surjective :
+    Function.Surjective (componentClass : BalancedProduct G E A → _) := by
+  rintro ⟨⟨e⟩, a⟩
+  exact ⟨mk G e a, componentClass_mk e a⟩
+
+/-- The class of a component is natural in the labels. -/
+@[simp]
+theorem componentClass_mapRight {B : Type*} [MulAction G B] (f : A → B)
+    (hf : ∀ (g : G) a, f (g • a) = g • f a) (z : BalancedProduct G E A) :
+    componentClass (mapRight f hf z) = mapRight f hf (componentClass z) := by
+  induction z using ind with | h e a
+  simp only [mapRight_mk, componentClass_mk]
+
+/-! ### The quotient of a component by its stabilizer -/
+
+/-- For a connected component `c` of `E` and a label `a`, the map `Γ\c → E ×_G A`, `[e] ↦ [e, a]`,
+where `Γ` is the stabilizer of `c` in the stabilizer of `a`. -/
+def componentMap (c : ConnectedComponents E) (a : A) :
+    orbitRel.Quotient (stabilizer (stabilizer G a) c) (c.toSubMulAction (stabilizer G a)) →
+      BalancedProduct G E A :=
+  TauCeti.MulAction.orbitRelQuotientStabilizerMap a ∘
+    (c.toSubMulAction (stabilizer G a)).orbitRelQuotientMap
+
+/-- The map `Γ\c → E ×_G A` sends the orbit of `e` to `[e, a]`. -/
+@[simp]
+theorem componentMap_mk (c : ConnectedComponents E) (a : A)
+    (e : c.toSubMulAction (stabilizer G a)) :
+    componentMap c a (Quotient.mk _ e) = mk G (e : E) a := by
+  rw [componentMap, Function.comp_apply, SubMulAction.orbitRelQuotientMap_mk]
+  exact TauCeti.MulAction.orbitRelQuotientStabilizerMap_mk a (e : E)
+
+/-- The image of `Γ\c` in `E ×_G A` is the fibre over the class `[c, a]`. -/
+theorem range_componentMap (c : ConnectedComponents E) (a : A) :
+    range (componentMap (G := G) c a) = componentClass ⁻¹' {mk G c a} := by
+  ext z
+  induction z using ind with | h e b
+  rw [mem_preimage, componentClass_mk, mem_singleton_iff]
+  constructor
+  · rintro ⟨y, hy⟩
+    obtain ⟨x, rfl⟩ := Quotient.mk_surjective y
+    rw [componentMap_mk] at hy
+    rw [← componentClass_mk, ← hy, componentClass_mk,
+      ConnectedComponents.mem_toSubMulAction.1 x.property]
+  · intro h
+    obtain ⟨g, hg, rfl⟩ := mk_eq_mk_iff.1 h
+    refine ⟨Quotient.mk _ ⟨g⁻¹ • e, ?_⟩, ?_⟩
+    · rw [ConnectedComponents.mem_toSubMulAction, ← ConnectedComponents.smul_mk, ← hg,
+        inv_smul_smul]
+    · rw [componentMap_mk, mk_smul_right]
+
+variable [DiscreteTopology (ConnectedComponents E)] [TopologicalSpace A] [DiscreteTopology A]
+
+/-- For discrete labels, the quotient `Γ\c` is an open subspace of `E ×_G A`. -/
+theorem isOpenEmbedding_componentMap (c : ConnectedComponents E) (a : A) :
+    IsOpenEmbedding (componentMap (G := G) c a) :=
+  (isOpenEmbedding_orbitRelQuotientStabilizerMap a).comp
+    c.isOpenEmbedding_orbitRelQuotientMap_toSubMulAction
+
+/-! ### The connected components -/
+
+/-- For discrete labels, two points of `E ×_G A` have the same class in `π₀(E) ×_G A` exactly when
+they lie in the same connected component. -/
+theorem componentClass_eq_componentClass_iff {z w : BalancedProduct G E A} :
+    componentClass z = componentClass w ↔
+      (z : ConnectedComponents (BalancedProduct G E A)) = w := by
+  have : ContinuousConstSMul G A := ⟨fun _ ↦ continuous_of_discreteTopology⟩
+  -- The components of `E × A` are the sets `c × {a}`; in particular they are open.
+  have hprod (p : E × A) : connectedComponent p = connectedComponent p.1 ×ˢ {p.2} := by
+    rw [← connectedComponent_eq_singleton p.2, ← connectedComponent_prod]
+  have : DiscreteTopology (ConnectedComponents (E × A)) :=
+    ConnectedComponents.discreteTopology_iff.2 fun p ↦ hprod p ▸
+      (ConnectedComponents.discreteTopology_iff.1 inferInstance p.1).prod (isOpen_discrete _)
+  induction z using ind with | h e a
+  induction w using ind with | h e' a'
+  rw [componentClass_mk, componentClass_mk, eq_comm, mk_eq_mk_iff,
+    ConnectedComponents.mk_quotientMk_eq_mk_quotientMk_iff_of_discreteTopology]
+  refine exists_congr fun g ↦ ?_
+  rw [ConnectedComponents.smul_mk, ConnectedComponents.smul_mk, ConnectedComponents.coe_eq_coe',
+    ConnectedComponents.coe_eq_coe', hprod, mem_prod, mem_singleton_iff]
+  rfl
+
+/-- **The connected components of a balanced product.** For discrete labels, the connected component
+of `[e, a]` is the image of the quotient `Γ\c` of the connected component `c` of `e`. -/
+theorem range_componentMap_coe (e : E) (a : A) :
+    range (componentMap (G := G) (e : ConnectedComponents E) a) =
+      connectedComponent (mk G e a) := by
+  ext z
+  rw [range_componentMap, mem_preimage, mem_singleton_iff, ← componentClass_mk,
+    componentClass_eq_componentClass_iff, ConnectedComponents.coe_eq_coe']
+
+/-- **The set of connected components of a balanced product** with discrete labels is the balanced
+product `π₀(E) ×_G A`. -/
+def connectedComponentsEquiv :
+    ConnectedComponents (BalancedProduct G E A) ≃ BalancedProduct G (ConnectedComponents E) A :=
+  .ofBijective
+    (Quotient.lift componentClass fun _ _ h ↦
+      componentClass_eq_componentClass_iff.2 (Quotient.sound h))
+    ⟨by rintro ⟨z⟩ ⟨w⟩ h; exact componentClass_eq_componentClass_iff.1 h,
+      Quotient.lift_surjective _ _ componentClass_surjective⟩
+
+/-- The component of `z` corresponds to the class of `z`. -/
+@[simp]
+theorem connectedComponentsEquiv_coe (z : BalancedProduct G E A) :
+    connectedComponentsEquiv (z : ConnectedComponents (BalancedProduct G E A)) =
+      componentClass z :=
+  (rfl)
+
+/-- The class `[c, a]` of the component `c` of `e` corresponds to the component of `[e, a]`. -/
+@[simp]
+theorem connectedComponentsEquiv_symm_mk (e : E) (a : A) :
+    connectedComponentsEquiv.symm (mk G (e : ConnectedComponents E) a) = mk G e a := by
+  rw [Equiv.symm_apply_eq, connectedComponentsEquiv_coe, componentClass_mk]
+
+/-! ### The decomposition -/
+
+variable {ι : Type*}
+
+/-- **The decomposition of a balanced product into connected components.** For discrete labels and
+representatives `(c i, a i)` of the classes in `π₀(E) ×_G A`, the maps `[e] ↦ [e, a i]` form a
+homeomorphism from the disjoint union of the quotients `Γ_i\(c i)`, where `Γ_i` is the stabilizer of
+`c i` in the stabilizer of `a i`, onto `E ×_G A`. -/
+def sigmaComponentHomeomorph (c : ι → ConnectedComponents E) (a : ι → A)
+    (h : Function.Bijective fun i ↦ mk G (c i) (a i)) :
+    (Σ i, orbitRel.Quotient (stabilizer (stabilizer G (a i)) (c i))
+      ((c i).toSubMulAction (stabilizer G (a i)))) ≃ₜ BalancedProduct G E A :=
+  (isOpenEmbedding_sigma (fun i ↦ isOpenEmbedding_componentMap (c i) (a i)) fun i j hij ↦ by
+    rw [Function.onFun, range_componentMap, range_componentMap]
+    exact (disjoint_singleton.2 (h.1.ne hij)).preimage _).isEmbedding.toHomeomorphOfSurjective
+      fun z ↦ by
+        obtain ⟨i, hi⟩ := h.2 (componentClass z)
+        obtain ⟨x, hx⟩ := (range_componentMap (c i) (a i)).ge hi.symm
+        exact ⟨⟨i, x⟩, hx⟩
+
+/-- On the piece of `i` the decomposition is the map `Γ_i\(c i) → E ×_G A`. -/
+theorem sigmaComponentHomeomorph_apply (c : ι → ConnectedComponents E) (a : ι → A)
+    (h : Function.Bijective fun i ↦ mk G (c i) (a i)) (i : ι)
+    (x : orbitRel.Quotient (stabilizer (stabilizer G (a i)) (c i))
+      ((c i).toSubMulAction (stabilizer G (a i)))) :
+    sigmaComponentHomeomorph c a h ⟨i, x⟩ = componentMap (c i) (a i) x :=
+  (rfl)
+
+/-- The decomposition sends the orbit of `e` in the piece of `i` to `[e, a i]`. -/
+@[simp]
+theorem sigmaComponentHomeomorph_mk (c : ι → ConnectedComponents E) (a : ι → A)
+    (h : Function.Bijective fun i ↦ mk G (c i) (a i)) (i : ι)
+    (e : (c i).toSubMulAction (stabilizer G (a i))) :
+    sigmaComponentHomeomorph c a h ⟨i, Quotient.mk _ e⟩ = mk G (e : E) (a i) :=
+  (sigmaComponentHomeomorph_apply c a h i _).trans (componentMap_mk (c i) (a i) e)
+
+end
+
+end TauCeti.BalancedProduct

@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Geometry.Shimura.AnalyticPoints.DoubleCosetFiber
 public import TauCeti.Geometry.Shimura.ShimuraData.Component
-public import TauCeti.Topology.Algebra.ConstMulAction
-import TauCeti.Algebra.GroupAction.DiagonalOrbits
+public import TauCeti.Topology.Covering.BalancedProduct.ConnectedComponents
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
+import TauCeti.Topology.Constructions.SumProd
 
 /-!
 # The connected components of the analytic points
@@ -39,7 +40,9 @@ The groups `Γ` are written as stabilizers of `c` in `TauCeti.AdelicPoints.level
 If `K` is also compact, the groups `Γ_a` are arithmetic subgroups of `G(ℚ)`. For general open `K`
 they need not be: if `K = G(𝔸_f)`, then `Γ_a = G(ℚ)`. The decomposition only needs `K` to be open.
 
-The statements are about topological spaces. No complex structure is involved.
+The statements are about topological spaces. No complex structure is involved. They are the case
+`E = X`, `A = G(𝔸_f)/K` of the decomposition of a balanced product `E ×_G A` with discrete labels in
+`TauCeti.Topology.Covering.BalancedProduct.ConnectedComponents`.
 
 ## Main definitions
 
@@ -83,7 +86,7 @@ namespace TauCeti.Shimura.AnalyticPoints
 
 noncomputable section
 
-variable {D : PureDatum} {K : Subgroup D.FiniteAdelicPoints}
+variable {D : PureDatum} {K K' : Subgroup D.FiniteAdelicPoints}
 
 /-! ### The class of a component -/
 
@@ -107,26 +110,42 @@ theorem componentClasses_mk_eq_mk_iff {c d : ConnectedComponents D.Point}
     rintro ⟨k, hk, rfl, rfl⟩
     exact ⟨rfl, by rwa [inv_mul_cancel_left]⟩⟩
 
-/-- The projection `Sh_K(G, X) → G(ℚ)\(π₀(X) × G(𝔸_f)/K)` sending `[x, a]_K` to the class of the
+/-- The class of the connected component of `[x, a]_K` in `G(ℚ)\(π₀(X) × G(𝔸_f)/K)` is that of the
 connected component of `x` and the coset of `a`. -/
-def componentClass : AnalyticPoints D K → ComponentClasses D K :=
-  lift (fun x a ↦ .mk _ (x : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints ⧸ K))
-    fun q x _ k hk ↦ (componentClasses_mk_eq_mk_iff.2
-      ⟨q, k, hk, (ConnectedComponents.smul_mk q x).symm, rfl⟩).symm
-
-/-- The class `[x, a]_K` maps to the class of the component of `x` and the coset of `a`. -/
 @[simp]
 theorem componentClass_mk (x : D.Point) (a : D.FiniteAdelicPoints) :
-    componentClass (mk K x a) =
-      .mk _ (x : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints ⧸ K) :=
-  lift_mk ..
+    BalancedProduct.componentClass (mk K x a) =
+      .mk _ (x : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints ⧸ K) := by
+  rw [mk_def, BalancedProduct.componentClass_mk]
 
-/-- Every class `[c, a]` is attained. -/
-theorem componentClass_surjective : Function.Surjective (componentClass (D := D) (K := K)) := by
-  rintro ⟨⟨x⟩, ⟨a⟩⟩
-  exact ⟨mk K x a, componentClass_mk x a⟩
+/-- Change of level is compatible with the classes of the connected components. -/
+@[simp]
+theorem componentClass_levelMap (h : K' ≤ K) (s : AnalyticPoints D K') :
+    BalancedProduct.componentClass (levelMap h s) =
+      BalancedProduct.mapRight (Subgroup.quotientMapOfLE h) (fun q a ↦ by
+        induction a using QuotientGroup.induction_on
+        simp only [AdelicPoints.rational_smul_mk, Subgroup.quotientMapOfLE_apply_mk])
+        (BalancedProduct.componentClass s) := by
+  cases s
+  rw [levelMap_mk, componentClass_mk, componentClass_mk, BalancedProduct.mapRight_mk,
+    Subgroup.quotientMapOfLE_apply_mk]
 
 /-! ### The quotients of the components by level subgroups -/
+
+/-- The quotients of the component `c` attached to two equal groups of rational points. -/
+private def componentQuotientCongr {Γ Γ' : Subgroup D.RationalPoints} (h : Γ = Γ')
+    (c : ConnectedComponents D.Point) :
+    orbitRel.Quotient (stabilizer Γ c) (c.toSubMulAction Γ) ≃ₜ
+      orbitRel.Quotient (stabilizer Γ' c) (c.toSubMulAction Γ') :=
+  h ▸ .refl _
+
+private theorem componentQuotientCongr_mk {Γ Γ' : Subgroup D.RationalPoints} (h : Γ = Γ')
+    (c : ConnectedComponents D.Point) (x : c.toSubMulAction Γ) :
+    componentQuotientCongr h c (Quotient.mk _ x) =
+      Quotient.mk _ ⟨x, ConnectedComponents.mem_toSubMulAction.2
+        (ConnectedComponents.mem_toSubMulAction.1 x.property)⟩ := by
+  subst h
+  rfl
 
 variable (K) in
 /-- For a connected component `c` of `X` and `a ∈ G(𝔸_f)`, the map `Γ\c → Sh_K(G, X)`,
@@ -134,58 +153,42 @@ variable (K) in
 def componentMap (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints) :
     orbitRel.Quotient (stabilizer (AdelicPoints.levelArithmetic a K) c)
       (c.toSubMulAction (AdelicPoints.levelArithmetic a K)) → AnalyticPoints D K :=
-  fiberMap K a ∘ (c.toSubMulAction (AdelicPoints.levelArithmetic a K)).orbitRelQuotientMap
+  BalancedProduct.componentMap c (a : D.FiniteAdelicPoints ⧸ K) ∘
+    componentQuotientCongr (AdelicPoints.stabilizer_mk a K).symm c
 
 /-- The map `Γ\c → Sh_K(G, X)` sends the orbit of `x` to `[x, a]_K`. -/
 @[simp]
 theorem componentMap_mk (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints)
     (x : c.toSubMulAction (AdelicPoints.levelArithmetic a K)) :
     componentMap K c a (Quotient.mk _ x) = mk K (x : D.Point) a := by
-  rw [componentMap, Function.comp_apply, SubMulAction.orbitRelQuotientMap_mk, fiberMap_mk]
+  rw [componentMap, Function.comp_apply, componentQuotientCongr_mk,
+    BalancedProduct.componentMap_mk, mk_def]
 
 /-- **Change of representatives.** For `q ∈ G(ℚ)` and `k ∈ K`, the pieces of `Sh_K(G, X)` attached
 to `(c, a)` and to `(q c, q a k)` correspond by `[x] ↦ [q x]`. -/
 theorem componentMap_smul_smul_mul (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints)
     (q : D.RationalPoints) {k : D.FiniteAdelicPoints} (hk : k ∈ K)
-    (x : c.toSubMulAction (AdelicPoints.levelArithmetic a K)) :
-    componentMap K (q • c) (q • a * k) (Quotient.mk _ ⟨q • (x : D.Point),
-      ConnectedComponents.mem_toSubMulAction.2 (by
-        rw [← ConnectedComponents.smul_mk, ConnectedComponents.mem_toSubMulAction.1 x.property])⟩) =
+    (x : c.toSubMulAction (AdelicPoints.levelArithmetic a K))
+    (y : (q • c).toSubMulAction (AdelicPoints.levelArithmetic (q • a * k) K))
+    (hy : (y : D.Point) = q • (x : D.Point)) :
+    componentMap K (q • c) (q • a * k) (Quotient.mk _ y) =
       componentMap K c a (Quotient.mk _ x) := by
-  rw [componentMap_mk, componentMap_mk, mk_mul_of_mem _ _ hk, mk_smul_smul]
+  rw [componentMap_mk, componentMap_mk, hy, mk_mul_of_mem _ _ hk, mk_smul_smul]
 
 /-- The image of `Γ\c` in `Sh_K(G, X)` is the fibre over the class `[c, a]`. -/
 theorem range_componentMap (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints) :
     range (componentMap K c a) =
-      componentClass ⁻¹' {.mk _ c (a : D.FiniteAdelicPoints ⧸ K)} := by
-  ext s
-  cases s with | _ y b
-  rw [mem_preimage, componentClass_mk, mem_singleton_iff, eq_comm, componentClasses_mk_eq_mk_iff]
-  constructor
-  · rintro ⟨z, hz⟩
-    obtain ⟨x, rfl⟩ := Quotient.mk_surjective z
-    rw [componentMap_mk, mk_eq_mk_iff] at hz
-    obtain ⟨q, k, hk, rfl, rfl⟩ := hz
-    exact ⟨q, k, hk, by
-      rw [← ConnectedComponents.smul_mk, ConnectedComponents.mem_toSubMulAction.1 x.property], rfl⟩
-  · rintro ⟨q, k, hk, hy, rfl⟩
-    refine ⟨Quotient.mk _ ⟨q⁻¹ • y, ?_⟩, ?_⟩
-    · rw [ConnectedComponents.mem_toSubMulAction, ← ConnectedComponents.smul_mk, hy, inv_smul_smul]
-    · rw [componentMap_mk, mk_mul_of_mem _ _ hk, ← mk_smul_smul q, smul_inv_smul]
+      BalancedProduct.componentClass ⁻¹' {.mk _ c (a : D.FiniteAdelicPoints ⧸ K)} := by
+  rw [componentMap, (componentQuotientCongr _ c).surjective.range_comp,
+    BalancedProduct.range_componentMap]
 
 /-- For open `K`, the quotient `Γ\c` is an open subspace of `Sh_K(G, X)`. -/
 theorem isOpenEmbedding_componentMap (hK : IsOpen (K : Set D.FiniteAdelicPoints))
     (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints) :
     IsOpenEmbedding (componentMap K c a) :=
-  (isOpenEmbedding_fiberMap hK a).comp c.isOpenEmbedding_orbitRelQuotientMap_toSubMulAction
-
-/-- For open `K`, the projection to the classes of components is locally constant. -/
-theorem isLocallyConstant_componentClass (hK : IsOpen (K : Set D.FiniteAdelicPoints)) :
-    IsLocallyConstant (componentClass (D := D) (K := K)) := by
-  refine IsLocallyConstant.iff_isOpen_fiber.2 fun z ↦ ?_
-  obtain ⟨c, a⟩ := z
-  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective a
-  exact range_componentMap c a ▸ (isOpenEmbedding_componentMap hK c a).isOpen_range
+  have := QuotientGroup.discreteTopology hK
+  (BalancedProduct.isOpenEmbedding_componentMap c _).comp
+    (componentQuotientCongr _ c).isOpenEmbedding
 
 /-! ### The connected components -/
 
@@ -194,21 +197,9 @@ theorem isLocallyConstant_componentClass (hK : IsOpen (K : Set D.FiniteAdelicPoi
 theorem range_componentMap_coe (hK : IsOpen (K : Set D.FiniteAdelicPoints)) (x : D.Point)
     (a : D.FiniteAdelicPoints) :
     range (componentMap K (x : ConnectedComponents D.Point) a) = connectedComponent (mk K x a) := by
-  refine IsPreconnected.eq_connectedComponent_of_isClopen
-    (isPreconnected_range (isOpenEmbedding_componentMap hK _ a).continuous) ?_
-    ⟨Quotient.mk _ ⟨x, ConnectedComponents.mem_toSubMulAction.2 rfl⟩, componentMap_mk _ a _⟩
-  rw [range_componentMap]
-  exact (isLocallyConstant_componentClass hK).isClopen_fiber _
-
-/-- For open `K`, two points of `Sh_K(G, X)` lie in the same connected component exactly when they
-have the same class in `G(ℚ)\(π₀(X) × G(𝔸_f)/K)`. -/
-theorem componentClass_eq_componentClass_iff (hK : IsOpen (K : Set D.FiniteAdelicPoints))
-    {s t : AnalyticPoints D K} :
-    componentClass s = componentClass t ↔
-      (s : ConnectedComponents (AnalyticPoints D K)) = t := by
-  cases t with | _ y b
-  rw [ConnectedComponents.coe_eq_coe', ← range_componentMap_coe hK, range_componentMap,
-    mem_preimage, mem_singleton_iff, componentClass_mk]
+  have := QuotientGroup.discreteTopology hK
+  rw [range_componentMap, ← BalancedProduct.range_componentMap,
+    BalancedProduct.range_componentMap_coe, mk_def]
 
 /-- For open `K`, the classes `[x, a]_K` and `[y, b]_K` lie in the same connected component of
 `Sh_K(G, X)` exactly when `b = q a k` with `k ∈ K` and `q ∈ G(ℚ)` carrying the connected component
@@ -219,24 +210,24 @@ theorem connectedComponents_mk_eq_mk_iff (hK : IsOpen (K : Set D.FiniteAdelicPoi
       ∃ q : D.RationalPoints, ∃ k ∈ K,
         (y : ConnectedComponents D.Point) = q • (x : ConnectedComponents D.Point) ∧
           b = q • a * k := by
-  rw [← componentClass_eq_componentClass_iff hK, componentClass_mk, componentClass_mk,
+  have := QuotientGroup.discreteTopology hK
+  rw [← BalancedProduct.componentClass_eq_componentClass_iff, componentClass_mk, componentClass_mk,
     componentClasses_mk_eq_mk_iff]
 
 /-- **The set of connected components of `Sh_K(G, X)`** is `G(ℚ)\(π₀(X) × G(𝔸_f)/K)`, for open
 `K`. -/
 def connectedComponentsEquiv (hK : IsOpen (K : Set D.FiniteAdelicPoints)) :
     ConnectedComponents (AnalyticPoints D K) ≃ ComponentClasses D K :=
-  .ofBijective
-    (Quotient.lift componentClass fun _ _ h ↦
-      (componentClass_eq_componentClass_iff hK).2 (Quotient.sound h))
-    ⟨by rintro ⟨s⟩ ⟨t⟩ h; exact (componentClass_eq_componentClass_iff hK).1 h,
-      Quotient.lift_surjective _ _ componentClass_surjective⟩
+  have := QuotientGroup.discreteTopology hK
+  BalancedProduct.connectedComponentsEquiv
 
 /-- The component of `s` corresponds to the class of `s`. -/
 @[simp]
 theorem connectedComponentsEquiv_coe (hK : IsOpen (K : Set D.FiniteAdelicPoints))
-    (s : AnalyticPoints D K) : connectedComponentsEquiv hK s = componentClass s :=
-  (rfl)
+    (s : AnalyticPoints D K) :
+    connectedComponentsEquiv hK s = BalancedProduct.componentClass s :=
+  have := QuotientGroup.discreteTopology hK
+  BalancedProduct.connectedComponentsEquiv_coe s
 
 /-- The class `[x, a]` corresponds to the component of `[x, a]_K`. -/
 @[simp]
@@ -270,22 +261,10 @@ def sigmaComponentHomeomorph (hK : IsOpen (K : Set D.FiniteAdelicPoints))
       (.mk _ (c i) (a i : D.FiniteAdelicPoints ⧸ K) : ComponentClasses D K)) :
     (Σ i, orbitRel.Quotient (stabilizer (AdelicPoints.levelArithmetic (a i) K) (c i))
       ((c i).toSubMulAction (AdelicPoints.levelArithmetic (a i) K))) ≃ₜ AnalyticPoints D K :=
-  Equiv.toHomeomorphOfContinuousOpen
-    (.ofBijective (fun x ↦ componentMap K (c x.1) (a x.1) x.2) <| by
-      have hclass (i) (x) : componentClass (componentMap K (c i) (a i) x) =
-          .mk _ (c i) (a i : D.FiniteAdelicPoints ⧸ K) :=
-        (range_componentMap (c i) (a i)).le ⟨x, rfl⟩
-      constructor
-      · rintro ⟨i, x⟩ ⟨j, y⟩ hxy
-        obtain rfl : i = j :=
-          h.1 ((hclass i x).symm.trans ((congrArg componentClass hxy).trans (hclass j y)))
-        exact congrArg _ ((isOpenEmbedding_componentMap hK _ _).injective hxy)
-      · intro s
-        obtain ⟨i, hi⟩ := h.2 (componentClass s)
-        obtain ⟨x, hx⟩ := (range_componentMap (c i) (a i)).ge hi.symm
-        exact ⟨⟨i, x⟩, hx⟩)
-    (continuous_sigma fun i ↦ (isOpenEmbedding_componentMap hK (c i) (a i)).continuous)
-    (isOpenMap_sigma.2 fun i ↦ (isOpenEmbedding_componentMap hK (c i) (a i)).isOpenMap)
+  have := QuotientGroup.discreteTopology hK
+  (Homeomorph.sigmaCongrRight fun i ↦
+    componentQuotientCongr (AdelicPoints.stabilizer_mk (a i) K).symm (c i)).trans <|
+      BalancedProduct.sigmaComponentHomeomorph c (fun i ↦ (a i : D.FiniteAdelicPoints ⧸ K)) h
 
 /-- On the piece of `i` the decomposition is the map `Γ_i\(c i) → Sh_K(G, X)`. -/
 theorem sigmaComponentHomeomorph_apply (hK : IsOpen (K : Set D.FiniteAdelicPoints))
@@ -294,8 +273,10 @@ theorem sigmaComponentHomeomorph_apply (hK : IsOpen (K : Set D.FiniteAdelicPoint
       (.mk _ (c i) (a i : D.FiniteAdelicPoints ⧸ K) : ComponentClasses D K)) (i : ι)
     (x : orbitRel.Quotient (stabilizer (AdelicPoints.levelArithmetic (a i) K) (c i))
       ((c i).toSubMulAction (AdelicPoints.levelArithmetic (a i) K))) :
-    sigmaComponentHomeomorph hK c a h ⟨i, x⟩ = componentMap K (c i) (a i) x :=
-  (rfl)
+    sigmaComponentHomeomorph hK c a h ⟨i, x⟩ = componentMap K (c i) (a i) x := by
+  have := QuotientGroup.discreteTopology hK
+  rw [sigmaComponentHomeomorph, Homeomorph.trans_apply, Homeomorph.sigmaCongrRight_apply]
+  exact BalancedProduct.sigmaComponentHomeomorph_apply c _ h i _
 
 /-- The decomposition sends the orbit of `x` in the piece of `i` to `[x, a i]_K`. -/
 @[simp]
@@ -323,9 +304,6 @@ components. -/
 instance finite_componentDoubleCosets [Finite (DoubleCosets D K)]
     (c : ConnectedComponents D.Point) : Finite (ComponentDoubleCosets K c) :=
   have := Finite.of_equiv _ (AdelicPoints.doubleCosetEquivOrbitRelQuotient K)
-  have := Finite.of_equiv (ComponentClasses D K) (TauCeti.MulAction.orbitRelQuotientProdComm _ _ _)
-  have := Finite.of_injective _ (TauCeti.MulAction.orbitRelQuotientStabilizerMap_injective
-    (G := D.RationalPoints) (X := D.FiniteAdelicPoints ⧸ K) c)
   .of_equiv _ (AdelicPoints.doubleCosetSubgroupEquivOrbitRelQuotient K _).symm
 
 variable [IsPretransitive D.RationalPoints (ConnectedComponents D.Point)]
@@ -349,6 +327,14 @@ theorem componentDoubleCosetsEquiv_mk (c : ConnectedComponents D.Point)
     TauCeti.MulAction.orbitRelQuotientStabilizerEquiv_mk]
   exact TauCeti.MulAction.orbitRelQuotientProdComm_mk _
 
+/-- The class `[c, a]` corresponds to the double coset of `a`. -/
+@[simp]
+theorem componentDoubleCosetsEquiv_symm_mk (c : ConnectedComponents D.Point)
+    (a : D.FiniteAdelicPoints) :
+    (componentDoubleCosetsEquiv c).symm (.mk _ c (a : D.FiniteAdelicPoints ⧸ K)) =
+      DoubleCoset.mk _ K a := by
+  rw [Equiv.symm_apply_eq, componentDoubleCosetsEquiv_mk]
+
 /-- For open `K`, if `G(ℚ)` permutes the connected components of `X` transitively, the connected
 components of `Sh_K(G, X)` correspond to the double cosets `G(ℚ)₊\G(𝔸_f)/K`. -/
 def connectedComponentsEquivDoubleCosets (hK : IsOpen (K : Set D.FiniteAdelicPoints))
@@ -358,12 +344,21 @@ def connectedComponentsEquivDoubleCosets (hK : IsOpen (K : Set D.FiniteAdelicPoi
 
 /-- For `x` in the component `c`, the component of `[x, a]_K` corresponds to the double coset of
 `a`. -/
+@[simp]
 theorem connectedComponentsEquivDoubleCosets_mk (hK : IsOpen (K : Set D.FiniteAdelicPoints))
     (x : D.Point) (a : D.FiniteAdelicPoints) :
     connectedComponentsEquivDoubleCosets hK (x : ConnectedComponents D.Point) (mk K x a) =
       DoubleCoset.mk _ K a := by
   rw [connectedComponentsEquivDoubleCosets, Equiv.trans_apply, Equiv.symm_apply_eq,
     connectedComponentsEquiv_coe, componentClass_mk, componentDoubleCosetsEquiv_mk]
+
+/-- For `x` in the component `c`, the double coset of `a` corresponds to the component of
+`[x, a]_K`. -/
+theorem connectedComponentsEquivDoubleCosets_symm_mk (hK : IsOpen (K : Set D.FiniteAdelicPoints))
+    (x : D.Point) (a : D.FiniteAdelicPoints) :
+    (connectedComponentsEquivDoubleCosets hK (x : ConnectedComponents D.Point)).symm
+      (DoubleCoset.mk _ K a) = mk K x a := by
+  rw [Equiv.symm_apply_eq, connectedComponentsEquivDoubleCosets_mk]
 
 /-- **The decomposition of the analytic points along one component of `X`.** Let `K` be open, let
 `G(ℚ)` permute the connected components of `X` transitively, and let `c` be one of them. If `rep d`
