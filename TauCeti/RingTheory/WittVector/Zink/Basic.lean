@@ -64,6 +64,8 @@ Zink's ring into Zink's ring (`RingHom.map_mem_zinkRing`), and for `R = k` Zink'
 * `RingHom.zinkRingReduction_surjective`, `RingHom.zinkRingReduction_eq_zero_iff`: the reduction
   `W^(R) → W(k)` is surjective with kernel `W^(𝔞)`.
 * `RingHom.zinkRingReduction_comp_zinkRingSection`: `zinkRingSection` splits the reduction.
+* `RingHom.zinkRingFrobenius_zinkRingSection`, `RingHom.zinkRingReduction_comp_zinkRingFrobenius`:
+  the canonical lift and the reduction commute with the Frobenius.
 
 ## References
 
@@ -252,6 +254,20 @@ def zinkRingFrobenius : zinkRing π hπ →+* zinkRing π hπ :=
 theorem coe_zinkRingFrobenius (x : zinkRing π hπ) :
     (zinkRingFrobenius π hπ x : 𝕎 R) = frobenius (x : 𝕎 R) :=
   coe_restrict_apply _ _ _ _ _
+
+/-- The canonical lift `W(k) → W^(R)` commutes with the Frobenius. -/
+@[simp]
+theorem zinkRingFrobenius_zinkRingSection (y : 𝕎 k) :
+    zinkRingFrobenius π hπ (zinkRingSection π hπ y) = zinkRingSection π hπ (frobenius y) :=
+  Subtype.ext (by simp)
+
+variable (π hπ) in
+/-- The reduction `W^(R) → W(k)` commutes with the Frobenius. -/
+@[simp]
+theorem zinkRingReduction_comp_zinkRingFrobenius :
+    (zinkRingReduction π hπ).comp (zinkRingFrobenius π hπ) =
+      frobenius.comp (zinkRingReduction π hπ) :=
+  ext fun x ↦ by simp
 
 variable (π hπ) in
 /-- **The canonical additive splitting** `W^(R) ≃ W(k) × W^(𝔞)`, sending `x` to its reduction
