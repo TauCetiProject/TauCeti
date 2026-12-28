@@ -928,9 +928,7 @@ theorem sum_C_nodalWeight_mul_prod_erase (hv : Set.InjOn v s) (hs : s.Nonempty) 
         reflect_C_mul, nodal, h]
       simp [reflect_sub]
     _ = _ := by
-      rw [← reflect_one, ← sum_basis hv hs]
-      ext
-      simp only [finsetSum_coeff, coeff_reflect]
+      rw [← Polynomial.reflect_sum, sum_basis hv hs, reflect_one]
 
 /-- The coefficient of `X ^ (#s - 1)` of a Lagrange basis polynomial is its nodal weight. For
 nodes that are not distinct both sides can vanish, and no injectivity is assumed. -/

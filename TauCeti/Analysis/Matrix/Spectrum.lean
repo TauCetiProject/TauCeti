@@ -35,8 +35,8 @@ pencil is diagonal in the eigenbasis for any scalar `c`; only its positive defin
 for a real one.
 The real parts of the determinant and trace are the product and sum of the eigenvalues, and a
 Hermitian matrix with all eigenvalues equal to `c` is `c • 1`
-(`Matrix.IsHermitian.eq_smul_one_of_eigenvalues_eq`). A Hermitian matrix of rank at most one has
-its trace as an eigenvalue and all its other eigenvalues are zero.
+(`Matrix.IsHermitian.eq_smul_one_of_eigenvalues_eq`). In positive dimension, a Hermitian
+matrix of rank at most one has its trace as an eigenvalue and all other eigenvalues are zero.
 
 These are the spectral facts behind the moment-generating function of a Gaussian quadratic form,
 whose exponential-integrability domain is a positive-definiteness condition on such a pencil and
@@ -85,8 +85,8 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   determinant is `∏ j, (1 - c * hB.eigenvalues j)`;
 * `Matrix.IsHermitian.trace_pow_eq_sum_eigenvalues_pow` — the trace of `B ^ k` is
   `∑ j, hB.eigenvalues j ^ k` for every natural `k`;
-* `Matrix.IsHermitian.exists_eigenvalues_eq_trace` — a Hermitian matrix of rank at most one has
-  its trace as an eigenvalue, and all its other eigenvalues vanish;
+* `Matrix.IsHermitian.exists_eigenvalues_eq_trace` — in positive dimension, a Hermitian matrix of
+  rank at most one has its trace as an eigenvalue and all other eigenvalues vanish;
 * `Matrix.PosSemidef.eigenvalues_le_re_trace` — each eigenvalue of a positive-semidefinite `B` is
   at most `re (tr B)`;
 * `Matrix.PosSemidef.mul_eigenvalues_lt_one` — for a positive-semidefinite `B` and a real `c`
@@ -800,19 +800,16 @@ theorem re_trace_eq_sum_eigenvalues (hA : A.IsHermitian) :
     RCLike.re A.trace = ∑ i, hA.eigenvalues i := by
   rw [hA.trace_eq_sum_eigenvalues, ← RCLike.ofReal_sum, RCLike.ofReal_re]
 
-/-- A Hermitian matrix of rank at most one has its trace as an eigenvalue, and all its other
-eigenvalues vanish. -/
+/-- In positive dimension, a Hermitian matrix of rank at most one has its trace as an eigenvalue
+and all other eigenvalues vanish. -/
 theorem exists_eigenvalues_eq_trace [Nonempty ι] (hA : A.IsHermitian) (hr : A.rank ≤ 1) :
     ∃ i, hA.eigenvalues i = RCLike.re A.trace ∧ ∀ j, j ≠ i → hA.eigenvalues j = 0 := by
-  have hsub : Subsingleton {i // hA.eigenvalues i ≠ 0} := by
-    rwa [← Fintype.card_le_one_iff_subsingleton, ← hA.rank_eq_card_non_zero_eigs]
-  obtain ⟨i, hi⟩ : ∃ i, ∀ j, j ≠ i → hA.eigenvalues j = 0 := by
-    by_cases h : ∃ i, hA.eigenvalues i ≠ 0
-    · obtain ⟨i, hi⟩ := h
-      refine ⟨i, fun j hj ↦ by_contra fun hj' ↦ hj ?_⟩
-      exact congrArg Subtype.val (Subsingleton.elim (⟨j, hj'⟩ : {i // _ ≠ _}) ⟨i, hi⟩)
-    · push Not at h
-      exact ⟨Classical.arbitrary ι, fun j _ ↦ h j⟩
+  rw [hA.rank_eq_card_non_zero_eigs, Fintype.card_subtype,
+    Finset.card_le_one_iff_subset_singleton] at hr
+  obtain ⟨i, hsub⟩ := hr
+  have hi (j) (hj : j ≠ i) : hA.eigenvalues j = 0 := by
+    by_contra h
+    exact hj (Finset.mem_singleton.mp (hsub (Finset.mem_filter.mpr ⟨Finset.mem_univ j, h⟩)))
   refine ⟨i, ?_, hi⟩
   rw [hA.re_trace_eq_sum_eigenvalues, Finset.sum_eq_single i (fun j _ hj ↦ hi j hj) (by simp)]
 

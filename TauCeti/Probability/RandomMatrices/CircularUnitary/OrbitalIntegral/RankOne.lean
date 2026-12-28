@@ -22,10 +22,11 @@ import TauCeti.Probability.RandomMatrices.CircularUnitary.Entries
 
 For Hermitian `n × n` matrices `A` and `B`, the Harish-Chandra-Itzykson-Zuber integral is
 `∫ exp (t tr (A U B U⋆)) dU` over normalized Haar measure on the unitary group `U(n)`. This file
-evaluates it when `A` has rank at most one. Write `a` for the trace of `A`, its only possibly
-nonzero eigenvalue, and `b₁, …, bₙ` for the eigenvalues of `B`.
+evaluates it when `A` has rank at most one. Write `a` for the trace of `A` and `b₁, …, bₙ` for the
+eigenvalues of `B`.
 
-The random variable `tr (A U B U⋆)` is `a ∑ j, b_j |W_{ij}|²` for a Haar-random unitary matrix `W`
+For `n ≥ 1`, the only possibly nonzero eigenvalue of `A` is `a`. The random variable
+`tr (A U B U⋆)` has the law of `a ∑ j, b_j |W_{ij}|²` for a Haar-random unitary matrix `W`
 and a fixed row `i`, and the squared absolute values in a row of `W` are a uniform point of the
 simplex. The moments of linear forms on the simplex then give the integral as the everywhere
 convergent series `∑ k, (n - 1)! / (n - 1 + k)! h_k(b) (t a) ^ k` in the complete homogeneous
@@ -35,9 +36,9 @@ and `t a ≠ 0`, the integral is `(n - 1)! ∑ j, exp (t a b_j) / ∏_{i ≠ j} 
 ## Main results
 
 * `Matrix.IsHermitian.map_re_trace_mul_haarProb_unitaryGroup_of_rank_le_one`:
-  the law of `tr (A U B U⋆)`.
+  the law of `tr (A U B U⋆)` for `n ≥ 1`.
 * `Matrix.IsHermitian.hasSum_integral_exp_mul_trace_of_rank_le_one`: the series for the
-  rank-one integral, for every Hermitian `B`.
+  rank-one integral for every Hermitian `B`, including `n = 0`.
 * `Matrix.IsHermitian.integral_exp_mul_trace_of_rank_eq_one`: the closed form when `B` has simple
   spectrum.
 
@@ -57,8 +58,8 @@ namespace Matrix.IsHermitian
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Matrix ι ι ℂ}
 
 /-- **The law of `tr (A U B U⋆)` for a Haar-random unitary matrix `U`**, where `A` and `B` are
-Hermitian and `A` has rank at most one: it is the law of `tr A * ∑ i, b_i x_i`, where `b` are the
-eigenvalues of `B` and `x` is uniform on the simplex. -/
+Hermitian of size `n ≥ 1` and `A` has rank at most one. This is the law of `tr A * ∑ i, b_i x_i`,
+where `b` are the eigenvalues of `B` and `x` is uniform on the simplex. -/
 theorem map_re_trace_mul_haarProb_unitaryGroup_of_rank_le_one [Nonempty ι] (hA : A.IsHermitian)
     (hB : B.IsHermitian) (hr : A.rank ≤ 1) :
     (haarProb (unitaryGroup ι ℂ)).map
@@ -102,11 +103,11 @@ private theorem integral_exp_mul_trace_eq_mgf [Nonempty ι] (hA : A.IsHermitian)
   have hcont : Continuous fun U : unitaryGroup ι ℂ ↦
       (A * U.val * B * star U.val).trace.re := by
     fun_prop
-  have h := congrArg (fun ν ↦ ∫ y, Real.exp (t * y) ∂ν)
+  have h := IdentDistrib.mk hcont.measurable.aemeasurable (by fun_prop)
     (hA.map_re_trace_mul_haarProb_unitaryGroup_of_rank_le_one hB hr)
-  rw [integral_map hcont.measurable.aemeasurable (by fun_prop),
-    integral_map (by fun_prop) (by fun_prop)] at h
-  simpa only [mgf, mul_assoc] using h
+  have heq := congrFun (mgf_congr_identDistrib h) t
+  rw [mgf_const_mul, mul_comm A.trace.re t] at heq
+  exact heq
 
 /-- **The rank-one Harish-Chandra-Itzykson-Zuber integral as a power series.** Let `A` and `B` be
 Hermitian `n × n` matrices, `A` of rank at most one with trace `a`, and let `b` be the eigenvalues

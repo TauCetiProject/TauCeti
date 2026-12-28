@@ -85,12 +85,10 @@ namespace TauCeti
 /-- The group of unitary matrices acts transitively on the unit sphere of `EuclideanSpace 𝕜 ι`. -/
 instance isPretransitive_unitaryGroup_unitSphere {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
     [DecidableEq ι] :
-    MulAction.IsPretransitive (Matrix.unitaryGroup ι 𝕜) (sphere (0 : EuclideanSpace 𝕜 ι) 1) where
-  exists_smul_eq x y := by
-    obtain ⟨e, rfl⟩ :=
-      MulAction.exists_smul_eq (EuclideanSpace 𝕜 ι ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 ι) x y
-    exact ⟨Matrix.UnitaryGroup.ofLinearIsometryEquiv e,
-      Matrix.UnitaryGroup.ofLinearIsometryEquiv_smul_unitSphere e x⟩
+    MulAction.IsPretransitive (Matrix.unitaryGroup ι 𝕜) (sphere (0 : EuclideanSpace 𝕜 ι) 1) :=
+  MulAction.isPretransitive_compHom (G := sphere (0 : EuclideanSpace 𝕜 ι) 1)
+    (f := Matrix.UnitaryGroup.toLinearIsometryEquiv.toMonoidHom)
+    Matrix.UnitaryGroup.toLinearIsometryEquiv.surjective
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
 
