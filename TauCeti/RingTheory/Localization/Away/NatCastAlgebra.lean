@@ -1,0 +1,78 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.Localization.Away.Basic
+
+/-!
+# Scalars from `R[1/n]` on `A[1/n]`
+
+Let `K = R[1/n]` for a natural number `n`, and let `A` be an `R`-algebra. Then `A[1/n]` is a
+`K`-algebra, and the map `A[1/n] → B[1/n]` induced by a ring homomorphism `A → B` that respects the
+scalars from `R` respects the scalars from `K`. The case used for `p`-adic period rings is
+`ℚ_[p] = ℤ_[p][1/p]` (`PadicInt.isLocalization_away_p`): for a `ℤ_[p]`-algebra `A`, the ring
+`A[1/p]` is a `ℚ_[p]`-algebra.
+
+## Main definitions
+
+* `Localization.awayNatCastAlgebra`: the `K`-algebra structure on `A[1/n]`.
+
+## Main results
+
+* `Localization.isScalarTower_awayNatCastAlgebra`: it extends the `R`-algebra structure.
+* `Localization.awayNatCastMap_algebraMap_of_isLocalization`: the maps `A[1/n] → B[1/n]` induced
+  by maps respecting the scalars from `R` respect the scalars from `K`.
+-/
+
+public section
+
+namespace Localization
+
+variable (R K : Type*) [CommSemiring R] [CommSemiring K] [Algebra R K] (n : ℕ)
+  [IsLocalization.Away (n : R) K]
+
+section Algebra
+
+variable (A : Type*) [CommSemiring A] [Algebra R A]
+
+/-- If `K = R[1/n]` and `A` is an `R`-algebra, then `A[1/n]` is a `K`-algebra. For example, `A[1/p]`
+is a `ℚ_[p]`-algebra for a `ℤ_[p]`-algebra `A`. This is not an instance: `A[1/n]` may already have
+a `K`-algebra structure, for instance when `A` is itself a `K`-algebra. -/
+noncomputable abbrev awayNatCastAlgebra : Algebra K (Localization.Away (n : A)) :=
+  haveI : IsLocalization (Algebra.algebraMapSubmonoid A (Submonoid.powers (n : R)))
+      (Localization.Away (n : A)) :=
+    isLocalization_algebraMapSubmonoid_powers_natCast n (algebraMap R A)
+  localizationAlgebra (Submonoid.powers (n : R)) A
+
+/-- For `K = R[1/n]`, the `K`-algebra structure `Localization.awayNatCastAlgebra` on `A[1/n]`
+extends the `R`-algebra structure. -/
+theorem isScalarTower_awayNatCastAlgebra :
+    letI := awayNatCastAlgebra R K n A
+    IsScalarTower R K (Localization.Away (n : A)) :=
+  haveI : IsLocalization (Algebra.algebraMapSubmonoid A (Submonoid.powers (n : R)))
+      (Localization.Away (n : A)) :=
+    isLocalization_algebraMapSubmonoid_powers_natCast n (algebraMap R A)
+  isScalarTower_localizationAlgebra (Submonoid.powers (n : R)) A
+
+end Algebra
+
+variable {K} {A B : Type*} [CommSemiring A] [CommSemiring B] [Algebra R A] [Algebra R B]
+  [Algebra K (Localization.Away (n : A))] [Algebra K (Localization.Away (n : B))]
+  [IsScalarTower R K (Localization.Away (n : A))] [IsScalarTower R K (Localization.Away (n : B))]
+
+/-- Let `K = R[1/n]`. If `f : A →+* B` respects the scalars from `R`, then
+`awayNatCastMap n f : A[1/n] →+* B[1/n]` respects the scalars from `K`. -/
+theorem awayNatCastMap_algebraMap_of_isLocalization (f : A →+* B)
+    (hf : ∀ r, f (algebraMap R A r) = algebraMap R B r) (c : K) :
+    awayNatCastMap n f (algebraMap K (Localization.Away (n : A)) c) =
+      algebraMap K (Localization.Away (n : B)) c := by
+  refine RingHom.congr_fun (f := (awayNatCastMap n f).comp (algebraMap K _))
+    (IsLocalization.ringHom_ext (Submonoid.powers (n : R)) (RingHom.ext fun r ↦ ?_)) c
+  simp only [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply R K]
+  rw [IsScalarTower.algebraMap_apply R A, awayNatCastMap_algebraMap, hf,
+    ← IsScalarTower.algebraMap_apply]
+
+end Localization
