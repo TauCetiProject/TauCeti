@@ -271,6 +271,13 @@ theorem homeomorphGromovBoundary_apply (ξ : InfiniteReducedWord ι) :
       .mk _ (P.convergesAtInfinity_lift_initial_of_lift_injective hP ξ) :=
   (rfl)
 
+/-- The infinite reduced word of the class of the sequence of initial parts of `ξ` is `ξ`. -/
+@[simp]
+theorem homeomorphGromovBoundary_symm_mk_lift_initial (ξ : InfiniteReducedWord ι) :
+    (P.homeomorphGromovBoundary hP).symm
+      (.mk _ (P.convergesAtInfinity_lift_initial_of_lift_injective hP ξ)) = ξ := by
+  simp [Homeomorph.symm_apply_eq]
+
 /-- The infinite reduced word of the class of a sequence is `ξ` if and only if each letter of the
 reduced words of the sequence is eventually the corresponding letter of `ξ`. -/
 theorem homeomorphGromovBoundary_symm_mk_eq_iff [DecidableEq ι] {w : ℕ → FreeGroup ι}

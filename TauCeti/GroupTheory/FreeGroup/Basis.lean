@@ -146,4 +146,11 @@ theorem mulEquivOfLiftInjective_symm_lift (P : Generators G ι) (hP : Function.I
     (w : FreeGroup ι) : (P.mulEquivOfLiftInjective hP).symm (P.lift w) = w := by
   simp [MulEquiv.symm_apply_eq]
 
+/-- The inverse of the isomorphism defined by a free basis sends each basis element to the
+corresponding free generator. -/
+@[simp]
+theorem mulEquivOfLiftInjective_symm_val (P : Generators G ι) (hP : Function.Injective P.lift)
+    (i : ι) : (P.mulEquivOfLiftInjective hP).symm (P.val i) = .of i := by
+  simp [MulEquiv.symm_apply_eq]
+
 end Group.Generators
