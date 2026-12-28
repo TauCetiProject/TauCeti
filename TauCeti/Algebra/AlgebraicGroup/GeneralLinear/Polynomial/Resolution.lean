@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.Twist
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Dual
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 
 /-!
