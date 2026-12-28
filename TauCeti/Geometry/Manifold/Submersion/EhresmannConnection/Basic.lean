@@ -293,10 +293,8 @@ theorem isContMDiffDistribution_orthogonal_ker_mfderiv [IsManifold I (m + 1) P]
     IsContMDiffDistribution I m (finrank ℝ F) (fun x ↦ (mfderiv I J f x).kerᗮ) := by
   have hn : n ≠ 0 := fun h ↦ by simp [h] at hmn
   refine isContMDiffDistribution_iff.2 fun x ↦ ?_
-  have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
-  have hsurj := hf.surjective_mfderiv hn x
-  have hle : finrank ℝ F ≤ finrank ℝ E := LinearMap.finrank_le_finrank_of_surjective
-    (f := (mfderiv I J f x : TangentSpace I x →ₗ[ℝ] TangentSpace J (f x))) hsurj
+  have : Nonempty P := ⟨x⟩
+  have hle := hf.finrank_le hn
   -- The orthogonal complements of the kernel distribution, of rank `dim E - dim F`.
   have hD := (hf.isContMDiffDistribution_ker_mfderiv hmn).orthogonal
   rw [Nat.sub_sub_self hle] at hD
