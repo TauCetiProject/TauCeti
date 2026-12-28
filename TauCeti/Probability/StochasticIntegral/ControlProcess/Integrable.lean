@@ -148,19 +148,21 @@ theorem of_tendsto {κ : Type*} {l : Filter κ} [l.NeBot] [l.IsCountablyGenerate
       (fun n ↦ (hW n).stronglyMeasurable_uncurry) <| tendsto_pi_nhds.2 fun p ↦ h_lim p.1 p.2)
     fun t ht ω ↦ le_of_tendsto' (h_lim t ω).norm fun n ↦ h n ht ω
 
-/-- **Pathwise dominated convergence.** Let `Φ` be integrable with respect to `A`. If predictable
-processes `U k` have norm at most `Φ` and tend to `0` along the path of `ω`, except possibly at the
-time `⊥`, then `∫_{(⊥, T]} ‖U k‖² dA → 0` at `ω`. -/
+/-- **Pathwise dominated convergence.** Let `Φ` be integrable with respect to `A`, and fix `ω`. If
+the functions `t ↦ ‖U k t ω‖²` are measurable, and if the processes `U k` have norm at most `Φ` and
+tend to `0` along the path of `ω`, except possibly at the time `⊥`, then
+`∫_{(⊥, T]} ‖U k‖² dA → 0` at `ω`. -/
 theorem tendsto_setLIntegral_eNorm_sq {H κ : Type*} [SeminormedAddCommGroup H] {l : Filter κ}
     [l.IsCountablyGenerated] {U : κ → ι → Ω → H} {Φ : ι → Ω → ℝ} (hΦ : IsControlIntegrable 𝓕 A Φ)
-    (hU : ∀ k, IsStronglyPredictable 𝓕 (U k)) {ω : Ω} (h_le : ∀ k t, ⊥ < t → ‖U k t ω‖ ≤ Φ t ω)
+    {ω : Ω} (hU : ∀ k, Measurable fun s ↦ ‖U k s ω‖ₑ ^ 2)
+    (h_le : ∀ k t, ⊥ < t → ‖U k t ω‖ ≤ Φ t ω)
     (h_lim : ∀ t, ⊥ < t → Tendsto (U · t ω) l (𝓝 0)) (T : ι) :
     Tendsto (fun k ↦ ∫⁻ s in Ioc ⊥ T, ‖U k s ω‖ₑ ^ 2 ∂(stieltjesMeasureOfMono (A · ω)))
       l (𝓝 0) := by
   have h_dct := tendsto_lintegral_filter_of_dominated_convergence'
     (μ := (stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ T))
     (F := fun k s ↦ ‖U k s ω‖ₑ ^ 2) (f := fun _ ↦ 0) (l := l) (fun s ↦ ‖Φ s ω‖ₑ ^ 2)
-    (.of_forall fun k ↦ (hU k).measurable_enorm_sq_path.aemeasurable)
+    (.of_forall fun k ↦ (hU k).aemeasurable)
     (.of_forall fun k ↦ ae_restrict_of_forall_mem measurableSet_Ioc fun s hs ↦ ?_)
     (hΦ.lintegral_ne_top ω T)
     (ae_restrict_of_forall_mem measurableSet_Ioc fun s hs ↦ ?_)

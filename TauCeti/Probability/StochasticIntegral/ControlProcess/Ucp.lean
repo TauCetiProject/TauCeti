@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 import TauCeti.Probability.Process.HittingTime.Monotone
+import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.StochasticIntegral.SqNormIntegral
 
 /-!
@@ -108,7 +109,7 @@ theorem MeasureTheory.Measure.controlNormSq_hittingAfter_le [ENorm E] (V : ι �
 
 namespace MeasureTheory.Adapted
 
-variable [SeminormedAddCommGroup E] [SeminormedAddCommGroup G]
+variable [SeminormedAddCommGroup E] [TopologicalSpace G] [ContinuousENorm G]
   (hA : Adapted 𝓕 A) (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω))
 
 include hA hA_mono hA_rc
@@ -259,7 +260,8 @@ theorem tendsto_measure_le_iSup_eNorm_integral {κ : Type*} {l : Filter κ} [l.I
     (fun k ↦ hX_rc.mono fun _ ↦ (U k).isRightContinuous_integral)
     (fun k ↦ hA.lintegral_iSup_le (U k)) ?_ hε
   filter_upwards [h_le, h_lim] with ω hω_le hω_lim
-  exact hΦ.tendsto_setLIntegral_eNorm_sq (fun k ↦ (U k).isStronglyPredictable) hω_le hω_lim T
+  exact hΦ.tendsto_setLIntegral_eNorm_sq
+    (fun k ↦ (U k).isStronglyPredictable.measurable_enorm_sq_path) hω_le hω_lim T
 
 /-- **Dominated convergence for elementary integrals, uniformly on compacts in probability.** On a
 finite measure space, let `X` have almost everywhere strongly measurable values and almost surely
