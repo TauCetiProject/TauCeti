@@ -29,7 +29,7 @@ that `j` is algebraically independent over `R`
 (`WeierstrassCurve.Universal.aeval_ellipticCurveOver_j_injective`). No integer has to be invertible
 or regular in `R`: the cases of residue characteristic `2` and `3`, and of rings with nilpotent
 elements, are included. For `R = ℤ` these are the weakly holomorphic modular forms of
-weight `0` (`WeierstrassCurve.isWeaklyHolomorphicModularForm_weight_zero_iff_exists_aeval_j`).
+weight `0` (`WeierstrassCurve.isWeaklyHolomorphicModularForm_weight_zero_iff_exists_eval₂_j`).
 
 ## Outline of the proof
 
@@ -414,9 +414,10 @@ theorem aeval_j_polynomialEquivModularFunctions_symm (x : modularFunctions R) :
 
 /-- **Weakly holomorphic modular forms of weight `0` are the integral polynomials in the
 `j`-invariant.** -/
-theorem _root_.WeierstrassCurve.isWeaklyHolomorphicModularForm_weight_zero_iff_exists_aeval_j
+theorem _root_.WeierstrassCurve.isWeaklyHolomorphicModularForm_weight_zero_iff_exists_eval₂_j
     {f : EllipticRing} :
-    IsWeaklyHolomorphicModularForm 0 f ↔ ∃ p : ℤ[X], aeval ellipticCurve.j p = f := by
+    IsWeaklyHolomorphicModularForm 0 f ↔
+      ∃ p : ℤ[X], p.eval₂ (Int.castRingHom EllipticRing) ellipticCurve.j = f := by
   let i := (Algebra.TensorProduct.lid ℤ EllipticRing).symm
   have hi (x : EllipticRing) : i x = 1 ⊗ₜ x := by simp [i]
   have hf : IsWeaklyHolomorphicModularForm 0 f ↔
@@ -427,6 +428,7 @@ theorem _root_.WeierstrassCurve.isWeaklyHolomorphicModularForm_weight_zero_iff_e
     exact ⟨fun h S _ _ ↦ h S, fun h S _ ↦ h S⟩
   rw [hf, modularFunctions_eq_range_aeval_j, tensorEllipticRingEquiv_mem_range_iff,
     AlgHom.mem_range, ← hi]
-  exact exists_congr fun p ↦ by rw [aeval_algHom_apply i, i.injective.eq_iff]
+  exact exists_congr fun p ↦ by
+    rw [aeval_algHom_apply i, i.injective.eq_iff, aeval_def, algebraMap_int_eq]
 
 end TauCeti.WeierstrassCurve

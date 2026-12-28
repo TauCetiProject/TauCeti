@@ -5,19 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
 public import TauCeti.AlgebraicGeometry.ModularCurve.JLine
 public import TauCeti.AlgebraicGeometry.ModularCurve.Legendre.Line
-import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.JLine
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
 /-!
-# Natural invariants on the Legendre family
+# The `j`-invariant of the Legendre family
 
-Let `2` be invertible in `R`. Every scheme-valued natural invariant of elliptic curves restricts on
-the Legendre family to a function of `u = j / 256`, the coordinate on the quotient of the λ-line.
-This is the universal property of the `j`-line, read on the Legendre family.
+The Legendre curve `y² = x (x - 1) (x - λ)` over the λ-line, for a ring `R` in which `2` is
+invertible, has `j`-invariant `j = 256 u`, where `u = (λ² - λ + 1)³ / (λ² (λ - 1)²)`. Hence its
+classifying morphism to the `j`-line `Spec R[j]` is the projection to the `u`-line followed by the
+rescaling `j = 256 u`. Every geometric point of the `u`-line lifts to the λ-line.
 
 ## References
 
@@ -38,7 +36,6 @@ universe u
 variable (R : Type u) [CommRing R]
 
 local notation "A" => LegendreRing R
-local notation "B" => Spec (CommRingCat.of R)
 
 /-- The Legendre curve over the λ-line. -/
 noncomputable def legendreCurve [Invertible (2 : R)] : EllipticCurveGeom (Spec (.of A)) :=
@@ -69,70 +66,21 @@ theorem legendreCurve_toJLine [Invertible (2 : R)] :
       Spec.map_appTop_ΓSpecIso_inv]
     simp [map_ofNat (algebraMap R[X] A)]
 
-/-- The Legendre line covers the `u`-line. -/
-private theorem surjective_SpecMap_algebraMap_legendreRing :
-    Surjective (Spec.map (CommRingCat.ofHom (algebraMap R[X] A))) := by
-  rcases subsingleton_or_nontrivial R with h | h
-  · exact ⟨fun x ↦ isEmptyElim (α := PrimeSpectrum R[X]) x⟩
-  have : Nontrivial A := Module.nontrivial_of_finrank_pos (R := R[X]) (by
-    rw [finrank_legendreRing]; decide)
-  exact surjective_specAlgebraMap R[X] A
-
-local notation "L" => (EllObj.mk (Spec (CommRingCat.of A))
-  (Spec.map (CommRingCat.ofHom (algebraMap R A))) (legendreCurve R))
-
-/-- The value of a natural invariant on the Legendre family is fixed by every
-anharmonic substitution of λ. -/
-theorem EllObj.SpecMap_anharmonicGroup_comp_invariant_legendre [Invertible (2 : R)]
-    {T : Scheme.{u}}
-    (t : ∀ X : EllObj B, X.base ⟶ T) (ht : ∀ {W X : EllObj B} (f : W ⟶ X), f.base ≫ t X = t W)
-    (σ : anharmonicGroup R) :
-    Spec.map (CommRingCat.ofHom σ.val.toRingEquiv.toRingHom) ≫ t L =
-      t L := by
-  let f := Spec.map (CommRingCat.ofHom σ.val.toRingEquiv.toRingHom)
-  let s : Spec (.of A) ⟶ B := Spec.map (CommRingCat.ofHom (algebraMap R A))
-  let E := legendreCurve R
-  have hs : f ≫ s = s :=
-    Spec.map_algHom_comp_map_algebraMap (σ.val.restrictScalars R)
-  have hj : (E.baseChange f).j = E.j := by
-    rw [EllipticCurveGeom.j_baseChange]
-    simp only [E, legendreCurve_j]
-    rw [Spec.map_appTop_ΓSpecIso_inv]
-    apply congrArg ((Scheme.ΓSpecIso (.of A)).inv ·)
-    rw [map_mul, map_ofNat]
-    -- The concrete category coercion hides the ring hom from simp. Apply the
-    -- automorphism's scalar law directly to the remaining factor.
-    exact congrArg (256 * ·) (σ.val.commutes X)
-  exact (comp_invariant_baseChange t ht E f hs).trans
-    (invariant_eq_of_j_eq t ht s hj)
-
-/-- On the Legendre family every scheme-valued natural invariant factors uniquely
-through the coordinate `u = j / 256` on the affine line. -/
-theorem EllObj.existsUnique_invariant_legendre_desc [Invertible (2 : R)] {T : Scheme.{u}}
-    (t : ∀ X : EllObj B, X.base ⟶ T) (ht : ∀ {W X : EllObj B} (f : W ⟶ X), f.base ≫ t X = t W) :
-    ∃! k : Spec (.of R[X]) ⟶ T,
-      Spec.map (CommRingCat.ofHom (algebraMap R[X] A)) ≫ k = t L := by
-  obtain ⟨k, hk, -⟩ := existsUnique_toJLine_desc R t ht
-  have hL : Spec.map (CommRingCat.ofHom (algebraMap R[X] A)) ≫
-      Spec.map (CommRingCat.ofHom (compRingHom (256 * X))) ≫ k = t L := by
-    rw [← Category.assoc, ← legendreCurve_toJLine]
-    exact hk L
-  refine ⟨_, hL, fun l hl ↦ ?_⟩
-  have := surjective_SpecMap_algebraMap_legendreRing R
-  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap R[X] A))) := flat_specAlgebraMap R[X] A
-  have := Flat.epi_of_flat_of_surjective (Spec.map (CommRingCat.ofHom (algebraMap R[X] A)))
-  rw [← cancel_epi (Spec.map (CommRingCat.ofHom (algebraMap R[X] A))), hl, hL]
-
 /-- Every geometric point of the `u`-line lifts to the Legendre line. -/
 theorem legendre_geometricPoints_surjective
     (K : Type u) [Field K] [IsAlgClosed K] :
     Function.Surjective (fun f : Spec (.of K) ⟶ Spec (.of A) ↦
       f ≫ Spec.map (CommRingCat.ofHom (algebraMap R[X] A))) := by
+  rcases subsingleton_or_nontrivial R with h | h
+  · intro v
+    exact IsEmpty.elim (inferInstanceAs (IsEmpty (PrimeSpectrum R[X]))) (v default)
+  have : Nontrivial A := Module.nontrivial_of_finrank_pos (R := R[X]) (by
+    rw [finrank_legendreRing]; decide)
   let i := Spec.map (CommRingCat.ofHom (algebraMap R[X] A))
   have : IsFinite i := by
     rw [IsFinite.SpecMap_iff]
     exact RingHom.finite_algebraMap.mpr inferInstance
-  have : Surjective i := surjective_SpecMap_algebraMap_legendreRing R
+  have : Surjective i := ⟨PrimeSpectrum.comap_surjective_of_faithfullyFlat⟩
   exact fun v ↦ (i.exists_comp_eq_iff_mem_range v).mpr (i.surjective _)
 
 end TauCeti.AlgebraicGeometry
