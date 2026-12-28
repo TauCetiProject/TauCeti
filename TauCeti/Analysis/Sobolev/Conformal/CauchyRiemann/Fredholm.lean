@@ -12,7 +12,6 @@ public import TauCeti.Analysis.Sobolev.JetOperator
 import TauCeti.Analysis.Fredholm.CommonRestriction
 import TauCeti.Analysis.Normed.Interpolation.Lebesgue
 import TauCeti.Analysis.Sobolev.Conformal.JetComparison
-import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 
 /-!
 # The Fredholm index of a Cauchy–Riemann operator does not depend on the exponent
