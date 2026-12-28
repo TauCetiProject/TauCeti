@@ -866,7 +866,8 @@ theorem symmetricPairingHomologyForget_homologyMap (φ : K' ⟶ K) {n : ℤ}
     AddMonoidHom.comp_apply] using h
 
 /-- Transport of symmetric structures along a composite is the composite of the transports. -/
-theorem homologyMap_formDualComplexMap_comp {C C' C'' : ChainComplex (ModuleCat.{v} R) ℤ}
+theorem homologyMap_symmetricPairingComplexMap_formDualComplexMap_comp_apply
+    {C C' C'' : ChainComplex (ModuleCat.{v} R) ℤ}
     (φ : C ⟶ C') (ψ : C' ⟶ C'') {n : ℤ}
     (q : (J.symmetricPairingComplex (J.formDualComplex C)).homology n) :
     (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap (φ ≫ ψ))) n).hom q =

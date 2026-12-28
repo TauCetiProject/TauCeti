@@ -35,7 +35,7 @@ Ranicki.
 
 Pairs have negatives and orthogonal sums, compatible with those of their boundaries. If a
 quasi-isomorphism `φ : C ⟶ C'` carries the symmetric structure of a Poincaré complex `(C, q)` to
-that of `(C', q')`, then `(C, q) ⊕ (C', -q')` is the boundary of a pair on `(φ, 𝟙) : C ⊞ C' ⟶ C'`
+that of `(C', q')`, then `(C, q) ⊕ (C', -q')` is the boundary of a Poincaré pair
 (`TauCeti.ModuleWithInvolution.SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg`): the
 two complexes are cobordant.
 
@@ -330,8 +330,8 @@ theorem orthogonalSum_form :
   rfl
 
 /-- If a homotopy equivalence `e : C ⟶ C'` carries the symmetric structure of `(C, q)` to the
-negative of that of `(C', q')`, then `(C, q) ⊕ (C', q')` is the boundary of a Poincaré pair on
-`(e, 𝟙) : C ⊞ C' ⟶ C'`. -/
+negative of that of `(C', q')`, then `(C, q) ⊕ (C', q')` is the boundary of a Poincaré pair. The
+proof uses the chain map `(e, 𝟙) : C ⊞ C' ⟶ C'`. -/
 private lemma exists_boundary_eq_orthogonalSum {X Y : J.SymmetricPoincareComplex n}
     (e : HomotopyEquiv X.complex Y.complex)
     (he : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap e.hom)) n).hom X.form =

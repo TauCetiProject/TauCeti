@@ -105,14 +105,17 @@ theorem IsIsometric.refl (X : J.SymmetricPoincareComplex n) : IsIsometric X X :=
 @[symm]
 theorem IsIsometric.symm (h : IsIsometric X Y) : IsIsometric Y X := by
   obtain ⟨e, he⟩ := h
-  exact ⟨e.symm, by rw [← he, ← homologyMap_formDualComplexMap_comp]; simp⟩
+  refine ⟨e.symm, ?_⟩
+  rw [← he, ← homologyMap_symmetricPairingComplexMap_formDualComplexMap_comp_apply]
+  simp
 
 /-- Isometry is transitive. -/
 @[trans]
 theorem IsIsometric.trans (h : IsIsometric X Y) (h' : IsIsometric Y Z) : IsIsometric X Z := by
   obtain ⟨e, he⟩ := h
   obtain ⟨e', he'⟩ := h'
-  exact ⟨e ≪≫ e', by rw [Iso.trans_hom, homologyMap_formDualComplexMap_comp, he, he']⟩
+  refine ⟨e ≪≫ e', ?_⟩
+  rw [Iso.trans_hom, homologyMap_symmetricPairingComplexMap_formDualComplexMap_comp_apply, he, he']
 
 /-- Two Poincaré complexes are isometric if and only if their negatives are. -/
 @[simp]
@@ -128,8 +131,9 @@ theorem IsIsometric.orthogonalSum (h : IsIsometric X X') (h' : IsIsometric Y Y')
   obtain ⟨e', he'⟩ := h'
   refine ⟨biprod.mapIso e e', ?_⟩
   refine (homologyMap_formDualComplexMap_orthogonalSum_form X Y _).trans ?_
-  rw [biprod.mapIso_hom, biprod.inl_map, biprod.inr_map, homologyMap_formDualComplexMap_comp,
-    homologyMap_formDualComplexMap_comp, he, he']
+  rw [biprod.mapIso_hom, biprod.inl_map, biprod.inr_map,
+    homologyMap_symmetricPairingComplexMap_formDualComplexMap_comp_apply,
+    homologyMap_symmetricPairingComplexMap_formDualComplexMap_comp_apply, he, he']
   exact (orthogonalSum_form X' Y').symm
 
 /-- Orthogonal sums are commutative up to isometry. -/
@@ -157,8 +161,8 @@ theorem isIsometric_orthogonalSum_assoc (X Y Z : J.SymmetricPoincareComplex n) :
   refine ⟨biprod.associator X.complex Y.complex Z.complex, ?_⟩
   rw [homologyMap_formDualComplexMap_orthogonalSum_form,
     homologyMap_formDualComplexMap_orthogonalSum_form, orthogonalSum_form X, orthogonalSum_form Y,
-    map_add, ← homologyMap_formDualComplexMap_comp, ← homologyMap_formDualComplexMap_comp, h₁, h₂,
-    h₃, add_assoc]
+    map_add, ← homologyMap_symmetricPairingComplexMap_formDualComplexMap_comp_apply,
+    ← homologyMap_symmetricPairingComplexMap_formDualComplexMap_comp_apply, h₁, h₂, h₃, add_assoc]
   -- The two sides differ in how the underlying complexes of the orthogonal sums are written.
   rfl
 
