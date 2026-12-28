@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # The bounded inclusions between `lp` spaces
@@ -17,15 +19,28 @@ Mathlib has the inclusion as a function `lp.inclusion` and as a linear map
 `lp.inclusionLinearMap`. This file bundles it as a bounded linear map `lp.inclusionCLM` of norm at
 most one, with norm exactly one as soon as one of the fibres is nontrivial.
 
+For real or complex scalars, compressing the inclusion `ℓ¹ → ℓ∞` to `m` coordinates gives `m⁻¹`
+times the identity of `m`-dimensional Euclidean space: this multiple of the identity factors
+through the inclusion by two contractions.
+
 ## Main declarations
 
 * `lp.inclusionCLM`: the inclusion `ℓᵖ → ℓ^q` as a continuous linear map.
 * `lp.norm_inclusionCLM_le`, `lp.norm_inclusionCLM`: its operator norm.
+* `lp.exists_comp_inclusionCLM_comp_eq_inv_card_smul_id`: `(card κ)⁻¹` times the identity of
+  `EuclideanSpace 𝕜 κ` factors through `ℓ¹(ι) → ℓ∞(ι)` by contractions, for a finite `κ` embedded
+  in `ι`.
+
+## References
+
+* M. Ullrich, Lean-SNumbers (Apache-2.0), <https://github.com/mario-ullrich/Lean-SNumbers>,
+  blueprint Chapter 8: an earlier Lean formalization of the compression to finitely many
+  coordinates, used there for the Hilbert numbers of the inclusion `ℓ¹ → ℓ∞`.
 -/
 
 public section
 
-open scoped ENNReal
+open scoped ENNReal lp
 
 namespace lp
 
@@ -89,5 +104,51 @@ theorem norm_inclusionCLM (h : p ≤ q) (i : ι) [Nontrivial (E i)] : ‖inclusi
   exact one_le_of_le_mul_right₀ (norm_pos_iff.mpr hx) hle
 
 end Field
+
+section Compression
+
+variable (𝕜) [RCLike 𝕜] {κ : Type*} [Fintype κ]
+
+/-- **Compression of `ℓ¹ → ℓ∞` to finitely many coordinates.** For a finite family of distinct
+coordinates, given by `f : κ ↪ ι`, the operator `(card κ)⁻¹ • id` on `EuclideanSpace 𝕜 κ` factors
+through the inclusion `ℓ¹(ι) → ℓ∞(ι)` by operators of norm at most one. -/
+theorem exists_comp_inclusionCLM_comp_eq_inv_card_smul_id (f : κ ↪ ι) :
+    ∃ (A : EuclideanSpace 𝕜 κ →L[𝕜] ℓ¹(ι, 𝕜)) (B : ℓ^∞(ι, 𝕜) →L[𝕜] EuclideanSpace 𝕜 κ),
+      ‖A‖ ≤ 1 ∧ ‖B‖ ≤ 1 ∧ B ∘L inclusionCLM 𝕜 (fun _ : ι ↦ 𝕜) (le_top : 1 ≤ ∞) ∘L A =
+        (Fintype.card κ : 𝕜)⁻¹ • ContinuousLinearMap.id 𝕜 (EuclideanSpace 𝕜 κ) := by
+  classical
+  let c : 𝕜 := ((√(Fintype.card κ))⁻¹ : ℝ)
+  have hc : ‖c‖ = (√(Fintype.card κ))⁻¹ := by simp [c, abs_of_nonneg]
+  let A₀ : EuclideanSpace 𝕜 κ →L[𝕜] ℓ¹(ι, 𝕜) :=
+    ∑ i, lp.singleContinuousLinearMap 𝕜 (fun _ : ι ↦ 𝕜) 1 (f i) ∘L EuclideanSpace.proj i
+  let B₀ : ℓ^∞(ι, 𝕜) →L[𝕜] EuclideanSpace 𝕜 κ :=
+    (EuclideanSpace.equiv κ 𝕜).symm.toContinuousLinearMap ∘L
+      ContinuousLinearMap.pi fun i ↦ lp.evalCLM 𝕜 (fun _ : ι ↦ 𝕜) ∞ (f i)
+  have hA₀ (x : EuclideanSpace 𝕜 κ) : A₀ x = ∑ i, lp.single 1 (f i) (x i) := by
+    simp [A₀]
+  have hB₀ (y : ℓ^∞(ι, 𝕜)) (i : κ) : B₀ y i = y (f i) := by
+    simp [B₀, lp.evalCLM_apply]
+  refine ⟨c • A₀, c • B₀, ?_, ?_, ?_⟩
+  · -- `∑ |xᵢ| ≤ √m ‖x‖₂` by Cauchy–Schwarz.
+    refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ ?_
+    rw [smul_apply, norm_smul, hc, one_mul, hA₀]
+    refine inv_mul_le_of_le_mul₀ (by positivity) (by positivity) ?_
+    exact (norm_sum_le _ _).trans
+      ((PiLp.sum_norm_le_sqrt_card_mul_norm x).trans_eq' (by simp [lp.norm_single]))
+  · refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun y ↦ ?_
+    rw [smul_apply, norm_smul, hc, one_mul]
+    refine inv_mul_le_of_le_mul₀ (by positivity) (by positivity) ?_
+    refine PiLp.norm_le_sqrt_card_mul_of_forall_norm_le fun i ↦ ?_
+    rw [hB₀]
+    exact lp.norm_apply_le_norm ENNReal.top_ne_zero y (f i)
+  · have hcc : c * c = (Fintype.card κ : 𝕜)⁻¹ := by
+      rw [← RCLike.ofReal_mul, ← mul_inv, Real.mul_self_sqrt (by positivity)]
+      simp
+    ext x i
+    have hcoord : A₀ x (f i) = x i := by
+      rw [hA₀, lp.sum_single_apply_of_injOn_of_mem f.injective.injOn (Finset.mem_univ i)]
+    simp [hB₀, hcoord, ← hcc, mul_assoc]
+
+end Compression
 
 end lp

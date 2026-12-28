@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.OperatorIdeal.Family.HilbertSchmidt
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
 import TauCeti.Analysis.Normed.Operator.Completion
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # Products of Hilbert–Schmidt operators
@@ -134,32 +135,30 @@ theorem nuclearENorm_comp_le (S : F →L[𝕜] G) (T : E →L[𝕜] F) (b : Hilb
 omit [CompleteSpace E] [CompleteSpace F] in
 /-- **Ky Fan gauges of a composite.** If `S : F → G` and `T : E → F` have Hilbert–Schmidt energies
 at most `s²` and `t²`, then `a₀(S T) + ⋯ + aₖ₋₁(S T) ≤ s t` for every `k`. -/
-theorem kyFanGauge_comp_le_mul {S : F →L[𝕜] G} {T : E →L[𝕜] F} (b : HilbertBasis ι 𝕜 E)
+theorem kyFanGauge_comp_le_mul (S : F →L[𝕜] G) (T : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E)
     (c : HilbertBasis κ 𝕜 F) {s t : ℝ≥0} (hS : S.hilbertSchmidtEnergy c ≤ (s : ℝ≥0∞) ^ 2)
     (hT : T.hilbertSchmidtEnergy b ≤ (t : ℝ≥0∞) ^ 2) (k : ℕ) :
     (S ∘L T).kyFanGauge k ≤ s * t := by
-  have hroot (r : ℝ≥0) : ((r : ℝ≥0∞) ^ 2) ^ (1 / 2 : ℝ) = r := by
-    rw [← ENNReal.rpow_two, ← ENNReal.rpow_mul]
-    norm_num
   refine ENNReal.coe_le_coe.mp ?_
   calc ((S ∘L T).kyFanGauge k : ℝ≥0∞) ≤ (S ∘L T).nuclearENorm := kyFanGauge_le_nuclearENorm _ k
     _ ≤ S.hilbertSchmidtEnergy c ^ (1 / 2 : ℝ) * T.hilbertSchmidtEnergy b ^ (1 / 2 : ℝ) :=
         S.nuclearENorm_comp_le T b c
     _ ≤ ((s : ℝ≥0∞) ^ 2) ^ (1 / 2 : ℝ) * ((t : ℝ≥0∞) ^ 2) ^ (1 / 2 : ℝ) := by gcongr
-    _ = ((s * t : ℝ≥0) : ℝ≥0∞) := by rw [hroot, hroot, ENNReal.coe_mul]
+    _ = ((s * t : ℝ≥0) : ℝ≥0∞) := by
+        rw [ENNReal.sq_rpow_one_half, ENNReal.sq_rpow_one_half, ENNReal.coe_mul]
 
 omit [CompleteSpace E] in
 /-- **Ky Fan gauges of a composite, from partial sums.** Let `u` and `v` be Hilbert bases of the
 source of `T` and of the target of `S`. If `∑ ‖T uᵢ‖² ≤ t²` and `∑ ‖S† vⱼ‖² ≤ s²` over all finite
 sets of indices, then `a₀(S T) + ⋯ + aₖ₋₁(S T) ≤ s t` for every `k`. No compactness is assumed: the
 two bounds force it. -/
-theorem kyFanGauge_comp_le_mul_of_forall_sum_le [CompleteSpace G] {S : F →L[𝕜] G} {T : E →L[𝕜] F}
+theorem kyFanGauge_comp_le_mul_of_forall_sum_le [CompleteSpace G] (S : F →L[𝕜] G) (T : E →L[𝕜] F)
     (u : HilbertBasis ι 𝕜 E) (v : HilbertBasis κ 𝕜 G) {s t : ℝ≥0}
     (hS : ∀ J : Finset κ, ∑ j ∈ J, ‖adjoint S (v j)‖ ^ 2 ≤ s ^ 2)
     (hT : ∀ J : Finset ι, ∑ i ∈ J, ‖T (u i)‖ ^ 2 ≤ t ^ 2) (k : ℕ) :
     (S ∘L T).kyFanGauge k ≤ s * t := by
   obtain ⟨_, c, -⟩ := exists_hilbertBasis 𝕜 F
-  refine kyFanGauge_comp_le_mul u c ?_ (hilbertSchmidtEnergy_le_sq_iff.mpr hT) k
+  refine S.kyFanGauge_comp_le_mul T u c ?_ (hilbertSchmidtEnergy_le_sq_iff.mpr hT) k
   rw [← S.hilbertSchmidtEnergy_adjoint c v]
   exact hilbertSchmidtEnergy_le_sq_iff.mpr hS
 

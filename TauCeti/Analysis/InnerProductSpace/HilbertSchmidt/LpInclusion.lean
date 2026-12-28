@@ -8,15 +8,19 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 public import TauCeti.Analysis.Normed.Lp.Inclusion
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
+import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Module.RademacherSum.Basic
 
 /-!
 # Hilbert–Schmidt operators through the inclusions `ℓ¹ → ℓ² → ℓ∞`
 
-Let `H` be an inner product space over `𝕜 = ℝ` or `ℂ`. A bounded operator `B : ℓ∞(ι) → H` has
+Let `H` be a Hilbert space over `𝕜 = ℝ` or `ℂ`. A bounded operator `B : ℓ∞(ι) → H` has
 square-summable columns, and a bounded operator `A : H → ℓ¹(ι)` has square-summable rows:
 
 `∑ⱼ ‖B eⱼ‖² ≤ ‖B‖²` and `∑ⱼ ‖wⱼ‖² ≤ ‖A‖²`, where `⟪wⱼ, x⟫ = (A x)ⱼ`.
+
+Completeness of `H` only serves to provide the representing vectors `wⱼ`: the column bound holds in
+every inner product space, and so does the row bound whenever the `wⱼ` exist.
 
 Both follow by averaging over signs: a signed sum `∑ⱼ εⱼ eⱼ` has norm at most one in `ℓ∞`, and
 `|∑ⱼ εⱼ (A x)ⱼ| ≤ ‖A x‖₁`. In terms of the inclusions `ℓ¹ → ℓ²` and `ℓ² → ℓ∞` they say that
@@ -59,8 +63,7 @@ theorem sum_sq_norm_apply_single_le [DecidableEq ι] (B : ℓ^∞(ι, 𝕜) →L
   have hsum : ∑ j ∈ J, ε j • B (lp.single ∞ j 1) = B (∑ j ∈ J, lp.single ∞ j ((ε j : ℤ) : 𝕜)) := by
     rw [map_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [Units.smul_def, ← map_zsmul, ← Int.cast_smul_eq_zsmul 𝕜, ← lp.single_smul, smul_eq_mul,
-      mul_one]
+    rw [B.apply_lp_single j ((ε j : ℤ) : 𝕜), Int.cast_smul_eq_zsmul, Units.smul_def]
   have hnorm : ‖∑ j ∈ J, (lp.single ∞ j ((ε j : ℤ) : 𝕜) : ℓ^∞(ι, 𝕜))‖ ≤ 1 := by
     refine lp.norm_le_of_forall_le zero_le_one fun i ↦ ?_
     simp only [FunLike.coe_sum, lp.coeFn_single, Finset.sum_apply, Finset.sum_pi_single]
