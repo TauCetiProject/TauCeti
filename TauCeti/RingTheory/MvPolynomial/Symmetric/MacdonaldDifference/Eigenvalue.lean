@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.Young.Partitions
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
@@ -31,8 +32,12 @@ independent.
 
 * `TauCeti.Macdonald.map_eigenvalue`: compatibility with specialization of `q` and `t`.
 * `TauCeti.Macdonald.eigenvalue_one`: the eigenvalue of `D_N^1` is `∑ᵢ q^{μᵢ} t^{N-1-i}`.
+* `TauCeti.Macdonald.eigenvalue_one_add`: its dependence on the number `N` of variables, once `N` is
+  at least the number of parts. By `TauCeti.Macdonald.isUnit_eigenvalue_one_sub_iff`, for a unit `t`
+  whether two of them differ by a unit does not depend on such an `N`.
 * `TauCeti.Macdonald.eigenvalue_one_injOn`: for algebraically independent `q` and `t`, the
-  eigenvalues of `D_N^1` separate the partitions with at most `N` parts.
+  eigenvalues of `D_N^1` separate the partitions with at most `N` parts; in particular
+  (`TauCeti.Macdonald.eigenvalue_one_injective`) those of `D_n^1` separate the partitions of `n`.
 
 ## References
 
@@ -74,6 +79,41 @@ theorem eigenvalue_one {R : Type*} [CommSemiring R] (q t : R) (N : ℕ) (μ : n.
     eigenvalue q t N 1 μ =
       ∑ i : Fin N, q ^ (ofPartition μ).rowLen i * t ^ (N - 1 - (i : ℕ)) := by
   rw [eigenvalue_def, Multiset.esymm_one, sum_eq_multiset_sum]
+
+/-- **The diagonal entries of the first operators in different numbers of variables**: if `μ` has at
+most `N` parts, then
+`eigenvalue q t (N + k) 1 μ = t^k * eigenvalue q t N 1 μ + (1 + t + ⋯ + t^{k-1})`. -/
+theorem eigenvalue_one_add {R : Type*} [CommSemiring R] (q t : R) {N : ℕ} (k : ℕ)
+    {μ : n.Partition} (hμ : μ.parts.card ≤ N) :
+    eigenvalue q t (N + k) 1 μ = t ^ k * eigenvalue q t N 1 μ + ∑ i ∈ range k, t ^ i := by
+  have hrow (i : Fin k) : (ofPartition μ).rowLen (N + i) = 0 :=
+    rowLen_eq_zero_iff.2 ((colLen_zero_ofPartition μ).trans_le (hμ.trans (Nat.le_add_right N i)))
+  rw [eigenvalue_one, eigenvalue_one, Fin.sum_univ_add, mul_sum, ← sum_range_reflect,
+    ← Fin.sum_univ_eq_sum_range fun i ↦ t ^ (k - 1 - i)]
+  congr 1
+  · refine sum_congr rfl fun i _ ↦ ?_
+    rw [Fin.val_castAdd, show N + k - 1 - (i : ℕ) = k + (N - 1 - i) by omega, pow_add]
+    ring
+  · refine sum_congr rfl fun i _ ↦ ?_
+    rw [Fin.val_natAdd, hrow, pow_zero, one_mul,
+      show N + k - 1 - (N + (i : ℕ)) = k - 1 - i by omega]
+
+/-- For a unit `t`, whether the diagonal entries of the first operator at `μ` and `ν` differ by a
+unit does not depend on the number of variables, as long as it is at least the number of parts of
+`μ` and of `ν`. -/
+theorem isUnit_eigenvalue_one_sub_iff {R : Type*} [CommRing R] {q t : R} (ht : IsUnit t)
+    {N M : ℕ} {μ ν : n.Partition} (hμN : μ.parts.card ≤ N) (hνN : ν.parts.card ≤ N)
+    (hμM : μ.parts.card ≤ M) (hνM : ν.parts.card ≤ M) :
+    IsUnit (eigenvalue q t N 1 μ - eigenvalue q t N 1 ν) ↔
+      IsUnit (eigenvalue q t M 1 μ - eigenvalue q t M 1 ν) := by
+  have h : t ^ M * (eigenvalue q t N 1 μ - eigenvalue q t N 1 ν) =
+      t ^ N * (eigenvalue q t M 1 μ - eigenvalue q t M 1 ν) := by
+    have hμ := eigenvalue_one_add q t M hμN
+    have hν := eigenvalue_one_add q t M hνN
+    rw [add_comm N M, eigenvalue_one_add q t N hμM] at hμ
+    rw [add_comm N M, eigenvalue_one_add q t N hνM] at hν
+    linear_combination hν - hμ
+  rw [← (ht.pow M).mul_left_iff, h, (ht.pow N).mul_left_iff]
 
 /-- The diagonal entries of `D_N^r` vanish when `r` is larger than the number of variables. -/
 @[simp]
@@ -120,5 +160,12 @@ theorem eigenvalue_one_injOn {A R : Type*} [CommRing A] [Nontrivial A] [CommRing
   · have hz (lam : n.Partition) (hlam : lam.parts.card ≤ N) : (ofPartition lam).rowLen i = 0 :=
       Nat.eq_zero_of_not_pos fun h ↦ hi ((rowLen_ofPartition_pos_iff.1 h).trans_le hlam)
     rw [hz μ hμ, hz ν hν]
+
+/-- **The eigenvalues of `D_n^1` are pairwise distinct**: if `q` and `t` are algebraically
+independent, then `∑_{i < n} q^{μᵢ} t^{n-1-i}` determines the partition `μ` of `n`. -/
+theorem eigenvalue_one_injective {A R : Type*} [CommRing A] [Nontrivial A] [CommRing R]
+    [Algebra A R] {q t : R} (hqt : AlgebraicIndependent A ![q, t]) :
+    Function.Injective (eigenvalue q t n 1 : n.Partition → R) := fun μ ν h ↦
+  eigenvalue_one_injOn hqt μ.card_parts_le ν.card_parts_le h
 
 end TauCeti.Macdonald

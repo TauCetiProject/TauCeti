@@ -20,6 +20,10 @@ two points of each fibre inside that fibre. For moves in the kernel of `A`, a st
 a fibre, so a Markov basis is the same as a set of moves whose steps join any two points of
 `ℕ^ι` with the same image under `A`.
 
+Drton, Sturmfels and Sullivant require a Markov basis to be a finite set of vectors in the integer
+kernel of `A`. Neither condition is part of the definition here. A vector outside the kernel is
+never used by a step inside a fibre, so it has no effect on the property.
+
 The fundamental theorem of Markov bases, which characterizes Markov bases by the toric ideal of
 `A`, is in `TauCeti.RingTheory.MvPolynomial.ToricIdeal.MarkovBasis`.
 
@@ -41,6 +45,8 @@ The fundamental theorem of Markov bases, which characterizes Markov bases by the
 ## References
 
 * Diaconis and Sturmfels (1998), for the fundamental theorem of Markov bases.
+* M. Drton, B. Sturmfels and S. Sullivant, *Lectures on Algebraic Statistics*, Oberwolfach Seminars
+  39, Birkhäuser (2009), Definition 1.1.12.
 -/
 
 public section
@@ -75,7 +81,9 @@ variable [Fintype ι] {A : Matrix κ ι ℤ} {b : κ → ℤ}
 
 /-- A *Markov basis* of `A`: for every `b`, any two points of the fibre `A.vectorPartitions b`
 are joined by a finite sequence of points of the fibre, each obtained from the previous one by
-adding or subtracting a vector of `M`. -/
+adding or subtracting a vector of `M`. Drton, Sturmfels and Sullivant also require `M` to be finite
+and contained in the kernel of `A`; neither is required here. A vector outside the kernel is never
+used by a step inside a fibre. -/
 def IsMarkovBasis (A : Matrix κ ι ℤ) (M : Set (ι → ℤ)) : Prop :=
   ∀ (b : κ → ℤ) (x y : A.vectorPartitions b),
     Relation.ReflTransGen (fun u v : A.vectorPartitions b => M.IsMoveStep u.val v.val) x y

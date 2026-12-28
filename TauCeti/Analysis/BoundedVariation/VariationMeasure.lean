@@ -37,6 +37,8 @@ regular measures follows from `MeasureTheory.Measure.OuterRegular.ext_isOpen`.
   on each of them.
 * `TauCeti.forall_isCompact_exists_totalVariationOn_ne_top`: finite variation on `Ω` is locally
   finite.
+* `TauCeti.totalVariationOn_ne_top_of_subset_of_isCompact`: locally finite variation on `Ω` is
+  finite on every open set contained in a compact subset of `Ω`.
 * `TauCeti.variationMeasure μ Ω u`: the variation measure `|Du|` on `Ω`, a regular measure.
 * `TauCeti.variationMeasure_preimage_coe`: `|Du|(U) = totalVariationOn μ U u` for every open
   `U ⊆ Ω`, and `TauCeti.variationMeasure_univ`: `|Du|(Ω) = totalVariationOn μ Ω u`.
@@ -110,6 +112,16 @@ end Content
 
 /-! ### Local finiteness of the variation -/
 
+/-- A function of locally finite variation on `Ω` has finite variation on every open set `U`
+contained in a compact subset of `Ω`, in particular on every open `U` whose closure is a compact
+subset of `Ω`. -/
+theorem totalVariationOn_ne_top_of_subset_of_isCompact
+    (hfin : ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U u ≠ ∞)
+    {K : Set E} (hK : IsCompact K) (hUK : (U : Set E) ⊆ K) (hKΩ : K ⊆ Ω) :
+    totalVariationOn μ U u ≠ ∞ := by
+  obtain ⟨V, hKV, hV⟩ := hfin K hK hKΩ
+  exact ne_top_of_le_ne_top hV (totalVariationOn_mono (hUK.trans hKV))
+
 /-- Along an exhaustion `V` of `Ω` by open sets with compact closures in `Ω`, a function has locally
 finite variation on `Ω` exactly when it has finite variation on every `V j`. -/
 theorem forall_isCompact_exists_totalVariationOn_ne_top_iff {V : ℕ → Opens E}
@@ -117,12 +129,11 @@ theorem forall_isCompact_exists_totalVariationOn_ne_top_iff {V : ℕ → Opens E
     (hVmono : Monotone V) (hVU : ⋃ j, (V j : Set E) = Ω) {w : E → ℝ} :
     (∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U w ≠ ∞) ↔
       ∀ j, totalVariationOn μ (V j) w ≠ ∞ := by
-  refine ⟨fun h j => ?_, fun h K hK hKΩ => ?_⟩
-  · obtain ⟨U, hU, hfin⟩ := h _ (hVc j) (hVΩ j)
-    exact ne_top_of_le_ne_top hfin (totalVariationOn_mono (subset_closure.trans hU))
-  · obtain ⟨j, hj⟩ := hK.elim_directed_cover (fun j => (V j : Set E)) (fun j => (V j).isOpen)
-      (hVU ▸ hKΩ) fun i j => ⟨max i j, hVmono (le_max_left i j), hVmono (le_max_right i j)⟩
-    exact ⟨V j, hj, h j⟩
+  refine ⟨fun h j => totalVariationOn_ne_top_of_subset_of_isCompact h (hVc j) subset_closure
+    (hVΩ j), fun h K hK hKΩ => ?_⟩
+  obtain ⟨j, hj⟩ := hK.elim_directed_cover (fun j => (V j : Set E)) (fun j => (V j).isOpen)
+    (hVU ▸ hKΩ) fun i j => ⟨max i j, hVmono (le_max_left i j), hVmono (le_max_right i j)⟩
+  exact ⟨V j, hj, h j⟩
 
 /-- A function of finite total variation on `Ω` has locally finite variation on `Ω`. -/
 theorem forall_isCompact_exists_totalVariationOn_ne_top (hfin : totalVariationOn μ Ω u ≠ ∞) :

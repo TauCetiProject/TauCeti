@@ -37,6 +37,8 @@ cover by neighbourhoods of every point, which two closed sets need not be.
 * `ContinuousMap.ext_of_range_union_range`: continuous maps agreeing along two maps whose ranges
   cover are equal.
 * `ContinuousMap.eq_glueClosedEmbeddings`: uniqueness of the glued map.
+* `ContinuousMap.exists_prod_extension_of_isClosed`: maps on `W × S` and `W × T`, for closed sets
+  `S` and `T` covering `Y`, glue to a map on `W × Y`.
 -/
 
 public section
@@ -128,6 +130,31 @@ variable {a b hi hj hij hab} in
 theorem eq_glueClosedEmbeddings {f : C(Y, Z)} (hfi : ∀ x, f (i x) = a x)
     (hfj : ∀ p, f (j p) = b p) : f = glueClosedEmbeddings a b hi hj hij hab :=
   ext_of_range_union_range hij (by simpa using hfi) (by simpa using hfj)
+
+/-- **Gluing families over two closed subsets.** Let `S` and `T` be closed subsets covering `Y`.
+Continuous maps on `W × S` and `W × T` which agree over `S ∩ T` glue to a continuous map on `W × Y`.
+For `W` the unit interval, this glues homotopies. -/
+theorem exists_prod_extension_of_isClosed {W : Type*} [TopologicalSpace W] {S T : Set Y}
+    (hS : IsClosed S) (hT : IsClosed T) (hST : S ∪ T = univ) (a : C(W × S, Z)) (b : C(W × T, Z))
+    (hab : ∀ w y (hy : y ∈ S) (hy' : y ∈ T), a (w, ⟨y, hy⟩) = b (w, ⟨y, hy'⟩)) :
+    ∃ f : C(W × Y, Z), (∀ w y (hy : y ∈ S), f (w, y) = a (w, ⟨y, hy⟩)) ∧
+      ∀ w y (hy : y ∈ T), f (w, y) = b (w, ⟨y, hy⟩) := by
+  have hi : IsClosedEmbedding (Prod.map id Subtype.val : W × S → W × Y) :=
+    IsClosedEmbedding.id.prodMap hS.isClosedEmbedding_subtypeVal
+  have hj : IsClosedEmbedding (Prod.map id Subtype.val : W × T → W × Y) :=
+    IsClosedEmbedding.id.prodMap hT.isClosedEmbedding_subtypeVal
+  have hij : range (Prod.map id Subtype.val : W × S → W × Y) ∪
+      range (Prod.map id Subtype.val : W × T → W × Y) = univ := by
+    simp [range_prodMap, ← prod_union, hST]
+  have hglue (q : W × S) (r : W × T)
+      (hqr : Prod.map id Subtype.val q = Prod.map id Subtype.val r) : a q = b r := by
+    obtain ⟨w, y, hy⟩ := q
+    obtain ⟨w', y', hy'⟩ := r
+    obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hqr
+    exact hab _ _ hy hy'
+  exact ⟨glueClosedEmbeddings a b hi hj hij hglue,
+    fun w y hy ↦ glueClosedEmbeddings_apply_left a b hi hj hij hglue (w, ⟨y, hy⟩),
+    fun w y hy ↦ glueClosedEmbeddings_apply_right a b hi hj hij hglue (w, ⟨y, hy⟩)⟩
 
 end ContinuousMap
 
