@@ -24,7 +24,9 @@ change of variables carrying an equation to itself induces the identity only if 
 
 More generally, an elliptic Weierstrass equation over a `K`-algebra `A` gives an object of
 `Ell/Spec K` with base `Spec A` (`toEllObjOver`), and base change along a homomorphism of
-`K`-algebras gives an arrow (`toEllObjOverMap`), compatibly with composition.
+`K`-algebras gives an arrow (`toEllObjOverMap`), compatibly with composition. For an `A`-algebra `B`
+the object of the base change of the equation to `B` is isomorphic to the base change of the object
+along `Spec B ⟶ Spec A` (`toEllObjOverBaseChangeIso`).
 
 ## References
 
@@ -170,6 +172,79 @@ theorem toEllObjOverMap_comp {φ : A →ₐ[K] B} {ψ : B →ₐ[K] C}
   simp only [EllObj.comp_total, toEllObjOverMap_total, Category.assoc, Iso.inv_hom_id_assoc]
   rw [eqToHom_projModelBaseChange_comp_assoc _ _ h h']
   simp only [AlgHom.comp_toRingHom]
+
+section BaseChange
+
+variable (K) (W) [Algebra A B] [IsScalarTower K A B] [Algebra A C] [IsScalarTower K A C]
+
+variable (B) in
+/-- The arrow of `Ell/Spec K` from the base change of a Weierstrass equation `W` over `A` to an
+`A`-algebra `B` to `W`: the arrow `toEllObjOverMap` of the structure homomorphism `A → B`. -/
+noncomputable abbrev toEllObjOverBaseChange :
+    (W.map (algebraMap A B)).toEllObjOver K ⟶ W.toEllObjOver K :=
+  toEllObjOverMap (IsScalarTower.toAlgHom K A B) (by rw [IsScalarTower.coe_toAlgHom])
+
+variable {K} in
+/-- Base change along a homomorphism `φ : B → C` of `A`-algebras is an arrow over `W`. -/
+theorem toEllObjOverMap_comp_toEllObjOverBaseChange (φ : B →ₐ[K] C)
+    (hφ : (φ : B →+* C).comp (algebraMap A B) = algebraMap A C)
+    (h : W.map (algebraMap A C) = (W.map (algebraMap A B)).map (φ : B →+* C)) :
+    toEllObjOverMap φ h ≫ W.toEllObjOverBaseChange K B = W.toEllObjOverBaseChange K C := by
+  have h' : φ.comp (IsScalarTower.toAlgHom K A B) = IsScalarTower.toAlgHom K A C :=
+    AlgHom.ext fun x ↦ RingHom.congr_fun hφ x
+  simp only [toEllObjOverMap_comp, h']
+
+variable {T : Over (Spec (.of A))}
+
+/-- Let `T` be a scheme over `Spec A` which is isomorphic to `Spec B` for an `A`-algebra `B`. The
+base change of the object `W.toEllObjOver K` to `T` is isomorphic to the object of the base change
+of the equation `W` to `B`. -/
+noncomputable def toEllObjOverBaseChangeIso (e : Spec (.of B) ≅ T.left)
+    (he : e.hom ≫ T.hom = Spec.map (CommRingCat.ofHom (algebraMap A B))) :
+    (W.map (algebraMap A B)).toEllObjOver K ≅ (W.toEllObjOver K).baseChangeFunctor.obj T :=
+  have h : e.hom ≫ ((W.toEllObjOver K).baseChangeFunctorHom T).base =
+      (W.toEllObjOverBaseChange K B).base := by
+    rw [EllObj.baseChangeFunctorHom_base]
+    exact he.trans (by simp)
+  let f := EllObj.Hom.lift _ (W.toEllObjOverBaseChange K B) e.hom h
+  have : IsIso f := (EllObj.isIso_iff_isIso_base _ f).mpr <| by
+    -- the base of `(W.toEllObjOver K).baseChangeFunctor.obj T` is `T.left` by definition
+    rw [show f.base = e.hom from EllObj.Hom.lift_base _ _ _ _]
+    exact e.isIso_hom
+  asIso f
+
+variable (e : Spec (.of B) ≅ T.left)
+  (he : e.hom ≫ T.hom = Spec.map (CommRingCat.ofHom (algebraMap A B)))
+
+/-- The isomorphism `toEllObjOverBaseChangeIso` lies over the given isomorphism of bases. -/
+@[simp]
+theorem toEllObjOverBaseChangeIso_hom_base :
+    (W.toEllObjOverBaseChangeIso K e he).hom.base = e.hom :=
+  EllObj.Hom.lift_base _ _ _ _
+
+/-- The isomorphism `toEllObjOverBaseChangeIso` is compatible with the arrows to `W`. -/
+@[reassoc (attr := simp)]
+theorem toEllObjOverBaseChangeIso_hom_comp :
+    (W.toEllObjOverBaseChangeIso K e he).hom ≫ (W.toEllObjOver K).baseChangeFunctorHom T =
+      W.toEllObjOverBaseChange K B :=
+  EllObj.Hom.lift_comp _ _ _ _
+
+/-- The inverse of `toEllObjOverBaseChangeIso` lies over the inverse isomorphism of bases. -/
+@[simp]
+theorem toEllObjOverBaseChangeIso_inv_base :
+    (W.toEllObjOverBaseChangeIso K e he).inv.base = e.inv := by
+  have h := congrArg EllObj.Hom.base (W.toEllObjOverBaseChangeIso K e he).hom_inv_id
+  rw [EllObj.comp_base, toEllObjOverBaseChangeIso_hom_base, EllObj.id_base] at h
+  exact e.hom_comp_eq_id.mp h
+
+/-- The inverse of `toEllObjOverBaseChangeIso` is compatible with the arrows to `W`. -/
+@[reassoc (attr := simp)]
+theorem toEllObjOverBaseChangeIso_inv_comp :
+    (W.toEllObjOverBaseChangeIso K e he).inv ≫ W.toEllObjOverBaseChange K B =
+      (W.toEllObjOver K).baseChangeFunctorHom T := by
+  rw [Iso.inv_comp_eq, toEllObjOverBaseChangeIso_hom_comp]
+
+end BaseChange
 
 end Algebra
 

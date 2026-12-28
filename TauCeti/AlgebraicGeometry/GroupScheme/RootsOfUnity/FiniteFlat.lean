@@ -27,6 +27,9 @@ These are the levels and transitions of the `p`-divisible group `μ_{p^∞} = (�
 
 * `TauCeti.GroupScheme.finrank_mu`: `μ_N` has rank `N` over `S`.
 * `TauCeti.GroupScheme.isPullback_muInclusion`: `μ_d` is the `d`-torsion of `μ_N`.
+* `TauCeti.GroupScheme.mono_muInclusion`: the inclusion `μ_d ⟶ μ_N` is a monomorphism.
+* `TauCeti.GroupScheme.exists_comp_muInclusion_iff`: a point of `μ_N` lies in `μ_d` exactly when it
+  is killed by `d`.
 * `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.mu`: the case `μ_N = D_S(ℤ/Nℤ)`.
 
 ## References
@@ -38,7 +41,7 @@ These are the levels and transitions of the `p`-divisible group `μ_{p^∞} = (�
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry
+open CategoryTheory Limits CartesianMonoidalCategory AlgebraicGeometry
 open scoped MonObj
 
 universe u
@@ -54,7 +57,7 @@ theorem finrank_mu (N : ℕ) [NeZero N] (s : S) : (mu S N).X.hom.finrank s = N :
 /-- **`μ_d` is the `d`-torsion of `μ_N`.** For `d ∣ N`, the inclusion `μ_d ⟶ μ_N` is the fibre of
 the `d`-th power map of `μ_N` over its unit section. -/
 theorem isPullback_muInclusion {d N : ℕ} [NeZero d] [NeZero N] (h : d ∣ N) :
-    IsPullback (muInclusion S h).hom.hom (CartesianMonoidalCategory.toUnit (mu S d).X)
+    IsPullback (muInclusion S h).hom.hom (toUnit (mu S d).X)
       (𝟙 (mu S N).X ^ d) η[(mu S N).X] := by
   rw [muInclusion_def]
   exact isPullback_diagonalizableMap_pow_of_exact S
@@ -62,6 +65,23 @@ theorem isPullback_muInclusion {d N : ℕ} [NeZero d] [NeZero N] (h : d ∣ N) :
     -- the kernel of the reduction is `d ℤ/Nℤ`, transported across `ULift`
     fun x ↦ ULift.ext_iff.trans ((ZMod.exact_nsmul_castHom h x.down).trans
       ⟨fun ⟨y, hy⟩ ↦ ⟨ULift.up y, ULift.ext hy⟩, fun ⟨y, hy⟩ ↦ ⟨y.down, congrArg ULift.down hy⟩⟩)
+
+/-- The inclusion `μ_d ⟶ μ_N` is a monomorphism of schemes over `S`. -/
+instance mono_muInclusion {d N : ℕ} [NeZero d] [NeZero N] (h : d ∣ N) :
+    Mono (muInclusion S h).hom.hom :=
+  -- it is the base change of the unit section of `μ_N` along the `d`-th power map
+  have : Mono η[(mu S N).X] := ⟨fun _ _ _ ↦ toUnit_unique _ _⟩
+  MorphismProperty.of_isPullback (P := .monomorphisms _) (isPullback_muInclusion S h).flip this
+
+variable {S} in
+/-- A point of `μ_N` with values in `T` lies in `μ_d` exactly when it is killed by `d`. -/
+theorem exists_comp_muInclusion_iff {d N : ℕ} [NeZero d] [NeZero N] (h : d ∣ N) {T : Over S}
+    (x : T ⟶ (mu S N).X) : (∃ y, y ≫ (muInclusion S h).hom.hom = x) ↔ x ^ d = 1 := by
+  refine ⟨?_, fun hx ↦ ⟨(isPullback_muInclusion S h).lift x (toUnit _) ?_,
+    (isPullback_muInclusion S h).lift_fst _ _ _⟩⟩
+  · rintro ⟨y, rfl⟩
+    exact mu_comp_pow_eq_one y _
+  · rw [MonObj.comp_pow, Category.comp_id, hx, Hom.one_def]
 
 end TauCeti.GroupScheme
 

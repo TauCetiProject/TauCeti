@@ -20,10 +20,6 @@ monomorphic restrictions is a monomorphism, whether or not `N` and `M` are copri
 
 ## Main results
 
-* `TauCeti.GroupScheme.mono_muInclusion`: the inclusion `μ_d ⟶ μ_N` is a monomorphism.
-* `TauCeti.GroupScheme.exists_comp_muInclusion_iff`: a point of `μ_N` lies in `μ_d` exactly when it
-  is killed by `d`.
-* `TauCeti.GroupScheme.mu_hom_pow_eq_one`: a homomorphism out of `μ_N` is killed by `N`.
 * `TauCeti.GroupScheme.mu_hom_ext_of_coprime` and `TauCeti.GroupScheme.exists_muInclusion_comp_eq`:
   homomorphisms out of `μ_{NM}` for coprime `N` and `M`.
 * `TauCeti.GroupScheme.mono_of_mono_muInclusion_comp`: a homomorphism out of `μ_{NM}` is a
@@ -40,28 +36,6 @@ universe u
 namespace TauCeti.GroupScheme
 
 variable {S : Scheme.{u}}
-
-/-- The inclusion `μ_d ⟶ μ_N` is a monomorphism of schemes over `S`: it is the base change of the
-unit section of `μ_N` along the `d`-th power map. -/
-instance mono_muInclusion {d N : ℕ} [NeZero d] [NeZero N] (h : d ∣ N) :
-    Mono (muInclusion S h).hom.hom :=
-  have : Mono η[(mu S N).X] := ⟨fun _ _ _ ↦ toUnit_unique _ _⟩
-  MorphismProperty.of_isPullback (P := .monomorphisms _) (isPullback_muInclusion S h).flip this
-
-/-- A point of `μ_N` with values in `T` lies in `μ_d` exactly when it is killed by `d`. -/
-theorem exists_comp_muInclusion_iff {d N : ℕ} [NeZero d] [NeZero N] (h : d ∣ N) {T : Over S}
-    (x : T ⟶ (mu S N).X) : (∃ y, y ≫ (muInclusion S h).hom.hom = x) ↔ x ^ d = 1 := by
-  refine ⟨?_, fun hx ↦ ⟨(isPullback_muInclusion S h).lift x (toUnit _) ?_,
-    (isPullback_muInclusion S h).lift_fst _ _ _⟩⟩
-  · rintro ⟨y, rfl⟩
-    exact mu_comp_pow_eq_one y _
-  · rw [MonObj.comp_pow, Category.comp_id, hx, Hom.one_def]
-
-/-- A homomorphism out of `μ_N` is killed by `N`. This is `mu_comp_pow_eq_one` at the universal
-point of `μ_N`. -/
-theorem mu_hom_pow_eq_one {N : ℕ} [NeZero N] {G : Over S} [MonObj G] (f : (mu S N).X ⟶ G)
-    [IsMonHom f] : f ^ N = 1 := by
-  simpa using mu_comp_pow_eq_one (𝟙 _) f
 
 variable {N M : ℕ} [NeZero N] [NeZero M] {G : Over S}
 
@@ -128,11 +102,12 @@ theorem mu_hom_ext_of_coprime (h : N.Coprime M) {f g : (mu S (N * M)).X ⟶ G} [
   simp only [Category.assoc, hN, hM]
 
 /-- **A homomorphism out of `μ_{NM}` is a monomorphism if its restrictions to `μ_N` and `μ_M` are.**
-Here `N` and `M` need not be coprime: if a point `z` of `μ_{NM}` is in the kernel, then `z ^ N` is a
-point of `μ_M` in the kernel, so `z` is a point of `μ_N`. -/
+Here `N` and `M` need not be coprime. -/
 theorem mono_of_mono_muInclusion_comp (f : (mu S (N * M)).X ⟶ G) [IsMonHom f]
     [Mono ((muInclusion S (dvd_mul_right N M)).hom.hom ≫ f)]
     [Mono ((muInclusion S (dvd_mul_left M N)).hom.hom ≫ f)] : Mono f := by
+  -- if a point `z` of `μ_{NM}` is in the kernel, then `z ^ N` is a point of `μ_M` in the kernel, so
+  -- it is trivial and `z` is a point of `μ_N` in the kernel
   refine ⟨fun {T} x y hxy ↦ ?_⟩
   have key {d : ℕ} [NeZero d] (hd : d ∣ N * M) [Mono ((muInclusion S hd).hom.hom ≫ f)]
       {z : T ⟶ (mu S (N * M)).X} (hz : z ^ d = 1) (hzf : z ≫ f = 1) : z = 1 := by

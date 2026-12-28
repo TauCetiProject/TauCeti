@@ -132,8 +132,10 @@ private theorem apply_eq_of_restrict_eq {d : ℕ} [NeZero d] (h : d ∣ N)
   rw [← mul_inv_cancel_left C' C, hC, mul_smul, hw.apply_smul C', hw.apply_smul C', hw.apply_smul,
     ← hz]
   congr 1
-  rw [Units.val_zpow_eq_zpow_val, Units.val_inv_eq_inv_val, Units.val_mk0, inv_zpow', neg_neg,
-    mul_left_comm, ← zpow_add₀ (denom_ne_zero γ z), add_neg_cancel, zpow_zero, mul_one]
+  have := denom_ne_zero γ z
+  simp only [Units.val_zpow_eq_zpow_val, Units.val_mk0, inv_zpow', neg_neg]
+  rw [zpow_neg]
+  field_simp
 
 -- The auxiliary level `4 * N + 1` is prime to `N`.
 private theorem coprime_four_mul_add_one (N : ℕ) : N.Coprime (4 * N + 1) := by

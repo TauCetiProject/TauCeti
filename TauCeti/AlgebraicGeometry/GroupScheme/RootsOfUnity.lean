@@ -27,8 +27,9 @@ the base change of `μ_{N,S}`: it is the case `M = ℤ/Nℤ` of
 of `μ_{N,S}` have a base change to sections of `μ_{N,S'}`
 (`TauCeti.GroupScheme.muSectionPullback`).
 
-Over every base, the points of `μ_N` are killed by `N` (`TauCeti.GroupScheme.mu_pow_eq_one`), and
-the power map `[a]` carries a point `x` to `x ^ a` (`TauCeti.GroupScheme.comp_muPow`).
+Over every base, the points of `μ_N` are killed by `N` (`TauCeti.GroupScheme.mu_pow_eq_one`), so
+are the homomorphisms out of `μ_N` (`TauCeti.GroupScheme.mu_hom_pow_eq_one`), and the power map
+`[a]` carries a point `x` to `x ^ a` (`TauCeti.GroupScheme.comp_muPow`).
 
 ## Main declarations
 
@@ -178,6 +179,11 @@ theorem mu_pow_eq_one {T : Over S} (x : T ⟶ (mu S N).X) : x ^ N = 1 :=
 theorem mu_comp_pow_eq_one {T H : Over S} [MonObj H] (x : T ⟶ (mu S N).X) (f : (mu S N).X ⟶ H)
     [IsMonHom f] : (x ≫ f) ^ N = 1 := by
   rw [← MonObj.pow_comp, mu_pow_eq_one, MonObj.one_comp]
+
+/-- A homomorphism out of `μ_N` is killed by `N`. -/
+theorem mu_hom_pow_eq_one {H : Over S} [MonObj H] (f : (mu S N).X ⟶ H) [IsMonHom f] :
+    f ^ N = 1 := by
+  simpa using mu_comp_pow_eq_one (𝟙 _) f
 
 /-- The power map `[a]` of `μ_N` carries a point `x` to `x ^ a`. This is not a `simp` lemma: it
 would rewrite a composite `[a] ≫ [b]` of power maps as a power of `[a]`, against `muPow_mul`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity.Coprime
+import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity.FiniteFlat
 
 /-!
 # Restriction of multiplicative markings to a divisor of the level

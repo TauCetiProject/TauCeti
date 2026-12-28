@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Restrict
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.WeakArithmeticForm
 import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
-import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.UniversalMarking
+import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Universal.Marking
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -94,6 +94,20 @@ theorem weakArithmeticFormsRestrict_apply (h : d ∣ N) (f : weakArithmeticForms
     (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) :
     (weakArithmeticFormsRestrict K h k f).val A X = f.val A (X.restrict h) := (rfl)
 
+/-- Restriction to the same level is the identity. -/
+@[simp]
+theorem weakArithmeticFormsRestrict_self (k : ℤ) :
+    weakArithmeticFormsRestrict K (dvd_refl N) k = LinearMap.id :=
+  LinearMap.ext fun f ↦ Subtype.ext <| funext₂ fun A X ↦ by simp
+
+/-- Restriction from level `e` to level `d` and then to level `N` is restriction from level `e` to
+level `N`. -/
+@[simp]
+theorem weakArithmeticFormsRestrict_comp {e : ℕ} [NeZero e] (h : d ∣ N) (h' : e ∣ d) (k : ℤ) :
+    weakArithmeticFormsRestrict K h k ∘ₗ weakArithmeticFormsRestrict K h' k =
+      weakArithmeticFormsRestrict K (h'.trans h) k :=
+  LinearMap.ext fun f ↦ Subtype.ext <| funext₂ fun A X ↦ by simp
+
 /-! ### Descent -/
 
 /-- **Every marked curve lifts to an auxiliary level after a faithfully flat base change.** Let `M`
@@ -104,7 +118,7 @@ theorem MuMarkedWeierstrassCurve.exists_restrict_eq_map (h : N.Coprime M) (hM : 
     (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) :
     ∃ (B : CommAlgCat.{u} K) (φ : A →ₐ[K] B) (Y : MuMarkedWeierstrassCurve B (N * M)),
       (φ : A →+* B).FaithfullyFlat ∧ Y.restrict (dvd_mul_right N M) = X.map φ := by
-  obtain ⟨B, _, φ, Z, -, hφ, hZ, -⟩ := exists_universal_marking X.curve
+  obtain ⟨B, _, φ, Z, -, hφ, hZ, -⟩ := X.curve.exists_universal_marking (M := M)
     (by simpa using hM.map (algebraMap K A))
   let := (φ.comp (algebraMap K A)).toAlgebra
   obtain ⟨Y, hY, -⟩ := MuMarkedWeierstrassCurve.exists_restrict_eq h (X.map φ) Z
@@ -235,12 +249,12 @@ private theorem exists_universal_marking_isReduced (hM : (M : K) ≠ 0) (R : Com
       IsReduced R' ∧ Algebra.FiniteType K R' ∧ Z.curve = V.map ρ ∧
       ∀ (A : CommAlgCat.{u} K) (ψ : R →ₐ[K] A) (Z' : MuMarkedWeierstrassCurve A M),
         Z'.curve = V.map ψ → ∃ χ : R' →ₐ[K] A, χ.comp ρ = ψ ∧ Z.map χ = Z' := by
-  obtain ⟨R', _, ρ, Z, hρ, -, hZ, huniv⟩ := exists_universal_marking V
+  obtain ⟨R', _, ρ, Z, hρ, -, hZ, huniv⟩ := V.exists_universal_marking (M := M)
     (by simpa using (IsUnit.mk0 _ hM).map (algebraMap K R))
   algebraize [ρ, ρ.comp (algebraMap K R)]
   refine ⟨.of K R', { ρ with commutes' := fun _ ↦ rfl }, Z, isReduced_of_smooth R R',
     .trans (S := R) ‹_› inferInstance, hZ, fun A ψ Z' hZ' ↦ ?_⟩
-  obtain ⟨χ, hχ, hZχ⟩ := huniv A ψ Z' hZ'
+  obtain ⟨χ, ⟨hχ, hZχ⟩, -⟩ := huniv A ψ Z' hZ'
   exact ⟨{ χ with commutes' := fun x ↦
     (RingHom.congr_fun hχ (algebraMap K R x)).trans (ψ.commutes x) },
     AlgHom.ext fun x ↦ RingHom.congr_fun hχ x, hZχ⟩
@@ -248,9 +262,7 @@ private theorem exists_universal_marking_isReduced (hM : (M : K) ≠ 0) (R : Com
 /-- **Dependence on the restricted marking only may be checked at points.** Let `K` be algebraically
 closed and `N` and `M` coprime and nonzero in `K`. If the value of a weak arithmetic modular form of
 level `N * M` at a marked curve over `K` depends only on the restriction of the marking to `μ_N`,
-then so does its value at a marked curve over every `K`-algebra. Indeed the universal pair of
-markings of level `N * M` with the same restriction lives over a reduced finitely generated
-`K`-algebra, whose elements are determined by their values at `K`-points. -/
+then so does its value at a marked curve over every `K`-algebra. -/
 theorem IsWeakArithmeticForm.apply_eq_of_forall_apply_eq [IsAlgClosed K] (h : N.Coprime M)
     (hN : (N : K) ≠ 0) (hM : (M : K) ≠ 0)
     {g : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A (N * M) → A}
@@ -261,6 +273,8 @@ theorem IsWeakArithmeticForm.apply_eq_of_forall_apply_eq [IsAlgClosed K] (h : N.
     (A : CommAlgCat.{u} K) (Y Y' : MuMarkedWeierstrassCurve A (N * M))
     (hY : Y.restrict (dvd_mul_right N M) = Y'.restrict (dvd_mul_right N M)) :
     g A Y = g A Y' := by
+  -- the universal pair of markings of level `N * M` with the same restriction lives over a reduced
+  -- finitely generated `K`-algebra `R₂`, whose elements are determined by their values at points
   obtain ⟨R, _, _, _, _, V, _, φ, hφ, hφK⟩ :=
     Y.curve.exists_isReduced_map_eq (algebraMap K A)
   obtain ⟨R₁, ρ₁, Z₁, _, _, -, huniv₁⟩ := exists_universal_marking_isReduced (M := N * M)
@@ -269,7 +283,7 @@ theorem IsWeakArithmeticForm.apply_eq_of_forall_apply_eq [IsAlgClosed K] (h : N.
   obtain ⟨R₂, ρ₂, Z₂, _, _, hZ₂, huniv₂⟩ := exists_universal_marking_isReduced hM R₁ Z₁.curve
   obtain ⟨χ₂, rfl, hχ₂⟩ := huniv₂ A χ₁ (Y'.restrict (dvd_mul_left M N))
     (by simpa using (congrArg curve hY).symm)
-  -- the universal pair of markings of level `N * M` with the same restriction to level `N`
+  -- the universal pair is `Z₁.map ρ₂` and `Z`
   obtain ⟨Z, hZN, hZM⟩ := MuMarkedWeierstrassCurve.exists_restrict_eq h
     ((Z₁.map ρ₂).restrict (dvd_mul_right N M)) Z₂ (by simp [hZ₂])
   have hZ : g R₂ (Z₁.map ρ₂) = g R₂ Z := by
