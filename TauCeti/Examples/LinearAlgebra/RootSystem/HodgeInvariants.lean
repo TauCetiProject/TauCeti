@@ -9,8 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
 public import TauCeti.LinearAlgebra.RootSystem.HodgeInvariants
 import Mathlib.RingTheory.ZMod
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
-import TauCeti.Examples.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.FundamentalGroup
 import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!

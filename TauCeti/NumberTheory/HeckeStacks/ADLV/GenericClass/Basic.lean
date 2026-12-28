@@ -45,8 +45,10 @@ that is, their Newton slopes are majorized by `-a`. The reason is that `I w I` l
   nonempty.
 * `TauCeti.ADLV.occurringClasses_congr` and `TauCeti.ADLV.isGenericClass_congr`: the occurring
   classes and the generic class depend only on the double coset `I w I`.
-* `TauCeti.ADLV.IsGenericClass.eq`: the generic class is unique, if `σ` preserves a valuation `v`
-  with `v π ≠ 1`, fixes `π` and has elements of every minimal period.
+* `TauCeti.ADLV.IsGenericClass.exists_hasNewtonSlopes`: two generic classes for the same element have
+  a common tuple of Newton slopes, if `σ` preserves a valuation `v` with `v π ≠ 1`.
+* `TauCeti.ADLV.IsGenericClass.eq`: the generic class is unique, if moreover `σ` fixes `π` and has
+  elements of every minimal period.
 * `TauCeti.ADLV.occurringClasses_diagonal_zpow`: the classes which occur in
   `GL_n(O) π ^ μ GL_n(O)` are the acceptable classes for `μ`.
 * `TauCeti.ADLV.occurringClasses_iwahoriWeylLift_subset`: the upper bound at Iwahori level.
@@ -161,6 +163,14 @@ theorem isGenericClass_congr
     (h : DoubleCoset.doubleCoset w I I = DoubleCoset.doubleCoset w' I I) :
     IsGenericClass σ π I w c ↔ IsGenericClass σ π I w' c := by
   rw [isGenericClass_iff, isGenericClass_iff, occurringClasses_congr h]
+
+/-- Two generic classes for the same element have a common tuple of Newton slopes, if `σ` preserves
+a valuation `v` with `v π ≠ 1`. -/
+theorem IsGenericClass.exists_hasNewtonSlopes {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1) (h : IsGenericClass σ π I w c)
+    (h' : IsGenericClass σ π I w c') :
+    ∃ s : ι → ℚ, c.HasNewtonSlopes π s ∧ c'.HasNewtonSlopes π s :=
+  (TwistedConjClasses.newtonLE_both_iff_exists_hasNewtonSlopes hv hvπ).1 ⟨h'.2 c h.1, h.2 c' h'.1⟩
 
 /-- **The generic class is unique**, if `σ` preserves a valuation `v` with `v π ≠ 1`, fixes `π` and
 has elements of every minimal period. -/

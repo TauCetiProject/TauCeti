@@ -30,6 +30,8 @@ unramified extension of a nonarchimedean local field.
 
 * `MonoidHom.TwistedConjClasses.HasNewtonSlopes.newtonLE_iff`: the relation can be read off from any
   tuples of Newton slopes of the two classes.
+* `MonoidHom.TwistedConjClasses.newtonLE_both_iff_exists_hasNewtonSlopes`: `b ≤ c` and `c ≤ b` if
+  and only if `b` and `c` have a common tuple of Newton slopes.
 * `MonoidHom.TwistedConjClasses.NewtonLE.trans` and
   `MonoidHom.TwistedConjClasses.NewtonLE.antisymm`.
 * `MonoidHom.TwistedConjClasses.NewtonLE.kottwitzInvariant_eq`: comparable classes have the same
@@ -90,14 +92,23 @@ theorem NewtonLE.trans (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1) (h : b.N
   obtain ⟨t', r, ht', hr, htr⟩ := h'
   exact ⟨s, r, hs, hr, hst.trans ((ht.newtonLE_iff hv hvπ hr).1 ⟨t', r, ht', hr, htr⟩)⟩
 
+/-- Each of two classes lies below the other in the Newton order if and only if they have a common
+tuple of Newton slopes. Here `σ` preserves a valuation `v` with `v π ≠ 1`. -/
+theorem newtonLE_both_iff_exists_hasNewtonSlopes (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1) :
+    b.NewtonLE π c ∧ c.NewtonLE π b ↔
+      ∃ s : ι → ℚ, b.HasNewtonSlopes π s ∧ c.HasNewtonSlopes π s := by
+  refine ⟨fun ⟨⟨s, t, hs, ht, hst⟩, h⟩ ↦ ?_, fun ⟨s, hs, ht⟩ ↦
+    ⟨⟨s, s, hs, ht, .refl s⟩, ⟨s, s, ht, hs, .refl s⟩⟩⟩
+  obtain ⟨ε, rfl⟩ := majorizes_both_iff_exists_perm.1 ⟨hst, (ht.newtonLE_iff hv hvπ hs).1 h⟩
+  exact ⟨t, (hasNewtonSlopes_comp_equiv_iff ε).1 hs, ht⟩
+
 /-- The Newton order is antisymmetric, if `σ` preserves a valuation `v` with `v π ≠ 1`, fixes `π`
 and has elements of every minimal period. -/
 theorem NewtonLE.antisymm (hv : ∀ x, v (σ x) = v x) (hvπ : v π ≠ 1) (hσπ : σ π = π)
     (hper : ∀ n ≠ 0, ∃ x, minimalPeriod σ x = n) (h : b.NewtonLE π c) (h' : c.NewtonLE π b) :
     b = c := by
-  obtain ⟨s, t, hs, ht, hst⟩ := h
-  obtain ⟨ε, rfl⟩ := majorizes_both_iff_exists_perm.1 ⟨hst, (ht.newtonLE_iff hv hvπ hs).1 h'⟩
-  exact ((hasNewtonSlopes_comp_equiv_iff ε).1 hs).eq_of_hasNewtonSlopes hσπ hper ht
+  obtain ⟨s, hs, ht⟩ := (newtonLE_both_iff_exists_hasNewtonSlopes hv hvπ).1 ⟨h, h'⟩
+  exact hs.eq_of_hasNewtonSlopes hσπ hper ht
 
 end Valuation
 

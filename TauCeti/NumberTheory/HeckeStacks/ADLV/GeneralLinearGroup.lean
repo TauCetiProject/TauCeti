@@ -10,8 +10,6 @@ public import TauCeti.RingTheory.Isocrystal.DecentBasis.GeneralLinearGroup
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.LocalField
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.WittVector
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
-import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
-import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Companion
 import TauCeti.RingTheory.Isocrystal.MazurInequality

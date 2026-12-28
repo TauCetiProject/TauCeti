@@ -16,8 +16,9 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.FiniteFactor
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NewtonPoint
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.FundamentalGroup
 import TauCeti.GroupTheory.Perm.PermCongr
-import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Basic
+import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Classes
 
 /-!
 # Coordinates on the extended affine Weyl group of GL
@@ -43,14 +44,13 @@ The coordinates also give:
 * the shift of the standard alcove along a root
   (`TauCeti.GeneralLinear.alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv`);
 * the criterion for straight elements
-  (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`);
+  (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`), and that two
+  straight elements are conjugate if and only if they have the same dominant Newton point
+  (`TauCeti.GeneralLinear.conjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight`);
 * the lengths of `x t_λ` and `w₀ t_λ y` in terms of the finite factor, if `λ` is decreasing and, for
   the second one, no inversion of `y⁻¹` is orthogonal to `λ`
   (`TauCeti.GeneralLinear.iwahoriWeylLength_inr_mul_inl`,
   `TauCeti.GeneralLinear.iwahoriWeylLength_revPerm_mul_inl_mul_inr`);
-* the kernel of the map to the fundamental group
-  (`TauCeti.GeneralLinear.hodgeSharp_diagonalRootDatum_one_eq_zero_iff`), and that this group is
-  torsion-free (`TauCeti.GeneralLinear.one_tmul_hodgeSharp_diagonalRootDatum_one_eq_iff`);
 * the lift of the group to monomial matrices (`TauCeti.GeneralLinear.iwahoriWeylLift`), and when
   conjugation by a lift maps an integral matrix into the Iwahori subgroup
   (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori`).
@@ -340,6 +340,20 @@ theorem isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff {n m : ℕ}
     simp only [apply_symm_apply] at this
     split_ifs at this ⊢ <;> omega
 
+/-- **Two straight elements of the Iwahori–Weyl group of split `GL_(n+1)` are conjugate exactly when
+they have the same dominant Newton point.** -/
+theorem conjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight {n : ℕ}
+    [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component]
+    {v w : (diagonalRootDatum.{u} (n + 1)).extendedAffineWeylGroup}
+    (hv : (MonoidHom.id _).IsStraight (diagonalRootBase n).iwahoriWeylLength v)
+    (hw : (MonoidHom.id _).IsStraight (diagonalRootBase n).iwahoriWeylLength w) :
+    MonoidHom.TwistedConjClasses.mk (.id _) v = .mk _ w ↔
+      (diagonalRootBase n).dominantNewtonPoint (.id _) v =
+        (diagonalRootBase n).dominantNewtonPoint (.id _) w :=
+  RootPairing.Base.twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight
+    (μ := (1 : Unit →* _)) (φ := ()) (one_mem _) IsOfFinOrder.one (fun _ ↦ one_mem _)
+    (fun _ ↦ by simp) hv hw
+
 /-- For any base of the diagonal root datum, a translation has length zero exactly when its
 cocharacter is scalar. -/
 theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inl_eq_zero_iff
@@ -422,43 +436,6 @@ theorem iwahoriWeylLength_revPerm_mul_inl_mul_inr
     (toAdd_comp_down_mem_dominantChamber ha) hy'
 
 end FiniteFactor
-
-/-- **The fundamental group of split `GL_n`**: the invariant `x^♯` of a cocharacter `x`
-(`RootPairing.hodgeSharp`) for the trivial action vanishes if and only if the coordinate sum of `x`
-is `0`. -/
-theorem hodgeSharp_diagonalRootDatum_one_eq_zero_iff {Γ : Type*} [Monoid Γ]
-    {x : ULift.{u} (Fin n) → ℤ} :
-    (diagonalRootDatum.{u} n).hodgeSharp (1 : Γ →* (diagonalRootDatum.{u} n).Aut) x = 0 ↔
-      ∑ i, x i = 0 := by
-  rw [← LinearMap.mem_ker, RootPairing.ker_hodgeSharp, Representation.coinvariantsKer_eq_bot,
-    sup_bot_eq, mem_corootSpan_diagonalRootDatum_iff]
-
-open TensorProduct in
-/-- **The fundamental group of split `GL_n` is torsion-free**: the invariants `x^♯` and `y^♯` of two
-cocharacters (`RootPairing.hodgeSharp`) for the trivial action are equal if and only if the tensors
-`1 ⊗ x^♯` and `1 ⊗ y^♯` are equal in the scalar extension to `A`, for instance for a ring `A` of
-characteristic zero. -/
-theorem one_tmul_hodgeSharp_diagonalRootDatum_one_eq_iff {A Γ : Type*} [AddCommGroupWithOne A]
-    [CharZero A] [Monoid Γ] {x y : ULift.{u} (Fin n) → ℤ} :
-    (1 : A) ⊗ₜ[ℤ] (diagonalRootDatum.{u} n).hodgeSharp (1 : Γ →* (diagonalRootDatum.{u} n).Aut) x =
-        1 ⊗ₜ[ℤ] (diagonalRootDatum.{u} n).hodgeSharp (1 : Γ →* (diagonalRootDatum.{u} n).Aut) y ↔
-      (diagonalRootDatum.{u} n).hodgeSharp (1 : Γ →* (diagonalRootDatum.{u} n).Aut) x =
-        (diagonalRootDatum.{u} n).hodgeSharp (1 : Γ →* (diagonalRootDatum.{u} n).Aut) y := by
-  refine ⟨fun h ↦ ?_, congrArg _⟩
-  let q := (diagonalRootDatum.{u} n).hodgeSharp (1 : Γ →* (diagonalRootDatum.{u} n).Aut)
-  let s : (ULift.{u} (Fin n) → ℤ) →ₗ[ℤ] ℤ := ∑ i, LinearMap.proj i
-  have hs (z) : s z = ∑ i, z i := by simp [s]
-  -- the coordinate sum factors through `z ↦ z^♯`
-  obtain ⟨t, ht⟩ : ∃ t, t ∘ₗ q = s :=
-    ⟨(LinearMap.ker q).liftQ s (fun z hz ↦ by
-        rwa [LinearMap.mem_ker, hs, ← hodgeSharp_diagonalRootDatum_one_eq_zero_iff (Γ := Γ)]) ∘ₗ
-      (q.quotKerEquivOfSurjective (RootPairing.hodgeSharp_surjective _ _)).symm.toLinearMap, by
-        ext z; simp⟩
-  replace ht (z) : t (q z) = ∑ i, z i := (LinearMap.congr_fun ht z).trans (hs z)
-  have hxy : ∑ i, x i = ∑ i, y i := by
-    simpa [q, ← ht] using congrArg (TensorProduct.rid ℤ A ∘ t.lTensor A) h
-  rw [← sub_eq_zero, ← map_sub, hodgeSharp_diagonalRootDatum_one_eq_zero_iff]
-  simp [hxy]
 
 /-! ### Monomial matrices -/
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.VirtualDimension
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.GenericClass.DominantTranslation
-import TauCeti.Dynamics.PeriodicPts.Preperiodic
+import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Straight
 
 /-!
@@ -23,8 +23,9 @@ finite factor of `w = x t_λ y` with `t_λ y` of minimal length in its coset
 (`RootPairing.Base.finiteFactor`). The group is split, so the Frobenius does not occur in the finite
 factor. The Newton point and the defect of a class are those of a straight element of the
 Iwahori–Weyl group whose lift lies in the class. They do not depend on this element, because
-straight elements with `σ`-conjugate lifts are conjugate
-(`TauCeti.ADLV.mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight`).
+straight elements whose lifts have the same Newton slopes are conjugate
+(`TauCeti.ADLV.dominantNewtonPoint_eq_of_hasNewtonSlopes` and
+`TauCeti.GeneralLinear.conjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight`).
 
 Equivalently the virtual dimension of `w` and `[b_w]` is `ℓ(w) - ⟨ν, 2ρ⟩`, which is the expected
 dimension of the affine Deligne–Lusztig variety of the generic class.
@@ -65,7 +66,7 @@ class is that of the straight element `t_λ`, which has defect zero, and `ℓ(w)
 
 public section
 
-open Equiv Function IsLocalRing Matrix MonoidHom RootPairing RootPairing.Base
+open Equiv IsLocalRing Matrix MonoidHom RootPairing RootPairing.Base
   TauCeti.GeneralLinear
 open scoped Isocrystal MatrixGroups
 
@@ -113,11 +114,10 @@ theorem isCordial_iff : IsCordial σ I u w ↔
 
 /-- **Cordiality does not depend on the straight element**: if `v` is straight and its lift lies in
 the generic class of `w`, then `w` is cordial if and only if `ℓ(w) - ℓ(η(w)) = ⟨ν, 2ρ⟩ - def(v)` for
-the dominant Newton point `ν` of `v`. Here `σ` preserves a valuation `val` with `val u ≠ 1`, fixes
-`u` and has elements of every minimal period. -/
+the dominant Newton point `ν` of `v`. Here `σ` preserves a valuation `val` with `val u ≠ 1` and
+fixes `u`. -/
 theorem isCordial_iff_of_isStraight {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
     {val : Valuation L Γ₀} (hval : ∀ x, val (σ x) = val x) (hvu : val u ≠ 1) (hu : σ u = u)
-    (hper : ∀ n ≠ 0, ∃ x, minimalPeriod σ x = n)
     (hv : (MonoidHom.id _).IsStraight (Δ).iwahoriWeylLength (ℰ v))
     (h : IsGenericClass σ (u : L) I (iwahoriWeylLift u w) (.mk _ (iwahoriWeylLift u v))) :
     IsCordial σ I u w ↔
@@ -125,9 +125,11 @@ theorem isCordial_iff_of_isStraight {Γ₀ : Type*} [LinearOrderedCommGroupWithZ
         ((𝒫).baseChange ℚ).toLinearMap (twoWeylVector ((𝒫).baseChange ℚ) ((Δ).baseChange ℚ))
           ((Δ).dominantNewtonPoint (.id _) (ℰ v)) - (𝒫).defect 1 (ℰ v) := by
   refine ⟨fun ⟨v', hv', h', heq⟩ ↦ ?_, fun heq ↦ ⟨v, hv, h, heq⟩⟩
+  -- the lifts of `v'` and `v` have the same slopes, so `v'` and `v` are conjugate
+  obtain ⟨s, hs', hs⟩ := h'.exists_hasNewtonSlopes hval hvu h
   obtain ⟨g, hg⟩ := TwistedConjClasses.mk_eq_mk_iff.1 <|
-    (mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight hv' hval hu hvu hv).1
-      (h'.eq hval hvu hu hper h)
+    (conjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight hv' hv).2
+      (dominantNewtonPoint_eq_of_hasNewtonSlopes hu hval hvu Δ hs' hs)
   have hdef := (𝒫).defect_mul_mul_inv 1 (ℰ v) g
   rw [map_one, MulAut.one_apply] at hdef
   rwa [← hg, (Δ).dominantNewtonPoint_mul_mul_inv _ (g := g)
@@ -136,11 +138,10 @@ theorem isCordial_iff_of_isStraight {Γ₀ : Type*} [LinearOrderedCommGroupWithZ
 /-- **Cordiality and the virtual dimension**: if `v` is straight and its lift lies in the generic
 class of `w`, then `w` is cordial if and only if the virtual dimension of `w` and `v` is
 `ℓ(w) - ⟨ν, 2ρ⟩`, for the dominant Newton point `ν` of `v`. Here `σ` preserves a valuation `val`
-with `val u ≠ 1`, fixes `u` and has elements of every minimal period. -/
+with `val u ≠ 1` and fixes `u`. -/
 theorem isCordial_iff_virtualDimension_eq_of_isStraight {Γ₀ : Type*}
     [LinearOrderedCommGroupWithZero Γ₀] {val : Valuation L Γ₀} (hval : ∀ x, val (σ x) = val x)
-    (hvu : val u ≠ 1) (hu : σ u = u) (hper : ∀ n ≠ 0, ∃ x, minimalPeriod σ x = n)
-    (hv : (MonoidHom.id _).IsStraight (Δ).iwahoriWeylLength (ℰ v))
+    (hvu : val u ≠ 1) (hu : σ u = u) (hv : (MonoidHom.id _).IsStraight (Δ).iwahoriWeylLength (ℰ v))
     (h : IsGenericClass σ (u : L) I (iwahoriWeylLift u w) (.mk _ (iwahoriWeylLift u v))) :
     IsCordial σ I u w ↔ (Δ).virtualDimension 1 (ℰ w) (ℰ v) = (Δ).iwahoriWeylLength (ℰ w) -
       ((𝒫).baseChange ℚ).toLinearMap (twoWeylVector ((𝒫).baseChange ℚ) ((Δ).baseChange ℚ))
@@ -149,7 +150,7 @@ theorem isCordial_iff_virtualDimension_eq_of_isStraight {Γ₀ : Type*}
       .id _ := by ext1; simp
   have hvd := (Δ).virtualDimension_eq_iwahoriWeylLength_sub_iff 1 (ℰ w) (ℰ v)
   rw [hid, OneMemClass.coe_one] at hvd
-  rw [isCordial_iff_of_isStraight hval hvu hu hper hv h, hvd]
+  rw [isCordial_iff_of_isStraight hval hvu hu hv h, hvd]
 
 variable {a : Fin (n + 1) → Multiplicative ℤ}
 
