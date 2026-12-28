@@ -234,16 +234,6 @@ private theorem continuous_chartLocalization_apply_chartTestSection
 
 /-! ### The action on bundle tests -/
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
-  [∀ x, IsScalarTower ℝ ℂ (E x)] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  [FiniteDimensional ℂ W] [∀ x, IsScalarTower ℝ ℂ (F x)]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
-private theorem val_symm_testLinearMap (hP : IsSectionProperlySupported P)
-    (Φ : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) :
-    ((BundleTest.ofCompactlySupported _ W F).symm (hP.testLinearMap Φ)).val =
-      P ((BundleTest.ofCompactlySupported _ V E).symm Φ).val := by
-  simpa only [BundleTest.toSection_eq_val] using hP.toSection_testLinearMap Φ
-
 omit [∀ x, IsScalarTower ℝ ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (F x)] in
 /-- Extending test functions supported in a compact subset `L` of the target of a chart `c` of the
 maximal atlas through `c` and a trivialization `t`, and then applying `P`, is continuous. -/
@@ -272,7 +262,8 @@ private theorem continuous_testLinearMap_chartTestCLM
       (TestFunction.ofSupportedIn (Ω := ⟨c.target, c.open_target⟩) hL φ)).val (by
         rw [Bundle.Trivialization.tsupport_chartTestSection]
         exact image_mono φ.tsupport_subset)
-    rwa [← ContMDiffSection.tsupport_def, val_symm_testLinearMap, t.val_symm_chartTestCLM]
+    rwa [← ContMDiffSection.tsupport_def, ← BundleTest.toSection_eq_val (𝕜 := ℂ),
+      hP'.toSection_testLinearMap, BundleTest.toSection_eq_val, t.val_symm_chartTestCLM]
   -- Decompose the outputs along the chart cutoffs meeting `K'`.
   have heq := funext fun φ ↦ (A.sum_chartTestCLM_localize (fun y ↦ trivializationAt W F y) hAF
     hK' (hsupp φ)).symm
@@ -284,7 +275,8 @@ private theorem continuous_testLinearMap_chartTestCLM
       (A.chartSupport y) (A.chartSupport_subset_target y) (A.mapsTo_chartSupport y))).congr
     fun φ ↦ ?_
   rw [A.localize_apply, Function.comp_apply, TestFunction.coe_ofSupportedInCLM,
-    val_symm_testLinearMap, t.val_symm_chartTestCLM]
+    ← BundleTest.toSection_eq_val (𝕜 := ℂ),
+    hP'.toSection_testLinearMap, BundleTest.toSection_eq_val, t.val_symm_chartTestCLM]
 
 variable [SigmaCompactSpace M]
 
@@ -336,14 +328,6 @@ def sectionPseudodifferentialCLM (hP : P ∈ sectionClassicalPseudodifferentialO
     (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1.testLinearMap.restrictScalars ℝ
   cont := continuous_testLinearMap hP
 
-/-- The action of `P` on a bundle test is the action of `P` on its underlying section. -/
-@[simp]
-theorem sectionPseudodifferentialCLM_apply (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (Φ : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) (x : M) :
-    sectionPseudodifferentialCLM P hP Φ x = P ((ofCompactlySupported _ V E).symm Φ).val x := by
-  exact congrArg (fun s ↦ s x)
-    (val_symm_testLinearMap (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 Φ)
-
 /-- The complex-linear map underlying the action of `P` on bundle tests is
 `TauCeti.IsSectionProperlySupported.testLinearMap`. -/
 theorem sectionPseudodifferentialCLM_eq_testLinearMap
@@ -352,6 +336,14 @@ theorem sectionPseudodifferentialCLM_eq_testLinearMap
     sectionPseudodifferentialCLM P hP s =
       (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1.testLinearMap s :=
   (rfl)
+
+/-- The action of `P` on a bundle test is the action of `P` on its underlying section. -/
+@[simp]
+theorem sectionPseudodifferentialCLM_apply (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (Φ : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) (x : M) :
+    sectionPseudodifferentialCLM P hP Φ x = P ((ofCompactlySupported _ V E).symm Φ).val x := by
+  rw [sectionPseudodifferentialCLM_eq_testLinearMap, ← toSection_eq_val (𝕜 := ℂ) Φ]
+  exact (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1.testLinearMap_apply Φ x
 
 /-- The action of `P` on bundle tests does not depend on the order assigned to `P`. -/
 theorem sectionPseudodifferentialCLM_eq_of_mem {m' : ℝ}
@@ -486,7 +478,7 @@ theorem sectionPseudodifferentialCLM_comp {U : Type*} [NormedAddCommGroup U] [No
     sectionPseudodifferentialCLM (R ∘ₗ P) hRP =
       (sectionPseudodifferentialCLM R hR).comp (sectionPseudodifferentialCLM P hP) := by
   ext
-  simp [sectionPseudodifferentialCLM_eq_testLinearMap, val_symm_testLinearMap]
+  simp [sectionPseudodifferentialCLM_eq_testLinearMap]
 
 /-- **Pseudodifferential operators have compactly supported outputs.** For every compact `L ⊆ M`
 there is a compact `L' ⊆ M` containing the supports of the `P t` for all bundle tests `t` of `E`

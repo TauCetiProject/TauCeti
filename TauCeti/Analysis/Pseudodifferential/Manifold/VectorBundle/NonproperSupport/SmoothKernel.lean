@@ -203,7 +203,7 @@ theorem exists_forall_apply_eq_integral_of_mem_testSectionSmoothingPseudodiffere
     hL0 p x y fun hxy' ↦ hxy ⟨hhS _ hxy'.1, hhS _ hxy'.2⟩
   refine ⟨fun x y ↦ ∑ᶠ p, L p x y, fun t _ t' _ v ↦
     contMDiffOn_finsum_kernel (hS.prod hS) hL0 t t' v fun p ↦ hL p t t' v, fun s x φ ↦ ?_⟩
-  have hsc := BundleTest.isCompact_tsupport_toSection (𝕜 := ℂ) s
+  have hsc := (BundleTest.mem_range_toSection (𝕜 := ℂ)).1 ⟨s, rfl⟩
   set I := (hS.point_finite x).toFinset
   set J := (hS.finite_nonempty_inter_compact hsc).toFinset
   -- The pairs `(i, j)` with `Sᵢ × Sⱼ` meeting `{x} × supp s` are those of `I × J`.

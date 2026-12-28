@@ -143,15 +143,14 @@ theorem comp_testLinearMap_mem_testSectionClassicalPseudodifferentialOperators
   refine LinearMap.ext fun s ↦ ?_
   have hs : (mem_sectionClassicalPseudodifferentialOperators_iff.1 hQ).1.testLinearMap
       (BundleTest.cutoff V E g hg s) = BundleTest.cutoff W F χ hχ (Q (g • s)) := by
-    refine BundleTest.toSection_injective (𝕜 := ℂ) ?_
-    rw [IsSectionProperlySupported.toSection_testLinearMap, BundleTest.toSection_cutoff,
-      BundleTest.toSection_cutoff]
-    refine ContMDiffSection.ext fun x ↦ ?_
-    by_cases hx : x ∈ K
-    · simp [hχ1.self_of_nhdsSet x hx]
-    · simp [(Q (g • s)).eq_zero_of_notMem_tsupport fun h ↦ hx <| hQK _
-        ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra g s).trans
-          inter_subset_left) h]
+    have h := BundleTest.cutoff_toSection_eq_self hχ
+      (s := (mem_sectionClassicalPseudodifferentialOperators_iff.1 hQ).1.testLinearMap
+        (BundleTest.cutoff V E g hg s)) fun x hx ↦ hχ1.self_of_nhdsSet x <| hQK (g • s)
+          ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra g s).trans
+            inter_subset_left)
+          ((Q (g • s)).mem_tsupport_of_ne_zero (by simpa using hx))
+    rwa [IsSectionProperlySupported.toSection_testLinearMap, BundleTest.toSection_cutoff,
+      eq_comm] at h
   simp only [LinearMap.smul_apply, LinearMap.comp_apply, hs, LinearMap.id_apply]
 
 /-- A locally smoothing operator composed with a properly supported classical pseudodifferential

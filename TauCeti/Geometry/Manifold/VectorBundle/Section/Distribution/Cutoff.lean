@@ -62,46 +62,42 @@ theorem toSection_eq_val (s : BundleTest I F V) :
     toSection 𝕜 I F V s = ((ofCompactlySupported I F V).symm s).val :=
   (rfl)
 
-/-- The section underlying a bundle test has the same closed support as the test. -/
-theorem tsupport_toSection (s : BundleTest I F V) :
-    (toSection 𝕜 I F V s).tsupport = closure {x | s x ≠ 0} :=
-  ContMDiffSection.tsupport_def _
-
-/-- The section underlying a bundle test has compact support. -/
-theorem isCompact_tsupport_toSection (s : BundleTest I F V) :
-    IsCompact (toSection 𝕜 I F V s).tsupport :=
-  tsupport_toSection (𝕜 := 𝕜) s ▸ s.isCompact_tsupport
-
 theorem toSection_injective : Function.Injective (toSection 𝕜 I F V) := fun s t h ↦
   ext fun x ↦ by simpa using congrArg (fun u : Cₛ^∞⟮I; F, V⟯ ↦ u x) h
 
 /-- The sections underlying bundle tests are the sections with compact support. -/
 theorem mem_range_toSection {s : Cₛ^∞⟮I; F, V⟯} :
     s ∈ LinearMap.range (toSection 𝕜 I F V) ↔ IsCompact s.tsupport :=
-  ⟨fun ⟨t, ht⟩ ↦ ht ▸ isCompact_tsupport_toSection t, fun hs ↦
-    ⟨ofCompactlySupported I F V ⟨s, ContMDiffSection.mem_compactlySupported.2 hs⟩,
+  ⟨fun ⟨t, ht⟩ ↦ by
+    simpa only [← ht, ContMDiffSection.tsupport_def, toSection_apply] using t.isCompact_tsupport,
+    fun hs ↦ ⟨ofCompactlySupported I F V ⟨s, ContMDiffSection.mem_compactlySupported.2 hs⟩,
       ContMDiffSection.ext fun x ↦ by simp⟩⟩
 
 variable (F V) in
 /-- Multiplication of smooth sections by a compactly supported `𝕜`-valued smooth function `g`, as a
 `𝕜`-linear map into the bundle tests. -/
 def cutoff (g : C^∞⟮I, M; 𝓘(ℝ, 𝕜), 𝕜⟯) (hg : HasCompactSupport g) :
-    Cₛ^∞⟮I; F, V⟯ →ₗ[𝕜] BundleTest I F V where
-  toFun s := ofCompactlySupported I F V ⟨g • s, ContMDiffSection.mem_compactlySupported.2 <|
-    ContMDiffSection.isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra hg s⟩
-  map_add' s t := ext fun x ↦ by simp
-  map_smul' c s := ext fun x ↦ by simp [smul_comm c (g x)]
+    Cₛ^∞⟮I; F, V⟯ →ₗ[𝕜] BundleTest I F V :=
+  have : ContMDiffRing 𝓘(ℝ, 𝕜) ∞ 𝕜 :=
+    { toContMDiffAdd := instContMDiffAddSelf
+      contMDiff_mul := by
+        rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod]
+        exact contDiff_mul.contMDiff }
+  LinearMap.codRestrictOfInjective (g • (LinearMap.id : Cₛ^∞⟮I; F, V⟯ →ₗ[𝕜] Cₛ^∞⟮I; F, V⟯))
+    (toSection 𝕜 I F V) toSection_injective fun s ↦ mem_range_toSection.2 <|
+      ContMDiffSection.isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra hg s
 
 variable {g : C^∞⟮I, M; 𝓘(ℝ, 𝕜), 𝕜⟯} (hg : HasCompactSupport g)
 
 @[simp]
-theorem cutoff_apply (s : Cₛ^∞⟮I; F, V⟯) (x : M) : cutoff F V g hg s x = g x • s x := by
-  simp [cutoff]
-
-@[simp]
 theorem toSection_cutoff (s : Cₛ^∞⟮I; F, V⟯) :
     toSection 𝕜 I F V (cutoff F V g hg s) = g • s :=
-  ContMDiffSection.ext fun x ↦ by simp
+  LinearMap.codRestrictOfInjective_comp_apply ..
+
+@[simp]
+theorem cutoff_apply (s : Cₛ^∞⟮I; F, V⟯) (x : M) : cutoff F V g hg s x = g x • s x := by
+  rw [← toSection_apply (𝕜 := 𝕜), toSection_cutoff,
+    ContMDiffSection.smul_apply_of_normedAlgebra]
 
 /-- Cutting off a bundle test by a function equal to `1` wherever the test does not vanish does
 nothing. -/

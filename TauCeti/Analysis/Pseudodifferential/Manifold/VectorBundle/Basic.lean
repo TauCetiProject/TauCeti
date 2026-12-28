@@ -80,6 +80,9 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
 
 * `TauCeti.sectionEntry`: the matrix entry `f ↦ χ ℓ(t' (P (f ψ t⁻¹ v)))` of an operator.
 * `TauCeti.IsSectionProperlySupported`: proper support of an operator between bundles.
+* `TauCeti.IsSectionProperlySupportedAlong`: the same condition for an operator whose inputs are
+  only mapped linearly to smooth sections, which also covers operators on compactly supported
+  sections.
 * `TauCeti.sectionClassicalPseudodifferentialOperators m`: the classical pseudodifferential
   operators of order `m` from `Γ(E)` to `Γ(F)`, a complex submodule.
 * `TauCeti.sectionClassicalPseudodifferentialOperators.entry`: the matrix entry as a linear map from
@@ -173,6 +176,74 @@ namespace TauCeti
 
 section ProperSupport
 
+/-- Let `X` be a complex vector space of inputs with a linear map `j` to the smooth sections of `E`.
+An operator `A` from `X` to the smooth sections of `F` is **properly supported along `j`** when for
+every compact set `K` there is a compact set `K'` such that `A s` is supported in `K'` whenever
+`j s` is supported in `K`, and `A s` vanishes on `K` whenever `j s` vanishes on a neighbourhood of
+`K'`. With `j` the identity this is `TauCeti.IsSectionProperlySupported`; with `j` the inclusion of
+the compactly supported sections it is proper support of an operator defined only on those. -/
+def IsSectionProperlySupportedAlong {X : Type*} [AddCommMonoid X] [Module ℂ X]
+    (j : X →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    (A : X →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) : Prop :=
+  ∀ K : Set M, IsCompact K → ∃ K' : Set M, IsCompact K' ∧
+    (∀ s, (j s).tsupport ⊆ K → (A s).tsupport ⊆ K') ∧
+      ∀ s, (∀ᶠ y in 𝓝ˢ K', j s y = 0) → ∀ x ∈ K, A s x = 0
+
+section Along
+
+variable {X : Type*} [AddCommMonoid X] [Module ℂ X]
+  {j : X →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+  {A B : X →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+
+theorem isSectionProperlySupportedAlong_iff :
+    IsSectionProperlySupportedAlong j A ↔ ∀ K : Set M, IsCompact K → ∃ K' : Set M, IsCompact K' ∧
+      (∀ s, (j s).tsupport ⊆ K → (A s).tsupport ⊆ K') ∧
+        ∀ s, (∀ᶠ y in 𝓝ˢ K', j s y = 0) → ∀ x ∈ K, A s x = 0 :=
+  Iff.rfl
+
+theorem isSectionProperlySupportedAlong_zero :
+    IsSectionProperlySupportedAlong j (0 : X →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :=
+  fun K hK ↦ ⟨K, hK, fun _ _ ↦ by simp [ContMDiffSection.tsupport_zero], fun _ _ _ _ ↦ by simp⟩
+
+theorem IsSectionProperlySupportedAlong.add (hA : IsSectionProperlySupportedAlong j A)
+    (hB : IsSectionProperlySupportedAlong j B) : IsSectionProperlySupportedAlong j (A + B) := by
+  intro K hK
+  obtain ⟨K₁, hK₁, hA₁, hA₂⟩ := hA K hK
+  obtain ⟨K₂, hK₂, hB₁, hB₂⟩ := hB K hK
+  refine ⟨K₁ ∪ K₂, hK₁.union hK₂, fun s hs ↦ ?_, fun s hs x hx ↦ ?_⟩
+  · rw [LinearMap.add_apply]
+    exact (ContMDiffSection.tsupport_add_subset _ _).trans
+      (union_subset_union (hA₁ s hs) (hB₁ s hs))
+  · rw [LinearMap.add_apply, ContMDiffSection.coe_add, Pi.add_apply,
+      hA₂ s (hs.filter_mono (nhdsSet_mono subset_union_left)) x hx,
+      hB₂ s (hs.filter_mono (nhdsSet_mono subset_union_right)) x hx, add_zero]
+
+/-- Multiplying an operator properly supported along `j` on the left by a complex-valued smooth
+function `g` gives an operator properly supported along `j`. -/
+theorem IsSectionProperlySupportedAlong.smul_left (hA : IsSectionProperlySupportedAlong j A)
+    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    IsSectionProperlySupportedAlong j (g • A) := by
+  intro K hK
+  obtain ⟨K', hK', hA₁, hA₂⟩ := hA K hK
+  refine ⟨K', hK', fun s hs ↦ ?_, fun s hs x hx ↦ ?_⟩
+  · rw [LinearMap.smul_apply]
+    exact (ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra g (A s)).trans
+      (inter_subset_right.trans (hA₁ s hs))
+  · simp [hA₂ s hs x hx]
+
+theorem IsSectionProperlySupportedAlong.smul (hA : IsSectionProperlySupportedAlong j A) (c : ℂ) :
+    IsSectionProperlySupportedAlong j (c • A) := by
+  have hc : c • A = (ContMDiffMap.const c : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • A :=
+    LinearMap.ext fun s ↦ (ContMDiffSection.const_smul_of_normedAlgebra c (A s)).symm
+  rw [hc]
+  exact hA.smul_left _
+
+theorem IsSectionProperlySupportedAlong.sub (hA : IsSectionProperlySupportedAlong j A)
+    (hB : IsSectionProperlySupportedAlong j B) : IsSectionProperlySupportedAlong j (A - B) := by
+  simpa [sub_eq_add_neg] using hA.add (hB.smul (-1))
+
+end Along
+
 /-- An operator `P` from the smooth sections of `E` to those of `F` is **properly supported** when
 for every compact set `K` there is a compact set `K'` such that `P s` is supported in `K'` whenever
 `s` is supported in `K`, and `P s` vanishes on `K` whenever `s` vanishes on a neighbourhood of
@@ -180,9 +251,7 @@ for every compact set `K` there is a compact set `K'` such that `P s` is support
 def IsSectionProperlySupported
     (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
     Prop :=
-  ∀ K : Set M, IsCompact K → ∃ K' : Set M, IsCompact K' ∧
-    (∀ s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, s.tsupport ⊆ K → (P s).tsupport ⊆ K') ∧
-      ∀ s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, (∀ᶠ y in 𝓝ˢ K', s y = 0) → ∀ x ∈ K, P s x = 0
+  IsSectionProperlySupportedAlong LinearMap.id P
 
 variable {P Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
 
@@ -196,7 +265,7 @@ theorem isSectionProperlySupported_iff :
 theorem isSectionProperlySupported_zero :
     IsSectionProperlySupported (0 : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :=
-  fun K hK ↦ ⟨K, hK, fun _ _ ↦ by simp [ContMDiffSection.tsupport_zero], fun _ _ _ _ ↦ by simp⟩
+  isSectionProperlySupportedAlong_zero
 
 theorem isSectionProperlySupported_id :
     IsSectionProperlySupported (LinearMap.id : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
@@ -204,40 +273,22 @@ theorem isSectionProperlySupported_id :
   fun K hK ↦ ⟨K, hK, fun _ hs ↦ hs, fun _ hs x hx ↦ hs.self_of_nhdsSet x hx⟩
 
 theorem IsSectionProperlySupported.add (hP : IsSectionProperlySupported P)
-    (hQ : IsSectionProperlySupported Q) : IsSectionProperlySupported (P + Q) := by
-  intro K hK
-  obtain ⟨K₁, hK₁, hP₁, hP₂⟩ := hP K hK
-  obtain ⟨K₂, hK₂, hQ₁, hQ₂⟩ := hQ K hK
-  refine ⟨K₁ ∪ K₂, hK₁.union hK₂, fun s hs ↦ ?_, fun s hs x hx ↦ ?_⟩
-  · rw [LinearMap.add_apply]
-    exact (ContMDiffSection.tsupport_add_subset _ _).trans
-      (union_subset_union (hP₁ s hs) (hQ₁ s hs))
-  · rw [LinearMap.add_apply, ContMDiffSection.coe_add, Pi.add_apply,
-      hP₂ s (hs.filter_mono (nhdsSet_mono subset_union_left)) x hx,
-      hQ₂ s (hs.filter_mono (nhdsSet_mono subset_union_right)) x hx, add_zero]
+    (hQ : IsSectionProperlySupported Q) : IsSectionProperlySupported (P + Q) :=
+  IsSectionProperlySupportedAlong.add hP hQ
 
 /-- Multiplying a properly supported operator between bundles on the left by a complex-valued
 smooth function `g` gives a properly supported operator. -/
 theorem IsSectionProperlySupported.smul_left (hP : IsSectionProperlySupported P)
-    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) : IsSectionProperlySupported (g • P) := by
-  intro K hK
-  obtain ⟨K', hK', hP₁, hP₂⟩ := hP K hK
-  refine ⟨K', hK', fun s hs ↦ ?_, fun s hs x hx ↦ ?_⟩
-  · rw [LinearMap.smul_apply]
-    exact (ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra g (P s)).trans
-      (inter_subset_right.trans (hP₁ s hs))
-  · simp [hP₂ s hs x hx]
+    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) : IsSectionProperlySupported (g • P) :=
+  IsSectionProperlySupportedAlong.smul_left hP g
 
 theorem IsSectionProperlySupported.smul (hP : IsSectionProperlySupported P) (c : ℂ) :
-    IsSectionProperlySupported (c • P) := by
-  have hc : c • P = (ContMDiffMap.const c : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • P :=
-    LinearMap.ext fun s ↦ (ContMDiffSection.const_smul_of_normedAlgebra c (P s)).symm
-  rw [hc]
-  exact hP.smul_left _
+    IsSectionProperlySupported (c • P) :=
+  IsSectionProperlySupportedAlong.smul hP c
 
 theorem IsSectionProperlySupported.sub (hP : IsSectionProperlySupported P)
-    (hQ : IsSectionProperlySupported Q) : IsSectionProperlySupported (P - Q) := by
-  simpa [sub_eq_add_neg] using hP.add (hQ.smul (-1))
+    (hQ : IsSectionProperlySupported Q) : IsSectionProperlySupported (P - Q) :=
+  IsSectionProperlySupportedAlong.sub hP hQ
 
 /-- **Compressions by compactly supported functions are properly supported.** For complex-valued
 smooth functions `f` and `g` with compact supports, the operator `s ↦ f · P (g s)` is properly
@@ -278,6 +329,30 @@ theorem IsSectionProperlySupported.exists_isCompact_forall_eqOn
     fun y hy ↦ by simp [huv y (interior_subset hy)]) x hx
   simpa [sub_eq_zero] using h
 
+/-- **Composition.** A properly supported operator between bundles composed with an operator
+properly supported along `j` is properly supported along `j`. -/
+theorem IsSectionProperlySupported.comp_along {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]
+    {G : M → Type*} [TopologicalSpace (TotalSpace U G)] [∀ x, AddCommGroup (G x)]
+    [∀ x, Module ℝ (G x)] [∀ x, Module ℂ (G x)] [∀ x, TopologicalSpace (G x)] [FiberBundle U G]
+    [VectorBundle ℝ U G] [VectorBundle ℂ U G]
+    {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯}
+    {X : Type*} [AddCommMonoid X] [Module ℂ X] {j : X →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    {A : X →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hR : IsSectionProperlySupported R) (hA : IsSectionProperlySupportedAlong j A) :
+    IsSectionProperlySupportedAlong j (R ∘ₗ A) := by
+  have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
+  intro K hK
+  obtain ⟨K₁, hK₁, hA₁, -⟩ := hA K hK
+  obtain ⟨K₂, hK₂, hR₁, -⟩ := hR K₁ hK₁
+  obtain ⟨K₃, hK₃, -, hR₂⟩ := hR K hK
+  obtain ⟨L, hL, hK₃L⟩ := exists_compact_superset hK₃
+  obtain ⟨K₄, hK₄, -, hA₂⟩ := hA L hL
+  refine ⟨K₂ ∪ K₄, hK₂.union hK₄, fun s hs ↦ (hR₁ _ (hA₁ s hs)).trans subset_union_left,
+    fun s hs ↦ hR₂ (A s) ?_⟩
+  have hAs := hA₂ s (hs.filter_mono (nhdsSet_mono subset_union_right))
+  exact Filter.mem_of_superset (isOpen_interior.mem_nhdsSet.2 hK₃L) fun y hy ↦
+    hAs y (interior_subset hy)
+
 /-- **Composition.** The composition of two properly supported operators between bundles is
 properly supported. -/
 theorem IsSectionProperlySupported.comp {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]
@@ -286,19 +361,8 @@ theorem IsSectionProperlySupported.comp {U : Type*} [NormedAddCommGroup U] [Norm
     [VectorBundle ℝ U G] [VectorBundle ℂ U G]
     {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯}
     (hR : IsSectionProperlySupported R) (hP : IsSectionProperlySupported P) :
-    IsSectionProperlySupported (R ∘ₗ P) := by
-  have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
-  intro K hK
-  obtain ⟨K₁, hK₁, hP₁, -⟩ := hP K hK
-  obtain ⟨K₂, hK₂, hR₁, -⟩ := hR K₁ hK₁
-  obtain ⟨K₃, hK₃, -, hR₂⟩ := hR K hK
-  obtain ⟨L, hL, hK₃L⟩ := exists_compact_superset hK₃
-  obtain ⟨K₄, hK₄, -, hP₂⟩ := hP L hL
-  refine ⟨K₂ ∪ K₄, hK₂.union hK₄, fun s hs ↦ (hR₁ _ (hP₁ s hs)).trans subset_union_left,
-    fun s hs ↦ hR₂ (P s) ?_⟩
-  have hPs := hP₂ s (hs.filter_mono (nhdsSet_mono subset_union_right))
-  exact Filter.mem_of_superset (isOpen_interior.mem_nhdsSet.2 hK₃L) fun y hy ↦
-    hPs y (interior_subset hy)
+    IsSectionProperlySupported (R ∘ₗ P) :=
+  hR.comp_along hP
 
 /-- A **local** operator between bundles, one such that `P s` vanishes at every point near which
 `s` vanishes, is properly supported, with `K' = K`. -/

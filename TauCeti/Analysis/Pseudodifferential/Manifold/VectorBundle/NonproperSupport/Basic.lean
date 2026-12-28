@@ -108,11 +108,9 @@ theorem smul_comp_smul_comp_cutoff {χ χ' : C^∞⟮𝓘(ℝ, CoordinateSpace n
     f • ((χ • (A ∘ₗ BundleTest.cutoff V E χ' hχ')) ∘ₗ (g • LinearMap.id)) =
       f • (A ∘ₗ BundleTest.cutoff V E g hg) := by
   refine LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_
-  have hs : BundleTest.cutoff V E χ' hχ' (g • s) = BundleTest.cutoff V E g hg s :=
-    BundleTest.ext fun y ↦ by
-      by_cases hy : y ∈ tsupport g
-      · simp [hg1 y hy]
-      · simp [image_eq_zero_of_notMem_tsupport hy]
+  have hs : BundleTest.cutoff V E χ' hχ' (g • s) = BundleTest.cutoff V E g hg s := by
+    simpa using BundleTest.cutoff_toSection_eq_self hχ' (s := BundleTest.cutoff V E g hg s)
+      fun y hy ↦ hg1 y (by_contra fun h ↦ hy (by simp [image_eq_zero_of_notMem_tsupport h]))
   rw [smul_comp_comp_smul_apply, smul_comp_cutoff_apply, smul_comp_cutoff_apply, hs]
   by_cases hx : x ∈ tsupport f
   · rw [hf1 x hx, one_smul]
@@ -128,59 +126,39 @@ defined only on compactly supported sections. -/
 def IsTestSectionProperlySupported
     (A : BundleTest 𝓘(ℝ, CoordinateSpace n) V E →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
     Prop :=
-  ∀ K : Set M, IsCompact K → ∃ K' : Set M, IsCompact K' ∧
-    (∀ s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E,
-      closure {x | s x ≠ 0} ⊆ K → (A s).tsupport ⊆ K') ∧
-    ∀ s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E, (∀ᶠ y in 𝓝ˢ K', s y = 0) → ∀ x ∈ K, A s x = 0
+  IsSectionProperlySupportedAlong (BundleTest.toSection ℂ _ V E) A
 
 theorem isTestSectionProperlySupported_iff :
     IsTestSectionProperlySupported A ↔ ∀ K : Set M, IsCompact K → ∃ K' : Set M, IsCompact K' ∧
       (∀ s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E,
         closure {x | s x ≠ 0} ⊆ K → (A s).tsupport ⊆ K') ∧
       ∀ s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E,
-        (∀ᶠ y in 𝓝ˢ K', s y = 0) → ∀ x ∈ K, A s x = 0 :=
-  Iff.rfl
+        (∀ᶠ y in 𝓝ˢ K', s y = 0) → ∀ x ∈ K, A s x = 0 := by
+  simp only [IsTestSectionProperlySupported, isSectionProperlySupportedAlong_iff,
+    ContMDiffSection.tsupport_def, BundleTest.toSection_apply]
 
 theorem isTestSectionProperlySupported_zero :
     IsTestSectionProperlySupported (0 : BundleTest 𝓘(ℝ, CoordinateSpace n) V E →ₗ[ℂ]
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :=
-  fun K hK ↦ ⟨K, hK, fun _ _ ↦ by simp [ContMDiffSection.tsupport_zero], fun _ _ _ _ ↦ by simp⟩
+  isSectionProperlySupportedAlong_zero
 
 theorem IsTestSectionProperlySupported.add (hA : IsTestSectionProperlySupported A)
-    (hB : IsTestSectionProperlySupported B) : IsTestSectionProperlySupported (A + B) := by
-  intro K hK
-  obtain ⟨K₁, hK₁, hA₁, hA₂⟩ := hA K hK
-  obtain ⟨K₂, hK₂, hB₁, hB₂⟩ := hB K hK
-  refine ⟨K₁ ∪ K₂, hK₁.union hK₂, fun s hs ↦ ?_, fun s hs x hx ↦ ?_⟩
-  · rw [LinearMap.add_apply]
-    exact (ContMDiffSection.tsupport_add_subset _ _).trans
-      (union_subset_union (hA₁ s hs) (hB₁ s hs))
-  · rw [LinearMap.add_apply, ContMDiffSection.coe_add, Pi.add_apply,
-      hA₂ s (hs.filter_mono (nhdsSet_mono subset_union_left)) x hx,
-      hB₂ s (hs.filter_mono (nhdsSet_mono subset_union_right)) x hx, add_zero]
+    (hB : IsTestSectionProperlySupported B) : IsTestSectionProperlySupported (A + B) :=
+  IsSectionProperlySupportedAlong.add hA hB
 
 /-- Multiplying a properly supported operator on bundle tests on the left by a complex-valued smooth
 function `f` gives a properly supported operator. -/
 theorem IsTestSectionProperlySupported.smul_left (hA : IsTestSectionProperlySupported A)
-    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) : IsTestSectionProperlySupported (f • A) := by
-  intro K hK
-  obtain ⟨K', hK', hA₁, hA₂⟩ := hA K hK
-  refine ⟨K', hK', fun s hs ↦ ?_, fun s hs x hx ↦ ?_⟩
-  · rw [LinearMap.smul_apply]
-    exact (ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra f (A s)).trans
-      (inter_subset_right.trans (hA₁ s hs))
-  · simp [hA₂ s hs x hx]
+    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) : IsTestSectionProperlySupported (f • A) :=
+  IsSectionProperlySupportedAlong.smul_left hA f
 
 theorem IsTestSectionProperlySupported.smul (hA : IsTestSectionProperlySupported A) (c : ℂ) :
-    IsTestSectionProperlySupported (c • A) := by
-  have hc : c • A = (ContMDiffMap.const c : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) • A :=
-    LinearMap.ext fun s ↦ (ContMDiffSection.const_smul_of_normedAlgebra c (A s)).symm
-  rw [hc]
-  exact hA.smul_left _
+    IsTestSectionProperlySupported (c • A) :=
+  IsSectionProperlySupportedAlong.smul hA c
 
 theorem IsTestSectionProperlySupported.sub (hA : IsTestSectionProperlySupported A)
-    (hB : IsTestSectionProperlySupported B) : IsTestSectionProperlySupported (A - B) := by
-  simpa [sub_eq_add_neg] using hA.add (hB.smul (-1))
+    (hB : IsTestSectionProperlySupported B) : IsTestSectionProperlySupported (A - B) :=
+  IsSectionProperlySupportedAlong.sub hA hB
 
 /-- **Composition with a properly supported operator on the left.** A properly supported operator
 on smooth sections composed with a properly supported operator on bundle tests is properly
@@ -191,27 +169,16 @@ theorem IsSectionProperlySupported.comp_isTestSectionProperlySupported {U : Type
     [∀ x, TopologicalSpace (G x)] [FiberBundle U G] [VectorBundle ℝ U G] [VectorBundle ℂ U G]
     {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯}
     (hR : IsSectionProperlySupported R) (hA : IsTestSectionProperlySupported A) :
-    IsTestSectionProperlySupported (R ∘ₗ A) := by
-  have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
-  intro K hK
-  obtain ⟨K₁, hK₁, hA₁, -⟩ := hA K hK
-  obtain ⟨K₂, hK₂, hR₁, -⟩ := isSectionProperlySupported_iff.1 hR K₁ hK₁
-  obtain ⟨K₃, hK₃, -, hR₂⟩ := isSectionProperlySupported_iff.1 hR K hK
-  obtain ⟨L, hL, hK₃L⟩ := exists_compact_superset hK₃
-  obtain ⟨K₄, hK₄, -, hA₂⟩ := hA L hL
-  refine ⟨K₂ ∪ K₄, hK₂.union hK₄, fun s hs ↦ (hR₁ _ (hA₁ s hs)).trans subset_union_left,
-    fun s hs ↦ hR₂ (A s) ?_⟩
-  have hAs := hA₂ s (hs.filter_mono (nhdsSet_mono subset_union_right))
-  exact Filter.mem_of_superset (isOpen_interior.mem_nhdsSet.2 hK₃L) fun y hy ↦
-    hAs y (interior_subset hy)
+    IsTestSectionProperlySupported (R ∘ₗ A) :=
+  hR.comp_along hA
 
 /-- The restriction of a properly supported operator to compactly supported sections is properly
 supported. -/
 theorem IsSectionProperlySupported.comp_toSection (hP : IsSectionProperlySupported P) :
-    IsTestSectionProperlySupported (P ∘ₗ BundleTest.toSection ℂ _ V E) := fun K hK ↦ by
-  obtain ⟨K', hK', h₁, h₂⟩ := isSectionProperlySupported_iff.1 hP K hK
-  exact ⟨K', hK', fun s hs ↦ h₁ _ ((BundleTest.tsupport_toSection s).trans_subset hs),
-    fun s hs ↦ h₂ _ (by simpa using hs)⟩
+    IsTestSectionProperlySupported (P ∘ₗ BundleTest.toSection ℂ _ V E) :=
+  isSectionProperlySupportedAlong_iff.2 fun K hK ↦ by
+    obtain ⟨K', hK', h₁, h₂⟩ := isSectionProperlySupported_iff.1 hP K hK
+    exact ⟨K', hK', fun s ↦ h₁ _, fun s ↦ h₂ _⟩
 
 /-! ### The classes -/
 

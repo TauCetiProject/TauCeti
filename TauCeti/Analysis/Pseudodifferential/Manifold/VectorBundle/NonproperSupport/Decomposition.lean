@@ -191,7 +191,7 @@ theorem IsTestSectionProperlySupported.existsUnique_comp_toSection_eq [SigmaComp
     obtain ⟨s, rfl⟩ := (BundleTest.mem_range_toSection (𝕜 := ℂ)).2
       (hK.of_isClosed_subset s.isClosed_tsupport hs)
     rw [← LinearMap.comp_apply, hPA]
-    exact h₁ s ((BundleTest.tsupport_toSection s).symm.trans_subset hs)
+    exact h₁ s (by simpa only [ContMDiffSection.tsupport_def, BundleTest.toSection_apply] using hs)
   · rw [hP]
     refine finsum_eq_zero_of_forall_eq_zero fun i ↦ ?_
     rw [h₂ _ (hs.mono fun y hy ↦ by simp [hy]) x hx, smul_zero]

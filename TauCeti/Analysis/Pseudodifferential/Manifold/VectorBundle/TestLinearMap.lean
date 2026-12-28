@@ -54,20 +54,13 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 `P : Γ(E) → Γ(F)` sends compactly supported smooth sections of `E` to compactly supported smooth
 sections of `F`. This is the resulting complex-linear map; no order of `P` is assumed. -/
 def IsSectionProperlySupported.testLinearMap (hP : IsSectionProperlySupported P) :
-    BundleTest 𝓘(ℝ, CoordinateSpace n) V E →ₗ[ℂ] BundleTest 𝓘(ℝ, CoordinateSpace n) W F where
-  toFun s := BundleTest.ofCompactlySupported _ W F ⟨P (BundleTest.toSection ℂ _ V E s), by
-    obtain ⟨K', hK', hPK, -⟩ :=
-      isSectionProperlySupported_iff.1 hP _ (BundleTest.isCompact_tsupport_toSection (𝕜 := ℂ) s)
-    exact mem_compactlySupported.2
-      (hK'.of_isClosed_subset (P _).isClosed_tsupport (hPK _ subset_rfl))⟩
-  map_add' s t := BundleTest.ext fun x ↦ by simp
-  map_smul' c s := BundleTest.ext fun x ↦ by simp
-
-@[simp]
-theorem IsSectionProperlySupported.testLinearMap_apply (hP : IsSectionProperlySupported P)
-    (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) (x : M) :
-    hP.testLinearMap s x = P (BundleTest.toSection ℂ _ V E s) x := by
-  simp [testLinearMap]
+    BundleTest 𝓘(ℝ, CoordinateSpace n) V E →ₗ[ℂ] BundleTest 𝓘(ℝ, CoordinateSpace n) W F :=
+  LinearMap.codRestrictOfInjective (P ∘ₗ BundleTest.toSection ℂ _ V E)
+    (BundleTest.toSection ℂ _ W F) BundleTest.toSection_injective fun s ↦ by
+      obtain ⟨K', hK', hPK, -⟩ := isSectionProperlySupported_iff.1 hP _
+        ((BundleTest.mem_range_toSection (𝕜 := ℂ)).1 ⟨s, rfl⟩)
+      exact BundleTest.mem_range_toSection.2
+        (hK'.of_isClosed_subset (P _).isClosed_tsupport (hPK _ subset_rfl))
 
 /-- The underlying section of the image of a bundle test `s` under a properly supported operator `P`
 is `P` applied to the underlying section of `s`. -/
@@ -75,7 +68,13 @@ is `P` applied to the underlying section of `s`. -/
 theorem IsSectionProperlySupported.toSection_testLinearMap (hP : IsSectionProperlySupported P)
     (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) :
     BundleTest.toSection ℂ _ W F (hP.testLinearMap s) = P (BundleTest.toSection ℂ _ V E s) :=
-  ContMDiffSection.ext fun x ↦ by simp
+  LinearMap.codRestrictOfInjective_comp_apply ..
+
+@[simp]
+theorem IsSectionProperlySupported.testLinearMap_apply (hP : IsSectionProperlySupported P)
+    (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) (x : M) :
+    hP.testLinearMap s x = P (BundleTest.toSection ℂ _ V E s) x := by
+  rw [← BundleTest.toSection_apply (𝕜 := ℂ), hP.toSection_testLinearMap]
 
 /-- The action of a properly supported operator `P` on bundle tests is the action of `P` on the
 underlying sections. -/
