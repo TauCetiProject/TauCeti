@@ -215,6 +215,9 @@ theorem DirectDatum.quasiIso_hom_app_iff {Y : Type} [TopologicalSpace Y] {φ₀ 
     D₀.subset_closure_range_level D₀.isSublevelSaturated D₀.level_ne D₀.eval_eq T.eval_map_eq
     (T.evalHomotopy K) T.markedHomotopy D₀.isMorseSmale 𝓕
   rw [hom_app]
+  -- The collapse map is typed into `dgMorseRegionComplex`, which unfolds to the
+  -- `twistedCochainComplex` that is the source of the continuation map; instance search does not
+  -- see through this wrapper, so the quasi-isomorphism instance is passed by name.
   exact quasiIso_iff_comp_left (hφ := this) _ _
 
 end DGMorseRegionDatum

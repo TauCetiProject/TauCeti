@@ -136,6 +136,9 @@ private theorem range_mfderiv_retractFamily_eq_top
       mdifferentiableAt_const.prodMk mdifferentiableAt_id
     rw [mfderiv_comp s hF hslice]
     exact LinearMap.range_comp_le_range _ _
+  -- `F ∘ (q, ·)` is the restriction to `U` of `t ↦ r (e (h q) + β q • t)`.
+  have hcomp : F ∘ (fun t : U ↦ (q, t)) = fun t : U ↦ r (e (h q) + β q • (t : V)) := rfl
+  rw [hcomp] at hle
   exact top_unique ((LinearMap.range_eq_top.2
     (Manifold.surjective_mfderiv_comp_const_add_smul_subtype_val hrs hβq)).ge.trans hle)
 

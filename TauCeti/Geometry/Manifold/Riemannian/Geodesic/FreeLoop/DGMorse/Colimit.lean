@@ -133,9 +133,13 @@ theorem exists_isMorseSmaleMap_homotopic_repeatFirstVertex
     have hlt' : f₁ (repeatFirstVertex I M n q) < b :=
       hlt.symm.subset ((mem_freeLoopRegion hr hc).1 hq').choose
     obtain ⟨p⟩ := PathConnectedSpace.joined (0 : unitInterval) s
-    refine mem_freeLoopRegion_of_joinedIn hr hc hS (hlt ▸ ⟨(p.map (f := fun s ↦ F (s, q))
-      (by fun_prop)).cast (F.map_zero_left q).symm rfl, fun t ↦ ?_⟩) hq'
-    exact hF _ q hlt'
+    -- The path `t ↦ F (p t, q)` joins `ιⁿ q` to `F (s, q)` inside the sublevel `{f₁ < b}`.
+    have hjoin : JoinedIn {q | f₁ q < b} (repeatFirstVertex I M n q) (F (s, q)) := by
+      refine ⟨(p.map (f := fun s ↦ F (s, q)) (by fun_prop)).cast (F.map_zero_left q).symm rfl,
+        fun t ↦ ?_⟩
+      simpa using hF _ q hlt'
+    rw [hlt] at hjoin
+    exact mem_freeLoopRegion_of_joinedIn hr hc hS hjoin hq'
   have hmaps : MapsTo ψ (freeLoopRegion hr hc n S) (freeLoopRegion hr hc (n + 1) S) :=
     fun q hq ↦ by simpa using hmem q hq 1
   exact ⟨ψ, hψ, hMS, hmaps, ⟨{
