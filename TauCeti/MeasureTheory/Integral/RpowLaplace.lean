@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Integral.Prod.Marginal
 
 /-!
 # Negative powers as Gamma mixtures of exponentials
@@ -275,42 +275,13 @@ theorem integral_smul_eq_setIntegral_Ioi_integral_smul {X : Type*} [MeasurableSp
   by_cases hE : CompleteSpace E
   swap
   · simp [integral_of_not_completeSpace hE]
-  -- The average `k' x = ∫₀^∞ K x t dt` is measurable, and `K x = 0` a.e. where it vanishes.
-  set k' : X → ℝ := fun x ↦ ∫ t in Ioi (0 : ℝ), K x t
-  have hk' : Measurable k' := hK.stronglyMeasurable.integral_prod_right'.measurable
-  have hzero : ∀ᵐ p ∂μ.prod (volume.restrict (Ioi (0 : ℝ))), k' p.1 = 0 → K p.1 p.2 = 0 := by
-    refine (Measure.ae_prod_iff_ae_ae ?_).2 ?_
-    · exact ((measurableSet_eq_fun (hk'.comp measurable_fst) measurable_const).mem.imp
-        (measurableSet_eq_fun hK measurable_const).mem).setOf
-    filter_upwards [hKint] with x hx
-    by_cases h : k' x = 0
-    · filter_upwards [(integral_eq_zero_iff_of_nonneg_ae
-        (ae_restrict_of_forall_mem measurableSet_Ioi (hK₀ x)) hx).1 h] with t ht _ using ht
-    · exact .of_forall fun _ h' ↦ absurd h' h
-  -- Away from the zeros of `k'`, `f` is recovered from `k • f`.
-  have hmeas : AEStronglyMeasurable (Function.uncurry fun x t ↦ K x t • f x)
-      (μ.prod (volume.restrict (Ioi (0 : ℝ)))) := by
-    refine (hK.aestronglyMeasurable.smul
-      ((hk'.inv.aestronglyMeasurable.smul hkf.aestronglyMeasurable).comp_fst)).congr ?_
-    filter_upwards [hzero, Measure.quasiMeasurePreserving_fst.ae hKk] with ⟨x, t⟩ hx hkx
-    simp only [Pi.smul_apply', Pi.inv_apply, Function.uncurry_apply_pair] at hx hkx ⊢
-    by_cases h : k' x = 0
-    · rw [hx h, zero_smul, zero_smul]
-    · rw [← hkx, smul_smul (k' x)⁻¹, inv_mul_cancel₀ h, one_smul]
-  -- For almost every `x`, the `t`-integral of `‖K x t • f x‖` is `‖k x • f x‖`.
-  have hnorm : ∀ᵐ x ∂μ, ∫ t in Ioi (0 : ℝ), ‖K x t • f x‖ = ‖k x • f x‖ := by
-    filter_upwards [hKk] with x hx
-    have hk : 0 ≤ k x := hx ▸ setIntegral_nonneg measurableSet_Ioi (hK₀ x)
-    rw [norm_smul, Real.norm_of_nonneg hk, ← hx, ← integral_mul_const]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
-    rw [norm_smul, Real.norm_of_nonneg (hK₀ x t ht)]
   have hint : Integrable (Function.uncurry fun x t ↦ K x t • f x)
       (μ.prod (volume.restrict (Ioi (0 : ℝ)))) := by
-    refine (integrable_prod_iff hmeas).2 ⟨?_, hkf.norm.congr ?_⟩
-    · filter_upwards [hKint] with x hx
-      exact hx.smul_const (f x)
-    · filter_upwards [hnorm] with x hx
-      exact hx.symm
+    refine integrable_uncurry_smul_of_integrable_integral_smul hK
+      (hKint.mono fun _ hx _ ↦ hx) (.of_forall fun x _ ↦ ?_) (hkf.congr ?_)
+    · rw [abs_of_nonneg (setIntegral_nonneg measurableSet_Ioi (hK₀ x))]
+      exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ (abs_of_nonneg (hK₀ x t ht)).symm
+    · filter_upwards [hKk] with x hx using by rw [hx]
   rw [← integral_integral_swap hint]
   refine integral_congr_ae ?_
   filter_upwards [hKk] with x hx
