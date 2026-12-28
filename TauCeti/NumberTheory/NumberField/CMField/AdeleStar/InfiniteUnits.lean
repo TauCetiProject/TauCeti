@@ -61,16 +61,15 @@ variable {E : Type} [Field E] (Φ : CMType E)
 /-- The units of `E_∞` as families of units of `ℂ`, through the embeddings `Φ_w`. -/
 def infiniteAdeleUnitsEquiv : (InfiniteAdeleRing E)ˣ ≃ₜ* (InfinitePlace E → ℂˣ) :=
   (Units.mapContinuousMulEquiv
-    { Φ.infiniteAdeleHomeomorphPi with
-      map_mul' := fun a b ↦ funext fun w ↦ by
-        simp only [Equiv.toFun_as_coe, Homeomorph.coe_toEquiv, infiniteAdeleHomeomorphPi_apply,
-          Pi.mul_apply, map_mul] }).trans
+    { Φ.infiniteAdeleRingEquivPi.toMulEquiv with
+      continuous_toFun := Φ.continuous_infiniteAdeleRingEquivPi
+      continuous_invFun := Φ.continuous_infiniteAdeleRingEquivPi_symm }).trans
     ContinuousMulEquiv.piUnits
 
 @[simp]
 theorem coe_infiniteAdeleUnitsEquiv_apply (x : (InfiniteAdeleRing E)ˣ) (w : InfinitePlace E) :
     (Φ.infiniteAdeleUnitsEquiv x w : ℂ) = Φ.infiniteAdeleToComplex w x := by
-  simp [infiniteAdeleUnitsEquiv, infiniteAdeleHomeomorphPi_apply]
+  simp [infiniteAdeleUnitsEquiv]
 
 /-- The coordinates of `Φ⁻¹(a)` are the `a_w`. -/
 theorem infiniteAdeleToComplex_infiniteAdeleUnitsEquiv_symm (a : InfinitePlace E → ℂˣ)

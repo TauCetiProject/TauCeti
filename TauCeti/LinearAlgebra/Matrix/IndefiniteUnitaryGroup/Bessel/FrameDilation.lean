@@ -17,6 +17,13 @@ the parameter of the negative line in the split Hermitian form. The normalizatio
 `New.Filling.basisScale` of `New/Spanning/Unfolding/Setup.lean`
 in [grh-lean][short-proof].
 
+Conjugating a matrix by such a dilation multiplies the entries of its frame Gram matrix by the
+scales of the two frame vectors (`TauCeti.frameGram_besselFrameDilation_conj_apply`), and hence a
+principal minor by the product of the squared scales
+(`TauCeti.det_submatrix_frameGram_besselFrameDilation_conj`). These generalise
+`New.Filling.realFrameGram_ratToInf` and `New.Filling.det_submatrix_realFrameGram_ratToInf` of the
+same file.
+
 [short-proof]: https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh
 -/
 
@@ -95,6 +102,53 @@ theorem besselFrameDilation_conjTranspose_mul_mul
   ext (i | (i | ⟨⟩) | i) (j | (j | ⟨⟩) | j) <;>
     simp +contextual [mul_diagonal, diagonal_mul, hd, hdi, Matrix.one_apply, mul_ite, ite_mul]
 
+/-- **The frame Gram matrix of a conjugate by a frame dilation.** For self-adjoint isotropic scales
+`d`, the `(a, b)` entry of the frame Gram matrix of `D⁻¹ M D`, `D = besselFrameDilation d`, for the
+rescaled form is that of `M` for the original form, multiplied by `star (d a)` on the left and by
+`d b` on the right. -/
+theorem frameGram_besselFrameDilation_conj_apply
+    (d : Fin (r + 1) → Rˣ) (hd : ∀ i : Fin r, star (d i.castSucc : R) = d i.castSucc) (N : R)
+    (M : Matrix (BesselIndex r X) (BesselIndex r X) R) (a b : Fin (r + 1)) :
+    frameGram (middleGram (star (d (Fin.last r) : R) * N * d (Fin.last r)))
+        ((((besselFrameDilation (X := X) d)⁻¹ : GL (BesselIndex r X) R) :
+          Matrix (BesselIndex r X) (BesselIndex r X) R) * M *
+          (besselFrameDilation (X := X) d : Matrix (BesselIndex r X) (BesselIndex r X) R)) a b =
+      star (d a : R) * frameGram (middleGram N) M a b * d b := by
+  have hleft (A : Matrix (BesselIndex r X) (BesselIndex r X) R) (j : BesselIndex r X) :
+      ((besselFrameDilation (X := X) d : Matrix (BesselIndex r X) (BesselIndex r X) R)ᴴ * A)
+        (besselFrame a) j = star (d a : R) * A (besselFrame a) j := by
+    rw [← conjTranspose_conjTranspose A, ← conjTranspose_mul, conjTranspose_apply,
+      mul_besselFrameDilation_apply, star_mul, ← conjTranspose_apply]
+  rw [frameGram_apply, ← besselFrameDilation_conjTranspose_mul_mul d hd, ← Matrix.mul_assoc,
+    mul_besselFrameDilation_apply, Matrix.mul_assoc _ _ (_ * M), ← Matrix.mul_assoc _ _ M,
+    Units.mul_inv, Matrix.one_mul, Matrix.mul_assoc, hleft, frameGram_apply]
+
 end Ring
+
+/-- **Principal minors of the frame Gram matrix under a frame dilation.** Over a commutative ring
+and for self-adjoint isotropic scales `d`, the minor on the frame indices `e` of the frame Gram
+matrix of `D⁻¹ M D`, `D = besselFrameDilation d`, for the rescaled form is
+`∏ i, star (d (e i)) * d (e i)` times that of `M` for the original form. -/
+theorem det_submatrix_frameGram_besselFrameDilation_conj [CommRing R] [StarRing R]
+    (d : Fin (r + 1) → Rˣ) (hd : ∀ i : Fin r, star (d i.castSucc : R) = d i.castSucc) (N : R)
+    (M : Matrix (BesselIndex r X) (BesselIndex r X) R) {n : Type*} [Fintype n] [DecidableEq n]
+    (e : n → Fin (r + 1)) :
+    ((frameGram (middleGram (star (d (Fin.last r) : R) * N * d (Fin.last r)))
+        ((((besselFrameDilation (X := X) d)⁻¹ : GL (BesselIndex r X) R) :
+          Matrix (BesselIndex r X) (BesselIndex r X) R) * M *
+          (besselFrameDilation (X := X) d : Matrix (BesselIndex r X) (BesselIndex r X) R))
+            ).submatrix e e).det =
+      (∏ i, star (d (e i) : R) * d (e i)) * ((frameGram (middleGram N) M).submatrix e e).det := by
+  have h : (frameGram (middleGram (star (d (Fin.last r) : R) * N * d (Fin.last r)))
+      ((((besselFrameDilation (X := X) d)⁻¹ : GL (BesselIndex r X) R) :
+          Matrix (BesselIndex r X) (BesselIndex r X) R) * M *
+        (besselFrameDilation (X := X) d : Matrix (BesselIndex r X) (BesselIndex r X) R))
+          ).submatrix e e =
+      diagonal (fun i ↦ star (d (e i) : R)) * (frameGram (middleGram N) M).submatrix e e *
+        diagonal (fun i ↦ (d (e i) : R)) := by
+    ext i j
+    rw [submatrix_apply, frameGram_besselFrameDilation_conj_apply d hd, mul_diagonal, diagonal_mul,
+      submatrix_apply]
+  rw [h, det_mul, det_mul, det_diagonal, det_diagonal, Finset.prod_mul_distrib, mul_right_comm]
 
 end TauCeti

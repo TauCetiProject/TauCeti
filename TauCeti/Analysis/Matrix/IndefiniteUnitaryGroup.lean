@@ -83,8 +83,9 @@ that use the topology or the order of `ℝ` and `ℂ`.
   operator norm are compact.
 * `Matrix.unitaryGroupOf.norm_conj_fromBlocksInl_le`: for unitary Gram matrices `A`, `D`,
   `‖w (g ⊕ 1) w⁻¹‖ ≤ 1 + ‖w‖ ^ 2 ‖g - 1‖` for `w` in the unitary group of `A ⊕ D`.
-* `Matrix.unitaryGroupOf.continuous_conjEquiv`, `Matrix.unitaryGroupOf.continuous_transport`: the
-  conjugation and transport maps between unitary groups of congruent forms are continuous.
+* `Matrix.unitaryGroupOf.continuous_conjEquiv`, `Matrix.unitaryGroupOf.continuous_conjEquiv_symm`,
+  `Matrix.unitaryGroupOf.continuous_transport`: the conjugation isomorphism between unitary groups
+  of congruent forms, its inverse, and the transport maps are continuous.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.continuous_fromBlocksHom`: the block-diagonal embedding
   of `U(p) × U(q)` is continuous.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.isCompact_range_fromBlocksHom`: the block-diagonal
@@ -138,6 +139,13 @@ theorem unitaryGroupOf.continuous_conjEquiv (ht : t ≠ 0)
     (hb : star (b : Matrix n n R) * (t • A) * b = A') : Continuous (conjEquiv ht hb) :=
   (((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk
     fun g ↦ inv_mul_mul_mem hb g.property).congr fun g ↦ (conjEquiv_apply ht hb g).symm
+
+/-- The inverse `g ↦ b g b⁻¹` of the conjugation isomorphism between unitary groups of congruent
+forms is continuous. -/
+theorem unitaryGroupOf.continuous_conjEquiv_symm (ht : t ≠ 0)
+    (hb : star (b : Matrix n n R) * (t • A) * b = A') : Continuous (conjEquiv ht hb).symm :=
+  continuous_induced_rng.2 <| ((continuous_const (y := b)).mul continuous_subtypeVal |>.mul
+    (continuous_const (y := b⁻¹))).congr fun g ↦ Units.ext <| by simp [coe_units_inv]
 
 /-- The bijection `g ↦ a g b` between unitary groups of congruent forms
 (`Matrix.unitaryGroupOf.transport`) is continuous. -/

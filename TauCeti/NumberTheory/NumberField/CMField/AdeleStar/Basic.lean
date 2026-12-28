@@ -113,10 +113,12 @@ infinite adeles only needs `E` to be an algebraic CM field.
   components are self-adjoint.
 * `TauCeti.CMType.completionEmbedding_star_apply`,
   `TauCeti.CMType.infiniteAdeleToComplex_algebraMap`, `TauCeti.CMType.infiniteAdeleToComplex_star`,
-  `TauCeti.CMType.infiniteAdeleHomeomorphPi`, `TauCeti.CMType.ext_map_infiniteAdeleToComplex`: read
+  `TauCeti.CMType.infiniteAdeleHomeomorphPi`, `TauCeti.CMType.infiniteAdeleRingEquivPi`,
+  `TauCeti.CMType.ext_map_infiniteAdeleToComplex`: read
   in `ℂ` through the embedding `Φ_w` of a CM type `Φ` above `w`
   (`TauCeti.CMType.infiniteAdeleToComplex`), conjugation of infinite adeles and matrices over them
-  is complex conjugation, and these components identify `E_∞ ≃ₜ ∏_w ℂ`. Hence the values
+  is complex conjugation, and these components identify `E_∞` with `∏_w ℂ`, as a homeomorphism and
+  as a ring isomorphism. Hence the values
   `(Φ_w(x))_w` of `x ∈ E` are dense in `∏_w ℂ` (`TauCeti.CMType.denseRange_embedding`).
 * `NumberField.InfiniteAdeleRing.norm_apply_le_one_of_star_dotProduct_self_eq_one`: the entries
   of a vector `u` over the infinite adeles with `u* u = 1` have norm at most one at every place.
@@ -923,6 +925,45 @@ theorem completionEmbedding_infiniteAdeleHomeomorphPi_symm_apply (x : InfinitePl
     Φ.completionEmbedding w (Φ.infiniteAdeleHomeomorphPi.symm x w) = x w := by
   rw [← infiniteAdeleToComplex_apply, ← infiniteAdeleHomeomorphPi_apply]
   exact congr_fun (Φ.infiniteAdeleHomeomorphPi.apply_symm_apply x) w
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+/-- The ring isomorphism `E_∞ ≃+* ∏_w ℂ` reading the component at each infinite place `w` through
+the embedding `Φ_w` of the CM type `Φ`. Its underlying map is `Φ.infiniteAdeleHomeomorphPi`. -/
+def infiniteAdeleRingEquivPi : InfiniteAdeleRing E ≃+* (InfinitePlace E → ℂ) where
+  __ := Φ.infiniteAdeleHomeomorphPi.toEquiv
+  map_mul' a b := funext fun w ↦ by simp
+  map_add' a b := funext fun w ↦ by simp
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+/-- As a function, `Φ.infiniteAdeleRingEquivPi` is `Φ.infiniteAdeleHomeomorphPi`. -/
+theorem coe_infiniteAdeleRingEquivPi :
+    ⇑Φ.infiniteAdeleRingEquivPi = Φ.infiniteAdeleHomeomorphPi :=
+  (rfl)
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+/-- As a function, the inverse of `Φ.infiniteAdeleRingEquivPi` is that of
+`Φ.infiniteAdeleHomeomorphPi`. -/
+@[simp]
+theorem coe_infiniteAdeleRingEquivPi_symm :
+    ⇑Φ.infiniteAdeleRingEquivPi.symm = Φ.infiniteAdeleHomeomorphPi.symm :=
+  (rfl)
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+/-- The component at `w` of `Φ.infiniteAdeleRingEquivPi a` is `Φ.infiniteAdeleToComplex w a`. -/
+@[simp]
+theorem infiniteAdeleRingEquivPi_apply (a : InfiniteAdeleRing E) (w : InfinitePlace E) :
+    Φ.infiniteAdeleRingEquivPi a w = Φ.infiniteAdeleToComplex w a := by
+  rw [coe_infiniteAdeleRingEquivPi, infiniteAdeleHomeomorphPi_apply]
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+/-- The ring isomorphism `Φ.infiniteAdeleRingEquivPi` is continuous. -/
+theorem continuous_infiniteAdeleRingEquivPi : Continuous Φ.infiniteAdeleRingEquivPi :=
+  Φ.infiniteAdeleHomeomorphPi.continuous
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+/-- The inverse of the ring isomorphism `Φ.infiniteAdeleRingEquivPi` is continuous. -/
+theorem continuous_infiniteAdeleRingEquivPi_symm : Continuous Φ.infiniteAdeleRingEquivPi.symm :=
+  Φ.infiniteAdeleHomeomorphPi.symm.continuous
 
 omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
 /-- Matrices over `E_∞` are equal when their images in `ℂ` through `Φ_w` agree at every infinite

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FrameDilation
 public import TauCeti.NumberTheory.SecondMoment.Filling
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # The normalised basis at an infinite place of filling data
@@ -34,7 +35,11 @@ Poincaré map of the data.
 ## Main results
 
 * `TauCeti.SecondMoment.Filling.coe_basisScaleGL`: `basisScaleGL` is the diagonal matrix with
-  entries `basisScale`.
+  entries `basisScale`, and `TauCeti.SecondMoment.Filling.inv_coe_basisScaleGL`: its inverse is the
+  diagonal matrix of the inverse scales.
+* `TauCeti.SecondMoment.Filling.star_coe_frameScaleUnit`,
+  `star_frameScaleUnit_last_mul_mul`: the frame scales are real, and that of `z` normalises `N`
+  to `1`.
 * `TauCeti.SecondMoment.Filling.conjTranspose_basisScaleGL_mul_splitGram_mul`: the normalisation
   `Dᴴ · splitGram ϱ (middleGram N) · D = splitGram ϱ (middleGram 1)`, `D = S.basisScaleGL Φ v`.
 * `TauCeti.SecondMoment.Filling.basisScale_inl`, `basisScale_inr_inr`, `basisScale_inr_inl_inl`,
@@ -77,11 +82,33 @@ noncomputable def frameScaleUnit (v : InfinitePlace E) (a : Fin (ϱ + 1)) : ℂ�
     (S.frameScaleUnit Φ v a : ℂ) = ((S.kappa Φ v ^ (ϱ - (a : ℕ)) / Real.sqrt S.N : ℝ) : ℂ) := by
   rw [frameScaleUnit, Units.val_mk0]
 
+/-- The frame scales are real, hence self-adjoint. -/
+theorem star_coe_frameScaleUnit (v : InfinitePlace E) (a : Fin (ϱ + 1)) :
+    star (S.frameScaleUnit Φ v a : ℂ) = S.frameScaleUnit Φ v a := by
+  rw [coe_frameScaleUnit, Complex.star_def, Complex.conj_ofReal]
+
+/-- The scale `1/√N` of the negative line `z` normalises the parameter `N` of the form to `1`. -/
+theorem star_frameScaleUnit_last_mul_mul (v : InfinitePlace E) :
+    star (S.frameScaleUnit Φ v (Fin.last ϱ) : ℂ) * S.N * S.frameScaleUnit Φ v (Fin.last ϱ) = 1 := by
+  have hsc : ((Real.sqrt S.N : ℝ) : ℂ) ≠ 0 := by
+    simpa using (Real.sqrt_pos.2 (show (0 : ℝ) < S.N by exact_mod_cast S.prime_N.pos)).ne'
+  have hsq : ((Real.sqrt S.N : ℝ) : ℂ) ^ 2 = (S.N : ℂ) := by
+    rw [← Complex.ofReal_pow, Real.sq_sqrt (by positivity)]; norm_cast
+  have hx : (S.frameScaleUnit Φ v (Fin.last ϱ) : ℂ) = ((Real.sqrt S.N : ℝ) : ℂ)⁻¹ := by
+    simp [frameScaleUnit, Fin.val_last, Complex.ofReal_inv]
+  rw [star_coe_frameScaleUnit, hx, ← hsq]
+  field_simp
+
 /-- The diagonal change of coordinates at the infinite place `v` normalising the split Hermitian
 form of the data: it rescales the frame vector `eₐ` by `κ_v^{ϱ-a}/√N`, its dual by the inverse, the
 negative line `z` by `1/√N`, and fixes the positive middle vectors. -/
 noncomputable def basisScaleGL (v : InfinitePlace E) : GL (BesselIndex ϱ κ) ℂ :=
   besselFrameDilation (S.frameScaleUnit Φ v)
+
+/-- `basisScaleGL` is the frame dilation with scales `frameScaleUnit`. -/
+theorem basisScaleGL_def (v : InfinitePlace E) :
+    S.basisScaleGL Φ v = besselFrameDilation (S.frameScaleUnit Φ v) :=
+  (rfl)
 
 /-- The scale of the basis vector `i` at `v`, read off the diagonal of `S.basisScaleGL Φ v`. -/
 noncomputable def basisScale (v : InfinitePlace E) (i : BesselIndex ϱ κ) : ℂ :=
@@ -136,6 +163,12 @@ theorem basisScale_besselFrame (v : InfinitePlace E) (a : Fin (ϱ + 1)) :
   (isUnit_apply_of_isDiag (g := S.basisScaleGL Φ v)
     (by rw [basisScaleGL, besselFrameDilation_coe]; exact isDiag_diagonal _) i).ne_zero
 
+/-- The inverse of the matrix of `basisScaleGL` is the diagonal matrix of the inverse scales. -/
+theorem inv_coe_basisScaleGL (v : InfinitePlace E) :
+    (S.basisScaleGL Φ v : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)⁻¹ =
+      diagonal (S.basisScale Φ v)⁻¹ := by
+  rw [coe_basisScaleGL, inv_diagonal_of_ne_zero (S.basisScale_ne_zero Φ v)]
+
 /-- **Normalisation of the split form.** The diagonal change of coordinates `S.basisScaleGL Φ v`
 carries the lattice split form `splitGram ϱ (middleGram N)`, with middle block `diag(1_κ, -N)`, to
 the normalised split form `splitGram ϱ (middleGram 1)`, with middle block `diag(1_κ, -1)`. -/
@@ -144,21 +177,8 @@ theorem conjTranspose_basisScaleGL_mul_splitGram_mul (v : InfinitePlace E) :
         splitGram ϱ (middleGram (κ := κ) (S.N : ℂ)) *
         (S.basisScaleGL Φ v : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) =
       splitGram ϱ (middleGram (κ := κ) (1 : ℂ)) := by
-  have hself (i : Fin ϱ) :
-      star ((S.frameScaleUnit Φ v) i.castSucc : ℂ) = ((S.frameScaleUnit Φ v) i.castSucc : ℂ) := by
-    simp [frameScaleUnit, Complex.conj_ofReal]
-  rw [basisScaleGL, besselFrameDilation_conjTranspose_mul_mul _ hself]
-  have hsc : ((Real.sqrt S.N : ℝ) : ℂ) ≠ 0 := by
-    simpa using (Real.sqrt_pos.2 (show (0 : ℝ) < S.N by exact_mod_cast S.prime_N.pos)).ne'
-  have hsq : ((Real.sqrt S.N : ℝ) : ℂ) ^ 2 = (S.N : ℂ) := by
-    rw [← Complex.ofReal_pow, Real.sq_sqrt (by positivity)]; norm_cast
-  have hlast : star ((S.frameScaleUnit Φ v (Fin.last ϱ)) : ℂ) * (S.N : ℂ) *
-      ((S.frameScaleUnit Φ v (Fin.last ϱ)) : ℂ) = 1 := by
-    have hx : (S.frameScaleUnit Φ v (Fin.last ϱ) : ℂ) = ((Real.sqrt S.N : ℝ) : ℂ)⁻¹ := by
-      simp [frameScaleUnit, Fin.val_last, Complex.ofReal_inv]
-    rw [hx, star_inv₀, ← starRingEnd_apply, Complex.conj_ofReal, ← hsq]
-    field_simp
-  rw [hlast]
+  rw [basisScaleGL, besselFrameDilation_conjTranspose_mul_mul _
+    fun i ↦ S.star_coe_frameScaleUnit Φ v i.castSucc, S.star_frameScaleUnit_last_mul_mul Φ v]
 
 end Filling
 
