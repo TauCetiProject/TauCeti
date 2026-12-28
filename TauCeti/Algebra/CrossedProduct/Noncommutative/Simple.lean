@@ -243,8 +243,8 @@ section Field
 variable {k : Type u} {S : Type v} {G : Type w} [CommSemiring k] [Group G] [Field S]
   [_root_.Algebra k S] {c : CrossedSystem k S G}
 
-/-- The coefficient field has no nontrivial ideals, and distinct group elements induce
-distinct automorphisms. Hence the crossed product is simple. -/
+/-- If the action `c.action` of `G` on the coefficient field `S` is injective, then the crossed
+product of `c` is a simple ring. This is the field case of `isSimpleRing_iff`. -/
 theorem isSimpleRing_of_injective_action (hc : Function.Injective c.action) :
     IsSimpleRing (Algebra c) := by
   refine (isSimpleRing_iff c fun g hg x hx ↦ ?_).2
