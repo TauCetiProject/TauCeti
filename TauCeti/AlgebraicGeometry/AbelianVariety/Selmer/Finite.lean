@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Selmer.Basic
 public import TauCeti.AlgebraicGeometry.GoodReduction.AbelianVariety
 public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Unramified.Inflation
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Etale
@@ -20,6 +19,7 @@ import TauCeti.AlgebraicGeometry.GoodReduction.AdicCompletion
 import TauCeti.AlgebraicGeometry.GoodReduction.Inertia
 import TauCeti.NumberTheory.NumberField.RestrictedRamification.Unramified.Finiteness
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Unramified
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Finiteness of the Selmer group of an isogeny
@@ -85,14 +85,14 @@ theorem numberFieldSelmerGroup_le_unramifiedOutsideH1 {n : ℤ} (h : φ ≫ ψ =
   intro x hx
   refine mem_unramifiedOutsideH1_iff.2 fun v hv τ ↦ ?_
   -- `n` is nonzero in the residue field of `K_v`
-  have hnv : (n : 𝓀[v.adicCompletion K]) ≠ 0 := fun h0 ↦ hn v hv <| by
-    have h1 := (map_intCast (v.residueFieldEquivAdicCompletion (K := K)) n).trans h0
-    exact Ideal.Quotient.eq_zero_iff_mem.1 ((map_intCast (Ideal.Quotient.mk v.asIdeal) n).trans
-      ((map_eq_zero_iff _ (RingEquiv.injective _)).1 h1))
+  have hnv : (n : 𝓀[v.adicCompletion K]) ≠ 0 :=
+    v.intCast_residueField_adicCompletion_eq_zero_iff.not.2 (hn v hv)
   -- the restriction of `x` to `K_v` satisfies the local Kummer condition, so it is unramified
   have hloc : kerRes τ φ x ∈ localKummerCondition (v.adicCompletion K) φ := by
     rw [mem_localKummerCondition_iff, ← pointRes_explicitCoeff1_kerSubtype,
       pointRes_eq_pointRes (A := A) τ IsSepClosed.lift]
+    -- `Place.Completion (.inl v)` and its `K`-algebra structure are defined by cases on the place,
+    -- and reduce by definition to those of `v.adicCompletion K`
     exact (mem_classicalSha_iff fun _ ↦ IsSepClosed.lift).1 (mem_numberFieldSelmerGroup_iff.1 hx)
       (.inl v)
   replace hloc := localKummerCondition_le_unramifiedH1 (hA v hv) hnv h hloc
@@ -112,18 +112,16 @@ theorem numberFieldSelmerGroup_le_unramifiedOutsideH1 {n : ℤ} (h : φ ≫ ψ =
 /-- **The Selmer group of a homomorphism that divides `[n]` is finite**, for `n ≠ 0`. -/
 theorem finite_numberFieldSelmerGroup_of_comp_eq_mulBy {n : ℤ} (hn : n ≠ 0)
     (h : φ ≫ ψ = mulBy A n) : Finite (numberFieldSelmerGroup φ) := by
-  have hn' : Ideal.span {(n : 𝓞 K)} ≠ 0 := by
-    rwa [Ne, Ideal.zero_eq_bot, Ideal.span_singleton_eq_bot, Int.cast_eq_zero]
-  let S : Set (HeightOneSpectrum (𝓞 K)) := {v | v.asIdeal ∣ Ideal.span {(n : 𝓞 K)}} ∪
+  let S : Set (HeightOneSpectrum (𝓞 K)) := {v | (n : 𝓞 K) ∈ v.asIdeal} ∪
     {v | ¬ (A.baseChange (v.adicCompletion K)).HasGoodModel 𝒪[v.adicCompletion K]}
   have hS : S.Finite :=
-    (Ideal.finite_factors hn').union (finite_setOf_not_hasGoodModel_adicCompletion (𝓞 K) A)
+    (finite_setOf_mem_asIdeal (Int.cast_ne_zero.2 hn)).union
+      (finite_setOf_not_hasGoodModel_adicCompletion (𝓞 K) A)
   have := finite_kerCoeff_of_comp_eq_mulBy K hn h
   have := finite_unramifiedOutsideH1 K hS (KerCoeff K φ)
   exact Finite.of_injective _ <| AddSubgroup.inclusion_injective <|
     numberFieldSelmerGroup_le_unramifiedOutsideH1 h (S := S)
-      (fun v hv hnv ↦ hv (.inl (Ideal.dvd_span_singleton.2 hnv)))
-      fun v hv ↦ not_not.1 fun hA ↦ hv (.inr hA)
+      (fun v hv hnv ↦ hv (.inl hnv)) fun v hv ↦ not_not.1 fun hA ↦ hv (.inr hA)
 
 /-- **The Selmer group of an isogeny is finite.** For an isogeny `φ : A ⟶ B` of abelian varieties
 over a number field `K`, the group `Sel_φ(A/K)` is finite. -/
@@ -196,12 +194,6 @@ theorem IsIsogeny.finite_classicalSha_iff (hφ : IsIsogeny φ) :
   exact ⟨fun _ ↦ finite_classicalSha_of_comp_eq_mulBy hn hB,
     fun _ ↦ finite_classicalSha_of_comp_eq_mulBy hn hA⟩
 
-/-- The Tate–Shafarevich group of `A` is infinite exactly when that of an isogenous abelian variety
-is. -/
-theorem IsIsogeny.infinite_classicalSha_iff (hφ : IsIsogeny φ) :
-    Infinite A.classicalSha ↔ Infinite B.classicalSha := by
-  rw [← not_finite_iff_infinite, ← not_finite_iff_infinite, hφ.finite_classicalSha_iff]
-
 /-- If `φ ≫ ψ = [n]` with `n ≠ 0` and `B.sha` is finite, so is `A.sha`. -/
 theorem finite_sha_of_comp_eq_mulBy {n : ℤ} (hn : n ≠ 0) (h : φ ≫ ψ = mulBy A n)
     [Finite B.sha] : Finite A.sha :=
@@ -213,9 +205,5 @@ theorem IsIsogeny.finite_sha_iff (hφ : IsIsogeny φ) : Finite A.sha ↔ Finite 
   obtain ⟨ψ, hA, hB⟩ := hφ.exists_comp_eq_mulBy_deg
   have hn : ((deg φ : ℕ) : ℤ) ≠ 0 := Nat.cast_ne_zero.2 (deg_pos hφ).ne'
   exact ⟨fun _ ↦ finite_sha_of_comp_eq_mulBy hn hB, fun _ ↦ finite_sha_of_comp_eq_mulBy hn hA⟩
-
-/-- `A.sha` is infinite exactly when the group of an isogenous abelian variety is. -/
-theorem IsIsogeny.infinite_sha_iff (hφ : IsIsogeny φ) : Infinite A.sha ↔ Infinite B.sha := by
-  rw [← not_finite_iff_infinite, ← not_finite_iff_infinite, hφ.finite_sha_iff]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

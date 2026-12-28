@@ -5,8 +5,8 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Fibers.Finite
-public import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Affine
 
 /-!
@@ -39,6 +39,8 @@ theorem AlgebraicGeometry.Scheme.Hom.finite_comp_eq {X Y : Scheme.{u}} (f : X �
     Finite {x : Spec (.of Ω) ⟶ X // x ≫ f = y} := by
   -- the fibre over `y` is finite over `Ω`, so it has finitely many rational points
   have := (pullback.snd f y).finite_points_of_isFinite
+  -- the unit of the slice is by definition the identity of `Spec Ω`, so its underlying scheme is
+  -- `Spec Ω` (`Over.tensorUnit_left`)
   let F (x : {x : Spec (.of Ω) ⟶ X // x ≫ f = y}) :
       𝟙_ (Over (Spec (.of Ω))) ⟶ Over.mk (pullback.snd f y) :=
     Over.homMk (pullback.lift x.val (𝟙 _) (x.property.trans (Category.id_comp y).symm))
@@ -55,6 +57,7 @@ instance CategoryTheory.Over.Hom.finite_rationalFiber {k : Type u} [Field k]
     (q : 𝟙_ (Over (Spec (.of k))) ⟶ T) :
     Finite {c : 𝟙_ (Over (Spec (.of k))) ⟶ C // c ≫ p = q} := by
   have := p.left.finite_comp_eq q.left
+  -- as above, the underlying scheme of the unit of the slice is `Spec k` by definition
   let F (c : {c : 𝟙_ (Over (Spec (.of k))) ⟶ C // c ≫ p = q}) :
       {x : Spec (.of k) ⟶ C.left // x ≫ p.left = q.left} :=
     ⟨c.val.left, (Over.comp_left _ _).symm.trans (congrArg Over.Hom.left c.property)⟩

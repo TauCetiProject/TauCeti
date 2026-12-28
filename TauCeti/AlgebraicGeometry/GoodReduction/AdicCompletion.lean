@@ -9,8 +9,8 @@ public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.GoodReduction.AbelianVariety
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.AlgebraicGeometry.AbelianScheme.SpreadingOut
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Good reduction over the completions of a Dedekind domain
@@ -64,9 +64,15 @@ theorem hasGoodModel_adicCompletion_of_baseChange_iso {A : AbelianVariety K} {f 
       algebraMap R (v.adicCompletion K) := RingHom.ext fun _ ↦ rfl
   -- `f` is a unit in the ring of integers of `K_v`
   have hg : IsUnit (g f) := by
-    refine (IsLocalRing.residue_ne_zero_iff_isUnit _).1 fun h ↦ hv ?_
-    have h' := (v.residueFieldEquivAdicCompletion_apply_mk (K := K) f).trans h
-    exact Ideal.Quotient.eq_zero_iff_mem.1 ((map_eq_zero_iff _ (RingEquiv.injective _)).1 h')
+    have hf := ((v.isUnit_algebraMap_adicCompletionIntegers_iff (K := K) f).2 hv).map
+      (v.integerEquivAdicCompletionIntegers (K := K)).symm
+    -- both elements of `𝒪[K_v]` have the image of `f` as underlying element of `K_v`
+    have hgf : (v.integerEquivAdicCompletionIntegers (K := K)).symm
+        (algebraMap R (v.adicCompletionIntegers K) f) = g f := Subtype.ext <| by
+      rw [HeightOneSpectrum.coe_integerEquivAdicCompletionIntegers_symm,
+        HeightOneSpectrum.algebraMap_adicCompletionIntegers_apply]
+      exact (RingHom.congr_fun hg' f).symm
+    rwa [hgf] at hf
   let j : Spec (.of 𝒪[v.adicCompletion K]) ⟶ Spec (.of (Localization.Away f)) :=
     Spec.map (CommRingCat.ofHom (IsLocalization.Away.lift f hg))
   let s : Spec (.of (v.adicCompletion K)) ⟶ Spec (.of 𝒪[v.adicCompletion K]) :=
@@ -93,11 +99,7 @@ theorem finite_setOf_not_hasGoodModel_adicCompletion (A : AbelianVariety K) :
     {v : HeightOneSpectrum R |
       ¬ (A.baseChange (v.adicCompletion K)).HasGoodModel 𝒪[v.adicCompletion K]}.Finite := by
   obtain ⟨f, hf, B, k, hk, ⟨e⟩⟩ := A.exists_abelianScheme_localizationAway R
-  have hf' : Ideal.span {f} ≠ (0 : Ideal R) := by
-    rwa [Ne, Ideal.zero_eq_bot, Ideal.span_singleton_eq_bot]
-  refine (Ideal.finite_factors hf').subset fun v hv ↦ ?_
-  by_contra h
-  exact hv (hasGoodModel_adicCompletion_of_baseChange_iso hk e fun hfv ↦
-    h (Ideal.dvd_span_singleton.2 hfv))
+  exact (finite_setOf_mem_asIdeal hf).subset fun v hv ↦ by_contra fun hfv ↦
+    hv (hasGoodModel_adicCompletion_of_baseChange_iso hk e hfv)
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

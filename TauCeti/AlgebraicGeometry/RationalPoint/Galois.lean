@@ -155,7 +155,8 @@ theorem exists_finiteDimensional_normal_specOverMap_val_comp_eq [LocallyOfFinite
       Algebra.adjoin_le fun b hb ↦ IntermediateField.subset_adjoin K _ (Set.mem_image_of_mem φ hb)
     exact hEM (h (by rw [ht]; exact Algebra.mem_top))
   let φM : R →ₐ[K] M := φ.codRestrict M.toSubalgebra hφ
-  have hφM : M.val.toRingHom.comp φM.toRingHom = φ.toRingHom := RingHom.ext fun _ ↦ rfl
+  have hφM : M.val.toRingHom.comp φM.toRingHom = φ.toRingHom :=
+    RingHom.ext fun a ↦ AlgHom.coe_codRestrict φ M.toSubalgebra hφ a
   let q : Spec (.of M) ⟶ X.left := Spec.map (CommRingCat.ofHom φM.toRingHom) ≫ f
   have hq : Spec.map (CommRingCat.ofHom M.val.toRingHom) ≫ q = x.left := by
     rw [← hf, ← hφM, CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc]
