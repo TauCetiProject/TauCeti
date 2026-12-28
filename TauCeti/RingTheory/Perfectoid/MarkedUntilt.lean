@@ -339,36 +339,15 @@ theorem mem_primitiveIdeal_iff (X : MarkedUntilt p P) (w : WittVector p P.plus) 
       (X.marking.inv.hom.toRingHom.restrict _ _ X.marking.inv.hom.map_mem_plus) w) = 0 := by
   rw [primitiveIdeal_def, Ideal.mem_comap, RingHom.mem_ker]
 
-/-- The inverse of the marking, restricted to the rings of integral elements. -/
-private noncomputable def plusEquivOfMarking (X : MarkedUntilt p P) :
-    P.plus ≃+* (X.pair.tilt (p := p)).plus :=
-  { X.marking.inv.hom.toRingHom.restrict _ _ X.marking.inv.hom.map_mem_plus with
-    invFun := X.marking.hom.hom.toRingHom.restrict _ _ X.marking.hom.hom.map_mem_plus
-    left_inv := fun a : P.plus ↦ Subtype.ext (Iso.inv_hom_id_apply X.marking (a : R) :)
-    right_inv := fun a : (X.pair.tilt (p := p)).plus ↦
-      Subtype.ext (Iso.hom_inv_id_apply X.marking (a : uniformTilt p X) :) }
-
-omit [Nontrivial R] in
-/-- On the ambient tilt, `plusEquivOfMarking` acts by the inverse of the marking. -/
-private theorem coe_plusEquivOfMarking_apply (X : MarkedUntilt p P) (a : P.plus) :
-    (plusEquivOfMarking X a : uniformTilt p X) = X.marking.inv.hom.toRingHom a :=
-  (rfl)
-
-omit [Nontrivial R] in
-/-- On the ambient ring, the inverse of `plusEquivOfMarking` acts by the marking. -/
-private theorem coe_plusEquivOfMarking_symm_apply (X : MarkedUntilt p P)
-    (a : (X.pair.tilt (p := p)).plus) :
-    ((plusEquivOfMarking X).symm a : R) = X.marking.hom.hom.toRingHom a :=
-  (rfl)
-
-/-- `primitiveIdeal`, written with `plusEquivOfMarking`. -/
+/-- `primitiveIdeal`, written with the equivalence on plus rings of the inverse marking. -/
 private theorem primitiveIdeal_eq_comap (X : MarkedUntilt p P) :
     X.primitiveIdeal = (RingHom.ker (X.pair.tiltTheta p)).comap
-      (WittVector.mapEquiv (p := p) (plusEquivOfMarking X) :
+      (WittVector.mapEquiv (p := p) (HuberPairCat.plusEquiv X.marking.symm) :
         WittVector p P.plus →+* WittVector p (X.pair.tilt (p := p)).plus) := by
   rw [primitiveIdeal_def, WittVector.toRingHom_mapEquiv]
-  -- The restricted inverse of the marking is the underlying map of `plusEquivOfMarking`.
-  rfl
+  -- The hom of the inverse marking is the inverse of the original marking.
+  exact congrArg (fun f ↦ (RingHom.ker (X.pair.tiltTheta p)).comap (WittVector.map f))
+    (HuberPairCat.plusEquiv_toRingHom X.marking.symm).symm
 
 /-- A morphism `g` of tilts which respects the markings carries `ker θ` onto `ker θ` exactly when
 the two primitive ideals agree. -/
@@ -379,16 +358,17 @@ private theorem map_ker_tiltTheta_eq_iff
         (WittVector.map (g.toRingHom.restrict _ _ g.map_mem_plus)) =
       RingHom.ker (Y.pair.tiltTheta p) ↔ X.primitiveIdeal = Y.primitiveIdeal := by
   have h : WittVector.map (g.toRingHom.restrict _ _ g.map_mem_plus) =
-      ((WittVector.mapEquiv (p := p) (plusEquivOfMarking X)).symm.trans
-        (WittVector.mapEquiv (p := p) (plusEquivOfMarking Y)) :
+      ((WittVector.mapEquiv (p := p) (HuberPairCat.plusEquiv X.marking.symm)).symm.trans
+        (WittVector.mapEquiv (p := p) (HuberPairCat.plusEquiv Y.marking.symm)) :
           WittVector p (X.pair.tilt (p := p)).plus →+*
             WittVector p (Y.pair.tilt (p := p)).plus) := by
     rw [RingEquiv.toRingHom_trans, WittVector.mapEquiv_symm, WittVector.toRingHom_mapEquiv,
       WittVector.toRingHom_mapEquiv, ← WittVector.map_comp]
     refine congrArg WittVector.map (RingHom.ext fun a ↦ Subtype.ext ?_)
     rw [RingHom.coe_restrict_apply, RingHom.comp_apply]
-    refine Eq.trans ?_ (coe_plusEquivOfMarking_apply Y ((plusEquivOfMarking X).symm a)).symm
-    rw [coe_plusEquivOfMarking_symm_apply]
+    refine Eq.trans ?_ (HuberPairCat.coe_plusEquiv_apply Y.marking.symm
+      ((HuberPairCat.plusEquiv X.marking.symm).symm a)).symm
+    rw [HuberPairCat.coe_plusEquiv_symm_apply]
     -- In `HuberPairCat`, a morphism acts on elements by its underlying pair map's `toRingHom`.
     exact (ConcreteCategory.congr_hom ((Iso.eq_comp_inv _).mpr hg) (a : uniformTilt p X)).trans
       (ConcreteCategory.comp_apply _ _ _)
@@ -400,14 +380,14 @@ degree one, when `R` is nonzero. -/
 theorem exists_isPrimitive_primitiveIdeal_eq_span (X : MarkedUntilt p P) :
     ∃ ξ : WittVector p P.plus, ξ.IsPrimitive ∧ X.primitiveIdeal = Ideal.span {ξ} := by
   obtain ⟨ξ, hξ, h⟩ := X.pair.exists_isPrimitive_ker_tiltTheta_eq_span (p := p)
-  have hc : Continuous (plusEquivOfMarking X).symm := by
+  have hc : Continuous (HuberPairCat.plusEquiv X.marking.symm).symm := by
     refine continuous_induced_rng.mpr ?_
-    have hval : Subtype.val ∘ (plusEquivOfMarking X).symm =
+    have hval : Subtype.val ∘ (HuberPairCat.plusEquiv X.marking.symm).symm =
         X.marking.hom.hom.toRingHom ∘ Subtype.val :=
-      funext (coe_plusEquivOfMarking_symm_apply X)
+      funext (HuberPairCat.coe_plusEquiv_symm_apply X.marking.symm)
     rw [hval]
     exact X.marking.hom.hom.continuous_toRingHom.comp continuous_subtypeVal
-  refine ⟨_, hξ.map (f := ((plusEquivOfMarking X).symm : _ →+* P.plus)) hc, ?_⟩
+  refine ⟨_, hξ.map (f := ((HuberPairCat.plusEquiv X.marking.symm).symm : _ →+* P.plus)) hc, ?_⟩
   rw [primitiveIdeal_eq_comap, h, ← Ideal.map_symm, Ideal.map_span, Set.image_singleton]
   rw [WittVector.mapEquiv_symm]
   exact congrArg (fun y ↦ Ideal.span {y}) (WittVector.mapEquiv_apply _ ξ)
@@ -458,7 +438,9 @@ theorem primitiveIdeal_ofPrimitive (ξ : WittVector p P.plus) [hξ : Fact ξ.IsP
   refine Ideal.ext fun w ↦ ?_
   rw [mem_primitiveIdeal_iff, RingHom.mem_ker, RingHom.comp_apply]
   -- The plus ring of `untilt.pair` is `untiltPlus`, so both sides are the same map `θ`.
-  refine Pair.tiltTheta_eq_zero_iff _ _ (untilt.pair_plus hξ.out) _ _ fun n ↦ ?_
+  rw [← Subring.coe_eq_zero_iff, ← Subring.coe_eq_zero_iff]
+  refine Iff.of_eq (congrArg (· = 0) (Pair.coe_tiltTheta_eq_uniformTilt_theta _ _
+    (untilt.pair_plus hξ.out) _ _ fun n ↦ ?_))
   rw [WittVector.map_coeff, WittVector.map_coeff, RingHom.coe_restrict_apply,
     RingEquiv.coe_toRingHom]
   refine Eq.trans ?_ (untilt.coe_tiltPlusEquiv_symm (p := p) (P := P) (ξ := ξ) (w.coeff n)).symm

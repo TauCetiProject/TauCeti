@@ -27,8 +27,8 @@ so results about `fontaineTheta` transport to `θ`.
 
 ## Main results
 
-* `TauCeti.Huber.Pair.tiltTheta_eq_zero_iff`: `θ` vanishes exactly when
-  `TauCeti.Perfectoid.uniformTilt.theta` of an equal plus ring does.
+* `TauCeti.Huber.Pair.coe_tiltTheta_eq_uniformTilt_theta`: `θ` agrees in `B` with
+  `TauCeti.Perfectoid.uniformTilt.theta` for an equal plus ring on equal coordinates.
 * `TauCeti.Huber.Pair.coe_tiltTheta_teichmuller`: `θ [x] = x♯`.
 * `TauCeti.Huber.Pair.tiltTheta_unique`: `θ` is the only ring homomorphism with this property.
 * `TauCeti.Huber.Pair.tiltTheta_eq_fontaineTheta_comp`: `θ` is Mathlib's `fontaineTheta` after
@@ -73,13 +73,13 @@ theorem tiltTheta_def : P.tiltTheta p = (uniformTilt.theta p P.isRingOfIntegralE
     (WittVector.map (RingEquiv.subringCongr P.tilt_plus).toRingHom) :=
   (rfl)
 
-/-- `θ` of a Huber pair vanishes at `x` exactly when `TauCeti.Perfectoid.uniformTilt.theta`, for any
-ring of integral elements `S` equal to the plus ring, vanishes at the Witt vector `y` with the same
-coordinates in `B♭`. -/
-theorem tiltTheta_eq_zero_iff {S : Subring B} (hS : IsRingOfIntegralElements S) (e : P.plus = S)
+/-- If the ring of integral elements `S` equals `P.plus` and the Witt vectors `x` and `y` have
+the same coordinates in `B♭`, the two Fontaine maps agree in `B`. -/
+theorem coe_tiltTheta_eq_uniformTilt_theta {S : Subring B}
+    (hS : IsRingOfIntegralElements S) (e : P.plus = S)
     (x : WittVector p (P.tilt (p := p)).plus) (y : WittVector p (uniformTilt.plusSubring p hS))
     (hxy : ∀ n, (x.coeff n : uniformTilt p B) = y.coeff n) :
-    P.tiltTheta p x = 0 ↔ uniformTilt.theta p hS y = 0 := by
+    (P.tiltTheta p x : B) = uniformTilt.theta p hS y := by
   subst e
   have h : WittVector.map (RingEquiv.subringCongr P.tilt_plus).toRingHom x = y :=
     WittVector.ext fun n ↦ Subtype.ext <| by
