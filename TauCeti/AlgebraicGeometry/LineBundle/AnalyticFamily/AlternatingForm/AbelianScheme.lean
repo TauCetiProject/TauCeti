@@ -46,22 +46,25 @@ forms. -/
 @[simp]
 theorem lineBundleForm_tensorObj (M N : A.toOver.left.Modules)
     [SheafOfModules.isInvertible A.toOver.left M] [SheafOfModules.isInvertible A.toOver.left N] :
-    A.lineBundleForm (M ⊗ N) = A.lineBundleForm M + A.lineBundleForm N :=
-  A.isUniformization_uniformization.lineBundleForm_tensorObj _ M N
+    A.lineBundleForm (M ⊗ N) = A.lineBundleForm M + A.lineBundleForm N := by
+  simp only [lineBundleForm_def]
+  exact A.isUniformization_uniformization.lineBundleForm_tensorObj _ M N
 
 /-- The form of a tensor power of a line bundle on a complex abelian scheme is the multiple of its
 form. -/
 @[simp]
 theorem lineBundleForm_tensorPow (M : A.toOver.left.Modules)
     [SheafOfModules.isInvertible A.toOver.left M] (n : ℕ) :
-    A.lineBundleForm (TauCeti.tensorPow M n) = n • A.lineBundleForm M :=
-  A.isUniformization_uniformization.lineBundleForm_tensorPow _ M n
+    A.lineBundleForm (TauCeti.tensorPow M n) = n • A.lineBundleForm M := by
+  simp only [lineBundleForm_def]
+  exact A.isUniformization_uniformization.lineBundleForm_tensorPow _ M n
 
 /-- The form of the dual of a line bundle on a complex abelian scheme is the negative of its
 form. -/
 theorem lineBundleForm_dual (N : InvertibleSheaf A.toOver.left) :
-    A.lineBundleForm (InvertibleSheaf.dual N).obj = -A.lineBundleForm N.obj :=
-  A.isUniformization_uniformization.lineBundleForm_dual _ N
+    A.lineBundleForm (InvertibleSheaf.dual N).obj = -A.lineBundleForm N.obj := by
+  simp only [lineBundleForm_def]
+  exact A.isUniformization_uniformization.lineBundleForm_dual _ N
 
 variable {A} in
 /-- **The form of the pull-back of a line bundle** along a homomorphism of complex abelian schemes
@@ -69,8 +72,9 @@ is the pull-back of its form along the map of period lattices. -/
 theorem lineBundleForm_pullback {B : AbelianScheme (Spec (.of ℂ))} (f : A ⟶ B)
     (N : B.toOver.left.Modules) [SheafOfModules.isInvertible B.toOver.left N] :
     A.lineBundleForm ((Scheme.Modules.pullback (toOverHom f).left).obj N) =
-      (B.lineBundleForm N).compl₁₂ (periodLatticeMap f) (periodLatticeMap f) :=
-  A.isUniformization_uniformization.lineBundleForm_pullback B.isUniformization_uniformization
+      (B.lineBundleForm N).compl₁₂ (periodLatticeMap f) (periodLatticeMap f) := by
+  simp only [lineBundleForm_def]
+  exact A.isUniformization_uniformization.lineBundleForm_pullback B.isUniformization_uniformization
     _ _ (toOverHom f) N (coe_periodLatticeMap_apply f)
 
 /-- The pull-back of a line bundle along the inversion of a complex abelian scheme has the same
@@ -78,18 +82,20 @@ form. -/
 @[simp]
 theorem lineBundleForm_pullback_inv (N : A.toOver.left.Modules)
     [SheafOfModules.isInvertible A.toOver.left N] :
-    A.lineBundleForm ((Scheme.Modules.pullback ι[A.toOver].left).obj N) = A.lineBundleForm N :=
+    A.lineBundleForm ((Scheme.Modules.pullback ι[A.toOver].left).obj N) = A.lineBundleForm N := by
   have : IsCommMonObj A.toOver := A.toAbelianVariety.isCommMonObj
-  A.isUniformization_uniformization.lineBundleForm_pullback_inv _ N
+  simp only [lineBundleForm_def]
+  exact A.isUniformization_uniformization.lineBundleForm_pullback_inv _ N
 
 /-- **The form of an ample line bundle on a complex abelian scheme is a Riemann form** for the
 complex torus `ℂᵍ / Λ`, where `Λ` is the period lattice. -/
 theorem isRiemannForm_lineBundleForm {N : InvertibleSheaf A.toOver.left}
     (hN : (LineBundleClass.mk N).IsAmple) :
     (ComplexTorus.almostComplexStructure A.periodLattice).IsRiemannForm
-      (A.lineBundleForm N.obj) :=
+      (A.lineBundleForm N.obj) := by
   have : IsProper A.toOver.hom := A.toAbelianVariety.isProper
   have : GeometricallyIntegral A.toOver.hom := A.toAbelianVariety.geometricallyIntegral
-  A.isUniformization_uniformization.isRiemannForm_lineBundleForm_of_isAmple _ hN
+  rw [lineBundleForm_def]
+  exact A.isUniformization_uniformization.isRiemannForm_lineBundleForm_of_isAmple _ hN
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

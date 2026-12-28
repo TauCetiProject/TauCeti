@@ -18,7 +18,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Secti
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Tensor
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
-import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Coefficient
 import TauCeti.AlgebraicGeometry.LineBundle.Power
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Embedding
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Uniformization
@@ -89,9 +89,9 @@ variable {k : Type} [CommRing k] [Algebra k ℂ] {A : Over (Spec (.of k))} [GrpO
 have theta coordinates of type `D` along the uniformisation, then the form of `M` is the alternating
 form of the factor of automorphy of `D`. -/
 theorem lineBundleForm_eq_alternatingForm_of_thetaCoords {M : A.left.Modules}
-    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible A.left M] {ι : Type*}
-    {s : ι → Γ(M, ⊤)} (hs : ⨆ i, M.nonvanishingLocus (s i) = ⊤) {D : AppellHumbertData L}
-    {θ : V → ι → ℂ} (hθ : HasThetaCoordinates M s (fun z ↦ (e z).toMul.val) D θ) :
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible A.left M] {κ : Type*}
+    {s : κ → Γ(M, ⊤)} (hs : ⨆ i, M.nonvanishingLocus (s i) = ⊤) {D : AppellHumbertData L}
+    {θ : V → κ → ℂ} (hθ : HasThetaCoordinates M s (fun z ↦ (e z).toMul.val) D θ) :
     h.lineBundleForm hL M =
       D.automorphyFactor.alternatingForm fun g ↦
         (D.differentiable_automorphyFactor g).continuous := by
@@ -121,8 +121,7 @@ theorem lineBundleForm_eq_alternatingForm_of_thetaCoords {M : A.left.Modules}
     change T.value (s i) z = T.value (s j) z / θ z j * θ z i
     rw [e₁, e₂, div_mul_eq_mul_div, eq_div_iff hθj]
     ring
-  · change θ (z + l) i = (D.automorphyFactor (ofAdd l) z : ℂ) * θ z i
-    rw [AppellHumbertData.coe_automorphyFactor_apply, toAdd_ofAdd]
+  · rw [AppellHumbertData.coe_automorphyFactor_apply, toAdd_ofAdd]
     exact hθ.apply_add l z i
 
 variable [DiscreteTopology L] [IsZLattice ℝ L]
@@ -130,9 +129,9 @@ variable [DiscreteTopology L] [IsZLattice ℝ L]
 /-- If sections of a line bundle without common zero have theta coordinates for a positive
 Appell–Humbert datum, then the form of the line bundle is a Riemann form. -/
 theorem isRiemannForm_lineBundleForm_of_thetaCoords {M : A.left.Modules}
-    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible A.left M] {ι : Type*}
-    {s : ι → Γ(M, ⊤)} (hs : ⨆ i, M.nonvanishingLocus (s i) = ⊤) {D : AppellHumbertData L}
-    (hD : D.IsPositive) {θ : V → ι → ℂ}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible A.left M] {κ : Type*}
+    {s : κ → Γ(M, ⊤)} (hs : ⨆ i, M.nonvanishingLocus (s i) = ⊤) {D : AppellHumbertData L}
+    (hD : D.IsPositive) {θ : V → κ → ℂ}
     (hθ : HasThetaCoordinates M s (fun z ↦ (e z).toMul.val) D θ) :
     (ComplexTorus.almostComplexStructure L).IsRiemannForm (h.lineBundleForm hL M) := by
   obtain ⟨B, hB, hBD⟩ := ComplexTorus.exists_isRiemannForm_of_isPositive hD

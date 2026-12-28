@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.Trivialization
-public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Coefficient
+import Mathlib.Analysis.Calculus.FDeriv.Analytic
 
 /-!
 # Holomorphic trivializations of a line bundle and families of sections
@@ -82,7 +83,8 @@ theorem exists_differentiable_value_eq_mul_of_family (T : AnalyticTrivialization
   have hU := Scheme.Modules.nonvanishingLocus_le _ hi
   have hwz : w i z ≠ 0 := fun h0 ↦ T.value_ne_zero_of_mem_nonvanishingLocus (q i) hi <| by
     rw [hc z i hU, h0, mul_zero]
-  refine (((T.analyticAt_value (q i) hU).div (hw i z hU) hwz).congr ?_).differentiableAt
+  refine AnalyticAt.differentiableAt (𝕜 := ℂ)
+    (((T.analyticAt_value (q i) hU).div (hw i z hU) hwz).congr ?_)
   filter_upwards [(hφ z).eventually_mem hU, (hw i z hU).continuousAt.eventually_ne hwz]
     with y hy hy'
   rw [Pi.div_apply, hc y i hy, mul_div_cancel_right₀ _ hy', Units.val_mk0]

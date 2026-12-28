@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.Sections
-import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Coefficient
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 import TauCeti.Analysis.Complex.LatticeFactor.Comap
 
@@ -65,7 +65,7 @@ theorem lineBundleForm_pullback (h : IsUniformization e) (h' : IsUniformization 
     rw [apply_linearLift, toMul_ofMul, map_val]
   have hmem (z : V) (U : B.left.Opens) : (e' (F z)).toMul.val (closedPoint ℂ) ∈ U ↔
       (e z).toMul.val (closedPoint ℂ) ∈ g.left ⁻¹ᵁ U := by
-    rw [hF, Scheme.Hom.comp_apply]
+    rw [hF]
     exact Iff.rfl
   have hFf (l : L) (z : V) : F (z + l) = F z + f.toAddMonoidHom l := by
     rw [map_add]
@@ -77,13 +77,16 @@ theorem lineBundleForm_pullback (h : IsUniformization e) (h' : IsUniformization 
       J (ofAdd (f l)) (F z) := AutomorphyFactor.comapTranslation_apply_ofAdd _ _ _ _ l z
   have hK (a : Multiplicative L) :
       Differentiable ℂ fun z ↦ (J.comapTranslation f.toAddMonoidHom F hFf a z : ℂ) := by
-    simp only [← ofAdd_toAdd a, hKJ]
+    have ha : (fun z ↦ (J.comapTranslation f.toAddMonoidHom F hFf a z : ℂ)) =
+        fun z ↦ (J (ofAdd (f (toAdd a))) (F z) : ℂ) :=
+      funext fun z ↦ congrArg Units.val (hKJ (toAdd a) z)
+    rw [ha]
     exact (hJ _).comp F.differentiable
   rw [hE, ← AutomorphyFactor.alternatingForm_comapTranslation (fun a ↦ (hJ a).continuous)
     F.continuous hFf fun a ↦ (hK a).continuous]
   -- Compute on the pull-backs of all sections of `N`.
   refine h.lineBundleForm_eq_alternatingForm_of_family hL T
-    (ι := Σ U : B.left.Opens, Γ(N, U)) (U := fun p ↦ g.left ⁻¹ᵁ p.1)
+    (U := fun p : Σ U : B.left.Opens, Γ(N, U) ↦ g.left ⁻¹ᵁ p.1)
     (fun p ↦ g.left.pullbackSections N p.1 p.2) (w := fun p z ↦ T'.value p.2 (F z))
     (fun p z hz ↦ ?_) (fun z ↦ ?_) (fun z ↦ ?_) hK fun l p z _ ↦ ?_
   · exact (T'.analyticAt_value p.2 ((hmem z p.1).2 hz)).comp (F.analyticAt z)
@@ -127,6 +130,7 @@ theorem lineBundleForm_pullback (h : IsUniformization e) (h' : IsUniformization 
     rw [hKJ, hFf]
     exact hT' (f l) p.2 (F z)
 
+omit [FiniteDimensional ℂ V] in
 /-- The linear lift of the inversion of a commutative group scheme is multiplication by `-1`. -/
 @[simp]
 theorem linearLift_inv [IsCommMonObj A] (h : IsUniformization e) :

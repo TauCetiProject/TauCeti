@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.Sections
-import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Coefficient
 
 /-!
 # The alternating form of a tensor product of line bundles
@@ -146,9 +146,7 @@ theorem lineBundleForm_tensorObj (M N : A.left.Modules)
     exact hO
   · obtain ⟨c, hc⟩ := T.exists_value_tmulRight_eq_mul T₁ T₂ z
     exact ⟨c, fun p hp ↦ hc p.2.1 p.2.2 hp⟩
-  · change T₁.value p.2.1 (z + l) * T₂.value p.2.2 (z + l) =
-      ((J₁ * J₂) (ofAdd l) z : ℂ) * (T₁.value p.2.1 z * T₂.value p.2.2 z)
-    rw [hT₁, hT₂, AutomorphyFactor.mul_apply, Units.val_mul]
+  · rw [hT₁, hT₂, AutomorphyFactor.mul_apply, Units.val_mul]
     ring
 
 /-- **The form of a tensor power** of a line bundle is the multiple of the form. -/
