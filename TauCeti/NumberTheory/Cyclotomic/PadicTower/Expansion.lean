@@ -17,7 +17,7 @@ import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 # Reduction of integral elements at a finite cyclotomic level
 
 For a primitive root `ζ` of order `p ^ (m + 1)` in a normed extension of `ℚ_[p]`,
-`IsPrimitiveRoot.exists_norm_sub_sum_le` gives a polynomial in `ζ - 1` with natural
+`IsPrimitiveRoot.exists_norm_sum_sub_le` gives a polynomial in `ζ - 1` with natural
 coefficients representing an integral element of that level modulo `p`.
 -/
 
@@ -27,7 +27,7 @@ open IntermediateField
 
 /-- In `ℚ_p(μ_{p^(m+1)})`, with `ζ` a primitive `p ^ (m + 1)`-th root of unity, an element of norm
 at most `1` is congruent modulo `p` to a polynomial in `ζ - 1` with natural coefficients. -/
-theorem IsPrimitiveRoot.exists_norm_sub_sum_le {p m : ℕ} [Fact p.Prime] {K : Type*}
+theorem IsPrimitiveRoot.exists_norm_sum_sub_le {p m : ℕ} [Fact p.Prime] {K : Type*}
     [NormedField K] [NormedAlgebra ℚ_[p] K] {ζ x : K}
     (hζ : IsPrimitiveRoot ζ (p ^ (m + 1)))
     (hx : x ∈ adjoin ℚ_[p] {y : K | y ^ p ^ (m + 1) = 1}) (hx1 : ‖x‖ ≤ 1) :

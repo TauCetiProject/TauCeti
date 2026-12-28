@@ -150,7 +150,7 @@ private theorem exists_norm_sum_pow_sub_le {x : ℂ_[p]} (hx : x ∈ padicCyclot
   -- Pass to level `m + 2`, so that there is a `p`-th root of the generator.
   obtain ⟨η, hη⟩ :=
     HasEnoughRootsOfUnity.exists_isPrimitiveRoot ℂ_[p] (p ^ (m + 2))
-  obtain ⟨d, b, hb⟩ := IsPrimitiveRoot.exists_norm_sub_sum_le (p := p)
+  obtain ⟨d, b, hb⟩ := IsPrimitiveRoot.exists_norm_sum_sub_le (p := p)
     (hη.pow (pow_pos hp.pos _) (pow_succ' p (m + 1)))
     (monotone_adjoin_pow_eq_one p ℚ_[p] ℂ_[p] m.le_succ hm) hx₀1
   refine ⟨m, d, b, η, hη, ?_⟩
