@@ -88,22 +88,29 @@ variable {p k : ℕ} {ordinary : Bool} {row : List ℕ}
     largeTable p 1 ordinary = some (range' (p + 2) (p - 1) (p + 1)) := by
   simp [largeTable, hp, hp₃, hp.ne_zero]
 
+/-- The two successive runs of an ordinary row from weight one through `p`. -/
+@[simp] theorem largeTable_ordinary (hp : p.Prime) (hp₃ : 3 < p) (hk : 1 ≤ k) (hkp : k ≤ p) :
+    largeTable p k true = some (range' (k + p + 1) (p - k) (p + 1) ++
+      range' (2 * p + 2 - k) (k - 1) (p + 1)) := by
+  by_cases h₁ : k = 1
+  · subst k
+    simp [largeTable_one hp hp₃, show 1 + p + 1 = p + 2 by omega]
+  by_cases h : k = p
+  · subst k
+    simp [largeTable, hp, hp₃, hk, show 2 * p + 2 - p = p + 2 by omega]
+  unfold largeTable
+  split_ifs <;> grind
+
 /-- At weight `p` the ordinary row starts at the same filtration as at weight one. -/
 @[simp] theorem largeTable_self_ordinary (hp : p.Prime) (hp₃ : 3 < p) :
     largeTable p p true = some (range' (p + 2) (p - 1) (p + 1)) := by
-  simp [largeTable, hp, hp₃, show 1 ≤ p by omega]
+  rw [largeTable_ordinary hp hp₃ hp.pos le_rfl]
+  simp [show 2 * p + 2 - p = p + 2 by omega]
 
 /-- At weight `p + 1` the ordinary row starts at twice the step size. -/
 @[simp] theorem largeTable_succ_ordinary (hp : p.Prime) (hp₃ : 3 < p) :
     largeTable p (p + 1) true = some (range' (2 * p + 2) (p - 1) (p + 1)) := by
   simp [largeTable, hp, hp₃, hp.ne_zero]
-
-/-- The two successive runs of an ordinary row strictly between weights one and `p`. -/
-@[simp] theorem largeTable_ordinary (hp : p.Prime) (hp₃ : 3 < p) (hk : 2 ≤ k) (hkp : k < p) :
-    largeTable p k true = some (range' (k + p + 1) (p - k) (p + 1) ++
-      range' (2 * p + 2 - k) (k - 1) (p + 1)) := by
-  unfold largeTable
-  split_ifs <;> grind
 
 /-- A nonordinary row from weight two through `p` ends by returning to its weight. -/
 @[simp] theorem largeTable_nonordinary (hp : p.Prime) (hp₃ : 3 < p) (hk : 2 ≤ k) (hkp : k ≤ p) :
@@ -215,9 +222,7 @@ theorem hasLargeShape_iff :
 /-- Changing the starting point of a cycle preserves its large-prime shape. -/
 theorem hasLargeShape_congr {row' : List ℕ} (h : row ~r row') :
     HasLargeShape p row ↔ HasLargeShape p row' := by
-  have rot (l : List ℕ) : row ~r l ↔ row' ~r l :=
-    ⟨h.symm.trans, h.trans⟩
-  simp only [hasLargeShape_iff, rot]
+  simp only [hasLargeShape_iff, rel_congr_left h]
 
 -- The two starts have the same offset (zero or p) from complementary indices
 -- r and p + 3 - r. If the second index is smaller, interchange the runs.
