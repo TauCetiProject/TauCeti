@@ -20,6 +20,8 @@ sides of a Dedekind cut of `β`.
 In a complete linear order, the hypothesis holds at every `x` as soon as every half-open interval
 `(a, b]` with `a < b` contains some `f y`, and dually with `[a, b)`. In particular it holds when the
 values of `f` are order-dense, every open interval `(a, b)` with `a < b` containing some `f y`.
+Order-dense values also determine the ends of the order: `f` sends the least element of `β`, if
+there is one, to the least element of `α`.
 
 ## Main results
 
@@ -31,6 +33,8 @@ values of `f` are order-dense, every open interval `(a, b)` with `a < b` contain
   `OrderEmbedding.sSup_image_setOfPred_apply_le_of_forall_lt` and
   `OrderEmbedding.sInf_image_setOfPred_le_apply_of_forall_lt` are the forms for values of `f` that
   are order-dense, meeting every open interval `(a, b)` with `a < b`.
+* `OrderEmbedding.isBot_apply_iff_of_forall_lt`, `OrderEmbedding.isTop_apply_iff_of_forall_lt`:
+  if the values of `f` are order-dense, `f y` is a least or a greatest element exactly when `y` is.
 
 ## References
 
@@ -70,6 +74,27 @@ theorem lowerBounds_setOfPred_le_apply (f : β ↪o α) {x : α}
   upperBounds_setOfPred_apply_le (α := αᵒᵈ) (β := βᵒᵈ) f.dual hx
 
 end Preorder
+
+section LinearOrder
+
+variable [LinearOrder α] [Preorder β]
+
+/-- If the values of `f` are order-dense in a linear order, every interval `(a, b)` with `a < b`
+containing some `f y`, then `f y` is a least element exactly when `y` is. -/
+theorem isBot_apply_iff_of_forall_lt (f : β ↪o α)
+    (hf : ∀ a b, a < b → ∃ y, a < f y ∧ f y < b) {y : β} : IsBot (f y) ↔ IsBot y := by
+  refine ⟨fun h z ↦ f.le_iff_le.1 (h (f z)), fun h x ↦ le_of_not_gt fun hx ↦ ?_⟩
+  obtain ⟨z, -, hz⟩ := hf x (f y) hx
+  exact (f.lt_iff_lt.1 hz).not_ge (h z)
+
+/-- If the values of `f` are order-dense in a linear order, every interval `(a, b)` with `a < b`
+containing some `f y`, then `f y` is a greatest element exactly when `y` is. -/
+theorem isTop_apply_iff_of_forall_lt (f : β ↪o α)
+    (hf : ∀ a b, a < b → ∃ y, a < f y ∧ f y < b) {y : β} : IsTop (f y) ↔ IsTop y :=
+  isBot_apply_iff_of_forall_lt (α := αᵒᵈ) (β := βᵒᵈ) f.dual
+    (fun a b hab ↦ let ⟨z, hbz, hza⟩ := hf b a hab; ⟨z, hza, hbz⟩)
+
+end LinearOrder
 
 section CompleteLinearOrder
 

@@ -20,21 +20,30 @@ shows that when the values of `f` are *join-dense* and *meet-dense* in `α`, eve
 the supremum of the values of `f` below it and the infimum of those above it, this extension is an
 order isomorphism. This is the universal characterisation of the Dedekind–MacNeille completion;
 Mathlib's `DedekindCut.principalIso` is the case `f = id`. The cut corresponding to `x : α` has
-on its left the `y` with `f y ≤ x`.
+on its left the `y` with `f y ≤ x`. Join-density and meet-density are also necessary for the
+extension to be surjective.
 
 In a complete *linear* order the values of `f` are join-dense and meet-dense as soon as they are
 *order-dense*, every interval `(a, b)` with `a < b` containing some `f y`: a complete linear order
-is the Dedekind completion of each of its order-dense subsets. Together with the functoriality of
-the completion under order isomorphisms, this gives the extension principle used to identify
-complete linear orders: an order isomorphism between order-dense parts of two complete linear
-orders extends uniquely to an order isomorphism of the orders. This is what turns an isomorphism
-of countable order-dense subsets, as supplied by Cantor's back-and-forth theorem
-`Order.iso_of_countable_dense`, into an isomorphism of the complete linear orders containing them.
+is the Dedekind completion of each of its order-dense subsets. If the complete linear order is
+densely ordered, the order-dense subsets are the only ones of which it is the completion.
+
+Together with the functoriality of the completion under order isomorphisms, this gives the
+extension principle used to identify complete linear orders: an order isomorphism between
+order-dense parts of two complete linear orders extends uniquely to an order isomorphism of the
+orders. This is what turns an isomorphism of countable order-dense subsets, as supplied by
+Cantor's back-and-forth theorem `Order.iso_of_countable_dense`, into an isomorphism of the
+complete linear orders containing them.
 
 Order-density is not the topological `Dense`: it also forbids gaps `a < b` with nothing in
 between, so a linear order with an order-dense subset is densely ordered. For `{0, 1}` inside
 `Set.Icc (0 : ℝ) 1` the values are neither order-dense nor join-dense, the completion
-`DedekindCut {0, 1}` has two elements, and the statements fail.
+`DedekindCut {0, 1}` has two elements, and the statements fail; this is checked in
+`TauCeti.Examples.Order.Completion`.
+
+A cut may have an empty side. This happens for the least cut of an order without a least element
+and for the greatest cut of an order without a greatest element, and for no other cut: the
+completion adds the missing ends.
 
 The results apply to a linear order in which every set has a least upper bound but for which no
 lattice structure has been built, through `TauCeti.completeLinearOrderOfIsLUB`.
@@ -43,11 +52,15 @@ lattice structure has been built, through `TauCeti.completeLinearOrderOfIsLUB`.
 
 * `DedekindCut.map`: an order isomorphism `α ≃o β` of preorders induces one of their Dedekind
   completions, with `DedekindCut.map_principal`.
+* `DedekindCut.left_eq_empty_iff`, `DedekindCut.right_eq_empty_iff`: the cuts with an empty side.
 * `DedekindCut.factorIso`: for an order embedding `f : β ↪o α` into a complete lattice with
   join-dense and meet-dense values, `DedekindCut.factorEmbedding f` as an order isomorphism.
 * `DedekindCut.surjective_factorEmbedding`: the corresponding surjectivity statement, and
   `DedekindCut.surjective_factorEmbedding_of_forall_lt` for order-dense values in a complete
   linear order.
+* `DedekindCut.surjective_factorEmbedding_iff`: join-density and meet-density are necessary;
+  `DedekindCut.surjective_factorEmbedding_iff_forall_lt`: so is order-density in a densely ordered
+  complete linear order.
 * `TauCeti.existsUnique_orderIso_comp_eq_comp`: an order isomorphism `ι : γ ≃o δ` between
   partial orders embedded join- and meet-densely in complete lattices `α` and `β` extends uniquely
   to an order isomorphism `α ≃o β`; `TauCeti.existsUnique_orderIso_extending` is the form for
@@ -116,6 +129,44 @@ theorem map_map (e₁ : α ≃o β) (e₂ : β ≃o γ) (A : DedekindCut α) :
 
 end Map
 
+section Ends
+
+variable [Preorder α]
+
+/-- The principal cut at `a` is the least cut exactly when `a` is a least element. -/
+@[simp]
+theorem principal_eq_bot_iff {a : α} : principal a = ⊥ ↔ IsBot a := by
+  rw [← le_bot_iff, principal_le_iff, ← lowerBounds_right]
+  simp [IsBot, mem_lowerBounds]
+
+/-- The principal cut at `a` is the greatest cut exactly when `a` is a greatest element. -/
+@[simp]
+theorem principal_eq_top_iff {a : α} : principal a = ⊤ ↔ IsTop a := by
+  rw [← top_le_iff, le_principal_iff, ← upperBounds_left]
+  simp [IsTop, mem_upperBounds]
+
+/-- The left side of a cut is empty exactly when the cut is the least one and the order has no
+least element. -/
+theorem left_eq_empty_iff {A : DedekindCut α} : A.left = ∅ ↔ A = ⊥ ∧ NoBotOrder α := by
+  have h (hA : A.left = ∅) : A = ⊥ := le_bot_iff.1 <| left_subset_left_iff.1 <| by simp [hA]
+  refine ⟨fun hA ↦ ⟨h hA, noBotOrder_iff.2 fun a ha ↦ ?_⟩, ?_⟩
+  · simpa [hA] using principal_le_iff.1 (principal_eq_bot_iff.2 ha ▸ bot_le : principal a ≤ A)
+  · rintro ⟨rfl, _⟩
+    exact eq_empty_of_forall_notMem fun a ha ↦
+      not_isBot a (principal_eq_bot_iff.1 (le_bot_iff.1 (principal_le_iff.2 ha)))
+
+/-- The right side of a cut is empty exactly when the cut is the greatest one and the order has no
+greatest element. -/
+theorem right_eq_empty_iff {A : DedekindCut α} : A.right = ∅ ↔ A = ⊤ ∧ NoTopOrder α := by
+  have h (hA : A.right = ∅) : A = ⊤ := top_le_iff.1 <| right_subset_right_iff.1 <| by simp [hA]
+  refine ⟨fun hA ↦ ⟨h hA, noTopOrder_iff.2 fun a ha ↦ ?_⟩, ?_⟩
+  · simpa [hA] using le_principal_iff.1 (principal_eq_top_iff.2 ha ▸ le_top : A ≤ principal a)
+  · rintro ⟨rfl, _⟩
+    exact eq_empty_of_forall_notMem fun a ha ↦
+      not_isTop a (principal_eq_top_iff.1 (top_le_iff.1 (le_principal_iff.2 ha)))
+
+end Ends
+
 section CompleteLattice
 
 variable [CompleteLattice α] [PartialOrder β]
@@ -176,6 +227,26 @@ theorem surjective_factorEmbedding (hjoin : ∀ x, sSup (f '' {y | f y ≤ x}) =
     (hmeet : ∀ x, sInf (f '' {y | x ≤ f y}) = x) : Surjective (factorEmbedding f) :=
   (factorIso f hjoin hmeet).surjective
 
+/-- A complete lattice `α` is the Dedekind completion of the part given by `f : β ↪o α` exactly
+when that part is join-dense and meet-dense, every element of `α` being both the supremum of the
+values of `f` below it and the infimum of those above it. -/
+theorem surjective_factorEmbedding_iff : Surjective (factorEmbedding f) ↔
+    (∀ x, sSup (f '' {y | f y ≤ x}) = x) ∧ ∀ x, sInf (f '' {y | x ≤ f y}) = x := by
+  refine ⟨fun h ↦ ⟨fun x ↦ ?_, fun x ↦ ?_⟩, fun h ↦ surjective_factorEmbedding f h.1 h.2⟩
+  · obtain ⟨A, rfl⟩ := h x
+    refine le_antisymm (sSup_le <| forall_mem_image.2 fun y hy ↦ hy) ?_
+    rw [factorEmbedding_apply]
+    exact sSup_le_sSup <| image_mono fun y hy ↦ le_sSup (mem_image_of_mem f hy)
+  · refine le_antisymm ?_ (le_sInf <| forall_mem_image.2 fun y hy ↦ hy)
+    -- The infimum is itself the value at a cut `B`, and every `y` to the right of `A` is to the
+    -- right of `B`.
+    obtain ⟨A, rfl⟩ := h x
+    obtain ⟨B, hB⟩ := h (sInf (f '' {y | factorEmbedding f A ≤ f y}))
+    rw [← hB, (factorEmbedding f).le_iff_le, ← right_subset_right_iff]
+    intro y hy
+    rw [← le_principal_iff, ← (factorEmbedding f).le_iff_le, factorEmbedding_principal] at hy ⊢
+    exact hB.trans_le (sInf_le (mem_image_of_mem f hy))
+
 end CompleteLattice
 
 section CompleteLinearOrder
@@ -190,6 +261,17 @@ theorem surjective_factorEmbedding_of_forall_lt (f : β ↪o α)
     (hf : ∀ a b, a < b → ∃ y, a < f y ∧ f y < b) : Surjective (factorEmbedding f) :=
   surjective_factorEmbedding f (f.sSup_image_setOfPred_apply_le_of_forall_lt hf)
     (f.sInf_image_setOfPred_le_apply_of_forall_lt hf)
+
+/-- A densely ordered complete linear order `α` is the Dedekind completion of the part given by
+`f : β ↪o α` exactly when that part is order-dense, every interval `(a, b)` with `a < b`
+containing some `f y`. -/
+theorem surjective_factorEmbedding_iff_forall_lt [DenselyOrdered α] (f : β ↪o α) :
+    Surjective (factorEmbedding f) ↔ ∀ a b, a < b → ∃ y, a < f y ∧ f y < b := by
+  refine ⟨fun h a b hab ↦ ?_, surjective_factorEmbedding_of_forall_lt f⟩
+  obtain ⟨c, hac, hcb⟩ := exists_between hab
+  rw [← ((surjective_factorEmbedding_iff f).1 h).1 c, lt_sSup_iff] at hac
+  obtain ⟨_, ⟨y, hy, rfl⟩, hay⟩ := hac
+  exact ⟨y, hay, hy.trans_lt hcb⟩
 
 end CompleteLinearOrder
 
