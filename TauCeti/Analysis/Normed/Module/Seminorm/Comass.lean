@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.Seminorm.OpNorm
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
 public import TauCeti.LinearAlgebra.Alternating.PairedWedge
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # The comass of an alternating map for a given seminorm
@@ -270,20 +271,11 @@ private theorem tendsto_comass_left (hc : 0 < c) (hN₀ : ∀ v, c * ‖v‖ ≤
       nlinarith [(abs_le.1 (hx v)).2, mul_nonneg hr'.le (mul_nonneg hc.le (norm_nonneg v))]
     · have := mul_le_mul_of_nonneg_left (hxl v) hr'.le
       nlinarith [(abs_le.1 (hx v)).1]
-  -- For `b' < b` some `r > 1` has `r ^ k * b' < b`.
-  have hpow {b' b : ℝ} (hb : b' < b) : ∃ r > (1 : ℝ), r ^ Fintype.card ι * b' < b := by
-    have h : Continuous fun r : ℝ ↦ r ^ Fintype.card ι * b' := by fun_prop
-    have h' := (h.tendsto 1).mono_left (nhdsWithin_le_nhds (s := Set.Ioi 1))
-    rw [one_pow, one_mul] at h'
-    exact (((h'.eventually_lt_const hb).and self_mem_nhdsWithin).exists).imp fun _ h ↦ h.symm
-  refine tendsto_order.2 ⟨fun b hb ↦ ?_, fun b hb ↦ ?_⟩ <;>
-    obtain ⟨r, hr, hrb⟩ := hpow hb
-  · filter_upwards [hratio r hr, hlow] with x hx hxl
-    exact lt_of_mul_lt_mul_left (hrb.trans_le (comass_le_pow_mul hx.1
-      (norm_apply_le_mul_norm_mul (half_pos hc) hxl)))
-      (pow_nonneg (zero_le_one.trans (le_of_lt hr)) _)
-  · filter_upwards [hratio r hr] with x hx
-    exact (comass_le_pow_mul hx.2 (norm_apply_le_mul_norm_mul hc hN₀)).trans_lt hrb
+  refine TauCeti.tendsto_of_forall_eventually_le_pow_mul (Fintype.card ι) tendsto_const_nhds
+    fun r hr ↦ ?_
+  filter_upwards [hratio r hr, hlow] with x hx hxl
+  exact ⟨comass_le_pow_mul hx.2 (norm_apply_le_mul_norm_mul hc hN₀),
+    comass_le_pow_mul hx.1 (norm_apply_le_mul_norm_mul (half_pos hc) hxl)⟩
 
 /-- **Joint continuity of the comass.** Let seminorms `N x` on `V` converge to `N₀` uniformly on the
 unit ball, let `N₀` be bounded below by a positive multiple of the norm, and let continuous

@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Spectral.Taut
+import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.QuasiSeparated
 
 /-!
 # Gluing two-point spaces along a generic point
-
-If every point of a compact set has a finite neighborhood relative to that set, the set is finite.
-A space in which every point has a finite neighborhood is quasi-separated.
 
 Suppose every pair `{η, x}` is open, including the singleton obtained when `x = η`.
 A compact subset lies in finitely many of these two-point charts, so it is finite.
@@ -22,27 +21,8 @@ the compact open singleton `{η}` has noncompact closure, so the space is not ta
 public section
 
 open Set
-open scoped Topology
 
-variable {X : Type*} [TopologicalSpace X]
-
-/-- A compact set is finite if each of its points has a finite neighborhood relative to the set. -/
-theorem IsCompact.finite_of_finite_nhdsWithin {s : Set X} (hs : IsCompact s)
-    (h : ∀ x ∈ s, ∃ U ∈ 𝓝[s] x, U.Finite) : s.Finite := by
-  choose U hU hfin using h
-  obtain ⟨t, ht⟩ := hs.elim_nhdsWithin_subcover' U hU
-  exact (t.finite_toSet.biUnion (t := fun x : s ↦ U x x.property)
-    fun x _ ↦ hfin x x.property).subset ht
-
-/-- A space in which every point has a finite neighborhood is quasi-separated. -/
-theorem TauCeti.quasiSeparatedSpace_of_finite_nhds (h : ∀ x : X, ∃ U ∈ 𝓝 x, U.Finite) :
-    QuasiSeparatedSpace X where
-  inter_isCompact _ V _ hU _ _ :=
-    ((hU.finite_of_finite_nhdsWithin fun x _ ↦ by
-      obtain ⟨W, hW, hf⟩ := h x
-      exact ⟨W, mem_nhdsWithin_of_mem_nhds hW, hf⟩).inter_of_left V).isCompact
-
-variable {η : X}
+variable {X : Type*} [TopologicalSpace X] {η : X}
 
 /-- A compact set is finite if every point in it lies in an open pair with a fixed point. -/
 theorem IsCompact.finite_of_isOpen_pair {s : Set X} (hs : IsCompact s)
