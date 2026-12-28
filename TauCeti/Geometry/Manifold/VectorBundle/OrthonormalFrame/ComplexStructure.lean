@@ -92,7 +92,7 @@ theorem contMDiffOn_localUnitaryFrame [FiniteDimensional ℝ F] [ContinuousFiber
     (cF : Module.Basis (Fin 4) ℝ F) (β : OrthonormalBasis (Fin 4) ℝ V) (c : V)
     (hJ : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) n
       fun v : TotalSpace F E ↦ (⟨v.proj, J v.proj v.snd⟩ : TotalSpace F E))
-    (hJ₂ : ∀ b v, J b (J b v) = -v) :
+    (hJ₂ : ∀ y ∈ unitaryFrameBaseSet J e cF β c, ∀ v, J y (J y v) = -v) :
     ContMDiffOn IB (IB.prod (Unitary.model (V →L[ℝ] V))) n
       (fun y ↦ ManifoldTotalSpace.homeomorph (unitary (V →L[ℝ] V)) (Fiber ℝ F E V)
         ⟨y, localUnitaryFrame J e cF β c y⟩) (unitaryFrameBaseSet J e cF β c) := by
@@ -102,7 +102,7 @@ theorem contMDiffOn_localUnitaryFrame [FiniteDimensional ℝ F] [ContinuousFiber
     (OrthonormalBasis.contMDiffOn_unitaryToAdaptedFourBasis_comp β c
       ((contMDiffOn_localComplexStructure e cF β hJ).mono
         fun _ hy ↦ (mem_unitaryFrameBaseSet_iff.1 hy).1)
-      (fun y _ v ↦ localComplexStructure_apply_apply e cF β hJ₂ y v)
+      (fun y hy ↦ localComplexStructure_apply_apply e cF β (hJ₂ y hy))
       fun y hy ↦ (mem_unitaryFrameBaseSet_iff.1 hy).2)
 
 end Local
@@ -144,9 +144,11 @@ private theorem contMDiffOn_extendSection_unitarySectionAtlas [FiniteDimensional
         ⟨y, ((unitarySectionAtlas hJ hJ₂ hJ₀ hF).extendSection x y).val⟩)
       ((unitarySectionAtlas hJ hJ₂ hJ₀ hF).baseSet x) := by
   have : Fact (finrank ℝ ℝ⁴ = 4) := ⟨finrank_euclideanSpace_fin⟩
-  obtain ⟨cF, β, c, h, h'⟩ := exists_sectionAt_unitarySectionAtlas_eq hJ hJ₂ hJ₀ hF x
+  obtain ⟨cF, β, -, -, hx⟩ := exists_sectionAt_unitarySectionAtlas_eq hJ hJ₂ hJ₀ hF
+  obtain ⟨j, h, h'⟩ := hx x
   rw [h]
-  exact (contMDiffOn_localUnitaryFrame (trivializationAt F E x) cF β c hJs hJ₂).congr
+  exact (contMDiffOn_localUnitaryFrame (trivializationAt F E x) cF β (β j) hJs
+    fun y _ ↦ hJ₂ y).congr
     fun y hy ↦ by
       rw [SectionAtlas.extendSection_of_mem _ (h.ge hy), h']
 

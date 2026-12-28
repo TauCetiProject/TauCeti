@@ -98,6 +98,13 @@ theorem extendSection_of_mem {x b : B} (h : b ∈ A.baseSet x) :
     A.extendSection x b = A.sectionAt x b h :=
   dite_eq_left h
 
+/-- Outside its base set, the extended section takes at `b` the value of the section chosen at `b`
+itself. -/
+@[simp]
+theorem extendSection_of_notMem {x b : B} (h : b ∉ A.baseSet x) :
+    A.extendSection x b = A.sectionAt b b (A.mem_baseSet b) :=
+  dite_eq_right h
+
 theorem continuousOn_extendSection (x : B) :
     ContinuousOn (fun b ↦ TotalSpace.mk' G b (A.extendSection x b)) (A.baseSet x) :=
   continuousOn_iff_continuous_domRestrict.2 <| (A.continuous_sectionAt x).congr fun b ↦ by
@@ -122,12 +129,14 @@ theorem baseSet_trivAt (x : B) : (A.trivAt x).baseSet = A.baseSet x :=
 
 /-- In the trivialization determined by the section chosen at `x`, the fibre coordinate of a point
 over its base set is the quotient of the point by the section. -/
+@[simp]
 theorem trivAt_apply {x : B} {p : TotalSpace G P} (hp : p.proj ∈ A.baseSet x) :
     A.trivAt x p = (p.proj, division G (A.sectionAt x p.proj hp) p.snd) := by
   rw [trivAt, trivializationOfSection_apply, A.extendSection_of_mem hp]
 
 /-- The inverse of the trivialization determined by the section chosen at `x` acts on the
 section. -/
+@[simp]
 theorem trivAt_symm_apply {x b : B} (hb : b ∈ A.baseSet x) (g : G) :
     (A.trivAt x).toOpenPartialHomeomorph.symm (b, g) = ⟨b, op g • A.sectionAt x b hb⟩ := by
   rw [trivAt, trivializationOfSection_symm_apply, A.extendSection_of_mem hb]

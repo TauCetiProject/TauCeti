@@ -97,15 +97,14 @@ theorem contMDiffFiberBundle_reductionLift_withSectionAtlas :
   let := d.chartedSpace
   have hk : k ≤ ∞ := ENat.LEInfty.out
   have := d.lieGroup
-  refine A.contMDiffFiberBundle fun x x' y hy ↦ ?_
+  refine A.contMDiffFiberBundle fun x x' ↦ ?_
   -- Smoothness of the quotients is tested in the orthogonal group.
   have h : ContMDiffOn IB IO k
       (fun b ↦ (division H (A.extendSection x' b) (A.extendSection x b) : O(n)))
       (A.baseSet x ∩ A.baseSet x') :=
     (((hA x').mono inter_subset_right).division ((hA x).mono inter_subset_left)).congr
       fun y _ ↦ coe_division_reductionLift hS _ _
-  exact ((d.isSmoothEmbedding_subtypeVal.of_le hk).contMDiffAt_iff_comp.2 (h.contMDiffAt
-    (((A.isOpen_baseSet x).inter (A.isOpen_baseSet x')).mem_nhds hy))).contMDiffWithinAt
+  exact (d.isSmoothEmbedding_subtypeVal.of_le hk).contMDiffOn_iff_comp.2 h
 
 /-- **The inclusion of a reduction with `C^k` local sections into the orthonormal frame bundle is
 `C^k`**, for the atlas determined by the sections. -/

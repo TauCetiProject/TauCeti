@@ -79,15 +79,17 @@ theorem contMDiffOn_extendSection
   have key (b : B) (hb : b ∈ A.baseSet x) : TotalSpace.mk' G b (A.extendSection x b) =
       (A.trivAt x).toOpenPartialHomeomorph.symm (b, 1) := by
     rw [A.trivAt_symm_apply hb, op_one, one_smul, A.extendSection_of_mem hb]
-  have hmem := A.memTrivializationAtlas_fiberBundle_iff.2 ⟨x, rfl⟩
   have hU := A.baseSet_trivAt x
+  have ht := A.trivializationAt_fiberBundle x
   -- `A.trivAt x` refers to the given bundle, which the new `FiberBundle` instance shadows.
-  generalize A.trivAt x = t at key hmem hU
+  generalize A.trivAt x = t at key hU ht
   let := A.fiberBundle
-  refine ((ManifoldTotalSpace.contMDiffOn_trivialization_symm t).comp
-    (contMDiffOn_id.prodMk (contMDiffOn_const (c := (1 : G))))
-    fun b hb ↦ t.mem_target.2 (hU.ge hb)).congr fun b hb ↦ ?_
-  exact congrArg (ManifoldTotalSpace.homeomorph G P) (key b hb)
+  subst ht
+  rw [← hU] at key ⊢
+  exact (contMDiffOn_preferredSection x).congr fun b hb ↦
+    (congrArg (ManifoldTotalSpace.homeomorph G P)
+      ((key b hb).trans (homeomorph_symm_preferredSection hb).symm)).trans
+        (Homeomorph.apply_symm_apply _ _)
 
 end SectionAtlas
 
