@@ -19,8 +19,8 @@ Let `σ` be a smooth two-form on a manifold `M`, `γ : [0, 1] → M` a path and 
 linear isomorphisms along `γ` preserving `σ`, such as the linearized flow along a periodic orbit of
 a Hamiltonian. Its Conley–Zehnder index read in a symplectic frame `χ` along `γ`
 (`TauCeti.SmoothTwoForm.frameConleyZehnderIndex`) depends on the frame: changing the frame by a
-loop `g` of linear symplectic maps of the model adds `2 μ(g)`
-(`TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_add_maslovIndex`).
+loop `g` of linear symplectic maps of the model subtracts `2 μ(g)`
+(`TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_sub_maslovIndex`).
 
 Fix a Lagrangian subspace `L₀` of the model `(W, ω₀)`, and suppose that the frames carry `L₀` onto
 prescribed subspaces `Λ(t)` of the tangent spaces along `γ`, for instance the vertical tangent
@@ -119,9 +119,9 @@ theorem frameConleyZehnderIndex_eq_of_map_eq {χ χ' : ∀ t, W ≃L[ℝ] Tangen
     (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v) :
     frameConleyZehnderIndex ω₀ hχ' hΦ hΦσ = frameConleyZehnderIndex ω₀ hχ hΦ hΦσ := by
   -- The change of frame `χ(t)⁻¹ ∘ χ'(t)` maps `L₀` into itself, so its Maslov index vanishes.
-  rw [frameConleyZehnderIndex_eq_add_maslovIndex hχ hχ' hper hΦ hΦσ,
+  rw [frameConleyZehnderIndex_eq_sub_maslovIndex hχ hχ' hper hΦ hΦσ,
     SymplecticForm.maslovIndex_eq_zero_of_mapsTo hL₀ _ _ fun t v hv ↦ ?_, Int.cast_zero,
-    mul_zero, add_zero]
+    mul_zero, sub_zero]
   obtain ⟨w, hw, hwv⟩ : χ' t v ∈ L₀.map (χ t : W →ₗ[ℝ] TangentSpace I (γ t)) :=
     hL t ▸ Submodule.mem_map_of_mem hv
   rw [transitionLoop_apply, ← hwv]
@@ -209,8 +209,8 @@ theorem frameConleyZehnderIndex_eq_of_map_eq_of_monodromy
     -- Unfold the composites pointwise; their middle factors are only definitionally typed.
     change (B 0).symm ((χ 0).symm (χ' 0 (B 0 v))) = (B 1).symm ((χ 1).symm (χ' 1 (B 1 v)))
     rw [hB₀, hB₀s, hB₁, hB₁s, hχ'T, hT, hχs, hT]
-  rw [frameConleyZehnderIndex_eq_add_maslovIndex (hχ.trans_of_continuous hB hBω)
-      (hχ'.trans_of_continuous hB hBω) hper hΦ hΦσ, add_eq_left, mul_eq_zero,
+  rw [frameConleyZehnderIndex_eq_sub_maslovIndex (hχ.trans_of_continuous hB hBω)
+      (hχ'.trans_of_continuous hB hBω) hper hΦ hΦσ, sub_eq_self, mul_eq_zero,
     Int.cast_eq_zero]
   refine Or.inr ?_
   -- The change of frame `g(t) = χ(t)⁻¹ ∘ χ'(t)` of the twisted frames, from `g 0` to `T g 0 T`.

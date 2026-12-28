@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Tangent
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 
 /-!
 # Unipotent radicals of closed subgroups
@@ -81,9 +82,8 @@ theorem mem_unipotentRadical (B : HopfIdeal k G) (x : G) :
 /-- The unipotent radical of `B` is contained in `B`. The inequality is reversed on defining
 ideals. -/
 theorem le_unipotentRadical (B : HopfIdeal k G) : B ≤ B.unipotentRadical := by
-  intro x hx
-  rw [mem_unipotentRadical, (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr hx]
-  exact zero_mem _
+  rw [unipotentRadical]
+  exact CommHopfAlgCat.le_comapOfSurjective_mkQuotient _
 
 /-- The coordinate algebra of `R_u(B)` computed inside `G` is that of the unipotent radical of the
 coordinate algebra of `B`. -/

@@ -43,10 +43,11 @@ infinite, the real variance `Var[·; ν]` is `0` by convention, the constant `d 
   steps `k - c` have maximal span one.
 * `MeasureTheory.Measure.hasMaximalSpan_map_natCast_eval_infinitePi`,
   `MeasureTheory.Measure.hasMaximalSpan_map_sub_one_eval_infinitePi`,
-  `MeasureTheory.Measure.infinitePi_real_setOf_sum_natCast_eq` and
-  `MeasureTheory.Measure.integral_natCast_eval_infinitePi`: the span, the law of the sums and the
-  mean of independent offspring numbers read as integers, the form in which the lattice local limit
-  theorems take them, and the span of the steps `ω i - 1`.
+  `MeasureTheory.Measure.infinitePi_real_setOf_sum_natCast_eq`,
+  `MeasureTheory.Measure.integral_natCast_eval_infinitePi` and
+  `MeasureTheory.Measure.variance_natCast_eval_infinitePi`: the span, the law of the sums, the mean
+  and the variance of independent offspring numbers read as integers or as real numbers, the form in
+  which the lattice local limit theorems take them, and the span of the steps `ω i - 1`.
 * `MeasureTheory.Measure.integral_sub_one_eval_infinitePi` and
   `MeasureTheory.Measure.variance_sub_one_eval_infinitePi`: the mean and the variance of the steps
   `ω i - 1`.
@@ -145,6 +146,13 @@ theorem integral_natCast_eval_infinitePi (ν : Measure ℕ) [IsProbabilityMeasur
   ((ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ι)).hasLaw i).integral_comp
     (f := fun k : ℕ ↦ (k : ℝ)) .of_discrete
 
+/-- The variance of each number of a family of independent numbers of law `ν` is the variance of
+`ν`. If `ν` has no finite second moment, both sides are `0` by the convention of `variance`. -/
+theorem variance_natCast_eval_infinitePi (ν : Measure ℕ) [IsProbabilityMeasure ν] {ι : Type*}
+    (i : ι) : Var[fun ω : ι → ℕ ↦ (ω i : ℝ); infinitePi fun _ : ι ↦ ν] =
+      Var[fun k : ℕ ↦ (k : ℝ); ν] :=
+  (measurePreserving_eval_infinitePi (fun _ : ι ↦ ν) i).variance_fun_comp .of_discrete
+
 /-- The steps `k - c` of a walk whose offspring law `ν` charges `0` and has span `1` have maximal
 span one, for every shift `c`. For `c = 1` these are the steps of the Łukasiewicz path. A
 probability law with `ν.offspringMean ≤ 1` other than `δ₁` charges `0`
@@ -218,7 +226,7 @@ theorem localLimit_convolutionPower_offspringSpan (ν : Measure ℕ) [IsProbabil
   have hcast := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
     (f := (Nat.cast : ℕ → ℤ)) .of_discrete
   have hvar : Var[fun ω : ℕ → ℕ ↦ (ω 0 : ℝ); P] = Var[fun k : ℕ ↦ (k : ℝ); ν] :=
-    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) 0).variance_fun_comp .of_discrete
+    variance_natCast_eval_infinitePi ν 0
   have hmean : ∫ ω, (ω 0 : ℝ) ∂P = ∫ k, (k : ℝ) ∂ν := integral_natCast_eval_infinitePi ν 0
   refine localLimit_convolutionPower_offspringSpan_of_infinitePi ν fun ε hε ↦ ?_
   filter_upwards [localLimit_lattice_of_hasMaximalSpan (P := P) (fun i ω ↦ (ω i : ℤ))
@@ -276,8 +284,7 @@ theorem tendsto_sqrt_mul_convolutionPower_offspringSpan (ν : Measure ℕ) [IsPr
     simp [hν, convolutionPower_dirac, measureReal_def, variance_dirac, -convolutionPower_succ]
   have hd : ν.offspringSpan ≠ 0 :=
     offspringSpan_eq_zero_iff_offspringMean_eq_zero.not.2 (by simp [hcrit])
-  have hmean : ∫ k, (k : ℝ) ∂ν = 1 := by
-    rw [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, hcrit, ENNReal.toReal_one]
+  have hmean := integral_natCast_eq_one_of_offspringMean_eq_one hcrit
   set v := (Var[fun k : ℕ ↦ (k : ℝ); ν]).toNNReal
   have hcont : Continuous (gaussianPDFReal 0 v) := by
     rw [gaussianPDFReal_def]
@@ -324,7 +331,7 @@ theorem isEquivalent_bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure
     have h0 : ν {0} = 0 := by
       by_contra h0
       have := ae_iff_of_countable.1 hae 0 h0
-      simp [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, hcrit] at this
+      simp [integral_natCast_eq_one_of_offspringMean_eq_one hcrit] at this
     have hzero (j : ℕ) : (bgwLaw ν).real
         {T : LocallyFiniteTree | T.vertexCount = (ν.offspringSpan * j + 1 : ℕ)} = 0 := by
       rw [measureReal_def, bgwLaw_vertexCount_of_forall_two_le ν (fun k hk ↦ ?_)

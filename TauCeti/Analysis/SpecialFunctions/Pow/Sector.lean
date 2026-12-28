@@ -46,6 +46,8 @@ from its principal root is `TauCeti.cpow_inv_cpow_of_arg_mem_Ioc`.
 * `TauCeti.eq_zero_or_one_or_neg_one_of_arg_mul_exp_int_mul_pi_mul_I`: the principal phase of
   `z e^{mπi}` is `arg z + mπ` only for `m = 0`, for `m = 1` with `z ≠ 0` and `arg z ≤ 0`, and for
   `m = -1` with `0 < arg z`; in the last two cases `z e^{mπi} = -z`.
+* `Complex.I_mul_cpow`, `Complex.neg_I_mul_cpow`: `(± i z)^s = e^{± iπs/2} z^s`, with the upper
+  sign for `arg z ≤ π / 2` and the lower sign for `-(π / 2) < arg z`.
 * `Complex.norm_one_add_cpow_le_of_abs_arg_le`: on the sector `|arg u| ≤ π - δ` the power
   `(1 + u) ^ c` grows at most like `(1 + ‖u‖) ^ max 0 c.re`.
 * `Complex.tendsto_cpow_cobounded_sector`: for `r > 0`, `z ↦ z ^ r` carries infinity in the
@@ -253,6 +255,19 @@ theorem eq_zero_or_one_or_neg_one_of_arg_mul_exp_int_mul_pi_mul_I {z : ℂ} {m :
 end TauCeti
 
 namespace Complex
+
+/-- `(i z)^s = e^{iπs/2} z^s` for `arg z ≤ π / 2`. For `z ≠ 0`, `i z` has the principal argument
+`arg z + π / 2` (`Complex.arg_I_mul`). The formula also holds at `z = 0`. -/
+theorem I_mul_cpow {z : ℂ} (hz : arg z ≤ Real.pi / 2) (s : ℂ) :
+    (I * z) ^ s = exp (s * Real.pi * I / 2) * z ^ s := by
+  rw [mul_cpow (by rw [arg_I]; constructor <;> linarith [neg_pi_lt_arg z, Real.pi_pos]), I_cpow]
+
+/-- `(-i z)^s = e^{-iπs/2} z^s` for `-(π / 2) < arg z`. For `z ≠ 0`, `-i z` has the principal
+argument `arg z - π / 2` (`Complex.arg_neg_I_mul`). The formula also holds at `z = 0`. -/
+theorem neg_I_mul_cpow {z : ℂ} (hz : -(Real.pi / 2) < arg z) (s : ℂ) :
+    (-I * z) ^ s = exp (-(s * Real.pi * I / 2)) * z ^ s := by
+  rw [mul_cpow (by rw [arg_neg_I]; constructor <;> linarith [arg_le_pi z, Real.pi_pos]),
+    neg_I_cpow]
 
 /-- On the sector `|arg u| ≤ π - δ`, `δ > 0`, the power `(1 + u) ^ c` grows at most like
 `(1 + ‖u‖) ^ max 0 c.re`. On the right half-plane `Complex.norm_one_add_cpow_le` gives the same

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Tame.Quotient
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
+public import TauCeti.NumberTheory.LocalField.Unramified.Cohomology
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Evaluation
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Cocycle
 
 /-!
@@ -46,6 +48,9 @@ through the tame quotient `toTameQuotient K`. Consequently:
 * `TauCeti.TameCohomology.smul_apply_eq_natCard_smul_of_isArithFrobeniusLift_of_mem_inertiaSubgroup`
   : when `I_K` acts trivially on `M`, `σ • c τ = Nat.card 𝓀[K] • c τ` for any arithmetic Frobenius
   lift `σ` and `τ ∈ I_K`.
+* `TauCeti.TameCohomology.mem_unramifiedH1_iff_evalCoinvariants_eq_zero`: for a discrete
+  `p`-torsion-free module of `Gal(Kˢ/K)` with trivial `P_K`-action, a class of `H¹` is unramified
+  exactly when its value at a tame generator `τ` vanishes in the coinvariants `M ⧸ (τ - 1) M`.
 
 ## References
 
@@ -60,7 +65,7 @@ open scoped ValuativeRel
 
 namespace TauCeti.TameCohomology
 
-variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 variable {M : Type*} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
   [DistribMulAction (Field.absoluteGaloisGroup K) M] [DiscreteTopology M]
 
@@ -179,5 +184,47 @@ theorem smul_apply_eq_natCard_smul_of_isArithFrobeniusLift_of_mem_inertiaSubgrou
     map_pow_of_smul_eq_self_of_mem_Z1 c.property (hI τ hτ),
     add_comm ((c : Field.absoluteGaloisGroup K → M) σ)] at heq
   exact add_right_cancel heq
+
+section Unramified
+
+variable {N : Type*} [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
+  [DiscreteTopology N] [DistribMulAction (AbsoluteGaloisGroup K) N]
+  [ContinuousSMul (AbsoluteGaloisGroup K) N]
+
+/-- **Unramified classes are detected at a tame generator.** Let `N` be a discrete
+`Gal(Kˢ/K)`-module without `p`-torsion (`p = ringChar 𝓀[K]`) on which wild inertia acts trivially,
+and `τ` a topological generator of tame inertia. A class `x ∈ H¹(Gal(Kˢ/K), N)` is unramified
+exactly when its value at `τ` vanishes in the coinvariants `N ⧸ (τ - 1) N`, that is, when `x` has a
+cocycle representative vanishing at `τ` (`TauCeti.ContCohomology.H1.evalCoinvariants_eq_zero_iff`).
+The group elements are read in `Gal(Kˢ/K)` through `TauCeti.absoluteGaloisGroupRestrictEquiv`. -/
+theorem mem_unramifiedH1_iff_evalCoinvariants_eq_zero
+    (hP : ∀ g ∈ wildInertiaSubgroup K, ∀ m : N, absoluteGaloisGroupRestrictEquiv K g • m = m)
+    (hM : ∀ m : N, ringChar 𝓀[K] • m = 0 → m = 0) (τ : inertiaSubgroup K)
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
+    (x : H1 (AbsoluteGaloisGroup K) N) :
+    x ∈ unramifiedH1 K N ↔
+      H1.evalCoinvariants (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K))
+        x = 0 := by
+  rw [mem_unramifiedH1_iff]
+  refine (separableClosureInertiaSubgroup K).explicitRes1_eq_zero_iff_evalCoinvariants_eq_zero
+    (absoluteGaloisGroupRestrictEquiv_mem_separableClosureInertiaSubgroup_iff.2 τ.property)
+    fun z _ hz g hg ↦ ?_
+  -- Read `N` as a module of `Field.absoluteGaloisGroup K` and `z` as a cocycle of that group.
+  let : DistribMulAction (Field.absoluteGaloisGroup K) N :=
+    DistribMulAction.compHom N (absoluteGaloisGroupRestrictEquiv K).toMonoidHom
+  let z' : Z1 (Field.absoluteGaloisGroup K) N :=
+    cocyclesMap1 _ N _ N (absoluteGaloisGroupRestrictEquiv K).toContinuousMonoidHom
+      -- The action through `compHom` is the restricted action by definition.
+      (AddMonoidHom.id N) continuous_id (fun _ _ ↦ rfl) z
+  have hz' (σ : Field.absoluteGaloisGroup K) :
+      (z' : Field.absoluteGaloisGroup K → N) σ =
+        (z : AbsoluteGaloisGroup K → N) (absoluteGaloisGroupRestrictEquiv K σ) :=
+    cocyclesMap1_apply _ _ _ _ _ _ _ _ z σ
+  obtain ⟨σ, rfl⟩ := (absoluteGaloisGroupRestrictEquiv K).surjective g
+  rw [← hz']
+  exact apply_eq_zero_of_mem_inertiaSubgroup_of_tameGenerator hP hM z' τ hτ ((hz' _).trans hz)
+    (absoluteGaloisGroupRestrictEquiv_mem_separableClosureInertiaSubgroup_iff.1 hg)
+
+end Unramified
 
 end TauCeti.TameCohomology

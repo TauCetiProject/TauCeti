@@ -92,7 +92,9 @@ theorem extend_scalars_of_semilinear_eq {F E A ι : Type*} [CommRing F] [Field E
   rw [TauCeti.algebraicIndependent_iff_linearIndependent_monomial] at h ⊢
   let P : A →ₛₗ[σ] A :=
     { toFun := ψ, map_add' := map_add ψ, map_smul' := fun c a ↦ by simp [Algebra.smul_def, hψ] }
-  refine h.extend_scalars_of_semilinear_eq hσ P .id Function.injective_id fun d ↦ ?_
+  refine h.extend_scalars_of_semilinear_eq
+    (fun x hx ↦ (hσ x hx).imp fun a ha ↦ (Algebra.algebraMap_eq_smul_one a).symm.trans ha)
+    P .id Function.injective_id fun d ↦ ?_
   simp [P, Finsupp.prod, hx]
 
 end AlgebraicIndependent

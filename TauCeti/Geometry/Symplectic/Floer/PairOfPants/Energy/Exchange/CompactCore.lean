@@ -130,11 +130,11 @@ variable {E G V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Top
   {I : ModelWithCorners ℝ E G} [FiniteDimensional ℝ E] [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
   [T2Space M]
-  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀]
-  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
+  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀]
+  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁]
   {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {u : ℝ × ℝ → M} {c : ℝ}
   {δs δt : ℝ × ℝ → M → ℝ} {D U : Set (ℝ × ℝ)}
-  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {hσ : IsSmoothForm I 1 ω.val} {hdσ : mextDeriv ω.val = 0}
   {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℝ}
@@ -175,31 +175,22 @@ private theorem exists_exchangePerturbation_add_data (hH : ∀ q, Periodic (H q)
         (fun p : ℂ × M ↦ K₀ p.1 p.2) ((w : ℂ), x)) ∧
       ∀ q w x, 2 ≤ q.endSign * (q.endCoord w).re →
         K₀ w x = H q (q.endCoord w).im x • q.endAngularForm w := by
-  have he : ContMDiff (𝓘(ℝ, ℂ).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) 1
-      (fun p : ℂ × M ↦ (Complex.equivRealProdCLM p.1, p.2)) :=
-    (Complex.equivRealProdCLM.contDiff.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
-  refine ⟨fun w x ↦ exchangePerturbation H c w x +
-      (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-        δt (Complex.equivRealProdCLM w) x • Complex.imCLM),
-    fun w x ↦ pairOfPantsPerturbation H w x +
-      (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-        δt (Complex.equivRealProdCLM w) x • Complex.imCLM),
+  refine ⟨fun w x ↦ exchangePerturbation H c w x + perturbationOfComponents δs δt w x,
+    fun w x ↦ pairOfPantsPerturbation H w x + perturbationOfComponents δs δt w x,
     by funext z x; simp, by funext z x; simp, by funext z x; simp, by funext z x; simp,
     fun z hz x ↦ (contMDiffAt_exchangePerturbation_apply hH hHs c z hz x).add
-      (((hδs.comp he).contMDiffAt.smul contMDiffAt_const).add
-        ((hδt.comp he).contMDiffAt.smul contMDiffAt_const)), fun v y x ↦ ?_,
+      (contMDiff_perturbationOfComponents hδs hδt).contMDiffAt, fun v y x ↦ ?_,
     contMDiffAt_pairOfPantsPerturbation_add hH hHs hδs hδt,
     fun q _ x hw ↦ pairOfPantsPerturbation_add_eq_smul_endAngularForm
       (fun z hz ↦ hcore z (hDU hz) q) hs ht hw x⟩
   -- The pullback of `K_c + δ` along `Φ_c`, in the components of both sides.
   have h := perturbationPullback_exchangeMap_exchangePerturbation_add (H := H) hc₀ hc₁
     (fun z hz ↦ hU3 z (hDU hz)) hs ht v y x
-  simp only [add_apply, smul_apply, Complex.reCLM_apply, Complex.imCLM_apply, Complex.one_re,
-    Complex.one_im, Complex.I_re, Complex.I_im, smul_eq_mul, mul_one, mul_zero, add_zero,
-    zero_add, ContinuousLinearEquiv.apply_symm_apply]
+  simp only [add_apply, perturbationOfComponents_apply, Complex.one_re, Complex.one_im,
+    Complex.I_re, Complex.I_im, one_mul, zero_mul, add_zero, zero_add,
+    ContinuousLinearEquiv.apply_symm_apply]
   rw [h]
   simp only [Complex.equivRealProdCLM_symm_apply_re, Complex.equivRealProdCLM_symm_apply_im]
-  ring
 
 /-- **The energy identity of the core-perturbed input-exchange family at cap classes.** Let `ω`
 be a closed nondegenerate two-form on a compact manifold `M`, and `a` a homomorphism on

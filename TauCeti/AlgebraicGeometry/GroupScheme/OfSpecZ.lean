@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Coordinate
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.EqToHom
 
 /-!
 # Group schemes base changed from `Spec ℤ`
@@ -28,7 +29,8 @@ coordinate base change.
   change along `S' ⟶ S` is base change from `Spec ℤ` to `S'`, naturally in the group scheme.
 * `TauCeti.GroupScheme.ofSpecZSpecIso`: over an affine base `Spec R`, the base change of `Spec H`
   is `Spec A` for any identification `R ⊗[ℤ] H ≅ A` of Hopf algebras, and
-  `ofSpecZSpecIso_hom_naturality` makes it natural in the pair `(H, A)`.
+  `ofSpecZSpecIso_hom_naturality` makes it natural in the pair `(H, A)`. Its composite with the
+  projection to `Spec H` is computed by `ofSpecZSpecIso_inv_left_fst`.
 -/
 
 public section
@@ -105,6 +107,38 @@ theorem ofSpecZSpecIso_hom_naturality {H H' : CommHopfAlgCat.{u} (ULift.{u} ℤ)
   have h' := AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso_trans_hom_naturality _ _ _ _ h
   simp only [Iso.trans_hom, Category.assoc] at h'
   exact h'
+
+/-- **The projection to `Spec H`.** The inverse of `ofSpecZSpecIso`, followed by the projection from
+the fibre product with `Spec H` over `Spec ℤ`, is `Spec` of the composite of `H → R ⊗[ℤ] H`,
+`x ↦ 1 ⊗ x`, with the identification `e : R ⊗[ℤ] H ≅ A`. -/
+theorem ofSpecZSpecIso_inv_left_fst (H : CommHopfAlgCat.{u} (ULift.{u} ℤ))
+    {A : CommHopfAlgCat.{u} R} (e : CommHopfAlgCat.baseChange (K := R) H ≅ A) {φ : H →+* A}
+    (hφ : ∀ x : H, e.hom.hom (Algebra.TensorProduct.includeRight (R := ULift.{u} ℤ) (A := R)
+      (B := H) x) = φ x) :
+    (ofSpecZSpecIso R H e).inv.hom.hom.left ≫ pullback.fst _ _ =
+      Spec.map (CommRingCat.ofHom φ) := by
+  -- the underlying schemes of the Hopf spectra are spectra by definition, which `rw` does not see
+  have hg := specULiftZIsTerminal.hom_ext (specULiftZIsTerminal.from (Spec (.of R)))
+    (Spec.map (CommRingCat.ofHom (algebraMap _ R)))
+  have h₀ (X : Grp (Over (Spec (.of (ULift.{u} ℤ))))) :
+      ((Functor.mapGrpNatIso (eqToIso (congrArg (fun g ↦ Over.pullback g) hg))).app
+        X).inv.hom.hom.left ≫ pullback.fst X.X.hom _ = pullback.fst X.X.hom _ := by
+    rw [Iso.app_inv, Functor.mapGrpNatIso_inv_app_hom_hom, eqToIso.inv, eqToHom_app,
+      Over.eqToHom_left]
+    exact eqToHom_comp_pullback_fst X.X.hom hg.symm _
+  have h : (ofSpecZSpecIso R H e).inv.hom.hom.left ≫ pullback.fst _ _ =
+      ((hopfSpec (CommRingCat.of R)).map e.hom.op).hom.hom.left ≫
+        (AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso (S := R) H).inv.hom.hom.left ≫
+          pullback.fst _ _ := by
+    rw [ofSpecZSpecIso]
+    simp only [Iso.trans_inv, Category.assoc]
+    exact (Category.assoc _ _ _).trans (congrArg _ ((Category.assoc _ _ _).trans
+      (congrArg _ (h₀ _))))
+  rw [h, AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso_inv_hom_hom_left_fst,
+    hopfSpec_map_hom_hom_left]
+  refine (Spec.map_comp _ _).symm.trans (congrArg Spec.map ?_)
+  ext x
+  exact hφ x
 
 end Spec
 

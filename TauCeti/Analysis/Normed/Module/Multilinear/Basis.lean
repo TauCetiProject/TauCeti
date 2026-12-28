@@ -27,9 +27,25 @@ directions. For orthonormal bases the coordinate isomorphisms have norm at most 
 ## Main results
 
 * `ContinuousMultilinearMap.opNorm_le_prod_mul_sum_norm_apply_basis`: the bound above.
+* `Module.Basis.continuous_sum_prod_repr_smul`: continuous coefficients and varying vectors
+  give a continuous basis expansion.
 -/
 
 public section
+
+/-- A finite multilinear basis expansion is continuous when its coefficients and each
+vector argument vary continuously. -/
+theorem Module.Basis.continuous_sum_prod_repr_smul
+    {𝕜 X G κ : Type*} {E ι : κ → Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [TopologicalSpace X] [∀ j, NormedAddCommGroup (E j)] [∀ j, NormedSpace 𝕜 (E j)]
+    [∀ j, FiniteDimensional 𝕜 (E j)] [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+    [∀ j, Fintype (ι j)] [Fintype κ] [DecidableEq κ]
+    (b : ∀ j, Module.Basis (ι j) 𝕜 (E j)) {v : ∀ j, X → E j} (hv : ∀ j, Continuous (v j))
+    {c : (∀ j, ι j) → X → G} (hc : ∀ r, Continuous (c r)) :
+    Continuous (fun x ↦ ∑ r : ∀ j, ι j, (∏ j, (b j).repr (v j x) (r j)) • c r x) := by
+  classical
+  refine continuous_finsetSum _ fun r _ ↦ (continuous_finsetProd _ fun j _ ↦ ?_).smul (hc r)
+  exact ((b j).coord (r j)).continuous_of_finiteDimensional.comp (hv j)
 
 namespace ContinuousMultilinearMap
 

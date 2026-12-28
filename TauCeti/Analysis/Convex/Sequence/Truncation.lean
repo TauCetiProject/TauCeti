@@ -162,15 +162,14 @@ theorem unitSlope_lowerConvexEnvelope_truncate (hh : IsLowerConvexEnvelope a h)
   simp only [unitSlope_def, heq (Set.mem_Iic.mpr (by omega : n ≤ p)),
     heq (Set.mem_Iic.mpr (by omega : n + 1 ≤ p))]
 
-/-- The lower hull is unchanged through a retained geometric vertex. A vertex here is a
-strict increase between adjacent finite slopes; no endpoint sentinel is used. -/
+/-- The lower hull is unchanged through a retained index at which the unit slope strictly
+increases. The two adjacent unit edges need not be assumed finite. -/
 theorem eqOn_lowerConvexEnvelope_truncate_of_unitSlope_lt
     (hh : IsLowerConvexEnvelope a h) {n N : ℕ}
-    (hn : h n ≠ ⊤) (hn₂ : h (n + 2) ≠ ⊤)
     (hs : unitSlope h n < unitSlope h (n + 1)) (hN : n + 1 ≤ N) :
     Set.EqOn (lowerConvexEnvelope (fun k => if k ≤ N then a k else ⊤)) h
       (Set.Iic (n + 1)) :=
-  hh.eqOn_lowerConvexEnvelope_truncate (hh.eq_of_unitSlope_lt hn hn₂ hs) hN
+  hh.eqOn_lowerConvexEnvelope_truncate (hh.eq_of_unitSlope_lt hs) hN
 
 end IsLowerConvexEnvelope
 

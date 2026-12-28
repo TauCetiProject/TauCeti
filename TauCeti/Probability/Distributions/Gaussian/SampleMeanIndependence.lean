@@ -9,10 +9,9 @@ public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Analysis.Convex.FiniteMean
 import Mathlib.Probability.Independence.Integration
-import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Probability.Distributions.Gaussian.CharFun
-import TauCeti.Probability.Moments.Tail.Recursion
+import TauCeti.Probability.Moments.Tail.Independent
 
 /-!
 # Independence of the sample mean and the sum of squared deviations
@@ -23,9 +22,8 @@ sample mean `M = TauCeti.finiteMean ℝ (X · ω)` and sum of squared deviations
 
 * `TauCeti.memLp_of_indepFun_sampleMean_sumSq`: if the `Xᵢ` are pairwise independent and `M` is
   independent of `SS`, then every `Xᵢ` has finite moments of every finite order. With
-  `T = ∑ |Xᵢ|` and its tail `N`, the event `T ≥ 2 n x` forces two of the `|Xᵢ|` to be at least
-  `x`, or `|n M| ≥ x` together with `SS ≥ x²`; independence gives
-  `N (2 n x) ≤ N x (P (SS ≥ x²) + n² N x)`, and `TauCeti.memLp_of_tail_le_mul` applies.
+  `T = ∑ |Xᵢ|`, the event `T ≥ 2 n x` forces two of the `|Xᵢ|` to be at least `x`, or `|n M| ≥ x`
+  together with `SS ≥ x²`, and `TauCeti.memLp_of_indepFun_of_le_sum_abs_imp` applies.
 * `TauCeti.hasGaussianLaw_of_indepFun_sampleMean_sumSq`: the characterization itself. Expanding
   `SS` and using independence, the characteristic function `φ` of the common law satisfies
   `E[SS] φ ^ n = (n - 1) (φ' ^ 2 φ ^ (n - 2) - φ'' φ ^ (n - 1))`, which says that
@@ -107,82 +105,6 @@ private lemma two_le_abs_or_le_abs_sum_and_sq_le (hι : 2 ≤ Fintype.card ι) (
         Finset.single_le_sum (f := fun k ↦ (z k - finiteMean ℝ z) ^ 2)
           (fun k _ ↦ sq_nonneg _) (Finset.mem_univ j)
 
-/-- For pairwise independent `X k`, the probability that two of the `|X k|` are at least `x` is
-at most `n² N(x)²`, where `n` is the number of variables and `N` is the tail of `∑ |X k|`. -/
-private lemma measureReal_iUnion_le_abs_le [IsFiniteMeasure P] {X : ι → Ω → ℝ}
-    (hX : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j) (x : ℝ) :
-    P.real (⋃ i, ⋃ j, {ω | i ≠ j ∧ x ≤ |X i ω| ∧ x ≤ |X j ω|}) ≤
-      Fintype.card ι ^ 2 * P.real {ω | x ≤ ∑ k, |X k ω|} ^ 2 := by
-  have hmeas : MeasurableSet {y : ℝ | x ≤ |y|} :=
-    measurableSet_le measurable_const continuous_abs.measurable
-  have hle (k : ι) : P.real (X k ⁻¹' {y | x ≤ |y|}) ≤ P.real {ω | x ≤ ∑ k, |X k ω|} :=
-    measureReal_mono fun ω hω ↦ by
-      rw [mem_preimage, mem_ofPred_eq] at hω
-      exact hω.trans (Finset.single_le_sum (f := fun k ↦ |X k ω|) (fun _ _ ↦ abs_nonneg _)
-        (Finset.mem_univ k))
-  have hpair (i j : ι) : P.real {ω | i ≠ j ∧ x ≤ |X i ω| ∧ x ≤ |X j ω|} ≤
-      P.real {ω | x ≤ ∑ k, |X k ω|} ^ 2 := by
-    by_cases hij : i = j
-    · simp only [hij, ne_eq, not_true_eq_false, false_and, ofPred_false, measureReal_empty]
-      positivity
-    · have hset : {ω | i ≠ j ∧ x ≤ |X i ω| ∧ x ≤ |X j ω|} =
-          X i ⁻¹' {y | x ≤ |y|} ∩ X j ⁻¹' {y | x ≤ |y|} := by
-        ext ω
-        simp [hij]
-      rw [hset, measureReal_def, (hX hij).measure_inter_preimage_eq_mul _ _ hmeas hmeas,
-        ENNReal.toReal_mul, ← measureReal_def, ← measureReal_def, sq]
-      exact mul_le_mul (hle i) (hle j) measureReal_nonneg measureReal_nonneg
-  calc _ ≤ ∑ i, ∑ j, P.real {ω | i ≠ j ∧ x ≤ |X i ω| ∧ x ≤ |X j ω|} :=
-        (measureReal_iUnion_fintype_le _).trans
-          (Finset.sum_le_sum fun i _ ↦ measureReal_iUnion_fintype_le _)
-    _ ≤ ∑ _i : ι, ∑ _j : ι, P.real {ω | x ≤ ∑ k, |X k ω|} ^ 2 := by
-        gcongr with i _ j _
-        exact hpair i j
-    _ = _ := by
-        simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-        ring
-
-/-- **The tail recursion.** If the `X k` are pairwise independent and the sample mean is
-independent of the sum of squared deviations `SS`, then the tail `N` of `∑ |X k|` satisfies
-`N (2 n x) ≤ N x (P (SS ≥ x²) + n² N x)` for every `x > 0`, where `n ≥ 2` is the number of
-variables. -/
-private lemma measureReal_two_mul_card_mul_le [IsFiniteMeasure P] (hι : 2 ≤ Fintype.card ι)
-    {X : ι → Ω → ℝ} (hX : Pairwise fun i j ↦ X i ⟂ᵢ[P] X j)
-    (hind : (fun ω ↦ finiteMean ℝ (X · ω)) ⟂ᵢ[P]
-      fun ω ↦ ∑ i, (X i ω - finiteMean ℝ (X · ω)) ^ 2)
-    {x : ℝ} (hx : 0 < x) :
-    P.real {ω | 2 * Fintype.card ι * x ≤ ∑ k, |X k ω|} ≤
-      P.real {ω | x ≤ ∑ k, |X k ω|} *
-        (P.real {ω | x ^ 2 ≤ |∑ k, (X k ω - finiteMean ℝ (X · ω)) ^ 2|} +
-          Fintype.card ι ^ 2 * P.real {ω | x ≤ ∑ k, |X k ω|}) := by
-  set n : ℝ := (Fintype.card ι : ℝ) with hn_def
-  set M : Ω → ℝ := fun ω ↦ finiteMean ℝ (X · ω) with hM_def
-  set SS : Ω → ℝ := fun ω ↦ ∑ k, (X k ω - M ω) ^ 2
-  have hsub : {ω | 2 * n * x ≤ ∑ k, |X k ω|} ⊆
-      (⋃ i, ⋃ j, {ω | i ≠ j ∧ x ≤ |X i ω| ∧ x ≤ |X j ω|}) ∪
-        (M ⁻¹' {y | x ≤ |n * y|} ∩ SS ⁻¹' {y | x ^ 2 ≤ |y|}) := by
-    intro ω hω
-    rw [mem_ofPred_eq] at hω
-    rcases two_le_abs_or_le_abs_sum_and_sq_le hι (X · ω) hx hω with
-      ⟨i, j, hij, hi, hj⟩ | ⟨h1, h2⟩
-    · exact Or.inl (mem_iUnion.2 ⟨i, mem_iUnion.2 ⟨j, hij, hi, hj⟩⟩)
-    · exact Or.inr ⟨h1, h2.trans (le_abs_self _)⟩
-  have hmean : P.real (M ⁻¹' {y | x ≤ |n * y|} ∩ SS ⁻¹' {y | x ^ 2 ≤ |y|}) ≤
-      P.real {ω | x ≤ ∑ k, |X k ω|} * P.real {ω | x ^ 2 ≤ |SS ω|} := by
-    rw [measureReal_def, hind.measure_inter_preimage_eq_mul {y | x ≤ |n * y|} _
-      (measurableSet_le measurable_const (continuous_abs.comp
-        (continuous_const.mul continuous_id)).measurable)
-      (measurableSet_le measurable_const continuous_abs.measurable),
-      ENNReal.toReal_mul, ← measureReal_def, ← measureReal_def]
-    refine mul_le_mul_of_nonneg_right (measureReal_mono fun ω hω ↦ ?_) measureReal_nonneg
-    rw [mem_preimage, mem_ofPred_eq, hM_def, hn_def, ← smul_eq_mul,
-      ← sum_eq_card_smul_finiteMean] at hω
-    exact hω.trans (Finset.abs_sum_le_sum_abs _ _)
-  calc _ ≤ _ := measureReal_mono hsub
-    _ ≤ _ := measureReal_union_le _ _
-    _ ≤ _ := add_le_add (measureReal_iUnion_le_abs_le hX x) hmean
-    _ = _ := by ring
-
 /-- **Moments from an independent sample mean.** Let `X i`, for `i` in a finite type with at
 least two elements, be pairwise independent almost everywhere measurable real random variables.
 If the sample mean `M` is independent of the sum of squared deviations `∑ (X i - M)²`, then every
@@ -192,29 +114,17 @@ theorem memLp_of_indepFun_sampleMean_sumSq [IsFiniteMeasure P] (hι : 2 ≤ Fint
     (hind : (fun ω ↦ finiteMean ℝ (X · ω)) ⟂ᵢ[P]
       fun ω ↦ ∑ i, (X i ω - finiteMean ℝ (X · ω)) ^ 2)
     {p : ℝ≥0∞} (hp : p ≠ ∞) (i : ι) : MemLp (X i) p P := by
-  set n : ℝ := (Fintype.card ι : ℝ)
-  have hTm : AEMeasurable (fun ω ↦ ∑ k, |X k ω|) P :=
-    Finset.aemeasurable_fun_sum _ fun k _ ↦ continuous_abs.measurable.comp_aemeasurable (hXm k)
+  set n : ℝ := (Fintype.card ι : ℝ) with hn_def
   have hSSm : AEMeasurable (fun ω ↦ ∑ k, (X k ω - finiteMean ℝ (X · ω)) ^ 2) P :=
     (show Continuous fun z : ι → ℝ ↦ ∑ j, (z j - finiteMean ℝ z) ^ 2 by fun_prop).measurable
       |>.comp_aemeasurable (aemeasurable_pi_iff.2 hXm)
-  have hTabs (ω : Ω) : |(∑ k, |X k ω|)| = ∑ k, |X k ω| :=
-    abs_of_nonneg (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)
-  have hB := ((tendsto_measureReal_norm_ge_atTop hSSm.aestronglyMeasurable).comp
-    (tendsto_pow_atTop two_ne_zero)).add
-      ((tendsto_measureReal_norm_ge_atTop hTm.aestronglyMeasurable).const_mul (n ^ 2))
-  simp only [Real.norm_eq_abs, hTabs, Function.comp_def, mul_zero, add_zero] at hB
-  refine (memLp_of_tail_le_mul (C := 2 * n) hTm (fun q hq _ ↦ ?_) p hp).of_le
-    (hXm i).aestronglyMeasurable (ae_of_all _ fun ω ↦ ?_)
-  · obtain ⟨a, ha⟩ := eventually_atTop.1 (hB.eventually (gt_mem_nhds hq))
-    refine ⟨max a 0, fun x hx ↦ ?_⟩
-    simp only [hTabs]
-    calc _ ≤ _ := measureReal_two_mul_card_mul_le hι hX hind ((le_max_right _ _).trans_lt hx)
-      _ ≤ P.real {ω | x ≤ ∑ k, |X k ω|} * q :=
-          mul_le_mul_of_nonneg_left (ha x ((le_max_left _ _).trans hx.le)).le measureReal_nonneg
-      _ = _ := mul_comm _ _
-  · rw [Real.norm_eq_abs, Real.norm_eq_abs, hTabs]
-    exact Finset.single_le_sum (f := fun k ↦ |X k ω|) (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i)
+  refine memLp_of_indepFun_of_le_sum_abs_imp (C := 2 * n) hXm hX hSSm
+    (hind.comp (measurable_const_mul n) measurable_id) (ae_of_all _ fun ω ↦ ?_)
+    (tendsto_pow_atTop two_ne_zero) (fun x hx ↦ ae_of_all _ fun ω hω ↦ ?_) hp i
+  · rw [Function.comp_apply, hn_def, ← smul_eq_mul, ← sum_eq_card_smul_finiteMean]
+    exact Finset.abs_sum_le_sum_abs _ _
+  · exact (two_le_abs_or_le_abs_sum_and_sq_le hι (X · ω) hx hω).imp_right fun h ↦
+      ⟨h.1, h.2.trans (le_abs_self _)⟩
 
 /-- For independent real random variables `X k` with common law `μ`, the expectation of
 `∏ k, X k ^ m k * exp (i t X k)` factors into moments of `μ` twisted by `exp (i t x)`. -/

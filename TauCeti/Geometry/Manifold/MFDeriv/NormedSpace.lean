@@ -72,6 +72,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
 * `mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply`,
   `mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply`: evaluating `mvfderiv` is evaluating
   `mfderiv` and applying the canonical tangent-space identification, with both sides of one type.
+* `mfderiv_comp_eq_mvfderiv_comp`: composing a continuous linear map with `mfderiv` is composing it
+  with `mvfderiv`.
 * `Submodule.map_mvfderiv`: the image of a tangent submodule under `mvfderiv` is the image under
   the canonical tangent-space identification of its image under `mfderiv`.
 * `TauCeti.mvfderiv_const_smul`: `mvfderiv` commutes with multiplication by a constant scalar.
@@ -186,6 +188,16 @@ the tangent space of `F` at `f x`. -/
 theorem _root_.mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply
     (f : M → F) (x : M) (v : TangentSpace I x) :
     mfderiv I 𝓘(𝕜, F) f x v = (NormedSpace.fromTangentSpace (f x)).symm (mvfderiv I f x v) := rfl
+
+/-- For a normed vector-space target, composing a continuous linear map `A` into the tangent space
+at `x` with `mfderiv` is composing it with `mvfderiv`, the tangent space of `F` at `f x` being
+identified with `F`. -/
+theorem _root_.mfderiv_comp_eq_mvfderiv_comp {V : Type*} [TopologicalSpace V] [AddCommMonoid V]
+    [Module 𝕜 V] (f : M → F) {x : M} (A : V →L[𝕜] TangentSpace I x) :
+    (mfderiv I 𝓘(𝕜, F) f x).comp A = (mvfderiv I f x).comp A :=
+  ContinuousLinearMap.ext fun v ↦
+    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f x (A v)).trans
+      (NormedSpace.fromTangentSpace_apply (f x) _)).symm
 
 /-- The image of a tangent submodule under the vector-valued derivative is the image of its image
 under the manifold derivative, under the canonical identification of the target tangent space with

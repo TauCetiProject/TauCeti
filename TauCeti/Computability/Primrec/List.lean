@@ -16,6 +16,8 @@ Rotation and cyclic-permutation testing are primitive recursive on the standard 
 encoding. The bounded rotation criterion includes the empty list, so it also applies to
 cyclic reductions of trivial free-group words.
 
+Being a prefix of a list is a primitive-recursive relation (`List.primrecRel_isPrefix`).
+
 Searching a list for its first element passing a test, `List.find?`, is primitive recursive.
 Over `List.range n` this is the bounded least-witness search of finite-stage constructions,
 returning `none` when no number below `n` passes the test. A relation searched over all numbers
@@ -142,6 +144,12 @@ end PrimrecRel
 namespace List
 
 variable {α : Type*} [Primcodable α]
+
+/-- Being a prefix is a primitive-recursive relation. -/
+theorem primrecRel_isPrefix : PrimrecRel (IsPrefix : List α → List α → Prop) :=
+  (Primrec.eq.comp Primrec.fst
+    (Primrec.list_take.comp (Primrec.list_length.comp Primrec.fst) Primrec.snd)).of_eq
+    fun _ => prefix_iff_eq_take.symm
 
 /-- Cyclic permutation is a primitive-recursive relation, including for empty lists. -/
 theorem primrecRel_isRotated : PrimrecRel (IsRotated : List α → List α → Prop) := by

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.NatInt
 public import Mathlib.Algebra.Group.Action.Units
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
+import Mathlib.Algebra.Group.Action.Basic
 import Mathlib.Algebra.Ring.Int.Units
 
 /-!
@@ -60,3 +61,18 @@ end TauCeti
 theorem Ring.inverse_natCast_smul_nsmul {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
     {n : ℕ} (hn : IsUnit (n : R)) (v : V) : Ring.inverse (n : R) • n • v = v := by
   rw [← Nat.cast_smul_eq_nsmul R, smul_smul, Ring.inverse_mul_cancel _ hn, one_smul]
+
+namespace TauCeti
+
+/-- An additive map preserves scalar multiplication by the total inverse of a natural number
+in a common scalar semiring. -/
+theorem map_ringInverse_natCast_smul {R M M₂ F : Type*} [Semiring R] [AddCommMonoid M]
+    [AddCommMonoid M₂] [Module R M] [Module R M₂] [FunLike F M M₂] [AddMonoidHomClass F M M₂]
+    (f : F) (n : ℕ) (m : M) : f (Ring.inverse (n : R) • m) = Ring.inverse (n : R) • f m := by
+  by_cases hn : IsUnit (n : R)
+  · apply hn.smul_left_cancel.mp
+    rw [← map_natCast_smul f R R]
+    simp only [← mul_smul, Ring.mul_inverse_cancel _ hn, one_smul]
+  · rw [Ring.inverse_non_unit _ hn, zero_smul, zero_smul, map_zero]
+
+end TauCeti
