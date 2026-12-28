@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ZMod.Basic
+public import TauCeti.Geometry.Symplectic.Floer.OrbitDegree
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ModuliSpace
-public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 
 /-!
@@ -82,27 +81,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 variable {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
   {K : Set V}
 
-/-- The **degree** of a one-periodic orbit in the cohomologically graded Floer complex: its
-Conley–Zehnder index `TauCeti.SymplecticForm.orbitConleyZehnderIndex`, rounded down to an integer.
-For a nondegenerate orbit the index is an integer, and nothing is lost by rounding
-(`TauCeti.SymplecticForm.intCast_floerDegree`). -/
-def floerDegree (hH : ContDiff ℝ 2 (uncurry H)) (x : ω.periodicOrbitsIn H K) : ℤ :=
-  ⌊ω.orbitConleyZehnderIndex hH (periodicOrbitsIn.continuous x)⌋
-
-/-- The degree of an orbit, nondegenerate or not, is the floor of its Conley–Zehnder index. -/
-theorem floerDegree_def (hH : ContDiff ℝ 2 (uncurry H)) (x : ω.periodicOrbitsIn H K) :
-    floerDegree hH x = ⌊ω.orbitConleyZehnderIndex hH (periodicOrbitsIn.continuous x)⌋ :=
-  (rfl)
-
-/-- **The degree of a nondegenerate orbit is its Conley–Zehnder index.** -/
-theorem intCast_floerDegree (hH : ContDiff ℝ 2 (uncurry H)) {L : ℝ≥0}
-    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H)) (x : ω.periodicOrbitsIn H K)
-    (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x.val 0)) :
-    (floerDegree hH x : ℝ) = ω.orbitConleyZehnderIndex hH (periodicOrbitsIn.continuous x) := by
-  obtain ⟨k, hk, -⟩ :=
-    ω.exists_int_orbitConleyZehnderIndex_eq hH hL (periodicOrbitsIn.hasDerivAt x) hnd
-  rw [floerDegree, hk, Int.floor_intCast]
-
 variable (ω J K) in
 /-- **The matrix of the mod-two Floer differential** on the one-periodic orbits in `K`, read by
 rows. The entry at `(x, y)` is the number modulo two of connecting trajectories in `K` from `x` to
@@ -123,16 +101,22 @@ def floerMatrix (hH : ContDiff ℝ 2 (uncurry H)) :
 
 variable {hH : ContDiff ℝ 2 (uncurry H)} {x y z : ω.periodicOrbitsIn H K}
 
+/-- The entry of the Floer matrix at `(x, y)`, for orbits `x` and `y` of any degrees. -/
+theorem floerMatrix_apply :
+    ω.floerMatrix J K hH x y = if floerDegree hH y = floerDegree hH x + 1 then
+      (Nat.card (ω.ConnectingModuliSpace H J K x y) : ZMod 2) else 0 :=
+  (rfl)
+
 /-- Between orbits of consecutive degree, the entry of the Floer matrix is the number of connecting
 trajectories modulo translation, modulo two. -/
 theorem floerMatrix_apply_of_floerDegree_eq (h : floerDegree hH y = floerDegree hH x + 1) :
     ω.floerMatrix J K hH x y = (Nat.card (ω.ConnectingModuliSpace H J K x y) : ZMod 2) := by
-  simp [floerMatrix, h]
+  rw [floerMatrix_apply, ite_eq_left h]
 
 /-- The entry of the Floer matrix vanishes unless the degree increases by one. -/
 theorem floerMatrix_apply_of_floerDegree_ne (h : floerDegree hH y ≠ floerDegree hH x + 1) :
     ω.floerMatrix J K hH x y = 0 := by
-  simp [floerMatrix, h]
+  rw [floerMatrix_apply, ite_eq_right h]
 
 /-- The diagonal entries of the Floer matrix vanish. -/
 @[simp]
