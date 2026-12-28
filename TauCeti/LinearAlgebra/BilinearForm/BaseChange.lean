@@ -306,8 +306,8 @@ theorem baseChange_compl₁₂ {M' : Type*} [AddCommMonoid M'] [Module R M']
     (B : LinearMap.BilinForm R M) (f g : M' →ₗ[R] M) :
     LinearMap.BilinForm.baseChange A (B.compl₁₂ f g) =
       (B.baseChange A).compl₁₂ (f.baseChange A) (g.baseChange A) := by
-  ext a x
-  simp
+  simpa only [LinearMap.BilinForm.baseChange, LinearMap.baseChange, LinearMap.compl₁₂_id_id] using
+    tmul_compl₁₂ (LinearMap.mul A A) B LinearMap.id LinearMap.id f g
 
 /-- A similitude of `B` with multiplier `c` is a similitude of the scalar extension of `B`, with
 multiplier the image of `c`. -/

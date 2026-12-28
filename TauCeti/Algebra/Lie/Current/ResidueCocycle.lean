@@ -146,7 +146,7 @@ theorem residuePairing_linearMap_baseChange {V : Type*} [AddCommGroup V] [Module
     (Ψ : LinearMap.BilinForm R V) (f : L →ₗ[R] V) (u v : currentAlgebra R L) :
     residuePairing R V Ψ (f.baseChange R⸨X⸩ u) (f.baseChange R⸨X⸩ v) =
       residuePairing R L (Ψ.compl₁₂ f f) u v := by
-  rw [residuePairing, residuePairing, LinearMap.BilinForm.tmul_compl₁₂]
+  rw [residuePairing, residuePairing, LinearMap.BilinForm.tmul_compl₁₂_right]
   simp [LinearMap.baseChange_eq_lTensor]
 
 variable {R L} in
@@ -156,7 +156,7 @@ theorem residueProductPairing_linearMap_baseChange {V : Type*} [AddCommGroup V] 
     (Ψ : LinearMap.BilinForm R V) (f : L →ₗ[R] V) (u v : currentAlgebra R L) :
     residueProductPairing R V Ψ (f.baseChange R⸨X⸩ u) (f.baseChange R⸨X⸩ v) =
       residueProductPairing R L (Ψ.compl₁₂ f f) u v := by
-  rw [residueProductPairing, residueProductPairing, LinearMap.BilinForm.tmul_compl₁₂]
+  rw [residueProductPairing, residueProductPairing, LinearMap.BilinForm.tmul_compl₁₂_right]
   simp [LinearMap.baseChange_eq_lTensor]
 
 variable {R L} in
@@ -407,6 +407,19 @@ theorem twoCochainOfBilinear_apply_apply (Φ : LinearMap.BilinForm R L) (hΦ : �
     twoCochainOfBilinear R L Φ hΦ u v =
       (TrivialLieModule.equiv R (currentAlgebra R L) R).symm (residuePairing R L Φ u v) :=
   (rfl)
+
+variable {R L} in
+/-- The residue cochain of the images of two currents under a linear map of coefficient modules is
+their residue cochain for the pulled back form. -/
+theorem twoCochainOfBilinear_linearMap_baseChange {V : Type*} [LieRing V] [LieAlgebra R V]
+    (Ψ : LinearMap.BilinForm R V) (hΨ : Ψ.IsSymm) (f : L →ₗ[R] V)
+    (hf : LinearMap.BilinForm.IsSymm (Ψ.compl₁₂ f f)) (u v : currentAlgebra R L) :
+    twoCochainOfBilinear R V Ψ hΨ (f.baseChange R⸨X⸩ u) (f.baseChange R⸨X⸩ v) =
+      (TrivialLieModule.equiv R (currentAlgebra R V) R).symm
+        (TrivialLieModule.equiv R (currentAlgebra R L) R
+          (twoCochainOfBilinear R L (Ψ.compl₁₂ f f) hf u v)) := by
+  rw [twoCochainOfBilinear_apply_apply, twoCochainOfBilinear_apply_apply,
+    residuePairing_linearMap_baseChange, LinearEquiv.apply_symm_apply]
 
 /-- The residue cochain restricts to Mathlib's residue cochain on polynomial currents. -/
 theorem twoCochainOfBilinear_ofLoop [HasUniqueDiv R] (Φ : LinearMap.BilinForm R L)

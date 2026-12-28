@@ -26,8 +26,8 @@ For an alternating form `ω`, the symmetric form `ω ⊗ ω` pairs `x ⊗ y - y 
 `2 ω(x, y)²` (`LinearMap.BilinForm.tmul_apply_tmul_sub_tmul_self`), so it is not alternating as
 soon as `2 ω(x, y)² ≠ 0`, for instance over a domain with `2 ≠ 0` and `ω(x, y) ≠ 0`.
 
-The tensor product is compatible with composing the second form with linear maps
-(`LinearMap.BilinForm.tmul_compl₁₂`).
+The tensor product is compatible with composing both forms, or only the second one, with linear maps
+(`LinearMap.BilinForm.tmul_compl₁₂` and `LinearMap.BilinForm.tmul_compl₁₂_right`).
 
 The Gram matrix of a tensor product of two forms in a product basis is the Kronecker product of
 their Gram matrices (`LinearMap.BilinForm.toMatrix_tmul`). The tensor product of two
@@ -86,16 +86,27 @@ theorem IsSymm.tmul_isAlt {B : BilinForm A M} {C : BilinForm R N}
   rw [map_zero] at h
   exact h
 
+/-- The tensor product of two forms, each composed with linear maps on both sides, is the tensor
+product form composed with the tensor products of the maps. -/
+theorem tmul_compl₁₂ {M' N' : Type*} [AddCommMonoid M'] [Module R M'] [Module A M']
+    [IsScalarTower R A M'] [AddCommMonoid N'] [Module R N'] (B : BilinForm A M)
+    (C : BilinForm R N) (f f' : M' →ₗ[A] M) (g g' : N' →ₗ[R] N) :
+    BilinForm.tmul (B.compl₁₂ f f') (C.compl₁₂ g g') =
+      (B.tmul C).compl₁₂ (TensorProduct.AlgebraTensorModule.map f g)
+        (TensorProduct.AlgebraTensorModule.map f' g') := by
+  ext
+  simp
+
 /-- Composing the second factor of a tensor product of forms with linear maps on both sides is
 composing the tensor product form with the maps they induce on the tensor products. -/
 @[simp]
-theorem tmul_compl₁₂ {N' : Type*} [AddCommMonoid N'] [Module R N'] (B : BilinForm A M)
-    (C : BilinForm R N) (f g : N' →ₗ[R] N) :
-    B.tmul (C.compl₁₂ f g) =
-      (B.tmul C).compl₁₂ (TensorProduct.AlgebraTensorModule.lTensor A M f)
-        (TensorProduct.AlgebraTensorModule.lTensor A M g) := by
-  ext
-  simp
+theorem tmul_compl₁₂_right {N' : Type*} [AddCommMonoid N'] [Module R N'] (B : BilinForm A M)
+    (C : BilinForm R N) (g g' : N' →ₗ[R] N) :
+    B.tmul (C.compl₁₂ g g') =
+      (B.tmul C).compl₁₂ (TensorProduct.AlgebraTensorModule.lTensor A M g)
+        (TensorProduct.AlgebraTensorModule.lTensor A M g') := by
+  simpa only [LinearMap.compl₁₂_id_id, TensorProduct.AlgebraTensorModule.lTensor, LinearMap.coe_mk,
+    AddHom.coe_mk] using tmul_compl₁₂ B C LinearMap.id LinearMap.id g g'
 
 /-- Exchanging the arguments of a tensor product of forms exchanges them in both factors. -/
 theorem flip_tmul (B : BilinForm A M) (C : BilinForm R N) :

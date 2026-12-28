@@ -490,14 +490,6 @@ local notation "eZ" =>
   LinearEquiv.trans (TrivialLieModule.equiv R C R)
     (LinearEquiv.symm (TrivialLieModule.equiv R C' R))
 
-/-- If `f` pulls `Ψ` back to `Φ`, its extension to currents pulls the residue cocycle of `Ψ` back to
-that of `Φ`. -/
-private theorem twoCocycleOfBilinear_baseChange (f : L →ₗ[R] L') (h : Ψ.compl₁₂ f f = Φ) (u v : C) :
-    (cΨ : twoCochain R C' (TrivialLieModule R C' R)) (f.baseChange R⸨X⸩ u) (f.baseChange R⸨X⸩ v) =
-      eZ ((cΦ : twoCochain R C Z) u v) := by
-  simp only [twoCocycleOfBilinear_coe, twoCochainOfBilinear_apply_apply,
-    residuePairing_linearMap_baseChange, h, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
-
 /-- **Functoriality in the Lie algebra.** A morphism `f : L → L'` of Lie algebras which pulls the
 form `Ψ` on `L'` back to the form `Φ` on `L` induces an algebra morphism from `U(ĝ_Φ) / (ι K - a)`
 to `U(ĝ_Ψ) / (ι K - a)`. On currents it applies `f` to the coefficients. -/
@@ -506,9 +498,10 @@ def envelopingMap (f : L →ₗ⁅R⁆ L') (h : Ψ.compl₁₂ (f : L →ₗ[R] 
   CentralQuotient.map
     (ofTwoCocycle.map cΦ ((f.baseChange R⸨X⸩).restrictScalars R) (LinearEquiv.toLinearMap eZ) cΨ
       fun u v ↦ by
+        subst h
         simpa only [LieHom.restrictScalars_apply, ← LieHom.coe_baseChange, LieHom.coe_toLinearMap,
-            LinearEquiv.coe_toLinearMap] using
-          twoCocycleOfBilinear_baseChange hΦ hΦs hΨ hΨs (f : L →ₗ[R] L') h u v)
+            LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, twoCocycleOfBilinear_coe] using
+          twoCochainOfBilinear_linearMap_baseChange Ψ hΨs (f : L →ₗ[R] L') hΦs u v)
     ((ofProd cΨ).symm.injective (by simp))
 
 /-- The induced morphism applies `f` to the coefficients of the currents. -/
@@ -545,8 +538,10 @@ def envelopingCongr :
     CentralQuotient R (centralElement cΦ) a ≃ₐ[R] CentralQuotient R (centralElement cΨ) a :=
   CentralQuotient.mapEquiv
     (ofTwoCocycle.mapEquiv cΦ ((e.baseChange R⸨X⸩).restrictScalars R) eZ cΨ fun u v ↦ by
-      simpa only [LieEquiv.restrictScalars_apply, LieEquiv.baseChange_apply] using
-        twoCocycleOfBilinear_baseChange hΦ hΦs hΨ hΨs (e : L →ₗ[R] L') h u v)
+      subst h
+      simpa only [LieEquiv.restrictScalars_apply, LieEquiv.baseChange_apply,
+          LinearEquiv.trans_apply, twoCocycleOfBilinear_coe] using
+          twoCochainOfBilinear_linearMap_baseChange Ψ hΨs (e : L →ₗ[R] L') hΦs u v)
     ((ofProd cΨ).symm.injective (by simp))
 
 /-- The transport applies `e` to the coefficients of the currents. -/
@@ -570,6 +565,28 @@ theorem envelopingCongr_symm :
     (envelopingCongr hΦ hΦs hΨ hΨs a e h).symm = envelopingCongr hΨ hΨs hΦ hΦs a e.symm
       (by rwa [LieEquiv.toLinearEquiv_symm, LinearMap.compl₁₂_symm_eq_iff]) :=
   AlgEquiv.coe_toAlgHom_injective <| algHom_ext_envelopingι cΨ a fun u ↦ by simp
+
+/-- The algebra morphism underlying the transport along `e` is the one induced by `e`. -/
+@[simp]
+theorem envelopingCongr_toAlgHom :
+    (envelopingCongr hΦ hΦs hΨ hΨs a e h).toAlgHom =
+      envelopingMap hΦ hΦs hΨ hΨs a e.toLieHom (by ext; simp [← h]) :=
+  algHom_ext_envelopingι cΦ a fun u ↦ by simp [← LieEquiv.toLieHom_baseChange]
+
+/-- The transport along the identity is the identity. -/
+@[simp]
+theorem envelopingCongr_refl :
+    envelopingCongr hΦ hΦs hΦ hΦs a LieEquiv.refl (by ext; simp) = AlgEquiv.refl :=
+  AlgEquiv.coe_toAlgHom_injective <| algHom_ext_envelopingι cΦ a fun u ↦ by simp
+
+/-- The transport along a composite is the composite of the transports. -/
+theorem envelopingCongr_trans {L'' : Type*} [LieRing L''] [LieAlgebra R L'']
+    {Θ : LinearMap.BilinForm R L''} (hΘ : Θ.lieInvariant L'') (hΘs : Θ.IsSymm)
+    (e' : L' ≃ₗ⁅R⁆ L'') (h' : Θ.compl₁₂ (e' : L' →ₗ[R] L'') (e' : L' →ₗ[R] L'') = Ψ) :
+    (envelopingCongr hΦ hΦs hΨ hΨs a e h).trans (envelopingCongr hΨ hΨs hΘ hΘs a e' h') =
+      envelopingCongr hΦ hΦs hΘ hΘs a (e.trans e') (by ext; simp [← h, ← h']) :=
+  AlgEquiv.coe_toAlgHom_injective <| algHom_ext_envelopingι cΦ a fun u ↦ by
+    simp [-envelopingCongr_toAlgHom, LieEquiv.baseChange_trans]
 
 end Functoriality
 

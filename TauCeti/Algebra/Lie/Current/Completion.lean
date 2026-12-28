@@ -842,6 +842,26 @@ theorem continuous_completedEnvelopingCongr_symm :
     Continuous (completedEnvelopingCongr hΦ hΦs hΨ hΨs a e h).symm :=
   continuous_completedEnvelopingEquiv_symm _ _ _
 
+/-- The transport of completions along the identity is the identity. -/
+@[simp]
+theorem completedEnvelopingCongr_refl :
+    completedEnvelopingCongr hΦ hΦs hΦ hΦs a LieEquiv.refl (by ext; simp) = AlgEquiv.refl :=
+  AlgEquiv.coe_toAlgHom_injective <| algHom_ext_toLimQuotients
+    (continuous_completedEnvelopingCongr _ _ _ _ _ _ _) continuous_id fun x ↦ by simp
+
+/-- The transport of completions along a composite is the composite of the transports. -/
+theorem completedEnvelopingCongr_trans {L'' : Type*} [LieRing L''] [LieAlgebra R L'']
+    {Θ : LinearMap.BilinForm R L''} (hΘ : Θ.lieInvariant L'') (hΘs : Θ.IsSymm)
+    (e' : L' ≃ₗ⁅R⁆ L'') (h' : Θ.compl₁₂ (e' : L' →ₗ[R] L'') (e' : L' →ₗ[R] L'') = Ψ) :
+    (completedEnvelopingCongr hΦ hΦs hΨ hΨs a e h).trans
+        (completedEnvelopingCongr hΨ hΨs hΘ hΘs a e' h') =
+      completedEnvelopingCongr hΦ hΦs hΘ hΘs a (e.trans e') (by ext; simp [← h, ← h']) :=
+  AlgEquiv.coe_toAlgHom_injective <| algHom_ext_toLimQuotients
+    ((continuous_completedEnvelopingCongr _ _ _ _ _ _ _).comp
+      (continuous_completedEnvelopingCongr _ _ _ _ _ _ _))
+    (continuous_completedEnvelopingCongr _ _ _ _ _ _ _) fun x ↦ by
+      simp [← envelopingCongr_trans hΦ hΦs hΨ hΨs a e h hΘ hΘs e' h']
+
 variable {hΦ hΦs a} in
 /-- **The transport of completions matches the left ideals.** It carries the kernel of the
 projection to `U / I_n` onto the kernel of the projection to `U / I_n`, for every `n`. -/
