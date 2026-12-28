@@ -37,13 +37,13 @@ unipotent matrices, and the action is trivial on an invariant line and on the qu
 
 * `Action.ρ_sub_one_sq_eq_zero`: an element which acts trivially on both ends of an extension acts
   unipotently on the middle.
-* `Action.isTrivialOn_of_exact` and `Action.isTrivialOn_of_distTriang`: triviality on the middle of
-  an extension, for elements which have a finite order invertible in the coefficients.
-* `Action.isTrivialOn_range_of_distTriang`: the same for the image of a group of invertible
+* `Action.trivialOnSet_of_exact` and `Action.trivialOnSet_of_distTriang`: triviality on the middle
+  of an extension, for elements which have a finite order invertible in the coefficients.
+* `Action.trivialOnSet_range_of_distTriang`: the same for the image of a group of invertible
   pro-order which acts continuously.
-* `Action.isTrivialOn_of_telescope`: a compact homotopy colimit of objects with trivial action has
+* `Action.trivialOnSet_of_telescope`: a compact homotopy colimit of objects with trivial action has
   trivial action.
-* `Action.isTrivialOn_range_of_filtration`: the same if the first stage and the successive cones
+* `Action.trivialOnSet_range_of_filtration`: the same if the first stage and the successive cones
   have trivial action, for a group of invertible pro-order which acts continuously on the stages.
 
 ## References
@@ -86,14 +86,14 @@ theorem ρ_sub_one_sq_eq_zero (f : M' ⟶ M) (q : M ⟶ M'')
 /-- If `S` acts trivially on the two ends of an extension, and each element of `S` acts on the
 middle with a finite order dividing an integer which is invertible in the endomorphisms, then `S`
 acts trivially on the middle. -/
-theorem isTrivialOn_of_exact (f : M' ⟶ M) (q : M ⟶ M'')
+theorem trivialOnSet_of_exact (f : M' ⟶ M) (q : M ⟶ M'')
     (hex : ∀ h : M.V ⟶ M.V, h ≫ q.hom = 0 → ∃ a, h = a ≫ f.hom)
     (hfin : ∀ g ∈ S, ∃ n : ℕ, IsUnit (n : End M.V) ∧ M.ρ g ^ n = 1)
-    (h' : isTrivialOn C S M') (h'' : isTrivialOn C S M'') : isTrivialOn C S M :=
-  isTrivialOn_iff.mpr fun g hg ↦ by
+    (h' : trivialOnSet C S M') (h'' : trivialOnSet C S M'') : trivialOnSet C S M :=
+  trivialOnSet_iff.mpr fun g hg ↦ by
     obtain ⟨n, hn, hpow⟩ := hfin g hg
     exact sub_eq_zero.mp <| eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero
-      (ρ_sub_one_sq_eq_zero f q hex (isTrivialOn_iff.mp h' g hg) (isTrivialOn_iff.mp h'' g hg)) hn
+      (ρ_sub_one_sq_eq_zero f q hex (trivialOnSet_iff.mp h' g hg) (trivialOnSet_iff.mp h'' g hg)) hn
       (by rwa [add_sub_cancel])
 
 end Preadditive
@@ -105,25 +105,25 @@ variable [Preadditive C] [HasZeroObject C] [HasShift C ℤ] [∀ n : ℤ, (shift
 
 /-- **Triviality on the middle of a distinguished triangle.** The first two morphisms of the
 triangle are equivariant. The third one is arbitrary. -/
-theorem isTrivialOn_of_distTriang (f : M' ⟶ M) (q : M ⟶ M'') {δ : M''.V ⟶ M'.V⟦(1 : ℤ)⟧}
+theorem trivialOnSet_of_distTriang (f : M' ⟶ M) (q : M ⟶ M'') {δ : M''.V ⟶ M'.V⟦(1 : ℤ)⟧}
     (hT : Triangle.mk f.hom q.hom δ ∈ distTriang C)
     (hfin : ∀ g ∈ S, ∃ n : ℕ, IsUnit (n : End M.V) ∧ M.ρ g ^ n = 1)
-    (h' : isTrivialOn C S M') (h'' : isTrivialOn C S M'') : isTrivialOn C S M :=
-  isTrivialOn_of_exact f q (Triangle.coyoneda_exact₂ _ hT) hfin h' h''
+    (h' : trivialOnSet C S M') (h'' : trivialOnSet C S M'') : trivialOnSet C S M :=
+  trivialOnSet_of_exact f q (Triangle.coyoneda_exact₂ _ hT) hfin h' h''
 
 /-- **A compact homotopy colimit of trivial actions is trivial.** Let `M` be a homotopy colimit of
 the underlying objects of a sequential diagram `D` of objects with an action, such that the
 morphisms `D.obj n ⟶ M` are equivariant. If `M` is compact and `S` acts trivially on each stage,
 then `S` acts trivially on `M`. -/
-theorem isTrivialOn_of_telescope {D : ℕ ⥤ Action C G} [HasCoproduct (D ⋙ forget C G).obj]
+theorem trivialOnSet_of_telescope {D : ℕ ⥤ Action C G} [HasCoproduct (D ⋙ forget C G).obj]
     (c : ∀ n, D.obj n ⟶ M) {δ : M.V ⟶ (∐ (D ⋙ forget C G).obj)⟦(1 : ℤ)⟧}
     (hT : Triangle.mk (D ⋙ forget C G).telescopeMap (Sigma.desc fun n ↦ (c n).hom) δ ∈ distTriang C)
-    (hM : IsCompactForCoproducts M.V) (hD : ∀ n, isTrivialOn C S (D.obj n)) :
-    isTrivialOn C S M := by
+    (hM : IsCompactForCoproducts M.V) (hD : ∀ n, trivialOnSet C S (D.obj n)) :
+    trivialOnSet C S M := by
   obtain ⟨n, h, hn⟩ := hM.exists_eq_comp_telescope hT (𝟙 M.V)
   rw [Sigma.ι_comp_desc] at hn
   have : IsSplitEpi (c n).hom := ⟨⟨⟨h, hn.symm⟩⟩⟩
-  exact isTrivialOn_of_epi (c n) (hD n)
+  exact trivialOnSet_of_epi (c n) (hD n)
 
 /-! ### Continuous actions of groups of invertible pro-order -/
 
@@ -135,13 +135,13 @@ variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsNoetherianRing R] [Lin
 /-- Let `P` be a group whose pro-order is invertible in the coefficient ring. If `P` acts trivially
 on the two ends of an extension and continuously on the middle, then it acts trivially on the
 middle. -/
-theorem isTrivialOn_range_of_distTriang (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R)
+theorem trivialOnSet_range_of_distTriang (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R)
     (hP : HasUnitProOrder R P) (f : M' ⟶ M) (q : M ⟶ M'') {δ : M''.V ⟶ M'.V⟦(1 : ℤ)⟧}
     (hT : Triangle.mk f.hom q.hom δ ∈ distTriang C)
     (hφ : FGContinuous R fun x ↦ M.ρ (φ x))
-    (h' : isTrivialOn C (Set.range φ) M') (h'' : isTrivialOn C (Set.range φ) M'') :
-    isTrivialOn C (Set.range φ) M := by
-  refine isTrivialOn_of_distTriang f q hT ?_ h' h''
+    (h' : trivialOnSet C (Set.range φ) M') (h'' : trivialOnSet C (Set.range φ) M'') :
+    trivialOnSet C (Set.range φ) M := by
+  refine trivialOnSet_of_distTriang f q hT ?_ h' h''
   rintro _ ⟨x, rfl⟩
   obtain ⟨n, hn, hpow⟩ :=
     (M.ρ.comp φ).exists_isUnit_pow_eq_one_of_fgContinuous hI hIj hP hφ x
@@ -150,33 +150,33 @@ theorem isTrivialOn_range_of_distTriang (hI : IsAdic I) (hIj : I ≤ Ring.jacobs
 /-- Let `P` be a group whose pro-order is invertible in the coefficient ring, and let `D` be a
 sequential diagram of objects on which `P` acts continuously. If `P` acts trivially on the first
 stage and on the cone `Q n` of each transition morphism, then it acts trivially on each stage. -/
-theorem isTrivialOn_range_obj_of_filtration (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R)
+theorem trivialOnSet_range_obj_of_filtration (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R)
     (hP : HasUnitProOrder R P) {D : ℕ ⥤ Action C G} {Q : ℕ → Action C G}
     (q : ∀ n, D.obj (n + 1) ⟶ Q n) {δ : ∀ n, (Q n).V ⟶ (D.obj n).V⟦(1 : ℤ)⟧}
     (hT : ∀ n, Triangle.mk (D.map (homOfLE n.le_succ)).hom (q n).hom (δ n) ∈ distTriang C)
     (hφ : ∀ n, FGContinuous R fun x ↦ (D.obj n).ρ (φ x))
-    (h₀ : isTrivialOn C (Set.range φ) (D.obj 0)) (hQ : ∀ n, isTrivialOn C (Set.range φ) (Q n))
-    (n : ℕ) : isTrivialOn C (Set.range φ) (D.obj n) := by
+    (h₀ : trivialOnSet C (Set.range φ) (D.obj 0)) (hQ : ∀ n, trivialOnSet C (Set.range φ) (Q n))
+    (n : ℕ) : trivialOnSet C (Set.range φ) (D.obj n) := by
   induction n with
   | zero => exact h₀
-  | succ n ih => exact isTrivialOn_range_of_distTriang hI hIj hP _ (q n) (hT n) (hφ _) ih (hQ n)
+  | succ n ih => exact trivialOnSet_range_of_distTriang hI hIj hP _ (q n) (hT n) (hφ _) ih (hQ n)
 
 /-- **Compact resolutions.** Let `P` be a group whose pro-order is invertible in the coefficient
 ring. Let `M` be compact and a homotopy colimit of a sequential diagram `D` of objects on which `P`
 acts continuously, with equivariant morphisms `D.obj n ⟶ M`. If `P` acts trivially on the first
 stage and on the cone `Q n` of each transition morphism, then it acts trivially on `M`. -/
-theorem isTrivialOn_range_of_filtration (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R)
+theorem trivialOnSet_range_of_filtration (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R)
     (hP : HasUnitProOrder R P) {D : ℕ ⥤ Action C G} [HasCoproduct (D ⋙ forget C G).obj]
     {Q : ℕ → Action C G} (q : ∀ n, D.obj (n + 1) ⟶ Q n)
     {δ : ∀ n, (Q n).V ⟶ (D.obj n).V⟦(1 : ℤ)⟧}
     (hT : ∀ n, Triangle.mk (D.map (homOfLE n.le_succ)).hom (q n).hom (δ n) ∈ distTriang C)
     (hφ : ∀ n, FGContinuous R fun x ↦ (D.obj n).ρ (φ x))
-    (h₀ : isTrivialOn C (Set.range φ) (D.obj 0)) (hQ : ∀ n, isTrivialOn C (Set.range φ) (Q n))
+    (h₀ : trivialOnSet C (Set.range φ) (D.obj 0)) (hQ : ∀ n, trivialOnSet C (Set.range φ) (Q n))
     (c : ∀ n, D.obj n ⟶ M) {ε : M.V ⟶ (∐ (D ⋙ forget C G).obj)⟦(1 : ℤ)⟧}
     (hM : Triangle.mk (D ⋙ forget C G).telescopeMap (Sigma.desc fun n ↦ (c n).hom) ε ∈
-      distTriang C) (hMc : IsCompactForCoproducts M.V) : isTrivialOn C (Set.range φ) M :=
-  isTrivialOn_of_telescope c hM hMc
-    (isTrivialOn_range_obj_of_filtration hI hIj hP q hT hφ h₀ hQ)
+      distTriang C) (hMc : IsCompactForCoproducts M.V) : trivialOnSet C (Set.range φ) M :=
+  trivialOnSet_of_telescope c hM hMc
+    (trivialOnSet_range_obj_of_filtration hI hIj hP q hT hφ h₀ hQ)
 
 end Continuous
 

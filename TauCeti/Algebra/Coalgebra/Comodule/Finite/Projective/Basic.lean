@@ -131,12 +131,6 @@ instance isClosedUnderFiniteProducts_isProjective {R : Type u} [CommRing R] {C :
     exact (isProjective_iff_projective_forget₂_obj _).mpr <| .of_equiv
       ((F.mapBiproduct M).toLinearEquiv ≪≫ₗ biproductDirectSumEquiv fun j ↦ F.obj (M j)).symm
 
-/-- The category of finite projective comodules over a commutative ring has finite biproducts. -/
-instance hasFiniteBiproducts_isProjective {R : Type u} [CommRing R] {C : Type v}
-    [AddCommMonoid C] [Module R C] [Coalgebra R C] :
-    Limits.HasFiniteBiproducts (isProjective.{u, v, w} R C).FullSubcategory :=
-  .of_hasFiniteProducts
-
 /-- Over a semisimple commutative ring, for example a field, the underlying module of each finitely
 generated comodule is projective. -/
 theorem isProjective_eq_top (k : Type u) [CommRing k] [IsSemisimpleRing k] (C : Type v)
