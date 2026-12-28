@@ -1,8 +1,7 @@
 /-
 Copyright (c) 2026 Leonardo Rastelli. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Leonardo Rastelli
-Modified for Tau Ceti by Jin-Cheng Guu.
+Authors: Leonardo Rastelli, Jin-Cheng Guu
 -/
 module
 
@@ -24,7 +23,9 @@ equivalent descending tail-count chains.
 * F. K. Popov and L. Rastelli, *Vertex Operator Algebras in Lean*, v1.1, Definition 20.7,
   printed p. 1035, PDF p. 1081.
 * Adapted from the maintained [Lean_VOA source](
-  https://github.com/jcguu95/Lean_VOA/blob/72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1/VOA/Maintained/Foundations/Commutative/LocallyFinitePowerSeriesSum.lean).
+  https://github.com/jcguu95/Lean_VOA/blob/72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1/VOA/Maintained/Foundations/Commutative/LocallyFinitePowerSeriesSum.lean),
+  which is by Leonardo Rastelli and released under Apache 2.0; modified for Tau Ceti by
+  Jin-Cheng Guu.
 -/
 
 public section
