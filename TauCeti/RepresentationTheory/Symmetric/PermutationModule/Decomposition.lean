@@ -46,7 +46,10 @@ theorem nonempty_equiv_permutationModule_directSum_spechtModule (μ : n.Partitio
   rw [Representation.char_directSum, Fintype.sum_sigma,
     char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar]
   refine Finset.sum_congr rfl fun lam _ => ?_
-  rw [spechtChar_cast, Fin.sum_const, nsmul_eq_mul]
+  rw [spechtChar_cast]
+  simpa only [nsmul_eq_mul] using
+    (Fin.sum_const (kostkaNumber lam μ)
+      (Representation.character (spechtModule (R := ℚ) lam).ρ g)).symm
 
 /-- The categorical form of Young's rule: `M^μ` is isomorphic to the finite direct sum
 of `K_{λμ}` copies of each Specht module `S^λ`. -/
