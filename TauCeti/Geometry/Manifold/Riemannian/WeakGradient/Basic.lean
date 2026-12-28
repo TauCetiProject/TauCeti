@@ -286,19 +286,27 @@ def testGradient : LieTestFunction I M →ₗ[ℂ] L2ComplexVectorField I M wher
     · simp [reGradientField_smul]
     · simp [imGradientField_smul, add_comm]
 
+/-- The real part of `testGradient I M u`, as an element of `L²(TM)`. -/
+private theorem ofLp_re_testGradient (u : LieTestFunction I M) :
+    (testGradient I M u).ofLp.re = vectorFieldToL2 I M (reGradientField u) := rfl
+
+/-- The imaginary part of `testGradient I M u`, as an element of `L²(TM)`. -/
+private theorem ofLp_im_testGradient (u : LieTestFunction I M) :
+    (testGradient I M u).ofLp.im = vectorFieldToL2 I M (imGradientField u) := rfl
+
 /-- The real part of `testGradient I M u` is the gradient of the real part of `u`. -/
 theorem coeFn_re_testGradient (u : LieTestFunction I M) :
     ∀ᵐ x ∂riemannianVolume I M,
-      (testGradient I M u).ofLp.re x = mgradient I (fun y ↦ (u y).re) x :=
-  (coeFn_vectorFieldToL2 (reGradientField u)).mono fun x hx ↦
-    hx.trans (reGradientField_apply u x)
+      (testGradient I M u).ofLp.re x = mgradient I (fun y ↦ (u y).re) x := by
+  filter_upwards [coeFn_vectorFieldToL2 (reGradientField u)] with x hx
+  rw [ofLp_re_testGradient, hx, reGradientField_apply]
 
 /-- The imaginary part of `testGradient I M u` is the gradient of the imaginary part of `u`. -/
 theorem coeFn_im_testGradient (u : LieTestFunction I M) :
     ∀ᵐ x ∂riemannianVolume I M,
-      (testGradient I M u).ofLp.im x = mgradient I (fun y ↦ (u y).im) x :=
-  (coeFn_vectorFieldToL2 (imGradientField u)).mono fun x hx ↦
-    hx.trans (imGradientField_apply u x)
+      (testGradient I M u).ofLp.im x = mgradient I (fun y ↦ (u y).im) x := by
+  filter_upwards [coeFn_vectorFieldToL2 (imGradientField u)] with x hx
+  rw [ofLp_im_testGradient, hx, imGradientField_apply]
 
 /-- The `L²` inner product of the gradients of two test functions is the Dirichlet form
 `∫ ⟨du, dv⟩_g dV`. -/
@@ -492,7 +500,8 @@ theorem inner_testGradient_weakGradient (φ : LieTestFunction I M) (u : (weakGra
   have hgrad : testGradient I M φ =
       toLp 2 (Complexification.ofReal (vectorFieldToL2 I M (reGradientField φ))) +
         Complex.I • toLp 2 (Complexification.ofReal (vectorFieldToL2 I M (imGradientField φ))) := by
-    refine ofLp_injective 2 (Complexification.ext ?_ ?_) <;> simp [testGradient]
+    refine ofLp_injective 2 (Complexification.ext ?_ ?_) <;>
+      simp [ofLp_re_testGradient, ofLp_im_testGradient]
   have hlap : testNegLaplacian I M φ =
       -(testDivergence (reGradientField φ) + Complex.I • testDivergence (imGradientField φ)) := by
     refine LieTestFunction.ext fun x ↦ ?_

@@ -151,13 +151,13 @@ private theorem inner_initialNegLaplacian_eq_inner_minimalGradient
     ⟪initialNegLaplacian I M x, (y : Lp ℂ 2 (riemannianVolume I M))⟫_ℂ =
       ⟪minimalGradient I M ⟨x, hasCore_minimalGradient.le_domain x.property⟩,
         minimalGradient I M ⟨y, hasCore_minimalGradient.le_domain y.property⟩⟫_ℂ +
-          ((0 : ℝ) : ℂ) *
+          (RCLike.ofReal (0 : ℝ) : ℂ) *
             ⟪(x : Lp ℂ 2 (riemannianVolume I M)), (y : Lp ℂ 2 (riemannianVolume I M))⟫_ℂ := by
   obtain ⟨x, hx⟩ := x
   obtain ⟨y, hy⟩ := y
   obtain ⟨u, rfl⟩ := mem_domain_initialNegLaplacian_iff.1 hx
   obtain ⟨v, rfl⟩ := mem_domain_initialNegLaplacian_iff.1 hy
-  rw [minimalGradient_toL2, minimalGradient_toL2, initialNegLaplacian_toL2, Complex.ofReal_zero,
+  rw [minimalGradient_toL2, minimalGradient_toL2, initialNegLaplacian_toL2, RCLike.ofReal_zero,
     zero_mul, add_zero, ← weakGradient_toL2 v (toL2_mem_domain_weakGradient v),
     inner_testGradient_weakGradient]
 
@@ -181,10 +181,8 @@ theorem friedrichsNegLaplacian_eq_adjointComp :
     friedrichsNegLaplacian I M = (minimalGradient I M).adjointComp := by
   rw [friedrichsNegLaplacian_eq_friedrichsExtension,
     LinearPMap.friedrichsExtension_eq_adjointComp_subScalar _ _ isClosed_minimalGradient
-      hasCore_minimalGradient inner_initialNegLaplacian_eq_inner_minimalGradient]
-  have h0 : -((0 : ℝ) : ℂ) = 0 := by simp
-  exact (congrArg (minimalGradient I M).adjointComp.subScalar h0).trans
-    (LinearPMap.subScalar_zero _)
+      hasCore_minimalGradient inner_initialNegLaplacian_eq_inner_minimalGradient,
+    RCLike.ofReal_zero, neg_zero, LinearPMap.subScalar_zero]
 
 /-- **The graph of the Friedrichs Laplacian**: `Δ_F u = f` exactly when `u ∈ H¹₀(M)` and `Δu = f`
 for the maximal Laplacian `Δ₀†`. -/
@@ -253,9 +251,10 @@ theorem norm_sqrtPosPart_friedrichsNegLaplacian (u : (minimalGradient I M).domai
 /-- **`H¹₀(M) = H¹(M)` when the Laplacian is essentially self-adjoint** on test functions. -/
 theorem complexSobolevH1Zero_eq_top_of_isSelfAdjoint_closure
     (h : IsSelfAdjoint (initialNegLaplacian I M).closure) : complexSobolevH1Zero I M = ⊤ :=
-  complexSobolevH1Zero_eq_top_of_deficiencySubspace_eq_bot
-    (isSymmetricBoundedBelow_initialNegLaplacian.deficiencySubspace_eq_bot_of_isSelfAdjoint_closure
-      h neg_one_lt_zero)
+  complexSobolevH1Zero_eq_top_of_deficiencySubspace_eq_bot <| by
+    simpa only [RCLike.ofReal_eq_complex_ofReal] using
+      isSymmetricBoundedBelow_initialNegLaplacian.deficiencySubspace_eq_bot_of_isSelfAdjoint_closure
+        h neg_one_lt_zero
 
 /-- **If `H¹₀(M) = H¹(M)`, then `dom Δ_F = {u ∈ H¹(M) | Δu ∈ L²}`**, with `Δu` in the weak sense. -/
 theorem domain_friedrichsNegLaplacian_of_eq_top (h : complexSobolevH1Zero I M = ⊤) :

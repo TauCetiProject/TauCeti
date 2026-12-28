@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Isometry
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Support.Tangent
 
 /-!
 # Laplace-type operators on smooth functions
@@ -251,8 +252,8 @@ theorem smoothGradient_apply (f : C^∞⟮I, M; ℝ⟯) (x : M) :
 theorem smoothGradient_mem_compactlySupported {f : C^∞⟮I, M; ℝ⟯} (hf : HasCompactSupport f) :
     smoothGradient I M f ∈
       ContMDiffSection.compactlySupported I E ∞ (TangentSpace I : M → Type _) := by
-  have h := hf.mgradient I
-  rwa [ContMDiffSection.mem_compactlySupported, ContMDiffSection.tsupport_def, coe_smoothGradient]
+  rw [ContMDiffSection.mem_compactlySupported_iff_hasCompactSupport, coe_smoothGradient]
+  exact hf.mgradient I
 
 /-- The gradient of a compactly supported smooth function, as a compactly supported smooth vector
 field. -/
