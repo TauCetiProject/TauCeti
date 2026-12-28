@@ -94,6 +94,8 @@ holds with that `d`.
   `TauCeti.SmoothMappingTorus.mpullback_orbitTorus_wedge_timeForm`,
   `TauCeti.SmoothMappingTorus.mpullback_orbitTorus_suspensionForm`: the orbit torus pulls `σ_v`
   back to zero, and both `ds ∧ dt` and `Ω` back to `ds ∧ dt_d`.
+* `TauCeti.SmoothMappingTorus.finrank_eq_two_of_finrank_prod_prod`: if the model space
+  `ℝ × (ℝ × E)` of `X_φ` has dimension four, then the fibre model space `E` has dimension two.
 
 ## References
 
@@ -116,6 +118,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [Top
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
   (φ : M ≃ₘ⟮I, I⟯ M)
+
+/-- If the model space `ℝ × (ℝ × E)` of `X_φ = (ℝ / ℤ) × Y_φ` has dimension four, then the model
+space `E` of the fibre has dimension two. -/
+theorem finrank_eq_two_of_finrank_prod_prod (hW : Module.finrank ℝ (ℝ × (ℝ × E)) = 4) :
+    Module.finrank ℝ E = 2 := by
+  by_cases hE : FiniteDimensional ℝ E
+  · simp only [Module.finrank_prod, Module.finrank_self] at hW
+    omega
+  · have : ¬Module.Finite ℝ (ℝ × (ℝ × E)) := fun _ ↦ hE <|
+      Module.Finite.of_surjective (LinearMap.snd ℝ ℝ E ∘ₗ LinearMap.snd ℝ ℝ (ℝ × E))
+        fun x ↦ ⟨(0, 0, x), rfl⟩
+    rw [Module.finrank_of_not_finite this] at hW
+    omega
 
 /-- The two-form `Ω = ds ∧ dt + σ_v` on the product `(ℝ / ℤ)_s × Y_φ` of a circle with the mapping
 torus `Y_φ` of a diffeomorphism `φ` preserving the two-form `σ`. Here `ds` is the time form of the

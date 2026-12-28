@@ -17,11 +17,13 @@ to a point of a transversal `ι₁ : N₁ → M`. A sliding of `γ` from `ι₀`
 family `Γ z` of leafwise paths, for `z` in an open neighbourhood `U` of `z₀`, with `Γ z₀ = γ` on
 `[0, 1]` and `Γ z` running from `ι₀ z` to a point `ι₁ (h z)`. The endpoint map `h` slides the
 points of `ι₀` near `z₀` along the leaves to points of `ι₁`, and its germ at `z₀` is the holonomy
-germ of `γ` (Connes; Kordyukov). In `Holonomy`, `TauCeti.Foliation.IsSliding.germ_eq_of_isSliding`
-proves that two slidings of the same path from `ι₀` to `ι₁` have equal endpoint germs under its
-regularity hypotheses, and `Sliding.Existence` proves, on a manifold modelled on a
-finite-dimensional space without boundary, that every leafwise path ending at an interior point
-of a transversal has a sliding (`TauCeti.Foliation.exists_isSliding`).
+germ of `γ` (Connes; Kordyukov). In `Holonomy.Basic`,
+`TauCeti.Foliation.IsSliding.germ_eq_of_isSliding` proves that two slidings of the same path from
+`ι₀` to `ι₁` have equal endpoint germs under its regularity hypotheses, and `Sliding.Existence`
+proves, on a manifold modelled on a finite-dimensional space without boundary, that every leafwise
+path ending at an interior point of a transversal has a sliding
+(`TauCeti.Foliation.exists_isSliding`). `Holonomy.Germ` packages the endpoint germ as the holonomy
+germ of a path.
 For a good foliation cover, `EndpointMap` proves that the endpoint map between
 boundaryless transversals is a local diffeomorphism throughout `U`.
 
@@ -34,7 +36,10 @@ concatenate, when the first endpoint map is continuous, to a sliding of the conc
 whose endpoint map is the composite of the two endpoint maps; this is the functoriality of
 holonomy, `hol(γ₂ · γ₁) = hol(γ₂) ∘ hol(γ₁)`, at the level of slidings. Reversing the paths of a
 sliding, and reparametrizing them by a local inverse of the endpoint map, slides the reversed path
-back, which is `hol(γ⁻¹) = hol(γ)⁻¹` at the level of slidings.
+back, which is `hol(γ⁻¹) = hol(γ)⁻¹` at the level of slidings; the concatenations of the paths of a
+sliding with their reverses slide the path followed by its reverse with the identity as endpoint
+map. Reparametrizing the paths of a sliding by a `C¹` self-map of `[0, 1]` fixing its ends gives
+a sliding with the same endpoint map.
 
 For the foliation of a normed space by the translates of a subspace `S`, a straight leafwise
 path slides between two parallel affine transversals by translating it, and the endpoint map is a
@@ -58,6 +63,10 @@ from the vertical axis to the line `{1} × ℝ` as `v ↦ v + θ`
   sliding of the concatenated path, whose endpoint map is the composite of the two endpoint maps.
 * `TauCeti.Foliation.IsSliding.symm`: reversing the paths of a sliding gives a sliding of the
   reversed path, whose endpoint map is a local inverse of the original one.
+* `TauCeti.Foliation.IsSliding.curveConcatIcc_reverse`: the paths of a sliding followed by their
+  reverses slide the path followed by its reverse, with the identity as endpoint map.
+* `TauCeti.Foliation.IsSliding.comp`: reparametrizing the paths of a sliding gives a sliding of the
+  reparametrized path with the same endpoint map.
 * `TauCeti.Foliation.IsSliding.eventually_apply_mem`: at a fixed time, the slid path stays in any
   given neighbourhood of the base path's point for parameters near `z₀`.
 * `TauCeti.Foliation.IsSliding.eventually_forall_mem`: over a compact set of times, the slid paths
@@ -261,6 +270,39 @@ theorem symm [TopologicalSpace N₁] (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ 
   eqOn t ht := by
     rw [hgw₀]
     exact hs.eqOn ⟨sub_nonneg.2 ht.2, sub_le_self _ ht.1⟩
+
+/-- **A path followed by its reverse slides with the identity.** Let `Γ` slide the leafwise path
+`γ` from `ι₀` to `ι₁` over `U`. Then the concatenations of each `Γ z` with its reverse slide the
+concatenation of `γ` with its reverse from `ι₀` back to `ι₀` over `U`, with the identity as
+endpoint map. -/
+theorem curveConcatIcc_reverse (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) :
+    F.IsSliding ι₀ ι₀ (curveConcatIcc γ fun t ↦ γ (1 - t)) z₀ U
+      (fun z ↦ curveConcatIcc (Γ z) fun t ↦ Γ z (1 - t)) id := by
+  -- View `Γ` as a sliding to `ι₁ ∘ h` with the identity as endpoint map, and compose it with its
+  -- reverse.
+  have hs' : F.IsSliding ι₀ (ι₁ ∘ h) γ z₀ U Γ id :=
+    ⟨hs.isOpen, hs.mem, hs.continuousOn_uncurry, hs.isLeafwisePath, hs.apply_zero, hs.apply_one,
+      hs.eqOn⟩
+  have := hs'.trans (hs'.symm hs.isOpen hs.mem continuousOn_id (mapsTo_id _) (fun _ _ ↦ rfl) rfl)
+    continuousOn_id
+  rwa [preimage_id, inter_self] at this
+
+/-- **Slidings of reparametrized paths.** Let `Γ` slide the leafwise path `γ` from `ι₀` to `ι₁`
+over `U` with endpoint map `h`, and let `φ` be `C¹` on `[0, 1]`, map `[0, 1]` into itself and fix
+`0` and `1`. Then the reparametrized paths `Γ z ∘ φ` slide `γ ∘ φ` from `ι₀` to `ι₁` over `U`,
+with the same endpoint map. -/
+theorem comp (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) {φ : ℝ → ℝ} (hφ : ContDiffOn ℝ 1 φ (Icc 0 1))
+    (hmaps : MapsTo φ (Icc 0 1) (Icc 0 1)) (hφ₀ : φ 0 = 0) (hφ₁ : φ 1 = 1) :
+    F.IsSliding ι₀ ι₁ (γ ∘ φ) z₀ U (fun z ↦ Γ z ∘ φ) h where
+  isOpen := hs.isOpen
+  mem := hs.mem
+  continuousOn_uncurry := hs.continuousOn_uncurry.comp
+    (continuousOn_fst.prodMk (hφ.continuousOn.comp continuousOn_snd mapsTo_snd_prod))
+    fun _ hp ↦ ⟨hp.1, hmaps hp.2⟩
+  isLeafwisePath z hz := (hs.isLeafwisePath z hz).comp hφ hmaps
+  apply_zero z hz := by rw [Function.comp_apply, hφ₀, hs.apply_zero z hz]
+  apply_one z hz := by rw [Function.comp_apply, hφ₁, hs.apply_one z hz]
+  eqOn _ ht := hs.eqOn (hmaps ht)
 
 -- The sliding locality lemmas below adapt the argument in Tau Ceti PR #56723:
 -- https://github.com/TauCetiProject/TauCeti/pull/56723

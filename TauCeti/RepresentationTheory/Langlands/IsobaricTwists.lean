@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Multiset.Filter
-public import TauCeti.RepresentationTheory.Langlands.TwistString
+public import TauCeti.RepresentationTheory.Langlands.TwistString.Basic
 
 /-!
 # Isobaric twists with cuspidal labels

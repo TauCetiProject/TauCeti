@@ -38,6 +38,8 @@ and closed subgroups, but no topology on `ContinuousAut G`.
 * The conjugation action of `ConjAct G` on `ClosedSubgroup G`, through `ContinuousAut.conj`
   (`ConjAct.smul_closedSubgroup_eq_conj_smul`), compatible with Mathlib's pointwise conjugation
   of subgroups (`ConjAct.smul_closedSubgroup_toSubgroup`).
+* `TauCeti.ContinuousAut.conjOfSubgroups`: conjugation by `g` as an isomorphism of topological
+  groups between a subgroup and its conjugate.
 * `TauCeti.ClosedSubgroupConjClasses G`: closed subgroups of `G` up to conjugacy, the orbit
   quotient of that action, with the class map `TauCeti.ClosedSubgroupConjClasses.mk`.
 * The actions of `ContinuousAut G` and of `ContinuousOut G` on `ClosedSubgroupConjClasses G`.
@@ -129,6 +131,27 @@ applying the automorphism: `φ * conj g = conj (φ g) * φ`. -/
 theorem ContinuousAut.smul_conj_smul_closedSubgroup (φ : ContinuousAut G) (g : G)
     (H : ClosedSubgroup G) : φ • conj g • H = conj (φ g) • φ • H := by
   rw [smul_smul, smul_smul, ← mul_conj_mul_inv, inv_mul_cancel_right]
+
+/-- Conjugation by `g` as an isomorphism of topological groups `A ≃ₜ* B` between a subgroup `A` and
+a subgroup `B` whose members are the conjugates `g x g⁻¹` of the members `x` of `A`: the
+restriction of the inner automorphism `TauCeti.ContinuousAut.conj g`. -/
+def ContinuousAut.conjOfSubgroups {A B : Subgroup G} (g : G) (hB : ∀ x, x ∈ B ↔ g⁻¹ * x * g ∈ A) :
+    A ≃ₜ* B :=
+  (conj g).ofSubgroups A B <| Subgroup.ext fun x ↦
+    Subgroup.mem_map_equiv.trans <| (conj_symm_apply g x ▸ hB x).symm
+
+/-- `TauCeti.ContinuousAut.conjOfSubgroups g hB` acts by `x ↦ g x g⁻¹`. -/
+@[simp]
+theorem ContinuousAut.coe_conjOfSubgroups_apply {A B : Subgroup G} (g : G)
+    (hB : ∀ x, x ∈ B ↔ g⁻¹ * x * g ∈ A) (x : A) : (conjOfSubgroups g hB x : G) = g * x * g⁻¹ := by
+  rw [conjOfSubgroups, ContinuousMulEquiv.coe_ofSubgroups_apply, conj_apply]
+
+/-- The inverse of `TauCeti.ContinuousAut.conjOfSubgroups g hB` acts by `y ↦ g⁻¹ y g`. -/
+@[simp]
+theorem ContinuousAut.coe_conjOfSubgroups_symm_apply {A B : Subgroup G} (g : G)
+    (hB : ∀ x, x ∈ B ↔ g⁻¹ * x * g ∈ A) (y : B) :
+    ((conjOfSubgroups g hB).symm y : G) = g⁻¹ * y * g := by
+  rw [conjOfSubgroups, ContinuousMulEquiv.coe_ofSubgroups_symm_apply, conj_symm_apply]
 
 end Conjugation
 

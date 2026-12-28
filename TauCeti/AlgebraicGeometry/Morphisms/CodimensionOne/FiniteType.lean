@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.Morphisms.CodimensionOne.Basic
+import TauCeti.AlgebraicGeometry.AffineScheme.Height
 import TauCeti.RingTheory.KrullDimension.FiniteType
 
 /-!
@@ -87,16 +88,9 @@ theorem coheight_apply_eq {X Y : Scheme.{u}} (morphism : X ⟶ Y)
     exact congrArg PrimeSpectrum.asIdeal
       (IsAffineOpen.comap_primeIdealOf_appLE targetOpen htargetOpen sourceOpen hsourceOpen
         le_rfl hsourcePoint)
-  have hsourceHeight : sourcePrime.asIdeal.height = coheight point := by
-    rw [idealHeight_eq_coheight Γ(X, sourceOpen) sourcePrime]
-    exact (coheight_eq_of_isOpenImmersion hsourceOpen.fromSpec).symm.trans
-      (congrArg coheight (hsourceOpen.fromSpec_primeIdealOf ⟨point, hsourcePoint⟩))
-  have htargetHeight : targetPrime.asIdeal.height = coheight (morphism point) := by
-    rw [idealHeight_eq_coheight Γ(Y, targetOpen) targetPrime]
-    exact (coheight_eq_of_isOpenImmersion htargetOpen.fromSpec).symm.trans
-      (congrArg coheight (htargetOpen.fromSpec_primeIdealOf ⟨morphism point, htargetPoint⟩))
-  rw [← htargetHeight, ← hcontract,
-    ← Ideal.height_eq_height_under_of_isIntegral_of_finiteType field, hsourceHeight]
+  rw [← htargetOpen.height_primeIdealOf ⟨morphism point, htargetPoint⟩, ← hcontract,
+    ← Ideal.height_eq_height_under_of_isIntegral_of_finiteType field,
+    hsourceOpen.height_primeIdealOf]
 
 /-- A finite scheme-theoretically dominant morphism from an integral scheme whose target is
 locally of finite type over a field sends points of coheight one to points of coheight one. -/
