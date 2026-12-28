@@ -43,6 +43,8 @@ degeneracies only through `φ 1 = 1`.
 * `TauCeti.hochschildSimplicialOver`: `X(A, M)` as a simplicial module over such a ring.
 * `TauCeti.hochschildChainComplexMap`: the chain map `C•(A, M) ⟶ C•(B, N)`.
 * `TauCeti.hochschildHomologyMap`: the induced map `HHₙ(A, M) → HHₙ(B, N)`.
+* `AlgHom.hochschildHomologyMap`: the map `HHₙ(A, A) → HHₙ(B, B)` induced by a homomorphism of
+  algebras.
 
 ## Main results
 
@@ -57,6 +59,8 @@ degeneracies only through `φ 1 = 1`.
   `k`-linearity in the coefficient map.
 * `TauCeti.hochschildHomologyMap_homologyπ`: the homology map sends the class of a cycle to the
   class of its image.
+* `TauCeti.hochschildHomologyMap_hochschildHomologyZeroMk`: in degree zero, the homology map sends
+  the class of `m` to the class of `f m`.
 * `TauCeti.hochschildChainsMap_id_eq_rTensor`: for a homomorphism of `A`-bimodules, the map of
   `n`-chains is `f ⊗ A^{⊗n}`.
 * `TauCeti.hochschildChainComplexMap_comm`: a commuting square of coefficient maps induces a
@@ -234,6 +238,16 @@ theorem hochschildSimplicialMap_app (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
     (hochschildSimplicialMap φ f hl hr).app (Opposite.op (SimplexCategory.mk n)) =
       ModuleCat.ofHom (hochschildChainsMap φ f n) :=
   (rfl)
+
+/-- In degree `n`, the morphism of simplicial modules applies `f` to the coefficient and `φ` to the
+other entries of a pure chain. -/
+theorem hochschildSimplicialMap_app_tmul_tprod (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) {n : ℕ} (m : M) (a : Fin n → A) :
+    ((hochschildSimplicialMap φ f hl hr).app (Opposite.op (SimplexCategory.mk n))).hom
+        (m ⊗ₜ tprod k a) = f m ⊗ₜ tprod k (φ ∘ a) :=
+  -- the component of degree `n` is `hochschildChainsMap φ f n` by definition
+  hochschildChainsMap_tmul_tprod φ f m a
 
 /-- The structure maps of the Hochschild simplicial module `X(A, M)` are linear over every ring `S`
 acting on the coefficients by endomorphisms of `A`-bimodules: these are the structure maps as
@@ -461,6 +475,28 @@ theorem hochschildHomologyMap_homologyπ (φ : A →ₐ[k] B) (f : M →ₗ[k] N
         (HomologicalComplex.cyclesMap (hochschildChainComplexMap φ f hl hr) n z) :=
   HomologicalComplex.moduleCat_homologyMap_homologyπ _ n z
 
+/-- In degree zero, the map on Hochschild homology applies `f` to representatives in the
+coefficients. -/
+@[simp]
+theorem hochschildHomologyMap_hochschildHomologyZeroMk (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (m : M) :
+    hochschildHomologyMap φ f hl hr 0 (hochschildHomologyZeroMk k A M m) =
+      hochschildHomologyZeroMk k B N (f m) := by
+  rw [hochschildHomologyZeroMk_apply, hochschildHomologyZeroMk_apply,
+    hochschildHomologyMap_homologyπ]
+  refine congrArg _ ((hochschildChainComplex k B N).moduleCat_iCycles_injective 0 ?_)
+  rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply]
+  -- not rewrites, since the terms of degree zero of the complexes are the modules of chains only by
+  -- definition
+  refine (congrArg _ (HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _)).trans
+    (Eq.trans ?_ (HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _).symm)
+  refine (congrArg (fun g : hochschildChains k A M 0 →ₗ[k] hochschildChains k B N 0 ↦
+    g ((hochschildChainsZeroEquiv k A M).symm m))
+      (hochschildChainComplexMap_f_hom φ f hl hr 0)).trans ?_
+  rw [hochschildChainsZeroEquiv_symm_apply, hochschildChainsMap_tmul_tprod,
+    hochschildChainsZeroEquiv_symm_apply, Subsingleton.elim (φ ∘ _) isEmptyElim]
+
 /-- The identities induce the identity on Hochschild homology. -/
 @[simp]
 theorem hochschildHomologyMap_id
@@ -483,6 +519,32 @@ theorem hochschildHomologyMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) (g 
       hochschildHomologyMap ψ g hlg hrg n ∘ₗ hochschildHomologyMap φ f hlf hrf n := by
   simp only [hochschildHomologyMap_def, hochschildChainComplexMap_comp ψ φ g f hlg hrg hlf hrf,
     HomologicalComplex.homologyMap_comp, ModuleCat.hom_comp]
+
+/-- The map `HHₙ(A, A) → HHₙ(B, B)` on Hochschild homology with coefficients in the algebras
+themselves, induced by an algebra homomorphism `φ : A → B`. -/
+noncomputable abbrev _root_.AlgHom.hochschildHomologyMap (φ : A →ₐ[k] B) (n : ℕ) :
+    hochschildHomology k A A n →ₗ[k] hochschildHomology k B B n :=
+  TauCeti.hochschildHomologyMap φ φ.toLinearMap (by simp) (by simp) n
+
+/-- The identity induces the identity on Hochschild homology with coefficients in the algebra
+itself. -/
+theorem _root_.AlgHom.hochschildHomologyMap_id (n : ℕ) :
+    (AlgHom.id k A).hochschildHomologyMap n = LinearMap.id :=
+  TauCeti.hochschildHomologyMap_id _ _ n
+
+/-- The maps on Hochschild homology with coefficients in the algebras themselves compose. -/
+theorem _root_.AlgHom.hochschildHomologyMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) (n : ℕ) :
+    (ψ.comp φ).hochschildHomologyMap n =
+      ψ.hochschildHomologyMap n ∘ₗ φ.hochschildHomologyMap n :=
+  TauCeti.hochschildHomologyMap_comp ψ φ ψ.toLinearMap φ.toLinearMap _ _ _ _ _ _ n
+
+/-- The maps on Hochschild homology with coefficients in the algebras themselves compose, on
+elements. -/
+theorem _root_.AlgHom.hochschildHomologyMap_comp_apply (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) (n : ℕ)
+    (x : hochschildHomology k A A n) :
+    (ψ.comp φ).hochschildHomologyMap n x =
+      ψ.hochschildHomologyMap n (φ.hochschildHomologyMap n x) :=
+  LinearMap.congr_fun (AlgHom.hochschildHomologyMap_comp ψ φ n) x
 
 /-- The map on Hochschild homology is additive in the coefficient map. -/
 theorem hochschildHomologyMap_add (φ : A →ₐ[k] B) (f g : M →ₗ[k] N)
