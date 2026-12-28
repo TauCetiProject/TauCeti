@@ -9,7 +9,6 @@ public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.RingTheory.Algebraic.Integral
 import TauCeti.RingTheory.Localization.Defs
 import TauCeti.RingTheory.Localization.FractionRing

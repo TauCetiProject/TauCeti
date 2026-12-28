@@ -77,8 +77,7 @@ theorem commute_of_smul_eq_self {v : Fin 2 → R} (hv : v ≠ 0) {A B : SL(2, R)
   have hA1 := congrFun hA 1
   have hB0 := congrFun hB 0
   have hB1 := congrFun hB 1
-  simp only [SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec, Matrix.mulVec, dotProduct,
-    Fin.sum_univ_two] at hA0 hA1 hB0 hB1
+  simp only [smul_fin_two_apply] at hA0 hA1 hB0 hB1
   have hE1 : (A 0 0 - 1) * B 0 1 - (B 0 0 - 1) * A 0 1 = 0 :=
     eq_zero_of_mul_eq_zero_of_ne_zero hv
       (by linear_combination B 0 1 * hA0 - A 0 1 * hB0)

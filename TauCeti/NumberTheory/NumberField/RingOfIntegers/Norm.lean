@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 public import Mathlib.NumberTheory.NumberField.Norm
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
-import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Norm
 import TauCeti.Analysis.SpecialFunctions.Log.ProdPowDvd
 import TauCeti.RingTheory.Norm.Divisibility
 

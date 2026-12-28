@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.RingTheory.Artinian.Ring
 import Mathlib.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
