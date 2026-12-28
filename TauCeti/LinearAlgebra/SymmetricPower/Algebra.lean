@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.SymmetricPower.Basis
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Projective
 import TauCeti.RingTheory.GradedAlgebra.Degree.Filtration
 import TauCeti.Algebra.MvPolynomial.Monomial
@@ -200,20 +199,49 @@ noncomputable def ofSymmetricAlgebra (n : ℕ) :
     (Algebra.adjoin R (Set.range (shiftMul R M))).val.toLinearMap ∘ₗ
       (shiftAlgHom R M).toLinearMap
 
+/-- The projection onto the symmetric tensors of degree `n` sends a product of `n` generators to
+their symmetric tensor. -/
+@[simp]
+theorem ofSymmetricAlgebra_prod_ι (n : ℕ) (m : Fin n → M) :
+    ofSymmetricAlgebra R M n (∏ i, SymmetricAlgebra.ι R M (m i)) = ⨂ₛ[R] i, m i := by
+  simp [ofSymmetricAlgebra, shiftAlgHom_prod_ι_unitTensor]
+
+/-- The projection onto the symmetric tensors of degree `n` vanishes on products of `k ≠ n`
+generators. -/
+theorem ofSymmetricAlgebra_prod_ι_of_ne {n k : ℕ} (h : k ≠ n) (m : Fin k → M) :
+    ofSymmetricAlgebra R M n (∏ i, SymmetricAlgebra.ι R M (m i)) = 0 := by
+  simp [ofSymmetricAlgebra, shiftAlgHom_prod_ι_unitTensor, h.symm]
+
 /-- The projection onto the symmetric tensors of degree `n` is a left inverse of multiplication. -/
 @[simp]
 theorem ofSymmetricAlgebra_toSymmetricAlgebra (n : ℕ) (x : Sym[R]^n M) :
-    ofSymmetricAlgebra R M n (toSymmetricAlgebra R M n x) = x := by
-  refine congr($(SymmetricPower.ext (g := ofSymmetricAlgebra R M n ∘ₗ toSymmetricAlgebra R M n)
-    (h := .id) fun m ↦ ?_) x)
-  simp [ofSymmetricAlgebra, shiftAlgHom_prod_ι_unitTensor]
+    ofSymmetricAlgebra R M n (toSymmetricAlgebra R M n x) = x :=
+  congr($(SymmetricPower.ext (g := ofSymmetricAlgebra R M n ∘ₗ toSymmetricAlgebra R M n)
+    (h := .id) fun m ↦ by simp) x)
 
 /-- The projection onto the symmetric tensors of degree `n` vanishes on those of degree `k ≠ n`. -/
 theorem ofSymmetricAlgebra_toSymmetricAlgebra_of_ne {n k : ℕ} (h : k ≠ n) (x : Sym[R]^k M) :
-    ofSymmetricAlgebra R M n (toSymmetricAlgebra R M k x) = 0 := by
-  refine congr($(SymmetricPower.ext (g := ofSymmetricAlgebra R M n ∘ₗ toSymmetricAlgebra R M k)
-    (h := 0) fun m ↦ ?_) x)
-  simp [ofSymmetricAlgebra, shiftAlgHom_prod_ι_unitTensor, h.symm]
+    ofSymmetricAlgebra R M n (toSymmetricAlgebra R M k x) = 0 :=
+  congr($(SymmetricPower.ext (g := ofSymmetricAlgebra R M n ∘ₗ toSymmetricAlgebra R M k)
+    (h := 0) fun m ↦ by simp [ofSymmetricAlgebra_prod_ι_of_ne R M h]) x)
+
+variable {R M} in
+/-- The projection onto the symmetric tensors of degree `n` is natural in the module. -/
+@[simp]
+theorem ofSymmetricAlgebra_map {N : Type w} [AddCommMonoid N] [Module R N] (n : ℕ)
+    (f : M →ₗ[R] N) (p : SymmetricAlgebra R M) :
+    ofSymmetricAlgebra R N n (SymmetricAlgebra.map R f p) =
+      map f (ofSymmetricAlgebra R M n p) := by
+  induction p using DirectSum.Decomposition.inductionOn
+      (TauCeti.SymmetricAlgebra.homogeneousSubmodule R M) with
+  | zero => simp
+  | @homogeneous k p =>
+    obtain ⟨x, hx⟩ := (range_toSymmetricAlgebra R M k).ge p.property
+    rw [← hx, ← toSymmetricAlgebra_map]
+    obtain rfl | h := eq_or_ne k n
+    · simp only [ofSymmetricAlgebra_toSymmetricAlgebra]
+    · simp only [ofSymmetricAlgebra_toSymmetricAlgebra_of_ne _ _ h, map_zero]
+  | add p q hp hq => simp only [map_add, hp, hq]
 
 /-- The projection onto the symmetric tensors of degree `n` vanishes on the `k`-th power of the
 irrelevant ideal for `n < k`. -/

@@ -45,8 +45,6 @@ closed subcone of the normal sheaf `Spec K[t]`.
   degree-`n` part of the symmetric algebra into the degree-`n` piece `Iⁿ ⧸ Iⁿ⁺¹`.
 * `Ideal.AssociatedGraded.symmetricAlgebraHom_prod_eq_zero_iff`: the product of the classes of
   `x₁, …, xₙ ∈ I` lies in the kernel exactly when `x₁ ⋯ xₙ ∈ Iⁿ⁺¹`.
-* `Ideal.AssociatedGraded.prod_sub_prod_mem_pow_card_succ`: products of `n` elements of `I` that
-  agree modulo `I²` agree modulo `Iⁿ⁺¹`.
 * `Ideal.AssociatedGraded.not_injective_symmetricAlgebraHom`: if `Sym_{R ⧸ I}(I ⧸ I²)` has no
   zero divisors, two elements of `I ∖ I²` whose product lies in `I³` witness a nonzero kernel.
 * `RingTheory.Sequence.IsWeaklyRegular.isSymmetricAlgebra_ofCotangent`: for an ideal generated
@@ -156,22 +154,6 @@ theorem symmetricAlgebraHom_prod_eq_zero_iff (l : List I) :
         (l.map fun x ↦ SymmetricAlgebra.ι (R ⧸ I) I.Cotangent (I.toCotangent x)).prod = 0 ↔
       (l.map ((↑) : I → R)).prod ∈ I ^ (l.length + 1) := by
   rw [symmetricAlgebraHom_prod, mk_eq_zero_iff]
-
-/-- If `xᵢ, yᵢ ∈ I` agree modulo `I ^ 2`, then products of `n` of them agree modulo `I ^ (n + 1)`:
-the leading term of a product depends only on the leading terms of the factors. -/
-theorem prod_sub_prod_mem_pow_card_succ {ι : Type*} (s : Finset ι) {x y : ι → I}
-    (h : ∀ i ∈ s, (x i : R) - y i ∈ I ^ 2) :
-    ∏ i ∈ s, (x i : R) - ∏ i ∈ s, (y i : R) ∈ I ^ (s.card + 1) := by
-  have hmem (z : ι → I) : ∏ i ∈ s, (z i : R) ∈ I ^ s.card := by
-    simpa using Ideal.prod_mem_prod (I := fun _ ↦ I) fun i (_ : i ∈ s) ↦ (z i).property
-  have key (z : ι → I) : symmetricAlgebraHom I
-      (∏ i ∈ s, SymmetricAlgebra.ι (R ⧸ I) I.Cotangent (I.toCotangent (z i))) =
-        mk I s.card ⟨_, hmem z⟩ := by
-    have h := symmetricAlgebraHom_prod (s.toList.map z)
-    rw [mk_congr (by simp : (s.toList.map z).length = s.card)] at h
-    simpa [List.map_map, Function.comp_def, Finset.prod_map_toList] using h
-  rw [← mk_eq_mk_iff ⟨_, hmem x⟩ ⟨_, hmem y⟩, ← key, ← key]
-  exact congrArg _ <| Finset.prod_congr rfl fun i hi ↦ congrArg _ (I.toCotangent_eq.2 (h i hi))
 
 /-- `symmetricAlgebraHom` is degree-preserving: it sends the degree-`n` part of the symmetric
 algebra into the summand `Iⁿ ⧸ Iⁿ⁺¹` of `gr_I R`. -/

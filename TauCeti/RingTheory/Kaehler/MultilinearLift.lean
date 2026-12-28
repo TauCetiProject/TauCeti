@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Multilinear.Curry
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.LinearAlgebra.SymmetricPower.Lift
-import Mathlib.LinearAlgebra.PiTensorProduct.Generators
-import TauCeti.LinearAlgebra.SymmetricPower.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Multilinear and symmetric maps on Kähler differentials from multiderivations
@@ -25,18 +23,19 @@ The alternating counterpart, for exterior powers, is in
 
 ## Main definitions
 
-* `KaehlerDifferential.liftMultilinear`: the `A`-multilinear map on `Ω[A⁄R]` induced by a
+* `MultilinearMap.liftKaehlerDifferential`: the `A`-multilinear map on `Ω[A⁄R]` induced by a
   multiderivation.
-* `KaehlerDifferential.liftSymmetricPower`: the `A`-linear map on `Symⁿ_A Ω[A⁄R]` induced by a
-  symmetric multiderivation.
+* `MultilinearMap.liftSymmetricPowerKaehlerDifferential`: the `A`-linear map on `Symⁿ_A Ω[A⁄R]`
+  induced by a symmetric multiderivation.
 
 ## Main results
 
 * `KaehlerDifferential.multilinearMap_ext`, `KaehlerDifferential.symmetricPower_hom_ext`: such maps
   are determined by their values on differentials.
-* `KaehlerDifferential.tensorSymmetricPower_inductionOn`: induction on `M ⊗[A] Symⁿ_A Ω[A⁄R]`.
-* `KaehlerDifferential.liftMultilinear_comp_D`, `KaehlerDifferential.liftSymmetricPower_tprod_D`:
-  the values on differentials.
+* `TensorProduct.inductionOn_symmetricPower_kaehlerDifferential`: induction on
+  `M ⊗[A] Symⁿ_A Ω[A⁄R]`.
+* `MultilinearMap.liftKaehlerDifferential_comp_D`,
+  `MultilinearMap.liftSymmetricPowerKaehlerDifferential_tprod_D`: the values on differentials.
 -/
 
 public section
@@ -83,23 +82,28 @@ theorem tensorSymmetricPower_hom_ext {ι M : Type*} [Finite ι] [AddCommMonoid M
 /-- Induction on `M ⊗ Sym Ω[A⁄R]`: a property holds for all its elements if it holds for the tensors
 of elements of `M` with symmetric products of differentials and is preserved under addition. -/
 @[elab_as_elim]
-theorem tensorSymmetricPower_inductionOn {ι M : Type*} [Finite ι] [AddCommMonoid M] [Module A M]
+theorem _root_.TensorProduct.inductionOn_symmetricPower_kaehlerDifferential {ι M : Type*}
+    [Finite ι] [AddCommMonoid M] [Module A M]
     {motive : M ⊗[A] Sym[A] ι Ω[A⁄R] → Prop} (t : M ⊗[A] Sym[A] ι Ω[A⁄R])
     (tmul_tprod_D : ∀ (x : M) (a : ι → A), motive (x ⊗ₜ (⨂ₛ[A] i, D R A (a i))))
     (add : ∀ t u, motive t → motive u → motive (t + u)) : motive t := by
-  induction t using TensorProduct.inductionOn with
-  | tmul x s =>
-    have hs := (span_tprod_D_eq_top R A ι).ge (Submodule.mem_top (x := s))
-    induction hs using Submodule.span_induction generalizing x with
-    | mem s hs =>
-      obtain ⟨a, rfl⟩ := hs
-      exact tmul_tprod_D x a
-    | zero => simpa using tmul_tprod_D 0 0
-    | add s s' _ _ hs hs' => rw [TensorProduct.tmul_add]; exact add _ _ (hs x) (hs' x)
-    | smul a s _ hs => rw [← TensorProduct.smul_tmul]; exact hs (a • x)
+  have hspan : ⨆ a : ι → A, Submodule.span A {⨂ₛ[A] i, D R A (a i)} = ⊤ := by
+    rw [← Submodule.span_range_eq_iSup, span_tprod_D_eq_top]
+  induction t using TensorProduct.inductionOn_iSup hspan with
+  | zero => simpa using tmul_tprod_D 0 0
+  | tmul a x s hs =>
+    obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.1 hs
+    rw [← TensorProduct.smul_tmul]
+    exact tmul_tprod_D (b • x) a
   | add t u ht hu => exact add t u ht hu
 
 end Ext
+
+end KaehlerDifferential
+
+namespace MultilinearMap
+
+open KaehlerDifferential (D)
 
 section Lift
 
@@ -107,7 +111,7 @@ variable {R A N : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
 
 /-- Existence of the lift of a multiderivation, by induction on the number of arguments. -/
-private theorem exists_liftMultilinear {n : ℕ}
+private theorem exists_liftKaehlerDifferential {n : ℕ}
     (f : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) N)
     (hf : ∀ (a : Fin n → A) (i : Fin n) (x y : A),
       f (update a i (x * y)) = x • f (update a i y) + y • f (update a i x)) :
@@ -128,9 +132,9 @@ private theorem exists_liftMultilinear {n : ℕ}
     let δ : Derivation R A (MultilinearMap (RingHom.id A) (fun _ : Fin n ↦ Ω[A⁄R]) N) :=
       Derivation.mk'
         { toFun := G
-          map_add' := fun x y ↦ multilinearMap_ext fun a ↦ by simp [hG]
-          map_smul' := fun r x ↦ multilinearMap_ext fun a ↦ by simp [hG] }
-        fun x y ↦ multilinearMap_ext fun a ↦ by
+          map_add' := fun x y ↦ KaehlerDifferential.multilinearMap_ext fun a ↦ by simp [hG]
+          map_smul' := fun r x ↦ KaehlerDifferential.multilinearMap_ext fun a ↦ by simp [hG] }
+        fun x y ↦ KaehlerDifferential.multilinearMap_ext fun a ↦ by
           simpa [hG, Fin.update_cons_zero] using hf (Fin.cons 0 a) 0 x y
     have : IsScalarTower R A (MultilinearMap (RingHom.id A) (fun _ : Fin n ↦ Ω[A⁄R]) N) :=
       ⟨fun r x F ↦ MultilinearMap.ext fun ω ↦ smul_assoc r x (F ω)⟩
@@ -142,40 +146,43 @@ private theorem exists_liftMultilinear {n : ℕ}
 /-- The `A`-multilinear map on `Ω[A⁄R]` induced by a multiderivation `f`, that is, an
 `R`-multilinear map on `A` satisfying the Leibniz rule in each argument. It sends
 `(da₁, …, daₙ)` to `f (a₁, …, aₙ)`. -/
-def liftMultilinear {n : ℕ} (f : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) N)
+def liftKaehlerDifferential {n : ℕ} (f : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) N)
     (hf : ∀ (a : Fin n → A) (i : Fin n) (x y : A),
       f (update a i (x * y)) = x • f (update a i y) + y • f (update a i x)) :
     MultilinearMap (RingHom.id A) (fun _ : Fin n ↦ Ω[A⁄R]) N :=
-  (exists_liftMultilinear f hf).choose
+  (exists_liftKaehlerDifferential f hf).choose
 
 @[simp]
-theorem liftMultilinear_comp_D {n : ℕ} (f : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) N)
+theorem liftKaehlerDifferential_comp_D {n : ℕ}
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) N)
     (hf : ∀ (a : Fin n → A) (i : Fin n) (x y : A),
       f (update a i (x * y)) = x • f (update a i y) + y • f (update a i x)) (a : Fin n → A) :
-    liftMultilinear f hf (D R A ∘ a) = f a :=
-  (exists_liftMultilinear f hf).choose_spec a
+    f.liftKaehlerDifferential hf (D R A ∘ a) = f a :=
+  (exists_liftKaehlerDifferential f hf).choose_spec a
 
 /-- The `A`-linear map `Symⁿ_A Ω[A⁄R] →ₗ[A] N` induced by a symmetric multiderivation `f`, sending
 `da₁ ⋯ daₙ` to `f (a₁, …, aₙ)`. -/
-def liftSymmetricPower {n : ℕ} (f : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) N)
+def liftSymmetricPowerKaehlerDifferential {n : ℕ}
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) N)
     (hf : ∀ (a : Fin n → A) (i : Fin n) (x y : A),
       f (update a i (x * y)) = x • f (update a i y) + y • f (update a i x))
     (hsymm : ∀ (a : Fin n → A) (σ : Equiv.Perm (Fin n)), f (a ∘ σ) = f a) :
     Sym[A]^n Ω[A⁄R] →ₗ[A] N :=
-  SymmetricPower.lift (liftMultilinear f hf) fun σ ↦ multilinearMap_ext fun a ↦
-    (liftMultilinear_comp_D f hf (a ∘ σ)).trans <|
-      (hsymm a σ).trans (liftMultilinear_comp_D f hf a).symm
+  SymmetricPower.lift (f.liftKaehlerDifferential hf) fun σ ↦
+    KaehlerDifferential.multilinearMap_ext fun a ↦
+      (liftKaehlerDifferential_comp_D f hf (a ∘ σ)).trans <|
+        (hsymm a σ).trans (liftKaehlerDifferential_comp_D f hf a).symm
 
 @[simp]
-theorem liftSymmetricPower_tprod_D {n : ℕ}
+theorem liftSymmetricPowerKaehlerDifferential_tprod_D {n : ℕ}
     (f : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) N)
     (hf : ∀ (a : Fin n → A) (i : Fin n) (x y : A),
       f (update a i (x * y)) = x • f (update a i y) + y • f (update a i x))
     (hsymm : ∀ (a : Fin n → A) (σ : Equiv.Perm (Fin n)), f (a ∘ σ) = f a) (a : Fin n → A) :
-    liftSymmetricPower f hf hsymm (⨂ₛ[A] i, D R A (a i)) = f a := by
-  rw [liftSymmetricPower, SymmetricPower.lift_tprod]
-  exact liftMultilinear_comp_D f hf a
+    f.liftSymmetricPowerKaehlerDifferential hf hsymm (⨂ₛ[A] i, D R A (a i)) = f a := by
+  rw [liftSymmetricPowerKaehlerDifferential, SymmetricPower.lift_tprod]
+  exact liftKaehlerDifferential_comp_D f hf a
 
 end Lift
 
-end KaehlerDifferential
+end MultilinearMap

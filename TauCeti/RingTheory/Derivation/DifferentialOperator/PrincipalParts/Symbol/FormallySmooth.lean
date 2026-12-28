@@ -7,9 +7,11 @@ module
 
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.RingTheory.Derivation.DifferentialOperator.PrincipalParts.Symbol.Basic
+import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.SymmetricPower.Algebra
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Derivation.FormallySmooth
-import TauCeti.RingTheory.Ideal.AssociatedGraded.SymmetricAlgebra
+import TauCeti.RingTheory.Ideal.Operations.FinsetProd
 
 /-!
 # Symbols of differential operators over formally smooth algebras
@@ -36,18 +38,19 @@ For `M` projective the modules of principal parts are projective, the sequence s
 * `TauCeti.PrincipalParts.ofSymmetricPower_injective`: exactness on the left.
 * `TauCeti.PrincipalParts.symbol_kerTransitionEquiv_tmul_tprod_D`: the values of the symbol.
 * `TauCeti.PrincipalParts.instProjective`: principal parts of a projective module are projective.
-* `TauCeti.PrincipalParts.symbol_surjective`,
-  `TauCeti.PrincipalParts.exists_lift_comp_ofSymmetricPower_eq`: for `M` projective, every possible
-  symbol is attained.
+  So `TauCeti.PrincipalParts.symbol_surjective` applies: every possible symbol is attained.
+* `TauCeti.PrincipalParts.exists_lift_comp_ofSymmetricPower_eq`: the same statement for `A`-linear
+  maps on `M ⊗[A] Sym^(m+1) Ω[A⁄R]`.
 
 ## Implementation notes
 
 The usual proof of injectivity uses that the diagonal ideal of a smooth algebra is locally generated
 by a regular sequence. Instead we construct a retraction of `ofSymmetricPower` directly. Let `I` be
-the irrelevant ideal of `Sym Ω[A⁄R]`. By formal smoothness, the algebra map `a ↦ a - da` into
-`Sym Ω[A⁄R] / I²` lifts to an algebra map `θ` into `Sym Ω[A⁄R] / I^(m+1)`. The map `a ⊗ x ↦ θ a ⊗ x`
-turns the diagonal difference of `a` into multiplication by `a - θ a`, which has leading term `da`.
-So it vanishes on the relations of order `m`, and its component of degree `m` sends the image of
+the irrelevant ideal of `Sym Ω[A⁄R]`. For `m ≥ 1`, formal smoothness lifts the algebra map
+`a ↦ a - da` into `Sym Ω[A⁄R] / I²` to an algebra map `θ` into `Sym Ω[A⁄R] / I^(m+1)`; for `m = 0`
+we have `Sym Ω[A⁄R] / I = A`, and `θ` is the structure map. The map `a ⊗ x ↦ θ a ⊗ x` turns the
+diagonal difference of `a` into multiplication by `a - θ a`, which has leading term `da`. So it
+vanishes on the relations of order `m`, and its component of degree `m` sends the image of
 `x ⊗ da₁ ⋯ daₘ` in `P^m(M)` back to `x ⊗ da₁ ⋯ daₘ`.
 
 ## References
@@ -63,49 +66,46 @@ open scoped TensorProduct
 
 namespace TauCeti.PrincipalParts
 
-section Deform
+section DiagDiff
+
+/-! Let `θ` be a map from `A` to an `A`-algebra `Q`, and let `g : A ⊗[R] M → Q ⊗[A] M` be
+semilinear along `θ` with `g (1 ⊗ x) = 1 ⊗ x`, that is, `g (a ⊗ x) = θ a ⊗ x`. Then `g` turns
+diagonal differences into multiplications by `a - θ a`. -/
 
 variable {R A M Q : Type*} [CommRing R] [CommRing A] [Algebra R A]
-  [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
-  [CommRing Q] [Algebra R Q] [Algebra A Q] [IsScalarTower R A Q] (θ : A →ₐ[R] Q)
+  [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+  [CommRing Q] [Algebra R Q] [Algebra A Q] [IsScalarTower R A Q]
+  {θ : A → Q} {g : A ⊗[R] M →ₗ[R] Q ⊗[A] M}
 
-variable (M) in
-/-- The map `a ⊗ x ↦ θ a ⊗ x` from `A ⊗[R] M` to `Q ⊗[A] M`, for an `R`-algebra map `θ : A → Q`
-into an `A`-algebra that need not be `A`-linear. -/
-private def deform : A ⊗[R] M →ₗ[R] Q ⊗[A] M :=
-  TensorProduct.mapOfCompatibleSMul A R R Q M ∘ₗ θ.toLinearMap.rTensor M
-
-private theorem deform_tmul (a : A) (x : M) : deform M θ (a ⊗ₜ x) = θ a ⊗ₜ x := by
-  simp [deform]
-
-private theorem deform_smul (a : A) (z : A ⊗[R] M) :
-    deform M θ (a • z) = θ a • deform M θ z := by
-  induction z using TensorProduct.inductionOn with
-  | tmul b x => simp [deform_tmul, TensorProduct.smul_tmul']
-  | add y z hy hz => simp only [smul_add, map_add, hy, hz]
-
-/-- `deform` turns the diagonal difference of `a` into multiplication by `a - θ a`. -/
-private theorem deform_diagDiff (a : A) (z : A ⊗[R] M) :
-    deform M θ (diagDiff R a z) = (algebraMap A Q a - θ a) • deform M θ z := by
+/-- `g` turns the diagonal difference of `a` into multiplication by `a - θ a`. -/
+private theorem map_diagDiff (hg : ∀ a z, g (a • z) = θ a • g z)
+    (hg_one : ∀ x, g (1 ⊗ₜ x) = 1 ⊗ₜ x) (a : A) (z : A ⊗[R] M) :
+    g (diagDiff R a z) = (algebraMap A Q a - θ a) • g z := by
   induction z using TensorProduct.inductionOn with
   | tmul b x =>
-    simp [deform_tmul, TensorProduct.smul_tmul', sub_mul, TensorProduct.sub_tmul, Algebra.smul_def]
+    have h (y : M) : g (b ⊗ₜ y) = θ b ⊗ₜ y := by
+      simpa [TensorProduct.smul_tmul', hg_one] using hg b (1 ⊗ₜ y)
+    rw [diagDiff_tmul, ← smul_eq_mul, ← TensorProduct.smul_tmul', map_sub, hg, h, h]
+    simp [TensorProduct.smul_tmul', sub_mul, TensorProduct.sub_tmul, Algebra.smul_def]
   | add y z hy hz => simp only [smul_add, map_add, hy, hz]
 
-private theorem deform_list_prod_diagDiff {m : ℕ} (a : Fin m → A) (x : M) :
-    deform M θ ((List.ofFn fun i ↦ diagDiff R (a i)).prod (1 ⊗ₜ x)) =
+/-- `g` sends an iterated diagonal difference of `1 ⊗ x` to the product of the `a - θ a`. -/
+private theorem map_list_prod_diagDiff (hg : ∀ a z, g (a • z) = θ a • g z)
+    (hg_one : ∀ x, g (1 ⊗ₜ x) = 1 ⊗ₜ x) {m : ℕ} (a : Fin m → A) (x : M) :
+    g ((List.ofFn fun i ↦ diagDiff R (a i)).prod (1 ⊗ₜ x)) =
       (∏ i, (algebraMap A Q (a i) - θ (a i))) ⊗ₜ x := by
   induction m with
-  | zero => simp [deform_tmul]
+  | zero => simp [hg_one]
   | succ m ih =>
-    rw [List.ofFn_succ, List.prod_cons, mul_apply_eq_comp, deform_diagDiff, ih,
+    rw [List.ofFn_succ, List.prod_cons, mul_apply_eq_comp, map_diagDiff hg hg_one, ih,
       Fin.prod_univ_succ, TensorProduct.smul_tmul', smul_eq_mul]
 
-/-- If the elements `a - θ a` lie in an ideal with vanishing `(m + 1)`-st power, then `deform`
-vanishes on the relations of order `m`. -/
-private theorem principalPartsRel_le_ker_deform {J : Ideal Q} {m : ℕ} (hJ : J ^ (m + 1) = ⊥)
+/-- If the elements `a - θ a` lie in an ideal with vanishing `(m + 1)`-st power, then `g` vanishes
+on the relations of order `m`. -/
+private theorem principalPartsRel_le_ker (hg : ∀ a z, g (a • z) = θ a • g z)
+    (hg_one : ∀ x, g (1 ⊗ₜ x) = 1 ⊗ₜ x) {J : Ideal Q} {m : ℕ} (hJ : J ^ (m + 1) = ⊥)
     (hθ : ∀ a, algebraMap A Q a - θ a ∈ J) :
-    (principalPartsRel R A M m).restrictScalars R ≤ LinearMap.ker (deform M θ) := by
+    (principalPartsRel R A M m).restrictScalars R ≤ LinearMap.ker g := by
   intro z hz
   rw [Submodule.restrictScalars_mem, principalPartsRel_eq_span] at hz
   rw [LinearMap.mem_ker]
@@ -116,17 +116,17 @@ private theorem principalPartsRel_le_ker_deform {J : Ideal Q} {m : ℕ} (hJ : J 
       simpa using Ideal.prod_mem_prod (s := .univ) (I := fun _ : Fin (m + 1) ↦ J)
         fun i _ ↦ hθ (a i)
     rw [hJ, Ideal.mem_bot] at h
-    rw [deform_list_prod_diagDiff, h, TensorProduct.zero_tmul]
+    rw [map_list_prod_diagDiff hg hg_one, h, TensorProduct.zero_tmul]
   | zero => exact map_zero _
   | add y z _ _ hy hz => rw [map_add, hy, hz, add_zero]
-  | smul a z _ hz => rw [deform_smul, hz, smul_zero]
+  | smul a z _ hz => rw [hg, hz, smul_zero]
 
-end Deform
+end DiagDiff
 
 section FormallySmooth
 
 variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
-  [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
+  [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
   [AddCommGroup N] [Module R N] [Module A N] [IsScalarTower R A N]
 
 variable (R A) in
@@ -135,9 +135,11 @@ private abbrev irrelevantIdeal : Ideal (SymmetricAlgebra A Ω[A⁄R]) :=
   (HomogeneousIdeal.irrelevant (SymmetricAlgebra.homogeneousSubmodule A Ω[A⁄R])).toIdeal
 
 variable (R A) in
-/-- For `A` formally smooth, the map `a ↦ a - da` modulo decomposable elements lifts to an algebra
-map `θ` into the truncated symmetric algebra `Sym Ω[A⁄R] / I ^ (m + 1)`. The elements `a - θ a` then
-have leading term `da`, so a product of `m` of them is the product of the differentials. -/
+/-- For `A` formally smooth, there is an algebra map `θ` from `A` into the truncated symmetric
+algebra `Sym Ω[A⁄R] / I ^ (m + 1)` such that the elements `a - θ a` lie in `I`, and the product of
+`m` of them is the product of the differentials `da`. For `m ≥ 1`, `θ` lifts the algebra map
+`a ↦ a - da` into `Sym Ω[A⁄R] / I ^ 2`, so `a - θ a` has leading term `da`. For `m = 0` the
+structure map is such a `θ`, and the products are empty. -/
 private theorem exists_algHom_prod_sub_eq [Algebra.FormallySmooth R A] (m : ℕ) :
     ∃ θ : A →ₐ[R] SymmetricAlgebra A Ω[A⁄R] ⧸ irrelevantIdeal R A ^ (m + 1),
       (∀ a, algebraMap A _ a - θ a ∈ (irrelevantIdeal R A).map (Ideal.Quotient.mk _)) ∧
@@ -163,8 +165,8 @@ private theorem exists_algHom_prod_sub_eq [Algebra.FormallySmooth R A] (m : ℕ)
   have hθJ (a : A) : algebraMap A _ a - θ a ∈ J :=
     (Submodule.sub_mem_iff_left _ (hδJ a)).1 (Ideal.pow_le_self two_ne_zero (hθδ a))
   refine ⟨θ, hθJ, fun a ↦ ?_⟩
-  have h := Ideal.AssociatedGraded.prod_sub_prod_mem_pow_card_succ .univ
-    (x := fun i ↦ ⟨_, hθJ (a i)⟩) (y := fun i ↦ ⟨_, hδJ (a i)⟩) fun i _ ↦ hθδ (a i)
+  have h := Finset.univ.prod_sub_prod_mem_pow_card_succ (fun i _ ↦ hθJ (a i))
+    fun i _ ↦ hθδ (a i)
   rw [Finset.card_fin, hJ, Ideal.mem_bot, sub_eq_zero] at h
   simpa only [hδ, map_prod] using h
 
@@ -176,7 +178,17 @@ theorem exists_leftInverse_ofSymmetricPower [Algebra.FormallySmooth R A] (m : �
     ∃ ρ : PrincipalParts R A M m →ₗ[R] M ⊗[A] Sym[A]^m Ω[A⁄R],
       Function.LeftInverse ρ (ofSymmetricPower R A M m) := by
   obtain ⟨θ, hθJ, hθ⟩ := exists_algHom_prod_sub_eq R A m
-  have hle := principalPartsRel_le_ker_deform (M := M) (m := m) θ
+  -- The map `a ⊗ x ↦ θ a ⊗ x`, which is semilinear along `θ`.
+  let g : A ⊗[R] M →ₗ[R] (SymmetricAlgebra A Ω[A⁄R] ⧸ irrelevantIdeal R A ^ (m + 1)) ⊗[A] M :=
+    (TensorProduct.mapOfCompatibleSMul A R (_ ⧸ irrelevantIdeal R A ^ (m + 1)) _ M).restrictScalars
+      R ∘ₗ θ.toLinearMap.rTensor M
+  have hg (a : A) (z : A ⊗[R] M) : g (a • z) = θ a • g z := by
+    simp only [g, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      AlgHom.rTensor_toLinearMap_apply_smul, map_smul]
+  have hg_one (x : M) : g (1 ⊗ₜ x) = 1 ⊗ₜ x := by
+    simp only [g, LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearMap.rTensor_tmul,
+      AlgHom.toLinearMap_apply, map_one, TensorProduct.mapOfCompatibleSMul_tmul]
+  have hle := principalPartsRel_le_ker (m := m) hg hg_one
     (by rw [← Ideal.map_pow, Ideal.map_quotient_self]) hθJ
   -- The projection to degree `m`, which factors through the truncated symmetric algebra.
   have hker : (irrelevantIdeal R A ^ (m + 1)).restrictScalars A ≤
@@ -190,18 +202,18 @@ theorem exists_leftInverse_ofSymmetricPower [Algebra.FormallySmooth R A] (m : �
         ⨂ₛ[A] i, KaehlerDifferential.D R A (a i) := by
     rw [← Ideal.Quotient.mk_eq_mk, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.liftQ_apply,
-      ← SymmetricPower.toSymmetricAlgebra_tprod,
-      SymmetricPower.ofSymmetricAlgebra_toSymmetricAlgebra]
-  let ρ := ((principalPartsRel R A M m).restrictScalars R).liftQ (deform M θ) hle ∘ₗ
+      SymmetricPower.ofSymmetricAlgebra_prod_ι]
+  let ρ := ((principalPartsRel R A M m).restrictScalars R).liftQ g hle ∘ₗ
     (Submodule.Quotient.restrictScalarsEquiv R (principalPartsRel R A M m)).symm.toLinearMap
-  have hρ (z : A ⊗[R] M) : ρ (mkQ R A M m z) = deform M θ z := by
+  have hρ (z : A ⊗[R] M) : ρ (mkQ R A M m z) = g z := by
     rw [mkQ_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.liftQ_apply]
   refine ⟨((TensorProduct.comm A _ _).toLinearMap ∘ₗ p.rTensor M).restrictScalars R ∘ₗ ρ,
     fun t ↦ ?_⟩
-  induction t using KaehlerDifferential.tensorSymmetricPower_inductionOn with
+  induction t using TensorProduct.inductionOn_symmetricPower_kaehlerDifferential with
   | tmul_tprod_D x a =>
-    rw [ofSymmetricPower_tmul_tprod_D, LinearMap.comp_apply, hρ, deform_list_prod_diagDiff, hθ]
+    rw [ofSymmetricPower_tmul_tprod_D, LinearMap.comp_apply, hρ, map_list_prod_diagDiff hg hg_one,
+      hθ]
     simp only [LinearMap.restrictScalars_apply, LinearMap.comp_apply, LinearMap.rTensor_tmul, hp,
       LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul]
   | add t u ht hu => rw [map_add, map_add, ht, hu]
@@ -218,21 +230,20 @@ variable (R A M) in
 def kerTransitionEquiv [Algebra.FormallySmooth R A] (m : ℕ) :
     (M ⊗[A] Sym[A]^(m + 1)(Ω[A⁄R])) ≃ₗ[A]
       LinearMap.ker (transition R (A := A) (M := M) m.le_succ) :=
-  (LinearEquiv.ofInjective _ (ofSymmetricPower_injective (m + 1))).trans
-    (LinearEquiv.ofEq _ _ (range_ofSymmetricPower_succ m))
+  (exact_ofSymmetricPower_transition m).linearEquivOfInjective (ofSymmetricPower_injective (m + 1))
 
 @[simp]
 theorem coe_kerTransitionEquiv_apply [Algebra.FormallySmooth R A] {m : ℕ}
     (t : M ⊗[A] Sym[A]^(m + 1)(Ω[A⁄R])) :
     (kerTransitionEquiv R A M m t : PrincipalParts R A M (m + 1)) =
-      ofSymmetricPower R A M (m + 1) t :=
-  (rfl)
+      ofSymmetricPower R A M (m + 1) t := by
+  simp [kerTransitionEquiv]
 
 @[simp]
 theorem ofSymmetricPower_kerTransitionEquiv_symm [Algebra.FormallySmooth R A] {m : ℕ}
     (z : LinearMap.ker (transition R (A := A) (M := M) m.le_succ)) :
     ofSymmetricPower R A M (m + 1) ((kerTransitionEquiv R A M m).symm z) = z := by
-  rw [← coe_kerTransitionEquiv_apply, LinearEquiv.apply_symm_apply]
+  simp [kerTransitionEquiv]
 
 /-- As an `A`-linear map on `M ⊗[A] Sym^(m+1) Ω[A⁄R]`, the symbol of `D` sends
 `x ⊗ da₁ ⋯ daₘ₊₁` to `[⋯[D, a₁], …, aₘ₊₁] x`. -/
@@ -249,33 +260,18 @@ instance instProjective [Algebra.FormallySmooth R A] [Module.Projective A M] (m 
   induction m with
   | zero => exact .of_equiv (zeroEquiv R A M).symm
   | succ m ih =>
-    exact .of_equiv ((exact_ofSymmetricPower_transition m).splitSurjectiveEquiv
-      (ofSymmetricPower_injective (m + 1))
-      ⟨_, (Module.projective_lifting_property _ .id
-        (transition_surjective m.le_succ)).choose_spec⟩).val.symm
+    let : AddCommGroup M := Module.addCommMonoidToAddCommGroup A
+    obtain ⟨e, -⟩ := Function.Exact.exists_linearEquiv_prod_of_projective
+      (f := ofSymmetricPower R A M (m + 1)) (exact_ofSymmetricPower_transition m)
+      (ofSymmetricPower_injective (m + 1)) (transition_surjective m.le_succ)
+    exact .of_equiv e.symm
 
-/-- **Every symbol is attained.** For `A` formally smooth over `R` and `M` projective, every
-`A`-linear map from the kernel of `P^(m+1)(M) → P^m(M)` to `N` is the symbol of a differential
-operator of order at most `m + 1`. -/
-theorem symbol_surjective [Algebra.FormallySmooth R A] [Module.Projective A M] (m : ℕ) :
-    Function.Surjective (symbol R A M N m) := by
-  intro f
-  -- A section `s` of the transition map gives the projection `z ↦ z - s (transition z)`.
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property (transition R (A := A) (M := M) m.le_succ)
-    .id (transition_surjective m.le_succ)
-  let r : PrincipalParts R A M (m + 1) →ₗ[A] LinearMap.ker (transition R m.le_succ) :=
-    (LinearMap.id - s ∘ₗ transition R m.le_succ).codRestrict _ fun z ↦ by
-      simpa [sub_eq_zero] using congr($hs (transition R m.le_succ z)).symm
-  have hr (z : LinearMap.ker (transition R (A := A) (M := M) m.le_succ)) : r z = z :=
-    Subtype.ext (by simp [r, LinearMap.mem_ker.1 z.property])
-  refine ⟨liftEquiv R A M N (m + 1) (f ∘ₗ r), LinearMap.ext fun z ↦ ?_⟩
-  rw [symbol_apply, lift_liftEquiv, LinearMap.comp_apply, hr]
-
-/-- For `A` formally smooth over `R` and `M` projective, every `A`-linear map
-`σ : M ⊗[A] Sym^(m+1) Ω[A⁄R] → N` is given by `σ (x ⊗ da₁ ⋯ daₘ₊₁) = [⋯[D, a₁], …, aₘ₊₁] x` for a
-differential operator `D` of order at most `m + 1`. -/
-theorem exists_lift_comp_ofSymmetricPower_eq [Algebra.FormallySmooth R A] [Module.Projective A M]
-    {m : ℕ} (σ : M ⊗[A] Sym[A]^(m + 1)(Ω[A⁄R]) →ₗ[A] N) :
+/-- For `A` formally smooth over `R` and `P^m(M)` projective, for instance for `M` projective, every
+`A`-linear map `σ : M ⊗[A] Sym^(m+1) Ω[A⁄R] → N` is given by
+`σ (x ⊗ da₁ ⋯ daₘ₊₁) = [⋯[D, a₁], …, aₘ₊₁] x` for a differential operator `D` of order at most
+`m + 1`. -/
+theorem exists_lift_comp_ofSymmetricPower_eq [Algebra.FormallySmooth R A] {m : ℕ}
+    [Module.Projective A (PrincipalParts R A M m)] (σ : M ⊗[A] Sym[A]^(m + 1)(Ω[A⁄R]) →ₗ[A] N) :
     ∃ D : differentialOperators R A M N (m + 1),
       lift D ∘ₗ ofSymmetricPower R A M (m + 1) = σ := by
   obtain ⟨D, hD⟩ := symbol_surjective m (σ ∘ₗ (kerTransitionEquiv R A M m).symm.toLinearMap)

@@ -116,15 +116,18 @@ theorem exists_algHom_sub_sub_mem_sq_of_formallySmooth [Algebra.FormallySmooth R
   -- The derivation `δ` modulo `J ^ 2`, with values in the square-zero ideal `J / J ^ 2`.
   let δ₁ : Derivation R A (B ⧸ J ^ 2) := (Ideal.Quotient.mkₐ A (J ^ 2)).toLinearMap.compDer δ
   have hδ₁ (a : A) : δ₁ a = Ideal.Quotient.mk (J ^ 2) (δ a) := by simp [δ₁]
-  let δ₂ : Derivation R A J.cotangentIdeal := Derivation.mk'
-    { toFun := fun a ↦ ⟨δ₁ a, hδ₁ a ▸ Ideal.mk_mem_cotangentIdeal.2 (hδ a)⟩
-      map_add' := fun a b ↦ Subtype.ext (by simp)
-      map_smul' := fun r a ↦ Subtype.ext (by simp) } fun a b ↦ Subtype.ext (by simp)
+  let f : A →ₗ[R] J.cotangentIdeal :=
+    δ₁.toLinearMap.codRestrict (J.cotangentIdeal.restrictScalars R) fun a ↦
+      hδ₁ a ▸ Ideal.mk_mem_cotangentIdeal.2 (hδ a)
+  -- `J.cotangentIdeal` and its restriction of scalars to `R` have the same elements.
+  have hf (a : A) : (f a : B ⧸ J ^ 2) = δ₁ a := rfl
+  let δ₂ : Derivation R A J.cotangentIdeal :=
+    Derivation.mk' f fun a b ↦ Subtype.ext (by simp [hf])
   refine ⟨Algebra.FormallySmooth.lift (J ^ 2) (hJ.pow_of_pos two_ne_zero)
     (liftOfDerivationToSquareZero _ J.cotangentIdeal_square δ₂), fun a ↦ ?_⟩
   rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_sub, Algebra.FormallySmooth.mk_lift,
     liftOfDerivationToSquareZero_apply]
-  simp [δ₂, hδ₁]
+  simp [δ₂, hf, hδ₁]
 
 end LiftAlgHom
 
