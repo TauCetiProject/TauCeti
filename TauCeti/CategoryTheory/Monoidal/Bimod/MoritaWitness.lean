@@ -6,21 +6,20 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Mod.RelativeTensor
-public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
-# Composition of coherent internal-algebra Morita witnesses
+# Right-module images of internal-algebra Morita witnesses
 
-A witness is an existing `Bicategory.Equivalence` in `Bimod.monBicategory`. Given isomorphisms
-from the two relative products to regular bimodules, use
-`Bicategory.Equivalence.mkOfAdjointifyCounit` with the inverse of the first comparison to
-obtain a coherent witness. Its counit is adjointified; the original second comparison need
-not already satisfy the triangle laws.
+A witness is an existing `Bicategory.Equivalence` in `Bimod.monBicategory`. Equivalences compose
+using the generic `Bicategory.Equivalence.trans`; its `trans_hom`, `trans_inv`, `trans_unit` and
+`trans_counit` lemmas expose the factors and comparison isomorphisms without a second
+bimodule-specific composition API.
 
-`Bimod.MoritaWitness.comp` composes the existing adjunctions. Its forward bimodule is the
-relative product of the forward factors; its inverse uses the inverse factors in reverse
-order. The unit and counit retain the whiskered formulas of `Bicategory.Adjunction.comp`.
-The right-module comparisons use the landed tensor-composition and regular-unit maps.
+This module supplies the genuinely bimodule-specific part: the chosen unit comparison between
+the identity right-module functor and tensoring successively with the two sides of a witness.
+The counit comparison is its image under the generic symmetry `Bicategory.Equivalence.symm`.
+Their component formulas use the landed tensor-composition and regular-unit maps.
 
 This is the fixed-base internal-algebra construction, not categorical Morita transitivity
 for finite tensor categories. The latter requires the exactness hypotheses of EGNO,
@@ -40,82 +39,51 @@ namespace Bimod.MoritaWitness
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [HasCoequalizers C]
   [∀ X : C, PreservesColimitsOfSize.{0, 0} (MonoidalCategory.tensorLeft X)]
   [∀ X : C, PreservesColimitsOfSize.{0, 0} (MonoidalCategory.tensorRight X)]
-  {A B D : Mon C}
+  {A B : Mon C}
 
 /-- Use the landed bicategory of monoids and mixed bimodules. -/
 noncomputable local instance bimoduleBicategory : Bicategory (Mon C) := Bimod.monBicategory
 
-variable (e : Bicategory.Equivalence A B) (f : Bicategory.Equivalence B D)
-
-instance : IsIso (e.adj.comp f.adj).unit := by
-  dsimp only [Bicategory.Adjunction.comp, Bicategory.Adjunction.compUnit,
-    Bicategory.Equivalence.adj, bicategoricalComp]
-  infer_instance
-
-instance : IsIso (e.adj.comp f.adj).counit := by
-  dsimp only [Bicategory.Adjunction.comp, Bicategory.Adjunction.compCounit,
-    Bicategory.Equivalence.adj, bicategoricalComp]
-  infer_instance
-
-/-- Compose coherent witnesses, with inverse factors in reverse order. -/
-@[simps! hom inv]
-noncomputable def comp : Bicategory.Equivalence A D where
-  hom := e.hom ≫ f.hom
-  inv := f.inv ≫ e.inv
-  unit := asIso (e.adj.comp f.adj).unit
-  counit := asIso (e.adj.comp f.adj).counit
-  left_triangle := by
-    apply Iso.ext
-    exact (e.adj.comp f.adj).left_triangle
-
-/-- The composite unit retains the unit of the existing composed adjunction. -/
-@[simp]
-theorem comp_unit_hom :
-    (comp e f).unit.hom = e.unit.hom ⊗≫ e.hom ◁ f.unit.hom ▷ e.inv ⊗≫
-      𝟙 ((e.hom ≫ f.hom) ≫ (f.inv ≫ e.inv)) := rfl
-
-/-- The composite counit retains the counit of the existing composed adjunction. -/
-@[simp]
-theorem comp_counit_hom :
-    (comp e f).counit.hom = 𝟙 ((f.inv ≫ e.inv) ≫ (e.hom ≫ f.hom)) ⊗≫
-      f.inv ◁ e.counit.hom ▷ f.hom ⊗≫ f.counit.hom := rfl
-
 /-- The chosen unit comparison on right modules, using the regular and composition maps. -/
-noncomputable def rightModUnit :
+noncomputable def rightModUnit (e : Bicategory.Equivalence A B) :
     𝟭 (Mod Cᴹᵒᵖ (mop A.X)) ≅ rightModTensor e.hom ⋙ rightModTensor e.inv :=
   (rightModTensorRegularIso A).symm ≪≫ (rightModTensorFunctor A A).mapIso e.unit ≪≫
     (rightModTensorCompIso e.hom e.inv).symm
 
-/-- The chosen counit comparison on right modules. -/
-noncomputable def rightModCounit :
+/-- The chosen counit comparison is the symmetric witness's unit comparison, reversed. -/
+noncomputable def rightModCounit (e : Bicategory.Equivalence A B) :
     rightModTensor e.inv ⋙ rightModTensor e.hom ≅ 𝟭 (Mod Cᴹᵒᵖ (mop B.X)) :=
-  rightModTensorCompIso e.inv e.hom ≪≫ (rightModTensorFunctor B B).mapIso e.counit ≪≫
-    rightModTensorRegularIso B
+  (rightModUnit e.symm).symm
 
 /-- The forward unit map retains the chosen bimodule unit, in its original direction. -/
 @[simp]
-theorem rightModUnit_hom :
+theorem rightModUnit_hom (e : Bicategory.Equivalence A B) :
     (rightModUnit e).hom = (rightModTensorRegularIso A).inv ≫
       rightModTensorMap e.unit.hom ≫ (rightModTensorCompIso e.hom e.inv).inv := rfl
 
 /-- The reverse unit map retains the inverse of the chosen bimodule unit. -/
 @[simp]
-theorem rightModUnit_inv :
+theorem rightModUnit_inv (e : Bicategory.Equivalence A B) :
     (rightModUnit e).inv = (rightModTensorCompIso e.hom e.inv).hom ≫
       rightModTensorMap e.unit.inv ≫ (rightModTensorRegularIso A).hom := by
   simp only [rightModUnit, Iso.trans_inv, Iso.symm_inv, Functor.mapIso_inv, Category.assoc]
 
-/-- The forward counit map retains the chosen bimodule counit. -/
+/-- The forward counit map is the reverse unit map for the symmetric witness. -/
 @[simp]
-theorem rightModCounit_hom :
+theorem rightModCounit_hom (e : Bicategory.Equivalence A B) :
     (rightModCounit e).hom = (rightModTensorCompIso e.inv e.hom).hom ≫
-      rightModTensorMap e.counit.hom ≫ (rightModTensorRegularIso B).hom := rfl
+      rightModTensorMap e.counit.hom ≫ (rightModTensorRegularIso B).hom := by
+  change (rightModUnit e.symm).inv = _
+  rw [rightModUnit_inv]
+  rfl
 
-/-- The reverse counit map retains the inverse of the chosen bimodule counit. -/
+/-- The reverse counit map is the forward unit map for the symmetric witness. -/
 @[simp]
-theorem rightModCounit_inv :
+theorem rightModCounit_inv (e : Bicategory.Equivalence A B) :
     (rightModCounit e).inv = (rightModTensorRegularIso B).inv ≫
       rightModTensorMap e.counit.inv ≫ (rightModTensorCompIso e.inv e.hom).inv := by
-  simp only [rightModCounit, Iso.trans_inv, Functor.mapIso_inv, Category.assoc]
+  change (rightModUnit e.symm).hom = _
+  rw [rightModUnit_hom]
+  rfl
 
 end Bimod.MoritaWitness
