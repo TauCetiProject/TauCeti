@@ -162,8 +162,7 @@ theorem mvfderiv_time_mfderiv_coe_slice (hs : 0 < s) (z : {x : M // C.time x = s
   have hmem := LinearMap.mem_range_self
     (mfderiv 𝓘(ℝ, Fin n → ℝ) (𝓡∂ (n + 1)) (Subtype.val : {x : M // C.time x = s} → M) z).toLinearMap
     v
-  rw [C.range_mfderiv_coe_slice hs z] at hmem
-  exact hmem
+  rwa [C.range_mfderiv_coe_slice hs z, LinearMap.mem_ker] at hmem
 
 /-- **The spatial splitting of the tangent space.** At a point `z` of a slice at a positive time,
 the tangent space of the spacetime is the direct sum of the tangent space of the slice and the

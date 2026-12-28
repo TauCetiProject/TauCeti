@@ -29,14 +29,15 @@ the vectors of length zero are exactly the multiples of `∂ₜ`
 
 From a spatial metric we build:
 
-* `TauCeti.SpacetimeClock.SpatialMetric.sliceMetric`: the Riemannian metric `g_s` of the time slice
-  `𝓜ₛ = t⁻¹(s)` at a positive time `s`, the pullback of `g` along the inclusion of the slice, for
-  the slice atlas `TauCeti.SpacetimeClock.sliceChartedSpace`. It is positive definite because the
-  tangent space of the slice is `ker dt`.
 * `TauCeti.SpacetimeClock.SpatialMetric.spacetimeMetric`: the Riemannian metric `g + dt²` on the
-  spacetime, for which `∂ₜ` is a unit vector orthogonal to `ker dt`, and which restricts on every
-  positive time slice to `g_s`
-  (`TauCeti.SpacetimeClock.SpatialMetric.spacetimeMetric_inner_mfderiv_coe_slice`).
+  spacetime, for which `∂ₜ` is a unit vector orthogonal to `ker dt`.
+* `TauCeti.SpacetimeClock.SpatialMetric.sliceMetric`: the Riemannian metric `g_s` of the time slice
+  `𝓜ₛ = t⁻¹(s)` at a positive time `s`, for the slice atlas
+  `TauCeti.SpacetimeClock.sliceChartedSpace`. It is the pullback of the spacetime metric along the
+  inclusion of the slice
+  (`TauCeti.SpacetimeClock.SpatialMetric.spacetimeMetric_inner_mfderiv_coe_slice`), and equally of
+  `g`, because the tangent space of the slice is `ker dt`
+  (`TauCeti.SpacetimeClock.SpatialMetric.sliceMetric_inner`).
 * `TauCeti.SpacetimeClock.SpatialMetric.parabolicRescale`: the spatial metric `Q g` for the
   parabolically rescaled clock `TauCeti.SpacetimeClock.parabolicRescale`, which multiplies time by
   `Q` and `∂ₜ` by `Q⁻¹`.
@@ -53,7 +54,7 @@ flow equation `L_{∂ₜ} g = -2 Ric(g)`, which relates it to the Ricci tensors 
 ## References
 
 * B. Kleiner and J. Lott, *Singular Ricci flows I*, Acta Math. 219 (2017), Definitions 1.2
-  and 1.9.
+  and 1.9, and Appendix A.1 (parabolic rescaling).
 * R. H. Bamler and B. Kleiner, *Uniqueness and stability of Ricci flow through singularities*,
   Acta Math. 228 (2022), Definition 5.1.
 -/
@@ -75,7 +76,10 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanHalf
 /-- A **spatial metric** on a spacetime with clock `C`: a smooth inner product on the spatial
 distribution `ker dt`, extended to the whole tangent bundle by declaring the time vector `∂ₜ`
 null. It is a smooth field of symmetric bilinear forms on the tangent spaces which annihilates
-`∂ₜ` and is positive definite on `ker dt`; it is determined by its values on `ker dt`. -/
+`∂ₜ` and is positive definite on `ker dt`; it is determined by its values on `ker dt`.
+
+The structure follows Mathlib's `Bundle.ContMDiffRiemannianMetric`, with positivity restricted to
+`ker dt` and the field `inner_timeVector_left` added. -/
 @[ext]
 structure SpatialMetric (C : SpacetimeClock n M) where
   /-- The bilinear form at each point, on the full tangent space. -/
@@ -151,59 +155,19 @@ theorem ext_of_mem_ker {g g' : C.SpatialMetric}
   rw [← g.inner_sub_smul_timeVector, ← g'.inner_sub_smul_timeVector]
   exact h x _ _ (C.mvfderiv_time_sub_smul_timeVector v) (C.mvfderiv_time_sub_smul_timeVector w)
 
-/-! ## The metrics of the time slices -/
-
-/-- The spatial metric is positive on the images of nonzero tangent vectors of a time slice at a
-positive time, since these lie in `ker dt`. -/
-theorem inner_mfderiv_coe_slice_self_pos (hs : 0 < s) (z : {x : M // C.time x = s}) :
-    letI := C.sliceChartedSpace hs
-    ∀ {v : TangentSpace 𝓘(ℝ, Fin n → ℝ) z}, v ≠ 0 →
-      0 < g.inner z (mfderiv 𝓘(ℝ, Fin n → ℝ) (𝓡∂ (n + 1)) Subtype.val z v)
-        (mfderiv 𝓘(ℝ, Fin n → ℝ) (𝓡∂ (n + 1)) Subtype.val z v) :=
-  fun hv ↦ g.pos z _ (C.mvfderiv_time_mfderiv_coe_slice hs z _)
-    ((map_ne_zero_iff _ (C.injective_mfderiv_coe_slice hs z)).2 hv)
-
-/-- The **metric of a time slice**: at a positive time `s`, the Riemannian metric `g_s` on the
-slice `𝓜ₛ = {x // C.time x = s}`, for its atlas `TauCeti.SpacetimeClock.sliceChartedSpace`,
-obtained by pulling the spatial metric back along the inclusion. It is positive definite because
-the tangent space of the slice is `ker dt`. -/
-def sliceMetric (hs : 0 < s) :
-    letI := C.sliceChartedSpace hs
-    haveI := C.isManifold_slice hs
-    ContMDiffRiemannianMetric 𝓘(ℝ, Fin n → ℝ) ∞ (Fin n → ℝ)
-      (TangentSpace 𝓘(ℝ, Fin n → ℝ) : {x : M // C.time x = s} → Type) :=
-  letI := C.sliceChartedSpace hs
-  haveI := C.isManifold_slice hs
-  { inner z := (ContinuousLinearMap.precomp ℝ
-        (mfderiv 𝓘(ℝ, Fin n → ℝ) (𝓡∂ (n + 1)) Subtype.val z)).comp
-      ((g.inner z).comp (mfderiv 𝓘(ℝ, Fin n → ℝ) (𝓡∂ (n + 1)) Subtype.val z))
-    symm z v w := g.symm z _ _
-    pos z _ hv := g.inner_mfderiv_coe_slice_self_pos hs z hv
-    isVonNBounded z := ContinuousLinearMap.isVonNBounded_setOf_lt_one_of_pos (E := Fin n → ℝ) _
-      fun _ hv ↦ g.inner_mfderiv_coe_slice_self_pos hs z hv
-    contMDiff z := Bundle.contMDiffAt_bilinearForm_pullback (g.contMDiff z)
-      ((C.contMDiff_coe_slice hs).contMDiffAt.of_le (by simp)) }
-
-/-- The metric of a time slice is the spatial metric of the images of its tangent vectors. -/
-@[simp]
-theorem sliceMetric_inner (hs : 0 < s) (z : {x : M // C.time x = s}) :
-    letI := C.sliceChartedSpace hs
-    haveI := C.isManifold_slice hs
-    ∀ v w : TangentSpace 𝓘(ℝ, Fin n → ℝ) z, (g.sliceMetric hs).inner z v w =
-      g.inner z (mfderiv 𝓘(ℝ, Fin n → ℝ) (𝓡∂ (n + 1)) Subtype.val z v)
-        (mfderiv 𝓘(ℝ, Fin n → ℝ) (𝓡∂ (n + 1)) Subtype.val z w) :=
-  fun _ _ ↦ rfl
-
 /-! ## The spacetime metric -/
 
 /-- Adding the square of the differential of time to the spatial metric gives a positive definite
 form: the spatial metric controls the spatial component of a tangent vector, `dt` its time
 component. -/
-theorem inner_self_add_mvfderiv_time_sq_pos {v : TangentSpace (𝓡∂ (n + 1)) x} (hv : v ≠ 0) :
-    0 < g.inner x v v + mvfderiv (𝓡∂ (n + 1)) C.time x v ^ 2 := by
+private theorem inner_add_smulRight_mvfderiv_time_self_pos {v : TangentSpace (𝓡∂ (n + 1)) x}
+    (hv : v ≠ 0) :
+    0 < (g.inner x +
+      (mvfderiv (𝓡∂ (n + 1)) C.time x).smulRight (mvfderiv (𝓡∂ (n + 1)) C.time x)) v v := by
+  simp only [add_apply, ContinuousLinearMap.smulRight_apply, smul_apply, smul_eq_mul]
   rcases eq_or_ne (mvfderiv (𝓡∂ (n + 1)) C.time x v) 0 with ht | ht
   · simpa [ht] using g.pos x v ht hv
-  · exact add_pos_of_nonneg_of_pos (g.inner_self_nonneg v) (by positivity)
+  · exact add_pos_of_nonneg_of_pos (g.inner_self_nonneg v) (mul_self_pos.2 ht)
 
 /-- The **spacetime metric** `g + dt²` of a spacetime with spatial metric `g`: the Riemannian
 metric on the spacetime, smooth up to the initial slice, which agrees with `g` on `ker dt`, makes
@@ -214,18 +178,10 @@ def spacetimeMetric :
   inner x := g.inner x +
     (mvfderiv (𝓡∂ (n + 1)) C.time x).smulRight (mvfderiv (𝓡∂ (n + 1)) C.time x)
   symm x v w := by simp [g.symm x v w, mul_comm]
-  -- The goals below are `0 < g(v, v) + dt(v) dt(v)` after evaluating the sum of forms, but the
-  -- structure states them on the model space rather than on `TangentSpace`, so `simp` cannot
-  -- rewrite them; they are closed by the positivity lemma up to this evaluation.
-  pos x v hv := by
-    have h := g.inner_self_add_mvfderiv_time_sq_pos (x := x) hv
-    rw [sq] at h
-    exact h
-  isVonNBounded x := ContinuousLinearMap.isVonNBounded_setOf_lt_one_of_pos
-    (E := EuclideanSpace ℝ (Fin (n + 1))) _ fun v hv ↦ by
-      have h := g.inner_self_add_mvfderiv_time_sq_pos (x := x) hv
-      rw [sq] at h
-      exact h
+  pos _ _ hv := g.inner_add_smulRight_mvfderiv_time_self_pos hv
+  isVonNBounded _ := ContinuousLinearMap.isVonNBounded_setOf_lt_one_of_pos
+    (E := EuclideanSpace ℝ (Fin (n + 1))) _ fun _ hv ↦
+      g.inner_add_smulRight_mvfderiv_time_self_pos hv
   contMDiff x := by
     have hdt := (C.contMDiff_time.of_le (by simp)).contMDiff_totalSpaceMk_mvfderiv (n := ∞) x
     exact (g.contMDiff x).add_section (hdt.clm_bundle_smulRight hdt)
@@ -243,6 +199,23 @@ theorem spacetimeMetric_inner_timeVector_left (v : TangentSpace (𝓡∂ (n + 1)
     g.spacetimeMetric.inner x (C.timeVector x) v = mvfderiv (𝓡∂ (n + 1)) C.time x v := by
   simp
 
+/-! ## The metrics of the time slices -/
+
+/-- The **metric of a time slice**: at a positive time `s`, the Riemannian metric `g_s` on the
+slice `𝓜ₛ = {x // C.time x = s}`, for its atlas `TauCeti.SpacetimeClock.sliceChartedSpace`,
+obtained by pulling the spacetime metric `g + dt²` back along the inclusion. Since the tangent
+space of the slice is `ker dt`, this is the pullback of the spatial metric `g`
+(`TauCeti.SpacetimeClock.SpatialMetric.sliceMetric_inner`). -/
+def sliceMetric (hs : 0 < s) :
+    letI := C.sliceChartedSpace hs
+    haveI := C.isManifold_slice hs
+    ContMDiffRiemannianMetric 𝓘(ℝ, Fin n → ℝ) ∞ (Fin n → ℝ)
+      (TangentSpace 𝓘(ℝ, Fin n → ℝ) : {x : M // C.time x = s} → Type) :=
+  letI := C.sliceChartedSpace hs
+  haveI := C.isManifold_slice hs
+  g.spacetimeMetric.pullback Subtype.val ((C.contMDiff_coe_slice hs).of_le (by simp))
+    (C.injective_mfderiv_coe_slice hs)
+
 /-- **The spacetime metric restricts to the slice metrics.** On a time slice at a positive time,
 the spacetime metric of the images of two tangent vectors of the slice is their inner product for
 the metric `g_s` of the slice. -/
@@ -253,16 +226,30 @@ theorem spacetimeMetric_inner_mfderiv_coe_slice (hs : 0 < s) (z : {x : M // C.ti
       g.spacetimeMetric.inner z (mfderiv 𝓘(ℝ, Fin n → ℝ) (𝓡∂ (n + 1)) Subtype.val z v)
         (mfderiv 𝓘(ℝ, Fin n → ℝ) (𝓡∂ (n + 1)) Subtype.val z w) =
       (g.sliceMetric hs).inner z v w := by
+  let := C.sliceChartedSpace hs
+  have := C.isManifold_slice hs
   intro v w
-  rw [spacetimeMetric_inner, C.mvfderiv_time_mfderiv_coe_slice hs z, zero_mul, add_zero]
-  exact (g.sliceMetric_inner hs z v w).symm
+  rw [sliceMetric, ContMDiffRiemannianMetric.pullback_inner]
+
+/-- The metric of a time slice is the spatial metric of the images of its tangent vectors. -/
+@[simp]
+theorem sliceMetric_inner (hs : 0 < s) (z : {x : M // C.time x = s}) :
+    letI := C.sliceChartedSpace hs
+    haveI := C.isManifold_slice hs
+    ∀ v w : TangentSpace 𝓘(ℝ, Fin n → ℝ) z, (g.sliceMetric hs).inner z v w =
+      g.inner z (mfderiv 𝓘(ℝ, Fin n → ℝ) (𝓡∂ (n + 1)) Subtype.val z v)
+        (mfderiv 𝓘(ℝ, Fin n → ℝ) (𝓡∂ (n + 1)) Subtype.val z w) := by
+  intro v w
+  rw [← g.spacetimeMetric_inner_mfderiv_coe_slice hs z, spacetimeMetric_inner,
+    C.mvfderiv_time_mfderiv_coe_slice hs z, zero_mul, add_zero]
 
 /-! ## Parabolic rescaling -/
 
 /-- The **parabolic rescaling** of a spatial metric by a time factor `Q > 0`: the spatial metric
 `Q g` for the clock `TauCeti.SpacetimeClock.parabolicRescale`, which multiplies time by `Q` and
 `∂ₜ` by `Q⁻¹`. Rescaling a Ricci flow spacetime by `λ > 0` rescales its metric in this way with
-`Q = λ²`. -/
+`Q = λ²`. This is the rescaled spacetime `(𝓜, t/s, s ∂ₜ, g/s)` of Kleiner and Lott, Appendix A.1,
+with `Q = s⁻¹`. -/
 def parabolicRescale (hQ : 0 < Q) : (C.parabolicRescale hQ).SpatialMetric where
   inner x := Q • g.inner x
   symm x v w := by simp [g.symm x v w]
@@ -337,6 +324,7 @@ theorem IsMetricPreserving.spacetimeMetric_inner_mfderiv (hf : g.IsMetricPreserv
     hft.mvfderiv_time_mfderiv hfx, hft.mvfderiv_time_mfderiv hfx]
 
 /-- A map preserves the rescaled spatial metrics exactly when it preserves the original ones. -/
+@[simp]
 theorem isMetricPreserving_parabolicRescale_iff (hQ : 0 < Q) :
     (g.parabolicRescale hQ).IsMetricPreserving (g'.parabolicRescale hQ) f ↔
       g.IsMetricPreserving g' f := by
@@ -372,9 +360,8 @@ variable (g) in
 @[simp]
 theorem isometrySubgroup_parabolicRescale (hQ : 0 < Q) :
     (g.parabolicRescale hQ).isometrySubgroup = g.isometrySubgroup := by
-  ext Φ
-  rw [mem_isometrySubgroup_iff, mem_isometrySubgroup_iff, isTimePreserving_parabolicRescale_iff,
-    isTimeVectorPreserving_parabolicRescale_iff, isMetricPreserving_parabolicRescale_iff]
+  ext
+  simp
 
 end Isometry
 
