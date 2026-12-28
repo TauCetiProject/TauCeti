@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.Basic
+import Mathlib.Algebra.Algebra.Spectrum.Pi
+import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Topology.Compactification.OnePoint.Basic
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Analysis.Normed.Algebra.Spectrum
@@ -35,6 +37,8 @@ that the frontier of `U` misses the spectrum of every `f x`, is one element of t
 ## Main statements
 
 * `AlgHom.map_rieszIdempotent_spectrumClopensOf`: naturality of its Riesz idempotent.
+* `ContinuousLinearMap.comp_rieszIdempotent_spectrumClopensOf_of_comp_eq`: an operator intertwining
+  two operators intertwines their Riesz idempotents.
 * `TauCeti.continuousAt_rieszIdempotent_spectrumClopensOf` and
   `Continuous.rieszIdempotent_spectrumClopensOf`: continuity of its Riesz idempotent.
 -/
@@ -75,6 +79,13 @@ theorem spectrumClopensOf_empty (a : A) : spectrumClopensOf a ∅ = ⊥ := by
   ext x
   simp [mem_spectrumClopensOf (U := ∅) (by simp)]
 
+/-- When the frontier of `U` misses the spectrum of `a`, the part of the spectrum in the complement
+of `U` is the complement of the part in `U`. -/
+theorem spectrumClopensOf_compl (h : Disjoint (frontier U) (spectrum ℂ a)) :
+    spectrumClopensOf a Uᶜ = (spectrumClopensOf a U)ᶜ := by
+  ext x
+  simp [mem_spectrumClopensOf h, mem_spectrumClopensOf ((frontier_compl U).symm ▸ h)]
+
 /-- When the frontier of `U` misses the spectrum of `a`, the part of the spectrum in `U`, viewed in
 `ℂ`, is the set of spectral values in `U`. -/
 theorem image_coe_spectrumClopensOf (h : Disjoint (frontier U) (spectrum ℂ a)) :
@@ -102,6 +113,19 @@ theorem AlgHom.map_rieszIdempotent_spectrumClopensOf {F B : Type*} [NormedRing B
   AlgHom.map_rieszIdempotent φ hφ a fun x ↦ by
     rw [mem_spectrumClopensOf (h.mono_right (AlgHom.spectrum_apply_subset φ a)),
       mem_spectrumClopensOf h]
+
+/-- The Riesz idempotent of the part in `U` of the spectrum of an element of a product of Banach
+algebras is computed in each factor. -/
+theorem Prod.rieszIdempotent_spectrumClopensOf {B : Type*} [NormedRing B] [NormedAlgebra ℂ B]
+    [CompleteSpace B] {b : B} (ha : Disjoint (frontier U) (spectrum ℂ a))
+    (hb : Disjoint (frontier U) (spectrum ℂ b)) :
+    rieszIdempotent (a, b) (spectrumClopensOf (a, b) U) =
+      (rieszIdempotent a (spectrumClopensOf a U), rieszIdempotent b (spectrumClopensOf b U)) := by
+  have h : Disjoint (frontier U) (spectrum ℂ (a, b)) := by
+    rw [Prod.spectrum_eq]
+    exact ha.sup_right hb
+  exact Prod.ext (AlgHom.map_rieszIdempotent_spectrumClopensOf (AlgHom.fst ℂ A B) continuous_fst h)
+    (AlgHom.map_rieszIdempotent_spectrumClopensOf (AlgHom.snd ℂ A B) continuous_snd h)
 
 namespace TauCeti
 
@@ -168,3 +192,36 @@ theorem Continuous.rieszIdempotent_spectrumClopensOf {X : Type*} [TopologicalSpa
     (continuousAt_rieszIdempotent_spectrumClopensOf (h x)).comp hf.continuousAt
 
 end BanachAlgebra
+
+namespace ContinuousLinearMap
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+
+/-- **Riesz idempotents and intertwining operators.** If `S` intertwines the operators `T` and `T'`
+and the frontier of `U` misses their spectra, then `S` intertwines the Riesz idempotents of the
+parts of the spectra in `U`. -/
+theorem comp_rieszIdempotent_spectrumClopensOf_of_comp_eq {T : E →L[ℂ] E} {T' : F →L[ℂ] F}
+    {S : E →L[ℂ] F} {U : Set ℂ} (hT : Disjoint (frontier U) (spectrum ℂ T))
+    (hT' : Disjoint (frontier U) (spectrum ℂ T')) (hS : S.comp T = T'.comp S) :
+    S.comp (rieszIdempotent T (spectrumClopensOf T U)) =
+      (rieszIdempotent T' (spectrumClopensOf T' U)).comp S := by
+  -- The operator `(x, y) ↦ (0, S x)` on `E × F` commutes with `T × T'`, hence with its Riesz
+  -- idempotent, which is the product of the Riesz idempotents of `T` and `T'`.
+  let φ : (E →L[ℂ] E) × (F →L[ℂ] F) →ₐ[ℂ] (E × F →L[ℂ] E × F) :=
+    .ofLinearMap (prodMapL ℂ E E F F).toLinearMap (by ext <;> simp) (fun _ _ ↦ by ext <;> simp)
+  have hφ (p : (E →L[ℂ] E) × (F →L[ℂ] F)) : φ p = p.1.prodMap p.2 := rfl
+  let N : E × F →L[ℂ] E × F := (inr ℂ E F).comp (S.comp (fst ℂ E F))
+  have hN : Commute N (φ (T, T')) := by
+    refine ContinuousLinearMap.ext fun v ↦ ?_
+    simpa [N, hφ] using DFunLike.congr_fun hS v.1
+  have h : Disjoint (frontier U) (spectrum ℂ (T, T')) := by
+    rw [Prod.spectrum_eq]
+    exact hT.sup_right hT'
+  have hNP := hN.rieszIdempotent_right (spectrumClopensOf (φ (T, T')) U)
+  rw [← AlgHom.map_rieszIdempotent_spectrumClopensOf φ (prodMapL ℂ E E F F).continuous h,
+    Prod.rieszIdempotent_spectrumClopensOf hT hT', hφ] at hNP
+  ext v
+  simpa [N] using congrArg Prod.snd (DFunLike.congr_fun hNP.eq (v, 0))
+
+end ContinuousLinearMap
