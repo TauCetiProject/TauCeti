@@ -11,7 +11,9 @@ public import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 public import TauCeti.RepresentationTheory.Continuous.Transport
 public import TauCeti.RepresentationTheory.Irreducible
 
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Order.CompleteLattice.Basic
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Subrepresentation.Map
 
 /-!
@@ -242,38 +244,26 @@ theorem exists_orthogonal_irreducible_decomposition_of_congr {e : V ≃L[𝕜] W
       DirectSum.IsInternal (fun i ↦ (U i).toSubmodule) ∧
       Module.finrank 𝕜 V = ∑ i, Module.finrank 𝕜 (U i).toSubmodule := by
   have _ : FiniteDimensional 𝕜 W := (e : V ≃ₗ[𝕜] W).finiteDimensional
-  obtain ⟨n, U, hirr, horth, hinternal, hdim⟩ := he.exists_orthogonal_irreducible_decomposition
-  -- `e` intertwines `π` with `congr e π`: that is the equivalence `ContRepresentation.congrEquiv`.
-  have hint : ∀ (g : G) (v : V),
-      (e : V ≃ₗ[𝕜] W) ((π.toRepresentation : Representation 𝕜 G V) g v) =
-        ((ContinuousLinearEquiv.congr e π).toRepresentation : Representation 𝕜 G W) g
-          ((e : V ≃ₗ[𝕜] W) v) := fun g v ↦ by
-    have h := (_root_.ContRepresentation.congrEquiv π e).toContIntertwiningMap.isIntertwining g v
-    simp only [_root_.ContRepresentation.Equiv.coe_toContIntertwiningMap,
-      _root_.ContRepresentation.congrEquiv_apply] at h
-    exact h
+  obtain ⟨n, U, hirr, horth, hinternal, _⟩ := he.exists_orthogonal_irreducible_decomposition
   -- The inverse of `e` as an equivalence of representations: the blocks are images under it.
-  let E : (ContinuousLinearEquiv.congr e π).toRepresentation.Equiv π.toRepresentation :=
-    (Representation.Equiv.mk (e : V ≃ₗ[𝕜] W) fun g ↦ LinearMap.ext (hint g)).symm
+  let E := (_root_.ContRepresentation.congrEquiv π e).symm.toRepresentationEquiv
+  have hE : E.toIntertwiningMap.toLinearMap = ((e : V ≃ₗ[𝕜] W).symm : W →ₗ[𝕜] V) := by
+    ext w
+    simp [E]
   let S (i : Fin n) : Subrepresentation π.toRepresentation := (U i).map E.toIntertwiningMap
   have hS (i : Fin n) :
-      (S i).toSubmodule = (U i).toSubmodule.map ((e : V ≃ₗ[𝕜] W).symm : W →ₗ[𝕜] V) :=
-    Subrepresentation.toSubmodule_map _ _
+      (S i).toSubmodule = (U i).toSubmodule.map ((e : V ≃ₗ[𝕜] W).symm : W →ₗ[𝕜] V) := by
+    rw [Subrepresentation.toSubmodule_map, hE]
   have hmem (i : Fin n) (v : V) : v ∈ (S i).toSubmodule ↔ e v ∈ (U i).toSubmodule := by
     rw [hS]
     exact Submodule.mem_map_equiv _
   let F (i : Fin n) : (U i).toRepresentation.Equiv (S i).toRepresentation :=
-    E.ofSubrepresentations (U i) (S i) (hS i).symm
-  refine ⟨n, S, fun i ↦ (F i).isIrreducible (hirr i), fun i j hij v hv w hw ↦ ?_, ?_, ?_⟩
-  · exact horth hij ⟨_, (hmem i v).mp hv⟩ ⟨_, (hmem j w).mp hw⟩
-  · obtain ⟨hindep, htop⟩ :=
-      (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mp hinternal
-    simp only [hS]
-    refine (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
-      ⟨hindep.map_orderIso (Submodule.orderIsoMapComap (e : V ≃ₗ[𝕜] W).symm), ?_⟩
-    rw [← Submodule.map_iSup, htop, Submodule.map_top, LinearEquiv.range]
-  · rw [(e : V ≃ₗ[𝕜] W).finrank_eq, hdim]
-    exact Finset.sum_congr rfl fun i _ ↦ (F i).toLinearEquiv.finrank_eq
+    E.ofSubrepresentations (U i) (S i) (Subrepresentation.toSubmodule_map _ _).symm
+  have h : DirectSum.IsInternal (fun i ↦ (S i).toSubmodule) := by
+    simpa only [hS] using hinternal.map_linearEquiv (e : V ≃ₗ[𝕜] W).symm
+  exact ⟨n, S, fun i ↦ (F i).isIrreducible (hirr i),
+    fun i j hij v hv w hw ↦ horth hij ⟨_, (hmem i v).mp hv⟩ ⟨_, (hmem j w).mp hw⟩,
+    h, TauCeti.finrank_eq_sum_finrank_of_isInternal h⟩
 
 end Congr
 

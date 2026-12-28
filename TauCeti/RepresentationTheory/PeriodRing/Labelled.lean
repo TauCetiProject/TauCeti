@@ -113,11 +113,7 @@ the space with the same character and label. -/
 theorem IntertwiningMap.labeledPeriodSpace_le_comap (f : ρ.IntertwiningMap σ) :
     ρ.labeledPeriodSpace C χ ≤
       (σ.labeledPeriodSpace C χ).comap (f.toLinearMap.baseChange C) := by
-  let f₀ : (ρ.restrictScalars F).IntertwiningMap (σ.restrictScalars F) :=
-    LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (f.toLinearMap.restrictScalars F)
-      fun g v ↦ by
-        rw [Representation.restrictScalars_apply, Representation.restrictScalars_apply]
-        exact f.isIntertwining ρ σ g v
+  let f₀ := f.restrictScalars F
   have hmap : (f.toLinearMap.baseChange C).comp (mapOfCompatibleSMul E F C C V) =
       (mapOfCompatibleSMul E F C C W).comp (f₀.toLinearMap.baseChange C) := by
     ext v

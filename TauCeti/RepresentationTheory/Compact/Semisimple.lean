@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Continuous.Character
 
 import TauCeti.RepresentationTheory.Semisimple
-import TauCeti.RepresentationTheory.Subrepresentation.Map
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Complete reducibility for compact groups
@@ -90,13 +90,7 @@ theorem isSemisimpleRepresentation_of_continuous (ρ : Representation 𝕜 G V)
     simp [T', hπT]
   let E : ρ.Equiv (e.congr π).toRepresentation :=
     .mk T' fun g ↦ LinearMap.ext fun v ↦ (hT' g v).symm
-  refine ⟨fun p => ?_⟩
-  let S := p.map E.toIntertwiningMap
-  let q := (he.orthogonalSubrepresentation S).comap E.toIntertwiningMap
-  refine ⟨q, Subrepresentation.isCompl_toSubmodule.mp ?_⟩
-  have hc := Subrepresentation.isCompl_toSubmodule.mpr (he.isCompl_orthogonalSubrepresentation S)
-  simpa [S, q, E, Submodule.comap_map_eq_of_injective T'.injective] using
-    (Submodule.orderIsoMapComap T').symm.isCompl hc
+  exact E.isSemisimpleRepresentation_iff.mpr he.isSemisimpleRepresentation
 
 /-- **Complete reducibility for continuous representations of compact groups.** A representation
 of a compact group on a finite-dimensional normed space over `ℝ` or `ℂ`, continuous in operator
