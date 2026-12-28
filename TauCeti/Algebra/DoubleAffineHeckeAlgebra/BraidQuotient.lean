@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.RingQuot
 public import TauCeti.Algebra.DoubleAffineHeckeAlgebra.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Braid.DoubleAffine
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # The double affine Hecke algebra as a braid group algebra quotient
@@ -327,6 +328,58 @@ theorem braidQuotientEquiv_symm_T (i : Fin n) :
 theorem braidQuotientEquiv_symm_π :
     (braidQuotientEquiv q t n v).symm (D).π = (U) rot := by
   rw [braidQuotientEquiv, AlgEquiv.ofAlgHom_symm_apply, lift_quotientData_rot]
+
+/-- Integral powers of braid letters act by the corresponding powers of the representation. -/
+@[simp]
+theorem braidQuotientEquiv_zpow_braidUnit (a : Letter n) (m : ℤ) :
+    braidQuotientEquiv q t n v ↑((U) a ^ m) = ↑((D).braidHom v (gen a) ^ m) :=
+  Units.map_val_zpow (braidQuotientEquiv_braidUnit q t n v a) m
+
+/-- Inverse braid letters act by the inverse units of the representation. -/
+@[simp]
+theorem braidQuotientEquiv_inv_braidUnit (a : Letter n) :
+    braidQuotientEquiv q t n v ↑((U) a)⁻¹ = ↑((D).braidHom v (gen a))⁻¹ := by
+  simpa only [zpow_neg_one] using braidQuotientEquiv_zpow_braidUnit q t n v a (-1)
+
+/-- The inverse equivalence preserves integral powers of Laurent coordinates. -/
+@[simp]
+theorem braidQuotientEquiv_symm_zpow_X (i : Fin (n + 1)) (m : ℤ) :
+    (braidQuotientEquiv q t n v).symm ↑((D).X i ^ m) = ↑((U) (X i) ^ m) :=
+  Units.map_val_zpow (braidQuotientEquiv_symm_X q t n v i) m
+
+/-- Integral powers of a Hecke generator correspond to powers of the scaled crossing. -/
+@[simp]
+theorem braidQuotientEquiv_symm_zpow_T (i : Fin n) (m : ℤ) :
+    (braidQuotientEquiv q t n v).symm ↑((D).T i ^ m) =
+      ↑((Units.map (algebraMap k B).toMonoidHom v * (U) (T i)) ^ m) := by
+  apply Units.map_val_zpow
+  rw [braidQuotientEquiv_symm_T, Units.val_mul, Units.coe_map, RingHom.coe_toMonoidHom]
+
+/-- The inverse equivalence preserves integral powers of the rotation. -/
+@[simp]
+theorem braidQuotientEquiv_symm_zpow_π (m : ℤ) :
+    (braidQuotientEquiv q t n v).symm ↑((D).π ^ m) = ↑((U) rot ^ m) :=
+  Units.map_val_zpow (braidQuotientEquiv_symm_π q t n v) m
+
+/-- The inverse equivalence preserves inverse Laurent coordinates. -/
+@[simp]
+theorem braidQuotientEquiv_symm_inv_X (i : Fin (n + 1)) :
+    (braidQuotientEquiv q t n v).symm ↑((D).X i)⁻¹ = ↑((U) (X i))⁻¹ := by
+  simpa only [zpow_neg_one] using braidQuotientEquiv_symm_zpow_X q t n v i (-1)
+
+/-- The inverse Hecke generator corresponds to the inverse crossing scaled by `v⁻¹`. -/
+@[simp]
+theorem braidQuotientEquiv_symm_inv_T (i : Fin n) :
+    (braidQuotientEquiv q t n v).symm ↑((D).T i)⁻¹ =
+      ↑((U) (T i))⁻¹ * algebraMap k B (↑v⁻¹ : k) := by
+  simpa only [zpow_neg_one, mul_inv_rev, ← map_inv, Units.val_mul, Units.coe_map,
+    RingHom.coe_toMonoidHom] using braidQuotientEquiv_symm_zpow_T q t n v i (-1)
+
+/-- The inverse equivalence preserves the inverse rotation. -/
+@[simp]
+theorem braidQuotientEquiv_symm_inv_π :
+    (braidQuotientEquiv q t n v).symm ↑(D).π⁻¹ = ↑((U) rot)⁻¹ := by
+  simpa only [zpow_neg_one] using braidQuotientEquiv_symm_zpow_π q t n v (-1)
 
 /-- At the square parameter the unscaled crossings obey the ordinary braid
 Bernstein relation, with no central factor. -/
