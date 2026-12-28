@@ -18,10 +18,13 @@ import TauCeti.Algebra.Coalgebra.Comodule.Zero
 /-!
 # Good filtrations by induced comodules
 
-For a coalgebra C over a commutative ring, fix a family X of C-comodules.
-A filtration by X starts at zero, exhausts the ambient comodule and has successive
-quotients isomorphic to direct sums of members of X. For a lower Borel restriction,
-the induced comodules of dominant characters give the family for a good filtration.
+Fix a family `X` of comodules over a coalgebra `C` over a commutative ring `k`.
+`ComoduleCat.FiltrationBy` records the images of an exhaustive categorical filtration
+starting at zero. The cokernels of its successive transition maps must be isomorphic
+to direct sums of members of `X`. When `C` is flat over `k`, these cokernels identify
+with the successive quotients of the recorded subcomodules.
+For a lower Borel restriction, the induced comodules of dominant characters give the
+family for a good filtration.
 
 ## Main results
 
@@ -104,9 +107,11 @@ theorem isDirectSumOf_of_isZero {M : ComoduleCat.{u, v, w} k C} (h : IsZero M) :
   exact ⟨PEmpty.{w + 1}, inferInstance, PEmpty.elim,
     ⟨h.iso (isZero_of_subsingleton k C (of k C (⨁ i, W i)))⟩⟩
 
-/-- An ascending sequence of subcomodules starting at zero and covering `M`, whose successive
-quotients are direct sums of members of `X`. A categorical filtration presents the stages
-by monomorphisms. Its choice does not affect equality of filtrations by `X`. -/
+/-- An ascending sequence of subcomodules of `M` presented as the images of an exhaustive
+categorical filtration starting at zero. The cokernels of the successive transition maps
+of this presentation are isomorphic to direct sums of members of `X`. If `C` is flat over
+`k`, these cokernels identify with the successive quotients of the subcomodules
+(see `FiltrationBy.isDirectSumOf_cokernel`). Only the images determine equality. -/
 @[ext]
 structure FiltrationBy where
   /-- The images in the ambient comodule, ordered by inclusion. -/
