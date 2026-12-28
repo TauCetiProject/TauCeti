@@ -400,16 +400,6 @@ theorem mfderiv_smul_mulRightInvariantVectorField [ContMDiffMul I 1 G] [ContMDif
   funext h
   simp [mul_smul]
 
--- Translate differentiability of the orbit map at the identity to the element `g`.
-private theorem mdifferentiableAt_smul_const_of_const_smul [ContMDiffMul I 1 G]
-    {g : G} {x : M} (horbit : MDifferentiableAt I I' (fun k : G ↦ k • x) 1)
-    (hsmul : MDifferentiableAt I' I' (fun y : M ↦ g • y) x) :
-    MDifferentiableAt I I' (fun k : G ↦ k • x) g := by
-  have ho : MDifferentiableAt I I' (fun k : G ↦ k • x) (g⁻¹ * g) := by simpa using horbit
-  have ht : MDifferentiableAt I' I' (fun y : M ↦ g • y) ((g⁻¹ * g) • x) := by simpa using hsmul
-  simpa only [Function.comp_def, ← mul_smul, mul_inv_cancel_left] using
-    ht.comp g (ho.comp g mdifferentiableAt_mul_left)
-
 /-- Each orbit map `h ↦ h • x` carries the left-invariant vector field of `ξ` at `g` to the image
 of the fundamental vector field `ξ_M(x)` under the derivative of `y ↦ g • y`. -/
 theorem _root_.MDifferentiableAt.mfderiv_smul_mulInvariantVectorField [ContMDiffMul I 1 G]
@@ -417,7 +407,7 @@ theorem _root_.MDifferentiableAt.mfderiv_smul_mulInvariantVectorField [ContMDiff
     (hsmul : MDifferentiableAt I' I' (fun y : M ↦ g • y) x) (ξ : GroupLieAlgebra I G) :
     mfderiv I I' (fun h : G => h • x) g (mulInvariantVectorField ξ g) =
       mfderiv I' I' (fun y : M => g • y) x (fundamentalVectorField I' ξ x) := by
-  have hg := mdifferentiableAt_smul_const_of_const_smul horbit hsmul
+  have hg := horbit.smul_const_of_const_smul hsmul
   rw [mulInvariantVectorField, fundamentalVectorField_apply,
     ← mfderiv_comp_apply_of_eq (1 : G) hg mdifferentiableAt_mul_left (mul_one g),
     ← mfderiv_comp_apply_of_eq (1 : G) hsmul horbit (one_smul G x)]
@@ -797,7 +787,7 @@ theorem _root_.MDifferentiableAt.mulInvariantExp_smul_smul_eq_iff [IsManifold I'
     have hγ := (isMIntegralCurve_mulInvariantIntegralCurve ξ 1).isMIntegralCurveOn Set.univ
     rw [mulInvariantExp_smul]
     refine (hγ.apply_eq_of_mfderiv_apply_eq_zero (g := fun g : G ↦ g • x) (J := I')
-      isPreconnected_univ (fun s _ ↦ mdifferentiableAt_smul_const_of_const_smul horbit (ht s))
+      isPreconnected_univ (fun s _ ↦ horbit.smul_const_of_const_smul (ht s))
       ?_ (Set.mem_univ 0) (Set.mem_univ t)).trans (by simp)
     intro s _
     rw [horbit.mfderiv_smul_mulInvariantVectorField (ht s), h, map_zero]

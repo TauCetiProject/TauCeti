@@ -28,9 +28,10 @@ adjoint action of `S` (for instance when `G` is commutative, where the adjoint a
 When `G` admits the exponential, the same holds if every `exp (t ξ)` normalizes `S`, since each
 `k ∈ S` then fixes every point `exp (t ξ) • x` of the orbit curve of `ξ` through `x`.
 
-For a smooth action and a *compact* subgroup `K` fixing `x` there is a converse. The adjoint
-representation of `K` is semisimple, and `ξ ↦ ξ_M(x)` intertwines it with the action of `K` on
-`T_x M` by differentials. Hence every fixed vector of its image is the image of a fixed vector.
+For a smooth action of a finite-dimensional smooth Lie group on a smooth Banach manifold,
+there is a converse for a *compact* subgroup `K` fixing `x`. The adjoint representation of `K` is
+semisimple, and `ξ ↦ ξ_M(x)` intertwines it with the action of `K` on `T_x M` by differentials.
+Hence every fixed vector of its image is the image of a fixed vector.
 For every subspace `𝔞` of the Lie algebra invariant under the adjoint action of `K`,
 
 `𝔞 · x ∩ (T_x M)^K = (𝔞 ∩ 𝔤^K) · x`,
