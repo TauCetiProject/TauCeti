@@ -195,12 +195,11 @@ theorem prime_of_forall_addValuation_eq_padicValRat {p : ℕ} {v : AddValuation 
   obtain ⟨a, ⟨b, rfl⟩, h2a, hab⟩ := Nat.exists_dvd_of_not_prime2 hp2 hp
   have hb : 0 < b := Nat.pos_of_ne_zero (by rintro rfl; omega)
   have hval (c : ℕ) (hc0 : 0 < c) (hc : c < a * b) : v c = 0 := by
-    rw [hv _ (by exact_mod_cast hc0.ne'), padicValRat.of_nat,
-      multiplicity_eq_zero_of_not_dvd (Nat.not_dvd_of_pos_of_lt hc0 hc)]
+    rw [hv _ (by exact_mod_cast hc0.ne'), padicValRat.natCast_eq_zero_of_lt hc]
     simp
   have h := v.map_mul (a : ℚ) b
-  rw [← Nat.cast_mul, hv _ (by exact_mod_cast (by omega : a * b ≠ 0)), padicValRat.of_nat,
-    Nat.multiplicity_self (by omega), hval a (by omega) (by nlinarith),
+  rw [← Nat.cast_mul, hv _ (by exact_mod_cast (by omega : a * b ≠ 0)), padicValRat.self hp2,
+    hval a (by omega) (by nlinarith),
     hval b hb (by nlinarith)] at h
   norm_num at h
 

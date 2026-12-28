@@ -222,7 +222,9 @@ theorem dvd_natDegree_of_dvd_trunc_exp {n : ℕ} {g : ℚ[X]} (hg : g ∣ trunc 
     exact exists_int_padicRealValuation (by exact_mod_cast hx)
   intro m hm
   obtain ⟨t, hkt, rfl⟩ := exists_eq_of_mem_newtonSlopes_trunc_exp_of_prime hk hm
-  exact ⟨-(((p : ℚ) ^ t - 1) / ((p - 1) * p ^ t)), by push_cast; rfl,
+  exact ⟨-(((p : ℚ) ^ t - 1) / ((p - 1) * p ^ t)), by
+    simp only [Rat.cast_neg, Rat.cast_div, Rat.cast_sub, Rat.cast_pow, Rat.cast_natCast,
+      Rat.cast_one, Rat.cast_mul],
     (pow_dvd_pow p hkt).trans (Rat.pow_dvd_den_neg_pow_sub_one_div hp.pos t)⟩
 
 /-- **Degrees of factors of the truncated exponential**: if `pᵏ` divides `n`, then `pᵏ` divides
