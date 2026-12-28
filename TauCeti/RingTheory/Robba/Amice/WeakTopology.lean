@@ -14,6 +14,7 @@ import Mathlib.RingTheory.AdicCompletion.Topology
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
+import TauCeti.Topology.UniformSpace.UniformConvergence.Limit
 
 /-!
 # The weak topology on the Amice ring
@@ -37,10 +38,11 @@ reduction modulo `πᵐ` tends to infinity, and `O_E` is the inverse limit of th
 Laurent series.
 
 The weak topology is coarser than the topology of the Gauss norm, which on `O_E` is the `π`-adic
-topology, and differs from it: every power of the variable `t` has Gauss norm `1`, but these powers
-tend weakly to zero. Weakly, every series is the sum of its monomials, so Laurent polynomials are
-dense, which fails for the Gauss norm. Hence a weakly continuous homomorphism to a semiring
-with a Hausdorff topology is determined by its values on constants and on `t`.
+topology, and differs from it: every power of the variable `t` has Gauss norm `‖1‖`, but these
+powers tend weakly to zero. Weakly, every series is the sum of its monomials, so Laurent polynomials
+are dense, which fails for the Gauss norm. Hence, if `R` is commutative, a weakly continuous
+homomorphism to a semiring with a Hausdorff topology is determined by its values on constants and on
+`t`.
 
 The construction follows that of `TauCeti.OpenAnnulusRing`: a structure wrapping the ring of series,
 with the algebra transported from it and the uniformity induced by a map to a uniform space.
@@ -57,10 +59,11 @@ with the algebra transported from it and the uniformity induced by a map to a un
   reductions to formal Laurent series.
 * `TauCeti.WeakAmiceRing.hasSum_monomial`, `TauCeti.WeakAmiceRing.dense_finite_support`: every
   series is the sum of its monomials, and Laurent polynomials are dense.
-* `TauCeti.WeakAmiceRing.ringHom_ext`: a continuous ring homomorphism to a semiring with a
-  Hausdorff topology is determined by its values on constants and on the variable.
-* `TauCeti.AmiceRing.existsUnique_reduction_eq`: compatible families of formal Laurent series over
-  the quotients `R ⧸ J ^ m` lift uniquely to the Amice ring.
+* `TauCeti.WeakAmiceRing.ringHom_ext`: if `R` is commutative, a continuous ring homomorphism to a
+  semiring with a Hausdorff topology is determined by its values on constants and on the variable.
+* `TauCeti.AmiceRing.existsUnique_reduction_eq`: if the norm of `R` is bounded and its topology is
+  `J`-adic, compatible families of formal Laurent series over the quotients `R ⧸ J ^ m` lift
+  uniquely to the Amice ring.
 
 ## References
 
@@ -563,23 +566,25 @@ end Mul
 /-- **The Amice ring is complete for the weak topology** when the coefficients are complete and
 their norm is bounded. -/
 instance [CompleteSpace R] [BoundedSpace R] : CompleteSpace (WeakAmiceRing R) := by
-  refine isUniformInducing_coeffHom.completeSpace (IsClosed.isComplete ?_)
-  refine isClosed_of_closure_subset fun a ha ↦ ?_
-  -- `a` is a limit, uniform on the negative half-line, of families tending to zero at `-∞`.
-  have := mem_closure_iff_nhdsWithin_neBot.1 ha
-  have hlim : TendstoUniformlyOnFilter (fun (b : ℤ →ᵤ[Set.range Set.Iio] R) n ↦
-      UniformOnFun.toFun _ b n) (UniformOnFun.toFun _ a) (𝓝[Set.range coeffHom] a) atBot :=
-    ((UniformOnFun.tendsto_iff_tendstoUniformlyOn.1 (tendsto_id.mono_left nhdsWithin_le_nhds)
-      _ (Set.mem_range_self 0)).tendstoUniformlyOnFilter).mono_right
-        (le_principal_iff.2 (Iio_mem_atBot 0))
-  have ha₀ : Tendsto (UniformOnFun.toFun _ a) atBot (𝓝 0) := by
-    refine hlim.tendsto_of_eventually_tendsto (L := fun _ ↦ 0) ?_ tendsto_const_nhds
-    filter_upwards [self_mem_nhdsWithin] with b hb
-    obtain ⟨f, rfl⟩ := hb
-    exact (mem_amiceCoeff.1 f.toAmice.property).2
+  -- Tending to zero at `-∞` is a closed condition for uniform convergence on the half-line `n < 0`.
+  have hclosed : IsClosed {a : ℤ →ᵤ[Set.range (Set.Iio : ℤ → Set ℤ)] R |
+      Tendsto (UniformOnFun.toFun _ a) atBot (𝓝 0)} := by
+    have hIio : Set.range ((↑) : Set.Iio (0 : ℤ) → ℤ) ∈ atBot := by
+      simpa using Iio_mem_atBot (0 : ℤ)
+    simpa [Set.domRestrict_eq, tendsto_comap'_iff hIio] using
+      (UniformFun.isClosed_setOfPred_tendsto (l := comap ((↑) : Set.Iio (0 : ℤ) → ℤ) atBot)
+        (continuous_const (y := (0 : R)))).preimage
+          (UniformOnFun.uniformContinuous_restrict _ _ _ (Set.mem_range_self 0)).continuous
   obtain ⟨C, -, hC⟩ := exists_pos_forall_norm_le R
-  refine ⟨ofAmice ⟨_, mem_amiceCoeff.2 ⟨⟨C, Set.forall_mem_range.2 fun n ↦ hC _⟩, ha₀⟩⟩, ?_⟩
-  exact (UniformOnFun.toFun _).injective (toFun_coeffHom _)
+  have hrange : Set.range coeffHom = {a : ℤ →ᵤ[Set.range (Set.Iio : ℤ → Set ℤ)] R |
+      Tendsto (UniformOnFun.toFun _ a) atBot (𝓝 0)} := by
+    refine Set.Subset.antisymm ?_ fun a ha ↦ ?_
+    · rintro _ ⟨f, rfl⟩
+      rw [Set.mem_ofPred_eq, toFun_coeffHom]
+      exact (mem_amiceCoeff.1 f.toAmice.property).2
+    · refine ⟨ofAmice ⟨_, mem_amiceCoeff.2 ⟨⟨C, Set.forall_mem_range.2 fun n ↦ hC _⟩, ha⟩⟩, ?_⟩
+      exact (UniformOnFun.toFun _).injective (toFun_coeffHom _)
+  exact isUniformInducing_coeffHom.completeSpace (hrange ▸ hclosed).isComplete
 
 end Topology
 
@@ -591,9 +596,10 @@ namespace AmiceRing
 
 variable {R : Type*} [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R] [BoundedSpace R]
 
-/-- **The Amice ring is the inverse limit of rings of formal Laurent series**: if the topology of
-`R` is `J`-adic, every family of formal Laurent series over the quotients `R ⧸ J ^ m` compatible
-with the transition maps is the family of reductions of a unique series in the Amice ring. -/
+/-- **The Amice ring is the inverse limit of rings of formal Laurent series**: if the norm of
+`R` is bounded and its topology is `J`-adic, every family of formal Laurent series over the
+quotients `R ⧸ J ^ m` compatible with the transition maps is the family of reductions of a unique
+series in the Amice ring. -/
 theorem existsUnique_reduction_eq {J : Ideal R} (hJ : IsAdic J) (x : ∀ m : ℕ, (R ⧸ J ^ m)⸨X⸩)
     (hx : ∀ m, (x (m + 1)).map (Ideal.Quotient.factorPow J m.le_succ) = x m) :
     ∃! f : AmiceRing R, ∀ m, reduction (J ^ m) ((isAdic_iff.1 hJ).1 m) f = x m := by
