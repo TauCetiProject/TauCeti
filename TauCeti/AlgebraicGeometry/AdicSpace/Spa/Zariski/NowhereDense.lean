@@ -270,9 +270,7 @@ theorem isNowhereDense_spaZeroLocus_ker_iff_forall_affinoidLocalDim_lt
   have hlt := h (maximalSpectrumToSpa K hA ⟨m, hm⟩) (maximalSpectrumToSpa K hB ⟨m.map φ, hm'⟩)
     (by rw [supp_maximalSpectrumToSpa, supp_maximalSpectrumToSpa, hcomap])
   have hheight : (m.map (Ideal.Quotient.mk (RingHom.ker φ))).height = (m.map φ).height := by
-    have := (Ideal.height_comap_map_quotientMk_of_surjective hφ ⊥ (m.map φ)).trans
-      ((RingEquiv.quotientBot B).symm.height_map (m.map φ))
-    rwa [hcomap, ← RingHom.ker_eq_comap_bot] at this
+    rw [← Ideal.height_comap_map_quotientMk_ker_of_surjective hφ, hcomap]
   have hlt' : ((m.map φ).height : WithBot ℕ∞) < m.height :=
     (affinoidLocalDim_maximalSpectrumToSpa hB ⟨_, hm'⟩).symm.trans_lt
       ((Nat.cast_lt.mpr hlt).trans_eq (affinoidLocalDim_maximalSpectrumToSpa hA ⟨m, hm⟩))
