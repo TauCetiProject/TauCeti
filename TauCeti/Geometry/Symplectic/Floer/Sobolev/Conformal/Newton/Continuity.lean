@@ -99,11 +99,8 @@ theorem exists_pos_continuousOn_of_ae_floerConformal_add_of_comp_prod_eq_id
       ContinuousOn (fun a ↦ ℓ a (ξ a)) I → ContinuousOn ξ I := by
   set Λ := ‖continuousValue (V := V) p hρ‖ * (2 * K + M * max B 0 + N)
   have : 0 ≤ Λ := by positivity
-  set r := 1 / (4 * A * Λ + 1) with hr
-  have hr0 : 0 < r := by positivity
-  have hAr : 2 * (A * Λ * (r + r)) ≤ 1 := by
-    rw [show 2 * (A * Λ * (r + r)) = 4 * A * Λ / (4 * A * Λ + 1) by rw [hr]; ring]
-    exact div_le_one_of_le₀ (by linarith) (by positivity)
+  obtain ⟨r, hr0, hr⟩ := exists_pos_mul_lt one_pos (4 * A * Λ)
+  have hAr : 2 * (A * (Λ * (r + r))) ≤ 1 := by linarith
   refine ⟨r, hr0, fun I w ℓ ξ hw hwB hδ hℓ hS hξr hξ hℓξ ↦ ?_⟩
   choose! δ hδ0 hδw using hδ
   -- Near `a` the section `δ a b` is small and represents `w_b - w_a`; elsewhere no bound is needed.
@@ -133,18 +130,8 @@ theorem exists_pos_continuousOn_of_ae_floerConformal_add_of_comp_prod_eq_id
       ((hξr a ha).trans (by linarith))
       (ae_floerConformal_add_of_ae_eq_orthonormalJet_sub hρ hp hpt (hd hb) (hd ha) hgood.2
         (hξ b hb)) (hξ a ha)
-    replace h : ‖ξ b + δ a b - ξ a‖ ≤ 2 * (A * ‖ℓ a (ξ b + δ a b - ξ a)‖) := by
-      have hSr : ‖S‖ * Λ * (r + r) ≤ A * Λ * (r + r) := by gcongr
-      have hSℓ := mul_le_mul_of_nonneg_right hSA (norm_nonneg (ℓ a (ξ b + δ a b - ξ a)))
-      nlinarith [norm_nonneg (ξ b + δ a b - ξ a)]
-    have hs : ξ b + δ a b - ξ a = (ξ b - ξ a) + δ a b := by abel
-    have h₁ : ‖ξ b - ξ a‖ ≤ ‖ξ b + δ a b - ξ a‖ + ‖δ a b‖ := by
-      simpa [hs] using norm_sub_le ((ξ b - ξ a) + δ a b) (δ a b)
-    have h₂ : ‖ℓ a (ξ b + δ a b - ξ a)‖ ≤ ‖ℓ a (ξ b - ξ a)‖ + ‖ℓ a‖ * ‖δ a b‖ := by
-      rw [hs, map_add]
-      exact norm_add_le_of_le le_rfl ((ℓ a).le_opNorm _)
-    have h₃ := mul_le_mul_of_nonneg_left h₂ A.coe_nonneg
-    linarith
+    rw [add_sub_right_comm, mul_assoc ‖S‖] at h
+    linarith [norm_le_of_one_sub_mul_norm_add_le A.coe_nonneg (by positivity) hSA hAr h]
   · have : 0 ≤ 2 * A * ‖ℓ a (ξ b - ξ a)‖ := by positivity
     linarith
 

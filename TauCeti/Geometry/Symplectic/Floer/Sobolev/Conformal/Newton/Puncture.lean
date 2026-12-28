@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton
+import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Normed.Operator.Splitting.Basic
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Puncture
 
@@ -237,19 +238,13 @@ theorem one_sub_mul_norm_sub_le_mul_norm_of_ae_floerConformal_add_of_comp_prod_e
     (1 - ‖S‖ * (‖continuousValue (V := V) p hρ‖ * (2 * K + M * max B 0 + N)) * r) * ‖ξ - η‖ ≤
       ‖S‖ * ‖ℓ (ξ - η)‖ := by
   -- The map `Q y = S (y, 0)` inverts `D_w` up to the kernel component `S (0, ℓ ·)`.
-  have hQ := (S.opNorm_comp_le (inl ℝ (Lp V p (areaMeasure U ρ)) F)).trans
-    (mul_le_of_le_one_right (norm_nonneg S) (norm_inl_le_one ℝ _ F))
   have h := one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add_of_finite_compl hρ hU hp
     hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt
     (S.comp (inl ℝ (Lp V p (areaMeasure U ρ)) F)) hξ hη hξF hηF
-  -- The kernel components differ by `S (0, ℓ (ξ - η))`.
-  rw [sub_comp_inl_apply_eq_of_comp_prod_eq_id hS, sub_comp_inl_apply_eq_of_comp_prod_eq_id hS,
-    ← map_sub, Prod.mk_sub_mk, sub_zero, ← map_sub] at h
-  have hSℓ : ‖S (0, ℓ (ξ - η))‖ ≤ ‖S‖ * ‖ℓ (ξ - η)‖ := by
-    simpa [Prod.norm_mk] using S.le_opNorm (0, ℓ (ξ - η))
   have hr : 0 ≤ r := (norm_nonneg ξ).trans hξ
-  refine le_trans ?_ (h.trans hSℓ)
+  refine le_trans ?_ (h.trans (norm_sub_comp_inl_sub_le_of_comp_prod_eq_id hS ξ η))
   gcongr
+  exact S.opNorm_comp_inl_le
 
 /-- **A solution in jet form near an approximate solution off finitely many punctures with a
 prescribed kernel component.** This is
