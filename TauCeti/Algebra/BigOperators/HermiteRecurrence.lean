@@ -11,6 +11,7 @@ public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.NatInt
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
 
@@ -46,32 +47,47 @@ theorem eq_sum_choose_mul_doubleFactorial_smul_iterate (φ : M →+ M) (r : ℕ)
     (h₁ : G 1 = φ (G 0)) (h₂ : ∀ n, G (n + 2) = φ (G (n + 1)) + (r * (n + 1)) • G n) (n : ℕ) :
     G n = ∑ j ∈ range (n / 2 + 1),
       (n.choose (2 * j) * (2 * j - 1)‼ * r ^ j) • φ^[n - 2 * j] (G 0) := by
+  let F (n j : ℕ) : M := (n.choose (2 * j) * (2 * j - 1)‼ * r ^ j) • φ^[n - 2 * j] (G 0)
+  have hF {n j : ℕ} (h : n < 2 * j) : F n j = 0 := by simp [F, Nat.choose_eq_zero_of_lt h]
+  have hF₀ (n : ℕ) : F (n + 1) 0 = φ (F n 0) := by simp [F, Function.iterate_succ_apply']
+  -- the recurrence for the numbers of involutions, applied to each term
+  have hF_succ (n j : ℕ) :
+      F (n + 2) (j + 1) = φ (F (n + 1) (j + 1)) + (r * (n + 1)) • F n j := by
+    have hφ : φ (F (n + 1) (j + 1)) =
+        ((n + 1).choose (2 * (j + 1)) * (2 * (j + 1) - 1)‼ * r ^ (j + 1)) •
+          φ^[n - 2 * j] (G 0) := by
+      obtain hj | hj := lt_or_ge (n + 1) (2 * (j + 1))
+      · simp [hF hj, Nat.choose_eq_zero_of_lt hj]
+      · rw [map_nsmul, ← Function.iterate_succ_apply' φ,
+          show (n + 1 - 2 * (j + 1)).succ = n - 2 * j by omega]
+    rw [hφ, smul_smul, ← add_smul]
+    simp only [F, Nat.choose_mul_doubleFactorial_succ,
+      show n + 2 - 2 * (j + 1) = n - 2 * j by omega]
+    congr 1
+    ring
   -- the terms with `2 * j > n` vanish, so the range of summation may be enlarged
-  have key (n N : ℕ) (hN : n < N) : G n = ∑ j ∈ range N,
-      (n.choose (2 * j) * (2 * j - 1)‼ * r ^ j) • φ^[n - 2 * j] (G 0) := by
+  have key (n N : ℕ) (hN : n < N) : G n = ∑ j ∈ range N, F n j := by
     induction n using Nat.twoStepInduction generalizing N with
     | zero =>
-      obtain ⟨N, rfl⟩ := Nat.exists_eq_add_of_lt hN
-      simp [sum_range_succ', Nat.choose_eq_zero_of_lt]
+      rw [sum_eq_single_of_mem 0 (mem_range.2 hN) fun j _ hj ↦ hF (by omega)]
+      simp [F]
     | one =>
-      obtain ⟨N, rfl⟩ := Nat.exists_eq_add_of_lt hN
-      rw [sum_range_succ', sum_eq_zero fun j _ ↦ by
-        rw [Nat.choose_eq_zero_of_lt (by omega), zero_mul, zero_mul, zero_smul]]
-      simp [h₁]
+      rw [sum_eq_single_of_mem 0 (mem_range.2 (by omega)) fun j _ hj ↦ hF (by omega)]
+      simp [F, h₁]
     | more n ih₀ ih₁ =>
-      obtain ⟨N, rfl⟩ := Nat.exists_eq_add_of_lt (Nat.zero_lt_of_lt hN)
-      rw [h₂, ih₀ (0 + N) (by omega), ih₁ (0 + N + 1) (by omega), map_sum, smul_sum,
-        sum_range_succ', sum_range_succ', add_right_comm, ← sum_add_distrib]
-      refine congrArg₂ _ (sum_congr rfl fun j _ ↦ ?_) (by simp [← Function.iterate_succ_apply'])
-      rw [Nat.choose_mul_doubleFactorial_succ, map_nsmul, ← Function.iterate_succ_apply' φ,
-        add_mul, add_smul, smul_smul, show n + 2 - 2 * (j + 1) = n - 2 * j by omega]
-      refine congrArg₂ _ ?_ (by congr 1; ring)
-      obtain hj | hj := le_or_gt (2 * (j + 1)) (n + 1)
-      · rw [show (n + 1 - 2 * (j + 1)).succ = n - 2 * j by omega]
-      · simp [Nat.choose_eq_zero_of_lt hj]
+      obtain ⟨N, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.ne_zero_of_lt hN)
+      calc G (n + 2) = φ (G (n + 1)) + (r * (n + 1)) • G n := h₂ n
+        _ = φ (∑ j ∈ range (N + 1), F (n + 1) j) + (r * (n + 1)) • ∑ j ∈ range N, F n j := by
+          rw [← ih₁ (N + 1) (by omega), ← ih₀ N (by omega)]
+        _ = ∑ j ∈ range N, (φ (F (n + 1) (j + 1)) + (r * (n + 1)) • F n j) +
+              φ (F (n + 1) 0) := by
+          rw [sum_range_succ', map_add, map_sum, smul_sum, sum_add_distrib]
+          abel
+        _ = ∑ j ∈ range (N + 1), F (n + 2) j := by
+          simp only [sum_range_succ', hF_succ, hF₀ (n + 1)]
   rw [key n (n + 1) n.lt_succ_self]
-  refine (sum_subset (range_mono (by omega)) fun j _ hj ↦ ?_).symm
+  refine (sum_subset (range_mono (by omega)) fun j _ hj ↦ hF ?_).symm
   rw [mem_range, not_lt] at hj
-  rw [Nat.choose_eq_zero_of_lt (by omega), zero_mul, zero_mul, zero_smul]
+  omega
 
 end TauCeti

@@ -8,7 +8,7 @@ module
 public import TauCeti.Order.DifferentialPoset.Operator
 
 import Mathlib.Data.Set.Finite.Lattice
-import TauCeti.Data.Fin.Tuple.RelWalk
+import TauCeti.Data.Fin.Tuple.RelSeries
 
 /-!
 # Rank levels and saturated chains from the bottom
@@ -30,11 +30,12 @@ The chain counts of rank `n + 1` are obtained from those of rank `n` by the up o
 
 ## Main results
 
-* `TauCeti.mem_rankLevel_iff`: `rankLevel P n` is the set of elements of rank `n`, for any rank
-  function on a poset with finite principal down-sets.
+* `TauCeti.mem_rankLevel_iff_apply_eq`: `rankLevel P n` is the set of elements of rank `n`, for any
+  rank function on a poset with finite principal down-sets.
 * `TauCeti.IsDifferential.finite_rankLevel`,
   `TauCeti.IsDifferential.existsUnique_mem_rankLevel`: in a differential poset the rank levels are
   finite, and every element lies in exactly one of them.
+* `TauCeti.IsDifferential.mem_rankLevel_succ_iff_of_covBy`: a cover raises the rank level by one.
 * `TauCeti.chainCount_succ`: `chainCount (n + 1) = upOp (chainCount n)`.
 
 ## References
@@ -85,6 +86,14 @@ to `t`. -/
 theorem chainCount_def :
     chainCount n t = {c : Fin (n + 1) → P | IsBotChain c ∧ c (Fin.last n) = t}.ncard := (rfl)
 
+/-- The saturated chains from `⊥` to `t` are the sequences along the covering relation with these
+ends. -/
+private theorem setOf_isBotChain (n : ℕ) (t : P) :
+    {c : Fin (n + 1) → P | IsBotChain c ∧ c (Fin.last n) = t} =
+      {c | c 0 = ⊥ ∧ c (Fin.last n) = t ∧ ∀ i : Fin n, c i.castSucc ⋖ c i.succ} := by
+  ext c
+  rw [mem_ofPred_eq, isBotChain_iff, and_right_comm, and_assoc, mem_ofPred_eq]
+
 /-- The rank level `0` consists of the least element. -/
 @[simp]
 theorem mem_rankLevel_zero : t ∈ rankLevel P 0 ↔ t = ⊥ := by
@@ -92,15 +101,12 @@ theorem mem_rankLevel_zero : t ∈ rankLevel P 0 ↔ t = ⊥ := by
 
 /-- The rank level `n + 1` consists of the elements covering an element of the rank level `n`. -/
 theorem mem_rankLevel_succ : t ∈ rankLevel P (n + 1) ↔ ∃ s ∈ rankLevel P n, s ⋖ t := by
-  constructor
-  · rintro ⟨c, ⟨h0, hc⟩, rfl⟩
-    exact ⟨_, ⟨Fin.init c, ⟨h0, fun i ↦ hc i.castSucc⟩, rfl⟩, hc (Fin.last n)⟩
-  · rintro ⟨_, ⟨c, ⟨h0, hc⟩, rfl⟩, hs⟩
-    refine ⟨Fin.snoc c t, ⟨?_, Fin.lastCases ?_ fun i ↦ ?_⟩, Fin.snoc_last _ _⟩
-    · rwa [← Fin.castSucc_zero, Fin.snoc_castSucc]
-    · simpa using hs
-    · rw [Fin.succ_castSucc, Fin.snoc_castSucc, Fin.snoc_castSucc]
-      exact hc i
+  have key (m : ℕ) (s : P) : s ∈ rankLevel P m ↔ {c : Fin (m + 1) → P | c 0 ∈ ({⊥} : Set P) ∧
+      c (Fin.last m) = s ∧ ∀ i : Fin m, c i.castSucc ⋖ c i.succ}.Nonempty := by
+    simp only [mem_singleton_iff, ← setOf_isBotChain]
+    exact mem_rankLevel
+  rw [key, setOf_forall_rel_succ, nonempty_biUnion]
+  simp only [image_nonempty, ← key, mem_ofPred_eq, and_comm]
 
 /-- If every element has finitely many upper covers, then the rank levels are finite. -/
 theorem finite_rankLevel (h : ∀ t : P, {u | t ⋖ u}.Finite) (n : ℕ) : (rankLevel P n).Finite := by
@@ -128,12 +134,7 @@ theorem chainCount_pos_iff (h : ∀ t : P, {s | s ⋖ t}.Finite) :
 /-- The chain counts of length `0` form the basis vector at the least element. -/
 theorem chainCount_zero [DecidableEq P] : chainCount 0 = (Pi.single ⊥ 1 : P → ℕ) := by
   funext t
-  obtain rfl | ht := eq_or_ne t ⊥
-  · rw [chainCount_def, Pi.single_eq_same, ncard_eq_one]
-    refine ⟨fun _ ↦ ⊥, eq_singleton_iff_unique_mem.2 ⟨⟨⟨rfl, fun i ↦ i.elim0⟩, rfl⟩,
-      fun c hc ↦ funext fun i ↦ ?_⟩⟩
-    rw [Subsingleton.elim (α := Fin 1) i 0, hc.1.1]
-  · rw [chainCount_eq_zero (by simpa using ht), Pi.single_eq_of_ne ht]
+  rw [chainCount_def, setOf_isBotChain, ncard_setOf_forall_rel_zero]
 
 /-- The only saturated chain of length `0` from `⊥` to `⊥` is the constant one. -/
 @[simp]
@@ -146,11 +147,8 @@ theorem chainCount_zero_bot : chainCount 0 (⊥ : P) = 1 := by
 elements covered by `t`. -/
 theorem chainCount_succ (h : ∀ t : P, {s | s ⋖ t}.Finite) (n : ℕ) :
     chainCount (n + 1) = upOp (chainCount n : P → ℕ) := by
-  have key (m : ℕ) (s : P) : chainCount m s = {c : Fin (m + 1) → P | c 0 = ⊥ ∧
-      c (Fin.last m) = s ∧ ∀ i : Fin m, c i.castSucc ⋖ c i.succ}.ncard :=
-    congrArg ncard (ext fun _ ↦ and_right_comm.trans and_assoc)
   funext t
-  simp only [upOp_apply, key]
+  simp only [upOp_apply, chainCount_def, setOf_isBotChain]
   exact ncard_setOf_forall_rel_succ h n ⊥ t
 
 end Preorder
@@ -161,7 +159,7 @@ variable [PartialOrder P] [OrderBot P] {n r : ℕ} {t : P}
 
 /-- In a poset with finite principal down-sets and a rank function `ρ`, the rank level `n` consists
 of the elements `t` with `ρ t = n`. -/
-theorem mem_rankLevel_iff (hfin : ∀ t : P, (Iic t).Finite) {ρ : P → ℕ} (h_bot : ρ ⊥ = 0)
+theorem mem_rankLevel_iff_apply_eq (hfin : ∀ t : P, (Iic t).Finite) {ρ : P → ℕ} (h_bot : ρ ⊥ = 0)
     (hρ : ∀ a b : P, a ⋖ b → ρ b = ρ a + 1) : t ∈ rankLevel P n ↔ ρ t = n := by
   -- a nonzero element covers another one, namely a maximal element below it
   have key {t : P} (ht : t ≠ ⊥) : ∃ s, s ⋖ t := by
@@ -191,7 +189,21 @@ theorem finite_rankLevel (hP : IsDifferential P r) (n : ℕ) : (rankLevel P n).F
 theorem existsUnique_mem_rankLevel (hP : IsDifferential P r) (t : P) :
     ∃! n, t ∈ rankLevel P n := by
   obtain ⟨ρ, h_bot, hρ⟩ := hP.graded
-  simp [mem_rankLevel_iff hP.finite_Iic h_bot hρ]
+  simp [mem_rankLevel_iff_apply_eq hP.finite_Iic h_bot hρ]
+
+/-- Distinct rank levels of a differential poset are disjoint. -/
+theorem disjoint_rankLevel (hP : IsDifferential P r) {m n : ℕ} (h : m ≠ n) :
+    Disjoint (rankLevel P m) (rankLevel P n) :=
+  disjoint_left.2 fun t hm hn ↦ h ((hP.existsUnique_mem_rankLevel t).unique hm hn)
+
+/-- In a differential poset, if `t` covers `s`, then `t` lies in the rank level `n + 1` exactly when
+`s` lies in the rank level `n`. -/
+theorem mem_rankLevel_succ_iff_of_covBy (hP : IsDifferential P r) {s : P} (h : s ⋖ t) :
+    t ∈ rankLevel P (n + 1) ↔ s ∈ rankLevel P n := by
+  refine ⟨fun ht ↦ ?_, fun hs ↦ mem_rankLevel_succ.2 ⟨s, hs, h⟩⟩
+  obtain ⟨m, hm, -⟩ := hP.existsUnique_mem_rankLevel s
+  have := (hP.existsUnique_mem_rankLevel t).unique ht (mem_rankLevel_succ.2 ⟨s, hm, h⟩)
+  rwa [Nat.succ_injective this]
 
 /-- In a differential poset, finitely many elements have a nonzero chain count of length `n`. -/
 theorem hasFiniteSupport_chainCount (hP : IsDifferential P r) (n : ℕ) :

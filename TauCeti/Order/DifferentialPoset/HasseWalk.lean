@@ -5,21 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
+public import TauCeti.Combinatorics.SimpleGraph.EndpointWalk
 public import TauCeti.Order.DifferentialPoset.RankLevel
 
 import TauCeti.Algebra.BigOperators.HermiteRecurrence
-import TauCeti.Data.Fin.Tuple.RelWalk
 
 /-!
 # Hasse walks in a differential poset
 
 A *Hasse walk* in a poset is a sequence of elements in which any two consecutive entries are
-related by a cover, in either direction. This file counts the Hasse walks which start at the least
-element `⊥` of an `r`-differential poset. If `t` has rank `n`, then the number of walks of length
-`n + 2 j` from `⊥` to `t` is `C(n + 2j, n) (2j - 1)‼ rʲ e(t)`, where `e(t)` is the number of
-saturated chains from `⊥` to `t`. In particular, there are `(2j - 1)‼ rʲ` closed walks of length
-`2 j` at `⊥`.
+related by a cover, in either direction; it is a walk in the Hasse diagram `SimpleGraph.hasse`.
+This file counts the Hasse walks which start at the least element `⊥` of an `r`-differential poset.
+If `t` has rank `n`, then the number of walks of length `n + 2 j` from `⊥` to `t` is
+`C(n + 2j, n) (2j - 1)‼ rʲ e(t)`, where `e(t)` is the number of saturated chains from `⊥` to `t`.
+In particular, there are `(2j - 1)‼ rʲ` closed walks of length `2 j` at `⊥`.
 
 One step of a walk is the sum `U + D` of the up and down operators, so the walks of length `ℓ` from
 `⊥` are counted by the function `w ℓ = (U + D)^ℓ δ_⊥`. The commutation relation `D U = U D + r`
@@ -28,11 +29,11 @@ r (ℓ + 1) w ℓ`, whose solution is that of the Hermite polynomials.
 
 ## Main definitions
 
-* `TauCeti.IsHasseWalk w`: consecutive entries of `w` are related by a cover.
 * `TauCeti.hasseWalkCount ℓ s t`: the number of Hasse walks of length `ℓ` from `s` to `t`.
 
 ## Main results
 
+* `TauCeti.hasseWalkCount_eq_ncard`: `hasseWalkCount` in terms of the covering relation.
 * `TauCeti.hasseWalkCount_succ`: the walks of length `ℓ + 1` in terms of the operators `U` and `D`.
 * `TauCeti.IsDifferential.downOp_hasseWalkCount_bot_succ`: `D (w (ℓ + 1)) = r (ℓ + 1) w ℓ`.
 * `TauCeti.IsDifferential.hasseWalkCount_bot_eq_sum`: the number of Hasse walks of any length from
@@ -59,50 +60,62 @@ section Preorder
 
 variable [Preorder P] {ℓ : ℕ} {s t : P}
 
-/-- A sequence `w 0, …, w ℓ` is a **Hasse walk** if any two consecutive entries are related by a
-cover, in either direction. -/
-def IsHasseWalk (w : Fin (ℓ + 1) → P) : Prop :=
-  ∀ i : Fin ℓ, w i.castSucc ⋖ w i.succ ∨ w i.succ ⋖ w i.castSucc
-
-/-- Consecutive entries of a Hasse walk are related by a cover, in either direction. -/
-theorem isHasseWalk_iff {w : Fin (ℓ + 1) → P} :
-    IsHasseWalk w ↔ ∀ i : Fin ℓ, w i.castSucc ⋖ w i.succ ∨ w i.succ ⋖ w i.castSucc := Iff.rfl
-
 variable (ℓ s t) in
-/-- The number of Hasse walks of length `ℓ` from `s` to `t`. -/
+/-- The number of **Hasse walks** of length `ℓ` from `s` to `t`: the walks with `ℓ` steps from `s`
+to `t` in the Hasse diagram of `P`. -/
 noncomputable def hasseWalkCount : ℕ :=
-  {w : Fin (ℓ + 1) → P | w 0 = s ∧ w (Fin.last ℓ) = t ∧ IsHasseWalk w}.ncard
+  Nat.card ((SimpleGraph.hasse P).EndpointWalk s ℓ t)
 
 variable (ℓ s t) in
-/-- `hasseWalkCount ℓ s t` is the cardinality of the set of Hasse walks of length `ℓ` from `s`
-to `t`. -/
-theorem hasseWalkCount_def : hasseWalkCount ℓ s t =
-    {w : Fin (ℓ + 1) → P | w 0 = s ∧ w (Fin.last ℓ) = t ∧ IsHasseWalk w}.ncard := (rfl)
+/-- `hasseWalkCount ℓ s t` is the number of walks with `ℓ` steps from `s` to `t` in the Hasse
+diagram. -/
+theorem hasseWalkCount_def :
+    hasseWalkCount ℓ s t = Nat.card ((SimpleGraph.hasse P).EndpointWalk s ℓ t) := (rfl)
+
+variable (ℓ s t) in
+/-- `hasseWalkCount ℓ s t` is the number of sequences `w 0, …, w ℓ` with `w 0 = s` and `w ℓ = t`
+whose consecutive entries are related by a cover, in either direction. -/
+theorem hasseWalkCount_eq_ncard : hasseWalkCount ℓ s t =
+    {w : Fin (ℓ + 1) → P | w 0 = s ∧ w (Fin.last ℓ) = t ∧
+      ∀ i : Fin ℓ, w i.castSucc ⋖ w i.succ ∨ w i.succ ⋖ w i.castSucc}.ncard := by
+  rw [hasseWalkCount_def, ← Set.ncard_range_of_injective
+    (DFunLike.coe_injective (F := (SimpleGraph.hasse P).EndpointWalk s ℓ t))]
+  congr 1
+  ext w
+  simp only [Set.mem_range, Set.mem_ofPred_eq, ← SimpleGraph.hasse_adj]
+  refine ⟨?_, fun ⟨h0, hl, hw⟩ ↦ ⟨⟨w, (SimpleGraph.isWalkFrom_iff w).2 ⟨h0, hw⟩, hl⟩, by simp⟩⟩
+  rintro ⟨w, rfl⟩
+  exact ⟨w.apply_zero, w.apply_last, ((SimpleGraph.isWalkFrom_iff _).1 w.isWalkFrom).2⟩
 
 /-- The Hasse walks of length `0` from `s` are counted by the basis vector at `s`. -/
 theorem hasseWalkCount_zero [DecidableEq P] (s : P) :
     hasseWalkCount 0 s = (Pi.single s 1 : P → ℕ) := by
   funext t
+  rw [hasseWalkCount_def]
   obtain rfl | ht := eq_or_ne t s
-  · rw [hasseWalkCount_def, Pi.single_eq_same, Set.ncard_eq_one]
-    refine ⟨fun _ ↦ t, Set.eq_singleton_iff_unique_mem.2 ⟨⟨rfl, rfl, fun i ↦ i.elim0⟩,
-      fun w hw ↦ funext fun i ↦ ?_⟩⟩
-    rw [Subsingleton.elim (α := Fin 1) i 0, hw.1]
-  · rw [Pi.single_eq_of_ne ht]
-    refine (congrArg Set.ncard (Set.eq_empty_of_forall_notMem ?_)).trans (Set.ncard_empty _)
-    exact fun w ⟨hs, hw, _⟩ ↦ ht (hw.symm.trans hs)
+  · rw [Pi.single_eq_same, Nat.card_unique]
+  · have := SimpleGraph.EndpointWalk.isEmpty_zero_of_ne (G := SimpleGraph.hasse P) ht.symm
+    rw [Pi.single_eq_of_ne ht, Nat.card_of_isEmpty]
 
 /-- The last step of a Hasse walk goes up or down: the Hasse walks of length `ℓ + 1` from `s` are
 obtained from those of length `ℓ` by the sum of the up operator and the down operator. -/
 theorem hasseWalkCount_succ (h₁ : ∀ t : P, {s | s ⋖ t}.Finite) (h₂ : ∀ t : P, {u | t ⋖ u}.Finite)
     (ℓ : ℕ) (s : P) :
     hasseWalkCount (ℓ + 1) s = upOp (hasseWalkCount ℓ s) + downOp (hasseWalkCount ℓ s) := by
+  classical
+  have hnbr (t : P) : (SimpleGraph.hasse P).neighborSet t = {s | s ⋖ t} ∪ {u | t ⋖ u} := by
+    ext u
+    rw [SimpleGraph.mem_neighborSet, SimpleGraph.hasse_adj, or_comm, Set.mem_union,
+      Set.mem_ofPred_eq, Set.mem_ofPred_eq]
+  let _ : (SimpleGraph.hasse P).LocallyFinite := fun t ↦
+    (hnbr t ▸ (h₁ t).union (h₂ t) : ((SimpleGraph.hasse P).neighborSet t).Finite).fintype
   funext t
   have hdisj : Disjoint {s | s ⋖ t} {u | t ⋖ u} :=
     Set.disjoint_left.2 fun _ hs hu ↦ hs.lt.not_gt hu.lt
-  rw [Pi.add_apply, upOp_apply, downOp_apply, ← finsum_mem_union hdisj (h₁ t) (h₂ t)]
-  exact ncard_setOf_forall_rel_succ (r := fun a b : P ↦ a ⋖ b ∨ b ⋖ a)
-    (fun b ↦ (h₁ b).union (h₂ b)) ℓ s t
+  rw [Pi.add_apply, upOp_apply, downOp_apply, ← finsum_mem_union hdisj (h₁ t) (h₂ t), ← hnbr,
+    ← SimpleGraph.coe_neighborFinset, finsum_mem_coe_finset]
+  simp only [hasseWalkCount_def, Nat.card_eq_fintype_card]
+  exact SimpleGraph.card_endpointWalk_succ _ s ℓ t
 
 end Preorder
 
