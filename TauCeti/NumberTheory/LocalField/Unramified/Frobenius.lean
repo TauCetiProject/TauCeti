@@ -71,6 +71,7 @@ transcendence degree over both `E` and `E^{ur}`.
   Lang's theorem for the units of `Breve E`: for `n ≠ 0`, every unit of `𝒪[Breve E]` has the form
   `z / σⁿ z`.
 * `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius`,
+  `TauCeti.MaxUnramifiedCompletion.fixedField_zpowers_frobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_integerFrobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius_pow`: the fixed field of `σ` is `E`, its
   integral fixed ring is `𝒪[E]`, and the fixed field of `σ^n` (`n ≠ 0`) is `E_n`.
@@ -436,6 +437,11 @@ theorem periodicPts_frobenius :
     rw [Function.IsPeriodicPt, Function.IsFixedPt, ← AlgEquiv.coe_pow, frobenius_pow_coe, hy]
 
 /-! ### The fixed field of `σ^n` as an intermediate field -/
+
+variable (E) in
+/-- The field fixed by the Frobenius of `Breve E` is `E`, as an intermediate field. -/
+theorem fixedField_zpowers_frobenius : fixedField (Subgroup.zpowers (frobenius E)) = ⊥ :=
+  eq_bot_iff.2 fun _ hx ↦ mem_bot.2 (frobenius_eq_self_iff.1 ((mem_fixedField_zpowers_iff _ _).1 hx))
 
 variable (E) in
 /-- **The image of `E_n` in `Breve E` is the field fixed by `σ^n`**, for `n ≠ 0`. -/

@@ -146,28 +146,21 @@ section EndomorphismAlgebra
 
 variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
 
-private theorem isSimpleRing_and_isCentral_end_standardBlock {π : E}
-    {hπ₀ : algebraMap E (Breve E) π ≠ 0} {s : ℤ} {r : ℕ} [NeZero r] :
-    IsSimpleRing (End (standardBlock (frobenius E) hπ₀ s r)) ∧
-      Algebra.IsCentral E (End (standardBlock (frobenius E) hπ₀ s r)) :=
-  have h := FiniteIsocrystal.isSimpleRing_isCentral_finiteDimensional_end_standardBlock
-    (mem_zpowers_unramifiedExtensionFrobenius E (AlgebraicClosure E) r)
-    (finrank_unramifiedExtension (NeZero.ne r)) (fixedFieldFrobeniusPowEquiv E (NeZero.ne r))
-    (coe_fixedFieldFrobeniusPowEquiv_symm_unramifiedExtensionFrobenius (NeZero.ne r))
-    ((frobenius E).commutes _)
-  ⟨h.1, h.2.1⟩
-
 /-- **The endomorphism algebra of `D(s, r)` over `Breve E` is simple**, for all integers `s` and
 `r > 0`, coprime or not. -/
 instance isSimpleRing_end_standardBlock {π : E} {hπ₀ : algebraMap E (Breve E) π ≠ 0} {s : ℤ}
     {r : ℕ} [NeZero r] : IsSimpleRing (End (standardBlock (frobenius E) hπ₀ s r)) :=
-  isSimpleRing_and_isCentral_end_standardBlock.1
+  have ⟨_, hc⟩ := exists_minimalPeriod_frobenius_eq E (NeZero.ne r)
+  FiniteIsocrystal.isSimpleRing_end_standardBlock (fixedField_zpowers_frobenius E)
+    ((frobenius E).commutes _) hc
 
 /-- **The endomorphism algebra of `D(s, r)` over `Breve E` has centre `E`**, for all integers `s`
 and `r > 0`, coprime or not. -/
 instance isCentral_end_standardBlock {π : E} {hπ₀ : algebraMap E (Breve E) π ≠ 0} {s : ℤ}
     {r : ℕ} [NeZero r] : Algebra.IsCentral E (End (standardBlock (frobenius E) hπ₀ s r)) :=
-  isSimpleRing_and_isCentral_end_standardBlock.2
+  have ⟨_, hc⟩ := exists_minimalPeriod_frobenius_eq E (NeZero.ne r)
+  FiniteIsocrystal.isCentral_end_standardBlock (fixedField_zpowers_frobenius E)
+    ((frobenius E).commutes _) hc
 
 /-- The endomorphism algebra of `D(s, r)` over `Breve E` has dimension `r ^ 2` over `E`. -/
 @[simp]
@@ -179,9 +172,9 @@ theorem finrank_end_standardBlock {π : E} {hπ₀ : algebraMap E (Breve E) π �
       (Module.finrank_zero_iff.1 (finrank_standardBlock ..))).subsingleton_end
     exact Module.finrank_zero_of_subsingleton
   have : NeZero r := ⟨hr.ne'⟩
-  rw [FiniteIsocrystal.finrank_end_standardBlock ((frobenius E).commutes _),
-    (fixedFieldFrobeniusPowEquiv E (NeZero.ne r)).toLinearEquiv.finrank_eq,
-    finrank_unramifiedExtension (NeZero.ne r), sq]
+  obtain ⟨_, hc⟩ := exists_minimalPeriod_frobenius_eq E hr.ne'
+  exact finrank_end_standardBlock_eq_sq (fixedField_zpowers_frobenius E)
+    ((frobenius E).commutes _) hc
 
 variable {D : FiniteIsocrystal.{u} (frobenius E)}
 
