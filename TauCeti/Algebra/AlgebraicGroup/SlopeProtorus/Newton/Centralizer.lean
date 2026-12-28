@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PointsHom
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Weight
@@ -64,6 +65,8 @@ a diagonalizable group `D(X)` and a homomorphism `D(X) → G` over `L` for which
 * `TauCeti.SlopeProtorus.twistedCentralizerBaseChangeCongr_newtonCentralizerHom`: compatibility with
   the isomorphism `J_b ≃ J_{g b σ(g)⁻¹}` given by conjugation with `g`. For a cocharacter `r ν_b`
   this is `TauCeti.SlopeProtorus.twistedCentralizerBaseChangeCongr_cocharacterCentralizerHom`.
+* `TauCeti.SlopeProtorus.newtonCentralizerHom_mapDomain_scale`: if `l = r ν_b`, the value of `ν_b`
+  at `r z` is the value of `l` at the image of `z ∈ D(A)` under the character of slope `1`.
 * `TauCeti.SlopeProtorus.newtonCentralizerHom_pow`: if `l = n ν_b`, the `n`-th power of the value at
   `z ∈ D(A)` is the value of `l` at the image of `z` under the character of slope `1`.
 
@@ -209,9 +212,8 @@ variable [Field E] [Field L] [Algebra E L] [Semiring H] [Bialgebra E H] {σ : L 
 
 attribute [local instance] Comodule.baseChange
 
-/-- If `l = r ν_b`, the vectors of slope `q` have weight `⌊q r⌋` for `l`: if there is one which is
-not `0`, then `q r` is an integer. Here `l` is regarded as a homomorphism from the diagonalizable
-group with character group `ℤ`. -/
+/-- If `l = r ν_b`, the vectors of slope `q` have weight `⌊q r⌋` for `l`. Here `l` is regarded as a
+homomorphism from the diagonalizable group with character group `ℤ`. -/
 private theorem slopeSpace_le_weightSpace_toMultiplicative_comp (hπ : π ≠ 0) (hσπ : σ π = π)
     (h : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ b).slopeSpace π)) {r : ℚ}
     {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
@@ -220,13 +222,8 @@ private theorem slopeSpace_le_weightSpace_toMultiplicative_comp (hπ : π ≠ 0)
       DiagonalizableGroup.weightSpace (L ⊗[E] H)
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv L L ℤ).toBialgHom.comp l).toCoalgHom
           (ofAdd ⌊q * r⌋) := by
-  rw [← BialgHom.cocharacterWeightSpace_def,
-    cocharacterWeightSpace_eq_iSup_slopeSpace H hπ hσπ h hl]
-  by_cases hq : (Comodule.semilinearEndOfPoint H σ b).slopeSpace π q = ⊥
-  · exact hq ▸ bot_le
-  · rw [← weightSpace_newtonHom H hπ hσπ h] at hq
-    obtain ⟨m, hm⟩ := exists_intCast_eq_mul_of_weightSpace_ne_bot _ hl hq
-    exact le_iSup₂_of_le q (by rw [← hm, Int.floor_intCast]) le_rfl
+  rw [← BialgHom.cocharacterWeightSpace_def]
+  exact slopeSpace_le_cocharacterWeightSpace_floor H hπ hσπ h hl q
 
 end Bialgebra
 
@@ -419,6 +416,20 @@ theorem mapValue_cocharacterCentralizerHom {B : Type*} [CommSemiring B] [Algebra
     DiagonalizableGroup.pointsMulEquiv_symm_pointsMulEquiv_pointsHom, Cocharacter.pointsHom_apply,
     Cocharacter.pointsHom_apply, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, hl']
 
+/-- If `r ν_b` is the base change of a cocharacter `l₀` of `G` over `E`, then the homomorphism
+`Aˣ → J_b(A) ⊆ G(A ⊗[E] L)` sends `u` to the image of `l₀(u) ∈ G(A)`. -/
+theorem coe_cocharacterCentralizerHom_baseChangeCocharacter {l₀ : H →ₐc[E] LaurentPolynomial E}
+    (hl₀ : (character L 1).comp (l₀.baseChangeCocharacter L) =
+      (scale L r).comp (newtonHom hπ hσπ h)) (u : Aˣ) :
+    (cocharacterCentralizerHom A hπ hσπ h hl₀ u : WithConv (H →ₐ[E] A ⊗[E] L)) =
+      mapValue (includeLeft : A →ₐ[E] A ⊗[E] L) (Cocharacter.pointsHom A l₀ u) := by
+  let _ : Algebra L (A ⊗[E] L) := Algebra.TensorProduct.rightAlgebra
+  have h₀ := mapValue_cocharacterCentralizerHom hπ hσπ h hl₀ (AlgHom.id E (A ⊗[E] L))
+    (by ext a; simp [Algebra.TensorProduct.right_algebraMap_apply]) u
+  rw [AlgHom.mapValue_id, MonoidHom.id_apply, AlgHom.id_comp] at h₀
+  rw [h₀, MulEquiv.symm_apply_eq, Cocharacter.mapValue_pointsHom,
+    Cocharacter.baseChangePointsMulEquiv_pointsHom]
+
 /-- For `b = 1` the homomorphism `𝔾ₘ → J_b` given by `l = r ν_b` is trivial. -/
 @[simp]
 theorem cocharacterCentralizerHom_one
@@ -479,6 +490,33 @@ theorem twistedCentralizerBaseChangeCongr_cocharacterCentralizerHom (g : WithCon
     coe_cocharacterCentralizerHom_apply, hll', ← BialgHom.comp_assoc,
     DiagonalizableGroup.pointsHomOfBaseChange_comp_pointConjugationBialgEquiv]
 
+/-- **Comparison of `ν_b` and `r ν_b` in `J_b`.** Let `l = r ν_b` for a rational number `r`. The
+value of `D(A) → J_b(A)` at the multiple `r z` of `z` is the value of `Aˣ → J_b(A)` at `z([1])`, the
+image of `z` under the character of `D` of slope `1`. -/
+theorem newtonCentralizerHom_mapDomain_scale (z : WithConv (CoordinateRing E →ₐ[E] A)) :
+    newtonCentralizerHom A hπ hσπ h (BialgHom.mapDomain (scale E r) z) =
+      cocharacterCentralizerHom A hπ hσπ h hl
+        (DiagonalizableGroup.pointsMulEquiv (R := E) z (ofAdd 1)) := by
+  refine Subtype.ext <| ofConv_injective <|
+    Comodule.eq_of_endOfPoint_rTensor_eq (includeRight : L →ₐ[E] A ⊗[E] L) h.submodule_iSup_eq_top
+      (fun q v hv ↦ ?_) Comodule.regular_matrixCoefficientSubalgebra_eq_top
+  -- Both sides act on the vectors of slope `q` by a scalar. If there is one which is not `0`, then
+  -- `q r` is an integer `m`.
+  obtain rfl | hv₀ := eq_or_ne v 0
+  · simp only [map_zero]
+  obtain ⟨m, hm⟩ := exists_intCast_eq_mul_of_weightSpace_ne_bot _ hl
+    ((Submodule.ne_bot_iff _).2 ⟨v, slopeSpace_le_weightSpace_newtonHom H hπ hσπ h q hv, hv₀⟩)
+  have hvm : v ∈ l.cocharacterWeightSpace (L ⊗[E] H) m := by
+    rw [cocharacterWeightSpace_eq_iSup_slopeSpace H hπ hσπ h hl]
+    exact Submodule.mem_iSup_of_mem q (Submodule.mem_iSup_of_mem hm.symm hv)
+  -- The two scalars are the values at `z` of the characters `[q r]` and `[1] ^ m`.
+  have hz : (BialgHom.mapDomain (scale E r) z).ofConv (MonoidAlgebra.single (ofAdd q) 1) =
+      ((DiagonalizableGroup.pointsMulEquiv (R := E) z (ofAdd 1) ^ m : Aˣ) : A) := by
+    rw [← map_zpow, ← ofAdd_zsmul]
+    simp [← hm]
+  rw [endOfPoint_cocharacterCentralizerHom _ _ _ _ _ hvm,
+    endOfPoint_newtonCentralizerHom _ _ _ _ hv, hz]
+
 /-- **Comparison of `ν_b` and `n ν_b` in `J_b`.** Let `l = n ν_b` for a natural number `n`. The
 `n`-th power of the value of `D(A) → J_b(A)` at `z` is the value of `Aˣ → J_b(A)` at `z([1])`, the
 image of `z` under the character of `D` of slope `1`. -/
@@ -488,27 +526,7 @@ theorem newtonCentralizerHom_pow {n : ℕ}
     newtonCentralizerHom A hπ hσπ h z ^ n =
       cocharacterCentralizerHom A hπ hσπ h hl
         (DiagonalizableGroup.pointsMulEquiv (R := E) z (ofAdd 1)) := by
-  refine Subtype.ext <| ofConv_injective <|
-    Comodule.eq_of_endOfPoint_rTensor_eq (includeRight : L →ₐ[E] A ⊗[E] L) h.submodule_iSup_eq_top
-      (fun q v hv ↦ ?_) Comodule.regular_matrixCoefficientSubalgebra_eq_top
-  -- Both sides act on the vectors of slope `q` by a scalar. If there is one which is not `0`, then
-  -- `q n` is an integer `m`.
-  obtain rfl | hv₀ := eq_or_ne v 0
-  · simp only [map_zero]
-  obtain ⟨m, hm⟩ := exists_intCast_eq_mul_of_weightSpace_ne_bot _ hl
-    ((Submodule.ne_bot_iff _).2 ⟨v, slopeSpace_le_weightSpace_newtonHom H hπ hσπ h q hv, hv₀⟩)
-  have hvm : v ∈ l.cocharacterWeightSpace (L ⊗[E] H) m := by
-    rw [cocharacterWeightSpace_eq_iSup_slopeSpace H hπ hσπ h hl]
-    exact Submodule.mem_iSup_of_mem q (Submodule.mem_iSup_of_mem hm.symm hv)
-  have hqm : ofAdd q ^ n = (ofAdd 1 : Multiplicative ℚ) ^ m := by
-    rw [← ofAdd_nsmul, ← ofAdd_zsmul, nsmul_eq_mul, zsmul_one, hm, mul_comm]
-  -- The two scalars are the values at `z` of the characters `[q] ^ n` and `[1] ^ m`.
-  have hz : (z ^ n).ofConv (MonoidAlgebra.single (ofAdd q) 1) =
-      ((DiagonalizableGroup.pointsMulEquiv (R := E) z (ofAdd 1) ^ m : Aˣ) : A) := by
-    rw [← DiagonalizableGroup.charOfPoint_apply_coe, ← DiagonalizableGroup.pointsMulEquiv_apply,
-      map_pow, pow_apply, ← map_pow, hqm, map_zpow]
-  rw [endOfPoint_cocharacterCentralizerHom _ _ _ _ _ hvm, ← map_pow,
-    endOfPoint_newtonCentralizerHom _ _ _ _ hv, hz]
+  rw [← newtonCentralizerHom_mapDomain_scale, mapDomain_scale_natCast, map_pow]
 
 end Cocharacter
 

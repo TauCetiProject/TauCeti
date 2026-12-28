@@ -28,8 +28,10 @@ Let `T = Spec ℤ[A, B][Δ⁻¹]` be the base of the universal Tate normal form
 The two agree. A morphism `Z ⟶ B × T` factors through the second exactly when its component
 `Z ⟶ T` factors through the first (`EllObj.exists_comp_yOneι_base_eq_iff`): both conditions say
 that the pullback of `(0, 0)` to `Z` has naive exact order `N`. Hence the base of
-`EllObj.yOne B N` is the product `B × Y₁(N)` (`EllObj.yOneBaseIso`), and `Y₁(N)` over `ℤ` becomes
-smooth of relative dimension one over every base `B` on which `N` is invertible
+`EllObj.yOne B N` is the product `B × Y₁(N)` (`EllObj.yOneBaseIso`). Since `Y₁(N)` over `ℤ` is an
+affine scheme (`UniversalTate.isAffine_yOne`), `Y₁(N)` over `B` is affine over `B`, for every `B`
+(`EllObj.isAffineHom_yOne_structureMap`). Moreover `Y₁(N)` over `ℤ` becomes smooth of relative
+dimension one over every base `B` on which `N` is invertible
 (`UniversalTate.smoothOfRelativeDimension_one_prod_fst_yOne`), for example over `ℤ[1/N]`
 (`UniversalTate.smoothOfRelativeDimension_one_prod_fst_yOne_away`) and over `ℂ`. No bound on `N`
 is needed: for `0 < N < 4` the scheme `Y₁(N)` is empty (`UniversalTate.isEmpty_yOne`), since
@@ -49,6 +51,8 @@ is needed: for `0 < N < 4` the scheme `Y₁(N)` is empty (`UniversalTate.isEmpty
   `TauCeti.AlgebraicGeometry.EllObj.yOneBaseIso_inv_naiveExactOrderPreimageι` and
   `TauCeti.AlgebraicGeometry.EllObj.yOneBaseIso_hom_fst`: `yOneBaseIso` is compatible with the
   inclusions into `B × T` and with the projections to `B`.
+* `TauCeti.AlgebraicGeometry.EllObj.isAffineHom_yOne_structureMap`: `Y₁(N)` is affine over every
+  scheme `B`.
 * `TauCeti.AlgebraicGeometry.UniversalTate.isClosedImmersion_prodMap_yOneι`: the base change of
   `Y₁(N)` to a scheme on which `N` is invertible, or to any scheme for `N ≤ 4`, is closed in that
   of `Spec ℤ[A, B][Δ⁻¹]`.
@@ -166,6 +170,18 @@ theorem yOneBaseIso_inv_naiveExactOrderPreimageι_assoc {Z : Scheme.{u}}
 @[reassoc (attr := simp)]
 theorem yOneBaseIso_hom_fst : (yOneBaseIso B N).hom ≫ prod.fst = (yOne B N).structureMap := by
   rw [yOne_structureMap, ← yOneBaseIso_hom_prodMap, Category.assoc, prod.map_fst, Category.comp_id]
+
+/-- **`Y₁(N)` is affine over `B`**, for every scheme `B`: it is the base change to `B` of the affine
+scheme `Y₁(N)` over `ℤ`. -/
+instance isAffineHom_yOne_structureMap : IsAffineHom (yOne B N).structureMap := by
+  have : IsAffineHom (prod.fst : B ⨯ UniversalTate.yOne.{u} N ⟶ B) :=
+    MorphismProperty.of_isPullback (IsPullback.of_hasBinaryProduct' _ _).flip inferInstance
+  rw [← yOneBaseIso_hom_fst]
+  infer_instance
+
+/-- `Y₁(N)` is affine when `B` is, for example for `B = Spec ℤ[1/N]`. -/
+instance isAffine_yOne_base [IsAffine B] : IsAffine (yOne B N).base :=
+  isAffine_of_isAffineHom (yOne B N).structureMap
 
 end EllObj
 

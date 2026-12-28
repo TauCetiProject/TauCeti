@@ -23,6 +23,7 @@ point (`IsLocalRing.specializes_closedPoint`).
 
 * `TauCeti.IsLocalSpace`: local spaces;
 * `TauCeti.isLocalSpace_iff_forall_univ_mem`: the characterization by open covers;
+* `TauCeti.IsLocalSpace.of_surjective` and `Homeomorph.isLocalSpace_iff`: transport of locality.
 * `TauCeti.isLocalSpace_iff_existsUnique_isClosed_singleton`: the characterization by closed points.
 
 ## References
@@ -48,6 +49,20 @@ variable (X) in
 /-- A space is local exactly when it has a point to which all points specialize. -/
 lemma isLocalSpace_iff : IsLocalSpace X ↔ ∃ x : X, ∀ y : X, y ⤳ x :=
   ⟨fun h ↦ h.exists_forall_specializes, fun h ↦ ⟨h⟩⟩
+
+/-- The continuous surjective image of a local space is local. -/
+theorem IsLocalSpace.of_surjective {Y : Type*} [TopologicalSpace Y] [IsLocalSpace X]
+    {f : X → Y} (hf : Continuous f) (hs : Function.Surjective f) : IsLocalSpace Y := by
+  obtain ⟨x, hx⟩ := IsLocalSpace.exists_forall_specializes (X := X)
+  refine (isLocalSpace_iff Y).mpr ⟨f x, fun y ↦ ?_⟩
+  obtain ⟨z, rfl⟩ := hs y
+  exact (hx z).map hf
+
+/-- Locality is invariant under homeomorphism. -/
+theorem _root_.Homeomorph.isLocalSpace_iff {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y) :
+    IsLocalSpace X ↔ IsLocalSpace Y :=
+  ⟨fun _ ↦ IsLocalSpace.of_surjective e.continuous e.surjective,
+    fun _ ↦ IsLocalSpace.of_surjective e.symm.continuous e.symm.surjective⟩
 
 /-- A local space is not empty. -/
 instance (priority := 100) IsLocalSpace.nonempty [IsLocalSpace X] : Nonempty X :=

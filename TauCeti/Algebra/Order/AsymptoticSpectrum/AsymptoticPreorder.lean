@@ -10,6 +10,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Analysis.Subadditive
 import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Analysis.SpecificLimits.NatPowLe
+import TauCeti.Order.PartialSups
 import TauCeti.Topology.Order.PartialSups
 
 /-!
@@ -168,8 +169,8 @@ theorem asympLE_add_right (hP : IsStrassenPreorder le) {a b : R} (h : asympLE le
   obtain ⟨f, hf, h⟩ := h
   -- Expand `(a + c)ⁿ` binomially and bound every `aᵐ` with `m ≤ n` by the running maximum of
   -- the exponents.
-  have hcast (n : ℕ) : ((partialSups f n : ℕ) : ℝ) = partialSups (fun k => (f k : ℝ)) n := by
-    simpa using (map_partialSups (Nat.castOrderEmbedding (α := ℝ)) f n).symm
+  have hcast (n : ℕ) : ((partialSups f n : ℕ) : ℝ) = partialSups (fun k => (f k : ℝ)) n :=
+    Nat.mono_cast.map_partialSups f n
   refine ⟨partialSups f, by simpa only [hcast] using hf.partialSups_div, fun n => ?_⟩
   simp only [hP.toClasses_add, add_pow, Finset.mul_sum]
   refine Finset.sum_le_sum fun m hm => ?_

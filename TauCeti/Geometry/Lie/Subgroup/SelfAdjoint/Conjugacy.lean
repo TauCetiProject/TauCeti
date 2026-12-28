@@ -143,11 +143,8 @@ theorem exists_mem_commute_smul (hG : IsClosed (G : Set (GL m ℝ))) {Y H : Matr
         0 ≤ ((Z * ConjAct.toConjAct k • Y - (ConjAct.toConjAct k • Y) * Z) *
           (Z * H - H * Z)).trace := by
   set K₀ := (G ⊓ unitarySubgroup (GL m ℝ)).ambientConnectedComponentOfOne
-  have hKc : IsClosed ((G ⊓ unitarySubgroup (GL m ℝ) : Subgroup (GL m ℝ)) : Set (GL m ℝ)) :=
-    hG.inter isCompact_unitarySubgroup.isClosed
   have hcomp : IsCompact (K₀ : Set (GL m ℝ)) :=
-    isCompact_unitarySubgroup.of_isClosed_subset (isClosed_ambientConnectedComponentOfOne hKc)
-      ((ambientConnectedComponentOfOne_le _).trans inf_le_right)
+    isCompact_ambientConnectedComponentOfOne (isCompact_unitarySubgroup.inter_left hG)
   obtain ⟨k, hk, hmax⟩ := hcomp.exists_isMaxOn ⟨1, one_mem K₀⟩
     (f := fun k ↦ traceMul H ((k : Matrix m m ℝ) * Y * (k⁻¹ : GL m ℝ)))
     ((traceMul H).continuous.comp ((Units.continuous_val.mul continuous_const).mul

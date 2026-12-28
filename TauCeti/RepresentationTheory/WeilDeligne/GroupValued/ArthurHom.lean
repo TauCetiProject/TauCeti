@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
 public import TauCeti.NumberTheory.WeilNumber.Weight.IotaDecomposition
-public import TauCeti.RepresentationTheory.IotaBounded
+public import TauCeti.RepresentationTheory.IotaBounded.Basic
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Nilpotent
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
@@ -183,6 +183,23 @@ theorem map_ofArthurHom {H' : CommHopfAlgCat.{u} E} (f : H' ⟶ H) :
       (map_ofArthurHom_φ ψ χ hχ hψ f ▸ ((ofArthurHom ψ χ hχ hψ).map f.hom).isOpen_ker) := by
   refine GroupWeilDeligneParameter.ext (map_ofArthurHom_φ ψ χ hχ hψ f) ?_
   rw [map_N, ofArthurHom_N, ofArthurHom_N, ψ.nilpotent_map]
+
+/-- The homomorphism of a central twist of the parameter of `ψ` is the Langlands homomorphism of
+the central twist of `ψ`. -/
+theorem centralTwist_ofArthurHom_φ (z : W →* HopfAlgebra.center E H E)
+    (hz : IsOpen (z.ker : Set W)) :
+    ((ofArthurHom ψ χ hχ hψ).centralTwist z hz).φ = (ψ.centralTwist z).langlandsHom χ :=
+  MonoidHom.ext fun w ↦ by
+    rw [centralTwist_φ, ofArthurHom_φ, ArthurHom.langlandsHom_centralTwist_apply]
+
+/-- A central twist of the parameter of `ψ` is the parameter of the central twist of `ψ`. -/
+theorem centralTwist_ofArthurHom (z : W →* HopfAlgebra.center E H E)
+    (hz : IsOpen (z.ker : Set W)) :
+    (ofArthurHom ψ χ hχ hψ).centralTwist z hz = ofArthurHom (ψ.centralTwist z) χ hχ
+      (centralTwist_ofArthurHom_φ ψ χ hχ hψ z hz ▸
+        ((ofArthurHom ψ χ hχ hψ).centralTwist z hz).isOpen_ker) := by
+  refine GroupWeilDeligneParameter.ext (centralTwist_ofArthurHom_φ ψ χ hχ hψ z hz) ?_
+  rw [centralTwist_N, ofArthurHom_N, ofArthurHom_N, ArthurHom.nilpotent_centralTwist]
 
 end Functoriality
 

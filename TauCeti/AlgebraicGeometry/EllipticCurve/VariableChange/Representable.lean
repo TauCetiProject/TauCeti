@@ -13,7 +13,11 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Ring.ULift
 public import Mathlib.AlgebraicGeometry.EllipticCurve.VariableChange
+public import Mathlib.RingTheory.IsTensorProduct
+import Mathlib.Algebra.Category.Ring.Constructions
 import Mathlib.Algebra.CharP.Algebra
+import Mathlib.RingTheory.Localization.BaseChange
+import Mathlib.RingTheory.TensorProduct.MvPolynomial
 
 /-!
 # The coordinate algebra of Weierstrass changes of variables
@@ -24,7 +28,8 @@ homomorphisms classify pairs of a homomorphism out of `B` and a change of variab
 (`ChangeRing.lift`, with universal change `ChangeRing.universalChange B`). The coefficient
 extension `ChangeRing.map` is functorial (`ChangeRing.map_id`, `ChangeRing.map_comp`), and
 `ChangeRing.pushoutLift` is the universal property of
-`B'[u, u⁻¹, r, s, t] = B' ⊗_B B[u, u⁻¹, r, s, t]` as a pushout. For `B = ℤ[a₁, ⋯, a₆]` it is the
+`B'[u, u⁻¹, r, s, t] = B' ⊗_B B[u, u⁻¹, r, s, t]` as a pushout. Hence `B ↦ ChangeRing B` commutes
+with extension of scalars (`ChangeRing.isBaseChange_mapAlgHom`). For `B = ℤ[a₁, ⋯, a₆]` it is the
 ring of arrows of the Weierstrass Hopf algebroid.
 
 For `B = ℤ` it is the coordinate algebra `Universal.CoordinateRing = ℤ[u,r,s,t][u⁻¹]`, which
@@ -174,11 +179,18 @@ theorem lift_algebraMap_X (p : (B →+* R) × VariableChange R) (i : Fin 4) :
       ![(p.2.u : R), p.2.r, p.2.s, p.2.t] i := by
   simp [lift, evalHom, IsLocalization.Away.lift_eq]
 
+/-- `lift p` sends the powers of the scaling coordinate `u` to the powers of `p.2.u`. -/
+@[simp]
+theorem lift_universalChange_u_zpow (p : (B →+* R) × VariableChange R) (n : ℤ) :
+    lift p ((universalChange B).u ^ n : (ChangeRing B)ˣ) = ((p.2.u ^ n : Rˣ) : R) := by
+  conv_rhs => rw [← map_lift p, VariableChange.map_u, ← map_zpow, Units.coe_map,
+    MonoidHom.coe_ofClass]
+
 /-- `lift p` sends the inverse of the scaling coordinate `u` to the inverse of `p.2.u`. -/
 @[simp]
 theorem lift_universalChange_u_inv (p : (B →+* R) × VariableChange R) :
-    lift p ((universalChange B).u⁻¹ : (ChangeRing B)ˣ) = ((p.2.u⁻¹ : Rˣ) : R) :=
-  congrArg (fun C : VariableChange R ↦ ((C.u⁻¹ : Rˣ) : R)) (map_lift p)
+    lift p ((universalChange B).u⁻¹ : (ChangeRing B)ˣ) = ((p.2.u⁻¹ : Rˣ) : R) := by
+  simpa only [zpow_neg_one] using lift_universalChange_u_zpow p (-1)
 
 @[simp]
 theorem lift_symm_apply (k : ChangeRing B →+* R) :
@@ -212,6 +224,13 @@ theorem map_algebraMap (f : B →+* B') (b : B) :
 theorem universalChange_map_map (f : B →+* B') :
     (universalChange B).map (map f) = universalChange B' :=
   map_lift _
+
+/-- Coefficient extension fixes the powers of the scaling coordinate `u`. -/
+@[simp]
+theorem map_universalChange_u_zpow (f : B →+* B') (n : ℤ) :
+    map f ((universalChange B).u ^ n : (ChangeRing B)ˣ) =
+      ((universalChange B').u ^ n : (ChangeRing B')ˣ) :=
+  lift_universalChange_u_zpow _ n
 
 /-- Coefficient extension fixes the coordinates `u, r, s, t`. -/
 @[simp]
@@ -294,7 +313,80 @@ theorem universalChange_map_pushoutLift :
     (universalChange B').map (pushoutLift f p) = (universalChange B).map p.val.2 :=
   map_lift _
 
-open CategoryTheory CategoryTheory.Limits in
+section BaseChange
+
+variable {K : Type*} [CommRing K] [Algebra K B] [Algebra K B']
+
+/-- The coefficient extension `B[u, u⁻¹, r, s, t] → B'[u, u⁻¹, r, s, t]` of a homomorphism
+`f : B → B'` of `K`-algebras, as a homomorphism of `K`-algebras. -/
+def mapAlgHom (f : B →ₐ[K] B') : ChangeRing B →ₐ[K] ChangeRing B' where
+  toRingHom := map (f : B →+* B')
+  commutes' x := by
+    simp [IsScalarTower.algebraMap_apply K B (ChangeRing B),
+      IsScalarTower.algebraMap_apply K B' (ChangeRing B')]
+
+@[simp]
+theorem toRingHom_mapAlgHom (f : B →ₐ[K] B') :
+    (mapAlgHom f : ChangeRing B →+* ChangeRing B') = map (f : B →+* B') :=
+  (rfl)
+
+@[simp]
+theorem mapAlgHom_apply (f : B →ₐ[K] B') (x : ChangeRing B) :
+    mapAlgHom f x = map (f : B →+* B') x :=
+  (rfl)
+
+variable (K B) in
+/-- Coefficient extension along the identity is the identity. -/
+@[simp]
+theorem mapAlgHom_id : mapAlgHom (AlgHom.id K B) = AlgHom.id K (ChangeRing B) :=
+  AlgHom.ext fun x ↦ (mapAlgHom_apply _ x).trans (RingHom.congr_fun (map_id B) x)
+
+/-- Coefficient extension is compatible with composition. -/
+@[simp]
+theorem mapAlgHom_comp {B'' : Type*} [CommRing B''] [Algebra K B''] (g : B' →ₐ[K] B'')
+    (f : B →ₐ[K] B') : mapAlgHom (g.comp f) = (mapAlgHom g).comp (mapAlgHom f) :=
+  AlgHom.ext fun x ↦ by simp [AlgHom.comp_toRingHom]
+
+/-- **`B[u, u⁻¹, r, s, t]` commutes with extension of scalars**: if `B'` is the base change of the
+`K`-algebra `B` to `K'`, then `B'[u, u⁻¹, r, s, t]` is the base change of `B[u, u⁻¹, r, s, t]`. -/
+theorem isBaseChange_mapAlgHom {K' : Type*} [CommRing K'] [Algebra K K'] [Algebra K' B']
+    [IsScalarTower K K' B'] {f : B →ₐ[K] B'} (hf : IsBaseChange K' f.toLinearMap) :
+    IsBaseChange K' (mapAlgHom f).toLinearMap := by
+  let P := MvPolynomial (Fin 4) B
+  let P' := MvPolynomial (Fin 4) B'
+  have hmap : (algebraMap P' (ChangeRing B')).comp (MvPolynomial.map (f : B →+* B')) =
+      (map (f : B →+* B')).comp (algebraMap P (ChangeRing B)) :=
+    MvPolynomial.ringHom_ext (fun b ↦ by
+      rw [RingHom.comp_apply, RingHom.comp_apply, map_C, ← algebraMap_eq, ← algebraMap_eq,
+        ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply, map_algebraMap])
+      fun i ↦ by simp [P, P']
+  -- below, `algebraMap B B'` is `f` and `algebraMap (ChangeRing B) (ChangeRing B')` is `map f`, by
+  -- definition of `RingHom.toAlgebra`
+  let : Algebra B B' := (f : B →+* B').toAlgebra
+  let : Algebra (ChangeRing B) (ChangeRing B') := (map (f : B →+* B')).toAlgebra
+  let : Algebra P P' := algebraMvPolynomial
+  have hP : algebraMap P P' = MvPolynomial.map (f : B →+* B') := algebraMap_def
+  have : IsScalarTower B (ChangeRing B) (ChangeRing B') := .of_algebraMap_eq'
+    ((IsScalarTower.algebraMap_eq B B' (ChangeRing B')).trans (map_comp_algebraMap _).symm)
+  have : IsScalarTower P (ChangeRing B) (ChangeRing B') := .of_algebraMap_eq' <| by
+    rw [IsScalarTower.algebraMap_eq P P' (ChangeRing B'), hP, hmap]
+    rfl
+  have : IsScalarTower K B B' := .of_algebraMap_eq' f.comp_algebraMap.symm
+  have : IsScalarTower K (ChangeRing B) (ChangeRing B') :=
+    .of_algebraMap_eq' (mapAlgHom f).comp_algebraMap.symm
+  -- paste the base changes of `B`, of `B[u, r, s, t]` and of its localization
+  have : Algebra.IsPushout K B K' B' := .symm ⟨hf⟩
+  have : IsLocalization (Algebra.algebraMapSubmonoid P' (.powers (X 0 : P))) (ChangeRing B') := by
+    rw [Algebra.algebraMapSubmonoid_powers, hP, map_X]
+    infer_instance
+  have hX : Algebra.IsPushout P (ChangeRing B) P' (ChangeRing B') :=
+    (Algebra.isPushout_of_isLocalization (.powers (X 0)) _ _ _).symm
+  have hB : Algebra.IsPushout B (ChangeRing B) B' (ChangeRing B') :=
+    (Algebra.IsPushout.comp_iff B P B' P').mpr hX
+  exact ((Algebra.IsPushout.comp_iff K B K' B').mpr hB).symm.out
+
+end BaseChange
+
 /-- The coefficient-extension square is a pushout in the category of commutative rings.
 This is the categorical form of `pushoutLift`, with no flatness assumption. -/
 theorem isPushout {B B' : Type u} [CommRing B] [CommRing B'] (f : B →+* B') :
@@ -302,27 +394,15 @@ theorem isPushout {B B' : Type u} [CommRing B] [CommRing B'] (f : B →+* B') :
       (CommRingCat.ofHom (algebraMap B (ChangeRing B)))
       (CommRingCat.ofHom (algebraMap B' (ChangeRing B')))
       (CommRingCat.ofHom (map f)) := by
-  have comm : CommRingCat.ofHom f ≫ CommRingCat.ofHom (algebraMap B' (ChangeRing B')) =
-      CommRingCat.ofHom (algebraMap B (ChangeRing B)) ≫ CommRingCat.ofHom (map f) := by
-    exact congrArg CommRingCat.ofHom (map_comp_algebraMap f).symm
-  let desc (s : PushoutCocone (CommRingCat.ofHom f)
-      (CommRingCat.ofHom (algebraMap B (ChangeRing B)))) :=
-    CommRingCat.ofHom (pushoutLift f ⟨(s.inl.hom, s.inr.hom),
-      congrArg CommRingCat.Hom.hom s.condition⟩)
-  refine ⟨⟨comm⟩, ⟨PushoutCocone.IsColimit.mk comm desc ?_ ?_ ?_⟩⟩
-  · intro s
-    exact congrArg CommRingCat.ofHom (pushoutLift_comp_algebraMap f _)
-  · intro s
-    exact congrArg CommRingCat.ofHom (pushoutLift_comp_map f _)
-  · intro s m hm hn
-    apply CommRingCat.hom_ext
-    apply (pushoutLift f).symm.injective
-    apply Subtype.ext
-    apply Prod.ext
-    · simpa only [pushoutLift_symm_apply_fst, desc, CommRingCat.hom_ofHom, CommRingCat.hom_comp,
-        pushoutLift_comp_algebraMap] using congrArg CommRingCat.Hom.hom hm
-    · simpa only [pushoutLift_symm_apply_snd, desc, CommRingCat.hom_ofHom, CommRingCat.hom_comp,
-        pushoutLift_comp_map] using congrArg CommRingCat.Hom.hom hn
+  -- below, `algebraMap B B'` is `f` and `algebraMap (ChangeRing B) (ChangeRing B')` is `map f`, by
+  -- definition of `RingHom.toAlgebra`
+  let : Algebra B B' := f.toAlgebra
+  let : Algebra (ChangeRing B) (ChangeRing B') := (map f).toAlgebra
+  have : IsScalarTower B (ChangeRing B) (ChangeRing B') := .of_algebraMap_eq'
+    ((IsScalarTower.algebraMap_eq B B' (ChangeRing B')).trans (map_comp_algebraMap f).symm)
+  have : Algebra.IsPushout B B' (ChangeRing B) (ChangeRing B') :=
+    ⟨isBaseChange_mapAlgHom (f := Algebra.ofId B B') (.linearMap B B')⟩
+  exact CommRingCat.isPushout_iff_isPushout.mpr this
 
 end ChangeRing
 

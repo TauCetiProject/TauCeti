@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.DirichletForm
 public import TauCeti.Probability.MarkovChain.Mixing
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 public import Mathlib.Data.Nat.Dist
 import TauCeti.Algebra.Order.Ring.GeomSum
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
