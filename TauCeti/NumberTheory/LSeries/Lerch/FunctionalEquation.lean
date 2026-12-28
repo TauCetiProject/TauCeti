@@ -47,11 +47,27 @@ they form strong FE-pairs in the sense of Mathlib's `WeakFEPair`. This yields:
   and `completedLerchZetaOdd_functional_equation`,
   `Λ₋(s, a, c) = i e^{-2πiac} Λ₋(1 - s, 1 - c, a)`, together with the dual-kernel forms
   `completedLerchZetaEven_one_sub` and `completedLerchZetaOdd_one_sub`; these follow from the
-  kernel functional equations by substituting `x ↦ 1 / x` in the Mellin integral;
+  kernel functional equations by substituting `x ↦ 1 / x` in the Mellin integral. The even
+  equations are the classical ones for every `s` when `a, c ∉ ℤ`, but not when `a` or `c` is an
+  integer; see below;
 * the identification with Dirichlet series for `1 < re s`: over `ℤ`
   (`hasSum_int_completedLerchZetaEven`, when `c` is not an integer, and
   `hasSum_int_completedLerchZetaOdd`, for all real `c`) and, for `0 < c < 1`, with `lerchZeta`
   (`completedLerchZetaEven_eq_Gammaℝ_mul`, `completedLerchZetaOdd_eq_Gammaℝ_mul`).
+
+For integral `a` or `c`, `completedLerchZetaEven` is not the meromorphic continuation in `s` that
+Lagarias and Li attach to these parameters (Definition 5.1 and Theorem 2.2, with possible poles at
+`s = 0` and `s = 1`). It is still the bare Mellin integral, whose value is `0` by convention where
+it diverges: for `a ∈ ℤ` it is `0` when `re s ≤ 1`, for `c ∈ ℤ` it is `0` when `0 ≤ re s`, and when
+both are integers it is `0` for every `s`. Where the integral converges it agrees with the
+continuation: if exactly one of `a` and `c` is an integer, this is for `re s > 1` (`a ∈ ℤ`) or
+`re s < 0` (`c ∈ ℤ`), and there `completedLerchZetaEven_functional_equation` is the classical one.
+Elsewhere it remains true but only says `0 = 0`. The dual-kernel form
+`completedLerchZetaEven_one_sub` has `1 - s` on its left-hand side, so for it `s` is replaced by
+`1 - s` in these half-planes. For example, in `completedLerchZetaEven_functional_equation` at
+`a = 0`, `c = 1 / 2`, `s = -1` both sides are `0`,
+while the continuation takes the value `-π / 6`. For `a = 0` the continuation is
+`2 * HurwitzZeta.completedHurwitzZetaEven c s`. The odd functions need no such exception.
 
 These are the real-parameter Lerch functional equations; continuing them to complex `a` and `c`
 on the polycylinder `0 < re a, re c < 1` uses the principal Lerch branch.
@@ -59,14 +75,16 @@ on the polycylinder `0 < re a, re c < 1` uses the principal Lerch branch.
 The construction follows Mathlib's even and odd Hurwitz zeta functions
 (`HurwitzZeta.hurwitzEvenFEPair`, `HurwitzZeta.hurwitzOddFEPair` in
 `Mathlib.NumberTheory.LSeries.HurwitzZetaEven` and `Mathlib.NumberTheory.LSeries.HurwitzZetaOdd`),
-which are the cases `a = 0` and `c = 0` of these kernels.
+which are the cases `a = 0` and `c = 0` of these kernels. Unlike `completedLerchZetaEven`, Mathlib's
+even functions allow for the constant terms of the kernels at integral parameters, and so are the
+meromorphic continuations there too.
 
 ## References
 
 * M. Lerch, *Note sur la fonction `𝔎(w, x, s) = ∑ e^{2kπix} / (w + k)^s`*, Acta Math. 11 (1887),
   19–24.
 * J. C. Lagarias and W.-C. W. Li, *The Lerch zeta function I. Zeta integrals*, Forum Math. 24
-  (2012), 1–48, Theorem 2.1 and §3.
+  (2012), 1–48, Theorem 2.1 and §3 for `0 < a, c < 1`; Theorem 2.2 and §5 for all real `a, c`.
 -/
 
 public section
@@ -456,7 +474,13 @@ private theorem isStrongFEPair_lerchOddFEPair (a c : ℝ) : IsStrongFEPair (lerc
 kernel at `s / 2`. For `0 < c < 1` and `1 < re s` it equals
 `π^{-s/2} Γ(s/2) (L(s, a, c) + e^{-2πia} L(s, 1 - a, 1 - c))`
 (`completedLerchZetaEven_eq_Gammaℝ_mul`), and when `a` and `c` are not integers it is entire
-(`differentiable_completedLerchZetaEven`). -/
+(`differentiable_completedLerchZetaEven`).
+
+If `a` or `c` is an integer, this is not the meromorphic continuation in `s`: the integral takes
+the default value `0` where it diverges, so the function is `0` for `re s ≤ 1` when `a ∈ ℤ`, for
+`0 ≤ re s` when `c ∈ ℤ`, and for every `s` when both are integers. If exactly one of `a` and `c` is
+an integer, it agrees with the continuation on the remaining half-plane, `re s > 1` for `a ∈ ℤ` and
+`re s < 0` for `c ∈ ℤ`. -/
 noncomputable def completedLerchZetaEven (s : ℂ) (a c : ℝ) : ℂ :=
   mellin (lerchEvenKernel a c) (s / 2)
 
@@ -596,7 +620,9 @@ theorem differentiable_completedLerchZetaOdd (a c : ℝ) :
     ((differentiable_id.add_const 1).div_const 2)
 
 /-- The even Lerch functional equation in the form produced by the dual kernel:
-`Λ₊(1 - s, a, c) = e^{-2πiac} Λ₊(s, c, -a)`, for all real `a` and `c`. -/
+`Λ₊(1 - s, a, c) = e^{-2πiac} Λ₊(s, c, -a)`, for all real `a` and `c`. When `a` or `c` is an
+integer, `Λ₊` is not the meromorphic continuation and both sides can be the default value `0` of a
+divergent integral; see `completedLerchZetaEven`. -/
 theorem completedLerchZetaEven_one_sub (s : ℂ) (a c : ℝ) :
     completedLerchZetaEven (1 - s) a c =
       cexp (-2 * π * I * a * c) * completedLerchZetaEven s c (-a) := by
@@ -616,7 +642,10 @@ theorem completedLerchZetaOdd_one_sub (s : ℂ) (a c : ℝ) :
   exact mellin_sub_eq_of_one_div (fun t _ ↦ lerchOddKernel_functional_equation a c t) _
 
 /-- **The even Lerch functional equation**:
-`Λ₊(s, a, c) = e^{-2πiac} Λ₊(1 - s, 1 - c, a)` for all real `a` and `c`. -/
+`Λ₊(s, a, c) = e^{-2πiac} Λ₊(1 - s, 1 - c, a)` for all real `a` and `c`. When `a` and `c` are not
+integers this is the classical equation between entire functions. When `a` or `c` is an integer,
+`Λ₊` is not the meromorphic continuation and both sides can be the default value `0` of a divergent
+integral; see `completedLerchZetaEven`. -/
 theorem completedLerchZetaEven_functional_equation (s : ℂ) (a c : ℝ) :
     completedLerchZetaEven s a c =
       cexp (-2 * π * I * a * c) * completedLerchZetaEven (1 - s) (1 - c) a := by

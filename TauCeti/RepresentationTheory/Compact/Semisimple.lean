@@ -43,6 +43,8 @@ is determined up to equivalence by its character.
   of a compact group with continuous matrix coefficients is semisimple.
 * `ContRepresentation.isSemisimpleRepresentation_of_continuous`: so is a representation on a
   finite-dimensional normed space that is continuous in operator norm.
+* `ContRepresentation.exists_isCompl_contRepresentation_of_continuous`: an invariant submodule of
+  such a representation has a complement on which the group acts by a continuous representation.
 * `ContRepresentation.nonempty_equiv_iff_character_eq`: such representations are determined up to
   equivalence by their characters.
 
@@ -114,6 +116,23 @@ theorem _root_.ContRepresentation.isSemisimpleRepresentation_of_continuous {V : 
     π.toRepresentation.IsSemisimpleRepresentation :=
   Representation.isSemisimpleRepresentation_of_continuous _ fun f v ↦
     (LinearMap.continuous_of_finiteDimensional f).comp (continuous_clm_apply.mp hπ v)
+
+/-- **Invariant complements for continuous representations of compact groups.** Let `π` be a
+representation of a compact group on a finite-dimensional normed space over `ℝ` or `ℂ`, continuous
+in operator norm. Then every invariant submodule `W` has a complement `Z` carrying a continuous
+representation of the group that is the restriction of `π`. -/
+theorem _root_.ContRepresentation.exists_isCompl_contRepresentation_of_continuous {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
+    (π : ContRepresentation 𝕜 G V) (hπ : Continuous π) {W : Submodule 𝕜 V}
+    (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) :
+    ∃ (Z : Submodule 𝕜 V) (ρ : ContRepresentation 𝕜 G Z), Continuous ρ ∧ IsCompl W Z ∧
+      ∀ g (z : Z), (ρ g z : V) = π g z := by
+  have := π.isSemisimpleRepresentation_of_continuous hπ
+  obtain ⟨Z, hZ⟩ := exists_isCompl
+    (⟨W, fun g _ hv ↦ hW g _ hv⟩ : Subrepresentation π.toRepresentation)
+  exact ⟨Z.toSubmodule, π.subrepresentation _ Z.contRepresentation_apply_mem_toSubmodule,
+    continuous_subrepresentation hπ, Subrepresentation.isCompl_toSubmodule.mpr hZ,
+    fun _ _ ↦ coe_subrepresentation_apply _ _⟩
 
 /-- **Continuous representations of a compact group are determined by their characters.** Two
 representations of a compact group on finite-dimensional normed spaces over `ℝ` or `ℂ`, continuous

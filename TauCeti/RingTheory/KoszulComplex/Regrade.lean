@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.Embedding.Extend
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.RingTheory.KoszulComplex.Basic
 
@@ -43,13 +44,9 @@ def cochain : CochainComplex (ModuleCat R) ℤ :=
 lemma cochain_def : cochain φ = (koszulComplex φ).extend embeddingDownNat := (rfl)
 
 /-- No positive cochain degree contributes a term. -/
-theorem cochain_isStrictlyLE : (cochain φ).IsStrictlyLE 0 := by
-  rw [cochain_def, CochainComplex.isStrictlyLE_iff]
-  intro i hi
-  exact (koszulComplex φ).isZero_extend_X embeddingDownNat i fun q ↦ by
-    -- The embedding is defined by negation, so there is no separate evaluation lemma.
-    change -(q : ℤ) ≠ i
-    omega
+theorem isStrictlyLE_cochain : (cochain φ).IsStrictlyLE 0 := by
+  rw [cochain_def]
+  infer_instance
 
 /-- The term in degree `-q` identifies with the exterior power of degree `q`. -/
 def cochainXIso (q : ℕ) :
@@ -60,6 +57,10 @@ def cochainXIso (q : ℕ) :
 from degree `-1`. -/
 def cochainXIsoZero : (cochain φ).X (0 : ℤ) ≅ (koszulComplex φ).X 0 :=
   (koszulComplex φ).extendXIso embeddingDownNat rfl
+
+/-- The normalized comparison agrees with the comparison at natural degree zero. -/
+-- Keep the literal target index in differential simp rules.
+lemma cochainXIsoZero_eq : cochainXIsoZero φ = cochainXIso φ 0 := (rfl)
 
 /-- The differential in cochain degree `-(q+1)` is the supplied Koszul differential. -/
 theorem cochain_d (q : ℕ) :
@@ -93,7 +94,7 @@ lemma cochainCyclesIso_hom_iCycles (q : ℕ) :
   (koszulComplex φ).extendCyclesIso_hom_iCycles embeddingDownNat rfl
 
 /-- A spanning family of size `r` bounds the Koszul complex below by `-r`. -/
-theorem cochain_isStrictlyGE_of_span_eq_top {ι : Type*} [Finite ι] (g : ι → M)
+theorem isStrictlyGE_cochain_of_span_eq_top {ι : Type*} [Finite ι] (g : ι → M)
     (hg : Submodule.span R (Set.range g) = ⊤) :
     (cochain φ).IsStrictlyGE (-(Nat.card ι : ℤ)) := by
   rw [CochainComplex.isStrictlyGE_iff]
@@ -106,12 +107,13 @@ theorem cochain_isStrictlyGE_of_span_eq_top {ι : Type*} [Finite ι] (g : ι →
   exact exteriorPower.subsingleton_of_span_eq_top_of_card_lt g hg q (by omega)
 
 /-- A rank-one Koszul complex has no terms below degree `-1`. -/
-theorem cochain_isStrictlyGE (a : R) :
+theorem isStrictlyGE_cochain_toSpanSingleton (a : R) :
     (cochain (LinearMap.toSpanSingleton R R a)).IsStrictlyGE (-1) := by
-  simpa using cochain_isStrictlyGE_of_span_eq_top (LinearMap.toSpanSingleton R R a)
+  simpa using isStrictlyGE_cochain_of_span_eq_top (LinearMap.toSpanSingleton R R a)
     (fun _ : Unit ↦ (1 : R)) (by simp)
 
 /-- In exterior-power coordinates the differential from degree `-1` is the functional. -/
+@[simp]
 theorem cochain_d_neg_one_apply (x : (cochain φ).X (-1)) :
     exteriorPower.zeroEquiv R M
       ((cochainXIsoZero φ).hom.hom (((cochain φ).d (-1) 0).hom x)) =
@@ -123,8 +125,9 @@ theorem cochain_d_neg_one_apply (x : (cochain φ).X (-1)) :
       (zeroEquiv_koszulDifferential_zero φ _))
 
 /-- The first differential in exterior-power coordinates is multiplication by `a`. -/
-@[simp]
-theorem cochain_d_neg_one (a : R) (x : (cochain (LinearMap.toSpanSingleton R R a)).X (-1)) :
+-- The general simp rule followed by LinearMap.toSpanSingleton_apply already proves this.
+theorem cochain_d_neg_one_toSpanSingleton_apply (a : R)
+    (x : (cochain (LinearMap.toSpanSingleton R R a)).X (-1)) :
     exteriorPower.zeroEquiv R R
       ((cochainXIsoZero (LinearMap.toSpanSingleton R R a)).hom.hom
         (((cochain (LinearMap.toSpanSingleton R R a)).d (-1) 0).hom x)) =
@@ -133,92 +136,97 @@ theorem cochain_d_neg_one (a : R) (x : (cochain (LinearMap.toSpanSingleton R R a
   exact cochain_d_neg_one_apply (LinearMap.toSpanSingleton R R a) x
 
 /-- In degree `-1` the cohomology is the kernel of multiplication by `a`. -/
-def cochainHomologyNegOneEquiv (a : R) :
+def cochainHomologyNegOneEquivKer (a : R) :
     (cochain (LinearMap.toSpanSingleton R R a)).homology (-1) ≃ₗ[R]
       LinearMap.ker (LinearMap.toSpanSingleton R R a) := by
   let φ := LinearMap.toSpanSingleton R R a
-  letI := cochain_isStrictlyGE a
+  letI := isStrictlyGE_cochain_toSpanSingleton a
   let K := cochain φ
   let e := (cochainXIso φ 1).toLinearEquiv.trans (exteriorPower.oneEquiv R R)
   let e' := (cochainXIso φ 0).toLinearEquiv.trans (exteriorPower.zeroEquiv R R)
   refine ((K.homologyIsoKernel (-1) ≪≫ ModuleCat.kernelIsoKer _).toLinearEquiv).trans
     (LinearMap.kerEquivOfComp e e' ?_)
   ext x
-  exact cochain_d_neg_one a x
+  exact cochain_d_neg_one_toSpanSingleton_apply a x
+
+/-- Degree-zero cohomology is the quotient by the image of the functional. -/
+def cochainHomologyZeroEquiv :
+    (cochain φ).homology 0 ≃ₗ[R] R ⧸ LinearMap.range φ :=
+  (cochainHomologyIso φ 0).toLinearEquiv.trans (homologyZeroEquiv φ)
 
 /-- In degree zero the cohomology is the quotient by the principal ideal generated by `a`. -/
-def cochainHomologyZeroEquiv (a : R) :
+def cochainHomologyZeroEquivSpan (a : R) :
     (cochain (LinearMap.toSpanSingleton R R a)).homology 0 ≃ₗ[R] R ⧸ Ideal.span {a} :=
-  (cochainHomologyIso _ 0).toLinearEquiv.trans <|
-    (homologyZeroEquiv _).trans <| Submodule.quotEquivOfEq _ _
-      (LinearMap.range_toSpanSingleton a)
+  (cochainHomologyZeroEquiv _).trans <|
+    Submodule.quotEquivOfEq _ _ (LinearMap.range_toSpanSingleton a)
 
 /-- For the zero element the cohomology in degree `-1` is the ring itself. -/
 def cochainHomologyNegOneZeroEquiv :
     (cochain (LinearMap.toSpanSingleton R R 0)).homology (-1) ≃ₗ[R] R :=
-  (cochainHomologyNegOneEquiv 0).trans <|
+  (cochainHomologyNegOneEquivKer 0).trans <|
     LinearEquiv.ofTop _ (by simp)
 
 /-- For the zero element the cohomology in degree zero is the ring itself. -/
 def cochainHomologyZeroZeroEquiv :
     (cochain (LinearMap.toSpanSingleton R R 0)).homology 0 ≃ₗ[R] R :=
-  (cochainHomologyZeroEquiv 0).trans <|
+  (cochainHomologyZeroEquivSpan 0).trans <|
     Submodule.quotEquivOfEqBot _ (by simp)
 
 /-- A degree `-1` cycle represents its coordinate in the kernel of multiplication. -/
 @[simp]
-lemma cochainHomologyNegOneEquiv_apply (a : R)
+lemma cochainHomologyNegOneEquivKer_apply (a : R)
     (x : (cochain (LinearMap.toSpanSingleton R R a)).cycles (-1)) :
-    (cochainHomologyNegOneEquiv a
+    (cochainHomologyNegOneEquivKer a
       (((cochain (LinearMap.toSpanSingleton R R a)).homologyπ (-1)).hom x) : R) =
       exteriorPower.oneEquiv R R ((cochainXIso (LinearMap.toSpanSingleton R R a) 1).hom.hom
         (((cochain (LinearMap.toSpanSingleton R R a)).iCycles (-1)).hom x)) := by
   let K := cochain (LinearMap.toSpanSingleton R R a)
-  let := cochain_isStrictlyGE a
+  let := isStrictlyGE_cochain_toSpanSingleton a
   let d := K.d (-1) (-1 + 1)
   have h : K.homologyπ (-1) ≫ (K.homologyIsoKernel (-1)).hom ≫
       (ModuleCat.kernelIsoKer d).hom ≫ ModuleCat.ofHom d.hom.ker.subtype = K.iCycles (-1) := by
     rw [ModuleCat.kernelIsoKer_hom_ker_subtype, ← Category.assoc,
       CochainComplex.homologyπ_comp_homologyIsoKernel_hom, kernel.lift_ι]
-  simp only [cochainHomologyNegOneEquiv, LinearEquiv.trans_apply,
+  simp only [cochainHomologyNegOneEquivKer, LinearEquiv.trans_apply,
     LinearMap.coe_kerEquivOfComp_apply]
   exact congrArg (fun y ↦ exteriorPower.oneEquiv R R
     ((cochainXIso (LinearMap.toSpanSingleton R R a) 1).hom.hom y)) (congr(($h).hom x))
 
+/-- A degree-zero class maps to its coordinate modulo the image of the functional. -/
+@[simp]
+lemma cochainHomologyZeroEquiv_apply (x : (cochain φ).cycles 0) :
+    cochainHomologyZeroEquiv φ (((cochain φ).homologyπ 0).hom x) =
+      Ideal.Quotient.mk _ (exteriorPower.zeroEquiv R M
+        ((cochainXIso φ 0).hom.hom (((cochain φ).iCycles 0).hom x))) := by
+  let K := koszulComplex φ
+  have hp : (cochain φ).homologyπ 0 ≫ (cochainHomologyIso φ 0).hom =
+      (cochainCyclesIso φ 0).hom ≫ K.homologyπ 0 := homologyπ_cochainHomologyIso_hom φ 0
+  have hi : (cochainCyclesIso φ 0).hom ≫ K.iCycles 0 =
+      (cochain φ).iCycles 0 ≫ (cochainXIso φ 0).hom := cochainCyclesIso_hom_iCycles φ 0
+  have h : (cochain φ).homologyπ 0 ≫ (cochainHomologyIso φ 0).hom =
+      (cochain φ).iCycles 0 ≫ (cochainXIso φ 0).hom ≫ K.pOpcycles 0 ≫ K.isoHomologyι₀.inv := by
+    rw [hp, ChainComplex.homologyπ_zero_eq_iCycles_comp_pOpcycles_comp_isoHomologyι₀_inv,
+      reassoc_of% hi]
+  have hx : (cochainHomologyIso φ 0).hom.hom (((cochain φ).homologyπ 0).hom x) =
+      K.isoHomologyι₀.inv.hom ((K.pOpcycles 0).hom
+        ((cochainXIso φ 0).hom.hom (((cochain φ).iCycles 0).hom x))) := congr(($h).hom x)
+  rw [cochainHomologyZeroEquiv, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply]
+  dsimp only [K] at hx
+  rw [hx]
+  exact homologyZeroEquiv_apply φ
+    ((cochainXIso φ 0).hom.hom (((cochain φ).iCycles 0).hom x))
+
 /-- A degree-zero cycle represents the residue class of its scalar coordinate. -/
 @[simp]
-lemma cochainHomologyZeroEquiv_apply (a : R)
+lemma cochainHomologyZeroEquivSpan_apply (a : R)
     (x : (cochain (LinearMap.toSpanSingleton R R a)).cycles 0) :
-    cochainHomologyZeroEquiv a
+    cochainHomologyZeroEquivSpan a
       (((cochain (LinearMap.toSpanSingleton R R a)).homologyπ 0).hom x) =
       Ideal.Quotient.mk _ (exteriorPower.zeroEquiv R R
         ((cochainXIso (LinearMap.toSpanSingleton R R a) 0).hom.hom
           (((cochain (LinearMap.toSpanSingleton R R a)).iCycles 0).hom x))) := by
-  let f := LinearMap.toSpanSingleton R R a
-  let K := koszulComplex f
-  have hp : (cochain f).homologyπ 0 ≫ (cochainHomologyIso f 0).hom =
-      (cochainCyclesIso f 0).hom ≫ K.homologyπ 0 := homologyπ_cochainHomologyIso_hom f 0
-  have hi : (cochainCyclesIso f 0).hom ≫ K.iCycles 0 =
-      (cochain f).iCycles 0 ≫ (cochainXIso f 0).hom := cochainCyclesIso_hom_iCycles f 0
-  have h : (cochain f).homologyπ 0 ≫ (cochainHomologyIso f 0).hom =
-      (cochain f).iCycles 0 ≫ (cochainXIso f 0).hom ≫ K.pOpcycles 0 ≫ K.isoHomologyι₀.inv := by
-    rw [hp]
-    apply (cancel_mono K.isoHomologyι₀.hom).1
-    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
-    -- The homology inclusion in degree zero is the forward map by definition.
-    change (cochainCyclesIso f 0).hom ≫ K.homologyπ 0 ≫ K.homologyι 0 = _
-    rw [HomologicalComplex.homology_π_ι, reassoc_of% hi]
-  have hx : (cochainHomologyIso f 0).hom.hom (((cochain f).homologyπ 0).hom x) =
-      K.isoHomologyι₀.inv.hom ((K.pOpcycles 0).hom
-        ((cochainXIso f 0).hom.hom (((cochain f).iCycles 0).hom x))) := congr(($h).hom x)
-  rw [cochainHomologyZeroEquiv, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply]
-  dsimp only [K, f] at hx
-  rw [hx, LinearEquiv.trans_apply]
-  -- The quotient transport preserves representatives. Apply it to the chain-level equality
-  -- explicitly because rewriting does not match the exterior power behind the term of K.
-  exact congrArg (Submodule.quotEquivOfEq _ _ (LinearMap.range_toSpanSingleton a))
-    (homologyZeroEquiv_apply f
-      ((cochainXIso f 0).hom.hom (((cochain f).iCycles 0).hom x)))
+  rw [cochainHomologyZeroEquivSpan, LinearEquiv.trans_apply, cochainHomologyZeroEquiv_apply]
+  rfl
 
 /-- At the zero element the degree `-1` class is the coordinate of the cycle. -/
 @[simp]
@@ -228,7 +236,7 @@ lemma cochainHomologyNegOneZeroEquiv_apply
       (((cochain (LinearMap.toSpanSingleton R R 0)).homologyπ (-1)).hom x) =
       exteriorPower.oneEquiv R R ((cochainXIso (LinearMap.toSpanSingleton R R 0) 1).hom.hom
         (((cochain (LinearMap.toSpanSingleton R R 0)).iCycles (-1)).hom x)) :=
-  cochainHomologyNegOneEquiv_apply 0 x
+  cochainHomologyNegOneEquivKer_apply 0 x
 
 /-- At the zero element the degree-zero class is the scalar coordinate of the cycle. -/
 @[simp]
@@ -238,7 +246,7 @@ lemma cochainHomologyZeroZeroEquiv_apply
       (((cochain (LinearMap.toSpanSingleton R R 0)).homologyπ 0).hom x) =
       exteriorPower.zeroEquiv R R ((cochainXIso (LinearMap.toSpanSingleton R R 0) 0).hom.hom
         (((cochain (LinearMap.toSpanSingleton R R 0)).iCycles 0).hom x)) := by
-  rw [cochainHomologyZeroZeroEquiv, LinearEquiv.trans_apply, cochainHomologyZeroEquiv_apply]
+  rw [cochainHomologyZeroZeroEquiv, LinearEquiv.trans_apply, cochainHomologyZeroEquivSpan_apply]
   -- The quotient by the zero ideal evaluates the representative itself.
   rfl
 

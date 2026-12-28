@@ -108,6 +108,14 @@ theorem HasMarginals.add_iff_left [AddCommMonoid R] [IsRightCancelAdd R] {P Q : 
   · simpa [Finset.sum_add_distrib, hQ.1 i] using h.1 i
   · simpa [Finset.sum_add_distrib, hQ.2 j] using h.2 j
 
+/-- If `P` has row sums `a` and column sums `b`, then `P + Q` has row sums `a + a'` and column sums
+`b + b'` exactly when `Q` has row sums `a'` and column sums `b'`. -/
+theorem HasMarginals.add_iff_right [AddCommMonoid R] [IsLeftCancelAdd R] {P Q : Matrix ι κ R}
+    {a a' : ι → R} {b b' : κ → R} (hP : HasMarginals P a b) :
+    HasMarginals (P + Q) (a + a') (b + b') ↔ HasMarginals Q a' b' := by
+  have := AddCommMagma.IsLeftCancelAdd.toIsRightCancelAdd R
+  rw [add_comm P, add_comm a, add_comm b, hP.add_iff_left]
+
 /-- Adding a constant `c` to every entry of a matrix adds to each row sum as many copies of `c` as
 there are columns, and to each column sum as many as there are rows. -/
 theorem hasMarginals_add_const_iff [AddCommMonoid R] [IsRightCancelAdd R] {P : Matrix ι κ R}
