@@ -47,6 +47,8 @@ in `α`, and the residual `r = ‖K R_α y - y‖` is at least `‖y‖ - ‖K�
   solution of the normal equation `α x + K* K x = K* y`.
 * `ContinuousLinearMap.mul_norm_le_of_smul_add_adjoint_apply_eq`: a solution of
   `α u + K* K u = v` satisfies `α ‖u‖ ≤ ‖v‖`, for every real `α`.
+* `ContinuousLinearMap.bias_le_of_normal_eq`: a solution of `α w + K* K w = u - α x` satisfies
+  `α ‖x‖ ≤ ‖u‖ + (α + ‖K‖²) ‖w‖`.
 * `ContinuousLinearMap.norm_sub_sq_le_of_smul_add_adjoint_apply_eq`: the solutions `u`, `v` of
   `β u + K* K u = x` and `α v + K* K v = x` for `0 < β < α` satisfy `‖u - v‖² ≤ ‖u‖² - ‖v‖²`.
 
@@ -123,6 +125,25 @@ theorem mul_norm_le_of_smul_add_adjoint_apply_eq {α : ℝ} {u v : X}
     exact norm_nonneg v
   · have h1 : α * ‖u‖ * ‖u‖ ≤ ‖v‖ * ‖u‖ := by nlinarith [sq_nonneg ‖K u‖]
     exact le_of_mul_le_mul_right h1 h0
+
+/-- For real `α`, a solution of `α w + K* K w = u - α x` satisfies
+`α ‖x‖ ≤ ‖u‖ + (α + ‖K‖²) ‖w‖`. Taking `u = 0` gives the exact-data bias bound. -/
+theorem bias_le_of_normal_eq {u x w : X} {α : ℝ}
+    (hw : (α : 𝕜) • w + adjoint K (K w) = u - (α : 𝕜) • x) :
+    α * ‖x‖ ≤ ‖u‖ + (α + ‖K‖ ^ 2) * ‖w‖ := by
+  have h₁ : ‖adjoint K (K w)‖ ≤ ‖K‖ ^ 2 * ‖w‖ :=
+    ((adjoint K ∘L K).le_opNorm w).trans_eq (by rw [norm_adjoint_comp_self, sq])
+  have hu : (α : 𝕜) • (x + w) = u - adjoint K (K w) := by
+    rw [smul_add, eq_sub_iff_add_eq, add_assoc, hw, add_sub_cancel]
+  have h₂ := norm_sub_le u (adjoint K (K w))
+  rw [← hu, norm_smul, RCLike.norm_ofReal] at h₂
+  have h₃ := abs_norm_sub_norm_le x (-w)
+  rw [norm_neg, sub_neg_eq_add] at h₃
+  have h₄ : α * (‖x‖ - ‖w‖) ≤ |α| * ‖x + w‖ := by
+    apply (le_abs_self _).trans
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left h₃ (abs_nonneg _)
+  linarith
 
 /-- The solutions of `β u + K* K u = x` and `α v + K* K v = x` for `0 < β < α` satisfy
 `‖u - v‖² ≤ ‖u‖² - ‖v‖²`. -/

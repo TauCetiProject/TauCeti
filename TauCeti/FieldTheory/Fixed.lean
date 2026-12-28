@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Fixed
+public import Mathlib.RingTheory.Invariant.Basic
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
-import TauCeti.Algebra.Algebra.SMulDistribClass
 
 /-!
 # Semilinear actions and the fixed field of a normal subgroup
@@ -35,12 +35,12 @@ public section
 
 namespace TauCeti
 
-/-- A semilinear action of a monoid `M` on an `L`-vector space is linear over the field of the
-elements of `L` that `M` fixes. -/
+/-- The actions of `M` and its fixed field on `D` commute if the scalar action is semilinear. -/
 instance FixedPoints.smulCommClass_subfield_of_smulDistribClass {M L D : Type*} [Monoid M]
-    [Field L] [MulSemiringAction M L] [MulAction L D] [SMul M D] [SMulDistribClass M L D] :
-    SMulCommClass M (FixedPoints.subfield M L) D :=
-  MulSemiringAction.smulCommClass_of_smulDistribClass _ L M D
+    [Field L] [MulSemiringAction M L] [SMul L D] [SMul M D] [SMulDistribClass M L D] :
+    SMulCommClass M (FixedPoints.subfield M L) D where
+  smul_comm g a x := by
+    simp only [Subfield.smul_def, smul_distrib_smul, a.property g]
 
 end TauCeti
 
@@ -50,9 +50,8 @@ variable {G L : Type*} [Group G] [Field L] [MulSemiringAction G L] (H : Subgroup
 
 /-- The quotient by a normal subgroup `H` acts on the fixed field of `H` by automorphisms. -/
 instance fixedPointsSubfieldQuotientAction :
-    MulSemiringAction (G ⧸ H) (FixedPoints.subfield H L) where
-  __ := (inferInstance : DistribMulAction (G ⧸ H) (FixedPoints.addSubmonoid H L))
-  __ := (inferInstance : MulDistribMulAction (G ⧸ H) (FixedPoints.submonoid H L))
+    MulSemiringAction (G ⧸ H) (FixedPoints.subfield H L) :=
+  inferInstanceAs (MulSemiringAction (G ⧸ H) (FixedPoints.subring L H))
 
 /-- The class of `g` acts on the fixed field of `H` as `g` acts on the ambient field. -/
 @[simp]

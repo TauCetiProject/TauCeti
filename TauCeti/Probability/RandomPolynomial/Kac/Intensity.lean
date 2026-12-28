@@ -11,6 +11,7 @@ import TauCeti.Algebra.Ring.GeomSum
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 
@@ -22,12 +23,14 @@ Kac's formula gives the mean number of zeros in a Borel set `B` as `∫_B ρₙ`
 
 `ρₙ(t) = π⁻¹ (1/(1 − t²)² − (n + 1)² t^{2n}/(1 − t^{2n+2})²)^{1/2}`
 
-is `TauCeti.kacIntensity n`. Kac's formula is the Edelman–Kostlan formula for the monomials
-`1, t, …, tⁿ` with the identity covariance. This file identifies `ρₙ` with the Edelman–Kostlan
-zero intensity of the monomials, proves that their Gram expression is positive on all of `ℝ`, and
-shows that the four intervals cut out by `−1`, `0` and `1` carry the same integral of `ρₙ`, which
-is finite since `ρₙ ≤ n / π`. Positivity of the Gram expression implies the positive-variance
-hypothesis of the Edelman–Kostlan formula `TauCeti.lintegral_encard_zeros_eq`, by
+is `TauCeti.kacIntensity n`. Kac's formula
+(`ProbabilityTheory.HasLaw.lintegral_encard_zeros_pow_eq_setLIntegral`) is the Edelman–Kostlan
+formula for the monomials `1, t, …, tⁿ` with the identity covariance. This file shows that `ρₙ` is
+almost everywhere equal to the Edelman–Kostlan zero intensity of the monomials (they agree away from
+`t = ±1`), that for `n ≥ 1` the Gram expression of the monomials is positive on all of `ℝ`, and that
+the four intervals cut out by `−1`, `0` and `1` carry the same integral of `ρₙ`, which is finite
+since `ρₙ ≤ n / π`. Positivity of the Gram expression implies the positive-variance hypothesis of
+the Edelman–Kostlan formula `TauCeti.lintegral_encard_zeros_eq`, by
 `Matrix.PosSemidef.dotProduct_mulVec_pos_of_zeroGram_pos`.
 
 ## Main results
@@ -45,7 +48,8 @@ hypothesis of the Edelman–Kostlan formula `TauCeti.lintegral_encard_zeros_eq`,
   each of `(−∞, −1)`, `(−1, 0)`, `(0, 1)` and `(1, ∞)` carries `∫₀¹ ρₙ`.
 * `TauCeti.lintegral_kacIntensity`: `∫ ρₙ = 4 ∫₀¹ ρₙ`; in particular `ρₙ` is integrable
   (`TauCeti.integrable_kacIntensity`).
-* `TauCeti.kacIntensity_one`: away from `t = ±1`, `ρ₁` is the Cauchy density `1 / (π (1 + t²))`.
+* `TauCeti.kacIntensity_one`: away from `t = ±1`, `ρ₁` is the Cauchy density `1 / (π (1 + t²))`,
+  and `TauCeti.integral_kacIntensity_one`: `∫₀¹ ρ₁ = 1/4`.
 
 ## References
 
@@ -101,6 +105,18 @@ theorem kacIntensity_one {t : ℝ} (ht : t ^ 2 ≠ 1) :
     field_simp
     ring
   rw [kacIntensity, key, Real.sqrt_sq (by positivity), div_div, mul_comm]
+
+/-- In degree one, `∫₀¹ ρ₁ = 1/4`: the single zero of a random line lies in each of the four
+intervals cut out by `−1`, `0` and `1` with the same probability. -/
+@[simp]
+theorem integral_kacIntensity_one : ∫ t in (0 : ℝ)..1, kacIntensity 1 t = 1 / 4 := by
+  have h : ∫ t in (0 : ℝ)..1, kacIntensity 1 t =
+      ∫ t in (0 : ℝ)..1, 1 / Real.pi * (1 / (1 + t ^ 2)) :=
+    intervalIntegral.integral_congr_Ioo_of_le zero_le_one fun t ht ↦ by
+      rw [kacIntensity_one (by nlinarith [ht.1, ht.2]), one_div_mul_one_div]
+  rw [h, intervalIntegral.integral_const_mul, integral_one_div_one_add_sq, Real.arctan_one,
+    Real.arctan_zero, sub_zero]
+  field_simp
 
 /-! ### Closed forms of the power sums -/
 
