@@ -103,7 +103,7 @@ theorem borelPairing_eq_zero_iff (a : positiveBorel D q) :
   simp only [hτ]
   have hB := (halfPairingWithNorms_nondegenerate (cartanBraiding D q) (cartanBraiding_symm D q) γ
     fun i => (hγ i).isUnit).1
-  exact β.tensorPairing_eq_zero_iff (positiveBorelEquiv hq)
+  exact β.eq_zero_iff_mem_span_of_tmul_addMonoidAlgebraBilinForm (positiveBorelEquiv hq)
     (negativeBorelEquiv hq).toLinearMap (negativeBorelEquiv hq).surjective
     τ (fun x a b => Subtype.ext (by simp [τ, mul_assoc])) _ hB
     (fun v w => by
@@ -126,7 +126,7 @@ theorem flip_borelPairing_eq_zero_iff (b : negativeBorel D q) :
   have hB : (LinearMap.flip (halfPairingWithNorms (cartanBraiding D q) (cartanBraiding_symm D q)
       γ)).SeparatingLeft :=
     (halfPairingWithNorms_nondegenerate _ _ γ fun i => (hγ i).isUnit).flip.1
-  refine β.flip.tensorPairing_eq_zero_iff (negativeBorelEquiv hq)
+  refine β.flip.eq_zero_iff_mem_span_of_tmul_addMonoidAlgebraBilinForm (negativeBorelEquiv hq)
     (positiveBorelEquiv hq).toLinearMap (positiveBorelEquiv hq).surjective
     τ (fun x a b => Subtype.ext (by simp [τ, mul_assoc])) _ hB (fun v w => ?_) b
   rw [LinearEquiv.coe_toLinearMap, LinearMap.flip_apply,
