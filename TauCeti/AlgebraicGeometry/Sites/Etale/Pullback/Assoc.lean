@@ -84,6 +84,20 @@ theorem smallEtalePullbackSquareIso_eq_sheafPullbackComp' {X Y X' Y' : Scheme.{u
   ext1
   simp
 
+/-- Interchanging the two paths around a commutative square inverts its inverse-image
+comparison. -/
+theorem smallEtalePullbackSquareIso_symm {X Y X' Y' : Scheme.{u}}
+    (f : X ⟶ Y) (g : Y' ⟶ Y) (f' : X' ⟶ Y') (g' : X' ⟶ X)
+    [(f.smallEtalePushforward A).IsRightAdjoint] [(f'.smallEtalePushforward A).IsRightAdjoint]
+    [(g.smallEtalePushforward A).IsRightAdjoint] [(g'.smallEtalePushforward A).IsRightAdjoint]
+    (h : f' ≫ g = g' ≫ f) :
+    (f.smallEtalePullbackSquareIso g f' g' A h).symm =
+      g.smallEtalePullbackSquareIso f g' f' A h.symm := by
+  have := f'.isRightAdjoint_smallEtalePushforward_comp g A
+  have := g'.isRightAdjoint_smallEtalePushforward_comp f A
+  rw [smallEtalePullbackSquareIso_def, smallEtalePullbackSquareIso_def]
+  simp [Iso.trans_assoc]
+
 section Paste
 
 variable {X Y X' Y' X'' Y'' : Scheme.{u}} (p : Y ⟶ X) (p' : Y' ⟶ X') (p'' : Y'' ⟶ X'')
@@ -145,6 +159,36 @@ theorem smallEtalePullbackSquareIso_hom_app_comp
   rw [← sheafPullbackComp'_smallEtaleBaseChangeComp_assoc_app A p'' g' g (h' ≫ p') (g' ≫ g)
       ((h' ≫ h) ≫ p) w' rfl (by rw [Category.assoc, Category.assoc, w]) w'' F,
     Iso.inv_hom_id_app_assoc]
+
+/-- The inverse-image square comparisons paste, with the composition isomorphisms for the
+outer edges. The square is oriented so that taking mates gives direct-image exchange. -/
+theorem smallEtalePullbackSquareIso_hom_paste
+    [(p.smallEtalePushforward A).IsRightAdjoint] [(p'.smallEtalePushforward A).IsRightAdjoint]
+    [(p''.smallEtalePushforward A).IsRightAdjoint] [(g.smallEtalePushforward A).IsRightAdjoint]
+    [(h.smallEtalePushforward A).IsRightAdjoint] [(g'.smallEtalePushforward A).IsRightAdjoint]
+    [(h'.smallEtalePushforward A).IsRightAdjoint]
+    [((g' ≫ g).smallEtalePushforward A).IsRightAdjoint]
+    [((h' ≫ h).smallEtalePushforward A).IsRightAdjoint] :
+    (p.smallEtalePullbackSquareIso (g' ≫ g) p'' (h' ≫ h) A w''.symm).hom =
+      ((TwoSquare.hComp
+        (p.smallEtalePullbackSquareIso g p' h A w.symm).hom
+        (p'.smallEtalePullbackSquareIso g' p'' h' A w'.symm).hom).whiskerTop
+          (g'.smallEtalePullbackComp g A).hom).whiskerBottom
+          (h'.smallEtalePullbackComp h A).inv := by
+  let e := g.smallEtalePullbackSquareIso p h p' A w
+  let e' := g'.smallEtalePullbackSquareIso p' h' p'' A w'
+  let c := Functor.isoWhiskerLeft (p.smallEtalePullback A) (h'.smallEtalePullbackComp h A) ≪≫
+    (CatCommSq.vComp' ⟨e⟩ ⟨e'⟩).iso ≪≫
+      Functor.isoWhiskerRight (g'.smallEtalePullbackComp g A).symm (p''.smallEtalePullback A)
+  have hc : (g' ≫ g).smallEtalePullbackSquareIso p (h' ≫ h) p'' A w'' = c := by
+    ext F
+    simp [c, e, e', smallEtalePullbackSquareIso_hom_app_comp A p p' p'' g h w g' h' w' w'']
+  rw [← smallEtalePullbackSquareIso_symm A (g' ≫ g) p (h' ≫ h) p'' w'', hc]
+  have he := congrArg Iso.hom (smallEtalePullbackSquareIso_symm A g p h p' w)
+  have he' := congrArg Iso.hom (smallEtalePullbackSquareIso_symm A g' p' h' p'' w')
+  simp only [Iso.symm_hom] at he he'
+  ext F : 2
+  simp [c, e, e', he, he']
 
 end Paste
 
