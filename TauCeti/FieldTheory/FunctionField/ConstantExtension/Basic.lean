@@ -8,8 +8,9 @@ module
 public import TauCeti.FieldTheory.FunctionField.GeometricDegree
 public import TauCeti.FieldTheory.FunctionField.ConstantField
 public import Mathlib.FieldTheory.Normal.Basic
-public import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
+public import Mathlib.FieldTheory.PurelyInseparable.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.RatFunc.Transcendental
 
 /-!
@@ -156,19 +157,9 @@ then its image generates the compositum `F' = F · k'` over `k'`.  For instance,
 `F = k(x, y)` then `F · k' = k'(x, y)`. -/
 theorem adjoin_image_eq_top_of_constantCompositum_eq_top {S : Set F}
     (hS : IntermediateField.adjoin k S = ⊤) (h : constantCompositum F k' F' = ⊤) :
-    IntermediateField.adjoin k' (algebraMap F F' '' S) = ⊤ := by
-  set E := IntermediateField.adjoin k' (algebraMap F F' '' S)
-  -- `E` contains the image of `F = k(S)`, so it is an intermediate field of `F' / F`.
-  have hFE : ∀ f : F, algebraMap F F' f ∈ E := by
-    have hle : IntermediateField.adjoin k S ≤
-        (E.restrictScalars k).comap (IsScalarTower.toAlgHom k F F') :=
-      IntermediateField.adjoin_le_iff.mpr fun z hz ↦
-        IntermediateField.subset_adjoin k' _ ⟨z, hz, rfl⟩
-    exact fun f ↦ hle (hS ▸ IntermediateField.mem_top)
-  have hle := (constantCompositum_le_iff F k' F'
-    (K := E.toSubfield.toIntermediateField hFE)).mpr fun c ↦ E.algebraMap_mem c
-  rw [h] at hle
-  exact top_le_iff.mp fun z _ ↦ hle IntermediateField.mem_top
+    IntermediateField.adjoin k' (algebraMap F F' '' S) = ⊤ :=
+  TauCeti.IntermediateField.adjoin_image_eq_top_of_subset_range hS
+    ((constantCompositum_def F k' F').symm.trans h) subset_rfl
 
 /-- **Separability over an adjoined set persists in the compositum**: if `F` is separable
 algebraic over `k(S)`, then `F' = F · k'` is separable algebraic over `k'(S)`. In particular, a

@@ -393,13 +393,11 @@ theorem degreeMap_algebraMap_towerTransfer_of_finrank_eq {F' E' : Type v} [Field
     have hl' : adjoin F'⟮algebraMap E E' a⟯ {b | b ∈ l.map (algebraMap E E')} = ⊤ :=
       adjoin_list_cons_eq_top_iff.1 h'
     -- The embedding `F⟮a⟯ → F'⟮a⟯` over `E → E'`.
-    let ψ : F⟮a⟯ →ₐ[F] F'⟮algebraMap E E' a⟯ :=
-      (TauCeti.IntermediateField.adjoinBaseChange F F' (algebraMap E E' a)).comp
-        (adjoinSimpleAlgebraMapEquiv F E' a : F⟮a⟯ →ₐ[F] F⟮algebraMap E E' a⟯)
-    have hψ (y : F⟮a⟯) : (ψ y : E') = algebraMap E E' y := by simp [ψ]
-    let := ψ.toRingHom.toAlgebra
-    have halg : algebraMap F⟮a⟯ F'⟮algebraMap E E' a⟯ = (ψ : F⟮a⟯ →+* _) := rfl
-    have : IsScalarTower F⟮a⟯ F'⟮algebraMap E E' a⟯ E' := .of_algebraMap_eq fun y ↦ (hψ y).symm
+    let ψ := TauCeti.IntermediateField.adjoinAlgebraMapBaseChange F F' E' a
+    let := ψ.toAlgebra
+    have halg : algebraMap F⟮a⟯ F'⟮algebraMap E E' a⟯ = (ψ : F⟮a⟯ →+* _) :=
+      RingHom.algebraMap_toAlgebra _
+    have := TauCeti.IntermediateField.isScalarTower_adjoinAlgebraMapBaseChange F F' E' a
     -- Both steps of the tower preserve the degree, since neither can increase it.
     have h₁ : finrank F'⟮algebraMap E E' a⟯ E' ≤ finrank F⟮a⟯ E :=
       TauCeti.IntermediateField.finrank_le_of_adjoin_image_eq_top
@@ -422,7 +420,7 @@ theorem degreeMap_algebraMap_towerTransfer_of_finrank_eq {F' E' : Type v} [Field
     rw [towerTransfer_cons h hl, towerTransfer_cons h' hl', ← ih hl hl' hd₁,
       degreeMap_algebraMap_simpleTransfer_of_minpoly_eq_map ha ha' hmin (ψ : F⟮a⟯ →+* _)
         (ψ.comp_algebraMap.trans (IsScalarTower.algebraMap_eq F F' _))
-        (Subtype.ext (by simp [hψ])), halg]
+        (TauCeti.IntermediateField.adjoinAlgebraMapBaseChange_gen F F' E' a), halg]
 
 /-- **The tower transfer commutes with field homomorphisms** that preserve the degree. Let
 `f : F → F'` and `g : E → E'` be homomorphisms with `g ∘ (F → E) = (F' → E') ∘ f`, where `E' / F'`

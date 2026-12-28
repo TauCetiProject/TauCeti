@@ -214,17 +214,15 @@ theorem towerTransfer_towerTransfer_of_finrank_prime [Normal F E] (hp : (finrank
     have hl' : adjoin E⟮algebraMap K K' a⟯ {b | b ∈ l.map (algebraMap K K')} = ⊤ :=
       adjoin_list_cons_eq_top_iff.1 hK'
     -- Split the square along the inclusion of `F⟮a⟯ ⊆ K` into `E⟮a⟯ ⊆ K'`.
-    let ψ : F⟮a⟯ →ₐ[F] E⟮algebraMap K K' a⟯ :=
-      (TauCeti.IntermediateField.adjoinBaseChange F E (algebraMap K K' a)).comp
-        (adjoinSimpleAlgebraMapEquiv F K' a : F⟮a⟯ →ₐ[F] F⟮algebraMap K K' a⟯)
-    have hψ (y : F⟮a⟯) : (ψ y : K') = algebraMap K K' y := by simp [ψ]
-    let := ψ.toRingHom.toAlgebra
-    have : IsScalarTower F⟮a⟯ E⟮algebraMap K K' a⟯ K' := .of_algebraMap_eq fun y ↦ (hψ y).symm
-    have : IsScalarTower F F⟮a⟯ E⟮algebraMap K K' a⟯ := .of_algHom ψ
+    let := (TauCeti.IntermediateField.adjoinAlgebraMapBaseChange F E K' a).toAlgebra
+    have := TauCeti.IntermediateField.isScalarTower_adjoinAlgebraMapBaseChange F E K' a
+    have : IsScalarTower F F⟮a⟯ E⟮algebraMap K K' a⟯ :=
+      .of_algHom (TauCeti.IntermediateField.adjoinAlgebraMapBaseChange F E K' a)
     have : FiniteDimensional F E⟮algebraMap K K' a⟯ := .trans F E _
     have : FiniteDimensional F⟮a⟯ E⟮algebraMap K K' a⟯ := .right F _ _
     have hg : algebraMap F⟮a⟯ E⟮algebraMap K K' a⟯ (AdjoinSimple.gen F a) =
-      AdjoinSimple.gen E (algebraMap K K' a) := Subtype.ext (hψ (AdjoinSimple.gen F a))
+      AdjoinSimple.gen E (algebraMap K K' a) :=
+      TauCeti.IntermediateField.adjoinAlgebraMapBaseChange_gen F E K' a
     have hgen : adjoin F⟮a⟯ (algebraMap E E⟮algebraMap K K' a⟯ '' {b | b ∈ lE}) = ⊤ :=
       TauCeti.IntermediateField.adjoin_image_eq_top_of_subset_range hE
         (adjoin_adjoinSimple_gen_eq_top _) (Set.singleton_subset_iff.2 ⟨_, hg⟩)

@@ -327,9 +327,10 @@ theorem prime_of_forall_finrank_eq_pow [FiniteDimensional F E]
   have hindex (H : Subgroup Gal(N/F)) : ∃ k, H.index = p ^ k := by
     obtain ⟨k, hk⟩ := hF (fixedField H)
     exact ⟨k, by rw [← hk, finrank_eq_fixingSubgroup_index, fixingSubgroup_fixedField]⟩
-  have hG : Nat.card Gal(N/F) ≠ 1 := fun hG ↦ hs <| IntermediateField.finrank_eq_one_iff.1 <|
-    Nat.dvd_one.1 (hG ▸ IsGalois.card_aut_eq_finrank F N ▸ finrank_mul_finrank F S N ▸
-      dvd_mul_right _ _)
+  have hG : Nat.card Gal(N/F) ≠ 1 := fun hG ↦ by
+    rw [IsGalois.card_aut_eq_finrank] at hG
+    have hS : finrank F S ∣ 1 := Dvd.intro _ ((finrank_mul_finrank F S N).trans hG)
+    exact hs (IntermediateField.finrank_eq_one_iff.1 (Nat.dvd_one.1 hS))
   obtain ⟨q, hq, hqG⟩ := Nat.exists_prime_and_dvd hG
   have := Fact.mk hq
   let P : Sylow q Gal(N/F) := default
@@ -351,10 +352,10 @@ theorem prime_of_forall_finrank_eq_pow [FiniteDimensional F E]
 /-- The separable case: the Galois group of the normal closure `N` of `E / F` is a `p`-group, and
 the fixed field of a maximal subgroup containing `Gal(N/E)` is normal of degree `p`. -/
 private theorem exists_isGalois_finrank_eq_of_isSeparable [FiniteDimensional F E]
-    [Algebra.IsSeparable F E] (hp : p.Prime)
+    [Algebra.IsSeparable F E]
     (hF : ∀ (K : Type u) [Field K] [Algebra F K] [FiniteDimensional F K], ∃ k, finrank F K = p ^ k)
     (h : finrank F E ≠ 1) : ∃ M : IntermediateField F E, IsGalois F M ∧ finrank F M = p := by
-  have := Fact.mk hp
+  have := Fact.mk (prime_of_forall_finrank_eq_pow hF h)
   let N := normalClosure F E (AlgebraicClosure E)
   have : IsGalois F N := inferInstance
   obtain ⟨k, hk⟩ := hF N
@@ -384,7 +385,6 @@ extension `E / F` with `E ≠ F` contains a normal extension of `F` of degree `p
 theorem exists_normal_finrank_eq_of_forall_finrank_eq_pow [FiniteDimensional F E]
     (hF : ∀ (K : Type u) [Field K] [Algebra F K] [FiniteDimensional F K], ∃ k, finrank F K = p ^ k)
     (h : finrank F E ≠ 1) : ∃ M : IntermediateField F E, Normal F M ∧ finrank F M = p := by
-  have hp := prime_of_forall_finrank_eq_pow hF h
   by_cases hs : separableClosure F E = ⊥
   · have : IsPurelyInseparable F E := separableClosure.eq_bot_iff.1 hs
     obtain ⟨M, hM, -⟩ :=
@@ -392,7 +392,7 @@ theorem exists_normal_finrank_eq_of_forall_finrank_eq_pow [FiniteDimensional F E
     obtain ⟨k, hk⟩ := hF M
     rw [hk] at hM
     exact ⟨M, inferInstance, by rw [hk, hM.eq_one_of_pow, pow_one]⟩
-  · obtain ⟨M, _, hM⟩ := exists_isGalois_finrank_eq_of_isSeparable (E := separableClosure F E) hp hF
+  · obtain ⟨M, _, hM⟩ := exists_isGalois_finrank_eq_of_isSeparable (E := separableClosure F E) hF
       (mt IntermediateField.finrank_eq_one_iff.1 hs)
     exact ⟨lift M, .of_algEquiv (liftAlgEquiv M),
       (liftAlgEquiv M).toLinearEquiv.finrank_eq.symm.trans hM⟩
