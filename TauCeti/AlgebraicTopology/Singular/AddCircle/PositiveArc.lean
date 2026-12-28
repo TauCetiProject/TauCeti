@@ -42,6 +42,7 @@ variable {p : ℝ} [Fact (0 < p)]
 
 /-- One full positive turn around the circle represents the circuit class, whatever its starting
 point. -/
+@[simp↓]
 theorem H₁AddEquivHomology_loopClass_positiveArc_self (θ : AddCircle p) :
     H₁AddEquivHomology ℤ (TopCat.of (AddCircle p))
       (loopClass ℤ (X := TopCat.of (AddCircle p)) (positiveArc θ θ)) = fundamentalClass p := by

@@ -112,6 +112,8 @@ structure Drawing (H : HeegaardRegionSystem n Point Region Basepoint) (p : ℝ) 
 
 namespace Drawing
 
+attribute [simp] alpha_pointEquiv beta_pointEquiv
+
 variable {H : HeegaardRegionSystem n Point Region Basepoint} {p : ℝ} [Fact (0 < p)] {X : Type}
   [TopologicalSpace X] (d : H.Drawing p X)
 
@@ -151,16 +153,16 @@ theorem arcChain_apply (c : (Point → ℤ) × (Point → ℤ)) :
 /-- The intersection point before a given one on its `α`-circle is its predecessor in the region
 system. -/
 theorem pointEquiv_symm_alphaNext_symm (x : d.curves.intersectionPoints) :
-    d.pointEquiv.symm (d.curves.alphaNext.symm x) = H.alphaNext.symm (d.pointEquiv.symm x) := by
-  rw [Equiv.symm_apply_eq, Equiv.symm_apply_eq, ← d.pointEquiv_alphaNext]
-  simp
+    d.pointEquiv.symm (d.curves.alphaNext.symm x) = H.alphaNext.symm (d.pointEquiv.symm x) :=
+  ((Function.Semiconj.inverse_left d.pointEquiv_alphaNext d.pointEquiv.left_inv
+    d.pointEquiv.right_inv).inverses_right d.curves.alphaNext.right_inv H.alphaNext.left_inv).eq x
 
 /-- The intersection point before a given one on its `β`-circle is its predecessor in the region
 system. -/
 theorem pointEquiv_symm_betaNext_symm (x : d.curves.intersectionPoints) :
-    d.pointEquiv.symm (d.curves.betaNext.symm x) = H.betaNext.symm (d.pointEquiv.symm x) := by
-  rw [Equiv.symm_apply_eq, Equiv.symm_apply_eq, ← d.pointEquiv_betaNext]
-  simp
+    d.pointEquiv.symm (d.curves.betaNext.symm x) = H.betaNext.symm (d.pointEquiv.symm x) :=
+  ((Function.Semiconj.inverse_left d.pointEquiv_betaNext d.pointEquiv.left_inv
+    d.pointEquiv.right_inv).inverses_right d.curves.betaNext.right_inv H.betaNext.left_inv).eq x
 
 /-- The chain drawn by a cycle of `α ∪ β` is a singular cycle. -/
 theorem arcChain_mem_cycles₁ {c : (Point → ℤ) × (Point → ℤ)} (hcyc : c ∈ H.arcCycles) :
@@ -320,8 +322,9 @@ def curveHomologyMap :
 /-- The class of a cycle of `α ∪ β` goes to the class of the singular cycle it draws. -/
 @[simp]
 theorem curveHomologyMap_mk (c : H.arcCycles) :
-    d.curveHomologyMap hD (CurveHomology.mk H c) = Submodule.Quotient.mk (d.arcClass c) :=
-  CurveHomology.lift_mk _ _ _ c
+    d.curveHomologyMap hD (CurveHomology.mk H c) = Submodule.Quotient.mk (d.arcClass c) := by
+  rw [curveHomologyMap, CurveHomology.lift_mk, AddMonoidHom.comp_apply,
+    LinearMap.toAddMonoidHom_coe, Submodule.mkQ_apply]
 
 /-- **Curve homology embeds in the first homology of the surface modulo the attaching circles.**
 Suppose that the boundaries of domains are exactly the cycles of `α ∪ β` that are null-homologous in

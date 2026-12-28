@@ -10,6 +10,7 @@ public import TauCeti.LowDimTopology.Heegaard.CurveSystem.FirstHomology
 public import TauCeti.LowDimTopology.Heegaard.CurveSystem.StraightCircle
 public import TauCeti.LowDimTopology.Heegaard.LensSpace.StraightDiagram
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Topology.Algebra.Module.Matrix.Scalar
 
 /-!
 # The straight drawing of the lens space diagram
@@ -231,8 +232,8 @@ private theorem map_smulVecHom_arcChain (hm : (m : ZMod p) = q)
   rw [Drawing.arcChain_apply, CircleSystem.arcChain_apply, CircleSystem.arcChain_apply, map_add,
     map_sum, map_sum, ← Equiv.sum_comp (lensSpaceDrawing r hm).pointEquiv,
     ← Equiv.sum_comp (lensSpaceDrawing r hm).pointEquiv]
-  simp only [map_zsmul, singularChains_map_f_pathChain, Function.comp_apply,
-    Equiv.symm_apply_apply]
+  simp only [map_zsmul, singularChains_map_f_pathChain, ConcreteCategory.hom_ofHom,
+    Function.comp_apply, Equiv.symm_apply_apply]
   exact congrArg₂ (· + ·)
     ((Finset.sum_congr rfl fun j _ ↦ congrArg (c.1 j • pathChain ℤ ·)
       (comp_arc_of_straight (lensCurves_alpha_curve hc 0) _ _

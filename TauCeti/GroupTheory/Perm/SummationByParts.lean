@@ -14,8 +14,8 @@ import Mathlib.Algebra.Module.BigOperators
 # Summation by parts along a permutation
 
 Let `τ` be a permutation of a finite type `ι` and `c : ι → ℤ`. Pairing the differences
-`A q - A (τ q)` of a function `A : ι → G` with `c` amounts to pairing `A` with the differences
-`c (τ⁻¹ q) - c q`. When these differences are the coefficients of a sum
+`A q - A (τ q)` of a function `A : ι → G` with `c` gives the negative of the pairing of `A` with
+the differences `c (τ⁻¹ q) - c q`. When these differences are the coefficients of a sum
 `∑ k, ([y k] - [x k])` of differences of indicator functions, the pairing is therefore
 `∑ k, (A (x k) - A (y k))` (`Equiv.Perm.sum_zsmul_sub_comp_eq_sum_sub`).
 
@@ -36,9 +36,8 @@ theorem sum_zsmul_sub_comp_eq_sum_sub {ι κ G : Type*} [Fintype ι] [DecidableE
     (h : ∀ q, c (τ.symm q) - c q =
       ∑ k, ((Pi.single (y k) 1 : ι → ℤ) q - (Pi.single (x k) 1 : ι → ℤ) q)) :
     ∑ q, c q • (A q - A (τ q)) = ∑ k, (A (x k) - A (y k)) := by
-  have hτ : ∑ q, c q • A (τ q) = ∑ q, c (τ.symm q) • A q := by
-    rw [← Equiv.sum_comp τ fun q ↦ c (τ.symm q) • A q]
-    simp
+  have hτ : ∑ q, c q • A (τ q) = ∑ q, c (τ.symm q) • A q :=
+    τ.sum_comp' Finset.univ (fun i j ↦ c j • A i) (by simp)
   have key : ∑ q, (c (τ.symm q) - c q) • A q = ∑ k, (A (y k) - A (x k)) := by
     simp only [h, Finset.sum_smul]
     rw [Finset.sum_comm]

@@ -20,8 +20,9 @@ From a point `θ` of the circle `𝕜 / pℤ`, for `p > 0` in an Archimedean ord
 such as `ℝ`, one reaches a point `φ` by moving in the positive direction through a unique distance
 in `(0, p]`, the length `AddCircle.positiveArcLength θ φ` of the positive arc from `θ` to `φ`. The
 convention at `φ = θ` is a full turn, of length `p`, rather than the constant path. It is the one
-that suits finite sets of points on a circle: the arcs from the points of such a set to their cyclic
-successors (`Set.cyclicSucc`) then cover the circle once, also when the set has a single point.
+that suits finite nonempty sets of points on a circle: the arcs from the points of such a set to
+their cyclic successors (`Set.cyclicSucc`) then cover the circle once, also when the set has a
+single point.
 
 On the circle `ℝ / pℤ`, the path `AddCircle.positiveArc θ φ` runs along this arc at constant speed.
 Two consecutive arcs whose lengths add up to at most `p` concatenate to the arc between their
@@ -213,6 +214,6 @@ theorem positiveArc_trans_homotopic {θ ψ φ : AddCircle p}
     ext t
     simp [Path.segment_apply, AffineMap.lineMap_apply, hπ, b, add_comm]
   rw [h₁, h₂]
-  exact key
+  exact key.pathCast rfl hb.symm
 
 end AddCircle

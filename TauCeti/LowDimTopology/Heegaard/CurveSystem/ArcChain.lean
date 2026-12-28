@@ -155,9 +155,8 @@ theorem singularChains_d_arcChain [Fintype P] (c : P → ℤ) :
   simp only [map_zsmul, singularChains_d_pathChain, arc_apply_zero, arc_apply_one, zsmul_sub,
     sub_zsmul, Finset.sum_sub_distrib, ← sub_eq_add_neg]
   congr 1
-  rw [← Equiv.sum_comp (S.next hP) fun x ↦
-    c ((S.next hP).symm x) • pointChain ℤ (X := TopCat.of X) (x : X)]
-  simp
+  exact (S.next hP).sum_comp' Finset.univ
+    (fun y x ↦ c x • pointChain ℤ (X := TopCat.of X) (y : X)) (by simp)
 
 /-- An arc chain with the same coefficient on the arc ending at each marked point as on the arc
 starting there is a cycle. -/
@@ -307,9 +306,9 @@ theorem exists_arcChain_comp_symm_sub_sum_pathChain {Q κ : Type*} [Fintype κ] 
         ((S.curveMap hc (i k)).comp (γ k).toContinuousMap) ∈ cycles₁ ℤ (TopCat.of X),
       H₁AddEquivHomology ℤ (TopCat.of X) (H₁.mk ⟨_, h⟩) ∈ K := by
   classical
-  have hτ (x : P) : e.symm ((S.next hP).symm x) = τ.symm (e.symm x) := by
-    rw [Equiv.symm_apply_eq, Equiv.symm_apply_eq, ← he, Equiv.apply_symm_apply,
-      Equiv.apply_symm_apply]
+  have hτ (x : P) : e.symm ((S.next hP).symm x) = τ.symm (e.symm x) :=
+    ((Function.Semiconj.inverse_left he e.left_inv e.right_inv).inverses_right
+      (S.next hP).right_inv τ.left_inv).eq x
   obtain ⟨h, hmem⟩ := S.exists_arcChain_sub_sum_pathChain hc hP (c := c ∘ e.symm) i
     (fun k ↦ hθ k ▸ (e (u k)).property) (fun k ↦ hφ k ▸ (e (v k)).property) γ fun x ↦ by
       have hu (k : κ) : (⟨_, hθ k ▸ (e (u k)).property⟩ : P) = e (u k) := Subtype.ext (hθ k)
