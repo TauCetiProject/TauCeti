@@ -8,9 +8,8 @@ module
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.CommutingProjection
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.MixedPoisson
-import TauCeti.Analysis.PDE.EnergyForm.Measurability
+import TauCeti.Analysis.PDE.EnergyForm.L2
 import TauCeti.MeasureTheory.Function.L2Space.Integral
-import TauCeti.MeasureTheory.Function.Lp.BilinearMap
 import TauCeti.NumericalAnalysis.FiniteElement.HDivConformity
 import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 import TauCeti.NumericalAnalysis.Galerkin.QuasiOptimality
@@ -85,10 +84,7 @@ theorem flux_eq_inner {v : V} {q : W} (hv : (v, q) ∈ M.rtDivergenceGraph k) :
     Finset.sum_sub_distrib, sub_eq_zero] at hf
   rw [M.inner_eq_sum_setIntegral_mul (M.coeFn_brokenPolyToLp 2 _)
     (M.coeFn_brokenPolyToLp 2 p), ← hf]
-  have hsum : (∫ x in Ω, F x) = ∑ i, ∫ x in (M.cell i).closedInterior, F x := by
-    rw [M.restrict_domainOpens, M.restrict_domain, integral_sum_measure (M.restrict_domain ▸ hi),
-      tsum_fintype]
-  refine hsum.trans ?_
+  refine (M.setIntegral_domainOpens_eq_sum (hi.mono_set M.domainOpens_subset_domain)).trans ?_
   exact Finset.sum_congr rfl fun i _ ↦ integral_congr_ae (he i)
 
 variable {Lam : ℝ}
@@ -102,50 +98,21 @@ variable {Lam : ℝ}
 
 include hmeas hweak
 
--- Realize the compliance form with the trial field first, as in Céa's lemma.
-private theorem exists_form_galerkin_orthogonality
-    (hb : ∀ᵐ x ∂μ, ‖matrixBilinearForm (C x)‖ ≤ Lam) :
-    ∃ A : V →L[ℝ] StrongDual ℝ V, ‖A‖ ≤ |Lam| ∧
-      (∀ lam, UniformlyEllipticOn Ω C lam Lam → ∀ v, lam * ‖v‖ ^ 2 ≤ A v v) ∧
-      (∀ u v, A u v = ∫ x in Ω, matrixBilinearForm (C x) (v x) (u x)) ∧
-      ∀ v q, (v, q) ∈ M.rtDivergenceGraph k →
-        A (s - M.brokenPolyFieldToL2 σ) v = ⟪q, r - M.brokenPolyToLp 2 p⟫ := by
-  have hΩ : ∀ᵐ x ∂μ, x ∈ Ω := ae_restrict_mem M.domainOpens.isOpen.measurableSet
-  have hB := memLp_top_matrixBilinearForm hmeas hb
-  let B := hB.toLp (fun x ↦ matrixBilinearForm (C x))
-  have hcoe : B =ᵐ[μ] fun x ↦ matrixBilinearForm (C x) := MemLp.coeFn_toLp hB
-  let A := (lpBilinearMap (p := 2) (q := 2) μ B).flip
-  have happ (u v : V) : A u v = ∫ x in Ω, matrixBilinearForm (C x) (v x) (u x) := by
-    dsimp only [A]
-    rw [ContinuousLinearMap.flip_apply, lpBilinearMap_apply]
-    refine integral_congr_ae ?_
-    filter_upwards [hcoe] with x hx
-    simp only [hx]
-  refine ⟨A, ?_, ?_, happ, ?_⟩
-  · dsimp only [A]
-    rw [ContinuousLinearMap.opNorm_flip]
-    refine (norm_lpBilinearMap_le μ B).trans (Lp.norm_le_of_ae_bound_top (abs_nonneg _) ?_)
-    filter_upwards [hb, hcoe] with x hx he
-    simpa only [he] using hx.trans (le_abs_self _)
-  · intro lam hC v
-    dsimp only [A]
-    rw [ContinuousLinearMap.flip_apply]
-    refine mul_norm_sq_le_lpBilinearMap B ?_ v
-    filter_upwards [hΩ, hcoe] with x hx he
-    intro w
-    simpa only [he, matrixBilinearForm_self] using hC.lower_bound hx w
-  · intro v q hv
-    have hd : HasWeakDivergenceOn volume M.domainOpens v q := by
-      obtain ⟨τ, hτ, rfl, rfl⟩ := M.mem_rtDivergenceGraph_iff.mp hv
-      exact M.hasWeakDivergenceOn_of_mem_rtFamilies hτ (M.coeFn_brokenPolyFieldToL2 τ)
-        (M.coeFn_brokenPolyToLp 2 _)
-    have hi := MemLp.integrable_bilinear_apply (𝕜 := ℝ) (p := 2) (q := 2)
-      hB (Lp.memLp v) (Lp.memLp s)
-    have he := hweak v q hd
-    rw [integral_sub (g := fun x ↦ q x * r x) hi
-      ((Lp.memLp q).integrable_mul (Lp.memLp r)), sub_eq_zero] at he
-    rw [map_sub, sub_apply, happ, happ, h.flux_eq_inner hv, he,
-      inner_sub_right, L2.inner_eq_integral_mul (d := r) (Filter.EventuallyEq.refl _ _)]
+private theorem galerkin_orthogonality
+    (hb : ∀ᵐ x ∂μ, ‖matrixBilinearForm (C x)‖ ≤ Lam)
+    (v : V) (q : W) (hv : (v, q) ∈ M.rtDivergenceGraph k) :
+    energyFormL2 hmeas hb (s - M.brokenPolyFieldToL2 σ) v = ⟪q, r - M.brokenPolyToLp 2 p⟫ := by
+  have hd : HasWeakDivergenceOn volume M.domainOpens v q := by
+    obtain ⟨τ, hτ, rfl, rfl⟩ := M.mem_rtDivergenceGraph_iff.mp hv
+    exact M.hasWeakDivergenceOn_of_mem_rtFamilies hτ (M.coeFn_brokenPolyFieldToL2 τ)
+      (M.coeFn_brokenPolyToLp 2 _)
+  have hi := MemLp.integrable_bilinear_apply (𝕜 := ℝ) (p := 2) (q := 2)
+    (memLp_top_matrixBilinearForm hmeas hb) (Lp.memLp v) (Lp.memLp s)
+  have he := hweak v q hd
+  rw [integral_sub (g := fun x ↦ q x * r x) hi
+    ((Lp.memLp q).integrable_mul (Lp.memLp r)), sub_eq_zero] at he
+  rw [map_sub, sub_apply, energyFormL2_apply, energyFormL2_apply, h.flux_eq_inner hv, he,
+    inner_sub_right, L2.inner_eq_integral_mul (d := r) (Filter.EventuallyEq.refl _ _)]
 
 /-- **Flux comparison for symmetric compliance.** For every conforming comparison
 with divergence equal to the projected load, the flux error is bounded by its L²
@@ -158,10 +125,13 @@ theorem norm_sub_flux_le {lam : ℝ} (hC : UniformlyEllipticOn Ω C lam Lam)
   have hb : ∀ᵐ x ∂μ, ‖matrixBilinearForm (C x)‖ ≤ Lam :=
     ae_restrict_of_forall_mem M.domainOpens.isOpen.measurableSet fun _ hx ↦
       hC.opNorm_matrixBilinearForm_le hx
-  obtain ⟨A, hA, hcoer, happ, horth⟩ := h.exists_form_galerkin_orthogonality hmeas hweak hb
+  let A := energyFormL2 hmeas hb
+  have hA : ‖A‖ ≤ |Lam| := norm_energyFormL2_le hmeas hb
+  have hcoer := mul_norm_sq_le_energyFormL2 hmeas hb
+    (ae_restrict_of_forall_mem M.domainOpens.isOpen.measurableSet fun _ hx ↦ hC.lower_bound hx)
   rw [abs_of_nonneg hC.upper_nonneg] at hA
   have hsym (u w : V) : A u w = A w u := by
-    rw [happ, happ]
+    rw [energyFormL2_apply, energyFormL2_apply]
     refine integral_congr_ae ?_
     filter_upwards [hsymm] with x hx
     exact (matrixBilinearForm_transpose_apply (C x) (u x) (w x)).symm.trans
@@ -178,8 +148,9 @@ theorem norm_sub_flux_le {lam : ℝ} (hC : UniformlyEllipticOn Ω C lam Lam)
   have ho (w : X) : A (s - M.brokenPolyFieldToL2 σ - ((0 : X) : V)) w = 0 := by
     have hw := w.property
     rw [Submodule.mem_comap, LinearMap.inl_apply] at hw
-    rw [Submodule.coe_zero, sub_zero, horth _ _ hw, inner_zero_left]
-  have hest := A.norm_sub_le_of_coercive_of_symm X hC.pos (hcoer lam hC) hsym ho
+    rw [Submodule.coe_zero, sub_zero, h.galerkin_orthogonality hmeas hweak hb _ _ hw,
+      inner_zero_left]
+  have hest := A.norm_sub_le_of_coercive_of_symm X hC.pos hcoer hsym ho
   rw [Submodule.coe_zero, sub_zero] at hest
   have hd := Metric.infDist_le_dist_of_mem (x := s - M.brokenPolyFieldToL2 σ) hdiff
   rw [dist_eq_norm, sub_sub_sub_cancel_right] at hd
@@ -197,7 +168,8 @@ theorem norm_sub_pressure_sq_le (hb : ∀ᵐ x ∂μ, ‖matrixBilinearForm (C x
     (hD : ‖v‖ ≤ D * ‖(M.brokenPolyLp 2 k).starProjection r - M.brokenPolyToLp 2 p‖) :
     ‖r - M.brokenPolyToLp 2 p‖ ^ 2 ≤ ‖r - (M.brokenPolyLp 2 k).starProjection r‖ ^ 2 +
       (Lam * D * ‖s - M.brokenPolyFieldToL2 σ‖) ^ 2 := by
-  obtain ⟨A, hA, -, -, horth⟩ := h.exists_form_galerkin_orthogonality hmeas hweak hb
+  let A := energyFormL2 hmeas hb
+  have hA : ‖A‖ ≤ |Lam| := norm_energyFormL2_le hmeas hb
   let q := (M.brokenPolyLp 2 k).starProjection r - M.brokenPolyToLp 2 p
   have hq : q ∈ M.brokenPolyLp 2 k := (M.rtDivergenceGraph_le_prod k hv).2
   have hperp := Submodule.starProjection_inner_eq_zero r q hq
@@ -208,7 +180,7 @@ theorem norm_sub_pressure_sq_le (hb : ∀ᵐ x ∂μ, ‖matrixBilinearForm (C x
   rcases (norm_nonneg q).eq_or_lt with hzero | hpos
   · rw [← hzero, zero_pow two_ne_zero]
     exact sq_nonneg _
-  have htest := horth v q hv
+  have htest := h.galerkin_orthogonality hmeas hweak hb v q hv
   rw [he, inner_add_right, ← real_inner_comm q, hperp, zero_add,
     real_inner_self_eq_norm_sq] at htest
   have hsq : (Lam * D * ‖s - M.brokenPolyFieldToL2 σ‖) ^ 2 =
