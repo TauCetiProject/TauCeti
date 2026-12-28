@@ -55,7 +55,7 @@ need no hypothesis.
   normalized witness `NormedSpace.normalize (m μ - m ν)` attains the supremum.
 * `Matrix.PosSemidef.mmd_eq_iSup`: the integral form of the mean embedding, the unit-ball
   supremum, the witness function and the normalized witness, bundled in one statement.
-* `MeasureTheory.Integrable.abs_integral_integral_sub_two_mul_add_sub_le`: if two integrable kernels
+* `MeasureTheory.AEStronglyMeasurable.abs_integral_integral_sub_two_mul_add_sub_le`: if two kernels
   differ by at most `ε` almost everywhere, their double integral forms `∫∫ k dμ dμ - 2 ∫∫ k dν dμ +
   ∫∫ k dν dν` at two probability measures differ by at most `4 ε`.
 
@@ -211,30 +211,30 @@ theorem mmd_eq_iSup (hk : Matrix.PosSemidef k) {μ ν : Measure X}
 
 end Matrix.PosSemidef
 
-namespace MeasureTheory.Integrable
+namespace MeasureTheory.AEStronglyMeasurable
 
 open Function
 
 variable {X : Type*} [MeasurableSpace X] {k l : X → X → ℝ}
 
-/-- **Stability of the squared MMD under a perturbation of the kernel.** If two kernels, integrable
+/-- **Stability of the squared MMD under a perturbation of the kernel.** If two kernels, measurable
 for the square of `μ + ν`, differ by at most `ε` almost everywhere, their double integral forms
 `∫∫ k dμ dμ - 2 ∫∫ k dν dμ + ∫∫ k dν dν` at two probability measures differ by at most `4 ε`. For
 positive semidefinite kernels with integrable feature maps these are the squared maximum mean
 discrepancies. -/
 theorem abs_integral_integral_sub_two_mul_add_sub_le {μ ν : Measure X} [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] (hk : Integrable (uncurry k) ((μ + ν).prod (μ + ν)))
-    (hl : Integrable (uncurry l) ((μ + ν).prod (μ + ν))) {ε : ℝ}
+    [IsProbabilityMeasure ν] (hk : AEStronglyMeasurable (uncurry k) ((μ + ν).prod (μ + ν)))
+    (hl : AEStronglyMeasurable (uncurry l) ((μ + ν).prod (μ + ν))) {ε : ℝ}
     (h : ∀ᵐ x ∂(μ + ν), ∀ᵐ y ∂(μ + ν), |k x y - l x y| ≤ ε) :
     |(∫ x, ∫ y, k x y ∂μ ∂μ - 2 * ∫ x, ∫ y, k x y ∂ν ∂μ + ∫ x, ∫ y, k x y ∂ν ∂ν) -
       (∫ x, ∫ y, l x y ∂μ ∂μ - 2 * ∫ x, ∫ y, l x y ∂ν ∂μ + ∫ x, ∫ y, l x y ∂ν ∂ν)| ≤ 4 * ε := by
   rw [Measure.add_prod, Measure.prod_add, Measure.prod_add] at hk hl
-  simp only [integrable_add_measure] at hk hl
-  simp only [ae_add_measure_iff] at h
-  have h₁ := hk.1.1.abs_integral_integral_sub_le hl.1.1 (h.1.mono fun _ hx ↦ hx.1)
-  have h₂ := hk.1.2.abs_integral_integral_sub_le hl.1.2 (h.1.mono fun _ hx ↦ hx.2)
-  have h₃ := hk.2.2.abs_integral_integral_sub_le hl.2.2 (h.2.mono fun _ hx ↦ hx.2)
-  rw [abs_le] at h₁ h₂ h₃ ⊢
+  simp only [aestronglyMeasurable_add_measure_iff] at hk hl
+  simp only [ae_add_measure_iff, ← Real.norm_eq_abs] at h
+  have h₁ := hk.1.1.norm_integral_integral_sub_le hl.1.1 (h.1.mono fun _ hx ↦ hx.1)
+  have h₂ := hk.1.2.norm_integral_integral_sub_le hl.1.2 (h.1.mono fun _ hx ↦ hx.2)
+  have h₃ := hk.2.2.norm_integral_integral_sub_le hl.2.2 (h.2.mono fun _ hx ↦ hx.2)
+  simp only [probReal_univ, mul_one, Real.norm_eq_abs, abs_le] at h₁ h₂ h₃ ⊢
   constructor <;> linarith
 
-end MeasureTheory.Integrable
+end MeasureTheory.AEStronglyMeasurable

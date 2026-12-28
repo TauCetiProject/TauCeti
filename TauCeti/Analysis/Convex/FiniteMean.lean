@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Analysis.Convex.Jensen
 public import Mathlib.Topology.Algebra.Module.Basic
@@ -22,7 +23,8 @@ The mean `m = (card ι)⁻¹ • ∑ i, z i` of a finite family `z : ι → E` i
 inversion, the mean of the empty family is `0`. For a nonempty family this is the affine
 `Finset.centroid`, which has no canonical value on the empty family. Mathlib's average
 `Finset.expect` needs a `ℚ≥0`-module structure, which a vector space over a general field, such
-as an inner product space over `ℝ` or `ℂ`, does not carry as an instance.
+as an inner product space over `ℝ` or `ℂ`, does not carry as an instance; for scalars in a field of
+characteristic zero the two agree (`TauCeti.finiteMean_eq_expect`).
 
 Over a field of characteristic zero, this file records the identities of descriptive statistics
 used for sample means and scatter operators: the sum of a family is its size times its mean, the
@@ -79,6 +81,7 @@ The definition of the sample variance follows `NASC/MonteCarlo/Sampling.lean`
 public section
 
 open Finset
+open scoped BigOperators
 
 namespace TauCeti
 
@@ -96,6 +99,11 @@ theorem finiteMean_def (z : ι → E) : finiteMean R z = univ.centerMass (fun _ 
 theorem finiteMean_eq_inv_smul_sum (z : ι → E) :
     finiteMean R z = (Fintype.card ι : R)⁻¹ • ∑ i, z i := by
   simp [finiteMean_def, centerMass]
+
+/-- For scalars in a field of characteristic zero, the mean is Mathlib's average
+`Finset.expect`. -/
+theorem finiteMean_eq_expect [CharZero R] (x : ι → R) : finiteMean R x = 𝔼 i, x i := by
+  rw [finiteMean_eq_inv_smul_sum, Fintype.expect_eq_sum_div_card, smul_eq_mul, inv_mul_eq_div]
 
 /-- Taking the mean commutes with a finite sum of families. -/
 theorem finiteMean_sum {κ : Type*} (f : ι → κ → E) (s : Finset κ) :

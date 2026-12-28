@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.PositiveDefinite.Kernel.RandomFourier.Basic
 import TauCeti.Analysis.Bochner.Gaussian.Basic
@@ -25,7 +24,8 @@ import TauCeti.Probability.Distributions.Chi.Gaussian
   `∫ cos ⟪ω, x - y⟫ dΛ + ∫ cos ⟪ω, x + y⟫ dΛ`.
 * **The Gaussian kernel.** For frequencies with the centred Gaussian law of covariance `2γ I`, the
   mean is `exp (-γ ‖x - y‖²)`, and `σ² = 2dγ`.
-* **The bounds on `ℝᵈ`**, for `D` features indexed by `Fin D` and a compact set.
+* **The bounds on `ℝᵈ`**, for `D` features indexed by `Fin D`, a probability spectral
+  measure of standard deviation `σ` and any set `M` with `0 < ε ≤ σ diam M`.
 -/
 
 public section
@@ -51,50 +51,46 @@ example (t : ℝ) : ∫ b, cos (t + b) ∂uniformMeasure 0 (2 * π) = 0 := by
 
 /-- Half of the phases lie in `[0, π]`. -/
 example : (uniformMeasure 0 (2 * π)).real (Icc 0 π) = 1 / 2 := by
-  have h : Icc 0 π ∩ Ioc 0 (2 * π) = Ioc 0 π := by
-    ext b
-    simp only [mem_inter_iff, mem_Icc, mem_Ioc]
-    constructor
-    · rintro ⟨⟨-, h₁⟩, h₂, -⟩
-      exact ⟨h₂, h₁⟩
-    · rintro ⟨h₁, h₂⟩
-      exact ⟨⟨h₁.le, h₂⟩, h₁, by linarith [pi_pos]⟩
-  rw [measureReal_def, uniformMeasure_apply, h, volume_Ioc, sub_zero, sub_zero,
-    ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_ofReal two_pi_pos.le,
-    ENNReal.toReal_ofReal pi_pos.le]
+  have := isProbabilityMeasure_uniformMeasure two_pi_pos
+  -- The phases are positive, so the lower end of the interval does not matter.
+  have h : (Icc 0 π : Set ℝ) =ᵐ[uniformMeasure 0 (2 * π)] Iic π := by
+    filter_upwards [ae_mem_Ioc_uniformMeasure] with b hb
+    exact ⟨fun h ↦ h.2, fun h ↦ ⟨hb.1.le, h⟩⟩
+  rw [measureReal_congr h, ← cdf_eq_real, cdf_uniformMeasure two_pi_pos, ite_eq_right pi_pos.not_ge,
+    ite_eq_right (by linarith [pi_pos])]
   field_simp
+  norm_num
 
 /-- The phases have no mass on `[2π, 3π]`. -/
-example : uniformMeasure 0 (2 * π) (Icc (2 * π) (3 * π)) = 0 := by
-  have h : Icc (2 * π) (3 * π) ∩ Ioc 0 (2 * π) ⊆ {2 * π} := fun b hb ↦
-    le_antisymm hb.2.2 hb.1.1
-  rw [uniformMeasure_apply, measure_mono_null h (measure_singleton _), mul_zero]
+example : uniformMeasure 0 (2 * π) (Icc (2 * π) (3 * π)) = 0 :=
+  measure_mono_null Icc_subset_Ici_self (by simp [uniformMeasure_Ici two_pi_pos.le two_pi_pos.le])
 
 /-- One feature with frequency `0`. -/
 example (b x y : ℝ) : rffKernel (fun _ : Fin 1 ↦ ((0 : ℝ), b)) x y = 2 * cos b ^ 2 := by
-  simp [rffKernel_def, sq, mul_assoc]
+  simp [rffKernel_eq_inv_mul_sum, sq, mul_assoc]
 
 /-- The mean of one feature with frequency `0` is `1`. -/
 example (x y : ℝ) : ∫ s, rffKernel s x y ∂(Measure.pi fun _ : Fin 1 ↦
     (Measure.dirac (0 : ℝ)).prod (uniformMeasure 0 (2 * π))) = 1 := by
-  simp [integral_rffKernel]
+  simp
 
 /-- The random kernel is not a function of `x - y`: it is `2` at `(0, 0)`. -/
 example : rffKernel (fun _ : Fin 1 ↦ ((1 : ℝ), (0 : ℝ))) 0 0 = 2 := by
-  simp [rffKernel_def]
+  simp [rffKernel_eq_inv_mul_sum]
 
 /-- The random kernel is not a function of `x - y`: it is `0` at `(π / 2, π / 2)`. -/
 example : rffKernel (fun _ : Fin 1 ↦ ((1 : ℝ), (0 : ℝ))) (π / 2) (π / 2) = 0 := by
-  simp [rffKernel_def]
+  simp [rffKernel_eq_inv_mul_sum]
 
 /-- Without phases, the mean has a second term, which is a function of `x + y`. -/
 example (Λ : Measure ℝ) [IsProbabilityMeasure Λ] (x y : ℝ) :
     ∫ ω, rffKernel (fun _ : Fin 1 ↦ (ω, (0 : ℝ))) x y ∂Λ =
       ∫ ω, cos ⟪ω, x - y⟫ ∂Λ + ∫ ω, cos ⟪ω, x + y⟫ ∂Λ := by
   have hi (u : ℝ) : Integrable (fun ω : ℝ ↦ cos ⟪ω, u⟫) Λ :=
-    .of_bound (by fun_prop) 1 (.of_forall fun ω ↦ abs_cos_le_one _)
+    by simpa only [RCLike.re_to_complex, Complex.exp_ofReal_mul_I_re] using
+      (integrable_exp_inner_mul_I (μ := Λ) u).re
   rw [← integral_add (hi _) (hi _)]
-  simp [rffKernel_def, two_mul_cos_mul_cos, sub_mul, add_mul]
+  simp [rffKernel_eq_inv_mul_sum, two_mul_cos_mul_cos, sub_mul, add_mul]
 
 variable {d : ℕ}
 
@@ -117,7 +113,8 @@ example {γ : ℝ} (hγ : 0 ≤ γ) : ∫ ω, ‖ω‖ ^ 2
   rw [integral_const_mul, integral_norm_sq_stdGaussian, finrank_euclideanSpace_fin]
   ring
 
-/-- The two bounds on `ℝᵈ`, for a kernel `k` with spectral measure `Λ`. -/
+/-- The two bounds on `ℝᵈ`, for a kernel `k` whose spectral measure `Λ` is a probability
+measure. -/
 example {D : ℕ} (Λ : Measure (EuclideanSpace ℝ (Fin d))) [IsProbabilityMeasure Λ]
     (k : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) → ℝ)
     (hk : ∀ x y, k x y = ∫ ω, cos ⟪ω, x - y⟫ ∂Λ) :

@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Function.L1Space.CenteredMoment
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
+import TauCeti.MeasureTheory.Integral.Bochner.Domination
 
 /-!
 # Characteristic functions: kernel integrability, linearity, vanishing and continuity
@@ -265,19 +265,20 @@ theorem continuous_integral_cos_inner_sub :
   exact continuous_re.comp
     (continuous_charFun_of_opensMeasurableSpace.comp (continuous_fst.sub continuous_snd))
 
-/-- If `‖ω‖` is integrable for the finite measure `μ`, the kernel `(x, y) ↦ ∫ cos ⟪ω, x - y⟫ dμ(ω)`
-varies by at most `∫ ‖ω‖ dμ` times the displacement of its two arguments. -/
+omit [IsFiniteMeasure μ] in
+/-- If `‖ω‖` is integrable for the measure `μ`, the kernel `(x, y) ↦ ∫ cos ⟪ω, x - y⟫ dμ(ω)` varies
+by at most `∫ ‖ω‖ dμ` times the displacement of its two arguments. The measure need not be finite:
+if the cosine is not integrable for one pair of points, it is so for none, and the kernel is `0`. -/
 theorem _root_.MeasureTheory.Integrable.abs_integral_cos_inner_sub_sub_le
     (hμ : Integrable (fun ω ↦ ‖ω‖) μ) (x y x' y' : E) :
     |∫ ω, Real.cos ⟪ω, x - y⟫ ∂μ - ∫ ω, Real.cos ⟪ω, x' - y'⟫ ∂μ| ≤
       (∫ ω, ‖ω‖ ∂μ) * (‖x - x'‖ + ‖y - y'‖) := by
-  have hi (u : E) : Integrable (fun ω ↦ Real.cos ⟪ω, u⟫) μ :=
-    .of_bound (Real.continuous_cos.comp
-      (continuous_id.inner continuous_const)).measurable.aestronglyMeasurable 1
-      (.of_forall fun ω ↦ Real.abs_cos_le_one _)
-  rw [← integral_sub (hi _) (hi _), ← integral_mul_const, ← Real.norm_eq_abs]
-  refine norm_integral_le_of_norm_le (hμ.mul_const _) (.of_forall fun ω ↦ ?_)
-  refine (Real.abs_cos_sub_cos_le _ _).trans ?_
+  have hm (u : E) : AEStronglyMeasurable (fun ω ↦ Real.cos ⟪ω, u⟫) μ :=
+    (Real.continuous_cos.comp
+      (continuous_id.inner continuous_const)).measurable.aestronglyMeasurable
+  rw [← integral_mul_const, ← Real.norm_eq_abs]
+  refine (hm _).norm_integral_sub_integral_le_of_norm_sub_le (hm _) (hμ.mul_const _)
+    (.of_forall fun ω ↦ (Real.abs_cos_sub_cos_le _ _).trans ?_)
   rw [← inner_sub_right, sub_sub_sub_comm]
   exact (abs_real_inner_le_norm _ _).trans
     (mul_le_mul_of_nonneg_left (norm_sub_le _ _) (norm_nonneg _))

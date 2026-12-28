@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Integral.PiSystem
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.Probability.HasLaw
+import TauCeti.MeasureTheory.Integral.Bochner.Domination
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -55,9 +56,10 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 * `MeasureTheory.Integrable.integral_norm_mul_mul_prod_le`: the integrated norm of a separated
   product `k z.1 * g z.2` times an a.e. bounded weight is at most the weight bound times the
   product of the integrated norms of the factors.
-* `MeasureTheory.Integrable.abs_integral_integral_sub_le`: the iterated integrals of two integrable
-  functions which differ by at most `ε` almost everywhere differ by at most `ε`, for probability
-  measures.
+* `MeasureTheory.norm_integral_integral_sub_le` and
+  `MeasureTheory.AEStronglyMeasurable.norm_integral_integral_sub_le`: the iterated integrals of two
+  functions which differ by at most `ε` almost everywhere differ by at most `ε` times the masses of
+  the two finite measures.
 * `TauCeti.lintegral_mul_setLIntegral_eq` exchanges a weighted integral of set integrals over an
   arbitrary parameter measure with the corresponding integral over the sections of the truncating
   relation.
@@ -1159,20 +1161,40 @@ theorem Integrable.integral_norm_mul_mul_prod_le {𝕜 X Y : Type*} [NonUnitalNo
       integral_mono_of_nonneg (ae_of_all _ fun _ ↦ norm_nonneg _) hM hdom
     _ = _ := by rw [integral_const_mul, hprod, mul_assoc]
 
-/-- The double integrals of two kernels which differ by at most `ε` almost everywhere, at two
-probability measures, differ by at most `ε`. -/
-theorem Integrable.abs_integral_integral_sub_le {X Y : Type*} [MeasurableSpace X]
-    [MeasurableSpace Y] {k l : X → Y → ℝ} {μ : Measure X} {ν : Measure Y} [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] (hk : Integrable (Function.uncurry k) (μ.prod ν))
-    (hl : Integrable (Function.uncurry l) (μ.prod ν)) {ε : ℝ}
-    (h : ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, |k x y - l x y| ≤ ε) :
-    |∫ x, ∫ y, k x y ∂ν ∂μ - ∫ x, ∫ y, l x y ∂ν ∂μ| ≤ ε := by
-  have hsub := integral_integral_sub hk hl
-  simp only [Function.uncurry_apply_pair] at hsub
-  rw [← hsub, ← Real.norm_eq_abs]
-  refine (norm_integral_le_of_norm_le_const (C := ε) ?_).trans_eq (by simp)
-  filter_upwards [h] with x hx
-  exact (norm_integral_le_of_norm_le_const hx).trans_eq (by simp)
+/-- **Iterated integrals of two functions which differ by at most `ε`** almost everywhere, at two
+finite measures, differ by at most `ε` times the masses of the measures. The functions need only be
+measurable in the second variable, and their integrals over it in the first; for functions which are
+measurable for the product measure see
+`MeasureTheory.AEStronglyMeasurable.norm_integral_integral_sub_le`. -/
+theorem norm_integral_integral_sub_le {X Y F : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {k l : X → Y → F} {μ : Measure X} {ν : Measure Y}
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hk : ∀ᵐ x ∂μ, AEStronglyMeasurable (k x) ν)
+    (hl : ∀ᵐ x ∂μ, AEStronglyMeasurable (l x) ν)
+    (hk' : AEStronglyMeasurable (fun x ↦ ∫ y, k x y ∂ν) μ)
+    (hl' : AEStronglyMeasurable (fun x ↦ ∫ y, l x y ∂ν) μ) {ε : ℝ}
+    (h : ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, ‖k x y - l x y‖ ≤ ε) :
+    ‖∫ x, ∫ y, k x y ∂ν ∂μ - ∫ x, ∫ y, l x y ∂ν ∂μ‖ ≤
+      ε * ν.real Set.univ * μ.real Set.univ := by
+  refine (hk'.norm_integral_sub_integral_le_of_norm_sub_le hl'
+    (integrable_const (ε * ν.real Set.univ)) ?_).trans_eq
+    (by rw [integral_const, smul_eq_mul, mul_comm])
+  filter_upwards [hk, hl, h] with x hkx hlx hx
+  exact (hkx.norm_integral_sub_integral_le_of_norm_sub_le hlx (integrable_const ε) hx).trans_eq
+    (by rw [integral_const, smul_eq_mul, mul_comm])
+
+/-- The iterated integrals of two functions which are measurable for the product of two finite
+measures and differ by at most `ε` almost everywhere differ by at most `ε` times the masses of the
+measures. -/
+theorem AEStronglyMeasurable.norm_integral_integral_sub_le {X Y F : Type*} [MeasurableSpace X]
+    [MeasurableSpace Y] [NormedAddCommGroup F] [NormedSpace ℝ F] {k l : X → Y → F} {μ : Measure X}
+    {ν : Measure Y} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (hk : AEStronglyMeasurable (Function.uncurry k) (μ.prod ν))
+    (hl : AEStronglyMeasurable (Function.uncurry l) (μ.prod ν)) {ε : ℝ}
+    (h : ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, ‖k x y - l x y‖ ≤ ε) :
+    ‖∫ x, ∫ y, k x y ∂ν ∂μ - ∫ x, ∫ y, l x y ∂ν ∂μ‖ ≤
+      ε * ν.real Set.univ * μ.real Set.univ :=
+  MeasureTheory.norm_integral_integral_sub_le hk.prodMk_left hl.prodMk_left hk.integral_prod_right'
+    hl.integral_prod_right' h
 
 end MeasureTheory
 

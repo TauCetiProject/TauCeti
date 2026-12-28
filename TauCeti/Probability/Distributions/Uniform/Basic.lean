@@ -651,6 +651,7 @@ theorem measurable_uniformMeasure : Measurable fun p : ℝ × ℝ => uniformMeas
 
 /-- The mean of `cos (t + n b)` over a phase `b` uniform on `[0, 2π]` is `0`, for an integer
 `n ≠ 0`. -/
+@[simp]
 theorem integral_cos_add_intCast_mul_uniformMeasure (t : ℝ) {n : ℤ} (hn : n ≠ 0) :
     ∫ b, Real.cos (t + n * b) ∂uniformMeasure 0 (2 * Real.pi) = 0 := by
   have hn' : (n : ℝ) ≠ 0 := Int.cast_ne_zero.2 hn
@@ -659,6 +660,7 @@ theorem integral_cos_add_intCast_mul_uniformMeasure (t : ℝ) {n : ℤ} (hn : n 
 
 /-- The mean of `2 cos (a + b) cos (c + b)` over a phase `b` uniform on `[0, 2π]` is `cos (a - c)`,
 for all real `a` and `c`. -/
+@[simp]
 theorem integral_two_mul_cos_mul_cos_uniformMeasure (a c : ℝ) :
     ∫ b, 2 * Real.cos (a + b) * Real.cos (c + b) ∂uniformMeasure 0 (2 * Real.pi) =
       Real.cos (a - c) := by

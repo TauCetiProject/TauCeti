@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Analysis.PositiveDefinite.Kernel.RandomFourier.Basic
-import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.Probability.Moments.Basic
@@ -27,6 +25,8 @@ Let `Λ` be a probability measure on a real inner product space `E` of finite di
 * `TauCeti.measureReal_exists_le_abs_rffKernel_sub_le`: the uniform bound, for
   `0 < ε ≤ σ diam M`. As `M` is arbitrary, the event need not be measurable, and `P` is the outer
   measure.
+* `TauCeti.measureReal_le_iSup_abs_rffKernel_sub_le`: the same bound for the event that the supremum
+  of the error over `K × K` is at least `ε`, for a compact set `K`.
 
 ## Implementation notes
 
@@ -61,22 +61,8 @@ open scoped NNReal RealInnerProductSpace
 
 namespace TauCeti
 
-variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable {ι E : Type*} [Fintype ι] [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] {Λ : Measure E}
-
-omit [InnerProductSpace ℝ E] in
-/-- The second moment of `2 ‖ω‖ + m`, for `m` the mean of `‖ω‖`, is at most nine times the second
-moment of `‖ω‖`. -/
-private theorem integral_two_mul_norm_add_sq_le [IsProbabilityMeasure Λ]
-    (hΛ : MemLp (fun ω : E ↦ ‖ω‖) 2 Λ) :
-    ∫ ω, (2 * ‖ω‖ + ∫ ω', ‖ω'‖ ∂Λ) ^ 2 ∂Λ ≤ 9 * ∫ ω, ‖ω‖ ^ 2 ∂Λ := by
-  -- The variance of `‖ω‖` is nonnegative.
-  have hvar := ProbabilityTheory.variance_nonneg (fun ω : E ↦ ‖ω‖) Λ
-  rw [ProbabilityTheory.variance_eq_sub hΛ] at hvar
-  simp only [Pi.pow_apply] at hvar
-  simp only [add_comm (2 * ‖_‖)]
-  rw [integral_add_mul_sq hΛ]
-  linear_combination 5 * hvar
 
 omit [InnerProductSpace ℝ E] in
 /-- Markov's inequality for the square of the Lipschitz constant of the error. -/
@@ -87,25 +73,18 @@ private theorem measureReal_le_two_mul_finiteMean_norm_add_le [Nonempty ι]
       9 * (∫ ω, ‖ω‖ ^ 2 ∂Λ) / t ^ 2 := by
   have := isProbabilityMeasure_uniformMeasure two_pi_pos
   set m := ∫ ω, ‖ω‖ ∂Λ
-  set P := Λ.prod (uniformMeasure 0 (2 * π))
-  have hint : Integrable (fun p : E × ℝ ↦ (2 * ‖p.1‖ + m) ^ 2) P :=
-    ((hΛ.const_mul 2).add (memLp_const m)).integrable_sq.comp_fst _
-  -- The square of the mean is at most the mean of the squares.
-  have hconv : ConvexOn ℝ Set.univ fun u : ℝ ↦ (2 * u + m) ^ 2 := by
-    simpa [Function.comp_def] using (even_two.convexOn_pow (𝕜 := ℝ)).comp_affineMap
-      ((2 : ℝ) • AffineMap.id ℝ ℝ + AffineMap.const ℝ ℝ m)
-  have hsq (s : ι → E × ℝ) : (2 * finiteMean ℝ (fun j ↦ ‖(s j).1‖) + m) ^ 2 ≤
-      finiteMean ℝ fun j ↦ (2 * ‖(s j).1‖ + m) ^ 2 :=
-    hconv.map_finiteMean_le (z := fun j ↦ ‖(s j).1‖) fun _ ↦ Set.mem_univ _
-  have hmarkov := mul_meas_ge_le_integral_of_nonneg (μ := Measure.pi fun _ : ι ↦ P)
-    (.of_forall fun s ↦ (sq_nonneg _).trans (hsq s))
-    (memLp_one_iff_integrable.1 (memLp_one_iff_integrable.2 hint).finiteMean_pi) (t ^ 2)
-  rw [integral_finiteMean_pi hint, integral_fun_fst fun ω ↦ (2 * ‖ω‖ + m) ^ 2, probReal_univ,
-    one_smul] at hmarkov
-  rw [le_div_iff₀' (by positivity)]
-  refine (mul_le_mul_of_nonneg_left (measureReal_mono fun s hs ↦ ?_) (by positivity)).trans
-    (hmarkov.trans (integral_two_mul_norm_add_sq_le hΛ))
-  exact (pow_le_pow_left₀ ht.le hs 2).trans (hsq s)
+  have hmean (s : ι → E × ℝ) : 2 * finiteMean ℝ (fun j ↦ ‖(s j).1‖) + m =
+      finiteMean ℝ fun j ↦ 2 * ‖(s j).1‖ + m := by
+    simp only [finiteMean_eq_expect, Finset.expect_add_distrib, Finset.mul_expect,
+      Fintype.expect_const]
+  simp only [hmean]
+  refine (measureReal_le_finiteMean_pi_le (f := fun p : E × ℝ ↦ 2 * ‖p.1‖ + m)
+    (((hΛ.const_mul 2).add (memLp_const m)).comp_fst _) ht).trans ?_
+  rw [integral_fun_fst fun ω ↦ (2 * ‖ω‖ + m) ^ 2, probReal_univ, one_smul]
+  gcongr
+  have h := integral_mul_add_mul_integral_sq_le hΛ (a := 2) (b := 1) (by norm_num)
+  norm_num at h
+  exact h
 
 /-- The union bound over the pairs of points of a finite set, at three quarters of the error. -/
 private theorem measureReal_exists_mem_finset_le [OpensMeasurableSpace E]
@@ -174,7 +153,7 @@ private theorem nine_mul_sq_div_sq_eq {ε σ q : ℝ} (hε : 0 < ε) (hσ : 0 < 
   ring
 
 /-- Off the two exceptional events the error is less than `ε` on the whole set. -/
-private theorem abs_rffKernel_sub_lt [OpensMeasurableSpace E] [IsFiniteMeasure Λ]
+private theorem abs_rffKernel_sub_lt [OpensMeasurableSpace E]
     (hΛ : Integrable (fun ω : E ↦ ‖ω‖) Λ) {s : ι → E × ℝ} {ε r : ℝ} {x y x' y' : E} (hr : 0 < r)
     (hx : ‖x - x'‖ ≤ r) (hy : ‖y - y'‖ ≤ r)
     (hL : 2 * finiteMean ℝ (fun j ↦ ‖(s j).1‖) + ∫ ω, ‖ω‖ ∂Λ < ε / (8 * r))
@@ -228,8 +207,8 @@ private theorem measureReal_exists_le_of_isCover [Nonempty ι] [OpensMeasurableS
 
 /-- **The uniform error of random Fourier features**: let `Λ` be a probability measure on a real
 inner product space of finite dimension `d`, with `σ² = ∫ ‖ω‖² dΛ`, and let `0 < ε ≤ σ diam M`. For
-`D` independent pairs of a frequency with law `Λ` and a phase uniform on `[0, 2π]`, the error of the
-random kernel is at least `ε` somewhere on `M × M` with probability at most
+`D` pairs of a frequency and a phase drawn independently from `Λ.prod (uniformMeasure 0 (2 * π))`,
+the error of the random kernel is at least `ε` somewhere on `M × M` with probability at most
 `98 (σ diam M / ε)² exp (-D ε² / (32 (d + 1)))`. As `M` is arbitrary, this event need not be
 measurable: the bound is for its outer probability, which is its probability if it is measurable.
 
@@ -257,8 +236,9 @@ theorem measureReal_exists_le_abs_rffKernel_sub_le [FiniteDimensional ℝ E]
     rw [hq, hH, Fintype.card_eq_zero, Nat.cast_zero, zero_mul, zero_div, neg_zero, exp_zero] at hq1
     nlinarith
   have hσ0 : 0 < σ := pos_of_mul_pos_left (hε.trans_le hεM) diam_nonneg
-  have hΛ : MemLp (fun ω : E ↦ ω) 2 Λ :=
-    aestronglyMeasurable_id.memLp_two_of_integral_norm_sq_ne_zero (sqrt_pos.1 hσ0).ne'
+  have hΛ : MemLp (fun ω : E ↦ ‖ω‖) 2 Λ :=
+    continuous_norm.aestronglyMeasurable.memLp_two_of_integral_norm_sq_ne_zero
+      (by simpa only [norm_norm] using (sqrt_pos.1 hσ0).ne')
   have hM : Bornology.IsBounded M := by
     by_contra h
     rw [diam_eq_zero_of_unbounded h, mul_zero] at hεM
@@ -280,12 +260,41 @@ theorem measureReal_exists_le_abs_rffKernel_sub_le [FiniteDimensional ℝ E]
     refine hcard.trans_eq (congrArg (· ^ _) (congrArg (1 + ·) ?_))
     rw [hr, hR]
     field_simp
-  refine (measureReal_exists_le_of_isCover hΛ.norm hr0 hN hε).trans ?_
+  refine (measureReal_exists_le_of_isCover hΛ hr0 hN hε).trans ?_
   have hexp : (Fintype.card ι * ε ^ 2 / 32 : ℝ) = (finrank ℝ E + 1) * H := by
     rw [hH]
     field_simp
   rw [hexp, ← sq_sqrt (integral_nonneg fun ω : E ↦ sq_nonneg ‖ω‖), ← hσ, hr,
     nine_mul_sq_div_sq_eq hε hσ0 hq0]
   linarith [two_mul_sq_mul_exp_le hA hq hq1 N.card.cast_nonneg hcard']
+
+/-- **The largest error of random Fourier features on a compact set**: for `K` compact and
+`0 < ε ≤ σ diam K`, the supremum of the error over `K × K` is at least `ε` with probability at most
+`98 (σ diam K / ε)² exp (-D ε² / (32 (d + 1)))`, for `D` pairs of a frequency and a phase drawn
+independently from `Λ.prod (uniformMeasure 0 (2 * π))`. The condition on `ε` excludes an empty
+`K`. -/
+theorem measureReal_le_iSup_abs_rffKernel_sub_le [FiniteDimensional ℝ E]
+    [OpensMeasurableSpace E] [IsProbabilityMeasure Λ] {K : Set E} (hK : IsCompact K) {ε : ℝ}
+    (hε : 0 < ε) (hεK : ε ≤ √(∫ ω, ‖ω‖ ^ 2 ∂Λ) * diam K) :
+    (Measure.pi fun _ : ι ↦ Λ.prod (uniformMeasure 0 (2 * π))).real
+        {s | ε ≤ ⨆ p : K × K, |rffKernel s p.1 p.2 - ∫ ω, cos ⟪ω, (p.1 - p.2 : E)⟫ ∂Λ|} ≤
+      98 * (√(∫ ω, ‖ω‖ ^ 2 ∂Λ) * diam K / ε) ^ 2 *
+        exp (-(Fintype.card ι * ε ^ 2) / (32 * (finrank ℝ E + 1))) := by
+  have := isProbabilityMeasure_uniformMeasure two_pi_pos
+  refine (measureReal_mono fun s hs ↦ ?_).trans
+    (measureReal_exists_le_abs_rffKernel_sub_le hε hεK)
+  have hne : Nonempty K := by
+    by_contra h
+    rw [Set.not_nonempty_iff_eq_empty'.1 h, diam_empty, mul_zero] at hεK
+    exact hεK.not_gt hε
+  have := isCompact_iff_compactSpace.1 hK
+  -- The error is continuous, so it attains its supremum on `K × K`.
+  have hc : Continuous fun p : K × K ↦
+      |rffKernel s p.1 p.2 - ∫ ω, cos ⟪ω, (p.1 - p.2 : E)⟫ ∂Λ| :=
+    (((continuous_rffKernel s).sub continuous_integral_cos_inner_sub).comp
+      (continuous_subtypeVal.prodMap continuous_subtypeVal)).abs
+  obtain ⟨⟨⟨x, hx⟩, ⟨y, hy⟩⟩, -, hp⟩ :=
+    isCompact_univ.exists_isMaxOn Set.univ_nonempty hc.continuousOn
+  exact ⟨x, hx, y, hy, hs.trans (ciSup_le fun q ↦ hp (Set.mem_univ q))⟩
 
 end TauCeti
