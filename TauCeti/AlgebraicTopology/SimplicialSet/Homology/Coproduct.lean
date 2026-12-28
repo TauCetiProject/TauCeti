@@ -50,15 +50,20 @@ variable (C : Type u) [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C] (R 
 
 variable {J : Type u'} [Category.{v'} J] [HasColimitsOfShape J (Type w)]
 
+/-- The functor of `n`-chains `X ↦ (X.chainComplex R).X n` preserves colimits of every shape `J`
+that the category of `w`-small types has colimits of. -/
+instance (n : ℕ) : PreservesColimitsOfShape J
+    ((SSet.chainComplexFunctor.{w} C).obj R ⋙ HomologicalComplex.eval C _ n) :=
+  -- Degree `n` of `X.chainComplex R` is evaluation at `⦋n⦌` followed by `sigmaConst.obj R`,
+  -- by definition of `alternatingFaceMapComplex` (`alternatingFaceMapComplex_obj_X` and
+  -- `alternatingFaceMapComplex_map_f` are `rfl`); both factors preserve colimits.
+  inferInstanceAs (PreservesColimitsOfShape J
+    ((evaluation SimplexCategoryᵒᵖ (Type w)).obj (Opposite.op ⦋n⦌) ⋙ sigmaConst.obj R))
+
 /-- The simplicial chain complex functor `X ↦ X.chainComplex R` preserves colimits of every shape
 `J` that the category of `w`-small types has colimits of. -/
 instance : PreservesColimitsOfShape J ((SSet.chainComplexFunctor.{w} C).obj R) :=
-  HomologicalComplex.preservesColimitsOfShape_of_eval _ fun n ↦
-    -- Degree `n` of `X.chainComplex R` is evaluation at `⦋n⦌` followed by `sigmaConst.obj R`,
-    -- by definition of `alternatingFaceMapComplex` (`alternatingFaceMapComplex_obj_X` and
-    -- `alternatingFaceMapComplex_map_f` are `rfl`); both factors preserve colimits.
-    inferInstanceAs (PreservesColimitsOfShape J
-      ((evaluation SimplexCategoryᵒᵖ (Type w)).obj (Opposite.op ⦋n⦌) ⋙ sigmaConst.obj R))
+  HomologicalComplex.preservesColimitsOfShape_of_eval _ inferInstance
 
 end TauCeti
 

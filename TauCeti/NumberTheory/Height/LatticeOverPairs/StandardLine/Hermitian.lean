@@ -37,7 +37,7 @@ theorem covolumeLE_standardLine_iff_forall_embedding {K : Type*} [Field K]
     Complex.range_ringEquiv_apply_eq_range_embedding, Set.forall_mem_range]
 
 /-- For an integral scalar the embedding test computes the norms in the trivial hermitian line. -/
-theorem covolumeLE_standardLine_iff_forall_norm_trivial {K : Type*} [Field K] [NumberField K]
+theorem covolumeLE_standardLine_iff_forall_norm_trivial {K : Type*} [Field K]
     (f : K →+* ℂ) (x : 𝓞 K) {c : ℝ} :
     standardLine.CovolumeLE (fun _ : Unit ↦ f x) c ↔
       ∀ η : K →+* ℂ, ((HermitianMetric.trivial K).norm η (1 ⊗ₜ x)) ^ 2 ≤ Real.exp c := by
