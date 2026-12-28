@@ -67,8 +67,10 @@ attaining `‖a‖` at `a` restricts to a pure state of `A`
 * `TauCeti.exists_mem_extremePoints_stateSpace_apply_eq_norm_of_nonneg` and
   `TauCeti.exists_mem_extremePoints_stateSpace_apply_eq_norm_of_nonneg_of_ne_zero`: for `0 ≤ a`
   (assuming `[Nontrivial A]`, or `a ≠ 0`), a pure state takes the value `‖a‖` at `a`.
-* `TauCeti.exists_mem_extremePoints_stateSpace_apply_star_mul_self_eq_norm_sq`: assuming
-  `[Nontrivial A]`, a pure state takes the value `‖a‖ ^ 2` at `star a * a`.
+* `TauCeti.exists_mem_extremePoints_stateSpace_apply_star_mul_self_eq_norm_sq` and
+  `TauCeti.exists_mem_extremePoints_stateSpace_apply_star_mul_self_eq_norm_sq_of_ne_zero`:
+  assuming `[Nontrivial A]` (or `a ≠ 0`), a pure state takes the value `‖a‖ ^ 2` at
+  `star a * a`.
 
 ## References
 
@@ -382,6 +384,13 @@ theorem exists_mem_extremePoints_stateSpace_apply_star_mul_self_eq_norm_sq [Nont
   obtain ⟨φ, hφ, hφa⟩ :=
     exists_mem_extremePoints_stateSpace_apply_eq_norm_of_nonneg (star_mul_self_nonneg a)
   exact ⟨φ, hφ, by simpa [CStarRing.norm_star_mul_self, sq] using hφa⟩
+
+/-- For any nonzero element `a` of a possibly nonunital C⋆-algebra, there is a pure state taking
+the value `‖a‖ ^ 2` at `star a * a`. -/
+theorem exists_mem_extremePoints_stateSpace_apply_star_mul_self_eq_norm_sq_of_ne_zero {a : A}
+    (ha : a ≠ 0) : ∃ φ ∈ extremePoints ℝ (stateSpace A), φ (star a * a) = ‖a‖ ^ 2 :=
+  have : Nontrivial A := ⟨a, 0, ha⟩
+  exists_mem_extremePoints_stateSpace_apply_star_mul_self_eq_norm_sq a
 
 end PureState
 
