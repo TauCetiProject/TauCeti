@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Specialization
-public import TauCeti.Topology.LocalSpace
 public import TauCeti.Topology.Spectral.WLocal.Basic
 
 /-! # Locality of the adic spectrum of a Tate field
@@ -33,19 +32,21 @@ open Topology IsLocalRing
 
 namespace TauCeti.ValuationSpectrum
 
-/-- The closed point of a local ring of integral elements belongs to its reduction spectrum. -/
+/-- The closed point of a local subring of power-bounded elements lies in its reduction spectrum. -/
 theorem closedPoint_mem_reductionSpectrum {A : Type*} [CommRing A] [TopologicalSpace A]
-    [NonarchimedeanRing A] [NontrivialTopology A] {Aplus : Subring A}
-    (h : Huber.IsRingOfIntegralElements Aplus) [IsLocalRing Aplus] :
+    [SeparatelyContinuousAdd A] [SeparatelyContinuousMul A] [NontrivialTopology A]
+    {Aplus : Subring A}
+    (h : ∀ x ∈ Aplus, Huber.IsPowerBounded x) [IsLocalRing Aplus] :
     closedPoint Aplus ∈ reductionSpectrum Aplus := by
   refine mem_reductionSpectrum_iff.mpr fun a ha ↦ ?_
   simp only [IsLocalRing.closedPoint, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-  exact Aplus.not_isUnit_of_isTopologicallyNilpotent h.isPowerBounded_of_mem ha
+  exact Aplus.not_isUnit_of_isTopologicallyNilpotent h ha
 
-/-- A local ring of integral elements gives a local reduction spectrum. -/
+/-- A local subring of power-bounded elements gives a local reduction spectrum. -/
 theorem isLocalSpace_reductionSpectrum {A : Type*} [CommRing A] [TopologicalSpace A]
-    [NonarchimedeanRing A] [NontrivialTopology A] {Aplus : Subring A}
-    (h : Huber.IsRingOfIntegralElements Aplus) [IsLocalRing Aplus] :
+    [SeparatelyContinuousAdd A] [SeparatelyContinuousMul A] [NontrivialTopology A]
+    {Aplus : Subring A}
+    (h : ∀ x ∈ Aplus, Huber.IsPowerBounded x) [IsLocalRing Aplus] :
     IsLocalSpace (reductionSpectrum Aplus) := by
   have hc := closedPoint_mem_reductionSpectrum h
   exact (isLocalSpace_iff _).mpr ⟨⟨closedPoint Aplus, hc⟩, fun x ↦
@@ -61,33 +62,23 @@ theorem isLocalSpace_spa_of_forall_mem_or_inv_mem (P : Huber.Pair K)
   let V : ValuationSubring K := ⟨P.plus, hK⟩
   have : IsLocalRing P.plus := V.isLocalRing
   exact (specializationHomeomorph P hK).isLocalSpace_iff.mpr
-    (isLocalSpace_reductionSpectrum P.isRingOfIntegralElements)
+    (isLocalSpace_reductionSpectrum P.isRingOfIntegralElements.isPowerBounded_of_mem)
 
-/-- A point is closed exactly when its specialization is the closed point of the ring of
-integral elements. -/
-theorem isClosed_singleton_spa_iff_specialization_eq_closedPoint (P : Huber.Pair K)
-    (hK : ∀ t : K, t ∈ P.plus ∨ t⁻¹ ∈ P.plus) (x : spa P.plus) :
-    letI : IsLocalRing P.plus := (⟨P.plus, hK⟩ : ValuationSubring K).isLocalRing
-    IsClosed ({x} : Set (spa P.plus)) ↔ (specialization x).val = closedPoint P.plus := by
-  let : IsLocalRing P.plus := (⟨P.plus, hK⟩ : ValuationSubring K).isLocalRing
-  let := isLocalSpace_spa_of_forall_mem_or_inv_mem P hK
-  let e := specializationHomeomorph P hK
-  let s : reductionSpectrum P.plus := ⟨closedPoint P.plus,
-    closedPoint_mem_reductionSpectrum P.isRingOfIntegralElements⟩
-  have hs (y : spa P.plus) : e y ⤳ s :=
-    IsInducing.subtypeVal.specializes_iff.mp (specializes_closedPoint (e y).val)
-  have hspec : e x = specialization x := congrFun (coe_specializationHomeomorph P hK) x
-  rw [← hspec, IsLocalSpace.isClosed_singleton_iff]
-  constructor
-  · intro hx
-    have h := (hx (e.symm s)).map e.continuous
-    rw [e.apply_symm_apply] at h
-    exact congrArg Subtype.val ((hs x).antisymm h).eq
-  · intro hx y
-    have he : e x = s := Subtype.ext hx
-    have h := (hs y).map e.symm.continuous
-    rw [← he, e.symm_apply_apply, e.symm_apply_apply] at h
-    exact h
+/-- A point is closed exactly when its specialization is the closed point of the valuation ring. -/
+theorem isClosed_singleton_spa_iff_specialization_eq_closedPoint
+    {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [Huber.IsHuberRing K]
+    {Kplus : Subring K} (hK : ∀ t : K, t ∈ Kplus ∨ t⁻¹ ∈ Kplus) (x : spa Kplus) :
+    letI : IsLocalRing Kplus := (⟨Kplus, hK⟩ : ValuationSubring K).isLocalRing
+    IsClosed ({x} : Set (spa Kplus)) ↔ (specialization x).val = closedPoint Kplus := by
+  let : IsLocalRing Kplus := (⟨Kplus, hK⟩ : ValuationSubring K).isLocalRing
+  have he : IsClosedEmbedding (specialization (Aplus := Kplus)) :=
+    .of_continuous_injective_isClosedMap (continuous_specialization Kplus)
+      (specialization_injective_of_forall_mem_or_inv_mem hK) (isClosedMap_specialization Kplus)
+  rw [he.isClosed_iff_image_isClosed, Set.image_singleton,
+    (isClosed_reductionSpectrum Kplus).isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed,
+    Set.image_singleton, PrimeSpectrum.isClosed_singleton_iff_isMaximal, IsLocalRing.isMaximal_iff,
+    PrimeSpectrum.ext_iff]
+  rfl
 
 /-- Under the hypotheses of `isLocalSpace_spa_of_forall_mem_or_inv_mem`, the adic spectrum has
 a unique closed point. -/
