@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import TauCeti.Analysis.Holder.OpenSet.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
 import Mathlib.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Holder.OpenSet.Comp.Left
 
 /-!
 # Hölder spaces of sections of a vector bundle
@@ -70,6 +71,9 @@ section (`TauCeti.HolderSection.toSection`), which is continuous, and differenti
   into `C^{k,α}(V)` is continuous when its pointwise readings are, by the closed graph theorem.
 * `TauCeti.FiniteBundleAtlas.memHolderSection_iff_exists_toSection_eq`: the sections with
   `C^{k,α}` readings are exactly the underlying sections of the elements of `C^{k,α}(V)`.
+* `TauCeti.FiniteBundleAtlas.MemHolderSection.of_coord_eq_clm_apply`: a section whose readings are
+  fixed linear maps applied to those of a section of class `C^{k,α}`, possibly of another bundle,
+  is of class `C^{k,α}`.
 * `TauCeti.FiniteBundleAtlas.memHolderSection_of_subsingleton`: over a manifold of dimension
   zero every section is of class `C^{k,α}`.
 
@@ -117,6 +121,21 @@ theorem eqOn_extend_coord {w : ∀ i : Fin A.n, CkHolderSpaceOn k α (A.image i)
     (hs : ∀ i, ∀ y : A.image i, w i y = A.coord i s y) (i : Fin A.n) :
     EqOn (w i).extend (A.coord i s) (A.image i) := fun y hy ↦
   ((w i).extend_apply ⟨y, hy⟩).trans (hs i ⟨y, hy⟩)
+
+/-- **Constant changes of the model fibre.** Let the charts of a finite bundle atlas `B` of a bundle
+`V'` have images inside those of the charts `σ i` of `A`, and let the reading of a section `t` of
+`V'` in chart `i` be a fixed continuous linear map applied to the reading of a section `s` of `V`.
+If `s` has `C^{k,α}` readings, so does `t`. -/
+theorem MemHolderSection.of_coord_eq_clm_apply {F' : Type*} [NormedAddCommGroup F']
+    [NormedSpace ℝ F'] {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
+    [∀ x, TopologicalSpace (V' x)] [FiberBundle F' V'] {B : FiniteBundleAtlas E M F' V'}
+    {s : ∀ x, V x} {t : ∀ x, V' x} (σ : Fin B.n → Fin A.n) (hσ : ∀ i, B.image i ≤ A.image (σ i))
+    (L : Fin B.n → F →L[ℝ] F')
+    (h : ∀ i, ∀ y ∈ B.image i, B.coord i t y = L i (A.coord (σ i) s y))
+    (hs : A.MemHolderSection k α s) : B.MemHolderSection k α t := fun i ↦ by
+  obtain ⟨f, hf⟩ := hs (σ i)
+  exact ⟨CkHolderSpaceOn.compLeftL (L i) (CkHolderSpaceOn.restrictL (hσ i) f), fun y ↦ by
+    rw [CkHolderSpaceOn.compLeftL_apply, CkHolderSpaceOn.restrictL_apply, hf, h i y y.property]⟩
 
 end FiniteBundleAtlas
 
