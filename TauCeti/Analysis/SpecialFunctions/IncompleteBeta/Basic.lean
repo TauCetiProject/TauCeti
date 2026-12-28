@@ -193,12 +193,9 @@ theorem mul_incompleteBeta_eq_add_mul_add_one_left_sub_one_right (ha : 0 < a) (b
     a * incompleteBeta a b x =
       x ^ a * (1 - x) ^ (b - 1) + (b - 1) * incompleteBeta (a + 1) (b - 1) x := by
   have hlt {t : ℝ} (ht : t ∈ uIcc 0 x) : t < 1 := ht.2.trans_lt (max_lt one_pos hx)
-  have hint {p : ℝ} (hp : 0 < p) (q : ℝ) :
-      IntervalIntegrable (fun t : ℝ => t ^ (p - 1) * (1 - t) ^ (q - 1)) volume 0 x :=
-    (intervalIntegral.intervalIntegrable_rpow' (by linarith)).mul_continuousOn
-      (ContinuousOn.rpow_const (by fun_prop) fun t ht => .inl (sub_pos.2 (hlt ht)).ne')
-  have h₁ := (hint ha b).const_mul a
-  have h₂ := (hint (by linarith : 0 < a + 1) (b - 1)).const_mul (b - 1)
+  have h₁ := (intervalIntegrable_rpow_mul_one_sub_rpow_of_lt_one ha b hx).const_mul a
+  have h₂ := (intervalIntegrable_rpow_mul_one_sub_rpow_of_lt_one (add_pos ha one_pos) (b - 1)
+    hx).const_mul (b - 1)
   have hftc := intervalIntegral.integral_eq_sub_of_hasDeriv_right
     (f := fun t : ℝ => t ^ a * (1 - t) ^ (b - 1))
     ((Real.continuous_rpow_const ha.le).continuousOn.mul
