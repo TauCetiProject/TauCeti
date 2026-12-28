@@ -15,7 +15,9 @@ A continuous multilinear map on spaces with defining seminorm families is bounde
 continuous target seminorm, by a constant times a product of finite suprema of source seminorms.
 This is the estimate needed to lift arbitrary continuous multilinear maps through the projective
 tensor topology, rather than only maps supplied with an explicit bound. More generally, the bound
-holds for a target seminorm `q` whenever `q ∘ f` is continuous at the origin.
+holds for a target seminorm `q` whenever `q ∘ f` is continuous at the origin. For jointly continuous
+bilinear maps the bound is `TauCeti.exists_bilinearMap_seminorm_bound`, and
+`TauCeti.exists_continuousBilinearMap_seminorm_bound` for a bundled `B : E₁ →L[𝕜] E₂ →L[𝕜] F`.
 
 The scaling argument reuses `MultilinearMap.bound_of_shell_of_norm_map_coord_zero` and the
 seminorm-induced normed-space argument of `Seminorm.bound_of_continuous`. No separation or

@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 
 /-!
-# Forgetting continuity of bilinear maps, and maps on finite products
+# Continuous bilinear maps and their underlying bilinear maps, and maps on finite products
 
 `ContinuousLinearMap.toLinearMap₁₂` sends a continuous bilinear map `L : E →L F →L G` to the
 underlying bilinear map `E →ₗ F →ₗ G`. This file records how it commutes with the topology-level
@@ -24,13 +24,16 @@ reproving the conversion pointwise:
 The corresponding lemmas for the normed-space operations `flip` and `bilinearComp` live in
 `TauCeti.Analysis.Normed.Operator.Bilinear`.
 
+Conversely to `ContinuousLinearMap.toLinearMap₁₂`, a jointly continuous bilinear map can be bundled
+as a continuous one:
+
+* `LinearMap.mkContinuousOfUncurry`: a bilinear map `E₁ →ₗ E₂ →ₗ F` that is jointly continuous, as
+  an element of `E₁ →L E₂ →L F`.
+
 The file also records the finite-product analogue of `ContinuousLinearMap.coprodEquivL`:
 
 * `ContinuousLinearMap.piDomainEquivL`: continuous linear maps on a finite product are families
   of continuous linear maps on the factors.
-
-In the other direction, `LinearMap.mkContinuousOfUncurry` bundles a jointly continuous bilinear map
-`E₁ →ₗ E₂ →ₗ F` as an element of `E₁ →L E₂ →L F`.
 -/
 
 public section
