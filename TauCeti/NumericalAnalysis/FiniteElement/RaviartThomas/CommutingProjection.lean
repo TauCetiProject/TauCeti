@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Field
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Space
 import TauCeti.Analysis.Normed.Operator.ObliqueProjection
+import TauCeti.LinearAlgebra.Submodule.Relation.Projective
+import TauCeti.NumericalAnalysis.FiniteElement.HDivConformity
 
 /-!
 # Correction of commuting approximations in the Raviart–Thomas spaces
@@ -125,6 +127,24 @@ theorem rtDivergenceGraph_le_prod (k : ℕ) :
   obtain ⟨v, hv, rfl, rfl⟩ := M.mem_rtDivergenceGraph_iff.mp h
   exact ⟨M.brokenPolyFieldToL2_mem_rtFamiliesL2.mpr hv, M.brokenPolyToLp_mem_brokenPolyLp.mpr
     (M.polyDivergence_mem_brokenPoly (M.mem_rtFamilies.mp hv).1)⟩
+
+/-- The discrete divergence graph is contained in the weak divergence graph. -/
+theorem hasWeakDivergenceOn_of_mem_rtDivergenceGraph {v : V} {g : W}
+    (h : (v, g) ∈ M.rtDivergenceGraph k) : HasWeakDivergenceOn volume M.domainOpens v g := by
+  obtain ⟨w, hw, rfl, rfl⟩ := M.mem_rtDivergenceGraph_iff.mp h
+  exact M.hasWeakDivergenceOn_of_mem_rtFamilies hw (M.coeFn_brokenPolyFieldToL2 w)
+    (M.coeFn_brokenPolyToLp 2 _)
+
+/-- The formal divergence of discrete fields is bounded in L² for each fixed mesh.
+Its operator norm need not be bounded under refinement. -/
+theorem exists_continuousLinearMap_rtDivergence (k : ℕ) :
+    ∃ D : (M.rtFamiliesL2 k) →L[ℝ] W,
+      ∀ v : M.rtFamiliesL2 k, ((v : V), D v) ∈ M.rtDivergenceGraph k := by
+  obtain ⟨D, hD⟩ := (M.rtDivergenceGraph k).relInv.exists_linearMap_of_mem_relImage
+    (U := ⊤) (M.rtFamiliesL2 k).subtype (fun v ↦ by
+      obtain ⟨g, hg⟩ := M.exists_mem_rtDivergenceGraph_iff.mpr v.property
+      exact Submodule.mem_relImage.mpr ⟨g, Submodule.mem_top, Submodule.mem_relInv.mpr hg⟩)
+  exact ⟨D.toContinuousLinearMap, fun v ↦ Submodule.mem_relInv.mp (hD v).2⟩
 
 /-- **Commuting projection correction.** Given approximations into the flux and
 pressure spaces with positive lower bounds there, which preserve the discrete
