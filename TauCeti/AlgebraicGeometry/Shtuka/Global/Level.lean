@@ -41,11 +41,13 @@ structure is a torsor under the finite group `GL_n(Γ(N, 𝒪_N))`.
   trivializations and back;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.restrict`,
   `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.baseChange`: restriction to a smaller level
-  and base change in `S`;
+  and base change in `S`, which are functorial and commute with each other (`restrict_restrict`,
+  `baseChange_baseChange`, `restrict_baseChange`);
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.existsUnique_smul_eq`: the action of
   `GL_n(Γ(N, 𝒪_N))` is simply transitive, and
   `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.restrict_smul`: it is compatible with
-  restriction to a smaller level;
+  restriction to a smaller level, and by
+  `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.baseChange_smul` with base change;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.nonempty`,
   `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.card_eq`: existence and number of level
   structures over a separably closed field.
@@ -330,6 +332,28 @@ theorem ext_of_trivialization {φ ψ : LevelStructure h E} (j : Fin (m + 1))
     (fun _ ↦ inferInstance) j <|
       (trivialization_hom φ j).symm.trans <| congr(($hj).hom).trans (trivialization_hom ψ j)
 
+/-- The trivializations of the level structure of `E` obtained from a level structure `φ` of `F` and
+an isomorphism `e : E ≅ F` are the restrictions of `e` to `S × N` followed by the trivializations of
+`φ`. -/
+@[simp] theorem trivialization_mapIso_trans_hom {F : GlobalShtuka ha c n x} (e : E ≅ F)
+    (φ : LevelStructure h F) (j : Fin (m + 1)) :
+    (trivialization (E := E) ((restrictLevel i h).mapIso e ≪≫ φ) j).hom =
+      (FiniteLocallyFreeSheaf.pullback (levelMap S i)).map (e.hom.hom.hom.app j) ≫
+        (trivialization φ j).hom := by
+  rw [trivialization_hom, trivialization_hom]
+  -- Components of a composite of morphisms of shtukas are composites of components, by definition.
+  exact congrArg (· ≫ _) (ModificationChain.pullback_map_app _ _ _ j)
+
+/-- The inverse form of `trivialization_mapIso_trans_hom`. -/
+@[simp] theorem trivialization_mapIso_trans_inv {F : GlobalShtuka ha c n x} (e : E ≅ F)
+    (φ : LevelStructure h F) (j : Fin (m + 1)) :
+    (trivialization (E := E) ((restrictLevel i h).mapIso e ≪≫ φ) j).inv =
+      (trivialization φ j).inv ≫
+        (FiniteLocallyFreeSheaf.pullback (levelMap S i)).map (e.inv.hom.hom.app j) := by
+  rw [trivialization_inv, trivialization_inv]
+  -- As in `trivialization_mapIso_trans_hom`.
+  exact congrArg (_ ≫ ·) (ModificationChain.pullback_map_app _ _ _ j)
+
 /-- The restriction of a level structure along `N` to `N'`, for a morphism `u : N' ⟶ N` over `X`,
 for instance for closed subschemes `N' ⊆ N` of `X`. -/
 def restrict (φ : LevelStructure h E) (u : N' ⟶ N) {i' : N' ⟶ Over.mk f} (hu : u ≫ i = i')
@@ -404,6 +428,76 @@ trivializations. -/
         pullbackFreeIso _ _)
     (trivialization_baseChange_hom φ ψ hx h' j))).trans (by simp)
 
+/-- Restricting a level structure to `N'` and then to `N''` is restricting it to `N''`. -/
+theorem restrict_restrict (φ : LevelStructure h E) (u : N' ⟶ N) {i' : N' ⟶ Over.mk f}
+    (hu : u ≫ i = i') (h' : LegsAvoid c x i') {N'' : Over (Spec (.of k))} (v : N'' ⟶ N')
+    {i'' : N'' ⟶ Over.mk f} (hv : v ≫ i' = i'') (h'' : LegsAvoid c x i'') :
+    (φ.restrict u hu h').restrict v hv h'' =
+      φ.restrict (v ≫ u) (by rw [Category.assoc, hu, hv]) h'' := by
+  refine ext_of_trivialization 0 (Iso.ext ?_)
+  simp only [trivialization_restrict_hom]
+  exact FiniteLocallyFreeSheaf.pullbackCompIsoOfEq_inv_app_comp_map_comp_pullbackFreeIso_hom
+    (levelMap_comp (f := N.hom) rfl) _ _ _ _
+
+/-- Restricting a level structure along the identity of `N` does not change it. -/
+@[simp] theorem restrict_id (φ : LevelStructure h E) (hi : 𝟙 N ≫ i = i) :
+    φ.restrict (𝟙 N) hi h = φ := by
+  -- Restriction along `𝟙 N` is idempotent, and it is injective, since `id_S × 𝟙 N` is an
+  -- isomorphism.
+  have : IsIso (levelMap (f := N.hom) S (𝟙 N)) := by
+    rw [show levelMap (f := N.hom) S (𝟙 N) = 𝟙 _ by apply pullback.hom_ext <;> simp]
+    infer_instance
+  have hφ : (φ.restrict (𝟙 N) hi h).restrict (𝟙 N) hi h = φ.restrict (𝟙 N) hi h := by
+    simp only [restrict_restrict, Category.comp_id]
+  have h₀ := (trivialization_restrict_hom _ (𝟙 N) hi h 0).symm.trans
+    (congr((trivialization $hφ 0).hom).trans (trivialization_restrict_hom φ (𝟙 N) hi h 0))
+  rw [cancel_epi, cancel_mono] at h₀
+  exact ext_of_trivialization 0 (Iso.ext (Functor.map_injective _ h₀))
+
+/-- Restriction of level structures to a smaller level commutes with base change in `S`. -/
+theorem restrict_baseChange (φ : LevelStructure h E) (ψ : S' ⟶ S)
+    (hx : ∀ j, legsCompl c' x' j ≤ baseChangeMap f ψ ⁻¹ᵁ legsCompl c x j)
+    (h' : LegsAvoid c' x' i) (u : N' ⟶ N) {i' : N' ⟶ Over.mk f} (hu : u ≫ i = i')
+    (h₁ : LegsAvoid c' x' i') (h₂ : LegsAvoid c x i') :
+    (φ.baseChange ψ hx h').restrict u hu h₁ = (φ.restrict u hu h₂).baseChange ψ hx h₁ := by
+  have h₀ :=
+    FiniteLocallyFreeSheaf.pullback_map_pullbackCompIsoOfCommSq_comp_pullbackFreeIso_hom_of_comp_eq
+      ⟨levelMap_comp_baseChangeMap i ψ⟩ ⟨levelMap_comp_baseChangeMap i' ψ⟩
+      ⟨levelMap_comp_baseChangeMap (f := N.hom) u ψ⟩ (levelMap_comp hu) (levelMap_comp hu)
+      (trivialization φ 0).hom
+  refine ext_of_trivialization 0 (Iso.ext ?_)
+  simp only [trivialization_restrict_hom, trivialization_baseChange_hom]
+  -- The bundles of a base change are pulled-back bundles by definition.
+  exact h₀
+
+/-- The base change of a level structure along `ψ` and then along `ψ'` is its base change along
+`ψ' ≫ ψ`, transported along the isomorphism `baseChangeComp` of the underlying shtukas. -/
+theorem baseChange_baseChange {S'' : Over (Spec (.of k))} {I'' : Type*} [Fintype I'']
+    {c'' : I'' → Fin m} {x'' : I'' → (S'' ⟶ Over.mk f)}
+    (φ : LevelStructure h E) (ψ : S' ⟶ S)
+    (hx : ∀ j, legsCompl c' x' j ≤ baseChangeMap f ψ ⁻¹ᵁ legsCompl c x j)
+    (h' : LegsAvoid c' x' i) (ψ' : S'' ⟶ S')
+    (hx' : ∀ j, legsCompl c'' x'' j ≤ baseChangeMap f ψ' ⁻¹ᵁ legsCompl c' x' j)
+    (h'' : LegsAvoid c'' x'' i) :
+    (φ.baseChange ψ hx h').baseChange ψ' hx' h'' =
+      (restrictLevel i h'').mapIso ((baseChangeComp ψ' ψ hx hx').app E) ≪≫
+        φ.baseChange (ψ' ≫ ψ) (fun j ↦
+          ((hx' j).trans ((baseChangeMap f ψ').preimage_mono (hx j))).trans
+            (by rw [baseChangeMap_comp]; rfl)) h'' := by
+  have h₀ := FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_hom_app_comp_map_of_comp_eq
+    (baseChangeMap_comp N.hom ψ' ψ).symm (baseChangeMap_comp f ψ' ψ).symm
+    ⟨levelMap_comp_baseChangeMap i ψ'⟩ ⟨levelMap_comp_baseChangeMap i ψ⟩
+    ⟨levelMap_comp_baseChangeMap i (ψ' ≫ ψ)⟩ (trivialization φ 0).hom
+  replace h₀ := congr($h₀ ≫ (pullbackFreeIso (baseChangeMap N.hom (ψ' ≫ ψ)) _).hom)
+  simp only [Category.assoc,
+    FiniteLocallyFreeSheaf.pullbackCompIsoOfEq_hom_app_free_comp_pullbackFreeIso_hom] at h₀
+  rw [← Functor.map_comp_assoc, Category.assoc] at h₀
+  refine ext_of_trivialization 0 (Iso.ext ?_)
+  simp only [trivialization_baseChange_hom, trivialization_mapIso_trans_hom, Iso.app_hom,
+    baseChangeComp_hom_app_hom_hom, ModificationChain.pullbackCompIsoOfEq_hom_app_app]
+  -- The bundles of a base change are pulled-back bundles by definition.
+  exact h₀
+
 section Spec
 
 variable {Ω : Type u} [CommRing Ω] [Algebra k Ω]
@@ -475,6 +569,31 @@ theorem restrict_smul (A : GL (Fin n) Γ(N.left, ⊤)) (φ : LevelStructure h E)
   refine ext_of_trivialization 0 (Iso.ext ?_)
   simp only [trivialization_restrict_hom, trivialization_smul_hom, Functor.map_comp, Category.assoc,
     FiniteLocallyFreeSheaf.pullback_map_freeMatrixHom_comp_pullbackFreeIso_hom, hA]
+
+/-- Base change of level structures along a morphism `Spec Ω' ⟶ Spec Ω` of connected bases is
+equivariant for the action of `GL_n(Γ(N, 𝒪_N))`. -/
+theorem baseChange_smul {Ω' : Type u} [CommRing Ω'] [Algebra k Ω']
+    [ConnectedSpace (PrimeSpectrum Ω')] {y' : I' → (Over.mk (Spec.algebraMap k Ω') ⟶ Over.mk f)}
+    (A : GL (Fin n) Γ(N.left, ⊤)) (φ : LevelStructure h E)
+    (ψ : Over.mk (Spec.algebraMap k Ω') ⟶ Over.mk (Spec.algebraMap k Ω))
+    (hx : ∀ j, legsCompl c' y' j ≤ baseChangeMap f ψ ⁻¹ᵁ legsCompl c y j)
+    (h' : LegsAvoid c' y' i) :
+    baseChange (levelGroupMulEquiv m ha n N Ω A • φ) ψ hx h' =
+      levelGroupMulEquiv m ha n N Ω' A • φ.baseChange ψ hx h' := by
+  -- Pulling `A` back to `Spec Ω × N` and then to `Spec Ω' × N` is pulling it back to `Spec Ω' × N`.
+  have hA : ((A.val.map (pullback.snd (Over.mk (Spec.algebraMap k Ω)).hom N.hom).appTop).submatrix
+        ULift.down.{u} ULift.down.{u}).map (baseChangeMap N.hom ψ).appTop =
+      (A.val.map (pullback.snd (Over.mk (Spec.algebraMap k Ω')).hom N.hom).appTop).submatrix
+        ULift.down ULift.down := by
+    ext a b
+    simp only [← baseChangeMap_snd N.hom ψ, Scheme.Hom.comp_appTop, Matrix.map_apply,
+      Matrix.submatrix_apply, CommRingCat.comp_apply]
+  refine ext_of_trivialization 0 (Iso.ext ?_)
+  simp only [trivialization_baseChange_hom, trivialization_smul_hom, Functor.map_comp,
+    Category.assoc, FiniteLocallyFreeSheaf.pullback_map_freeMatrixHom_comp_pullbackFreeIso_hom, hA]
+  -- `simp` does not reassociate here, since the bundles of a base change are pulled-back bundles
+  -- only by definition.
+  exact ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _))).symm
 
 end Connected
 
