@@ -43,8 +43,12 @@ abbrev unopPair₂ {a b : Co B × Co B} {f g : a ⟶ b} (η : f ⟶ g) :
   (η.1.unop, η.2.unop)
 
 /-- On objects, the local binary tensor on the 2-cell dual is the opposite of the original local
-binary tensor after distributing opposite over the product of hom-categories. -/
-@[simp]
+binary tensor after distributing opposite over the product of hom-categories.
+
+This is a characteristic equation rather than a simp lemma: `tensorHomFunctor` is generated with
+`@[simps! obj]`, so `tensorHomFunctor_obj` already rewrites both sides into the uncurried
+`precomposing` form, and a simp-normal restatement would mention that form instead of the two
+local tensors it characterises. -/
 theorem unop_tensorHomFunctor_obj {a b c d : Co B} (f : a ⟶ b) (g : c ⟶ d) :
     unop ((tensorHomFunctor a b c d).obj (f, g)) =
       (tensorHomFunctor a.unco b.unco c.unco d.unco).obj (unop f, unop g) := by
@@ -122,16 +126,21 @@ theorem unop_tensoratorNatIso_inv_app (a b c d : Co B)
         (tensoratorNatIso_hom_app a.unco b.unco c.unco d.unco (unop f, unop g)).symm)
 
 /-- The forward binary identity comparison on the 2-cell dual is the inverse comparison after
-removing opposites. -/
-@[simp]
+removing opposites.
+
+Not a simp lemma: `tensorMapId_eq_eqToIso` together with `eqToIso.hom`, `eqToIso.inv` and the
+`Co` transport lemmas `Co.eqToHom_unop`, `Co.unop_id₁`, `Co.unop_comp₁` already close this goal,
+so registering it would only duplicate the existing simp set. -/
 theorem unop_tensorMapId_hom (a b : Co B) :
     (tensorMapId a b).hom.unop = (tensorMapId a.unco b.unco).inv := by
   rw [tensorMapId_hom, tensorMapId_inv]
   simp
 
 /-- The inverse binary identity comparison on the 2-cell dual is the forward comparison after
-removing opposites. -/
-@[simp]
+removing opposites.
+
+Not a simp lemma, for the same reason as `unop_tensorMapId_hom`: the existing `eqToIso` and `Co`
+transport simp lemmas already prove it. -/
 theorem unop_tensorMapId_inv (a b : Co B) :
     (tensorMapId a b).inv.unop = (tensorMapId a.unco b.unco).hom := by
   rw [tensorMapId_inv, tensorMapId_hom]
