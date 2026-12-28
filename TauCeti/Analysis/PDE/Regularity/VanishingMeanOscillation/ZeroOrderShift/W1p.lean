@@ -58,7 +58,9 @@ Dividing `a`, `κ`, `f` and `G` by `λ` does not change the solutions, so both t
 most `λ δ` and `κ ≥ 16 λ / r₀²`, with the estimate
 `‖∇u‖_{Lᵖ} + (κ / λ)^{1/2} ‖u‖_{Lᵖ} ≤ C (‖G‖_{Lᵖ} / λ + (κ λ)^{-1/2} ‖f‖_{Lᵖ})`
 (`TauCeti.PDE.existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le_of_le_mul` and
-`TauCeti.PDE.existsUnique_forall_integral_eq_and_eLpNorm_le_of_memVMO_of_le_mul`).
+`TauCeti.PDE.existsUnique_forall_integral_eq_and_eLpNorm_le_of_memVMO_of_le_mul`). For coefficients
+which are only elliptic almost everywhere, in the inverse-coercive sense, see
+`TauCeti/Analysis/PDE/Regularity/InverseCoercive/ZeroOrderShift.lean`.
 
 For `p < 2` a solution in `W^{1,p}(ℝ^{n+1})` need not lie in `H¹(ℝ^{n+1})`, and its data need not
 lie in `L²`, so neither the energy method nor the estimate in `H¹` applies to it directly. It can
