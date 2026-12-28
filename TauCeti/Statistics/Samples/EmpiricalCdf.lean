@@ -66,7 +66,8 @@ of an i.i.d. sample of size `n` is a function of `x : Fin n → ℝ`, and the se
   `p ∈ (0, 1]`, and `TauCeti.monotoneOn_sampleQuantile` — monotonicity on `(0, 1]`;
 * `TauCeti.sampleQuantile_mem_range` and `TauCeti.sampleQuantile_eq_orderStatistic` — for a
   nonempty sample and `p ∈ (0, 1]`, the sample `p`-quantile of `n` observations is the order
-  statistic in position `⌈n p⌉ - 1`;
+  statistic in position `⌈n p⌉ - 1`, and `TauCeti.sampleQuantile_eq_orderStatistic_of_mem_Ioc` —
+  it is the one in position `k` for `p ∈ (k / n, (k + 1) / n]`;
 * `TauCeti.measurable_uncurry_empiricalCdf` and `TauCeti.measurable_uncurry_sampleQuantile` —
   joint measurability in the sample and the point or level;
 * `MeasureTheory.Measure.measurable_uncurry_empiricalCdf_sub_cdf` — joint measurability of
@@ -434,6 +435,22 @@ theorem sampleQuantile_eq_orderStatistic {n : ℕ} [NeZero n] (x : Fin n → ℝ
         (Nat.ceil_le.2 (mul_le_of_le_one_right (Nat.cast_nonneg n) hp1))⟩ x := by
   exact (sampleQuantile_eq_sInf x p).trans
     ((congrArg sInf (setOf_le_empiricalCdf_eq_Ici_orderStatistic x hp0 _ (by rfl))).trans csInf_Ici)
+
+/-- The sample quantile is constant on `(k / n, (k + 1) / n]`, where it is the order statistic in
+position `k` (counted from `0`). -/
+theorem sampleQuantile_eq_orderStatistic_of_mem_Ioc {n : ℕ} (x : Fin n → ℝ) (k : Fin n) {p : ℝ}
+    (hp : p ∈ Ioc ((k : ℝ) / n) ((k + 1 : ℝ) / n)) : sampleQuantile x p = orderStatistic k x := by
+  have : NeZero n := ⟨k.pos.ne'⟩
+  have hn : (0 : ℝ) < n := Nat.cast_pos.2 k.pos
+  have hp0 : 0 < p := (by positivity : (0 : ℝ) ≤ (k : ℝ) / n).trans_lt hp.1
+  have hp1 : p ≤ 1 := hp.2.trans ((div_le_one hn).2 (mod_cast Nat.succ_le_of_lt k.is_lt))
+  have hceil : ⌈n * p⌉₊ = k + 1 := by
+    rw [Nat.ceil_eq_iff (by simp)]
+    push_cast
+    exact ⟨(div_lt_iff₀' hn).1 hp.1, (le_div_iff₀' hn).1 hp.2⟩
+  rw [sampleQuantile_eq_orderStatistic x hp0 hp1]
+  congr 1
+  exact Fin.ext (by simp [hceil])
 
 /-- The sample quantile is jointly measurable in the sample and the level. -/
 @[fun_prop]
