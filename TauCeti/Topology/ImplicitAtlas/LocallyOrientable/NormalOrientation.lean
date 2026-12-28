@@ -114,14 +114,10 @@ theorem eq_normalOrientation_iff (hIJ : I ⊆ J)
   refine ⟨fun h ↦ h ▸ eqToHom_localHomologySdiffCross_normalOrientation ω hIJ, fun h ↦ ?_⟩
   -- `o` is a multiple `c • o_IJ`, and then `c • ω_J = ω_J`, so `c = 1`.
   obtain ⟨c, rfl⟩ := (isLocalOrientation_iff _ _ _).1 (normalOrientation ω hIJ).property o
-  have hc : (c - 1) • (ω J).val = 0 := by
-    rw [sub_zsmul, one_zsmul, add_neg_eq_zero]
-    nth_rw 2 [← h]
-    rw [← eqToHom_localHomologySdiffCross_normalOrientation ω hIJ,
-      localHomologySdiffCross_zsmul_left, map_zsmul]
-  rw [sub_eq_zero.1 (((ω J).property.zsmul_eq_zero_iff
-    (singularHomologyComplSingletonFinrankIso (ModuleCat.of ℤ (ULift.{0} ℤ))
-      (OpenPartialHomeomorph.refl ((α : ↥(J \ ∅)) → E α)) (mem_univ 0))).1 hc), one_zsmul]
+  rw [localHomologySdiffCross_zsmul_left, map_zsmul,
+    eqToHom_localHomologySdiffCross_normalOrientation] at h
+  rw [(LocalOrientation.linearEquiv rfl (ω J)).injective (a₁ := c) (a₂ := 1) (by simpa using h),
+    one_zsmul]
 
 /-- **The normal orientations form a cocycle.** For `I ⊆ J ⊆ K`, `o_IK = o_JK × o_IJ` under
 `E_(K ∖ I) = E_(K ∖ J) × E_(J ∖ I)`. -/

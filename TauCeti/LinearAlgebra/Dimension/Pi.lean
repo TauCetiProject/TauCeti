@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
+import TauCeti.Algebra.BigOperators.Finset.SDiff
 import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 
 /-!
@@ -128,9 +129,7 @@ theorem Module.finrank_pi_sdiff_add_finrank_pi_sdiff {R ι : Type*} [Semiring R]
   rw [Module.finrank_pi_fintype, Module.finrank_pi_fintype, Module.finrank_pi_fintype,
     Finset.sum_coe_sort (u \ t) fun i ↦ finrank R (M i),
     Finset.sum_coe_sort (t \ s) fun i ↦ finrank R (M i),
-    Finset.sum_coe_sort (u \ s) fun i ↦ finrank R (M i),
-    ← Finset.sum_union (Finset.disjoint_of_subset_right Finset.sdiff_subset Finset.sdiff_disjoint),
-    Finset.sdiff_union_sdiff_cancel htu hst]
+    Finset.sum_coe_sort (u \ s) fun i ↦ finrank R (M i), Finset.sum_sdiff_add_sum_sdiff htu hst]
 
 section Rank
 
