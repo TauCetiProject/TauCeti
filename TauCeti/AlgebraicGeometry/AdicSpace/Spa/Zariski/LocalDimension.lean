@@ -148,8 +148,8 @@ include hB in
 /-- **Local dimension does not grow along a ring surjection.** If `φ : A → B` is a ring surjection
 of affinoid algebras, `y ∈ Spa(B, B°)` and `x ∈ Spa(A, A°)` satisfy `φ⁻¹(supp y) ≤ supp x`, then
 the local dimension of `Spa(B, B°)` at `y` is at most that of `Spa(A, A°)` at `x`. The hypothesis
-is a condition on supports only; it holds, with equality, whenever `x` has support `φ⁻¹(supp y)`,
-for instance when the valuation of `x` is that of `y` composed with `φ`. -/
+is a condition on supports only; it holds in particular when `supp x = φ⁻¹(supp y)`, for instance
+when the valuation of `x` is that of `y` composed with `φ`. -/
 theorem affinoidLocalDim_le_of_surjective (hφ : Function.Surjective φ)
     {x : spa (powerBoundedSubring A)} {y : spa (powerBoundedSubring B)}
     (hxy : y.val.supp.comap φ ≤ x.val.supp) :
