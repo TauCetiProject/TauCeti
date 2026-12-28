@@ -19,11 +19,9 @@ half-plane.
 ## Main results
 
 * `TauCeti.serreIter_eq_monicDifferentialOperator_smul` identifies changing-weight Serre
-  iterates with
-  the action of the ordered Ore product.
+  iterates with the action of the ordered Ore product.
 * `TauCeti.coeff_monicDifferentialOperator_normalizedDerivation_val` identifies the Ore
-  coefficients with the canonical
-  changing-weight Serre coefficients.
+  coefficients with the canonical changing-weight Serre coefficients.
 * `TauCeti.serreIterCoeff_eq_zero_of_lt` and `TauCeti.serreIterCoeff_self` say that
   `c_{j,t} = 0` for `t > j` and `c_{j,j} = 1`.
 * `TauCeti.serreIter_eq_sum`: `∂_k^[j] f = ∑_{t ≤ j} c_{j,t} D^[t] f` for holomorphic `f`, with
