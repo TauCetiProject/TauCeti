@@ -40,6 +40,8 @@ alternatization is absorbed into the outer one
   the bounded coefficient action compatible with the real module structures.
 * `ContinuousAlternatingMap.alternatizeUncurryFin_smulRight_apply_eq_wedge`: the same identity
   for a real-valued form `ψ`, stated with the real wedge.
+* `ContinuousAlternatingMap.pairedWedge_mul_apply_eq_sum`: the wedge `a ∧ ψ` of an algebra-valued
+  one-form with an algebra-valued form, evaluated on vectors as an alternating sum.
 -/
 
 public section
@@ -217,5 +219,19 @@ theorem alternatizeUncurryFin_smulRight_apply_eq_wedge (a : E →L[ℝ] ℝ) (ψ
         (v ∘ Fin.cast (show 1 + l = l + 1 by omega)) := by
   -- On `ℝ`, scalar multiplication is multiplication, the pairing of the real wedge.
   rw [alternatizeUncurryFin_smulRight_apply, wedge_def, ContinuousLinearMap.lsmul_eq_mul]
+
+/-- **The wedge of a one-form with a form, on vectors.** For a one-form `a` and an `l`-form `ψ`,
+both valued in a normed real algebra `A` and paired by multiplication,
+`(a ∧ ψ)(v₀, …, vₗ) = ∑ⱼ (-1)ʲ a(vⱼ) ψ(v₀, …, v̂ⱼ, …, vₗ)`. The degree `1 + l` of the wedge is
+identified with `l + 1` by `Fin.cast`. -/
+theorem pairedWedge_mul_apply_eq_sum {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
+    (a : E [⋀^Fin 1]→L[ℝ] A) (ψ : E [⋀^Fin l]→L[ℝ] A) (v : Fin (l + 1) → E) :
+    pairedWedge (ContinuousLinearMap.mul ℝ A) (ContinuousLinearMap.mul ℝ A).continuous₂ a ψ
+        (v ∘ Fin.cast (Nat.add_comm 1 l)) =
+      ∑ j : Fin (l + 1), (-1 : ℤ) ^ (j : ℕ) • (a ![v j] * ψ (j.removeNth v)) := by
+  obtain ⟨a, rfl⟩ := (ofSubsingleton ℝ E A (0 : Fin 1)).surjective a
+  rw [← ContinuousLinearMap.lsmul_eq_mul, ← alternatizeUncurryFin_smulRight_apply,
+    alternatizeUncurryFin_apply]
+  simp
 
 end ContinuousAlternatingMap

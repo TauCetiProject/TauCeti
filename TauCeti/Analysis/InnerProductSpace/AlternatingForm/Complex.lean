@@ -58,12 +58,21 @@ the identification exchanges the types, the type law of `Orientation.complexHodg
 `finrank ℝ V = 2 * m`, `⋆` maps the forms of type `(p,q)` onto those of type `(m - q, m - p)`. This
 is the fibre of the type law of the Hodge star of complex-valued differential forms.
 
+Exterior multiplication `ε_u` by a real covector `⟪u, ·⟫` acts on complex-valued forms through
+their real and imaginary parts (`TauCeti.complexWedgeCovector`). It inherits from real forms the
+anticommutation relation `ι_v ε_u + ε_u ι_v = ⟪v, u⟫` with the interior product and the pointwise
+codifferential identity `± ⋆ ε_u ⋆ = -ι_u`. These are the pointwise identities behind the Leibniz
+rules for `∂bar` and its formal adjoint with real functions, and so behind the principal symbol of
+the Dolbeault Laplacian.
+
 ## Main definitions
 
 * `TauCeti.complexAlternatingFormEquiv`: the complex-linear equivalence
   `ℂ ⊗[ℝ] ⋀ᵏ V ≃ₗ[ℂ] V [⋀^Fin k]→L[ℝ] ℂ`.
 * `TauCeti.complexAlternatingFormInner`: the Hermitian Gram product of complex-valued `k`-forms.
 * `Orientation.complexFormHodgeStar`: the complex-linear Hodge star of complex-valued forms.
+* `TauCeti.complexWedgeCovector k u`: exterior multiplication `α ↦ ⟪u, ·⟫ ∧ α` of complex-valued
+  `k`-forms by a real covector.
 
 ## Main results
 
@@ -91,6 +100,12 @@ is the fibre of the type law of the Hodge star of complex-valued differential fo
 * `Orientation.isOfType_complexFormHodgeStar_iff`: the type law of the complex Hodge star.
 * `Orientation.alternatingDerivation_complexFormHodgeStar`: the derivation action of a
   skew-adjoint endomorphism commutes with the complex Hodge star.
+* `TauCeti.curryLeftFlipL_complexWedgeCovector_add`,
+  `TauCeti.curryLeftFlipL_complexWedgeCovector_zero`: the anticommutation relation
+  `ι_u ε_w + ε_w ι_u = ⟪u, w⟫` of the interior product and exterior multiplication by a real
+  covector on complex-valued forms.
+* `Orientation.neg_one_pow_smul_complexFormHodgeStar_complexWedgeCovector_complexFormHodgeStar`:
+  `± ⋆ ε_u ⋆ = -ι_u` on complex-valued forms, the pointwise form of the codifferential.
 
 ## References
 
@@ -348,6 +363,101 @@ theorem complexAlternatingFormInner_typeProjection_left_eq_right
 
 end TauCeti
 
+/-! ### Exterior multiplication by a real covector on complex-valued forms -/
+
+namespace TauCeti
+
+open ContinuousAlternatingMap (curryLeftFlipL complexificationEquiv)
+
+variable (k) in
+/-- **Exterior multiplication by a real covector on complex-valued forms**: the complex-linear map
+`α ↦ ⟪u, ·⟫ ∧ α` from complex-valued `k`-forms to `(k + 1)`-forms, the complexification of
+`TauCeti.wedgeCovector u k`. It acts on the real and imaginary parts of `α`
+(`TauCeti.reCLM_complexWedgeCovector`, `TauCeti.imCLM_complexWedgeCovector`). -/
+def complexWedgeCovector (u : V) :
+    (V [⋀^Fin k]→L[ℝ] ℂ) →ₗ[ℂ] V [⋀^Fin (k + 1)]→L[ℝ] ℂ :=
+  complexificationEquiv.toLinearMap ∘ₗ (wedgeCovector u k).toLinearMap.baseChange ℂ ∘ₗ
+    complexificationEquiv.symm.toLinearMap
+
+/-- `⟪u, ·⟫ ∧ α` is `⟪u, ·⟫ ∧ Re α + i (⟪u, ·⟫ ∧ Im α)`. -/
+theorem complexWedgeCovector_apply (u : V) (α : V [⋀^Fin k]→L[ℝ] ℂ) :
+    complexWedgeCovector k u α =
+      ofRealCLM.compContinuousAlternatingMap
+          (wedgeCovector u k (reCLM.compContinuousAlternatingMap α)) +
+        I • ofRealCLM.compContinuousAlternatingMap
+          (wedgeCovector u k (imCLM.compContinuousAlternatingMap α)) := by
+  simp [complexWedgeCovector, ContinuousAlternatingMap.complexificationEquiv_symm_apply]
+
+/-- The real part of `⟪u, ·⟫ ∧ α` is `⟪u, ·⟫ ∧ Re α`. -/
+@[simp]
+theorem reCLM_complexWedgeCovector (u : V) (α : V [⋀^Fin k]→L[ℝ] ℂ) :
+    reCLM.compContinuousAlternatingMap (complexWedgeCovector k u α) =
+      wedgeCovector u k (reCLM.compContinuousAlternatingMap α) := by
+  ext v
+  simp [complexWedgeCovector_apply]
+
+/-- The imaginary part of `⟪u, ·⟫ ∧ α` is `⟪u, ·⟫ ∧ Im α`. -/
+@[simp]
+theorem imCLM_complexWedgeCovector (u : V) (α : V [⋀^Fin k]→L[ℝ] ℂ) :
+    imCLM.compContinuousAlternatingMap (complexWedgeCovector k u α) =
+      wedgeCovector u k (imCLM.compContinuousAlternatingMap α) := by
+  ext v
+  simp [complexWedgeCovector_apply]
+
+/-- The real part of `(⟪u, ·⟫ ∧ α)(v)` is `(⟪u, ·⟫ ∧ Re α)(v)`. -/
+@[simp]
+theorem re_complexWedgeCovector_apply (u : V) (α : V [⋀^Fin k]→L[ℝ] ℂ) (v : Fin (k + 1) → V) :
+    (complexWedgeCovector k u α v).re =
+      wedgeCovector u k (reCLM.compContinuousAlternatingMap α) v :=
+  congr($(reCLM_complexWedgeCovector u α) v)
+
+/-- The imaginary part of `(⟪u, ·⟫ ∧ α)(v)` is `(⟪u, ·⟫ ∧ Im α)(v)`. -/
+@[simp]
+theorem im_complexWedgeCovector_apply (u : V) (α : V [⋀^Fin k]→L[ℝ] ℂ) (v : Fin (k + 1) → V) :
+    (complexWedgeCovector k u α v).im =
+      wedgeCovector u k (imCLM.compContinuousAlternatingMap α) v :=
+  congr($(imCLM_complexWedgeCovector u α) v)
+
+/-- **Exterior multiplication by a covector on vectors**:
+`(⟪u, ·⟫ ∧ α)(w₀, …, wₖ) = ∑ⱼ (-1)ʲ ⟪u, wⱼ⟫ α(w₀, …, wₖ)`, with `wⱼ` omitted from the arguments
+of `α`, for complex-valued `α`. -/
+theorem complexWedgeCovector_apply_eq_sum (u : V) (α : V [⋀^Fin k]→L[ℝ] ℂ)
+    (w : Fin (k + 1) → V) :
+    complexWedgeCovector k u α w =
+      ∑ j : Fin (k + 1), (-1 : ℝ) ^ (j : ℕ) • ((⟪u, w j⟫ : ℂ) * α (j.removeNth w)) := by
+  refine Complex.ext ?_ ?_
+  · rw [re_complexWedgeCovector_apply, wedgeCovector_apply_eq_sum, Complex.re_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [Complex.smul_re, smul_eq_mul, Complex.re_ofReal_mul]
+    simp
+  · rw [im_complexWedgeCovector_apply, wedgeCovector_apply_eq_sum, Complex.im_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [Complex.smul_im, smul_eq_mul, Complex.im_ofReal_mul]
+    simp
+
+/-- **The anticommutation relation** `ι_u (⟪w, ·⟫ ∧ α) + ⟪w, ·⟫ ∧ ι_u α = ⟪u, w⟫ α` of the
+interior product and exterior multiplication on complex-valued forms of positive degree. -/
+theorem curryLeftFlipL_complexWedgeCovector_add (u w : V) (α : V [⋀^Fin (k + 1)]→L[ℝ] ℂ) :
+    curryLeftFlipL (n := k + 1) u (complexWedgeCovector (k + 1) w α) +
+      complexWedgeCovector k w (curryLeftFlipL (n := k) u α) = ⟪u, w⟫ • α := by
+  refine ContinuousAlternatingMap.ext_reCLM_imCLM ?_ ?_ <;> ext v
+  · simpa using congr($(curryLeftFlipL_wedgeCovector_add u w k
+      (reCLM.compContinuousAlternatingMap α)) v)
+  · simpa using congr($(curryLeftFlipL_wedgeCovector_add u w k
+      (imCLM.compContinuousAlternatingMap α)) v)
+
+/-- **The anticommutation relation on functions**: `ι_u (⟪w, ·⟫ ∧ α) = ⟪u, w⟫ α` for
+complex-valued `0`-forms. -/
+theorem curryLeftFlipL_complexWedgeCovector_zero (u w : V) (α : V [⋀^Fin 0]→L[ℝ] ℂ) :
+    curryLeftFlipL (n := 0) u (complexWedgeCovector 0 w α) = ⟪u, w⟫ • α := by
+  refine ContinuousAlternatingMap.ext_reCLM_imCLM ?_ ?_ <;> ext v
+  · simpa using congr($(curryLeftFlipL_wedgeCovector_zero u w
+      (reCLM.compContinuousAlternatingMap α)) v)
+  · simpa using congr($(curryLeftFlipL_wedgeCovector_zero u w
+      (imCLM.compContinuousAlternatingMap α)) v)
+
+end TauCeti
+
 /-! ### The complex-linear Hodge star of complex-valued forms -/
 
 namespace Orientation
@@ -461,5 +571,38 @@ theorem alternatingDerivation_complexFormHodgeStar (hkl : k + l = finrank ℝ V)
     alternatingDerivation_complexAlternatingFormEquiv hJ,
     alternatingDerivation_complexAlternatingFormEquiv hJ, map_neg,
     complexFormHodgeStar_complexAlternatingFormEquiv, o.complexHodgeStar_lieMap hkl hJ]
+
+/-- The real part of `(⋆α)(v)` is `(⋆Re α)(v)`. -/
+@[simp]
+theorem re_complexFormHodgeStar_apply (hkl : k + l = finrank ℝ V) (α : V [⋀^Fin k]→L[ℝ] ℂ)
+    (v : Fin l → V) :
+    (o.complexFormHodgeStar hkl α v).re =
+      o.formHodgeStar hkl (reCLM.compContinuousAlternatingMap α) v :=
+  congr($(o.compContinuousAlternatingMap_complexFormHodgeStar hkl reCLM α) v)
+
+/-- The imaginary part of `(⋆α)(v)` is `(⋆Im α)(v)`. -/
+@[simp]
+theorem im_complexFormHodgeStar_apply (hkl : k + l = finrank ℝ V) (α : V [⋀^Fin k]→L[ℝ] ℂ)
+    (v : Fin l → V) :
+    (o.complexFormHodgeStar hkl α v).im =
+      o.formHodgeStar hkl (imCLM.compContinuousAlternatingMap α) v :=
+  congr($(o.compContinuousAlternatingMap_complexFormHodgeStar hkl imCLM α) v)
+
+/-- **The pointwise complex codifferential**: `(-1) ^ (n (k + 2) + 1) ⋆ ε_u ⋆ = -ι_u` on
+complex-valued `(k + 1)`-forms, where `⋆` is the complex-linear Hodge star, `ε_u` is exterior
+multiplication `TauCeti.complexWedgeCovector` by `⟪u, ·⟫` and `ι_u` is the interior product
+`ContinuousAlternatingMap.curryLeftFlipL u`. -/
+theorem neg_one_pow_smul_complexFormHodgeStar_complexWedgeCovector_complexFormHodgeStar (u : V)
+    (hkl : k + 1 + l = finrank ℝ V) (hlk : l + 1 + k = finrank ℝ V)
+    (α : V [⋀^Fin (k + 1)]→L[ℝ] ℂ) :
+    (-1 : ℝ) ^ (n * (k + 2) + 1) •
+        o.complexFormHodgeStar hlk (complexWedgeCovector l u (o.complexFormHodgeStar hkl α)) =
+      -ContinuousAlternatingMap.curryLeftFlipL (n := k) u α := by
+  have h (T : ℂ →L[ℝ] ℝ) := o.neg_one_pow_smul_formHodgeStar_wedgeCovector_formHodgeStar u hkl hlk
+    (T.compContinuousAlternatingMap α)
+  generalize (-1 : ℝ) ^ (n * (k + 2) + 1) = c at h ⊢
+  refine ContinuousAlternatingMap.ext_reCLM_imCLM ?_ ?_ <;> ext v
+  · simpa using congr($(h reCLM) v)
+  · simpa using congr($(h imCLM) v)
 
 end Orientation
