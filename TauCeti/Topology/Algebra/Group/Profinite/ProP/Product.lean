@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.PGroup.Basic
-public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup.Pi
 
@@ -48,23 +47,10 @@ variable {H : Type v} [Group H] [TopologicalSpace H]
 
 /-- A product of two pro-`p` groups, with the product topology, is pro-`p`. -/
 theorem prod (hG : IsProP p G) (hH : IsProP p H) : IsProP p (G × H) := by
-  -- Pull `U` back along the coordinate inclusions to open normal subgroups `V` and `W`. Then
-  -- `V × W ≤ U`, so `(G × H) ⧸ U` is a quotient of the `p`-group `(G × H) ⧸ (V × W)`.
   rw [isProP_iff]
   intro U
-  let V := OpenNormalSubgroup.comap U (ContinuousMonoidHom.inl G H).toMonoidHom
-    (ContinuousMonoidHom.inl G H).continuous
-  let W := OpenNormalSubgroup.comap U (ContinuousMonoidHom.inr G H).toMonoidHom
-    (ContinuousMonoidHom.inr G H).continuous
-  let _ : V.toSubgroup.Normal := V.isNormal'
-  let _ : W.toSubgroup.Normal := W.isNormal'
-  have hVW : V.toSubgroup.prod W.toSubgroup ≤ U.toSubgroup :=
-    Subgroup.prod_le_iff.mpr ⟨Subgroup.map_le_iff_le_comap.mpr fun g hg ↦ by simpa [V] using hg,
-      Subgroup.map_le_iff_le_comap.mpr fun h hh ↦ by simpa [W] using hh⟩
-  have hProd : IsPGroup p ((G × H) ⧸ (V.toSubgroup.prod W.toSubgroup)) :=
-    ((isProP_iff.mp hG V).prod (isProP_iff.mp hH W)).of_equiv
-      (QuotientGroup.prodMulEquiv V.toSubgroup W.toSubgroup).symm
-  exact hProd.of_surjective (QuotientGroup.mapOfLE hVW) (QuotientGroup.mapOfLE_surjective hVW)
+  obtain ⟨V, W, φ, hφ⟩ := U.exists_surjective_prod_quotient
+  exact ((isProP_iff.mp hG V).prod (isProP_iff.mp hH W)).of_surjective φ hφ
 
 /-- A product of pro-`p` groups, with the product topology, is pro-`p`. Specialising to a finite
 index type gives stability under finite products. -/

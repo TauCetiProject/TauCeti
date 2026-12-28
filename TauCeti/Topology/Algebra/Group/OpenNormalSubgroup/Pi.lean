@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 import Mathlib.Algebra.Group.Submonoid.Finite
+import Mathlib.GroupTheory.QuotientGroup.Basic
+import TauCeti.GroupTheory.QuotientGroup.Map
 
 /-!
 # Open normal subgroups of a product of groups
@@ -15,6 +17,9 @@ An open normal subgroup `U` of a product `∀ i, G i` of topological groups cons
 many coordinates, up to open normal subgroups of the factors: it contains every family whose
 coordinates in a suitable finite set `I` lie in suitable open normal subgroups `V i` of `G i`.
 Hence `(∀ i, G i) ⧸ U` is a quotient of the finite product `∀ i : I, G i ⧸ V i`.
+
+Likewise the quotient of a binary product `G × H` by an open normal subgroup is a quotient of some
+`(G ⧸ V) × (H ⧸ W)`.
 
 So a property of groups that passes to finite products and to quotients holds for the quotients of
 `∀ i, G i` by open normal subgroups as soon as it holds for those of every factor. This is how
@@ -27,6 +32,7 @@ pronilpotent.
   a box given by finitely many open normal subgroups of the factors.
 * `OpenNormalSubgroup.exists_finset_surjective_pi_quotient`: a quotient of a product by an open
   normal subgroup is a quotient of a finite product of such quotients of the factors.
+* `OpenNormalSubgroup.exists_surjective_prod_quotient`: the same for a binary product.
 -/
 
 public section
@@ -79,5 +85,25 @@ theorem exists_finset_surjective_pi_quotient (U : OpenNormalSubgroup (∀ i, G i
   refine ⟨I, V, f.liftOfSurjective hf ⟨QuotientGroup.mk' U.toSubgroup, hker⟩, fun y ↦ ?_⟩
   obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective y
   exact ⟨f x, f.liftOfRightInverse_comp_apply _ _ ⟨QuotientGroup.mk' U.toSubgroup, hker⟩ x⟩
+
+/-- The quotient of a binary product by an open normal subgroup is a quotient of the product of
+quotients of the two factors by open normal subgroups. -/
+theorem exists_surjective_prod_quotient {G H : Type*} [Group G] [TopologicalSpace G] [Group H]
+    [TopologicalSpace H] (U : OpenNormalSubgroup (G × H)) :
+    ∃ (V : OpenNormalSubgroup G) (W : OpenNormalSubgroup H)
+      (φ : (G ⧸ V.toSubgroup) × (H ⧸ W.toSubgroup) →* (G × H) ⧸ U.toSubgroup),
+      Function.Surjective φ := by
+  -- Pull `U` back along the coordinate inclusions to open normal subgroups `V` and `W`. Then
+  -- `V × W ≤ U`, so `(G × H) ⧸ U` is a quotient of `(G × H) ⧸ (V × W)`.
+  let V := U.comap (ContinuousMonoidHom.inl G H).toMonoidHom
+    (ContinuousMonoidHom.inl G H).continuous
+  let W := U.comap (ContinuousMonoidHom.inr G H).toMonoidHom
+    (ContinuousMonoidHom.inr G H).continuous
+  have hVW : V.toSubgroup.prod W.toSubgroup ≤ U.toSubgroup :=
+    Subgroup.prod_le_iff.mpr ⟨Subgroup.map_le_iff_le_comap.mpr fun g hg ↦ by simpa [V] using hg,
+      Subgroup.map_le_iff_le_comap.mpr fun h hh ↦ by simpa [W] using hh⟩
+  let e := QuotientGroup.prodMulEquiv V.toSubgroup W.toSubgroup
+  exact ⟨V, W, (TauCeti.QuotientGroup.mapOfLE hVW).comp e.symm.toMonoidHom,
+    (TauCeti.QuotientGroup.mapOfLE_surjective hVW).comp e.symm.surjective⟩
 
 end OpenNormalSubgroup

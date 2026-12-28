@@ -8,7 +8,9 @@ module
 public import Mathlib.GroupTheory.Nilpotent
 public import TauCeti.Topology.Algebra.Group.Profinite.MaximalProP
 import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.GroupTheory.QuotientGroup.Map
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
+import TauCeti.Topology.Algebra.Group.Equiv.Pi
 import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup.Pi
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Homomorphism
 import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Existence
@@ -41,8 +43,10 @@ Nilpotent finite groups are not closed under extensions, so they do not form a
 
 ## Main results
 
-* `TauCeti.IsPronilpotent.of_surjective`, `TauCeti.IsPronilpotent.pi`: pronilpotence passes to
-  continuous surjective images and to products.
+* `TauCeti.IsPronilpotent.of_surjective`, `TauCeti.IsPronilpotent.prod`,
+  `TauCeti.IsPronilpotent.pi`: pronilpotence passes to continuous surjective images and to products.
+* `TauCeti.IsPronilpotent.subgroup`: every subgroup of a pronilpotent profinite group is
+  pronilpotent.
 * `TauCeti.IsProP.isPronilpotent`: a compact pro-`p` group is pronilpotent.
 * `TauCeti.surjective_pi_maximalProPQuotient_mk`: a profinite group surjects onto the product of
   its maximal pro-`p` quotients.
@@ -125,6 +129,13 @@ theorem quotient (hG : IsPronilpotent G) (N : Subgroup G) [N.Normal] : IsPronilp
 theorem of_equiv (hG : IsPronilpotent G) (e : G ≃ₜ* H) : IsPronilpotent H :=
   hG.of_surjective e.toMulEquiv.toMonoidHom e.continuous e.surjective
 
+/-- A product of two pronilpotent groups is pronilpotent. -/
+theorem prod (hG : IsPronilpotent G) (hH : IsPronilpotent H) : IsPronilpotent (G × H) := fun U ↦ by
+  obtain ⟨V, W, φ, hφ⟩ := U.exists_surjective_prod_quotient
+  have := hG V
+  have := hH W
+  exact Group.nilpotent_of_surjective φ hφ
+
 /-- A product of pronilpotent groups is pronilpotent. The factors need not have bounded nilpotency
 class, so an infinite product of nilpotent groups is pronilpotent without being nilpotent in
 general. -/
@@ -133,6 +144,21 @@ theorem pi {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)] [∀ i, Topologi
   obtain ⟨I, V, φ, hφ⟩ := U.exists_finset_surjective_pi_quotient
   have (i : I) : Group.IsNilpotent (G i ⧸ (V i).toSubgroup) := hG i (V i)
   exact Group.nilpotent_of_surjective φ hφ
+
+/-- Every subgroup of a pronilpotent profinite group is pronilpotent in the subspace topology. The
+subgroup need not be closed. -/
+theorem subgroup [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
+    (hG : IsPronilpotent G) (K : Subgroup G) : IsPronilpotent K := fun V ↦ by
+  -- An open normal subgroup `N` of `G` meets `K` inside `V`, so `K ⧸ V` is a quotient of the image
+  -- of `K` in the nilpotent group `G ⧸ N`.
+  obtain ⟨N, hN⟩ := K.exists_openNormalSubgroup_comap_le V.toOpenSubgroup
+  have := hG N
+  let f : K →* G ⧸ N.toSubgroup := (QuotientGroup.mk' N.toSubgroup).comp K.subtype
+  have hf : f.ker ≤ V.toSubgroup := fun x hx ↦
+    hN (Subgroup.mem_comap.mpr ((QuotientGroup.eq_one_iff (x : G)).mp hx))
+  let e := QuotientGroup.quotientKerEquivRange f
+  exact Group.nilpotent_of_surjective ((QuotientGroup.mapOfLE hf).comp e.symm.toMonoidHom)
+    ((QuotientGroup.mapOfLE_surjective hf).comp e.symm.surjective)
 
 end IsPronilpotent
 
@@ -200,17 +226,13 @@ theorem IsPronilpotent.iInf_proPKernel_eq_bot (hG : IsPronilpotent G) :
   obtain ⟨e⟩ := (Group.isNilpotent_of_finite_tfae.out 1 5).mp (hG U)
   rw [← QuotientGroup.eq_one_iff, ← map_eq_one_iff e.symm e.symm.injective]
   funext p P
-  let f : G →* P := ((Pi.evalMonoidHom _ P).comp (Pi.evalMonoidHom _ p)).comp
-    (e.symm.toMonoidHom.comp (QuotientGroup.mk' U.toSubgroup))
-  have hUf : U.toSubgroup ≤ f.ker := fun u hu ↦ by
-    simp [f, MonoidHom.mem_ker, (QuotientGroup.eq_one_iff u).mpr hu]
-  let V : OpenNormalSubgroup G :=
-    { toOpenSubgroup := ⟨f.ker, Subgroup.isOpen_mono hUf U.isOpen⟩
-      isNormal' := inferInstance }
-  have hV : IsPGroup p (G ⧸ V.toSubgroup) :=
-    P.isPGroup.of_injective (QuotientGroup.kerLift f) (QuotientGroup.kerLift_injective f)
-  exact MonoidHom.mem_ker.mp (mem_proPKernel_iff.mp
-    (Subgroup.mem_iInf.mp hx ⟨p, Nat.prime_of_mem_primeFactors p.prop⟩) V hV)
+  have : DiscreteTopology (G ⧸ U.toSubgroup) := QuotientGroup.discreteTopology U.isOpen
+  let f : G ⧸ U.toSubgroup →* P :=
+    ((Pi.evalMonoidHom _ P).comp (Pi.evalMonoidHom _ p)).comp e.symm.toMonoidHom
+  have hf : Continuous f := continuous_of_discreteTopology
+  exact MonoidHom.mem_ker.mp (proPKernel_le_ker P.isPGroup.isProP
+    (f.comp (QuotientGroup.mk' U.toSubgroup)) (hf.comp QuotientGroup.continuous_mk)
+    (Subgroup.mem_iInf.mp hx ⟨p, Nat.prime_of_mem_primeFactors p.prop⟩))
 
 /-- If the pro-`p` kernels of a profinite group, for all primes `p`, intersect trivially, then the
 map to the product of the maximal pro-`p` quotients is bijective. -/
@@ -287,13 +309,9 @@ theorem IsPronilpotent.nonempty_continuousMulEquiv_iff {H : Type v} [Group H] [T
     Nonempty (G ≃ₜ* H) ↔
       ∀ p : Nat.Primes, Nonempty (maximalProPQuotient p G ≃ₜ* maximalProPQuotient p H) := by
   refine ⟨fun ⟨e⟩ p ↦ ⟨maximalProPQuotient.congr e⟩, fun h ↦ ?_⟩
-  let e (p : Nat.Primes) := (h p).some
-  let eProd : (∀ p : Nat.Primes, maximalProPQuotient p G) ≃ₜ*
-      ∀ p : Nat.Primes, maximalProPQuotient p H :=
-    { MulEquiv.piCongrRight fun p ↦ (e p).toMulEquiv,
-      Homeomorph.piCongrRight fun p ↦ (e p).toHomeomorph with }
-  exact ⟨(hG.continuousMulEquivPiMaximalProPQuotient.trans eProd).trans
-    hH.continuousMulEquivPiMaximalProPQuotient.symm⟩
+  exact ⟨(hG.continuousMulEquivPiMaximalProPQuotient.trans
+    (ContinuousMulEquiv.piCongrRight fun p ↦ (h p).some)).trans
+      hH.continuousMulEquivPiMaximalProPQuotient.symm⟩
 
 end Product
 
