@@ -159,31 +159,20 @@ theorem penalizedConvexAt_def {w : X} :
         ConvexAlong (m + (τ : ℝ)⁻¹) (fun z ↦ φ z + ((dist w z ^ 2 / (2 * τ) : ℝ) : EReal)) γ :=
   Iff.rfl
 
-/-- The energy `φ` is *penalized convex* with parameter `m` and time step `τ`: for every base point
-`w` and any two points `v₀`, `v₁` with `φ v₀ ≠ ⊤` and `φ v₁ ≠ ⊤` (energy `⊥` is allowed), some
-curve `γ` from `v₀` to `v₁` makes the penalized energy `z ↦ φ z + d(w, z)² / (2τ)` of the resolvent
-`(m + 1 / τ)`-convex along it. That is `TauCeti.PenalizedConvexAt` at every base point; Assumption
-4.0.1 of Ambrosio–Gigli–Savaré asks it only at those with `φ w ≠ ⊤`. -/
+/-- The energy `φ` is *penalized convex* with parameter `m` and time step `τ`: it is penalized
+convex, in the sense of `TauCeti.PenalizedConvexAt`, at every base point `w`, whether `φ w ≠ ⊤` or
+not. Assumption 4.0.1 of Ambrosio–Gigli–Savaré asks this only at the `w` with `φ w ≠ ⊤`. -/
 def PenalizedConvex (m : ℝ) (τ : ℝ≥0) (φ : X → EReal) : Prop :=
-  ∀ ⦃w v₀ v₁ : X⦄, φ v₀ ≠ ⊤ → φ v₁ ≠ ⊤ → ∃ γ : ℝ → X, γ 0 = v₀ ∧ γ 1 = v₁ ∧
-    ConvexAlong (m + (τ : ℝ)⁻¹) (fun z ↦ φ z + ((dist w z ^ 2 / (2 * τ) : ℝ) : EReal)) γ
-
-/-- The defining condition of penalized convexity. -/
-theorem penalizedConvex_def :
-    PenalizedConvex m τ φ ↔ ∀ ⦃w v₀ v₁ : X⦄, φ v₀ ≠ ⊤ → φ v₁ ≠ ⊤ → ∃ γ : ℝ → X, γ 0 = v₀ ∧
-      γ 1 = v₁ ∧
-        ConvexAlong (m + (τ : ℝ)⁻¹) (fun z ↦ φ z + ((dist w z ^ 2 / (2 * τ) : ℝ) : EReal)) γ :=
-  Iff.rfl
+  ∀ w, PenalizedConvexAt m τ φ w
 
 /-- Penalized convexity is penalized convexity at every base point. -/
-theorem penalizedConvex_iff_forall_penalizedConvexAt :
-    PenalizedConvex m τ φ ↔ ∀ w, PenalizedConvexAt m τ φ w :=
+theorem penalizedConvex_def : PenalizedConvex m τ φ ↔ ∀ w, PenalizedConvexAt m τ φ w :=
   Iff.rfl
 
 /-- A penalized convex energy is penalized convex at each base point. -/
 theorem PenalizedConvex.penalizedConvexAt (h : PenalizedConvex m τ φ) (w : X) :
     PenalizedConvexAt m τ φ w :=
-  penalizedConvex_iff_forall_penalizedConvexAt.1 h w
+  penalizedConvex_def.1 h w
 
 /-- Penalized convexity at a base point with a parameter `m` implies it for every smaller
 parameter. -/
@@ -194,14 +183,14 @@ theorem PenalizedConvexAt.mono {w : X} (h : PenalizedConvexAt m τ φ w) (hm : m
 /-- Penalized convexity with a parameter `m` implies it for every smaller parameter. -/
 theorem PenalizedConvex.mono (h : PenalizedConvex m τ φ) (hm : m' ≤ m) :
     PenalizedConvex m' τ φ :=
-  penalizedConvex_iff_forall_penalizedConvexAt.2 fun w ↦ (h.penalizedConvexAt w).mono hm
+  penalizedConvex_def.2 fun w ↦ (h.penalizedConvexAt w).mono hm
 
 /-- On a CAT(0) space, an `m`-geodesically convex energy is penalized convex with parameter `m`
 for every time step, along the geodesics that witness its convexity: the squared distance from a
 point is `2`-convex along every geodesic. -/
 theorem GeodesicallyConvex.penalizedConvex [IsCATZeroSpace X] (h : GeodesicallyConvex m φ) :
     PenalizedConvex m τ φ := by
-  intro w v₀ v₁ h₀ h₁
+  refine penalizedConvex_def.2 fun w ↦ penalizedConvexAt_def.2 fun v₀ v₁ h₀ h₁ ↦ ?_
   obtain ⟨γ, hγ, hφγ⟩ := geodesicallyConvex_def.1 h h₀ h₁
   refine ⟨γ, hγ.source, hγ.target, ?_⟩
   have hd := (convexAlongGeodesics_def.1 (convexAlongGeodesics_dist_sq w) (EReal.coe_ne_top _)
