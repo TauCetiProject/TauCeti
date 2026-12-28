@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.HookLength.Formula
-public import Mathlib.Data.Nat.Choose.Basic
 
 /-!
-# Hook lengths below the first rows
+# Bounding the tableau count by deleting the first row
 
 Deleting initial rows preserves all remaining hooks. Splitting the hook product there
 and bounding just the first row gives a bound for the number of standard tableaux in
@@ -19,31 +18,9 @@ a prescribed first row without estimating the number of such shapes.
 
 public section
 
-open Finset Nat
+open Finset Nat TauCeti
 
 namespace YoungDiagram
-
-/-- Deleting the first `q` rows leaves the hook lengths below them unchanged. -/
-@[simp]
-theorem hookLength_dropRows (μ : YoungDiagram) (q i j : ℕ) :
-    (μ.dropRows q).hookLength (i, j) = μ.hookLength (q + i, j) := by
-  simp only [hookLength_def, armLength_def, legLength_def, rowLen_dropRows, colLen_dropRows,
-    Nat.sub_sub]
-
-/-- Split the hook product into the products along the first `q` rows and the hook product
-of the remaining diagram. -/
-theorem prod_hookLength_eq_mul_prod_hookLength_dropRows (μ : YoungDiagram) (q : ℕ) :
-    ∏ c ∈ μ.cells, μ.hookLength c =
-      (∏ i ∈ range q, ∏ j ∈ range (μ.rowLen i), μ.hookLength (i, j)) *
-        ∏ c ∈ (μ.dropRows q).cells, (μ.dropRows q).hookLength c := by
-  have h : μ.colLen 0 ≤ q + μ.colLen 0 := Nat.le_add_left _ _
-  rw [μ.prod_cells_eq_prod_range h, (μ.dropRows q).prod_cells_eq_prod_range (colLen_dropRows_le h),
-    prod_range_add]
-  simp only [rowLen_dropRows, hookLength_dropRows]
-
-end YoungDiagram
-
-namespace TauCeti
 
 /-- A standard tableau is determined by the entries below the first row and their relative
 order, giving a binomial factor times the number of standard tableaux of the remaining shape. -/
@@ -65,4 +42,4 @@ theorem standardCount_le_choose_mul_standardCount_dropRows (μ : YoungDiagram) :
       rw [← standardCount_mul_prod_hookLength]
       ac_rfl
 
-end TauCeti
+end YoungDiagram

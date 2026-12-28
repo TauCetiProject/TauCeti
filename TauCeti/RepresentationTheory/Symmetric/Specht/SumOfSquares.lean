@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Symmetric.Specht.HookLength
 
-import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.Combinatorics.Young.HookLength.DropRows
 import TauCeti.RepresentationTheory.Symmetric.Specht.Orthogonality
 
@@ -36,7 +35,7 @@ comparing a single summand with the whole sum bounds `f^μ` by `√(n !)`.
 * `TauCeti.standardCount_sq_le_factorial`: the resulting bound `f^μ ≤ √(n !)` for a single shape,
   in the form `(f^μ)² ≤ n !`.
 
-* `TauCeti.sum_sq_standardCount_rowLen_eq_le` and `TauCeti.sum_sq_standardCount_colLen_eq_le`:
+* `Nat.sum_sq_standardCount_rowLen_eq_le` and `Nat.sum_sq_standardCount_colLen_eq_le`:
   bounds for shapes with prescribed first row or column, for grouping the terms of the
   random transposition character sum (Diaconis and Shahshahani, *Generating a random
   permutation with random transpositions*, 1981).
@@ -87,6 +86,13 @@ theorem standardCount_sq_le_factorial (μ : YoungDiagram) :
   rw [← sum_sq_standardCount μ.card]
   exact h
 
+end TauCeti
+
+namespace Nat
+
+open TauCeti
+open YoungDiagram (ofPartition card_ofPartition)
+
 /-- For shapes with first row of length `r`, the sum of squared degrees is at most
 `(n choose (n - r))² (n - r)!`. The factorial counts pairs of standard tableaux of a common
 shape below the first row, and each tableau has at most `n choose (n - r)` choices of entries
@@ -114,7 +120,7 @@ theorem sum_sq_standardCount_rowLen_eq_le (n r : ℕ) :
     (fun _ _ _ => Nat.zero_le _)
   rw [htail, ← mul_pow]
   apply Nat.pow_le_pow_left
-  have h := standardCount_le_choose_mul_standardCount_dropRows (ofPartition μ.val)
+  have h := (ofPartition μ.val).standardCount_le_choose_mul_standardCount_dropRows
   rw [card_ofPartition, hsize] at h
   exact h
 
@@ -134,4 +140,4 @@ theorem sum_sq_standardCount_colLen_eq_le (n r : ℕ) :
   · intro μ _
     rw [Function.Involutive.coe_toPerm, YoungDiagram.ofPartition_conjugate, standardCount_transpose]
 
-end TauCeti
+end Nat
