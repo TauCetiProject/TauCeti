@@ -5,21 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import TauCeti.RingTheory.Ideal.GoingUp
 
 /-!
-# The Jacobson radical of a module-finite algebra
+# The Jacobson radical of an integral algebra
 
-Let `A` be an algebra over a commutative ring `R`, finitely generated as an `R`-module; `A` need not
-be commutative. The image of the Jacobson radical of `R` lies in the Jacobson radical of `A`, as
-for every integral algebra (`Ideal.map_le_ringJacobson_of_isIntegral`).
+Let `A` be an integral algebra over a commutative ring `R`, for instance one that is finitely
+generated as an `R`-module; `A` need not be commutative. The image of the Jacobson radical of `R`
+lies in the Jacobson radical of `A` (`Ideal.map_le_ringJacobson_of_isIntegral`).
 
 ## Main results
 
 * `TauCeti.Ring.algebraMap_mem_jacobson`: the image of an element of the Jacobson radical of `R`
-  lies in the Jacobson radical of a module-finite `R`-algebra.
+  lies in the Jacobson radical of an integral `R`-algebra.
 * `TauCeti.span_algebraMap_le_jacobson`: if `R` is `ϖ`-adically complete then `ϖ A` lies in the
   Jacobson radical of `A`.
 
@@ -35,20 +35,20 @@ namespace TauCeti
 
 namespace Ring
 
-variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] [Module.Finite R A]
+variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] [Algebra.IsIntegral R A]
 
-/-- **The radical of the base lies in the radical of a module-finite algebra.** If `A` is an
-`R`-algebra that is finitely generated as an `R`-module and `r` lies in the Jacobson radical of `R`,
-then `algebraMap R A r` lies in the Jacobson radical of `A`. -/
+/-- **The radical of the base lies in the radical of an integral algebra.** If `A` is an integral
+`R`-algebra, not necessarily commutative, and `r` lies in the Jacobson radical of `R`, then
+`algebraMap R A r` lies in the Jacobson radical of `A`. -/
 theorem algebraMap_mem_jacobson {r : R} (hr : r ∈ Ring.jacobson R) :
     algebraMap R A r ∈ Ring.jacobson A :=
   Ideal.map_le_ringJacobson_of_isIntegral le_rfl (Ideal.mem_map_of_mem _ hr)
 
 end Ring
 
-variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] [Module.Finite R A]
+variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] [Algebra.IsIntegral R A]
 
-/-- **`ϖ A` lies in the Jacobson radical** of a module-finite algebra `A` over a ring that is
+/-- **`ϖ A` lies in the Jacobson radical** of an integral algebra `A` over a ring that is
 `ϖ`-adically complete. -/
 theorem span_algebraMap_le_jacobson (ϖ : R) [IsAdicComplete (Ideal.span {ϖ}) R] :
     Ideal.span {algebraMap R A ϖ} ≤ Ring.jacobson A := by
