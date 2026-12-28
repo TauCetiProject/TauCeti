@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Section.Basic
+import TauCeti.Logic.Function.Basic
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Complement
 
 /-!
@@ -127,19 +128,14 @@ and a real or complex bundle `A` over `Y`, the comparison map
 `C(X, 𝕜) ⊗ Γ(Y, A) → Γ(X, f* A)`, `c ⊗ s ↦ c • (s ∘ f)`, is bijective. -/
 theorem baseChange_bijective : Function.Bijective (baseChange A f) := by
   obtain ⟨n, ⟨r⟩⟩ := A.exists_retract_trivial
-  obtain ⟨hinj, hsurj⟩ := baseChange_trivial_bijective (𝕜 := 𝕜) f n
   have hr : map r.r ∘ₗ map r.i = LinearMap.id := by rw [← map_comp, r.retract, map_id]
-  constructor
-  · intro y z h
-    rw [← BalancedExtension.map_map_of_comp_eq_id hr y,
-      ← BalancedExtension.map_map_of_comp_eq_id hr z]
-    refine congrArg _ (hinj ?_)
-    rw [baseChange_map, baseChange_map, h]
-  · intro t
-    obtain ⟨z, hz⟩ := hsurj (map (pullbackMap f r.i) t)
-    refine ⟨BalancedExtension.map _ (map r.r) z, ?_⟩
-    rw [baseChange_map, hz, ← LinearMap.comp_apply, ← map_comp, ← pullbackMap_comp, r.retract,
-      pullbackMap_id, map_id, LinearMap.id_apply]
+  exact Function.bijective_of_retract
+    (a := BalancedExtension.map _ (map r.i)) (c := BalancedExtension.map _ (map r.r))
+    (b := map (pullbackMap f r.i)) (d := map (pullbackMap f r.r))
+    (baseChange_trivial_bijective f n) (baseChange_map f r.i) (baseChange_map f r.r)
+    (BalancedExtension.map_map_of_comp_eq_id hr) fun t ↦ by
+      rw [← LinearMap.comp_apply, ← map_comp, ← pullbackMap_comp, r.retract, pullbackMap_id,
+        map_id, LinearMap.id_apply]
 
 /-- The sections of the pullback of a bundle `A` over a compact normal space along `f : X → Y` are
 the extension of scalars of the sections of `A` along `C(Y, 𝕜) → C(X, 𝕜)`. -/
