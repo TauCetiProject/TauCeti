@@ -46,19 +46,11 @@ theorem exists_eq_mul_sum_mul_of_forall_comp_perm (B : LinearMap.BilinForm K (ι
     ∃ a : K, ∀ u ∈ singleParityCheckCode K ι, ∀ v ∈ singleParityCheckCode K ι,
       B u v = a * ∑ i, u i * v i := by
   classical
-  -- The coordinate vectors, projected to coordinate sum `0`, are permuted by the permutations.
-  let f : ι → ι → K := fun i ↦ Pi.single i 1 - fun _ ↦ (Fintype.card ι : K)⁻¹
-  have hf (i : ι) : f i ∈ singleParityCheckCode K ι := by
-    simp [f, mem_singleParityCheckCode, sum_sub_distrib, hcard ⟨i⟩]
-  have hfσ (σ : Equiv.Perm ι) (i : ι) : f (σ i) ∘ σ = f i := by
-    ext j
-    simp [f, Pi.single_apply]
+  obtain ⟨f, hf, hfσ, hu⟩ := exists_smul_eq_sum_smul_singleParityCheckCode
+    K ι 1 (Fintype.card ι : K)⁻¹ (fun h ↦ mul_inv_cancel₀ (hcard h))
+  simp only [one_smul] at hu
   have hg (σ : Equiv.Perm ι) (i j : ι) : B (f (σ i)) (f (σ j)) = B (f i) (f j) := by
     rw [← hB σ _ (hf _) _ (hf _), hfσ, hfσ]
-  have hu (u : ι → K) (hu : u ∈ singleParityCheckCode K ι) : u = ∑ i, u i • f i := by
-    ext j
-    rw [mem_singleParityCheckCode] at hu
-    simp [f, Pi.single_apply, mul_sub, sum_sub_distrib, ← sum_mul, hu]
   have hexp (u v : ι → K) (hu' : u ∈ singleParityCheckCode K ι)
       (hv' : v ∈ singleParityCheckCode K ι) :
       B u v = ∑ i, ∑ j, u i * v j * B (f i) (f j) := by

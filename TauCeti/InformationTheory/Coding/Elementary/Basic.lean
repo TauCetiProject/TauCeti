@@ -60,6 +60,43 @@ theorem single_sub_single_mem_singleParityCheckCode [Ring R] [Fintype ι] [Decid
     (i j : ι) : (Pi.single i 1 - Pi.single j 1 : ι → R) ∈ singleParityCheckCode R ι := by
   simp [mem_singleParityCheckCode, sum_sub_distrib]
 
+/-- Subtracting the constant word `r` from each coordinate vector scaled by `d = #ι * r`
+gives a permutation-equivariant family of parity-check words. The coordinates of any
+parity-check word reconstruct its multiple by `d` in this family. -/
+theorem exists_smul_eq_sum_smul_singleParityCheckCode [CommRing R] [Fintype ι] (d r : R)
+    (hd : Nonempty ι → Fintype.card ι * r = d) :
+    ∃ f : ι → ι → R, (∀ i, f i ∈ singleParityCheckCode R ι) ∧
+      (∀ (σ : Equiv.Perm ι) i, f (σ i) ∘ σ = f i) ∧
+      ∀ u ∈ singleParityCheckCode R ι, d • u = ∑ i, u i • f i := by
+  classical
+  refine ⟨fun i ↦ Pi.single i d - fun _ ↦ r, ?_, ?_, ?_⟩
+  · intro i
+    simp [mem_singleParityCheckCode, sum_sub_distrib, hd ⟨i⟩]
+  · intro σ i
+    ext j
+    simp [Pi.single_apply]
+  · intro u hu
+    ext j
+    rw [mem_singleParityCheckCode] at hu
+    simp [Pi.single_apply, mul_sub, sum_sub_distrib, ← sum_mul, hu, mul_comm d]
+
+/-- With at least three coordinates, the sum of pointwise products of three parity-check
+words can attain `1`. -/
+theorem exists_mem_singleParityCheckCode_sum_mul_mul_eq_one [Ring R] [Fintype ι]
+    (h : 2 < Fintype.card ι) :
+    ∃ u ∈ singleParityCheckCode R ι, ∃ v ∈ singleParityCheckCode R ι,
+      ∃ w ∈ singleParityCheckCode R ι, ∑ i, u i * v i * w i = 1 := by
+  classical
+  obtain ⟨a, b, c, hab, hac, hbc⟩ := Fintype.two_lt_card_iff.mp h
+  refine ⟨_, single_sub_single_mem_singleParityCheckCode a b, _,
+    single_sub_single_mem_singleParityCheckCode a b, _,
+    single_sub_single_mem_singleParityCheckCode a c, ?_⟩
+  rw [Fintype.sum_eq_single a fun i hi ↦ ?_]
+  · simp [hab.symm, hac.symm]
+  · by_cases hib : i = b
+    · simp [hib, hab.symm, hbc]
+    · simp [hi, hib]
+
 /-- With at most one coordinate, the single-parity-check code is zero. Lower priority lets
 `singleParityCheckCode_eq_top_of_isEmpty` retain the normal form for an empty index type. -/
 @[simp low]

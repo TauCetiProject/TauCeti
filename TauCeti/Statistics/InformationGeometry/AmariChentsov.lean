@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Statistics.InformationGeometry.Simplex
 import TauCeti.Analysis.Convex.StdSimplex.Dense
-import TauCeti.LinearAlgebra.BilinearForm.TrilinearPerm
+import TauCeti.LinearAlgebra.BilinearForm.Trilinear.Perm
 import Mathlib.Tactic.FieldSimp
 
 /-!
@@ -83,7 +83,7 @@ private theorem exists_eq_mul_amariChentsov_const
   have hc : (fun _ : Fin n ↦ (n : ℝ)⁻¹) ∈ openStdSimplex ℝ (Fin n) :=
     mem_openStdSimplex_iff_sum_eq_one.2 ⟨fun _ ↦ inv_pos.2 (Nat.cast_pos.2 hn), by simp [hn']⟩
   obtain ⟨a, ha⟩ := (h n fun _ ↦ (n : ℝ)⁻¹).exists_eq_mul_sum_mul_mul_of_forall_comp_perm
-    (fun _ ↦ by simpa only [Fintype.card_fin] using hn'.isUnit) fun σ u hu v hv w hw ↦ by
+    (fun _ ↦ by simpa using hn'.isUnit.isRegular.left) fun σ u hu v hv w hw ↦ by
       simpa only [CongruentEmbedding.toLinearMap_ofPerm_apply, Function.comp_def] using
         hinv n n (CongruentEmbedding.ofPerm σ) _ hc u hu v hv w hw
   refine ⟨a / n ^ 2, fun u hu v hv w hw ↦ ?_⟩
@@ -119,28 +119,6 @@ private theorem eq_mul_amariChentsov_natCast_div_sum
   rw [← hinv m _ (CongruentEmbedding.split k hk) _ (natCast_div_sum_mem_openStdSimplex hk) u hu
       v hv w hw, CongruentEmbedding.toLinearMap_split_div_sum, ha _ (he hu) _ (he hv) _ (he hw),
     ← CongruentEmbedding.toLinearMap_split_div_sum k hk, amariChentsov_congruentEmbedding]
-
-/-- For `n ≥ 3` the Amari–Chentsov tensor does not vanish on the tangent space at the centre
-of `S_n`. -/
-private theorem exists_amariChentsov_const_ne_zero {n : ℕ} (hn : 3 ≤ n) :
-    ∃ u ∈ singleParityCheckCode ℝ (Fin n), ∃ v ∈ singleParityCheckCode ℝ (Fin n),
-      ∃ w ∈ singleParityCheckCode ℝ (Fin n),
-        amariChentsov (fun _ ↦ (n : ℝ)⁻¹) u v w ≠ 0 := by
-  classical
-  let i₀ : Fin n := ⟨0, by omega⟩
-  let i₁ : Fin n := ⟨1, by omega⟩
-  let i₂ : Fin n := ⟨2, by omega⟩
-  refine ⟨_, single_sub_single_mem_singleParityCheckCode i₀ i₁, _,
-    single_sub_single_mem_singleParityCheckCode i₀ i₁, _,
-    single_sub_single_mem_singleParityCheckCode i₀ i₂, ?_⟩
-  have h01 : i₀ ≠ i₁ := by simp [i₀, i₁, Fin.ext_iff]
-  have h02 : i₀ ≠ i₂ := by simp [i₀, i₂, Fin.ext_iff]
-  have h12 : i₁ ≠ i₂ := by simp [i₁, i₂, Fin.ext_iff]
-  rw [amariChentsov_def, Fintype.sum_eq_single i₀ fun i hi ↦ ?_]
-  · simp [h01.symm, h02.symm, Nat.cast_ne_zero.2 (by omega : n ≠ 0)]
-  · by_cases hi₁ : i = i₁
-    · simp [hi₁, h01.symm, h12]
-    · simp [hi, hi₁]
 
 /-- The constants of an invariant family of trilinear forms at the centres of `S_m` and of
 `S_{m m'}` agree, for `m ≥ 3`: splitting every block into `m'` equal parts maps the one centre

@@ -283,6 +283,18 @@ theorem continuousOn_amariChentsov (u v w : ι → ℝ) :
 
 end Forms
 
+/-- For `n ≥ 3` the Amari–Chentsov tensor does not vanish on the tangent space at the centre
+of `S_n`. -/
+theorem exists_amariChentsov_const_ne_zero {n : ℕ} (hn : 3 ≤ n) :
+    ∃ u ∈ singleParityCheckCode ℝ (Fin n), ∃ v ∈ singleParityCheckCode ℝ (Fin n),
+      ∃ w ∈ singleParityCheckCode ℝ (Fin n),
+        amariChentsov (fun _ ↦ (n : ℝ)⁻¹) u v w ≠ 0 := by
+  obtain ⟨u, hu, v, hv, w, hw, h⟩ := exists_mem_singleParityCheckCode_sum_mul_mul_eq_one ℝ (Fin n)
+    (by rw [Fintype.card_fin]; exact hn)
+  refine ⟨u, hu, v, hv, w, hw, ?_⟩
+  rw [amariChentsov_def, ← sum_div, h]
+  exact div_ne_zero one_ne_zero (pow_ne_zero _ (inv_ne_zero (Nat.cast_ne_zero.2 (by omega))))
+
 /-! ### Congruent embeddings -/
 
 /-- A congruent embedding of `S_m` into `S_n` (Chentsov's Markov congruent embedding): a
