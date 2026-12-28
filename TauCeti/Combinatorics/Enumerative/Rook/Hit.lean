@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Enumerative.Rook.Basic
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import TauCeti.Data.Finite.Equiv
 import TauCeti.Data.Finset.Card
+import TauCeti.Data.Finset.Powerset
 
 /-!
 # Hit numbers of boards and permutations with restricted positions
@@ -146,11 +147,8 @@ theorem sum_choose_mul_hitNumber (B : Finset (α × α)) (k : ℕ) :
       simpa [mul_comm] using B.sum_hitNumber_nsmul (·.choose k)
     _ = ∑ w : Equiv.Perm α, #{C ∈ B.powersetCard k | ∀ c ∈ C, w c.1 = c.2} := by
       refine sum_congr rfl fun w _ ↦ ?_
-      rw [← card_powersetCard]
-      congr 1
-      ext C
-      simp only [mem_powersetCard, mem_filter, subset_iff]
-      grind
+      -- The two sides decide `∀ c ∈ C, w c.1 = c.2` by different instances.
+      rw [← card_powersetCard, powersetCard_filter, filter_congr_decidable]
     _ = ∑ C ∈ B.powersetCard k, #{w : Equiv.Perm α | ∀ c ∈ C, w c.1 = c.2} :=
       sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow _
     _ = _ := by
