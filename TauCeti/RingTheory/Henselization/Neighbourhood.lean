@@ -23,8 +23,13 @@ An étale neighbourhood of a ring and ideal `(R, I)` is an étale `R`-algebra wh
 the henselization of the pair. This file defines their full subcategory and proves closure under
 localization at an element invertible modulo the ideal, under tensor products, and under base
 change along maps of pairs, and that maximal ideals over the ideal stay maximal after such a base
-change (`Ideal.IsMaximal.map_tensorProduct`). It also shows that two `R`-algebra maps out of an
-étale neighbourhood agree once `I` generates an ideal of the target inside its Jacobson radical.
+change (`Ideal.IsMaximal.map_tensorProduct`). If `R ⧸ I → B ⧸ I B` is only surjective, then `I B`
+is the only ideal of `B` contracting to `I`
+(`TauCeti.Henselization.eq_map_of_comap_eq_of_reducedMap_surjective`), and surjectivity passes to
+`A ⧸ 𝔪 → (A ⊗[R] B) ⧸ 𝔪 (A ⊗[R] B)` for ideals `𝔪 ⊇ I A` of an `R`-algebra `A`
+(`TauCeti.Henselization.reducedMap_surjective_baseChange_of_le`). It also shows that two
+`R`-algebra maps out of an étale neighbourhood agree once `I` generates an ideal of the target
+inside its Jacobson radical.
 
 ## References
 
@@ -114,6 +119,20 @@ theorem exists_sub_algebraMap_mem_map_of_reducedMap_surjective {B : Type v} [Com
     [Algebra R B] (hB : Function.Surjective (reducedMap I B)) (b : B) :
     ∃ r : R, b - algebraMap R B r ∈ I.map (algebraMap R B) :=
   Ideal.exists_sub_mem_of_surjective_quotient_mk_comp (hB.comp Ideal.Quotient.mk_surjective) b
+
+/-- If the reduced map is surjective, the extended ideal `I B` is the only ideal of `B`
+contracting to `I`. In particular a prime of `B` lying over a prime `I` is `I B`. -/
+theorem eq_map_of_comap_eq_of_reducedMap_surjective {B : Type v} [CommRing B] [Algebra R B]
+    (hB : Function.Surjective (reducedMap I B)) {J : Ideal B}
+    (hJ : J.comap (algebraMap R B) = I) : J = I.map (algebraMap R B) := by
+  have hle : I.map (algebraMap R B) ≤ J := Ideal.map_le_iff_le_comap.mpr hJ.ge
+  refine le_antisymm (fun b hb ↦ ?_) hle
+  obtain ⟨r, hr⟩ := exists_sub_algebraMap_mem_map_of_reducedMap_surjective I hB b
+  -- `algebraMap R B r = b - (b - algebraMap R B r)` lies in `J`, so `r` lies in `I`.
+  have hrJ : algebraMap R B r ∈ J := by
+    simpa using J.sub_mem hb (hle hr)
+  have hrI : r ∈ I := hJ ▸ Ideal.mem_comap.mpr hrJ
+  simpa using Ideal.add_mem _ hr (Ideal.mem_map_of_mem _ hrI)
 
 /-- If the reduced map is bijective, the extension of a maximal ideal is maximal: its quotient is
 the residue field `R ⧸ I`. -/
@@ -263,6 +282,45 @@ theorem reducedMap_bijective_baseChange_of_le {A : Type*} [CommRing A] [Algebra 
     {𝔪 : Ideal A} (h𝔪 : I.map (algebraMap R A) ≤ 𝔪) :
     Function.Bijective (reducedMap 𝔪 (A ⊗[R] B)) :=
   reducedMap_bijective_of_le _ h𝔪 _ (reducedMap_bijective_baseChange I A B hB)
+
+/-- If `R ⧸ I → B ⧸ I B` is surjective and `𝔪` is an ideal of an `R`-algebra `A` containing
+`I A`, then `A ⧸ 𝔪 → (A ⊗[R] B) ⧸ 𝔪 (A ⊗[R] B)` is surjective: modulo `I B`, every `b` is the
+image of some `r : R`, so `a ⊗ b` is congruent to `(r • a) ⊗ 1` modulo `𝔪 (A ⊗[R] B)`. -/
+theorem reducedMap_surjective_baseChange_of_le {A : Type*} [CommRing A] [Algebra R A]
+    (B : Type v) [CommRing B] [Algebra R B] (hB : Function.Surjective (reducedMap I B))
+    {𝔪 : Ideal A} (h𝔪 : I.map (algebraMap R A) ≤ 𝔪) :
+    Function.Surjective (reducedMap 𝔪 (A ⊗[R] B)) := by
+  set J := 𝔪.map (algebraMap A (A ⊗[R] B))
+  -- `I (A ⊗[R] B)` lies in `𝔪 (A ⊗[R] B)`.
+  have hIJ : I.map (algebraMap R (A ⊗[R] B)) ≤ J := by
+    rw [IsScalarTower.algebraMap_eq R A (A ⊗[R] B), ← Ideal.map_map]
+    exact Ideal.map_mono h𝔪
+  suffices h : ∀ x : A ⊗[R] B, ∃ a : A, x - algebraMap A (A ⊗[R] B) a ∈ J by
+    rintro ⟨x⟩
+    obtain ⟨a, ha⟩ := h x
+    exact ⟨Ideal.Quotient.mk 𝔪 a, (reducedMap_mk 𝔪 _ a).trans (Ideal.Quotient.eq.mpr ha).symm⟩
+  intro x
+  induction x using TensorProduct.inductionOn with
+  | tmul a b =>
+    obtain ⟨r, hr⟩ := exists_sub_algebraMap_mem_map_of_reducedMap_surjective I hB b
+    refine ⟨r • a, ?_⟩
+    -- `a ⊗ b - (r • a) ⊗ 1 = (a ⊗ 1) * (1 ⊗ (b - r))`, and `1 ⊗ (b - r)` lies in `I (A ⊗[R] B)`.
+    have h1 : (1 : A) ⊗ₜ[R] (b - algebraMap R B r) ∈ I.map (algebraMap R (A ⊗[R] B)) := by
+      have := Ideal.mem_map_of_mem
+        (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B).toRingHom hr
+      rwa [Ideal.map_map, AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap] at this
+    have h2 := J.mul_mem_left (a ⊗ₜ[R] (1 : B)) (hIJ h1)
+    convert h2 using 1
+    rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul, TensorProduct.tmul_sub,
+      Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
+      TensorProduct.smul_tmul, Algebra.algebraMap_eq_smul_one]
+  | add x y hx hy =>
+    obtain ⟨a, ha⟩ := hx
+    obtain ⟨a', ha'⟩ := hy
+    refine ⟨a + a', ?_⟩
+    convert J.add_mem ha ha' using 1
+    rw [map_add]
+    abel
 
 /-- If `R ⧸ J → R' ⧸ J R'` is bijective and `𝔪` is a maximal ideal of an `R`-algebra `A`
 containing `J A`, then `𝔪 (A ⊗[R] R')` is a maximal ideal of `A ⊗[R] R'`. -/
