@@ -62,6 +62,10 @@ theorem cyclicCoarseToPlane_structureMap :
     cyclicCoarseToPlane_source_assoc, Spec.algebraMap, Polynomial.algebraMap_eq,
     jLineNormalizationIso_inv_comp_SpecMap_C, cyclicForgetLevel_structureMap]
 
+/-- The coarse plane map is a morphism of schemes over the coefficient field. -/
+instance isOver_cyclicCoarseToPlane : (cyclicCoarseToPlane K N).IsOver B :=
+  ⟨cyclicCoarseToPlane_structureMap K N⟩
+
 /-- The map to the plane is finite since its composite with the source projection is finite. -/
 instance isFinite_cyclicCoarseToPlane : IsFinite (cyclicCoarseToPlane K N) := by
   have : IsFinite (cyclicCoarseToPlane K N ≫ modularPolynomialPlaneToSourceLine N K) := by

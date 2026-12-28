@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.GeometricCyclicQuotient
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Plane.Projection
 public import TauCeti.AlgebraicGeometry.ModularCurve.JLine
-public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.Basic
+public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.Quotient
 import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThree.FieldPointInvariants
 import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
 
@@ -36,17 +36,6 @@ variable {N : ℕ} [NeZero N] {K : Type u} [Field K] [CharZero K]
 
 local notation "B" => Spec (CommRingCat.of K)
 local notation "hn" => Scheme.Hom.natCast_residueField_ne_zero_of_invertible (𝟙 B)
-
-private theorem appTop_cyclicQuotientJ {S : Scheme.{u}} {W X : EllObj S} (p : W ⟶ X)
-    (c : (gammaZero S N).obj (op X)) :
-    p.base.appTop (gammaZeroEquiv X c).property.quotient.toEllipticCurveGeom.j =
-      (gammaZeroEquiv W ((gammaZero S N).map p.op c)).property.quotient.toEllipticCurveGeom.j := by
-  have hc : gammaZeroEquiv W ((gammaZero S N).map p.op c) =
-      ⟨_, (gammaZeroEquiv X c).property.comap p.isPullback p.zero_total⟩ :=
-    Subtype.ext (gammaZeroEquiv_map p c)
-  rw [hc]
-  exact (gammaZeroEquiv X c).property.quotient.appTop_j_toEllipticCurveGeom p.isPullback
-    p.zero_total _
 
 /-- The source and quotient j-invariants satisfy the integral modular equation on every
 scheme over a field of characteristic zero, including schemes with nilpotents. -/
@@ -80,21 +69,11 @@ theorem aevalAeval_modularPolynomial_cyclicQuotient (X : EllObj B)
     apply (aevalAeval_algHom_apply_eq_zero_iff e.toRingHom.toIntAlgHom e.injective _ _ _).mp
     simpa [e] using ha.quotient.aevalAeval_j_toEllipticCurveGeom_modularPolynomial ha
 
-/-- Evaluate on the plane using a solution of the integral equation before extending scalars. -/
-private def planeEvaluation {R A : Type*} [CommRing R] [CommRing A] (i : R →+* A) (x y : A)
-    (h : aevalAeval x y (modularPolynomial N) = 0) : ModularPolynomialCoordinateRing N R →+* A :=
-  let _ := i.toAlgebra
-  let f := (modularPolynomial N).map (mapRingHom (Int.castRingHom R))
-  let e : aevalAeval x y f = 0 :=
-    (aevalAeval_map_of_comp_eq (φ := Int.castRingHom R) (RingHom.ext_int _ _) x y
-      (modularPolynomial N)).trans h
-  (aevalAevalZeroEquiv f (A := A) ⟨(x, y), e⟩).toRingHom
-
 /-- The point of the modular plane given by the source and quotient of a cyclic isogeny. -/
 def cyclicFamilyToPlane (X : EllObj B) (c : (gammaZero B N).obj (op X)) :
     X.base ⟶ modularPolynomialPlane N K :=
   X.base.toSpecΓ ≫ Spec.map (CommRingCat.ofHom
-    (planeEvaluation (N := N) X.structureMap.specHomRingHom X.curve.j
+    (ModularPolynomialCoordinateRing.eval₂ (n := N) X.structureMap.specHomRingHom X.curve.j
       (gammaZeroEquiv X c).property.quotient.toEllipticCurveGeom.j
       (aevalAeval_modularPolynomial_cyclicQuotient (K := K) (N := N) X c)))
 
@@ -105,11 +84,8 @@ theorem cyclicFamilyToPlane_specHomRingHom_mk (X : EllObj B) (c : (gammaZero B N
     (cyclicFamilyToPlane X c).specHomRingHom (Ideal.Quotient.mk _ p) =
       p.eval₂ (eval₂RingHom X.structureMap.specHomRingHom X.curve.j)
         (gammaZeroEquiv X c).property.quotient.toEllipticCurveGeom.j := by
-  let _ : Algebra K Γ(X.base, ⊤) := X.structureMap.specHomRingHom.toAlgebra
   rw [cyclicFamilyToPlane, Scheme.Hom.comp_SpecMap_specHomRingHom,
-    Scheme.toSpecΓ_specHomRingHom, RingHom.id_comp, planeEvaluation, AlgHom.toRingHom_eq_coe,
-    AlgHom.coe_toRingHom, aevalAevalZeroEquiv_apply_mk, aevalAeval_eq_eval₂]
-  rfl
+    Scheme.toSpecΓ_specHomRingHom, RingHom.id_comp, ModularPolynomialCoordinateRing.eval₂_mk]
 
 /-- The plane point commutes with every cartesian morphism of elliptic families. -/
 @[reassoc]
