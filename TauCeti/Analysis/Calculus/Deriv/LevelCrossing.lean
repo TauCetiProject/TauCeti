@@ -43,6 +43,8 @@ converging to `g` pointwise near `x₀` also cross that level, at points `s i` w
 convergence of derivatives is needed, and the crossings of `f i` need not be transverse or unique.
 For maps into a normed space the same holds for the crossings of a hyperplane `m = c` along a line
 `s ↦ z₀ + s • e` on which the derivative of `m ∘ g` is nonzero.
+This also applies to maps on a half-space of `ℝ × E` whose translates by `T i → ∞` in the first
+coordinate converge: they cross the hyperplane at heights `T i + s i` above `z₀`, with `s i → 0`.
 
 Conversely, locally uniform convergence of derivatives makes such a crossing unique nearby: if the
 derivatives of maps `w k` converge locally uniformly to a family of linear maps `D` that is
@@ -61,6 +63,8 @@ continuous at `z` and with `l (D z e) ≠ 0` for a functional `l`, then `l ∘ w
   persist under pointwise convergence.
 * `TauCeti.exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt`: the same for
   crossings of a hyperplane along a line.
+* `TauCeti.exists_tendsto_eventually_apply_add_prodMk_eq_of_tendsto_atTop`: the same for maps whose
+  translates by `T i → ∞` converge.
 * `TendstoLocallyUniformly.eventually_eq_zero_of_apply_add_smul_eq`: under locally uniform
   convergence of derivatives, such a crossing does not recur nearby.
 
@@ -262,6 +266,32 @@ theorem exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt {ι E V : 
       (hi.comp hline.continuousOn (mapsTo_preimage _ U)))
     ((hz₀.eventually hfg).mono fun s hs ↦ (m.continuous.tendsto _).comp hs)
     (m.hasFDerivAt.comp_hasDerivAt (0 : ℝ) hg) hm
+
+/-- **Transverse crossings of a hyperplane persist along an end.** Let maps `g k`, continuous on the
+half-space `{z | a < z.1}` of `ℝ × E`, translated by `T k → ∞` in the first coordinate, converge to
+`v` at every point near `z₀`, let `v'` be the derivative of `v` at `z₀` in the first coordinate, and
+let `m` be a functional with `m v' ≠ 0`. Then there are `s k → 0` for which `g k` meets the
+hyperplane `m = m (v z₀)` at `z₀ + (T k + s k, 0)`, for all large `k`. -/
+theorem exists_tendsto_eventually_apply_add_prodMk_eq_of_tendsto_atTop {ι E V : Type*}
+    {l : Filter ι} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E]
+    [ContinuousSMul ℝ E] [NormedAddCommGroup V] [NormedSpace ℝ V] {g : ι → ℝ × E → V}
+    {v : ℝ × E → V} {v' : V} {z₀ : ℝ × E} {a : ℝ} {T : ι → ℝ} (hT : Tendsto T l atTop)
+    (hg : ∀ᶠ k in l, ContinuousOn (g k) {z | a < z.1})
+    (hgv : ∀ᶠ z in 𝓝 z₀, Tendsto (fun k ↦ g k (z + (T k, 0))) l (𝓝 (v z)))
+    (hv : HasLineDerivAt ℝ v v' z₀ (1, 0)) {m : V →L[ℝ] ℝ} (hm : m v' ≠ 0) :
+    ∃ s : ι → ℝ, Tendsto s l (𝓝 0) ∧
+      ∀ᶠ k in l, m (g k (z₀ + (T k + s k, 0))) = m (v z₀) := by
+  have hc : ∀ᶠ k in l, ContinuousOn (fun z ↦ g k (z + (T k, 0))) {z | z₀.1 - 1 < z.1} := by
+    filter_upwards [hg, hT.eventually_ge_atTop (a - z₀.1 + 1)] with k hk hTk
+    refine hk.comp (by fun_prop) fun z (hz : z₀.1 - 1 < z.1) ↦ ?_
+    change a < z.1 + T k
+    linarith
+  obtain ⟨s, hs, hsv⟩ := exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt
+    ((isOpen_lt continuous_const continuous_fst).mem_nhds (sub_one_lt z₀.1)) hc hgv hv hm
+  refine ⟨s, hs, hsv.mono fun k hk ↦ ?_⟩
+  have h : z₀ + (T k + s k, 0) = z₀ + s k • (1, 0) + (T k, 0) := by
+    ext <;> simp [add_assoc, add_comm (T k)]
+  rwa [h]
 
 end TauCeti
 

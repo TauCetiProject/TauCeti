@@ -272,14 +272,10 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
   have hδ' : 0 < δ' := lt_min hδ (div_pos hε (by linarith))
   -- The classes `ξ_k ∈ W^{1,p}(ℂ)` of the jets of `w_k - w_{R_k}` eventually have `‖ξ_k‖ ≤ δ'`.
   have hsmall := eventually_exists_ae_eq_orthonormalJet_and_norm_le
-    (f := fun k ↦ w k - preglueEnd x u v (max 1 (R k)))
-    (fun k ↦ toLp_orthonormalJet_mem_W1p hpt
-      ((hw k).sub (contDiff_preglueEnd hx2 hxp hu hv hvp (le_max_left _ _))))
-    ((hwj.and hR1).mono fun k ⟨h, hk⟩ ↦ by simpa only [max_eq_right hk] using h)
-    (hwlim.congr' (hR1.mono fun k hk ↦ by simp only [max_eq_right hk])) hδ'
+    (hR1.mono fun k hk ↦ toLp_orthonormalJet_mem_W1p hpt
+      ((hw k).sub (contDiff_preglueEnd hx2 hxp hu hv hvp hk))) hwj hwlim hδ'
   filter_upwards [hsmall, hR1, hR.eventually hev, hR.eventually hb] with k ⟨ξk, hkae, hk⟩ hkm
     ⟨Q, hQR, hQn, hinj, _⟩ hbk
-  simp only [max_eq_right hkm] at hkae
   -- `w_k` is the solution `w_{R_k} + ξ_k` in the orthonormal frame.
   have hξF := SymplecticForm.ae_floerConformal_add_of_floerOperator_eq_zero
     hasBoundedGeometry_cylindricalWeight hp hpt
