@@ -23,6 +23,8 @@ corestriction.
 ## Main declarations
 
 * `TauCeti.Subcomodule.corestrict`: corestrict a subcomodule along a coalgebra morphism.
+* `TauCeti.Subcomodule.isSimpleOrder_of_corestrict`: a comodule whose corestriction is simple is
+  simple.
 * `TauCeti.Subcomodule.isSimpleOrder_of_corestrict_eq_ofWeights`: distinct one-dimensional
   weights connected by subcomodule-preserving involutions give a simple comodule.
 * `TauCeti.Subcomodule.weightComponent_mem_of_corestrict_eq_ofWeights`: restriction to a
@@ -85,6 +87,20 @@ theorem mem_corestrict (f : C →ₗc[R] D) (W : Subcomodule R C M) (m : M) :
     letI : Comodule R D M := Comodule.Corestrict f
     m ∈ W.corestrict f ↔ m ∈ W :=
   Iff.rfl
+
+/-- A comodule is simple if its corestriction along a coalgebra morphism is simple: every
+subcomodule corestricts to a subcomodule with the same underlying submodule. -/
+theorem isSimpleOrder_of_corestrict (f : C →ₗc[R] D)
+    (h : letI : Comodule R D M := Comodule.Corestrict f
+      IsSimpleOrder (Subcomodule R D M)) :
+    IsSimpleOrder (Subcomodule R C M) := by
+  let _ : Comodule R D M := Comodule.Corestrict f
+  have : Nontrivial (Subcomodule R C M) :=
+    nontrivial_iff.2 (nontrivial_iff (C := D).1 h.toNontrivial)
+  refine { eq_bot_or_eq_top := fun W ↦ ?_ }
+  rcases h.eq_bot_or_eq_top (W.corestrict f) with hW | hW
+  · exact Or.inl (toSubmodule_eq_bot.1 (corestrict_toSubmodule f W ▸ toSubmodule_eq_bot.2 hW))
+  · exact Or.inr (toSubmodule_eq_top.1 (corestrict_toSubmodule f W ▸ toSubmodule_eq_top.2 hW))
 
 section WeightComponent
 

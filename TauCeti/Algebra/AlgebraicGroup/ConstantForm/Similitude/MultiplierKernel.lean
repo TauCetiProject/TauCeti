@@ -328,6 +328,7 @@ theorem coe_pointsMulEquiv_mapPointsFunctor_kernelInclusionCoordinateMap (A : Co
 
 /-- **The matrix projection restricts to the inclusion of `G_C` into `GLₙ`**: the composite
 `G_C → GSim(C) → GLₙ`, `h ↦ (h, 1) ↦ h`, is the closed immersion of `G_C`. -/
+@[reassoc (attr := simp)]
 theorem inl_comp_coordinateMap_comp_kernelInclusionCoordinateMap :
     inl R n ≫ coordinateMap R n C ≫ kernelInclusionCoordinateMap R n C =
       ConstantForm.coordinateMap R n C := by
