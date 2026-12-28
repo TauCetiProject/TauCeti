@@ -94,9 +94,9 @@ theorem level_ofLevel (W : WeierstrassCurve A) [W.IsElliptic]
 
 /-- A level structure on the curve of `W` is determined by its marked equation. -/
 theorem ofLevel_injective (W : WeierstrassCurve A) [W.IsElliptic] :
-    Function.Injective (ofLevel (K := K) (N := N) W) := fun α β h ↦ by
-  rw [← level_ofLevel W α, ← level_ofLevel W β]
-  exact eq_of_heq (congr_arg_heq (level K) h)
+    Function.Injective (ofLevel (K := K) (N := N) W) := fun _ _ h ↦ by
+  simp only [ofLevel, mk_inj] at h
+  exact (multiplicativeLevelEquiv _).injective (Subtype.ext h)
 
 -- The curve of `X.pullback V _ _` is `V` by unfolding, so both sides are level structures on `V`.
 /-- The level structure of the pullback of a marked equation along an arrow `f` of `Ell/K` is the
@@ -125,6 +125,8 @@ theorem ofLevel_map {A' : Type u} [CommRing A'] [Algebra K A'] {W : WeierstrassC
       V.toEllipticCurveGeomIso.hom ≫ projModelHom (φ : A →+* A') C hC := by simp [f]
   have hα := level_pullback (K := K) (ofLevel W α) f
   rw [level_ofLevel] at hα
+  -- the curve of the pullback is `V` by unfolding; rewriting it with `pullback_curve` would change
+  -- the type of the level structure
   exact (congrArg (ofLevel V) hα.symm).trans ((ofLevel_level _).trans
     ((ofLevel W α).pullback_eq_smul_map f.isPullback f.zero_total hC h))
 

@@ -300,8 +300,8 @@ theorem toEllObjOverMap_total (φ : A →ₐ[K] B) (h : W' = W.map (φ : A →+*
 /-- Base change along the identity is the identity. -/
 @[simp]
 theorem toEllObjOverMap_id (h : W = W.map (AlgHom.id K A : A →+* A)) :
-    toEllObjOverMap (AlgHom.id K A) h = 𝟙 (W.toEllObjOver K) :=
-  EllObj.equationArrow_id _ _
+    toEllObjOverMap (AlgHom.id K A) h = 𝟙 (W.toEllObjOver K) := by
+  simp [toEllObjOverMap, AlgHom.id_toRingHom]
 
 /-- Base change along `φ` and then along `ψ` is base change along `ψ.comp φ`. -/
 @[reassoc (attr := simp)]
