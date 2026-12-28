@@ -8,12 +8,11 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.CharPoly
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
-import Mathlib.RingTheory.Length
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Ring.QPochhammer.Polynomial
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Submodule
+import TauCeti.LinearAlgebra.Submodule.Grade.Codimension
 import TauCeti.LinearAlgebra.Submodule.QPochhammer
-import TauCeti.Order.Grade.Height
 
 /-!
 # The characteristic polynomial of the lattice of subspaces
@@ -55,10 +54,6 @@ theorem charPoly_submodule (K V : Type*) [DivisionRing K] [AddCommGroup V] [Modu
     charPoly (Submodule K V) = ∏ i ∈ range (finrank K V), (X - C ((Nat.card K : ℤ) ^ i)) := by
   classical
   have : IsNoetherian K V := isNoetherian_iff.2 inferInstance
-  have hgrade (W : Submodule K V) :
-      grade ℕ (⊤ : Submodule K V) - grade ℕ W = finrank K V - finrank K W := by
-    rw [← W.finrank_quotient, ← Nat.cast_inj (R := ℕ∞), grade_top_sub_grade_eq_coheight,
-      ← length_quotient, length_eq_finrank]
   -- The polynomial with the order of its coefficients reversed is `∑ W, μ(0, W) X ^ dim W`, a
   -- `q`-Pochhammer polynomial.
   have hprod := reflect_qPochhammer (1 : ℤ) (Nat.card K) (finrank K V)
@@ -70,6 +65,7 @@ theorem charPoly_submodule (K V : Type*) [DivisionRing K] [AddCommGroup V] [Modu
     rw [Submodule.mu_bot, neg_pow]
     simp only [map_mul, map_pow, map_neg, map_one, map_natCast]
     ring
-  rw [hW, reflect_C_mul_X_pow, revAt_le W.finrank_le, hgrade]
+  rw [hW, reflect_C_mul_X_pow, revAt_le W.finrank_le,
+    W.grade_top_sub_grade_eq_finrank_sub_finrank]
 
 end TauCeti
