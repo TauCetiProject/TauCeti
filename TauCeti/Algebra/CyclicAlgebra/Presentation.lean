@@ -16,6 +16,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Group.Fin.Basic
 import Mathlib.RingTheory.Finiteness.Finsupp
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.End.Adjoin
 
 /-!
@@ -29,9 +30,9 @@ presentation `TauCeti.CyclicAlgebraPresentation σ π n D` of an `R`-algebra `D`
 
 the last sum being a free left `B`-module on the powers of `Π`. The element `π` need not be a unit.
 If `B / R` is a cyclic field extension of degree `n` with generator `σ` and `π ≠ 0`, then `D` is the
-cyclic algebra `(B / R, σ, π)`. If `R` is the ring of integers of a nonarchimedean local field, `B` that of
-its unramified extension of degree `n`, `σ` the Frobenius and `π` a uniformizer, then `D` is the
-maximal order of the division algebra of invariant `1 / n`.
+cyclic algebra `(B / R, σ, π)`. If `R` is the ring of integers of a nonarchimedean local field, `B`
+that of its unramified extension of degree `n`, `σ` the Frobenius and `π` a uniformizer, then `D` is
+the maximal order of the division algebra of invariant `1 / n`.
 
 ## Main definitions
 
@@ -140,12 +141,10 @@ private theorem mul_sum_mul_pow [NeZero n] {E : Type*} [Semiring E] [Algebra R E
   rw [Finset.mul_sum, Fin.sum_univ_castSucc, Fin.sum_univ_succ, add_comm]
   congr 1
   · -- the last power of `u` becomes `π`
-    have h0 : (0 : Fin (m + 1)) - 1 = Fin.last m := by rw [sub_eq_iff_eq_add, Fin.last_add_one]
-    rw [← mul_assoc, hu, mul_assoc, ← pow_succ', Fin.val_last, hpow, h0]
+    rw [← mul_assoc, hu, mul_assoc, ← pow_succ', Fin.val_last, hpow, Fin.zero_sub_one_eq_last]
     simp [mul_comm (algebraMap R B π)]
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hj : j.succ - 1 = j.castSucc := by simp [sub_eq_iff_eq_add]
-    rw [← mul_assoc, hu, mul_assoc, ← pow_succ', hj]
+    rw [← mul_assoc, hu, mul_assoc, ← pow_succ', Fin.succ_sub_one_eq_castSucc]
     simp [Fin.succ_ne_zero]
 
 /-- Left multiplication by `Π` applies `σ` to the coordinates and shifts them cyclically by one

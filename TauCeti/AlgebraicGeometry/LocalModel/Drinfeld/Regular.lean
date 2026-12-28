@@ -21,8 +21,8 @@ import TauCeti.AlgebraicGeometry.LocalModel.StandardChain.SemistableChart
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
-import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Descent
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.SpecialFiber.Normal
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.Smooth.Regular
@@ -53,7 +53,8 @@ regular, but it stays normal.
 * `TauCeti.AlgebraicGeometry.isRegular_drinfeldDatum_scheme_left`: it is regular if `O` and
   `O ⧸ (π)` are regular and `π` is a nonzerodivisor.
 * `TauCeti.AlgebraicGeometry.isRegular_drinfeldDatum_scheme_left_of_irreducible`: it is regular over
-  a discrete valuation ring with uniformizer `π`.
+  a principal ideal domain in which `π` is irreducible, for instance a discrete valuation ring with
+  uniformizer `π`.
 * `TauCeti.AlgebraicGeometry.isNormalScheme_pullback_drinfeldDatum_scheme_hom`: its base change to
   a discrete valuation ring in which `π` is not zero is normal.
 
@@ -70,12 +71,6 @@ universe u
 open CategoryTheory Limits MorphismProperty _root_.AlgebraicGeometry TensorProduct
 
 namespace TauCeti.AlgebraicGeometry
-
-/-- A faithfully flat algebra gives a surjective flat cover. -/
-private theorem surjective_and_flat_Spec_algebraMap (R S : Type u) [CommRing R] [CommRing S]
-    [Algebra R S] [Module.FaithfullyFlat R S] :
-    (@Surjective ⊓ @Flat) (Spec.algebraMap R S) :=
-  ⟨inferInstance, inferInstance⟩
 
 variable {O O' D : Type u} [CommRing O] [CommRing O'] [Algebra O O'] [Ring D] [Algebra O D]
   {G : Type*} [Group G] [Finite G] [MulSemiringAction G O'] [SMulCommClass G O O']
@@ -98,8 +93,8 @@ private theorem exists_isPullback : ∃ _ : NeZero n, ∃ f,
 theorem flat_drinfeldDatum_scheme_hom : Flat (drinfeldDatum h b).scheme.hom := by
   obtain ⟨_, f, hf⟩ := exists_isPullback hg hn h hb
   have := (inferInstance : Algebra.IsFiniteEtaleTorsor G O O').faithfullyFlat
-  exact of_isPullback_of_descendsAlong (Q := @Surjective ⊓ @Flat) hf.flip
-    (surjective_and_flat_Spec_algebraMap O O') (flat_standardChainScheme_one_hom _ strictMono_id)
+  exact of_isPullback_of_surjective_of_flat_of_quasiCompact hf.flip
+    (flat_standardChainScheme_one_hom _ strictMono_id)
 
 /-- **The geometric fibres of the Drinfeld local model are reduced.** In particular its geometric
 special fibre over a discrete valuation ring is reduced. -/
@@ -107,8 +102,7 @@ theorem geometricallyReduced_drinfeldDatum_scheme_hom :
     GeometricallyReduced (drinfeldDatum h b).scheme.hom := by
   obtain ⟨_, f, hf⟩ := exists_isPullback hg hn h hb
   have := (inferInstance : Algebra.IsFiniteEtaleTorsor G O O').faithfullyFlat
-  exact of_isPullback_of_descendsAlong (Q := @Surjective) hf.flip
-    (surjective_and_flat_Spec_algebraMap O O').1
+  exact of_isPullback_of_descendsAlong (Q := @Surjective) hf.flip inferInstance
     (geometricallyReduced_standardChainScheme_one_hom _ strictMono_id)
 
 /-- **Regularity of the Drinfeld local model.** It is regular if `O` and `O ⧸ (π)` are regular and
@@ -129,8 +123,8 @@ theorem isRegular_drinfeldDatum_scheme_left [IsRegularRing O]
   have := isRegular_standardChainScheme_one_left (h := n) (a := id) strictMono_id hπ'
   have : IsLocallyNoetherian (drinfeldDatum h b).scheme.left :=
     LocallyOfFiniteType.isLocallyNoetherian (drinfeldDatum h b).scheme.hom
-  have hfs : Surjective f := of_isPullback hf.flip (surjective_and_flat_Spec_algebraMap O O').1
-  have hff : Flat f := of_isPullback hf.flip (surjective_and_flat_Spec_algebraMap O O').2
+  have hfs : Surjective f := of_isPullback hf.flip inferInstance
+  have hff : Flat f := of_isPullback hf.flip inferInstance
   exact .of_flat_of_surjective f
 
 /-- **The Drinfeld local model is smooth where `π` is invertible**, for instance over the fraction
@@ -143,21 +137,20 @@ theorem smooth_pullback_snd_drinfeldDatum_scheme_hom {K : Type u} [CommRing K] [
   -- the base change to `K ⊗ O'` is a base change of the chain model over `O'`
   let _ : Algebra O' (K ⊗[O] O') := Algebra.TensorProduct.rightAlgebra
   have hsq : Spec.algebraMap O' (K ⊗[O] O') ≫ Spec.algebraMap O O' =
-      Spec.algebraMap K (K ⊗[O] O') ≫ Spec.algebraMap O K := by
-    rw [SpecMap_ofHom_comp (IsScalarTower.algebraMap_eq O O' _).symm,
-      SpecMap_ofHom_comp (IsScalarTower.algebraMap_eq O K _).symm]
+      Spec.algebraMap K (K ⊗[O] O') ≫ Spec.algebraMap O K :=
+    (Spec.algebraMap_comp_algebraMap O O' _).trans (Spec.algebraMap_comp_algebraMap O K _).symm
   have hbig := (IsPullback.of_hasPullback _ (Spec.algebraMap O' (K ⊗[O] O'))).paste_horiz hf
   rw [hsq] at hbig
   have hπ' : IsUnit (algebraMap O' (K ⊗[O] O') (algebraMap O O' π)) := by
     rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply O K]
     exact hπ.map _
-  exact of_isPullback_of_descendsAlong (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
+  exact of_isPullback_of_surjective_of_flat_of_quasiCompact
     (hbig.of_right' (.of_hasPullback _ _)).flip
-    ⟨surjective_and_flat_Spec_algebraMap K (K ⊗[O] O'), inferInstance⟩
     (smooth_pullback_snd_standardChainScheme_hom _ _ hπ' 1)
 
-/-- For a uniformizer `π` of a discrete valuation ring, the Drinfeld local model is regular. -/
-theorem isRegular_drinfeldDatum_scheme_left_of_irreducible [IsDomain O] [IsDiscreteValuationRing O]
+/-- For an irreducible element `π` of a principal ideal domain, for instance a uniformizer of a
+discrete valuation ring, the Drinfeld local model is regular. -/
+theorem isRegular_drinfeldDatum_scheme_left_of_irreducible [IsDomain O] [IsPrincipalIdealRing O]
     (hπ : Irreducible π) : IsRegular (drinfeldDatum h b).scheme.left := by
   have := PrincipalIdealRing.isMaximal_of_irreducible hπ
   let := Ideal.Quotient.field (Ideal.span {π})

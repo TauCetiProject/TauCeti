@@ -297,7 +297,8 @@ private theorem schemePointsEquiv_left_schemeπ
     (x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O' A))) ⟶
         standardChainScheme O' (algebraMap O O' π) 1 (id : Fin n → Fin n)) (i : Fin 1) :
     (schemePointsEquiv hg hn h hb x).left ≫ ((drinfeldDatum h b).baseChange O').schemeπ i =
-      toSchemeHom (isotypicPoint (splitCoords hg hn h) rank_eq (transitionSchemeHomEquiv x).val) := by
+      toSchemeHom
+        (isotypicPoint (splitCoords hg hn h) rank_eq (transitionSchemeHomEquiv x).val) := by
   simp only [schemePointsEquiv, Equiv.trans_apply, NaiveModelDatum.homEquiv_symm_apply_schemeπ,
     pointsEquiv_apply_val]
 
