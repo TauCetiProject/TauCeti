@@ -11,20 +11,26 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 /-!
 # Independent points filtered by a measurable set
 
-Let `x 0, …, x (k - 1)` be independent points of law `ρ`, and keep those that lie in a measurable
-set `E`, in their order. This file computes the joint law of the number of kept points and of the
-kept points themselves: for sets `S₁, …, S_r`, there are exactly `r` kept points and the `l`-th one
-lies in `S_l` with probability `C(k, r) ρ(Eᶜ)^(k - r) ∏_l ρ(E ∩ S_l)`. When `ρ` is a probability
-measure, the number of kept points is thus binomial, and given this number the kept points are
-independent with law `ρ` conditioned on `E`.
+Let `ρ` be a σ-finite measure, `E` a measurable set, and `x 0, …, x (k - 1)` the coordinates of the
+product of `k` copies of `ρ`. Keep the points `x i` that lie in `E`, in their order. For sets
+`S₁, …, S_r`, this file computes the product measure of the set of families `x` with exactly `r`
+kept points, the `l`-th of which lies in `S_l`: it is `C(k, r) ρ(Eᶜ)^(k - r) ∏_l ρ(E ∩ S_l)`. The
+sets `S_l` need not be measurable; in general this is an identity of outer measures.
+
+When `ρ` is a probability measure and the sets `S_l` are measurable, the points `x i` are
+independent with law `ρ`, and the formula is the probability of an event. It gives the joint law of
+the number of kept points and of the kept points themselves: the number of kept points is binomial,
+and given this number the kept points are independent with law `ρ` conditioned on `E`.
 
 This is the computation behind the thinning of a branching process, where each child of an
 individual is kept or not independently of the others.
 
 ## Main statements
 
-* `MeasureTheory.measurableSet_setOf_forall₂_filter_ofFn`: the events in question are measurable.
-* `MeasureTheory.Measure.pi_setOf_forall₂_filter_ofFn`: the joint law of the kept points.
+* `MeasureTheory.measurableSet_setOf_forall₂_filter_ofFn`: the set of these families is
+  measurable when the sets `S_l` are.
+* `MeasureTheory.Measure.pi_setOf_forall₂_filter_ofFn`: the product measure of this set, for
+  arbitrary sets `S_l`.
 -/
 
 public section
@@ -35,8 +41,8 @@ namespace MeasureTheory.Measure
 
 variable {α : Type*} [MeasurableSpace α]
 
-/-- The event that the points of a finite family lying in the measurable set `E`, in order, belong
-to the successive sets of the list `Ss` is measurable when these sets are. -/
+/-- The set of finite families whose points in the measurable set `E`, in order, belong to the
+successive sets of the list `Ss` is measurable when these sets are. -/
 theorem _root_.MeasureTheory.measurableSet_setOf_forall₂_filter_ofFn {E : Set α}
     [DecidablePred (· ∈ E)] (hE : MeasurableSet E) (k : ℕ) {Ss : List (Set α)}
     (hS : ∀ S ∈ Ss, MeasurableSet S) :
@@ -60,10 +66,13 @@ theorem _root_.MeasureTheory.measurableSet_setOf_forall₂_filter_ofFn {E : Set 
       ext x
       by_cases hx : x 0 ∈ E <;> simp [List.ofFn_succ, hx]
 
-/-- **Independent points filtered by a set.** Among `k` independent points of law `ρ`, exactly
-`r` lie in the measurable set `E`, the `l`-th of them in the `l`-th set of the list `Ss` of length
-`r`, with probability `C(k, r) ρ(Eᶜ)^(k - r) ∏ ρ(E ∩ S)`, the product being over the sets `S` of the
-list. These sets need not be measurable. -/
+/-- **Independent points filtered by a set.** Let `Ss` be a list of `r` sets. In the product of `k`
+copies of a σ-finite measure `ρ`, the set of families with exactly `r` points in the measurable set
+`E`, the `l`-th of them in the `l`-th set of `Ss`, has measure
+`C(k, r) ρ(Eᶜ)^(k - r) ∏ ρ(E ∩ S)`, the product being over the sets `S` of the list. These sets need
+not be measurable, so in general this is an identity of outer measures. When `ρ` is a probability
+measure and they are measurable, it is the probability that, among `k` independent points of law
+`ρ`, exactly `r` lie in `E`, the `l`-th of them in the `l`-th set. -/
 theorem pi_setOf_forall₂_filter_ofFn (ρ : Measure α) [SigmaFinite ρ] {E : Set α}
     [DecidablePred (· ∈ E)] (hE : MeasurableSet E) (k : ℕ) (Ss : List (Set α)) :
     Measure.pi (fun _ : Fin k ↦ ρ)

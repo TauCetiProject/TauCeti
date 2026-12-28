@@ -49,46 +49,45 @@ example (ν : Measure ℕ) [IsProbabilityMeasure ν] :
 
 /-! ### Renumbering the cluster of a small tree -/
 
-/-- The degrees of the tree whose root has the children `[1], [2], [3]`, where `[1]` and `[3]` have
-two children each and `[3, 2]` has one. -/
-def degree : List ℕ → ℕ
-  | [] => 3
-  | [1] => 2
-  | [3] => 2
-  | [3, 2] => 1
-  | _ => 0
-
-/-- The open words. The words `[1, 1]` and `[1, 2]` are open, but `[1]` is not. -/
-def openWords : List (List ℕ) := [[2], [3], [3, 2], [3, 2, 1], [1, 1], [1, 2]]
-
-/-- The cluster `[], [2], [3], [3, 2], [3, 2, 1]` has, after renumbering, the vertices
-`[], [1], [2], [2, 1], [2, 1, 1]`, with the degrees `2, 0, 1, 1, 0`; the vertex `[2, 1]` stands for
-`[3, 2]`. -/
-example : (prune degree).keptTree {x | x ∈ openWords} = prune fun
-    | [] => 2
-    | [2] => 1
-    | [2, 1] => 1
-    | _ => 0 := by
-  have h0 : (prune degree).keptChildren {x | x ∈ openWords} [] = [2, 3] := by
+/-- In the tree with degree function `degree`, the root has the children `[1], [2], [3]`, where
+`[1]` and `[3]` have two children each and `[3, 2]` has one. The words `[1, 1]` and `[1, 2]` are
+open, but `[1]` is not. The cluster `[], [2], [3], [3, 2], [3, 2, 1]` has, after renumbering, the
+vertices `[], [1], [2], [2, 1], [2, 1, 1]`, with the degrees `2, 0, 1, 1, 0`; the vertex `[2, 1]`
+stands for `[3, 2]`. -/
+example :
+    let degree : List ℕ → ℕ := fun
+      | [] => 3
+      | [1] => 2
+      | [3] => 2
+      | [3, 2] => 1
+      | _ => 0
+    let openWords : Set (List ℕ) := {[2], [3], [3, 2], [3, 2, 1], [1, 1], [1, 2]}
+    (prune degree).keptTree openWords = prune fun
+      | [] => 2
+      | [2] => 1
+      | [2, 1] => 1
+      | _ => 0 := by
+  intro degree openWords
+  have h0 : (prune degree).keptChildren openWords [] = [2, 3] := by
     simp [keptChildren_def, degree, openWords, List.range']
-  have h2 : (prune degree).keptChildren {x | x ∈ openWords} [2] = [] := by
+  have h2 : (prune degree).keptChildren openWords [2] = [] := by
     simp [keptChildren_def, degree]
-  have h3 : (prune degree).keptChildren {x | x ∈ openWords} [3] = [2] := by
+  have h3 : (prune degree).keptChildren openWords [3] = [2] := by
     simp [keptChildren_def, degree, openWords, List.range']
-  have h32 : (prune degree).keptChildren {x | x ∈ openWords} [3, 2] = [1] := by
+  have h32 : (prune degree).keptChildren openWords [3, 2] = [1] := by
     simp [keptChildren_def, degree, openWords]
-  have h321 : (prune degree).keptChildren {x | x ∈ openWords} [3, 2, 1] = [] := by
+  have h321 : (prune degree).keptChildren openWords [3, 2, 1] = [] := by
     simp [keptChildren_def, degree]
   -- the original addresses of the renumbered vertices
-  have a1 : (prune degree).keptAddress {x | x ∈ openWords} [1] = [2] := by
-    simpa [h0] using (prune degree).keptAddress_append_singleton {x | x ∈ openWords} [] 1
-  have a2 : (prune degree).keptAddress {x | x ∈ openWords} [2] = [3] := by
-    simpa [h0] using (prune degree).keptAddress_append_singleton {x | x ∈ openWords} [] 2
-  have a21 : (prune degree).keptAddress {x | x ∈ openWords} [2, 1] = [3, 2] := by
-    simpa [a2, h3] using (prune degree).keptAddress_append_singleton {x | x ∈ openWords} [2] 1
-  have a211 : (prune degree).keptAddress {x | x ∈ openWords} [2, 1, 1] = [3, 2, 1] := by
+  have a1 : (prune degree).keptAddress openWords [1] = [2] := by
+    simpa [h0] using (prune degree).keptAddress_append_singleton openWords [] 1
+  have a2 : (prune degree).keptAddress openWords [2] = [3] := by
+    simpa [h0] using (prune degree).keptAddress_append_singleton openWords [] 2
+  have a21 : (prune degree).keptAddress openWords [2, 1] = [3, 2] := by
+    simpa [a2, h3] using (prune degree).keptAddress_append_singleton openWords [2] 1
+  have a211 : (prune degree).keptAddress openWords [2, 1, 1] = [3, 2, 1] := by
     simpa [a21, h32] using
-      (prune degree).keptAddress_append_singleton {x | x ∈ openWords} [2, 1] 1
+      (prune degree).keptAddress_append_singleton openWords [2, 1] 1
   rw [keptTree_def, eq_comm, prune_eq_prune_iff]
   intro u hu
   match u with

@@ -9,10 +9,8 @@ public import TauCeti.Combinatorics.Tree.KeptSubtree
 public import TauCeti.Probability.Distributions.SetBernoulli
 public import TauCeti.Probability.GaltonWatson.Thinning
 public import TauCeti.Probability.GaltonWatson.Tree
-import TauCeti.Data.List.Forall2
 import TauCeti.MeasureTheory.Constructions.Pi.Filter
 import TauCeti.MeasureTheory.Measure.Restrict
-import TauCeti.Probability.Distributions.Binomial.Basic
 import TauCeti.Probability.GaltonWatson.BranchingProperty
 
 /-!
@@ -128,18 +126,26 @@ private theorem map_restrict_rootDegree_prod_setBernoulli [IsProbabilityMeasure 
     .of_eval fun i ↦ measurable_set_iff.2 fun y ↦ measurable_set_mem (((i : ℕ) + 1) :: y)
   have hc : Measurable fun (T : LocallyFiniteTree) (i : Fin k) ↦ T.child ((i : ℕ) + 1) := by
     fun_prop
-  have hset : {x : LocallyFiniteTree × Set (List ℕ) | x.1.rootDegree = k} =
-      (rootDegree ⁻¹' {k}) ×ˢ Set.univ := by
-    ext; simp
-  -- pair the subtrees with their configurations
-  have hzip := (measurePreserving_arrowProdEquivProdArrow LocallyFiniteTree (Set (List ℕ)) (Fin k)
-    (fun _ ↦ bgwLaw ν) fun _ ↦ setBer(Set.univ, p)).symm.map_eq
-  rw [← hzip, ← Measure.map_smul _ (MeasurableEquiv.measurable _).aemeasurable, ← prod_smul_left,
-    ← map_restrict_rootDegree_bgwLaw, ← hω, map_prod_map _ _ hc hωm,
-    map_map (MeasurableEquiv.measurable _) (hc.prodMap hωm), hset, ← prod_restrict, restrict_univ]
-  -- both maps send `(T, ω)` to the family of pairs, the right one through the equivalence between
-  -- pairs of families and families of pairs, which computes by `rfl`
-  rfl
+  -- the equivalence that pairs the subtrees with their configurations
+  let pairing :=
+    (MeasurableEquiv.arrowProdEquivProdArrow LocallyFiniteTree (Set (List ℕ)) (Fin k)).symm
+  have hzip : ((Measure.pi fun _ : Fin k ↦ bgwLaw ν).prod
+      (Measure.pi fun _ : Fin k ↦ setBer((Set.univ : Set (List ℕ)), p))).map pairing =
+        Measure.pi fun _ : Fin k ↦ (bgwLaw ν).prod setBer(Set.univ, p) :=
+    (measurePreserving_arrowProdEquivProdArrow LocallyFiniteTree (Set (List ℕ)) (Fin k)
+      (fun _ ↦ bgwLaw ν) fun _ ↦ setBer(Set.univ, p)).symm.map_eq
+  calc
+    _ = ((((bgwLaw ν).restrict (rootDegree ⁻¹' {k})).prod setBer(Set.univ, p)).map
+          (Prod.map (fun T (i : Fin k) ↦ T.child ((i : ℕ) + 1))
+            fun ω (i : Fin k) ↦ (((i : ℕ) + 1) :: ·) ⁻¹' ω)).map pairing := by
+      rw [map_map pairing.measurable (hc.prodMap hωm), restrict_prod_eq_prod_univ, Set.prod_univ]
+      -- both maps send `(T, ω)` to the family of pairs: `pairing` computes by `rfl`
+      rfl
+    _ = ((ν {k} • Measure.pi fun _ : Fin k ↦ bgwLaw ν).prod
+          (Measure.pi fun _ : Fin k ↦ setBer((Set.univ : Set (List ℕ)), p))).map pairing := by
+      rw [← map_prod_map _ _ hc hωm, map_restrict_rootDegree_bgwLaw, hω]
+    _ = ν {k} • Measure.pi fun _ : Fin k ↦ (bgwLaw ν).prod setBer(Set.univ, p) := by
+      rw [prod_smul_left, Measure.map_smul _ pairing.measurable.aemeasurable, hzip]
 
 /-- The subtrees at the children of the root of the cluster are the clusters in the subtrees of `T`
 at the open children of the root, in order. -/
@@ -160,21 +166,6 @@ private theorem ofFn_child_keptTree_eq_map_filter {T : LocallyFiniteTree} {ω : 
     simp [List.map_ofFn, Function.comp_def]
   rw [ofFn_child_keptTree, keptChildren_def, hrange, hofFn, List.filter_map, List.map_map]
   simp [Function.comp_def]
-
-/-- The root of `T` has `r` children whose subtrees lie in the sets `S 0, …, S (r - 1)` exactly when
-the list of these subtrees is entrywise in the list of the sets. -/
-private theorem rootDegree_eq_and_forall_child_mem_iff {T : LocallyFiniteTree} {r : ℕ}
-    {S : Fin r → Set LocallyFiniteTree} :
-    (T.rootDegree = r ∧ ∀ l : Fin r, T.child ((l : ℕ) + 1) ∈ S l) ↔
-      List.Forall₂ (· ∈ ·) (List.ofFn fun l : Fin T.rootDegree ↦ T.child ((l : ℕ) + 1))
-        (List.ofFn S) := by
-  constructor
-  · rintro ⟨rfl, h⟩
-    exact List.forall₂_ofFn_left_iff.2 ⟨S, h, rfl⟩
-  · intro h
-    obtain rfl : T.rootDegree = r := by simpa using h.length_eq
-    obtain ⟨g, hg, hSg⟩ := List.forall₂_ofFn_left_iff.1 h
-    exact ⟨rfl, List.ofFn_injective hSg ▸ hg⟩
 
 /-- On the event that the root of `T` has `k` children, the root of the cluster has `r` children
 whose subtrees lie in the sets `S 0, …, S (r - 1)` exactly when the open children among the `k`
@@ -230,11 +221,22 @@ private theorem isBGW_map_keptTree_prod_setBernoulli_univ [IsProbabilityMeasure 
   refine tsum_congr fun k ↦ ?_
   have hG := measurableSet_setOf_forall₂_filter_ofFn hEm k hSsm
   have hΦ := measurable_child_prodMk_preimage_cons k
-  rw [preimage_keptTree_inter_rootDegree_eq hE, ← hSs, ← restrict_apply (hΦ hG),
-    ← map_apply hΦ hG, map_restrict_rootDegree_prod_setBernoulli, smul_apply,
-    pi_setOf_forall₂_filter_ofFn _ hEm, hprod, hSs, List.length_map, List.length_ofFn, hEc,
-    binomial_singleton_eq_toNNReal, smul_eq_mul]
-  ring
+  calc
+    _ = P ((fun x (i : Fin k) ↦ (x.1.child ((i : ℕ) + 1), (((i : ℕ) + 1) :: ·) ⁻¹' x.2)) ⁻¹'
+          {y | List.Forall₂ (· ∈ ·) ((List.ofFn y).filter (· ∈ E)) Ss} ∩
+            {x | x.1.rootDegree = k}) := by
+      rw [preimage_keptTree_inter_rootDegree_eq hE]
+    _ = ν {k} * Measure.pi (fun _ : Fin k ↦ P)
+          {y | List.Forall₂ (· ∈ ·) ((List.ofFn y).filter (· ∈ E)) Ss} :=
+      measure_preimage_inter_eq_of_map_restrict_eq_smul hΦ hG
+        (map_restrict_rootDegree_prod_setBernoulli ν p k)
+    _ = ν {k} * (k.choose r * (toNNReal (σ p) : ℝ≥0∞) ^ (k - r) *
+          ((toNNReal p : ℝ≥0∞) ^ r * ∏ l, P.map (fun x ↦ x.1.keptTree x.2) (S l))) := by
+      rw [pi_setOf_forall₂_filter_ofFn _ hEm, hprod, hEc]
+      simp [hSs]
+    _ = _ := by
+      rw [binomial_singleton_eq_toNNReal]
+      ring
 
 /-- **The percolation cluster of a BGW tree is a BGW tree.** Let `T` be a BGW tree with offspring
 law `ν` and let `ω` be an independent random set of words that contains each non-root word with
