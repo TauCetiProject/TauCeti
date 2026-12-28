@@ -27,7 +27,7 @@ This is the form in which the number of lines of `k^n` enters bounds by powers o
 those for the step weights of Kneser's neighbour method.
 
 In the other direction, a projective space of positive dimension has at least three points, over
-any division ring.
+any division ring, and `ℙ(k^ι)` is infinite when `k` is infinite and `ι` has two elements.
 
 ## Main results
 
@@ -35,6 +35,7 @@ any division ring.
 * `Projectivization.cast_card_pi_mul_le_pow`: the same bound read in an ordered ring, with the
   subtraction `#k − 1` taken there.
 * `Projectivization.three_le_enatCard`: `ℙ k V` has at least three points when `1 < rank k V`.
+* `Projectivization.instInfinitePi`: `ℙ(k^ι)` is infinite when `k` is, for a nontrivial `ι`.
 -/
 
 public section
@@ -70,5 +71,18 @@ theorem three_le_enatCard {k V : Type*} [DivisionRing k] [AddCommGroup V] [Modul
   obtain ⟨u, hu⟩ : ∃ u : V, u ≠ 0 := (rank_pos_iff_exists_ne_zero (R := k)).1 (zero_lt_one.trans h)
   obtain ⟨v, huv⟩ := exists_linearIndependent_pair_of_one_lt_rank h hu
   simpa using ENat.card_le_card_of_injective (injective_mk_pair_add huv)
+
+/-- Over an infinite division ring, a projective space of positive dimension is infinite. -/
+instance instInfinitePi (k : Type*) {ι : Type*} [DivisionRing k] [Infinite k] [Nontrivial ι] :
+    Infinite (ℙ k (ι → k)) := by
+  classical
+  obtain ⟨i, j, hij⟩ := exists_pair_ne ι
+  -- the points with coordinates `1` at `i`, `a` at `j` and `0` elsewhere are distinct
+  refine .of_injective (fun a : k ↦ mk k (Function.update (Pi.single i 1) j a)
+    fun h ↦ by simpa [hij] using congrFun h i) fun a b h ↦ ?_
+  obtain ⟨c, hc⟩ := (mk_eq_mk_iff' k _ _ _ _).1 h
+  have hi := congrFun hc i
+  have hj := congrFun hc j
+  simp_all
 
 end Projectivization

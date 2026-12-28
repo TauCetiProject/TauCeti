@@ -1,0 +1,269 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Configuration
+public import TauCeti.RingTheory.BlochGroup.Basic
+public import TauCeti.RingTheory.BlochGroup.ConfigurationHomology
+public import TauCeti.LinearAlgebra.Projectivization.Cardinality
+import TauCeti.RepresentationTheory.Homological.GroupHomology.BlockTriangular
+import TauCeti.RepresentationTheory.Homological.GroupHomology.FactorSwap
+import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.ProjectiveLine.Basic
+import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Transgression
+import TauCeti.RingTheory.BlochGroup.BoundaryLift
+
+/-!
+# The rank-two Bloch map
+
+Let `F` be an infinite field. This file constructs the homomorphism `ψ : H₃(GL₂(F), ℤ) → B(F)` onto
+the Bloch group and proves that it is surjective.
+
+The group `GL₂(F)` acts on the complex `C_*` of ordered configurations of points of the projective
+line. As this complex resolves `ℤ`, the homology `H₃(GL₂(F), ℤ)` is the hyperhomology
+`H₃(GL₂(F); C_*)`, which maps to the homology in degree three of the coinvariants of `C_*`. The
+latter is the pre-Bloch group `P(F)`, by the cross-ratio, and `ψ` is this map. The point is that its
+image is the kernel `B(F)` of the Bloch boundary `∂[a] = a ∧ (1 - a)`.
+
+A class of `P(F)` comes from hyperhomology if and only if a class in `H₂(GL₂(F), C_0)`, the end of
+a zigzag of chains which starts at the given class, comes from `H₂(GL₂(F), C_1)`
+(`TauCeti.configurationComplex.mem_range_iff_of_mem_transgression`). For `[a]` the zigzag and its
+end are explicit (`TauCeti.rankTwoLiftCycle`), so every class `x` of `P(F)` has a zigzag, and the
+image of its end in `H₂(Fˣ × Fˣ, ℤ)`, modulo the exchange of the two factors of the torus, is a
+pair in `⋀²Fˣ × antisymSquare ℤ Fˣ` with second component `-∂x` and first component the image of
+`∂x`. The image of `H₂(GL₂(F), C_1)` is the kernel of the map to these pairs, so the obstruction
+vanishes if and only if `∂x = 0`.
+
+That the image lies in `B(F)` holds for hyperhomology over every field, also a finite one. The field
+is assumed to be infinite where `C_*` has to resolve `ℤ`, and where the group of upper triangular
+matrices has to have the homology of its torus.
+
+## Main definitions
+
+* `TauCeti.groupHyperhomologyToBlochGroup`: the map `H₃(GL₂(F); C_*) → B(F)`, for every field.
+* `TauCeti.groupHomologyToBlochGroup`: the rank-two Bloch map `H₃(GL₂(F), ℤ) → B(F)`, for an
+  infinite field.
+
+## Main results
+
+* `TauCeti.coe_groupHomologyToBlochGroup`: its composite with the inclusion of `B(F)` in `P(F)` is
+  the canonical map to the homology of the coinvariants.
+* `TauCeti.groupHomologyToBlochGroup_surjective`: the rank-two Bloch map is surjective.
+
+## References
+
+* A. A. Suslin, *K₃ of a field and the Bloch group*, Proc. Steklov Inst. Math. 183 (1991),
+  217–239, Section 2.
+* C. A. Weibel, *The K-book: an introduction to algebraic K-theory*, Graduate Studies in
+  Mathematics 145, AMS, 2013, Section VI.5, Theorem 5.7 and the paragraph after it.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory HomologicalComplex MulAction TauCeti.Projectivization TauCeti.groupHomology
+  TauCeti.configurationComplex
+open _root_.groupHomology (map π)
+open scoped LinearAlgebra.Projectivization MatrixGroups
+
+universe u
+
+namespace TauCeti
+
+section Torus
+
+variable (k : Type u) [CommRing k] (F : Type u) [Field F]
+
+/-- On the homology of the torus, the differential from the pairs of points to the points is
+`1 - σ_*`. -/
+private lemma inv_comp_homologyDifferential_comp_rankTwoPointsToTorus (q : ℕ) :
+    (ofMulActionStabilizerEquivIso (inftyZeroEmbedding F) (stabilizerInftyZeroEquiv F) q).inv ≫
+        homologyDifferential k (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 1 q ≫ rankTwoPointsToTorus F k q =
+      (swapShortComplex k Fˣ k q).g := by
+  have h := projectiveLineSpectralSequence.inv_comp_homologyDifferential_one_comp_hom k
+    (F := F) q
+  rw [← Category.assoc, ← Iso.eq_comp_inv] at h
+  rw [← Category.assoc, h, Category.assoc, Category.assoc,
+    map_torusHom_comp_inv_comp_rankTwoPointsToTorus, Category.comp_id]
+
+/-- For an infinite field, the homology of `GL₂(F)` with coefficients in the points of the
+projective line is that of the torus. -/
+private lemma isIso_rankTwoPointsToTorus [Infinite F] (q : ℕ) :
+    IsIso (rankTwoPointsToTorus F k q) := by
+  have := isIso_map_GL2Borel_torusHom (R := F) (k := k) k q
+  have h := map_torusHom_comp_inv_comp_rankTwoPointsToTorus (F := F) k q
+  rw [← Category.assoc] at h
+  exact IsIso.of_isIso_fac_left h
+
+end Torus
+
+variable {F : Type} [Field F]
+
+/-- For `a + b = 1`, the class on the torus at the end of the zigzag of `[a]`, modulo the exchange
+of the two factors, is given by the Bloch boundary of `[a]`. -/
+private lemma toCoinvariants_rankTwoLiftCycle {a b : Fˣ} (h : (a : F) + b = 1) :
+    h2ProdSelfToExteriorSquareProdAntisymSquare Fˣ
+        (rankTwoPointsToTorus F ℤ 2 (π _ 2 (rankTwoLiftCycle ℤ h))) =
+      (antisymSquare.toExterior ℤ _ (preBloch.boundary F (preBlochSymbol (a : F))),
+        -preBloch.boundary F (preBlochSymbol (a : F))) := by
+  rw [h2ProdSelfToExteriorSquareProdAntisymSquare_apply, antisymSquare.lift_mk_eq_mkQ]
+  refine Prod.ext ?_ (quotientMk_h2ProdEquiv_rankTwoPointsToTorus_rankTwoLiftCycle h)
+  rw [h2ProdEquiv_rankTwoPointsToTorus_rankTwoLiftCycle,
+    preBloch.toExterior_boundary_preBlochSymbol_coe h]
+  simp
+
+/-- For `a + b = 1`, the chains `y` and `u` of `TauCeti.rankTwoLiftOne` and
+`TauCeti.rankTwoLiftTwo` join the class `[a]` to the class of the cycle `∂ u`. -/
+private lemma mk_rankTwoLiftCycle_mem_transgression {a b : Fˣ} (h : (a : F) + b = 1) :
+    ((coinvariantsHomologyThreeEquivPreBloch F).symm (preBlochSymbol (a : F)),
+        π _ 2 (rankTwoLiftCycle ℤ h)) ∈
+      transgression ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) := by
+  refine mk_mem_transgression_iff.2 ⟨_, rankTwoLiftOne ℤ a b, rankTwoLiftTwo ℤ a b, _,
+    moduleCatCyclesToKer _ 2 1 (rankTwoLiftCycle ℤ h), d_rankTwoLiftOne ℤ h, rankTwo_d3_lift ℤ h,
+    ?_, ?_, (coinvariantsHomologyThreeEquivPreBloch_symm_preBlochSymbol F
+      ⟨(a : F), coe_mem_compl_zero_one_of_add_eq_one h⟩).symm, ?_⟩
+  · exact (zeroChainsToCoinvariants_homogeneousChain _ _).symm
+  · exact (coe_moduleCatCyclesToKer ..).trans (iCycles_rankTwoLiftCycle ℤ h)
+  · exact moduleCatKerHomologyClass_moduleCatCyclesToKer _ _ _
+
+/-- Every class of the pre-Bloch group is the start of a zigzag whose end determines its Bloch
+boundary. -/
+private lemma exists_mem_transgression (x : preBloch F) :
+    ∃ θ, ((coinvariantsHomologyThreeEquivPreBloch F).symm x, θ) ∈
+        transgression ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) ∧
+      h2ProdSelfToExteriorSquareProdAntisymSquare Fˣ (rankTwoPointsToTorus F ℤ 2 θ) =
+        (antisymSquare.toExterior ℤ _ (preBloch.boundary F x), -preBloch.boundary F x) := by
+  have hx : x ∈ AddSubgroup.closure (preBlochSymbol '' exceptionalUnits F) :=
+    closure_preBlochSymbol_image_exceptionalUnits (A := F) ▸ AddSubgroup.mem_top x
+  induction hx using AddSubgroup.closure_induction with
+  | mem _ hx =>
+    obtain ⟨a, ha, rfl⟩ := hx
+    obtain ⟨⟨a, rfl⟩, b, hb⟩ := mem_exceptionalUnits.1 ha
+    have h : (a : F) + b = 1 := by rw [hb, add_sub_cancel]
+    exact ⟨_, mk_rankTwoLiftCycle_mem_transgression h, toCoinvariants_rankTwoLiftCycle h⟩
+  | zero => exact ⟨0, by rw [map_zero]; exact zero_mem _, by simp only [map_zero, neg_zero]; rfl⟩
+  | add x y _ _ hx hy =>
+    obtain ⟨θ, h, e⟩ := hx
+    obtain ⟨θ', h', e'⟩ := hy
+    exact ⟨θ + θ', by rw [map_add]; exact add_mem h h', by
+      rw [map_add, map_add, e, e', map_add, map_add, Prod.mk_add_mk, neg_add]⟩
+  | neg x _ hx =>
+    obtain ⟨θ, h, e⟩ := hx
+    exact ⟨-θ, by rw [map_neg]; exact neg_mem h, by
+      rw [map_neg, map_neg, e, map_neg, map_neg, Prod.neg_mk]⟩
+
+/-- A class in the homology of the points which comes from the pairs of points has zero invariants
+on the torus. -/
+private lemma toCoinvariants_homologyDifferential
+    (η : groupHomology (Rep.ofMulAction ℤ (GL (Fin 2) F) (Fin 2 ↪ ℙ F (Fin 2 → F))) 2) :
+    h2ProdSelfToExteriorSquareProdAntisymSquare Fˣ
+      (rankTwoPointsToTorus F ℤ 2 (homologyDifferential ℤ _ _ 1 2 η)) = 0 := by
+  obtain ⟨ζ, rfl⟩ := (ModuleCat.epi_iff_surjective (ofMulActionStabilizerEquivIso (k := ℤ)
+    (inftyZeroEmbedding F) (stabilizerInftyZeroEquiv F) 2).inv).1 inferInstance η
+  exact (exact_swap_h2ProdSelfToExteriorSquareProdAntisymSquare _).2 ⟨ζ, (ConcreteCategory.congr_hom
+    (inv_comp_homologyDifferential_comp_rankTwoPointsToTorus ℤ F 2) ζ).symm⟩
+
+/-- For an infinite field, the invariants on the torus detect the classes in the homology of the
+points which come from the pairs of points. -/
+private lemma mem_range_homologyDifferential [Infinite F]
+    {θ : groupHomology (Rep.ofMulAction ℤ (GL (Fin 2) F) (Fin 1 ↪ ℙ F (Fin 2 → F))) 2}
+    (hθ : h2ProdSelfToExteriorSquareProdAntisymSquare Fˣ (rankTwoPointsToTorus F ℤ 2 θ) = 0) :
+    θ ∈ LinearMap.range (homologyDifferential ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 1 2).hom := by
+  obtain ⟨ζ, hζ⟩ := (exact_swap_h2ProdSelfToExteriorSquareProdAntisymSquare _).1 hθ
+  have := isIso_rankTwoPointsToTorus ℤ F 2
+  refine ⟨(ofMulActionStabilizerEquivIso (inftyZeroEmbedding F)
+      (stabilizerInftyZeroEquiv F) 2).inv ζ,
+    (ModuleCat.mono_iff_injective (rankTwoPointsToTorus F ℤ 2)).1 inferInstance ?_⟩
+  exact (ConcreteCategory.congr_hom
+    (inv_comp_homologyDifferential_comp_rankTwoPointsToTorus ℤ F 2) ζ).trans hζ
+
+variable (F) in
+/-- **The rank-two Bloch map on hyperhomology.** For every field `F`, the map from the
+hyperhomology `H₃(GL₂(F); C_*(ℙ¹(F)))` of the complex of ordered configurations to the homology
+`P(F)` of its coinvariants takes its values in the Bloch group `B(F)`. -/
+def groupHyperhomologyToBlochGroup :
+    (configurationComplex ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F))).groupHyperhomology 3 →+
+      blochGroup F :=
+  AddMonoidHom.codRestrict
+    ((coinvariantsHomologyThreeEquivPreBloch F).toLinearMap ∘ₗ
+      (groupHyperhomologyToCoinvariants _ 3).hom).toAddMonoidHom (blochGroup F) fun y ↦ by
+    obtain ⟨θ, hθ, h⟩ := exists_mem_transgression (coinvariantsHomologyThreeEquivPreBloch F
+      ((configurationComplex ℤ (GL (Fin 2) F) _).groupHyperhomologyToCoinvariants 3 y))
+    obtain ⟨η, rfl⟩ := (mem_range_iff_of_mem_transgression hθ).1
+      ⟨y, by rw [LinearEquiv.symm_apply_apply]⟩
+    rw [mem_blochGroup, ← neg_eq_zero]
+    exact (congrArg Prod.snd h).symm.trans
+      (congrArg Prod.snd (toCoinvariants_homologyDifferential η))
+
+/-- In the pre-Bloch group, the rank-two Bloch map on hyperhomology is the map to the homology of
+the coinvariants. -/
+@[simp]
+theorem coe_groupHyperhomologyToBlochGroup
+    (y : (configurationComplex ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F))).groupHyperhomology 3) :
+    (groupHyperhomologyToBlochGroup F y : preBloch F) =
+      coinvariantsHomologyThreeEquivPreBloch F
+        ((configurationComplex ℤ (GL (Fin 2) F) _).groupHyperhomologyToCoinvariants 3 y) :=
+  (rfl)
+
+variable (F) in
+/-- For an infinite field, every element of the Bloch group comes from the hyperhomology of the
+complex of ordered configurations. -/
+theorem groupHyperhomologyToBlochGroup_surjective [Infinite F] :
+    Function.Surjective (groupHyperhomologyToBlochGroup F) := by
+  rintro ⟨x, hx⟩
+  obtain ⟨θ, hθ, h⟩ := exists_mem_transgression x
+  rw [mem_blochGroup.1 hx, map_zero, neg_zero] at h
+  obtain ⟨y, hy⟩ := (mem_range_iff_of_mem_transgression hθ).2 (mem_range_homologyDifferential h)
+  exact ⟨y, Subtype.ext ((LinearEquiv.eq_symm_apply _).1 hy)⟩
+
+section Infinite
+
+variable [Infinite F]
+
+variable (F) in
+/-- **The rank-two Bloch map** `H₃(GL₂(F), ℤ) → B(F)` of an infinite field `F` (Weibel, K-book,
+Theorem VI.5.7). A class of `H₃(GL₂(F), ℤ)` is read in the hyperhomology of the complex of ordered
+configurations of points of `ℙ¹(F)`, which resolves `ℤ`, and is sent to the homology `P(F)` of the
+coinvariants of that complex, see `TauCeti.coe_groupHomologyToBlochGroup`. -/
+def groupHomologyToBlochGroup :
+    groupHomology (Rep.trivial ℤ (GL (Fin 2) F) ℤ) 3 →+ blochGroup F :=
+  (groupHyperhomologyToBlochGroup F).comp
+    (inv (groupHyperhomologyAugmentation ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 3)).hom.toAddMonoidHom
+
+/-- The rank-two Bloch map is the map on hyperhomology, read through the augmentation. -/
+@[simp]
+theorem groupHomologyToBlochGroup_groupHyperhomologyAugmentation
+    (y : (configurationComplex ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F))).groupHyperhomology 3) :
+    groupHomologyToBlochGroup F (groupHyperhomologyAugmentation ℤ (GL (Fin 2) F) _ 3 y) =
+      groupHyperhomologyToBlochGroup F y :=
+  congrArg (groupHyperhomologyToBlochGroup F)
+    (ConcreteCategory.congr_hom (IsIso.hom_inv_id (groupHyperhomologyAugmentation ℤ _ _ 3)) y)
+
+/-- Followed by the inclusion of the Bloch group in the pre-Bloch group, the rank-two Bloch map is
+the canonical map to the homology in degree three of the configurations of `ℙ¹(F)` modulo
+`GL₂(F)`, identified with `P(F)` by the cross-ratio. -/
+@[simp]
+theorem coe_groupHomologyToBlochGroup (y : groupHomology (Rep.trivial ℤ (GL (Fin 2) F) ℤ) 3) :
+    (groupHomologyToBlochGroup F y : preBloch F) =
+      coinvariantsHomologyThreeEquivPreBloch F
+        (groupHomologyToCoinvariants ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 3 y) := by
+  obtain ⟨y, rfl⟩ := (ModuleCat.epi_iff_surjective
+    (groupHyperhomologyAugmentation ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F)) 3)).1 inferInstance y
+  rw [groupHomologyToBlochGroup_groupHyperhomologyAugmentation, coe_groupHyperhomologyToBlochGroup]
+  exact congrArg _ (ConcreteCategory.congr_hom
+    (groupHyperhomologyAugmentation_comp_groupHomologyToCoinvariants ℤ _ _ 3) y).symm
+
+variable (F) in
+/-- **The rank-two Bloch map is surjective**: for an infinite field `F`, every element of the Bloch
+group comes from `H₃(GL₂(F), ℤ)`. -/
+theorem groupHomologyToBlochGroup_surjective :
+    Function.Surjective (groupHomologyToBlochGroup F) := fun x ↦
+  have ⟨y, hy⟩ := groupHyperhomologyToBlochGroup_surjective F x
+  ⟨_, (groupHomologyToBlochGroup_groupHyperhomologyAugmentation y).trans hy⟩
+
+end Infinite
+
+end TauCeti
