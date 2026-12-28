@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.Verschiebung
 import TauCeti.RingTheory.AdicCompletion.Coordinates
 import TauCeti.RingTheory.Ideal.Span.Pair
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
 # The `(π, [ϖ])`-adic topology on ramified Witt vectors
@@ -255,21 +256,14 @@ theorem exists_ker_ghostComponent_zero_pow_subset {U : Set (W A)} (hU : U ∈ �
 the `ϖ`-adic topology. -/
 theorem isTopologicallyNilpotent_iff_coeff_zero (hπ : algebraMap O A π = 0) {x : W A} :
     IsTopologicallyNilpotent x ↔ IsTopologicallyNilpotent (x.coeff 0) := by
-  let I := span {algebraMap O (W A) π, teichmuller ϖ}
-  let f := (ghostComponent 0 : W A →ₐ[O] A)
   have hf := isOpenQuotientMap_ghostComponent_zero hI hϖ hπ
   rw [← ghostComponent_zero]
   refine ⟨fun h ↦ h.map hf.continuous, fun h ↦ ?_⟩
-  have ho : IsOpen (I : Set (W A)) := by simpa only [I, pow_one] using hI.isOpen_pow 1
-  obtain ⟨k, y, hy, he⟩ := h.exists_pow_mem_of_mem_nhds
-    ((hf.isOpenMap _ ho).mem_nhds ⟨0, I.zero_mem, map_zero f⟩)
-  obtain ⟨n, hn⟩ := exists_ker_ghostComponent_zero_pow_subset hI (ho.mem_nhds I.zero_mem)
-  have hd : x ^ k - y ∈ RingHom.ker (f : W A →+* A) := by
-    rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, map_pow, he, sub_self]
-  have hr : x ^ k - y ∈ I.radical :=
-    Ideal.mem_radical_iff.2 ⟨n, hn (Ideal.pow_mem_pow hd n)⟩
-  rw [hI.isTopologicallyNilpotent_iff_mem_radical, ← Ideal.radical_idem]
-  exact Ideal.mem_radical_iff.2 ⟨k, by simpa using I.radical.add_mem hr (Ideal.le_radical hy)⟩
+  let _ := hI.isLinearTopology
+  exact IsLinearTopology.isTopologicallyNilpotent_of_map
+    (f := ((ghostComponent 0 : W A →ₐ[O] A) : W A →+* A)) hf.isOpenMap
+    (fun _ ↦ Ideal.isTopologicallyNilpotent_of_mem
+      (fun _ hU ↦ exists_ker_ghostComponent_zero_pow_subset hI hU)) h
 
 omit hI hϖ
 
