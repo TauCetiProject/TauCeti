@@ -46,7 +46,7 @@ symmetric and exterior powers of a comodule in the Koszul complex.
 * `TauCeti.FGComoduleCat.isLinearlySplitThick_isProjective`: finite projective comodules form a
   thick class.
 * `CategoryTheory.ObjectProperty.IsLinearlySplitThick.of_exact_diagonals`: membership from long
-  exact sequences.
+  exact sequences of finite projective comodules.
 * `TauCeti.FGComoduleCat.linearlySplitThickClosure_tensor`: thick closures and tensor products. In
   particular the thick tensor hull is closed under tensor products.
 * `TauCeti.FGComoduleCat.tensorThickHull_le_iff`: the universal property of the thick tensor hull.

@@ -32,12 +32,14 @@ the Koszul complex of `Sym V`.
 
 ## Main results
 
-* `CategoryTheory.ObjectProperty.IsLinearlySplitThick.symmetricPower`: a thick monoidal class which
-  contains the exterior powers of `V` contains its symmetric powers.
+* `CategoryTheory.ObjectProperty.IsLinearlySplitThick.symmetricPower`: a thick class which is
+  closed under tensor products and contains the exterior powers of a finite projective comodule `V`
+  contains its symmetric powers.
 * `TauCeti.FGComoduleCat.tensorThickHull_biproduct_exteriorPower_symmetricPower`: the symmetric
-  powers lie in the thick tensor hull of the sum of the exterior powers.
+  powers of a finite projective comodule lie in the thick tensor hull of the sum of its exterior
+  powers.
 * `TauCeti.FGComoduleCat.exists_forall_tensorThickHull_baseChange_symmetricPower`: one finite
-  projective comodule generates the symmetric powers over every coefficient ring.
+  projective comodule generates the symmetric powers of `V` over every coefficient ring.
 
 ## References
 
@@ -68,8 +70,8 @@ attribute [local instance] Comodule.exteriorPower Comodule.symmetricPower
 commutative bialgebra. A linearly split thick class of comodules which is closed under tensor
 products and contains the exterior powers of `V` contains the symmetric powers of `V`. -/
 theorem _root_.CategoryTheory.ObjectProperty.IsLinearlySplitThick.symmetricPower
-    {P : ObjectProperty (FGComoduleCat.{u, v, u} R H)} (hP : P.IsLinearlySplitThick) [P.IsMonoidal]
-    (h : ∀ k, P (of (⋀[R]^k V))) (m : ℕ) :
+    {P : ObjectProperty (FGComoduleCat.{u, v, u} R H)} (hP : P.IsLinearlySplitThick)
+    [P.TensorLE P P] (h : ∀ k, P (of (⋀[R]^k V))) (m : ℕ) :
     P (of (SymmetricAlgebra.homogeneousSubmodule R V m)) := by
   let S (m : ℕ) : FGComoduleCat.{u, v, u} R H := of (SymmetricAlgebra.homogeneousSubmodule R V m)
   let E (k : ℕ) : FGComoduleCat.{u, v, u} R H := of (⋀[R]^k V)
@@ -91,7 +93,9 @@ theorem _root_.CategoryTheory.ObjectProperty.IsLinearlySplitThick.symmetricPower
     have : Module.Projective R (E k) := inferInstanceAs (Module.Projective R (⋀[R]^k V))
     exact (isProjective R H).prop_tensor ((isProjective_iff _).mpr ‹_›)
       ((isProjective_iff _).mpr ‹_›)
-  · exact P.prop_tensor (hP.of_iso (symmetricPowerZeroIso R H V) P.prop_unit) (h 0)
+  · -- `Sym⁰ V` and `⋀⁰ V` are both the unit comodule.
+    exact P.prop_tensor
+      (hP.of_iso (symmetricPowerZeroIso R H V ≪≫ (exteriorPowerZeroIso R H V).symm) (h 0)) (h 0)
   · exact P.prop_tensor (hP.of_iso (e m) hm) (h k)
 
 /-- If the exterior powers of a finite projective comodule `V` vanish in degrees greater than `n`,

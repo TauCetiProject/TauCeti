@@ -23,7 +23,7 @@ automatic if `C` is flat, and also if `i` has a linear retraction.
 * `TauCeti.Comodule.Hom.injective_of_injective_rTensor`: a morphism of comodules `i` is injective if
   `i ⊗ id` is.
 * `TauCeti.Comodule.Hom.map_coact_of_comp_eq`: a linear map `g` is compatible with the coactions if
-  `i ∘ g` is a morphism of comodules.
+  `i ∘ g` is a morphism of comodules and `i ⊗ id` is injective.
 * `TauCeti.Comodule.Hom.codRestrictOfInjectiveRTensor`: the factorization of `f` through `i`, if
   `i ⊗ id` is injective.
 * `TauCeti.Comodule.Hom.codRestrictOfInjective`: the same over a flat coalgebra, if `i` is
@@ -60,10 +60,9 @@ theorem map_coact_of_comp_eq (f : Hom R C M N) (i : Hom R C P N)
     TensorProduct.map g LinearMap.id ∘ₗ coact (R := R) (C := C) (M := M) =
       coact (R := R) (C := C) (M := P) ∘ₗ g := by
   refine LinearMap.ext fun m ↦ hiC ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, ← LinearMap.rTensor_def,
-    ← LinearMap.rTensor_comp_apply, hg, LinearMap.rTensor_def, LinearMap.rTensor_def,
-    f.map_coact_apply, i.map_coact_apply]
-  exact congrArg _ (LinearMap.congr_fun hg m).symm
+  have hm : i (g m) = f m := LinearMap.congr_fun hg m
+  simp only [LinearMap.comp_apply, LinearMap.rTensor_map, hg]
+  rw [f.map_coact_apply, LinearMap.rTensor_def, i.map_coact_apply, hm]
 
 /-- The factorization of a comodule morphism `f : M → N` through a comodule morphism `i : P → N`
 whose range contains the values of `f`, as a morphism of comodules `M → P`. The map `i ⊗ C` has to

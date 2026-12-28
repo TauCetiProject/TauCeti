@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.DirectSum.Internal
-public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
+import TauCeti.Algebra.DirectSum.Component
 
 /-!
 # Graded pieces of an algebra tensored on the right with an algebra
@@ -29,8 +28,8 @@ generators of degree one into the degree-one piece preserves every degree.
 
 * `TauCeti.DirectSum.tmul_mem_decomposeTensor`: a pure tensor with homogeneous left factor is
   homogeneous of the same degree.
-* `TauCeti.DirectSum.mem_decomposeTensor_iff_rTensor_proj`: the `i`-th piece consists of the
-  elements fixed by the projection of `A` onto `𝒜 i`, tensored with `H`.
+* `TauCeti.DirectSum.mem_decomposeTensor_iff_rTensor_proj`: for a graded algebra `A`, the `i`-th
+  piece consists of the elements fixed by the projection of `A` onto `𝒜 i`, tensored with `H`.
 * `TauCeti.DirectSum.decomposeTensor.gradedOne` and
   `TauCeti.DirectSum.decomposeTensor.gradedMul`: tensoring preserves the unit and multiplication
   grading separately, without requiring a decomposition into a direct sum; the multiplicative
@@ -74,9 +73,9 @@ variable [Semiring A] [Algebra R A] [AddCommMonoid H] [Module R H] [DecidableEq 
 the `i`-th piece of `A ⊗[R] H`. -/
 theorem rTensor_proj_mem_decomposeTensor (z : A ⊗[R] H) :
     (GradedAlgebra.proj 𝒜 i).rTensor H z ∈ decomposeTensor 𝒜 H i := by
-  let p := (GradedAlgebra.proj 𝒜 i).codRestrict (𝒜 i) fun x ↦ by simp
-  rw [decomposeTensor_apply]
-  exact ⟨p.rTensor H z, (LinearMap.rTensor_comp_apply _ _ p z).symm⟩
+  have h : GradedAlgebra.proj 𝒜 i = (𝒜 i).subtype ∘ₗ homogeneousProj 𝒜 i := by ext; simp
+  rw [decomposeTensor_apply, h, LinearMap.rTensor_comp_apply]
+  exact LinearMap.mem_range_self ..
 
 /-- An element of `A ⊗[R] H` lies in the `i`-th piece if and only if it is fixed by the projection
 of `A` onto its `i`-th piece, tensored with `H`. -/

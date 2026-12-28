@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Power
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Basic
 public import TauCeti.RingTheory.KoszulComplex.SymmetricPower
 import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
+import TauCeti.Algebra.DirectSum.Component
 import TauCeti.LinearAlgebra.ExteriorPower.TensorProduct
 
 /-!
@@ -221,9 +222,8 @@ noncomputable def Hom.symmetricPowerKoszulDifferential (m k : ℕ) :
     refine map_coact_of_comp_eq (D.comp (i m (k + 1))) (i (m + 1) k) ?_ ?_
     · -- The projection to the degree `m + 1` of `Sym V` is a retraction.
       exact LinearMap.injective_of_comp_eq_id _
-        (((DirectSum.component R ℕ (fun j ↦ SymmetricAlgebra.homogeneousSubmodule R V j) (m + 1) ∘ₗ
-          (DirectSum.decomposeLinearEquiv
-            (SymmetricAlgebra.homogeneousSubmodule R V)).toLinearMap).rTensor _).rTensor H)
+        (((homogeneousProj (SymmetricAlgebra.homogeneousSubmodule R V) (m + 1)).rTensor
+          (⋀[R]^k V)).rTensor H)
         (by ext; simp [i])
     · exact LinearMap.ext fun y ↦ by
         simpa [D, i, LinearMap.rTensor_def] using

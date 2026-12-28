@@ -21,7 +21,7 @@ isomorphic to the unit comodule.
 * `TauCeti.FGComoduleCat.isoOfBijective`: a bijective comodule morphism as an isomorphism.
 * `TauCeti.FGComoduleCat.nonempty_iso_iff_exists_hom_bijective`: two finitely generated comodules
   are isomorphic objects exactly when there is a bijective comodule morphism between them.
-* `TauCeti.FGComoduleCat.isoTensorUnitOfLinearEquiv`: a linear equivalence from a comodule with
+* `LinearEquiv.toFGComoduleCatTensorUnitIso`: a linear equivalence from a comodule with
   trivial coaction to `R`, as an isomorphism to the unit comodule.
 -/
 
@@ -68,27 +68,27 @@ variable {R : Type u} [CommSemiring R] {C : Type v} [Semiring C] [Bialgebra R C]
 
 /-- A comodule with coaction `x ↦ x ⊗ 1` and a linear equivalence to `R` is isomorphic to the unit
 comodule. -/
-noncomputable def isoTensorUnitOfLinearEquiv (e : X ≃ₗ[R] R)
+noncomputable def _root_.LinearEquiv.toFGComoduleCatTensorUnitIso (e : X ≃ₗ[R] R)
     (hX : ∀ x : X, Comodule.coact (R := R) (C := C) x = x ⊗ₜ 1) :
     X ≅ 𝟙_ (FGComoduleCat.{u, v, u} R C) :=
   isoOfLinearEquiv (N := 𝟙_ (FGComoduleCat.{u, v, u} R C)) e <| LinearMap.ext fun x ↦
     (congrArg (TensorProduct.map e.toLinearMap .id) (hX x)).trans
       (tensorUnit_coact_apply (e x)).symm
 
-/-- The forward map of `FGComoduleCat.isoTensorUnitOfLinearEquiv` is the given linear
+/-- The forward map of `LinearEquiv.toFGComoduleCatTensorUnitIso` is the given linear
 equivalence. -/
 @[simp]
-theorem isoTensorUnitOfLinearEquiv_hom_apply (e : X ≃ₗ[R] R)
+theorem _root_.LinearEquiv.toFGComoduleCatTensorUnitIso_hom_apply (e : X ≃ₗ[R] R)
     (hX : ∀ x : X, Comodule.coact (R := R) (C := C) x = x ⊗ₜ 1) (x : X) :
-    (isoTensorUnitOfLinearEquiv e hX).hom x = e x :=
+    (e.toFGComoduleCatTensorUnitIso hX).hom x = e x :=
   isoOfLinearEquiv_hom_apply ..
 
-/-- The inverse map of `FGComoduleCat.isoTensorUnitOfLinearEquiv` is the inverse linear
+/-- The inverse map of `LinearEquiv.toFGComoduleCatTensorUnitIso` is the inverse linear
 equivalence. -/
 @[simp]
-theorem isoTensorUnitOfLinearEquiv_inv_apply (e : X ≃ₗ[R] R)
+theorem _root_.LinearEquiv.toFGComoduleCatTensorUnitIso_inv_apply (e : X ≃ₗ[R] R)
     (hX : ∀ x : X, Comodule.coact (R := R) (C := C) x = x ⊗ₜ 1) (r : R) :
-    (isoTensorUnitOfLinearEquiv e hX).inv r = e.symm r :=
+    (e.toFGComoduleCatTensorUnitIso hX).inv r = e.symm r :=
   isoOfLinearEquiv_inv_apply ..
 
 end Bialgebra

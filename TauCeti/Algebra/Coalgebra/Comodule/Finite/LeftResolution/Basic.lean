@@ -33,9 +33,10 @@ comodule that it covers.
 
 ## Main results
 
-* `TauCeti.ComoduleCat.finite_projective_kernel`: the categorical kernel of an epimorphism of finite
-  projective comodules is finite projective, and
-  `TauCeti.ComoduleCat.finite_projective_kernel_comp` for an epimorphism followed by a monomorphism.
+* `TauCeti.ComoduleCat.finite_projective_kernel`: over a flat coalgebra, the categorical kernel of
+  an epimorphism of finite projective comodules is finite projective, and
+  `TauCeti.ComoduleCat.finite_projective_kernel_comp`, also over a flat coalgebra, for an
+  epimorphism followed by a monomorphism.
 * `TauCeti.FGComoduleCat.exists_isLeftResolution`: left resolutions from covers.
 -/
 

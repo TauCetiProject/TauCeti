@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Projective
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
+import TauCeti.Algebra.DirectSum.Component
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 
 /-!
@@ -43,8 +43,6 @@ a direct summand of the symmetric algebra. -/
 instance instModuleProjectiveHomogeneousSubmodule {R M : Type*} [CommSemiring R] [AddCommMonoid M]
     [Module R M] [Module.Projective R M] (n : ℕ) :
     Module.Projective R (homogeneousSubmodule R M n) :=
-  .of_split (homogeneousSubmodule R M n).subtype
-    (DirectSum.component R ℕ (fun i ↦ homogeneousSubmodule R M i) n ∘ₗ
-      (DirectSum.decomposeLinearEquiv (homogeneousSubmodule R M)).toLinearMap) (by ext; simp)
+  .of_split _ _ (homogeneousProj_comp_subtype (homogeneousSubmodule R M) n)
 
 end TauCeti.SymmetricAlgebra
