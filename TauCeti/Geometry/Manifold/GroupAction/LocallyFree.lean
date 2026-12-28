@@ -115,6 +115,7 @@ theorem exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot [CompactSpace G] {x :
 
 variable [T2Space M]
 
+omit [FiniteDimensional ℝ E] in
 include I I' in
 variable (I) in
 /-- **Nontrivial stabilizers contain nontrivial elements of finite order.** For a smooth action of
@@ -126,6 +127,7 @@ theorem exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot [CompactSpace G]
     ∃ g : G, IsOfFinOrder g ∧ g ≠ 1 ∧ g • x = x := by
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
   have : T2Space G := I.t2Space_of_lieGroup ∞
+  have := FiniteDimensional.of_locallyCompact_manifold G I
   by_cases hiso : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥
   · have := properSMul_of_compactSpace G M
     have : Finite (stabilizer G x) :=
