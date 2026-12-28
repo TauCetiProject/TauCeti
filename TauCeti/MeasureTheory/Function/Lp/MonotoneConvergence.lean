@@ -81,39 +81,40 @@ theorem ae_tendsto_of_ae_monotone_of_tendsto_Lp {u : ℕ → Lp ℝ p μ} {f : L
   filter_upwards [hu, hlim] with x hx hlimx
   exact (tendsto_iff_tendsto_subseq_of_monotone hx hs.tendsto_atTop).2 hlimx
 
-/-- **Independence of an exhaustion.** If a continuous monotone map on real `Lᵖ`, for finite `p`,
-sends a sequence bounded above by `1` to a sequence converging almost everywhere to `1`, it does
-the same for any increasing exhaustion whose images are bounded above by `1`.
-No integrability of `1` is needed. -/
-theorem ae_tendsto_one_of_Lp_exhaustion (hp : p ≠ ∞) {P : Lp ℝ p μ → Lp ℝ p μ}
+/-- **Independence of an exhaustion.** A continuous monotone map between real `Lᵖ` spaces,
+with finite source exponent, transfers almost everywhere convergence of its images from a
+sequence bounded above by `b` to any increasing approximation to `b`, provided the latter
+images are bounded above by the desired limit `c`. Neither limit needs to be integrable. -/
+theorem ae_tendsto_of_Lp_exhaustion {β : Type*} [MeasurableSpace β] {ν : Measure β}
+    {q : ℝ≥0∞} [Fact (1 ≤ q)] (hp : p ≠ ∞) {P : Lp ℝ p μ → Lp ℝ q ν}
     (hPc : Continuous P) (hPm : Monotone P) {u v : ℕ → Lp ℝ p μ}
-    (hu : ∀ n, ∀ᵐ x ∂μ, u n x ≤ 1)
+    {b : α → ℝ} {c : β → ℝ} (hu : ∀ n, ∀ᵐ x ∂μ, u n x ≤ b x)
     (hv : ∀ᵐ x ∂μ, Monotone (fun n ↦ v n x) ∧
-      Tendsto (fun n ↦ v n x) atTop (𝓝 1))
-    (hPv : ∀ n, ∀ᵐ x ∂μ, P (v n) x ≤ 1)
-    (hPu : ∀ᵐ x ∂μ, Tendsto (fun n ↦ P (u n) x) atTop (𝓝 1)) :
-    ∀ᵐ x ∂μ, Tendsto (fun n ↦ P (v n) x) atTop (𝓝 1) := by
+      Tendsto (fun n ↦ v n x) atTop (𝓝 (b x)))
+    (hPv : ∀ n, ∀ᵐ x ∂ν, P (v n) x ≤ c x)
+    (hPu : ∀ᵐ x ∂ν, Tendsto (fun n ↦ P (u n) x) atTop (𝓝 (c x))) :
+    ∀ᵐ x ∂ν, Tendsto (fun n ↦ P (v n) x) atTop (𝓝 (c x)) := by
   have hvm : Monotone v := fun i j hij ↦ (Lp.coeFn_le _ _).1
     (hv.mono fun x hx ↦ hx.1 hij)
-  have hmono : ∀ᵐ x ∂μ, Monotone (fun n ↦ P (v n) x) :=
+  have hmono : ∀ᵐ x ∂ν, Monotone (fun n ↦ P (v n) x) :=
     AEEqFun.ae_monotone_coeFn (f := fun n ↦ (P (v n)).val)
       (fun _ _ hij ↦ hPm (hvm hij))
-  let g : α → ℝ := fun x ↦ ⨆ n, P (v n) x
-  have hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ P (v n) x) atTop (𝓝 (g x)) := by
+  let g : β → ℝ := fun x ↦ ⨆ n, P (v n) x
+  have hlim : ∀ᵐ x ∂ν, Tendsto (fun n ↦ P (v n) x) atTop (𝓝 (g x)) := by
     filter_upwards [hmono, ae_all_iff.2 hPv] with x hx hxb
-    exact tendsto_atTop_ciSup hx ⟨1, Set.forall_mem_range.2 hxb⟩
-  have hle : ∀ k, ∀ᵐ x ∂μ, P (u k) x ≤ g x := by
+    exact tendsto_atTop_ciSup hx ⟨c x, Set.forall_mem_range.2 hxb⟩
+  have hle : ∀ k, ∀ᵐ x ∂ν, P (u k) x ≤ g x := by
     intro k
     have ht := hPc.tendsto (u k) |>.comp
       (Lp.tendsto_inf_of_ae_monotone_tendsto hp (u k) v hv (hu k))
     obtain ⟨s, hs, hsub⟩ := (tendstoInMeasure_of_tendsto_Lp ht).exists_seq_tendsto_ae
-    have hcomp : ∀ n, P (u k ⊓ v n) ≤ᵐ[μ] P (v n) :=
+    have hcomp : ∀ n, P (u k ⊓ v n) ≤ᵐ[ν] P (v n) :=
       fun n ↦ (Lp.coeFn_le _ _).2 (hPm inf_le_right)
     filter_upwards [hsub, hlim, ae_all_iff.2 hcomp] with x hx hxg hxc
     exact le_of_tendsto_of_tendsto hx (hxg.comp hs.tendsto_atTop)
       (.of_forall fun n ↦ hxc (s n))
   filter_upwards [hlim, hPu, ae_all_iff.2 hle, ae_all_iff.2 hPv] with x hx hxu hxle hxb
-  have hg1 : g x = 1 := le_antisymm (le_of_tendsto' hx hxb) (le_of_tendsto' hxu hxle)
-  rwa [hg1] at hx
+  have hgc : g x = c x := le_antisymm (le_of_tendsto' hx hxb) (le_of_tendsto' hxu hxle)
+  rwa [hgc] at hx
 
 end TauCeti

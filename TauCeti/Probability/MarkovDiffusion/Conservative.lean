@@ -52,23 +52,36 @@ theorem conservative_iff :
         Tendsto (fun n ↦ T.semigroup t (T.toL2 ⟨u n, hu.mem n⟩) x) atTop (𝓝 1) :=
   Iff.rfl
 
+private theorem ae_monotone_tendsto_toL2 {u : ℕ → E → ℝ}
+    (hu : T.μ.IsExhaustion T.A₀ u) :
+    ∀ᵐ x ∂T.μ, Monotone (fun n ↦ T.toL2 ⟨u n, hu.mem n⟩ x) ∧
+      Tendsto (fun n ↦ T.toL2 ⟨u n, hu.mem n⟩ x) atTop (𝓝 1) := by
+  filter_upwards [hu.ae_monotone_tendsto,
+    ae_all_iff.2 (fun n ↦ coeFn_toL2 ⟨u n, hu.mem n⟩)] with x hx hxu
+  simpa only [hxu] using hx
+
+private theorem ae_tendsto_semigroup_of_exhaustion (t : ℝ≥0) {u v : ℕ → Lp ℝ 2 T.μ}
+    (hu : ∀ n, ∀ᵐ x ∂T.μ, u n x ≤ 1)
+    (hv : ∀ᵐ x ∂T.μ, Monotone (fun n ↦ v n x) ∧
+      Tendsto (fun n ↦ v n x) atTop (𝓝 1))
+    (hPu : ∀ᵐ x ∂T.μ, Tendsto (fun n ↦ T.semigroup t (u n) x) atTop (𝓝 1)) :
+    ∀ᵐ x ∂T.μ, Tendsto (fun n ↦ T.semigroup t (v n) x) atTop (𝓝 1) := by
+  exact ae_tendsto_of_Lp_exhaustion ENNReal.ofNat_ne_top
+    (T.semigroup t).continuous (T.semigroup_mono t) hu hv
+    (fun n ↦ ae_semigroup_le t zero_le_one
+      (hv.mono fun x hx ↦ hx.1.ge_of_tendsto hx.2 n)) hPu
+
 /-- **Independence of the exhaustion.** On a conservative triple, the semigroup sends every
 increasing `L²` exhaustion to `1` almost everywhere at each fixed time. -/
-theorem Conservative.tendsto_semigroup (hT : T.Conservative) (t : ℝ≥0)
+theorem Conservative.ae_tendsto_semigroup (hT : T.Conservative) (t : ℝ≥0)
     {v : ℕ → Lp ℝ 2 T.μ}
     (hv : ∀ᵐ x ∂T.μ, Monotone (fun n ↦ v n x) ∧
       Tendsto (fun n ↦ v n x) atTop (𝓝 1)) :
     ∀ᵐ x ∂T.μ, Tendsto (fun n ↦ T.semigroup t (v n) x) atTop (𝓝 1) := by
   obtain ⟨u, hu, hPu⟩ := hT
-  have hule : ∀ n, ∀ᵐ x ∂T.μ, T.toL2 ⟨u n, hu.mem n⟩ x ≤ 1 := by
-    intro n
-    filter_upwards [hu.ae_monotone_tendsto, coeFn_toL2 ⟨u n, hu.mem n⟩] with x hx hux
-    rw [hux]
-    exact hx.1.ge_of_tendsto hx.2 n
-  exact ae_tendsto_one_of_Lp_exhaustion ENNReal.ofNat_ne_top
-    (T.semigroup t).continuous (T.semigroup_mono t) hule hv
-    (fun n ↦ ae_semigroup_le t zero_le_one
-      (hv.mono fun x hx ↦ hx.1.ge_of_tendsto hx.2 n)) (hPu t)
+  exact ae_tendsto_semigroup_of_exhaustion t
+    (fun n ↦ (ae_monotone_tendsto_toL2 hu).mono fun x hx ↦ hx.1.ge_of_tendsto hx.2 n)
+    hv (hPu t)
 
 /-- Conservativeness can be tested on every test exhaustion, rather than a chosen one. -/
 theorem conservative_iff_forall_exhaustion :
@@ -77,10 +90,7 @@ theorem conservative_iff_forall_exhaustion :
         Tendsto (fun n ↦ T.semigroup t (T.toL2 ⟨u n, hu.mem n⟩) x) atTop (𝓝 1) := by
   constructor
   · intro hT u hu t
-    apply hT.tendsto_semigroup t
-    filter_upwards [hu.ae_monotone_tendsto,
-      ae_all_iff.2 (fun n ↦ coeFn_toL2 ⟨u n, hu.mem n⟩)] with x hx hxu
-    simpa only [hxu] using hx
+    exact hT.ae_tendsto_semigroup t (ae_monotone_tendsto_toL2 hu)
   · intro h
     obtain ⟨u, humem, humono, hulim⟩ := T.exists_exhaustion
     have hu : T.μ.IsExhaustion T.A₀ u := ⟨humem, by
@@ -95,7 +105,7 @@ theorem conservative_iff_semigroup_const_one [IsFiniteMeasure T.μ] :
       T.semigroup t (Lp.const 2 T.μ (1 : ℝ)) = Lp.const 2 T.μ (1 : ℝ) := by
   constructor
   · intro hT t
-    have hlim := hT.tendsto_semigroup t (v := fun _ ↦ Lp.const 2 T.μ (1 : ℝ))
+    have hlim := hT.ae_tendsto_semigroup t (v := fun _ ↦ Lp.const 2 T.μ (1 : ℝ))
       ((Lp.coeFn_const 2 T.μ (1 : ℝ)).mono fun x hx ↦ by
         simp only [hx, Function.const_apply]
         exact ⟨monotone_const, tendsto_const_nhds⟩)
@@ -105,17 +115,10 @@ theorem conservative_iff_semigroup_const_one [IsFiniteMeasure T.μ] :
   · intro h1
     apply conservative_iff_forall_exhaustion.2
     intro u hu t
-    have hv : ∀ᵐ x ∂T.μ, Monotone (fun n ↦ T.toL2 ⟨u n, hu.mem n⟩ x) ∧
-        Tendsto (fun n ↦ T.toL2 ⟨u n, hu.mem n⟩ x) atTop (𝓝 1) := by
-      filter_upwards [hu.ae_monotone_tendsto,
-        ae_all_iff.2 (fun n ↦ coeFn_toL2 ⟨u n, hu.mem n⟩)] with x hx hxu
-      simpa only [hxu] using hx
-    apply ae_tendsto_one_of_Lp_exhaustion ENNReal.ofNat_ne_top
-      (T.semigroup t).continuous (T.semigroup_mono t)
+    apply ae_tendsto_semigroup_of_exhaustion t
       (u := fun _ ↦ Lp.const 2 T.μ (1 : ℝ))
-      (fun _ ↦ (Lp.coeFn_const 2 T.μ (1 : ℝ)).mono fun x hx ↦ hx.le) hv
-      (fun n ↦ ae_semigroup_le t zero_le_one
-        (hv.mono fun x hx ↦ hx.1.ge_of_tendsto hx.2 n))
+      (fun _ ↦ (Lp.coeFn_const 2 T.μ (1 : ℝ)).mono fun x hx ↦ hx.le)
+      (ae_monotone_tendsto_toL2 hu)
     filter_upwards [Lp.coeFn_const 2 T.μ (1 : ℝ)] with x hx
     simpa only [h1 t, hx, Function.const_apply] using
       (tendsto_const_nhds : Tendsto (fun _ : ℕ ↦ (1 : ℝ)) atTop (𝓝 1))
