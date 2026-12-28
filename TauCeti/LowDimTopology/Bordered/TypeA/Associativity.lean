@@ -332,7 +332,7 @@ private theorem sum_pathCoeff_eq_zero_of_map_ι_pow_eq_zero {W : Type*} [AddComm
   have he (s : Σ t, Fin (j t)) : Fin.partialSum j s.1.castSucc + s.2 = (e s : ℕ) := by
     simp only [e, Equiv.trans_apply, finCongr_apply, Fin.val_cast, finSigmaFinEquiv_apply]
     exact congrArg (· + (s.2 : ℕ)) (Fin.partialSum_eq_sum_castLE j s.1.castSucc)
-  rw [← Finset.sum_filter, ← Matrix.sum_apply_eq_zero_of_map_ι_pow_eq_zero hj
+  rw [← Finset.sum_filter, ← Matrix.sum_path_multilinearMap_eq_zero_of_map_ι_pow_eq_zero hj
     ((f.compMultilinearMap fun t => P.coeff (j t)).domDomCongr e) a z]
   refine Finset.sum_congr rfl fun x _ => ?_
   simp only [MultilinearMap.domDomCongr_apply, MultilinearMap.compMultilinearMap_apply]
@@ -598,14 +598,14 @@ private theorem typeABoxModule_matrixAct_apply
   refine Finset.sum_congr rfl fun k _ => ?_
   exact Finset.sum_comm
 
-/-- **Associativity of the box tensor product, for any twisting matrix.** Let `M` be an `A∞` right
-module over `B`, `P = ^B P_A` a type `DA` bimodule and `Γ` a matrix over `A` along whose paths the
-operations of `P` vanish from length `J` on. Suppose that `P` is left bounded or the operations of
-`M` vanish from some arity on, and that the latter holds or `Γ` is nilpotent over the tensor algebra
-of `A`. Then the differential of the matrix module of `M ⊠ P` twisted by `Γ` is the differential of
-the matrix module of `M` over `Y × X` twisted by the matrix whose entry from `(y, x)` to `(y', x')`
-is the sum over `len < J` of the entry from `y` to `y'` of `pathCoeff Γ len x x'`. No structure
-equation is asked of `Γ`. -/
+/-- **Associativity of the box tensor product, for a twisting matrix with no structure equation.**
+Let `M` be an `A∞` right module over `B`, `P = ^B P_A` a type `DA` bimodule and `Γ` a matrix over
+`A` along whose paths the operations of `P` vanish from length `J` on. Suppose that `P` is left
+bounded or the operations of `M` vanish from some arity on, and that the latter holds or `Γ` is
+nilpotent over the tensor algebra of `A`. Then the differential of the matrix module of `M ⊠ P`
+twisted by `Γ` is the differential of the matrix module of `M` over `Y × X` twisted by the matrix
+whose entry from `(y, x)` to `(y', x')` is the sum over `len < J` of the entry from `y` to `y'` of
+`pathCoeff Γ len x x'`. No structure equation is asked of `Γ`. -/
 theorem twistedDifferential_matrix_typeABoxModule_apply
     (hMP : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
     (hMΓ : IsNilpotent (Γ.map (TensorAlgebra.ι R)) ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)

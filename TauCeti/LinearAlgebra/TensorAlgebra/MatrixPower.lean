@@ -21,8 +21,8 @@ vanishes exactly when the sum over the paths between any two indices of every mu
 ## Main results
 
 * `Matrix.map_ι_pow_apply`: the entries of the powers as sums over paths.
-* `Matrix.sum_apply_eq_zero_of_map_ι_pow_eq_zero`: if the `n`-th power vanishes, so do the
-  sums over paths of every multilinear map in `n` variables.
+* `Matrix.sum_path_multilinearMap_eq_zero_of_map_ι_pow_eq_zero`: if the `n`-th power vanishes, so
+  do the sums over paths of every multilinear map in `n` variables.
 -/
 
 public section
@@ -59,8 +59,8 @@ theorem map_ι_pow_apply (Γ : Matrix X X A) (n : ℕ) (x z : X) :
 /-- **A vanishing power kills the sums over paths.** If the `n`-th power of `Γ` over the tensor
 algebra vanishes, so does the sum over the paths between two indices of every multilinear map in `n`
 variables, evaluated on the entries of `Γ` along the path. -/
-theorem sum_apply_eq_zero_of_map_ι_pow_eq_zero {W : Type*} [AddCommMonoid W] [Module R W]
-    {Γ : Matrix X X A} {n : ℕ} (hΓ : Γ.map (TensorAlgebra.ι R) ^ n = 0)
+theorem sum_path_multilinearMap_eq_zero_of_map_ι_pow_eq_zero {W : Type*} [AddCommMonoid W]
+    [Module R W] {Γ : Matrix X X A} {n : ℕ} (hΓ : Γ.map (TensorAlgebra.ι R) ^ n = 0)
     (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) W) (x z : X) :
     ∑ r : Fin (n + 1) → X with r 0 = x ∧ r (Fin.last n) = z,
       f (fun t => Γ (r t.castSucc) (r t.succ)) = 0 := by
