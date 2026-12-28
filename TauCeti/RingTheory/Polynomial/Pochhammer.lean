@@ -94,6 +94,7 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
   `X + j` for `j < n`.
 * `TauCeti.ascPochhammer_eval_eq_prod_range`: `(x)ₙ = x (x + 1) ⋯ (x + n - 1)` as a product over
   `Finset.range n`.
+* `TauCeti.ascPochhammer_eval_nonneg`: `0 ≤ (x)ₙ` for `x ≥ 0` in an ordered semiring.
 * `TauCeti.descPochhammer_eval_neg`: `(−r)^(n↓) = (−1)ⁿ r^(n↑)`.
 * `TauCeti.ascPochhammer_eval_neg_natCast`: `(−n)ₖ = (−1)ᵏ k! C(n, k)`, and
   `TauCeti.ascPochhammer_eval_neg_natCast_ne_zero`: in characteristic zero, it does not vanish
@@ -687,6 +688,16 @@ theorem ascPochhammer_eq_prod_range [CommSemiring R] (n : ℕ) :
 theorem ascPochhammer_eval_eq_prod_range [CommSemiring R] (n : ℕ) (x : R) :
     (ascPochhammer R n).eval x = ∏ j ∈ Finset.range n, (x + j) := by
   simp [ascPochhammer_eq_prod_range, eval_prod]
+
+/-- In an ordered semiring, the rising factorial `(x)ₙ` of a nonnegative element is nonnegative,
+the weak form of Mathlib's `ascPochhammer_pos`. -/
+theorem ascPochhammer_eval_nonneg [Semiring R] [PartialOrder R] [IsOrderedRing R] {x : R}
+    (hx : 0 ≤ x) (n : ℕ) : 0 ≤ (ascPochhammer R n).eval x := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [ascPochhammer_succ_eval]
+    exact mul_nonneg ih (add_nonneg hx n.cast_nonneg)
 
 /-- The multiplication formula for rising factorials on an equally spaced grid. -/
 theorem prod_ascPochhammer_eval_div {K : Type*} [Semifield K] (x : K) (m n : ℕ) :
