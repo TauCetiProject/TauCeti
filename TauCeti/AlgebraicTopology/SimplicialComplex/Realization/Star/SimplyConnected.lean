@@ -36,7 +36,8 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-- The intersection of an open vertex star with the manifold interior is simply connected,
 including when the vertex lies on the boundary. -/
-theorem simplyConnectedSpace_interior_openStarRealization (I : ModelWithCorners ℝ E H) (v : ι) :
+theorem simplyConnectedSpace_interior_inter_openStarRealization
+    (I : ModelWithCorners ℝ E H) (v : ι) :
     SimplyConnectedSpace ↥(I.interior (Realization K) ∩ K.openStarRealization v) := by
   let u : TopologicalSpace.Opens (Realization K) :=
     ⟨K.openStarRealization v, K.isOpen_openStarRealization v⟩
