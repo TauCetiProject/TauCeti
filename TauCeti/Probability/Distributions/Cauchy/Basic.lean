@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors, Jon Crall, GPT 5.6 High
 module
 
 import Mathlib.Analysis.Fourier.Inversion
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Cauchy
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.CharacteristicFunction
@@ -83,7 +85,9 @@ a common location and scale has exactly the parent law.
 * `ProbabilityTheory.IndepFun.hasLaw_add_cauchyMeasure` — the same for sums of independent
   Cauchy variables;
 * `ProbabilityTheory.iIndepFun.hasLaw_average_cauchyMeasure` — stability of the family under
-  averaging.
+  averaging;
+* `ProbabilityTheory.iIndepFun.tendstoInDistribution_of_hasLaw_cauchyMeasure` — the averages of the
+  first `n` variables of an independent Cauchy sequence converge in distribution to the same law.
 
 ## References
 
@@ -567,6 +571,21 @@ theorem iIndepFun.hasLaw_average_cauchyMeasure {Ω ι : Type*} [MeasurableSpace 
   rw [habs]
   push_cast
   field_simp
+
+/-- **The Cauchy law is attracted to itself.** If `X 0, X 1, …` are independent with the Cauchy law
+of location `x₀` and scale `γ`, then `(X 0 + ⋯ + X (n - 1)) / n` converges in distribution to that
+law. For `n ≥ 1` it has that law, by `ProbabilityTheory.iIndepFun.hasLaw_average_cauchyMeasure`. -/
+theorem iIndepFun.tendstoInDistribution_of_hasLaw_cauchyMeasure {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] {x₀ : ℝ} {γ : ℝ≥0} {X : ℕ → Ω → ℝ}
+    (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) (cauchyMeasure x₀ γ) P) :
+    TendstoInDistribution (fun (n : ℕ) ω ↦ (∑ i ∈ Finset.range n, X i ω) / n) atTop id
+      (fun _ ↦ P) (cauchyMeasure x₀ γ) := by
+  have hX (i : ℕ) : AEMeasurable (X i) P := (hlaw i).aemeasurable
+  refine (tendstoInDistribution_const aemeasurable_id).congr_map (fun n ↦ by fun_prop)
+    aemeasurable_id ((eventually_ne_atTop 0).mono fun n hn ↦ ?_) rfl
+  have : NeZero n := ⟨hn⟩
+  simpa [Finset.sum_range, div_eq_inv_mul] using ((hindep.precomp
+    Fin.val_injective).hasLaw_average_cauchyMeasure fun i : Fin n ↦ hlaw i).map_eq.symm
 
 /-- The sum of independent Cauchy variables is Cauchy, with the locations and the scales
 added. -/

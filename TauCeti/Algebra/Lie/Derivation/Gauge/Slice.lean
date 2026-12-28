@@ -65,7 +65,6 @@ conclusion holds for `B ⊗ 𝔤`, with the derivation `δ ⊗ 1`, for every fla
   layer and under a transversality condition of this kind, infinitesimal gauge transformations with
   coefficients in an ideal of `B` stable under `δ` move all perturbations with coefficients in this
   ideal into layer `0`.
-* `TauCeti.map_expGauge_of_mem_baseChange`: naturality in the differential algebra.
 
 ## References
 
@@ -502,28 +501,6 @@ theorem existsUnique_mem_baseChange_expGauge_sub_mem {M N : ℤ} (hM : F.layer M
   obtain ⟨hD, hfB, hsurjB, hinjB⟩ := slice_hypotheses_baseChange hf hsurj hinj δ
   exact LieDerivation.existsUnique_mem_layer_expGauge_sub_mem _ (F.baseChange_layer_eq_top B hM)
     (F.baseChange_layer_eq_bot B hN) hD hfB hsurjB hinjB ha
-
-/-- **Naturality in the differential algebra.** A map `g : B → B'` of `K`-algebras with derivations
-carries the gauge transform of `a` by `exp x`, for `x` in the extension of a layer of positive
-index, to the gauge transform of the image of `a` by the exponential of the image of `x`. -/
-theorem map_expGauge_of_mem_baseChange {M N : ℤ} (hM : F.layer M = ⊤) (hN : F.layer N = ⊥)
-    (hd : 0 < d) {B B' : Type*} [CommRing B] [Algebra K B] [CommRing B'] [Algebra K B']
-    {δ : Derivation K B B} {δ' : Derivation K B' B'} (g : B →ₐ[K] B')
-    (hg : ∀ b, δ' (g b) = g (δ b)) {x : B ⊗[K] 𝔤} (hx : x ∈ (F.layer d).baseChange B)
-    (a : B ⊗[K] 𝔤) :
-    LieAlgebra.ExtendScalars.map g LieHom.id ((Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a) =
-      (Lie.Derivation.ofDerivation 𝔤 δ').expGauge (LieAlgebra.ExtendScalars.map g LieHom.id x)
-        (LieAlgebra.ExtendScalars.map g LieHom.id a) := by
-  have hgx : LieAlgebra.ExtendScalars.map g LieHom.id x ∈ (F.layer d).baseChange B' :=
-    LieAlgebra.ExtendScalars.map_mem_baseChange g (fun _ h ↦ h) hx
-  have hcomm (y : B ⊗[K] 𝔤) : Lie.Derivation.ofDerivation 𝔤 δ'
-        (LieAlgebra.ExtendScalars.map g LieHom.id y) =
-      LieAlgebra.ExtendScalars.map g LieHom.id (Lie.Derivation.ofDerivation 𝔤 δ y) := by
-    induction y with
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul b z => simp [hg]
-  exact LieHom.map_expGauge _ (hcomm x) (F.isNilpotent_ad_of_mem_baseChange_layer hd hx hM hN)
-    (F.isNilpotent_ad_of_mem_baseChange_layer hd hgx hM hN) a
 
 end BaseChange
 

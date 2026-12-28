@@ -28,6 +28,8 @@ central subalgebra provides. Transport of the center along an algebra equivalenc
   the whole algebra.
 * `Subalgebra.map_center_val` identifies the center of a subalgebra with its intersection
   with its centralizer in the ambient algebra.
+* `AlgHom.map_center_of_injective` gives the same description for the image of the center
+  under an injective algebra homomorphism.
 * `Subalgebra.comp_centerCongr_symm_of_forall_apply_eq`: an automorphism fixing the center pointwise
   preserves every algebra homomorphism out of the center.
 * `TauCeti.bijective_algebraMap_center_of_bijective`: an algebra whose structure map is bijective
@@ -96,6 +98,15 @@ theorem map_center_val (B : Subalgebra R A) :
     (center R B).map B.val = B ⊓ centralizer R (B : Set A) := by
   ext x
   simp [mem_center_iff, mem_centralizer_iff, Subtype.ext_iff, and_comm]
+
+/-- An injective algebra homomorphism maps the center onto the elements of its range
+that commute with the entire range. -/
+theorem _root_.AlgHom.map_center_of_injective {B : Type*} [Semiring B] [Algebra R B]
+    (f : A →ₐ[R] B) (hf : Function.Injective f) :
+    (center R A).map f = f.range ⊓ centralizer R (f.range : Set B) := by
+  have hcomp : f.range.val.comp (AlgEquiv.ofInjective f hf).toAlgHom = f :=
+    AlgHom.ext (AlgEquiv.ofInjective_apply f hf)
+  rw [← map_center_val, ← map_center_eq (AlgEquiv.ofInjective f hf), map_map, hcomp]
 
 /-- An algebra automorphism which fixes the center pointwise preserves every algebra homomorphism
 out of the center, in particular every central character. -/
