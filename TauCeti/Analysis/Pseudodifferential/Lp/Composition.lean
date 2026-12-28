@@ -21,8 +21,8 @@ uniform symbols `a` of order `m'` with values in `W →L[ℂ] U` and `b` of orde
 `Op(a) Op(b) u - ∑_{k < N} Op(sharpTerm k a b) u` of the truncated expansion gains `N` derivatives
 over `Op(a) Op(b) u`: its `H^{s - (m' + m - N),p}` norm is at most a constant times finitely many
 seminorms of `a` times finitely many seminorms of `b` times the `H^{s,p}` norm of the Schwartz
-function `u`. In particular the truncated expansion approximates `Op(a) ∘ Op(b)` uniformly for `a`
-and `b` in bounded sets of symbols.
+function `u`. In particular, for `a` and `b` in bounded sets of symbols, the error is bounded from
+`H^{s,p}` to `H^{s - (m' + m - N),p}` on Schwartz functions, uniformly in `a` and `b`.
 
 ## Main results
 
