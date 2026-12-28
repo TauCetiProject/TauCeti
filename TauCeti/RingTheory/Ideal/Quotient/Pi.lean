@@ -23,12 +23,17 @@ Conversely, for an arbitrary family of rings `R i` and two-sided ideals `I i`, t
 (`Ideal.piQuotRingEquiv`), and for a principal ideal `(d)` in a product of commutative rings this
 gives `(∏ i, R i) ⧸ (d) ≃+* ∏ i, R i ⧸ (d i)` (`Ideal.quotientSpanSingletonPiEquiv`).
 
+If ideals `J i` of a ring `A` intersect in `0`, an element of `A` is determined by its residues in
+`∏ i, A ⧸ J i` (`Ideal.eq_of_forall_mk_eq_of_iInf_eq_bot`).
+
 ## Main declarations
 
 * `TauCeti.Ideal.Quotient.piFactorₐ`: the componentwise quotient map.
 * `TauCeti.Ideal.Quotient.piFactorₐ_surjective`: it is surjective.
 * `TauCeti.Ideal.Quotient.bijective_pi_restrict_pow`: dropping the factors `A ⧸ I ^ 0 = 0` from
   `∏ i, A ⧸ I i ^ n i` is a linear bijection.
+* `Ideal.eq_of_forall_mk_eq_of_iInf_eq_bot`: elements with the same residues modulo ideals
+  intersecting in `0` are equal.
 * `Ideal.piQuotRingEquiv`: `(∏ i, R i) ⧸ Ideal.pi I ≃+* ∏ i, (R i ⧸ I i)`.
 * `Ideal.quotientSpanSingletonPiEquiv`:
   `(∏ i, R i) ⧸ Ideal.span {d} ≃+* ∏ i, R i ⧸ Ideal.span {d i}`.
@@ -83,6 +88,14 @@ end Ideal.Quotient
 end TauCeti
 
 namespace Ideal
+
+/-- If the ideals `J i` intersect in `0`, elements with the same residues modulo every `J i` are
+equal. -/
+theorem eq_of_forall_mk_eq_of_iInf_eq_bot {A : Type*} [Ring A] {ι : Sort*} {J : ι → Ideal A}
+    [∀ i, (J i).IsTwoSided] (hJ : ⨅ i, J i = ⊥) {x y : A}
+    (h : ∀ i, Ideal.Quotient.mk (J i) x = Ideal.Quotient.mk (J i) y) : x = y := by
+  rw [← sub_eq_zero, ← Ideal.mem_bot, ← hJ, Ideal.mem_iInf]
+  exact fun i ↦ Ideal.Quotient.eq.1 (h i)
 
 section Ring
 

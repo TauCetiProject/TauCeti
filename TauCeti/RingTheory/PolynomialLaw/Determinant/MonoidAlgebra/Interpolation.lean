@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.MonoidAlgebra.CoordinateRing
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Algebra.Hom.Pi
+import TauCeti.RingTheory.Ideal.Quotient.Pi
 public import Mathlib.Topology.Algebra.Group.Pointwise
 
 /-!
@@ -25,8 +26,9 @@ with inverse limits.
 
 If moreover `A` is a topological ring, or just a topological additive group, in which the `J i`
 form a basis of neighbourhoods of `0`, and each `Dᵢ` has locally constant characteristic
-coefficients, the determinant over `A` is continuous. Combined with uniqueness from Frobenius
-density, this proves the integral interpolation theorem
+coefficients, the determinant over `A` is continuous
+(`TauCeti.Determinant.isContinuous_of_isLocallyConstant_coefficientChange`). Combined with
+uniqueness from Frobenius density, this proves the integral interpolation theorem
 (`TauCeti.Determinant.existsUnique_interpolation`): prescribed Frobenius polynomials
 `P v ∈ A[X]` whose reductions modulo every `J r` are realized by a determinant with locally
 constant coefficients are the Frobenius polynomials of exactly one continuous determinant over
@@ -37,8 +39,6 @@ built from congruences modulo each `J r`.
 
 * `TauCeti.Determinant.existsUnique_forall_coefficientChange_mk_eq`: the inverse-limit
   determinant of a compatible family of determinants over the quotients `A ⧸ J i`.
-* `TauCeti.Determinant.isContinuous_of_isLocallyConstant_coefficientChange`: a determinant whose
-  reductions have locally constant coefficients is continuous.
 * `TauCeti.Determinant.existsUnique_interpolation`: integral interpolation from prescribed
   Frobenius polynomials.
 
@@ -63,12 +63,6 @@ namespace TauCeti.Determinant
 
 variable {A : Type u} [CommRing A] {G : Type*} {d : ℕ} {ι : Type*} {J : ι → Ideal A}
 
-/-- If `⋂ᵢ J i = 0`, elements of `A` with the same residues modulo every `J i` are equal. -/
-private theorem eq_of_forall_mk_eq (hsep : ⨅ i, J i = ⊥) {x y : A}
-    (h : ∀ i, Ideal.Quotient.mk (J i) x = Ideal.Quotient.mk (J i) y) : x = y := by
-  rw [← sub_eq_zero, ← Ideal.mem_bot, ← hsep, Submodule.mem_iInf]
-  exact fun i ↦ Ideal.Quotient.eq.1 (h i)
-
 section InverseLimit
 
 variable [Monoid G] [Preorder ι]
@@ -91,20 +85,14 @@ theorem existsUnique_forall_coefficientChange_mk_eq (hJ : Antitone J) (hsep : �
     rw [← Ideal.Quotient.coe_factorₐ A, AlgHom.coe_toRingHom, ← AlgHom.comp_apply,
       comp_classifyingAlgHom, Ideal.Quotient.coe_factorₐ, hD i j h]
   -- The reductions `A → ∏ᵢ A ⧸ J i` are injective, with image the compatible families.
-  let π : A →ₐ[A] (i : ι) → A ⧸ J i := AlgHom.pi fun i ↦ Ideal.Quotient.mkₐ A (J i)
-  have hπ : Function.Injective π := fun x y h ↦ eq_of_forall_mk_eq hsep fun i ↦ congrFun h i
-  let F' : CoordinateRing A (MonoidAlgebra A G) d →ₐ[A] (i : ι) → A ⧸ J i := AlgHom.pi f
+  have hπ : Function.Injective (AlgHom.pi fun i ↦ Ideal.Quotient.mkₐ A (J i)) :=
+    fun x y h ↦ Ideal.eq_of_forall_mk_eq_of_iInf_eq_bot hsep fun i ↦ congrFun h i
   -- Hence the `fᵢ` lift uniquely to an algebra map `F : Z_A(A[G], d) → A`.
-  obtain ⟨F, hF'⟩ : F' ∈ Set.range fun F ↦ π.comp F := by
-    rw [AlgHom.range_comp_left_of_injective π hπ]
-    intro z
-    obtain ⟨x, hx⟩ := hcomplete (F' z) fun i j h ↦ hf i j h z
-    exact ⟨x, funext hx⟩
-  have hF i : (Ideal.Quotient.mkₐ A (J i)).comp F = f i :=
-    AlgHom.ext fun z ↦ congrFun (AlgHom.congr_fun hF' z) i
+  obtain ⟨F, hF⟩ := AlgHom.exists_forall_comp_eq_of_injective_pi hπ (φ := f) fun z ↦
+    hcomplete (fun i ↦ f i z) fun i j h ↦ hf i j h z
   have hFuniq (F₁ : CoordinateRing A (MonoidAlgebra A G) d →ₐ[A] A)
       (h : ∀ i, (Ideal.Quotient.mkₐ A (J i)).comp F₁ = f i) : F₁ = F :=
-    AlgHom.ext fun z ↦ eq_of_forall_mk_eq hsep fun i ↦ by
+    AlgHom.ext fun z ↦ Ideal.eq_of_forall_mk_eq_of_iInf_eq_bot hsep fun i ↦ by
       rw [← Ideal.Quotient.mkₐ_eq_mk A, ← AlgHom.comp_apply, h, ← AlgHom.comp_apply, hF]
   -- A determinant over `A` reduces to `Dᵢ` exactly when its classifying map lifts `fᵢ`.
   have hred (E : Determinant A (MonoidAlgebra A G) d) i :
@@ -122,28 +110,6 @@ theorem existsUnique_forall_coefficientChange_mk_eq (hJ : Antitone J) (hsep : �
 
 end InverseLimit
 
-section Continuity
-
-variable [Monoid G] [TopologicalSpace G] [TopologicalSpace A]
-
-/-- A determinant on `A[G]` is continuous if its reductions modulo ideals `J i`, such that every
-neighbourhood of `0` contains one of them, have locally constant characteristic coefficients. -/
-theorem isContinuous_of_isLocallyConstant_coefficientChange [IsTopologicalAddGroup A]
-    (hJ : ∀ U ∈ 𝓝 (0 : A), ∃ i, (J i : Set A) ⊆ U) (E : Determinant A (MonoidAlgebra A G) d)
-    (h : ∀ i k, IsLocallyConstant fun g : G ↦
-      ((E.coefficientChange (Ideal.Quotient.mk (J i))).charpoly
-        (MonoidAlgebra.of (A ⧸ J i) G g)).coeff k) :
-    E.IsContinuous := by
-  refine isContinuous_iff.2 fun k ↦ continuous_iff_continuousAt.2 fun g ↦ ?_
-  rw [ContinuousAt, ((𝓝 (0 : A)).basis_sets.nhds_of_zero _).tendsto_right_iff]
-  intro U hU
-  obtain ⟨i, hi⟩ := hJ U hU
-  filter_upwards [(h i k).eventually_eq g] with g' hg'
-  simp only [charpoly_coefficientChange_of, Polynomial.coeff_map] at hg'
-  exact hi (Ideal.Quotient.eq.1 hg')
-
-end Continuity
-
 section Interpolation
 
 variable [Group G] [TopologicalSpace G]
@@ -155,7 +121,7 @@ descending chain of ideals `J r` that form a basis of neighbourhoods of `0`, and
 `P v ∈ A[X]`, and suppose that for every `r` some determinant `D r` on `(A ⧸ J r)[G]` has
 locally constant characteristic coefficients and characteristic polynomial `P v mod J r` at every
 `Frob v`. Then exactly one continuous determinant on `A[G]` has characteristic polynomial `P v`
-at every `Frob v` (Scholze, Corollary 5.1.11). It reduces to `D r` modulo every `J r`. -/
+at every `Frob v` (Scholze, Corollary 5.1.11). -/
 theorem existsUnique_interpolation {V : Type*} [TopologicalSpace A] [IsTopologicalAddGroup A]
     (J : ℕ → Ideal A) (hJ : Antitone J)
     (hbasis : (𝓝 (0 : A)).HasBasis (fun _ ↦ True) fun r ↦ (J r : Set A))
@@ -188,7 +154,7 @@ theorem existsUnique_interpolation {V : Type*} [TopologicalSpace A] [IsTopologic
   obtain ⟨E, hE, -⟩ := existsUnique_forall_coefficientChange_mk_eq hJ hsep hcomplete D hcompat
   have hEP v : E.charpoly (MonoidAlgebra.of A G (Frob v)) = P v := by
     ext k
-    refine eq_of_forall_mk_eq hsep fun r ↦ ?_
+    refine Ideal.eq_of_forall_mk_eq_of_iInf_eq_bot hsep fun r ↦ ?_
     rw [← Polynomial.coeff_map, ← Polynomial.coeff_map, ← charpoly_coefficientChange_of, hE r,
       hP]
   have hEc : E.IsContinuous :=

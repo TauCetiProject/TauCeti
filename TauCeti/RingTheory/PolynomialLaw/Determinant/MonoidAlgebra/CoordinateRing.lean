@@ -17,21 +17,24 @@ Let `A` be a commutative semiring, `G` a monoid and `B` a commutative `A`-algebr
 multiplicative and homogeneous of degree `d`, so it is classified by an `A`-algebra map
 `Z_A(A[G], d) → B` out of the determinant coordinate ring.
 
-This classifying map is injective in `E`, it is natural in `B` (postcomposing with an algebra map
-`B → B'` classifies the coefficient change of `E`), and for `B = A` it is the classifying map of
-`TauCeti.Determinant.CoordinateRing.algHomEquivDeterminant`. Thus determinants over the
-quotients of `A` that are compatible under reduction give compatible algebra maps out of the
-single ring `Z_A(A[G], d)`, which can be assembled in an inverse limit.
+This classifying map is natural in `B` (postcomposing with an algebra map `B → B'` classifies the
+coefficient change of `E`), for `B` in the universe of `A` it is injective in `E`, and for `B = A`
+it is the classifying map of `TauCeti.Determinant.CoordinateRing.algHomEquivDeterminant`. Thus
+determinants over the quotients of `A` that are compatible under reduction give compatible algebra
+maps out of the single ring `Z_A(A[G], d)`, which can be assembled in an inverse limit.
 
 ## Main declarations
 
-* `TauCeti.Determinant.restrictScalarsLaw A E`: the `A`-polynomial law `A[G] → B` of `E`.
+* `TauCeti.Determinant.restrictScalarsLaw A E`: the `A`-polynomial law `A[G] → B` of `E`, with
+  value on `A[G]` given by `TauCeti.Determinant.ground_restrictScalarsLaw`.
 * `TauCeti.Determinant.classifyingAlgHom A E`: the `A`-algebra map
-  `Z_A(A[G], d) → B` classifying it.
+  `Z_A(A[G], d) → B` classifying it, with value on the classes `γ_d(x)` given by
+  `TauCeti.Determinant.classifyingAlgHom_apply_ground_gamma`.
 * `TauCeti.Determinant.comp_classifyingAlgHom`: naturality under coefficient change.
 * `TauCeti.Determinant.classifyingAlgHom_self`: for `B = A`, the classifying map of the
   determinant coordinate ring.
-* `TauCeti.Determinant.classifyingAlgHom_injective`: `E` is determined by its classifying map.
+* `TauCeti.Determinant.classifyingAlgHom_injective`: for `B` in the universe of `A`, `E` is
+  determined by its classifying map.
 
 ## References
 
@@ -90,16 +93,6 @@ private theorem toTensorMonoidAlgebra_smul (B : Type*) [CommSemiring B] [Algebra
   | add x y hx hy => simp only [smul_add, _root_.map_add, hx, hy]
   | single g t => simp [MonoidAlgebra.smul_single]
 
-/-- `(comm ∘ (B ⊗ φ)) = (φ ⊗ B) ∘ comm` on `B ⊗[A] S`. -/
-private theorem comm_map_id (B : Type*) [CommSemiring B] [Algebra A B]
-    {S S' : Type*} [CommSemiring S] [Algebra A S] [CommSemiring S'] [Algebra A S']
-    (φ : S →ₐ[A] S') (z : B ⊗[A] S) :
-    φ.toLinearMap.rTensor B (Algebra.TensorProduct.comm A B S z) =
-      Algebra.TensorProduct.comm A B S' (Algebra.TensorProduct.map (AlgHom.id B B) φ z) := by
-  induction z using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [_root_.map_add, hx, hy]
-  | tmul b s => simp
-
 variable (A) {B : Type*} [CommSemiring B] [Algebra A B]
 
 /-- The `A`-polynomial law `A[G] → B` of a `B`-valued determinant `E` on `B[G]`: over a
@@ -111,8 +104,9 @@ def restrictScalarsLaw (E : Determinant B (MonoidAlgebra B G) d) :
     (E.evalMonoidAlgebra (of B G) (B ⊗[A] S) (toTensorMonoidAlgebra B S y))
   isCompat' {S} _ _ {S'} _ _ φ := by
     ext y
-    rw [Function.comp_apply, Function.comp_apply, comm_map_id, map_evalMonoidAlgebra,
-      toTensorMonoidAlgebra_rTensor]
+    rw [Function.comp_apply, Function.comp_apply, toTensorMonoidAlgebra_rTensor,
+      ← map_evalMonoidAlgebra]
+    exact LinearMap.rTensor_comm φ.toLinearMap _
 
 variable {A}
 
@@ -126,26 +120,41 @@ theorem restrictScalarsLaw_toFun' (E : Determinant B (MonoidAlgebra B G) d) (S :
           (tensorCommAlgEquivL A S G y))) :=
   (rfl)
 
+/-- On an element `x` of `A[G]` itself, the restricted law of `E` is the value of `E` at the image
+of `x` in `B[G]`. -/
+@[simp]
+theorem ground_restrictScalarsLaw (E : Determinant B (MonoidAlgebra B G) d)
+    (x : MonoidAlgebra A G) :
+    (restrictScalarsLaw A E).ground x = E (mapRingHom G (algebraMap A B) x) := by
+  have hrid (z : B ⊗[A] A) : TensorProduct.lid A B (Algebra.TensorProduct.comm A B A z) =
+      Algebra.TensorProduct.rid A B B z :=
+    TensorProduct.lid_comm z
+  have hx : mapRingHom G (((Algebra.TensorProduct.rid A B B).toAlgHom : B ⊗[A] A →ₐ[B] B) :
+        B ⊗[A] A →+* B)
+      (mapRingHom G ((Algebra.TensorProduct.includeRight : A →ₐ[A] B ⊗[A] A) : A →+* B ⊗[A] A)
+        (tensorCommAlgEquivL A A G (1 ⊗ₜ[A] x))) = mapRingHom G (algebraMap A B) x := by
+    induction x using MonoidAlgebra.induction_linear with
+    | zero => simp
+    | add x y hx hy => simp only [tmul_add, _root_.map_add, hx, hy]
+    | single g a => simp [Algebra.algebraMap_eq_smul_one]
+  rw [PolynomialLaw.ground_apply, restrictScalarsLaw_toFun', hrid, ← hx, ← AlgEquiv.coe_toAlgHom,
+    map_evalMonoidAlgebra, evalMonoidAlgebra_self]
+  exact congrArg E (DFunLike.congr_fun (MonoidAlgebra.lift_unique' (AlgHom.id B _)).symm _)
+
 /-- The restricted law of a `d`-dimensional determinant is homogeneous of degree `d`. -/
 theorem isHomogeneousOfDegree_restrictScalarsLaw (E : Determinant B (MonoidAlgebra B G) d) :
     (restrictScalarsLaw A E).IsHomogeneousOfDegree d := by
   rw [PolynomialLaw.isHomogeneousOfDegree_iff]
   intro S _ _ s y
-  rw [restrictScalarsLaw_toFun', restrictScalarsLaw_toFun', ← toTensorMonoidAlgebra_apply,
-    ← toTensorMonoidAlgebra_apply, toTensorMonoidAlgebra_smul, evalMonoidAlgebra_smul,
-    _root_.map_mul, _root_.map_pow, Algebra.TensorProduct.comm_tmul,
-    Algebra.TensorProduct.tmul_pow, one_pow, Algebra.smul_def,
-    Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply]
+  simp only [restrictScalarsLaw_toFun', ← toTensorMonoidAlgebra_apply]
+  rw [toTensorMonoidAlgebra_smul, evalMonoidAlgebra_smul]
+  simp [Algebra.smul_def]
 
 /-- The restricted law of a determinant is multiplicative. -/
 theorem isMultiplicative_restrictScalarsLaw (E : Determinant B (MonoidAlgebra B G) d) :
     (restrictScalarsLaw A E).IsMultiplicative where
-  toFun'_one S _ _ := by
-    rw [restrictScalarsLaw_toFun', _root_.map_one, _root_.map_one, _root_.map_one,
-      _root_.map_one]
-  toFun'_mul x y := by
-    rw [restrictScalarsLaw_toFun', restrictScalarsLaw_toFun', restrictScalarsLaw_toFun',
-      _root_.map_mul, _root_.map_mul, _root_.map_mul, _root_.map_mul]
+  toFun'_one S _ _ := by simp only [restrictScalarsLaw_toFun', _root_.map_one]
+  toFun'_mul x y := by simp only [restrictScalarsLaw_toFun', _root_.map_mul]
 
 /-- Restricting a coefficient change along `ψ : B →ₐ[A] B'` postcomposes the law with `ψ`. -/
 theorem restrictScalarsLaw_coefficientChange {B' : Type*} [CommSemiring B'] [Algebra A B']
@@ -233,6 +242,16 @@ theorem classifyingAlgHom_comp_gamma (E : Determinant B (MonoidAlgebra B G) d) :
     (classifyingAlgHom A E).toLinearMap.toPolynomialLaw.comp
       (CoordinateRing.gamma A (MonoidAlgebra A G) d) = restrictScalarsLaw A E := by
   rw [classifyingAlgHom, CoordinateRing.algHomEquiv_symm_comp_gamma]
+
+/-- The classifying map of `E` sends the class of `γ_d(x)` to the value at `x` of the restricted
+law of `E`, which is the value of `E` at the image of `x` in `B[G]`
+(`ground_restrictScalarsLaw`). -/
+@[simp]
+theorem classifyingAlgHom_apply_ground_gamma (E : Determinant B (MonoidAlgebra B G) d)
+    (x : MonoidAlgebra A G) :
+    classifyingAlgHom A E ((CoordinateRing.gamma A (MonoidAlgebra A G) d).ground x) =
+      (restrictScalarsLaw A E).ground x :=
+  CoordinateRing.algHomEquiv_symm_apply_ground_gamma _ x
 
 /-- The classifying map is natural in the coefficients: postcomposing with `ψ : B →ₐ[A] B'`
 classifies the coefficient change of `E` along `ψ`. -/
