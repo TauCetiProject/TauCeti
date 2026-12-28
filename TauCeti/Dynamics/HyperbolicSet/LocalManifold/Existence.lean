@@ -192,10 +192,9 @@ private theorem edist_add_apply_le (x : Λ) (a b : V) :
         A.K * edist a b ∧
       edist a b ≤ A.K * edist (extChartAt I (A.center x) (x : M) + D x a)
         (extChartAt I (A.center x) (x : M) + D x b) := by
-  have h := hD x (a - b)
-  rw [edist_add_left, eDist_nnDist, eDist_nnDist, ← ENNReal.coe_mul, ← ENNReal.coe_mul,
-    ENNReal.coe_le_coe, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, ← NNReal.coe_le_coe]
-  simpa only [NNReal.coe_mul, coe_nnDist, dist_eq_norm, _root_.map_sub] using h
+  rw [edist_add_left]
+  exact ⟨AddMonoidHomClass.lipschitz_of_bound_nnNorm (D x) A.K (fun z ↦ (hD x z).1) a b,
+    AddMonoidHomClass.antilipschitz_of_bound (D x) (fun z ↦ (hD x z).2) a b⟩
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] in
 /-- The parametrisations around the points of a set invariant under a `C¹` diffeomorphism `f` and
@@ -525,7 +524,7 @@ private theorem exists_isC1PerturbedSplit_paramMap (hΛ : IsCompact Λ) (hf : Ma
     have hinv := f.symm.mfderiv_symm_apply_mfderiv_apply one_ne_zero x v
     rw [Diffeomorph.symm_symm] at hinv
     refine le_trans (le_of_eq ?_) h
-    rw [show mfderiv I I f (f.symm x) (mfderiv I I f.symm x v) = v from hinv, f.apply_symm_apply]
+    rw [hinv, f.apply_symm_apply]
   · rw [hLnorm, hLnorm]
     exact hu x v ((hLQ x v).1 hu')
 
@@ -656,12 +655,12 @@ private theorem exists_family_aux (hV : finrank ℝ E = finrank ℝ V)
   have hinv : 1 < r₁⁻¹ := (one_lt_inv₀ h₀).2 hr₁
   obtain ⟨γ, δ, hδ, hrate, hsmall, hstab, hunst⟩ := exists_rateConditions
     (max_lt hinv (hr₁.trans hinv)) hr₁ (inv_strictAnti₀ h₀ h₁)
-  -- the radius
   -- the permutation of `Λ` given by `f⁻¹`
   let e : Equiv.Perm Λ := Equiv.Perm.subtypePerm f.symm.toEquiv fun x ↦
     ⟨fun hx ↦ by simpa using S.mapsTo hx, fun hx ↦ hf hx⟩
   have he (x : Λ) : e x = ⟨f.symm x, hf x.property⟩ := Equiv.Perm.subtypePerm_apply _ _ x
   obtain ⟨ρ, hchart⟩ := exists_isOrbitChart hD hΛ hf e he
+  -- the radius
   have hKpos : (0 : ℝ) < 2 * (A.K + 1) := by positivity
   obtain ⟨r, ⟨hsr, hFr⟩, hr₀, hrA⟩ := ((hchart.and (eventually_nhdsGT_zero_mul_left two_pos
     (eventually_paramMap hD f.symm.contMDiff hΛ hf (NNReal.coe_pos.2 hδ)))).and

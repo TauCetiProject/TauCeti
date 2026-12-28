@@ -22,11 +22,10 @@ what these are.
   local stable manifolds are neighbourhoods of `0` in this axis
   (`TauCeti.Examples.localPlaque_diag_two_half_subset`,
   `TauCeti.Examples.subset_localPlaque_diag_two_half`).
-* For the Jordan block `B (x, y) = (x / 2 + y, y / 2)` the local stable set of `0` need not be a
-  smooth disc. The vector `v = (1, √7 - 2)` has `|B v| = |v|`, and the local stable set of radius
-  `ε |v|` has a corner at `ε v`: it lies in two half-planes whose boundary lines are different and
-  pass through `ε v` (`TauCeti.Examples.localStableSet_jordanHalf_corner`). So the plaques, and not
-  the local stable sets, carry the smooth structure.
+* For the Jordan block `B (x, y) = (x / 2 + y, y / 2)` the vector `v = (1, √7 - 2)` has
+  `|B v| = |v|`. The local stable set of `0` of radius `ε |v|` contains `ε v` and lies in a wedge of
+  angle less than `π` with vertex `ε v`, the intersection of two half-planes whose boundary lines
+  are different and pass through `ε v` (`TauCeti.Examples.localStableSet_jordanHalf_corner`).
 -/
 
 public section
@@ -214,10 +213,10 @@ theorem norm_iterate_jordanHalf_cornerVector_le (n : ℕ) :
   rw [h4, inv_pow, inv_mul_le_iff₀ (by positivity)]
   simpa [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two] using key
 
-/-- **The local stable set of a Jordan block has a corner.** Let `B` be the Jordan block with
-eigenvalue `1/2`, `v = (1, √7 - 2)` and `w = Bᵀ B v`. For `ε ≥ 0` the point `ε v` lies in the local
-stable set of `0` of radius `ε |v|`, and this set lies in the two half-planes `⟪v, y⟫ ≤ ⟪v, ε v⟫`
-and `⟪w, y⟫ ≤ ⟪w, ε v⟫`, whose normals `v` and `w` are linearly independent. -/
+/-- **The local stable set of a Jordan block lies in a wedge at one of its points.** Let `B` be the
+Jordan block with eigenvalue `1/2`, `v = (1, √7 - 2)` and `w = Bᵀ B v`. For `ε ≥ 0` the point `ε v`
+lies in the local stable set of `0` of radius `ε |v|`, and this set lies in the two half-planes
+`⟪v, y⟫ ≤ ⟪v, ε v⟫` and `⟪w, y⟫ ≤ ⟪w, ε v⟫`, whose normals `v` and `w` are linearly independent. -/
 theorem localStableSet_jordanHalf_corner {ε : ℝ} (hε : 0 ≤ ε) :
     ε • cornerVector ∈ localStableSet jordanHalf 0 (ε * ‖cornerVector‖) ∧
       (∀ y ∈ localStableSet jordanHalf 0 (ε * ‖cornerVector‖),

@@ -177,8 +177,9 @@ theorem edist_iterate_le {θ : ℝ≥0} (hs : IsOrbitChart f e pt s F K ρ r)
   obtain ⟨w', ⟨hw', -⟩, rfl⟩ := hy'
   obtain ⟨z, hz, z', hz', h₁, h₂, h₃⟩ := hs.exists_iterate_eq hφ hθ hθμ n i w hw w' hw'
   have h₄ : edist z z' ≤ (θ ^ n : ℝ≥0) * edist w w' := by
-    rw [eDist_nnDist, eDist_nnDist, ← ENNReal.coe_mul, ENNReal.coe_le_coe, ← NNReal.coe_le_coe]
-    simpa [dist_eq_norm] using h₃
+    rw [← dist_eq_norm, ← dist_eq_norm] at h₃
+    simp only [eDist_nnDist, dist_nnDist] at h₃ ⊢
+    exact_mod_cast h₃
   rw [h₁, h₂]
   calc _ ≤ K * edist z z' :=
         hs.edist_le _ _ (hs.graph_subset_ball hφ _ hz) _ (hs.graph_subset_ball hφ _ hz')

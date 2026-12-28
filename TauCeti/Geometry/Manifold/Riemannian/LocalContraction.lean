@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 public import TauCeti.Topology.Homotopy.Affine
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.Riemannian.DerivativeBound
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
@@ -28,6 +30,9 @@ The pairwise forward and inverse chart estimates are
 
 * `TauCeti.Manifold.exists_bilipschitz_chart_ball_inter_range`: inside any given neighborhood, a
   bi-Lipschitz extended chart onto a small centered ball intersected with the model range.
+* `Bundle.ContinuousRiemannianMetric.exists_extChartAt_bilipschitz_and_norm_mvfderiv_le`:
+  near its centre, an extended chart is bi-Lipschitz, and its differential and the inverse of its
+  differential are bounded for any given continuous Riemannian metric.
 * `TauCeti.Manifold.exists_locallyLipschitz_contraction`: inside any given neighborhood, a locally
   Lipschitz contraction of an open neighborhood to its centre, fixing the centre.
 -/
@@ -100,6 +105,31 @@ theorem exists_bilipschitz_chart_ball_inter_range {x : M} {s : Set M} (hs : s �
       continuous_toFun := hf.continuous, continuous_invFun := hg.continuous }
   exact ⟨U, ⟨hxsource, mem_ball_self hr⟩, inter_subset_left, fun y hy ↦ (hU ⟨y, hy⟩).1, r, hr,
     e, fun _ ↦ rfl, ⟨_, hf⟩, ⟨_, hg⟩⟩
+
+/-- Every point `p` has an open neighbourhood in the source of the extended chart at `p` on which
+the chart is bi-Lipschitz for the distance of `M`, and on which its differential and the inverse of
+its differential are bounded for a second continuous Riemannian metric `g`, which need not define
+the distance. One constant `K` serves for all these bounds. -/
+theorem _root_.Bundle.ContinuousRiemannianMetric.exists_extChartAt_bilipschitz_and_norm_mvfderiv_le
+    (g : ContinuousRiemannianMetric E (TangentSpace I : M → Type _)) (p : M) :
+    ∃ (K : ℝ≥0) (O : Set M), IsOpen O ∧ p ∈ O ∧ O ⊆ (extChartAt I p).source ∧
+      (∀ y ∈ O, ∀ z ∈ O, edist (extChartAt I p y) (extChartAt I p z) ≤ K * edist y z ∧
+        edist y z ≤ K * edist (extChartAt I p y) (extChartAt I p z)) ∧
+      ∀ y ∈ O, ∀ v : TangentSpace I y,
+        ‖mvfderiv I (extChartAt I p) y v‖ ≤ K * √(g.inner y v v) ∧
+          √(g.inner y v v) ≤ K * ‖mvfderiv I (extChartAt I p) y v‖ := by
+  obtain ⟨K₁, h₁⟩ := g.exists_eventually_norm_mvfderiv_extChartAt_le p
+  obtain ⟨U, hpU, hUs, hU, _, _, e, he, ⟨C, hC⟩, ⟨D, hD⟩⟩ :=
+    exists_bilipschitz_chart_ball_inter_range (I := I) h₁
+  refine ⟨max K₁ (max C D), U, U.isOpen, hpU, hUs, fun y hy z hz ↦ ⟨?_, ?_⟩, fun y hy v ↦ ⟨?_, ?_⟩⟩
+  · have h := hC ⟨y, hy⟩ ⟨z, hz⟩
+    rw [Subtype.edist_eq, he, he, Subtype.edist_eq] at h
+    exact h.trans (by gcongr; exact (le_max_left _ _).trans (le_max_right _ _))
+  · have h := hD (e ⟨y, hy⟩) (e ⟨z, hz⟩)
+    rw [e.symm_apply_apply, e.symm_apply_apply, Subtype.edist_eq, Subtype.edist_eq, he, he] at h
+    exact h.trans (by gcongr; exact (le_max_right _ _).trans (le_max_right _ _))
+  · exact (hU hy v).1.trans (by gcongr; exact le_max_left _ _)
+  · exact (hU hy v).2.trans (by gcongr; exact le_max_left _ _)
 
 variable (I) in
 include I in

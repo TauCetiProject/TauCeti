@@ -9,10 +9,8 @@ public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
-import TauCeti.Analysis.Calculus.ContDiff.Compact
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.Riemannian.DerivativeBound
 import TauCeti.Geometry.Manifold.Riemannian.LocalContraction
 
 /-!
@@ -90,28 +88,6 @@ section Existence
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
-/-- The estimates of `UniformCharts`, on an open neighbourhood of one centre. -/
-private theorem exists_open_chart_estimates
-    (g : ContinuousRiemannianMetric E (TangentSpace I : M → Type _)) (p : M) :
-    ∃ (K : ℝ≥0) (O : Set M), IsOpen O ∧ p ∈ O ∧ O ⊆ (extChartAt I p).source ∧
-      (∀ y ∈ O, ∀ z ∈ O, edist (extChartAt I p y) (extChartAt I p z) ≤ K * edist y z ∧
-        edist y z ≤ K * edist (extChartAt I p y) (extChartAt I p z)) ∧
-      ∀ y ∈ O, ∀ v : TangentSpace I y,
-        ‖mvfderiv I (extChartAt I p) y v‖ ≤ K * √(g.inner y v v) ∧
-          √(g.inner y v v) ≤ K * ‖mvfderiv I (extChartAt I p) y v‖ := by
-  obtain ⟨K₁, h₁⟩ := g.exists_eventually_norm_mvfderiv_extChartAt_le p
-  obtain ⟨U, hpU, hUs, hU, _, _, e, he, ⟨C, hC⟩, ⟨D, hD⟩⟩ :=
-    exists_bilipschitz_chart_ball_inter_range (I := I) h₁
-  refine ⟨max K₁ (max C D), U, U.isOpen, hpU, hUs, fun y hy z hz ↦ ⟨?_, ?_⟩, fun y hy v ↦ ⟨?_, ?_⟩⟩
-  · have h := hC ⟨y, hy⟩ ⟨z, hz⟩
-    rw [Subtype.edist_eq, he, he, Subtype.edist_eq] at h
-    exact h.trans (by gcongr; exact (le_max_left _ _).trans (le_max_right _ _))
-  · have h := hD (e ⟨y, hy⟩) (e ⟨z, hz⟩)
-    rw [e.symm_apply_apply, e.symm_apply_apply, Subtype.edist_eq, Subtype.edist_eq, he, he] at h
-    exact h.trans (by gcongr; exact (le_max_right _ _).trans (le_max_right _ _))
-  · exact (hU hy v).1.trans (by gcongr; exact le_max_left _ _)
-  · exact (hU hy v).2.trans (by gcongr; exact le_max_left _ _)
-
 /-- **Uniform charts exist.** On a Riemannian manifold without boundary, modelled on a
 finite-dimensional space, every compact set has uniform charts, for every continuous Riemannian
 metric `g`, which need not be the metric that defines the distance. -/
@@ -119,7 +95,8 @@ theorem nonempty_uniformCharts [FiniteDimensional ℝ E] [I.Boundaryless]
     (g : ContinuousRiemannianMetric E (TangentSpace I : M → Type _)) {Λ : Set M}
     (hΛ : IsCompact Λ) : Nonempty (UniformCharts g Λ) := by
   have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
-  choose K O hO hpO hOs hdist hderiv using exists_open_chart_estimates (I := I) g
+  choose K O hO hpO hOs hdist hderiv using
+    g.exists_extChartAt_bilipschitz_and_norm_mvfderiv_le
   choose N hN hpN hNO using fun p ↦ exists_compact_subset (hO p) (hpO p)
   obtain ⟨T, _, hT⟩ := hΛ.elim_nhds_subcover (fun p ↦ interior (N p))
     fun p _ ↦ isOpen_interior.mem_nhds (hpN p)
@@ -179,39 +156,6 @@ private theorem closure_center_preimage_subset (p : M) :
   rw [edist_comm] at hxy
   exact (A.edist_extChartAt_le x y hxy).1
 
-/-- The estimates of `eventually_norm_fderiv_writtenInCharts_sub_lt` for one pair of charts and a
-compact set. -/
-private theorem eventually_norm_fderiv_writtenInCharts_sub_lt_of_isCompact [I.Boundaryless]
-    {h : M → M} (hh : ContMDiff I I 1 h) {p q : M} {Q : Set M}
-    (hQ : IsCompact Q) (hp : Q ⊆ (extChartAt I p).source)
-    (hq : MapsTo h Q (extChartAt I q).source) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ x ∈ Q, ∀ a ∈ ball (extChartAt I p x) ρ,
-      a ∈ (extChartAt I p).target ∧ h ((extChartAt I p).symm a) ∈ (extChartAt I q).source ∧
-        ContDiffAt ℝ 1 (extChartAt I q ∘ h ∘ (extChartAt I p).symm) a ∧
-        ‖extChartAt I q (h ((extChartAt I p).symm a)) - extChartAt I q (h x)‖ < ε ∧
-        ‖fderiv ℝ (extChartAt I q ∘ h ∘ (extChartAt I p).symm) a -
-          fderiv ℝ (extChartAt I q ∘ h ∘ (extChartAt I p).symm) (extChartAt I p x)‖ < ε := by
-  have hO : IsOpen ((extChartAt I p).target ∩
-      (extChartAt I p).symm ⁻¹' (h ⁻¹' (extChartAt I q).source)) :=
-    isOpen_extChartAt_target_inter_preimage
-      ((isOpen_extChartAt_source q).preimage hh.continuous) p
-  have hG : ContDiffOn ℝ 1 (extChartAt I q ∘ h ∘ (extChartAt I p).symm)
-      ((extChartAt I p).target ∩ (extChartAt I p).symm ⁻¹' (h ⁻¹' (extChartAt I q).source)) := by
-    refine contMDiffOn_iff_contDiffOn.1 ((contMDiffOn_extChartAt (x := q)).comp
-      (hh.comp_contMDiffOn ((contMDiffOn_extChartAt_symm p).mono inter_subset_left))
-      fun a ha ↦ ?_)
-    rw [mem_preimage, ← extChartAt_source I]
-    exact ha.2
-  filter_upwards [hG.eventually_forall_norm_fderiv_sub_lt
-    (hQ.image_of_continuousOn ((continuousOn_extChartAt p).mono hp)) hO (by
-      rintro _ ⟨x, hx, rfl⟩
-      refine ⟨(extChartAt I p).map_source (hp hx), ?_⟩
-      rw [mem_preimage, (extChartAt I p).left_inv (hp hx)]
-      exact hq hx) hε] with ρ hρ x hx a ha
-  obtain ⟨haO, h₁, h₂⟩ := hρ _ (mem_image_of_mem _ hx) a ha
-  refine ⟨haO.1, haO.2, hG.contDiffAt (hO.mem_nhds haO), ?_, h₂⟩
-  simpa only [comp_apply, (extChartAt I p).left_inv (hp hx)] using h₁
-
 /-- **Uniform estimates for a map in uniform charts.** Let `Λ` be compact and let `h` be a `C¹` map
 with `h(Λ) ⊆ Λ`. For `ε > 0` and all small `ρ > 0`, for every `x ∈ Λ`, the expression of `h` in the
 charts at `x` and at `h x` is defined and `C¹` at the points of the ball of radius `ρ` around the
@@ -237,9 +181,9 @@ theorem eventually_norm_fderiv_writtenInCharts_sub_lt [I.Boundaryless] {h : M �
   -- it is enough to treat the finitely many pairs of centres
   have key := (eventually_all_finite A.finite_range_center).2 fun p _ ↦
     (eventually_all_finite A.finite_range_center).2 fun q _ ↦
-      eventually_norm_fderiv_writtenInCharts_sub_lt_of_isCompact (I := I) (p := p) (q := q)
-        (Q := N p ∩ h ⁻¹' N q) hh
-        ((hN p).inter_right ((hN q).isClosed.preimage hh.continuous))
+      ((hN p).inter_right
+        ((hN q).isClosed.preimage hh.continuous)).eventually_norm_fderiv_writtenInCharts_sub_lt
+        isOpen_univ (subset_univ _) hh.contMDiffOn (p := p) (q := q)
         (inter_subset_left.trans (A.closure_center_preimage_subset p))
         (fun _ hx ↦ A.closure_center_preimage_subset q hx.2) hε
   filter_upwards [key] with ρ hρ x a ha
