@@ -31,9 +31,9 @@ TauCeti.GaloisRep.locallyTrivialH1 F k M Q`, defined by the inertia and decompos
 primes of `F^alg`. In particular `H_∅` is the group of the classes unramified outside `T`.
 
 It is a model of the dual Selmer group that imposes at each place `v ∉ T ∪ Q` where `ρbar` is
-protected the dual condition `L_v^⊥` of the unipotent-inertia condition. For a homomorphism
-`φ : G_{F_v} → G_F`, a global class satisfies `L_v^⊥` exactly when it vanishes on the image
-`φ(I_{F_v})` of local inertia
+protected the dual condition `L_v^⊥` of the unipotent-inertia condition. For such `v` not above `p`
+and a continuous homomorphism `φ : G_{F_v} → G_F` along which `ρbar` is locally constant, a global
+class satisfies `L_v^⊥` exactly when it vanishes on the image `φ(I_{F_v})` of local inertia
 (`MonoidHom.IsProtectedAt.explicitRes1_map_eq_zero_iff_forall_dualityMap1_eq_zero`). The comparison
 of `φ(I_{F_v})` with the inertia group of a prime of `F^alg` above `v`, which would turn the dual
 condition into the condition of `H_Q` at `v`, is not formalized here.

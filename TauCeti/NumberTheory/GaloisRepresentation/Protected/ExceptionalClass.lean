@@ -37,8 +37,8 @@ read at a protected place.
 
 Dual Selmer groups impose at a protected place the dual condition `L_v^⊥` on classes of
 `H¹(G, M(1))`: the localization pairs to zero under local Tate duality with the tangent line
-`L_v` of the unipotent-inertia condition. Over a finite extension `K` of `ℚ_ℓ`, `L_v^⊥` is the
-unramified subgroup
+`L_v` of the unipotent-inertia condition. Over a finite extension `K` of `ℚ_ℓ` with `ℓ ≠ p`, and
+for `ρ ∘ φ` locally constant, `L_v^⊥` is the unramified subgroup
 (`MonoidHom.IsProtectedAt.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero`), so a
 class satisfies the dual condition exactly when it vanishes on `φ(I_K)`
 (`MonoidHom.IsProtectedAt.explicitRes1_map_eq_zero_iff_forall_dualityMap1_eq_zero`). When `M(1)`
