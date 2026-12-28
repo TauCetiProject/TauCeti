@@ -139,6 +139,7 @@ theorem _root_.Ideal.map_waldschmidtGroupTranslate_le_waldschmidtTranslateSup
   Ideal.waldschmidtTranslateSup_le_iff.mp le_rfl v hv
 
 /-- The ideal of translates `(τ_v I : v ∈ V)` is monotone in the ideal `I` and in the set `V`. -/
+@[gcongr]
 theorem _root_.Ideal.waldschmidtTranslateSup_mono
     {I I' : Ideal (MvPolynomial (Option (Fin (n + 1))) R)} (hI : I ≤ I')
     {V V' : Set (Option (Fin (n + 1)) → R)} (hV : V ⊆ V') :
