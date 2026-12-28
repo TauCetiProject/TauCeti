@@ -205,6 +205,7 @@ def lastBundleObjEquivIso :
 /-- The comparison `frobeniusBundleObjEquivIso` is the comparison
 `vectorBundleStack.frobeniusBaseChangeObjEquivIso` for the first bundle of the point, up to the
 equality of this bundle with the first bundle of the chain. -/
+@[simp]
 theorem frobeniusBundleObjEquivIso_hom_app
     (z : (heckeStack c n x).obj (.mk (op (Over.mk t.left)))) :
     (frobeniusBundleObjEquivIso ha c n t hy).hom.app z =
@@ -219,6 +220,7 @@ theorem frobeniusBundleObjEquivIso_hom_app
     (heckeStack.objEquivCompBundleIso_inv_app t hy 0 z)).trans (eqToHom_map _ _))
 
 /-- The inverse of `frobeniusBundleObjEquivIso`, as in `frobeniusBundleObjEquivIso_hom_app`. -/
+@[simp]
 theorem frobeniusBundleObjEquivIso_inv_app
     (z : (heckeStack c n x).obj (.mk (op (Over.mk t.left)))) :
     (frobeniusBundleObjEquivIso ha c n t hy).inv.app z =
@@ -299,6 +301,7 @@ variable {ha c n} in
 /-- The Frobenius isomorphism of the shtuka corresponding to a point `z` of the stack is the
 structure isomorphism of `z`, transported along the identifications of the Frobenius twist of the
 first bundle and of the last bundle of `z`. -/
+@[simp]
 theorem objEquiv_functor_obj_frobeniusIso_hom
     (z : (shtukaStack ha c n x).obj (.mk (op (Over.mk t.left)))) :
     ((objEquiv ha c n t hy).functor.obj z).of.frobeniusIso.hom =
@@ -409,13 +412,31 @@ variable {ha c n} in
 theorem objEquiv_counitIso_hom_app_iso_hom_hom_hom (E : Core (GlobalShtuka ha c n y)) :
     ((objEquiv ha c n t hy).counitIso.hom.app E).iso.hom.hom.hom =
       ((heckeStack.objEquiv c n t hy).counitIso.hom.app (.mk E.of.chain)).iso.hom := by
-  -- The counit is that of a composite of three equivalences, and on chains those of the first and
-  -- the last are identities; `change` evaluates it.
-  change ((heckeStack.objEquiv c n t hy).functor.map (𝟙 _) ≫
-    (heckeStack.objEquiv c n t hy).counitIso.hom.app (.mk E.of.chain) ≫ 𝟙 _).iso.hom = _
-  rw [CategoryTheory.Functor.map_id, Category.comp_id]
-  exact congrArg (fun g ↦ (CoreHom.iso g).hom) (Category.id_comp
-    ((heckeStack.objEquiv c n t hy).counitIso.hom.app (.mk E.of.chain)))
+  -- The counit is that of a composite of three equivalences. On chains the counits of the first and
+  -- the last are identities and that of the second is the counit of `heckeStack.objEquiv`. By
+  -- definition `F` and `e₃.functor` keep the underlying morphisms, and `e₂.functor` applies
+  -- `heckeStack.objEquiv` to them.
+  let F := (GlobalShtuka.forget ha c n y).core
+  let e₂ := Inserter.IsoInserter.mapEquivalence (heckeStack.objEquiv c n t hy)
+    ((vectorBundleStack.baseChangeObjEquiv n f t).functor ⋙
+      (FixedRank.toFiniteLocallyFree _ n).core)
+    (frobeniusBundleObjEquivIso ha c n t hy) (lastBundleObjEquivIso c n t hy)
+  let e₃ : _ ≌ Core (GlobalShtuka ha c n y) := (Inserter.IsoInserter.coreEquivalence _ _).symm
+  have h₃ : F.map (e₃.counitIso.hom.app E) = 𝟙 (F.obj E) :=
+    Core.hom_ext (Inserter.IsoInserter.coreEquivalence_unitIso_inv_app_iso_hom_hom_hom E)
+  have h₂₃ : F.map ((e₂.trans e₃).counitIso.hom.app E) =
+      (heckeStack.objEquiv c n t hy).counitIso.hom.app (.mk E.of.chain) :=
+    (congrArg F.map (CategoryTheory.Equivalence.trans_counit_app e₂ e₃ E)).trans <|
+    (F.map_comp _ _).trans <|
+    (congrArg₂ (· ≫ ·) (Inserter.IsoInserter.mapEquivalence_counitIso_hom_app_hom_hom _ _ _ _
+      (e₃.inverse.obj E)) h₃).trans (Category.comp_id _)
+  exact congrArg (fun g ↦ (CoreHom.iso g).hom) <|
+    (congrArg F.map (CategoryTheory.Equivalence.trans_counit_app
+      (Stack.isoInserter.objEquiv.{u + 1, u} _ _ _) (e₂.trans e₃) E)).trans <|
+    (F.map_comp _ _).trans <|
+    (congrArg₂ (· ≫ ·) ((congrArg (heckeStack.objEquiv c n t hy).functor.map
+      (Stack.isoInserter.objEquiv_counitIso_hom_app_hom_hom.{u + 1, u} _)).trans
+        ((heckeStack.objEquiv c n t hy).functor.map_id _)) h₂₃).trans (Category.id_comp _)
 
 variable {ha c n} in
 /-- The morphism of chains underlying the inverse of the counit of `objEquiv` is the inverse of the

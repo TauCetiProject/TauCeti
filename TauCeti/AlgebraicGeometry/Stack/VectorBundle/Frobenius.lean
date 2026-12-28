@@ -107,6 +107,7 @@ def frobeniusBaseChangeObjEquivIso :
 
 /-- The image of a point under `frobenius` corresponds to the pullback along `fiberProductFrobenius`
 of the vector bundle on `T ×_S (S ×_k X)` that corresponds to the point. -/
+@[simp]
 theorem objEquiv_functor_obj_frobenius_app_obj (T : Over S.left)
     (E : (vectorBundleStack n (Over.mk (pullback.fst S.hom f))).obj (.mk (op T))) :
     (objEquiv n _ T).functor.obj (((frobenius f S ha n).app (.mk (op T))).toFunctor.obj E) =
@@ -119,6 +120,7 @@ theorem objEquiv_functor_obj_frobenius_app_obj (T : Over S.left)
 /-- The comparison `frobeniusBaseChangeObjEquivIso` is the comparison of pullbacks around the
 commutative square of `Frob_T × id_X` and the identification of `T ×_S (S ×_k X)` with
 `T ×_k X`. -/
+@[simp]
 theorem frobeniusBaseChangeObjEquivIso_hom_app_iso_hom
     (E : (vectorBundleStack n (Over.mk (pullback.fst S.hom f))).obj (.mk (op (Over.mk t.left)))) :
     ((frobeniusBaseChangeObjEquivIso f ha n t).hom.app E).iso.hom =
@@ -137,6 +139,7 @@ theorem frobeniusBaseChangeObjEquivIso_hom_app_iso_hom
 
 /-- The inverse of the comparison `frobeniusBaseChangeObjEquivIso`, as in
 `frobeniusBaseChangeObjEquivIso_hom_app_iso_hom`. -/
+@[simp]
 theorem frobeniusBaseChangeObjEquivIso_inv_app_iso_hom
     (E : (vectorBundleStack n (Over.mk (pullback.fst S.hom f))).obj (.mk (op (Over.mk t.left)))) :
     ((frobeniusBaseChangeObjEquivIso f ha n t).inv.app E).iso.hom =
