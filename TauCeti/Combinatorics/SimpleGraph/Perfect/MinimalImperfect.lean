@@ -389,8 +389,7 @@ theorem IsMinimalImperfect.exists_iso_cycleGraph_of_degree_eq_two (hG : G.IsMini
 
 /-! ### Graphs on at most five vertices -/
 
-/-- A graph on at most four vertices is perfect, since a minimal imperfect graph has at least five
-vertices. -/
+/-- A graph on at most four vertices is perfect. -/
 theorem isPerfect_of_natCard_le_four [Finite V] (hV : Nat.card V ≤ 4) : G.IsPerfect := by
   by_contra hG
   obtain ⟨s, hs⟩ := exists_finset_isMinimalImperfect_induce hG

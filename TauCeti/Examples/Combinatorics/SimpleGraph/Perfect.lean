@@ -16,6 +16,7 @@ import TauCeti.Combinatorics.SimpleGraph.Chordal.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Coloring.IndepNum
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Combinatorics.SimpleGraph.Join
 import TauCeti.Combinatorics.SimpleGraph.Matching.Numbers
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Comparability
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Complement
@@ -94,9 +95,9 @@ abbrev pentagonTriangle : SimpleGraph (Fin 5 ⊕ Fin 3) :=
 theorem chromaticNumber_pentagonTriangle : pentagonTriangle.chromaticNumber = 3 := by
   simp [chromaticNumber_cycleGraph_of_odd 5 (by decide) (by decide), chromaticNumber_top]
 
-/-- The disjoint union of a pentagon and a triangle has clique number three: the triangle is a
-clique, and no clique is larger than the chromatic number. -/
+/-- The disjoint union of a pentagon and a triangle has clique number three. -/
 theorem cliqueNum_pentagonTriangle : pentagonTriangle.cliqueNum = 3 := by
+  -- the triangle is a clique, and no clique is larger than the chromatic number
   have ht : pentagonTriangle.IsClique ↑({.inr 0, .inr 1, .inr 2} : Finset (Fin 5 ⊕ Fin 3)) := by
     simp [isClique_insert]
   have hle := cliqueNum_le_chromaticNumber (G := pentagonTriangle)
@@ -160,21 +161,16 @@ example : k23.IsComparabilityGraph ∧ ¬k23.IsChordal :=
 
 /-- `K_(2, 3)` has chromatic number and clique number two. -/
 example : k23.chromaticNumber = 2 ∧ k23.cliqueNum = 2 := by
+  have hχ : k23.chromaticNumber = 2 := CompleteBipartiteGraph.chromaticNumber
   have hadj : k23.Adj (.inl 0) (.inr 0) := by simp
   have hle := cliqueNum_le_chromaticNumber (G := k23)
-  have hχ := (IsBipartite.completeBipartiteGraph (Fin 2) (Fin 3)).chromaticNumber_le
-  have hω : k23.cliqueNum = 2 :=
-    le_antisymm (by exact_mod_cast hle.trans hχ) (Adj.two_le_cliqueNum hadj)
-  exact ⟨le_antisymm hχ (by simpa [hω] using hle), hω⟩
-
-/-- The complement of `K_(2, 3)` is a triangle beside an edge. -/
-theorem compl_k23 : k23ᶜ = (⊤ : SimpleGraph (Fin 2)) ⊕g ⊤ := by
-  ext (a | a) (b | b) <;> simp
+  rw [hχ] at hle
+  exact ⟨hχ, le_antisymm (by exact_mod_cast hle) (Adj.two_le_cliqueNum hadj)⟩
 
 /-- The complement of `K_(2, 3)` has chromatic number and clique number three. -/
 example : k23ᶜ.chromaticNumber = 3 ∧ k23ᶜ.cliqueNum = 3 := by
   refine ⟨?_, by simp [k23]⟩
-  rw [compl_k23, chromaticNumber_sum, chromaticNumber_top, chromaticNumber_top]
+  rw [compl_completeBipartiteGraph, chromaticNumber_sum, chromaticNumber_top, chromaticNumber_top]
   norm_num
 
 /-- The complement of a bipartite graph is perfect. -/
@@ -191,10 +187,10 @@ example : (cycleGraph 7).chromaticNumber = 3 ∧ (cycleGraph 7).cliqueNum = 2 :=
 example : (cycleGraph 7)ᶜ.cliqueNum = 3 := by
   rw [cliqueNum_compl, indepNum_cycleGraph (by decide)]
 
-/-- The complement of the heptagon has chromatic number four: the heptagon is covered by the four
-cliques `{0, 1}`, `{2, 3}`, `{4, 5}` and `{6}`, and by no three cliques, which have at most two
-vertices each. -/
-theorem chromaticNumber_compl_heptagon : (cycleGraph 7)ᶜ.chromaticNumber = 4 := by
+/-- The complement of the heptagon has chromatic number four. -/
+theorem chromaticNumber_compl_cycleGraph_seven : (cycleGraph 7)ᶜ.chromaticNumber = 4 := by
+  -- the heptagon is covered by the four cliques `{0, 1}`, `{2, 3}`, `{4, 5}` and `{6}`, and by no
+  -- three cliques, which have at most two vertices each
   have hc : (cycleGraph 7)ᶜ.Colorable 4 := ⟨Coloring.mk (fun i ↦ ⟨i / 2, by omega⟩) (by decide)⟩
   refine le_antisymm hc.chromaticNumber_le (le_chromaticNumber_iff_colorable.2 fun m hm ↦ ?_)
   have := hm.card_le_mul_indepNum
