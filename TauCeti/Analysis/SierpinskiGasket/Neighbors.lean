@@ -299,7 +299,7 @@ theorem levelNetwork_laplacian_mulVec_eq_sum_neighbors {m : ℕ} (f : Plane → 
 theorem levelNetwork_weight (m : ℕ) (x : ↥(vertices m)) :
     (levelNetwork m).weight x = (5 / 3) ^ m * (neighbors m x).card := by
   classical
-  rw [ElectricalNetwork.weight_def, finsum_eq_sum_of_fintype]
+  rw [ElectricalNetwork.weight_eq_sum]
   simp only [levelNetwork_cond]
   rw [← Finset.sum_filter, sum_filter_mem_edges_eq_sum_neighbors x.val fun _ ↦ (5 / 3 : ℝ) ^ m,
     Finset.sum_const, nsmul_eq_mul, mul_comm]

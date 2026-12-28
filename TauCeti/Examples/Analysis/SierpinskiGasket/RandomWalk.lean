@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Basic
 public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.CrossingLaw
 import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 import TauCeti.Examples.Analysis.SierpinskiGasket.Resistance
+import TauCeti.Examples.Analysis.SierpinskiGasket.SampledRightHandSide
 import TauCeti.Probability.Process.HittingTime.Basic
 
 /-!
@@ -38,6 +39,8 @@ noncomputable section
 
 open TauCeti.Probability TauCeti.SierpinskiGasket
 open TauCeti.Examples.SierpinskiGasketResistance (midpointVertex coe_midpointVertex)
+open TauCeti.Examples.SierpinskiGasketSampledRightHandSide
+  (sideMidpoint sideMidpoint_notMem_vertices_zero)
 
 namespace TauCeti.Examples.SierpinskiGasketRandomWalk
 
@@ -74,10 +77,6 @@ def levelOnePath : ℕ → ↥(vertices 1)
   | 4 => midpointVertex 0 0
   | k + 5 => if Even k then cornerVertex 1 1 else midpointVertex 0 0
 
-private theorem midpointVertex_notMem_levelSet (i : Fin 3) :
-    midpointVertex 0 i ∉ levelSet 0 1 := by
-  simpa using wordMap_midpoint_notMem_vertices (m := 0) Fin.elim0 i
-
 -- Every step of the path is an edge of the graph of level `1`.
 example (k : ℕ) : (levelOnePath (k + 1) : Plane) ∈ neighbors 1 (levelOnePath k) := by
   have h (i : Fin 3) := neighbors_succ_wordMap_midpoint (m := 0) Fin.elim0 i
@@ -112,10 +111,13 @@ theorem disjointHits_levelOnePath_one : disjointHits (levelSet 0 1) levelOnePath
     cornerVertex_mem_levelSet 0 1 1, ?_, fun r ⟨h0, h5⟩ hr ↦ ?_⟩
   · simp [levelOnePath, Subtype.ext_iff, corner_injective.eq_iff]
   · interval_cases r
-    · exact absurd hr (midpointVertex_notMem_levelSet 1)
+    · exact absurd (by simpa [levelOnePath, sideMidpoint] using hr)
+        (sideMidpoint_notMem_vertices_zero 1)
     · rfl
-    · exact absurd hr (midpointVertex_notMem_levelSet 1)
-    · exact absurd hr (midpointVertex_notMem_levelSet 0)
+    · exact absurd (by simpa [levelOnePath, sideMidpoint] using hr)
+        (sideMidpoint_notMem_vertices_zero 1)
+    · exact absurd (by simpa [levelOnePath, sideMidpoint] using hr)
+        (sideMidpoint_notMem_vertices_zero 0)
 
 /-- There is no third disjoint hit: from time `5` on the only corner that the path visits is
 `p₁`. -/
@@ -127,7 +129,8 @@ theorem disjointHits_levelOnePath_add_two (k : ℕ) :
     obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.le_of_succ_le ht)
     by_cases hj : Even j
     · exact hne (by simp [levelOnePath, hj])
-    · exact midpointVertex_notMem_levelSet 0 (by simpa [levelOnePath, hj] using htA)
+    · exact sideMidpoint_notMem_vertices_zero 0
+        (by simpa [levelOnePath, sideMidpoint, hj] using htA)
   exact top_le_iff.1 (h2 ▸ monotone_disjointHits _ _ (Nat.le_add_left 2 k))
 
 -- The skeleton starts with `p₀, p₁`, and the first duration is `5`.

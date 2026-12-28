@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Analysis.SierpinskiGasket.Neighbors
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
-public import TauCeti.Probability.Process.DisjointHits
+public import TauCeti.Probability.Process.HittingTime.Disjoint
 public import TauCeti.Probability.Process.Markov.Chain
 import TauCeti.Probability.MarkovChain.Reachability
 import TauCeti.Probability.Process.HittingTime.Basic

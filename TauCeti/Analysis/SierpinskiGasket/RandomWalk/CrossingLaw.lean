@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Geometric
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.GeneratingFunction
+public import TauCeti.Topology.UnitInterval.Quarter
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Probability.Moments.IntegrableExpMul
@@ -51,13 +52,9 @@ noncomputable section
 
 open Filter MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped ENNReal NNReal Topology
+open unitInterval (quarter coe_quarter)
 
 namespace TauCeti.SierpinskiGasket
-
-/-- The success probability `1/4`. -/
-private def quarter : unitInterval := ⟨1 / 4, by norm_num, by norm_num⟩
-
-private theorem coe_quarter : (quarter : ℝ) = 1 / 4 := rfl
 
 private theorem quarter_ne_zero : quarter ≠ 0 := by
   simp [← unitInterval.coe_ne_zero, coe_quarter]
@@ -65,12 +62,9 @@ private theorem quarter_ne_zero : quarter ≠ 0 := by
 /-- The offspring law `ν` of the crossing times: the law of `2 + G` for `G` geometric on
 `{0, 1, 2, …}` with success probability `1/4`. -/
 def crossingLaw : Measure ℕ :=
-  (geometricMeasure ⟨1 / 4, by norm_num, by norm_num⟩).map (· + 2)
+  (geometricMeasure quarter).map (· + 2)
 
-theorem crossingLaw_def :
-    crossingLaw = (geometricMeasure ⟨1 / 4, by norm_num, by norm_num⟩).map (· + 2) := (rfl)
-
-private theorem crossingLaw_eq : crossingLaw = (geometricMeasure quarter).map (· + 2) := rfl
+theorem crossingLaw_def : crossingLaw = (geometricMeasure quarter).map (· + 2) := (rfl)
 
 instance : IsProbabilityMeasure crossingLaw := by
   rw [crossingLaw_def]
@@ -83,14 +77,14 @@ instance : IsProbabilityMeasure crossingLaw := by
 theorem crossingLaw_singleton_add_two (k : ℕ) :
     crossingLaw {k + 2} = ENNReal.ofReal (1 / 4 * (3 / 4) ^ k) := by
   have hpre : (· + 2) ⁻¹' {k + 2} = ({k} : Set ℕ) := by ext; simp
-  rw [crossingLaw_eq, Measure.map_apply (by fun_prop) (measurableSet_singleton _), hpre,
+  rw [crossingLaw_def, Measure.map_apply (by fun_prop) (measurableSet_singleton _), hpre,
     geometricMeasure_singleton quarter_ne_zero, coe_quarter]
   norm_num [mul_comm]
 
 /-- The crossing law does not charge `{0, 1}`: `ν {k} = 0` for `k < 2`. -/
 theorem crossingLaw_singleton_of_lt_two {k : ℕ} (hk : k < 2) : crossingLaw {k} = 0 := by
   have hpre : (· + 2) ⁻¹' {k} = (∅ : Set ℕ) := by ext; simp; omega
-  rw [crossingLaw_eq, Measure.map_apply (by fun_prop) (measurableSet_singleton _), hpre,
+  rw [crossingLaw_def, Measure.map_apply (by fun_prop) (measurableSet_singleton _), hpre,
     measure_empty]
 
 /-! ### Moments -/
@@ -104,7 +98,7 @@ theorem memLp_natCast_crossingLaw (p : ℝ≥0) : MemLp (Nat.cast : ℕ → ℝ)
       norm_num
     exact (memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)).1
       (memLp_of_mem_interior_integrableExpSet hint p)
-  rw [crossingLaw_eq, memLp_map_measure_iff .of_discrete (by fun_prop)]
+  rw [crossingLaw_def, memLp_map_measure_iff .of_discrete (by fun_prop)]
   convert h.add (memLp_const 2) using 1
   ext k
   simp
@@ -115,14 +109,14 @@ theorem integral_natCast_crossingLaw : ∫ k, (k : ℝ) ∂crossingLaw = 5 := by
     rw [← integral_map (φ := (Nat.cast : ℕ → ℝ)) (f := fun x ↦ x) (by fun_prop) (by fun_prop),
       integral_id_map_cast_geometricMeasure, coe_quarter]
     norm_num
-  rw [crossingLaw_eq, integral_map (by fun_prop) .of_discrete]
+  rw [crossingLaw_def, integral_map (by fun_prop) .of_discrete]
   simp only [Nat.cast_add, Nat.cast_ofNat]
   rw [integral_add integrable_cast_geometricMeasure (integrable_const _), h, integral_const]
   norm_num
 
 /-- **The crossing law has variance `12`.** -/
 theorem variance_natCast_crossingLaw : Var[fun k : ℕ ↦ (k : ℝ); crossingLaw] = 12 := by
-  rw [crossingLaw_eq, variance_map .of_discrete (by fun_prop)]
+  rw [crossingLaw_def, variance_map .of_discrete (by fun_prop)]
   simp only [Function.comp_def, Nat.cast_add, Nat.cast_ofNat]
   rw [variance_add_const .of_discrete, variance_natCast_geometricMeasure, coe_quarter]
   norm_num
@@ -137,7 +131,7 @@ theorem pgf_crossingLaw {s : ℝ} (hs : |s| < 4 / 3) :
     norm_num
     linarith
   have h := pgf_geometricMeasure quarter_ne_zero hs'
-  rw [crossingLaw_eq, pgf_map (by fun_prop), pgf_def]
+  rw [crossingLaw_def, pgf_map (by fun_prop), pgf_def]
   simp only [pow_add, integral_mul_const]
   rw [pgf_def] at h
   have : 4 - 3 * s ≠ 0 := by linarith [(abs_lt.1 hs).2]

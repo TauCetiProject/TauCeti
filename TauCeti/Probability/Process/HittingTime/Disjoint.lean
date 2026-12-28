@@ -163,15 +163,8 @@ theorem exists_disjointHits_le_and_lt (h : hittingAfter ω A 0 ≤ t) :
     ∃ k, disjointHits A ω k ≤ t ∧ t < disjointHits A ω (k + 1) := by
   have hex : ∃ k, (t : WithTop ℕ) < disjointHits A ω k :=
     ⟨t + 1, (Nat.cast_lt.2 t.lt_succ_self).trans_le (natCast_le_disjointHits A ω (t + 1))⟩
-  classical
-  obtain ⟨hlt, hmin⟩ := (Nat.find_eq_iff hex).1 rfl
-  cases hk : Nat.find hex with
-  | zero =>
-    rw [hk, disjointHits_zero] at hlt
-    exact absurd hlt h.not_gt
-  | succ k =>
-    rw [hk] at hlt hmin
-    exact ⟨k, not_lt.1 (hmin k k.lt_succ_self), hlt⟩
+  simpa only [not_lt] using Nat.exists_not_and_succ_of_not_zero_of_exists
+    (p := fun k ↦ (t : WithTop ℕ) < disjointHits A ω k) h.not_gt hex
 
 /-! ### The skeleton -/
 
