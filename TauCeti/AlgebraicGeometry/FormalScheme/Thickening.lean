@@ -296,16 +296,6 @@ def thickeningSheafCone : Cone (thickeningSheafDiagram 𝒥) where
       naturality _ _ f := (Category.id_comp _).trans
         (toQuotient_thickeningSheafTransition (leOfHom f.unop)).symm }
 
-/-- On a chart along which `𝒥` extends to `J^Δ`, its powers extend to the ideal sheaves of the
-powers of `J`. -/
-private theorem extension_pow_eq_idealSheaf {A : Type u} [CommRing A] [TopologicalSpace A]
-    [IsTopologicalRing A] [IsAdicRing A] {f : ofSpf A ⟶ X} {J : Ideal A} {hJ : IsAdic J}
-    (he : 𝒥.extension f = Spf.idealSheaf (IsAdicRing.ideal_spec A).2.1 hJ) (n : ℕ) :
-    (𝒥 ^ (n + 1)).extension f =
-      Spf.idealSheaf (IsAdicRing.ideal_spec A).2.1 (is_ideal_adic_pow hJ n.succ_pos) := by
-  rw [extension_pow, he]
-  exact (Spf.idealSheaf_pow _ (IsAdicRing.ideal_spec A).1 hJ n.succ_pos).symm
-
 /-- On a chart along which `𝒥` extends to `J^Δ`, a section of `O_{Spf A}` lies in the extension
 of `𝒥 ^ (n + 1)` exactly when it vanishes in the thickening `Spec (A ⧸ J ^ (n + 1))`. -/
 private theorem mem_extension_pow_sections_iff {A : Type u} [CommRing A] [TopologicalSpace A]
@@ -315,7 +305,7 @@ private theorem mem_extension_pow_sections_iff {A : Type u} [CommRing A] [Topolo
     s ∈ ((𝒥 ^ (n + 1)).extension f).sections (op W) ↔
       (Spf.toQuotientSheaf (IsAdicRing.ideal_spec A).2.1
         (is_ideal_adic_pow hJ n.succ_pos)).hom.app (op W) s = 0 := by
-  rw [extension_pow_eq_idealSheaf he n]
+  rw [extension_pow_eq_idealSheaf_of_extension_eq he n.succ_pos]
   refine (Spf.mem_idealSheaf_sections_iff (is_ideal_adic_pow hJ n.succ_pos)).trans ?_
   rw [Spf.fromSpecQuotient_toHom]
   -- The map on sections of the bundled morphism is the projection to the thickening.
