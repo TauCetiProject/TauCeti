@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Real.Irrational
+public import TauCeti.Geometry.Toric.Algebraic.Counterexamples
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Full
 
 /-!
@@ -20,6 +21,9 @@ lattice is an integral lattice (`TauCeti.Toric.isIntegralLattice_subtype_of_isFu
 * Injectivity of `i` is not enough: the additive map `ℤ² → ℝ`, `(a, b) ↦ a + b * √2`, is
   injective but not an integral lattice
   (`TauCeti.Examples.ToricLattice.exists_injective_not_isIntegralLattice`).
+* The range of that map is not a full lattice either: it contains the `ℤ`-linearly independent
+  pair `1`, `√2`, which is not linearly independent over `ℝ`
+  (`TauCeti.Examples.ToricLattice.not_isFullLattice_range_sqrtTwoLineMap`).
 
 ## References
 
@@ -38,94 +42,51 @@ theorem isFullLattice_range_intCast (d : ℕ) :
     (LinearMap.range ((Int.castAddHom ℝ).compLeft (Fin d)).toIntLinearMap).IsFullLattice ℝ :=
   isFullLattice_range_of_isIntegralLattice (isIntegralLattice_intCast d)
 
-/-- The additive map `ℤ² → ℝ`, `(a, b) ↦ a + b * √2`. -/
-private noncomputable def sqrtTwoAddHom : ℤ × ℤ →+ ℝ where
-  toFun p := (p.1 : ℝ) + (p.2 : ℝ) * Real.sqrt 2
-  map_zero' := by simp
-  map_add' p q := by
-    simp only [Prod.fst_add, Prod.snd_add, Int.cast_add]
-    ring
-
-/-- The additive map `(a, b) ↦ a + b * √2` is injective, because `√2` is irrational. -/
-private theorem sqrtTwoAddHom_injective : Function.Injective sqrtTwoAddHom := by
-  rintro ⟨a, b⟩ ⟨c, d⟩ h
-  simp only [sqrtTwoAddHom, AddMonoidHom.coe_mk, ZeroHom.coe_mk] at h
-  have hb : b = d := by
-    by_contra hbd
-    have hb' : ((b - d : ℤ) : ℝ) ≠ 0 := by
-      exact_mod_cast sub_ne_zero.mpr hbd
-    have hsqrt : Real.sqrt 2 = ((c - a : ℤ) : ℝ) / ((b - d : ℤ) : ℝ) := by
-      field_simp [hb']
-      push_cast
-      linarith
-    exact irrational_sqrt_two.ne_rational (c - a) (b - d) hsqrt
-  subst hb
-  have ha : a = c := by
-    have h' : ((a - c : ℤ) : ℝ) = 0 := by
-      push_cast
-      linarith
-    exact sub_eq_zero.mp (Int.cast_eq_zero.mp h')
-  subst ha
-  rfl
+/-- The set `{1, √2}` lies in the range of the additive map `(a, b) ↦ a + b * √2`. -/
+private theorem subset_range_sqrtTwoLineMap :
+    ({1, Real.sqrt 2} : Set ℝ) ⊆
+      (LinearMap.range sqrtTwoLineMap.toIntLinearMap : Submodule ℤ ℝ) := by
+  intro x hx
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
+  rcases hx with rfl | rfl
+  · exact ⟨(1, 0), by simp [sqrtTwoLineMap_apply]⟩
+  · exact ⟨(0, 1), by simp [sqrtTwoLineMap_apply]⟩
 
 /-- The set `{1, √2}` is linearly independent over `ℤ` and lies in the range of the additive map
 `(a, b) ↦ a + b * √2`. -/
-private theorem linearIndepOn_int_range_sqrtTwoAddHom :
+private theorem linearIndepOn_int_range_sqrtTwoLineMap :
     ({1, Real.sqrt 2} : Set ℝ) ⊆
-      (LinearMap.range sqrtTwoAddHom.toIntLinearMap : Submodule ℤ ℝ) ∧
+      (LinearMap.range sqrtTwoLineMap.toIntLinearMap : Submodule ℤ ℝ) ∧
     LinearIndepOn ℤ id ({1, Real.sqrt 2} : Set ℝ) := by
-  refine ⟨?_, ?_⟩
-  · intro x hx
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
-    rcases hx with rfl | rfl
-    · exact ⟨(1, 0), by simp [sqrtTwoAddHom]⟩
-    · exact ⟨(0, 1), by simp [sqrtTwoAddHom]⟩
-  · refine (LinearIndepOn.id_insert' (s := ({Real.sqrt 2} : Set ℝ)) (x := (1 : ℝ))
-      (.singleton irrational_sqrt_two.ne_zero) ?_)
-    intro r hr
-    by_contra hr0
-    rw [show r • (1 : ℝ) = (r : ℝ) by simp,
-      Submodule.mem_span_singleton] at hr
-    obtain ⟨n, hn⟩ := hr
-    have hn : (n : ℝ) * Real.sqrt 2 = (r : ℝ) := by simpa [zsmul_eq_mul] using hn
-    have hn0 : n ≠ 0 := by
-      intro h0
-      subst h0
-      simp only [Int.cast_zero, zero_mul] at hn
-      exact hr0 (Int.cast_eq_zero.mp hn.symm)
-    have hn' : ((n : ℤ) : ℝ) ≠ 0 := by exact_mod_cast hn0
-    have hsqrt : Real.sqrt 2 = ((r : ℤ) : ℝ) / ((n : ℤ) : ℝ) := by
-      rw [eq_div_iff hn']
-      linarith
-    exact irrational_sqrt_two.ne_rational r n hsqrt
+  refine ⟨subset_range_sqrtTwoLineMap, ?_⟩
+  rw [LinearIndepOn.pair_iff (i := (1 : ℝ)) (j := Real.sqrt 2) id
+    irrational_sqrt_two.ne_one.symm]
+  intro c d hcd
+  have h : sqrtTwoLineMap (c, d) = 0 := by
+    rw [sqrtTwoLineMap_apply]
+    simpa [zsmul_eq_mul, mul_comm] using hcd
+  have hzero : (c, d) = (0, 0) := sqrtTwoLineMap_injective (by simpa using h)
+  exact Prod.ext_iff.mp hzero
 
-/-- `{1, √2}` is linearly dependent over `ℝ`: its elements span one another. -/
+/-- `{1, √2}` is linearly dependent over `ℝ`: `√2 • 1 = √2`. -/
 private theorem not_linearIndepOn_real_sqrtTwo :
     ¬ LinearIndepOn ℝ id ({1, Real.sqrt 2} : Set ℝ) := by
   intro hli
-  have h₁₂ : (1 : ℝ) ∉ ({Real.sqrt 2} : Set ℝ) := by
-    intro h
-    exact irrational_sqrt_two.ne_one (Set.mem_singleton_iff.mp h).symm
-  have hspan : (1 : ℝ) ∈ Submodule.span ℝ ({Real.sqrt 2} : Set ℝ) := by
-    rw [Submodule.mem_span_singleton]
-    refine ⟨(Real.sqrt 2)⁻¹, ?_⟩
-    rw [smul_eq_mul, inv_mul_cancel₀ irrational_sqrt_two.ne_zero]
-  have hpair : LinearIndepOn ℝ id (insert (1 : ℝ) ({Real.sqrt 2} : Set ℝ)) := hli
-  exact ((linearIndepOn_id_insert h₁₂).mp hpair).2 hspan
+  exact ((linearIndepOn_pair_iff (K := ℝ) (v := id) (i := (1 : ℝ)) (j := Real.sqrt 2)
+    irrational_sqrt_two.ne_one.symm one_ne_zero).mp hli (Real.sqrt 2)) (by simp)
 
 /-- The range of `(a, b) ↦ a + b * √2` is not a full lattice: it contains the `ℤ`-linearly
 independent pair `1`, `√2`, which is not linearly independent over `ℝ`. -/
-private theorem not_isFullLattice_range_sqrtTwoAddHom :
-    ¬ (LinearMap.range sqrtTwoAddHom.toIntLinearMap).IsFullLattice ℝ := by
+theorem not_isFullLattice_range_sqrtTwoLineMap :
+    ¬ (LinearMap.range sqrtTwoLineMap.toIntLinearMap).IsFullLattice ℝ := by
   intro hfull
-  obtain ⟨hsub, hliZ⟩ := linearIndepOn_int_range_sqrtTwoAddHom
+  obtain ⟨hsub, hliZ⟩ := linearIndepOn_int_range_sqrtTwoLineMap
   exact not_linearIndepOn_real_sqrtTwo (hfull.linearIndepOn _ hsub hliZ)
 
 /-- **Injectivity is not enough for an integral lattice.** The additive map `ℤ² → ℝ`,
 `(a, b) ↦ a + b * √2`, is injective but is not an integral lattice. -/
 theorem exists_injective_not_isIntegralLattice :
     ∃ i : ℤ × ℤ →+ ℝ, Function.Injective i ∧ ¬ IsIntegralLattice i :=
-  ⟨sqrtTwoAddHom, sqrtTwoAddHom_injective,
-    fun h ↦ not_isFullLattice_range_sqrtTwoAddHom (isFullLattice_range_of_isIntegralLattice h)⟩
+  ⟨sqrtTwoLineMap, sqrtTwoLineMap_injective, not_isIntegralLattice_sqrtTwoLineMap⟩
 
 end TauCeti.Examples.ToricLattice
