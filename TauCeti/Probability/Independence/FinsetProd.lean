@@ -7,14 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 public import TauCeti.Probability.Independence.CondExp
-public import TauCeti.Probability.Independence.Integration
 import Mathlib.Analysis.Normed.Module.Completion
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.Probability.Independence.Integration
 
 /-!
 # Products of independent coordinates over finite sets of indices
-
-A product of independent random variables in `Lᵖ` over a finite set of indices lies in `Lᵖ`
-(`ProbabilityTheory.iIndepFun.memLp_finsetProd`).
 
 Let `z` be a family of independent scalar random variables, and consider finite sums
 `∑ i, (∏ q ∈ A i, z q) • x i` of products of distinct integrable coordinates with vector
@@ -40,30 +38,6 @@ open MeasureTheory UniformSpace
 open scoped ENNReal
 
 namespace ProbabilityTheory.iIndepFun
-
-/-- A product over a finite set of indices of members of an independent family in `Lᵖ` is in
-`Lᵖ`. -/
-theorem memLp_finsetProd {Ω κ R : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [NormedCommRing R]
-    [MeasurableSpace R] [OpensMeasurableSpace R] {z : κ → Ω → R} (hi : iIndepFun z μ)
-    (s : Finset κ) {p : ℝ≥0∞} (hz : ∀ q ∈ s, MemLp (z q) p μ) :
-    MemLp (fun ω ↦ ∏ q ∈ s, z q ω) p μ := by
-  have := hi.isProbabilityMeasure
-  rcases s.eq_empty_or_nonempty with rfl | hs
-  · simpa only [Finset.prod_empty] using memLp_const (1 : R)
-  have hm : AEStronglyMeasurable (fun ω ↦ ∏ q ∈ s, z q ω) μ :=
-    s.aestronglyMeasurable_fun_prod fun q hq ↦ (hz q hq).aestronglyMeasurable
-  rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff.2 ⟨hm, measure_lt_top _ _⟩
-  rcases eq_or_ne p ∞ with rfl | hp
-  · simpa using MemLp.fun_prod (p := fun _ ↦ ∞) hz
-  -- The `p`-th powers of the norms are independent and integrable.
-  have hint : Integrable (fun ω ↦ ∏ q ∈ s, ‖z q ω‖ ^ p.toReal) μ :=
-    (hi.comp (fun _ c ↦ ‖c‖ ^ p.toReal) fun _ ↦ by fun_prop).integrable_finsetProd s fun q hq ↦
-      (integrable_norm_rpow_iff (hz q hq).aestronglyMeasurable hp0 hp).2 (hz q hq)
-  refine (integrable_norm_rpow_iff hm hp0 hp).1 (hint.mono' (by fun_prop) (.of_forall fun ω ↦ ?_))
-  rw [Real.norm_of_nonneg (by positivity), Real.finsetProd_rpow _ _ fun _ _ ↦ norm_nonneg _]
-  gcongr
-  exact s.norm_prod_le' hs fun q ↦ z q ω
 
 variable {Ω κ 𝕜 E : Type*} [mΩ : MeasurableSpace Ω] [RCLike 𝕜] {μ : Measure Ω} {z : κ → Ω → 𝕜}
 
@@ -174,18 +148,13 @@ theorem eLpNorm_finsetSum_finsetProd_smul_le [NormedAddCommGroup E] [NormedSpace
     eLpNorm (fun ω ↦ ∑ i ∈ t with ↑(A i) ⊆ S, (∏ q ∈ A i, z q ω) • x i) p μ ≤
       eLpNorm (fun ω ↦ ∑ i ∈ t, (∏ q ∈ A i, z q ω) • x i) p μ := by
   let _ : NormedSpace ℝ (Completion E) := .restrictScalars ℝ 𝕜 (Completion E)
-  have hcoe {u : Finset ι} (hu : u ⊆ t) :
+  have hcoe (u : Finset ι) :
       eLpNorm (fun ω ↦ ∑ i ∈ u, (∏ q ∈ A i, z q ω) • x i) p μ =
         eLpNorm (fun ω ↦ ∑ i ∈ u, (∏ q ∈ A i, z q ω) • (x i : Completion E)) p μ := by
-    have hm {F : Type _} [NormedAddCommGroup F] [NormedSpace 𝕜 F] (y : ι → F) :
-        AEStronglyMeasurable (fun ω ↦ ∑ i ∈ u, (∏ q ∈ A i, z q ω) • y i) μ :=
-      u.aestronglyMeasurable_fun_sum fun i hi ↦ ((A i).aestronglyMeasurable_fun_prod fun q hq ↦
-        (hz i (hu hi) q hq).aestronglyMeasurable).smul_const (y i)
-    refine eLpNorm_congr_norm_ae (hm _) (hm _) (.of_forall fun ω ↦ ?_)
-    rw [← Completion.norm_coe]
-    exact congrArg norm ((map_sum (Completion.toComplₗᵢ (𝕜 := 𝕜)) _ u).trans
-      (Finset.sum_congr rfl fun i _ ↦ map_smul _ _ _))
-  rw [hcoe (Finset.filter_subset _ _), hcoe subset_rfl]
+    simpa only [map_sum, map_smul, Completion.coe_toComplₗᵢ] using
+      ((Completion.toComplₗᵢ (𝕜 := 𝕜) (E := E)).eLpNorm_comp
+        (fun ω ↦ ∑ i ∈ u, (∏ q ∈ A i, z q ω) • x i) p μ).symm
+  rw [hcoe, hcoe]
   exact hi.eLpNorm_finsetSum_finsetProd_smul_le_of_completeSpace S A t hz h0 _ hp
 
 end ProbabilityTheory.iIndepFun

@@ -12,7 +12,7 @@ public import TauCeti.Probability.RandomSums.Duality
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
 import Mathlib.Order.Filter.AtTopBot.Finset
 import TauCeti.Data.Fintype.Pi
-import TauCeti.Probability.RandomSums.FirstChaos.ProductTruncation
+import TauCeti.Probability.RandomSums.FirstChaos.Product.Truncation
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Range
 
 /-!
@@ -341,14 +341,14 @@ theorem firstChaosComplexMethodToLp_mem_firstChaos_of_ae_eq_finsetProd
       firstChaos a (C.ComplexMethodSpace θ) := by
   -- The sets `A i` are distinct, so the finite sets `{i | A i ⊆ S}` are arbitrarily large.
   have hA := h₀.injective_of_ae_eq (F := fun s ω ↦ ∏ q ∈ s, z q ω) hα
-  have hcof : ∃ᶠ t : Finset ι in atTop, ∃ S : Finset κ, ∀ i, i ∈ t ↔ A i ⊆ S :=
+  have hcof : ∃ᶠ t : Finset ι in atTop, ∃ S : Set κ, ∀ i, i ∈ t ↔ ↑(A i) ⊆ S :=
     ((tendsto_finset_preimage_atTop_atTop hA).comp tendsto_finset_powerset_atTop_atTop).frequently
       (.of_forall fun S ↦ ⟨S, fun i ↦ by simp⟩)
   refine C.firstChaosComplexMethodToLp_mem_firstChaos (M₀ := 1) (M₁ := 1) h₀ h₁ ha hθ hp hp_top
     (hcof.mono ?_) u
   rintro t ⟨S, hS⟩
-  have h0S (i : ι) (hi : ¬A i ⊆ S) : ∃ q ∈ A i, q ∉ S ∧ ∫ ω, z q ω ∂μ = 0 := by
-    obtain ⟨q, hq, hqS⟩ := Finset.not_subset.1 hi
+  have h0S (i : ι) (hi : ¬↑(A i) ⊆ S) : ∃ q ∈ A i, q ∉ S ∧ ∫ ω, z q ω ∂μ = 0 := by
+    obtain ⟨q, hq, hqS⟩ := Set.not_subset.1 hi
     exact ⟨q, hq, hqS, h0 i q hq⟩
   exact ⟨fun f ↦ (h₀.norm_truncation_le_of_ae_eq_finsetProd hi hz hα h0S hS f).trans_eq
       (one_mul _).symm,

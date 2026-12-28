@@ -20,8 +20,9 @@ the sets `A i` are distinct and the `z q` are centered, have second absolute mom
 `Lᵖ` and in the conjugate space. For random signs and uniform complex phases this holds at every
 exponent.
 
-For a finite set `S` of indices, consider the truncation of a coefficient sum `∑ i, a i ⊗ x i`, with
-`x i` in a Banach space, to the products with `A i ⊆ S`. If the factors `z q` are integrable, and
+Let `S` be a set of indices, finite or infinite, such that `A i ⊆ S` for only finitely many `i`.
+Consider the truncation of a coefficient sum `∑ i, a i ⊗ x i`, with `x i` in a Banach space, to the
+products with `A i ⊆ S`. If the factors `z q` are integrable, and
 every deleted product has at least one centered factor with index outside `S`, then this truncation
 is the conditional expectation given the `z q` with `q ∈ S`. Hence it does not increase norms on the
 closed span of the coefficient sums
@@ -54,13 +55,14 @@ variable {Ω ι κ 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜] {μ : Meas
 them be products over finite sets `A i` of independent integrable random variables `z q`. If every
 product with `A i ⊄ S` has at least one centered factor with index outside `S`, then the truncation
 to the products with `A i ⊆ S` does not increase norms on the closed span of the coefficient sums
-with vectors in a Banach space. -/
+with vectors in a Banach space. The set `S` may be infinite, as long as only finitely many of the
+sets `A i` are contained in it. -/
 theorem BiorthogonalAt.norm_truncation_le_of_ae_eq_finsetProd [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E] {a b : ι → Ω → 𝕜} {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (h : BiorthogonalAt a b p μ) (hi : iIndepFun z μ)
     (hz : ∀ i, ∀ q ∈ A i, Integrable (z q) μ) (ha : ∀ i, a i =ᵐ[μ] fun ω ↦ ∏ q ∈ A i, z q ω)
-    {S : Finset κ} (h0 : ∀ i, ¬A i ⊆ S → ∃ q ∈ A i, q ∉ S ∧ ∫ ω, z q ω ∂μ = 0) {t : Finset ι}
-    (ht : ∀ i, i ∈ t ↔ A i ⊆ S) (f : firstChaos h.coord E) :
+    {S : Set κ} (h0 : ∀ i, ¬↑(A i) ⊆ S → ∃ q ∈ A i, q ∉ S ∧ ∫ ω, z q ω ∂μ = 0) {t : Finset ι}
+    (ht : ∀ i, i ∈ t ↔ ↑(A i) ⊆ S) (f : firstChaos h.coord E) :
     ‖h.truncation E t (f : Lp E p μ)‖ ≤ ‖f‖ := by
   classical
   refine (firstChaos.denseRange_synthesis h.coord).induction_on f
@@ -73,18 +75,17 @@ theorem BiorthogonalAt.norm_truncation_le_of_ae_eq_finsetProd [NormedAddCommGrou
     rw [h₁]
     exact Finset.sum_congr rfl fun i hi ↦ by rw [h₂ i hi]
   have htr : (h.truncation E t (firstChaos.synthesis h.coord c : Lp E p μ) : Lp E p μ) =
-      ∑ i ∈ c.support with ↑(A i) ⊆ (S : Set κ),
-        (toSpanSingleton 𝕜 (c i)).compLp (h.coord i) := by
+      ∑ i ∈ c.support with ↑(A i) ⊆ S, (toSpanSingleton 𝕜 (c i)).compLp (h.coord i) := by
     rw [firstChaos.coe_synthesis, Finsupp.sum, map_sum, Submodule.coe_sum, Finset.sum_filter]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [h.truncation_toSpanSingleton_compLp]
-    simp only [ht, Finset.coe_subset]
+    simp only [ht]
     split_ifs <;> simp
   rw [← Submodule.norm_coe, ← Submodule.norm_coe, htr, firstChaos.coe_synthesis, Finsupp.sum,
     Lp.norm_def, Lp.norm_def]
   refine ENNReal.toReal_mono (Lp.eLpNorm_ne_top _) ?_
   rw [eLpNorm_congr_ae (hcoe _), eLpNorm_congr_ae (hcoe _)]
   exact hi.eLpNorm_finsetSum_finsetProd_smul_le S A c.support (fun i _ ↦ hz i)
-    (fun i _ hS ↦ by simpa using h0 i (by simpa using hS)) c Fact.out
+    (fun i _ ↦ h0 i) c Fact.out
 
 end TauCeti

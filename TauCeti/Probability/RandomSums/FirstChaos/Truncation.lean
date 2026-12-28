@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Integral
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Projection
 public import TauCeti.Probability.RandomSums.FirstChaos.Couple
+import Mathlib.Order.Filter.AtTopBot.Finset
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
@@ -105,9 +106,9 @@ theorem eventually_truncation_synthesis_eq (c : ι →₀ E) :
     filter_upwards [hc, hd] with t h₁ h₂
     rw [map_add, Submodule.coe_add, map_add, h₁, h₂]
   | single i x =>
-    filter_upwards [eventually_ge_atTop {i}] with t ht
+    filter_upwards [eventually_finset_mem_atTop i] with t hi
     rw [firstChaos.synthesis_single, coe_chaosTerm, h.truncation_toSpanSingleton_compLp,
-      ite_eq_left (Finset.singleton_subset_iff.1 ht)]
+      ite_eq_left hi]
 
 /-- **Approximation by truncations.** For an element `f` of the closed span and `ε > 0`, every
 sufficiently large truncation that is bounded by `M` on the closed span moves `f` by less than
@@ -203,8 +204,7 @@ theorem eventually_truncation_eq_of_mem_iSup_range
   induction hx using Submodule.iSup_induction' with
   | mem i x hx =>
     obtain ⟨w, rfl⟩ := hx
-    filter_upwards [eventually_ge_atTop {i}] with t ht
-    have hi := Finset.singleton_subset_iff.1 ht
+    filter_upwards [eventually_finset_mem_atTop i] with t hi
     simp [hi]
   | zero => simp
   | add x y _ _ hx hy =>

@@ -13,7 +13,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
 import Mathlib.Analysis.Normed.Module.Normalize
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.Probability.Independence.FinsetProd
+import TauCeti.Probability.Independence.Integration
 
 /-!
 # Biorthogonal tests for independent coordinates

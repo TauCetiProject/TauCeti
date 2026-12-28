@@ -106,6 +106,12 @@ def BiorthogonalAt.coord {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measu
     (h : BiorthogonalAt a b p μ) (i : ι) : Lp 𝕜 p μ :=
   (h.memLp_left i).toLp (a i)
 
+/-- The family `h.coord` consists of the classes `(h.memLp_left i).toLp (a i)`. Rewriting with this
+equality carries `TauCeti.BiorthogonalAt.integral_toLp_mul_conj` and
+`TauCeti.BiorthogonalAt.linearIndependent` over to `h.coord`. -/
+theorem BiorthogonalAt.coord_def {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
+    (h : BiorthogonalAt a b p μ) : h.coord = fun i ↦ (h.memLp_left i).toLp (a i) := (rfl)
+
 /-- The class of a coordinate agrees with the coordinate almost everywhere. -/
 theorem BiorthogonalAt.coeFn_coord {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
     (h : BiorthogonalAt a b p μ) (i : ι) : h.coord i =ᵐ[μ] a i :=
