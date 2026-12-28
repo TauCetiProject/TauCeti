@@ -11,6 +11,7 @@ public import TauCeti.Probability.Process.Filtration.Progressive
 public import TauCeti.Probability.Process.StochasticInterval
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Data.Finset.Max
+import TauCeti.Probability.Process.Stopping
 import TauCeti.Topology.Order.Grid
 
 /-!
@@ -163,3 +164,15 @@ theorem MeasureTheory.IsStoppingTime.measurableSet_snd_stochGraph_inter_of_progr
     rw [he]
     exact (hτ.measurable measurableSet_Iio).inter
       (measurable_stoppedValue hX hτ (measurableSet_singleton 1))
+
+/-- A progressive subset of the graph of a stopping time is itself a stopping-time graph. -/
+theorem MeasureTheory.IsStoppingTime.exists_stochGraph_eq_of_subset
+    {ι Ω : Type*} {m : MeasurableSpace Ω} [TopologicalSpace ι] [LinearOrder ι]
+    [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
+    {F : Filtration ι m} {A : Set (ι × Ω)} {τ : Ω → WithTop ι} (hτ : IsStoppingTime F τ)
+    (hA : MeasurableSet[F.progressive] A) (hsub : A ⊆ stochGraph τ) :
+    ∃ σ, IsStoppingTime F σ ∧ stochGraph σ = A := by
+  classical
+  have h := hτ.measurableSet_snd_stochGraph_inter_of_progressive hA
+  refine ⟨_, hτ.piecewise_top h, ?_⟩
+  rw [stochGraph_piecewise_top_snd_image_inter, inter_eq_self_of_subset_right hsub]
