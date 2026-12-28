@@ -32,7 +32,7 @@ predictable process that agrees with it almost everywhere on each `(0, T] × Ω`
 For a nonempty multi-index the outermost integration produces continuous paths, so every multiple
 Itô integral of a nonempty multi-index has almost surely continuous paths. If `g` is strongly
 progressive with almost surely continuous paths and the processes `W j` are pre-Brownian motions
-relative to the filtration with almost surely continuous paths, then `I_α[g]` exists for every `α`
+relative to the filtration, then `I_α[g]` exists for every `α`
 and may be chosen strongly progressive. Such a version is again an admissible integrand: its paths
 are locally integrable in time, and it has a predictable representative with an Itô integral.
 
@@ -243,21 +243,18 @@ theorem IsMultipleItoIntegral.ae_continuous (hJ : IsMultipleItoIntegral ℱ P W 
   · exact hJ.ae_continuous_of_ne_nil hα
 
 /-- **Existence of multiple Itô integrals.** Let `g` be strongly progressive with almost surely
-continuous paths, and let `W j` be a pre-Brownian motion relative to the filtration with almost
-surely continuous paths for every `j` whose component `j.succ` occurs in `α`. Then `g` has a
-multiple Itô integral for `α` that is strongly progressive and has almost surely continuous
-paths. -/
+continuous paths, and let `W j` be a pre-Brownian motion relative to the filtration for every `j`
+whose component `j.succ` occurs in `α`. Then `g` has a multiple Itô integral for `α` that is
+strongly progressive and has almost surely continuous paths. -/
 theorem exists_isMultipleItoIntegral
     (hW : ∀ j, j.succ ∈ α → IsFilteredPreBrownianReal ℱ (W j) P)
-    (hWc : ∀ j, j.succ ∈ α → ∀ᵐ ω ∂P, Continuous (W j · ω))
     (hg : IsStronglyProgressive ℱ g) (hgc : ∀ᵐ ω ∂P, Continuous (g · ω)) :
     ∃ J, IsMultipleItoIntegral ℱ P W g α J ∧ IsStronglyProgressive ℱ J ∧
       ∀ᵐ ω ∂P, Continuous (J · ω) := by
   induction α using List.reverseRecOn with
   | nil => exact ⟨g, .nil g .rfl, hg, hgc⟩
   | append_singleton α k ih =>
-    obtain ⟨K, hK, hKprog, hKc⟩ := ih (fun j hj ↦ hW j (List.mem_append_left _ hj))
-      (fun j hj ↦ hWc j (List.mem_append_left _ hj))
+    obtain ⟨K, hK, hKprog, hKc⟩ := ih fun j hj ↦ hW j (List.mem_append_left _ hj)
     induction k using Fin.cases with
     | zero =>
       have hJ : IsMultipleItoIntegral ℱ P W g (α ++ [0]) fun t ω ↦ ∫ s, K s ω ∂timeMeasure t :=
@@ -268,7 +265,7 @@ theorem exists_isMultipleItoIntegral
     | succ j =>
       have hj : j.succ ∈ α ++ [j.succ] := List.mem_append_right _ (List.mem_singleton_self _)
       obtain ⟨H, I, -, hH, hI, hIprog, -⟩ :=
-        (hW j hj).exists_isItoIntegral_of_isStronglyProgressive (hWc j hj) hKprog
+        (hW j hj).exists_isItoIntegral_of_isStronglyProgressive hKprog
           (hKc.mono fun ω hω T ↦ hω.memLp_timeMeasure 2 T)
       exact ⟨I, .noise α j K H I hK (fun T ↦ (hH T).symm) hI, hIprog, hI.ae_continuous⟩
 
