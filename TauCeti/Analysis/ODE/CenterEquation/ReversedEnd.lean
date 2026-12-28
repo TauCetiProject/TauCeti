@@ -19,6 +19,7 @@ completions of the test functions on the line in norms built from weight data
 `TauCeti.DegenerateEndWeight`: a weight `σ` and a family of operators `P`. The tail weight data
 `TauCeti.DegenerateEndWeight.ofVelocity` of a trajectory treats a degenerate end at `+∞`, with a
 nondegenerate end at `-∞`. This file reverses the coordinate, to treat a degenerate end at `-∞`;
+the linearized operator there is studied in `TauCeti.Analysis.ODE.CenterEquation.NegativeEnd`, and
 two degenerate ends are treated in `TauCeti.Analysis.ODE.CenterEquation.BothEnds`.
 
 * **The reversed coordinate.** The reflected weight data `s ↦ (σ(-s), P(-s))`

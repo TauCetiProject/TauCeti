@@ -37,7 +37,8 @@ proves that the linearized operator `D = ∂_s + B : W_u → L_u`, between the w
 
 where `n⁻` counts negative eigenvalues with multiplicity. The zero eigenvalue of `B₀` is not
 counted. This is the difference of the Morse index of the nondegenerate critical point and of the
-lower Morse index of the degenerate one.
+lower Morse index of the degenerate one. A trajectory with a fold end at `-∞` is treated in
+`TauCeti.Analysis.ODE.CenterEquation.NegativeEnd`.
 
 ## The kernel and the range
 
