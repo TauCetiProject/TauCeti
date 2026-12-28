@@ -1,0 +1,345 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.ModelTheory.SetTheory.Class
+public import TauCeti.ModelTheory.SetTheory.Ordinal
+public import TauCeti.SetTheory.ZFC.Ordinal
+
+/-!
+# The axioms of ZFC in a transitive class
+
+A class of sets `C : ZFClass`, with the membership it inherits from the universe `ZFSet`, satisfies
+an axiom of ZFC when the axiom holds with every quantifier restricted to `C`. This file replaces
+each such statement by a closure property of `C` phrased with the operations of the universe. For
+instance, a transitive class satisfies Union exactly when the union of each of its members is
+included in a member of the class. These criteria are the way to verify the axioms in a concrete
+class, such as a level `V_ α` of the cumulative hierarchy, a set `H_ κ` or an inner model.
+
+The axioms of Pairing, Union, Power Set and Infinity only ask for a member of `C` *containing* the
+required elements. When `C` also satisfies Separation, the required set itself is a member of `C`:
+the pair `{x, y}`, the union `⋃₀ x`, the set of the subsets of `x` that lie in `C`, and `ω`. The
+set of subsets of `x` need not be the power set of `x`, since `C` may omit some of them.
+
+Separation and Replacement are schemas, whose criteria mention a formula and its truth in `C`. Two
+stronger closure properties without formulas imply all their instances: that `C` contains every
+subset of its members, and that the range of every function from a member of `C` to `C` is included
+in a member of `C`.
+
+Transitivity is assumed only where it is needed. The Empty Set Axiom, Pairing and Replacement have
+the same criterion in every class, and the two sufficient conditions hold for every class.
+
+## Main declarations
+
+* `ZFClass.realize_emptySet_iff`, `ZFClass.realize_pairing_iff`,
+  `ZFClass.IsTransitive.realize_union_iff`, `ZFClass.IsTransitive.realize_powerSet_iff`,
+  `ZFClass.IsTransitive.realize_infinity_iff`, `ZFClass.IsTransitive.realize_separation_iff`,
+  `ZFClass.realize_replacement_iff`, `ZFClass.IsTransitive.realize_choice_iff`: the criteria.
+* `ZFClass.realize_separation_of_forall_subset_mem`,
+  `ZFClass.realize_replacement_of_forall_exists_range_subset`: the sufficient conditions for
+  Separation and Replacement that do not mention formulas.
+* `ZFClass.IsTransitive.sep_mem_of_realize_iff`: closure of a transitive class satisfying Separation
+  under separation by a predicate that a formula expresses in the class.
+* `ZFClass.IsTransitive.insert_singleton_mem_of_pairing`,
+  `ZFClass.IsTransitive.sUnion_mem_of_union`,
+  `ZFClass.IsTransitive.sep_powerset_mem_of_powerSet`,
+  `ZFClass.IsTransitive.omega_mem_of_infinity`: a transitive class satisfying Separation and one of
+  Pairing, Union, Power Set and Infinity contains the set that the axiom describes.
+
+Extensionality and Foundation, which hold in every transitive class and in every class, are
+`ZFClass.IsTransitive.realize_extensionality` and `ZFClass.realize_foundation` respectively.
+
+## References
+
+* Thomas Jech, *Set Theory*, The Third Millennium Edition, Springer (2003), Chapter 12 (the axioms
+  of ZFC in transitive models).
+* Kenneth Kunen, *Set Theory*, Studies in Logic 34, College Publications (2011), Chapter II.2
+  (relativization of the axioms to transitive classes).
+
+## Implementation notes
+
+The arguments for Separation, Infinity and Choice extend those for transitive sets in
+`TauCeti.ModelTheory.SetTheory.ZFSet` (`ZFSet.IsTransitive.sep_mem_of_realize_separation`,
+`ZFSet.IsTransitive.exists_mem_of_realize_infinity` and
+`ZFSet.IsTransitive.exists_selector_mem`), which give one direction of the criterion.
+-/
+
+public section
+
+universe u
+
+open FirstOrder Language Structure BoundedFormula ZFSet
+
+namespace ZFClass
+
+variable {C : ZFClass.{u}} {α : Type*}
+
+/-! ### The criteria -/
+
+/-- A class satisfies the Empty Set Axiom exactly when it is nonempty: a member of the class that is
+minimal for membership has no elements in the class. -/
+@[simp high]
+theorem realize_emptySet_iff : C ⊨ set.emptySet ↔ C.Nonempty := by
+  refine ⟨fun h ↦ ?_, fun h ↦ realize_emptySet_substructure (S := C.toSubstructure) h⟩
+  obtain ⟨x, -⟩ := set.realize_emptySet.1 h
+  exact ⟨x, x.prop⟩
+
+/-- A class `C` satisfies Pairing exactly when any two members of `C` belong to a common member of
+`C`. -/
+@[simp high]
+theorem realize_pairing_iff :
+    C ⊨ set.pairing ↔ ∀ x ∈ C, ∀ y ∈ C, ∃ z ∈ C, x ∈ z ∧ y ∈ z := by
+  simp only [set.realize_pairing, relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Subtype.forall, Subtype.exists, exists_prop]
+
+/-- A transitive class `C` satisfies Union exactly when the union of each member of `C` is included
+in a member of `C`. -/
+@[simp high]
+theorem IsTransitive.realize_union_iff (hC : C.IsTransitive) :
+    C ⊨ set.union ↔ ∀ x ∈ C, ∃ z ∈ C, (⋃₀ x : ZFSet.{u}) ⊆ z := by
+  simp only [set.realize_union, relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Subtype.forall, Subtype.exists, exists_prop]
+  refine forall₂_congr fun x hx ↦ exists_congr fun z ↦ and_congr_right fun _ ↦ ?_
+  refine ⟨fun h t ht ↦ ?_, fun h Y _ t _ ht hY ↦ h (mem_sUnion_of_mem ht hY)⟩
+  obtain ⟨Y, hY, htY⟩ := ZFSet.mem_sUnion.1 ht
+  have hYC := hC.mem_trans hY hx
+  exact h Y hYC t (hC.mem_trans htY hYC) htY hY
+
+/-- A transitive class `C` satisfies Power Set exactly when, for each member `x` of `C`, the subsets
+of `x` that lie in `C` belong to a common member of `C`. -/
+@[simp high]
+theorem IsTransitive.realize_powerSet_iff (hC : C.IsTransitive) :
+    C ⊨ set.powerSet ↔ ∀ x ∈ C, ∃ z ∈ C, ∀ y ∈ C, y ⊆ x → y ∈ z := by
+  simp only [set.realize_powerSet, relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Subtype.forall, Subtype.exists, exists_prop]
+  refine forall₂_congr fun x _ ↦ exists_congr fun z ↦ and_congr_right fun _ ↦
+    forall₂_congr fun y hy ↦ imp_congr_left ?_
+  exact ⟨fun h t ht ↦ h t (hC.mem_trans ht hy) ht, fun h t _ ht ↦ h ht⟩
+
+/-- A transitive class `C` satisfies Infinity exactly when some member of `C` contains `∅` and, with
+each of its members `y`, the successor `y ∪ {y}`. -/
+@[simp high]
+theorem IsTransitive.realize_infinity_iff (hC : C.IsTransitive) :
+    C ⊨ set.infinity ↔ ∃ z ∈ C, ∅ ∈ z ∧ ∀ y ∈ z, insert y y ∈ z := by
+  simp only [set.realize_infinity, relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Subtype.forall, Subtype.exists, exists_prop, Subtype.mk.injEq]
+  refine exists_congr fun z ↦ and_congr_right fun hz ↦ and_congr ?_ ?_
+  · -- The empty set is recognised by its elements in `C`.
+    refine ⟨fun ⟨e, he, hez, h⟩ ↦ ?_, fun h ↦ ⟨∅, hC.mem_trans h hz, h, fun t _ ↦ notMem_empty t⟩⟩
+    rwa [← (eq_empty e).2 fun t ht ↦ h t (hC.mem_trans ht he) ht]
+  · -- So is the successor of a member of `z`.
+    refine ⟨fun h y hy ↦ ?_, fun h y _ hy ↦ ⟨insert y y, hC.mem_trans (h y hy) hz, h y hy,
+      fun t _ ↦ by rw [mem_insert_iff, or_comm]⟩⟩
+    have hyC := hC.mem_trans hy hz
+    obtain ⟨s, hsC, hsz, hs⟩ := h y hyC hy
+    convert hsz
+    ext t
+    rw [mem_insert_iff, or_comm]
+    refine ⟨fun ht ↦ (hs t ?_).2 ht, fun ht ↦ (hs t (hC.mem_trans ht hsC)).1 ht⟩
+    exact ht.elim (hC.mem_trans · hyC) (· ▸ hyC)
+
+/-- A transitive class `C` satisfies the Separation instance for a formula `φ` exactly when, for all
+values `v` of the parameters in `C` and each member `z` of `C`, the set of the elements of `z` at
+which `φ` holds in `C` is a member of `C`. -/
+@[simp high]
+theorem IsTransitive.realize_separation_iff (hC : C.IsTransitive) [Finite α]
+    {φ : Language.set.Formula (α ⊕ Fin 1)} :
+    C ⊨ set.separation φ ↔ ∀ v : α → C, ∀ z ∈ C,
+      z.sep (fun x ↦ ∃ hx : x ∈ C, φ.Realize (Sum.elim v ![⟨x, hx⟩])) ∈ C := by
+  simp only [set.realize_separation, relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one]
+  refine forall_congr' fun v ↦ ⟨fun h z hz ↦ ?_, fun h z ↦ ⟨⟨_, h z z.prop⟩, fun x ↦ by simp⟩⟩
+  obtain ⟨y, hy⟩ := h ⟨z, hz⟩
+  convert y.prop
+  ext x
+  rw [mem_sep]
+  exact ⟨fun ⟨hxz, hx, hφ⟩ ↦ (hy ⟨x, hx⟩).2 ⟨hxz, hφ⟩, fun hx ↦
+    have hxC := hC.mem_trans hx y.prop
+    ((hy ⟨x, hxC⟩).1 hx).imp_right fun hφ ↦ ⟨hxC, hφ⟩⟩
+
+/-- A class `C` satisfies the Replacement instance for a formula `φ` exactly when, for all values
+`v` of the parameters in `C` and each member `A` of `C` on which `φ` defines a function in `C`, the
+values of that function belong to a common member of `C`. -/
+@[simp high]
+theorem realize_replacement_iff [Finite α] {φ : Language.set.Formula (α ⊕ Fin 2)} :
+    C ⊨ set.replacement φ ↔ ∀ v : α → C, ∀ A ∈ C,
+      (∀ x : C, ↑x ∈ A → ∃! y, φ.Realize (Sum.elim v ![x, y])) →
+      ∃ z ∈ C, ∀ x y : C, ↑x ∈ A → φ.Realize (Sum.elim v ![x, y]) → ↑y ∈ z := by
+  simp only [set.realize_replacement, relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one]
+  refine forall_congr' fun v ↦ ⟨fun h A hA hφ ↦ ?_, fun h A hφ ↦ ?_⟩
+  · obtain ⟨B, hB⟩ := h ⟨A, hA⟩ hφ
+    refine ⟨B, B.prop, fun x y hx hy ↦ ?_⟩
+    obtain ⟨y', hy'B, hy'⟩ := hB x hx
+    rwa [(hφ x hx).unique hy hy']
+  · obtain ⟨B, hBC, hB⟩ := h A A.prop hφ
+    refine ⟨⟨B, hBC⟩, fun x hx ↦ ?_⟩
+    obtain ⟨y, hy, -⟩ := hφ x hx
+    exact ⟨y, hB x y hx hy, hy⟩
+
+/-- A transitive class `C` satisfies Choice exactly when each member of `C` whose members are
+nonempty and pairwise disjoint has a selector in `C`: a member of `C` meeting each of them in
+exactly one element. -/
+@[simp high]
+theorem IsTransitive.realize_choice_iff (hC : C.IsTransitive) :
+    C ⊨ set.choice ↔ ∀ F ∈ C, (∀ x ∈ F, x.Nonempty) →
+      (∀ x ∈ F, ∀ x' ∈ F, (∃ z, z ∈ x ∧ z ∈ x') → x = x') →
+      ∃ S ∈ C, ∀ x ∈ F, ∃! z, z ∈ S ∧ z ∈ x := by
+  simp only [set.realize_choice, relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one]
+  refine ⟨fun h F hF hne hdisj ↦ ?_, fun h F hne hdisj ↦ ?_⟩
+  · obtain ⟨S, hS⟩ := h ⟨F, hF⟩
+      (fun x hx ↦ (hne x hx).elim fun y hy ↦ ⟨⟨y, hC.mem_trans hy x.prop⟩, hy⟩)
+      fun x x' hx hx' ⟨z, hzx, hzx'⟩ ↦ Subtype.ext (hdisj x hx x' hx' ⟨z, hzx, hzx'⟩)
+    refine ⟨S, S.prop, fun x hx ↦ ?_⟩
+    obtain ⟨z, hz, huniq⟩ := hS ⟨x, hC.mem_trans hx hF⟩ hx
+    exact ⟨z, hz, fun w hw ↦ congrArg Subtype.val (huniq ⟨w, hC.mem_trans hw.1 S.prop⟩ hw)⟩
+  · have hFC {x : ZFSet.{u}} (hx : x ∈ (F : ZFSet.{u})) : x ∈ C := hC.mem_trans hx F.prop
+    obtain ⟨S, hSC, hS⟩ := h F F.prop
+      (fun x hx ↦ (hne ⟨x, hFC hx⟩ hx).elim fun y hy ↦ nonempty_of_mem hy)
+      fun x hx x' hx' ⟨z, hzx, hzx'⟩ ↦ congrArg Subtype.val <|
+        hdisj ⟨x, hFC hx⟩ ⟨x', hFC hx'⟩ hx hx' ⟨⟨z, hC.mem_trans hzx (hFC hx)⟩, hzx, hzx'⟩
+    refine ⟨⟨S, hSC⟩, fun x hx ↦ ?_⟩
+    obtain ⟨z, hz, huniq⟩ := hS x hx
+    exact ⟨⟨z, hC.mem_trans hz.1 hSC⟩, hz, fun w hw ↦ Subtype.ext (huniq w hw)⟩
+
+/-! ### Sufficient conditions without formulas -/
+
+/-- A class containing every subset of each of its members satisfies every instance of
+Separation. -/
+theorem realize_separation_of_forall_subset_mem (h : ∀ x ∈ C, ∀ y ⊆ x, y ∈ C) [Finite α]
+    (φ : Language.set.Formula (α ⊕ Fin 1)) : C ⊨ set.separation φ := by
+  simp only [set.realize_separation, relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one]
+  exact fun v z ↦ ⟨⟨z.val.sep fun x ↦ ∃ hx : x ∈ C, φ.Realize (Sum.elim v ![⟨x, hx⟩]),
+    h z z.prop _ sep_subset⟩, fun x ↦ by simp⟩
+
+/-- A class `C` such that the range of every function from a member of `C` to `C` is included in a
+member of `C` satisfies every instance of Replacement. The functions here are arbitrary, not only
+those definable over `C`. -/
+theorem realize_replacement_of_forall_exists_range_subset
+    (h : ∀ x ∈ C, ∀ f : x → C, ∃ z ∈ C, ∀ y, ↑(f y) ∈ z) [Finite α]
+    (φ : Language.set.Formula (α ⊕ Fin 2)) : C ⊨ set.replacement φ := by
+  classical
+  rw [realize_replacement_iff]
+  intro v A hA hφ
+  -- An element of `A` outside `C`, where `φ` gives no value, is sent to `A`.
+  obtain ⟨z, hz, hf⟩ := h A hA fun x ↦
+    if hx : (x : ZFSet.{u}) ∈ C then (hφ ⟨x, hx⟩ x.prop).choose else ⟨A, hA⟩
+  refine ⟨z, hz, fun x y hx hy ↦ ?_⟩
+  have := hf ⟨x, hx⟩
+  rw [dite_eq_left x.prop] at this
+  rwa [(hφ x hx).unique hy (hφ x hx).choose_spec.1]
+
+/-! ### Closure of a transitive class satisfying Separation -/
+
+section Separation
+
+/-- The formula saying that the set `x` (variable `i`) is a subset of the set `y` (variable `j`):
+`∀ t ∈ x, t ∈ y`. -/
+private def subsetFormula (i j : α) : Language.set.Formula α :=
+  (mem.boundedFormula₂ &0 (var (.inl j))).allMem (var (.inl i))
+
+/-- In a transitive class, the formula `subsetFormula` holds exactly when `x ⊆ y`. -/
+private theorem IsTransitive.realize_subsetFormula (hC : C.IsTransitive) (v : α → C) (i j : α) :
+    (subsetFormula i j).Realize v ↔ (v i : ZFSet.{u}) ⊆ (v j : ZFSet.{u}) := by
+  simp only [subsetFormula, Formula.Realize, realize_allMem, realize_rel₂, relMap_mem]
+  exact ⟨fun h t ht ↦ h ⟨t, hC.mem_trans ht (v i).prop⟩ ht, fun h t ht ↦ h ht⟩
+
+variable (hC : C.IsTransitive)
+  (hsep : ∀ n (φ : Language.set.Formula (Fin n ⊕ Fin 1)), C ⊨ set.separation φ)
+include hC hsep
+
+/-- In a transitive class `C` satisfying Separation, the elements of a member `z` of `C` satisfying
+a predicate `p` form a member of `C`, as soon as some formula with parameters in `C` expresses `p`
+in `C` on the elements of `z`. -/
+theorem IsTransitive.sep_mem_of_realize_iff [Finite α] {φ : Language.set.Formula (α ⊕ Fin 1)}
+    (v : α → C) {p : ZFSet.{u} → Prop} {z : ZFSet.{u}} (hz : z ∈ C)
+    (h : ∀ x : C, ↑x ∈ z → (φ.Realize (Sum.elim v ![x]) ↔ p x)) : z.sep p ∈ C := by
+  convert hC.realize_separation_iff.1 (set.realize_separation_of_forall_fin hsep φ) v z hz using 1
+  ext x
+  simp only [mem_sep]
+  refine and_congr_right fun hx ↦ ?_
+  have hxC := hC.mem_trans hx hz
+  simp [hxC, h ⟨x, hxC⟩ hx]
+
+/-- **Pairing in a transitive class satisfying Separation.** The unordered pair of two members of
+the class is a member of the class. -/
+theorem IsTransitive.insert_singleton_mem_of_pairing (hP : C ⊨ set.pairing) {x y : ZFSet.{u}}
+    (hx : x ∈ C) (hy : y ∈ C) : ({x, y} : ZFSet.{u}) ∈ C := by
+  obtain ⟨z, hz, hxz, hyz⟩ := realize_pairing_iff.1 hP x hx y hy
+  have heq : ({x, y} : ZFSet.{u}) = z.sep fun t ↦ t = x ∨ t = y := by
+    ext t
+    simp only [mem_pair, mem_sep, iff_and_self]
+    rintro (rfl | rfl)
+    exacts [hxz, hyz]
+  rw [heq]
+  refine hC.sep_mem_of_realize_iff hsep (α := Fin 2)
+    (φ := (var (.inr 0)).equal (var (.inl 0)) ⊔ (var (.inr 0)).equal (var (.inl 1)))
+    ![⟨x, hx⟩, ⟨y, hy⟩] hz fun t _ ↦ ?_
+  simp [Subtype.ext_iff]
+
+/-- **Union in a transitive class satisfying Separation.** The union of a member of the class is a
+member of the class. -/
+theorem IsTransitive.sUnion_mem_of_union (hU : C ⊨ set.union) {x : ZFSet.{u}} (hx : x ∈ C) :
+    (⋃₀ x : ZFSet.{u}) ∈ C := by
+  obtain ⟨z, hz, hxz⟩ := hC.realize_union_iff.1 hU x hx
+  have heq : (⋃₀ x : ZFSet.{u}) = z.sep fun t ↦ ∃ Y ∈ x, t ∈ Y := by
+    ext t
+    simp only [mem_sep, ZFSet.mem_sUnion]
+    exact ⟨fun h ↦ ⟨hxz (ZFSet.mem_sUnion.2 h), h⟩, And.right⟩
+  rw [heq]
+  refine hC.sep_mem_of_realize_iff hsep (α := Unit)
+    (φ := (mem.boundedFormula₂ (var (.inl (.inr 0))) &0).exMem (var (.inl (.inl ()))))
+    (fun _ ↦ ⟨x, hx⟩) hz fun t _ ↦ ?_
+  simp only [Formula.Realize, realize_exMem, realize_rel₂, relMap_mem]
+  exact ⟨fun ⟨Y, hY, ht⟩ ↦ ⟨Y, hY, ht⟩, fun ⟨Y, hY, ht⟩ ↦ ⟨⟨Y, hC.mem_trans hY hx⟩, hY, ht⟩⟩
+
+/-- **Power Set in a transitive class satisfying Separation.** The subsets of a member of the class
+that lie in the class form a member of the class. -/
+theorem IsTransitive.sep_powerset_mem_of_powerSet (hP : C ⊨ set.powerSet) {x : ZFSet.{u}}
+    (hx : x ∈ C) : (ZFSet.powerset x).sep (· ∈ C) ∈ C := by
+  obtain ⟨z, hz, hxz⟩ := hC.realize_powerSet_iff.1 hP x hx
+  have heq : (ZFSet.powerset x).sep (· ∈ C) = z.sep (· ⊆ x) := by
+    ext t
+    simp only [mem_sep, ZFSet.mem_powerset]
+    exact ⟨fun ⟨ht, htC⟩ ↦ ⟨hxz t htC ht, ht⟩, fun ⟨htz, ht⟩ ↦ ⟨ht, hC.mem_trans htz hz⟩⟩
+  rw [heq]
+  exact hC.sep_mem_of_realize_iff hsep (fun _ : Unit ↦ ⟨x, hx⟩) hz fun t _ ↦
+    hC.realize_subsetFormula _ (Sum.inr 0) (Sum.inl ())
+
+/-- **Infinity in a transitive class satisfying Separation.** The set `ω` of the finite von Neumann
+ordinals is a member of the class. -/
+theorem IsTransitive.omega_mem_of_infinity (hI : C ⊨ set.infinity) : omega ∈ C := by
+  obtain ⟨z, hz, h0, hs⟩ := hC.realize_infinity_iff.1 hI
+  have hω : omega ⊆ z := fun x hx ↦ by
+    obtain ⟨n, rfl⟩ := mem_omega_iff.1 hx
+    clear hx
+    induction n with
+    | zero => simpa using h0
+    | succ n ih => simpa [Ordinal.toZFSet_add_one] using hs _ ih
+  -- The ordinals that are both members and subsets of `z` form an ordinal, which includes `ω`.
+  have ho : (z.sep fun x ↦ x.IsOrdinal ∧ x ⊆ z) ∈ C := by
+    refine hC.sep_mem_of_realize_iff hsep
+      (φ := set.isOrdinalFormula.relabel Sum.inr ⊓ subsetFormula (.inr 0) (.inl ()))
+      (fun _ : Unit ↦ ⟨z, hz⟩) hz fun t _ ↦ ?_
+    rw [Formula.realize_inf, hC.realize_subsetFormula, Formula.realize_relabel,
+      ← hC.formula_realize_val_comp set.isDeltaZero_isOrdinalFormula,
+      ZFSet.realize_isOrdinalFormula]
+    simp
+  have hot : (z.sep fun x ↦ x.IsOrdinal ∧ x ⊆ z).IsOrdinal := by
+    rw [isOrdinal_iff_forall_mem_isOrdinal]
+    refine ⟨fun x hx y hy ↦ ?_, fun x hx ↦ (mem_sep.1 hx).2.1⟩
+    obtain ⟨-, hxo, hxz⟩ := mem_sep.1 hx
+    exact mem_sep.2 ⟨hxz hy, hxo.mem hy, fun t ht ↦ hxz (hxo.isTransitive.mem_trans ht hy)⟩
+  have hωo : omega ⊆ z.sep fun x ↦ x.IsOrdinal ∧ x ⊆ z := fun x hx ↦ by
+    obtain ⟨n, rfl⟩ := mem_omega_iff.1 hx
+    refine mem_sep.2 ⟨hω hx, isOrdinal_toZFSet _, fun t ht ↦ hω ?_⟩
+    rw [← Ordinal.toZFSet_omega0] at hx ⊢
+    exact (isOrdinal_toZFSet _).isTransitive.mem_trans ht hx
+  have hωord : omega.IsOrdinal := Ordinal.toZFSet_omega0 ▸ isOrdinal_toZFSet _
+  rcases (hωord.subset_iff_eq_or_mem hot).1 hωo with h | h
+  exacts [h ▸ ho, hC.mem_trans h ho]
+
+end Separation
+
+end ZFClass
