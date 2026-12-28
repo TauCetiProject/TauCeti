@@ -92,6 +92,7 @@ private theorem finite_and_sum_bettiNumber_fixedPoints_le :
   -- Let the torus `(S¹)ʳ` act through an isomorphism with `G`.
   obtain ⟨e⟩ := nonempty_continuousMulEquiv_pi_circle (I := I) (G := G)
   let T := Fin (finrank ℝ E) → Circle
+  -- By `MulAction.compHom_smul_def`, `t • x` is definitionally `e.symm t • x`.
   let _ : MulAction T M := MulAction.compHom M (e.symm : T →* G)
   have : ContinuousSMul T M := MulAction.continuousSMul_compHom e.symm.continuous
   have hfixG : MulAction.fixedPoints T M = MulAction.fixedPoints G M :=

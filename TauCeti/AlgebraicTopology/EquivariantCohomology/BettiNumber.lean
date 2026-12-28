@@ -11,13 +11,17 @@ public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.Topology.Algebra.GroupAction.SubMulAction
+import TauCeti.Algebra.BigOperators.NatAntidiagonal
+import TauCeti.Algebra.Group.Action.List
 import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.HopfLine
 import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.Prod
+import TauCeti.AlgebraicTopology.Cohomology.Cup.Even
 import TauCeti.AlgebraicTopology.Cohomology.Fibration.FiniteBase
 import TauCeti.AlgebraicTopology.Cohomology.GradedCommutativity
 import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 import TauCeti.Analysis.Fourier.Pontryagin.Torus
+import TauCeti.LinearAlgebra.Dimension.SumInjective
 import TauCeti.Topology.Algebra.GroupAction.CharacterAverage
 import TauCeti.Topology.CWComplex.Classical.ComplexProjective
 import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Principal
@@ -54,7 +58,7 @@ rational Betti number `4`, while that of `ℝP³` is `2`.
   outside `V`, and `T` may be replaced by it.
 * **The upper bound.** Let `Xₙ = S²ⁿ⁺¹ ×_{S¹} M → CPⁿ`. Since `CPⁿ` has one cell in each even
   dimension up to `2n`, `dim Hᵐ(Xₙ) ≤ ∑ dim H^q(M)`, over the `q ≤ m` with `q ≡ m` modulo `2`
-  (`TauCeti.TopCat.finrank_singularCohomology_le_sum_of_serreFibrations`).
+  (`TauCeti.TopCat.finrank_singularCohomology_le_sum_of_mem_serreFibrations`).
 * **The lower bound.** The product of the first Chern classes of the weights `χⱼ` is a nonzero
   multiple of `cᴸ`, for the generator `c` of `H²(CPⁿ; k)` and an `L` independent of `n`. By the
   localization argument, every multiple of `pr₂^* cᴸ` in `H*(A × CPⁿ)` is the restriction of a class
@@ -122,8 +126,8 @@ private theorem finite_and_finrank_borel_le (n m : ℕ)
   have hfin (b : ComplexProjectiveSpace n) (q : ℕ) :=
     have := hM q
     Module.Finite.equiv (e b q)
-  refine ⟨TopCat.finite_singularCohomology_of_serreFibrations hp k k (𝟙_ (ModuleCat.{0} k))
-    fun _ q _ _ ↦ hfin _ q, (TopCat.finrank_singularCohomology_le_sum_of_serreFibrations hp k k
+  refine ⟨TopCat.finite_singularCohomology_of_mem_serreFibrations hp k k (𝟙_ (ModuleCat.{0} k))
+    fun _ q _ _ ↦ hfin _ q, (TopCat.finrank_singularCohomology_le_sum_of_mem_serreFibrations hp k k
       (𝟙_ (ModuleCat.{0} k)) fun _ q _ _ ↦ hfin _ q).trans ?_⟩
   rw [Finset.sum_filter]
   refine Finset.sum_le_sum fun x _ ↦ ?_
@@ -164,14 +168,6 @@ private theorem exists_ne_zero_forall_characterFirstChernClass_eq [CharZero k]
     map_zsmul, map_zsmul, hopfClass, Int.cast_smul_eq_zsmul]
 
 variable {A : Type} [TopologicalSpace A] [MulAction Circle A] [ContinuousSMul Circle A]
-
-/-- Scalars factor out of a product along a list. -/
-private theorem list_prod_map_smul {R : Type*} [Semiring R] [Algebra k R] {ι : Type*}
-    (l : List ι) (a : ι → k) (c : R) :
-    (l.map fun x ↦ a x • c).prod = (l.map a).prod • c ^ l.length := by
-  induction l with
-  | nil => simp
-  | cons x l ih => simp [ih, pow_succ', smul_smul, mul_comm]
 
 /-- The equivariant deformation retraction of `V` onto `A` identifies the cohomology of
 `S²ⁿ⁺¹ ×_{S¹} V` with that of `A × CPⁿ`, over `CPⁿ`. -/
@@ -248,44 +244,19 @@ private theorem exists_forall_exists_hom_forall_exists_eq_pow_mul [CharZero k] [
     exists_singularCohomologyAlgHom_totalSpaceMap_eq_list_prod_mul_of_characterFirstChernClass P χ
       (F := fun x ↦ F x) (fun x _ ↦ (F x).continuous)
       (fun x hx ↦ hFχ x (Finset.mem_toList.1 hx)) V hV hl hc w
+  -- Pulled back along `β`, the projection to `CPⁿ` becomes `pr₂`.
+  have hβ (x : ⨁ m, (Hk[m, TopCat.of (ComplexProjectiveSpace n)] : Type)) :
+      TopCat.singularCohomologyAlgHom β (TopCat.singularCohomologyAlgHom (projHom Circle P V) x) =
+        TopCat.singularCohomologyAlgHom
+          (snd (TopCat.of A) (TopCat.of (ComplexProjectiveSpace n))) x := by
+    rw [← AlgHom.comp_apply, ← TopCat.singularCohomologyAlgHom_comp, hproj]
+  -- The product of the weights is `(∏ a) • cᴸ`, and the scalar `∏ a` cancels against `w`.
+  have hlist : (s.toList.map fun x ↦ a x • c).prod = (s.toList.map a).prod • c ^ s.card := by
+    rw [List.prod_map_smul_eq_prod_map_smul_pow, Finset.length_toList]
   refine ⟨y, ?_⟩
-  rw [TopCat.singularCohomologyAlgHom_comp, AlgHom.comp_apply, hy, map_mul, hw, list_prod_map_smul,
-    Finset.length_toList, ← AlgHom.comp_apply, ← TopCat.singularCohomologyAlgHom_comp, hproj,
-    map_smul, map_pow, smul_mul_smul_comm, mul_inv_cancel₀ hprod, one_smul]
-
-/-- A class of degree two is central in the cohomology ring. -/
-private theorem commute_of_two {X : TopCat.{0}} (u : Hk[2, X]) (z : ⨁ n, (Hk[n, X] : Type)) :
-    Commute (DirectSum.of (fun n ↦ (Hk[n, X] : Type)) 2 u) z := by
-  induction z using DirectSum.induction_on with
-  | zero => exact Commute.zero_right _
-  | add x y hx hy => exact hx.add_right hy
-  | of q b =>
-    have h := X.singularCup_gradedComm_tensorUnit k (C := ModuleCat.{0} k)
-      (M := 𝟙_ (ModuleCat.{0} k)) (μ := (λ_ _).hom) (by simp [unitors_inv_equal]) rfl u b
-    rw [pow_mul, neg_one_sq, one_pow, one_smul] at h
-    rw [Commute, SemiconjBy, ← TopCat.of_singularCup X rfl,
-      ← TopCat.of_singularCup X (n := 2 + q) (by omega), h]
-
-/-- If the sum of linear maps from finitely many vector spaces is injective, with values in the
-range of a map from a finite-dimensional space `W`, then the sum of their dimensions is at most that
-of `W`. -/
-private theorem finite_and_sum_finrank_le_of_injective {ι : Type*} [Fintype ι] {V : ι → Type*}
-    [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)] {W W' : Type*} [AddCommGroup W] [Module k W]
-    [AddCommGroup W'] [Module k W'] [Module.Finite k W] (f : W →ₗ[k] W') (g : ∀ i, V i →ₗ[k] W')
-    (hg : ∀ i v, g i v ∈ LinearMap.range f)
-    (hinj : Function.Injective fun v : ∀ i, V i ↦ ∑ i, g i (v i)) :
-    (∀ i, Module.Finite k (V i)) ∧ ∑ i, finrank k (V i) ≤ finrank k W := by
-  classical
-  let φ : (∀ i, V i) →ₗ[k] LinearMap.range f :=
-    ∑ i, (g i).codRestrict (LinearMap.range f) (hg i) ∘ₗ LinearMap.proj i
-  have hφ : Function.Injective φ := fun v w h ↦ hinj <| by
-    simpa [φ, LinearMap.sum_apply] using congrArg Subtype.val h
-  have := Module.Finite.of_injective φ hφ
-  have hfin (i : ι) : Module.Finite k (V i) :=
-    Module.Finite.of_injective (LinearMap.single k V i) (Pi.single_injective i)
-  refine ⟨hfin, ?_⟩
-  rw [← Module.finrank_pi_fintype]
-  exact (LinearMap.finrank_le_finrank_of_injective hφ).trans f.finrank_range_le
+  rw [TopCat.singularCohomologyAlgHom_comp, AlgHom.comp_apply, hy, map_mul, hw, hlist, hβ]
+  simp only [map_smul, map_pow]
+  rw [smul_mul_smul_comm, mul_inv_cancel₀ hprod, one_smul]
 
 /-- If the products of `(pr₂^* u)ᴸ` lie in the image of `γ^*`, so do the classes
 `pr₁^* a ⌣ pr₂^* uᵈ` with `L ≤ d`. -/
@@ -303,16 +274,27 @@ private theorem singularCup_mem_range_of_forall_exists_eq_pow_mul {X Y W : TopCa
         (M := 𝟙_ (ModuleCat.{0} k)) γ m).hom := by
   set c := TopCat.singularCohomologyAlgHom (snd X Y)
     (DirectSum.of (fun n ↦ (Hk[n, Y] : Type)) 2 u) with hc
+  -- The class `u` has even degree `2 * 1`, so its pullback is central.
   have hcomm (z : ⨁ n, (Hk[n, X ⊗ Y] : Type)) : Commute c z := by
-    rw [hc, TopCat.singularCohomologyAlgHom_of]
-    exact commute_of_two k _ z
-  obtain ⟨y, hy⟩ := hγ (c ^ (d - L) *
-    TopCat.singularCohomologyAlgHom (fst X Y) (DirectSum.of (fun n ↦ (Hk[n, X] : Type)) q a))
+    have h := TopCat.commute_singularCohomologyAlgHom_evenSingularCohomologyInclusion (snd X Y)
+      (DirectSum.of _ 1 u) z
+    rwa [TopCat.evenSingularCohomologyInclusion_of] at h
+  set b := TopCat.singularCohomologyAlgHom (fst X Y) (DirectSum.of (fun n ↦ (Hk[n, X] : Type)) q a)
+    with hb
+  obtain ⟨y, hy⟩ := hγ (c ^ (d - L) * b)
+  -- Since `c` is central, `cᴸ * (c ^ (d - L) * b) = b * c ^ d`.
+  have hmul : c ^ L * (c ^ (d - L) * b) = b * c ^ d := by
+    rw [← mul_assoc, ← pow_add, Nat.add_sub_cancel' hd, ((hcomm _).pow_left _).eq]
+  -- The power `c ^ d` is the pullback of `uᵈ`, a class of degree `2 * d`.
+  have hcd : c ^ d = DirectSum.of (fun n ↦ (Hk[n, X ⊗ Y] : Type)) (2 * d)
+      (_root_.TopCat.singularCohomologyMap (snd X Y) (2 * d)
+        (TopCat.singularCohomologyPow u d (mul_comm _ _))) := by
+    rw [hc, ← map_pow, ← TopCat.of_singularCohomologyPow u d (mul_comm _ _),
+      TopCat.singularCohomologyAlgHom_of]
   refine ⟨y m, ?_⟩
   refine (TopCat.singularCohomologyAlgHom_apply γ y m).symm.trans ?_
-  rw [hy, ← mul_assoc, ← pow_add, Nat.add_sub_cancel' hd, ((hcomm _).pow_left _).eq, hc, ← map_pow,
-    ← TopCat.of_singularCohomologyPow u d (mul_comm _ _), TopCat.singularCohomologyAlgHom_of,
-    TopCat.singularCohomologyAlgHom_of, ← TopCat.of_singularCup (X ⊗ Y) hq, DirectSum.of_eq_same]
+  rw [hy, hmul, hcd, hb, TopCat.singularCohomologyAlgHom_of, ← TopCat.of_singularCup (X ⊗ Y) hq,
+    DirectSum.of_eq_same]
 
 /-- The bound on the cohomology of `X` in distinct degrees `q i` given by a map `X × CPⁿ → W` whose
 image on cohomology contains the multiples of a power of the class of the Hopf line. -/
@@ -331,8 +313,7 @@ private theorem finite_and_sum_finrank_le_of_forall_exists_eq_pow_mul [CharZero 
       (_root_.TopCat.singularCohomologyMap (snd X Y) (2 * d i)
         (TopCat.singularCohomologyPow (hopfClass k n) (d i) (mul_comm _ _))) ∘ₗ
       (_root_.TopCat.singularCohomologyMap (fst X Y) (q i)).hom
-  exact finite_and_sum_finrank_le_of_injective k
-    (_root_.TopCat.singularCohomologyMap γ m).hom g
+  exact finite_and_sum_finrank_le_of_injective g (_root_.TopCat.singularCohomologyMap γ m).hom
     (fun i a ↦ singularCup_mem_range_of_forall_exists_eq_pow_mul k γ hγ (hq i) (hdL i) a)
     (injective_sum_singularCup_fst_singularCohomologyPow X
       (span_singularCohomologyRingCoefficientMap_hopfLineFirstChernClass_eq_top k) hd hdn hq)
@@ -371,23 +352,6 @@ private theorem exists_forall_finite_and_sum_finrank_le [CharZero k] [CompactSpa
   refine ⟨hfinA ⟨(0, J), by simp⟩, (le_of_eq ?_).trans (hsum.trans hle)⟩
   exact (Finset.sum_coe_sort _ fun x : ℕ × ℕ ↦ finrank k Hk[x.2, TopCat.of A]).symm
 
-/-- The degrees `x.2` with `x.1 + x.2 = J` and `x.1` even are those of the parity of `J` up to
-`J`. -/
-private theorem sum_antidiagonal_filter_even (f : ℕ → ℕ) (J : ℕ) :
-    ∑ x ∈ Finset.antidiagonal J with Even x.1, f x.2 =
-      ∑ q ∈ Finset.range (J + 1) with q ≡ J [MOD 2], f q := by
-  refine Finset.sum_nbij' (fun x ↦ x.2) (fun q ↦ (J - q, q)) ?_ ?_ ?_ ?_ fun _ _ ↦ rfl
-  · rintro ⟨a, b⟩ h
-    simp only [Finset.mem_filter, Finset.mem_antidiagonal, Finset.mem_range] at h ⊢
-    grind [Nat.ModEq]
-  · intro q h
-    simp only [Finset.mem_filter, Finset.mem_antidiagonal, Finset.mem_range] at h ⊢
-    grind [Nat.ModEq]
-  · rintro ⟨a, b⟩ h
-    simp only [Finset.mem_filter, Finset.mem_antidiagonal] at h
-    exact Prod.ext (by dsimp only; omega) rfl
-  · simp
-
 /-- The circle case of `TauCeti.finite_singularHomology_of_torus_homotopy` and
 `TauCeti.sum_bettiNumber_filter_modEq_le_of_torus_homotopy`. -/
 private theorem finite_and_sum_bettiNumber_le_circle [CharZero k] [CompactSpace M]
@@ -412,7 +376,7 @@ private theorem finite_and_sum_bettiNumber_le_circle [CharZero k] [CompactSpace 
     (TopCat.finrank_singularCohomology _ q).trans (bettiNumber_def k X q).symm
   -- The degrees of `s` of the parity of `p` are at most `J`, which has this parity.
   have hle := (hL (2 * s.sup id + p)).2
-  simp only [hb, sum_antidiagonal_filter_even] at hle
+  simp only [hb, Finset.Nat.sum_antidiagonal_filter_even_eq_sum_range_filter_modEq] at hle
   refine (Finset.sum_le_sum_of_subset fun q hq ↦ ?_).trans (hle.trans
     (Finset.sum_le_sum_of_ne_zero fun q hq hq₀ ↦ ?_))
   · obtain ⟨hqs, hqp⟩ := Finset.mem_filter.1 hq
@@ -457,6 +421,8 @@ private theorem finite_and_sum_bettiNumber_le :
   -- Some circle in the torus has no fixed points outside `V` either.
   obtain ⟨ψ, hψ⟩ := exists_continuousMonoidHom_forall_comp_ne_one (fun x : s ↦ χ x)
     fun x ↦ hχ x x.property
+  -- Let the circle act through `ψ`. By `MulAction.compHom_smul_def`, `t • v` is then
+  -- definitionally `ψ t • v`, so the hypotheses on the torus action specialise to `ψ t` below.
   let _ : MulAction Circle M := MulAction.compHom M (ψ : Circle →* (ι → Circle))
   let _ : MulAction Circle A := MulAction.compHom A (ψ : Circle →* (ι → Circle))
   have : ContinuousSMul Circle M := MulAction.continuousSMul_compHom (map_continuous ψ)
@@ -469,7 +435,9 @@ private theorem finite_and_sum_bettiNumber_le :
   obtain ⟨x, hx, hxv⟩ := hcover v hvV
   refine hψ ⟨x, hx⟩ (ContinuousMonoidHom.ext fun t ↦ Circle.ext ?_)
   have h := hFχ x hx (ψ t) v
-  rw [show ψ t • v = v from hv t] at h
+  have hv' : ψ t • v = v :=
+    (MulAction.compHom_smul_def (ψ : Circle →* (ι → Circle)) t v).symm.trans (hv t)
+  rw [hv'] at h
   exact (mul_right_cancel₀ hxv ((one_mul _).trans h)).symm
 
 /-- **The homology of the fixed locus of a torus action is finite-dimensional.** Let the torus `T =

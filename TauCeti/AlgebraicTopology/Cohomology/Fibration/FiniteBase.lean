@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.CellFiber
 public import Mathlib.Topology.CWComplex.Classical.Finite
 import TauCeti.AlgebraicTopology.Cohomology.Point
+import TauCeti.LinearAlgebra.Dimension.Exact
 
 /-!
 # The cohomology of a fibration over a finite CW complex is bounded by that of its fibres
@@ -18,7 +19,7 @@ fibres is finite-dimensional, then so is that of `E`, and
 
 `dim Hᵐ(E) ≤ ∑_{n + q = m} ∑_{j an n-cell} dim Hq(Fⱼ)`
 
-(`TauCeti.TopCat.finrank_singularCohomology_le_sum_of_serreFibrations`). In the language of the
+(`TauCeti.TopCat.finrank_singularCohomology_le_sum_of_mem_serreFibrations`). In the language of the
 cohomological Serre spectral sequence, the right-hand side is the dimension of the first page in
 total degree `m`. The proof only uses the exact sequences of the pairs `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` of
 consecutive stages of the filtration of `E` by the preimages of the skeleta, whose cohomology is
@@ -29,9 +30,9 @@ the dimensions `0` and `2`, the right-hand side is `1` for `m = 0, 1, 2, 3`.
 
 ## Main results
 
-* `TauCeti.TopCat.finite_singularCohomology_of_serreFibrations`: finiteness of the cohomology of
+* `TauCeti.TopCat.finite_singularCohomology_of_mem_serreFibrations`: finiteness of the cohomology of
   the total space.
-* `TauCeti.TopCat.finrank_singularCohomology_le_sum_of_serreFibrations`: the bound.
+* `TauCeti.TopCat.finrank_singularCohomology_le_sum_of_mem_serreFibrations`: the bound.
 
 ## References
 
@@ -53,20 +54,6 @@ namespace TauCeti.TopCat
 variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} [T2Space B]
   (hp : serreFibrations p) (R : Type u) [Ring R] (k : Type*) [DivisionRing k]
   [Linear k (ModuleCat.{u} R)] (M : ModuleCat.{u} R)
-
-/-- The middle term of an exact sequence of vector spaces with finite-dimensional ends is
-finite-dimensional, of dimension at most the sum of the dimensions of the ends. -/
-private theorem finite_and_finrank_le_of_exact {S : ShortComplex (ModuleCat k)} (hS : S.Exact)
-    (_ : Module.Finite k S.X₁) (_ : Module.Finite k S.X₃) :
-    Module.Finite k S.X₂ ∧ finrank k S.X₂ ≤ finrank k S.X₁ + finrank k S.X₃ := by
-  have hrange := (ShortComplex.moduleCat_exact_iff_range_eq_ker S).1 hS
-  have hker : Module.Finite k (LinearMap.ker S.g.hom) := hrange ▸ inferInstance
-  have hquot : Module.Finite k (S.X₂ ⧸ LinearMap.ker S.g.hom) :=
-    Module.Finite.equiv S.g.hom.quotKerEquivRange.symm
-  have hfin := Module.Finite.of_submodule_quotient (LinearMap.ker S.g.hom)
-  refine ⟨hfin, ?_⟩
-  rw [← S.g.hom.finrank_range_add_finrank_ker, add_comm, ← hrange]
-  exact add_le_add S.f.hom.finrank_range_le (Submodule.finrank_le _)
 
 section Stage
 
@@ -131,10 +118,13 @@ private theorem finite_and_finrank_stage {m : ℕ}
     obtain ⟨hpair, hpair'⟩ := finite_and_finrank_preimageSkeletonPair hp R k M
       (C := (univ : Set B)) n m fun hnm ↦ hfin n (m - n) (by omega)
     obtain ⟨hprev, hprev'⟩ := ih
+    -- The second space of the pair is the previous stage.
+    have : Module.Finite k ((preimageSkeletonPair p (univ : Set B) n).snd.singularCohomology
+      (ModuleCat.of R R) k M m) := hprev
     have hS := (preimageSkeletonPair p (univ : Set B) n).singularCohomology_exact_space
       (ModuleCat.of R R) k M m
-    obtain ⟨h, h'⟩ := finite_and_finrank_le_of_exact k hS hpair hprev
-    refine ⟨h, h'.trans ?_⟩
+    rw [ShortComplex.ShortExact.moduleCat_exact_iff_function_exact] at hS
+    refine ⟨.of_exact_of_isNoetherian hS, hS.finrank_le_finrank_add_finrank.trans ?_⟩
     rw [Finset.sum_range_succ, add_comm]
     exact add_le_add hprev' hpair'.le
 
@@ -166,7 +156,7 @@ include hp in
 fibres is.** Let `p : E ⟶ B` be a Serre fibration over a finite CW complex, and suppose that
 `Hq(p⁻¹(χⱼ(0)))` is finite-dimensional for every cell `j` of dimension `n` with `n + q = m`. Then
 `Hᵐ(E)` is finite-dimensional. -/
-theorem finite_singularCohomology_of_serreFibrations {m : ℕ}
+theorem finite_singularCohomology_of_mem_serreFibrations {m : ℕ}
     (hfin : ∀ n q, n + q = m → ∀ j : cell (univ : Set B) n, Module.Finite k
       ((p.fiber (map n j 0)).singularCohomology (ModuleCat.of R R) k M q)) :
     Module.Finite k (E.singularCohomology (ModuleCat.of R R) k M m) :=
@@ -177,7 +167,7 @@ include hp in
 Serre fibration over a finite CW complex, and suppose that `Hq(p⁻¹(χⱼ(0)))` is finite-dimensional
 for every cell `j` of dimension `n` with `n + q = m`. Then `dim Hᵐ(E)` is at most the sum of the
 dimensions of these spaces. -/
-theorem finrank_singularCohomology_le_sum_of_serreFibrations {m : ℕ}
+theorem finrank_singularCohomology_le_sum_of_mem_serreFibrations {m : ℕ}
     (hfin : ∀ n q, n + q = m → ∀ j : cell (univ : Set B) n, Module.Finite k
       ((p.fiber (map n j 0)).singularCohomology (ModuleCat.of R R) k M q)) :
     finrank k (E.singularCohomology (ModuleCat.of R R) k M m) ≤
