@@ -419,15 +419,35 @@ theorem coe_conjReflection (w : W) (t : {t : W | cs.IsReflection t}) :
     (cs.conjReflection w t : W) = w * t * w⁻¹ :=
   (rfl)
 
+@[simp]
+theorem conjReflection_one (t : {t : W | cs.IsReflection t}) : cs.conjReflection 1 t = t := by
+  ext
+  simp
+
+@[simp]
+theorem conjReflection_mul (w w' : W) (t : {t : W | cs.IsReflection t}) :
+    cs.conjReflection (w * w') t = cs.conjReflection w (cs.conjReflection w' t) := by
+  ext
+  simp [mul_assoc]
+
+@[simp]
+theorem conjReflection_inv_conjReflection (w : W) (t : {t : W | cs.IsReflection t}) :
+    cs.conjReflection w⁻¹ (cs.conjReflection w t) = t := by
+  rw [← conjReflection_mul, inv_mul_cancel, conjReflection_one]
+
+@[simp]
+theorem conjReflection_conjReflection_inv (w : W) (t : {t : W | cs.IsReflection t}) :
+    cs.conjReflection w (cs.conjReflection w⁻¹ t) = t := by
+  rw [← conjReflection_mul, mul_inv_cancel, conjReflection_one]
+
 /-- Conjugation by a simple reflection is an involution of the reflections. -/
 @[simp]
 theorem conjReflection_simple_conjReflection_simple (i : I) (t : {t : W | cs.IsReflection t}) :
     cs.conjReflection (cs.simple i) (cs.conjReflection (cs.simple i) t) = t := by
-  ext
-  simp [mul_assoc]
+  simpa using cs.conjReflection_inv_conjReflection (cs.simple i) t
 
-/-- Conjugation by `w` fixes `w` and no other element. -/
-theorem coe_conjReflection_eq_self_iff (w : W) (t : {t : W | cs.IsReflection t}) :
+/-- Conjugation by `w` sends a reflection `t` to `w` exactly when `t = w`. -/
+theorem coe_conjReflection_eq_iff (w : W) (t : {t : W | cs.IsReflection t}) :
     (cs.conjReflection w t : W) = w ↔ (t : W) = w := by
   rw [coe_conjReflection, mul_inv_eq_iff_eq_mul, mul_right_inj]
 
@@ -465,6 +485,18 @@ theorem geometricRepresentation_simple_mem_posGeometricRoots {β : I →₀ ℝ}
   rw [geometricRepresentation_simple]
   exact cs.mem_posGeometricRoots.2 ⟨h.1, h.2.1⟩
 
+/-- A simple reflection `sᵢ` sends no nonnegative vector to `αᵢ`, since `sᵢ αᵢ = -αᵢ`. -/
+theorem geometricRepresentation_simple_ne_single {β : I →₀ ℝ} (hβ : 0 ≤ β) {i : I} :
+    cs.geometricRepresentation (cs.simple i) β ≠ Finsupp.single i 1 := by
+  rw [geometricRepresentation_simple]
+  intro h
+  have hinv : M.geometricReflection i (M.geometricReflection i β) = β :=
+    LinearMap.congr_fun (M.geometricReflection_mul_self i) β
+  rw [h, M.geometricReflection_apply_single_self] at hinv
+  have hβi := hβ i
+  rw [← hinv] at hβi
+  norm_num at hβi
+
 /-- **A simple root is not a positive combination of another positive root and a nonnegative
 vector**: if `αᵢ = a α + b β` with `a > 0`, `b ≥ 0`, `α` a positive root and `β ≥ 0`, then
 `α = αᵢ`. -/
@@ -479,8 +511,6 @@ theorem eq_single_of_single_eq_smul_add_smul {α β : I →₀ ℝ} (hα : α �
     have hαj : 0 ≤ α j := hαp.le j
     have hβj : 0 ≤ β j := hβ j
     nlinarith [mul_nonneg ha.le hαj, mul_nonneg hb hβj]
-  refine (cs.eq_single_or_eq_neg_single_of_mem_geometricRoots hαr hsupp).resolve_right ?_
-  rintro rfl
-  exact (Finsupp.single_nonneg.mpr zero_le_one).not_gt (neg_pos.1 hαp)
+  exact cs.eq_single_of_mem_geometricRoots_of_pos hαr hαp hsupp
 
 end CoxeterSystem

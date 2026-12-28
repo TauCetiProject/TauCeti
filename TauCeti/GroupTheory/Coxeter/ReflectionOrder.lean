@@ -190,7 +190,7 @@ private theorem lt_and_lt_lex [LinearOrder I] {α β γ : I →₀ ℝ} (hα : �
   have hβ₀ := Finsupp.degree_pos (cs.mem_posGeometricRoots.1 hβ).2
   have hγ₀ := Finsupp.degree_pos (cs.mem_posGeometricRoots.1 hγ).2
   have hdeg : γ.degree = a * α.degree + b * β.degree := by
-    rw [hγab, map_add, Finsupp.degree_smul, Finsupp.degree_smul]
+    rw [hγab, map_add, Finsupp.degree_smul, Finsupp.degree_smul, smul_eq_mul, smul_eq_mul]
   -- the normalised `γ` is a proper convex combination of the normalised `α` and `β`
   have hcomb : (γ.degree)⁻¹ • γ = (a * α.degree / γ.degree) • ((α.degree)⁻¹ • α) +
       (b * β.degree / γ.degree) • ((β.degree)⁻¹ • β) := by
@@ -260,7 +260,6 @@ private theorem lt_conj_of_eq_smul_add_smul_single (o : cs.ReflectionOrder) (i :
       o.lt ⟨cs.simple i, cs.isReflection_simple i⟩ t)
     {α γ : I →₀ ℝ} (hγ : γ ∈ cs.posGeometricRoots) {a b : ℝ}
     (ha : 0 < a) (hb : 0 < b) (hγab : γ = a • α + b • Finsupp.single i 1)
-    (hγi : γ ≠ Finsupp.single i 1)
     (hσα : cs.geometricRepresentation (cs.simple i) α ∈ cs.posGeometricRoots)
     (hσγ : cs.geometricRepresentation (cs.simple i) γ ∈ cs.posGeometricRoots) :
     o.lt (cs.posGeometricRootsEquiv ⟨_, hσα⟩) (cs.posGeometricRootsEquiv ⟨_, hσγ⟩) := by
@@ -274,12 +273,9 @@ private theorem lt_conj_of_eq_smul_add_smul_single (o : cs.ReflectionOrder) (i :
     · field_simp
     · field_simp
       ring
-  have hσγi : cs.geometricRepresentation (cs.simple i) γ ≠ Finsupp.single i 1 := by
-    obtain ⟨hγr, hγp⟩ := cs.mem_posGeometricRoots.1 hγ
-    rw [geometricRepresentation_simple]
-    exact ((cs.bijOn_geometricReflection_geometricRoots i).mapsTo ⟨hγr, hγp, hγi⟩).2.2
   have hmin := h (cs.posGeometricRootsEquiv ⟨_, hσγ⟩) (by
-    rwa [ne_eq, coe_posGeometricRootsEquiv, reflectionOfRoot_eq_simple_iff])
+    rw [ne_eq, coe_posGeometricRootsEquiv, cs.reflectionOfRoot_eq_simple_iff hσγ]
+    exact cs.geometricRepresentation_simple_ne_single (cs.mem_posGeometricRoots.1 hγ).2.le)
   rw [← posGeometricRootsEquiv_single] at hmin
   exact (o.lt_and_lt_of_eq_smul_add_smul (cs.single_mem_posGeometricRoots i) hσγ hσα
     (div_pos hb ha) (inv_pos.2 ha) hσ hmin).2
@@ -310,18 +306,15 @@ private theorem lt_and_lt_upperConjLt (o : cs.ReflectionOrder) (i : I)
   rw [conjReflection_posGeometricRootsEquiv _ _ hα hσα,
     conjReflection_posGeometricRootsEquiv _ _ hγ hσγ]
   rw [conjReflection_posGeometricRootsEquiv _ _ hα hσα] at hβlt
-  refine ⟨⟨hαi, Or.inr ?_⟩, hγi, ?_⟩ <;> by_cases hβi : β = Finsupp.single i 1
+  by_cases hβi : β = Finsupp.single i 1
   · subst hβi
-    exact lt_conj_of_eq_smul_add_smul_single o i h hγ ha hb hγab hγi hσα hσγ
-  · have hσβ := cs.geometricRepresentation_simple_mem_posGeometricRoots hβ hβi
-    rw [conjReflection_posGeometricRootsEquiv _ _ hβ hσβ] at hβlt
-    exact (o.lt_and_lt_of_eq_smul_add_smul hσα hσβ hσγ ha hb
-      (by rw [hγab, map_add, map_smul, map_smul]) (hβlt.resolve_left hβi)).1
-  · exact Or.inl hβi
+    exact ⟨⟨hαi, Or.inr (lt_conj_of_eq_smul_add_smul_single o i h hγ ha hb hγab hσα hσγ)⟩,
+      hγi, Or.inl rfl⟩
   · have hσβ := cs.geometricRepresentation_simple_mem_posGeometricRoots hβ hβi
     rw [conjReflection_posGeometricRootsEquiv _ _ hβ hσβ] at hβlt ⊢
-    exact Or.inr (o.lt_and_lt_of_eq_smul_add_smul hσα hσβ hσγ ha hb
-      (by rw [hγab, map_add, map_smul, map_smul]) (hβlt.resolve_left hβi)).2
+    have hconv := o.lt_and_lt_of_eq_smul_add_smul hσα hσβ hσγ ha hb
+      (by rw [hγab, map_add, map_smul, map_smul]) (hβlt.resolve_left hβi)
+    exact ⟨⟨hαi, Or.inr hconv.1⟩, hγi, Or.inr hconv.2⟩
 
 /-- **Raising a least simple reflection.** If the simple reflection `s = sᵢ` is the least element
 of the reflection order `≺`, then moving `s` to the top and comparing the other reflections after
@@ -349,6 +342,7 @@ variable (o : cs.ReflectionOrder) (i : I)
 
 /-- In `CoxeterSystem.ReflectionOrder.upperConj`, `sᵢ` is the greatest element, and the other
 reflections are compared after conjugation by `sᵢ`. -/
+@[simp]
 theorem upperConj_lt_iff
     (h : ∀ t : {t : W | cs.IsReflection t}, (t : W) ≠ cs.simple i →
       o.lt ⟨cs.simple i, cs.isReflection_simple i⟩ t)
@@ -360,6 +354,7 @@ theorem upperConj_lt_iff
 
 /-- In `CoxeterSystem.ReflectionOrder.lowerConj`, `sᵢ` is the least element, and the other
 reflections are compared after conjugation by `sᵢ`. -/
+@[simp]
 theorem lowerConj_lt_iff
     (h : ∀ t : {t : W | cs.IsReflection t}, (t : W) ≠ cs.simple i →
       o.lt t ⟨cs.simple i, cs.isReflection_simple i⟩)
@@ -380,7 +375,7 @@ theorem upperConj_lt_simple
 
 /-- The simple reflection `sᵢ` is the least element of
 `CoxeterSystem.ReflectionOrder.lowerConj`. -/
-theorem simple_lt_lowerConj
+theorem lowerConj_simple_lt
     (h : ∀ t : {t : W | cs.IsReflection t}, (t : W) ≠ cs.simple i →
       o.lt t ⟨cs.simple i, cs.isReflection_simple i⟩)
     {t : {t : W | cs.IsReflection t}} (ht : (t : W) ≠ cs.simple i) :
@@ -395,7 +390,7 @@ theorem lowerConj_upperConj
     (o.upperConj i h).lowerConj i (fun _ ht ↦ o.upperConj_lt_simple i h ht) = o := by
   ext t t'
   simp only [lowerConj_lt_iff, upperConj_lt_iff, conjReflection_simple_conjReflection_simple,
-    ne_eq, coe_conjReflection_eq_self_iff]
+    ne_eq, coe_conjReflection_eq_iff]
   constructor
   · rintro ⟨ht', ht | ⟨-, ht'' | hlt⟩⟩
     · rw [(Subtype.ext ht : t = ⟨cs.simple i, cs.isReflection_simple i⟩)]
@@ -419,7 +414,7 @@ theorem lowerConj_upperConj
 theorem upperConj_lowerConj
     (h : ∀ t : {t : W | cs.IsReflection t}, (t : W) ≠ cs.simple i →
       o.lt t ⟨cs.simple i, cs.isReflection_simple i⟩) :
-    (o.lowerConj i h).upperConj i (fun _ ht ↦ o.simple_lt_lowerConj i h ht) = o := by
+    (o.lowerConj i h).upperConj i (fun _ ht ↦ o.lowerConj_simple_lt i h ht) = o := by
   have := congrArg reverse (o.reverse.lowerConj_upperConj i h)
   rwa [reverse_reverse] at this
 
@@ -439,8 +434,7 @@ theorem lex_lt_simple [LinearOrder I] {i : I} (hi : ∀ j, i ≤ j)
       split_ifs
       · exact le_rfl
       · exact hβp.le j
-    · refine (cs.eq_single_or_eq_neg_single_of_mem_geometricRoots hβr fun j hj ↦ ?_).resolve_right
-        fun hneg ↦ (Finsupp.single_nonneg.mpr zero_le_one).not_gt (neg_pos.1 (hneg ▸ hβp))
+    · refine cs.eq_single_of_mem_geometricRoots_of_pos hβr hβp fun j hj ↦ ?_
       simpa [Finsupp.erase_apply, hj] using congrArg (· j) h0.symm
   have hdeg : β.degree = (β.erase i).degree + β i := by
     conv_lhs => rw [← Finsupp.erase_add_single i β]

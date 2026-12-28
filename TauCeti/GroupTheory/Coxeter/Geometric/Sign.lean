@@ -34,8 +34,8 @@ and looks only at one two-generator standard parabolic subgroup at each step.
 The file also records the elementary properties of the set of roots, the orbit of the simple roots:
 it is stable under `W` and under negation, its vectors are nonzero of norm one for the canonical
 form (which need not be positive definite), so the only roots proportional to a root `β` are `±β`,
-each of them is positive or negative, and a simple reflection permutes the positive roots other
-than its own simple root.
+each of them is positive or negative, the only positive root supported at `i` is the simple root
+`αᵢ`, and a simple reflection permutes the positive roots other than its own simple root.
 
 ## Main definitions
 
@@ -208,6 +208,13 @@ theorem eq_single_or_eq_neg_single_of_mem_geometricRoots {v : I →₀ ℝ} {i :
   · exact Or.inl rfl
   · exact Or.inr (Finsupp.single_neg i 1)
 
+/-- **A positive root supported at `i` is the simple root `αᵢ`.** -/
+theorem eq_single_of_mem_geometricRoots_of_pos {v : I →₀ ℝ} {i : I}
+    (hv : v ∈ cs.geometricRoots) (hpos : 0 < v) (hsupp : ∀ j, j ≠ i → v j = 0) :
+    v = Finsupp.single i 1 :=
+  (cs.eq_single_or_eq_neg_single_of_mem_geometricRoots hv hsupp).resolve_right fun h ↦
+    (Finsupp.single_nonneg.mpr zero_le_one).not_gt (neg_pos.1 (h ▸ hpos))
+
 /-- A simple reflection keeps every positive root other than its own simple root positive. -/
 theorem geometricReflection_pos_of_mem_geometricRoots {v : I →₀ ℝ} {i : I}
     (hv : v ∈ cs.geometricRoots) (hpos : 0 < v) (hne : v ≠ Finsupp.single i 1) :
@@ -220,10 +227,7 @@ theorem geometricReflection_pos_of_mem_geometricRoots {v : I →₀ ℝ} {i : I}
     have h₁ := hneg.le j
     rw [M.geometricReflection_apply_apply_of_ne hj] at h₁
     exact le_antisymm h₁ (hpos.le j)
-  rcases cs.eq_single_or_eq_neg_single_of_mem_geometricRoots hv hsupp with h | h
-  · exact hne h
-  · rw [h, neg_pos] at hpos
-    exact (Finsupp.single_nonneg.mpr zero_le_one).not_gt hpos
+  exact hne (cs.eq_single_of_mem_geometricRoots_of_pos hv hpos hsupp)
 
 /-- **A simple reflection permutes the positive roots other than its own simple root.** -/
 theorem bijOn_geometricReflection_geometricRoots (i : I) :
