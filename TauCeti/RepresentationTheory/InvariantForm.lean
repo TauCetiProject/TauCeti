@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RepresentationTheory.Stabilizer
@@ -68,8 +69,10 @@ representation, makes `G` a group, as does averaging over `G`
   respectively alternating.
 * `TauCeti.Representation.invariantFormsEquivIntertwiningMapDual`: the invariant forms of `ρ` as
   the intertwiners from `ρ` to its dual.
-* `TauCeti.Representation.IsInvariantForm.equivDual`: in finite dimensions, a nondegenerate
-  invariant form identifies `ρ` with its dual.
+* `TauCeti.Representation.IsInvariantForm.equivDualOfIsPerfPair`: a perfect invariant pairing
+  identifies `ρ` with its dual over a commutative semiring.
+* `TauCeti.Representation.IsInvariantForm.equivDual`: in finite dimensions over a field,
+  nondegeneracy suffices for this identification.
 * `TauCeti.Representation.IsInvariantForm.toDual_symm_dual_apply`: the inverse `V* → V` of a
   nondegenerate invariant form intertwines `ρ.dual` with `ρ`.
 * `TauCeti.Representation.IsInvariantForm.kerSubrepresentation`: the left radical of an invariant
@@ -92,6 +95,8 @@ representation, makes `G` a group, as does averaging over `G`
   `TauCeti.Representation.isInvariantForm_iff_of_closure_eq_top` is the case of a bilinear form.
 * `TauCeti.Representation.IsInvariantForm.dual_apply`: the dual representation acts on a covector
   `B v` through `ρ`.
+* `TauCeti.Representation.IsInvariantForm.nondegenerate_iff_kerSubrepresentation_eq_bot`:
+  a reflexive invariant form is nondegenerate exactly when its radical is zero.
 * `TauCeti.Representation.IsInvariantForm.stabilizer_dual_apply_eq_stabilizer`: for an injective
   invariant form, the stabilizer of the covector `B v` is the stabilizer of `v`.
 * `TauCeti.Representation.IsInvariantForm.apply_dual_of_apply_eq`: a right inverse `V* → V` of an
@@ -439,6 +444,22 @@ theorem IsInvariantForm.dual_apply (hB : IsInvariantForm ρ B) (g : G) (v : V) :
     ρ.dual g (B v) = B (ρ g v) :=
   (((isInvariantForm_iff_isIntertwiningMap ρ B).mp hB).isIntertwining g v).symm
 
+/-- **An invariant perfect pairing identifies a representation with its contragredient.**
+`TauCeti.Representation.IsInvariantForm.dual_apply` makes `v ↦ B v` an intertwiner, and
+`LinearMap.IsPerfPair.bijective_left` supplies the bijection for
+`Representation.IntertwiningMap.ofBijective`. -/
+noncomputable def IsInvariantForm.equivDualOfIsPerfPair (hB : IsInvariantForm ρ B) [B.IsPerfPair] :
+    ρ.Equiv ρ.dual :=
+  (B.intertwiningMap_of_isIntertwiningMap ρ ρ.dual fun g v ↦ (hB.dual_apply g v).symm).ofBijective
+    (LinearMap.IsPerfPair.bijective_left B)
+
+/-- The equivalence given by a perfect invariant form evaluates to the form itself. -/
+@[simp]
+theorem IsInvariantForm.equivDualOfIsPerfPair_apply (hB : IsInvariantForm ρ B) [B.IsPerfPair]
+    (v w : V) : hB.equivDualOfIsPerfPair v w = B v w := by
+  rw [equivDualOfIsPerfPair, _root_.Representation.IntertwiningMap.coe_ofBijective,
+    LinearMap.toIntertwiningMap]
+
 /-- The left radical `ker B = {x | B x = 0}` of an invariant form is invariant. -/
 theorem IsInvariantForm.apply_mem_ker (hB : IsInvariantForm ρ B) (g : G) {x : V}
     (hx : x ∈ LinearMap.ker B) : ρ g x ∈ LinearMap.ker B := by
@@ -470,6 +491,15 @@ theorem IsInvariantForm.kerSubrepresentation_eq_top_iff (hB : IsInvariantForm ρ
     hB.kerSubrepresentation = ⊤ ↔ B = 0 := by
   rw [← Subrepresentation.toSubmodule_inj, Subrepresentation.toSubmodule_top,
     toSubmodule_kerSubrepresentation, LinearMap.ker_eq_top]
+
+/-- A reflexive invariant form is nondegenerate exactly when its radical is zero.
+Reflexivity makes a vector orthogonal on the right also orthogonal on the left. -/
+theorem IsInvariantForm.nondegenerate_iff_kerSubrepresentation_eq_bot
+    (hB : IsInvariantForm ρ B) (hr : B.IsRefl) :
+    B.Nondegenerate ↔ hB.kerSubrepresentation = ⊥ := by
+  rw [← Subrepresentation.toSubmodule_inj, hB.toSubmodule_kerSubrepresentation,
+    Subrepresentation.toSubmodule_bot, ← LinearMap.separatingLeft_iff_ker_eq_bot]
+  exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, fun y hy ↦ h y fun x ↦ hr.eq_zero (hy x)⟩⟩
 
 /-- The restriction of `ρ` to the left radical `ker B = {x | B x = 0}` of an invariant form. -/
 def IsInvariantForm.kerRepresentation (hB : IsInvariantForm ρ B) :
@@ -555,27 +585,27 @@ section Nondegenerate
 variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V] [FiniteDimensional k V]
 variable {ρ : Representation k G V} {B : BilinForm k V}
 
-/-- **A nondegenerate invariant form makes a representation self-dual.**  In finite dimensions a
-nondegenerate form identifies `V` with its dual by `v ↦ B v`, and invariance of the form is
-exactly the statement that this identification intertwines `ρ` with its contragredient
-`ρ.dual`, on which `g` acts by `φ ↦ φ ∘ ρ g⁻¹`. -/
+/-- **A nondegenerate invariant form makes a representation self-dual.** In finite dimensions
+over a field, `LinearMap.IsPerfPair.of_injective` makes the form a perfect pairing. Its
+invariance makes `v ↦ B v` intertwine `ρ` with the contragredient action `φ ↦ φ ∘ ρ g⁻¹`. -/
 noncomputable def IsInvariantForm.equivDual (hB : IsInvariantForm ρ B) (hB' : B.Nondegenerate) :
     ρ.Equiv ρ.dual :=
-  .mk (B.toDual hB') fun g => LinearMap.ext fun v =>
-    ((isInvariantForm_iff_isIntertwiningMap ρ B).mp hB).isIntertwining g v
+  have : B.IsPerfPair := .of_injective hB'.1.injective hB'.2.flip_injective
+  hB.equivDualOfIsPerfPair
 
 /-- The self-duality attached to a nondegenerate invariant form sends `v` to `B v`. -/
 @[simp]
 theorem IsInvariantForm.equivDual_apply (hB : IsInvariantForm ρ B) (hB' : B.Nondegenerate)
-    (v w : V) : hB.equivDual hB' v w = B v w :=
-  LinearMap.BilinForm.toDual_def hB'
+    (v w : V) : hB.equivDual hB' v w = B v w := by
+  rw [equivDual, equivDualOfIsPerfPair_apply]
 
 /-- **The inverse of a nondegenerate invariant form intertwines `ρ.dual` with `ρ`.** The inverse
 `B⁻¹ : V* → V` of `v ↦ B v` satisfies `B⁻¹ (ρ.dual g ν) = ρ g (B⁻¹ ν)`. -/
 theorem IsInvariantForm.toDual_symm_dual_apply (hB : IsInvariantForm ρ B)
     (hB' : B.Nondegenerate) (g : G) (ν : Module.Dual k V) :
     (B.toDual hB').symm (ρ.dual g ν) = ρ g ((B.toDual hB').symm ν) :=
-  (hB.equivDual hB').symm.toIntertwiningMap.isIntertwining _ _ g ν
+  hB.apply_dual_of_apply_eq (K := (B.toDual hB').symm.toLinearMap) hB'.1.injective
+    (fun f ↦ LinearMap.ext (LinearMap.BilinForm.apply_toDual_symm_apply (hB := hB') f)) g ν
 
 end Nondegenerate
 
