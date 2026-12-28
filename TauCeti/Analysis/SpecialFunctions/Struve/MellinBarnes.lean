@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
+import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.MellinBarnes
 
 /-!
@@ -70,8 +71,7 @@ theorem struveH_mellinBarnes (ν : ℂ) (x : ℝ) {c : ℝ} (hc : -1 < c) (hc0 :
       have := congrArg re h
       simp only [add_re, one_re, zero_re] at this
       linarith
-    have hs (y : ℝ) : (c : ℂ) + y * I ≠ 0 := fun h ↦ hc0.ne (by simpa using congrArg re h)
-    simp [struveH_zero_right hν, zero_cpow (hs _)]
+    simp [struveH_zero_right hν, zero_cpow (ofReal_add_mul_I_ne_zero hc0.ne _)]
   have h := integral_mellinBarnes_one_pair (a := 3 / 2) (b := 3 / 2 + ν) (x := x ^ 2 / 4)
     (by positivity) hc hc0 (by norm_num; linarith)
   push_cast at h

@@ -10,6 +10,8 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Complex.IntegerCompl
+import TauCeti.Analysis.Complex.PhragmenLindelof.VerticalStrip
+import TauCeti.Analysis.Complex.VerticalStrip.Line.Basic
 import TauCeti.Analysis.Contour.Residue.Quotient
 import TauCeti.Analysis.Contour.Residue.Rectangle
 import TauCeti.Analysis.Contour.Residue.VerticalLineShift
@@ -66,7 +68,7 @@ The evaluation by rectangles follows B. Braams, `lean-DLMF`
 
 public section
 
-open Complex Filter MeasureTheory Set
+open Asymptotics Complex Filter MeasureTheory Set
 open TauCeti (ne_intCast_of_mem_Ioo_neg_one_zero tendsto_nat_floor_sub_atTop)
 open scoped Nat Real Topology
 
@@ -373,33 +375,37 @@ theorem exists_norm_mellinBarnes_one_pair_le (a b : ℂ) {x : ℝ} (hx : 0 ≤ x
 
 private theorem continuous_barnesIntegrand_vertical (a b w : ℂ) {c : ℝ} (hc : ∀ k : ℤ, c ≠ k) :
     Continuous fun y : ℝ ↦ barnesIntegrand a b w (c + y * I) :=
-  continuous_iff_continuousAt.2 fun y ↦
+  continuous_comp_ofReal_add_mul_I fun y ↦
     (differentiableAt_barnesIntegrand a b w fun k hk ↦
-      hc k (by simpa using congrArg re hk)).continuousAt.comp
-    (f := fun y : ℝ ↦ (c : ℂ) + y * I) (by fun_prop)
+      hc k (by simpa using congrArg re hk)).continuousAt
+
+private theorem isBigO_barnesIntegrand_vertical (a b : ℂ) {x : ℝ} (hx : 0 ≤ x) (c : ℝ) :
+    (fun y : ℝ ↦ barnesIntegrand a b x (c + y * I)) =O[cocompact ℝ]
+      fun y : ℝ ↦ (1 + ‖y‖) ^ (1 - a.re - b.re - 2 * c) := by
+  obtain ⟨C, -, hC⟩ := exists_norm_mellinBarnes_one_pair_le a b hx c c one_pos
+  refine .of_bound C ?_
+  filter_upwards [tendsto_norm_cocompact_atTop.eventually_ge_atTop 1] with y hy
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_eq_abs]
+  have h := hC (c + y * I) (by simp) (by simpa using hy)
+  rw [← barnesIntegrand_def] at h
+  simpa using h
 
 /-- Extend the strip bound at base one across the compact middle of a pole-free line. -/
 private theorem exists_norm_barnesIntegrand_vertical_le (a b : ℂ) {c : ℝ}
     (hc : ∀ k : ℤ, c ≠ k) :
     ∃ C > 0, ∀ y : ℝ, ‖barnesIntegrand a b 1 (c + y * I)‖ ≤
       C * (1 + |y|) ^ (1 - a.re - b.re - 2 * c) := by
-  obtain ⟨C, hC, h⟩ := exists_norm_mellinBarnes_one_pair_le a b zero_le_one c c one_pos
-  have hcont := continuous_barnesIntegrand_vertical a b 1 hc
-  have hw : Continuous fun y : ℝ ↦ 1 + |y| := by fun_prop
-  obtain ⟨D, hD⟩ := (isCompact_Icc (a := (-1 : ℝ)) (b := 1)).exists_bound_of_continuousOn
-    (f := fun y : ℝ ↦ ‖barnesIntegrand a b 1 (c + y * I)‖ /
-      (1 + |y|) ^ (1 - a.re - b.re - 2 * c))
-    (hcont.norm.div (hw.rpow_const (fun y ↦ .inl (by positivity)))
-      (by intro y; positivity)).continuousOn
-  refine ⟨max C D, hC.trans_le (le_max_left _ _), fun y ↦ ?_⟩
-  rcases le_total 1 |y| with hy | hy
-  · have H := h (c + y * I) (by simp) (by simpa using hy)
-    rw [← barnesIntegrand_def] at H
-    exact le_trans (by simpa using H : ‖barnesIntegrand a b 1 (c + y * I)‖ ≤
-      C * (1 + |y|) ^ (1 - a.re - b.re - 2 * c))
-      (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
-  · apply (div_le_iff₀ (by positivity)).mp
-    exact (le_abs_self _).trans ((hD y (abs_le.mp hy)).trans (le_max_right _ _))
+  have hO := isBigO_barnesIntegrand_vertical a b zero_le_one c
+  simp only [Real.norm_eq_abs, ofReal_one] at hO
+  have hdom (p : ℝ) : (fun y : ℝ ↦ (1 + |y|) ^ p) =O[cocompact ℝ] fun y : ℝ ↦ |y| ^ p :=
+    ((IsEquivalent.refl.const_add_of_norm_tendsto_atTop
+      ((tendsto_norm_cocompact_atTop (E := ℝ)).congr fun _ ↦ by simp)).rpow
+      fun y ↦ abs_nonneg y).isBigO
+  obtain ⟨C, hC⟩ := TauCeti.PhragmenLindelof.exists_norm_le_mul_rpow_of_isBigO_cocompact
+    one_pos (continuous_barnesIntegrand_vertical a b 1 hc) (hO.trans (hdom _))
+  refine ⟨max 1 C, one_pos.trans_le (le_max_left _ _), fun y ↦ ?_⟩
+  apply le_trans _ (mul_le_mul_of_nonneg_right (le_max_right 1 C) (by positivity))
+  simpa using hC (c + y * I) (by simp)
 
 /-- After weighting by the real Gamma factors, integer shifts decrease the norm at base one. -/
 private theorem norm_barnesIntegrand_mul_Gamma_le {s : ℂ} (ha : 0 < (a + s).re)
@@ -476,16 +482,11 @@ theorem integrable_mellinBarnes_one_pair {x c : ℝ} (hx : 0 ≤ x) (hc : ∀ k 
     Integrable fun y : ℝ ↦ π / sin (π * (c + y * I)) *
       (Gamma (a + (c + y * I)) * Gamma (b + (c + y * I)))⁻¹ * (x : ℂ) ^ (c + y * I) := by
   simp only [← barnesIntegrand_def]
-  obtain ⟨C, -, hC⟩ := exists_norm_mellinBarnes_one_pair_le a b hx c c one_pos
   have hcont := continuous_barnesIntegrand_vertical a b x hc
   refine hcont.locallyIntegrable.integrable_of_isBigO_one_add_norm_rpow_neg
-    (r := a.re + b.re + 2 * c - 1) (by simp; linarith) (.of_bound C ?_)
-  filter_upwards [tendsto_norm_cocompact_atTop.eventually_ge_atTop 1] with y hy
-  rw [Real.norm_of_nonneg (by positivity), Real.norm_eq_abs,
-    show -(a.re + b.re + 2 * c - 1) = 1 - a.re - b.re - 2 * c by ring]
-  have h := hC (c + y * I) (by simp) (by simpa using hy)
-  rw [← barnesIntegrand_def] at h
-  simpa using h
+    (r := a.re + b.re + 2 * c - 1) (by simp; linarith) ?_
+  rw [show -(a.re + b.re + 2 * c - 1) = 1 - a.re - b.re - 2 * c by ring]
+  exact isBigO_barnesIntegrand_vertical a b hx c
 
 /-- The integrand is integrable on the lines `Re s = c + n`, `n ∈ ℕ`. -/
 private theorem integrable_barnesIntegrand_add_natCast {x c : ℝ} (hx : 0 ≤ x)
