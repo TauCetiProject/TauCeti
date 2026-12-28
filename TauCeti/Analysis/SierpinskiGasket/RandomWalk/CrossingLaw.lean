@@ -17,11 +17,12 @@ import TauCeti.Probability.Distributions.NegativeBinomial.Transforms
 probability `1/4`, so that `ν {k} = (1/4) (3/4)^(k - 2)` for `k ≥ 2` and `ν {0} = ν {1} = 0`.
 By Barlow's Lemma 2.16 it is the law of the time the simple random walk on the level-one graph
 of the gasket, started at the corner `p₀`, needs to reach `p₁` or `p₂`: the walk first steps to
-one of the two neighbours of `p₀`, and from there, at every step, it finishes with probability
-`1/4`. Since the level-`(n + 1)` graph is made of copies of the level-one graph, the crossing
-time of the level-`n` graph is then generation `n` of the Galton–Watson process with offspring
-law `ν` (Barlow, Proposition 2.17), which is how this law enters the scaling of the walks on the
-gasket.
+one of the two neighbours of `p₀`, and solving the first-step equations shows that the number of
+further steps is geometric on `{1, 2, …}` with parameter `1/4`; that is, at each of these steps the
+conditional probability of finishing, given that the walk has not finished before, is `1/4`. Since
+the level-`(n + 1)` graph is made of copies of the level-one graph, the crossing time of the
+level-`n` graph is then generation `n` of the Galton–Watson process with offspring law `ν`
+(Barlow, Proposition 2.17), which is how this law enters the scaling of the walks on the gasket.
 
 The moments recorded here are the inputs of the Galton–Watson moment formulas and limit
 theorems: `ν` has mean `5` (`integral_crossingLaw`, `offspringMean_crossingLaw`), variance `12`
@@ -78,6 +79,7 @@ theorem crossingLaw_real_singleton_add_two (k : ℕ) :
   rw [measureReal_def, crossingLaw_singleton_add_two, ENNReal.toReal_ofReal (by positivity)]
 
 /-- The crossing-time law gives no mass to `0` and `1`: a crossing takes at least two steps. -/
+@[simp]
 theorem crossingLaw_singleton_of_lt_two {k : ℕ} (hk : k < 2) : crossingLaw {k} = 0 := by
   have hpre : (· + 2) ⁻¹' ({k} : Set ℕ) = ∅ := by
     ext j

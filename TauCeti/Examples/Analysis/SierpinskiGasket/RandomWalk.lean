@@ -58,8 +58,8 @@ theorem crossingLaw_real_singleton_values :
     crossingLaw.real {0} = 0 ∧ crossingLaw.real {1} = 0 ∧ crossingLaw.real {2} = 1 / 4 ∧
       crossingLaw.real {3} = 3 / 16 ∧ crossingLaw.real {4} = 9 / 64 := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · simp [measureReal_def, crossingLaw_singleton_of_lt_two (k := 0) (by norm_num)]
-  · simp [measureReal_def, crossingLaw_singleton_of_lt_two (k := 1) (by norm_num)]
+  · simp [measureReal_def]
+  · simp [measureReal_def]
   · rw [crossingLaw_real_singleton_add_two 0]
     norm_num
   · rw [crossingLaw_real_singleton_add_two 1]

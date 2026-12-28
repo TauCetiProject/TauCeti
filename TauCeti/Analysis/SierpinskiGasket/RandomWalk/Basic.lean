@@ -85,6 +85,7 @@ theorem levelNetwork_walk_apply_singleton (x y : ↥(vertices n)) :
   · simp
 
 /-- The walk of the level network never stays at a vertex. -/
+@[simp]
 theorem levelNetwork_walk_apply_singleton_self (x : ↥(vertices n)) :
     (levelNetwork n).walk x {x} = 0 := by
   rw [levelNetwork_walk_apply_singleton]
@@ -157,25 +158,26 @@ theorem map_crossingTime_zero :
     filter_upwards [ae_walkLaw_apply_zero (cornerVertex 0 0),
       ae_walkLaw_forall_apply_succ_ne (cornerVertex 0 0)] with ω h0 hne
     -- The only vertices of `G₀` are the three corners, and the first step leaves `p₀`.
-    have hcorner (y : ↥(vertices 0)) : ∃ i, y = cornerVertex 0 i := by
-      obtain ⟨i, hi⟩ := mem_vertices_zero.1 y.property
-      exact ⟨i, Subtype.ext (hi.symm.trans (coe_cornerVertex 0 i).symm)⟩
     have h1 : ω 1 ∈ ({cornerVertex 0 1, cornerVertex 0 2} : Set ↥(vertices 0)) := by
-      obtain ⟨i, hi⟩ := hcorner (ω 1)
+      obtain ⟨i, hi⟩ := exists_cornerVertex_eq_iff.2 (ω 1).property
       have := hne 0
-      rw [h0, hi] at this
+      rw [h0, ← hi] at this
       fin_cases i
       · exact absurd rfl this
-      · exact Or.inl hi
-      · exact Or.inr hi
+      · exact Or.inl hi.symm
+      · exact Or.inr hi.symm
     have h0' : ω 0 ∉ ({cornerVertex 0 1, cornerVertex 0 2} : Set ↥(vertices 0)) := by
       simp [h0, Subtype.ext_iff, corner_injective.eq_iff]
+    have h2 : Function.hittingAfter ω {cornerVertex 0 1, cornerVertex 0 2} 0 = (1 : WithTop ℕ) := by
+      refine le_antisymm
+        ((Function.hittingAfter_le_of_mem zero_le_one h1).trans_eq WithTop.coe_one)
+        (Function.le_hittingAfter_iff.2 fun s _ hs => ?_)
+      rcases Nat.eq_zero_or_pos s with rfl | hs'
+      · exact absurd hs h0'
+      · exact WithTop.one_le_coe.2 hs'
+    -- `hittingAfter` takes values in `WithTop ℕ`, which is `ℕ∞` by definition, with the same `1`.
     rw [crossingTime_def]
-    refine le_antisymm (Function.hittingAfter_le_of_mem (zero_le_one) h1)
-      (Function.le_hittingAfter_iff.2 fun s _ hs => ?_)
-    rcases Nat.eq_zero_or_pos s with rfl | hs'
-    · exact absurd hs h0'
-    · exact WithTop.coe_le_coe.2 (Nat.one_le_iff_ne_zero.2 hs'.ne')
+    exact h2
   rw [Measure.map_congr h, Measure.map_const, measure_univ, one_smul]
 
 end TauCeti.SierpinskiGasket
