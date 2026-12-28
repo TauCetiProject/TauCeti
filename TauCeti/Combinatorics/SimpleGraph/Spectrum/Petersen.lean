@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.IndepNum
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Moore
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Multiplicity
 import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
+import TauCeti.Combinatorics.SimpleGraph.Kneser.RatioBound
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Johnson
 
 /-!
@@ -24,8 +25,10 @@ the spectrum of the Kneser graphs, `TauCeti.adjSpectrum_kneserGraph`.
 With `n = 10`, `d = 3` and `λₙ = -2`, Hoffman's ratio bound
 `α (d - λₙ) ≤ n (-λₙ)` (`SimpleGraph.indepNum_mul_le`) reads `5 α ≤ 20`, that is `α ≤ 4`, and the
 star of the `2`-subsets through a fixed point is an independent set with `4` vertices: the
-Petersen graph attains the ratio bound. Consequently every vertex outside an independent set of
-size `4` has exactly `-λₙ = 2` neighbours in it (`SimpleGraph.card_neighbor_inter_eq_of_eq`).
+Petersen graph attains the ratio bound, as every Kneser graph does
+(`TauCeti.indepNum_mul_sub_smallestEigenvalue_kneserGraph`). Consequently every vertex outside an
+independent set of size `4` has exactly `-λₙ = 2` neighbours in it
+(`SimpleGraph.card_neighbor_inter_eq_of_eq`, `TauCeti.card_neighborFinset_inter_kneserGraph`).
 
 ## Main results
 
@@ -125,16 +128,13 @@ theorem indepNum_mul_sub_smallestEigenvalue_petersenGraph :
 
 /-- Every vertex of the Petersen graph outside an independent set `S` of size `4` has exactly
 `2 = -λₙ` neighbours in `S`. This is the equality case of Hoffman's ratio bound
-(`SimpleGraph.card_neighbor_inter_eq_of_eq`). -/
+(`SimpleGraph.card_neighbor_inter_eq_of_eq`), the case `KG(5, 2)` of
+`TauCeti.card_neighborFinset_inter_kneserGraph`. -/
 theorem card_neighborFinset_inter_petersenGraph {S : Finset {s : Finset (Fin 5) | s.card = 2}}
     (hS : petersenGraph.IsIndepSet (S : Set {s : Finset (Fin 5) | s.card = 2})) (hcard : #S = 4)
     {v : {s : Finset (Fin 5) | s.card = 2}} (hv : v ∉ S) :
     #(petersenGraph.neighborFinset v ∩ S) = 2 := by
-  have h4 := indepNum_mul_sub_smallestEigenvalue_petersenGraph
-  rw [indepNum_petersenGraph] at h4
-  have h := card_neighbor_inter_eq_of_eq petersenGraph_card.2.1 hS
-    (by rw [hcard]; exact_mod_cast h4) hv
-  rw [smallestEigenvalue_petersenGraph, neg_neg] at h
-  exact_mod_cast h
+  simpa [Nat.choose] using
+    card_neighborFinset_inter_kneserGraph hS (by simp [hcard]) hv
 
 end TauCeti
