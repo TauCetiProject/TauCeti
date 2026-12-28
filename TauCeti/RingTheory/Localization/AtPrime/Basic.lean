@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import Mathlib.RingTheory.Spectrum.Prime.Defs
 
 import Mathlib.RingTheory.Localization.Ideal
+import Mathlib.RingTheory.Spectrum.Maximal.Localization
 
 /-!
 # Localizations at prime ideals
@@ -37,6 +39,11 @@ powers of a principal prime are its ordinary powers.
 
 * `Localization.AtPrime.under_maximalIdeal_pow_eq_span_pow`: `(𝔪 ^ n) ∩ A = (π ^ n)` for the
   localization at `(π)`.
+
+## Units
+
+* `Units.ext_of_localization_atPrime`: two units are equal if their images in the localization at
+  every prime ideal are equal.
 -/
 
 public section
@@ -104,3 +111,15 @@ theorem quotient_lift_residue_injective {B L : Type*}
       ((IsLocalRing.residue_eq_zero_iff _).mp hb)
 
 end IsLocalization.AtPrime
+
+/-- **Units are determined by localizations.** Two units of a commutative semiring `R` are equal if
+their images in the localization at every prime ideal are equal. -/
+theorem Units.ext_of_localization_atPrime {R : Type*} [CommSemiring R] {u v : Rˣ}
+    (h : ∀ p : PrimeSpectrum R,
+      Units.map
+          (algebraMap R (Localization.AtPrime p.asIdeal) : R →* Localization.AtPrime p.asIdeal) u =
+        Units.map
+          (algebraMap R (Localization.AtPrime p.asIdeal) : R →* Localization.AtPrime p.asIdeal) v) :
+    u = v :=
+  Units.ext <| PrimeSpectrum.toPiLocalization_injective R <| funext fun p ↦
+    congrArg Units.val (h p)

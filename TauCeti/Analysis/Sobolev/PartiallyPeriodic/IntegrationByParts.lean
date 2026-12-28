@@ -27,6 +27,8 @@ There is no boundary term, although `F` may be unbounded. So the partial derivat
   for maps to `ℝᴺ`.
 * `TauCeti.PartiallyPeriodicSobolev.inner_weakDeriv_inclusion_eq_neg`: the partial derivatives are
   skew-symmetric.
+* `TauCeti.PartiallyPeriodicSobolev.norm_weakDeriv_inclusion_sq`: `‖∂ᵢ x‖² = -⟪x, ∂ᵢ ∂ᵢ x⟫` for
+  `x : H²_Λ`.
 -/
 
 public section
@@ -69,6 +71,14 @@ theorem inner_weakDeriv_inclusion_self (i : Fin n) (x : sobolevSpace Λ 1) :
   have h := inner_weakDeriv_inclusion_eq_neg i x x
   rw [real_inner_comm (weakDeriv i x)] at h
   linarith
+
+/-- The squared norm of a partial derivative in `H⁰_Λ`, by integration by parts:
+`‖∂ᵢ x‖² = -⟪x, ∂ᵢ ∂ᵢ x⟫` for `x : H²_Λ`. -/
+theorem norm_weakDeriv_inclusion_sq (i : Fin n) (x : sobolevSpace Λ 2) :
+    ‖weakDeriv i (inclusion one_le_two x)‖ ^ 2 =
+      -⟪inclusion zero_le_two x, weakDeriv i (weakDeriv i x)⟫_ℝ := by
+  have h := inner_weakDeriv_inclusion_eq_neg i (inclusion one_le_two x) (weakDeriv i x)
+  rwa [inclusion_weakDeriv zero_le_one, inclusion_inclusion, real_inner_self_eq_norm_sq] at h
 
 /-- **Integration by parts for maps to `ℝᴺ`**, summed over the coordinates. -/
 theorem sum_setIntegral_weakDeriv_mul_eq_neg {N : ℕ} (hF : IsAddFundamentalDomain Λ F volume)

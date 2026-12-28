@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
+public import Mathlib.RingTheory.Kaehler.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Module
 public import Mathlib.Topology.Algebra.Nonarchimedean.Bases
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Basic
@@ -56,7 +57,11 @@ left ideals (`TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.centerLift`
   values on the differentials of the coordinates.
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.centerLift`: the case of coefficients in
   the center of an algebra.
+* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.mapCoeff`: the action of a continuous
+  linear map on the coefficients.
 * `TauCeti.LaurentCoordinateAlgebra.d`: the differential, a continuous derivation.
+* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.ofKaehler`: the map from the algebraic to
+  the continuous differentials.
 
 ## Main results
 
@@ -64,6 +69,13 @@ left ideals (`TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.centerLift`
   `ξ = ∑ f_(i,j) dq_(i,j)`.
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.linearMap_ext_of_continuous`: a
   continuous semilinear map is determined by its values on the `dq_(i,j)`.
+* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.inductionOn`: induction for closed
+  conditions, starting with the `dq_(i,j)`.
+* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.denseRange_ofKaehler`: the algebraic
+  differentials are dense in the continuous ones.
+* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.tendsto_lift`,
+  `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.continuous_lift_uncurry`: the lift depends
+  continuously on parameters.
 * `TauCeti.LaurentCoordinateAlgebra.proj_coeff_d`: the coefficients of `d x` in the stage `N` are
   the partial derivatives of the image of `x` in that stage.
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.lift_d_coord`: the values of the lift on
@@ -84,6 +96,7 @@ public section
 noncomputable section
 
 open Filter MvPolynomial Topology Uniformity
+open scoped KaehlerDifferential
 
 namespace TauCeti.LaurentCoordinateAlgebra
 
@@ -265,6 +278,66 @@ instance : CompleteSpace Ω := by
     obtain ⟨n₀, hn₀⟩ := key N
     exact eventually_atTop.2 ⟨n₀, fun n hn ↦ mem_stageKer.2 fun p hp ↦ by simp [hn₀ n hn p hp]⟩
 
+/-- Multiplication of continuous differentials by `f` is uniformly small when `f` is small. -/
+theorem exists_nat_forall_smul_mem_of_mem_nhds_zero {U : Set Ω} (hU : U ∈ 𝓝 0) :
+    ∃ N : ℕ, ∀ f : 𝒜, proj N f = 0 → ∀ ξ : Ω, f • ξ ∈ U := by
+  obtain ⟨N, -, hN⟩ := hasBasis_nhds_zero.mem_iff.1 hU
+  exact ⟨N, fun f hf ξ ↦ hN (smul_mem_stageKer hf ξ)⟩
+
+/-! ### Maps acting on the coefficients -/
+
+/-- The action `∑ f_(i,j) dq_(i,j) ↦ ∑ φ (f_(i,j)) dq_(i,j)` of a continuous linear map `φ` on the
+coefficients of a continuous differential. -/
+def mapCoeff (φ : 𝒜 →L[k] 𝒜) : Ω →ₗ[k] Ω where
+  toFun ξ := ofCoeff (fun p ↦ φ (coeff p ξ)) <| mem_completedDifferentialSubmodule.2 fun N ↦ by
+    obtain ⟨M, -, hM⟩ := (LaurentCoordinateAlgebra.hasBasis_nhds_zero.tendsto_iff
+      LaurentCoordinateAlgebra.hasBasis_nhds_zero).1 (φ.continuous.tendsto' 0 0 (map_zero φ))
+      N trivial
+    refine (finite_setOf_proj_coeff_ne_zero ξ (max M N)).subset fun p ⟨hp, hφ⟩ ↦
+      ⟨by omega, fun h ↦ hφ (hM _ (proj_eq_zero_of_le (le_max_left _ _) h))⟩
+  map_add' ξ η := ext fun p ↦ by simp
+  map_smul' r ξ := ext fun p ↦ by
+    simp only [coeff_ofCoeff, RingHom.id_apply, ← algebraMap_smul 𝒜 r, map_smul]
+    simp only [algebraMap_smul, map_smul]
+
+@[simp]
+theorem coeff_mapCoeff (φ : 𝒜 →L[k] 𝒜) (ξ : Ω) (p : ι × ℤ) :
+    coeff p (mapCoeff φ ξ) = φ (coeff p ξ) :=
+  coeff_ofCoeff _ p
+
+/-- The action on the coefficients is jointly continuous in the differential and in a parameter, if
+this holds for the linear maps. -/
+theorem continuous_mapCoeff_uncurry {T : Type*} [TopologicalSpace T] {φ : T → 𝒜 →L[k] 𝒜}
+    (hφ : Continuous fun y : T × 𝒜 ↦ φ y.1 y.2) :
+    Continuous fun y : T × Ω ↦ mapCoeff (φ y.1) y.2 := by
+  refine continuous_iff_continuousAt.2 fun ⟨t₀, ξ₀⟩ ↦ tendsto_sub_nhds_zero_iff.1 <|
+    hasBasis_nhds_zero.tendsto_right_iff.2 fun N _ ↦ ?_
+  have h₀ := hφ.tendsto (t₀, 0)
+  rw [nhds_prod_eq, map_zero] at h₀
+  obtain ⟨V, hV, W, hW, hVW⟩ :=
+    mem_prod_iff.1 (h₀ (LaurentCoordinateAlgebra.hasBasis_nhds_zero.mem_of_mem (i := N) trivial))
+  obtain ⟨M, -, hM⟩ := LaurentCoordinateAlgebra.hasBasis_nhds_zero.mem_iff.1 hW
+  have hsmall {t : T} (ht : t ∈ V) {f : 𝒜} (hf : proj (max M N) f = 0) : proj N (φ t f) = 0 :=
+    hVW (Set.mk_mem_prod ht (hM (proj_eq_zero_of_le (le_max_left _ _) hf)))
+  -- only finitely many coefficients of `ξ₀` do not vanish in the stage `max M N`
+  have hfin : ∀ᶠ t in 𝓝 t₀, ∀ p ∈ {p : ι × ℤ | -((max M N : ℕ) : ℤ) ≤ p.2 ∧
+      proj (max M N) (coeff p ξ₀) ≠ 0}, proj N (φ t (coeff p ξ₀) - φ t₀ (coeff p ξ₀)) = 0 :=
+    (eventually_all_finite (finite_setOf_proj_coeff_ne_zero ξ₀ _)).2 fun p _ ↦
+      tendsto_sub_nhds_zero_iff.2 ((hφ.comp (.prodMk_left (coeff p ξ₀))).tendsto t₀)
+        (LaurentCoordinateAlgebra.hasBasis_nhds_zero.mem_of_mem trivial)
+  have hξ : ∀ᶠ ξ in 𝓝 ξ₀, ξ - ξ₀ ∈ stageKer ι k (max M N) :=
+    tendsto_sub_nhds_zero_iff.2 tendsto_id (hasBasis_nhds_zero.mem_of_mem trivial)
+  rw [nhds_prod_eq]
+  filter_upwards [(hfin.and hV).prod_mk hξ] with ⟨t, ξ⟩ ⟨⟨ht, htV⟩, hξ⟩
+  refine mem_stageKer.2 fun p hp ↦ ?_
+  have hsub := hsmall htV (mem_stageKer.1 hξ p (by omega))
+  have hdiff : proj N (φ t (coeff p ξ₀) - φ t₀ (coeff p ξ₀)) = 0 := by
+    by_cases h : proj (max M N) (coeff p ξ₀) = 0
+    · rw [map_sub, hsmall htV h, hsmall (mem_of_mem_nhds hV) h, sub_zero]
+    · exact ht p ⟨by omega, h⟩
+  simp only [map_sub, coeff_mapCoeff] at hsub hdiff ⊢
+  rw [← sub_add_sub_cancel, hsub, hdiff, add_zero]
+
 /-! ### Semilinear maps out of the continuous differentials -/
 
 section Lift
@@ -337,16 +410,63 @@ variable {σ : LaurentCoordinateAlgebra ι k →+* S}
 theorem hasSum_lift (ξ : Ω) : HasSum (fun p ↦ σ (coeff p ξ) • m p) (lift σ hσ m hm ξ) :=
   (summable_smul σ hσ hm ξ).hasSum
 
+variable {T : Type*} {l : Filter T} {m' : T → ι × ℤ → M}
+
+/-- **The lift depends continuously on parameters.** Let the prescribed values `m' t (i,j)` depend
+on a parameter `t`. If they tend to zero as `j → -∞` uniformly in `i` and in `t` along a filter `l`,
+and tend to `m (i,j)` along `l` for each `(i,j)`, then the lift with the values `m' t` at `ξ` tends
+to the lift with the values `m` at `ξ₀`, as `t` tends to `l` and `ξ` to `ξ₀`. -/
+theorem tendsto_lift (hm' : ∀ t, Tendsto (m' t) (comap Prod.snd atBot) (𝓝 0))
+    (hunif : Tendsto (fun y : (ι × ℤ) × T ↦ m' y.2 y.1) (comap Prod.snd atBot ×ˢ l) (𝓝 0))
+    (hlim : ∀ p, Tendsto (m' · p) l (𝓝 (m p))) (ξ₀ : Ω) :
+    Tendsto (fun y : T × Ω ↦ lift σ hσ (m' y.1) (hm' y.1) y.2) (l ×ˢ 𝓝 ξ₀)
+      (𝓝 (lift σ hσ m hm ξ₀)) := by
+  refine tendsto_sub_nhds_zero_iff.1 <|
+    (IsLinearTopology.hasBasis_open_submodule S).tendsto_right_iff.2 fun U hU ↦ ?_
+  have hU₀ : (U : Set M) ∈ 𝓝 0 := hU.mem_nhds U.zero_mem
+  have hUc : IsClosed (U : Set M) := U.toAddSubgroup.isClosed_of_isOpen hU
+  obtain ⟨N₁, h₁, h₂⟩ := exists_nat_forall_smul_mem hσ hm hU₀
+  obtain ⟨P, hP, V, hV, hPV⟩ := mem_prod_iff.1 (hunif hU₀)
+  obtain ⟨N₂, -, h₃⟩ := (atBot_basis_Iio_neg_natCast.comap Prod.snd).mem_iff.1 hP
+  have hσN {N : ℕ} (hN : N₁ ≤ N) (f : 𝒜) (hf : proj N f = 0) (x : M) : σ f • x ∈ U :=
+    h₁ f (proj_eq_zero_of_le hN hf) x
+  -- only finitely many terms of `ξ₀` are not controlled by the coefficient or by the index
+  have hfin : ∀ᶠ t in l, ∀ p ∈ {p : ι × ℤ | -((max N₁ N₂ : ℕ) : ℤ) ≤ p.2 ∧
+      proj (max N₁ N₂) (coeff p ξ₀) ≠ 0}, m' t p - m p ∈ U :=
+    (eventually_all_finite (finite_setOf_proj_coeff_ne_zero ξ₀ _)).2 fun p _ ↦
+      tendsto_sub_nhds_zero_iff.2 (hlim p) hU₀
+  have hξ : ∀ᶠ ξ in 𝓝 ξ₀, ξ - ξ₀ ∈ stageKer ι k (max N₁ N₂) :=
+    tendsto_sub_nhds_zero_iff.2 tendsto_id (hasBasis_nhds_zero.mem_of_mem trivial)
+  filter_upwards [(hfin.and hV).prod_mk hξ] with ⟨t, ξ⟩ ⟨⟨ht, htV⟩, hξ⟩
+  have hm't (p : ι × ℤ) (hp : p.2 < -((max N₁ N₂ : ℕ) : ℤ)) : m' t p ∈ U :=
+    hPV (Set.mk_mem_prod (h₃ (by rw [Set.mem_preimage, Set.mem_Iio]; omega)) htV)
+  rw [← sub_add_sub_cancel _ (lift σ hσ (m' t) (hm' t) ξ₀), ← map_sub]
+  refine U.add_mem ?_ ?_
+  · exact (hasSum_lift hσ (hm' t) _).mem hUc fun p ↦
+      smul_mem_of_not_mem (hσN (le_max_left _ _)) hm't fun h ↦ h.2 (mem_stageKer.1 hξ p h.1)
+  · refine ((hasSum_lift hσ (hm' t) ξ₀).sub (hasSum_lift hσ hm ξ₀)).mem hUc fun p ↦ ?_
+    rw [← smul_sub]
+    by_cases hp : -((max N₁ N₂ : ℕ) : ℤ) ≤ p.2 ∧ proj (max N₁ N₂) (coeff p ξ₀) ≠ 0
+    · exact U.smul_mem _ (ht p hp)
+    · exact smul_mem_of_not_mem (m := fun p ↦ m' t p - m p) (hσN (le_max_left _ _))
+        (fun p hp ↦ U.sub_mem (hm't p hp) (h₂ p (by omega))) hp
+
+/-- **The lift is jointly continuous** in the differential and in a parameter `t`, if the prescribed
+values `m' t (i,j)` are continuous in `t` and tend to zero as `j → -∞`, uniformly in `i` and locally
+uniformly in `t`. -/
+theorem continuous_lift_uncurry [TopologicalSpace T]
+    (hm' : ∀ t, Tendsto (m' t) (comap Prod.snd atBot) (𝓝 0))
+    (hunif : ∀ t, Tendsto (fun y : (ι × ℤ) × T ↦ m' y.2 y.1) (comap Prod.snd atBot ×ˢ 𝓝 t) (𝓝 0))
+    (hcont : ∀ p, Continuous (m' · p)) :
+    Continuous fun y : T × Ω ↦ lift σ hσ (m' y.1) (hm' y.1) y.2 :=
+  continuous_iff_continuousAt.2 fun ⟨t, ξ⟩ ↦ by
+    rw [ContinuousAt, nhds_prod_eq]
+    exact tendsto_lift hσ (hm' t) hm' (hunif t) (fun p ↦ (hcont p).tendsto t) ξ
+
 /-- The lift is continuous. -/
-theorem continuous_lift : Continuous (lift σ hσ m hm) := by
-  refine continuous_of_continuousAt_zero _ ?_
-  rw [ContinuousAt, map_zero,
-    hasBasis_nhds_zero.tendsto_iff (IsLinearTopology.hasBasis_open_submodule S)]
-  intro U hU
-  obtain ⟨N, h₁, h₂⟩ := exists_nat_forall_smul_mem hσ hm (hU.mem_nhds U.zero_mem)
-  exact ⟨N, trivial, fun ξ hξ ↦
-    (hasSum_lift hσ hm ξ).mem (U.toAddSubgroup.isClosed_of_isOpen hU) fun p ↦
-      smul_mem_of_not_mem h₁ h₂ fun h ↦ h.2 (mem_stageKer.1 hξ p h.1)⟩
+theorem continuous_lift : Continuous (lift σ hσ m hm) :=
+  (continuous_lift_uncurry (T := Unit) hσ (fun _ ↦ hm) (fun _ ↦ hm.comp tendsto_fst)
+    fun _ ↦ continuous_const).comp (.prodMk_right ())
 
 end Lift
 
@@ -511,6 +631,14 @@ theorem proj_coeff_d {N : ℕ} (p : StageIndex ι N) (x : 𝒜) :
     rw [dPoly_mul, dPoly_X]
     simp only [map_add, map_smul, smul_eq_mul, map_mul, Derivation.leibniz, hf, hX]
 
+/-- A map on the coefficients which kills `0` and `1`, for instance a derivation, kills the
+differentials of the coordinates. -/
+theorem CompletedDifferential.mapCoeff_d_coord {φ : 𝒜 →L[k] 𝒜} (hφ : φ 1 = 0) (i : ι) (j : ℤ) :
+    mapCoeff φ (d ι k (coord i j)) = 0 := by
+  classical
+  ext1 p
+  rw [coeff_mapCoeff, coeff_d_coord, apply_ite φ, hφ, map_zero, ite_self, map_zero]
+
 /-- The differential of a function which vanishes in the stage `N` vanishes in the stage `N`. -/
 theorem d_mem_stageKer {N : ℕ} {x : 𝒜} (hx : proj N x = 0) : d ι k x ∈ stageKer ι k N :=
   mem_stageKer.2 fun p hp ↦ by rw [proj_coeff_d ⟨p, hp⟩, hx, map_zero]
@@ -534,6 +662,17 @@ theorem hasSum_coeff_smul_d_coord (ξ : Ω) :
   · have : proj N (coeff p ξ) = 0 := by_contra fun h ↦ hps (hs (by simpa using ⟨hp, h⟩))
     simp [this]
 
+/-- **Induction for continuous differentials**: a closed condition which is stable under sums and
+multiples holds for all continuous differentials if it holds for the differentials of the
+coordinates. -/
+@[elab_as_elim]
+theorem inductionOn {motive : Ω → Prop} (ξ : Ω) (isClosed : IsClosed {ξ | motive ξ})
+    (zero : motive 0) (d_coord : ∀ i j, motive (d ι k (coord i j)))
+    (smul : ∀ (f : 𝒜) (ξ : Ω), motive ξ → motive (f • ξ))
+    (add : ∀ ξ η : Ω, motive ξ → motive η → motive (ξ + η)) : motive ξ :=
+  isClosed.mem_of_tendsto (hasSum_coeff_smul_d_coord ξ) <| .of_forall fun _ ↦
+    Finset.sum_induction _ motive add zero fun p _ ↦ smul _ _ (d_coord p.1 p.2)
+
 /-- A continuous semilinear map from the continuous differentials to a Hausdorff module is
 determined by its values on the differentials of the coordinates. -/
 theorem linearMap_ext_of_continuous {S M : Type*} [Semiring S] [AddCommMonoid M] [Module S M]
@@ -544,6 +683,24 @@ theorem linearMap_ext_of_continuous {S M : Type*} [Semiring S] [AddCommMonoid M]
   convert (hasSum_coeff_smul_d_coord ξ).map ψ hψ using 1
   ext p
   simp [h]
+
+variable (ι k) in
+/-- The map from the algebraic to the continuous differentials of the coordinate algebra,
+`f dg ↦ f dg`. -/
+def ofKaehler : Ω[𝒜⁄k] →ₗ[𝒜] Ω :=
+  (d ι k).liftKaehlerDifferential
+
+/-- The map from the algebraic to the continuous differentials sends `df` to `df`. -/
+@[simp]
+theorem ofKaehler_D (f : 𝒜) : ofKaehler ι k (KaehlerDifferential.D k 𝒜 f) = d ι k f :=
+  (d ι k).liftKaehlerDifferential_comp_D f
+
+/-- The algebraic differentials are dense in the continuous ones: every continuous differential is
+the sum of a series with terms `f dg`. -/
+theorem denseRange_ofKaehler : DenseRange (ofKaehler ι k) := fun ξ ↦
+  mem_closure_of_tendsto (hasSum_coeff_smul_d_coord ξ) <| .of_forall fun _ ↦
+    (LinearMap.range (ofKaehler ι k)).sum_mem fun _ _ ↦ Submodule.smul_mem _ _
+      ⟨KaehlerDifferential.D k 𝒜 _, ofKaehler_D _⟩
 
 section Lift
 
@@ -642,6 +799,27 @@ theorem hasSum_centerLift (ξ : Ω) :
   unfold centerLift
   refine (hasSum_lift _ hm ξ).congr_fun fun p ↦ ?_
   rw [smul_eq_mul, RingHom.coe_coe, AlgHom.comp_apply, Subalgebra.val_apply]
+
+/-- The lift with central coefficients depends continuously on parameters: the case of
+`TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.tendsto_lift` for coefficients in the
+center. -/
+theorem tendsto_centerLift {T : Type*} {l : Filter T} {m' : T → ι × ℤ → B}
+    (hm' : ∀ t, Tendsto (m' t) (comap Prod.snd atBot) (𝓝 0))
+    (hunif : Tendsto (fun y : (ι × ℤ) × T ↦ m' y.2 y.1) (comap Prod.snd atBot ×ˢ l) (𝓝 0))
+    (hlim : ∀ p, Tendsto (m' · p) l (𝓝 (m p))) (ξ₀ : Ω) :
+    Tendsto (fun y : T × Ω ↦ centerLift c hc (m' y.1) (hm' y.1) y.2) (l ×ˢ 𝓝 ξ₀)
+      (𝓝 (centerLift c hc m hm ξ₀)) :=
+  tendsto_lift _ hm hm' hunif hlim ξ₀
+
+/-- The lift with central coefficients is jointly continuous in the differential and in a parameter:
+the case of `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.continuous_lift_uncurry` for
+coefficients in the center. -/
+theorem continuous_centerLift_uncurry {T : Type*} [TopologicalSpace T] {m' : T → ι × ℤ → B}
+    (hm' : ∀ t, Tendsto (m' t) (comap Prod.snd atBot) (𝓝 0))
+    (hunif : ∀ t, Tendsto (fun y : (ι × ℤ) × T ↦ m' y.2 y.1) (comap Prod.snd atBot ×ˢ 𝓝 t) (𝓝 0))
+    (hcont : ∀ p, Continuous (m' · p)) :
+    Continuous fun y : T × Ω ↦ centerLift c hc (m' y.1) (hm' y.1) y.2 :=
+  continuous_lift_uncurry _ hm' hunif hcont
 
 /-- The lift with central coefficients is continuous. -/
 theorem continuous_centerLift : Continuous (centerLift c hc m hm) :=

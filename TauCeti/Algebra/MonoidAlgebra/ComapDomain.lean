@@ -37,8 +37,9 @@ representations `Representation.ofMulAction`.
 * `MonoidAlgebra.comapDomain_smul`: `comapDomain` commutes with scalar multiplication.
 * `MonoidAlgebra.comapDomainLinearMap`: along an injective monoid homomorphism, `comapDomain` as
   an `R`-linear map, with its coefficients, `MonoidAlgebra.comapDomainLinearMap_id`,
-  `MonoidAlgebra.comapDomainLinearMap_comp` and `MonoidAlgebra.comapDomainLinearMap_one`, and
-  its commutation with a change of coefficients, `MonoidAlgebra.comapDomainLinearMap_mapRingHom`.
+  `MonoidAlgebra.comapDomainLinearMap_comp`, `MonoidAlgebra.comapDomainLinearMap_one` and
+  `MonoidAlgebra.comapDomainLinearMap_mapDomain`, and its commutation with a change of
+  coefficients, `MonoidAlgebra.comapDomainLinearMap_mapRingHom`.
 * `MonoidAlgebra.comapDomain_mapDomain`: `comapDomain f` is a retraction of `mapDomain f`.
 * `MonoidAlgebra.comapDomainOfFinite`: for finite `M`, pulling coefficients back along any map
   `f : M → N`, as an `R`-linear map, with its coefficients and its equivariance
@@ -158,6 +159,12 @@ noncomputable def comapDomainLinearMap (f : H →* G) (hf : Function.Injective f
 theorem coeff_comapDomainLinearMap (f : H →* G) (hf : Function.Injective f) (x : MonoidAlgebra R G)
     (h : H) : (comapDomainLinearMap f hf x).coeff h = x.coeff (f h) := by
   simp [comapDomainLinearMap]
+
+/-- Restriction of coefficients along `f` is a left inverse of `mapDomain f`. -/
+@[simp]
+theorem comapDomainLinearMap_mapDomain (f : H →* G) (hf : Function.Injective f)
+    (x : MonoidAlgebra R H) : comapDomainLinearMap f hf (mapDomain f x) = x :=
+  comapDomain_mapDomain f hf x
 
 /-- Restriction of coefficients along the identity is the identity. -/
 @[simp]

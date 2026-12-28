@@ -35,10 +35,15 @@ a scalar is central.
   automorphism of the identity functor. It is monoidal.
 * `TauCeti.HopfAlgebra.IsCentralPoint.comoduleNatIso_hom_app`,
   `TauCeti.HopfAlgebra.IsCentralPoint.comoduleNatIso_inv_app`: its components.
+* `TauCeti.HopfAlgebra.IsCentralPoint.comoduleNatIso_hom_app_eq_smul_id`,
+  `TauCeti.HopfAlgebra.IsCentralPoint.comoduleNatIso_hom_app_eq_smul_id_of_endOfPoint`: the
+  component at a representation on which the point acts by a scalar.
 * `TauCeti.HopfAlgebra.IsCentralPoint.comoduleNatIso_one`,
   `TauCeti.HopfAlgebra.IsCentralPoint.comoduleNatIso_mul`,
   `TauCeti.HopfAlgebra.IsCentralPoint.comoduleNatIso_symm`: compatibility with the product and the
   inverse of points.
+* `TauCeti.HopfAlgebra.IsCentralPoint.comoduleNatIso_hom_comp_hom_of_mul_self_eq_one`: a central
+  point of square one gives an automorphism of square one.
 -/
 
 public section
@@ -164,6 +169,26 @@ theorem comoduleNatIso_inv_app_apply (m : M) :
   rw [comoduleNatIso_inv_app]
   exact (ofHom_apply _ m).trans (hg.inv.comoduleHom_apply m)
 
+variable {M} in
+/-- If a central point acts on `M` by the scalar `c`, then the automorphism is `c • 𝟙 M` on `M`. -/
+theorem comoduleNatIso_hom_app_eq_smul_id {c : R}
+    (hM : ∀ m : M, Comodule.basePointsRepresentation (H := H) M g m = c • m) :
+    hg.comoduleNatIso.hom.app M = c • 𝟙 M := by
+  rw [comoduleNatIso_hom_app]
+  refine hom_ext_toLinearMap (LinearMap.ext fun m ↦ ?_)
+  rw [ofHom_hom, comoduleHom_toLinearMap, hM, hom_smul, ComoduleCat.toLinearMap_smul,
+    toLinearMap_id, LinearMap.smul_apply, LinearMap.id_apply]
+
+variable {M} in
+/-- If a central point acts on `R ⊗[R] M` by the scalar `c`, then the automorphism is `c • 𝟙 M` on
+`M`. -/
+theorem comoduleNatIso_hom_app_eq_smul_id_of_endOfPoint {c : R}
+    (hM : Comodule.endOfPoint M g.ofConv = c • LinearMap.id) :
+    hg.comoduleNatIso.hom.app M = c • 𝟙 M :=
+  hg.comoduleNatIso_hom_app_eq_smul_id fun m ↦ by
+    rw [Comodule.basePointsRepresentation_apply, hM, LinearMap.smul_apply, LinearMap.id_apply,
+      map_smul, TensorProduct.lid_tmul, one_smul]
+
 /-- The unit point acts by the identity. -/
 @[simp]
 theorem comoduleNatIso_one :
@@ -182,6 +207,17 @@ theorem comoduleNatIso_mul {g' : WithConv (H →ₐ[R] R)} (hg' : IsCentralPoint
   rw [comoduleNatIso_hom_app_apply, map_mul, mul_apply_eq_comp, Iso.trans_hom,
     NatTrans.comp_app, ConcreteCategory.comp_apply, comoduleNatIso_hom_app_apply,
     comoduleNatIso_hom_app_apply]
+
+/-- If the square of a central point is the unit point, then the square of its action is the
+identity. -/
+theorem comoduleNatIso_hom_comp_hom_of_mul_self_eq_one (h : g * g = 1) :
+    (hg.comoduleNatIso : 𝟭 (FGComoduleCat.{u, v, w} R H) ≅ _).hom ≫ hg.comoduleNatIso.hom =
+      𝟙 _ := by
+  have h1 {g' : WithConv (H →ₐ[R] R)} (hg' : IsCentralPoint g') (h' : g' = 1) :
+      hg'.comoduleNatIso = Iso.refl (𝟭 (FGComoduleCat.{u, v, w} R H)) := by
+    subst h'
+    exact comoduleNatIso_one
+  rw [← Iso.trans_hom, ← comoduleNatIso_mul, h1 _ h, Iso.refl_hom]
 
 /-- The inverse of the action of a central point is the action of the inverse point. -/
 theorem comoduleNatIso_symm :
