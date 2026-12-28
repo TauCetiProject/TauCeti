@@ -40,7 +40,7 @@ theorem trace_tensorProduct_map {R M N : Type*} [CommSemiring R]
       trace_eq_matrix_trace R c]
     simp only [Matrix.trace, Fintype.sum_prod_type, Finset.sum_mul_sum]
     simp [toMatrix_apply, mul_comm]
-  rw [TauCeti.LinearMap.trace_eq_zero_of_not_finite h, zero_apply]
+  rw [TauCeti.LinearMap.trace_eq_zero_of_not_finite h, LinearMap.zero_apply]
   by_cases hM : Module.Finite R M
   · have hN : ¬Module.Finite R N := fun _ ↦ h inferInstance
     simp [TauCeti.LinearMap.trace_eq_zero_of_not_finite hN]
