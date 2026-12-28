@@ -57,7 +57,7 @@ many sets of any family that covers every set of finite measure, up to a null se
 many of its members
 (`MeasureTheory.AEFinStronglyMeasurable.exists_countable_ae_mem_biUnion_of_ne_zero`).
 
-If `‖g‖ w` is integrable for a weight `w` that is positive almost everywhere, then `g` vanishes
+If `‖g‖ w` is integrable for a weight `w` that is nonzero almost everywhere, then `g` vanishes
 almost everywhere off a set on which the measure is σ-finite
 (`TauCeti.exists_sigmaFinite_restrict_of_integrable_norm_mul`); this reduces integrals against an
 arbitrary measure to integrals against a σ-finite one.
@@ -287,10 +287,10 @@ end TauCeti
 
 namespace TauCeti
 
-/-- If `‖g‖ w` is integrable for a weight `w` that is positive almost everywhere, then `g` vanishes
+/-- If `‖g‖ w` is integrable for a weight `w` that is nonzero almost everywhere, then `g` vanishes
 almost everywhere off a set on which `μ` is σ-finite. -/
 theorem exists_sigmaFinite_restrict_of_integrable_norm_mul {α E : Type*} [MeasurableSpace α]
-    {μ : Measure α} [NormedAddCommGroup E] {g : α → E} {w : α → ℝ} (hw : ∀ᵐ v ∂μ, 0 < w v)
+    {μ : Measure α} [NormedAddCommGroup E] {g : α → E} {w : α → ℝ} (hw : ∀ᵐ v ∂μ, w v ≠ 0)
     (hint : Integrable (fun v ↦ ‖g v‖ * w v) μ) :
     ∃ t, SigmaFinite (μ.restrict t) ∧ ∀ᵐ v ∂μ, v ∉ t → g v = 0 := by
   have hf := hint.aefinStronglyMeasurable
@@ -298,6 +298,6 @@ theorem exists_sigmaFinite_restrict_of_integrable_norm_mul {α E : Type*} [Measu
   have h0 := hf.ae_eq_zero_compl
   rw [Filter.EventuallyEq, ae_restrict_iff' hf.measurableSet.compl] at h0
   filter_upwards [h0, hw] with v hv hv0 hvt
-  simpa [hv0.ne'] using hv hvt
+  simpa [hv0] using hv hvt
 
 end TauCeti

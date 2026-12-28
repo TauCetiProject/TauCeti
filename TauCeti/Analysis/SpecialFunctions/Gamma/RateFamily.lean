@@ -126,7 +126,7 @@ theorem integrableOn_cpow_mul_integral_mul_exp_neg_mul_Ioi (hs : 0 < s.re)
     IntegrableOn (fun x : ℝ => (x : ℂ) ^ (s - 1) * ∫ v, g v * cexp (-(r v * x)) ∂μ) (Ioi 0) := by
   -- pass to the σ-finite restriction of `μ` off which `g` vanishes
   obtain ⟨t, _, hgt⟩ := exists_sigmaFinite_restrict_of_integrable_norm_mul
-    (hr0.mono fun _ hv => Real.rpow_pos_of_pos hv _) hint
+    (hr0.mono fun _ hv => (Real.rpow_pos_of_pos hv _).ne') hint
   refine (integrableOn_cpow_mul_integral_mul_exp_neg_mul_Ioi_of_sFinite (μ := μ.restrict t) hs
     hr.restrict (ae_restrict_of_ae hr0) hint.restrict).congr_fun (fun x _ => ?_) measurableSet_Ioi
   dsimp only
@@ -144,7 +144,7 @@ theorem integral_cpow_mul_integral_mul_exp_neg_mul_Ioi (hs : 0 < s.re)
       Gamma s * ∫ v, g v * r v ^ (-s) ∂μ := by
   -- pass to the σ-finite restriction of `μ` off which `g` vanishes
   obtain ⟨t, _, hgt⟩ := exists_sigmaFinite_restrict_of_integrable_norm_mul
-    (hr0.mono fun _ hv => Real.rpow_pos_of_pos hv _) hint
+    (hr0.mono fun _ hv => (Real.rpow_pos_of_pos hv _).ne') hint
   have h := integral_cpow_mul_integral_mul_exp_neg_mul_Ioi_of_sFinite (μ := μ.restrict t) hs
     hr.restrict
     (ae_restrict_of_ae hr0) hint.restrict
