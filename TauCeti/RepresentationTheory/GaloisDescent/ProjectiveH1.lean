@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.GeneralLinearGroup.Center
 /-!
 # Injectivity of the connecting map `H¹(G, PGL(V)) → H²(G, Lˣ)`
 
-Let a finite group `G` act faithfully on a field `L`, and semilinearly on a finite-dimensional
+Let a finite group `G` act faithfully on a field `L`, and semilinearly on an arbitrary
 `L`-vector space `V`. Then `G` acts on `V ≃ₗ[L] V` by conjugation. For a central extension
 `1 → M → (V ≃ₗ[L] V) → C → 1` of `G`-groups, the connecting map `H¹(G, C) → H²(G, M)`
 (`TauCeti.NonabelianH1.IsGroupExtension.obstruction`) is injective. For `M = Lˣ`, embedded as the
@@ -155,10 +155,10 @@ private theorem twistedAction_operator [Nontrivial V] (hf : ∀ x v, defect b x 
 
 end Operators
 
-variable [Finite G] [FaithfulSMul G L] [FiniteDimensional L V]
+variable [Finite G] [FaithfulSMul G L]
 
 /-- **Hilbert's Theorem 90 for functions with the same central defect.** Let a finite group `G` act
-faithfully on the field `L` and semilinearly on a finite-dimensional `L`-vector space `V`. If two
+faithfully on the field `L` and semilinearly on an arbitrary `L`-vector space `V`. If two
 functions `b`, `b' : G → (V ≃ₗ[L] V)` have the same defect, and it takes central values, then
 `b' g = a⁻¹ * b g * g • a` for some `a`. For the defect `1` the functions are cocycles, and the
 statement is Hilbert's Theorem 90 for the general linear group of `V`. -/
@@ -168,8 +168,7 @@ theorem exists_eq_inv_mul_mul_smul_of_defect_eq {b b' : G → V ≃ₗ[L] V}
   rcases subsingleton_or_nontrivial V with _ | _
   · exact ⟨1, fun g ↦ LinearEquiv.ext fun v ↦ Subsingleton.elim _ _⟩
   choose f hf using fun x ↦ LinearEquiv.mem_center_iff_exists_units_smul.1 (hb x)
-  have : FiniteDimensional (FixedPoints.subfield G L) V := .trans _ L V
-  obtain ⟨a, ha⟩ := (twistedAction hf (h ▸ hf)).exists_linearEquiv_of_finrank_eq
+  obtain ⟨a, ha⟩ := (twistedAction hf (h ▸ hf)).exists_linearEquiv_of_lift_rank_eq
     (MulSemiringAction.toAlgEquiv_injective _ L) (twistedAction hf hf) rfl
   refine ⟨a, fun g ↦ LinearEquiv.ext fun v ↦ ?_⟩
   have hv := ha g (g⁻¹ • v)
@@ -186,7 +185,7 @@ variable [TopologicalSpace G] [ContinuousMul G] [TopologicalSpace (V ≃ₗ[L] V
   [ContinuousSMul G M] {i : Multiplicative M →ₜ* (V ≃ₗ[L] V)} {p : (V ≃ₗ[L] V) →ₜ* C}
 
 /-- **Injectivity of the connecting map for projective linear groups.** Let a finite group `G` act
-faithfully on the field `L` and semilinearly on a finite-dimensional `L`-vector space `V`. For a
+faithfully on the field `L` and semilinearly on an arbitrary `L`-vector space `V`. For a
 central extension `1 → M → (V ≃ₗ[L] V) → C → 1` of `G`-groups, the connecting map
 `H¹(G, C) → H²(G, M)` is injective. If `M` is the group of all scalars `Lˣ`, then `C` is the
 projective linear group of `V`; the quotients by smaller groups of scalars are included. -/

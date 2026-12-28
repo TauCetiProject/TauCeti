@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 import Mathlib.Tactic.NormNum
 import TauCeti.Probability.MarkovChain.Examples.TwoState.AsymptoticVariance
 import TauCeti.Probability.MarkovChain.Examples.TwoState.Autocovariance

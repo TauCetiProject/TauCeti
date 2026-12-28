@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.Algebra.Polynomial.Div
+import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -25,7 +27,9 @@ level `k` is contained in that of `p(f)` at `p(μ)`
 the spectral mapping theorem for the characteristic roots of `p(f)`.
 
 The generalized eigenspace of `f` at `μ` of finite level `k` is the kernel of `(X - μ) ^ k`
-evaluated at `f` (`Module.End.genEigenspace_nat_eq_ker_aeval`).
+evaluated at `f` (`Module.End.genEigenspace_nat_eq_ker_aeval`), and on it a polynomial in `f` acts
+through its Taylor expansion at `μ` truncated below `k`
+(`Module.End.aeval_apply_eq_sum_of_mem_genEigenspace`).
 
 Along a divisibility `p ∣ q`, a vector killed by `p(f)` is killed by `q(f)`
 (`Module.End.aeval_apply_eq_zero_of_dvd`), and one killed by a power of `p(f)` is killed by the
@@ -68,6 +72,28 @@ theorem genEigenspace_nat_eq_ker_aeval {R M : Type*} [CommRing R] [AddCommGroup 
     (f : End R M) (μ : R) (k : ℕ) :
     f.genEigenspace μ k = LinearMap.ker (aeval f ((X - C μ) ^ k)) := by
   rw [genEigenspace_nat, map_pow, map_sub, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one]
+
+/-- **Polynomials on a generalized eigenspace.** On a vector `v` of the generalized eigenspace of
+`f` at `μ` of level `k`, the value of a polynomial `p` at `f` is given by the Taylor expansion of
+`p` at `μ`, truncated below `k`: `p(f) v = ∑_{j < k} (D_j p)(μ) • (f - μ)^j v`, with `D_j` the
+`j`-th Hasse derivative. -/
+theorem aeval_apply_eq_sum_of_mem_genEigenspace {R M : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] (p : R[X]) {f : End R M} {μ : R} {k : ℕ} {v : M}
+    (hv : v ∈ f.genEigenspace μ k) :
+    aeval f p v = ∑ j ∈ Finset.range k, (hasseDeriv j p).eval μ • ((f - μ • 1) ^ j) v := by
+  rw [mem_genEigenspace_nat, LinearMap.mem_ker] at hv
+  have ht : aeval f p = aeval (f - μ • 1) (taylor μ p) := by
+    rw [taylor_apply, aeval_comp, map_add, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one,
+      sub_add_cancel]
+  rw [ht, aeval_eq_sum_range' (n := max (p.natDegree + 1) k)
+    (by rw [natDegree_taylor]; omega), LinearMap.sum_apply]
+  -- The terms of order at least `k` vanish on `v`.
+  rw [← Finset.sum_subset (Finset.range_subset_range.2 (le_max_right _ _)) fun j _ hj ↦ ?_]
+  · refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [LinearMap.smul_apply, taylor_coeff]
+  · rw [Finset.mem_range, not_lt] at hj
+    rw [LinearMap.smul_apply, ← Nat.sub_add_cancel hj, pow_add, mul_apply_eq_comp, hv, map_zero,
+      smul_zero]
 
 /-- The generalized eigenspace of an endomorphism `f` at `μ` of level `k` is contained in the
 generalized eigenspace of `p(f)` at `p(μ)` of the same level. -/

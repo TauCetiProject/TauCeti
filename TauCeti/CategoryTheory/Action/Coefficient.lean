@@ -41,6 +41,7 @@ is in `TauCeti/CategoryTheory/Monoidal/Rigid/Functor/Action.lean`.
 
 * `Action.coefficient`: the matrix coefficient of `a : A ⟶ M.V` and `b : M.V ⟶ B`.
 * `Action.coefficient_comp_hom_left`: invariance under equivariant morphisms.
+* `Action.coefficient_iso`: transport of both endpoints along an equivariant isomorphism.
 * `Action.coefficient_mul_right` and `Action.coefficient_mul_left`: invariance under elements that
   fix `a` or `b`.
 * `Action.coefficient_sumElim_eq_mul_inv` and `Action.coefficient_sumElim_conj`: for two blocks of
@@ -102,6 +103,13 @@ theorem coefficient_comp_hom_left {N : Action V Γ} (g : M ⟶ N) (a : A ⟶ M.V
     (γ : Γ) : N.coefficient (a ≫ g.hom) b γ = M.coefficient a (g.hom ≫ b) γ := by
   simp only [coefficient_def, Category.assoc]
   rw [← reassoc_of% (g.comm γ)]
+
+variable {M} in
+/-- Transporting both endpoints along an equivariant isomorphism preserves a coefficient. -/
+@[simp]
+theorem coefficient_iso {N : Action V Γ} (e : M ≅ N) (a : A ⟶ M.V) (b : M.V ⟶ B) (γ : Γ) :
+    N.coefficient (a ≫ e.hom.hom) (e.inv.hom ≫ b) γ = M.coefficient a b γ := by
+  rw [coefficient_comp_hom_left, hom_inv_hom_assoc]
 
 variable {a} in
 /-- If `δ` fixes `a`, then the coefficients at `γ * δ` and at `γ` are equal. -/

@@ -44,9 +44,11 @@ other than the identity fixes it
 (`TauCeti.SymplecticForm.IsConnectingTrajectory.eq_zero_of_comp_add_eq`). A pointwise limit of
 translates of one connecting trajectory, along an ultrafilter, is again a translate of it, or the
 stationary cylinder over one of its ends
-(`TauCeti.SymplecticForm.IsConnectingTrajectory.eq_comp_add_or_eq_of_tendsto`). If `K` is compact,
-`ω` tames `J` on `K` and the ends are orbits, the actions of the loops of `u` tend to the actions of
-the ends
+(`TauCeti.SymplecticForm.IsConnectingTrajectory.eq_comp_add_or_eq_of_tendsto`), so if the ends are
+different and the translates converge to the trajectory itself, the translations tend to zero
+(`TauCeti.SymplecticForm.IsConnectingTrajectory.tendsto_zero_of_tendsto_comp_add`). If `K` is
+compact, `ω` tames `J` on `K` and the ends are orbits, the actions of the loops of `u` tend to the
+actions of the ends
 (`TauCeti.SymplecticForm.IsConnectingTrajectory.tendsto_hamiltonianAction_atBot` and
 `TauCeti.SymplecticForm.IsConnectingTrajectory.tendsto_hamiltonianAction_atTop`), since the
 derivative of `u` is bounded: the symplectic form of a vector space is exact, so no sphere bubbles
@@ -232,6 +234,16 @@ theorem eq_comp_add_or_eq_of_tendsto
   · refine .inr (.inr fun z ↦ tendsto_nhds_unique (hf z) ?_)
     have := (h.tendstoUniformly_atTop.tendsto_at z.2).comp (tendsto_atTop_add_const_left _ z.1 ha)
     exact this.congr fun k ↦ congrArg u (by ext <;> simp)
+
+/-- **Small motion forces a small translation.** If the translates `u(s + a_k, t)` of a connecting
+trajectory with different ends converge pointwise to `u` itself, then `a_k → 0`. -/
+theorem tendsto_zero_of_tendsto_comp_add (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
+    (hne : x₀ ≠ x₁) {ι : Type*} {l : Filter ι} {a : ι → ℝ}
+    (hf : ∀ z, Tendsto (fun k ↦ u (z + (a k, 0))) l (𝓝 (u z))) : Tendsto a l (𝓝 0) := by
+  refine (tendsto_iff_ultrafilter _ _ _).2 fun g hg ↦ ?_
+  rcases h.eq_comp_add_or_eq_of_tendsto fun z ↦ (hf z).mono_left hg with ⟨c, hc, he⟩ | he | he
+  · exact h.eq_zero_of_comp_add_eq hne he ▸ hc
+  all_goals exact absurd he (h.not_forall_eq_apply_snd hne)
 
 /-- The derivative `∂_s u` of a connecting trajectory that is not stationary does not
 vanish identically. -/

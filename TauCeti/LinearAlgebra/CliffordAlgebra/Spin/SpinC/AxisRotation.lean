@@ -42,12 +42,15 @@ the plane field, as a complex line; that identification of line bundles is
 
 ## Main definitions
 
+* `TauCeti.axisSpinCircle`: the circle `c(z) = Re z + Im z e₂ e₁` of `Spin(3)` over the rotations
+  about the first axis.
 * `TauCeti.axisSpinCLift`: the lift `SO(2) → Spinᶜ(3)`.
 
 ## Main results
 
 * `TauCeti.toSpecialOrthogonal_axisSpinCLift_apply`,
   `TauCeti.toSpecialOrthogonal_comp_axisSpinCLift`: the rotation of `axisSpinCLift g` is `g`.
+* `TauCeti.axisSpinCLift_eq_mk`: the rotation of angle `z²` lifts to `[c(z), z]`.
 * `TauCeti.det_axisSpinCLift`: the determinant character of `axisSpinCLift g` is the angle of
   `g`.
 
@@ -69,6 +72,38 @@ namespace TauCeti
 /-- The Euclidean space `ℝ³`. -/
 local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 
+/-- **The circle of `Spin(3)` over the rotations about the first axis**,
+`c(z) = Re z + Im z e₂ e₁`, which rotates the plane `⟨e₁, e₂⟩` by `z²`. The lift
+`TauCeti.axisSpinCLift` of the rotation of angle `z²` is `[c(z), z]`
+(`TauCeti.axisSpinCLift_eq_mk`). -/
+def axisSpinCircle : Circle →* spinGroup (realCliffordForm 3 0) :=
+  spinCircle (realCliffordForm 3 0) (Pi.single 2 1) (Pi.single 1 1)
+    (isOrtho_realCliffordForm_single (by decide) 1 1)
+    (by rw [realCliffordForm_zero_single_one, realCliffordForm_zero_single_one, one_mul])
+
+/-- `axisSpinCircle` is the circle subgroup `CliffordAlgebra.spinCircle` of `(e₂, e₁)`. -/
+theorem axisSpinCircle_eq_spinCircle :
+    axisSpinCircle =
+      spinCircle (realCliffordForm 3 0) (Pi.single 2 1) (Pi.single 1 1)
+        (isOrtho_realCliffordForm_single (by decide) 1 1)
+        (by rw [realCliffordForm_zero_single_one, realCliffordForm_zero_single_one, one_mul]) :=
+  (rfl)
+
+/-- The Clifford element of `c(z)` is `Re z + Im z e₂ e₁`. -/
+@[simp]
+theorem coe_axisSpinCircle (z : Circle) :
+    (axisSpinCircle z : CliffordAlgebra (realCliffordForm 3 0)) =
+      algebraMap ℝ _ (z : ℂ).re +
+        (z : ℂ).im • (ι (realCliffordForm 3 0) (Pi.single 2 1) *
+          ι (realCliffordForm 3 0) (Pi.single 1 1)) :=
+  coe_spinCircle _ _ z
+
+/-- The circle `c` sends `-1` to the central element `-1` of `Spin(3)`. -/
+@[simp]
+theorem axisSpinCircle_neg_one :
+    axisSpinCircle (-1) = spinGroup.negOne _ (nondegenerate_realCliffordForm 3 0).ne_zero :=
+  spinCircle_neg_one _ _
+
 /-- **The `Spinᶜ` lift of the rotations of `ℝ³` about the first axis**: the homomorphism
 `SO(2) → Spinᶜ(3)` sending a rotation of angle `z` to the lift `CliffordAlgebra.spinCCircle z` of
 the rotations of the plane `⟨e₁, e₂⟩`. Its rotation is `g`
@@ -89,6 +124,14 @@ theorem axisSpinCLift_eq_comp :
         (by rw [realCliffordForm_zero_single_one, realCliffordForm_zero_single_one,
           one_mul])).comp axisRotationAngle :=
   (rfl)
+
+/-- **The lift of a rotation about the first axis in terms of a square root of its angle**: the
+rotation of angle `z²` lifts to `[c(z), z]`. -/
+theorem axisSpinCLift_eq_mk {r : axisRotationGroup} {z : Circle}
+    (hr : axisRotationAngle r = z ^ 2) :
+    axisSpinCLift r =
+      spinCGroup.mk _ (nondegenerate_realCliffordForm 3 0).ne_zero (axisSpinCircle z, z) := by
+  rw [axisSpinCLift_eq_comp, MonoidHom.comp_apply, hr, spinCCircle_sq, axisSpinCircle_eq_spinCircle]
 
 /-- **The determinant character of `axisSpinCLift g` is the angle of `g`.** -/
 @[simp]

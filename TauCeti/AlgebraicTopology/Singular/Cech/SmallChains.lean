@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.CechNerve
+public import TauCeti.AlgebraicTopology.CechNerve.Basic
 public import TauCeti.AlgebraicTopology.Singular.Cech.DoubleComplex
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Chains
 
