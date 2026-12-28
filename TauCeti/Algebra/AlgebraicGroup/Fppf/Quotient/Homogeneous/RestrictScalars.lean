@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsBaseChange
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.Category.CommAlgCat.Fppf.RestrictScalars
