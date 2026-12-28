@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Compact
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ExitTime
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ExitTime.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gluing
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Uniqueness
 
 /-!
-# The exit time along a geodesic, and non-trapping manifolds
+# The exit time along a geodesic
 
 Let `γ` be a geodesic of a Riemannian manifold `M`, possibly with boundary, on `[0, T]`, with
 initial data `z = (x, v)`, and let `0 ≤ t ≤ T`. Write `φ_t z = (γ t, γ'(t))` for its position
@@ -25,31 +24,20 @@ The first identity holds because a geodesic leaving `φ_t z` continues `γ`, and
 geodesic leaving `z` past time `t` passes through `φ_t z`: geodesics glue at a common position and
 velocity, and are determined by their initial data on a Hausdorff manifold. The second is the
 first for the reversed geodesic `s ↦ γ (t - s)`. These are the flow identities of the exit time;
-on a compact manifold with strictly convex boundary they are what makes `τ(x, v) - τ(x, -v)`
-decrease at rate `2` along the geodesic flow.
-
-A manifold is **non-trapping** (`TauCeti.Manifold.IsNonTrapping`) when every unit tangent vector
-has finite exit time; by homogeneity of the exit time, equivalently every nonzero tangent vector
-does. A nonempty compact manifold without boundary, in positive dimension, is not non-trapping:
-there every geodesic is defined for all time.
+wherever both exit times are finite, for instance on a compact non-trapping manifold with strictly
+convex boundary, they are what makes `τ(x, v) - τ(x, -v)` decrease at rate `2` along the geodesic
+flow.
 
 ## Main results
 
 * `TauCeti.Manifold.exitTime_curveVelocityLiftWithin`: `τ(γ t, γ'(t)) = τ(x, v) - t` along a
   geodesic `γ` on `[0, T]` with initial data `(x, v)`, for `0 ≤ t ≤ T`.
 * `TauCeti.Manifold.exitTime_mk_neg_curveVelocityWithin`: `τ(γ t, -γ'(t)) = τ(x, -v) + t`.
-* `TauCeti.Manifold.IsNonTrapping` and `TauCeti.Manifold.isNonTrapping_iff_forall_ne_zero`:
-  non-trapping manifolds, through unit or through nonzero tangent vectors.
-* `TauCeti.Manifold.exitTime_eq_top_of_isGeodesicallyCompleteAt`,
-  `TauCeti.Manifold.exitTime_eq_top_of_compactSpace` and
-  `TauCeti.Manifold.not_isNonTrapping_of_compactSpace`: every exit time at a point of geodesic
-  completeness is infinite, so on a compact manifold without boundary every exit time is infinite,
-  and such a manifold is not non-trapping when it is nonempty and of positive dimension.
 
 ## References
 
 * G. P. Paternain, M. Salo, G. Uhlmann, *Geometric Inverse Problems, with Emphasis on Two
-  Dimensions*, Cambridge University Press (2023), Definitions 3.1.1 and 3.1.3, Section 3.1.
+  Dimensions*, Cambridge University Press (2023), Definition 3.1.1, Section 3.1.
 -/
 
 public section
@@ -135,68 +123,5 @@ theorem exitTime_mk_neg_curveVelocityWithin {z : TangentBundle I M}
   rw [← hend, hflow, tsub_add_cancel_of_le (ofReal_le_exitTime hζ)]
 
 end Flow
-
-section NonTrapping
-
-variable [IsManifold I 2 M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-
-variable (I M) in
-/-- A Riemannian manifold is **non-trapping** when every unit tangent vector has finite exit
-time: every unit-speed geodesic leaves `M` in finite time. -/
-def IsNonTrapping : Prop :=
-  ∀ z : TangentBundle I M, ‖z.snd‖ = 1 → exitTime I z < ⊤
-
-/-- Non-trapping restated: every unit tangent vector has finite exit time. -/
-theorem isNonTrapping_iff :
-    IsNonTrapping I M ↔ ∀ z : TangentBundle I M, ‖z.snd‖ = 1 → exitTime I z < ⊤ :=
-  Iff.rfl
-
-/-- A manifold is non-trapping exactly when every nonzero tangent vector has finite exit time,
-by homogeneity of the exit time. -/
-theorem isNonTrapping_iff_forall_ne_zero :
-    IsNonTrapping I M ↔ ∀ z : TangentBundle I M, z.snd ≠ 0 → exitTime I z < ⊤ := by
-  refine ⟨fun h z hz ↦ ?_, fun h z hz ↦ h z fun h0 ↦ by simp [h0] at hz⟩
-  have hn : 0 < ‖z.snd‖ := norm_pos_iff.2 hz
-  have hunit := h (TotalSpace.mk' E z.proj (‖z.snd‖⁻¹ • z.snd))
-    (by simp [norm_smul, inv_mul_cancel₀ hn.ne'])
-  rw [exitTime_mk_smul (inv_pos.2 hn)] at hunit
-  refine lt_top_iff_ne_top.2 fun htop ↦ ?_
-  rw [htop, ENNReal.top_div_of_ne_top ENNReal.ofReal_ne_top] at hunit
-  exact lt_irrefl _ hunit
-
-end NonTrapping
-
-section Complete
-
-variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-
-/-- A tangent vector at a point of geodesic completeness has infinite exit time: its geodesic is
-defined on an open interval containing `0` and `T`, for every `T`. -/
-theorem exitTime_eq_top_of_isGeodesicallyCompleteAt {z : TangentBundle I M}
-    (h : IsGeodesicallyCompleteAt I M z.proj) : exitTime I z = ⊤ := by
-  refine exitTime_eq_top_iff.2 fun T hT ↦ ?_
-  obtain ⟨γ, a, b, hγ, hT'⟩ :=
-    mem_geodesicInterval_iff.1 (h.geodesicInterval_eq_univ z.snd ▸ mem_univ T)
-  exact ⟨γ, hγ.mono (uniqueDiffOn_Icc hT)
-    (Icc_subset_Ioo hγ.zero_mem.1 hT'.2) ⟨le_rfl, hT.le⟩⟩
-
-variable [I.Boundaryless] [T2Space M]
-
-/-- **A compact manifold without boundary traps every geodesic**: every tangent vector has
-infinite exit time. -/
-theorem exitTime_eq_top_of_compactSpace [CompactSpace M] (z : TangentBundle I M) :
-    exitTime I z = ⊤ :=
-  exitTime_eq_top_of_isGeodesicallyCompleteAt (isGeodesicallyCompleteAt_of_compactSpace z.proj)
-
-/-- A nonempty compact manifold without boundary, of positive dimension, is not non-trapping. -/
-theorem not_isNonTrapping_of_compactSpace [CompactSpace M] [Nonempty M] [Nontrivial E] :
-    ¬ IsNonTrapping I M := fun h ↦ by
-  obtain ⟨x⟩ := ‹Nonempty M›
-  obtain ⟨v, hv⟩ := exists_ne (0 : E)
-  have hlt := isNonTrapping_iff_forall_ne_zero.1 h (TotalSpace.mk' E x v) hv
-  rw [exitTime_eq_top_of_compactSpace] at hlt
-  exact lt_irrefl _ hlt
-
-end Complete
 
 end TauCeti.Manifold
