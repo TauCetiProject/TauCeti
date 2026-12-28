@@ -76,13 +76,10 @@ theorem map_under_eq_maximalIdeal_of_indEtale (Q : Ideal S) [Q.IsPrime] :
       ← Localization.AtPrime.map_eq_maximalIdeal]
     exact mem_map_of_mem _ hx
   -- Map this membership along `D_q → S_Q`, which is a map of `R`-algebras.
-  have hcomp : (Localization.localRingHom q Q (g : D →+* S) rfl).comp
-      (algebraMap R (Localization.AtPrime q)) = algebraMap R (Localization.AtPrime Q) := by
-    ext r
-    simp [IsScalarTower.algebraMap_apply R D (Localization.AtPrime q),
-      IsScalarTower.algebraMap_apply R S (Localization.AtPrime Q)]
-  have h := mem_map_of_mem (Localization.localRingHom q Q (g : D →+* S) rfl) hy
-  rwa [Localization.localRingHom_to_map, map_map, hcomp] at h
+  let ψ := Localization.localAlgHom q Q g rfl
+  have h := mem_map_of_mem (ψ : Localization.AtPrime q →+* Localization.AtPrime Q) hy
+  rw [map_map, ψ.comp_algebraMap] at h
+  simpa [ψ, Localization.localRingHom_to_map] using h
 
 /-- The ramification index of a prime of an ind-étale algebra is one. -/
 theorem ramificationIdx_eq_one_of_indEtale (Q : Ideal S) [Q.IsPrime] : Q.ramificationIdx R = 1 :=
@@ -98,15 +95,13 @@ theorem isSeparable_residueField_of_indEtale (Q : Ideal S) [Q.IsPrime]
     let q : Ideal D := Q.comap (g : D →+* S)
     have : q.LiesOver (Q.under R) := ⟨by rw [under_def, under_def, comap_comap, g.comp_algebraMap]⟩
     let := Localization.AtPrime.algebraOfLiesOver (Q.under R) q
-    let φ : q.ResidueField →ₐ[(Q.under R).ResidueField] Q.ResidueField :=
-      { ResidueField.map q Q (g : D →+* S) rfl with
-        commutes' := fun z ↦ by
-          refine DFunLike.congr_fun (f := (ResidueField.map q Q (g : D →+* S) rfl).comp
-            (algebraMap (Q.under R).ResidueField q.ResidueField)) (ResidueField.ringHom_ext ?_) z
-          ext r
-          simp only [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply]
-          rw [IsScalarTower.algebraMap_apply R D, ResidueField.map_algebraMap, RingHom.coe_coe,
-            g.commutes, ← IsScalarTower.algebraMap_apply] }
+    -- Regard `S` as a `D`-algebra, so that the residue fields at `Q ∩ R`, `q` and `Q` form a tower.
+    let : Algebra D S := (g : D →+* S).toAlgebra
+    have : IsScalarTower R D S := .of_algebraMap_eq' g.comp_algebraMap.symm
+    have : Q.LiesOver q := ⟨rfl⟩
+    let := Localization.AtPrime.algebraOfLiesOver q Q
+    have := ResidueField.isScalarTower (Q.under R) q Q
+    let φ := IsScalarTower.toAlgHom (Q.under R).ResidueField q.ResidueField Q.ResidueField
     have h : φ (algebraMap D q.ResidueField y) = algebraMap S Q.ResidueField (g y) :=
       ResidueField.map_algebraMap _ _ _ _ _
     rw [← h]
