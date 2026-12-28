@@ -67,15 +67,15 @@ variable [CharZero k] [Finite σ.range] (I : Subgroup W)
 /-- The principal Arthur parameter of `GL_{d+1}`. -/
 def principalArthurParameter : ArthurParameter σ I :=
   haveI := isTopologicalGroup_lGroup hσ
-  (AdmissibleParameter.standard σ I).prodSL2 (LGroup.binaryFormsHom σ)
-    (LGroup.isAlgebraic_algebraicHom _) (commute_standard_binaryFormsHom hσ I)
+  (AdmissibleParameter.standard σ I).coprodSL2 (LGroup.binaryFormsHom σ)
+    LGroup.isAlgebraic_binaryFormsHom (commute_standard_binaryFormsHom hσ I)
 
 /-- The value of the principal Arthur parameter at `((w, s), t)` is the product of `(1, w)` and the
 value at `t` of the representation on binary forms. -/
 theorem principalArthurParameter_apply (x : (W × SL(2, k)) × SL(2, k)) :
     principalArthurParameter hσ I x = inr x.1.1 * LGroup.binaryFormsHom σ x.2 := by
   have := isTopologicalGroup_lGroup hσ
-  rw [principalArthurParameter, AdmissibleParameter.prodSL2_apply,
+  rw [principalArthurParameter, AdmissibleParameter.coprodSL2_apply,
     AdmissibleParameter.standard_apply]
 
 /-- The associated Langlands parameter of the principal Arthur parameter is trivial on `SL₂(k)`, and
@@ -144,7 +144,7 @@ example :
 /-- The principal Arthur parameter is bounded. -/
 example : (principalArthurParameter hσ I).IsBounded := by
   have := isTopologicalGroup_lGroup hσ
-  rw [principalArthurParameter, AdmissibleParameter.isBounded_prodSL2_iff]
+  rw [principalArthurParameter, AdmissibleParameter.isBounded_coprodSL2_iff]
   exact AdmissibleParameter.isTempered_standard
 
 /-- If `n ≥ 2` and `‖w‖ > 1` for some `w`, then the associated Langlands parameter of the principal

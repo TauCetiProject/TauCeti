@@ -44,7 +44,7 @@ values lie in the points of an affine group, and which involve one factor `SL₂
 * `TauCeti.Langlands.ArthurParameter σ I`: Arthur parameters, with the conjugation action.
 * `TauCeti.Langlands.ArthurParameter.restrict`: the restriction to `W × SL₂(k)`.
 * `TauCeti.Langlands.ArthurParameter.admissibleParameter`: the associated Langlands parameter `φ_ψ`.
-* `TauCeti.Langlands.AdmissibleParameter.prodSL2`: the Arthur parameter `(x, s) ↦ φ x * θ s` of an
+* `TauCeti.Langlands.AdmissibleParameter.coprodSL2`: the Arthur parameter `(x, s) ↦ φ x * θ s` of an
   admissible parameter `φ` and an algebraic homomorphism `θ` with commuting values.
 * `TauCeti.Langlands.AdmissibleParameter.toArthurParameter`: an admissible parameter as an Arthur
   parameter trivial on the Arthur `SL₂`.
@@ -338,7 +338,7 @@ variable [IsTopologicalRing k] [ContinuousMul (LGroup σ k)]
 
 /-- The Arthur parameter `(x, s) ↦ φ x * θ s` of an admissible parameter `φ` and an algebraic
 homomorphism `θ` from `SL₂(k)` to the L-group whose values commute with those of `φ`. -/
-def prodSL2 (φ : AdmissibleParameter σ I) (θ : SL(2, k) →* LGroup σ k) (hθ : LGroup.IsAlgebraic θ)
+def coprodSL2 (φ : AdmissibleParameter σ I) (θ : SL(2, k) →* LGroup σ k) (hθ : LGroup.IsAlgebraic θ)
     (h : ∀ x s, Commute (φ x) (θ s)) : ArthurParameter σ I where
   toMonoidHom := φ.toMonoidHom.noncommCoprod θ h
   rightHom_comp_toMonoidHom := MonoidHom.ext fun x ↦ by simp [hθ.right_apply]
@@ -355,15 +355,15 @@ variable (φ : AdmissibleParameter σ I) (θ : SL(2, k) →* LGroup σ k) (hθ :
   (h : ∀ x s, Commute (φ x) (θ s))
 
 @[simp]
-theorem prodSL2_apply (x : (W × SL(2, k)) × SL(2, k)) : φ.prodSL2 θ hθ h x = φ x.1 * θ x.2 :=
+theorem coprodSL2_apply (x : (W × SL(2, k)) × SL(2, k)) : φ.coprodSL2 θ hθ h x = φ x.1 * θ x.2 :=
   (rfl)
 
 @[simp]
-theorem restrict_prodSL2 : (φ.prodSL2 θ hθ h).restrict = φ :=
+theorem restrict_coprodSL2 : (φ.coprodSL2 θ hθ h).restrict = φ :=
   ext fun x ↦ by simp
 
 @[simp]
-theorem arthurSL2_prodSL2 : (φ.prodSL2 θ hθ h).arthurSL2 = θ :=
+theorem arthurSL2_coprodSL2 : (φ.coprodSL2 θ hθ h).arthurSL2 = θ :=
   MonoidHom.ext fun s ↦ by simp
 
 end Prod
@@ -436,9 +436,9 @@ instance [NeZero (Nat.card σ.range : k)] : Inhabited (ArthurParameter σ I) :=
 /-- Every Arthur parameter is the product of its restrictions to `W × SL₂(k)` and to the Arthur
 `SL₂`. -/
 @[simp]
-theorem prodSL2_restrict_arthurSL2 [IsTopologicalRing k] [ContinuousMul (LGroup σ k)]
+theorem coprodSL2_restrict_arthurSL2 [IsTopologicalRing k] [ContinuousMul (LGroup σ k)]
     (ψ : ArthurParameter σ I) :
-    ψ.restrict.prodSL2 ψ.arthurSL2 ψ.isAlgebraic_arthurSL2
+    ψ.restrict.coprodSL2 ψ.arthurSL2 ψ.isAlgebraic_arthurSL2
       (fun x s ↦ by simpa using ψ.toMonoidHom.commute_apply_mk_one_apply_one_mk x s) = ψ :=
   ext fun x ↦ by simpa using ψ.toMonoidHom.apply_mk_one_mul_apply_one_mk x.1 x.2
 

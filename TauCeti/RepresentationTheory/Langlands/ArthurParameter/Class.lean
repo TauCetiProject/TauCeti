@@ -112,11 +112,11 @@ theorem AdmissibleParameter.isBounded_toArthurParameter_iff {φ : AdmissiblePara
 
 /-- Whether `(x, s) ↦ φ x * θ s` is bounded does not depend on `θ`. -/
 @[simp]
-theorem AdmissibleParameter.isBounded_prodSL2_iff [IsTopologicalRing k]
+theorem AdmissibleParameter.isBounded_coprodSL2_iff [IsTopologicalRing k]
     [ContinuousMul (LGroup σ k)] {φ : AdmissibleParameter σ I} {θ : SL(2, k) →* LGroup σ k}
     (hθ : LGroup.IsAlgebraic θ) (h : ∀ x s, Commute (φ x) (θ s)) :
-    (φ.prodSL2 θ hθ h).IsBounded ↔ φ.IsTempered := by
-  rw [← ArthurParameter.isTempered_restrict_iff, restrict_prodSL2]
+    (φ.coprodSL2 θ hθ h).IsBounded ↔ φ.IsTempered := by
+  rw [← ArthurParameter.isTempered_restrict_iff, restrict_coprodSL2]
 
 /-! ### Conjugacy classes -/
 

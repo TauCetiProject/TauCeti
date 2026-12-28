@@ -48,16 +48,28 @@ variable {k : Type u} [CommRing k] {W : Type v} [Group W] {d : ℕ}
 variable (σ) in
 /-- The homomorphism from `SL₂(k)` to the L-group of `GL_{d+1}` given by the binary forms of degree
 `d`. -/
-abbrev binaryFormsHom : SL(2, k) →* LGroup σ k :=
+def binaryFormsHom : SL(2, k) →* LGroup σ k :=
   algebraicHom σ (CommHopfAlgCat.ofHom
     (Comodule.coordinateBialgHom (SpecialLinear.binaryFormsMonomialBasis k d)))
+
+@[simp]
+theorem binaryFormsHom_apply (s : SL(2, k)) : binaryFormsHom σ s =
+    inl (BialgHom.mapDomain
+      (Comodule.coordinateBialgHom (SpecialLinear.binaryFormsMonomialBasis k d))
+      ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm s)) :=
+  algebraicHom_apply _ s
+
+/-- The homomorphism given by the binary forms is algebraic. -/
+@[simp]
+theorem isAlgebraic_binaryFormsHom : IsAlgebraic (binaryFormsHom (d := d) σ) :=
+  isAlgebraic_algebraicHom _
 
 /-- The value at `diag(u, u⁻¹)` of the representation on binary forms is diagonal, with entries
 `u ^ (d - 2 * i)`. -/
 theorem pointsMulEquiv_left_binaryFormsHom_diag2nUnit (u : kˣ) :
     GeneralLinear.pointsMulEquiv (d + 1) (binaryFormsHom σ (diag2nUnit zero_ne_one u)).left =
       Matrix.GeneralLinearGroup.diagonal fun i : Fin (d + 1) ↦ u ^ (d - 2 * i : ℤ) := by
-  rw [algebraicHom_diag2nUnit, left_inl, CommHopfAlgCat.hom_ofHom]
+  rw [binaryFormsHom, algebraicHom_diag2nUnit, left_inl, CommHopfAlgCat.hom_ofHom]
   exact Comodule.pointsMulEquiv_mapDomain_coordinateBialgHom_pointsHom _ _
     (SpecialLinear.binaryFormsMonomialBasis_mem_cocharacterWeightSpace k d) u
 
