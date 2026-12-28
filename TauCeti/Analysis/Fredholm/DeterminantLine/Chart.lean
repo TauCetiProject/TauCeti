@@ -86,8 +86,7 @@ with the data frozen (`ContinuousLinearMap.eventually_detLineChartEquiv_eq_smul`
   the operator.
 * `ContinuousLinearMap.exists_contDiffAt_detLineChartEquiv_symm_eq_smul`: the same for any two
   kernel charts.
-* `ContinuousLinearMap.exists_continuous_detLineChartEquiv_symm_eq_smul_of_comp`,
-  `ContinuousLinearMap.exists_continuous_detLineChartEquiv_symm_eq_smul`: along a continuous family
+* `ContinuousLinearMap.exists_continuous_detLineChartEquiv_symm_eq_smul`: along a continuous family
   of operators, the transitions are continuous and nowhere zero.
 * `ContinuousLinearMap.exists_contDiffOn_detLineChartEquiv_symm_eq_smul`: along a family of
   operators which is `C^n` on a subset of a normed space, the transitions are `C^n` there.
@@ -884,24 +883,6 @@ theorem exists_contDiffAt_detLineChartEquiv_symm_eq_smul {A₀ : E →L[𝕜] F}
 section Family
 
 variable {X : Type*} [TopologicalSpace X] {T : X → E →L[𝕜] F}
-
-/-- **Transitions between nested kernel charts are continuous.** Let `T` be a continuous family
-of operators, and `(D₂, q)` and `(D₂', q')` kernel charts of `T x` at every parameter `x`, with the
-stabilizer `D₂ = D₂' ∘ ι` obtained from `D₂'` along an injective `ι : Λ → Λ'`. Then, relative to
-its value at any base point `x₀`, the transition from the second chart to the first is
-multiplication by a continuous nowhere-vanishing function. -/
-theorem exists_continuous_detLineChartEquiv_symm_eq_smul_of_comp (hT : Continuous T)
-    (hι : ∀ l, D₂' (ι l) = D₂ l) (hι' : Function.Injective ι)
-    (h : ∀ x, (((T x).coprod D₂).prod q).IsInvertible)
-    (h' : ∀ x, (((T x).coprod D₂').prod q').IsInvertible) (x₀ : X) :
-    ∃ c : X → 𝕜, Continuous c ∧ (∀ x, c x ≠ 0) ∧ ∀ x v,
-      detLineChartEquiv (T x) D₂ q (h x) ((detLineChartEquiv (T x) D₂' q' (h' x)).symm v) =
-        c x • detLineChartEquiv (T x₀) D₂ q (h x₀)
-          ((detLineChartEquiv (T x₀) D₂' q' (h' x₀)).symm v) := by
-  obtain ⟨c, hc⟩ := exists_contDiffAt_detLineChartEquiv_symm_eq_smul_of_comp hι hι' (h x₀) (h' x₀)
-  exact ⟨fun x ↦ c (T x), continuous_iff_continuousAt.2 fun x ↦
-    (hc _ (h x) (h' x)).1.continuousAt.comp hT.continuousAt, fun x ↦ (hc _ (h x) (h' x)).2.1,
-    fun x ↦ (hc _ (h x) (h' x)).2.2⟩
 
 /-- **Transitions between kernel charts are continuous.** Let `T` be a continuous family of
 operators, and `(D₂, q)` and `(D₃, q₃)` kernel charts of `T x` at every parameter `x`. Then,

@@ -80,6 +80,8 @@ whatever the regularity of `T`.
 * `Distribution.dsupport_comp_cutoffHomotopyPullbackCLM_subset`,
   `Distribution.mass_comp_cutoffHomotopyPullbackCLM_le`: the support and mass of the homotopy
   current.
+* `Distribution.mass_comp_cutoffHomotopyPullbackCLM_le_lintegral`: the mass of the homotopy current
+  is at most an integral for the mass measure `‖T‖`.
 * `Distribution.IsLocallyNormal.isNormal_comp_cutoffHomotopyPullbackCLM`,
   `Distribution.IsNormal.comp_cutoffHomotopyPullbackCLM`: the homotopy current `T ∘ K_χ` of a
   locally normal current `T` is normal.
@@ -404,6 +406,29 @@ theorem mass_comp_cutoffHomotopyPullbackCLM_le [NormedAddCommGroup V] [NormedSpa
   · rw [cutoffHomotopyPullbackCLM_apply, image_eq_zero_of_notMem_tsupport hx, zero_smul,
       norm_zero]
     positivity
+
+/-- **The mass of a homotopy current as an integral**: if, at every point `x` of the support of
+`T`, `|χ x| ≤ 1`, `‖∂ₜ H‖ ≤ a x` and the spatial derivative of `H` has operator norm at most `l x`
+along `{x} × [0, 1]`, then `M(T ∘ K_χ) ≤ ∫ a l ^ k d‖T‖` for a `k`-current `T`, where `K_χ` is the
+homotopy operator with cutoff `χ`. No measurability of `a` and `l` is assumed. -/
+theorem mass_comp_cutoffHomotopyPullbackCLM_le_lintegral [MeasurableSpace E] [BorelSpace E]
+    {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ} (hT : HasLocallyFiniteMass T)
+    (hχ : ∀ x ∈ dsupport T, |χ x| ≤ 1) {a l : E → ℝ≥0}
+    (ha : ∀ x ∈ dsupport T, ∀ t ∈ Icc (0 : ℝ) 1, ‖fderiv ℝ H (x, t) (0, 1)‖ ≤ a x)
+    (hl : ∀ x ∈ dsupport T, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(fderiv ℝ H (x, t)).comp (.inl ℝ E ℝ)‖ ≤ l x) :
+    mass (T ∘L (cutoffHomotopyPullbackCLM χ hH :
+        𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] _)) ≤
+      ∫⁻ x, (a x : ℝ≥0∞) * (l x : ℝ≥0∞) ^ k ∂massMeasure T := by
+  refine mass_le_iff.2 fun ω hω ↦ ?_
+  rw [ContinuousLinearMap.comp_apply]
+  refine (enorm_apply_le_lintegral_massMeasure hT _).trans (lintegral_mono_ae ?_)
+  filter_upwards [ae_mem_dsupport_massMeasure hT] with x hx
+  rw [← ENNReal.coe_pow, ← ENNReal.coe_mul, eNorm_le_coe]
+  refine (norm_cutoffHomotopyPullbackCLM_apply_le (B := 1) (fun t _ ↦ hω _) (ha x hx)
+    (hl x hx)).trans ?_
+  calc |χ x| * (1 * a x * l x ^ k : ℝ) ≤ 1 * (1 * a x * l x ^ k) := by gcongr; exact hχ x hx
+    _ = (a x * l x ^ k : ℝ≥0) := by push_cast; ring
 
 variable [CompleteSpace F]
 

@@ -15,6 +15,7 @@ import TauCeti.Analysis.Matrix.SpectralMeasure.ResolventStability
 import TauCeti.Analysis.Matrix.SpectralMeasure.TraceMoments
 import TauCeti.Analysis.Matrix.SpectralMeasure.Truncation
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Map
 import TauCeti.MeasureTheory.Integral.Bochner.ToComplex
 import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.WeakConvergence
 import TauCeti.MeasureTheory.Measure.Interval
@@ -263,22 +264,14 @@ theorem ae_tendsto_spectralMeasure_sampleCovariance_mul
     rw [integral_id_map_toComplexStarAlgHom, hmean, map_zero]
   have hvar' : ∫ z, ‖z‖ ^ 2 ∂μ.map f = 1 :=
     (integral_comp_norm_map_toComplexStarAlgHom μ (· ^ 2)).trans hvar
-  have hTf (n : ℕ) : (A n).map f * ((A n).map f)ᴴ = (A n * (A n)ᴴ).map f := by
-    rw [Matrix.map_mul, conjTranspose_map _ (map_star f)]
   have hν' : Tendsto (fun n ↦ ((A n).map f * ((A n).map f)ᴴ).spectralMeasure
       (isHermitian_mul_conjTranspose_self _)) atTop (𝓝 ν) := by
-    simpa only [hTf, spectralMeasure_map] using hν
+    simpa only [map_mul_conjTranspose_map, spectralMeasure_map] using hν
   filter_upwards [ae_tendsto_spectralMeasure_sampleCovariance_mul_complex
     (fun ij ↦ (hasLaw_map hf.aemeasurable).fun_comp (hx ij))
     (hindep.comp (fun _ ↦ f) (fun _ ↦ hf)) hmean' hvar' hν' hp hy] with ω hω
   refine hω.congr fun n ↦ ?_
-  have hX : (A n).map f * Matrix.of (fun (i : Fin (p n)) (j : Fin n) ↦ f (x (i, j) ω)) =
-      (A n * Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω).map f := by
-    rw [Matrix.map_mul]
-    refine congrArg _ ?_
-    ext i j
-    simp only [Matrix.map_apply, Matrix.of_apply]
-  simp only [hX, sampleCovariance_map, spectralMeasure_map]
+  simp only [sampleCovariance_map_mul_of, spectralMeasure_map]
 
 open scoped MatrixOrder in
 /-- **The limiting law of `Tₙ^{1/2} (Xₙ Xₙᴴ / n) Tₙ^{1/2}`.** Let `Xₙ` be the `p(n) × n` corners of
@@ -297,18 +290,8 @@ theorem ae_tendsto_spectralMeasure_sqrt_mul_sampleCovariance_mul_sqrt
       (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω) * CFC.sqrt (T n)).spectralMeasure
         (isHermitian_sqrt_mul_mul_sqrt _ (isHermitian_sampleCovariance _))) atTop
           (𝓝 (generalizedMarchenkoPastur y ν)) := by
-  have hsqrt (n : ℕ) : (CFC.sqrt (T n))ᴴ = CFC.sqrt (T n) :=
-    (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg (T n))).isHermitian
-  have hsq (n : ℕ) : CFC.sqrt (T n) * (CFC.sqrt (T n))ᴴ = T n := by
-    rw [hsqrt, CFC.sqrt_mul_sqrt_self _ (hT n).nonneg]
-  have hsandwich (n : ℕ) (M : Matrix (Fin (p n)) (Fin n) 𝕜) :
-      sampleCovariance (CFC.sqrt (T n) * M) =
-        CFC.sqrt (T n) * sampleCovariance M * CFC.sqrt (T n) := by
-    rw [sampleCovariance_def, sampleCovariance_def, conjTranspose_mul, hsqrt, Matrix.mul_smul,
-      Matrix.smul_mul]
-    simp only [Matrix.mul_assoc]
   have h := ae_tendsto_spectralMeasure_sampleCovariance_mul (A := fun n ↦ CFC.sqrt (T n)) (ν := ν)
-    hx hindep hmean hvar (by simpa only [hsq] using hν) hp hy
-  simpa only [hsandwich] using h
+    hx hindep hmean hvar (by simpa only [(hT _).sqrt_mul_conjTranspose_sqrt] using hν) hp hy
+  simpa only [sampleCovariance_mul, conjTranspose_sqrt] using h
 
 end TauCeti.Probability
