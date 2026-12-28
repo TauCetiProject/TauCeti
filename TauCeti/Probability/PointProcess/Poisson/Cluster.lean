@@ -14,12 +14,10 @@ import TauCeti.Probability.PointProcess.Poisson.Laplace
 /-!
 # Poisson cluster processes
 
-A Poisson cluster process superposes random clusters attached to the points of a Poisson process
-of centres. Here the centres live in a measurable space `T` with intensity `Λ`, and a centre `c`
-carries a cluster `ξ`, a point measure on `S`, drawn from `K c` for a kernel
-`K : Kernel T (PointMeasure S)`. Formally, `N` is a Poisson cluster process if
-`N = ∑_{(c, ξ) ∈ M} ξ` for a Poisson random measure `M` on pairs (centre, cluster) with intensity
-`Λ ⊗ₘ K`; the superposition is the bind of `M ω` with the map `(c, ξ) ↦ ξ`.
+A Poisson cluster process `N` superposes the clusters of a Poisson random measure `M` on
+`T × PointMeasure S` with intensity `Λ ⊗ₘ K`. Thus `N = ∑_{(c, ξ) ∈ M} ξ`, the bind of `M ω`
+with the map `(c, ξ) ↦ ξ`. When `Λ` is s-finite and `K` is a Markov kernel, the centres form
+a Poisson process of intensity `Λ` and each centre `c` carries a cluster with law `K c`.
 
 For s-finite `Λ` and `K` and a measurable test `f ≥ 0`, the Laplace functional is
 `𝔼 exp(-∫ f dN) = exp(-∫∫ (1 - exp(-∫ f dξ)) K(c, dξ) Λ(dc))`, and for a Markov kernel `K` this is
@@ -30,7 +28,7 @@ the test `(c, ξ) ↦ ∫ f dξ`.
 ## Main definitions
 
 * `TauCeti.Probability.IsPoissonClusterProcess P N Λ K`: `N` is a Poisson cluster process with
-  centre intensity `Λ` and cluster kernel `K`.
+  pair intensity `Λ ⊗ₘ K`.
 
 ## Main results
 
@@ -61,7 +59,7 @@ variable {Ω S T : Type*} [MeasurableSpace Ω] [TopologicalSpace S] [MeasurableS
   [MeasurableSpace T] {P : Measure Ω} {N : Ω → PointMeasure S} {Λ : Measure T}
   {K : Kernel T (PointMeasure S)}
 
-/-- `N` is a **Poisson cluster process** with centre intensity `Λ` and cluster kernel `K`: some
+/-- `N` is a **Poisson cluster process** if some
 Poisson random measure `M` on pairs (centre, cluster) with intensity `Λ ⊗ₘ K` superposes its
 clusters to `N`, that is, `N = ∑_{(c, ξ) ∈ M} ξ`, the bind of `M ω` with `(c, ξ) ↦ ξ`. -/
 def IsPoissonClusterProcess (P : Measure Ω) (N : Ω → PointMeasure S) (Λ : Measure T)
@@ -78,13 +76,14 @@ theorem isPoissonClusterProcess_iff :
 namespace IsPoissonClusterProcess
 
 /-- A Poisson cluster process is a measurable family of point measures. -/
+@[fun_prop]
 theorem measurable (h : IsPoissonClusterProcess P N Λ K) : Measurable N := by
   obtain ⟨M, hM, hN⟩ := h
   rw [PointMeasure.measurable_iff, funext hN]
   exact (Measure.measurable_bind' (PointMeasure.measurable_toMeasure.comp measurable_snd)).comp
     hM.measurable
 
-/-- **Laplace functional of a Poisson cluster process.** For an s-finite centre intensity `Λ`,
+/-- **Laplace functional of a Poisson cluster process.** For an s-finite base measure `Λ`,
 an s-finite cluster kernel `K` and a measurable test `f ≥ 0`,
 `𝔼 exp(-∫ f dN) = exp(-∫∫ (1 - exp(-∫ f dξ)) K(c, dξ) Λ(dc))`. -/
 theorem laplaceFunctional_eq_expNeg [SFinite Λ] [IsSFiniteKernel K]
@@ -114,15 +113,12 @@ theorem laplaceFunctional_of_isPoissonClusterProcess [SFinite Λ] [IsMarkovKerne
     Measure.laplaceFunctional P (fun ω ↦ (N ω : Measure S)) f =
       (ENNReal.expNeg (∫⁻ c, (1 - ∫⁻ ξ, (ENNReal.expNeg (∫⁻ x, f x ∂(ξ : Measure S)) : ℝ≥0∞)
         ∂K c) ∂Λ) : ℝ≥0∞) := by
-  have he : Measurable fun ξ : PointMeasure S ↦
-      (ENNReal.expNeg (∫⁻ x, f x ∂(ξ : Measure S)) : ℝ≥0∞) :=
-    Measure.measurable_expNeg_lintegral PointMeasure.measurable_toMeasure hf
   rw [h.laplaceFunctional_eq_expNeg hf]
   congr 2
   refine lintegral_congr fun c ↦ ?_
-  -- Since `K c` is a probability measure, `∫ (1 - e) dK(c) = 1 - ∫ e dK(c)` for `0 ≤ e ≤ 1`.
-  rw [lintegral_sub he ((lintegral_coe_expNeg_le_one _).trans_lt ENNReal.one_lt_top).ne
+  rw [lintegral_sub (Measure.measurable_expNeg_lintegral PointMeasure.measurable_toMeasure hf)
+      (ne_top_of_le_ne_top ENNReal.one_ne_top (lintegral_coe_expNeg_le_one _))
       (ae_of_all _ fun _ ↦ ENNReal.coe_le_one_iff.mpr (ENNReal.expNeg_le_one _)),
-    lintegral_const, measure_univ, one_mul]
+    lintegral_one, measure_univ]
 
 end TauCeti.Probability
