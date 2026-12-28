@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Cutset
+public import TauCeti.Data.List.CommonPrefix
 public import TauCeti.Probability.Distributions.SetBernoulli
 public import TauCeti.Probability.Percolation.CriticalParameter
 public import TauCeti.Probability.StochasticOrder.UpperSets
@@ -42,6 +43,9 @@ of reaching depth `n`, which only depend on the generation `n` of `T`.
 
 * `TauCeti.LocallyFiniteTree.infinite_rootCluster_iff`: the open cluster is infinite exactly when
   it reaches every depth.
+* `TauCeti.LocallyFiniteTree.percolationLaw_setOf_mem_rootCluster_and_mem`: two vertices `x` and
+  `y` are both joined to the root by open paths with probability `p ^ (|x| + |y| - |x ∧ y|)`, where
+  `|x ∧ y|` is the length of their longest common prefix.
 * `TauCeti.LocallyFiniteTree.percolationLaw_setOf_mem_rootCluster`: a vertex `x` is joined to the
   root by an open path with probability `p ^ |x|`.
 * `TauCeti.LocallyFiniteTree.stochasticLE_percolationLaw`,
@@ -233,25 +237,48 @@ theorem isUpperSet_setOf_infinite_rootCluster :
 
 /-! ### Connection probabilities and the first-moment bound -/
 
+/-- Two vertices `x` and `y` are both joined to the root by open paths with probability
+`p ^ (|x| + |y| - |x ∧ y|)`, where `|x ∧ y|` is the length of their longest common prefix. -/
+theorem percolationLaw_setOf_mem_rootCluster_and_mem (p : I) (hx : T.IsVertex x)
+    (hy : T.IsVertex y) :
+    T.percolationLaw p {ω | x ∈ T.rootCluster ω ∧ y ∈ T.rootCluster ω} =
+      (toNNReal p : ℝ≥0∞) ^ (x.length + y.length - x.commonPrefixLength y) := by
+  set F := (Finset.Icc 1 x.length).image x.take ∪ (Finset.Icc 1 y.length).image y.take
+  have hset : {ω : Set (List ℕ) | x ∈ T.rootCluster ω ∧ y ∈ T.rootCluster ω} =
+      {ω | (F : Set (List ℕ)) ⊆ ω} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, mem_rootCluster, hx, hy, true_and, Set.subset_def,
+      Finset.mem_coe, F, Finset.mem_union, List.mem_image_take_Icc_one_length, or_imp, forall_and,
+      and_imp]
+  have hsub : (F : Set (List ℕ)) ⊆ {z | T.IsVertex z ∧ z ≠ []} := fun z hz ↦ by
+    rcases Finset.mem_union.1 (Finset.mem_coe.1 hz) with hz | hz <;>
+      have hz := List.mem_image_take_Icc_one_length.1 hz
+    · exact ⟨hx.of_prefix hz.1, hz.2⟩
+    · exact ⟨hy.of_prefix hz.1, hz.2⟩
+  rw [hset, percolationLaw_def, setBernoulli_setOf_subset p hsub, Finset.card_union,
+    List.card_image_take_inter_image_take, List.card_image_take_Icc_one_length,
+    List.card_image_take_Icc_one_length]
+
+/-- Two vertices `x` and `y` are both joined to the root by open paths with probability
+`p ^ (|x| + |y| - |x ∧ y|)`, where `|x ∧ y|` is the length of their longest common prefix. -/
+theorem percolationLaw_real_setOf_mem_rootCluster_and_mem (p : I) (hx : T.IsVertex x)
+    (hy : T.IsVertex y) :
+    (T.percolationLaw p).real {ω | x ∈ T.rootCluster ω ∧ y ∈ T.rootCluster ω} =
+      (p : ℝ) ^ (x.length + y.length - x.commonPrefixLength y) := by
+  rw [measureReal_def, percolationLaw_setOf_mem_rootCluster_and_mem p hx hy]
+  simp
+
 /-- A vertex `x` is joined to the root by an open path with probability `p ^ |x|`. -/
 theorem percolationLaw_setOf_mem_rootCluster (p : I) (hx : T.IsVertex x) :
     T.percolationLaw p {ω | x ∈ T.rootCluster ω} = (toNNReal p : ℝ≥0∞) ^ x.length := by
-  set F := (Finset.Icc 1 x.length).image x.take
-  have hset : {ω : Set (List ℕ) | x ∈ T.rootCluster ω} = {ω | (F : Set (List ℕ)) ⊆ ω} := by
-    ext ω
-    simp only [Set.mem_ofPred_eq, mem_rootCluster, hx, true_and, Set.subset_def,
-      Finset.mem_coe, F, List.mem_image_take_Icc_one_length, and_imp]
-  have hsub : (F : Set (List ℕ)) ⊆ {y | T.IsVertex y ∧ y ≠ []} := fun y hy ↦
-    have hy := List.mem_image_take_Icc_one_length.1 hy
-    ⟨hx.of_prefix hy.1, hy.2⟩
-  rw [hset, percolationLaw_def, setBernoulli_setOf_subset p hsub,
-    List.card_image_take_Icc_one_length]
+  simpa only [and_self, List.commonPrefixLength_self, Nat.add_sub_cancel] using
+    percolationLaw_setOf_mem_rootCluster_and_mem p hx hx
 
 /-- A vertex `x` is joined to the root by an open path with probability `p ^ |x|`. -/
 theorem percolationLaw_real_setOf_mem_rootCluster (p : I) (hx : T.IsVertex x) :
     (T.percolationLaw p).real {ω | x ∈ T.rootCluster ω} = (p : ℝ) ^ x.length := by
-  rw [measureReal_def, percolationLaw_setOf_mem_rootCluster p hx]
-  simp
+  simpa only [and_self, List.commonPrefixLength_self, Nat.add_sub_cancel] using
+    percolationLaw_real_setOf_mem_rootCluster_and_mem p hx hx
 
 /-! ### The percolation probability -/
 

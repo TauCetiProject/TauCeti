@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.MaxFlowMinCut
-public import TauCeti.Data.List.CommonPrefix
 public import TauCeti.Probability.Percolation.Tree.Basic
 
 import TauCeti.Combinatorics.Tree.SecondMoment
-import TauCeti.Data.List.Prefix.Finset
 import TauCeti.Probability.Moments.PaleyZygmund
 
 /-!
@@ -30,8 +28,6 @@ reaching depth `n`.
 
 ## Main statements
 
-* `TauCeti.LocallyFiniteTree.percolationLaw_real_setOf_mem_rootCluster_and_mem`: the probability
-  that two given vertices both lie in the open cluster of the root.
 * `TauCeti.LocallyFiniteTree.IsFlow.le_percolationLaw_real_reachLevel`: the lower bound for the
   probability of reaching depth `n`, uniform in `n`.
 * `TauCeti.LocallyFiniteTree.IsFlow.le_percolationProb`: the lower bound for the percolation
@@ -50,39 +46,7 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.LocallyFiniteTree
 
-variable {T : LocallyFiniteTree} {x y : List ℕ}
-
-/-- Two vertices `x` and `y` are both joined to the root by open paths with probability
-`p ^ (|x| + |y| - |x ∧ y|)`, where `|x ∧ y|` is the length of their longest common prefix. -/
-theorem percolationLaw_setOf_mem_rootCluster_and_mem (p : I) (hx : T.IsVertex x)
-    (hy : T.IsVertex y) :
-    T.percolationLaw p {ω | x ∈ T.rootCluster ω ∧ y ∈ T.rootCluster ω} =
-      (toNNReal p : ℝ≥0∞) ^ (x.length + y.length - x.commonPrefixLength y) := by
-  set F := (Icc 1 x.length).image x.take ∪ (Icc 1 y.length).image y.take
-  have hset : {ω : Set (List ℕ) | x ∈ T.rootCluster ω ∧ y ∈ T.rootCluster ω} =
-      {ω | (F : Set (List ℕ)) ⊆ ω} := by
-    ext ω
-    simp only [Set.mem_ofPred_eq, mem_rootCluster, hx, hy, true_and, Set.subset_def, mem_coe, F,
-      mem_union, List.mem_image_take_Icc_one_length, or_imp, forall_and, and_imp]
-  have hsub : (F : Set (List ℕ)) ⊆ {z | T.IsVertex z ∧ z ≠ []} := fun z hz ↦ by
-    rcases mem_union.1 (mem_coe.1 hz) with hz | hz <;>
-      have hz := List.mem_image_take_Icc_one_length.1 hz
-    · exact ⟨hx.of_prefix hz.1, hz.2⟩
-    · exact ⟨hy.of_prefix hz.1, hz.2⟩
-  rw [hset, percolationLaw_def, setBernoulli_setOf_subset p hsub, card_union,
-    List.card_image_take_inter_image_take, List.card_image_take_Icc_one_length,
-    List.card_image_take_Icc_one_length]
-
-/-- Two vertices `x` and `y` are both joined to the root by open paths with probability
-`p ^ (|x| + |y| - |x ∧ y|)`, where `|x ∧ y|` is the length of their longest common prefix. -/
-theorem percolationLaw_real_setOf_mem_rootCluster_and_mem (p : I) (hx : T.IsVertex x)
-    (hy : T.IsVertex y) :
-    (T.percolationLaw p).real {ω | x ∈ T.rootCluster ω ∧ y ∈ T.rootCluster ω} =
-      (p : ℝ) ^ (x.length + y.length - x.commonPrefixLength y) := by
-  rw [measureReal_def, percolationLaw_setOf_mem_rootCluster_and_mem p hx hy]
-  simp
-
-variable {θ : List ℕ → ℝ≥0}
+variable {T : LocallyFiniteTree} {θ : List ℕ → ℝ≥0}
 
 /-- The flow `θ` through the vertices of depth `n` in the open cluster of the root. -/
 private noncomputable def clusterFlow (T : LocallyFiniteTree) (θ : List ℕ → ℝ≥0) (n : ℕ)
