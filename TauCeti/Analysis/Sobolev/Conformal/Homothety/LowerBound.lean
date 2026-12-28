@@ -93,12 +93,14 @@ private theorem norm_fderiv_cutoff_symm_le (h : IsCutHomothety U ρ U' ρ' b d �
   rw [fderiv_comp_smul (f := fun w ↦ β (w + -(b⁻¹ • d))), fderiv_comp_add_right, norm_smul]
   by_cases hwβ : b⁻¹ • w + -(b⁻¹ • d) ∈ tsupport β
   · have hz := (h.mem_iff _ hwβ).1 (by rwa [smul_inv_smul_add_neg_add h.ne_zero])
-    have hρ' : 0 < √(ρ' w) := Real.sqrt_pos.2 (h.isWeight'.pos _ hw)
-    -- The inverse homothety has scale at most `Λ`, so it stretches lengths by at most `Λ`.
-    have hs := h.inv_abs_homothetyScale_le hz hwβ
-    rw [← abs_inv, ← homothetyScale_inv h.ne_zero, smul_inv_smul_add_neg_add h.ne_zero,
-      homothetyScale_def, abs_div, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _),
-      abs_of_nonneg (Real.sqrt_nonneg _), div_le_iff₀ hρ', ← Real.norm_eq_abs] at hs
+    -- The homothety shrinks lengths by at most `Λ` (`weight_le`), so its inverse stretches them
+    -- by at most `Λ`: take square roots and divide by `|b|`.
+    have hs : ‖b⁻¹‖ * √(ρ (b⁻¹ • w + -(b⁻¹ • d))) ≤ Λ * √(ρ' w) := by
+      have hle := Real.sqrt_le_sqrt (h.weight_le _ ⟨hz, hwβ⟩)
+      rw [smul_inv_smul_add_neg_add h.ne_zero, Real.sqrt_mul (sq_nonneg Λ), Real.sqrt_sq hΛ,
+        Real.sqrt_mul (sq_nonneg b), Real.sqrt_sq_eq_abs] at hle
+      rw [norm_inv, Real.norm_eq_abs, inv_mul_le_iff₀ (abs_pos.2 h.ne_zero)]
+      exact hle.trans_eq (by ring)
     calc ‖b⁻¹‖ * ‖fderiv ℝ β (b⁻¹ • w + -(b⁻¹ • d))‖
         ≤ ‖b⁻¹‖ * (δ * √(ρ (b⁻¹ • w + -(b⁻¹ • d)))) := by
           gcongr
