@@ -892,21 +892,21 @@ end Finsupp
 namespace Finsupp
 
 /-- The degree is homogeneous: `degree (c • f) = c * degree f`. -/
-theorem degree_smul {σ R : Type*} [Semiring R] (c : R) (f : σ →₀ R) :
+theorem degree_smul {σ R : Type*} [NonUnitalNonAssocSemiring R] (c : R) (f : σ →₀ R) :
     (c • f).degree = c * f.degree := by
   rw [degree_apply, degree_apply, Finset.mul_sum,
     Finset.sum_subset support_smul fun j _ hj ↦ notMem_support_iff.1 hj]
   simp
 
 /-- A positive finitely supported function has positive degree. -/
-theorem degree_pos {σ R : Type*} [AddCommMonoid R] [PartialOrder R] [IsOrderedCancelAddMonoid R]
+theorem degree_pos {σ R : Type*} [AddCommMonoid R] [PartialOrder R] [IsOrderedAddMonoid R]
     {f : σ →₀ R} (hf : 0 < f) : 0 < f.degree := by
   obtain ⟨i, hi⟩ : ∃ i, f i ≠ 0 := by
     by_contra h
     push Not at h
     exact hf.ne' (ext h)
   rw [degree_apply]
-  exact Finset.sum_pos' (fun j _ ↦ hf.le j)
-    ⟨i, mem_support_iff.2 hi, lt_of_le_of_ne (hf.le i) (Ne.symm hi)⟩
+  exact (lt_of_le_of_ne (hf.le i) (Ne.symm hi)).trans_le
+    (Finset.single_le_sum (fun j _ ↦ hf.le j) (mem_support_iff.2 hi))
 
 end Finsupp
