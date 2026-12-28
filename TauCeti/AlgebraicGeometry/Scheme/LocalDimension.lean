@@ -80,7 +80,9 @@ The morphism lemmas in `AlgebraicGeometry.Scheme.Hom` are listed by their full n
 * `coheight_add_height_subschemeι_vanishingIdeal_closure_singleton`: on the reduced closure `V`
   of a point `ξ`, `codim_V x' + dim {x'}⁻ = dim {ξ}⁻`.
 * `coheight_add_coheight_eq_coheight_subschemeι_vanishingIdeal_closure_singleton`: for `X`
-  irreducible, codimensions add up, `codim_V x' + codim ξ = codim x'`.
+  irreducible, codimensions add up, `codim_V x' + codim ξ = codim x'`; in particular
+  `coheight_eq_of_coheight_subschemeι_vanishingIdeal_closure_singleton_eq_add_one`: if `ξ` has
+  codimension one and `x'` has codimension `n + 1` in `X`, it has codimension `n` in `V`.
 * `AlgebraicGeometry.Scheme.Hom.height_apply_eq_of_isClosedMap_of_generalizingMap`:
   a closed generalizing morphism to an irreducible target preserves heights if the source has
   dimension at most that of the target.
@@ -349,6 +351,19 @@ theorem coheight_add_coheight_eq_coheight_subschemeι_vanishingIdeal_closure_sin
       ((vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι x')).symm
   rw [← h, ← add_assoc, add_comm (Order.coheight ξ : WithBot ℕ∞)] at hX
   exact WithTop.add_right_cancel (height_ne_top k _) (by exact_mod_cast hX)
+
+open Scheme.IdealSheafData in
+include k in
+/-- On an irreducible scheme `X` locally of finite type over a field, a point of the reduced closure
+`V` of a point `ξ` of codimension one has codimension `n` in `V` if it has codimension `n + 1` in
+`X`. -/
+theorem coheight_eq_of_coheight_subschemeι_vanishingIdeal_closure_singleton_eq_add_one
+    [IrreducibleSpace X] {ξ : X} (hξ : Order.coheight ξ = 1)
+    {x' : (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subscheme} {n : ℕ∞}
+    (h : Order.coheight ((vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι x') = n + 1) :
+    Order.coheight x' = n := by
+  rw [← coheight_add_coheight_eq_coheight_subschemeι_vanishingIdeal_closure_singleton k, hξ] at h
+  exact WithTop.add_right_cancel ENat.one_ne_top h
 
 /-- **Points with finite residue extension have the same dimension.** Let `f : X ⟶ Y` be a
 morphism of schemes locally of finite type over a field `k`, and let `x ∈ X` be a point whose
