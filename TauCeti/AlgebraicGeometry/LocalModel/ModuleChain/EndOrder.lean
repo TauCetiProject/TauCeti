@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Chain
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Hom
 public import TauCeti.LinearAlgebra.End.Preserving
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Periodicity
 import TauCeti.RingTheory.TensorProduct.AlgEquiv
 
 /-!
@@ -93,9 +94,9 @@ theorem coe_endOrderToHom_hom (f : D.endOrder) (Λ : D.Lattice) (v : Λ.toSubmod
 
 section FractionRing
 
-/- In this section `D.latticeSystem.obj Λ` is `Λ.toSubmodule` by definition. The proofs regard vectors
-of the one as vectors of the other by type ascriptions, and compose equations between such vectors
-instead of rewriting them. -/
+/- In this section `D.latticeSystem.obj Λ` is `Λ.toSubmodule` by definition. The proofs regard
+vectors of the one as vectors of the other by type ascriptions, and compose equations between such
+vectors instead of rewriting them. -/
 variable [IsFractionRing O K]
 
 /-- A `B`-linear endomorphism of `V` which preserves the lattices is determined by its component at
@@ -244,10 +245,9 @@ private theorem mem_endOrder_of_forall_zpow_smul {p : O} (hp : p ∈ maximalIdea
       exact (le_total (b ^ (j - n + 1 : ℤ) • Λ₀) Λ).imp (fun hle ↦ hle (hg _ v h))
         fun hle ↦ hle hv
   refine (key (n + m)).elim id fun h ↦ hm ?_
-  have hle : b ^ (m + 1 : ℤ) • Λ₀ ≤ b ^ m • Λ₀ := by
-    rw [zpow_add_one, zpow_natCast, mul_smul, Lattice.smul_le_smul_iff]
-    exact Lattice.smul_le_self (hb ▸ D.order.algebraMap_mem p) Λ₀
-  exact hle (hg m v (by simpa using h))
+  have hle : b ^ (m + 1 : ℤ) • Λ₀ ≤ b ^ (m : ℤ) • Λ₀ :=
+    Lattice.zpow_smul_antitone (hb ▸ D.order.algebraMap_mem p) Λ₀ (by simp)
+  exact zpow_natCast b m ▸ hle (hg m v (by simpa using h))
 
 /-- The order of endomorphisms preserving the lattices is an `O`-order in `End_B(V)`, if `O` is a
 discrete valuation ring. -/
