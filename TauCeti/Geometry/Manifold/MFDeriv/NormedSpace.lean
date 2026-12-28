@@ -667,9 +667,11 @@ theorem mvfderiv_fun_div_apply {u f : M → 𝕜} {x : M} (hu : MDiffAt u x) (hf
   have hinv := mvfderiv_apply_eq_neg_mul_mul_of_mul_eq_one hf (hf.inv hx)
     ((hf.continuousAt.eventually_ne hx).mono fun _ hy ↦ mul_inv_cancel₀ hy)
     (inv_mul_cancel₀ hx) v
-  simp only [div_eq_mul_inv]
-  rw [mvfderiv_fun_mul hu (hf.inv hx)]
-  simp only [add_apply, smul_apply, smul_eq_mul, hinv]
+  have hdiv : (fun y ↦ u y / f y) = u * f⁻¹ := by
+    ext y
+    rw [Pi.mul_apply, Pi.inv_apply, div_eq_mul_inv]
+  rw [hdiv, mvfderiv_mul hu (hf.inv hx)]
+  simp only [add_apply, smul_apply, smul_eq_mul, hinv, Pi.inv_apply]
   ring
 
 /-- For a group acting on a normed space by continuous linear maps, the derivative of `k • ·`, read
