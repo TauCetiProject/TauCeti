@@ -169,7 +169,7 @@ theorem multiplicativeGroup_pointsMulEquiv_toConv_comp_normMap_comp_scalarMap_eq
 /-! ### The kernel of the vector action as a group scheme -/
 
 /-- **Scalars act trivially on the vectors**, for every quadratic form. -/
-theorem toConv_comp_vectorActionMap_scalarMap_eq_one
+theorem toConv_comp_vectorActionMap_comp_scalarMap_eq_one
     (c : HopfAlgebra.points (R := R) (H := _root_.CommHopfAlgCat.of R R[T;T⁻¹])
       (CommAlgCat.of R A)) :
     toConv ((toConv (c.ofConv.comp
@@ -189,7 +189,7 @@ private theorem kernelHopfIdeal_vectorActionMap_toIdeal_le_ker :
       RingHom.ker (scalarMap b).hom.toAlgHom.toRingHom := by
   -- the generic scalar acts trivially on the vectors
   have h := (CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff (vectorActionMap b) _ _).mp
-    (toConv_comp_vectorActionMap_scalarMap_eq_one b
+    (toConv_comp_vectorActionMap_comp_scalarMap_eq_one b
       (toConv (AlgHom.id R (_root_.CommHopfAlgCat.of R R[T;T⁻¹]))))
   rwa [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, ofConv_toConv, ofConv_toConv,
     AlgHom.id_comp] at h
