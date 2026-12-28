@@ -350,6 +350,17 @@ theorem fibrationHomologyIsoOfCocycleEq_rfl (p : C(Z, B))
     fibrationHomologyIsoOfCocycleEq (M := M) rfl p n = M.fibrationHomologyIso p n := by
   simp [fibrationHomologyIsoOfCocycleEq]
 
+/-- Brown's isomorphism for a cocycle equal to that of the model is that of the copy of the model
+with this cocycle (`TauCeti.BrownModel.copy`). -/
+theorem fibrationHomologyIso_copy (p : C(Z, B)) [QuasiIso (M.projFibrationComparisonCochainMap p)]
+    [QuasiIso ((M.copy m hm).projFibrationComparisonCochainMap p)] (n : ℕ) :
+    (M.copy m hm).fibrationHomologyIso p n = fibrationHomologyIsoOfCocycleEq hm p n := by
+  subst hm
+  rw [fibrationHomologyIsoOfCocycleEq_rfl]
+  -- `M.copy M.cocycle rfl` is `M` by eta for structures (`TauCeti.BrownModel.copy_eq`), and the two
+  -- `QuasiIso` instances, which are proofs, then agree.
+  rfl
+
 /-- **Naturality of Brown's isomorphism in maps over `B`**, for a cocycle equal to that of the
 model: the map induced in homology by the morphism of DG local systems of a map `l : Z → W` over `B`
 is `l_*` on the total spaces. -/
