@@ -163,7 +163,7 @@ theorem isUnit_natCast_p_spaY {P : PairOfDefinition (WittVector p R)} {ϖ : R}
   have hb ⦃a : WittVector p R⦄ (_ : a ∈ (⊤ : Subring (WittVector p R))) : IsPowerBounded a :=
     isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)
   rw [spaYPresheaf_obj, presentationLimitPresheaf_obj]
-  refine (isUnit_natCast_presentationLimit_iff le_top hb p).mpr ?_
+  refine (isUnit_natCast_presentationLimit_iff hb p).mpr ?_
   rintro _ ⟨y, -, rfl⟩
   rw [spaYInclusion_apply_val]
   exact ((mem_spaY_iff p ϖ _).mp y.property).right.left

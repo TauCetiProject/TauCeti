@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Sheaves.SheafCondition.Sites
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Completion.Homeomorph
-public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.BaseChange
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.GlobalSections
 
 import TauCeti.Topology.Sheaves.Functors
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.DenseRange
@@ -53,6 +53,8 @@ The consequences for `TauCeti.Huber.IsSheafyForEveryPresentation` are in
 
 * `TauCeti.ValuationSpectrum.presentationLimitPresheafIsoPushforward_hom_app_comp_map_comp_π`:
   on rational opens the transport isomorphism is the base change `A⟨T/s⟩ → B⟨φ(T)/φ(s)⟩`.
+* `toPresentationLimitTopHom_comp_presentationLimitPresheafIsoPushforward_hom_app` : the transport
+  isomorphism carries the function given by `a ∈ A` to the function given by `φ a`.
 * `TauCeti.ValuationSpectrum.isSheaf_presentationLimitPresheaf_iff_of_ringEquiv` : invariance of
   the sheaf property under isomorphism.
 * `TauCeti.ValuationSpectrum.isSheaf_presentationLimitPresheaf_completionPlus_iff` : invariance of
@@ -259,6 +261,29 @@ theorem presentationLimitPresheafIsoPushforward_hom_app_comp_map_comp_π
   · rw [ObjectProperty.FullSubcategory.comp_hom, Presentation.toCompletionLocTopHom_comp_mapHom,
       Presentation.toCompletionLocTopHom_comp_mapHom_assoc,
       Presentation.toCompletionLocTopHom_comp_eqToHom_hom (presentationIndexRestrict_obj_pres hV m)]
+
+/-- **The transport isomorphism is compatible with the canonical maps from `A` and `B`**: on the
+sections over `W` it carries the image of `a ∈ A` to the image of `φ a`. -/
+@[reassoc]
+theorem toPresentationLimitTopHom_comp_presentationLimitPresheafIsoPushforward_hom_app
+    (W : Opens ↥(spa Aplus)) :
+    toPresentationLimitTopHom (P := P) Aplus W ≫
+        (eqToHom (presentationLimitPresheaf_obj P Aplus (Opposite.op W)).symm ≫
+          (presentationLimitPresheafIsoPushforward φ hφ hplus ψ hψ hψφ hφψ hplus').hom.app
+            (Opposite.op W) ≫
+          eqToHom (presentationLimitPresheaf_obj P' Bplus _)).hom =
+      (⟨φ, hφ⟩ : TopCommRingCat.of A ⟶ TopCommRingCat.of B) ≫
+        toPresentationLimitTopHom Bplus ((Opens.map (spaComapTopHom φ hφ hplus)).obj W) := by
+  refine presentationLimit_topHom_ext fun j ↦ ?_
+  simp only [presentationLimitPresheafIsoPushforward, NatIso.ofComponents_hom_app,
+    Iso.trans_hom, eqToIso.hom, presentationLimitIso, Category.assoc, eqToHom_trans_assoc,
+    eqToHom_refl, Category.id_comp, eqToHom_trans, Category.comp_id, Functor.op_obj,
+    Opposite.unop_op]
+  rw [← ObjectProperty.FullSubcategory.comp_hom,
+    presentationLimitHom_comp_πToPresentation, presentationLimitLeg,
+    ObjectProperty.FullSubcategory.comp_hom, toPresentationLimitTopHom_comp_πToPresentation_assoc,
+    Presentation.toCompletionLocTopHom_comp_mapHom,
+    toPresentationLimitTopHom_comp_πToPresentation]
 
 omit [IsTopologicalRing A] [IsTopologicalRing B] in
 include hψφ hφψ in

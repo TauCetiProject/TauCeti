@@ -41,6 +41,9 @@ The main examples are the adic Fargues–Fontaine curves `𝒴 / φ^ℤ`
   `φ`-invariant morphism out of `X`.
 * `TauCeti.PreAdicSpace.isColimitCyclicQuotientCofork`: the quotient is the coequalizer of the
   identity and `φ` in `𝒱^pre`.
+* `TauCeti.PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom` and
+  `TauCeti.PreAdicSpace.isColimitToCyclicQuotientRingSheafedSpaceHomCofork`: the projection as a
+  morphism of ringed spaces, which is again a coequalizer of the identity and `φ`.
 
 ## Main results
 
@@ -211,6 +214,38 @@ theorem exists_isWanderingOpen_toCyclicQuotient_base_eq (z : cyclicQuotient hq h
   obtain ⟨x, rfl⟩ := (isOpenQuotientMap_toCyclicQuotient_base hq hX hφ).surjective z
   obtain ⟨V, hV, hx⟩ := notMem_nonwanderingSet_iff.mp (hφ ▸ Set.notMem_empty x)
   exact ⟨⟨V, hV.isOpen⟩, hV, x, hx, rfl⟩
+
+/-! ### The quotient as a ringed space -/
+
+/-- The projection onto the quotient, as a morphism of sheafed spaces of rings: the topology on
+sections is forgotten. -/
+abbrev toCyclicQuotientRingSheafedSpaceHom :
+    SheafyPreAdicSpace.forgetToRingSheafedSpace.obj ⟨X, hX⟩ ⟶
+      SheafyPreAdicSpace.forgetToRingSheafedSpace.obj
+        ⟨cyclicQuotient hq hX hφ, isSheafy_cyclicQuotient hq hX hφ⟩ :=
+  SheafyPreAdicSpace.forgetToRingSheafedSpace.map (ObjectProperty.homMk (toCyclicQuotient hq hX hφ))
+
+/-- The projection onto the quotient by `φ`, as a morphism of ringed spaces, is `φ`-invariant. -/
+theorem comp_toCyclicQuotientRingSheafedSpaceHom_hom :
+    𝟙 _ ≫ (toCyclicQuotientRingSheafedSpaceHom hq hX hφ).hom =
+      toRingPresheafedSpaceHom φ.toHom ≫ (toCyclicQuotientRingSheafedSpaceHom hq hX hφ).hom := by
+  -- on underlying presheafed spaces of rings, `forgetToRingSheafedSpace` is by definition the
+  -- functor `mapPresheaf` that forgets the topology on sections
+  exact (Category.id_comp _).trans <|
+    (congrArg (fun f : X ⟶ cyclicQuotient hq hX hφ ↦ toRingPresheafedSpaceHom f.toHom)
+      (comp_toCyclicQuotient hq hX hφ).symm).trans <|
+      Functor.map_comp (TopCommRingCat.isCompleteSeparated.ι ⋙
+        forget₂ TopCommRingCat CommRingCat).mapPresheaf φ.toHom (toCyclicQuotient hq hX hφ).toHom
+
+/-- **The quotient of a pre-adic space by an automorphism is a quotient of ringed spaces**: after
+forgetting the topology on sections it is still the coequalizer of the identity and the
+automorphism in presheafed spaces of rings. -/
+def isColimitToCyclicQuotientRingSheafedSpaceHomCofork :
+    IsColimit (Cofork.ofπ _ (comp_toCyclicQuotientRingSheafedSpaceHom_hom hq hX hφ)) :=
+  (PresheafedSpace.isColimitCoforkMapPresheaf hq (TopCommRingCat.isCompleteSeparated.ι ⋙
+    forget₂ TopCommRingCat CommRingCat)).ofIsoColimit (Cofork.ext (Iso.refl _)
+      ((Category.comp_id _).trans
+        (congrArg (toRingPresheafedSpaceHom (X := X)) (toCyclicQuotient_toHom hq hX hφ).symm)))
 
 /-! ### The universal property -/
 

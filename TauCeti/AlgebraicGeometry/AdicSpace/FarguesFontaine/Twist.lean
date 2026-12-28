@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.TensorProduct
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.Zpow
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.WindowSections
 
 /-!
@@ -27,7 +27,7 @@ Frobenius, although the Frobenius of the descended module carries the multiplier
 The file proves that `𝒪(n)` is invertible, that `𝒪(0)` is the structure sheaf, that multiplication
 of functions is an isomorphism `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)`, and that the dual of `𝒪(n)` is `𝒪(-n)`.
 All of this is the general theory of eigensheaves in
-`TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.TensorProduct`, applied to the inclusion of `𝒪_𝒳`
+`TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.Zpow`, applied to the inclusion of `𝒪_𝒳`
 into `q_* 𝒪_𝒴` as the subsheaf of Frobenius-invariant functions. Its input is that locally on `𝒳`
 there is an invertible function `u` on `𝒴` with `φ u = pⁿ u`: over the image `q V` of an open
 `V ⊆ 𝒴` meeting none of its nontrivial Frobenius translates, `u` is `p⁻ᵏⁿ` on `φ⁻ᵏ V`. For the same
@@ -41,7 +41,7 @@ it when `R` is the ring of integers of a valuation on a field.
 * `TauCeti.FarguesFontaine.twist`: the sheaf of `𝒪_𝒳`-modules `𝒪(n)`.
 * `TauCeti.FarguesFontaine.twistZeroIso`: `𝒪_𝒳 ≅ 𝒪(0)`.
 * `TauCeti.FarguesFontaine.twistTensorIso`: `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)`, the multiplication of
-  functions by `coe_twistTensorIso_hom_app_forget_μ_app_tmul`.
+  functions by `TauCeti.SheafOfModules.coe_zpowEigensheafTensorIso_hom_app_forget_μ_app_tmul`.
 * `TauCeti.FarguesFontaine.twistTensorNegIso`: `𝒪(n) ⊗ 𝒪(-n) ≅ 𝒪_𝒳`.
 * `TauCeti.FarguesFontaine.twistDualIso`: the dual of `𝒪(n)` is `𝒪(-n)`.
 * `TauCeti.FarguesFontaine.twistRestrict`: restriction of sections of `𝒪(n)` over `q V` to
@@ -107,22 +107,15 @@ theorem coe_primeUnit : (primeUnit P hI h : (spaXRingSheaf P hI h).obj.obj (op �
 /-- **The Frobenius twist `𝒪(n)`** on the adic Fargues–Fontaine curve: the sheaf of `𝒪_𝒳`-modules
 whose sections over `U` are the functions `f ∈ 𝒪_𝒴(q⁻¹ U)` with `φ f = pⁿ f`. -/
 abbrev twist (n : ℤ) : _root_.SheafOfModules.{v} (ringCatSheaf (spaXRingSheaf P hI h)) :=
-  eigensheaf.{v} (spaXRingSheafι P hI h) (pushforwardSpaYRingSheafFrobenius P hI h)
-    (isFixedSubsheaf_spaXRingSheafι P hI h).comp_eq isTerminalTop ↑(primeUnit P hI h ^ n)
+  zpowEigensheaf.{v} (isFixedSubsheaf_spaXRingSheafι P hI h) isTerminalTop (primeUnit P hI h) n
 
 variable {P hI h}
 
-/-- The eigenvalue `pᵐ⁺ⁿ` is the product of `pᵐ` and `pⁿ`. -/
-theorem primeUnit_zpow_mul_zpow (m n : ℤ) :
-    (↑(primeUnit P hI h ^ m) * ↑(primeUnit P hI h ^ n) :
-      (spaXRingSheaf P hI h).obj.obj (op ⊤)) = ↑(primeUnit P hI h ^ (m + n)) := by
-  rw [zpow_add, Units.val_mul]
-
-/-- The eigenvalues `pⁿ` and `p⁻ⁿ` are inverse to each other. -/
-theorem primeUnit_zpow_mul_zpow_neg (n : ℤ) :
-    (↑(primeUnit P hI h ^ n) * ↑(primeUnit P hI h ^ (-n)) :
-      (spaXRingSheaf P hI h).obj.obj (op ⊤)) = 1 := by
-  rw [primeUnit_zpow_mul_zpow, add_neg_cancel, zpow_zero, Units.val_one]
+/-- The pullback of `p` to `q_* 𝒪_𝒴` over `U` is `p`. -/
+private theorem spaXRingSheafι_hom_app_primeUnit (U : (Opens (spaX hI))ᵒᵖ) :
+    (spaXRingSheafι P hI h).hom.app U ((spaXRingSheaf P hI h).obj.map (isTerminalTop.from U.unop).op
+      (primeUnit P hI h)) = p := by
+  rw [coe_primeUnit, map_natCast, map_natCast]
 
 /-- **The sections of `𝒪(n)`** are the functions `f` with `φ f = pⁿ f`. -/
 theorem isEigensection_primeUnit_zpow_iff {n : ℤ} {U : (Opens (spaX hI))ᵒᵖ}
@@ -130,17 +123,8 @@ theorem isEigensection_primeUnit_zpow_iff {n : ℤ} {U : (Opens (spaX hI))ᵒᵖ
     IsEigensection (spaXRingSheafι P hI h) (pushforwardSpaYRingSheafFrobenius P hI h)
         isTerminalTop ↑(primeUnit P hI h ^ n) s ↔
       (pushforwardSpaYRingSheafFrobenius P hI h).hom.app U s =
-        ↑((isUnit_natCast_p_pushforwardSpaYRingSheaf (h := h) U).unit ^ n) * s := by
-  let ψ : (spaXRingSheaf P hI h).obj.obj (op ⊤) →+* (pushforwardSpaYRingSheaf P hI h).obj.obj U :=
-    ((spaXRingSheafι P hI h).hom.app U).hom.comp
-      ((spaXRingSheaf P hI h).obj.map (isTerminalTop.from U.unop).op).hom
-  have hψ : Units.map ψ.toMonoidHom (primeUnit P hI h) =
-      (isUnit_natCast_p_pushforwardSpaYRingSheaf U).unit := Units.ext <| by
-    rw [Units.coe_map, coe_primeUnit, IsUnit.unit_spec]
-    exact map_natCast ψ p
-  rw [isEigensection_iff, ← hψ, ← map_zpow]
-  -- the two sides involve `ψ (pⁿ)`, as a composite and through `Units.map ψ`
-  rfl
+        ↑((isUnit_natCast_p_pushforwardSpaYRingSheaf (h := h) U).unit ^ n) * s :=
+  isEigensection_zpow_iff ((IsUnit.unit_spec _).trans (spaXRingSheafι_hom_app_primeUnit U).symm)
 
 /-- For a natural number `n` the sections of `𝒪(n)` are the functions `f` with `φ f = pⁿ f`. In
 particular those of `𝒪(1)` are multiplied by `p`, not by its inverse. -/
@@ -149,7 +133,7 @@ theorem isEigensection_primeUnit_zpow_natCast_iff {n : ℕ} {U : (Opens (spaX hI
     IsEigensection (spaXRingSheafι P hI h) (pushforwardSpaYRingSheafFrobenius P hI h)
         isTerminalTop ↑(primeUnit P hI h ^ (n : ℤ)) s ↔
       (pushforwardSpaYRingSheafFrobenius P hI h).hom.app U s = (p : _) ^ n * s := by
-  rw [isEigensection_primeUnit_zpow_iff, zpow_natCast, Units.val_pow_eq_pow_val, IsUnit.unit_spec]
+  rw [isEigensection_zpow_natCast_iff, spaXRingSheafι_hom_app_primeUnit]
 
 /-- For a natural number `n` the sections of `𝒪(-n)` are the functions `f` with `pⁿ φ f = f`. -/
 theorem isEigensection_primeUnit_zpow_neg_natCast_iff {n : ℕ} {U : (Opens (spaX hI))ᵒᵖ}
@@ -158,8 +142,7 @@ theorem isEigensection_primeUnit_zpow_neg_natCast_iff {n : ℕ} {U : (Opens (spa
         isTerminalTop ↑(primeUnit P hI h ^ (-n : ℤ)) s ↔
       (p : (pushforwardSpaYRingSheaf P hI h).obj.obj U) ^ n *
         (pushforwardSpaYRingSheafFrobenius P hI h).hom.app U s = s := by
-  rw [isEigensection_primeUnit_zpow_iff, zpow_neg, zpow_natCast, Units.eq_inv_mul_iff_mul_eq,
-    Units.val_pow_eq_pow_val, IsUnit.unit_spec]
+  rw [isEigensection_zpow_neg_natCast_iff, spaXRingSheafι_hom_app_primeUnit]
 
 /-! ### Invertibility -/
 
@@ -210,103 +193,26 @@ instance isInvertible_twist (n : ℤ) : SheafOfModules.IsInvertible.{v} (twist P
 /-! ### The zero twist, tensor products and duals -/
 
 /-- **The zero twist** is the structure sheaf: `𝒪_𝒳 ≅ 𝒪(0)`. -/
-def twistZeroIso : _root_.SheafOfModules.unit.{v} (ringCatSheaf (spaXRingSheaf P hI h)) ≅
+abbrev twistZeroIso : _root_.SheafOfModules.unit.{v} (ringCatSheaf (spaXRingSheaf P hI h)) ≅
     twist P hI h 0 :=
-  unitIsoEigensheafOne.{v} (isFixedSubsheaf_spaXRingSheafι P hI h).comp_eq isTerminalTop
-      (isFixedSubsheaf_spaXRingSheafι P hI h) ≪≫
-    eigensheafCongr.{v} _ _ _ _ (by rw [zpow_zero, Units.val_one])
+  zpowEigensheafZeroIso.{v} _ _ _
 
 /-- **Twists add under tensor products**: multiplication of functions is an isomorphism
 `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)`. -/
-def twistTensorIso (m n : ℤ) : twist P hI h m ⊗ twist P hI h n ≅ twist P hI h (m + n) :=
-  eigensheafTensorIso.{v} (isFixedSubsheaf_spaXRingSheafι P hI h).comp_eq
-      ↑(primeUnit P hI h ^ n) (isFixedSubsheaf_spaXRingSheafι P hI h)
-      (hasLocalEigenunits_spaXRingSheafι (primeUnit P hI h ^ m)) ≪≫
-    eigensheafCongr.{v} _ _ _ _ (primeUnit_zpow_mul_zpow m n)
+abbrev twistTensorIso (m n : ℤ) : twist P hI h m ⊗ twist P hI h n ≅ twist P hI h (m + n) :=
+  zpowEigensheafTensorIso.{v} _ (hasLocalEigenunits_spaXRingSheafι (primeUnit P hI h)) m n
 
 /-- Multiplication of functions is an isomorphism of `𝒪(n) ⊗ 𝒪(-n)` with the structure sheaf. -/
-def twistTensorNegIso (n : ℤ) : twist P hI h n ⊗ twist P hI h (-n) ≅
+abbrev twistTensorNegIso (n : ℤ) : twist P hI h n ⊗ twist P hI h (-n) ≅
     _root_.SheafOfModules.unit.{v} (ringCatSheaf (spaXRingSheaf P hI h)) :=
-  eigensheafTensorUnitIso.{v} (isFixedSubsheaf_spaXRingSheafι P hI h).comp_eq
-    (primeUnit_zpow_mul_zpow_neg n) (isFixedSubsheaf_spaXRingSheafι P hI h)
-    (hasLocalEigenunits_spaXRingSheafι (primeUnit P hI h ^ n))
+  zpowEigensheafTensorNegIso.{v} _ (hasLocalEigenunits_spaXRingSheafι (primeUnit P hI h)) n
 
 /-- **The dual of `𝒪(n)` is `𝒪(-n)`.** -/
-def twistDualIso (n : ℤ) : (twist P hI h n).dual ≅ twist P hI h (-n) :=
-  eigensheafDualIso.{v} (isFixedSubsheaf_spaXRingSheafι P hI h).comp_eq
-    (primeUnit_zpow_mul_zpow_neg n) (isFixedSubsheaf_spaXRingSheafι P hI h)
-    (hasLocalEigenunits_spaXRingSheafι (primeUnit P hI h ^ n))
-
-/-- The duality between `𝒪(n)` and `𝒪(-n)` is given by multiplication of functions. -/
-@[simp]
-theorem twistDualIso_inv (n : ℤ) :
-    (twistDualIso P hI h n).inv = MonoidalClosed.curry (twistTensorNegIso P hI h n).hom :=
-  eigensheafDualIso_inv.{v} _ _ _
-
-variable {P hI h}
-
-/-- `twistZeroIso` is the inclusion of `𝒪_𝒳` into `q_* 𝒪_𝒴`. -/
--- Not `@[simp]`: `simp` rewrites the ring over which the module of sections is taken, a value of
--- `ringCatSheaf (spaXRingSheaf P hI h)`, to one of `spaXRingSheaf P hI h`, so the `simpNF` linter
--- rejects the left-hand side. The same holds for the lemmas below that evaluate a morphism on
--- sections.
-theorem coe_twistZeroIso_hom_app {U : (Opens (spaX hI))ᵒᵖ}
-    (r : (spaXRingSheaf P hI h).obj.obj U) :
-    eigensheaf.coe ((twistZeroIso P hI h).hom.val.app U r) =
-      (spaXRingSheafι P hI h).hom.app U r :=
-  -- the composite isomorphism is evaluated on sections one map at a time, by definition
-  (coe_eigensheafCongr_hom_app.{v} _ _).trans (coe_unitIsoEigensheafOne_hom_app _ r)
-
-/-- `twistTensorIso` is the multiplication of eigensections for `pᵐ` and `pⁿ`, followed by the
-identification of `pᵐ * pⁿ` with `pᵐ⁺ⁿ`. -/
-theorem twistTensorIso_hom (m n : ℤ) : (twistTensorIso P hI h m n).hom =
-    eigensheafMul.{v} (spaXRingSheafι P hI h) (pushforwardSpaYRingSheafFrobenius P hI h)
-        (isFixedSubsheaf_spaXRingSheafι P hI h).comp_eq isTerminalTop
-        ↑(primeUnit P hI h ^ m) ↑(primeUnit P hI h ^ n) ≫
-      (eigensheafCongr.{v} _ _ _ _ (primeUnit_zpow_mul_zpow m n)).hom := by
-  rw [twistTensorIso, Iso.trans_hom, eigensheafTensorIso_hom.{v}]
-
-/-- **`twistTensorIso` multiplies functions**: the image in `𝒪(m) ⊗ 𝒪(n)` of an elementary tensor
-`s ⊗ t` of sections is sent to `s * t`. -/
-theorem coe_twistTensorIso_hom_app_forget_μ_app_tmul {m n : ℤ} {U : (Opens (spaX hI))ᵒᵖ}
-    (s : (twist P hI h m).val.obj U) (t : (twist P hI h n).val.obj U) :
-    eigensheaf.coe ((twistTensorIso P hI h m n).hom.val.app U
-      ((Functor.LaxMonoidal.μ (_root_.SheafOfModules.forget
-        (ringCatSheaf (spaXRingSheaf P hI h))) (twist P hI h m) (twist P hI h n)).app U
-          (s ⊗ₜ[(spaXRingSheaf P hI h).obj.obj U] t))) =
-      eigensheaf.coe s * eigensheaf.coe t :=
-  have h₁ (x : (twist P hI h m ⊗ twist P hI h n).val.obj U) :
-      eigensheaf.coe.{v} ((twistTensorIso P hI h m n).hom.val.app U x) =
-        eigensheaf.coe.{v} ((eigensheafMul.{v} (spaXRingSheafι P hI h)
-          (pushforwardSpaYRingSheafFrobenius P hI h) (isFixedSubsheaf_spaXRingSheafι P hI h).comp_eq
-          isTerminalTop ↑(primeUnit P hI h ^ m) ↑(primeUnit P hI h ^ n)).val.app U x) := by
-    rw [twistTensorIso_hom]
-    -- the composite is evaluated on sections one morphism at a time, by definition
-    exact coe_eigensheafCongr_hom_app.{v} _ _
-  (h₁ _).trans (coe_eigensheafMul_app_forget_μ_app_tmul _ _ _ _ s t)
-
-/-- **`twistTensorNegIso` multiplies functions**: the image in `𝒪(n) ⊗ 𝒪(-n)` of an elementary
-tensor `s ⊗ t` of sections is sent to the function on `𝒳` whose pullback to `𝒴` is `s * t`. -/
-theorem app_twistTensorNegIso_hom_app_forget_μ_app_tmul {n : ℤ} {U : (Opens (spaX hI))ᵒᵖ}
-    (s : (twist P hI h n).val.obj U) (t : (twist P hI h (-n)).val.obj U) :
-    (spaXRingSheafι P hI h).hom.app U ((twistTensorNegIso P hI h n).hom.val.app U
-      ((Functor.LaxMonoidal.μ (_root_.SheafOfModules.forget
-        (ringCatSheaf (spaXRingSheaf P hI h))) (twist P hI h n) (twist P hI h (-n))).app U
-          (s ⊗ₜ[(spaXRingSheaf P hI h).obj.obj U] t))) =
-      eigensheaf.coe s * eigensheaf.coe t :=
-  app_eigensheafTensorUnitIso_hom_app_forget_μ_app_tmul _ _ _ s t
-
-/-- The inverse of `twistZeroIso` sends a Frobenius-invariant function on `𝒴` to the function on `𝒳`
-it comes from. -/
-theorem app_twistZeroIso_inv_app {U : (Opens (spaX hI))ᵒᵖ} (s : (twist P hI h 0).val.obj U) :
-    (spaXRingSheafι P hI h).hom.app U ((twistZeroIso P hI h).inv.val.app U s) =
-      eigensheaf.coe s :=
-  -- the composite isomorphism is evaluated on sections one map at a time, by definition
-  (app_unitIsoEigensheafOne_inv_app.{v} _ _).trans (coe_eigensheafCongr_inv_app.{v} _ s)
+abbrev twistDualIso (n : ℤ) : (twist P hI h n).dual ≅ twist P hI h (-n) :=
+  zpowEigensheafDualIso.{v} _ (hasLocalEigenunits_spaXRingSheafι (primeUnit P hI h)) n
 
 /-! ### Restriction to opens of `𝒴` -/
 
-variable (P hI h) in
 /-- **Restriction of sections of `𝒪(n)` from `q V` to `V`**, for an open `V ⊆ 𝒴`: a section of
 `𝒪(n)` over `q V` is a function on `q⁻¹(q V) ⊇ V`. It is semilinear over `𝒪_𝒳(q V) → 𝒪_𝒴(V)`. -/
 def twistRestrict (n : ℤ) (V : Opens (spaY p ϖ)) :
@@ -318,6 +224,8 @@ def twistRestrict (n : ℤ) (V : Opens (spaY p ϖ)) :
   map_smul' r s := by
     rw [eigensheaf.coe_smul.{v}, map_mul, pushforwardSpaYRingSheafRestrict_spaXRingSheafι,
       smul_eq_mul]
+
+variable {P hI h}
 
 @[simp]
 theorem twistRestrict_apply (n : ℤ) (V : Opens (spaY p ϖ)) (s : (twist P hI h n).val.obj

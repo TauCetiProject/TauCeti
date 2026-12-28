@@ -272,7 +272,7 @@ theorem isInducing_presentationLimitPresheafMap_standardSieve
   -- The generators become units in `B`, and the standard cover pulls back to the
   -- unit-generated standard cover of `Spa B`, whose pieces are rational in `Spa A`.
   have hu : ∀ t ∈ T, IsUnit (toCompletionLoc P U s _ hden t) := fun t ht ↦
-    (isUnit_toCompletionLoc_iff_forall_notMem_supp P Aplus hP hAplus U s _ hden t).2
+    (isUnit_toCompletionLoc_iff_forall_notMem_supp P Aplus hAplus U s _ hden t).2
       fun v hv ↦ hTW t ht ⟨v, rationalSubset_subset_spa Aplus U s hv⟩ (mem_spaBasicOpen.mpr hv)
   -- Apply the unit-generated case over `B` and reindex its generators by `T`.
   have hB := isInducing_presentationLimitPresheafMap_standardSieve_of_isUnit

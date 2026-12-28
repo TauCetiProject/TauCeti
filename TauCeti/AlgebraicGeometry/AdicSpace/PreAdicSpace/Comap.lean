@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.PresentationLimit
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Hom
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Comap
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Transport
+public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
 
 /-!
 # Morphisms of presentation-limit pre-adic spaces
@@ -52,13 +53,15 @@ spaces. This applies, for instance, to the Frobenius automorphism of `Spa(A_inf,
   the map of adic spectra on points and the transport of the structure presheaf on sections.
 * `TauCeti.ValuationSpectrum.presentationLimitPreAdicSpaceComapIso_inv_base`: on points, its inverse
   is the map of adic spectra induced by `ψ`.
+* `presentationLimitPreAdicSpaceStructureHom_comp_comapIso_hom_appLE`: the isomorphism pulls the
+  function given by `a ∈ A` back to the function given by `φ a`.
 
 ## References
 
 * T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, §8.1.
 -/
 
-open CategoryTheory AlgebraicGeometry TopologicalSpace
+open CategoryTheory AlgebraicGeometry Opposite TopologicalSpace
 open TauCeti TauCeti.Huber TauCeti.Huber.PairOfDefinition
 
 public section
@@ -794,6 +797,34 @@ theorem presentationLimitPreAdicSpaceComapIso_hom_toHom :
         (presentationLimitPreAdicSpace P' Bplus hBplus hP').toPresheafedSpace ⟶
           (presentationLimitPreAdicSpace P Aplus hAplus hP).toPresheafedSpace) :=
   (rfl)
+
+/-- **On elements of `A`, `presentationLimitPreAdicSpaceComapIso` is `φ`**: it pulls the function on
+`Spa(A, A⁺)` given by `a` back to the function on `Spa(B, B⁺)` given by `φ a`. -/
+@[reassoc]
+theorem presentationLimitPreAdicSpaceStructureHom_comp_comapIso_hom_appLE
+    {U : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP)}
+    {V : Opens (presentationLimitPreAdicSpace P' Bplus hBplus hP')}
+    (hVU : V ≤ (Opens.map (presentationLimitPreAdicSpaceComapIso φ hφ hplus ψ hψ hψφ hφψ hplus'
+      hAplus hBplus hP hP').hom.base).obj U) :
+    presentationLimitPreAdicSpaceStructureHom P Aplus hAplus hP U ≫
+        ((presentationLimitPreAdicSpaceComapIso φ hφ hplus ψ hψ hψφ hφψ hplus' hAplus hBplus hP
+          hP').hom.toHom.appLE U V hVU).hom =
+      (⟨φ, hφ⟩ : TopCommRingCat.of A ⟶ TopCommRingCat.of B) ≫
+        presentationLimitPreAdicSpaceStructureHom P' Bplus hBplus hP' V := by
+  rw [← presentationLimitPreAdicSpaceStructureHom_comp_map (P := P') (homOfLE hVU).op,
+    PresheafedSpace.Hom.appLE_def, ObjectProperty.FullSubcategory.comp_hom]
+  refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) ?_).trans (Category.assoc _ _ _))
+  have h := toPresentationLimitTopHom_comp_presentationLimitPresheafIsoPushforward_hom_app
+    (P := P) (P' := P') φ hφ hplus ψ hψ hψφ hφψ hplus' U
+  have h' := congrArg (· ≫ (eqToHom (presentationLimitPresheaf_obj P' Bplus
+    (op ((Opens.map (spaComapTopHom φ hφ hplus)).obj U))).symm).hom) h
+  simp only [Category.assoc, ← ObjectProperty.FullSubcategory.comp_hom, eqToHom_trans,
+    eqToHom_refl, Category.comp_id] at h'
+  -- the map of sections of the isomorphism is `presentationLimitPresheafIsoPushforward` by
+  -- definition
+  exact ((congrArg (· ≫ _) (presentationLimitPreAdicSpaceStructureHom_def ..)).trans
+    (Category.assoc _ _ _)).trans <| h'.trans <|
+      congrArg (_ ≫ ·) (presentationLimitPreAdicSpaceStructureHom_def ..).symm
 
 end Iso
 
