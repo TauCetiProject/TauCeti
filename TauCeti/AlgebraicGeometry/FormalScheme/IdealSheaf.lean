@@ -436,6 +436,25 @@ theorem stalkIdeal_extension (𝒥 : Y.IdealSheafData) (f : X ⟶ Y) (x : X) :
     exact Ideal.mem_comap.mpr <| (LocallyRingedSpace.stalkMap_germ_apply f.hom U x hxU s).symm ▸
       germ_mem_stalkIdeal (R := X.sheaf) (map_mem_extension_sections 𝒥 f hs) hxU
 
+/-- **Extensions along open immersions.** For an open immersion `f : X ⟶ Y` and an open set `W` of
+`Y` inside the image of `f`, a section of `O_Y` over `W` lies in `𝒥` exactly when its image in `X`
+lies in the extension `𝒥 · O_X`. -/
+theorem map_mem_extension_sections_iff (𝒥 : Y.IdealSheafData) (f : X ⟶ Y)
+    [LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map f)] {W : Opens Y}
+    (hW : (W : Set Y) ⊆ Set.range f.hom.base) {s : Y.presheaf.obj (op W)} :
+    f.hom.c.app (op W) s ∈ (𝒥.extension f).sections (op ((Opens.map f.hom.base).obj W)) ↔
+      s ∈ 𝒥.sections (op W) := by
+  refine ⟨fun hs ↦ (mem_sections_iff_forall_germ_mem (R := Y.sheaf)).mpr fun y hy ↦ ?_,
+    map_mem_extension_sections 𝒥 f⟩
+  obtain ⟨x, rfl⟩ := hW hy
+  -- the germ of the image of `s` at `x` is the image of the germ of `s` under the bijective
+  -- stalk map of the open immersion
+  have hx := germ_mem_stalkIdeal (R := X.sheaf) hs (show x ∈ (Opens.map f.hom.base).obj W from hy)
+  rw [stalkIdeal_extension] at hx
+  exact (Ideal.comap_map_of_bijective _ (stalkMap_bijective_of_isOpenImmersion f x)).le
+    (Ideal.mem_comap.mpr (Eq.subst (motive := (· ∈ _))
+      (LocallyRingedSpace.stalkMap_germ_apply f.hom W x hy s).symm hx))
+
 /-- The stalk at `f z` of the kernel of a morphism `f : Z ⟶ X` is contained in the kernel of the map
 of local rings `O_{X,f(z)} → O_{Z,z}`. -/
 theorem stalkIdeal_ker_le (f : Z ⟶ X) (z : Z) :
