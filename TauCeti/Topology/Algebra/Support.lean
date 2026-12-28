@@ -179,11 +179,8 @@ open scoped Topology in
 /-- If the topological support of `f - g` is disjoint from `s`, then `f` and `g` agree near `s`. -/
 theorem eventuallyEq_of_tsupport_sub_subset_compl {Y M : Type*} [TopologicalSpace Y] [AddGroup M]
     {f g : Y → M} {s : Set Y} (h : tsupport (fun y ↦ f y - g y) ⊆ sᶜ) {x : Y} (hx : x ∈ s) :
-    f =ᶠ[𝓝 x] g := by
-  have hzero : (fun y ↦ f y - g y) =ᶠ[𝓝 x] 0 :=
-    notMem_tsupport_iff_eventuallyEq.1 fun hxT ↦ h hxT hx
-  filter_upwards [hzero] with y hy
-  exact sub_eq_zero.mp hy
+    f =ᶠ[𝓝 x] g :=
+  Filter.eventuallyEq_iff_sub.2 (notMem_tsupport_iff_eventuallyEq.1 fun hxT ↦ h hxT hx)
 
 /-- A section of a family of normed groups vanishes off the closed support of its fibre norm. -/
 theorem eq_zero_of_notMem_tsupport_norm {B : Type*} [TopologicalSpace B] {E : B → Type*}

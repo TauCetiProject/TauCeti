@@ -75,8 +75,8 @@ of two elements of the same sign is nonzero.
 
 * `TauCeti.opposite_signs_of_convex_combination_eq_zero` gives the scalar sign criterion.
 * `TauCeti.one_sub_mul_add_mul_one_sub_eq_zero_iff` and
-  `TauCeti.one_sub_mul_add_mul_one_sub_eq_one_iff` characterize the endpoint values of the
-  interpolation between `r` and `1 - r`.
+  `TauCeti.one_sub_mul_add_mul_one_sub_eq_one_iff` characterize when
+  `(1 - a) * r + a * (1 - r)` is `0` or `1`, for `0 ≤ a ≤ 1` and `0 ≤ r < 1`.
 * `TauCeti.mul_add_mul_ne_zero_of_mul_pos`: a nonnegative combination, with weights not both
   zero, of two elements of the same sign is nonzero.
 
@@ -318,9 +318,9 @@ theorem mul_add_mul_le_mul {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedR
   rw [← sub_nonneg, e]
   exact add_nonneg h₁ h₂
 
-/-- The interpolation between `r` and `1 - r` vanishes exactly when the cutoff and the
-height both vanish: `a = 0 ∧ r = 0`. -/
-theorem one_sub_mul_add_mul_one_sub_eq_zero_iff {R : Type*} [CommRing R] [LinearOrder R]
+/-- For `0 ≤ a ≤ 1` and `0 ≤ r < 1`, `(1 - a) * r + a * (1 - r)` vanishes exactly when
+`a = 0 ∧ r = 0`. -/
+theorem one_sub_mul_add_mul_one_sub_eq_zero_iff {R : Type*} [CommRing R] [PartialOrder R]
     [IsStrictOrderedRing R] {a r : R} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hr0 : 0 ≤ r) (hr1 : r < 1) :
     (1 - a) * r + a * (1 - r) = 0 ↔ a = 0 ∧ r = 0 := by
   constructor
@@ -333,9 +333,9 @@ theorem one_sub_mul_add_mul_one_sub_eq_zero_iff {R : Type*} [CommRing R] [Linear
   · rintro ⟨rfl, rfl⟩
     norm_num
 
-/-- The interpolation between `r` and `1 - r` equals one exactly when the cutoff is one and
-the height vanishes: `a = 1 ∧ r = 0`. -/
-theorem one_sub_mul_add_mul_one_sub_eq_one_iff {R : Type*} [CommRing R] [LinearOrder R]
+/-- For `0 ≤ a ≤ 1` and `0 ≤ r < 1`, `(1 - a) * r + a * (1 - r)` equals one exactly when
+`a = 1 ∧ r = 0`. -/
+theorem one_sub_mul_add_mul_one_sub_eq_one_iff {R : Type*} [CommRing R] [PartialOrder R]
     [IsStrictOrderedRing R] {a r : R} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hr0 : 0 ≤ r) (hr1 : r < 1) :
     (1 - a) * r + a * (1 - r) = 1 ↔ a = 1 ∧ r = 0 := by
   constructor

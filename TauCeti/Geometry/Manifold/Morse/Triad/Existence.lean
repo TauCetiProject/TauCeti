@@ -21,7 +21,9 @@ Every compact triad modelled on a Euclidean half-space carries an excellent Mors
 The initial triad-function construction is available more generally on Hausdorff sigma-compact
 manifolds. On a compact manifold, every triad function whose two prescribed ends lie in the
 boundary has an interior perturbation which is Morse on the interior and whose difference from the
-original function has topological support contained in the interior.
+original function has topological support contained in the interior. The initial function
+interpolates between `1 - exp (-ρ)` and its complement, where `ρ` defines the boundary and a
+cutoff is `0` near `V₀` and `1` near `V₁`.
 
 ## Main results
 
@@ -50,76 +52,72 @@ variable {E H W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace W] [ChartedSpace H W]
   {k : WithTop ℕ∞}
 
-/-- A bounded scalar height associated to a boundary-defining function. -/
-noncomputable def boundaryHeight (ρ : W → ℝ) (x : W) : ℝ := 1 - Real.exp (-ρ x)
+/-- `boundaryHeight ρ` is `1 - exp (-ρ)`. It is always strictly less than `1`, and lies in
+`[0, 1)` where `ρ` is nonnegative. -/
+private noncomputable def boundaryHeight (ρ : W → ℝ) (x : W) : ℝ := 1 - Real.exp (-ρ x)
 
-/-- Interpolate between the boundary height at one end and one minus it at the other. -/
-noncomputable def triadInterpolation (ρ χ : W → ℝ) (x : W) : ℝ :=
+/-- Interpolate between `1 - exp (-ρ)` and its complement, where `ρ` is a boundary-defining
+function and `χ` is a cutoff that is `0` near the first end and `1` near the second. -/
+private noncomputable def triadInterpolation (ρ χ : W → ℝ) (x : W) : ℝ :=
   AffineMap.lineMap (boundaryHeight ρ x) (1 - boundaryHeight ρ x) (χ x)
 
 omit [TopologicalSpace W] in
 /-- The defining equation for `boundaryHeight`. -/
-theorem boundaryHeight_apply (ρ : W → ℝ) (x : W) : boundaryHeight ρ x = 1 - Real.exp (-ρ x) :=
+private theorem boundaryHeight_apply (ρ : W → ℝ) (x : W) :
+    boundaryHeight ρ x = 1 - Real.exp (-ρ x) :=
   (rfl)
 
 omit [TopologicalSpace W] in
 /-- The expanded evaluation equation for `triadInterpolation`. -/
-theorem triadInterpolation_apply (ρ χ : W → ℝ) (x : W) : triadInterpolation ρ χ x =
+private theorem triadInterpolation_apply (ρ χ : W → ℝ) (x : W) : triadInterpolation ρ χ x =
     (1 - χ x) * boundaryHeight ρ x + χ x * (1 - boundaryHeight ρ x) := by
   rw [triadInterpolation, AffineMap.lineMap_apply_ring]
 
 omit [TopologicalSpace W] in
 /-- At a zero of the cutoff, triad interpolation is the boundary height. -/
-@[simp] theorem triadInterpolation_of_eq_zero {ρ χ : W → ℝ} {x : W} (hx : χ x = 0) :
+@[simp] private theorem triadInterpolation_of_eq_zero {ρ χ : W → ℝ} {x : W} (hx : χ x = 0) :
     triadInterpolation ρ χ x = boundaryHeight ρ x := by simp [triadInterpolation_apply, hx]
 
 omit [TopologicalSpace W] in
 /-- At a point where the cutoff is one, triad interpolation is one minus the boundary height. -/
-@[simp] theorem triadInterpolation_of_eq_one {ρ χ : W → ℝ} {x : W} (hx : χ x = 1) :
+@[simp] private theorem triadInterpolation_of_eq_one {ρ χ : W → ℝ} {x : W} (hx : χ x = 1) :
     triadInterpolation ρ χ x = 1 - boundaryHeight ρ x := by simp [triadInterpolation_apply, hx]
 
 /-- The boundary height has the same regularity as the original function. -/
-theorem _root_.ContMDiff.boundaryHeight {ρ : W → ℝ}
+private theorem _root_.ContMDiff.boundaryHeight {ρ : W → ℝ}
     (hρ : ContMDiff I 𝓘(ℝ) k ρ) :
     ContMDiff I 𝓘(ℝ) k (boundaryHeight ρ) := by
+  rw [show boundaryHeight ρ = fun x ↦ 1 - Real.exp (-ρ x) from
+    funext fun x ↦ boundaryHeight_apply ρ x]
   exact contMDiff_const.sub (Real.contDiff_exp.contMDiff.comp hρ.neg)
 
 /-- Triad interpolation has the common regularity of its two inputs. -/
-theorem _root_.ContMDiff.triadInterpolation {ρ χ : W → ℝ}
+private theorem _root_.ContMDiff.triadInterpolation {ρ χ : W → ℝ}
     (hρ : ContMDiff I 𝓘(ℝ) k ρ)
     (hχ : ContMDiff I 𝓘(ℝ) k χ) :
     ContMDiff I 𝓘(ℝ) k (triadInterpolation ρ χ) := by
-  exact (ContMDiff.boundaryHeight hρ).lineMap
-    (contMDiff_const.sub (ContMDiff.boundaryHeight hρ)) hχ
+  rw [show triadInterpolation ρ χ = fun x ↦
+      (1 - χ x) * boundaryHeight ρ x + χ x * (1 - boundaryHeight ρ x) from
+    funext fun x ↦ triadInterpolation_apply ρ χ x]
+  exact ((contMDiff_const.sub hχ).mul (ContMDiff.boundaryHeight hρ)).add
+    (hχ.mul (contMDiff_const.sub (ContMDiff.boundaryHeight hρ)))
 
 omit [TopologicalSpace W] in
 /-- The boundary height is nonnegative at a nonnegative point of the original function. -/
-theorem boundaryHeight_nonneg {ρ : W → ℝ} {x : W} (hx : 0 ≤ ρ x) :
+private theorem boundaryHeight_nonneg {ρ : W → ℝ} {x : W} (hx : 0 ≤ ρ x) :
     0 ≤ boundaryHeight ρ x := by
   rw [boundaryHeight_apply, sub_nonneg, Real.exp_le_one_iff]
   exact neg_nonpos.mpr hx
 
 omit [TopologicalSpace W] in
 /-- The boundary height is strictly below one everywhere. -/
-theorem boundaryHeight_lt_one (ρ : W → ℝ) (x : W) : boundaryHeight ρ x < 1 := by
+private theorem boundaryHeight_lt_one (ρ : W → ℝ) (x : W) : boundaryHeight ρ x < 1 := by
   rw [boundaryHeight_apply, sub_lt_self_iff]
   exact Real.exp_pos _
 
 omit [TopologicalSpace W] in
-/-- The boundary height is positive at a positive point of the original function. -/
-theorem boundaryHeight_pos {ρ : W → ℝ} {x : W} (hx : 0 < ρ x) :
-    0 < boundaryHeight ρ x := by
-  rw [boundaryHeight_apply, sub_pos, Real.exp_lt_one_iff]
-  exact neg_neg_of_pos hx
-
-omit [TopologicalSpace W] in
-/-- The boundary height vanishes at a zero of the original function. -/
-@[simp] theorem boundaryHeight_eq_zero {ρ : W → ℝ} {x : W} (hx : ρ x = 0) :
-    boundaryHeight ρ x = 0 := by simp [boundaryHeight_apply, hx]
-
-omit [TopologicalSpace W] in
 /-- The boundary height vanishes exactly when the original function vanishes. -/
-@[simp] theorem boundaryHeight_eq_zero_iff {ρ : W → ℝ} {x : W} :
+@[simp] private theorem boundaryHeight_eq_zero_iff {ρ : W → ℝ} {x : W} :
     boundaryHeight ρ x = 0 ↔ ρ x = 0 := by
   rw [boundaryHeight_apply, sub_eq_zero]
   constructor
@@ -130,16 +128,17 @@ omit [TopologicalSpace W] in
     simp
 
 omit [TopologicalSpace W] in
-/-- Triad interpolation lies in the unit interval at a point where both inputs are bounded. -/
-theorem triadInterpolation_mem_Icc {ρ χ : W → ℝ} {x : W} (hρ : 0 ≤ ρ x)
+/-- Triad interpolation lies in `[0, 1]` where `ρ` is nonnegative and `χ` lies in `[0, 1]`. -/
+private theorem triadInterpolation_mem_Icc {ρ χ : W → ℝ} {x : W} (hρ : 0 ≤ ρ x)
     (hχ : χ x ∈ Icc (0 : ℝ) 1) : triadInterpolation ρ χ x ∈ Icc 0 1 := by
   have hr : boundaryHeight ρ x ∈ Icc (0 : ℝ) 1 :=
     ⟨boundaryHeight_nonneg hρ, (boundaryHeight_lt_one ρ x).le⟩
   exact (convex_Icc (0 : ℝ) 1).lineMap_mem hr (Set.Icc.one_sub_mem hr) hχ
 
 omit [TopologicalSpace W] in
-/-- At a point with local bounds, the interpolation vanishes exactly when both inputs vanish. -/
-theorem triadInterpolation_eq_zero_iff {ρ χ : W → ℝ} {x : W} (hρ : 0 ≤ ρ x)
+/-- Where `ρ` is nonnegative and `χ` lies in `[0, 1]`, the interpolation vanishes exactly
+when `χ` and `ρ` both vanish. -/
+private theorem triadInterpolation_eq_zero_iff {ρ χ : W → ℝ} {x : W} (hρ : 0 ≤ ρ x)
     (hχ : χ x ∈ Icc (0 : ℝ) 1) :
     triadInterpolation ρ χ x = 0 ↔ χ x = 0 ∧ ρ x = 0 := by
   rw [triadInterpolation_apply, one_sub_mul_add_mul_one_sub_eq_zero_iff hχ.1 hχ.2
@@ -147,9 +146,9 @@ theorem triadInterpolation_eq_zero_iff {ρ χ : W → ℝ} {x : W} (hρ : 0 ≤ 
   exact and_congr_right fun _ ↦ boundaryHeight_eq_zero_iff
 
 omit [TopologicalSpace W] in
-/-- At a point with local bounds, the interpolation is one exactly when the cutoff is one and the
-original function vanishes. -/
-theorem triadInterpolation_eq_one_iff {ρ χ : W → ℝ} {x : W} (hρ : 0 ≤ ρ x)
+/-- Where `ρ` is nonnegative and `χ` lies in `[0, 1]`, the interpolation is one exactly
+when `χ` is one and `ρ` vanishes. -/
+private theorem triadInterpolation_eq_one_iff {ρ χ : W → ℝ} {x : W} (hρ : 0 ≤ ρ x)
     (hχ : χ x ∈ Icc (0 : ℝ) 1) :
     triadInterpolation ρ χ x = 1 ↔ χ x = 1 ∧ ρ x = 0 := by
   rw [triadInterpolation_apply, one_sub_mul_add_mul_one_sub_eq_one_iff hχ.1 hχ.2
@@ -157,23 +156,16 @@ theorem triadInterpolation_eq_one_iff {ρ χ : W → ℝ} {x : W} (hρ : 0 ≤ �
   exact and_congr_right fun _ ↦ boundaryHeight_eq_zero_iff
 
 /-- A nonzero derivative of the original function rules out criticality of the boundary height. -/
-theorem notMem_criticalPoints_boundaryHeight {ρ : W → ℝ} {x : W}
+private theorem notMem_criticalPoints_boundaryHeight {ρ : W → ℝ} {x : W}
     (hd : mvfderiv I ρ x ≠ 0) : x ∉ criticalPoints I (boundaryHeight ρ) := by
   have hρ : MDifferentiableAt I 𝓘(ℝ) ρ x := by
     by_contra h
     exact hd (mvfderiv_zero_of_not_mdifferentiableAt h)
   let φ : ℝ → ℝ := fun t ↦ 1 - Real.exp (-t)
   have hφ : deriv φ (ρ x) ≠ 0 := by simp [φ, deriv_comp_neg]
-  have heq : boundaryHeight ρ = φ ∘ ρ := rfl
+  have heq : boundaryHeight ρ = φ ∘ ρ := funext fun y ↦ boundaryHeight_apply ρ y
   rw [heq, mem_criticalPoints_scalar_comp_iff (f := ρ) (φ := φ) hρ hφ, mem_criticalPoints]
   exact hd
-
-/-- Constant subtraction does not change the critical points of a real function. -/
-theorem criticalPoints_const_sub (c : ℝ) (f : W → ℝ) :
-    criticalPoints I (fun x ↦ c - f x) = criticalPoints I f := by
-  ext x
-  simp only [mem_criticalPoints, sub_eq_add_neg, TauCeti.mvfderiv_const_add,
-    mvfderiv_fun_neg, neg_eq_zero]
 
 section EuclideanSeed
 
@@ -195,7 +187,7 @@ private theorem mem_first_end_of_chi_eq_and_rho_eq_zero
     exact (hab heq).elim
 
 /-- The zero fibre of triad interpolation is exactly the end where the cutoff is zero. -/
-theorem triadInterpolation_apply_eq_zero_iff {V₀ V₁ : Set W}
+private theorem triadInterpolation_eq_zero_iff_mem {V₀ V₁ : Set W}
     (hV : (𝓡∂ (n + 1)).boundary W = V₀ ∪ V₁) {ρ χ : W → ℝ}
     (hρ : IsBoundaryDefiningFunctionOn n ρ univ) {x : W} (hχ : χ x ∈ Icc (0 : ℝ) 1)
     (hχ₀ : ∀ y ∈ V₀, χ y = 0) (hχ₁ : ∀ y ∈ V₁, χ y = 1) :
@@ -209,7 +201,7 @@ theorem triadInterpolation_apply_eq_zero_iff {V₀ V₁ : Set W}
     exact ⟨hχ₀ x hx₀, hρ.eq_zero x (mem_univ x) hb⟩
 
 /-- The one fibre of triad interpolation is exactly the end where the cutoff is one. -/
-theorem triadInterpolation_apply_eq_one_iff {V₀ V₁ : Set W}
+private theorem triadInterpolation_eq_one_iff_mem {V₀ V₁ : Set W}
     (hV : (𝓡∂ (n + 1)).boundary W = V₀ ∪ V₁) {ρ χ : W → ℝ}
     (hρ : IsBoundaryDefiningFunctionOn n ρ univ) {x : W} (hχ : χ x ∈ Icc (0 : ℝ) 1)
     (hχ₀ : ∀ y ∈ V₀, χ y = 0) (hχ₁ : ∀ y ∈ V₁, χ y = 1) :
@@ -223,10 +215,10 @@ theorem triadInterpolation_apply_eq_one_iff {V₀ V₁ : Set W}
     have hb : x ∈ (𝓡∂ (n + 1)).boundary W := by rw [hV]; exact Or.inr hx₁
     exact ⟨hχ₁ x hx₁, hρ.eq_zero x (mem_univ x) hb⟩
 
-/-- The explicit interpolation associated to a boundary-defining function and an endpoint cutoff
-is a triad function. That the cutoff is constant near each end, and not only on it, is used to see
-that there are no critical points on the boundary. -/
-theorem isTriadFunction_triadInterpolation {V₀ V₁ : Set W}
+/-- If `ρ` defines the boundary, `χ` is smooth with values in `[0, 1]`, `χ` is `0` near `V₀`
+and `1` near `V₁`, and `V₀`, `V₁` partition the boundary, then `triadInterpolation ρ χ` is a
+triad function. -/
+private theorem isTriadFunction_triadInterpolation {V₀ V₁ : Set W}
     (hV : (𝓡∂ (n + 1)).boundary W = V₀ ∪ V₁) {ρ χ : W → ℝ}
     (hρ : IsBoundaryDefiningFunctionOn n ρ univ)
     (hχ : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) ∞ χ)
@@ -235,9 +227,9 @@ theorem isTriadFunction_triadInterpolation {V₀ V₁ : Set W}
     IsTriadFunction (𝓡∂ (n + 1)) V₀ V₁ (triadInterpolation ρ χ) where
   contMDiff := ContMDiff.triadInterpolation (contMDiffOn_univ.1 hρ.contMDiffOn) hχ
   mem_Icc := fun x ↦ triadInterpolation_mem_Icc (hρ.nonneg (mem_univ x)) (hχr x)
-  preimage_zero := Set.ext fun x ↦ triadInterpolation_apply_eq_zero_iff hV hρ (hχr x)
+  preimage_zero := Set.ext fun x ↦ triadInterpolation_eq_zero_iff_mem hV hρ (hχr x)
     (fun y hy ↦ hχ₀.self_of_nhdsSet y hy) (fun y hy ↦ hχ₁.self_of_nhdsSet y hy)
-  preimage_one := Set.ext fun x ↦ triadInterpolation_apply_eq_one_iff hV hρ (hχr x)
+  preimage_one := Set.ext fun x ↦ triadInterpolation_eq_one_iff_mem hV hρ (hχr x)
     (fun y hy ↦ hχ₀.self_of_nhdsSet y hy) (fun y hy ↦ hχ₁.self_of_nhdsSet y hy)
   disjoint_criticalPoints_boundary := by
     rw [disjoint_left]
@@ -385,8 +377,11 @@ private theorem exists_extended_of_approximation
   have hgval' : MapsTo f (I.interior M) (Ioo 0 1) := fun x hx ↦ by
     rw [hf_int ⟨x, hx⟩]
     exact mem_Ioo_of_approximation hV hf hcover hgs hgval ⟨x, hx⟩
-  refine ⟨⟨f, hfs⟩, isTriadFunction_of_eqOn_nhdsSet_boundary_of_mem_Ioo
-    hV hf hfs hU hbU hfU hgval', hfm, ?_⟩
+  have heq : f =ᶠ[𝓝ˢ (I.boundary M)] f₀ := by
+    filter_upwards [hU.mem_nhdsSet.2 hbU] with x hx
+    exact hfU hx
+  refine ⟨⟨f, hfs⟩, hf.of_eventuallyEq_nhdsSet_boundary_of_mapsTo_interior_Ioo
+    hV hfs heq hgval', hfm, ?_⟩
   have hfd : (fun y ↦ f y - f₀ y) = δ := by
     funext y
     simp [f]
@@ -438,7 +433,8 @@ variable {n : ℕ} {W : Type*} [TopologicalSpace W]
   [ChartedSpace (EuclideanHalfSpace (n + 1)) W] [IsManifold (𝓡∂ (n + 1)) ∞ W]
   [T2Space W] [CompactSpace W]
 
-/-- **Excellent Morse functions exist on every compact triad.** -/
+/-- Every compact Hausdorff triad modelled on a Euclidean half-space carries an excellent triad
+function. -/
 theorem _root_.IsClosed.exists_isTriadFunction_isExcellent {V₀ V₁ : Set W}
     (hV₀ : IsClosed V₀) (hV₁ : IsClosed V₁) (hd : Disjoint V₀ V₁)
     (hV : (𝓡∂ (n + 1)).boundary W = V₀ ∪ V₁) :

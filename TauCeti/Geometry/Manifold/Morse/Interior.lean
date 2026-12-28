@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Boundary.Interior
 public import TauCeti.Geometry.Manifold.Morse.Index
 public import TauCeti.Geometry.Manifold.Morse.Persistence
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Critical points at interior points of a manifold with corners
@@ -96,32 +95,8 @@ theorem isMorse_comp_subtypeVal_interior_iff {f : M → ℝ} :
   rw [← isMorseOn_univ, isMorseOn_iff_criticalPoints,
     isMorseOn_iff_criticalPoints_of_subset_interior subset_rfl]
   have hfs : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ) ∞ (f ∘ (Subtype.val : I.interior M → M)) univ ↔
-      ContMDiffOn I 𝓘(ℝ) ∞ f (I.interior M) := by
-    constructor
-    · intro hf x hx
-      let xi : I.interior M := ⟨x, hx⟩
-      have hcont : ContinuousOn f (I.interior M) :=
-        continuousOn_iff_continuous_domRestrict.2 (continuousOn_univ.1 hf.continuousOn)
-      have hcat : ContMDiffAt I 𝓘(ℝ) ∞ f x := by
-        rw [contMDiffAt_iff]
-        refine ⟨hcont.continuousAt ((I.isOpen_interior_of_finiteDimensional M).mem_nhds hx), ?_⟩
-        have hd := (contMDiffOn_univ.1 hf).contMDiffAt (x := xi)
-        rw [contMDiffAt_iff] at hd
-        have hd' := (contDiffWithinAt_iff_contDiffAt
-          (mem_of_superset (extChartAt_target_mem_nhds xi)
-            (extChartAt_target_subset_range xi))).1 hd.2
-        have hd'' : ContDiffAt ℝ ∞ ((f ∘ (Subtype.val : I.interior M → M)) ∘
-            (extChartAt 𝓘(ℝ, E) xi).symm) (extChartAt 𝓘(ℝ, E) xi xi) := by
-          simpa only [extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
-            Function.id_comp] using hd'
-        simpa only [I.extChartAt_interior_apply, extChartAt_model_space_eq_id,
-          PartialEquiv.refl_coe, Function.id_comp] using (hd''.congr_of_eventuallyEq
-            (I.comp_subtypeVal_comp_extChartAt_symm_eventuallyEq f xi).symm).contDiffWithinAt
-              (s := range I)
-      exact hcat.contMDiffWithinAt
-    · intro hf
-      exact contMDiffOn_univ.2
-        (hf.comp_contMDiff I.contMDiff_subtypeVal_interior fun x ↦ x.property)
+      ContMDiffOn I 𝓘(ℝ) ∞ f (I.interior M) :=
+    contMDiffOn_univ.trans (I.contMDiff_comp_subtypeVal_interior_iff (J := 𝓘(ℝ)) (n := ∞))
   refine and_congr hfs ?_
   constructor
   · intro h x hx hxc
