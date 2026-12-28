@@ -262,6 +262,14 @@ theorem coe_localModularCyclotomicCharacter_eq_of_dvd {M : ℕ} [NeZero (M : K)]
   rw [← unitsMap_localModularCyclotomicCharacter K h σ, ZMod.unitsMap_val, ha,
     ZMod.cast_natCast h]
 
+variable {K N} in
+/-- The kernel of the cyclotomic character mod `M` lies in that of the cyclotomic character mod
+any divisor `N` of `M`. -/
+theorem localModularCyclotomicCharacter_eq_one_of_dvd {M : ℕ} [NeZero (M : K)] (h : N ∣ M)
+    {σ : Field.absoluteGaloisGroup K} (hσ : localModularCyclotomicCharacter K M σ = 1) :
+    localModularCyclotomicCharacter K N σ = 1 := by
+  rw [← unitsMap_localModularCyclotomicCharacter K h σ, hσ, map_one]
+
 variable {p} in
 /-- Reducing the `p`-adic cyclotomic character modulo `p ^ k` gives the cyclotomic character
 mod `p ^ k`. -/

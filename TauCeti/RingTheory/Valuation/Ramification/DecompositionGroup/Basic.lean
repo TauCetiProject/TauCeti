@@ -259,6 +259,25 @@ theorem IsFrob.restrictScalars {R S : Type*} [CommRing R] [CommRing S]
   ext x
   simpa [mem_pointwise_smul_iff_inv_smul_mem] using SetLike.ext_iff.mp hdecomp x
 
+/-- Restricting the scalars of a field automorphism does not change its action on valuation
+subrings. -/
+theorem restrictScalars_smul {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [Algebra S Ω]
+    [Algebra R Ω] [IsScalarTower R S Ω] (σ : Ω ≃ₐ[S] Ω) (B : ValuationSubring Ω) :
+    σ.restrictScalars R • B = σ • B := by
+  ext x
+  rw [mem_pointwise_smul_iff_inv_smul_mem, mem_pointwise_smul_iff_inv_smul_mem,
+    ← AlgEquiv.restrictScalarsHom_apply, ← map_inv, AlgEquiv.restrictScalarsHom_apply,
+    AlgEquiv.smul_def, AlgEquiv.smul_def, AlgEquiv.restrictScalars_apply]
+
+/-- Restricting the scalars of a field automorphism preserves membership in the decomposition
+group of `A`. -/
+theorem restrictScalars_mem_decompositionGroup {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra S Ω] [Algebra R Ω] [IsScalarTower R S Ω] {A : ValuationSubring Ω}
+    {σ : Ω ≃ₐ[S] Ω} (hσ : σ ∈ A.decompositionGroup (Ω ≃ₐ[S] Ω)) :
+    σ.restrictScalars R ∈ A.decompositionGroup (Ω ≃ₐ[R] Ω) := by
+  rw [mem_decompositionGroup_iff, restrictScalars_smul]
+  exact (mem_decompositionGroup_iff _ A).mp hσ
+
 /-- **The inertia group of a place of `Ω`.** The inertia group `A.inertiaGroup Γ` is
 the subgroup of `Γ` formed by the Frobenius elements for `q = 1` at `A`: the elements
 of the decomposition group acting trivially on the residue field of `A`. -/
@@ -288,6 +307,14 @@ theorem mem_inertiaGroup_iff {σ : Γ} : σ ∈ A.inertiaGroup Γ ↔ A.IsFrob �
 /-- The inertia group is contained in the decomposition group. -/
 theorem inertiaGroup_le_decompositionGroup : A.inertiaGroup Γ ≤ A.decompositionGroup Γ :=
   fun _σ hσ => ((A.mem_inertiaGroup_iff Γ).mp hσ).1
+
+/-- Restricting the scalars of a field automorphism preserves membership in the inertia group of
+`A`. -/
+theorem restrictScalars_mem_inertiaGroup {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra S Ω] [Algebra R Ω] [IsScalarTower R S Ω] {A : ValuationSubring Ω}
+    {σ : Ω ≃ₐ[S] Ω} (hσ : σ ∈ A.inertiaGroup (Ω ≃ₐ[S] Ω)) :
+    σ.restrictScalars R ∈ A.inertiaGroup (Ω ≃ₐ[R] Ω) :=
+  (mem_inertiaGroup_iff _ A).mpr (((mem_inertiaGroup_iff _ A).mp hσ).restrictScalars (R := R))
 
 /-- Two Frobenius elements for the same `q` at `A` differ by an element of the inertia
 group: if `σ` and `τ` are both Frobenius elements for `q` at `A`, then `σ⁻¹ * τ` lies
