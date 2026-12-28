@@ -38,10 +38,14 @@ of `M` of weights at most `i` for `γ`. This is the filtration of `M` of the wei
 `(φ, N)`, by `TauCeti.GroupWeilDeligneParameter.hasPureGradedPieces_weightFiltration`. Hence for a
 geometric Frobenius lift `Φ` the weight array of `φ(Φ)` on `M`, which counts the weights `k` of
 `φ(Φ)` on the graded piece of degree `i`, is symmetric: the entries at `(i, i + j)` and `(i, i - j)`
-agree. Its row sums are the multiplicities of the weights of `γ` on `M`, and its column sums are
-those of `φ(Φ)`. The comparison of the two gives the following for every `M`: **the weights of `γ`
-and of `φ(Φ)` have the same multiplicities on `M`, or the greatest weight at which the
-multiplicities differ is less frequent for `γ`**.
+agree. If `V` is nonzero, `γ` is mixed
+(`TauCeti.IsGradedPure.isMixedPoint_of_isFaithful_of_nontrivial`), so the row sums of the array are
+the multiplicities of the weights of `γ` on `M`
+(`TauCeti.IsMixed.mapDomain_fst_weightArray_biSup_weightPart_apply`), and its column sums are those
+of `φ(Φ)` (`TauCeti.IsMixed.mapDomain_snd_weightArray_biSup_weightPart_apply`). The comparison of
+the two gives the following for every `M`: **the weights of `γ` and of `φ(Φ)` have the same
+multiplicities on `M`, or the greatest weight at which the multiplicities differ is less frequent
+for `γ`**.
 
 This excludes the opposite inequality, for every `M`
 (`TauCeti.GroupWeilDeligneParameter.count_weightMultiset_le`). Ciubotaru and Harris use it to
@@ -58,11 +62,6 @@ terms of real parts.
   representation by the weights of `γ` has pure graded pieces for `(φ, N)`.
 * `TauCeti.GroupWeilDeligneParameter.weightArray_algebraicComp_r_add_eq_sub`: the weight array in
   every representation is symmetric.
-* `TauCeti.GroupWeilDeligneParameter.mapDomain_fst_weightArray_algebraicComp_r_apply`,
-  `TauCeti.GroupWeilDeligneParameter.mapDomain_snd_weightArray_algebraicComp_r_apply`,
-  `TauCeti.GroupWeilDeligneParameter.degree_weightArray_algebraicComp_r`: its row sums are the
-  multiplicities of the weights of `γ`, its column sums those of the weights of `φ(Φ)`, and its
-  total is `dim M`.
 * `TauCeti.GroupWeilDeligneParameter.count_weightMultiset_eq_or_exists_lt`: the comparison of the
   weights of `γ` and of `φ(Φ)` in every representation.
 * `TauCeti.GroupWeilDeligneParameter.realWeightMultiplicity_eq_or_exists_lt`: the comparison of the
@@ -131,50 +130,6 @@ theorem finrank_eq_count_or_exists_finrank_lt_count
 end Cocharacter
 
 /-! ### The filtration by the weights of a point -/
-
-section Margins
-
-variable {q' : ℝ} {γ : WithConv (H →ₐ[E] E)} (hγ : IsMixedPoint q' γ) {M : Type*} [AddCommGroup M]
-  [Module E M] [Comodule E H M] [FiniteDimensional E M] {w : W}
-  (hFil : Monotone fun i : ℤ ↦ ⨆ n ≤ i, weightPart q' n (Comodule.basePointsRepresentation M γ))
-  (hr : ∀ i : ℤ, ⨆ n ≤ i, weightPart q' n (Comodule.basePointsRepresentation M γ) ≤
-    (⨆ n ≤ i, weightPart q' n (Comodule.basePointsRepresentation M γ)).comap
-      ((D.algebraicComp M).r w))
-include hγ
-
-/-- **The row sums of the weight array in a representation.** On a finite-dimensional representation
-`M`, filtered by the weights of a mixed point `γ`, the sum of the row `i` of the weight array of
-`φ(w)` is the multiplicity of the weight `i` of `γ`. In the results below `γ` is mixed as soon as
-the faithful representation is nonzero
-(`TauCeti.IsGradedPure.isMixedPoint_of_isFaithful_of_nontrivial`). -/
-theorem mapDomain_fst_weightArray_algebraicComp_r_apply (i : ℤ) :
-    (weightArray q hFil hr).mapDomain Prod.fst i =
-      (weightMultiset q' (Comodule.basePointsRepresentation M γ)).count i := by
-  rw [mapDomain_fst_weightArray_apply,
-    (hγ.isMixed_basePointsRepresentation M).finrank_gradedPiece_biSup_weightPart]
-
-/-- **The column sums of the weight array in a representation.** On a finite-dimensional
-representation `M`, filtered by the weights of a mixed point `γ`, the sum of the column `k` of the
-weight array of `φ(w)` is the multiplicity of the weight `k` of `φ(w)`. -/
-theorem mapDomain_snd_weightArray_algebraicComp_r_apply (k : ℤ) :
-    (weightArray q hFil hr).mapDomain Prod.snd k =
-      (weightMultiset q (Comodule.basePointsRepresentation M (D.φ w))).count k := by
-  obtain ⟨a, ha⟩ := (eventually_biSup_weightPart_eq_bot (q := q')
-    (φ := Comodule.basePointsRepresentation M γ)).exists
-  obtain ⟨b, hb⟩ :=
-    (hγ.isMixed_basePointsRepresentation M).eventually_biSup_weightPart_eq_top.exists
-  rw [mapDomain_snd_weightArray_apply hFil hr ha hb, algebraicComp_r]
-
-/-- The entries of the weight array on a finite-dimensional representation `M`, filtered by the
-weights of a mixed point, add up to the dimension of `M`. -/
-theorem degree_weightArray_algebraicComp_r : (weightArray q hFil hr).degree = finrank E M := by
-  obtain ⟨a, ha⟩ := (eventually_biSup_weightPart_eq_bot (q := q')
-    (φ := Comodule.basePointsRepresentation M γ)).exists
-  obtain ⟨b, hb⟩ :=
-    (hγ.isMixed_basePointsRepresentation M).eventually_biSup_weightPart_eq_top.exists
-  exact degree_weightArray hFil hr ha hb
-
-end Margins
 
 section Point
 
