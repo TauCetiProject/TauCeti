@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Family
 public import Mathlib.Topology.OpenPartialHomeomorph.IsImage
 import TauCeti.Analysis.Calculus.FDeriv.Hyperplane
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Normed.Operator.Banach
 
 /-!
 # Common inverse charts at a flat seam
@@ -127,24 +129,6 @@ theorem exists_openPartialHomeomorph_tendstoContDiffAt_symm_of_flatSeam [Complet
 
 /-! ### Immersion normal form at a flat seam -/
 
-/-- If `D : E → F` is injective and its range is not contained in the hyperplane `ker σ`, then the
-range has a complement `C` inside `ker σ`, and `(x, c) ↦ D x + c` is an equivalence `E × C ≃ F`. -/
-private theorem exists_equiv_prod_ker_of_injective [FiniteDimensional ℝ F] {σ : F →L[ℝ] ℝ}
-    {D : E →L[ℝ] F} (hinj : Function.Injective D) {v : E} (hv : σ (D v) ≠ 0) :
-    ∃ (C : Submodule ℝ F) (L : (E × C) ≃L[ℝ] F),
-      (∀ c : C, σ c = 0) ∧ ∀ p : E × C, L p = D p.1 + p.2 := by
-  have : FiniteDimensional ℝ E := FiniteDimensional.of_injective D.toLinearMap hinj
-  have hcod : Codisjoint σ.ker D.range := by
-    rw [codisjoint_iff, eq_top_iff,
-      ← LinearMap.span_singleton_sup_ker_eq_top (σ : F →ₗ[ℝ] ℝ) hv, sup_comm]
-    exact sup_le_sup_left
-      ((Submodule.span_singleton_le_iff_mem _ _).2 (LinearMap.mem_range_self _ v)) _
-  obtain ⟨C, hCK, hC⟩ := hcod.exists_isCompl
-  exact ⟨C, D.coprodSubtypeLEquivOfIsCompl hC.symm
-    (LinearMap.ker_eq_bot (f := (D : E →ₗ[ℝ] F)).2 hinj),
-    fun c ↦ LinearMap.mem_ker.1 (hCK c.property),
-    fun p ↦ by simp [ContinuousLinearMap.coprodSubtypeLEquivOfIsCompl]⟩
-
 /-- **Immersion normal form at a flat seam.** Let `f : E → F` be `Cⁿ`, `n ≥ 1`, on an open set
 `s`, into a finite-dimensional space, and send the seam `ρ = 0` in `s` into the seam `σ = 0`.
 At a seam point `x₀` where `Df` is injective with positive transverse derivative `σ (Df v)`,
@@ -165,16 +149,14 @@ theorem exists_openPartialHomeomorph_apply_eq_of_flatSeam [FiniteDimensional ℝ
   have hfd : HasFDerivAt f D x₀ :=
     ((hf.differentiableOn hn').differentiableAt (hs.mem_nhds hx₀)).hasFDerivAt
   have hD := hfd.apply_eq_mul_of_flatSeam hv (hs.mem_nhds hx₀) hρ₀ hseam
-  obtain ⟨C, L, hσC, hL⟩ := exists_equiv_prod_ker_of_injective hinj hpos.ne'
+  obtain ⟨C, L, hσC, hL⟩ := D.exists_equiv_prod_ker_of_injective hinj hpos.ne'
   -- The map `Ψ (x, c) = f x + c` has invertible derivative `L` at `(x₀, 0)`.
   let Ψ : E × C → F := fun p ↦ f p.1 + p.2
   have hΨ : ContDiffOn ℝ n Ψ (Prod.fst ⁻¹' s) :=
     (hf.comp contDiffOn_fst fun _ h ↦ h).add (C.subtypeL.contDiff.comp contDiff_snd).contDiffOn
-  have hΨd : HasFDerivAt Ψ (L : E × C →L[ℝ] F) (x₀, 0) := by
-    convert (hfd.comp (x₀, (0 : C)) hasFDerivAt_fst).add
-      (C.subtypeL.hasFDerivAt.comp (x₀, (0 : C)) hasFDerivAt_snd) using 1
-    · exact funext fun p ↦ by simp [Ψ]
-    · exact ContinuousLinearMap.ext fun p ↦ by simp [hL]
+  have hΨd : HasFDerivAt Ψ (L : E × C →L[ℝ] F) (x₀, 0) :=
+    (hfd.comp_fst_add_comp_snd C.subtypeL.hasFDerivAt).congr_fderiv
+      (ContinuousLinearMap.ext fun p ↦ by simp [hL])
   obtain ⟨e, -, -, -, -, -, he, hxe, hes, -, hsymm, hside, -, -, -⟩ :=
     exists_openPartialHomeomorph_tendstoContDiffAt_symm_of_flatSeam (l := (⊤ : Filter Unit))
       (ρ := ρ.comp (ContinuousLinearMap.fst ℝ E C)) (σ := σ) (v := (v, 0)) (by simpa using hv)

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Banach
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Normed.Group.InfiniteSum
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
@@ -30,9 +32,11 @@ The file also records the form of the open mapping theorem used to invert operat
 a bijective continuous linear map between Banach spaces is invertible. It also identifies
 Mathlib's equivalence `ContinuousLinearMap.coprodSubtypeLEquivOfIsCompl`, which the open mapping
 theorem builds from an injective map and a complement of its range, with the underlying
-coproduct map. Finally, it records the consequence of the closed graph theorem used to turn
-regularity statements into estimates: a map between Banach spaces whose values all lie in the
-range of an injective bounded map `g` is bounded after composing with `g⁻¹`. For instance, if
+coproduct map, and chooses the complement inside a hyperplane that does not contain the range,
+when the target is finite-dimensional. Finally, it records the consequence of the closed graph
+theorem used to turn regularity statements into estimates: a map between Banach spaces whose
+values all lie in the range of an injective bounded map `g` is bounded after composing with
+`g⁻¹`. For instance, if
 every solution of an elliptic equation with data in one Banach space lies in a smaller Banach space
 of more regular functions, then the solution is bounded in the smaller space by the data.
 
@@ -46,6 +50,9 @@ of more regular functions, then the solution is bounded in the smaller space by 
 * `ContinuousLinearMap.coe_coprodSubtypeLEquivOfIsCompl`: Mathlib's equivalence
   `f.coprodSubtypeLEquivOfIsCompl` of `E × G` with `F`, for an injective `f` whose range has
   the complement `G`, is `f.coprod G.subtypeL` as a continuous linear map.
+* `ContinuousLinearMap.exists_equiv_prod_ker_of_injective`: an injective `D` into a
+  finite-dimensional space whose range is not contained in a hyperplane `ker σ` has a complement
+  `C ≤ ker σ` of its range, with `(x, c) ↦ D x + c` a continuous linear equivalence `E × C ≃ F`.
 * `ContinuousLinearMap.isInvertible_iff_bijective`: by the open mapping theorem, a continuous
   linear map between Banach spaces is invertible exactly when it is bijective.
 * `ContinuousLinearMap.exists_comp_eq_of_range_le_range`: by the closed graph theorem, if the
@@ -185,6 +192,38 @@ is, a continuous linear equivalence, exactly when it is bijective. -/
 theorem isInvertible_iff_bijective {f : E →L[𝕜] F} : f.IsInvertible ↔ Bijective f :=
   ⟨IsInvertible.bijective, fun h ↦ ⟨.ofBijective f (LinearMap.ker_eq_bot.2 h.1)
     (LinearMap.range_eq_top.2 h.2), ContinuousLinearEquiv.coe_ofBijective _ _ _⟩⟩
+
+end ContinuousLinearMap
+
+namespace ContinuousLinearMap
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  {E F : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+
+/-- **A complement of the range inside a hyperplane.** Let `D : E →L[𝕜] F` be injective, with `F`
+finite-dimensional over a complete field, and let its range not lie in the hyperplane `ker σ`,
+as witnessed by `σ (D v) ≠ 0`. Then the range of `D` has a complement `C` inside `ker σ`, and
+`(x, c) ↦ D x + c` is a continuous linear equivalence `E × C ≃ F`, namely
+`D.coprodSubtypeLEquivOfIsCompl`. -/
+theorem exists_equiv_prod_ker_of_injective (D : E →L[𝕜] F) (hinj : Injective D)
+    {σ : F →L[𝕜] 𝕜} {v : E} (hv : σ (D v) ≠ 0) :
+    ∃ (C : Submodule 𝕜 F) (L : (E × C) ≃L[𝕜] F),
+      (∀ c : C, σ c = 0) ∧ ∀ p : E × C, L p = D p.1 + p.2 := by
+  have : FiniteDimensional 𝕜 E := .of_injective D.toLinearMap hinj
+  have : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
+  have : CompleteSpace F := FiniteDimensional.completeSpace 𝕜 F
+  have hcod : Codisjoint σ.ker D.range := by
+    rw [codisjoint_iff, eq_top_iff,
+      ← LinearMap.span_singleton_sup_ker_eq_top (σ : F →ₗ[𝕜] 𝕜) hv, sup_comm]
+    exact sup_le_sup_left
+      ((Submodule.span_singleton_le_iff_mem _ _).2 (LinearMap.mem_range_self _ v)) _
+  obtain ⟨C, hCK, hC⟩ := hcod.exists_isCompl
+  have : CompleteSpace C := FiniteDimensional.completeSpace 𝕜 C
+  have hker : D.ker = ⊥ := LinearMap.ker_eq_bot.2 hinj
+  exact ⟨C, D.coprodSubtypeLEquivOfIsCompl hC.symm hker,
+    fun c ↦ LinearMap.mem_ker.1 (hCK c.property),
+    fun p ↦ by simp [← ContinuousLinearEquiv.coe_coe, coe_coprodSubtypeLEquivOfIsCompl]⟩
 
 end ContinuousLinearMap
 
