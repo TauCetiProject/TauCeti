@@ -84,4 +84,3 @@ theorem finite_range_toSemidirectHom_inertia
     finite_image_ker_weilDegree c.toSemidirectHom hker
 
 end TauCeti.CrossedCocycle
-

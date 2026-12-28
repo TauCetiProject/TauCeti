@@ -14,19 +14,20 @@ import TauCeti.GroupTheory.CrossedCocycle.Continuous
 # Locally constant lifts and locally constant invariants
 
 Let `G = Spec H` be a linearly reductive affine group of finite type over an algebraically closed
-field `k`, let a group `Q` act on `G`, and let `q : Γ →* Q` be a homomorphism from a topological
-group. This file compares two topological conditions on a crossed cocycle `c` of `Γ` with values in
-`G(k)`:
+field `k`, let a group `Q` act on `G`, and let `q : Γ →* Q` be a homomorphism from a group with a
+topology. This file compares two topological conditions on a crossed cocycle `c` of `Γ` with values
+in `G(k)`:
 
-* the lift `γ ↦ (c γ, q γ)` to `G(k) ⋊ Q` is locally constant, that is, its kernel is open;
+* the lift `γ ↦ (c γ, q γ)` to `G(k) ⋊ Q` is locally constant;
 * the values of the invariants of `c` at tuples of elements of `Γ` are locally constant functions of
   the tuple.
 
-The second condition is a condition on the character of the invariant word algebra that `c` gives.
-It follows from the first, for every group functor and every coefficient algebra. The converse needs
-a condition on `c`, because a character does not determine a crossed cocycle: a homomorphism from
-`Γ` to the additive group of `k` gives a unipotent representation of dimension `2`. Its invariants
-are constant, but its kernel need not be open.
+If translations of `Γ` are continuous, then the first condition says that the kernel of the lift is
+open. The second condition is a condition on the character of the invariant word algebra that `c`
+gives. It follows from the first, for every group functor and every coefficient algebra. The
+converse needs a condition on `c`, because a character does not determine a crossed cocycle: a
+homomorphism from `Γ` to the additive group of `k` gives a unipotent representation of dimension
+`2`. Its invariants are constant, but its kernel need not be open.
 
 The condition here is that there is a tuple `δ` in `Γ` such that `c ∘ δ` has a closed orbit, and
 such that each gauge transformation that fixes the values of `c` at `δ` fixes `c`. The theorem
@@ -46,8 +47,8 @@ equivalent to the second condition.
 * `IsLocallyConstant.evalCocycle_ι`: the invariants of a locally constant lift are locally constant.
 * `TauCeti.InvariantWordAlgebra.isOpen_ker_toSemidirectHom`: the kernel of the lift is open if the
   invariants of `(δ, σ)` are constant for `σ` near `1`.
-* `TauCeti.InvariantWordAlgebra.isLocallyConstant_toSemidirectHom_iff`: the lift is locally constant
-  if and only if the invariants are locally constant.
+* `InvariantWordAlgebra.isLocallyConstant_toSemidirectHom_iff_forall_isLocallyConstant_evalCocycle`:
+  the lift is locally constant if and only if the invariants are locally constant.
 * `TauCeti.InvariantWordAlgebra.isCondensedFamily_iff_forall_isLocallyConstant_evalCocycle`: a
   crossed cocycle is a condensed family if and only if the invariants are locally constant.
 
@@ -81,11 +82,11 @@ theorem _root_.IsLocallyConstant.evalCocycle_ι {k : Type u} [CommRing k] {Q : T
     {c : CrossedCocycle ((φ R).comp q)} (h : IsLocallyConstant c.toSemidirectHom) {m : ℕ}
     (f : invariants N φ hφ m) :
     IsLocallyConstant fun γ : Fin m → Γ ↦ evalCocycle c (ι N φ hφ q γ f) := by
-  refine (IsLocallyConstant.iff_eventually_eq _).2 fun γ ↦ ?_
-  filter_upwards [eventually_all.2 fun i ↦
-    (continuous_apply i).tendsto γ |>.eventually (h.eventually_eq (γ i))] with γ' hγ'
-  rw [InvariantWordAlgebra.evalCocycle_ι, InvariantWordAlgebra.evalCocycle_ι]
-  exact congrArg (f.val R) (funext hγ')
+  let t (i : Fin m) : LocallyConstant (Fin m → Γ) ((points N φ hφ).obj R) :=
+    ⟨_, h.comp_continuous (continuous_apply i)⟩
+  simp only [InvariantWordAlgebra.evalCocycle_ι]
+  -- The value of `LocallyConstant.unflip t` at `γ` is the tuple of the `t i γ` by definition.
+  exact (LocallyConstant.unflip t).isLocallyConstant.comp (f.val R)
 
 /-- The functor of points of the affine group `Spec H`, on commutative `k`-algebras. -/
 local notation "𝐏[" k ", " H "]" => HopfAlgebra.pointsFunctor (R := k) (H := H)
@@ -125,7 +126,7 @@ such that each gauge transformation that fixes the values of `c` at `δ` fixes `
 constant function of the tuple.
 
 The multiplication of `Γ` need not be continuous. -/
-theorem isLocallyConstant_toSemidirectHom_iff :
+theorem isLocallyConstant_toSemidirectHom_iff_forall_isLocallyConstant_evalCocycle :
     IsLocallyConstant c.toSemidirectHom ↔ ∀ (m : ℕ) (f : invariants _ φ hφ m),
       IsLocallyConstant fun γ : Fin m → Γ ↦ evalCocycle c (ι _ φ hφ q γ f) := by
   refine ⟨fun h _ f ↦ h.evalCocycle_ι f, fun h ↦ ?_⟩
@@ -161,7 +162,7 @@ theorem isCondensedFamily_iff_forall_isLocallyConstant_evalCocycle [WeaklyLocall
     [TopologicalSpace k] [DiscreteTopology k] (hq : IsLocallyConstant q) :
     IsCondensedFamily (R := k) (H := H) (A := k) c ↔ ∀ (m : ℕ) (f : invariants _ φ hφ m),
       IsLocallyConstant fun γ : Fin m → Γ ↦ evalCocycle c (ι _ φ hφ q γ f) := by
-  rw [← isLocallyConstant_toSemidirectHom_iff c hδ hstab hH,
+  rw [← isLocallyConstant_toSemidirectHom_iff_forall_isLocallyConstant_evalCocycle c hδ hstab hH,
     c.isLocallyConstant_toSemidirectHom_iff, and_iff_left hq]
   exact isCondensedFamily_iff_isLocallyConstant_of_isOpen_torsionOf fun _ ↦ isOpen_discrete _
 
