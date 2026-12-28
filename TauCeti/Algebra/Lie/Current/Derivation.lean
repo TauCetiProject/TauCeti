@@ -66,7 +66,8 @@ the dual numbers, as in `TauCeti.UniversalEnvelopingAlgebra.envelopingDerivation
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.vectorFieldDerivation_one_apply` and
+* `TauCeti.CurrentAlgebra.vectorFieldDerivation_one`,
+  `TauCeti.CurrentAlgebra.vectorFieldDerivation_one_apply` and
   `TauCeti.CurrentAlgebra.cancelBaseChange_vectorFieldDerivation_one`: `d/dt` acts in the scalar
   factor, also on the currents `S((t)) ⊗[S] (S ⊗[R] L)` over an `R`-algebra `S`.
 * `TauCeti.CurrentAlgebra.residuePairing_vectorFieldDerivation_add`: vector fields are skew for
@@ -153,6 +154,13 @@ theorem vectorFieldDerivation_one_apply (u : C) :
   induction u using TensorProduct.inductionOn with
   | add u v hu hv => simp only [map_add, hu, hv]
   | tmul f x => simp
+
+/-- The translation `d/dt` of formal currents is the derivation of the scalar extension
+`R⸨t⸩ ⊗[R] L` induced by `d/dt` on Laurent series. -/
+theorem vectorFieldDerivation_one :
+    vectorFieldDerivation R L 1 =
+      Lie.Derivation.ofDerivation L (relativeLaurentSeriesDerivation R R) :=
+  LieDerivation.ext vectorFieldDerivation_one_apply
 
 /-- The derivative `d/dt` of currents over `S` is `d/dt ⊗ L` on `S⸨t⸩ ⊗[R] L`. -/
 theorem cancelBaseChange_vectorFieldDerivation_one {S : Type*} [CommRing S] [Algebra R S]
