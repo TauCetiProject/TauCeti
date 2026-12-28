@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
 public import TauCeti.AlgebraicGeometry.AffineSpace.Cubical
 import TauCeti.Algebra.Order.BigOperators.Group.LocallyFinite
 import TauCeti.AlgebraicGeometry.AffineSpace.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.Data.Fin.SuccAbove
@@ -42,6 +43,8 @@ face of the simplex is a section of such a projection, and is the closed subsche
   vertices, a closed immersion if the map is injective;
 * `AlgebraicGeometry.AffineSpace.algebraicSimplex`: the cosimplicial scheme of simplices;
 * `AlgebraicGeometry.AffineSpace.ker_simplexMap_succAbove`: the ideal sheaf of a face;
+* `AlgebraicGeometry.AffineSpace.ker_map_simplexMap_succAbove`: the ideal sheaf of the affine space
+  over a face, in the affine space over the simplex;
 * `AlgebraicGeometry.AffineSpace.isPullback_simplexMap_succAbove`: a face whose vertex has only one
   preimage under a map of vertices pulls back to a face.
 
@@ -396,6 +399,16 @@ lemma mem_range_simplexMap_succAbove_iff {i : Fin (n + 2)}
       y ∉ 𝔸(ULift.{u} (Fin (n + 1)); S).basicOpen (simplexCoord S (n + 1) i) :=
   (simplexMap S i.succAbove).mem_range_iff_of_ker_eq_ofIdealTop_span_singleton
     (ker_simplexMap_succAbove i)
+
+/-- For affine spaces over the simplex, the face opposite to the vertex `i` is cut out by the
+pullback of the barycentric coordinate `t_i`. -/
+lemma ker_map_simplexMap_succAbove (ι : Type u) (i : Fin (n + 2)) :
+    (map ι (simplexMap S i.succAbove)).ker = Scheme.IdealSheafData.ofIdealTop (Ideal.span
+      {(𝔸(ι; 𝔸(ULift.{u} (Fin (n + 1)); S)) ↘ 𝔸(ULift.{u} (Fin (n + 1)); S)).appTop
+        (simplexCoord S (n + 1) i)}) := by
+  rw [Scheme.IdealSheafData.ker_eq_comap_of_isPullback _ (isPullback_map _),
+    ker_simplexMap_succAbove, Scheme.IdealSheafData.comap_ofIdealTop, Ideal.map_span,
+    Set.image_singleton]
 
 /-- **Inverse images of faces.** If the vertex `j` has only the preimage `i` under a map `φ` of
 vertices, then the face opposite to `i` is the inverse image of the face opposite to `j`, as a

@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection.Restriction
 public import TauCeti.AlgebraicGeometry.Chow.Simplicial.Basic
 public import TauCeti.AlgebraicTopology.SimplicialObject.FaceDegeneracyData
 import TauCeti.AlgebraicGeometry.Chow.FlatPullback
-import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 import TauCeti.AlgebraicTopology.DoldKan.ModuleCat
@@ -198,30 +197,6 @@ theorem simplicialFace_eq_zero (i : Fin (n + 2)) {α : simplicialCycles X j (n +
     simplicialFace k j i α = 0 :=
   Subtype.ext ((coe_simplicialFace k i α).trans (principalRestriction_eq_zero _ _ h))
 
-omit [IsLocallyNoetherian X] in
-/-- Two different faces of the simplex intersect a component of a simplicial cycle properly. -/
-private lemma height_add_one_ne_of_mem_support_simplicialCycles
-    {α : simplicialCycles X j (n + 2)} {i i' : Fin (n + 3)} {l : Fin (n + 2)}
-    (hl : i.succAbove l = i') {v x : 𝔸(ULift.{u} (Fin (n + 2)); X)}
-    (hv : v ∈ (α : AlgebraicCycle _ ℤ).support) (hvx : v ⤳ x)
-    (hx : x ∈ Set.range (simplexMap X i.succAbove))
-    (hx' : x ∈ Set.range (simplexMap X i'.succAbove)) : height x + 1 ≠ height v := by
-  obtain ⟨y, rfl⟩ := hx
-  obtain ⟨z, rfl⟩ : y ∈ Set.range (simplexMap X l.succAbove) := by
-    rw [mem_range_simplexMap_succAbove_iff] at hx' ⊢
-    rwa [← simplexMap_appTop_simplexCoord_of_iff (φ := i.succAbove) (i := i') (by simp [← hl]),
-      ← Scheme.preimage_basicOpen_top, Scheme.Hom.mem_preimage]
-  obtain ⟨hdim, hadm⟩ :=
-    mem_admissibleSimplexPoints_iff.mp (mem_simplicialCycles_iff.mp α.property hv)
-  -- The double face of the closure of `v` has dimension at most `j + n`.
-  obtain ⟨b, hb, hbj⟩ := isAdmissibleSimplexSupport_iff.mp hadm
-    (l.succAboveOrderEmb.trans i.succAboveOrderEmb) z (by
-    rw [← Scheme.Hom.comp_apply, simplexMap_comp] at hvx
-    rw [RelEmbedding.coe_trans, Fin.coe_succAboveOrderEmb, Fin.coe_succAboveOrderEmb]
-    exact specializes_iff_mem_closure.mp hvx)
-  rw [Scheme.Hom.height_apply_eq_height, Scheme.Hom.height_apply_eq_height]
-  exact (height_add_one_lt_height_of_mem_pointsOfDimension hdim hb (by push_cast; omega)).ne
-
 /-- The simplicial identity `∂_i ∂_{l+1} = ∂_l ∂_i` for `i ≤ l`. -/
 theorem simplicialFace_simplicialFace {i l : Fin (n + 2)} (h : i ≤ l)
     (α : simplicialCycles X j (n + 2)) :
@@ -233,17 +208,22 @@ theorem simplicialFace_simplicialFace {i l : Fin (n + 2)} (h : i ≤ l)
       simplexCoord X (n + 1) i := simplexMap_appTop_simplexCoord_of_iff (by simp [← hi])
   have el : (simplexMap X i.castSucc.succAbove).appTop (simplexCoord X (n + 2) l.succ) =
       simplexCoord X (n + 1) l := simplexMap_appTop_simplexCoord_of_iff (by simp [← hl])
-  have w : simplexMap X i.succAbove ≫ simplexMap X l.succ.succAbove =
-      simplexMap X l.succAbove ≫ simplexMap X i.castSucc.succAbove := by
-    rw [simplexMap_comp, simplexMap_comp]
-    refine congrArg _ (funext fun x ↦ ?_)
-    have H := Fin.succAbove_succAbove_succAbove_predAbove i.castSucc l x
-    rwa [hl, Fin.predAbove_castSucc_of_le _ _ h] at H
+  -- The underlying maps of the cofaces are `succAbove`.
+  have w : l.succ.succAbove ∘ i.succAbove = i.castSucc.succAbove ∘ l.succAbove :=
+    congr(⇑($(SimplexCategory.δ_comp_δ h)).toOrderHom)
   apply Subtype.ext
   rw [coe_simplicialFace, coe_simplicialFace, coe_simplicialFace, coe_simplicialFace, ← ei, ← el]
-  exact principalRestriction_principalRestriction_comm k (ker_simplexMap_succAbove _)
-    (ker_simplexMap_succAbove _) w fun v hv x hvx ↦
-      height_add_one_ne_of_mem_support_simplicialCycles hi hv hvx
+  refine principalRestriction_principalRestriction_comm_of_isPullback k (d := j + n)
+    (ker_simplexMap_succAbove _) (ker_simplexMap_succAbove _)
+    (isPullback_simplexMap_succAbove (by simp [← hi]) w) (by push_cast; omega)
+    (simplicialCycles_le_cyclesOfDimension α.property) fun v hv z hvz ↦ ?_
+  -- The double face of the closure of `v` has dimension at most `j + n`.
+  refine isAdmissibleSimplexSupport_iff.mp
+    (mem_admissibleSimplexPoints_iff.mp (mem_simplicialCycles_iff.mp α.property hv)).2
+      (i.succAboveOrderEmb.trans l.succ.succAboveOrderEmb) z ?_
+  rw [RelEmbedding.coe_trans, Fin.coe_succAboveOrderEmb, Fin.coe_succAboveOrderEmb,
+    ← simplexMap_comp, Set.mem_preimage, Scheme.Hom.comp_apply]
+  exact specializes_iff_mem_closure.mp hvz
 
 /-! ### Faces of degenerate cycles -/
 

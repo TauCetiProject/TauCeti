@@ -60,6 +60,9 @@ compares the homology sequences of these short exact sequences.
   are natural (`HomologicalComplex₂.rowZeroι_naturality`,
   `HomologicalComplex₂.dropRowZero_naturality`) along the morphisms
   `HomologicalComplex₂.rowsSuccMap` of the bicomplexes of rows `≥ 1`.
+* `HomologicalComplex₂.columnZeroι`: the inclusion of the column `0` into the total complex.
+* `HomologicalComplex₂.ιTotal_total_d_succ_succ`: the differential of the total complex on a
+  summand of positive bidegree.
 * `HomologicalComplex₂.total_map_flip_totalFlipIso_hom`,
   `HomologicalComplex₂.total_map_totalFlipIso_inv`: naturality of the signed isomorphism
   between the total complexes of a bicomplex and of its flip, for any total complex shape with a
@@ -410,6 +413,44 @@ noncomputable def rowZeroι :
 lemma rowZeroι_f (n : ℕ) :
     (rowZeroι K).f n = K.ιTotal (ComplexShape.down ℕ) n 0 n (by simp) :=
   (rfl)
+
+/-- The inclusion of column `0` into the total complex. -/
+noncomputable def columnZeroι : K.X 0 ⟶ K.total (ComplexShape.down ℕ) where
+  f n := K.ιTotal (ComplexShape.down ℕ) 0 n n (by simp)
+  comm' := by
+    rintro _ n rfl
+    rw [total_d, Preadditive.comp_add, ι_D₁, ι_D₂, d₁_eq_zero _ _ _ _ _ (by simp), zero_add,
+      d₂_eq K _ 0 (ComplexShape.down_mk _ _ rfl) n (by simp)]
+    simp
+
+/-- The inclusion of column `0` sends `(K.X 0).X n` into the total complex in degree `n`. -/
+@[simp]
+lemma columnZeroι_f (n : ℕ) :
+    (columnZeroι K).f n = K.ιTotal (ComplexShape.down ℕ) 0 n n (by simp) :=
+  (rfl)
+
+/-- The inclusion of column `0` in the total complex is natural. -/
+@[reassoc]
+lemma columnZeroι_naturality
+    {L : HomologicalComplex₂ C (ComplexShape.down ℕ) (ComplexShape.down ℕ)} (φ : K ⟶ L) :
+    φ.f 0 ≫ columnZeroι L = columnZeroι K ≫ total.map φ (ComplexShape.down ℕ) := by
+  ext n
+  simp
+
+/-- The differential of the total complex on the summand of bidegree `(p + 1, q + 1)`: the
+horizontal differential plus `(-1)ᵖ⁺¹` times the vertical one. -/
+@[reassoc]
+lemma ιTotal_total_d_succ_succ (p q : ℕ) :
+    K.ιTotal (ComplexShape.down ℕ) (p + 1) (q + 1) (p + q + 2) (by simp; omega) ≫
+        (K.total (ComplexShape.down ℕ)).d (p + q + 2) (p + q + 1) =
+      (K.d (p + 1) p).f (q + 1) ≫
+          K.ιTotal (ComplexShape.down ℕ) p (q + 1) (p + q + 1) (by simp; omega) +
+        (-1 : ℤ) ^ (p + 1) • (K.X (p + 1)).d (q + 1) q ≫
+          K.ιTotal (ComplexShape.down ℕ) (p + 1) q (p + q + 1) (by simp; omega) := by
+  rw [total_d, Preadditive.comp_add, ι_D₁, ι_D₂,
+    d₁_eq K _ (ComplexShape.down_mk _ _ rfl) (q + 1) _ (by simp; omega),
+    d₂_eq K _ (p + 1) (ComplexShape.down_mk _ _ rfl) _ (by simp; omega)]
+  simp [Units.smul_def]
 
 /-- The projection of the total complex in degree `n + 1` onto the total complex of `rowsSucc K`
 in degree `n`, killing row `0`. -/
