@@ -33,8 +33,8 @@ differential equations into integral equations.
 
 ## Main results
 
-* `MeasureTheory.IntegrableOn.eqOn_iteratedDeriv_fractionalIntegral_add_one`: the `n`-th
-  derivative of `I^(n + 1) f` is `I^1 f` at every point of `(0, T)`.
+* `MeasureTheory.IntegrableOn.eqOn_iteratedDeriv_fractionalIntegral_add_natCast`: for `μ ≥ 1`,
+  the `n`-th derivative of `I^(μ + n) f` is `I^μ f` at every point of `(0, T)`.
 * `TauCeti.iteratedDeriv_fractionalIntegral_natCast`: for `E` complete, `D^n I^n f = f` almost
   everywhere on `(0, T]` for integers `n ≥ 1`, with `D^n` the iterated derivative.
 * `MeasureTheory.IntegrableOn.riemannLiouvilleDeriv_zero_ae`: for `E` complete, `D^0 f = f`
@@ -86,19 +86,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {T : ℝ} {f : �
 
 /-! ### The left-inverse law -/
 
-/-- For `f` integrable on `(0, T]`, the `n`-th derivative of `I^(n + 1) f` is `I^1 f` at every
-point of `(0, T)`. -/
-theorem _root_.MeasureTheory.IntegrableOn.eqOn_iteratedDeriv_fractionalIntegral_add_one
-    (hf : IntegrableOn f (Ioc 0 T)) (n : ℕ) :
-    EqOn (iteratedDeriv n (fractionalIntegral (n + 1) f)) (fractionalIntegral 1 f) (Ioo 0 T) := by
+/-- For `μ ≥ 1` and `f` integrable on `(0, T]`, the `n`-th derivative of `I^(μ + n) f` is `I^μ f`
+at every point of `(0, T)`. -/
+theorem _root_.MeasureTheory.IntegrableOn.eqOn_iteratedDeriv_fractionalIntegral_add_natCast
+    (hf : IntegrableOn f (Ioc 0 T)) {μ : ℝ} (hμ : 1 ≤ μ) (n : ℕ) :
+    EqOn (iteratedDeriv n (fractionalIntegral (μ + n) f)) (fractionalIntegral μ f) (Ioo 0 T) := by
   induction n with
   | zero => simp [EqOn]
   | succ n ih =>
     intro x hx
-    have hderiv : EqOn (deriv (fractionalIntegral ((n + 1 : ℝ) + 1) f))
-        (fractionalIntegral (n + 1) f) (Ioo 0 T) := fun y hy ↦
-      (hasDerivAt_fractionalIntegral_add_one (le_add_of_nonneg_left n.cast_nonneg) hf hy).deriv
-    rw [Nat.cast_succ, iteratedDeriv_succ', hderiv.iteratedDeriv_of_isOpen isOpen_Ioo n hx, ih hx]
+    have hderiv : EqOn (deriv (fractionalIntegral (μ + n + 1) f))
+        (fractionalIntegral (μ + n) f) (Ioo 0 T) := fun y hy ↦
+      (hasDerivAt_fractionalIntegral_add_one (le_add_of_le_of_nonneg hμ n.cast_nonneg) hf hy).deriv
+    rw [Nat.cast_succ, ← add_assoc, iteratedDeriv_succ',
+      hderiv.iteratedDeriv_of_isOpen isOpen_Ioo n hx, ih hx]
 
 /-- **Left inverse at integer order**: for an integer `n ≥ 1` and `f` integrable on `(0, T]`
 with values in a Banach space, the `n`-th derivative of `I^n f` is `f` almost everywhere on
@@ -109,8 +110,8 @@ theorem iteratedDeriv_fractionalIntegral_natCast [CompleteSpace E] {n : ℕ} (hn
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   filter_upwards [hf.ae_hasDerivAt_fractionalIntegral_one, ae_restrict_Ioc_mem_Ioo 0 T]
     with x hx hxT
-  rw [iteratedDeriv_succ, Nat.cast_succ,
-    ((hf.eqOn_iteratedDeriv_fractionalIntegral_add_one n).eventuallyEq_of_mem
+  rw [iteratedDeriv_succ, Nat.cast_succ, add_comm (n : ℝ) 1,
+    ((hf.eqOn_iteratedDeriv_fractionalIntegral_add_natCast le_rfl n).eventuallyEq_of_mem
       (Ioo_mem_nhds hxT.1 hxT.2)).deriv_eq, hx.deriv]
 
 /-- The Riemann–Liouville derivative of order `0` of a function `f` integrable on `(0, T]` with
