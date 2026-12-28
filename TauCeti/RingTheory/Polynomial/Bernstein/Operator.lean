@@ -90,6 +90,11 @@ theorem bernsteinPoly_congr {n : ℕ} {f g : K → K} (h : ∀ k ≤ n, f (k / n
 theorem bernsteinPoly_zero_left (f : K → K) : bernsteinPoly 0 f = C (f 0) := by
   simp [bernsteinPoly_def, bernsteinPolynomial]
 
+/-- The Bernstein polynomial of the zero function is zero. -/
+@[simp]
+theorem bernsteinPoly_zero (n : ℕ) : bernsteinPoly n (0 : K → K) = 0 := by
+  simp [bernsteinPoly_def]
+
 /-- Bernstein operators are additive. -/
 @[simp]
 theorem bernsteinPoly_add (n : ℕ) (f g : K → K) :
@@ -101,6 +106,18 @@ theorem bernsteinPoly_add (n : ℕ) (f g : K → K) :
 theorem bernsteinPoly_smul (n : ℕ) (a : K) (f : K → K) :
     bernsteinPoly n (a • f) = a • bernsteinPoly n f := by
   simp [bernsteinPoly_eq_sum_smul, smul_sum, mul_smul]
+
+/-- Bernstein operators commute with negation. -/
+@[simp]
+theorem bernsteinPoly_neg (n : ℕ) (f : K → K) :
+    bernsteinPoly n (-f) = -bernsteinPoly n f := by
+  simpa using bernsteinPoly_smul n (-1 : K) f
+
+/-- Bernstein operators preserve differences of functions. -/
+@[simp]
+theorem bernsteinPoly_sub (n : ℕ) (f g : K → K) :
+    bernsteinPoly n (f - g) = bernsteinPoly n f - bernsteinPoly n g := by
+  simp [sub_eq_add_neg]
 
 /-- Bernstein operators fix constants. -/
 @[simp]
