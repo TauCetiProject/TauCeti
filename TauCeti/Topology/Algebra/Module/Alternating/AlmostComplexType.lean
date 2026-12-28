@@ -1128,6 +1128,21 @@ theorem isOfType_of_apply_update_eq_I_smul {ω : V [⋀^Fin k]→L[ℝ] F}
     simp [ContinuousLinearMap.alternatingDerivation_apply, h, Finset.sum_const,
       ← Nat.cast_smul_eq_nsmul ℂ, smul_smul]⟩
 
+/-- A form of positive degree on which applying `J` to the first argument multiplies the value by
+`I` has type `(k + 1, 0)`: by antisymmetry, the same then holds for every argument. -/
+theorem isOfType_of_apply_update_zero_eq_I_smul {ω : V [⋀^Fin (k + 1)]→L[ℝ] F}
+    (h : ∀ v : Fin (k + 1) → V, ω (Function.update v 0 (J (v 0))) = I • ω v) :
+    ω.IsOfType J (k + 1) 0 := by
+  refine isOfType_of_apply_update_eq_I_smul fun v i ↦ ?_
+  have hswap (w : Fin (k + 1) → V) (hi : i ≠ 0) : ω (w ∘ Equiv.swap 0 i) = -ω w :=
+    ω.toAlternatingMap.map_swap w hi.symm
+  rcases eq_or_ne i 0 with rfl | hi
+  · exact h v
+  · have := h (v ∘ Equiv.swap 0 i)
+    rw [hswap v hi, Function.comp_apply, Equiv.swap_apply_left, smul_neg] at this
+    rw [← neg_inj, ← this, ← hswap _ hi, Function.update_comp_equiv]
+    simp
+
 /-- Inserting a vector into a form of pure type `(k + 1, 0)` leaves a form of type `(k, 0)`. -/
 theorem IsOfType.curryLeftTopological (hJ : ∀ v, J (J v) = -v)
     {ω : V [⋀^Fin (k + 1)]→L[ℝ] F} (h : ω.IsOfType J (k + 1) 0) (w : V) :

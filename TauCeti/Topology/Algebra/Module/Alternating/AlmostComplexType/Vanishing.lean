@@ -105,25 +105,14 @@ theorem IsOfType.eq_zero_of_finrank_lt_two_mul_left (hJ : ∀ v, J (J v) = -v)
       rw [← sub_eq_zero, ← smul_eq_zero_iff_right I_ne_zero, smul_sub, smul_smul, I_mul_I,
         neg_one_smul, sub_neg_eq_add]
       exact (add_comm _ _).trans h₀
-    -- So `ω` is complex-linear in the first argument, hence in each argument by antisymmetry.
-    have h' : ω.IsOfType J (p + q + 1) 0 := by
-      refine isOfType_of_apply_update_eq_I_smul fun v i ↦ ?_
-      have h0 (w : Fin (p + q + 1) → V) :
-          ω (Function.update w 0 (J (w 0))) = I • ω w := by
-        have := congrArg (fun φ ↦ φ (Fin.tail w)) (hι (w 0))
-        have hw : Function.update w 0 (J (w 0)) = Fin.cons (J (w 0)) (Fin.tail w) := by
-          ext l
-          refine Fin.cases ?_ (fun _ ↦ ?_) l <;> simp [Fin.tail]
-        rw [hw]
-        simpa [curryLeftTopological_apply_apply, Matrix.vecCons] using this
-      have hswap (w : Fin (p + q + 1) → V) (i : Fin (p + q + 1)) (hi : i ≠ 0) :
-          ω (w ∘ Equiv.swap 0 i) = -ω w := ω.toAlternatingMap.map_swap w hi.symm
-      rcases eq_or_ne i 0 with rfl | hi
-      · exact h0 v
-      · have := h0 (v ∘ Equiv.swap 0 i)
-        rw [hswap v i hi, Function.comp_apply, Equiv.swap_apply_left, smul_neg] at this
-        rw [← neg_inj, ← this, ← hswap _ i hi, Function.update_comp_equiv]
-        simp
+    -- So `ω` is complex-linear in the first argument, hence of type `(p + q + 1, 0)`.
+    have h' : ω.IsOfType J (p + q + 1) 0 := isOfType_of_apply_update_zero_eq_I_smul fun w ↦ by
+      have := congrArg (fun φ ↦ φ (Fin.tail w)) (hι (w 0))
+      have hw : Function.update w 0 (J (w 0)) = Fin.cons (J (w 0)) (Fin.tail w) := by
+        ext l
+        refine Fin.cases ?_ (fun _ ↦ ?_) l <;> simp [Fin.tail]
+      rw [hw]
+      simpa [curryLeftTopological_apply_apply, Matrix.vecCons] using this
     exact h.eq_zero_of_ne h' (by simp)
 
 /-- **Forms of type `(p,q)` vanish beyond the complex dimension.** For `J² = -1` on a real vector

@@ -325,9 +325,9 @@ variable {n : ℕ} (J : SmoothAlmostComplexStructure I M)
 
 /-- **`∂bar*` as a sum of type components of the codifferential.** In real dimension `2 n` and for a
 smooth almost complex structure `J` that is skew-adjoint for the metric at every point,
-`∂bar*β = ∑ (d*(β^{p,q+1}))^{p,q}` over the types `(p,q)` with `p + q = k`. Since
-`∂bar α = ∑ (d(α^{p,q}))^{p,q+1}`, this exhibits `∂bar*` as the formal adjoint of `∂bar`. No
-integrability of `J` is needed. -/
+`∂bar*β = ∑ (d*(β^{p,q+1}))^{p,q}` over the types `(p,q)` with `p + q = k`. No integrability of
+`J` is needed. Together with the fibrewise self-adjointness of the type projections, this gives
+the formal adjointness `TauCeti.SmoothAlmostComplexStructure.integral_inner_delBarSection`. -/
 theorem delBarCodifferential_eq_sum_typeProjection (o : Manifold.Orientation I M (Fin (2 * n)))
     (hkl : k + 1 + l = 2 * n) (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫)
     (β : SmoothForm I M ℂ (k + 1)) :
@@ -365,9 +365,8 @@ theorem delBarCodifferential_eq_sum_typeProjection (o : Manifold.Orientation I M
 
 /-- **`∂*` as a sum of type components of the codifferential.** In real dimension `2 n` and for a
 smooth almost complex structure `J` that is skew-adjoint for the metric at every point,
-`∂*β = ∑ (d*(β^{p+1,q}))^{p,q}` over the types `(p,q)` with `p + q = k`. Since
-`∂α = ∑ (d(α^{p,q}))^{p+1,q}`, this exhibits `∂*` as the formal adjoint of `∂`. No integrability
-of `J` is needed. -/
+`∂*β = ∑ (d*(β^{p+1,q}))^{p,q}` over the types `(p,q)` with `p + q = k`. No integrability of `J`
+is needed. -/
 theorem delCodifferential_eq_sum_typeProjection (o : Manifold.Orientation I M (Fin (2 * n)))
     (hkl : k + 1 + l = 2 * n) (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫)
     (β : SmoothForm I M ℂ (k + 1)) :
@@ -412,17 +411,14 @@ theorem typeProjection_delCodifferential (o : Manifold.Orientation I M (Fin (2 *
     (p q : ℕ) (β : SmoothForm I M ℂ (k + 1)) :
     J.typeProjection p q (J.delCodifferential o hkl β) =
       J.delCodifferential o hkl (J.typeProjection (p + 1) q β) := by
-  by_cases hpq : p + q = k
-  · rw [J.delCodifferential_eq_sum_typeProjection o hkl hJ,
-      J.delCodifferential_eq_sum_typeProjection o hkl hJ, map_sum]
-    refine Finset.sum_congr rfl fun ab _ ↦ ?_
-    by_cases hab : (p, q) = ab
-    · subst hab
-      simp
-    · have h' : ¬ (ab.1 = p ∧ ab.2 = q) := fun h ↦ hab (Prod.ext h.1.symm h.2.symm)
-      simp [hab, h']
-  · rw [J.typeProjection_eq_zero hpq, J.typeProjection_eq_zero (by omega)]
-    simp
+  -- Conjugate the statement for `∂bar*`: conjugation exchanges the types `(p,q)` and `(q,p)`.
+  have hconj (c z : ℂ) : (Complex.conjCLE : ℂ →L[ℝ] ℂ) (c • z) =
+      (starRingEnd ℂ) c • (Complex.conjCLE : ℂ →L[ℝ] ℂ) z := by simp
+  rw [← mapCoeff_conj_mapCoeff_conj (J.typeProjection p q _),
+    J.mapCoeff_typeProjection_of_map_smul_conj hconj, mapCoeff_conj_delCodifferential,
+    J.typeProjection_delBarCodifferential o hkl hJ,
+    ← J.mapCoeff_typeProjection_of_map_smul_conj hconj, ← mapCoeff_conj_delCodifferential,
+    mapCoeff_conj_mapCoeff_conj]
 
 end SmoothAlmostComplexStructure
 

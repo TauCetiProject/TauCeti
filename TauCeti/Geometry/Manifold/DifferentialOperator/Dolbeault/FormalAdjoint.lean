@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.AlternatingForm.Complex
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Dolbeault
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Dolbeault
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.AlternatingForm
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Complexification
+import TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential.Complexification
 import TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential.FormalAdjoint
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complexification
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.AlternatingForm.Complexification
+import TauCeti.MeasureTheory.Function.LpSection.Dense
 
 /-!
 # The formal adjoint of the Dolbeault operator
@@ -47,9 +48,6 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
 
 ## Main results
 
-* `TauCeti.inner_complexification_alternatingFormRiemannianMetric`: the Hermitian metric of
-  `ℂ ⊗ Λᵏ T*M` is the Hermitian Gram product of complex-valued forms.
-
 In the namespace `TauCeti.SmoothAlmostComplexStructure`:
 
 * `delBarSection_eq_sum_typeProjectionSection`,
@@ -81,44 +79,6 @@ open scoped ContDiff Manifold TensorProduct TauCeti.Complexification InnerProduc
 
 namespace TauCeti
 
-section Abstract
-
-variable {EM H M : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ EM H} [TopologicalSpace M] [ChartedSpace H M] [CompactSpace M]
-  [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
-  {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [NormedAddCommGroup G] [NormedSpace ℂ G]
-  {V W : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, NormedAddCommGroup (V x)]
-  [∀ x, InnerProductSpace ℂ (V x)] [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
-  [TopologicalSpace (TotalSpace G W)] [∀ x, NormedAddCommGroup (W x)]
-  [∀ x, InnerProductSpace ℂ (W x)] [FiberBundle G W] [VectorBundle ℝ G W] [VectorBundle ℂ G W]
-
-/-- If `D'` is a formal adjoint of `D` on a compact manifold, and `A i`, `B i` are fibrewise
-self-adjoint, then `∑ i, B i D' A i` is a formal adjoint of `∑ i, A i D B i`. -/
-private theorem integral_inner_sum_comp_comp
-    (hV : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
-      IsContinuousRiemannianBundle F V)
-    (hW : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (W x)
-      IsContinuousRiemannianBundle G W)
-    {D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℂ] Cₛ^∞⟮I; G, W⟯} {D' : Cₛ^∞⟮I; G, W⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, V⟯}
-    (hD : ∀ u v, ∫ x, ⟪D u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, D' v x⟫_ℂ ∂μ) {ι : Type*} (s : Finset ι)
-    (A : ι → Module.End ℂ Cₛ^∞⟮I; G, W⟯) (B : ι → Module.End ℂ Cₛ^∞⟮I; F, V⟯)
-    (hA : ∀ i u v x, ⟪A i u x, v x⟫_ℂ = ⟪u x, A i v x⟫_ℂ)
-    (hB : ∀ i u v x, ⟪B i u x, v x⟫_ℂ = ⟪u x, B i v x⟫_ℂ)
-    (u : Cₛ^∞⟮I; F, V⟯) (v : Cₛ^∞⟮I; G, W⟯) :
-    ∫ x, ⟪(∑ i ∈ s, A i ∘ₗ D ∘ₗ B i) u x, v x⟫_ℂ ∂μ =
-      ∫ x, ⟪u x, (∑ i ∈ s, B i ∘ₗ D' ∘ₗ A i) v x⟫_ℂ ∂μ := by
-  have hiV (a b : Cₛ^∞⟮I; F, V⟯) : Integrable (fun x ↦ ⟪a x, b x⟫_ℂ) μ :=
-    integrable_inner_complex hV (.inl a.isClosed_tsupport.isCompact)
-  have hiW (a b : Cₛ^∞⟮I; G, W⟯) : Integrable (fun x ↦ ⟪a x, b x⟫_ℂ) μ :=
-    integrable_inner_complex hW (.inl a.isClosed_tsupport.isCompact)
-  simp only [LinearMap.sum_apply, LinearMap.comp_apply, ContMDiffSection.coe_sum,
-    Finset.sum_apply, sum_inner, inner_sum]
-  rw [integral_finsetSum _ fun i _ ↦ hiW _ _, integral_finsetSum _ fun i _ ↦ hiV _ _]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [hA, hD, hB]
-
-end Abstract
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
@@ -130,43 +90,6 @@ local instance instIsContinuousRiemannianBundleTangentSpaceDolbeault :
     IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
-
-/-- **The identification intertwines the codifferentials**: the form of `d*_ℂ σ` is the
-codifferential of the form of `σ`. -/
-@[simp]
-theorem complexifiedFormSectionEquiv_complexifyLinearMap_codifferentialSection
-    (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m)
-    (σ : Cₛ^∞⟮I; Complexification (E [⋀^Fin (k + 1)]→L[ℝ] ℝ),
-      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯) :
-    complexifiedFormSectionEquiv I M k (complexifyLinearMap (codifferentialSection o hkl) σ) =
-      SmoothForm.complexCodifferential o hkl (complexifiedFormSectionEquiv I M (k + 1) σ) := by
-  rw [complexifiedFormSectionEquiv_apply, complexifiedFormSectionEquiv_apply,
-    complexifyLinearMap_apply]
-  simp [ofContMDiffSection_codifferentialSection]
-
-/-- **The complexified Gram metric is the Hermitian Gram product of complex-valued forms.** On a
-fibre of `ℂ ⊗ Λᵏ T*M`, the Hermitian metric complexifying the Gram metric of real forms is
-`TauCeti.complexAlternatingFormInner` of the corresponding complex-valued forms. -/
-theorem inner_complexification_alternatingFormRiemannianMetric (x : M)
-    (v w : ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)) :
-    letI := (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
-      k).complexificationNormedAddCommGroup x
-    letI := (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
-      k).complexificationInnerProductSpace x
-    ⟪v, w⟫_ℂ = complexAlternatingFormInner (TangentSpace I x) k
-      (ContinuousAlternatingMap.complexificationEquiv v)
-      (ContinuousAlternatingMap.complexificationEquiv w) := by
-  refine ((alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
-    k).complexificationInnerProductSpace_inner_eq_sesqComplexification x v w).trans ?_
-  induction v using TensorProduct.inductionOn with
-  | add v₁ v₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
-  | tmul z v =>
-    induction w using TensorProduct.inductionOn with
-    | add w₁ w₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-    | tmul c w =>
-      simp [ContinuousAlternatingMap.complexificationEquiv_tmul,
-        LinearMap.BilinForm.sesqComplexification_tmul_tmul, alternatingFormRiemannianMetric_inner,
-        mul_assoc, mul_left_comm]
 
 namespace SmoothAlmostComplexStructure
 
@@ -348,8 +271,8 @@ theorem integral_inner_delBarSection [CompactSpace M] [T2Space M] [BoundarylessM
       (I := I) (M := M) o hkl)
   rw [J.delBarSection_eq_sum_typeProjectionSection,
     J.delBarCodifferentialSection_eq_sum_typeProjectionSection o hkl hJ]
-  have hreg (j : ℕ) := (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
-    j).isContMDiffRiemannianBundle_rclikeToReal_complexification
+  have _ := I.secondCountableTopology
+  have _ := ChartedSpace.secondCountable_of_sigmaCompact H M
   let _ := fun j x ↦ (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
     j).complexificationNormedAddCommGroup x
   let _ := fun j x ↦ (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
@@ -360,20 +283,30 @@ theorem integral_inner_delBarSection [CompactSpace M] [T2Space M] [BoundarylessM
   have _ (j : ℕ) : VectorBundle ℝ (Complexification (E [⋀^Fin j]→L[ℝ] ℝ))
       (fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin j]→L[ℝ] ℝ)) :=
     VectorBundle.restrictScalars ℝ ℂ _ _
-  have hcont (j : ℕ) :
-      letI := fun x : M ↦ InnerProductSpace.rclikeToReal ℂ
-        (ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin j]→L[ℝ] ℝ))
-      IsContinuousRiemannianBundle (Complexification (E [⋀^Fin j]→L[ℝ] ℝ))
-        (fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin j]→L[ℝ] ℝ)) := by
-    let := fun x : M ↦ InnerProductSpace.rclikeToReal ℂ
-      (ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin j]→L[ℝ] ℝ))
-    have := hreg j
-    exact IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  exact integral_inner_sum_comp_comp (hcont k) (hcont (k + 1)) hD (Finset.antidiagonal k)
-    (fun pq ↦ J.typeProjectionSection (k + 1) pq.1 (pq.2 + 1))
-    (fun pq ↦ J.typeProjectionSection k pq.1 pq.2)
-    (fun pq ↦ J.inner_typeProjectionSection_left_eq_right hJ pq.1 (pq.2 + 1))
-    (fun pq ↦ J.inner_typeProjectionSection_left_eq_right hJ pq.1 pq.2)
+  have _ (j : ℕ) := (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
+    j).continuousFiberNorm_complexification
+  -- The type projections are formally self-adjoint, since they are so fibrewise.
+  have hπ (j p q : ℕ) (u v) :
+      ∫ x, ⟪J.typeProjectionSection j p q u x, v x⟫_ℂ ∂riemannianVolume I M =
+        ∫ x, ⟪u x, J.typeProjectionSection j p q v x⟫_ℂ ∂riemannianVolume I M :=
+    integral_congr_ae (.of_forall fun x ↦ J.inner_typeProjectionSection_left_eq_right hJ p q u v x)
+  intro u v
+  have h := ContMDiffSection.integral_inner_sum_comp_comp (μ := riemannianVolume I M)
+    (ι := Finset.antidiagonal k)
+    (FX := fun _ ↦ Complexification (E [⋀^Fin k]→L[ℝ] ℝ))
+    (X := fun _ x ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))
+    (FY := fun _ ↦ Complexification (E [⋀^Fin (k + 1)]→L[ℝ] ℝ))
+    (Y := fun _ x ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x))
+    (L := fun pq ↦ J.typeProjectionSection (k + 1) pq.val.1 (pq.val.2 + 1))
+    (T := fun _ ↦ complexifyLinearMap (mextDerivSection I M k))
+    (R := fun pq ↦ J.typeProjectionSection k pq.val.1 pq.val.2)
+    (fun pq ↦ hπ (k + 1) pq.val.1 (pq.val.2 + 1)) (fun _ ↦ hD) (fun pq ↦ hπ k pq.val.1 pq.val.2) u v
+  rwa [Finset.sum_coe_sort (Finset.antidiagonal k) fun pq ↦
+      J.typeProjectionSection (k + 1) pq.1 (pq.2 + 1) ∘ₗ
+        complexifyLinearMap (mextDerivSection I M k) ∘ₗ J.typeProjectionSection k pq.1 pq.2,
+    Finset.sum_coe_sort (Finset.antidiagonal k) fun pq ↦
+      J.typeProjectionSection k pq.1 pq.2 ∘ₗ complexifyLinearMap (codifferentialSection o hkl) ∘ₗ
+        J.typeProjectionSection (k + 1) pq.1 (pq.2 + 1)] at h
 
 end SmoothAlmostComplexStructure
 
