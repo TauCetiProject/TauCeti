@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Coordinates
 public import TauCeti.Analysis.Complex.AppellHumbert.AlternatingForm
 import Mathlib.AlgebraicGeometry.Group.Abelian
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Tensor
@@ -68,16 +69,6 @@ open AlgebraicGeometry CategoryTheory IsLocalRing MonObj Multiplicative
 open TauCeti.AlgebraicGeometry TauCeti.AutomorphicBundles
 
 namespace TauCeti.SchemePointTopology.IsUniformization
-
-/-- A morphism to an affine scheme is recovered from its map on global sections. -/
-private theorem toSpecΓ_comp_specMap_appTop {k : Type} [CommRing k] {X : Scheme.{0}}
-    (f : X ⟶ Spec (.of k)) :
-    X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom
-      ((Scheme.ΓSpecIso (.of k)).inv ≫ f.appTop).hom) = f := by
-  -- `CommRingCat.ofHom g.hom` is `g` by definition.
-  change X.toSpecΓ ≫ Spec.map ((Scheme.ΓSpecIso (.of k)).inv ≫ f.appTop) = f
-  rw [Spec.map_comp, ← Category.assoc, ← Scheme.toSpecΓ_naturality, Category.assoc,
-    toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
 
 section Theta
 
@@ -160,7 +151,7 @@ theorem isRiemannForm_lineBundleForm_of_parallelogramLaw [LocallyOfFiniteType A.
     (iSup_congr ht).trans ((sSup_eq_iSup' (S : Set A.left.Opens)).symm.trans hS)
   have : LocallyOfFiniteType (A.left.toSpecΓ ≫ Spec.map (CommRingCat.ofHom
       ((Scheme.ΓSpecIso (.of k)).inv ≫ A.hom.appTop).hom)) := by
-    rw [toSpecΓ_comp_specMap_appTop A.hom]
+    rw [(Scheme.toSpecΓ_SpecMap_eq_iff (g := A.hom)).2 (by ext; rfl)]
     infer_instance
   -- Sections of a further power define an immersion into a projective space over `k`.
   obtain ⟨n, hn, K, -, t', hu, himm⟩ := (N.objTensorPow d).exists_isImmersion_of_isAffineOpen t
