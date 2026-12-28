@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Coinvariants
+public import TauCeti.GroupTheory.QuotientGroup.Basic
 public import TauCeti.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.H1
 public import TauCeti.RepresentationTheory.QuotSMulTop
@@ -417,21 +418,17 @@ lemma mapLevel_mk (hJ : J ≤ J') (f : G →* G') (hH : H ≤ H'.comap f) (hN : 
       mk _ _ (f g : G' ⧸ N') ((toLevelCoefficients J' N' M').hom (u.hom m)) := by
   rw [← toLevel_mk, mapLevel_toLevel, map_mk, toLevel_mk]
 
-/-- A homomorphism of pairs `(G, H) → (G', H')` with `f(N) ≤ N'` induces a homomorphism of the
-quotient pairs `(G ⧸ N, HN ⧸ N) → (G' ⧸ N', H'N' ⧸ N')`. -/
-lemma map_mk_le_comap_map (f : G →* G') (hH : H ≤ H'.comap f) (hN : N ≤ N'.comap f) :
-    H.map (QuotientGroup.mk' N) ≤
-      (H'.map (QuotientGroup.mk' N')).comap (QuotientGroup.map N N' f hN) :=
-  Subgroup.map_le_iff_le_comap.2 fun h hh ↦ ⟨f h, hH hh, rfl⟩
-
 /-- The maps between levels are the maps of relative homology induced by the homomorphism of
 quotient pairs and by `TauCeti.levelCoefficients.mapQuotient`. -/
 lemma mapLevel_eq_map (hJ : J ≤ J') (f : G →* G') (hH : H ≤ H'.comap f) (hN : N ≤ N'.comap f)
     (u : M ⟶ Rep.res f M') :
-    mapLevel hJ f hH hN u = map (QuotientGroup.map N N' f hN) (map_mk_le_comap_map f hH hN)
-      (levelCoefficients.mapQuotient hJ f hN u) :=
+    mapLevel hJ f hH hN u =
+      map (QuotientGroup.map N N' f hN) (QuotientGroup.map_mk'_le_comap_map f hH hN)
+        (levelCoefficients.mapQuotient hJ f hN u) :=
   level_hom_ext <| hom_ext fun g ↦ LinearMap.ext fun m ↦ by
-    simpa using congrArg _ (levelCoefficients.mapQuotient_toLevelCoefficients hJ f hN u m).symm
+    simp only [LinearMap.comp_apply]
+    rw [toLevel_mk, mapLevel_mk, map_mk, levelCoefficients.mapQuotient_toLevelCoefficients,
+      QuotientGroup.map_mk]
 
 @[simp]
 lemma mapLevel_id :

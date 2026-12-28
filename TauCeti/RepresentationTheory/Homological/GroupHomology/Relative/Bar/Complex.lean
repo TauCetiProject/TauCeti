@@ -445,6 +445,11 @@ def map (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M') :
     (α := (Rep.resFunctor H.subtype).map u) (b := f) (β := u) rfl fun _ ↦ rfl
 
 @[simp]
+lemma map_τ₁ (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M') :
+    (map f hf u).τ₁ = leftChainsMap ((f.comp H.subtype).codRestrict H' fun h ↦ hf h.property)
+      ((Rep.resFunctor H.subtype).map u) := (rfl)
+
+@[simp]
 lemma map_τ₂ (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M') :
     (map f hf u).τ₂ = leftChainsMap f u := (rfl)
 

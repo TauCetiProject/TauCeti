@@ -153,11 +153,11 @@ lemma isZero_leftQuotientChains_X_of_surjective (hf : Function.Surjective f)
 
 /-! ### The short exact sequence -/
 
--- The body is exposed because the statement of `leftQuotientδ_eq` identifies the terms of this
--- short complex with the three chain complexes, as for `quotientShortComplex`.
+-- This is reducible because statements such as `leftQuotientδ_eq` identify the terms of this short
+-- complex with the three chain complexes, and rewriting with them has to see through it.
 /-- The short complex `C_*(G; A) ⟶ C_*(H; B) ⟶ C_*(H; B) / C_*(G; A)` of left-action chains. -/
-@[expose, simps]
-def leftQuotientShortComplex : ShortComplex (ChainComplex (ModuleCat k) ℕ) where
+@[simps]
+abbrev leftQuotientShortComplex : ShortComplex (ChainComplex (ModuleCat k) ℕ) where
   f := leftChainsMap f φ
   g := leftQuotientπ f φ
   zero := leftChainsMap_comp_leftQuotientπ f φ

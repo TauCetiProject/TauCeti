@@ -30,9 +30,9 @@ quotient maps of pairs and of coefficients. The case of interest is that of a pr
 `Γ`, the ideal `(p)` of `ℤ_p` and a finitely generated `ℤ_p`-module `M`, where every level is
 finite. Relative homology is used through its left-coefficient bar presentation
 `TauCeti.RelativeBarH1`, which is identified with the homology of relative chains in
-`TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.Complex`. If the
-levels are finite, the inverse limit is itself the first homology of a complex, the inverse limit of
-the relative chains of the levels
+`TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.Complex`. If `Γ` is compact and
+every `M ⧸ Iⁿ M` is finite, the inverse limit is itself the first homology of a complex, the inverse
+limit of the relative chains of the pairs `(Γ ⧸ U, HU ⧸ U)`
 (`TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.Completed.Chains`).
 
 An element of `TauCeti.CompletedRelativeBarH1 I H M` is determined by its projections `proj U n` to
@@ -255,6 +255,16 @@ def isLimitCone : IsLimit (cone I H M) where
   uniq s _ hf := ModuleCat.hom_ext <| LinearMap.ext fun x ↦ ext fun U n ↦
     (ConcreteCategory.congr_hom (hf (U, OrderDual.toDual n)) x).trans
       (proj_lift (coneLeg s) (transitionMap_coneLeg s) U n x).symm
+
+variable {I H M} in
+/-- Morphisms of modules to the completed relative homology are determined by their projections to
+the levels. -/
+@[ext]
+lemma moduleCat_hom_ext {T : ModuleCat.{max v w} R}
+    {φ ψ : T ⟶ ModuleCat.of R (CompletedRelativeBarH1 I H M)}
+    (h : ∀ U n, φ ≫ ModuleCat.ofHom (proj I H M U n) = ψ ≫ ModuleCat.ofHom (proj I H M U n)) :
+    φ = ψ :=
+  (isLimitCone I H M).hom_ext fun p ↦ h p.1 p.2.ofDual
 
 end LimitCone
 

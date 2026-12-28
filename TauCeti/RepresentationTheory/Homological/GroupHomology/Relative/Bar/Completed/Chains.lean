@@ -102,23 +102,19 @@ abbrev levelBarSequence : ShortComplex (ChainComplex (ModuleCat R) ℕ) :=
 def toLevelBarSequence : relativeBarSequence H M ⟶ levelBarSequence J N H M :=
   relativeBarSequence.map (QuotientGroup.mk' N) (H.le_comap_map _) (toLevelCoefficients J N M)
 
-/-- The isomorphism of the first homology of the relative bar complex of a quotient pair with the
-level `H₁(Γ ⧸ N, HN ⧸ N; (M ⧸ J M)_N)`. It is `TauCeti.relativeBarChains.homologyOneIso` for the
-quotient pair. -/
-def levelBarSequence.homologyOneIso :
-    (levelBarSequence J N H M).X₃.homology 1 ≅ ModuleCat.of R (Level J N H M) :=
-  relativeBarChains.homologyOneIso _ _
-
-lemma levelBarSequence.homologyOneIso_eq :
-    homologyOneIso J N H M = relativeBarChains.homologyOneIso _ _ := (rfl)
+lemma toLevelBarSequence_eq_map : toLevelBarSequence J N H M =
+    relativeBarSequence.map (QuotientGroup.mk' N) (H.le_comap_map _)
+      (toLevelCoefficients J N M) := (rfl)
 
 /-- In degree one, the projection of the bar complexes induces the projection
 `TauCeti.RelativeBarH1.toLevel` of `H₁(Γ, H; M)` onto the level. -/
 @[reassoc (attr := simp)]
 lemma homologyMap_toLevelBarSequence_τ₃_comp_homologyOneIso_hom :
-    homologyMap (toLevelBarSequence J N H M).τ₃ 1 ≫ (levelBarSequence.homologyOneIso J N H M).hom =
+    homologyMap (toLevelBarSequence J N H M).τ₃ 1 ≫
+        (relativeBarChains.homologyOneIso (H.map (QuotientGroup.mk' N))
+          (levelCoefficients J N M)).hom =
       (relativeBarChains.homologyOneIso H M).hom ≫ ModuleCat.ofHom (toLevel J N H M) := by
-  rw [toLevelBarSequence, relativeBarSequence.map_τ₃, toLevel_eq_map]
+  rw [toLevelBarSequence_eq_map, relativeBarSequence.map_τ₃, toLevel_eq_map]
   exact relativeBarChains.homologyMap_comp_homologyOneIso_hom (QuotientGroup.mk' N)
     (H.le_comap_map _) (toLevelCoefficients J N M)
 
@@ -136,7 +132,7 @@ lemma hom_ext {G : Type u} [Group G] {K : Subgroup G} {A : Rep.{u} R G}
   have := epi_leftChainsMap (QuotientGroup.mk' N) (toLevelCoefficients J N M)
     (QuotientGroup.mk'_surjective N)
   have h₂ := congrArg ShortComplex.Hom.τ₂ h
-  simp only [toLevelBarSequence, ShortComplex.comp_τ₂, relativeBarSequence.map_τ₂] at h₂
+  simp only [toLevelBarSequence_eq_map, ShortComplex.comp_τ₂, relativeBarSequence.map_τ₂] at h₂
   exact relativeBarSequence.hom_ext <|
     (cancel_epi (leftChainsMap (QuotientGroup.mk' N) (toLevelCoefficients J N M))).1 h₂
 
@@ -147,8 +143,14 @@ variable {G : Type u} [Group G] {J' : Ideal R} {N' : Subgroup G} [N'.Normal] {H'
 coefficients `u` and an inclusion of ideals. -/
 def map (hJ : J ≤ J') (f : Γ →* G) (hH : H ≤ H'.comap f) (hN : N ≤ N'.comap f)
     (u : M ⟶ Rep.res f M') : levelBarSequence J N H M ⟶ levelBarSequence J' N' H' M' :=
-  relativeBarSequence.map (QuotientGroup.map N N' f hN) (map_mk_le_comap_map f hH hN)
+  relativeBarSequence.map (QuotientGroup.map N N' f hN) (QuotientGroup.map_mk'_le_comap_map f hH hN)
     (levelCoefficients.mapQuotient hJ f hN u)
+
+lemma map_eq_relativeBarSequence_map (hJ : J ≤ J') (f : Γ →* G) (hH : H ≤ H'.comap f)
+    (hN : N ≤ N'.comap f) (u : M ⟶ Rep.res f M') : map hJ f hH hN u =
+      relativeBarSequence.map (QuotientGroup.map N N' f hN)
+        (QuotientGroup.map_mk'_le_comap_map f hH hN) (levelCoefficients.mapQuotient hJ f hN u) :=
+  (rfl)
 
 @[reassoc (attr := simp)]
 lemma toLevelBarSequence_comp_map (hJ : J ≤ J') (f : Γ →* G) (hH : H ≤ H'.comap f)
@@ -156,7 +158,8 @@ lemma toLevelBarSequence_comp_map (hJ : J ≤ J') (f : Γ →* G) (hH : H ≤ H'
     toLevelBarSequence J N H M ≫ map hJ f hH hN u =
       relativeBarSequence.map f hH u ≫ toLevelBarSequence J' N' H' M' :=
   relativeBarSequence.hom_ext <| by
-    simp only [toLevelBarSequence, map, ShortComplex.comp_τ₂, relativeBarSequence.map_τ₂]
+    simp only [toLevelBarSequence_eq_map, map_eq_relativeBarSequence_map, ShortComplex.comp_τ₂,
+      relativeBarSequence.map_τ₂]
     exact relativeGroupHomology.leftChainsMap_comp_leftChainsMap_of_comm
       (φ' := levelCoefficients.mapQuotient hJ f hN u) (φ := u) (MonoidHom.ext fun _ ↦ rfl)
       (levelCoefficients.mapQuotient_toLevelCoefficients hJ f hN u)
@@ -187,9 +190,12 @@ lemma map_comp_map {G' : Type u} [Group G'] {J'' : Ideal R} {N'' : Subgroup G'} 
 @[reassoc (attr := simp)]
 lemma homologyMap_map_τ₃_comp_homologyOneIso_hom (hJ : J ≤ J') (f : Γ →* G)
     (hH : H ≤ H'.comap f) (hN : N ≤ N'.comap f) (u : M ⟶ Rep.res f M') :
-    homologyMap (map hJ f hH hN u).τ₃ 1 ≫ (homologyOneIso J' N' H' M').hom =
-      (homologyOneIso J N H M).hom ≫ ModuleCat.ofHom (mapLevel hJ f hH hN u) := by
-  rw [mapLevel_eq_map, map, relativeBarSequence.map_τ₃]
+    homologyMap (map hJ f hH hN u).τ₃ 1 ≫
+        (relativeBarChains.homologyOneIso (H'.map (QuotientGroup.mk' N'))
+          (levelCoefficients J' N' M')).hom =
+      (relativeBarChains.homologyOneIso (H.map (QuotientGroup.mk' N))
+          (levelCoefficients J N M)).hom ≫ ModuleCat.ofHom (mapLevel hJ f hH hN u) := by
+  rw [mapLevel_eq_map, map_eq_relativeBarSequence_map, relativeBarSequence.map_τ₃]
   exact relativeBarChains.homologyMap_comp_homologyOneIso_hom ..
 
 section Transition
@@ -202,10 +208,14 @@ def transitionMap (hJ : J ≤ J₁) (hN : N ≤ N₁) :
     levelBarSequence J N H M ⟶ levelBarSequence J₁ N₁ H M :=
   map hJ (.id Γ) H.comap_id.ge (hN.trans N₁.comap_id.ge) (𝟙 M)
 
+lemma transitionMap_eq_map (hJ : J ≤ J₁) (hN : N ≤ N₁) : transitionMap H M hJ hN =
+    map hJ (.id Γ) H.comap_id.ge (hN.trans N₁.comap_id.ge) (𝟙 M) := (rfl)
+
 @[reassoc (attr := simp)]
 lemma toLevelBarSequence_comp_transitionMap (hJ : J ≤ J₁) (hN : N ≤ N₁) :
     toLevelBarSequence J N H M ≫ transitionMap H M hJ hN = toLevelBarSequence J₁ N₁ H M := by
-  rw [transitionMap, toLevelBarSequence_comp_map, relativeBarSequence.map_id, Category.id_comp]
+  rw [transitionMap_eq_map, toLevelBarSequence_comp_map, relativeBarSequence.map_id,
+    Category.id_comp]
 
 @[simp]
 lemma transitionMap_refl :
@@ -232,10 +242,12 @@ lemma transitionMap_comp_map {J₁' : Ideal R} {N₁' : Subgroup G} [N₁'.Norma
 `TauCeti.RelativeBarH1.transitionMap` between the levels. -/
 @[reassoc (attr := simp)]
 lemma homologyMap_transitionMap_τ₃_comp_homologyOneIso_hom (hJ : J ≤ J₁) (hN : N ≤ N₁) :
-    homologyMap (transitionMap H M hJ hN).τ₃ 1 ≫ (homologyOneIso J₁ N₁ H M).hom =
-      (homologyOneIso J N H M).hom ≫
-        ModuleCat.ofHom (RelativeBarH1.transitionMap hJ hN) := by
-  rw [transitionMap_eq_mapLevel]
+    homologyMap (transitionMap H M hJ hN).τ₃ 1 ≫
+        (relativeBarChains.homologyOneIso (H.map (QuotientGroup.mk' N₁))
+          (levelCoefficients J₁ N₁ M)).hom =
+      (relativeBarChains.homologyOneIso (H.map (QuotientGroup.mk' N))
+          (levelCoefficients J N M)).hom ≫ ModuleCat.ofHom (RelativeBarH1.transitionMap hJ hN) := by
+  rw [transitionMap_eq_map, transitionMap_eq_mapLevel]
   exact homologyMap_map_τ₃_comp_homologyOneIso_hom ..
 
 end Transition
@@ -464,14 +476,6 @@ end completedRelativeBarSequence
 
 namespace completedRelativeBarChains
 
-variable {I H M} in
-/-- Maps to the completed relative homology are determined by their projections to the levels. -/
-private lemma hom_ext_of {T : ModuleCat.{u} R}
-    {φ ψ : T ⟶ ModuleCat.of R (CompletedRelativeBarH1 I H M)}
-    (h : ∀ U n, φ ≫ ModuleCat.ofHom (CompletedRelativeBarH1.proj I H M U n) =
-      ψ ≫ ModuleCat.ofHom (CompletedRelativeBarH1.proj I H M U n)) : φ = ψ :=
-  (CompletedRelativeBarH1.isLimitCone I H M).hom_ext fun p ↦ h p.1 p.2.ofDual
-
 variable [CompactSpace Γ] [SeparatelyContinuousMul Γ]
   [∀ n : ℕ, Finite (M.V ⧸ (I ^ n • ⊤ : Submodule R M.V))]
 
@@ -482,15 +486,29 @@ def homologyOneIso : (completedRelativeBarChains I H M).homology 1 ≅
     ModuleCat.of R (CompletedRelativeBarH1 I H M) :=
   (completedRelativeBarSequence.isLimitHomologyπ₃ I H M 1).conePointsIsoOfNatIso
     (CompletedRelativeBarH1.isLimitCone I H M) <|
-    NatIso.ofComponents (fun _ ↦ levelBarSequence.homologyOneIso _ _ _ _) fun _ ↦
+    NatIso.ofComponents (fun _ ↦ relativeBarChains.homologyOneIso _ _) fun _ ↦
       levelBarSequence.homologyMap_transitionMap_τ₃_comp_homologyOneIso_hom _ _
 
 @[reassoc (attr := simp)]
 lemma homologyOneIso_hom_comp_proj (U : OpenNormalSubgroup Γ) (n : ℕ) :
     (homologyOneIso I H M).hom ≫ ModuleCat.ofHom (CompletedRelativeBarH1.proj I H M U n) =
       homologyMap (completedRelativeBarSequence.proj I H M U n).τ₃ 1 ≫
-        (levelBarSequence.homologyOneIso (I ^ n) U.toSubgroup H M).hom :=
+        (relativeBarChains.homologyOneIso (H.map (QuotientGroup.mk' U.toSubgroup))
+          (levelCoefficients (I ^ n) U.toSubgroup M)).hom :=
   IsLimit.conePointsIsoOfNatIso_hom_comp _ _ _ (U, OrderDual.toDual n)
+
+/-- A morphism `φ` to the completed bar complexes, followed by `homologyOneIso` and the projection
+to a level, is computed by the composite of `φ` with the projection of the bar complexes. -/
+@[reassoc]
+lemma homologyMap_τ₃_comp_homologyOneIso_hom_comp_proj
+    {S : ShortComplex (ChainComplex (ModuleCat R) ℕ)} (φ : S ⟶ completedRelativeBarSequence I H M)
+    (U : OpenNormalSubgroup Γ) (n : ℕ) :
+    homologyMap φ.τ₃ 1 ≫ (homologyOneIso I H M).hom ≫
+        ModuleCat.ofHom (CompletedRelativeBarH1.proj I H M U n) =
+      homologyMap (φ ≫ completedRelativeBarSequence.proj I H M U n).τ₃ 1 ≫
+        (relativeBarChains.homologyOneIso (H.map (QuotientGroup.mk' U.toSubgroup))
+          (levelCoefficients (I ^ n) U.toSubgroup M)).hom := by
+  rw [homologyOneIso_hom_comp_proj, ShortComplex.comp_τ₃, homologyMap_comp, Category.assoc]
 
 /-- The isomorphism `homologyOneIso` is compatible with the maps from the relative homology of the
 abstract groups. -/
@@ -499,15 +517,14 @@ lemma homologyMap_of_comp_homologyOneIso_hom :
     homologyMap (completedRelativeBarSequence.of I H M).τ₃ 1 ≫ (homologyOneIso I H M).hom =
       (relativeBarChains.homologyOneIso H M).hom ≫
         ModuleCat.ofHom (CompletedRelativeBarH1.of I H M) :=
-  hom_ext_of fun U n ↦ by
-    rw [Category.assoc, homologyOneIso_hom_comp_proj, ← homologyMap_comp_assoc,
-      ← ShortComplex.comp_τ₃, completedRelativeBarSequence.of_comp_proj,
+  CompletedRelativeBarH1.moduleCat_hom_ext fun U n ↦ by
+    have h : ModuleCat.ofHom (CompletedRelativeBarH1.of I H M) ≫
+        ModuleCat.ofHom (CompletedRelativeBarH1.proj I H M U n) =
+          ModuleCat.ofHom (toLevel (I ^ n) U.toSubgroup H M) :=
+      ModuleCat.hom_ext <| LinearMap.ext <| CompletedRelativeBarH1.proj_of U n
+    simp only [Category.assoc, homologyMap_τ₃_comp_homologyOneIso_hom_comp_proj, h,
+      completedRelativeBarSequence.of_comp_proj,
       homologyMap_toLevelBarSequence_τ₃_comp_homologyOneIso_hom]
-    have h : ModuleCat.ofHom (toLevel (I ^ n) U.toSubgroup H M) =
-        ModuleCat.ofHom (CompletedRelativeBarH1.of I H M) ≫
-          ModuleCat.ofHom (CompletedRelativeBarH1.proj I H M U n) :=
-      ModuleCat.hom_ext <| LinearMap.ext fun x ↦ (CompletedRelativeBarH1.proj_of U n x).symm
-    exact (congrArg _ h).trans (Category.assoc ..).symm
 
 variable {I H M} in
 /-- The isomorphism `homologyOneIso` is natural in the pair. -/
@@ -520,17 +537,16 @@ theorem homologyMap_map_comp_homologyOneIso_hom {Γ' : Type u} [Group Γ'] [Topo
         (homologyOneIso I H' M').hom =
       (homologyOneIso I H M).hom ≫
         ModuleCat.ofHom (CompletedRelativeBarH1.map I f hf hH u).toLinearMap :=
-  hom_ext_of fun U n ↦ by
-    have h : (CompletedRelativeBarH1.proj I H' M' U n) ∘ₗ
-        (CompletedRelativeBarH1.map I f hf hH u).toLinearMap =
-          mapLevel le_rfl f hH (U.toSubgroup_comap f hf).le u ∘ₗ
-            CompletedRelativeBarH1.proj I H M (U.comap f hf) n :=
-      LinearMap.ext fun x ↦ CompletedRelativeBarH1.proj_map f hf hH u U n x
-    rw [Category.assoc, homologyOneIso_hom_comp_proj, ← homologyMap_comp_assoc,
-      ← ShortComplex.comp_τ₃, completedRelativeBarSequence.map_comp_proj, ShortComplex.comp_τ₃,
-      homologyMap_comp, Category.assoc,
-      levelBarSequence.homologyMap_map_τ₃_comp_homologyOneIso_hom, Category.assoc,
-      ← ModuleCat.ofHom_comp, h, ModuleCat.ofHom_comp, homologyOneIso_hom_comp_proj_assoc]
+  CompletedRelativeBarH1.moduleCat_hom_ext fun U n ↦ by
+    have h : ModuleCat.ofHom (CompletedRelativeBarH1.map I f hf hH u).toLinearMap ≫
+        ModuleCat.ofHom (CompletedRelativeBarH1.proj I H' M' U n) =
+          ModuleCat.ofHom (CompletedRelativeBarH1.proj I H M (U.comap f hf) n) ≫
+            ModuleCat.ofHom (mapLevel le_rfl f hH (U.toSubgroup_comap f hf).le u) :=
+      ModuleCat.hom_ext <| LinearMap.ext <| CompletedRelativeBarH1.proj_map f hf hH u U n
+    simp only [Category.assoc, homologyMap_τ₃_comp_homologyOneIso_hom_comp_proj, h,
+      completedRelativeBarSequence.map_comp_proj, ShortComplex.comp_τ₃, homologyMap_comp,
+      homologyOneIso_hom_comp_proj_assoc,
+      levelBarSequence.homologyMap_map_τ₃_comp_homologyOneIso_hom]
 
 end completedRelativeBarChains
 

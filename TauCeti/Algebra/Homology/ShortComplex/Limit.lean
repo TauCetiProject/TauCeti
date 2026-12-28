@@ -22,6 +22,8 @@ quasi-isomorphisms is a quasi-isomorphism when limits of that shape are exact.
 
 ## Main results
 
+* `TauCeti.shortComplexCyclesFunctor_preservesLimitsOfShape`: cycles of short complexes preserve
+  limits of any shape, exact or not.
 * `TauCeti.shortComplexHomologyFunctor_preservesLimitsOfShape`: homology of short complexes
   preserves limits of any exact shape.
 * `TauCeti.homologicalComplexShortComplexFunctor_preservesLimitsOfShape`: the short complex
@@ -76,6 +78,30 @@ variable {J : Type w} [Category.{w'} J] [HasLimitsOfShape J C]
 section HasZeroMorphisms
 
 variable [HasZeroMorphisms C]
+
+/-- Cycles of short complexes preserve all existing limits, being the kernel of `π₂ ⟶ π₃`. No
+exactness of the limits is needed. -/
+instance shortComplexCyclesFunctor_preservesLimitsOfShape [HasKernels C] [HasCokernels C] :
+    PreservesLimitsOfShape J (ShortComplex.cyclesFunctor C) where
+  preservesLimit {F} := ⟨fun {c} hc ↦
+    have h₂ := isLimitOfPreserves ShortComplex.π₂ hc
+    have h₃ := isLimitOfPreserves ShortComplex.π₃ hc
+    let t (s : Cone (F ⋙ ShortComplex.cyclesFunctor C)) :=
+      (Cone.postcompose (F.whiskerLeft (ShortComplex.iCyclesNatTrans C))).obj s
+    have ht (s : Cone (F ⋙ ShortComplex.cyclesFunctor C)) (j : J) :
+        h₂.lift (t s) ≫ (c.π.app j).τ₂ = s.π.app j ≫ (F.obj j).iCycles := h₂.fac (t s) j
+    ⟨{  lift s := c.pt.liftCycles (h₂.lift (t s)) (h₃.hom_ext fun j ↦ by
+          have h := (c.π.app j).comm₂₃
+          dsimp at h ⊢
+          rw [Category.assoc, ← h, reassoc_of% ht s j, ShortComplex.iCycles_g, comp_zero,
+            zero_comp])
+        fac s j := by
+          rw [← cancel_mono (F.obj j).iCycles]
+          simpa using ht s j
+        uniq s m hm := by
+          rw [← cancel_mono c.pt.iCycles, ShortComplex.liftCycles_i]
+          refine h₂.hom_ext fun j ↦ Eq.trans ?_ (ht s j).symm
+          simp [← hm j] }⟩⟩
 
 private theorem lim_π_comp_mapNatTrans_evaluation
     (F : J ⥤ ShortComplex C) {X Y : J} (f : X ⟶ Y) :

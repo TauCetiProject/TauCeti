@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.Algebra.Category.ModuleCat.Sections
+import TauCeti.Algebra.Homology.ShortComplex.Limit
 
 /-!
 # Homology of cofiltered limits of complexes of finite modules
@@ -47,36 +48,12 @@ namespace CategoryTheory.ShortComplex
 
 variable {F : J ⥤ ShortComplex (ModuleCat.{w} R)}
 
-/-- The cycles of short complexes of modules commute with limits: a compatible family of cycles is
-the family of projections of a unique cycle. -/
-private lemma existsUnique_cyclesMap_eq {c : Cone F} (hc : IsLimit c)
-    (s : ModuleCat.sectionsSubmodule (F ⋙ cyclesFunctor (ModuleCat.{w} R))) :
-    ∃! x : c.pt.cycles, ∀ j, cyclesMap (c.π.app j) x = s.val j := by
-  have := ModuleCat.hasLimitsOfShape.{t, v, w} (R := R) (J := J)
-  have h₂ := (ModuleCat.nonempty_isLimit_iff _).1 ⟨isLimitOfPreserves π₂ hc⟩
-  have h₃ := (ModuleCat.nonempty_isLimit_iff _).1 ⟨isLimitOfPreserves π₃ hc⟩
-  have hi (S : ShortComplex (ModuleCat.{w} R)) : Function.Injective S.iCycles :=
-    (ModuleCat.mono_iff_injective _).1 inferInstance
-  have hπ (j : J) (x : c.pt.cycles) :
-      (F.obj j).iCycles (cyclesMap (c.π.app j) x) = (c.π.app j).τ₂ (c.pt.iCycles x) :=
-    ConcreteCategory.congr_hom (cyclesMap_i (c.π.app j)) x
-  let ι : F ⋙ cyclesFunctor (ModuleCat.{w} R) ⟶ F ⋙ π₂ :=
-    Functor.whiskerLeft F (iCyclesNatTrans _)
-  have hs (j : J) : (ModuleCat.sectionsMap ι s).val j = (F.obj j).iCycles (s.val j) :=
-    ModuleCat.sectionsMap_apply ι s j
-  obtain ⟨y, hy, hy'⟩ := h₂ (ModuleCat.sectionsMap ι s)
-  replace hy (j : J) : (c.π.app j).τ₂ y = (F.obj j).iCycles (s.val j) := (hy j).trans (hs j)
-  have hgy : c.pt.g y = 0 := (h₃ 0).unique (fun j ↦
-    (ConcreteCategory.congr_hom (c.π.app j).comm₂₃ y).symm.trans <|
-      (congrArg (F.obj j).g (hy j)).trans <|
-        ConcreteCategory.congr_hom (F.obj j).iCycles_g (s.val j)) fun j ↦ map_zero _
-  obtain ⟨x, hx⟩ : ∃ x : c.pt.cycles, c.pt.iCycles x = y :=
-    ⟨c.pt.moduleCatCyclesIso.inv ⟨y, hgy⟩,
-      ConcreteCategory.congr_hom c.pt.moduleCatCyclesIso_inv_iCycles ⟨y, hgy⟩⟩
-  refine ⟨x, fun j ↦ hi _ ?_, fun x' hx' ↦ hi _ ?_⟩
-  · rw [hπ, hx, hy]
-  · rw [hx]
-    exact hy' _ fun j ↦ (hπ j x').symm.trans ((congrArg _ (hx' j)).trans (hs j).symm)
+/-- In an exact sequence `M ⟶ N ⟶ P` with `M` finite, the kernel of `N ⟶ P` is finite. -/
+private lemma finite_ker_of_exact {M N P : Type*} [AddCommGroup M] [AddCommGroup N]
+    [AddCommGroup P] [Module R M] [Module R N] [Module R P] [Finite M] {f : M →ₗ[R] N}
+    {g : N →ₗ[R] P} (h : Function.Exact f g) : Finite (LinearMap.ker g) := by
+  rw [h.linearMap_ker_eq]
+  exact Finite.of_surjective _ f.surjective_rangeRestrict
 
 /-- **Homology commutes with cofiltered limits of systems of finite modules**: the homology of
 short complexes of modules preserves the limit of a cofiltered system `F` whose first terms are
@@ -85,89 +62,69 @@ theorem preservesLimit_homologyFunctor_of_finite [IsCofilteredOrEmpty J]
     (hF : ∀ j, Finite (F.obj j).X₁) :
     PreservesLimit F (homologyFunctor (ModuleCat.{w} R)) := by
   have := ModuleCat.hasLimitsOfShape.{t, v, w} (R := R) (J := J)
-  refine ⟨fun {c} hc ↦ (ModuleCat.nonempty_isLimit_iff _).2 fun s ↦ ?_⟩
-  have h₁ := (ModuleCat.nonempty_isLimit_iff _).1 ⟨isLimitOfPreserves π₁ hc⟩
-  -- The first terms, the cycles and the homology form exact sequences, whose sections are exact.
-  let α : F ⋙ π₁ ⟶ F ⋙ cyclesFunctor (ModuleCat.{w} R) := Functor.whiskerLeft F (toCyclesNatTrans _)
-  let β : F ⋙ cyclesFunctor (ModuleCat.{w} R) ⟶ F ⋙ homologyFunctor (ModuleCat.{w} R) :=
-    Functor.whiskerLeft F (homologyπNatTrans _)
+  refine ⟨fun {c} hc ↦ ?_⟩
   have hex (S : ShortComplex (ModuleCat.{w} R)) : Function.Exact S.toCycles S.homologyπ :=
     (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
       (exact_of_g_is_cokernel (.mk _ _ S.toCycles_comp_homologyπ) S.homologyIsCokernel)
   have hsurj (S : ShortComplex (ModuleCat.{w} R)) : Function.Surjective S.homologyπ :=
     (ModuleCat.epi_iff_surjective _).1 inferInstance
-  have hαβ (j : J) : Function.Exact (α.app j) (β.app j) := hex (F.obj j)
-  have hα (j : J) : Finite (LinearMap.ker (α.app j).hom) :=
-    have : Finite ((F ⋙ π₁).obj j) := hF j
-    inferInstance
-  have hβ (j : J) : Finite (LinearMap.ker (β.app j).hom) := by
-    have : Finite ((F ⋙ π₁).obj j) := hF j
-    rw [(hαβ j).linearMap_ker_eq]
-    exact Finite.of_surjective _ (α.app j).hom.surjective_rangeRestrict
-  have hπ (j : J) (x : c.pt.cycles) : homologyMap (c.π.app j) (c.pt.homologyπ x) =
-      (F.obj j).homologyπ (cyclesMap (c.π.app j) x) :=
-    ConcreteCategory.congr_hom (homologyπ_naturality (c.π.app j)) x
-  have hβs (z : ModuleCat.sectionsSubmodule (F ⋙ cyclesFunctor (ModuleCat.{w} R))) (j : J) :
-      (ModuleCat.sectionsMap β z).val j = (F.obj j).homologyπ (z.val j) :=
-    ModuleCat.sectionsMap_apply β z j
-  obtain ⟨z, rfl⟩ := ModuleCat.sectionsMap_surjective (α := β) (fun j ↦ hsurj _) hβ s
-  obtain ⟨x, hx, -⟩ := existsUnique_cyclesMap_eq hc z
-  refine ⟨c.pt.homologyπ x, fun j ↦ ?_, fun y hy ↦ ?_⟩
-  · exact (hπ j x).trans ((congrArg _ (hx j)).trans (hβs z j).symm)
-  -- A cycle whose class vanishes at every stage is a compatible family of boundaries.
-  obtain ⟨x', rfl⟩ := hsurj _ y
-  rw [← sub_eq_zero, ← map_sub]
-  let d : ModuleCat.sectionsSubmodule (F ⋙ cyclesFunctor (ModuleCat.{w} R)) :=
-    ⟨fun j ↦ cyclesMap (c.π.app j) (x' - x), fun f ↦
-      ConcreteCategory.congr_hom (((cyclesFunctor _).mapCone c).w f) (x' - x)⟩
-  have hd : ModuleCat.sectionsMap β d = 0 := ModuleCat.sectionsSubmodule_ext fun j ↦ by
-    rw [hβs, ← hπ, map_sub, map_sub]
-    exact sub_eq_zero.2 <| (hy j).trans ((hβs z j).trans ((hπ j x).trans (congrArg _ (hx j))).symm)
-  obtain ⟨r, hr⟩ := (ModuleCat.exact_sectionsMap hαβ hα d).1 hd
-  obtain ⟨y, hy, -⟩ := h₁ r
-  refine (hex _ _).2 ⟨y, (existsUnique_cyclesMap_eq hc d).unique (fun j ↦ ?_) fun j ↦ rfl⟩
-  rw [← hr]
-  exact (ConcreteCategory.congr_hom (toCycles_naturality (c.π.app j)) y).trans <|
-    (congrArg (F.obj j).toCycles (hy j)).trans (ModuleCat.sectionsMap_apply α r j).symm
+  -- The limit of the sequences formed by the first terms, the cycles and the homology is exact.
+  let l := limit.isLimit (F ⋙ homologyFunctor (ModuleCat.{w} R))
+  let φ := l.lift ((homologyFunctor (ModuleCat.{w} R)).mapCone c)
+  have h₁ := isLimitOfPreserves π₁ hc
+  have h₂ := isLimitOfPreserves (cyclesFunctor (ModuleCat.{w} R)) hc
+  let α : F ⋙ π₁ ⟶ F ⋙ cyclesFunctor (ModuleCat.{w} R) := Functor.whiskerLeft F (toCyclesNatTrans _)
+  let β : F ⋙ cyclesFunctor (ModuleCat.{w} R) ⟶ F ⋙ homologyFunctor (ModuleCat.{w} R) :=
+    Functor.whiskerLeft F (homologyπNatTrans _)
+  have hφ (j : J) : (c.pt.homologyπ ≫ φ) ≫ limit.π _ j =
+      cyclesMap (c.π.app j) ≫ (F.obj j).homologyπ := by
+    rw [Category.assoc, ← homologyπ_naturality]
+    exact congrArg _ (l.fac _ j)
+  have hfin (j : J) : Finite ((F ⋙ π₁).obj j) := hF j
+  have hexφ : Function.Exact c.pt.toCycles (c.pt.homologyπ ≫ φ) :=
+    ModuleCat.exact_of_isLimit (α := α) (β := β) h₁ h₂ l
+      (fun j ↦ toCycles_naturality (c.π.app j)) hφ (fun j ↦ hex _) fun j ↦ inferInstance
+  have hsurjφ : Function.Surjective (c.pt.homologyπ ≫ φ) :=
+    ModuleCat.surjective_of_isLimit (β := β) h₂ l hφ (fun j ↦ hsurj _) fun j ↦
+      finite_ker_of_exact (f := (α.app j).hom) (hex _)
+  -- So the homology of the limit and the limit of the homology are the same quotient of the cycles.
+  have : IsIso φ := by
+    rw [ConcreteCategory.isIso_iff_bijective, Function.Bijective, injective_iff_map_eq_zero]
+    refine ⟨fun y hy ↦ ?_, fun z ↦ ?_⟩
+    · obtain ⟨x, rfl⟩ := hsurj _ y
+      exact (hex _ x).2 ((hexφ x).1 hy)
+    · obtain ⟨x, hx⟩ := hsurjφ z
+      exact ⟨c.pt.homologyπ x, hx⟩
+  exact ⟨IsLimit.ofPointIso l⟩
 
 /-- Limits of cofiltered systems of short exact sequences of modules are short exact if the first
 terms are finite sets. -/
 theorem shortExact_pt_of_isLimit_of_finite [IsCofilteredOrEmpty J] {c : Cone F} (hc : IsLimit c)
     (hF : ∀ j, (F.obj j).ShortExact) (hfin : ∀ j, Finite (F.obj j).X₁) : c.pt.ShortExact := by
   have := ModuleCat.hasLimitsOfShape.{t, v, w} (R := R) (J := J)
-  have h₂ := (ModuleCat.nonempty_isLimit_iff _).1 ⟨isLimitOfPreserves π₂ hc⟩
-  have h₃ := (ModuleCat.nonempty_isLimit_iff _).1 ⟨isLimitOfPreserves π₃ hc⟩
-  have := preservesLimit_homologyFunctor_of_finite hfin
-  have hH := (ModuleCat.nonempty_isLimit_iff _).1 ⟨isLimitOfPreserves (homologyFunctor _) hc⟩
+  have h₁ := isLimitOfPreserves π₁ hc
+  have h₂ := isLimitOfPreserves π₂ hc
+  have h₃ := isLimitOfPreserves π₃ hc
+  let α : F ⋙ π₁ ⟶ F ⋙ π₂ := Functor.whiskerLeft F π₁Toπ₂
+  let β : F ⋙ π₂ ⟶ F ⋙ π₃ := Functor.whiskerLeft F π₂Toπ₃
+  have hf (j : J) : c.pt.f ≫ (c.π.app j).τ₂ = (c.π.app j).τ₁ ≫ (F.obj j).f :=
+    (c.π.app j).comm₁₂.symm
+  have hg (j : J) : c.pt.g ≫ (c.π.app j).τ₃ = (c.π.app j).τ₂ ≫ (F.obj j).g :=
+    (c.π.app j).comm₂₃.symm
+  have hex (j : J) : Function.Exact (F.obj j).f (F.obj j).g :=
+    (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 (hF j).exact
+  have (j : J) : Finite ((F ⋙ π₁).obj j) := hfin j
   refine .mk' ?_ ?_ ?_
-  · rw [exact_iff_isZero_homology, ModuleCat.isZero_iff_subsingleton]
-    refine ⟨fun x y ↦ (hH 0).unique (fun j ↦ ?_) fun j ↦ ?_⟩ <;>
-    exact (ModuleCat.isZero_iff_subsingleton.1
-      ((exact_iff_isZero_homology _).1 (hF j).exact)).elim _ _
-  · refine ⟨fun u v huv ↦ (isLimitOfPreserves π₁ hc).hom_ext fun j ↦ ?_⟩
+  · exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).2 <|
+      ModuleCat.exact_of_isLimit (α := α) (β := β) h₁ h₂ h₃ hf hg hex fun j ↦ inferInstance
+  · refine ⟨fun u v huv ↦ h₁.hom_ext fun j ↦ ?_⟩
     have := (hF j).mono_f
-    have h : c.pt.f ≫ (c.π.app j).τ₂ = (c.π.app j).τ₁ ≫ (F.obj j).f := (c.π.app j).comm₁₂.symm
     refine (cancel_mono (F.obj j).f).1 ?_
     simp only [Functor.mapCone_π_app, π₁_map, Category.assoc]
-    rw [← h, reassoc_of% huv]
-  · rw [ModuleCat.epi_iff_surjective]
-    intro z
-    let γ : F ⋙ π₂ ⟶ F ⋙ π₃ := Functor.whiskerLeft F π₂Toπ₃
-    have hγ (j : J) : Finite (LinearMap.ker (γ.app j).hom) := by
-      have := hfin j
-      have h : Function.Exact (F.obj j).f (γ.app j) :=
-        (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 (hF j).exact
-      rw [h.linearMap_ker_eq]
-      exact Finite.of_surjective _ (F.obj j).f.hom.surjective_rangeRestrict
-    let s : ModuleCat.sectionsSubmodule (F ⋙ π₃) :=
-      ⟨fun j ↦ (c.π.app j).τ₃ z, fun f ↦ ConcreteCategory.congr_hom ((π₃.mapCone c).w f) z⟩
-    obtain ⟨r, hr⟩ := ModuleCat.sectionsMap_surjective (α := γ)
-      (fun j ↦ (hF j).moduleCat_surjective_g) hγ s
-    obtain ⟨y, hy, -⟩ := h₂ r
-    refine ⟨y, (h₃ s).unique (fun j ↦ ?_) fun j ↦ rfl⟩
-    rw [← hr]
-    exact (ConcreteCategory.congr_hom (c.π.app j).comm₂₃ y).symm.trans <|
-      (congrArg (F.obj j).g (hy j)).trans (ModuleCat.sectionsMap_apply γ r j).symm
+    rw [← hf, reassoc_of% huv]
+  · exact (ModuleCat.epi_iff_surjective _).2 <|
+      ModuleCat.surjective_of_isLimit (β := β) h₂ h₃ hg (fun j ↦ (hF j).moduleCat_surjective_g)
+        fun j ↦ finite_ker_of_exact (f := (α.app j).hom) (hex j)
 
 end CategoryTheory.ShortComplex
 

@@ -48,6 +48,8 @@ limit of a cofiltered system of short exact sequences of finite modules is short
   pass to sections along cofiltered systems with finite kernels.
 * `ModuleCat.nonempty_isLimit_iff`: a cone is a limit cone iff every compatible family comes from a
   unique element of the cone point.
+* `ModuleCat.exact_of_isLimit`, `ModuleCat.surjective_of_isLimit`: exactness and surjectivity pass
+  to the points of limit cones along cofiltered systems with finite kernels.
 -/
 
 public section
@@ -212,5 +214,51 @@ theorem nonempty_isLimit_iff [Small.{w} J] {F : J ⥤ ModuleCat.{w} R} (c : Cone
       (Types.isLimit_iff _).trans
         -- `sectionsSubmodule F` is by definition the submodule carried by these sections.
         ⟨fun h s ↦ h s.val s.property, fun h s hs ↦ h ⟨s, hs⟩⟩
+
+section Cofiltered
+
+open Limits
+
+variable [Small.{w} J] [IsCofilteredOrEmpty J] {F G H : J ⥤ ModuleCat.{w} R} {β : G ⟶ H}
+  {c₂ : Cone G} {c₃ : Cone H} {g : c₂.pt ⟶ c₃.pt}
+
+/-- The compatible family of projections of an element of the point of a cone. -/
+private abbrev coneSection (c : Cone F) (x : c.pt) : sectionsSubmodule F :=
+  ⟨fun j ↦ c.π.app j x, fun f ↦ ConcreteCategory.congr_hom (c.w f) x⟩
+
+/-- Over a cofiltered index category, a morphism of limits induced by componentwise surjections with
+finite kernels is surjective. -/
+theorem surjective_of_isLimit (h₂ : IsLimit c₂) (h₃ : IsLimit c₃)
+    (hg : ∀ j, g ≫ c₃.π.app j = c₂.π.app j ≫ β.app j) (hβ : ∀ j, Surjective (β.app j))
+    (hfin : ∀ j, Finite (LinearMap.ker (β.app j).hom)) : Surjective g := fun z ↦ by
+  obtain ⟨r, hr⟩ := sectionsMap_surjective hβ hfin (coneSection c₃ z)
+  obtain ⟨y, hy, -⟩ := (nonempty_isLimit_iff c₂).1 ⟨h₂⟩ r
+  refine ⟨y, ((nonempty_isLimit_iff c₃).1 ⟨h₃⟩ (coneSection c₃ z)).unique (fun j ↦ ?_) fun j ↦ rfl⟩
+  rw [← ModuleCat.comp_apply, hg, ModuleCat.comp_apply, hy, ← sectionsMap_apply, hr]
+
+/-- Over a cofiltered index category, the limit of a system of exact sequences `F ⟶ G ⟶ H` whose
+first maps have finite kernels is exact. -/
+theorem exact_of_isLimit {α : F ⟶ G} {c₁ : Cone F} {f : c₁.pt ⟶ c₂.pt} (h₁ : IsLimit c₁)
+    (h₂ : IsLimit c₂) (h₃ : IsLimit c₃) (hf : ∀ j, f ≫ c₂.π.app j = c₁.π.app j ≫ α.app j)
+    (hg : ∀ j, g ≫ c₃.π.app j = c₂.π.app j ≫ β.app j)
+    (hαβ : ∀ j, Exact (α.app j) (β.app j)) (hfin : ∀ j, Finite (LinearMap.ker (α.app j).hom)) :
+    Exact f g := fun y ↦ by
+  let s := coneSection c₂ y
+  have hgy (j : J) : c₃.π.app j (g y) = β.app j (s.val j) := ConcreteCategory.congr_hom (hg j) y
+  have hfx (x : c₁.pt) (j : J) : c₂.π.app j (f x) = α.app j (c₁.π.app j x) :=
+    ConcreteCategory.congr_hom (hf j) x
+  have hy : g y = 0 ↔ sectionsMap β s = 0 := by
+    refine ⟨fun h ↦ sectionsSubmodule_ext fun j ↦ ?_, fun h ↦
+      ((nonempty_isLimit_iff c₃).1 ⟨h₃⟩ 0).unique (fun j ↦ ?_) fun j ↦ map_zero _⟩
+    · rw [sectionsMap_apply, ← hgy, h, map_zero, ← sectionsπ_apply, map_zero]
+    · rw [hgy, ← sectionsMap_apply, h]
+  rw [hy, exact_sectionsMap hαβ hfin s]
+  refine ⟨fun ⟨r, hr⟩ ↦ ?_, fun ⟨x, hx⟩ ↦ ⟨coneSection c₁ x, ?_⟩⟩
+  · obtain ⟨x, hx, -⟩ := (nonempty_isLimit_iff c₁).1 ⟨h₁⟩ r
+    refine ⟨x, ((nonempty_isLimit_iff c₂).1 ⟨h₂⟩ s).unique (fun j ↦ ?_) fun j ↦ rfl⟩
+    rw [hfx, hx, ← sectionsMap_apply, hr]
+  · exact sectionsSubmodule_ext fun j ↦ by rw [sectionsMap_apply, ← hfx, hx]
+
+end Cofiltered
 
 end ModuleCat
