@@ -59,11 +59,6 @@ variable {E H M E' H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace SmoothIsotopy
 
-/-- A continuous change of time, applied to a product with the unit interval, is proper. -/
-private theorem isProperMap_changeOfTime {ρ : unitInterval → unitInterval} (hρ : Continuous ρ) :
-    IsProperMap fun p : unitInterval × N ↦ (ρ p.1, p.2) :=
-  hρ.isProperMap.prodMap isProperMap_id
-
 /-! ### Isotopies of cylindrical Lagrangians -/
 
 section Cylindrical
@@ -105,14 +100,25 @@ theorem isCylindricalAtInfinity (h : F.IsCylindricalLagrangian hσ Z) (t : unitI
     IsCylindricalAtInfinity Z (range fun x ↦ F (t, x)) :=
   isCylindricalAtInfinity_def.2 (h.eventually_flowOf_mem_iff.mono fun _ hx ↦ hx t)
 
+/-- Every point outside a compact set has a neighbourhood on which the forward Liouville flow
+preserves and reflects membership in all slices. -/
+theorem eventually_nhds_flowOf_mem_iff [T2Space M] (h : F.IsCylindricalLagrangian hσ Z) :
+    ∀ᶠ x in cocompact M, ∀ᶠ y in 𝓝 x, ∀ t : unitInterval, ∀ s : ℝ, 0 ≤ s →
+      (flowOf Z s y ∈ range (fun z ↦ F (t, z)) ↔ y ∈ range (fun z ↦ F (t, z))) := by
+  obtain ⟨C, hC, hF⟩ := hasBasis_cocompact.eventually_iff.1 h.eventually_flowOf_mem_iff
+  exact hasBasis_cocompact.eventually_iff.2 ⟨C, hC, fun x hx ↦
+    (hC.isClosed.isOpen_compl.eventually_mem hx).mono fun _ hy ↦ hF hy⟩
+
 /-- A change of time preserves isotopies of cylindrical Lagrangians. -/
 theorem reparam (h : F.IsCylindricalLagrangian hσ Z)
     (ρ : C^∞⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯) (h₀ : ρ 0 = 0) (h₁ : ρ 1 = 1) :
     (F.reparam ρ h₀ h₁).IsCylindricalLagrangian hσ Z where
   isLagrangianMap t := by simpa only [reparam_apply] using h.isLagrangianMap (ρ t)
   isProperMap := by
-    rw [funext (F.reparam_apply ρ h₀ h₁)]
-    exact h.isProperMap.comp (isProperMap_changeOfTime ρ.contMDiff.continuous)
+    have he : ⇑(F.reparam ρ h₀ h₁) = F ∘ Prod.map ρ id :=
+      funext fun p ↦ by simp only [reparam_apply, Function.comp_apply, Prod.map_apply', id_eq]
+    rw [he]
+    exact h.isProperMap.comp (ρ.contMDiff.continuous.isProperMap.prodMap isProperMap_id)
   eventually_flowOf_mem_iff := h.eventually_flowOf_mem_iff.mono fun x hx t ↦ by
     simpa only [reparam_apply] using hx (ρ t)
 
@@ -132,10 +138,11 @@ theorem trans {k : C^∞⟮K, N; I, M⟯} {G : SmoothIsotopy g k}
         (hρ : Continuous ρ) (h : ∀ p ∈ A, F.trans G le_rfl p = F' (ρ p.1, p.2)) :
         IsProperMap (A.domRestrict (F.trans G le_rfl)) := by
       have he : A.domRestrict (F.trans G le_rfl) =
-          (F' ∘ fun p : unitInterval × N ↦ (ρ p.1, p.2)) ∘ (Subtype.val : A → unitInterval × N) :=
-        funext fun p ↦ by simp only [domRestrict_apply, Function.comp_apply, h p p.property]
+          (F' ∘ Prod.map ρ id) ∘ (Subtype.val : A → unitInterval × N) :=
+        funext fun p ↦ by
+          simp only [domRestrict_apply, Function.comp_apply, h p p.property, Prod.map_apply', id_eq]
       rw [he]
-      exact (hF'.comp (isProperMap_changeOfTime hρ)).comp hA.isProperMap_subtypeVal
+      exact (hF'.comp (hρ.isProperMap.prodMap isProperMap_id)).comp hA.isProperMap_subtypeVal
     have hl : IsClosed {p : unitInterval × N | (p.1 : ℝ) ≤ 1 / 2} :=
       isClosed_le (by fun_prop) continuous_const
     have hr : IsClosed {p : unitInterval × N | 1 / 2 ≤ (p.1 : ℝ)} :=
@@ -168,8 +175,10 @@ theorem isCylindricalLagrangian_symm_iff {F : SmoothIsotopy f g} {hσ : σ.IsNon
     { isLagrangianMap := fun t ↦ by
         simpa only [symm_apply] using h.isLagrangianMap (unitInterval.symm t)
       isProperMap := by
-        rw [funext F.symm_apply]
-        exact h.isProperMap.comp (isProperMap_changeOfTime unitInterval.continuous_symm)
+        have he : ⇑F.symm = F ∘ Prod.map unitInterval.symm id :=
+          funext fun p ↦ by simp only [symm_apply, Function.comp_apply, Prod.map_apply', id_eq]
+        rw [he]
+        exact h.isProperMap.comp (unitInterval.continuous_symm.isProperMap.prodMap isProperMap_id)
       eventually_flowOf_mem_iff := h.eventually_flowOf_mem_iff.mono fun x hx t ↦ by
         simpa only [symm_apply] using hx (unitInterval.symm t) }
   exact ⟨fun h ↦ F.symm_symm ▸ key h, key⟩
@@ -280,8 +289,8 @@ the condition on the negated contact velocity holds at infinity for the isotopy.
 private theorem eventually_contactVelocity_symm {P : ℝ → Prop}
     (h : ∀ᶠ p in cocompact (unitInterval × N), P (-F.contactVelocity α p.1 p.2)) :
     ∀ᶠ p in cocompact (unitInterval × N), P (F.symm.contactVelocity α p.1 p.2) := by
-  simpa only [contactVelocity_symm] using
-    (isProperMap_changeOfTime unitInterval.continuous_symm).tendsto_cocompact.eventually h
+  simpa only [contactVelocity_symm, Prod.map_fst, Prod.map_snd, id_eq] using
+    (unitInterval.continuous_symm.isProperMap.prodMap isProperMap_id).tendsto_cocompact.eventually h
 
 /-- The time reversal of an isotopy is positive at infinity exactly when the isotopy is negative at
 infinity. -/
@@ -329,8 +338,9 @@ private theorem eventually_contactVelocity_reparam {P : ℝ → Prop}
     (ρ : C^n⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯) (h₀ : ρ 0 = 0) (h₁ : ρ 1 = 1)
     (hρ : Monotone ρ) :
     ∀ᶠ p in cocompact (unitInterval × N), P ((F.reparam ρ h₀ h₁).contactVelocity α p.1 p.2) := by
-  filter_upwards [(isProperMap_changeOfTime ρ.contMDiff.continuous).tendsto_cocompact.eventually h]
-    with p hp
+  filter_upwards [(ρ.contMDiff.continuous.isProperMap.prodMap
+    isProperMap_id).tendsto_cocompact.eventually h] with p hp
+  rw [Prod.map_fst, Prod.map_snd, id_eq] at hp
   rw [F.contactVelocity_reparam α hn]
   exact hP _ _ (hρ.derivWithin_projIcc_nonneg p.1) hp
 
@@ -356,10 +366,12 @@ private theorem eventually_contactVelocity_trans {k : C^n⟮K, N; I, M⟯} {G : 
     (hG : ∀ᶠ p in cocompact (unitInterval × N), P (G.contactVelocity α p.1 p.2)) (hn : 1 ≤ n)
     (hn' : n ≤ ∞) :
     ∀ᶠ p in cocompact (unitInterval × N), P ((F.trans G hn').contactVelocity α p.1 p.2) := by
-  filter_upwards [(isProperMap_changeOfTime (ρ := fun t ↦ unitInterval.smoothTransition (4 * t))
-      (by fun_prop)).tendsto_cocompact.eventually hF,
-    (isProperMap_changeOfTime (ρ := fun t ↦ unitInterval.smoothTransition (4 * t - 3))
-      (by fun_prop)).tendsto_cocompact.eventually hG] with p hp hq
+  have hl : Continuous fun t : unitInterval ↦ unitInterval.smoothTransition (4 * t) := by fun_prop
+  have hr : Continuous fun t : unitInterval ↦ unitInterval.smoothTransition (4 * t - 3) := by
+    fun_prop
+  filter_upwards [(hl.isProperMap.prodMap isProperMap_id).tendsto_cocompact.eventually hF,
+    (hr.isProperMap.prodMap isProperMap_id).tendsto_cocompact.eventually hG] with p hp hq
+  rw [Prod.map_fst, Prod.map_snd, id_eq] at hp hq
   rw [F.contactVelocity_trans α G hn]
   have hd (r : ℝ) : 0 ≤ 4 * deriv Real.smoothTransition r :=
     mul_nonneg zero_le_four (Real.smoothTransition.deriv_nonneg r)

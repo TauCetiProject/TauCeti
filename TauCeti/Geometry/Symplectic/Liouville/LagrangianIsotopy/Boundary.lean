@@ -60,21 +60,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {K : ModelWithCorners ℝ E₁ H₁} [TopologicalSpace N] [ChartedSpace H₁ N]
   {f g : C^∞⟮K, N; I, M⟯} {F : SmoothIsotopy f g}
 
-namespace SmoothIsotopy.IsCylindricalLagrangian
-
-variable {hσ : σ.IsNondegenerate}
-
-/-- Every point outside a compact set has a neighbourhood on which the forward Liouville flow
-preserves and reflects membership in all slices. -/
-theorem eventually_nhds_flowOf_mem_iff (hF : F.IsCylindricalLagrangian hσ Z) :
-    ∀ᶠ x in cocompact M, ∀ᶠ y in 𝓝 x, ∀ t : unitInterval, ∀ s : ℝ, 0 ≤ s →
-      (flowOf Z s y ∈ range (fun z ↦ F (t, z)) ↔ y ∈ range (fun z ↦ F (t, z))) := by
-  obtain ⟨C, hC, h⟩ := hasBasis_cocompact.eventually_iff.1 hF.eventually_flowOf_mem_iff
-  exact hasBasis_cocompact.eventually_iff.2 ⟨C, hC, fun x hx ↦
-    (hC.isClosed.isOpen_compl.eventually_mem hx).mono fun _ hy ↦ h hy⟩
-
-end SmoothIsotopy.IsCylindricalLagrangian
-
 namespace IsLiouvilleSection
 
 variable {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
