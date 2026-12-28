@@ -5,33 +5,33 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Center.Grading
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Center.Biproduct
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Center.Involution
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.InternalDirectSum
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
+import TauCeti.Data.ZMod.Two
 
 /-!
 # The even and the odd part of a representation of `SL₂`
 
 The central subgroup `μ₂` of `SL₂` gives every representation an even and an odd part, over every
-commutative ring `R`. The point `-1` acts on the part of degree `d` by `(-1) ^ d`. If `2` is
-invertible in `R`, then this describes the two parts: they are the eigenspaces of the point `-1`.
+commutative ring `R`. The point `-1` acts on the part of degree `d` by `(-1) ^ d`. If the
+representation has no `2`-torsion, then this describes the two parts: they are the eigenspaces of
+the point `-1`.
 
-For finitely generated representations the decomposition is a biproduct of representations. This
-part is stated for `SLₙ` and its central subgroup `μₙ`, for every `0 < n`.
+A finitely generated representation is the biproduct of its even and its odd part. This is the case
+`n = 2` of the biproduct of `TauCeti.SpecialLinear.isoBiproductCentralCharacter` for `SLₙ`.
 
 ## Main declarations
 
 * `TauCeti.SpecialLinear.basePointsRepresentation_negOnePoint_of_mem_weightSpace`: the action of the
   point `-1` on the part of degree `d`.
 * `TauCeti.SpecialLinear.mem_weightSpace_iff_basePointsRepresentation_negOnePoint`: the two parts as
-  eigenspaces, if `2` is invertible.
+  eigenspaces, if the representation has no `2`-torsion.
 * `TauCeti.SpecialLinear.isCompl_centralCharacterSubcomodule`: a representation of `SL₂` is the
   direct sum of its even and its odd part.
-* `TauCeti.SpecialLinear.isoBiproductCentralCharacter`: for `0 < n`, a finitely generated
-  representation of `SLₙ` is the biproduct of its parts for the characters of the centre.
-* `TauCeti.SpecialLinear.isoBiprodEvenOdd`: the case of `SL₂`, as a biproduct of two summands.
+* `TauCeti.SpecialLinear.isoBiprodEvenOdd`: a finitely generated representation of `SL₂` is the
+  biproduct of its even and its odd part.
 -/
 
 public section
@@ -66,15 +66,15 @@ theorem isCompl_centralCharacterSubcomodule :
     IsCompl (centralCharacterSubcomodule R V (1 : Multiplicative (ZMod 2))).toSubmodule
       (centralCharacterSubcomodule R V (RootsOfUnityGroup.generator 2)).toSubmodule :=
   (isInternal_centralCharacterSubcomodule (R := R) (n := 2) V).isCompl
-    (i := 1) (j := RootsOfUnityGroup.generator 2) (by decide) (by
+    (i := 1) (j := RootsOfUnityGroup.generator 2) one_ne_ofAdd_one (by
       ext x
-      revert x
-      decide)
+      simpa using x.eq_one_or_eq_ofAdd_one)
 
-/-- **If `2` is invertible, the vectors of degree `d` are those on which the point `-1` of `SL₂`
-acts by `(-1) ^ d`.** So the even and the odd part are the two eigenspaces of the point `-1`. -/
-theorem mem_weightSpace_iff_basePointsRepresentation_negOnePoint (h2 : IsUnit (2 : R)) {d : ℕ}
-    {v : V} :
+/-- **If a representation of `SL₂` has no `2`-torsion, its vectors of degree `d` are those on which
+the point `-1` acts by `(-1) ^ d`.** So the even and the odd part are the two eigenspaces of the
+point `-1`. If `2` is invertible in `R`, the hypothesis holds by `IsUnit.isSMulRegular`. -/
+theorem mem_weightSpace_iff_basePointsRepresentation_negOnePoint (h2 : IsSMulRegular V (2 : R))
+    {d : ℕ} {v : V} :
     v ∈ DiagonalizableGroup.weightSpace V (centerCoordinateMap R 2).toCoalgHom
         (RootsOfUnityGroup.generator 2 ^ d) ↔
       Comodule.basePointsRepresentation (H := coordinateHopfAlgebra R 2) V (negOnePoint R) v =
@@ -85,49 +85,19 @@ theorem mem_weightSpace_iff_basePointsRepresentation_negOnePoint (h2 : IsUnit (2
   rw [centralCharacterSubcomodule_toSubmodule] at ha hb
   have ha' := basePointsRepresentation_negOnePoint_of_mem_weightSpace (d := 0) (by simpa using ha)
   have hb' := basePointsRepresentation_negOnePoint_of_mem_weightSpace (d := 1) (by simpa using hb)
-  rw [map_add, ha', hb', pow_zero, one_smul, pow_one, neg_one_smul] at h
-  have hg : RootsOfUnityGroup.generator 2 * RootsOfUnityGroup.generator 2 = 1 := by decide
+  have hg : RootsOfUnityGroup.generator 2 ^ 2 = 1 := (pow_two _).trans ofAdd_one_mul_ofAdd_one
+  rw [pow_eq_pow_mod d hg]
   rcases Nat.even_or_odd d with hd | hd
   · -- The odd component vanishes.
-    rw [hd.neg_one_pow, one_smul, add_right_inj, neg_eq_iff_add_eq_zero, ← two_smul R b,
-      h2.smul_eq_zero] at h
-    obtain ⟨m, rfl⟩ := hd
-    rwa [h, add_zero, pow_add, ← mul_pow, hg, one_pow]
+    have hb0 : b = 0 := h2.right_eq_zero_of_smul <| by
+      simpa [ha', hb', hd.neg_one_pow, neg_eq_iff_add_eq_zero, two_smul] using h
+    simpa [hb0, Nat.even_iff.mp hd] using ha
   · -- The even component vanishes.
-    rw [hd.neg_one_pow, neg_one_smul, neg_add, add_left_inj, eq_neg_iff_add_eq_zero,
-      ← two_smul R a, h2.smul_eq_zero] at h
-    obtain ⟨m, rfl⟩ := hd
-    rwa [h, zero_add, pow_succ, pow_mul, pow_two, hg, one_pow, one_mul]
+    have ha0 : a = 0 := h2.right_eq_zero_of_smul <| by
+      simpa [ha', hb', hd.neg_one_pow, eq_neg_iff_add_eq_zero, two_smul, add_comm] using h
+    simpa [ha0, Nat.odd_iff.mp hd] using hb
 
 section Biproduct
-
-variable {n : ℕ} [NeZero n] {W : Type w} [AddCommGroup W] [Module R W]
-  [Comodule R (coordinateHopfAlgebra R n) W] [Module.Finite R W]
-
-omit [NeZero n] in
-/-- The part of a finitely generated representation on which the centre acts by a given character is
-finitely generated. -/
-instance instFiniteCentralCharacterSubcomodule (x : Multiplicative (ZMod n)) :
-    Module.Finite R (centralCharacterSubcomodule R W x) :=
-  Subcomodule.finite_of_isInternal (isInternal_centralCharacterSubcomodule W) x
-
-variable (R n W) in
-/-- **A finitely generated representation of `SLₙ`, for `0 < n`, is the biproduct of the
-subrepresentations on which the central subgroup `μₙ` acts by a character.** -/
-noncomputable def isoBiproductCentralCharacter :
-    (FGComoduleCat.of W : FGComoduleCat.{u, u, w} R (coordinateHopfAlgebra R n)) ≅
-      ⨁ fun x : Multiplicative (ZMod n) ↦ FGComoduleCat.of (centralCharacterSubcomodule R W x) :=
-  FGComoduleCat.isoBiproductOfIsInternal (isInternal_centralCharacterSubcomodule W)
-
-/-- The inclusion of a summand of the biproduct is the inclusion of the subrepresentation. -/
-@[reassoc (attr := simp)]
-theorem ι_isoBiproductCentralCharacter_inv (x : Multiplicative (ZMod n)) :
-    biproduct.ι (fun x : Multiplicative (ZMod n) ↦ (FGComoduleCat.of
-        (centralCharacterSubcomodule R W x) :
-          FGComoduleCat.{u, u, w} R (coordinateHopfAlgebra R n))) x ≫
-      (isoBiproductCentralCharacter R n W).inv =
-        FGComoduleCat.ofHom (centralCharacterSubcomodule R W x).subtype :=
-  FGComoduleCat.ι_isoBiproductOfIsInternal_inv _ x
 
 variable {U : Type w} [AddCommGroup U] [Module R U] [Comodule R (coordinateHopfAlgebra R 2) U]
   [Module.Finite R U]
@@ -156,12 +126,25 @@ noncomputable def isoBiprodEvenOdd :
     (by rw [Category.assoc, Iso.inv_hom_id_assoc, biproduct.ι_π_self])
     (by
       have h := biproduct.total (f := parityPart R U)
-      rw [Fintype.sum_eq_add 1 (RootsOfUnityGroup.generator 2) (by decide)
-        (fun x hx ↦ absurd hx (by revert x; decide))] at h
-      simp only [Category.assoc]
-      rw [← Preadditive.comp_add, ← Category.assoc (biproduct.π (parityPart R U) 1),
-        ← Category.assoc (biproduct.π (parityPart R U) (RootsOfUnityGroup.generator 2)),
-        ← Preadditive.add_comp, h, Category.id_comp, Iso.hom_inv_id])
+      rw [sum_cyclicTwo] at h
+      simpa using congrArg (fun f ↦ (isoBiproductCentralCharacter R 2 U).hom ≫ f ≫
+        (isoBiproductCentralCharacter R 2 U).inv) h)
+
+/-- The projection of `isoBiprodEvenOdd` to the first summand is the projection to the part of the
+trivial character. -/
+@[reassoc (attr := simp)]
+theorem isoBiprodEvenOdd_hom_fst : (isoBiprodEvenOdd R U).hom ≫ biprod.fst =
+    (isoBiproductCentralCharacter R 2 U).hom ≫ biproduct.π (fun x : Multiplicative (ZMod 2) ↦
+      FGComoduleCat.of (centralCharacterSubcomodule R U x)) 1 := by
+  rw [isoBiprodEvenOdd, isoBiprodOfRetracts_hom, biprod.lift_fst]
+
+/-- The projection of `isoBiprodEvenOdd` to the second summand is the projection to the part of the
+nontrivial character. -/
+@[reassoc (attr := simp)]
+theorem isoBiprodEvenOdd_hom_snd : (isoBiprodEvenOdd R U).hom ≫ biprod.snd =
+    (isoBiproductCentralCharacter R 2 U).hom ≫ biproduct.π (fun x : Multiplicative (ZMod 2) ↦
+      FGComoduleCat.of (centralCharacterSubcomodule R U x)) (RootsOfUnityGroup.generator 2) := by
+  rw [isoBiprodEvenOdd, isoBiprodOfRetracts_hom, biprod.lift_snd]
 
 /-- The first summand of `isoBiprodEvenOdd` is the inclusion of the even part. -/
 @[reassoc (attr := simp)]
