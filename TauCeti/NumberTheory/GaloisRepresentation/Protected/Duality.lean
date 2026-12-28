@@ -29,6 +29,11 @@ Local Tate duality pairs `H¹(K, M)` with `H¹(K, Hom(M, μ_p))`, and the annihi
 `p`-th roots of unity. This is the protected case of
 `TauCeti.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero_of_sub_one_sq_eq_zero`.
 
+For a continuous homomorphism `φ : G_K → G` to a topological group `G` (for instance a global
+Galois group) and a `G`-module playing the role of `M(1)`, a class of `H¹(G, M(1))` satisfies the
+dual condition `L_v^⊥` along `φ` exactly when it vanishes on the image `φ(I_K)` of inertia
+(`MonoidHom.IsProtectedAt.explicitRes1_map_eq_zero_iff_forall_dualityMap1_eq_zero`).
+
 When `K` contains the `p`-th roots of unity, `M` is isomorphic to its Kummer dual
 `Hom(M, μ_p) = M^∨(1)`, through the trace form (`TauCeti.adZeroKummerDual`). This file proves:
 
@@ -46,6 +51,8 @@ When `K` contains the `p`-th roots of unity, `M` is isomorphic to its Kummer dua
 
 * `MonoidHom.IsProtectedAt.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero`:
   `L_v^⊥ = H¹_ur(K, Hom(M, μ_p))`.
+* `MonoidHom.IsProtectedAt.explicitRes1_map_eq_zero_iff_forall_dualityMap1_eq_zero`: the dual
+  condition `L_v^⊥` along `φ : G_K → G` is vanishing on `φ(I_K)`.
 * `MonoidHom.IsProtectedAt.firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero`:
   `L_v` is its own annihilator under `M ≅ Hom(M, μ_p)`.
 * `MonoidHom.IsProtectedAt.natCard_H2_eq_natCard_of_hasEnoughRootsOfUnity` and
@@ -183,5 +190,57 @@ theorem natCard_H1_eq_natCard_sq_of_hasEnoughRootsOfUnity (ℓ : ℕ) [Fact ℓ.
       (nsmul_eq_zero ψ),
     h.natCard_H0_eq_natCard_of_hasEnoughRootsOfUnity hc hp h2 hψ,
     h.natCard_H2_eq_natCard_of_hasEnoughRootsOfUnity hc hp h2 hψ, sq]
+
+end MonoidHom.IsProtectedAt
+
+namespace MonoidHom.IsProtectedAt
+
+variable {G : Type*} [Group G] [TopologicalSpace G] {p : ℕ} [Fact p.Prime] {k : Type*} [Field k]
+  [CharP k p] {ρ : G →* GL (Fin 2) k}
+  {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+  {φ : AbsoluteGaloisGroup K →ₜ* G}
+  (h : (ρ.comp ((φ : AbsoluteGaloisGroup K →* G).comp
+    (absoluteGaloisGroupRestrictEquiv K).toMonoidHom)).IsProtectedAt (inertiaSubgroup K))
+  (hc : IsLocallyConstant (ρ.comp ((φ : AbsoluteGaloisGroup K →* G).comp
+    (absoluteGaloisGroupRestrictEquiv K).toMonoidHom)))
+  (hp : p.Coprime (ringChar 𝓀[K])) (h2 : (2 : k) ≠ 0)
+  {Mv : Type} [AddCommGroup Mv] [TopologicalSpace Mv] [DiscreteTopology Mv]
+  [DistribMulAction (AbsoluteGaloisGroup K) Mv] [ContinuousSMul (AbsoluteGaloisGroup K) Mv]
+  {ψv : Mv ≃+ LinearMap.ker (traceLinearMap (Fin 2) k k)}
+  (hψv : ∀ (σ : Field.absoluteGaloisGroup K) (m : Mv),
+    ψv (absoluteGaloisGroupRestrictEquiv K σ • m) =
+      adZeroRepresentation (ρ.comp ((φ : AbsoluteGaloisGroup K →* G).comp
+        (absoluteGaloisGroupRestrictEquiv K).toMonoidHom)) σ (ψv m))
+  {M : Type*} [AddCommGroup M] [DistribMulAction G M] [TopologicalSpace M]
+  [IsTopologicalAddGroup M] [ContinuousSMul G M]
+  {g : M →+ InternalHom (AbsoluteGaloisGroup K) Mv (KummerCoeff K p)} (hg : Function.Bijective g)
+  (hgc : Continuous g) (hequiv : ∀ (σ : AbsoluteGaloisGroup K) (m : M), g (φ σ • m) = σ • g m)
+
+include h hc hp h2 hψv hg
+
+/-- **The dual condition at a protected place is vanishing on inertia.** Let `φ : G_K → G` be a
+continuous homomorphism from the absolute Galois group of a finite extension `K` of `ℚ_ℓ`, and let
+`ρ ∘ φ` be locally constant and protected over a field of characteristic `p` prime to `ℓ` with
+`2 ≠ 0`. Let `M_v` be a finite `G_K`-module identified with `ad⁰ (ρ ∘ φ)` by `ψv`, `τ` a tame
+generator, and `g : M → Hom(M_v, μ_p)` a continuous compatible bijection from a `G`-module `M`, so
+that `M` plays the role of `M_v(1)`. A class of `H¹(G, M)` vanishes on the image `φ(I_K)` of
+inertia exactly when its localization along `(φ, g)` satisfies the dual condition `L_v^⊥`: it pairs
+to zero under local Tate duality with every cocycle `c` whose first-order lift
+`(1 + ε c(τ)) ρ(φ τ)` satisfies `(ρ(φ τ) - 1) ^ 2 = 0`. -/
+theorem explicitRes1_map_eq_zero_iff_forall_dualityMap1_eq_zero (ℓ : ℕ) [Fact ℓ.Prime]
+    [FinitePadicExtension K ℓ] [Finite Mv] {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤) (x : H1 G M) :
+    explicitRes1 G M ((separableClosureInertiaSubgroup K).map (φ : AbsoluteGaloisGroup K →* G))
+        x = 0 ↔
+      ∀ c : Z1 (AbsoluteGaloisGroup K) Mv,
+        ((firstOrderMatrix (ρ.comp ((φ : AbsoluteGaloisGroup K →* G).comp
+            (absoluteGaloisGroupRestrictEquiv K).toMonoidHom) τ)
+          (ψv ((c : AbsoluteGaloisGroup K → Mv)
+            (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K)))) :
+              Matrix (Fin 2) (Fin 2) k[ε]) - 1) ^ 2 = 0 →
+          dualityMap1 (AbsoluteGaloisGroup K) Mv (KummerCoeff K p) c
+            (explicitMap1 G M (AbsoluteGaloisGroup K) _ φ g hgc hequiv x) = 0 := by
+  rw [← φ.explicitMap1_mem_unramifiedH1_iff hg hgc hequiv]
+  exact h.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero hc hp h2 hψv ℓ hτ _
 
 end MonoidHom.IsProtectedAt

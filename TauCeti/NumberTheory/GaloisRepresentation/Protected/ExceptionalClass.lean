@@ -51,8 +51,6 @@ unity (`TauCeti.adZeroKummerDual`), the classes satisfying the dual condition an
 
 * `MonoidHom.IsProtectedAt.eq_zero_of_explicitRes1_eq_zero_of_explicitMap1_mem_unramifiedH1`:
   exceptional classes ramify at protected places.
-* `MonoidHom.IsProtectedAt.explicitRes1_map_eq_zero_iff_forall_dualityMap1_eq_zero`: the dual
-  condition `L_v^⊥` at a protected place is vanishing on the image of inertia.
 * `MonoidHom.IsProtectedAt.eq_zero_of_explicitRes1_eq_zero_of_forall_dualityMap1_eq_zero`: classes
   of `H¹(G, M(1))` satisfying `L_v^⊥` at a protected place and vanishing on `ker ρ ∩ ker χ` are
   zero.
@@ -134,31 +132,6 @@ variable {G : Type u} [Group G] [TopologicalSpace G] {p : ℕ} [Fact p.Prime] {k
   (hgc : Continuous g) (hequiv : ∀ (σ : AbsoluteGaloisGroup K) (m : M), g (φ σ • m) = σ • g m)
 
 include h hc hp h2 hψv hg
-
-/-- **The dual condition at a protected place is vanishing on inertia.** Let `φ : G_K → G` be a
-continuous homomorphism from the absolute Galois group of a finite extension `K` of `ℚ_ℓ`, and let
-`ρ ∘ φ` be locally constant and protected over a field of characteristic `p` prime to `ℓ` with
-`2 ≠ 0`. Let `M_v` be a finite `G_K`-module identified with `ad⁰ (ρ ∘ φ)` by `ψv`, `τ` a tame
-generator, and `g : M → Hom(M_v, μ_p)` a continuous compatible bijection from a `G`-module `M`, so
-that `M` plays the role of `M_v(1)`. A class of `H¹(G, M)` vanishes on the image `φ(I_K)` of
-inertia exactly when its localization along `(φ, g)` satisfies the dual condition `L_v^⊥`: it pairs
-to zero under local Tate duality with every cocycle `c` whose first-order lift
-`(1 + ε c(τ)) ρ(φ τ)` satisfies `(ρ(φ τ) - 1) ^ 2 = 0`. -/
-theorem explicitRes1_map_eq_zero_iff_forall_dualityMap1_eq_zero (ℓ : ℕ) [Fact ℓ.Prime]
-    [FinitePadicExtension K ℓ] [Finite Mv] {τ : inertiaSubgroup K}
-    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤) (x : H1 G M) :
-    explicitRes1 G M ((separableClosureInertiaSubgroup K).map (φ : AbsoluteGaloisGroup K →* G))
-        x = 0 ↔
-      ∀ c : Z1 (AbsoluteGaloisGroup K) Mv,
-        ((firstOrderMatrix (ρ.comp ((φ : AbsoluteGaloisGroup K →* G).comp
-            (absoluteGaloisGroupRestrictEquiv K).toMonoidHom) τ)
-          (ψv ((c : AbsoluteGaloisGroup K → Mv)
-            (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K)))) :
-              Matrix (Fin 2) (Fin 2) k[ε]) - 1) ^ 2 = 0 →
-          dualityMap1 (AbsoluteGaloisGroup K) Mv (KummerCoeff K p) c
-            (explicitMap1 G M (AbsoluteGaloisGroup K) _ φ g hgc hequiv x) = 0 := by
-  rw [← φ.explicitMap1_mem_unramifiedH1_iff hg hgc hequiv]
-  exact h.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero hc hp h2 hψv ℓ hτ _
 
 /-- **Classes satisfying the dual condition at a protected place.** Let `ρ : G →* GL₂(k)` have
 image conjugate to `SL(2, 𝔽_p)` after an injective change of coefficients `f : k →+* A` to an
