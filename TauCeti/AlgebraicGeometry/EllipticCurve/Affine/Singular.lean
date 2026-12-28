@@ -71,6 +71,11 @@ equality. Every statement here holds in any characteristic, including two and th
   `Δ`, some multiple `s Δ` with `s ∉ p` lies in `p²`.
 * `WeierstrassCurve.Affine.exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero`: over any field, a model
   with `Δ = 0` and `c₄ ≠ 0` has a rational singular point.
+* `WeierstrassCurve.Affine.evalEval_notMem_sq_of_Δ_notMem_sq`: at a singular point `(x, y)` of the
+  reduction modulo `I`, the value of the Weierstrass polynomial at `(x, y)` does not lie in `I²` if
+  `I²` does not contain the discriminant.
+* `WeierstrassCurve.Affine.exists_isSingular_of_Δ_notMem_sq`: if a maximal ideal `p` contains the
+  discriminant but `p²` does not, the reduction modulo `p` has a rational singular point.
 * `WeierstrassCurve.Affine.exists_isSingular_of_Δ_eq_zero`: over a perfect field, vanishing of the
   discriminant produces a rational singular point.
 * `WeierstrassCurve.Affine.Δ_eq_zero_iff_exists_isSingular`: the resulting characterization of
@@ -549,6 +554,49 @@ theorem exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero {F : Type*} [Field F]
     linear_combination (8 * W.a₂ ^ 2 - 24 * W.a₄) * h2
   · exact exists_isSingular_of_discr_eq_zero_of_c₄_ne_zero W h2
       (by rw [W.twoTorsionPolynomial_discr, hΔ, mul_zero]) hc₄
+
+/-- **The discriminant detects regularity.** If `(x, y)` reduces to a singular point modulo an ideal
+`I` whose square does not contain the discriminant, then `I²` does not contain the value `F(x, y)`
+of the Weierstrass polynomial. -/
+theorem evalEval_notMem_sq_of_Δ_notMem_sq {I : Ideal R} {x y : R}
+    (h : (W.map (Ideal.Quotient.mk I)).toAffine.IsSingular (Ideal.Quotient.mk I x)
+      (Ideal.Quotient.mk I y)) (hΔ : W.Δ ∉ I ^ 2) : W.polynomial.evalEval x y ∉ I ^ 2 := by
+  -- otherwise `(x, y)` solves the equation modulo `I ^ 2`, with partial derivatives in `I`
+  refine fun hF ↦ hΔ ?_
+  obtain ⟨-, hX, hY⟩ := (isSingular_iff' _ _ _).mp h
+  rw [← evalEval_polynomialX] at hX
+  rw [← evalEval_polynomialY] at hY
+  rw [map_polynomialX, map_mapRingHom_evalEval, Ideal.Quotient.eq_zero_iff_mem] at hX
+  rw [map_polynomialY, map_mapRingHom_evalEval, Ideal.Quotient.eq_zero_iff_mem] at hY
+  have := Δ_mem_sq_of_equation (W.map (Ideal.Quotient.mk (I ^ 2)))
+    (I := I.map (Ideal.Quotient.mk (I ^ 2))) (x := Ideal.Quotient.mk _ x)
+    (y := Ideal.Quotient.mk _ y)
+    (by rwa [Equation, map_polynomial, map_mapRingHom_evalEval, Ideal.Quotient.eq_zero_iff_mem])
+    (by rw [map_polynomialX, map_mapRingHom_evalEval]; exact Ideal.mem_map_of_mem _ hX)
+    (by rw [map_polynomialY, map_mapRingHom_evalEval]; exact Ideal.mem_map_of_mem _ hY)
+  rwa [← Ideal.map_pow, Ideal.map_quotient_self, Ideal.mem_bot, map_Δ,
+    Ideal.Quotient.eq_zero_iff_mem] at this
+
+/-- **At a simple zero of the discriminant, the reduction has a rational singular point.** If a
+maximal ideal `p` contains the discriminant and `p²` does not, then the reduction of `W` modulo `p`
+has a singular point with coordinates in the residue field `R ⧸ p`, which need not be perfect. -/
+theorem exists_isSingular_of_Δ_notMem_sq {p : Ideal R} [p.IsMaximal] (hΔ : W.Δ ∈ p)
+    (hΔ2 : W.Δ ∉ p ^ 2) : ∃ x y : R, (W.map (Ideal.Quotient.mk p)).toAffine.IsSingular
+      (Ideal.Quotient.mk p x) (Ideal.Quotient.mk p y) := by
+  have hc₄ : W.c₄ ∉ p := fun hc₄ ↦ by
+    obtain ⟨s, hs, hsΔ⟩ := W.exists_notMem_mul_Δ_mem_sq_of_c₄_mem hc₄ hΔ
+    -- `s` is invertible modulo `p ^ 2`
+    obtain ⟨t, i, hi, hti⟩ := Ideal.IsMaximal.exists_inv_pow p hs 2
+    refine hΔ2 ?_
+    rw [show W.Δ = t * (s * W.Δ) + W.Δ * i by linear_combination -W.Δ * hti]
+    exact add_mem (Ideal.mul_mem_left _ _ hsΔ) (Ideal.mul_mem_left _ _ hi)
+  let := Ideal.Quotient.field p
+  obtain ⟨x, y, h⟩ := exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero (W.map (Ideal.Quotient.mk p))
+    (by rwa [map_Δ, Ideal.Quotient.eq_zero_iff_mem])
+    (by rwa [map_c₄, Ne, Ideal.Quotient.eq_zero_iff_mem])
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+  exact ⟨x, y, h⟩
 
 /-- **A Weierstrass model of discriminant zero over a perfect field has a rational singular
 point.** The perfectness hypothesis is used only for the inseparable residual cases in

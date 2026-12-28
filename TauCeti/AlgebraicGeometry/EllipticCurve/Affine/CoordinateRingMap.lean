@@ -206,10 +206,10 @@ theorem ker_map (f : R →+* S) :
     exact add_mem (key hp _) (key hq _)
   · rw [Ideal.mem_comap, RingHom.mem_ker, map_algebraMap, RingHom.mem_ker.mp hr, map_zero]
 
-/-- **The extension of a prime ideal to the coordinate ring is prime**: the quotient of `R[W]` by it
-embeds in the coordinate ring of the reduction of `W`. -/
+/-- **The extension of a prime ideal to the coordinate ring is prime.** -/
 instance isPrime_map_algebraMap (p : Ideal R) [p.IsPrime] :
     (p.map (algebraMap R W.CoordinateRing)).IsPrime := by
+  -- the quotient by it embeds in the coordinate ring of the reduction of `W`
   rw [← p.mk_ker, ← ker_map]
   exact RingHom.ker_isPrime _
 

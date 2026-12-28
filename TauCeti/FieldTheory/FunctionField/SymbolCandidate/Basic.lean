@@ -141,6 +141,7 @@ theorem tame_of_forall_ord_eq_zero {α : SymbolCandidate K}
 /-- **The tame value of a candidate is invariant under isomorphisms of function fields**: the image
 `∑ n_{(f, g)} {e f, e g}` of the candidate under `e` has at the transported place `P.map e` the
 image of the tame value at `P`. -/
+@[simp]
 theorem tame_mapDomain {K' : Type*} [Field K'] [Algebra k K'] (e : K ≃ₐ[k] K')
     (α : SymbolCandidate K) :
     tame (P.map e) (α.mapDomain (Prod.map (Units.map (e : K →* K')) (Units.map (e : K →* K')))) =

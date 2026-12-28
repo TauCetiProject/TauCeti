@@ -41,8 +41,8 @@ A Weierstrass equation with regular projective model gives a regular proper mode
 ## Main results
 
 * `WeierstrassCurve.isRegularLocalRing_stalk_tautologicalPoint_of_evalEval_notMem_sq`: regularity at
-  a point `(x, y)` of the fibre over `p`, over any regular ring, if `F(x, y)` is not in the square
-  of the maximal ideal of the localization at `p`.
+  a point `(x, y)` of the fibre over `p`, if the localization of the base at `p` is regular and
+  `F(x, y)` is not in the square of its maximal ideal.
 * `WeierstrassCurve.isRegularLocalRing_stalk_projModel_of_forall_exists_evalEval_notMem_sq`: the
   projective model is regular if every fibre over a prime dividing the discriminant has a singular
   point `(x, y)` with `F(x, y) ∉ p²`.
@@ -51,7 +51,7 @@ A Weierstrass equation with regular projective model gives a regular proper mode
 
 ## References
 
-* [J. Silverman, *Advanced Topics in the Arithmetic of Elliptic Curves*][silverman1994], IV.9.
+* J. H. Silverman, *Advanced Topics in the Arithmetic of Elliptic Curves*, GTM 151, IV.9.
 * Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford University Press, 2002, 10.2.
 -/
 
@@ -68,12 +68,13 @@ section Regular
 variable {R : Type u} [CommRing R] (W : WeierstrassCurve R)
 
 /-- **Regularity at a point of a fibre.** Let `P` be a point of the affine chart of the projective
-model over a regular ring `R` at which the functions `X - x` and `Y - y` vanish, for some
-`x, y ∈ R`, and let `p = P ∩ R`. If the value `F(x, y)` of the Weierstrass polynomial does not lie
-in the square of the maximal ideal of `R_p`, then the model is regular at `P`. For `p` maximal the
+model at which the functions `X - x` and `Y - y` vanish, for some `x, y ∈ R`, and let `p = P ∩ R`.
+If `R_p` is a regular local ring and the value `F(x, y)` of the Weierstrass polynomial does not lie
+in the square of its maximal ideal, then the model is regular at `P`. For `p` maximal the
 condition is that `F(x, y)` does not lie in `p²`. -/
-theorem isRegularLocalRing_stalk_tautologicalPoint_of_evalEval_notMem_sq [IsRegularRing R]
-    {P : Ideal W.toAffine.CoordinateRing} [hP : P.IsPrime] {x y : R}
+theorem isRegularLocalRing_stalk_tautologicalPoint_of_evalEval_notMem_sq
+    {P : Ideal W.toAffine.CoordinateRing} [hP : P.IsPrime]
+    [IsRegularLocalRing (Localization.AtPrime (P.under R))] {x y : R}
     (hPxy : Affine.CoordinateRing.XYIdeal W.toAffine x (.C y) ≤ P)
     (hxy : algebraMap R (Localization.AtPrime (P.under R)) (W.toAffine.polynomial.evalEval x y) ∉
       IsLocalRing.maximalIdeal (Localization.AtPrime (P.under R)) ^ 2) :

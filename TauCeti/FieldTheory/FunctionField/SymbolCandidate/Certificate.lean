@@ -33,7 +33,7 @@ of the norm of the tame value to `k`: at a place of degree larger than one these
   `divisorSupport hK α`, of a candidate whose tame value is one at every place.
 * `TauCeti.SymbolCertificate.ofForallOrdEqZero`: the certificate with empty support of a candidate
   whose functions have neither zeros nor poles, such as a symbol of constants.
-* `TauCeti.SymbolCertificate.mapEquiv`: the transport of a certificate along an isomorphism of
+* `TauCeti.SymbolCertificate.map`: the transport of a certificate along an isomorphism of
   function fields.
 
 ## Main results
@@ -169,7 +169,7 @@ theorem ofForallOrdEqZero_support
 /-- **Transport of certificates along an isomorphism** `e : K ≃ₐ[k] K'` of function fields: a
 certificate for `∑ n_{(f, g)} {f, g}` gives one for `∑ n_{(f, g)} {e f, e g}`, supported on the
 transported places. -/
-def mapEquiv {K' : Type*} [Field K'] [Algebra k K'] (e : K ≃ₐ[k] K') (c : SymbolCertificate k α) :
+def map {K' : Type*} [Field K'] [Algebra k K'] (e : K ≃ₐ[k] K') (c : SymbolCertificate k α) :
     SymbolCertificate k
       (α.mapDomain (Prod.map (Units.map (e : K →* K')) (Units.map (e : K →* K')))) where
   support := c.support.map (Place.mapEquiv e).toEmbedding
@@ -182,11 +182,11 @@ def mapEquiv {K' : Type*} [Field K'] [Algebra k K'] (e : K ≃ₐ[k] K') (c : Sy
     obtain ⟨P, rfl⟩ := (Place.mapEquiv e).surjective P
     rw [Place.mapEquiv_apply, tame_mapDomain, c.tame_eq_one_everywhere, map_one]
 
-/-- The support of `mapEquiv` consists of the transported places. -/
+/-- The support of the transported certificate consists of the transported places. -/
 @[simp]
-theorem mapEquiv_support {K' : Type*} [Field K'] [Algebra k K'] (e : K ≃ₐ[k] K')
+theorem map_support {K' : Type*} [Field K'] [Algebra k K'] (e : K ≃ₐ[k] K')
     (c : SymbolCertificate k α) :
-    (c.mapEquiv e).support = c.support.map (Place.mapEquiv e).toEmbedding :=
+    (c.map e).support = c.support.map (Place.mapEquiv e).toEmbedding :=
   (rfl)
 
 /-- **The class of a certified candidate lies in the kernel of the tame symbol**: for every place

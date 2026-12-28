@@ -154,9 +154,9 @@ theorem projModelOver_iff_forall_chart {P : MorphismProperty Scheme.{u}}
     P W.projModelOver ↔ ∀ i, Q (algebraMap R (W.toProjective.ChartRing i)) := by
   have : IsZariskiLocalAtSource P :=
     HasRingHomProperty.instIsZariskiLocalAtSource (P := P) (Q := Q)
-  have hU : ⨆ i, (W.chartι i).opensRange = ⊤ := by
-    rw [iSup_congr W.opensRange_chartι]
-    exact Proj.iSup_basicOpen_eq_top _ _ W.toProjective.irrelevant_le_span_range_coord
+  have hU : ⨆ i, (W.chartι i).opensRange = ⊤ := top_le_iff.mp fun y _ ↦
+    have ⟨i, hi⟩ := W.exists_mem_range_chartι y
+    TopologicalSpace.Opens.mem_iSup.mpr ⟨i, Scheme.Hom.mem_opensRange.mpr hi⟩
   rw [IsZariskiLocalAtSource.iff_of_iSup_eq_top (P := P) _ hU]
   refine forall_congr' fun i ↦ ?_
   have h := HasRingHomProperty.Spec_iff (P := P)

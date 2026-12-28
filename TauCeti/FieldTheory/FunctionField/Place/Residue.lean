@@ -419,6 +419,7 @@ theorem normResidueOrOne_map_algebraMap_mul_prod_zpow {ι : Type*} (P : Place k 
 
 /-- The residue at the transported place `P.map e` of the image under `e` of a function `f` of order
 zero is the image of the residue of `f` at `P`. -/
+@[simp]
 theorem residueUnit_map {F' : Type*} [Field F'] [Algebra k F'] (e : F ≃ₐ[k] F') (P : Place k F)
     {f : Fˣ} (hf : P.ord (f : F) = 0) :
     (P.map e).residueUnit (Units.map (e : F →* F') f) (by simpa using hf) =

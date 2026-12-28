@@ -269,6 +269,7 @@ theorem tameValue_neg_one_right (f : Kˣ) : P.tameValue f (-1) = (-1) ^ P.ord (f
 
 /-- **The tame value is invariant under isomorphisms of function fields**: the tame value at the
 transported place `P.map e` of the images of `f` and `g` is the image of their tame value at `P`. -/
+@[simp]
 theorem tameValue_map {K' : Type*} [Field K'] [Algebra k K'] (e : K ≃ₐ[k] K') (f g : Kˣ) :
     (P.map e).tameValue (Units.map (e : K →* K') f) (Units.map (e : K →* K') g) =
       Units.map (residueFieldEquivMap e P : P.ResidueField →* (P.map e).ResidueField)

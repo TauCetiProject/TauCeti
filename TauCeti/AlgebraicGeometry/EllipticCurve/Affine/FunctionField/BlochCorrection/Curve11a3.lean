@@ -268,12 +268,12 @@ theorem curve11a3Candidate_def :
     curve11a3Candidate = .single (curve11a3X, curve11a3Y) 1 + .single (-1, curve11a3X) 1 :=
   (rfl)
 
-/-- **The candidate `{x, y} + {-1, x}` on 11.a3 has tame value one at every place.** At the affine
-torsion points the two symbols have the same tame value `±1`, and at the origin the value follows
-by reciprocity. -/
+/-- **The candidate `{x, y} + {-1, x}` on 11.a3 has tame value one at every place.** -/
 theorem tame_curve11a3Candidate_eq_one
     (Q : Place ℚ (curve11a3.baseChange ℚ).toAffine.FunctionField) :
     SymbolCandidate.tame Q curve11a3Candidate = 1 := by
+  -- at the affine torsion points the two symbols have the same tame value `±1`, and at the origin
+  -- the value follows by reciprocity
   have key (Q : Place ℚ (curve11a3.baseChange ℚ).toAffine.FunctionField) :
       SymbolCandidate.tame Q curve11a3Candidate = Q.tameValue curve11a3X curve11a3Y *
         (-1) ^ Q.ord (curve11a3X : (curve11a3.baseChange ℚ).toAffine.FunctionField) := by
@@ -310,6 +310,13 @@ theorem tame_curve11a3Candidate_eq_one
 `y`. -/
 noncomputable def curve11a3Certificate : SymbolCertificate ℚ curve11a3Candidate :=
   .ofForallTameEqOne (isFunctionField _) tame_curve11a3Candidate_eq_one
+
+/-- The certificate of `{x, y} + {-1, x}` on 11.a3 is supported on the zeros and poles of `x` and
+`y`. -/
+@[simp]
+theorem curve11a3Certificate_support : curve11a3Certificate.support =
+    SymbolCandidate.divisorSupport (isFunctionField _) curve11a3Candidate :=
+  SymbolCertificate.ofForallTameEqOne_support _ _
 
 /-- **Bloch's correction of `5 {x, y}` on 11.a3**: there are functions `z_Q` with divisor
 `5(Q) - 5(O)` at the four nonzero rational torsion points `Q`, such that

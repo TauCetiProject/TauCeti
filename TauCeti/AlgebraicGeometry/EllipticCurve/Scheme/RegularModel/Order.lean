@@ -34,8 +34,8 @@ of rational functions on the curve.
 * `WeierstrassCurve.ord_functionFieldEquiv_regularProperModel_eq_zero`: the corresponding statement
   for rational functions on the generic fibre of the regular proper model.
 * `WeierstrassCurve.ord_functionFieldEquiv_regularProperModel_genericX_eq_zero` and
-  `WeierstrassCurve.ord_functionFieldEquiv_regularProperModel_genericY_eq_zero`: the coordinate functions
-  `x` and `y` have order zero along every fibre.
+  `WeierstrassCurve.ord_functionFieldEquiv_regularProperModel_genericY_eq_zero`: the coordinate
+  functions `x` and `y` have order zero along every fibre.
 -/
 
 public section

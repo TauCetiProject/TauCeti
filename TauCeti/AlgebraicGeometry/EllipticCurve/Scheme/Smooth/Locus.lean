@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.TautologicalPoint
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.CoordinateRing.Regular
 import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.Affine
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ZeroSection
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Fiber
 
@@ -61,11 +62,12 @@ namespace WeierstrassCurve.Projective
 variable {R : Type u} [CommRing R] (W' : Projective R)
 
 /-- On the chart `D₊(Y)`, the partial derivative `∂W/∂Z` does not vanish at a point where `Z`
-vanishes: the equation gives `X³ = 0` there, and `∂W/∂Z` is `Y² = 1` up to a multiple of `X`. -/
+vanishes. -/
 theorem mk_pderiv_two_notMem_of_chartPoint_two_mem {P : Ideal (W'.ChartRing 1)} (hP : P ≠ ⊤)
     (hz : W'.chartPoint 1 2 ∈ P) :
     Ideal.Quotient.mk (Ideal.span (Set.range (W'.chartRelation 1))) (pderiv 2 W'.polynomial) ∉
       P := by
+  -- the equation gives `X³ = 0` there, and `∂W/∂Z` is `Y² = 1` up to a multiple of `X`
   let φ := algebraMap R (W'.ChartRing 1)
   let x := W'.chartPoint 1 0
   let z := W'.chartPoint 1 2
@@ -196,19 +198,17 @@ theorem smooth_fiberToSpecResidueField_projModelOver {s : Spec (.of R)} (hs : W.
 every commutative ring. -/
 instance flat_projModelOver : Flat W.projModelOver := by
   refine .of_stalkMap _ fun x ↦ ?_
-  -- it suffices that `x` lies in an open subscheme which is flat over the base
-  have key {U : Scheme.{u}} (g : U ⟶ W.projModel) [IsOpenImmersion g]
-      [Flat (g ≫ W.projModelOver)] (y : U) : (W.projModelOver.stalkMap (g y)).hom.Flat := by
-    refine (RingHom.Flat.respectsIso.cancel_right_isIso _ (g.stalkMap y)).mp ?_
-    rw [← CommRingCat.hom_comp, ← Scheme.Hom.stalkMap_comp]
-    exact Flat.stalkMap (g ≫ W.projModelOver) y
+  -- `x` lies in an open subscheme which is flat over the base
   by_cases hx : x ∈ W.projModelOver.smoothLocus
-  · exact key W.projModelOver.smoothLocus.ι ⟨x, hx⟩
+  · let g := W.projModelOver.smoothLocus.ι
+    exact g.flat_stalkMap_of_comp W.projModelOver ⟨x, hx⟩ (Flat.stalkMap g _)
+      (Flat.stalkMap (g ≫ W.projModelOver) _)
   · obtain ⟨P, rfl, -⟩ := W.exists_tautologicalPoint_eq_of_notMem_smoothLocus hx
     have : Flat (W.tautologicalPoint ≫ W.projModelOver) := by
       rw [tautologicalPoint_projModelOver, Flat.SpecMap_iff, CommRingCat.hom_ofHom,
         RingHom.flat_algebraMap_iff]
       infer_instance
-    exact key W.tautologicalPoint P
+    exact W.tautologicalPoint.flat_stalkMap_of_comp W.projModelOver P (Flat.stalkMap _ P)
+      (Flat.stalkMap (W.tautologicalPoint ≫ W.projModelOver) P)
 
 end WeierstrassCurve
