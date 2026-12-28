@@ -31,6 +31,8 @@ unity: an algebra map out of either is determined by the image of its generator,
   standard generator.
 * `TauCeti.RootsOfUnityGroup.adjoinRootEquiv_symm_single_generator`: the inverse takes the
   standard generator to the class of `X`.
+* `AdjoinRoot.root_X_pow_sub_one_pow_eq_pow_iff`: two powers of the class of `X` in
+  `R[X]/(X ^ n - 1)` agree if and only if their exponents are congruent modulo `n`.
 * `TauCeti.RootsOfUnityGroup.isReduced_adjoinRoot_X_pow_sub_one_iff`: over a field `k`, the ring
   `k[X]/(X ^ n - 1)` is reduced if and only if `n ≠ 0` in `k`.
 
@@ -76,6 +78,17 @@ theorem adjoinRootEquiv_symm_single_generator :
     (adjoinRootEquiv (R := R) n).symm (MonoidAlgebra.single (generator n) 1) =
       AdjoinRoot.root _ := by
   rw [AlgEquiv.symm_apply_eq, adjoinRootEquiv_root]
+
+variable {n} in
+/-- The powers `ξ ^ k` and `ξ ^ j` of the class `ξ` of `X` in `R[X]/(X ^ n - 1)` agree exactly when
+`k ≡ j` modulo `n`: the class of `X` has order `n`. -/
+theorem _root_.AdjoinRoot.root_X_pow_sub_one_pow_eq_pow_iff [Nontrivial R] {k j : ℕ} :
+    AdjoinRoot.root (X ^ n - 1 : R[X]) ^ k = AdjoinRoot.root (X ^ n - 1 : R[X]) ^ j ↔
+      k ≡ j [MOD n] := by
+  rw [← (adjoinRootEquiv (R := R) n).injective.eq_iff, map_pow, map_pow, adjoinRootEquiv_root,
+    MonoidAlgebra.single_pow, MonoidAlgebra.single_pow, one_pow, one_pow,
+    (MonoidAlgebra.single_left_injective one_ne_zero).eq_iff, ← ZMod.natCast_eq_natCast_iff]
+  simp [← ofAdd_nsmul]
 
 /-- Over a field `k`, the coordinate ring `k[X]/(X ^ n - 1)` of `μ_n` is reduced if and only if
 `n` is nonzero in `k`. It is the group algebra of a cyclic group of order `n`, which is reduced
