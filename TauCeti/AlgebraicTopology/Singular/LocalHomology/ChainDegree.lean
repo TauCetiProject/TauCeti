@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Coefficients.ULift
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Chains
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenEmbedding
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
-public import TauCeti.AlgebraicTopology.Singular.SupportedChains
+public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Supported
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
 
 /-!
