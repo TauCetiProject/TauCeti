@@ -56,6 +56,8 @@ We prove that for every coefficient functor `F` with Zariski descent
 * `CategoryTheory.isExtEquivFor_uliftCoeff_whiskerRight_ι`: density with raised coefficients:
   for `U` Zariski-locally everything, `ℤ[U] ⟶ ℤ[Y]` with raised coefficients is an
   `Ext`-equivalence for every coefficient functor whose raise has Zariski descent.
+  `CategoryTheory.isExtEquivFor_uliftCoeff_whiskerRight_of_range` is the same for a monomorphism
+  whose range is Zariski-locally everything.
 * `CategoryTheory.Abelian.TotalExt.isFiniteLerayHirsch_relFree_iff_of_isZariskiLocallyTop`:
   excision for `IsFiniteLerayHirsch` along a Zariski-locally bijective map of pairs.
 
@@ -451,6 +453,19 @@ theorem isExtEquivFor_uliftCoeff_whiskerRight_ι (ι : C ⥤ CommRingCat.{w'})
     Subfunctor.uliftCoeff_map_whiskerRight_ι_comp_uliftCoeffFreeIso_hom,
     (isExtEquivFor_of_isIso (Subfunctor.uliftCoeffFreeSubIso.{max u v} U).hom).comp_iff_right]
   exact h
+
+/-- **Density with raised coefficients, along a monomorphism.** If the range of a monomorphism
+`u : Y' ⟶ Y` is Zariski-locally everything, then `ℤ[Y'] ⟶ ℤ[Y]` with raised coefficients is an
+`Ext`-equivalence for the raised `F`. This is `isExtEquivFor_uliftCoeff_whiskerRight_ι` for a `Y'`
+that is not given as a subfunctor of `Y`. -/
+theorem isExtEquivFor_uliftCoeff_whiskerRight_of_range (ι : C ⥤ CommRingCat.{w'})
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})] {F : C ⥤ AddCommGrpCat.{w}}
+    (hF : HasZariskiDescent.{t} ι ((Functor.uliftCoeff.{max u v} C).obj F))
+    {Y' Y : C ⥤ Type w} (u : Y' ⟶ Y) [Mono u] (hu : (Subfunctor.range u).IsZariskiLocallyTop ι) :
+    IsExtEquivFor.{t} ((Functor.uliftCoeff.{max u v} C).obj F)
+      ((Functor.uliftCoeff.{max u v} C).map (Functor.whiskerRight u AddCommGrpCat.free)) :=
+  (isExtEquivFor_map_iff_of_range_eq ((Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free ⋙
+    Functor.uliftCoeff.{max u v} C) u rfl).2 (isExtEquivFor_uliftCoeff_whiskerRight_ι ι hF hu)
 
 /-- **Excision for the finite Leray–Hirsch property along a Zariski-local isomorphism.** Along a
 functor `g : C' ⥤ C` and a morphism `α : M ⟶ N` whose kernel and cokernel are Zariski-locally zero

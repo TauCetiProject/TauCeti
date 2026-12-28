@@ -24,8 +24,10 @@ product of the raised classes along the raised pairing.
   `CategoryTheory.Functor.uliftCoeffTensorIso_inv_app_tmul`: its values on pure tensors.
 * `CategoryTheory.Functor.whiskerLeft_uliftCoeffTensorIso_hom`,
   `CategoryTheory.Functor.whiskerLeft_uliftCoeffTensorIso_inv`: its restriction along a functor.
-* `CategoryTheory.Functor.uliftCoeffTensorIso_inv_naturality`,
-  `CategoryTheory.Functor.uliftCoeffTensorIso_inv_app_comp_map_mapHom`: naturality of its inverse.
+* `CategoryTheory.Functor.uliftCoeffTensorIso_hom_naturality`,
+  `CategoryTheory.Functor.uliftCoeffTensorIso_inv_naturality`,
+  `CategoryTheory.Functor.uliftCoeffTensorIso_inv_app_comp_map_mapHom`: naturality of it and of its
+  inverse.
 * `CategoryTheory.Functor.uliftCoeffTensorIso_inv_comp_map_comp_map`: raising preserves
   compatibility of pairings with morphisms.
 * `CategoryTheory.Abelian.Ext.mapExactFunctor_uliftCoeff_externalProduct`: raising commutes with
@@ -151,6 +153,18 @@ theorem uliftCoeffTensorIso_inv_naturality {M M' G G' : C ⥤ AddCommGrpCat.{s}}
       obtain ⟨y⟩ := y
       -- both sides send `x ⊗ y` to `ULift.up (f x ⊗ g y)`
       rfl
+
+/-- `uliftCoeffTensorIso` is natural in both factors of a tensor product. -/
+@[reassoc]
+theorem uliftCoeffTensorIso_hom_naturality {M M' G G' : C ⥤ AddCommGrpCat.{s}}
+    (f : M ⟶ M') (g : G ⟶ G') :
+    (uliftCoeffTensorIso.{w} M G).hom ≫
+        ((T).map ((uliftCoeff.{w} C).map f)).app ((uliftCoeff.{w} C).obj G) ≫
+        ((T).obj ((uliftCoeff.{w} C).obj M')).map ((uliftCoeff.{w} C).map g) =
+      (uliftCoeff.{w} C).map (((T).map f).app G ≫ ((T).obj M').map g) ≫
+        (uliftCoeffTensorIso.{w} M' G').hom := by
+  rw [← Iso.comp_inv_eq, Category.assoc, Category.assoc, uliftCoeffTensorIso_inv_naturality,
+    Iso.hom_inv_id_assoc]
 
 /-- Raising coefficients preserves compatibility of pairings with morphisms: if `f`, `g` and `k`
 intertwine the pairings `μ` and `μ'`, then the raised morphisms intertwine the raised pairings. -/
