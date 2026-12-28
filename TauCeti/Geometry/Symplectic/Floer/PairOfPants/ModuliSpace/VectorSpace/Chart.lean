@@ -146,11 +146,9 @@ private theorem exists_openPartialHomeomorph_setOf_ae_floerConformal_of_mem_floe
   have hS := isOpen_thricePuncturedSphereReal
   -- The derivative of `w` is bounded in the cylindrical metric.
   obtain ⟨C, hC⟩ :=
-    (exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants hKH hH hB
+    exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPairsOfPants hKH hH hB
       (fun r ↦ forall_apply_of_forall_positiveEndChart_eq ω.Tames hJt (hJeq r)) hJeq hL hnd hKs hKt
-      hJ hw (l := (⊥ : Filter ℕ)) (fun _ ↦ hw)
-      (fun _ _ _ _ ↦ ⟨_, self_mem_nhdsWithin, eventually_bot⟩)
-      (fun _ _ _ _ ↦ ⟨_, self_mem_nhdsWithin, eventually_bot⟩) p hpt).1
+      hJ hw
   -- The zeroth-order term and the derivatives `J'` and `G'` are continuous on `S × V`.
   obtain ⟨hGc, hJ'c, hG'c⟩ := ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder
     (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) hS

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Prescrib
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 import TauCeti.Analysis.Calculus.FDeriv.Strip
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.CylindricalEnd.BandEnergy
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.EnergyBound
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Decay
@@ -92,6 +93,19 @@ private theorem tendsto_setLIntegral_enorm_fderiv_add_continuousValue_comp_posit
       w ∘ positiveEndChart r + ξ ∘ positiveEndChart r from rfl, fderiv_add (hd hw) (hd hx),
     add_apply]
 
+/-- Adding the continuous representative of `x ∈ W^{1,p}_0(S, V)`, `2 < p < ∞`, does not change the
+uniform limit of the loops of a map along an end. -/
+private theorem tendstoUniformly_add_continuousValue_comp_positiveEndChart
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V] {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞) {w : ℝ × ℝ → V}
+    (x : W1p V thricePuncturedSphereReal cylindricalWeight p) (r : Puncture) {y : ℝ → V}
+    (hwy : TendstoUniformly (fun s t ↦ (w ∘ positiveEndChart r) (s, t)) y atTop) :
+    TendstoUniformly (fun s t ↦
+      ((fun z ↦ w z + continuousValue p hasBoundedGeometry_cylindricalWeight x z) ∘
+        positiveEndChart r) (s, t)) y atTop := by
+  have h := hwy.add (tendstoUniformly_continuousValue_comp_positiveEndChart hp hpt x r)
+  rwa [show (y + fun _ ↦ 0) = y from add_zero _] at h
+
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : Puncture → ℝ → V → AlmostComplexStructure V}
@@ -168,10 +182,8 @@ theorem exists_add_continuousValue_mem_floerPairsOfPants
     (ω.floerOperator_eq_zero_iff J _ _ u z).1 (hufl z hz)
   have hξs : ContDiffOn ℝ (⊤ : ℕ∞) ξ thricePuncturedSphereReal :=
     (hus.sub hws).congr fun z _ ↦ (add_sub_cancel_left (w z) (ξ z)).symm
-  have hends (r : Puncture) :
-      TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) (y r) atTop := by
-    have h := (hwy r).add (tendstoUniformly_continuousValue_comp_positiveEndChart hp hpt x r)
-    rwa [show (y r + fun _ ↦ 0) = y r from add_zero _] at h
+  have hends (r : Puncture) :=
+    tendstoUniformly_add_continuousValue_comp_positiveEndChart hp hpt x r (hwy r)
   obtain ⟨E', -, hE'⟩ := exists_forall_mem_floerPairsOfPants_of_tendsto_hamiltonianAction (J := J)
     hKH hH hB hJt (hKs.of_le (hle (n := 1))) (hKt.of_le (hle (n := 1))) a
   refine ⟨⟨E', hE' u (hus.of_le (hle (n := 2))) hxB hufl' fun r ↦ ?_⟩, hends⟩
@@ -203,7 +215,9 @@ theorem exists_add_continuousValue_mem_floerPairsOfPants
   obtain ⟨κ, hκ, C, hC⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_exp_of_mem_floerPairsOfPants
       hKH hH hB hJet hJeq hL hnd hKs hKt hJ hw hwy
-  exact tendstoUniformly_fderiv_apply_one_zero_of_norm_le_exp hκ
-    (hC.mono fun s hs t ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs r t))
+  exact tendstoUniformly_fderiv_apply_one_zero (Metric.tendstoUniformly_iff.2 fun ε hε ↦
+    (hC.and ((Real.tendsto_const_mul_exp_neg_mul_atTop C hκ).eventually_lt_const hε)).mono
+      fun s hs t ↦ (dist_zero_left _).trans_lt
+        (((le_add_of_nonneg_left (norm_nonneg _)).trans (hs.1 r t)).trans_lt hs.2))
 
 end TauCeti.SymplecticForm

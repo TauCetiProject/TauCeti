@@ -44,6 +44,9 @@ in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Limit`.
   `exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants`: the same
   for members of `TauCeti.SymplecticForm.floerPairsOfPants` with fixed actions at the ends, together
   with a bound on the derivative of the limit in the cylindrical metric.
+* In the same namespace,
+  `exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPairsOfPants`: a Floer
+  pair of pants has bounded derivative in the cylindrical metric.
 
 ## References
 
@@ -220,6 +223,43 @@ variable {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → �
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : Puncture → ℝ → V → AlmostComplexStructure V}
   {B : Set V}
 
+/-- **A Floer pair of pants has bounded derivative in the cylindrical metric.** Let `K` be equal to
+`H_q(t) dt` beyond `T₀` on each end `q`, for `1`-periodic Hamiltonians `H_q`, and let the
+perturbation and `J(z, x)` be smooth on `S × V`, for `S = ℂ ∖ {0, 1}`. Suppose that beyond `T₀` the
+structures `J(z, x)` read in the positive end chart `φ'_r` of every end are `J_r(t, x)`, tamed by
+`ω` for `x` in the compact set `B`. Suppose that the suspended Hamiltonian vector field of every end
+Hamiltonian `H'_r` (`TauCeti.Floer.positiveEndHamiltonian`) is globally Lipschitz, so that its
+evolution is defined, and that every `1`-periodic orbit in `B` of every `H'_r` is nondegenerate.
+Then `ρ^(-1/2) ‖dv‖` is bounded on `S` for every Floer pair of pants `v` in `B`, for the cylindrical
+weight `ρ`. -/
+theorem exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPairsOfPants
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
+    (hJet : ∀ r t, ∀ x ∈ B, ω.Tames (Je r t x))
+    (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
+    {L : Puncture → ℝ≥0}
+    (hL : ∀ r, LipschitzWith (L r)
+      (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H r)))
+    (hnd : ∀ r, ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y t)) t) →
+      (∀ t, y t ∈ B) → IsNondegenerateFixedPt 𝓘(ℝ, V)
+        (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H r) (hL r) 0 1) (y 0))
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    {E : ℝ} {a : Puncture → ℝ} {v : ℝ × ℝ → V} (hv : v ∈ ω.floerPairsOfPants K J H B E a) :
+    ∃ C, ∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ v z‖ ≤ C :=
+  exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le
+    (contDiffOn_one_of_mem_floerPairsOfPants hv) fun r ↦
+      (exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants (hKH r) (hH r) hB
+        (hJet r) (hJeq r) (hL r) (hnd r) hKs hKt hJ hv).2
+
 /-- **Convergence of Floer pairs of pants in `W^{1,p}`.** Let `K` be equal to `H_q(t) dt` beyond
 `T₀` on each end `q`, for `1`-periodic Hamiltonians `H_q`, and let the perturbation and `J(z, x)` be
 smooth on `S × V`, for `S = ℂ ∖ {0, 1}`. Suppose that beyond `T₀` the structures `J(z, x)` read in
@@ -269,11 +309,10 @@ theorem exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floe
   -- The end Hamiltonians are smooth, as `K` is.
   have hHs (q : Puncture) := contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH q) (hH q)
     (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3)))
-  -- Along every end `v` converges to an orbit, of action `a_r`, and its derivative is bounded.
-  have hends (r : Puncture) :=
-    exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants (hKH r) (hH r) hB
-      (hJet r) (hJeq r) (hL r) (hnd r) hKs hKt hJ hv
-  choose y hyper hy hyB hyv hA using fun r ↦ (hends r).1
+  -- Along every end `v` converges to an orbit, of action `a_r`.
+  choose y hyper hy hyB hyv hA using fun r ↦
+    (exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants (hKH r) (hH r) hB
+      (hJet r) (hJeq r) (hL r) (hnd r) hKs hKt hJ hv).1
   -- The end structures are smooth and periodic, as `J` is.
   have hJe (r : Puncture) :=
     (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (n := 2) (hJ.of_le (hle (n := 2)))
@@ -287,7 +326,8 @@ theorem exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floe
   have hHd (q : Puncture) (t : ℝ) : Differentiable ℝ (H q t) :=
     ((hHs q).differentiable (by norm_num)).comp (differentiable_const t |>.prodMk differentiable_id)
   have hv₁ := contDiffOn_one_of_mem_floerPairsOfPants hv
-  refine ⟨exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le hv₁ fun r ↦ (hends r).2,
+  refine ⟨exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPairsOfPants
+      hKH hH hB hJet hJeq hL hnd hKs hKt hJ hv,
     eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_tendsto
       (fun r ↦ contDiff_uncurry_positiveEndHamiltonian (hHs r))
       (fun r ↦ periodic_positiveEndHamiltonian (hH r)) isOpen_univ hJe hJeper hB (subset_univ _)

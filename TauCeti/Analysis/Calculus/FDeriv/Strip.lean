@@ -9,10 +9,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.Topology.MetricSpace.ProperSpace.Real
 public import TauCeti.Topology.Compactness.Normed
-public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
 # Uniform derivative bounds on a strip of the plane
@@ -26,17 +24,17 @@ Over the compact segment this is continuity of the derivatives together with the
 (`IsCompact.eventually_forall_of_forall_eventually`). Off the slab the derivative of `k` is that of
 `l`, which is read back at one of the ends of the segment by the translation invariance.
 
+This is the uniform estimate behind straightening a concordance near an arc: there `k` and `l` are
+the concordance and the standard strip read in coordinates, which agree near the two ends of the
+time interval.
+
 A map on `(a, b) × ℝ` whose derivative has norm at most `C` has slices that vary
 `C`-Lipschitz continuously in the first coordinate
 (`TauCeti.dist_le_mul_abs_sub_of_norm_fderiv_le`), by the mean value inequality.
 
-A map whose derivative is exponentially close to that of a stationary cylinder `(s, t) ↦ y(t)` as
-`s → ∞` has derivative in `s` tending to zero, uniformly in `t`
-(`TauCeti.tendstoUniformly_fderiv_apply_one_zero_of_norm_le_exp`).
-
-This is the uniform estimate behind straightening a concordance near an arc: there `k` and `l` are
-the concordance and the standard strip read in coordinates, which agree near the two ends of the
-time interval.
+A map whose derivative approaches that of a stationary cylinder `(s, t) ↦ y(t)`, uniformly in `t`,
+has derivative in `s` tending to zero, uniformly in `t`
+(`TauCeti.tendstoUniformly_fderiv_apply_one_zero`).
 -/
 
 public section
@@ -109,23 +107,15 @@ theorem dist_le_mul_abs_sub_of_norm_fderiv_le {V : Type*} [NormedAddCommGroup V]
   rwa [Prod.mk_sub_mk, sub_self, Prod.norm_def, norm_zero, max_eq_left (norm_nonneg _),
     Real.norm_eq_abs, ← dist_eq_norm] at h
 
-/-- If the derivative of a map on the strip is exponentially close to that of a stationary
-cylinder, `(σ, τ) ↦ τ X(t)` at `(s, t)`, as `s → ∞`, then its derivative in `s` tends to zero,
-uniformly in `t`. -/
-theorem tendstoUniformly_fderiv_apply_one_zero_of_norm_le_exp {V : Type*}
-    [NormedAddCommGroup V] [NormedSpace ℝ V] {v : ℝ × ℝ → V} {X : ℝ → V} {C κ : ℝ} (hκ : 0 < κ)
-    (h : ∀ᶠ s in Filter.atTop, ∀ t, ‖fderiv ℝ v (s, t) -
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (X t)‖ ≤ C * Real.exp (-(κ * s))) :
-    TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t) (1, 0)) (fun _ ↦ 0) Filter.atTop := by
-  refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
-  filter_upwards [h, (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ).eventually_lt_const hε]
-    with s hs hsε t
-  rw [dist_zero_left]
-  refine lt_of_le_of_lt ?_ hsε
-  have h' := (fderiv ℝ v (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (X t)).le_opNorm (1, 0)
-  simp only [_root_.sub_apply, ContinuousLinearMap.smulRight_apply,
-    ContinuousLinearMap.coe_snd', zero_smul, sub_zero, Prod.norm_mk, norm_one, norm_zero,
-    zero_le_one, sup_of_le_left, mul_one] at h'
-  exact h'.trans (hs t)
+/-- If the derivative of a map on the strip approaches that of a stationary cylinder,
+`(σ, τ) ↦ τ X(t)` at `(s, t)`, uniformly in `t`, then its derivative in `s` tends to zero, uniformly
+in `t`. -/
+theorem tendstoUniformly_fderiv_apply_one_zero {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {l : Filter ℝ} {v : ℝ × ℝ → V} {X : ℝ → V}
+    (h : TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t) -
+      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (X t)) (fun _ ↦ 0) l) :
+    TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t) (1, 0)) (fun _ ↦ 0) l := by
+  simpa [Function.comp_def] using
+    (ContinuousLinearMap.apply ℝ V ((1, 0) : ℝ × ℝ)).uniformContinuous.comp_tendstoUniformly h
 
 end TauCeti
