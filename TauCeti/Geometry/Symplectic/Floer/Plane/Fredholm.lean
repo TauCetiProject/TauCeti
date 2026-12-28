@@ -408,7 +408,7 @@ private theorem sliceDefect_comp_realChart_positive_add_one (ω : SymplecticForm
 
 /-- **`J` is bounded along `u`** when it is continuous along a continuous `u`, and equal on the end
 `‖w‖ > r` to a continuous family `J_q(t)` of period one while `u` takes values in a compact set. -/
-theorem exists_forall_norm_le_of_end {K : Set V} (hK : IsCompact K)
+theorem exists_forall_norm_almostComplexStructure_le_of_periodic_end {K : Set V} (hK : IsCompact K)
     {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : Continuous fun q : ℝ × V ↦ (Jq q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hJqper : Periodic Jq 1) {J : ℝ × ℝ → V → AlmostComplexStructure V} {r : ℝ}
@@ -574,8 +574,9 @@ theorem isFredholm_floerConformalSobolevOperator_of_finite_energy_positive
     · rw [hJr z hz]
       exact hJqK _ _ (huK z hz)
   -- `J` is bounded along `u`, and so is the coefficient field on conformal jets.
-  obtain ⟨B, hB⟩ := exists_forall_norm_le_of_end hK hJq.continuous hJqper
-    (fun z ↦ (hJ1 z).continuousAt) hu1.continuous hJr huK
+  obtain ⟨B, hB⟩ :=
+    exists_forall_norm_almostComplexStructure_le_of_periodic_end hK hJq.continuous hJqper
+      (fun z ↦ (hJ1 z).continuousAt) hu1.continuous hJr huK
   have hM := ω.memLp_floerConformalJetCoeff_of_finite_energy_positive hH hHs3 hL hK hJq hJqper
     (fun t y hy ↦ (hJqK t y hy).tames) hJ1 hJr hu1 hu.contDiffOn huK hF hE hnd
   have hKs (z : ℝ × ℝ) : ContDiffAt ℝ 4 (uncurry fun z x ↦

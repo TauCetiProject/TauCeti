@@ -303,10 +303,7 @@ theorem IsCauchyRiemannField.surjective_iff (hM : IsCauchyRiemannField U ρ J M)
   obtain ⟨h, -, hcoker⟩ := hM.isFredholm_and_finrank_eq hρ hτ hp hpt hF
   have := h.finite_coker
   have := hF.finite_coker
-  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.range_eq_top,
-    ← Submodule.Quotient.subsingleton_iff, ← Module.finrank_zero_iff (R := ℝ), hcoker,
-    Module.finrank_zero_iff, Submodule.Quotient.subsingleton_iff, LinearMap.range_eq_top,
-    ContinuousLinearMap.coe_coe]
+  rw [surjective_iff_finrank_coker_eq_zero, hcoker, ← surjective_iff_finrank_coker_eq_zero]
 
 end CauchyRiemann
 

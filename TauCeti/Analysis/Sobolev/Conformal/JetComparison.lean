@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
 public import TauCeti.Analysis.Sobolev.JetOperator
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Function.WeightL2Isometry
@@ -226,17 +227,11 @@ theorem index_jetOperator_W1p_two_eq_H1 (hρ : IsWeight U ρ) :
 dimension: the isometry `TauCeti.ConformalSobolev.W1p.equivH1` carries one onto the other. -/
 theorem finrank_ker_jetOperator_W1p_two_eq_H1 (hρ : IsWeight U ρ) :
     Module.finrank ℝ ((jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL).ker =
-      Module.finrank ℝ ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).ker := by
-  refine (LinearEquiv.ofSubmodules (W1p.equivH1 V hρ).toLinearEquiv _ _ ?_).finrank_eq
-  rw [Submodule.map_equiv_eq_comap_symm]
-  ext y
-  have h : sqrtWeightL2Equiv V hρ ((jetOperator 2 (areaMeasure U ρ) M).comp
-      (W1p V U ρ 2).subtypeL ((W1p.equivH1 V hρ).symm y)) =
-        (jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL y := by
-    simpa using DFunLike.congr_fun (sqrtWeightL2Equiv_comp_jetOperator (M := M) hρ)
-      ((W1p.equivH1 V hρ).symm y)
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ← h, LinearIsometryEquiv.map_eq_zero_iff]
-  rfl
+      Module.finrank ℝ ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).ker :=
+  (LinearMap.kerEquivOfComp (W1p.equivH1 V hρ).toLinearEquiv
+    (sqrtWeightL2Equiv V hρ).toLinearEquiv
+    (congrArg ContinuousLinearMap.toLinearMap
+      (sqrtWeightL2Equiv_comp_jetOperator (M := M) hρ))).finrank_eq
 
 /-- A first-order operator is onto from the closure `TauCeti.ConformalSobolev.W1p` of the
 orthonormal jets if and only if it is onto from the closure `TauCeti.ConformalSobolev.H1` of the

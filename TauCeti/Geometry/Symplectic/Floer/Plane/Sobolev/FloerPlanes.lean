@@ -116,11 +116,12 @@ private theorem exists_forall_norm_le_and_norm_fderiv_le_of_mem_floerPlanes
   set φ := realChart positive.cylindricalEndLift
   set f : ℝ × ℝ → V →L[ℝ] V := fun z ↦ (J z (v z)).toLinearMap.toContinuousLinearMap
   set G : ℝ × V → V →L[ℝ] V := fun p ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap
-  obtain ⟨C₀, hC₀⟩ := exists_forall_norm_le_of_end hB hJe.continuous hJeper
-    (fun z ↦ hJ₁.continuous.continuousAt) hv₁.continuous
-    (fun _ ↦ positive.apply_eq_of_forall_realChart_cylindricalEndLift_eq
-      fun ζ hζ ↦ hJeq ζ (by simpa using hζ.le))
-    fun z _ ↦ apply_mem_of_mem_floerPlanes hv z
+  obtain ⟨C₀, hC₀⟩ :=
+    exists_forall_norm_almostComplexStructure_le_of_periodic_end hB hJe.continuous hJeper
+      (fun z ↦ hJ₁.continuous.continuousAt) hv₁.continuous
+      (fun _ ↦ positive.apply_eq_of_forall_realChart_cylindricalEndLift_eq
+        fun ζ hζ ↦ hJeq ζ (by simpa using hζ.le))
+      fun z _ ↦ apply_mem_of_mem_floerPlanes hv z
   -- The derivative of `G` is bounded on the compact set `[0, 1] × B`, and `f ∘ φ = G(t, v ∘ φ)`.
   obtain ⟨CG, hCG⟩ := (isCompact_Icc.prod hB).exists_bound_of_continuousOn
     (hJe.continuous_fderiv two_ne_zero).continuousOn
