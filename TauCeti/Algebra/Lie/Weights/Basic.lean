@@ -343,7 +343,7 @@ theorem exists_mem_weightSpace_map_mk' {N N' : LieSubmodule R L M} {χ : H → R
     (hx : x ∈ weightSpace M χ) (hxN : x ∈ N ⊔ N') :
     ∃ y ∈ weightSpace (N'.map (Quotient.mk' N)) χ, (y : M ⧸ N) = Quotient.mk' N x := by
   have hxN' := mem_map_of_mem (f := Quotient.mk' N) hxN
-  rw [Quotient.map_mk'_sup_left] at hxN'
+  rw [LieSubmodule.map_sup, Quotient.map_mk'_self, bot_sup_eq] at hxN'
   exact (toSubmodule_map_weightSpace_incl (N'.map (Quotient.mk' N)) χ).ge
     ⟨map_weightSpace_le ((Quotient.mk' N).restrictLie H) χ ⟨x, hx, rfl⟩, hxN'⟩
 
