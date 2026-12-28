@@ -9,9 +9,8 @@ public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
-import TauCeti.Analysis.Calculus.ContDiff.NearCompact
+import TauCeti.Analysis.Calculus.ContDiff.Compact
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.DerivativeBound
 import TauCeti.Geometry.Manifold.Riemannian.LocalContraction
@@ -26,13 +25,15 @@ estimates used in local arguments hold with constants that do not depend on `x`:
 * the differential of the chart at `x` and its inverse are bounded, for a second continuous
   Riemannian metric `g` on `M`, such as a metric adapted to a dynamical system;
 * the chart is defined over the ball of a fixed radius around the image of `x`, and is
-  bi-Lipschitz there for the distance of `M`.
+  bi-Lipschitz there for the distance of `M`;
+* the ball of the same radius around `x` in `M` lies in the source of the chart, and the distance of
+  the images of `x` and of a point `y` of this ball is at most a constant times that of `x` and `y`.
 
 These data are collected in `TauCeti.Manifold.UniformCharts`, and exist by
 `TauCeti.Manifold.nonempty_uniformCharts`. If `h` is a `C¹` map of `M` which maps `Λ` into itself,
 its expressions in the charts at `x` and at `h x` are `C¹` near the image of `x`, and their
 derivatives are uniformly close to that at the image of `x`
-(`TauCeti.Manifold.UniformCharts.eventually_transition`).
+(`TauCeti.Manifold.UniformCharts.eventually_norm_fderiv_writtenInCharts_sub_lt`).
 
 The chart `chartAt H x` at `x` itself has no such uniformity, since it need not depend on `x` in any
 regular way.
@@ -52,7 +53,9 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 /-- Charts at the points of a set `Λ`, taken from finitely many extended charts, with uniform
 constants: `K` bounds the differentials of the charts and their inverses for the metric `g`, and
 the Lipschitz constants of the charts and their inverses for the distance of `M`; `radius` is the
-radius of balls on which the inverse charts are defined and bi-Lipschitz. -/
+radius of balls in `E` on which the inverse charts are defined and bi-Lipschitz, and of balls in `M`
+around the points `x` which lie in the source of the chart at `x`, with a Lipschitz bound for the
+distances to `x`. -/
 @[ext]
 structure UniformCharts (g : ContinuousRiemannianMetric E (TangentSpace I : M → Type _))
     (Λ : Set M) where
@@ -60,7 +63,9 @@ structure UniformCharts (g : ContinuousRiemannianMetric E (TangentSpace I : M �
   center : Λ → M
   /-- The bound for the charts. -/
   K : ℝ≥0
-  /-- The radius of the balls on which the inverse charts are defined and bi-Lipschitz. -/
+  /-- The radius of the balls in `E`, around the images of the points `x`, on which the inverse
+  charts are defined and bi-Lipschitz, and of the balls in `M`, around the points `x`, which lie in
+  the sources of the charts. -/
   radius : ℝ
   radius_pos : 0 < radius
   finite_range_center : (range center).Finite
@@ -165,15 +170,6 @@ variable {g : ContinuousRiemannianMetric E (TangentSpace I : M → Type _)} {Λ 
 theorem mem_source (x : Λ) : (x : M) ∈ (extChartAt I (A.center x)).source :=
   (A.edist_extChartAt_le x x (by simpa using A.radius_pos)).1
 
-/-- The differential at `x ∈ Λ` of the chart at `x` is invertible. -/
-theorem exists_continuousLinearEquiv (x : Λ) :
-    ∃ J : TangentSpace I (x : M) ≃L[ℝ] E,
-      ∀ v, J v = mvfderiv I (extChartAt I (A.center x)) (x : M) v := by
-  obtain ⟨J, hJ⟩ := isInvertible_mfderiv_extChartAt (A.mem_source x)
-  refine ⟨J.trans (NormedSpace.fromTangentSpace _), fun v ↦ ?_⟩
-  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, ← hJ, ContinuousLinearEquiv.trans_apply,
-    ContinuousLinearEquiv.coe_coe]
-
 /-- The points of `Λ` with the same centre `p` have their closure in the source of the chart at `p`,
 since the points near one of them, at a distance that does not depend on it, lie there. -/
 private theorem closure_center_preimage_subset (p : M) :
@@ -183,9 +179,10 @@ private theorem closure_center_preimage_subset (p : M) :
   rw [edist_comm] at hxy
   exact (A.edist_extChartAt_le x y hxy).1
 
-/-- The estimates of `eventually_transition` for one pair of charts and a compact set. -/
-private theorem eventually_transition_of_isCompact [I.Boundaryless] {h : M → M}
-    (hh : ContMDiff I I 1 h) {p q : M} {Q : Set M}
+/-- The estimates of `eventually_norm_fderiv_writtenInCharts_sub_lt` for one pair of charts and a
+compact set. -/
+private theorem eventually_norm_fderiv_writtenInCharts_sub_lt_of_isCompact [I.Boundaryless]
+    {h : M → M} (hh : ContMDiff I I 1 h) {p q : M} {Q : Set M}
     (hQ : IsCompact Q) (hp : Q ⊆ (extChartAt I p).source)
     (hq : MapsTo h Q (extChartAt I q).source) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ x ∈ Q, ∀ a ∈ ball (extChartAt I p x) ρ,
@@ -220,7 +217,7 @@ with `h(Λ) ⊆ Λ`. For `ε > 0` and all small `ρ > 0`, for every `x ∈ Λ`, 
 charts at `x` and at `h x` is defined and `C¹` at the points of the ball of radius `ρ` around the
 image of `x`, and its values and derivatives there differ by less than `ε` from those at the image
 of `x`. -/
-theorem eventually_transition [I.Boundaryless] {h : M → M}
+theorem eventually_norm_fderiv_writtenInCharts_sub_lt [I.Boundaryless] {h : M → M}
     (hh : ContMDiff I I 1 h) (hΛ : IsCompact Λ) (hmaps : MapsTo h Λ Λ) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ x : Λ, ∀ a ∈ ball (extChartAt I (A.center x) x) ρ,
       let q := A.center ⟨h x, hmaps x.property⟩
@@ -240,7 +237,8 @@ theorem eventually_transition [I.Boundaryless] {h : M → M}
   -- it is enough to treat the finitely many pairs of centres
   have key := (eventually_all_finite A.finite_range_center).2 fun p _ ↦
     (eventually_all_finite A.finite_range_center).2 fun q _ ↦
-      eventually_transition_of_isCompact (I := I) (p := p) (q := q) (Q := N p ∩ h ⁻¹' N q) hh
+      eventually_norm_fderiv_writtenInCharts_sub_lt_of_isCompact (I := I) (p := p) (q := q)
+        (Q := N p ∩ h ⁻¹' N q) hh
         ((hN p).inter_right ((hN q).isClosed.preimage hh.continuous))
         (inter_subset_left.trans (A.closure_center_preimage_subset p))
         (fun _ hx ↦ A.closure_center_preimage_subset q hx.2) hε
@@ -250,7 +248,7 @@ theorem eventually_transition [I.Boundaryless] {h : M → M}
 
 /-- The chain rule for the expression of a map `h` in uniform charts: at the image of `x`, its
 derivative is the differential of `h` at `x`, read in the differentials of the charts. -/
-theorem fderiv_transition_apply {h : M → M} {x : Λ} (hhx : h x ∈ Λ)
+theorem fderiv_writtenInCharts_apply {h : M → M} {x : Λ} (hhx : h x ∈ Λ)
     (hh : MDifferentiableAt I I h x)
     (hG : DifferentiableAt ℝ
       (extChartAt I (A.center ⟨h x, hhx⟩) ∘ h ∘ (extChartAt I (A.center x)).symm)

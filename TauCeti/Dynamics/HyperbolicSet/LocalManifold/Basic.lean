@@ -148,7 +148,7 @@ structure IsLocalStableManifoldFamily (g : RiemannianMetric (TangentSpace I : M 
     MapsTo f (localPlaque g φ x r) (localPlaque g φ ⟨f x, hf x.property⟩ (lam * r))
   edist_iterate_le : ∀ x, ∀ y ∈ localPlaque g φ x r₀, ∀ y' ∈ localPlaque g φ x r₀, ∀ n : ℕ,
     edist (f^[n] y) (f^[n] y') ≤ (C * lam ^ n : ℝ≥0) * edist y y'
-  mem_localPlaque : ∀ x : Λ, ∀ r, 0 < r → r ≤ r₀ → ∀ y,
+  mem_localPlaque_of_forall_edist_le : ∀ x : Λ, ∀ r, 0 < r → r ≤ r₀ → ∀ y,
     (∀ n : ℕ, edist (f^[n] x) (f^[n] y) ≤ ENNReal.ofReal (r / K)) → y ∈ localPlaque g φ x r
   edist_iterate_le_of_mem : ∀ x : Λ, ∀ r ≤ r₀, ∀ y ∈ localPlaque g φ x r, ∀ n : ℕ,
     edist (f^[n] x) (f^[n] y) ≤ ENNReal.ofReal (K * r)
@@ -180,8 +180,8 @@ theorem mono (h : IsLocalStableManifoldFamily g hf P r₀ K C lam φ) {r₁ : �
   edist_iterate_le x y hy y' hy' n :=
     (h.edist_iterate_le x y (localPlaque_mono hr hy) y' (localPlaque_mono hr hy') n).trans
       (by gcongr)
-  mem_localPlaque x r hr₀ hr' y hy := by
-    refine h.mem_localPlaque x r hr₀ (hr'.trans hr) y fun n ↦ (hy n).trans ?_
+  mem_localPlaque_of_forall_edist_le x r hr₀ hr' y hy := by
+    refine h.mem_localPlaque_of_forall_edist_le x r hr₀ (hr'.trans hr) y fun n ↦ (hy n).trans ?_
     have : (0 : ℝ) < K := by exact_mod_cast one_pos.trans_le h.one_le_K
     gcongr
   edist_iterate_le_of_mem x r hr' y hy n := by
@@ -206,11 +206,10 @@ theorem tendsto_edist_iterate (h : IsLocalStableManifoldFamily g hf P r₀ K C l
     fun n ↦ h.edist_iterate_le x y hy y' hy' n
 
 /-- The restriction of `φ x` to the closed ball of radius `r₀` is an embedding. -/
-theorem isEmbedding [FiniteDimensional ℝ E]
-    (h : IsLocalStableManifoldFamily g hf P r₀ K C lam φ) (x : Λ) :
+theorem isEmbedding (h : IsLocalStableManifoldFamily g hf P r₀ K C lam φ) (x : Λ)
+    [FiniteDimensional ℝ (P x)] :
     Topology.IsEmbedding fun v : {v : P x | √(g.inner x v v) ≤ r₀} ↦ φ x v := by
   have := I.t1Space M
-  have : FiniteDimensional ℝ (TangentSpace I (x : M)) := inferInstanceAs (FiniteDimensional ℝ E)
   have := isCompact_iff_compactSpace.1 (g.isCompact_setOf_sqrt_inner_le (P x) r₀)
   refine (Continuous.isClosedEmbedding ?_ ?_).isEmbedding
   · exact continuousOn_iff_continuous_domRestrict.1
@@ -232,7 +231,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 theorem IsLocalStableManifoldFamily.localStableSet_subset_localPlaque
     (h : IsLocalStableManifoldFamily g hf P r₀ K C lam φ) (x : Λ) (hr : 0 < r) (hr₀ : r ≤ r₀) :
     localStableSet f x (r / K) ⊆ localPlaque g φ x r := fun y hy ↦
-  h.mem_localPlaque x r hr hr₀ y fun n ↦ by
+  h.mem_localPlaque_of_forall_edist_le x r hr hr₀ y fun n ↦ by
     rw [edist_dist]
     exact ENNReal.ofReal_le_ofReal (mem_localStableSet_iff.1 hy n)
 

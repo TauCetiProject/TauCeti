@@ -67,10 +67,11 @@ of the product; the factor `1 + γ` in `μ'` compares the two norms on the unsta
 * `TauCeti.HadamardPerron.IsHadamardPerronFamily.eqOn`: uniqueness of the family.
 * `TauCeti.HadamardPerron.IsHadamardPerronFamily.fderiv_zero_eq_zero`: if the derivative of every
   `f n` at zero is the split linear map, then the graphs are tangent to `E` at zero.
-* `TauCeti.HadamardPerron.exists_isC1PerturbedSplit_of_norm_fderiv_sub_le`: a map whose derivatives
-  are close to that at zero satisfies the hypotheses of the theorem.
+* `TauCeti.HadamardPerron.exists_isC1PerturbedSplit_of_norm_fderiv_sub_le`: a map whose
+  derivative at zero preserves `U` and `Uᗮ`, and whose derivatives on the box are close to that at
+  zero, is a `C¹` perturbation of the split linear map given by its derivative at zero.
 * `TauCeti.HadamardPerron.IsC1PerturbedSplit.mul_norm_projection_le`: expansion of the components in
-  `E` on a graph.
+  `E` on the graph of a map of small slope.
 * `TauCeti.HadamardPerron.RateConditions.exists_isHadamardPerronFamily`: the theorem for given
   constants, complete subspaces and surjective linear parts `A n`.
 * `TauCeti.HadamardPerron.exists_isHadamardPerronFamily_of_surjective`: the theorem for complete
@@ -226,12 +227,9 @@ theorem hadamardPerronBox_subset_ball [E.HasOrthogonalProjection] :
     hadamardPerronBox E Eᗮ r ⊆ ball (0 : V) (2 * r) := by
   intro z hz
   rw [mem_ball_zero_iff]
-  have h := norm_add_le (E.orthogonalProjectionOnto z : V) (Eᗮ.orthogonalProjectionOnto z : V)
-  have hsum : (E.orthogonalProjectionOnto z : V) + (Eᗮ.orthogonalProjectionOnto z : V) = z :=
-    E.starProjection_add_starProjection_orthogonal z
-  rw [hsum] at h
+  have h : ‖z‖ ≤ ‖E.orthogonalProjectionOnto z‖ + ‖Eᗮ.orthogonalProjectionOnto z‖ := by
+    simpa using E.dist_le_dist_orthogonalProjectionOnto_add_dist z 0
   obtain ⟨h₁, h₂⟩ := mem_hadamardPerronBox.1 hz
-  rw [Submodule.norm_coe, Submodule.norm_coe] at h
   linarith
 
 end BoxGraph
@@ -496,9 +494,9 @@ end Transport
 /-- **Perturbations of the derivative at zero.** Let `U` be a subspace with an orthogonal
 projection, and let `f` be a map with `f 0 = 0`, whose derivative at zero maps `U` and `Uᗮ` into
 themselves, expands the vectors of `U` at least by `μ` and those of `Uᗮ` at most by `λ`. If `f` is
-`C¹` on the box and its derivatives there differ by at most `δ` from that at zero, then `f`
-satisfies the hypotheses of the Hadamard–Perron theorem, and the split linear map in them is the
-derivative at zero. -/
+`C¹` on the box of radius `r` and its derivatives there differ by at most `δ` from that at zero,
+then on this box `f` is a `C¹` perturbation, with constants `μ`, `λ` and `δ`, of a split linear map,
+in the sense of `IsC1PerturbedSplit`, and the split linear map is the derivative at zero. -/
 theorem exists_isC1PerturbedSplit_of_norm_fderiv_sub_le {U : Submodule ℝ V}
     [U.HasOrthogonalProjection] {f : V → V} {μ lam : ℝ} {δ : ℝ≥0} {r : ℝ} (h0 : f 0 = 0)
     (hf : ContDiffOn ℝ 1 f (hadamardPerronBox U Uᗮ r)) (hU : ∀ u ∈ U, fderiv ℝ f 0 u ∈ U)
@@ -508,16 +506,15 @@ theorem exists_isC1PerturbedSplit_of_norm_fderiv_sub_le {U : Submodule ℝ V}
     ∃ (A : U →L[ℝ] U) (B : Uᗮ →L[ℝ] Uᗮ), IsC1PerturbedSplit U Uᗮ A B μ lam δ r f ∧
       ∀ (x : U) (y : Uᗮ), fderiv ℝ f 0 (x + y : V) = A x + B y := by
   set T := fderiv ℝ f 0
-  let A : U →L[ℝ] U := (T ∘L U.subtypeL).codRestrict U fun u ↦ hU u u.property
-  let B : Uᗮ →L[ℝ] Uᗮ := (T ∘L Uᗮ.subtypeL).codRestrict Uᗮ fun u ↦ hU' u u.property
-  have hA (u : U) : (A u : V) = T u := rfl
-  have hB (u : Uᗮ) : (B u : V) = T u := rfl
-  have hT (x : U) (y : Uᗮ) : T (x + y : V) = A x + B y := by rw [map_add, hA, hB]
+  let A : U →L[ℝ] U := T.restrict hU
+  let B : Uᗮ →L[ℝ] Uᗮ := T.restrict hU'
+  have hT (x : U) (y : Uᗮ) : T (x + y : V) = A x + B y := by
+    rw [map_add, ContinuousLinearMap.coe_restrict_apply, ContinuousLinearMap.coe_restrict_apply]
   -- the components of `T z` are the images under `A` and `B` of the components of `z`
   have hTz (z : V) : T z =
       A (U.orthogonalProjectionOnto z) + B (Uᗮ.orthogonalProjectionOnto z) := by
-    rw [← hT]
-    exact congrArg T (U.starProjection_add_starProjection_orthogonal z).symm
+    rw [← hT, Submodule.coe_orthogonalProjectionOnto_apply,
+      Submodule.coe_orthogonalProjectionOnto_apply, U.starProjection_add_starProjection_orthogonal]
   have hA' : A ∘L U.orthogonalProjectionOnto = U.orthogonalProjectionOnto ∘L T := by
     ext1 z
     simp only [ContinuousLinearMap.comp_apply]
@@ -567,8 +564,9 @@ theorem IsC1PerturbedSplit.surjective {E F : Submodule ℝ V} [FiniteDimensional
   rw [hx₀, norm_zero] at hx'
   exact norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right hx' hμ)
 
-/-- A perturbed split map expands the components in `E` of the points of an invariant graph at least
-by the factor `μ - (1 + γ) δ`, where `γ` is the slope of the graph. -/
+/-- Let `φ : E → F` be a map of slope at most `γ` with `φ 0 = 0`, which maps the ball of radius `r`
+into the ball of radius `r`. If `δ (1 + γ) ^ 2 ≤ γ (μ - λ)`, then a perturbed split map expands the
+components in `E` of the points of the graph of `φ` at least by the factor `μ - (1 + γ) δ`. -/
 theorem IsC1PerturbedSplit.mul_norm_projection_le {E F : Submodule ℝ V}
     [E.HasOrthogonalProjection] [F.HasOrthogonalProjection] (hEF : Eᗮ = F) {A : E →L[ℝ] E}
     {B : F →L[ℝ] F} {μ lam : ℝ} {γ δ : ℝ≥0} {r : ℝ} {f : V → V}

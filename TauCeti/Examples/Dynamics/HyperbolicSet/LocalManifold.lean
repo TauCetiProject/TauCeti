@@ -103,9 +103,16 @@ end Plaque
 
 noncomputable section
 
-/-- The Jordan block `(x, y) ↦ (x / 2 + y, y / 2)` of `ℝ²`, with eigenvalue `1/2`. -/
-def jordanHalf (x : EuclideanSpace ℝ (Fin 2)) : EuclideanSpace ℝ (Fin 2) :=
-  !₂[x 0 / 2 + x 1, x 1 / 2]
+/-- The Jordan block `(x, y) ↦ (x / 2 + y, y / 2)` of `ℝ²`, with eigenvalue `1/2`, as a continuous
+linear automorphism. -/
+def jordanHalf : EuclideanSpace ℝ (Fin 2) ≃L[ℝ] EuclideanSpace ℝ (Fin 2) :=
+  LinearEquiv.toContinuousLinearEquiv
+    { toFun x := !₂[x 0 / 2 + x 1, x 1 / 2]
+      invFun x := !₂[2 * x 0 - 4 * x 1, 2 * x 1]
+      map_add' x y := by ext i; fin_cases i <;> simp <;> ring
+      map_smul' c x := by ext i; fin_cases i <;> simp <;> ring
+      left_inv x := by ext i; fin_cases i <;> simp <;> ring
+      right_inv x := by ext i; (fin_cases i <;> simp); ring }
 
 @[simp]
 theorem jordanHalf_apply_zero (x : EuclideanSpace ℝ (Fin 2)) : jordanHalf x 0 = x 0 / 2 + x 1 := by
@@ -115,8 +122,18 @@ theorem jordanHalf_apply_zero (x : EuclideanSpace ℝ (Fin 2)) : jordanHalf x 0 
 theorem jordanHalf_apply_one (x : EuclideanSpace ℝ (Fin 2)) : jordanHalf x 1 = x 1 / 2 := by
   simp [jordanHalf]
 
+@[simp]
+theorem jordanHalf_symm_apply_zero (x : EuclideanSpace ℝ (Fin 2)) :
+    jordanHalf.symm x 0 = 2 * x 0 - 4 * x 1 := by
+  simp [jordanHalf]
+
+@[simp]
+theorem jordanHalf_symm_apply_one (x : EuclideanSpace ℝ (Fin 2)) :
+    jordanHalf.symm x 1 = 2 * x 1 := by
+  simp [jordanHalf]
+
 theorem iterate_jordanHalf (n : ℕ) (x : EuclideanSpace ℝ (Fin 2)) :
-    jordanHalf^[n] x = (1 / 2 : ℝ) ^ n • !₂[x 0 + 2 * n * x 1, x 1] := by
+    (⇑jordanHalf)^[n] x = (1 / 2 : ℝ) ^ n • !₂[x 0 + 2 * n * x 1, x 1] := by
   induction n with
   | zero => ext i; fin_cases i <;> simp
   | succ n ih =>
@@ -128,10 +145,26 @@ theorem iterate_jordanHalf (n : ℕ) (x : EuclideanSpace ℝ (Fin 2)) :
 def cornerVector : EuclideanSpace ℝ (Fin 2) :=
   !₂[1, √7 - 2]
 
+@[simp]
+theorem cornerVector_apply_zero : cornerVector 0 = 1 := by
+  simp [cornerVector]
+
+@[simp]
+theorem cornerVector_apply_one : cornerVector 1 = √7 - 2 := by
+  simp [cornerVector]
+
 /-- The normal `Bᵀ B v` at `v = (1, √7 - 2)` of the ellipse `|B x| = |B v|`, where `B` is the Jordan
 block. -/
 def cornerNormal : EuclideanSpace ℝ (Fin 2) :=
   !₂[(√7 - 2) / 2 + 1 / 4, 5 / 4 * (√7 - 2) + 1 / 2]
+
+@[simp]
+theorem cornerNormal_apply_zero : cornerNormal 0 = (√7 - 2) / 2 + 1 / 4 := by
+  simp [cornerNormal]
+
+@[simp]
+theorem cornerNormal_apply_one : cornerNormal 1 = 5 / 4 * (√7 - 2) + 1 / 2 := by
+  simp [cornerNormal]
 
 private theorem sq_sqrt_seven_sub_two : (√7 - 2) ^ 2 = 3 - 4 * (√7 - 2) := by
   have := Real.sq_sqrt (show (0 : ℝ) ≤ 7 by norm_num)
@@ -144,21 +177,21 @@ private theorem sqrt_seven_sub_two_mem : √7 - 2 ∈ Ioo (3 / 5 : ℝ) (7 / 10)
 
 theorem inner_cornerNormal (y : EuclideanSpace ℝ (Fin 2)) :
     ⟪cornerNormal, y⟫_ℝ = ⟪jordanHalf cornerVector, jordanHalf y⟫_ℝ := by
-  simp [cornerNormal, cornerVector, PiLp.inner_apply, Fin.sum_univ_two]
+  simp [PiLp.inner_apply, Fin.sum_univ_two]
   ring
 
 private theorem norm_sq_cornerVector : ‖cornerVector‖ ^ 2 = 1 + (√7 - 2) ^ 2 := by
-  simp [cornerVector, EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
+  simp [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
 
 /-- The Jordan block preserves the norm of `(1, √7 - 2)`. -/
 theorem norm_jordanHalf_cornerVector : ‖jordanHalf cornerVector‖ = ‖cornerVector‖ := by
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sq_cornerVector]
-  simp [cornerVector, EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
+  simp [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
   linarith [sq_sqrt_seven_sub_two]
 
 /-- The iterates of the Jordan block do not increase the norm of `(1, √7 - 2)`. -/
 theorem norm_iterate_jordanHalf_cornerVector_le (n : ℕ) :
-    ‖jordanHalf^[n] cornerVector‖ ≤ ‖cornerVector‖ := by
+    ‖(⇑jordanHalf)^[n] cornerVector‖ ≤ ‖cornerVector‖ := by
   have hs := sq_sqrt_seven_sub_two
   obtain ⟨hs₁, hs₂⟩ := sqrt_seven_sub_two_mem
   have key : (1 + 2 * n * (√7 - 2)) ^ 2 + (√7 - 2) ^ 2 ≤ 4 ^ n * (1 + (√7 - 2) ^ 2) := by
@@ -179,7 +212,7 @@ theorem norm_iterate_jordanHalf_cornerVector_le (n : ℕ) :
     norm_sq_cornerVector, norm_pow, ← pow_mul, mul_comm n 2, pow_mul]
   have h4 : ‖(1 / 2 : ℝ)‖ ^ 2 = 4⁻¹ := by norm_num
   rw [h4, inv_pow, inv_mul_le_iff₀ (by positivity)]
-  simpa [cornerVector, EuclideanSpace.norm_sq_eq, Fin.sum_univ_two] using key
+  simpa [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two] using key
 
 /-- **The local stable set of a Jordan block has a corner.** Let `B` be the Jordan block with
 eigenvalue `1/2`, `v = (1, √7 - 2)` and `w = Bᵀ B v`. For `ε ≥ 0` the point `ε v` lies in the local
@@ -191,15 +224,10 @@ theorem localStableSet_jordanHalf_corner {ε : ℝ} (hε : 0 ≤ ε) :
         ⟪cornerVector, y⟫_ℝ ≤ ⟪cornerVector, ε • cornerVector⟫_ℝ ∧
           ⟪cornerNormal, y⟫_ℝ ≤ ⟪cornerNormal, ε • cornerVector⟫_ℝ) ∧
       LinearIndependent ℝ ![cornerVector, cornerNormal] := by
-  have h0 (n : ℕ) : jordanHalf^[n] 0 = 0 := by
-    rw [iterate_jordanHalf]
-    ext i
-    fin_cases i <;> simp
+  have h0 (n : ℕ) : (⇑jordanHalf)^[n] 0 = 0 := iterate_fixed (map_zero _) n
   have hsmul (n : ℕ) (x : EuclideanSpace ℝ (Fin 2)) :
-      jordanHalf^[n] (ε • x) = ε • jordanHalf^[n] x := by
-    simp only [iterate_jordanHalf]
-    ext i
-    fin_cases i <;> simp <;> ring
+      (⇑jordanHalf)^[n] (ε • x) = ε • (⇑jordanHalf)^[n] x :=
+    ((Semiconj.iterate_right (f := (ε • ·)) (fun y ↦ (map_smul jordanHalf ε y).symm) n) x).symm
   refine ⟨mem_localStableSet_iff.2 fun n ↦ ?_, fun y hy ↦ ⟨?_, ?_⟩, ?_⟩
   · rw [h0, dist_zero_left, hsmul, norm_smul, Real.norm_of_nonneg hε]
     exact mul_le_mul_of_nonneg_left (norm_iterate_jordanHalf_cornerVector_le n) hε
@@ -222,8 +250,9 @@ theorem localStableSet_jordanHalf_corner {ε : ℝ} (hε : 0 ≤ ε) :
     intro a b hab
     have h₀ := congrArg (· 0) hab
     have h₁ := congrArg (· 1) hab
-    simp only [cornerVector, cornerNormal, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
-      PiLp.zero_apply, Matrix.cons_val_zero, Matrix.cons_val_one, mul_one] at h₀ h₁
+    simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, PiLp.zero_apply,
+      cornerVector_apply_zero, cornerVector_apply_one, cornerNormal_apply_zero,
+      cornerNormal_apply_one, mul_one] at h₀ h₁
     have hs := sq_sqrt_seven_sub_two
     obtain ⟨hs₁, -⟩ := sqrt_seven_sub_two_mem
     generalize √7 - 2 = s at *

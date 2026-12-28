@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HadamardPerron.Perm
+import TauCeti.Analysis.InnerProductSpace.Projection.Chord
 
 /-!
 # Local manifolds from the Hadamard–Perron theorem in charts along orbits
@@ -42,8 +43,8 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.HadamardPerron
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  {ι M : Type*} [PseudoEMetricSpace M]
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {ι M : Type*}
+  [PseudoEMetricSpace M]
 
 /-- `IsOrbitChart f e pt s F K ρ r` says that the maps `s i : V → M` are parametrisations around the
 points `pt i`, with constants that do not depend on `i`, in which `f⁻¹` is expressed by the maps
@@ -62,16 +63,18 @@ structure IsOrbitChart (f : M ≃ M) (e : Equiv.Perm ι) (pt : ι → M) (s : ι
   exists_eq : ∀ i y, edist (pt i) y < ENNReal.ofReal ρ → K * edist (pt i) y < ENNReal.ofReal ρ →
     ∃ z ∈ ball (0 : V) ρ, s i z = y
   mem_ball : ∀ i, ∀ z ∈ ball (0 : V) (2 * r), F i z ∈ ball (0 : V) ρ
-  apply_transition : ∀ i, ∀ z ∈ ball (0 : V) (2 * r), s (e i) (F i z) = f.symm (s i z)
+  apply_eq_symm_apply : ∀ i, ∀ z ∈ ball (0 : V) (2 * r), s (e i) (F i z) = f.symm (s i z)
 
 /-- The plaque of radius `t`: the image under a parametrisation `s` of the points of the graph of
 `φ` whose component in `U` has norm at most `t`. -/
-def plaque {U : Submodule ℝ V} (r : ℝ) (s : V → M) (φ : U → Uᗮ) (t : ℝ) : Set M :=
+def plaque {U : Submodule ℝ V} [U.HasOrthogonalProjection] (r : ℝ) (s : V → M)
+    (φ : U → Uᗮ) (t : ℝ) : Set M :=
   s '' {z ∈ hadamardPerronGraph r φ | ‖U.orthogonalProjectionOnto z‖ ≤ t}
 
 omit [PseudoEMetricSpace M] in
 @[simp]
-theorem mem_plaque_iff {U : Submodule ℝ V} {r : ℝ} {s : V → M} {φ : U → Uᗮ} {t : ℝ} {y : M} :
+theorem mem_plaque_iff {U : Submodule ℝ V} [U.HasOrthogonalProjection] {r : ℝ} {s : V → M}
+    {φ : U → Uᗮ} {t : ℝ} {y : M} :
     y ∈ plaque r s φ t ↔
       ∃ z ∈ hadamardPerronGraph r φ, ‖U.orthogonalProjectionOnto z‖ ≤ t ∧ s z = y := by
   simp only [plaque, mem_image, mem_ofPred_eq, and_assoc]
@@ -79,9 +82,10 @@ theorem mem_plaque_iff {U : Submodule ℝ V} {r : ℝ} {s : V → M} {φ : U →
 namespace IsOrbitChart
 
 variable {f : M ≃ M} {e : Equiv.Perm ι} {pt : ι → M} {s : ι → V → M} {F : ι → V → V} {K : ℝ≥0}
-  {ρ r : ℝ} {U : ι → Submodule ℝ V} {γ : ℝ≥0} {lam' μ' θ : ℝ} {φ : ∀ i, U i → (U i)ᗮ}
+  {ρ r : ℝ} {U : ι → Submodule ℝ V} [∀ i, (U i).HasOrthogonalProjection] {γ : ℝ≥0}
+  {lam' μ' θ : ℝ} {φ : ∀ i, U i → (U i)ᗮ}
 
-omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
+omit [InnerProductSpace ℝ V] in
 theorem ball_subset (hs : IsOrbitChart f e pt s F K ρ r) : ball (0 : V) (2 * r) ⊆ ball 0 ρ :=
   ball_subset_ball hs.two_mul_le
 
@@ -91,15 +95,12 @@ theorem graph_subset_ball (hs : IsOrbitChart f e pt s F K ρ r)
   ((hadamardPerronGraph_subset_hadamardPerronBox rfl (hφ.mapsTo i)).trans
     hadamardPerronBox_subset_ball).trans hs.ball_subset
 
-omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
+omit [InnerProductSpace ℝ V] in
 theorem iterate_pt (hs : IsOrbitChart f e pt s F K ρ r) (n : ℕ) (i : ι) :
     f^[n] (pt i) = pt (e.symm^[n] i) := by
-  induction n generalizing i with
-  | zero => rfl
-  | succ n ih =>
-    have : f (pt i) = pt (e.symm i) := by
-      rw [← Equiv.eq_symm_apply, hs.symm_pt, e.apply_symm_apply]
-    rw [iterate_succ_apply, this, ih, iterate_succ_apply]
+  have h : Semiconj pt e.symm f := fun j ↦ by
+    rw [← Equiv.symm_apply_eq, hs.symm_pt, e.apply_symm_apply]
+  exact ((h.iterate_right n) i).symm
 
 /-- One step of `f` on a plaque, in the parametrisations: `f` maps the point `s i w`, for `w` on the
 graph over `i`, to the point given by a preimage of `w` on the graph over `e⁻¹ i`. -/
@@ -112,12 +113,12 @@ private theorem exists_apply_eq (hs : IsOrbitChart f e pt s F K ρ r)
   rw [e.symm_apply_apply]
   obtain ⟨z, hz, rfl⟩ := hφ.exists_apply_eq j hw
   refine ⟨z, hz, rfl, ?_⟩
-  rw [hs.apply_transition j z (hadamardPerronBox_subset_ball
+  rw [hs.apply_eq_symm_apply j z (hadamardPerronBox_subset_ball
     (hadamardPerronGraph_subset_hadamardPerronBox rfl (hφ.mapsTo j) hz)), f.apply_symm_apply]
 
-/-- **Invariance of the plaques.** If the maps `F i` multiply the components in `U i` of the points
-of the graphs by at least `θ⁻¹`, then `f` maps the plaque of radius `t` over `i` into the plaque of
-radius `θ t` over `e⁻¹ i`. -/
+/-- **Invariance of the plaques.** Let the subspaces `U i` be constant along the orbits of `e`. If
+the maps `F i` multiply the components in `U i` of the points of the graphs by at least `θ⁻¹`, then
+`f` maps the plaque of radius `t` over `i` into the plaque of radius `θ t` over `e⁻¹ i`. -/
 theorem mapsTo_plaque (hs : IsOrbitChart f e pt s F K ρ r)
     (hφ : IsHadamardPerronFamilyOver e U r γ lam' μ' F φ) (hθ : 0 ≤ θ) (hU : ∀ i, U (e i) = U i)
     (hF : ∀ i, ∀ z ∈ hadamardPerronGraph r (φ i),
@@ -128,8 +129,11 @@ theorem mapsTo_plaque (hs : IsOrbitChart f e pt s F K ρ r)
   obtain ⟨z, hz, hzw, hfz⟩ := hs.exists_apply_eq hφ i hw
   refine ⟨z, ⟨hz, (hF _ z hz).trans ?_⟩, hfz.symm⟩
   rw [hzw]
-  have : U (e.symm i) = U i := by simpa using (hU (e.symm i)).symm
-  rw [this]
+  have hnorm (P Q : Submodule ℝ V) [P.HasOrthogonalProjection] [Q.HasOrthogonalProjection]
+      (h : P = Q) : ‖P.orthogonalProjectionOnto w‖ = ‖Q.orthogonalProjectionOnto w‖ := by
+    subst h
+    rfl
+  rw [hnorm _ (U i) (by simpa using (hU (e.symm i)).symm)]
   exact mul_le_mul_of_nonneg_left hwt hθ
 
 /-- The orbits of two points of a plaque, in the parametrisations: they stay on the graphs, and
@@ -185,8 +189,9 @@ theorem edist_iterate_le {θ : ℝ≥0} (hs : IsOrbitChart f e pt s F K ρ r)
           exact hs.le_edist _ _ (hs.graph_subset_ball hφ _ hw) _ (hs.graph_subset_ball hφ _ hw'))
     _ = _ := by push_cast; ring
 
-/-- **The orbits of the points of a plaque stay close.** For a point `y` of the plaque of radius `t`
-over `i`, the distance of `f ^ n y` to `f ^ n (pt i)` is at most `2 K t`. -/
+/-- **The orbits of the points of a plaque stay close.** Let the slope `γ` of the graphs be at most
+one and the expansion rate `μ'` at least one. For a point `y` of the plaque of radius `t` over `i`,
+the distance of `f ^ n y` to `f ^ n (pt i)` is at most `2 K t`. -/
 theorem edist_iterate_le_of_mem_plaque (hs : IsOrbitChart f e pt s F K ρ r)
     (hφ : IsHadamardPerronFamilyOver e U r γ lam' μ' F φ) (hγ : γ ≤ 1) (hμ : 1 ≤ μ')
     {i : ι} {t : ℝ} {y : M} (hy : y ∈ plaque r (s i) (φ i) t) (n : ℕ) :
@@ -197,15 +202,10 @@ theorem edist_iterate_le_of_mem_plaque (hs : IsOrbitChart f e pt s F K ρ r)
     hs.exists_iterate_eq hφ one_pos (by simpa using hμ) n i 0 h0 w hw
   have hwle : ‖w‖ ≤ 2 * t := by
     have h := (mem_hadamardPerronGraph_iff_projection rfl).1 hw
-    have hg := (hφ.isGraphMap i).norm_sub_le (mem_ball_zero_iff.2 h.1)
-      (mem_ball_zero_iff.2 (by simpa using hs.pos) : (0 : U i) ∈ ball 0 r)
-    rw [hφ.map_zero, sub_zero, sub_zero, ← h.2] at hg
-    have hsum :
-        ((U i).orthogonalProjectionOnto w : V) + ((U i)ᗮ.orthogonalProjectionOnto w : V) = w :=
-      (U i).starProjection_add_starProjection_orthogonal w
-    have hle := norm_add_le ((U i).orthogonalProjectionOnto w : V)
-      ((U i)ᗮ.orthogonalProjectionOnto w : V)
-    rw [hsum, Submodule.norm_coe, Submodule.norm_coe] at hle
+    have hg := (hφ.isGraphMap i).norm_apply_le (mem_ball_zero_iff.2 h.1)
+    rw [← h.2] at hg
+    have hle : ‖w‖ ≤ ‖(U i).orthogonalProjectionOnto w‖ + ‖(U i)ᗮ.orthogonalProjectionOnto w‖ := by
+      simpa using (U i).dist_le_dist_orthogonalProjectionOnto_add_dist w 0
     have hγ' : (γ : ℝ) * ‖(U i).orthogonalProjectionOnto w‖ ≤ ‖(U i).orthogonalProjectionOnto w‖ :=
       mul_le_of_le_one_left (norm_nonneg _) hγ
     linarith
@@ -217,9 +217,9 @@ theorem edist_iterate_le_of_mem_plaque (hs : IsOrbitChart f e pt s F K ρ r)
   calc (K : ℝ) * ‖z - z'‖ ≤ K * (2 * t) := by gcongr
     _ = 2 * K * t := by ring
 
-/-- **Dynamical characterisation of the plaques.** Let the rate `λ'` of the family be less than one.
-If the forward orbit of `y` stays within `ε` of that of `pt i`, where `ε < ρ` and `K ε ≤ t < r`,
-then `y` lies in the plaque of radius `t` over `i`. -/
+/-- **Dynamical characterisation of the plaques.** Let the rates of the family satisfy
+`λ' < 1 < μ'`. If the forward orbit of `y` stays within `ε` of that of `pt i`, where `ε < ρ` and
+`K ε ≤ t < r`, then `y` lies in the plaque of radius `t` over `i`. -/
 theorem mem_plaque_of_forall_edist_le (hs : IsOrbitChart f e pt s F K ρ r)
     (hφ : IsHadamardPerronFamilyOver e U r γ lam' μ' F φ) (hlam : lam' < 1) (hμ : 1 < μ')
     {i : ι} {t ε : ℝ} (hερ : ε < ρ) (hεt : K * ε ≤ t) (htr : t < r) (hε : 0 ≤ ε) {y : M}
@@ -259,7 +259,7 @@ theorem mem_plaque_of_forall_edist_le (hs : IsOrbitChart f e pt s F K ρ r)
   · -- both sides lie in the ball on which the parametrisation is injective
     have hsucc : e (e.symm^[L + 1] i) = e.symm^[L] i := by
       rw [iterate_succ_apply', e.apply_symm_apply]
-    have h₁ := hs.apply_transition (e.symm^[L + 1] i) _ (hball (L + 1))
+    have h₁ := hs.apply_eq_symm_apply (e.symm^[L + 1] i) _ (hball (L + 1))
     rw [hzsy, hsucc, iterate_succ_apply' f, f.symm_apply_apply, ← hzsy L] at h₁
     have h₂ := hs.le_edist (e.symm^[L] i) _ (hs.mem_ball (e.symm^[L + 1] i) _ (hball (L + 1))) _
       (hs.ball_subset (hball L))

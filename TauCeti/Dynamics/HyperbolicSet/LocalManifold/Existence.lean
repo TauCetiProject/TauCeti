@@ -9,15 +9,15 @@ public import TauCeti.Dynamics.HyperbolicSet.LocalManifold.Basic
 public import TauCeti.Dynamics.HyperbolicSet.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.UniformCharts
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Analysis.InnerProductSpace.LinearIsometry.OfFinrankEq
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Dynamics.HadamardPerron.OrbitCharts
 import TauCeti.Dynamics.HyperbolicSet.AdaptedMetric
 import TauCeti.Dynamics.HyperbolicSet.Inverse
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.GraphPlaque
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Topology.VectorBundle.Riemannian.Basic
+import TauCeti.Topology.VectorBundle.Riemannian.FiniteDimensional
 
 /-!
 # Existence of local stable and unstable manifolds of hyperbolic sets
@@ -59,40 +59,6 @@ open HadamardPerron TauCeti.Manifold
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-
-section Isometry
-
-variable [TopologicalSpace M] [ChartedSpace H M] {V : Type*} [NormedAddCommGroup V]
-  [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- A linear isometry from a tangent space, with the inner product of a Riemannian metric `g`, to a
-Euclidean space of the same dimension, which carries two orthogonal complementary subspaces to a
-given subspace of the right dimension and its orthogonal complement. -/
-private theorem exists_equiv_map_eq (g : RiemannianMetric (TangentSpace I : M → Type _)) {x : M}
-    (hV : finrank ℝ E = finrank ℝ V) {P Q : Submodule ℝ (TangentSpace I x)} (hPQ : IsCompl P Q)
-    (horth : ∀ v ∈ P, ∀ w ∈ Q, g.inner x v w = 0) {U : Submodule ℝ V}
-    (hU : finrank ℝ P = finrank ℝ U) :
-    ∃ L : TangentSpace I x ≃L[ℝ] V, (∀ v, ‖L v‖ = √(g.inner x v v)) ∧
-      (∀ v, L v ∈ U ↔ v ∈ P) ∧ ∀ v, L v ∈ Uᗮ ↔ v ∈ Q := by
-  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g⟩
-  have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
-  obtain ⟨L, hL, hL'⟩ := P.exists_linearIsometryEquiv_map_eq (𝕜 := ℝ) hV hU
-  have hQ : Q = Pᗮ := by
-    refine eq_of_le_of_inf_le_of_sup_le (z := P) (fun w hw ↦ ?_) ?_ ?_
-    · exact (Submodule.mem_orthogonal _ _).2 fun v hv ↦ horth v hv w hw
-    · rw [inf_comm, P.inf_orthogonal_eq_bot]
-      exact bot_le
-    · rw [sup_comm Q, hPQ.sup_eq_top]
-      exact le_top
-  have hmem {S : Submodule ℝ (TangentSpace I x)} {T : Submodule ℝ V}
-      (h : S.map (L.toLinearEquiv : TangentSpace I x →ₗ[ℝ] V) = T) (v : TangentSpace I x) :
-      L v ∈ T ↔ v ∈ S := by
-    rw [← h]
-    exact ⟨fun ⟨w, hw, h⟩ ↦ L.injective h ▸ hw, fun hv ↦ ⟨v, hv, rfl⟩⟩
-  exact ⟨L.toContinuousLinearEquiv, fun v ↦ (L.norm_map v).trans
-    (RiemannianMetric.norm_eq_sqrt_inner g x v), hmem hL, hmem (by rw [hQ, hL'])⟩
-
-end Isometry
 
 variable [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -146,7 +112,8 @@ private theorem eventually_paramMap [I.Boundaryless] {h : M → M}
   have hKpos : (0 : ℝ) < A.K + 1 := by positivity
   have hε' : 0 < ε / (A.K + 1) ^ 2 := by positivity
   obtain ⟨ρ, hρ, hρ₀⟩ :=
-    ((A.eventually_transition hh hΛ hmaps hε').and self_mem_nhdsWithin).exists
+    ((A.eventually_norm_fderiv_writtenInCharts_sub_lt hh hΛ hmaps hε').and
+      self_mem_nhdsWithin).exists
   filter_upwards [Ioo_mem_nhdsGT (div_pos hρ₀ hKpos)] with η hη x z hz
   have hηρ : (A.K + 1) * η ≤ ρ := by
     rw [mul_comm]
@@ -199,7 +166,8 @@ private theorem fderiv_paramMap_zero [I.Boundaryless] {h : M → M}
     fderiv ℝ (paramMap A D hmaps x) 0 (L x v) =
       L ⟨h x, hmaps x.property⟩ (mfderiv I I h x v) := by
   obtain ⟨ρ, hρ, hρ₀⟩ :=
-    ((A.eventually_transition hh hΛ hmaps one_pos).and self_mem_nhdsWithin).exists
+    ((A.eventually_norm_fderiv_writtenInCharts_sub_lt hh hΛ hmaps one_pos).and
+      self_mem_nhdsWithin).exists
   have hG := (hρ x _ (mem_ball_self hρ₀)).2.2.1.differentiableAt one_ne_zero
   have hDx : HasFDerivAt (fun z ↦ extChartAt I (A.center x) (x : M) + D x z) (D x : V →L[ℝ] E) 0 :=
     (D x).hasFDerivAt.const_add _
@@ -214,7 +182,7 @@ private theorem fderiv_paramMap_zero [I.Boundaryless] {h : M → M}
     (D ⟨h x, hmaps x.property⟩).symm.hasFDerivAt.comp 0 ((hG'.comp 0 hDx).sub_const _)
   rw [hF.fderiv]
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
-  rw [hL, A.fderiv_transition_apply (hmaps x.property)
+  rw [hL, A.fderiv_writtenInCharts_apply (hmaps x.property)
     (hh.mdifferentiable one_ne_zero _) hG, ContinuousLinearEquiv.symm_apply_eq, hL]
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] in
@@ -292,15 +260,10 @@ variable (A : UniformCharts g Λ) {D : Λ → V ≃L[ℝ] E}
   {L : ∀ x : Λ, TangentSpace I (x : M) ≃L[ℝ] V} {U : Λ → Submodule ℝ V}
 
 /-- The restriction of `L x` to `P x`, with values in `U x`. -/
-private def restr (hLP : ∀ x v, L x v ∈ U x ↔ v ∈ P x) (x : Λ) : P x →L[ℝ] U x :=
-  ((L x : TangentSpace I (x : M) →L[ℝ] V) ∘L (P x).subtypeL).codRestrict (U x)
-    fun v ↦ (hLP x v).2 v.property
-
-omit [FiniteDimensional ℝ E] [IsManifold I 1 M] [FiniteDimensional ℝ V]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
-private theorem coe_restr (hLP : ∀ x v, L x v ∈ U x ↔ v ∈ P x) (x : Λ) (v : P x) :
-    (restr hLP x v : V) = L x v :=
-  rfl
+private abbrev restr (hLP : ∀ x v, L x v ∈ U x ↔ v ∈ P x) (x : Λ) : P x →L[ℝ] U x :=
+  (L x : TangentSpace I (x : M) →L[ℝ] V).restrict fun v hv ↦ by
+    rw [ContinuousLinearEquiv.coe_coe]
+    exact (hLP x v).2 hv
 
 omit [FiniteDimensional ℝ E] [IsManifold I 1 M] [FiniteDimensional ℝ V]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
@@ -467,7 +430,8 @@ private theorem tangentMap_plaqueMap_zero
     exact (L x).injective ((D x).injective h)
   · refine (mvfderiv_extChartAt_mfderiv_plaqueMap hD hLP x hr hφ hmaps (by simpa using hr₀) v).trans
       ?_
-    rw [_root_.map_zero, h0', zero_apply, ZeroMemClass.coe_zero, add_zero, coe_restr, hL]
+    rw [_root_.map_zero, h0', zero_apply, ZeroMemClass.coe_zero, add_zero, restr,
+      ContinuousLinearMap.coe_restrict_apply, ContinuousLinearEquiv.coe_coe, hL]
     exact congrArg (fun w : P x ↦ mvfderiv I (extChartAt I (A.center x)) (x : M) w)
       (NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) (0 : P x) v)
 
@@ -475,13 +439,6 @@ end Plaques
 
 variable [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] [I.Boundaryless] {f : M ≃ₘ^1⟮I, I⟯ M}
-
-/-- The permutation of `Λ` given by `f⁻¹`. -/
-private def symmPerm (hf : MapsTo f Λ Λ) (hf' : MapsTo f.symm Λ Λ) : Equiv.Perm Λ where
-  toFun x := ⟨f.symm x, hf' x.property⟩
-  invFun x := ⟨f x, hf x.property⟩
-  left_inv _ := Subtype.ext (f.apply_symm_apply _)
-  right_inv _ := Subtype.ext (f.symm_apply_apply _)
 
 omit [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] [I.Boundaryless] in
@@ -506,7 +463,8 @@ private theorem exists_equiv_stable (hV : finrank ℝ E = finrank ℝ V)
     · exact ⟨⊥, fun x hx ↦ (h ⟨x, hx⟩).elim⟩
   choose W hW using hW
   choose L hLnorm hLP hLQ using fun x : Λ ↦
-    exists_equiv_map_eq g.toRiemannianMetric (x := (x : M)) hV (S.isCompl x) (horth x)
+    g.toRiemannianMetric.exists_continuousLinearEquiv_mem_iff (b := (x : M)) hV (S.isCompl x)
+      (horth x)
       (U := W (finrank ℝ (S.stable x))) (hW _ x rfl).symm
   refine ⟨fun x ↦ W (finrank ℝ (S.stable x)), L, fun x ↦ congrArg W (le_antisymm ?_ ?_), hLnorm,
     hLP, hLQ⟩
@@ -595,18 +553,19 @@ private theorem isGraphInCharts_plaqueMap
   · refine (hLnorm x _).ge.trans (le_trans ?_ (hLnorm x v).le)
     rw [hw]
     exact hle x _ (mem_ball_zero_iff.2 hball)
-  · rw [heq, ← hDL, _root_.map_add (L x), hw, coe_restr]
+  · rw [heq, ← hDL, _root_.map_add (L x), hw, restr, ContinuousLinearMap.coe_restrict_apply,
+      ContinuousLinearEquiv.coe_coe]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M] in
 /-- The graphs of the Hadamard–Perron theorem for `f⁻¹` in the parametrisations by `V` are local
 stable manifolds of `f`. -/
-private theorem isLocalStableManifoldFamily_plaqueMap {hf : MapsTo f.symm Λ Λ} {K γ lam : ℝ≥0}
-    {ρ lam' μ' : ℝ}
-    (hchart : IsOrbitChart f.toEquiv (symmPerm S.mapsTo hf) (fun x : Λ ↦ (x : M)) (param A D)
+private theorem isLocalStableManifoldFamily_plaqueMap {hf : MapsTo f.symm Λ Λ}
+    {e : Equiv.Perm Λ} (he : ∀ x, e x = ⟨f.symm x, hf x.property⟩) {K γ lam : ℝ≥0} {ρ lam' μ' : ℝ}
+    (hchart : IsOrbitChart f.toEquiv e (fun x : Λ ↦ (x : M)) (param A D)
       (paramMap A D hf) K ρ r)
-    (hφ : IsHadamardPerronFamilyOver (symmPerm S.mapsTo hf) U r γ lam' μ' (paramMap A D hf) φ)
-    (hφ0 : ∀ x, fderiv ℝ (φ x) 0 = 0) (hU : ∀ x, U (symmPerm S.mapsTo hf x) = U x)
+    (hφ : IsHadamardPerronFamilyOver e U r γ lam' μ' (paramMap A D hf) φ)
+    (hφ0 : ∀ x, fderiv ℝ (φ x) 0 = 0) (hU : ∀ x, U (e x) = U x)
     (hD : ∀ x z, ‖D x z‖ ≤ A.K * ‖z‖ ∧ ‖z‖ ≤ A.K * ‖D x z‖)
     (hLnorm : ∀ x v, ‖L x v‖ = √(g.inner x v v)) (hLP : ∀ x v, L x v ∈ U x ↔ v ∈ S.stable x)
     (hDL : ∀ x v, D x (L x v) = mvfderiv I (extChartAt I (A.center x)) (x : M) v)
@@ -642,9 +601,12 @@ private theorem isLocalStableManifoldFamily_plaqueMap {hf : MapsTo f.symm Λ Λ}
         injOn_plaqueMap hD hLP x hr (hφ.mapsTo x) (hball x hv) (hball x hw)
       mapsTo := fun x t ht ↦ ?_
       edist_iterate_le := fun x y hy y' hy' n ↦ ?_
-      mem_localPlaque := fun x t ht₀ ht y hy ↦ ?_
+      mem_localPlaque_of_forall_edist_le := fun x t ht₀ ht y hy ↦ ?_
       edist_iterate_le_of_mem := fun x t ht y hy n ↦ ?_ }
-  · rw [hplaque x ht, hplaque _ (by nlinarith [lam.coe_nonneg])]
+  · have hx : (⟨f x, S.mapsTo x.property⟩ : Λ) = e.symm x := by
+      rw [Equiv.eq_symm_apply, he]
+      exact Subtype.ext (f.symm_apply_apply _)
+    rw [hplaque x ht, hplaque _ (by nlinarith [lam.coe_nonneg]), hx]
     exact hchart.mapsTo_plaque hφ lam.coe_nonneg hU hproj x t
   · rw [hplaque x le_rfl] at hy hy'
     exact hchart.edist_iterate_le hφ hlam₀ hμ hy hy' n
@@ -681,11 +643,11 @@ private theorem exists_family_aux (hV : finrank ℝ E = finrank ℝ V)
   have hlam₀ : 0 < lam := NNReal.coe_pos.1 (h₀.trans h₁)
   obtain ⟨A⟩ := nonempty_uniformCharts g hΛ
   obtain ⟨U, L, hU, hLnorm, hLP, hLQ⟩ := exists_equiv_stable hV S hf horth
-  choose J hJ using fun x : Λ ↦ A.exists_continuousLinearEquiv x
+  choose J hJ using fun x : Λ ↦ isInvertible_mvfderiv_extChartAt (I := I) (A.mem_source x)
   let D : Λ → V ≃L[ℝ] E := fun x ↦ (L x).symm.trans (J x)
   have hDL (x : Λ) (v : TangentSpace I (x : M)) :
       D x (L x v) = mvfderiv I (extChartAt I (A.center x)) (x : M) v :=
-    (congrArg (J x) ((L x).symm_apply_apply v)).trans (hJ x v)
+    (congrArg (J x) ((L x).symm_apply_apply v)).trans (DFunLike.congr_fun (hJ x) v)
   have hD (x : Λ) (z : V) : ‖D x z‖ ≤ A.K * ‖z‖ ∧ ‖z‖ ≤ A.K * ‖D x z‖ := by
     obtain ⟨v, rfl⟩ := (L x).surjective z
     rw [hDL, hLnorm]
@@ -695,7 +657,11 @@ private theorem exists_family_aux (hV : finrank ℝ E = finrank ℝ V)
   obtain ⟨γ, δ, hδ, hrate, hsmall, hstab, hunst⟩ := exists_rateConditions
     (max_lt hinv (hr₁.trans hinv)) hr₁ (inv_strictAnti₀ h₀ h₁)
   -- the radius
-  obtain ⟨ρ, hchart⟩ := exists_isOrbitChart hD hΛ hf (symmPerm S.mapsTo hf) fun _ ↦ rfl
+  -- the permutation of `Λ` given by `f⁻¹`
+  let e : Equiv.Perm Λ := Equiv.Perm.subtypePerm f.symm.toEquiv fun x ↦
+    ⟨fun hx ↦ by simpa using S.mapsTo hx, fun hx ↦ hf hx⟩
+  have he (x : Λ) : e x = ⟨f.symm x, hf x.property⟩ := Equiv.Perm.subtypePerm_apply _ _ x
+  obtain ⟨ρ, hchart⟩ := exists_isOrbitChart hD hΛ hf e he
   have hKpos : (0 : ℝ) < 2 * (A.K + 1) := by positivity
   obtain ⟨r, ⟨hsr, hFr⟩, hr₀, hrA⟩ := ((hchart.and (eventually_nhdsGT_zero_mul_left two_pos
     (eventually_paramMap hD f.symm.contMDiff hΛ hf (NNReal.coe_pos.2 hδ)))).and
@@ -705,11 +671,11 @@ private theorem exists_family_aux (hV : finrank ℝ E = finrank ℝ V)
   -- the expressions of `f⁻¹` are perturbations of split linear maps
   have hF := exists_isC1PerturbedSplit_paramMap hΛ hf h₀ hs hu hU hLnorm hLP hLQ hDL
     fun x z hz ↦ ⟨(hFr x z hz).2.1, (hFr x z hz).2.2.2.le⟩
-  obtain ⟨φ, hφ, hφ0⟩ := hrate.exists_isHadamardPerronFamilyOver (e := symmPerm S.mapsTo hf) hU
+  obtain ⟨φ, hφ, hφ0⟩ := hrate.exists_isHadamardPerronFamilyOver (e := e) hU
     hsmall hr₀ hF
   have hγ := hrate.slope_le_one
   refine ⟨r / 2, 2 * (A.K ^ 2 + 1), (A.K ^ 2 + 1) ^ 2, plaqueMap A D hLP φ,
-    isLocalStableManifoldFamily_plaqueMap hsr hφ hφ0 hU hD hLnorm hLP hDL (fun x z hz ↦ ?_)
+    isLocalStableManifoldFamily_plaqueMap he hsr hφ hφ0 hU hD hLnorm hLP hDL (fun x z hz ↦ ?_)
       (le_add_of_nonneg_left zero_le) hrA' hγ hlam₀ h₂ hstab hunst.le,
     isGraphInCharts_plaqueMap hD hLnorm hLP hLQ hDL hrA' hφ.contDiffOn hφ.mapsTo
       (fun x u hu ↦ ((hφ.isGraphMap x).norm_apply_le hu).trans
