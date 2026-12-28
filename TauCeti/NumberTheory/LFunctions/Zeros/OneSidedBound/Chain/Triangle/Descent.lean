@@ -36,7 +36,9 @@ reductions modulo `𝔪Ô` are `1`, so they fix the point datum, and their deter
 kernel of the edge character. Consequently, `transposedTriangleLift` lands in the forms of level
 `K(𝔪)` (`toRepresentation_transposedTriangleLift_of_mem_principalUnitaryLevel`,
 `transposedTriangleLift_mem_formsOfTypeOfLevel`). For `z = false` and `i = 0`, these are the
-descents along the lower chain `Y_0 → Y_1 → ⋯ → Y_m`.
+unnormalized descents along the lower chain `Y_0 → Y_1 → ⋯ → Y_m`; the normalized lower-chain
+descent carries in addition the source level-index factor recorded in the attribution below, as in
+`triangleLift` of `Chain/Triangle/Lift.lean`.
 
 ## Main definitions
 
