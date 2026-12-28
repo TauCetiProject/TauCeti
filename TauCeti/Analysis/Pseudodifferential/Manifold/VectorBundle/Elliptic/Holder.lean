@@ -151,9 +151,10 @@ theorem exists_norm_le_mul_norm_holderSectionPseudodifferentialCLM_add
   set LR := holderSectionPseudodifferentialCLM hR A' A c a hγ0 hγ1 hα0 hα1 hr
   refine ⟨max ‖LQ‖ ‖LR‖, fun w v hv ↦ ?_⟩
   -- `(Q ∘ P - 1) w`, read from `v`.
-  have hw : (LQ.comp LP - 1 : HolderSection A a α →L[ℝ] HolderSection A a α) w = LR v :=
-    holderSectionPseudodifferentialCLM_comp_sub hP hQ hR A A' B hα0 hα1 hα0' hα1' hγ0 hγ1 hm.le
-      hm' hr hv
+  have hw : (LQ.comp LP - 1 : HolderSection A a α →L[ℝ] HolderSection A a α) w = LR v := by
+    rw [sub_apply, ContinuousLinearMap.comp_apply, one_apply_eq_self]
+    exact holderSectionPseudodifferentialCLM_comp_sub hP hQ hR A A' B hα0 hα1 hα0' hα1' hγ0 hγ1
+      hm.le hm' hr hv
   calc ‖w‖ ≤ ‖LQ‖ * ‖LP w‖ + ‖LR v‖ := hw ▸ LP.norm_le_opNorm_mul_norm_add_norm_comp_sub_one LQ w
     _ ≤ max ‖LQ‖ ‖LR‖ * ‖LP w‖ + max ‖LQ‖ ‖LR‖ * ‖v‖ := by
       gcongr
@@ -194,6 +195,7 @@ private theorem isCompactOperator_holderSectionPseudodifferentialCLM_comp_sub_on
   convert isCompactOperator_holderSectionPseudodifferentialCLM hQP A A hα0 hα1 hα0 hα1
     (a := a) (b := a) (by linarith) using 1
   funext w
+  rw [sub_apply, ContinuousLinearMap.comp_apply, one_apply_eq_self]
   exact holderSectionPseudodifferentialCLM_comp_sub hP hQ hQP A A B hα0 hα1 hα0' hα1' hα0 hα1 hm
     hm' (by linarith) rfl
 
@@ -460,9 +462,11 @@ theorem isFredholm_littleHolderSectionPseudodifferentialCLM
   refine .of_isCompactOperator_comp_sub_one (𝕜 := ℝ) (E := littleHolder A a α)
     (F := littleHolder B b α')
     (S := littleHolderSectionPseudodifferentialCLM hQ B A b a hα0' hα1' hα0 hα1 hm') ?_ ?_
-  · exact isCompactOperator_littleHolderSectionPseudodifferentialCLM_comp_sub_one A B hP hQ h1 hα0
+  · rw [FunLike.coe_sub, ContinuousLinearMap.coe_comp, FunLike.coe_one_eq_id]
+    exact isCompactOperator_littleHolderSectionPseudodifferentialCLM_comp_sub_one A B hP hQ h1 hα0
       hα1 hα0' hα1' hm.le hm'
-  · exact isCompactOperator_littleHolderSectionPseudodifferentialCLM_comp_sub_one B A hQ hP h2 hα0'
+  · rw [FunLike.coe_sub, ContinuousLinearMap.coe_comp, FunLike.coe_one_eq_id]
+    exact isCompactOperator_littleHolderSectionPseudodifferentialCLM_comp_sub_one B A hQ hP h2 hα0'
       hα1' hα0 hα1 hm' hm.le
 
 omit [SigmaCompactSpace M] [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℝ (E x)]
