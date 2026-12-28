@@ -157,7 +157,7 @@ theorem not_memLp_restrict_compl_closedBall_smul_biotSavartKernel {μ : Measure 
       (.of_forall fun x ↦ (hpt x).le)
   -- But `‖x‖⁻¹` is not square integrable at infinity in the plane.
   have h := (TauCeti.memLp_norm_rpow_compl_closedBall_iff (one_pos.trans_le (le_max_right ρ 1))
-    two_ne_zero ENNReal.ofNat_ne_top).1 hnorm
+    (p := 2) ENNReal.ofNat_ne_top).1 hnorm
   rw [(Fact.out : Module.finrank ℝ E = 2)] at h
   norm_num at h
 

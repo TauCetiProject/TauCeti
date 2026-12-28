@@ -8,10 +8,10 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Pullback
 public import TauCeti.AlgebraicGeometry.Chow.FirstChernClass
+public import TauCeti.AlgebraicGeometry.Chow.FirstChernClass.ProperPushforward
 public import TauCeti.Topology.LocallyFinsupp.Indicator
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Basic
-import TauCeti.AlgebraicGeometry.Chow.FirstChernClass.ProperPushforward
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
@@ -56,6 +56,9 @@ lengths over the two-dimensional local ring `𝒪_z`
 ## Main declarations
 
 * `Chow.principalIntersection`: the additive map `α ↦ f · α` on cycles;
+* `Chow.principalIntersection_eq_cartierIntersection`: `f · α` is the intersection of `α` with
+  the family `Chow.restrictDivisor f` of the divisors of the restrictions of `f`, and
+  `Chow.restrictDivisor_appTop`: this family is compatible with pullback;
 * `Chow.principalIntersection_single_apply`: the coefficients of `f · [W]` are the orders of
   vanishing of `f|_W`;
 * `Chow.principalIntersection_indicator_specializes_apply`: the coefficient of `f · α` at `x` only
@@ -95,7 +98,7 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X]
 open Classical in
 /-- The divisor on the closure of `v` of the restriction of a global function `f`, or zero if this
 restriction vanishes. -/
-private noncomputable def restrictDivisor (f : Γ(X, ⊤)) (v : X) :
+noncomputable def restrictDivisor (f : Γ(X, ⊤)) (v : X) :
     Scheme.CartierDivisor (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme :=
   if h : Scheme.germToFunctionField _ ⊤
       ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f) = 0 then 0
@@ -103,7 +106,7 @@ private noncomputable def restrictDivisor (f : Γ(X, ⊤)) (v : X) :
 
 omit [IsLocallyNoetherian X] in
 /-- If the restriction of `f` to the closure of `v` vanishes, `restrictDivisor f v` is zero. -/
-private lemma restrictDivisor_of_eq_zero {f : Γ(X, ⊤)} {v : X}
+theorem restrictDivisor_of_eq_zero {f : Γ(X, ⊤)} {v : X}
     (h : Scheme.germToFunctionField _ ⊤
       ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f) = 0) :
     restrictDivisor f v = 0 := by
@@ -112,7 +115,7 @@ private lemma restrictDivisor_of_eq_zero {f : Γ(X, ⊤)} {v : X}
 omit [IsLocallyNoetherian X] in
 /-- If the restriction of `f` to the closure of `v` does not vanish, `restrictDivisor f v` is its
 principal divisor. -/
-private lemma restrictDivisor_of_ne_zero {f : Γ(X, ⊤)} {v : X}
+theorem restrictDivisor_of_ne_zero {f : Γ(X, ⊤)} {v : X}
     (h : Scheme.germToFunctionField _ ⊤
       ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f) ≠ 0) :
     restrictDivisor f v = Scheme.principalCartierDivisor _ (Units.mk0 _ h) := by
@@ -120,7 +123,7 @@ private lemma restrictDivisor_of_ne_zero {f : Γ(X, ⊤)} {v : X}
 
 /-- The coefficients of `restrictDivisor f v` are orders of vanishing, also when `f` vanishes on the
 closure of `v`, since `Scheme.ord 0 = 0`. -/
-private lemma toAlgebraicCycle_restrictDivisor (f : Γ(X, ⊤)) (v : X)
+theorem toAlgebraicCycle_restrictDivisor (f : Γ(X, ⊤)) (v : X)
     (w : (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme) :
     (restrictDivisor f v).toAlgebraicCycle w = Scheme.ord (Scheme.germToFunctionField _ ⊤
       ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f)) w := by
@@ -135,6 +138,11 @@ locally finite sum `Σ_v α(v) div (f|_{closure {v}})`, where the terms for whic
 closure of `v` are omitted. -/
 noncomputable def principalIntersection (f : Γ(X, ⊤)) : AlgebraicCycle X ℤ →+ AlgebraicCycle X ℤ :=
   cartierIntersection (restrictDivisor f)
+
+/-- `f · α` is the intersection of `α` with the family `restrictDivisor f` of Cartier divisors. -/
+theorem principalIntersection_eq_cartierIntersection (f : Γ(X, ⊤)) :
+    principalIntersection f = cartierIntersection (restrictDivisor f) := by
+  rw [principalIntersection]
 
 /-- The coefficients of `f · α` in terms of those of the intersections with single points. -/
 theorem principalIntersection_apply [DecidableEq X] (f : Γ(X, ⊤)) (α : AlgebraicCycle X ℤ) (x : X) :
@@ -186,13 +194,8 @@ specializing to `x`. -/
 theorem principalIntersection_indicator_specializes_apply (f : Γ(X, ⊤)) (α : AlgebraicCycle X ℤ)
     (x : X) :
     principalIntersection f (Function.locallyFinsupp.indicator α {v | v ⤳ x}) x =
-      principalIntersection f α x := by
-  classical
-  rw [principalIntersection_apply, principalIntersection_apply]
-  refine finsum_congr fun v ↦ ?_
-  by_cases hv : v ⤳ x
-  · rw [Function.locallyFinsupp.indicator_apply, Set.indicator_of_mem (by exact hv)]
-  · rw [principalIntersection_single_apply_of_not_specializes _ hv, mul_zero, mul_zero]
+      principalIntersection f α x :=
+  cartierIntersection_indicator_specializes_apply (restrictDivisor f) α x
 
 /-- On an integral scheme, `f · [X]` is the divisor of `f`. -/
 @[simp]
@@ -370,7 +373,7 @@ variable {Y : Scheme.{u}} (p : Y ⟶ X)
 omit [IsLocallyNoetherian X] in
 /-- Restricting the pullback `p^* f` to the closure of `v` is pulling back the restriction of `f` to
 the closure of `p v`. -/
-private lemma restrictDivisor_appTop (f : Γ(X, ⊤)) :
+theorem restrictDivisor_appTop (f : Γ(X, ⊤)) :
     restrictDivisor (p.appTop f) = pullbackCartierFamily p (restrictDivisor f) := by
   funext v
   let i := (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι

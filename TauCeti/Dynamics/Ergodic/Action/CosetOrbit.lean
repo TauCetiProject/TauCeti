@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Group.OrbitSection
 public import Mathlib.Dynamics.Ergodic.Action.Basic
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.MeasureTheory.Group.ErgodicExtreme
 import TauCeti.MeasureTheory.Group.OrbitLift.Invariance
 import TauCeti.Topology.Algebra.GroupAction.Stabilizer
@@ -177,20 +176,17 @@ theorem exists_smulInvariantMeasure_ae_mem_orbit_of_le_normalizer
   have hKH : K ≤ H := P.topologicalClosure_minimal (sup_le hNH inf_le_left) hH
   refine ⟨K, z, hNK, hKH, hc, ?_, hz, hfull⟩
   have := TauCeti.discreteTopology_stabilizer_of_mem_orbit (G := H) hz
-  have : DiscreteTopology (stabilizer K z) := by
-    refine DiscreteTopology.of_continuous_injective (f := Subgroup.stabilizerInclusion hKH z)
-      ?_ (Subgroup.stabilizerInclusion_injective hKH z)
-    apply continuous_induced_rng.2
-    simp only [Function.comp_def, Subgroup.stabilizerInclusion_apply]
-    exact (Subgroup.continuous_inclusion hKH).comp continuous_subtypeVal
+  -- The action of K factors through its inclusion in H, so its stabilizer is the preimage.
+  have : DiscreteTopology (stabilizer K z) :=
+    DiscreteTopology.preimage_of_continuous_injective (stabilizer H z : Set H)
+      (Subgroup.continuous_inclusion hKH) (Subgroup.inclusion_injective hKH)
   have : LocallyCompactSpace K := hc.locallyCompactSpace
   have : (N.subgroupOf K).Normal :=
     Subgroup.normal_subgroupOf_of_le_normalizer (hKH.trans hn)
-  have hc' : IsClosed (N.subgroupOf K : Set K) := hN.preimage continuous_subtypeVal
+  have hc' : IsClosed (N.subgroupOf K : Set K) := Subgroup.isClosed_subgroupOf N K
   have : SMulInvariantMeasure (N.subgroupOf K) X μ := by
-    refine .of_measurePreserving fun n ↦ ?_
-    simpa only [Subgroup.smul_def] using
-      measurePreserving_smul (⟨n.val.val, Subgroup.mem_subgroupOf.mp n.property⟩ : N) μ
+    exact .of_measurePreserving fun n ↦
+      measurePreserving_smul (Subgroup.subgroupOfEquivOfLe hNK n) μ
   have : LocallyCompactSpace (N.subgroupOf K) := hc'.locallyCompactSpace
   exact smulInvariantMeasure_of_dense_sup_stabilizer hfull
     (dense_sup_stabilizer_topologicalClosure N H z)

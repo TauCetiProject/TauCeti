@@ -52,7 +52,7 @@ line as inverse (`TauCeti.HermitianMetric.arakelovClass_dual`).
   Arakelov degree `deg^(E, h)` of the line.
 * `TauCeti.HermitianMetric.degree_arakelovClass_eq_sectionDegree`: the same degree, computed with
   any nonzero section.
-* `TauCeti.ArakelovDivisor.nonempty_isometryEquiv_tmul_hermitianMetric`:
+* `TauCeti.ArakelovDivisor.exists_isometryEquiv_tmul_hermitianMetric`:
   `O(D) ⊗ O(D') ≅ O(D + D')`, by multiplication.
 * `TauCeti.HermitianMetric.arakelovClass_tmul`: the class of `L ⊗ M` is the sum of the classes.
 * `TauCeti.HermitianMetric.arakelovClass_trivial`: the class of the trivial line `Ō_K` is `0`.
@@ -156,9 +156,9 @@ variable {K : Type*} [Field K] [NumberField K]
 
 /-- **`O(D) ⊗ O(D') ≅ O(D + D')`**: multiplication `x ⊗ y ↦ x y` is an isometry from the tensor
 product of the hermitian lines of two Arakelov divisors to the line of their sum. -/
-theorem nonempty_isometryEquiv_tmul_hermitianMetric (D D' : ArakelovDivisor K) :
-    Nonempty (HermitianMetric.IsometryEquiv (D.hermitianMetric.tmul D'.hermitianMetric)
-      (D + D').hermitianMetric) := by
+theorem exists_isometryEquiv_tmul_hermitianMetric (D D' : ArakelovDivisor K) :
+    ∃ e : HermitianMetric.IsometryEquiv (D.hermitianMetric.tmul D'.hermitianMetric)
+      (D + D').hermitianMetric, ∀ x y, (e (x ⊗ₜ y) : K) = x * y := by
   set L : FractionalIdeal (𝓞 K)⁰ K :=
     (((D + D').finitePart⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K)
   have hL0 : L ≠ 0 := Units.ne_zero _
@@ -192,7 +192,9 @@ theorem nonempty_isometryEquiv_tmul_hermitianMetric (D D' : ArakelovDivisor K) :
       Real.exp_ne_zero, or_self, Real.log_exp]
     field_simp
     ring
-  exact ⟨hg ▸ g.isometryEquivComap ψ.symm⟩
+  rw [← hg]
+  exact ⟨g.isometryEquivComap ψ.symm, fun x y ↦ by
+    rw [HermitianMetric.isometryEquivComap_apply, LinearEquiv.symm_symm, hψ]⟩
 
 /-- **The class of `O(D)` is `[D]`.** In particular every class in the compactified Picard group
 is the class of a hermitian line. -/
@@ -221,7 +223,7 @@ theorem arakelovClass_tmul [Module.Invertible (𝓞 K) E] [Module.Invertible (�
     (h.tmul h').arakelovClass = h.arakelovClass + h'.arakelovClass := by
   obtain ⟨D, hD, ⟨e⟩⟩ := h.exists_isometryEquiv_arakelovClass
   obtain ⟨D', hD', ⟨e'⟩⟩ := h'.exists_isometryEquiv_arakelovClass
-  obtain ⟨t⟩ := ArakelovDivisor.nonempty_isometryEquiv_tmul_hermitianMetric D D'
+  obtain ⟨t, -⟩ := ArakelovDivisor.exists_isometryEquiv_tmul_hermitianMetric D D'
   rw [arakelovClass_eq_mk_of_isometryEquiv ((e.tmul e').trans t), hD, hD', map_add]
 
 variable (K) in

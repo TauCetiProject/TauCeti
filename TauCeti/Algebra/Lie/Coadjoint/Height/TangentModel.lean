@@ -59,6 +59,8 @@ orbit whose differential is the quotient coordinate.
 * `TauCeti.IsRootPlaneDecomposition.lieAnnihilator_eq`,
   `TauCeti.IsRootPlaneDecomposition.finrank_quotient_lieAnnihilator`: the stabilizer and the
   dimension of the orbit.
+* `TauCeti.IsRootPlaneDecomposition.isCompl_lieAnnihilator_range_ad`: the image of `ad p` is a
+  complement of the stabilizer of `B p`.
 * `TauCeti.IsRootPlaneDecomposition.lieAnnihilator_le_lieAnnihilator`: the stabilizer of `B p`
   lies in that of `B q` when every root vanishing at `p` vanishes at `q`.
 * `TauCeti.IsRootPlaneDecomposition.mem_of_lie_eq_zero`: the centralizer of an element of `t` at
@@ -282,6 +284,19 @@ variable {K L ι : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Lie
   [LieAlgebra K L] [FiniteDimensional K L] [Fintype ι]
   {B : LinearMap.BilinForm K L} {t : Submodule K L} {α : ι → Dual K t} {E : ι → Submodule K L}
   {J : (i : ι) → Module.End K (E i)}
+
+omit [IsStrictOrderedRing K] [FiniteDimensional K L] [Fintype ι] in
+/-- **The orbit directions are a complement of the stabilizer.** For a separating invariant form
+and `p ∈ t`, the image `⁅p, L⁆` of `ad p` is a complement of the stabilizer of `ν = B p`. -/
+theorem isCompl_lieAnnihilator_range_ad [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) (p : t) :
+    IsCompl (lieAnnihilator K L (B p)).toSubmodule
+      (LinearMap.range (LieAlgebra.ad K L (p : L))) := by
+  classical
+  have := Fintype.ofFinite ι
+  convert hD.isCompl_lieAnnihilator hB hsep p using 1
+  rw [hD.range_ad_eq_biSup]
+  simp
 
 omit [IsStrictOrderedRing K] in
 /-- **The dimension of the coadjoint orbit through a torus element.** For a separating invariant

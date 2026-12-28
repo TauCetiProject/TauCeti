@@ -377,10 +377,7 @@ theorem summable_measureReal_mconvolutionPower_freeWalkStep_singleton_one [Nontr
   refine .of_nonneg_of_le (fun _ ↦ measureReal_nonneg)
     measureReal_mconvolutionPower_freeWalkStep_singleton_one_le
     (summable_geometric_of_lt_one (by positivity) ?_)
-  -- `√(2k - 1) < k` for `k ≥ 2`, as `k² - (2k - 1) = (k - 1)² > 0`
-  have hk : (2 : ℝ) ≤ Fintype.card α := by exact_mod_cast Fintype.one_lt_card
-  rw [div_lt_one (by linarith), Real.sqrt_lt' (by linarith)]
-  nlinarith
+  exact (div_lt_one (by exact_mod_cast Fintype.card_pos)).2 sqrt_two_mul_card_sub_one_lt_card
 
 /-- **The speed of the simple random walk on a free group.** For `k = |α| ≥ 2` the mean word
 length grows linearly: `E|Xₙ|/n → (k - 1)/k`. -/

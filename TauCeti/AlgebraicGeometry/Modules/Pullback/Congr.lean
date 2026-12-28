@@ -23,6 +23,8 @@ pseudofunctor solved for `Scheme.Modules.pullbackComp`, in the form used to comp
 
 ## Main declarations
 
+* `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfEq`: the comparison `f^* g^* ≅ h^*` along a
+  commutative triangle `f ≫ g = h`.
 * `AlgebraicGeometry.Scheme.Modules.pullbackComp_id_left_hom_app`: the composition isomorphism for
   `𝟙 X ≫ f` is the identity comparison `Scheme.Modules.pullbackId`, transported along
   `𝟙 X ≫ f = f`.
@@ -45,6 +47,39 @@ open CategoryTheory
 namespace AlgebraicGeometry.Scheme.Modules
 
 universe u
+
+/-- The composition comparison `f^* g^* ≅ h^*` of pullback of modules along a commutative triangle
+`f ≫ g = h`. -/
+noncomputable def pullbackCompIsoOfEq {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (w : f ≫ g = h) : pullback g ⋙ pullback f ≅ pullback h :=
+  pullbackComp f g ≪≫ pullbackCongr w
+
+/-- The comparison `pullbackCompIsoOfEq` is `pullbackComp`, followed by `pullbackCongr`. -/
+lemma pullbackCompIsoOfEq_def {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (w : f ≫ g = h) : pullbackCompIsoOfEq w = pullbackComp f g ≪≫ pullbackCongr w :=
+  (rfl)
+
+/-- The components of `pullbackCompIsoOfEq` are those of `pullbackComp`, followed by those of
+`pullbackCongr`. -/
+@[simp]
+lemma pullbackCompIsoOfEq_hom_app {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (w : f ≫ g = h) (M : Z.Modules) :
+    (pullbackCompIsoOfEq w).hom.app M =
+      (pullbackComp f g).hom.app M ≫ (pullbackCongr w).hom.app M := (rfl)
+
+/-- The inverse components of `pullbackCompIsoOfEq` are those of `pullbackCongr`, followed by those
+of `pullbackComp`. -/
+@[simp]
+lemma pullbackCompIsoOfEq_inv_app {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (w : f ≫ g = h) (M : Z.Modules) :
+    (pullbackCompIsoOfEq w).inv.app M =
+      (pullbackCongr w).inv.app M ≫ (pullbackComp f g).inv.app M := (rfl)
+
+/-- For the triangle `f ≫ g = f ≫ g`, the comparison `pullbackCompIsoOfEq` is `pullbackComp`. -/
+@[simp]
+lemma pullbackCompIsoOfEq_rfl {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    pullbackCompIsoOfEq (rfl : f ≫ g = f ≫ g) = pullbackComp f g := by
+  simp [pullbackCompIsoOfEq_def, pullbackCongr]
 
 /-- The composition isomorphism of pullback for `𝟙 X ≫ f` is the identity comparison
 `pullbackId X` on the pullback along `f`, transported along `𝟙 X ≫ f = f`: the right unitality of
