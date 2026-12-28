@@ -381,7 +381,7 @@ private theorem lTensorRow_typeABoxDifferential_apply (hdB : IsUngradedDGAlgebra
       rw [typeABoxModule_act, lTensorRow_apply]
       exact P.rTensor_typeABoxAct_lTensor_apply Mm hM n c ξ q.1 q.2) hK₁ hK₂]
   exact (P.rTensor ιE hE hι hιι hsum).typeABoxDifferential_typeABoxModule N (Mm.lTensor hE)
-    (hdB.tensorProduct hE) hME h' _ x q
+    (hdB.tensorProduct hE) (Or.inr hME) (Or.inr hME) h' _ x q
 
 /-- The box tensor differential of `E ⊗ M` with `(P ⊗ [I_E]) ⊠ N` on the extension of `φ` by zero:
 at a generator `(y ⊗ (idem x).2) ⊗ x` with `idemA y = (idem x).1` it is the box tensor
