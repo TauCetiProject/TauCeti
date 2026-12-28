@@ -15,11 +15,11 @@ language `L₂` of second-order arithmetic and its semantic interpretation `L2.p
 `L2.Structure` [S, II.2.2].
 
 In any model of the basic axioms and `Σ⁰₀` induction, `L2.pair` dominates both arguments
-(`L2.le_pair_left`, `L2.le_pair_right`), is strictly monotone in the sum `i + j`
-(`L2.pair_lt_of_add_lt`), and is injective (`L2.pair_inj`). This pairing map is not surjective
-(for example `3` is not in its image over `ℕ`), but because it is given by an `L₂`-term and
-dominates its coordinates, testing whether a given code represents a pair and quantifying over the
-possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operations.
+(`L2.left_le_pair`, `L2.right_le_pair`), is strictly monotone in the sum `i + j`
+(`L2.pair_lt_pair_of_add_lt_add`), and is injective (`L2.pair_inj`). This pairing map is not
+surjective (for example `3` is not in its image over `ℕ`), but because it is given by an `L₂`-term
+and dominates its coordinates, testing whether a given code represents a pair and quantifying over
+the possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operations.
 
 ## Main definitions
 
@@ -28,9 +28,10 @@ possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operations.
 
 ## Main results
 
-* `TauCeti.SecondOrderArithmetic.L2.le_pair_left` and `L2.le_pair_right`: `i ≤ (i, j)` and
+* `TauCeti.SecondOrderArithmetic.L2.left_le_pair` and `L2.right_le_pair`: `i ≤ (i, j)` and
   `j ≤ (i, j)`.
-* `TauCeti.SecondOrderArithmetic.L2.pair_lt_of_add_lt`: `i + j < i' + j' → (i, j) < (i', j')`.
+* `TauCeti.SecondOrderArithmetic.L2.pair_lt_pair_of_add_lt_add`:
+  `i + j < i' + j' → (i, j) < (i', j')`.
 * `TauCeti.SecondOrderArithmetic.L2.pair_inj`: `(i, j) = (i', j') ↔ i = i' ∧ j = j'`.
 
 ## References
@@ -97,12 +98,12 @@ variable (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
 include hB hI
 
 /-- The first coordinate is bounded by the pair: `i ≤ (i, j)`. -/
-theorem le_pair_left (i j : N) : le i (pair i j) := by
+theorem left_le_pair (i j : N) : le i (pair i j) := by
   rw [pair_def]
   exact le_add_left hB hI _ i
 
 /-- The second coordinate is bounded by the pair: `j ≤ (i, j)`. -/
-theorem le_pair_right (i j : N) : le j (pair i j) := by
+theorem right_le_pair (i j : N) : le j (pair i j) := by
   rw [pair_def]
   by_cases h : add i j = zero
   · have hj : j = zero := le_antisymm hB hI (h ▸ le_add_left hB hI i j) (zero_le hB hI j)
@@ -113,7 +114,7 @@ theorem le_pair_right (i j : N) : le j (pair i j) := by
 
 /-- Pairing is strictly monotone in the sum of its coordinates:
 `i + j < i' + j' → (i, j) < (i', j')`. -/
-theorem pair_lt_of_add_lt {i j i' j' : N} (h : lt (add i j) (add i' j')) :
+theorem pair_lt_pair_of_add_lt_add {i j i' j' : N} (h : lt (add i j) (add i' j')) :
     lt (pair i j) (pair i' j') := by
   rw [pair_def, pair_def]
   set s := add i j
@@ -140,13 +141,13 @@ theorem pair_lt_of_add_lt {i j i' j' : N} (h : lt (add i j) (add i' j')) :
 theorem pair_inj {i j i' j' : N} : pair i j = pair i' j' ↔ i = i' ∧ j = j' := by
   refine ⟨fun h => ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
   rcases lt_trichotomy hB hI (add i j) (add i' j') with hlt | heq | hgt
-  · exact absurd h (ne_of_lt hB hI (pair_lt_of_add_lt hB hI hlt))
+  · exact absurd h (ne_of_lt hB hI (pair_lt_pair_of_add_lt_add hB hI hlt))
   · have hi : i = i' := by
       rw [pair_def, pair_def, heq] at h
       exact add_left_cancel hB hI h
     subst hi
     exact ⟨rfl, add_left_cancel hB hI heq⟩
-  · exact absurd h.symm (ne_of_lt hB hI (pair_lt_of_add_lt hB hI hgt))
+  · exact absurd h.symm (ne_of_lt hB hI (pair_lt_pair_of_add_lt_add hB hI hgt))
 
 end Properties
 
