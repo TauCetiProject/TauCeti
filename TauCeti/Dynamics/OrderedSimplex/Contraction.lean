@@ -464,7 +464,7 @@ theorem norm_fderivWithin_wordMap_le (u : List (ℕ × Fin d)) {x : Fin d → �
     (hx : x ∈ orderedSimplex d) :
     ‖fderivWithin ℝ (wordMap u) (orderedSimplex d) x‖ ≤
       8 * (d + 1) ^ 2 * ((40 * d + 39) / (40 * d + 41)) ^ u.length := by
-  simpa using (convex_orderedSimplex d).norm_fderivWithin_le_of_lipschitzOn
+  simpa using (convex_orderedSimplex d).norm_fderivWithin_le_of_lipschitzOn ℝ
     (interior_orderedSimplex_nonempty d) (subset_closure hx) (lipschitzOnWith_wordMap u)
 
 /-- **Eventual uniform contraction** (Gamburd–Magee–Ronan 2019, Proposition 45): there are `D ≥ 1`
