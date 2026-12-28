@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.BaseChange
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.StiefelWhitney
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.OrientedSurface
 import TauCeti.AlgebraicTopology.Cohomology.BaseChange.ZMod
-import TauCeti.AlgebraicTopology.Singular.Additivity.HomExt
+import TauCeti.AlgebraicTopology.Singular.Additivity
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.TopHomology
 import TauCeti.Geometry.Manifold.Orientation.Homological
 import TauCeti.Geometry.Manifold.Riemannian.Orientation.AlmostComplex

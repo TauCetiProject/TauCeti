@@ -46,9 +46,9 @@ open scoped Manifold ContDiff EuclideanSpace
 namespace TauCeti
 
 variable {X E Z Y : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace X] [CompactSpace X] [ChartedSpace E X] [IsManifold 𝓘(ℝ, E) ∞ X]
+  [TopologicalSpace X] [CompactSpace X] [ChartedSpace E X] [IsManifold 𝓘(ℝ, E) 1 X]
   [NormedAddCommGroup Y] [NormedSpace ℝ Y] [FiniteDimensional ℝ Y]
-  [TopologicalSpace Z] [CompactSpace Z] [T2Space Z] [ChartedSpace Y Z] [IsManifold 𝓘(ℝ, Y) ∞ Z]
+  [TopologicalSpace Z] [CompactSpace Z] [T2Space Z] [ChartedSpace Y Z] [IsManifold 𝓘(ℝ, Y) 1 Z]
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F]
   [FiniteDimensional ℂ F] [FiniteDimensional ℝ F]
   {L : X → Type} [TopologicalSpace (TotalSpace F L)] [∀ x, AddCommGroup (L x)]
