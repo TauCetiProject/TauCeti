@@ -34,7 +34,7 @@ The level quotients form a system with two kinds of maps:
   level maps and with each other.
 
 Forgetting the infinite component gives an open surjection from `X_U` onto the finite double coset
-space `G(K)\G(𝔸_{K,f})/U`, the class set of the level
+space `G(K)\G(𝔸_{K,f})/U`, the class set of the level (`TauCeti.AdelicPoints.ClassSet U`)
 (`TauCeti.AdelicPoints.LevelQuotient.toClassSet`). It is a homeomorphism when `K_∞` is all of
 `G(K_∞)` (`TauCeti.AdelicPoints.LevelQuotient.classSetHomeomorph`). For a smaller `K_∞` the level
 quotient keeps the archimedean topology: for `SL₂` over `ℚ` at `U = SL₂(ℤ̂)` and `K_∞ = 1` the
@@ -50,6 +50,7 @@ class set is a point, while `X_U` is `SL₂(ℤ)\SL₂(ℝ)`.
   components.
 * `TauCeti.AdelicPoints.LevelQuotient.levelMap`: the level map `X_{U'} → X_U`.
 * `TauCeti.AdelicPoints.LevelQuotient.translate`: the Hecke translation `X_{g U g⁻¹} ≃ₜ X_U`.
+* `TauCeti.AdelicPoints.ClassSet U`: the class set `G(K)\G(𝔸_{K,f})/U`.
 * `TauCeti.AdelicPoints.LevelQuotient.toClassSet`,
   `TauCeti.AdelicPoints.LevelQuotient.classSetHomeomorph`: the map to the class set
   `G(K)\G(𝔸_{K,f})/U`, and the homeomorphism when `K_∞ = G(K_∞)`.
@@ -105,6 +106,13 @@ rational points `G(K)` on the left, through the diagonal, and by `K_∞ × U` on
 quotient topology. -/
 abbrev LevelQuotient : Type _ :=
   DoubleCoset.Quotient ((diagonal R K H).range : Set (AdelicPoints R K H)) (levelSubgroup U Kinf)
+
+variable (U) in
+/-- **The class set** `G(K)\G(𝔸_{K,f})/U` of the finite adelic points of `G = Spec H` by the
+rational points `G(K)` on the left, through the finite diagonal, and by `U` on the right, with the
+quotient topology. -/
+abbrev ClassSet : Type _ :=
+  DoubleCoset.Quotient ((finiteDiagonal R K H).range : Set (FiniteAdelicPoints R K H)) U
 
 namespace LevelQuotient
 
@@ -294,8 +302,7 @@ variable (U Kinf) in
 /-- The map from the level quotient `X_U = G(K)\G(𝔸_K)/K_∞U` onto the class set
 `G(K)\G(𝔸_{K,f})/U`, forgetting the infinite component. -/
 noncomputable def toClassSet :
-    LevelQuotient U Kinf →
-      DoubleCoset.Quotient ((finiteDiagonal R K H).range : Set (FiniteAdelicPoints R K H)) U :=
+    LevelQuotient U Kinf → ClassSet U :=
   DoubleCoset.quotientMap (finiteProjection R K H)
     (fun _ ⟨γ, hγ⟩ ↦ ⟨γ, by rw [← hγ, finiteProjection_diagonal]⟩) inf_le_right
 
@@ -335,19 +342,20 @@ variable (U) in
 /-- **The level quotient for `K_∞ = G(K_∞)` is the class set**: forgetting the infinite component
 is a homeomorphism `G(K)\G(𝔸_K)/G(K_∞)U ≃ G(K)\G(𝔸_{K,f})/U`. -/
 noncomputable def classSetHomeomorph :
-    LevelQuotient U ⊤ ≃ₜ
-      DoubleCoset.Quotient ((finiteDiagonal R K H).range : Set (FiniteAdelicPoints R K H)) U :=
+    LevelQuotient U ⊤ ≃ₜ ClassSet U :=
   (Equiv.ofBijective _ ⟨toClassSet_injective_top U,
     (isOpenQuotientMap_toClassSet U ⊤).surjective⟩).toHomeomorphOfContinuousOpen
     (isOpenQuotientMap_toClassSet U ⊤).continuous (isOpenQuotientMap_toClassSet U ⊤).isOpenMap
 
 /-- The homeomorphism with the class set is the map forgetting the infinite component. -/
+@[simp]
 theorem classSetHomeomorph_apply (q : LevelQuotient U ⊤) :
     classSetHomeomorph U q = toClassSet U ⊤ q :=
   (rfl)
 
 /-- The inverse of the homeomorphism with the class set sends the double coset of a finite adelic
 point `x` to the class of `x`, viewed as an adelic point with trivial infinite component. -/
+@[simp]
 theorem classSetHomeomorph_symm_mk (x : FiniteAdelicPoints R K H) :
     (classSetHomeomorph U).symm (DoubleCoset.mk (finiteDiagonal R K H).range U x) =
       mk U ⊤ (finiteEmbed R K H x) := by
