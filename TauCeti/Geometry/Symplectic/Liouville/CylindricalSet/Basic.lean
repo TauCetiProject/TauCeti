@@ -12,8 +12,7 @@ public import TauCeti.Geometry.Manifold.Flow.NormedSpace
 
 A cylindrical subset has constant membership along each forward trajectory starting outside
 a fixed compact set. For the radial Liouville field this means constant membership under
-all dilations by factors at least one. In particular, among the parallel lines `y = b` in
-the real plane only the line through the origin is cylindrical.
+all dilations by factors at least one.
 
 ## References
 
@@ -95,27 +94,5 @@ theorem isCylindricalAtInfinity_dilation_iff {c : ℝ} (hc : 0 < c) {s : Set E} 
   · intro h t ht
     rw [flowOf_dilation]
     exact h _ (Real.one_le_exp (mul_nonneg hc.le ht))
-
-/-- Parallel slices of a product with noncompact first factor are cylindrical under
-a nonstationary dilation exactly when they pass through zero. For `E = F = ℝ` and
-`c = 1 / 2` this excludes the affine line `y = 1` in the symplectic plane. -/
-theorem isCylindricalAtInfinity_dilation_setOf_snd_eq_iff [NoncompactSpace E]
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {c : ℝ} (hc : c ≠ 0) (b : F) :
-    IsCylindricalAtInfinity (I := 𝓘(ℝ, E × F)) (fun x : E × F ↦ c • x)
-      {x | x.2 = b} ↔ b = 0 := by
-  constructor
-  · intro hs
-    obtain ⟨K, hK, h⟩ := isCylindricalAtInfinity_iff_exists_isCompact.mp hs
-    by_contra hb
-    apply (hK.image continuous_fst).ne_univ
-    refine eq_univ_of_forall fun x ↦ ⟨(x, b), ?_, rfl⟩
-    by_contra hx
-    have he := (h (x, b) hx 1 zero_le_one).2 rfl
-    simp only [flowOf_dilation, mul_one, Prod.smul_mk, mem_ofPred_eq] at he
-    have h1 : Real.exp c = 1 := smul_left_injective ℝ hb (he.trans (one_smul ℝ b).symm)
-    exact hc (Real.exp_injective (h1.trans Real.exp_zero.symm))
-  · rintro rfl
-    refine IsCylindricalAtInfinity.of_forall fun x t _ ↦ ?_
-    simp [flowOf_dilation, Real.exp_ne_zero]
 
 end TauCeti
