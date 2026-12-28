@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.Data.Finsupp.MonomialOrder.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 import TauCeti.RingTheory.MvPolynomial.Finrank
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Quotient.Flat
 import TauCeti.RingTheory.MvPolynomial.Quotient.Monomial
 
@@ -110,10 +111,9 @@ theorem isCutOut_smul_iff {r i : ℕ} {n : ℕ → ℕ} {c : σ} {p : ι → σ 
     {I : Ideal (MvPolynomial σ k)} {u : ι → k} (hu : ∀ a, u a ≠ 0) :
     IsCutOut r i n c (fun a ↦ u a • p a) I ↔ IsCutOut r i n c p I := by
   have h (j : ℕ) (f : MvPolynomial σ k) (hf : f ∈ homogeneousSubmodule σ k (r ^ j)) :
-      (∀ a : ι, eval (u a • p a) f = 0) ↔ ∀ a : ι, eval (p a) f = 0 := by
-    refine forall_congr' fun a ↦ ?_
-    rw [((mem_homogeneousSubmodule _ _).mp hf).eval_smul, mul_eq_zero,
-      or_iff_right (pow_ne_zero _ (hu a))]
+      (∀ a : ι, eval (u a • p a) f = 0) ↔ ∀ a : ι, eval (p a) f = 0 :=
+    forall_congr' fun a ↦
+      not_iff_not.mp (((mem_homogeneousSubmodule _ _).mp hf).eval_smul_ne_zero_iff (hu a) (p a))
   exact ⟨fun hI ↦ ⟨hI.X_sub_one_mem, hI.finrank_map_homogeneousSubmodule,
       fun j hj f hf ↦ (hI.mem_iff_forall_eval_eq_zero j hj f hf).trans (h j f hf)⟩,
     fun hI ↦ ⟨hI.X_sub_one_mem, hI.finrank_map_homogeneousSubmodule,

@@ -398,8 +398,8 @@ theorem isCutOutAt_range_thetaCoord
         (1 : Valuation ℂ ℝ≥0).valuationSubring) := by
     obtain ⟨j, hj⟩ := exists_thetaCoord_apply_ne_zero hϑ₀ hϑ0 z
     refine ⟨1, fun _ ↦ (one_mul _).symm, j, ?_⟩
-    exact isUnit_iff_exists_inv.mpr ⟨⟨(x.thetaCoord ϑ j z)⁻¹, hmem _⟩,
-      Subtype.ext (mul_inv_cancel₀ hj)⟩
+    exact (Valuation.valuationSubring.integers (1 : Valuation ℂ ℝ≥0)).isUnit_of_one'
+      (Valuation.one_apply_of_ne_zero hj)
   exact isCutOutAt_range_map_levelTorsion (v := 1) hφ x.hasGoodReduction_one hϑ hϑ0
     hcoords (fun l ↦ hcoords (x.liftPoint l)) ht
 
