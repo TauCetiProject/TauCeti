@@ -214,18 +214,9 @@ private noncomputable def treeTable : ℕ :=
 
 /-! ### The graph -/
 
-/-- The image of the point `k` under the generator `a`, read from its table. The index is forced
-first, so that the kernel shifts the table once for each point. -/
-private noncomputable def aAt (k : ℕ) : ℕ :=
-  Nat.force k fun k ↦ Nat.mod (Nat.readField 16 aTable k) 6156
-
-/-- The image of the point `k` under the generator `b`, read from its table. -/
-private noncomputable def bAt (k : ℕ) : ℕ :=
-  Nat.force k fun k ↦ Nat.mod (Nat.readField 16 bTable k) 6156
-
 /-- The image of the point `k` under the product `a * b`. -/
 private noncomputable def cAt (k : ℕ) : ℕ :=
-  aAt (bAt k)
+  aImage (bImage k)
 
 /-- Field `x` of `treeTable`. -/
 private noncomputable def info (x : ℕ) : ℕ :=
@@ -247,8 +238,8 @@ private noncomputable def rowRec : ℕ → ℕ → ℕ :=
   Nat.rec (motive := fun _ ↦ ℕ → ℕ) (fun _ ↦ rowZero) fun _ ih y ↦
     Nat.rec (motive := fun _ ↦ ℕ)
       (Nat.rec (motive := fun _ ↦ ℕ)
-        (Nat.force (aAt y) fun p ↦ Nat.force (ih p) (mapRow aAt))
-        (fun _ _ ↦ Nat.force (bAt (bAt y)) fun p ↦ Nat.force (ih p) (mapRow bAt))
+        (Nat.force (aImage y) fun p ↦ Nat.force (ih p) (mapRow aImage))
+        (fun _ _ ↦ Nat.force (bImage (bImage y)) fun p ↦ Nat.force (ih p) (mapRow bImage))
         (Nat.mod (info y) 2))
       (fun m _ ↦ Nat.force m fun x ↦ Nat.force (ih x) fun r ↦ r) (Nat.sub y 6155)
 
@@ -262,15 +253,15 @@ private noncomputable def mask (x : ℕ) : ℕ :=
     (fun j acc ↦ Nat.lor acc (Nat.shiftLeft 1 (Nat.readField 13 r j))) 85
 
 /-- The check that the generators `a` and `b` map the points adjacent to the point `x` to points
-adjacent to the image of `x`: for every entry `e` of the row of `x`, the bit `aAt e` of the mask
-of `aAt x` and the bit `bAt e` of the mask of `bAt x` are set. Each bit is read as bit `0` of the
-shifted mask, and the conjunction of the shifted masks is accumulated. -/
+adjacent to the image of `x`: for every entry `e` of the row of `x`, the bit `aImage e` of the
+mask of `aImage x` and the bit `bImage e` of the mask of `bImage x` are set. Each bit is read as
+bit `0` of the shifted mask, and the conjunction of the shifted masks is accumulated. -/
 private noncomputable def rowCheck (x : ℕ) : Bool :=
-  Nat.force x fun x ↦ Nat.force (row x) fun r ↦ Nat.force (aAt x) fun ax ↦
-    Nat.force (bAt x) fun bx ↦ Nat.force (mask ax) fun ma ↦ Nat.force (mask bx) fun mb ↦
+  Nat.force x fun x ↦ Nat.force (row x) fun r ↦ Nat.force (aImage x) fun ax ↦
+    Nat.force (bImage x) fun bx ↦ Nat.force (mask ax) fun ma ↦ Nat.force (mask bx) fun mb ↦
       !Nat.beq (Nat.land 1 (Nat.shiftRight (Nat.rec (motive := fun _ ↦ ℕ) 1
-        (fun j acc ↦ Nat.land acc (Nat.land (Nat.shiftRight ma (aAt (Nat.readField 13 r j)))
-          (Nat.shiftRight mb (bAt (Nat.readField 13 r j))))) 85) 0)) 0
+        (fun j acc ↦ Nat.land acc (Nat.land (Nat.shiftRight ma (aImage (Nat.readField 13 r j)))
+          (Nat.shiftRight mb (bImage (Nat.readField 13 r j))))) 85) 0)) 0
 
 /-! ### The invariant of the points and the chains -/
 
@@ -330,21 +321,8 @@ private theorem certificate_apply (x : Fin 6156) :
 
 /-! ### The generators and the graph -/
 
-private theorem coe_a_apply (x : Fin 6156) : (a x : ℕ) = aAt x := by
-  rw [aAt, Nat.force_eq, Nat.readField_eq_bitField]
-  simp only [a, Function.Involutive.coe_toPerm, Fin.val_ofNat, Nat.bitField,
-    Nat.shiftRight_eq_div_pow]
-  -- the two sides differ only in that `aAt` calls `Nat.mod`, the function behind `%` on `ℕ`
-  with_reducible_and_instances rfl
-
-private theorem coe_b_apply (x : Fin 6156) : (b x : ℕ) = bAt x := by
-  rw [bAt, Nat.force_eq, Nat.readField_eq_bitField]
-  simp only [b, Equiv.coe_fn_mk, Fin.val_ofNat, Nat.bitField, Nat.shiftRight_eq_div_pow]
-  -- the two sides differ only in that `bAt` calls `Nat.mod`, the function behind `%` on `ℕ`
-  with_reducible_and_instances rfl
-
 private theorem coe_a_mul_b_apply (x : Fin 6156) : ((a * b) x : ℕ) = cAt x := by
-  rw [cAt, ← coe_b_apply, ← coe_a_apply, Equiv.Perm.mul_apply]
+  rw [cAt, ← b_apply_val, ← a_apply_val, Equiv.Perm.mul_apply]
 
 /-- The bits of the mask of a point are the entries of its row. -/
 private theorem testBit_mask (x m : ℕ) :
@@ -369,7 +347,7 @@ private theorem adj_a_and_adj_b_of_adj {x y : Fin 6156} (h : adj x y = true) :
   have hbit := hx.2 j hj
   simp only [Nat.land_eq, Nat.testBit_and, Nat.shiftRight_eq', Nat.testBit_shiftRight,
     Nat.add_zero, Bool.and_eq_true, hy] at hbit
-  rw [adj, adj, coe_a_apply, coe_a_apply, coe_b_apply, coe_b_apply]
+  rw [adj, adj, a_apply_val, a_apply_val, b_apply_val, b_apply_val]
   exact hbit
 
 /-- The generator `a` permutes finitely many points, so it preserves a graph that it maps into
