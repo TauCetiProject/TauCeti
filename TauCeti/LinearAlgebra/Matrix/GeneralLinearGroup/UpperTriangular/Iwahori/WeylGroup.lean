@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 public import TauCeti.RingTheory.Valuation.Discrete.Order
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
@@ -98,17 +99,14 @@ private theorem monomialToIwahoriWeyl_diag_zpow_mul_permutationGL (u : Kˣ)
     monomialToIwahoriWeyl v
         ⟨GeneralLinearGroup.diagonal (fun i ↦ u ^ (-(w.left i).toAdd)) * permutationGL w.right,
           diagGL_mul_permutationGL_mem_monomialGL _ _⟩ = w := by
-  have hchar : v.powChar (Multiplicative.ofAdd 1) u = Multiplicative.ofAdd (-1) := by
-    have hlog : WithZero.log (v (u : K)) = -1 := by
-      simpa only [Valuation.ord_def, neg_eq_iff_eq_neg] using hu
-    rw [v.powChar_apply, hlog, _root_.zpow_neg_one, ofAdd_neg]
-  simp only [monomialToIwahoriWeyl, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    wreathProductMulEquivMonomialGL_symm_apply, SemidirectProduct.ext_iff, funext_iff,
-    WreathProduct.map_left, WreathProduct.map_right, map_zpow, hchar]
-  simp only [and_true]
-  intro i
-  apply Multiplicative.toAdd.injective
-  simp
+  have hlog : WithZero.log (v (u : K)) = -1 := by
+    simpa only [Valuation.ord_def, neg_eq_iff_eq_neg] using hu
+  rw [monomialToIwahoriWeyl_apply]
+  apply SemidirectProduct.ext
+  · funext i
+    apply Multiplicative.toAdd.injective
+    simp [Valuation.ord_def, map_units_zpow, WithZero.log_zpow, hlog]
+  · rfl
 
 end Ring
 
