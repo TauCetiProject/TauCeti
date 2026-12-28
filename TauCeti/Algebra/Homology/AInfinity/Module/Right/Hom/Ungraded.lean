@@ -133,6 +133,8 @@ a DG algebra in characteristic two they forget to morphisms of this kind
   `TauCeti.UngradedAInfinityRightModuleHom.comp_add`: composition is additive in each argument.
 * `TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap_comp_ofLinearMap`: the composite of strict
   morphisms is strict.
+* `TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap_comp_ofLinearMap_eq_id`: strict morphisms
+  along mutually inverse linear maps compose to the identity.
 * `TauCeti.UngradedAInfinityRightModuleHom.comp_map_eq_zero`: the components of a composite of
   morphisms with bounded components are bounded.
 * `TauCeti.UngradedAInfinityRightModuleHom.Homotopy.compRight_map_apply` and
@@ -1014,6 +1016,15 @@ theorem ofLinearMap_comp_ofLinearMap [CharP R 2] (L : M →ₗ[R] M') (L' : M' �
   ext n a m
   rw [ofLinearMap_comp_map_apply]
   cases n <;> simp
+
+/-- Strict morphisms along mutually inverse linear maps compose to the identity. -/
+theorem ofLinearMap_comp_ofLinearMap_eq_id [CharP R 2] {L : M →ₗ[R] M'} {L' : M' →ₗ[R] M}
+    (hL : ∀ n a m, L (Mm.act n a m) = Mm'.act n a (L m))
+    (hL' : ∀ n a m, L' (Mm'.act n a m) = Mm.act n a (L' m)) (h : ∀ m, L' (L m) = m) :
+    (ofLinearMap Mm' Mm L' hL').comp (ofLinearMap Mm Mm' L hL) = id Mm := by
+  rw [ofLinearMap_comp_ofLinearMap, id_eq_ofLinearMap]
+  congr
+  exact LinearMap.ext h
 
 /-- Composition of morphisms is associative. -/
 @[simp]

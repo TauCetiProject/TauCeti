@@ -11,11 +11,11 @@ public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.SecondFactor
 # Bimodules homotopy equivalent to the identity act as the identity
 
 The identity type `DA` bimodule `[I]` (`TauCeti.TypeDAStructure.identity`) is a unit for the box
-tensor product: `M ⊠_I [I] ≃ M` for a strictly unital type `A` module `M`
-(`TauCeti.TypeDAStructure.typeABoxTensorIdentityEquiv`). The bimodules met in practice, such as the
-type `DA` bimodule of a mapping cylinder of the identity, are only homotopy equivalent to `[I]`.
-This file shows that such a bimodule `P` still acts as the identity up to homotopy: homomorphisms
-`f : P → [I]` and `g : [I] → P` induce morphisms of `A∞` modules
+tensor product: `M ⊠_I [I] ≃ M` for a strictly unital type `A` module `M` with `m₂(m, 1) = m`,
+over orthogonal idempotents (`TauCeti.TypeDAStructure.typeABoxTensorIdentityEquiv`). The bimodules
+met in practice, such as the type `DA` bimodule of a mapping cylinder of the identity, are only
+homotopy equivalent to `[I]`. This file shows that such a bimodule `P` still acts as the identity
+up to homotopy: homomorphisms `f : P → [I]` and `g : [I] → P` induce morphisms of `A∞` modules
 
 `M ⊠_I P → M ⊠_I [I] ≃ M` and `M ≃ M ⊠_I [I] → M ⊠_I P`
 
@@ -23,8 +23,9 @@ This file shows that such a bimodule `P` still acts as the identity up to homoto
 between `g ∘ f`, `f ∘ g` and the identities make them mutually inverse up to homotopy.
 
 As `[I]` is left bounded (`TauCeti.TypeDAStructure.isLeftBounded_identity`), it is enough that `P`
-is left bounded, and then `M` is arbitrary; otherwise the operations of `M` have to vanish from some
-arity on. In particular the modules `M` with operations in every arity are allowed.
+is left bounded, and then no bound is asked of the operations of `M`; otherwise the operations of
+`M` have to vanish from some arity on. In particular the modules `M` with operations in every
+arity are allowed.
 
 ## Main definitions
 
@@ -59,17 +60,6 @@ variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] [CharP R 2] {d : A �
   (hιι : ∀ s, ι s * ι s = ι s) (hsum : ∑ s, ι s = 1) (hMu : Mm.IsStrictlyUnital ι)
   (hιo : ∀ s t, s ≠ t → ι s * ι t = 0) (hM1 : ∀ m, Mm.act 1 (fun _ => 1) m = m)
   (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
-
-/-- Strict morphisms along mutually inverse linear maps compose to the identity. -/
-private theorem ofLinearMap_comp_ofLinearMap_eq_id {M' : Type*} [AddCommGroup M'] [Module R M']
-    {Mm' : UngradedAInfinityRightModule d M'} {L : M →ₗ[R] M'} {L' : M' →ₗ[R] M}
-    (hL : ∀ n a m, L (Mm.act n a m) = Mm'.act n a (L m))
-    (hL' : ∀ n a m, L' (Mm'.act n a m) = Mm.act n a (L' m)) (h : ∀ m, L' (L m) = m) :
-    (UngradedAInfinityRightModuleHom.ofLinearMap Mm' Mm L' hL').comp
-        (UngradedAInfinityRightModuleHom.ofLinearMap Mm Mm' L hL) =
-      UngradedAInfinityRightModuleHom.id Mm := by
-  ext n a m
-  cases n <;> simp [h]
 
 /-- **The morphism `M ⊠_I P → M` induced by a homomorphism `f : P → [I]`** to the identity
 bimodule: `M ⊠_I f` followed by the strict isomorphism `M ⊠_I [I] ≃ M`
@@ -124,7 +114,8 @@ theorem nonempty_homotopy_typeABoxTensorOfSelf_comp_typeABoxTensorToSelf
         (f.typeABoxTensorHom hMu hι h (Or.inl (isLeftBounded_identity hd hι hιι hsum))) := by
     rw [typeABoxTensorOfSelf, typeABoxTensorToSelf, UngradedAInfinityRightModuleHom.comp_assoc,
       ← UngradedAInfinityRightModuleHom.comp_assoc _ (f.typeABoxTensorHom _ _ _ _),
-      ofLinearMap_comp_ofLinearMap_eq_id _ _ (LinearEquiv.symm_apply_apply _),
+      UngradedAInfinityRightModuleHom.ofLinearMap_comp_ofLinearMap_eq_id _ _
+        (LinearEquiv.symm_apply_apply _),
       UngradedAInfinityRightModuleHom.id_comp]
   rw [he]
   exact nonempty_homotopy_comp_typeABoxTensorHom_id hMu hι h _ hιι hd f H
@@ -146,7 +137,8 @@ theorem nonempty_homotopy_typeABoxTensorToSelf_comp_typeABoxTensorOfSelf
     (UngradedAInfinityRightModuleHom.ofLinearMap _ Mm e.toLinearMap
       (typeABoxTensorIdentityEquiv_act hd hι hιι hsum hMu hιo hM1))
   rw [UngradedAInfinityRightModuleHom.id_comp,
-    ofLinearMap_comp_ofLinearMap_eq_id _ _ (LinearEquiv.apply_symm_apply _)] at K
+    UngradedAInfinityRightModuleHom.ofLinearMap_comp_ofLinearMap_eq_id _ _
+      (LinearEquiv.apply_symm_apply _)] at K
   rw [typeABoxTensorToSelf, typeABoxTensorOfSelf]
   simpa only [UngradedAInfinityRightModuleHom.comp_assoc] using Nonempty.intro K
 
