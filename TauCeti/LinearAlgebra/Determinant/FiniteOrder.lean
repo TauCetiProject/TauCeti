@@ -9,9 +9,11 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.FixedSubmodule
+import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.Data.Multiset.Filter
+import TauCeti.LinearAlgebra.FixedSubmodule.FiniteOrder
 import TauCeti.LinearAlgebra.Charpoly.FixedSubmodule
 import TauCeti.LinearAlgebra.End.FiniteOrder
 import TauCeti.LinearAlgebra.Matrix.Charpoly.DetSign
@@ -28,7 +30,10 @@ hyperplane's pointwise stabilizer in a finite linear group.
 
 Over the reals, the determinant of a finite-order map is determined by the parity of
 the codimension of its fixed space. We use `Matrix.sign_det_aeval` to compute the sign
-from the real characteristic roots with multiplicity.
+from the real characteristic roots with multiplicity. The same holds for an endomorphism of finite
+order of a lattice, with the codimension of the fixed sublattice. This also gives the determinant of
+`u` in terms of the fixed sublattices of `f` and `f u`, if `f` and `f u` have the same `n`-th power
+for some `n ≠ 0`, and this power fixes all differences `u x - x`.
 
 ## References
 
@@ -107,5 +112,70 @@ theorem det_eq_neg_one_zpow_of_pow_eq_one {f : V →ₗ[ℝ] V} {n : ℕ} (hn : 
     one_pow, mul_one] at heq
   rw [zpow_natCast_sub_natCast₀ (by simp), div_eq_mul_inv,
     TauCeti.inv_neg_one_pow, heq, TauCeti.neg_one_pow_mul_neg_one_pow_mul]
+
+/-- **The determinant of a finite-order endomorphism of a lattice** is `-1` raised to the
+codimension of its fixed sublattice. -/
+theorem det_eq_neg_one_pow_finrank_quotient_fixedSubmodule {L : Type*} [AddCommGroup L]
+    [Module.Free ℤ L] [Module.Finite ℤ L] {f : L →ₗ[ℤ] L} {n : ℕ} (hn : n ≠ 0) (hf : f ^ n = 1) :
+    f.det = (-1) ^ finrank ℤ (L ⧸ f.fixedSubmodule) := by
+  have h := det_eq_neg_one_zpow_of_pow_eq_one (f := f.baseChange ℝ) hn <| by
+    rw [← LinearMap.baseChange_pow, hf]
+    simp
+  -- The fixed space of the extension to `ℝ` is the extension of the fixed sublattice.
+  have : Invertible (n : ℝ) := invertibleOfNonzero (Nat.cast_ne_zero.mpr hn)
+  have hfix : finrank ℝ (f.baseChange ℝ).fixedSubmodule = finrank ℤ f.fixedSubmodule :=
+    (f.fixedSubmoduleBaseChangeEquivOfInvertible ℝ hf).finrank_eq.symm.trans finrank_baseChange
+  rw [hfix, finrank_baseChange, ← Submodule.finrank_quotient_add_finrank f.fixedSubmodule] at h
+  simp only [det_baseChange, eq_intCast, Nat.cast_add, add_sub_cancel_right] at h
+  exact_mod_cast h
+
+/-- **The determinant of a twist**: suppose that `f` and `f u` have the same `n`-th power for some
+`n ≠ 0`, and that it fixes all differences `u x - x`. Then the determinant of `u` is `-1` raised to
+the sum of the ranks of the fixed sublattices of `f` and `f u`. The endomorphism `f` need not have
+finite order. -/
+theorem det_eq_neg_one_pow_of_comp_pow_eq_pow {L : Type*} [AddCommGroup L] [Module.Free ℤ L]
+    [Module.Finite ℤ L] {f u : L →ₗ[ℤ] L} {n : ℕ} (hn : n ≠ 0)
+    (h : (f ∘ₗ u) ^ n = f ^ n) (hu : range (u - LinearMap.id) ≤ (f ^ n).fixedSubmodule) :
+    u.det = (-1) ^ (finrank ℤ f.fixedSubmodule + finrank ℤ (f ∘ₗ u).fixedSubmodule) := by
+  -- On the sublattice `K` fixed by the common power, both `f` and `f u` have finite order.
+  set K := (f ^ n).fixedSubmodule with hK
+  have hdet (g : L →ₗ[ℤ] L) (hg : g ^ n = f ^ n) : ∃ hgK : ∀ x ∈ K, g x ∈ K,
+      (g.restrict hgK).det * (-1) ^ finrank ℤ g.fixedSubmodule = (-1) ^ finrank ℤ K := by
+    have hgK : ∀ x ∈ K, g x ∈ K := fun x hx ↦ by
+      rw [hK, ← hg, mem_fixedSubmodule_iff] at hx ⊢
+      rw [← mul_apply_eq_comp, ← pow_succ, pow_succ', mul_apply_eq_comp, hx]
+    refine ⟨hgK, ?_⟩
+    have hpow : (g.restrict hgK) ^ n = 1 := by
+      ext x
+      rw [Module.End.pow_restrict _, LinearMap.coe_restrict_apply, hg]
+      exact mem_fixedSubmodule_iff.mp x.property
+    have hfix : g.fixedSubmodule ≤ K := fun x hx ↦ by
+      rw [hK, ← hg, mem_fixedSubmodule_iff, pow_apply_of_mem_fixedSubmodule g hx n]
+    rw [det_eq_neg_one_pow_finrank_quotient_fixedSubmodule hn hpow, ← pow_add,
+      ← Submodule.finrank_quotient_add_finrank (g.restrict hgK).fixedSubmodule,
+      fixedSubmodule_restrict hgK,
+      (Submodule.comapSubtypeEquivOfLe hfix).finrank_eq]
+  obtain ⟨hfK, hf⟩ := hdet f rfl
+  obtain ⟨hfuK, hfu⟩ := hdet (f ∘ₗ u) h
+  -- The endomorphism `u` preserves `K` and is the identity on the quotient.
+  have huK (x : L) (hx : x ∈ K) : u x ∈ K := by
+    simpa using add_mem (hu ⟨x, rfl⟩) hx
+  have hQ : K.mapQ K u huK = LinearMap.id := by
+    ext x
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.mapQ_apply,
+      LinearMap.id_apply, Submodule.Quotient.eq]
+    simpa using hu ⟨x, rfl⟩
+  have : Module.Free ℤ (L ⧸ K) := by
+    rw [hK, fixedSubmodule_eq_ker]
+    exact .of_equiv (quotKerEquivRange _).symm
+  rw [LinearMap.restrict_comp huK hfK hfuK, det_comp] at hfu
+  rw [det_eq_det_mul_det K u huK, hQ, det_id, mul_one, pow_add]
+  -- Cancel the determinant of `f` on `K`, which is a sign, from the formulas for `f u` and `f`.
+  have hf₀ : (f.restrict hfK).det ≠ 0 := by
+    intro h₀
+    rw [h₀, zero_mul] at hf
+    exact pow_ne_zero _ (by simp) hf.symm
+  refine mul_left_cancel₀ hf₀ ?_
+  rw [← mul_assoc, hf, ← hfu, mul_assoc, TauCeti.neg_one_pow_mul_neg_one_pow, mul_one]
 
 end LinearMap

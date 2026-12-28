@@ -57,6 +57,8 @@ zero by convention, so both sides vanish.
 ## Main statements
 
 * `TauCeti.BranchingRandomWalk.lintegral_intensity`: Campbell's formula.
+* `TauCeti.BranchingRandomWalk.measurable_tsum_elim`: the integrand of Campbell's formula depends
+  measurably on a parameter.
 * `TauCeti.BranchingRandomWalk.intensity_univ`: the total mass of the intensity is the mean
   number of children.
 * `TauCeti.BranchingRandomWalk.intensity_population_one`: the offspring intensity is the intensity
@@ -90,7 +92,7 @@ variable (L : Measure Family)
 
 /-- A function of the occupant of slot `i`, zero on an empty slot, is the indicator of the
 occupation event. -/
-private theorem elim_slot_eq_indicator {β : Type*} [Zero β] (g : ℝ → β) (i : ℕ) :
+theorem elim_slot_eq_indicator {β : Type*} [Zero β] (g : ℝ → β) (i : ℕ) :
     (fun f : Family ↦ (f i).elim 0 g) =
       {f : Family | f i ≠ none}.indicator fun f ↦ g ((f i).getD 0) := by
   ext f
@@ -132,6 +134,21 @@ theorem lintegral_intensity {g : ℝ → ℝ≥0∞} (hg : AEMeasurable g (inten
   rw [lintegral_map' (hg.mono_measure (slot_le_intensity i))
       (measurable_getD_slot i).aemeasurable, ← lintegral_indicator (measurableSet_slot i),
     elim_slot_eq_indicator]
+
+/-- The sum over the children of a family of a function `G a` of their displacements, depending
+measurably on a parameter `a`, is jointly measurable in the parameter and the family. This is the
+integrand of Campbell's formula as a function of the parameter, as needed when the formula is
+applied inside the branching property. -/
+theorem measurable_tsum_elim {α : Type*} [MeasurableSpace α] {G : α → ℝ → ℝ≥0∞}
+    (hG : Measurable (Function.uncurry G)) :
+    Measurable fun p : α × Family ↦ ∑' i, (p.2 i).elim 0 (G p.1) := by
+  refine Measurable.tsum fun i ↦ ?_
+  have h (p : α × Family) := congrFun (elim_slot_eq_indicator (G p.1) i) p.2
+  classical
+  simp only [h, indicator_apply]
+  exact Measurable.ite ((measurableSet_slot i).preimage measurable_snd)
+    (hG.comp (measurable_fst.prodMk ((measurable_getD_slot i).comp measurable_snd)))
+    measurable_const
 
 /-- The intensity of a measurable set is the expected number of children with displacement in
 the set. -/

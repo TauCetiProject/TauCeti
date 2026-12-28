@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 public import Mathlib.Algebra.Homology.LocalCohomology
 public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.Algebra.Category.ModuleCat.AB
+public import TauCeti.Algebra.Homology.LocalCohomology.Basic
 public import TauCeti.CategoryTheory.Abelian.Injective.Ext
 public import TauCeti.CategoryTheory.Abelian.RightDerived.Colimit
 import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
@@ -50,6 +51,8 @@ commutative ring. Such hypotheses enter only when `Rⁱ Γ_J(M)` is compared wit
 * `localCohomology.isColimitTorsionCocone`: `Γ_J(M) = colim_n Hom(R ⧸ Jⁿ, M)` for every module `M`.
 * `localCohomology.ι_isoRightDerivedTorsionFunctor_hom`: the isomorphism `H^i_J ≅ Rⁱ Γ_J` on the
   term `Extⁱ(R ⧸ Jⁿ, -)` of the colimit.
+* `localCohomology.isoRightDerivedTorsionFunctor_hom_app_ιApp_extMk`: the same on the class of a
+  cocycle of the chosen injective resolution, which goes to the derived class of its value at `1`.
 * `localCohomology.linear_localCohomology`: as a consequence, `H^i_J` is `R`-linear.
 
 ## References
@@ -239,5 +242,41 @@ lemma ι_isoRightDerivedTorsionFunctor_hom (i n : ℕ) :
   -- the composite is only type-correct after unfolding it and the steps are chained by `trans`.
   refine (HasColimit.ι_isoOfNatIso_hom_assoc _ _ _).trans ?_
   exact congrArg _ (colimit.isoColimitCocone_ι_hom _ _)
+
+/-- On the class in `Extⁱ(R ⧸ Jⁿ, M)` of a cocycle `u : R ⧸ Jⁿ ⟶ Iⁱ` of the chosen injective
+resolution `I` of `M`, the isomorphism `H^i_J ≅ Rⁱ Γ_J` is the derived class, computed by `I`, of
+the cocycle `u(1)` of `Γ_J(I)`. -/
+lemma isoRightDerivedTorsionFunctor_hom_app_ιApp_extMk (i n : ℕ) (M : ModuleCat.{u} R)
+    (u : ModuleCat.of R (R ⧸ J ^ n) ⟶ (injectiveResolution M).cocomplex.X i)
+    (hu : u ≫ (injectiveResolution M).cocomplex.d i (i + 1) = 0) :
+    (isoRightDerivedTorsionFunctor J i).hom.app M
+        (ιApp J i (op (op n)) M ((injectiveResolution M).extMk u (i + 1) rfl hu)) =
+      ((injectiveResolution M).isoRightDerivedObj (torsionFunctor J) i).inv
+        (HomologicalComplex.homologyMap
+          ((NatTrans.mapHomologicalComplex (homToTorsionFunctor J n) _).app
+            (injectiveResolution M).cocomplex) i
+          (((injectiveResolution M).linearCoyonedaComplex R
+            (ModuleCat.of R (R ⧸ J ^ n))).moduleCatKerHomologyClass (by simp) ⟨u, hu⟩)) := by
+  let I := injectiveResolution M
+  let H := (linearCoyoneda R (ModuleCat.{u} R)).obj (op (ModuleCat.of R (R ⧸ J ^ n)))
+  let κ := (I.linearCoyonedaComplex R (ModuleCat.of R (R ⧸ J ^ n))).moduleCatKerHomologyClass
+    (n := i) (m := i + 1) (by simp) ⟨u, hu⟩
+  -- the class of `u` in `Ext` is the derived class of `κ`
+  have h₁ : (rightDerivedLinearCoyonedaIsoExt R (ModuleCat.of R (R ⧸ J ^ n)) i).inv.app M
+      (I.extMk u (i + 1) rfl hu) = (I.isoRightDerivedObj H i).inv κ := by
+    rw [← I.homologyLinearCoyonedaEquiv_moduleCatKerHomologyClass (k := R) i ⟨u, hu⟩,
+      ← rightDerivedLinearCoyonedaIsoExt_hom_app_isoRightDerivedObj_inv_apply R
+        (ModuleCat.of R (R ⧸ J ^ n)) i M]
+    exact ((rightDerivedLinearCoyonedaIsoExt R _ i).app M).hom_inv_id_apply _
+  -- on the term of index `n`, `H^i_J ≅ Rⁱ Γ_J` is induced by evaluation at `1`
+  have h : (isoRightDerivedTorsionFunctor J i).hom.app M
+      (ιApp J i (op (op n)) M (I.extMk u (i + 1) rfl hu)) =
+      (NatTrans.rightDerived (homToTorsionFunctor J n) i).app M
+        ((rightDerivedLinearCoyonedaIsoExt R (ModuleCat.of R (R ⧸ J ^ n)) i).inv.app M
+          (I.extMk u (i + 1) rfl hu)) :=
+    ConcreteCategory.congr_hom (congr_app (ι_isoRightDerivedTorsionFunctor_hom J i n) M)
+      (I.extMk u (i + 1) rfl hu)
+  rw [h, h₁, I.rightDerived_app_eq, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+    Iso.inv_hom_id_apply, HomologicalComplex.homologyFunctor_map]
 
 end localCohomology

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-public import TauCeti.RepresentationTheory.GKModule.Irreducible
+public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
 public import TauCeti.RepresentationTheory.GKModule.Twist
 public import TauCeti.RepresentationTheory.GL2.CompactCartan.Orthogonal
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.Module

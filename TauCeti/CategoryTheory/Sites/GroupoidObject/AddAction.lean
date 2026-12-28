@@ -59,50 +59,25 @@ abbrev actionGroupoid (E X : C) [AddGrpObj E] [AddModObj E X] : GroupoidObject.{
   e := yoneda.map (lift 0 (𝟙 X))
   i := yoneda.map (lift (-fst E X) δ[E,X])
   c U := fun (f g : unop U ⟶ E ⊗ X) _ ↦ lift (g ≫ fst E X + f ≫ fst E X) (f ≫ snd E X)
-  -- In the proofs below, `show` unfolds the sections and the restriction maps of the presheaves
-  -- `yoneda.obj X` and `yoneda.obj (E ⊗ X)` to morphisms and their composition, so that the lemmas
-  -- on points of `E` and `X` apply.
-  map_c U V φ := fun (f g : unop U ⟶ E ⊗ X) _ ↦
-    show φ.unop ≫ lift (g ≫ fst E X + f ≫ fst E X) (f ≫ snd E X) =
-      lift ((φ.unop ≫ g) ≫ fst E X + (φ.unop ≫ f) ≫ fst E X) ((φ.unop ≫ f) ≫ snd E X) by
-    rw [comp_lift, AddMonObj.comp_add, Category.assoc, Category.assoc, Category.assoc]
+  -- The sections and the restriction maps of the presheaves `yoneda.obj X` and `yoneda.obj (E ⊗ X)`
+  -- are morphisms and their composition by definition, so the laws are those for points of `E ⊗ X`.
+  map_c U V φ := fun (f g : unop U ⟶ E ⊗ X) _ ↦ TauCeti.AddModObj.comp_actionComp φ.unop f g
   s_e U := fun (x : unop U ⟶ X) ↦ show (x ≫ lift 0 (𝟙 X)) ≫ snd E X = x by simp
   t_e U := fun (x : unop U ⟶ X) ↦ show (x ≫ lift 0 (𝟙 X)) ≫ δ[E,X] = x by
-    rw [comp_vadd_eq_fst_vadd_snd, Category.assoc, Category.assoc, lift_fst, lift_snd,
-      AddMonObj.comp_zero, zero_vadd, Category.comp_id]
-  s_c U := fun (f g : unop U ⟶ E ⊗ X) _ ↦
-    show lift (g ≫ fst E X + f ≫ fst E X) (f ≫ snd E X) ≫ snd E X = f ≫ snd E X by simp
+    rw [Category.assoc, TauCeti.AddModObj.actionUnit_vadd, Category.comp_id]
+  s_c U := fun (f g : unop U ⟶ E ⊗ X) _ ↦ lift_snd (g ≫ fst E X + f ≫ fst E X) (f ≫ snd E X)
   t_c U := fun (f g : unop U ⟶ E ⊗ X) (h : f ≫ δ[E,X] = g ≫ snd E X) ↦
-    show lift (g ≫ fst E X + f ≫ fst E X) (f ≫ snd E X) ≫ δ[E,X] = g ≫ δ[E,X] by
-    rw [comp_vadd_eq_fst_vadd_snd, comp_vadd_eq_fst_vadd_snd, lift_fst, lift_snd, add_vadd,
-      ← comp_vadd_eq_fst_vadd_snd f, h]
-  e_c U := fun (f : unop U ⟶ E ⊗ X) ↦
-    show lift (f ≫ fst E X + ((f ≫ snd E X) ≫ lift 0 (𝟙 X)) ≫ fst E X)
-      (((f ≫ snd E X) ≫ lift 0 (𝟙 X)) ≫ snd E X) = f by
-    ext <;> simp [AddMonObj.comp_zero]
-  c_e U := fun (f : unop U ⟶ E ⊗ X) ↦
-    show lift (((f ≫ δ[E,X]) ≫ lift 0 (𝟙 X)) ≫ fst E X + f ≫ fst E X) (f ≫ snd E X) = f by
-    ext <;> simp [AddMonObj.comp_zero]
-  c_assoc U := fun (f g k : unop U ⟶ E ⊗ X) _ _ ↦
-    show lift (k ≫ fst E X + lift (g ≫ fst E X + f ≫ fst E X) (f ≫ snd E X) ≫ fst E X)
-        (lift (g ≫ fst E X + f ≫ fst E X) (f ≫ snd E X) ≫ snd E X) =
-      lift (lift (k ≫ fst E X + g ≫ fst E X) (g ≫ snd E X) ≫ fst E X + f ≫ fst E X)
-        (f ≫ snd E X) by
-    simp only [lift_fst, lift_snd, add_assoc]
+    TauCeti.AddModObj.actionComp_vadd f g h
+  e_c U := fun (f : unop U ⟶ E ⊗ X) ↦ TauCeti.AddModObj.actionUnit_actionComp f
+  c_e U := fun (f : unop U ⟶ E ⊗ X) ↦ TauCeti.AddModObj.actionComp_actionUnit f
+  c_assoc U := fun (f g k : unop U ⟶ E ⊗ X) _ _ ↦ TauCeti.AddModObj.actionComp_assoc f g k
   s_i U := fun (f : unop U ⟶ E ⊗ X) ↦
     show (f ≫ lift (-fst E X) δ[E,X]) ≫ snd E X = f ≫ δ[E,X] by simp
   t_i U := fun (f : unop U ⟶ E ⊗ X) ↦
     show (f ≫ lift (-fst E X) δ[E,X]) ≫ δ[E,X] = f ≫ snd E X by
-    rw [comp_vadd_eq_fst_vadd_snd, Category.assoc, Category.assoc, lift_fst, lift_snd,
-      comp_vadd_eq_fst_vadd_snd f, AddGrpObj.comp_neg, neg_vadd_vadd]
-  c_i U := fun (f : unop U ⟶ E ⊗ X) ↦
-    show lift ((f ≫ lift (-fst E X) δ[E,X]) ≫ fst E X + f ≫ fst E X) (f ≫ snd E X) =
-      (f ≫ snd E X) ≫ lift 0 (𝟙 X) by
-    ext <;> simp [AddMonObj.comp_zero, AddGrpObj.comp_neg]
-  i_c U := fun (f : unop U ⟶ E ⊗ X) ↦
-    show lift (f ≫ fst E X + (f ≫ lift (-fst E X) δ[E,X]) ≫ fst E X)
-        ((f ≫ lift (-fst E X) δ[E,X]) ≫ snd E X) = (f ≫ δ[E,X]) ≫ lift 0 (𝟙 X) by
-    ext <;> simp [AddMonObj.comp_zero, AddGrpObj.comp_neg]
+    rw [Category.assoc, TauCeti.AddModObj.actionInv_vadd]
+  c_i U := fun (f : unop U ⟶ E ⊗ X) ↦ TauCeti.AddModObj.actionComp_actionInv f
+  i_c U := fun (f : unop U ⟶ E ⊗ X) ↦ TauCeti.AddModObj.actionInv_actionComp f
 
 namespace actionGroupoid
 

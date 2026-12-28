@@ -59,7 +59,7 @@ adjoining an `n`-th root of `ϖ` (`TauCeti.RingTheory.DiscreteValuationRing.Kumm
 ## References
 
 * J.-P. Serre, *Corps locaux*, Chapter I, §6, Proposition 17.
-* [Stacks Project, Lemma 15.116.2](https://stacks.math.columbia.edu/tag/09EV), parts (2)–(4).
+* [Stacks Project, Lemma 15.117.2](https://stacks.math.columbia.edu/tag/09EV), parts (2)–(4).
 -/
 
 public section

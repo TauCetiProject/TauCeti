@@ -68,7 +68,9 @@ many seminorms of `a` on `K`, for all `a` vanishing at positions outside `K`
 (`TauCeti.Symbol.exists_seminorm_weightedAdjointRemainder_le`). The constant depends on the
 weights. So a continuous family of symbols vanishing outside one compact set has continuous
 families of weighted adjoint symbols and of remainders, the latter in the class of order `m - N`
-(`Continuous.symbol_weightedAdjoint`, `Continuous.symbol_weightedAdjointRemainder`).
+(`Continuous.symbol_weightedAdjoint`, `Continuous.symbol_weightedAdjointRemainder`). For classical
+symbols the weighted adjoint is continuous in the topology of the homogeneous terms and remainders
+(`Continuous.classicalSymbol_weightedAdjoint`).
 
 For a classical symbol `a` the weighted adjoint symbol is classical, with principal symbol
 `g(x)⁻¹ a_m(x, ξ)† k(x)`, and it is elliptic exactly when `a` is, if `k(x)` is invertible.
@@ -667,6 +669,22 @@ theorem isElliptic_weightedAdjoint_iff (hki : ∀ x, (k x).IsInvertible) :
   obtain ⟨K, hK⟩ := hki x
   rw [← hG, ← hK, ContinuousLinearMap.isInvertible_equiv_comp,
     ContinuousLinearMap.isInvertible_comp_equiv, ContinuousLinearMap.isInvertible_adjoint_iff]
+
+/-- **Continuity of the weighted adjoint of classical symbols.** If `t ↦ a t` is a continuous family
+of classical symbols of order `m`, all vanishing at positions outside one compact set `K`, then
+`t ↦ (a t)^♯` is a continuous family of classical symbols of order `m`, for fixed smooth weights `g`
+and `k` with `g(x)` invertible: its homogeneous terms and its remainders after any number of terms
+depend continuously on `t`. -/
+theorem _root_.Continuous.classicalSymbol_weightedAdjoint {X : Type*} [TopologicalSpace X]
+    {a : X → ClassicalSymbol n V W m} (ha : Continuous a) {K : Set (CoordinateSpace n)}
+    (hK : IsCompact K) (haK : ∀ t, ∀ x ∉ K, ∀ ξ, (a t).toSymbol.coefficient (x, ξ) = 0)
+    (hg : ContDiff ℝ ∞ g) (hgi : ∀ x, (g x).IsInvertible) (hk : ContDiff ℝ ∞ k) :
+    Continuous fun t ↦ (a t).weightedAdjoint
+      (Symbol.hasCompactSpatialSupport_iff.2 ⟨K, hK, haK t⟩) hg hgi hk := by
+  have hw : Continuous fun t ↦ (ofSpatial _ hk.clm_adjoint).comp (a t) :=
+    continuous_const.classicalSymbol_comp ha
+  exact (continuous_inclusion _ _).comp' (continuous_const.classicalSymbol_comp
+    (hw.classicalSymbol_adjoint hK fun t x hx ξ ↦ by simp [haK t x hx ξ]))
 
 end ClassicalSymbol
 

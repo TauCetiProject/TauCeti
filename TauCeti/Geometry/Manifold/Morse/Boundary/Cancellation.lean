@@ -34,9 +34,11 @@ of `(f, X)` is the homology of `C'` in each degree (`HomotopyEquiv.toHomologyIso
 
 This is the algebraic form of the chain change at a death of two critical points in a generic
 one-parameter family of Morse functions: just before the death the two critical points are joined
-by a single trajectory, and just after it the Morse complex is expected to be `C'`. That the Morse
-complex just after the death is `C'` is a gluing theorem, not proved here; read in the other
-direction, the same complex describes a birth.
+by a single trajectory, and just after it the Morse complex is `C'`, up to an isomorphism which is
+triangular for the critical values. This is proved in
+`TauCeti.Geometry.Manifold.Morse.Boundary.BirthDeath`, for a change of the function on a set mapped
+into a band of values containing no other critical value, and pseudo-gradients forming a
+Morse–Smale pair; read in the other direction, the same complex describes a birth.
 
 The integral Morse complex is identified with the chain complex of the graded free differential
 module `(crit f →₀ R, ∂)`, graded by the Morse index

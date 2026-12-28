@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Conservative
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Quotient
 public import TauCeti.CategoryTheory.Galois.FiberFunctorIso
 public import TauCeti.CategoryTheory.Limits.Shapes.SingleObj
+import Mathlib.CategoryTheory.Galois.Decomposition
 import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
@@ -45,12 +46,15 @@ two points of `Y` with values in a field and the same image in the quotient diff
 * `GaloisCategory (FiniteEtaleScheme S)` when `S` is connected.
 * `TauCeti.FiniteEtaleScheme.nonempty_fiber_iso`: when `S` is connected, any two geometric fibre
   functors are isomorphic, so any two geometric points are joined by an étale path.
+* `TauCeti.FiniteEtaleScheme.exists_isGalois_bijective_comp_hom`: when `S` is connected, there is a
+  pointed Galois cover through which all geometric points of a given finite étale scheme over a
+  given geometric point of `S` factor uniquely.
 
 ## References
 
 * A. Grothendieck, *SGA 1*, Exposé V, §§4–7.
 * H. W. Lenstra, *Galois theory for schemes*, Definition 3.1 and Section 5.
-* The Stacks Project, Section 58.5 (tag 0BL8), *Finite étale covers of schemes*.
+* The Stacks Project, Section 58.5 (tag 0BL6), *Finite étale morphisms*.
 -/
 
 public section
@@ -121,5 +125,19 @@ different separably closed fields. Instance search finds this through
 theorem nonempty_fiber_iso [PreconnectedSpace S] {Ω' : Type u} [Field Ω'] [IsSepClosed Ω']
     (x : Spec (.of Ω) ⟶ S) (y : Spec (.of Ω') ⟶ S) : Nonempty (fiber x ≅ fiber y) :=
   inferInstance
+
+/-- **Galois covers dominating a finite étale scheme.** Let `S` be connected with a geometric point
+`x`, and let `Y` be a finite étale `S`-scheme. There is a Galois cover `U` of `S` with a geometric
+point `u` over `x` such that every geometric point of `Y` over `x` is the image of `u` under a
+unique morphism `U ⟶ Y` over `S`. -/
+theorem exists_isGalois_bijective_comp_hom [ConnectedSpace S] (x : Spec (.of Ω) ⟶ S)
+    (Y : FiniteEtaleScheme S) :
+    ∃ (U : FiniteEtaleScheme S) (u : Over.mk x ⟶ U.obj), IsGalois U ∧
+      Function.Bijective fun e : U ⟶ Y ↦ u ≫ e.hom := by
+  obtain ⟨U, u, hU, hu⟩ := exists_galois_representative (fiber x) Y
+  refine ⟨U, (fiberCompInclIso x).hom.app U u, hU, ?_⟩
+  have h := (ConcreteCategory.bijective_of_isIso ((fiberCompInclIso x).hom.app Y)).comp hu
+  rwa [show _ ∘ _ = fun e : U ⟶ Y ↦ (fiberCompInclIso x).hom.app U u ≫ e.hom from
+    funext fun e ↦ fiberCompInclIso_hom_app_map e u] at h
 
 end TauCeti.FiniteEtaleScheme

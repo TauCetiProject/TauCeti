@@ -6,18 +6,23 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
-public import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
-public import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
+public import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Relative
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
+import TauCeti.AlgebraicGeometry.Cohomology.Fiber.StructureSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.LocalRank
-import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.FiberVanishing
 import TauCeti.AlgebraicGeometry.Curves.AffineCover
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
 
 /-!
-# High-degree line bundles in families on a fixed curve
+# High-degree line bundles on families of curves over Noetherian rings
+
+For a smooth proper family of geometrically connected curves, the inequality
+`deg > 2g - 2` on each closed fibre implies finite projectivity and affine base change for
+global sections, lifting from quotient rings and vanishing of first cohomology. The rank at
+each closed point is `deg + 1 - g`, using the degree and genus of that fibre.
 
 Let `C` be a smooth proper geometrically connected curve over a field `k`, and let
 `L` be a line bundle on `C ×ₖ Spec R`. If `R` is Noetherian and the degree of `L`
@@ -45,6 +50,67 @@ noncomputable section
 
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
 
+namespace InvertibleSheaf
+
+section Noetherian
+
+variable [IsNoetherianRing R] [IsProper (X ↘ Spec (.of R))]
+  [SmoothOfRelativeDimension 1 (X ↘ Spec (.of R))] [GeometricallyConnected (X ↘ Spec (.of R))]
+
+/-- Let `L` be a line bundle on a smooth proper family of geometrically connected curves over
+a Noetherian affine base. If `deg > 2g - 2` on each closed fibre, global sections are finite
+projective of rank `deg + 1 - g` at each closed point, first cohomology vanishes and global
+sections commute with every affine base change. Both `deg` and `g` may vary. -/
+theorem finite_and_projective_and_subsingleton_cohomology_of_two_mul_genus_sub_two_lt_eulerDegree
+    (L : InvertibleSheaf X)
+    (hL : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal →
+      2 * (fiberCohomologyFinrank (trivial X).obj (X ↘ Spec (.of R)) 1 p : ℤ) - 2 <
+        (L.residueFiber p).eulerDegree p.asIdeal.ResidueField) :
+    Module.Finite R (Cohomology L.obj 0) ∧ Module.Projective R (Cohomology L.obj 0) ∧
+      (∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal →
+        (rankAtStalk (Cohomology L.obj 0) p : ℤ) =
+          (L.residueFiber p).eulerDegree p.asIdeal.ResidueField + 1 -
+            fiberCohomologyFinrank (trivial X).obj (X ↘ Spec (.of R)) 1 p) ∧
+      Subsingleton (Cohomology L.obj 1) ∧
+      ∀ (A : Type u) [CommRing A] [Algebra R A] (Y : Scheme.{u}) [Y.Over (Spec (.of A))]
+        {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of A)) (X ↘ Spec (.of R))
+          (Spec.algebraMap R A)), Function.Bijective (cohomologyBaseChange H.toCommSq L.obj 0) := by
+  have hfiber (p : PrimeSpectrum R) (hp : p.asIdeal.IsMaximal) :=
+    L.subsingleton_cohomology_one_and_finrank_cohomology_zero_residueFiber_of_smooth p (hL p hp)
+  have := SmoothOfRelativeDimension.smooth 1 (X ↘ Spec (.of R))
+  obtain ⟨hv, hf, hp, hbc⟩ :=
+    finite_and_projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber
+      L.obj (fun x ↦ L.obj.flat_stalk_over_base R x) (fun I hI ↦ by
+        simpa only [residueFiber_obj] using (hfiber ⟨I, hI.isPrime⟩ hI).1)
+  refine ⟨hf, hp, ?_, hv, hbc⟩
+  intro p hmax
+  let K := p.asIdeal.ResidueField
+  let e := LinearEquiv.ofBijective _ (hbc K (Limits.pullback (X ↘ Spec (.of R))
+    (Spec.algebraMap R K)) (IsPullback.of_hasPullback _ _))
+  rw [Module.rankAtStalk_eq, e.finrank_eq, ← residueFiber_obj L p]
+  exact (hfiber p hmax).2
+
+/-- On a smooth proper family of geometrically connected curves over a Noetherian affine
+base, sections of a line bundle of degree greater than `2g - 2` on each closed fibre lift
+from any quotient of the base ring. Here `g` is the genus of the corresponding fibre. -/
+theorem surjective_pullbackSections_of_two_mul_genus_sub_two_lt_eulerDegree
+    (L : InvertibleSheaf X)
+    (hL : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal →
+      2 * (fiberCohomologyFinrank (trivial X).obj (X ↘ Spec (.of R)) 1 p : ℤ) - 2 <
+        (L.residueFiber p).eulerDegree p.asIdeal.ResidueField)
+    {A : Type u} [CommRing A] [Algebra R A] (hA : Function.Surjective (algebraMap R A))
+    {Y : Scheme.{u}} [Y.Over (Spec (.of A))] {g : Y ⟶ X}
+    (H : IsPullback g (Y ↘ Spec (.of A)) (X ↘ Spec (.of R)) (Spec.algebraMap R A)) :
+    Function.Surjective (g.pullbackSections L.obj ⊤) := by
+  apply surjective_pullbackSections_of_surjective_cohomologyBaseChange_zero H.toCommSq _ hA
+  obtain ⟨_, _, _, _, hbc⟩ :=
+    L.finite_and_projective_and_subsingleton_cohomology_of_two_mul_genus_sub_two_lt_eulerDegree hL
+  exact (hbc A Y H).2
+
+end Noetherian
+
+end InvertibleSheaf
+
 section FixedCurve
 
 variable {k : Type u} [Field k] [Algebra k R] {C : Scheme.{u}} [C.Over (Spec (.of k))]
@@ -65,38 +131,12 @@ theorem InvertibleSheaf.subsingleton_cohomology_one_and_finrank_cohomology_zero_
       (finrank p.asIdeal.ResidueField (Cohomology (L.residueFiber p).obj 0) : ℤ) =
         (L.residueFiber p).eulerDegree p.asIdeal.ResidueField + 1 -
           finrank k (Cohomology (InvertibleSheaf.trivial C).obj 1) := by
-  let K := p.asIdeal.ResidueField
-  let Y := Limits.pullback (X ↘ Spec (.of R)) (Spec.algebraMap R K)
-  let : Y.Over (Spec (.of K)) := ⟨pullback.snd _ _⟩
-  let y := Y ↘ Spec (.of K)
-  have hf := hX.isPullback_residueFiber p
-  have : IsProper y := MorphismProperty.of_isPullback hf inferInstance
-  have : SmoothOfRelativeDimension 1 y := MorphismProperty.of_isPullback hf inferInstance
-  have : GeometricallyConnected y := MorphismProperty.of_isPullback hf inferInstance
-  have : CompactSpace C := compactSpace_of_universallyClosed (C ↘ Spec (.of k))
-  have : QuasiSeparatedSpace C := quasiSeparatedSpace_of_quasiSeparated (C ↘ Spec (.of k))
-  have hgenus := finrank_cohomology_trivial_eq_of_isPullback
-    (k := k) (K := K) (X := C) (Y := Y) hf 1
-  have hbound : 2 * (finrank K (Cohomology (InvertibleSheaf.trivial Y).obj 1) : ℤ) - 2 <
-      (L.residueFiber p).eulerDegree K := by rwa [hgenus]
-  refine ⟨subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree
-    (L.residueFiber p) hbound, ?_⟩
-  rw [finrank_cohomology_zero_eq_eulerDegree_add_one_sub_genus_of_smooth
-    (L.residueFiber p) hbound, hgenus]
-
-private theorem subsingleton_cohomology_one_closedFiber
-    (hX : IsPullback g (X ↘ Spec (.of R)) (C ↘ Spec (.of k)) (Spec.algebraMap k R))
-    (L : InvertibleSheaf X)
-    (hL : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal →
-      2 * (finrank k (Cohomology (InvertibleSheaf.trivial C).obj 1) : ℤ) - 2 <
-        (L.residueFiber p).eulerDegree p.asIdeal.ResidueField)
-    (I : Ideal R) [I.IsMaximal] :
-    Subsingleton (Cohomology ((Scheme.Modules.pullback
-      (pullback.fst (X ↘ Spec (.of R)) (Spec.algebraMap R I.ResidueField))).obj L.obj) 1) := by
-  let p : PrimeSpectrum R := ⟨I, Ideal.IsMaximal.isPrime inferInstance⟩
-  simpa only [InvertibleSheaf.residueFiber_obj] using
-    (L.subsingleton_cohomology_one_and_finrank_cohomology_zero_residueFiber
-      hX p (hL p inferInstance)).1
+  let f := X ↘ Spec (.of R)
+  have : IsProper f := MorphismProperty.of_isPullback hX inferInstance
+  have : SmoothOfRelativeDimension 1 f := MorphismProperty.of_isPullback hX inferInstance
+  have : GeometricallyConnected f := MorphismProperty.of_isPullback hX inferInstance
+  rw [← hX.fiberCohomologyFinrank_trivial_eq_finrank_cohomology 1 p] at hL ⊢
+  exact L.subsingleton_cohomology_one_and_finrank_cohomology_zero_residueFiber_of_smooth p hL
 
 variable [IsNoetherianRing R]
 
@@ -112,19 +152,16 @@ private theorem cohomology_of_highDegree_closedFibers
         {j : Y ⟶ X}
         (hY : IsPullback j (Y ↘ Spec (.of A)) (X ↘ Spec (.of R)) (Spec.algebraMap R A)),
         Function.Bijective (cohomologyBaseChange hY.toCommSq L.obj 0) := by
-  have : IsProper (X ↘ Spec (.of R)) := MorphismProperty.of_isPullback hX inferInstance
-  have : Flat (C ↘ Spec (.of k)) := inferInstance
-  have : Flat (X ↘ Spec (.of R)) := MorphismProperty.of_isPullback hX inferInstance
-  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of R))
-  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of R))
-  have hFlat (x : X) := L.obj.flat_stalk_over_base R x
-  have hFin (n : ℕ) := finite_cohomology_of_isProper R L.obj n
-  have hFiber (I : Ideal R) [I.IsMaximal] := subsingleton_cohomology_one_closedFiber hX L hL I
-  exact ⟨subsingleton_cohomology_of_forall_subsingleton_cohomology_fiber L.obj hFlat hFin hFiber,
-    hFin 0, projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber
-      L.obj hFlat hFin hFiber, fun A _ _ Y _ j hY ↦
-      bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber
-        L.obj hFlat hFin hFiber hY⟩
+  let f := X ↘ Spec (.of R)
+  have : IsProper f := MorphismProperty.of_isPullback hX inferInstance
+  have : SmoothOfRelativeDimension 1 f := MorphismProperty.of_isPullback hX inferInstance
+  have : GeometricallyConnected f := MorphismProperty.of_isPullback hX inferInstance
+  obtain ⟨hf, hp, -, hv, hbc⟩ :=
+    L.finite_and_projective_and_subsingleton_cohomology_of_two_mul_genus_sub_two_lt_eulerDegree
+      (R := R) fun p h ↦ by
+        rw [hX.fiberCohomologyFinrank_trivial_eq_finrank_cohomology 1 p]
+        exact hL p h
+  exact ⟨hv, hf, hp, hbc⟩
 
 namespace InvertibleSheaf
 

@@ -826,10 +826,10 @@ section Manifold
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
 
-/-- If `u` is `C¹` on `S`, then so is `u ∘ Φ_c`. -/
-theorem contMDiffOn_comp_exchangeMap (hc : |c| ≤ 1)
-    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) :
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u ∘ exchangeMap c) thricePuncturedSphereReal :=
+/-- If `u` is `C^n` on `S`, then so is `u ∘ Φ_c`. -/
+theorem contMDiffOn_comp_exchangeMap (hc : |c| ≤ 1) {n : ℕ∞}
+    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (u ∘ exchangeMap c) thricePuncturedSphereReal :=
   hu.comp (contDiff_exchangeMap c).contMDiff.contMDiffOn
     fun w hw ↦ (exchangeMap_mem_thricePuncturedSphereReal_iff hc w).2 hw
 

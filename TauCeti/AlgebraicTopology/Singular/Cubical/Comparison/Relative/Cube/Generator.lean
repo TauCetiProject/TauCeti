@@ -9,19 +9,20 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cub
 public import TauCeti.AlgebraicTopology.Disk.CubeBoundary
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.MayerVietoris
 import Mathlib.Tactic.NormNum
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # Calibrating the identity cube against the selected relative generator
 
 The normalized cubical identity class of the `(n + 1)`-cube, read in singular homology,
-has coordinate `(-1)^(n(n+1)/2)` under `singularHomologyCubeBoundaryPairIso`. This determines
-the sign left undetermined by the integral unit-generator theorem. Coefficients may be any
-ring, including a noncommutative or trivial ring, and the cube and coefficients lie in any
-common universe.
+has coordinate `(-1)^((n+1)(n+2)/2)` under `singularHomologyCubeBoundaryPairIso`. Coefficients
+may be any ring, including a noncommutative or trivial ring, and the cube and coefficients lie in
+any common universe.
 
-The boundary is split into faces in the ordered antipodal cover. The native Mayer–Vietoris
-map takes its class to `(-1)^(n+1)` times the lower cube boundary class, transported by the
-positive equator comparison. Naturality for the ordered coordinate bases gives the same
+The proof is by induction, from the `(n + 1)`-cube to the `(n + 2)`-cube. The boundary of the
+`(n + 2)`-cube is split into faces in the ordered antipodal cover. The native Mayer–Vietoris map
+takes its class to `(-1)^(n+2)` times the class of the boundary of the `(n + 1)`-cube, transported
+by the positive equator comparison. Naturality for the ordered coordinate bases gives the same
 scalar recurrence. The native dimension-one result supplies the initial value.
 
 ## Main declarations
@@ -69,9 +70,10 @@ private def cubeCoordinateValue (k : Type u) [Ring k] (n : ℕ) : k :=
       (((cubeBoundaryPair.{u} (n + 1)).cubicalChainComplex k).homologyπ (n + 1)
         (cubeBoundaryPairCycle k n)))
 
-private theorem cubeCoordinateValue_zero (k : Type u) [Ring k] : cubeCoordinateValue k 0 = 1 := by
-  rw [cubeCoordinateValue, singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle_zero]
-  exact ModuleCat.hom_inv_apply _ _
+private theorem cubeCoordinateValue_zero (k : Type u) [Ring k] : cubeCoordinateValue k 0 = -1 := by
+  rw [cubeCoordinateValue, singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle_zero,
+    map_neg]
+  exact congrArg Neg.neg (ModuleCat.hom_inv_apply _ _)
 
 end CoordinateValue
 
@@ -174,12 +176,12 @@ private lemma topV_ambient (n : ℕ) :
 variable (k : Type u) [Ring k]
 private def uNorm (n : ℕ) : NormalizedCubicalChain (U.{u} (n + 1)) k (n + 1) :=
   (∑ i : Fin (n + 1), (-1 : k) ^ (i : ℕ) •
-    (NormalizedCubicalChain.ofCube (U (n + 1)) k (sideU n i 0 (Or.inl rfl)) -
-      NormalizedCubicalChain.ofCube (U (n + 1)) k (sideU n i 1 (Or.inr rfl)))) +
-    (-1 : k) ^ (n + 1) • NormalizedCubicalChain.ofCube (U (n + 1)) k (bottomU n)
+    (NormalizedCubicalChain.ofCube (U (n + 1)) k (sideU n i 1 (Or.inr rfl)) -
+      NormalizedCubicalChain.ofCube (U (n + 1)) k (sideU n i 0 (Or.inl rfl)))) +
+    (-1 : k) ^ (n + 2) • NormalizedCubicalChain.ofCube (U (n + 1)) k (bottomU n)
 
 private def vNorm (n : ℕ) : NormalizedCubicalChain (V.{u} (n + 1)) k (n + 1) :=
-  (-1 : k) ^ (n + 2) • NormalizedCubicalChain.ofCube (V (n + 1)) k (topV n)
+  (-1 : k) ^ (n + 1) • NormalizedCubicalChain.ofCube (V (n + 1)) k (topV n)
 
 private def fullBoundary (n : ℕ) : NormalizedCubicalChain (B.{u} (n + 2)) k (n + 1) :=
   TopPair.cubicalBoundaryChainOfCube k (upCube (n + 2)) (mapsTo_upCube_boundary (n + 2))
@@ -201,6 +203,7 @@ private lemma cover_sum (n : ℕ) :
     sideU_ambient, bottomU_ambient, topV_ambient, Fin.val_castSucc, Fin.val_last]
   rw [upperFace_coefficient k n]
   simp only [neg_smul, sub_eq_add_neg, add_assoc, smul_add, smul_neg]
+  abel
 
 end NormalizedBoundarySplit
 
@@ -257,13 +260,13 @@ private lemma lowerBoundary_i (n : ℕ) :
 
 private def wNorm (n : ℕ) : NormalizedCubicalChain (U.{u} (n + 1) ∩ V (n + 1) : Set (S (n + 2))) k n
   :=
-  (-1 : k) ^ (n + 1) • NormalizedCubicalChain.map k (upperOverlap (n + 1)) n (lowerBoundary k n)
+  (-1 : k) ^ (n + 2) • NormalizedCubicalChain.map k (upperOverlap (n + 1)) n (lowerBoundary k n)
 
 private lemma vNorm_boundary (n : ℕ) : NormalizedCubicalChain.boundary (V.{u} (n + 1)) k n (vNorm k
   n) =
     -(NormalizedCubicalChain.map k (overlapToV (n + 1)) n (wNorm k n)) := by
   rw [vNorm, map_smul, topV_boundary, wNorm, upperFace_coefficient k n]
-  simp only [map_smul, neg_smul]
+  rw [map_smul, neg_smul, neg_neg]
 
 end UpperFaceBoundary
 
@@ -320,7 +323,7 @@ private def zSmall : (KS k n).X (n + 1) :=
 
 private def wNCycle : ((normalizedCubicalChainComplex k).obj
     (TopCat.of (U.{u} (n + 1) ∩ V (n + 1) : Set (S (n + 2))))).cycles n :=
-  (-1 : k) ^ (n + 1) • HomologicalComplex.cyclesMap
+  (-1 : k) ^ (n + 2) • HomologicalComplex.cyclesMap
     ((normalizedCubicalChainComplex k).map (TopCat.ofHom (upperOverlap (n + 1)))) n
       (cubeBoundaryCycle k n)
 
@@ -643,7 +646,7 @@ private lemma chosen_chain_equator (c : NormalizedCubicalChain (B.{u} (n + 1)) k
 
 private lemma wCycle_equator : HomologicalComplex.cyclesMap ((singularChains k).map (eqMap n)) n
   (wCycle k n) =
-    (-1 : k) ^ (n + 1) • HomologicalComplex.cyclesMap ((singularChains k).map (lowerEqMap n)) n
+    (-1 : k) ^ (n + 2) • HomologicalComplex.cyclesMap ((singularChains k).map (lowerEqMap n)) n
       (sphereBoundaryCycle k n) := by
   apply (KQ k n).moduleCat_iCycles_injective n
   -- KQ is in the singular-chain presentation and wCycle in the SSet-chain presentation.
@@ -655,7 +658,7 @@ private lemma wCycle_equator : HomologicalComplex.cyclesMap ((singularChains k).
     lowerBoundary_i]
 
 private lemma wClass_equator : equatorOrd k n ((KI k n).homologyπ n (wCycle k n)) =
-    (-1 : k) ^ (n + 1) • HomologicalComplex.homologyMap ((singularChains k).map (lowerEqMap n)) n
+    (-1 : k) ^ (n + 2) • HomologicalComplex.homologyMap ((singularChains k).map (lowerEqMap n)) n
       ((KUnitSphere k n).homologyπ n (sphereBoundaryCycle k n)) := by
   have hπ : (KI k n).homologyπ n ≫ equatorOrd k n =
       HomologicalComplex.cyclesMap ((singularChains k).map (eqMap n)) n ≫ (KQ k n).homologyπ n :=
@@ -673,7 +676,7 @@ private lemma wClass_equator : equatorOrd k n ((KI k n).homologyπ n (wCycle k n
     ((ConcreteCategory.congr_hom hπ (wCycle k n)).trans (ModuleCat.comp_apply _ _ _))).trans
       ((congrArg ((KQ k n).homologyπ n) (wCycle_equator k n)).trans
         (((KQ k n).homologyπ n).hom.map_smul _ _ |>.trans
-          (congrArg (((-1 : k) ^ (n + 1)) • ·) hl)))
+          (congrArg (((-1 : k) ^ (n + 2)) • ·) hl)))
 
 end OrdinaryMayerVietoris
 
@@ -724,7 +727,7 @@ private lemma lower_reduced_inclusion :
 private theorem reduced_cube_recurrence :
     (reducedSingularHomologySphereSuccIso (Coeff k) (pole.{u} (n + 1)) n).hom
         (reducedCubeClass k (n + 1)) =
-      (-1 : k) ^ (n + 1) • redLowerMap k n (reducedCubeClass k n) := by
+      (-1 : k) ^ (n + 2) • redLowerMap k n (reducedCubeClass k n) := by
   apply (ModuleCat.mono_iff_injective
     ((reducedSingularHomologyι (Coeff k) n).app (QSphere.{u} n))).1 inferInstance
   have h := ConcreteCategory.congr_hom (suspension_comp_ι k n) (reducedCubeClass k (n + 1))
@@ -740,10 +743,10 @@ private theorem reduced_cube_recurrence :
   have hupper := congrArg (fun x ↦ equatorOrd k n (ordinaryδ k n x))
     (upper_reduced_inclusion k n)
   have hmv := congrArg (equatorOrd k n) (actual_ordinary_mv k n)
-  have hlower := congrArg (fun x : (KQ k n).homology n ↦ (-1 : k) ^ (n + 1) • x)
+  have hlower := congrArg (fun x : (KQ k n).homology n ↦ (-1 : k) ^ (n + 2) • x)
     (lower_reduced_inclusion k n).symm
   have hsmul := ((reducedSingularHomologyι (Coeff k) n).app (QSphere.{u} n)).hom.map_smul
-    ((-1 : k) ^ (n + 1)) (redLowerMap k n (reducedCubeClass k n))
+    ((-1 : k) ^ (n + 2)) (redLowerMap k n (reducedCubeClass k n))
   exact hleft.trans (hupper.trans (hmv.trans ((wClass_equator k n).trans
     (hlower.trans hsmul.symm))))
 
@@ -769,7 +772,7 @@ private lemma cubeCoordinateValue_eq : cubeCoordinateValue k n =
   exact (ConcreteCategory.congr_hom (cube_coordinate k n).symm _).trans (ModuleCat.comp_apply _ _ _)
 
 private theorem cubeCoordinateValue_succ : cubeCoordinateValue k (n + 1) =
-    (-1 : k) ^ (n + 1) * cubeCoordinateValue k n := by
+    (-1 : k) ^ (n + 2) * cubeCoordinateValue k n := by
   rw [cubeCoordinateValue_eq, cubeCoordinateValue_eq,
     reducedSingularHomologySphereIso_succ, Iso.trans_hom]
   rw [ModuleCat.comp_apply]
@@ -777,7 +780,7 @@ private theorem cubeCoordinateValue_succ : cubeCoordinateValue k (n + 1) =
   have hrec := congrArg β (reduced_cube_recurrence k n)
   have h := ConcreteCategory.congr_hom (equator_basis_naturality k n) (reducedCubeClass k n)
   exact hrec.trans ((β.hom.map_smul _ _).trans
-    (congrArg (((-1 : k) ^ (n + 1)) • ·) ((ModuleCat.comp_apply _ _ _).symm.trans h)))
+    (congrArg (((-1 : k) ^ (n + 2)) • ·) ((ModuleCat.comp_apply _ _ _).symm.trans h)))
 
 end SelectedCoordinates
 
@@ -785,32 +788,26 @@ section TriangularSign
 
 variable (k : Type u) [Ring k]
 
-private theorem cubeCoordinateValue_choose (n : ℕ) :
-    cubeCoordinateValue k n = (-1 : k) ^ ((n + 1).choose 2) := by
+private theorem cubeCoordinateValue_triangular (n : ℕ) :
+    cubeCoordinateValue k n = (-1 : k) ^ ((n + 1) * (n + 2) / 2) := by
   induction n with
   | zero => rw [cubeCoordinateValue_zero]; simp
   | succ n ih =>
     rw [cubeCoordinateValue_succ, ih]
-    rw [Nat.choose_succ_succ' (n + 1) 1, Nat.choose_one_right]
-    exact (pow_add (-1 : k) (n + 1) ((n + 1).choose 2)).symm
-
-private theorem cubeCoordinateValue_triangular (n : ℕ) :
-    cubeCoordinateValue k n = (-1 : k) ^ (n * (n + 1) / 2) := by
-  rw [cubeCoordinateValue_choose, Nat.choose_two_right, Nat.add_sub_cancel,
-    Nat.mul_comm (n + 1) n]
+    exact (neg_one_pow_mul_succ_div_two_succ (n + 1)).symm
 
 end TriangularSign
 
 end CubeBoundary
 
-/-- The identity `(n + 1)`-cube has coordinate `(-1)^(n(n+1)/2)` under the fixed native
+/-- The identity `(n + 1)`-cube has coordinate `(-1)^((n+1)(n+2)/2)` under the fixed native
 relative singular homology isomorphism, over every ring. -/
 theorem singularHomologyCubeBoundaryPairIso_hom_cubeBoundaryPairCycle
     (k : Type u) [Ring k] (n : ℕ) :
     (singularHomologyCubeBoundaryPairIso (ModuleCat.of k k) (n + 1)).hom
       ((TopPair.singularCubicalHomologyIso k (cubeBoundaryPair.{u} (n + 1)) (n + 1)).inv
         (((cubeBoundaryPair.{u} (n + 1)).cubicalChainComplex k).homologyπ (n + 1)
-          (cubeBoundaryPairCycle k n))) = (-1 : k) ^ (n * (n + 1) / 2) :=
+          (cubeBoundaryPairCycle k n))) = (-1 : k) ^ ((n + 1) * (n + 2) / 2) :=
   CubeBoundary.cubeCoordinateValue_triangular k n
 
 /-- The literal identity-cube class is the triangular sign times the native selected
@@ -820,7 +817,7 @@ theorem singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle
     (TopPair.singularCubicalHomologyIso k (cubeBoundaryPair.{u} (n + 1)) (n + 1)).inv
       (((cubeBoundaryPair.{u} (n + 1)).cubicalChainComplex k).homologyπ (n + 1)
         (cubeBoundaryPairCycle k n)) =
-      (-1 : k) ^ (n * (n + 1) / 2) •
+      (-1 : k) ^ ((n + 1) * (n + 2) / 2) •
         (singularHomologyCubeBoundaryPairIso (ModuleCat.of k k) (n + 1)).inv (1 : k) := by
   apply (ModuleCat.mono_iff_injective
     (singularHomologyCubeBoundaryPairIso (ModuleCat.of k k) (n + 1)).hom).1 inferInstance
@@ -828,7 +825,7 @@ theorem singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle
   exact singularHomologyCubeBoundaryPairIso_hom_cubeBoundaryPairCycle k n
 
 /-- **The identity cube is a signed generator**, in every dimension: read in relative singular
-homology, the class of the identity cube of `(Iⁿ, ∂Iⁿ)` is `(-1) ^ (n choose 2)` times the
+homology, the class of the identity cube of `(Iⁿ, ∂Iⁿ)` is `(-1) ^ ((n + 1) choose 2)` times the
 generator `TauCeti.singularHomologyCubeBoundaryPairIso`. In dimension `0` both are the class of the
 point. -/
 theorem singularCubicalHomologyIso_inv_eq_neg_one_pow_smul_of_isCubicalRepresentative_upCube
@@ -836,7 +833,8 @@ theorem singularCubicalHomologyIso_inv_eq_neg_one_pow_smul_of_isCubicalRepresent
     (hκ : (cubeBoundaryPair.{u} n).IsCubicalRepresentative k
       (NormalizedCubicalChain.ofCube _ k (upCube.{u} n)) κ) :
     (TopPair.singularCubicalHomologyIso k (cubeBoundaryPair.{u} n) n).inv κ =
-      (-1 : k) ^ n.choose 2 • (singularHomologyCubeBoundaryPairIso (ModuleCat.of k k) n).inv 1 := by
+      (-1 : k) ^ (n + 1).choose 2 •
+        (singularHomologyCubeBoundaryPairIso (ModuleCat.of k k) n).inv 1 := by
   cases n with
   | zero =>
     let P := cubeBoundaryPair.{u} 0
@@ -862,7 +860,7 @@ theorem singularCubicalHomologyIso_inv_eq_neg_one_pow_smul_of_isCubicalRepresent
     have hM := ConcreteCategory.congr_hom
       (TopPair.homologyMap_π_comp_singularCubicalHomologyIso_inv k P 0)
       (((normalizedCubicalChainComplex k).obj P.fst).homologyπ 0 (cubicalCycleOfPoint k pt))
-    rw [Nat.choose_zero_succ, pow_zero, one_smul, hg, ← hκ']
+    rw [Nat.choose_eq_zero_of_lt (by omega), pow_zero, one_smul, hg, ← hκ']
     refine (ConcreteCategory.comp_apply _ _ _).symm.trans (hM.trans ?_)
     -- The point class lies in the simplicial presentation of the singular homology of the point,
     -- the comparison in its chain complex presentation; these agree by definition, so the composite
@@ -876,6 +874,6 @@ theorem singularCubicalHomologyIso_inv_eq_neg_one_pow_smul_of_isCubicalRepresent
         (cubeBoundaryPairCycle k m) :=
       hκ.unique (isCubicalRepresentative_ofCube_upCube k m)
     rw [hκ', singularCubicalHomologyIso_inv_homologyπ_cubeBoundaryPairCycle,
-      Nat.choose_two_right, Nat.add_sub_cancel, Nat.mul_comm (m + 1) m]
+      Nat.choose_two_right, Nat.add_sub_cancel, Nat.mul_comm (m + 1) (m + 2)]
 
 end TauCeti

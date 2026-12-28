@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
@@ -339,12 +340,9 @@ theorem contDiff_and_forall_eventually_norm_sub_add_norm_sub_le_of_le_exp (ω : 
   have hclosed : IsClosed (φ '' B) :=
     (hB.image_of_continuousOn (φ.contMDiffOn.continuousOn.mono hBφ)).isClosed
   have hyB : ∀ t, y t ∈ φ '' B := fun t ↦ by
-    refine hclosed.mem_of_tendsto (b := atTop) (f := fun s ↦ φ (f (s, t))) ?_
+    exact hclosed.mem_of_tendsto (b := atTop) (f := fun s ↦ φ (f (s, t)))
+      (tendsto_of_forall_eventually_norm_sub_add_norm_le hconv t)
       (hfB.mono fun s hs ↦ mem_image_of_mem φ (hs t))
-    refine Metric.tendsto_nhds.2 fun ε hε ↦ (hconv (ε / 2) (half_pos hε)).mono fun s hs ↦ ?_
-    rw [dist_eq_norm]
-    linarith [hs t, norm_nonneg (D (s, t) -
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv y t))]
   have hyC : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) y := by
     simpa using ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := ⊤) (by simpa using hH') hy
   refine ⟨hyC, hyB, fun t ↦ ?_, hfB.mono fun s hs t ↦ hBφ (hs t), hconv⟩

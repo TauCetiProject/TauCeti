@@ -29,6 +29,9 @@ even measurability, and need not be symmetric. More generally, the same bound ho
 `|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f` (`TauCeti.PDE.exists_le_mul_add_of_abs_sum_mul_fderiv_fderiv_le`;
 Caffarelli–Cabré, Theorem 4.3).
 
+The norms are taken with respect to an arbitrary additive Haar measure `μ` on `ℝⁿ`, and the constant
+depends on `μ` as well.
+
 ## The argument
 
 * **At the centre of a ball.** Let `u ≥ 0` solve the equation in `B(c, R)` and put
@@ -68,7 +71,8 @@ namespace TauCeti
 
 namespace PDE
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)}
+  [mu.IsAddHaarMeasure]
 
 /-- The weak Harnack inequality, in real form, for nonnegative `C²` functions with
 `|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f` in `B(c, R)`. -/
@@ -80,21 +84,21 @@ private theorem exists_toReal_eLpNorm_le_mul_rpow_mul_add {κ : ℝ} (hκ : 0 < 
         (∀ x ∈ closedBall c R, 0 ≤ u x) →
         (∀ x ∈ ball c R, |∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ u) x
           (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)| ≤ f x) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball c R)) →
+        MemLp f (Fintype.card ι) (mu.restrict (ball c R)) →
         ∀ y ∈ ball c (R / 4),
           (eLpNorm u (ENNReal.ofReal p)
-              (volume.restrict (ball c (R / (16 * √(Fintype.card ι)))))).toReal ≤
+              (mu.restrict (ball c (R / (16 * √(Fintype.card ι)))))).toReal ≤
             C * R ^ ((Fintype.card ι : ℝ) / p) * (u y + R / lam *
-              (eLpNorm f (Fintype.card ι) (volume.restrict (ball c R))).toReal) := by
-  obtain ⟨p, C, hp, hC, H⟩ := exists_eLpNorm_le_mul_rpow_mul_add_eLpNorm_posPart (ι := ι) hκ
+              (eLpNorm f (Fintype.card ι) (mu.restrict (ball c R))).toReal) := by
+  obtain ⟨p, C, hp, hC, H⟩ := exists_eLpNorm_le_mul_rpow_mul_add_eLpNorm_posPart (mu := mu) hκ
   refine ⟨p, C, hp, hC, fun lam Lam R c a u f ha hLam hcont hu hnonneg habs hf y hy ↦ ?_⟩
   have hR : 0 < R := by linarith [pos_of_mem_ball hy]
   have hlam : 0 < lam := ha.pos
   have huy : 0 ≤ u y := hnonneg y (ball_subset_closedBall (ball_subset_ball (by linarith) hy))
   have hweak := H ha hLam hcont hu hnonneg (fun x hx ↦ le_of_abs_le (habs x hx)) y hy
   -- `f ≥ |∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≥ 0` on the ball, so `f⁺ = f` there.
-  have hfpos : eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (volume.restrict (ball c R)) =
-      ENNReal.ofReal (eLpNorm f (Fintype.card ι) (volume.restrict (ball c R))).toReal := by
+  have hfpos : eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (mu.restrict (ball c R)) =
+      ENNReal.ofReal (eLpNorm f (Fintype.card ι) (mu.restrict (ball c R))).toReal := by
     rw [ENNReal.ofReal_toReal hf.eLpNorm_ne_top]
     exact eLpNorm_congr_ae <| ae_restrict_of_forall_mem measurableSet_ball fun x hx ↦
       posPart_eq_self.2 ((abs_nonneg _).trans (habs x hx))
@@ -112,28 +116,28 @@ private theorem exists_le_mul_rpow_mul_toReal_eLpNorm_add [Nonempty ι] {κ p : 
         (∀ x ∈ ball c R, 0 ≤ u x) →
         (∀ x ∈ ball c R, |∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ u) x
           (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)| ≤ f x) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball c R)) →
+        MemLp f (Fintype.card ι) (mu.restrict (ball c R)) →
         u c ≤ C * (R ^ (-(Fintype.card ι : ℝ) / p) *
-          (eLpNorm u (ENNReal.ofReal p) (volume.restrict (ball c R))).toReal +
-          R / lam * (eLpNorm f (Fintype.card ι) (volume.restrict (ball c R))).toReal) := by
-  obtain ⟨C, hC, H⟩ := exists_le_mul_rpow_mul_eLpNorm_posPart_add (ι := ι) (κ := κ) hp
+          (eLpNorm u (ENNReal.ofReal p) (mu.restrict (ball c R))).toReal +
+          R / lam * (eLpNorm f (Fintype.card ι) (mu.restrict (ball c R))).toReal) := by
+  obtain ⟨C, hC, H⟩ := exists_le_mul_rpow_mul_eLpNorm_posPart_add (mu := mu) (κ := κ) hp
   refine ⟨C, hC, fun lam Lam R c a u f hR ha hLam hcont hu hnonneg habs hf ↦ ?_⟩
   -- `f ≥ |∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≥ 0` on the ball, so `(-f)⁻ = f` there; and `u⁺ = u` there.
-  have hfneg : (fun x ↦ (-f x)⁻) =ᵐ[volume.restrict (ball c R)] f :=
+  have hfneg : (fun x ↦ (-f x)⁻) =ᵐ[mu.restrict (ball c R)] f :=
     ae_restrict_of_forall_mem measurableSet_ball fun x hx ↦ by
       simp only [negPart_neg, posPart_eq_self.2 ((abs_nonneg _).trans (habs x hx))]
-  have hupos : eLpNorm (fun x ↦ (u x)⁺) (ENNReal.ofReal p) (volume.restrict (ball c R)) =
-      eLpNorm u (ENNReal.ofReal p) (volume.restrict (ball c R)) :=
+  have hupos : eLpNorm (fun x ↦ (u x)⁺) (ENNReal.ofReal p) (mu.restrict (ball c R)) =
+      eLpNorm u (ENNReal.ofReal p) (mu.restrict (ball c R)) :=
     eLpNorm_congr_ae <| ae_restrict_of_forall_mem measurableSet_ball fun x hx ↦
       posPart_eq_self.2 (hnonneg x hx)
   have h := H ha hLam hcont hu (f := fun x ↦ -f x) (fun x hx ↦ neg_le_of_abs_le (habs x hx))
     (hf.ae_eq hfneg.symm) c (mem_ball_self (half_pos hR))
   rwa [hupos, eLpNorm_congr_ae hfneg] at h
 
-/-- **The Harnack inequality at a fixed scale.** There is `C ≥ 1`, depending only on the
-dimension and on `κ`, such that a nonnegative `C²` function `u` with `|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f` in
-`B(x₀, 2 r)` satisfies `u(z) ≤ C (u(w) + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)` for all `z, w ∈ B(x₀, r)` at
-distance at most `r / 5`. -/
+/-- **The Harnack inequality at a fixed scale.** There is `C ≥ 1`, depending only on the dimension,
+on `κ` and on the additive Haar measure `μ`, such that a nonnegative `C²` function `u` with
+`|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f` in `B(x₀, 2 r)` satisfies `u(z) ≤ C (u(w) + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)` for
+all `z, w ∈ B(x₀, r)` at distance at most `r / 5`. -/
 private theorem exists_le_mul_add_of_dist_le_div_five [Nonempty ι] {κ : ℝ} (hκ : 0 < κ) :
     ∃ C : ℝ, 1 ≤ C ∧
       ∀ ⦃lam Lam r : ℝ⦄ ⦃x₀ : EuclideanSpace ℝ ι⦄ ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄
@@ -142,11 +146,11 @@ private theorem exists_le_mul_add_of_dist_le_div_five [Nonempty ι] {κ : ℝ} (
         (∀ x ∈ ball x₀ (2 * r), 0 ≤ u x) →
         (∀ x ∈ ball x₀ (2 * r), |∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ u) x
           (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)| ≤ f x) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r))) →
+        MemLp f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r))) →
         ∀ z ∈ ball x₀ r, ∀ w ∈ ball x₀ r, dist z w ≤ r / 5 → u z ≤ C * (u w + r *
-          (eLpNorm f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r)))).toReal / lam) := by
-  obtain ⟨p, Cw, hp, hCw, HW⟩ := exists_toReal_eLpNorm_le_mul_rpow_mul_add (ι := ι) hκ
-  obtain ⟨Cl, hCl, HL⟩ := exists_le_mul_rpow_mul_toReal_eLpNorm_add (ι := ι) (κ := κ) hp
+          (eLpNorm f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r)))).toReal / lam) := by
+  obtain ⟨p, Cw, hp, hCw, HW⟩ := exists_toReal_eLpNorm_le_mul_rpow_mul_add (mu := mu) hκ
+  obtain ⟨Cl, hCl, HL⟩ := exists_le_mul_rpow_mul_toReal_eLpNorm_add (mu := mu) (κ := κ) hp
   set n : ℝ := (Fintype.card ι : ℝ)
   set s : ℝ := 16 * √n
   have hs : 16 ≤ s := by linarith [Real.one_le_sqrt.2 (Nat.one_le_cast.2 Fintype.card_pos : 1 ≤ n)]
@@ -155,9 +159,9 @@ private theorem exists_le_mul_add_of_dist_le_div_five [Nonempty ι] {κ : ℝ} (
   have hr : 0 < r := pos_of_mem_ball hz
   have hlam : 0 < lam := ha.pos
   have huw : 0 ≤ u w := hnonneg w (ball_subset_ball (by linarith) hw)
-  set F := (eLpNorm f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r)))).toReal
+  set F := (eLpNorm f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r)))).toReal
   have hF : ∀ {t}, t ⊆ ball x₀ (2 * r) →
-      (eLpNorm f (Fintype.card ι) (volume.restrict t)).toReal ≤ F := fun ht ↦
+      (eLpNorm f (Fintype.card ι) (mu.restrict t)).toReal ≤ F := fun ht ↦
     ENNReal.toReal_mono hf.eLpNorm_ne_top (eLpNorm_mono_measure _ (Measure.restrict_mono ht le_rfl))
   -- The balls about `z`: `B(z, r / s) ⊆ closedBall z r ⊆ B(x₀, 2 r)`.
   have hsub : closedBall z r ⊆ ball x₀ (2 * r) := fun v hv ↦ by
@@ -196,11 +200,11 @@ private theorem exists_le_mul_add_of_dist_le_div_five [Nonempty ι] {κ : ℝ} (
     _ ≤ max 1 (Cl * (s ^ (n / p) * Cw + 1)) * (u w + r * F / lam) :=
         mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)
 
-/-- **The Harnack inequality of Krylov and Safonov** (Caffarelli–Cabré, Theorem 4.3, for
-classical functions). For every `κ` there is `C > 0`, depending only on the dimension and on `κ`,
-with the following property. Let `a` be uniformly elliptic on `B(x₀, 2 r)` with constants
-`λ ≤ Λ ≤ κ λ`, and let `u ≥ 0` be `C²` in `B(x₀, 2 r)` with `|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f` there, where
-`f ∈ Lⁿ(B(x₀, 2 r))`. Then for all `x, y ∈ B(x₀, r)`,
+/-- **The Harnack inequality of Krylov and Safonov** (Caffarelli–Cabré, Theorem 4.3, for classical
+functions). For every `κ` there is `C > 0`, depending only on the dimension, on `κ` and on the
+additive Haar measure `μ`, with the following property. Let `a` be uniformly elliptic on
+`B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, and let `u ≥ 0` be `C²` in `B(x₀, 2 r)` with
+`|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f` there, where `f ∈ Lⁿ(B(x₀, 2 r))`. Then for all `x, y ∈ B(x₀, r)`,
 
 `u(x) ≤ C (u(y) + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)`.
 
@@ -213,9 +217,9 @@ theorem exists_le_mul_add_of_abs_sum_mul_fderiv_fderiv_le (κ : ℝ) :
         (∀ x ∈ ball x₀ (2 * r), 0 ≤ u x) →
         (∀ x ∈ ball x₀ (2 * r), |∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ u) x
           (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)| ≤ f x) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r))) →
+        MemLp f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r))) →
         ∀ x ∈ ball x₀ r, ∀ y ∈ ball x₀ r, u x ≤ C * (u y + r * (eLpNorm f (Fintype.card ι)
-          (volume.restrict (ball x₀ (2 * r)))).toReal / lam) := by
+          (mu.restrict (ball x₀ (2 * r)))).toReal / lam) := by
   -- For `κ ≤ 0` no coefficients satisfy `0 < λ ≤ Λ ≤ κ λ`.
   rcases le_or_gt κ 0 with hκ | hκ
   · refine ⟨1, one_pos, fun lam Lam r x₀ a u f ha hLam _ _ _ _ ↦ absurd hLam ?_⟩
@@ -226,17 +230,17 @@ theorem exists_le_mul_add_of_abs_sum_mul_fderiv_fderiv_le (κ : ℝ) :
   · refine ⟨1, one_pos, fun lam Lam r x₀ a u f ha _ _ _ _ _ x _ y hy ↦ ?_⟩
     rw [Subsingleton.elim x y, one_mul]
     have : 0 ≤ r * (eLpNorm f (Fintype.card ι)
-        (volume.restrict (ball x₀ (2 * r)))).toReal / lam := by
+        (mu.restrict (ball x₀ (2 * r)))).toReal / lam := by
       have := ha.pos
       have : 0 < r := pos_of_mem_ball hy
       positivity
     linarith
-  obtain ⟨C₀, hC₀, H⟩ := exists_le_mul_add_of_dist_le_div_five (ι := ι) hκ
+  obtain ⟨C₀, hC₀, H⟩ := exists_le_mul_add_of_dist_le_div_five (mu := mu) hκ
   refine ⟨10 * C₀ ^ 10, by positivity, ?_⟩
   intro lam Lam r x₀ a u f ha hLam hu hnonneg habs hf x hx y hy
   have hr : 0 < r := pos_of_mem_ball hx
   have hlam : 0 < lam := ha.pos
-  set F := (eLpNorm f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r)))).toReal
+  set F := (eLpNorm f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r)))).toReal
   -- Chain the fixed-scale estimate along the segment from `x` to `y`, cut into ten pieces.
   have hxy : dist x y ≤ (10 : ℕ) * (r / 5) := by
     have := dist_triangle_right x y x₀
@@ -253,10 +257,10 @@ theorem exists_le_mul_add_of_abs_sum_mul_fderiv_fderiv_le (κ : ℝ) :
       nlinarith [mul_nonneg hC10 huy]
 
 /-- **The Harnack inequality of Krylov and Safonov** (Gilbarg–Trudinger, Corollary 9.25, for
-classical solutions). For every `κ` there is `C > 0`, depending only on the dimension and on `κ`,
-with the following property. Let `a` be uniformly elliptic on `B(x₀, 2 r)` with constants
-`λ ≤ Λ ≤ κ λ`, and let `u ≥ 0` be `C²` in `B(x₀, 2 r)` with `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu = f` there, where
-`f ∈ Lⁿ(B(x₀, 2 r))`. Then for all `x, y ∈ B(x₀, r)`,
+classical solutions). For every `κ` there is `C > 0`, depending only on the dimension, on `κ` and on
+the additive Haar measure `μ`, with the following property. Let `a` be uniformly elliptic on
+`B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, and let `u ≥ 0` be `C²` in `B(x₀, 2 r)` with
+`∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu = f` there, where `f ∈ Lⁿ(B(x₀, 2 r))`. Then for all `x, y ∈ B(x₀, r)`,
 
 `u(x) ≤ C (u(y) + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)`.
 
@@ -269,10 +273,10 @@ theorem exists_le_mul_add_of_sum_mul_fderiv_fderiv_eq (κ : ℝ) :
         (∀ x ∈ ball x₀ (2 * r), 0 ≤ u x) →
         (∀ x ∈ ball x₀ (2 * r), ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ u) x
           (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) = f x) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r))) →
+        MemLp f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r))) →
         ∀ x ∈ ball x₀ r, ∀ y ∈ ball x₀ r, u x ≤ C * (u y + r * (eLpNorm f (Fintype.card ι)
-          (volume.restrict (ball x₀ (2 * r)))).toReal / lam) := by
-  obtain ⟨C, hC, H⟩ := exists_le_mul_add_of_abs_sum_mul_fderiv_fderiv_le (ι := ι) κ
+          (mu.restrict (ball x₀ (2 * r)))).toReal / lam) := by
+  obtain ⟨C, hC, H⟩ := exists_le_mul_add_of_abs_sum_mul_fderiv_fderiv_le (mu := mu) κ
   refine ⟨C, hC, fun lam Lam r x₀ a u f ha hLam hu hnonneg heq hf ↦ ?_⟩
   rw [← eLpNorm_norm f hf.aestronglyMeasurable]
   exact H ha hLam hu hnonneg (fun x hx ↦ (heq x hx).symm ▸ (Real.norm_eq_abs _).ge) hf.norm

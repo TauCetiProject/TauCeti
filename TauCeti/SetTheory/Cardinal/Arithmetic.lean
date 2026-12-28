@@ -12,8 +12,8 @@ public import Mathlib.SetTheory.Cardinal.Arithmetic
 
 Elementary bounds on the cardinalities of unions, ordinal intervals, surjections onto initial
 segments of ordinals, and types stratified by an ordinal-valued rank, complementing Mathlib's
-`Mathlib.SetTheory.Cardinal.Arithmetic`, and an avoidance principle for sets indexed by finite
-tuples.
+`Mathlib.SetTheory.Cardinal.Arithmetic`, an avoidance principle for sets indexed by finite
+tuples, and the replacement of a map by one with values in the universe of its domain.
 
 ## Main results
 
@@ -30,6 +30,8 @@ tuples.
 * `TauCeti.exists_notMem_forall_notMem`: if `#V ≤ κ < #α` for an infinite cardinal `κ`, and
   `S σ` has at most `κ` elements for each finite tuple `σ : ι → V`, then some point of `α` lies
   outside `V` and outside every `S σ`.
+* `TauCeti.exists_surjective_lift_mk_le_and_apply_eq_iff_apply_eq`: every map `f : X → Y` has the
+  same fibres as a surjection of `X` onto a type in the universe of `X` with at most `#Y` elements.
 -/
 
 public section
@@ -118,6 +120,16 @@ theorem exists_notMem_forall_notMem {α : Type u} {ι : Type v} [Finite ι] {V :
     ((mk_union_le V _).trans (add_le_of_le hκ hV hT)).trans_lt hα
   rw [Set.mem_compl_iff, Set.mem_union, not_or, Set.mem_iUnion, not_exists] at hx
   exact ⟨x, hx⟩
+
+/-- **Moving the values of a map into the universe of its domain.** For every map `f : X → Y`
+there is a surjection `q` of `X` onto a type `Z` in the universe of `X`, of cardinality at most that
+of `Y`, which identifies the same points as `f`. -/
+theorem exists_surjective_lift_mk_le_and_apply_eq_iff_apply_eq {X : Type u} {Y : Type v}
+    (f : X → Y) :
+    ∃ (Z : Type u) (q : X → Z), Function.Surjective q ∧ lift.{v} #Z ≤ lift.{u} #Y ∧
+      ∀ x y, q x = q y ↔ f x = f y :=
+  ⟨Quotient (Setoid.ker f), Quotient.mk _, Quotient.mk_surjective,
+    lift_mk_le_lift_mk_of_injective (Setoid.kerLift_injective f), fun _ _ ↦ Quotient.eq⟩
 
 end TauCeti
 

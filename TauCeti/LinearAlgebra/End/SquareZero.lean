@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.Algebra.Module.Torsion.Field
@@ -15,7 +16,10 @@ import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
 
 /-!
-# Finite-order endomorphisms with square-zero displacement
+# Square-zero endomorphisms and square-zero displacements
+
+An endomorphism `ψ` of a module with `ψ ∘ ψ = 0` defines the automorphism `1 + ψ`, with inverse
+`1 - ψ` (`LinearMap.idAddEquiv`).
 
 A linear endomorphism which is the identity on a submodule and on the quotient can still
 be a nontrivial shear. If its order is invertible in the coefficient division ring, however, it
@@ -28,6 +32,28 @@ On a two-dimensional space, a square-zero endomorphism `f` has a basis `v, u` wi
 -/
 
 public section
+
+namespace LinearMap
+
+variable {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M] (ψ : M →ₗ[R] M)
+  (hψ : ψ ∘ₗ ψ = 0)
+
+/-- For an endomorphism `ψ` with `ψ ∘ ψ = 0`, the automorphism `1 + ψ`, with inverse `1 - ψ`. -/
+def idAddEquiv : M ≃ₗ[R] M :=
+  .ofLinearMap (.id + ψ) (.id - ψ) (by simp [add_comp, comp_sub, hψ])
+    (by simp [sub_comp, comp_add, hψ])
+
+/-- The automorphism `ψ.idAddEquiv hψ` sends `x` to `x + ψ x`. -/
+@[simp]
+theorem idAddEquiv_apply (x : M) : ψ.idAddEquiv hψ x = x + ψ x :=
+  (rfl)
+
+/-- The inverse of `ψ.idAddEquiv hψ` sends `x` to `x - ψ x`. -/
+@[simp]
+theorem idAddEquiv_symm_apply (x : M) : (ψ.idAddEquiv hψ).symm x = x - ψ x :=
+  (rfl)
+
+end LinearMap
 
 namespace Module.End
 

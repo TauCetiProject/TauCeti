@@ -19,6 +19,7 @@ import TauCeti.Analysis.PDE.MaximumPrinciple.AleksandrovBakelmanPucci.Basic
 import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddHaar
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -37,6 +38,11 @@ pointwise bounds is used, and `a` need not be symmetric. The estimate is invaria
 scaling `u ↦ u(c + R ·)` and under `a ↦ a / λ`, and it is quantitative in `u`, as it must be: no
 bound by the data alone holds for the homogeneous equation. Together with the weak Harnack
 inequality it gives the Harnack inequality and the interior Hölder estimate of Krylov and Safonov.
+
+The norms may be taken with respect to any additive Haar measure `μ` on `ℝⁿ`; the constants then
+depend on `μ` as well. The proof below is for Lebesgue measure, and the general case follows because
+`μ` is a multiple of it, so that each norm changes by a constant factor
+(`MeasureTheory.eLpNorm_restrict_eq_addHaarScalarFactor_rpow_smul`).
 
 ## The argument
 
@@ -557,15 +563,9 @@ private theorem le_mul_add_mul_of_two_mul_card_div {κ lam Lam R : ℝ}
   rw [Real.rpow_neg hR.le]
   ring
 
-/-- **The local maximum principle** (Gilbarg–Trudinger, Theorem 9.20, for classical
-subsolutions without lower-order terms). Let `p > 0` and `κ` be given. There is a constant `C`,
-depending only on the dimension `n`, on `κ` and on `p`, with the following property. Let the
-coefficient matrix `a` be uniformly elliptic on `B = B(c, R)` with constants `λ ≤ Λ ≤ κ λ`, and let
-`u` be continuous on `closedBall c R` and `C²` in `B`, with `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu ≥ f` in `B` and
-`f⁻ ∈ Lⁿ(B)`. Then for every `x ∈ B(c, R / 2)`,
-
-`u x ≤ C (R^(-n/p) ‖u⁺‖_{Lᵖ(B)} + R ‖f⁻‖_{Lⁿ(B)} / λ)`. -/
-theorem exists_le_mul_rpow_mul_eLpNorm_posPart_add {κ p : ℝ} (hp : 0 < p) :
+/-- The local maximum principle `TauCeti.PDE.exists_le_mul_rpow_mul_eLpNorm_posPart_add` for
+Lebesgue measure, from which the statement for every additive Haar measure follows by rescaling. -/
+private theorem exists_le_mul_rpow_mul_eLpNorm_posPart_add_volume {κ p : ℝ} (hp : 0 < p) :
     ∃ C : ℝ, 0 < C ∧
       ∀ ⦃lam Lam R : ℝ⦄ ⦃c : EuclideanSpace ℝ ι⦄ ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄
         ⦃u f : EuclideanSpace ℝ ι → ℝ⦄, UniformlyEllipticOn (ball c R) a lam Lam →
@@ -587,10 +587,8 @@ theorem exists_le_mul_rpow_mul_eLpNorm_posPart_add {κ p : ℝ} (hp : 0 < p) :
   set q : ℝ := 2 * n / (m + 2)
   have hq : 0 < q := by positivity
   have hqp : q < p := by
-    rw [div_lt_iff₀ (by positivity)]
-    have := Nat.le_ceil (2 * n / p)
-    rw [div_le_iff₀ hp] at this
-    nlinarith
+    rw [div_lt_iff₀ (by positivity), ← div_lt_iff₀' hp]
+    linarith [Nat.le_ceil (2 * n / p)]
   set C₀ := 2 / (n * ω ^ n⁻¹)
   set K : ℝ := 2 * (m + 2) * (4 * m + 12 + n)
   set e : ℝ := ((m : ℝ) + 2) / 2
@@ -599,9 +597,7 @@ theorem exists_le_mul_rpow_mul_eLpNorm_posPart_add {κ p : ℝ} (hp : 0 < p) :
   intro lam Lam R c a u f ha hLam hcont hu hsub hf x hx
   have hR : 0 < R := by linarith [pos_of_mem_ball hx]
   have hlam := ha.pos
-  have hκ0 : 0 < κ := by
-    by_contra h
-    nlinarith [ha.le]
+  have hκ0 : 0 < κ := pos_of_mul_pos_left (hlam.trans_le (ha.le.trans hLam)) hlam.le
   have hκ : max κ 0 = κ := max_eq_left hκ0.le
   have hD : D = (C₀ * K * κ) ^ e * ω ^ (1 / q - 1 / p) := by simp only [D, hκ]
   set F := (eLpNorm (fun y ↦ (f y)⁻) (Fintype.card ι) (volume.restrict (ball c R))).toReal
@@ -632,6 +628,50 @@ theorem exists_le_mul_rpow_mul_eLpNorm_posPart_add {κ p : ℝ} (hp : 0 < p) :
   calc (m + 2) / 2 * C₀ * (R / lam * F) + (C₀ * K * κ) ^ e * (R ^ (-e) * Nq)
       ≤ (m + 2) / 2 * C₀ * (R / lam * F) + D * (R ^ (-n / p) * Np) := by gcongr
     _ ≤ _ := by linarith
+
+variable {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
+
+/-- **The local maximum principle** (Gilbarg–Trudinger, Theorem 9.20, for classical subsolutions
+without lower-order terms). Let `p > 0` and `κ` be given. There is a constant `C`, depending only on
+the dimension `n`, on `κ`, on `p` and on the additive Haar measure `μ`, with the following property.
+Let the coefficient matrix `a` be uniformly elliptic on `B = B(c, R)` with constants `λ ≤ Λ ≤ κ λ`,
+and let `u` be continuous on `closedBall c R` and `C²` in `B`, with `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu ≥ f` in `B` and
+`f⁻ ∈ Lⁿ(B)`. Then for every `x ∈ B(c, R / 2)`,
+
+`u x ≤ C (R^(-n/p) ‖u⁺‖_{Lᵖ(B)} + R ‖f⁻‖_{Lⁿ(B)} / λ)`. -/
+theorem exists_le_mul_rpow_mul_eLpNorm_posPart_add {κ p : ℝ} (hp : 0 < p) :
+    ∃ C : ℝ, 0 < C ∧
+      ∀ ⦃lam Lam R : ℝ⦄ ⦃c : EuclideanSpace ℝ ι⦄ ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄
+        ⦃u f : EuclideanSpace ℝ ι → ℝ⦄, UniformlyEllipticOn (ball c R) a lam Lam →
+        Lam ≤ κ * lam → ContinuousOn u (closedBall c R) → ContDiffOn ℝ 2 u (ball c R) →
+        (∀ x ∈ ball c R, f x ≤ ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ u) x
+          (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) →
+        MemLp (fun x ↦ (f x)⁻) (Fintype.card ι) (mu.restrict (ball c R)) →
+        ∀ x ∈ ball c (R / 2), u x ≤ C * (R ^ (-(Fintype.card ι : ℝ) / p) *
+          (eLpNorm (fun y ↦ (u y)⁺) (ENNReal.ofReal p) (mu.restrict (ball c R))).toReal +
+          R / lam * (eLpNorm (fun y ↦ (f y)⁻) (Fintype.card ι)
+            (mu.restrict (ball c R))).toReal) := by
+  obtain ⟨C, hC, H⟩ := exists_le_mul_rpow_mul_eLpNorm_posPart_add_volume (ι := ι) (κ := κ) hp
+  -- The two norms for `volume` are fixed multiples `c₁`, `c₂` of those for `μ`.
+  set c₁ := (volume : Measure (EuclideanSpace ℝ ι)).addHaarScalarFactor mu ^
+    (ENNReal.ofReal p).toReal⁻¹
+  set c₂ := (volume : Measure (EuclideanSpace ℝ ι)).addHaarScalarFactor mu ^
+    (Fintype.card ι : ℝ≥0∞).toReal⁻¹
+  refine ⟨C * max 1 (max c₁ c₂ : ℝ), by positivity,
+    fun lam Lam R c a u f ha hLam hcont hu hsub hf x hx ↦ ?_⟩
+  have hR : 0 < R := by linarith [pos_of_mem_ball hx]
+  have hlam : 0 < lam := ha.pos
+  have h := H ha hLam hcont hu hsub (hf.restrict_of_isAddHaarMeasure volume) x hx
+  rw [eLpNorm_restrict_eq_addHaarScalarFactor_rpow_smul volume mu,
+    eLpNorm_restrict_eq_addHaarScalarFactor_rpow_smul volume mu, ENNReal.toReal_smul,
+    ENNReal.toReal_smul, NNReal.smul_def, NNReal.smul_def, smul_eq_mul, smul_eq_mul] at h
+  refine h.trans ?_
+  rw [mul_assoc C]
+  refine mul_le_mul_of_nonneg_left ?_ hC.le
+  rw [mul_add, mul_left_comm, mul_left_comm (R / lam)]
+  gcongr
+  · exact (le_max_left _ _).trans (le_max_right _ _)
+  · exact (le_max_right _ _).trans (le_max_right _ _)
 
 end PDE
 

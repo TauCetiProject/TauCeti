@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Finiteness
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 public import TauCeti.Topology.Algebra.Group.Subgroup
 import Mathlib.GroupTheory.Schreier
+import Mathlib.Topology.Algebra.Group.SubmonoidClosure
 
 /-!
 # Topological generation of a topological group
@@ -48,6 +49,8 @@ criterion is in `TauCeti/Topology/Algebra/Group/Profinite/Generation.lean`.
 * `TauCeti.IsTopologicallyFinitelyGenerated.of_openSubgroup_of_finiteIndex`,
   `TauCeti.IsTopologicallyFinitelyGenerated.of_openSubgroup`: topological finite generation
   passes to open finite-index subgroups, in particular to open subgroups of compact groups.
+* `MonoidHom.forall_mem_iff_of_generators` tests membership in a closed submonoid on
+  topological generators of a compact group.
 * `MonoidHom.eqOn_topologicalClosure_closure` and
   `MonoidHom.eq_of_eqOn_of_topologicalClosure_closure_eq_top`: continuous homomorphisms into a
   Hausdorff monoid agreeing on a set agree on the closed subgroup it generates, so such a
@@ -206,6 +209,22 @@ theorem _root_.ContinuousMonoidHom.orderOf_apply_eq_orderOf_of_topologicalClosur
     simpa [Set.eqOn_singleton] using h
   · intro h
     simpa using DFunLike.congr_fun h g
+
+/-- A continuous homomorphism from a compact group takes values in a closed submonoid
+if and only if it does so on a topologically generating family. -/
+theorem _root_.MonoidHom.forall_mem_iff_of_generators [CompactSpace G]
+    {R ι : Type*} [Monoid R] [TopologicalSpace R] {u : ι → G}
+    (χ : G →* R) (hχ : Continuous χ)
+    (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤)
+    (S : Submonoid R) (hS : IsClosed (S : Set R)) :
+    (∀ g, χ g ∈ S) ↔ ∀ i, χ (u i) ∈ S := by
+  refine ⟨fun h i ↦ h _, fun h g ↦ ?_⟩
+  have hd := dense_submonoidClosure_iff_subgroupClosure.mpr
+    (Subgroup.dense_iff_topologicalClosure_eq_top.mpr hu)
+  have hle : Submonoid.closure (Set.range u) ≤ S.comap χ :=
+    Submonoid.closure_le.mpr (Set.forall_mem_range.mpr h)
+  have hm : Set.MapsTo χ (Submonoid.closure (Set.range u) : Set G) S := hle
+  exact hm.closure_left hχ hS (hd g)
 
 omit [IsTopologicalGroup H] in
 /-- The range of a continuous homomorphism lies in a closed subgroup exactly when a topological
