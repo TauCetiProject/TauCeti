@@ -10,11 +10,10 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Ideal.Colon
 import Mathlib.RingTheory.OrderOfVanishing.Basic
 import Mathlib.RingTheory.Regular.IsSMulRegular
-import Mathlib.RingTheory.TensorProduct.Quotient
-import TauCeti.Algebra.Regular.SMul
 import TauCeti.Algebra.TensorProduct.Mul
 import TauCeti.RingTheory.Ideal.Quotient.Colon
 import TauCeti.RingTheory.Flat.Extensions
+import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
 # Flat quotients by universally regular elements
@@ -141,18 +140,6 @@ theorem quotient_span_singleton_of_lTensor_mulLeft_injective [Flat R B] (g : B)
     (Ideal.Quotient.mkₐ R (Ideal.span {g})).toLinearMap
     (fun y ↦ by simp [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton', mul_comm])
     Ideal.Quotient.mk_surjective hg
-
-/-- Let `I` be an ideal of `R` and `g ∈ B`. The class of `g` is a nonzerodivisor on `B ⧸ I B`
-exactly when `1 ⊗ g` is a nonzerodivisor on `(R ⧸ I) ⊗[R] B`, as `B ⧸ I B ≃ (R ⧸ I) ⊗[R] B`
-sends the class of `g` to `1 ⊗ g`. -/
-theorem _root_.Ideal.isSMulRegular_quotient_mk_iff_one_tmul (I : Ideal R) (g : B) :
-    IsSMulRegular (B ⧸ I.map (algebraMap R B)) (Ideal.Quotient.mk (I.map (algebraMap R B)) g) ↔
-      IsSMulRegular ((R ⧸ I) ⊗[R] B) ((1 : R ⧸ I) ⊗ₜ[R] g) := by
-  let e := ((Algebra.TensorProduct.quotIdealMapEquivTensorQuot B I).restrictScalars R).trans
-    (Algebra.TensorProduct.comm R B (R ⧸ I))
-  have he : e (Ideal.Quotient.mk (I.map (algebraMap R B)) g) = (1 : R ⧸ I) ⊗ₜ[R] g := by
-    simp [e, Algebra.TensorProduct.quotIdealMapEquivTensorQuot_mk]
-  rw [← he, TauCeti.isSMulRegular_map_iff]
 
 /-- **A flat algebra modulo an element regular modulo each extended ideal is flat.** Let `B` be a
 flat `R`-algebra and `g ∈ B`. If `g` is a nonzerodivisor on `B ⧸ I B` for every finitely

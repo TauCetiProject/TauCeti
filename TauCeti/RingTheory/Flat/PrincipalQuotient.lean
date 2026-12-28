@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Smooth.Quotient
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.Flat.Extensions
 import TauCeti.RingTheory.Flat.TensorProduct
+import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
 # Principal ideals with flat quotient, detected on a fibre
