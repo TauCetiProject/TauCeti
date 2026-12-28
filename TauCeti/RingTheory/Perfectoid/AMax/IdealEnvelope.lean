@@ -60,7 +60,8 @@ theorem periodMaxEnvelopeOfIdeal_eq_adjoin_of_span_singleton (p : ℕ) {A : Type
   rw [periodMaxEnvelopeOfIdeal, affineBlowup_eq_adjoin_of_span_eq h.symm, Set.image_singleton]
 
 /-- The separated `p`-adic completion of `A[I/p]`. -/
-abbrev periodMaxEnvelopeOfIdeal.Completion (p : ℕ) {A : Type*} [CommRing A] (I : Ideal A) :=
+abbrev periodMaxEnvelopeOfIdeal.Completion (p : ℕ) {A : Type*} [CommRing A] (I : Ideal A) :
+    Type _ :=
   AdicCompletion (span {(p : periodMaxEnvelopeOfIdeal p I)}) (periodMaxEnvelopeOfIdeal p I)
 
 variable (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [Algebra ℤ_[p] A] (I : Ideal A)
