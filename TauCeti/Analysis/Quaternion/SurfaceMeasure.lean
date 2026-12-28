@@ -21,8 +21,11 @@ area of a face and its orientation. Its length is the Euclidean Hausdorff 3-meas
 the face. Its direction on a front face, and the opposite direction on a back face,
 are outward exactly when the determinant of the invertible parametrization is positive.
 
-The parameter integrals of `rawAffineBoundary` can therefore be read as surface integrals
-with unit normals. We use Euclidean coordinates for Hausdorff measure, since the ordinary
+Each parameter integral in `rawAffineBoundary` is a surface integral. Normalizing a nonzero
+area vector gives a unit normal. On a collapsed face the area vector and its normalization
+are both zero, so the face contributes zero to the boundary integral.
+
+We use Euclidean coordinates for Hausdorff measure, since the ordinary
 tuple space used for the parameter integrals has the sup norm. The coefficient is real-linear
 in the normal, which keeps the order of quaternion factors in all four Cauchy integrands.
 
@@ -158,9 +161,9 @@ theorem euclideanHausdorffMeasure_affineFace :
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- **Surface area formula for a quaternionic face integral.** Replacing the chart normal
-by its unit direction absorbs its length into Euclidean surface measure. This holds for
-arbitrary ordered coefficients, including for a collapsed face where both integrals vanish. -/
+/-- **Surface area formula for a quaternionic face integral.** On a nondegenerate face,
+Euclidean surface measure absorbs the length of the area vector, leaving its unit direction
+in the coefficient. On a collapsed face, `normalize` returns zero and both integrals vanish. -/
 theorem integral_affineFace_eq_integral_normalize (B : (Fin 4 → ℝ) → ℍ →L[ℝ] E) :
     ∫ u in Icc (0 : Fin 3 → ℝ) 1, B (p + L (j.insertNth c u)) (L.affineFaceNormal j) =
       ∫ x in L.affineFace p j c, B (ofLp x) (normalize (L.affineFaceNormal j)) ∂μHE[3] := by
@@ -174,8 +177,8 @@ theorem integral_affineFace_eq_integral_normalize (B : (Fin 4 → ℝ) → ℍ �
   rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume] at h
   simpa [← integral_smul, ← map_smul] using h.symm
 
-/-- A bound on the geometric integrand along the unit normal suffices for the face
-estimate. No bound on the operator norm in other directions is needed. -/
+/-- The face estimate only requires a bound on the coefficient evaluated at the normalized
+area vector. This vector is a unit normal on a nondegenerate face and zero on a collapsed face. -/
 theorem norm_integral_affineFace_le_of_normalize {B : (Fin 4 → ℝ) → ℍ →L[ℝ] E} {M : ℝ}
     (hB : ∀ x ∈ L.affineFace p j c, ‖B (ofLp x) (normalize (L.affineFaceNormal j))‖ ≤ M) :
     ‖∫ u in Icc (0 : Fin 3 → ℝ) 1, B (p + L (j.insertNth c u)) (L.affineFaceNormal j)‖ ≤
@@ -196,8 +199,9 @@ theorem rawAffineBoundary_eq_sum_integral_normalize (B : (Fin 4 → ℝ) → ℍ
   simp only [rawAffineBoundary_eq, integral_affineFace_eq_integral_normalize, map_neg,
     integral_neg, sub_eq_add_neg]
 
-/-- Signed normal displacement between arbitrary parameter points. The factor multiplying
-`v j - w j` is the signed height of the parallelepiped. -/
+/-- When `L.affineFaceNormal j ≠ 0`, the inner product gives the signed normal displacement
+between the images of `w` and `v`, and the factor multiplying `v j - w j` is the signed height
+of the parallelepiped. On a collapsed face both sides are zero. -/
 theorem inner_normalize_affineFaceNormal_sub (v w : Fin 4 → ℝ) :
     ⟪normalize (L.affineFaceNormal j), dq (p + L v) - dq (p + L w)⟫ =
       ‖L.affineFaceNormal j‖⁻¹ * (LinearMap.det L.toLinearMap * (v j - w j)) := by
