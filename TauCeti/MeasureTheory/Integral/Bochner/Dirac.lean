@@ -23,10 +23,15 @@ from the integrals against `μ` by at most `2 C μ(sᶜ)`. Moving the tails of a
 origin in this way gives a measure carried by a disc, which is how the compact moment lemma of
 `TauCeti.MeasureTheory.Measure.NewtonMoments` is extended to measures with small tails.
 
+Additional mass at `a`, even infinite, does not change the integrals of functions vanishing at `a`.
+
 ## Main results
 
 * `MeasureTheory.StronglyMeasurable.integral_finsetSum_smul_dirac`:
   `∫ f d(∑ i ∈ s, cᵢ δ_{xᵢ}) = ∑ i ∈ s, cᵢ f(xᵢ)` for a strongly measurable `f`.
+* `TauCeti.integral_add_smul_dirac_of_eq_zero` and
+  `TauCeti.setIntegral_add_smul_dirac_of_eq_zero`: `∫ f d(μ + c δₐ) = ∫ f dμ` if `f a = 0`, over
+  the whole space and over any set.
 * `TauCeti.restrict_add_smul_dirac_apply_compl_eq_zero`: `μ|_s + c δₐ` vanishes outside every
   measurable set containing `s` and `a`.
 * `TauCeti.measureReal_univ_restrict_add_smul_dirac`: `μ|_s + μ(sᶜ) δₐ` has the same total mass
@@ -44,7 +49,7 @@ origin in this way gives a measure carried by a disc, which is how the compact m
 public section
 
 open MeasureTheory Set
-open scoped NNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -65,7 +70,27 @@ theorem measureReal_univ_restrict_add_smul_dirac [IsFiniteMeasure μ] (hs : Meas
   simp [measureReal_def, ENNReal.coe_toNNReal (measure_ne_top μ _), measure_add_measure_compl hs]
 
 variable [MeasurableSingletonClass α] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [CompleteSpace E] {f : α → E}
+  {f : α → E}
+
+/-- Additional mass `c ≤ ∞` at a point `a` does not change the integral of a function vanishing at
+`a`: `∫ f d(μ + c δₐ) = ∫ f dμ`. The function need not be integrable. -/
+theorem integral_add_smul_dirac_of_eq_zero (c : ℝ≥0∞) (hf : f a = 0) :
+    ∫ x, f x ∂(μ + c • Measure.dirac a) = ∫ x, f x ∂μ := by
+  classical
+  have h (ν : Measure α) : ∫ x in {a}ᶜ, f x ∂ν = ∫ x, f x ∂ν :=
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by rwa [not_not.1 hx]
+  rw [← h, ← h μ, Measure.restrict_add, Measure.restrict_smul, restrict_dirac,
+    ite_eq_right (by simp), smul_zero, add_zero]
+
+/-- Additional mass `c ≤ ∞` at a point `a` does not change the integral over a set `s` of a function
+vanishing at `a`: `∫_s f d(μ + c δₐ) = ∫_s f dμ`. Neither integrability of the function nor
+measurability of the set is needed. -/
+theorem setIntegral_add_smul_dirac_of_eq_zero (c : ℝ≥0∞) (hf : f a = 0) :
+    ∫ x in s, f x ∂(μ + c • Measure.dirac a) = ∫ x in s, f x ∂μ := by
+  rw [Measure.restrict_add, Measure.restrict_smul, restrict_dirac_eq_smul, smul_smul,
+    integral_add_smul_dirac_of_eq_zero _ hf]
+
+variable [CompleteSpace E]
 
 /-- Integrals against `μ` with its mass outside `s` moved to the point `a`:
 `∫ f d(μ|_s + μ(sᶜ) δₐ) = ∫_s f dμ + μ(sᶜ) f(a)`. -/
