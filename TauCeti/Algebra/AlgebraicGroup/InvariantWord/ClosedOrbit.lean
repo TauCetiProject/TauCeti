@@ -198,7 +198,7 @@ theorem exists_finset_forall_toSemidirectHom_eq_one
   obtain ⟨A, hA, ⟨e⟩⟩ := exists_finiteType_corepresentableBy
     (fun R ↦ (φ R).comp θ) (fun _ _ f δ n ↦ hφ f _ n) (HopfAlgebra.pointsCorepresentableBy H)
   obtain ⟨f₀, hf₀⟩ := exists_val_eq_ite_right_eq 𝐏[k, H] φ hφ (q ∘ t 1)
-  obtain ⟨s, hs⟩ := exists_finset_forall_val_eq e
+  obtain ⟨s, hs⟩ := e.exists_finset_forall_val_eq
   choose E hE using toCocycleInvariants_surjective 𝐏[k, H] φ hφ θ
   refine ⟨insert f₀ (s.image E), fun σ hσ ↦ ?_⟩
   have hf₀' (τ : Γ) : evalCocycle c (ι _ φ hφ q (t τ) f₀) = if q ∘ t τ = q ∘ t 1 then 1 else 0 :=

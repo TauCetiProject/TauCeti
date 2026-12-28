@@ -16,12 +16,13 @@ field `k`. Let a group `Q` act on `G`, and let `η` be a homomorphism from the W
 field to `Q`. Let `c` be a crossed cocycle of the Weil group with values in `G(k)`. This file shows
 that the values of the invariants control the image of the inertia group.
 
-The crossed cocycle has to satisfy a closed orbit condition, because the invariants do not see
-unipotent parts: there is a tuple `δ` in the Weil group such that `c ∘ δ` has a closed orbit, and
-such that each gauge transformation that fixes the values of `c` at `δ` fixes `c`. Then the lift
-`γ ↦ (c γ, η γ)` has an open kernel if the invariants of `(δ, σ)` are constant for `σ` near `1`. The
-inertia group is compact, so the lift takes finitely many values on it. The continuity of `η` is not
-a hypothesis, because the invariants also see the image in `Q`.
+The crossed cocycle has to satisfy a closed orbit condition, because invariants cannot distinguish a
+nonclosed orbit from the closed orbit in its closure. The condition is that there is a tuple `δ` in
+the Weil group such that `c ∘ δ` has a closed orbit, and such that each gauge transformation that
+fixes the values of `c` at `δ` fixes `c`. Then the lift `γ ↦ (c γ, η γ)` has an open kernel if the
+invariants of `(δ, σ)` are constant for `σ` near `1`. The inertia group is compact, so the lift
+takes finitely many values on it. The continuity of `η` is not a hypothesis, because the invariants
+also see the image in `Q`.
 
 ## Main results
 

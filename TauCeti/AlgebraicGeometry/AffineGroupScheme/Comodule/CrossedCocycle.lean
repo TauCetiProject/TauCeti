@@ -55,7 +55,7 @@ and if each gauge transformation that fixes the restriction also fixes `c'`, the
 orbit.
 
 Let `N` be the functor of points of `Spec H`, with `H` of finite type over a Noetherian ring. Then
-for each crossed cocycle `c` of a group `Γ` there is a tuple `δ` of elements of `Γ` such that a
+for each crossed cocycle `c` of a monoid `Γ` there is a tuple `δ` of elements of `Γ` such that a
 gauge transformation that fixes the values of `c` at `δ` fixes `c`. The condition remains true if
 the tuple becomes longer.
 
@@ -484,13 +484,13 @@ variable {k H : Type u} [CommRing k] [IsNoetherianRing k] [CommRing H] [_root_.H
   {φ : ∀ R, Q →* MulAut (𝐏[k, H].obj R)}
   {hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q) (n : 𝐏[k, H].obj R),
     𝐏[k, H].map f (φ R q n) = φ T q (𝐏[k, H].map f n)}
-  {Γ : Type w} [Group Γ] {q : Γ →* Q} (c : CrossedCocycle ((φ (.of k k)).comp q))
 
 include hφ in
 /-- **Finitely many values have the stabilizer of the crossed cocycle.** Let `H` be of finite type
 over a Noetherian ring `k`. There is a tuple `δ` of elements of `Γ` such that each gauge
-transformation that fixes the values of `c` at `δ` fixes `c`. There is no condition on `Γ`. -/
-theorem exists_fin_forall_smul_eq :
+transformation that fixes the values of `c` at `δ` fixes `c`. Here `Γ` can be any monoid. -/
+theorem exists_fin_forall_smul_eq {Γ : Type w} [Monoid Γ] {q : Γ →* Q}
+    (c : CrossedCocycle ((φ (.of k k)).comp q)) :
     ∃ (n : ℕ) (δ : Fin n → Γ), ∀ g : 𝐏[k, H].obj (.of k k),
       (∀ i, (g • c) (δ i) = c (δ i)) → g • c = c := by
   classical
@@ -519,7 +519,7 @@ theorem exists_fin_forall_smul_eq :
       (HopfAlgebra.mapPoints_apply p ((u • c') x.1)).symm.trans
         (CrossedCocycle.map_apply _ _ (u • c') x.1).symm
   obtain ⟨s, hs, h⟩ := Set.exists_finset_subset_forall_eqOn (R := k) (Set.range (F (u • c')))
-  obtain ⟨t, -, rfl⟩ := Finset.subset_set_image_iff.1 (Set.image_univ ▸ hs)
+  obtain ⟨t, rfl⟩ := Finset.subset_range_iff.1 hs
   refine ⟨t.card, fun i ↦ (t.equivFin.symm i).val.1, fun g hg ↦ CrossedCocycle.ext fun γ ↦ ?_⟩
   -- The points `g` and `1` agree on the coordinates in `t`, so they agree on all coordinates.
   have key₁ (x : Γ × H) :
@@ -535,7 +535,8 @@ theorem exists_fin_forall_smul_eq :
 /-- Let each tuple of elements of `Γ` be a part of a tuple `ε` such that `c ∘ ε` has a closed orbit.
 Then there is a tuple `δ` such that `c ∘ δ` has a closed orbit and each gauge transformation that
 fixes the values of `c` at `δ` fixes `c`. -/
-theorem exists_hasClosedGaugeOrbit_and_forall_smul_eq
+theorem exists_hasClosedGaugeOrbit_and_forall_smul_eq {Γ : Type w} [Group Γ] {q : Γ →* Q}
+    (c : CrossedCocycle ((φ (.of k k)).comp q))
     (hc : ∀ (n : ℕ) (δ : Fin n → Γ), ∃ (m : ℕ) (ε : Fin m → Γ) (t : Fin n → Fin m), ε ∘ t = δ ∧
       HasClosedGaugeOrbit _ φ hφ (𝟙 _) (θ := q.comp (FreeGroup.lift ε))
         (c.comap (FreeGroup.lift ε))) :
