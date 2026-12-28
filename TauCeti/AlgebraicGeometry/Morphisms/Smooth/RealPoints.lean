@@ -13,7 +13,10 @@ import TauCeti.Algebra.Ring.Semireal
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
+import TauCeti.AlgebraicGeometry.Scheme.FunctionField
+import TauCeti.AlgebraicGeometry.Scheme.Regular.Locus
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.RingTheory.Localization.FormallyReal
 import TauCeti.RingTheory.RegularLocalRing.FormallyReal
 
@@ -23,8 +26,8 @@ import TauCeti.RingTheory.RegularLocalRing.FormallyReal
 Over a real closed field, an ordering of the function field of an integral scheme locally of
 finite type yields a rational point in any nonempty open subset of its smooth locus. One can
 also prescribe finitely many strict positivity conditions at this point, using functions
-positive at the chosen ordering. Conversely, a smooth rational point over a formally real
-field gives a formally real function field, via the regular local ring at that point.
+positive at the chosen ordering. Conversely, a point of the smooth locus valued in a
+formally real field gives a formally real function field, via the regular local ring at that point.
 
 ## References
 
@@ -52,30 +55,26 @@ theorem exists_section_pos_of_isAffineOpen {U : X.Opens} (hU : IsAffineOpen U) [
       X.germToFunctionField U (a i) ≠ 0) :
     ∃ s : Spec (.of R) ⟶ X, s ≫ f = 𝟙 _ ∧ s default ∈ U ∧
       ∀ i, 0 < s.sectionValue (a i) := by
-  let c : R →+* Γ(X, U) :=
-    (f.appLE ⊤ U le_top).hom.comp (Scheme.ΓSpecIso (.of R)).inv.hom
-  let : Algebra R Γ(X, U) := c.toAlgebra
-  let : Algebra R X.functionField := ((X.germToFunctionField U).hom.comp c).toAlgebra
+  let := f.sectionsAlgebra U
+  let : Algebra R X.functionField :=
+    ((X.germToFunctionField U).hom.comp (algebraMap R Γ(X, U))).toAlgebra
   let x : Γ(X, U) →ₐ[R] X.functionField :=
     { (X.germToFunctionField U).hom with commutes' := fun _ ↦ rfl }
-  have : Algebra.FiniteType R Γ(X, U) := f.finiteType_ΓSpecIso_inv_comp_appLE hU
+  have : Algebra.FiniteType R Γ(X, U) := by
+    rw [← RingHom.finiteType_algebraMap, f.algebraMap_sections U]
+    exact f.finiteType_ΓSpecIso_inv_comp_appLE hU
   obtain ⟨y, hy⟩ := P.exists_algHom_pos x a ha
   let s := Spec.map (CommRingCat.ofHom y.toRingHom) ≫ hU.fromSpec
   refine ⟨s, ?_, ?_, fun i ↦ ?_⟩
-  · have hc : y.toRingHom.comp c = RingHom.id R := RingHom.ext y.commutes
-    rw [Category.assoc, IsAffineOpen.fromSpec_comp_eq_SpecMap f hU, ← Spec.map_comp]
-    have hcomp : ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appLE ⊤ U le_top) ≫
-        CommRingCat.ofHom y.toRingHom = 𝟙 _ := by
-      apply CommRingCat.hom_ext
-      exact hc
-    rw [hcomp, Spec.map_id]
+  · rw [Category.assoc, f.fromSpec_toSpec hU]
+    exact Spec.map_algHom_comp_map_algebraMap_self y
   · exact hU.range_fromSpec.subset ⟨_, rfl⟩
   · rw [sectionValue_specMap_comp_fromSpec]
     exact hy i
 
 /-- A finite family of rational functions positive at an ordering can be realized by a
 smooth rational section in any nonempty open. The functions extend to units on a common
-affine neighbourhood of the section, where their values are strictly positive. -/
+affine neighbourhood and take strictly positive values at the chosen section. -/
 theorem exists_smooth_section_pos (P : TauCeti.OrderingSpace X.functionField)
     {V : X.Opens} (hV : Nonempty V) {ι : Type*} [Finite ι] (b : ι → X.functionField)
     (hb : ∀ i, b i ∈ P.cone ∧ b i ≠ 0) :
@@ -84,31 +83,15 @@ theorem exists_smooth_section_pos (P : TauCeti.OrderingSpace X.functionField)
         s ≫ f = 𝟙 _ ∧ s default ∈ U ∧
         ∀ i, X.germToFunctionField U (a i) = b i ∧ IsUnit (a i) ∧
           0 < s.sectionValue (a i) := by
-  classical
-  have hex (i : ι) : ∃ (W : X.Opens) (hW : Nonempty W) (a : Γ(X, W)),
-      X.germToFunctionField W a = b i ∧ IsUnit a := by
-    obtain ⟨W, _, a, hW, ha⟩ := exists_isUnit_germ_eq X (b i) (hb i).2
-    exact ⟨W, hW, a, ha⟩
-  choose W hW a ha using hex
-  let := Fintype.ofFinite ι
-  let T : X.Opens := (V ⊓ f.smoothLocus) ⊓ ⨅ i, W i
-  have hη (U : X.Opens) (hU : Nonempty U) : genericPoint X ∈ U :=
-    (genericPoint_spec X).mem_open_set_iff U.isOpen |>.mpr (by
-      simpa only [Set.univ_inter] using Set.nonempty_coe_sort.mp hU)
-  have hηT : genericPoint X ∈ T := by
-    refine ⟨⟨hη V hV, f.genericPoint_mem_smoothLocus_of_perfectField⟩, ?_⟩
-    rw [TopologicalSpace.Opens.coe_iInf, Set.mem_iInter]
-    exact fun i ↦ hη (W i) (hW i)
-  obtain ⟨U, hU, hηU, hUT⟩ := exists_isAffineOpen_mem_and_subset hηT
-  let : Nonempty U := ⟨⟨_, hηU⟩⟩
-  let j (i : ι) : U ⟶ W i := homOfLE (hUT.trans (inf_le_right.trans (iInf_le W i)))
-  let aU (i : ι) : Γ(X, U) := X.presheaf.map (j i).op (a i)
-  have hres (i : ι) : X.germToFunctionField U (aU i) = b i :=
-    (X.presheaf.germ_res_apply (j i) _ hηU (a i)).trans (ha i).1
-  obtain ⟨s, hs, hsU, hpos⟩ := f.exists_section_pos_of_isAffineOpen hU P aU
-    (fun i ↦ by rw [hres]; exact hb i)
-  exact ⟨U, hU, hUT.trans inf_le_left, inferInstance, aU, s, hs, hsU, fun i ↦
-    ⟨hres i, (ha i).2.map (X.presheaf.map (j i).op).hom, hpos i⟩⟩
+  let : Nonempty V := hV
+  have : Nonempty (V ⊓ f.smoothLocus : X.Opens) :=
+    ⟨⟨genericPoint X, TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem V,
+      f.genericPoint_mem_smoothLocus_of_perfectField⟩⟩
+  obtain ⟨U, hU, hne, hUV, a, ha⟩ :=
+    X.exists_isAffineOpen_isUnit_germ_eq (V ⊓ f.smoothLocus) b (fun i ↦ (hb i).2)
+  obtain ⟨s, hs, hsU, hpos⟩ := f.exists_section_pos_of_isAffineOpen hU P a
+    (fun i ↦ by rw [(ha i).1]; exact hb i)
+  exact ⟨U, hU, hUV, hne, a, s, hs, hsU, fun i ↦ ⟨(ha i).1, (ha i).2, hpos i⟩⟩
 
 omit [LinearOrder R] [IsStrictOrderedRing R] in
 /-- Smooth rational sections are Zariski dense if the function field is formally real. -/
@@ -125,23 +108,21 @@ theorem denseRange_smoothSections_of_isSemireal (h : IsSemireal X.functionField)
 
 end ArtinLang
 
-/-- An integral scheme over a formally real field has a formally real function field if there is
-a point valued in that field in the smooth locus. -/
-theorem isSemireal_functionField_of_mem_smoothLocus {R : Type u} [Field R] [IsSemireal R]
-    {X : Scheme.{u}} [IsIntegral X] (f : X ⟶ Spec (.of R)) [LocallyOfFinitePresentation f]
-    (s : Spec (.of R) ⟶ X) (hs : s default ∈ f.smoothLocus) : IsSemireal X.functionField := by
+/-- An integral scheme over a field has a formally real function field if there is a point
+in its smooth locus valued in a formally real field. -/
+theorem isSemireal_functionField_of_mem_smoothLocus {R K : Type u} [Field R] [Field K]
+    [IsSemireal K] {X : Scheme.{u}} [IsIntegral X] (f : X ⟶ Spec (.of R))
+    [LocallyOfFinitePresentation f] (s : Spec (.of K) ⟶ X)
+    (hs : s default ∈ f.smoothLocus) : IsSemireal X.functionField := by
   let x := s default
-  let U := f.smoothLocus
-  let y : U := ⟨x, hs⟩
-  have : Smooth (U.ι ≫ f) := f.smooth_smoothLocus_ι_comp
   have : IsRegularLocalRing (X.presheaf.stalk x) :=
-    (TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_iff_of_isOpenImmersion U.ι y).mpr
-      (TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth (U.ι ≫ f) y)
+    mem_regularLocus.mp (f.mem_regularLocus_of_mem_smoothLocus hs
+      (mem_regularLocus.mpr (TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_Spec _ _)))
   have : IsSemireal (IsLocalRing.ResidueField (X.presheaf.stalk x)) :=
     .of_ringHom ((s.residueFieldMap default ≫ (Spec.residueFieldIsoOfField default).hom).hom)
   exact isFormallyReal_iff_isSemireal.mp <|
     (IsFractionRing.isFormallyReal_iff (X.presheaf.stalk x) X.functionField).mp
-      (IsRegularLocalRing.isFormallyReal_of_residueField (X.presheaf.stalk x))
+      (TauCeti.IsRegularLocalRing.isFormallyReal_of_residueField (X.presheaf.stalk x))
 
 variable {R : Type u} [Field R] [IsRealClosed R]
   {X : Scheme.{u}} [IsIntegral X] (f : X ⟶ Spec (.of R)) [LocallyOfFiniteType f]

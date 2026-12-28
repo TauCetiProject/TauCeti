@@ -9,9 +9,13 @@ public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 public import TauCeti.FieldTheory.FunctionField.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 
 /-!
-# The function field of an integral scheme of finite type over a field
+# The function field of an integral scheme
+
+On any nonempty open of an integral scheme, finitely many nonzero rational functions can be
+represented by units after shrinking to an affine open.
 
 Let `X` be an integral scheme locally of finite type over a field `k`. The function field `k(X)`
 is the fraction field of `Γ(X, U)` for every nonempty affine open `U`, and `Γ(X, U)` is a finitely
@@ -27,6 +31,8 @@ Weil differentials, the Riemann–Roch theorem of function fields) be applied to
 
 ## Main declarations
 
+* `AlgebraicGeometry.Scheme.exists_isAffineOpen_isUnit_germ_eq`: finitely many nonzero
+  rational functions have unit representatives on a common nonempty affine subopen;
 * `TauCeti.AlgebraicGeometry.essFiniteType_functionField`: `k(X)` is essentially of finite
   type over `k`;
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_toNat_trdeg_functionField`:
@@ -51,11 +57,40 @@ public section
 
 open CategoryTheory AlgebraicGeometry
 
+universe u
+
+namespace AlgebraicGeometry.Scheme
+
+/-- Finitely many nonzero rational functions on an integral scheme can be represented by
+units on a nonempty affine subopen of any given nonempty open. -/
+theorem exists_isAffineOpen_isUnit_germ_eq (X : Scheme.{u}) [IsIntegral X] (V : X.Opens)
+    [Nonempty V] {ι : Type*} [Finite ι] (b : ι → X.functionField) (hb : ∀ i, b i ≠ 0) :
+    ∃ (U : X.Opens) (_ : IsAffineOpen U) (_ : Nonempty U), U ≤ V ∧
+      ∃ a : ι → Γ(X, U), ∀ i, X.germToFunctionField U (a i) = b i ∧ IsUnit (a i) := by
+  have hex (i : ι) : ∃ (W : X.Opens) (hW : Nonempty W) (a : Γ(X, W)),
+      X.germToFunctionField W a = b i ∧ IsUnit a := by
+    obtain ⟨W, _, a, hW, ha⟩ := exists_isUnit_germ_eq X (b i) (hb i)
+    exact ⟨W, hW, a, ha⟩
+  choose W hW a ha using hex
+  let := Fintype.ofFinite ι
+  have hη : genericPoint X ∈ V ⊓ ⨅ i, W i := by
+    refine ⟨TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem V, ?_⟩
+    rw [TopologicalSpace.Opens.coe_iInf, Set.mem_iInter]
+    intro i
+    let : Nonempty (W i) := hW i
+    exact TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem (W i)
+  obtain ⟨U, hU, hηU, hle⟩ := exists_isAffineOpen_mem_and_subset hη
+  let : Nonempty U := ⟨⟨_, hηU⟩⟩
+  let j (i : ι) : U ⟶ W i := homOfLE (hle.trans (inf_le_right.trans (iInf_le W i)))
+  refine ⟨U, hU, inferInstance, hle.trans inf_le_left, fun i ↦
+    X.presheaf.map (j i).op (a i), fun i ↦ ⟨?_, (ha i).2.map (X.presheaf.map (j i).op).hom⟩⟩
+  exact (X.presheaf.germ_res_apply (j i) _ hηU (a i)).trans (ha i).1
+
+end AlgebraicGeometry.Scheme
+
 namespace TauCeti
 
 namespace AlgebraicGeometry
-
-universe u
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X]
   [LocallyOfFiniteType (X ↘ Spec (.of k))]
