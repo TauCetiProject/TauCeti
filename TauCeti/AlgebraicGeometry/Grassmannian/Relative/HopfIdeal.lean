@@ -283,16 +283,10 @@ theorem comap_grassmannianComap_grassmannianHopfIdealLocus :
       grassmannianHopfIdealLocus E k H e φ hφ := by
   refine grassmannian_idealSheafData_ext (iSup_affineOpens_eq_top X) fun U ↦ ?_
   -- on the part over `U`, the morphism induced by `p` is the isomorphism induced by `p⁻¹`
-  have hC : (p.hom.appₗ U.val).grassmannianComap
-      (p.hom.appₗ_surjective_of_epi_of_isAffineOpen U.val U.property) k =
-        (schemeIsoOfLinearEquiv k (sectionsLinearEquiv p U.val).symm).hom := by
-    simpa using schemeIsoOfLinearEquiv_hom_comp_grassmannianComap (k := k)
-      (LinearEquiv.refl _ Γ(E, U.val)) (sectionsLinearEquiv p U.val).symm (p.hom.appₗ U.val)
-      (p.hom.appₗ_surjective_of_epi_of_isAffineOpen U.val U.property)
-      (LinearMap.ext fun s ↦ by simp)
   rw [← comap_comp, Hom.grassmannianι_grassmannianComap, comap_comp,
     comap_grassmannianι_grassmannianHopfIdealLocus, comap_grassmannianι_grassmannianHopfIdealLocus,
-    ← comap_comp, hC, ← Iso.trans_hom, ← schemeIsoOfLinearEquiv_trans]
+    ← comap_comp, grassmannianComap_appₗ_hom_eq_schemeIsoOfLinearEquiv_hom p U.property k,
+    ← Iso.trans_hom, ← schemeIsoOfLinearEquiv_trans]
   congr 3
   ext s
   simp

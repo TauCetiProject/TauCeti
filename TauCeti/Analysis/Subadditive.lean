@@ -27,7 +27,10 @@ with a deterministic greedy covering bound for two-index subadditive arrays:
    subadditive ergodic theorem.
 4. **Fekete in `ℝ≥0∞`**: a subadditive sequence `u : ℕ → ℝ≥0∞` with `u 1 < ∞`, or with
    `u 1 ≤ u n` for every `n > 0`, has `u n / n` converging to `⨅ n, u (n + 1) / (n + 1)`, for
-   instance the entropies of the convolution powers of a step law, divided by the time.
+   instance the entropies of the convolution powers of a step law, divided by the time. Dually, a
+   superadditive sequence `u : ℕ → ℝ≥0∞` has `u n / n` converging to `⨆ n, u (n + 1) / (n + 1)`
+   with no hypothesis at all, for instance the orders `ord_I(xⁿ)` of the powers of a ring element
+   with respect to an ideal, which give the asymptotic Samuel function.
 
 ## Main results
 
@@ -48,6 +51,8 @@ with a deterministic greedy covering bound for two-index subadditive arrays:
 * `TauCeti.tendsto_div_ennreal_of_subadditive`: Fekete's lemma in `ℝ≥0∞` when `u 1 < ∞`.
 * `TauCeti.tendsto_div_ennreal_of_subadditive_of_le`: Fekete's lemma in `ℝ≥0∞` when `u 1 ≤ u n`
   for every `n > 0`, allowing `u 1 = ∞`.
+* `TauCeti.tendsto_div_ennreal_of_superadditive`: Fekete's lemma in `ℝ≥0∞` for superadditive
+  sequences, which needs no finiteness hypothesis.
 
 ## Implementation notes
 
@@ -564,5 +569,47 @@ theorem tendsto_div_ennreal_of_subadditive_of_le {u : ℕ → ℝ≥0∞}
     simpa only [Nat.cast_succ] using iInf_eq_top.2 fun n ↦ h (n + 1) n.succ_pos
   rw [hinf]
   exact tendsto_const_nhds.congr' (eventually_atTop.2 ⟨1, fun n hn ↦ (h n hn).symm⟩)
+
+/-- **Fekete's lemma in `ℝ≥0∞` for superadditive sequences.** If `u : ℕ → ℝ≥0∞` satisfies
+`u m + u n ≤ u (m + n)` for all `m, n`, then `u n / n` converges to its supremum
+`⨆ n, u (n + 1) / (n + 1)` over the positive indices. No finiteness hypothesis is needed: the
+terms and the limit may be `∞`. When every term is finite, this is
+`TauCeti.tendsto_div_ereal_of_superadditive` transferred to `ℝ≥0∞`. -/
+theorem tendsto_div_ennreal_of_superadditive {u : ℕ → ℝ≥0∞}
+    (hu : ∀ m n, u m + u n ≤ u (m + n)) :
+    Tendsto (fun n : ℕ ↦ u n / n) atTop (𝓝 (⨆ n : ℕ, u (n + 1) / (n + 1))) := by
+  have hle (n : ℕ) (hn : n ≠ 0) : u n / n ≤ ⨆ n : ℕ, u (n + 1) / (n + 1) := by
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+    simpa only [Nat.cast_succ] using le_iSup (fun m : ℕ ↦ u (m + 1) / (m + 1)) m
+  by_cases htop : ∃ k, u k = ∞
+  · -- as every term is nonnegative, `u` is monotone, so the tail and the supremum are `∞`
+    obtain ⟨k, hk⟩ := htop
+    have hmono : Monotone u := monotone_nat_of_le_succ fun n ↦ le_self_add.trans (hu n 1)
+    have hev : ∀ᶠ n : ℕ in atTop, u n / n = ∞ := by
+      filter_upwards [eventually_ge_atTop k] with n hn
+      rw [top_unique (hk ▸ hmono hn : ∞ ≤ u n),
+        ENNReal.top_div_of_ne_top (ENNReal.natCast_ne_top n)]
+    obtain ⟨n, hn, hn0⟩ := (hev.and (eventually_ne_atTop 0)).exists
+    rw [top_unique (hn ▸ hle n hn0 : ∞ ≤ ⨆ n : ℕ, u (n + 1) / (n + 1))]
+    exact tendsto_const_nhds.congr' (hev.mono fun n hn ↦ hn.symm)
+  -- otherwise apply the `EReal` lemma to the real sequence `v`
+  push Not at htop
+  set v : ℕ → ℝ := fun n ↦ (u n).toReal
+  have hv (m n : ℕ) (_ : 0 < m) (_ : 0 < n) : v m + v n ≤ v (m + n) := by
+    rw [← ENNReal.toReal_add (htop m) (htop n)]
+    exact ENNReal.toReal_mono (htop _) (hu m n)
+  have huv (n : ℕ) (hn : n ≠ 0) : u n / n = ((v n / n : ℝ) : EReal).toENNReal := by
+    rw [EReal.toENNReal_of_ne_top (EReal.coe_ne_top _), EReal.toReal_coe,
+      ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_toReal (htop n),
+      ENNReal.ofReal_natCast]
+  have hlim := (EReal.continuous_toENNReal.tendsto _).comp (tendsto_div_ereal_of_superadditive hv)
+  replace hlim : Tendsto (fun n : ℕ ↦ u n / n) atTop _ :=
+    hlim.congr' ((eventually_ne_atTop 0).mono fun n hn ↦ (huv n hn).symm)
+  convert hlim using 2
+  refine le_antisymm (iSup_le fun n ↦ ?_)
+    (le_of_tendsto hlim ((eventually_ne_atTop 0).mono hle))
+  rw [← Nat.cast_succ, huv _ n.succ_ne_zero]
+  exact EReal.toENNReal_le_toENNReal
+    (le_iSup₂_of_le (f := fun n (_ : 0 < n) ↦ ((v n / n : ℝ) : EReal)) (n + 1) n.succ_pos le_rfl)
 
 end TauCeti
