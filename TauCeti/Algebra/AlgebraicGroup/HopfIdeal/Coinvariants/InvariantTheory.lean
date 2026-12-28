@@ -10,19 +10,22 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Galois
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Corestrict
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Stable.Ideal
+public import TauCeti.Algebra.Bialgebra.GeometricallyReductive
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive
 
 /-!
-# Invariant rings of linearly reductive closed subgroups
+# Invariant rings of reductive closed subgroups
 
 The functions on an affine group invariant under a closed subgroup are the coinvariants of its
 regular comodule algebra corestricted to the subgroup, by
 `TauCeti.HopfIdeal.coinvariants_corestrict_regular`. This file applies Hilbert--Nagata finite
-generation and ideal contraction to closed subgroups. Ideal contraction implies surjectivity on
-prime spectra, without finite-type or reducedness assumptions.
+generation and ideal contraction to linearly reductive closed subgroups. For geometrically reductive
+closed subgroups it proves surjectivity on prime spectra, without finite-type or reducedness
+assumptions.
 
 The central inputs are `ComoduleAlgebra.finiteType_coinvariants` and
-`ComoduleAlgebra.comap_map_coinvariants`, which use exactness of invariants.
+`ComoduleAlgebra.comap_map_coinvariants`, which use exactness of invariants, and
+`Bialgebra.IsGeometricallyReductive.comap_surjective_coinvariants`.
 
 ## References
 
@@ -76,14 +79,14 @@ theorem comap_map_coinvariants_of_isLinearlyReductive
   rw [heq] at h
   exact h J
 
-/-- Every point of the invariant spectrum lifts to the ambient spectrum for a linearly
+/-- Every point of the invariant spectrum lifts to the ambient spectrum for a geometrically
 reductive subgroup. This does not require reducedness or finite type. -/
-theorem surjective_comap_coinvariants_of_isLinearlyReductive
-    (hI : Coalgebra.IsLinearlyReductive.{u, v, u} k (H ⧸ I.toIdeal)) :
+theorem surjective_comap_coinvariants_of_isGeometricallyReductive
+    (hI : Bialgebra.IsGeometricallyReductive k (H ⧸ I.toIdeal)) :
     Function.Surjective (PrimeSpectrum.comap I.coinvariants.val.toRingHom) := by
   let := ComoduleAlgebra.Corestrict (R := k) (A := H)
     (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal)
-  have h := ComoduleAlgebra.comap_surjective_coinvariants (A := H) hI
+  have h := hI.comap_surjective_coinvariants (A := H)
   rw [I.coinvariants_corestrict_regular] at h
   rwa [AlgHom.toRingHom_eq_coe, ← RingHom.id_comp (I.coinvariants.val : I.coinvariants →+* H),
     ← Algebra.algebraMap_self, ← Subalgebra.algebraMap_eq]
