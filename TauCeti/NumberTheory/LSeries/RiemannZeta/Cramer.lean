@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Chebyshev.Cramer
+public import TauCeti.NumberTheory.Chebyshev.ShortInterval
 public import TauCeti.NumberTheory.LSeries.RiemannZeta.RiemannHypothesis
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Window
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.FiniteDifference
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Riesz.Window
 
 /-!
@@ -17,6 +17,8 @@ import TauCeti.NumberTheory.LSeries.RiemannZeta.Riesz.Window
 Under the Riemann hypothesis, some constant `C > 0` works for every real `x ≥ 2`:
 there are more than `√x` primes in `(x, x + C √x log x]`. In particular consecutive
 primes have gaps bounded by `C √p log p`, where `p` is the smaller prime.
+The count, consecutive gap and two-sided intervals all extend to `x^σ log x`
+under the corresponding zero-free hypothesis for `1/2 ≤ σ < 1`.
 
 We take a second difference of the first Riesz sum at the geometric progression
 `x, xr, xr²`. On the prime side the difference is supported on `(x, xr²]`.
@@ -32,7 +34,7 @@ height, saving one logarithm compared with subtracting two global ψ estimates.
 
 public section
 
-open Real
+open Real Filter
 open scoped ArithmeticFunction.vonMangoldt Chebyshev
 
 namespace TauCeti
@@ -56,7 +58,7 @@ private theorem riesz_main_le_psi_geometric {x r : ℝ} (hx : 1 ≤ x) (hr : 1 �
     rw [Chebyshev.psi_sub_psi_eq_sum_Ioc (h₁.trans h₂)]
     simpa only [Complex.norm_real, Real.norm_eq_abs,
       abs_of_nonneg ArithmeticFunction.vonMangoldt_nonneg] using
-      norm_rieszSum_geometric_sub_le (fun n ↦ (Λ n : ℂ)) hx₀.le hr
+      norm_rieszSum_geometricSecondDiff_le (fun n ↦ (Λ n : ℂ)) hr
   have he : ((x * (r - 1) * (r * log r) : ℝ) : ℂ) =
       (S (x * r * r) - (1 + r : ℂ) * S (x * r) + (r : ℂ) * S x) -
       (R (x * r * r) - (1 + r : ℂ) * R (x * r) + (r : ℂ) * R x) := by
@@ -74,20 +76,21 @@ private theorem riesz_main_le_psi_geometric {x r : ℝ} (hx : 1 ≤ x) (hr : 1 �
       exact le_abs_self _
     _ ≤ _ := by rw [he]; exact (norm_sub_le ..).trans (add_le_add_left hS _)
 
-/-- With cutoff `T = 1 / δ`, division by the height of the prime window costs just
-`O(x^σ log x)`. A bounded correction is absorbed using `1 ≤ δ x^σ`. -/
-theorem exists_psi_geometric_lower_of_zeroFreeRightOf {σ : ℝ} (hσ : σ ≤ 1)
+/-- A zero-free half-plane gives `ψ(x(1+δ)²) − ψ(x) ≥ xδ − A x^σ log x`
+with one constant `A` over the stated range of `x` and `δ`. The weight scale
+for the full zero series is `T = 1 / δ`. -/
+theorem exists_mul_le_psi_sub_psi_add_of_zeroFreeRightOf {σ : ℝ} (hσ : σ ≤ 1)
     (hz : ZeroFreeRightOf σ riemannZeta) :
     ∃ A ≥ (0 : ℝ), ∀ {x δ : ℝ}, 1 ≤ x → 1 ≤ log x → 0 < δ → δ ≤ 1 / 2 →
       1 ≤ δ * x ^ σ →
       x * δ ≤ ψ (x * (1 + δ) * (1 + δ)) - ψ x + A * x ^ σ * log x := by
-  obtain ⟨C, hC, B, hB, hR⟩ := exists_norm_rieszRemainder_one_geometric_sub_le
+  obtain ⟨C, hC, B, hB, hR⟩ := exists_norm_rieszRemainder_one_geometricSecondDiff_le
   refine ⟨2 * C + B, by positivity, fun {x δ} hx₁ hl hδ hδ' hδx ↦ ?_⟩
   have hT : 2 ≤ δ⁻¹ := by rw [← one_div, le_div_iff₀ hδ]; linarith
   have hTx : δ⁻¹ ≤ x := by
     refine (show δ⁻¹ ≤ x ^ σ by rw [← one_div, div_le_iff₀ hδ, mul_comm]; exact hδx).trans ?_
     exact rpow_le_self_of_one_le hx₁ hσ
-  have ht := hR hz hx₁ (r := 1 + δ) (by linarith) (by linarith) hT
+  have ht := hR hz hx₁ (r := 1 + δ) (by linarith) hT
     (by rw [add_sub_cancel_left, inv_mul_cancel₀ hδ.ne'])
   have hm := riesz_main_le_psi_geometric hx₁ (r := 1 + δ) (by linarith)
   dsimp only at ht hm
@@ -105,18 +108,63 @@ theorem exists_psi_geometric_lower_of_zeroFreeRightOf {σ : ℝ} (hσ : σ ≤ 1
   rw [mul_add, mul_comm δ (x * δ)]
   exact hm.trans (add_le_add le_rfl (ht.trans hErr))
 
-/-- A zero-free half-plane yields a prime count in intervals at the corresponding
-scale, uniformly in the real starting point. -/
+/-- For `1/2 ≤ σ < 1`, a zero-free half-plane to the right of `σ` gives more
+than `x^σ` primes in `(x, x + C x^σ log x]` for every real `x ≥ 2`. -/
 theorem exists_lt_primeCounting_sub_of_zeroFreeRightOf {σ : ℝ} (hσ : 1 / 2 ≤ σ)
     (hσ' : σ < 1) (hz : ZeroFreeRightOf σ riemannZeta) :
     ∃ C > (0 : ℝ), ∀ x : ℝ, 2 ≤ x → x ^ σ <
       (Nat.primeCounting ⌊x + C * x ^ σ * log x⌋₊ : ℝ) - Nat.primeCounting ⌊x⌋₊ := by
-  obtain ⟨A, hA, h⟩ := exists_psi_geometric_lower_of_zeroFreeRightOf hσ'.le hz
-  exact Chebyshev.exists_lt_primeCounting_sub_of_psi_geometric hσ hσ' hA h
+  obtain ⟨A, _, h⟩ := exists_mul_le_psi_sub_psi_add_of_zeroFreeRightOf hσ'.le hz
+  apply Chebyshev.exists_lt_primeCounting_sub_of_mul_le_psi_sub_psi_add (A := A) hσ hσ'
+  filter_upwards [eventually_ge_atTop 1, tendsto_log_atTop.eventually
+    (eventually_ge_atTop 1)] with x hx hl
+  exact fun {_} ↦ h hx hl
+
+/-- A uniform bound on all consecutive prime gaps from any zero-free half-plane
+to the right of an exponent in `[1/2,1)`. -/
+theorem exists_primeGap_le_of_zeroFreeRightOf {σ : ℝ} (hσ : 1 / 2 ≤ σ)
+    (hσ' : σ < 1) (hz : ZeroFreeRightOf σ riemannZeta) :
+    ∃ C > (0 : ℝ), ∀ n : ℕ, let p : ℝ := Nat.nth Nat.Prime n
+      (Nat.nth Nat.Prime (n + 1) : ℝ) - p ≤ C * p ^ σ * log p := by
+  obtain ⟨C, hC, hc⟩ := exists_lt_primeCounting_sub_of_zeroFreeRightOf hσ hσ' hz
+  refine ⟨C, hC, fun n ↦ ?_⟩
+  let p := Nat.nth Nat.Prime n
+  have hp : (2 : ℝ) ≤ p := by exact_mod_cast (Nat.prime_nth_prime n).two_le
+  have hπ := sub_pos.mp ((rpow_nonneg (Nat.cast_nonneg p) σ).trans_lt (hc p hp))
+  rw [Nat.floor_natCast, Nat.cast_lt] at hπ
+  simp only [p, Nat.primeCounting_nth_prime] at hπ
+  rw [Nat.primeCounting_eq_primeCounting'_succ, Nat.primeCounting'] at hπ
+  have hnext := Nat.le_of_lt_succ (Nat.nth_lt_of_lt_count (p := Nat.Prime) hπ)
+  rw [sub_le_iff_le_add', ← Nat.le_floor_iff (by positivity)]
+  exact hnext
+
+/-- One constant bounds the distances to the previous and the next prime at
+every real point from two onwards. The forward interval excludes its left endpoint. -/
+theorem exists_primes_mem_Ioc_of_zeroFreeRightOf {σ : ℝ} (hσ : 1 / 2 ≤ σ)
+    (hσ' : σ < 1) (hz : ZeroFreeRightOf σ riemannZeta) :
+    ∃ C > (0 : ℝ), ∀ x : ℝ, 2 ≤ x →
+      (∃ p : ℕ, p.Prime ∧ (p : ℝ) ∈ Set.Ioc (x - C * x ^ σ * log x) x) ∧
+      (∃ q : ℕ, q.Prime ∧ (q : ℝ) ∈ Set.Ioc x (x + C * x ^ σ * log x)) := by
+  obtain ⟨C, hC, hg⟩ := exists_primeGap_le_of_zeroFreeRightOf hσ hσ' hz
+  refine ⟨C, hC, fun x hx ↦ exists_mem_Ioc_of_nth_gap_le Nat.infinite_setOfPred_prime
+    (b := 2)
+    ⟨2, Nat.prime_two, by norm_num, by simpa⟩ fun n hn hnx ↦ ?_⟩
+  refine (hg n).trans ?_
+  have h₀ : 0 < (Nat.nth Nat.Prime n : ℝ) := by linarith
+  have hl := log_nonneg (by linarith : 1 ≤ (Nat.nth Nat.Prime n : ℝ))
+  have hm := rpow_le_rpow h₀.le hnx (show 0 ≤ σ by linarith)
+  exact mul_le_mul (mul_le_mul_of_nonneg_left hm hC.le)
+    (log_le_log h₀ hnx) hl (by positivity)
+
+end TauCeti
+
+open TauCeti
+
+namespace RiemannHypothesis
 
 /-- **Cramér's theorem.** Under RH, for one positive constant `C` and every real
 `x ≥ 2`, more than `√x` primes lie in `(x, x + C √x log x]`. -/
-theorem cramer_primeCounting_of_riemannHypothesis (h : RiemannHypothesis) :
+theorem cramer_primeCounting (h : RiemannHypothesis) :
     ∃ C > (0 : ℝ), ∀ x : ℝ, 2 ≤ x → √x <
       (Nat.primeCounting ⌊x + C * √x * log x⌋₊ : ℝ) - Nat.primeCounting ⌊x⌋₊ := by
   simpa only [sqrt_eq_rpow] using exists_lt_primeCounting_sub_of_zeroFreeRightOf
@@ -124,33 +172,19 @@ theorem cramer_primeCounting_of_riemannHypothesis (h : RiemannHypothesis) :
 
 /-- **Cramér's prime gap bound.** This uses the zero-based enumeration of primes,
 so the bound includes the first gap from `2` to `3`. -/
-theorem cramer_primeGap_of_riemannHypothesis (h : RiemannHypothesis) :
+theorem cramer_primeGap (h : RiemannHypothesis) :
     ∃ C > (0 : ℝ), ∀ n : ℕ, let p : ℝ := Nat.nth Nat.Prime n
       (Nat.nth Nat.Prime (n + 1) : ℝ) - p ≤ C * √p * log p := by
-  obtain ⟨C, hC, hc⟩ := cramer_primeCounting_of_riemannHypothesis h
-  refine ⟨C, hC, fun n ↦ ?_⟩
-  let p := Nat.nth Nat.Prime n
-  have hp : (2 : ℝ) ≤ p := by exact_mod_cast (Nat.prime_nth_prime n).two_le
-  have hπ := sub_pos.mp ((sqrt_nonneg (p : ℝ)).trans_lt (hc p hp))
-  rw [Nat.floor_natCast, Nat.cast_lt] at hπ
-  rw [show Nat.primeCounting p = n + 1 from Nat.primeCounting_nth_prime n] at hπ
-  have hnext := Nat.le_of_lt_succ (Nat.nth_lt_of_lt_count (p := Nat.Prime) hπ)
-  rw [sub_le_iff_le_add', ← Nat.le_floor_iff (by positivity)]
-  exact hnext
+  simpa only [sqrt_eq_rpow] using exists_primeGap_le_of_zeroFreeRightOf
+    le_rfl (by norm_num) (riemannHypothesis_iff_zeroFreeRightOf.mp h)
 
 /-- With a single constant, one gets a prime up to and including the starting
 point and a strictly larger prime in the forward interval. -/
-theorem cramer_intervals_of_riemannHypothesis (h : RiemannHypothesis) :
+theorem cramer_intervals (h : RiemannHypothesis) :
     ∃ C > (0 : ℝ), ∀ x : ℝ, 2 ≤ x →
-      (∃ p : ℕ, p.Prime ∧ x - C * √x * log x < p ∧ (p : ℝ) ≤ x) ∧
-      (∃ q : ℕ, q.Prime ∧ x < q ∧ (q : ℝ) ≤ x + C * √x * log x) := by
-  obtain ⟨C, hC, hg⟩ := cramer_primeGap_of_riemannHypothesis h
-  refine ⟨C, hC, fun x hx ↦ Nat.exists_primes_of_nth_prime_gap_le (b := 2)
-    ⟨2, Nat.prime_two, by norm_num, by simpa⟩ fun n hn hnx ↦ ?_⟩
-  refine (hg n).trans ?_
-  have h₀ : 0 < (Nat.nth Nat.Prime n : ℝ) := by linarith
-  have hl := log_nonneg (by linarith : 1 ≤ (Nat.nth Nat.Prime n : ℝ))
-  exact mul_le_mul (mul_le_mul_of_nonneg_left (sqrt_le_sqrt hnx) hC.le)
-    (log_le_log h₀ hnx) hl (by positivity)
+      (∃ p : ℕ, p.Prime ∧ (p : ℝ) ∈ Set.Ioc (x - C * √x * log x) x) ∧
+      (∃ q : ℕ, q.Prime ∧ (q : ℝ) ∈ Set.Ioc x (x + C * √x * log x)) := by
+  simpa only [sqrt_eq_rpow] using exists_primes_mem_Ioc_of_zeroFreeRightOf
+    le_rfl (by norm_num) (riemannHypothesis_iff_zeroFreeRightOf.mp h)
 
-end TauCeti
+end RiemannHypothesis
