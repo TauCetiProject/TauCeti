@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Product
 public import TauCeti.Analysis.CStarAlgebra.TensorProduct.Unital
+import Mathlib.LinearAlgebra.UnitaryGroup
 
 /-!
 # The minimal tensor product of unital C*-algebras
@@ -50,6 +51,24 @@ variable {A : Type u} {B : Type v} [CStarAlgebra A] [CStarAlgebra B]
 namespace MinTensorProduct
 
 open CStarTensorProduct
+
+/-- The continuous tensor product of unitaries. -/
+def unitaryTmul : C(unitary A × unitary B, unitary (MinTensorProduct A B)) := by
+  let f : C(unitary A × unitary B, MinTensorProduct A B) :=
+    ⟨fun p ↦ of _ ((p.1 : A) ⊗ₜ (p.2 : B)), continuous_of_tmul.comp
+      ((continuous_subtypeVal.comp continuous_fst).prodMk
+        (continuous_subtypeVal.comp continuous_snd))⟩
+  have h (p : unitary A × unitary B) : f p ∈ unitary (MinTensorProduct A B) := by
+    simpa only [f, ContinuousMap.coe_mk, ofStarAlgHom_apply] using
+      Unitary.map_mem (ofStarAlgHom (minCStarTensorNorm A B))
+        (Unitary.tmul_mem p.1.property p.2.property)
+  exact ⟨fun p ↦ ⟨f p, h p⟩, f.continuous.subtype_mk h⟩
+
+@[simp]
+theorem coe_unitaryTmul (p : unitary A × unitary B) :
+    (unitaryTmul p : MinTensorProduct A B) =
+      of (minCStarTensorNorm A B) ((p.1 : A) ⊗ₜ (p.2 : B)) :=
+  (rfl)
 
 section Map
 

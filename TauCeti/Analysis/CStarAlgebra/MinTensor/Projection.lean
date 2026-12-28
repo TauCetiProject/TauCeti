@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Product
+public import TauCeti.Algebra.Algebra.Unitization
 
 /-!
 # Tensoring with a projection in the minimal tensor product
@@ -65,6 +66,21 @@ theorem tmulProjection_injective {p : B} (hp : IsStarProjection p) (hp0 : p ≠ 
   have h := norm_tmulProjection hp a
   rw [ha, norm_zero, eq_comm, mul_eq_zero, norm_eq_zero, norm_eq_zero] at h
   exact h.resolve_right hp0
+
+/-- On a tensor supported in the corner of `p`, conjugating by the unitized map of
+`a ↦ a ⊗ p` acts by conjugation on the first factor. -/
+theorem conjStar_starMap_tmulProjection {p : B} (hp : IsStarProjection p)
+    (u : Unitization ℂ A) (a : A) {b : B} (hl : p * b = b) (hr : b * p = b) :
+    (Unitization.starMap (tmulProjection hp) u).conjStar (of _ (a ⊗ₜ b)) =
+      of (minCStarTensorNorm A B) (u.conjStar a ⊗ₜ b) := by
+  have hu := Unitization.inr_conjStar u a
+  rw [Unitization.mul_inr, Unitization.inr_mul_eq_inr] at hu
+  apply Unitization.inr_injective (R := ℂ)
+  rw [Unitization.inr_conjStar, Unitization.inr_injective hu, Unitization.mul_inr,
+    Unitization.inr_mul_eq_inr, ← map_star]
+  simp only [Unitization.fst_starMap, Unitization.snd_starMap, tmulProjection_apply,
+    ← map_add, ← map_smul, ← map_mul, ← add_tmul, smul_tmul',
+    Algebra.TensorProduct.tmul_mul_tmul, hl, hr]
 
 /-- For a projection `p ∈ A`, the star homomorphism `B → A ⊗min B`, `b ↦ p ⊗ b`. -/
 def projectionTmul {p : A} (hp : IsStarProjection p) : B →⋆ₙₐ[ℂ] MinTensorProduct A B where

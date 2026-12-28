@@ -17,8 +17,9 @@ import TauCeti.Analysis.CStarAlgebra.Basic
 For a separable source, approximate unitary equivalence with target unitaries is
 implemented by a single sequence of unitaries converging pointwise after conjugation.
 This replaces finite-set tests by sequences when constructing approximate intertwining
-maps. The converse and closure under point-norm limits work for any net along a
-nontrivial filter, without separability.
+maps. For an arbitrary source one can instead use a net indexed by finite subsets and natural
+numbers (`exists_unitary_net`). The converse and closure under point-norm limits work for any net
+along a nontrivial filter, without separability.
 
 The diagonal argument follows Kirchberg–Phillips, *Embedding of exact C*-algebras in
 the Cuntz algebra O₂*, Definition 0.5 and the paragraph immediately following it.
@@ -48,6 +49,22 @@ theorem of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] (u : ι → unitary B)
       simpa only [dist_eq_norm] using hi
   obtain ⟨i, hi⟩ := (F.eventually_all.mpr fun a _ ↦ he a).exists
   exact ⟨u i, hi⟩
+
+/-- Approximate unitary equivalence is implemented by a net even when the source need not
+be separable. The indices increase the finite test set and decrease the error simultaneously. -/
+theorem exists_unitary_net (h : ApproximatelyUnitarilyEquivalent φ ψ) :
+    ∃ u : Finset A × ℕ → unitary B, ∀ a,
+      Tendsto (fun i ↦ (u i : B) * φ a * star (u i : B)) atTop (𝓝 (ψ a)) := by
+  classical
+  have hex (i : Finset A × ℕ) :=
+    (approximatelyUnitarilyEquivalent_def _ _).mp h i.1 (1 / (i.2 + 1 : ℝ)) (by positivity)
+  choose u hu using hex
+  refine ⟨u, fun a ↦ Metric.tendsto_nhds.mpr fun ε hε ↦ ?_⟩
+  obtain ⟨n, hn⟩ := eventually_atTop.1
+    ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually (gt_mem_nhds hε))
+  filter_upwards [eventually_ge_atTop (({a} : Finset A), n)] with i hi
+  rw [dist_eq_norm]
+  exact (hu i a (Finset.singleton_subset_iff.mp hi.1)).trans (hn _ hi.2)
 
 /-- Approximate unitary equivalence is jointly closed in both arguments under point-norm
 convergence along any nontrivial filter, without separability assumptions. -/
