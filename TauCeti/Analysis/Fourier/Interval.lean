@@ -169,15 +169,17 @@ theorem two_pi_mul_I_mul_fourier_indicator_Icc_one {α β : ℝ} (hαβ : α ≤
   rcases eq_or_ne w 0 with rfl | hw
   · simp
   have hc : (-(2 * π * I * w) : ℂ) ≠ 0 := by simp [hw, Real.pi_ne_zero]
-  have hexp (x : ℝ) : cexp (↑(-2 * π * x * w) * I) = cexp (-(2 * π * I * w) * x) := by
+  have harg (x : ℝ) : (↑(-2 * π * x * w) * I : ℂ) = -(2 * π * I * w) * x := by
     push_cast
-    ring_nf
+    ring
+  have hchar (x : ℝ) : (𝐞 (-(x * w)) : ℂ) = cexp (-(2 * π * I * w) * x) := by
+    rw [Real.fourierChar_apply, ← harg]
+    congr 3
+    ring
   simp only [fourier_indicator_Icc_eq_intervalIntegral hαβ, Pi.one_apply, smul_eq_mul, mul_one,
-    hexp]
-  rw [integral_exp_mul_complex hc, Real.fourierChar_apply, Real.fourierChar_apply]
-  field_simp
-  push_cast
-  ring_nf
+    harg]
+  rw [integral_exp_mul_complex hc, hchar, hchar, div_neg, mul_neg,
+    mul_div_cancel₀ _ (neg_ne_zero.1 hc), neg_sub]
 
 end TauCeti
 

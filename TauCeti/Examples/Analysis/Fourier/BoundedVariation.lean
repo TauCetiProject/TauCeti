@@ -44,21 +44,13 @@ namespace TauCeti.Examples.FourierBoundedVariation
 
 /-! ### The indicator of the unit interval -/
 
-private theorem eVariationOn_indicator_le {s : Set ℝ} (hs : s.OrdConnected) :
-    eVariationOn (s.indicator (1 : ℝ → ℂ)) univ ≤ 2 := by
-  refine le_of_eq_of_le ?_ (hs.eVariationOn_indicator_one_le_two univ)
-  have h : s.indicator (1 : ℝ → ℂ) = Complex.ofReal ∘ s.indicator 1 := by
-    ext x
-    by_cases hx : x ∈ s <;> simp [hx]
-  rw [h]
-  exact eVariationOn.comp_eq_of_edist_eq fun x _ y _ ↦ Complex.isometry_ofReal.edist_eq _ _
-
 private theorem integrable_indicator_Icc : Integrable ((Icc 0 1).indicator (1 : ℝ → ℂ)) :=
   (integrableOn_const (by simp)).integrable_indicator measurableSet_Icc
 
 /-- The indicator of `[0, 1]` has total variation `2`. -/
 theorem eVariationOn_indicator_Icc : eVariationOn ((Icc 0 1).indicator (1 : ℝ → ℂ)) univ = 2 := by
-  have hle := eVariationOn_indicator_le (ordConnected_Icc (a := (0 : ℝ)) (b := 1))
+  have hle := (ordConnected_Icc (a := (0 : ℝ)) (b := 1)).eVariationOn_indicator_one_le_two
+    (E := ℂ) univ
   have hbv : BoundedVariationOn ((Icc 0 1).indicator (1 : ℝ → ℂ)) univ :=
     ne_top_of_le_ne_top (by simp) hle
   refine le_antisymm hle ?_
@@ -165,8 +157,8 @@ theorem tent_eq_add_integral (x : ℝ) : tent x = tent 0 + ∫ t in 0..x, tentDe
 theorem eVariationOn_tentDeriv : eVariationOn tentDeriv univ = 4 := by
   refine le_antisymm ?_ ?_
   · calc eVariationOn tentDeriv univ ≤ 2 + 2 := eVariationOn.sub_le.trans
-          (add_le_add (eVariationOn_indicator_le ordConnected_Ico)
-            (eVariationOn_indicator_le ordConnected_Ico))
+          (add_le_add (ordConnected_Ico.eVariationOn_indicator_one_le_two _)
+            (ordConnected_Ico.eVariationOn_indicator_one_le_two _))
       _ = 4 := by norm_num
   · -- The values at `-2, -1, 0, 1` are `0, 1, -1, 0`.
     have h1 : edist (tentDeriv (-2)) (tentDeriv (-1)) = 1 := by
@@ -210,8 +202,7 @@ theorem uniform_bound_tent_zero : (1 + 0 ^ 2) * ‖𝓕 tent 0‖ = 1 ∧
     simp
   · have hnorm (x : ℝ) : ‖tent x‖ = centeredBSpline 1 x := by
       rw [tent_eq, Complex.norm_real, norm_of_nonneg (centeredBSpline_nonneg 1 x)]
-    simp_rw [hnorm, integral_centeredBSpline, eVariationOn_tentDeriv]
-    simp
+    simp_rw [hnorm, integral_centeredBSpline, eVariationOn_tentDeriv, ENNReal.toReal_ofNat]
     field_simp
 
 /-- The general bound, applied to the tent. -/
@@ -263,6 +254,11 @@ theorem norm_iteratedDeriv_two_lorentzian_le (t : ℝ) :
     constructor <;> nlinarith [sq_nonneg t, sq_nonneg (t ^ 2 - 1)]
   calc |6 * t ^ 2 - 2| * (1 + t ^ 2) ≤ 2 * (1 + t ^ 2) ^ 2 * (1 + t ^ 2) := by gcongr
     _ = 2 * (1 + t ^ 2) ^ 3 := by ring
+
+/-- The derivative of the Lorentzian is integrable, by the two bounds with `A = 2`. -/
+example : Integrable (deriv lorentzian) :=
+  contDiff_lorentzian.integrable_deriv_of_norm_le_div_one_add_sq norm_lorentzian_le
+    norm_iteratedDeriv_two_lorentzian_le
 
 /-- The Fourier transform of `(1 + t²)⁻¹` is `π exp (-2π |ξ|)`. -/
 theorem fourier_lorentzian (ξ : ℝ) : 𝓕 lorentzian ξ = (π * exp (-(2 * π * |ξ|)) : ℝ) := by

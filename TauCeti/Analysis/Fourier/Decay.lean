@@ -75,8 +75,10 @@ strip around the real axis has exponentially decaying Fourier coefficients, by C
   `𝓕 g (u) = o(|u| ^ (-n))` as `u → ±∞`.
 * `ContDiff.one_add_sq_mul_norm_fourier_le`: `(1 + ξ²) ‖𝓕 f ξ‖ ≤ ∫ ‖f‖ + (4π²)⁻¹ ∫ ‖f''‖` for a
   `C²` function `f` on `ℝ` with `f` and `f''` integrable.
-* `ContDiff.one_add_sq_mul_norm_fourier_le_of_norm_le`: if `‖f t‖` and `‖f'' t‖` are at most
-  `A / (1 + t²)`, then `(1 + ξ²) ‖𝓕 f ξ‖ ≤ (π + 1 / (4π)) A`.
+* `ContDiff.integrable_deriv_of_norm_le_div_one_add_sq`,
+  `ContDiff.one_add_sq_mul_norm_fourier_le_of_norm_le`: if `f` is `C²` on `ℝ`, and `‖f t‖` and
+  `‖f'' t‖` are at most `A / (1 + t²)`, then `f'` is integrable and
+  `(1 + ξ²) ‖𝓕 f ξ‖ ≤ (π + 1 / (4π)) A`.
 * `TauCeti.fourier_fderiv_apply`: the Fourier transform of the directional derivative `∂_v f` of an
   integrable differentiable function with integrable derivative is `2πi ⟪w, v⟫ 𝓕 f w`.
 * `TauCeti.integral_exp_smul_eq_fourier`: the integral `∫ exp(-i ⟪v, ξ⟫) f v dv` in angular
@@ -517,7 +519,30 @@ section SecondDerivative
 
 open MeasureTheory Real
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {f : ℝ → F}
+variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [NormedAddCommGroup G]
+  [NormedSpace ℝ G] {f : ℝ → F}
+
+private theorem integrable_div_one_add_sq (A : ℝ) : Integrable fun t : ℝ ↦ A / (1 + t ^ 2) := by
+  simpa only [div_eq_mul_inv] using integrable_inv_one_add_sq.const_mul A
+
+/-- A `C²` function on the line with `‖f t‖` and `‖f'' t‖` at most `A / (1 + t²)` is integrable, and
+so is its second derivative. -/
+private theorem integrable_and_integrable_iteratedDeriv_two {f : ℝ → G} (hf : ContDiff ℝ 2 f)
+    {A : ℝ} (h₀ : ∀ t, ‖f t‖ ≤ A / (1 + t ^ 2))
+    (h₂ : ∀ t, ‖iteratedDeriv 2 f t‖ ≤ A / (1 + t ^ 2)) :
+    Integrable f ∧ Integrable (iteratedDeriv 2 f) :=
+  ⟨(integrable_div_one_add_sq A).mono' hf.continuous.aestronglyMeasurable (.of_forall h₀),
+    (integrable_div_one_add_sq A).mono' (hf.continuous_iteratedDeriv 2 le_rfl).aestronglyMeasurable
+      (.of_forall h₂)⟩
+
+/-- If `f` is `C²` on the line, and `‖f t‖` and `‖f'' t‖` are at most `A / (1 + t²)` for every `t`,
+then `f'` is integrable. -/
+theorem _root_.ContDiff.integrable_deriv_of_norm_le_div_one_add_sq {f : ℝ → G} (hf : ContDiff ℝ 2 f)
+    {A : ℝ} (h₀ : ∀ t, ‖f t‖ ≤ A / (1 + t ^ 2))
+    (h₂ : ∀ t, ‖iteratedDeriv 2 f t‖ ≤ A / (1 + t ^ 2)) :
+    Integrable (deriv f) :=
+  have ⟨hfi, hfi''⟩ := integrable_and_integrable_iteratedDeriv_two hf h₀ h₂
+  hf.integrable_deriv_of_integrable_iteratedDeriv_two hfi hfi''
 
 /-- **Quadratic Fourier decay of `C²` functions.** If `f` is `C²` on the line, and `f` and `f''` are
 integrable, then `(1 + ξ²) ‖𝓕 f ξ‖ ≤ ∫ ‖f‖ + (4π²)⁻¹ ∫ ‖f''‖`. Mathlib's
@@ -537,13 +562,10 @@ every `ξ`. See Kontorovich, Tao et al., *Prime Number Theorem And ...*, Lemma 3
 theorem _root_.ContDiff.one_add_sq_mul_norm_fourier_le_of_norm_le (hf : ContDiff ℝ 2 f) {A : ℝ}
     (h₀ : ∀ t, ‖f t‖ ≤ A / (1 + t ^ 2)) (h₂ : ∀ t, ‖iteratedDeriv 2 f t‖ ≤ A / (1 + t ^ 2))
     (ξ : ℝ) : (1 + ξ ^ 2) * ‖𝓕 f ξ‖ ≤ (π + 1 / (4 * π)) * A := by
-  have hA : Integrable fun t : ℝ ↦ A / (1 + t ^ 2) := by
-    simpa [div_eq_mul_inv] using integrable_inv_one_add_sq.const_mul A
+  have hA := integrable_div_one_add_sq A
   have hint : ∫ t : ℝ, A / (1 + t ^ 2) = A * π := by
     simp [div_eq_mul_inv, integral_const_mul]
-  have hfi : Integrable f := hA.mono' hf.continuous.aestronglyMeasurable (.of_forall h₀)
-  have hfi'' : Integrable (iteratedDeriv 2 f) :=
-    hA.mono' (hf.continuous_iteratedDeriv 2 le_rfl).aestronglyMeasurable (.of_forall h₂)
+  obtain ⟨hfi, hfi''⟩ := integrable_and_integrable_iteratedDeriv_two hf h₀ h₂
   calc (1 + ξ ^ 2) * ‖𝓕 f ξ‖
       ≤ (∫ t, ‖f t‖) + (4 * π ^ 2)⁻¹ * ∫ t, ‖iteratedDeriv 2 f t‖ :=
         hf.one_add_sq_mul_norm_fourier_le hfi hfi'' ξ

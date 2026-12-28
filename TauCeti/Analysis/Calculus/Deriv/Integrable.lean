@@ -14,7 +14,6 @@ public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.Deriv.IncrementLIntegral
@@ -41,8 +40,7 @@ first derivative.
   function, Dini's condition at a point of differentiability holds on every bounded interval.
 * `MeasureTheory.Integrable.integrable_deriv_of_hasDerivAt`: if `f` and `f''` are integrable on the
   line, so is `f'`; `ContDiff.integrable_deriv_of_integrable_iteratedDeriv_two` is the form for
-  `C²` functions, and `ContDiff.integrable_deriv_of_norm_le_div_one_add_sq` the case where `f` and
-  `f''` are `O(1 / (1 + t²))`.
+  `C²` functions.
 -/
 
 public section
@@ -176,17 +174,5 @@ theorem _root_.ContDiff.integrable_deriv_of_integrable_iteratedDeriv_two {E : Ty
   exact hfi.integrable_deriv_of_hasDerivAt hfi''
     (fun x ↦ (hf.differentiable two_ne_zero x).hasDerivAt)
     (fun x ↦ (hf'.differentiable one_ne_zero x).hasDerivAt)
-
-/-- If `f` is `C²` on the line, and `‖f t‖` and `‖f'' t‖` are at most `A / (1 + t²)` for every `t`,
-then `f'` is integrable. -/
-theorem _root_.ContDiff.integrable_deriv_of_norm_le_div_one_add_sq {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} (hf : ContDiff ℝ 2 f) {A : ℝ}
-    (h₀ : ∀ t, ‖f t‖ ≤ A / (1 + t ^ 2)) (h₂ : ∀ t, ‖iteratedDeriv 2 f t‖ ≤ A / (1 + t ^ 2)) :
-    Integrable (deriv f) := by
-  have hA : Integrable fun t : ℝ ↦ A / (1 + t ^ 2) := by
-    simpa [div_eq_mul_inv] using integrable_inv_one_add_sq.const_mul A
-  exact hf.integrable_deriv_of_integrable_iteratedDeriv_two
-    (hA.mono' hf.continuous.aestronglyMeasurable (.of_forall h₀))
-    (hA.mono' (hf.continuous_iteratedDeriv 2 le_rfl).aestronglyMeasurable (.of_forall h₂))
 
 end TauCeti

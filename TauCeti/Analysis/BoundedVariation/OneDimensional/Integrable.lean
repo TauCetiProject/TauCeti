@@ -12,12 +12,13 @@ import TauCeti.Topology.EMetricSpace.BoundedVariation.AtInfinity
 /-!
 # Integrable functions of bounded variation on the line
 
-A function of bounded variation on the line has limits at `±∞`. If it is also integrable, both
-limits are `0`, so the function is bounded by its total variation `V`, and even by `V / 2`: it has
-to climb to each of its values and come down again.
+An integrable function of bounded variation on the line tends to `0` at `±∞`. It is therefore
+bounded by its total variation `V`, and even by `V / 2`: it has to climb to each of its values and
+come down again.
 
 Integrability cannot be dropped: the indicator of `[0, ∞)` has total variation `1` and tends to `1`
-at `+∞`. The values lie in an arbitrary normed group, which need not be complete.
+at `+∞`. The values lie in an arbitrary normed group, which need not be complete: integrability
+supplies the limit.
 
 ## Main results
 
