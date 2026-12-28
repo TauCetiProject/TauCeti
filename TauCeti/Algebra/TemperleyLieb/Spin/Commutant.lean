@@ -119,7 +119,8 @@ private theorem eq_zero_of_toVector_eq_zero {X : Matrix (Fin n → Bool) (Fin n 
   have hl : (Sum.elim s t ∘ e.symm) ∘ e ∘ Sum.inl = s := by ext; simp
   have hr : (Sum.elim s t ∘ e.symm) ∘ e ∘ Sum.inr = t := by ext; simp
   have hv := congrFun h (Sum.elim s t ∘ e.symm)
-  rwa [toVector, hl, hr] at hv
+  rw [Matrix.zero_apply]
+  rwa [toVector, hl, hr, Pi.zero_apply] at hv
 
 private theorem kroneckerPower_mulVec_toVector (g : Matrix Bool Bool R)
     (X : Matrix (Fin n → Bool) (Fin n → Bool) R) :
@@ -180,7 +181,7 @@ theorem mem_range_spinRep_one_of_commute {M : Matrix (Fin n → Bool) (Fin n →
   choose w hw using hword
   obtain ⟨x, hx⟩ := (dyckEval_bijective (n := n) 1 hδ).surjective fun p ↦
     toVector (M * cupMatrix R n) (w p)
-  refine ⟨x, (sub_eq_zero.1 (eq_zero_of_commute α hα
+  refine (AlgHom.mem_range _).2 ⟨x, (sub_eq_zero.1 (eq_zero_of_commute α hα
     (hu.sub_left (commute_spinRep_one_kroneckerPower hδ _ x))
     (ht.sub_left (commute_spinRep_one_kroneckerPower hδ _ x)) fun y s hs ↦ ?_)).symm⟩
   have hy : y.semilength = n := by
@@ -201,14 +202,15 @@ theorem range_spinRep_one_eq_centralizer {K : Type*} [Field K] [Infinite K] {δ 
       Subalgebra.centralizer K (Set.range fun g : Matrix.SpecialLinearGroup Bool K ↦
         (g : Matrix Bool Bool K).kroneckerPower (Fin n)) := by
   refine le_antisymm ?_ fun M hM ↦ ?_
-  · rintro _ ⟨x, rfl⟩
-    rw [Subalgebra.mem_centralizer_iff]
-    rintro _ ⟨g, rfl⟩
-    exact (commute_spinRep_one_kroneckerPower hδ g x).eq.symm
+  · intro M hM
+    obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).1 hM
+    rw [Subalgebra.mem_centralizer_iff, Set.forall_mem_range]
+    exact fun g ↦ (commute_spinRep_one_kroneckerPower hδ g x).eq.symm
   · have hM' {g : Matrix Bool Bool K} (hg : g.det = 1) :
         Commute M (g.kroneckerPower (Fin n)) :=
       ((commute_iff_eq _ _).2 ((Subalgebra.mem_centralizer_iff K).1 hM _
-        ⟨⟨g, hg⟩, congrArg (kroneckerPower (Fin n)) (SpecialLinearGroup.coe_mk hg)⟩)).symm
+        (Set.mem_range.2
+          ⟨⟨g, hg⟩, congrArg (kroneckerPower (Fin n)) (SpecialLinearGroup.coe_mk hg)⟩))).symm
     have h := not_forall_pow_eq_one (R := K) (mul_ne_zero two_ne_zero n.factorial_ne_zero)
     push Not at h
     obtain ⟨a, ha, h⟩ := h

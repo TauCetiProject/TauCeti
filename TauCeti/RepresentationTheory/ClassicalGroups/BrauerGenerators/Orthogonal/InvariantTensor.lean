@@ -210,7 +210,7 @@ theorem boundaryTensorEquiv_piTensorProductMap_comp_comp (A : Matrix (Fin n) (Fi
   have hF : ⇑((boundaryTensorBasis R n k).repr (boundaryTensorEquiv R n k f)) =
       fun w => Fᵀ (w ∘ Equiv.refl _ ∘ Sum.inl) (w ∘ Equiv.refl _ ∘ Sum.inr) := by
     funext w
-    simpa only [Sum.elim_comp_inl_inr, Equiv.coe_refl, Function.id_comp, Matrix.transpose_apply]
+    simpa only [F, Sum.elim_comp_inl_inr, Equiv.coe_refl, Function.id_comp, Matrix.transpose_apply]
       using repr_boundaryTensorEquiv f (w ∘ Sum.inl) (w ∘ Sum.inr)
   refine boundaryTensor_ext R n k fun u v => ?_
   rw [repr_piTensorProductMap, hF, A.kroneckerPower_mulVec_comp_sum, repr_boundaryTensorEquiv,

@@ -592,10 +592,10 @@ theorem kroneckerPi_mulVec_comp_sum {R κ κ' : Type*} [CommSemiring R] [Decidab
       (kroneckerPi (fun i ↦ A (e (.inl i))) * X * (kroneckerPi fun j ↦ A (e (.inr j)))ᵀ)
         (fun i ↦ v (e (.inl i))) fun j ↦ v (e (.inr j)) := by
   let E := (Equiv.sumPiEquivProdPi fun x ↦ b (e x)).symm.trans (Equiv.piCongrLeft b e)
-  have hl (x y) (i : κ) : E (x, y) (e (.inl i)) = x i :=
-    Equiv.piCongrLeft_apply_apply b e _ (.inl i)
-  have hr (x y) (j : κ') : E (x, y) (e (.inr j)) = y j :=
-    Equiv.piCongrLeft_apply_apply b e _ (.inr j)
+  have hl (x y) (i : κ) : E (x, y) (e (.inl i)) = x i := by
+    simpa only [E, Equiv.trans_apply] using Equiv.piCongrLeft_sumInl b e x y i
+  have hr (x y) (j : κ') : E (x, y) (e (.inr j)) = y j := by
+    simpa only [E, Equiv.trans_apply] using Equiv.piCongrLeft_sumInr b e x y j
   have h := congrFun (kronecker_mulVec_uncurry (kroneckerPi fun i ↦ A (e (.inl i))) X
     (kroneckerPi fun j ↦ A (e (.inr j)))) (fun i ↦ v (e (.inl i)), fun j ↦ v (e (.inr j)))
   refine Eq.trans ?_ (h.trans (Function.uncurry_apply_pair _ _ _))

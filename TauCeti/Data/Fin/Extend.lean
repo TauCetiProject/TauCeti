@@ -67,8 +67,9 @@ theorem extend_val_get_ofFn_append_stream {α : Type*} {n : ℕ} (s t : Fin n �
     Function.extend Fin.val t (List.ofFn s ++ₛ p).get = (List.ofFn t ++ₛ p).get := by
   funext k
   rcases lt_or_ge k n with hk | hk
-  · rw [Stream'.get_append_left k _ _ (by simpa using hk), List.getElem_ofFn]
-    exact Fin.val_injective.extend_apply t _ ⟨k, hk⟩
+  · lift k to Fin n using hk
+    rw [Stream'.get_append_left _ _ _ (by simp), List.getElem_ofFn, Fin.val_injective.extend_apply,
+      Fin.eta]
   · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
     have hr (r : Fin n → α) : (List.ofFn r ++ₛ p).get (n + j) = p.get j := by
       simpa using Stream'.get_append_right j (List.ofFn r) p
