@@ -143,9 +143,8 @@ theorem characterValue_pointsHom_scalarConjCocharacter_cocharacter (σ : ℂ ≃
       if (σ.symm : ℂ →+* ℂ).comp φ ∈ Φ then u else 1 := by
   have h := Φ.scalarConjCocharacter_cocharacter_multiplicativeGroupCharacter σ
     ((σ.symm : ℂ →+* ℂ).comp φ)
-  rw [cocharacter_multiplicativeGroupCharacter, ← RingHom.comp_assoc,
-    show (σ : ℂ →+* ℂ).comp (σ.symm : ℂ →+* ℂ) = .id ℂ from RingEquiv.comp_symm σ.toRingEquiv,
-    RingHom.id_comp] at h
+  have hσ : (σ : ℂ →+* ℂ).comp (σ.symm : ℂ →+* ℂ) = .id ℂ := by ext; simp
+  rw [cocharacter_multiplicativeGroupCharacter, ← RingHom.comp_assoc, hσ, RingHom.id_comp] at h
   ext
   rw [GroupLike.val_characterValue, Cocharacter.pointsHom_apply, BialgHom.mapDomain_apply_apply, h]
   split_ifs <;> simp

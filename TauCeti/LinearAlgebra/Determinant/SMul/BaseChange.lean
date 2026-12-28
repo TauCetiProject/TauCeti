@@ -48,7 +48,7 @@ reflex norm of a CM type this is Milne's `N_{k,Φ} : (k ⊗_ℚ R)ˣ → (E ⊗_
 * `TauCeti.smulDetBaseChange_eq_one_of_not_finite`: it is the junk value `1` if `V` is not finitely
   generated over `E` and `R` is faithfully flat over `F`.
 * `TauCeti.algebraMap_smulDet`, `TauCeti.map_smulDetBaseChange`: the determinants `smulDet` and
-  `smulDetBaseChange` are compatible with base change of `V` along `E → E'`.
+  `smulDetBaseChange` are compatible with base change of `V` along `E → E'`, for `V` free over `E`.
 * `TauCeti.smulDetBaseChange_prod`: on a product `V × W` of free modules of finite rank it is the
   product of the determinants on `V` and on `W`.
 * `TauCeti.smulDetBaseChange_eq_map_symm_of_map_smul`: twisting the action of `E` by an

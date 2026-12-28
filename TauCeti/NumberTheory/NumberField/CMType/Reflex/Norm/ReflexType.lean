@@ -33,17 +33,19 @@ product of `ρ(a)` over the `ρ` with `ρ ∘ φ = τ`, and such a `ρ` exists f
 `E` defining `N_Φ` and `∏_{ψ ∈ Φ*} (X - ψ(a))` have the same `[k : E*]`-th power. Both are monic, so
 they are equal, and their constant coefficients give the first formula.
 
-The second formula holds more generally for a finite-dimensional formally unramified `ℚ`-algebra
+Both formulas hold more generally for a finite-dimensional formally unramified `ℚ`-algebra
 `E` with `TauCeti.CMType.StarCompCommute E`, such as a finite product of CM fields: `τ` factors
 through a quotient field `F` of `E`, and the image of `N_{k,Φ}(a)` in `F` is the reflex norm of the
 CM type that `Φ` induces on `F` (`TauCeti.CMType.map_reflexNorm`).
 
 ## Main results
 
-* `TauCeti.CMType.apply_reflexNorm_eq_finprod_mem_reflexType`: `τ (N_Φ(a)) = ∏_{ψ ∈ Φ*} ψ(a)`.
+* `TauCeti.CMType.apply_reflexNorm_eq_finprod_mem_reflexType`: `τ (N_Φ(a)) = ∏_{ψ ∈ Φ*} ψ(a)`, for
+  every finite-dimensional formally unramified `ℚ`-algebra `E` with
+  `TauCeti.CMType.StarCompCommute E`.
 * `TauCeti.CMType.apply_reflexNorm_eq_finprod_comp_mem_reflexType`: `τ (N_{k,Φ}(a))` is the product
-  of `ρ(a)` over the embeddings `ρ` of `k` with `ρ|_{E*} ∈ Φ*`, for every finite-dimensional
-  formally unramified `ℚ`-algebra `E` with `TauCeti.CMType.StarCompCommute E`.
+  of `ρ(a)` over the embeddings `ρ` of `k` with `ρ|_{E*} ∈ Φ*`, for the same `E` and `k` of finite
+  degree.
 
 ## References
 
@@ -123,9 +125,8 @@ private theorem exists_apply_reflexNorm_pow_eq (Φ : CMType E) (τ : E →+* ℂ
   simp only [Algebra.norm_algebraMap, map_pow] at h'
   exact (h.trans h'.symm).trans ((powMonoidHom _).map_finprod_mem _ hfin).symm
 
-/-- **The reflex norm is the product over the reflex type**: `τ (N_Φ(a)) = ∏_{ψ ∈ Φ*} ψ(a)`. So
-the product on the right lies in `τ(E)`, and it is the reflex norm. -/
-theorem apply_reflexNorm_eq_finprod_mem_reflexType (Φ : CMType E) (τ : E →+* ℂ)
+/-- `apply_reflexNorm_eq_finprod_mem_reflexType` for a number field `E`. -/
+private theorem apply_reflexNorm_eq_finprod_mem_reflexType_of_field (Φ : CMType E) (τ : E →+* ℂ)
     (a : Φ.reflexField) : τ (Φ.reflexNorm le_rfl a) = ∏ᶠ ψ ∈ Φ.reflexType τ, ψ a := by
   obtain ⟨m, hm, hpow⟩ := Φ.exists_apply_reflexNorm_pow_eq τ
   have hfin : (Φ.reflexType τ : Set (Φ.reflexField →+* ℂ)).Finite := Set.toFinite _
@@ -169,7 +170,7 @@ private theorem apply_reflexNorm_eq_finprod_comp_mem_reflexType_of_field (Φ : C
   let := (IntermediateField.inclusion hk).toRingHom.toAlgebra
   have : IsScalarTower ℚ Φ.reflexField k := .of_algebraMap_eq fun _ ↦ rfl
   have : FiniteDimensional Φ.reflexField k := .right ℚ _ _
-  rw [reflexNorm_apply_eq_reflexNorm_norm, apply_reflexNorm_eq_finprod_mem_reflexType]
+  rw [reflexNorm_apply_eq_reflexNorm_norm, apply_reflexNorm_eq_finprod_mem_reflexType_of_field]
   exact Set.finprod_mem_ringHom_apply_norm_eq (Φ.reflexType τ : Set (Φ.reflexField →+* ℂ)) a
 
 section FormallyUnramified
@@ -212,6 +213,14 @@ theorem apply_reflexNorm_eq_finprod_comp_mem_reflexType (Φ : CMType E) (τ : E 
     RingHom.ext (RingHom.kerLift_mk τ)
   simpa only [hτ, RingHom.kerLift_mk] using
     comp_apply_reflexNorm_eq_finprod Ideal.Quotient.mk_surjective Φ (RingHom.kerLift τ) hk a
+
+/-- **The reflex norm is the product over the reflex type**: `τ (N_Φ(a)) = ∏_{ψ ∈ Φ*} ψ(a)`. So
+the product on the right lies in `τ(E)`. Here `E` is a finite-dimensional formally unramified
+`ℚ`-algebra with `TauCeti.CMType.StarCompCommute E`, such as a finite product of CM fields. -/
+theorem apply_reflexNorm_eq_finprod_mem_reflexType (Φ : CMType E) (τ : E →+* ℂ)
+    (a : Φ.reflexField) : τ (Φ.reflexNorm le_rfl a) = ∏ᶠ ψ ∈ Φ.reflexType τ, ψ a := by
+  simpa only [IntermediateField.inclusion_self, AlgHom.id_toRingHom, RingHom.comp_id] using
+    Φ.apply_reflexNorm_eq_finprod_comp_mem_reflexType τ le_rfl a
 
 end FormallyUnramified
 

@@ -37,14 +37,13 @@ These are the case of two factors of `TauCeti.CMType.map_reflexNorm` and
 
 If `V_j` is the representation of `E_j` over `k` with the type trace of `Φ_j`, then `V₁ × V₂`, with
 `E₁ × E₂` acting componentwise, is the representation with the type trace of `Φ`. If the `E_j` are
-number fields and `k` has finite degree, then both `V_j` have dimension `[k : ℚ] / 2` over `E_j`.
+not zero and `k` has finite degree, then both `V_j` have rank `[k : ℚ] / 2` over `E_j`
+(`TauCeti.CMType.finrank_mul_two_eq_finrank`).
 
 ## Main results
 
 * `TauCeti.CMType.trace_prodModule_eq_typeTrace_prod`: `V₁ × V₂` has the type trace of the product
   type.
-* `TauCeti.CMType.finrank_eq_finrank_of_trace_eq_typeTrace`: for number fields `E₁`, `E₂` and `k`
-  of finite degree, `V₁` and `V₂` have the same rank.
 * `TauCeti.CMType.reflexNorm_prod`: the reflex norm of a product type is the pair of the reflex
   norms of its components.
 * `TauCeti.CMType.prodLeft_reflexNormBaseChange_prod`: the same on `R`-points.
@@ -84,20 +83,6 @@ theorem trace_prodModule_eq_typeTrace_prod {E₁ E₂ : Type*} [CommRing E₁] [
       (DistribSMul.toLinearMap k V₁ c₁).prodMap (DistribSMul.toLinearMap k V₂ c₂) :=
     LinearMap.ext fun v ↦ prodModule_smul (c₁, c₂) v
   simp [h, LinearMap.trace_prodMap', typeTrace_prod, hV₁, hV₂]
-
-/-- Representations `V₁` and `V₂` of `E₁` and `E₂` over the same `k` of finite degree, with the
-type traces of `Φ₁` and `Φ₂`, have the same rank `[k : ℚ] / 2` over `E₁` and `E₂`. -/
-theorem finrank_eq_finrank_of_trace_eq_typeTrace {E₁ E₂ : Type*} [Field E₁] [NumberField E₁]
-    [Field E₂] [NumberField E₂] {Φ₁ : CMType E₁} {Φ₂ : CMType E₂} [Module E₁ V₁]
-    [SMulCommClass E₁ k V₁] [Module E₂ V₂] [SMulCommClass E₂ k V₂] [FiniteDimensional ℚ k]
-    [Module ℚ V₁] [IsScalarTower ℚ E₁ V₁] [IsScalarTower ℚ k V₁] [Module ℚ V₂]
-    [IsScalarTower ℚ E₂ V₂] [IsScalarTower ℚ k V₂]
-    (hV₁ : ∀ c : E₁, (LinearMap.trace k V₁ (DistribSMul.toLinearMap k V₁ c) : ℂ) = Φ₁.typeTrace c)
-    (hV₂ : ∀ c : E₂, (LinearMap.trace k V₂ (DistribSMul.toLinearMap k V₂ c) : ℂ) = Φ₂.typeTrace c) :
-    Module.finrank E₁ V₁ = Module.finrank E₂ V₂ := by
-  have := Φ₁.finrank_mul_two_eq_finrank hV₁
-  have := Φ₂.finrank_mul_two_eq_finrank hV₂
-  omega
 
 end Representation
 

@@ -102,14 +102,15 @@ theorem characterValue_mapDomain_torusReflexNorm [Fintype (KΦ →ₐ[ℚ] ℂ)]
       ∏ ρ, if ((s ρ).symm : ℂ →+* ℂ).comp φ ∈ Φ then
         (multiplicativeGroupCharacter ρ).characterValue A
           (AlgHom.baseChangePointsMulEquiv (K := ℂ) x) else 1 := by
+  -- The types of the two sides agree by unfolding: by `PureDatum.ofTorus_G`, the group of the datum
+  -- is `Res_{E/ℚ} 𝔾ₘ`, so its coordinate algebra reduces to that of the torus.
   have hμ : CommHopfAlgCat.Hom.hom (PureDatum.cocharacter
       (PureDatum.ofTorus.point (multiplicativeGroupTorus ℚ E) Φ.deligneHom)) = Φ.cocharacter :=
     congrArg CommHopfAlgCat.Hom.hom (Φ.cocharacter_shimuraDatum _)
   have h := baseChangePointsMulEquiv_mapDomain_reflexNorm (multiplicativeGroupTorus ℚ E)
     Φ.deligneHom hs x
   rw [hμ] at h
-  refine (congrArg _ h).trans ?_
-  rw [map_prod]
+  rw [h, map_prod]
   exact Finset.prod_congr rfl fun ρ _ ↦
     Φ.characterValue_pointsHom_scalarConjCocharacter_cocharacter (s ρ) φ _
 
@@ -152,13 +153,16 @@ theorem rationalReflexNorm_deligneHom (b : (KΦ)ˣ) :
   refine Finset.prod_congr rfl fun ρ _ ↦ ?_
   have hρ := comp_inclusion_mem_reflexType_iff_symm_comp_mem (τ := (φ : E →+* ℂ))
     Φ.reflexField_shimuraDatum.ge (ρ := (ρ : KΦ →+* ℂ)) (σ := (s ρ).toRingEquiv) (hs ρ)
+  -- the inverse of `s ρ` as a ring automorphism and as an algebra automorphism
+  have hsymm : ((s ρ).toRingEquiv.symm : ℂ →+* ℂ) = ((s ρ).symm : ℂ →+* ℂ) := by ext; simp
+  rw [hsymm] at hρ
   rw [finprod_eq_if]
   simp only [RingHom.equivRatAlgHom_symm_apply]
   split_ifs with h₁ h₂ h₂
   · simp
   · exact absurd (hρ.mpr h₁) h₂
   · exact absurd (hρ.mp h₂) h₁
-  · rfl
+  · exact Units.val_one
 
 /-- The homomorphism `Res_{k/ℚ} 𝔾ₘ → Res_{E/ℚ} 𝔾ₘ` over `ℚ` that is `N_Φ` on points, given on
 coordinate algebras: the point corresponding to the reflex norm of the universal unit. -/
@@ -213,6 +217,8 @@ theorem multiplicativeGroupPoints_finiteIdelicReflexNorm_deligneHom
       Φ.reflexNormUnits Φ.reflexField_shimuraDatum.ge _ (multiplicativeGroupPoints ℚ KΦ _
         ((multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv ℚ KΦ).symm a)) := by
   rw [finiteIdelicReflexNorm_apply]
+  -- The equivalence is taken on the points of the group of the datum, and its inverse on those of
+  -- the torus. They agree by unfolding (`PureDatum.ofTorus_G`), which `rw` does not see.
   refine (congrArg _ (ContinuousMulEquiv.apply_symm_apply _ _)).trans ?_
   exact Φ.multiplicativeGroupPoints_mapDomain_torusReflexNorm _
 

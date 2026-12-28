@@ -46,10 +46,10 @@ if `E ≠ 0`.
   `k` has infinite degree.
 * `TauCeti.CMType.reflexNorm_apply_of_coe_eq_singleton`: for a one-element type `Φ = {φ}` on a
   number field, `N_Φ(φ c) = c`.
-* `TauCeti.CMType.reflexNorm_apply_eq_reflexNorm_norm`: for a number field `E` and a subfield
-  `k ⊆ ℂ` containing `E*`, `N_{k,Φ} = N_Φ ∘ Nm_{k/E*}`, where `N_Φ = N_{E*,Φ}` (Milne,
-  *Complex Multiplication*, Proposition 1.23). If `V` is the representation of `E` over `E*` with
-  the type trace, then `k ⊗_{E*} V` is a representation over `k` with the type trace
+* `TauCeti.CMType.reflexNorm_apply_eq_reflexNorm_norm`: for a subfield `k ⊆ ℂ` containing `E*`,
+  `N_{k,Φ} = N_Φ ∘ Nm_{k/E*}`, where `N_Φ = N_{E*,Φ}` (Milne, *Complex Multiplication*,
+  Proposition 1.23). If `V` is the representation of `E` over `E*` with the type trace, then
+  `k ⊗_{E*} V` is a representation over `k` with the type trace
   (`TauCeti.CMType.trace_baseChangeModule_eq_typeTrace`), and the determinants over `E` on these
   are compared by `TauCeti.smulDet_baseChange`.
 
@@ -227,6 +227,28 @@ theorem trace_baseChangeModule_eq_typeTrace (Φ : CMType E) {k : IntermediateFie
 
 end FiniteEmbeddings
 
+section FormallyUnramified
+
+variable {E : Type*} [CommRing E] [Algebra ℚ E] [Module.Finite ℚ E]
+  [Algebra.FormallyUnramified ℚ E]
+
+attribute [local instance] baseChangeModule smulCommClass_baseChangeModule in
+/-- **The reflex norm through the norm to the reflex field.** For a subfield `k ⊆ ℂ` containing
+the reflex field `E*`, `N_{k,Φ} = N_Φ ∘ Nm_{k/E*}`, where `N_Φ = N_{E*,Φ}`. If `k` has infinite
+degree, both sides are the junk value `1`. -/
+theorem reflexNorm_apply_eq_reflexNorm_norm (Φ : CMType E) {k : IntermediateField ℚ ℂ}
+    (hk : Φ.reflexField ≤ k) (a : k) :
+    letI := (IntermediateField.inclusion hk).toRingHom.toAlgebra
+    Φ.reflexNorm hk a = Φ.reflexNorm le_rfl (Algebra.norm Φ.reflexField a) := by
+  let := (IntermediateField.inclusion hk).toRingHom.toAlgebra
+  -- The representation `V` of `E` over `E*` with the type trace, and its base change to `k`.
+  obtain ⟨V, _, _, _, _, _, _, _, hV, _, _, -⟩ := Φ.exists_free_reflexNorm_eq_smulDet le_rfl
+  rw [reflexNorm_eq_smulDet Φ hk (k ⊗[Φ.reflexField] V)
+      (Φ.trace_baseChangeModule_eq_typeTrace hk hV),
+    reflexNorm_eq_smulDet Φ le_rfl V hV, smulDet_baseChange]
+
+end FormallyUnramified
+
 section Field
 
 variable {E : Type*} [Field E] [NumberField E]
@@ -268,21 +290,6 @@ theorem reflexNorm_apply_of_coe_eq_singleton {Φ : CMType E} {φ : E →+* ℂ}
     rw [hψ, smul_eq_mul, show ψ c = a from Subtype.ext ((hψφ c).trans ha.symm)]
   rw [reflexNorm_eq_smulDet Φ le_rfl Φ.reflexField htrace, smulDet_eq_pow_of_smul_eq hsmul, hdim,
     pow_one]
-
-attribute [local instance] baseChangeModule smulCommClass_baseChangeModule in
-/-- **The reflex norm through the norm to the reflex field.** For a subfield `k ⊆ ℂ` containing
-the reflex field `E*`, `N_{k,Φ} = N_Φ ∘ Nm_{k/E*}`, where `N_Φ = N_{E*,Φ}`. If `k` has infinite
-degree, both sides are the junk value `1`. -/
-theorem reflexNorm_apply_eq_reflexNorm_norm (Φ : CMType E) {k : IntermediateField ℚ ℂ}
-    (hk : Φ.reflexField ≤ k) (a : k) :
-    letI := (IntermediateField.inclusion hk).toRingHom.toAlgebra
-    Φ.reflexNorm hk a = Φ.reflexNorm le_rfl (Algebra.norm Φ.reflexField a) := by
-  let := (IntermediateField.inclusion hk).toRingHom.toAlgebra
-  -- The representation `V` of `E` over `E*` with the type trace, and its base change to `k`.
-  obtain ⟨V, _, _, _, _, _, _, _, hV, -, -⟩ := Φ.exists_reflexNorm_eq_smulDet le_rfl
-  rw [reflexNorm_eq_smulDet Φ hk (k ⊗[Φ.reflexField] V)
-      (Φ.trace_baseChangeModule_eq_typeTrace hk hV),
-    reflexNorm_eq_smulDet Φ le_rfl V hV, smulDet_baseChange]
 
 end Field
 

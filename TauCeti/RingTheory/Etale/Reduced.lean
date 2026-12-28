@@ -40,10 +40,9 @@ public section
 
 namespace TauCeti
 
-/- Étale algebras over any field are finite and reduced by Mathlib's unramified theory. For the
-converse, Mathlib's Artinian decomposition `IsArtinianRing.equivPi` gives finite field-extension
-factors, which are separable over the perfect base field;
-`Algebra.Etale.iff_exists_algEquiv_prod` recognizes such a product as étale. -/
+/- Mathlib's Artinian decomposition `IsArtinianRing.equivPi` gives finite field-extension factors,
+which are separable over the perfect base field; `Algebra.Etale.iff_exists_algEquiv_prod` recognizes
+such a product as étale. -/
 /-- A finite reduced algebra over a perfect field is étale. -/
 theorem algebraEtale_of_isReduced (k A : Type*) [Field k] [PerfectField k] [CommRing A]
     [Algebra k A] [Module.Finite k A] [IsReduced A] : Algebra.Etale k A := by
@@ -54,6 +53,8 @@ theorem algebraEtale_of_isReduced (k A : Type*) [Field k] [PerfectField k] [Comm
     ⟨_, inferInstance, _, _, _, (IsArtinianRing.equivPi A).restrictScalars k,
       fun _ ↦ ⟨inferInstance, inferInstance⟩⟩
 
+/- Étale algebras over any field are finite and reduced by Mathlib's unramified theory. The converse
+is `algebraEtale_of_isReduced`. -/
 /-- An algebra over a perfect field is étale if and only if it is finite and reduced. -/
 theorem algebraEtale_iff_finite_and_isReduced {k A : Type*} [Field k] [PerfectField k]
     [CommRing A] [Algebra k A] : Algebra.Etale k A ↔ Module.Finite k A ∧ IsReduced A :=
