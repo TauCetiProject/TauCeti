@@ -50,11 +50,12 @@ theorem successiveMin_stdLattice_zero (hn : 0 < finrank ℝ (FormSpace A)) :
     ZLattice.successiveMin (stdLattice A) (ConvexBody.closedUnitBall (FormSpace A)) ⟨0, hn⟩ =
       √A.minimum := by
   have : NeZero n := ⟨by rw [finrank_formSpace] at hn; exact hn.ne'⟩
-  refine le_antisymm ?_ (ZLattice.le_firstMinimum_of_forall_le_norm _ hn
-    fun x hx hx0 ↦ A.sqrt_minimum_le_norm hx hx0)
   obtain ⟨v, hv, hmin⟩ := A.exists_eval_eq_minimum
   have hv0 : (stdLatticeEquiv A v : FormSpace A) ≠ 0 := by
     simpa using (stdLatticeEquiv A).map_ne_zero_iff.2 hv
+  refine le_antisymm ?_ (ZLattice.le_firstMinimum_of_forall_le_norm _
+    ((stdLattice A).ne_bot_iff.2 ⟨_, (stdLatticeEquiv A v).property, hv0⟩) hn
+    fun x hx hx0 ↦ A.sqrt_minimum_le_norm hx hx0)
   refine (ZLattice.firstMinimum_le_norm _ hn (stdLatticeEquiv A v).property hv0).trans_eq ?_
   rw [← hmin, ← norm_sq_stdLatticeEquiv, Real.sqrt_sq (norm_nonneg _)]
 

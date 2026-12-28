@@ -25,7 +25,7 @@ Neeman).
 The subcategory is defined as the closure under isomorphisms of the classes of bounded acyclic
 complexes. When `C` is not idempotent complete, a complex homotopy equivalent to an acyclic one
 need not itself be acyclic, so this closure is the subcategory used for the localization, and
-it does not change the quotient (Bühler, Remark 10.5).
+it does not change the quotient (Bühler, introduction to Section 10 and Remark 10.6).
 
 ## Main definitions
 
@@ -53,7 +53,7 @@ it does not change the quotient (Bühler, Remark 10.5).
 ## References
 
 * Theo Bühler, *Exact categories*, Expositiones Mathematicae **28** (2010), 1--69,
-  <https://arxiv.org/abs/0811.1480>, Section 10.
+  <https://arxiv.org/abs/0811.1480v2>, Section 10.
 * Amnon Neeman, *The derived category of an exact category*, J. Algebra **135** (1990),
   388--394.
 -/

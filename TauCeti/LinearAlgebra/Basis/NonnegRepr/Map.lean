@@ -18,12 +18,14 @@ Let `R` be an ordered semiring. The elements of an `R`-module with nonnegative c
 given basis are the nonnegative linear combinations of the basis vectors. So a linear map carries
 every such element to one with nonnegative coordinates in a second basis as soon as it does so for
 the basis vectors, and in an algebra whose basis has nonnegative structure constants the product of
-two such elements is again one. If `R` is strictly ordered, no cancellation occurs in such a
-product: every basis vector occurring in a product of basis vectors of the factors occurs in it.
+two such elements is again one, and so are the powers of such an element if `1` is one. If `R` is
+strictly ordered, no cancellation occurs in a product of two such elements: every basis vector
+occurring in a product of basis vectors of the factors occurs in it.
 
 Over `ℤ` an element with nonnegative coordinates is a finite sum of basis vectors, each repeated as
 often as its coordinate says. A property that passes to finite sums therefore holds for all such
-elements as soon as it holds for the basis vectors.
+elements as soon as it holds for the basis vectors. Moreover the basis vectors are indecomposable: a
+basis vector is not the sum of two nonzero elements with nonnegative coordinates.
 
 ## Main results
 
@@ -32,10 +34,14 @@ elements as soon as it holds for the basis vectors.
   nonnegative coordinates sends every element with nonnegative coordinates to such an element.
 * `Module.Basis.repr_mul_nonneg`: if the products of the basis vectors have nonnegative
   coordinates, then so have the products of any elements with nonnegative coordinates.
+* `Module.Basis.repr_pow_nonneg`: under the same hypothesis, and if `1` has nonnegative coordinates,
+  the powers of an element with nonnegative coordinates have nonnegative coordinates.
 * `Module.Basis.repr_mul_ne_zero`: under the same hypothesis, a basis vector occurring in
   `b i * b j` occurs in `x * y` whenever `b i` occurs in `x` and `b j` occurs in `y`.
 * `Module.Basis.eq_sum_sigma_range_of_repr_nonneg`: an element with nonnegative coordinates in a
   basis over `ℤ` is a finite sum of basis vectors.
+* `Module.Basis.eq_zero_or_eq_zero_of_add_eq_of_repr_nonneg`: a vector of a basis over `ℤ` is not
+  the sum of two nonzero elements with nonnegative coordinates.
 -/
 
 public section
@@ -74,6 +80,16 @@ theorem repr_mul_nonneg {A : Type*} [NonUnitalNonAssocSemiring A] [Module R A]
   b.repr_map_nonneg b (LinearMap.mulRight R y)
     (fun i => b.repr_map_nonneg b (LinearMap.mulLeft R (b i)) (h i) hy) hx k
 
+/-- If every product `b i * b j` has nonnegative coordinates in the basis `b`, and so has `1`, then
+so has every power of an element with nonnegative coordinates. -/
+theorem repr_pow_nonneg {A : Type*} [Semiring A] [Module R A] [SMulCommClass R A A]
+    [IsScalarTower R A A] (b : Basis ι R A) (h : ∀ i j k, 0 ≤ b.repr (b i * b j) k)
+    (h1 : ∀ i, 0 ≤ b.repr 1 i) {x : A} (hx : ∀ i, 0 ≤ b.repr x i) (n : ℕ) (i : ι) :
+    0 ≤ b.repr (x ^ n) i := by
+  induction n generalizing i with
+  | zero => rw [pow_zero]; exact h1 i
+  | succ n ih => rw [pow_succ]; exact b.repr_mul_nonneg h ih hx i
+
 /-- **Nonnegative structure constants exclude cancellation in products of nonnegative elements**: if
 every product of basis vectors has nonnegative coordinates in the basis `b`, and `x` and `y` have
 nonnegative coordinates, then a basis vector occurring in `b i * b j` occurs in `x * y` whenever
@@ -101,5 +117,33 @@ theorem eq_sum_sigma_range_of_repr_nonneg [AddCommMonoid M] [Module ℤ M] (b : 
   refine Finset.sum_congr rfl fun i _ => ?_
   simp only [Finset.sum_const, Finset.card_range]
   rw [← Nat.cast_smul_eq_nsmul ℤ, Int.toNat_of_nonneg (hx i)]
+
+/-- **The vectors of a basis over `ℤ` are indecomposable** among the elements with nonnegative
+coordinates: if `x` and `y` have nonnegative coordinates and `x + y` is a basis vector, then `x = 0`
+or `y = 0`. -/
+theorem eq_zero_or_eq_zero_of_add_eq_of_repr_nonneg [AddCommMonoid M] [Module ℤ M]
+    (b : Basis ι ℤ M) {x y : M} (hx : ∀ j, 0 ≤ b.repr x j) (hy : ∀ j, 0 ≤ b.repr y j) {i : ι}
+    (h : x + y = b i) : x = 0 ∨ y = 0 := by
+  have key (j : ι) : b.repr x j + b.repr y j = Finsupp.single i 1 j := by
+    simpa using congr(b.repr $h j)
+  -- The coordinates at `j ≠ i` vanish, and one of the two coordinates at `i` does.
+  have hne (j : ι) (hj : j ≠ i) : b.repr x j = 0 ∧ b.repr y j = 0 := by
+    have h1 := key j
+    rw [Finsupp.single_eq_of_ne hj] at h1
+    have h2 := hx j
+    have h3 := hy j
+    omega
+  have hi : b.repr x i = 0 ∨ b.repr y i = 0 := by
+    have h1 := key i
+    rw [Finsupp.single_eq_same] at h1
+    have h2 := hx i
+    have h3 := hy i
+    omega
+  have hzero {z : M} (hz : ∀ j ≠ i, b.repr z j = 0) (hzi : b.repr z i = 0) : z = 0 := by
+    refine b.repr.map_eq_zero_iff.1 (Finsupp.ext fun j => ?_)
+    rcases eq_or_ne j i with rfl | hj
+    · exact hzi
+    · exact hz j hj
+  exact hi.imp (hzero fun j hj => (hne j hj).1) (hzero fun j hj => (hne j hj).2)
 
 end Module.Basis

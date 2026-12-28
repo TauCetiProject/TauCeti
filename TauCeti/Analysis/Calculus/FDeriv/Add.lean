@@ -44,6 +44,10 @@ translation by `a` (`TauCeti.fderiv_add_eq_of_forall_add_eq_add`).
 
 The affine map `z ↦ w + A (z - c)` given by a continuous linear map `A` has derivative `A`
 everywhere (`ContinuousLinearMap.hasFDerivAt_const_add_comp_sub`).
+
+If `f` has derivative `D` within a set at `x`, then `z ↦ z + P (f z - f x - D (z - x))` has the
+identity as derivative there, for every continuous linear map `P`
+(`HasFDerivWithinAt.id_add_comp_remainder`).
 -/
 
 public section
@@ -156,6 +160,20 @@ theorem hasFDerivAt_const_add_comp_sub {𝕜 E F : Type*} [NontriviallyNormedFie
   (hasFDerivAt_const_add_iff w).2 ((hasFDerivAt_comp_sub c).2 A.hasFDerivAt)
 
 end ContinuousLinearMap
+
+/-- If `f` has derivative `D` within `s` at `x`, then `z ↦ z + P (f z - f x - D (z - x))` has the
+identity as derivative there, for every continuous linear map `P`. -/
+theorem HasFDerivWithinAt.id_add_comp_remainder {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F}
+    {D : E →L[𝕜] F} {s : Set E} {x : E} (hf : HasFDerivWithinAt f D s x) (P : F →L[𝕜] E) :
+    HasFDerivWithinAt (fun z => z + P (f z - f x - D (z - x))) (.id 𝕜 E) s x := by
+  have hlin : HasFDerivWithinAt (fun z => D (z - x)) D s x :=
+    (D.hasFDerivAt.comp_hasFDerivWithinAt x
+      ((hasFDerivWithinAt_id x s).sub_const x)).congr_fderiv D.comp_id
+  refine ((hasFDerivWithinAt_id x s).add (P.hasFDerivAt.comp_hasFDerivWithinAt x
+    ((hf.sub_const (f x)).sub hlin))).congr_fderiv ?_
+  ext v : 1
+  simp
 
 namespace LinearMap
 

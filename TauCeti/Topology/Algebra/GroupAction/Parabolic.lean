@@ -7,7 +7,8 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
 public import TauCeti.GroupTheory.GroupAction.Loxodromic
-public import TauCeti.Topology.Algebra.GroupAction.Cocompact
+public import TauCeti.Topology.Algebra.GroupAction.Cocompact.Basic
+import TauCeti.Algebra.Group.Action.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.GroupAction.Convergence.Collapsing
@@ -221,11 +222,19 @@ theorem isBoundedParabolicPoint_congr (φ : G ≃* H) (e : Y ≃ₜ Z)
 
 end Transfer
 
+/-- Bounded parabolicity is invariant under a single translation that is a homeomorphism,
+even if other elements act discontinuously. -/
+theorem _root_.Continuous.isBoundedParabolicPoint_smul_iff {g : G} {p : Y}
+    (hg : Continuous (fun y : Y ↦ g • y)) (hi : Continuous (fun y : Y ↦ g⁻¹ • y)) :
+    IsBoundedParabolicPoint G (g • p) ↔ IsBoundedParabolicPoint G p := by
+  let e : Y ≃ₜ Y := ⟨MulAction.toPerm g, hg, hi⟩
+  exact isBoundedParabolicPoint_congr (MulAut.conj g) e (smul_smul_eq_mul_mul_inv_smul_smul g)
+
 /-- The set of bounded parabolic points of an action by homeomorphisms is invariant. -/
 @[simp]
 theorem isBoundedParabolicPoint_smul_iff [ContinuousConstSMul G Y] (g : G) {p : Y} :
     IsBoundedParabolicPoint G (g • p) ↔ IsBoundedParabolicPoint G p :=
-  isBoundedParabolicPoint_congr (MulAut.conj g) (Homeomorph.smul g) fun k y ↦ by
-    simp [mul_smul]
+  (continuous_const_smul g).isBoundedParabolicPoint_smul_iff
+    (continuous_const_smul g⁻¹)
 
 end TauCeti

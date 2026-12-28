@@ -35,7 +35,8 @@ integral below `3 / 2`.
 This file also records the explicit decimal lower bounds `0.4054 < log (3 / 2)`,
 `1.9365 < log 7`, `2.302585 < log 10` and `5.3459 < log 210`, and the numerical enclosure
 `-0.366513 ≤ log (log 2) ≤ -0.366512` for the iterated logarithm at `2`, used in
-logarithmic-integral estimates.
+logarithmic-integral estimates. The enclosure `2.77 < 3 log₁₂ 10 < 2.78` locates the
+matrix multiplication exponent bound of Bini, Capovani, Lotti and Romani.
 
 Near `1` from below, `|log x| ≤ 2 (1 - x)` for `1 / 2 ≤ x ≤ 1`
 (`Real.abs_log_le_two_mul_one_sub`), which turns exponential decay of `1 - x` into exponential
@@ -93,6 +94,8 @@ polynomial rate `x² / 2 - x³ / 3`.
 * `TauCeti.lt_log_seven` and `TauCeti.lt_log_ten`: `1.9365 < log 7` and `2.302585 < log 10`.
 * `TauCeti.lt_log_two_hundred_ten`: `5.3459 < log 210`.
 * `TauCeti.le_log_log_two` and `TauCeti.log_log_two_le`: `-0.366513 ≤ log (log 2) ≤ -0.366512`.
+* `TauCeti.lt_three_mul_logb_twelve_ten` and `TauCeti.three_mul_logb_twelve_ten_lt`:
+  `2.77 < 3 log₁₂ 10 < 2.78`.
 * `Real.abs_log_le_two_mul_one_sub`: `|log x| ≤ 2 (1 - x)` for `1 / 2 ≤ x ≤ 1`.
 * `Real.min_neg_log_one_le_two_mul_one_sub`: `min (-log x) 1 ≤ 2 (1 - x)` for `x ≤ 1`.
 * `Real.neg_log_le_sqrt_two_div`: `-log x ≤ sqrt (2 / x)` for every nonnegative real `x`.
@@ -483,5 +486,23 @@ theorem add_one_mul_exp_neg_log_add_log_le {β : ℝ} (hβ : 0 < β) (k : ℕ) :
   rw [exp_log (by positivity)]
   field_simp
   nlinarith
+
+/-- The constant `3 log₁₂ 10` is greater than `2.77`. -/
+theorem lt_three_mul_logb_twelve_ten : (2.77 : ℝ) < 3 * logb 12 10 := by
+  have h := logb_lt_logb (b := (12 : ℝ)) (by norm_num)
+    (by positivity : (0 : ℝ) < 12 ^ 37)
+    (by norm_num : (12 : ℝ) ^ 37 < 10 ^ 40)
+  rw [logb_pow, logb_pow, logb_self_eq_one (by norm_num)] at h
+  norm_num at h
+  linarith
+
+/-- The constant `3 log₁₂ 10` is less than `2.78`. -/
+theorem three_mul_logb_twelve_ten_lt : 3 * logb 12 10 < (2.78 : ℝ) := by
+  have h := logb_lt_logb (b := (12 : ℝ)) (by norm_num)
+    (by positivity : (0 : ℝ) < 10 ^ 150)
+    (by norm_num : (10 : ℝ) ^ 150 < 12 ^ 139)
+  rw [logb_pow, logb_pow, logb_self_eq_one (by norm_num)] at h
+  norm_num at h
+  linarith
 
 end TauCeti

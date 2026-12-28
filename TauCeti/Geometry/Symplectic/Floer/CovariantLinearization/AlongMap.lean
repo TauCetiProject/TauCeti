@@ -32,7 +32,15 @@ when the structures `J(z, ·)` and the Hamiltonian vector fields of `K_s(z, ·)`
 jointly in the domain and target points, and `ξ` is `C¹`, then `D_u ξ` is continuous into the
 tangent bundle (`TauCeti.SmoothTwoForm.continuousAt_floerLinearization`). Consequently the
 zeroth-order coefficient of `D_u` in a `C¹` frame along `u` is continuous
-(`TauCeti.SmoothTwoForm.continuousAt_floerFrameCoeff`).
+(`TauCeti.SmoothTwoForm.continuousAt_floerFrameCoeff`). The hypothesis on the Hamiltonian vector
+fields holds when `K_s` and `K_t` are the components of a perturbation which is `C²` in the domain
+and target points
+(`TauCeti.SmoothTwoForm.IsNondegenerate.contMDiffAt_hamiltonianVectorField_perturbation`), and then
+the coefficient is continuous on the whole plane
+(`TauCeti.SmoothTwoForm.IsNondegenerate.continuous_floerFrameCoeff`). For such a perturbation the
+functions `K_s(z, ·)`, `K_t(z, ·)` at a fixed domain point and their Hamiltonian vector fields are
+differentiable (`TauCeti.eventually_mdifferentiableAt_perturbation`,
+`TauCeti.SmoothTwoForm.IsNondegenerate.mdifferentiableAt_hamiltonianVectorField_perturbation`).
 
 ## References
 
@@ -45,7 +53,31 @@ public section
 open Bundle CovariantDerivative Filter TauCeti.Manifold
 open scoped Manifold Topology
 
-namespace TauCeti.SmoothTwoForm
+namespace TauCeti
+
+section Slices
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M]
+
+/-- **The slices of a perturbation are differentiable.** If the component `K(·)(v)` of a
+perturbation is `C²` at the point `(z, y)` of `ℂ × M`, then the function `K(z, ·)(v)` on `M` is
+differentiable at every point near `y`. -/
+theorem eventually_mdifferentiableAt_perturbation {K : ℂ → M → ℂ →L[ℝ] ℝ} {v : ℂ}
+    {z : ℝ × ℝ} {y : M}
+    (hK : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2
+      (fun p : (ℝ × ℝ) × M ↦ K (Complex.equivRealProdCLM.symm p.1) p.2 v) (z, y)) :
+    ∀ᶠ x in 𝓝 y, MDifferentiableAt I 𝓘(ℝ)
+      (fun x ↦ K (Complex.equivRealProdCLM.symm z) x v) x := by
+  have : IsManifold I 2 M := .of_le (n := ((⊤ : ℕ∞) : WithTop ℕ∞)) (by simp)
+  exact ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1
+    (hK.comp y (contMDiffAt_const.prodMk contMDiffAt_id))).mono
+      fun x hx ↦ hx.mdifferentiableAt two_ne_zero
+
+end Slices
+
+namespace SmoothTwoForm
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -94,6 +126,37 @@ theorem apply_floerFrameCoeff_of_mdifferentiableAt {F : Type*} [NormedAddCommGro
       ω.floerLinearization cov J Ks Kt u (fun w ↦ Φ w v) z :=
   ω.apply_floerFrameCoeff cov J Ks Kt u hΦi (fun v ↦ (hΦ v).differentiableAt_sectionCoord_fst)
     (fun v ↦ (hΦ v).differentiableAt_sectionCoord_snd) v
+
+variable {ω} in
+/-- **Regularity of the Hamiltonian vector fields of a perturbation.** Let `K` be a family of
+one-forms on `ℂ` with values in the functions on `M`, and let its component `K(·)(v)` be `C²` at a
+point `q` of `ℂ × M`. Then the Hamiltonian vector fields of the functions `K(z, ·)(v)` are jointly
+`C¹` at `q`. -/
+theorem IsNondegenerate.contMDiffAt_hamiltonianVectorField_perturbation (hω : ω.IsNondegenerate)
+    {K : ℂ → M → ℂ →L[ℝ] ℝ} {v : ℂ} {q : (ℝ × ℝ) × M}
+    (hK : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2
+      (fun p : (ℝ × ℝ) × M ↦ K (Complex.equivRealProdCLM.symm p.1) p.2 v) q) :
+    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) I.tangent 1 (fun p : (ℝ × ℝ) × M ↦
+      (⟨p.2, ω.hamiltonianVectorField
+        (fun x ↦ K (Complex.equivRealProdCLM.symm p.1) x v) p.2⟩ : TangentBundle I M)) q := by
+  let G : ℝ × ℝ → M → ℝ := fun w x ↦ K (Complex.equivRealProdCLM.symm w) x v
+  have hG : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (1 + 1) (Function.uncurry G) q := by
+    rw [one_add_one_eq_two]
+    exact hK
+  exact hω.contMDiffAt_hamiltonianVectorField_uncurry (by simp) hG
+
+variable {ω} in
+/-- **The Hamiltonian vector fields of the slices of a perturbation are differentiable.** If the
+component `K(·)(v)` of a perturbation is `C²` at the point `(z, y)` of `ℂ × M`, then the Hamiltonian
+vector field of the function `K(z, ·)(v)` is differentiable at `y`. -/
+theorem IsNondegenerate.mdifferentiableAt_hamiltonianVectorField_perturbation
+    (hω : ω.IsNondegenerate) {K : ℂ → M → ℂ →L[ℝ] ℝ} {v : ℂ} {y : M}
+    (hK : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2
+      (fun p : (ℝ × ℝ) × M ↦ K (Complex.equivRealProdCLM.symm p.1) p.2 v) (z, y)) :
+    MDiffAt (T% (ω.hamiltonianVectorField
+      fun x ↦ K (Complex.equivRealProdCLM.symm z) x v)) y :=
+  ((hω.contMDiffAt_hamiltonianVectorField_perturbation hK).comp y
+    (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt one_ne_zero
 
 variable [T2Space M] [ContMDiffCovariantDerivative cov (⊤ : ℕ∞)]
 
@@ -176,4 +239,28 @@ theorem continuousAt_floerFrameCoeff {F : Type*} [NormedAddCommGroup F] [NormedS
     (fun v ↦ (hΦ v).mdifferentiableAt one_ne_zero)]
   exact (ω.continuousAt_floerLinearization cov hJ hXs hXt (hΦ v)).tendsto
 
-end TauCeti.SmoothTwoForm
+variable {ω} in
+/-- **The zeroth-order coefficient for a `C²` perturbation is continuous.** Let `ω` be
+nondegenerate, let the structures `J(z, ·)` be jointly `C¹` and the components of the perturbation
+`K` jointly `C²` along the graph of `u`, and let `Φ` be an invertible `C¹` frame along `u`. Then the
+zeroth-order coefficient of `D_u` in the frame `Φ` is continuous. -/
+theorem IsNondegenerate.continuous_floerFrameCoeff (hω : ω.IsNondegenerate) {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {K : ℂ → M → ℂ →L[ℝ] ℝ}
+    {Φ : ∀ w, F →L[ℝ] TangentSpace I (u w)}
+    (hJ : ∀ z, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 1
+      (fun p : (ℝ × ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2 (J p.1 p.2)) (z, u z))
+    (hK : ∀ v : ℂ, ∀ z, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2
+      (fun p : (ℝ × ℝ) × M ↦ K (Complex.equivRealProdCLM.symm p.1) p.2 v) (z, u z))
+    (hΦi : ∀ z, (Φ z).IsInvertible)
+    (hΦ : ∀ v, ContMDiff 𝓘(ℝ, ℝ × ℝ) I.tangent 1 fun w ↦ (⟨u w, Φ w v⟩ : TangentBundle I M)) :
+    Continuous (ω.floerFrameCoeff cov J (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u Φ) :=
+  continuous_iff_continuousAt.2 fun z ↦ ω.continuousAt_floerFrameCoeff cov (hJ z)
+    (hω.contMDiffAt_hamiltonianVectorField_perturbation (hK 1 z))
+    (hω.contMDiffAt_hamiltonianVectorField_perturbation (hK Complex.I z))
+    (hΦi z) fun v ↦ (hΦ v).contMDiffAt
+
+end SmoothTwoForm
+
+end TauCeti

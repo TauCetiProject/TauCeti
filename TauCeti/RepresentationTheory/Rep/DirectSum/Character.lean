@@ -12,28 +12,27 @@ import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 /-!
 # Characters of finite direct sums
 
-The character of a finite direct sum of finite-dimensional representations is the sum of
-its summands' characters. This allows character identities with natural multiplicities to
-be interpreted as decompositions into concrete direct sums.
+Over a commutative ring, characters are additive on finite direct sums of representations
+on finite free modules. Freeness of the sum alone does not suffice: the ideals `(2)` and
+`(3)` of `ℤ/6ℤ` have no basis, so their identity maps have trace zero, but their direct sum
+is free of rank one.
 -/
 
 public section
 
 namespace Representation
 
-variable {k G ι : Type*} [Field k] [Monoid G] [Fintype ι]
+variable {k G ι : Type*} [CommRing k] [Monoid G] [Fintype ι]
   {V : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
-  [∀ i, FiniteDimensional k (V i)]
+  [∀ i, Module.Free k (V i)] [∀ i, Module.Finite k (V i)]
 
-/-- The character of a finite direct sum is the sum of the characters of its summands. -/
+/-- The character of a finite direct sum is the sum of the characters of its summands when
+each summand is finite free over `k`. -/
 @[simp]
 theorem char_directSum (ρ : ∀ i, Representation k G (V i)) (g : G) :
     (directSum ρ).character g = ∑ i, (ρ i).character g := by
-  classical
-  -- Identify the finite direct sum with the dependent product to apply `LinearMap.trace_piMap`.
-  let e := DirectSum.linearEquivFunOnFintype k ι V
-  rw [character, ← LinearMap.trace_conj' _ e,
-    conj_directSum_linearEquivFunOnFintype, LinearMap.trace_piMap]
-  simp only [character]
+  rw [character, ← LinearMap.trace_conj' _ (DirectSum.linearEquivFunOnFintype k ι V),
+    conj_directSum_linearEquivFunOnFintype]
+  exact LinearMap.trace_piMap fun i ↦ ρ i g
 
 end Representation

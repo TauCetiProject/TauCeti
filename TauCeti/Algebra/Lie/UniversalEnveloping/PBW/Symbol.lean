@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Injective
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
+import Mathlib.Tactic.NoncommRing
 import TauCeti.RingTheory.GradedAlgebra.Basic
 
 /-!
@@ -44,6 +46,8 @@ the Koszul complex `Sym L ⊗ ⋀ L` (see `TauCeti.Algebra.Lie.Cohomology.Standa
   `x`, and the symbol of a product is the product of the symbols.
 * `TauCeti.UniversalEnvelopingAlgebra.pbwSymbol_prod_map_ι`: the symbol in degree `n` of a word of
   `n` elements of `L` is their product in `Sym L`.
+* `TauCeti.UniversalEnvelopingAlgebra.pbwSymbol_lie_ι`: the symbol of `[ι(x), u]` is the image of
+  the symbol of `u` under the derivation of `Sym L` extending `ad x`.
 
 ## References
 
@@ -160,6 +164,69 @@ theorem pbwSymbol_prod_map_ι {n : ℕ} (l : List L) (hl : l.length = n)
       (l.map (SymmetricAlgebra.ι R L)).prod :=
   pbwSymbol_eq_of_pbwHomogeneousComponentMap_eq (u := ⟨_, h⟩) <| by
     rw [pbwHomogeneousComponentMap_prod_map_ι_of_length_eq R L l hl, pbwGradedPieceMk_apply]
+
+/-- The commutator with `ι x`, as a linear endomorphism of `U_{≤ n}`. -/
+private def adι (x : L) (n : ℕ) : pbwFiltration R L n →ₗ[R] pbwFiltration R L n :=
+  (LinearMap.mulLeft R (_root_.UniversalEnvelopingAlgebra.ι R x) -
+    LinearMap.mulRight R (_root_.UniversalEnvelopingAlgebra.ι R x)).restrict fun u hu ↦ by
+      have := lie_ι_mem_pbwFiltrationPrevious R L x (k := n + 1) (by simpa using hu)
+      rwa [pbwFiltrationPrevious_succ, LieRing.of_associative_ring_bracket] at this
+
+omit [Module.Free R L] in
+private theorem coe_adι (x : L) (n : ℕ) (u : pbwFiltration R L n) :
+    (adι x n u : U) = ⁅_root_.UniversalEnvelopingAlgebra.ι R x, (u : U)⁆ := by
+  simp [adι, LieRing.of_associative_ring_bracket]
+
+/-- The case of a word in `pbwSymbol_lie_ι`, by induction on its length. -/
+private theorem pbwSymbol_adι_prod_map_ι (x : L) (l : List L) {n : ℕ} (hl : l.length ≤ n) :
+    pbwSymbol R L n (adι x n ⟨_, prod_map_ι_mem_pbwFiltration R L hl⟩) =
+      SymmetricAlgebra.lieModuleDerivation R L L x
+        (pbwSymbol R L n ⟨_, prod_map_ι_mem_pbwFiltration R L hl⟩) := by
+  induction l using List.reverseRecOn generalizing n with
+  | nil =>
+    have h0 : adι x n ⟨_, prod_map_ι_mem_pbwFiltration R L (l := []) hl⟩ = 0 :=
+      Subtype.ext (by simp [coe_adι, LieRing.of_associative_ring_bracket])
+    rw [h0, map_zero]
+    cases n with
+    | zero => simp
+    | succ n =>
+      rw [(pbwSymbol_eq_zero_iff _).2 (by simpa using one_mem_pbwFiltration R L n), map_zero]
+  | append_singleton l y ih =>
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (n := n) (by simp at hl; omega)
+    let u : pbwFiltration R L n :=
+      ⟨_, prod_map_ι_mem_pbwFiltration R L (l := l) (by simpa using hl)⟩
+    -- the Leibniz rule for the commutator with `ι x`
+    have h1 : adι x (n + 1) ⟨_, prod_map_ι_mem_pbwFiltration R L hl⟩ =
+        ⟨_, mul_mem_pbwFiltration R L (adι x n u).property (ι_mem_pbwFiltration_one R L y)⟩ +
+          ⟨_, mul_mem_pbwFiltration R L u.property (ι_mem_pbwFiltration_one R L ⁅x, y⁆)⟩ :=
+      Subtype.ext <| by
+        simp only [coe_adι, u, Submodule.coe_add, List.map_append, List.prod_append,
+          List.map_singleton, List.prod_singleton, LieHom.map_lie,
+          LieRing.of_associative_ring_bracket]
+        noncomm_ring
+    have h2 : (⟨_, prod_map_ι_mem_pbwFiltration R L hl⟩ : pbwFiltration R L (n + 1)) =
+        ⟨_, mul_mem_pbwFiltration R L u.property (ι_mem_pbwFiltration_one R L y)⟩ :=
+      Subtype.ext (by simp [u])
+    rw [h1, h2, map_add, pbwSymbol_mul_ι, pbwSymbol_mul_ι, pbwSymbol_mul_ι,
+      ih (by simpa using hl), Derivation.leibniz, SymmetricAlgebra.lieModuleDerivation_ι,
+      smul_eq_mul, smul_eq_mul]
+    ring
+
+/-- **The commutator with a Lie algebra element is a derivation on symbols.** The symbol in degree
+`n` of `[ι(x), u]`, for `u ∈ U_{≤ n}`, is obtained from the symbol of `u` by the derivation of
+`Sym L` extending `ad x`. -/
+theorem pbwSymbol_lie_ι (x : L) {n : ℕ} (u : pbwFiltration R L n)
+    (h : ⁅_root_.UniversalEnvelopingAlgebra.ι R x, (u : U)⁆ ∈ pbwFiltration R L n) :
+    pbwSymbol R L n ⟨⁅_root_.UniversalEnvelopingAlgebra.ι R x, (u : U)⁆, h⟩ =
+      SymmetricAlgebra.lieModuleDerivation R L L x (pbwSymbol R L n u) := by
+  -- both sides are linear in `u`, and words of length at most `n` span
+  have hle : pbwFiltration R L n ≤ (LinearMap.eqLocus (pbwSymbol R L n ∘ₗ adι x n)
+      ((SymmetricAlgebra.lieModuleDerivation R L L x).toLinearMap ∘ₗ pbwSymbol R L n)).map
+        (pbwFiltration R L n).subtype :=
+    (pbwFiltration_le_iff R L).2 fun l hl ↦ ⟨⟨_, _⟩, pbwSymbol_adι_prod_map_ι x l hl, rfl⟩
+  obtain ⟨v, hv, hvu⟩ := hle u.property
+  obtain rfl : v = u := Subtype.ext hvu
+  exact (congrArg _ (Subtype.ext (coe_adι x n v).symm)).trans hv
 
 /-- Symbols in degree `n` are homogeneous of degree `n`. -/
 theorem pbwSymbol_mem_homogeneousSubmodule {n : ℕ} (u : pbwFiltration R L n) :

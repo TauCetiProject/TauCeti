@@ -15,7 +15,6 @@ import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
 import TauCeti.AlgebraicGeometry.Fibers.SchematicDensity
 import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
-import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 
 /-!
 # Flag and transition incidence over an affine base
@@ -486,6 +485,27 @@ noncomputable def flagSchemeι : flagScheme R M q ⟶ flagGrassmannianProduct R 
   transitionSchemeι R M q (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1) (fun p ↦ p.val.2)
     fun _ ↦ 1
 
+/-- The underlying flag scheme is the closed subscheme cut out by the flag incidence ideal. -/
+noncomputable def flagSchemeIsoSubscheme :
+    (flagScheme R M q).left ≅ (flagIncidence R M q).subscheme :=
+  Iso.refl _
+
+/-- The comparison with the incidence subscheme identifies the two closed immersions. -/
+@[reassoc (attr := simp)]
+theorem flagSchemeIsoSubscheme_hom_subschemeι :
+    (flagSchemeIsoSubscheme R M q).hom ≫ (flagIncidence R M q).subschemeι =
+      (flagSchemeι R M q).left :=
+  Category.id_comp _
+
+/-- The inverse comparison sends the flag scheme inclusion to the incidence subscheme
+inclusion. -/
+@[reassoc (attr := simp)]
+theorem flagSchemeIsoSubscheme_inv_flagSchemeι :
+    (flagSchemeIsoSubscheme R M q).inv ≫ (flagSchemeι R M q).left =
+      (flagIncidence R M q).subschemeι :=
+  ((flagSchemeIsoSubscheme R M q).inv_comp_eq).2
+    (flagSchemeIsoSubscheme_hom_subschemeι R M q).symm
+
 /-- The ideal of the closed immersion of the flag scheme is the incidence ideal. -/
 theorem ker_flagSchemeι : (flagSchemeι R M q).left.ker = flagIncidence R M q :=
   ker_transitionSchemeι R M q _ _ _
@@ -546,13 +566,8 @@ variable (R M) in
 the identity transitions between consecutive steps, including over nonreduced bases. -/
 theorem flagIncidence_eq_transitionIncidence_succ (q : Fin (n + 1) → ℕ) :
     flagIncidence R M q = transitionIncidence R M q Fin.castSucc Fin.succ (fun _ ↦ 1) := by
-  let π := (flagGrassmannianProduct R M q).hom
-  refine Scheme.IdealSheafData.ext_of_comap_fromSpec_over π fun _ V _ ↦ ?_
-  let _ := π.sectionsAlgebra V.val
-  let g : affineOver (R := R) Γ(_, V.val) ⟶ flagGrassmannianProduct R M q :=
-    Over.homMk V.property.fromSpec (π.fromSpec_toSpec V.property)
-  have hg : g.left = V.property.fromSpec := Over.homMk_left _ _
-  rw [← hg, comap_flagIncidence, iSup_incidenceLocus_eq_iSup_incidenceLocus_succ,
+  refine (flagGrassmannianProduct R M q).idealSheaf_ext_of_comap_affinePoints fun _ _ _ g ↦ ?_
+  rw [comap_flagIncidence, iSup_incidenceLocus_eq_iSup_incidenceLocus_succ,
     comap_transitionIncidence]
   simp [Module.End.one_eq_id]
 

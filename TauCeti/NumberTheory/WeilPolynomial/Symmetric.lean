@@ -45,7 +45,10 @@ symmetric `P`.
   of `P` and `h_P` over any commutative ring.
 * `TauCeti.monic_realWeilPolynomial`, `TauCeti.natDegree_realWeilPolynomial`: if the coefficient
   of `X ^ (2 g)` in `P` is `1` (for instance, `P` is monic of degree `2 g`), then `h_P` is monic of
-  degree `g`.
+  degree `g`. For symmetric `P` these are `TauCeti.IsWeilSymmetric.monic_realWeilPolynomial` and
+  `TauCeti.IsWeilSymmetric.natDegree_realWeilPolynomial`.
+* `TauCeti.nextCoeff_realWeilPolynomial`: if `P` has degree `2 g`, then `h_P` has the same
+  next-to-leading coefficient as `P`.
 
 ## References
 
@@ -179,6 +182,63 @@ theorem natDegree_realWeilPolynomial (hP : P.coeff (2 * g) ≠ 0) :
     (realWeilPolynomial q g P).natDegree = g :=
   natDegree_eq_of_le_of_coeff_ne_zero (natDegree_realWeilPolynomial_le q g P)
     (by rwa [coeff_realWeilPolynomial_self])
+
+/-- The real Weil polynomial of a monic symmetric polynomial is monic. -/
+theorem IsWeilSymmetric.monic_realWeilPolynomial (hP : IsWeilSymmetric q g P) (hm : P.Monic) :
+    (realWeilPolynomial q g P).Monic :=
+  TauCeti.monic_realWeilPolynomial (hP.natDegree_eq ▸ hm.coeff_natDegree)
+
+/-- The real Weil polynomial of a symmetric polynomial of genus `g` has degree `g`. -/
+theorem IsWeilSymmetric.natDegree_realWeilPolynomial (hP : IsWeilSymmetric q g P) :
+    (realWeilPolynomial q g P).natDegree = g := by
+  rcases g.eq_zero_or_pos with rfl | hg
+  · exact Nat.le_zero.1 (natDegree_realWeilPolynomial_le q 0 P)
+  · refine TauCeti.natDegree_realWeilPolynomial ?_
+    rw [← hP.natDegree_eq, coeff_natDegree, leadingCoeff_ne_zero]
+    exact ne_zero_of_natDegree_gt (n := 0) (by rw [hP.natDegree_eq]; omega)
+
+/-- **The real Weil polynomial has the same next-to-leading coefficient as `P`**, for `P` of degree
+`2 g`: for monic `P` which splits, the sum of the roots of `P` is the sum of the roots of its real
+Weil polynomial. -/
+theorem nextCoeff_realWeilPolynomial (hP : P.natDegree = 2 * g) :
+    (realWeilPolynomial q g P).nextCoeff = P.nextCoeff := by
+  rcases g with _ | g
+  · have hP₀ : P.natDegree = 0 := by simpa using hP
+    rw [nextCoeff_eq_zero.2 (.inl (Nat.le_zero.1 (natDegree_realWeilPolynomial_le q 0 P))),
+      nextCoeff_eq_zero.2 (.inl hP₀)]
+  have hlc : P.coeff (2 * (g + 1)) ≠ 0 := by
+    rw [← hP, coeff_natDegree, leadingCoeff_ne_zero]
+    exact ne_zero_of_natDegree_gt (n := 0) (by omega)
+  have hdeg := natDegree_realWeilPolynomial (q := q) hlc
+  -- both next-to-leading coefficients, as coefficients of `X ^ g` and `X ^ (2 g + 1)`
+  have hl : (realWeilPolynomial q (g + 1) P).nextCoeff =
+      (realWeilPolynomial q (g + 1) P).coeff g := by
+    simp [nextCoeff_of_natDegree_pos, hdeg]
+  have hr : P.nextCoeff = P.coeff (g + 1 + g) := by
+    rw [nextCoeff_of_natDegree_pos (by omega), show P.natDegree - 1 = g + 1 + g by omega]
+  -- neither the top Dickson term nor those of index `i < g` contribute to that coefficient
+  have htop : (C (P.coeff (g + 1 + (g + 1))) * dickson 1 (q : ℤ) (g + 1)).coeff g = 0 := by simp
+  have hlow (i : ℕ) (hi : i ∈ Icc 1 g) (hne : i ≠ g) :
+      (C (P.coeff (g + 1 + i)) * dickson 1 (q : ℤ) i).coeff g = 0 := by
+    have hlt : (dickson 1 (q : ℤ) i).natDegree < g :=
+      (natDegree_dickson_le 1 _ i).trans_lt (lt_of_le_of_ne (mem_Icc.1 hi).2 hne)
+    simp [coeff_eq_zero_of_natDegree_lt hlt]
+  rw [hl, hr, realWeilPolynomial_def, sum_Icc_succ_top (by omega)]
+  simp only [coeff_add, finsetSum_coeff, htop, add_zero]
+  rcases g.eq_zero_or_pos with rfl | hg
+  · simp
+  · rw [sum_eq_single_of_mem g (mem_Icc.2 ⟨hg, le_rfl⟩) hlow, coeff_C_of_ne_zero hg.ne']
+    simp [coeff_dickson_self 1 _ hg.ne']
+
+/-- The real Weil polynomial of `X ^ (2 g)` at `q = 0` is `X ^ g`. -/
+@[simp]
+theorem realWeilPolynomial_zero_X_pow (g : ℕ) : realWeilPolynomial 0 g (X ^ (2 * g)) = X ^ g := by
+  rcases g.eq_zero_or_pos with rfl | hg
+  · simp [realWeilPolynomial_def]
+  rw [realWeilPolynomial_def, sum_eq_single_of_mem g (mem_Icc.2 ⟨hg, le_rfl⟩)]
+  · simp [coeff_X_pow, show g ≠ 2 * g by omega, ← two_mul, hg.ne']
+  · intro i _ hi
+    simp [coeff_X_pow, show g + i ≠ 2 * g by omega]
 
 /-- **`P(x) = x ^ g * h_P(x + y)` when `x * y = q`**: for `0 < q` and a symmetric polynomial `P`,
 the value of `P` at `x` is `x ^ g` times the value of its real Weil polynomial at `x + y`, in any

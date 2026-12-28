@@ -44,6 +44,8 @@ they induce on the ring.
 
 * `AddValuation.comap_apply`: the values of the pullback of an additive valuation along a ring
   homomorphism.
+* `AddValuation.mem_of_le_of_mem`: membership in a subring containing the valuation ring
+  of a division ring is upward closed in the valuation.
 * `AddValuation.map_prod`, `AddValuation.map_multiset_prod`: finite and multiset products
   become sums of valuations.
 * `AddValuation.map_prod_castLE`: the valuation of the product of the first `k` entries of a
@@ -70,7 +72,9 @@ they induce on the ring.
   additive valuation with values in `WithTop Γ`.
 * `AddValuation.toValuation_le_toValuation_iff`: the multiplicative form of an additive valuation
   reverses the order of its values; so `AddValuation.mem_integer_toValuation_iff`: its ring of
-  integers consists of the elements of nonnegative additive valuation.
+  integers consists of the elements of nonnegative additive valuation. Any other ring of integers
+  consists of elements of nonnegative valuation too
+  (`Valuation.Integers.zero_le_map_algebraMap`).
 * `AddValuation.smul_mem_of_nonneg`, `AddValuation.inv_pow_smul_mem_of_le`: a submodule over that
   ring of integers is stable under scalars of nonnegative valuation, and so, for `ϖ ≠ 0` of
   nonnegative valuation, `(ϖ ^ k)⁻¹ • z` in it gives `(ϖ ^ n)⁻¹ • z` in it for `n ≤ k`.
@@ -290,6 +294,13 @@ theorem mem_integer_toValuation_iff {R Γ : Type*} [Ring R] [LinearOrderedAddCom
     x ∈ (toValuation v).integer ↔ 0 ≤ v x := by
   rw [Valuation.mem_integer_iff, ← (toValuation v).map_one, toValuation_le_toValuation_iff,
     v.map_one]
+
+/-- If `O` is a ring of integers for an additive valuation `v`, its elements have nonnegative
+valuation. -/
+theorem _root_.Valuation.Integers.zero_le_map_algebraMap {R Γ O : Type*} [CommRing R]
+    [LinearOrderedAddCommGroupWithTop Γ] {v : AddValuation R Γ} [CommRing O] [Algebra O R]
+    (hO : (toValuation v).Integers O) (x : O) : 0 ≤ v (algebraMap O R x) :=
+  (mem_integer_toValuation_iff v).mp ((Valuation.mem_integer_iff _ _).mpr (hO.map_le_one x))
 
 /-- A submodule over the ring of integers of `AddValuation.toValuation v` is stable under
 multiplication by every element of nonnegative valuation. -/
@@ -539,6 +550,17 @@ theorem inv_pow_smul_mem_of_le {Γ E : Type*} [LinearOrderedAddCommGroupWithTop 
     rw [smul_smul, pow_add, mul_inv_rev, mul_inv_cancel_left₀ (pow_ne_zero _ hϖ0)]
   rw [this]
   exact smul_mem_of_nonneg (by rw [v.map_pow]; exact nsmul_nonneg hϖ _) hz
+
+/-- In a subring containing all elements of nonnegative valuation, membership
+is preserved on passing to an element of greater or equal valuation. -/
+theorem mem_of_le_of_mem {Γ : Type*} [LinearOrderedAddCommMonoidWithTop Γ]
+    (v : AddValuation K Γ) {S : Subring K} (hs : ∀ z : K, 0 ≤ v z → z ∈ S)
+    {x y : K} (h : v x ≤ v y) (hx : x ∈ S) : y ∈ S := by
+  by_cases hz : x = 0
+  · exact hs y (le_trans (by simp [hz]) h)
+  have hd := add_le_add_left h (v x⁻¹)
+  rw [← v.map_mul, mul_inv_cancel₀ hz, v.map_one, ← v.map_mul] at hd
+  simpa only [mul_assoc, inv_mul_cancel₀ hz, mul_one] using S.mul_mem (hs _ hd) hx
 
 end DivisionRing
 

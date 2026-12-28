@@ -49,7 +49,9 @@ monomorphism `HomologicalComplex.homologyTorToHomologyQuotient` into `Hₘ₊₁
 `HomologicalComplex.homologyToTor_unique`).  It is natural in both complexes
 (`HomologicalComplex.homologyToTor_naturality`), as is the Künneth map, so the Künneth sequence is
 natural in `K` and `L`: chain maps induce morphisms of Künneth short complexes
-(`HomologicalComplex.homologyKunnethShortComplexMap`).
+(`HomologicalComplex.homologyKunnethShortComplexMap`). By the five lemma, `φ ⊗ ψ` induces an
+isomorphism on `Hₘ₊₁` when `φ` and `ψ` do in the degrees entering the sequence
+(`HomologicalComplex.isIso_homologyMap_tensorHom_succ`).
 
 If the cycles of `K` split off its terms as well, for instance when `K` is also a complex of
 projective modules over a principal ideal domain, the Künneth map is a split monomorphism and the
@@ -792,6 +794,35 @@ lemma homologyKunnethShortComplexMap_τ₃ (m : I) :
       GradedObject.mapBifunctorMapMap (Tor (ModuleCat.{u} R) 1) (fun x ↦ x.1 + x.2)
         (fun p ↦ homologyMap φ p) (fun q ↦ homologyMap ψ q) m :=
   (rfl)
+
+/-- **The five lemma for the Künneth sequence**: `φ ⊗ ψ` induces an isomorphism on `Hₘ₊₁` when, for
+all `p` and `q` with `p + q = m` or `p + q = m + 1`, either `Hₚ(φ)` and `H_q(ψ)` are isomorphisms or
+`H_q(L)` and `H_q(L')` vanish. -/
+theorem isIso_homologyMap_tensorHom_succ (m : I)
+    (h : ∀ p q, p + q = m ∨ p + q = m + 1 →
+      IsIso (homologyMap φ p) ∧ IsIso (homologyMap ψ q) ∨
+        IsZero (L.homology q) ∧ IsZero (L'.homology q)) :
+    IsIso (homologyMap (tensorHom φ ψ) (m + 1)) := by
+  have key (F : ModuleCat.{u} R ⥤ ModuleCat.{u} R ⥤ ModuleCat.{u} R) [∀ M, (F.obj M).Additive]
+      (p q : I) (hpq : p + q = m ∨ p + q = m + 1) :
+      IsIso ((F.map (homologyMap φ p)).app (L.homology q) ≫
+        (F.obj (K'.homology p)).map (homologyMap ψ q)) := by
+    obtain ⟨_, _⟩ | ⟨h₁, h₂⟩ := h p q hpq
+    · infer_instance
+    · exact isIso_of_source_target_iso_zero _ ((F.obj _).map_isZero h₁).isoZero
+        ((F.obj _).map_isZero h₂).isoZero
+  have h₁ : IsIso (homologyKunnethShortComplexMap φ ψ m).τ₁ := by
+    rw [homologyKunnethShortComplexMap_τ₁]
+    -- the tensor product of graded objects is by definition `mapBifunctorMapMap` of `curriedTensor`
+    exact GradedObject.isIso_mapBifunctorMapMap _ _ _ _ _ fun p q hpq ↦
+      key (curriedTensor _) p q (.inr hpq)
+  have h₃ : IsIso (homologyKunnethShortComplexMap φ ψ m).τ₃ := by
+    rw [homologyKunnethShortComplexMap_τ₃]
+    exact GradedObject.isIso_mapBifunctorMapMap _ _ _ _ _ fun p q hpq ↦
+      key (Tor _ 1) p q (.inl hpq)
+  rw [← homologyKunnethShortComplexMap_τ₂]
+  exact ShortComplex.isIso₂_of_shortExact_of_isIso₁₃ _
+    (homologyKunnethShortComplex_shortExact K L m) (homologyKunnethShortComplex_shortExact K' L' m)
 
 end Naturality
 

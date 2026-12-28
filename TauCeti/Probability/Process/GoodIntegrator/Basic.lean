@@ -138,7 +138,7 @@ theorem IsGoodIntegrator.congr (hX : IsGoodIntegrator B X 𝓕 P) (h : ∀ t, X 
     IsGoodIntegrator B Y 𝓕 P := fun t ε hε ↦ by
   obtain ⟨C, hC⟩ := hX t ε hε
   refine ⟨C, fun V hV ↦ (measure_mono_ae ?_).trans (hC V hV)⟩
-  filter_upwards [V.integral_congr_ae (B := B) fun s (_ : s ≤ t) ↦ h s] with ω hω hC
+  filter_upwards [V.integral_apply_congr_ae (B := B) fun s (_ : s ≤ t) ↦ h s] with ω hω hC
   rwa [hω]
 
 /-- The sum of two good integrators is a good integrator. -/
@@ -224,8 +224,7 @@ theorem isGoodIntegrator_nat [IsFiniteMeasure P] {X : ℕ → Ω → F} {𝓕 : 
   refine isGoodIntegrator_iff_isBoundedInProbabilityAlong.2 fun n ↦
     isBoundedInProbabilityAlong_of_ae_exists_forall_norm_le (fun ⟨V, _⟩ ↦ ?_) (.of_forall fun ω ↦
       ⟨‖B‖ * ∑ k ∈ Finset.range n, ‖X (k + 1) ω - X k ω‖, fun ⟨V, hV⟩ ↦ ?_⟩)
-  · exact (V.memLp_integral_apply (p := 0) fun s _ ↦
-      memLp_zero_iff.2 ⟨hX s, measure_lt_top _ _⟩).aestronglyMeasurable.norm.aemeasurable
+  · exact (V.aestronglyMeasurable_integral (B := B) hX n).norm.aemeasurable
   rw [V.integral_apply_eq_sum_range, Finset.mul_sum]
   refine norm_sum_le_of_le _ fun k _ ↦ (B.le_opNorm₂ _ _).trans ?_
   gcongr
