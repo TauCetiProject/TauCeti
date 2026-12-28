@@ -111,6 +111,7 @@ bundles of finite rank over a compact base. Its inverse is `t ↦ (x ↦ (G x)�
 def clmEquivL
     (hG : Continuous fun z : TotalSpace F E ↦ TotalSpace.mk' F' z.proj (G z.proj z.snd)) :
     LpSection 𝕜 F E p μ ≃L[𝕜] LpSection 𝕜 F' E' p μ :=
+  -- CHECK: `_` for the family of operators in the two proofs is found from `continuous_hom_mk`.
   .equivOfInverse (clmApplyL p μ (fun x ↦ (G x : E x →L[𝕜] E' x)) (continuous_hom_mk hG))
     (clmApplyL p μ (fun x ↦ ((G x).symm : E' x →L[𝕜] E x))
       (continuous_hom_mk (G := fun x ↦ (G x).symm) (continuous_bundle_symm G hG)))

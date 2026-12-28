@@ -207,6 +207,7 @@ measurable multiplier `g : B → 𝕜` which is nonzero almost everywhere, and t
 multiplication by `g` is a linear isometric equivalence `L²(E, ν) ≃ₗᵢ[𝕜] L²(E, μ)`. Its inverse is
 multiplication by `g⁻¹`. The multiplier need not be bounded, nor bounded away from zero. -/
 def aeSMulWithDensityEquiv : LpSection 𝕜 F E 2 ν ≃ₗᵢ[𝕜] LpSection 𝕜 F E 2 μ :=
+  -- CHECK: the underscores for the hypotheses of `smulₗᵢ_smulₗᵢ` are solved by unification.
   have hμν := absolutelyContinuous_of_eq_withDensity_norm_sq hg hg₀ hν
   have hνμ := absolutelyContinuous_of_eq_withDensity hν
   have hg' : AEStronglyMeasurable (fun x ↦ (g x)⁻¹) ν := AEStronglyMeasurable.mono_ac hνμ hg.inv₀

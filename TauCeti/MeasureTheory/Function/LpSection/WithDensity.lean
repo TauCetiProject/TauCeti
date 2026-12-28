@@ -97,6 +97,8 @@ its inverse is multiplication by `g⁻¹` (`TauCeti.LpSection.smulWithDensityEqu
 def smulWithDensityEquiv (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯ˣ)
     (hν : ν = μ.withDensity fun x ↦ ENNReal.ofReal (‖(g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) x‖ ^ 2)) :
     LpSection ℂ F E 2 ν ≃ₗᵢ[ℂ] LpSection ℂ F E 2 μ :=
+  -- CHECK: the fibres carry inner products here and only norms in `aeSMulWithDensityEquiv`, so the
+  -- norm of `L²` built from the inner product has to unify with the one built from the norm.
   aeSMulWithDensityEquiv
     (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯).contMDiff.continuous.aestronglyMeasurable
     (.of_forall (unit_apply_ne_zero g)) hν

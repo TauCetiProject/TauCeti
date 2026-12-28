@@ -344,6 +344,8 @@ theorem continuous_modulus_of_continuous_adjoint_comp_self {X : Type*} [Topologi
   -- Hilbert space is continuous.
   have hi : Isometry (restrictScalarsIsometry 𝕜 E E ℝ ℝ) :=
     (restrictScalarsIsometry 𝕜 E E ℝ ℝ).isometry
+  -- CHECK: `hi.continuous.comp hT` and the goal both show `restrictScalarsIsometry` applied to an
+  -- operator, which has to unify with `restrictScalars ℝ`.
   refine hi.isEmbedding.continuous_iff.2 ?_
   refine (CFC.continuousOn_sqrt.comp_continuous (hi.continuous.comp hT) fun x ↦ ?_).congr
     fun x ↦ ?_

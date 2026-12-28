@@ -110,6 +110,7 @@ are continuous in charts. -/
 theorem isContinuousBundleMap_bundleIsoFiber :
     IsContinuousBundleMap 𝕜 F F' φ.symm
       fun y ↦ (bundleIsoFiber φ A y).toLinearIsometry.toContinuousLinearMap :=
+  -- CHECK: the fibre maps of the goal, coerced from isometric equivalences, unify with the lemma.
   isContinuousBundleMap_of_continuous φ.symm.continuous Φ.continuous
     (apply_mk_eq_mk_bundleIsoFiber hΦ)
 
