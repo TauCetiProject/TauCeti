@@ -14,10 +14,10 @@ public import TauCeti.CategoryTheory.Monoidal.CentralTwoRing
 
 Let `S` be a homogeneous multiplicative system in a central 2-ring `R` of a monoidal category `C`,
 see `TauCeti.CategoryTheory.Monoidal.CentralTwoRing`. Every member `s : X ⟶ Y` of `S` is the twist
-by `X` of a member `𝟙_ C ⟶ X⁻¹ ⊗ Y`, so `S` is twist multiplicative and the calculus of fractions of
-`TauCeti.CategoryTheory.Localization.Monoidal.Twist` applies. No new denominators appear between
-objects of `R`, so the localization `S⁻¹R` is a full subcategory of the localization of `C` at the
-twists of `S`.
+by `X` of a member `𝟙_ C ⟶ X⁻¹ ⊗ Y`, so `S` is twist multiplicative. If `C` is braided, the calculus
+of fractions of `TauCeti.CategoryTheory.Localization.Monoidal.Twist` applies. No new denominators
+appear between objects of `R`, so in this case the localization `S⁻¹R` is a full subcategory of the
+localization of `C` at the twists of `S`.
 
 ## Main results
 
@@ -77,6 +77,8 @@ theorem isTwistMultiplicative (hS : S.IsHomogeneousMultiplicativeSystem R) :
     have hX := hS.prop_source s hs
     have := ObjectProperty.IsCentralTwoRing.isInvertible hX
     obtain ⟨X', hX', ⟨e⟩, -⟩ := ObjectProperty.IsCentralTwoRing.exists_tensorIso hX
+    -- Choose `i : 𝟙_ C ≅ X' ⊗ X` so that `X ◁ i` is the isomorphism given by `e`. An arbitrary
+    -- isomorphism `X' ⊗ X ≅ 𝟙_ C` need not be compatible with `e` in this way.
     let i : 𝟙_ C ≅ X' ⊗ X := (tensorLeft X).preimageIso
       (ρ_ X ≪≫ (λ_ X).symm ≪≫ whiskerRightIso e.symm X ≪≫ α_ X X' X)
     have hi : X ◁ i.hom = (ρ_ X).hom ≫ (λ_ X).inv ≫ e.inv ▷ X ≫ (α_ X X' X).hom := by
@@ -87,6 +89,8 @@ theorem isTwistMultiplicative (hS : S.IsHomogeneousMultiplicativeSystem R) :
       (α_ X X' Y).symm ≪≫ whiskerRightIso e Y ≪≫ λ_ Y,
       hS.comp_mem _ _ (hS.of_isIso _ R.prop_unit (R.prop_tensor hX' hX))
         (hS.whiskerLeft_mem s hX' hs), ?_⟩
+    -- The twist by `X` of `i.hom ≫ X' ◁ s` is `s`: by the choice of `i` it is `s` tensored with
+    -- `e.inv` followed by `e.hom`.
     have h₁ : X ◁ X' ◁ s ≫ (α_ X X' Y).inv = (α_ X X' X).inv ≫ (X ⊗ X') ◁ s := by simp
     simp only [Iso.trans_hom, Iso.symm_hom, whiskerRightIso_hom, whiskerLeft_comp, hi,
       Category.assoc, Iso.inv_hom_id_assoc]
