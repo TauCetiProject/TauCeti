@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Hom.Lex
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Order.Prod.Lex.Basic
+public import TauCeti.Order.Sum.Order
 
 /-!
 # Order structure of binary products
@@ -20,6 +22,9 @@ level set of `f`. `Monotone.toLex_mk_comp` applies this to `x ↦ (f x, g (w x))
 `f` and `g` and a map `w` that is weakly increasing on every level set of `f`.
 `Prod.Lex.Ioo_toLex_toLex` describes the open interval between two pairs with the same first
 component.
+
+`OrderIso.finSuccProdLex k β` splits `Fin (k + 1) ×ₗ β` into the pairs with first component `0`,
+a copy of `β`, followed by the other pairs, a copy of `Fin k ×ₗ β`.
 -/
 
 public section
@@ -61,3 +66,42 @@ theorem Prod.Lex.Ioo_toLex_toLex {α β : Type*} [PartialOrder α] [Preorder β]
     exact ⟨e, ⟨hae rfl, heb rfl⟩, rfl, rfl⟩
   · rintro ⟨e, ⟨hae, heb⟩, rfl, rfl⟩
     exact ⟨⟨le_rfl, fun _ ↦ hae⟩, le_rfl, fun _ ↦ heb⟩
+
+namespace OrderIso
+
+/-- `Fin (k + 1) ×ₗ β` as the lexicographic sum of the pairs with first component `0` and the
+remaining pairs. This is `OrderIso.finSuccSumLex` in the first component. -/
+def finSuccProdLex (k : ℕ) (β : Type*) [Preorder β] :
+    Fin (k + 1) ×ₗ β ≃o β ⊕ₗ (Fin k ×ₗ β) :=
+  (Prod.Lex.prodLexCongr (finSuccSumLex k) (.refl β)).trans <|
+    (Prod.Lex.sumLexProdLexDistrib Unit (Fin k) β).trans <|
+      (Prod.Lex.uniqueProd Unit β).sumLexCongr (.refl _)
+
+variable {k : ℕ} {β : Type*} [Preorder β]
+
+/-- `OrderIso.finSuccProdLex` sends a pair with first component `0` to the left summand. -/
+@[simp]
+theorem finSuccProdLex_zero (b : β) :
+    finSuccProdLex k β (toLex (0, b)) = toLex (Sum.inl b) :=
+  (rfl)
+
+/-- `OrderIso.finSuccProdLex` sends a pair with first component `i.succ` to the right summand. -/
+@[simp]
+theorem finSuccProdLex_succ (i : Fin k) (b : β) :
+    finSuccProdLex k β (toLex (i.succ, b)) = toLex (Sum.inr (toLex (i, b))) :=
+  (rfl)
+
+/-- The inverse of `OrderIso.finSuccProdLex` sends `b` in the left summand to `(0, b)`. -/
+@[simp]
+theorem finSuccProdLex_symm_inl (b : β) :
+    (finSuccProdLex k β).symm (toLex (Sum.inl b)) = toLex (0, b) :=
+  (rfl)
+
+/-- The inverse of `OrderIso.finSuccProdLex` sends `(i, b)` in the right summand to
+`(i.succ, b)`. -/
+@[simp]
+theorem finSuccProdLex_symm_inr (q : Fin k ×ₗ β) :
+    (finSuccProdLex k β).symm (toLex (Sum.inr q)) = toLex ((ofLex q).1.succ, (ofLex q).2) :=
+  (rfl)
+
+end OrderIso
