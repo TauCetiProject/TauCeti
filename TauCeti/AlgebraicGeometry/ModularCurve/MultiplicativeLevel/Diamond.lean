@@ -7,16 +7,18 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.WeakArithmeticForm
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Units
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass.Level
 
 /-!
 # Diamonds on weak arithmetic modular forms
 
 The diamond operator of a unit `d` modulo `N` evaluates a rule on the marking `α ∘ [d]`.
 This is the action of `TauCeti.AlgebraicGeometry.ModuliProblem.multiplicativeLevelDiamondHom`
-on the marking of a Weierstrass equation. It commutes with changes of variables and base
-change, so acts on weak arithmetic forms over any commutative ring. Over a field with a
-primitive root, `MuMarkedWeierstrassCurve.ofPoint_units_smul` identifies it with multiplication
-of the marked point by `d`. This fixes the convention for comparison with analytic diamonds.
+on the marking of a Weierstrass equation (`MuMarkedWeierstrassCurve.level_units_smul`). It
+commutes with changes of variables and base change, so acts on weak arithmetic forms over any
+commutative ring. Over a field with a primitive root,
+`MuMarkedWeierstrassCurve.ofPoint_units_smul` identifies it with multiplication of the marked
+point by `d`. This fixes the convention for comparison with analytic diamonds.
 
 See Katz and Mazur, *Arithmetic Moduli of Elliptic Curves*, Chapter 4.
 -/
@@ -81,6 +83,31 @@ instance instSMulCommClassVariableChangeUnits :
 theorem map_units_smul (φ : A →+* B) : (d • X).map φ = d • X.map φ := by
   rw [map_def, map_def X]
   exact pullback_units_smul d X _ _ _
+
+section Level
+
+open Opposite TauCeti.AlgebraicGeometry.ModuliProblem
+
+variable {K : Type u} [CommRing K] [Algebra K A]
+
+/-- The diamond operators on level structures and on marked equations agree. -/
+@[simp]
+theorem ofLevel_multiplicativeLevelDiamondHom_app (W : WeierstrassCurve A) [W.IsElliptic]
+    (α : (multiplicativeLevel (Spec (.of K)) N).obj (op (W.toEllObjOver K))) :
+    ofLevel W ((multiplicativeLevelDiamondHom d).app _ α) = d • ofLevel W α :=
+  -- both sides have the curve `W`, so the transport of markings between them is the identity
+  ext_eqToHom rfl ((Category.comp_id _).trans
+    (multiplicativeLevelEquiv_multiplicativeLevelDiamondHom_app d _ α))
+
+/-- The level structure of a diamond translate of a marked equation. -/
+@[simp]
+theorem level_units_smul :
+    (d • X).level K = (multiplicativeLevelDiamondHom d).app _ (X.level K) := by
+  -- `d • X` and `X` have the same curve, so both sides are level structures on one object
+  refine ofLevel_injective X.curve ((ofLevel_level (d • X)).trans ?_)
+  rw [ofLevel_multiplicativeLevelDiamondHom_app, ofLevel_level]
+
+end Level
 
 /-- A diamond raises the distinguished section to any integer power representing the unit. -/
 theorem units_smul_ofSection

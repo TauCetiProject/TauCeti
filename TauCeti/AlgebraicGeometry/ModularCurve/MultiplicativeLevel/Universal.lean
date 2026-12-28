@@ -11,9 +11,9 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Representable
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass
 import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
-import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Weierstrass
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rep
 import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Representability
+import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass.Level
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -58,7 +58,7 @@ of functions is `R`.
 
 public section
 
-open CategoryTheory Limits MonoidalCategory Opposite AlgebraicGeometry WeierstrassCurve
+open CategoryTheory Limits MonoidalCategory AlgebraicGeometry WeierstrassCurve
 open TauCeti.AlgebraicGeometry TauCeti.GroupScheme TauCeti.WeierstrassChange
 open scoped TensorProduct
 
@@ -73,24 +73,6 @@ section Existence
 /-! ### Marked curves as objects of `Ell/K` with a level structure -/
 
 variable {A B : Type u} [CommRing A] [Algebra K A] [CommRing B] [Algebra K B]
-
-/-- A marking of an elliptic Weierstrass equation, as a structure of the multiplicative level
-problem. -/
-private noncomputable def levelStructure (W : WeierstrassCurve A) [W.IsElliptic]
-    (α : (mu (Spec (.of A)) N).X ⟶ (W.toEllipticCurveGeom.torsion N).X) [hα : IsMonHom α]
-    [hα' : IsClosedImmersion α.left] :
-    (ModuliProblem.multiplicativeLevel (Spec (.of K)) N).obj (op (W.toEllObjOver K)) :=
-  (ModuliProblem.multiplicativeLevelEquiv (W.toEllObjOver K)).symm ⟨α, hα, hα'⟩
-
-private theorem levelStructure_muHomPullback {W : WeierstrassCurve A} [W.IsElliptic]
-    {W' : WeierstrassCurve B} [W'.IsElliptic] (f : W'.toEllObjOver K ⟶ W.toEllObjOver K)
-    (α : (mu (Spec (.of A)) N).X ⟶ (W.toEllipticCurveGeom.torsion N).X) [IsMonHom α]
-    [IsClosedImmersion α.left] :
-    levelStructure (K := K) W' (EllipticCurveGeom.muHomPullback N f.isPullback f.zero_total α) =
-      (ModuliProblem.multiplicativeLevel (Spec (.of K)) N).map f.op (levelStructure W α) := by
-  refine (ModuliProblem.multiplicativeLevelEquiv (W'.toEllObjOver K)).injective (Subtype.ext ?_)
-  rw [ModuliProblem.multiplicativeLevelEquiv_map]
-  simp only [levelStructure, Equiv.apply_symm_apply]
 
 variable (D : (ModuliProblem.multiplicativeLevel (Spec (.of K)) N).RelRepData)
 
@@ -121,12 +103,12 @@ private theorem toEllObjOverMap_comp_toUniversalCurve {W : WeierstrassCurve A} [
 curve. -/
 private noncomputable def classifyingMap (X : MuMarkedWeierstrassCurve A N) :
     Spec (.of A) ⟶ (D.rep (universalObj K)).left :=
-  (D.classify (toUniversalCurve K X.curve) (levelStructure X.curve X.marking)).base
+  (D.classify (toUniversalCurve K X.curve) (X.level K)).base
 
 private theorem classifyingMap_comp_hom (X : MuMarkedWeierstrassCurve A N) :
     classifyingMap D X ≫ (D.rep (universalObj K)).hom = (toUniversalCurve K X.curve).base := by
   have h := congrArg EllObj.Hom.base (D.classify_comp_baseChangeFunctorHom
-    (toUniversalCurve K X.curve) (levelStructure X.curve X.marking))
+    (toUniversalCurve K X.curve) (X.level K))
   rwa [EllObj.comp_base, EllObj.baseChangeFunctorHom_base] at h
 
 private theorem classifyingMap_map (X : MuMarkedWeierstrassCurve A N) (φ : A →ₐ[K] B) :
@@ -138,13 +120,12 @@ private theorem classifyingMap_map (X : MuMarkedWeierstrassCurve A N) (φ : A �
       X.pullback (X.curve.map (φ : A →+* B)) f.isPullback f.zero_total := by
     rw [map_def]
     exact pullback_congr _ _ _ _ _ rfl (by simp [f])
-  have h : f ≫ D.classify (toUniversalCurve K X.curve) (levelStructure X.curve X.marking) =
+  have h : f ≫ D.classify (toUniversalCurve K X.curve) (X.level K) =
       D.classify (toUniversalCurve K (X.curve.map (φ : A →+* B)))
-        (levelStructure _ (EllipticCurveGeom.muHomPullback N f.isPullback f.zero_total
-          X.marking)) := by
-    rw [D.comp_classify, toEllObjOverMap_comp_toUniversalCurve, levelStructure_muHomPullback]
+        ((X.pullback _ f.isPullback f.zero_total).level K) := by
+    rw [D.comp_classify, toEllObjOverMap_comp_toUniversalCurve, level_pullback]
   rw [hX, ← toEllObjOverMap_base (W := X.curve) φ rfl]
-  -- the curve and the marking of a pullback are the given ones by definition
+  -- the curve of a pullback is the given one by definition
   exact (congrArg EllObj.Hom.base h.symm).trans (EllObj.comp_base _ _)
 
 private theorem classifyingMap_injective :
@@ -161,14 +142,13 @@ private theorem classifyingMap_injective :
   obtain ⟨W', β⟩ := Y
   dsimp only at hc
   subst hc
-  have hk : D.classify (toUniversalCurve K W) (levelStructure W α) =
-      D.classify (toUniversalCurve K W) (levelStructure W β) :=
+  have hk : D.classify (toUniversalCurve K W) (level K ⟨W, α⟩) =
+      D.classify (toUniversalCurve K W) (level K ⟨W, β⟩) :=
     EllObj.hom_ext_of_comp ((universalObj K).baseChangeFunctorHom (D.rep (universalObj K)))
       (by simp) h
-  have hs := D.map_classify_universal (toUniversalCurve K W) (levelStructure W α)
+  have hs := D.map_classify_universal (toUniversalCurve K W) (level K ⟨W, α⟩)
   rw [hk, D.map_classify_universal] at hs
-  exact mk_inj.mpr (congrArg Subtype.val
-    ((ModuliProblem.multiplicativeLevelEquiv _).symm.injective hs)).symm
+  rw [← ofLevel_level (K := K) ⟨W, α⟩, ← ofLevel_level (K := K) ⟨W, β⟩, hs]
 
 private theorem exists_classifyingMap_eq (b : Spec (.of A) ⟶ (D.rep (universalObj K)).left)
     (hb : b ≫ (D.rep (universalObj K)).hom ≫ (universalObj K).structureMap =
@@ -183,15 +163,13 @@ private theorem exists_classifyingMap_eq (b : Spec (.of A) ⟶ (D.rep (universal
   let k : W.toEllObjOver K ⟶ (universalObj K).baseChangeFunctor.obj (D.rep (universalObj K)) :=
     EllObj.Hom.lift ((universalObj K).baseChangeFunctorHom _) (toUniversalCurve K W) b
       (by rw [EllObj.baseChangeFunctorHom_base]; exact hW.symm)
-  let α := ModuliProblem.multiplicativeLevelEquiv (W.toEllObjOver K)
-    ((ModuliProblem.multiplicativeLevel (Spec (.of K)) N).map k.op (D.universal (universalObj K)))
-  have := α.property.1
-  have := α.property.2
-  refine ⟨⟨W, α.val⟩, ?_⟩
-  have hk : D.classify (toUniversalCurve K W) (levelStructure W α.val) = k :=
+  let α := (ModuliProblem.multiplicativeLevel (Spec (.of K)) N).map k.op
+    (D.universal (universalObj K))
+  refine ⟨ofLevel W α, ?_⟩
+  have hk : D.classify (toUniversalCurve K W) ((ofLevel W α).level K) = k :=
     D.hom_ext_universal
       ((D.classify_comp_baseChangeFunctorHom _ _).trans (EllObj.Hom.lift_comp _ _ _ _).symm)
-      ((D.map_classify_universal _ _).trans (Equiv.symm_apply_apply _ _))
+      ((D.map_classify_universal _ _).trans (level_ofLevel W α))
   exact (congrArg EllObj.Hom.base hk).trans (EllObj.Hom.lift_base _ _ _ _)
 
 end Existence

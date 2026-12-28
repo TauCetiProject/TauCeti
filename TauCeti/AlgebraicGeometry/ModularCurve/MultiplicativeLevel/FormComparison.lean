@@ -40,16 +40,12 @@ curve `Y_μ(N)`, so the functions of equations are too (`TauCeti.weakArithmeticF
 
 ## Main definitions
 
-* `TauCeti.MuMarkedWeierstrassCurve.level` and `TauCeti.MuMarkedWeierstrassCurve.ofLevel`: a marked
-  equation is an equation with a multiplicative level structure on its elliptic curve.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.weaklyHolomorphicForms.weakArithmeticFormsEquiv`: rules
   on elliptic curves are functions of equations.
 * `TauCeti.weakArithmeticFormsEquivYMu`: functions of equations are sections over `Y_μ(N)`.
 
 ## Main results
 
-* `TauCeti.MuMarkedWeierstrassCurve.ofLevel_map`: the pullback of level structures along an arrow
-  between equations is base change followed by a change of variables.
 * `weaklyHolomorphicForms.weakArithmeticFormsEquiv_comap_multiplicativeLevelDiamondHom`:
   the isomorphism commutes with the diamond operators.
 * `TauCeti.pullbackDifferentialPower_weakArithmeticFormsEquivYMu`: the section over `Y_μ(N)`
@@ -75,94 +71,6 @@ open AlgebraicGeometry AlgebraicGeometry.ModuliProblem AlgebraicGeometry.EllObj
 noncomputable section
 
 variable {K : Type u} [CommRing K] {N : ℕ} [NeZero N] {k : ℕ}
-
-namespace MuMarkedWeierstrassCurve
-
-section Level
-
-variable {A : Type u} [CommRing A] [Algebra K A]
-
-variable (K) in
-/-- The multiplicative level structure on the elliptic curve of a marked equation given by its
-marking. -/
-def level (X : MuMarkedWeierstrassCurve A N) :
-    (multiplicativeLevel (Spec (.of K)) N).obj (op (X.curve.toEllObjOver K)) :=
-  (multiplicativeLevelEquiv (X.curve.toEllObjOver K)).symm
-    ⟨X.marking, X.isMonHom, X.isClosedImmersion⟩
-
--- The body is exposed since the statements of `ofLevel_marking` and `level_ofLevel` typecheck only
--- if the curve of `ofLevel W α` unfolds to `W`.
-/-- The marked equation given by an equation `W` and a multiplicative level structure on its
-elliptic curve. -/
-@[expose, simps curve marking]
-def ofLevel (W : WeierstrassCurve A) [W.IsElliptic]
-    (α : (multiplicativeLevel (Spec (.of K)) N).obj (op (W.toEllObjOver K))) :
-    MuMarkedWeierstrassCurve A N where
-  curve := W
-  marking := (multiplicativeLevelEquiv _ α).val
-  isMonHom := (multiplicativeLevelEquiv _ α).property.1
-  isClosedImmersion := (multiplicativeLevelEquiv _ α).property.2
-
-/-- The marking recovered from the level structure of a marked equation. -/
-@[simp]
-theorem multiplicativeLevelEquiv_level (X : MuMarkedWeierstrassCurve A N) :
-    (multiplicativeLevelEquiv (X.curve.toEllObjOver K) (X.level K)).val = X.marking := by
-  simp [level]
-
-/-- A marked equation is recovered from its level structure. -/
-@[simp]
-theorem ofLevel_level (X : MuMarkedWeierstrassCurve A N) : ofLevel X.curve (X.level K) = X := by
-  simp [ofLevel, level]
-
-/-- A level structure is recovered from its marked equation. -/
-@[simp]
-theorem level_ofLevel (W : WeierstrassCurve A) [W.IsElliptic]
-    (α : (multiplicativeLevel (Spec (.of K)) N).obj (op (W.toEllObjOver K))) :
-    (ofLevel W α).level K = α :=
-  (multiplicativeLevelEquiv (W.toEllObjOver K)).symm_apply_apply α
-
-/-- A level structure on the curve of `W` is determined by its marked equation. -/
-theorem ofLevel_injective (W : WeierstrassCurve A) [W.IsElliptic] :
-    Function.Injective (ofLevel (K := K) (N := N) W) := fun α β h ↦ by
-  rw [← level_ofLevel W α, ← level_ofLevel W β]
-  exact eq_of_heq (congr_arg_heq (level K) h)
-
-/-- **Pullback of level structures between equations.** The pullback of a level structure `α` on the
-curve of `W` along the arrow given by `φ : A →ₐ[K] A'` and a change of variables `C` is the base
-change of `(W, α)` along `φ`, followed by `C`. -/
-theorem ofLevel_map {A' : Type u} [CommRing A'] [Algebra K A'] {W : WeierstrassCurve A}
-    [W.IsElliptic] {V : WeierstrassCurve A'} [V.IsElliptic] {φ : A →ₐ[K] A'}
-    {C : VariableChange A'} (hC : C • W.map (φ : A →+* A') = V)
-    (α : (multiplicativeLevel (Spec (.of K)) N).obj (op (W.toEllObjOver K))) :
-    ofLevel V ((multiplicativeLevel (Spec (.of K)) N).map (equationArrow (φ : A →+* A') C hC
-      (Spec.map_algHom_comp_map_algebraMap φ)).op α) = C • (ofLevel W α).map φ := by
-  let f := equationArrow (φ : A →+* A') C hC (Spec.map_algHom_comp_map_algebraMap φ)
-  have h : f.total ≫ W.toEllipticCurveGeomIso.hom =
-      V.toEllipticCurveGeomIso.hom ≫ projModelHom (φ : A →+* A') C hC := by simp [f]
-  refine Eq.trans ?_ ((ofLevel W α).pullback_eq_smul_map f.isPullback f.zero_total hC h)
-  -- both sides have the curve `V`, so the transport of markings between them is the identity
-  exact ext_eqToHom rfl ((Category.comp_id _).trans (multiplicativeLevelEquiv_map _ α))
-
-/-- The diamond operators on level structures and on marked equations agree. -/
-@[simp]
-theorem ofLevel_multiplicativeLevelDiamondHom_app (W : WeierstrassCurve A) [W.IsElliptic]
-    (d : (ZMod N)ˣ) (α : (multiplicativeLevel (Spec (.of K)) N).obj (op (W.toEllObjOver K))) :
-    ofLevel W ((multiplicativeLevelDiamondHom d).app _ α) = d • ofLevel W α :=
-  -- both sides have the curve `W`, so the transport of markings between them is the identity
-  ext_eqToHom rfl ((Category.comp_id _).trans
-    (multiplicativeLevelEquiv_multiplicativeLevelDiamondHom_app d _ α))
-
-/-- The level structure of a diamond translate of a marked equation. -/
-@[simp]
-theorem level_units_smul (d : (ZMod N)ˣ) (X : MuMarkedWeierstrassCurve A N) :
-    (d • X).level K = (multiplicativeLevelDiamondHom d).app _ (X.level K) := by
-  -- `d • X` and `X` have the same curve, so both sides are level structures on one object
-  refine ofLevel_injective X.curve ((ofLevel_level (d • X)).trans ?_)
-  rw [ofLevel_multiplicativeLevelDiamondHom_app, ofLevel_level]
-
-end Level
-
-end MuMarkedWeierstrassCurve
 
 namespace AlgebraicGeometry.ModuliProblem.weaklyHolomorphicForms
 
@@ -297,6 +205,7 @@ def weakArithmeticFormsEquivYMu :
 
 /-- The pullback of the section over `Y_μ(N)` attached to `f`, along the arrow classifying a marked
 equation `X = (W, α)`, is `f(W, α) ω_W^{⊗k}`. -/
+@[simp]
 theorem pullbackDifferentialPower_weakArithmeticFormsEquivYMu (f : weakArithmeticForms K N k)
     (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) :
     ((multiplicativeLevelRepresentableByYMu hN h4).homEquiv.symm

@@ -117,10 +117,9 @@ theorem smul_baseChange_invariantDifferential {V : WeierstrassCurve R'} [V.IsEll
   have h2 := globalChartDifferential_eq_smul _ V.toEllipticCurveGeomChart (ofModelIso _ e' he' h0')
     (𝟙 _) (𝟙 _) (Category.comp_id _) (Category.comp_id _)
   rw [variableChange_ofModelIso _ _ he' h0' hC (by simp [e']) rfl
-    (φ := (Scheme.ΓSpecIso (.of R')).inv.hom) (by simp), VariableChange.map_u, Units.coe_map] at h2
+    (φ := (Scheme.ΓSpecIso (.of R')).inv.hom) (by simp), VariableChange.map_u, Units.coe_map,
+    MonoidHom.coe_ofClass] at h2
   rw [invariantDifferential_def, invariantDifferential_def, h1, h2]
-  -- the value of a ring homomorphism regarded as a monoid homomorphism is its value
-  rfl
 
 end WeierstrassCurve
 

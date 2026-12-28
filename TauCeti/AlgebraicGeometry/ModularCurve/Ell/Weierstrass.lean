@@ -192,7 +192,6 @@ variable {B : Scheme.{u}}
 /-- **The arrow of a chart.** A pointed Weierstrass chart `c` of the curve of `X` gives an arrow of
 `Ell/B` to `X` from the elliptic curve of the equation of `c`, over the inclusion of the base of `c`
 into the base of `X`. -/
-@[expose, simps base total]
 def chartArrow (X : EllObj B) (c : PointedWeierstrassChart X.curve.structureMap X.curve.zero) :
     (⟨Spec c.ring, (c.baseIso.inv ≫ c.baseMap) ≫ X.structureMap,
       c.equation.toEllipticCurveGeom⟩ : EllObj B) ⟶ X where
@@ -204,9 +203,24 @@ def chartArrow (X : EllObj B) (c : PointedWeierstrassChart X.curve.structureMap 
   zero_total := (c.equation.zero_toEllipticCurveGeomIso_hom_assoc _).trans
     c.projModelZero_modelIso_inv_toTotal
 
+@[simp]
+theorem chartArrow_base (X : EllObj B)
+    (c : PointedWeierstrassChart X.curve.structureMap X.curve.zero) :
+    (X.chartArrow c).base = c.baseIso.inv ≫ c.baseMap :=
+  (rfl)
+
+@[simp]
+theorem chartArrow_total (X : EllObj B)
+    (c : PointedWeierstrassChart X.curve.structureMap X.curve.zero) :
+    (X.chartArrow c).total =
+      c.equation.toEllipticCurveGeomIso.hom ≫ c.modelIso.inv ≫ c.toTotal :=
+  (rfl)
+
 variable {A A' : Type u} [CommRing A] [CommRing A'] {W : WeierstrassCurve A} [W.IsElliptic]
   {V : WeierstrassCurve A'} [V.IsElliptic]
 
+-- The body is exposed since pullback of sections along this arrow has types which mention its base,
+-- and they match those of a pullback along `Spec φ` only if the base unfolds to `Spec φ`.
 /-- The arrow `(V/A') ⟶ (W/A)` of `Ell/B` over `Spec φ` given by a homomorphism `φ : A →+* A'` and a
 change of variables `C` with `C • W.map φ = V`. -/
 @[expose, simps base total]
