@@ -182,8 +182,12 @@ theorem extendByZero_sum {A S : Type*} [AddCommMonoid S] (s : Finset A)
 /-- Extension by zero commutes with scalar multiplication. -/
 @[simp]
 theorem extendByZero_smul {α : Type*} [SMulZeroClass α R] (c : α) :
-    (c • M).extendByZero er ec = c • M.extendByZero er ec :=
-  (extendByZero_map M er ec (f := fun x ↦ c • x) (smul_zero c)).symm
+    (c • M).extendByZero er ec = c • M.extendByZero er ec := by
+  -- Scalar multiplication is the entrywise map `x ↦ c • x`, which preserves zero.
+  have h : c • M = M.map fun x ↦ c • x := ext fun i j ↦ by rw [Matrix.smul_apply, map_apply]
+  rw [h, ← extendByZero_map _ _ _ (smul_zero c)]
+  ext i j
+  rw [map_apply, Matrix.smul_apply]
 
 /-- Extension by zero is multiplicative: extending the factors along embeddings that agree on the
 inner index extends the product. -/

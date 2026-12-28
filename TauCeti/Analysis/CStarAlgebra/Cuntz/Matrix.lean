@@ -13,6 +13,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Orthogonal
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
+import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
 # Cuntz comparison of matrix representatives
@@ -83,16 +84,22 @@ theorem cuntzLE_extendByZero_iff (e : m ↪ n) {a b : {a : CStarMatrix m m A // 
 
 /-- **Cuntz comparison in a corner.** For `i : n`, positive `a, b ∈ A` satisfy `a eᵢᵢ ≼ b eᵢᵢ`
 in `M_n(A)` exactly when `a ≼ b` in `A`. -/
-@[simp↓]
+@[simp]
 theorem cuntzLE_single_iff [DecidableEq n] (i : n) {a b : {a : A // 0 ≤ a}} :
-    CuntzLE ⟨singleNonUnitalStarAlgHom A i a, map_nonneg _ a.property⟩
-      ⟨singleNonUnitalStarAlgHom A i b, map_nonneg _ b.property⟩ ↔ CuntzLE a b :=
+    CuntzLE ⟨ofMatrix (Matrix.single i i (a : A)),
+        CStarMatrix.singleNonUnitalStarAlgHom_apply A i (a : A) ▸ map_nonneg _ a.property⟩
+      ⟨ofMatrix (Matrix.single i i (b : A)),
+        CStarMatrix.singleNonUnitalStarAlgHom_apply A i (b : A) ▸ map_nonneg _ b.property⟩ ↔
+      CuntzLE a b := by
   -- The `(i, i)` entry of `x⋆ (b eᵢᵢ) x` is `xᵢᵢ⋆ b xᵢᵢ`.
-  cuntzLE_map_iff_of_leftInverse (singleNonUnitalStarAlgHom A i) (r := fun y => y i i)
-    (by simpa only [ofMatrixL_symm_apply, ofMatrix_symm_apply] using
-      ofMatrixL.symm.continuous.matrix_elem i i)
-    (fun c => by simp only [singleNonUnitalStarAlgHom_apply_apply, and_self, ite_true])
-    fun x => star_mul_singleNonUnitalStarAlgHom_mul_apply x i b i i
+  have h : CuntzLE ⟨singleNonUnitalStarAlgHom A i a, map_nonneg _ a.property⟩
+      ⟨singleNonUnitalStarAlgHom A i b, map_nonneg _ b.property⟩ ↔ CuntzLE a b :=
+    cuntzLE_map_iff_of_leftInverse (singleNonUnitalStarAlgHom A i) (r := fun y => y i i)
+      (by simpa only [ofMatrixL_symm_apply, ofMatrix_symm_apply] using
+        ofMatrixL.symm.continuous.matrix_elem i i)
+      (fun c => by simp only [singleNonUnitalStarAlgHom_apply_apply, and_self, ite_true])
+      fun x => star_mul_singleNonUnitalStarAlgHom_mul_apply x i b i i
+  simpa only [CStarMatrix.singleNonUnitalStarAlgHom_apply] using h
 
 /-- **Simultaneously permuting rows and columns preserves the Cuntz class**: for a positive matrix
 `M ∈ M_n(A)` and a permutation `σ` of the indices, `[M_{σ i, σ j}]` and `M` are mutually Cuntz
@@ -153,17 +160,22 @@ private theorem rowMatrix_sqrt_mul_star (i₀ : n) (a : n → {a : A // 0 ≤ a}
     ofMatrix (updateRow (0 : Matrix n n A) i₀ fun i => CFC.sqrt (a i : A)) *
         star (ofMatrix (updateRow (0 : Matrix n n A) i₀ fun i => CFC.sqrt (a i : A))) =
       singleNonUnitalStarAlgHom A i₀ (∑ i, (a i : A)) := by
-  simp only [CStarMatrix.star_eq_conjTranspose, ofMatrix_updateRow_zero_mul_conjTranspose_self,
-    CFC.star_sqrt, CFC.sqrt_mul_sqrt_self _ (a _).property,
-    CStarMatrix.singleNonUnitalStarAlgHom_apply]
+  apply ofMatrix.symm.injective
+  simp only [ofMatrix_symm_mul, ofMatrix_symm_star, Equiv.symm_apply_apply,
+    updateRow_zero_mul_conjTranspose_self, CFC.star_sqrt,
+    CFC.sqrt_mul_sqrt_self _ (a _).property, CStarMatrix.singleNonUnitalStarAlgHom_apply]
 
 /-- For the row matrix `R` of the `aⱼ^{1/2}`, `R⋆ R = [aᵢ^{1/2} aⱼ^{1/2}]`. -/
 private theorem star_rowMatrix_sqrt_mul_apply (i₀ : n) (a : n → {a : A // 0 ≤ a}) (p q : n) :
     (star (ofMatrix (updateRow (0 : Matrix n n A) i₀ fun i => CFC.sqrt (a i : A))) *
         ofMatrix (updateRow (0 : Matrix n n A) i₀ fun i => CFC.sqrt (a i : A))) p q =
       CFC.sqrt (a p : A) * CFC.sqrt (a q : A) := by
-  rw [CStarMatrix.star_eq_conjTranspose, conjTranspose_ofMatrix_updateRow_zero_mul_self,
-    ofMatrix_apply, vecMulVec_apply, Pi.star_apply, CFC.star_sqrt]
+  have h (v : n → A) : star (ofMatrix (updateRow (0 : Matrix n n A) i₀ v)) *
+      ofMatrix (updateRow (0 : Matrix n n A) i₀ v) = ofMatrix (vecMulVec (star v) v) :=
+    ofMatrix.symm.injective <| by
+      simp only [ofMatrix_symm_mul, ofMatrix_symm_star, Equiv.symm_apply_apply,
+        conjTranspose_updateRow_zero_mul_self]
+  rw [h, ofMatrix_apply, vecMulVec_apply, Pi.star_apply, CFC.star_sqrt]
 
 /-- **A sum lies below the direct sum of its terms**: for positive `a₁, …, aₙ ∈ A` and `i₀ : n`,
 `(a₁ + ⋯ + aₙ) eᵢ₀ᵢ₀ ≼ diag(a₁, …, aₙ)` in `M_n(A)`. For `n = 2` this is `a + b ≼ a ⊕ b`. -/
