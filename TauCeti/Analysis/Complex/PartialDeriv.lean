@@ -68,15 +68,19 @@ theorem hasDerivAt_comp_update {f : (ι → ℂ) → E} {z : ι → ℂ} {i : ι
   simpa [comp_def] using
     (hf.hasFDerivAt.comp s (hasDerivAt_update z i s).hasFDerivAt).hasDerivAt
 
-/-- The restriction of an entire function to a line parallel to a coordinate axis is entire. -/
-theorem differentiable_comp_update {f : (ι → ℂ) → E} (hf : Differentiable ℂ f)
-    (z : ι → ℂ) (i : ι) : Differentiable ℂ fun s ↦ f (update z i s) :=
-  fun _ ↦ (hasDerivAt_comp_update (hf _)).differentiableAt
+/-- If `f` is differentiable at every point of the line through `z` parallel to the `i`-th
+coordinate axis, then its restriction to that line is entire. -/
+theorem differentiable_comp_update {f : (ι → ℂ) → E} (z : ι → ℂ) (i : ι)
+    (hf : ∀ s, DifferentiableAt ℂ f (update z i s)) :
+    Differentiable ℂ fun s ↦ f (update z i s) :=
+  fun s ↦ (hasDerivAt_comp_update (hf s)).differentiableAt
 
-/-- Replacing the `i`-th variable of an entire function by a constant gives an entire function. -/
-theorem differentiable_comp_update_const {f : (ι → ℂ) → E} (hf : Differentiable ℂ f)
-    (i : ι) (ζ : ℂ) : Differentiable ℂ fun z ↦ f (update z i ζ) := by
-  exact fun z ↦ (hf _).comp z ((hasFDerivAt_const ζ z).update_self i).differentiableAt
+/-- If `f` is differentiable at every point of the hyperplane `z i = ζ`, then replacing its `i`-th
+variable by `ζ` gives an entire function. -/
+theorem differentiable_comp_update_const {f : (ι → ℂ) → E} (i : ι) (ζ : ℂ)
+    (hf : ∀ z, DifferentiableAt ℂ f (update z i ζ)) :
+    Differentiable ℂ fun z ↦ f (update z i ζ) :=
+  fun z ↦ (hf z).comp z ((hasFDerivAt_const ζ z).update_self i).differentiableAt
 
 /-- The partial derivative `∂ᵢ f (z)` is the derivative of `f` restricted to the line through `z`
 parallel to the `i`-th coordinate axis. -/
@@ -140,12 +144,13 @@ theorem partialDeriv_comp_update_self (f : (ι → ℂ) → E) (i : ι) (ζ : �
   · simp [partialDeriv_apply, fderiv_zero_of_not_differentiableAt h]
 
 /-- Replacing the `i`-th variable by a constant commutes with the partial derivative `∂ⱼ` in
-another variable `j ≠ i`. -/
-theorem partialDeriv_comp_update_of_ne (hf : Differentiable ℂ f) {i j : ι} (hji : j ≠ i) (ζ : ℂ) :
+another variable `j ≠ i`, for `f` differentiable at every point of the hyperplane `z i = ζ`. -/
+theorem partialDeriv_comp_update_of_ne {i j : ι} (hji : j ≠ i) (ζ : ℂ)
+    (hf : ∀ z, DifferentiableAt ℂ f (update z i ζ)) :
     partialDeriv j (fun z ↦ f (update z i ζ)) = fun z ↦ partialDeriv j f (update z i ζ) := by
   ext z
-  rw [partialDeriv_eq_deriv_update (differentiable_comp_update_const hf i ζ z),
-    partialDeriv_eq_deriv_update (hf _), update_of_ne hji]
+  rw [partialDeriv_eq_deriv_update (differentiable_comp_update_const i ζ hf z),
+    partialDeriv_eq_deriv_update (hf z), update_of_ne hji]
   congr 1
   ext s
   rw [update_comm hji]
@@ -181,29 +186,31 @@ private theorem differentiableAt_fun_smul_iff {a : (ι → ℂ) → ℂ} {f : (�
   exact (inv_smul_smul₀ hw _).symm
 
 /-- A factor depending only on the `i`-th variable is a constant for `∂ⱼ` with `j ≠ i`:
-`∂ⱼ (c(zᵢ) f) = c(zᵢ) ∂ⱼ f`. This needs no differentiability of `f`, as `∂ⱼ` vanishes by convention
-where a function is not differentiable. -/
-theorem partialDeriv_fun_smul_of_ne {c : ℂ → ℂ} (hc : Differentiable ℂ c) (f : (ι → ℂ) → E)
+`∂ⱼ (c(zᵢ) f) = c(zᵢ) ∂ⱼ f`, for `c` differentiable wherever it is nonzero. This needs no
+differentiability of `f`, as `∂ⱼ` vanishes by convention where a function is not differentiable. -/
+theorem partialDeriv_fun_smul_of_ne {c : ℂ → ℂ} (hc : ∀ s, c s ≠ 0 → DifferentiableAt ℂ c s)
+    (f : (ι → ℂ) → E)
     {i j : ι} (hji : j ≠ i) :
     partialDeriv j (fun z ↦ c (z i) • f z) = fun z ↦ c (z i) • partialDeriv j f z := by
   ext z
-  have hci : DifferentiableAt ℂ (fun w : ι → ℂ ↦ c (w i)) z :=
-    (hc _).comp z (differentiableAt_apply i z)
+  have hci (h₀ : c (z i) ≠ 0) : DifferentiableAt ℂ (fun w : ι → ℂ ↦ c (w i)) z :=
+    (hc _ h₀).comp z (differentiableAt_apply i z)
   by_cases h : DifferentiableAt ℂ (fun z ↦ c (z i) • f z) z
   · rw [partialDeriv_eq_deriv_update h]
     simp only [update_of_ne hji.symm, deriv_fun_const_smul_field]
     rcases eq_or_ne (c (z i)) 0 with h₀ | h₀
     · simp [h₀]
-    · rw [partialDeriv_eq_deriv_update ((differentiableAt_fun_smul_iff hci h₀).1 h)]
+    · rw [partialDeriv_eq_deriv_update ((differentiableAt_fun_smul_iff (hci h₀) h₀).1 h)]
   · rcases eq_or_ne (c (z i)) 0 with h₀ | h₀
     · simp [partialDeriv_apply, fderiv_zero_of_not_differentiableAt h, h₀]
-    · have hf := (differentiableAt_fun_smul_iff hci h₀).not.1 h
+    · have hf := (differentiableAt_fun_smul_iff (hci h₀) h₀).not.1 h
       simp [partialDeriv_apply, fderiv_zero_of_not_differentiableAt h,
         fderiv_zero_of_not_differentiableAt hf]
 
 /-- A factor depending only on the `i`-th variable commutes with the iterated partial derivatives
-`∂ⱼ^m` in another variable `j ≠ i`. -/
-theorem iterate_partialDeriv_fun_smul_of_ne {c : ℂ → ℂ} (hc : Differentiable ℂ c)
+`∂ⱼ^m` in another variable `j ≠ i`, if it is differentiable wherever it is nonzero. -/
+theorem iterate_partialDeriv_fun_smul_of_ne {c : ℂ → ℂ}
+    (hc : ∀ s, c s ≠ 0 → DifferentiableAt ℂ c s)
     (f : (ι → ℂ) → E) {i j : ι} (hji : j ≠ i) (m : ℕ) :
     (partialDeriv j)^[m] (fun z ↦ c (z i) • f z) =
       fun z ↦ c (z i) • (partialDeriv j)^[m] f z := by
@@ -273,7 +280,8 @@ theorem iterate_partialDeriv_comp_update_of_ne (hf : Differentiable ℂ f) {i j 
   | zero => rfl
   | succ m ih =>
     rw [iterate_succ_apply', iterate_succ_apply', ih,
-      partialDeriv_comp_update_of_ne (differentiable_iterate_partialDeriv hf j m) hji]
+      partialDeriv_comp_update_of_ne hji ζ fun _ ↦
+        differentiable_iterate_partialDeriv hf j m _]
 
 /-- **Leibniz's rule** for `∂ᵢ^(n+1)` and the factor `zᵢ - a`:
 `∂ᵢ^(n+1) ((zᵢ - a) f) = (zᵢ - a) ∂ᵢ^(n+1) f + (n + 1) ∂ᵢ^n f`. -/

@@ -228,7 +228,7 @@ private theorem iterate_partialDeriv_listRem (hf : Differentiable ℂ f) (l : Li
     have hzero : (partialDeriv i)^[l.length + 1] (listRem i (partialDslope i f ζ) l) = 0 := by
       rw [iterate_succ_apply', ih hg, partialDeriv_zero_fun]
     rw [List.length_cons, hsplit,
-      iterate_partialDeriv_add (differentiable_comp_update_const hf i ζ) (by fun_prop),
+      iterate_partialDeriv_add (differentiable_comp_update_const i ζ fun _ ↦ hf _) (by fun_prop),
       hconst, iterate_partialDeriv_sub_smul_self hh, ih hg, hzero]
     ext z
     simp
@@ -539,7 +539,7 @@ theorem iterate_partialDeriv_partialModByMonic_of_ne (hf : Differentiable ℂ f)
     ext z
     simp [partialModByMonic_apply, sub_eq_add_neg]
   rw [hsplit, iterate_partialDeriv_add hf (by fun_prop),
-    iterate_partialDeriv_fun_smul_of_ne (c := fun s ↦ -P.eval s) (by fun_prop) _ hji,
+    iterate_partialDeriv_fun_smul_of_ne (c := fun s ↦ -P.eval s) (fun _ _ ↦ by fun_prop) _ hji,
     iterate_partialDeriv_partialDivByMonic_of_ne hf hji]
   ext z
   simp [partialModByMonic_apply, sub_eq_add_neg]
@@ -564,7 +564,7 @@ theorem partialModByMonic_apply_eq_zero (hP : P.Monic) (hf : Differentiable ℂ 
   let g : (ι → ℂ) → E := fun w ↦ f (update z i (w i))
   have := Fintype.ofFinite ι
   have hg : Differentiable ℂ g :=
-    (differentiable_comp_update hf z i).comp (differentiable_apply i)
+    (differentiable_comp_update z i fun _ ↦ hf _).comp (differentiable_apply i)
   have hg0 : partialModByMonic i g P = 0 := by
     refine (partialModByMonic_eq_zero_iff hP hg).2 fun ζ κ hκ w ↦ ?_
     have h₁ := congrFun (iteratedDeriv_comp_update hg i w κ) ζ

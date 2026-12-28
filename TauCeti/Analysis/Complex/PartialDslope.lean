@@ -149,14 +149,15 @@ theorem eq_partialDslope {g : (ι → ℂ) → E}
     (.of_forall hg)
     (.of_forall fun w ↦ sub_eq_of_eq_add' (hfg w).symm)).eq_of_nhds.symm
 
-/-- **Integral representation of the divided difference.** For an entire `f`,
+/-- **Integral representation of the divided difference.** For `f` differentiable at every point of
+the line through `z` parallel to the `i`-th coordinate axis,
 `partialDslope i f ζ z = ∫₀¹ ∂ᵢ f (update z i (ζ + t (z i - ζ))) dt`. -/
-theorem partialDslope_eq_integral [CompleteSpace E] (hf : Differentiable ℂ f)
-    (i : ι) (ζ : ℂ) (z : ι → ℂ) :
+theorem partialDslope_eq_integral [CompleteSpace E] (i : ι) (ζ : ℂ) (z : ι → ℂ)
+    (hf : ∀ s, DifferentiableAt ℂ f (update z i s)) :
     partialDslope i f ζ z =
       ∫ t in (0 : ℝ)..1, partialDeriv i f (update z i (ζ + t * (z i - ζ))) := by
   rw [partialDslope_apply, dslope_eq_integral_deriv isOpen_univ
-    (differentiable_comp_update hf z i).contDiff.contDiffOn (subset_univ _)]
+    (differentiable_comp_update z i hf).contDiff.contDiffOn (subset_univ _)]
   congr 1 with t
   rw [Complex.real_smul, (hasDerivAt_comp_update (hf _)).deriv]
 
@@ -189,7 +190,7 @@ theorem differentiable_partialDslope [Finite ι] [CompleteSpace E] (hf : Differe
   have heq : partialDslope i f ζ = fun q ↦
       ∫ t, (1 : ℂ) • F (q, φ t) ∂(volume.restrict (Ioc (0 : ℝ) 1)) := by
     ext q
-    rw [partialDslope_eq_integral hf, intervalIntegral.integral_of_le zero_le_one]
+    rw [partialDslope_eq_integral i ζ _ fun _ ↦ hf _, intervalIntegral.integral_of_le zero_le_one]
     refine setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ ?_
     simp [F, φ, projIcc_of_mem zero_le_one (Ioc_subset_Icc_self ht)]
   rw [heq]
@@ -217,7 +218,7 @@ theorem norm_partialDslope_le [CompleteSpace E] (hf : Differentiable ℂ f) (hζ
   have hR : 0 < R := (norm_nonneg ζ).trans_lt (hζ.trans_lt hrR)
   -- By the maximum modulus principle in the `i`-th variable, it suffices to bound the difference
   -- quotient on the circle `|s| = R`, where `|s - ζ| ≥ R - r`.
-  have hg := differentiable_comp_update (differentiable_partialDslope hf i ζ) z i
+  have hg := differentiable_comp_update z i fun _ ↦ differentiable_partialDslope hf i ζ _
   have hzi : z i ∈ closure (ball (0 : ℂ) R) := by
     rw [closure_ball 0 hR.ne', mem_closedBall_zero_iff]
     exact (norm_le_pi_norm z i).trans hz
@@ -301,7 +302,8 @@ theorem iterate_partialDeriv_partialDslope_eq_zero (hf : Differentiable ℂ f) {
   rw [Pi.zero_apply, ← hline]
   simp only [partialDslope_update]
   refine congrFun
-    (Differentiable.iteratedDeriv_dslope_eq_zero (differentiable_comp_update hf z i) ?_ ζ) (z i)
+    (Differentiable.iteratedDeriv_dslope_eq_zero (differentiable_comp_update z i fun _ ↦ hf _)
+      ?_ ζ) (z i)
   rw [iteratedDeriv_comp_update hf, he]
   funext _
   simp
