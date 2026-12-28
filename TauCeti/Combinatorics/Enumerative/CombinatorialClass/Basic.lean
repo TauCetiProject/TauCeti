@@ -411,11 +411,10 @@ private def listSuccEquiv (k n : ℕ) :
     | ⟨[], h⟩ => absurd h.1 (by simp)
     | ⟨a :: l, h⟩ => ⟨(⟨a, h.2.1 a List.mem_cons_self⟩,
         ⟨l, by simpa using h.1, fun b hb => h.2.1 b (List.mem_cons_of_mem a hb)⟩),
-        h.2.2⟩
+        by rw [size_prod]; simpa using h.2.2⟩
   invFun x := ⟨x.val.1.val :: x.val.2.val, by simp [x.val.2.property.1],
     List.forall_mem_cons.2 ⟨x.val.1.property, x.val.2.property.2⟩,
-    -- the weight of `a :: l` is `w a` plus that of `l` by definition of `List.sum`
-    x.property⟩
+    by simpa using (size_prod _ _ x.val).symm.trans x.property⟩
   left_inv := by
     rintro ⟨_ | ⟨a, l⟩, h⟩
     · simp at h
