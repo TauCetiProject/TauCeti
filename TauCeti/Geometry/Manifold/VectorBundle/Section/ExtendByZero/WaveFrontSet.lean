@@ -267,13 +267,8 @@ theorem microlocalSingularSet_restrictDualCLM {P : (Ω : Opens E) → 𝓓'(Ω, 
   ext p
   rw [mem_preimage, mem_microlocalSingularSet_iff, mem_microlocalSingularSet_iff,
     isMicrolocallyAt_restrictDualCLM_iff hP]
-  refine and_congr (not_congr ⟨fun h ↦ ?_, fun h ↦ ?_⟩) (by rw [CotangentBundle.openInclusion_def])
-  · ext v
-    exact (CotangentBundle.openInclusion_snd_apply U p v).trans (by rw [h]; rfl)
-  · ext v
-    have hv := (CotangentBundle.openInclusion_snd_apply U p _).symm.trans
-      (DFunLike.congr_fun h (Manifold.tangentSpaceOpenEquiv (I := I) p.proj v))
-    rwa [ContinuousLinearEquiv.symm_apply_apply] at hv
+  exact and_congr (not_congr (CotangentBundle.openInclusion_snd_eq_zero_iff U).symm)
+    (by rw [CotangentBundle.openInclusion_def])
 
 /-- **Microlocal smoothness of a restriction.** On a manifold without boundary, the restriction
 `T|_U` of `T` to an open subset `U` is microlocally smooth at a covector `ξ` at `x ∈ U` exactly when
