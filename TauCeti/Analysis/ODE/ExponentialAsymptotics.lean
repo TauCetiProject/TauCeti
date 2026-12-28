@@ -8,8 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Exp
-public import Mathlib.MeasureTheory.Integral.IntegrableOn
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Asymptotics.Volterra
@@ -41,7 +40,7 @@ whose kernel is bounded by `1`; `TauCeti.exists_volterra_solution_exp_sub_one` g
 differentiated twice directly, as in the proof of the Liouville–Green theorem
 `TauCeti.exists_liouvilleGreen_atTop`. For `re k < 0` the solution `u` for `-k`, with
 `exp (-k x) u(x) → 1`, is recessive, and reduction of order gives the dominant solution
-`v = 2k u ∫_b^x u⁻²`, whose normalization follows from dominated convergence.
+`v = -2k u ∫_b^x u⁻²`, whose normalization follows from dominated convergence.
 
 ## References
 
@@ -60,6 +59,8 @@ open Set Filter MeasureTheory
 open scoped Topology
 
 namespace TauCeti
+
+namespace ExponentialAsymptotics
 
 variable {a : ℝ} {k : ℂ} {g : ℝ → ℂ}
 
@@ -81,7 +82,7 @@ private lemma norm_kernel_le (hk : 0 ≤ k.re) {x v : ℝ} (hxv : x ≤ v) :
 
 /-- The Volterra equation for the relative error has a continuous solution `ε` with
 `|ε(x)| ≤ exp (∫ₓ^∞ |Φ|) - 1`. -/
-private lemma exists_volterra (hk : 0 ≤ k.re) {Φ : ℝ → ℂ}
+lemma exists_volterra (hk : 0 ≤ k.re) {Φ : ℝ → ℂ}
     (hΦi : ∀ x ∈ Ioi a, IntegrableOn Φ (Ioi x)) :
     ∃ ε : ℝ → ℂ, ContinuousOn ε (Ioi a) ∧
       (∀ x ∈ Ioi a, ε x = ∫ v in Ioi x,
@@ -188,7 +189,7 @@ private lemma hasDerivAt_variationOfParameters (hk : k ≠ 0) {G ε T I : ℝ �
 /-- **The solution for `0 ≤ re k`.** If `0 ≤ re k`, `k ≠ 0`, and `g` is continuous and integrable
 on the tails of `(a, ∞)`, then `v'' = (k² + g) v` has a solution on `(a, ∞)` with
 `‖exp (k x) v(x) - 1‖ ≤ exp (∫ₓ^∞ ‖g‖ / ‖k‖) - 1`, so that `exp (k x) v(x) → 1`. -/
-private lemma exists_of_nonneg_re (hk : k ≠ 0) (hkr : 0 ≤ k.re) (hgc : ContinuousOn g (Ioi a))
+lemma exists_of_nonneg_re (hk : k ≠ 0) (hkr : 0 ≤ k.re) (hgc : ContinuousOn g (Ioi a))
     (hgi : ∀ x ∈ Ioi a, IntegrableOn g (Ioi x)) :
     ∃ v v' : ℝ → ℂ, (∀ x ∈ Ioi a, HasDerivAt v (v' x) x ∧
       HasDerivAt v' ((k ^ 2 + g x) * v x) x) ∧
@@ -227,9 +228,10 @@ private lemma exists_of_nonneg_re (hk : k ≠ 0) (hkr : 0 ≤ k.re) (hgc : Conti
       rw [← Complex.exp_add]; ring_nf
     rw [hdec x hx]
     linear_combination (1 - T x / 2) * e1 + (I x / 2) * e2
+  have hGx (x : ℝ) : G x = -(g x / k) * (1 + ε x) := by simp [G, Φ]
   refine ⟨fun t ↦ Complex.exp (-(k * t)) * (1 - T t / 2) + Complex.exp (k * t) * I t / 2,
     fun t ↦ -k * Complex.exp (-(k * t)) * (1 - T t / 2) + k * Complex.exp (k * t) * I t / 2,
-    fun x hx ↦ hasDerivAt_variationOfParameters hk rfl
+    fun x hx ↦ hasDerivAt_variationOfParameters (gx := g x) hk (hGx x)
       (hasDerivAt_integral_Ioi_of_continuousOn (fun y hy ↦ (hint y hy).1) hGc hx)
       (hasDerivAt_integral_Ioi_of_continuousOn (fun y hy ↦ (hint y hy).2) hEc hx) (hdec x hx),
     fun x hx ↦ hW x hx ▸ hεle x hx, ?_⟩
@@ -276,7 +278,7 @@ private lemma integral_weighted_indicator_eq {b x : ℝ} (hx : b < x) (u : ℝ �
 
 /-- If `exp (k t) u(t) → 1` with `0 < re k`, the weighted primitive
 `exp (-2k x) ∫_b^x u⁻²` tends to `(2k)⁻¹`. -/
-private lemma tendsto_weighted_primitive {b : ℝ} (hk : 0 < k.re) {u : ℝ → ℂ} {M : ℝ}
+lemma tendsto_weighted_primitive {b : ℝ} (hk : 0 < k.re) {u : ℝ → ℂ} {M : ℝ}
     (huc : ContinuousOn u (Ici b)) (hb : ∀ t ≥ b, ‖((Complex.exp (k * t) * u t) ^ 2)⁻¹‖ ≤ M)
     (ha : Tendsto (fun t : ℝ ↦ Complex.exp (k * t) * u t) atTop (𝓝 1)) :
     Tendsto (fun x : ℝ ↦ Complex.exp (-(2 * k) * x) * ∫ t in b..x, (u t ^ 2)⁻¹)
@@ -325,7 +327,7 @@ private lemma tendsto_weighted_primitive {b : ℝ} (hk : 0 < k.re) {u : ℝ → 
 /-- **Reduction of order.** If `0 < re k` and `u` solves `u'' = (k² + g) u` on `(a, ∞)` with
 `exp (k x) u(x) → 1`, then for some `b > a` the function `w = 2k u ∫_b^x u⁻²` solves the same
 equation on `(b, ∞)`, with derivative `2k (u' ∫_b^x u⁻² + u⁻¹)`, and `exp (-k x) w(x) → 1`. -/
-private lemma exists_dominant (hk : 0 < k.re) {u u' : ℝ → ℂ}
+lemma exists_dominant (hk : 0 < k.re) {u u' : ℝ → ℂ}
     (hu : ∀ x ∈ Ioi a, HasDerivAt u (u' x) x ∧ HasDerivAt u' ((k ^ 2 + g x) * u x) x)
     (ha : Tendsto (fun x : ℝ ↦ Complex.exp (k * x) * u x) atTop (𝓝 1)) :
     ∃ b > a, (∀ x ∈ Ioi b,
@@ -379,30 +381,38 @@ private lemma exists_dominant (hk : 0 < k.re) {u u' : ℝ → ℂ}
 
 /-! ### The general case -/
 
+end ExponentialAsymptotics
+
+open ExponentialAsymptotics
+
+variable {a : ℝ} {k : ℂ} {g : ℝ → ℂ}
+
 /-- **Exponential normalization at infinity.** Let `k ≠ 0` be complex and let `g` be continuous
 on `(a, ∞)` and integrable on `(x, ∞)` for every `x > a`. Then the equation `v'' = (k² + g) v`
 has a solution `v`, `C²` on a ray `(b, ∞)` with `b ≥ a`, such that `exp (k x) v(x) → 1` as
 `x → ∞`. For `0 ≤ re k` one may take `b = a`. -/
 theorem exists_solution_tendsto_exp_mul (hk : k ≠ 0) (hgc : ContinuousOn g (Ioi a))
     (hgi : ∀ x ∈ Ioi a, IntegrableOn g (Ioi x)) :
-    ∃ b ≥ a, ∃ v : ℝ → ℂ, ContDiffOn ℝ 2 v (Ioi b) ∧
+    ∃ b ≥ a, (0 ≤ k.re → b = a) ∧ ∃ v : ℝ → ℂ, ContDiffOn ℝ 2 v (Ioi b) ∧
       (∀ x ∈ Ioi b, iteratedDeriv 2 v x = (k ^ 2 + g x) * v x) ∧
       Tendsto (fun x : ℝ ↦ Complex.exp (k * x) * v x) atTop (𝓝 1) := by
-  obtain ⟨b, hba, v, v', hv, hlim⟩ : ∃ b ≥ a, ∃ v v' : ℝ → ℂ,
+  obtain ⟨b, hba, heq, v, v', hv, hlim⟩ :
+      ∃ b ≥ a, (0 ≤ k.re → b = a) ∧ ∃ v v' : ℝ → ℂ,
       (∀ x ∈ Ioi b, HasDerivAt v (v' x) x ∧ HasDerivAt v' ((k ^ 2 + g x) * v x) x) ∧
       Tendsto (fun x : ℝ ↦ Complex.exp (k * x) * v x) atTop (𝓝 1) := by
     rcases le_or_gt 0 k.re with hkr | hkr
     · obtain ⟨v, v', hv, -, hlim⟩ := exists_of_nonneg_re hk hkr hgc hgi
-      exact ⟨a, le_rfl, v, v', hv, hlim⟩
+      exact ⟨a, le_rfl, fun _ ↦ rfl, v, v', hv, hlim⟩
     · -- The solution for `-k` is recessive; reduction of order gives the dominant one.
       have hneg : 0 < (-k).re := by simpa using hkr
       obtain ⟨u, u', hu, -, ha⟩ := exists_of_nonneg_re (neg_ne_zero.2 hk) hneg.le hgc hgi
       obtain ⟨b, hb, hw, hwlim⟩ := exists_dominant hneg (by simpa using hu) ha
-      exact ⟨b, hb.le, _, _, fun x hx ↦ by simpa only [neg_sq] using hw x hx,
+      exact ⟨b, hb.le, fun h ↦ (hkr.not_ge h).elim, _, _,
+        fun x hx ↦ by simpa only [neg_sq] using hw x hx,
         by simpa only [neg_neg] using hwlim⟩
   have hsub : Ioi b ⊆ Ioi a := Ioi_subset_Ioi hba
   obtain ⟨hc, hd⟩ := contDiffOn_two_of_hasDerivAt (q := fun x ↦ k ^ 2 + g x) isOpen_Ioi
     (continuousOn_const.add (hgc.mono hsub)) (fun x hx ↦ (hv x hx).1) fun x hx ↦ (hv x hx).2
-  exact ⟨b, hba, v, hc, hd, hlim⟩
+  exact ⟨b, hba, heq, v, hc, hd, hlim⟩
 
 end TauCeti

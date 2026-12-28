@@ -137,6 +137,17 @@ private lemma contDiffOn_spheroidalWeight : ContDiffOn ℝ 2 spheroidalWeight (I
     simpa using (Real.sqrt_pos.2 (lt_of_le_of_ne (by nlinarith [mem_Ioi.1 hx])
       (hq x hx).symm)).ne'
 
+private lemma inv_sqrt_eq_mul_spheroidalWeight {x : ℝ} (hx : 2 < x) :
+    (↑(√(1 - x ^ (-(2 : ℝ)))) : ℂ)⁻¹ = (x : ℂ) * spheroidalWeight x := by
+  have hx0 : 0 < x := by linarith
+  have h : x ^ 2 - 1 = x ^ 2 * (1 - (x ^ 2)⁻¹) := by field_simp
+  have hs : √(x ^ 2 - 1) = x * √(1 - x ^ (-(2 : ℝ))) := by
+    simp only [h, Real.sqrt_mul (sq_nonneg x), Real.sqrt_sq hx0.le,
+      Real.rpow_neg hx0.le, Real.rpow_two]
+  have hxC : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx0.ne'
+  simp only [spheroidalWeight, hs, ofReal_mul, mul_inv]
+  rw [← mul_assoc, mul_inv_cancel₀ hxC, one_mul]
+
 /-- `x / √(x² - 1) → 1` as `x → ∞`. -/
 private lemma tendsto_mul_spheroidalWeight_atTop :
     Tendsto (fun x : ℝ ↦ (x : ℂ) * spheroidalWeight x) atTop (𝓝 1) := by
@@ -147,12 +158,7 @@ private lemma tendsto_mul_spheroidalWeight_atTop :
     simpa using tendsto_ofReal_iff.2 (hs.inv₀ one_ne_zero)
   refine hi.congr' ?_
   filter_upwards [eventually_gt_atTop (2 : ℝ)] with x hx
-  have hx0 : 0 < x := by linarith
-  rw [spheroidalWeight, ← Complex.ofReal_inv, ← Complex.ofReal_inv, ← Complex.ofReal_mul,
-    Complex.ofReal_inj, Real.rpow_neg hx0.le, Real.rpow_two]
-  have h : x ^ 2 - 1 = x ^ 2 * (1 - (x ^ 2)⁻¹) := by field_simp
-  rw [h, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hx0.le, mul_inv, ← mul_assoc,
-    mul_inv_cancel₀ hx0.ne', one_mul]
+  exact inv_sqrt_eq_mul_spheroidalWeight hx
 
 /-- **Back from the normal form.** If `k² = -γ²` and `v` is `C²` on `(b, ∞)`, `b ≥ 1`, with
 `v'' = (k² + q) v` for the potential `q` of the normal form, then `w = v / √(x² - 1)` solves the
@@ -216,7 +222,7 @@ theorem exists_spheroidal_solution_tendsto_atTop (lam μ : ℂ) {γ : ℂ} (hγ 
   have hksq : k ^ 2 = -γ ^ 2 := by
     rw [show k ^ 2 = s ^ 2 * I ^ 2 * γ ^ 2 by ring, hs, I_sq]
     ring
-  obtain ⟨b, hb1, v, hvc, hv2, hvlim⟩ := exists_solution_tendsto_exp_mul (a := 1) hk
+  obtain ⟨b, hb1, -, v, hvc, hv2, hvlim⟩ := exists_solution_tendsto_exp_mul (a := 1) hk
     (continuousOn_spheroidalPotential lam μ) fun x hx ↦ integrableOn_spheroidalPotential lam μ hx
   set w : ℝ → ℂ := fun t ↦ spheroidalWeight t * v t
   refine ⟨b, hb1, w, (contDiffOn_spheroidalWeight.mono (Ioi_subset_Ioi hb1)).mul hvc,
