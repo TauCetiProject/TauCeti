@@ -160,6 +160,7 @@ theorem edgeResidue_explicitCup11_explicitInfl1
 
 /-- **The residue of a product with `y` on the right**: `∂_y (inf x ⌣ y) = -x`, the product being
 formed with the opposite of the pairing `μ`. -/
+@[simp]
 theorem edgeResidue_explicitCup11_explicitInfl1_left
     (x : H1 (G ⧸ N) (FixedPoints.addSubgroup N A)) :
     edgeResidue N μ hμ hequiv hy

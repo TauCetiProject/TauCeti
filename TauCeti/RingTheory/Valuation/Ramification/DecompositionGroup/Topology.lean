@@ -10,8 +10,8 @@ public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inert
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.Topology.Algebra.MulAction.Discrete
-import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 /-!
@@ -42,7 +42,7 @@ what makes the corresponding quotients of `Γ` Hausdorff.
 * `ValuationSubring.isOpen_stabilizer_residueField`: the stabilizers of the action of the
   decomposition subgroup on the residue field are open, for an algebraic extension `L / K`.
 * `ValuationSubring.compactSpace_decompositionSubgroup`,
-  `ValuationSubring.compactSpace_inertiaSubgroup`: Mathlib's two subgroups are compact, for a Galois
+  `ValuationSubring.compactSpace_inertiaSubgroup`: Mathlib's two subgroups are compact, for a normal
   extension `L / K`.
 
 ## Provenance
@@ -152,14 +152,14 @@ theorem isOpen_stabilizer_residueField {K L : Type*} [Field K] [Field L] [Algebr
   rw [MulAction.mem_stabilizer_iff, ← IsLocalRing.ResidueField.residue_smul]
   exact congrArg _ (Subtype.ext (MulAction.mem_stabilizer_iff.1 (Subgroup.mem_subgroupOf.1 hd)))
 
-/-- The decomposition subgroup of a valuation subring of a Galois extension is compact. -/
+/-- The decomposition subgroup of a valuation subring of a normal extension is compact. -/
 instance compactSpace_decompositionSubgroup {K L : Type*} [Field K] [Field L] [Algebra K L]
-    [IsGalois K L] (B : ValuationSubring L) : CompactSpace (B.decompositionSubgroup K) :=
+    [Normal K L] (B : ValuationSubring L) : CompactSpace (B.decompositionSubgroup K) :=
   isCompact_iff_compactSpace.1 B.isClosed_decompositionSubgroup.isCompact
 
-/-- The inertia subgroup of a valuation subring of a Galois extension is compact. -/
+/-- The inertia subgroup of a valuation subring of a normal extension is compact. -/
 instance compactSpace_inertiaSubgroup {K L : Type*} [Field K] [Field L] [Algebra K L]
-    [IsGalois K L] (B : ValuationSubring L) : CompactSpace (B.inertiaSubgroup K) :=
+    [Normal K L] (B : ValuationSubring L) : CompactSpace (B.inertiaSubgroup K) :=
   have : CompactSpace (B.inertiaGroup (L ≃ₐ[K] L)) :=
     isCompact_iff_compactSpace.1 B.isClosed_inertiaGroup_algEquiv.isCompact
   (B.inertiaSubgroupEquiv K).symm.toHomeomorph.compactSpace

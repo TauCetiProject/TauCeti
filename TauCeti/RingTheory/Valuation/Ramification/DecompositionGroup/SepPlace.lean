@@ -216,6 +216,13 @@ theorem galoisResidueEquiv_mk (d : w.place.decompositionSubgroup K) :
   exact (congrArg _ (ContinuousMulEquiv.quotientCongr_mk _ _ _ _ d)).trans
     (ContinuousMonoidHom.quotientKerEquivOfSurjective_apply_mk _ _ _)
 
+/-- The inverse of `galoisResidueEquiv` sends the image of `d` under `galoisResidueHom` to the class
+of `d`. -/
+@[simp]
+theorem galoisResidueEquiv_symm_galoisResidueHom (d : w.place.decompositionSubgroup K) :
+    w.galoisResidueEquiv.symm (w.galoisResidueHom d) = d := by
+  rw [← galoisResidueEquiv_mk, ContinuousMulEquiv.symm_apply_apply]
+
 end SepPlace
 
 end ValuationSubring

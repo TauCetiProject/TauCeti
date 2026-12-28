@@ -13,8 +13,8 @@ public import TauCeti.RingTheory.Valuation.Center
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
-import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.FieldTheory.Galois.Profinite
 import TauCeti.RingTheory.Invariant.Etale
 import TauCeti.RingTheory.Invariant.Galois
 import TauCeti.RingTheory.Invariant.Profinite.Inertia
@@ -114,8 +114,6 @@ theorem map_inertiaGroup_restrictNormalHom (M : IntermediateField K L) [Normal K
   have := hQ.isPrime
   have : IsGalois K M := {}
   have hQC : (B.comap (algebraMap M L)).IsCenteredAt (Q.under C) := hQ.under.comap
-  have : CompactSpace M.fixingSubgroup :=
-    isCompact_iff_compactSpace.1 (InfiniteGalois.fixingSubgroup_isClosed M).isCompact
   have : Algebra.IsInvariant C D M.fixingSubgroup := ⟨fun x hx ↦ by
     have hxM : (x : L) ∈ M := by
       rw [← InfiniteGalois.fixedField_fixingSubgroup M]
@@ -161,10 +159,10 @@ private theorem exists_valuation_algebraMap_eq_of_isIntegral [IsDiscreteValuatio
   have : Module.Finite O S := Module.IsNoetherian.finite O S
   have : Algebra.EssFiniteType O S := inferInstance
   have : IsDomain S := inferInstance
-  have : SMulCommClass H S C := ⟨fun h s c ↦ by
-    rw [Algebra.smul_def, Algebra.smul_def, smul_mul']
-    exact congrArg (· * _) (s.property h)⟩
-  have : Algebra.IsInvariant S C H := ⟨fun c hc ↦ ⟨⟨c, hc⟩, rfl⟩⟩
+  -- given by name, as the instance search times out in this context
+  have : SMulCommClass H S C := instSMulCommClassSubtypeMemSubalgebraSubalgebra O C H
+  have : Algebra.IsInvariant S C H :=
+    inferInstanceAs (Algebra.IsInvariant (FixedPoints.subalgebra O C H) C H)
   have : FaithfulSMul S C := (faithfulSMul_iff_algebraMap_injective S C).2 Subtype.val_injective
   have hunr := Ideal.isUnramifiedAt_under_of_inertia_le (R := O) (S := S) H Q hQH
   obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible O
@@ -222,10 +220,11 @@ variable [Algebra (ResidueField O) (ResidueField B)]
   (hk : ∀ a : O, algebraMap (ResidueField O) (ResidueField B) (residue O a) =
     residue B ⟨algebraMap K L a, mem_comap.1 (hB.ge a.property)⟩)
 
+omit [IsGalois K L] in
 include hk in
 /-- The place `B` has a centre `Q` on the integral closure of `O`, which is a maximal ideal over
 that of `O`, and the residue field of `B` is the residue ring of `Q`. -/
-private theorem exists_quotientEquivResidueField :
+private theorem exists_quotientEquivResidueField [Algebra.IsAlgebraic K L] :
     ∃ (Q : Ideal (integralClosure O L)) (hQ : B.IsCenteredAt Q)
       (_ : Q.LiesOver (maximalIdeal O)) (_ : Q.IsMaximal)
       (e : (integralClosure O L ⧸ Q) ≃+* ResidueField B),

@@ -129,8 +129,8 @@ theorem kummerCoeffInvariantsEquiv_galoisResidueEquiv_symm_smul
     w.kummerCoeffInvariantsEquiv hn (w.galoisResidueEquiv.symm g • ζ) =
       g • w.kummerCoeffInvariantsEquiv hn ζ := by
   obtain ⟨d, rfl⟩ := w.galoisResidueHom_surjective g
-  rw [← galoisResidueEquiv_mk, ContinuousMulEquiv.symm_apply_apply, galoisResidueEquiv_mk,
-    kummerCoeffInvariantsEquiv_apply, kummerCoeffInvariantsEquiv_apply,
+  rw [galoisResidueEquiv_symm_galoisResidueHom, kummerCoeffInvariantsEquiv_apply,
+    kummerCoeffInvariantsEquiv_apply,
     coe_quotient_smul_fixedPoints_addSubgroup, coe_smul_fixedPoints_addSubgroup,
     kummerCoeffResidueEquiv_smul]
 
@@ -274,8 +274,7 @@ theorem resCupInvariants_kummerMap_bijective {ϖ : O} (hϖ : Irreducible ϖ) {a 
       fun φ ↦ ?_
   simp only [cocyclesMap1_apply, AddMonoidHom.id_apply, ContinuousMonoidHom.subgroupSubtype_apply]
   -- `m` generates the roots of unity, and `x ↦ m ⊗ x` identifies them with their tensor square
-  have : IsAddCyclic (KummerCoeff K n) := isAddCyclic_of_injective
-    (kummerCoeffAddEquivZMod (isUnit_natCast hn)).toAddMonoidHom (AddEquiv.injective _)
+  have : NeZero n := ⟨by rintro rfl; simp at hn⟩
   obtain ⟨m, hm⟩ := IsAddCyclic.exists_generator (α := KummerCoeff K n)
   have hbij := tmulPairing_bijective (G := AbsoluteGaloisGroup K) hm
   let e := AddEquiv.ofBijective _ hbij
@@ -304,6 +303,7 @@ theorem resCupInvariants_kummerMap_bijective {ϖ : O} (hϖ : Irreducible ϖ) {a 
 
 /-! ### The residue map -/
 
+omit [IsDiscreteValuationRing O] in
 /-- The restrictions to inertia of the Kummer classes of two uniformizers agree. -/
 private theorem explicitRes1_inertia_kummerMap_congr {ϖ ϖ' : O} (hϖ : Irreducible ϖ)
     (hϖ' : Irreducible ϖ') {a a' : Kˣ} (ha : (a : K) = ϖ) (ha' : (a' : K) = ϖ') :
@@ -313,7 +313,7 @@ private theorem explicitRes1_inertia_kummerMap_congr {ϖ ϖ' : O} (hϖ : Irreduc
     explicitRes1 (w.place.decompositionSubgroup K) (KummerCoeff K n) (w.place.inertiaSubgroup K)
       (explicitRes1 (AbsoluteGaloisGroup K) (KummerCoeff K n) (w.place.decompositionSubgroup K)
         (kummerMap K n (isUnit_natCast hn) a').toAdd) := by
-  obtain ⟨u, hu⟩ := IsDiscreteValuationRing.associated_of_irreducible O hϖ hϖ'
+  obtain ⟨u, hu⟩ := ValuationRing.unique_irreducible hϖ hϖ'
   have hau : a' = a * ((O.unitGroupMulEquiv.symm u : O.unitGroup) : Kˣ) :=
     Units.ext (by simp [ha, ha', ← hu])
   rw [hau, map_mul, toAdd_mul, map_add, map_add,
@@ -389,6 +389,7 @@ theorem residueH2_surjective : Function.Surjective (w.residueH2 hn) := by
     (a := Units.mk0 _ (by simpa using hϖ.ne_zero)) rfl u).trans (congrArg Multiplicative.toAdd hb)⟩
 
 /-- **The residue vanishes on products of two units.** -/
+@[simp]
 theorem residueH2_explicitCup11_kummerMap_coe_kummerMap_coe (u v : O.unitGroup) :
     w.residueH2 hn (explicitCup11 _ _ _ _ (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n))
       continuous_of_discreteTopology smul_tmulPairing
