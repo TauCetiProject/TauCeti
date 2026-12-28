@@ -102,14 +102,13 @@ private theorem exists_swap_fixing_tensorPowerBasis (f : Fin d → Fin n) {X : F
   rw [permTensorAction_tensorPowerBasis, Equiv.symm_swap]
   exact congrArg _ (funext (Equiv.apply_swap_eq_self hfij))
 
-/-- **Non-faithfulness above the threshold.**  If `n < d`, the algebra map over a nontrivial
-commutative semiring is not injective: it identifies the sums of even and odd permutations. -/
+/-- **Non-faithfulness above the threshold.**  Over a nontrivial commutative semiring, the
+algebra map `R[S_d] → End((Rⁿ)^{⊗d})` is not injective when `n < d`. -/
 theorem permTensorActionAlgHom_not_injective_of_lt [Nontrivial R] (h : n < d) :
     ¬Function.Injective (permTensorActionAlgHom R n d) := by
   classical
   intro hinj
-  let a (s : ℤˣ) := ∑ σ : Equiv.Perm (Fin d) with Equiv.Perm.sign σ = s,
-    MonoidAlgebra.of R _ σ
+  let a (s : ℤˣ) := ∑ σ ∈ Equiv.Perm.ofSign (α := Fin d) s, MonoidAlgebra.of R _ σ
   have heq : a 1 = a (-1) := by
     apply hinj
     refine (tensorPowerBasis R n d).ext fun f => ?_
@@ -128,6 +127,7 @@ theorem permTensorActionAlgHom_not_injective_of_lt [Nontrivial R] (h : n < d) :
 /-- **The faithfulness threshold.**  Over a nontrivial commutative semiring, the algebra map
 `R[S_d] → End((Rⁿ)^{⊗d})` is injective exactly when the tensor degree does not exceed the
 dimension. -/
+@[simp]
 theorem permTensorActionAlgHom_injective_iff [Nontrivial R] :
     Function.Injective (permTensorActionAlgHom R n d) ↔ d ≤ n :=
   ⟨fun hinj => not_lt.mp fun h => permTensorActionAlgHom_not_injective_of_lt h hinj,
