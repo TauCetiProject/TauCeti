@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Algebra.Operations
 public import TauCeti.Algebra.Module.Submodule.Modification.Basic
 public import TauCeti.Algebra.Module.Submodule.Saturation
-import TauCeti.Algebra.Algebra.Operations
 import TauCeti.RingTheory.Ideal.Colon
 
 /-!
@@ -44,7 +43,7 @@ theorem exists_pow_smul_mul_le_of_forall_prime (hI : I.FG) (hmul : (M * M).FG)
     exists_pow_smul_le_of_forall_prime hI fun p _ hp ↦
       hmul.exists_smul_mem_of_le_saturation (h p hp)
   refine ⟨c + 1, ?_⟩
-  rw [ideal_smul_mul_ideal_smul, ← Submodule.mul_smul]
+  rw [smul_mul_smul_comm, ← Submodule.mul_smul]
   -- Of the two factors of I^(c+1), use c powers to clear the product and reserve one.
   have he : I ^ (c + 1) * I ^ (c + 1) = I * I ^ (c + 1) * I ^ c := by
     rw [pow_succ' I c]
