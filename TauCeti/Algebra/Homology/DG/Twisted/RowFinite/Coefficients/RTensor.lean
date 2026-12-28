@@ -22,8 +22,10 @@ commutative ring `R`, let `ℳ` be a DG right module and `N` an `R`-module. The 
 with coefficients in the DG right module `ℳ ⊗[R] N` (`TauCeti.IsDGRightModule.rTensor`) is the
 termwise tensor product with `N` of the twisted complex with coefficients in `ℳ`
 (`TauCeti.RowFiniteTwistingCocycle.coefficientCochainComplexRTensorIso`): a coefficient vector `f`
-of `ℳ` and an element `y` of `N` give the vector `x ↦ f x ⊗ y`. The same holds for each stage `F_p`
-of the index filtration (`TauCeti.RowFiniteTwistingCocycle.indexCochainComplexRTensorIso`), and the
+of `ℳ` and an element `y` of `N` give the vector `x ↦ f x ⊗ y`. If `m` is one-sided, meaning that
+`m x y = 0` whenever `ind x ≤ ind y`, the stages `F_p` of the index filtration are subcomplexes.
+The same identification then holds for each stage
+(`TauCeti.RowFiniteTwistingCocycle.indexCochainComplexRTensorIso`), and the
 two identifications are compatible with the inclusion of `F_p`
 (`TauCeti.RowFiniteTwistingCocycle.map_indexCochainComplexι_comp_rTensorIso_hom`). No flatness of
 `N` is needed, since `F_p` is a direct summand of the twisted complex in each degree.

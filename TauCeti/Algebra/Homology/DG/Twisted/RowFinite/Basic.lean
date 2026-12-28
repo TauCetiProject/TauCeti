@@ -176,11 +176,7 @@ theorem iSup_rowFiniteTotalGrading_eq_top :
         (DirectSum.sum_support_decompose 𝒜 (f x)).symm
   rw [hsum]
   refine Submodule.sum_mem _ fun q _ ↦ Submodule.mem_iSup_of_mem (q - ind x) ?_
-  intro y
-  by_cases hy : x = y
-  · subst y
-    simp
-  · simp [Finsupp.single_eq_of_ne (Ne.symm hy)]
+  exact single_mem_rowFiniteTotalGrading 𝒜 ind (by simp)
 
 end Grading
 
