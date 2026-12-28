@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Pa
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.SplitWeyl
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Invariance
 import TauCeti.Data.Matrix.ExtendByZero
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.DiagonalConj
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
@@ -75,8 +76,8 @@ variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologic
   {w : unitaryGroupOf (splitGram ϱ T)} {l : ℕ}
 
 /-- The matrix of an element of the split unitary group. -/
-local notation "⟪" x "⟫" =>
-  (((x : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) A) :
+local notation "mat(" g ")" =>
+  (((g : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) A) :
     Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A)
 
 /-- Extension by zero of the vector part of the Heisenberg group of floor `a`. -/
@@ -100,9 +101,9 @@ at `(σ x, σ y)` does not vanish, the vector `t σ⁻¹ f_b` has size `i + 6`. 
 private theorem ae_mulVec_frameOrbitPoint_mem_vecsOfSize (hk : F.IsPairingKernel l k w)
     {b : Fin (ϱ + 1)} {i : ℕ} {t q x : unitaryGroupOf (splitGram ϱ T)}
     (ht : t ∈ floorFixingSubgroup ϱ T b) (hq : t⁻¹ * q ∈ unipotentBelow ϱ T b)
-    (hx : ⟪q * x⟫ ∈ Γ.matsOfSize i) (y : unitaryGroupOf (splitGram ϱ T)) :
+    (hx : mat(q * x) ∈ Γ.matsOfSize i) (y : unitaryGroupOf (splitGram ϱ T)) :
     ∀ᵐ σ ∂F.floorMeasure b, F.partialCorrelation (b + 1) k (σ * x) (σ * y) ≠ 0 →
-      ⟪t⟫ *ᵥ frameOrbitPoint b σ ∈ Γ.vecsOfSize (i + 6) := by
+      mat(t) *ᵥ frameOrbitPoint b σ ∈ Γ.vecsOfSize (i + 6) := by
   filter_upwards [F.ae_floorMeasure_mem_floorFixingSubgroup b] with σ hσ h_ne
   -- `σ t⁻¹ q σ⁻¹ ∈ Q_{b+1}` does not change nearness at `b + 1`
   have h_conj : σ * (t⁻¹ * q) * σ⁻¹ ∈ partialUnitriangularSubgroup ϱ T (b + 1) :=
@@ -124,29 +125,29 @@ vectors of size `i + 6`. -/
 private theorem exists_eq_comp_mulVec_frameOrbitPoint (hk : F.IsPairingKernel l k w)
     {b : Fin (ϱ + 1)} (hl : l ≤ b) {i : ℕ} {t q x : unitaryGroupOf (splitGram ϱ T)}
     (ht : t ∈ floorFixingSubgroup ϱ T b) (hq : t⁻¹ * q ∈ unipotentBelow ϱ T b)
-    (hx : ⟪q * x⟫ ∈ Γ.matsOfSize i) (y : unitaryGroupOf (splitGram ϱ T)) :
+    (hx : mat(q * x) ∈ Γ.matsOfSize i) (y : unitaryGroupOf (splitGram ϱ T)) :
     ∃ f : (BesselIndex ϱ κ → A) → ℂ, Measurable f ∧
       Integrable f (F.floorQuadricMeasure P ϱ b (P.frameSkew hT b)) ∧
       (∀ v ∉ Γ.vecsOfSize (i + 6), f v = 0) ∧
       ∀ᵐ σ ∂F.floorMeasure b,
-        F.partialCorrelation (b + 1) k (σ * x) (σ * y) = f (⟪t⟫ *ᵥ frameOrbitPoint b σ) := by
+        F.partialCorrelation (b + 1) k (σ * x) (σ * y) = f (mat(t) *ᵥ frameOrbitPoint b σ) := by
   -- the correlation is left invariant under `Q_{b+1} ∩ H_b`, so a function of `σ⁻¹ f_b`
   obtain ⟨f₀, hf₀_meas, hf₀⟩ := exists_measurable_comp_frameOrbitPoint (b := b)
     (hk.measurable_partialCorrelation_mul (b + 1) x y) fun s hsQ hsH g _ ↦ by
       simpa only [mul_assoc] using hk.partialCorrelation_mul_left (hl.trans (Nat.le_succ _)) hsQ
         (floorFixingSubgroup_antitone hl hsH) (g * x) (g * y)
-  let f : (BesselIndex ϱ κ → A) → ℂ := (Γ.vecsOfSize (i + 6)).indicator fun v ↦ f₀ (⟪t⁻¹⟫ *ᵥ v)
+  let f : (BesselIndex ϱ κ → A) → ℂ := (Γ.vecsOfSize (i + 6)).indicator fun v ↦ f₀ (mat(t⁻¹) *ᵥ v)
   have hf_meas : Measurable f :=
     (hf₀_meas.comp (continuous_const.matrix_mulVec continuous_id).measurable).indicator
       (Γ.measurableSet_vecsOfSize _)
   have h_law := F.measurePreserving_mulVec_frameOrbitPoint b ht
   have h_eq : ∀ᵐ σ ∂F.floorMeasure b,
-      F.partialCorrelation (b + 1) k (σ * x) (σ * y) = f (⟪t⟫ *ᵥ frameOrbitPoint b σ) := by
+      F.partialCorrelation (b + 1) k (σ * x) (σ * y) = f (mat(t) *ᵥ frameOrbitPoint b σ) := by
     filter_upwards [hk.ae_mulVec_frameOrbitPoint_mem_vecsOfSize Γ ht hq hx y,
       F.ae_floorMeasure_mem_floorFixingSubgroup b] with σ h_supp hσ
-    have h_cancel : ⟪t⁻¹⟫ *ᵥ (⟪t⟫ *ᵥ frameOrbitPoint b σ) = frameOrbitPoint b σ := by
+    have h_cancel : mat(t⁻¹) *ᵥ (mat(t) *ᵥ frameOrbitPoint b σ) = frameOrbitPoint b σ := by
       simp [mulVec_mulVec]
-    by_cases h_mem : ⟪t⟫ *ᵥ frameOrbitPoint b σ ∈ Γ.vecsOfSize (i + 6)
+    by_cases h_mem : mat(t) *ᵥ frameOrbitPoint b σ ∈ Γ.vecsOfSize (i + 6)
     · simp only [f, Set.indicator_of_mem h_mem, h_cancel]
       exact hf₀ σ hσ
     · simp only [f, Set.indicator_of_notMem h_mem]
@@ -165,11 +166,11 @@ correlation on floor `b`. The symbols are defined in the module docstring. -/
 theorem setLIntegral_eNorm_integral_ψ_mul_partialCorrelation_sq_le
     (hk : F.IsPairingKernel l k w) {b : Fin (ϱ + 1)} (hl : l ≤ b) {i j : ℕ}
     {t q x : unitaryGroupOf (splitGram ϱ T)} (ht : t ∈ floorFixingSubgroup ϱ T b)
-    (hq : t⁻¹ * q ∈ unipotentBelow ϱ T b) (hx : ⟪q * x⟫ ∈ Γ.matsOfSize i)
+    (hq : t⁻¹ * q ∈ unipotentBelow ϱ T b) (hx : mat(q * x) ∈ Γ.matsOfSize i)
     (y : unitaryGroupOf (splitGram ϱ T)) (ξ : Aˣ) (v₀ : BesselIndex ϱ κ → A)
     {ρ : Measure (BesselIndex ϱ κ → A)} (hρ : Γ.IsSolvedOnFloor b ρ) :
     ∫⁻ v in Γ.vecsOfSize j,
-        ‖∫ σ, (P.ψ (ξ * (star (v + v₀) ⬝ᵥ splitGram ϱ T *ᵥ ⟪t⟫ *ᵥ frameOrbitPoint b σ)) : ℂ) *
+        ‖∫ σ, (P.ψ (ξ * (star (v + v₀) ⬝ᵥ splitGram ϱ T *ᵥ mat(t) *ᵥ frameOrbitPoint b σ)) : ℂ) *
           F.partialCorrelation (b + 1) k (σ * x) (σ * y) ∂F.floorMeasure b‖ₑ ^ 2 ∂ρ ≤
       (Γ.loss : ℝ≥0∞) ^ (99 * (ϱ + 1) * (j + 6)) * (Γ.loss : ℝ≥0∞) ^ (99 * (ϱ + 1) * (i + 12)) *
         (P.plancherelConst / distribHaarChar A ξ) ^ Fintype.card (FreeIndex ι m) *
@@ -190,12 +191,12 @@ theorem setLIntegral_eNorm_integral_ψ_mul_partialCorrelation_sq_le
   have hφ_supp (v : BesselIndex ϱ κ → A) (hv : v ∉ Γ.vecsOfSize (i + 6)) : φ v = 0 := by
     simp [φ, hf_supp v hv]
   have h_fourier (v : BesselIndex ϱ κ → A) :
-      ∫ σ, (P.ψ (ξ * (star (v + v₀) ⬝ᵥ splitGram ϱ T *ᵥ ⟪t⟫ *ᵥ frameOrbitPoint b σ)) : ℂ) *
+      ∫ σ, (P.ψ (ξ * (star (v + v₀) ⬝ᵥ splitGram ϱ T *ᵥ mat(t) *ᵥ frameOrbitPoint b σ)) : ℂ) *
           F.partialCorrelation (b + 1) k (σ * x) (σ * y) ∂F.floorMeasure b =
         ∫ y, (P.ψ (ξ * (star v ⬝ᵥ splitGram ϱ T *ᵥ y)) : ℂ) * φ y
           ∂F.floorQuadricMeasure P ϱ b (P.frameSkew hT b) := by
     have hg : AEStronglyMeasurable (fun y ↦ (P.ψ (ξ * (star v ⬝ᵥ splitGram ϱ T *ᵥ y)) : ℂ) * φ y)
-        (Measure.map (fun σ ↦ ⟪t⟫ *ᵥ frameOrbitPoint b σ) (F.floorMeasure b)) :=
+        (Measure.map (fun σ ↦ mat(t) *ᵥ frameOrbitPoint b σ) (F.floorMeasure b)) :=
       ((hψ v ξ).measurable.mul hφ_meas).aestronglyMeasurable
     rw [← h_law.map_eq, integral_map h_law.aemeasurable hg]
     refine integral_congr_ae (h_eq.mono fun σ hσ ↦ ?_)
@@ -260,9 +261,10 @@ theorem partialCorrelation_floorHeisenbergParam_eq_integral_of_splitWeylElement 
           ((if (a : ℕ) < j then ((p a / q a : Aˣ) : A) else 1) - ε)) *
             (star (ext0 t.1) ⬝ᵥ splitGram ϱ T *ᵥ frameOrbitPoint a.succ σ)) : ℂ) *
         F.partialCorrelation (a + 1 + 1) k (σ * x) (σ * y) ∂F.floorMeasure (a + 1) := by
-  exact hk.partialCorrelation_floorHeisenbergParam_eq_integral a (fun s hs ↦
-    mul_besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement_sub_pow hj p q _ ε hs)
-    t x y
+  refine hk.partialCorrelation_floorHeisenbergParam_eq_integral a (fun s hs ↦ ?_) t x y
+  rw [
+    besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement_sub_besselSimpleRootSum_pow
+      hj p q ε hs, mul_assoc]
 
 /-! ### Parseval's inequality along a Heisenberg group -/
 
@@ -277,28 +279,27 @@ omit [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [Measure
 private theorem phase_eq {a : Fin ϱ} {t : unitaryGroupOf (splitGram ϱ T)}
     (ht : t ∈ floorFixingSubgroup ϱ T (a + 1)) (ξ u : Aˣ)
     (v z : {i : BesselIndex ϱ κ // (a : ℕ) + 1 ≤ splitFloor i} → A) (f : BesselIndex ϱ κ → A) :
-    -(ξ : A) * (star (ext0 (⟪t⁻¹⟫.toBlock ((a : ℕ) + 1 ≤ splitFloor ·) ((a : ℕ) + 1 ≤ splitFloor ·)
-        *ᵥ v + z)) ⬝ᵥ splitGram ϱ T *ᵥ f) =
+    -(ξ : A) * (star (ext0 (mat(t⁻¹).toBlock ((a : ℕ) + 1 ≤ splitFloor ·)
+        ((a : ℕ) + 1 ≤ splitFloor ·) *ᵥ v + z)) ⬝ᵥ splitGram ϱ T *ᵥ f) =
       ((-ξ * star u : Aˣ) : A) * (star (((u⁻¹ : Aˣ) : A) • (ext0 v) +
-        ((u⁻¹ : Aˣ) : A) • ⟪t⟫ *ᵥ (ext0 z)) ⬝ᵥ splitGram ϱ T *ᵥ ⟪t⟫ *ᵥ f) := by
+        ((u⁻¹ : Aˣ) : A) • mat(t) *ᵥ (ext0 z)) ⬝ᵥ splitGram ϱ T *ᵥ mat(t) *ᵥ f) := by
   have h_iso := mem_unitaryGroupOf_iff_forall_dotProduct.1 t.property
-  have h_ext : (ext0 (⟪t⁻¹⟫.toBlock ((a : ℕ) + 1 ≤ splitFloor ·) ((a : ℕ) + 1 ≤ splitFloor ·)
-      *ᵥ v + z)) = ⟪t⁻¹⟫ *ᵥ (ext0 v) + ext0 z := by
-    rw [mulVec_extend_val_zero_of_apply_eq_zero (M := ⟪t⁻¹⟫)
+  have h_ext : (ext0 (mat(t⁻¹).toBlock ((a : ℕ) + 1 ≤ splitFloor ·) ((a : ℕ) + 1 ≤ splitFloor ·)
+      *ᵥ v + z)) = mat(t⁻¹) *ᵥ (ext0 v) + ext0 z := by
+    rw [mulVec_extend_val_zero_of_apply_eq_zero (M := mat(t⁻¹))
       (p := fun i : BesselIndex ϱ κ ↦ (a : ℕ) + 1 ≤ splitFloor i) (fun i j hi hj ↦
         apply_eq_zero_of_mem_floorFixingSubgroup_of_not_le (inv_mem ht) hi hj) v,
       ← Function.extend_add, zero_add]
-  have h_inv : ⟪t⟫ *ᵥ (⟪t⁻¹⟫ *ᵥ (ext0 v)) = ext0 v := by
-    rw [mulVec_mulVec, ← Units.val_mul, ← Subgroup.coe_mul, mul_inv_cancel, Subgroup.coe_one,
-      Units.val_one, one_mulVec]
+  have h_inv : mat(t) *ᵥ (mat(t⁻¹) *ᵥ (ext0 v)) = ext0 v := by
+    rw [Subgroup.coe_inv, Matrix.GeneralLinearGroup.mulVec_inv_mulVec]
   have hu : star (u : A) * star ((u⁻¹ : Aˣ) : A) = 1 := by
     rw [← star_mul, Units.inv_mul, star_one]
-  rw [h_ext, star_add, add_dotProduct, ← h_iso, h_inv, ← h_iso (ext0 z), ← smul_add, star_smul,
-    smul_dotProduct, smul_eq_mul, ← add_dotProduct, ← star_add]
-  simp only [Units.val_mul, Units.val_neg, Units.coe_star]
-  calc _ = -(ξ : A) * (star (u : A) * star ((u⁻¹ : Aˣ) : A)) *
-        (star ((ext0 v) + ⟪t⟫ *ᵥ (ext0 z)) ⬝ᵥ splitGram ϱ T *ᵥ ⟪t⟫ *ᵥ f) := by rw [hu, mul_one]
-    _ = _ := by ring
+  -- apply the isometry `t` to both arguments of the form
+  rw [h_ext, star_add, add_dotProduct, ← h_iso (mat(t⁻¹) *ᵥ (ext0 v)), ← h_iso (ext0 z), h_inv]
+  simp only [star_add, star_smul, add_dotProduct, smul_dotProduct, smul_eq_mul, Units.val_mul,
+    Units.val_neg, Units.coe_star]
+  linear_combination (ξ : A) * (star (ext0 v) ⬝ᵥ splitGram ϱ T *ᵥ mat(t) *ᵥ f +
+    star (mat(t) *ᵥ (ext0 z)) ⬝ᵥ splitGram ϱ T *ᵥ mat(t) *ᵥ f) * hu
 
 /-- The partial correlation at `(n^ε x, n y)` for `n = r⁻¹ (t⁻¹ ν_a(ω, β) t) (r n₀)`, with
 `r = ν_a(ω_r, β_r)` and `n₀ = ν_a(z, β_z)`, is the Fourier transform on floor `a + 1` at the
@@ -310,20 +311,19 @@ private theorem partialCorrelation_conj_floorHeisenbergParam_eq_integral
         ξ * besselSimpleRootSum s)
     {t : unitaryGroupOf (splitGram ϱ T)} (ht : t ∈ floorFixingSubgroup ϱ T (a + 1)) (u : Aˣ)
     (p pr pz : ({i : BesselIndex ϱ κ // (a : ℕ) + 1 ≤ splitFloor i} → A) × skewAdjoint A)
-    (x y : unitaryGroupOf (splitGram ϱ T)) :
-    let n := (P.floorHeisenbergParam hT a pr)⁻¹ * (t⁻¹ * P.floorHeisenbergParam hT a p * t) *
-      (P.floorHeisenbergParam hT a pr * P.floorHeisenbergParam hT a pz)
+    (x y : unitaryGroupOf (splitGram ϱ T)) {n : unitaryGroupOf (splitGram ϱ T)}
+    (hn : n = (P.floorHeisenbergParam hT a pr)⁻¹ * (t⁻¹ * P.floorHeisenbergParam hT a p * t) *
+      (P.floorHeisenbergParam hT a pr * P.floorHeisenbergParam hT a pz)) :
     F.partialCorrelation (a + 1) k (n ^ ε * x) (n * y) =
       ∫ σ, (P.ψ (((-ξ * star u : Aˣ) : A) * (star (((u⁻¹ : Aˣ) : A) • (ext0 p.1) +
-          ((u⁻¹ : Aˣ) : A) • ⟪t⟫ *ᵥ (ext0 pz.1)) ⬝ᵥ
-            splitGram ϱ T *ᵥ ⟪t⟫ *ᵥ frameOrbitPoint a.succ σ)) : ℂ) *
+          ((u⁻¹ : Aˣ) : A) • mat(t) *ᵥ (ext0 pz.1)) ⬝ᵥ
+            splitGram ϱ T *ᵥ mat(t) *ᵥ frameOrbitPoint a.succ σ)) : ℂ) *
         F.partialCorrelation (a + 1 + 1) k (σ * x) (σ * y) ∂F.floorMeasure (a + 1) := by
-  intro n
   -- the vector part of `n` is `t⁻¹ ω + z`
   obtain ⟨β, hβ⟩ : ∃ β, n = P.floorHeisenbergParam hT a
-      (⟪t⁻¹⟫.toBlock ((a : ℕ) + 1 ≤ splitFloor ·) ((a : ℕ) + 1 ≤ splitFloor ·) *ᵥ p.1 + pz.1,
+      (mat(t⁻¹).toBlock ((a : ℕ) + 1 ≤ splitFloor ·) ((a : ℕ) + 1 ≤ splitFloor ·) *ᵥ p.1 + pz.1,
         β) := by
-    simp only [n, P.mul_floorHeisenbergParam hT a (inv_mem ht), inv_mul_cancel_right,
+    simp only [hn, P.mul_floorHeisenbergParam hT a (inv_mem ht), inv_mul_cancel_right,
       P.floorHeisenbergParam_inv, P.floorHeisenbergParam_mul]
     exact ⟨_, by congr 2; abel⟩
   rw [hβ, hk.partialCorrelation_floorHeisenbergParam_eq_integral a h_twist]
@@ -337,10 +337,10 @@ private theorem measurable_integral_ψ_mul_partialCorrelation (hk : F.IsPairingK
     (a : Fin ϱ) (η : A) (t : unitaryGroupOf (splitGram ϱ T)) (v₀ : BesselIndex ϱ κ → A)
     (x y : unitaryGroupOf (splitGram ϱ T)) :
     Measurable fun v ↦
-      ∫ σ, (P.ψ (η * (star (v + v₀) ⬝ᵥ splitGram ϱ T *ᵥ ⟪t⟫ *ᵥ frameOrbitPoint a.succ σ)) : ℂ) *
+      ∫ σ, (P.ψ (η * (star (v + v₀) ⬝ᵥ splitGram ϱ T *ᵥ mat(t) *ᵥ frameOrbitPoint a.succ σ)) : ℂ) *
         F.partialCorrelation (a + 1 + 1) k (σ * x) (σ * y) ∂F.floorMeasure (a + 1) := by
   have h_phase : Measurable fun p : (BesselIndex ϱ κ → A) × unitaryGroupOf (splitGram ϱ T) ↦
-      (P.ψ (η * (star (p.1 + v₀) ⬝ᵥ splitGram ϱ T *ᵥ ⟪t⟫ *ᵥ frameOrbitPoint a.succ p.2)) : ℂ) :=
+      (P.ψ (η * (star (p.1 + v₀) ⬝ᵥ splitGram ϱ T *ᵥ mat(t) *ᵥ frameOrbitPoint a.succ p.2)) : ℂ) :=
     ((P.continuous_ψ_mul_dotProduct η).comp ((continuous_fst.add continuous_const).prodMk
       (continuous_const.matrix_mulVec (continuous_const.matrix_mulVec
         ((Matrix.continuous_frameOrbitPoint a.succ).comp continuous_snd))))).measurable
@@ -356,11 +356,11 @@ inequality. -/
 private theorem mul_setLIntegral_floorVolume_le (hk : F.IsPairingKernel l k w) {a : Fin ϱ}
     (hl : l ≤ a + 1) {i j : ℕ} {t q x : unitaryGroupOf (splitGram ϱ T)}
     (ht : t ∈ floorFixingSubgroup ϱ T (a + 1)) (hq : t⁻¹ * q ∈ unipotentBelow ϱ T (a + 1))
-    (hx : ⟪q * x⟫ ∈ Γ.matsOfSize i) (y : unitaryGroupOf (splitGram ϱ T)) (ξ u : Aˣ)
+    (hx : mat(q * x) ∈ Γ.matsOfSize i) (y : unitaryGroupOf (splitGram ϱ T)) (ξ u : Aˣ)
     (v₀ : BesselIndex ϱ κ → A) (C : ℝ≥0∞) :
     floorModulus ϱ κ a u * (Γ.loss : ℝ≥0∞) ^ (j + 2) * ∫⁻ v in Γ.vecsOfSize j, C *
       ‖∫ σ, (P.ψ (((-ξ * star u : Aˣ) : A) *
-          (star (v + v₀) ⬝ᵥ splitGram ϱ T *ᵥ ⟪t⟫ *ᵥ frameOrbitPoint a.succ σ)) : ℂ) *
+          (star (v + v₀) ⬝ᵥ splitGram ϱ T *ᵥ mat(t) *ᵥ frameOrbitPoint a.succ σ)) : ℂ) *
         F.partialCorrelation (a + 1 + 1) k (σ * x) (σ * y) ∂F.floorMeasure (a + 1)‖ₑ ^ 2
         ∂floorVolume A ϱ (κ ⊕ Unit) (a + 1) ≤
       C * (P.plancherelConst / distribHaarChar A (ξ * u)) ^ Fintype.card (FreeIndex ι m) *
@@ -421,8 +421,8 @@ theorem lintegral_floorHeisenbergMeasure_le (hk : F.IsPairingKernel l k w) {a : 
       n ∈ S ∧ Φ n ≤ C * ‖F.partialCorrelation (a + 1) k (n ^ ε * x) (n * y)‖ₑ ^ 2)
     (h_centre : ∀ n₀ ∈ S, ∃ t ∈ partialUnitriangularSubgroup ϱ T (a + 1),
       t ∈ floorFixingSubgroup ϱ T a ∧ ∃ q ∈ unipotentBelow ϱ T (a + 1),
-        ⟪t * q * x⟫ ∈ Γ.matsOfSize i ∧ ∀ n ∈ S, ∃ v : BesselIndex ϱ κ → A,
-          (⟪t * n₀ * (t * n)⁻¹⟫ - 1) *ᵥ Pi.single (.inr (.inr a)) 1 - v ∈
+        mat(t * q * x) ∈ Γ.matsOfSize i ∧ ∀ n ∈ S, ∃ v : BesselIndex ϱ κ → A,
+          (mat(t * n₀ * (t * n)⁻¹) - 1) *ᵥ Pi.single (.inr (.inr a)) 1 - v ∈
             Submodule.span A (GramSize.splitFrameVec A ϱ κ '' Set.Iio (a : ℕ)) ∧
           ((u⁻¹ : Aˣ) : A) • v ∈ Γ.vecsOfSize j) :
     ∫⁻ n, Φ n ∂P.floorHeisenbergMeasure hT a ≤
@@ -446,7 +446,7 @@ theorem lintegral_floorHeisenbergMeasure_le (hk : F.IsPairingKernel l k w) {a : 
   rw [← P.lintegral_floorHeisenbergMeasure_mul_conj_mul hT F.isUnit a ht (inv_mem hr)
     (mul_mem hr hn₀) Φ]
   -- the correlation at `n` is a Fourier transform on floor `a + 1` at the frequency `-ξ u*`
-  set v₀ : BesselIndex ϱ κ → A := ((u⁻¹ : Aˣ) : A) • ⟪t⟫ *ᵥ (ext0 pz.1)
+  set v₀ : BesselIndex ϱ κ → A := ((u⁻¹ : Aˣ) : A) • mat(t) *ᵥ (ext0 pz.1)
   have hΨ := ((hk.measurable_integral_ψ_mul_partialCorrelation a ((-ξ * star u : Aˣ) : A) t v₀ x
     y).eNorm.pow_const 2).const_mul C
   refine (Γ.lintegral_floorHeisenbergMeasure_le (j := j) a hΨ u fun p hp ↦ ?_).trans
@@ -463,13 +463,15 @@ theorem lintegral_floorHeisenbergMeasure_le (hk : F.IsPairingKernel l k w) {a : 
   · -- `t n₀ (t n)⁻¹ = ν_a(ω, β)⁻¹`
     obtain ⟨v, hv, hv_size⟩ := h_close _ hnS
     refine ⟨v, ?_, hv_size⟩
-    rwa [show ∀ g : unitaryGroupOf (splitGram ϱ T), t * P.floorHeisenbergParam hT a pr *
-        P.floorHeisenbergParam hT a pz * (t * P.floorHeisenbergParam hT a pr *
-          ((P.floorHeisenbergParam hT a pr)⁻¹ * (t⁻¹ * g * t) *
-            (P.floorHeisenbergParam hT a pr * P.floorHeisenbergParam hT a pz)))⁻¹ = g⁻¹ by
-        intro g; group, sub_mulVec, one_mulVec, ← one_smul A (_ *ᵥ _), ← floorSectionPoint_def]
-      at hv
-  · rw [hk.partialCorrelation_conj_floorHeisenbergParam_eq_integral h_twist ht u p pr pz x y]
+    have h_conj : t * P.floorHeisenbergParam hT a pr * P.floorHeisenbergParam hT a pz *
+        (t * P.floorHeisenbergParam hT a pr * ((P.floorHeisenbergParam hT a pr)⁻¹ *
+          (t⁻¹ * P.floorHeisenbergParam hT a p * t) *
+            (P.floorHeisenbergParam hT a pr * P.floorHeisenbergParam hT a pz)))⁻¹ =
+        (P.floorHeisenbergParam hT a p)⁻¹ := by
+      group
+    rw [h_conj, sub_mulVec, one_mulVec] at hv
+    simpa only [floorSectionPoint_def, one_smul] using hv
+  · rw [hk.partialCorrelation_conj_floorHeisenbergParam_eq_integral h_twist ht u p pr pz x y rfl]
 
 end Parseval
 

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.S
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
 import TauCeti.Algebra.Star.Pi
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SiegelTransvection
 
 /-!
@@ -508,8 +509,7 @@ theorem besselSimpleRootSum_conj_floorHeisenbergElement (hT : T.IsHermitian) {τ
       (mem_floorFixingSubgroup ϱ T).1 hσ i (.inl a) (by simp)
   have h_orbit : ((σ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ
       frameOrbitPoint a.succ σ = Pi.single (besselFrame a.succ) 1 := by
-    rw [frameOrbitPoint_def, mulVec_mulVec, ← Units.val_mul, ← Subgroup.coe_mul, mul_inv_cancel,
-      Subgroup.coe_one, Units.val_one, one_mulVec]
+    rw [frameOrbitPoint_def, Subgroup.coe_inv, Matrix.GeneralLinearGroup.mulVec_inv_mulVec]
   -- `σ ν_a(v, β) σ⁻¹ = ν_a(σ v, β)`, and `h(σ v, f_{a+1}) = h(v, σ⁻¹ f_{a+1})`
   rw [hT.mul_floorHeisenbergElement hτ a hσ_ea hv hβ, mul_inv_cancel_right,
     floorHeisenbergElement, besselSimpleRootSum_siegelTransvection _ _ _ _ (by simp),

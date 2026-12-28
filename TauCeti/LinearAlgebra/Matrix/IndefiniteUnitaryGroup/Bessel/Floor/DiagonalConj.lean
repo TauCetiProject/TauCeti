@@ -22,7 +22,7 @@ multiplies the sum `σ₀(s)` of the entries just above the diagonal of the fram
 (`TauCeti.besselSimpleRootSum`) by `p_a / q_a` if `a < j`, and by `1` otherwise
 (`TauCeti.besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement`). This gives the
 frequency on `𝒩_a` of a character twisted by such a quotient
-(`TauCeti.mul_besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement_sub_pow`).
+(`TauCeti.besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement_sub_besselSimpleRootSum_pow`).
 
 ## Attribution
 
@@ -103,14 +103,15 @@ theorem besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement {j : 
 
 /-- **The frequency of a quotient of Weyl elements.** Let `j ≤ a + 1`, let `w = w_q⁻¹ w_p` be the
 quotient of two Weyl elements of length `j`, and let `σ₀` be the sum of the entries just above the
-diagonal of the frame block. For `s ∈ 𝒩_a`, `c (σ₀(w s w⁻¹) - σ₀(s^ε))` is
-`c (p_a / q_a - ε) σ₀(s)` if `a < j`, and `c (1 - ε) σ₀(s)` otherwise. -/
-theorem mul_besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement_sub_pow {j : ℕ}
-    {a : Fin ϱ} (hj : j ≤ a + 1) (p q : Fin ϱ → Rˣ) (c : R) (ε : ℕ)
+diagonal of the frame block. For `s ∈ 𝒩_a`, `σ₀(w s w⁻¹) - σ₀(s^ε)` is `(p_a / q_a - ε) σ₀(s)` if
+`a < j`, and `(1 - ε) σ₀(s)` otherwise. -/
+theorem
+  besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement_sub_besselSimpleRootSum_pow
+    {j : ℕ} {a : Fin ϱ} (hj : j ≤ a + 1) (p q : Fin ϱ → Rˣ) (ε : ℕ)
     {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorUnipotent ϱ T a) :
-    c * (besselSimpleRootSum ((splitWeylElement j q T)⁻¹ * splitWeylElement j p T * s *
-        ((splitWeylElement j q T)⁻¹ * splitWeylElement j p T)⁻¹) - besselSimpleRootSum (s ^ ε)) =
-      c * ((if (a : ℕ) < j then ((p a / q a : Rˣ) : R) else 1) - ε) * besselSimpleRootSum s := by
+    besselSimpleRootSum ((splitWeylElement j q T)⁻¹ * splitWeylElement j p T * s *
+        ((splitWeylElement j q T)⁻¹ * splitWeylElement j p T)⁻¹) - besselSimpleRootSum (s ^ ε) =
+      ((if (a : ℕ) < j then ((p a / q a : Rˣ) : R) else 1) - ε) * besselSimpleRootSum s := by
   rw [besselSimpleRootSum_conj_inv_splitWeylElement_mul_splitWeylElement hj p q hs,
     besselSimpleRootSum_pow (unipotentBelow_le_partialUnitriangularSubgroup _ _
       (mem_floorUnipotent.1 hs).2)]
