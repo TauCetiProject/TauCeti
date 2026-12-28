@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Group
 public import TauCeti.RingTheory.KrullDimension.FiniteType
 public import TauCeti.RingTheory.Spectrum.Prime.Polynomial
 
@@ -18,7 +19,8 @@ the relative dimension. Over an irreducible base the open is also irreducible, e
 when the base is nonreduced. Over a field its Krull dimension equals the dimension of
 the algebra. The principal-open presentation commutes with arbitrary scalar extension.
 Irreducibility depends on the new base, and the absolute dimension formula applies
-over fields.
+over fields. Smoothness and irreducibility are also stated for the representing Hopf algebra
+`TauCeti.UnitGroup.coordinateHopfAlgebra`, which does not involve a basis.
 -/
 
 public section
@@ -73,5 +75,30 @@ theorem irreducibleSpace_baseChange_iff :
       IrreducibleSpace (PrimeSpectrum S) :=
   (PrimeSpectrum.homeomorphOfRingEquiv (baseChangeEquiv b S).toRingEquiv).irreducibleSpace_iff.trans
     (irreducibleSpace_iff (Algebra.TensorProduct.basis S b))
+
+section Hopf
+
+universe u
+
+variable (R A : Type u) [CommRing R] [Ring A] [Algebra R A] [Module.Finite R A] [Module.Free R A]
+
+/-- The affine group scheme of units of a finite free algebra is smooth. -/
+instance smooth_coordinateHopfAlgebra : Algebra.Smooth R (coordinateHopfAlgebra R A) :=
+  let b := Module.Free.chooseBasis R A
+  have := smooth b
+  .of_equiv (coordinateHopfAlgebraAlgEquiv b).symm
+
+/-- After arbitrary base change the affine group scheme of units of a finite free algebra is
+irreducible exactly when the new base is irreducible. In particular its geometric fibres are
+irreducible. -/
+theorem irreducibleSpace_coordinateHopfAlgebra_baseChange_iff (S : Type*) [CommRing S]
+    [Algebra R S] : IrreducibleSpace (PrimeSpectrum (S ⊗[R] coordinateHopfAlgebra R A)) ↔
+      IrreducibleSpace (PrimeSpectrum S) :=
+  let b := Module.Free.chooseBasis R A
+  (PrimeSpectrum.homeomorphOfRingEquiv (Algebra.TensorProduct.congr (.refl (R := S) (A₁ := S))
+    (coordinateHopfAlgebraAlgEquiv b)).toRingEquiv).irreducibleSpace_iff.trans
+      (irreducibleSpace_baseChange_iff b S)
+
+end Hopf
 
 end TauCeti.UnitGroup

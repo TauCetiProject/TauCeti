@@ -33,7 +33,9 @@ descriptions are equivalent: `transition` and `periodicity` recover the original
 * `TauCeti.ELDatum.PeriodicSystem.quotient`: the cokernel of a transition map, as a representation
   of `O_B`.
 * `TauCeti.ELDatum.PeriodicSystem.Iso`: isomorphisms of periodic systems.
-* `TauCeti.ELDatum.PeriodicSystem.baseChange`: extension of scalars.
+* `TauCeti.ELDatum.PeriodicSystem.baseChange`: extension of scalars, with
+  `TauCeti.ELDatum.PeriodicSystem.baseChangeSelfIso` for the identity of `R` and
+  `TauCeti.ELDatum.PeriodicSystem.baseChangeTowerIso` for a tower `R → S → T`.
 
 ## Main results
 
@@ -229,12 +231,10 @@ theorem transition_bijective_of_isUnit [IsDomain O] [IsDiscreteValuationRing O]
     have := subsingleton_of_zero_eq_one this
     have (L : D.Lattice) : Subsingleton (P.obj L) := Module.subsingleton R _
     exact Function.bijective_of_subsingleton' _
-  obtain ⟨n, hn⟩ := Submodule.IsFullLattice.exists_maximalIdeal_pow_smul_le K Λ'.toSubmodule
-    (Submodule.IsLattice.fg K Λ.toSubmodule)
-  obtain ⟨b, hb⟩ := exists_normalizer_eq_algebraMap D (pow_ne_zero n hc0)
-  have hbΛ : b • Λ ≤ Λ' := Lattice.smul_le_iff.2 fun v hv ↦ by
-    rw [hb, algebraMap_smul]
-    exact hn (Submodule.smul_mem_smul (Ideal.pow_mem_pow hc n) hv)
+  obtain ⟨b₀, hb₀⟩ := exists_normalizer_eq_algebraMap D hc0
+  obtain ⟨n, hbΛ⟩ := Lattice.exists_pow_smul_le_of_mem_maximalIdeal hc hb₀ Λ Λ'
+  have hb : (((b₀ ^ n : D.normalizer) : Bˣ) : B) = algebraMap O B (c ^ n) := by simp [hb₀]
+  generalize b₀ ^ n = b at hbΛ hb
   have hu : IsUnit (algebraMap O R (c ^ n)) := by
     rw [map_pow]
     exact hcu.pow n
@@ -529,6 +529,31 @@ theorem Iso.baseChange_equiv_tmul {Q : PeriodicSystem.{u, w'} D R} (e : P.Iso Q)
     (s : S) (m : P.obj Λ) : (e.baseChange S).equiv Λ (s ⊗ₜ[R] m) = s ⊗ₜ[R] e.equiv Λ m :=
   -- The component is `(e.equiv Λ).baseChange S` by definition (`Iso.baseChange_equiv`).
   (e.equiv Λ).baseChange_tmul S s m
+
+/-- Extension of scalars of a periodic system along the identity of `R` does not change it. -/
+@[expose, simps -isSimp]
+noncomputable def baseChangeSelfIso : (P.baseChange R).Iso P where
+  -- The representation `(P.baseChange R).rep Λ` is `(P.rep Λ).baseChange R` by definition
+  -- (`baseChange_rep`).
+  equiv Λ := Representation.baseChangeSelfEquiv (P.rep Λ)
+  equiv_map b Λ Λ' h := LinearMap.congr_fun
+      (f := (Representation.baseChangeSelfEquiv (P.rep Λ')).toLinearMap ∘ₗ (P.map b h).baseChange R)
+      (g := P.map b h ∘ₗ (Representation.baseChangeSelfEquiv (P.rep Λ)).toLinearMap) <| by
+    ext m
+    simp
+
+/-- The isomorphism `R ⊗ M_Λ ≃ M_Λ` is the scalar multiplication. -/
+@[simp]
+theorem baseChangeSelfIso_equiv_tmul (Λ : D.Lattice) (r : R) (m : P.obj Λ) :
+    P.baseChangeSelfIso.equiv Λ (r ⊗ₜ[R] m) = r • m :=
+  -- The component is `Representation.baseChangeSelfEquiv` by definition.
+  (P.rep Λ).baseChangeSelfEquiv_tmul r m
+
+/-- The inverse of the isomorphism `R ⊗ M_Λ ≃ M_Λ` is `m ↦ 1 ⊗ m`. -/
+@[simp]
+theorem baseChangeSelfIso_equiv_symm_apply (Λ : D.Lattice) (m : P.obj Λ) :
+    (P.baseChangeSelfIso.equiv Λ).symm m = 1 ⊗ₜ[R] m :=
+  (P.rep Λ).baseChangeSelfEquiv_symm_apply m
 
 /-- Extension of scalars of a periodic system in two steps `R → S → T` is extension of scalars along
 the composite. -/
