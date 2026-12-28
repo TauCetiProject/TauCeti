@@ -170,10 +170,6 @@ theorem commute_normalizedPrimitive (k : ℝ) (β : ℂ) (N : Matrix ι ι ℂ) 
   · rw [normalizedPrimitive_of_re_nonneg (not_lt.mp hβ)]
     exact commute_primitiveAtOne k (exponentBlock β N) hy
 
-@[simp] theorem normalizedSecondMode_height_one_of_re_nonneg (k : ℝ) {β : ℂ}
-    (hβ : 0 ≤ β.re) (N : Matrix ι ι ℂ) : normalizedSecondMode k β N 1 = 0 := by
-  simp [normalizedSecondMode, secondMode_def, normalizedPrimitive_of_re_nonneg hβ]
-
 /-- Under the nilpotence bound, every entry of the normalized second mode has the derivative
 specified by `secondModeDeriv` at positive heights. -/
 theorem hasDerivAt_normalizedSecondMode_apply (k : ℝ) (β : ℂ) (N : Matrix ι ι ℂ) (ell : ℕ)

@@ -25,7 +25,7 @@ the finger starts. The identification is proved for a weakly admissible diagram 
 
 * **`R` contains a basepoint.** A counted domain from a generator using the second new point to an
   old generator would have to cover `R`, so there is none
-  (`TauCeti.HeegaardRegionSystem.hatDomains_eq_empty_of_mem_fingerMoveTipGenerators_of_mem_range`),
+  (`HeegaardRegionSystem.hatDomains_fingerMoveGenerator_eq_empty_of_mem_fingerMoveTipGenerators`),
   and the correction term of the cancellation vanishes. Neither diagram has to be nice.
 * **`R` is a bigon, and the new diagram is nice.** Then the original diagram is nice too
   (`TauCeti.HeegaardRegionSystem.IsNice.of_fingerMove`). A counted domain between distinct
@@ -332,7 +332,7 @@ private theorem hatDifferential_mapDomain_eq_zero
   refine Finset.sum_eq_zero fun g _ => ?_
   dsimp only
   rw [hatCoefficient_eq_zero_of_hatDomains_eq_empty
-    (hatDomains_eq_empty_of_mem_fingerMoveTipGenerators_of_mem_range hR χ' g.property y),
+    (hatDomains_fingerMoveGenerator_eq_empty_of_mem_fingerMoveTipGenerators hR χ' g.property y),
     mul_zero]
 
 /-- The inverse of the pivot block sends the coefficients at the first new point of the boundary of

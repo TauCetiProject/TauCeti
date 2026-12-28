@@ -385,6 +385,11 @@ def secondMode (B : Matrix ι ι ℂ) (J : ℝ → Matrix ι ι ℂ) (y : ℝ) :
 theorem secondMode_def (B : Matrix ι ι ℂ) (J : ℝ → Matrix ι ι ℂ) (y : ℝ) :
     secondMode B J y = firstMode B y * J y := (rfl)
 
+/-- The second mode associated to the height-one primitive vanishes at height one. -/
+@[simp] theorem secondMode_primitiveAtOne_height_one (k : ℝ) (B : Matrix ι ι ℂ) :
+    secondMode B (primitiveAtOne k B) 1 = 0 := by
+  simp [secondMode_def]
+
 /-- A constant-coefficient combination of the fundamental modes. -/
 def vectorSolution (B : Matrix ι ι ℂ) (J : ℝ → Matrix ι ι ℂ) (a b : ι → ℂ) (y : ℝ) : ι → ℂ :=
   Matrix.mulVec (firstMode B y) a + Matrix.mulVec (secondMode B J y) b

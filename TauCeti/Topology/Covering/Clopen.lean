@@ -34,7 +34,8 @@ fibres over the other summand.
 The number of points in a fibre of a covering map is locally constant: an evenly covered
 neighbourhood identifies the fibres over all of its points. So for any type `α`, the set of points
 whose fibre is in bijection with `α` is clopen. In particular the image of a covering map is
-clopen, and it is a connected component when the covering space is preconnected.
+clopen, and it is a connected component when the covering space is preconnected. The image of a
+continuous section of a covering map is a clopen subset of the covering space.
 
 ## Main declarations
 
@@ -53,6 +54,8 @@ clopen, and it is a connected component when the covering space is preconnected.
   surjective.
 * `IsCoveringMap.isClopen_range`, `IsCoveringMap.range_eq_connectedComponent`: the image of a
   covering map is clopen, and a connected component when the covering space is preconnected.
+* `IsCoveringMap.isClopen_range_of_rightInverse`: the image of a continuous section of a covering
+  map is clopen.
 -/
 
 public section
@@ -188,6 +191,18 @@ theorem isClopen_range {p : E → X} (hp : IsCoveringMap p) : IsClopen (range p)
   by_contra hx
   have : IsEmpty (p ⁻¹' {x}) := ⟨fun e ↦ hx ⟨e, e.property⟩⟩
   exact h ⟨Equiv.equivEmpty _⟩
+
+/-- The image of a continuous section of a covering map is clopen. -/
+theorem isClopen_range_of_rightInverse {p : E → X} (hp : IsCoveringMap p) {s : X → E}
+    (hs : Continuous s) (hsp : Function.RightInverse s p) : IsClopen (range s) := by
+  have hrange : range s = {e | (s ∘ p) e = id e} := by
+    ext e
+    exact ⟨by rintro ⟨x, rfl⟩; exact congrArg s (hsp x), fun h ↦ ⟨p e, h⟩⟩
+  have hcomp : p ∘ s ∘ p = p ∘ id := funext fun e ↦ hsp (p e)
+  rw [hrange]
+  exact ⟨hp.isSeparatedMap.isClosed_eqLocus (hs.comp hp.continuous) continuous_id hcomp,
+    hp.isLocalHomeomorph.isLocallyInjective.isOpen_eqLocus (hs.comp hp.continuous) continuous_id
+      hcomp⟩
 
 /-- **The image of a covering map from a preconnected space is a connected component:** it is
 preconnected, and clopen by `IsCoveringMap.isClopen_range`. -/

@@ -46,6 +46,8 @@ set whose closure contains the point, for any measure positive on nonempty open 
   point is positive on nonempty open sets.
 * `IsOpen.subset_closure_of_ae_le`: an open set lies in the closure of any set containing it a.e.
 * `IsOpen.closure_eq_of_ae_eq`: a.e. equal open sets have equal closures.
+* `IsOpen.inter_nonempty_of_measure_sdiff_eq_zero`: a nonempty open set meets every set containing
+  almost all of its points.
 * `TauCeti.Icc_subset_closure_of_ae_restrict_Ioo`: a set containing almost every point of `(a, b)`
   is dense in `[a, b]`.
 * `IsOpen.neBot_nhdsWithin_inf_ae`: the essential limit filter `𝓝[s] x ⊓ ae μ` at a point of the
@@ -114,6 +116,15 @@ No measurability assumption on either set is needed. -/
 theorem subset_closure_of_ae_le (hs : IsOpen s) (hst : s ≤ᵐ[μ] t) : s ⊆ closure t :=
   ((Measure.dense_of_ae hst).open_subset_closure_inter hs).trans <|
     closure_mono fun _ hx => hx.2 hx.1
+
+/-- **A nonempty open set meets every set containing almost all of its points**, for a measure
+positive on nonempty open sets: if `O \ Ω` is null, then `O ∩ Ω` is nonempty. For instance, a
+nonempty open subset of `U` meets every subset of `U` of full measure in `U`, such as the
+complement of finitely many points in the plane. -/
+theorem inter_nonempty_of_measure_sdiff_eq_zero {O Ω : Set X} (hO : IsOpen O) (hOne : O.Nonempty)
+    (hOΩ : μ (O \ Ω) = 0) : (O ∩ Ω).Nonempty := by
+  rw [← not_disjoint_iff_nonempty_inter]
+  exact fun hd ↦ hOne.ne_empty (hO.eq_empty_of_measure_zero (by rwa [hd.sdiff_eq_left] at hOΩ))
 
 /-- **Essential limits within an open set are nontrivial.** If `x` lies in the closure of an open
 set `s` and `μ` is positive on nonempty open sets, then the filter `𝓝[s] x ⊓ ae μ` of points of `s`

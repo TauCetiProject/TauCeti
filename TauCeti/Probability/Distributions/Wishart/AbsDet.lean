@@ -43,6 +43,8 @@ into the Edelman–Kostlan density for systems.
 * `TauCeti.Probability.integral_abs_det_gaussian` — the mean absolute determinant.
 * `TauCeti.Probability.integrable_abs_det_gaussian` — the absolute determinant is integrable.
 * `TauCeti.Probability.lintegral_abs_det_gaussian` — the same mean as a lower integral.
+* `TauCeti.Probability.lintegral_abs_det_gaussian_smul` — the lower integral for rows with
+  proportional covariances `c r • S`.
 
 ## References
 
@@ -150,5 +152,48 @@ theorem lintegral_abs_det_gaussian (hS : S.PosSemidef)
       ENNReal.ofReal (√(2 ^ p * S.det) * Real.Gamma ((p + 1) / 2) / √π) := by
   rw [← integral_abs_det_gaussian hS hX hindep, ofReal_integral_eq_lintegral_ofReal
     (integrable_abs_det_gaussian hX hindep) (ae_of_all _ fun _ ↦ abs_nonneg _)]
+
+/-- **The mean absolute determinant for rows with proportional covariances.** If the rows
+`X 0, …, X (p - 1)` are independent centred Gaussian vectors, `X r` with covariance `c r • S` for
+`c r ≥ 0` and a positive-semidefinite `S`, then
+`E |det Z| = √(2 ^ p * ((∏ r, c r) * det S)) * Γ((p + 1) / 2) / √π`. -/
+theorem lintegral_abs_det_gaussian_smul (hS : S.PosSemidef) {c : Fin p → ℝ} (hc : ∀ r, 0 ≤ c r)
+    (hX : ∀ r, HasLaw (X r) (multivariateGaussian 0 (c r • S)) P) (hindep : iIndepFun X P) :
+    ∫⁻ ω, ENNReal.ofReal |(Matrix.of fun r i ↦ X r ω i).det| ∂P =
+      ENNReal.ofReal (√(2 ^ p * ((∏ r, c r) * S.det)) * Real.Gamma ((p + 1) / 2) / √π) := by
+  -- the rows have the joint law of `√(c r) • Y r` for independent rows `Y r` of covariance `S`
+  let ν := Measure.pi fun _ : Fin p ↦ multivariateGaussian 0 S
+  have hY (r : Fin p) : HasLaw (fun y : Fin p → EuclideanSpace ℝ (Fin p) ↦ y r)
+      (multivariateGaussian 0 S) ν :=
+    (measurePreserving_eval (fun _ ↦ multivariateGaussian 0 S) r).hasLaw
+  have hYind : iIndepFun (fun r (y : Fin p → EuclideanSpace ℝ (Fin p)) ↦ y r) ν :=
+    iIndepFun_pi fun _ ↦ aemeasurable_id
+  have hcY : HasLaw (fun (y : Fin p → EuclideanSpace ℝ (Fin p)) r ↦ √(c r) • y r)
+      (Measure.pi fun r ↦ multivariateGaussian 0 (c r • S)) ν :=
+    (hYind.comp (fun r x ↦ √(c r) • x) fun _ ↦ by fun_prop).hasLaw_pi fun r ↦ by
+      simpa [Function.comp_def, Real.sq_sqrt (hc r)] using
+        (hY r).add_smul_multivariateGaussian 0 √(c r)
+  have hm : Measurable fun z : Fin p → EuclideanSpace ℝ (Fin p) ↦
+      ENNReal.ofReal |(Matrix.of fun r i ↦ z r i).det| := by
+    refine (Continuous.abs (Continuous.matrix_det (continuous_matrix fun r i ↦ ?_))).measurable
+      |>.ennreal_ofReal
+    simp only [Matrix.of_apply]
+    fun_prop
+  have hdet (y : Fin p → EuclideanSpace ℝ (Fin p)) :
+      ENNReal.ofReal |(Matrix.of fun r i ↦ (√(c r) • y r) i).det| =
+        ENNReal.ofReal √(∏ r, c r) * ENNReal.ofReal |(Matrix.of fun r i ↦ y r i).det| := by
+    have h := Matrix.det_mul_column (fun r ↦ √(c r)) (Matrix.of fun r i ↦ y r i)
+    simp only [Matrix.of_apply] at h
+    simp only [PiLp.smul_apply, smul_eq_mul]
+    rw [h, abs_mul, ← Real.sqrt_prod _ fun r _ ↦ hc r, abs_of_nonneg (Real.sqrt_nonneg _),
+      ENNReal.ofReal_mul (Real.sqrt_nonneg _)]
+  rw [(hindep.hasLaw_pi hX).lintegral_comp (f := fun z ↦
+      ENNReal.ofReal |(Matrix.of fun r i ↦ z r i).det|) hm.aemeasurable,
+    ← hcY.lintegral_comp hm.aemeasurable]
+  simp_rw [hdet]
+  rw [lintegral_const_mul _ hm, lintegral_abs_det_gaussian hS hY hYind,
+    ← ENNReal.ofReal_mul (Real.sqrt_nonneg _), mul_left_comm (2 ^ p : ℝ),
+    Real.sqrt_mul (Finset.prod_nonneg fun r _ ↦ hc r)]
+  ring_nf
 
 end TauCeti.Probability

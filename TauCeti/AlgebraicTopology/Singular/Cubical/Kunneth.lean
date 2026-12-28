@@ -64,16 +64,8 @@ instance quasiIso_tensorHom_cubicalToSingular (X Y : TopCat.{u}) :
     cubicalSingularHomotopyEquiv_inv k X
   have hY : (cubicalSingularHomotopyEquiv k Y).symm.hom = (cubicalToSingular k).app Y :=
     cubicalSingularHomotopyEquiv_inv k Y
-  have e := HomotopyEquiv.mapBifunctor_hom (F := curriedTensor (ModuleCat.{u} k))
-    (c := ComplexShape.down ℕ) (cubicalSingularHomotopyEquiv k X).symm
-    (cubicalSingularHomotopyEquiv k Y).symm
-  rw [hX, hY] at e
-  have : QuasiIso (HomotopyEquiv.mapBifunctor (curriedTensor (ModuleCat.{u} k))
-      (ComplexShape.down ℕ) (cubicalSingularHomotopyEquiv k X).symm
-      (cubicalSingularHomotopyEquiv k Y).symm).hom := inferInstance
-  rw [e] at this
-  rw [HomologicalComplex.tensorHom_eq_mapBifunctorMap]
-  exact this
+  rw [HomologicalComplex.tensorHom_eq_mapBifunctorMap, ← hX, ← hY]
+  exact ⟨fun n ↦ HomotopyEquiv.quasiIsoAt_mapBifunctorMap _ _ _ _ n⟩
 
 /-- The cubical cross product followed by the comparison map is a quasi-isomorphism: it is
 homotopic to the tensor product of the two comparison maps followed by the simplicial cross
