@@ -105,7 +105,6 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A) {n : ℕ∞} 
     (hSΓ : ∀ c ∈ W, proj G P (S c) = Γ c s) :
     ContMDiffOn 𝓘(ℝ, F × ℝ) (IB.prod IG) n
       (fun z : F × ℝ ↦ horizontalLift A (Γ z.1) s (S z.1) z.2) (W ×ˢ univ) := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   have hle : (n : ℕ∞ω) + 1 ≤ ∞ := by exact_mod_cast le_top
   have hnle : (n : ℕ∞ω) ≤ ∞ := le_self_add.trans hle
   have : ContMDiffMul IG ((n : ℕ∞ω) + 1) G := ContMDiffMul.of_le hle

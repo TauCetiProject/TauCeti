@@ -257,7 +257,6 @@ theorem tendsto_rightEvolution {ι : Type*} {l : Filter ι} {a : ι → ℝ → 
     (ha : ∀ᶠ i in l, ContDiff ℝ 1 (a i)) (ha₀ : ContDiff ℝ 1 a₀)
     (h : TendstoUniformlyOn a a₀ l (uIcc s t)) :
     Tendsto (fun i ↦ rightEvolution I G (a i) s t) l (𝓝 (rightEvolution I G a₀ s t)) := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
   have : ContMDiffMul I 2 G := ContMDiffMul.of_le (n := ∞) (by norm_num)
   have : LieGroup I 2 G := LieGroup.of_le (n := ∞) (by norm_num)
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I 2

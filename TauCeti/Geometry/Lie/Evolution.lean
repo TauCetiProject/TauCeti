@@ -17,6 +17,7 @@ import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
+import TauCeti.Topology.Algebra.Group.Separation
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -45,6 +46,10 @@ The pairs `(s, t)` for which it does form an open set containing the diagonal, c
 composition of flows, and therefore, for fixed `s`, the times `t` reached from `s` form a closed and
 open subset of `ℝ`, which is all of `ℝ`. No compactness of `G` and no bound on `a` is involved.
 
+The group is automatically Hausdorff. A chart supplies a Hausdorff neighborhood of `1`, and
+separate continuity of multiplication suffices to transport separation across the group
+(`SeparatelyContinuousMul.t2Space_of_mem_nhds`).
+
 The solution from `1` at time `s` is the **right evolution** `TauCeti.rightEvolution I G a s t` of
 `a`. Every solution is a right translate of it: the time-dependent flow of `X` from `s` to `t` is
 left multiplication by `rightEvolution I G a s t`
@@ -63,7 +68,7 @@ Banach manifold, the evolution also depends jointly `C^n` on this parameter and 
 (`TauCeti.contMDiff_rightEvolution_param`). The parameter manifold need only be locally Hausdorff
 since we can work on a Hausdorff neighborhood of each parameter.
 
-For a finite-dimensional Hausdorff group with `C¹` multiplication, a coefficient small in `L¹`
+For a finite-dimensional group with `C¹` multiplication, a coefficient small in `L¹`
 gives a right evolution near `1`. Every neighbourhood `U` of `1` contains `rightEvolution I G a s t`
 if `‖a‖` is integrable between `s` and `t` and `|∫_s^t ‖a‖| < δ`, for a `δ > 0` independent of
 `a`, `s` and `t` (`TauCeti.exists_pos_forall_rightEvolution_mem`). Follow a bump function `f` at
@@ -167,9 +172,19 @@ end TauCeti
 
 open TauCeti
 
+/-- The chart at the identity and continuous multiplication suffice for separation.
+No regularity of inversion is required. -/
+private theorem t2Space_of_contMDiffMul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (J : ModelWithCorners 𝕜 F H) (n : ℕ∞ω) [ContMDiffMul J n G] : T2Space G := by
+  have : T2Space H := J.isClosedEmbedding.toIsEmbedding.t2Space
+  have : ContinuousMul G := continuousMul_of_contMDiffMul J n
+  obtain ⟨U, h, hU⟩ := ChartedSpace.exists_opens_mem_t2Space H (1 : G)
+  exact SeparatelyContinuousMul.t2Space_of_mem_nhds (U.isOpen.mem_nhds h)
+
 section Evolution
 
-variable [ContMDiffMul I 2 G] [T2Space G] {a : ℝ → E}
+variable [ContMDiffMul I 2 G] {a : ℝ → E}
 
 namespace ContDiffOn
 
@@ -182,6 +197,7 @@ right translation preserves the domain and the flow fixes the initial point outs
 theorem timeDependentFlowOf_mulRightInvariantVectorField (g : G) :
     timeDependentFlowOf (fun u x ↦ mulRightInvariantVectorField (I := I) (a u) x) s t g =
       rightEvolution I G a s t * g := by
+  have : T2Space G := t2Space_of_contMDiffMul I 2
   have hf : MDifferentiable I I (· * g) := contMDiff_mul_right.mdifferentiable one_ne_zero
   have hXY (u : ℝ) (x : G) := mfderiv_mul_right_mulRightInvariantVectorField (I := I) (a u) x g
   have h := hf.apply_timeDependentFlowOf_of_mem_imp (s := s) (t := t) (x := 1)
@@ -198,6 +214,7 @@ theorem eq_rightEvolution_mul_of_hasMFDerivAt {γ : ℝ → G} {b₁ b₂ : ℝ}
       ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField (I := I) (a u) (γ u))))
     (hs : s ∈ Ioo b₁ b₂) (ht : t ∈ Ioo b₁ b₂) :
     γ t = rightEvolution I G a s t * γ s := by
+  have : T2Space G := t2Space_of_contMDiffMul I 2
   rw [← ha.timeDependentFlowOf_mulRightInvariantVectorField hS,
     timeDependentFlowOf_eq_of_hasMFDerivAt
       (fun u hu ↦ (ha.contDiffAt (hS u hu)).contMDiffAt_mulRightInvariantVectorField_comp
@@ -239,6 +256,7 @@ theorem isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVect
   set X : ℝ → (x : G) → TangentSpace I x := fun u x ↦ mulRightInvariantVectorField (a u) x
   have hX := contMDiff_mulRightInvariantVectorField_comp (I := I) (G := G) (n := 2)
     (by norm_num) ha
+  have : T2Space G := t2Space_of_contMDiffMul I 2
   have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
   have hopen := isOpen_timeDependentFlowDomain (X := X) hX
   -- From every initial time `s`, the flow from `1` reaches every time `t`: the times it reaches
@@ -275,6 +293,7 @@ theorem hasMFDerivAt_rightEvolution (s t : ℝ) :
     HasMFDerivAt 𝓘(ℝ, ℝ) I (rightEvolution I G a s) t
       ((1 : ℝ →L[ℝ] ℝ).smulRight
         (mulRightInvariantVectorField (I := I) (a t) (rightEvolution I G a s t))) :=
+  have : T2Space G := t2Space_of_contMDiffMul I 2
   hasMFDerivAt_timeDependentFlowOf
     (contMDiff_mulRightInvariantVectorField_comp (n := 2) (by norm_num) ha)
     (ha.mem_timeDependentFlowDomain_mulRightInvariantVectorField s t 1)
@@ -285,6 +304,7 @@ theorem rightEvolution_mul_rightEvolution (s t u : ℝ) :
     rightEvolution I G a t u * rightEvolution I G a s t = rightEvolution I G a s u := by
   rw [← ha.contDiffOn.timeDependentFlowOf_mulRightInvariantVectorField (fun _ _ ↦ Filter.univ_mem)]
   simp only [rightEvolution_def]
+  have : T2Space G := t2Space_of_contMDiffMul I 2
   exact timeDependentFlowOf_trans
     ha.isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVectorField
     (contMDiff_mulRightInvariantVectorField_comp (n := 2) (by norm_num) ha) s t u 1
@@ -297,9 +317,9 @@ namespace TauCeti
 
 /-- **Smooth dependence of the right evolution on a parameter.** Let `a c` be a family of curves
 in the Lie algebra, indexed by a boundaryless Banach manifold `N` and jointly `C^n` in the parameter
-and time, `1 ≤ n`. If the group is Hausdorff, modelled on a complete space and multiplication is
+and time, `1 ≤ n`. If the model space of the group is complete and multiplication is
 `C^(n + 1)`, then `(c, s, t) ↦ rightEvolution I G (a c) s t` is jointly `C^n`. -/
-theorem contMDiff_rightEvolution_param [CompleteSpace E] [T2Space G]
+theorem contMDiff_rightEvolution_param [CompleteSpace E]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
     {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
     {N : Type*} [TopologicalSpace N] [ChartedSpace K N] [BoundarylessManifold J N]
@@ -309,6 +329,7 @@ theorem contMDiff_rightEvolution_param [CompleteSpace E] [T2Space G]
       fun p : N × ℝ × ℝ ↦ rightEvolution I G (a p.1) p.2.1 p.2.2 := by
   have hn₁ : ((1 : ℕ∞) : ℕ∞ω) + 1 ≤ (n : ℕ∞ω) + 1 := by gcongr
   have : ContMDiffMul I 2 G := ContMDiffMul.of_le hn₁
+  have : T2Space G := t2Space_of_contMDiffMul I 2
   have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
   have : IsManifold I n G := IsManifold.of_le (n := n + 1) le_self_add
   have : IsManifold J 1 N := IsManifold.of_le (n := n) (by exact_mod_cast hn)
@@ -340,9 +361,9 @@ theorem contMDiff_rightEvolution_param [CompleteSpace E] [T2Space G]
     (contMDiffAt_fst.prodMk (contMDiffAt_snd.prodMk contMDiffAt_const))
 
 /-- **Smooth dependence of the right evolution on the times.** For a `C^n` curve `a` in the Lie
-algebra, `1 ≤ n`, of a Hausdorff group modelled on a complete space whose multiplication is
+algebra, `1 ≤ n`, of a group modelled on a complete space whose multiplication is
 `C^(n + 1)`, the right evolution `(s, t) ↦ rightEvolution I G a s t` is jointly `C^n`. -/
-theorem contMDiff_rightEvolution [CompleteSpace E] [T2Space G]
+theorem contMDiff_rightEvolution [CompleteSpace E]
     {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffMul I (n + 1) G] {a : ℝ → E} (ha : ContDiff ℝ n a) :
     ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) I n fun p : ℝ × ℝ ↦ rightEvolution I G a p.1 p.2 := by
   exact (contMDiff_rightEvolution_param (I := I) (G := G) (J := 𝓘(ℝ))
@@ -351,13 +372,14 @@ theorem contMDiff_rightEvolution [CompleteSpace E] [T2Space G]
 
 open MeasureTheory in
 /-- **The right evolution of a small coefficient stays near `1`.** On a finite-dimensional
-Hausdorff group with `C¹` multiplication, every neighbourhood `U` of `1` contains the right
+group with `C¹` multiplication, every neighbourhood `U` of `1` contains the right
 evolution from `s` to `t` whenever the norm of the coefficient is integrable between these times
 with sufficiently small integral. This bound is uniform in both times and the coefficient. -/
 theorem exists_pos_forall_rightEvolution_mem [FiniteDimensional ℝ E] [ContMDiffMul I 1 G]
-    [T2Space G] {U : Set G} (hU : U ∈ 𝓝 1) :
+    {U : Set G} (hU : U ∈ 𝓝 1) :
     ∃ δ > 0, ∀ (a : ℝ → E) (s t : ℝ), IntervalIntegrable (fun u ↦ ‖a u‖) volume s t →
       |∫ u in s..t, ‖a u‖| < δ → rightEvolution I G a s t ∈ U := by
+  have : T2Space G := t2Space_of_contMDiffMul I 1
   obtain ⟨f, -, hfU⟩ := (SmoothBumpFunction.nhds_basis_support (I := I) hU).mem_iff.1 hU
   have hf := f.contMDiff_of_isManifold (n := 1)
   obtain ⟨C, hC₀, hC⟩ :=
