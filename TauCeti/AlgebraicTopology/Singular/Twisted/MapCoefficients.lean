@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.Algebra.Homology.HomologicalComplex.MapHomologyFunctorIso
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Functoriality
+import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 
 /-!
 # Changing the category of coefficients of twisted singular homology
@@ -543,3 +544,32 @@ lemma mapPairTwistedHomologyIso_hom_pair_naturality (n : ℕ) :
 end RelativeHomology
 
 end CategoryTheory.Functor
+
+/-! ### Isomorphisms on twisted homology and changes of coefficients -/
+
+namespace TauCeti.LocalCoefficientSystem
+
+/-- Whether a map induces an isomorphism on homology with coefficients in `L` depends on `L` only up
+to isomorphism. The form for pairs is `TopPair.isIso_twistedHomologyMap_iff_of_iso`. -/
+theorem isIso_twistedHomologyMap_iff_of_iso {R : Type u} [Ring R] {X Y : TopCat.{v}} (f : X ⟶ Y)
+    {L K : LocalCoefficientSystem.{u, v, max v w} R Y} (e : L ≅ K) (n : ℕ) :
+    IsIso (twistedHomologyMap f L n) ↔ IsIso (twistedHomologyMap f K n) := by
+  rw [← isIso_comp_right_iff _ (twistedHomologyCoefficientMap e.hom n),
+    twistedHomologyMap_naturality f e.hom n, isIso_comp_left_iff]
+
+/-- Whether a map induces an isomorphism on homology with coefficients in a local system of
+`R`-modules can be checked after restricting scalars along a ring homomorphism `S →+* R`, for
+instance on the underlying abelian groups. -/
+theorem isIso_twistedHomologyMap_restrictScalars_iff {R : Type u} {S : Type u'} [Ring R]
+    [Ring S] {X Y : TopCat.{v}} (f : X ⟶ Y) (φ : S →+* R)
+    (L : LocalCoefficientSystem.{u, v, max v w} R Y) (n : ℕ) :
+    IsIso (twistedHomologyMap f (L ⋙ ModuleCat.restrictScalars φ :
+      LocalCoefficientSystem.{u', v, max v w} S Y) n) ↔ IsIso (twistedHomologyMap f L n) := by
+  let F := ModuleCat.restrictScalars.{max v w} φ
+  have h := F.mapTwistedHomologyIso_hom_space_naturality f L n
+  rw [← isIso_iff_of_reflects_iso (twistedHomologyMap f L n) F,
+    ← isIso_comp_right_iff (F.map _) (F.mapTwistedHomologyIso L n).hom, h]
+  exact (isIso_comp_left_iff
+    (F.mapTwistedHomologyIso ((LocalCoefficientSystem.pullback f.hom).obj L) n).hom _).symm
+
+end TauCeti.LocalCoefficientSystem

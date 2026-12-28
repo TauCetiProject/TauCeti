@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.RepresentationTheory.Rep.Iso
 public import TauCeti.RepresentationTheory.Regular
 
@@ -14,7 +15,8 @@ public import TauCeti.RepresentationTheory.Regular
 Let `G` be a group and `k` a commutative ring. For a representation `A` of `G` the map
 `g ⊗ a ↦ g ⊗ g⁻¹ a` is an isomorphism of representations
 `k[G] ⊗ A ≅ k[G] ⊗ A₀` (`Rep.leftRegularTensorIso`), where `A₀` is the underlying module of `A` with
-the trivial action.
+the trivial action. The coinvariants of `k[G] ⊗ A` are the underlying module of `A`, naturally in
+`A`, by `[g ⊗ a] ↦ g⁻¹ a` (`Rep.coinvariantsTensorLeftRegularIso`).
 
 Separately, for any monoid `G`, linearizing the isomorphism of `G`-sets `G^{n+1} ≅ G × Gⁿ` that
 splits off the first coordinate gives the isomorphism `k[G^{n+1}] ≅ k[G] ⊗ k[Gⁿ]` of
@@ -25,6 +27,7 @@ representations with the diagonal actions (`Rep.diagonalSuccIsoTensorDiagonal`).
 * `Rep.leftRegularTensorIso`: the isomorphism `k[G] ⊗ A ≅ k[G] ⊗ A₀`.
 * `Rep.diagonalSuccIsoTensorDiagonal`: the isomorphism `k[G^{n+1}] ≅ k[G] ⊗ k[Gⁿ]` of
   representations with the diagonal actions.
+* `Rep.coinvariantsTensorLeftRegularIso`: the isomorphism `(k[G] ⊗ A)_G ≅ A`, natural in `A`.
 
 ## Main results
 
@@ -131,5 +134,40 @@ theorem leftRegularTensorIso_inv_hom_single_tmul (g : G) (r : k) (a : A) :
     (leftRegularTensorIso A).inv.hom (MonoidAlgebra.single g r ⊗ₜ a) =
       MonoidAlgebra.single g r ⊗ₜ A.ρ g a := by
   simp
+
+/-! ### Coinvariants of the tensor product -/
+
+variable (k G) in
+/-- **The coinvariants of a tensor product with the regular representation** are the underlying
+module: the isomorphism `(k[G] ⊗ A)_G ≅ A`, `[g ⊗ a] ↦ g⁻¹ a`, natural in the representation `A`.
+It is Mathlib's `Representation.coinvariantsTprodLeftRegularLEquiv` after exchanging the tensor
+factors. -/
+noncomputable def coinvariantsTensorLeftRegularIso :
+    (coinvariantsTensor k G).obj (leftRegular k G) ≅ forget₂ (Rep.{u} k G) (ModuleCat.{u} k) :=
+  NatIso.ofComponents (fun A ↦
+    (coinvariantsFunctor k G).mapIso (β_ (leftRegular k G) A) ≪≫
+      (Representation.coinvariantsTprodLeftRegularLEquiv A.ρ).toModuleIso) fun {A B} φ ↦ by
+    have h : (coinvariantsFunctor k G).map (φ ▷ leftRegular k G) ≫
+          (Representation.coinvariantsTprodLeftRegularLEquiv B.ρ).toModuleIso.hom =
+        (Representation.coinvariantsTprodLeftRegularLEquiv A.ρ).toModuleIso.hom ≫
+          (forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).map φ := by
+      refine coinvariantsTensor_hom_ext (LinearMap.ext fun a ↦ MonoidAlgebra.lhom_ext' fun g ↦
+        LinearMap.ext_ring ?_)
+      refine (Representation.ofCoinvariantsTprodLeftRegular_mk_tmul_single B.ρ
+        (φ.hom a) g 1).trans ?_
+      refine Eq.trans ?_ (congrArg φ.hom
+        (Representation.ofCoinvariantsTprodLeftRegular_mk_tmul_single A.ρ a g 1)).symm
+      rw [map_smul, hom_comm_apply]
+    simp only [Iso.trans_hom, Functor.mapIso_hom, Category.assoc, ← h]
+    -- Move `φ` across the braiding.
+    rw [← Functor.map_comp_assoc, ← BraidedCategory.braiding_naturality_right,
+      Functor.map_comp_assoc]
+    rfl
+
+/-- `Rep.coinvariantsTensorLeftRegularIso` sends the class of `r g ⊗ a` to `r g⁻¹ a`. -/
+theorem coinvariantsTensorLeftRegularIso_hom_app_mk_single_tmul (g : G) (r : k) (a : A) :
+    ((coinvariantsTensorLeftRegularIso k G).hom.app A).hom
+      (Representation.Coinvariants.mk _ (MonoidAlgebra.single g r ⊗ₜ[k] a)) = r • A.ρ g⁻¹ a :=
+  Representation.ofCoinvariantsTprodLeftRegular_mk_tmul_single A.ρ a g r
 
 end Rep

@@ -15,6 +15,10 @@ If a class of morphisms of a category is stable under retracts, then so are the 
 induces on the categories `Over X` and `Under X`. The classes induced on a product of two
 categories, or of a family of categories, by classes which are stable under retracts are stable
 under retracts.
+
+A morphism that sits in front of a morphism of `W`, in a ladder of two commutative squares whose
+rows compose to isomorphisms, is a retract of it, hence lies in `W`
+(`CategoryTheory.MorphismProperty.of_isIso_comp`).
 -/
 
 public section
@@ -53,5 +57,24 @@ instance IsStableUnderRetracts.pi {J : Type w} {C : J → Type u} [∀ j, Catego
     (W : ∀ j, MorphismProperty (C j)) [∀ j, (W j).IsStableUnderRetracts] :
     (MorphismProperty.pi W).IsStableUnderRetracts where
   of_retract h hg j := of_retract (h.map (Pi.eval C j)) (hg j)
+
+/-- In a ladder of two commutative squares with vertical maps `a`, `b` and `c` whose rows compose
+to isomorphisms, `a` is a retract of `b`; so `a` lies in every class of morphisms which contains `b`
+and is stable under retracts. -/
+theorem of_isIso_comp {C : Type u} [Category.{v} C] (W : MorphismProperty C)
+    [W.IsStableUnderRetracts] {X₁ X₂ Y₁ Y₂ Z₁ Z₂ : C} {u₁ : X₁ ⟶ Y₁} {v₁ : Y₁ ⟶ Z₁} {u₂ : X₂ ⟶ Y₂}
+    {v₂ : Y₂ ⟶ Z₂} {a : X₁ ⟶ X₂} {b : Y₁ ⟶ Y₂} {c : Z₁ ⟶ Z₂} (hu : u₁ ≫ b = a ≫ u₂)
+    (hv : v₁ ≫ c = b ≫ v₂) [IsIso (u₁ ≫ v₁)] [IsIso (u₂ ≫ v₂)] (hb : W b) : W a := by
+  have hw : inv (u₁ ≫ v₁) ≫ a = c ≫ inv (u₂ ≫ v₂) := by
+    rw [IsIso.inv_comp_eq, ← Category.assoc, IsIso.eq_comp_inv, Category.assoc u₁, hv,
+      reassoc_of% hu]
+  have hr : (v₁ ≫ inv (u₁ ≫ v₁)) ≫ a = b ≫ v₂ ≫ inv (u₂ ≫ v₂) := by
+    rw [Category.assoc, hw, reassoc_of% hv]
+  have h₁ : u₁ ≫ v₁ ≫ inv (u₁ ≫ v₁) = 𝟙 X₁ := by rw [← Category.assoc, IsIso.hom_inv_id]
+  have h₂ : u₂ ≫ v₂ ≫ inv (u₂ ≫ v₂) = 𝟙 X₂ := by rw [← Category.assoc, IsIso.hom_inv_id]
+  exact W.of_retract (f := a) (g := b)
+    { i := CategoryTheory.Arrow.homMk u₁ u₂ hu
+      r := CategoryTheory.Arrow.homMk (v₁ ≫ inv (u₁ ≫ v₁)) (v₂ ≫ inv (u₂ ≫ v₂)) hr
+      retract := CategoryTheory.Arrow.hom_ext _ _ h₁ h₂ } hb
 
 end CategoryTheory.MorphismProperty
