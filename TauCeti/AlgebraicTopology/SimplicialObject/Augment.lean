@@ -6,28 +6,51 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
+public import Mathlib.CategoryTheory.ConcreteCategory.Basic
 import Mathlib.Tactic.FinCases
 
 /-!
-# Augmentations of a simplicial object from its two faces
+# Augmentations of simplicial objects
 
 An augmentation of a simplicial object `X` to an object `Y` is a morphism `f : X₀ ⟶ Y` for which
 all the composites `Xᵢ ⟶ X₀ ⟶ Y` with the vertex maps agree; this is the hypothesis of
 `CategoryTheory.SimplicialObject.augment`. It suffices that `f` coequalizes the two faces
 `X₁ ⟶ X₀`, since any two vertices of a simplex are the ends of an edge.
 
+An augmentation to `Y` is also a morphism to the constant simplicial object on `Y`, whose faces and
+degeneracies are identities.
+
+In a concrete category, an augmentation which is surjective in degree zero is surjective in every
+degree.
+
 ## Main results
 
+* `CategoryTheory.SimplicialObject.const_obj_δ`, `CategoryTheory.SimplicialObject.const_obj_σ`: the
+  faces and the degeneracies of a constant simplicial object are the identity.
 * `CategoryTheory.SimplicialObject.map_op_comp_eq_of_δ_comp_eq`: the hypothesis of
   `CategoryTheory.SimplicialObject.augment` from `X.δ 0 ≫ f = X.δ 1 ≫ f`.
+* `CategoryTheory.SimplicialObject.Augmented.hom_app_surjective`: if `X₀ ⟶ X₋₁` is surjective, then
+  so is `Xₙ ⟶ X₋₁` for every `n`.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory Opposite
 open scoped Simplicial
 
 namespace CategoryTheory.SimplicialObject
+
+/-- The faces of a constant simplicial object are the identity. -/
+@[simp]
+lemma const_obj_δ {C : Type*} [Category* C] (Y : C) {n : ℕ} (i : Fin (n + 2)) :
+    ((SimplicialObject.const C).obj Y).δ i = 𝟙 Y := by
+  rw [δ_def, Functor.const_obj_map]
+
+/-- The degeneracies of a constant simplicial object are the identity. -/
+@[simp]
+lemma const_obj_σ {C : Type*} [Category* C] (Y : C) {n : ℕ} (i : Fin (n + 1)) :
+    ((SimplicialObject.const C).obj Y).σ i = 𝟙 Y := by
+  rw [σ_def, Functor.const_obj_map]
 
 /-- If `f : X₀ ⟶ Y` coequalizes the two faces `X₁ ⟶ X₀` of a simplicial object, its composites
 with all the vertex maps `Xᵢ ⟶ X₀` agree, so `f` defines an augmentation
@@ -51,5 +74,16 @@ theorem map_op_comp_eq_of_δ_comp_eq {C : Type*} [Category* C]
   rcases le_total (g₁.toOrderHom 0) (g₂.toOrderHom 0) with h | h
   · exact key _ _ h
   · exact (key _ _ h).symm
+
+/-- If the augmentation `X₀ ⟶ X₋₁` of an augmented simplicial object of a concrete category is
+surjective, then so is `Xₙ ⟶ X₋₁` for every `n`. -/
+theorem Augmented.hom_app_surjective {C : Type*} [Category* C] {FC : C → C → Type*}
+    {CC : C → Type*} [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory C FC]
+    {X : Augmented C} (h : Function.Surjective (X.hom.app (op ⦋0⦌))) (n : SimplexCategoryᵒᵖ) :
+    Function.Surjective (X.hom.app n) := fun b ↦
+  have ⟨x, hx⟩ := h b
+  let θ : op ⦋0⦌ ⟶ n := (SimplexCategory.isTerminalZero.from n.unop).op
+  ⟨X.left.map θ x, (ConcreteCategory.comp_apply ..).symm.trans <|
+    (ConcreteCategory.congr_hom ((X.hom.naturality θ).trans (Category.comp_id _)) x).trans hx⟩
 
 end CategoryTheory.SimplicialObject

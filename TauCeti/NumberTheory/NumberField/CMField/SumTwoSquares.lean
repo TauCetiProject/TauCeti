@@ -25,13 +25,16 @@ with `i² = -1`, and `K / K⁺` is unramified at every finite place
 at a finite place is a norm from `K`, that is a sum of two squares in `K⁺_v`
 (`NumberField.IsCMField.exists_sq_add_sq_of_isPrimitiveRoot`).
 
-Combined with the Hasse principle for sums of two squares, this gives the arithmetic input to
-Landherr's theorem for hermitian forms over `K`
+Combined with the Hasse principle for sums of two squares, this gives the arithmetic input to the
+classical proof of Landherr's theorem for hermitian forms over such a field `K`
 (`NumberField.IsCMField.exists_sq_add_sq_add_mul_eq_of_isPrimitiveRoot`): for `p, q, B ∈ K⁺` with
 `p` totally positive and, at each finite place, `p` or `q` a unit, there are `a, b, c, d ∈ K⁺` with
 `p = a² + c² + (q p - B²) (b² + d²)` and `a b + c d = 0`. So `p` is the value
 `conj α * α + (q p - B²) * conj β * β` of the hermitian form `⟨1, q p - B²⟩` at `α = a + c i` and
-`β = i (b + d i)`, for which `conj β * α` lies in `K⁺`.
+`β = i (b + d i)`, for which `conj β * α` lies in `K⁺`. Over every CM field, the Hasse principle
+for representing `1` and Landherr's theorem are proved without these lemmas, through the
+Hasse–Minkowski theorem and the local-global principle for norm forms
+(`TauCeti.NumberTheory.NumberField.CMField.HasseRepresentation`).
 
 ## Main results
 
@@ -39,12 +42,13 @@ Landherr's theorem for hermitian forms over `K`
   `K⁺` are sums of two squares.
 * `NumberField.IsCMField.exists_sq_add_sq_or_of_isPrimitiveRoot`: if, at each finite place, `p`
   or `q` is a unit, then `p` or the nonzero `q` is a sum of two squares in the completion.
-* `NumberField.IsCMField.exists_sq_add_sq_add_mul_eq_of_isPrimitiveRoot`: the input to Landherr's
-  theorem.
+* `NumberField.IsCMField.exists_sq_add_sq_add_mul_eq_of_isPrimitiveRoot`: the input to the
+  classical proof of Landherr's theorem with these roots of unity.
 * `IsPrimitiveRoot.exists_hermitian_eq_one`: for a primitive fourth root of unity in `K`, a binary
   hermitian form `⟨p, β; conj β, q⟩` with `p` totally positive and, at each finite place, `p` or
-  the nonzero `q` a sum of two squares in the completion, represents `1`; this is the global step
-  of the Hasse principle for representing `1`.
+  the nonzero `q` a sum of two squares in the completion, represents `1`; with these roots of
+  unity this is the global step of the classical proof of the Hasse principle for representing
+  `1`.
 
 ## References
 
@@ -119,10 +123,11 @@ theorem exists_sq_add_sq_or_of_isPrimitiveRoot {ζ₄ ζ₇ : K} (h₄ : IsPrimi
     rw [hq, map_zero] at h
     exact zero_ne_one h
 
-/-- **The arithmetic input to Landherr's theorem.** Let `K` be a CM field containing a primitive
-fourth and a primitive seventh root of unity, and `p, q, B ∈ K⁺` with `p` totally positive, such
-that at every finite place of `K⁺` the element `p` or the element `q` has valuation `1`. Then there
-are `a, b, c, d ∈ K⁺` with `a² + c² + (q p - B²) (b² + d²) = p` and `a b + c d = 0`. -/
+/-- **The arithmetic input to the classical proof of Landherr's theorem.** Let `K` be a CM field
+containing a primitive fourth and a primitive seventh root of unity, and `p, q, B ∈ K⁺` with `p`
+totally positive, such that at every finite place of `K⁺` the element `p` or the element `q` has
+valuation `1`. Then there are `a, b, c, d ∈ K⁺` with `a² + c² + (q p - B²) (b² + d²) = p` and `a b +
+c d = 0`. -/
 theorem exists_sq_add_sq_add_mul_eq_of_isPrimitiveRoot {ζ₄ ζ₇ : K} (h₄ : IsPrimitiveRoot ζ₄ 4)
     (h₇ : IsPrimitiveRoot ζ₇ 7) {p q : K⁺} (B : K⁺) (hp : IsTotallyPositive p)
     (hpq : ∀ v : HeightOneSpectrum (𝓞 K⁺), v.valuation K⁺ p = 1 ∨ v.valuation K⁺ q = 1) :

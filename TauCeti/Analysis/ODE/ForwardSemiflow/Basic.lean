@@ -90,20 +90,20 @@ theorem forwardSemiflowInterval_of_notMem {X : E → E} {S : Set E} {x : E} (hx 
     forwardSemiflowInterval X S x = ∅ :=
   eq_empty_iff_forall_notMem.mpr fun _ ht ↦ hx (mem_of_mem_forwardSemiflowInterval ht)
 
-/-- Any integral curve of `X` in `S` on `[0, b)` (`0 < b`) starting at `x` has `[0, b)` contained in
+/-- Any integral curve of `X` in `S` on `[0, b)` starting at `x` has `[0, b)` contained in
 `forwardSemiflowInterval X S x`. -/
 theorem Ico_subset_forwardSemiflowInterval {X : E → E} {S : Set E} {x : E} {γ : ℝ → E} {b : ℝ}
-    (hb : 0 < b) (h0 : γ 0 = x) (hS : MapsTo γ (Ico 0 b) S)
+    (h0 : γ 0 = x) (hS : MapsTo γ (Ico 0 b) S)
     (hγ' : ∀ s ∈ Ico 0 b, HasDerivWithinAt γ (X (γ s)) (Ico 0 b) s) :
     Ico 0 b ⊆ forwardSemiflowInterval X S x :=
-  fun _ ht ↦ mem_forwardSemiflowInterval_iff.mpr ⟨γ, b, hb, ht, h0, hS, hγ'⟩
+  fun _ ht ↦ mem_forwardSemiflowInterval_iff.mpr ⟨γ, b, ht.1.trans_lt ht.2, ht, h0, hS, hγ'⟩
 
 /-- Every time in `forwardSemiflowInterval` is strictly bounded above by some `b > 0` with
 `[0, b) ⊆ forwardSemiflowInterval`. -/
 theorem exists_Ico_subset_of_mem_forwardSemiflowInterval {X : E → E} {S : Set E} {x : E} {t : ℝ}
     (ht : t ∈ forwardSemiflowInterval X S x) : ∃ b > t, Ico 0 b ⊆ forwardSemiflowInterval X S x :=
-  let ⟨_, b, hb, htI, h0, hS, hγ'⟩ := mem_forwardSemiflowInterval_iff.mp ht
-  ⟨b, htI.2, Ico_subset_forwardSemiflowInterval hb h0 hS hγ'⟩
+  let ⟨_, b, _, htI, h0, hS, hγ'⟩ := mem_forwardSemiflowInterval_iff.mp ht
+  ⟨b, htI.2, Ico_subset_forwardSemiflowInterval h0 hS hγ'⟩
 
 /-- Any `[0, b)` containing `t` is a neighborhood of `t` within `forwardSemiflowInterval X S x`. -/
 theorem Ico_mem_nhdsWithin_forwardSemiflowInterval {X : E → E} {S : Set E} {x : E} {b t : ℝ}
@@ -155,14 +155,6 @@ theorem ordConnected_forwardSemiflowInterval (X : E → E) (S : Set E) (x : E) :
     (forwardSemiflowInterval X S x).OrdConnected :=
   ⟨fun _ hs _ ht _ hr ↦ Icc_subset_forwardSemiflowInterval_of_mem ht
     ⟨(nonneg_of_mem_forwardSemiflowInterval hs).trans hr.1, hr.2⟩⟩
-
-/-- Any finite least upper bound of a `forwardSemiflowInterval` containing `0` is strictly
-positive. -/
-theorem pos_of_isLUB_forwardSemiflowInterval {X : E → E} {S : Set E} {x : E} {b : ℝ}
-    (h0 : (0 : ℝ) ∈ forwardSemiflowInterval X S x)
-    (hb : IsLUB (forwardSemiflowInterval X S x) b) : 0 < b := by
-  obtain ⟨c, hc, hsub⟩ := exists_Ico_subset_of_mem_forwardSemiflowInterval h0
-  exact (half_pos hc).trans_le (hb.1 (hsub ⟨by linarith, by linarith⟩))
 
 /-- An unbounded-above `forwardSemiflowInterval` equals `Ici 0`. -/
 theorem forwardSemiflowInterval_eq_Ici_of_not_bddAbove {X : E → E} {S : Set E} {x : E}
@@ -251,6 +243,13 @@ theorem IsLUB.forwardSemiflowInterval_eq_Ico {X : E → E} {S : Set E} {x : E} {
   · obtain ⟨s, hs, hts, _⟩ := hb.exists_between ht.2
     exact Icc_subset_forwardSemiflowInterval_of_mem hs ⟨ht.1, hts.le⟩
 
+/-- Any finite least upper bound of a `forwardSemiflowInterval` is strictly positive. -/
+theorem IsLUB.pos_of_forwardSemiflowInterval {X : E → E} {S : Set E} {x : E} {b : ℝ}
+    (hb : IsLUB (forwardSemiflowInterval X S x) b) : 0 < b :=
+  nonempty_Ico.mp <| by
+    rw [← hb.forwardSemiflowInterval_eq_Ico]
+    exact hb.nonempty
+
 /-- Every `forwardSemiflowInterval` is either `Ici 0` or `Ico 0 b` for some `b ≥ 0`. -/
 theorem TauCeti.forwardSemiflowInterval_eq_Ici_or_exists_eq_Ico (X : E → E) (S : Set E) (x : E) :
     forwardSemiflowInterval X S x = Ici 0 ∨ ∃ b ≥ 0, forwardSemiflowInterval X S x = Ico 0 b := by
@@ -273,16 +272,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {S : Set E} {X :
 /-- For a locally Lipschitz field `X` on `S`, every forward integral curve on `[0, b)` starting at
 `x` agrees with `forwardSemiflow X S` on `[0, b)`. -/
 theorem eqOn_forwardSemiflow (hX : LocallyLipschitzOn S X)
-    {γ : ℝ → E} {b : ℝ} (hb : 0 < b) (h0 : γ 0 = x) (hS : MapsTo γ (Ico 0 b) S)
+    {γ : ℝ → E} {b : ℝ} (h0 : γ 0 = x) (hS : MapsTo γ (Ico 0 b) S)
     (hγ' : ∀ s ∈ Ico 0 b, HasDerivWithinAt γ (X (γ s)) (Ico 0 b) s) :
     EqOn γ (fun t ↦ forwardSemiflow X S t x) (Ico 0 b) := by
   intro t ht
   have ht_mem : t ∈ forwardSemiflowInterval X S x :=
-    Ico_subset_forwardSemiflowInterval hb h0 hS hγ' ht
+    Ico_subset_forwardSemiflowInterval h0 hS hγ' ht
   obtain ⟨γ₁, b₁, hb₁, ht₁, hγ₁t, h0₁, hS₁, hγ₁'⟩ :=
     exists_integralCurve_apply_eq_forwardSemiflow ht_mem
   dsimp only; rw [← hγ₁t]
-  exact hX.eqOn_of_isPreconnected_of_hasDerivAt_interior isPreconnected_Ico ⟨le_rfl, lt_min hb hb₁⟩
+  exact hX.eqOn_of_isPreconnected_of_hasDerivAt_interior isPreconnected_Ico
+    ⟨le_rfl, lt_min (ht.1.trans_lt ht.2) hb₁⟩
     (fun s hs ↦ ((hγ' s (Ico_subset_Ico_right (min_le_left _ _) hs)).continuousWithinAt).mono
       (Ico_subset_Ico_right (min_le_left _ _)))
     (fun s hs ↦ by
@@ -306,9 +306,9 @@ theorem eqOn_forwardSemiflow_of_subset {S₁ S₂ : Set E} (hX : LocallyLipschit
     EqOn (fun t ↦ forwardSemiflow X S₁ t x) (fun t ↦ forwardSemiflow X S₂ t x)
       (forwardSemiflowInterval X S₁ x) := by
   intro t ht
-  obtain ⟨γ, b, hb, htI, hγt, h0, hS₁, hγ'⟩ := exists_integralCurve_apply_eq_forwardSemiflow ht
+  obtain ⟨γ, b, _, htI, hγt, h0, hS₁, hγ'⟩ := exists_integralCurve_apply_eq_forwardSemiflow ht
   dsimp only; rw [← hγt]
-  exact hX.eqOn_forwardSemiflow hb h0 (hS₁.mono_right hS) hγ' htI
+  exact hX.eqOn_forwardSemiflow h0 (hS₁.mono_right hS) hγ' htI
 
 /-- If `X` is locally Lipschitz on `S` and agrees with `Y` on `S`, then `forwardSemiflow X S` and
 `forwardSemiflow Y S` agree everywhere. -/
@@ -316,9 +316,9 @@ theorem forwardSemiflow_congr (hX : LocallyLipschitzOn S X) {Y : E → E} (hXY :
     (t : ℝ) (x : E) :
     forwardSemiflow X S t x = forwardSemiflow Y S t x := by
   by_cases ht : t ∈ forwardSemiflowInterval Y S x
-  · obtain ⟨γ, b, hb, htI, hγt, h0, hS, hγ'⟩ := exists_integralCurve_apply_eq_forwardSemiflow ht
+  · obtain ⟨γ, b, _, htI, hγt, h0, hS, hγ'⟩ := exists_integralCurve_apply_eq_forwardSemiflow ht
     rw [← hγt]
-    exact (hX.eqOn_forwardSemiflow hb h0 hS
+    exact (hX.eqOn_forwardSemiflow h0 hS
       (fun s hs ↦ (hXY (hS hs)).symm ▸ hγ' s hs) htI).symm
   · have ht' : t ∉ forwardSemiflowInterval X S x := by
       rwa [forwardSemiflowInterval_congr hXY]
@@ -330,8 +330,8 @@ theorem hasDerivWithinAt_forwardSemiflow_Ico (hX : LocallyLipschitzOn S X) {b t 
     (hsub : Ico 0 b ⊆ forwardSemiflowInterval X S x) (ht : t ∈ Ico 0 b) :
     HasDerivWithinAt (fun s ↦ forwardSemiflow X S s x)
       (X (forwardSemiflow X S t x)) (Ico 0 b) t := by
-  obtain ⟨γ, d, hd, htI, h0, hS, hγ'⟩ := mem_forwardSemiflowInterval_iff.mp (hsub ht)
-  have heq := hX.eqOn_forwardSemiflow hd h0 hS hγ'
+  obtain ⟨γ, d, _, htI, h0, hS, hγ'⟩ := mem_forwardSemiflowInterval_iff.mp (hsub ht)
+  have heq := hX.eqOn_forwardSemiflow h0 hS hγ'
   have h1 := ((hγ' t htI).mono (Ico_subset_Ico_right (min_le_right b d))).congr
     (fun s hs ↦ (heq ⟨hs.1, hs.2.trans_le (min_le_right b d)⟩).symm) (heq htI).symm
   rw [heq htI] at h1
@@ -393,14 +393,14 @@ theorem add_mem_forwardSemiflowInterval_iff (hX : LocallyLipschitzOn S X)
   refine ⟨fun hts ↦ ?_, fun ht' ↦ ?_⟩
   · obtain ⟨b, htb, hsub⟩ := exists_Ico_subset_of_mem_forwardSemiflowInterval hts
     exact Ico_subset_forwardSemiflowInterval (γ := fun u ↦ forwardSemiflow X S (u + s) x)
-      (by linarith : 0 < b - s) (by simp)
+      (b := b - s) (by simp)
       (fun u hu ↦ forwardSemiflow_mem (hsub ⟨by linarith [hu.1], by linarith [hu.2]⟩))
       (fun _ hu ↦ hX.hasDerivWithinAt_forwardSemiflow_shift hs0 hsub hu) ⟨ht, by linarith⟩
   · obtain ⟨b₁, hsb₁, hsub₁⟩ := exists_Ico_subset_of_mem_forwardSemiflowInterval hs
-    obtain ⟨γ₂, b₂, hb₂, htI₂, h0₂, hS₂, hγ₂'⟩ := mem_forwardSemiflowInterval_iff.mp ht'
+    obtain ⟨γ₂, b₂, _, htI₂, h0₂, hS₂, hγ₂'⟩ := mem_forwardSemiflowInterval_iff.mp ht'
     refine Ico_subset_forwardSemiflowInterval
       (γ := fun u ↦ if u ≤ s then forwardSemiflow X S u x else γ₂ (u - s))
-      (by positivity : 0 < s + b₂) (by simp [hs0])
+      (b := s + b₂) (by simp [hs0])
       (fun u hu ↦ by
         dsimp only; split_ifs with hus
         exacts [forwardSemiflow_mem (hsub₁ ⟨hu.1, hus.trans_lt hsb₁⟩),
@@ -420,7 +420,7 @@ theorem forwardSemiflow_add (hX : LocallyLipschitzOn S X)
   have ht0 := nonneg_of_mem_forwardSemiflowInterval ht
   obtain ⟨b, htb, hsub⟩ := exists_Ico_subset_of_mem_forwardSemiflowInterval
     ((hX.add_mem_forwardSemiflowInterval_iff hs ht0).mpr ht)
-  exact hX.eqOn_forwardSemiflow (by linarith : 0 < b - s) (by simp)
+  exact hX.eqOn_forwardSemiflow (b := b - s) (by simp)
     (fun u hu ↦ forwardSemiflow_mem (hsub ⟨by linarith [hu.1], by linarith [hu.2]⟩))
     (fun _ hu ↦ hX.hasDerivWithinAt_forwardSemiflow_shift hs0 hsub hu) ⟨ht0, by linarith⟩
 
@@ -513,10 +513,11 @@ theorem forwardSemiflow_prod_induction
     (hQ_loc : ∀ x ∈ S, ∃ r > 0, ∃ τ > 0,
       (∀ y ∈ ball x r ∩ S, Ico 0 (2 * τ) ⊆ forwardSemiflowInterval X S y) ∧
       ∀ p ∈ Icc 0 τ ×ˢ (ball x r ∩ S), Q (Icc 0 τ ×ˢ (ball x r ∩ S)) p)
-    {x₀ : E} {T : ℝ} (hx₀ : x₀ ∈ S) (hT : T ∈ forwardSemiflowInterval X S x₀) :
+    {x₀ : E} {T : ℝ} (hT : T ∈ forwardSemiflowInterval X S x₀) :
     ∃ r > 0, ∃ δ > 0,
       (∀ y ∈ ball x₀ r ∩ S, Ico 0 (T + 2 * δ) ⊆ forwardSemiflowInterval X S y) ∧
       ∀ p ∈ Icc 0 (T + δ) ×ˢ (ball x₀ r ∩ S), Q (Icc 0 (T + δ) ×ˢ (ball x₀ r ∩ S)) p := by
+  have hx₀ : x₀ ∈ S := mem_of_mem_forwardSemiflowInterval hT
   let Φ := forwardSemiflow X S
   let P : ℝ → Prop := fun t ↦ ∃ r > 0, ∃ δ > 0,
     (∀ y ∈ ball x₀ r ∩ S, Ico 0 (t + 2 * δ) ⊆ forwardSemiflowInterval X S y) ∧
@@ -594,24 +595,24 @@ theorem forwardSemiflow_prod_inter_induction {C U : Set E} (hX : LocallyLipschit
     (hQ_loc : ∀ x ∈ U ∩ C, ∃ r > 0, ∃ τ > 0,
       (∀ y ∈ ball x r ∩ C, Ico 0 (2 * τ) ⊆ forwardSemiflowInterval X (U ∩ C) y) ∧
       ∀ p ∈ Icc 0 τ ×ˢ (ball x r ∩ C), Q (Icc 0 τ ×ˢ (ball x r ∩ C)) p) :
-    (∀ {x₀ : E} {T : ℝ}, x₀ ∈ U ∩ C → T ∈ forwardSemiflowInterval X (U ∩ C) x₀ →
+    (∀ {x₀ : E} {T : ℝ}, T ∈ forwardSemiflowInterval X (U ∩ C) x₀ →
       ∃ r > 0, ∃ δ > 0, ball x₀ r ⊆ U ∧
         (∀ y ∈ ball x₀ r ∩ C, Ico 0 (T + 2 * δ) ⊆ forwardSemiflowInterval X (U ∩ C) y) ∧
         ∀ p ∈ Icc 0 (T + δ) ×ˢ (ball x₀ r ∩ C), Q (Icc 0 (T + δ) ×ˢ (ball x₀ r ∩ C)) p) ∧
       (∀ p ∈ forwardSemiflowDomain X (U ∩ C), Q (forwardSemiflowDomain X (U ∩ C)) p) := by
-  have hprod {x₀ : E} {T : ℝ} (hx₀ : x₀ ∈ U ∩ C)
-      (hT : T ∈ forwardSemiflowInterval X (U ∩ C) x₀) :
+  have hprod {x₀ : E} {T : ℝ} (hT : T ∈ forwardSemiflowInterval X (U ∩ C) x₀) :
       ∃ r > 0, ∃ δ > 0, ball x₀ r ⊆ U ∧
         (∀ y ∈ ball x₀ r ∩ C, Ico 0 (T + 2 * δ) ⊆ forwardSemiflowInterval X (U ∩ C) y) ∧
         ∀ p ∈ Icc 0 (T + δ) ×ˢ (ball x₀ r ∩ C), Q (Icc 0 (T + δ) ×ˢ (ball x₀ r ∩ C)) p := by
-    obtain ⟨rU, hrU, hballU⟩ := Metric.isOpen_iff.mp hU x₀ hx₀.1
+    obtain ⟨rU, hrU, hballU⟩ := Metric.isOpen_iff.mp hU x₀
+      (mem_of_mem_forwardSemiflowInterval hT).1
     obtain ⟨r, hr, δ, hδ, hsub, hQt⟩ := hX.forwardSemiflow_prod_induction
       hQ (fun x hx ↦ by
         obtain ⟨r, hr, τ, hτ, hsub, hQt⟩ := hQ_loc x hx
         exact ⟨r, hr, τ, hτ, fun y hy ↦ hsub y ⟨hy.1, hy.2.2⟩,
           fun p hp ↦ hQ.mono (S₂ := Icc 0 τ ×ˢ (ball x r ∩ C)) hp
             (prod_mono Subset.rfl fun _ hy ↦ ⟨hy.1, hy.2.2⟩)
-            (hQt p ⟨hp.1, hp.2.1, hp.2.2.2⟩)⟩) hx₀ hT
+            (hQt p ⟨hp.1, hp.2.1, hp.2.2.2⟩)⟩) hT
     set r' := min r rU
     have hr'U : ball x₀ r' ⊆ U := (ball_subset_ball (min_le_right _ _)).trans hballU
     have hsub_inter : ball x₀ r' ∩ C ⊆ ball x₀ r ∩ (U ∩ C) :=
@@ -620,10 +621,10 @@ theorem forwardSemiflow_prod_inter_induction {C U : Set E} (hX : LocallyLipschit
       fun p hp ↦ hQ.mono hp (prod_mono Subset.rfl hsub_inter) (hQt p ⟨hp.1, hsub_inter hp.2⟩)⟩
   refine ⟨hprod, fun p hp ↦ ?_⟩
   have hpJ : p.1 ∈ forwardSemiflowInterval X (U ∩ C) p.2 := mem_forwardSemiflowDomain_iff.mp hp
-  have hpU : p.2 ∈ U ∩ C := mem_of_mem_forwardSemiflowInterval hpJ
-  obtain ⟨r, hr, δ, hδ, _, _, hQt⟩ := hprod hpU hpJ
+  obtain ⟨r, hr, δ, hδ, _, _, hQt⟩ := hprod hpJ
   have hp_box : p ∈ Icc 0 (p.1 + δ) ×ˢ (ball p.2 r ∩ C) :=
-    ⟨⟨nonneg_of_mem_forwardSemiflowInterval hpJ, by linarith⟩, mem_ball_self hr, hpU.2⟩
+    ⟨⟨nonneg_of_mem_forwardSemiflowInterval hpJ, by linarith⟩, mem_ball_self hr,
+      (mem_of_mem_forwardSemiflowInterval hpJ).2⟩
   exact hQ.nhds (S₁ := (Icc 0 (p.1 + δ) ×ˢ (ball p.2 r ∩ C)) ∩ forwardSemiflowDomain X (U ∩ C))
     inter_subset_right
     (mem_nhdsWithin.mpr ⟨Iio (p.1 + δ) ×ˢ ball p.2 r, isOpen_Iio.prod isOpen_ball,
@@ -634,16 +635,15 @@ theorem forwardSemiflow_prod_inter_induction {C U : Set E} (hX : LocallyLipschit
     (hQ.mono ⟨hp_box, hp⟩ inter_subset_left (hQt p hp_box))
 
 /-- **No cluster point with uniform local restart.** If `X` is locally Lipschitz on `S`,
-`0 ∈ forwardSemiflowInterval X S x` with least upper bound `b`, and every point of `S` near `z`
+`forwardSemiflowInterval X S x` has least upper bound `b`, and every point of `S` near `z`
 admits a uniform positive forward existence time `τ > 0`, then `forwardSemiflow X S · x` cannot
 accumulate at `z` as `t → b⁻`. -/
 theorem not_mapClusterPt_nhdsLT_forwardSemiflow (hX : LocallyLipschitzOn S X) {x z : E} {b : ℝ}
-    (h0 : (0 : ℝ) ∈ forwardSemiflowInterval X S x)
     (hb : IsLUB (forwardSemiflowInterval X S x) b)
     (hrest : ∃ V ∈ 𝓝 z, ∃ τ > 0, ∀ y ∈ V ∩ S, τ ∈ forwardSemiflowInterval X S y) :
     ¬ MapClusterPt z (𝓝[<] b) (fun t ↦ forwardSemiflow X S t x) := by
   intro hcl
-  have hb_pos := pos_of_isLUB_forwardSemiflowInterval h0 hb
+  have hb_pos := hb.pos_of_forwardSemiflowInterval
   obtain ⟨V, hV, τ, hτ, hsub⟩ := hrest
   obtain ⟨s, hs_V, hs_Ioo⟩ := ((hcl.frequently hV).and_eventually
     (Ioo_mem_nhdsLT (max_lt hb_pos (sub_lt_self b hτ)))).exists
@@ -655,17 +655,16 @@ theorem not_mapClusterPt_nhdsLT_forwardSemiflow (hX : LocallyLipschitzOn S X) {x
     (le_max_right 0 (b - τ)).trans_lt hs_Ioo.1]
 
 /-- **Forward compact-escape lemma under uniform local restart.** If `X` is locally Lipschitz on
-`S`, `0 ∈ forwardSemiflowInterval X S x` with finite least upper bound `b`, and every point of a
+`S`, `forwardSemiflowInterval X S x` has finite least upper bound `b`, and every point of a
 compact set `K` admits a neighborhood in `S` with a uniform positive forward existence time, then
 `forwardSemiflow X S · x` eventually leaves `K` as `t → b⁻`. -/
 theorem eventually_notMem_nhdsLT_forwardSemiflow (hX : LocallyLipschitzOn S X) {x : E} {b : ℝ}
-    (h0 : (0 : ℝ) ∈ forwardSemiflowInterval X S x)
     (hb : IsLUB (forwardSemiflowInterval X S x) b) {K : Set E} (hK : IsCompact K)
     (hrest : ∀ z ∈ K, ∃ V ∈ 𝓝 z, ∃ τ > 0, ∀ y ∈ V ∩ S, τ ∈ forwardSemiflowInterval X S y) :
     ∀ᶠ t in 𝓝[<] b, forwardSemiflow X S t x ∉ K := by
   by_contra h
   obtain ⟨z, hzK, hz⟩ := hK.exists_mapClusterPt_of_frequently (by simpa [not_eventually] using h)
-  exact hX.not_mapClusterPt_nhdsLT_forwardSemiflow h0 hb (hrest z hzK) hz
+  exact hX.not_mapClusterPt_nhdsLT_forwardSemiflow hb (hrest z hzK) hz
 
 /-- **Global forward existence under compact trapping and uniform local restart.** If `X` is
 locally Lipschitz on `S`, `0 ∈ forwardSemiflowInterval X S x`, every point of a compact set `K`
@@ -680,8 +679,8 @@ theorem forwardSemiflowInterval_eq_Ici_of_isCompact_of_mapsTo (hX : LocallyLipsc
   refine forwardSemiflowInterval_eq_Ici_of_not_bddAbove fun hbdd ↦ ?_
   have hlub := isLUB_csSup ⟨0, h0⟩ hbdd
   obtain ⟨t, ht, htK⟩ := ((eventually_mem_set.mpr
-    (Ioo_mem_nhdsLT (pos_of_isLUB_forwardSemiflowInterval h0 hlub))).and
-      (hX.eventually_notMem_nhdsLT_forwardSemiflow h0 hlub hK hrest)).exists
+    (Ioo_mem_nhdsLT hlub.pos_of_forwardSemiflowInterval)).and
+      (hX.eventually_notMem_nhdsLT_forwardSemiflow hlub hK hrest)).exists
   exact htK (hmem (hlub.forwardSemiflowInterval_eq_Ico ▸ ⟨ht.1.le, ht.2⟩))
 
 end LocallyLipschitzOn

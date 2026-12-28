@@ -159,7 +159,7 @@ theorem contDiffOn_of_energyFormH1_eq_neg {Omega : Opens (EuclideanSpace ℝ (Fi
       -∫ x in Omega, (h x * (Real.exp (2 * w x) - 1) / 8 + k x) *
         W1p.value (v : W1p volume Omega 2) x) :
     ContDiffOn ℝ ∞ w Omega := by
-  refine (PDE.uniformlyEllipticOn_const_one_one _).contDiffOn_of_energyFormH1_eq (by simp)
+  refine (PDE.uniformlyEllipticOn_const_one_one _).contDiffOn_of_energyFormH1_eq
     (fun _ _ => contDiffOn_const) (hh.neg.div_const 8) ((hh.div_const 8).sub hk)
     (Φ := fun t => Real.exp (2 * t)) (Real.contDiff_exp.comp (contDiff_const.mul contDiff_id))
     hw huw fun v => ?_

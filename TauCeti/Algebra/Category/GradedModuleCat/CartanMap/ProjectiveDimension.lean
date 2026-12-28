@@ -74,10 +74,8 @@ theorem exists_gradedFiniteProjectiveResolution_of_hasProjectiveDimensionLE
     have : Module.Projective A (GradedModuleCat.free 𝒜 d) :=
       inferInstanceAs (Module.Projective A (⨁ _ : I, A))
     -- Retype the underlying free module at the mapped short-complex term for instance search.
-    have : Projective (S.map GradedModuleCat.toModuleCat).X₂ := by
-      have : Module.Projective A (S.map GradedModuleCat.toModuleCat).X₂ :=
-        ‹Module.Projective A (GradedModuleCat.free 𝒜 d)›
-      exact ModuleCat.projective_of_categoryTheory_projective _
+    have : Projective (S.map GradedModuleCat.toModuleCat).X₂ :=
+      inferInstanceAs (Projective (GradedModuleCat.toModuleCat.obj (GradedModuleCat.free 𝒜 d)))
     have hK := ((hS.map_of_exact GradedModuleCat.toModuleCat).hasProjectiveDimensionLT_X₃_iff
       n inferInstance).1 hM
     obtain ⟨r, hr⟩ := ih hK

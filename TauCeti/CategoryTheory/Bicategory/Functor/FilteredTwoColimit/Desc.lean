@@ -30,7 +30,8 @@ are the statements on descent to a finite stage.
 
 * `TauCeti.CategoryTheory.FilteredTwoColimit.faithful_desc_iff`,
   `TauCeti.CategoryTheory.FilteredTwoColimit.full_desc_iff`,
-  `TauCeti.CategoryTheory.FilteredTwoColimit.essSurj_desc_iff`: the criteria.
+  `TauCeti.CategoryTheory.FilteredTwoColimit.essSurj_desc_iff`,
+  `TauCeti.CategoryTheory.FilteredTwoColimit.isEquivalence_desc_iff`: the criteria.
 
 ## References
 
@@ -206,5 +207,23 @@ theorem essSurj_desc_iff :
   · refine fun h ↦ ⟨fun d ↦ ?_⟩
     obtain ⟨j, X, e⟩ := h d
     exact ⟨(ι F j).obj X, e⟩
+
+/-- The induced functor is an equivalence exactly when morphisms between values of the
+pseudo-cocone descend to a later stage, uniquely up to a still later stage, and every object comes
+from a stage. -/
+theorem isEquivalence_desc_iff :
+    (desc c).IsEquivalence ↔
+      (∀ ⦃k : J⦄ ⦃X Y : F.obj (.mk k)⦄ (f g : X ⟶ Y), (c.app k).map f = (c.app k).map g →
+        ∃ (l : J) (a : k ⟶ l),
+          (F.map a.toLoc).toFunctor.map f = (F.map a.toLoc).toFunctor.map g) ∧
+      (∀ ⦃i j : J⦄ (X : F.obj (.mk i)) (Y : F.obj (.mk j))
+        (g : (c.app i).obj X ⟶ (c.app j).obj Y),
+        ∃ (k : J) (a : i ⟶ k) (b : j ⟶ k)
+          (φ : (F.map a.toLoc).toFunctor.obj X ⟶ (F.map b.toLoc).toFunctor.obj Y),
+          (c.iso a).inv.app X ≫ (c.app k).map φ ≫ (c.iso b).hom.app Y = g) ∧
+      ∀ d : D, ∃ (j : J) (X : F.obj (.mk j)), Nonempty ((c.app j).obj X ≅ d) := by
+  rw [← faithful_desc_iff, ← full_desc_iff, ← essSurj_desc_iff]
+  exact ⟨fun h ↦ ⟨h.faithful, h.full, h.essSurj⟩,
+    fun ⟨hf, hF, he⟩ ↦ { faithful := hf, full := hF, essSurj := he }⟩
 
 end TauCeti.CategoryTheory.FilteredTwoColimit

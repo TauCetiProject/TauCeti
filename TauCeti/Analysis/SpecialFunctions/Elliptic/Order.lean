@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Liouville
 import Mathlib.Analysis.Meromorphic.RCLike
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Analysis.Contour.Residue.Germ
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 
 /-!
@@ -41,6 +42,11 @@ function is periodic (`Function.Periodic.divisor`).
 * `PeriodPair.IsEllipticFunction.two_le_ellipticOrder`: a non-constant elliptic function has
   order at least `2` (Whittaker–Watson §20.13, p. 432; Freitag–Busam Proposition V.1.6, p. 257),
   because a single simple pole would carry a nonzero residue, against Liouville's second theorem.
+* `PeriodPair.IsEllipticFunction.ellipticOrder_eq_two_iff` and
+  `PeriodPair.IsEllipticFunction.residue_eq_zero_or_eq_neg_of_ellipticOrder_eq_two`: an elliptic
+  function has order `2` exactly when its poles in a period parallelogram are one double pole or
+  two distinct simple poles; the residue at a double pole is `0`, and those at two simple poles are
+  opposite (Whittaker–Watson §20.13, p. 432).
 * `PeriodPair.ellipticOrder_add_one_le_ellipticOrder_deriv` and
   `PeriodPair.ellipticOrder_deriv_le_two_mul`: a meromorphic function of order `m ≠ 0` has a
   derivative of order between `m + 1` and `2 m` (Freitag–Busam Exercise V.2.4, p. 267), since a
@@ -238,30 +244,103 @@ theorem two_le_ellipticOrder (hf : L.IsEllipticFunction f)
   obtain ⟨z₀, hz₀t, hz₀⟩ := Finset.exists_ne_zero_of_sum_ne_zero (h1.trans_ne one_ne_zero)
   have hz₀s := ((Finite.mem_toFinset hfin).1 hz₀t).2
   have hord : meromorphicOrderAt f z₀ = -1 := by
-    have hd : divisor f univ z₀ = -1 := by
-      have := L.toNat_neg_divisor_le_ellipticOrder f hz₀s
-      omega
-    have htop : meromorphicOrderAt f z₀ ≠ ⊤ := fun h ↦ by simp [hmo, h] at hd
-    rw [← hmo.coe_divisor_eq_meromorphicOrderAt (mem_univ z₀) htop, hd]
-    norm_cast
-  -- Every other point of `P(0)` is not a pole, so carries no residue.
-  have hres (z : ℂ) (hz : z ∈ L.periodParallelogram 0) (hne : z ≠ z₀) :
-      TauCeti.Contour.residue f z = 0 := by
-    refine TauCeti.Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg (hf.meromorphic z)
-      ((hmo.toNat_neg_divisor_apply_eq_zero_iff (mem_univ z)).1 ?_)
-    have := L.sum_toNat_neg_divisor_le_ellipticOrder f (t := {z₀, z})
-      (by simpa [insert_subset_iff] using ⟨hz₀s, hz⟩)
-    rw [Finset.sum_pair hne.symm] at this
+    have hiff := hmo.toNat_neg_divisor_apply_eq_iff (mem_univ z₀) one_ne_zero
+    push_cast at hiff
+    refine hiff.1 ?_
+    have := L.toNat_neg_divisor_le_ellipticOrder f hz₀s
     omega
-  -- So the residues in `P(0)` add up to the nonzero residue at the simple pole `z₀`, against
-  -- Liouville's second theorem.
-  have hsum := hf.finsum_residue_eq_zero 0
-  rw [finsum_mem_eq_sum_of_subset (t := {z₀}) _ (fun z hz ↦ by
+  -- So the residue at `z₀` is nonzero, against Liouville's second theorem.
+  have hsum := hf.sum_residue_eq_zero_of_forall_notMem (a := 0) (t := {z₀}) (by simpa using hz₀s)
+    fun z hz hne ↦ (hmo.toNat_neg_divisor_apply_eq_zero_iff (mem_univ z)).1 (by
+      have := L.sum_toNat_neg_divisor_le_ellipticOrder f (t := {z₀, z})
+        (by simpa [insert_subset_iff] using ⟨hz₀s, hz⟩)
+      rw [Finset.sum_pair (by simpa [eq_comm] using hne)] at this
+      omega)
+  rw [Finset.sum_singleton] at hsum
+  exact (TauCeti.Contour.meromorphicOrderAt_lt_zero_iff_residue_ne_zero (hf.meromorphic z₀)
+    hord.ge).1 (by rw [hord]; decide) hsum
+
+/-- An elliptic function has order `2` exactly when its poles in a given period parallelogram are
+either one double pole or two distinct simple poles. -/
+theorem ellipticOrder_eq_two_iff (hf : L.IsEllipticFunction f) (a : ℂ) :
+    L.ellipticOrder f = 2 ↔
+      (∃ u ∈ L.periodParallelogram a, meromorphicOrderAt f u = -2 ∧
+        ∀ z ∈ L.periodParallelogram a, z ≠ u → 0 ≤ meromorphicOrderAt f z) ∨
+      ∃ u ∈ L.periodParallelogram a, ∃ v ∈ L.periodParallelogram a, u ≠ v ∧
+        meromorphicOrderAt f u = -1 ∧ meromorphicOrderAt f v = -1 ∧
+        ∀ z ∈ L.periodParallelogram a, z ≠ u → z ≠ v → 0 ≤ meromorphicOrderAt f z := by
+  have hmo : MeromorphicOn f univ := meromorphicOn_univ.2 hf.meromorphic
+  -- Everything is expressed by the pole orders `n z`.
+  let n (z : ℂ) : ℕ := (-divisor f univ z).toNat
+  have h0 (z : ℂ) : 0 ≤ meromorphicOrderAt f z ↔ n z = 0 :=
+    (hmo.toNat_neg_divisor_apply_eq_zero_iff (mem_univ z)).symm
+  have h1 (z : ℂ) : meromorphicOrderAt f z = -1 ↔ n z = 1 := by
+    simpa using (hmo.toNat_neg_divisor_apply_eq_iff (mem_univ z) one_ne_zero).symm
+  have h2 (z : ℂ) : meromorphicOrderAt f z = -2 ↔ n z = 2 := by
+    simpa using (hmo.toNat_neg_divisor_apply_eq_iff (mem_univ z) two_ne_zero).symm
+  have hsum : L.ellipticOrder f = ∑ᶠ z ∈ L.periodParallelogram a, n z :=
+    L.ellipticOrder_eq_finsum_mem_periodParallelogram hf.periodic a
+  simp only [h0, h1, h2, hsum]
+  have hfin := L.finite_support_divisor_inter_periodParallelogram f a
+  constructor
+  · rw [TauCeti.finsum_mem_eq_sum_of_support_inter_finite (fun z _ h ↦ by simp [n, h]) hfin]
+    set t := hfin.toFinset
+    have htP (z : ℂ) (hz : z ∈ t) : z ∈ L.periodParallelogram a :=
+      ((Finite.mem_toFinset hfin).1 hz).2
+    have hout (z : ℂ) (hz : z ∈ L.periodParallelogram a) (hzt : z ∉ t) : n z = 0 := by
+      have : divisor f univ z = 0 := by simpa [t, hz] using hzt
+      simp [n, this]
+    intro h
+    -- Some pole `u` contributes `1` or `2`; in the first case another pole `v` contributes `1`.
+    obtain ⟨u, hut, hu⟩ := Finset.exists_ne_zero_of_sum_ne_zero (h.trans_ne two_ne_zero)
+    rw [← Finset.add_sum_erase _ _ hut] at h
+    by_cases h' : ∑ z ∈ t.erase u, n z = 0
+    · refine .inl ⟨u, htP u hut, by omega, fun z hz hzu ↦ ?_⟩
+      by_cases hzt : z ∈ t
+      exacts [Finset.sum_eq_zero_iff.1 h' z (Finset.mem_erase.2 ⟨hzu, hzt⟩), hout z hz hzt]
+    · obtain ⟨v, hv, hv0⟩ := Finset.exists_ne_zero_of_sum_ne_zero h'
+      rw [← Finset.add_sum_erase _ _ hv] at h
+      obtain ⟨hvu, hvt⟩ := Finset.mem_erase.1 hv
+      refine .inr ⟨u, htP u hut, v, htP v hvt, hvu.symm, by omega, by omega, fun z hz hzu hzv ↦ ?_⟩
+      by_cases hzt : z ∈ t
+      exacts [Finset.sum_eq_zero_iff.1 (by omega : ∑ z ∈ (t.erase u).erase v, n z = 0) z
+        (Finset.mem_erase.2 ⟨hzv, Finset.mem_erase.2 ⟨hzu, hzt⟩⟩), hout z hz hzt]
+  · rintro (⟨u, hu, hu2, h⟩ | ⟨u, hu, v, hv, huv, hu1, hv1, h⟩)
+    · rw [finsum_mem_eq_sum_of_subset (t := {u}) _ (fun z hz ↦ ?_) (by simpa using hu),
+        Finset.sum_singleton, hu2]
+      simpa using not_imp_comm.1 (h z hz.1) hz.2
+    · rw [finsum_mem_eq_sum_of_subset (t := {u, v}) _ (fun z hz ↦ ?_)
+        (by simpa [insert_subset_iff] using ⟨hu, hv⟩), Finset.sum_pair huv, hu1, hv1]
       by_contra hne
-      exact hz.2 (hres z hz.1 (by simpa using hne)))
-    (by simpa using hz₀s), Finset.sum_singleton,
-    TauCeti.Contour.residue_eq_meromorphicTrailingCoeffAt_of_order_eq_neg_one hord] at hsum
-  exact (hf.meromorphic z₀).meromorphicTrailingCoeffAt_ne_zero (by simp [hord]) hsum
+      simp only [Finset.coe_insert, Finset.coe_singleton, mem_insert_iff, mem_singleton_iff,
+        not_or] at hne
+      exact hz.2 (h z hz.1 hne.1 hne.2)
+
+/-- **The two kinds of elliptic functions of order `2`.** In every period parallelogram, an elliptic
+function of order `2` has either one double pole, with residue `0`, and no other pole, or two
+distinct simple poles, with opposite nonzero residues, and no other pole. -/
+theorem residue_eq_zero_or_eq_neg_of_ellipticOrder_eq_two (hf : L.IsEllipticFunction f)
+    (h : L.ellipticOrder f = 2) (a : ℂ) :
+    (∃ u ∈ L.periodParallelogram a, meromorphicOrderAt f u = -2 ∧
+        TauCeti.Contour.residue f u = 0 ∧
+        ∀ z ∈ L.periodParallelogram a, z ≠ u → 0 ≤ meromorphicOrderAt f z) ∨
+      ∃ u ∈ L.periodParallelogram a, ∃ v ∈ L.periodParallelogram a, u ≠ v ∧
+        meromorphicOrderAt f u = -1 ∧ meromorphicOrderAt f v = -1 ∧
+        TauCeti.Contour.residue f u ≠ 0 ∧
+        TauCeti.Contour.residue f v = -TauCeti.Contour.residue f u ∧
+        ∀ z ∈ L.periodParallelogram a, z ≠ u → z ≠ v → 0 ≤ meromorphicOrderAt f z := by
+  refine ((hf.ellipticOrder_eq_two_iff a).1 h).imp ?_ ?_
+  · rintro ⟨u, hu, hu2, hpole⟩
+    refine ⟨u, hu, hu2, ?_, hpole⟩
+    simpa using hf.sum_residue_eq_zero_of_forall_notMem (t := {u}) (by simpa using hu)
+      (by simpa using hpole)
+  · rintro ⟨u, hu, v, hv, huv, hu1, hv1, hpole⟩
+    have hsum := hf.sum_residue_eq_zero_of_forall_notMem (t := {u, v})
+      (by simpa [insert_subset_iff] using ⟨hu, hv⟩) (by simpa using hpole)
+    rw [Finset.sum_pair huv] at hsum
+    refine ⟨u, hu, v, hv, huv, hu1, hv1, ?_, (neg_eq_of_add_eq_zero_right hsum).symm, hpole⟩
+    exact (TauCeti.Contour.meromorphicOrderAt_lt_zero_iff_residue_ne_zero (hf.meromorphic u)
+      hu1.ge).1 (by rw [hu1]; decide)
 
 end IsEllipticFunction
 

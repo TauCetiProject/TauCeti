@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Completion.Extension
 import Mathlib.FieldTheory.SeparableClosure
 import TauCeti.FieldTheory.FunctionField.Place.Expansion.Extension
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
+import TauCeti.FieldTheory.Separable.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Pi
 
 /-!
@@ -56,11 +57,9 @@ completed extension.
   `e(P' ∣ P) f(P' ∣ P)`.
 * `TauCeti.Place.finiteDimensional_completion` and `TauCeti.Place.finrank_completion`: **the
   local degree** `[F̂'_{P'} : F̂_P] = e(P' ∣ P) f(P' ∣ P)`.
-* `TauCeti.Place.isIntegralClosure_completionIntegers`,
-  `TauCeti.Place.isSeparable_completion`, and `TauCeti.Place.restrict_completionPlace`: `𝒪̂_{P'}`
-  is the integral closure of `𝒪̂_P` in `F̂'_{P'}`, separability of `F' / F` passes to
-  `F̂'_{P'} / F̂_P`, and over a common constant field `k` the completed upper place restricts to the
-  completed lower place.
+* `TauCeti.Place.isIntegralClosure_completionIntegers` and
+  `TauCeti.Place.isSeparable_completion`: `𝒪̂_{P'}` is the integral closure of `𝒪̂_P` in
+  `F̂'_{P'}`, and separability of `F' / F` passes to `F̂'_{P'} / F̂_P`.
 
 ## References
 
@@ -541,44 +540,10 @@ theorem isSeparable_completion [Algebra.IsSeparable F F'] :
       (separableClosure P.Completion P'.Completion).toSubalgebra.toSubmodule := by
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨p, rfl⟩
-    dsimp only
-    set y : F' := (u p.1 : F') * (t : F') ^ (p.2 : ℕ)
-    have haeval : Polynomial.aeval (P'.completionEmbedding.toRingHom y)
-        ((minpoly F y).map P.completionEmbedding.toRingHom) = 0 := by
-      rw [Polynomial.aeval_def, Polynomial.eval₂_map, hcomp, ← Polynomial.hom_eval₂,
-        ← Polynomial.aeval_def, minpoly.aeval, map_zero]
     exact mem_separableClosure_iff.mpr <|
-      (Polynomial.Separable.map (Algebra.IsSeparable.isSeparable F y)).of_dvd
-        (minpoly.dvd P.Completion _ haeval)
+      (Algebra.IsSeparable.isSeparable F _).map_of_comp_eq _ _ hcomp
   exact fun z _ ↦ hsub (span_completion_eq_top P P' hP u hsp ht ▸ Submodule.mem_top)
 
 end Degree
-
-section Constants
-
-variable {k F F' : Type*} [Field k] [Field F] [Field F']
-  [Algebra k F] [Algebra k F'] [Algebra F F'] [IsScalarTower k F F']
-  [Algebra.IsIntegral F F'] (P : Place k F) (P' : Place k F') (hP : P'.restrict k F = P)
-  [FiniteDimensional (P'.restrict k F).ResidueField P'.ResidueField]
-
-/-- For an integral extension `F' / F` over `k` with finite residue extension at `P' ∣ P`, the
-completed upper place restricts to the completed lower place. -/
-@[simp]
-theorem restrict_completionPlace :
-    letI := P.completionExtensionAlgebra P' hP
-    haveI := P.isScalarTower_completionExtensionAlgebra P' hP
-    haveI : Algebra.IsIntegral P.Completion P'.Completion :=
-      haveI := P.finiteDimensional_completion P' hP; .of_finite _ _
-    P'.completionPlace.restrict k P.Completion = P.completionPlace := by
-  let _ := P.completionExtensionAlgebra P' hP
-  have := P.isScalarTower_completionExtensionAlgebra P' hP
-  have := P.finiteDimensional_completion P' hP
-  have : Algebra.IsIntegral P.Completion P'.Completion := .of_finite _ _
-  refine (restrict_eq_iff_integers_le k P.Completion P'.completionPlace P.completionPlace).mpr
-    fun x hx ↦ ?_
-  rw [P.algebraMap_completionExtensionAlgebra P' hP]
-  exact P.completionExtension_mem_integers P' hP hx
-
-end Constants
 
 end TauCeti.Place

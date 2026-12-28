@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant.Basic
+import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 
 /-!
 # A tensor product model for the last strand
@@ -48,22 +49,17 @@ def lastStrandScalarHom : symmetricSubalgebra (Fin n) R →ₐ[R] LastStrandCoef
 coefficient ring, including indices beyond the number of first variables. -/
 @[simp]
 theorem lastStrandScalarHom_esymm (r : ℕ) :
-    lastStrandScalarHom R n ⟨esymm (Fin n) R r, esymm_isSymmetric _ _ _⟩ =
+    lastStrandScalarHom R n (symmetricEsymm (Fin n) R r) =
       (-AdjoinRoot.root (Polynomial.X ^ (n + 1) : Polynomial R)) ^ r := by
   rcases r with _ | r
-  · have h : (⟨esymm (Fin n) R 0, esymm_isSymmetric _ _ _⟩ :
-        symmetricSubalgebra (Fin n) R) = 1 := Subtype.ext (by simp)
-    rw [h, map_one, pow_zero]
+  · simp
   by_cases hr : r < n
-  · have hi := esymmAlgEquiv_symm_apply (σ := Fin n) R (Fintype.card_fin n) ⟨r, hr⟩
+  · have hi := esymmAlgEquiv_symm_symmetricEsymm (R := R) (Fintype.card_fin n) ⟨r, hr⟩
     simp [lastStrandScalarHom, hi]
-  · have he : esymm (Fin n) R (r + 1) = 0 := esymm_eq_zero_of_card_lt (by simp; omega)
-    have ht : AdjoinRoot.root (Polynomial.X ^ (n + 1) : Polynomial R) ^ (n + 1) = 0 := by
+  · have ht : AdjoinRoot.root (Polynomial.X ^ (n + 1) : Polynomial R) ^ (n + 1) = 0 := by
       simpa using AdjoinRoot.eval₂_root (Polynomial.X ^ (n + 1) : Polynomial R)
     have hz := pow_eq_zero_of_le (by omega : n + 1 ≤ r + 1) ht
-    have he' : (⟨esymm (Fin n) R (r + 1), esymm_isSymmetric _ _ _⟩ :
-        symmetricSubalgebra (Fin n) R) = 0 := Subtype.ext he
-    rw [he', map_zero, neg_pow, hz, mul_zero]
+    rw [symmetricEsymm_eq_zero_of_lt (by simp; omega), map_zero, neg_pow, hz, mul_zero]
 
 /-- The symmetric-polynomial algebra structure used in the last-strand tensor product. -/
 scoped instance : Algebra (symmetricSubalgebra (Fin n) R) (LastStrandCoefficients R n) :=
@@ -106,19 +102,10 @@ polynomials. This is the balancing identity for the tensor product. -/
 theorem lastStrandCoefficientMap_lastStrandScalarHom (p : symmetricSubalgebra (Fin n) R) :
     lastStrandCoefficientMap R n (lastStrandScalarHom R n p) =
       mk R _ (rename Fin.castSucc (p : MvPolynomial (Fin n) R)) := by
-  let f := (lastStrandCoefficientMap R n).comp (lastStrandScalarHom R n)
-  let g := ((mk R (Fin (n + 1))).comp (rename Fin.castSucc)).comp
-    (symmetricSubalgebra (Fin n) R).val
-  have h : f.comp (esymmAlgEquiv (Fin n) R (Fintype.card_fin n)).toAlgHom =
-      g.comp (esymmAlgEquiv (Fin n) R (Fintype.card_fin n)).toAlgHom := by
-    ext i
-    have he : esymmAlgHom (Fin n) R n (X i) =
-        ⟨esymm (Fin n) R (i + 1), esymm_isSymmetric _ _ _⟩ := by
-      apply Subtype.ext
-      simp [esymmAlgHom_apply]
-    simp [f, g, esymmAlgEquiv_apply, he, mk_rename_castSucc_esymm]
-  obtain ⟨q, rfl⟩ := (esymmAlgEquiv (Fin n) R (Fintype.card_fin n)).surjective p
-  exact DFunLike.congr_fun h q
+  have h : (lastStrandCoefficientMap R n).comp (lastStrandScalarHom R n) =
+      ((mk R (Fin (n + 1))).comp (rename Fin.castSucc)).comp (symmetricSubalgebra (Fin n) R).val :=
+    symmetricSubalgebra_algHom_ext fun r _ ↦ by simp [mk_rename_castSucc_esymm]
+  exact DFunLike.congr_fun h p
 
 /-- The tensor product of the first-variable polynomial algebra with the truncated last
 variable, balanced over the symmetric polynomials. -/
@@ -173,7 +160,7 @@ private theorem aeval_lastStrandVariables_rename_castSucc_esymm (r : ℕ) :
   simpa [algebraMap_lastStrandCoefficients_apply] using
     Algebra.TensorProduct.tmul_one_eq_one_tmul
     (A := MvPolynomial (Fin n) R) (B := LastStrandCoefficients R n)
-    (⟨esymm (Fin n) R r, esymm_isSymmetric _ _ _⟩ : symmetricSubalgebra (Fin n) R)
+    (symmetricEsymm (Fin n) R r)
 
 private theorem aeval_lastStrandVariables_esymm_succ_eq_zero (r : ℕ) :
     aeval (lastStrandVariables R n) (esymm (Fin (n + 1)) R (r + 1)) = 0 := by

@@ -56,13 +56,14 @@ cosets with the classical `Tₙ` are separate statements and are not proved here
 
 ## Provenance
 
-The shape corresponds to `heckeSlashModularForm`, `heckeSlashCuspForm` and their bundlings in the
-AINTLIB `LeanModularForms` project
-([`LeanModularForms/HeckeRIngs/GL2/HeckeAction.lean`](https://github.com/CBirkbeck/AINTLIB),
-commit `2baa76f742bdb4fb8ee323fabba41203bd390e08`, Apache-2.0, Chris Birkbeck). No code is
-transcribed, and the level is a general `G` rather than `SL₂(ℤ)`. AINTLIB's
-`CuspForm.toModularForm'` is not ported: mathlib already supplies the coercion, as the `CoeTC`
-instance of `ModularFormClass` (`Mathlib/NumberTheory/ModularForms/Basic.lean`).
+The operator on modular forms corresponds to `heckeSlashInvariant` (`HeckeAction.lean`), and to
+`heckeOperator` and `heckeOperatorLinear` (`HeckeModularForm.lean`), of the AINTLIB
+`LeanModularForms` project
+([`LeanModularForms/HeckeRIngs/GL2/`](https://github.com/CBirkbeck/AINTLIB), commit
+`2baa76f742bdb4fb8ee323fabba41203bd390e08`, Apache-2.0, Chris Birkbeck). Those two files have no
+operator on cusp forms. No code is transcribed, and the level is a general `G` rather than `SL₂(ℤ)`.
+AINTLIB's `CuspForm.toModularForm'` is not ported: mathlib already supplies the coercion, as the
+`CoeTC` instance of `ModularFormClass` (`Mathlib/NumberTheory/ModularForms/Basic.lean`).
 
 ## References
 

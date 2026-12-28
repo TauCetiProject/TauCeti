@@ -31,7 +31,9 @@ inclusion of its image gives an isomorphism with the same morphism
 (`AlgebraicGeometry.Scheme.Hom.isIso_opensRange_ι_comp_iff`).
 
 The range of a composite `g ≫ x` lies in the range of `x`
-(`AlgebraicGeometry.Scheme.Hom.range_comp_subset_range`).
+(`AlgebraicGeometry.Scheme.Hom.range_comp_subset_range`). Points of `X` that land in the range of
+an open immersion `f` and are dense in it lift to points of the source that are dense there
+(`AlgebraicGeometry.Scheme.Hom.dense_iUnion_range_lift`).
 
 Changing the second factor of a fibre product by an open immersion induces an open immersion
 (`AlgebraicGeometry.isOpenImmersion_pullback_mapSnd`).
@@ -121,6 +123,18 @@ theorem Hom.range_comp_subset_range {T Y X : Scheme.{u}} (g : T ⟶ Y) (x : Y �
     Set.range (g ≫ x) ⊆ Set.range x := by
   rw [Scheme.Hom.comp_base, TopCat.coe_comp]
   exact Set.range_comp_subset_range _ _
+
+/-- **Lifts of dense points through an open immersion are dense.** For an open immersion
+`f : U ⟶ X` and points `x j : T j ⟶ X` that land in the range of `f` and are dense in it, the
+lifts of the `x j` to `U` are dense in `U`. -/
+theorem Hom.dense_iUnion_range_lift {U X : Scheme.{u}} (f : U ⟶ X) [IsOpenImmersion f]
+    {J : Type*} {T : J → Scheme.{u}} {x : ∀ j, T j ⟶ X}
+    (hx : ∀ j, Set.range (x j) ⊆ Set.range f)
+    (hd : Set.range f ⊆ closure (⋃ j, Set.range (x j))) :
+    Dense (⋃ j, Set.range (IsOpenImmersion.lift f (x j) (hx j))) := by
+  rw [f.isOpenEmbedding.isInducing.dense_iff, Set.image_iUnion]
+  simp_rw [← Set.range_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base, IsOpenImmersion.lift_fac]
+  exact fun z ↦ hd (Set.mem_range_self z)
 
 /-- If an open `W` of `X` is covered by the preimages of opens `U k` of `Y` over which
 `g : X ⟶ Y` restricts to an open immersion, then `W → X → Y` is an open immersion. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Nat.Prime.Basic
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 public import TauCeti.NumberTheory.LocalField.RootsOfUnity.AlgebraicClosure
 public import TauCeti.NumberTheory.LocalField.Tame.Quotient
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
@@ -47,6 +48,8 @@ generator of each `ℤ_ℓ(1)`; the Frobenius twist is not visible in it.
 
 * `TauCeti.coe_proj_inertiaPadicTameCharacter_apply`: its level-`n` component at `σ` is `σ(α)/α`
   for every root `α` of `X ^ (ℓ ^ n) − π`, for any uniformizer `π`.
+* `TauCeti.toAdd_inertiaPadicTameCharacter_eq_iff`: its value at `σ` is `ζ ∈ ℤ_ℓ(1)` exactly when
+  `σ(α)/α` is the level-`n` component of `ζ` for every root `α` of `X ^ (ℓ ^ n) − π`.
 * `TauCeti.inertiaPadicTameCharacter_surjective`: it is surjective.
 * `TauCeti.inertiaPadicTameCharacter_eq_one_iff`: its kernel consists of the elements of inertia
   fixing every `ℓ ^ n`-th root of a uniformizer.
@@ -54,8 +57,12 @@ generator of each `ℤ_ℓ(1)`; the Frobenius twist is not visible in it.
   inertia.
 * `TauCeti.inertiaPadicTameCharacter_conj`: it is equivariant for conjugation by `G_K` and the
   Galois action on `ℤ_ℓ(1)`, for a prime `ℓ`.
+* `TauCeti.inertiaPadicTameCharacter_conjNormal`: the same result with `MulAut.conjNormal` and the
+  cyclotomic character, which gives the Galois action on `ℤ_ℓ(1)`.
 * `TauCeti.IsArithFrobeniusLift.inertiaPadicTameCharacter_conj`: conjugation by an arithmetic
   Frobenius lift raises it to the `q`-th power.
+* `TauCeti.IsArithFrobeniusLift.inertiaPadicTameCharacter_conjNormal`: the same result, for the
+  automorphism `MulAut.conjNormal` of inertia.
 * `TauCeti.nonempty_continuousMulEquiv_piPadicInt`: tame inertia `I_K/P_K` is isomorphic, as a
   topological group, to `∏_{ℓ ≠ p} ℤ_ℓ`.
 
@@ -125,6 +132,39 @@ theorem inertiaPadicTameCharacter_surjective :
       exact congrArg Additive.ofMul hσ
   exact fun y ↦ (h y.toAdd).imp fun _ ↦ congrArg Multiplicative.ofAdd
 
+/-- Every tame generator projects to a topological generator of the `ℓ`-adic tame twist. -/
+theorem topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top
+    (hℓ : ℓ.Coprime (ringChar 𝓀[K])) {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤) :
+    (Subgroup.zpowers (inertiaPadicTameCharacter K hℓ τ)).topologicalClosure = ⊤ := by
+  have : NeZero ℓ := ⟨ne_zero_of_coprime_ringChar hℓ⟩
+  let t := PrimeToPTateModule.toPadicTateTwist (E := AlgebraicClosure K) ℓ hℓ
+  have hs : Function.Surjective t.toMonoidHom := by
+    intro y
+    obtain ⟨σ, hσ⟩ := inertiaPadicTameCharacter_surjective K hℓ y
+    exact ⟨inertiaTameCharacter K σ, (inertiaPadicTameCharacter_apply σ).symm.trans hσ⟩
+  have ht := hs.denseRange.topologicalClosure_map_subgroup t.continuous hτ
+  rw [inertiaPadicTameCharacter_apply]
+  rwa [MonoidHom.map_zpowers] at ht
+
+/-- **The `ℓ`-adic tame character through Kummer theory.** For a uniformizer `π` and
+`ζ ∈ ℤ_ℓ(1)`, the `ℓ`-adic tame character of `σ ∈ I_K` is `ζ` exactly when `σ(α)/α` is the
+level-`n` component of `ζ` for every `n` and every root `α` of `X ^ (ℓ ^ n) − π`. -/
+theorem toAdd_inertiaPadicTameCharacter_eq_iff {σ : Gal(AlgebraicClosure K/K)}
+    (hσ : σ ∈ inertiaSubgroup K) {π : Kˣ} (hπ : IsUniformizer K π)
+    (ζ : PadicTateTwist ℓ (AlgebraicClosure K)) :
+    (inertiaPadicTameCharacter K hℓ ⟨σ, hσ⟩).toAdd = ζ ↔
+      ∀ (n : ℕ) (α : AlgebraicClosure K), α ^ ℓ ^ n = algebraMap K (AlgebraicClosure K) π →
+        σ α / α = (((proj n ζ).toMul : (AlgebraicClosure K)ˣ) : AlgebraicClosure K) := by
+  refine ⟨fun h n α hα ↦ ?_, fun h ↦ PadicTateTwist.ext fun n ↦ ?_⟩
+  · rw [← coe_proj_inertiaPadicTameCharacter_apply (hℓ := hℓ) hσ hπ n hα, h]
+  · -- Both sides are `ℓ ^ n`-th roots of unity with the same value `σ(α)/α` at a root `α`.
+    obtain ⟨α, hα⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) π)
+      (pow_pos (Nat.pos_of_ne_zero (ne_zero_of_coprime_ringChar hℓ)) n)
+    refine Additive.toMul.injective <| Subtype.ext <| Units.ext ?_
+    rw [← h n α hα]
+    exact coe_proj_inertiaPadicTameCharacter_apply hσ hπ n hα
+
 /-- **The kernel of the `ℓ`-adic tame character**: `σ ∈ I_K` has trivial `ℓ`-adic tame character
 exactly when it fixes every `ℓ ^ n`-th root of a uniformizer `π`, for every `n`. -/
 theorem inertiaPadicTameCharacter_eq_one_iff {σ : Gal(AlgebraicClosure K/K)}
@@ -132,21 +172,11 @@ theorem inertiaPadicTameCharacter_eq_one_iff {σ : Gal(AlgebraicClosure K/K)}
     inertiaPadicTameCharacter K hℓ ⟨σ, hσ⟩ = 1 ↔
       ∀ (n : ℕ) (α : AlgebraicClosure K), α ^ ℓ ^ n = algebraMap K (AlgebraicClosure K) π →
         σ α = α := by
-  have hne (n : ℕ) {α : AlgebraicClosure K}
-      (hα : α ^ ℓ ^ n = algebraMap K (AlgebraicClosure K) π) : α ≠ 0 :=
+  rw [← toAdd_eq_zero, toAdd_inertiaPadicTameCharacter_eq_iff hσ hπ]
+  refine forall₂_congr fun n α ↦ forall_congr' fun hα ↦ ?_
+  have hα0 : α ≠ 0 :=
     ne_zero_pow (pow_ne_zero n (ne_zero_of_coprime_ringChar hℓ)) (by simp [hα])
-  constructor
-  · intro h n α hα
-    have h' := coe_proj_inertiaPadicTameCharacter_apply (hℓ := hℓ) hσ hπ n hα
-    rwa [h, toAdd_one, map_zero, toMul_zero, OneMemClass.coe_one, Units.val_one, eq_comm,
-      div_eq_one_iff_eq (hne n hα)] at h'
-  · intro h
-    refine Multiplicative.toAdd.injective <| PadicTateTwist.ext fun n ↦ ?_
-    refine Additive.toMul.injective <| Subtype.ext <| Units.ext ?_
-    obtain ⟨α, hα⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) π)
-      (pow_pos (Nat.pos_of_ne_zero (ne_zero_of_coprime_ringChar hℓ)) n)
-    rw [coe_proj_inertiaPadicTameCharacter_apply hσ hπ n hα, h n α hα, div_self (hne n hα)]
-    simp
+  rw [map_zero, toMul_zero, OneMemClass.coe_one, Units.val_one, div_eq_one_iff_eq hα0]
 
 /-- **The `ℓ`-adic tame character is trivial on wild inertia**, as the tame character is
 (`TauCeti.inertiaTameCharacter_eq_one_iff`). -/
@@ -167,6 +197,20 @@ theorem inertiaPadicTameCharacter_conj [Fact ℓ.Prime] (g : Gal(AlgebraicClosur
   rw [inertiaPadicTameCharacter_apply, inertiaTameCharacter_conj,
     PrimeToPTateModule.toPadicTateTwist_smul, inertiaPadicTameCharacter_apply]
 
+/-- Conjugation by `w ∈ G_K` multiplies the `ℓ`-adic tame character, with values in the
+`ℤ_ℓ`-module `ℤ_ℓ(1)`, by the cyclotomic character of `w`. -/
+theorem inertiaPadicTameCharacter_conjNormal [Fact ℓ.Prime]
+    (w : Field.absoluteGaloisGroup K) (σ : inertiaSubgroup K) :
+    inertiaPadicTameCharacter K hℓ (MulAut.conjNormal w σ) =
+      .ofAdd ((localCyclotomicCharacter ℓ K w : ℤ_[ℓ]) •
+        (inertiaPadicTameCharacter K hℓ σ).toAdd) := by
+  rw [localCyclotomicCharacter_apply]
+  -- `Field.absoluteGaloisGroup K` is `Gal(AlgebraicClosure K/K)` by definition.
+  exact (congrArg _ (Subtype.ext (MulAut.conjNormal_apply w σ))).trans <|
+    (inertiaPadicTameCharacter_conj w σ.property).trans <|
+      congrArg Multiplicative.ofAdd ((galoisRepresentation_apply (F := K) _ _).trans
+        (smul_eq_cyclotomicCharacter_smul _ _))
+
 /-- **Conjugation by a Frobenius lift is the `q`-th power on the `ℓ`-adic tame character**: for an
 arithmetic Frobenius lift `φ` and `σ ∈ I_K`, `t_ℓ(φ σ φ⁻¹) = t_ℓ(σ) ^ q`, since `φ` raises every
 root of unity of order prime to `p` to the `q`-th power. -/
@@ -178,6 +222,16 @@ theorem IsArithFrobeniusLift.inertiaPadicTameCharacter_conj {φ : Gal(AlgebraicC
   have : NeZero ℓ := ⟨ne_zero_of_coprime_ringChar hℓ⟩
   rw [inertiaPadicTameCharacter_apply, inertiaTameCharacter_conj, hφ.smul_eq_pow, map_pow,
     inertiaPadicTameCharacter_apply]
+
+/-- Conjugation by an arithmetic Frobenius lift `φ`, as the automorphism `MulAut.conjNormal φ` of
+inertia, is the `q`-th power on the `ℓ`-adic tame character. -/
+theorem IsArithFrobeniusLift.inertiaPadicTameCharacter_conjNormal {φ : Field.absoluteGaloisGroup K}
+    (hφ : IsArithFrobeniusLift K φ) (σ : inertiaSubgroup K) :
+    inertiaPadicTameCharacter K hℓ (MulAut.conjNormal φ σ) =
+      inertiaPadicTameCharacter K hℓ σ ^ Nat.card 𝓀[K] :=
+  -- `Field.absoluteGaloisGroup K` is `Gal(AlgebraicClosure K/K)` by definition.
+  (congrArg _ (Subtype.ext (MulAut.conjNormal_apply φ σ))).trans
+    (hφ.inertiaPadicTameCharacter_conj σ.property)
 
 /-! ### Tame inertia as a product of `ℓ`-adic integers -/
 

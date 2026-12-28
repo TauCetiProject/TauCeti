@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.FieldTheory.FunctionField.Consequences.HighDegree
+public import TauCeti.NumberTheory.NumericalSemigroup.Basic
 -- Proof-only: a rational place forces the constant field to be exact.
 import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 -- Proof-only: the places over the field of constants are the places over the base field.
@@ -55,6 +56,11 @@ place thus lies between `0` and `g (g - 1) / 2`. It is `0` exactly when the gaps
 * `TauCeti.Place.card_weierstrassGaps`: the Weierstrass gap theorem: a rational place of a
   function field with integrally closed constants and genus `g` has exactly `g` gaps.
 * `TauCeti.Place.one_mem_weierstrassGaps`: the first gap is `1`.
+* `TauCeti.Place.coe_weierstrassGaps_eq_numericalGaps`: if every element of a numerical semigroup
+  `S` with at most `g` gaps is a pole number at a rational place, the Weierstrass gaps there are
+  the gaps of `S`.
+* `TauCeti.Place.natCast_injOn_weierstrassGaps`: in characteristic zero or at least `2g - 1`, the
+  Weierstrass gaps are pairwise distinct in `k`.
 * `TauCeti.Place.isGap_iff_exists_mem_riemannRochSpace_ord_eq`: for a divisor `W` satisfying the
   Riemann--Roch identity, `n` is a gap at a rational place `P` exactly when some nonzero section of
   `L(W)` has order `n - 1 - W(P)` at `P`.
@@ -278,6 +284,23 @@ theorem mem_weierstrassGaps_iff (P : Place k F) (n : ℕ) :
     n ∈ P.weierstrassGaps ↔ 1 ≤ n ∧ n ≤ 2 * genus k F - 1 ∧ P.IsGap n :=
   P.mem_gapNumbersUpTo_iff n (2 * genus k F - 1)
 
+/-- **Weierstrass gaps are distinct in characteristic zero or at least `2g - 1`**: the gaps at a
+place of a function field of genus `g` lie in `1, …, 2g - 1`, so their images in `k` are pairwise
+distinct when the characteristic of `k` is zero or at least `2g - 1`. -/
+theorem natCast_injOn_weierstrassGaps (P : Place k F)
+    (hk : ringChar k = 0 ∨ 2 * genus k F - 1 ≤ ringChar k) :
+    Set.InjOn (Nat.cast : ℕ → k) P.weierstrassGaps := by
+  intro a ha b hb hab
+  rw [Finset.mem_coe, mem_weierstrassGaps_iff] at ha hb
+  have hmod : a ≡ b [MOD ringChar k] := (CharP.natCast_eq_natCast k (ringChar k)).mp hab
+  rcases hk with hk | hk
+  · rwa [hk, Nat.modEq_zero_iff] at hmod
+  -- both gaps lie in `1, …, p`, so `a - 1` and `b - 1` are congruent residues below `p`
+  have hmod' : a - 1 ≡ b - 1 [MOD ringChar k] :=
+    Nat.ModEq.add_right_cancel' 1 (by rwa [Nat.sub_add_cancel ha.1, Nat.sub_add_cancel hb.1])
+  have := hmod'.eq_of_lt_of_lt (by omega) (by omega)
+  omega
+
 /-- No integer at least `2g` is a gap: Riemann--Roch produces a function whose only pole is at
 `P`, with the prescribed order. -/
 theorem not_isGap_of_two_mul_genus_le (hF : IsFunctionField k F)
@@ -351,6 +374,19 @@ theorem one_mem_weierstrassGaps (hF : IsFunctionField k F)
   have hcard := P.card_weierstrassGaps hF hP
   rw [hempty, Finset.card_empty] at hcard
   omega
+
+/-- **Weierstrass gaps from a numerical semigroup of pole numbers**: at a rational place `P` of a
+function field of genus `g`, if every element of a numerical semigroup `S` is a pole number and
+`S` has at most `g` gaps, then the Weierstrass gaps at `P` are exactly the gaps of `S`. Every
+Weierstrass gap lies outside `S`, and both sets have `g` elements. -/
+theorem coe_weierstrassGaps_eq_numericalGaps (hF : IsFunctionField k F) {P : Place k F}
+    (hP : P.degree = 1) {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
+    (hpole : ∀ n ∈ S, P.IsPoleNumber n) (hg : S.numericalGenus ≤ genus k F) :
+    (P.weierstrassGaps : Set ℕ) = S.numericalGaps := by
+  refine Set.eq_of_subset_of_ncard_le (fun n hn ↦ ?_) ?_ hS.finite_numericalGaps
+  · exact (AddSubmonoid.mem_numericalGaps _).mpr fun hmem ↦
+      (P.isGap_iff_not_isPoleNumber n).mp ((P.mem_weierstrassGaps_iff n).mp hn).2.2 (hpole n hmem)
+  · rwa [Set.ncard_coe_finset, P.card_weierstrassGaps hF hP, ← AddSubmonoid.numericalGenus_def]
 
 /-! ### Gaps and the canonical divisor -/
 

@@ -24,6 +24,8 @@ apply to the other.
 
 * `ValuationSubring.inertiaGroup_algEquiv_eq_map_inertiaSubgroup`: the inertia group of `A` in
   `Gal(L/K)` is the image of Mathlib's inertia subgroup.
+* `ValuationSubring.isFrob_algEquiv_iff`: Frobenius elements in `Gal(L/K)` are the elements of
+  Mathlib's decomposition subgroup acting on the residue field as the `q`-th power map.
 -/
 
 public section
@@ -45,5 +47,14 @@ theorem inertiaGroup_algEquiv_eq_map_inertiaSubgroup :
   refine and_congr ?_ (forall₂_congr fun x _ ↦ ?_)
   · rw [mem_decompositionGroup_iff, MulAction.mem_stabilizer_iff]
   · rw [pow_one, AlgEquiv.smul_def]
+
+/-- An element of `Gal(L/K)` is a Frobenius element for `q` at `A` exactly when it lies in
+Mathlib's decomposition subgroup of `A` and raises residues to the `q`-th power. -/
+theorem isFrob_algEquiv_iff {q : ℕ} {σ : L ≃ₐ[K] L} :
+    A.IsFrob (L ≃ₐ[K] L) q σ ↔ ∃ hσ : σ ∈ A.decompositionSubgroup K, ∀ x : A,
+      IsLocalRing.residue A ((⟨σ, hσ⟩ : A.decompositionSubgroup K) • x) =
+        IsLocalRing.residue A x ^ q := by
+  simp only [isFrob_iff, mem_decompositionGroup_iff, residue_smul_eq_pow_iff, Subtype.forall,
+    MulAction.mem_stabilizer_iff, exists_prop]
 
 end ValuationSubring

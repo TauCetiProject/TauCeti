@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Equivariant
+import TauCeti.Analysis.InnerProductSpace.Positive.Relative
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Positivity
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Homotopy
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.Positivity
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Approximation
 import TauCeti.Geometry.Manifold.VectorBundle.Section.IsometricAction
-import TauCeti.MeasureTheory.Measure.Haar.Basic
 
 /-!
 # The equivariant index along continuous homotopies of invariant symbols
@@ -51,38 +51,40 @@ Without a group, the intermediate symbols are replaced by nearby smooth ones
 (`TauCeti.exists_mem_forall_dist_chartFrameReading_lt`). These need not be invariant, and they
 must be: every symbol compared along the way has to be the principal symbol of an equivariant
 operator. Averaging over `G` makes them invariant, but an average of symbols close to `H p` need not
-be close to `H p` in the chart readings, which the action of `G` moves around. Closeness is
-replaced by a condition the action preserves. Call a family `S` *positive relative to* `H p` if
+be close to `H p` in the chart readings, which the action of `G` moves around. So closeness is
+measured relative to the size of `H p`, for the norms of the fibres of `F`; this relative bound is
+what survives averaging. Call a family `S` *positive relative to* `H p` if
 
 `0 < re ⟪H p (x, ξ) v, S (x, ξ) v⟫` for every nonzero covector `ξ` and every `v ≠ 0`,
 
 for the Hermitian inner products of the fibres of `F`.
 
-* **Positivity is open in the readings.** There are margins `δᵢ > 0`, one for each chart of a
-  finite atlas with cutoffs `θᵢ`, such that a family whose readings at unit frequencies over the
-  support of `θᵢ` are within `δᵢ` of those of `H p` is positive relative to `H p`, for every
-  `p ∈ [0, 1]`. This compares the Hermitian norms of the fibres with the norms of the frames over
-  the compact supports of the cutoffs
-  (`TauCeti.exists_forall_dist_chartFrameReading_lt_re_inner_pos_of_abs_sub_lt`), and uses
-  homogeneity to pass from unit frequencies to all covectors
-  (`TauCeti.re_inner_pos_of_forall_norm_eq_one`).
-* **Averaging keeps positivity.** If `H p` is invariant and `σ_m(B)` is positive relative to `H p`,
-  then so is the principal symbol of the Haar average of `B`
-  (`TauCeti.re_inner_sectionClassicalPrincipalSymbol_pos_of_forall_apply_eq_integral`): it is the
-  average of the moved principal symbols of `B`, each of which is positive relative to the moved
-  `H p`, that is to `H p` itself, since the action is isometric.
+* **There are equivariant operators close to the homotopy.** There are `η > 0` and equivariant
+  classical operators `Q p`, `p ∈ [0, 1]`, of order `m`, Haar averages of operators whose principal
+  symbols are close to `H p` in the readings of a finite atlas, with
+  `‖σ_m(Q p)(x, ξ) v - H p₀ (x, ξ) v‖ ≤ ½ ‖H p₀ (x, ξ) v‖` whenever `|p - p₀| < η`
+  (`TauCeti.exists_forall_norm_sectionClassicalPrincipalSymbol_sub_le`). The relative bound
+  survives averaging: the principal symbol of the average is the average of the moved principal
+  symbols, each as close to the moved `H p`, which is `H p` itself because the action is
+  isometric.
+* **Closeness gives positivity.** The bound makes the principal symbol of `Q p` positive relative
+  to `H p₀` (`TauCeti.re_inner_pos_of_norm_sub_lt`).
 * **Positivity is convex.** If `S₀` and `S₁` are positive relative to `H p`, every point
   `(1 - τ) S₀ + τ S₁` of the segment between them is injective, hence bijective, at nonzero
   covectors (`TauCeti.bijective_smul_add_smul_of_forall_re_inner_pos`).
 
-For each `p ∈ [0, 1]` take a classical operator `B p` with principal symbol within `δᵢ / 2` of
-`H p` and its Haar average `Q p`, an equivariant classical operator. For `p` close to `p₀` the
-readings of `H p` and `H p₀` are within `δᵢ / 2`, so the principal symbols of `Q p` and `Q p₀` are
-both positive relative to `H p₀`. The segment between them consists of elliptic symbols, so `Q p`
-and `Q p₀` have the same equivariant index
-(`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_segment`). The equivariant index of `Q p` is
-therefore locally constant on `[0, 1]`, hence constant, and the same comparison joins `P` to `Q 0`
-and `R` to `Q 1`.
+For `p` close to `p₀` the principal symbols of `Q p` and `Q p₀` are both positive relative to
+`H p₀`. The segment between them consists of elliptic symbols, so `Q p` and `Q p₀` have the same
+equivariant index (`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_segment`). The equivariant
+index of `Q p` is therefore locally constant on `[0, 1]`, hence constant, and the same comparison
+joins `P` to `Q 0` and `R` to `Q 1`.
+
+Positivity itself also survives averaging: if `H 0` is invariant and `σ_m(B)` is positive relative
+to `H 0`, then so is the principal symbol of the Haar average of `B`
+(`TauCeti.re_inner_sectionClassicalPrincipalSymbol_pos_of_forall_apply_eq_integral`), since each
+moved principal symbol of `B` is positive relative to the moved `H 0`, which is `H 0` itself. This
+is what lets the operator at the start be the Haar average of a non-equivariant operator
+(`TauCeti.exists_sectionChartSobolevEquivariantIndex_eq_of_forall_apply_eq_integral`).
 
 ## Main results
 
@@ -111,143 +113,10 @@ open scoped ContDiff Manifold Distributions Topology InnerProductSpace
 
 namespace TauCeti
 
-open Bundle.Trivialization (chartFrameReading chartFrameReading_apply frameReading_apply)
-
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
   {m : ℝ}
-
-/-! ### Averaging over a compact group -/
-
-section Average
-
-variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M] [NeZero n]
-  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, NormedSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
-  [∀ x, InnerProductSpace ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
-  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
-  {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G] [IsManifold IG ∞ G] [T2Space G]
-  [CompactSpace G] [MeasurableSpace G] [OpensMeasurableSpace G] (ν : Measure G)
-  [IsProbabilityMeasure ν]
-  {α : G →* (M ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n), 𝓘(ℝ, CoordinateSpace n)⟯ M)}
-  {κF : ∀ (g : G) (x : M), F ((α g).symm x) →L[ℂ] F x}
-  {κE : ∀ (g : G) (y : M), E y →L[ℂ] E ((α g).symm y)}
-  {σ : G → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-
-/-- **Equivariant operators positive relative to an invariant homotopy.** Let a compact group `G`
-act as in `TauCeti.re_inner_sectionClassicalPrincipalSymbol_pos_of_forall_apply_eq_integral`, the
-diffeomorphisms `α g` acting as `g` and the fibre maps `κF g x` as the isometries `Ψ g x`, and let
-`p ↦ H p`, `p ∈ [0, 1]`, be a continuous homotopy of invariant elliptic families of linear maps.
-Then there are `η > 0` and equivariant classical pseudodifferential operators `Q p`,
-`p ∈ [0, 1]`, of order `m` such that the principal symbol of `Q p` is positive relative to `H p₀`
-whenever `|p - p₀| < η`: `0 < re ⟪H p₀ (x, ξ) v, σ_m(Q p)(x, ξ) v⟫` for every nonzero covector `ξ`
-and every `v ≠ 0`. Each `Q p` is the Haar average of an operator whose principal symbol is close
-to `H p` in the readings of a finite atlas. -/
-private theorem exists_forall_re_inner_sectionClassicalPrincipalSymbol_pos
-    [ContinuousFiberNorm W F] [MulAction G M] [MeasurableMul G] [ν.IsMulLeftInvariant]
-    (hα : ContMDiff (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
-      fun p : G × M ↦ (α p.1).symm p.2)
-    (hαG : ∀ g x, (α g).symm x = g⁻¹ • x)
-    (hκF : ∀ (t : Trivialization W (π W F)) [MemTrivializationAtlas t]
-      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] (w : W),
-        ContMDiffOn (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, W) ∞
-          (fun p : G × M ↦ t'.continuousLinearMapAt ℂ p.2
-            (κF p.1 p.2 (t.symmL ℂ ((α p.1).symm p.2) w)))
-          {p | p.2 ∈ t'.baseSet ∧ (α p.1).symm p.2 ∈ t.baseSet})
-    (hκE : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
-      (t' : Trivialization V (π V E)) [MemTrivializationAtlas t'] (v : V),
-        ContMDiffOn (IG.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, V) ∞
-          (fun p : G × M ↦ t'.continuousLinearMapAt ℂ ((α p.1).symm p.2)
-            (κE p.1 p.2 (t.symmL ℂ p.2 v)))
-          {p | p.2 ∈ t.baseSet ∧ (α p.1).symm p.2 ∈ t'.baseSet})
-    (hσ : ∀ g s y, σ g s ((α g).symm y) = κE g y (s y))
-    (Φ : IsometricBundleAction ℂ V E G) (Ψ : IsometricBundleAction ℂ W F G)
-    (hκFΨ : ∀ g (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) x,
-      κF g x (s ((α g).symm x)) = Ψ g x (s (g⁻¹ • x)))
-    (hσΦ : ∀ g s y, σ g s y = Φ g⁻¹ y (s (g⁻¹⁻¹ • y)))
-    {H : ℝ → (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
-    (hH : ∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
-      (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
-      (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
-      (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (_ : tsupport χ₀ ⊆ t₀'.baseSet)
-      (ℓ : W →L[ℂ] ℂ) (e₀ : OpenPartialHomeomorph M (CoordinateSpace n))
-      (_ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M),
-      ContinuousOn (fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦
-        chartCotangentSymbol (fun x ξ ↦ ((χ₀ x * ψ₀ x : ℝ) : ℂ) * ℓ (t₀'.continuousLinearMapAt ℂ x
-          (H q.1 x ξ (t₀.symm x v)))) e₀ q.2)
-        (Icc 0 1 ×ˢ (e₀.target ×ˢ {η | η ≠ 0})))
-    (hHh : ∀ p ∈ Icc (0 : ℝ) 1, ∀ x ξ (r : ℝ), 0 < r →
-      H p x (r • ξ) = ((r ^ m : ℝ) : ℂ) • H p x ξ)
-    (hHb : ∀ p ∈ Icc (0 : ℝ) 1, ∀ x ξ, ξ ≠ 0 → Function.Bijective (H p x ξ))
-    (hHG : ∀ p ∈ Icc (0 : ℝ) 1, ∀ g x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ)
-      (w : E x), κF g x (H p ((α g).symm x)
-        (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (α g) ((α g).symm x)))
-        (κE g x w)) = H p x ξ w) :
-    ∃ η > 0, ∃ Q : Icc (0 : ℝ) 1 →
-        (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯),
-      (∀ p, Q p ∈ sectionClassicalPseudodifferentialOperators m) ∧
-      (∀ p (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-        (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, Q p v y = Ψ g y (Q p u (g⁻¹ • y))) ∧
-      ∀ p₀ p : Icc (0 : ℝ) 1, |(p : ℝ) - p₀| < η →
-        ∀ x (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 → ∀ v : E x, v ≠ 0 →
-          0 < RCLike.re ⟪H p₀ x ξ v, sectionClassicalPrincipalSymbol m (Q p) x ξ v⟫_ℂ := by
-  have hκFn := Ψ.norm_apply_eq_of_forall_apply_eq hαG hκFΨ
-  -- Charts with cutoffs summing to `1`, each over the base sets of trivializations of `E`, `F`.
-  obtain ⟨N, x₀, θ, hθU, hθ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one_of_mem_nhds
-    (E := CoordinateSpace n) (M := M)
-    (U := fun x ↦ (trivializationAt V E x).baseSet ∩ (trivializationAt W F x).baseSet)
-    fun x _ ↦ inter_mem ((trivializationAt V E x).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt V E x))
-      ((trivializationAt W F x).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt W F x))
-  have hc (i : Fin N) : chartAt (CoordinateSpace n) (x₀ i) ∈
-      IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
-    IsManifold.chart_mem_maximalAtlas (x₀ i)
-  have hθ' (x : M) := hθ x (mem_univ x)
-  have hθT (i : Fin N) := (hθU i).2
-  set T := fun i ↦ trivializationAt V E (x₀ i)
-  set T' := fun i ↦ trivializationAt W F (x₀ i)
-  -- The readings of `H` are continuous, with margins of positivity `δᵢ` along steps `η`.
-  have hHc (i : Fin N) : ContinuousOn (fun q : ℝ × CoordinateSpace n × CoordinateSpace n ↦
-      chartFrameReading (T i) (T' i) (chartAt (CoordinateSpace n) (x₀ i)) (H q.1) q.2)
-      (Icc 0 1 ×ˢ (tsupport (θ i) ×ˢ sphere 0 1)) :=
-    (continuousOn_chartFrameReading (hc i) (T i) (T' i) (hθT i) hH).mono
-      (prod_mono subset_rfl (prod_mono subset_rfl fun u hu ↦ ne_zero_of_mem_unit_sphere ⟨u, hu⟩))
-  obtain ⟨δ, hδ, η, hη, hδη⟩ :=
-    exists_forall_dist_chartFrameReading_lt_re_inner_pos_of_abs_sub_lt hc T T' hθT hHc hHb
-  -- At each parameter, a classical operator `B p` with principal symbol within `δᵢ` of `H p`.
-  choose B hB hBH using fun p : Icc (0 : ℝ) 1 ↦ exists_mem_forall_dist_chartFrameReading_lt hc T T'
-    hθ' hθT (hHh p p.property)
-    (fun i ↦ (hHc i).comp (continuous_const.prodMk continuous_id).continuousOn
-      fun q hq ↦ ⟨p.property, hq⟩) hδ
-  -- Its Haar average `Q p`, an equivariant classical operator.
-  choose Q hQ hQint hQG using fun p : Icc (0 : ℝ) 1 ↦
-    exists_mem_sectionClassicalPseudodifferentialOperators_forall_apply_eq_integral_and_apply_eq
-      ν hα hκF hκE σ hσ Φ Ψ hκFΨ hσΦ (hB p)
-  have hQavg (p : Icc (0 : ℝ) 1) (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M)
-      (f : F x →L[ℂ] ℂ) :
-      f (Q p s x) = ∫ g, f (κF g x (B p (σ g s) ((α g).symm x))) ∂ν := by
-    simp only [hκFΨ]
-    exact (hQint p s x f).2
-  -- Near `p₀`, the principal symbol of `Q p` is positive relative to `H p₀`.
-  have hpos (p₀ p : Icc (0 : ℝ) 1) (hp : |(p : ℝ) - p₀| < η) (x : M)
-      (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (hξ : ξ ≠ 0) (v : E x) (hv : v ≠ 0) :
-      0 < RCLike.re ⟪H p₀ x ξ v, sectionClassicalPrincipalSymbol m (Q p) x ξ v⟫_ℂ := by
-    refine re_inner_sectionClassicalPrincipalSymbol_pos_of_forall_apply_eq_integral ν hα hκF hκE
-      hσ (hB p) (hQavg p) hκFn (hHG p₀ p₀.property) (fun x ξ hξ ↦ (hHb p₀ p₀.property x ξ hξ).1)
-      (fun x ξ hξ v hv ↦ ?_) x hξ hv
-    exact re_inner_pos_of_forall_norm_eq_one hc (hHh p₀ p₀.property)
-      (fun x ξ r hr ↦ sectionClassicalPrincipalSymbol_smul_covector x ξ hr)
-      (fun i y hy u hu ↦ hδη p₀ p₀.property p p.property hp i y hy u hu _ (hBH p i y hy u hu))
-      (hθ' x) hξ hv
-  exact ⟨η, hη, Q, hQ, hQG, hpos⟩
-
-end Average
 
 /-! ### Homotopy invariance of the equivariant index -/
 
@@ -380,10 +249,16 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy_of_re_inne
       hμG hP hPe hΦ hPG hcE hcF =
       sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
         hμG hR hRe hΦ hRG hcE hcF := by
-  -- Average over the normalized Haar measure of `G`.
-  borelize G
-  obtain ⟨η, hη, Q, hQ, hQG, hpos⟩ := exists_forall_re_inner_sectionClassicalPrincipalSymbol_pos
-    (Measure.haarMeasure ⊤) hα hαG hκF hκE hσ Φ Ψ hκFΨ hσΦ hH hHh hHb hHG
+  -- Equivariant operators `Q p` with principal symbols close to `H p`, relative to its size.
+  obtain ⟨η, hη, Q, hQ, hQG, hQH⟩ := exists_forall_norm_sectionClassicalPrincipalSymbol_sub_le
+    hα hαG hκF hκE hσ Φ Ψ hκFΨ hσΦ hH hHh hHb hHG one_half_pos
+  -- A symbol within half the size of `H p₀` is positive relative to it.
+  have hpos (p₀ p : Icc (0 : ℝ) 1) (hp : |(p : ℝ) - p₀| < η) (x : M)
+      (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (hξ : ξ ≠ 0) (v : E x) (hv : v ≠ 0) :
+      0 < RCLike.re ⟪H p₀ x ξ v, sectionClassicalPrincipalSymbol m (Q p) x ξ v⟫_ℂ :=
+    re_inner_pos_of_norm_sub_lt <| (hQH p₀ p hp x ξ hξ v).1.trans_lt <| mul_lt_of_lt_one_left
+      (norm_pos_iff.2 fun h ↦ hv ((hHb p₀ p₀.property x ξ hξ).1 (h.trans (map_zero _).symm)))
+      one_half_lt_one
   -- Maps positive relative to `H p₀` are joined by straight lines of bijections.
   have (x : M) : FiniteDimensional ℂ (F x) := VectorBundle.finiteDimensional ℂ W F x
   have hseg (p₀ : Icc (0 : ℝ) 1)

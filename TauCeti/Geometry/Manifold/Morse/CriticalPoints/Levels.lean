@@ -13,12 +13,12 @@ public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 The spaces of broken trajectories of a Morse function `f` are recorded on a countable family of
 levels `c i` that avoid the critical values of `f` and are dense between any two of them
 (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpace`). For a Morse function on a compact
-manifold such a family exists: the rationals that are not critical values, given by
-`TauCeti.IsMorse.exists_countable_dense_forall_apply_notMem`.
+manifold such a family exists, and it can be a sequence: an enumeration of the countable dense set
+of `TauCeti.IsMorse.exists_countable_dense_forall_apply_notMem`.
 
 ## Main declarations
 
-* `TauCeti.IsMorse.exists_levels`: a countable family of levels avoiding the critical values and
+* `TauCeti.IsMorse.exists_levels`: a sequence of levels avoiding the critical values and
   dense between them.
 -/
 
@@ -28,20 +28,20 @@ open Set
 
 namespace TauCeti
 
-/-- **Levels for the trajectory spaces.** For a Morse function on a compact manifold, some countable
-family of levels `c` avoids the critical values and is dense between any two of them, as the
-trajectory spaces `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpace` require: the
-rationals that are not critical values
+/-- **Levels for the trajectory spaces.** For a Morse function on a compact manifold, some sequence
+of levels `c` avoids the critical values and is dense between any two of them, as the trajectory
+spaces `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpace` require: an enumeration of a
+countable dense set of reals that are not critical values
 (`TauCeti.IsMorse.exists_countable_dense_forall_apply_notMem`). -/
 theorem IsMorse.exists_levels {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
     [IsManifold I 1 M] [CompactSpace M] {f : M → ℝ} (hf : IsMorse I f) :
-    ∃ (ι : Type) (_ : Countable ι) (c : ι → ℝ), (∀ i (x : criticalPoints I f), c i ≠ f x) ∧
+    ∃ c : ℕ → ℝ, (∀ i (x : criticalPoints I f), c i ≠ f x) ∧
       ∀ x y : criticalPoints I f, Ioo (f y) (f x) ⊆ closure (range c) := by
   obtain ⟨L, hLc, hLd, hL⟩ := hf.exists_countable_dense_forall_apply_notMem
-  refine ⟨L, hLc.to_subtype, Subtype.val, fun i x h ↦ hL x x.property (h ▸ i.property),
-    fun _ _ ↦ ?_⟩
-  rw [Subtype.range_coe, hLd.closure_eq]
+  obtain ⟨c, rfl⟩ := hLc.exists_eq_range hLd.nonempty
+  refine ⟨c, fun i x h ↦ hL x x.property (h ▸ mem_range_self i), fun _ _ ↦ ?_⟩
+  rw [hLd.closure_eq]
   exact subset_univ _
 
 end TauCeti

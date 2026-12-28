@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ScalarUnitIso
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
+public import TauCeti.Algebra.Category.ModuleCat.Basic
 
 /-!
 # Base-change transport for `Ext` comparison maps
@@ -60,7 +61,7 @@ theorem extComparisonLinearMap_comp_extBaseChange
   refine TensorProduct.ext' fun m x ↦ (ExtWithAction.toExt _).injective ?_
   simp only [LinearMap.comp_apply, LinearMap.lTensor_tmul, extComparisonLinearMap_apply,
     extBaseChange_tmul]
-  exact extComparison_comp_mk₀ φ (whiskerLeft_tensorLeftMk_comp_moduleCoeffMap m β) α
+  exact extComparison_comp_mk₀ φ (whiskerLeft_tensorLeftMk_comp_whiskerModuleCoeff m β) α
     (ExtWithAction.toExt _ x)
 
 /-- If the `Ext` comparison map for `β` is bijective and `extBaseChange M` is bijective on source
@@ -73,9 +74,7 @@ theorem IsExtComparisonBijective.tensorLeft
     (hN : ∀ n, Function.Bijective (extBaseChange.{t} M N Φ n))
     (hN' : ∀ n, Function.Bijective (extBaseChange.{t'} M N' Φ' n)) :
     IsExtComparisonBijective.{t, t'} φ
-      (moduleCoeffMap
-        ((Functor.associator φ Φ (MonoidalCategory.tensorLeft (ModuleCat.of S M))).inv ≫
-          whiskerRight β (MonoidalCategory.tensorLeft (ModuleCat.of S M)))) α := by
+      (whiskerModuleCoeff (MonoidalCategory.tensorLeft (ModuleCat.of S M)) β) α := by
   rw [isExtComparisonBijective_moduleCoeffMap_iff] at hβ ⊢
   intro n
   have hten : Function.Bijective (LinearMap.lTensor M (extComparisonLinearMap.{t, t'} β α n)) :=

@@ -35,6 +35,8 @@ rational function field.
   order one at the place it defines and order zero elsewhere, and
   `TauCeti.Place.ord_adicOfIrreducible_algebraMap_of_squarefree` extends this to squarefree
   polynomials;
+  `TauCeti.Place.ord_valuation_adicOfIrreducible_polyUnit_self` is the first of these for the
+  order of the valuation;
   `TauCeti.Place.ord_adicOfIrreducible_X` and its two `simp` specializations spell this out
   for `X`, and `TauCeti.Place.ord_adicOfIrreducible_X_sub_C_self` and
   `TauCeti.Place.ord_adicOfIrreducible_X_sub_C_of_not_associated` for `X - a`, whose order at
@@ -58,7 +60,6 @@ rational function field.
 * `TauCeti.Place.valuation_ofIrreducible_le_one_iff` and
   `TauCeti.Place.residue_adicOfIrreducible_eq_zero_iff`: regularity and vanishing in the residue
   field are detected by the denominator and numerator respectively.
-* `RatFunc.pow_ne_X`: `X` is not a proper power in `k(X)`.
 * `TauCeti.Place.forall_ord_adicOfIrreducible_nonneg_iff`: the functions regular at every finite
   place are the polynomials.
 
@@ -77,6 +78,18 @@ open IsDedekindDomain Polynomial
 namespace TauCeti.Place
 
 variable {k : Type*} [Field k]
+
+/-- The order of the unit representing `(X - a)^m` is `m` times the order of the linear factor. -/
+theorem ord_polyUnit_X_sub_C_zpow (P : Place k (RatFunc k)) (a : k) (m : ℤ) :
+    P.ord (TauCeti.RatFunc.polyUnit (Polynomial.X - Polynomial.C a)
+      (Polynomial.X_sub_C_ne_zero a) ^ m : (RatFunc k)ˣ).val =
+        m * P.ord (RatFunc.X - RatFunc.C a) := by
+  simp
+
+
+/-- Constants have order zero, including zero by the convention for `Place.ord`. -/
+@[simp] theorem ord_C (v : Place k (RatFunc k)) (c : k) : v.ord (RatFunc.C c) = 0 := by
+  rw [← RatFunc.algebraMap_eq_C, ord_algebraMap]
 
 /-- The order at the finite place associated to `q` of a polynomial `r` is the
 multiplicity of `q` in `r`. -/
@@ -105,6 +118,15 @@ theorem ord_adicOfIrreducible_algebraMap_irreducible {q p : k[X]} (hq : Irreduci
     norm_num
   · rw [Nat.cast_eq_zero, multiplicity_eq_zero (.of_not_isUnit hq.not_isUnit hp.ne_zero)]
     exact fun hdiv ↦ h (hq.associated_of_dvd hp hdiv)
+
+/-- An irreducible polynomial, as a unit of `k(X)`, has order one at its own place. This is stated
+for the order of the valuation, the form in which reduced unit parts and the residues of Milnor
+K-theory take their uniformizer; `TauCeti.Place.ord_valuation` turns it into `Place.ord`. -/
+theorem ord_valuation_adicOfIrreducible_polyUnit_self {q : k[X]} (hq : Irreducible q) :
+    (adicOfIrreducible hq).valuation.ord (TauCeti.RatFunc.polyUnit q hq.ne_zero : RatFunc k) =
+      1 := by
+  rw [ord_valuation, TauCeti.RatFunc.coe_polyUnit,
+    ord_adicOfIrreducible_algebraMap_irreducible hq hq, ite_eq_left (.refl q)]
 
 /-- A polynomial fraction with a power of `q` as denominator is integral at
 every finite place distinct from the place of `q`. -/
@@ -157,14 +179,6 @@ theorem ord_adicOfIrreducible_X_self :
     (adicOfIrreducible (irreducible_X (R := k))).ord (RatFunc.X : RatFunc k) = 1 := by
   classical
   rw [ord_adicOfIrreducible_X, ite_eq_left (Associated.refl _)]
-
-/-- `X` is not a proper power in `k(X)`: it has order one at the place `X = 0`. -/
-theorem _root_.RatFunc.pow_ne_X {n : ℕ} (hn : 1 < n) (c : RatFunc k) : c ^ n ≠ RatFunc.X := by
-  intro h
-  have h1 := congrArg (adicOfIrreducible (irreducible_X (R := k))).ord h
-  rw [ord_pow, ord_adicOfIrreducible_X_self] at h1
-  have := Int.eq_one_of_dvd_one (by positivity) ⟨_, h1.symm⟩
-  omega
 
 /-- `X` has order zero at every finite place other than its own. -/
 @[simp]

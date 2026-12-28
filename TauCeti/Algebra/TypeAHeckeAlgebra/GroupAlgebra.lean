@@ -317,4 +317,17 @@ theorem groupAlgebraEquiv_negEquiv (hq : q = q⁻¹)
       Equiv.Perm.sign_swap (BraidGroup.strand_ne_strandSucc i)]
   exact DFunLike.congr_fun h x
 
+/-- The comparison with the symmetric-group algebra commutes with the transport `AlgEquiv.cast`
+along an equality of strand counts, which on the group-algebra side relabels the permuted
+points along `finCongr`. -/
+theorem groupAlgebraEquiv_cast {m : ℕ} (h : m = n) (hq : q = q⁻¹)
+    (x : TypeAHeckeAlgebra R q m) :
+    groupAlgebraEquiv (permCoxeterSystem n) hq
+        (AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) h x) =
+      MonoidAlgebra.domCongr R R (finCongr h).permCongrHom
+        (groupAlgebraEquiv (permCoxeterSystem m) hq x) := by
+  subst h
+  ext w
+  simp [← Equiv.Perm.one_def, ← Equiv.Perm.inv_def]
+
 end TauCeti.TypeAHeckeAlgebra

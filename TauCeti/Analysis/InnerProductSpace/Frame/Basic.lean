@@ -52,10 +52,17 @@ with eigenvalues assume `E` finite-dimensional.
 * `TauCeti.bilinearComp_synthesisMap_eq_sum`: a bilinear form read through synthesis, expanded in
   coordinates.
 * `TauCeti.frameOperator`, `TauCeti.gramOperator`: the frame and Gram operators.
+* `TauCeti.frameOperator_eq_sum_smulRight`: the frame operator is the sum of the rank-one maps
+  `x ↦ ⟪vᵢ, x⟫ vᵢ`.
 * `TauCeti.gramOperator_eq_toEuclideanLin_gram`: the Gram operator is the Gram matrix acting on
   coefficient space.
 * `Matrix.toEuclideanLin_mul_conjTranspose_eq_frameOperator`: `A * Aᴴ` represents the frame
   operator of the columns of `A`.
+* `OrthonormalBasis.toMatrix_frameOperator`: in an orthonormal basis, the matrix of the frame
+  operator is `A * Aᴴ`, where `A` is the matrix of the family. So the frame operator is `c I`
+  exactly when `A * Aᴴ = c • 1`
+  (`OrthonormalBasis.frameOperator_eq_smul_id_iff_toMatrix_mul_conjTranspose`).
+* `TauCeti.trace_frameOperator`: in finite dimension the trace of the frame operator is `∑ᵢ ‖vᵢ‖²`.
 * `TauCeti.frameOperator_eq_id_iff_sum_mul_conj`: a family of coordinate vectors is a Parseval
   frame exactly when its coordinates satisfy `∑ j, v j x * conj (v j y) = δ_{x y}`.
 * `ContinuousLinearMap.frameOperator_comp`, `LinearMap.frameOperator_comp`: applying a map `G`
@@ -65,6 +72,13 @@ with eigenvalues assume `E` finite-dimensional.
   gives the adjoint (`TauCeti.adjoint_overlapOperator`), and it is `S_u† S_v`
   (`TauCeti.adjoint_synthesisMap_comp_synthesisMap`).
 * `TauCeti.isPositive_frameOperator`, `TauCeti.isPositive_gramOperator`: both are positive.
+* `TauCeti.frameOperator_eq_zero_iff`: the frame operator is zero only for the zero family.
+* `TauCeti.gram_mul_gram_of_frameOperator_eq_smul_id`: if the frame operator is `c I`, then the
+  Gram matrix `G` satisfies `G * G = c • G`.
+* `TauCeti.span_range_eq_top_of_frameOperator_eq_smul_id`: if the frame operator is `c I` with
+  `c ≠ 0`, then the family spans the space.
+* `TauCeti.mul_finrank_eq_sum_norm_sq_of_frameOperator_eq_smul_id`: if the frame operator is `c I`,
+  then `c * finrank 𝕜 E = ∑ᵢ ‖vᵢ‖²`.
 * `OrthonormalBasis.frameOperator_eq_id`: an orthonormal basis has the identity as frame
   operator.
 * `TauCeti.exists_orthonormalBasis_of_frameOperator_eq_id`: a unit-norm Parseval frame is an
@@ -79,6 +93,9 @@ with eigenvalues assume `E` finite-dimensional.
   Parseval frame.
 * `TauCeti.norm_sum_mul_smul_le_sqrt`, `TauCeti.norm_sum_mul_smul_le_sqrt_mul`: the resulting
   bounds on weighted combinations.
+* `TauCeti.inner_eq_sum_mul_inner_mul_inner`, `TauCeti.sum_mul_norm_sq_eq_finrank`: a weighted
+  decomposition `∑ᵢ cᵢ ⟪vᵢ, x⟫ vᵢ = x` expands inner products as `∑ᵢ cᵢ ⟪x, vᵢ⟫ ⟪vᵢ, y⟫`,
+  and its weighted squared norms add up to the dimension.
 * `TauCeti.eigenvalues_frameOperator_eq_eigenvalues_gramOperator`: the two sorted spectra agree
   through the smaller dimension.
 * `TauCeti.le_eigenvalues_gramOperator`: a lower frame bound `a` bounds the Gram eigenvalues
@@ -203,6 +220,12 @@ theorem frameOperator_apply (v : ι → E) (x : E) :
     frameOperator 𝕜 v x = ∑ i, ⟪v i, x⟫_𝕜 • v i := by
   simp [frameOperator_def]
 
+/-- The frame operator of a family is the sum of the rank-one maps `x ↦ ⟪vᵢ, x⟫ vᵢ`. -/
+theorem frameOperator_eq_sum_smulRight (v : ι → E) :
+    frameOperator 𝕜 v = ∑ i, (innerₛₗ 𝕜 (v i)).smulRight (v i) := by
+  ext x
+  simp
+
 /-- The frame operator of the concatenation is the sum of the two frame operators. -/
 @[simp] theorem frameOperator_sum_elim {κ : Type*} [Fintype κ] (u : ι → E) (v : κ → E) :
     frameOperator 𝕜 (Sum.elim u v) = frameOperator 𝕜 u + frameOperator 𝕜 v := by
@@ -228,18 +251,39 @@ theorem gramOperator_eq_toEuclideanLin_gram [DecidableEq ι] (v : ι → E) :
   simp [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, Matrix.gram_apply]
 
 open scoped Matrix in
+/-- In an orthonormal basis, the matrix of the frame operator of a family is `A * Aᴴ`, where `A` is
+the matrix of the coordinates of the family, with one column for each vector. -/
+theorem _root_.OrthonormalBasis.toMatrix_frameOperator {m : Type*} [Fintype m] [DecidableEq m]
+    (b : OrthonormalBasis m 𝕜 E) (v : ι → E) :
+    LinearMap.toMatrix b.toBasis b.toBasis (frameOperator 𝕜 v) =
+      b.toBasis.toMatrix v * (b.toBasis.toMatrix v)ᴴ := by
+  ext p q
+  simp [LinearMap.toMatrix_apply, Matrix.mul_apply, Module.Basis.toMatrix_apply,
+    OrthonormalBasis.repr_apply_apply, mul_comm]
+
+open scoped Matrix in
+/-- For the matrix `A` of the coordinates of a family in an orthonormal basis, with one column for
+each vector, the frame operator of the family is `c` times the identity exactly when
+`A * Aᴴ = c • 1`. -/
+theorem _root_.OrthonormalBasis.frameOperator_eq_smul_id_iff_toMatrix_mul_conjTranspose {m : Type*}
+    [Fintype m] [DecidableEq m] (b : OrthonormalBasis m 𝕜 E) (v : ι → E) (c : 𝕜) :
+    frameOperator 𝕜 v = c • LinearMap.id ↔
+      b.toBasis.toMatrix v * (b.toBasis.toMatrix v)ᴴ = c • 1 := by
+  rw [← (LinearMap.toMatrix b.toBasis b.toBasis).injective.eq_iff, map_smul,
+    LinearMap.toMatrix_id, b.toMatrix_frameOperator]
+
+open scoped Matrix in
 /-- The frame operator of the columns of `A` is represented by `A * Aᴴ` in the standard
 orthonormal basis. -/
 theorem _root_.Matrix.toEuclideanLin_mul_conjTranspose_eq_frameOperator {𝕜 m n : Type*} [RCLike 𝕜]
     [Fintype m] [DecidableEq m] [Fintype n] (A : Matrix m n 𝕜) :
     (A * Aᴴ).toEuclideanLin = frameOperator 𝕜 (fun j ↦ WithLp.toLp 2 (A.col j)) := by
-  ext x i
-  simp only [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply,
-    Matrix.conjTranspose_apply, frameOperator_apply, PiLp.inner_apply, RCLike.inner_apply',
-    RCLike.star_def, WithLp.ofLp_sum, WithLp.ofLp_smul, PiLp.toLp_apply, Finset.sum_apply,
-    Pi.smul_apply, Matrix.col_apply, smul_eq_mul, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  simp only [mul_assoc, mul_comm (A i _)]
+  let b := EuclideanSpace.basisFun m 𝕜
+  have hA : b.toBasis.toMatrix (fun j ↦ WithLp.toLp 2 (A.col j)) = A := by
+    ext i j
+    simp [b, Module.Basis.toMatrix_apply]
+  rw [Matrix.toEuclideanLin_eq_toLin_orthonormal,
+    ← Matrix.toLin_toMatrix b.toBasis b.toBasis (frameOperator 𝕜 _), b.toMatrix_frameOperator, hA]
 
 open scoped ComplexConjugate in
 /-- A finite family in `EuclideanSpace 𝕜 m` is a Parseval frame exactly when its coordinates
@@ -248,15 +292,10 @@ theorem frameOperator_eq_id_iff_sum_mul_conj {m : Type*} [Fintype m] [DecidableE
     {v : ι → EuclideanSpace 𝕜 m} :
     frameOperator 𝕜 v = LinearMap.id ↔
       ∀ x y, ∑ j, v j x * conj (v j y) = if x = y then 1 else 0 := by
-  let A : Matrix m ι 𝕜 := Matrix.of fun x j ↦ v j x
-  -- Write `v` as the columns of `A`, to use the matrix form of the frame operator.
-  have hv : v = fun j ↦ WithLp.toLp 2 (A.col j) := by
-    funext j
-    ext x
-    simp only [A, Matrix.col_apply, Matrix.of_apply]
-  rw [hv, ← Matrix.toEuclideanLin_mul_conjTranspose_eq_frameOperator, ← Matrix.toLpLin_one,
-    (Matrix.toEuclideanLin (𝕜 := 𝕜)).injective.eq_iff, ← Matrix.ext_iff]
-  simp [A, Matrix.mul_apply, Matrix.one_apply]
+  have h := (EuclideanSpace.basisFun m 𝕜).frameOperator_eq_smul_id_iff_toMatrix_mul_conjTranspose
+    v 1
+  rw [one_smul, one_smul, ← Matrix.ext_iff] at h
+  simpa [Matrix.mul_apply, Matrix.one_apply, Module.Basis.toMatrix_apply] using h
 
 /-- The sesquilinear form of the frame operator is the inner product of analysis
 coefficients. -/
@@ -392,6 +431,62 @@ theorem adjoint_overlapOperator (u : ι → E) (v : κ → E) :
 
 end Overlap
 
+/-! ### Frame operators that are multiples of the identity -/
+
+/-- The frame operator of the zero family is zero. -/
+@[to_fun (attr := simp) frameOperator_fun_zero]
+theorem frameOperator_zero : frameOperator 𝕜 (0 : ι → E) = 0 := by
+  ext
+  simp
+
+/-- The frame operator of a family is zero exactly when all its vectors are. -/
+@[simp]
+theorem frameOperator_eq_zero_iff {v : ι → E} : frameOperator 𝕜 v = 0 ↔ v = 0 := by
+  refine ⟨fun h ↦ funext fun i ↦ ?_, fun h ↦ by rw [h, frameOperator_zero]⟩
+  have hi := (re_inner_frameOperator_apply_self (𝕜 := 𝕜) v (v i)).symm
+  rw [h, LinearMap.zero_apply, inner_zero_left, map_zero, Finset.sum_sq_eq_zero_iff] at hi
+  simpa using hi i (Finset.mem_univ i)
+
+/-- If the frame operator of a family is `c` times the identity, then its Gram matrix `G`
+satisfies `G * G = c • G`. -/
+theorem gram_mul_gram_of_frameOperator_eq_smul_id {v : ι → E} {c : 𝕜}
+    (h : frameOperator 𝕜 v = c • LinearMap.id) :
+    Matrix.gram 𝕜 v * Matrix.gram 𝕜 v = c • Matrix.gram 𝕜 v := by
+  ext i k
+  have hk : ∑ j, ⟪v j, v k⟫_𝕜 • v j = c • v k := by
+    simpa [frameOperator_apply] using congr($h (v k))
+  rw [Matrix.smul_apply, Matrix.gram_apply, smul_eq_mul, ← inner_smul_right, ← hk, inner_sum]
+  simp only [Matrix.mul_apply, Matrix.gram_apply, inner_smul_right, mul_comm]
+
+/-- If the frame operator of a family is a nonzero multiple of the identity, then the family
+spans the space. -/
+theorem span_range_eq_top_of_frameOperator_eq_smul_id {v : ι → E} {c : 𝕜} (hc : c ≠ 0)
+    (h : frameOperator 𝕜 v = c • LinearMap.id) : Submodule.span 𝕜 (Set.range v) = ⊤ := by
+  have hle := LinearMap.range_comp_le_range (analysisMap 𝕜 v) (synthesisMap 𝕜 v)
+  rw [← frameOperator_def, h, LinearMap.range_smul _ _ hc, LinearMap.range_id,
+    range_synthesisMap] at hle
+  exact top_unique hle
+
+/-- In finite dimension, the trace of the frame operator of a family is the sum of the squared
+norms. -/
+@[simp]
+theorem trace_frameOperator [FiniteDimensional 𝕜 E] (v : ι → E) :
+    LinearMap.trace 𝕜 E (frameOperator 𝕜 v) = ((∑ i, ‖v i‖ ^ 2 : ℝ) : 𝕜) := by
+  simp [frameOperator_eq_sum_smulRight, LinearMap.trace_smulRight, inner_self_eq_norm_sq_to_K]
+
+/-- If the frame operator of a family is `c` times the identity, then `c * finrank 𝕜 E` is the sum
+of the squared norms, where `finrank 𝕜 E` is `0` for an infinite-dimensional space. So in positive
+finite dimension the norms determine `c`. -/
+theorem mul_finrank_eq_sum_norm_sq_of_frameOperator_eq_smul_id {v : ι → E} {c : 𝕜}
+    (h : frameOperator 𝕜 v = c • LinearMap.id) :
+    c * finrank 𝕜 E = ((∑ i, ‖v i‖ ^ 2 : ℝ) : 𝕜) := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · rw [zero_smul, frameOperator_eq_zero_iff] at h
+    simp [h]
+  have : FiniteDimensional 𝕜 E := Module.finite_def.2 <|
+    span_range_eq_top_of_frameOperator_eq_smul_id hc h ▸ Submodule.fg_span (Set.finite_range v)
+  rw [← trace_frameOperator, h, map_smul, LinearMap.trace_id, smul_eq_mul]
+
 /-! ### Parseval frames -/
 
 /-- A finite Parseval frame of unit vectors is an orthonormal basis with the same vectors. -/
@@ -408,14 +503,9 @@ theorem exists_orthonormalBasis_of_frameOperator_eq_id {v : ι → E} (hv : ∀ 
     rw [← Finset.sum_erase_add _ _ (Finset.mem_univ j), hdiag, add_eq_right] at hsq
     exact norm_eq_zero.mp ((Finset.sum_sq_eq_zero_iff _ _).mp hsq i
       (Finset.mem_erase.mpr ⟨hij, Finset.mem_univ i⟩))
-  have hspan : ⊤ ≤ Submodule.span 𝕜 (Set.range v) := by
-    rw [← range_synthesisMap]
-    calc
-      ⊤ = LinearMap.range (frameOperator 𝕜 v) := by simp [hframe]
-      _ ≤ _ := by
-        rw [frameOperator_def]
-        exact LinearMap.range_comp_le_range _ _
-  exact ⟨OrthonormalBasis.mk hon hspan, OrthonormalBasis.coe_mk _ _⟩
+  have hspan := span_range_eq_top_of_frameOperator_eq_smul_id one_ne_zero <|
+    hframe.trans (one_smul 𝕜 _).symm
+  exact ⟨OrthonormalBasis.mk hon hspan.ge, OrthonormalBasis.coe_mk _ _⟩
 
 /-- A family whose frame operator is the identity, a *Parseval frame*, has an isometric analysis
 map: `‖(⟪vᵢ, x⟫)ᵢ‖ = ‖x‖`. -/
@@ -479,6 +569,40 @@ theorem norm_sum_mul_smul_le_sqrt_mul {u : ι → E} {c : ι → ℝ} (hc : ∀ 
   rw [← Real.sqrt_sq hB, ← Real.sqrt_mul (Finset.sum_nonneg fun i _ ↦ hc i), Finset.sum_mul]
   exact Real.sqrt_le_sqrt (Finset.sum_le_sum fun i _ ↦
     mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) (hb i) 2) (hc i))
+
+/-- **Pairing a weighted decomposition of the identity.** If `∑ᵢ cᵢ ⟪vᵢ, x⟫ vᵢ = x` for every
+`x`, then `⟪x, y⟫ = ∑ᵢ cᵢ ⟪x, vᵢ⟫ ⟪vᵢ, y⟫` for all `x` and `y`. -/
+theorem inner_eq_sum_mul_inner_mul_inner {v : ι → E} {c : ι → ℝ}
+    (hdec : ∀ x, ∑ i, (c i : 𝕜) • ⟪v i, x⟫_𝕜 • v i = x) (x y : E) :
+    ⟪x, y⟫_𝕜 = ∑ i, (c i : 𝕜) * ⟪x, v i⟫_𝕜 * ⟪v i, y⟫_𝕜 := by
+  conv_lhs => rw [← hdec x]
+  simp only [sum_inner, inner_smul_left, RCLike.conj_ofReal, inner_conj_symm, mul_assoc]
+
+/-- **The weighted squared norms of a decomposition of the identity add up to the dimension.**
+If `∑ᵢ cᵢ ⟪vᵢ, x⟫ vᵢ = x` for every `x`, then `∑ᵢ cᵢ ‖vᵢ‖² = finrank 𝕜 E`: this is the trace of
+the identity. For unit vectors `vᵢ` it says `∑ᵢ cᵢ = finrank 𝕜 E`. The decomposition forces `E`
+to be finite-dimensional. -/
+theorem sum_mul_norm_sq_eq_finrank {v : ι → E} {c : ι → ℝ}
+    (hdec : ∀ x, ∑ i, (c i : 𝕜) • ⟪v i, x⟫_𝕜 • v i = x) :
+    ∑ i, c i * ‖v i‖ ^ 2 = finrank 𝕜 E := by
+  -- `E` is finite-dimensional, being spanned by the finitely many `v i`.
+  have : FiniteDimensional 𝕜 E := Module.Finite.of_surjective (Fintype.linearCombination 𝕜 v)
+    fun x ↦ ⟨fun i ↦ (c i : 𝕜) * ⟪v i, x⟫_𝕜, by
+      simpa only [Fintype.linearCombination_apply, smul_smul] using hdec x⟩
+  let b := stdOrthonormalBasis 𝕜 E
+  -- Expand `‖v i‖²` in `b`, then pair the decomposition of each `b k` with itself.
+  have key : ((∑ i, c i * ‖v i‖ ^ 2 : ℝ) : 𝕜) = finrank 𝕜 E :=
+    calc ((∑ i, c i * ‖v i‖ ^ 2 : ℝ) : 𝕜)
+        = ∑ i, (c i : 𝕜) * ∑ k, ⟪v i, b k⟫_𝕜 * ⟪b k, v i⟫_𝕜 := by
+          push_cast
+          exact Finset.sum_congr rfl fun i _ ↦ by
+            rw [b.sum_inner_mul_inner, inner_self_eq_norm_sq_to_K]
+      _ = ∑ k, ⟪b k, b k⟫_𝕜 := by
+          simp only [Finset.mul_sum, inner_eq_sum_mul_inner_mul_inner hdec (b _) (b _)]
+          rw [Finset.sum_comm]
+          exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ by ring
+      _ = finrank 𝕜 E := by simp [b.orthonormal.1, inner_self_eq_norm_sq_to_K]
+  exact_mod_cast key
 
 /-! ### Adjoints in finite dimension -/
 

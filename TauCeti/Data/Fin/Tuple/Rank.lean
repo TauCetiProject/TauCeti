@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
-public import TauCeti.Order.Preorder.Finite
+public import TauCeti.Order.Preorder.StrictRank
 
 import Mathlib.Data.Fintype.Fin
 import TauCeti.Data.Fin.Tuple.Sort
@@ -55,10 +55,10 @@ of the coordinates.
   and the relabelling rule for absolute ranks;
 * `TauCeti.measurable_rank`, `TauCeti.measurable_ranks`, `TauCeti.measurable_absRank`,
   `TauCeti.measurable_absRanks` — measurability of each rank and of the rank vector;
-* `TauCeti.strictRank_le_strictRank_iff`, `TauCeti.strictRank_lt_strictRank_iff`,
-  `TauCeti.strictRank_eq_strictRank_iff`, `TauCeti.strictRank_comp_of_strictMono`,
-  `TauCeti.strictRank_comp_equiv`, `TauCeti.measurable_strictRank`,
-  `TauCeti.measurable_strictRanks` — the strict-rank counterparts of the rank results;
+* `TauCeti.strictRank_comp_of_strictMono`, `TauCeti.strictRank_comp_equiv`,
+  `TauCeti.measurable_strictRank`, `TauCeti.measurable_strictRanks` — the strict-rank counterparts
+  of the rank results (the order comparisons, such as `TauCeti.strictRank_le_strictRank_iff`, are
+  in `TauCeti.Order.Preorder.StrictRank`);
 * `TauCeti.le_card_strictRank_lt`, `TauCeti.card_strictRank_lt_of_injective` — at least `k`
   entries of a tuple with at least `k` entries have strict rank below `k`, and exactly `k` for
   distinct entries in a linear order.
@@ -146,25 +146,6 @@ end Preorder
 section LinearOrder
 
 variable [LinearOrder α]
-
-/-- Strict ranks order the entries as the entries themselves are ordered. -/
-@[simp]
-theorem strictRank_le_strictRank_iff {x : ι → α} {i j : ι} :
-    strictRank x i ≤ strictRank x j ↔ x i ≤ x j :=
-  ⟨fun h ↦ not_lt.1 fun hji ↦ h.not_gt (strictRank_lt_strictRank_of_lt hji),
-    strictRank_le_strictRank_of_le⟩
-
-/-- Strict ranks strictly order the entries as the entries themselves are ordered. -/
-@[simp]
-theorem strictRank_lt_strictRank_iff {x : ι → α} {i j : ι} :
-    strictRank x i < strictRank x j ↔ x i < x j := by
-  simpa only [not_le] using strictRank_le_strictRank_iff.not
-
-/-- Two entries have the same strict rank exactly when they are equal. -/
-@[simp]
-theorem strictRank_eq_strictRank_iff {x : ι → α} {i j : ι} :
-    strictRank x i = strictRank x j ↔ x i = x j := by
-  simp only [le_antisymm_iff, strictRank_le_strictRank_iff]
 
 /-- Strict ranks of entries in a linear order are invariant under a strictly increasing map
 applied to every entry. -/

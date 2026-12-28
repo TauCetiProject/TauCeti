@@ -5,21 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.SpectralPart
-public import Mathlib.Topology.ContinuousMap.Units
 
 /-!
 # The idempotent of an invertible linear loop
 
-Let `A` be a complex Banach algebra. This file proves that an invertible loop `z ↦ a + z b`, linear
-in `z` on the unit circle, with `a` and `b` in `A`, is homotopic through invertible loops to
-`z ↦ c ((1 - e) + z e)`, where `c = a + b` is the value at `z = 1` and `e` is an idempotent
-(`TauCeti.exists_joined_const_mul_idempotent_loop`). This is the spectral separation step in the
-proof of Bott periodicity.
+Let `A` be a complex Banach algebra. This file proves that an invertible loop `z ↦ 1 + (z - 1) a` on
+the unit circle, with `a` in `A`, is homotopic through invertible loops of the same form to
+`z ↦ 1 + (z - 1) e = (1 - e) + z e` for an idempotent `e`
+(`TauCeti.isUnit_one_add_sub_one_smul_segment`). This is the spectral separation step in the proof
+of Bott periodicity. An invertible loop `z ↦ a + z b` has this form after division by its value
+`a + b` at `z = 1`.
 
-After division by `c`, the loop has the form `1 + (z - 1) a`, for another element `a` of `A`. The
-points `μ` at which `1 + (z - 1) μ` vanishes for some `z` on the unit circle are those of the
+The points `μ` at which `1 + (z - 1) μ` vanishes for some `z` on the unit circle are those of the
 line `re μ = 1/2`, so the loop is invertible exactly when the spectrum of `a` does not meet this
 line (`TauCeti.forall_isUnit_one_add_sub_one_smul_iff`). The idempotent is then the Riesz idempotent
 of the part of the spectrum of `a` in the half-plane `1/2 < re μ`
@@ -48,7 +46,6 @@ invertible linear loops are joined by a path of idempotents
 * `TauCeti.forall_isUnit_one_add_sub_one_smul_iff`: the loop `1 + (z - 1) a` is invertible exactly
   when the spectrum of `a` does not meet the line `re μ = 1/2`.
 * `TauCeti.isUnit_one_add_sub_one_smul_segment`: the homotopy to the loop of the idempotent.
-* `TauCeti.exists_joined_const_mul_idempotent_loop`: the statement for loops `a + z b`.
 * `TauCeti.continuousAt_linearLoopIdempotent`, `IsIdempotentElem.exists_path_isIdempotentElem`:
   continuity, and uniqueness of the idempotent up to a path.
 
@@ -265,61 +262,5 @@ theorem _root_.IsIdempotentElem.exists_path_isIdempotentElem {e f : A} (he : IsI
       forall_isUnit_one_add_sub_one_smul_iff.1 (hγ t)⟩,
     by simp [he.linearLoopIdempotent_eq], by simp [hf.linearLoopIdempotent_eq]⟩,
     fun _ ↦ isIdempotentElem_linearLoopIdempotent _⟩
-
-/-! ## Loops on the circle -/
-
-/-- **Invertible linear loops are homotopic to loops of idempotents**: let `u = a + z b`, with
-`z = fourier 1`, be an invertible loop, linear in `z`, in the complex Banach algebra `A`. Then
-`c = a + b` is invertible, and for some idempotent `e` the loop `u` is joined to the loop
-`c ((1 - e) + z e)` by a path of invertible loops. -/
-theorem exists_joined_const_mul_idempotent_loop {T : ℝ} [Fact (0 < T)] {a b : A}
-    (u : C(AddCircle T, A)ˣ)
-    (hu : ∀ x, (u : C(AddCircle T, A)) x = a + AddCircle.fourier 1 x • b) :
-    ∃ (c : Aˣ) (e : A) (v : C(AddCircle T, A)ˣ), (c : A) = a + b ∧ IsIdempotentElem e ∧
-      (∀ x, (v : C(AddCircle T, A)) x = c * ((1 - e) + AddCircle.fourier 1 x • e)) ∧
-      Joined u v := by
-  have hunit (x : AddCircle T) : IsUnit (a + AddCircle.fourier 1 x • b) := by
-    rw [← hu]
-    exact (ContinuousMap.isUnit_iff_forall_isUnit _).1 u.isUnit x
-  obtain ⟨c, hc⟩ : IsUnit (a + b) := by simpa using hunit 0
-  set y : A := ↑c⁻¹ * b with hy
-  have hcy : (c : A) * y = b := by rw [hy, Units.mul_inv_cancel_left]
-  have hlin (z : ℂ) : a + z • b = c * (1 + (z - 1) • y) := by
-    rw [mul_add, mul_one, mul_smul_comm, hcy, hc, sub_smul, one_smul]
-    abel
-  have hgap : ∀ μ ∈ spectrum ℂ y, μ.re ≠ 1 / 2 :=
-    forall_isUnit_one_add_sub_one_smul_iff.1 fun z hz ↦ by
-      obtain ⟨x, hx⟩ := (AddCircle.homeomorphCircle (Fact.out : 0 < T).ne').surjective
-        ⟨z, mem_sphere_zero_iff_norm.2 hz⟩
-      have hx1 : AddCircle.fourier 1 x = z := by
-        rw [AddCircle.fourier_one, ← AddCircle.homeomorphCircle_apply (Fact.out : 0 < T).ne', hx]
-      have := hunit x
-      rwa [hx1, hlin, Units.isUnit_units_mul] at this
-  let g : C(AddCircle T, A) := (AddCircle.fourier 1 - 1 : C(AddCircle T, ℂ)) • 1
-  let w : C(I, C(AddCircle T, A)) :=
-    ⟨fun t ↦ ContinuousMap.const _ (c : A) * (1 + g *
-      ContinuousMap.const _ ((1 - (t : ℝ)) • y + (t : ℝ) • linearLoopIdempotent y)), by
-      have : Continuous fun t : I ↦ ContinuousMap.const (AddCircle T)
-          ((1 - (t : ℝ)) • y + (t : ℝ) • linearLoopIdempotent y) :=
-        ContinuousMap.continuous_const'.comp (by fun_prop)
-      fun_prop⟩
-  have hwx (t : I) (x : AddCircle T) : w t x = c * (1 + (AddCircle.fourier 1 x - 1) •
-      ((1 - (t : ℝ)) • y + (t : ℝ) • linearLoopIdempotent y)) := by
-    simp [w, g]
-  have hw (t : I) : IsUnit (w t) := (ContinuousMap.isUnit_iff_forall_isUnit _).2 fun x ↦ by
-    rw [hwx]
-    exact c.isUnit.mul (isUnit_one_add_sub_one_smul_segment hgap t.property
-      (by simp [AddCircle.fourier_apply]))
-  let W : C(I, C(AddCircle T, A)ˣ) := ContinuousMap.unitsOfForallIsUnit hw
-  have hW (t : I) : (W t : C(AddCircle T, A)) = w t := by
-    rw [ContinuousMap.unitsOfForallIsUnit_apply, IsUnit.unit_spec]
-  refine ⟨c, linearLoopIdempotent y, W 1, hc, isIdempotentElem_linearLoopIdempotent y,
-    fun x ↦ ?_, ⟨⟨W, Units.ext (ContinuousMap.ext fun x ↦ ?_), rfl⟩⟩⟩
-  · rw [hW, hwx]
-    simp only [Icc.coe_one, sub_self, zero_smul, one_smul, zero_add, sub_smul]
-    congr 1
-    abel
-  · rw [ContinuousMap.toFun_eq_coe, hW, hwx, hu, hlin]
-    simp
 
 end TauCeti

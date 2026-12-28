@@ -37,7 +37,8 @@ The original work is copyright Cameron Freer and licensed under Apache 2.0.
   `TauCeti.Mod0MeasureIso.noAtoms_iff` shows that isomorphic measures have no atoms together;
 * `MeasurableEmbedding.mod0MeasureIso` makes a measurable embedding of a nonempty space that
   pushes `μ` forward to `ν` into a mod-zero isomorphism, with `MeasurableEmbedding.invFun` as
-  the backward map;
+  the backward map, which is therefore a right inverse almost everywhere
+  (`MeasurableEmbedding.comp_invFun_ae_eq_id_of_measurePreserving`);
 * `TauCeti.Mod0MeasureIso.exists_measurePreserving_unitInterval` turns a mod-zero isomorphism
   into `ℝ` carrying the unit interval measure into measure-preserving maps in both directions
   between that space and the unit interval.
@@ -253,6 +254,13 @@ theorem _root_.MeasurableEmbedding.mod0MeasureIso_invFun [Nonempty α] {f : α �
     (hf : MeasurableEmbedding f) (hμ : μ.map f = ν) :
     (hf.mod0MeasureIso hμ).invFun = hf.invFun :=
   (rfl)
+
+/-- The left inverse of a measure-preserving measurable embedding is also a right inverse almost
+everywhere. -/
+theorem _root_.MeasurableEmbedding.comp_invFun_ae_eq_id_of_measurePreserving [Nonempty α]
+    {f : α → β} (hf : MeasurableEmbedding f) (h : MeasurePreserving f μ ν) :
+    f ∘ hf.invFun =ᵐ[ν] id := by
+  simpa [Function.comp_def] using (hf.mod0MeasureIso h.map_eq).right_inv_ae
 
 /-- A mod-zero isomorphism into `ℝ` carrying the unit interval measure gives measure-preserving
 maps in both directions between the space and the unit interval which are mutually inverse

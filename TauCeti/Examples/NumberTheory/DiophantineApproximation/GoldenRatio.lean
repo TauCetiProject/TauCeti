@@ -7,6 +7,7 @@ module
 
 import Mathlib.Analysis.SpecificLimits.Fibonacci
 import TauCeti.Analysis.Real.Sqrt.DecimalBounds
+import TauCeti.NumberTheory.DiophantineApproximation.BadlyApproximable
 import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.GoldenRatio
 
 /-!
@@ -26,6 +27,10 @@ The continued fraction of `φ` has initial term `1` and all partial denominators
 of consecutive Fibonacci numbers (`TauCeti.convergent_goldenRatio`), whose limit is `φ`
 by Mathlib's `tendsto_fib_succ_div_fib_atTop`. The first two signed errors illustrate
 `Real.convErr_goldenRatio`.
+
+Since all its partial quotients equal `1`, the golden ratio is badly approximable, with
+`q |q φ - round (q φ)| > 1 / 3` for every `q ≥ 1`
+(`Irrational.one_div_add_two_lt_mul_abs_mul_sub_round`).
 
 ## References
 
@@ -88,5 +93,17 @@ example : 1 / √5 < 5 * |5 * φ - 8| ∧ 8 * |8 * φ - 13| < 1 / √5 := by
   have h₅ := (convDen_mul_abs_convErr_goldenRatio_lt_inv_sqrt_five_iff 5).2 (by decide)
   norm_num only [convErr_def, convDen_goldenRatio, convNum_goldenRatio] at h₄ h₅
   exact ⟨h₄, h₅⟩
+
+/-- All partial quotients of `φ` equal `1`, so `q |q φ - round (q φ)| > 1 / 3` for `q ≥ 1`. -/
+example {q : ℕ} (hq : 0 < q) : 1 / 3 < q * |q * φ - round (q * φ)| := by
+  have := goldenRatio_irrational.one_div_add_two_lt_mul_abs_mul_sub_round (K := 1)
+    (fun k ↦ (partQuot_goldenRatio k).le) hq
+  norm_num at this ⊢
+  exact this
+
+/-- The golden ratio is badly approximable because its partial quotients are bounded. -/
+example : BadlyApproximable φ :=
+  goldenRatio_irrational.badlyApproximable_iff_exists_partQuot_le.mpr
+    ⟨1, fun k ↦ (partQuot_goldenRatio k).le⟩
 
 end TauCeti.Examples.GoldenRatio

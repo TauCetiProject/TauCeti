@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import TauCeti.Analysis.SierpinskiGasket.CellSeparation
 public import TauCeti.Analysis.SierpinskiGasket.LevelGraph
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # Disjoint decomposition of the Sierpiński gasket edges
@@ -18,7 +19,8 @@ vertex, their intersection cannot contain the two distinct endpoints of an edge.
 Consequently the successor edge set is the disjoint union of the three images of the previous
 edge set. `sum_edges_succ` splits a sum over these unordered edges without multiplicities;
 this is the combinatorial identity used to decompose graph energies into cell energies.
-The same decomposition gives `card_edges`, the exact count `3^(m+1)`.
+Iterating it, a sum over the edges is a sum over the sides of the cells
+(`sum_edges_eq_sum_wordMap`). The same decomposition gives `card_edges`, the exact count `3^(m+1)`.
 
 See J. Kigami, *Harmonic calculus on p.c.f. self-similar sets* (1993), Definition 1.6
 and Example 8.2.
@@ -109,20 +111,25 @@ theorem sum_edges_succ {M : Type*} [AddCommMonoid M] (m : ℕ) (f : Sym2 Plane �
   · intro i _ j _ hij
     exact pairwiseDisjoint_image_edges m hij
 
+/-- A sum over the edges of level `m` is the sum, over the words `w` of length `m`, of the sums over
+the three sides of the cell `F_w`. -/
+theorem sum_edges_eq_sum_wordMap {M : Type*} [AddCommMonoid M] (m : ℕ) (f : Sym2 Plane → M) :
+    ∑ e ∈ edges m, f e = ∑ w : Fin m → Fin 3, ∑ i : Fin 3,
+      f s(sierpinskiIFS.wordMap (List.ofFn w) (corner i),
+        sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 1))) := by
+  induction m generalizing f with
+  | zero => simp [sum_edges_zero]
+  | succ m ih =>
+    rw [sum_edges_succ, Fintype.sum_piFinSucc]
+    simp [ih, List.ofFn_succ]
+
 /-- The level-`m` graph has `3^(m+1)` unordered edges. -/
 @[simp]
 theorem card_edges (m : ℕ) : (edges m).card = 3 ^ (m + 1) := by
   classical
   induction m with
   | zero =>
-    have he : edges 0 = Finset.univ.image (fun i : Fin 3 ↦ s(corner i, corner (i + 1))) := by
-      ext e
-      simp
-    have hinj : Function.Injective (fun i : Fin 3 ↦ s(corner i, corner (i + 1))) := by
-      intro i j h
-      have hcoord := congrArg (Sym2.map (fun x : Plane ↦ x 0)) h
-      fin_cases i <;> fin_cases j <;> norm_num [Sym2.eq_iff, corner_apply_zero] at hcoord <;> rfl
-    rw [he, Finset.card_image_of_injective _ hinj]
+    rw [Finset.card_eq_sum_ones, sum_edges_zero]
     simp
   | succ m ih =>
     have h := sum_edges_succ m (fun _ ↦ (1 : ℕ))

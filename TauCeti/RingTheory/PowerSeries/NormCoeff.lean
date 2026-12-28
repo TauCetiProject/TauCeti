@@ -8,11 +8,17 @@ module
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.Tactic.Positivity
+import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
-# Coefficient norms of positive powers of a formal power series
+# Coefficient norms of products and positive powers of formal power series
+
+The sum of the norms of the coefficients of degree less than `N` is submultiplicative
+(`PowerSeries.sum_range_norm_coeff_mul_le`), and so is bounded on finite products by the product of
+the corresponding sums (`PowerSeries.sum_range_norm_coeff_prod_le`), up to a factor `‖1‖`.
 
 Let `f` be a power series over a seminormed ring with zero constant coefficient.
 If `‖coeff k f‖ ≤ s ^ k` for every `k`, then `PowerSeries.sum_range_norm_coeff_pow_succ_le`
@@ -26,6 +32,37 @@ public section
 namespace PowerSeries
 
 open Finset
+
+/-- The sum of the norms of the coefficients of degree less than `N` is submultiplicative. -/
+theorem sum_range_norm_coeff_mul_le {R : Type*} [SeminormedRing R] (f g : R⟦X⟧) (N : ℕ) :
+    ∑ k ∈ range N, ‖coeff k (f * g)‖ ≤
+      (∑ k ∈ range N, ‖coeff k f‖) * ∑ k ∈ range N, ‖coeff k g‖ :=
+  calc ∑ k ∈ range N, ‖coeff k (f * g)‖
+      ≤ ∑ k ∈ range N, ∑ p ∈ antidiagonal k, ‖coeff p.1 f‖ * ‖coeff p.2 g‖ :=
+        sum_le_sum fun k _ ↦ by
+          rw [coeff_mul]
+          exact norm_sum_le_of_le _ fun p _ ↦ norm_mul_le _ _
+    _ = ∑ i ∈ range N, ∑ j ∈ range (N - i), ‖coeff i f‖ * ‖coeff j g‖ :=
+        Finset.Nat.sum_range_sum_antidiagonal (fun i j ↦ ‖coeff i f‖ * ‖coeff j g‖) N
+    _ ≤ ∑ i ∈ range N, ∑ j ∈ range N, ‖coeff i f‖ * ‖coeff j g‖ :=
+        sum_le_sum fun i _ ↦ sum_le_sum_of_subset_of_nonneg (range_mono (N.sub_le i))
+          fun _ _ _ ↦ by positivity
+    _ = _ := (sum_mul_sum _ _ _ _).symm
+
+/-- The sum of the norms of the coefficients of degree less than `N` of a finite product is at most
+the product of the corresponding sums for the factors, times `‖1‖`. -/
+theorem sum_range_norm_coeff_prod_le {R ι : Type*} [SeminormedCommRing R] (s : Finset ι)
+    (f : ι → R⟦X⟧) (N : ℕ) :
+    ∑ k ∈ range N, ‖coeff k (∏ i ∈ s, f i)‖ ≤
+      ‖(1 : R)‖ * ∏ i ∈ s, ∑ k ∈ range N, ‖coeff k (f i)‖ := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [prod_empty, mul_one, coeff_one, apply_ite norm, norm_zero, sum_ite_eq']
+    split_ifs <;> simp
+  | insert i s hi ih =>
+    rw [prod_insert hi, prod_insert hi, mul_left_comm]
+    exact (sum_range_norm_coeff_mul_le _ _ N).trans (by gcongr)
 
 /-- If the constant coefficient vanishes and the coefficient norms are bounded by `s ^ k`,
 the norms of the degree-`n` coefficients of the first `n` positive powers sum to at most

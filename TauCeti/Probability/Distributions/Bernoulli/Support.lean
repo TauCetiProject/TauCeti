@@ -16,6 +16,9 @@ A Bernoulli law is supported on its two atoms when its success probability is st
 between zero and one. At either endpoint only the atom with nonzero mass remains. The result
 is stated for arbitrary atoms in a T₁ space with measurable open sets, so it applies
 directly to both native and real-valued Bernoulli variables and also covers coincident atoms.
+
+Without topology, a random variable with a Bernoulli law is almost surely equal to one of the two
+atoms (`ProbabilityTheory.HasLaw.ae_eq_or_eq_of_bernoulliMeasure`).
 -/
 
 public section
@@ -65,3 +68,14 @@ theorem support_bernoulliMeasure (x y : X) (p : unitInterval) :
   simp [hp0, hp1, pair_comm]
 
 end TauCeti.Probability
+
+/-- A random variable with a Bernoulli law is almost surely equal to one of the two atoms. -/
+theorem ProbabilityTheory.HasLaw.ae_eq_or_eq_of_bernoulliMeasure {Ω X : Type*}
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} [MeasurableSpace X] [MeasurableSingletonClass X]
+    {Y : Ω → X} {x y : X} {p : unitInterval} (h : HasLaw Y Ber(x, y, p) P) :
+    ∀ᵐ ω ∂P, Y ω = x ∨ Y ω = y := by
+  have hm : MeasurableSet {z | z = x ∨ z = y} :=
+    (measurableSet_singleton x).union (measurableSet_singleton y)
+  refine (h.ae_iff (p := fun z ↦ z = x ∨ z = y) (measurableSet_setOfPred.1 hm)).2 ?_
+  rw [ae_iff]
+  exact bernoulliMeasure_apply_of_notMem_of_notMem p hm.compl (by simp) (by simp)

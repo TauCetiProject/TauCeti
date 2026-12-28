@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.ComplexLineCone
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
@@ -60,26 +62,29 @@ small error plus a small multiple of the mass itself. A second theorem absorbs t
 
 **Changing the almost complex structure.** The taming form is a form for the limit structure
 `J'`, such as `J_N`, while the cone defect is estimated for nearby structures `J`, such as the
-normal dilations `J_a`. If `Ω` tames `J'` with constant `c₀`, `‖Ω‖ ≤ B` and
-`‖J v - J' v‖ ≤ ε ‖v‖` with `ε B ≤ c₀`, then `Ω` tames `J` with constant `c₀ - ε B`, and
+normal dilations `J_a`. Suppose that `Ω` tames `J'` with constant `c₀`, `‖Ω‖ ≤ B` and
+`‖J v - J' v‖ ≤ ε ‖v‖`, and that `ξ` is a field whose norm and whose distance to the cones of
+`J x` are integrable. If `c₀ ≥ 0`, then
 
 `(c₀ - ε B) ∫ dist(ξ, cone(J')) ≤ c₀ ∫ dist(ξ, cone(J)) + ε B ∫ ‖ξ‖`
 
-(`TauCeti.AlmostComplexStructure.sub_mul_mul_integral_infDist_complexLineCone_le`). When `ε` is
-small compared with `c₀ / B` and `c₀² / ((K B + c₀) B)`, this gives
+(`TauCeti.AlmostComplexStructure.sub_mul_mul_integral_infDist_complexLineCone_le`), and if `c₀ > 0`,
+then
 
-`∫ dist(ξ, cone(J')) ≤ (1 + (2 B / c₀) ε) ∫ dist(ξ, cone(J)) + (2 B / c₀) ε ∫ ‖ξ‖`,
+`∫ dist(ξ, cone(J')) ≤ (1 + (2 B / c₀) ε) ∫ dist(ξ, cone(J)) + (2 B / c₀) ε ∫ ‖ξ‖`
+
+(`TauCeti.AlmostComplexStructure.integral_infDist_complexLineCone_le_add_mul_integral_norm`).
+If moreover `‖J' v‖ ≤ K ‖v‖`, the pairing `⟪Ω, ξ⟫` is integrable and `ε` is small,
+`4 (K B + c₀) ε B ≤ c₀²`, then absorbing a small multiple of the mass gives
+
 `(c₀ / 2) ∫ ‖ξ‖ ≤ K ∫ ⟪Ω, ξ⟫ + 2 (K B + c₀) ∫ dist(ξ, cone(J))`
 
-(`TauCeti.AlmostComplexStructure.integral_infDist_complexLineCone_le_add_mul_integral_norm`,
-`TauCeti.AlmostComplexStructure.`
-`div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist`), the second by
-absorbing a small multiple of the mass. The constants depend only on `c₀`, `K` and `B`, so they
-are uniform along a family of structures `Jᵢ i` converging to `J'` at a rate `ε i → 0` along a
-filter: both estimates then hold eventually, for every `ξ`
 (`TauCeti.AlmostComplexStructure.`
-`eventually_integral_infDist_complexLineCone_le_add_mul_integral_norm`,
-`TauCeti.AlmostComplexStructure.`
+`div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist`). The constants depend
+only on `c₀`, `K` and `B`, so they are uniform along a family of structures `Jᵢ i` converging to
+`J'` at a rate `ε i → 0` along a filter: the last estimate then holds eventually, for every such
+field `ξ`
+(`TauCeti.AlmostComplexStructure.`
 `eventually_div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist`). For the
 normal dilations of an almost complex structure along a curve, with `ε = O(a)`, see
 `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.ConeDefect`.
@@ -191,97 +196,149 @@ section Change
 
 variable {J' : X → AlmostComplexStructure V} {ε : ℝ}
 
+/-- The pointwise form of
+`TauCeti.AlmostComplexStructure.sub_mul_mul_integral_infDist_complexLineCone_le`. -/
+private theorem sub_mul_mul_infDist_complexLineCone_le {J J' : AlmostComplexStructure V}
+    {Ω : ⋀[ℝ]^2 V} (hΩ : ∀ v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω, ιMulti ℝ 2 ![v, J' v]⟫) (hB : ‖Ω‖ ≤ B)
+    (hε : ∀ v, ‖J v - J' v‖ ≤ ε * ‖v‖) (hc₀ : 0 ≤ c₀) (η : ⋀[ℝ]^2 V) :
+    (c₀ - ε * B) * infDist η (J'.complexLineCone : Set (⋀[ℝ]^2 V)) ≤
+      c₀ * infDist η (J.complexLineCone : Set (⋀[ℝ]^2 V)) + ε * B * ‖η‖ := by
+  rcases le_or_gt (ε * B) c₀ with hc | hc
+  swap
+  · exact (mul_nonpos_of_nonpos_of_nonneg (by linarith) infDist_nonneg).trans
+      (add_nonneg (mul_nonneg hc₀ infDist_nonneg) (mul_nonneg (by linarith) (norm_nonneg _)))
+  have h := mul_infDist_complexLineCone_le (J := J) (J' := J') (sub_nonneg.2 hc)
+    (sub_mul_mul_norm_sq_le_inner_ιMulti hΩ hB hε) hB
+    (fun v ↦ norm_sub_rev (J' v) (J v) ▸ hε v) η
+  linarith
+
 /-- **The cone defect for a tamed almost complex structure through that of a nearby one.** Let
-`Ω x` tame `J' x` with constant `c₀`, `Ω x (v, J' x v) ≥ c₀ ‖v‖²`, with `‖Ω x‖ ≤ B`, and let `J x`
-be almost complex structures with `‖J x v - J' x v‖ ≤ ε ‖v‖`, `ε ≥ 0` and `ε B ≤ c₀`. Then
+`Ω x` tame `J' x` with constant `c₀ ≥ 0`, `Ω x (v, J' x v) ≥ c₀ ‖v‖²`, with `‖Ω x‖ ≤ B`, and let
+`J x` be almost complex structures with `‖J x v - J' x v‖ ≤ ε ‖v‖`, the three bounds holding almost
+everywhere. Then every field `ξ` whose norm and whose distance to the cones of complex lines of
+`J x` are integrable satisfies
 
 `(c₀ - ε B) ∫ dist(ξ, cone(J')) ≤ c₀ ∫ dist(ξ, cone(J)) + ε B ∫ ‖ξ‖`.
 
-Here `Ω` tames the structures `J x` with constant `c₀ - ε B`
-(`TauCeti.AlmostComplexStructure.sub_mul_mul_norm_sq_le_inner_ιMulti`), and the cone defect moves
-by `TauCeti.AlmostComplexStructure.mul_integral_infDist_complexLineCone_le`. -/
+Here `Ω x (v, J x v) ≥ (c₀ - ε B) ‖v‖²` almost everywhere
+(`TauCeti.AlmostComplexStructure.sub_mul_mul_norm_sq_le_inner_ιMulti`). -/
 theorem sub_mul_mul_integral_infDist_complexLineCone_le
-    (hΩ : ∀ x v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J' x v]⟫) (hB : ∀ x, ‖Ω x‖ ≤ B)
-    (hε₀ : 0 ≤ ε) (hε : ∀ x v, ‖J x v - J' x v‖ ≤ ε * ‖v‖) (hc : ε * B ≤ c₀)
+    (hΩ : ∀ᵐ x ∂μ, ∀ v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J' x v]⟫)
+    (hB : ∀ᵐ x ∂μ, ‖Ω x‖ ≤ B)
+    (hε : ∀ᵐ x ∂μ, ∀ v, ‖J x v - J' x v‖ ≤ ε * ‖v‖) (hc₀ : 0 ≤ c₀)
     (hD : Integrable (fun x ↦ infDist (ξ x) ((J x).complexLineCone : Set (⋀[ℝ]^2 V))) μ)
     (hξ : Integrable (fun x ↦ ‖ξ x‖) μ) :
     (c₀ - ε * B) * ∫ x, infDist (ξ x) ((J' x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ ≤
       c₀ * ∫ x, infDist (ξ x) ((J x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ +
         ε * B * ∫ x, ‖ξ x‖ ∂μ := by
+  rcases le_or_gt (ε * B) c₀ with hc | hc
+  swap
+  · exact (mul_nonpos_of_nonpos_of_nonneg (by linarith)
+      (integral_nonneg fun _ ↦ infDist_nonneg)).trans
+      (add_nonneg (mul_nonneg hc₀ (integral_nonneg fun _ ↦ infDist_nonneg))
+        (mul_nonneg (by linarith) (integral_nonneg fun _ ↦ norm_nonneg _)))
   have h := mul_integral_infDist_complexLineCone_le (J := J) (J' := J') (sub_nonneg.2 hc)
-    (fun x ↦ sub_mul_mul_norm_sq_le_inner_ιMulti (hΩ x) (hB x) (hε x)) hB hε₀
-    (fun x v ↦ norm_sub_rev (J' x v) (J x v) ▸ hε x v) hD hξ
+    (by
+      filter_upwards [hΩ, hB, hε] with x hΩx hBx hεx
+      exact sub_mul_mul_norm_sq_le_inner_ιMulti hΩx hBx hεx)
+    hB (hε.mono fun x h v ↦ norm_sub_rev (J' x v) (J x v) ▸ h v) hD hξ
   rwa [sub_add_cancel] at h
 
 /-- **The cone defect for a tamed almost complex structure, up to `1 + O(ε)` and `O(ε)` times the
-mass.** Let `Ω x` tame `J' x` with constant `c₀ > 0`, with `‖Ω x‖ ≤ B` and `B ≥ 0`, and let `J x` be
-almost complex structures with `‖J x v - J' x v‖ ≤ ε ‖v‖`, `ε ≥ 0` and `ε B ≤ c₀ / 2`. Then
+mass.** Let `Ω x` tame `J' x` with constant `c₀ > 0`, with `‖Ω x‖ ≤ B`, and let `J x` be almost
+complex structures with `‖J x v - J' x v‖ ≤ ε ‖v‖`, the three bounds holding almost everywhere.
+Then every field `ξ` whose norm and whose distance to the cones of complex lines of `J x` are
+integrable satisfies
 
 `∫ dist(ξ, cone(J')) ≤ (1 + (2 B / c₀) ε) ∫ dist(ξ, cone(J)) + (2 B / c₀) ε ∫ ‖ξ‖`. -/
-theorem integral_infDist_complexLineCone_le_add_mul_integral_norm (hc₀ : 0 < c₀) (hB₀ : 0 ≤ B)
-    (hΩ : ∀ x v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J' x v]⟫) (hB : ∀ x, ‖Ω x‖ ≤ B)
-    (hε₀ : 0 ≤ ε) (hε : ∀ x v, ‖J x v - J' x v‖ ≤ ε * ‖v‖) (hc : ε * B ≤ c₀ / 2)
+theorem integral_infDist_complexLineCone_le_add_mul_integral_norm (hc₀ : 0 < c₀)
+    (hΩ : ∀ᵐ x ∂μ, ∀ v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J' x v]⟫)
+    (hB : ∀ᵐ x ∂μ, ‖Ω x‖ ≤ B)
+    (hε : ∀ᵐ x ∂μ, ∀ v, ‖J x v - J' x v‖ ≤ ε * ‖v‖)
     (hD : Integrable (fun x ↦ infDist (ξ x) ((J x).complexLineCone : Set (⋀[ℝ]^2 V))) μ)
     (hξ : Integrable (fun x ↦ ‖ξ x‖) μ) :
     ∫ x, infDist (ξ x) ((J' x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ ≤
       (1 + 2 * B / c₀ * ε) * ∫ x, infDist (ξ x) ((J x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ +
         2 * B / c₀ * ε * ∫ x, ‖ξ x‖ ∂μ := by
-  have h := sub_mul_mul_integral_infDist_complexLineCone_le hΩ hB hε₀ hε (by linarith) hD hξ
-  set D := ∫ x, infDist (ξ x) ((J x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ
-  set D' := ∫ x, infDist (ξ x) ((J' x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ
-  set M := ∫ x, ‖ξ x‖ ∂μ
-  have hD'₀ : 0 ≤ D' := integral_nonneg fun _ ↦ infDist_nonneg
-  have hM₀ : 0 ≤ M := integral_nonneg fun _ ↦ norm_nonneg _
-  have hεB : 0 ≤ ε * B := mul_nonneg hε₀ hB₀
-  -- From `(c₀ - ε B) D' ≤ c₀ D + ε B M`: `c₀ D' ≤ c₀ D + ε B (D' + M)` and `D' ≤ 2 D + M`,
-  -- so `c₀ D' ≤ c₀ D + 2 ε B (D + M)`.
-  have hD'le : D' ≤ 2 * D + M := by
-    nlinarith [mul_le_mul_of_nonneg_right (show c₀ / 2 ≤ c₀ - ε * B by linarith) hD'₀]
-  rw [show (1 + 2 * B / c₀ * ε) * D + 2 * B / c₀ * ε * M =
-      (c₀ * D + 2 * (ε * B) * (D + M)) / c₀ by field_simp; ring, le_div_iff₀ hc₀]
-  nlinarith [mul_le_mul_of_nonneg_left hD'le hεB]
+  rw [← integral_const_mul, ← integral_const_mul,
+    ← integral_add (hD.const_mul _) (hξ.const_mul _)]
+  refine integral_mono_of_nonneg (Filter.Eventually.of_forall fun x ↦ infDist_nonneg)
+    ((hD.const_mul _).add (hξ.const_mul _)) ?_
+  filter_upwards [hΩ, hB, hε] with x hΩx hBx hεx
+  -- If `ε B > c₀ / 2`, the term `(2 B / c₀) ε ‖ξ‖` alone bounds the distance to the cone.
+  rcases le_or_gt (ε * B) (c₀ / 2) with hc | hc
+  swap
+  · have hr : 1 ≤ 2 * B / c₀ * ε := by
+      rw [div_mul_eq_mul_div, le_div_iff₀ hc₀]
+      linarith
+    exact (infDist_le_norm_of_zero_mem (zero_mem _) _).trans <|
+      (le_mul_of_one_le_left (norm_nonneg _) hr).trans <|
+        le_add_of_nonneg_left (mul_nonneg (by linarith) infDist_nonneg)
+  rcases TauCeti.subsingleton_or_nonneg_of_norm_le hεx with _ | hε₀
+  · simp [exteriorPower.eq_zero_of_finrank_lt 2 (by simp [finrank_zero_of_subsingleton]) (ξ x),
+      infDist_zero_of_mem (zero_mem _)]
+  have h := sub_mul_mul_infDist_complexLineCone_le hΩx hBx hεx hc₀.le (ξ x)
+  set d := infDist (ξ x) ((J x).complexLineCone : Set (⋀[ℝ]^2 V))
+  set d' := infDist (ξ x) ((J' x).complexLineCone : Set (⋀[ℝ]^2 V))
+  have hd' : 0 ≤ d' := infDist_nonneg
+  have hεB : 0 ≤ ε * B := mul_nonneg hε₀ ((norm_nonneg _).trans hBx)
+  -- From `(c₀ - ε B) d' ≤ c₀ d + ε B ‖ξ‖`: `c₀ d' ≤ c₀ d + ε B (d' + ‖ξ‖)` and
+  -- `d' ≤ 2 d + ‖ξ‖`, so `c₀ d' ≤ c₀ d + 2 ε B (d + ‖ξ‖)`.
+  have hd'le : d' ≤ 2 * d + ‖ξ x‖ := by
+    nlinarith [mul_le_mul_of_nonneg_right (show c₀ / 2 ≤ c₀ - ε * B by linarith) hd',
+      norm_nonneg (ξ x)]
+  rw [show (1 + 2 * B / c₀ * ε) * d + 2 * B / c₀ * ε * ‖ξ x‖ =
+      (c₀ * d + 2 * (ε * B) * (d + ‖ξ x‖)) / c₀ by field_simp; ring, le_div_iff₀ hc₀]
+  nlinarith [mul_le_mul_of_nonneg_left hd'le hεB]
 
 /-- **Mass control through the cone defect of a nearby almost complex structure.** Let `Ω x` tame
-`J' x` with constant `c₀ > 0`, with `‖J' x v‖ ≤ K ‖v‖`, `‖Ω x‖ ≤ B` and `K B + c₀ ≥ 0`, and let
-`J x` be almost complex structures with `‖J x v - J' x v‖ ≤ ε ‖v‖`, where `ε ≥ 0` is small:
-`ε B ≤ c₀ / 2` and `4 (K B + c₀) ε B ≤ c₀²`. Then a field `ξ` of two-vectors satisfies
+`J' x` with constant `c₀ > 0`, with `‖J' x v‖ ≤ K ‖v‖` and `‖Ω x‖ ≤ B`, and let `J x` be almost
+complex structures with `‖J x v - J' x v‖ ≤ ε ‖v‖`, the four bounds holding almost everywhere,
+where `ε` is small: `4 (K B + c₀) ε B ≤ c₀²`. Then every field `ξ` of two-vectors whose norm,
+whose pairing with `Ω` and whose distance to the cones of complex lines of `J x` are integrable
+satisfies
 
 `(c₀ / 2) ∫ ‖ξ‖ ≤ K ∫ ⟪Ω, ξ⟫ + 2 (K B + c₀) ∫ dist(ξ, cone(J))`.
 
-The taming form is one for `J'`, while the cone defect is that for `J`. The proof inserts
-`TauCeti.AlmostComplexStructure.sub_mul_mul_integral_infDist_complexLineCone_le` into the absorbed
-mass control for `J'`, `TauCeti.AlmostComplexStructure.integral_norm_le_div_of_integral_infDist_le`.
--/
+The taming form is one for `J'`, while the cone defect is that for `J`. -/
 theorem div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist (hc₀ : 0 < c₀)
-    (hΩ : ∀ x v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J' x v]⟫)
-    (hK : ∀ x v, ‖J' x v‖ ≤ K * ‖v‖) (hA : 0 ≤ K * B + c₀) (hB : ∀ x, ‖Ω x‖ ≤ B)
-    (hε₀ : 0 ≤ ε) (hε : ∀ x v, ‖J x v - J' x v‖ ≤ ε * ‖v‖) (hc : ε * B ≤ c₀ / 2)
+    (hΩ : ∀ᵐ x ∂μ, ∀ v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J' x v]⟫)
+    (hK : ∀ᵐ x ∂μ, ∀ v, ‖J' x v‖ ≤ K * ‖v‖) (hB : ∀ᵐ x ∂μ, ‖Ω x‖ ≤ B)
+    (hε : ∀ᵐ x ∂μ, ∀ v, ‖J x v - J' x v‖ ≤ ε * ‖v‖)
     (hc' : 4 * (K * B + c₀) * (ε * B) ≤ c₀ ^ 2)
     (hξ : Integrable (fun x ↦ ‖ξ x‖) μ) (hP : Integrable (fun x ↦ ⟪Ω x, ξ x⟫) μ)
-    (hD : Integrable (fun x ↦ infDist (ξ x) ((J x).complexLineCone : Set (⋀[ℝ]^2 V))) μ)
-    (hD' : Integrable (fun x ↦ infDist (ξ x) ((J' x).complexLineCone : Set (⋀[ℝ]^2 V))) μ) :
+    (hD : Integrable (fun x ↦ infDist (ξ x) ((J x).complexLineCone : Set (⋀[ℝ]^2 V))) μ) :
     c₀ / 2 * ∫ x, ‖ξ x‖ ∂μ ≤ K * ∫ x, ⟪Ω x, ξ x⟫ ∂μ +
       2 * (K * B + c₀) * ∫ x, infDist (ξ x) ((J x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ := by
-  have hcone := sub_mul_mul_integral_infDist_complexLineCone_le hΩ hB hε₀ hε (by linarith) hD hξ
-  set D := ∫ x, infDist (ξ x) ((J x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ
-  set D' := ∫ x, infDist (ξ x) ((J' x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ
-  set M := ∫ x, ‖ξ x‖ ∂μ
-  have hD'₀ : 0 ≤ D' := integral_nonneg fun _ ↦ infDist_nonneg
-  have hM₀ : 0 ≤ M := integral_nonneg fun _ ↦ norm_nonneg _
-  -- From `(c₀ - ε B) D' ≤ c₀ D + ε B M` and `c₀ - ε B ≥ c₀ / 2`: `D' ≤ 2 D + (2 ε B / c₀) M`.
-  have hD'le : D' ≤ 2 * D + 2 * (ε * B) / c₀ * M := by
+  rw [← integral_const_mul, ← integral_const_mul, ← integral_const_mul,
+    ← integral_add (hP.const_mul _) (hD.const_mul _)]
+  refine integral_mono_ae (hξ.const_mul _) ((hP.const_mul _).add (hD.const_mul _)) ?_
+  filter_upwards [hΩ, hK, hB, hε] with x hΩx hKx hBx hεx
+  rcases TauCeti.subsingleton_or_nonneg_of_norm_le hKx with _ | hK₀
+  · simp [exteriorPower.eq_zero_of_finrank_lt 2 (by simp [finrank_zero_of_subsingleton]) (ξ x),
+      infDist_zero_of_mem (zero_mem _)]
+  have hB₀ : 0 ≤ B := (norm_nonneg _).trans hBx
+  -- Since `K B ≥ 0`, the smallness of `4 (K B + c₀) ε B` gives `ε B ≤ c₀ / 2`.
+  have hc : ε * B ≤ c₀ / 2 := by
+    by_contra! h
+    have hKB : 0 ≤ K * B * (ε * B) := mul_nonneg (mul_nonneg hK₀ hB₀) (by linarith)
+    nlinarith [mul_lt_mul_of_pos_left h hc₀]
+  have hcone := sub_mul_mul_infDist_complexLineCone_le hΩx hBx hεx hc₀.le (ξ x)
+  have h := mul_norm_le_mul_inner_add_mul_infDist_complexLineCone hc₀.le hΩx hKx hBx (ξ x)
+  set d := infDist (ξ x) ((J x).complexLineCone : Set (⋀[ℝ]^2 V))
+  set d' := infDist (ξ x) ((J' x).complexLineCone : Set (⋀[ℝ]^2 V))
+  have hd' : 0 ≤ d' := infDist_nonneg
+  -- From `(c₀ - ε B) d' ≤ c₀ d + ε B ‖ξ‖` and `c₀ - ε B ≥ c₀ / 2`:
+  -- `d' ≤ 2 d + (2 ε B / c₀) ‖ξ‖`.
+  have hd'le : d' ≤ 2 * d + 2 * (ε * B) / c₀ * ‖ξ x‖ := by
     rw [← sub_le_iff_le_add', div_mul_eq_mul_div, le_div_iff₀ hc₀]
-    nlinarith [mul_le_mul_of_nonneg_right (show c₀ / 2 ≤ c₀ - ε * B by linarith) hD'₀]
+    nlinarith [mul_le_mul_of_nonneg_right (show c₀ / 2 ≤ c₀ - ε * B by linarith) hd']
   -- The absorbed multiple of the mass is small: `(K B + c₀) (2 ε B / c₀) ≤ c₀ / 2`.
   have hδ : (K * B + c₀) * (2 * (ε * B) / c₀) ≤ c₀ / 2 := by
     rw [mul_div_assoc', div_le_iff₀ hc₀]
     nlinarith
-  have h := integral_norm_le_div_of_integral_infDist_le hc₀.le (ae_of_all _ hΩ) (ae_of_all _ hK)
-    hA (ae_of_all _ hB) hξ hP hD' hD'le (by linarith)
-  -- Clear the denominator, which is at least `c₀ / 2`.
-  rw [le_div_iff₀ (by linarith)] at h
-  nlinarith [mul_le_mul_of_nonneg_right (show c₀ / 2 ≤ c₀ - (K * B + c₀) * (2 * (ε * B) / c₀) by
-    linarith) hM₀]
+  nlinarith [mul_le_mul_of_nonneg_left hd'le (show 0 ≤ K * B + c₀ by positivity),
+    mul_le_mul_of_nonneg_right hδ (norm_nonneg (ξ x))]
 
 section Eventually
 
@@ -289,55 +346,31 @@ open Filter Topology
 
 variable {ι : Type*} {l : Filter ι} {Jᵢ : ι → X → AlmostComplexStructure V} {ε : ι → ℝ}
 
-/-- **The cone defect for a tamed almost complex structure along converging structures.** Let
-`Ω x` tame `J' x` with constant `c₀ > 0`, with `‖Ω x‖ ≤ B` and `B ≥ 0`, and let `Jᵢ i x` be almost
-complex structures, indexed along a filter `l`, with eventually `0 ≤ ε i` and
-`‖Jᵢ i x v - J' x v‖ ≤ ε i ‖v‖`, where `ε i → 0`. Then eventually, for every field `ξ`,
-
-`∫ dist(ξ, cone(J')) ≤ (1 + (2 B / c₀) ε i) ∫ dist(ξ, cone(Jᵢ i)) + (2 B / c₀) ε i ∫ ‖ξ‖`.
-
-Applied to `ε a = C |a|` along `𝓝[≠] 0`, this is a `1 + O(a)`, `O(a)` estimate. -/
-theorem eventually_integral_infDist_complexLineCone_le_add_mul_integral_norm (hc₀ : 0 < c₀)
-    (hB₀ : 0 ≤ B) (hΩ : ∀ x v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J' x v]⟫)
-    (hB : ∀ x, ‖Ω x‖ ≤ B) (hε : Tendsto ε l (𝓝 0)) (hε₀ : ∀ᶠ i in l, 0 ≤ ε i)
-    (hJ : ∀ᶠ i in l, ∀ x v, ‖Jᵢ i x v - J' x v‖ ≤ ε i * ‖v‖) :
-    ∀ᶠ i in l, ∀ ξ : X → ⋀[ℝ]^2 V,
-      Integrable (fun x ↦ infDist (ξ x) ((Jᵢ i x).complexLineCone : Set (⋀[ℝ]^2 V))) μ →
-      Integrable (fun x ↦ ‖ξ x‖) μ →
-      ∫ x, infDist (ξ x) ((J' x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ ≤
-        (1 + 2 * B / c₀ * ε i) *
-            ∫ x, infDist (ξ x) ((Jᵢ i x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ +
-          2 * B / c₀ * ε i * ∫ x, ‖ξ x‖ ∂μ := by
-  have hεB : Tendsto (fun i ↦ ε i * B) l (𝓝 0) := by simpa using hε.mul_const B
-  filter_upwards [hε₀, hJ, hεB.eventually (ge_mem_nhds (by positivity : (0 : ℝ) < c₀ / 2))]
-    with i hε₀i hJi hεi ξ hD hξ
-  exact integral_infDist_complexLineCone_le_add_mul_integral_norm hc₀ hB₀ hΩ hB hε₀i hJi hεi hD hξ
-
 /-- **Mass control through the cone defect of converging almost complex structures.** Let `Ω x`
-tame `J' x` with constant `c₀ > 0`, with `‖J' x v‖ ≤ K ‖v‖`, `‖Ω x‖ ≤ B` and `K B + c₀ ≥ 0`, and let
-`Jᵢ i x` be almost complex structures, indexed along a filter `l`, with eventually `0 ≤ ε i` and
-`‖Jᵢ i x v - J' x v‖ ≤ ε i ‖v‖`, where `ε i → 0`. Then eventually, for every field `ξ`,
+tame `J' x` with constant `c₀ > 0`, with `‖J' x v‖ ≤ K ‖v‖` and `‖Ω x‖ ≤ B`, and let
+`Jᵢ i x` be almost complex structures, indexed along a filter `l`, with eventually
+`‖Jᵢ i x v - J' x v‖ ≤ ε i ‖v‖`, where `ε i → 0` and the bounds hold almost everywhere in `x`. Then
+eventually, for every field `ξ` whose norm, whose pairing with `Ω` and whose distance to the cones
+of complex lines of `Jᵢ i x` are integrable,
 
 `(c₀ / 2) ∫ ‖ξ‖ ≤ K ∫ ⟪Ω, ξ⟫ + 2 (K B + c₀) ∫ dist(ξ, cone(Jᵢ i))`. -/
 theorem eventually_div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist
-    (hc₀ : 0 < c₀) (hΩ : ∀ x v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J' x v]⟫)
-    (hK : ∀ x v, ‖J' x v‖ ≤ K * ‖v‖) (hA : 0 ≤ K * B + c₀) (hB : ∀ x, ‖Ω x‖ ≤ B)
-    (hε : Tendsto ε l (𝓝 0)) (hε₀ : ∀ᶠ i in l, 0 ≤ ε i)
-    (hJ : ∀ᶠ i in l, ∀ x v, ‖Jᵢ i x v - J' x v‖ ≤ ε i * ‖v‖) :
+    (hc₀ : 0 < c₀) (hΩ : ∀ᵐ x ∂μ, ∀ v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J' x v]⟫)
+    (hK : ∀ᵐ x ∂μ, ∀ v, ‖J' x v‖ ≤ K * ‖v‖) (hB : ∀ᵐ x ∂μ, ‖Ω x‖ ≤ B)
+    (hε : Tendsto ε l (𝓝 0))
+    (hJ : ∀ᶠ i in l, ∀ᵐ x ∂μ, ∀ v, ‖Jᵢ i x v - J' x v‖ ≤ ε i * ‖v‖) :
     ∀ᶠ i in l, ∀ ξ : X → ⋀[ℝ]^2 V, Integrable (fun x ↦ ‖ξ x‖) μ →
       Integrable (fun x ↦ ⟪Ω x, ξ x⟫) μ →
       Integrable (fun x ↦ infDist (ξ x) ((Jᵢ i x).complexLineCone : Set (⋀[ℝ]^2 V))) μ →
-      Integrable (fun x ↦ infDist (ξ x) ((J' x).complexLineCone : Set (⋀[ℝ]^2 V))) μ →
       c₀ / 2 * ∫ x, ‖ξ x‖ ∂μ ≤ K * ∫ x, ⟪Ω x, ξ x⟫ ∂μ +
         2 * (K * B + c₀) * ∫ x, infDist (ξ x) ((Jᵢ i x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ := by
   have hεB : Tendsto (fun i ↦ ε i * B) l (𝓝 0) := by simpa using hε.mul_const B
   have hεB' : Tendsto (fun i ↦ 4 * (K * B + c₀) * (ε i * B)) l (𝓝 0) := by
     simpa using hεB.const_mul (4 * (K * B + c₀))
-  filter_upwards [hε₀, hJ, hεB.eventually (ge_mem_nhds (by positivity : (0 : ℝ) < c₀ / 2)),
-    hεB'.eventually (ge_mem_nhds (by positivity : (0 : ℝ) < c₀ ^ 2))]
-    with i hε₀i hJi hεi hε'i ξ hξ hP hD hD'
-  exact div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist hc₀ hΩ hK hA hB
-    hε₀i hJi hεi hε'i hξ hP hD hD'
+  filter_upwards [hJ, hεB'.eventually (ge_mem_nhds (by positivity : (0 : ℝ) < c₀ ^ 2))]
+    with i hJi hεi ξ hξ hP hD
+  exact div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist hc₀ hΩ hK hB
+    hJi hεi hξ hP hD
 
 end Eventually
 

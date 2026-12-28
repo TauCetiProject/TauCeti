@@ -17,8 +17,8 @@ this file iterates that construction over a finite list of pairwise disjoint win
 `CircularCapWindow` records the five parameters of one replacement. Applying
 `exciseCrossings` to a pairwise disjoint list has the expected simultaneous description: it is
 the prescribed cap on each window and the original curve off their union. It remains piecewise
-`C¹` when the windows lie strictly inside the parameter interval and their cap endpoints match
-the original curve, and remains closed when the interval endpoints lie outside every window.
+`C¹` when the cap endpoints match the original curve, and remains closed when the interval
+endpoints lie outside every window.
 Without a disjointness assumption, it avoids the crossing centre on `Icc a b` when every window
 meeting that interval has nonzero radius and the windows cover every parameter there at which the
 original curve meets that centre.
@@ -273,37 +273,38 @@ theorem exciseCrossings_perm {γ : ℝ → ℂ} {s : ℂ}
       exciseCrossings_apply_of_forall_notMem (fun W hW htW =>
         ht ⟨W, hperm.mem_iff.mpr hW, htW⟩)]
 
-/-- Finite excision preserves piecewise-`C¹` regularity when the windows are pairwise disjoint,
-nondegenerate (`lower < upper`), and their cap endpoints agree with the original curve. The
-windows need not lie inside the parameter interval. -/
+/-- Finite excision preserves piecewise-`C¹` regularity when the windows are pairwise disjoint and
+their cap endpoints agree with the original curve. The windows need not lie inside the parameter
+interval, and may be single points or empty. -/
 theorem _root_.TauCeti.IsPiecewiseC1On.exciseCrossings {γ : ℝ → ℂ} {s : ℂ} {a b : ℝ}
     {windows : List CircularCapWindow} (hγ : IsPiecewiseC1On γ a b)
     (hpw : windows.Pairwise fun W V => Disjoint W.interval V.interval)
-    (hinside : ∀ W ∈ windows, W.lower < W.upper)
     (hstart : ∀ W ∈ windows, γ W.lower = circleMap s W.radius W.startAngle)
     (hend : ∀ W ∈ windows, γ W.upper = circleMap s W.radius W.endAngle) :
     IsPiecewiseC1On (exciseCrossings γ s windows) a b := by
+  -- An empty window excises nothing, so the endpoint conditions matter only for the others. This
+  -- weaker form is the one that survives the excision of the head window.
+  replace hstart : ∀ W ∈ windows, W.lower ≤ W.upper →
+      γ W.lower = circleMap s W.radius W.startAngle := fun W hW _ => hstart W hW
+  replace hend : ∀ W ∈ windows, W.lower ≤ W.upper →
+      γ W.upper = circleMap s W.radius W.endAngle := fun W hW _ => hend W hW
   induction windows generalizing γ with
   | nil => exact hγ
   | cons W windows ih =>
       rw [exciseCrossings_cons]
       rw [List.pairwise_cons] at hpw
-      have hW := hinside W List.mem_cons_self
       have hfirst : IsPiecewiseC1On (W.excise γ s) a b := by
-        simpa only [CircularCapWindow.excise] using
-          hγ.exciseCrossing hW
-            (hstart W List.mem_cons_self) (hend W List.mem_cons_self)
-      refine ih hfirst hpw.2 (fun V hV => hinside V (List.mem_cons_of_mem W hV)) ?_ ?_
-      · intro V hV
-        rw [W.excise_of_notMem]
-        · exact hstart V (List.mem_cons_of_mem W hV)
-        · exact fun hmem => Set.disjoint_left.mp (hpw.1 V hV) hmem
-            (left_mem_Icc.mpr (hinside V (List.mem_cons_of_mem W hV)).le)
-      · intro V hV
-        rw [W.excise_of_notMem]
-        · exact hend V (List.mem_cons_of_mem W hV)
-        · exact fun hmem => Set.disjoint_left.mp (hpw.1 V hV) hmem
-            (right_mem_Icc.mpr (hinside V (List.mem_cons_of_mem W hV)).le)
+        rcases le_or_gt W.lower W.upper with hW | hW
+        · simpa only [CircularCapWindow.excise] using
+            hγ.exciseCrossing (hstart W List.mem_cons_self hW) (hend W List.mem_cons_self hW)
+        · exact hγ.congr fun t _ => W.excise_of_notMem fun h => (h.1.trans h.2).not_gt hW
+      refine ih hfirst hpw.2 (fun V hV hVlu => ?_) fun V hV hVlu => ?_
+      · rw [W.excise_of_notMem]
+        · exact hstart V (List.mem_cons_of_mem W hV) hVlu
+        · exact fun hmem => Set.disjoint_left.mp (hpw.1 V hV) hmem (left_mem_Icc.mpr hVlu)
+      · rw [W.excise_of_notMem]
+        · exact hend V (List.mem_cons_of_mem W hV) hVlu
+        · exact fun hmem => Set.disjoint_left.mp (hpw.1 V hV) hmem (right_mem_Icc.mpr hVlu)
 
 /-- Finite excision preserves closedness when both parameter endpoints lie outside every
 replacement window. -/

@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Basic
 import TauCeti.Analysis.Calculus.FDeriv.AlmostComplexType
-import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 
 /-!
 # The Dolbeault operators on a complex manifold
@@ -39,8 +38,8 @@ shows that the alternation of the derivative, the exterior derivative, has compo
 
 ## Main declarations
 
-* `TauCeti.SmoothForm.IsOfType.inChartAt`: holomorphic chart coordinates preserve the
-  bidegree of a smooth form.
+* `TauCeti.SmoothForm.IsOfType.inChartAt_ofComplexManifold`: holomorphic chart coordinates
+  preserve the bidegree of a smooth form.
 * `TauCeti.SmoothForm.IsOfType.typeProjection_mextDerivₗ_eq_zero_ofComplexManifold`: on a complex
   manifold, the exterior derivative of a form of type `(p,q)` has components of the types
   `(p+1,q)` and `(p,q+1)` only.
@@ -80,20 +79,11 @@ variable {φ : SmoothForm 𝓘(ℝ, E) M F k} {p q P Q : ℕ}
 
 /-- In the chart at `x`, the coordinate expression of a form of type `(p,q)` has type `(p,q)` for
 multiplication by `i`. -/
-theorem IsOfType.inChartAt (hφ : φ.IsOfType (ofComplexManifold E M) p q) (x : M)
+theorem IsOfType.inChartAt_ofComplexManifold (hφ : φ.IsOfType (ofComplexManifold E M) p q) (x : M)
     {z : E} (hz : z ∈ (extChartAt 𝓘(ℝ, E) x).target) :
     (RoughForm.inChartAt φ.val x z).IsOfType (Complex.I • ContinuousLinearMap.id ℝ E) p q := by
-  have h := hφ.apply ((extChartAt 𝓘(ℝ, E) x).symm z)
-  rw [toEndomorphism_ofComplexManifold] at h
-  have heq : RoughForm.inChartAt φ.val x z =
-      (φ.val ((extChartAt 𝓘(ℝ, E) x).symm z)).compContinuousLinearMap
-        (mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x).symm (range 𝓘(ℝ, E)) z) := by
-    ext v
-    rw [RoughForm.inChartAt_apply]
-    exact (ContinuousAlternatingMap.compContinuousLinearMap_apply _ _ _).symm
-  rw [heq]
-  exact h.compContinuousLinearMap fun w ↦
-    (mfderivWithin_extChartAt_symm_smul ℝ (𝕜' := ℂ) hz Complex.I w).symm
+  rw [← SmoothAlmostComplexStructure.inChart_ofComplexManifold (x := x) (z := z) hz]
+  exact hφ.inChartAt x hz
 
 /-- **`d` has two bidegrees on a complex manifold.** The exterior derivative of a smooth form of
 type `(p,q)` on a complex manifold has no component of type `(P,Q)` other than `(p+1,q)` and
@@ -115,7 +105,7 @@ theorem IsOfType.typeProjection_mextDerivₗ_eq_zero_ofComplexManifold
       ContinuousAlternatingMap.isOfType_fderivWithin
         (𝓘(ℝ, E).uniqueDiffOn.uniqueDiffWithinAt (mem_range_self _)) (mem_range_self _)
         (Filter.mem_of_superset (extChartAt_target_mem_nhdsWithin x)
-          fun _ hz ↦ hφ.inChartAt x hz) v
+          fun _ hz ↦ hφ.inChartAt_ofComplexManifold x hz) v
     simp only [coe_typeProjection, mextDerivₗ_apply, ZeroMemClass.coe_zero, Pi.zero_apply]
     rw [mextDeriv_def, extDerivWithin, toEndomorphism_ofComplexManifold]
     exact ContinuousAlternatingMap.typeProjection_alternatizeUncurryFin_eq_zero_of_forall_isOfType

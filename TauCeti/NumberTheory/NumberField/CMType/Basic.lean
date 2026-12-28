@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import Mathlib.Data.Sym.Sym2
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.Algebra.Prod
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # CM types
@@ -71,6 +72,8 @@ complex. In particular `ℚ` has no CM type.
 * `TauCeti.CMType.exists_induced_algebraMap_eq_iff`: the fibre criterion, a CM type on `E` is
   induced from the subextension `F` exactly when membership depends only on the restriction
   to `F`.
+* `TauCeti.CMType.exists_induced_top_eq`: every CM type is induced from itself, through the top
+  subfield.
 * `TauCeti.CMType.instStarCompCommutePi`: a finite product of rings with `StarCompCommute`, such
   as a finite product of CM fields, has it.
 * `TauCeti.CMType.instStarCompCommuteProd`: a binary product of rings with `StarCompCommute` has
@@ -80,11 +83,25 @@ complex. In particular `ℚ` has no CM type.
   `TauCeti.CMType.star_smul`: `ι(σΦ) = σ(ιΦ)`; complex conjugation acts as `Φ ↦ ιΦ`
   (`TauCeti.CMType.starRingAut_smul`).
 * `TauCeti.CMType.embedding_eq_iff`: `Φ_w` is the unique embedding of `Φ` inducing `w`.
+* `TauCeti.CMType.finsum_mem_eq_sum_embedding`: a finite sum over the embeddings of `Φ` is the
+  sum over the infinite places `w` of the terms at `Φ_w`.
+* `TauCeti.CMType.card_infinitePlace`: there are as many infinite places as embeddings in `Φ`.
+* `TauCeti.CMType.prod_ringHom_eq_prod_infinitePlace`: a product over the complex embeddings is a
+  product over the infinite places `w` of the factors at `Φ_w` and `conj Φ_w`. Hence
+  (`NumberField.IsCMField.prod_ringHom_eq_one_of_mul_star_eq_one`) the product of the `σ d` over
+  the complex embeddings `σ` of a CM field is `1` if `d * star d = 1`.
 
 ## References
 
 * J. S. Milne, *Complex Multiplication*, §1, Definition 1.8 and the paragraph after it, p.11, and
   p.13, footnote 3.
+
+## Provenance
+
+`TauCeti.CMType.prod_ringHom_eq_prod_infinitePlace` is adapted from
+`New.prod_embeddings_eq_prod_pairs` of the community repository
+`https://github.com/leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from `https://github.com/lsernau/grh-lean`.
 -/
 
 public section
@@ -445,17 +462,15 @@ instance instStarCompCommuteOfIsCMField {K : Type*} [Field K] [CharZero K]
 
 /-- A finite product of rings on whose complex embeddings every endomorphism of `ℂ` commutes with
 complex conjugation has the same property, since every complex embedding of the product factors
-through a projection (`AlgHom.exists_eq_comp_piEvalAlgHom`). In particular this holds for a
+through a projection (`RingHom.exists_comp_evalRingHom_eq`). In particular this holds for a
 finite product of CM fields. -/
 instance instStarCompCommutePi {ι : Type*} [Finite ι] (F : ι → Type*) [∀ i, CommRing (F i)]
     [∀ i, StarCompCommute (F i)] : StarCompCommute (∀ i, F i) where
   star_comp σ φ := by
-    obtain ⟨i, ψ, h⟩ := AlgHom.exists_eq_comp_piEvalAlgHom φ.toNatAlgHom
-    obtain rfl : φ = (ψ : F i →+* ℂ).comp (Pi.evalRingHom F i) := RingHom.ext fun x ↦ by
-      simpa using (AlgHom.congr_fun h x).trans (AlgHom.comp_apply ψ (Pi.evalAlgHom ℕ F i) x)
+    obtain ⟨i, ψ, rfl⟩ := φ.exists_comp_evalRingHom_eq
     ext x
     simpa [RingHom.star_apply, RingHom.comp_apply] using
-      RingHom.congr_fun (StarCompCommute.star_comp σ (ψ : F i →+* ℂ)) (x i)
+      RingHom.congr_fun (StarCompCommute.star_comp σ ψ) (x i)
 
 /-- If conjugation commutes with the action on the complex embeddings of both factors, it also
 commutes with the action on the embeddings of their product. -/
@@ -575,6 +590,13 @@ theorem exists_induced_algebraMap_eq_iff (Φ : CMType E) :
     · ext φ
       exact key (ComplexEmbedding.lift_comp_algebraMap E _)
 
+/-- Every CM type is induced from itself, through the top subfield. -/
+theorem exists_induced_top_eq [Algebra ℚ E] (Φ : CMType E) :
+    ∃ Φ₀ : CMType (⊤ : IntermediateField ℚ E), Φ₀.induced (algebraMap _ E) = Φ := by
+  refine (exists_induced_algebraMap_eq_iff Φ).2 fun φ ψ h ↦ ?_
+  have : φ = ψ := RingHom.ext fun y ↦ h ⟨y, IntermediateField.mem_top⟩
+  rw [this]
+
 end CMType
 
 /-! ### The embedding of a CM type above an infinite place -/
@@ -663,11 +685,51 @@ theorem equivInfinitePlace_symm_mk (φ : Φ) :
 theorem coe_equivInfinitePlace_symm_apply (w : InfinitePlace E) :
     (Φ.equivInfinitePlace.symm w).val = Φ.embedding w := (rfl)
 
+/-- A finite sum over the embeddings of `Φ` is the sum, over the infinite places `w`, of the
+terms at the embeddings `Φ_w`. -/
+theorem finsum_mem_eq_sum_embedding [Fintype (InfinitePlace E)] {M : Type*} [AddCommMonoid M]
+    (F : (E →+* ℂ) → M) :
+    ∑ᶠ φ ∈ (Φ : Set (E →+* ℂ)), F φ = ∑ w, F (Φ.embedding w) := by
+  rw [← finsum_set_coe_eq_finsum_mem, ← finsum_eq_sum_of_fintype]
+  exact (finsum_comp_equiv (f := fun σ : (Φ : Set (E →+* ℂ)) ↦ F σ)
+    Φ.equivInfinitePlace.symm).symm
+
 /-- The absolute value of `Φ_w x` is `|x|_w`. -/
 @[simp]
 theorem norm_embedding_apply (w : InfinitePlace E) (x : E) : ‖Φ.embedding w x‖ = w x := by
   rw [← InfinitePlace.apply, mk_embedding]
 
+/-- The number of infinite places is the size of the CM type. -/
+theorem card_infinitePlace : Nat.card (InfinitePlace E) = Nat.card Φ :=
+  (Nat.card_congr Φ.equivInfinitePlace).symm
+
+/-- A product over the complex embeddings of `E` is the product over the infinite places `v` of the
+factors at `Φ_v` and at its conjugate. -/
+theorem prod_ringHom_eq_prod_infinitePlace [Fintype (E →+* ℂ)] [Fintype (InfinitePlace E)]
+    {M : Type*} [CommMonoid M] (f : (E →+* ℂ) → M) :
+    ∏ σ, f σ = ∏ v : InfinitePlace E, f (Φ.embedding v) * f (star (Φ.embedding v)) := by
+  classical
+  have hstar (φ : E →+* ℂ) (hφ : φ ∉ Φ) : Φ.embedding (InfinitePlace.mk φ) = star φ :=
+    Φ.embedding_eq_iff.2 ⟨(Φ.star_mem_iff φ).2 hφ, InfinitePlace.mk_conjugate_eq φ⟩
+  rw [Finset.prod_mul_distrib, ← Fintype.prod_subtype_mul_prod_subtype (· ∈ Φ) f]
+  congr 1
+  · exact Fintype.prod_equiv Φ.equivInfinitePlace (fun φ ↦ f φ) (fun v ↦ f (Φ.embedding v))
+      fun φ ↦ by rw [equivInfinitePlace_apply, Φ.embedding_mk φ.property]
+  · exact Fintype.prod_equiv
+      ((Equiv.subtypeEquivRight fun _ ↦ mem_star.symm).trans (star Φ).equivInfinitePlace)
+      (fun φ ↦ f φ) (fun v ↦ f (star (Φ.embedding v))) fun φ ↦ by
+        rw [Equiv.trans_apply, equivInfinitePlace_apply, Equiv.subtypeEquivRight_apply_coe,
+          hstar φ φ.property, star_star]
+
 end CMType
 
 end TauCeti
+
+/-- For `d` in a CM field with `d * star d = 1`, the product of the `σ d` over all complex
+embeddings `σ` is `1`. -/
+theorem NumberField.IsCMField.prod_ringHom_eq_one_of_mul_star_eq_one {E : Type*} [Field E]
+    [NumberField E] [IsCMField E] {d : E} (hd : d * star d = 1) : ∏ σ : E →+* ℂ, σ d = 1 := by
+  obtain ⟨Φ⟩ : Nonempty (TauCeti.CMType E) := inferInstance
+  rw [Φ.prod_ringHom_eq_prod_infinitePlace]
+  refine Finset.prod_eq_one fun v _ ↦ ?_
+  rw [RingHom.star_apply, ← IsCMField.complexEmbedding_star, ← map_mul, hd, map_one]

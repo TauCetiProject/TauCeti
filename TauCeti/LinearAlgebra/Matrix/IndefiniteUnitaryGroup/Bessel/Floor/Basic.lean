@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
+import TauCeti.LinearAlgebra.Matrix.RowPad
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.UnipotentStabilizer
 
 /-!
 # Floor groups and the Bessel subgroup of the split unitary group
@@ -66,17 +70,32 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   `H_{ϱ+1}`; `TauCeti.inv_mul_mem_floorFixingSubgroup_succ_of_mulVec_z`: if `s, g ∈ H_ϱ` agree
   on `z`, then `g⁻¹ s ∈ H_{ϱ+1}`; `TauCeti.eq_one_of_mem_besselU_of_forall_apply_eStar`: an
   element of `U` fixing every `e*_b` is `1`.
-* `TauCeti.apply_inl_of_mem_floorUnipotent`: an element of `𝒩_a` fixes `e_a`.
+* `TauCeti.apply_inl_of_mem_partialUnitriangularSubgroup_succ`,
+  `TauCeti.apply_inl_of_mem_floorUnipotent`: an element of `Q_{a+1} ∩ H_a`, in particular of `𝒩_a`,
+  fixes `e_a`.
+* `TauCeti.frameGram_mul_left_castSucc_castSucc`,
+  `TauCeti.frameGram_mul_right_castSucc_castSucc`: multiplying `y` on either side by an element of
+  `Q_{a+1} ∩ H_a` keeps the diagonal entry `h(f_a, y f_a)`.
 * `TauCeti.det_eq_det_toBlock_of_mem_floorFixingSubgroup`: for `s ∈ H_b`, `det s` is the
   determinant of its block on the indices of floor at least `b`.
 * `TauCeti.mul_inv_mem_partialUnitriangularSubgroup_succ_of_frameOrbitPoint_eq`: if `σ, τ ∈ H_b`
   have the same orbit point `σ⁻¹ f_b = τ⁻¹ f_b`, then `σ τ⁻¹ ∈ Q_{b+1}`.
+* `TauCeti.blockUnitriangular_submatrix_besselFrame_of_mem_besselS`: the frame block
+  `s (f_a, f_b)` of `s ∈ S` is upper unitriangular, so it has determinant `1`.
 * `TauCeti.transpose_submatrix_mul_sub_mem_span_of_mem_besselS`: for `s ∈ S` and any matrix `A`,
   `A s f_b - A f_b` is a combination of the `A f_c` with `c < b`.
+* `Matrix.frameMinor_map`: leading principal minors commute with applying a ring homomorphism.
+  In particular, integral frame minors can be computed after reduction to a residue ring.
 * `TauCeti.frameMinor_inv_mul_mul`: `δ_j(s⁻¹ γ s') = δ_j(γ)` for `s, s' ∈ Q_l` and `j ≤ l`;
   `TauCeti.frameMinor_inv_mul_mul_of_mem_besselU` is the case of `U`.
+* `TauCeti.frameMinor_eq_zero_of_mulVec_eq_zero`: a nonzero vector killed by the frame Gram matrix
+  whose coefficients vanish from `j` on forces `δ_j(γ) = 0`.
+* `TauCeti.frameMinor_eq_star_of_splitGram_mul_eq`: for a hermitian middle block, if
+  `J γ' = γᴴ J`, the leading minors of `γ'` are the conjugates of those of `γ`.
 * `TauCeti.apply_eStar_eStar_of_mem_partialUnitriangularSubgroup`: for `s ∈ Q_l` and `b ≤ a` with
   `b < l`, the entry `(e*_b, e*_a)` of `s` is that of `1`.
+* `TauCeti.mem_normalizer_besselU_of_mem_blockTriangularGroup`: an isometry with block upper
+  triangular matrix normalises `U`.
 * `TauCeti.besselS_le_normalizer_besselU`: `S` normalises `U`, so
   `TauCeti.conj_mem_besselU_of_mem_besselS`: `s u s⁻¹ ∈ U` for `s ∈ S` and `u ∈ U`;
   `TauCeti.conj_mem_besselU0_of_mem_besselS`, `TauCeti.besselS_le_normalizer_besselU0`: `S`
@@ -100,8 +119,14 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
 * `Matrix.frameMinor_eq_zero_of_apply_inr_besselFrame`: if `γ f_a` vanishes at the rows `.inr i`,
   then `δ_j(γ) = 0` for `j > a`; `Matrix.frameMinor_eq_zero_of_apply_besselFrame_zero`: if `γ`
   maps `e_0` into its own line, then `δ_j(γ) = 0` for `j > 0`.
+* `TauCeti.frameEquiv_diagonal_mem_partialUnitriangularSubgroup_iff`: a diagonal change of frame
+  between two split forms carries `Q_l` of one onto `Q_l` of the other.
 
 ## References
+
+`Matrix.frameMinor_map` is adapted from `New.Filling.leadingMinor_frameGram_map` in
+`src/New/Spanning/MainTerm/EnergyEstimate.lean` of leanprover-community/riemann-hypothesis
+at `bc0e48a9c6`, from lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 The definitions of `𝒩_{<l}`, `𝒩_l`, `Q_l` and `σ`, and the plan of the proofs,
 follow the Lean project grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
@@ -125,12 +150,15 @@ The compatibility with ring maps follows `New.Filling.ratToFin_mem_besselU_iff` 
 `New.Filling.simpleRootSum_ratToAdelic` in the file
 `grh/src/New/Spanning/Unfolding/BesselLevelStructure.lean` of grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, generalised to `Q_l` and arbitrary ring maps.
-The ring-map lemmas are adapted from
+`TauCeti.mem_partialUnitriangularSubgroup_of_coe_eq_map` and
+`TauCeti.besselSimpleRootSum_eq_of_coe_eq_map` are adapted from
 [Tau Ceti PR #51784](https://github.com/TauCetiProject/TauCeti/pull/51784) by sqrt-of-2.
 That an element of `𝒩_a` fixes `e_a` is adapted from `New.Floors.apply_of_mem_floorUnipotent` in
 `src/New/Spanning/Frames/RealPlaceGauge.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from grh-lean).
+descended from grh-lean). The invariance of `h(f_a, y f_a)` under `Q_{a+1} ∩ H_a` is adapted
+from `New.Floors.frameGram_diag_mul` in `src/New/Spanning/Frames/Densities.lean` of the same
+repository and commit.
 `Matrix.frameMinor_eq_zero_of_apply_besselFrame_zero` is adapted from
 `New.leadingMinor_frameGram_eq_zero` in `src/New/Spanning/Unfolding/SquareExpansion.lean` of the
 same repository and commit.
@@ -258,6 +286,15 @@ theorem mem_partialUnitriangularSubgroup_iff_frame {l : ℕ} (hl : l ≤ ϱ + 1)
   refine h b hb i fun c hc ↦ ?_
   simpa [hc] using hji
 
+/-- The frame block `s (f_a, f_b)` of an element `s` of the Bessel subgroup `S` is upper
+unitriangular: `s f_b - f_b` is a combination of the `f_a` with `a < b`. -/
+theorem blockUnitriangular_submatrix_besselFrame_of_mem_besselS
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ besselS ϱ T) :
+    (((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
+      besselFrame besselFrame).BlockUnitriangular id :=
+  blockUnitriangular_submatrix_of_apply_eq_one_apply _ besselFrame_injective
+    fun _ b hk ↦ apply_besselFrame_of_mem_partialUnitriangularSubgroup_of_forall hs b.isLt hk
+
 /-- An element `s` of the Bessel subgroup `S` moves each frame vector `f_b` by earlier frame
 vectors; so for every matrix `A`, the vector `A s f_b - A f_b` is a combination of the `A f_c` with
 `c < b`. -/
@@ -272,7 +309,7 @@ theorem transpose_submatrix_mul_sub_mem_span_of_mem_besselS
   have hcol (k : BesselIndex ϱ κ) (b : Fin (ϱ + 1)) (hk : ∀ a, besselFrame a = k → b ≤ a) :
       S k (besselFrame b) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k (besselFrame b) :=
     apply_besselFrame_of_mem_partialUnitriangularSubgroup_of_forall hs b.isLt hk
-  have hU := blockUnitriangular_submatrix_of_apply_eq_one_apply S besselFrame_injective hcol
+  have hU := blockUnitriangular_submatrix_besselFrame_of_mem_besselS hs
   rw [submatrix_mul_of_apply_eq_one_apply A S id besselFrame_injective hcol]
   set A' := A.submatrix id besselFrame
   set S' := S.submatrix besselFrame besselFrame
@@ -474,19 +511,57 @@ theorem inv_mul_mem_floorFixingSubgroup_succ_of_mulVec_z {s g : unitaryGroupOf (
   rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, ← h, mulVec_mulVec, Subgroup.coe_inv,
     Units.inv_mul, one_mulVec]
 
+/-- An element of `Q_{a+1} ∩ H_a` fixes `e_a`: its column `e_a` is that of `1`. -/
+theorem apply_inl_of_mem_partialUnitriangularSubgroup_succ {a : Fin ϱ}
+    {g : unitaryGroupOf (splitGram ϱ T)} (hgQ : g ∈ partialUnitriangularSubgroup ϱ T (a + 1))
+    (hgH : g ∈ floorFixingSubgroup ϱ T a) (i : BesselIndex ϱ κ) :
+    ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a) =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a) := by
+  by_cases hi : besselFloor i < a
+  · -- the rows of floor below `a` are those of `1`
+    exact apply_row_of_mem_floorFixingSubgroup a.isLt.le hgH hi _
+  · -- in the other rows the level is at least that of `e_a`, and `g` is unitriangular
+    refine mem_partialUnitriangularSubgroup.1 hgQ i _ ?_ (Or.inl ?_)
+    · have ha := a.isLt
+      rcases i with c | (k | u) | c <;> simp at hi ⊢ <;> omega
+    · simp
+
 /-- An element of `𝒩_a` fixes `e_a`: its column `e_a` is that of `1`. -/
 theorem apply_inl_of_mem_floorUnipotent {a : Fin ϱ} {g : unitaryGroupOf (splitGram ϱ T)}
     (hg : g ∈ floorUnipotent ϱ T a) (i : BesselIndex ϱ κ) :
     ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a) =
       (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a) := by
   obtain ⟨h_floor, h_unip⟩ := mem_floorUnipotent.1 hg
-  by_cases hi : besselFloor i < a
-  · -- the rows of floor below `a` are those of `1`
-    exact apply_row_of_mem_floorFixingSubgroup a.isLt.le h_floor hi _
-  · -- in the other rows the level is at least that of `e_a`, and `g` is unitriangular
-    refine mem_unipotentBelow.1 h_unip i _ ?_
-    have ha := a.isLt
-    rcases i with c | (k | u) | c <;> simp at hi ⊢ <;> split_ifs <;> omega
+  exact apply_inl_of_mem_partialUnitriangularSubgroup_succ
+    (unipotentBelow_le_partialUnitriangularSubgroup _ _ h_unip) h_floor i
+
+/-- Left multiplication by an element of `Q_{a+1} ∩ H_a` keeps the diagonal entry `h(f_a, y f_a)`
+of the frame Gram matrix. -/
+theorem frameGram_mul_left_castSucc_castSucc {a : Fin ϱ} {x : unitaryGroupOf (splitGram ϱ T)}
+    (hQ : x ∈ partialUnitriangularSubgroup ϱ T (a + 1)) (hH : x ∈ floorFixingSubgroup ϱ T a)
+    (y : unitaryGroupOf (splitGram ϱ T)) :
+    frameGram T (((x * y : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) a.castSucc a.castSucc =
+      frameGram T ((y : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+        a.castSucc a.castSucc := by
+  have h := apply_eStar_row_of_forall_apply_inl
+    (apply_inl_of_mem_partialUnitriangularSubgroup_succ hQ hH)
+  rw [frameGram_apply_castSucc, frameGram_apply_castSucc, Subgroup.coe_mul, Units.val_mul,
+    Matrix.mul_apply]
+  simp [h, Matrix.one_apply]
+
+/-- Right multiplication by an element of `Q_{a+1} ∩ H_a` keeps the diagonal entry
+`h(f_a, y f_a)` of the frame Gram matrix. -/
+theorem frameGram_mul_right_castSucc_castSucc {a : Fin ϱ} {x : unitaryGroupOf (splitGram ϱ T)}
+    (hQ : x ∈ partialUnitriangularSubgroup ϱ T (a + 1)) (hH : x ∈ floorFixingSubgroup ϱ T a)
+    (y : unitaryGroupOf (splitGram ϱ T)) :
+    frameGram T (((y * x : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) a.castSucc a.castSucc =
+      frameGram T ((y : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+        a.castSucc a.castSucc := by
+  simp only [frameGram_apply, besselFrame_castSucc, Subgroup.coe_mul, Units.val_mul]
+  rw [← Matrix.mul_assoc, Matrix.mul_apply]
+  simp [apply_inl_of_mem_partialUnitriangularSubgroup_succ hQ hH, Matrix.one_apply]
 
 /-- An element of `H_a` that fixes `e_a` lies in `Q_{a+1}`. -/
 theorem mem_partialUnitriangularSubgroup_succ_of_mem_floorFixingSubgroup {a : Fin ϱ}
@@ -544,24 +619,18 @@ theorem mul_inv_mem_partialUnitriangularSubgroup_succ_of_frameOrbitPoint_eq {b :
     rw [besselFrame_castSucc] at hfix
     exact mem_partialUnitriangularSubgroup_succ_of_mem_floorFixingSubgroup hmem hfix
 
-/-- An element of `U` that fixes every `e*_b` is `1`: by the isometry property its rows at the
-`e_b` are those of `1`, so it fixes the `e_b` too and lies in `H_ϱ ∩ 𝒩_{<ϱ}`. -/
+/-- An element of `U` that fixes every `e*_b` is `1`: the case of
+`TauCeti.eq_one_of_mem_besselU_of_mul_eq` for the columns `e*_b`. -/
 theorem eq_one_of_mem_besselU_of_forall_apply_eStar {y : unitaryGroupOf (splitGram ϱ T)}
     (hy : y ∈ besselU ϱ T)
     (h : ∀ (b : Fin ϱ) (i : BesselIndex ϱ κ),
       ((y : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i
         (.inr (.inr b)) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inr (.inr b))) :
-    y = 1 := by
-  refine Subgroup.disjoint_def.1 (disjoint_floorFixingSubgroup_unipotentBelow ϱ)
-    ((mem_floorFixingSubgroup ϱ T).2 fun i k hk ↦ ?_) ((unipotentBelow_eq_besselU le_rfl).ge hy)
-  rcases k with b | (m | ⟨⟩) | b
-  · by_cases hi : (b : ℕ) ≤ splitLevel i
-    · exact (mem_besselU_iff_forall_le ϱ T).1 hy i _ (by simpa using hi)
-    · obtain ⟨c, rfl⟩ := exists_eq_inl_of_splitLevel_lt (not_le.1 hi) b.is_lt.le
-      exact apply_inl_row_of_forall_apply_eStar (h c) _
-  · simp at hk
-  · simp at hk
-  · exact h b i
+    y = 1 :=
+  eq_one_of_mem_besselU_of_mul_eq hy
+    (B := (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id fun b ↦ .inr (.inr b))
+    (by ext i b; simpa [Matrix.mul_apply, Matrix.one_apply] using h b i)
+    fun a b ↦ by simp [Matrix.one_apply]
 
 end Subgroups
 
@@ -586,6 +655,12 @@ def frameMinor (j : Fin (ϱ + 2)) : R :=
 theorem frameMinor_def (j : Fin (ϱ + 2)) :
     frameMinor T γ j = ((frameGram T γ).submatrix (Fin.castLE j.is_le) (Fin.castLE j.is_le)).det :=
   (rfl)
+
+/-- The leading principal minors of the frame Gram matrix commute with applying a ring
+homomorphism. -/
+@[simp] theorem frameMinor_map {R' : Type*} [CommRing R'] (f : R →+* R') (j : Fin (ϱ + 2)) :
+    frameMinor (T.map f) (γ.map f) j = f (frameMinor T γ j) := by
+  rw [frameMinor_def, frameMinor_def, frameGram_map, f.map_det_submatrix]
 
 /-- `δ_j(γ)` is the minor of `J γ` on the first `j` frame vectors. -/
 theorem frameMinor_eq_det_submatrix (j : Fin (ϱ + 2)) :
@@ -730,6 +805,39 @@ theorem frameMinor_inv_mul_mul_of_mem_besselU {u u' : unitaryGroupOf (splitGram 
   frameMinor_inv_mul_mul (besselU_le_partialUnitriangularSubgroup (ϱ + 2) hu)
     (besselU_le_partialUnitriangularSubgroup (ϱ + 2) hu') γ j (by have := j.is_le; omega)
 
+omit [StarRing R] [DecidableEq κ] in
+/-- If the frame Gram matrix of `γ` kills a nonzero `x` whose coefficients vanish from the index
+`j` on, the leading minor `δ_j(γ)` vanishes.
+
+Adapted from `New.Filling.leadingMinor_eq_zero_of_mulVec_eq_zero`
+(`src/New/Spanning/RemainingTerms/BorderedDeterminant.lean`) in
+https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, which descends from
+lsernau/grh-lean. -/
+theorem frameMinor_eq_zero_of_mulVec_eq_zero [IsDomain R]
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R} {j : Fin (ϱ + 2)} {x : Fin (ϱ + 1) → R}
+    (hx : x ≠ 0) (hZx : frameGram T γ *ᵥ x = 0)
+    (habove : ∀ b : Fin (ϱ + 1), (j : ℕ) ≤ b → x b = 0) : frameMinor T γ j = 0 := by
+  have hpad : rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j) (frameGram T γ) *ᵥ x = 0 :=
+    (rowPad_mulVec_eq_iff _ x 0).2 ⟨fun i _ ↦ by rw [hZx],
+      fun i hi ↦ habove i (not_lt.1 hi)⟩
+  rw [frameMinor_def, ← det_rowPad_lt]
+  exact exists_mulVec_eq_zero_iff.1 ⟨x, hx, hpad⟩
+
+omit [DecidableEq κ] in
+/-- For a hermitian `T`, if `J γ' = γᴴ J` for the split form `J` of `T`, the leading minors of the
+frame Gram matrix of `γ'` are the conjugates of those of `γ`.
+
+Adapted from a step of `New.Filling.HasCellRank.inv`
+(`src/New/Spanning/RemainingTerms/BorderedDeterminant.lean`) in
+https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, which descends from
+lsernau/grh-lean. -/
+theorem frameMinor_eq_star_of_splitGram_mul_eq {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
+    (hT : T.IsHermitian) {γ γ' : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
+    (h : splitGram ϱ T * γ' = γᴴ * splitGram ϱ T) (j : Fin (ϱ + 2)) :
+    frameMinor T γ' j = star (frameMinor T γ j) := by
+  rw [frameMinor_def, frameGram_eq_conjTranspose_of_splitGram_mul_eq hT h,
+    ← conjTranspose_submatrix, det_conjTranspose, ← frameMinor_def]
+
 end FrameMinor
 
 /-! ### The Bessel subgroup normalises `U` -/
@@ -806,17 +914,22 @@ theorem blockTriangular_of_mem_besselS {s : unitaryGroupOf (splitGram ϱ T)}
     simp only [splitLevel_eStar] at hij
     omega
 
-/-- **The Bessel subgroup normalises the unipotent Bessel group.** -/
-theorem besselS_le_normalizer_besselU :
-    besselS ϱ T ≤ Subgroup.normalizer (besselU ϱ T : Set (unitaryGroupOf (splitGram ϱ T))) := by
-  intro s hs
-  have hd : (s : GL (BesselIndex ϱ κ) R) ∈ blockTriangularGroup R splitLevel :=
-    mem_blockTriangularGroup_iff.2 (blockTriangular_of_mem_besselS hs)
+/-- An isometry whose matrix is block upper triangular for the levels normalises the unipotent
+Bessel group `U`. -/
+theorem mem_normalizer_besselU_of_mem_blockTriangularGroup {s : unitaryGroupOf (splitGram ϱ T)}
+    (hd : (s : GL (BesselIndex ϱ κ) R) ∈ blockTriangularGroup R splitLevel) :
+    s ∈ Subgroup.normalizer (besselU ϱ T : Set (unitaryGroupOf (splitGram ϱ T))) := by
   refine Subgroup.mem_normalizer_iff.2 fun u ↦ ?_
   simp only [mem_besselU, ← mem_unitriangularSubgroup, Subgroup.coe_mul, Subgroup.coe_inv]
   refine ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩
   · simpa using conj_mem_unitriangularSubgroup ((blockTriangularGroup R splitLevel).inv_mem hd) hu
   · simpa [mul_assoc] using conj_mem_unitriangularSubgroup hd hu
+
+/-- **The Bessel subgroup normalises the unipotent Bessel group.** -/
+theorem besselS_le_normalizer_besselU :
+    besselS ϱ T ≤ Subgroup.normalizer (besselU ϱ T : Set (unitaryGroupOf (splitGram ϱ T))) :=
+  fun _ hs ↦ mem_normalizer_besselU_of_mem_blockTriangularGroup
+    (mem_blockTriangularGroup_iff.2 (blockTriangular_of_mem_besselS hs))
 
 /-- Conjugation by an element of the Bessel subgroup `S` maps `U` into itself. -/
 theorem conj_mem_besselU_of_mem_besselS {s u : unitaryGroupOf (splitGram ϱ T)}
@@ -992,19 +1105,17 @@ theorem besselSimpleRootSum_mul {s u : unitaryGroupOf (splitGram ϱ T)} (hs : s 
   -- The column `f_b` of an element of `S` is that of `1` outside the earlier frame vectors, so the
   -- frame blocks of the elements of `S` are unitriangular, and the frame block of `s u` is the
   -- product of those of `s` and `u`.
-  have h_col {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselS ϱ T) (k : BesselIndex ϱ κ)
-      (b : Fin (ϱ + 1)) :=
-    apply_besselFrame_of_mem_partialUnitriangularSubgroup_of_forall hv b.isLt (k := k)
-  have h_tri {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselS ϱ T) :=
-    blockUnitriangular_submatrix_of_apply_eq_one_apply _ besselFrame_injective (h_col hv)
+  have h_col (k : BesselIndex ϱ κ) (b : Fin (ϱ + 1)) :=
+    apply_besselFrame_of_mem_partialUnitriangularSubgroup_of_forall hu b.isLt (k := k)
   have h_block := submatrix_mul_of_apply_eq_one_apply
     ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) _ besselFrame
-    besselFrame_injective (h_col hu)
+    besselFrame_injective h_col
   -- One step above the diagonal, the product of unitriangular matrices adds the entries.
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   simpa only [← h_block, submatrix_apply] using
-    (h_tri hs).mul_apply_of_covBy (h_tri hu) (i := a.castSucc) (j := a.succ)
-      (by simp)
+    (blockUnitriangular_submatrix_besselFrame_of_mem_besselS hs).mul_apply_of_covBy
+      (blockUnitriangular_submatrix_besselFrame_of_mem_besselS hu) (i := a.castSucc)
+      (j := a.succ) (by simp)
 
 /-- `σ(s⁻¹) = -σ(s)` on the Bessel subgroup. -/
 theorem besselSimpleRootSum_inv {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ besselS ϱ T) :
@@ -1086,6 +1197,25 @@ theorem besselSimpleRootSum_eq_of_coe_eq_map
   simp only [besselSimpleRootSum_def, map_sum, hmat, Matrix.map_apply]
 
 end map
+
+/-- A change of frame by an invertible diagonal matrix carries `Q_l` of one split form onto `Q_l`
+of the other: if `d = diag t` pulls `splitGram ϱ T` back to `splitGram ϱ T'`, then `d⁻¹ g d` lies
+in `partialUnitriangularSubgroup ϱ T' l` exactly when `g` lies in
+`partialUnitriangularSubgroup ϱ T l`. -/
+theorem frameEquiv_diagonal_mem_partialUnitriangularSubgroup_iff
+    {T' : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {t : BesselIndex ϱ κ → Rˣ}
+    (h : star ((GeneralLinearGroup.diagonal t : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * splitGram ϱ T *
+      (GeneralLinearGroup.diagonal t : GL (BesselIndex ϱ κ) R) = splitGram ϱ T')
+    {l : ℕ} {g : unitaryGroupOf (splitGram ϱ T)} :
+    unitaryGroupOf.frameEquiv h g ∈ partialUnitriangularSubgroup ϱ T' l ↔
+      g ∈ partialUnitriangularSubgroup ϱ T l := by
+  simp only [mem_partialUnitriangularSubgroup]
+  refine forall₂_congr fun i j ↦ imp_congr_right fun _ ↦ imp_congr_right fun _ ↦ ?_
+  rw [unitaryGroupOf.coe_frameEquiv, diagGL_inv_mul_mul_apply]
+  rcases eq_or_ne i j with rfl | hij
+  · simp only [one_apply_eq, mul_comm _ (t i : R), ← mul_assoc, Units.mul_inv, one_mul]
+  · simp only [one_apply_ne hij, Units.mul_right_eq_zero, Units.mul_left_eq_zero]
 
 end SimpleRootSum
 

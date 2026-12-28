@@ -31,6 +31,8 @@ action carries principal divisors to principal divisors and descends to divisor 
 * `TauCeti.Divisor.degree_smul`: an automorphism preserves the degree of a divisor;
 * `TauCeti.Divisor.principal_smul`: `div (σ z) = σ • div z`, the equivariance of the principal
   divisor map;
+* `TauCeti.Divisor.eq_inv_smul_sub_principal`: if `D' = σ • D - div u`, then
+  `D = σ⁻¹ • D' - div ((σ⁻¹ u)⁻¹)`;
 * `TauCeti.Divisor.smul_mem_principalSubgroup_iff` and
   `TauCeti.Divisor.linearlyEquivalent_smul_iff`: the action preserves the principal divisors and
   linear equivalence, so it descends to the divisor classes.
@@ -80,6 +82,14 @@ theorem principal_smul (hF : IsFunctionField k F') (z : F'ˣ) :
   rw [coeff_principal, AlgebraicGeometry.WeilDivisor.coeff_smul, coeff_principal,
     Place.ord_smul, AlgEquiv.aut_inv, AlgEquiv.symm_symm]
   simp
+
+/-- **Undoing a twist of a divisor**: if `D' = σ • D - div u`, then
+`D = σ⁻¹ • D' - div ((σ⁻¹ u)⁻¹)`, so the twist by `σ⁻¹` and `(σ⁻¹ u)⁻¹` goes back from `D'` to
+`D`. -/
+theorem eq_inv_smul_sub_principal (hF : IsFunctionField k F') (u : F'ˣ) {D D' : Divisor k F'}
+    (hD : D' = σ • D - principal hF u) :
+    D = σ⁻¹ • D' - principal hF (Units.map ((σ⁻¹ : F' ≃ₐ[F] F') : F' →* F') u)⁻¹ := by
+  rw [hD, principal_inv, principal_smul, smul_sub, inv_smul_smul, sub_neg_eq_add, sub_add_cancel]
 
 /-- **The action preserves the principal divisors**, so it descends to the divisor classes. -/
 @[simp]

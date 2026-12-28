@@ -178,6 +178,20 @@ theorem aeval_twistedTeichmuller (a : A) :
   have h := congrArg (map (aeval fun _ : Unit ↦ a)) hU
   simpa only [← Polynomial.aeval_algHom_apply, map_twistedTeichmuller, aeval_X] using h
 
+variable (Q) in
+/-- On a residue algebra, evaluating `Q` on a representative lifts the `q`-power map. -/
+theorem iterate_aeval_twistedTeichmuller (hπ : algebraMap O A π = 0) (n : ℕ) (a : A) :
+    (fun z ↦ Polynomial.aeval z Q)^[n] (twistedTeichmuller Q a : W A) =
+      twistedTeichmuller Q (a ^ q ^ n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h : Polynomial.aeval (a ^ q ^ n) Q = (a ^ q ^ n) ^ q := by
+      have hd : algebraMap O A π ∣ Polynomial.aeval (a ^ q ^ n) Q - (a ^ q ^ n) ^ q :=
+        Polynomial.dvd_aeval_sub_pow Fact.out _
+      rwa [hπ, zero_dvd_iff, sub_eq_zero] at hd
+    rw [Function.iterate_succ_apply', ih, aeval_twistedTeichmuller, h, pow_succ, pow_mul]
+
 /-- The Frobenius acts on `Q`-Teichmüller representatives by `F([a]_Q) = [Q(a)]_Q`. -/
 @[simp]
 theorem frobenius_twistedTeichmuller (a : A) :

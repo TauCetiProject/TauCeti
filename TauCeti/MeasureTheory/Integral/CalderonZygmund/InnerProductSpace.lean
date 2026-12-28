@@ -523,7 +523,7 @@ private theorem eLpNorm_restrict_ball_smul_sub_le_coordConj
   exact eLpNorm_mono_measure _
     (Measure.restrict_mono (preimage_ball_subset_ball_coord_symm b x₀ r) le_rfl)
 
-variable [CompleteSpace E] [CompleteSpace F]
+variable [CompleteSpace E]
 
 /-- **The cancellation condition in coordinates.** If `T` has a standard kernel on `V`, the
 operator `T` in coordinates satisfies the cancellation condition of the Calderón–Zygmund theorem
@@ -627,7 +627,7 @@ end Coordinates
 variable [FiniteDimensional ℝ V]
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- **The Calderón–Zygmund theorem on an inner product space**, weak type `(1, 1)`. Let `V` be a
 finite-dimensional real inner product space of dimension `n`, and let `T` be a bounded linear

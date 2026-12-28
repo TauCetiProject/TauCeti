@@ -69,7 +69,8 @@ determinant of its restriction to the rows and columns indexed by a finite set o
 * `Matrix.det_submatrix_eq_of_range_eq`: the minor along an injective map of index types depends
   only on the range of the map, and is the principal minor on that range.
 * `Matrix.det_toSquareBlock_eq_principalMinor`: the determinant of a diagonal block of a matrix is
-  a principal minor.
+  a principal minor, and by `Matrix.det_toSquareBlock_eq_det_submatrix` the minor along any
+  injective map onto the indices of the block.
 * `Matrix.principalMinor_transpose`, `Matrix.principalMinor_map`, `Matrix.principalMinor_smul`,
   `Matrix.principalMinor_mul_column`: principal minors under transposition, ring morphisms,
   scaling, and scaling of each row.
@@ -290,6 +291,16 @@ theorem det_toSquareBlock_eq_principalMinor [Fintype ι] {α : Type*} [Decidable
     (A.toSquareBlock b x).det = A.principalMinor {i | b i = x} := by
   rw [principalMinor_def, toSquareBlock_def]
   exact det_submatrix_eq_of_range_eq Subtype.val_injective (by ext; simp) A
+
+/-- The determinant of the diagonal block of `M` where `b` takes the value `x` is the minor of `M`
+along any injective map `f` whose range is the set of indices `i` with `b i = x`. -/
+theorem det_toSquareBlock_eq_det_submatrix [Fintype ι] [Fintype κ] {α : Type*} [DecidableEq α]
+    {f : ι → κ} (hf : f.Injective) (M : Matrix κ κ R) {b : κ → α} {x : α}
+    (hb : ∀ i, b i = x ↔ i ∈ Set.range f) :
+    (M.toSquareBlock b x).det = (M.submatrix f f).det := by
+  rw [toSquareBlock_def]
+  convert (det_submatrix_eq_of_range_eq hf (s := {i | b i = x})
+    (Set.ext fun i ↦ (hb i).symm) M).symm
 
 /-- Principal minors are unchanged by transposition. -/
 @[simp]

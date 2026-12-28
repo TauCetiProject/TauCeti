@@ -56,8 +56,7 @@ condition and the `𝒪_X`-module structure automatic.
   open subset vanish; together these give
   `TauCeti.AlgebraicGeometry.Scheme.isFlasque_rationalFunctions`;
 * `TauCeti.AlgebraicGeometry.Scheme.rationalFunctionsHom`, the morphism extending compatible
-  linear maps on nonempty opens, with its computation rule `rationalFunctionsHom_app` and
-  injectivity criterion `rationalFunctionsHom_app_injective`;
+  linear maps on nonempty opens, with its computation rule `rationalFunctionsHom_app`;
 * `TauCeti.AlgebraicGeometry.Scheme.rationalFunctionsMul`, multiplication by a rational function
   as an endomorphism of `𝒦_X`, obtained by pushing forward multiplication by the corresponding
   global function on `Spec K(X)`; `rationalFunctionsEquiv_rationalFunctionsMul_app` identifies it
@@ -308,18 +307,6 @@ theorem rationalFunctionsHom_app (U : X.Opens) [Nonempty U] (s : Γ(M, U)) :
     dite_eq_left (inferInstance : Nonempty U)]
   rfl
 
-/-- Injectivity on nonempty opens implies injectivity of the extended morphism on all opens. -/
-theorem rationalFunctionsHom_app_injective
-    (hinj : ∀ (U : X.Opens) [Nonempty U], Function.Injective (app U)) (U : X.Opens) :
-    Function.Injective ((rationalFunctionsHom M app happ).app U) := by
-  intro s s' h
-  by_cases hU : Nonempty U
-  · let := hU
-    rw [rationalFunctionsHom_app, rationalFunctionsHom_app] at h
-    exact hinj U h
-  · exact TopCat.Presheaf.section_ext ⟨M.presheaf, M.isSheaf⟩
-      U s s' fun x hx ↦ (hU ⟨⟨x, hx⟩⟩).elim
-
 end Hom
 
 /-- The restriction maps of `𝒦_X` to a nonempty open subset are bijective. -/
@@ -418,6 +405,15 @@ theorem toRationalFunctions_app_map {U V : X.Opens} (i : V ⟶ U) (r : Γ(X, U))
       (rationalFunctions X).presheaf.map i.op
         (Scheme.Modules.Hom.app (toRationalFunctions X) U r) :=
   PresheafOfModules.naturality_apply (toRationalFunctions X).val i.op r
+
+/-- A morphism `M ⟶ 𝒦_X` sends the multiple `r • s` of a section `s` over a nonempty open subset to
+the product of the germ of `r` in the function field and the rational function given by `s`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.rationalFunctionsEquiv_app_smul
+    {M : X.Modules} (φ : M ⟶ rationalFunctions X) {U : X.Opens} [Nonempty U] (r : Γ(X, U))
+    (s : Γ(M, U)) :
+    rationalFunctionsEquiv U (Scheme.Modules.Hom.app φ U (r • s)) =
+      X.germToFunctionField U r * rationalFunctionsEquiv U (Scheme.Modules.Hom.app φ U s) := by
+  rw [Scheme.Modules.Hom.app_smul, map_smul, Algebra.smul_def, RingHom.algebraMap_toAlgebra]
 
 /-- A morphism from the structure sheaf to rational functions is multiplication by the
 rational function obtained by evaluating the global section `1`. -/

@@ -36,10 +36,19 @@ irreducible `σ` that embeds in `ρ` is also a quotient of `ρ`, because the emb
 * `TauCeti.FDRep.nonempty_splitting_of_shortExact`: a short exact sequence in `FDRep` splits.
 * `Representation.finrank_intertwiningMap_comm`: intertwining-space dimension is symmetric for
   finite-dimensional representations.
+* `Representation.asAlgebraHom_apply_eq_zero_of_mem_center`: if `a ∈ k[G]` acts as zero in every
+  finite-dimensional representation where the central element `b` does, then `b` kills no non-zero
+  vector `a y`.
 
 ## References
 
 * J.-P. Serre, *Linear Representations of Finite Groups*, Springer GTM 42 (1977), Chapter 1.
+* `Representation.asAlgebraHom_apply_eq_zero_of_mem_center` is adapted from
+  `New.IsClassFunction.exists_eq_mul_groupAlgElem_mul` in
+  `src/Lib/General/Groups/CharacterTheory.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC), which works
+  over `ℂ` with the Wedderburn decomposition of `ℂ[G]`.
 -/
 
 public section
@@ -84,6 +93,67 @@ end Representation.IntertwiningMap
 
 namespace Representation
 
+section Central
+
+universe u
+
+variable {k G : Type*} [Field k] [Group G] [NeZero (Nat.card G : k)]
+  {V : Type u} [AddCommGroup V] [Module k V]
+
+/-- **A central element kills no non-zero vector in the image of `a`.** Let `G` be finite with
+order invertible in `k`, `b` central in `k[G]`, and `a ∈ k[G]` act as zero in every
+finite-dimensional representation in which `b` acts as zero. If `b` kills `a y`, then `a y = 0`. -/
+theorem asAlgebraHom_apply_eq_zero_of_mem_center (σ : Representation k G V)
+    {a b : MonoidAlgebra k G}
+    (hb : b ∈ Subalgebra.center k (MonoidAlgebra k G))
+    (hab : ∀ (U : Type u) [AddCommGroup U] [Module k U] [FiniteDimensional k U]
+      (τ : Representation k G U), τ.asAlgebraHom b = 0 → τ.asAlgebraHom a = 0)
+    {y : V} (h : σ.asAlgebraHom b (σ.asAlgebraHom a y) = 0) : σ.asAlgebraHom a y = 0 := by
+  have : Finite G := Nat.finite_of_card_ne_zero fun h ↦ NeZero.ne (Nat.card G : k) (by simp [h])
+  set U := cyclicSubrepresentation σ y
+  have : FiniteDimensional k U.toSubmodule := by
+    rw [toSubmodule_cyclicSubrepresentation]
+    exact FiniteDimensional.span_of_finite k (Set.finite_range _)
+  have hb' : b ∈ Submonoid.center (MonoidAlgebra k G) :=
+    Submonoid.mem_center_iff.2 (Subalgebra.mem_center_iff.1 hb)
+  set W₀ := (IntertwiningMap.centralAlgebraMul U.toRepresentation hb').ker
+  obtain ⟨W₁, hc⟩ := exists_isCompl W₀
+  have hc' := Subrepresentation.isCompl_toSubmodule.2 hc
+  have hy : y ∈ U.toSubmodule := mem_cyclicSubrepresentation_self y
+  obtain ⟨y₀, hy₀, y₁, hy₁, hsum⟩ :=
+    Submodule.mem_sup.1 (hc'.sup_eq_top ▸ Submodule.mem_top (x := (⟨y, hy⟩ : U.toSubmodule)))
+  -- `a` kills `W₀`, as `b` does.
+  have h₀ : U.toRepresentation.asAlgebraHom a y₀ = 0 := by
+    have hW₀ : W₀.toRepresentation.asAlgebraHom b = 0 := by
+      ext x
+      have hx := (IntertwiningMap.mem_ker _ _ _ _).1 x.property
+      rw [IntertwiningMap.centralAlgebraMul_apply] at hx
+      simpa [Subrepresentation.coe_toRepresentation_asAlgebraHom_apply] using
+        congrArg Subtype.val hx
+    simpa [Subrepresentation.coe_toRepresentation_asAlgebraHom_apply] using
+      congrArg Subtype.val (LinearMap.congr_fun (hab _ _ hW₀) ⟨y₀, hy₀⟩)
+  set x := U.toRepresentation.asAlgebraHom a ⟨y, hy⟩
+  have hx₁ : x ∈ W₁.toSubmodule := by
+    have hxy : x = U.toRepresentation.asAlgebraHom a y₁ := by
+      -- `x` abbreviates the image of `y`.
+      change U.toRepresentation.asAlgebraHom a ⟨y, hy⟩ = _
+      rw [← hsum, map_add, h₀, zero_add]
+    rw [hxy]
+    have := (W₁.toRepresentation.asAlgebraHom a ⟨y₁, hy₁⟩).property
+    rwa [W₁.coe_toRepresentation_asAlgebraHom_apply] at this
+  have hx₀ : x ∈ W₀.toSubmodule := by
+    refine (IntertwiningMap.mem_ker _ _ _ _).2 ?_
+    rw [IntertwiningMap.centralAlgebraMul_apply]
+    refine Subtype.val_injective ?_
+    simpa [x, Subrepresentation.coe_toRepresentation_asAlgebraHom_apply] using h
+  have hx : x = 0 := Submodule.disjoint_def.1 hc'.disjoint x hx₀ hx₁
+  simpa [x, Subrepresentation.coe_toRepresentation_asAlgebraHom_apply] using
+    congrArg Subtype.val hx
+
+end Central
+
+section Finrank
+
 variable {k G V W : Type*} [Field k] [Group G] [NeZero (Nat.card G : k)]
   [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
   [FiniteDimensional k V] [FiniteDimensional k W]
@@ -96,6 +166,8 @@ theorem finrank_intertwiningMap_comm (ρ : Representation k G V) (σ : Represent
   have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mpr inferInstance
   have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule σ).mpr inferInstance
   exact ρ.finrank_intertwiningMap_comm_of_isSemisimpleRepresentation σ
+
+end Finrank
 
 end Representation
 

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Norm
-public import Mathlib.Topology.MetricSpace.Lipschitz
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Analysis.InnerProductSpace.Projection.MetricProj
 
 /-!
 # Metric estimates for accretive and Lipschitz complex curves
@@ -17,11 +18,17 @@ This file provides elementary metric estimates for curves `z : ℝ → ℂ`:
   bilipschitz bound `δ * dist x y ≤ ‖z x - z y‖`.
 * `LipschitzWith.add_I_mul`: the graph `t ↦ t + I * h t` of an `L`-Lipschitz function
   `h : ℝ → ℝ` is Lipschitz with constant `√(1 + L²)`.
+* `LipschitzWith.sub_div_sub_mem_ofReal_image_Icc`: the difference quotients of an `L`-Lipschitz
+  `h : ℝ → ℝ` lie in `[-L, L]`, as complex numbers.
+* `LipschitzWith.exists_infDist_mul_sub_le_re`: for an `L`-Lipschitz `h : ℝ → ℝ`, a rotation of
+  `s ↦ ζ * s - h s` satisfies the accretivity inequality with constant the distance from `ζ` to
+  `[-L, L]`.
 -/
 
 public section
 
-open scoped NNReal
+open Complex Metric Set
+open scoped ComplexConjugate NNReal
 
 namespace TauCeti
 
@@ -54,5 +61,52 @@ theorem _root_.LipschitzWith.add_I_mul {h : ℝ → ℝ} {L : ℝ≥0} (hh : Lip
         rw [Real.sqrt_mul (by positivity), Real.sqrt_sq_eq_abs]
     _ = (NNReal.sqrt (1 + L ^ 2) : ℝ) * dist x y := by
         simp [Real.dist_eq]
+
+/-- The difference quotients of an `L`-Lipschitz `h : ℝ → ℝ` lie in the segment `[-L, L]` of `ℂ`.
+For `x = y` the quotient is `0`. -/
+theorem _root_.LipschitzWith.sub_div_sub_mem_ofReal_image_Icc {h : ℝ → ℝ} {L : ℝ≥0}
+    (hh : LipschitzWith L h) (x y : ℝ) :
+    ((h x : ℂ) - h y) / (x - y) ∈ ofReal '' Icc (-(L : ℝ)) L :=
+  ⟨(h x - h y) / (x - y), abs_le.1 (by
+    simpa only [Real.dist_eq, abs_div] using
+      div_le_of_le_mul₀ dist_nonneg L.coe_nonneg (hh.dist_le_mul x y)), by simp⟩
+
+/-- For an `L`-Lipschitz `h : ℝ → ℝ` and `ζ : ℂ`, there is a rotation `u` of the plane for which the
+curve `s ↦ u * (ζ * s - h s)` satisfies the accretivity inequality with constant the distance from
+`ζ` to `[-L, L]`. This constant is positive exactly when `ζ` is not in `[-L, L]`. -/
+theorem _root_.LipschitzWith.exists_infDist_mul_sub_le_re {h : ℝ → ℝ} {L : ℝ≥0}
+    (hh : LipschitzWith L h) (ζ : ℂ) :
+    ∃ u : ℂ, ‖u‖ = 1 ∧ ∀ ⦃x y : ℝ⦄, x ≤ y →
+      infDist ζ (ofReal '' Icc (-(L : ℝ)) L) * (y - x) ≤
+        (u * (ζ * y - h y) - u * (ζ * x - h x)).re := by
+  have hK : Convex ℝ (ofReal '' Icc (-(L : ℝ)) L) := by
+    simpa using (convex_Icc (-(L : ℝ)) L).linear_image ofRealCLM.toLinearMap
+  obtain ⟨k, hk, hmin⟩ : ∃ k ∈ ofReal '' Icc (-(L : ℝ)) L,
+      infDist ζ (ofReal '' Icc (-(L : ℝ)) L) = ‖ζ - k‖ := by
+    simpa only [dist_eq_norm] using (isCompact_Icc.image continuous_ofReal).exists_infDist_eq_dist
+      ((nonempty_Icc.2 (neg_le_self L.coe_nonneg)).image ofReal) ζ
+  have hvar := inner_sub_sub_nonpos_of_norm_sub_eq_infDist hK hk hmin.symm
+  rw [hmin]
+  rcases eq_or_ne ζ k with hζ | hζ
+  · obtain ⟨r, -, rfl⟩ := hk
+    exact ⟨I, norm_I, fun x y _ ↦ by simp [hζ]⟩
+  have hd : 0 < ‖ζ - k‖ := norm_pos_iff.2 (sub_ne_zero.2 hζ)
+  have hd' : (‖ζ - k‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 hd.ne'
+  refine ⟨conj (ζ - k) / ‖ζ - k‖, by simp [-map_sub, hd.ne'], fun x y hxy ↦ ?_⟩
+  rcases hxy.eq_or_lt with rfl | hxy
+  · simp
+  have hxy' : (y : ℂ) - x ≠ 0 := sub_ne_zero.2 (ofReal_injective.ne hxy.ne')
+  have hq := hvar _ (hh.sub_div_sub_mem_ofReal_image_Icc y x)
+  rw [Complex.inner] at hq
+  have hself : ((ζ - k) * conj (ζ - k)).re = ‖ζ - k‖ ^ 2 := by
+    rw [mul_conj', ← ofReal_pow, ofReal_re]
+  have hsplit (v : ℂ) : v / ‖ζ - k‖ * (ζ * y - h y) - v / ‖ζ - k‖ * (ζ * x - h x) =
+      ((y - x) / ‖ζ - k‖ : ℝ) * ((ζ - k) * v - ((h y - h x) / (y - x) - k) * v) := by
+    push_cast
+    field_simp
+    ring
+  rw [hsplit, re_ofReal_mul, sub_re, hself]
+  calc ‖ζ - k‖ * (y - x) = (y - x) / ‖ζ - k‖ * ‖ζ - k‖ ^ 2 := by field_simp
+    _ ≤ _ := by gcongr; linarith
 
 end TauCeti

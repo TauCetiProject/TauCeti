@@ -41,6 +41,8 @@ inside an algebraic closure of `ℚ_p`. For `R = O_C`, a lift `ρ` of `k → ℂ
 * `TauCeti.PadicTest.Thickening`, `TauCeti.PadicTest.thickeningMap`,
   `TauCeti.PadicTest.thickeningStructureMap`, `TauCeti.PadicTest.thickeningProj`: the thickening
   `B_S` of a test, its functoriality, its structure map from `B_R`, and its projection to `T`.
+* `TauCeti.PadicTest.thickeningRingFunctor`: `S ↦ B_S` as a functor to commutative rings.
+* `TauCeti.PadicTest.thickeningProjNatTrans`: the projection `B_S → T` as a natural transformation.
 * `TauCeti.PadicTest.thickeningFunctor`: `S ↦ B_S` as a functor to `k`-algebras.
 * `TauCeti.PadicTest.thickeningSquareZero`, `TauCeti.PadicTest.thickeningι`: `B_S` as a
   square-zero extension of `T` by `T`, and its inclusion `ι : T → B_S`.
@@ -160,6 +162,27 @@ theorem thickeningMap_comp_apply (f : c ⟶ d) (g : d ⟶ e) (x : c.Thickening) 
     thickeningMap (c := c) (d := e) (AlgHom.comp g f) x = thickeningMap g (thickeningMap f x) := by
   rw [← comp_def, thickeningMap_comp, RingHom.comp_apply]
 
+/-- The functor `S ↦ B_S` from `p`-adic tests to commutative rings. -/
+@[expose]
+def thickeningRingFunctor : PadicTest p R ⥤ CommRingCat.{u} where
+  obj c := CommRingCat.of c.Thickening
+  map f := CommRingCat.ofHom (thickeningMap f)
+  map_id c := CommRingCat.hom_ext (thickeningMap_id c)
+  map_comp f g := CommRingCat.hom_ext (thickeningMap_comp f g)
+
+/-- The object of `thickeningRingFunctor` at a test is its thickening `B_S`. -/
+@[simp]
+theorem thickeningRingFunctor_obj :
+    thickeningRingFunctor.obj c = CommRingCat.of c.Thickening :=
+  (rfl)
+
+variable {c} in
+/-- On elements, `thickeningRingFunctor` acts by `thickeningMap`. -/
+@[simp]
+theorem thickeningRingFunctor_map_apply (f : c ⟶ d) (x : c.Thickening) :
+    (thickeningRingFunctor.map f).hom x = thickeningMap f x :=
+  (rfl)
+
 variable [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
 
 /-- The structure map `B_R → B_S` of the thickening of a test over `R`. -/
@@ -237,6 +260,22 @@ theorem thickeningProj_comp_thickeningMap (f : c ⟶ d) :
     d.thickeningProj.comp (thickeningMap f) =
       (genericRingMap (c := c) f).toRingHom.comp c.thickeningProj :=
   RingHom.ext (thickeningProj_thickeningMap f)
+
+omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] in
+/-- The projection `B_S → T = S[1/p]`, as a natural transformation of functors from `p`-adic tests
+to commutative rings. -/
+def thickeningProjNatTrans :
+    (thickeningRingFunctor : PadicTest p R ⥤ _) ⟶
+      genericFunctor ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u} where
+  app c := CommRingCat.ofHom c.thickeningProj
+  naturality _ _ f := CommRingCat.hom_ext (thickeningProj_comp_thickeningMap f)
+
+omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] in
+/-- The component of `thickeningProjNatTrans` at a test is `thickeningProj`. -/
+@[simp]
+theorem thickeningProjNatTrans_app :
+    thickeningProjNatTrans.app c = CommRingCat.ofHom c.thickeningProj :=
+  (rfl)
 
 /-- The projection of the structure map of the thickening is the structure map of the generic
 ring. -/

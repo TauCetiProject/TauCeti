@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.Analysis.Convex.Contractible
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
+public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.RingTheory.Nilpotent.Log
@@ -50,10 +51,14 @@ upper unitriangular matrices are of this form, with `𝔲` its Lie algebra.
   `NormedSpace.exp_eq_one_add_of_sq_eq_zero` is the square-zero case `exp a = 1 + a`.
 * `IsNilpotent.normedSpace_exp_eq_exp`: on a nilpotent element, `NormedSpace.exp` is the finite
   exponential.
+* `IsNilpotent.normedSpace_exp_apply_of_apply_eq_zero`: the exponential of a nilpotent
+  continuous linear endomorphism fixes its kernel without a completeness assumption.
 * `IsNilpotent.normedSpace_log_eq_log`: on a unipotent element, `NormedSpace.log` is the finite
   logarithm.
 * `IsNilpotent.continuousOn_exp`, `IsNilpotent.continuousOn_log`: continuity on the elements
   satisfying a fixed nilpotency bound.
+* `IsNilpotent.continuous_exp_smul_apply`: for a nilpotent endomorphism `N` of a topological module,
+  the one-parameter family `x ↦ exp (x • N)` is continuous in each vector.
 * `IsNilpotent.analyticOn_exp`, `IsNilpotent.analyticOn_log`: analyticity there, in a normed
   algebra.
 * `IsNilpotent.expImageHomeomorph`: the exponential is a homeomorphism from a set with a common
@@ -123,6 +128,25 @@ theorem continuousOn_exp (n : ℕ) : ContinuousOn (exp : A → A) {a | a ^ n = 0
     fun_prop
   exact h.continuousOn.congr fun _ ha => exp_eq_sum ha
 
+/-- Let `N` be a nilpotent endomorphism of a topological module `V` over `E`. For each vector `v`,
+the map `x ↦ exp (x • N) v` is continuous, since it is a polynomial in `x`. -/
+theorem continuous_exp_smul_apply {E V : Type*} [CommRing E]
+    [TopologicalSpace E] [AddCommGroup V] [Module E V] [Module ℚ V] [TopologicalSpace V]
+    [ContinuousAdd V] [ContinuousSMul E V] {N : Module.End E V}
+    (hN : IsNilpotent N) (v : V) : Continuous fun x : E ↦ exp (x • N) v := by
+  let : Algebra ℚ (Module.End E V) := .ofModule smul_mul_assoc mul_smul_comm
+  obtain ⟨n, hn⟩ := hN
+  -- Multiplication on `E` need not be continuous, so treat `x ^ i • w` as an iterated action.
+  have hpow (i : ℕ) (w : V) : Continuous fun x : E ↦ x ^ i • w := by
+    induction i with
+    | zero => simpa using continuous_const
+    | succ i ih =>
+      simp only [pow_succ', mul_smul]
+      exact continuous_id.smul ih
+  simp only [TauCeti.exp_smul_eq_sum_smul_dividedPower hn, LinearMap.sum_apply,
+    LinearMap.smul_apply]
+  exact continuous_finsetSum _ fun i _ ↦ hpow i _
+
 /-- The finite logarithm is continuous on the elements `u` with `(u - 1) ^ n = 0` for a fixed
 `n`. -/
 theorem continuousOn_log (n : ℕ) : ContinuousOn (log : A → A) {u | (u - 1) ^ n = 0} := by
@@ -177,6 +201,17 @@ theorem simplyConnectedSpace_image_exp {s : Set A} {x : A} (hs : StarConvex ℝ 
   inferInstance
 
 end TopologicalAlgebra
+
+/-- The exponential of a nilpotent continuous linear endomorphism fixes every vector in its
+kernel. The exponential series terminates, so no completeness assumption is needed. -/
+theorem normedSpace_exp_apply_of_apply_eq_zero {𝕜 V : Type*}
+    [NontriviallyNormedField 𝕜] [CharZero 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+    {A : V →L[𝕜] V} (hA : IsNilpotent A) {v : V} (hv : A v = 0) :
+    NormedSpace.exp A v = v := by
+  obtain ⟨k, hk⟩ := hA
+  have hsucc : A ^ (k + 1) = 0 := by rw [_root_.pow_succ, hk, zero_mul]
+  rw [NormedSpace.exp_eq_sum_of_pow_eq_zero 𝕜 hsucc, Finset.sum_range_succ']
+  simp [add_apply, sum_apply, smul_apply, _root_.pow_succ, mul_apply_eq_comp, hv]
 
 section Normed
 

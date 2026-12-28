@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Colon
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.FinitePresentation
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 
 /-!
 # Subtraction of effective Cartier divisors
@@ -71,6 +72,19 @@ theorem IsEffectiveCartier.colon (hD : D.IsEffectiveCartier)
   apply ideal_colon_eq_of_eq_span_mul (E.fg_ideal) hv hEW
   rw [Ideal.span_singleton_mul_span_singleton]
   exact hDW
+
+/-- A nonempty locally principal closed subscheme contained in an integral effective
+Cartier divisor coincides with that divisor. -/
+theorem IsEffectiveCartier.eq_of_le_of_isIntegral {X : Scheme} {I J : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) [IsIntegral I.subscheme] [Nonempty J.subscheme]
+    (hJ : ∀ x : X, ∃ U : X.affineOpens, x ∈ U.val ∧ ∃ a : Γ(X, U), J.ideal U = Ideal.span {a})
+    (h : I ≤ J) : I = J := by
+  refine le_antisymm h ?_
+  by_contra hn
+  have he := eq_colon_mul I J hJ h
+  rw [colon_eq_self_of_not_le I J hn] at he
+  exact (J.nonempty_subscheme_iff_ne_top.mp inferInstance)
+    (hI.mul_left_cancel (by rw [mul_top, ← he]))
 
 /-- A Cartier factor cancels on the right from a product followed by colon. -/
 @[simp]

@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Bivariate.Basic
 
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Probability.Concentration.WeightedEventCount
+import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!

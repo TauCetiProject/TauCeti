@@ -20,6 +20,9 @@ Comparing these counts compares tuples of booleans: among the boolean tuples wit
 of `true` entries, the monotone one has the fewest `true` entries below every bound, and every
 tuple doing as well is monotone.
 
+The index `k` is also the only new one when an existential statement over the indices below `k` is
+extended to those below `k + 1`.
+
 ## Main results
 
 * `Finset.card_filter_castSucc_lt_succ`: counting the elements of `S` below `i.succ` rather than
@@ -32,9 +35,13 @@ tuple doing as well is monotone.
 * `Finset.card_filter_val_lt_le_add`: from `j` to `m` the count grows by at most `m - j`.
 * `Finset.card_filter_val_lt_eq_add`: it grows by exactly `m - j` when `S` contains every index
   with value from `j` to `m`.
+* `Fin.exists_val_lt_add_one_iff`: some index of value below `k + 1` satisfies `p` exactly when some
+  index of value below `k` does or `p k` holds.
 * `Fin.card_subtype_le_of_forall_val_lt`: a property of indices that forces the value below `d`
   holds for at most `d` indices.
 * `Fin.card_filter_le_val_lt`: `min n b - a` indices of `Fin n` have value in `[a, b)`.
+* `Fin.card_filter_le_val_and_eq_sub`: if the indices satisfying `P` form an initial segment, then
+  `#{l | P l} - a` of them have value at least `a`.
 * `Fin.card_filter_val_lt_and_notMem_Ico`: when `a ≤ n`, `a - min (a - o) j` indices of `Fin n`
   lie below `a` and outside `[o, o + j)`.
 * `Fin.monotone_of_card_filter_val_lt_le`: a boolean tuple with at least as many `true` entries as
@@ -132,6 +139,12 @@ end Finset
 
 namespace Fin
 
+/-- Some index of value below `k + 1` satisfies `p` exactly when some index of value below `k` does
+or `p k` holds. -/
+theorem exists_val_lt_add_one_iff {n : ℕ} {p : Fin n → Prop} (k : Fin n) :
+    (∃ i : Fin n, (i : ℕ) < k + 1 ∧ p i) ↔ (∃ i : Fin n, (i : ℕ) < k ∧ p i) ∨ p k := by
+  simp only [Nat.lt_succ_iff_lt_or_eq, or_and_right, exists_or, Fin.val_inj, exists_eq_left]
+
 /-- If every index satisfying `P` has value below `d`, then at most `d` indices satisfy `P`. -/
 theorem card_subtype_le_of_forall_val_lt {n d : ℕ} {P : Fin n → Prop}
     [Fintype {i // P i}] (h : ∀ i, P i → i.val < d) : Fintype.card {i // P i} ≤ d :=
@@ -147,6 +160,26 @@ theorem card_filter_le_val_lt (n a b : ℕ) :
     simp only [mem_map, mem_filter, mem_univ, true_and, valEmbedding_apply, mem_Ico, lt_min_iff]
     exact ⟨fun ⟨l, hl, h⟩ ↦ h ▸ ⟨hl.1, l.isLt, hl.2⟩, fun h ↦ ⟨⟨x, h.2.1⟩, ⟨h.1, h.2.2⟩, rfl⟩⟩
   rw [← card_map, h, Nat.card_Ico]
+
+/-- If the indices of `Fin n` satisfying `P` form an initial segment, then all but `a` of them, or
+none, have value at least `a`. -/
+theorem card_filter_le_val_and_eq_sub {n : ℕ} {P : Fin n → Prop} [DecidablePred P]
+    (hP : ∀ i j, i ≤ j → P j → P i) (a : ℕ) :
+    #{l : Fin n | a ≤ (l : ℕ) ∧ P l} = #{l : Fin n | P l} - a := by
+  have hsplit := card_filter_add_card_filter_not (s := {l : Fin n | P l}) (fun l ↦ a ≤ (l : ℕ))
+  simp only [filter_filter, not_le, and_comm (a := P _)] at hsplit
+  have hle : #{l : Fin n | (l : ℕ) < a ∧ P l} ≤ a := by
+    simpa only [filter_filter, and_comm] using card_filter_val_lt_le {l : Fin n | P l} a
+  by_cases h : ∃ j : Fin n, a ≤ (j : ℕ) ∧ P j
+  · -- All indices below `a` satisfy `P`.
+    obtain ⟨j, haj, hj⟩ := h
+    have : #{l : Fin n | (l : ℕ) < a ∧ P l} = a := by
+      rw [filter_congr fun l _ ↦ and_iff_left_of_imp fun hl ↦ hP l j (by omega) hj,
+        card_filter_val_lt, min_eq_right (haj.trans j.isLt.le)]
+    omega
+  · have : #{l : Fin n | a ≤ (l : ℕ) ∧ P l} = 0 :=
+      card_eq_zero.2 (filter_eq_empty_iff.2 fun j _ hj ↦ h ⟨j, hj⟩)
+    omega
 
 /-- The number of `l < a` in `Fin n` outside the interval `[o, o + j)`, for `a ≤ n`, is
 `a - min (a - o) j`. -/

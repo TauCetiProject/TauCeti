@@ -207,9 +207,9 @@ private theorem uniformMeasure_coinTarget (W : Graphon Ω μ) (x : ℕ → Ω) (
   classical
   rw [coinTarget]
   split_ifs
-  · rw [Probability.uniformMeasure_Iio zero_lt_one (edgeFactor_le_one W x e)]
+  · rw [Probability.uniformMeasure_Iio zero_le_one (edgeFactor_le_one W x e)]
     norm_num
-  · rw [Probability.uniformMeasure_Ici zero_lt_one (edgeFactor_nonneg W x e)]
+  · rw [Probability.uniformMeasure_Ici zero_le_one (edgeFactor_nonneg W x e)]
     norm_num
 
 /-- The event that a window of the sampled graph is a prescribed pattern is a box in the coins. -/

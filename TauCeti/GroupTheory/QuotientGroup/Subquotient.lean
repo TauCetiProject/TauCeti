@@ -45,6 +45,8 @@ of `H`, with `K.subgroupOf H` normal, the classes of the elements of `S` generat
   `QuotientGroup.index_range_quotientMapSubgroupOfOfLe`: for Mathlib's map
   `A ⧸ A'.subgroupOf A →* B ⧸ B'.subgroupOf B` induced by `A ≤ B` and `A' ≤ B'`, injectivity when
   `B' ⊓ A ≤ A'`, surjectivity when `A = B`, and the index `|B : A|` of its range when `B' ≤ A`.
+* `QuotientGroup.quotientInfEquivProdNormalQuotient_mk`: Noether's second isomorphism
+  `H ⧸ N.subgroupOf H ≃* (H ⊔ N) ⧸ N.subgroupOf (H ⊔ N)` sends the class of `h` to the class of `h`.
 -/
 
 public section
@@ -239,5 +241,13 @@ theorem index_range_quotientMapSubgroupOfOfLe (h' : A' ≤ B') (h : A ≤ B) (hB
       exact ⟨((⟨b, hb⟩ : A) : A ⧸ A'.subgroupOf A), rfl⟩
   rw [hrange, Subgroup.index_map_eq _ (QuotientGroup.mk'_surjective _)
     (by rw [QuotientGroup.ker_mk']; exact fun _ hb ↦ hB' hb), Subgroup.relIndex]
+
+/-- Noether's second isomorphism theorem `H ⧸ (H ⊓ N) ≃* (H ⊔ N) ⧸ N` sends the class of `h` to the
+class of `h`. -/
+@[to_additive (attr := simp) /-- Noether's second isomorphism theorem
+`H ⧸ (H ⊓ N) ≃+ (H ⊔ N) ⧸ N` sends the class of `h` to the class of `h`. -/]
+theorem quotientInfEquivProdNormalQuotient_mk (H N : Subgroup G) [N.Normal] (h : H) :
+    quotientInfEquivProdNormalQuotient H N h = mk (Subgroup.inclusion le_sup_left h) :=
+  (rfl)
 
 end QuotientGroup

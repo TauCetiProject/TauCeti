@@ -62,7 +62,9 @@ homogeneous coordinate rings `WeierstrassCurve.Projective.variableChangeEquiv W 
   `WeierstrassCurve.projModelVariableChangeIso_mul`: the isomorphisms induced by changes of
   variables are compatible with the identity and with products.
 * `WeierstrassCurve.exists_eq_comp_projModelVariableChangeIso_mul_hom`: relations by changes of
-  variables between morphisms into projective models compose.
+  variables between morphisms into projective models compose;
+  `WeierstrassCurve.exists_eq_comp_projModelVariableChangeIso_hom_of_eq` transports them along
+  equalities of Weierstrass curves.
 * `WeierstrassCurve.projModelVariableChangeIso_hom_projModelOver` and
   `WeierstrassCurve.projModelZero_projModelVariableChangeIso_hom`: the isomorphism induced by a
   change of variables lies over `Spec R` and preserves the zero section.
@@ -190,6 +192,15 @@ theorem projModelZero_projModelOver : W.projModelZero ≫ W.projModelOver = 𝟙
   ext r
   simp [awayYEvalZero, ← HomogeneousLocalization.algebraMap_eq]
 
+-- Not `@[simp]`: `simp` proves it with `eqToHom_naturality`.
+/-- The zero sections of equal Weierstrass curves agree through the identification of their
+projective models. -/
+@[reassoc]
+theorem projModelZero_eqToHom {W₁ W₂ : WeierstrassCurve R} (h : W₁ = W₂) :
+    W₁.projModelZero ≫ eqToHom (congrArg projModel h) = W₂.projModelZero := by
+  subst h
+  simp
+
 /-- Let `F` be a graded ring homomorphism from the homogeneous coordinate ring of `W` over `R` to
 that of `W'` over `R'`, and `φ : R →+* R'`. If, for a unit `c` of `R'` and every homogeneous `a`
 of degree `n`, the value of `F a` at `[0 : 1 : 0]` is `cⁿ` times `φ` of the value of `a` there,
@@ -313,6 +324,20 @@ theorem exists_eq_comp_projModelVariableChangeIso_mul_hom {V₁ V₂ V₃ : Weie
   refine ⟨mul_smul C₁ C₂ V₃, ?_⟩
   rw [hj₃, hj₂, projModelVariableChangeIso_mul]
   simp
+
+/-- A relation by a change of variables between morphisms into projective models is unchanged by
+replacing the Weierstrass curves by propositionally equal ones. -/
+theorem exists_eq_comp_projModelVariableChangeIso_hom_of_eq {W₁ W₂ W₁' W₂' : WeierstrassCurve R}
+    {Z : Scheme.{u}} {t₁ : Z ⟶ W₁.projModel} {t₂ : Z ⟶ W₂.projModel} {t₁' : Z ⟶ W₁'.projModel}
+    {t₂' : Z ⟶ W₂'.projModel} {C : VariableChange R} (h₁ : W₁ = W₁') (h₂ : W₂ = W₂')
+    (ht₁ : t₁ ≫ eqToHom (congrArg projModel h₁) = t₁')
+    (ht₂ : t₂ ≫ eqToHom (congrArg projModel h₂) = t₂') (hC : C • W₂ = W₁)
+    (ht : t₂ = t₁ ≫ eqToHom (congrArg projModel hC.symm) ≫ (W₂.projModelVariableChangeIso C).hom) :
+    ∃ hC' : C • W₂' = W₁', t₂' = t₁' ≫ eqToHom (congrArg projModel hC'.symm) ≫
+      (W₂'.projModelVariableChangeIso C).hom := by
+  subst h₁ h₂
+  refine ⟨hC, ?_⟩
+  rw [← ht₁, ← ht₂, eqToHom_refl, eqToHom_refl, Category.comp_id, Category.comp_id, ht]
 
 /-- The isomorphism induced by a change of variables lies over the base. -/
 @[reassoc (attr := simp)]

@@ -90,9 +90,8 @@ theorem isOpenImmersion_comapOfPair_of_ker_eq_span
   have hαβ : α.comp β = Pair.Hom.id T :=
     hφ.hom_ext (by rw [Pair.Hom.comp_assoc, hβ, hα, Pair.Hom.id_comp])
   have hβα : β.comp α = Pair.Hom.id _ :=
-    (P.existsUnique_pairHom_of_forall_spaComap_mem_rationalSubset S hP F s L hden ι
-      (spaComap_mem_rationalSubset_one_sub ι hιe)).unique
-      (by rw [Pair.Hom.comp_assoc, hα, hβ]) (Pair.Hom.id_comp ι)
+    P.rationalLocalizationPair_hom_ext S hP F s L hden
+      (by rw [Pair.Hom.comp_assoc, hα, hβ, Pair.Hom.id_comp])
   -- hence `Spa(φ)` is the open immersion of the rational subset, up to an isomorphism
   have : IsIso (comapOfPair hSloc hT α) := ⟨comapOfPair hT hSloc β,
     by rw [← comapOfPair_comp, hαβ, comapOfPair_id],

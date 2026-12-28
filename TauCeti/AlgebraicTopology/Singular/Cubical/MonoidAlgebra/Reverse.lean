@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Reverse
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Bimodule
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Hom
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.InternalGrading
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Opposite
@@ -56,6 +57,8 @@ with its graded opposite.
 
 ## Main results
 
+* `TauCeti.NormalizedCubicalChain.map_reverse_leftAct`: pushed forward along a map turning a left
+  action into a right action, the signed reversal exchanges the two actions with the Koszul sign.
 * `TauCeti.NormalizedCubicalChain.map_reverse_mul`: the pushed-forward signed reversal reverses
   the Pontryagin product with the Koszul sign.
 * `TauCeti.cubicalChainDifferential_cubicalChainSumReverse`,
@@ -87,6 +90,37 @@ open DirectSum
 
 namespace TauCeti
 
+namespace NormalizedCubicalChain
+
+section LeftAct
+
+variable {G G' Y Y' : Type*} [TopologicalSpace G] [TopologicalSpace G'] [TopologicalSpace Y]
+  [TopologicalSpace Y'] {R : Type*} [CommRing R]
+
+/-- **Reversal exchanges a left action with a right action.** Let `f : Y → Y'` and `φ : G → G'` turn
+the left action of `G` on `Y` into the right action of `G'` on `Y'`. Then pushing forward along `f`
+the signed reversal of `a · c`, for a `p`-chain `a` of `G` and a `q`-chain `c` of `Y`, gives
+`(-1) ^ (p * q)` times the product of the reversed push-forwards in the other order. -/
+theorem map_reverse_leftAct [SMul G Y] [ContinuousSMul G Y] [SMul G'ᵐᵒᵖ Y']
+    [ContinuousSMul G'ᵐᵒᵖ Y'] (f : C(Y, Y')) (φ : C(G, G'))
+    (hf : ∀ (g : G) (y : Y), f (g • y) = MulOpposite.op (φ g) • f y) {p q : ℕ}
+    (a : NormalizedCubicalChain G R p) (c : NormalizedCubicalChain Y R q) :
+    map R f (p + q) (reverse Y R (p + q) (leftAct G Y R p q a c)) =
+      (-1 : R) ^ (p * q) • cast R (Nat.add_comm q p)
+        (act Y' G' R q p (map R f q (reverse Y R q c)) (map R φ p (reverse G R p a))) := by
+  -- `f (g • y) = op (φ g) • f y`: the action followed by `f` is the exchange of the factors,
+  -- followed by `f × φ` and the right action.
+  have key : (f.comp (leftActMap G Y)).comp (Homeomorph.prodComm Y G).toContinuousMap =
+      (actMap Y' G').comp (f.prodMap φ) := by
+    ext x
+    simp [hf]
+  rw [leftAct_def, ← map_reverse, map_map, reverse_crossProduct, map_smul, map_map, key, map_comp,
+    LinearMap.comp_apply, map_cast, map_crossProduct, act_def, map_cast]
+
+end LeftAct
+
+end NormalizedCubicalChain
+
 variable {G G' : Type*} [Monoid G] [TopologicalSpace G] [Monoid G'] [TopologicalSpace G']
   {R : Type*} [CommRing R]
 
@@ -104,15 +138,9 @@ theorem map_reverse_mul (φ : G →ₜ* G'ᵐᵒᵖ) {p q : ℕ} (a : Normalized
       (-1 : R) ^ (p * q) • cast R (Nat.add_comm q p)
         (mul G' R q p (map R φ.unopContinuousMap q (reverse G R q b))
           (map R φ.unopContinuousMap p (reverse G R p a))) := by
-  -- `φ (g * h) = φ h * φ g`: the multiplication followed by `φ` is the exchange of the factors,
-  -- followed by `φ × φ` and the multiplication.
-  have key : (φ.unopContinuousMap.comp (mulMap G)).comp
-      (Homeomorph.prodComm G G).toContinuousMap =
-        (mulMap G').comp (φ.unopContinuousMap.prodMap φ.unopContinuousMap) := by
-    ext x
-    simp [MulOpposite.unop_mul]
-  rw [mul_def, ← map_reverse, map_map, reverse_crossProduct, map_smul, map_map, key, map_comp,
-    LinearMap.comp_apply, map_cast, map_crossProduct, mul_def, map_cast]
+  -- `φ (g * h) = φ h * φ g`: `φ` turns left multiplication into right multiplication.
+  rw [← leftAct_eq_mul, map_reverse_leftAct φ.unopContinuousMap φ.unopContinuousMap
+    (fun g h ↦ by simp [MulOpposite.unop_mul]), act_eq_mul]
 
 end NormalizedCubicalChain
 
@@ -136,6 +164,12 @@ theorem cubicalChainSumReverse_lof {n : ℕ} (c : NormalizedCubicalChain X R n) 
     cubicalChainSumReverse X R (cubicalChainLof X R n c) =
       cubicalChainLof X R n (reverse X R n c) :=
   DirectSum.lmap_lof _ n c
+
+/-- The dimension `n` component of the signed reversal is the signed reversal of the component. -/
+@[simp]
+theorem cubicalChainSumReverse_apply (a : normalizedCubicalChainAlgebra X R) (n : ℕ) :
+    cubicalChainSumReverse X R a n = reverse X R n (a n) :=
+  DirectSum.lmap_apply _ a n
 
 /-- **The signed reversal is an involution** on the direct sum. -/
 @[simp]

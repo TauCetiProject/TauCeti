@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Homology.SpectralObject.Tower.Terminal
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.SpectralObject
 import Mathlib.Algebra.Homology.HomologySequence
 import Mathlib.Algebra.Homology.SingleHomology
-import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Stabilization
 import TauCeti.Algebra.Homology.Subobject
 import TauCeti.CategoryTheory.Subobject.Image

@@ -54,6 +54,8 @@ The radial factorization comes from the polar-coordinate formula
   and radius of a finite radial density is the product of the uniform law and the radius law.
 * `TauCeti.Probability.stdGaussian_map_sphereDirection_prod_norm`: the direction and radius of a
   standard Gaussian vector are independent, uniform on the sphere and chi distributed.
+* `MeasureTheory.AEStronglyMeasurable.uniformSphereMeasure_of_posHomog`: a positively
+  homogeneous map that is a.e. strongly measurable for the standard Gaussian is so on the sphere.
 * `TauCeti.Probability.stdGaussian_eq_uniformSphereMeasure_of_smul_mem`: the standard Gaussian
   measure of a cone is the uniform measure of its trace on the sphere.
 * `ProbabilityTheory.HasLaw.sphereDirection_stdGaussian`,
@@ -140,6 +142,11 @@ theorem support_uniformSphereMeasure :
   · rw [uniformSphereMeasure_def,
       Measure.support_smul_measure _ _ (ENNReal.inv_ne_zero.mpr (measure_ne_top _ _))]
     exact Measure.support_eq_univ
+
+/-- The uniform law on the sphere charges every nonempty open subset of the sphere. -/
+instance isOpenPosMeasure_uniformSphereMeasure : (uniformSphereMeasure E).IsOpenPosMeasure := by
+  rw [uniformSphereMeasure_def]
+  exact Measure.isOpenPosMeasure_smul _ (ENNReal.inv_ne_zero.mpr (measure_ne_top _ _))
 
 instance isFiniteMeasure_uniformSphereMeasure : IsFiniteMeasure (uniformSphereMeasure E) := by
   rcases subsingleton_or_nontrivial E with hE | hE
@@ -319,6 +326,35 @@ theorem stdGaussian_map_sphereDirection (e : sphere (0 : E) 1) :
   rwa [Measure.map_map measurable_fst
     ((measurable_sphereDirection e).prodMk measurable_norm), Measure.map_fst_prod,
     measure_univ, one_smul] at h
+
+/-- If a positively `1`-homogeneous map is a.e. strongly measurable for the standard Gaussian, then
+its restriction to the unit sphere is a.e. strongly measurable for the uniform law. In dimension
+zero the uniform law is zero. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.uniformSphereMeasure_of_posHomog
+    {G : Type*} [TopologicalSpace G] [MulAction ℝ G] [ContinuousConstSMul ℝ G] {f : E → G}
+    (hf : AEStronglyMeasurable f (stdGaussian E))
+    (hf_homog : ∀ {r : ℝ}, 0 < r → ∀ x : E, f (r • x) = r • f x) :
+    AEStronglyMeasurable (fun u : sphere (0 : E) 1 ↦ f u) (uniformSphereMeasure E) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · rw [uniformSphereMeasure_of_subsingleton]
+    exact aestronglyMeasurable_zero_measure _
+  have hd : (0 : ℝ) < Module.finrank ℝ E := Nat.cast_pos.2 Module.finrank_pos
+  have : IsProbabilityMeasure (chiMeasure (Module.finrank ℝ E) 1) :=
+    isProbabilityMeasure_chiMeasure hd.le one_pos
+  obtain ⟨e⟩ : Nonempty (sphere (0 : E) 1) :=
+    (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
+  have hmap : ((uniformSphereMeasure E).prod (chiMeasure (Module.finrank ℝ E) 1)).map
+      (fun z ↦ z.2 • (z.1 : E)) = stdGaussian E := by
+    rw [← stdGaussian_map_sphereDirection_prod_norm e, Measure.map_map (by fun_prop)
+      ((measurable_sphereDirection e).prodMk measurable_norm)]
+    simp [Function.comp_def, norm_smul_sphereDirection]
+  -- By polar factorization, `f` is a.e. strongly measurable on almost every sphere around the
+  -- origin, and homogeneity moves one such sphere to the unit sphere.
+  rw [← hmap] at hf
+  have hslice := (hf.comp_measurable (by fun_prop)).prodMk_right
+  obtain ⟨r, hr, hr0⟩ := (hslice.and (ae_pos_chiMeasure hd)).exists
+  refine (hr.const_smul r⁻¹).congr (.of_forall fun u ↦ ?_)
+  simp [hf_homog hr0, hr0.ne']
 
 /-- **The standard Gaussian measure of a cone.** In a nontrivial space, a measurable set `s`
 closed under multiplication by positive scalars has standard Gaussian measure equal to the

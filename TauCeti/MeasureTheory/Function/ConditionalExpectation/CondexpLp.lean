@@ -32,11 +32,13 @@ contractions are the approximating operators for the metric approximation proper
 ## Main results
 
 * `MeasureTheory.coeFn_condExpLpCLM`: `condExpLpCLM 𝕜 p m μ f` is a.e. equal to `μ[f | m]`.
+* `MeasureTheory.setIntegral_condExpLpCLM`: it preserves integrals over `m`-measurable sets.
 * `MeasureTheory.aestronglyMeasurable_condExpLpCLM`,
   `MeasureTheory.condExpLpCLM_of_aestronglyMeasurable'` and
   `MeasureTheory.condExpLpCLM_comp_self`: the conditional expectation is a projection onto the
   classes of `m`-measurable functions.
-* `MeasureTheory.norm_condExpLpCLM_le`: the conditional expectation is a contraction of `Lᵖ`.
+* `MeasureTheory.norm_condExpLpCLM_le` and `MeasureTheory.norm_condExpLpCLM_apply_le`: the
+  conditional expectation is a contraction of `Lᵖ`.
 * `MeasureTheory.hasFiniteRange_condExpLpCLM`: conditioning on a σ-algebra pulled back from a
   finite discrete space gives a finite-rank operator.
 -/
@@ -103,6 +105,13 @@ theorem aestronglyMeasurable_condExpLpCLM (f : Lp F p μ) :
     AEStronglyMeasurable[m] (condExpLpCLM 𝕜 p m μ f) μ :=
   ⟨μ[f | m], stronglyMeasurable_condExp, coeFn_condExpLpCLM f⟩
 
+/-- The conditional expectation on `Lᵖ` preserves integrals over `m`-measurable sets. -/
+theorem setIntegral_condExpLpCLM (hm : m ≤ m0) (f : Lp F p μ) {s : Set α}
+    (hs : MeasurableSet[m] s) :
+    ∫ x in s, condExpLpCLM 𝕜 p m μ f x ∂μ = ∫ x in s, f x ∂μ := by
+  rw [setIntegral_congr_ae (hm s hs) ((coeFn_condExpLpCLM f).mono fun x hx _ ↦ hx),
+    setIntegral_condExp hm ((Lp.memLp f).integrable Fact.out) hs]
+
 /-- The conditional expectation on `Lᵖ` fixes the classes of `m`-measurable functions. -/
 theorem condExpLpCLM_of_aestronglyMeasurable' (hm : m ≤ m0) {f : Lp F p μ}
     (hf : AEStronglyMeasurable[m] f μ) : condExpLpCLM 𝕜 p m μ f = f :=
@@ -131,6 +140,11 @@ theorem condExpLpCLM_comp_self :
 /-- The conditional expectation is a contraction of `Lᵖ`. -/
 theorem norm_condExpLpCLM_le : ‖(condExpLpCLM 𝕜 p m μ : Lp F p μ →L[𝕜] Lp F p μ)‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
+
+/-- The conditional expectation does not increase the norm of `Lᵖ`. -/
+theorem norm_condExpLpCLM_apply_le (f : Lp F p μ) : ‖condExpLpCLM 𝕜 p m μ f‖ ≤ ‖f‖ :=
+  ((condExpLpCLM 𝕜 p m μ : Lp F p μ →L[𝕜] Lp F p μ).le_of_opNorm_le
+    norm_condExpLpCLM_le f).trans_eq (one_mul _)
 
 /-- Conditioning on a σ-algebra pulled back from a finite discrete space along a measurable map
 gives a finite-rank operator on `Lᵖ` with values in a finite-dimensional space: its values are

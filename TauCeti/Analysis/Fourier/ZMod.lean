@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.DiscreteConvolution
 public import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.Ico
 import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
 
 /-!
@@ -66,10 +67,14 @@ function with values in a subring `R ⊆ ℂ` containing them again has its valu
   `[0, 1]`.
 * `ZMod.stdAddChar_mul_intCast`: the same identity read from the character,
   `stdAddChar (j * n) = e(n * (j.val / N))` with `e = Real.fourierChar`.
+* `ZMod.cexp_mul_val_div_eq_stdAddChar`: the same identity for the complex exponential at the
+  node `2π j.val / N`.
 * `ZMod.fourier_mul_val_div_eq_stdAddChar`: the same identity on `AddCircle T` at the node
   `T * j.val / N`.
 * `ZMod.sum_inv_mul_stdAddChar_mul`: the averaged orthogonality of the characters, which keeps
   exactly the terms with `l ≡ k (mod N)`.
+* `ZMod.sum_Ico_inv_smul_stdAddChar_smul_dft`: Fourier inversion with the frequencies taken over
+  any `N` consecutive integers.
 * `ZMod.dft_comp_natCast_val`: the transform of a function of the reduction modulo `v ∣ N`.
 * `ZMod.dft_apply_mem`: the transform of an `R`-valued function is `R`-valued when `R` contains
   the `N`-th roots of unity.
@@ -148,6 +153,17 @@ theorem stdAddChar_mul_intCast (j : ZMod N) (n : ℤ) :
   push_cast
   ring
 
+/-- The exponential `e^{i n x}` at the node `x = 2π j.val / N` is the standard additive
+character at `j * n`. This is `stdAddChar_mul_intCast` with `Real.fourierChar` written as the
+complex exponential. -/
+theorem cexp_mul_val_div_eq_stdAddChar (j : ZMod N) (n : ℤ) :
+    Complex.exp (n * (2 * Real.pi * j.val / N : ℝ) * Complex.I) =
+      stdAddChar (j * (n : ZMod N)) := by
+  rw [stdAddChar_mul_intCast, Real.fourierChar_apply]
+  congr 1
+  push_cast
+  ring
+
 /-- The residue representative `j.val / N` lies in the unit interval. -/
 theorem val_div_natCast_mem_Icc (j : ZMod N) : (j.val / (N : ℝ) : ℝ) ∈ Set.Icc 0 1 :=
   ⟨div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _),
@@ -181,6 +197,16 @@ theorem sum_inv_mul_stdAddChar_mul (k l : ℤ) (c : ℂ) :
   split_ifs
   · exact inv_mul_cancel_left₀ ((Nat.cast_ne_zero (R := ℂ)).2 (NeZero.ne N)) c
   · simp
+
+/-- **Fourier inversion over consecutive frequencies.** A function on `ZMod N` is recovered from
+its transform by summing `N⁻¹ • e(jk/N) • 𝓕 f k` over any `N` consecutive integer frequencies
+`k`, not only over the representatives `0, …, N - 1`. -/
+theorem sum_Ico_inv_smul_stdAddChar_smul_dft (f : ZMod N → E) (a : ℤ) (j : ZMod N) :
+    ∑ k ∈ Finset.Ico a (a + N), (N : ℂ)⁻¹ • stdAddChar (j * (k : ZMod N)) • 𝓕 f k = f j := by
+  rw [sum_Ico_intCast_eq_sum a fun k ↦ (N : ℂ)⁻¹ • stdAddChar (j * k) • 𝓕 f k,
+    ← Finset.smul_sum]
+  conv_rhs => rw [← LinearEquiv.symm_apply_apply dft f, invDFT_apply]
+  exact congrArg _ (Finset.sum_congr rfl fun k _ ↦ by rw [mul_comm j])
 
 /-- **The Fourier transform of a function of the reduction modulo a divisor.** For `v ∣ N` and
 `L = N / v`, the discrete Fourier transform modulo `N` of `j ↦ f (j mod v)` is `L • 𝓕 f m` at

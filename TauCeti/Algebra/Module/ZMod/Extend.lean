@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Injective
 public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import TauCeti.Algebra.Exact.Hom
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Extending additive homomorphisms between groups killed by `n`
@@ -52,6 +53,8 @@ group.
   `X → Y → Z` with `Z` killed by `p` dualises to an exact pair `Hom(Z, W) → Hom(Y, W) → Hom(X, W)`.
 * `Function.Exact.compHom'_of_baer`: `Hom(-, W)` is exact on the groups killed by `n` when `W`
   satisfies Baer's criterion over `ℤ/nℤ`.
+* `AddMonoidHom.exists_linearMap_comp_eq_of_ker_le`: for `ℤ/pℤ`-modules `B` and `V`, an additive
+  map `A →+ V` vanishing on the kernel of `β : A →+ B` is `v ∘ β` for a linear map `v : B → V`.
 
 In the exactness statements, `X` only needs addition and an additive identity; `Y` and `Z`
 are additive commutative groups.
@@ -116,3 +119,20 @@ theorem Function.Exact.compHom'_of_baer {n : ℕ} {X Y Z W : Type*} [AddZeroClas
     Function.Exact (g.compHom' (P := W)) (f.compHom') :=
   (h.exact_compHom'_iff_forall_exists_comp_eq).2 fun φ =>
     AddMonoidHom.exists_comp_eq_of_injective_of_baer hW hZ (QuotientAddGroup.kerLift_injective g) φ
+
+/-- **Factoring through a map with a smaller kernel**: if `f : A →+ V` vanishes wherever
+`β : A →+ B` does, `B` and `V` being vector spaces over `𝔽_p`, then `f = v ∘ β` for an
+`𝔽_p`-linear `v`. -/
+theorem AddMonoidHom.exists_linearMap_comp_eq_of_ker_le {A V : Type*} [AddGroup A] [AddCommGroup V]
+    [Module (ZMod p) B] [Module (ZMod p) V]
+    (β : A →+ B) (f : A →+ V) (h : ∀ y, β y = 0 → f y = 0) :
+    ∃ v : B →ₗ[ZMod p] V, ∀ y, v (β y) = f y := by
+  -- extend `β y ↦ f y` from the range of `β` to `B`
+  obtain ⟨v, hv⟩ := AddMonoidHom.exists_comp_eq_of_injective (p := p)
+    (ZModModule.char_nsmul_eq_zero p) β.range.subtype_injective
+    (f.range.subtype.comp
+      (β.rangeHom f fun y hy ↦ AddMonoidHom.mem_ker.2 (h y (AddMonoidHom.mem_ker.1 hy))))
+  refine ⟨v.toZModLinearMap p, fun y ↦ ?_⟩
+  have hy := DFunLike.congr_fun hv (β.rangeRestrict y)
+  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, AddMonoidHom.rangeHom_rangeRestrict] at hy
+  simpa using hy

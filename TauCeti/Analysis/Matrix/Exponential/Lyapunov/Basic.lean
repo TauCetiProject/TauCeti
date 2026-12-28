@@ -48,6 +48,8 @@ has the value `0`.
 * `TauCeti.Matrix.lyapunov_eq_neg_iff_eq_integral`: for a real Hurwitz matrix `A` and any real `Q`,
   the unique solution of `Aᵀ P + P A = -Q` is the entrywise integral of
   `exp (t Aᵀ) * Q * exp (t A)` over `t > 0`.
+* `Matrix.IsHurwitz.posSemidef_of_lyapunov_eq_neg`: for a real Hurwitz matrix `A` and positive
+  semidefinite `Q`, every solution of `Aᵀ P + P A = -Q` is positive semidefinite.
 
 ## References
 
@@ -219,5 +221,16 @@ theorem _root_.TauCeti.Matrix.lyapunov_eq_neg_iff_eq_integral {A : Matrix n n �
   · rintro rfl
     rw [← lyapunovIntegral_map_ofReal_transpose]
     exact h.1
+
+/-- For a stable real matrix `A` and a positive semidefinite forcing `Q`, every solution `P` of
+the Lyapunov equation `Aᵀ P + P A = -Q` is positive semidefinite; in particular it is
+symmetric, although that is not assumed. -/
+theorem IsHurwitz.posSemidef_of_lyapunov_eq_neg {A P Q : Matrix n n ℝ} (hA : A.IsHurwitz)
+    (hQ : Q.PosSemidef) (h : Aᵀ * P + P * A = -Q) : P.PosSemidef := by
+  have hc : (P.map ((↑) : ℝ → ℂ)).PosSemidef := by
+    rw [(TauCeti.Matrix.lyapunov_eq_neg_iff_eq_integral hA P Q).mp h,
+      ← lyapunovIntegral_map_ofReal_transpose]
+    exact hQ.map_ofReal.lyapunovIntegral hA.re_neg_transpose_map_ofReal
+  simpa [Matrix.map_map, Function.comp_def] using hc.map_re
 
 end Matrix

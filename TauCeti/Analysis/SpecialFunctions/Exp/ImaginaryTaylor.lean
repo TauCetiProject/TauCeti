@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 
 /-!
@@ -14,13 +15,16 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 
 For real `x`, the Taylor polynomial of degree `n - 1` approximates `exp (x * I)` to within
 `|x| ^ n / n !` (`TauCeti.norm_exp_ofReal_mul_I_sub_sum_le`), by the Taylor bound on the closed
-left half-plane. The two cases used to estimate a characteristic function near the origin are
-spelled out for the second-order remainder: it is at most `|x| ^ 3 / 6`
+left half-plane. The first-order remainder is at most `x ^ 2 / 2`
+(`TauCeti.norm_exp_ofReal_mul_I_sub_one_sub_le`). The two cases used to estimate a characteristic
+function near the origin are spelled out for the second-order remainder: it is at most `|x| ^ 3 / 6`
 (`TauCeti.norm_exp_ofReal_mul_I_sub_le_cube`) and at most `x ^ 2`
 (`TauCeti.norm_exp_ofReal_mul_I_sub_le_sq`). The first is sharp as `x → 0`. The second has the
 right order of growth for large `|x|`, where the remainder is asymptotic to `x ^ 2 / 2`. In
 particular `(exp (t x I) - 1 - t x I) / x ^ 2 → -t ^ 2 / 2` as `x → 0`
-(`TauCeti.tendsto_exp_mul_I_sub_one_sub_div_sq`).
+(`TauCeti.tendsto_exp_mul_I_sub_one_sub_div_sq`). The remainder of order zero
+satisfies `‖exp (x * I) - 1‖ ≤ 2 * |x| ^ p` for every exponent `0 ≤ p ≤ 1`
+(`Real.norm_exp_ofReal_mul_I_sub_one_le_rpow`).
 
 For `|x| ≤ 1`, `exp (x * I)` also factors as `(1 + x * I) * exp (-x ^ 2 / 2)` up to `|x| ^ 3`
 (`TauCeti.norm_exp_ofReal_mul_I_sub_one_add_mul_exp_le`), and that product has norm at most `1`
@@ -52,6 +56,11 @@ theorem norm_exp_ofReal_mul_I_sub_sum_le (n : ℕ) (x : ℝ) :
   simpa only [norm_mul, norm_real, Real.norm_eq_abs, norm_I, mul_one] using
     (((x : ℂ) * I).norm_exp_sub_sum_range_le_of_re_nonpos n (by simp))
 
+/-- The first-order Taylor remainder of `x ↦ exp (x * I)` is at most `x ^ 2 / 2`. -/
+theorem norm_exp_ofReal_mul_I_sub_one_sub_le (x : ℝ) :
+    ‖exp (x * I) - 1 - x * I‖ ≤ x ^ 2 / 2 := by
+  simpa [sum_range_succ, Nat.factorial, sub_sub] using norm_exp_ofReal_mul_I_sub_sum_le 2 x
+
 /-- The second-order Taylor remainder of `x ↦ exp (x * I)` is at most `|x| ^ 3 / 6`. -/
 theorem norm_exp_ofReal_mul_I_sub_le_cube (x : ℝ) :
     ‖exp (x * I) - (1 + x * I - x ^ 2 / 2)‖ ≤ |x| ^ 3 / 6 := by
@@ -62,6 +71,18 @@ theorem norm_exp_ofReal_mul_I_sub_le_cube (x : ℝ) :
     ring
   rw [hs] at h
   simpa [Nat.factorial] using h
+
+/-- **The Hölder bound for `exp (x * I)` at `0`.** For every real `x` and every exponent
+`0 ≤ p ≤ 1`, `‖exp (x * I) - 1‖ ≤ 2 * |x| ^ p`. -/
+theorem _root_.Real.norm_exp_ofReal_mul_I_sub_one_le_rpow (x : ℝ) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp1 : p ≤ 1) :
+    ‖exp (x * I) - 1‖ ≤ 2 * |x| ^ p := by
+  have h0 : 0 ≤ min |x| 1 := le_min (abs_nonneg x) zero_le_one
+  rw [mul_comm (x : ℂ)]
+  refine (norm_exp_I_mul_ofReal_sub_one_le_two_mul_min x).trans ?_
+  gcongr
+  exact (Real.self_le_rpow_of_le_one h0 (min_le_right _ _) hp1).trans
+    (Real.rpow_le_rpow h0 (min_le_left _ _) hp0)
 
 /-- The second-order Taylor remainder of `x ↦ exp (x * I)` is at most `x ^ 2`. -/
 theorem norm_exp_ofReal_mul_I_sub_le_sq (x : ℝ) :

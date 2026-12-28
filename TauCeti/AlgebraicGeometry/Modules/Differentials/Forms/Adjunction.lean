@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Dual
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.NormalCone.Regular.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
@@ -64,6 +65,16 @@ theorem adjunctionLineBundle_def :
         (InvertibleSheaf.dual ((determinant D c).obj h.conormal)) :=
   (rfl)
 
+/-- The class of the adjunction line in the Picard group is the restriction of the class of the
+ambient canonical line, divided by the class of the conormal determinant. -/
+theorem mk_adjunctionLineBundle :
+    LineBundleClass.mk (h.adjunctionLineBundle R) =
+      LineBundleClass.pullback i
+          (LineBundleClass.mk (det (FiniteLocallyFreeSheaf.relativeDifferentials R X))) *
+        (LineBundleClass.mk ((determinant D c).obj h.conormal))⁻¹ := by
+  rw [adjunctionLineBundle_def, LineBundleClass.mk_tensorProduct, LineBundleClass.pullback_mk,
+    LineBundleClass.inv_mk]
+
 end AlgebraicGeometry.Scheme.Hom.IsRegularImmersion
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
@@ -98,6 +109,18 @@ def IsEffectiveCartier.adjunctionLineBundleIso (hI : I.IsEffectiveCartier) :
         ((InvertibleSheaf.pullback i).obj (det (FiniteLocallyFreeSheaf.relativeDifferentials R X)))
         (InvertibleSheaf.dual ((InvertibleSheaf.pullback i).obj hI.toInvertibleSheaf)) :=
   InvertibleSheaf.tensorProductCongrRight (InvertibleSheaf.dualCongr hI.conormalDeterminantIso)
+
+/-- The class of the adjunction line of an effective Cartier divisor `D` is the restriction to `D`
+of the class of `det Ω_{X/R} ⊗ 𝒪_X(D)`. -/
+theorem IsEffectiveCartier.mk_adjunctionLineBundle (hI : I.IsEffectiveCartier) :
+    LineBundleClass.mk (hI.isRegularImmersion_subschemeι.adjunctionLineBundle R) =
+      LineBundleClass.pullback i
+        (LineBundleClass.mk (det (FiniteLocallyFreeSheaf.relativeDifferentials R X)) *
+          (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹) := by
+  rw [LineBundleClass.pullback_mul, LineBundleClass.pullback_inv, LineBundleClass.pullback_mk,
+    LineBundleClass.pullback_mk, LineBundleClass.inv_mk, ← LineBundleClass.mk_tensorProduct,
+    LineBundleClass.mk_eq_mk_iff]
+  exact ⟨(ObjectProperty.ι _).mapIso (hI.adjunctionLineBundleIso R)⟩
 
 end Cartier
 

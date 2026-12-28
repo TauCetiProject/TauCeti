@@ -104,7 +104,7 @@ theorem comap_ramificationIdealSheaf_of_subset_compl_support (k : ℕ)
   symm
   rw [comap_pow, (comap_eq_top_iff _ _).mpr (by
     rw [compl_support_comap]
-    exact top_unique (j.preimage_opensRange.symm.le.trans (j.preimage_mono hj))),
+    exact j.preimage_eq_top_of_opensRange_le hj),
     ← one_eq_top, one_pow]
 
 /-- Suppose `s : Fin (m + 1) → Γ(X, U)` generates `I(U)` and remains weakly regular

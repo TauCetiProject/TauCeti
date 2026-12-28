@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.NumberTheory.Nahm.Clearing
 public import TauCeti.NumberTheory.NahmSeries.Equations
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # The coordinate ring of nondegenerate Nahm solutions
@@ -48,10 +49,13 @@ gives an isomorphism of coordinate rings (`TauCeti.NahmCoordinateRing.reindex`).
 
 ## Main results
 
-* `TauCeti.NahmCoordinateRing.algHom_ext`: homomorphisms out of the coordinate ring are determined
+* `TauCeti.NahmCoordinateRing.ringHom_ext`: ring maps are determined by the scalars and the
+  coordinates of the universal solution.
+* `TauCeti.NahmCoordinateRing.algHom_ext`: algebra maps out of the coordinate ring are determined
   by their values on the universal solution.
 * `TauCeti.NahmCoordinateRing.solution_map_eval`: evaluation at `s` sends the universal solution
   to `s`.
+* `TauCeti.NahmCoordinateRing.ringHom_eval`: evaluation over ℤ commutes with ring homomorphisms.
 * `TauCeti.NahmCoordinateRing.not_exists_eval_two_zmod_five`: the degenerate solution `z = 2` of
   `1 - z = z ^ 2` over `ZMod 5` has no evaluation.
 
@@ -165,21 +169,27 @@ theorem val_coord_solution (i : ι) :
 
 variable {k A ε} {S T : Type*} [CommRing S] [Algebra k S] [CommRing T] [Algebra k T]
 
-/-- Homomorphisms out of the coordinate ring are determined by their values on the universal
+/-- Ring maps agreeing on the scalars and the universal coordinates agree everywhere. -/
+theorem ringHom_ext {U : Type*} [Semiring U] {f g : NahmCoordinateRing k A ε →+* U}
+    (hk : f.comp (algebraMap k _) = g.comp (algebraMap k _))
+    (h : ∀ i, f ((solution k A ε).coord i) = g ((solution k A ε).coord i)) : f = g := by
+  apply IsLocalization.ringHom_ext (Submonoid.powers (denominator k A ε))
+  apply Ideal.Quotient.ringHom_ext
+  -- The scalar map into the localization is the composite of C, the quotient map and
+  -- the localization map, so the constant-polynomial condition reduces to hk.
+  refine MvPolynomial.ringHom_ext' hk fun i ↦ ?_
+  simpa only [RingHom.comp_apply, val_coord_solution] using h i
+
+/-- Algebra maps out of the coordinate ring are determined by their values on the universal
 solution. -/
 -- The coordinate ring unfolds reducibly to a `Localization.Away`, so this lemma must take
 -- priority over `Localization.algHom_ext`, which is registered with priority `high`.
 @[ext high + 1]
-theorem algHom_ext {f g : NahmCoordinateRing k A ε →ₐ[k] S}
+theorem algHom_ext {U : Type*} [Semiring U] [Algebra k U]
+    {f g : NahmCoordinateRing k A ε →ₐ[k] U}
     (h : ∀ i, f ((solution k A ε).coord i) = g ((solution k A ε).coord i)) : f = g := by
-  refine IsLocalization.algHom_ext (Submonoid.powers (denominator k A ε)) ?_
-  refine Ideal.Quotient.algHom_ext k ?_
-  refine MvPolynomial.algHom_ext fun i ↦ ?_
-  -- `IsLocalization.algHom_ext` is stated with the alias `Algebra.algHom`, while the apply lemma
-  -- `Algebra.algHom_apply` is stated with the aliased `IsScalarTower.toAlgHom`; the equation lemma
-  -- of the alias bridges the two.
-  simpa only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Algebra.algHom.eq_1,
-    Algebra.algHom_apply, val_coord_solution] using h i
+  apply AlgHom.toRingHom_injective
+  exact ringHom_ext (f.comp_algebraMap.trans g.comp_algebraMap.symm) h
 
 /-- The clearing polynomials vanish at a nondegenerate solution. -/
 private theorem aeval_eq_zero_of_mem_ideal (s : NondegenerateNahmSolution A ε S)
@@ -246,6 +256,13 @@ theorem comp_eval (f : S →ₐ[k] T) (s : NondegenerateNahmSolution A ε S) :
     f.comp (eval k s) = eval k (s.map f) := by
   ext i
   simp
+
+/-- Evaluation over ℤ commutes with ring homomorphisms of the target rings. -/
+theorem ringHom_eval (f : S →+* T) (s : NondegenerateNahmSolution A ε S)
+    (x : NahmCoordinateRing ℤ A ε) :
+    f (eval ℤ s x) = eval ℤ (s.map f) x := by
+  simpa only [AlgHom.comp_apply, RingHom.toIntAlgHom_apply, RingHom.toIntAlgHom_toRingHom] using
+    DFunLike.congr_fun (comp_eval f.toIntAlgHom s) x
 
 variable (k A ε S) in
 /-- **The universal property of the coordinate ring.** `k`-algebra homomorphisms from

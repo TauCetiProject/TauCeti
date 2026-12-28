@@ -52,6 +52,9 @@ constraint `d ≤ c` as an explicit `if`.  Coassociativity is then `Finset.sum_c
 * `TauCeti.TensorWords.isGroupLikeElem_one`: the empty word is group-like.
 * `TauCeti.TensorWords.deconcatenation_comp_reducedInclusion`: on a word of positive length the
   coproduct is the reduced coproduct together with its two degenerate cuts.
+* `TauCeti.TensorWords.comp_reducedInclusion_comp_reducedProjection_add_smulRight` and
+  `TauCeti.TensorWords.linearMap_ext_of_reducedInclusion`: a linear map out of tensor words is
+  determined by its value on the empty word and its restriction to the words of positive length.
 * `TauCeti.TensorWords.ker_counit`: the kernel of the counit is the image of the positive-length
   words under `TauCeti.TensorWords.reducedInclusion`.
 * `TauCeti.TensorWords.map_id`, `TauCeti.TensorWords.map_comp`,
@@ -752,6 +755,27 @@ theorem reducedInclusion_reducedProjection_add_algebraMap_counit (w : TensorWord
     (reducedInclusion_comp_reducedProjection_add_algebraMap_comp_counit R M) w
   simpa only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply,
     Algebra.linearMap_apply] using h
+
+section Splitting
+
+variable {R M} {N : Type uN} [AddCommMonoid N] [Module R N]
+
+/-- A linear map out of tensor words is its restriction to the words of positive length, extended
+by its value `F 1` on the empty word. -/
+theorem comp_reducedInclusion_comp_reducedProjection_add_smulRight (F : TensorWords R M →ₗ[R] N) :
+    (F ∘ₗ reducedInclusion R M) ∘ₗ reducedProjection R M + (counit R M).smulRight (F 1) = F :=
+  LinearMap.ext fun w ↦ by
+    conv_rhs => rw [← reducedInclusion_reducedProjection_add_algebraMap_counit R M w]
+    simp [Algebra.algebraMap_eq_smul_one]
+
+/-- Two linear maps out of tensor words agree if they agree on the empty word and on the words of
+positive length. -/
+theorem linearMap_ext_of_reducedInclusion {F F' : TensorWords R M →ₗ[R] N} (h₁ : F 1 = F' 1)
+    (h : F ∘ₗ reducedInclusion R M = F' ∘ₗ reducedInclusion R M) : F = F' := by
+  rw [← comp_reducedInclusion_comp_reducedProjection_add_smulRight F, h, h₁,
+    comp_reducedInclusion_comp_reducedProjection_add_smulRight]
+
+end Splitting
 
 /-- The kernel of the counit is exactly the image of the positive-length words under
 `TauCeti.TensorWords.reducedInclusion`. -/

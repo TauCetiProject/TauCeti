@@ -31,6 +31,8 @@ subsolution into an `Lᵖ` bound with `p < 2`.
 ## Main declarations
 
 * `TauCeti.exists_le_mul_mul_rpow_add_of_le_mul_add`: the absorption lemma.
+* `TauCeti.exists_le_mul_mul_ofReal_rpow_add_of_le_mul_add`: the absorption lemma for functions with
+  values in `ℝ≥0∞`.
 * `TauCeti.sq_mul_le_of_forall_le`: a coupled form for two quantities `k` and `h` on concentric
   balls, where `k` is bounded by `h` and `h` by an arbitrarily small multiple of `k`. It absorbs
   the weighted suprema `sup (R - σ) h(σ)` and `sup (R - σ)² k(σ)`, as in the interior `W^{2,p}`
@@ -41,6 +43,9 @@ subsolution into an `Lᵖ` bound with `p < 2`.
 * `TauCeti.exists_le_mul_add_rpow_mul_of_le`: absorbs, by Young's inequality, a step estimate
   between concentric balls whose right-hand side carries the quantity to the power `1 - θ`, as in
   the interior `W^{1,p}` estimate with VMO coefficients.
+* `TauCeti.exists_add_add_le_mul_add_of_monotoneOn`: bounds three monotone quantities `k`, `h`, `y`,
+  linked by an interior estimate for `k` and interpolation inequalities for `h` and `y`, by the
+  data alone, as in the interior `W^{2,q}` estimate for solutions in `W^{2,p}`.
 
 ## References
 
@@ -56,6 +61,7 @@ public section
 namespace TauCeti
 
 open Filter Set Topology
+open scoped ENNReal NNReal
 
 /-- The radii iteration behind `TauCeti.exists_le_mul_mul_rpow_add_of_le_mul_add`. Applying the
 step estimate `f s ≤ θ f t + A (t - s)^{-β} + B` along the radii `sᵢ = r₁ - τⁱ (r₁ - r₀)`
@@ -160,6 +166,45 @@ theorem exists_le_mul_mul_rpow_add_of_le_mul_add {θ : ℝ} (hθ0 : 0 ≤ θ) (h
       _ = _ := by ring
   · rw [div_eq_mul_inv, mul_comm]
     exact mul_le_mul_of_nonneg_right (le_max_right _ _) hB
+
+/-- **The absorption lemma in `ℝ≥0∞`.** Fix `θ < 1` and an exponent `β`. There is a finite constant
+`C > 0`, depending only on `θ` and `β`, such that the following holds. Let `f` be bounded on
+`[r₀, r₁]` by a finite `M`, with `r₀ < r₁`, and suppose that
+
+`f s ≤ θ f t + A (t - s)^{-β} + B` whenever `r₀ ≤ s < t ≤ r₁`.
+
+Then `f r₀ ≤ C (A (r₁ - r₀)^{-β} + B)`. The coefficients `A` and `B` may be infinite. -/
+theorem exists_le_mul_mul_ofReal_rpow_add_of_le_mul_add {θ : ℝ≥0∞} (hθ : θ < 1) (β : ℝ) :
+    ∃ C : ℝ≥0, 0 < C ∧ ∀ {f : ℝ → ℝ≥0∞} {r₀ r₁ : ℝ} {A B M : ℝ≥0∞}, r₀ < r₁ → M ≠ ∞ →
+      (∀ r ∈ Icc r₀ r₁, f r ≤ M) →
+      (∀ s t, r₀ ≤ s → s < t → t ≤ r₁ →
+        f s ≤ θ * f t + A * ENNReal.ofReal ((t - s) ^ (-β)) + B) →
+      f r₀ ≤ C * (A * ENNReal.ofReal ((r₁ - r₀) ^ (-β)) + B) := by
+  have hθ' : θ ≠ ∞ := hθ.ne_top
+  obtain ⟨C, hC, habs⟩ := exists_le_mul_mul_rpow_add_of_le_mul_add ENNReal.toReal_nonneg
+    (ENNReal.toReal_lt_of_lt_ofReal (by simpa using hθ)) β
+  have hC0 : (C.toNNReal : ℝ≥0∞) ≠ 0 := by simpa using hC
+  refine ⟨C.toNNReal, Real.toNNReal_pos.2 hC, fun {f r₀ r₁ A B M} hr hM hfM hf ↦ ?_⟩
+  have hd : 0 < (r₁ - r₀) ^ (-β) := Real.rpow_pos_of_pos (sub_pos.2 hr) _
+  rcases eq_or_ne A ∞ with rfl | hA
+  · rw [ENNReal.top_mul (ENNReal.ofReal_pos.2 hd).ne', top_add, ENNReal.mul_top hC0]
+    exact le_top
+  rcases eq_or_ne B ∞ with rfl | hB
+  · rw [add_top, ENNReal.mul_top hC0]
+    exact le_top
+  have hfin : ∀ r ∈ Icc r₀ r₁, f r ≠ ∞ := fun r hr' ↦ ne_top_of_le_ne_top hM (hfM r hr')
+  have key := habs (f := fun r ↦ (f r).toReal) hr A.toReal_nonneg B.toReal_nonneg
+    ⟨M.toReal, by rintro _ ⟨r, hr', rfl⟩; exact ENNReal.toReal_mono hM (hfM r hr')⟩
+    fun s t hs hst ht ↦ by
+      have hft := hfin t ⟨hs.trans hst.le, ht⟩
+      have hle := ENNReal.toReal_mono (by finiteness) (hf s t hs hst ht)
+      have hts : 0 ≤ (t - s) ^ (-β) := Real.rpow_nonneg (sub_nonneg.2 hst.le) _
+      simpa (disch := first | assumption | finiteness) only [ENNReal.toReal_add,
+        ENNReal.toReal_mul, ENNReal.toReal_ofReal] using hle
+  rw [← ENNReal.ofReal_toReal (hfin r₀ (left_mem_Icc.2 hr.le)), ← ENNReal.ofReal_toReal hA,
+    ← ENNReal.ofReal_toReal hB, ENNReal.ofNNReal_toNNReal]
+  simpa (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_add]
+    using ENNReal.ofReal_le_ofReal key
 
 /-- The arithmetic of the absorption. If `θ (16 K c_A + 4 c_B + 1) = 1` and the weighted
 suprema satisfy `Φ₂ ≤ P + 4 K c_A (Φ₁ + z)` and
@@ -458,5 +503,142 @@ theorem exists_le_mul_add_rpow_mul_of_le {θ : ℝ} (hθ0 : 0 < θ) (hθ1 : θ �
           mul_nonneg hCs (mul_nonneg (Real.rpow_nonneg hε β) hX),
           mul_nonneg (Real.rpow_nonneg (by positivity : (0 : ℝ) ≤ 4 * Cs) β) hΓ]
     _ = _ := by ring
+
+/-- The interpolation inequality for `∇u` at the parameter `η = d / (4 (c + 1))`, where `d ≤ 1` is
+the difference of the scaled radii. -/
+private theorem le_quarter_add_of_forall_le {c N d h k' h' y' : ℝ} (hc : 0 ≤ c) (hN : 0 ≤ N)
+    (hd : 0 < d) (hd1 : d ≤ 1) (hk' : 0 ≤ k') (hh' : 0 ≤ h') (hy' : 0 ≤ y')
+    (hh : ∀ {η : ℝ}, 0 < η → h ≤ η * (k' + c / d * h' + c / d ^ 2 * y') + N / η * y') :
+    h ≤ 1 / 4 * (k' + h') + (c + 4 * (c + 1) * N) * (d ^ 2)⁻¹ * y' := by
+  have hη : 0 < d / (4 * (c + 1)) := by positivity
+  refine (hh hη).trans ?_
+  have e : d / (4 * (c + 1)) * (k' + c / d * h' + c / d ^ 2 * y') + N / (d / (4 * (c + 1))) * y' =
+      d / (4 * (c + 1)) * k' + c / (4 * (c + 1)) * h' +
+        (c / (4 * (c + 1)) * d + 4 * (c + 1) * N * d) * (d ^ 2)⁻¹ * y' := by
+    field_simp
+    ring
+  have b1 : d / (4 * (c + 1)) ≤ 1 / 4 := by
+    rw [div_le_div_iff₀ (by positivity) (by norm_num)]; nlinarith
+  have b2 : c / (4 * (c + 1)) ≤ 1 / 4 := by
+    rw [div_le_div_iff₀ (by positivity) (by norm_num)]; nlinarith
+  have b3 : c / (4 * (c + 1)) * d + 4 * (c + 1) * N * d ≤ c + 4 * (c + 1) * N := by
+    refine add_le_add ?_ (mul_le_of_le_one_right (by positivity) hd1)
+    exact (mul_le_of_le_one_right (by positivity) hd1).trans
+      (div_le_self hc (by nlinarith))
+  rw [e, mul_add (1 / 4 : ℝ)]
+  gcongr
+
+/-- The interpolation inequality for `u` at the parameter `ε = d² / (4 A)`. -/
+private theorem mul_inv_sq_mul_le_of_forall_le {A C₃ m d W h' y' : ℝ} (hA : 1 ≤ A) (hd : 0 < d)
+    (hd1 : d ≤ 1)
+    (hint : ∀ {ε : ℝ}, 0 < ε → ε ≤ 1 → y' ≤ ε * h' + C₃ * ε ^ (-m) * W) :
+    A * (d ^ 2)⁻¹ * y' ≤
+      1 / 4 * h' + A * (C₃ * (4 * A) ^ m) * ((d ^ 2)⁻¹ * d ^ (-(2 * m))) * W := by
+  have hd2 : 0 < d ^ 2 := by positivity
+  have h4 := hint (ε := d ^ 2 / (4 * A)) (by positivity)
+    ((div_le_one (by positivity)).2 (by linarith [pow_le_one₀ (n := 2) hd.le hd1]))
+  have e2 : (d ^ 2 / (4 * A)) ^ (-m) = (4 * A) ^ m * d ^ (-(2 * m)) := by
+    rw [Real.div_rpow hd2.le (by positivity), Real.rpow_neg (by positivity : 0 ≤ 4 * A),
+      div_inv_eq_mul, ← Real.rpow_natCast d 2, ← Real.rpow_mul hd.le]
+    push_cast
+    ring_nf
+  refine (mul_le_mul_of_nonneg_left h4 (by positivity)).trans_eq ?_
+  rw [e2]
+  field_simp
+
+/-- **One step of the absorption.** The estimates for the scaled norms `k`, `h`, `y` of `D²u`, `∇u`
+and `u` on `B_{σR}` combine, when `y` is interpolated with a parameter proportional to
+`(τ - σ)²`, into a bound of `k + h + y` at `σ` by half of its value at `τ`. -/
+private theorem add_add_le_half_mul_add_of_forall_le {A₁ c N C₃ m G W d k h y k' h' y' : ℝ}
+    (hA₁ : 0 ≤ A₁) (hc : 0 ≤ c) (hN : 0 ≤ N) (hC₃ : 0 ≤ C₃) (hm : 0 ≤ m) (hG : 0 ≤ G) (hW : 0 ≤ W)
+    (hd : 0 < d) (hd1 : d ≤ 1) (hk' : 0 ≤ k') (hh' : 0 ≤ h') (hy' : 0 ≤ y') (hy : y ≤ y')
+    (hk : d ^ 2 * k ≤ A₁ * (G + y'))
+    (hh : ∀ {η : ℝ}, 0 < η → h ≤ η * (k' + c / d * h' + c / d ^ 2 * y') + N / η * y')
+    (hint : ∀ {ε : ℝ}, 0 < ε → ε ≤ 1 → y' ≤ ε * h' + C₃ * ε ^ (-m) * W) :
+    k + h + y ≤ 1 / 2 * (k' + h' + y') +
+      ((A₁ + c + 4 * (c + 1) * N + 1) *
+        (1 + C₃ * (4 * (A₁ + c + 4 * (c + 1) * N + 1)) ^ m) * (G + W)) * d ^ (-(2 + 2 * m)) := by
+  set A := A₁ + c + 4 * (c + 1) * N + 1 with hA
+  have hA1 : 1 ≤ A := by rw [hA]; nlinarith [mul_nonneg hc hN]
+  have hd2 : 0 < d ^ 2 := by positivity
+  have hd21 : d ^ 2 ≤ 1 := pow_le_one₀ hd.le hd1
+  have hi1 : 1 ≤ (d ^ 2)⁻¹ := one_le_inv₀ hd2 |>.2 hd21
+  -- The bound of `k + h + y` by the data and `y'`.
+  have h1 : k ≤ A₁ * (G + y') * (d ^ 2)⁻¹ := by
+    rw [← div_eq_mul_inv, le_div_iff₀ hd2]
+    linarith
+  have h2 : h ≤ 1 / 4 * (k' + h') + (c + 4 * (c + 1) * N) * (d ^ 2)⁻¹ * y' :=
+    le_quarter_add_of_forall_le hc hN hd hd1 hk' hh' hy' hh
+  have h3 : k + h + y ≤ 1 / 4 * (k' + h') + A * (d ^ 2)⁻¹ * (G + y') := by
+    have b1 : y' ≤ (d ^ 2)⁻¹ * y' := le_mul_of_one_le_left hy' hi1
+    have b2 : 0 ≤ (c + 4 * (c + 1) * N + 1) * (d ^ 2)⁻¹ * G := by positivity
+    have e : A * (d ^ 2)⁻¹ * (G + y') = A₁ * (G + y') * (d ^ 2)⁻¹ +
+        (c + 4 * (c + 1) * N) * (d ^ 2)⁻¹ * y' + (d ^ 2)⁻¹ * y' +
+        (c + 4 * (c + 1) * N + 1) * (d ^ 2)⁻¹ * G := by rw [hA]; ring
+    rw [e]
+    linarith
+  have e1 : (d ^ 2)⁻¹ * d ^ (-(2 * m)) = d ^ (-(2 + 2 * m)) := by
+    rw [← Real.rpow_natCast d 2, ← Real.rpow_neg hd.le, ← Real.rpow_add hd]
+    push_cast
+    ring_nf
+  have h5 := mul_inv_sq_mul_le_of_forall_le hA1 hd hd1 hint
+  rw [e1] at h5
+  have h6 : (d ^ 2)⁻¹ ≤ d ^ (-(2 + 2 * m)) := by
+    rw [← e1]
+    exact le_mul_of_one_le_right (by positivity)
+      (Real.one_le_rpow_of_pos_of_le_one_of_nonpos hd hd1 (by linarith))
+  have h7 : A * (d ^ 2)⁻¹ * G ≤ A * d ^ (-(2 + 2 * m)) * G := by gcongr
+  have h8 : 0 ≤ A * d ^ (-(2 + 2 * m)) * W := by positivity
+  have h9 : 0 ≤ A * (C₃ * (4 * A) ^ m) * d ^ (-(2 + 2 * m)) * G := by positivity
+  have e3 : A * (1 + C₃ * (4 * A) ^ m) * (G + W) * d ^ (-(2 + 2 * m)) =
+      A * d ^ (-(2 + 2 * m)) * G + A * d ^ (-(2 + 2 * m)) * W +
+        A * (C₃ * (4 * A) ^ m) * d ^ (-(2 + 2 * m)) * G +
+        A * (C₃ * (4 * A) ^ m) * d ^ (-(2 + 2 * m)) * W := by ring
+  rw [e3]
+  linarith
+
+/-- **Absorption for three monotone quantities over concentric balls.** Let `0 ≤ θ < 1`. There is
+`C ≥ 0`, depending only on `A₁`, `c`, `N`, `C₃`, `m` and `θ`, with the following property. Let `k`,
+`h`, `y` be nonnegative functions of the scaled radius, monotone on `[θ, 1]`, thought of as the
+scaled norms of `D²u`, `∇u` and `u` on `B_{σR}`, and let `G, W ≥ 0`. Suppose that for
+`θ ≤ σ < τ ≤ 1`
+
+`(τ - σ)² k(σ) ≤ A₁ (G + y(τ))` and
+`h(σ) ≤ η (k(τ) + c (τ - σ)⁻¹ h(τ) + c (τ - σ)⁻² y(τ)) + (N / η) y(τ)` for all `η > 0`,
+
+and that `y(τ) ≤ ε h(τ) + C₃ ε⁻ᵐ W` for `θ ≤ τ ≤ 1` and `0 < ε ≤ 1`. Then
+`k(θ) + h(θ) + y(θ) ≤ C (G + W)`.
+
+In contrast to `TauCeti.sq_mul_le_of_forall_le`, the quantity `y` is absorbed as well, so that only
+the data `G` and the lower norm `W` remain on the right. -/
+theorem exists_add_add_le_mul_add_of_monotoneOn {A₁ c N C₃ m θ : ℝ} (hA₁ : 0 ≤ A₁) (hc : 0 ≤ c)
+    (hN : 0 ≤ N) (hC₃ : 0 ≤ C₃) (hm : 0 ≤ m) (hθ : 0 ≤ θ) (hθ1 : θ < 1) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {k h y : ℝ → ℝ} {G W : ℝ}, 0 ≤ G → 0 ≤ W →
+      (∀ σ, 0 ≤ k σ) → (∀ σ, 0 ≤ h σ) → (∀ σ, 0 ≤ y σ) →
+      MonotoneOn k (Icc θ 1) → MonotoneOn h (Icc θ 1) → MonotoneOn y (Icc θ 1) →
+      (∀ {σ τ : ℝ}, θ ≤ σ → σ < τ → τ ≤ 1 → (τ - σ) ^ 2 * k σ ≤ A₁ * (G + y τ)) →
+      (∀ {σ τ : ℝ}, θ ≤ σ → σ < τ → τ ≤ 1 → ∀ {η : ℝ}, 0 < η →
+        h σ ≤ η * (k τ + c / (τ - σ) * h τ + c / (τ - σ) ^ 2 * y τ) + N / η * y τ) →
+      (∀ {τ : ℝ}, θ ≤ τ → τ ≤ 1 → ∀ {ε : ℝ}, 0 < ε → ε ≤ 1 →
+        y τ ≤ ε * h τ + C₃ * ε ^ (-m) * W) →
+      k θ + h θ + y θ ≤ C * (G + W) := by
+  obtain ⟨C, hC, H⟩ := exists_le_mul_mul_rpow_add_of_le_mul_add (θ := 1 / 2) (by norm_num)
+    (by norm_num) (2 + 2 * m)
+  set A := A₁ + c + 4 * (c + 1) * N + 1
+  set D := A * (1 + C₃ * (4 * A) ^ m)
+  have : 0 ≤ D := by positivity
+  have : 0 < 1 - θ := sub_pos.2 hθ1
+  refine ⟨C * (D * (1 - θ) ^ (-(2 + 2 * m))), by positivity,
+    fun {k h y G W} hG hW hk0 hh0 hy0 hkm hhm hym h₁ h₂ h₃ => ?_⟩
+  have := H (f := fun σ => k σ + h σ + y σ) (A := D * (G + W)) (B := 0) hθ1 (by positivity)
+    le_rfl (((hkm.add hhm).add hym).map_isGreatest (isGreatest_Icc hθ1.le)).bddAbove
+    fun σ τ hσ hστ hτ => by
+      rw [add_zero]
+      exact add_add_le_half_mul_add_of_forall_le hA₁ hc hN hC₃ hm hG hW (sub_pos.2 hστ)
+        (by linarith) (hk0 τ) (hh0 τ) (hy0 τ)
+        (hym ⟨hσ, hστ.le.trans hτ⟩ ⟨hσ.trans hστ.le, hτ⟩ hστ.le)
+        (h₁ hσ hστ hτ) (h₂ hσ hστ hτ) (h₃ (hσ.trans hστ.le) hτ)
+  refine this.trans_eq ?_
+  ring
 
 end TauCeti

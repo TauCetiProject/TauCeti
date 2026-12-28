@@ -90,14 +90,18 @@ theorem projectionInCoordinates_apply
   unfold projectionInCoordinates
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, projection_apply]
 
-/-- Returning a coordinate projection to the fibre gives the fibre projection. -/
+/-- Returning a coordinate projection to the fibre gives the fibre projection. Off the base set of
+the trivialization both sides are zero. -/
 @[simp↓]
 theorem symmL_projectionInCoordinates_apply
     (e : Trivialization F (π F E)) [e.IsLinear ℝ]
-    {x : Λ} (hx : (x : B) ∈ e.baseSet) (v : F) :
+    (x : Λ) (v : F) :
     e.symmL ℝ x (projectionInCoordinates V W hcompl e x v) =
       projection F V W hcompl x (e.symmL ℝ x v) := by
-  rw [projectionInCoordinates_apply, e.symmL_continuousLinearMapAt hx, projection_apply]
+  by_cases hx : (x : B) ∈ e.baseSet
+  · rw [projectionInCoordinates_apply, e.symmL_continuousLinearMapAt hx, projection_apply]
+  · have h0 (w : F) : e.symmL ℝ x w = 0 := e.symmL_apply_of_notMem hx w
+    rw [h0, h0, map_zero]
 
 /-- In the trivialization at a base point, the coordinate projection is the coordinate
 expression `ContinuousLinearMap.inCoordinates` of the fibre projection. -/
@@ -107,15 +111,15 @@ theorem projectionInCoordinates_trivializationAt (x₀ : B) (x : Λ) :
   unfold projectionInCoordinates ContinuousLinearMap.inCoordinates
   rfl
 
-/-- A coordinate projection is idempotent on the domain of the trivialization. -/
+/-- A coordinate projection is idempotent; off the base set of the trivialization it is zero. -/
 theorem isIdempotentElem_projectionInCoordinates
     (e : Trivialization F (π F E)) [e.IsLinear ℝ]
-    {x : Λ} (hx : (x : B) ∈ e.baseSet) :
+    (x : Λ) :
     IsIdempotentElem (projectionInCoordinates V W hcompl e x) := by
   rw [isIdempotentElem_iff]
   ext v
-  simp only [mul_apply_eq_comp, projectionInCoordinates_apply,
-    e.symmL_continuousLinearMapAt hx,
+  rw [mul_apply_eq_comp, projectionInCoordinates_apply, symmL_projectionInCoordinates_apply,
+    projection_apply, projectionInCoordinates_apply,
     Submodule.projection_apply_of_mem_left _ (Submodule.projection_apply_mem _ _)]
 
 /-- Characterization of a coordinate projection over the base set: an operator `A` is the
@@ -129,14 +133,14 @@ theorem projectionInCoordinates_eq_iff
       e.symmL ℝ x (v - A v) ∈ W x := by
   constructor
   · rintro rfl v
-    rw [map_sub, symmL_projectionInCoordinates_apply V W hcompl e hx, projection_apply]
+    rw [map_sub, symmL_projectionInCoordinates_apply, projection_apply]
     exact ⟨Submodule.projection_apply_mem _ _, Submodule.sub_projection_mem _ _⟩
   · intro h
     ext v
     obtain ⟨hs, hu⟩ := h v
     rw [map_sub] at hu
     have heq := Submodule.projection_apply_eq_of_mem_of_sub_mem (hcompl x) hs hu
-    have hv := (symmL_projectionInCoordinates_apply V W hcompl e hx v).trans
+    have hv := (symmL_projectionInCoordinates_apply V W hcompl e x v).trans
       ((projection_apply F V W hcompl x _).trans heq)
     have h := congrArg (e.continuousLinearMapAt ℝ x) hv
     simpa only [e.continuousLinearMapAt_symmL hx] using h
@@ -305,7 +309,7 @@ theorem isLocallyConstant_finrank :
   have hx : x ∈ U := FiberBundle.mem_baseSet_trivializationAt' x.val
   have hproj := TauCeti.isLocallyConstant_finrank_range
     (continuousOn_projectionInCoordinates V W hcompl hV hW e).domRestrict
-    (fun y : U ↦ isIdempotentElem_projectionInCoordinates V W hcompl e y.property)
+    (fun y : U ↦ isIdempotentElem_projectionInCoordinates V W hcompl e y)
   have hrank (y : U) : Module.finrank ℝ (projectionInCoordinates V W hcompl e y).range =
       Module.finrank ℝ (V y) := by
     rw [projectionInCoordinates_trivializationAt,

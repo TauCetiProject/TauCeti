@@ -55,7 +55,11 @@ envelopes in `\dot W^{s,p}` may be formed with either quantity.
   distribution `toDistr` and Riesz derivative `rieszDeriv`.
 * `TauCeti.HomogeneousSobolevSpace.ext`: an element is determined by its distribution.
 * `TauCeti.HomogeneousSobolevSpace.rieszDeriv_injective`: and by its Riesz derivative.
+* `TauCeti.HomogeneousSobolevSpace.rieszDerivBlock_rieszDeriv`: `|D|^r Pⱼ` of the Riesz derivative
+  `|D|^s u` is `|D|^{s+r} Pⱼ u`.
 * `TauCeti.HomogeneousSobolevSpace.toDistrₗ`: the inclusion `\dot W^{s,p} → 𝓢'` as a linear map.
+* `TauCeti.HomogeneousSobolevSpace.homogeneousLittlewoodPaleyBlock_toDistr`: the blocks of `u` are
+  recovered from its Riesz derivative, `Pⱼ u = |D|^{-s} Pⱼ (|D|^s u)`.
 * `TauCeti.HomogeneousSobolevSpace.rieszDerivₗᵢ`: the Riesz derivative as a linear isometry
   `\dot W^{s,p} → Lᵖ`.
 * `TauCeti.HomogeneousSobolevSpace.ofLp`: an `Lᵖ` function vanishing at low frequencies as an
@@ -140,6 +144,18 @@ theorem rieszDeriv_injective :
 theorem rieszDeriv_inj {u v : HomogeneousSobolevSpace F φ s p} :
     u.rieszDeriv = v.rieszDeriv ↔ u = v :=
   rieszDeriv_injective.eq_iff
+
+/-- **Riesz derivatives add their orders.** The Riesz derivative of order `r` of the block
+`Pⱼ (|D|^s u)` is that of order `s + r` of `Pⱼ u`. -/
+theorem rieszDerivBlock_rieszDeriv (r : ℝ) (j : ℤ) (u : HomogeneousSobolevSpace F φ s p) :
+    rieszDerivBlock F φ r j (u.rieszDeriv : 𝓢'(E, F)) =
+      rieszDerivBlock F φ (s + r) j u.toDistr := by
+  refine eq_of_forall_homogeneousLittlewoodPaleyBlock_eq φ
+    (rieszDerivBlock_mem_vanishingAtLowFrequencies φ r j _)
+    (rieszDerivBlock_mem_vanishingAtLowFrequencies φ (s + r) j _) fun k ↦ ?_
+  rw [← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm,
+    ← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm,
+    u.homogeneousLittlewoodPaleyBlock_rieszDeriv, rieszDerivBlock_rieszDerivBlock]
 
 instance : Zero (HomogeneousSobolevSpace F φ s p) where
   zero := ⟨0, zero_mem _, 0, by simp, fun j ↦ by simp⟩
@@ -353,6 +369,13 @@ theorem exists_toDistr_eq_and_norm_le (s : ℝ) :
   gcongr
   exact le_max_left C 0
 
+/-- The blocks of `u` are recovered from the Riesz derivative: `Pⱼ u = |D|^{-s} Pⱼ (|D|^s u)`. -/
+theorem homogeneousLittlewoodPaleyBlock_toDistr (u : HomogeneousSobolevSpace F φ s p)
+    (j : ℤ) : homogeneousLittlewoodPaleyBlock F φ j u.toDistr =
+      rieszDerivBlock F φ (-s) j (u.rieszDeriv : 𝓢'(E, F)) :=
+  (rieszDerivBlock_neg_eq_homogeneousLittlewoodPaleyBlock φ
+    u.homogeneousLittlewoodPaleyBlock_rieszDeriv j).symm
+
 /-- **Single blocks of `\dot W^{s,p}` are `Lᵖ` functions.** There is `C`, depending only on `φ` and
 `s`, such that every element `u` of `\dot W^{s,p}`, `1 ≤ p ≤ ∞`, that is a homogeneous block
 `Pₖ v` of a tempered distribution is an `Lᵖ` function with `‖u‖_p ≤ C 2^{-ks} ‖u‖_{\dot W^{s,p}}`.
@@ -380,9 +403,7 @@ theorem exists_toTemperedDistribution_eq_toDistr_and_norm_le (s : ℝ) :
         exact rieszDerivBlock_mem_vanishingAtLowFrequencies φ (-s) j _)
       u.mem_vanishingAtLowFrequencies_toDistr fun i ↦ ?_
     rw [map_sum]
-    simp_rw [← hh, ← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm,
-      u.homogeneousLittlewoodPaleyBlock_rieszDeriv, rieszDerivBlock_neg_rieszDerivBlock,
-      homogeneousLittlewoodPaleyBlock_comm φ φ _ i]
+    simp_rw [← hh, ← homogeneousLittlewoodPaleyBlock_toDistr]
     rw [← map_sum, ← husum]
   refine ⟨∑ j ∈ Finset.Ico (k - L) (k + L), h j, heq, ?_⟩
   rw [← norm_rieszDeriv]

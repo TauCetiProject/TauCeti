@@ -44,6 +44,7 @@ distributions whose derivatives all vanish.
   from `Ω'` to a larger open set `Ω`.
 * `ContinuousLinearMap.comp_monoCLM_comp_extDerivCLM`: restricting a current to an open subset
   commutes with the boundary.
+* `ContinuousLinearMap.add_comp_extDerivCLM_comp_extDerivCLM`: the boundary of `A + ∂B` is `∂A`.
 * `TestFunction.extDerivCLM_postcompCLM_toSpanSingleton_curryLeft_add`: Cartan's formula
   `d (g • ι_y α) + ι_y d (g • α) = ∂_y g • α` for a constant form `α`.
 * `TestFunction.extDerivCLM_postcompCLM_toSpanSingleton_curryLeft`: the top-degree formula
@@ -237,5 +238,12 @@ theorem comp_monoCLM_comp_extDerivCLM
       (T ∘L extDerivCLM) ∘L (monoCLM ℝ : 𝓓(Ω', E [⋀^Fin k]→L[ℝ] F) →L[ℝ] _) := by
   ext ω
   simp [extDerivCLM_monoCLM]
+
+/-- **The boundary of `A + ∂B` is `∂A`**, since `∂∂B = 0`. -/
+theorem add_comp_extDerivCLM_comp_extDerivCLM [ContinuousAdd G]
+    (A : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] G)
+    (B : 𝓓(Ω, E [⋀^Fin (k + 2)]→L[ℝ] F) →L[ℝ] G) :
+    (A + B ∘L extDerivCLM) ∘L extDerivCLM = A ∘L extDerivCLM := by
+  rw [add_comp, comp_assoc, extDerivCLM_comp_extDerivCLM, comp_zero, add_zero]
 
 end ContinuousLinearMap

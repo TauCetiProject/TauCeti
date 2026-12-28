@@ -537,6 +537,12 @@ theorem endpoint_one : (1 : PLPath 𝕜 V).endpoint = 0 :=
 theorem endpoint_mul (p q : PLPath 𝕜 V) : (p * q).endpoint = p.endpoint + q.endpoint := by
   simp [endpoint]
 
+@[simp]
+theorem endpoint_pow (p : PLPath 𝕜 V) (n : ℕ) : (p ^ n).endpoint = n • p.endpoint := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, endpoint_mul, ih, succ_nsmul]
+
 /-! ### Reversal -/
 
 /-- The reversed path `t ↦ π (1 - t) - π 1`: its segments are those of `π`, negated and in the

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Divisor.LinearFactors
-public import TauCeti.Geometry.Toric.Algebraic.Surface.PeriodMap
+public import TauCeti.Geometry.Toric.Algebraic.Surface.Period.Map
 
 /-!
 # Signed gluing product for the toric period map

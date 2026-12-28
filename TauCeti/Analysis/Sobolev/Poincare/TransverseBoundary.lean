@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 import Mathlib.MeasureTheory.Measure.Support
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
@@ -21,15 +22,18 @@ squared norm controlled by the integral of its squared speed. Applying this esti
 vertical slices gives a Poincaré estimate on the infinite strip. Unlike a zero-boundary
 estimate, this allows both endpoint values to be nonzero.
 
-The analytic step is the usual fundamental-theorem-of-calculus proof of the Poincaré
-inequality (see L. C. Evans, *Partial Differential Equations*, Chapter 5), followed by
-Cauchy–Schwarz. It uses Mathlib's
+The displacement estimates use the fundamental theorem of calculus and Hölder's inequality
+(see L. C. Evans, *Partial Differential Equations*, Chapter 5). The submodule estimate uses
+`ContDiffOn.norm_sub_sq_le_mul_integral_norm_deriv_sq` from `IntervalIntegral/DistLEIntegral`
+for the real-valued displacement bound. The extended-valued
+estimates use Mathlib's
 `eNorm_sub_le_lintegral_deriv_of_contDiffOn_Icc` and
 `TauCeti.rpow_lintegral_le_measure_univ_rpow_mul`, in the extended-valued form
 `TauCeti.eNorm_sub_sq_le_lintegral_eNorm_deriv_sq`, the case `r = 2` of the bound
 `TauCeti.eNorm_sub_rpow_le_lintegral_eNorm_deriv_rpow` for every exponent `r ≥ 1`.
 The additional endpoint estimate comes from the bounded-below property of the injective
 subtraction map on the product of the subspaces.
+
 -/
 
 public section
@@ -37,7 +41,7 @@ public section
 namespace TauCeti
 
 open MeasureTheory Set
-open scoped ENNReal
+open scoped ENNReal intervalIntegral
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
@@ -66,33 +70,6 @@ theorem eNorm_sub_sq_le_lintegral_eNorm_deriv_sq {v : ℝ → V} {a b s t : ℝ}
     ‖v t - v s‖ₑ ^ 2 ≤ ENNReal.ofReal (b - a) * ∫⁻ r in Icc a b, ‖deriv v r‖ₑ ^ 2 := by
   simpa only [show (2 : ℝ) - 1 = 1 by norm_num, ENNReal.rpow_one, ENNReal.rpow_two] using
     eNorm_sub_rpow_le_lintegral_eNorm_deriv_rpow (r := 2) one_le_two hv hs ht
-
-/-- On a closed interval, the squared displacement of a continuously differentiable path is
-bounded by the interval length times its squared-speed integral. -/
-theorem norm_sub_sq_le_integral_norm_deriv_sq {v : ℝ → V} {a b t : ℝ}
-    (hv : ContDiffOn ℝ 1 v (Icc a b)) (hab : a ≤ b) (ht : t ∈ Icc a b) :
-    ‖v t - v a‖ ^ 2 ≤ (b - a) * ∫ r in Icc a b, ‖deriv v r‖ ^ 2 := by
-  obtain rfl | hab' := hab.eq_or_lt
-  · obtain rfl : t = a := le_antisymm ht.2 ht.1
-    simp
-  have hd := hv.continuousOn_derivWithin (uniqueDiffOn_Icc hab') le_rfl
-  have heq : derivWithin v (Icc a b) =ᵐ[volume.restrict (Icc a b)] deriv v := by
-    rw [← restrict_Ioo_eq_restrict_Icc]
-    filter_upwards [self_mem_ae_restrict measurableSet_Ioo] with r hr
-    exact derivWithin_of_mem_nhds (Icc_mem_nhds hr.1 hr.2)
-  have hi : IntegrableOn (fun r ↦ ‖deriv v r‖ ^ 2) (Icc a b) :=
-    (hd.norm.pow 2).integrableOn_Icc.congr (by
-      filter_upwards [heq] with r hr
-      exact congrArg (fun x : V ↦ ‖x‖ ^ 2) hr)
-  have hbound := eNorm_sub_sq_le_lintegral_eNorm_deriv_sq hv ⟨le_rfl, hab⟩ ht
-  have hconv : (∫⁻ r in Icc a b, ‖deriv v r‖ₑ ^ 2) =
-      ENNReal.ofReal (∫ r in Icc a b, ‖deriv v r‖ ^ 2) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hi (Filter.Eventually.of_forall fun r ↦ sq_nonneg _)]
-    simp only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-  rw [hconv, ← ENNReal.ofReal_mul (sub_nonneg.mpr hab),
-    ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)] at hbound
-  exact (ENNReal.ofReal_le_ofReal_iff
-    (mul_nonneg (sub_nonneg.mpr hab) (integral_nonneg fun r ↦ sq_nonneg _))).mp hbound
 
 end TauCeti
 
@@ -130,12 +107,12 @@ theorem exists_norm_sq_le_mul_integral_norm_deriv_sq_of_disjoint
   have hE : 0 ≤ E := integral_nonneg fun r ↦ sq_nonneg _
   have ht' : ‖v t - v 0‖ ≤ Real.sqrt E :=
     (Real.le_sqrt (norm_nonneg _) hE).mpr
-      (by simpa using TauCeti.norm_sub_sq_le_integral_norm_deriv_sq hv zero_le_one ht)
+      (by simpa using hv.norm_sub_sq_le_mul_integral_norm_deriv_sq ht)
   have h1 : ‖v 1 - v 0‖ ≤ Real.sqrt E :=
     (Real.le_sqrt (norm_nonneg _) hE).mpr
       (by
-        simpa using TauCeti.norm_sub_sq_le_integral_norm_deriv_sq hv
-          (a := 0) (b := 1) (t := 1) zero_le_one ⟨zero_le_one, le_rfl⟩)
+        simpa using hv.norm_sub_sq_le_mul_integral_norm_deriv_sq
+          (a := 0) (b := 1) (t := 1) ⟨zero_le_one, le_rfl⟩)
   have h0 : ‖v 0‖ ≤ (K : ℝ) * ‖v 1 - v 0‖ := by
     let x : L₀ × L₁ := (⟨v 0, hv₀⟩, ⟨v 1, hv₁⟩)
     exact (norm_fst_le x).trans (ZeroHomClass.bound_of_antilipschitz f hbound x)

@@ -54,6 +54,8 @@ The constructions follow `ClassFieldTheory/Cohomology/IndCoind/Finite.lean` and
   subgroup.
 * `Rep.coindBotEquivPi`, `Rep.indBotEquivFinsupp`: the underlying modules as functions `G → X`
   and finitely supported functions `G →₀ X`.
+* `Rep.exists_forall_eq_sum_coindBot`: for a finite group, the identity of `coindBot k G X` is a
+  norm `x ↦ ∑ g, g φ(g⁻¹ x)`.
 * `Rep.indBotIsoCoindBot`: for a finite group, `indBot k G X ≅ coindBot k G X`.
 * `Rep.indBotIsoLeftRegular`: `indBot k G k ≅ k[G]`.
 * `Rep.leftRegularIsoCoindBot`: for a finite group, `k[G] ≅ coindBot k G k`.
@@ -300,6 +302,31 @@ theorem comp_toCoindBot_of_leftInverse {A B : Rep k G} (f : A ⟶ B) {r : B.V �
   -- Evaluate both sides as functions `G → A`.
   change ((toCoindBot B r).hom (f.hom a)).val g = ((coindBotUnit A).hom a).val g
   rw [toCoindBot_hom_apply_coe, coindBotUnit_hom_apply_coe, ← hom_comm_apply, hr]
+
+/-- For a finite group, the identity of `Coind_⊥^G X` is the norm of a `k`-linear map, namely of the
+projection onto the functions supported at `1`. -/
+theorem exists_forall_eq_sum_coindBot [Fintype G] (X : Type u) [AddCommGroup X] [Module k X] :
+    ∃ φ : (coindBot k G X).V →ₗ[k] (coindBot k G X).V,
+      ∀ x, x = ∑ g : G, (coindBot k G X).ρ g (φ ((coindBot k G X).ρ g⁻¹ x)) := by
+  classical
+  -- `φ` sends a function to the function supported at `1` with the same value there.
+  set φ : (coindBot k G X : Type u) →ₗ[k] coindBot k G X :=
+    (coindBotEquivPi k G X).symm.toLinearMap ∘ₗ LinearMap.single k (fun _ : G ↦ X) 1 ∘ₗ
+      LinearMap.proj 1 ∘ₗ (coindBotEquivPi k G X).toLinearMap with hφ
+  have hφ_coe : ∀ v : coindBot k G X, (φ v).val = Pi.single 1 (v.val 1) := fun v ↦ by
+    rw [hφ, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, coindBotEquivPi_apply,
+      LinearMap.proj_apply, LinearMap.single_apply, coindBotEquivPi_symm_apply_coe]
+  refine ⟨φ, fun f ↦ Subtype.ext (funext fun h ↦ ?_)⟩
+  -- The `g`-th summand is the function supported at `g⁻¹` with value `f g⁻¹`.
+  have hval : ∀ g : G, (((coindBot k G X).ρ g) (φ (((coindBot k G X).ρ g⁻¹) f))).val h =
+      if h * g = 1 then f.val g⁻¹ else 0 := fun g ↦ by
+    rw [Representation.coe_coind_apply, hφ_coe, Representation.coe_coind_apply, one_mul,
+      Pi.single_apply]
+  simp only [Submodule.coe_sum, Finset.sum_apply, hval]
+  rw [Finset.sum_eq_single h⁻¹ (fun g _ hg ↦ ite_eq_right fun H ↦ hg (eq_inv_of_mul_eq_one_right H))
+    (fun H ↦ (H (Finset.mem_univ _)).elim)]
+  simp
 
 end Coinduction
 

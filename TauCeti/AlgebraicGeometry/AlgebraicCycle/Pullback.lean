@@ -34,6 +34,8 @@ fixed dimension is `TauCeti.AlgebraicGeometry.Chow.cyclesPullback`.
 * `AlgebraicGeometry.AlgebraicCycle.pullbackMultiplicity f x`: the multiplicity `m_f(x)`.
 * `AlgebraicGeometry.AlgebraicCycle.pullback f`: the pullback
   `AlgebraicCycle Y R →+ AlgebraicCycle X R`, for `X` locally Noetherian.
+* `AlgebraicGeometry.AlgebraicCycle.pullback_single_genericPoint_apply_of_notMem_genericPoints`:
+  the pullback of the fundamental cycle of an irreducible scheme is supported at generic points.
 * `AlgebraicGeometry.AlgebraicCycle.pullback_eq_comap_of_isOpenImmersion`: along an open
   immersion the multiplicities are one
   (`AlgebraicGeometry.AlgebraicCycle.pullbackMultiplicity_eq_one_of_isOpenImmersion`), and the
@@ -89,14 +91,21 @@ lemma isFiberGenericPoint_of_pullbackMultiplicity_ne_zero (f : X ⟶ Y) {x : X}
   by_contra h
   exact hx (pullbackMultiplicity_of_not_isFiberGenericPoint f h)
 
+/-- At a generic point of its fibre over a point whose local ring is a field, for instance the
+generic point of an integral scheme, the multiplicity is the length of the local ring. -/
+lemma pullbackMultiplicity_of_isField_stalk (f : X ⟶ Y) {x : X} (hx : f.IsFiberGenericPoint x)
+    (hK : IsField (Y.presheaf.stalk (f x))) :
+    pullbackMultiplicity f x = (Module.length (X.presheaf.stalk x) (X.presheaf.stalk x)).toNat := by
+  rw [pullbackMultiplicity_of_isFiberGenericPoint f hx,
+    IsLocalRing.isField_iff_maximalIdeal_eq.mp hK, Ideal.map_bot,
+    (Submodule.quotEquivOfEqBot _ rfl).length_eq]
+
 /-- For a scheme over a field, the multiplicity at a generic point of an irreducible component is
 the length of the local ring. -/
 lemma pullbackMultiplicity_of_field {K : Type u} [Field K] (p : X ⟶ Spec (.of K)) {x : X}
     (hx : p.IsFiberGenericPoint x) :
-    pullbackMultiplicity p x = (Module.length (X.presheaf.stalk x) (X.presheaf.stalk x)).toNat := by
-  rw [pullbackMultiplicity_of_isFiberGenericPoint p hx,
-    IsLocalRing.isField_iff_maximalIdeal_eq.mp (Spec.isField_stalk _), Ideal.map_bot,
-    (Submodule.quotEquivOfEqBot _ rfl).length_eq]
+    pullbackMultiplicity p x = (Module.length (X.presheaf.stalk x) (X.presheaf.stalk x)).toNat :=
+  pullbackMultiplicity_of_isField_stalk p hx (Spec.isField_stalk _)
 
 /-- A morphism between spectra of fields has multiplicity one. -/
 @[simp]
@@ -226,6 +235,18 @@ noncomputable def pullback [IsLocallyNoetherian X] (f : X ⟶ Y) :
 lemma pullback_apply [IsLocallyNoetherian X] (f : X ⟶ Y) (α : AlgebraicCycle Y R) (x : X) :
     pullback f α x = α (f x) * pullbackMultiplicity f x :=
   (rfl)
+
+/-- The pullback of a multiple of the fundamental cycle of an irreducible scheme vanishes away from
+the generic points of the source. -/
+lemma pullback_single_genericPoint_apply_of_notMem_genericPoints [IsLocallyNoetherian X]
+    [IrreducibleSpace Y] [DecidableEq Y] (f : X ⟶ Y) (c : R) {x : X} (hx : x ∉ genericPoints X) :
+    pullback f (Function.locallyFinsuppWithin.single (genericPoint Y) c) x = 0 := by
+  rw [pullback_apply, Function.locallyFinsuppWithin.single_apply]
+  split_ifs with hfx
+  · have hY : f x ∈ genericPoints Y := by rw [genericPoints_eq_singleton, hfx]; rfl
+    rw [pullbackMultiplicity_of_not_isFiberGenericPoint f fun hg ↦
+      hx (f.mem_genericPoints_of_isFiberGenericPoint hg hY), Nat.cast_zero, mul_zero]
+  · exact zero_mul _
 
 /-- Along an open immersion, the pullback of cycles is the restriction `α ↦ α ∘ f`. -/
 lemma pullback_eq_comap_of_isOpenImmersion [IsLocallyNoetherian X] (f : X ⟶ Y)

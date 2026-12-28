@@ -29,7 +29,8 @@ interior (`Convex.ae_mem_interior`), so a subset of the convex set agrees almost
 its intersection with the interior (`Convex.inter_interior_ae_eq`), and the interior meets every
 set that the convex set meets in positive measure
 (`Convex.interior_inter_nonempty_of_addHaar_inter_ne_zero`). Restricting Haar measure to a convex
-set agrees with restricting to its interior (`Convex.restrict_eq_restrict_interior`), so weighting
+set agrees with restricting to its interior (`Convex.restrict_eq_restrict_interior`), hence is
+carried by the interior (`Convex.ae_restrict_mem_interior`), so weighting
 `μ.restrict s` by `g` agrees with weighting `μ` by `(interior s).indicator g`
 (`Convex.withDensity_restrict_eq_withDensity_indicator_interior`), is carried by `interior s`
 (`Convex.ae_withDensity_restrict_mem_interior`), and has `(interior s).indicator g` nonzero almost
@@ -99,6 +100,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 theorem Convex.restrict_eq_restrict_interior (hs : Convex ℝ s) (μ : Measure E)
     [IsAddHaarMeasure μ] : μ.restrict s = μ.restrict (interior s) :=
   Measure.restrict_congr_set (interior_ae_eq_of_null_frontier (hs.addHaar_frontier μ)).symm
+
+/-- The restriction of an additive Haar measure on a finite-dimensional real normed space to a
+convex set `s` is carried by `interior s`. The set `s` need not be Borel measurable. -/
+theorem Convex.ae_restrict_mem_interior (hs : Convex ℝ s) (μ : Measure E) [IsAddHaarMeasure μ] :
+    ∀ᵐ x ∂μ.restrict s, x ∈ interior s := by
+  rw [hs.restrict_eq_restrict_interior μ]
+  exact ae_restrict_mem isOpen_interior.measurableSet
 
 /-- Weighting the restriction of an additive Haar measure on a finite-dimensional real normed space
 to a convex set `s` by `g` agrees with weighting the ambient measure by `(interior s).indicator g`.

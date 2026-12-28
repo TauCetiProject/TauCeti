@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.MvPolynomial.PDeriv
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Infinitesimal.InfinitesimallyLinear
 public import TauCeti.RingTheory.Derivation.Ideal
-public import TauCeti.RingTheory.Derivation.Quotient
+public import TauCeti.RingTheory.Derivation.Quotient.Basic
 public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
 
 /-!

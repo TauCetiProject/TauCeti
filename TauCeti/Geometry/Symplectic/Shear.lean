@@ -93,9 +93,8 @@ theorem isSymplectomorphism_linearPlaneShear :
       linearPlaneShear.toLinearEquiv := by
   rw [SymplecticForm.isSymplectomorphism_iff]
   intro v w
-  simp only [ContinuousLinearEquiv.coe_toLinearEquiv, linearPlaneShear_apply,
-    stdSymplecticForm_apply, RCLike.inner_apply, conj_trivial]
-  ring
+  simpa only [ContinuousLinearEquiv.coe_toLinearEquiv, linearPlaneShear_apply,
+    LinearMap.id_apply] using stdSymplecticForm_shear_fst LinearMap.IsSymmetric.id v w
 
 /-- The fixed points of the shear form the line `p = 0`, that is `ℝ × {0}`. -/
 theorem fixedSubmodule_linearPlaneShear :

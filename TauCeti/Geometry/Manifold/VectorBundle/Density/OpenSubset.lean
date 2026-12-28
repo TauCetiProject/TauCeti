@@ -71,20 +71,20 @@ private theorem eventually_openEquiv_apply_trivializationAt_symm_eq (x : U) :
           (y : M) (Module.finBasis ℝ E i)) =
       μ (fun i ↦ (trivializationAt E (TangentSpace I : U → Type _) x).symm
         y (Module.finBasis ℝ E i)) := by
-  filter_upwards [TauCeti.Manifold.eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq
-    (I := I) x,
-    (trivializationAt E (TangentSpace I : U → Type _) x).open_baseSet.mem_nhds
+  filter_upwards [(trivializationAt E (TangentSpace I : U → Type _) x).open_baseSet.mem_nhds
       (mem_baseSet_trivializationAt E (TangentSpace I : U → Type _) x),
     continuousAt_subtypeVal.eventually
       ((trivializationAt E (TangentSpace I : M → Type _) (x : M)).open_baseSet.mem_nhds
         (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (x : M)))]
-      with y hy hyU hyM
+      with y hyU hyM
   intro μ
   apply congrArg μ
   funext i
   simpa only [Trivialization.symmL_apply (trivializationAt E (TangentSpace I : U → Type _) x) hyU,
     Trivialization.symmL_apply (trivializationAt E (TangentSpace I : M → Type _) (x : M)) hyM,
-    TauCeti.Manifold.tangentSpaceOpenEquiv_apply] using (hy (Module.finBasis ℝ E i)).symm
+    TauCeti.Manifold.tangentSpaceOpenEquiv_apply] using
+      (TauCeti.Manifold.tangentSpaceOpenEquiv_symmL_trivializationAt (I := I) x y
+        (Module.finBasis ℝ E i)).symm
 
 private theorem contMDiff_openEquiv_subtypeVal :
     ContMDiff (I.prod 𝓘(ℝ)) (I.prod 𝓘(ℝ)) ∞

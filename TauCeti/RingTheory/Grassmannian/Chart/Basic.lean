@@ -69,6 +69,8 @@ in `TauCeti.RingTheory.Grassmannian.Chart.Transition`.
   kernel of a surjection `A ⊗[R] M → A^k` to the kernel of its base change `B ⊗[R] M → B^k`.
 * `Module.Grassmannian.toSubmodule_chartBasisEquiv_symm`: the point of a basis chart with matrix
   `Φ` is the graph of `-Φ`, spanned by the vectors `Module.Grassmannian.chartGraphVector`.
+* `Module.Grassmannian.ChartAlgebra.subsingleton_of_not_injective`: the coordinate ring of the
+  chart at a family with a repeated vector is zero.
 * `Module.Grassmannian.chartHomEquiv_comp`: `chartHomEquiv` is natural in the algebra.
 * `Module.Grassmannian.chartCorepresentableBy`: the chart subfunctor, on `R`-algebras in the
   universe of `ChartAlgebra R x`, is corepresented by `ChartAlgebra R x`.
@@ -471,6 +473,17 @@ theorem universalLinearMap_apply_self (i : Fin k) :
   rw [← Ideal.Quotient.mk_eq_mk_iff_sub_mem] at h
   simpa [universalLinearMap, Pi.single_apply, apply_ite (algebraMap R _)] using h
 
+/-- If `x` repeats a vector, the coordinate ring of the chart at `x` is zero: the `x i` are not a
+basis of any quotient over a nonzero ring. -/
+theorem subsingleton_of_not_injective {x : Fin k → M} (hx : ¬ Function.Injective x) :
+    Subsingleton (ChartAlgebra R x) := by
+  by_contra h
+  rw [not_subsingleton_iff_nontrivial] at h
+  refine hx fun i j hij ↦ ?_
+  have hsingle := (universalLinearMap_apply_self R x i).symm.trans <|
+    (congrArg _ hij).trans (universalLinearMap_apply_self R x j)
+  simpa [Pi.single_apply] using congrFun hsingle i
+
 /-- `R`-algebra maps out of `ChartAlgebra R x` are determined by their values on the universal
 point. The target need not be commutative. -/
 theorem hom_ext {A : Type*} [Semiring A] [Algebra R A] {g g' : ChartAlgebra R x →ₐ[R] A}
@@ -604,6 +617,15 @@ noncomputable def chartCorepresentableBy (x : Fin k → M) :
   homEquiv {A} := ConcreteCategory.homEquiv.trans (chartHomEquiv R x A.carrier)
   -- `(chartFunctor R x).toFunctor.map f` acts on underlying points as `map f.hom`
   homEquiv_comp f g := Subtype.ext <| by exact chartHomEquiv_comp x f.hom g.hom
+
+/-- The corepresenting equivalence sends a map to the chart point that `chartHomEquiv` attaches to
+it. -/
+-- Use this lemma as a named rewrite: `Subfunctor.toFunctor_obj` rewrites the dependent
+-- type of `homEquiv` during simplification, so the left-hand side fails simpNF.
+theorem chartCorepresentableBy_homEquiv_apply (x : Fin k → M) {A : CommAlgCat.{max u v} R}
+    (g : CommAlgCat.of R (ChartAlgebra R x) ⟶ A) :
+    ((chartCorepresentableBy x).homEquiv g).val = (chartHomEquiv R x A g.hom).val :=
+  (rfl)
 
 end ChartAlgebra
 

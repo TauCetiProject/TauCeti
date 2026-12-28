@@ -48,6 +48,9 @@ uniformizer `ϖ` does not, although its entries are integral and its determinant
 * `TauCeti.GeneralLinear.pointToGeneralLinear_mapValue` and
   `TauCeti.GeneralLinear.pointsMulEquiv_mapValue`: the point identification and the bundled
   equivalence are natural in the value algebra.
+* `TauCeti.GeneralLinear.pointsMulEquiv_pointsFunctor_map` and
+  `TauCeti.GeneralLinear.pointsFunctor_map_pointsMulEquiv_symm`: the same naturality for the maps of
+  `HopfAlgebra.pointsFunctor`.
 * `TauCeti.GeneralLinear.coe_inv_pointsMulEquiv_apply`: the entries of the inverse matrix of a
   point are its values on the antipodes of the generic entries.
 * `TauCeti.GeneralLinear.generalLinearToPoint_apply_mem`: a point of `GLₙ` whose matrix and
@@ -404,6 +407,22 @@ theorem diagonal_mem_range_coe_pointsMulEquiv_mapValue_iff {phi : A →ₐ[R] B}
 end Naturality
 
 section Functor
+
+/-- The equivalence of points and invertible matrices is natural for the maps of the functor of
+points. -/
+theorem pointsMulEquiv_pointsFunctor_map {A B : CommAlgCat.{w} R} (phi : A ⟶ B)
+    (f : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
+    pointsMulEquiv n ((HopfAlgebra.pointsFunctor (H := coordinateHopfAlgebra R n)).map phi f) =
+      Matrix.GeneralLinearGroup.map (phi.hom : A →+* B) (pointsMulEquiv n f) := by
+  rw [HopfAlgebra.pointsFunctor_map_eq_mapValue, pointsMulEquiv_mapValue]
+
+/-- The inverse equivalence is natural for the maps of the functor of points. -/
+theorem pointsFunctor_map_pointsMulEquiv_symm {A B : CommAlgCat.{w} R} (phi : A ⟶ B)
+    (g : Matrix.GeneralLinearGroup (Fin n) A) :
+    (HopfAlgebra.pointsFunctor (H := coordinateHopfAlgebra R n)).map phi
+        ((pointsMulEquiv n).symm g) =
+      (pointsMulEquiv n).symm (Matrix.GeneralLinearGroup.map (phi.hom : A →+* B) g) := by
+  rw [HopfAlgebra.pointsFunctor_map_eq_mapValue, mapValue_pointsMulEquiv_symm_apply]
 
 /-- The group-valued functor sending a commutative `R`-algebra to its general linear group, before
 the universe lift used by `generalLinearFunctor`. -/

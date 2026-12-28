@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.Algebra.Module.LocalizedModule.Lift
 import TauCeti.RingTheory.Finiteness.Action
-import TauCeti.RingTheory.TensorProduct.CentralBaseChange
+import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Basic
 
 /-!
 # Joint eigenvectors of a commutative algebra after scalar extension to a field

@@ -14,7 +14,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.Minimal.Basic
 import Mathlib.Algebra.Category.ModuleCat.Kernels
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import Mathlib.Algebra.Homology.HomologicalComplexLimits
-import Mathlib.Data.Int.Interval
+import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.RingTheory.LocalRing.Module
 
@@ -279,14 +279,8 @@ theorem exists_isMinimal_homotopyEquiv (C : CochainComplex (ModuleCat.{v} R) ℤ
     ∃ (N : CochainComplex (ModuleCat.{v} R) ℤ) (e : HomotopyEquiv N C),
       N.IsMinimal ∧ e.hom ≫ e.inv = 𝟙 N ∧ N.IsStrictlyGE a ∧ N.IsStrictlyLE b ∧
         ∀ k, Module.Free R (N.X k) ∧ Module.Finite R (N.X k) := by
-  have hC : {k | ¬ IsZero (C.X k)}.Finite := (Set.finite_Icc a b).subset fun k hk ↦ by
-    by_contra h
-    simp only [Set.mem_Icc, not_and_or, not_le] at h
-    rcases h with h | h
-    · exact hk (C.isZero_of_isStrictlyGE a k h)
-    · exact hk (C.isZero_of_isStrictlyLE b k h)
-  obtain ⟨N, e, hN, he, hzero, hfree⟩ :=
-    HomologicalComplex.exists_isMinimal_homotopyEquiv (fun k ↦ by simp) C hC
+  obtain ⟨N, e, hN, he, hzero, hfree⟩ := HomologicalComplex.exists_isMinimal_homotopyEquiv
+    (fun k ↦ by simp) C (C.finite_setOf_not_isZero_X a b)
   refine ⟨N, e, hN, he, (isStrictlyGE_iff N a).2 fun k hk ↦ hzero k
     (C.isZero_of_isStrictlyGE a k hk), (isStrictlyLE_iff N b).2 fun k hk ↦ hzero k
     (C.isZero_of_isStrictlyLE b k hk), hfree⟩

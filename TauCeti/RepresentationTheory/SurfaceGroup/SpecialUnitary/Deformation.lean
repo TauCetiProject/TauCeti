@@ -67,7 +67,8 @@ centralizer of `x` does (`TauCeti.ker_commutatorProductCoboundary_eq_bot`).
 The named carrier `TauCeti.SpecialUnitaryDeformation.SurfaceH1` packages this quotient using
 `TauCeti.SpecialUnitaryDeformation.surfaceCoboundary`, the coboundary with codomain restricted
 to the cocycles. This permits linear maps on cocycles that preserve coboundaries to descend
-using `Submodule.mapQ`.
+using `Submodule.mapQ`. The Euler formula holds for it at every point of every twisted relation
+set (`TauCeti.SpecialUnitaryDeformation.finrank_surfaceH1_add`).
 
 ## References
 
@@ -462,6 +463,16 @@ theorem surfaceCoboundary_injective (hζ : IsPrimitiveRoot ζ r) (x : relationSe
   exact (LinearMap.ker_eq_bot.mp (ker_commutatorProductCoboundary_eq_bot
     (eq_zero_of_commute_relationSet_of_trace_eq_zero hζ x.property)))
       (congrArg Subtype.val h)
+
+/-- **Euler formula for surface deformation cohomology.** At every point of every twisted relation
+set, the dimension of the first deformation cohomology is `(2g - 2)(r² - 1)` corrected by twice
+the dimension of the infinitesimal stabilizer. -/
+theorem finrank_surfaceH1_add (x : relationSet r ζ g) :
+    finrank ℝ (SurfaceH1 x) + 2 * (r * r - 1) =
+      2 * g * (r * r - 1) + 2 * finrank ℝ (LinearMap.ker (commutatorProductCoboundary x.val)) := by
+  unfold SurfaceH1
+  rw [range_surfaceCoboundary]
+  exact finrank_ker_quotient_range_commutatorProductCoboundary_add x.property
 
 /-- At a primitive twist, surface deformation cohomology has dimension `(2g - 2)(r² - 1)`. -/
 theorem finrank_surfaceH1 (hζ : IsPrimitiveRoot ζ r) (x : relationSet r ζ g) :

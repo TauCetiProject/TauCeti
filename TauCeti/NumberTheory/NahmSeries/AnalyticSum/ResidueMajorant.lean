@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.Basic
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Algebra.Ring.QPochhammer.Order
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Bounds
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.RootOfUnity
 import TauCeti.Logic.Equiv.Fin.Basic
@@ -309,19 +310,12 @@ private theorem norm_analyticNahmSum_le_of_le_norm_qPochhammer_mul (D : NahmDatu
         ‖qPochhammer (cexp (2 * π * I * τ.re) * Real.exp (-(2 * π * τ.im)))
           (cexp (2 * π * I * τ.re) * Real.exp (-(2 * π * τ.im))) n‖) :
     ‖analyticNahmSum D τ‖ ≤ c⁻¹ ^ Fintype.card ι * residueMajorant D m (2 * π * τ.im) := by
-  have hq : cexp (2 * π * I * τ) =
-      cexp (2 * π * I * τ.re) * ((Real.exp (-(2 * π * τ.im)) : ℝ) : ℂ) := by
-    rw [ofReal_exp, ← Complex.exp_add]
-    congr 1
-    conv_lhs => rw [← Complex.re_add_im τ]
-    push_cast
-    linear_combination (2 * π * (τ.im : ℂ)) * I_sq
   have hx : Real.exp (-(2 * π * τ.im)) ^ m ^ 2 = Real.exp (-(m ^ 2 * (2 * π * τ.im))) := by
     rw [← Real.exp_natCast_mul]
     push_cast
     ring_nf
   refine norm_analyticNahmSum_le_of_le_norm_qPochhammer D m hτ hc fun n ↦ ?_
-  rw [hq, ← hx]
+  rw [Complex.exp_two_pi_mul_I_mul_eq_exp_re_mul_exp_im, ← hx]
   exact h n
 
 /-- **The Nahm sum near a root of unity.** Let `τ` lie in the upper half-plane, with

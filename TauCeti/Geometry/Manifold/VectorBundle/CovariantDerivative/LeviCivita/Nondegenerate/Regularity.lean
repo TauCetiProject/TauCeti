@@ -14,11 +14,12 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Non
 /-!
 # Regularity of Levi-Civita connections of nondegenerate metrics
 
-A Levi-Civita connection of a smooth symmetric nondegenerate metric is smooth, regardless of
-the signature of the metric. More precisely, on an open set it sends a `C^(n+1)` vector field
-to a `C^n` section of `Hom(TM, TM)`, for every `n ≤ ∞`.
+A Levi-Civita connection of a symmetric nondegenerate metric of class `C^k` is of class `C^n`
+whenever `n + 1 ≤ k` and `n ≤ ∞`, regardless of the signature of the metric. More precisely, on an
+open set it sends a `C^(n+1)` vector field to a `C^n` section of `Hom(TM, TM)`. In particular the
+connection of a smooth metric is smooth, and that of a `C¹` metric is continuous.
 
-This holds jointly in parameters. Let `g_p` be a family of smooth nondegenerate metrics,
+This holds jointly in parameters. Let `g_p` be a family of nondegenerate metrics,
 parametrized by a manifold `P` and jointly `C^(n+1)` in `(p, x)`, and let `∇ᵖ` be a Levi-Civita
 connection of `g_p` for each `p`. For a vector field `Y` which is `C^(n+1)` on an open set `u`,
 the map `(p, x) ↦ ∇ᵖY(x)` into `Hom(TM, TM)` is `C^n` on `P × u`. Applied to the vector fields of
@@ -29,10 +30,11 @@ family.
 The Koszul formula gives regularity of the contractions of the connection with the metric,
 jointly in the parameter by `TauCeti.Manifold.contMDiffOn_koszulBilinear_family`.
 Testing those covectors on a chart-local frame proves their regularity as bundle sections over
-`P × M`; the fibrewise inverses of the metrics, which are jointly smooth, then recover the vectors
-themselves. This supplies the native `ContMDiffCovariantDerivative` interface without imposing
-positivity or choosing an auxiliary Riemannian metric. The result applies to any Levi-Civita
-connection and does not constrain its junk values on vector fields that are not differentiable.
+`P × M`; the fibrewise inverses of the metrics, which are jointly `C^(n+1)`, then recover the
+vectors themselves. This supplies the native `ContMDiffCovariantDerivative` interface without
+imposing positivity or choosing an auxiliary Riemannian metric. The result applies to any
+Levi-Civita connection and does not constrain its junk values on vector fields that are not
+differentiable.
 
 ## Main results
 
@@ -44,7 +46,8 @@ In the namespace `TauCeti.Manifold`:
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * `IsLeviCivitaConnection.contMDiffOn`: regularity of the hom-bundle section `∇Y`.
-* `IsLeviCivitaConnection.contMDiffCovariantDerivative`: smoothness in the native class form.
+* `IsLeviCivitaConnection.contMDiffCovariantDerivative`: the same regularity in the native class
+  form.
 
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetricFamily`:
 
@@ -84,7 +87,7 @@ section Family
 variable {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
   {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP}
   {P : Type*} [TopologicalSpace P] [ChartedSpace HP P] [IsManifold IP 1 P]
-  {g : P → ContMDiffNondegenerateMetric (I := I) (M := M)}
+  {k : ℕ∞ω} {g : P → ContMDiffNondegenerateMetric (I := I) (M := M) k}
   {cov : P → CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
 
 /-- Levi-Civita connections of a family of nondegenerate metrics, jointly `C^(n+1)` in the
@@ -224,13 +227,13 @@ end Family
 
 namespace ContMDiffNondegenerateMetric
 
-variable {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
+variable {k : ℕ∞ω} {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
 
-/-- On an open set, a Levi-Civita connection of a smooth nondegenerate metric carries a
-`C^(n+1)` vector field to a `C^n` section of `Hom(TM, TM)`, for `n ≤ ∞`. -/
+/-- On an open set, a Levi-Civita connection of a nondegenerate metric of class `C^k` carries a
+`C^(n+1)` vector field to a `C^n` section of `Hom(TM, TM)`, for `n ≤ ∞` and `n + 1 ≤ k`. -/
 theorem IsLeviCivitaConnection.contMDiffOn (h : g.IsLeviCivitaConnection cov)
-    (hn : n ≤ ∞) (hu : IsOpen u)
+    (hn : n ≤ ∞) (hnk : n + 1 ≤ k) (hu : IsOpen u)
     (hY : ContMDiffOn I (I.prod 𝓘(ℝ, E)) (n + 1) (fun y ↦ TotalSpace.mk' E y (Y y)) u) :
     ContMDiffOn I (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] E)
@@ -238,14 +241,16 @@ theorem IsLeviCivitaConnection.contMDiffOn (h : g.IsLeviCivitaConnection cov)
   -- Regard `g` as a constant family over `ℝ` and restrict to the slice through `0`.
   have hfam := contMDiffOn_covariantDerivative_of_isLeviCivitaConnection (IP := 𝓘(ℝ))
     (g := fun _ : ℝ ↦ g) (cov := fun _ ↦ cov) (fun _ ↦ h) hn hu
-    ((g.contMDiff.of_le (by simpa using hn)).comp contMDiff_snd).contMDiffOn hY
+    ((g.contMDiff.of_le hnk).comp contMDiff_snd).contMDiffOn hY
   exact hfam.comp (contMDiffOn_const.prodMk contMDiffOn_id) fun x hx ↦ ⟨mem_univ 0, hx⟩
 
-/-- A Levi-Civita connection of a smooth nondegenerate metric is of class `C^n` for every
-`n ≤ ∞`, in the native covariant-derivative class. In particular it is smooth. -/
+/-- A Levi-Civita connection of a nondegenerate metric of class `C^k` is of class `C^n` for every
+`n ≤ ∞` with `n + 1 ≤ k`, in the native covariant-derivative class. In particular it is smooth when
+the metric is, and continuous when the metric is `C¹`. -/
 theorem IsLeviCivitaConnection.contMDiffCovariantDerivative
-    (h : g.IsLeviCivitaConnection cov) (hn : n ≤ ∞) : ContMDiffCovariantDerivative cov n where
-  contMDiff := ⟨fun hY ↦ h.contMDiffOn hn isOpen_univ hY⟩
+    (h : g.IsLeviCivitaConnection cov) (hn : n ≤ ∞) (hnk : n + 1 ≤ k) :
+    ContMDiffCovariantDerivative cov n where
+  contMDiff := ⟨fun hY ↦ h.contMDiffOn hn hnk isOpen_univ hY⟩
 
 end ContMDiffNondegenerateMetric
 

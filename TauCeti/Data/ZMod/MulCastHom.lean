@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
 # Multiplication by `k` from `ZMod m` to `ZMod (m * k)`
@@ -48,6 +49,8 @@ characters.
   multiplications.
 * `ZMod.natCard_ker_castHom`: for `k ≠ 0` the kernel of the reduction `ZMod n → ZMod k` has
   `Nat.card` equal to `m`; for `m ≠ 0` it has `m` elements.
+* `ZMod.ncard_setOf_castHom_eq`: for `k ≠ 0` every fibre of the reduction `ZMod n → ZMod k` has
+  `Set.ncard` equal to `m`; for `m ≠ 0` it has `m` elements.
 * `ZMod.natCard_ker_compLeft_castHom`: the kernel of the coordinatewise reduction
   `(ZMod n)^σ → (ZMod k)^σ` has `Nat.card` equal to `m ^ |σ|`.
 * `ZMod.castHom_eq_zero_iff_natCast_dvd`: that kernel consists of the multiples of `k`.
@@ -58,6 +61,8 @@ characters.
   in which Hensel-type lifting arguments over `ℤ/pʳ` take place.
 * `ZMod.mul_eq_zero_of_castHom_eq_zero`: for `m ∣ k`, two residues modulo `n` that vanish modulo
   `k` have product zero.
+* `ZMod.exact_nsmul_castHom`: for `d ∣ n`, the kernel of the reduction `ZMod n → ZMod d` is
+  `d • ZMod n`.
 * `ZMod.filter_castHom_eq_and_not_isUnit`: for a prime `k` not dividing `m`, the only non-unit
   modulo `n` reducing to a unit `t` modulo `m` is `k (k⁻¹ t)`.
 -/
@@ -237,6 +242,19 @@ theorem castHom_eq_zero_iff_natCast_dvd (z : ZMod n) :
   · rintro ⟨c, rfl⟩
     rw [map_mul, map_natCast, natCast_self, zero_mul]
 
+/-- **The kernel of the reduction `ZMod n → ZMod d` is `d • ZMod n`** for `d ∣ n`: the sequence
+`ZMod n → ZMod n → ZMod d` of multiplication by `d` and the reduction is exact. -/
+theorem exact_nsmul_castHom {d : ℕ} (hd : d ∣ n) :
+    Function.Exact (d • AddMonoidHom.id (ZMod n)) (castHom hd (ZMod d)) := by
+  obtain ⟨m, rfl⟩ := hd
+  intro x
+  rw [Set.mem_range]
+  refine (castHom_eq_zero_iff_natCast_dvd d (mul_comm m d) x).trans
+    ⟨fun ⟨y, hy⟩ ↦ ⟨y, ?_⟩, fun ⟨y, hy⟩ ↦ ⟨y, ?_⟩⟩
+  · simp [hy, nsmul_eq_mul]
+  · rw [← hy]
+    simp [nsmul_eq_mul]
+
 /-- **The kernel of the reduction `ZMod n → ZMod k` is the annihilator of `m`** for `n = m * k`
 and `m ≠ 0`: `m * z` vanishes modulo `m * k` exactly when `z` vanishes modulo `k`. -/
 theorem natCast_mul_eq_zero_iff (hm : m ≠ 0) (z : ZMod n) :
@@ -267,6 +285,23 @@ theorem mul_eq_zero_of_castHom_eq_zero (hmk : m ∣ k) {x y : ZMod n}
     (hy : castHom (Dvd.intro_left m h) (ZMod k) y = 0) : x * y = 0 := by
   rw [← Ideal.mem_bot, ← ker_castHom_sq_eq_bot k h hmk, pow_two]
   exact Ideal.mul_mem_mul (RingHom.mem_ker.2 hx) (RingHom.mem_ker.2 hy)
+
+/-- For `n = m * k` and `k ≠ 0`, every fibre of the reduction `ZMod n → ZMod k` has `Set.ncard`
+equal to `m`: it is a translate of the kernel. For `m ≠ 0` it therefore has exactly `m` elements;
+for `m = 0` it is infinite and both sides are `0`. Its `Finset` form, for nonzero
+moduli, is `ZMod.card_filter_castHom_eq`. -/
+theorem ncard_setOf_castHom_eq (hk : k ≠ 0) (y : ZMod k) :
+    {x : ZMod n | castHom (Dvd.intro_left m h) (ZMod k) x = y}.ncard = m := by
+  obtain ⟨x₀, hx₀⟩ := ZMod.ringHom_surjective (castHom (Dvd.intro_left m h) (ZMod k)) y
+  have hfib := AddMonoidHom.card_fiber_eq_card_ker
+    (castHom (Dvd.intro_left m h) (ZMod k) : ZMod n →+ ZMod k) (a := x₀) (b := y)
+    (by simpa using hx₀)
+  simp only [AddMonoidHom.coe_ofClass] at hfib
+  rw [Set.ncard_ofPred, hfib]
+  -- The additive kernel and the kernel ideal have the same elements.
+  exact (Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ by
+    rw [AddMonoidHom.mem_ker, RingHom.mem_ker, AddMonoidHom.coe_ofClass])).trans
+    (natCard_ker_castHom k h hk)
 
 /-- **The non-unit in a fibre over a unit.** For a prime `k` not dividing `m`, `n = m * k` and a
 unit `t` modulo `m`, exactly one residue modulo `n` reducing to `t` modulo `m` is not a unit: the

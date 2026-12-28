@@ -68,7 +68,7 @@ open _root_.AlgebraicGeometry
 variable {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimension 1 f]
   [GeometricallyConnected f] {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S)
 
-open scoped FieldValuedPullback in
+open scoped PullbackFirstProjection FieldValuedPullback in
 /-- **The Abel–Jacobi map separates the points of a field-valued fibre of positive genus.** Let
 `f : X ⟶ S` be a smooth proper geometrically connected morphism of relative dimension one with a
 section `x₀`, and let `ξ : Spec K ⟶ S` be a point with values in a field. If the first cohomology
@@ -81,7 +81,7 @@ theorem abelJacobiMap_app_injective_of_nontrivial_cohomology {K : Type u} [Field
     Function.Injective ((abelJacobiMap f hx₀).app (Opposite.op (Over.mk ξ))) := by
   rintro ⟨x⟩ ⟨y⟩ hxy
   rw [abelJacobiMap_app_apply, abelJacobiMap_app_apply, div_left_inj, abelMap_app_apply,
-    abelMap_app_apply] at hxy
+    abelMap_app_apply, divisorBundleClass_def, divisorBundleClass_def] at hxy
   -- Line bundles on `Spec K` are trivial, so the quotient by `Pic(Spec K)` is injective.
   obtain ⟨c, hc⟩ := QuotientGroup.eq.mp hxy
   rw [Subsingleton.elim (α := LineBundleClass (Spec (.of K))) c 1, map_one, eq_comm,

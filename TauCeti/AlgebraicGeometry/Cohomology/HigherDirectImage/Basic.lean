@@ -66,6 +66,6 @@ theorem isZero_higherDirectImage_of_isEmpty (f : X ⟶ Y) [IsEmpty X]
   rw [Scheme.Modules.isZero_iff_subsingleton_sections]
   intro W
   have : IsEmpty W := ⟨fun x ↦ isEmptyElim x.val⟩
-  exact ⟨Scheme.Modules.section_ext_of_isEmpty⟩
+  infer_instance
 
 end AlgebraicGeometry.Scheme.Hom

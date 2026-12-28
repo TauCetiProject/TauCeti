@@ -129,6 +129,18 @@ theorem conductor_eq_top_iff (O : NumberFieldOrder K) :
   rw [(conductor_eq_top_iff_toRingOfIntegers_eq_top _).mp h,
     (conductor_eq_top_iff_toRingOfIntegers_eq_top _).mp conductor_maximal]
 
+/-- In a nonmaximal order, a nonzero conductor element generates a strictly smaller ideal
+than the contraction of the conductor. -/
+theorem span_singleton_lt_comap_conductor {O : NumberFieldOrder K}
+    (hO : O ≠ maximalNumberFieldOrder K) {x : O.toRingOfIntegers} (hx : x ≠ 0)
+    (hmem : (x : 𝓞 K) ∈ O.conductor) :
+    Ideal.span {x} < O.conductor.comap O.toRingOfIntegers.val.toRingHom := by
+  have hproper : O.toRingOfIntegers.toSubring ≠ ⊤ := fun h ↦
+    hO (O.conductor_eq_top_iff.mp (Subring.conductor_eq_top_iff.mpr h))
+  have hx' : (x : 𝓞 K) ≠ 0 := fun h ↦ hx (Subtype.ext h)
+  exact Subring.span_singleton_lt_comap_conductor hproper (x := x)
+    (mem_nonZeroDivisors_of_ne_zero hx') hmem
+
 end NumberFieldOrder
 
 end TauCeti.GlobalNumberFields

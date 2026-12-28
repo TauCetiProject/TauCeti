@@ -160,13 +160,14 @@ theorem pullbackFst_pullbackMap_apply (g : E ⟶ F) (x : (E.pullback T).Ring) :
 
 @[simp]
 theorem pullbackMap_id : pullbackMap T (𝟙 E) = 𝟙 (E.pullback T) := by
-  apply Hom.toAlgHom_injective
+  apply AlgExtensionHom.ext
   apply AlgHom.pullback_hom_ext <;> ext x <;> simp [pullbackMap]
 
 @[simp]
 theorem pullbackMap_comp {G : SquareZeroExtension.{w} A B M} (g : E ⟶ F) (h : F ⟶ G) :
     pullbackMap T (g ≫ h) = pullbackMap T g ≫ pullbackMap T h := by
-  apply Hom.toAlgHom_injective
+  apply AlgExtensionHom.ext
+  rw [AlgExtensionHom.comp_toAlgHom]
   apply AlgHom.pullback_hom_ext <;> ext x <;> simp [pullbackMap]
 
 end TauCeti.SquareZeroExtension

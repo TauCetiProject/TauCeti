@@ -55,40 +55,27 @@ attribute [local instance] preservesBinaryBiproducts_of_preservesBiproducts
 /-- The basis of the direct sum `M ⊞ N` indexed by `ι ⊕ κ`, made of the images of the bases
 `b` and `c` under the two inclusions (`biprodBasis_inl`, `biprodBasis_inr`). -/
 def biprodBasis : Basis (ι ⊕ κ) R (M ⊞ N).carrier :=
-  (b.prod c).map ((forget σ).mapBiprod M N ≪≫
-    ModuleCat.biprodIsoProd ((forget σ).obj M) ((forget σ).obj N)).toLinearEquiv.symm
+  (b.prod c).map ((forget σ).mapBiprodLinearEquiv M N).symm
 
--- The carrier of `(forget σ).obj M` is `M.carrier` only after unfolding `forget`, so rewriting
--- elements across the identification used by `biprodBasis` fails. Each proof computes the
--- inclusion followed by that identification as a morphism of modules with
--- `biprod.map_lift_mapBiprod` and `ModuleCat.biprod_lift_comp_biprodIsoProd_hom`, and only then
--- evaluates it at the basis vector. The final term check identifies the two carriers, and the
--- value `((forget σ).map (𝟙 M)) (b i)` with `b i`, by unfolding.
+-- In both formulas the final equality identifies the action of the forgetful functor
+-- on the inclusion with its underlying linear map.
 @[simp]
 theorem biprodBasis_inl (i : ι) :
     biprodBasis b c (Sum.inl i) = (biprod.inl : M ⟶ M ⊞ N).hom.f (b i) := by
-  have h : (forget σ).map (biprod.inl : M ⟶ M ⊞ N) ≫
-      ((forget σ).mapBiprod M N ≪≫ ModuleCat.biprodIsoProd _ _).hom =
-        ModuleCat.ofHom (((forget σ).map (𝟙 M)).hom.prod ((forget σ).map (0 : M ⟶ N)).hom) := by
-    rw [← show biprod.lift (𝟙 M) 0 = (biprod.inl : M ⟶ M ⊞ N) by simp [biprod.lift_eq],
-      Iso.trans_hom, ← Category.assoc, biprod.map_lift_mapBiprod,
-      ModuleCat.biprod_lift_comp_biprodIsoProd_hom]
-  have hb : b.prod c (Sum.inl i) = (b i, 0) := by simp
-  exact (Basis.map_apply _ _ _).trans
-    ((LinearEquiv.symm_apply_eq _).mpr (hb.trans (ConcreteCategory.congr_hom h (b i)).symm))
+  have hp : b.prod c (Sum.inl i) = (b i, 0) := by simp
+  refine (Basis.map_apply _ _ _).trans ((congrArg _ hp).trans ?_)
+  refine ((forget σ).mapBiprodLinearEquiv_symm_apply M N (b i, 0)).trans ?_
+  simp only [map_zero, add_zero]
+  rfl
 
 @[simp]
 theorem biprodBasis_inr (k : κ) :
     biprodBasis b c (Sum.inr k) = (biprod.inr : N ⟶ M ⊞ N).hom.f (c k) := by
-  have h : (forget σ).map (biprod.inr : N ⟶ M ⊞ N) ≫
-      ((forget σ).mapBiprod M N ≪≫ ModuleCat.biprodIsoProd _ _).hom =
-        ModuleCat.ofHom (((forget σ).map (0 : N ⟶ M)).hom.prod ((forget σ).map (𝟙 N)).hom) := by
-    rw [← show biprod.lift 0 (𝟙 N) = (biprod.inr : N ⟶ M ⊞ N) by simp [biprod.lift_eq],
-      Iso.trans_hom, ← Category.assoc, biprod.map_lift_mapBiprod,
-      ModuleCat.biprod_lift_comp_biprodIsoProd_hom]
-  have hc : b.prod c (Sum.inr k) = (0, c k) := by simp
-  exact (Basis.map_apply _ _ _).trans
-    ((LinearEquiv.symm_apply_eq _).mpr (hc.trans (ConcreteCategory.congr_hom h (c k)).symm))
+  have hp : b.prod c (Sum.inr k) = (0, c k) := by simp
+  refine (Basis.map_apply _ _ _).trans ((congrArg _ hp).trans ?_)
+  refine ((forget σ).mapBiprodLinearEquiv_symm_apply M N (0, c k)).trans ?_
+  simp only [map_zero, zero_add]
+  rfl
 
 variable [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
@@ -206,6 +193,25 @@ theorem systemMatrix_extendScalars :
       algebra_compatible_smul S, RingHom.algebraMap_toAlgebra]
   exact (congrArg ((extendScalars f h).obj M).frobenius (b.baseChange_apply S i)).trans
     ((extendScalars_frobenius_tmul f h M 1 (b i)).trans key)
+
+variable (M)
+
+/-- A family is fixed after scalar extension exactly when its matrix of columns `X` in
+the extended basis solves `f(A⁻¹) * σ'(X) = X`, where `A` is the original system matrix. -/
+theorem forall_extendScalars_frobenius_eq_self_iff :
+    letI := f.toAlgebra
+    ∀ v : κ → ((extendScalars f h).obj M).carrier,
+      (∀ i, ((extendScalars f h).obj M).frobenius (v i) = v i) ↔
+        f.mapMatrix ((M.systemMatrix b)⁻¹).val *
+          ((b.baseChange S).toMatrix v).map σ' = (b.baseChange S).toMatrix v := by
+  let := f.toAlgebra
+  intro v
+  -- The carrier unfolds to S ⊗[R] M.carrier. Rewriting that dependent type would
+  -- also transport the module structure, so supply the extended basis directly.
+  have hfixed := ((extendScalars f h).obj M).forall_frobenius_eq_self_iff (b.baseChange S) v
+  rw [M.systemMatrix_extendScalars b f h, ← map_inv] at hfixed
+  simp only [Matrix.GeneralLinearGroup.map, Units.coe_map, RingHom.coe_toMonoidHom] at hfixed
+  exact hfixed
 
 end ExtendScalars
 

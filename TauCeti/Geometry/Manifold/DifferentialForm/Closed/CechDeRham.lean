@@ -167,7 +167,7 @@ private theorem cutoffPrimitive_sub_cutoffPrimitive {i j : ι} {y : B} (hi : y �
     (hj : y ∈ U j) (hfi : f i y = 1) (hfj : f j y = 1) :
     cutoffPrimitive c ρ f j y - cutoffPrimitive c ρ f i y = sectionRep (c.val i j) y := by
   -- The cocycle `(a, b) ↦ c b a` is split by the partition of unity.
-  have h := hρ.toPartitionOfUnity.eq_finsum_smul_sub_smul_finsum_smul (F := F →L[ℝ] ℝ)
+  have h := hρ.toPartitionOfUnity.eq_finsum_smul_sub_smul_finsum_smul (F := fun _ ↦ F →L[ℝ] ℝ)
     (ψ := fun _ _ _ ↦ (1 : ℝ)) (ξ := fun a b z ↦ sectionRep (c.val b a) z)
     (fun a b k z hz ↦ (congrArg (sectionRep (c.val b a) z + ·) (one_smul ℝ _)).trans
       (eq_sub_iff_add_eq.1 (sectionRep_sub_sectionRep (c := c) hz.2 hz.1.2 hz.1.1).symm))

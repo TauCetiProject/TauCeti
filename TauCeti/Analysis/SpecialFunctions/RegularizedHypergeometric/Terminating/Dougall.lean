@@ -284,8 +284,6 @@ private lemma coeff_dougallTerm (k l : ℕ) (a b c g : R) :
         ((ascPochhammer R l).eval (a + (k + l : ℕ) + 1 + k) *
           (ascPochhammer R l).eval (a - b + 1 + k) *
           (ascPochhammer R l).eval (a - c + 1 + k))) := by
-  have hC (m : ℕ) (x : R) : C ((ascPochhammer R m).eval x) = (ascPochhammer R[X] m).eval (C x) := by
-    rw [← ascPochhammer_map C, eval_map_apply]
   have hf : C a - (C g - X) + 1 + (k : R[X]) = X + C (a - g + 1 + k) := by
     simp only [C_sub, C_add, C_1, C_eq_natCast]
     ring
@@ -296,7 +294,8 @@ private lemma coeff_dougallTerm (k l : ℕ) (a b c g : R) :
       t * (A * B * G) * (P * Q * S) * (Y * Z * (T * U)) := by ring
   rw [← coeff_dougall_product _ k l g (a + 1 + k) (a - g + 1 + k), dougallTerm,
     Nat.add_sub_cancel_left, hf, hd, hmul]
-  simp only [C_mul, C_pow, C_neg, C_1, hC, C_add, C_sub, C_eq_natCast, C_ofNat]
+  simp only [C_mul, C_pow, C_neg, C_1, C.map_ascPochhammer_eval, C_add, C_sub,
+    C_eq_natCast, C_ofNat]
 
 /-- Dougall's sum with cleared denominators, stated with `dougallTerm`. -/
 private lemma sum_dougallTerm (n : ℕ) {a b c d f : R} (h : 2 * a + 1 = b + c + d + f - n) :
@@ -354,8 +353,6 @@ theorem sum_neg_one_pow_mul_choose_ascPochhammer_rogersDougall (n : ℕ) (a b c 
           (ascPochhammer R (n - k)).eval (a - b + 1 + k) *
           (ascPochhammer R (n - k)).eval (a - c + 1 + k)) =
       (ascPochhammer R (2 * n + 1)).eval a * (ascPochhammer R n).eval (a - b - c + 1) := by
-  have hC (m : ℕ) (x : R) : (ascPochhammer R[X] m).eval (C x) = C ((ascPochhammer R m).eval x) := by
-    rw [← ascPochhammer_map C, eval_map_apply]
   -- the limit `d → ∞`: in Dougall's sum over `R[X]`, with `d = X` and `f = g - X`, compare the
   -- coefficients of `X ^ (2n)`
   set g := 2 * a + 1 + n - b - c with hg
@@ -370,7 +367,8 @@ theorem sum_neg_one_pow_mul_choose_ascPochhammer_rogersDougall (n : ℕ) (a b c 
         (ascPochhammer R n).eval (a - b - c + 1))) *
         ((ascPochhammer R[X] n).eval (C (a - b + 1) - X) *
           (ascPochhammer R[X] n).eval (C (a - c + 1) - X)) := by
-    simp only [C_mul, C_pow, C_neg, C_1, ← hC, C_sub, C_add, sub_add_eq_add_sub _ X, mul_assoc]
+    simp only [C_mul, C_pow, C_neg, C_1, C.map_ascPochhammer_eval, C_sub, C_add,
+      sub_add_eq_add_sub _ X, mul_assoc]
   have h' := congrArg (fun p : R[X] ↦ p.coeff (2 * n)) (h.trans hval)
   simp only [finsetSum_coeff, coeff_dougall_value] at h'
   rw [← neg_one_pow_mul_neg_one_pow_mul n (_ * _), ← h', mul_sum]
