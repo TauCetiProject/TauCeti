@@ -30,6 +30,9 @@ gives the real zero terms `TauCeti.IsotropicSplitting.realZeroTerm` and
 
 * `TauCeti.IsotropicSplitting.IsAdapted.zeroTerm_realIntegrated`: the zero term `ev` on a real
   insertion is `ev(v ⊗ f) = v[0] ⊗ ev(pr_∞ f)`.
+* `TauCeti.IsotropicSplitting.IsAdapted.realZeroTerm_apply_eq_smul`: operators acting on real
+  insertions through the Fock vector and intertwined by the zero term up to `c` are intertwined
+  by the real zero term up to `c`.
 * `TauCeti.IsotropicSplitting.IsAdapted.realZeroTerm_vacuum`: the real zero term fixes the vacuum.
 * `TauCeti.IsotropicSplitting.IsAdapted.hasFiniteMoments_realZeroTerm`: it keeps finite moments.
 * `TauCeti.IsotropicSplitting.IsAdapted.exists_hasFiniteMoments_realZeroTerm_eq`: every Fock
@@ -111,6 +114,30 @@ theorem IsAdapted.zeroTerm_realIntegrated
         (D.zeroTerm W μ θ θ₀ (W.projReal s f)) := by
   rw [← slice_zero, IsAdapted.realZeroTerm_def]
   exact hg.apply_zero_realIntegrated W h₄ h₇ _ _ v f
+
+/-- **Intertwining through the real zero term.** Let `A`, `B` be maps on the Fock spaces of
+`V` and `V₀`, and `P`, `Q` maps on `𝒮(V)` and `𝒮(V₀)` that act on real insertions through
+the Fock vector: `P(v ⊗ f) = A v ⊗ f` and `Q(v ⊗ f) = B v ⊗ f`. If the zero term `ev` of `D`
+satisfies `ev ∘ P = c • Q ∘ ev`, then the real zero term satisfies `(A v)[0] = c • B (v[0])`. -/
+theorem IsAdapted.realZeroTerm_apply_eq_smul
+    {A : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s) →
+      Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)}
+    {B : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s₀) →
+      Fock.FockSpace (Fock.blockSign (InfinitePlace E) s₀)}
+    {P : W.spaceOfData s → W.spaceOfData s} {Q : W.spaceOfData s₀ → W.spaceOfData s₀}
+    (c : ℂ) (hP : ∀ v f, P (W.realIntegrated s v f) = W.realIntegrated s (A v) f)
+    (hQ : ∀ v f, Q (W.realIntegrated s₀ v f) = W.realIntegrated s₀ (B v) f)
+    (hPQ : ∀ f, D.zeroTerm W μ θ θ₀ (P f) = c • Q (D.zeroTerm W μ θ θ₀ f))
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
+    hg.realZeroTerm W h₄ h₇ μ hθ h_ne hθ₀ (A v) =
+      c • B (hg.realZeroTerm W h₄ h₇ μ hθ h_ne hθ₀ v) := by
+  -- Both sides, inserted against `ev(pr_∞ vac)`, are `ev(P(v ⊗ vac))`; such insertions determine
+  -- the Fock vector.
+  refine hg.eq_of_realIntegrated_apply_zero_dataWeilRep_projReal W h₄ h₇
+    (D.isMixedLaw_slice W μ hθ hθ₀) (D.slice_zero_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne) ?_
+  rw [map_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply, slice_zero,
+    ← hg.zeroTerm_realIntegrated W h₄ h₇ μ hθ h_ne hθ₀, ← hP, hPQ,
+    hg.zeroTerm_realIntegrated W h₄ h₇ μ hθ h_ne hθ₀, hQ, map_smul, _root_.smul_apply]
 
 /-- **The real zero term fixes the vacuum.** -/
 @[simp]

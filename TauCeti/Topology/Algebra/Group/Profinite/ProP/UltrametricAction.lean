@@ -46,9 +46,9 @@ field.
 
 * `TauCeti.isProP_closedZpowers_of_norm_map_div_self_sub_one_lt_one` and
   `TauCeti.tendsto_pow_pow_apply_of_norm_map_div_self_sub_one_lt_one`: under the same field
-  and continuity hypotheses for a compact group, a single element acting trivially on leading
-  terms generates a closed pro-`p` subgroup if the action is faithful. Its `p`-power powers
-  converge pointwise even without faithfulness.
+  and continuity hypotheses, an element with compact cyclic closure acting trivially on
+  leading terms generates a closed pro-`p` subgroup if the action is faithful. Its `p`-power
+  iterates converge pointwise even without faithfulness.
 
 ## References
 
@@ -63,17 +63,6 @@ variable {G : Type*} [Group G] {M : Type*} [NormedAddCommGroup M] [IsUltrametric
   [DistribMulAction G M]
 
 variable [TopologicalSpace G]
-
-/-- A faithful action by field automorphisms with continuous orbit maps on an ultrametric
-normed field forces the acting group to be totally disconnected. -/
-private theorem totallyDisconnectedSpace_of_continuous_orbit {C : Type*}
-    [NormedField C] [IsUltrametricDist C] (ρ : G →* (C ≃+* C))
-    (hρ : Function.Injective ρ) (hcont : ∀ x : C, Continuous fun g : G ↦ ρ g x) :
-    TotallyDisconnectedSpace G := by
-  let _ : MulSemiringAction G C := MulSemiringAction.compHom C ρ
-  have : FaithfulSMul G C := ⟨fun {g h} hgh ↦ hρ (RingEquiv.ext hgh)⟩
-  -- The action from compHom is evaluation by ρ.
-  exact .of_continuous_smul hcont
 
 variable [IsTopologicalGroup G] [CompactSpace G]
 
@@ -162,12 +151,13 @@ theorem isProP_of_norm_map_div_self_sub_one_lt_one {p : ℕ} (hp : p.Prime) {C :
     (hρ : Function.Injective ρ) (hcont : ∀ x : C, Continuous fun g : G ↦ ρ g x)
     {P : Subgroup G} (hP : ∀ g ∈ P, ∀ x : C, x ≠ 0 → ‖ρ g x / x - 1‖ < 1) : IsProP p P := by
   have : Fact p.Prime := ⟨hp⟩
+  have : TotallyDisconnectedSpace G := .of_injective_continuous_apply
+    (fun g x ↦ ρ g x) (fun _ _ h ↦ hρ (RingEquiv.ext (congrFun h))) hcont
   let _ : MulSemiringAction G C := MulSemiringAction.compHom C ρ
   -- This is the definition of the action.
   have hsmul (g : G) (x : C) : g • x = ρ g x := rfl
   simp only [← hsmul] at hcont hP
   have : FaithfulSMul G C := ⟨fun {g h} hgh ↦ hρ (RingEquiv.ext hgh)⟩
-  have : TotallyDisconnectedSpace G := .of_continuous_smul hcont
   -- Open balls are closed, so the bound extends to the closure of `P`, which is compact.
   rw [← P.isProP_topologicalClosure_iff]
   have hP' (g : G) (hg : g ∈ P.topologicalClosure) (x : C) (hx : x ≠ 0) :
@@ -190,82 +180,76 @@ theorem isProP_of_norm_map_div_self_sub_one_lt_one {p : ℕ} (hp : p.Prime) {C :
     exact mul_lt_of_lt_one_left (norm_pos_iff.mpr hx)
       (hP' g g.property x hx)
 
-/-- Field automorphisms that preserve the leading term of every nonzero element. -/
-private def wildAutomorphisms (C : Type*) [NormedField C] [IsUltrametricDist C] :
-    Subgroup (C ≃+* C) where
-  carrier := {b | ∀ y : C, y ≠ 0 → ‖b y - y‖ < ‖y‖}
-  one_mem' := by
-    intro y hy
-    rw [RingAut.one_apply, sub_self, norm_zero]
-    exact norm_pos_iff.mpr hy
-  mul_mem' := by
-    intro b c hb hc y hy
-    rw [RingAut.mul_apply, ← dist_eq_norm]
-    have hcy := hc y hy
-    have he := IsUltrametricDist.norm_eq_of_norm_sub_lt_left
-      ((norm_sub_rev y (c y)).trans_lt hcy)
-    refine (dist_triangle_max (b (c y)) (c y) y).trans_lt ?_
-    rw [max_lt_iff, dist_eq_norm, dist_eq_norm]
-    refine ⟨?_, hcy⟩
-    rw [he]
-    exact hb _ ((map_ne_zero _).mpr hy)
-  inv_mem' := by
-    intro b hb y hy
-    rw [RingAut.inv_apply]
-    have hby := hb (b.symm y) ((map_ne_zero _).mpr hy)
-    rw [RingEquiv.apply_symm_apply] at hby
-    have he := IsUltrametricDist.norm_eq_of_norm_sub_lt_left
-      ((norm_sub_rev _ _).trans_lt hby)
-    rw [norm_sub_rev, ← he]
-    exact hby
-
-/-- Let a compact group act faithfully on an ultrametric normed field by field
-automorphisms with continuous orbit maps. If the prime `p` has norm less than one
-and `g` acts trivially on leading terms, the closed cyclic subgroup of `g` is pro-`p`. -/
+omit [CompactSpace G] in
+/-- Let a group act faithfully on an ultrametric normed field with continuous orbit maps.
+If the prime `p` has norm less than one and `g` acts trivially on leading terms, its
+compact closed cyclic subgroup is pro-`p`. -/
 theorem isProP_closedZpowers_of_norm_map_div_self_sub_one_lt_one
     {p : ℕ} (hp : p.Prime) {C : Type*}
     [NormedField C] [IsUltrametricDist C] (hpC : ‖(p : C)‖ < 1)
     (ρ : G →* (C ≃+* C)) (hρ : Function.Injective ρ)
     (hcont : ∀ x : C, Continuous fun a : G ↦ ρ a x) (g : G)
+    (hc : IsCompact (closedZpowers g : Set G))
     (hg : ∀ x : C, x ≠ 0 → ‖ρ g x / x - 1‖ < 1) :
     IsProP p (closedZpowers g) := by
-  have : TotallyDisconnectedSpace G := totallyDisconnectedSpace_of_continuous_orbit ρ hρ hcont
-  rw [closedZpowers_def, Subgroup.isProP_topologicalClosure_iff]
-  apply isProP_of_norm_map_div_self_sub_one_lt_one hp hpC ρ hρ hcont
-  have hz : Subgroup.zpowers g ≤ (wildAutomorphisms C).comap ρ := by
-    apply Subgroup.zpowers_le.mpr
-    intro x hx
-    simpa only [div_sub_one hx, norm_div, div_lt_one (norm_pos_iff.mpr hx)] using hg x hx
-  intro a ha x hx
-  rw [div_sub_one hx, norm_div, div_lt_one (norm_pos_iff.mpr hx)]
-  exact hz ha x hx
+  let H := closedZpowers g
+  let a : H := ⟨g, mem_closedZpowers g⟩
+  let σ := ρ.comp H.subtype
+  have : CompactSpace H := isCompact_iff_compactSpace.mp hc
+  have hi : Function.Injective σ := fun _ _ h ↦ Subtype.ext (hρ h)
+  have he : ∀ x : C, Continuous fun b : H ↦ σ b x :=
+    fun x ↦ (hcont x).comp continuous_subtypeVal
+  have : TotallyDisconnectedSpace H := .of_injective_continuous_apply
+    (fun b x ↦ σ b x) (fun _ _ h ↦ hi (RingEquiv.ext (congrFun h))) he
+  have hz : Subgroup.zpowers a ≤ (wildAutomorphisms C).comap σ :=
+    Subgroup.zpowers_le.mpr (mem_wildAutomorphisms_iff_norm_div_sub_one_lt_one.mpr hg)
+  have hP : IsProP p (Subgroup.zpowers a) :=
+    isProP_of_norm_map_div_self_sub_one_lt_one hp hpC σ hi he fun b hb ↦
+      mem_wildAutomorphisms_iff_norm_div_sub_one_lt_one.mp (hz hb)
+  have htop : IsProP p (⊤ : Subgroup H) := by
+    rw [← topologicallyGenerates_closedZpowers g]
+    exact hP.topologicalClosure
+  exact htop.of_surjective (Subgroup.topEquiv (G := H)).toMonoidHom
+    continuous_subtypeVal (Subgroup.topEquiv (G := H)).surjective
 
+omit [CompactSpace G] in
 open Filter Topology in
-/-- Let a compact group act by field automorphisms with continuous orbit maps on an
-ultrametric normed field. If the prime `p` has norm less than one and `g` acts trivially
-on leading terms, the powers `g ^ (p ^ n)` converge pointwise to the identity. -/
+/-- Let a group act by field automorphisms with continuous orbit maps on an ultrametric
+normed field. If the prime `p` has norm less than one and `g` acts trivially on leading
+terms with compact cyclic closure, the powers `g ^ (p ^ n)` converge pointwise to the identity. -/
 theorem tendsto_pow_pow_apply_of_norm_map_div_self_sub_one_lt_one
     {p : ℕ} (hp : p.Prime) {C : Type*}
     [NormedField C] [IsUltrametricDist C] (hpC : ‖(p : C)‖ < 1)
     (ρ : G →* (C ≃+* C))
     (hcont : ∀ x : C, Continuous fun a : G ↦ ρ a x) (g : G)
+    (hc : IsCompact (closedZpowers g : Set G))
     (hg : ∀ x : C, x ≠ 0 → ‖ρ g x / x - 1‖ < 1) (x : C) :
     Tendsto (fun n : ℕ ↦ ρ (g ^ p ^ n) x) atTop (𝓝 x) := by
-  have : Fact p.Prime := ⟨hp⟩
-  have hmk (a : G) : QuotientGroup.kerLift ρ (QuotientGroup.mk' ρ.ker a) = ρ a :=
-    QuotientGroup.kerLift_mk ρ a
-  have hc (y : C) : Continuous fun a : G ⧸ ρ.ker ↦ QuotientGroup.kerLift ρ a y := by
-    apply (QuotientGroup.isQuotientMap_mk ρ.ker).continuous_iff.mpr
-    simpa only [Function.comp_def, QuotientGroup.kerLift_mk] using hcont y
-  have hi := QuotientGroup.kerLift_injective ρ
-  have : TotallyDisconnectedSpace (G ⧸ ρ.ker) :=
-    totallyDisconnectedSpace_of_continuous_orbit _ hi hc
+  let H := closedZpowers g
+  let a : H := ⟨g, mem_closedZpowers g⟩
+  let σ := ρ.comp H.subtype
+  have : CompactSpace H := isCompact_iff_compactSpace.mp hc
+  have hmk (b : H) : QuotientGroup.kerLift σ (QuotientGroup.mk' σ.ker b) = σ b := by
+    rw [QuotientGroup.mk'_apply, QuotientGroup.kerLift_mk]
+  have hσ (b : H) : σ b = ρ (b : G) := rfl
+  have he (y : C) : Continuous fun b : H ⧸ σ.ker ↦ QuotientGroup.kerLift σ b y := by
+    apply (QuotientGroup.isQuotientMap_mk σ.ker).continuous_iff.mpr
+    simpa only [Function.comp_def, QuotientGroup.kerLift_mk, hσ] using
+      (hcont y).comp (continuous_subtypeVal (p := fun g : G ↦ g ∈ H))
+  have hi := QuotientGroup.kerLift_injective σ
+  have : TotallyDisconnectedSpace (H ⧸ σ.ker) := .of_injective_continuous_apply
+    (fun b y ↦ QuotientGroup.kerLift σ b y) (fun _ _ h ↦ hi (RingEquiv.ext (congrFun h))) he
+  let q := QuotientGroup.mk' σ.ker a
+  have hq : IsCompact (closedZpowers q : Set (H ⧸ σ.ker)) :=
+    (isClosed_closedZpowers q).isCompact
   have h := isProP_closedZpowers_of_norm_map_div_self_sub_one_lt_one hp hpC
-    (QuotientGroup.kerLift ρ) hi hc (QuotientGroup.mk' ρ.ker g) (by
+    (QuotientGroup.kerLift σ) hi he (QuotientGroup.mk' σ.ker a) hq (by
       rw [hmk]
       exact hg)
-  simpa only [Function.comp_def, map_one, RingAut.one_apply, ← map_pow (QuotientGroup.mk' ρ.ker),
-    hmk] using
-    ((hc x).tendsto 1).comp (tendsto_pow_pow_of_isProP_closedZpowers h)
+  have ha (n : ℕ) : σ (a ^ n) = ρ (g ^ n) := by
+    rw [hσ, Subgroup.coe_pow]
+  simpa only [Function.comp_def, map_one, RingAut.one_apply, q, ← map_pow (QuotientGroup.mk' σ.ker),
+    hmk, ha] using
+    ((he x).tendsto 1).comp (tendsto_pow_pow_of_isProP_closedZpowers hq h)
 
 end TauCeti

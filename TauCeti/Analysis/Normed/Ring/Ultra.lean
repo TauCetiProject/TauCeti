@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.ForwardDiff
+public import Mathlib.Algebra.Ring.Aut
 public import Mathlib.Analysis.Normed.Field.UnitBall
 public import Mathlib.Analysis.Normed.Ring.Ultra
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
@@ -54,6 +55,9 @@ In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and 
 `‖x‖ = ‖y‖`, so a norm above one is the square root of `‖x y‖`.
 
 ## Main results
+
+* `TauCeti.wildAutomorphisms`: the subgroup preserving all leading terms in an ultrametric
+  field. Membership is equivalent to the strict bound on `‖b y / y - 1‖` for every `y ≠ 0`.
 
 * `IsUltrametricDist.norm_le_one_of_isIntegral`: algebraic integers lie in the closed unit ball of
   an ultrametric seminormed ring whose seminorm is power-multiplicative.
@@ -664,6 +668,49 @@ theorem norm_tsum_sub_tsum_add_tsum_sub_tsum_le {K E : Type*} [NormedField K]
   · rw [← hinv]
     exact norm_tsum_sub_tsum_le_norm_mul g hg hq.le (hqw _ (by rw [norm_inv, hu, inv_one]))
       (hqw _ (by rw [norm_inv, hu', inv_one])) hgs hgs'
+
+/-- Field automorphisms that preserve the leading term of every nonzero element. -/
+def wildAutomorphisms (C : Type*) [NormedField C] [IsUltrametricDist C] :
+    Subgroup (C ≃+* C) where
+  carrier := {b | ∀ y : C, y ≠ 0 → ‖b y - y‖ < ‖y‖}
+  one_mem' := by
+    intro y hy
+    rw [RingAut.one_apply, sub_self, norm_zero]
+    exact norm_pos_iff.mpr hy
+  mul_mem' := by
+    intro b c hb hc y hy
+    rw [RingAut.mul_apply, ← dist_eq_norm]
+    have hcy := hc y hy
+    have he := IsUltrametricDist.norm_eq_of_norm_sub_lt_left
+      ((norm_sub_rev y (c y)).trans_lt hcy)
+    refine (dist_triangle_max (b (c y)) (c y) y).trans_lt ?_
+    rw [max_lt_iff, dist_eq_norm, dist_eq_norm]
+    refine ⟨?_, hcy⟩
+    rw [he]
+    exact hb _ ((map_ne_zero _).mpr hy)
+  inv_mem' := by
+    intro b hb y hy
+    rw [RingAut.inv_apply]
+    have hby := hb (b.symm y) ((map_ne_zero _).mpr hy)
+    rw [RingEquiv.apply_symm_apply] at hby
+    have he := IsUltrametricDist.norm_eq_of_norm_sub_lt_left
+      ((norm_sub_rev _ _).trans_lt hby)
+    rw [norm_sub_rev, ← he]
+    exact hby
+
+/-- The leading-term criterion for membership in the wild subgroup. -/
+@[simp]
+theorem mem_wildAutomorphisms_iff {C : Type*} [NormedField C] [IsUltrametricDist C]
+    {b : C ≃+* C} : b ∈ wildAutomorphisms C ↔ ∀ y : C, y ≠ 0 → ‖b y - y‖ < ‖y‖ :=
+  Iff.rfl
+
+/-- The ratio criterion for membership in the wild subgroup. -/
+theorem mem_wildAutomorphisms_iff_norm_div_sub_one_lt_one {C : Type*} [NormedField C]
+    [IsUltrametricDist C] {b : C ≃+* C} :
+    b ∈ wildAutomorphisms C ↔ ∀ y : C, y ≠ 0 → ‖b y / y - 1‖ < 1 := by
+  rw [mem_wildAutomorphisms_iff]
+  refine forall_congr' fun y ↦ imp_congr_right fun hy ↦ ?_
+  rw [div_sub_one hy, norm_div, div_lt_one (norm_pos_iff.mpr hy)]
 
 section Field
 

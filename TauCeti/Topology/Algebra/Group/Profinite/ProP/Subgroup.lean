@@ -141,14 +141,16 @@ theorem topologicalClosure {H : Subgroup G} (hH : IsProP p H) :
 
 end IsProP
 
+omit [CompactSpace G] [TotallyDisconnectedSpace G] in
 open Filter Topology in
-/-- In a profinite group, if the closed cyclic subgroup of `g` is pro-`p`,
+/-- If the closed cyclic subgroup of `g` is compact, totally disconnected and pro-`p`,
 the powers `g ^ (p ^ n)` converge to the identity. -/
 theorem tendsto_pow_pow_of_isProP_closedZpowers {g : G}
+    (hc : IsCompact (closedZpowers g : Set G)) [TotallyDisconnectedSpace (closedZpowers g)]
     (h : IsProP p (closedZpowers g)) :
     Tendsto (fun n : ℕ ↦ g ^ p ^ n) atTop (𝓝 1) := by
   have : CompactSpace (closedZpowers g) :=
-    isCompact_iff_compactSpace.mp (isClosed_closedZpowers g).isCompact
+    isCompact_iff_compactSpace.mp hc
   have hlim := h.tendsto_pow_pow ⟨g, mem_closedZpowers g⟩
   simpa only [Function.comp_def, Subgroup.coe_pow, Subgroup.coe_one] using
     (continuous_subtypeVal.tendsto (1 : closedZpowers g)).comp hlim
