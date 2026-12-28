@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.Deriv.Support
 import TauCeti.Analysis.Calculus.Hadamard.CompactSupport
 import TauCeti.Analysis.Calculus.WeylFractionalIntegral.ComplexOrder
 import TauCeti.Analysis.PDE.Wave.Riesz.Laplace
+import TauCeti.Topology.Algebra.Support.Prod
 
 /-!
 # The Riesz distribution at zero is the Dirac measure
@@ -73,15 +74,6 @@ open Complex Filter MeasureTheory Module Set
 open scoped Topology ContDiff
 
 namespace TauCeti.Minkowski
-
-/-- A product `f(t) g(x)` of compactly supported functions of time and of space has compact
-support on `ℝ × X`. -/
-private theorem hasCompactSupport_mul_prod {X : Type*} [TopologicalSpace X] [T2Space X] {f : ℝ → ℂ}
-    {g : X → ℂ} (hf : HasCompactSupport f) (hg : HasCompactSupport g) :
-    HasCompactSupport fun p : ℝ × X ↦ f p.1 * g p.2 :=
-  HasCompactSupport.intro (hf.isCompact.prod hg.isCompact) fun p hp ↦ by
-    rcases not_and_or.1 (mem_prod.not.1 hp) with h | h <;>
-      simp [image_eq_zero_of_notMem_tsupport h]
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {φ : ℝ × E → ℂ}
@@ -179,7 +171,7 @@ private theorem rieszPairing_zero_mul {f : ℝ → ℂ} (hf : ContDiff ℝ ∞ f
   have hφ : ∀ k, ContDiff ℝ ∞ (φ k) := fun k ↦
     ((hf.iterate_deriv k).comp contDiff_fst).mul (hχ.comp contDiff_snd)
   have hφc : ∀ k, HasCompactSupport (φ k) := fun k ↦
-    hasCompactSupport_mul_prod (hfc.iterate_deriv k) hχc
+    hasCompactSupport_fst_mul_snd (hfc.iterate_deriv k) hχc
   have hcone : ∀ k, ∀ p : ℝ × E, ‖p.2‖ < p.1 → φ k p = deriv^[k] f p.1 := fun k p hp ↦ by
     by_cases h : p.1 ∈ tsupport f
     · simp [φ, hχ1 _ h _ hp]
@@ -225,7 +217,7 @@ theorem rieszPairing_zero (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ
   have hχc : HasCompactSupport fun x : E ↦ (χ x : ℂ) := χ.hasCompactSupport.comp_left ofReal_zero
   set ψ : ℝ × E → ℂ := fun p ↦ (f p.1 : ℂ) * (χ p.2 : ℂ)
   have hψ : ContDiff ℝ ∞ ψ := (hf.comp contDiff_fst).mul (hχ.comp contDiff_snd)
-  have hψc : HasCompactSupport ψ := hasCompactSupport_mul_prod hfc hχc
+  have hψc : HasCompactSupport ψ := hasCompactSupport_fst_mul_snd hfc hχc
   have hf0 : (f 0 : ℂ) = 1 := by
     rw [f.one_of_mem_closedBall (Metric.mem_closedBall_self f.rIn_pos.le), ofReal_one]
   have hψ0 : ψ 0 = 1 := by
