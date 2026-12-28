@@ -12,8 +12,12 @@ import TauCeti.Topology.Order.ProjIcc
 /-!
 # Arctangent and the first Baire class
 
-To recover a function from its arctangent, project the continuous approximants onto expanding
-closed subintervals of `(-π/2, π/2)` before applying the tangent.
+A real-valued function `f` on a topological space is of the first Baire class if and only if
+`Real.arctan ∘ f` is (`TauCeti.isBaireOne_arctan_comp_iff`). Since arctangent is bounded,
+this lets us prove that `f` is of the first Baire class by treating the bounded case.
+
+To obtain continuous approximants of `f`, project the continuous approximants of
+`Real.arctan ∘ f` onto expanding closed subintervals of `(-π/2, π/2)` before applying tangent.
 -/
 
 public section
