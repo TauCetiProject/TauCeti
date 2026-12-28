@@ -34,6 +34,9 @@ cycles. Another choice changes this by `Σ_v α(v) div(r_v)`, which is one ratio
   `X`, the additive map `α ↦ Σ_v α(v) [D_v]` on cycles;
 * `Chow.cartierIntersection_mem_ratEquiv`: its value is rationally equivalent to zero if every `D_v`
   is principal;
+* `Chow.cartierIntersection_locallyFiniteSum`: it commutes with locally finite sums of cycles;
+* `Chow.RatEquivFamily.ofSupport`: the family of rational functions `r_v ^ α(v)` on the closures of
+  the points `v` of a cycle `α`, whose cycle is `Σ_v α(v) div(r_v)`;
 * `Chow.cyclesC1`: the operation `c₁(L) ∩ - : Z_{k+1}(X) →+ CH_k(X)`, additive in `L`;
 * `Chow.cyclesC1_eq_cycleClass`: it is computed by any family of Cartier divisors representing the
   restrictions of `L`;
@@ -133,6 +136,22 @@ theorem cartierIntersection_add :
   congr 1
   exact funext fun v ↦ by rw [Pi.add_apply, map_add, AlgebraicCycle.map_add]
 
+/-- The intersections of a family of Cartier divisors with a locally finite family of cycles form a
+locally finite family. -/
+lemma locallyFinite_support_cartierIntersection {ι : Type*} {α : ι → AlgebraicCycle X ℤ}
+    (hα : LocallyFinite fun i ↦ (α i).support) :
+    LocallyFinite fun i ↦ (cartierIntersection D (α i)).support :=
+  Function.locallyFinsupp.locallyFinite_support_linearCombination _ _ hα
+
+/-- The intersection with a family of Cartier divisors commutes with locally finite sums of
+cycles. -/
+lemma cartierIntersection_locallyFiniteSum {ι : Type*} (α : ι → AlgebraicCycle X ℤ)
+    (hα : LocallyFinite fun i ↦ (α i).support) :
+    cartierIntersection D (Function.locallyFinsupp.locallyFiniteSum α hα) =
+      Function.locallyFinsupp.locallyFiniteSum (fun i ↦ cartierIntersection D (α i))
+        (locallyFinite_support_cartierIntersection D hα) :=
+  Function.locallyFinsupp.linearCombination_locallyFiniteSum _ _ α hα
+
 /-- The intersection with a family of Cartier divisors, bundled as an additive map in the
 family. -/
 noncomputable def cartierIntersectionHom :
@@ -191,16 +210,18 @@ theorem cartierIntersection_indicator_specializes_apply (α : AlgebraicCycle X �
       hv ((mem_range_subschemeι_vanishingIdeal_closure_singleton_iff v x).mp hx), smul_zero,
       smul_zero]
 
-/-- The family of the closures of the points of the support of a `(k + 1)`-cycle `α`, with the
-rational functions `r_v ^ α(v)`. -/
-private noncomputable def ratEquivFamilyOfSupport {k : ℤ} (α : cyclesOfDimension X (k + 1))
+/-- A `(k + 1)`-cycle `α` and a nonzero rational function `r v` on the closure of each point `v`
+give a rational equivalence: the closures of the points `v` of the support of `α`, with the rational
+functions `(r v) ^ α(v)`. Its cycle is `Σ_v α(v) div (r v)` (`RatEquivFamily.cycle_ofSupport`). It
+is exposed because its index type is the support of `α`. -/
+@[expose] noncomputable def RatEquivFamily.ofSupport {k : ℤ} (α : cyclesOfDimension X (k + 1))
     (r : ∀ v : X, (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme.functionFieldˣ) :
     RatEquivFamily X k where
   ι := (α : AlgebraicCycle X ℤ).support
   W v := (vanishingIdeal ⟨closure {v.val}, isClosed_closure⟩).subscheme
   i v := (vanishingIdeal ⟨closure {v.val}, isClosed_closure⟩).subschemeι
-  genericPoint_mem v :=
-    genericPoint_subscheme_vanishingIdeal_closure_mem_pointsOfDimension
+  genericPoint_mem v := by
+    exact genericPoint_subscheme_vanishingIdeal_closure_mem_pointsOfDimension
       (mem_cyclesOfDimension_iff.mp α.property v.property)
   r v := r v ^ (α : AlgebraicCycle X ℤ) v
   locallyFinite := by
@@ -208,37 +229,34 @@ private noncomputable def ratEquivFamilyOfSupport {k : ℤ} (α : cyclesOfDimens
     simp only [range_subschemeι, coe_support_vanishingIdeal, Closeds.coe_mk]
     exact h
 
-private lemma component_ratEquivFamilyOfSupport {k : ℤ} (α : cyclesOfDimension X (k + 1))
+/-- The summand of `RatEquivFamily.ofSupport α r` at a point `v` of the support of `α` is
+`α(v) div (r v)`. -/
+lemma RatEquivFamily.component_ofSupport_apply {k : ℤ} (α : cyclesOfDimension X (k + 1))
     (r : ∀ v : X, (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme.functionFieldˣ)
     (v : (α : AlgebraicCycle X ℤ).support) (x : X) :
-    (ratEquivFamilyOfSupport α r).component v x = (α : AlgebraicCycle X ℤ) v •
+    (RatEquivFamily.ofSupport α r).component v x = (α : AlgebraicCycle X ℤ) v •
       AlgebraicCycle.map (vanishingIdeal ⟨closure {v.val}, isClosed_closure⟩).subschemeι
         height height (AlgebraicCycle.div (r v)) x := by
   by_cases hx : x ∈ Set.range (vanishingIdeal ⟨closure {v.val}, isClosed_closure⟩).subschemeι
   · obtain ⟨y, rfl⟩ := hx
-    refine ((ratEquivFamilyOfSupport α r).component_apply v y).trans ?_
+    refine ((RatEquivFamily.ofSupport α r).component_apply v y).trans ?_
     rw [AlgebraicCycle.map_height_apply_of_isClosedImmersion, AlgebraicCycle.div_apply,
       smul_eq_mul, ← Scheme.ord_zpow, ← Units.val_zpow_eq_zpow_val]
     -- The rational function of the family at `v` is `r v ^ α v`, by definition.
     rfl
   · rw [AlgebraicCycle.map_apply_eq_zero_of_notMem_range _ _ _ _ hx, smul_zero]
-    exact (ratEquivFamilyOfSupport α r).component_apply_eq_zero_of_notMem_range v hx
+    exact (RatEquivFamily.ofSupport α r).component_apply_eq_zero_of_notMem_range v hx
 
-/-- **Principal divisors give rational equivalences.** For a `(k + 1)`-cycle `α` and a family of
-principal Cartier divisors on the closures of the points of its support, the cycle
-`Σ_v α(v) [D_v]` is rationally equivalent to zero. -/
-theorem cartierIntersection_mem_ratEquiv {k : ℤ} (α : cyclesOfDimension X (k + 1))
-    (hD : ∀ v ∈ (α : AlgebraicCycle X ℤ).support,
-      D v ∈ Scheme.CartierDivisor.principalSubgroup _)
-    {β : cyclesOfDimension X k} (hβ : (β : AlgebraicCycle X ℤ) = cartierIntersection D α) :
-    β ∈ RatEquiv X k := by
+/-- If the Cartier divisor `D v` is the principal divisor of `r v` for each point `v` of the support
+of `α`, the cycle of `RatEquivFamily.ofSupport α r` is the intersection `Σ_v α(v) [D_v]`. -/
+theorem RatEquivFamily.cycle_ofSupport {k : ℤ} (α : cyclesOfDimension X (k + 1))
+    {r : ∀ v : X, (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme.functionFieldˣ}
+    (hr : ∀ v ∈ (α : AlgebraicCycle X ℤ).support, Scheme.principalCartierDivisor _ (r v) = D v) :
+    (RatEquivFamily.ofSupport α r).cycle = cartierIntersection D α := by
   classical
-  choose! r hr using fun v hv ↦ Scheme.CartierDivisor.mem_principalSubgroup.mp (hD v hv)
-  refine mem_ratEquiv_iff.mpr ⟨ratEquivFamilyOfSupport α r, ?_⟩
-  rw [hβ]
   ext x
   rw [RatEquivFamily.cycle_apply, cartierIntersection_apply]
-  refine (finsum_congr fun v ↦ component_ratEquivFamilyOfSupport α r v x).trans ?_
+  refine (finsum_congr fun v ↦ RatEquivFamily.component_ofSupport_apply α r v x).trans ?_
   refine (finsum_set_coe_eq_finsum_mem (α : AlgebraicCycle X ℤ).support (f := fun v ↦
     (α : AlgebraicCycle X ℤ) v •
       AlgebraicCycle.map (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι
@@ -248,6 +266,17 @@ theorem cartierIntersection_mem_ratEquiv {k : ℤ} (α : cyclesOfDimension X (k 
   · rw [finsum_eq_if, ite_eq_left hv, ← hr v hv,
       Scheme.CartierDivisor.toAlgebraicCycle_principalCartierDivisor]
   · rw [finsum_eq_if, ite_eq_right hv, Function.notMem_support.mp hv, zero_smul]
+
+/-- **Principal divisors give rational equivalences.** For a `(k + 1)`-cycle `α` and a family of
+principal Cartier divisors on the closures of the points of its support, the cycle
+`Σ_v α(v) [D_v]` is rationally equivalent to zero. -/
+theorem cartierIntersection_mem_ratEquiv {k : ℤ} (α : cyclesOfDimension X (k + 1))
+    (hD : ∀ v ∈ (α : AlgebraicCycle X ℤ).support,
+      D v ∈ Scheme.CartierDivisor.principalSubgroup _)
+    {β : cyclesOfDimension X k} (hβ : (β : AlgebraicCycle X ℤ) = cartierIntersection D α) :
+    β ∈ RatEquiv X k := by
+  choose! r hr using fun v hv ↦ Scheme.CartierDivisor.mem_principalSubgroup.mp (hD v hv)
+  exact mem_ratEquiv_iff.mpr ⟨.ofSupport α r, by rw [RatEquivFamily.cycle_ofSupport D α hr, hβ]⟩
 
 end CartierIntersection
 
