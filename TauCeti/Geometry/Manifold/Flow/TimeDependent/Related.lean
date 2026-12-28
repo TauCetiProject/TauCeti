@@ -26,6 +26,10 @@ on the domain of the first (`MDifferentiable.apply_timeDependentFlowOf`). The id
 when both flows are undefined, since both return their initial points
 (`MDifferentiable.apply_timeDependentFlowOf_of_mem_imp`).
 
+For a proper map between Hausdorff `C¹` manifolds, with the source boundaryless and modeled on
+a complete space and both fields jointly `C¹`, the two flow domains correspond
+(`MDifferentiable.mem_timeDependentFlowDomain_iff_of_isProperMap`).
+
 For a time-independent field, projecting the suspension gives
 `TauCeti.mem_flowDomain_of_mem_timeDependentFlowDomain_const`.
 
@@ -100,6 +104,26 @@ theorem apply_timeDependentFlowOf (hf : MDifferentiable I I' f)
     (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
     f (timeDependentFlowOf X s t x) = timeDependentFlowOf Y s t (f x) :=
   hf.apply_timeDependentFlowOf_of_mem_imp hY hXY fun _ ↦ h
+
+/-- **Time-dependent flows of related fields over a proper map have corresponding domains.** Let `f`
+be a proper differentiable map whose differential carries the field `X u` to the field `Y u` at
+every time `u`, with `X` and `Y` jointly `C¹`. The flow of `X` from time `s` to time `t` is defined
+at `x` exactly when that of `Y` is defined at `f x`. -/
+theorem mem_timeDependentFlowDomain_iff_of_isProperMap [T2Space M] [IsManifold I 1 M]
+    [CompleteSpace E] [BoundarylessManifold I M] (hf : MDifferentiable I I' f) (hfp : IsProperMap f)
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    (hY : ContMDiff (𝓘(ℝ, ℝ).prod I') I'.tangent 1
+      (fun p : ℝ × M' ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I' M')))
+    (hXY : ∀ u x, mfderiv I I' f x (X u x) = Y u (f x)) :
+    ((s, t), x) ∈ timeDependentFlowDomain X ↔ ((s, t), f x) ∈ timeDependentFlowDomain Y := by
+  -- The proper map `id × f` relates the suspensions of `X` and `Y`.
+  rw [TauCeti.mem_timeDependentFlowDomain, TauCeti.mem_timeDependentFlowDomain,
+    (mdifferentiable_id.prodMap hf).flowDomain_eq_preimage_of_isProperMap
+      (isProperMap_id.prodMap hfp) (contMDiff_timeDependentSuspensionField hX)
+      (contMDiff_timeDependentSuspensionField hY)
+      (fun p ↦ (hf p.2).mfderiv_prodMap_timeDependentSuspensionField (hXY p.1 p.2))]
+  simp only [Set.mem_preimage, Prod.map_apply, id_eq]
 
 end MDifferentiable
 
