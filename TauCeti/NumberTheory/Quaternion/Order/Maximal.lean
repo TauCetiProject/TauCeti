@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.BilinearMap.Gram.DiscriminantIdeal
 public import TauCeti.NumberTheory.Quaternion.Order.Discriminant
 public import TauCeti.NumberTheory.Quaternion.Order.TraceDual
 public import TauCeti.RingTheory.IntegralOrder.Matrix
+import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 import TauCeti.Algebra.Quaternion.MatrixSplitting
 -- `TauCeti.QuaternionAlgebra.oneEquivMatrix`, for the example of a split algebra.
 import TauCeti.Algebra.Quaternion.Split
@@ -29,8 +30,8 @@ For an order `O` over an integrally closed domain `R` with fraction field `F` th
 In a split algebra the converse holds over a principal ideal domain. For every presentation
 `e : B ≃ M₂(F)` the preimage of `M₂(R)` has trace discriminant `R`: the reduced trace is the matrix
 trace, and the Gram matrix of the trace pairing on the matrix units `E₁₁, E₁₂, E₂₁, E₂₂` is a
-permutation matrix of determinant `-1`. Over a principal ideal domain the maximal orders of
-`M₂(F)` are the conjugates `g M₂(R) g⁻¹`
+permutation matrix of determinant `-1` (`TauCeti.gramDet_traceBilinForm_single_fin_two`). Over a
+principal ideal domain the maximal orders of `M₂(F)` are the conjugates `g M₂(R) g⁻¹`
 (`TauCeti.IntegralOrder.isMaximalOrder_iff_exists_eq_map_innerAut_bot_matrix`), so every maximal
 order of `B` is the preimage of `M₂(R)` under some presentation. Hence an order of a split
 quaternion algebra over a principal ideal domain is maximal exactly when its trace discriminant is
@@ -153,21 +154,6 @@ end Order
 
 section Matrix
 
-/-- The four matrix units `E₁₁, E₁₂, E₂₁, E₂₂` of `M₂(F)`. -/
-private def matrixUnits : Fin 4 → Matrix (Fin 2) (Fin 2) F :=
-  ![single 0 0 1, single 0 1 1, single 1 0 1, single 1 1 1]
-
-/-- The Gram matrix of the trace pairing on the matrix units is a permutation matrix of
-determinant `-1`. -/
-private theorem det_trace_matrixUnits :
-    (Matrix.of fun i j ↦ (matrixUnits (F := F) i * matrixUnits j).trace).det = -1 := by
-  have : (Matrix.of fun i j ↦ (matrixUnits (F := F) i * matrixUnits j).trace) =
-      !![1, 0, 0, 0; 0, 0, 1, 0; 0, 1, 0, 0; 0, 0, 0, 1] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [matrixUnits, trace_fin_two]
-  rw [this]
-  simp [det_succ_row_zero, Fin.sum_univ_succ]
-
 /-- **The trace discriminant of `M₂(R)` is `R`.** For every presentation `e : B ≃ M₂(F)` of a
 quaternion algebra as a matrix algebra, the preimage under `e` of the matrices with entries in `R`
 has trace discriminant `R`. -/
@@ -185,17 +171,20 @@ theorem latticeDiscr_map_bot_matrix (e : ℍ[F,c₁,c₂,c₃] ≃ₐ[F] Matrix 
       ← trace_apply_eq_reducedTrace_of_algEquiv_matrix e, AlgEquiv.apply_symm_apply, trace]
     exact Subalgebra.sum_mem _ fun i _ ↦ hMN i i
   · rw [Submodule.one_le]
-    have hmem (i : Fin 4) : e.symm (matrixUnits i) ∈ Subalgebra.toSubmodule Λ :=
-      Subalgebra.mem_map.2 ⟨matrixUnits i, by
-        fin_cases i <;>
-          exact (single_mem_matrix (⊥ : Subalgebra R F).zero_mem).2 (⊥ : Subalgebra R F).one_mem,
-        rfl⟩
-    have hd : discr (fun i ↦ e.symm (matrixUnits (F := F) i)) = -1 := by
-      rw [discr_def, ← det_trace_matrixUnits]
+    -- the matrix units `E₁₁, E₁₂, E₂₁, E₂₂`, indexed by `Fin 4`
+    let u : Fin 4 → Matrix (Fin 2) (Fin 2) F :=
+      (fun p : Fin 2 × Fin 2 ↦ single p.1 p.2 1) ∘ (finProdFinEquiv (m := 2) (n := 2)).symm
+    have hmem (i : Fin 4) : e.symm (u i) ∈ Subalgebra.toSubmodule Λ :=
+      Subalgebra.mem_map.2 ⟨u i,
+        (single_mem_matrix (⊥ : Subalgebra R F).zero_mem).2 (⊥ : Subalgebra R F).one_mem, rfl⟩
+    have hd : discr (fun i ↦ e.symm (u i)) = -1 := by
+      rw [← gramDet_traceBilinForm_single_fin_two F,
+        ← BilinForm.gramDet_comp_equiv _ _ (finProdFinEquiv (m := 2) (n := 2)).symm,
+        discr_eq_gramDet, BilinForm.gramDet_def, BilinForm.gramDet_def]
       congr 1
       ext i j
-      rw [of_apply, of_apply, ← map_mul, ← trace_apply_eq_reducedTrace_of_algEquiv_matrix e,
-        AlgEquiv.apply_symm_apply]
+      rw [of_apply, of_apply, reducedTraceForm_apply, traceBilinForm_apply, ← map_mul,
+        ← trace_apply_eq_reducedTrace_of_algEquiv_matrix e, AlgEquiv.apply_symm_apply]
     have := discr_mem_latticeDiscr (R := R) hmem
     rw [hd] at this
     simpa using neg_mem this

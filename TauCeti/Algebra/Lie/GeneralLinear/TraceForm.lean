@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.SkewAdjoint
 public import TauCeti.LinearAlgebra.BilinearForm.Restrict
+public import TauCeti.LinearAlgebra.BilinearMap.Gram.Determinant
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 
@@ -54,6 +55,8 @@ algebra with a CAR algebra; none of that is supplied.
 * `TauCeti.traceBilinForm_lieInvariant`: the trace form is invariant, by cyclicity of the trace.
 * `TauCeti.traceBilinForm_nondegenerate`: it is nondegenerate over any commutative semiring, a
   matrix being determined by the traces of its products.
+* `TauCeti.gramDet_traceBilinForm_single_fin_two`: the Gram determinant of the trace form on the
+  matrix units of `M₂(R)` is `-1`.
 * `TauCeti.traceBilinForm_restrict_span_range_nondegenerate_iff`: its restriction to the span of
   a family `v` of matrices is nondegenerate exactly when no nonzero `M` in that span has
   `trace (M * v i) = 0` for every `i`.
@@ -178,6 +181,14 @@ theorem traceBilinForm_lieInvariant :
   simp only [traceBilinForm_apply, LieRing.of_associative_ring_bracket, sub_mul, mul_sub,
     Matrix.trace_sub, neg_sub, Matrix.mul_assoc]
   rw [Matrix.trace_mul_comm X (Y * Z), Matrix.mul_assoc]
+
+/-- **The trace form on the matrix units of `M₂(R)` has Gram determinant `-1`**: its Gram matrix
+on `E₁₁, E₁₂, E₂₁, E₂₂` is the permutation matrix exchanging `E₁₂` and `E₂₁`. -/
+theorem gramDet_traceBilinForm_single_fin_two :
+    (traceBilinForm R (Fin 2)).gramDet (fun p : Fin 2 × Fin 2 ↦ Matrix.single p.1 p.2 1) = -1 := by
+  rw [← LinearMap.BilinForm.gramDet_comp_equiv _ _ finProdFinEquiv.symm,
+    LinearMap.BilinForm.gramDet_def]
+  simp [Matrix.det_succ_row_zero, Fin.sum_univ_succ, finProdFinEquiv, Fin.divNat, Fin.modNat]
 
 end BilinForm
 
