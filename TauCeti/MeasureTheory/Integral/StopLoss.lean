@@ -38,12 +38,10 @@ approximants gives integrability under the smaller law.
 
 * `TauCeti.tendsto_integral_max_sub_zero_atBot`: the put transform `t ↦ ∫ (t - x)⁺ dν` of a
   measure with finite first moment vanishes at `-∞`.
-* `TauCeti.integral_max_sub_zero_eq_integral_id_sub_add`: put–call parity, the stop-loss transform
-  is the mean minus `t` plus the put transform.
-* `TauCeti.integral_max_sub_zero_le_of_forall_measure_Ioi_le` and
-  `TauCeti.integral_max_sub_zero_le_of_forall_measure_Iic_le`: ordered tails `μ (u, ∞)` above `t`
-  order the stop-loss transforms at `t`, and ordered distribution functions below `t` order the
-  put transforms at `t`.
+* `MeasureTheory.Integrable.integral_max_sub_zero_eq_integral_id_sub_add`: put–call parity.
+* `MeasureTheory.Integrable.integrable_and_integral_le_of_forall_measure_Ioi_le` and
+  `MeasureTheory.Integrable.integrable_and_integral_le_of_forall_measure_Iic_le`: ordered tails
+  transfer integrability and compare stop-loss and put transforms, respectively.
 * `TauCeti.integral_id_le_of_integral_max_sub_zero_le`: ordered stop-loss transforms of
   probability measures with finite first moment order the means.
 * `ConvexOn.integral_le_integral_of_integral_max_sub_zero_le`: ordered stop-loss transforms order
@@ -94,56 +92,61 @@ theorem tendsto_integral_max_sub_zero_atBot (hν : Integrable id ν) :
 /-- **Put–call parity.** For a probability measure with finite first moment, the stop-loss
 transform is the mean minus `t` plus the put transform:
 `∫ (x - t)⁺ dμ = ∫ x dμ - t + ∫ (t - x)⁺ dμ`. -/
-theorem integral_max_sub_zero_eq_integral_id_sub_add [IsProbabilityMeasure μ]
-    (hμ : Integrable id μ) (t : ℝ) :
+theorem _root_.MeasureTheory.Integrable.integral_max_sub_zero_eq_integral_id_sub_add
+    [IsProbabilityMeasure μ] (hμ : Integrable id μ) (t : ℝ) :
     ∫ x, max (x - t) 0 ∂μ = ∫ x, x ∂μ - t + ∫ x, max (t - x) 0 ∂μ := by
-  have hpt (x : ℝ) : max (x - t) 0 = (x - t) + max (t - x) 0 := by
-    rw [show t - x = 0 - (x - t) by ring, add_max_sub_zero_eq_max]
-  simp_rw [hpt]
-  have hput : Integrable (fun x ↦ max (t - x) 0) μ := ((integrable_const t).sub hμ).pos_part
-  rw [integral_add (f := fun x ↦ x - t) (hμ.sub (integrable_const t)) hput,
-    integral_sub (f := fun x ↦ x) hμ (integrable_const t), integral_const, probReal_univ, one_smul]
+  have h := integral_eq_integral_pos_part_sub_integral_neg_part (f := fun x ↦ x - t)
+    (hμ.sub (integrable_const t))
+  rw [integral_sub (f := fun x ↦ x) hμ (integrable_const t), integral_const, probReal_univ,
+    one_smul] at h
+  simp_rw [Real.coe_toNNReal', neg_sub] at h
+  exact (eq_sub_iff_add_eq.mp h).symm
 
-/-- **Comparison of stop-loss transforms through the tails.** If `μ (u, ∞) ≤ ν (u, ∞)` for every
-`u > t` and `(x - t)⁺` is integrable under `ν`, then `∫ (x - t)⁺ dμ ≤ ∫ (x - t)⁺ dν`. -/
-theorem integral_max_sub_zero_le_of_forall_measure_Ioi_le {t : ℝ}
-    (hν : Integrable (fun x ↦ max (x - t) 0) ν) (h : ∀ u, t < u → μ (Ioi u) ≤ ν (Ioi u)) :
-    ∫ x, max (x - t) 0 ∂μ ≤ ∫ x, max (x - t) 0 ∂ν := by
-  -- Layer-cake formula: `∫ (x - t)⁺ dm = ∫ s in (0, ∞), m (t + s, ∞)`.
-  have hl (m : Measure ℝ) :
-      ∫⁻ x, ENNReal.ofReal (max (x - t) 0) ∂m = ∫⁻ s in Ioi 0, m (Ioi (t + s)) := by
-    rw [lintegral_eq_lintegral_meas_lt (f := fun x ↦ max (x - t) 0) m
-      (ae_of_all _ fun _ ↦ le_max_right _ _) (by fun_prop)]
-    exact setLIntegral_congr_fun measurableSet_Ioi fun s hs ↦ by
-      rw [setOf_lt_max_sub_zero (le_of_lt hs)]
-  have h0 (m : Measure ℝ) : 0 ≤ᵐ[m] fun x ↦ max (x - t) 0 := ae_of_all _ fun _ ↦ le_max_right _ _
-  rw [integral_eq_lintegral_of_nonneg_ae (h0 μ) (by fun_prop),
-    integral_eq_lintegral_of_nonneg_ae (h0 ν) (by fun_prop), hl, hl]
-  refine ENNReal.toReal_mono ?_ (setLIntegral_mono' measurableSet_Ioi fun s hs ↦
-    h _ (lt_add_of_pos_right t hs))
-  exact (hl ν ▸ hν.lintegral_lt_top).ne
+private theorem integrable_and_integral_le_of_measure_level_le {α : Type*} [MeasurableSpace α]
+    {m n : Measure α} {f : α → ℝ} (hf : Measurable f) (h0 : ∀ x, 0 ≤ f x)
+    (hn : Integrable f n) (h : ∀ s > 0, m {x | s < f x} ≤ n {x | s ≤ f x}) :
+    Integrable f m ∧ ∫ x, f x ∂m ≤ ∫ x, f x ∂n := by
+  have hle : ∫⁻ x, ENNReal.ofReal (f x) ∂m ≤ ∫⁻ x, ENNReal.ofReal (f x) ∂n := by
+    rw [lintegral_eq_lintegral_meas_lt m (ae_of_all _ h0) hf.aemeasurable,
+      lintegral_eq_lintegral_meas_le n (ae_of_all _ h0) hf.aemeasurable]
+    exact setLIntegral_mono' measurableSet_Ioi h
+  refine ⟨⟨hf.aestronglyMeasurable, (hasFiniteIntegral_iff_ofReal (ae_of_all _ h0)).2
+    (hle.trans_lt hn.lintegral_lt_top)⟩, ?_⟩
+  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ h0) hf.aestronglyMeasurable,
+    integral_eq_lintegral_of_nonneg_ae (ae_of_all _ h0) hn.aestronglyMeasurable]
+  exact ENNReal.toReal_mono hn.lintegral_lt_top.ne hle
 
-/-- **Comparison of put transforms through the distribution functions.** If
-`μ (-∞, u] ≤ ν (-∞, u]` for every `u < t` and `(t - x)⁺` is integrable under `ν`, then
-`∫ (t - x)⁺ dμ ≤ ∫ (t - x)⁺ dν`. -/
-theorem integral_max_sub_zero_le_of_forall_measure_Iic_le {t : ℝ}
-    (hν : Integrable (fun x ↦ max (t - x) 0) ν) (h : ∀ u < t, μ (Iic u) ≤ ν (Iic u)) :
-    ∫ x, max (t - x) 0 ∂μ ≤ ∫ x, max (t - x) 0 ∂ν := by
-  -- Layer-cake formula: `∫ (t - x)⁺ dm = ∫ s in (0, ∞), m (-∞, t - s]`.
-  have hl (m : Measure ℝ) :
-      ∫⁻ x, ENNReal.ofReal (max (t - x) 0) ∂m = ∫⁻ s in Ioi 0, m (Iic (t - s)) := by
-    rw [lintegral_eq_lintegral_meas_le (f := fun x ↦ max (t - x) 0) m
-      (ae_of_all _ fun _ ↦ le_max_right _ _) (by fun_prop)]
-    refine setLIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) ↦ congrArg m ?_
+/-- Ordered upper tails above `t` transfer integrability of `(x - t)⁺` from `ν` to `μ` and
+order the stop-loss transforms at `t`. -/
+theorem _root_.MeasureTheory.Integrable.integrable_and_integral_le_of_forall_measure_Ioi_le
+    {t : ℝ} (hν : Integrable (fun x ↦ max (x - t) 0) ν)
+    (h : ∀ u, t < u → μ (Ioi u) ≤ ν (Ioi u)) :
+    Integrable (fun x ↦ max (x - t) 0) μ ∧
+      ∫ x, max (x - t) 0 ∂μ ≤ ∫ x, max (x - t) 0 ∂ν := by
+  refine integrable_and_integral_le_of_measure_level_le (by fun_prop)
+    (fun _ ↦ le_max_right _ _) hν fun s hs ↦ ?_
+  refine le_trans ?_ (measure_mono (show {x | s < max (x - t) 0} ⊆ _ from fun _ hx ↦
+    (show s < max (_ - t) 0 from hx).le))
+  rw [setOf_lt_max_sub_zero hs.le]
+  exact h _ (lt_add_of_pos_right t hs)
+
+/-- Ordered distribution functions below `t` transfer integrability of `(t - x)⁺` from `ν` to
+`μ` and order the put transforms at `t`. -/
+theorem _root_.MeasureTheory.Integrable.integrable_and_integral_le_of_forall_measure_Iic_le
+    {t : ℝ} (hν : Integrable (fun x ↦ max (t - x) 0) ν)
+    (h : ∀ u < t, μ (Iic u) ≤ ν (Iic u)) :
+    Integrable (fun x ↦ max (t - x) 0) μ ∧
+      ∫ x, max (t - x) 0 ∂μ ≤ ∫ x, max (t - x) 0 ∂ν := by
+  refine integrable_and_integral_le_of_measure_level_le (by fun_prop)
+    (fun _ ↦ le_max_right _ _) hν fun s hs ↦ ?_
+  refine le_trans (measure_mono (show _ ⊆ {x | s ≤ max (t - x) 0} from fun _ hx ↦
+    (show s < max (t - _) 0 from hx).le)) ?_
+  have heq : {x | s ≤ max (t - x) 0} = Iic (t - s) := by
     ext x
     simp only [mem_ofPred_eq, mem_Iic, le_max_iff, not_le.2 hs, or_false]
-    constructor <;> intro <;> linarith
-  have h0 (m : Measure ℝ) : 0 ≤ᵐ[m] fun x ↦ max (t - x) 0 := ae_of_all _ fun _ ↦ le_max_right _ _
-  rw [integral_eq_lintegral_of_nonneg_ae (h0 μ) (by fun_prop),
-    integral_eq_lintegral_of_nonneg_ae (h0 ν) (by fun_prop), hl, hl]
-  refine ENNReal.toReal_mono ?_ (setLIntegral_mono' measurableSet_Ioi fun s hs ↦
-    h _ (sub_lt_self t hs))
-  exact (hl ν ▸ hν.lintegral_lt_top).ne
+    exact le_sub_comm
+  rw [heq]
+  exact h _ (sub_lt_self t hs)
 
 /-- If the stop-loss transforms of two probability measures with finite first moment are ordered,
 `∫ (x - t)⁺ dμ ≤ ∫ (x - t)⁺ dν` for every `t`, then so are their means. -/
@@ -161,7 +164,7 @@ theorem integral_id_le_of_integral_max_sub_zero_le [IsProbabilityMeasure μ]
       rw [← hsub hμ]
       exact integral_mono (hμ.sub (integrable_const t))
         (hμ.max_sub_zero (measure_ne_top _ _)) fun x ↦ le_max_left _ _
-    linarith [hstop t, integral_max_sub_zero_eq_integral_id_sub_add hν t]
+    linarith [hstop t, hν.integral_max_sub_zero_eq_integral_id_sub_add t]
   -- The put transform `E_ν (t - X)⁺` vanishes as `t → -∞`.
   have := (tendsto_integral_max_sub_zero_atBot hν).const_add (∫ x, x ∂ν)
   rw [add_zero] at this
