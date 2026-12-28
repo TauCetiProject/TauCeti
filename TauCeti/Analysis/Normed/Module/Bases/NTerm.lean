@@ -24,8 +24,8 @@ of exponent `p` (`TauCeti.IsTemlyakov`), the `ℓ^τ` quasi-norms `‖f‖_{ℓ^
 * `σ_N(f) ≤ C N^(-α) ‖f‖_{ℓ^τ}` for all `f` (Jackson's inequality);
 * `‖g‖_{ℓ^τ} ≤ C N^α ‖g‖` for all `g ∈ Σ_N` (Bernstein's inequality).
 
-Jackson's inequality holds for a basis whose expansions converge along any nontrivial summation
-filter, in particular for classical Schauder bases, and without completeness. Bernstein's
+Jackson's inequality holds for any expansion converging along a nontrivial summation filter
+refining `atTop`, without completeness or uniqueness of coefficients. Bernstein's
 inequality holds whenever the coordinate projections are uniformly bounded, in particular for
 unconditional bases of Banach spaces.
 
@@ -54,6 +54,128 @@ open Finset Filter
 open scoped ENNReal NNReal Topology
 
 open TauCeti
+
+namespace TauCeti
+
+variable {ι 𝕜 E : Type*} [SeminormedRing 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E]
+  {e : ι → E} {p τ : ℝ}
+
+/-- Bound a finite coefficient power sum by the full sum when the quasi-norm is finite. -/
+private theorem sum_norm_rpow_le_of_ne_top {a : ι → 𝕜} (hτ : 0 < τ)
+    (hf : (∑' i, ‖a i‖ₑ ^ τ) ^ (1 / τ) ≠ ⊤) (A : Finset ι) :
+    ∑ i ∈ A, ‖a i‖ ^ τ ≤ ((∑' i, ‖a i‖ₑ ^ τ) ^ (1 / τ)).toReal ^ τ := by
+  rw [ENNReal.toReal_rpow, one_div, ENNReal.rpow_inv_rpow hτ.ne',
+    ← ENNReal.ofReal_le_iff_le_toReal (by
+      simpa only [one_div, ENNReal.rpow_inv_rpow hτ.ne'] using
+        ENNReal.rpow_ne_top_of_nonneg hτ.le hf),
+    ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
+  simp only [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hτ.le, ofReal_norm]
+  exact sum_le_tsum A
+
+/-- If the sum of the powered coefficient norms is at most `N t^τ`, keeping at most `N` terms
+leaves coefficients of norm at most `t`. A uniform bound `R` on the resulting finite sums
+then bounds the remainder. -/
+private theorem nTermError_le_of_sum_rpow_le {L : SummationFilter ι} [L.NeBot] [L.LeAtTop]
+    {a : ι → 𝕜} {R t : ℝ} {N : ℕ} {f : E} (hsum : HasSum (fun i ↦ a i • e i) f L)
+    (hτ : 0 ≤ τ) (ht : 0 < t) (hf : ∀ A : Finset ι, ∑ i ∈ A, ‖a i‖ ^ τ ≤ N * t ^ τ)
+    (hR : ∀ A : Finset ι, (∀ i ∈ A, ‖a i‖ ≤ t) → ∑ i ∈ A, ‖a i‖ ^ τ ≤ N * t ^ τ →
+      ‖∑ i ∈ A, a i • e i‖ ≤ R) :
+    nTermError 𝕜 e N f ≤ R := by
+  classical
+  have htτ : 0 < t ^ τ := by positivity
+  let ε := ENNReal.ofReal (t ^ τ)
+  have hε : ε ≠ 0 := (ENNReal.ofReal_pos.2 htτ).ne'
+  have hbound : ∑' i, ENNReal.ofReal (‖a i‖ ^ τ) ≤ N * ε := by
+    refine CompleteLattice.summable.tsum_le_of_sum_le fun A ↦ ?_
+    rw [← ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ by positivity)]
+    simpa only [ENNReal.ofReal_mul (Nat.cast_nonneg N), ENNReal.ofReal_natCast, ε] using
+      ENNReal.ofReal_le_ofReal (hf A)
+  obtain ⟨hfin, hcard⟩ := ENNReal.finset_card_const_le_le_of_tsum_le
+    (ENNReal.mul_ne_top (by simp) ENNReal.ofReal_ne_top) hbound hε
+  rw [ENNReal.mul_div_cancel_right hε ENNReal.ofReal_ne_top] at hcard
+  set Λ := hfin.toFinset
+  have hΛ {i : ι} (hi : t < ‖a i‖) : i ∈ Λ :=
+    hfin.mem_toFinset.2 (ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow ht.le hi.le hτ))
+  have hcard' : #Λ ≤ N := by exact_mod_cast hcard
+  refine (nTermError_le_norm_sub (sum_smul_mem_nTermSet hcard' a)).trans ?_
+  -- The remainder is the limit of finite sums whose coefficients are at most `t`.
+  unfold HasSum at hsum
+  refine le_of_tendsto (hsum.sub_const _).norm ?_
+  filter_upwards [L.le_atTop (eventually_ge_atTop Λ)] with A hA
+  rw [← sum_sdiff hA, add_sub_cancel_right]
+  exact hR _ (fun i hi ↦ not_lt.1 (mt hΛ (mem_sdiff.1 hi).2)) (hf _)
+
+/-- An expansion with vanishing coefficient quasi-norm has a limit of norm zero. -/
+private theorem norm_le_zero_of_tsum_rpow_eq_zero {L : SummationFilter ι} [L.NeBot]
+    {a : ι → 𝕜} {f : E} (hT : HasUpperTemlyakovBound 𝕜 e p) (hτ : 0 < τ)
+    (hsum : HasSum (fun i ↦ a i • e i) f L) (hq : (∑' i, ‖a i‖ₑ ^ τ) ^ (1 / τ) = 0) :
+    ‖f‖ ≤ 0 := by
+  have ha : ∀ i, ‖a i‖ₑ = 0 := by
+    simpa [hτ, hτ.not_gt, ENNReal.rpow_eq_zero_iff] using hq
+  obtain ⟨C, _, hC⟩ := hasUpperTemlyakovBound_iff.1 hT
+  unfold HasSum at hsum
+  refine le_of_tendsto hsum.norm (Eventually.of_forall fun A ↦ ?_)
+  simpa using hC A a 0 fun i _ ↦ by simpa using (congrArg ENNReal.toReal (ha i)).le
+
+/-- **Jackson's inequality** for any convergent expansion in a family with the upper
+Temlyakov bound. The constant is uniform in the coefficients and the summation filter,
+and the expansion need not be unique. -/
+theorem HasUpperTemlyakovBound.exists_nTermError_le_of_hasSum
+    (hT : HasUpperTemlyakovBound 𝕜 e p) (hτ : 0 < τ) (hτp : τ < p) :
+    ∃ C : ℝ≥0, ∀ {L : SummationFilter ι} [L.NeBot] [L.LeAtTop] {a : ι → 𝕜} {f : E},
+      HasSum (fun i ↦ a i • e i) f L → ∀ N : ℕ, ENNReal.ofReal (nTermError 𝕜 e N f) ≤
+        C * (N : ℝ≥0∞) ^ (-(1 / τ - 1 / p)) * (∑' i, ‖a i‖ₑ ^ τ) ^ (1 / τ) := by
+  obtain ⟨K, hK₀, hK⟩ := hT.exists_norm_sum_le hτ.le hτp
+  have hp : 0 < p := hτ.trans hτp
+  have hα : 0 < 1 / τ - 1 / p := sub_pos.2 (one_div_lt_one_div_of_lt hτ hτp)
+  lift K to ℝ≥0 using hK₀.le
+  have hK₁ : (K : ℝ≥0∞) ≠ 0 := by exact_mod_cast hK₀.ne'
+  refine ⟨K, fun {L} _ _ {a f} hsum N ↦ ?_⟩
+  set q := (∑' i, ‖a i‖ₑ ^ τ) ^ (1 / τ)
+  obtain hc₀ | hc₀ := eq_or_ne q 0
+  · rw [hc₀, mul_zero, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero]
+    refine (nTermError_le_norm_sub zero_mem_nTermSet).trans ?_
+    rw [sub_zero]
+    exact norm_le_zero_of_tsum_rpow_eq_zero hT hτ hsum hc₀
+  obtain rfl | hN := eq_or_ne N 0
+  · rw [Nat.cast_zero, ENNReal.zero_rpow_of_neg (neg_lt_zero.2 hα), ENNReal.mul_top hK₁,
+      ENNReal.top_mul hc₀]
+    exact le_top
+  have hN₁ : (N : ℝ≥0∞) ^ (-(1 / τ - 1 / p)) ≠ 0 := by
+    simp [ENNReal.rpow_eq_zero_iff, hN]
+  obtain hf | hf := eq_or_ne q ⊤
+  · rw [hf, ENNReal.mul_top (mul_ne_zero hK₁ hN₁)]
+    exact le_top
+  set s := q.toReal
+  have hs : 0 < s := ENNReal.toReal_pos hc₀ hf
+  have h : nTermError 𝕜 e N f ≤ K * (N : ℝ) ^ (-(1 / τ - 1 / p)) * s := by
+    have hN' : (0 : ℝ) < N := by positivity
+    -- The threshold `t = s N^(-1/τ)`.
+    have ht : N * (s * (N : ℝ) ^ (-(1 / τ))) ^ τ = s ^ τ := by
+      rw [Real.mul_rpow hs.le (by positivity), ← Real.rpow_mul hN'.le, neg_mul,
+        one_div_mul_cancel hτ.ne', Real.rpow_neg_one]
+      field_simp
+    refine nTermError_le_of_sum_rpow_le hsum hτ.le (t := s * (N : ℝ) ^ (-(1 / τ)))
+      (by positivity) (ht ▸ sum_norm_rpow_le_of_ne_top hτ hf) fun A ha hA ↦
+        (hK A a _ ha).trans ?_
+    have hexp : -(1 / τ) * (1 - τ / p) = -(1 / τ - 1 / p) := by field_simp
+    have hs' : s ^ (1 - τ / p) * s ^ (τ / p) = s := by
+      rw [← Real.rpow_add hs, sub_add_cancel, Real.rpow_one]
+    calc K * (s * (N : ℝ) ^ (-(1 / τ))) ^ (1 - τ / p) * (∑ i ∈ A, ‖a i‖ ^ τ) ^ (1 / p)
+        ≤ K * (s * (N : ℝ) ^ (-(1 / τ))) ^ (1 - τ / p) * (s ^ τ) ^ (1 / p) := by
+          gcongr
+          · exact sum_nonneg fun _ _ ↦ by positivity
+          · exact hA.trans_eq ht
+      _ = K * (N : ℝ) ^ (-(1 / τ - 1 / p)) * s := by
+          rw [Real.mul_rpow hs.le (by positivity), ← Real.rpow_mul hN'.le, hexp,
+            ← Real.rpow_mul hs.le, mul_one_div]
+          linear_combination K * (N : ℝ) ^ (-(1 / τ - 1 / p)) * hs'
+  refine (ENNReal.ofReal_le_ofReal h).trans_eq ?_
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_toReal hf,
+    ← ENNReal.ofReal_rpow_of_pos (by positivity), ENNReal.ofReal_natCast]
+
+end TauCeti
 
 namespace GeneralSchauderBasis
 
@@ -182,52 +304,8 @@ theorem isDefinite_coeffQuasiENorm [L.NeBot] (hτ : 0 < τ) :
 `ℓ^τ` quasi-norm, if the latter is finite. -/
 theorem sum_norm_coord_rpow_le (hτ : 0 < τ) {f : E} (hf : b.coeffNorm τ f ≠ ⊤) (A : Finset ι) :
     ∑ i ∈ A, ‖b.coord i f‖ ^ τ ≤ (b.coeffNorm τ f).toReal ^ τ := by
-  rw [ENNReal.toReal_rpow, b.coeffNorm_rpow hτ.ne',
-    ← ENNReal.ofReal_le_iff_le_toReal
-      (by rw [← b.coeffNorm_rpow hτ.ne']; exact ENNReal.rpow_ne_top_of_nonneg hτ.le hf),
-    ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
-  simp only [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hτ.le, ofReal_norm]
-  exact sum_le_tsum A
-
-/-- If the sum of the powered coefficient norms is at most `N t^τ`, keeping at most `N` terms
-leaves coefficients of norm at most `t`. A uniform bound `R` on the resulting finite sums
-then bounds the remainder. -/
-private theorem nTermError_le_of_sum_rpow_le [L.NeBot] {R t : ℝ} {N : ℕ} {f : E} (hτ : 0 ≤ τ)
-    (ht : 0 ≤ t) (hf : ∀ A : Finset ι, ∑ i ∈ A, ‖b.coord i f‖ ^ τ ≤ N * t ^ τ)
-    (hR : ∀ (A : Finset ι) (a : ι → 𝕜), (∀ i ∈ A, ‖a i‖ ≤ t) → ∑ i ∈ A, ‖a i‖ ^ τ ≤ N * t ^ τ →
-      ‖∑ i ∈ A, a i • b i‖ ≤ R) :
-    nTermError 𝕜 b N f ≤ R := by
-  classical
-  have htτ : 0 ≤ t ^ τ := by positivity
-  obtain htτ | htτ := htτ.eq_or_lt
-  · -- All coefficients vanish.
-    have hc (i : ι) : b.coord i f = 0 := by
-      have h : ‖b.coord i f‖ ^ τ = 0 :=
-        le_antisymm (by simpa [← htτ] using hf {i}) (by positivity)
-      exact norm_eq_zero.1 ((Real.rpow_eq_zero_iff_of_nonneg (norm_nonneg _)).1 h).1
-    rw [b.forall_coord_eq_zero_iff.1 hc, nTermError_zero_right]
-    simpa using hR ∅ 0 (by simp) (by simp [← htτ])
-  let ε := ENNReal.ofReal (t ^ τ)
-  have hε : ε ≠ 0 := (ENNReal.ofReal_pos.2 htτ).ne'
-  have hsum : ∑' i, ENNReal.ofReal (‖b.coord i f‖ ^ τ) ≤ N * ε := by
-    refine CompleteLattice.summable.tsum_le_of_sum_le fun A ↦ ?_
-    rw [← ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ by positivity)]
-    simpa only [ENNReal.ofReal_mul (Nat.cast_nonneg N), ENNReal.ofReal_natCast, ε] using
-      ENNReal.ofReal_le_ofReal (hf A)
-  obtain ⟨hfin, hcard⟩ := ENNReal.finset_card_const_le_le_of_tsum_le
-    (ENNReal.mul_ne_top (by simp) ENNReal.ofReal_ne_top) hsum hε
-  rw [ENNReal.mul_div_cancel_right hε ENNReal.ofReal_ne_top] at hcard
-  set Λ := hfin.toFinset
-  have hΛ {i : ι} (hi : t < ‖b.coord i f‖) : i ∈ Λ :=
-    hfin.mem_toFinset.2 (ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow ht hi.le hτ))
-  refine (nTermError_le_norm_sub (sum_smul_mem_nTermSet (show #Λ ≤ N by exact_mod_cast hcard)
-    fun i ↦ b.coord i f)).trans ?_
-  -- The remainder is the limit of finite sums whose coefficients are at most `t`.
-  refine le_of_tendsto ((b.tendsto_proj f).sub_const _).norm ?_
-  have := b.leAtTop
-  filter_upwards [L.le_atTop (eventually_ge_atTop Λ)] with A hA
-  rw [b.proj_apply, ← sum_sdiff hA, add_sub_cancel_right]
-  exact hR _ _ (fun i hi ↦ not_lt.1 (mt hΛ (mem_sdiff.1 hi).2)) (hf _)
+  rw [coeffNorm_def] at hf ⊢
+  exact sum_norm_rpow_le_of_ne_top hτ hf A
 
 /-- **Jackson's inequality** for `N`-term approximation with the upper Temlyakov bound of
 exponent `p`: for `0 < τ < p` there is a constant `C` with
@@ -237,51 +315,11 @@ theorem nTermError_le_coeffNorm_of_upperTemlyakovBound
     [L.NeBot] (hT : HasUpperTemlyakovBound 𝕜 b p) (hτ : 0 < τ) (hτp : τ < p) :
     ∃ C : ℝ≥0, ∀ (f : E) (N : ℕ), ENNReal.ofReal (nTermError 𝕜 b N f) ≤
       C * (N : ℝ≥0∞) ^ (-(1 / τ - 1 / p)) * b.coeffNorm τ f := by
-  obtain ⟨K, hK₀, hK⟩ := hT.exists_norm_sum_le hτ.le hτp
-  have hp : 0 < p := hτ.trans hτp
-  have hα : 0 < 1 / τ - 1 / p := sub_pos.2 (one_div_lt_one_div_of_lt hτ hτp)
-  lift K to ℝ≥0 using hK₀.le
-  have hK₁ : (K : ℝ≥0∞) ≠ 0 := by exact_mod_cast hK₀.ne'
-  refine ⟨K, fun f N ↦ ?_⟩
-  obtain rfl | hf₀ := eq_or_ne f 0
-  · simp
-  have hc₀ : b.coeffNorm τ f ≠ 0 := (b.coeffNorm_eq_zero_iff hτ).not.2 hf₀
-  obtain rfl | hN := eq_or_ne N 0
-  · rw [Nat.cast_zero, ENNReal.zero_rpow_of_neg (neg_lt_zero.2 hα), ENNReal.mul_top hK₁,
-      ENNReal.top_mul hc₀]
-    exact le_top
-  have hN₁ : (N : ℝ≥0∞) ^ (-(1 / τ - 1 / p)) ≠ 0 := by
-    simp [ENNReal.rpow_eq_zero_iff, hN]
-  obtain hf | hf := eq_or_ne (b.coeffNorm τ f) ⊤
-  · rw [hf, ENNReal.mul_top (mul_ne_zero hK₁ hN₁)]
-    exact le_top
-  set s := (b.coeffNorm τ f).toReal
-  have hs : 0 < s := ENNReal.toReal_pos hc₀ hf
-  have h : nTermError 𝕜 b N f ≤ K * (N : ℝ) ^ (-(1 / τ - 1 / p)) * s := by
-    have hN' : (0 : ℝ) < N := by positivity
-    -- The threshold `t = s N^(-1/τ)`.
-    have ht : N * (s * (N : ℝ) ^ (-(1 / τ))) ^ τ = s ^ τ := by
-      rw [Real.mul_rpow hs.le (by positivity), ← Real.rpow_mul hN'.le, neg_mul,
-        one_div_mul_cancel hτ.ne', Real.rpow_neg_one]
-      field_simp
-    refine b.nTermError_le_of_sum_rpow_le hτ.le (t := s * (N : ℝ) ^ (-(1 / τ))) (by positivity)
-      (ht ▸ b.sum_norm_coord_rpow_le hτ hf) fun A a ha hA ↦ (hK A a _ ha).trans ?_
-    have hexp : -(1 / τ) * (1 - τ / p) = -(1 / τ - 1 / p) := by field_simp
-    have hs' : s ^ (1 - τ / p) * s ^ (τ / p) = s := by
-      rw [← Real.rpow_add hs, sub_add_cancel, Real.rpow_one]
-    calc K * (s * (N : ℝ) ^ (-(1 / τ))) ^ (1 - τ / p) * (∑ i ∈ A, ‖a i‖ ^ τ) ^ (1 / p)
-        ≤ K * (s * (N : ℝ) ^ (-(1 / τ))) ^ (1 - τ / p) * (s ^ τ) ^ (1 / p) := by
-          gcongr
-          · exact sum_nonneg fun _ _ ↦ by positivity
-          · exact hA.trans_eq ht
-      _ = K * (N : ℝ) ^ (-(1 / τ - 1 / p)) * s := by
-          rw [Real.mul_rpow hs.le (by positivity), ← Real.rpow_mul hN'.le, hexp,
-            ← Real.rpow_mul hs.le, mul_one_div]
-          linear_combination K * (N : ℝ) ^ (-(1 / τ - 1 / p)) * hs'
-  refine (ENNReal.ofReal_le_ofReal h).trans_eq ?_
-  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_toReal hf,
-    ← ENNReal.ofReal_rpow_of_pos (by positivity), ENNReal.ofReal_natCast]
+  have := b.leAtTop
+  obtain ⟨C, hC⟩ := hT.exists_nTermError_le_of_hasSum hτ hτp
+  refine ⟨C, fun f N ↦ ?_⟩
+  rw [coeffNorm_def]
+  exact hC (a := fun i ↦ b.coord i f) (b.expansion f) N
 
 /-- **Jackson's inequality** for `N`-term approximation from a basis with Temlyakov's property of
 exponent `p`: for `0 < τ < p` there is a constant `C` with
