@@ -277,7 +277,10 @@ private noncomputable def youngSymmetrizerTransfer :
           LinearMap.range (σ.asAlgebraHom (μ.youngSymmetrizer R)) :=
   DirectSum.toModule R d.Partition _ fun μ =>
     (TensorProduct.lTensorHomToHomLTensor (.id R) V _ _ ∘ₗ
-      (σ.youngSymmetrizerRangeAction μ).lTensor _).compr₂ (DirectSum.lof R d.Partition _ μ)
+      (σ.youngSymmetrizerRangeAction μ).lTensor _).compr₂
+        (DirectSum.lof R d.Partition (fun ν =>
+          (Ideal.span {ν.youngSymmetrizer R} : Ideal (MonoidAlgebra R (Equiv.Perm (Fin d)))) ⊗[R]
+            LinearMap.range (σ.asAlgebraHom (ν.youngSymmetrizer R))) μ)
 
 private theorem youngSymmetrizerTransfer_lof_tmul (μ : d.Partition)
     (a : (Ideal.span {μ.youngSymmetrizer R} : Ideal (MonoidAlgebra R (Equiv.Perm (Fin d)))))
