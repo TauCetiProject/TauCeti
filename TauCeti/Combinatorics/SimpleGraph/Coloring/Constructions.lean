@@ -148,56 +148,59 @@ namespace Coloring
 
 variable {α β : Type*}
 
+private lemma isLeft_of_mem {S : Set V} (C : {C : G.Coloring (α ⊕ β) // {v | (C v).isLeft} = S})
+    (v : S) : (C.val v).isLeft :=
+  C.property.ge v.property
+
+private lemma isRight_of_notMem {S : Set V}
+    (C : {C : G.Coloring (α ⊕ β) // {v | (C v).isLeft} = S}) (v : ↥Sᶜ) : (C.val v).isRight :=
+  Sum.not_isLeft.1 fun h ↦ v.property (C.property.le h)
+
 variable (G) in
+open Classical in
 /-- The proper colourings by `α ⊕ β` whose set of vertices with a colour in `α` is `S` are the
 pairs of proper colourings of `G[S]` by `α` and of `G[Sᶜ]` by `β`. -/
 noncomputable def sumFiberEquiv (S : Set V) :
     {C : G.Coloring (α ⊕ β) // {v | (C v).isLeft} = S} ≃
-      (G.induce S).Coloring α × (G.induce Sᶜ).Coloring β := by
-  classical
-  have hl {C : G.Coloring (α ⊕ β)} (hC : {v | (C v).isLeft} = S) (v : S) : (C v).isLeft :=
-    hC.ge v.property
-  have hr {C : G.Coloring (α ⊕ β)} (hC : {v | (C v).isLeft} = S) (v : ↥Sᶜ) : (C v).isRight :=
-    Sum.not_isLeft.1 fun h ↦ v.property (hC.le h)
-  exact
-    { toFun C :=
-        (⟨fun v ↦ (C.val v).getLeft (hl C.property v), fun {v w} h he ↦
-            C.val.valid h (by simpa using congrArg (Sum.inl (β := β)) he)⟩,
-          ⟨fun v ↦ (C.val v).getRight (hr C.property v), fun {v w} h he ↦
-            C.val.valid h (by simpa using congrArg (Sum.inr (α := α)) he)⟩)
-      invFun C :=
-        ⟨⟨fun v ↦ if h : v ∈ S then .inl (C.1 ⟨v, h⟩) else .inr (C.2 ⟨v, h⟩), by
-            intro v w hvw
-            by_cases hv : v ∈ S <;> by_cases hw : w ∈ S
-            · simpa [hv, hw] using C.1.valid (v := ⟨v, hv⟩) (w := ⟨w, hw⟩) hvw
-            · simp [hv, hw]
-            · simp [hv, hw]
-            · simpa [hv, hw] using C.2.valid (v := ⟨v, hv⟩) (w := ⟨w, hw⟩) hvw⟩,
-          by
-            ext v
-            by_cases hv : v ∈ S <;> simp [hv]⟩
-      left_inv C := by
+      (G.induce S).Coloring α × (G.induce Sᶜ).Coloring β where
+  toFun C :=
+    (⟨fun v ↦ (C.val v).getLeft (isLeft_of_mem C v), fun {v w} h he ↦
+        C.val.valid h (by simpa using congrArg (Sum.inl (β := β)) he)⟩,
+      ⟨fun v ↦ (C.val v).getRight (isRight_of_notMem C v), fun {v w} h he ↦
+        C.val.valid h (by simpa using congrArg (Sum.inr (α := α)) he)⟩)
+  invFun C :=
+    ⟨⟨fun v ↦ if h : v ∈ S then .inl (C.1 ⟨v, h⟩) else .inr (C.2 ⟨v, h⟩), by
+        intro v w hvw
+        by_cases hv : v ∈ S <;> by_cases hw : w ∈ S
+        · simpa [hv, hw] using C.1.valid (v := ⟨v, hv⟩) (w := ⟨w, hw⟩) hvw
+        · simp [hv, hw]
+        · simp [hv, hw]
+        · simpa [hv, hw] using C.2.valid (v := ⟨v, hv⟩) (w := ⟨w, hw⟩) hvw⟩,
+      by
         ext v
-        simp
-      right_inv C := by
-        ext v
-        · simp
-        · have hv : (v : V) ∉ S := v.property
-          simp [hv] }
+        by_cases hv : v ∈ S <;> simp [hv]⟩
+  left_inv C := by
+    ext v
+    simp
+  right_inv C := by
+    ext v
+    · simp
+    · have hv : (v : V) ∉ S := v.property
+      simp [hv]
 
 /-- On `S`, the first colouring given by `sumFiberEquiv` is the original one. -/
 @[simp]
 theorem inl_sumFiberEquiv_fst_apply {S : Set V}
     (C : {C : G.Coloring (α ⊕ β) // {v | (C v).isLeft} = S}) (v : S) :
-    Sum.inl ((sumFiberEquiv G S C).1 v) = C.val v := by
-  simp [sumFiberEquiv]
+    Sum.inl ((sumFiberEquiv G S C).1 v) = C.val v :=
+  Sum.inl_getLeft _ _
 
 /-- Outside `S`, the second colouring given by `sumFiberEquiv` is the original one. -/
 @[simp]
 theorem inr_sumFiberEquiv_snd_apply {S : Set V}
     (C : {C : G.Coloring (α ⊕ β) // {v | (C v).isLeft} = S}) (v : ↥Sᶜ) :
-    Sum.inr ((sumFiberEquiv G S C).2 v) = C.val v := by
-  simp [sumFiberEquiv]
+    Sum.inr ((sumFiberEquiv G S C).2 v) = C.val v :=
+  Sum.inr_getRight _ _
 
 /-- The colouring glued from colourings of `G[S]` and `G[Sᶜ]` is the first one on `S`. -/
 theorem sumFiberEquiv_symm_apply_of_mem {S : Set V}

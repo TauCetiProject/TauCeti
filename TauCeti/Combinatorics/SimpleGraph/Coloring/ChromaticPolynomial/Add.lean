@@ -68,8 +68,8 @@ theorem natCard_coloring_sum [Fintype V] [Finite α] [Finite β] :
 /-- **The addition formula for the chromatic polynomial**:
 `P_G(a + b) = ∑_S P_{G[S]}(a) P_{G[Sᶜ]}(b)` for all integers `a` and `b`, the sum over the sets `S`
 of vertices. -/
-theorem eval_add_chromaticPolynomial [Fintype V] [Fintype G.edgeSet]
-    [∀ S : Set V, Fintype (G.induce S).edgeSet] (a b : ℤ) :
+theorem eval_add_chromaticPolynomial [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+    [Fintype G.edgeSet] (a b : ℤ) :
     G.chromaticPolynomial.eval (a + b) =
       ∑ S : Finset V, (G.induce (S : Set V)).chromaticPolynomial.eval a *
         (G.induce (S : Set V)ᶜ).chromaticPolynomial.eval b := by

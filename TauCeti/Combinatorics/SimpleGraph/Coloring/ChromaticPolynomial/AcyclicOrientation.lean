@@ -158,7 +158,6 @@ private lemma sum_eval_neg_one_chromaticPolynomial_induce_compl [Fintype V] [Non
   rw [add_neg_cancel, eval_zero_chromaticPolynomial] at h
   rw [h, sum_filter]
   simp only [eval_one_chromaticPolynomial, induce_eq_bot_iff, ite_mul, one_mul, zero_mul]
-  congr! -- the instances `Fintype (G.induce S).edgeSet` of the two sides
 
 /-- **Stanley's theorem on acyclic orientations.** A finite graph `G` on `n` vertices has
 `(-1)^n P_G(-1)` acyclic orientations. The vertex type must be finite: on an infinite one a graph
