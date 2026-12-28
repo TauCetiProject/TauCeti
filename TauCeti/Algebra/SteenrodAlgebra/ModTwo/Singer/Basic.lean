@@ -194,6 +194,10 @@ theorem map_comp (g : N →ₗ[ModTwoSteenrodAlgebra] P) (f : M →ₗ[ModTwoSte
     map (g ∘ₗ f) = map g ∘ₗ map f :=
   LinearMap.ext fun v ↦ ext fun r ↦ by simp
 
+/-- The Singer construction is additive on linear maps. -/
+protected theorem map_add (f g : M →ₗ[ModTwoSteenrodAlgebra] N) : map (f + g) = map f + map g :=
+  LinearMap.ext fun v ↦ ext fun r ↦ by simp
+
 /-- The Singer construction preserves injective maps. -/
 theorem map_injective {f : M →ₗ[ModTwoSteenrodAlgebra] N} (hf : Function.Injective f) :
     Function.Injective (map f) := by

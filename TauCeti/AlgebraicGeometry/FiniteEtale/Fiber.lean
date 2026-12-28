@@ -123,6 +123,21 @@ theorem pullback_map_hom (f : T ⟶ S) {X Y : FiniteEtaleScheme S} (g : X ⟶ Y)
     ((pullback f).map g).hom = (Over.pullback f).map g.hom :=
   (rfl)
 
+/-- A morphism `α : X ⟶ Y` of finite étale `S`-schemes becomes an isomorphism after base change
+along `f : T ⟶ S` if some `T`-scheme `R` is the base change of `X`, and also that of `Y`, through
+`α`. -/
+theorem isIso_pullback_map_of_isPullback (f : T ⟶ S) {X Y : FiniteEtaleScheme S} (α : X ⟶ Y)
+    {R : Scheme.{u}} {j : R ⟶ X.obj.left} {r : R ⟶ T} (hX : IsPullback j r X.obj.hom f)
+    (hY : IsPullback (j ≫ α.hom.left) r Y.obj.hom f) : IsIso ((pullback f).map α) := by
+  have : IsIso ((Over.forget T).map ((Over.pullback f).map α.hom)) := by
+    refine IsIso.of_isIso_fac_left (f := hX.isoPullback.hom) (h := hY.isoPullback.hom) ?_
+    apply pullback.hom_ext <;> simp [Over.pullback_map_left]
+  -- By `pullback_map_hom` this is `(Over.pullback f).map α.hom`, and the types of the two morphisms
+  -- agree by unfolding `pullback`.
+  have : IsIso ((finiteEtaleSchemeProperty T).ι.map ((pullback f).map α)) :=
+    isIso_of_reflects_iso ((Over.pullback f).map α.hom) (Over.forget T)
+  exact isIso_of_reflects_iso _ (finiteEtaleSchemeProperty T).ι
+
 /-- Base change along the identity is the identity, with components those of
 `Over.pullbackId`. -/
 noncomputable def pullbackId : pullback (𝟙 S) ≅ 𝟭 _ :=

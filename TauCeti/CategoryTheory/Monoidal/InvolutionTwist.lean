@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Linear.OddPart
-public import TauCeti.CategoryTheory.Monoidal.AssociatorTwist
+public import TauCeti.CategoryTheory.Monoidal.DoubleTwist
 public import TauCeti.CategoryTheory.Monoidal.Linear
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -27,6 +26,10 @@ on the parts of parities `a`, `b`, `c`; the pentagon identity holds because
 
 An additive monoidal functor that carries `z` to an involution `z'` is monoidal between the two
 twists (`TauCeti.AssociatorTwist.monoidalMapTwistedOfInvolution`).
+
+The twist by `z` is its own inverse: the twist by `z` of the twist by `z` has the monoidal structure
+of `C` (`TauCeti.AssociatorTwist.ofInvolution_twistedEnd`,
+`TauCeti.AssociatorTwist.ofInvolution_twistedEnd_instMonoidalCategory`).
 
 The endomorphism `𝟙 + (s - 1) • (p X ⊗ p Y)` of `X ⊗ Y`, by which braidings are multiplied, is
 `CategoryTheory.NatTrans.oddScale`.
@@ -323,6 +326,36 @@ theorem monoidalMapTwistedOfInvolution_δ (hz : z ≫ z = 𝟙 _) (hz' : z' ≫ 
   F.monoidalMapTwisted_δ (ofInvolution_app_hom_comp_μ R hz hz' F h) X Y
 
 end Map
+
+/-! ### Twisting twice by an involution -/
+
+omit [MonoidalPreadditive C] [MonoidalLinear R C] in
+/-- The odd part of an object for `z` is the same in the twisted category. -/
+@[simp]
+theorem oddPart_twistedEnd (w : AssociatorTwist C) (z : 𝟭 C ⟶ 𝟭 C) (X : w.Twisted) :
+    oddPart R (w.twistedEnd z) X = w.toTwisted.map (oddPart R z (w.ofTwisted.obj X)) :=
+  (map_oddPart R w.toTwisted (z := z) (z' := w.twistedEnd z) (X := w.ofTwisted.obj X)
+    (w.twistedEnd_app z X).symm).symm
+
+/-- **The twist by an involution is its own inverse**: on the twist of `C` by `z`, the twist by `z`
+is the inverse twist. -/
+theorem ofInvolution_twistedEnd (hz : z ≫ z = 𝟙 _) :
+    ofInvolution R ((ofInvolution R z hz).twistedEnd z)
+        ((ofInvolution R z hz).twistedEnd_comp_self hz) = (ofInvolution R z hz).inverse := by
+  refine AssociatorTwist.ext fun X Y Z ↦ ?_
+  rw [ofInvolution_app_hom, inverse_app_hom, ofInvolution_app_inv, oddPart_twistedEnd,
+    oddPart_twistedEnd, oddPart_twistedEnd]
+  -- The tensor product and the linear structure of the twisted category are those of `C`.
+  rfl
+
+/-- **Twisting twice by an involution gives back `C`**: the monoidal structures are equal, on the
+same category. -/
+theorem ofInvolution_twistedEnd_instMonoidalCategory (hz : z ≫ z = 𝟙 _) :
+    ((ofInvolution R ((ofInvolution R z hz).twistedEnd z)
+      ((ofInvolution R z hz).twistedEnd_comp_self hz)).instMonoidalCategory : MonoidalCategory C) =
+        ‹MonoidalCategory C› := by
+  rw [ofInvolution_twistedEnd]
+  exact inverse_instMonoidalCategory _
 
 end AssociatorTwist
 

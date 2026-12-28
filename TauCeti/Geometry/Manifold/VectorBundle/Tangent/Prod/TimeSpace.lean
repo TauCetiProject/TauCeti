@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.ModelProd
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 
@@ -31,15 +32,19 @@ first component is a scalar and not a tangent vector of `𝕜`.
   trivialization of `𝕜 × N` keeps the time component.
 * `TauCeti.Manifold.tangentSpaceTimeProdEquiv_mfderiv_prodMap_id`: the differential of `id × φ`
   keeps the time component.
-* `TauCeti.Manifold.mfderiv_comp_subtypeVal_prod_apply` and
+* `TauCeti.Manifold.mfderiv_comp_subtypeVal_prod_apply`,
+  `TauCeti.Manifold.mvfderiv_comp_subtypeVal_prod_apply`,
+  `TauCeti.Manifold.mvfderiv_comp_subtypeVal_prod_apply_eq_fderivWithin` and
   `TauCeti.Manifold.isInvertible_mfderiv_comp_subtypeVal_prod`: the differential of the restriction
   to an open subset of a map defined on `𝕜 × E`.
+* `TauCeti.Manifold.contMDiff_comp_subtypeVal_prod_iff`: the restriction of a map to an open subset
+  `U` of `𝕜 × E` is `C^n` on the manifold `U` exactly when the map is `C^n` on `U`.
 -/
 
 public noncomputable section
 
 open Bundle Manifold TopologicalSpace
-open scoped Manifold
+open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold
 
@@ -157,6 +162,31 @@ theorem mfderiv_comp_subtypeVal_prod_apply {U : Opens (𝕜 × E)} {p : U} {f : 
   simp only [openTangentSpaceModelSpaceEquiv_apply, openTangentSpaceTimeProdEquiv_apply]
   rw [← mfderiv_prod_model_apply, tangentSpaceOpenEquiv_apply]
   exact mfderiv_comp_subtype_val_apply (f := f) w
+
+/-- The differential of the restriction of a vector-valued function `f : 𝕜 × E → F` to an open
+subset is the derivative of `f`, applied to the components of the tangent vector. -/
+theorem mvfderiv_comp_subtypeVal_prod_apply {U : Opens (𝕜 × E)} {p : U} {f : 𝕜 × E → F}
+    (w : TangentSpace (𝓘(𝕜).prod 𝓘(𝕜, E)) p) :
+    mvfderiv (𝓘(𝕜).prod 𝓘(𝕜, E)) (fun p : U ↦ f p) p w =
+      fderiv 𝕜 f p (openTangentSpaceModelSpaceEquiv p w) := by
+  rw [mvfderiv, ContinuousLinearMap.comp_apply, mfderiv_comp_subtypeVal_prod_apply]
+  exact NormedSpace.fromTangentSpace_apply _ _
+
+/-- The differential of the restriction of a vector-valued function `f : 𝕜 × E → F` to an open
+subset `U` is the derivative of `f` within `U`, applied to the components of the tangent vector. -/
+theorem mvfderiv_comp_subtypeVal_prod_apply_eq_fderivWithin {U : Opens (𝕜 × E)} {p : U}
+    {f : 𝕜 × E → F} (w : TangentSpace (𝓘(𝕜).prod 𝓘(𝕜, E)) p) :
+    mvfderiv (𝓘(𝕜).prod 𝓘(𝕜, E)) (fun p : U ↦ f p) p w =
+      fderivWithin 𝕜 f U p (openTangentSpaceModelSpaceEquiv p w) := by
+  rw [fderivWithin_of_isOpen U.isOpen p.property, mvfderiv_comp_subtypeVal_prod_apply]
+
+/-- The restriction of `f : 𝕜 × E → F` to an open subset `U` is `C^n` on the manifold `U`, for the
+product of the models of `𝕜` and `E`, exactly when `f` is `C^n` on `U`. -/
+theorem contMDiff_comp_subtypeVal_prod_iff {n : ℕ∞ω} {U : Opens (𝕜 × E)} {f : 𝕜 × E → F} :
+    ContMDiff (𝓘(𝕜).prod 𝓘(𝕜, E)) 𝓘(𝕜, F) n (fun p : U ↦ f p) ↔ ContDiffOn 𝕜 n f U := by
+  rw [← contMDiffOn_iff_contDiffOn, ← contMDiffOn_prod_modelWithCornersSelf_iff]
+  exact ⟨fun h p hp ↦ (contMDiffAt_subtype_iff.mp (h ⟨p, hp⟩)).contMDiffWithinAt,
+    fun h p ↦ contMDiffAt_subtype_iff.mpr (h.contMDiffAt (U.isOpen.mem_nhds p.property))⟩
 
 /-- Where the derivative of `f : 𝕜 × E → F` is invertible, so is the manifold derivative of its
 restriction to an open subset. -/

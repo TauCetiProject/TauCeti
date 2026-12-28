@@ -77,31 +77,29 @@ variable {G}
     rw [transition_apply, transition_apply, ← act_mul, one_mul]
   exact congrArg Prod.snd (X.transition.injective h)
 
-/-- A map of sets commuting with the transitions. -/
-structure Hom (X Y : PointDescentData G) where
-  /-- The underlying function. -/
-  toFun : X.S → Y.S
-  comm (g : G) (s : X.S) : toFun (X.act g s) = Y.act g (toFun s)
+/-- The action defined by the second coordinate. -/
+@[expose, instance_reducible] def mulAction (X : PointDescentData G) : MulAction G X.S where
+  smul := X.act
+  one_smul := X.act_one
+  mul_smul := X.act_mul
 
-/-- The category of transition data with composition of the underlying functions. -/
+attribute [local instance] mulAction
+
+/-- Morphisms of descent data are equivariant maps for the transition actions. -/
 instance : Category (PointDescentData G) where
-  Hom := Hom
-  id X := ⟨id, fun _ _ ↦ rfl⟩
-  comp f h := ⟨h.toFun ∘ f.toFun, fun g s ↦ by
-    rw [Function.comp_apply, f.comm, h.comm, Function.comp_apply]⟩
+  Hom X Y := MulActionHom (id : G → G) X.S Y.S
+  id X := MulActionHom.id G (X := X.S)
+  comp f h := MulActionHom.comp h f
 
 /-- A morphism commutes with the action of each group element. -/
 @[simp] theorem hom_comm_apply {X Y : PointDescentData G} (f : X ⟶ Y) (g : G) (s : X.S) :
     f.toFun (X.act g s) = Y.act g (f.toFun s) :=
-  f.comm g s
+  f.map_smul' g s
 
 /-- A map of descent data is determined by its values. -/
 @[ext] theorem hom_ext {X Y : PointDescentData G} {f h : X ⟶ Y}
-    (e : ∀ s, f.toFun s = h.toFun s) : f = h := by
-  cases f
-  cases h
-  congr
-  exact funext e
+    (e : ∀ s, f.toFun s = h.toFun s) : f = h :=
+  MulActionHom.ext e
 
 variable (G)
 
@@ -112,15 +110,8 @@ variable (G)
 
 variable {G}
 
-/-- The action defined by the second coordinate. -/
-@[expose, instance_reducible] def mulAction (X : PointDescentData G) : MulAction G X.S where
-  smul := X.act
-  one_smul := X.act_one
-  mul_smul := X.act_mul
-
 /-- The smooth set obtained from the transition. -/
 @[expose] def toSmoothSet (X : PointDescentData G) : SmoothSet G := by
-  letI := X.mulAction
   letI : TopologicalSpace X.S := ⊥
   letI : DiscreteTopology X.S := ⟨rfl⟩
   refine ⟨Action.ofMulAction G X.S, (isSmooth_iff _).2 ?_⟩
@@ -133,7 +124,7 @@ variable (G)
 /-- The functor from descent data to smooth sets, the identity on underlying functions. -/
 @[expose] def toSmooth : PointDescentData G ⥤ SmoothSet G where
   obj := toSmoothSet
-  map f := ⟨⟨TypeCat.ofHom f.toFun, fun g ↦ ConcreteCategory.hom_ext _ _ (f.comm g)⟩⟩
+  map f := ⟨⟨TypeCat.ofHom f.toFun, fun g ↦ ConcreteCategory.hom_ext _ _ (f.map_smul' g)⟩⟩
   map_id X := by
     ext s
     exact rfl
@@ -218,20 +209,38 @@ variable (G)
 /-- The functor from smooth sets to descent data, the identity on underlying functions. -/
 @[expose] def fromSmooth : SmoothSet G ⥤ PointDescentData G where
   obj := ofSmoothSet
-  map f := ⟨f.hom.toMulActionHom, fun g s ↦ f.hom.toMulActionHom.map_smul' g s⟩
-  map_id _ := hom_ext fun _ ↦ rfl
-  map_comp _ _ := hom_ext fun _ ↦ rfl
+  map f := f.hom.toMulActionHom
+  map_id _ := by
+    apply MulActionHom.ext
+    intro s
+    rfl
+  map_comp _ _ := by
+    apply MulActionHom.ext
+    intro s
+    rfl
 
 /-- Continuous descent data on a point and smooth sets are equivalent by the identity
 on underlying sets and functions. -/
 @[expose] def equivalence : PointDescentData G ≌ SmoothSet G where
   functor := toSmooth G
   inverse := fromSmooth G
-  unitIso := NatIso.ofComponents (fun X ↦ {
-    hom := ⟨id, fun _ _ ↦ rfl⟩
-    inv := ⟨id, fun _ _ ↦ rfl⟩
-    hom_inv_id := hom_ext fun _ ↦ rfl
-    inv_hom_id := hom_ext fun _ ↦ rfl }) (fun _ ↦ hom_ext fun _ ↦ rfl)
+  unitIso := NatIso.ofComponents (fun X ↦
+    let Y := (fromSmooth G).obj (toSmoothSet X)
+    { hom := (@MulActionHom.id G X.S X.mulAction.toSMul :
+        @MulActionHom G G id X.S X.mulAction.toSMul Y.S Y.mulAction.toSMul)
+      inv := (@MulActionHom.id G Y.S Y.mulAction.toSMul :
+        @MulActionHom G G id Y.S Y.mulAction.toSMul X.S X.mulAction.toSMul)
+      hom_inv_id := by
+        apply MulActionHom.ext
+        intro s
+        rfl
+      inv_hom_id := by
+        apply MulActionHom.ext
+        intro s
+        rfl }) (fun _ ↦ by
+    apply MulActionHom.ext
+    intro s
+    rfl)
   counitIso := NatIso.ofComponents (fun _ ↦
     (isSmooth G).isoMk (Action.mkIso (Iso.refl _) fun _ ↦
       ConcreteCategory.hom_ext _ _ fun _ ↦ rfl)) (fun _ ↦ by
