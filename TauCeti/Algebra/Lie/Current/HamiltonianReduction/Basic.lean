@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Current.AffinePoisson
 public import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
 public import TauCeti.Algebra.Lie.Weights.Borel
 public import TauCeti.RingTheory.Poisson.Reduction
+import TauCeti.Algebra.Lie.Current.ContinuousCohomology
 import TauCeti.Algebra.Lie.Dual
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.Topology.Algebra.Algebra.Subalgebra
@@ -57,6 +58,8 @@ level set has a unique Drinfeld–Sokolov normal form
 * `TauCeti.CurrentAlgebra.affinePoisson_constraint_constraint`: the brackets of the constraint
   functions.
 * `TauCeti.CurrentAlgebra.mem_levelSet_iff_sub_mem`: the level set is `A₀ + 𝔫^⊥((t))`.
+* `TauCeti.CurrentAlgebra.constraintShift_hamiltonian`: the substitution maps `H_x` to
+  `H_x - Φ_(p x)`.
 * `TauCeti.CurrentAlgebra.sub_constraintShift_mem_levelIdeal`: if `p` takes values in `𝔫`, the
   substitution is the identity modulo the ideal of the level set.
 * `TauCeti.CurrentAlgebra.levelIdeal_le_ker_evalConnection_iff`: the zeros of the ideal are the
@@ -115,6 +118,11 @@ theorem constraint_apply (x : currentAlgebra k L) :
     constraint b κ A₀ x = hamiltonian b x - algebraMap k _ (residueProductPairing k L κ A₀ x) :=
   (rfl)
 
+/-- The constraint function `Φ_x` depends continuously on the current `x`. -/
+theorem continuous_constraint : Continuous (constraint b κ A₀) :=
+  (continuous_hamiltonian b).sub
+    ((isLocallyConstant_residueProductPairing k L κ A₀).comp (algebraMap k _)).continuous
+
 /-- The constraint function `Φ_x` at the constant connection `d + f dt` is `H_x - κ(f, x₋₁)`, where
 `x₋₁` is the coefficient of `t⁻¹` in `x`. -/
 theorem constraint_one_tmul (f : L) (x : currentAlgebra k L) :
@@ -162,6 +170,22 @@ theorem constraintShift_coord (p : L →ₗ[k] L) (i : ι) (j : ℤ) :
 /-- The substitution is continuous. -/
 theorem continuous_constraintShift (p : L →ₗ[k] L) : Continuous (constraintShift b κ A₀ p) :=
   continuous_lift _
+
+/-- **The substitution on linear functions**: `H_x ↦ H_x - Φ_(p x)`. -/
+@[simp]
+theorem constraintShift_hamiltonian (p : L →ₗ[k] L) (x : currentAlgebra k L) :
+    constraintShift b κ A₀ p (hamiltonian b x) =
+      hamiltonian b x - constraint b κ A₀ (p.baseChange k⸨X⸩ x) := by
+  -- Both sides are linear and continuous in `x`, and they agree on the modes.
+  refine LinearMap.congr_fun (linearMap_ext_of_continuous b.span_eq
+    (φ := (constraintShift b κ A₀ p).toLinearMap ∘ₗ hamiltonian b)
+    (ψ := hamiltonian b - constraint b κ A₀ ∘ₗ (p.baseChange k⸨X⸩).restrictScalars k)
+    ((continuous_constraintShift b κ A₀ p).comp (continuous_hamiltonian b))
+    ((continuous_hamiltonian b).sub
+      ((continuous_constraint b κ A₀).comp (continuous_baseChange p))) ?_) x
+  rintro n _ ⟨i, rfl⟩
+  obtain ⟨j, rfl⟩ : ∃ j, n = -1 - j := ⟨-1 - n, by ring⟩
+  simp [hamiltonian_single_tmul]
 
 variable {κ} (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
 

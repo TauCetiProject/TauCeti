@@ -694,8 +694,8 @@ def hamiltonianMap : LaurentCoordinateAlgebra ι k →ₐ[k] LaurentCoordinateAl
 theorem continuous_hamiltonianMap : Continuous (hamiltonianMap b b' q ℓ) :=
   continuous_lift _
 
-/-- The images of the coordinates under the substitution. This is not a simp lemma, because the
-image is better expressed by `TauCeti.CurrentAlgebra.hamiltonianMap_hamiltonian`. -/
+/-- The images of the coordinates under the substitution. -/
+@[simp]
 theorem hamiltonianMap_coord (i : ι) (j : ℤ) :
     hamiltonianMap b b' q ℓ (coord i j) =
       hamiltonian b' (HahnSeries.single (-1 - j) 1 ⊗ₜ q (b i)) +
@@ -726,7 +726,7 @@ theorem evalConnection_hamiltonianMap {κ : LinearMap.BilinForm k L}
     by_cases hj : j = 0 <;>
       simp [connectionCoordinates_apply, hA, LinearMap.BilinForm.baseChange_tmul,
         HahnSeries.coeff_one, hj, Algebra.algebraMap_eq_smul_one, add_comm]
-  simp [hcoord, hamiltonianMap_coord, evalConnection_hamiltonian_single_tmul]
+  simp [hcoord, evalConnection_hamiltonian_single_tmul]
 
 end Module
 
@@ -752,7 +752,7 @@ theorem hamiltonianMap_hamiltonian (x : currentAlgebra k L) :
   rintro n _ ⟨i, rfl⟩
   obtain ⟨j, rfl⟩ : ∃ j, n = -1 - j := ⟨-1 - n, by ring⟩
   have hj : (-1 = -1 - j) ↔ j = 0 := by omega
-  simp [hamiltonian_single_tmul, hamiltonianMap_coord, HahnSeries.coeff_single, hj, apply_ite ℓ]
+  simp [hamiltonian_single_tmul, HahnSeries.coeff_single, hj, apply_ite ℓ]
 
 /-- The substitution for the identity and the zero form is the identity. -/
 @[simp]
@@ -803,7 +803,7 @@ theorem hamiltonianMap_comp [AddCommGroup L] [Module k L] {ι'' L'' : Type*} [Li
     (continuous_hamiltonianMap ..) fun i j ↦ by
       have hj : (-1 = -1 - j) ↔ j = 0 := by omega
       by_cases h : j = 0 <;>
-        simp [hamiltonianMap_coord, hj, h, add_assoc, add_comm]
+        simp [hj, h, add_assoc, add_comm]
 
 end Functoriality
 
