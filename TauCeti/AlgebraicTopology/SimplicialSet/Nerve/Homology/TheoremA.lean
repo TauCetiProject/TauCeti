@@ -209,8 +209,8 @@ private def colimCostructuredArrowChains :
   comm' p q _ := by
     refine colimit.hom_ext fun d ↦ ?_
     -- The terms of the source are by definition the colimits of the functors of `q`-chains, and its
-    -- differentials the maps of colimits; the point of the cocone in degree `q` is by definition the
-    -- term of the chain complex of `nerve C`.
+    -- differentials the maps of colimits. The point of the cocone in degree `q` is by definition
+    -- the term of the chain complex of `nerve C`.
     refine (colimit.ι_desc_assoc (costructuredArrowChainsCocone F R p) d _).trans ?_
     refine Eq.trans ?_ (colimit.ι_map_assoc _ _ _).symm
     refine Eq.trans ?_ (congrArg _ (colimit.ι_desc (costructuredArrowChainsCocone F R q) d).symm)

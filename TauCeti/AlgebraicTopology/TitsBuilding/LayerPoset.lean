@@ -84,6 +84,10 @@ variable {K L M V W X : Type*} [DivisionRing K] [DivisionRing L] [DivisionRing M
 def map (e : V ≃ₛₗ[σ] W) : LayerPoset K V ≃o LayerPoset L W :=
   (Submodule.orderIsoMapComap e).properInterval
 
+/-- The map of layers is that of proper intervals induced by the isomorphism of the lattices of
+subspaces. -/
+lemma map_def (e : V ≃ₛₗ[σ] W) : map e = (Submodule.orderIsoMapComap e).properInterval := (rfl)
+
 @[simp]
 lemma fst_map_apply (e : V ≃ₛₗ[σ] W) (I : LayerPoset K V) :
     (map e I).val.fst = I.val.fst.map (e : V →ₛₗ[σ] W) := by
@@ -105,7 +109,7 @@ lemma map_trans (e : V ≃ₛₗ[σ] W) (e' : W ≃ₛₗ[τ] X) :
 
 @[simp]
 lemma map_symm (e : V ≃ₛₗ[σ] W) : (map e).symm = map e.symm := by
-  rw [map, map, OrderIso.properInterval_symm]
+  rw [map_def, map_def, OrderIso.properInterval_symm]
   exact congrArg _ (OrderIso.ext (funext (Submodule.orderIsoMapComap_symm_apply' e)))
 
 variable (K V) in
@@ -231,7 +235,7 @@ lemma homologyIsoSteinbergModule_hom_congr_hom {L : Type*} {W : Type v} [Divisio
   rw [← cancel_mono (steinbergModule.homologyIso R hn).hom]
   simp only [homologyIsoSteinbergModule_def, Iso.trans_hom, Iso.symm_hom, Category.assoc,
     Iso.inv_hom_id, Category.comp_id, steinbergModule.congr_hom_homologyIso_hom,
-    Iso.inv_hom_id_assoc, titsBuilding.congr_hom, map]
+    Iso.inv_hom_id_assoc, titsBuilding.congr_hom, map_def]
   exact (ProperInterval.homologyMap_augmentedHomologyIso_hom
     (Submodule.orderIsoMapComap e) R n).symm
 
