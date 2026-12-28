@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.LinearAlgebra.Basis.Basic
+public import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -58,6 +59,7 @@ strictly decreasing chain of `O`-lattices, so `aⁿ` lies in `O` exactly when `n
 
 ## Main results
 
+* `Submodule.ideal_smul_mul_ideal_smul`: the product of `I • M` and `J • N` is `(I * J) • (M * N)`.
 * `Submodule.pow_eq_pow_of_pow_succ_eq_pow`: `M ^ (n + 1) = M ^ n` propagates to all `k ≥ n`.
 * `Submodule.span_pow_succ_le_span_of_forall_mul_mem`: `span R s ^ (t + 1) ≤ span R (W t)` if
   `s ⊆ span R (W 0)` and right multiplication by `s` maps each `W t` into `span R (W (t + 1))`.
@@ -108,6 +110,14 @@ end Semiring
 section Algebra
 
 variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+
+open scoped Pointwise in
+/-- Products of ideal multiples of submodules are multiples by the product ideal. -/
+theorem ideal_smul_mul_ideal_smul (I J : Ideal R) (M N : Submodule R A) :
+    (I • M) * (J • N) = (I * J) • (M * N) := by
+  rw [← I.span_eq, ← J.span_eq, ← M.span_eq, ← N.span_eq, span_smul_span,
+    span_smul_span, span_mul_span, Ideal.span_mul_span, span_mul_span, span_smul_span,
+    smul_mul_smul_comm]
 
 /-- **Bounding powers of a span by words.** Let `W t` be sets of words with
 `s ⊆ span R (W 0)`, such that each product of a word in `W t` with an element of `s` is an
