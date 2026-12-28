@@ -83,20 +83,21 @@ variable (M) in
 `s ⊗ m ↦ σ s ⊗ m`, for `f' = σ ∘ f`. It is semilinear along `σ`. -/
 noncomputable def mapRingHom (σ : S →+* S') (h : σ.comp f = f') :
     (extendScalars f).obj M →ₛₗ[σ] (extendScalars f').obj M :=
-  liftSemilinear σ h (oneTmul f' M)
+  mapSemilinear f (σ := RingHom.id R) (h.trans (RingHom.comp_id f').symm) LinearMap.id
 
 /-- The change of the ring sends `1 ⊗ m` to `1 ⊗ m`. -/
 @[simp]
 theorem mapRingHom_oneTmul (h : σ.comp f = f') (m : M) :
     mapRingHom M σ h (oneTmul f M m) = oneTmul f' M m :=
-  liftSemilinear_oneTmul h _ m
+  by simpa only [mapRingHom, LinearMap.id_apply] using
+    mapSemilinear_oneTmul (σ := RingHom.id R) (h.trans (RingHom.comp_id f').symm) LinearMap.id m
 
 /-- The change of the ring sends `s ⊗ m` to `σ s ⊗ m`. -/
 @[simp]
 theorem mapRingHom_tmul (h : σ.comp f = f') (s : S) (m : M) :
     mapRingHom M σ h (s ⊗ₜ[R,f] m) = σ s ⊗ₜ[R,f'] m :=
-  (liftSemilinear_tmul h _ s m).trans
-    ((congrArg (σ s • ·) (oneTmul_apply f' M m)).trans (smul_one_tmul f' (σ s) m))
+  by simpa only [mapRingHom, LinearMap.id_apply] using
+    mapSemilinear_tmul (σ := RingHom.id R) (h.trans (RingHom.comp_id f').symm) LinearMap.id s m
 
 /-- The change of the ring along the identity is the identity. -/
 @[simp]

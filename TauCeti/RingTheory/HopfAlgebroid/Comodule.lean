@@ -30,8 +30,8 @@ source to the fibre at the target, and `V` defines a functor from the groupoid o
 * `TauCeti.CommHopfAlgebroid.Comodule.unit`: the comodule `B`, the trivial representation.
 * `TauCeti.CommHopfAlgebroid.Comodule.homOfPoint`: the map `R ⊗_{B,y} V → R ⊗_{B,x} V` of a point
   from `x` to `y`.
-* `TauCeti.CommHopfAlgebroid.Comodule.fiberFunctor`: the functor `x ↦ R ⊗_{B,x} V` from the groupoid
-  of `R`-points to `R`-modules.
+* `TauCeti.CommHopfAlgebroid.Comodule.pointsRepresentation`: the functor `x ↦ R ⊗_{B,x} V` from the
+  groupoid of R-points to `R`-modules.
 
 ## Main results
 
@@ -51,6 +51,7 @@ noncomputable section
 universe u u' v w w'
 
 open AlgHom (Pushout)
+open scoped ChangeOfRings
 open CategoryTheory ModuleCat ModuleCat.ExtendScalars Opposite TauCeti.CategoryTheory
 
 namespace TauCeti.CommHopfAlgebroid
@@ -93,15 +94,13 @@ namespace Comodule
 
 private def unitCoact :
     ModuleCat.of B B →ₛₗ[(H.target : B →+* L)]
-      (extendScalars (H.source : B →+* L)).obj (.of B B) where
-  toFun b := H.target b • oneTmul (H.source : B →+* L) (.of B B) (1 : B)
-  map_add' a b := by rw [map_add, add_smul]
-  map_smul' a b := by rw [smul_eq_mul, map_mul, mul_smul, RingHom.coe_coe]
-
+      (extendScalars (H.source : B →+* L)).obj (.of B B) :=
+  (LinearMap.toSpanSingleton L _ (oneTmul (H.source : B →+* L) (.of B B) (1 : B))).comp
+    (H.target : B →+* L).toSemilinearMap
 /-- The unit coaction scales the tensor of the two units by the target. -/
 private theorem unitCoact_apply (b : B) :
     unitCoact H b = H.target b • oneTmul (H.source : B →+* L) (.of B B) (1 : B) :=
-  -- This is the defining function of unitCoact.
+  -- The composite applies the target and then scales the tensor of the units.
   rfl
 
 /-- The unit coaction fixes the tensor of the two units at 1. -/
@@ -146,6 +145,14 @@ def homOfPoint (g : L →ₐ[k] R) (hx : g.comp H.source = x) (hy : g.comp H.tar
     ((mapRingHom V (g : L →+* R) (f' := (x : B →+* R))
         (AlgHom.toRingHom_comp_toRingHom_of_comp_eq hx)).comp ρ.coact)
 
+/-- A point acts on a pure tensor by scaling the value of the coaction at that point. -/
+@[simp]
+theorem homOfPoint_tmul (g : L →ₐ[k] R) (hx : g.comp H.source = x) (hy : g.comp H.target = y)
+    (s : R) (v : V) :
+    ρ.homOfPoint g hx hy (s ⊗ₜ[B,(y : B →+* R)] v) =
+      s • mapRingHom V (g : L →+* R) (f' := (x : B →+* R))
+        (AlgHom.toRingHom_comp_toRingHom_of_comp_eq hx) (ρ.coact v) :=
+  liftSemilinear_tmul _ _ s v
 /-- A point `g` sends `1 ⊗ v` to the value of the coaction of `v` at `g`. -/
 @[simp]
 theorem homOfPoint_oneTmul (g : L →ₐ[k] R) (hx : g.comp H.source = x) (hy : g.comp H.target = y)
@@ -254,7 +261,8 @@ theorem homOfPoint_mul (g h : L →ₐ[k] R) (hx : g.comp H.source = x) (hy : g.
     (Pushout.lift_comp_inr g h _) hx hy hy' v
 
 /-- The action of the inverse point followed by that of the point is the identity. -/
-theorem homOfPoint_mul_antipode (g : L →ₐ[k] R) (hx : g.comp H.source = x)
+@[simp]
+theorem homOfPoint_comp_homOfPoint_antipode (g : L →ₐ[k] R) (hx : g.comp H.source = x)
     (hy : g.comp H.target = y) :
     (ρ.homOfPoint g hx hy).comp
       (ρ.homOfPoint (g.comp H.antipode)
@@ -265,7 +273,8 @@ theorem homOfPoint_mul_antipode (g : L →ₐ[k] R) (hx : g.comp H.source = x)
   rw [ρ.homOfPoint_congr (H.mul_antipode g), ρ.homOfPoint_counit]
 
 /-- The action of the point followed by that of the inverse point is the identity. -/
-theorem homOfPoint_antipode_mul (g : L →ₐ[k] R) (hx : g.comp H.source = x)
+@[simp]
+theorem homOfPoint_antipode_comp_homOfPoint (g : L →ₐ[k] R) (hx : g.comp H.source = x)
     (hy : g.comp H.target = y) :
     (ρ.homOfPoint (g.comp H.antipode)
         (by rw [AlgHom.comp_assoc, H.antipode_comp_source, hy])
@@ -286,9 +295,9 @@ variable {k : Type w'} {B L : Type u} [CommRing k] [CommRing B] [CommRing L] [Al
 /-- **The representation of the groupoid of points** that a comodule `V` defines: the functor that
 sends an `R`-point `x` of `Spec B` to the fibre `R ⊗_{B,x} V`, and an arrow from `x` to `y` to the
 action of its inverse, an isomorphism `R ⊗_{B,x} V → R ⊗_{B,y} V`. -/
--- Exposed because the modules of the functor occur in the type of `fiberFunctor_map`.
+-- Exposed because the modules of the functor occur in the type of `pointsRepresentation_map`.
 @[expose]
-def Comodule.fiberFunctor (ρ : H.Comodule V) (R : (CommAlgCat.{v} k)ᵒᵖᵒᵖ) :
+def Comodule.pointsRepresentation (ρ : H.Comodule V) (R : (CommAlgCat.{v} k)ᵒᵖᵒᵖ) :
     H.toGroupoidObject.Fiber R ⥤ ModuleCat.{max w v} R.unop.unop where
   obj x := (extendScalars ((x.as : B →ₐ[k] R.unop.unop) : B →+* R.unop.unop)).obj V
   map {x y} φ := ofHom
@@ -314,16 +323,17 @@ def Comodule.fiberFunctor (ρ : H.Comodule V) (R : (CommAlgCat.{v} k)ᵒᵖᵒ�
 
 /-- The representation sends a point `x` of `Spec B` to the fibre of `V` at `x`. -/
 @[simp]
-theorem Comodule.fiberFunctor_obj (ρ : H.Comodule V) (R : (CommAlgCat.{v} k)ᵒᵖᵒᵖ)
+theorem Comodule.pointsRepresentation_obj (ρ : H.Comodule V) (R : (CommAlgCat.{v} k)ᵒᵖᵒᵖ)
     (x : H.toGroupoidObject.Fiber R) :
-    (ρ.fiberFunctor R).obj x =
+    (ρ.pointsRepresentation R).obj x =
       (extendScalars ((x.as : B →ₐ[k] R.unop.unop) : B →+* R.unop.unop)).obj V :=
   rfl
 
 /-- The representation sends an arrow to the action of its inverse. -/
-theorem Comodule.fiberFunctor_map (ρ : H.Comodule V) (R : (CommAlgCat.{v} k)ᵒᵖᵒᵖ)
+@[simp]
+theorem Comodule.pointsRepresentation_map (ρ : H.Comodule V) (R : (CommAlgCat.{v} k)ᵒᵖᵒᵖ)
     {x y : H.toGroupoidObject.Fiber R} (φ : x ⟶ y) :
-    ((ρ.fiberFunctor R).map φ).hom = ρ.homOfPoint (inv φ).arr (inv φ).s_arr (inv φ).t_arr :=
+    ((ρ.pointsRepresentation R).map φ).hom = ρ.homOfPoint (inv φ).arr (inv φ).s_arr (inv φ).t_arr :=
   rfl
 
 end Fiber
