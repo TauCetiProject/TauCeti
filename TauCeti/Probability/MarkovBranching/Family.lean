@@ -65,7 +65,7 @@ unchanged by adding a unary root, so if the split is `(n)` almost surely, the br
   `T n` starts with at least `k` unary vertices with probability `p n ^ k`.
 * `TauCeti.ButcherTree.map_unary_eq_self_iff`: the only measure on finite rooted trees unchanged by
   adding a unary root is zero.
-* `TauCeti.ButcherTree.eq_zero_of_eq_bind_of_singleton_eq_one`: if the split is `(n)` almost surely,
+* `TauCeti.ButcherTree.eq_zero_of_singleton_eq_one_of_eq_bind`: if the split is `(n)` almost surely,
   the branching equation at `n` only has the zero solution.
 
 ## References
@@ -399,12 +399,8 @@ theorem IsFamily.apply_range_iterate_unary (h : IsFamily .leaves A q T) (hn : n 
 is unchanged by adding a unary root is zero. -/
 @[simp] theorem map_unary_eq_self_iff {μ : Measure ButcherTree} : μ.map unary = μ ↔ μ = 0 := by
   refine ⟨fun h ↦ Measure.ext_of_singleton fun t ↦ ?_, fun h ↦ by rw [h, Measure.map_zero]⟩
-  have hk (k : ℕ) : μ.map (unary^[k]) = μ := by
-    induction k with
-    | zero => exact Measure.map_id
-    | succ k ih =>
-      rw [Function.iterate_succ', ← Measure.map_map (measurable_of_countable _)
-        (measurable_of_countable _), ih, h]
+  have hk (k : ℕ) : μ.map (unary^[k]) = μ :=
+    ((MeasurePreserving.mk (measurable_of_countable _) h).iterate k).map_eq
   -- A tree of order `m` is not obtained by adding `m` unary roots.
   have hempty : unary^[t.order] ⁻¹' {t} = ∅ := by
     refine eq_empty_of_forall_notMem fun u hu ↦ ?_
@@ -420,7 +416,7 @@ then the only solution of the branching equation at `n` is zero, whatever the la
 sizes: this equation says that `T n` is unchanged by adding a unary root. In particular it has no
 probability solution, which is why a valid splitting rule in the leaf convention gives the split
 `(n)` probability less than one. -/
-theorem eq_zero_of_eq_bind_of_singleton_eq_one [IsProbabilityMeasure (q n)] (hq : q n {{n}} = 1)
+theorem eq_zero_of_singleton_eq_one_of_eq_bind [IsProbabilityMeasure (q n)] (hq : q n {{n}} = 1)
     (hT : T n = (q n).bind fun s ↦ graftLaw T s.toList) : T n = 0 := by
   have hc : q n {{n}}ᶜ = 0 := by
     rw [prob_compl_eq_one_sub (measurableSet_singleton _), hq, tsub_self]
