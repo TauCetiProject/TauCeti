@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Algebra.Sympathetic.Perfectoid
+public import TauCeti.Analysis.Normed.Algebra.Sympathetic.Perfectoid.Basic
 public import TauCeti.Analysis.Normed.Algebra.Sympathetic.VectorSpace
 public import TauCeti.RingTheory.Perfectoid.BDeRham.QuotientPow
 
@@ -64,7 +64,11 @@ As `B_1 ≅ 𝕍¹`, the last sequence exhibits `B_m` as an iterated extension o
 
 * `TauCeti.SympatheticAlgebra.bDeRhamPlusResidue_bDeRhamPlusMap_powerBoundedMap`: the surjection
   `θ : B_dR⁺(Λ°) → Λ` (`TauCeti.bDeRhamPlusResidue`) is natural in `Λ`.
+* `TauCeti.SympatheticAlgebra.isRegular_bDeRhamPlusMap_powerBoundedAlgebraMap`: the image in
+  `B_dR⁺(Λ)` of a generator of the kernel of `θ` on `B_dR⁺(C)` is a nonzerodivisor.
 * `TauCeti.SympatheticVectorSpace.mono_bDeRhamPlusToBDeRham`: `B_dR⁺ ⟶ B_dR` is a monomorphism.
+* `TauCeti.SympatheticVectorSpace.hom_ext_bDeRhamPlusToQuotientPow`: `B_dR⁺` is separated, that is,
+  a map into `B_dR⁺` is determined by its composites with the maps `B_dR⁺ ⟶ B_m`.
 * `TauCeti.SympatheticVectorSpace.isZero_bDeRhamPlusQuotientPow_zero`,
   `TauCeti.SympatheticVectorSpace.isIso_bDeRhamPlusQuotientPowTheta_one`: `B_0 = 0` and
   `B_1 ≅ 𝕍¹`.
@@ -98,6 +102,9 @@ variable {p : ℕ} [Fact p.Prime] {C : Type u} [NormedField C] [NormedAlgebra �
 namespace SympatheticAlgebra
 
 variable (Λ : SympatheticAlgebra.{u, v} p C) {Λ' : SympatheticAlgebra.{u, v} p C}
+
+instance nontrivial_bDeRhamPlus : Nontrivial (BDeRhamPlus (powerBoundedSubring Λ) p) :=
+  (bDeRhamPlusResidue (powerBoundedSubring Λ) p Λ).domain_nontrivial
 
 variable {Λ} in
 /-- Fontaine's map `θ : B_dR⁺(Λ°) → Λ` is natural in the sympathetic algebra `Λ`. -/
@@ -183,6 +190,17 @@ instance epi_bDeRhamPlusToQuotientPow (m : ℕ) : Epi (bDeRhamPlusToQuotientPow.
     (ModuleCat.epi_iff_surjective _).mpr <| by
       simpa using Submodule.Quotient.mk_surjective _
   NatTrans.epi_of_epi_app _
+
+variable {p C} in
+/-- `B_dR⁺` is separated: a map of Vector Spaces into `B_dR⁺` is determined by its composites with
+the quotient maps `B_dR⁺ ⟶ B_m`. -/
+theorem hom_ext_bDeRhamPlusToQuotientPow {W : SympatheticVectorSpace.{u, v} p C}
+    {f g : W ⟶ bDeRhamPlus p C}
+    (h : ∀ m, f ≫ bDeRhamPlusToQuotientPow p C m = g ≫ bDeRhamPlusToQuotientPow p C m) :
+    f = g :=
+  NatTrans.ext <| funext fun Λ ↦ ModuleCat.hom_ext <| DFunLike.coe_injective <|
+    IsHausdorff.funext' (RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring Λ) p))
+      fun m x ↦ by simpa using congr(($(h m).app Λ).hom x)
 
 /-- The projection `B_n ⟶ B_m` for `m ≤ n`. -/
 noncomputable def bDeRhamPlusQuotientPowFactor {m n : ℕ} (h : m ≤ n) :
@@ -376,6 +394,16 @@ theorem bDeRhamPlusResidue_bDeRhamPlusMap_powerBoundedAlgebraMap (Λ : Sympathet
         algebraMap C Λ (bDeRhamPlusResidue (powerBoundedSubring C) p C b) :=
   bDeRhamPlusResidue_bDeRhamPlusMap p
     (RingHom.ext fun y ↦ by simp [Algebra.algebraMap_ofSubsemiring_apply]) b
+
+/-- If `t` generates the kernel of `θ` on `B_dR⁺(C)`, then its image in `B_dR⁺(Λ)` is a
+nonzerodivisor, for every sympathetic algebra `Λ`. -/
+theorem isRegular_bDeRhamPlusMap_powerBoundedAlgebraMap
+    (Λ : SympatheticAlgebra.{u, v} p C) {t : BDeRhamPlus (powerBoundedSubring C) p}
+    (ht : RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p) = span {t}) :
+    IsRegular (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) t) := by
+  obtain ⟨_, _, _⟩ := Λ.isPerfectoidTateRing_base
+  exact IsIntegralPerfectoid.isRegular_of_ker_fontaineThetaBDeRhamPlus_eq_span
+    (IsIntegralPerfectoid.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap p _ ht)
 
 end SympatheticAlgebra
 
@@ -602,7 +630,8 @@ end Constants
 section Exact
 
 variable {p : ℕ} [Fact p.Prime] {C : Type u} [NormedField C] [IsUltrametricDist C]
-  [CompleteSpace C] [NormedAlgebra ℚ_[p] C] [IsTateRing C] [IsPerfectoidTateRing p C]
+  [NormedAlgebra ℚ_[p] C]
+  [IsAdicComplete (span {(p : powerBoundedSubring C)}) (powerBoundedSubring C)]
   {t : BDeRhamPlus (powerBoundedSubring C) p}
   (ht : RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p) = span {t})
 
@@ -611,6 +640,7 @@ include ht in
 private theorem ker_pow_eq_span (Λ : SympatheticAlgebra.{u, v} p C) (m : ℕ) :
     RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring Λ) p) ^ m =
       span {bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) (t ^ m)} := by
+  obtain ⟨_, _, _⟩ := Λ.isPerfectoidTateRing_base
   rw [IsIntegralPerfectoid.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap p
     (powerBoundedAlgebraMap Λ) ht, span_singleton_pow, map_pow]
 
@@ -619,8 +649,7 @@ include ht in
 private theorem isRegular_map_pow (Λ : SympatheticAlgebra.{u, v} p C) (m : ℕ) :
     IsRegular (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) (t ^ m)) := by
   rw [map_pow]
-  exact (IsIntegralPerfectoid.isRegular_of_ker_fontaineThetaBDeRhamPlus_eq_span
-    (IsIntegralPerfectoid.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap p _ ht)).pow m
+  exact (Λ.isRegular_bDeRhamPlusMap_powerBoundedAlgebraMap ht).pow m
 
 /-- **`0 ⟶ B_dR⁺ ⟶ B_dR⁺ ⟶ B_n ⟶ 0` is a short exact sequence of Vector Spaces**, the first map
 being multiplication by `t ^ n` for a generator `t` of the kernel of `θ` on `B_dR⁺(C)`. -/
@@ -664,6 +693,7 @@ include ht in
 /-- **A generator `t` of the kernel of `θ` on `B_dR⁺(C)` acts on `B_dR` as an isomorphism.** -/
 theorem isIso_bDeRhamAction : IsIso (bDeRhamAction.{u, v} p C t).asHom :=
   (NatTrans.isIso_iff_isIso_app _).mpr fun Λ ↦ (ConcreteCategory.isIso_iff_bijective _).mpr <| by
+    obtain ⟨_, _, _⟩ := Λ.isPerfectoidTateRing_base
     rw [bDeRhamAction_asHom_app]
     exact IsUnit.isUnit_iff_mulLeft_bijective.mp <|
       IsIntegralPerfectoid.isUnit_algebraMap_of_ker_fontaineThetaBDeRhamPlus_eq_span
