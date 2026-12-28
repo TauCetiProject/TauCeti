@@ -122,8 +122,9 @@ theorem integral_eq_zero (hW : IsFilteredPreBrownianReal ℱ W P)
     ∫ ω, I T ω ∂P = 0 :=
   (integral_congr_ae (hI.ae_eq_l2Integral hW hH T)).trans (hW.integral_l2Integral T _)
 
-/-- An Itô integral of an integrand whose energy on `(0, t]` is finite has expectation zero at time
-`t`. The energy may be infinite on longer horizons. -/
+/-- Let `W` be a pre-Brownian motion relative to the filtration. An Itô integral against `W` of an
+integrand whose energy on `(0, t]` is finite has expectation zero at time `t`. The energy may be
+infinite on longer horizons. -/
 theorem integral_eq_zero_of_lintegral_ne_top (hW : IsFilteredPreBrownianReal ℱ W P)
     (hI : IsItoIntegral ℱ P W H I) {t : ℝ≥0}
     (h : ∫⁻ p, ‖H p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P ≠ ∞) : ∫ ω, I t ω ∂P = 0 := by

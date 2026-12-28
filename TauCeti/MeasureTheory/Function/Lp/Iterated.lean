@@ -402,7 +402,8 @@ theorem MeasureTheory.MemLp.ae_memLp_prod_right [SFinite ν] {f : α × β → �
 sections `y ↦ f (x, y)` have second moments bounded by a common finite constant, for `μ`-almost
 every `x`, is square integrable on `μ ⊗ ν`. -/
 theorem MeasureTheory.AEStronglyMeasurable.memLp_two_prod_of_ae_lintegral_le [IsFiniteMeasure μ]
-    {f : α × β → ε} (hf : AEStronglyMeasurable f (μ.prod ν)) {C : ℝ≥0∞} (hC : C ≠ ∞)
+    {E : Type*} [TopologicalSpace E] [ENorm E] {f : α × β → E}
+    (hf : AEStronglyMeasurable f (μ.prod ν)) {C : ℝ≥0∞} (hC : C ≠ ∞)
     (h : ∀ᵐ x ∂μ, ∫⁻ y, ‖f (x, y)‖ₑ ^ 2 ∂ν ≤ C) : MemLp f 2 (μ.prod ν) :=
   hf.memLp_two_iff_lintegral_enorm_sq_lt_top.2 <|
     ((lintegral_prod_le _).trans (lintegral_mono_ae h)).trans_lt (lintegral_const_lt_top hC)

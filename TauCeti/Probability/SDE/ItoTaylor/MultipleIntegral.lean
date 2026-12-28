@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
-import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
-import TauCeti.Probability.BrownianMotion.Integral.Ito.L2
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Square
 import TauCeti.Probability.BrownianMotion.Predictable
@@ -72,9 +70,12 @@ are locally integrable in time, and it has a predictable representative with an 
   `I_(j,j)[1] t = (W j t ^ 2 - t) / 2`.
 * `TauCeti.Probability.IsMultipleItoIntegral.memLp_uncurry`: square integrability on
   `(0, T] × Ω` passes from the integrand to its multiple Itô integrals.
-* `TauCeti.Probability.integral_isMultipleItoIntegral_eq_zero`,
-  `TauCeti.Probability.integral_isMultipleItoIntegral_eq_zero_of_abs_le`: a multiple Itô integral
-  with at least one Itô integration has mean zero at every time.
+* `TauCeti.Probability.integral_isMultipleItoIntegral_eq_zero`: a multiple Itô integral against
+  pre-Brownian motions relative to the filtration, with at least one Itô integration, has mean zero
+  at time `t` if its integrand is square integrable on `(0, t] × Ω`.
+* `TauCeti.Probability.integral_isMultipleItoIntegral_eq_zero_of_abs_le`: under the same conditions
+  on the processes `W j` and the multi-index, the mean is zero at every time if the integrand is
+  bounded and strongly progressive.
 
 ## References
 
@@ -325,7 +326,7 @@ theorem IsMultipleItoIntegral.memLp_uncurry
     have hJm (t : ℝ≥0) : AEStronglyMeasurable (J (min t T)) P :=
       ((hK₂.mono_measure (Measure.prod_mono (timeMeasure_mono (min_le_right t T))
         le_rfl)).aestronglyMeasurable.prod_swap.integral_prod_right').congr
-        (hJ.mono fun ω h ↦ (h _).symm)
+        (hJ.ae_eq_eval (min t T)).symm
     have hfin : ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure T).prod P ≠ ∞ :=
       (hK₂.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 hK₂).ne
     -- `J` agrees on `(0, T] × Ω` with the jointly measurable process `J (min · T)`
@@ -337,7 +338,7 @@ theorem IsMultipleItoIntegral.memLp_uncurry
       ((ae_mem_Ioc_timeMeasure T).mono fun t ht ↦ ?_)
     -- the Cauchy–Schwarz inequality in time
     calc ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P = ∫⁻ ω, ‖∫ s, K s ω ∂timeMeasure t‖ₑ ^ 2 ∂P :=
-          lintegral_congr_ae (hJ.mono fun ω h ↦ by simp only [h t])
+          lintegral_congr_ae ((hJ.ae_eq_eval t).fun_comp (fun x : ℝ ↦ ‖x‖ₑ ^ 2))
       _ ≤ ∫⁻ ω, T * ∫⁻ s, ‖K s ω‖ₑ ^ 2 ∂timeMeasure T ∂P := by
           refine lintegral_mono fun ω ↦ ?_
           have h := TauCeti.MeasureTheory.eNorm_integral_sq_le_of_ae_compl_eq_zero
@@ -386,7 +387,7 @@ theorem integral_isMultipleItoIntegral_eq_zero
   | time α K J hK _ hJ ih =>
     have hW' (j : Fin m) (hj : j.succ ∈ α) := hW j (by simp [hj])
     -- by Fubini, the mean of `∫_(0,t] K s ds` is the time integral of the means of `K s`
-    rw [integral_congr_ae (hJ.mono fun ω h ↦ h t),
+    rw [integral_congr_ae (hJ.ae_eq_eval t),
       ← integral_integral_swap ((hK.memLp_uncurry hW' hg).integrable one_le_two)]
     obtain ⟨k, hk, hk0⟩ := hα
     have hkα : k ∈ α := by simpa [hk0] using hk
