@@ -29,6 +29,8 @@ automorphism gives a left action that commutes with changes of the coefficient a
 * `TauCeti.CommHopfAlgCat.ker_le_ker_pointsAction`: an element acting trivially on `H` acts
   trivially on points.
 * `TauCeti.CommHopfAlgCat.pointsAction_comp`: restriction of the action along a homomorphism.
+* `TauCeti.CommHopfAlgCat.pointsAction_congr`: elements that act in the same way on `H` act in the
+  same way on points.
 * `TauCeti.CommHopfAlgCat.mapDomain_pointsAction`: naturality in the affine group.
 * `TauCeti.CommHopfAlgCat.map_eq_one_of_epi`: an element that acts trivially on an affine group acts
   trivially on its stable closed subgroups.
@@ -147,6 +149,14 @@ theorem pointsAction_comp {Θ' : Type*} [Monoid Θ'] (ρ : Θ →* Aut H) (f : �
     [CommRing A] [Algebra R A] : pointsAction (ρ.comp f) A = (pointsAction ρ A).comp f := by
   ext θ x h
   simp
+
+/-- If `θ'` acts on the coordinate ring as `θ` does, then it acts on points as `θ` does. The two
+elements can belong to different monoids, for example to a group and to a quotient of it. -/
+theorem pointsAction_congr {Θ' : Type*} [Monoid Θ'] {ρ : Θ →* Aut H} {ρ' : Θ' →* Aut H} {θ : Θ}
+    {θ' : Θ'} (h : ρ' θ' = ρ θ) (A : Type w') [CommRing A] [Algebra R A] :
+    pointsAction ρ' A θ' = pointsAction ρ A θ := by
+  ext x a
+  simp [h]
 
 /-- **Naturality in the group.** If a homomorphism of affine groups, given by `φ` on coordinate
 rings, intertwines the actions of `θ` and `θ'`, then so does its map on points. -/
