@@ -23,7 +23,8 @@ curvature is central: every bracket `[F_A(v, w), z]` vanishes. Flat connections 
 so are the projectively flat connections on a unitary bundle of nonzero degree. Let `B` be
 connected, σ-compact, Hausdorff and without boundary, and let its fundamental group be that of the
 closed orientable surface of genus `g`, given by an isomorphism
-`TauCeti.SurfaceGroup.Orientable g 0 ≃* π₁(B, b₀)`. This file computes the dimensions of the first
+`TauCeti.SurfaceGroup.Orientable g 0 ≃* π₁(B, b₀)`. Assume the base and group models are
+finite-dimensional and boundaryless. This file computes the dimensions of the first
 cohomology `H¹_A(B; ad P)` of the deformation complex of `A`
 (`TauCeti.PrincipalBundle.adCohomologyOne`) and of its framed deformation space `T_fr`
 (`TauCeti.PrincipalBundle.adFramedDeformationSpace`), in terms of the space
@@ -106,7 +107,6 @@ theorem finrank_add_finrank_of_orientable_of_isInvariantForm
     finrank ℝ (adFramedDeformationSpace hβ hA x₀) + finrank ℝ EG =
       2 * g * finrank ℝ EG + finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) := by
   have : FiniteDimensional ℝ (GroupLieAlgebra IG G) := inferInstanceAs (FiniteDimensional ℝ EG)
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   let σ := IsConnectionForm.adHolonomyRepresentation hβ hA hF x₀ hx₀
   have h := Representation.finrank_cocycles₁_orientable_add_finrank_of_isInvariantForm
     (σ.comp (e : SurfaceGroup.Orientable g 0 →* FundamentalGroup B b₀))
@@ -152,7 +152,6 @@ theorem finrank_add_two_mul_finrank_of_orientable_of_isInvariantForm
     finrank ℝ (adCohomologyOne hβ hA) + 2 * finrank ℝ EG =
       2 * g * finrank ℝ EG + 2 * finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) := by
   obtain ⟨x₀, hx₀⟩ := ManifoldTotalSpace.proj_surjective G P b₀
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   have : Group.FG (FundamentalGroup B b₀) :=
     Group.fg_of_surjective (f := e.toMonoidHom) e.surjective
   have := finiteDimensional_of_fg hβ hA hF b₀
