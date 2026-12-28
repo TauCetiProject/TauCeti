@@ -9,15 +9,16 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
-# Global monotone functions with superlinear growth are bounded
+# Global functions with superlinear growth are bounded
 
 A solution of `y' = y ^ 2` with a positive value blows up in finite time. The same holds for a
-nondecreasing function `f` whose derivative dominates a multiple of `f ^ 2 - A`: once `f` exceeds a
-threshold depending only on the constants, `-1 / f` grows at least linearly, which is impossible on
-a half-line, since `-1 / f` is negative. So a nondecreasing function defined on a whole half-line
-`[a, ∞)` with
+function `f` whose derivative dominates a multiple of `f ^ 2 - A`: once `f` exceeds a threshold
+depending only on the constants, it increases, and `-1 / f` grows at least linearly, which is
+impossible on a half-line, since `-1 / f` is negative. So a differentiable function defined on a
+whole half-line `[a, ∞)` with
 
 `f ^ 2 ≤ C (1 + f')`
 
@@ -43,11 +44,11 @@ open Set
 namespace TauCeti
 
 /-- **A half-line of superlinear growth is bounded.** Let `f` be differentiable on `[a, ∞)` with
-derivative `f' ≥ 0`, and suppose that `f ^ 2 ≤ C (1 + f')` there, for a constant `C ≥ 0`. Then
+derivative `f'`, and suppose that `f ^ 2 ≤ C (1 + f')` there, for a constant `C ≥ 0`. Then
 `f ≤ √(2C)` on `[a, ∞)`. -/
 theorem le_sqrt_of_forall_sq_le_mul_one_add {f f' : ℝ → ℝ} {C a : ℝ} (hC : 0 ≤ C)
-    (hf : ∀ s, a ≤ s → HasDerivAt f (f' s) s) (hf' : ∀ s, a ≤ s → 0 ≤ f' s)
-    (h : ∀ s, a ≤ s → f s ^ 2 ≤ C * (1 + f' s)) {s : ℝ} (hs : a ≤ s) : f s ≤ √(2 * C) := by
+    (hf : ∀ s, a ≤ s → HasDerivAt f (f' s) s) (h : ∀ s, a ≤ s → f s ^ 2 ≤ C * (1 + f' s)) {s : ℝ}
+    (hs : a ≤ s) : f s ≤ √(2 * C) := by
   by_contra! hlt
   have hm : 0 < f s := (Real.sqrt_nonneg _).trans_lt hlt
   have hm2 : 2 * C < f s ^ 2 := (Real.sqrt_lt' hm).1 hlt
@@ -55,12 +56,18 @@ theorem le_sqrt_of_forall_sq_le_mul_one_add {f f' : ℝ → ℝ} {C a : ℝ} (hC
     have := h s hs
     rw [← h0] at this hm2
     linarith
-  -- Beyond `s` the function stays above `f s`, since it is nondecreasing.
-  have hmono : MonotoneOn f (Ici s) := monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici s)
-    (fun r hr ↦ (hf r (hs.trans hr)).continuousAt.continuousWithinAt)
-    (fun r hr ↦ (hf r (hs.trans (interior_subset hr))).hasDerivWithinAt)
-    fun r hr ↦ hf' r (hs.trans (interior_subset hr))
-  have hpos {r : ℝ} (hr : r ∈ Ici s) : f s ≤ f r := hmono self_mem_Ici hr hr
+  -- Beyond `s` the function stays above `f s`: where it takes the value `f s`, its derivative is
+  -- positive, since `f s ^ 2 > 2C`.
+  have hpos {r : ℝ} (hr : r ∈ Ici s) : f s ≤ f r := by
+    have hle := image_le_of_deriv_right_lt_deriv_boundary' (a := s) (b := r) (f := fun r ↦ -f r)
+      (f' := fun r ↦ -f' r) (B := fun _ ↦ -f s) (B' := fun _ ↦ 0)
+      (fun x hx ↦ (hf x (hs.trans hx.1)).continuousAt.neg.continuousWithinAt)
+      (fun x hx ↦ (hf x (hs.trans hx.1)).neg.hasDerivWithinAt) le_rfl continuousOn_const
+      (fun _ _ ↦ hasDerivWithinAt_const _ _ _) (fun x hx hfx ↦ by
+        have hx' := h x (hs.trans hx.1)
+        rw [neg_inj.1 hfx] at hx'
+        nlinarith) ⟨hr, le_rfl⟩
+    exact neg_le_neg_iff.1 hle
   -- So `-1 / f` grows at least with slope `1 / (2C)`.
   have hd {r : ℝ} (hr : r ∈ Ici s) :
       HasDerivAt (fun r ↦ -(f r)⁻¹ - r / (2 * C)) (f' r / f r ^ 2 - 1 / (2 * C)) r := by

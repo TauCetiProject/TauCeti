@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # Uniform bounds for families with compact support over a compact parameter set

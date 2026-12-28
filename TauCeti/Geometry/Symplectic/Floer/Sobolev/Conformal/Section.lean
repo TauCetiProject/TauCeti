@@ -101,6 +101,8 @@ Sard–Smale theorems are applied for Floer solutions on surfaces with cylindric
   (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerConformalSection_floerConformalW1pOperator`), and
   at the reference map it is `D_w`
   (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerConformalSection_zero`).
+* **Locality in the data.** Data that agree near the values of `u` have the same realization along
+  `u` (`TauCeti.SymplecticForm.floerConformalW1pOperator_congr_data_of_eventuallyEq`).
 
 The coefficients here are asked to be continuous in `(z, y)` only on `U × V`, for a set `U`
 carrying almost all of the measure, as in `TauCeti.quasilinearSection`. On `W^{1,p}_0(U, V)` the
@@ -1108,5 +1110,24 @@ theorem hasStrictFDerivAt_floerConformalSection_zero (hρ : HasBoundedGeometry U
     hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u 0
 
 end W1p
+
+open Topology in
+/-- **Data that agree near the values of a map have the same linearized operator along it.** If, for
+every `z ∈ U`, the data `J'`, `K_s'`, `K_t'` at `z` agree with `J`, `K_s`, `K_t` near the point
+`u z`, then the `W^{1,p}` realizations of the linearized Floer operators of the two data along `u`,
+for a conformal metric on `U`, are equal. -/
+theorem floerConformalW1pOperator_congr_data_of_eventuallyEq
+    (ω : SymplecticForm V) {U : Set (ℝ × ℝ)} (hU : MeasurableSet U) (ρ : ℝ × ℝ → ℝ) (p : ℝ≥0∞)
+    [Fact (1 ≤ p)] {J J' : ℝ × ℝ → V → V →L[ℝ] V} {Ks Ks' Kt Kt' : ℝ × ℝ → V → ℝ}
+    {u : ℝ × ℝ → V} (h : ∀ z ∈ U, ∀ᶠ y in 𝓝 (u z), J' z y = J z y ∧ Ks' z y = Ks z y ∧
+      Kt' z y = Kt z y) :
+    ω.floerConformalW1pOperator U ρ p J' Ks' Kt' u =
+      ω.floerConformalW1pOperator U ρ p J Ks Kt u := by
+  rw [floerConformalW1pOperator_def, floerConformalW1pOperator_def, jetOperator_congr_ae]
+  filter_upwards [ae_areaMeasure_mem hU] with z hz
+  have hJ : J' z =ᶠ[𝓝 (u z)] J z := (h z hz).mono fun _ hy ↦ hy.1
+  rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def, hJ.eq_of_nhds,
+    ω.floerLinearizationCoeff_congr_data_of_eventuallyEq u hJ ((h z hz).mono fun _ hy ↦ hy.2.1)
+      ((h z hz).mono fun _ hy ↦ hy.2.2)]
 
 end TauCeti.SymplecticForm

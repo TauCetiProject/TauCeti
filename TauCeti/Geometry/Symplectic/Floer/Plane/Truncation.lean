@@ -29,8 +29,8 @@ by a cutoff function of `y`.
   with the given ones for `y` near `B` and satisfy the uniform bounds. Over a disc in the domain the
   bounds hold by compactness. On the end, the form `dt` has components bounded by `1` in the
   orthonormal frame, so the data there run through a compact family as well.
-* `TauCeti.SymplecticForm.floerConformalW1pOperator_congr_data_of_eventuallyEq` says that data which
-  agree near the values of a map have the same linearized operator along it, so that the linearized
+* By `TauCeti.SymplecticForm.floerConformalW1pOperator_congr_data_of_eventuallyEq`, data which
+  agree near the values of a map have the same linearized operator along it, so the linearized
   operator of the truncated data is the original one.
 
 The counterpart for data that depend only on `t` is in
@@ -256,23 +256,5 @@ theorem exists_planeData_eventually_nhdsSet_eq_and_bounds (ω : SymplecticForm V
     (eventually_nhdsSet_iff_forall.2 hχ1).mono fun y hy z ↦ by simp [J', Kv, hy],
     (C₁ ⊔ C₂) ⊔ (C₃ ⊔ C₄), fun z ↦ (hall z).1.1, fun z ↦ (hall z).1.2.1, fun z ↦ (hall z).1.2.2,
     fun z ↦ (hall z).2.2.1, fun z ↦ (hall z).2.2.2⟩
-
-/-- **Data that agree near the values of a map have the same linearized operator along it.** If, for
-every `z ∈ U`, the data `J'`, `K_s'`, `K_t'` at `z` agree with `J`, `K_s`, `K_t` near the point
-`u z`, then the `W^{1,p}` realizations of the linearized Floer operators of the two data along `u`,
-for a conformal metric on `U`, are equal. -/
-theorem floerConformalW1pOperator_congr_data_of_eventuallyEq
-    (ω : SymplecticForm V) {U : Set (ℝ × ℝ)} (hU : MeasurableSet U) (ρ : ℝ × ℝ → ℝ) (p : ℝ≥0∞)
-    [Fact (1 ≤ p)] {J J' : ℝ × ℝ → V → V →L[ℝ] V} {Ks Ks' Kt Kt' : ℝ × ℝ → V → ℝ}
-    {u : ℝ × ℝ → V} (h : ∀ z ∈ U, ∀ᶠ y in 𝓝 (u z), J' z y = J z y ∧ Ks' z y = Ks z y ∧
-      Kt' z y = Kt z y) :
-    ω.floerConformalW1pOperator U ρ p J' Ks' Kt' u =
-      ω.floerConformalW1pOperator U ρ p J Ks Kt u := by
-  rw [floerConformalW1pOperator_def, floerConformalW1pOperator_def, jetOperator_congr_ae]
-  filter_upwards [ae_areaMeasure_mem hU] with z hz
-  have hJ : J' z =ᶠ[𝓝 (u z)] J z := (h z hz).mono fun _ hy ↦ hy.1
-  rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def, hJ.eq_of_nhds,
-    ω.floerLinearizationCoeff_congr_data_of_eventuallyEq u hJ ((h z hz).mono fun _ hy ↦ hy.2.1)
-      ((h z hz).mono fun _ hy ↦ hy.2.2)]
 
 end TauCeti.SymplecticForm

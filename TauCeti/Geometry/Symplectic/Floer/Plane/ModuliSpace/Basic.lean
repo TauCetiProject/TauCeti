@@ -38,8 +38,8 @@ planes the conditions at the end are stable.
   (`TauCeti.SymplecticForm.IsFloerPlane.exists_forall_mem_floerPlanes`). So the results on
   `TauCeti.SymplecticForm.floerPlanes`, where the energy bound and the limit of the actions are
   prescribed instead of the orbit, apply to them.
-* **Convergence.** Pointwise convergence of Floer planes to a `C¹` map is locally uniform
-  convergence in `C¹`
+* **Convergence.** Pointwise convergence of Floer planes to a `C¹` map gives locally uniform
+  convergence of their derivatives
   (`TauCeti.SymplecticForm.IsFloerPlane.tendstoLocallyUniformly_fderiv`).
 
 ## References
@@ -289,9 +289,9 @@ theorem exists_forall_mem_floerPlanes
 
 /-- **Pointwise limits of Floer planes are limits in `C¹`.** If Floer planes `w_k` in the compact
 set `B`, asymptotic to loops `x_k`, converge pointwise to a map `f` along a countably generated
-filter, then their derivatives converge to that of `f`, locally uniformly. The limit solves the
-Floer equation in `B`, but need not be asymptotic to the limit of the `x_k`: energy can be lost at
-the end. -/
+filter, then their derivatives converge to that of `f`, locally uniformly. Nothing is said here
+about the asymptotics of `f`: it need not be asymptotic to the limit of the `x_k`, as energy can be
+lost at the end. -/
 theorem tendstoLocallyUniformly_fderiv
     (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
       K w x = H (positive.endCoord w).im x • positive.endAngularForm w)

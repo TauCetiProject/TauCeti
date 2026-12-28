@@ -29,13 +29,14 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 Let `K` be a Hamiltonian perturbation and `J` a family of almost complex structures on the plane
 `ℂ`, which far out on the cylindrical end are given by a one-periodic Hamiltonian `H` on a
 symplectic vector space `(V, ω)`. Let `B` be a compact set in which the one-periodic orbits of `H`
-are nondegenerate, and let `w` be a Floer plane in the interior of `B` asymptotic to an orbit `x`.
-Call `w` *regular* if for some `2 < p < ∞` its linearized operator `D_w : W^{1,p}(ℂ, V) → Lᵖ(ℂ, V)`,
-for the cylindrical metric, is onto. This file shows that near a regular plane `w` with
-`dim ker D_w = d` the space of Floer planes in `B` asymptotic to `x` is homeomorphic to an open
-subset of `ℝ^d` (`TauCeti.SymplecticForm.exists_openPartialHomeomorph_floerPlaneSpace`). If all
-planes are regular, with kernels of the same dimension `d`, and lie in the interior of `B`, this
-Hausdorff second countable space is a topological manifold of dimension `d`
+are nondegenerate, and let `w` be a Floer plane asymptotic to an orbit `x`, with values in a
+compact set of which `B` is a neighbourhood. Call `w` *regular* if for some `2 < p < ∞` its
+linearized operator `D_w : W^{1,p}(ℂ, V) → Lᵖ(ℂ, V)`, for the cylindrical metric, is onto. This file
+shows that near a regular plane `w` with `dim ker D_w = d` the space of Floer planes in `B`
+asymptotic to `x` is homeomorphic to an open subset of `ℝ^d`
+(`TauCeti.SymplecticForm.exists_openPartialHomeomorph_floerPlaneSpace`). If all planes are regular,
+with kernels of the same dimension `d`, and take values in a compact set of which `B` is a
+neighbourhood, this Hausdorff second countable space is a topological manifold of dimension `d`
 (`TauCeti.SymplecticForm.nonempty_chartedSpace_floerPlaneSpace`).
 
 For `d = 1` such spaces enter the proof that the Piunikhin–Salamon–Schwarz map is a chain map and
@@ -55,6 +56,11 @@ that the unit is a cycle, by counting their ends. This file does not describe th
   no energy is lost at the end.
 
 The map `ξ ↦ w + ξ` is then a continuous injection of the zero set, open near `0` by compactness.
+
+The construction follows the charts of connecting trajectories,
+`TauCeti.SymplecticForm.exists_openPartialHomeomorph_connectingModuliSpace` in
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Chart`, without the slice of the
+translation action, as planes have no translations.
 
 ## References
 
@@ -80,20 +86,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : ℝ → V → ℝ} {T₀ : ℝ}
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
   {B B₀ : Set V} {x : ℝ → V} {L : ℝ≥0} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- Increments in `W^{1,p}` of the plane with the same values are equal. -/
-private theorem eq_of_continuousValue_eq (hp : 2 < p) (hpt : p ≠ ∞)
-    {ξ ζ : ConformalSobolev.W1p V univ cylindricalWeight p}
-    (h : continuousValue p hasBoundedGeometry_cylindricalWeight ξ =
-      continuousValue p hasBoundedGeometry_cylindricalWeight ζ) : ξ = ζ := by
-  have hρ := hasBoundedGeometry_cylindricalWeight
-  have h0 := fst_ae_eq_continuousValue hρ hp hpt (ξ - ζ)
-  simp only [map_sub, h, sub_self, FunLike.coe_zero, Pi.zero_apply] at h0
-  have h1 := (areaMeasure_absolutelyContinuous (ρ := cylindricalWeight)).ae_le <|
-    (isWeakJet_iff.2 (hasWeakFDerivOn_of_mem_W1p hρ.isWeight (ξ - ζ))).ae_eq_zero hρ.isWeight
-      (hρ.isWeight.volume_restrict_absolutelyContinuous.ae_le h0)
-  exact sub_eq_zero.1 <| Subtype.ext <| Lp.ext <|
-    EventuallyEq.trans h1 (Lp.coeFn_zero _ _ _).symm
 
 namespace IsFloerPlane
 
@@ -152,10 +144,7 @@ theorem eventually_add_continuousValue_iff_ae_floerConformal (hp : 2 < p) (hpt :
     have hξ1 : ContDiff ℝ 1 (continuousValue p hasBoundedGeometry_cylindricalWeight ξ) := by
       simpa using h.contDiff.sub hw.contDiff
     have hρ := hasBoundedGeometry_cylindricalWeight
-    have hjet := (areaMeasure_absolutelyContinuous (ρ := cylindricalWeight)).ae_le <|
-      (isWeakJet_iff.2 (hasWeakFDerivOn_of_mem_W1p hρ.isWeight ξ)).ae_eq_orthonormalJet hρ.isWeight
-        hξ1.contDiffOn <| hρ.isWeight.volume_restrict_absolutelyContinuous.ae_le
-          (fst_ae_eq_continuousValue hρ hp hpt ξ)
+    have hjet := ae_eq_orthonormalJet_continuousValue hρ hp hpt ξ hξ1.contDiffOn
     have hsub : (fun z ↦ w z + continuousValue p hρ ξ z) - w = continuousValue p hρ ξ := by
       ext z
       simp
@@ -481,7 +470,7 @@ theorem exists_openPartialHomeomorph_floerPlaneSpace (hp : 2 < p) (hpt : p ≠ �
   have hG : Continuous G :=
     (continuous_const.add (hcv.comp continuous_subtypeVal)).subtype_mk _
   have hGinj : Injective G := fun ξ ζ h ↦ Subtype.ext <|
-    eq_of_continuousValue_eq hp hpt <| DFunLike.ext _ _
+    continuousValue_injective hasBoundedGeometry_cylindricalWeight hp hpt <| DFunLike.ext _ _
       fun z ↦ add_left_cancel (congrArg (fun u : ω.floerPlaneSpace K J B x ↦ u.val z) h)
   obtain ⟨O, hO, hOo, hwO⟩ := eventually_nhds_iff.1
     (eventually_nhds_floerPlaneSpace_exists_eq_add_continuousValue hp hpt hKH hH hB hJt hJeq hL hnd

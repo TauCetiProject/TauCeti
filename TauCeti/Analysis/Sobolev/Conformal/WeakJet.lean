@@ -44,6 +44,9 @@ exponent are proved. The existence of the exhaustion is a hypothesis here.
 * `TauCeti.ConformalSobolev.IsWeakJet.ae_eq_orthonormalJet`: a weak jet whose value is a `C¹` map is
   the orthonormal jet of that map.
 * `TauCeti.ConformalSobolev.IsWeakJet.ae_eq_zero`: a weak jet with vanishing value vanishes.
+* `TauCeti.ConformalSobolev.ae_eq_orthonormalJet_continuousValue`: an element of `W^{1,p}_0` whose
+  continuous representative is `C¹` is the orthonormal jet of the representative.
+* `TauCeti.ConformalSobolev.continuousValue_injective`: the Sobolev embedding is injective.
 * `TauCeti.ConformalSobolev.IsWeakJet.cutoffCoeff`: the Leibniz rule for a `C¹` function.
 * `TauCeti.ConformalSobolev.IsWeakJet.toLp_mem_W1p_of_isCompact`: weak jets in `Lᵖ` with compact
   support in `U` lie in `W^{1,p}_0`.
@@ -109,6 +112,36 @@ theorem IsWeakJet.ae_eq_zero [CompleteSpace V] (hρ : IsWeight U ρ) (hf : IsWea
     (h : ∀ᵐ z ∂volume.restrict U, (f z).1 = 0) : f =ᵐ[volume.restrict U] 0 :=
   (hf.ae_eq_orthonormalJet hρ (ξ := 0) contDiffOn_const h).trans
     (.of_forall fun z ↦ by simp [orthonormalJet_apply])
+
+section ContinuousValue
+
+variable [Fact (1 ≤ p)] [CompleteSpace V]
+
+/-- **An element with a `C¹` representative is its orthonormal jet.** For a weight of bounded
+geometry and `2 < p < ∞`, if the continuous representative of `x ∈ W^{1,p}_0(U, V)` is of class `C¹`
+on `U`, then `x` agrees almost everywhere with the orthonormal jet of the representative. -/
+theorem ae_eq_orthonormalJet_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
+    (hpt : p ≠ ∞) (x : W1p V U ρ p) (hx : ContDiffOn ℝ 1 (continuousValue p hρ x) U) :
+    (x : Lp (V × V × V) p (areaMeasure U ρ)) =ᵐ[areaMeasure U ρ]
+      orthonormalJet ρ (continuousValue p hρ x) :=
+  areaMeasure_absolutelyContinuous.ae_le <|
+    (isWeakJet_iff.2 (hasWeakFDerivOn_of_mem_W1p hρ.isWeight x)).ae_eq_orthonormalJet hρ.isWeight
+      hx <| hρ.isWeight.volume_restrict_absolutelyContinuous.ae_le
+        (fst_ae_eq_continuousValue hρ hp hpt x)
+
+/-- **The Sobolev embedding is injective.** For a weight of bounded geometry and `2 < p < ∞`, an
+element of `W^{1,p}_0(U, V)` is determined by its continuous representative. -/
+theorem continuousValue_injective (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞) :
+    Function.Injective (continuousValue (V := V) p hρ) :=
+  (injective_iff_map_eq_zero _).2 fun x hx ↦ by
+    have h := ae_eq_orthonormalJet_continuousValue hρ hp hpt x
+      (by rw [hx]; exact contDiffOn_const)
+    refine Subtype.ext (Lp.ext (h.trans ?_))
+    filter_upwards [Lp.coeFn_zero (V × V × V) p (areaMeasure U ρ)] with z hz
+    rw [Submodule.coe_zero, hz, hx]
+    simp [orthonormalJet_apply]
+
+end ContinuousValue
 
 /-- **The Leibniz rule for weak jets.** For a weak jet `f` of `ξ` and a function `χ` that is `C^n`
 on `U` with `n ≠ 0`, the coefficient field of `χ` applied to `f` is a weak jet of `χ ξ`. -/
