@@ -129,6 +129,18 @@ theorem formEquiv_symm_apply
   ext φ
   rw [formEquiv_symm_apply_apply, ModelWithCorners.formDensityDoubleDualEquiv_apply]
 
+/-- The form of a sum of test forms is the pointwise sum of their forms. -/
+-- This is not a `simp` lemma: `simp` already proves it through `map_add`.
+theorem formEquiv_add_apply (s t : TestForm I M k) (x : M) :
+    formEquiv (s + t) x = formEquiv s x + formEquiv t x := by
+  rw [formEquiv.map_add, BundleTest.add_apply]
+
+/-- The form of a real multiple of a test form is the pointwise multiple of its form. -/
+-- This is not a `simp` lemma: `simp` already proves it through `map_smul`.
+theorem formEquiv_smul_apply (a : ℝ) (s : TestForm I M k) (x : M) :
+    formEquiv (a • s) x = a • formEquiv s x := by
+  rw [formEquiv.map_smul, BundleTest.smul_apply]
+
 /-- A test form and its `k`-form vanish at the same points, so they have the same support. -/
 @[simp]
 theorem formEquiv_apply_eq_zero_iff {s : TestForm I M k} {x : M} :

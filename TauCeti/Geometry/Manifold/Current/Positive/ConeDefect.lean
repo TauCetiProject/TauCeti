@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.Current.Mass.Compactness
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
+import TauCeti.Geometry.Symplectic.Manifold.Taming
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -121,20 +122,6 @@ theorem coneDefect_eq_infDist_positiveCone {x : M}
       (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂),
     AlmostComplexStructure.infDist_hodgeStar_positiveCone h₀ h₂ _ he]
 
-/-- On an oriented Riemannian four-manifold, `Θ ∧ ζ = ⟪ζ, ⋆Θ⟫ vol`, for the inner product of the
-two-vectors representing the forms. -/
-theorem wedge_apply_eq_inner_smul_riemannianVolumeForm (o : Manifold.Orientation I M (Fin (2 + 2)))
-    (Θ ζ : RoughForm I M ℝ 2) (x : M) :
-    Θ.wedge ζ x = ⟪(alternatingFormEquiv (TangentSpace I x) 2).symm (ζ x),
-      (alternatingFormEquiv (TangentSpace I x) 2).symm (hodgeStar o rfl Θ x)⟫ •
-        riemannianVolumeForm o x := by
-  ext v
-  have h := wedge_hodgeStar_apply o rfl Θ (hodgeStar o rfl ζ) x v
-  rw [hodgeStar_hodgeStar_of_even o even_two, ← alternatingFormInner_hodgeStar_left o even_two,
-    alternatingFormInner_apply, real_inner_comm] at h
-  rw [wedge_def, wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def, h]
-  exact (rfl)
-
 end RoughForm
 
 /-! ### The current of a form as an integral of inner products -/
@@ -142,18 +129,6 @@ end RoughForm
 section Pairing
 
 variable [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-
-/-- For continuous two-forms on an oriented four-manifold with a continuous Riemannian metric, the
-coefficient `⟪ζ, ⋆Θ⟫` of `Θ ∧ ζ` is continuous. -/
-private theorem continuous_inner_hodgeStar (o : Manifold.Orientation I M (Fin (2 + 2)))
-    {ζ : RoughForm I M ℝ 2} (hΘ : IsSmoothForm I 0 Θ) (hζ : IsSmoothForm I 0 ζ) :
-    Continuous fun x ↦ ⟪(alternatingFormEquiv (TangentSpace I x) 2).symm (ζ x),
-      (alternatingFormEquiv (TangentSpace I x) 2).symm (RoughForm.hodgeStar o rfl Θ x)⟫ := by
-  obtain ⟨f, hf, hfΘ⟩ := (hΘ.wedge hζ).exists_continuous_eq_smul_riemannianVolumeForm o
-  refine hf.congr fun x ↦ ?_
-  refine smul_left_injective ℝ (riemannianVolumeForm_apply_ne_zero o x) ?_
-  exact (congrFun hfΘ x).symm.trans
-    (RoughForm.wedge_apply_eq_inner_smul_riemannianVolumeForm o Θ ζ x)
 
 variable [I.Boundaryless] [T2Space M] [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M]
 
@@ -165,11 +140,18 @@ theorem Manifold.Orientation.formCurrent_apply_eq_integral_inner
       (TestForm.formEquiv ζ x), (alternatingFormEquiv (TangentSpace I x) 2).symm
         (RoughForm.hodgeStar o rfl Θ x)⟫ ∂riemannianVolume I M := by
   have hζ : IsSmoothForm I 0 ⇑(TestForm.formEquiv ζ) := ζ.isSmoothForm_formEquiv.of_le bot_le
-  rw [formCurrent_apply o ((isSmoothForm_def 0 Θ).1 hΘ).continuous,
-    funext (RoughForm.wedge_apply_eq_inner_smul_riemannianVolumeForm o Θ (TestForm.formEquiv ζ)),
-    integralTopForm_smul_riemannianVolumeForm o (continuous_inner_hodgeStar o hΘ hζ)
+  have hwedge : Θ.wedge ⇑(TestForm.formEquiv ζ) = fun x ↦ alternatingFormInner (TangentSpace I x) 2
+      (TestForm.formEquiv ζ x) (RoughForm.hodgeStar o rfl Θ x) • riemannianVolumeForm o x := by
+    funext x
+    ext v
+    rw [RoughForm.wedge_apply_eq_alternatingFormInner_hodgeStar o, _root_.smul_apply, smul_eq_mul]
+  simp only [← alternatingFormInner_apply]
+  rw [formCurrent_apply o ((isSmoothForm_def 0 Θ).1 hΘ).continuous, hwedge,
+    integralTopForm_smul_riemannianVolumeForm o
+      (hΘ.continuous_alternatingFormInner_hodgeStar o rfl hζ)
       (HasCompactSupport.intro ζ.isCompact_tsupport fun x hx ↦ ?_)]
-  rw [TestForm.formEquiv_eq_zero_of_notMem_tsupport hx, map_zero, inner_zero_left]
+  rw [TestForm.formEquiv_eq_zero_of_notMem_tsupport hx, alternatingFormInner_apply, map_zero,
+    inner_zero_left]
 
 /-! ### Positivity of weak limits -/
 
@@ -231,15 +213,8 @@ theorem Current.isPositive_of_mapClusterPt_formCurrent
   refine isPositive_iff.2 fun ζ hζ ↦ ?_
   -- The two-vectors representing `ζ` are bounded by some `B`.
   have hζ₀ : IsSmoothForm I 0 ⇑(TestForm.formEquiv ζ) := ζ.isSmoothForm_formEquiv.of_le bot_le
-  obtain ⟨B, hB⟩ : ∃ B : ℝ, ∀ x,
-      ‖(alternatingFormEquiv (TangentSpace I x) 2).symm (TestForm.formEquiv ζ x)‖ ≤ B := by
-    obtain ⟨b, hb⟩ := ζ.isCompact_tsupport.bddAbove_image
-      hζ₀.continuous_norm_alternatingFormEquiv_symm_sq.continuousOn
-    refine ⟨√(max b 0), fun x ↦ Real.le_sqrt_of_sq_le ?_⟩
-    by_cases hx : x ∈ closure {x | ζ x ≠ 0}
-    · exact (hb (mem_image_of_mem _ hx)).trans (le_max_left _ _)
-    · rw [TestForm.formEquiv_eq_zero_of_notMem_tsupport hx, map_zero, norm_zero]
-      simp
+  obtain ⟨B, hB⟩ := hζ₀.exists_norm_alternatingFormEquiv_symm_le ζ.isCompact_tsupport
+    fun _ ↦ TestForm.formEquiv_eq_zero_of_notMem_tsupport
   have hDB := ENNReal.Tendsto.const_mul (hD _ ζ.isCompact_tsupport) (a := ENNReal.ofReal B)
     (Or.inr ENNReal.ofReal_ne_top)
   rw [mul_zero] at hDB
@@ -291,25 +266,6 @@ private theorem mul_norm_sub_mul_inner_le_mul_coneDefect
   rw [hstar] at h
   exact sub_le_iff_le_add'.2 h
 
-omit [T2Space M] [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] [I.Boundaryless] in
-/-- On a compact manifold the two-vectors representing a continuous two-form are bounded. -/
-private theorem exists_norm_alternatingFormEquiv_symm_le (hΘ : IsSmoothForm I 0 Θ) :
-    ∃ B : ℝ, 0 ≤ B ∧ ∀ x, ‖(alternatingFormEquiv (TangentSpace I x) 2).symm (Θ x)‖ ≤ B := by
-  obtain ⟨b, hb⟩ := isCompact_univ.bddAbove_image
-    hΘ.continuous_norm_alternatingFormEquiv_symm_sq.continuousOn
-  exact ⟨√b, Real.sqrt_nonneg _, fun x ↦
-    Real.le_sqrt_of_sq_le (hb (mem_image_of_mem _ (mem_univ x)))⟩
-
-omit [I.Boundaryless] [T2Space M] in
-/-- On a compact manifold the norm of the two-vectors representing a continuous two-form is
-integrable. -/
-private theorem integrable_norm_alternatingFormEquiv_symm (hΘ : IsSmoothForm I 0 Θ) :
-    Integrable (fun x ↦ ‖(alternatingFormEquiv (TangentSpace I x) 2).symm (Θ x)‖)
-      (riemannianVolume I M) := by
-  have h : Continuous fun x ↦ ‖(alternatingFormEquiv (TangentSpace I x) 2).symm (Θ x)‖ :=
-    hΘ.continuous_norm_alternatingFormEquiv_symm_sq.sqrt.congr fun x ↦ Real.sqrt_sq (norm_nonneg _)
-  exact h.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-
 /-- The integral of the pointwise mass control `mul_norm_sub_mul_inner_le_mul_coneDefect` over a
 closed four-manifold. -/
 private theorem ofReal_mul_integral_norm_le (o : Manifold.Orientation I M (Fin (2 + 2)))
@@ -327,10 +283,14 @@ private theorem ofReal_mul_integral_norm_le (o : Manifold.Orientation I M (Fin (
     (alternatingFormEquiv (TangentSpace I x) 2).symm (RoughForm.hodgeStar o rfl Θ x)⟫
   set N : M → ℝ := fun x ↦ ‖(alternatingFormEquiv (TangentSpace I x) 2).symm (Θ x)‖
   set D := ∫⁻ x, ENNReal.ofReal (RoughForm.coneDefect J o Θ x) ∂riemannianVolume I M
+  have hfc : Continuous f := by
+    simpa only [alternatingFormInner_apply] using
+      hΘ.continuous_alternatingFormInner_hodgeStar o rfl ((SmoothForm.isSmoothForm σ).of_le bot_le)
   have hf : Integrable f (riemannianVolume I M) :=
-    (continuous_inner_hodgeStar o hΘ ((SmoothForm.isSmoothForm σ).of_le
-      bot_le)).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
-  have hN : Integrable N (riemannianVolume I M) := integrable_norm_alternatingFormEquiv_symm hΘ
+    hfc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
+  have hN : Integrable N (riemannianVolume I M) :=
+    hΘ.continuous_norm_alternatingFormEquiv_symm.integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace N)
   have hsub : ENNReal.ofReal (c₀ * ∫ x, N x ∂riemannianVolume I M -
       K * ∫ x, f x ∂riemannianVolume I M) ≤ ENNReal.ofReal (K * B + c₀) * D := by
     rw [← integral_const_mul, ← integral_const_mul,
@@ -365,10 +325,11 @@ theorem SmoothTwoForm.Tames.exists_lintegral_enorm_le (hσ : σ.Tames J)
           (o.formCurrent Θ (TestForm.ofSmoothForm σ (isClosed_tsupport _).isCompact)) +
         ∫⁻ x, ENNReal.ofReal (RoughForm.coneDefect J o Θ x) ∂riemannianVolume I M) := by
   obtain ⟨c₀, hc₀, K, hK, hJK⟩ := hσ.exists_mul_norm_sq_le_and_norm_le isCompact_univ
-  obtain ⟨B, hB₀, hB⟩ := exists_norm_alternatingFormEquiv_symm_le
-    ((SmoothForm.isSmoothForm σ).of_le bot_le)
+  obtain ⟨B, hB⟩ := ((SmoothForm.isSmoothForm σ).of_le
+    bot_le).exists_norm_alternatingFormEquiv_symm_le isCompact_univ
+    fun x hx ↦ absurd (mem_univ x) hx
   refine ⟨((K + (K * B + c₀)) / c₀).toNNReal, fun Θ hΘ ↦ ?_⟩
-  have hint := ofReal_mul_integral_norm_le (J := J) o hΘ hc₀.le hK hB₀
+  have hint := ofReal_mul_integral_norm_le (J := J) o hΘ hc₀.le hK B.coe_nonneg
     (fun x v ↦ (hJK x (mem_univ x) v).1.trans_eq (SmoothBundleForm.eval₂_apply σ x v (J x v)))
     (fun x v ↦ (hJK x (mem_univ x) v).2) hB
   -- The comass is at most the norm of the two-vector; divide by `c₀`.
@@ -384,14 +345,15 @@ theorem SmoothTwoForm.Tames.exists_lintegral_enorm_le (hσ : σ.Tames J)
     _ = ENNReal.ofReal (c₀⁻¹ * (c₀ * ∫ x, ‖(alternatingFormEquiv (TangentSpace I x) 2).symm (Θ x)‖
           ∂riemannianVolume I M)) := by
         rw [inv_mul_cancel_left₀ hc₀.ne', ofReal_integral_eq_lintegral_ofReal
-          (integrable_norm_alternatingFormEquiv_symm hΘ)
+          (hΘ.continuous_norm_alternatingFormEquiv_symm.integrable_of_hasCompactSupport
+            (HasCompactSupport.of_compactSpace _))
           (Eventually.of_forall fun x ↦ norm_nonneg _)]
     _ ≤ ENNReal.ofReal (c₀⁻¹) * (ENNReal.ofReal (K + (K * B + c₀)) * _) := by
         rw [ENNReal.ofReal_mul (inv_nonneg.2 hc₀.le)]
         exact mul_le_mul' le_rfl hint
     _ = _ := by
-        rw [← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 hc₀.le), ← div_eq_inv_mul]
-        rfl
+        rw [← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 hc₀.le), ← div_eq_inv_mul,
+          ENNReal.ofNNReal_toNNReal]
 
 /-- **Closed positive weak limits of approximately positive closed currents.** On a closed oriented
 four-manifold with a continuous Riemannian metric, let `σ` tame `J`. There is a constant `C` with
@@ -426,8 +388,8 @@ theorem SmoothTwoForm.Tames.exists_mapClusterPt_formCurrent_isPositive (hσ : σ
           refine (hC' (Θ i) (hi.of_le zero_le_one)).trans ?_
           gcongr
       _ = B := by
-          simp only [B, ENNReal.coe_mul, ENNReal.coe_natCast, ENNReal.coe_add, ENNReal.coe_one]
-          rfl
+          simp only [B, ENNReal.coe_mul, ENNReal.coe_natCast, ENNReal.coe_add, ENNReal.coe_one,
+            ENNReal.ofNNReal_toNNReal]
   -- So the currents have a closed weak cluster point.
   obtain ⟨_, ⟨T, ⟨-, hdT⟩, rfl⟩, hT⟩ :=
     (Current.isCompact_image_coe_mass_le_boundaryCLM_eq_zero (I := I) (M := M) (k := 1)

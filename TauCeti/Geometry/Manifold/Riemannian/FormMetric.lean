@@ -37,8 +37,11 @@ those fibres.
 * `TauCeti.IsSmoothForm.contMDiff_alternatingFormInner`,
   `TauCeti.IsSmoothForm.continuous_alternatingFormInner`: the Gram pairing of `C^n` forms is `C^n`,
   and that of continuous forms is continuous for a continuous metric.
-* `TauCeti.IsSmoothForm.continuous_norm_alternatingFormEquiv_symm_sq`: the pointwise squared norm
-  of a continuous form, read as a field of `k`-vectors, is continuous for a continuous metric.
+* `TauCeti.IsSmoothForm.continuous_norm_alternatingFormEquiv_symm_sq`,
+  `TauCeti.IsSmoothForm.continuous_norm_alternatingFormEquiv_symm`: the pointwise squared norm and
+  the pointwise norm of a continuous form, read as a field of `k`-vectors, are continuous for a
+  continuous metric. The norm is bounded if the form vanishes off a compact set
+  (`TauCeti.IsSmoothForm.exists_norm_alternatingFormEquiv_symm_le`).
 * `TauCeti.IsSmoothForm.contMDiff_sqrt_alternatingFormInner_add`: the regularized norm
   `√(|α|² + ε)` of a `C^n` form is `C^n`.
 * `TauCeti.continuous_alternatingFormInner_of_continuous`: for a continuous metric, the Gram
@@ -194,6 +197,28 @@ theorem IsSmoothForm.continuous_norm_alternatingFormEquiv_symm_sq
     Continuous fun x ↦ ‖(alternatingFormEquiv (TangentSpace I x) k).symm (α x)‖ ^ 2 :=
   (hα.continuous_alternatingFormInner hα).congr fun x ↦ by
     rw [alternatingFormInner_apply, real_inner_self_eq_norm_sq]
+
+/-- The pointwise norm of a continuous real `k`-form, read as a field of `k`-vectors through
+`TauCeti.alternatingFormEquiv`, is continuous when the Riemannian metric is continuous. -/
+theorem IsSmoothForm.continuous_norm_alternatingFormEquiv_symm
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {α : RoughForm I M ℝ k}
+    (hα : IsSmoothForm I 0 α) :
+    Continuous fun x ↦ ‖(alternatingFormEquiv (TangentSpace I x) k).symm (α x)‖ :=
+  hα.continuous_norm_alternatingFormEquiv_symm_sq.sqrt.congr fun _ ↦ Real.sqrt_sq (norm_nonneg _)
+
+/-- The `k`-vectors representing a continuous real `k`-form that vanishes off a compact set are
+bounded in norm when the Riemannian metric is continuous. -/
+theorem IsSmoothForm.exists_norm_alternatingFormEquiv_symm_le
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {α : RoughForm I M ℝ k}
+    (hα : IsSmoothForm I 0 α) {K : Set M} (hK : IsCompact K) (hαK : ∀ x ∉ K, α x = 0) :
+    ∃ C : ℝ≥0, ∀ x, ‖(alternatingFormEquiv (TangentSpace I x) k).symm (α x)‖ ≤ C := by
+  obtain ⟨C, hC⟩ :=
+    hK.bddAbove_image hα.continuous_norm_alternatingFormEquiv_symm.continuousOn
+  refine ⟨C.toNNReal, fun x ↦ ?_⟩
+  by_cases hx : x ∈ K
+  · exact (hC (Set.mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal C)
+  · rw [hαK x hx, map_zero, norm_zero]
+    exact NNReal.coe_nonneg _
 
 /-- The comass of a continuous real form is bounded on each compact set when the Riemannian
 metric is continuous. -/

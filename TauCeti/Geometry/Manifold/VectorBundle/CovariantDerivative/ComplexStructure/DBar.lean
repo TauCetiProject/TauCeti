@@ -114,8 +114,7 @@ theorem isComplexLinear_covariantDerivative_sub_covariantDBar (α : Π x : M, V 
     TauCeti.IsComplexLinear (j.toEndomorphism x).toLinearMap (J x).toLinearMap
       (cov α x - cov.covariantDBar J j α x).toLinearMap := by
   refine TauCeti.isComplexLinear_of_apply fun v ↦ ?_
-  change cov α x (j x v) - cov.covariantDBar J j α x (j x v) =
-    J x (cov α x v - cov.covariantDBar J j α x v)
+  simp only [ContinuousLinearMap.coe_coe, sub_apply]
   rw [cov.covariantDerivative_apply_eq_sub_covariantDBar J j α hJ,
     cov.covariantDBar_apply_apply J j α hJ, map_sub]
   module

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent.CurvatureComparison
 public import TauCeti.Geometry.Manifold.Current.Positive.ConeDefect
-import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
+import TauCeti.Analysis.InnerProductSpace.TwoDim
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffArea
 
 /-!
@@ -32,7 +32,7 @@ trivial line over a vector space is `TauCeti.SeibergWitten.infDist_positiveCone_
 topological number `-∫ f' ∧ σ`, for the curvature form `f'` of any unitary connection on `V`. So if
 the right side of the pointwise estimate tends to zero in `L¹`, the currents have bounded mass and a
 weak cluster point which is closed, positive and has that pairing with `σ`
-(`CovariantDerivative.exists_mapClusterPt_formCurrent_cutoffCurrent_isPositive`).
+(`TauCeti.SmoothTwoForm.Tames.exists_mapClusterPt_formCurrent_cutoffCurrent_isPositive`).
 
 **Curvature currents.** If `∫ |1 - |αₙ|²|` and `∫ |∂bar αₙ|` tend to zero, then the currents of `Θₙ`
 and of `i F_∇ₙ` have the same weak cluster points
@@ -44,8 +44,8 @@ and of `i F_∇ₙ` have the same weak cluster points
   cutoff current to the cone of positive `(1,1)`-forms.
 * `CovariantDerivative.IsHermitianLine.mapClusterPt_formCurrent_cutoffCurrent_iff`: the cutoff and
   curvature currents have the same weak limits.
-* `CovariantDerivative.exists_mapClusterPt_formCurrent_cutoffCurrent_isPositive`: existence of a
-  closed positive weak limit of the normalized cutoff currents.
+* `TauCeti.SmoothTwoForm.Tames.exists_mapClusterPt_formCurrent_cutoffCurrent_isPositive`:
+  existence of a closed positive weak limit of the normalized cutoff currents.
 
 ## References
 
@@ -63,34 +63,6 @@ open scoped Real ComplexConjugate ContDiff ENNReal NNReal Manifold RealInnerProd
 namespace CovariantDerivative
 
 /-! ### The pointwise cone estimate -/
-
-/-- A two-dimensional inner product space with a skew-adjoint complex structure `J` is isometric
-to `ℂ`, with `J` read as multiplication by `i`. -/
-private theorem exists_clm_complex {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W]
-    (hW : finrank ℝ W = 2) {J : W →L[ℝ] W} (hJ : ∀ a b, ⟪J a, b⟫ = -⟪a, J b⟫)
-    (hJJ : ∀ a, J (J a) = -a) :
-    ∃ L : W →L[ℝ] ℂ, (∀ a, ‖L a‖ = ‖a‖) ∧ (∀ a, L (J a) = Complex.I * L a) ∧
-      ∀ a b, (conj (L a) * L b).im = ⟪J a, b⟫ := by
-  have : Nontrivial W := nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  obtain ⟨e, he⟩ := exists_norm_eq W zero_le_one
-  have hon := orthonormal_self_apply_of_skew_of_sq_neg_id hJ hJJ he
-  let L : W →L[ℝ] ℂ := Complex.ofRealCLM ∘L innerSL ℝ e +
-    Complex.I • (Complex.ofRealCLM ∘L innerSL ℝ (J e))
-  have hL (a : W) : L a = ⟪e, a⟫ + Complex.I * ⟪J e, a⟫ := by simp [L]
-  have hJe (a : W) : ⟪J e, J a⟫ = ⟪e, a⟫ := by rw [hJ, hJJ, inner_neg_right, neg_neg]
-  refine ⟨L, fun a ↦ ?_, fun a ↦ ?_, fun a b ↦ ?_⟩
-  · have h := hon.inner_sq_add_inner_sq_eq_norm_sq hW a
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← h, hL, Complex.sq_norm]
-    simp [Complex.normSq_apply]
-    ring
-  · rw [hL, hL, hJe, ← neg_neg ⟪e, J a⟫, ← hJ]
-    push_cast
-    linear_combination (-(⟪J e, a⟫ : ℂ)) * Complex.I_mul_I
-  · have h := hon.eq_inner_smul_add_inner_smul hW (J a)
-    rw [h, hJe, ← neg_neg ⟪e, J a⟫, ← hJ, inner_add_left, real_inner_smul_left,
-      real_inner_smul_left, hL, hL]
-    simp
-    ring
 
 section Pointwise
 
@@ -126,14 +98,27 @@ theorem IsHermitianLine.infDist_positiveCone_cutoffCurrent_le (hL : cov.IsHermit
           infDist ((alternatingFormEquiv (TangentSpace I x) 2).symm (-cov.lineCurvatureForm J x))
             ((j.almostComplexStructureAt x).positiveCone : Set (⋀[ℝ]^2 (TangentSpace I x))) +
         4 * deriv χ (‖α x‖ ^ 2) * (‖cov.covariantDBar J j α x‖ * ‖cov α x‖) := by
-  obtain ⟨L, hLn, hLJ, hLi⟩ := exists_clm_complex (hL.finrank_fiber x) (hL.inner_apply_left x)
-    (hL.apply_apply x)
+  have hJ := hL.inner_apply_left x
+  have hJJ := hL.apply_apply x
+  -- The coordinate `L` in a unit frame `e` identifies the fibre with `ℂ`.
+  have : Nontrivial (V x) := nontrivial_of_finrank_pos (R := ℝ) (by rw [hL.finrank_fiber x]; simp)
+  obtain ⟨e, he⟩ := exists_norm_eq (V x) zero_le_one
+  set L : V x →L[ℝ] ℂ := frameCoordCLM (J x) e
+  have hLn (a : V x) : ‖L a‖ = ‖a‖ := by
+    rw [frameCoordCLM_apply, norm_frameCoord hJ hJJ (hL.finrank_fiber x), he, one_mul]
+  have hLJ (a : V x) : L (J x a) = Complex.I * L a := by
+    simp only [L, frameCoordCLM_apply, frameCoord_apply_right hJ hJJ]
+  have hLi (a b : V x) : (conj (L a) * L b).im = ⟪J x a, b⟫ := by
+    rw [frameCoordCLM_apply, frameCoordCLM_apply, conj_frameCoord_mul_frameCoord hJ hJJ
+      (hL.finrank_fiber x), he, Complex.ofReal_one, one_pow, one_mul, im_frameCoord]
   set P : TangentSpace I x →L[ℝ] ℂ := L ∘L cov α x
   set Q : TangentSpace I x →L[ℝ] ℂ := L ∘L cov.covariantDBar J j α x
   have hPQ : P - Q = L ∘L (cov α x - cov.covariantDBar J j α x) := (L.comp_sub _ _).symm
+  have hj' (v w : TangentSpace I x) :
+      ⟪j.almostComplexStructureAt x v, j.almostComplexStructureAt x w⟫ = ⟪v, w⟫ := by
+    simpa only [j.almostComplexStructureAt_apply] using hj v w
   have hjn (v : TangentSpace I x) : ‖j x v‖ = ‖v‖ := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq, hj,
-      real_inner_self_eq_norm_sq]
+    rw [← j.almostComplexStructureAt_apply, AlmostComplexStructure.norm_apply hj']
   have hnorm (S : TangentSpace I x →L[ℝ] V x) : ‖L ∘L S‖ ≤ ‖S‖ :=
     (L ∘L S).opNorm_le_bound S.opNorm_nonneg fun v ↦ (hLn _).trans_le (S.le_opNorm v)
   have hlin : IsComplexLinear (j.almostComplexStructureAt x).toLinearMap
@@ -141,12 +126,10 @@ theorem IsHermitianLine.infDist_positiveCone_cutoffCurrent_le (hL : cov.IsHermit
       ((P - Q : TangentSpace I x →L[ℝ] ℂ) : TangentSpace I x →ₗ[ℝ] ℂ) := by
     rw [hPQ, j.almostComplexStructureAt_toLinearMap]
     exact IsComplexLinear.comp (G := L.toLinearMap) (isComplexLinear_of_apply hLJ)
-      (cov.isComplexLinear_covariantDerivative_sub_covariantDBar J j α (hL.apply_apply x))
-  have hs := sub_nonneg.2 hχ₁
+      (cov.isComplexLinear_covariantDerivative_sub_covariantDBar J j α hJJ)
   have hbase := AlmostComplexStructure.infDist_positiveCone_le_of_inner_ιMulti_eq
-    (J := j.almostComplexStructureAt x)
-    (fun v w ↦ by simpa only [j.almostComplexStructureAt_apply] using hj v w)
-    hs (mul_nonneg zero_le_two hχ') hlin
+    (J := j.almostComplexStructureAt x) hj' (sub_nonneg.2 hχ₁)
+    (mul_nonneg zero_le_two hχ') hlin
     (Θ := (alternatingFormEquiv (TangentSpace I x) 2).symm (cov.cutoffCurrent J χ α x))
     (F := (alternatingFormEquiv (TangentSpace I x) 2).symm (-cov.lineCurvatureForm J x))
     fun u w ↦ by
@@ -236,8 +219,8 @@ tend to zero, then the normalized cutoff currents `Θₙ / (2 π)` have a weak c
 is a closed current, positive for `j`, whose pairing with `σ` is the topological number
 `a = -(2 π)⁻¹ ∫ f' ∧ σ`, for the curvature form `f'` of any unitary connection on `V`, and whose
 mass is at most `C a`. -/
-theorem exists_mapClusterPt_formCurrent_cutoffCurrent_isPositive (hσ : σ.Tames j)
-    (hdσ : σ.IsClosed) (o : Manifold.Orientation I M (Fin (2 + 2)))
+theorem _root_.TauCeti.SmoothTwoForm.Tames.exists_mapClusterPt_formCurrent_cutoffCurrent_isPositive
+    (hσ : σ.Tames j) (hdσ : σ.IsClosed) (o : Manifold.Orientation I M (Fin (2 + 2)))
     (hj : ∀ x, ∃ e : OrthonormalBasis (Fin 4) ℝ (TangentSpace I x),
       j x (e 0) = e 1 ∧ j x (e 2) = e 3 ∧ e.toBasis.orientation = o.orientationAt x) :
     ∃ C : ℝ≥0, ∀ {ι : Type*} {l : Filter ι} [l.NeBot] {cov : ι → CovariantDerivative I F V}

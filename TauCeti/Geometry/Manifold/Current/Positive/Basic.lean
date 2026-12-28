@@ -9,9 +9,7 @@ public import TauCeti.Geometry.Manifold.Current.Mass
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Manifold.Current.SmulLeft
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
-import TauCeti.Geometry.Symplectic.Manifold.Flat
-import TauCeti.Topology.VectorBundle.Hom
-import TauCeti.Topology.VectorBundle.Riemannian.Comparison
+import TauCeti.Geometry.Symplectic.Manifold.Taming
 
 /-!
 # Positive currents on an almost complex manifold
@@ -121,14 +119,6 @@ theorem IsPositive.of_mapClusterPt {ι : Type*} {l : Filter ι} {u : ι → Curr
     isClosed_le continuous_const (continuous_apply ζ)
   exact hclosed.mem_of_mapClusterPt hT (hu.mono fun _ hi ↦ hi.apply_nonneg hζ)
 
-/-- The form of a combination of two test forms, evaluated on a tuple of tangent vectors. -/
-private theorem formEquiv_smul_add_smul_apply (a b : ℝ) (s t : TestForm I M 2) (x : M)
-    (w : Fin 2 → TangentSpace I x) : TestForm.formEquiv (a • s + b • t) x w =
-      a * TestForm.formEquiv s x w + b * TestForm.formEquiv t x w := by
-  rw [TestForm.formEquiv.map_add, TestForm.formEquiv.map_smul, TestForm.formEquiv.map_smul,
-    BundleTest.add_apply, BundleTest.smul_apply, BundleTest.smul_apply]
-  exact (rfl)
-
 /-- **A positive current is monotone on complex lines**: if `|φ(v, J v)| ≤ C θ(v, J v)` for every
 tangent vector `v`, then `|T φ| ≤ C T θ`. -/
 theorem IsPositive.abs_apply_le (hT : IsPositive J T) {φ θ : TestForm I M 2} {C : ℝ}
@@ -141,7 +131,8 @@ theorem IsPositive.abs_apply_le (hT : IsPositive J T) {φ θ : TestForm I M 2} {
           C * TestForm.formEquiv θ x ![v, J x v] := by
         rw [abs_mul]
         exact (mul_le_of_le_one_left (abs_nonneg _) ha).trans (h x v)
-      rw [formEquiv_smul_add_smul_apply]
+      simp only [TestForm.formEquiv_add_apply, TestForm.formEquiv_smul_apply, _root_.add_apply,
+        _root_.smul_apply, smul_eq_mul]
       linarith [neg_le_of_abs_le h₁]
     rwa [map_add, map_smul, map_smul] at hnonneg
   exact abs_le.2 ⟨by linarith [hpair 1 (by simp)], by linarith [hpair (-1) (by simp)]⟩
@@ -192,52 +183,6 @@ section Tames
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] {σ : SmoothTwoForm I M}
-
-/-- **A taming form tames uniformly on compact sets.** For a continuous Riemannian metric on `M`,
-not assumed compatible with `J`, and a two-form `σ` taming `J`, over each compact set `A` there are
-constants `c₀ > 0` and `K ≥ 0` with `c₀ |v|² ≤ σ(v, J v)` and `|J v| ≤ K |v|`. -/
-theorem SmoothTwoForm.Tames.exists_mul_norm_sq_le_and_norm_le (hσ : σ.Tames J) {A : Set M}
-    (hA : IsCompact A) :
-    ∃ c₀ > 0, ∃ K, 0 ≤ K ∧ ∀ x ∈ A, ∀ v : TangentSpace I x,
-      c₀ * ‖v‖ ^ 2 ≤ σ.eval₂ x v (J x v) ∧ ‖J x v‖ ≤ K * ‖v‖ := by
-  -- The bilinear forms `-σ(J ·, ·)` vary continuously and are `σ(·, J ·)` on the diagonal.
-  have hdiag (x : M) (v : TangentSpace I x) :
-      ((-σ).flat x).comp (J.toEndomorphism x) v v = σ.eval₂ x v (J x v) := by
-    rw [ContinuousLinearMap.comp_apply, SmoothTwoForm.flat_apply, SmoothBundleForm.eval₂_neg,
-      SmoothBundleForm.eval₂_swap, neg_neg]
-  have hφ : Continuous fun x : M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) x
-      (((-σ).flat x).comp (J.toEndomorphism x)) :=
-    Continuous.clm_bundle_comp (F₃ := E →L[ℝ] ℝ) (E₃ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
-      (ψ := fun x : M ↦ (-σ).flat x) (-σ).contMDiff_flat.continuous
-      J.toEndomorphism.contMDiff.continuous
-  obtain ⟨c₀, hc₀, hc⟩ := hA.exists_pos_forall_mul_norm_sq_le_bundle (b := id)
-    (φ := fun x ↦ ((-σ).flat x).comp (J.toEndomorphism x)) hφ.continuousOn
-    fun x _ v hv ↦ by
-      rw [hdiag]
-      exact SmoothTwoForm.tames_iff.1 hσ x v hv
-  -- The bilinear forms `⟪J ·, ·⟫` are bounded.
-  obtain ⟨g, hg⟩ := IsContinuousRiemannianBundle.exists_continuous (F := E)
-    (E := fun x : M ↦ TangentSpace I x)
-  have hψ : Continuous fun x : M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) x
-      ((g x).comp (J.toEndomorphism x)) :=
-    Continuous.clm_bundle_comp (F₃ := E →L[ℝ] ℝ) (E₃ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
-      (ψ := g) hg.1 J.toEndomorphism.contMDiff.continuous
-  obtain ⟨C, hC⟩ := hA.exists_bound_of_continuousOn_bilinear_bundle (b := id)
-    (φ := fun x ↦ (g x).comp (J.toEndomorphism x)) hψ.continuousOn
-  refine ⟨c₀, hc₀, max C 0, le_max_right _ _, fun x hx v ↦ ⟨(hc x hx v).trans_eq (hdiag x v), ?_⟩⟩
-  -- `|J v|² = ⟪J v, J v⟫ ≤ C |v| |J v|`.
-  have h : ‖J x v‖ * ‖J x v‖ ≤ max C 0 * ‖v‖ * ‖J x v‖ := by
-    rw [← real_inner_self_eq_norm_mul_norm, hg.2]
-    refine (Real.le_norm_self _).trans
-      ((ContinuousLinearMap.le_opNorm₂ ((g x).comp (J.toEndomorphism x)) v (J x v)).trans ?_)
-    gcongr
-    exact (hC x hx).trans (le_max_left C 0)
-  rcases (norm_nonneg (J x v)).eq_or_lt with h₀ | h₀
-  · rw [← h₀]
-    positivity
-  · exact le_of_mul_le_mul_right h h₀
 
 /-- **Positive currents have locally finite mass**, for an almost complex structure tamed by a
 two-form and any continuous Riemannian metric. -/
